@@ -1,0 +1,2 @@
+/pkg/util/net
+网络库，比如tcp、udp、unixsocket、http，有合适三方库替代，可迁移到third_party

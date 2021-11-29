@@ -1,0 +1,2 @@
+/pkg/util/crypto
+各种加密方式，比如aes、des、rsa、sha，有合适三方库替代，可迁移到third_party

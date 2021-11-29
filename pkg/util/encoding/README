@@ -1,0 +1,2 @@
+/pkg/util/encoding
+各种格式序列化和反序列化函数，比如json、xml、hex、excel，有合适三方库替代，可迁移到third_party

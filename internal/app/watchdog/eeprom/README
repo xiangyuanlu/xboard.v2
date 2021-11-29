@@ -1,0 +1,2 @@
+/internal/app/watchdog/eeprom
+实现与硬件eprom交互验证授权的逻辑

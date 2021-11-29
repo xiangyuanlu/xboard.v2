@@ -1,0 +1,2 @@
+/pkg/util/hash
+各种哈希函数，比如crc32和crc64，有合适三方库替代，可迁移到third_party
