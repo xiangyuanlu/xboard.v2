@@ -1,0 +1,32 @@
+{
+  "strategy": [
+    {
+      "name": "test",
+      "create_timestamp": 1583112482,
+      "run_timestamp": 0,
+      "run_status": 0,
+      "error_msg": "-",
+      "enable": true,
+      "groups": [
+        {
+          "conditions": [
+            {
+              "type": "value",
+              "key": "0_1_1_1_0",
+              "operator": "==",
+              "value": "25.6",
+              "rel_operator": "&&"
+            }
+          ],
+          "operator": "&&"
+        }
+      ],
+      "action": {
+        "type": "value",
+        "key": "0_1_1_1_0",
+        "operator": "=",
+        "value": "20"
+      }
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+	"agents": [{
+		"name": "base",
+		"desc": "基础组件",
+		"plugin": "libbase.so",
+		"version": "@BASEVER@",
+		"updated_at": @TIMESTAMP@,
+		"builtin": 1
+	},{
+		"name": "parser",
+		"desc": "解析函数组件",
+		"plugin": "libparser.so",
+		"version": "@PARSERVER@",
+		"updated_at": @TIMESTAMP@,
+		"builtin": 1
+	},{
+		"name": "action",
+		"desc": "协议解析基础组件",
+		"plugin": "libactions.so",
+		"version": "@ACTIONSVER@",
+		"updated_at": @TIMESTAMP@,
+		"builtin": 1
+	},{
+		"name": "transfer",
+		"desc": "通信组件",
+		"plugin": "libtransfer.so",
+		"version": "@TRANSFERVER@",
+		"updated_at": @TIMESTAMP@,
+		"builtin": 1
+	},{
+		"name": "ModbusAgent",
+		"desc": "modbus协议采集代理组件",
+		"plugin": "libmodbus_agent.so",
+		"version": "@MODBUSVER@",
+		"updated_at": @TIMESTAMP@,
+		"builtin": 1
+	},
+	{
+		"name": "LecsAgent",
+		"desc": "lecs协议采集代理组件",
+		"plugin": "liblecs_agent.so",
+		"version": "@LECSVER@",
+		"updated_at": @TIMESTAMP@,
+		"builtin": 1
+	},
+	{
+		"name": "SantakAgent",
+		"desc": "santak协议采集代理组件",
+		"plugin": "libsantak_agent.so",
+		"version": "@SANTAKVER@",
+		"updated_at": @TIMESTAMP@,
+		"builtin": 1
+	},
+	{
+		"name": "SnmpAgent",
+		"desc": "snmp协议采集代理组件",
+		"plugin": "libsnmp_agent.so",
+		"version": "@SNMPVER@",
+		"updated_at": @TIMESTAMP@,
+		"builtin": 1
+	},
+	{
+		"name": "CommonAgent",
+		"desc": "通用协议代理组件",
+		"plugin": "libcommon_agent.so",
+		"version": "@COMMONVER@",
+		"updated_at": @TIMESTAMP@,
+		"builtin": 1
+	},
+	{
+		"name": "DigitalAgent",
+		"desc": "共济板载IO采集代理组件",
+		"plugin": "libdigital_agent.so",
+		"version": "@DIGITALVER@",
+		"updated_at": @TIMESTAMP@,
+		"builtin": 1
+	},
+	{
+		"name": "AssetAgent",
+		"desc": "共济资产条V4.8驱动采集代理组件",
+		"plugin": "libasset_agent.so",
+		"version": "@ASSETVER@",
+		"updated_at": @TIMESTAMP@,
+		"builtin": 1
+	}]
+}

@@ -1,0 +1,46 @@
+#include <stdio.h>
+#include <openssl/aes.h>
+#include <openssl/rsa.h>
+#include "Encrypt.h"
+#include "EncryptPrivate.h"
+
+int GetPubKey(unsigned char *pucPubKeyData, unsigned long KeyDataLen, RSA* *pubRsa){
+	const unsigned char *Pt = pucPubKeyData;
+	*pubRsa = d2i_RSAPublicKey(NULL, &Pt, KeyDataLen);
+	if(pubRsa == NULL){
+		return -1;
+	}
+	return 0;
+}
+
+int DecUserKeyByRsaPubKey(RSA *rsa, unsigned char *InData, unsigned long ulDataLen,
+        unsigned char *ucKey, unsigned long *pulKeyLen){
+	return (*pulKeyLen = RSA_public_decrypt(ulDataLen, InData, ucKey, rsa, RSA_PKCS1_PADDING));
+}
+
+int DeCrypt(ENCRYPT_RSLT_STRU *pEncryptRslt, DECRYPT_RSLT_STRU *pDecryptRslt){
+	int RetVal = 0;
+	RSA *pRsaPubKey = NULL;
+	pRsaPubKey = RSA_new();
+	RetVal = GetPubKey(pEncryptRslt->aucRsaPubKey, pEncryptRslt->ulRsaPubKeyLen, &pRsaPubKey);
+	if (RetVal != 0){
+		//printf("GetPubKey fail\r\n");
+		RSA_free(pRsaPubKey);
+		return -1;
+	}
+	unsigned char ucDecryptedKey[MAX_RSA_KEY_LENGTH] = {0};
+	unsigned long decrypted_len = 0;
+	DecUserKeyByRsaPubKey(pRsaPubKey, pEncryptRslt->aucRsaEncrypt, pEncryptRslt->ulRsaEncryptLen, ucDecryptedKey, &decrypted_len);
+	RSA_free(pRsaPubKey);
+	AES_KEY AesKey;
+	unsigned char iv[16] = {0};
+	RetVal = AES_set_decrypt_key(ucDecryptedKey, 128, &AesKey);
+	if (RetVal != 0){
+		//printf("AES_set_decrypt_key fail, RetVal = %d\r\n", RetVal);
+		return -1;
+	}
+	AES_cbc_encrypt(pEncryptRslt->aucAesEncrypt, pDecryptRslt->aucDecrypt, pEncryptRslt->ulAesEncryptLen, &AesKey, iv, AES_DECRYPT);
+	pDecryptRslt->ulDecryptLen = pEncryptRslt->ulAesEncryptLen;
+	//printf("Decrypt successful!\r\n");
+	return 0;
+}

@@ -1,0 +1,22 @@
+{
+  "name": "snmp",
+  "so_name": "libsnmp_north.so",
+  "Version": 0,
+  "Network": "udp",
+  "Address": "127.0.0.1",
+  "Port": 161,
+  "Timeout": 5,
+  "Retries": 3,
+  "MessageMaxSize": 5242880,
+  "Community": "public",
+  "UserName": "usm1",
+  "SecurityLevel": 0,
+  "AuthPassword": "123456",
+  "AuthProtocol": "MD5",
+  "PrivPassword": "1234567812345678",
+  "PrivProtocol": "DES",
+  "SecurityEngineId": "80001211",
+  "ContextEngineId": "80001212",
+  "ContextName": "snmp",
+  "MIBFile": "/xbrother/app/xtemplate//metric_map.xlsx"
+}

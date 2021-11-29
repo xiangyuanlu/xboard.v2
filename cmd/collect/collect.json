@@ -1,0 +1,55 @@
+{
+	"logger": {
+		"dir": "/opt/log",
+		"level": 3,
+		"stderr": false,
+		"size": 5,
+		"count": 3,
+		"ttl": 1
+	},
+
+	"auth": {
+		"ip": "127.0.0.1",
+		"port": 80,
+		"timeout": 10000,
+		"uri": "/api/v2/system/authorization"
+	},
+
+	"resource": {
+		"mode": "http",
+		"ip": "127.0.0.1",
+		"port": 6500,
+		"retry_times": 3,
+		"timeout": 30000,
+		"list_uri": "/api/v3/xboard/device/list",
+		"info_uri": "/api/v3/xboard/device/info"
+	},
+
+	"agent_manager": {
+		"config_ui_path": "/xbrother/app/xtemplate/config_ui.json",
+		"plugin_path": "/xbrother/app/xboard/config/plugin.json"
+	},
+
+	"publisher":{
+		"url":"xshm://localhost:9000/bizmod.UpSide/PushValue",
+		"tasknum": 10,
+		"interval": 0
+	},
+
+	"template": {
+		"path": "/xbrother/app/xtemplate/drivers"
+	},
+
+	"protocol": {
+		"path": "/xbrother/app/xtemplate/protocol"
+	},
+
+	"plugin": {
+		"path": "/xbrother/app/xtemplate/plugins",
+		"agents": "/xbrother/app/xtemplate/agents.json"
+	},
+
+	"virtual": {
+		"path": "/xbrother/data/limit"
+	}
+}

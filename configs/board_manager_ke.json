@@ -1,0 +1,27 @@
+{
+  "logger": {
+    "dir": "/opt/log",
+    "level": 3,
+    "stderr": false,
+    "size": 10,
+    "count": 5,
+    "ttl": 1
+  },
+  "strategy": {
+    "flag": true,
+    "conf": "INSTALL_PATH/xboard/config/strategy_app.json"
+  },
+  "collect": {
+    "conf": "INSTALL_PATH/xboard/config/collect_app.json"
+  },
+  "api": {
+    "conf": "INSTALL_PATH/xboard/config/api.json"
+  },
+  "north_app": {
+    "conf": "INSTALL_PATH/xboard/config/north_config.json"
+  },
+  "xtsd_app": {
+    "conf": "/xbrother/app/xboard/config/xtsdb.json"
+  }
+
+}

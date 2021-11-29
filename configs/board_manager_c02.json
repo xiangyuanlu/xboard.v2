@@ -1,0 +1,26 @@
+{
+  "logger": {
+    "dir": "/xbrother/data/log",
+    "level": 3,
+    "stderr": false,
+    "size": 2,
+    "count": 3,
+    "ttl": 1
+  },
+  "strategy": {
+    "conf": "/xbrother/app/xboard/config/strategy_app.json"
+  },
+  "collect": {
+    "conf": "/xbrother/app/xboard/config/collect_app.json"
+  },
+  "api": {
+    "conf": "/xbrother/app/xboard/config/api.json"
+  },
+  "north_app": {
+    "conf": "/xbrother/app/xboard/config/north_config.json"
+  },
+  "xtsd_app": {
+    "conf": "/xbrother/app/xboard/config/xtsdb.json"
+  }
+
+}

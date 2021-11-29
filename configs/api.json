@@ -1,0 +1,42 @@
+{
+  "interface_manager": {
+    "mode": "http",
+    "ip": "0.0.0.0",
+    "port": "6100",
+    "get_uri": [
+      "/test",
+      "/debug",
+      "/info",
+      "/value",
+      "/collect/value",
+      "/status",
+      "/task",
+      "/task/command",
+      "/strategy/list",
+      "/strategy/info",
+      "/driver/debug",
+      "/offline_sync",
+      "/xtsdb/get"
+    ],
+    "post_uri": [
+      "/value",
+      "/collect/value",
+      "/control",
+      "/update",
+      "/status",
+      "/task",
+      "/strategy/add",
+      "/strategy/update",
+      "/strategy/delete",
+      "/strategy/enable",
+      "/strategy/run",
+      "/driver/setting",
+      "/driver/debug",
+      "/xtsdb/set",
+	  "/device/private"
+    ],
+    "delete_uri": [
+      "/delete"
+    ]
+  }
+}

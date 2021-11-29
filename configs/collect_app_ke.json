@@ -1,0 +1,56 @@
+{
+  "common": {
+    "version": "v3",
+    "product": "ke"
+  },
+  "auth": {
+    "ke": "389611",
+    "ip": "127.0.0.1",
+    "port": 80,
+    "timeout": 10000,
+    "uri": "/api/v2/system/authorization"
+  },
+  "resource": {
+    "mode": "http_ke",
+    "ip": "127.0.0.1",
+    "port": 6211,
+    "retry_times": 3,
+    "timeout": 30000,
+    "per_count": 10000,
+    "list_uri": "/api/v3/link/board/list",
+    "info_uri": "/api/v3/link/board",
+    "count_uri": "/api/v3/link/board/count"
+  },
+  "agent_manager": {
+    "config_ui_path": "INSTALL_PATH/xtemplate.v2/config_ui.json",
+    "plugin_path": "INSTALL_PATH/xboard/config/plugin.json"
+  },
+  "publisher_amqp":{
+    "url":"amqp://guest:guest@localhost/",
+    "tasknum": 10,
+    "exchangename": "fss_inner_exchange",
+    "exchtype": "topic",
+    "ack": "false",
+    "routekey": "fss.inner.value.#",
+    "v3": 1,
+	"interval": 0
+  },
+  "publisher":{
+	"url": "nats://192.168.2.14:6882",
+	"subject":"xboard",
+	"interval": 0
+  },
+  "template": {
+    "path": "INSTALL_PATH/glusterfsdata/mount/xtemplate.v2/drivers"
+  },
+  "protocol": {
+    "path": "INSTALL_PATH/glusterfsdata/mount/xtemplate.v2/protocol"
+  },
+  "plugin": {
+    "path": "INSTALL_PATH/glusterfsdata/mount/xboard/plugins",
+    "agents": "INSTALL_PATH/glusterfsdata/mount/xboard/plugins/agents.json"
+  },
+  "virtual": {
+	"path": "INSTALL_PATH/glusterfsdata/mount/xtemplate.v2/limit"
+  }
+}

@@ -1,0 +1,10 @@
+{
+	"pageSize":	32768,
+	"maxRamTime":	60,
+	"maxRamSize":	10240,
+	"maxPersistenceTime":	90,
+	"maxSearchTime":	3,
+	"maxSearchPoint":	50,
+	"persistenceDir":	"/media/mmcblk0p1/xstdb/",
+	"bStorage":	1
+}

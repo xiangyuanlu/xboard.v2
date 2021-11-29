@@ -1,0 +1,9 @@
+{
+  "iSpotMemoryTimeInterval_second":	300,
+  "iMaxSpotMemoryCount":	10,
+  "iMaxSearchTimeLength_day":	3,
+  "iMaxSearchPointCount":	50,
+  "iMaxPersistenceTime_day":	30,
+  "bStorage":	false,
+  "sPersistenceDir":	"/media/mmcblk0p1/xtsdb/"
+}
