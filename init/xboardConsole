@@ -1,0 +1,51 @@
+#!/bin/sh
+
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin:/usr/local/sbin
+
+USAGE="Usage: $0 {start|stop|restart}"
+if [[ $# -ne 1 ]]; then
+	echo $USAGE
+	exit 1
+fi
+
+SVRNAME="xboard"
+MAINPATH="/xbrother/app/xboard"
+SVRBIN=${MAINPATH}/bin/${SVRNAME}
+SVRCONF=${MAINPATH}/config/board_manager.json
+
+if [[ ! -e $SVRBIN || ! -e $SVRCONF ]]; then
+	echo "$SVRBIN is not exist"
+	exit 1
+fi
+
+do_start()
+{
+	nohup ${SVRBIN} -f ${SVRCONF} >/dev/null 2>&1 &
+	echo "started ${SVRNAME} service"
+}
+
+do_stop()
+{
+	ps -ef | grep "${SVRNAME} -f ${SVRCONF}" | grep -v "grep" | awk '{print $1}' | while read pid
+	do
+		kill -15 $pid
+	done
+	echo "stopped ${SVRNAME} service"
+}
+
+case "$1" in
+	start)
+		do_start
+		;;
+	stop)
+		do_stop
+		;;
+	restart)
+		do_stop
+		do_start
+		;;
+	*)
+		echo $USAGE
+		;;
+esac
+
