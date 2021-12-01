@@ -1,53 +1,43 @@
-//
-// Created by zhangyongchang on 2019/6/14.
-//
-
-#ifndef XBROTHER_I_AGENT_H
-#define XBROTHER_I_AGENT_H
+#pragma once
 
 #include <string>
-#include <vector>
 
-#include "pkg/publisher/publisher.h"
-#include "lib/types/command_logger.h"
+namespace xbrother
+{
+	class IAgent
+	{
+	public:
+		IAgent(){};
 
-namespace xbrother {
-	class IAgent {
-		public:
-			IAgent() {};
+		virtual ~IAgent(){};
 
-			virtual ~IAgent() {};
+		virtual bool Start() = 0;
 
-			virtual bool Start() = 0;
+		virtual bool Stop() = 0;
 
-			virtual bool Stop() = 0;
+		virtual void UpdateBoard(const std::string &resourceID) = 0;
 
-			virtual void Update(const std::string &resourceID) = 0;
+		virtual void DeleteBoard(const std::string &resourceID) = 0;
 
-			virtual void Delete(const std::string &resourceID) = 0;
+		virtual int Control(Spot &) = 0; // 设置测点值
 
-			virtual int
-				Control(const std::string &board_resourceID, const std::string &spot_resourceID, const std::string &value) = 0;
+		//获取设备测点信息
+		virtual int GetSpots(const std::string &board_resourceID) = 0;
 
-			virtual int GetSpots(const std::string &board_resourceID,
-					std::vector<std::shared_ptr<xbrother::publisher::ISpotInfo>> &read_spots,
-					std::vector<std::shared_ptr<xbrother::publisher::ISpotInfo>> &write_spots) = 0;
+		//设备调试
+		virtual int Debug(const std::string &board_resourceID, const std::string &debug_id,
+						  std::vector<std::shared_ptr<CommandLogInfo>> &logs) = 0;
 
-			virtual int Debug(const std::string &board_resourceID, const std::string &debug_id,
-					std::vector<std::shared_ptr<CommandLogInfo>> &logs) = 0;
+		//测试连接
+		virtual int TestConnection(const std::string &board_resourceID) = 0;
 
-			virtual int Test(const std::string &board_resourceID, std::vector<std::shared_ptr<BoardTestResult>> &res) = 0;
+		//设置采集状态
+		virtual int SetCollectStatus(const std::string &board_resourceID, bool is_collect) = 0;
 
-			virtual int ChangeCollectStatus(const std::string &board_resourceID, bool is_collect) = 0;
+		//获取设备状态
+		virtual int GetStatus(const std::string &board_resourceID, std::shared_ptr<BoardStatus> &info) = 0;
 
-			virtual int GetStatus(const std::string &board_resourceID, std::shared_ptr<BoardStatus> &info) = 0;
-
-			virtual int
-				PrivateOperate(const std::string &board_resourceID, bool is_extend, const std::string &operate_func,
-						const std::string &params, std::string &res) {
-					return 0;
-				};
+		// 参数是动态库与前端约定
+		virtual int AdvanceOperater(std::string board_id， std::string json);
 	};
 } // namespace xbrother
-
-#endif

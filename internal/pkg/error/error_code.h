@@ -1,7 +1,3 @@
-//
-// Created by zhangyongchang on 2019/7/4.
-//
-
 #include <unordered_map>
 
 #ifndef LIB_ERROR_CODE_H
