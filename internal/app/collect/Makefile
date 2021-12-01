@@ -1,5 +1,8 @@
+# 指定根目录
+MAINPATH = $(PWD)/../../../
+
 # 引用根目录定义
-include ../../../define.mk
+include $(MAINPATH)/define.mk
 
 # 排除目录
 EXCLUDEDIRS := .git

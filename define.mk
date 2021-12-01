@@ -1,14 +1,13 @@
-CROSS	= arm-none-linux-gnueabi
-CC      = $(CROSS)-gcc
-CXX     = $(CROSS)-g++
+CROSS	= 
+CC      = $(CROSS)g++
+CXX     = $(CROSS)g++
 CFLAGS  = -g -Wall -O2
 
-LINK    = g++
+LD		= $(CROSS)g++
 LDFLAGS = 
 
-AR		= $(CROSS)-ar
+AR		= $(CROSS)ar
 ARFLAGS = crusv
 
 SHFLAGS	= -fPIC -shared
 
-MAINPATH= $(PWD)

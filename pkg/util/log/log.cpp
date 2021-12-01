@@ -1,147 +1,86 @@
-#include "log.h"
-#include "glog/logging.h"
-#include <cstring>
-#include <utility>
 #include <stdarg.h>
-#include <atomic>
-#include <iostream>
-#include <functional>
-#include "Poco/DirectoryIterator.h"
-#include <algorithm>
-#include <mutex>
+
+#include "log.h"
+#include "third_party/spdlog/include/spdlog/sinks/rotating_file_sink.h"
+#include "third_party/spdlog/include/spdlog/async.h"
 
 using namespace std;
-using namespace google;
-using namespace xbrother::util;
-using namespace Poco;
-//using namespace handy;
 
 namespace xbrother{
-    log& log::getLog(){
-        static log glog;
-        return glog;
-    }
+	log& log::getLog(){
+		static log glog;
+		return glog;
+	}
 
-    void log::installLog(const std::string &dir,logLevel level,bool stderr,int size,int num,int bufsecs,string modelName){
-        FLAGS_log_dir = dir;
-        FLAGS_logtostderr = stderr;
-        FLAGS_max_log_size = size;
-        FLAGS_logbufsecs=bufsecs;
-        //同时glog的日志级别
-        switch(level){
-            case FATAL:
-                FLAGS_minloglevel = google::FATAL;
-                break;
-            case ERROR:
-                FLAGS_minloglevel = google::ERROR;
-                break;
-            case WARNING:
-                FLAGS_minloglevel = google::WARNING;
-                break;
-            case DEBUG:
-            case INFO:
-                FLAGS_minloglevel = google::INFO;
-                break;
-        }
-        m_modelName = modelName;
-        m_level = level;
-        m_num = num;
-        m_dir = dir;
-        clearLog();
-    }
+	void log::installLog(const std::string &dir, const std::string &file, int count, int size, const std::string &unit, const std::string &level, const std::string &moduleName) {
+		m_dir = dir;
+		m_file = file;
+		m_count = count;
+		m_size = size * getUnit(unit);
+		m_level = level;
+		m_moduleName = moduleName;
 
-    //日志的信息处理，主要根据信息读取环境
-    void log::proSignal(int sig) {
-        return;
-    }
+		//设置日志滚动
+		m_logger = spdlog::create_async<spdlog::sinks::rotating_file_sink_mt>(m_moduleName, m_dir+"/"+m_file, m_size, m_count);
 
-    void log::clearLog() {
-        static std::mutex lock;
-        std::lock_guard<std::mutex> glock(lock);
-        try{
-            if(m_dir ==""){
-                return;
-            }
-            vector<fileItem> files;
-            Poco::DirectoryIterator iter(m_dir);
-            Poco::DirectoryIterator end;
-            while(iter != end ){
-                if( iter->isLink() || !iter->isFile() || iter->path().find(m_modelName) == string::npos){
-                    iter++;
-                    continue;
-                }
-                fileItem item;
-                item.createTime_ =iter->created();
-                item.fileName_=iter->path();
-                files.push_back(item);
-                iter++;
-            }
-            //文件个数小于设定值
-            if(files.size()<=m_num){
-                return;
-            }
-            std::sort(files.begin(),files.end(),[](const fileItem &a,const fileItem &b){
-                return a.createTime_< b.createTime_;
-            });
-            for(int i=0;i<files.size()-m_num;i++){
-                Poco::File tmp(files[i].fileName_);
-                tmp.remove();
-            }
-        }catch (exception &e){
-            std::cout<<"pro log file fail err:"<<e.what()<<std::endl;
-        }catch (...){
-            std::cout<<"unkown exception"<<std::endl;
-        }
-    }
+		//设置日志样式：时间、日志级别、线程ID、文件名和行号
+		m_logger->set_pattern("[%Y%m%d %H:%M:%S.%f] [%L] [%t] [%@] %v");
 
-    void log::logv(logLevel level,const char *file, int line, const char *fmt...){
-        if(level < m_level){
-            return;
-        }
-        char buffer[2 * 1024]={};
-        char *p = buffer;
-        char *limit = buffer + sizeof(buffer);
-        try {
-          va_list args;
-          va_start(args, fmt);
-          p += vsnprintf(p, limit-p, fmt, args);
-          va_end(args);
-        } catch (...) {
-          return;
-        }
-        p = std::min(p, limit - 2);
-        while (*--p == '\n') {
-        }
-        *++p = '\n';
-        *++p = '\0';
-        //日志的计数
-        static uint32_t appendLogSize(0);
-        //默认为10000条
-        if(appendLogSize>=1000){
-            appendLogSize =0;
-            clearLog();
-        }
-        switch (level){
-            case DEBUG:
-            case INFO:
-                LogMessage(file, line, google::GLOG_INFO).stream() << buffer;
-                appendLogSize++;
-                break;
-            case WARNING:
-                LogMessage(file, line, google::GLOG_WARNING).stream() << buffer;
-                appendLogSize++;
-                break;
-            case ERROR:
-                LogMessage(file, line, google::GLOG_ERROR).stream() << buffer;
-                appendLogSize++;
-                break;
-            case FATAL:
-                LogMessage(file, line, google::GLOG_FATAL).stream() << buffer;
-                appendLogSize++;
-            default:
-                LogMessage(file, line, google::GLOG_INFO).stream() << buffer;
-                appendLogSize++;
-        }
-    }
+		//设置日志级别
+		if (m_level == "fatal") {
+			m_logger->set_level(spdlog::level::critical);
+			m_logger->flush_on(spdlog::level::critical);
+		} else if (m_level == "error") {
+			m_logger->set_level(spdlog::level::err);
+			m_logger->flush_on(spdlog::level::err);
+		} else if (m_level == "warn") {
+			m_logger->set_level(spdlog::level::warn);
+			m_logger->flush_on(spdlog::level::warn);
+		} else {
+			m_logger->set_level(spdlog::level::debug);
+			m_logger->flush_on(spdlog::level::debug);
+		}
+	}
+
+	void log::logv(const std::string &level,const char *file, int line, const char *fmt...){
+		//组装字符串
+		char *p = m_logBuf;
+		char *limit = m_logBuf + MAX_LOG_RECORD_LEN;
+		try {
+			va_list args;
+			va_start(args, fmt);
+			p += vsnprintf(p, limit-p, fmt, args);
+			va_end(args);
+		} catch (...) {
+			return;
+		}
+		p += snprintf(p, limit-p, " (%s:%d)",file, line);
+
+		p = std::min(p, limit - 2);
+		while (*--p == '\n') { }
+		*++p = '\0';
+
+		if (level == "fatal") {
+			m_logger->critical("{}", m_logBuf);
+		} else if (level == "error") {
+			m_logger->error("{}", m_logBuf);
+		} else if (level == "warn") {
+			m_logger->warn("{}", m_logBuf);
+		} else {
+			m_logger->debug("{}", m_logBuf);
+		}
+	}
+
+	int log::getUnit(std::string unit) {
+		if (unit == "KB") {
+			return 1 << (1*10);
+		} else if (unit == "MB") {
+			return 1 << (2*10);
+		} else if (unit == "GB") {
+			return 1 << (3*10);
+		} else {
+			return 0;
+		}
+	}
 }
 

@@ -1,25 +1,25 @@
 {
-  "logger": {
-    "dir": "/opt/log",
-    "level": 3,
-    "stderr": false,
-    "size": 5,
-    "count": 3,
-    "ttl": 1
-  },
-  "strategy": {
-    "conf": "/xbrother/app/xboard/config/strategy_app.json"
-  },
-  "collect": {
-    "conf": "/xbrother/app/xboard/config/collect_app.json"
-  },
-  "api": {
-    "conf": "/xbrother/app/xboard/config/api.json"
-  },
-  "north_app": {
-    "conf": "/xbrother/app/xboard/config/north_config.json"
-  },
-  "xtsd_app": {
-    "conf": "/xbrother/app/xboard/config/xtsdb.json"
-  }
+	"logger": {
+		"dir": "/opt/log",
+		"file": "xboard.log",
+		"count": 3,
+		"size": 5,
+		"unit": "MB",
+		"level": "info"
+	},
+	"strategy": {
+		"conf": "/xbrother/app/xboard/config/strategy_app.json"
+	},
+	"collect": {
+		"conf": "/xbrother/app/xboard/config/collect_app.json"
+	},
+	"api": {
+		"conf": "/xbrother/app/xboard/config/api.json"
+	},
+	"north_app": {
+		"conf": "/xbrother/app/xboard/config/north_config.json"
+	},
+	"xtsd_app": {
+		"conf": "/xbrother/app/xboard/config/xtsdb.json"
+	}
 }
