@@ -19,12 +19,13 @@ void initLog(const xbrother::util::Config &cfg) {
 	cfg.GetModule("logger", params);
 
 	//日志初始化参数
-	std::string log_path("/tmp");
-	std::string log_file("xboard.log");
+	std::string log_path("/opt/log");
+	std::string run_file("run.log");
+	std::string debug_file("debug.log");
 	int file_count = 3;
 	int log_size = 5;
 	std::string log_unit("MB");
-	std::string level("warn");
+	std::string level("info");
 
 	//日志目录
 	if (params.find("dir") != params.end()) {
@@ -60,7 +61,7 @@ void initLog(const xbrother::util::Config &cfg) {
 		level = params.at("level");
 	}
 
-	log::getLog().installLog(log_path, log_file, file_count, log_size, log_unit, level);
+	log::getLog().installLog(log_path, run_file, debug_file, file_count, log_size, log_unit, level, "xboard");
 	Infof("log init");
 }
 

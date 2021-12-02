@@ -1,12 +1,14 @@
 {
 	"logger": {
 		"dir": "/opt/log",
-		"file": "xboard.log",
+		"run": "xboardRun.log",
+		"debug": "xboardDebug.log",
 		"count": 3,
 		"size": 5,
 		"unit": "MB",
 		"level": "info"
 	},
+
 	"strategy": {
 		"conf": "/xbrother/app/xboard/config/strategy_app.json"
 	},

@@ -3,42 +3,45 @@
 #include "pkg/util/log/log.h"
 
 int main(int argc, char *argv[]) {
-	//´´½¨Ò»¸öÃüÁîĞĞ½âÎöÆ÷
+	//åˆ›å»ºä¸€ä¸ªå‘½ä»¤è¡Œè§£æå™¨
 	cmdline::parser p;
 
-	//p.add()Ìí¼ÓÖ¸¶¨ÀàĞÍµÄÊäÈë²ÎÊı
-	//µÚÒ»¸ö²ÎÊı£º³¤Ãû³Æ
-	//µÚ¶ş¸ö²ÎÊı£º¶ÌÃû³Æ£¨'\0'±íÊ¾Ã»ÓĞ¶ÌÃû³Æ£©
-	//µÚÈı¸ö²ÎÊı£º²ÎÊıÃèÊö
-	//µÚËÄ¸ö²ÎÊı£ºboolÖµ£¬±íÊ¾¸Ã²ÎÊıÊÇ·ñ±ØĞë´æÔÚ£¨¿ÉÑ¡£¬Ä¬ÈÏÖµÊÇfalse£©
-	//µÚÎå¸ö²ÎÊı£º²ÎÊıµÄÄ¬ÈÏÖµ£¨¿ÉÑ¡£¬µ±µÚËÄ¸ö²ÎÊıÎªfalseÊ±¸Ã²ÎÊıÓĞĞ§£©
-	//µÚÁù¸ö²ÎÊı£º¶Ô²ÎÊıÌí¼Ó¶îÍâµÄÏŞÖÆ£¬±ÈÈçcmdline::range(1, 65535)¡¢cmdline::oneof<string>("tcp", "udp", "comm")
+	//p.add()æ·»åŠ æŒ‡å®šç±»å‹çš„è¾“å…¥å‚æ•°
+	//ç¬¬ä¸€ä¸ªå‚æ•°ï¼šé•¿åç§°
+	//ç¬¬äºŒä¸ªå‚æ•°ï¼šçŸ­åç§°ï¼ˆ'\0'è¡¨ç¤ºæ²¡æœ‰çŸ­åç§°ï¼‰
+	//ç¬¬ä¸‰ä¸ªå‚æ•°ï¼šå‚æ•°æè¿°
+	//ç¬¬å››ä¸ªå‚æ•°ï¼šboolå€¼ï¼Œè¡¨ç¤ºè¯¥å‚æ•°æ˜¯å¦å¿…é¡»å­˜åœ¨ï¼ˆå¯é€‰ï¼Œé»˜è®¤å€¼æ˜¯falseï¼‰
+	//ç¬¬äº”ä¸ªå‚æ•°ï¼šå‚æ•°çš„é»˜è®¤å€¼ï¼ˆå¯é€‰ï¼Œå½“ç¬¬å››ä¸ªå‚æ•°ä¸ºfalseæ—¶è¯¥å‚æ•°æœ‰æ•ˆï¼‰
+	//ç¬¬å…­ä¸ªå‚æ•°ï¼šå¯¹å‚æ•°æ·»åŠ é¢å¤–çš„é™åˆ¶ï¼Œæ¯”å¦‚cmdline::range(1, 65535)ã€cmdline::oneof<string>("tcp", "udp", "comm")
 	p.add<std::string>("dir", 'd', "log file directory", false, "log");
-	p.add<std::string>("file", 'f', "log file name", false, "example.log");
+	p.add<std::string>("runlog", 'r', "running log file name", false, "run.log");
+	p.add<std::string>("debuglog", 'f', "debugging log file name", false, "debug.log");
 	p.add<int>("count", 'c', "log file count", false, 3, cmdline::range(1,10));
 	p.add<int>("size", 's', "log file size", false, 1, cmdline::range(1,1024));
 	p.add<std::string>("unit", 'u', "log file size unit", false, "KB", cmdline::oneof<std::string>("KB","MB","GB","TB"));
 	p.add<std::string>("level", 'l', "log level", false, "debug", cmdline::oneof<std::string>("info","debug","warn","error","fatal"));
 
-	//ÔËĞĞ½âÎöÆ÷
-	//Ö»ÓĞµ±ËùÓĞ²ÎÊı¶¼ÓĞĞ§Ê±²Å»á·µ»Ø
-	//Èç¹ûÓĞÎŞĞ§²ÎÊı£¬½âÎöÆ÷»áÊä³ö´íÎóĞÅÏ¢£¬È»ºóÍË³ö³ÌĞò
-	//Èç¹ûÓĞ'--help'»ò'-h'°ïÖú±êÊ¶£¬½âÎöÆ÷Êä³ö°ïÖúĞÅÏ¢£¬È»ºóÍË³ö³ÌĞò
+	//è¿è¡Œè§£æå™¨
+	//åªæœ‰å½“æ‰€æœ‰å‚æ•°éƒ½æœ‰æ•ˆæ—¶æ‰ä¼šè¿”å›
+	//å¦‚æœæœ‰æ— æ•ˆå‚æ•°ï¼Œè§£æå™¨ä¼šè¾“å‡ºé”™è¯¯ä¿¡æ¯ï¼Œç„¶åé€€å‡ºç¨‹åº
+	//å¦‚æœæœ‰'--help'æˆ–'-h'å¸®åŠ©æ ‡è¯†ï¼Œè§£æå™¨è¾“å‡ºå¸®åŠ©ä¿¡æ¯ï¼Œç„¶åé€€å‡ºç¨‹åº
 	p.parse_check(argc, argv);
 
-	//»ñÈ¡ÊäÈëµÄ²ÎÊıÖµ
+	//è·å–è¾“å…¥çš„å‚æ•°å€¼
 	std::string dir = p.get<std::string>("dir");
-	std::string file = p.get<std::string>("file");
+	std::string runlog = p.get<std::string>("runlog");
+	std::string debuglog = p.get<std::string>("debuglog");
 	int count = p.get<int>("count");
 	int size = p.get<int>("size");
 	std::string unit = p.get<std::string>("unit");
 	std::string level = p.get<std::string>("level");
 
-	//×¢²áÆô¶¯ÈÕÖ¾
-	xbrother::log::getLog().installLog(dir,file,count,size,unit,level,"example");
+	//æ³¨å†Œå¯åŠ¨æ—¥å¿—
+	xbrother::log::getLog().installLog(dir,runlog,debuglog,count,size,unit,level,"example");
 
-	//Ğ´ÈÕÖ¾
+	//å†™æ—¥å¿—
 	for(int i=0; i<10240; i++) {
+		//è¿è¡Œæ—¥å¿—
 		Infof("info old %d", i);
 		Debugf("debug old %d", i);
 		Warnf("warn old %d", i);
@@ -50,6 +53,19 @@ int main(int argc, char *argv[]) {
 		Warn("warn new {0:d} {0:x} {0:o} {0:b}", i);
 		Error("error new {1} {0}", i, i+1);
 		Fatal("fatal new {:<30}", i);
+
+		//è°ƒè¯•æ—¥å¿—
+		OpInfof("info old %d", i);
+		OpDebugf("debug old %d", i);
+		OpWarnf("warn old %d", i);
+		OpErrorf("error old %d", i);
+		OpFatalf("fatal old %d", i);
+
+		OpInfo("info new {}", i);
+		OpDebug("debug new {:08d}", i);
+		OpWarn("warn new {0:d} {0:x} {0:o} {0:b}", i);
+		OpError("error new {1} {0}", i, i+1);
+		OpFatal("fatal new {:<30}", i);
 	}
 
 	return 0;
