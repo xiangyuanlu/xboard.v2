@@ -2,50 +2,31 @@
 
 #include <string>
 #include <vector>
-#include <unordered_map>
-#include <memory>
-#include <string>
+
+#include "third_party/xpack/json.h"
 
 namespace xbrother {
-namespace resource {
-class IBoardItem {
-  public:
-    IBoardItem() {};
+	namespace resource {
 
-    virtual ~IBoardItem() {};
+		struct BoardItem {
+			std::string resource_id;		//设备测点ID
+			std::string name;				//设备名
+			std::string board_type;			//设备类型
+			std::string protocol;			//协议类型
+			int is_collect;					//采集状态
+			std::string limit_interval;		//命令间隔
+			std::string transfer;			//IO参数
 
-    virtual std::string ResourceID() = 0;
+			XPACK(O(resource_id, name, board_type, protocol, is_collect, limit_interval, transfer));
+			XPACK(O(resource_id, name), A(board_type, "device_type"), O(protocol, is_collect, limit_interval, transfer)); //兼容KE上CMDB返回格式
+		};
 
-    virtual std::string Transfer() = 0;
+		struct BoardItems {
+			std::vector<BoardItem> boards;	//设备列表
 
-    virtual bool IsCollect() = 0;
+			XPACK(O(boards));
+			XPACK(A(boards, "devices")); //兼容KE上CMDB返回格式
+		};
 
-    virtual bool IsDeleted() = 0;
-
-    virtual std::string Protocol() = 0;
-
-    virtual std::string GetInfoByKey(const std::string key) = 0;
-};
-
-typedef std::vector<std::shared_ptr<IBoardItem>> BoardItems;
-
-class IResource {
-  private:
-    /* data */
-  public:
-    IResource() {};
-
-    virtual ~IResource() {};
-
-    virtual std::shared_ptr<IBoardItem> QueryBoardByResourceID(const std::string &resourceID) = 0;
-
-    virtual bool GetAllBoards(BoardItems &items) = 0;
-
-    virtual void AddBoard(const std::unordered_map<std::string, std::string> &info) = 0;
-
-    virtual void DelBoard(const std::string &resource_id) = 0;
-};
-
-IResource *CreateResource(std::unordered_map<std::string, std::string> &params);
-} // namespace resource
+	} // namespace resource
 } // namespace xbrother

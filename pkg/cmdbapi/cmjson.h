@@ -6,53 +6,27 @@
 #include "resource.h"
 
 namespace xbrother {
-namespace resource {
-class BoardItemJson : public IBoardItem {
-  public:
-    BoardItemJson();
+	namespace resource {
 
-    ~BoardItemJson();
+		class Cmjson : public IResource {
+			public:
+				Cmjson();
 
-    std::string ResourceID();
+				~Cmjson();
 
-    std::string Transfer();
+				bool Init(const std::unordered_map<std::string, std::string> &params);
 
-    void SetValue(const std::string &key, const std::string &value);
+				std::shared_ptr<BoardItem> QueryBoardByResourceID(const std::string &resourceID) override;
 
-    bool IsCollect();
+				bool GetAllBoards(BoardItems &items) override;
 
-    bool IsDeleted();
+				void AddBoard(const BoardItem &info) override;
 
-    std::string Protocol();
+				void DelBoard(const std::string &resource_id) override;
 
-    std::string GetInfoByKey(const std::string key);
+			private:
+				std::string path_;
+		};
 
-    void updateCollect();
-
-  private:
-    bool collect_;
-    std::unordered_map<std::string, std::string> values_;
-};
-
-class Cmjson : public IResource {
-  public:
-    Cmjson(const std::string &filepath);
-
-    ~Cmjson();
-
-    bool Init();
-
-    std::shared_ptr<IBoardItem> QueryBoardByResourceID(const std::string &resourceID) override;
-
-    bool GetAllBoards(BoardItems &items) override;
-
-    void AddBoard(const std::unordered_map<std::string, std::string> &info) override;
-
-    void DelBoard(const std::string &resource_id) override;
-
-  private:
-    std::string path_;
-};
-
-} // namespace resource
+	} // namespace resource
 } // namespace xbrothe 
