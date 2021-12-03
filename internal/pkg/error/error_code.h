@@ -1,7 +1,5 @@
+#pragma once
 #include <unordered_map>
-
-#ifndef LIB_ERROR_CODE_H
-#define LIB_ERROR_CODE_H
 
 //成功
 #define SUCCESS_X 0
@@ -42,15 +40,15 @@
 //resource 700-799
 
 //actions 800-899
-#define ACTION_ERROR 800
-#define ACTION_RECV_LEN_ERROR 801
-#define ACTION_RECV_LEN_LESS 802
-#define ACTION_PARAMS_ERROR 803
-#define ACTION_CHECK_FIELD  804
-#define ACTION_UPDATE_FIELD 805
-#define ACTION_VALIDATE_FIELD 806
-#define ACTION_PACK_EMPTY 807
-#define ACTION_NODE_EMPTY 808
+// #define ACTION_ERROR 800
+// #define ACTION_RECV_LEN_ERROR 801
+// #define ACTION_RECV_LEN_LESS 802
+// #define ACTION_PARAMS_ERROR 803
+// #define ACTION_CHECK_FIELD  804
+// #define ACTION_UPDATE_FIELD 805
+// #define ACTION_VALIDATE_FIELD 806
+// #define ACTION_PACK_EMPTY 807
+// #define ACTION_NODE_EMPTY 808
 
 //binary driver 900-999
 #define BINARY_PACKET_VALUE_EMPTY 901
@@ -73,7 +71,4 @@ const std::unordered_map<int, std::string> kErrorMessage = {
 	{TRANSFER_RECV_TIMEOUT, "transfer recv timeout"},
 	{ACTION_RECV_LEN_LESS, "unpack len less"},
 	{ACTION_RECV_LEN_ERROR, "unpack len error"},
-	{ACTION_CHECK_FIELD, "pack/unpack check failed"}
-};
-
-#endif //LIB_ERROR_CODE_H
+	{ACTION_CHECK_FIELD, "pack/unpack check failed"}};
