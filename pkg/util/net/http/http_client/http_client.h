@@ -2,67 +2,29 @@
 #define XBOARD_HTTP_CLIENT_H
 
 #include <string>
-#include "third_party/handy/handy/handy/http.h"
-#include "third_party/handy/handy/handy/event_base.h"
-#include "third_party/handy/handy/handy/conn.h"
-#include "third_party/handy/handy/handy/util.h"
+#include "third_party/handy/handy/http.h"
+#include "third_party/handy/handy/event_base.h"
+#include "third_party/handy/handy/conn.h"
+#include "third_party/handy/handy/util.h"
 
-namespace  xbrother{
+namespace xbrother{
 
-	class  httpClient{
+	class httpClient{
 		public:
 			handy::HttpResponse &POST(const std::string &url,handy::HttpRequest &req);
 			handy::HttpResponse &GET(const std::string &url,handy::HttpRequest &req);
 			handy::HttpResponse &DELETE(const std::string &url,handy::HttpRequest &req);
 			handy::HttpResponse &DoRequest(const std::string &method, const std::string &url,handy::HttpRequest &req);
-			handy::HttpRequest &GetRequest(){
-				return client_.getRequest();
-			}
+			handy::HttpRequest &GetRequest(){ return client_.getRequest(); }
 
 			//超时时间单位毫秒
-			httpClient(std::string host, unsigned short port,int timeout=30000):
-				host_(host),
-				port_(port),
-				timeout_(timeout),
-				complate_(false),
-				client_(handy::HttpConnPtr(handy::TcpConn::createConnection(&events,host,port))){
-					client_->setReconnectInterval(-1);
-					client_.onHttpMsg([this](const handy::TcpConnPtr &conn){
-							complate_ = true;
-							});
-				}
+			httpClient(std::string host, unsigned short port,int timeout=30000);
 
-			bool isClientOK(){
-				switch (client_->getState()) {
-					case handy::TcpConn::Invalid:
-					case handy::TcpConn::Closed:
-					case handy::TcpConn::Failed: {
-													 return false;
-												 }
-				}
-				return true;
-			}
+			bool isClientOK();
 
-			void isValidClient(){
-				complate_=false;
-				switch (client_->getState()){
-					case handy::TcpConn::Invalid:
-					case handy::TcpConn::Closed:
-					case handy::TcpConn::Failed:{
-													client_->closeNow();
-													client_=handy::TcpConn::createConnection(&events,host_,port_);
-													client_->setReconnectInterval(-1);
-													client_.onHttpMsg([this](const handy::TcpConnPtr &conn){
-															complate_=true;
-															});
-												}
-				}
-			}
+			void isValidClient();
 
-			~httpClient(){
-				events.exit();
-				client_->close();
-			}
+			~httpClient();
 
 		private:
 			std::string host_;

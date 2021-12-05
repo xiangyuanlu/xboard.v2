@@ -1,6 +1,6 @@
 #include "cm_http_ke.h"
-
-#include "pkg/util/log/log.h"
+#include "pkg/util/net/http/http_client/http_client.h"
+#include "third_party/handy/handy/handy.h"
 
 namespace xbrother {
 	namespace resource {
@@ -13,15 +13,14 @@ namespace xbrother {
 			addr_("127.0.0.1"),
 			list_uri_("/api/v3/link/board/list"),
 			info_uri_("/api/v3/link/board"),
-			count_uri_("/api/v3/link/board/count") {
-
-			}
-
-		CMHttpKE::~CMHttpKE() {
-
+			bis(std::shared_ptr<BoardItems4KE>(new BoardItems4KE))
+		{
 		}
 
-		bool CMHttpKE::Init(std::unordered_map<std::string, std::string> &params) {
+		CMHttpKE::~CMHttpKE() {
+		}
+
+		bool CMHttpKE::Init(const std::unordered_map<std::string, std::string> &params) {
 			if (params.find("port") != params.end()) {
 				port_ = atoi(params.at("port").c_str());
 				if (port_ <= 0) {
@@ -39,10 +38,6 @@ namespace xbrother {
 
 			if (params.find("info_uri") != params.end()) {
 				info_uri_ = params.at("info_uri");
-			}
-
-			if (params.find("count_uri") != params.end()) {
-				count_uri_ = params.at("count_uri");
 			}
 
 			if (params.find("timeout") != params.end()) {
@@ -71,7 +66,6 @@ namespace xbrother {
 
 		std::shared_ptr<IBoardItem> CMHttpKE::QueryBoardByResourceID(const std::string &resourceID) {
 			if (resourceID.empty()) {
-				Errorf("QueryBoardByResourceID resourceID empty");
 				return nullptr;
 			}
 
@@ -79,7 +73,8 @@ namespace xbrother {
 			if (resourceID[0] == 'd') {
 				for (auto i = bis->boards.begin(); i != bis->boards.end(); i++) {
 					if (i->resource_id == resourceID) {
-						return i;
+						std::shared_ptr<BoardItem4KE> bi(new BoardItem4KE(*i));
+						return bi;
 					}
 				}
 				return nullptr;
@@ -97,34 +92,32 @@ namespace xbrother {
 			}
 
 			if (info_json.empty()) {
-				Errorf("get %s info failed(retry times=%d)", resourceID.c_str(), retry_times_);
 				return nullptr;
 			}
 
 			//将配置信息转成结构
-			std::shared_ptr<BoardItem> bi(new BoardItem);
+			std::shared_ptr<BoardItem4KE> bi(new BoardItem4KE);
 			xpack::json::decode(info_json, *bi);
 			if (bi->resource_id != resourceID) {
-				Error("QueryBoardByResourceID cmdb resourceID wrong");
 				return nullptr;
 			}
 
 			return bi;
 		}
 
-		bool CMHttpKE::GetAllBoards(BoardItems &items) {
+		bool CMHttpKE::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
 			//访问xcmdb获取全量设备配置信息
 			std::string json_data;
 			if (!getList(1, per_count_, json_data)) {
-				Fatalf("get all boards failed");
 				return false;
 			}
 			if (json_data.empty()) {
-				Warnf("GetAllBoard data is empty");
 				return true;
 			}
 
-			xpack::json::decode(json_data, items);
+			std::shared_ptr<BoardItems4KE> tmpbis(new BoardItems4KE);
+			xpack::json::decode(json_data, *tmpbis);
+			items = tmpbis;
 			return true;
 		}
 
@@ -133,13 +126,10 @@ namespace xbrother {
 			xbrother::httpClient cmdbClient(addr_, port_, timeout_);
 
 			auto resq = cmdbClient.GET(info_uri_ + "?resource_id=" + resourceID, req);
-			Infof("get info %s  %s %s", req.method.c_str(), req.query_uri.c_str(), req.uri.c_str());
 			if (resq.status != 200) {
-				Errorf("%s get info failed http cmdb return %d", resourceID.c_str(), resq.status);
 				return;
 			}
 			if (resq.body.empty()) {
-				Errorf("%s get info failed http body is empty", resourceID.c_str());
 				return;
 			}
 
@@ -151,13 +141,10 @@ namespace xbrother {
 			xbrother::httpClient cmdbClient(addr_, port_, timeout_);
 
 			auto resp = cmdbClient.GET(list_uri_ + "?number=" + std::to_string(num) + "&size=" + std::to_string(size), req);
-			Infof("get list %s  %s %s", req.method.c_str(), req.query_uri.c_str(), req.uri.c_str());
 			if (resp.status != 200) {
-				Errorf("GetAllBoards failed http cmdb return %d", resp.status);
 				return false;
 			}
 			if (resp.body.empty()) {
-				Errorf("GetAllBoards(%s) failed http body is empty", req.uri.c_str());
 				return false;
 			}
 
@@ -165,10 +152,10 @@ namespace xbrother {
 			return true;
 		}
 
-		void CMHttpKE::AddBoard(const BoardItem &info) {//此接口对外提供，存在并发修改
+		void CMHttpKE::AddBoard(IBoardItem &info) {//此接口对外提供，存在并发修改
 			{
 				std::lock_guard<std::mutex> lock(lock_);
-				bis->boards.push_back(info);
+				bis->boards.push_back(BoardItem4KE(info));
 			}
 		}
 

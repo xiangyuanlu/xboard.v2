@@ -17,15 +17,15 @@ namespace xbrother {
 				return false;
 			}
 
-			path_ = params[path];
+			path_ = params.at("path");
 			return access(path_.c_str(), 0);
 		}
 
-		std::shared_ptr<BoardItem> Cmjson::QueryBoardByResourceID(const std::string &resourceID) {
+		std::shared_ptr<IBoardItem> Cmjson::QueryBoardByResourceID(const std::string &resourceID) {
 			//json转结构体
 			std::shared_ptr<BoardItems> bis(new BoardItems);
 			xpack::json::decode_file(path_, *bis);
-
+			
 			//没有设备
 			if (bis->boards.empty()) {
 				return nullptr;
@@ -34,22 +34,25 @@ namespace xbrother {
 			//找到对应测点ID的设备
 			for (auto i = bis->boards.begin(); i != bis->boards.end(); i++) {
 				if (i->resource_id == resourceID) {
-					return i;
+					std::shared_ptr<BoardItem> bi(new BoardItem(*i));
+					return bi;
 				}
 			}
 
 			return nullptr;
 		}
 
-		bool Cmjson::GetAllBoards(BoardItems &items) {
+		bool Cmjson::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
 			//json转结构体
-			xpack::json::decode_file(path_, items);
+			std::shared_ptr<BoardItems> bis(new BoardItems);
+			xpack::json::decode_file(path_, *bis);
 
 			//直接返回
+			items = bis;
 			return true;
 		}
 
-		void Cmjson::AddBoard(const BoardItem &info) {
+		void Cmjson::AddBoard(IBoardItem &info) {
 
 		}
 

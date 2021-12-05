@@ -16,11 +16,11 @@ namespace xbrother {
 
 				bool Init(const std::unordered_map<std::string, std::string> &params);
 
-				std::shared_ptr<BoardItem> QueryBoardByResourceID(const std::string &resourceID) override;
+				std::shared_ptr<IBoardItem> QueryBoardByResourceID(const std::string &resourceID) override;
 
-				bool GetAllBoards(BoardItems &items) override;
+				bool GetAllBoards(std::shared_ptr<IBoardItems> &items) override;
 
-				void AddBoard(const BoardItem &info) override;
+				void AddBoard(IBoardItem &info) override;
 
 				void DelBoard(const std::string &resource_id) override;
 

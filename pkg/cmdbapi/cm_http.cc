@@ -1,7 +1,6 @@
 #include "cm_http.h"
 #include "pkg/util/net/http/http_client/http_client.h"
 #include "third_party/handy/handy/handy.h"
-#include "pkg/util/log/log.h"
 
 namespace xbrother {
 	namespace resource {
@@ -12,12 +11,12 @@ namespace xbrother {
 			list_uri_("/api/v3/xboard/device/list"),
 			info_uri_("/api/v3/xboard/device/info"),
 			timeout_(30000),
-			retry_times_(3) {
-
-			}
+			retry_times_(3),
+			bis(std::shared_ptr<BoardItems>(new BoardItems))
+		{
+		}
 
 		CMHttp::~CMHttp() {
-
 		}
 
 		bool CMHttp::Init(const std::unordered_map<std::string, std::string> &params) {
@@ -57,9 +56,8 @@ namespace xbrother {
 			return true;
 		}
 
-		std::shared_ptr<BoardItem> CMHttp::QueryBoardByResourceID(const std::string &resourceID) {
+		std::shared_ptr<IBoardItem> CMHttp::QueryBoardByResourceID(const std::string &resourceID) {
 			if (resourceID.empty()) {
-				Error("QueryBoardByResourceID resourceID empty");
 				return nullptr;
 			}
 
@@ -67,7 +65,8 @@ namespace xbrother {
 			if (resourceID[0] == 'd') {
 				for (auto i = bis->boards.begin(); i != bis->boards.end(); i++) {
 					if (i->resource_id == resourceID) {
-						return i;
+						std::shared_ptr<BoardItem> bi(new BoardItem(*i));
+						return bi;
 					}
 				}
 				return nullptr;
@@ -85,37 +84,36 @@ namespace xbrother {
 			}
 
 			if (info_json.empty()) {
-				Error("QueryBoardByResourceID getInfo from cmdb empty");
 				return nullptr;
 			}
 
 			//将配置信息转成结构
+			//BoardItem * bi = new BoardItem;
 			std::shared_ptr<BoardItem> bi(new BoardItem);
 			xpack::json::decode(info_json, *bi);
 			if (bi->resource_id != resourceID) {
-				Error("QueryBoardByResourceID cmdb resourceID wrong");
 				return nullptr;
 			}
 
 			return bi;
 		}
 
-		bool CMHttp::GetAllBoards(BoardItems &items) {
+		bool CMHttp::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
 			handy::HttpRequest req;
 			xbrother::httpClient cmdbClient(addr_, port_, timeout_);
 
 			//访问xweb获取所有设备配置信息
 			auto resq = cmdbClient.GET(list_uri_, req);
 			if (resq.status != 200) {
-				Errorf("GetAllBoards failed http cmdb return %d", resq.status);
 				return false;
 			}
 			if (resq.body.empty()) {
-				Errorf("GetAllBoards failed http body is empty");
 				return false;
 			}
 
-			xpack::json::decode(resq.body, items);
+			std::shared_ptr<BoardItems> tmpbis(new BoardItems);
+			xpack::json::decode(resq.body, *tmpbis);
+			items = tmpbis;
 			return true;
 		}
 
@@ -126,21 +124,19 @@ namespace xbrother {
 			//访问xweb获取单个设备配置信息
 			auto resq = cmdbClient.GET(info_uri_ + "?resource_id=" + resourceID, req);
 			if (resq.status != 200) {
-				Errorf("%s get info failed http cmdb return %d", resourceID.c_str(), resq.status);
 				return ;
 			}
 			if (resq.body.empty()) {
-				Errorf("%s get info failed http body is empty", resourceID.c_str());
 				return ;
 			}
 
 			info = resq.body;
 		}
 
-		void CMHttp::AddBoard(const BoardItem &info) {//此接口对外提供，存在并发修改
+		void CMHttp::AddBoard(IBoardItem &info) {//此接口对外提供，存在并发修改
 			{
 				std::lock_guard<std::mutex> lock(lock_);
-				bis->boards.push_back(info);
+				bis->boards.push_back(BoardItem(info));
 			}
 		}
 

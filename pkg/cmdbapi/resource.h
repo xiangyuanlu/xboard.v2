@@ -7,8 +7,61 @@
 
 namespace xbrother {
 	namespace resource {
+		class IBoardItem {
+			public:
+				IBoardItem() {}
+				virtual ~IBoardItem() {}
 
-		struct BoardItem {
+				virtual std::string GetResourceID() = 0;
+				virtual std::string GetName() = 0;
+				virtual std::string GetBoardType() = 0;
+				virtual std::string GetProtocol() = 0;
+				virtual int GetIsCollect() = 0;
+				virtual std::string GetLimitInterval() = 0;
+				virtual std::string GetTransfer() = 0;
+				virtual std::string GetStatusRule() = 0;
+		};
+
+		class IBoardItems {
+			public:
+				IBoardItems() {}
+				virtual ~IBoardItems() {}
+
+				virtual void GetBoardItems(std::vector<std::shared_ptr<IBoardItem>> &items) = 0;
+		};
+
+		class IResource {
+			public:
+				IResource() {}
+
+				virtual ~IResource() {}
+
+				//根据测点ID获取CMDB配置
+				virtual std::shared_ptr<IBoardItem> QueryBoardByResourceID(const std::string &resourceID) = 0;
+
+				//获取所有测点的CMDB配置
+				virtual bool GetAllBoards(std::shared_ptr<IBoardItems> &items) = 0;
+
+				//添加板卡设备
+				virtual void AddBoard(IBoardItem &info) = 0;
+
+				//删除板卡设备
+				virtual void DelBoard(const std::string &resource_id) = 0;
+		};
+
+		struct BoardItem : public IBoardItem {
+			BoardItem();
+			BoardItem(IBoardItem & item);
+			~BoardItem() override;
+			std::string GetResourceID() override;
+			std::string GetName() override;
+			std::string GetBoardType() override;
+			std::string GetProtocol() override;
+			int GetIsCollect() override;
+			std::string GetLimitInterval() override;
+			std::string GetTransfer() override;
+			std::string GetStatusRule() override;
+
 			std::string resource_id;		//设备测点ID
 			std::string name;				//设备名
 			std::string board_type;			//设备类型
@@ -16,15 +69,53 @@ namespace xbrother {
 			int is_collect;					//采集状态
 			std::string limit_interval;		//命令间隔
 			std::string transfer;			//IO参数
+			std::string status_rule;		//中断策略规则
 
-			XPACK(O(resource_id, name, board_type, protocol, is_collect, limit_interval, transfer));
-			XPACK(O(resource_id, name), A(board_type, "device_type"), O(protocol, is_collect, limit_interval, transfer)); //兼容KE上CMDB返回格式
+			XPACK(O(resource_id, name, board_type, protocol, is_collect, limit_interval, transfer, status_rule));
 		};
 
-		struct BoardItems {
+		struct BoardItems : public IBoardItems {
+			BoardItems();
+			~BoardItems() override;
+			void GetBoardItems(std::vector<std::shared_ptr<IBoardItem>> &items) override;
+
 			std::vector<BoardItem> boards;	//设备列表
 
 			XPACK(O(boards));
+		};
+
+		struct BoardItem4KE : public IBoardItem {
+			BoardItem4KE();
+			BoardItem4KE(IBoardItem & item);
+			~BoardItem4KE() override;
+			std::string GetResourceID() override;
+			std::string GetName() override;
+			std::string GetBoardType() override;
+			std::string GetProtocol() override;
+			int GetIsCollect() override;
+			std::string GetLimitInterval() override;
+			std::string GetTransfer() override;
+			std::string GetStatusRule() override;
+
+			std::string resource_id;		//设备测点ID
+			std::string name;				//设备名
+			std::string board_type;			//设备类型
+			std::string protocol;			//协议类型
+			int is_collect;					//采集状态
+			std::string limit_interval;		//命令间隔
+			std::string transfer;			//IO参数
+			std::string status_rule;		//中断策略规则
+
+			XPACK(O(resource_id, name), A(board_type, "device_type"), O(protocol, is_collect, limit_interval, transfer, status_rule)); //兼容KE上CMDB返回格式
+		};
+
+		struct BoardItems4KE : public IBoardItems {
+			BoardItems4KE();
+			~BoardItems4KE() override;
+			void GetBoardItems(std::vector<std::shared_ptr<IBoardItem>> &items) override;
+
+			std::vector<BoardItem4KE> boards;	//设备列表
+
 			XPACK(A(boards, "devices")); //兼容KE上CMDB返回格式
 		};
 
