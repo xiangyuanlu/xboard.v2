@@ -1,9 +1,5 @@
-//
-// Created by zhangyongchang on 2019/7/1.
-//
+#pragma once
 
-#ifndef XBROTHER_SPOT_H
-#define XBROTHER_SPOT_H
 namespace xbrother
 {
   enum XbrotherStatus : unsigned char
@@ -38,6 +34,7 @@ namespace xbrother
     uint64_t timestamp;
   };
 
+
   class SpotParser {
     double rate_;
     IConverter converter_;
@@ -46,41 +43,54 @@ namespace xbrother
   };
 
 
-  class Spot : 
-  {
-  public:
-    std::string GetName() = 0;
+// 包含测点解码（解析函数）、变比、转换处理
+class ISpotParser {
+public:
+    ISpotParser() {};
 
-    std::string GetResource() = 0;
+    virtual ~ISpotParser() {};
 
-    int GetID()=0;
+    virtual bool Parse(const Spot &spot, const unsigned char *data, size_t t, bool debug, string &result) = 0;
 
-    std::string GetValue() = 0;
+    virtual bool Parse(const Spot &spot, const std::vector<unsigned char> &data, bool flag, string &result) = 0;
 
-    uint8_t GetStatus() = 0;
+    virtual bool Parse(const Spot &spot, const string &data) = 0;
 
-    float GetQuality() = 0;
+    virtual bool ParseWithDebug(const Spot &spot, const unsigned char *data, size_t t, string &result) = 0;
+};
+class SpotParser : public ISpotParser {
+public:
+    SpotParser() {};
 
-    int64_t GetTimestamp() = 0;
+    virtual ~SpotParser() {};
 
-    uint32_t id_;                  //  测点序号
-    std::string resource_id_;      //标准化id
-    std::string name_;             //测点名称
-    XbrotherSpotType spot_type_;   //测点类型
-    XbrotherValueType value_type_; //测点值类型
+protected:
+    double rate_;
+    IConverter converter_;
+    EncodeFunc encode_;
+    DecodeFunc decode_;
+};
+
+class Spot {
+public:
+    uint32_t id;  //  测点序号
+    string resource_id;
+    string name;
+    XbrotherSpotType spot_type;
+    XbrotherValueType value_type;
     SpotParser spot_parser_;
+    uint32_t command_id;
 
-    /***********************/
-    SpotValue spot_value_;
+    /***********************/ 
+    SpotValue spot_value_;   
     bool can_publish_;
+    
+    Spot() {
 
-    Spot()
-    {
     }
-  };
-
+};
   
 
 
 } // namespace xbrother
-#endif //XBROTHER_SPOT_H
+
