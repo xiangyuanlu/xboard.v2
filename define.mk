@@ -1,13 +1,13 @@
 CROSS	= 
 CC      = $(CROSS)g++
 CXX     = $(CROSS)g++
-CFLAGS  = -g -Wall -O2
+CFLAGS  = -g -Wall
 
 LD		= $(CROSS)g++
 LDFLAGS = 
 
 AR		= $(CROSS)ar
-ARFLAGS = crusv
+ARFLAGS = crsv
 
 SHFLAGS	= -fPIC -shared
 

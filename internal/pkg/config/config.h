@@ -1,29 +1,45 @@
 #pragma once
 
 #include <string>
-#include <unordered_map>
-#include <vector>
 
-#include "Poco/JSON/Parser.h"
+#include "third_party/xpack/json.h"
 
 namespace xbrother {
-namespace util {
-class Config {
-  public:
-    Config();
 
-    bool Init(const std::string &filePath);
+	//日志配置
+	struct LoggerConf {
+		std::string dir;		//日志目录
+		std::string run;		//运行日志
+		std::string debug;		//调试日志
+		int count;				//日志文件数量
+		int size;				//日志文件大小
+		std::string unit;		//日志文件大小单位
+		std::string level;		//日志级别
 
-    std::string GetString(const std::string &module, const std::string &key) const;
+		XPACK(O(dir,run,debug,count,size,unit,level));
+	};
 
-    void GetModule(const std::string &module, std::unordered_map<std::string, std::string> &params) const;
+	//APP配置
+	struct AppConf {
+		bool flag;				//特殊标志（比如策略APP订阅数据）
+		std::string conf;		//APP服务配置文件
 
-    void GetList(const std::string &module, const std::string &key, std::vector<std::string> &l) const;
+		XPACK(O(flag,conf));
+	}
 
-    ~Config();
+	//xboard配置文件，包括日志配置和APP配置文件的描述
+	//其中APP可以包括策略、采集、API、北向、TSDB
+	struct XBoardConf {
+		LoggerConf logger;
+		int minThreadNumber;
+		int maxThreadNumber,
+		AppConf strategy;		//策略配置文件
+		AppConf collect;		//采集配置文件
+		AppConf api;			//API配置文件
+		AppConf north_app;		//北向配置文件
+		AppConf xtsd_app;		//TSDB配置文件
 
-  private:
-    Poco::JSON::Parser parser_;
-};
-} // namespace util
+		XPACK(O(logger,minThreadNumber,maxThreadNumber,strategy,collect,api,north_app,xtsd_app));
+	};
+
 } // namespace xbrother

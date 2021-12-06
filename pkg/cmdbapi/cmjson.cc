@@ -18,7 +18,10 @@ namespace xbrother {
 			}
 
 			path_ = params.at("path");
-			return access(path_.c_str(), 0);
+			if ( access(path_.c_str(), F_OK) == 0) {
+				return true;
+			}
+			return false;
 		}
 
 		std::shared_ptr<IBoardItem> Cmjson::QueryBoardByResourceID(const std::string &resourceID) {

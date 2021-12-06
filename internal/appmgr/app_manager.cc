@@ -1,107 +1,118 @@
-//
-// Created by zhangyongchang on 2020/3/3.
-//
-
 #include "app_manager.h"
-
-#include "publisher/push_helper.h"
-
-#include "lib/log/log.h"
+#include "pkg/util/log/log.h"
+#include "third_party/libgo/libgo/coroutine.h"
 
 namespace xbrother {
 	namespace xboard {
 
-		AppManager::AppManager():
-			cfg_(nullptr),
-			data_transfer_(std::make_shared<MetricDataTransfer>()){
-
+		bool AppManager::Init(const std::shared_ptr<xbrother::XBoardConf> &cfg) {
+			//初始化策略
+			if (!strategy_app_.Init(cfg->strategy)) {
+				Errorf("strategy init failed");
+				return false;
 			}
 
-		AppManager::~AppManager() {
-
-		}
-
-		bool AppManager::Init(const std::shared_ptr<xbrother::util::Config> &cfg, const std::shared_ptr<IAppContext> &context) {
-			cfg_ = cfg;
-			if (!collect_app_.Init(context)) {
+			//初始化采集
+			if (!collect_app_.Init(cfg->collect)) {
 				Errorf("collect init failed");
 				return false;
 			}
 
-			if (!strategy_app_.Init(context)) {
-				Errorf("strategy init failed");
-				return false;
-			}
-			if (!api_app_.Init(context)) {
+			//初始化API
+			if (!api_app_.Init(cfg->api)) {
 				Errorf("api init failed");
 				return false;
 			}
 
-#ifndef TSDB
-			if (!xtsd_app_.Init(context)) {
-				Errorf("xtsd init failed");
+			//初始化北向
+			if (!north_app_.Init(cfg->north_app)) {
+				Errorf("north init failed");
+				return false;
 			}
-#endif
-			xbrother::pub::pushHelper::getPushlish().setCallBack(data_transfer_);
+
+			//初始化TSDB
+			if (!xtsdb_app_.Init(cfg->xtsd_app)) {
+				Errorf("xtsdb init failed");
+				return false;
+			}
+
+			cfg_ = cfg;
 			return true;
 		}
 
 		bool AppManager::Start() {
-			if (!collect_app_.Start()) {
-				Errorf("collect start failed");
-				return false;
-			}
+			//启动策略
 			if (!strategy_app_.Start()) {
 				Errorf("strategy start failed");
 				return false;
 			}
-			api_app_.Start();
+
+			//启动采集
+			if (!collect_app_.Start()) {
+				Errorf("collect start failed");
+				return false;
+			}
+
+			//启动API
+			if (!api_app_.Start()) {
+				Errorf("api start failed");
+				return false;
+			}
+
+			//启动北向
+			if (!north_app_.Start()) {
+				Errorf("north start failed");
+				return false;
+			}
+
+			//启动TSDB
+			if (!xtsdb_app_.Start()) {
+				Errorf("xtsdb start failed");
+				return false;
+			}
+
+			//启动协程调度
+			co_sched.Start(cfg_->minThreadNumber, cfg_->maxThreadNumber);
 			return true;
 		}
 
 		bool AppManager::Stop() {
-			api_app_.Stop();
-			collect_app_.Stop();
-			strategy_app_.Stop();
-#ifndef TSDB
-			xtsd_app_.Stop();
-#endif
-			return true;
+			bool ret = true;
+
+			//停止策略
+			if (!strategy_app_.Stop()) {
+				Errorf("strategy stop failed");
+				ret = false;
+			}
+
+			//停止采集
+			if (!collect_app_.Stop()) {
+				Errorf("collect stop failed");
+				ret = false;
+			}
+
+			//停止API
+			if (!api_app_.Stop()) {
+				Errorf("api stop failed");
+				ret = false;
+			}
+
+			//停止北向
+			if (!north_app_.Stop()) {
+				Errorf("north stop failed");
+				ret = false;
+			}
+
+			//停止TSDB
+			if (!xtsdb_app_.Stop()) {
+				Errorf("xtsdb stop failed");
+				ret = false;
+			}
+
+			//停止协程调度
+			co_sched.Stop();
+			return ret;
 		}
 
-		bool AppManager::GetConfig(const std::string &app_name, std::unordered_map<std::string, std::string> &params) {
-			cfg_->GetModule(app_name, params);
-			return true;
-		}
-
-		int AppManager::RegisterApi(const std::string &api_uri, const ApiJsonCallBack &cb) {
-			return api_transfer_.RegisterApi(api_uri, cb);
-		}
-
-		int AppManager::RegisterApi(const std::string &api_uri, const ApiMapCallBack &cb) {
-			return api_transfer_.RegisterApi(api_uri, cb);
-		}
-
-		int AppManager::UnregisterApi(const std::string &api_uri) {
-			return api_transfer_.UnregisterApi(api_uri);
-		}
-
-		int AppManager::RegisterDataSubscriber(const std::string &app_name, std::shared_ptr<publisher::IPublisher> pub) {
-			return data_transfer_->RegistryDataSubscriber(app_name, pub);
-		}
-
-		int AppManager::UnregisterDataSubscriber(const std::string &app_name) {
-			return data_transfer_->UnregisterDataSubscriber(app_name);
-		}
-
-		int AppManager::CallApi(const std::string &api_uri, const Poco::JSON::Object &req_data, Poco::JSON::Object &res_data,
-				std::string &err_msg) {
-			return api_transfer_.CallApi(api_uri, req_data, res_data, err_msg);
-		}
-
-		int AppManager::CallApi(const std::string &api_uri, const std::map<std::string, std::string> &req_data,
-				Poco::JSON::Object &res_data, std::string &err_msg) {
-			return api_transfer_.CallApi(api_uri, req_data, res_data, err_msg);
-		}
 	} //xboard
 } //xbrother

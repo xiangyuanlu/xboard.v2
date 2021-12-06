@@ -1,14 +1,10 @@
-//
-// Created by zhangyongchang on 2020/3/2.
-//
-
 #ifndef XBOARD_APP_H
 #define XBOARD_APP_H
 
 #include <string>
 #include <memory>
 
-#include "internal/appcontext.h"
+#include "internal/pkg/config/config.h"
 
 namespace xbrother {
 
@@ -18,7 +14,7 @@ namespace xbrother {
 
 			virtual ~IApp() {};
 
-			virtual bool Init(const std::shared_ptr<IAppContext> &context) = 0;
+			virtual bool Init(const std::shared_ptr<AppConf> &cfg) = 0;
 
 			virtual bool Start() = 0;
 

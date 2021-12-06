@@ -1,7 +1,3 @@
-//
-// Created by zhangyongchang on 2019/8/13.
-//
-
 #ifndef XBOARD_COLLECT_APP_H
 #define XBOARD_COLLECT_APP_H
 
@@ -9,8 +5,7 @@
 #include <mutex>
 #include <deque>
 
-#include "lib/types/app.h"
-#include "lib/util/config.h"
+#include "internal/app/app.h"
 #include "agent_manager.h"
 
 namespace xbrother {
@@ -22,7 +17,7 @@ namespace xbrother {
 
 				~CollectApp() override;
 
-				bool Init(const std::shared_ptr<IAppContext> &context) override;
+				bool Init(const std::shared_ptr<AppConf> &cfg) override;
 
 				bool Start() override;
 
