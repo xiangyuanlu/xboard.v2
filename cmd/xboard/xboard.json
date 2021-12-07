@@ -1,0 +1,30 @@
+{
+	"logger": {
+		"dir": "/opt/log",
+		"run": "xboardRun.log",
+		"debug": "xboardDebug.log",
+		"count": 3,
+		"size": 5,
+		"unit": "MB",
+		"level": "info"
+	},
+
+	"minThreadNumber": 0,
+	"maxThreadNumber": 0,
+
+	"strategy": {
+		"conf": "/xbrother/app/xboard/config/strategy.json"
+	},
+	"collect": {
+		"conf": "/xbrother/app/xboard/config/collect.json"
+	},
+	"api": {
+		"conf": "/xbrother/app/xboard/config/api.json"
+	},
+	"north": {
+		"conf": "/xbrother/app/xboard/config/north.json"
+	},
+	"tsdb": {
+		"conf": "/xbrother/app/xboard/config/tsdb.json"
+	}
+}

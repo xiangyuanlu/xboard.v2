@@ -30,6 +30,10 @@ namespace xbrother {
 					"info_uri": "/api/v3/xboard/device/info"	//获取设备信息接口，当mode=http、http_ke有效
 				*/
 				bool Init(const std::unordered_map<std::string, std::string> &params);
+				bool Init(const std::string &mode, const std::string &path,
+						const std::string &ip, int port, int retry_times,
+						int timeout, int per_count, const std::string &list_uri,
+						const std::string &info_uri, const std::string &count_uri);
 
 				//获取CMDB客户端
 				const std::shared_ptr<IResource> &getResource() const { return resource_; }

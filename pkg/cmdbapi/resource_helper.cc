@@ -49,5 +49,53 @@ namespace xbrother {
 			return false;
 		}
 
+		bool ResourceHelper::Init(const std::string &mode, const std::string &path,
+				const std::string &ip, int port, int retry_times,
+				int timeout, int per_count, const std::string &list_uri,
+				const std::string &info_uri, const std::string &count_uri) {
+			//获取访问CMDB的方式
+			if (mode.empty()) {
+				return false;
+			}
+
+			//从文件读取配置
+			if (mode == "json") {
+				Cmjson *res = new Cmjson();
+				if (!res->Init(path,ip,port,retry_times,timeout,per_count,
+							list_uri,info_uri,count_uri)) {
+					delete res;
+					return false;
+				}
+				resource_.reset(res);
+				return true;
+			}
+
+			//从彩虹C02的xweb获取配置
+			if (mode == "http") {
+				CMHttp *res = new CMHttp();
+				if (!res->Init(path,ip,port,retry_times,timeout,per_count,
+							list_uri,info_uri,count_uri)) {
+					delete res;
+					return false;
+				}
+				resource_.reset(res);
+				return true;
+			}
+
+			//从KE的CMDB获取配置
+			if (mode == "http_ke") {
+				CMHttpKE * res = new CMHttpKE();
+				if (!res->Init(path,ip,port,retry_times,timeout,per_count,
+							list_uri,info_uri,count_uri)) {
+					delete res;
+					return false;
+				}
+				resource_.reset(res);
+				return true;
+			}
+
+			return false;
+		}
+
 	} // namespace resource
 } // namespace xbrother

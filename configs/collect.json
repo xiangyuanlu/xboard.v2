@@ -1,20 +1,4 @@
 {
-	"logger": {
-		"dir": "/opt/log",
-		"level": 3,
-		"stderr": false,
-		"size": 5,
-		"count": 3,
-		"ttl": 1
-	},
-
-	"auth": {
-		"ip": "127.0.0.1",
-		"port": 80,
-		"timeout": 10000,
-		"uri": "/api/v2/system/authorization"
-	},
-
 	"resource": {
 		"mode": "http",
 		"ip": "127.0.0.1",

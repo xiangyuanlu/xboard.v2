@@ -27,7 +27,7 @@ OBJS += $(patsubst %.cpp, %.o, $(wildcard *.cpp))
 INC = -I$(MAINPATH)
 
 # 指定库文件目录及依赖库
-LIB = -L$(MAINPATH) -lXX -lXX
+LIB = -L$(MAINPATH)
 
 # 目标结果
 TARGET = xboard

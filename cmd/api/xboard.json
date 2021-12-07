@@ -1,0 +1,18 @@
+{
+	"logger": {
+		"dir": "/opt/log",
+		"run": "apiRun.log",
+		"debug": "apiDebug.log",
+		"count": 3,
+		"size": 5,
+		"unit": "MB",
+		"level": "info"
+	},
+
+	"minThreadNumber": 0,
+	"maxThreadNumber": 0,
+
+	"api": {
+		"conf": "/xbrother/app/xboard/config/api.json"
+	}
+}

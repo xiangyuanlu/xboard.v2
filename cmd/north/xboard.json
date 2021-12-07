@@ -1,0 +1,18 @@
+{
+	"logger": {
+		"dir": "/opt/log",
+		"run": "northRun.log",
+		"debug": "northDebug.log",
+		"count": 3,
+		"size": 5,
+		"unit": "MB",
+		"level": "info"
+	},
+
+	"minThreadNumber": 0,
+	"maxThreadNumber": 0,
+
+	"north": {
+		"conf": "/xbrother/app/xboard/config/north.json"
+	}
+}

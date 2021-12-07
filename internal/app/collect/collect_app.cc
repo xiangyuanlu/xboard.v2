@@ -1,15 +1,11 @@
-//
-// Created by zhangyongchang on 2019/8/13.
-//
-
 #include "collect_app.h"
+
+#include "internal/pkg/config/xboardconf.h"
+#include "internal/pkg/config/collectconf.h"
 
 #include <unordered_map>
 #include <thread>
 #include <time.h>
-
-#include "Poco/JSON/Parser.h"
-#include "Poco/Dynamic/Struct.h"
 
 #include "lib/log/log.h"
 #include "publisher/push_helper.h"
@@ -39,21 +35,11 @@ namespace xbrother {
 			Stop();
 		}
 
-		bool CollectApp::Init(const std::shared_ptr<IAppContext> &context) {
-			std::unordered_map<std::string, std::string> params;
-			std::string str;
-			xbrother::util::Config cfg;
+		bool CollectApp::Init(const AppConf &appConf) {
+			//解析服务配置文件
+			auto cfg = std::make_shared<CollectConf>();
+			xpack::json::decode_file(appConf.conf, *cfg)
 
-			context_ = context;
-			//读取APP配置
-			context->GetConfig("collect", params);
-			if (params.find("conf") == params.end()) {
-				Errorf("collect app config file path unknown");
-				return false;
-			}
-			cfg.Init(params["conf"]);
-
-			params.clear();
 			cfg.GetModule("auth", params);
 			while (!checkAuth(params)) {
 				std::this_thread::sleep_for(std::chrono::seconds(10));

@@ -67,7 +67,7 @@ namespace xbrother {
 
 				int postDevicePrivate(const Poco::JSON::Object &req_json, Poco::JSON::Object &resp_json, std::string &err_msg);
 			private:
-				bool v3_;
+				bool isV3_;
 				int max_debug_count_;
 				int count_;
 				std::shared_ptr<IAppContext> context_;

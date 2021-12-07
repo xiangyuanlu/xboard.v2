@@ -14,18 +14,18 @@
 
 	"strategy": {
 		"flag": true,
-		"conf": "INSTALL_PATH/xboard/config/strategy_app.json"
+		"conf": "INSTALL_PATH/xboard/config/strategy.json"
 	},
 	"collect": {
-		"conf": "INSTALL_PATH/xboard/config/collect_app.json"
+		"conf": "INSTALL_PATH/xboard/config/collect.json"
 	},
 	"api": {
 		"conf": "INSTALL_PATH/xboard/config/api.json"
 	},
-	"north_app": {
-		"conf": "INSTALL_PATH/xboard/config/north_config.json"
+	"north": {
+		"conf": "INSTALL_PATH/xboard/config/north.json"
 	},
-	"xtsd_app": {
-		"conf": "/xbrother/app/xboard/config/xtsdb.json"
+	"tsdb": {
+		"conf": "/xbrother/app/xboard/config/tsdb.json"
 	}
 }

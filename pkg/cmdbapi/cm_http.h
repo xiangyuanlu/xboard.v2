@@ -17,6 +17,9 @@ namespace xbrother {
 				~CMHttp() override;
 
 				bool Init(const std::unordered_map<std::string, std::string> &params);
+				bool Init(const std::string &path, const std::string &ip, int port, int retry_times,
+						int timeout, int per_count, const std::string &list_uri,
+						const std::string &info_uri, const std::string &count_uri);
 
 				std::shared_ptr<IBoardItem> QueryBoardByResourceID(const std::string &resourceID) override;
 

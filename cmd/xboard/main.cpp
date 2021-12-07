@@ -5,15 +5,15 @@
 #include "third_party/cmdline/cmdline.h"
 
 #include "pkg/util/log/log.h"
-#include "internal/pkg/config/config.h"
+#include "internal/pkg/config/xboardconf.h"
 
 #include "version.h"
 #include "internal/appmgr/app_manager.h"
 
 int main(int argc, char *argv[]) {
-	//ÃüÁîĞĞ²ÎÊı£¬Ö§³ÖÅäÖÃÎÄ¼şºÍ°æ±¾ºÅ
+	//å‘½ä»¤è¡Œå‚æ•°ï¼Œæ”¯æŒé…ç½®æ–‡ä»¶å’Œç‰ˆæœ¬å·
 	cmdline::parser p;
-	p.add<std::string>("cfg", 'f', "config file path", false, "board_manager.json");
+	p.add<std::string>("cfg", 'f', "config file path", false, "xboard.json");
 	p.add("version", 'v', "show version");
 	p.parse_check(argc, argv);
 	if (p.exist("version")) {
@@ -21,45 +21,45 @@ int main(int argc, char *argv[]) {
 		return 0;
 	}
 
-	//¼ì²é·şÎñÅäÖÃÎÄ¼şÊÇ·ñ´æÔÚ
+	//æ£€æŸ¥æœåŠ¡é…ç½®æ–‡ä»¶æ˜¯å¦å­˜åœ¨
 	std::string conffile = p.get<std::string>("cfg");
 	if (access(conffile.c_str(), F_OK) != 0) {
 		std::cout << conffile << " is not exist" << std::endl;
 		return -1;
 	}
 
-	//½âÎö·şÎñÅäÖÃÎÄ¼ş
+	//è§£ææœåŠ¡é…ç½®æ–‡ä»¶
 	auto cfg = std::make_shared<xbrother::XBoardConf>();
 	xpack::json::decode_file(conffile, *cfg);
 
-	//³õÊ¼»¯ÈÕÖ¾
+	//åˆå§‹åŒ–æ—¥å¿—
 	log::getLog().installLog(cfg->logger.dir, cfg->logger.run, cfg->logger.debug,
-			cfg->logger.count, cfg->logger.size, cfg->logger.unit, cfg->logger.level, "xboard");
+			cfg->logger.count, cfg->logger.size, cfg->logger.unit, cfg->logger.level, kName);
 
-	//App³õÊ¼»¯
-	Infof("xboard start");
+	//Appåˆå§‹åŒ–
+	Info("{} start", kName);
 	std::shared_ptr<xbrother::xboard::AppManager> kAppMgr = std::make_shared<xbrother::xboard::AppManager>();
 	if (!kAppMgr->Init(cfg)) {
-		Errorf("AppManager init failed");
+		Error("AppManager init failed");
 		return -1;
 	}
 
-	//×¢²áĞÅºÅ£¬Í¨¹ıkill -15½áÊø³ÌĞò
+	//æ³¨å†Œä¿¡å·ï¼Œé€šè¿‡kill -15ç»“æŸç¨‹åº
 	signal(SIGTERM, [](int sig) {
 		Warnf("signal stopped");
 		if (!kAppMgr->Stop()) {
-			Errorf("AppManager stop failed");
+			Error("AppManager stop failed");
 		}
-		Warnf("xboard stopped");
+		Warn("{} stopped", kName);
 	});
 
-	//AppÆô¶¯
+	//Appå¯åŠ¨
 	if (!kAppMgr->Start()) {
-		Errorf("AppManager start failed");
+		Error("AppManager start failed");
 		return -1;
 	}
 
-	Warnf("xboard end");
+	Warn("{} end", kName);
 
 	return 0;
 }

@@ -56,6 +56,31 @@ namespace xbrother {
 			return true;
 		}
 
+		bool CMHttp::Init(const std::string &path, const std::string &ip, int port, int retry_times,
+				int timeout, int per_count, const std::string &list_uri,
+				const std::string &info_uri, const std::string &count_uri) {
+			port_ = port;
+			if (port == 0) {
+				port _ = 80;
+			}
+
+			addr_ = ip;
+			list_uri_ = list_uri;
+			info_uri_ = info_uri;
+
+			timeout_ = timeout;
+			if (timeout_ == 0) {
+				timeout_ = 30000;
+			}
+
+			retry_times_ = retry_times;
+			if (retry_times_ == 0) {
+				retry_times_ = 3;
+			}
+
+			return true;
+		}
+
 		std::shared_ptr<IBoardItem> CMHttp::QueryBoardByResourceID(const std::string &resourceID) {
 			if (resourceID.empty()) {
 				return nullptr;

@@ -1,99 +1,65 @@
-#include <thread>
-#include <chrono>
-#include <unordered_map>
 #include <string>
 #include <signal.h>
-#include <functional>
-#include <ostream>
 #include <memory>
 
-#include "glog/logging.h"
-#include "cmdline/cmdline.h"
+#include "third_party/cmdline/cmdline.h"
 
-#include "lib/log/log.h"
-#include "lib/util/config.h"
+#include "pkg/util/log/log.h"
+#include "internal/pkg/config/xboardconf.h"
 
 #include "version.h"
-#include "xboard/app/app_manager.h"
-
-using namespace xbrother;
-
-const string AppName = "collect";
-std::shared_ptr<xbrother::xboard::AppManager> kAppMgr;
-
-void initLog(const xbrother::util::Config &cfg) {
-	std::unordered_map<std::string, std::string> params;
-	std::string log_path("/tmp");
-	xbrother::log::logLevel level = xbrother::log::logLevel::WARNING;
-	bool b_console = false;
-	int log_size = 2;
-	int file_count = 5;
-	int flush_ttl = 10;
-
-	cfg.GetModule("logger", params);
-
-	if (params.find("dir") != params.end()) {
-		log_path = params.at("dir");
-	}
-	if (params.find("level") != params.end()) {
-		int i = atoi(params.at("level").c_str());
-		if (i >= 0 && i <= 4)
-			level = (xbrother::log::logLevel) i;
-	}
-	if (params.find("stderr") != params.end()) {
-		if (params.at("stderr") == "true")
-			b_console = true;
-	}
-	if (params.find("size") != params.end()) {
-		log_size = atoi(params.at("size").c_str());
-		if (log_size <= 0)
-			log_size = 1;
-	}
-	if (params.find("count") != params.end()) {
-		file_count = atoi(params.at("count").c_str());
-		if (file_count < 1)
-			file_count = 2;
-	}
-	if (params.find("ttl") != params.end()) {
-		flush_ttl = atoi(params.at("ttl").c_str());
-		if (flush_ttl < 1)
-			flush_ttl = 5;
-	}
-
-	log::getLog().installLog(log_path, level, b_console, log_size, file_count, flush_ttl);
-	Infof("log init");
-}
+#include "internal/appmgr/app_manager.h"
 
 int main(int argc, char *argv[]) {
+	//命令行参数，支持配置文件和版本号
 	cmdline::parser p;
-
-	p.add<std::string>("cfg", 'f', "config file path", false, AppName+".json");
+	p.add<std::string>("cfg", 'f', "config file path", false, "xboard.json");
+	p.add("version", 'v', "show version");
 	p.parse_check(argc, argv);
-
-	auto cfg = std::make_shared<xbrother::util::Config>();
-	cfg->Init(p.get<std::string>("cfg"));
-
-	//��ʼ����־
-	initLog(*cfg);
-	google::InitGoogleLogging(argv[0]);
-
-	//App��ʼ��
-	Warnf(AppName+" start");
-	kApp = std::make_shared<xbrother::xboard::CollectApp>();
-	if (!kApp->Init(cfg, kAppMgr)) {
+	if (p.exist("version")) {
+		std::cout << xbrother::xboard::kVersion << std::endl;
 		return 0;
 	}
 
-	//ע���źţ�ͨ��kill -15��������
-	signal(SIGTERM, [](int sig) {
-			Warnf("signal stopped");
-			kAppMgr->Stop();
-			Warnf(AppName+" stopped");
-			});
+	//检查服务配置文件是否存在
+	std::string conffile = p.get<std::string>("cfg");
+	if (access(conffile.c_str(), F_OK) != 0) {
+		std::cout << conffile << " is not exist" << std::endl;
+		return -1;
+	}
 
-	//App����
-	kApp->Start();
-	Warnf(AppName+" end");
+	//解析服务配置文件
+	auto cfg = std::make_shared<xbrother::XBoardConf>();
+	xpack::json::decode_file(conffile, *cfg);
+
+	//初始化日志
+	log::getLog().installLog(cfg->logger.dir, cfg->logger.run, cfg->logger.debug,
+			cfg->logger.count, cfg->logger.size, cfg->logger.unit, cfg->logger.level, kName);
+
+	//App初始化
+	Info("{} start", kName);
+	std::shared_ptr<xbrother::xboard::AppManager> kAppMgr = std::make_shared<xbrother::xboard::AppManager>();
+	if (!kAppMgr->Init(cfg)) {
+		Error("AppManager init failed");
+		return -1;
+	}
+
+	//注册信号，通过kill -15结束程序
+	signal(SIGTERM, [](int sig) {
+		Warnf("signal stopped");
+		if (!kAppMgr->Stop()) {
+			Error("AppManager stop failed");
+		}
+		Warn("{} stopped", kName);
+	});
+
+	//App启动
+	if (!kAppMgr->Start()) {
+		Error("AppManager start failed");
+		return -1;
+	}
+
+	Warn("{} end", kName);
 
 	return 0;
 }

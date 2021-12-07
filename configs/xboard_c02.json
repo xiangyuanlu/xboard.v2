@@ -13,18 +13,18 @@
 	"maxThreadNumber": 0,
 
 	"strategy": {
-		"conf": "/xbrother/app/xboard/config/strategy_app.json"
+		"conf": "/xbrother/app/xboard/config/strategy.json"
 	},
 	"collect": {
-		"conf": "/xbrother/app/xboard/config/collect_app.json"
+		"conf": "/xbrother/app/xboard/config/collect.json"
 	},
 	"api": {
 		"conf": "/xbrother/app/xboard/config/api.json"
 	},
-	"north_app": {
-		"conf": "/xbrother/app/xboard/config/north_config.json"
+	"north": {
+		"conf": "/xbrother/app/xboard/config/north.json"
 	},
-	"xtsd_app": {
-		"conf": "/xbrother/app/xboard/config/xtsdb.json"
+	"tsdb": {
+		"conf": "/xbrother/app/xboard/config/tsdb.json"
 	}
 }
