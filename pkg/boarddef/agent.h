@@ -9,11 +9,11 @@ int InitDrv(/*IPlatfrom**/);
 int FreeDrv();
 
 /*************************************************************************/
-int AddBoard(BoardInfo);
-int UpdateBoard(BoardInfo);
+int AddBoard(shard_ptr<BoardInfo> board);
+int UpdateBoard(shard_ptr<BoardInfo> board);
 int DeleteBoard(std::string board_id);
 
-int UpdateTemplate(std::string template_id);
+int UpdateTemplate(std::string board_type);//遍历调用
 
 int GetConfigUI(std::string& params);
 // int RefreshResource(std::string board_id)
