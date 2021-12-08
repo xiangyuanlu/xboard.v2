@@ -1,30 +1,37 @@
 #pragma once
-class BoardManager
-{
-public:
-	BoardManager();
+#include <map>
+#include <string>
+#include <thread>
+#include <vector>
 
-	~BoardManager();
+#include "board.h"
 
-	static BoardManager &Instance()
-	{
-		static BoardManager mgr;
-		return mgr;
-	}
+class BoardManager {
+ public:
+  BoardManager();
 
-	int AddBoard(shard_ptr<BoardInfo> boardInfo);
+  ~BoardManager();
 
-	int DeleteBoard(string resource_id);
+  static BoardManager &Instance() {
+    static BoardManager mgr;
+    return mgr;
+  }
 
-	int UpdateBoard(shard_ptr<BoardInfo> boardInfo);
+  /**
+   * @brief add board, build board object
+   * @param boardInfo board info
+   * @return int 成功返回 XX TODO 失败返回XX TODO
+   */
+  int AddBoard(std::shared_ptr<BoardInfo> boardInfo);
 
-	std::shared_ptr<BoardInfo> GetBoard(const std::string &resource_id);
+  int DeleteBoard(std::string resource_id);
 
-	void GetAllBoard(std::vector<std::shared_ptr<BoardInfo>> &boardInfos);
+  int UpdateBoard(std::shared_ptr<BoardInfo> boardInfo);
 
+  std::shared_ptr<BoardInfo> GetBoard(const std::string &resource_id);
 
-	private:
+  void GetAllBoard(std::vector<std::shared_ptr<BoardInfo>> &boardInfos);
 
-	map<string, Board> boards_;
-
+ private:
+  std::map<std::string, Board> boards_;
 };
