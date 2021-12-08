@@ -2,22 +2,20 @@
 
 #include "internal/pkg/config/xboardconf.h"
 #include "internal/pkg/config/collectconf.h"
+#include "pkg/cmdbapi/resource_helper.h"
+#include "pkg/util/log/log.h"
+
+#include "template/loadManage.h"
+#include "protocol/protocol.h"
+#include "parser/parser_func_manage.h"
 
 #include <unordered_map>
 #include <thread>
 #include <time.h>
 
-#include "lib/log/log.h"
 #include "publisher/push_helper.h"
-#include "parser/parser_func_manage.h"
-#include "template/loadManage.h"
-#include "protocol/protocol.h"
-#include "resource/resource_helper.h"
-#include "lib/http_client/http_client.h"
 #include "actions/action.h"
 #include "transfer/transfer.h"
-#include "lib/version.h"
-#include "lib/util/x_split.h"
 #include "lib/types/error_code.h"
 
 namespace xbrother {
@@ -38,77 +36,44 @@ namespace xbrother {
 		bool CollectApp::Init(const AppConf &appConf) {
 			//解析服务配置文件
 			auto cfg = std::make_shared<CollectConf>();
-			xpack::json::decode_file(appConf.conf, *cfg)
+			xpack::json::decode_file(appConf.conf, *cfg);
 
-			cfg.GetModule("auth", params);
-			while (!checkAuth(params)) {
-				std::this_thread::sleep_for(std::chrono::seconds(10));
+			//KE产品版本
+			if (!cfg->common.product.empty()) {
+				isV3_ = cfg->common.version == "v3";
 			}
 
-			params.clear();
-			cfg.GetModule("common", params);
-			if (params.find("product") != params.end() && params.find("version") != params.end()) {
-				v3_ = (params["version"] == "v3");
-			}
-
-			params.clear();
-			cfg.GetModule("publisher", params);
-			if (params["url"] != "callback") {
-				xbrother::pub::pushHelper::getPushlish().initInstance(params);
-				Infof("publisher init");
-			}
-			int interval = stoi(params.at("interval"));
-			if (interval >= 0) {
-				Globalconf::Inst()->SetInterval(interval);
-			} else {
-				Globalconf::Inst()->SetInterval(300); //defaults: 300s
-			}
-
-			params.clear();
-			cfg.GetModule("virtual", params);
-			string path = params.at("path");
-			if (!path.empty()) {
-				Errorf("Limits path: %s", path.c_str());
-				Globalconf::Inst()->SetLimitspath(path);
-			} else {
-				Globalconf::Inst()->SetLimitspath("/tmp/limit/");
-			}
-
-			params.clear();
-			cfg.GetModule("debug", params);
-			if (!params.empty() && params.find("max_count") != params.end()) {
-				max_debug_count_ = atoi(params["max_count"].c_str());
-				if (max_debug_count_ < 1) {
-					max_debug_count_ = 2;
-				}
-			}
-
-			params.clear();
-			cfg.GetModule("resource", params);
-			if (!xbrother::resource::ResourceHelper::getHelper().Init(params)) {
+			//初始化CMDB客户端
+			if (!xbrother::resource::ResourceHelper::getHelper().Init(cfg->resource.mode,
+						cfg->resource.path, cfg->resource.ip, cfg->resource.port,
+						cfg->resource.retry_times, cfg->resource.timeout,
+						cfg->resource.per_count, cfg->resource.list_uri,
+						cfg->resource.info_uri, cfg->resource.count_uri)) {
 				Fatalf("resource init failed");
 				return false;
 			}
 			Infof("resource init");
 
-			str = cfg.GetString("template", "path");
-			Warnf("template path:%s", str.c_str());
-			if (!xbrother::loadManage::setTemplateDir(str, 60)) {
+			//设置测点配置表目录
+			if (!xbrother::loadManage::setTemplateDir(cfg->tmpl.path, 60)) {
 				Fatalf("template init failed");
 				return false;
 			}
-			//
-			str = cfg.GetString("protocol", "path");
-			Warnf("protocol path:%s", str.c_str());
-			if (!xbrother::protocol::protocol::setTemplateDir(str)) {
+			Info("template path:{}", cfg->tmpl.path);
+
+			//设置协议配置表目录
+			if (!xbrother::protocol::protocol::setTemplateDir(cfg->protocol.path)) {
 				Fatalf("protocol init failed");
 				return false;
 			}
-			//
+			Info("protocol path:{}", cfg->protocol.path);
+
+			//加载编解码函数
 			parser::parserManage::getParserManage().initMappingEncodeFunc();
 			parser::parserManage::getParserManage().initMappingDecodeFunc();
 			Infof("parser init");
-			//
+
+			//初始化AgentManager
 			if (!agent_mgr_.Init(cfg)) {
 				Fatalf("agent init failed");
 				return false;

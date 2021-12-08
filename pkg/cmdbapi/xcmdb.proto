@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package xcmdb;
+
+service Cmdb {
+	rpc ListGetLocalResources(CmdbRequest) returns (stream Resource){}
+	rpc QueryItemByResourceID(IDQueryRequest) returns (Resource) {}
+}
+
+//CmdbRequest 通用请求消息格式，由一个json字符串组成
+message CmdbRequest {
+	//text json格式字符串，具体由业务自己解析
+	string text = 1;
+}
+
+//Resource 单个CI项的属性集
+message Resource {
+	string resource_id = 1;
+	string parent_id = 2;
+	int32 version = 3;
+	int32 deleted = 4;
+	string attributes = 5;
+	// xcmdb服务化增加字段
+	string resource_id1 = 6;
+	string resource_id2 = 7;
+	int32 relation_code = 8;
+}
+
+//IDQueryRequest 单个测点ID
+message IDQueryRequest {
+	string resource_id = 1;
+}
+

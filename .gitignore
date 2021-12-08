@@ -31,3 +31,7 @@
 *.out
 *.app
 *_example
+
+# ProtoBuf
+*.pb.cc
+*.pb.h

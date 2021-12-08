@@ -1,13 +1,17 @@
-CROSS	= 
-CC      = $(CROSS)g++
-CXX     = $(CROSS)g++
-CFLAGS  = -g -Wall
+CROSS					= 
+CC      				= $(CROSS)g++
+CXX     				= $(CROSS)g++
+CFLAGS  				= -g -Wall
 
-LD		= $(CROSS)g++
-LDFLAGS = 
+LD						= $(CROSS)g++
+LDFLAGS 				= 
 
-AR		= $(CROSS)ar
-ARFLAGS = crsv
+AR						= $(CROSS)ar
+ARFLAGS 				= crsv
 
-SHFLAGS	= -fPIC -shared
+SHFLAGS					= -fPIC -shared
 
+PROTOC					= protoc
+PROTOCPATH				= third_party/grpc/cmake/build/third_party/protobuf
+GRPC_CPP_PLUGIN 		= grpc_cpp_plugin
+GRPC_CPP_PLUGIN_PATH	= third_party/grpc/cmake/build

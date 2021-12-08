@@ -61,7 +61,7 @@ namespace xbrother {
 				const std::string &info_uri, const std::string &count_uri) {
 			port_ = port;
 			if (port == 0) {
-				port _ = 80;
+				port_ = 80;
 			}
 
 			addr_ = ip;
@@ -88,6 +88,7 @@ namespace xbrother {
 
 			//返回设备对应配置信息
 			if (resourceID[0] == 'd') {
+				std::lock_guard<std::mutex> lock(lock_);
 				for (auto i = bis->boards.begin(); i != bis->boards.end(); i++) {
 					if (i->resource_id == resourceID) {
 						std::shared_ptr<BoardItem> bi(new BoardItem(*i));
