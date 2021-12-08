@@ -2,6 +2,7 @@
 #include "cmjson.h"
 #include "cm_http.h"
 #include "cm_http_ke.h"
+#include "cm_grpc.h"
 
 namespace xbrother {
 	namespace resource {
@@ -35,9 +36,20 @@ namespace xbrother {
 				return true;
 			}
 
-			//从KE的CMDB获取配置
+			//通过API网关从KE的CMDB获取配置
 			if (params.at("mode") == "http_ke") {
 				CMHttpKE * res = new CMHttpKE();
+				if (!res->Init(params)) {
+					delete res;
+					return false;
+				}
+				resource_.reset(res);
+				return true;
+			}
+
+			//通过grpc从KE的CMDB获取配置
+			if (params.at("mode") == "grpc") {
+				CMGrpc * res = new CMGrpc();
 				if (!res->Init(params)) {
 					delete res;
 					return false;
@@ -82,9 +94,21 @@ namespace xbrother {
 				return true;
 			}
 
-			//从KE的CMDB获取配置
+			//通过API网关从KE的CMDB获取配置
 			if (mode == "http_ke") {
 				CMHttpKE * res = new CMHttpKE();
+				if (!res->Init(path,ip,port,retry_times,timeout,per_count,
+							list_uri,info_uri,count_uri)) {
+					delete res;
+					return false;
+				}
+				resource_.reset(res);
+				return true;
+			}
+
+			//通过grpc从KE的CMDB获取配置
+			if (mode == "grpc") {
+				CMGrpc * res = new CMGrpc();
 				if (!res->Init(path,ip,port,retry_times,timeout,per_count,
 							list_uri,info_uri,count_uri)) {
 					delete res;

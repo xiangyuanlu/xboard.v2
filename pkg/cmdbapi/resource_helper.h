@@ -19,13 +19,13 @@ namespace xbrother {
 
 				//根据参数初始化CMDB客户端，举例说明：
 				/*
-					"mode": "http",								//支持json、http、http_ke
+					"mode": "http",								//支持json、http、http_ke、grpc
 					"path": "resources.json",					//测点文件，当mode=json有效
-					"ip": "127.0.0.1",							//CMDB服务的IP，当mode=http、http_ke有效
-					"port": 6500,								//CMDB服务的端口，当mode=http、http_ke有效
-					"retry_times": 3,							//失败重试次数，当mode=http、http_ke有效
-					"timeout": 30000,							//超时时间，当mode=http、http_ke有效
-					"per_count": 2000,							//访问CMDB单词获取的设备数，当mode=http_ke有效
+					"ip": "127.0.0.1",							//CMDB服务的IP，当mode=http、http_ke、grpc有效
+					"port": 6500,								//CMDB服务的端口，当mode=http、http_ke、grpc有效
+					"retry_times": 3,							//失败重试次数，当mode=http、http_ke、grpc有效
+					"timeout": 30000,							//超时时间，当mode=http、http_ke、grpc有效
+					"per_count": 2000,							//单次获取CMDB的设备数，当mode=http_ke、grpc有效
 					"list_uri": "/api/v3/xboard/device/list",	//获取设备列表接口，当mode=http、http_ke有效
 					"info_uri": "/api/v3/xboard/device/info"	//获取设备信息接口，当mode=http、http_ke有效
 				*/

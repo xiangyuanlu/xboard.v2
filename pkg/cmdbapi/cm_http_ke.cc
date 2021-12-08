@@ -101,6 +101,7 @@ namespace xbrother {
 
 			//返回设备对应配置信息
 			if (resourceID[0] == 'd') {
+				std::lock_guard<std::mutex> lock(lock_);
 				for (auto i = bis->boards.begin(); i != bis->boards.end(); i++) {
 					if (i->resource_id == resourceID) {
 						std::shared_ptr<BoardItem4KE> bi(new BoardItem4KE(*i));
