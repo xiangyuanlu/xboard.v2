@@ -10,10 +10,11 @@ class Spot {
   std::string name;
   XbrotherSpotType spot_type;
   XbrotherValueType value_type;
-  SpotParser spot_parser_;
+  std::shared_ptr<ISpotParser> spot_parser_;
   uint32_t command_id;
 
   //缺解析所需参数，偏移量、长度、等。后续补上
+
 
   /***********************/
   SpotValue spot_value_;

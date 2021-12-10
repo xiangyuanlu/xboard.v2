@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "board.h"
+#include "board_builder.h"
 
 class BoardManager {
  public:
@@ -32,6 +33,11 @@ class BoardManager {
 
   void GetAllBoard(std::vector<std::shared_ptr<BoardInfo>> &boardInfos);
 
+  void SetSpotsCommandsBuilder(std::shared_ptr<ISpotsCommandsBuilder> builder) {
+    boardbuilder_.SetSpotsCommandsBuilder(builder);
+  };
+
  private:
-  std::map<std::string, Board> boards_;
+  std::map<std::string, std::shared_ptr<Board>> boards_;
+  BoardBuilder boardbuilder_;
 };

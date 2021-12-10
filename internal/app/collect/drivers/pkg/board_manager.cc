@@ -1,6 +1,6 @@
 #include "board_manager.h"
 
-#include "board_build.h"
+#include "board_builder.h"
 
 using namespace std;
 
@@ -11,9 +11,10 @@ BoardManager::~BoardManager() {}
 int BoardManager::AddBoard(shared_ptr<BoardInfo> boardInfo) {
   //加载驱动点表，创建测点设备信息等
 
-  // build board, base info
-  BoardBuilder::Build(boardInfo);
+  // 创建xboard baseInfo
+  auto board = boardbuilder_.Build(boardInfo);
 
+  boards_[boardInfo->resource_id] = board;
   return SUCCESS_X;
 }
 

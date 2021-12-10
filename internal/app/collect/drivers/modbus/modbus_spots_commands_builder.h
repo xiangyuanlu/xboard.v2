@@ -2,6 +2,12 @@
 #include "../pkg/spots_commands_builder.h"
 
 class ModbusSpotsCommands : public ISpotsCommandsBuilder {
-  int BuildSpotsCommands(std::shared_ptr<BoardTemplate> t,
+ public:
+  int BuildSpotsCommands(std::shared_ptr<BoardTemplate> board_template,
                          std::shared_ptr<Board> board) override;
+
+ private:
+  bool parseCommand(const std::vector<std::vector<std::string>> &cmd,
+                    std::list<std::shared_ptr<Command>> commands);
+  bool validateSpotInfo(Spot &spot);
 };

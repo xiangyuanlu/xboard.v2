@@ -19,7 +19,7 @@ class BoardTemplate {
 
 class LoadManager {
  public:
-  static int Load(const std::string &board_type,
+  static int Load(const std::string &board_type, bool is_template_board,
                   std::shared_ptr<BoardTemplate> &t);
 
   static void SetTemplateDir(

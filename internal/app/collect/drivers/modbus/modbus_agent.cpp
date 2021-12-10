@@ -2,6 +2,7 @@
 #include "../pkg/board.h"
 #include "../pkg/board_manager.h"
 #include "../pkg/worker_manager.h"
+#include "modbus_spots_commands_builder.h"
 
 using namespace std;
 
@@ -11,6 +12,9 @@ using namespace std;
 int InitDrv(/*IPlatfrom**/) {
   BoardManager::Instance();
   WorkerManager::Instance();
+  shared_ptr<ISpotsCommandsBuilder> builder =
+      make_shared<ModbusSpotsCommands>();
+  BoardManager::Instance().SetSpotsCommandsBuilder(builder);
   return 0;
 }
 

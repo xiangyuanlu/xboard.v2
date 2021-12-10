@@ -8,35 +8,31 @@ class ISpotParser {
 
   virtual ~ISpotParser(){};
 
-  virtual bool Parse(const Spot &spot, const unsigned char *data, size_t t,
-                     bool debug, std::string &result) = 0;
+  virtual bool Parse(const unsigned char *data, size_t t,
+                     std::variant &result) = 0;
 
-  virtual bool Parse(const Spot &spot, const std::vector<unsigned char> &data,
-                     bool flag, std::string &result) = 0;
-
-  virtual bool Parse(const Spot &spot, const std::string &data) = 0;
-
-  virtual bool ParseWithDebug(const Spot &spot, const unsigned char *data,
-                              size_t t, std::string &result) = 0;
+  virtual bool ParseWithDebug(const unsigned char *data, size_t t,
+                              std::variant &result) = 0;
 };
 
-class SpotParser : public ISpotParser {
+class BinarySpotParser : public ISpotParser {
  public:
-  SpotParser(){};
+  BinarySpotParser(){};
 
-  ~SpotParser(){};
+  ~BinarySpotParser(){};
 
-  bool Parse(const Spot &spot, const unsigned char *data, size_t t, bool debug,
-             std::string &result) override;
-  bool Parse(const Spot &spot, const std::vector<unsigned char> &data,
-             bool flag, std::string &result) override;
-  bool Parse(const Spot &spot, const std::string &data) override;
-  bool ParseWithDebug(const Spot &spot, const unsigned char *data, size_t t,
-                      std::string &result) override;
+  //返回值 variant，由spot判断里面值类型后再取用
+  bool Parse(const unsigned char *data, size_t t,
+             std::variant &result) override;
+
+  bool ParseWithDebug(const unsigned char *data, size_t t,
+                      std::variant &result) override;
 
  protected:
-  double rate_;
+  double coefficient_;  //系数
   IConverter converter_;
   EncodeFunc encode_;
   DecodeFunc decode_;
+
+  CodecParam codecparam;  //约定传偏移好的数据，还是原始数据
 };

@@ -3,10 +3,13 @@
 
 #include "spot.h"
 
-enum CommandType { WriteCommand = 0, ReadCommand = 0 };
+enum CommandType { WriteCommand = 0, ReadCommand = 1 };
 
 class Command {
  public:
+  Command();
+  ~Command();
+
   uint32_t id_;
   CommandType command_type_;  // 命令类型
 
@@ -21,6 +24,4 @@ class Command {
   /**************自监控及调试信息*****************/
   uint32_t collect_total_;
   uint32_t collect_success_;
-
-  CommandInfo(){};
 };
