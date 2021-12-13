@@ -1,34 +1,36 @@
 #pragma once
+#include <string>
+#include <thread>
+#include <unordered_map>
+#include <vector>
 
-class BoardTemplate
-{
-public:
-    BoardTemplate()
-    {
-    }
-    ~BoardTemplate();
-    
-    std::unordered_map<std::string, int> readH_;
-    std::unordered_map<std::string, int> writeH_;
-    std::vector<std::vector<std::string>> readSpot_;
-    std::vector<std::vector<std::string>> writeSpot_;
-    std::unordered_map<std::string, std::string> baseInfo_;
-    std::vector<std::vector<std::string>> command_;
+class BoardTemplate {
+ public:
+  BoardTemplate(){};
+  ~BoardTemplate();
+
+  std::unordered_map<std::string, int> readH_;
+  std::unordered_map<std::string, int> writeH_;
+  std::vector<std::vector<std::string>> readSpot_;
+  std::vector<std::vector<std::string>> writeSpot_;
+  std::unordered_map<std::string, std::string> baseInfo_;
+  std::vector<std::vector<std::string>> command_;
 };
 
+class LoadManager {
+ public:
+  static int Load(const std::string &board_type, bool is_template_board,
+                  std::shared_ptr<BoardTemplate> &t);
 
+  static void SetTemplateDir(
+      const std::string &templateDir);  //设置驱动点表文件路径
 
-class LoadManager
-{
-public:
-    static int Load(const string &board_type， shard_ptr<BoardTemplate> &t);
-    
-    static void SetTemplateDir(const string &templateDir); //设置驱动点表文件路径
+  static int LoadFromExcel(const std::string &board_type,
+                           std::shared_ptr<BoardTemplate> &t);  //根据类型加载
 
-    static int LoadFromExcel(const string &board_type， shard_ptr<BoardTemplate> &t); //根据类型加载
+  static int LoadFromDb(const std::string &board_type,
+                        std::shared_ptr<BoardTemplate> &t);
 
-    static int LoadFromDb(const string &board_type， shard_ptr<BoardTemplate> &t);
-
-private:
-    static string templateDir_;//要么配置路径， 要么读取系统版本指定路径
+ private:
+  static std::string templateDir_;  //要么配置路径， 要么读取系统版本指定路径
 };
