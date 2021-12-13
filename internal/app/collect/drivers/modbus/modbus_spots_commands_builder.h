@@ -7,7 +7,8 @@ class ModbusSpotsCommands : public ISpotsCommandsBuilder {
                          std::shared_ptr<Board> board) override;
 
  private:
-  bool parseCommand(const std::vector<std::vector<std::string>> &cmd,
-                    std::list<std::shared_ptr<Command>> commands);
+  bool parseCommand(int addr, std::string protocol,
+                    const std::vector<std::vector<std::string>> &cmd,
+                    std::list<std::shared_ptr<Command>> &commands);
   bool validateSpotInfo(Spot &spot);
 };

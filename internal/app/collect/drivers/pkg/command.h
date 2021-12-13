@@ -1,6 +1,7 @@
 #pragma once
 #include <thread>
 
+#include "packet.h"
 #include "spot.h"
 
 enum CommandType { WriteCommand = 0, ReadCommand = 1 };

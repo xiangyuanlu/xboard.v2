@@ -10,7 +10,7 @@ enum XbrotherStatus : unsigned char {
 
 struct SpotValue {
   std::string resource_id;
-  std::variant<int, double, std::string> value;
+  std::variant<int64_t, double, std::string> value;
   XbrotherStatus status;
   uint64_t timestamp;
 };

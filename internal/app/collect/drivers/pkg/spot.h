@@ -12,9 +12,9 @@ class Spot {
   XbrotherValueType value_type;
   std::shared_ptr<ISpotParser> spot_parser_;
   uint32_t command_id;
+  bool isDisplay;
 
   //缺解析所需参数，偏移量、长度、等。后续补上
-
 
   /***********************/
   SpotValue spot_value_;

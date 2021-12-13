@@ -1,6 +1,8 @@
 #pragma once
 #include <string>
+#include <variant>
 #include <vector>
+
 // 包含测点解码（解析函数）、变比、转换处理
 class ISpotParser {
  public:
