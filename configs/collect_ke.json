@@ -1,4 +1,9 @@
 {
+	"service": {
+		"ip": "127.0.0.1",
+		"port": 6100
+	},
+
 	"common": {
 		"version": "v3",
 		"product": "ke"

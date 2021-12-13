@@ -8,7 +8,7 @@ include $(MAINPATH)/define.mk
 EXCLUDEDIRS := .git
 
 # 深度为1的子目录
-SUBDIRS := $(shell find . -type d -maxdepth 1)
+SUBDIRS := $(shell find . -maxdepth 1 -type d)
 
 # 去掉目录名前面的./
 SUBDIRS := $(basename $(patsubst ./%, %, $(SUBDIRS)))
@@ -27,10 +27,10 @@ OBJS += $(patsubst %.cc, %.o, $(wildcard *.cc))
 OBJS += $(patsubst %.cpp, %.o, $(wildcard *.cpp))
 
 # 指定头文件目录
-INC = -I$(MAINPATH)
+INC = -I$(MAINPATH) -I$(MAINPATH)/third_party/grpc/third_party/protobuf/src -I$(MAINPATH)/third_party/grpc/include -I$(MAINPATH)/third_party/grpc/third_party/abseil-cpp
 
 # 指定库文件目录及依赖库
-LIB = -L$(MAINPATH) -lXX -lXX
+LIB = -L$(MAINPATH)
 
 # 目标结果
 TARGET = libcollect_app.a
@@ -39,7 +39,7 @@ TARGET = libcollect_app.a
 .PHONY: all clean
 
 # 生成目标结果
-all: subdirs $(TARGET)
+all: $(TARGET)
 
 # 遍历子目录执行make
 subdirs:
@@ -47,7 +47,7 @@ subdirs:
 
 # 第一行依赖关系: 冒号后面为依赖文件, 比如.o文件
 # 第二行规则: $@表示输出目标结果, $^表示依赖文件
-$(TARGET): $(OBJS)
+$(TARGET): collect.pb.o collect.grpc.pb.o $(OBJS)
 	$(AR) $(ARFLAGS) $@ $^
 
 # .o文件由相应.c .cc .cpp文件生成
@@ -58,9 +58,17 @@ $(TARGET): $(OBJS)
 %.o: %.cpp
 	$(CC) -c $^ $(INC) $(CFLAGS)
 
+# 生成pb源文件
+.PRECIOUS: %.grpc.pb.cc
+%.grpc.pb.cc: %.proto
+	$(MAINPATH)/$(PROTOCPATH)/$(PROTOC) -I $(PWD) -I $(MAINPATH)/third_party/grpc/third_party/protobuf/src --grpc_out=$(PWD) --plugin=protoc-gen-grpc=$(MAINPATH)/$(GRPC_CPP_PLUGIN_PATH)/$(GRPC_CPP_PLUGIN) $<
+.PRECIOUS: %.pb.cc
+%.pb.cc: %.proto
+	$(MAINPATH)/$(PROTOCPATH)/$(PROTOC) -I $(PWD) -I $(MAINPATH)/third_party/grpc/third_party/protobuf/src --cpp_out=$(PWD) $<
+
 # 删除目标和可执行文件
 clean: cleansubdirs
-	rm -f $(OBJS) $(TARGET)
+	rm -f $(OBJS) $(TARGET) *.pb.cc *.pb.h
 
 # 遍历子目录执行make clean
 cleansubdirs:

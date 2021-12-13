@@ -1,4 +1,9 @@
 {
+	"service": {
+		"ip": "127.0.0.1",
+		"port": 6100
+	},
+
 	"resource": {
 		"mode": "http",
 		"ip": "127.0.0.1",

@@ -30,7 +30,7 @@ OBJS += $(patsubst %.cpp, %.o, $(wildcard *.cpp))
 INC = -I$(MAINPATH)
 
 # 指定库文件目录及依赖库
-LIB = -L$(MAINPATH)/pkg/cmdbapi -lcmdbapi -L$(MAINPATH)/pkg/util/net/http/http_client -lhttp_client -L$(MAINPATH)/third_party/handy -lhandy -lpthread
+LIB = -L$(MAINPATH)/pkg/cmdbapi -lcmdbapi -L$(MAINPATH)/pkg/util/net/http/http_client -lhttp_client -L$(MAINPATH)/third_party/handy -lhandy -L/usr/local/lib `pkg-config --libs protobuf grpc++` -lpthread
 
 # 目标结果
 TARGET = cmdbapi_example

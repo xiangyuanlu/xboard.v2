@@ -1,5 +1,6 @@
 #include "pkg/cmdbapi/resource_helper.h"
 #include <stdio.h>
+#include <unistd.h>
 
 int main(int argc, char *argv[]) {
 	//构造ResourceHelper参数，以cmjson为例，指定文件路径即可
@@ -37,6 +38,10 @@ int main(int argc, char *argv[]) {
 				(*bi)->GetIsCollect(), (*bi)->GetLimitInterval().c_str(), (*bi)->GetTransfer().c_str());
 	}
 	printf("\n");
+
+	while (true) {
+		usleep(5000);
+	}
 
 	return 0;
 }
