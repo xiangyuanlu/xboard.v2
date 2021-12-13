@@ -1,21 +1,16 @@
-//
-// Created by zhangyongchang on 2020/3/5.
-//
-
-#ifndef XBOARD_STRATEGY_SCHEDULER_H
-#define XBOARD_STRATEGY_SCHEDULER_H
+#pragma once
 
 #include <unordered_map>
 #include <list>
 #include <thread>
 #include <mutex>
 
-#include "lib/types/publisher.h"
+#include "pkg/publisher/publisher.h"
 
 #include "strategy_info.h"
 
 namespace xbrother {
-namespace strategy {
+namespace xboard {
 
 #define RUN_STATUS_OK 0
 #define RUN_STATUS_INIT 1
@@ -178,4 +173,3 @@ class StrategyScheduler : public xbrother::publisher::IPublisher {
 } //strategy
 } //xbrother
 
-#endif //XBOARD_STRATEGY_SCHEDULER_H

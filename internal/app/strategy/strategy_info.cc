@@ -5,7 +5,7 @@
 #include "strategy_info.h"
 
 namespace xbrother {
-namespace strategy {
+namespace xboard {
 
 } //strategy
 } //xbrother

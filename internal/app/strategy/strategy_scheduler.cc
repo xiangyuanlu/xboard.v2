@@ -10,7 +10,7 @@
 #include "strategy_scheduler.h"
 
 namespace xbrother {
-namespace strategy {
+namespace xboard {
 
 StrategyCondition::StrategyCondition() :
   is_and_(false),

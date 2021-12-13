@@ -1,3 +1,7 @@
+#include "collect.grpc.pb.h"
+
+
+
 #include <mutex>
 
 #include "agent_manager.h"
@@ -9,6 +13,30 @@
 #include "template/loadManage.h"
 #include "protocol/protocol.h"
 #include "parser/parser_func_manage.h"
+
+using google::protobuf::Empty;
+using collect::ResourceID;
+using collect::TestResp;
+using collect::ResourceDebugID;
+using collect::GetValueResp;
+using collect::GetDebugResp;
+using collect::GetSpotResp;
+using collect::GetStatusResp;
+using collect::TaskInfo;
+using collect::GetTaskExportReq;
+using collect::GetTaskExportResp;
+using collect::GetTaskCommandResp;
+using collect::PostValueReq;
+using collect::PostValueResp;
+using collect::PostStatusReq;
+using collect::PostControlReq;
+using collect::PostDeviceReq;
+using collect::PostDriverSettingReq;
+using collect::PostDriverSettingResp;
+using collect::PostDriverDebugReq;
+using collect::GetDriverDebugResp;
+using collect::PostDevicePrivateReq;
+using collect::CommonMsg;
 
 
 namespace xbrother {
@@ -80,7 +108,7 @@ namespace xbrother {
 			bis->GetBoardItems(boards);
 			for (auto &board : boards)
 				if (addBoard(board)) {
-					Info("init addBoard {} success", board->GetResourceID());
+					Info("init addBoard {}", board->GetResourceID());
 				} else {
 					Error("init addBoard {} failed", board->GetResourceID());
 					return false;
@@ -399,6 +427,128 @@ namespace xbrother {
 			}
 			return addBoard(board);
 		}
+
+
+
+
+		int AgentManager::GetTest(const ResourceID* request, TestResp* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->GetTest(request, response);
+		}
+
+		int AgentManager::GetValue(const ResourceDebugID* request, GetValueResp* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->GetValue(request, response);
+		}
+
+		int AgentManager::GetValueKE(const ResourceDebugID* request, GetValueResp* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->GetValue(request, response);
+		}
+
+		int AgentManager::GetDebug(const ResourceDebugID* request, GetDebugResp* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->GetDebug(request, response);
+		}
+
+		int AgentManager::GetSpot(const ResourceID* request, GetSpotResp* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->GetValue(request, response);
+		}
+
+		int AgentManager::GetStatus(const ResourceID* request, GetStatusResp* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->GetStatus(request, response);
+		}
+
+		int AgentManager::DelDevice(const ResourceID* request, Empty* response) {
+			std::string resID = request->resource_id();
+			std::lock_guard<co_mutex> lock(resToAgentsLock_);
+			auto i = resToAgents_.find(resID);
+			if (i == resToAgents_.end()) {
+				Error("cannot found board:{} in resToAgents", resID);
+				return NOT_EXIST_ERROR;
+			}
+			i->second->Delete(resID);
+			resToAgents_.erase(i);
+			return SUCCESS_X;
+		}
+
+		int AgentManager::GetTask(const ResourceID* request, TaskInfo* response) {
+			return int::OK;
+		}
+
+		int AgentManager::GetTaskExport(const GetTaskExportReq* request, GetTaskExportResp* response) {
+			return int::OK;
+		}
+
+		int AgentManager::GetTaskCommand(const ResourceID* request, GetTaskCommandResp* response) {
+			return int::OK;
+		}
+
+		int AgentManager::PostValue(const PostValueReq* request, PostValueResp* response) {
+			return int::OK;
+		}
+
+		int AgentManager::PostValueKE(const PostValueReq* request, PostValueResp* response) {
+			return int::OK;
+		}
+
+		int AgentManager::Postint(const PostintReq* request, Empty* response) {
+			return int::OK;
+		}
+
+		int AgentManager::PostControl(const PostControlReq* request, Empty* response) {
+			return int::OK;
+		}
+
+		int AgentManager::PostDevice(const PostDeviceReq* request, Empty* response) {
+			return int::OK;
+		}
+
+		int AgentManager::PostTask(const TaskInfo* request, Empty* response) {
+			return int::OK;
+		}
+
+		int AgentManager::PostDriverSetting(const PostDriverSettingReq* request, PostDriverSettingResp* response) {
+			return int::OK;
+		}
+
+		int AgentManager::PostDriverDebug(const PostDriverDebugReq* request, Empty* response) {
+			return int::OK;
+		}
+
+		int AgentManager::GetDriverDebug(const ResourceDebugID* request, GetDriverDebugResp* response) {
+			return int::OK;
+		}
+
+		int AgentManager::PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response) {
+			return int::OK;
+		}
+
+	}
+}
+
+
+
 
 	} // namespace xboard
 } // namespace xbrother

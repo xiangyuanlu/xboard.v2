@@ -12,7 +12,7 @@ int main(int argc, const char *argv[]) {
 
     int userid = 1;
     TcpServerPtr chat = TcpServer::startServer(&base, "", 2099);
-    exitif(chat == NULL, "start tcpserver failed");
+    hexitif(chat == NULL, "start tcpserver failed");
     chat->onConnCreate([&] {
         TcpConnPtr con(new TcpConn);
         con->onState([&](const TcpConnPtr &con) {
@@ -56,6 +56,6 @@ int main(int argc, const char *argv[]) {
         return con;
     });
     base.loop();
-    info("program exited");
+    hinfo("program exited");
     return 0;
 }

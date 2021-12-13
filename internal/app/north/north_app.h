@@ -1,17 +1,13 @@
-//
-// Created by zhangyongchang on 2019/12/9.
-//
-
-#ifndef XBOARD_NORTH_APP_H
-#define XBOARD_NORTH_APP_H
+#pragma once
 
 #include <string>
 #include <unordered_map>
 #include <mutex>
 #include <memory>
 
-#include "lib/types/north.h"
-#include "lib/types/app.h"
+#include "north.h"
+#include "internal/app/app.h"
+#include "internal/appmgr/appmgr.h"
 
 namespace xbrother {
 namespace xboard {
@@ -28,7 +24,7 @@ class NorthApp : public IApp, public xbrother::publisher::IPublisher, public IUp
 
     ~NorthApp() override;
 
-    bool Init(const std::shared_ptr<IAppContext> &context) override;
+    bool Init(IAppContext * context);
 
     bool Start() override;
 
@@ -60,7 +56,7 @@ class NorthApp : public IApp, public xbrother::publisher::IPublisher, public IUp
     void *handle_;
     INorth *north_;
     NORTH_CREATE_FUNC func_handle_;
-    std::shared_ptr<IAppContext> context_;
+    IAppContext * context_;
     std::string so_path_;
     std::string config_path_;
     std::mutex lock_;
@@ -69,4 +65,3 @@ class NorthApp : public IApp, public xbrother::publisher::IPublisher, public IUp
 } //namespace xboard
 } //namespace xbrother
 
-#endif //XBOARD_NORTH_APP_H

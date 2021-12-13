@@ -1,7 +1,3 @@
-//
-// Created by zhangyongchang on 2020/3/6.
-//
-
 #include "http_api_app.h"
 
 #include <exception>
@@ -22,7 +18,7 @@ namespace xbrother {
 			Stop();
 		}
 
-		bool HttpApiApp::Init(const std::shared_ptr<IAppContext> &context) {
+		bool HttpApiApp::Init(IAppContext * context) {
 			context_ = context;
 			if (context_ == nullptr) {
 				return false;

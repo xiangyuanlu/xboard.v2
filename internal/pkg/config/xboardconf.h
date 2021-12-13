@@ -25,21 +25,22 @@ namespace xbrother {
 		std::string conf;		//APP服务配置文件
 
 		XPACK(O(flag,conf));
-	}
+	};
 
 	//xboard配置文件，包括日志配置和APP配置文件的描述
 	//其中APP可以包括策略、采集、API、北向、TSDB
 	struct XBoardConf {
 		LoggerConf logger;
 		int minThreadNumber;
-		int maxThreadNumber,
+		int maxThreadNumber;
 		AppConf strategy;		//策略配置文件
 		AppConf collect;		//采集配置文件
 		AppConf api;			//API配置文件
-		AppConf north_app;		//北向配置文件
-		AppConf xtsd_app;		//TSDB配置文件
+		AppConf north;			//北向配置文件
+		AppConf tsdb;			//TSDB配置文件
+		AppConf grpc;			//grpc配置文件
 
-		XPACK(O(logger,minThreadNumber,maxThreadNumber,strategy,collect,api,north_app,xtsd_app));
+		XPACK(O(logger,minThreadNumber,maxThreadNumber,strategy,collect,api,north,xtsd,grpc));
 	};
 
 } // namespace xbrother

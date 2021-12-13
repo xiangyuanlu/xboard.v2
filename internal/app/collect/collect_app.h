@@ -1,11 +1,41 @@
-#ifndef XBOARD_COLLECT_APP_H
-#define XBOARD_COLLECT_APP_H
+#pragma once
 
 #include <memory>
 #include <string>
 
 #include "internal/app/app.h"
-#include "internal/pkg/config/xboardconf.h"
+#include "internal/appmgr/appmgr.h"
+#include "internal/pkg/config/collectconf.h"
+
+#include "internal/app/grpc/board.grpc.pb.h"
+
+using grpc::Server;
+using grpc::ServerContext;
+using grpc::Status;
+using google::protobuf::Empty;
+using board::Board;
+using board::ResourceID;
+using board::TestResp;
+using board::ResourceDebugID;
+using board::GetValueResp;
+using board::GetDebugResp;
+using board::GetSpotResp;
+using board::GetStatusResp;
+using board::TaskInfo;
+using board::GetTaskExportReq;
+using board::GetTaskExportResp;
+using board::GetTaskCommandResp;
+using board::PostValueReq;
+using board::PostValueResp;
+using board::PostStatusReq;
+using board::PostControlReq;
+using board::PostDeviceReq;
+using board::PostDriverSettingReq;
+using board::PostDriverSettingResp;
+using board::PostDriverDebugReq;
+using board::GetDriverDebugResp;
+using board::PostDevicePrivateReq;
+using board::CommonMsg;
 
 namespace xbrother {
 	namespace xboard {
@@ -16,7 +46,7 @@ namespace xbrother {
 
 				~CollectApp() override;
 
-				bool Init(const std::shared_ptr<AppConf> &cfg) override;
+				bool Init(IAppContext * cfg) override;
 
 				bool Start() override;
 
@@ -25,6 +55,29 @@ namespace xbrother {
 				std::string GetName() override;
 
 				std::string GetVersion() override;
+
+			public:
+				Status GetTest(const ResourceID* request, TestResp* response);
+				Status GetValue(const ResourceDebugID* request, GetValueResp* response);
+				Status GetValueKE(const ResourceDebugID* request, GetValueResp* response);
+				Status GetDebug(const ResourceDebugID* request, GetDebugResp* response);
+				Status GetSpot(const ResourceID* request, GetSpotResp* response);
+				Status GetStatus(const ResourceID* request, GetStatusResp* response);
+				Status DelDevice(const ResourceID* request, Empty* response);
+				Status GetTask(const ResourceID* request, TaskInfo* response);
+				Status GetTaskExport(const GetTaskExportReq* request, GetTaskExportResp* response);
+				Status GetTaskCommand(const ResourceID* request, GetTaskCommandResp* response);
+				Status PostValue(const PostValueReq* request, PostValueResp* response);
+				Status PostValueKE(const PostValueReq* request, PostValueResp* response);
+				Status PostStatus(const PostStatusReq* request, Empty* response);
+				Status PostControl(const PostControlReq* request, Empty* response);
+				Status PostDevice(const PostDeviceReq* request, Empty* response);
+				Status PostTask(const TaskInfo* request, Empty* response);
+				Status PostDriverSetting(const PostDriverSettingReq* request, PostDriverSettingResp* response);
+				Status PostDriverDebug(const PostDriverDebugReq* request, Empty* response);
+				Status GetDriverDebug(const ResourceDebugID* request, GetDriverDebugResp* response);
+				Status PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response);
+
 
 				//int getTest(const std::map<std::string, std::string> &args, Poco::JSON::Object &resp_json, std::string &err_msg);
 
@@ -68,9 +121,6 @@ namespace xbrother {
 
 			private:
 				std::shared_ptr<CollectConf> cfg_;
-				bool isStarted;
-				std::string addr_;
-				std::unique_ptr<Server> server_;
 
 				//int max_debug_count_;
 				//int count_;
@@ -85,4 +135,3 @@ namespace xbrother {
 	} //namespace xboard
 } //namespace xbrother
 
-#endif //XBOARD_COLLECT_APP_H

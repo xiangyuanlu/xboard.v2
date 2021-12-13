@@ -31,7 +31,7 @@ NorthApp::~NorthApp() {
   context_ = nullptr;
 }
 
-bool NorthApp::Init(const std::shared_ptr<IAppContext> &context){
+bool NorthApp::Init(IAppContext * context){
   std::unordered_map<std::string, std::string> params;
   context_ = context;
   context_->GetConfig("", params);

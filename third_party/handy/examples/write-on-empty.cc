@@ -13,12 +13,12 @@ int main(int argc, const char *argv[]) {
     Signal::signal(SIGINT, [&] { bases.exit(); });
     TcpServer echo(&bases);
     int r = echo.bind("", 2099);
-    exitif(r, "bind failed %d %s", errno, strerror(errno));
+    hexitif(r, "bind failed %d %s", errno, strerror(errno));
     auto sendcb = [&](const TcpConnPtr &con) {
         while (con->getOutput().size() == 0 && sended < total) {
             con->send(buf, sizeof buf);
             sended += sizeof buf;
-            info("%d bytes sended output size: %lu", sended, con->getOutput().size());
+            hinfo("%d bytes sended output size: %lu", sended, con->getOutput().size());
         }
         if (sended >= total) {
             con->close();
@@ -39,7 +39,7 @@ int main(int argc, const char *argv[]) {
         EventBase base2;
         TcpConnPtr con = TcpConn::createConnection(&base2, "127.0.0.1", 2099);
         con->onRead([](const TcpConnPtr &con) {
-            info("recv %lu bytes", con->getInput().size());
+            hinfo("recv %lu bytes", con->getInput().size());
             con->getInput().clear();
             sleep(1);
         });
@@ -52,5 +52,5 @@ int main(int argc, const char *argv[]) {
     });
     bases.loop();
     th.join();
-    info("program exited");
+    hinfo("program exited");
 }

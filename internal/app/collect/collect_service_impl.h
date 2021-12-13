@@ -1,12 +1,11 @@
 #pragma once
 
 #include "collect.grpc.pb.h"
-#include "agent_manager.h"
+#include "internal/pkg/config/collectconf.h"
 
 using grpc::ServerContext;
 using grpc::Status;
 using google::protobuf::Empty;
-
 using collect::ResourceID;
 using collect::TestResp;
 using collect::ResourceDebugID;

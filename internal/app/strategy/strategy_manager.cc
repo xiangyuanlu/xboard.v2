@@ -13,7 +13,7 @@
 #include "lib/util/byte_to_hex.h"
 
 namespace xbrother {
-namespace strategy {
+namespace xboard {
 
 StrategyManager::StrategyManager() :
   store_(std::make_shared<StoreFile>()),

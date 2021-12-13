@@ -12,7 +12,7 @@
 #include <unordered_map>
 
 namespace xbrother {
-namespace strategy {
+namespace xboard {
 
 typedef std::function<int(const std::string &, const std::string &)> ActionCallBack;
 

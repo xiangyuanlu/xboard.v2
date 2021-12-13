@@ -14,7 +14,7 @@
 #define MAX_STRATEGY_COUNT 20
 
 namespace xbrother {
-namespace strategy {
+namespace xboard {
 class StoreFile : public IStrategyStore {
   public:
     StoreFile();

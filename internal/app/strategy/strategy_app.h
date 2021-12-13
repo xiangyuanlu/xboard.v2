@@ -1,41 +1,38 @@
-//
-// Created by zhangyongchang on 2020/3/3.
-//
+#pragma once
 
-#ifndef XBOARD_STRATEGY_APP_H
-#define XBOARD_STRATEGY_APP_H
-
-#include "lib/types/app.h"
+#include "internal/app/app.h"
+#include "internal/appmgr/appmgr.h"
 
 #include "strategy_scheduler.h"
 
 namespace xbrother {
-namespace strategy {
-class StrategyApp:public IApp {
-  public:
-    StrategyApp();
+	namespace xboard {
 
-    ~StrategyApp() override;
+		class StrategyApp: public IApp {
+			public:
+				StrategyApp();
 
-    bool Init(const std::shared_ptr<IAppContext> &context) override;
+				~StrategyApp() override;
 
-    bool Start() override;
+				bool Init(IAppContext * context);
 
-    bool Stop() override;
+				bool Start() override;
 
-    std::string GetName() override;
+				bool Stop() override;
 
-    std::string GetVersion() override;
+				std::string GetName() override;
 
-    int Control(const std::string &resource_id, const std::string &value);
+				std::string GetVersion() override;
 
-  private:
-    std::shared_ptr<IAppContext> context_;
-    std::shared_ptr<StrategyScheduler> scheduler_;
+				int Control(const std::string &resource_id, const std::string &value);
 
-    bool registry_api();
-};
-} //strategy
+			private:
+				std::shared_ptr<IAppContext> context_;
+				std::shared_ptr<StrategyScheduler> scheduler_;
+
+				bool registry_api();
+		};
+
+	} //strategy
 } //xbrother
 
-#endif //XBOARD_STRATEGY_APP_H

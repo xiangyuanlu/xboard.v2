@@ -17,7 +17,7 @@ namespace xbrother {
 
 		CollectApp::~CollectApp() {}
 
-		bool CollectApp::Init(const AppConf &appConf) {
+		bool CollectApp::Init(IAppContext * context) {
 			//解析服务配置文件
 			cfg_ = std::make_shared<CollectConf>();
 			xpack::json::decode_file(appConf.conf, *cfg_);

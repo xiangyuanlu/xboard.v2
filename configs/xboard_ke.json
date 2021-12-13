@@ -26,6 +26,9 @@
 		"conf": "INSTALL_PATH/xboard/config/north.json"
 	},
 	"tsdb": {
-		"conf": "/xbrother/app/xboard/config/tsdb.json"
+		"conf": "INSTALL_PATH/xboard/config/tsdb.json"
+	},
+	"grpc": {
+		"conf": "INSTALL_PATH/xboard/config/grpc.json"
 	}
 }

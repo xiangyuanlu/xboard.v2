@@ -25,8 +25,8 @@ namespace xbrother {
 	//CMDB配置
 	struct ResourceConf {
 		std::string mode;
-		std:::string path;
-		std::string ip:
+		std::string path;
+		std::string ip;
 		int port;
 		int retry_times;
 		int timeout;

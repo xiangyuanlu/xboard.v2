@@ -1,18 +1,14 @@
-//
-// Created by wuzhixi on 2020/6/8.
-//
+#pragma once
 
-#ifndef INTEGRATOR_XSTD_HANDLE_H
-#define INTEGRATOR_XSTD_HANDLE_H
 #include <unordered_map>
 #include <thread>
 
-#include "Poco/JSON/Object.h"
-#include "lib/types/publisher.h"
+#include "pkg/publisher/publisher.h"
 #include "xtsdb_api.h"
 
 namespace xbrother {
-    namespace xtsd {
+    namespace xboard {
+
         class XtsdHandle : public xbrother::publisher::IPublisher {
         public:
             XtsdHandle();
@@ -34,4 +30,3 @@ namespace xbrother {
 
     } //xtsd
 } //xbrother
-#endif //INTEGRATOR_XSTD_HANDLE_H

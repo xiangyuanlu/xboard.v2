@@ -12,7 +12,7 @@
 #include "store_file.h"
 
 namespace xbrother {
-namespace strategy {
+namespace xboard {
 StoreFile::StoreFile() {
   list_.reserve(MAX_STRATEGY_COUNT);
 }

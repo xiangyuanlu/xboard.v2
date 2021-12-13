@@ -1,22 +1,19 @@
-//
-// Created by zhangyongchang on 2020/3/6.
-//
+#pragma once
 
-#ifndef XBOARD_HTTP_API_APP_H
-#define XBOARD_HTTP_API_APP_H
-
-#include "lib/types/app.h"
-#include "lib/http_server/http_server_handy.h"
+#include "internal/app/app.h"
+#include "internal/appmgr/appmgr.h"
+#include "third_party/handy/handy/handy.h"
 
 namespace xbrother {
 	namespace xboard {
-		class HttpApiApp:public IApp {
+
+		class HttpApiApp: public IApp {
 			public:
 				HttpApiApp();
 
 				~HttpApiApp() override;
 
-				bool Init(const std::shared_ptr<IAppContext> &context) override;
+				bool Init(IAppContext * context) override;
 
 				bool Start() override;
 
@@ -26,6 +23,7 @@ namespace xbrother {
 
 				std::string GetVersion() override;
 
+			public:
 				void get(const handy::HttpConnPtr &conn);
 
 				void post(const handy::HttpConnPtr &conn);
@@ -33,15 +31,13 @@ namespace xbrother {
 				void del(const handy::HttpConnPtr &conn);
 
 			private:
-				std::shared_ptr<IAppContext> context_;
-				std::shared_ptr<httpHandyServer> server_;
+				IAppContext * context_;
+				std::shared_ptr<handy::HttpServer> server_;
 
-				void sendOK(const handy::HttpConnPtr &conn, const Poco::JSON::Object &resp_data);
+				void sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data);
 
 				void sendERROR(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg);
 		};
 	} //xboard
 } //xbrother
 
-
-#endif //XBOARD_HTTP_API_APP_H

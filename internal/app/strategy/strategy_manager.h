@@ -12,7 +12,7 @@
 #include "strategy_scheduler.h"
 
 namespace xbrother {
-namespace strategy {
+namespace xboard {
 class StrategyManager {
   public:
     static StrategyManager &getInstance() {

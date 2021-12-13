@@ -1,15 +1,12 @@
 #pragma once
 
+#include <unordered_map>
+
 #include "internal/pkg/config/collectconf.h"
 #include "internal/app/collect/drivers/agent.h"
-
-#include "pkg/cmdbapi//resource.h"
-
+#include "pkg/cmdbapi/resource.h"
 #include "third_party/libgo/libgo/coroutine.h"
-
 #include "plugin_manager.h"
-
-#include <unordered_map>
 
 
 #include <string>

@@ -12,7 +12,7 @@ int main(int argc, const char *argv[]) {
     MultiBase base(threads);
     HttpServer sample(&base);
     int r = sample.bind("", 8081);
-    exitif(r, "bind failed %d %s", errno, strerror(errno));
+    hexitif(r, "bind failed %d %s", errno, strerror(errno));
     sample.onGet("/hello", [](const HttpConnPtr &con) {
         string v = con.getRequest().version;
         HttpResponse resp;

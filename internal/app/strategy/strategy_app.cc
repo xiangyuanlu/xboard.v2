@@ -10,7 +10,7 @@
 #include "strategy_manager.h"
 
 namespace xbrother {
-namespace strategy {
+namespace xboard {
 StrategyApp::StrategyApp() :
   scheduler_(nullptr),
   context_(nullptr) {
@@ -21,7 +21,7 @@ StrategyApp::~StrategyApp() {
   Stop();
 }
 
-bool StrategyApp::Init(const std::shared_ptr<IAppContext> &context) {
+bool StrategyApp::Init(IAppContext * context) {
   context_ = context;
   if (context_ == nullptr) {
     return false;

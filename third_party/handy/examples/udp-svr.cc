@@ -7,9 +7,9 @@ int main(int argc, const char *argv[]) {
     EventBase base;
     Signal::signal(SIGINT, [&] { base.exit(); });
     UdpServerPtr svr = UdpServer::startServer(&base, "", 2099);
-    exitif(!svr, "start udp server failed");
+    hexitif(!svr, "start udp server failed");
     svr->onMsg([](const UdpServerPtr &p, Buffer buf, Ip4Addr peer) {
-        info("echo msg: %s to %s", buf.data(), peer.toString().c_str());
+        hinfo("echo msg: %s to %s", buf.data(), peer.toString().c_str());
         p->sendTo(buf, peer);
     });
     base.loop();

@@ -29,7 +29,7 @@ namespace xbrother {
             Stop();
         }
 
-        bool XtsdApp::Init(const std::shared_ptr<IAppContext> &context) {
+        bool XtsdApp::Init(IAppContext * context) {
             context_ = context;
             //读取APP配置
             std::unordered_map<std::string, std::string> params;
