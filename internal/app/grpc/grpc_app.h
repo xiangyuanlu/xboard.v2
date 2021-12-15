@@ -18,6 +18,7 @@ using board::ResourceID;
 using board::TestResp;
 using board::ResourceDebugID;
 using board::GetValueResp;
+using board::GetValueKEResp;
 using board::GetDebugResp;
 using board::GetSpotResp;
 using board::GetStatusResp;
@@ -27,6 +28,7 @@ using board::GetTaskExportResp;
 using board::GetTaskCommandResp;
 using board::PostValueReq;
 using board::PostValueResp;
+using board::PostValueKEResp;
 using board::PostStatusReq;
 using board::PostControlReq;
 using board::PostDeviceReq;
@@ -61,8 +63,8 @@ namespace xbrother {
 
 			public:
 				Status GetTest(ServerContext* context, const ResourceID* request, TestResp* response);
-				Status GetValue(ServerContext* context, const ResourceDebugID* request, GetValueResp* response);
-				Status GetValueKE(ServerContext* context, const ResourceDebugID* request, GetValueResp* response);
+				Status GetValue(ServerContext* context, const ResourceID* request, GetValueResp* response);
+				Status GetValueKE(ServerContext* context, const ResourceID* request, GetValueKEResp* response);
 				Status GetDebug(ServerContext* context, const ResourceDebugID* request, GetDebugResp* response);
 				Status GetSpot(ServerContext* context, const ResourceID* request, GetSpotResp* response);
 				Status GetStatus(ServerContext* context, const ResourceID* request, GetStatusResp* response);
@@ -71,7 +73,7 @@ namespace xbrother {
 				Status GetTaskExport(ServerContext* context, const GetTaskExportReq* request, GetTaskExportResp* response);
 				Status GetTaskCommand(ServerContext* context, const ResourceID* request, GetTaskCommandResp* response);
 				Status PostValue(ServerContext* context, const PostValueReq* request, PostValueResp* response);
-				Status PostValueKE(ServerContext* context, const PostValueReq* request, PostValueResp* response);
+				Status PostValueKE(ServerContext* context, const PostValueReq* request, PostValueKEResp* response);
 				Status PostStatus(ServerContext* context, const PostStatusReq* request, Empty* response);
 				Status PostControl(ServerContext* context, const PostControlReq* request, Empty* response);
 				Status PostDevice(ServerContext* context, const PostDeviceReq* request, Empty* response);

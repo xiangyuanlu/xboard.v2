@@ -6,8 +6,8 @@ import "google/protobuf/empty.proto";
 
 service Board {
 	rpc GetTest(ResourceID) returns (TestResp){}
-	rpc GetValue(ResourceDebugID) returns (GetValueResp){}
-	rpc GetValueKE(ResourceDebugID) returns (GetValueResp){}
+	rpc GetValue(ResourceID) returns (GetValueResp){}
+	rpc GetValueKE(ResourceID) returns (GetValueKEResp){}
 	rpc GetDebug(ResourceDebugID) returns (GetDebugResp){}
 	rpc GetSpot(ResourceID) returns (GetSpotResp){}
 	rpc GetStatus(ResourceID) returns (GetStatusResp){}
@@ -16,7 +16,7 @@ service Board {
 	rpc GetTaskExport(GetTaskExportReq) returns (GetTaskExportResp){}
 	rpc GetTaskCommand(ResourceID) returns (GetTaskCommandResp){}
 	rpc PostValue(PostValueReq) returns (PostValueResp){}
-	rpc PostValueKE(PostValueReq) returns (PostValueResp){}
+	rpc PostValueKE(PostValueReq) returns (PostValueKEResp){}
 	rpc PostStatus(PostStatusReq) returns (google.protobuf.Empty){}
 	rpc PostControl(PostControlReq) returns (google.protobuf.Empty){}
 	rpc PostDevice(PostDeviceReq) returns (google.protobuf.Empty){}
@@ -66,6 +66,22 @@ message SpotValue {
 	int32 status = 4;
 }
 
+//GetValueKE 结果
+message GetValueKEResp {
+	string resource_id = 1;
+	string debug_id = 2;
+	string version = 3;
+	repeated SpotValueKE spots = 4;
+}
+
+//SpotValueKE 测点值、时间、状态
+message SpotValueKE {
+	string resource_id = 1;
+	string real_value = 2;
+	int64 timestamp = 3;
+	int32 status = 4;
+}
+
 //GetDebug 结果
 message GetDebugResp {
 	string resource_id = 1;
@@ -77,8 +93,8 @@ message GetDebugResp {
 //DebugCommand 单条调试命令结果
 message DebugCommand {
 	int64 command_id = 1;
-	int32 err_code = 2;
-	string err_msg = 3;
+	int32 error_code = 2;
+	string error_msg = 3;
 	repeated DebugPacket interact = 4;
 	repeated DebugSpotValue spots = 5;
 }
@@ -122,7 +138,7 @@ message BoardInfo {
 	string name = 2;
 	bool is_collect = 3;
 	int32 status = 4;
-	int32 err_code = 5;
+	int32 error_code = 5;
 }
 
 //TaskInfo 任务信息
@@ -170,6 +186,12 @@ message PostValueReq {
 message PostValueResp {
 	string resource_id = 1;
 	repeated SpotValue spots = 2;
+}
+
+//PostValueKE 结果
+message PostValueKEResp {
+	string resource_id = 1;
+	repeated SpotValueKE spots = 2;
 }
 
 //PostStatus 请求
@@ -230,7 +252,7 @@ message DriverDebug {
 message PostDevicePrivateReq {
 	string resource_id = 1;
 	string operate = 2;
-	string params = 3;
+	string data = 3;
 }
 
 //PostDevicePrivate 结果

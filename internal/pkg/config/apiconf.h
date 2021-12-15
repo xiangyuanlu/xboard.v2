@@ -1,0 +1,27 @@
+#pragma once
+
+#include <string>
+
+#include "third_party/xpack/json.h"
+
+namespace xbrother {
+
+	//API服务配置
+	struct ApiConf {
+		std::string ip;
+		int port;
+		int loopThreadNum;
+
+		XPACK(O(ip,port,loopThreadNum));
+	};
+
+	//API服务返回包
+	struct ApiResponse {
+		int error_code;
+		std::string error_msg;
+		std::string data;
+
+		XPACK(O(error_code,error_msg,data));
+	};
+
+} // namespace xbrother

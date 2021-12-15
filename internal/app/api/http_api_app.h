@@ -2,6 +2,7 @@
 
 #include "internal/app/app.h"
 #include "internal/appmgr/appmgr.h"
+#include "internal/pkg/config/apiconf.h"
 #include "third_party/handy/handy/handy.h"
 
 namespace xbrother {
@@ -24,18 +25,36 @@ namespace xbrother {
 				std::string GetVersion() override;
 
 			public:
-				void get(const handy::HttpConnPtr &conn);
-
-				void post(const handy::HttpConnPtr &conn);
-
-				void del(const handy::HttpConnPtr &conn);
+				void GetTest(const handy::HttpConnPtr &conn);
+				void GetValue(const handy::HttpConnPtr &conn);
+				void GetValueKE(const handy::HttpConnPtr &conn);
+				void GetDebug(const handy::HttpConnPtr &conn);
+				void GetSpot(const handy::HttpConnPtr &conn);
+				void GetStatus(const handy::HttpConnPtr &conn);
+				void DelDevice(const handy::HttpConnPtr &conn);
+				void GetTask(const handy::HttpConnPtr &conn);
+				void GetTaskExport(const handy::HttpConnPtr &conn);
+				void GetTaskCommand(const handy::HttpConnPtr &conn);
+				void PostValue(const handy::HttpConnPtr &conn);
+				void PostValueKE(const handy::HttpConnPtr &conn);
+				void PostStatus(const handy::HttpConnPtr &conn);
+				void PostControl(const handy::HttpConnPtr &conn);
+				void PostDevice(const handy::HttpConnPtr &conn);
+				void PostTask(const handy::HttpConnPtr &conn);
+				void PostDriverSetting(const handy::HttpConnPtr &conn);
+				void PostDriverDebug(const handy::HttpConnPtr &conn);
+				void GetDriverDebug(const handy::HttpConnPtr &conn);
+				void PostDevicePrivate(const handy::HttpConnPtr &conn);
 
 			private:
-				IAppContext * context_;
-				std::shared_ptr<handy::HttpServer> server_;
+				bool isStarted;									//api启动标志
+				std::shared_ptr<ApiConf> cfg_;					//api配置
+				std::unique_ptr<handy::MultiBase> api_base_;	//api事件管理器
+				std::unique_ptr<handy::HttpServer> api_server_;	//api服务实例
+				std::thread api_main_thread_;					//api服务主线程
 
+			private:
 				void sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data);
-
 				void sendERROR(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg);
 		};
 	} //xboard
