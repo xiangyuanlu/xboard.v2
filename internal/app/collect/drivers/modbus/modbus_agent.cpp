@@ -9,7 +9,8 @@ using namespace std;
 // agent 需要实现的接口
 /******************************************************************************/
 // 初使化采集驱动，加载动态库时会调用一次
-int InitDrv(/*IPlatfrom**/) {
+int InitDrv(IPlatform *pl)
+{
   BoardManager::Instance();
   WorkerManager::Instance();
   shared_ptr<ISpotsCommandsBuilder> builder =
@@ -19,7 +20,8 @@ int InitDrv(/*IPlatfrom**/) {
 }
 
 // 释放驱动，在卸载动态库前调用一次
-int FreeDrv() {
+int FreeDrv()
+{
   //停止所有业务线程
   //清除所有内存对象
   return 0;
@@ -27,7 +29,8 @@ int FreeDrv() {
 
 /*************************************************************************/
 
-int AddBoard(shared_ptr<BoardInfo> boardInfo) {
+int AddBoard(shared_ptr<BoardInfo> boardInfo)
+{
   BoardManager::Instance().AddBoard(boardInfo);
   BoardManager::Instance().AddBoard(boardInfo);
   return 0;
@@ -39,12 +42,13 @@ int DeleteBoard(std::string board_id) { return 0; }
 
 int UpdateTemplate(std::string template_id) { return 0; }
 
-int GetConfigUI(std::string& params) { return 0; }
+int GetConfigUI(std::string &params) { return 0; }
 
 // int RefreshResource(std::string board_id)
 
 // 实时测点，支持获取一批测点的实时采集值
-int GetValue(std::vector<std::string>& ids, std::vector<Spot>& values) {
+int GetValue(std::vector<std::string> &ids, std::vector<Spot> &values)
+{
   return 0;
 }
 
@@ -75,7 +79,7 @@ int CapturePacket(std::string board_id) { return 0; }
 int DebugTemplate(std::string template_id) { return 0; }
 
 // 自监控信息
-int Debug(std::string url, std::string& result) { return 0; }
+int Debug(std::string url, std::string &result) { return 0; }
 
 // 修改下层资源信息 TODO
 // int SetResource(std::string json)

@@ -4,8 +4,9 @@
 #include <unordered_map>
 #include <vector>
 
-class BoardTemplate {
- public:
+class BoardTemplate
+{
+public:
   BoardTemplate(){};
   ~BoardTemplate();
 
@@ -17,20 +18,22 @@ class BoardTemplate {
   std::vector<std::vector<std::string>> command_;
 };
 
-class LoadManager {
- public:
+class LoadManager
+{
+public:
   static int Load(const std::string &board_type, bool is_template_board,
                   std::shared_ptr<BoardTemplate> &t);
 
   static void SetTemplateDir(
-      const std::string &templateDir);  //设置驱动点表文件路径
+      const std::string &templateDir); // 设置驱动点表文件路径
 
   static int LoadFromExcel(const std::string &board_type,
-                           std::shared_ptr<BoardTemplate> &t);  //根据类型加载
+                           std::shared_ptr<BoardTemplate> &t); //根据类型加载
 
   static int LoadFromDb(const std::string &board_type,
                         std::shared_ptr<BoardTemplate> &t);
 
- private:
-  static std::string templateDir_;  //要么配置路径， 要么读取系统版本指定路径
+private:
+  // 要么配置路径， 要么读取系统版本指定路径
+  static std::string templateDir_;
 };
