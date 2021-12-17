@@ -1,5 +1,5 @@
 # 指定根目录
-MAINPATH = $(PWD)/../../../
+MAINPATH = $(realpath $(PWD)/../../../)
 
 # 引用根目录定义
 include $(MAINPATH)/define.mk
@@ -47,7 +47,7 @@ subdirs:
 
 # 第一行依赖关系: 冒号后面为依赖文件, 比如.o文件
 # 第二行规则: $@表示输出目标结果, $^表示依赖文件
-$(TARGET): collect.pb.o collect.grpc.pb.o $(OBJS)
+$(TARGET): $(OBJS)
 	$(AR) $(ARFLAGS) $@ $^
 
 # .o文件由相应.c .cc .cpp文件生成
@@ -58,17 +58,9 @@ $(TARGET): collect.pb.o collect.grpc.pb.o $(OBJS)
 %.o: %.cpp
 	$(CC) -c $^ $(INC) $(CFLAGS)
 
-# 生成pb源文件
-.PRECIOUS: %.grpc.pb.cc
-%.grpc.pb.cc: %.proto
-	$(MAINPATH)/$(PROTOCPATH)/$(PROTOC) -I $(PWD) -I $(MAINPATH)/third_party/grpc/third_party/protobuf/src --grpc_out=$(PWD) --plugin=protoc-gen-grpc=$(MAINPATH)/$(GRPC_CPP_PLUGIN_PATH)/$(GRPC_CPP_PLUGIN) $<
-.PRECIOUS: %.pb.cc
-%.pb.cc: %.proto
-	$(MAINPATH)/$(PROTOCPATH)/$(PROTOC) -I $(PWD) -I $(MAINPATH)/third_party/grpc/third_party/protobuf/src --cpp_out=$(PWD) $<
-
 # 删除目标和可执行文件
-clean: cleansubdirs
-	rm -f $(OBJS) $(TARGET) *.pb.cc *.pb.h
+clean:
+	rm -f $(OBJS) $(TARGET)
 
 # 遍历子目录执行make clean
 cleansubdirs:

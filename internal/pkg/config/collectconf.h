@@ -6,14 +6,6 @@
 
 namespace xbrother {
 
-	//grpc服务配置
-	struct ServiceConf {
-		std::string ip;
-		int port;
-
-		XPACK(O(ip,port));
-	};
-
 	//产品及版本配置
 	struct CommonConf {
 		std::string version;
@@ -70,7 +62,8 @@ namespace xbrother {
 
 	//采集服务配置
 	struct CollectConf {
-		ServiceConf service;
+		int minThreadNumber;
+		int maxThreadNumber;
 		CommonConf common;
 		ResourceConf resource;
 		AgentMgrConf agent_manager;
@@ -78,7 +71,7 @@ namespace xbrother {
 		ProtocolConf protocol;
 		PluginConf plugin;
 
-		XPACK(O(common,auth,resource,agent_manager),A(tmpl,"template"),O(protocol,plugin));
+		XPACK(O(minThreadNumber,maxThreadNumber,common,auth,resource,agent_manager),A(tmpl,"template"),O(protocol,plugin));
 	};
 
 } // namespace xbrother

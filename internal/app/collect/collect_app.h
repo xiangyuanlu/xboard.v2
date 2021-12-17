@@ -122,18 +122,25 @@ namespace xbrother {
 				//int postDevicePrivate(const Poco::JSON::Object &req_json, Poco::JSON::Object &resp_json, std::string &err_msg);
 
 			private:
-				std::shared_ptr<CollectConf> cfg_;
+				//添加或更新设备的具体实现
+				bool addBoard(const std::shared_ptr<IBoardItem> &board);
 
-				//int max_debug_count_;
+				//根据测点ID定位采集代理
+				std::shared_ptr<IAgent> findAgentByResourceID(const std::string &resourceID);
+
+			private:
+				bool isStarted;															//服务启动标志
+				std::shared_ptr<CollectConf> cfg_;										//服务配置
+				bool isV3_;																//KE版本号
+				PluginManager pluginMgr_;												//插件管理器
+				std::unordered_map<std::string, std::shared_ptr<IAgent>> nameToAgents_; //代理名与代理映射
+				std::unordered_map<std::string, std::shared_ptr<IAgent>> resToAgents_;	//测点与代理映射
+				co_mutex nameToAgentsLock_, resToAgentsLock_;							//两个映射互斥锁
+
 				//int count_;
-				//std::shared_ptr<IAppContext> context_;
 				//std::mutex lock_;
-				//AgentManager agent_mgr_;
-
-				//inline void set_error(int ret, std::string &err_msg);
-
-				//string getDebugLogDir();
 		};
+
 	} //namespace xboard
 } //namespace xbrother
 
