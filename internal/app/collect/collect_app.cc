@@ -1,10 +1,8 @@
 #include "collect_app.h"
 
-#include "internal/pkg/config/collectconf.h"
-#include "pkg/util/log/log.h"
+#include "internal/appmgr/app_manager.h"
 
-#include "collect_service_impl.h"
-#include "grpcpp/server_builder.h"
+#include "pkg/util/log/log.h"
 
 #include "third_party/libgo/libgo/coroutine.h"
 
@@ -13,52 +11,126 @@ using grpc::ServerBuilder;
 namespace xbrother {
 	namespace xboard {
 
-		CollectApp::CollectApp() : isStarted(false) {}
+		CollectApp::CollectApp() : isStarted(false), isV3_(false), pluginMgr_(new PluginManager) {}
 
-		CollectApp::~CollectApp() {}
+		CollectApp::~CollectApp() {
+			delete pluginMgr_;
+		}
 
 		bool CollectApp::Init(IAppContext * context) {
-			//解析服务配置文件
-			cfg_ = std::make_shared<CollectConf>();
-			xpack::json::decode_file(appConf.conf, *cfg_);
+			if (context == nullptr) {
+				Error("context is null");
+				return false;
+			}
 
-			//grpc网络服务地址
-			char buf[64] = {0};
-			snprintf(buf, sizeof(buf), "%s:%d", cfg_->service.ip.c_str(), cfg_->service.port);
-			addr_ = buf;
+			//解析collect服务配置文件
+			cfg_ = std::make_shared<CollectConf>();
+			AppManager * appmgr = dynamic_cast<AppManager*>(context);
+			if (appmgr == nullptr) {
+				Error("dynamic_cast failed");
+				return false;
+			}
+			xpack::json::decode_file(appmgr->GetXboardConf()->collect.conf, *cfg_);
+
+			//KE产品版本
+			if (!cfg_->common.product.empty()) {
+				isV3_ = cfg_->common.version == "v3";
+			}
+
+			//初始化CMDB客户端
+			if (!resource::ResourceHelper::getHelper().Init(cfg_->resource.mode,
+						cfg_->resource.path, cfg_->resource.ip, cfg_->resource.port,
+						cfg_->resource.retry_times, cfg_->resource.timeout,
+						cfg_->resource.per_count, cfg_->resource.list_uri,
+						cfg_->resource.info_uri, cfg_->resource.count_uri)) {
+				Fatalf("resource init failed");
+				return false;
+			}
+			Infof("resource init");
+
+			//设置测点配置表目录
+			if (!loadManage::setTemplateDir(cfg_->tmpl.path, 60)) {
+				Fatalf("template init failed");
+				return false;
+			}
+			Info("template path:{}", cfg_->tmpl.path);
+
+			//设置协议配置表目录
+			if (!protocol::protocol::setTemplateDir(cfg_->protocol.path)) {
+				Fatalf("protocol init failed");
+				return false;
+			}
+			Info("protocol path:{}", cfg_->protocol.path);
+
+			//加载编解码函数
+			parser::parserManage::getParserManage().initMappingEncodeFunc();
+			parser::parserManage::getParserManage().initMappingDecodeFunc();
+			Infof("parser init");
+
+			//初始化插件管理器
+			if (!pluginMgr_->Init(cfg_->agent_manager.plugin_path, cfg_->protocol.path,
+						cfg_->plugin.path, cfg_->plugin.agents)) {
+				Errorf("plugin manager init failed");
+				return false;
+			}
+			Infof("plugin init");
 
 			return true;
 		}
 
 		bool CollectApp::Start() {
 			if (!isStarted) {
-				//初始化grpc服务依赖
-				CollectServiceImpl service;
-				if (!service.Init(cfg_)) {
-					Errorf("CollectService Init failed");
+				//从CMDB获取所有设备
+				std::shared_ptr<IBoardItems> bis;
+				if (!resource::ResourceHelper::getHelper().getResource()->GetAllBoards(bis)) {
+					Errorf("resource GetAllBoards failed");
 					return false;
 				}
 
-				//启动grpc服务
-				ServerBuilder builder;
-				builder.AddListeningPort(addr_, grpc::InsecureServerCredentials());
-				builder.RegisterService(&service);
-				server_ = builder.BuildAndStart();
-				Info("CollectApp listening on {}", addr_);
-				go server_->Wait;
+				//启动采集代理，加载设备准备采集
+				std::vector<std::shared_ptr<IBoardItem>> boards;
+				bis->GetBoardItems(boards);
+				for (auto &board : boards) {
+					if (addBoard(board)) {
+						Info("init addBoard {}", board->GetResourceID());
+					} else {
+						Error("init addBoard {} failed", board->GetResourceID());
+						return false;
+					}
+				}
+
+				//以独立的线程运行，并启动协程调度
+				std::thread tm([&]{ co_sched.Start(cfg_->minThreadNumber, cfg_->maxThreadNumber); });
+				collect_main_thread_.swap(tm);
 				isStarted = true;
 			}
+
 			return true;
 		}
 
 		bool CollectApp::Stop() {
-			//grpc优雅退出
+			bool ret = true;
 			if (isStarted) {
-				server_->Shutdown();
+				{//释放掉采集代理
+					std::lock_guard<co_mutex> lock(nameToAgentsLock_);
+					for (auto &agent: nameToAgents_) {
+						if (!agent.second->Stop()) {
+							ret = false;
+							Error("Stop agentName:{} failed", agent.first);
+						} else {
+							Info("Stop agentName:{}", agent.first);
+						}
+					}
+				}
+
+				//停止协程调度，释放采集线程
+				co_sched.Stop();
+				collect_main_thread_.join();
 				Infof("CollectApp stopped");
 				isStarted = false;
 			}
-			return true;
+
+			return ret;
 		}
 
 		std::string CollectApp::GetName() {
@@ -68,6 +140,156 @@ namespace xbrother {
 		std::string CollectApp::GetVersion() {
 			return "0.0.1";
 		}
+
+		int CollectApp::GetTest(const ResourceID* request, TestResp* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->GetTest(request, response);
+		}
+
+		int CollectApp::GetValue(const ResourceID* request, GetValueResp* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->GetValue(request, response);
+		}
+
+		int CollectApp::GetValueKE(const ResourceID* request, GetValueKEResp* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->GetValueKE(request, response);
+		}
+
+		int CollectApp::GetDebug(const ResourceDebugID* request, GetDebugResp* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->GetDebug(request, response);
+		}
+
+		int CollectApp::GetSpot(const ResourceID* request, GetSpotResp* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->GetSpot(request, response);
+		}
+
+		int CollectApp::GetStatus(const ResourceID* request, GetStatusResp* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->GetStatus(request, response);
+		}
+
+		int CollectApp::DelDevice(const ResourceID* request, Empty* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->DelDevice(request, response);
+		}
+
+		int CollectApp::GetTask(const ResourceID* request, TaskInfo* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->GetTask(request, response);
+		}
+
+		int CollectApp::GetTaskExport(const GetTaskExportReq* request, GetTaskExportResp* response) {
+			return 0;
+		}
+
+		int CollectApp::GetTaskCommand(const ResourceID* request, GetTaskCommandResp* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->GetTaskCommand(request, response);
+		}
+
+		int CollectApp::PostValue(const PostValueReq* request, PostValueResp* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->PostValue(request, response);
+		}
+
+		int CollectApp::PostValueKE(const PostValueReq* request, PostValueKEResp* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->PostValueKE(request, response);
+		}
+
+		int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->PostStatus(request, response);
+		}
+
+		int CollectApp::PostControl(const PostControlReq* request, Empty* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->PostControl(request, response);
+		}
+
+		int CollectApp::PostDevice(const PostDeviceReq* request, Empty* response) {
+		}
+
+		int CollectApp::PostTask(const TaskInfo* request, Empty* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->PostTask(request, response);
+		}
+
+		int CollectApp::PostDriverSetting(const PostDriverSettingReq* request, PostDriverSettingResp* response) {
+			auto agent = findAgentByResourceID(request->resource_id());
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+			return agent->PostDriverSetting(request, response);
+		}
+
+		int CollectApp::PostDriverDebug(const PostDriverDebugReq* request, Empty* response) {
+		}
+
+		int CollectApp::GetDriverDebug(const ResourceDebugID* request, GetDriverDebugResp* response) {
+		}
+
+		int CollectApp::PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response) {
+		}
+
+		std::shared_ptr<IAgent> CollectApp::findAgentByResourceID(const std::string &resourceID) {
+			if (resourceID.empty()) {
+				return nullptr;
+			}
+
+			std::lock_guard<co_mutex> lock(resToAgentsLock_);
+			auto it = resToAgents_.find(resourceID);
+			if (it == resToAgents_.end()) {
+				return nullptr;
+			}
+			return *it;
+		}
+
 
 		//int CollectApp::getTest(const std::map<std::string, std::string> &args, Poco::JSON::Object &resp_json,
 		//		std::string &err_msg) {

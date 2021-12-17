@@ -1,6 +1,5 @@
 #include "app_manager.h"
 #include "pkg/util/log/log.h"
-#include "third_party/libgo/libgo/coroutine.h"
 
 namespace xbrother {
 	namespace xboard {
@@ -8,42 +7,42 @@ namespace xbrother {
 		bool AppManager::Init(const std::shared_ptr<xbrother::XBoardConf> &cfg) {
 			//初始化策略
 			strategy_app_ = std::make_shared<StrategyApp>();
-			if (!strategy_app_->Init(cfg->strategy)) {
+			if (!strategy_app_->Init(this)) {
 				Errorf("strategy init failed");
 				return false;
 			}
 
 			//初始化采集
 			collect_app_ = std::make_shared<CollectApp>();
-			if (!collect_app_->Init(cfg->collect)) {
+			if (!collect_app_->Init(this)) {
 				Errorf("collect init failed");
 				return false;
 			}
 
 			//初始化API
 			api_app_ = std::make_shared<HttpApiApp>();
-			if (!api_app_->Init(cfg->api)) {
+			if (!api_app_->Init(this)) {
 				Errorf("api init failed");
 				return false;
 			}
 
 			//初始化北向
 			north_app_ = std::make_shared<NorthApp>();
-			if (!north_app_->Init(cfg->north)) {
+			if (!north_app_->Init(this)) {
 				Errorf("north init failed");
 				return false;
 			}
 
 			//初始化TSDB
 			tsdb_app_ = std::make_shared<TsdbApp>();
-			if (!tsdb_app_->Init(cfg->tsdb)) {
+			if (!tsdb_app_->Init(this)) {
 				Errorf("xtsdb init failed");
 				return false;
 			}
 
 			//初始化grpc
 			grpc_app_ = std::make_shared<GrpcApp>();
-			if (!grpc_app_->Init(cfg->grpc)) {
+			if (!grpc_app_->Init(this)) {
 				Errorf("xtsdb init failed");
 				return false;
 			}
@@ -78,7 +77,7 @@ namespace xbrother {
 			}
 
 			//启动TSDB
-			if (!xtsdb_app_->Start()) {
+			if (!tsdb_app_->Start()) {
 				Errorf("xtsdb start failed");
 				return false;
 			}
@@ -89,8 +88,10 @@ namespace xbrother {
 				return false;
 			}
 
-			//启动协程调度
-			co_sched.Start(cfg_->minThreadNumber, cfg_->maxThreadNumber);
+			//AppMgr线程阻塞，待业务停止后唤醒
+			std::unique_lock<std::mutex> lck(mtx_);
+			while(!flag_) cv_.wait(lck);
+			Info("AppMgr thread exit");
 			return true;
 		}
 
@@ -122,7 +123,7 @@ namespace xbrother {
 			}
 
 			//停止TSDB
-			if (!xtsdb_app_->Stop()) {
+			if (!tsdb_app_->Stop()) {
 				Errorf("xtsdb stop failed");
 				ret = false;
 			}
@@ -133,8 +134,10 @@ namespace xbrother {
 				ret = false;
 			}
 
-			//停止协程调度
-			co_sched.Stop();
+			//业务停止，唤醒AppMgr线程退出
+			std::unique_lock<std::mutex> lck(mtx_);
+			flag_ = true;
+			cv_.notify_all();
 			return ret;
 		}
 

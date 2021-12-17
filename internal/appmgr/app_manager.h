@@ -1,8 +1,12 @@
 #pragma once
 
+#include <mutex>
+#include <condition_variable>
+
 #include "appmgr.h"
 
 #include "internal/pkg/config/xboardconf.h"
+
 #include "internal/app/api/http_api_app.h"
 #include "internal/app/collect/collect_app.h"
 #include "internal/app/strategy/strategy_app.h"
@@ -15,7 +19,7 @@ namespace xbrother {
 
 		class AppManager : public IAppContext {
 			public:
-				AppManager() {}
+				AppManager() : flag_(false) {}
 				~AppManager() {}
 
 				//初始化各个App
@@ -27,6 +31,7 @@ namespace xbrother {
 				//停止各个App
 				bool Stop();
 
+			public:
 				//获取配置
 				std::shared_ptr<XBoardConf> GetXboardConf() {return cfg_;}
 
@@ -49,13 +54,16 @@ namespace xbrother {
 				std::shared_ptr<GrpcApp> GetGrpcApp() {return grpc_app_;}
 
 			private:
-				std::shared_ptr<StrategyApp> strategy_app_;
-				std::shared_ptr<CollectApp> collect_app_;
-				std::shared_ptr<HttpApiApp> api_app_;
-				std::shared_ptr<NorthApp> north_app_;
-				std::shared_ptr<TsdbApp> tsdb_app_;
-				std::shared_ptr<GrpcApp> grpc_app_;
-				std::shared_ptr<XBoardConf> cfg_;
+				std::shared_ptr<StrategyApp> strategy_app_;		//策略业务
+				std::shared_ptr<CollectApp> collect_app_;		//采集业务
+				std::shared_ptr<HttpApiApp> api_app_;			//api业务
+				std::shared_ptr<NorthApp> north_app_;			//北向业务
+				std::shared_ptr<TsdbApp> tsdb_app_;				//tsdb业务
+				std::shared_ptr<GrpcApp> grpc_app_;				//grpc业务
+				std::shared_ptr<XBoardConf> cfg_;				//服务配置
+				std::mutex mtx_;								//互斥锁
+				std::condition_variable cv_;					//条件变量
+				bool flag_;										//标志位
 		};
 
 	} //xboard

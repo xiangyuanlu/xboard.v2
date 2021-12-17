@@ -9,9 +9,6 @@
 		"level": "info"
 	},
 
-	"minThreadNumber": 0,
-	"maxThreadNumber": 0,
-
 	"strategy": {
 		"conf": "/xbrother/app/xboard/config/strategy.json"
 	},

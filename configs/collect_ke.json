@@ -1,8 +1,6 @@
 {
-	"service": {
-		"ip": "127.0.0.1",
-		"port": 6100
-	},
+	"minThreadNumber": 0,
+	"maxThreadNumber": 0,
 
 	"common": {
 		"version": "v3",

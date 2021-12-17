@@ -31,8 +31,6 @@ namespace xbrother {
 	//其中APP可以包括策略、采集、API、北向、TSDB
 	struct XBoardConf {
 		LoggerConf logger;
-		int minThreadNumber;
-		int maxThreadNumber;
 		AppConf strategy;		//策略配置文件
 		AppConf collect;		//采集配置文件
 		AppConf api;			//API配置文件
@@ -40,7 +38,7 @@ namespace xbrother {
 		AppConf tsdb;			//TSDB配置文件
 		AppConf grpc;			//grpc配置文件
 
-		XPACK(O(logger,minThreadNumber,maxThreadNumber,strategy,collect,api,north,xtsd,grpc));
+		XPACK(O(logger,strategy,collect,api,north,xtsd,grpc));
 	};
 
 } // namespace xbrother
