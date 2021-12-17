@@ -5,7 +5,7 @@
 class BoardBuilder
 {
 public:
-  std::shared_ptr<Board> Build(std::shared_ptr<BoardInfo> info);
+  std::shared_ptr<Board> Build(BoardInfo &info);
 
   void SetSpotsCommandsBuilder(std::shared_ptr<ISpotsCommandsBuilder> builder);
 

@@ -7,13 +7,15 @@
 #include "board.h"
 #include "board_builder.h"
 
-class BoardManager {
- public:
+class BoardManager
+{
+public:
   BoardManager();
 
   ~BoardManager();
 
-  static BoardManager &Instance() {
+  static BoardManager &Instance()
+  {
     static BoardManager mgr;
     return mgr;
   }
@@ -23,21 +25,22 @@ class BoardManager {
    * @param boardInfo board info
    * @return int 成功返回 XX TODO 失败返回XX TODO
    */
-  int AddBoard(std::shared_ptr<BoardInfo> boardInfo);
+  int AddBoard(BoardInfo &boardInfo);
 
   int DeleteBoard(std::string resource_id);
 
-  int UpdateBoard(std::shared_ptr<BoardInfo> boardInfo);
+  int UpdateBoard(BoardInfo &boardInfo);
 
-  std::shared_ptr<BoardInfo> GetBoard(const std::string &resource_id);
+  std::shared_ptr<Board> GetBoard(const std::string &resource_id);
 
-  void GetAllBoard(std::vector<std::shared_ptr<BoardInfo>> &boardInfos);
+  void GetAllBoard(std::vector<std::shared_ptr<Board>> &boardInfos);
 
-  void SetSpotsCommandsBuilder(std::shared_ptr<ISpotsCommandsBuilder> builder) {
+  void SetSpotsCommandsBuilder(std::shared_ptr<ISpotsCommandsBuilder> builder)
+  {
     boardbuilder_.SetSpotsCommandsBuilder(builder);
   };
 
- private:
+private:
   std::map<std::string, std::shared_ptr<Board>> boards_;
   BoardBuilder boardbuilder_;
 };

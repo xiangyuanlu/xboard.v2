@@ -4,6 +4,57 @@
 #include "./protocol/modbus_rtu_packet.h"
 
 using namespace std;
+using namespace xbrother;
+
+void SplitString(const std::string &src, char delimiter, bool oneFlag, std::vector<std::string> &v)
+{
+  std::string::size_type pos1, pos2;
+  size_t len = src.length();
+  pos2 = src.find(delimiter);
+  if (std::string::npos == pos2)
+  {
+    v.push_back(src);
+    return;
+  }
+  pos1 = 0;
+  while (std::string::npos != pos2)
+  {
+    v.emplace_back(src.substr(pos1, pos2 - pos1));
+    pos1 = pos2 + 1;
+    if (oneFlag)
+    {
+      break;
+    }
+    pos2 = src.find(delimiter, pos1);
+  }
+  if (pos1 != len)
+  {
+    v.emplace_back(src.substr(pos1));
+  }
+}
+
+void SplitStringToMap(const std::string &src, char first, char second, std::unordered_map<std::string, std::string> &kv)
+{
+  std::vector<std::string> split_first, split_second;
+
+  SplitString(src, first, false, split_first);
+  for (auto &i : split_first)
+  {
+    if (!split_second.empty())
+    {
+      split_second.erase(split_second.begin(), split_second.end());
+    }
+    SplitString(i, second, true, split_second);
+    if (split_second.size() == 1)
+    {
+      kv[i] = split_second[0];
+    }
+    else if (split_second.size() == 2)
+    {
+      kv[split_second[0]] = split_second[1];
+    }
+  }
+}
 
 //解析命令sheet页数据
 bool ModbusSpotsCommands::parseCommand(
@@ -29,14 +80,15 @@ bool ModbusSpotsCommands::parseCommand(
 
     if (protocol == "modbusRTU")
     {
-      int code = 0;
+      unsigned int code = 0;
       if (cmds[i][0].size() == 1)
       {
         code = atoi(cmds[i][0].c_str());
       }
       else if (cmds[i][0].size() == 2)
       {
-        // TODO hex string to int
+        // hex string to int
+        sscanf(cmds[i][0].c_str(), "%x", &code);
       }
 
       switch (code)
@@ -117,11 +169,35 @@ int ModbusSpotsCommands::BuildSpotsCommands(
     board->board_info_->protocol = templateinfo->baseInfo_.at("protocol");
   }
 
-  string p = board->board_info_->protocol_param;
-  int addr = 1; // 根据protocol_param 分割出addr
+  // 根据protocol_param 分割出addr
+  unordered_map<string, string> paramMap;
+  SplitStringToMap(board->board_info_->protocol_param, ';', '=', paramMap);
+  if (paramMap.find("addr") == paramMap.end())
+  {
+    return -1;
+  }
+  int addr = atoi(paramMap["addr"].c_str());
+
   // 1,手动分组信息
   parseCommand(addr, board->board_info_->protocol, templateinfo->command_, board->read_commands_);
 
+  auto getValue = [&](const string &labelName, std::vector<std::string> &property, string &value)
+  {
+    try
+    {
+      auto index = templateinfo->readH_.at(labelName);
+      if (index <= property.size())
+      {
+        value = property[index];
+        return true;
+      }
+      return false;
+    }
+    catch (std::out_of_range)
+    {
+      return false;
+    }
+  };
   // 2,读取测点并分组命令,填充解析函数和解析参数，校验测点合法性
   for (int i = 0; i < templateinfo->readSpot_.size(); i++)
   {
@@ -129,7 +205,17 @@ int ModbusSpotsCommands::BuildSpotsCommands(
     // build base spot info
     SpotBuilderHelper::BuildSpot(templateinfo->readSpot_[i], templateinfo->readH_, spot);
 
-    spot->code_param.bitcount = 0;
+    //根据测点的code值，判断是否已经有命令，如果没有，则新建命令信息
+    string codeStr = "";
+    getValue(label::Label_FunctionCode, templateinfo->readSpot_[i], codeStr);
+
+    string reg_code = "";
+    getValue(label::Label_REG_Code, templateinfo->readSpot_[i], reg_code);
+
+    string bit_place = "";
+    getValue(label::Label_Bit_Place, templateinfo->readSpot_[i], bit_place);
+
+        // 测点构建完毕
   }
 
   // 2,写测点并生成对应命令,校验测点合法性

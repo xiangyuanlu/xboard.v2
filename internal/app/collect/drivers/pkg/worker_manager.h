@@ -1,4 +1,6 @@
 #pragma once
+#include "board.h"
+
 class WorkerManager
 {
 public:
@@ -11,7 +13,11 @@ public:
 
 	~WorkerManager();
 
-	int AddBoard();
+	int AddBoard(std::shared_ptr<Board> board);
+
+	int DelBoard(std::string resource_id);
+
+	int UpdateBoard(std::string resource_id);
 
 	int GetBus();
 

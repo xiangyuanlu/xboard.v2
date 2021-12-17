@@ -3,6 +3,8 @@
 #include "../../../../../../drivers/pkg/parsers/codec.h"
 #include "../../../../../pkg/boarddef/spot_value.h"
 #include "spot_parse.h"
+#include <thread>
+
 class Spot
 {
 public:
@@ -20,6 +22,4 @@ public:
   /***********************/
   SpotValue spot_value_;
   bool can_publish_;
-
-  Spot(){};
 };
