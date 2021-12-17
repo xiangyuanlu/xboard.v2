@@ -4,37 +4,35 @@
 #include <vector>
 
 // 包含测点解码（解析函数）、变比、转换处理
-class ISpotParser {
- public:
+class ISpotParser
+{
+public:
   ISpotParser(){};
 
   virtual ~ISpotParser(){};
 
-  virtual bool Parse(const unsigned char *data, size_t t,
-                     std::variant &result) = 0;
+  virtual bool Parse(const unsigned char *data, size_t t, std::variant &result) = 0;
 
-  virtual bool ParseWithDebug(const unsigned char *data, size_t t,
-                              std::variant &result) = 0;
+  virtual bool ParseWithDebug(const unsigned char *data, size_t t, std::variant &result) = 0;
 };
 
-class BinarySpotParser : public ISpotParser {
- public:
+class BinarySpotParser : public ISpotParser
+{
+public:
   BinarySpotParser(){};
 
   ~BinarySpotParser(){};
 
   //返回值 variant，由spot判断里面值类型后再取用
-  bool Parse(const unsigned char *data, size_t t,
-             std::variant &result) override;
+  bool Parse(const unsigned char *data, size_t t, std::variant &result) override;
 
-  bool ParseWithDebug(const unsigned char *data, size_t t,
-                      std::variant &result) override;
+  bool ParseWithDebug(const unsigned char *data, size_t t, std::variant &result) override;
 
- protected:
-  double coefficient_;  //系数
+protected:
+  double coefficient_; //系数
   IConverter converter_;
   EncodeFunc encode_;
   DecodeFunc decode_;
 
-  CodecParam codecparam;  //约定传偏移好的数据，还是原始数据
+  CodecParam codecparam; //约定传偏移好的数据，还是原始数据
 };

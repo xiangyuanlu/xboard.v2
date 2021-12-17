@@ -3,11 +3,12 @@
 #include <vector>
 
 #include "board_info.h"
+#include "platform.h"
 
 // agent 需要实现的接口
 /******************************************************************************/
 // 初使化采集驱动，加载动态库时会调用一次
-int InitDrv(/*IPlatfrom**/);
+int InitDrv(IPlatfrom *pl);
 
 // 释放驱动，在卸载动态库前调用一次
 int FreeDrv();
@@ -17,13 +18,13 @@ int AddBoard(std::shared_ptr<BoardInfo> board);
 int UpdateBoard(std::shared_ptr<BoardInfo> board);
 int DeleteBoard(std::string board_id);
 
-int UpdateTemplate(std::string board_type);  //遍历调用
+int UpdateTemplate(std::string board_type); //遍历调用
 
-int GetConfigUI(std::string& params);
+int GetConfigUI(std::string &params);
 // int RefreshResource(std::string board_id)
 
 // 实时测点，支持获取一批测点的实时采集值
-int GetValue(std::vector<std::string>& ids, std::vector<SpotValue>& values);
+int GetValue(std::vector<std::string> &ids, std::vector<SpotValue> &values);
 
 // 设置测点值
 int Control(SpotValue);
@@ -52,7 +53,7 @@ int CapturePacket(std::string board_id);
 int DebugTemplate(std::string template_id);
 
 // 自监控信息
-int Debug(std::string url, std::string& result);
+int Debug(std::string url, std::string &result);
 
 // 修改下层资源信息 TODO
 // int SetResource(std::string json)
