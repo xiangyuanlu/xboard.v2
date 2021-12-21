@@ -27,6 +27,7 @@
 #define AGENT_ERROR 200
 #define AGENT_BOARD_ERROR 201
 #define AGENT_CONTROL_ERROR 202
+#define AGENT_UNAVAILABLE_ERROR 203
 
 //transfer 300-399
 #define TRANSFER_CONNECT_ERROR 300
@@ -72,6 +73,7 @@ const std::unordered_map<int, std::string> kErrorMessage = {
 	{AGENT_ERROR, "agent error"},
 	{AGENT_BOARD_ERROR, "device not load or load failed"},
 	{AGENT_CONTROL_ERROR, "control error"},
+	{AGENT_UNAVAILABLE_ERROR, "agent function unavailable"},
 	{TRANSFER_CONNECT_ERROR, "transfer connect error"},
 	{TRANSFER_SEND_ERROR, "transfer send error"},
 	{TRANSFER_RECV_ERROR, "transfer recv error"},

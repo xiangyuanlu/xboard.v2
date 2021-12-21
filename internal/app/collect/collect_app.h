@@ -128,14 +128,18 @@ namespace xbrother {
 				//根据测点ID定位采集代理
 				std::shared_ptr<IAgent> findAgentByResourceID(const std::string &resourceID);
 
+				//根据Agent定位采集代理名
+				std::string findNameByAgent(const std::shared_ptr<IAgent> &agent);
+
 			private:
 				bool isStarted;															//服务启动标志
 				std::shared_ptr<CollectConf> cfg_;										//服务配置
 				bool isV3_;																//KE版本号
 				PluginManager pluginMgr_;												//插件管理器
-				std::unordered_map<std::string, std::shared_ptr<IAgent>> nameToAgents_; //代理名与代理映射
-				std::unordered_map<std::string, std::shared_ptr<IAgent>> resToAgents_;	//测点与代理映射
-				co_mutex nameToAgentsLock_, resToAgentsLock_;							//两个映射互斥锁
+				std::unordered_map<std::string, std::shared_ptr<IAgent>> nameToAgent_;	//代理名与代理映射
+				std::unordered_map<std::shared_ptr<IAgent>, std::string> agentToName_;	//代理与代理名映射
+				std::unordered_map<std::string, std::shared_ptr<IAgent>> resToAgent_;	//测点与代理映射
+				co_mutex nameToAgentLock_, resToAgentLock_;								//两个映射互斥锁
 
 				//int count_;
 				//std::mutex lock_;

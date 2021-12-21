@@ -2,6 +2,7 @@ CROSS					=
 CC      				= $(CROSS)g++
 CXX     				= $(CROSS)g++
 CFLAGS  				= -g -Wall
+CFLAGSSHARED			= $(CFLAGS) -fPIC
 
 LD						= $(CROSS)g++
 LDFLAGS 				= 

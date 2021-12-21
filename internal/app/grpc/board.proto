@@ -10,16 +10,15 @@ service Board {
 	rpc GetValueKE(ResourceID) returns (GetValueKEResp){}
 	rpc GetDebug(ResourceDebugID) returns (GetDebugResp){}
 	rpc GetSpot(ResourceID) returns (GetSpotResp){}
-	rpc GetStatus(ResourceID) returns (GetStatusResp){}
-	rpc DelDevice(ResourceID) returns (google.protobuf.Empty){}
+	rpc GetStatus(ResourceIDs) returns (GetStatusResp){}
+	rpc DelDevice(ResourceIDs) returns (google.protobuf.Empty){}
 	rpc GetTask(ResourceID) returns (TaskInfo){}
-	rpc GetTaskExport(GetTaskExportReq) returns (GetTaskExportResp){}
 	rpc GetTaskCommand(ResourceID) returns (GetTaskCommandResp){}
 	rpc PostValue(PostValueReq) returns (PostValueResp){}
 	rpc PostValueKE(PostValueReq) returns (PostValueKEResp){}
 	rpc PostStatus(PostStatusReq) returns (google.protobuf.Empty){}
 	rpc PostControl(PostControlReq) returns (google.protobuf.Empty){}
-	rpc PostDevice(PostDeviceReq) returns (google.protobuf.Empty){}
+	rpc PostDevice(ResourceIDs) returns (google.protobuf.Empty){}
 	rpc PostTask(TaskInfo) returns (google.protobuf.Empty){}
 	rpc PostDriverSetting(PostDriverSettingReq) returns (PostDriverSettingResp){}
 	rpc PostDriverDebug(PostDriverDebugReq) returns (google.protobuf.Empty){}
@@ -30,6 +29,11 @@ service Board {
 //ResourceID 测点ID
 message ResourceID {
 	string resource_id = 1;
+}
+
+//ResourceIDs 一组测点
+message ResourceIDs {
+	repeated string resource_id = 1;
 }
 
 //TestResp 打开端口、收发命令操作结果
@@ -150,17 +154,7 @@ message TaskInfo {
 	int32 status = 5;
 	string commands = 6;
 	int32 file_size = 7;
-}
-
-//GetTaskExport 请求
-message GetTaskExportReq {
-	string resource_id = 1;
-	string path = 2;
-}
-
-//GetTaskExport 结果
-message GetTaskExportResp {
-	string filename = 1;
+	string file_path = 8;
 }
 
 //GetTaskCommand 结果
@@ -206,11 +200,6 @@ message PostControlReq {
 	string value = 2;
 }
 
-//PostDevice 请求
-message PostDeviceReq {
-	repeated string resource_id = 1;
-}
-
 //PostDriverSetting 请求
 message PostDriverSettingReq {
 	string board_type = 1;
@@ -242,10 +231,10 @@ message GetDriverDebugResp {
 
 //DriverDebug 驱动调试结果
 message DriverDebug {
-	string content = 1;
+	repeated string content = 1;
 	bool is_tip = 2;
-	int32 err_code = 3;
-	string err_msg = 4;
+	bool has_error = 3;
+	string error_msg = 4;
 }
 
 //PostDevicePrivate 请求

@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include "collect_app.h"
 
 #include "internal/appmgr/app_manager.h"
@@ -112,8 +114,8 @@ namespace xbrother {
 			bool ret = true;
 			if (isStarted) {
 				{//释放掉采集代理
-					std::lock_guard<co_mutex> lock(nameToAgentsLock_);
-					for (auto &agent: nameToAgents_) {
+					std::lock_guard<co_mutex> lock(nameToAgentLock_);
+					for (auto &agent: nameToAgent_) {
 						if (!agent.second->Stop()) {
 							ret = false;
 							Error("Stop agentName:{} failed", agent.first);
@@ -142,150 +144,609 @@ namespace xbrother {
 		}
 
 		int CollectApp::GetTest(const ResourceID* request, TestResp* response) {
-			auto agent = findAgentByResourceID(request->resource_id());
+			//定位到Agent
+			std::string resID = request->resource_id();
+			auto agent = findAgentByResourceID(resID);
 			if (agent == nullptr) {
 				return AGENT_BOARD_ERROR;
 			}
-			return agent->GetTest(request, response);
+
+			//调用Agent接口
+			std::vector<int> res;
+			int ret = agent->Test(resID, res);
+			if (ret != SUCCESS_X) {
+				Error("{} agent Test {} failed:{}",
+						findNameByAgent(agent), resID, getErrMsg(ret));
+				return ret;
+			}
+
+			//国际化没考虑，你懂的，一个月就要搞定采集重构！
+			auto testErrMsg = [] (int err_code) -> std::string {
+				if (err_code == 0)
+					return "正常";
+				return "操作失败";
+			};
+
+			//此设计不合理，与Agent定义潜规则，即第一个返回打开端口测试结果，第二个返回收发命令测试结果
+			//应该不依赖于前后约定的潜规则，返回operate、errcode、errmsg三元组，你懂的，一个月就要搞定采集重构！
+			int size = res.size();
+			if (size > 0) {
+				TestOpItem * item = response->add_operates();
+				item->set_operate("打开端口");
+				item->set_err_code(res[0]);
+				item->set_err_msg(testErrMsg(res[0]));
+			}
+			if (size > 1) {
+				TestOpItem * item = response->add_operates();
+				item->set_operate("收发命令");
+				item->set_err_code(res[0]);
+				item->set_err_msg(testErrMsg(res[0]));
+			}
+			return ret;
 		}
 
 		int CollectApp::GetValue(const ResourceID* request, GetValueResp* response) {
-			auto agent = findAgentByResourceID(request->resource_id());
+			//定位到Agent
+			std::string resID = request->resource_id();
+			auto agent = findAgentByResourceID(resID);
 			if (agent == nullptr) {
 				return AGENT_BOARD_ERROR;
 			}
-			return agent->GetValue(request, response);
+
+			//调用Agent接口
+			std::vector<std::shared_ptr<SpotValue>> read_spots;
+			std::vector<std::shared_ptr<SpotValue>> write_spots;
+			int ret = agent->GetSpots(resID, read_spots, write_spots);
+			if (ret != SUCCESS_X) {
+				Error("{} agent GetSpots {} failed:{}",
+						findNameByAgent(agent), resID, getErrMsg(ret));
+				return ret;
+			}
+
+			//读测点数据（排除写测点）
+			for (auto & spot : read_spots) {
+				SpotValue* sv = response->add_spots();
+				sv->set_resource_id(spot->resource_id);
+				sv->set_value(spot->value);
+				sv->set_time(spot->time);
+				sv->set_status(spot->status);
+
+				auto it = find_if(write_spots.begin(), write_spots.end(),
+						[&spot](std::shared_ptr<SpotValue> p){ return p->resource_id == spot->resource_id; });
+				if (it != write_spots.end()) {
+					write_spots.erase(it);
+				}
+			}
+
+			//写测点数据
+			for (auto & spot : write_spots) {
+				SpotValue* sv = response->add_spots();
+				sv->set_resource_id(spot->resource_id);
+				sv->set_value(spot->value);
+				sv->set_time(spot->time);
+			}
+
+			return ret;
 		}
 
 		int CollectApp::GetValueKE(const ResourceID* request, GetValueKEResp* response) {
-			auto agent = findAgentByResourceID(request->resource_id());
+			//定位到Agent
+			std::string resID = request->resource_id();
+			auto agent = findAgentByResourceID(resID);
 			if (agent == nullptr) {
 				return AGENT_BOARD_ERROR;
 			}
-			return agent->GetValueKE(request, response);
+
+			//调用Agent接口
+			std::vector<std::shared_ptr<SpotValue>> read_spots;
+			std::vector<std::shared_ptr<SpotValue>> write_spots;
+			int ret = agent->GetSpots(resID, read_spots, write_spots);
+			if (ret != SUCCESS_X) {
+				Error("{} agent GetSpots {} failed:{}",
+						findNameByAgent(agent), resID, getErrMsg(ret));
+				return ret;
+			}
+
+			//读测点数据（排除写测点）
+			for (auto & spot : read_spots) {
+				SpotValue* sv = response->add_spots();
+				if (isV3_) {
+					sv->set_resource_id(resID + "_" + spot->resource_id);
+				} else {
+					sv->set_resource_id(spot->resource_id);
+				}
+				sv->set_real_value(spot->value);
+				sv->set_timestamp(spot->time);
+				sv->set_status(spot->status);
+
+				auto it = find_if(write_spots.begin(), write_spots.end(),
+						[&spot](std::shared_ptr<SpotValue> p){ return p->resource_id == spot->resource_id; });
+				if (it != write_spots.end()) {
+					write_spots.erase(it);
+				}
+			}
+
+			//写测点数据
+			for (auto & spot : write_spots) {
+				SpotValue* sv = response->add_spots();
+				sv->set_resource_id(spot->resource_id);
+				sv->set_real_value(spot->value);
+				sv->set_timestamp(spot->time);
+				sv->set_status(1);
+			}
+
+			return ret;
 		}
 
 		int CollectApp::GetDebug(const ResourceDebugID* request, GetDebugResp* response) {
-			auto agent = findAgentByResourceID(request->resource_id());
-			if (agent == nullptr) {
-				return AGENT_BOARD_ERROR;
-			}
-			return agent->GetDebug(request, response);
 		}
 
 		int CollectApp::GetSpot(const ResourceID* request, GetSpotResp* response) {
-			auto agent = findAgentByResourceID(request->resource_id());
-			if (agent == nullptr) {
-				return AGENT_BOARD_ERROR;
-			}
-			return agent->GetSpot(request, response);
 		}
 
-		int CollectApp::GetStatus(const ResourceID* request, GetStatusResp* response) {
-			auto agent = findAgentByResourceID(request->resource_id());
-			if (agent == nullptr) {
-				return AGENT_BOARD_ERROR;
+		int CollectApp::GetStatus(const ResourceIDs* request, GetStatusResp* response) {
+			//按Agent对测点分组
+			std::unordered_map<std::shared_ptr<IAgent>, std::vector<std::string>> agentToResIDs;
+			int size = request->resource_id_size();
+			for (int i = 0; i < size; ++i) {
+				auto agent = findAgentByResourceID(request->resource_id(i));
+				if (agent == nullptr) {
+					return AGENT_BOARD_ERROR;
+				}
+
+				auto it = agentToResIDs.find(agent);
+				if (it == agentToResIDs.end()) {
+					agentToResIDs[agent] = std::vector<std::string>();
+				} else {
+					it->second.push_back(request->resource_id());
+				}
 			}
-			return agent->GetStatus(request, response);
+
+			//调用Agent接口
+			int ret = 0;
+			for (auto & a : agentToResIDs) {
+				std::vector<std::shared_ptr<BoardStatus>> statuss;
+				ret = a.first->GetStatus(a.second, statuss);
+				if (ret != SUCCESS_X) {
+					Error("{} agent GetStatus failed:{}",
+							findNameByAgent(a.first), getErrMsg(ret));
+					return ret;
+				}
+
+				//魔鬼数字，你懂的，一个月就要搞定采集重构！
+				for (auto & status : statuss ) {
+					BoardInfo * info = response->add_boards();
+					info->set_resource_id(status->resource_id);
+					info->set_name(status->name);
+					info->set_is_collect(status->is_collect);
+					if (status->error_code != SUCCESS_X) {
+						info->set_status(31);
+					} else if (!status->is_collect) {
+						info->set_status(30);
+					} else {
+						info->set_status(status->status);
+					}
+					info->set_error_code(status->error_code);
+				}
+			}
+
+			return ret;
 		}
 
-		int CollectApp::DelDevice(const ResourceID* request, Empty* response) {
-			auto agent = findAgentByResourceID(request->resource_id());
-			if (agent == nullptr) {
-				return AGENT_BOARD_ERROR;
+		int CollectApp::DelDevice(const ResourceIDs* request, Empty* response) {
+			//按Agent对测点分组
+			std::unordered_map<std::shared_ptr<IAgent>, std::vector<std::string>> agentToResIDs;
+			int size = request->resource_id_size();
+			for (int i = 0; i < size; ++i) {
+				auto agent = findAgentByResourceID(request->resource_id(i));
+				if (agent == nullptr) {
+					return AGENT_BOARD_ERROR;
+				}
+
+				auto it = agentToResIDs.find(agent);
+				if (it == agentToResIDs.end()) {
+					agentToResIDs[agent] = std::vector<std::string>();
+				} else {
+					it->second.push_back(request->resource_id());
+				}
 			}
-			return agent->DelDevice(request, response);
+
+			//调用Agent接口
+			int ret = 0;
+			for (auto & a : agentToResIDs) {
+				ret = a.first->Delete(a.second);
+				if (ret != SUCCESS_X) {
+					Error("{} agent Delete failed:{}",
+							findNameByAgent(a.first), getErrMsg(ret));
+					return ret;
+				}
+			}
+
+			return ret;
 		}
 
 		int CollectApp::GetTask(const ResourceID* request, TaskInfo* response) {
-			auto agent = findAgentByResourceID(request->resource_id());
+			//定位Agent
+			std::string resID = request->resource_id();
+			auto agent = findAgentByResourceID(resID);
 			if (agent == nullptr) {
 				return AGENT_BOARD_ERROR;
 			}
-			return agent->GetTask(request, response);
-		}
 
-		int CollectApp::GetTaskExport(const GetTaskExportReq* request, GetTaskExportResp* response) {
-			return 0;
+			//调用Agent接口
+			std::string res;
+			int ret = agent->PrivateOperate(resID, false, "PacketCapture", "", res);
+			if (ret != SUCCESS_X) {
+				Error("{} agent PrivateOperate failed:{}",
+						findNameByAgent(agent), getErrMsg(ret));
+				return ret;
+			}
+			if (res.empty()) {
+				Error("{} agent PrivateOperate return null",
+						findNameByAgent(agent));
+				return UNKNOW_ERROR;
+			}
+
+			//结果反序列化
+			std::unordered_map<std::string, std::string> kv;
+			xbrother::util::SplitStringToMap(res, ';', '=', kv);
+
+			//返回结果
+			auto it = kv.find("ip");
+			if (it != kv.end()) {
+				response->set_ip(it->second);
+				it = kv.find("port");
+				if (it != kv.end()) {
+					response->set_port(atoi(it->second.c_str()));
+				}
+				it = kv.find("duration");
+				if (it != kv.end()) {
+					response->set_duration(atoi(it->second.c_str()));
+				}
+				it = kv.find("status");
+				if (it != kv.end()) {
+					response->set_status(atoi(it->second.c_str()));
+				}
+			} else {
+				it = kv.find("file_size");
+				if (it != kv.end()) {
+					response->set_file_size(atoi(it->second.c_str()));
+				}
+				it = kv.find("status");
+				if (it != kv.end()) {
+					response->set_status(atoi(it->second.c_str()));
+				}
+			}
+			response->set_commands(kv["commands"]);
+			response->set_resource_id(resID);
+
+			return ret;
 		}
 
 		int CollectApp::GetTaskCommand(const ResourceID* request, GetTaskCommandResp* response) {
-			auto agent = findAgentByResourceID(request->resource_id());
-			if (agent == nullptr) {
-				return AGENT_BOARD_ERROR;
-			}
-			return agent->GetTaskCommand(request, response);
 		}
 
 		int CollectApp::PostValue(const PostValueReq* request, PostValueResp* response) {
-			auto agent = findAgentByResourceID(request->resource_id());
-			if (agent == nullptr) {
-				return AGENT_BOARD_ERROR;
-			}
-			return agent->PostValue(request, response);
 		}
 
 		int CollectApp::PostValueKE(const PostValueReq* request, PostValueKEResp* response) {
-			auto agent = findAgentByResourceID(request->resource_id());
-			if (agent == nullptr) {
-				return AGENT_BOARD_ERROR;
-			}
-			return agent->PostValueKE(request, response);
 		}
 
 		int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
-			auto agent = findAgentByResourceID(request->resource_id());
-			if (agent == nullptr) {
-				return AGENT_BOARD_ERROR;
+			//按Agent对测点分组
+			std::unordered_map<std::shared_ptr<IAgent>, std::vector<std::string>> agentToResIDs;
+			int size = request->resource_id_size();
+			for (int i = 0; i < size; ++i) {
+				auto agent = findAgentByResourceID(request->resource_id(i));
+				if (agent == nullptr) {
+					return AGENT_BOARD_ERROR;
+				}
+
+				auto it = agentToResIDs.find(agent);
+				if (it == agentToResIDs.end()) {
+					agentToResIDs[agent] = std::vector<std::string>();
+				} else {
+					it->second.push_back(request->resource_id());
+				}
 			}
-			return agent->PostStatus(request, response);
+
+			//调用Agent接口
+			int ret = 0;
+			bool is_collect = request->is_collect();
+			for (auto & a : agentToResIDs) {
+				ret = a.first->ChangeCollectStatus(a.second, is_collect);
+				if (ret != SUCCESS_X) {
+					Error("{} agent ChangeCollectStatus failed:{}",
+							findNameByAgent(a.first), getErrMsg(ret));
+					return ret;
+				}
+			}
+
+			return ret;
 		}
 
 		int CollectApp::PostControl(const PostControlReq* request, Empty* response) {
-			auto agent = findAgentByResourceID(request->resource_id());
+			//由传入测点ID得到设备ID
+			std::string boardID;
+			std::vector<std::string> v;
+			std::string spotID = request->resource_id();
+			xbrother::util::SplitString(request->resource_id(), '_', false, v);
+			if (v.size() > 1) {
+				boardID = v[0] + "_" + v[1];
+			} else {
+				Error("PostControl resource_id {} format err", spotID);
+				return PARAMS_ERROR;
+			}
+
+			//定位Agent
+			auto agent = findAgentByResourceID(boardID);
 			if (agent == nullptr) {
 				return AGENT_BOARD_ERROR;
 			}
-			return agent->PostControl(request, response);
+
+			//调用Agent接口
+			int ret = agent->Control(boardID, spotID, request->value());
+			if (ret != SUCCESS_X) {
+				Error("{} agent Control {} {} {} failed:{}",
+						findNameByAgent(agent), boardID, spotID, request->value(), getErrMsg(ret));
+			}
+			return ret;
 		}
 
-		int CollectApp::PostDevice(const PostDeviceReq* request, Empty* response) {
+		int CollectApp::PostDevice(const ResourceIDs* request, Empty* response) {
+			//按Agent对测点分组
+			std::unordered_map<std::shared_ptr<IAgent>, std::vector<std::string>> agentToResIDs;
+			int size = request->resource_id_size();
+			for (int i = 0; i < size; ++i) {
+				auto agent = findAgentByResourceID(request->resource_id(i));
+				if (agent == nullptr) {
+					return AGENT_BOARD_ERROR;
+				}
+
+				auto it = agentToResIDs.find(agent);
+				if (it == agentToResIDs.end()) {
+					agentToResIDs[agent] = std::vector<std::string>();
+				} else {
+					it->second.push_back(request->resource_id());
+				}
+			}
+
+			//调用Agent接口
+			int ret = 0;
+			for (auto & a : agentToResIDs) {
+				ret = a.first->Update(a.second);
+				if (ret != SUCCESS_X) {
+					Error("{} agent Update failed:{}",
+							findNameByAgent(a.first), getErrMsg(ret));
+					return ret;
+				}
+			}
+
+			return ret;
 		}
 
 		int CollectApp::PostTask(const TaskInfo* request, Empty* response) {
-			auto agent = findAgentByResourceID(request->resource_id());
+			//定位Agent
+			std::string resID = request->resource_id();
+			auto agent = findAgentByResourceID(resID);
 			if (agent == nullptr) {
 				return AGENT_BOARD_ERROR;
 			}
-			return agent->PostTask(request, response);
+
+			//构造参数
+			std::string params, res;
+			if (request->ip.empty()) {
+				params += "status=" + std::to_string(request->status()) + ";";
+				params += "commands=" + request->commands() + ";";
+				params += "file_size=" + std::to_string(request->file_size()) + ";";
+				params += "file_path=" + request->file_path() + ";";
+			} else {
+				params += "ip=" + request->ip() + ";";
+				params += "port=" + std::to_string(request->port()) + ";";
+				params += "duration=" + std::to_string(request->duration()) + ";";
+				params += "status=" + std::to_string(request->status()) + ";";
+				params += "commands=" + request->commands() + ";";
+			}
+
+			//调用Agent接口
+			int ret = agent->PrivateOperate(resID, false, "PacketCapture", params, res);
+			if (ret != SUCCESS_X) {
+				Error("{} agent PrivateOperate {} {} failed:{}",
+						findNameByAgent(agent), resID, params, getErrMsg(ret));
+			}
+			return ret;
 		}
 
 		int CollectApp::PostDriverSetting(const PostDriverSettingReq* request, PostDriverSettingResp* response) {
-			auto agent = findAgentByResourceID(request->resource_id());
-			if (agent == nullptr) {
-				return AGENT_BOARD_ERROR;
-			}
-			return agent->PostDriverSetting(request, response);
 		}
 
 		int CollectApp::PostDriverDebug(const PostDriverDebugReq* request, Empty* response) {
+			//定位Agent
+			std::string resID = request->debug_id();
+			auto agent = findAgentByResourceID(resID);
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+
+			//调用Agent接口
+			int ret = 0;
+			bool is_collect = false;
+			if (request->status() == 1) {//魔鬼数字，你懂的，一个月就要搞定采集重构！
+				std::string res;
+				ret = agent->PrivateOperate(resID, false, "SetDebug", request->commands(), res);
+				if (ret != SUCCESS_X) {
+					Error("{} agent PrivateOperate {} failed:{}",
+							findNameByAgent(agent), resID, getErrMsg(ret));
+					return ret;
+				}
+				is_collect = true;
+			}
+
+			//改变采集状态
+			std::vector<std::string> resource_list(resID);
+			ret = agent->ChangeCollectStatus(resource_list, is_collect);
+			if (ret != SUCCESS_X) {
+				Error("{} agent ChangeCollectStatus {} failed:{}",
+						findNameByAgent(agent), resID, getErrMsg(ret));
+			}
+			return ret;
 		}
 
 		int CollectApp::GetDriverDebug(const ResourceDebugID* request, GetDriverDebugResp* response) {
+			//定位Agent
+			std::string resID = request->resource_id();
+			auto agent = findAgentByResourceID(resID);
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+
+			//调用Agent接口
+			std::vector<std::shared_ptr<CommandLogInfo>> logs;
+			int ret = agent->Debug(resID, request->debug_id(), logs);
+			if (ret != SUCCESS_X) {
+				Error("{} agent Debug {} failed:{}",
+						findNameByAgent(agent), resID, getErrMsg(ret));
+				return ret;
+			}
+			std::vector<std::string> resource_list(resID);
+			std::vector<std::shared_ptr<BoardStatus>> statuss;
+			ret = agent->GetStatus(resource_list, statuss);
+			if (re != SUCCESS_X) {
+				Error("{} agent GetStatus {} failed:{}",
+						findNameByAgent(agent), resID, getErrMsg(ret));
+				return ret;
+			}
+
+			//调试结果
+			for (auto &cmd : logs) {
+				DriverDebug * dd = response->add_debug_info();
+				for (auto &c : cmd->content) {
+					dd->add_content(c);
+				}
+				dd->set_is_tip(cmd->command_id < 0);
+				dd->set_has_error(cmd->error_code != SUCCESS_X);
+				dd->set_error_msg(getErrMsg(cmd->error_code));
+			}
+
+			//根据采集状态判断是否调试结束
+			bool end = true;
+			if (!statuss.empty()) {
+				end = !statuss[0]->is_collect;
+			}
+
+			response->set_debug_id(resID);
+			response->set_end(end);
+			return ret;
 		}
 
 		int CollectApp::PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response) {
+			//定位Agent
+			std::string resID = request->resource_id();
+			auto agent = findAgentByResourceID(resID);
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+
+			//调用Agent接口
+			std::string res;
+			int ret = agent->PrivateOperate(resID, false, request->operate(), request->data(), res);
+			if (ret != SUCCESS_X) {
+				Error("{} agent PrivateOperate {} {} {} failed:{}",
+						findNameByAgent(agent), resID, request->operate(), request->data(), getErrMsg(ret));
+				return ret;
+			}
+
+			//返回结果
+			response->set_data(res);
+			return ret;
 		}
+
+		bool CollectApp::addBoard(const std::shared_ptr<IBoardItem> &board) {
+			//获取设备的协议类型
+			std::unordered_map<std::string, std::string> protocol_param;
+			xbrother::util::SplitStringToMap(board->GetProtocol(), ';', '=', protocol_param);
+			auto it = protocol_param.find("protocol");
+			if (it == protocol_param.end()) {
+				Error("cannot found protocol:{}", board->GetProtocol());
+				return false;
+			}
+
+			//根据协议类型确定采集代理名称
+			std::string board_agent_name;
+			if (!pluginMgr_->getAgentName(it->second, board_agent_name)) {
+				Error("getAgentName protocol:{} failed", it->second);
+				return false;
+			}
+
+			//如果采集代理未启动，则启动采集代理
+			std::shared_ptr<IAgent> agent;
+			{
+				std::lock_guard<co_mutex> lock(nameToAgentLock_);
+				auto it2 = nameToAgent_.find(board_agent_name);
+				if (it2 == nameToAgent_.end()) {
+					if (!pluginMgr_->CreateAgent(board_agent_name, agent)) {
+						Error("CreateAgent agentName:{} failed", board_agent_name);
+						return false;
+					}
+					Info("CreateAgent agentName:{}", board_agent_name);
+
+					if (!agent->Start()) {
+						Error("Start agentName:{} failed", board_agent_name);
+						return false;
+					}
+					Info("Start agentName:{}", board_agent_name);
+
+					nameToAgent_[board_agent_name] = agent;
+					agentToName_[agent] = board_agent_name;
+				} else {
+					agent = it2->second;
+				}
+			}
+
+			//采集代理加载设备
+			std::string resID = board->GetResourceID();
+			if (!agent->Update(board)) {
+				Error("Update agentName:{} board:{} failed", board_agent_name, resID);
+				return false;
+			} else {
+				Info("Update agentName:{} board:{}", board_agent_name, resID);
+				std::lock_guard<co_mutex> lock(resToAgentLock_);
+				auto it3 = resToAgent_.find(resID);
+				if (it3 == resToAgent_.end()) {
+					resToAgent_[resID] = agent;
+				} else if (it3->second != agent) {//不允许同一设备加载到多个采集代理
+					Error("addBoard {} to {} but added to {} before",
+							resID, board_agent_name, findNameByAgent(it3->second));
+					return false;
+				}
+			}
+
+			return true;
+		}
+
 
 		std::shared_ptr<IAgent> CollectApp::findAgentByResourceID(const std::string &resourceID) {
 			if (resourceID.empty()) {
 				return nullptr;
 			}
 
-			std::lock_guard<co_mutex> lock(resToAgentsLock_);
-			auto it = resToAgents_.find(resourceID);
-			if (it == resToAgents_.end()) {
+			std::lock_guard<co_mutex> lock(resToAgentLock_);
+			auto it = resToAgent_.find(resourceID);
+			if (it == resToAgent_.end()) {
 				return nullptr;
+			}
+			return *it;
+		}
+
+		std::string CollectApp::findNameByAgent(const std::shared_ptr<IAgent> &agent) {
+			if (agent == nullptr) {
+				return "";
+			}
+
+			std::lock_guard<co_mutex> lock(nameToAgentLock_);
+			auto it = agentToName_.find(agent);
+			if (it == agentToName_.end()) {
+				return "";
 			}
 			return *it;
 		}

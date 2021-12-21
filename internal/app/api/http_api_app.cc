@@ -357,8 +357,12 @@ namespace xbrother {
 			}
 
 			//构造业务接口参数
-			ResourceID request;
-			request.set_resource_id(it->second);
+			std::vector<std::string> resource_list;
+			xbrother::util::SplitString(it->second, ',', false, resource_list);
+			ResourceIDs request;
+			for (auto & v : resource_list) {
+				request.add_resource_id(v);
+			}
 
 			//调用业务接口
 			Empty response;
@@ -650,7 +654,7 @@ namespace xbrother {
 
 		void HttpApiApp::PostDevice(const handy::HttpConnPtr &conn) {
 			//检查HTTP请求合法性
-			PostDeviceReq request;
+			ResourceIDs request;
 			auto body = conn.getRequest().getBody();
 			JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
 			if (request.resource_id_size() == 0) {
@@ -683,6 +687,24 @@ namespace xbrother {
 				sendERROR(conn, PARAMS_ERROR, "");
 				return;
 			}
+
+			//获取抓包目录
+			char debugDir[256] = {0};
+			if (realpath("./PacketCapture", debugDir) == NULL) {
+				sendERROR(conn, UNKNOW_ERROR, "");
+				return;
+			}
+
+			//如果抓包目录不存在则创建
+			if (access(debugDir, F_OK) != 0) {
+				if (createDir(debugDir, 0755) != 0) {
+					Error("createDir {} failed", debugDir);
+					sendERROR(conn, UNKNOW_ERROR, "");
+					return;
+				}
+			}
+
+			request.set_file_path(std::string(debugDir) + "/" + request.resource_id());
 
 			//调用业务接口
 			Empty response;
@@ -792,7 +814,6 @@ namespace xbrother {
 				return;
 			}
 
-//Todo:CommoonMsg需要转成具体的数据结构，而不是data+序列化字符串的方式
 			//调用业务接口
 			CommonMsg response;
 			int ret = appmgr->GetCollectApp()->PostDevicePrivate(&request, &response);
@@ -804,9 +825,7 @@ namespace xbrother {
 			}
 
 			//成功则构造返回值
-			std::string json;
-			MessageToJsonString(response, &json);
-			sendOK(conn, json);
+			sendOK(conn, response.data());
 		}
 
 		void HttpApiApp::sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data) {
