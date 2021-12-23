@@ -112,8 +112,8 @@ extern "C"
    *
    * @param board_id 板卡id
    * @param error_codes list返回最多两个错误码，第一个是连接操作结果，第二个是收发包结果
-   * 结果：SUCCESS_X 操作成功， 其他：操作失败
-   * @return int
+   * 
+   * @return int 结果：SUCCESS_X 操作成功， 其他：操作失败
    */
   int TestConnection(const std::string board_id, std::list<int> &error_codes);
 
@@ -122,21 +122,32 @@ extern "C"
    *
    * @param board_id 板卡id
    * @param debug_id 调试id
-   * @param logs log日志信息
+   * @param logs log日志信息 json 调试信息
    * @return int
    */
-  int DebugConnection(const std::string &board_id, const std::string &debug_id, std::string logs);
+  int DebugConnection(const std::string &board_id, const std::string &debug_id, std::string &logs);
 
-  int CapturePacket(std::string board_id);
+
+  /**
+   * @brief 调试类接口以及动态库私有配置接口，需要一组接口，调用不频繁，模拟RPC的方式进行实现，比如数据抓包
+   *        
+   * @param board_id 板卡id
+   * @param url 新加功能在此描述接口功能
+   *            抓包状态    capture/status
+   *            启动抓包    capture/start 
+   *            停止抓包    capture/stop
+   * @param params 不同功能有不同格式字符串参数，参见README
+   * @param result 不同功能有不同格式字符串参数，参见README
+   * @return int 结果：SUCCESS_X 操作成功， 其他：操作失败
+   */
+  int AdvanceRPC(const std::string board_id, const std::string url, const std::string &params, std::string &result);
+
 
   // 一组接口实现
   // int DebugTemplate(std::string template_id); TODO
 
   // 自监控信息
   // int Debug(std::string url, std::string &result); TODO
-
-  // 参数是动态库与前端约定
-  // int AdvanceOperater(std::string board_id, std::string json);
 
 // 修改下层资源信息 TODO
 // int SetResource(std::string json)
