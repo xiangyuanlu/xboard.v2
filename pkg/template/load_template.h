@@ -21,17 +21,13 @@ public:
 class LoadManager
 {
 public:
-  static int Load(const std::string &board_type, bool is_template_board,
-                  std::shared_ptr<BoardTemplate> &t);
+  static int Load(const std::string &board_type, bool is_template_board, std::shared_ptr<BoardTemplate> &board_template);
 
-  static void SetTemplateDir(
-      const std::string &templateDir); // 设置驱动点表文件路径
+  static void SetTemplateDir(const std::string &template_dir); // 设置驱动点表文件路径
 
-  static int LoadFromExcel(const std::string &board_type,
-                           std::shared_ptr<BoardTemplate> &t); //根据类型加载
+  static int LoadFromExcel(const std::string &board_type, std::shared_ptr<BoardTemplate> &board_template); //根据类型加载
 
-  static int LoadFromDb(const std::string &board_type,
-                        std::shared_ptr<BoardTemplate> &t);
+  static int LoadFromDb(const std::string &board_type, std::shared_ptr<BoardTemplate> &board_template);
 
 private:
   // 要么配置路径， 要么读取系统版本指定路径

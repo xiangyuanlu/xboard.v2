@@ -7,13 +7,15 @@ namespace xbrother
     class label
     {
     public:
+        constexpr static const char *Label_SHEET_DEVICE_INFO = "设备信息表";
+        constexpr static const char *Label_SHEET_READ_SPOT = "测点表_读";
+        constexpr static const char *Label_SHEET_WRITE_SPOT = "测点表_写";
+        constexpr static const char *Label_SHEET_COMMAND = "命令表";
+        constexpr static const char *Label_SHEET_GROUP = "分组表";
         constexpr static const char *Label_ID = "序号";
         constexpr static const char *Label_ProtocolSPointName = "协议测点名称";
         constexpr static const char *Label_SPointName = "标准测点名称";
         constexpr static const char *Label_Transform = "变比(乘法)";
-        constexpr static const char *Label_Transform1 = "变比(乘法）";
-        constexpr static const char *Label_Transform2 = "变比（乘法）";
-        constexpr static const char *Label_Transform3 = "变比（乘法)";
         constexpr static const char *Label_ParseFunc = "解析函数";
         constexpr static const char *Label_TransformFunc = "转换函数";
         constexpr static const char *Label_StateMapp = "状态映射";
