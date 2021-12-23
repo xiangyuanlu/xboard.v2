@@ -4,23 +4,6 @@
 
 #include "spot_value.h"
 
-enum XbrotherValueType : unsigned char
-{
-  VInt = 1,
-  VFloat,
-  VString
-};
-
-// 1：参数（analog），2：状态(digit)，3：控制(control)，4：告警(alarm)，5：配置(config)
-enum XbrotherSpotType : unsigned char
-{
-  SAnalog = 1,
-  SDigit,
-  SControl,
-  SAlarm,
-  SConfig
-};
-
 // 设备中断策略类型
 // IRTCommandError: 连续通信异常次数
 // IRTCommandFailed: 连续不回包次数
