@@ -6,7 +6,7 @@
 
 namespace xbrother {
 
-	//API服务配置
+	//API服务配置，对应api.json
 	struct ApiConf {
 		std::string ip;
 		int port;

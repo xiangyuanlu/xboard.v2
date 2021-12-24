@@ -13,6 +13,7 @@ service Board {
 	rpc GetStatus(ResourceIDs) returns (GetStatusResp){}
 	rpc DelDevice(ResourceIDs) returns (google.protobuf.Empty){}
 	rpc GetTask(ResourceID) returns (TaskInfo){}
+	rpc GetTaskExport(GetTaskExportReq) returns (GetTaskExportResp){}
 	rpc GetTaskCommand(ResourceID) returns (GetTaskCommandResp){}
 	rpc PostValue(PostValueReq) returns (PostValueResp){}
 	rpc PostValueKE(PostValueReq) returns (PostValueKEResp){}
@@ -24,6 +25,7 @@ service Board {
 	rpc PostDriverDebug(PostDriverDebugReq) returns (google.protobuf.Empty){}
 	rpc GetDriverDebug(ResourceDebugID) returns (GetDriverDebugResp){}
 	rpc PostDevicePrivate(PostDevicePrivateReq) returns (CommonMsg){}
+	rpc GetConfigUI(google.protobuf.Empty) returns (CommonMsg){}
 }
 
 //ResourceID 测点ID
@@ -155,6 +157,17 @@ message TaskInfo {
 	string commands = 6;
 	int32 file_size = 7;
 	string file_path = 8;
+}
+
+//GetTaskExport 请求
+message GetTaskExportReq {
+	string resource_id = 1;
+	string path = 2;
+}
+
+//GetTaskExport 结果
+message GetTaskExportResp {
+	string filename = 1;
 }
 
 //GetTaskCommand 结果

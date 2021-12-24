@@ -27,10 +27,9 @@ namespace xbrother {
 		XPACK(O(flag,conf));
 	};
 
-	//xboard配置文件，包括日志配置和APP配置文件的描述
-	//其中APP可以包括策略、采集、API、北向、TSDB
+	//xboard配置文件，对应xboard.json
 	struct XBoardConf {
-		LoggerConf logger;
+		LoggerConf logger;		//日志配置
 		AppConf strategy;		//策略配置文件
 		AppConf collect;		//采集配置文件
 		AppConf api;			//API配置文件

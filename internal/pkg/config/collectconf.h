@@ -32,46 +32,24 @@ namespace xbrother {
 
 	//AgentManger配置
 	struct AgentMgrConf {
-		std::string config_ui_path;
-		std::string plugin_path;
+		std::string agents;			//采集代理基础配置（名称、协议、插件文件等）
+		std::string template_path;	//点表目录
+		std::string protocol_path;	//协议目录
+		std::string plugin_path;	//插件目录
+		std::string virtual_path;	//虚拟设备目录
 
-		XPACK(O(config_ui_path,plugin_path));
+		XPACK(O(agents,template_path,protocol_path,plugin_path,virtual_path));
 	};
 
-	//测点配置表路径
-	struct TemplateConf {
-		std::string path;
-	
-		XPACK(O(path));
-	};
-
-	//协议配置表路径
-	struct ProtocolConf {
-		std::string path;
-	
-		XPACK(O(path));
-	};
-
-	//插件配置
-	struct PluginConf {
-		std::string path;
-		std::string agents;
-	
-		XPACK(O(path,agents));
-	};
-
-	//采集服务配置
+	//采集服务配置，对应collect.json
 	struct CollectConf {
 		int minThreadNumber;
 		int maxThreadNumber;
 		CommonConf common;
 		ResourceConf resource;
 		AgentMgrConf agent_manager;
-		TemplateConf tmpl;
-		ProtocolConf protocol;
-		PluginConf plugin;
 
-		XPACK(O(minThreadNumber,maxThreadNumber,common,auth,resource,agent_manager),A(tmpl,"template"),O(protocol,plugin));
+		XPACK(O(minThreadNumber,maxThreadNumber,common,resource,agent_manager));
 	};
 
 } // namespace xbrother

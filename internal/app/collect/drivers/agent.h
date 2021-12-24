@@ -3,8 +3,42 @@
 #include <string>
 #include <vector>
 
-#include "pkg/publisher/publisher.h"
-#include "lib/types/command_logger.h"
+#include "pkg/boarddef/spot_value.h"
+#include "pkg/boarddef/board_info.h"
+
+class ISpotInfo {
+	public:
+		ISpotInfo() {};
+
+		virtual ~ISpotInfo() {};
+
+		virtual std::string GetName() = 0;
+
+		virtual std::string GetResource() = 0;
+
+		virtual int GetID()=0;
+
+		virtual std::string GetValue() = 0;
+
+		virtual uint8_t GetStatus() = 0;
+
+		virtual float GetQuality() = 0;
+
+		virtual int64_t GetTimestamp() = 0;
+
+		virtual int GetCommandID() { return 0;};
+};
+struct SpotLogInfo {
+	std::shared_ptr<ISpotInfo> spot;
+	std::string value;
+};
+struct CommandLogInfo {
+	int command_id;
+	int error_code;
+	std::vector<std::string> content;
+	std::vector<std::shared_ptr<SpotLogInfo>> spots;
+};
+
 
 namespace xbrother {
 

@@ -6,8 +6,14 @@
 #include "internal/app/app.h"
 #include "internal/appmgr/appmgr.h"
 #include "internal/pkg/config/collectconf.h"
-
 #include "internal/app/grpc/board.grpc.pb.h"
+#include "internal/app/collect/drivers/agent.h"
+
+#include "third_party/libgo/libgo/coroutine.h"
+
+#include "agent_plugin_manager.h"
+
+#include "pkg/cmdbapi/resource.h"
 
 using grpc::Server;
 using grpc::ServerContext;
@@ -15,6 +21,7 @@ using grpc::Status;
 using google::protobuf::Empty;
 using board::Board;
 using board::ResourceID;
+using board::ResourceIDs;
 using board::TestResp;
 using board::ResourceDebugID;
 using board::GetValueResp;
@@ -31,7 +38,6 @@ using board::PostValueResp;
 using board::PostValueKEResp;
 using board::PostStatusReq;
 using board::PostControlReq;
-using board::PostDeviceReq;
 using board::PostDriverSettingReq;
 using board::PostDriverSettingResp;
 using board::PostDriverDebugReq;
@@ -64,8 +70,8 @@ namespace xbrother {
 				int GetValueKE(const ResourceID* request, GetValueKEResp* response);
 				int GetDebug(const ResourceDebugID* request, GetDebugResp* response);
 				int GetSpot(const ResourceID* request, GetSpotResp* response);
-				int GetStatus(const ResourceID* request, GetStatusResp* response);
-				int DelDevice(const ResourceID* request, Empty* response);
+				int GetStatus(const ResourceIDs* request, GetStatusResp* response);
+				int DelDevice(const ResourceIDs* request, Empty* response);
 				int GetTask(const ResourceID* request, TaskInfo* response);
 				int GetTaskExport(const GetTaskExportReq* request, GetTaskExportResp* response);
 				int GetTaskCommand(const ResourceID* request, GetTaskCommandResp* response);
@@ -73,12 +79,13 @@ namespace xbrother {
 				int PostValueKE(const PostValueReq* request, PostValueKEResp* response);
 				int PostStatus(const PostStatusReq* request, Empty* response);
 				int PostControl(const PostControlReq* request, Empty* response);
-				int PostDevice(const PostDeviceReq* request, Empty* response);
+				int PostDevice(const ResourceIDs* request, Empty* response);
 				int PostTask(const TaskInfo* request, Empty* response);
 				int PostDriverSetting(const PostDriverSettingReq* request, PostDriverSettingResp* response);
 				int PostDriverDebug(const PostDriverDebugReq* request, Empty* response);
 				int GetDriverDebug(const ResourceDebugID* request, GetDriverDebugResp* response);
 				int PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response);
+				int GetConfigUI(const Empty* request, CommonMsg* response);
 
 
 				//int getTest(const std::map<std::string, std::string> &args, Poco::JSON::Object &resp_json, std::string &err_msg);
@@ -123,7 +130,7 @@ namespace xbrother {
 
 			private:
 				//添加或更新设备的具体实现
-				bool addBoard(const std::shared_ptr<IBoardItem> &board);
+				bool addBoard(const std::shared_ptr<resource::IBoardItem> &board);
 
 				//根据测点ID定位采集代理
 				std::shared_ptr<IAgent> findAgentByResourceID(const std::string &resourceID);
@@ -135,11 +142,12 @@ namespace xbrother {
 				bool isStarted;															//服务启动标志
 				std::shared_ptr<CollectConf> cfg_;										//服务配置
 				bool isV3_;																//KE版本号
-				PluginManager pluginMgr_;												//插件管理器
+				AgentPluginManager * pluginMgr_;										//采集插件管理器
 				std::unordered_map<std::string, std::shared_ptr<IAgent>> nameToAgent_;	//代理名与代理映射
 				std::unordered_map<std::shared_ptr<IAgent>, std::string> agentToName_;	//代理与代理名映射
 				std::unordered_map<std::string, std::shared_ptr<IAgent>> resToAgent_;	//测点与代理映射
 				co_mutex nameToAgentLock_, resToAgentLock_;								//两个映射互斥锁
+				std::thread collect_main_thread_;										//采集服务主线程
 
 				//int count_;
 				//std::mutex lock_;

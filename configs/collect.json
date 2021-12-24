@@ -13,30 +13,16 @@
 	},
 
 	"agent_manager": {
-		"config_ui_path": "/xbrother/app/xtemplate/config_ui.json",
-		"plugin_path": "/xbrother/app/xboard/config/plugin.json"
+		"agents": "/xbrother/app/xboard/config/agents.json",
+		"template_path": "/xbrother/app/xtemplate/drivers",
+		"protocol_path": "/xbrother/app/xtemplate/protocol",
+		"plugin_path": "/xbrother/app/xtemplate/plugins",
+		"virtual_path": "/xbrother/data/limit"
 	},
 
 	"publisher":{
 		"url":"xshm://localhost:9000/bizmod.UpSide/PushValue",
 		"tasknum": 10,
 		"interval": 0
-	},
-
-	"template": {
-		"path": "/xbrother/app/xtemplate/drivers"
-	},
-
-	"protocol": {
-		"path": "/xbrother/app/xtemplate/protocol"
-	},
-
-	"plugin": {
-		"path": "/xbrother/app/xtemplate/plugins",
-		"agents": "/xbrother/app/xtemplate/agents.json"
-	},
-
-	"virtual": {
-		"path": "/xbrother/data/limit"
 	}
 }

@@ -6,7 +6,7 @@
 
 namespace xbrother {
 
-	//grpc服务配置
+	//grpc服务配置，对应grpc.json
 	struct GrpcConf {
 		std::string ip;
 		int port;

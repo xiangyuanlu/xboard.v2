@@ -3,17 +3,22 @@
 #include "collect_app.h"
 
 #include "internal/appmgr/app_manager.h"
+#include "internal/pkg/error/error_code.h"
 
 #include "pkg/util/log/log.h"
+#include "pkg/util/strings/x_split.h"
+#include "pkg/cmdbapi/resource_helper.h"
 
 #include "third_party/libgo/libgo/coroutine.h"
 
 using grpc::ServerBuilder;
+using board::TestOpItem;
+using board::DriverDebug;
 
 namespace xbrother {
 	namespace xboard {
 
-		CollectApp::CollectApp() : isStarted(false), isV3_(false), pluginMgr_(new PluginManager) {}
+		CollectApp::CollectApp() : isStarted(false), isV3_(false), pluginMgr_(new AgentPluginManager) {}
 
 		CollectApp::~CollectApp() {
 			delete pluginMgr_;
@@ -51,27 +56,28 @@ namespace xbrother {
 			Infof("resource init");
 
 			//设置测点配置表目录
-			if (!loadManage::setTemplateDir(cfg_->tmpl.path, 60)) {
-				Fatalf("template init failed");
-				return false;
-			}
-			Info("template path:{}", cfg_->tmpl.path);
+			//if (!loadManage::setTemplateDir(cfg_->tmpl.path, 60)) {
+			//	Fatalf("template init failed");
+			//	return false;
+			//}
+			//Info("template path:{}", cfg_->tmpl.path);
 
 			//设置协议配置表目录
-			if (!protocol::protocol::setTemplateDir(cfg_->protocol.path)) {
-				Fatalf("protocol init failed");
-				return false;
-			}
-			Info("protocol path:{}", cfg_->protocol.path);
+			//if (!protocol::protocol::setTemplateDir(cfg_->protocol.path)) {
+			//	Fatalf("protocol init failed");
+			//	return false;
+			//}
+			//Info("protocol path:{}", cfg_->protocol.path);
 
 			//加载编解码函数
-			parser::parserManage::getParserManage().initMappingEncodeFunc();
-			parser::parserManage::getParserManage().initMappingDecodeFunc();
-			Infof("parser init");
+			//parser::parserManage::getParserManage().initMappingEncodeFunc();
+			//parser::parserManage::getParserManage().initMappingDecodeFunc();
+			//Infof("parser init");
 
 			//初始化插件管理器
-			if (!pluginMgr_->Init(cfg_->agent_manager.plugin_path, cfg_->protocol.path,
-						cfg_->plugin.path, cfg_->plugin.agents)) {
+			if (!pluginMgr_->Init(cfg_->agent_manager.agents,
+						cfg_->agent_manager.protocol_path,
+						cfg_->agent_manager.plugin_path)) {
 				Errorf("plugin manager init failed");
 				return false;
 			}
@@ -83,14 +89,14 @@ namespace xbrother {
 		bool CollectApp::Start() {
 			if (!isStarted) {
 				//从CMDB获取所有设备
-				std::shared_ptr<IBoardItems> bis;
+				std::shared_ptr<resource::IBoardItems> bis;
 				if (!resource::ResourceHelper::getHelper().getResource()->GetAllBoards(bis)) {
 					Errorf("resource GetAllBoards failed");
 					return false;
 				}
 
 				//启动采集代理，加载设备准备采集
-				std::vector<std::shared_ptr<IBoardItem>> boards;
+				std::vector<std::shared_ptr<resource::IBoardItem>> boards;
 				bis->GetBoardItems(boards);
 				for (auto &board : boards) {
 					if (addBoard(board)) {
@@ -205,10 +211,10 @@ namespace xbrother {
 
 			//读测点数据（排除写测点）
 			for (auto & spot : read_spots) {
-				SpotValue* sv = response->add_spots();
+				board::SpotValue * sv = response->add_spots();
 				sv->set_resource_id(spot->resource_id);
-				sv->set_value(spot->value);
-				sv->set_time(spot->time);
+				sv->set_value(spot->ValueToString());
+				sv->set_time(spot->timestamp);
 				sv->set_status(spot->status);
 
 				auto it = find_if(write_spots.begin(), write_spots.end(),
@@ -220,10 +226,10 @@ namespace xbrother {
 
 			//写测点数据
 			for (auto & spot : write_spots) {
-				SpotValue* sv = response->add_spots();
+				board::SpotValue * sv = response->add_spots();
 				sv->set_resource_id(spot->resource_id);
-				sv->set_value(spot->value);
-				sv->set_time(spot->time);
+				sv->set_value(spot->ValueToString());
+				sv->set_time(spot->timestamp);
 			}
 
 			return ret;
@@ -249,14 +255,14 @@ namespace xbrother {
 
 			//读测点数据（排除写测点）
 			for (auto & spot : read_spots) {
-				SpotValue* sv = response->add_spots();
+				board::SpotValueKE * sv = response->add_spots();
 				if (isV3_) {
 					sv->set_resource_id(resID + "_" + spot->resource_id);
 				} else {
 					sv->set_resource_id(spot->resource_id);
 				}
-				sv->set_real_value(spot->value);
-				sv->set_timestamp(spot->time);
+				sv->set_real_value(spot->ValueToString());
+				sv->set_timestamp(spot->timestamp);
 				sv->set_status(spot->status);
 
 				auto it = find_if(write_spots.begin(), write_spots.end(),
@@ -266,12 +272,12 @@ namespace xbrother {
 				}
 			}
 
-			//写测点数据
+			//写测点数据，魔鬼数字
 			for (auto & spot : write_spots) {
-				SpotValue* sv = response->add_spots();
+				board::SpotValueKE * sv = response->add_spots();
 				sv->set_resource_id(spot->resource_id);
-				sv->set_real_value(spot->value);
-				sv->set_timestamp(spot->time);
+				sv->set_real_value(spot->ValueToString());
+				sv->set_timestamp(spot->timestamp);
 				sv->set_status(1);
 			}
 
@@ -279,9 +285,11 @@ namespace xbrother {
 		}
 
 		int CollectApp::GetDebug(const ResourceDebugID* request, GetDebugResp* response) {
+			return 0;
 		}
 
 		int CollectApp::GetSpot(const ResourceID* request, GetSpotResp* response) {
+			return 0;
 		}
 
 		int CollectApp::GetStatus(const ResourceIDs* request, GetStatusResp* response) {
@@ -298,7 +306,7 @@ namespace xbrother {
 				if (it == agentToResIDs.end()) {
 					agentToResIDs[agent] = std::vector<std::string>();
 				} else {
-					it->second.push_back(request->resource_id());
+					it->second.push_back(request->resource_id(i));
 				}
 			}
 
@@ -315,7 +323,7 @@ namespace xbrother {
 
 				//魔鬼数字，你懂的，一个月就要搞定采集重构！
 				for (auto & status : statuss ) {
-					BoardInfo * info = response->add_boards();
+					board::BoardInfo * info = response->add_boards();
 					info->set_resource_id(status->resource_id);
 					info->set_name(status->name);
 					info->set_is_collect(status->is_collect);
@@ -347,7 +355,7 @@ namespace xbrother {
 				if (it == agentToResIDs.end()) {
 					agentToResIDs[agent] = std::vector<std::string>();
 				} else {
-					it->second.push_back(request->resource_id());
+					it->second.push_back(request->resource_id(i));
 				}
 			}
 
@@ -389,7 +397,7 @@ namespace xbrother {
 
 			//结果反序列化
 			std::unordered_map<std::string, std::string> kv;
-			xbrother::util::SplitStringToMap(res, ';', '=', kv);
+			util::SplitStringToMap(res, ';', '=', kv);
 
 			//返回结果
 			auto it = kv.find("ip");
@@ -424,12 +432,15 @@ namespace xbrother {
 		}
 
 		int CollectApp::GetTaskCommand(const ResourceID* request, GetTaskCommandResp* response) {
+			return 0;
 		}
 
 		int CollectApp::PostValue(const PostValueReq* request, PostValueResp* response) {
+			return 0;
 		}
 
 		int CollectApp::PostValueKE(const PostValueReq* request, PostValueKEResp* response) {
+			return 0;
 		}
 
 		int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
@@ -446,7 +457,7 @@ namespace xbrother {
 				if (it == agentToResIDs.end()) {
 					agentToResIDs[agent] = std::vector<std::string>();
 				} else {
-					it->second.push_back(request->resource_id());
+					it->second.push_back(request->resource_id(i));
 				}
 			}
 
@@ -470,7 +481,7 @@ namespace xbrother {
 			std::string boardID;
 			std::vector<std::string> v;
 			std::string spotID = request->resource_id();
-			xbrother::util::SplitString(request->resource_id(), '_', false, v);
+			util::SplitString(request->resource_id(), '_', false, v);
 			if (v.size() > 1) {
 				boardID = v[0] + "_" + v[1];
 			} else {
@@ -507,7 +518,7 @@ namespace xbrother {
 				if (it == agentToResIDs.end()) {
 					agentToResIDs[agent] = std::vector<std::string>();
 				} else {
-					it->second.push_back(request->resource_id());
+					it->second.push_back(request->resource_id(i));
 				}
 			}
 
@@ -535,7 +546,7 @@ namespace xbrother {
 
 			//构造参数
 			std::string params, res;
-			if (request->ip.empty()) {
+			if (request->ip().empty()) {
 				params += "status=" + std::to_string(request->status()) + ";";
 				params += "commands=" + request->commands() + ";";
 				params += "file_size=" + std::to_string(request->file_size()) + ";";
@@ -558,6 +569,7 @@ namespace xbrother {
 		}
 
 		int CollectApp::PostDriverSetting(const PostDriverSettingReq* request, PostDriverSettingResp* response) {
+			return 0;
 		}
 
 		int CollectApp::PostDriverDebug(const PostDriverDebugReq* request, Empty* response) {
@@ -583,7 +595,7 @@ namespace xbrother {
 			}
 
 			//改变采集状态
-			std::vector<std::string> resource_list(resID);
+			std::vector<std::string> resource_list{resID};
 			ret = agent->ChangeCollectStatus(resource_list, is_collect);
 			if (ret != SUCCESS_X) {
 				Error("{} agent ChangeCollectStatus {} failed:{}",
@@ -608,10 +620,10 @@ namespace xbrother {
 						findNameByAgent(agent), resID, getErrMsg(ret));
 				return ret;
 			}
-			std::vector<std::string> resource_list(resID);
+			std::vector<std::string> resource_list{resID};
 			std::vector<std::shared_ptr<BoardStatus>> statuss;
 			ret = agent->GetStatus(resource_list, statuss);
-			if (re != SUCCESS_X) {
+			if (ret != SUCCESS_X) {
 				Error("{} agent GetStatus {} failed:{}",
 						findNameByAgent(agent), resID, getErrMsg(ret));
 				return ret;
@@ -661,10 +673,33 @@ namespace xbrother {
 			return ret;
 		}
 
-		bool CollectApp::addBoard(const std::shared_ptr<IBoardItem> &board) {
+		int CollectApp::GetConfigUI(const Empty* request, CommonMsg* response) {
+			int ret = 0;
+			//std::string configUI;
+			//std::string res;
+
+			////遍历Agent，调用接口获取ConfigUI
+			//for (auto & na : nameToAgent_) {
+			//	ret = na.second->GetConfigUI(configUI);
+			//	if (ret != SUCCESS_X) {
+			//		Error("{} agent GetConfigUI failed:{}",
+			//				na.first, getErrMsg(ret));
+			//		return ret;
+			//	}
+
+			//	//构建ConfigUI结构，前后端协商后调整
+			//	res += configUI;
+			//}
+
+			////返回结果
+			//response->set_data(res);
+			return ret;
+		}
+
+		bool CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem> &board) {
 			//获取设备的协议类型
 			std::unordered_map<std::string, std::string> protocol_param;
-			xbrother::util::SplitStringToMap(board->GetProtocol(), ';', '=', protocol_param);
+			util::SplitStringToMap(board->GetProtocol(), ';', '=', protocol_param);
 			auto it = protocol_param.find("protocol");
 			if (it == protocol_param.end()) {
 				Error("cannot found protocol:{}", board->GetProtocol());
@@ -705,7 +740,8 @@ namespace xbrother {
 
 			//采集代理加载设备
 			std::string resID = board->GetResourceID();
-			if (!agent->Update(board)) {
+			std::vector<std::string> resIDs{resID};
+			if (!agent->Update(resIDs)) {
 				Error("Update agentName:{} board:{} failed", board_agent_name, resID);
 				return false;
 			} else {
@@ -735,7 +771,7 @@ namespace xbrother {
 			if (it == resToAgent_.end()) {
 				return nullptr;
 			}
-			return *it;
+			return it->second;
 		}
 
 		std::string CollectApp::findNameByAgent(const std::shared_ptr<IAgent> &agent) {
@@ -748,7 +784,7 @@ namespace xbrother {
 			if (it == agentToName_.end()) {
 				return "";
 			}
-			return *it;
+			return it->second;
 		}
 
 
@@ -1067,7 +1103,7 @@ namespace xbrother {
 		//					tmp.set("resource_id", spot->spot->GetResource());
 		//				}
 		//				tmp.set("name", spot->spot->GetName());
-		//				tmp.set("value", spot->value);
+		//				tmp.set("value", spot->ValueToString());
 		//				tmp.set("status", spot->spot->GetStatus());
 		//				json_spots.push_back(tmp);
 		//			}

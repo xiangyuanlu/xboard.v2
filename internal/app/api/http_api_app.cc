@@ -9,6 +9,7 @@
 #include "pkg/util/log/log.h"
 #include "pkg/util/os/dir.h"
 #include "pkg/util/archive/tar/microtar.h"
+#include "pkg/util/strings/x_split.h"
 
 #include "internal/app/grpc/board.grpc.pb.h"
 #include "google/protobuf/util/json_util.h"
@@ -19,6 +20,7 @@ using grpc::Status;
 using google::protobuf::Empty;
 using board::Board;
 using board::ResourceID;
+using board::ResourceIDs;
 using board::TestResp;
 using board::ResourceDebugID;
 using board::GetValueResp;
@@ -33,7 +35,6 @@ using board::PostValueReq;
 using board::PostValueResp;
 using board::PostStatusReq;
 using board::PostControlReq;
-using board::PostDeviceReq;
 using board::PostDriverSettingReq;
 using board::PostDriverSettingResp;
 using board::PostDriverDebugReq;
@@ -328,8 +329,8 @@ namespace xbrother {
 			}
 
 			//构造业务接口参数
-			ResourceID request;
-			request.set_resource_id(it->second);
+			ResourceIDs request;
+			request.add_resource_id(it->second);
 
 			//调用业务接口
 			GetStatusResp response;
@@ -358,7 +359,7 @@ namespace xbrother {
 
 			//构造业务接口参数
 			std::vector<std::string> resource_list;
-			xbrother::util::SplitString(it->second, ',', false, resource_list);
+			util::SplitString(it->second, ',', false, resource_list);
 			ResourceIDs request;
 			for (auto & v : resource_list) {
 				request.add_resource_id(v);
@@ -817,6 +818,27 @@ namespace xbrother {
 			//调用业务接口
 			CommonMsg response;
 			int ret = appmgr->GetCollectApp()->PostDevicePrivate(&request, &response);
+
+			//失败则回复失败
+			if (ret != SUCCESS_X) {
+				sendERROR(conn, ret, getErrMsg(ret));
+				return;
+			}
+
+			//成功则构造返回值
+			sendOK(conn, response.data());
+		}
+
+		void HttpApiApp::GetConfigUI(const handy::HttpConnPtr &conn) {
+			//检查HTTP请求合法性
+			auto req = conn.getRequest();
+
+			//构造业务接口参数
+			Empty request;
+
+			//调用业务接口
+			CommonMsg response;
+			int ret = appmgr->GetCollectApp()->GetConfigUI(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {

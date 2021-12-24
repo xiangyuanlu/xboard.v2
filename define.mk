@@ -1,7 +1,7 @@
 CROSS					= 
 CC      				= $(CROSS)g++
 CXX     				= $(CROSS)g++
-CFLAGS  				= -g -Wall
+CFLAGS  				= -std=c++17 -g -Wall
 CFLAGSSHARED			= $(CFLAGS) -fPIC
 
 LD						= $(CROSS)g++

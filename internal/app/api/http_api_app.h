@@ -45,6 +45,7 @@ namespace xbrother {
 				void PostDriverDebug(const handy::HttpConnPtr &conn);
 				void GetDriverDebug(const handy::HttpConnPtr &conn);
 				void PostDevicePrivate(const handy::HttpConnPtr &conn);
+				void GetConfigUI(const handy::HttpConnPtr &conn);
 
 			private:
 				bool isStarted;									//api启动标志

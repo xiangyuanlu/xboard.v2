@@ -27,7 +27,7 @@ OBJS += $(patsubst %.cc, %.o, $(wildcard *.cc))
 OBJS += $(patsubst %.cpp, %.o, $(wildcard *.cpp))
 
 # 指定头文件目录
-INC = -I$(MAINPATH) -I$(MAINPATH)/third_party/grpc/third_party/protobuf/src -I$(MAINPATH)/third_party/grpc/include -I$(MAINPATH)/third_party/grpc/third_party/abseil-cpp
+INC = -I$(MAINPATH) -I$(MAINPATH)/third_party/grpc/third_party/protobuf/src -I$(MAINPATH)/third_party/grpc/include -I$(MAINPATH)/third_party/grpc/third_party/abseil-cpp -I$(MAINPATH)/third_party/spdlog/include
 
 # 指定库文件目录及依赖库
 LIB = -L$(MAINPATH)
