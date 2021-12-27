@@ -1,8 +1,8 @@
 #pragma once
+#include "../../../../../../drivers/pkg/parsers/codec.h"
 #include <string>
 #include <variant>
 #include <vector>
-// #include
 // 包含测点解码（解析函数）、变比、转换处理
 class ISpotParser
 {
@@ -19,10 +19,10 @@ public:
 class BinarySpotParser : public ISpotParser
 {
 public:
-  BinarySpotParser(){};
-  BinarySpotParser(std::string parseParam, std::string converterParam, double coefficient){};
+  BinarySpotParser();
+  BinarySpotParser(std::string parseParam, std::string converterParam, double coefficient);
 
-  ~BinarySpotParser(){};
+  ~BinarySpotParser();
 
   //返回值 variant，由spot判断里面值类型后再取用
   bool Parse(const unsigned char *data, size_t t, std::variant<int64_t, double, std::string> &result) override;

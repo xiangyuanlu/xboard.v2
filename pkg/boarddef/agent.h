@@ -140,7 +140,7 @@ extern "C"
    * @param result 不同功能有不同格式字符串参数，参见README
    * @return int 结果：SUCCESS_X 操作成功， 其他：操作失败
    */
-  int AdvanceRPC(const std::string board_id, const std::string url, const std::string &params, std::string &result);
+  int AdvancedRPC(const std::string board_id, const std::string url, const std::string &params, std::string &result);
 
 
   // 一组接口实现

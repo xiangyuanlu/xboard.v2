@@ -1,6 +1,5 @@
 #pragma once
 
-#include "../../../../../../drivers/pkg/parsers/codec.h"
 #include "../../../../../pkg/boarddef/spot_value.h"
 #include "spot_parse.h"
 #include <thread>

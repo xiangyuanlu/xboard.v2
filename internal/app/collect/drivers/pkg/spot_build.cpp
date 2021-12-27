@@ -58,20 +58,24 @@ int SpotBuilderHelper::BuildSpot(std::vector<std::string> &property, std::unorde
         break;
     }
 
+    string valueType = "int";
+    getValue(label::Label_DataType, valueType);
+    if (valueType == "int")
+    {
+        spot->value_type = XbrotherValueType::VInt;
+    }
+    else if (valueType == "float")
+    {
+        spot->value_type = XbrotherValueType::VFloat;
+    }
+    else
+    {
+        spot->value_type = XbrotherValueType::VString;
+    }
+
     string isShow = "";
     getValue(label::Label_IsShow, isShow);
     spot->isDisplay = atoi(isShow.c_str());
 
-    string parseFunc = "";
-    getValue(label::Label_ParseFunc, parseFunc);
-
-    string transform = "";
-    getValue(label::Label_Transform, transform);
-    double d = atof(transform.c_str());
-
-    string transformFunc = "";
-    getValue(label::Label_TransformFunc, transformFunc);
-
-    spot->spot_parser_ = std::make_shared<BinarySpotParser>(parseFunc, transformFunc, d);
     return 0;
 }

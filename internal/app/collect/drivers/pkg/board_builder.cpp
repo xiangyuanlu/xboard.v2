@@ -8,7 +8,7 @@ std::shared_ptr<Board> BoardBuilder::Build(BoardInfo &info)
 
     //判断是否模板设备，如果是模板设备
     std::shared_ptr<BoardTemplate> t = std::make_shared<BoardTemplate>();
-    LoadManager::Load(info.board_type, info.is_template_board, t);
+    int ret = LoadManager::Load(info.board_type, info.is_template_board, t);
     builder_->BuildSpotsCommands(t, board);
 
     return board;
