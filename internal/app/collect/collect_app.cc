@@ -108,7 +108,7 @@ namespace xbrother {
 				}
 
 				//以独立的线程运行，并启动协程调度
-				std::thread tm([&]{ co_sched.Start(cfg_->minThreadNumber, cfg_->maxThreadNumber); });
+				std::thread tm([&]{ co_sched.Start(cfg_->agent_manager.coroutine.minThreadNumber, cfg_->agent_manager.coroutine.maxThreadNumber); });
 				collect_main_thread_.swap(tm);
 				isStarted = true;
 			}
@@ -122,7 +122,7 @@ namespace xbrother {
 				{//释放掉采集代理
 					std::lock_guard<co_mutex> lock(nameToAgentLock_);
 					for (auto &agent: nameToAgent_) {
-						if (!agent.second->Stop()) {
+						if (!agent.second->FreeDrv()) {
 							ret = false;
 							Error("Stop agentName:{} failed", agent.first);
 						} else {
@@ -708,28 +708,44 @@ namespace xbrother {
 
 			//根据协议类型确定采集代理名称
 			std::string board_agent_name;
-			if (!pluginMgr_->getAgentName(it->second, board_agent_name)) {
-				Error("getAgentName protocol:{} failed", it->second);
+			if (!pluginMgr_->GetAgentName(it->second, board_agent_name)) {
+				Error("GetAgentName protocol:{} failed", it->second);
 				return false;
 			}
 
-			//如果采集代理未启动，则启动采集代理
-			std::shared_ptr<IAgent> agent;
+			//找到对应采集代理的配置
+			AgentConf * conf = pluginMgr_->GetAgentConf(board_agent_name);
+			if (conf == nullptr) {
+				Error("GetAgentConf cannot find AgentConf of {}", board_agent_name);
+				return false;
+			}
+
+			//如果采集代理未创建，则创建采集代理并初始化
+			std::shared_ptr<Agent> agent;
 			{
 				std::lock_guard<co_mutex> lock(nameToAgentLock_);
 				auto it2 = nameToAgent_.find(board_agent_name);
 				if (it2 == nameToAgent_.end()) {
+					//创建采集代理
 					if (!pluginMgr_->CreateAgent(board_agent_name, agent)) {
 						Error("CreateAgent agentName:{} failed", board_agent_name);
 						return false;
 					}
 					Info("CreateAgent agentName:{}", board_agent_name);
 
-					if (!agent->Start()) {
-						Error("Start agentName:{} failed", board_agent_name);
+					//创建数据中转站并初始化
+					IPlatform * pl = GetDataTransitInstance(conf, &(cfg_->agent_manager.datatransit));
+					if (pl == nullptr) {
+						Error("GetDataTransitInstance conf:{} failed", *conf);
 						return false;
 					}
-					Info("Start agentName:{}", board_agent_name);
+
+					//初始化采集代理
+					if (agent->InitDrv(pl) != SUCCESS_X) {
+						Error("InitDrv agentName:{} failed", board_agent_name);
+						return false;
+					}
+					Info("InitDrv agentName:{}", board_agent_name);
 
 					nameToAgent_[board_agent_name] = agent;
 					agentToName_[agent] = board_agent_name;
@@ -738,21 +754,43 @@ namespace xbrother {
 				}
 			}
 
-			//采集代理加载设备
-			std::string resID = board->GetResourceID();
-			std::vector<std::string> resIDs{resID};
-			if (!agent->Update(resIDs)) {
-				Error("Update agentName:{} board:{} failed", board_agent_name, resID);
+			//获取设备的通讯中断规则
+			std::unordered_map<std::string, std::string> status_rule_param;
+			util::SplitStringToMap(board->GetStatusRule(), ';', '=', status_rule_param);
+			auto it3 = status_rule_param.find("status_rule");
+			if (it3 == status_rule_param.end()) {
+				Error("cannot found status_rule:{}", board->GetStatusRule());
+				return false;
+			}
+
+			//从CMDB获取的设备配置信息转成Agent内部结构
+			BoardInfo boardInfo;
+			boardInfo.resource_id = board->GetResourceID();
+			boardInfo.name = board->GetName();
+			boardInfo.board_type = board->GetBoardType()
+			boardInfo.is_template_board = true;
+			boardInfo.limit_interval = atoi(board->GetLimitInterval().c_str());
+			boardInfo.is_collect = board->GetIsCollect() != 0;
+			boardInfo.driver = conf->plugin;
+			boardInfo.protocol = it->second;
+			boardInfo.protocol_param = board->GetProtocol();
+			boardInfo.transfer_param = board->GetTransfer();
+			boardInfo.rule = atoi(it3->second.c_str());
+			boardInfo.interrupt_rule_param = board->GetStatusRule();
+
+			//采集代理添加设备并自动启动采集
+			if (agent->AddBoard(boardInfo) != SUCCESS_X) {
+				Error("AddBoard agentName:{} board:{} failed", board_agent_name, boardInfo);
 				return false;
 			} else {
-				Info("Update agentName:{} board:{}", board_agent_name, resID);
+				Info("AddBoard agentName:{} board:{}", board_agent_name, boardInfo);
 				std::lock_guard<co_mutex> lock(resToAgentLock_);
-				auto it3 = resToAgent_.find(resID);
-				if (it3 == resToAgent_.end()) {
-					resToAgent_[resID] = agent;
-				} else if (it3->second != agent) {//不允许同一设备加载到多个采集代理
-					Error("addBoard {} to {} but added to {} before",
-							resID, board_agent_name, findNameByAgent(it3->second));
+				auto it4 = resToAgent_.find(boardInfo.resource_id);
+				if (it4 == resToAgent_.end()) {
+					resToAgent_[boardInfo.resource_id] = agent;
+				} else if (it4->second != agent) {//不允许同一设备加载到多个采集代理
+					Error("AddBoard {} to {} but added to {} before",
+							boardInfo, board_agent_name, findNameByAgent(it4->second));
 					return false;
 				}
 			}
@@ -761,7 +799,7 @@ namespace xbrother {
 		}
 
 
-		std::shared_ptr<IAgent> CollectApp::findAgentByResourceID(const std::string &resourceID) {
+		std::shared_ptr<Agent> CollectApp::findAgentByResourceID(const std::string &resourceID) {
 			if (resourceID.empty()) {
 				return nullptr;
 			}
@@ -774,7 +812,7 @@ namespace xbrother {
 			return it->second;
 		}
 
-		std::string CollectApp::findNameByAgent(const std::shared_ptr<IAgent> &agent) {
+		std::string CollectApp::findNameByAgent(const std::shared_ptr<Agent> &agent) {
 			if (agent == nullptr) {
 				return "";
 			}

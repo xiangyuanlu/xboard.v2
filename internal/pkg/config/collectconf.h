@@ -30,26 +30,43 @@ namespace xbrother {
 		XPACK(O(mode,path,ip,port,retry_times,timeout,per_count,list_uri,info_uri,count_uri));
 	};
 
+	//协程配置
+	struct CoroutineConf {
+		int minThreadNumber;
+		int maxThreadNumber;
+	
+		XPACK(O(minThreadNumber,maxThreadNumber));
+	};
+
+	//数据中转站配置
+	struct DataTransitConf {
+		int ChanCapacity;
+		std::string RpcIP;
+		int RpcPort;
+	
+		XPACK(O(ChanCapacity,RpcIP,RpcPort));
+	};
+
 	//AgentManger配置
 	struct AgentMgrConf {
-		std::string agents;			//采集代理基础配置（名称、协议、插件文件等）
-		std::string template_path;	//点表目录
-		std::string protocol_path;	//协议目录
-		std::string plugin_path;	//插件目录
-		std::string virtual_path;	//虚拟设备目录
+		std::string agents;				//采集代理基础配置（名称、协议、插件文件等）
+		std::string template_path;		//点表目录
+		std::string protocol_path;		//协议目录
+		std::string plugin_path;		//插件目录
+		std::string virtual_path;		//虚拟设备目录
+		CoroutineConf coroutine;		//协程配置（线程数）
+		DataTransitConf datatransit;	//数据中转站配置（队列长度、rpc的IP和端口）
 
-		XPACK(O(agents,template_path,protocol_path,plugin_path,virtual_path));
+		XPACK(O(agents,template_path,protocol_path,plugin_path,virtual_path,coroutine,datatransit));
 	};
 
 	//采集服务配置，对应collect.json
 	struct CollectConf {
-		int minThreadNumber;
-		int maxThreadNumber;
 		CommonConf common;
 		ResourceConf resource;
 		AgentMgrConf agent_manager;
 
-		XPACK(O(minThreadNumber,maxThreadNumber,common,resource,agent_manager));
+		XPACK(O(common,resource,agent_manager));
 	};
 
 } // namespace xbrother

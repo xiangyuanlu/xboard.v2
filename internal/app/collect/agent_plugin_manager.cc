@@ -1,4 +1,4 @@
-#include "collect_plugin_manager.h"
+#include "agent_plugin_manager.h"
 
 #include <dlfcn.h>
 
@@ -45,7 +45,7 @@ namespace xbrother {
 			return true;
 		}
 
-		bool AgentPluginManager::CreateAgent(const std::string &agentName, std::shared_ptr<IAgent> &agent) {
+		bool AgentPluginManager::CreateAgent(const std::string &agentName, std::shared_ptr<Agent> &agent) {
 			//根据采集代理名查找采集插件
 			bool findPlugin = false;
 			std::shared_ptr<IAgentPlugin> plugin;
@@ -79,7 +79,7 @@ namespace xbrother {
 			return plugin->CreateAgent(agent);
 		}
 
-		bool AgentPluginManager::getAgentName(const std::string &protocolName, std::string &agentName) {
+		bool AgentPluginManager::GetAgentName(const std::string &protocolName, std::string &agentName) {
 			//查找协议与采集代理名映射，找到则返回
 			{
 				std::lock_guard<co_mutex> lock(protoToAgentLock_);
@@ -106,16 +106,24 @@ namespace xbrother {
 			return true;
 		}
 
-		bool AgentPluginManager::initPlugin(const std::string &agentName, std::shared_ptr<IAgentPlugin> &plugin) {
-			//定位采集代理配置
+		AgentConf * AgentPluginManager::GetAgentConf(const std::string &agentName) {
 			auto it = agentToAgentsConfIndex.find(agentName);
 			if (it == agentToAgentsConfIndex.end()) {
+				return nullptr;
+			}
+			return &(cfg_->agents[it->second]);
+		}
+
+		bool AgentPluginManager::initPlugin(const std::string &agentName, std::shared_ptr<IAgentPlugin> &plugin) {
+			//定位采集代理配置
+			AgentConf * conf = GetAgentConf(agentName)
+			if (conf == nullptr) {
 				Error("initPlugin cannot find AgentConf of {}", agentName);
 				return false;
 			}
 
 			//初始化并加载采集代理插件，传入插件路径及插件配置
-			plugin = std::make_shared<IAgentPlugin>(plugin_path_, &(cfg_->agents[it->second]));
+			plugin = std::make_shared<IAgentPlugin>(plugin_path_, conf);
 			if (!plugin->Load()) {
 				Error("initPlugin Load plugin {} {} failed", plugin_path_, agentName);
 				rerurn false;
