@@ -1,17 +1,25 @@
 #pragma once
 #include "board.h"
+#include "worker.h"
+#include <list>
 
 class WorkerManager
 {
+private:
+	WorkerManager();
+
+	~WorkerManager();
+
+	WorkerManager(const WorkerManager &) = delete;
+
+	WorkerManager &operator=(const WorkerManager &) = delete;
+
 public:
 	static WorkerManager &Instance()
 	{
 		static WorkerManager mgr;
 		return mgr;
 	}
-	WorkerManager();
-
-	~WorkerManager();
 
 	int AddBoard(std::shared_ptr<Board> board);
 
@@ -19,9 +27,12 @@ public:
 
 	int UpdateBoard(std::string resource_id);
 
-	int GetBus();
+	int GetWorker(std::string params);
 
-	int GreatBus();
+	int CreatWorker(std::string params);
 
 	void StopAll();
+
+private:
+	std::list<std::shared_ptr<IWorker>> workers_;
 };

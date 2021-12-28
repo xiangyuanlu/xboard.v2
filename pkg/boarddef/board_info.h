@@ -35,7 +35,7 @@ struct BoardInfo
   std::string driver;               // 动态库名称
   std::string protocol;             // 协议名称
   std::string protocol_param;       // 协议参数
-  std::string transfer_param;       //  通信方式为串口协议的才有通信参数
+  std::string transfer_param;       // 通信参数
   InterruptRule rule;               // 中断规则
   std::string interrupt_rule_param; // 中断规则参数
 
