@@ -5,10 +5,6 @@
 namespace xbrother {
 	namespace xboard {
 
-		typedef IAgent *(*AGENT_CREATE_FUNC)();
-
-		typedef std::string (*AGENT_VER_FUNC)();
-
 		class SoAgentPlugin : public IAgentPlugin {
 			public:
 				SoAgentPlugin(const std::string &plugin_path, AgentConf *cfg);
@@ -16,7 +12,7 @@ namespace xbrother {
 
 				bool Load() override;
 				bool UnLoad() override;
-				bool CreateAgent(std::shared_ptr<IAgent> &agent) override;
+				bool CreateAgent(std::shared_ptr<Agent> &agent) override;
 				const std::string &GetVersion() const override;
 
 			private:
@@ -24,8 +20,6 @@ namespace xbrother {
 				AgentConf * cfg_;						//采集代理配置
 				std::string so_file_;					//so文件
 				void *handle_;							//so句柄
-				AGENT_CREATE_FUNC func_handle_;			//采集代理创建函数
-				std::string version_;					//so版本
 		};
 
 	} // namespace xboard

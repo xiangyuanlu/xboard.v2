@@ -1,7 +1,4 @@
 {
-	"minThreadNumber": 0,
-	"maxThreadNumber": 0,
-
 	"resource": {
 		"mode": "http",
 		"ip": "127.0.0.1",
@@ -17,7 +14,16 @@
 		"template_path": "/xbrother/app/xtemplate/drivers",
 		"protocol_path": "/xbrother/app/xtemplate/protocol",
 		"plugin_path": "/xbrother/app/xtemplate/plugins",
-		"virtual_path": "/xbrother/data/limit"
+		"virtual_path": "/xbrother/data/limit",
+		"coroutine": {
+			"minThreadNumber": 0,
+			"maxThreadNumber": 0
+		},
+		"datatransit": {
+			"ChanCapacity": 100,
+			"RpcIP": "127.0.0.1",
+			"RpcPort": 6101
+		}
 	},
 
 	"publisher":{

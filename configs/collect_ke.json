@@ -1,7 +1,4 @@
 {
-	"minThreadNumber": 0,
-	"maxThreadNumber": 0,
-
 	"common": {
 		"version": "v3",
 		"product": "ke"
@@ -24,7 +21,16 @@
 		"template_path": "INSTALL_PATH/glusterfsdata/mount/xtemplate.v2/drivers",
 		"protocol_path": "INSTALL_PATH/glusterfsdata/mount/xtemplate.v2/protocol",
 		"plugin_path": "INSTALL_PATH/glusterfsdata/mount/xboard/plugins",
-		"virtual_path": "INSTALL_PATH/glusterfsdata/mount/xtemplate.v2/limit"
+		"virtual_path": "INSTALL_PATH/glusterfsdata/mount/xtemplate.v2/limit",
+		"coroutine" : {
+			"minThreadNumber": 0,
+			"maxThreadNumber": 0
+		},
+		"datatransit": {
+			"ChanCapacity": 100,
+			"RpcIP": "127.0.0.1",
+			"RpcPort": 6101
+		}
 	},
 
 	"publisher_amqp":{

@@ -5,6 +5,8 @@
 
 #include "internal/pkg/config/agentsconf.h"
 
+#include "agent_impl.h"
+
 namespace xbrother {
 	namespace xboard {
 
@@ -18,7 +20,7 @@ namespace xbrother {
 
 				virtual bool UnLoad() = 0;
 
-				virtual bool CreateAgent(std::shared_ptr<IAgent> &agent) = 0;
+				virtual bool CreateAgent(std::shared_ptr<Agent> &agent) = 0;
 
 				virtual const std::string &GetVersion() const = 0;
 		};

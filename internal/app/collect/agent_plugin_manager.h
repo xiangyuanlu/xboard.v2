@@ -4,10 +4,10 @@
 #include <memory>
 #include <unordered_map>
 
-#include "internal/app/collect/drivers/agent.h"
 #include "internal/pkg/config/agentsconf.h"
 
 #include "agent_plugin.h"
+#include "agent_impl.h"
 
 namespace xbrother {
 	namespace xboard {
@@ -26,12 +26,16 @@ namespace xbrother {
 				//根据采集代理名创建采集代理
 				//--agentName采集代理名称
 				//--agent返回的采集代理
-				bool CreateAgent(const std::string &agentName, std::shared_ptr<IAgent> &agent);
+				bool CreateAgent(const std::string &agentName, std::shared_ptr<Agent> &agent);
 
 				//根据协议找到采集代理名
 				//--protocolName协议名称
 				//--agentName采集代理名称
-				bool getAgentName(const std::string &protocolName, std::string &agentName);
+				bool GetAgentName(const std::string &protocolName, std::string &agentName);
+
+				//根据采集代理名找到对应的采集代理配置
+				//--agentName采集代理名称
+				AgentConf * GetAgentConf(const std::string &agentName);
 
 			private:
 				std::shared_ptr<xbrother::AgentsConf> cfg_;										//agents配置
