@@ -9,11 +9,16 @@
 
 class BoardManager
 {
-public:
+private:
   BoardManager();
 
   ~BoardManager();
 
+  BoardManager(const BoardManager &) = delete;
+
+  BoardManager &operator=(const BoardManager &) = delete;
+
+public:
   static BoardManager &Instance()
   {
     static BoardManager mgr;

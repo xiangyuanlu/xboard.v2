@@ -17,11 +17,6 @@ int ModbusRtuReadSendPacket::pack()
     return 8;
 }
 
-int ModbusRtuReadSendPacket::unpack()
-{
-    return 0;
-}
-
 int ModbusRtuReadRecvPacket::pack()
 {
     return 0;

@@ -1,7 +1,7 @@
 #include "modbus_spots_commands_builder.h"
-
 #include "../pkg/spot_build.h"
 #include "./protocol/modbus_rtu_packet.h"
+#include <algorithm>
 
 using namespace std;
 using namespace xbrother;
@@ -54,6 +54,52 @@ void SplitStringToMap(const std::string &src, char first, char second, std::unor
       kv[split_second[0]] = split_second[1];
     }
   }
+}
+
+int getCodeLen(int code, uint32_t begin_registry, uint32_t end_registry)
+{
+  if (code == 0x03 || code == 0x04 || code == 0x10)
+  {
+    return (end_registry - begin_registry + 1) * 2;
+  }
+  if (code == 0x01 || code == 0x02 || code == 0x0F)
+  {
+    if ((end_registry - begin_registry + 1) % 8 == 0)
+    {
+      return (end_registry - begin_registry + 1) / 8;
+    }
+    return (end_registry - begin_registry + 1) / 8 + 1;
+  }
+  return 0;
+}
+
+int getExpectLen(string pro, int code, uint32_t begin_registry, uint32_t end_registry)
+{
+  if (code == 0x01 || code == 0x02 || code == 0x03 || code == 0x04)
+  {
+    if (pro == "modbusRTU")
+    {
+      return 5 + getCodeLen(code, begin_registry, end_registry);
+    }
+    if (pro == "modbusRTU_HALF")
+    {
+      return 5 + (getCodeLen(code, begin_registry, end_registry) / 2);
+    }
+    if (pro == "modbusRTU_PDU")
+    {
+      return 6 + getCodeLen(code, begin_registry, end_registry);
+    }
+    if (pro == "modbusASCII")
+    {
+      return 11 + getCodeLen(code, begin_registry, end_registry) * 2;
+    }
+    if (pro == "modbusTCP")
+    {
+      return 9 + getCodeLen(code, begin_registry, end_registry);
+    }
+    return 5 + getCodeLen(code, begin_registry, end_registry);
+  }
+  return -1;
 }
 
 //解析命令sheet页数据
@@ -202,13 +248,14 @@ int ModbusSpotsCommands::BuildSpotsCommands(
 
   struct templateSpot
   {
-    int registry;
-    int count;
+    int start_reg;
+    int end_reg;
+    int reg_size;
     int priority;
     shared_ptr<Spot> spot_ptr;
   };
 
-  map<string, list<templateSpot>> code_group;
+  map<int, vector<templateSpot>> code_group;
   // 2,读取测点并分组命令,填充解析函数和解析参数，校验测点合法性
   for (int i = 0; i < templateinfo->readSpot_.size(); i++)
   {
@@ -233,7 +280,7 @@ int ModbusSpotsCommands::BuildSpotsCommands(
 
     string func_code = ""; // 功能码
     getValue(label::Label_FunctionCode, templateinfo->readSpot_[i], func_code);
-    unsigned int code = 0;
+    int code = 0;
     if (func_code.size() == 1)
     {
       code = atoi(func_code.c_str());
@@ -249,17 +296,17 @@ int ModbusSpotsCommands::BuildSpotsCommands(
 
     string reg_code = ""; // 寄存器
     getValue(label::Label_REG_Code, templateinfo->readSpot_[i], reg_code);
-    uint32_t begin_reg = 0;
+    uint32_t start_reg = 0;
     uint32_t end_reg = 0;
     if (reg_code.find("-") != string::npos)
     {
-      begin_reg = atoi(reg_code.substr(0, reg_code.find("-")).c_str());
+      start_reg = atoi(reg_code.substr(0, reg_code.find("-")).c_str());
       end_reg = atoi(reg_code.substr(reg_code.find("-") + 1).c_str());
     }
     else
     {
-      begin_reg = atoi(reg_code.c_str());
-      end_reg = begin_reg;
+      start_reg = atoi(reg_code.c_str());
+      end_reg = start_reg;
     }
 
     string bit_place = ""; // bit 位
@@ -279,11 +326,13 @@ int ModbusSpotsCommands::BuildSpotsCommands(
     for (auto &cmd : board->read_commands_)
     {
       auto request = dynamic_pointer_cast<ModbusReadSendPacket>(cmd->request_);
-      if (request == nullptr || request->code != code || (begin_reg < request->start_reg) ||
-          (begin_reg > (request->start_reg + request->reg_size - 1)))
+      if (request == nullptr || request->code != code || (start_reg < request->start_reg) ||
+          (start_reg > (request->start_reg + request->reg_size - 1)))
       {
         continue;
       }
+      spot->code_param.offset = getExpectLen(board->board_info_->protocol, code, request->start_reg, start_reg - 1);
+      spot->code_param.count = getCodeLen(code, start_reg, end_reg);
       cmd->spots_.push_back(spot);
       is_find_cmd = true;
       break;
@@ -293,10 +342,110 @@ int ModbusSpotsCommands::BuildSpotsCommands(
     {
       templateSpot t_spot;
       t_spot.spot_ptr = spot;
-      code_group[func_code].push_back(t_spot);
+      t_spot.start_reg = start_reg;
+      t_spot.end_reg = end_reg;
+      t_spot.reg_size = end_reg - start_reg + 1;
+      code_group[code].push_back(t_spot);
+    }
+  }
+
+  int maxCount = 127;
+  if (templateinfo->baseInfo_.find("command_max_register") != templateinfo->baseInfo_.end())
+  {
+    maxCount = atoi(templateinfo->baseInfo_.at("command_max_register").c_str());
+  }
+
+  if (maxCount < 1)
+  {
+    maxCount = 127;
+  }
+
+  // 读测点构建完毕
+  for (auto &item : code_group)
+  {
+    if (item.second.empty())
+      continue;
+
+    std::sort(item.second.begin(), item.second.end(),
+              [](const shared_ptr<templateSpot> &a, const shared_ptr<templateSpot> &b)
+              {
+                return a->start_reg < b->start_reg;
+              });
+
+    int code = item.first;
+    //考虑特殊情况：1,01和02功能吗 count 可以为240*8；2,01和02功能码一个寄存器一个字节；3,03和04功能码4个字节一个寄存器
+    int code_max_count = maxCount;
+    if (code == 0x01 || code == 0x02)
+    {
+      if (code_max_count > 1920)
+      {
+        code_max_count = 1920;
+      }
+    }
+    else if (code_max_count > 127)
+    {
+      code_max_count = 127;
     }
 
-    // 测点构建完毕
+    std::shared_ptr<Command> cmd_ptr = nullptr;
+    shared_ptr<ModbusReadSendPacket> req = nullptr;
+
+    for (int i = 0; i < item.second.size(); i++)
+    {
+      auto temp_spot = item.second[i];
+      if (cmd_ptr == nullptr || (req->reg_size + temp_spot.reg_size) >= code_max_count ||
+          (req->start_reg + req->reg_size) != temp_spot.start_reg)
+      {
+        if (cmd_ptr != nullptr)
+        { // 寄存器超出范围，或不连续。将原命令添加的到命令表，重新创建命令
+          cmd_ptr->id_ = board->read_commands_.size();
+          board->read_commands_.push_back(cmd_ptr);
+        }
+        else
+        {
+          cmd_ptr = make_shared<Command>();
+          cmd_ptr->command_type_ = ReadCommand;
+          req = nullptr;
+        }
+
+        if (board->board_info_->protocol == "modbusRTU")
+        {
+          req = make_shared<ModbusRtuReadSendPacket>();
+
+          temp_spot.spot_ptr->code_param.offset = getExpectLen(board->board_info_->protocol, code, 0, -1);
+          temp_spot.spot_ptr->code_param.count = getCodeLen(code, temp_spot.start_reg, temp_spot.end_reg);
+
+          req->start_reg = temp_spot.start_reg;
+          req->reg_size = temp_spot.reg_size;
+          req->addr = addr;
+          req->code = code;
+          req->check_func = GetCheckFunc("crc16modbus");
+          cmd_ptr->request_ = req;
+
+          auto resp = make_shared<ModbusRtuReadRecvPacket>();
+          resp->check_func = GetCheckFunc("crc16modbus");
+          cmd_ptr->response_ = resp;
+        }
+        cmd_ptr->spots_.push_back(temp_spot.spot_ptr);
+        continue;
+      }
+
+      if (temp_spot.start_reg >= req->start_reg &&
+          temp_spot.end_reg <= (req->start_reg + req->reg_size - 1))
+      { // 寄存器已包含，直接添加不再增加计数
+        cmd_ptr->spots_.push_back(temp_spot.spot_ptr);
+        temp_spot.spot_ptr->code_param.offset = getExpectLen(board->board_info_->protocol,
+                                                             code, req->start_reg, req->start_reg + req->reg_size - 1);
+        temp_spot.spot_ptr->code_param.count = getCodeLen(code, temp_spot.start_reg, temp_spot.end_reg);
+        continue;
+      }
+
+      temp_spot.spot_ptr->code_param.offset = getExpectLen(board->board_info_->protocol,
+                                                           code, req->start_reg, req->start_reg + req->reg_size - 1);
+      temp_spot.spot_ptr->code_param.count = getCodeLen(code, temp_spot.start_reg, temp_spot.end_reg);
+      cmd_ptr->spots_.push_back(temp_spot.spot_ptr);
+      req->reg_size += temp_spot.reg_size;
+    }
   }
 
   // 2,写测点并生成对应命令,校验测点合法性

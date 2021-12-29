@@ -32,7 +32,8 @@ int FreeDrv()
 int AddBoard(BoardInfo &boardInfo)
 {
   BoardManager::Instance().AddBoard(boardInfo);
-  // WorkerManager::Instance().AddBoard(boardInfo);
+  auto board = BoardManager::Instance().GetBoard(boardInfo.resource_id);
+  WorkerManager::Instance().AddBoard(board);
   return 0;
 }
 
