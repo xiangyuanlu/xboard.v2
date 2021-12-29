@@ -22,13 +22,13 @@ namespace xbrother {
 					return dt;
 				}
 
-				void Init(AgentConf * conf);
+				void Init(AgentConf * conf, DataTransitConf * dtConf);
 
 				bool PushValue(const std::vector<SpotValue> &values) override;
 
 			private:
-				std::once_flag flag;
-				std::vector<SpotValue> 
+				std::once_flag runOnce_;							//初始化标志
+				std::shared_ptr<co_chan<SpotValue>> chan_;			//有缓冲channel
 		};
 
 		//接收采集代理数据的中转站，采用RPC方式
@@ -42,12 +42,14 @@ namespace xbrother {
 					return dt;
 				}
 
-				void Init(AgentConf * conf);
+				void Init(AgentConf * conf, DataTransitConf * dtConf);
 
 				bool PushValue(const std::vector<SpotValue> &values) override;
 
 			private:
-				std::once_flag flag;
+				std::once_flag runOnce_;										//初始化标志
+				DataTransitConf * cfg_;											//中转站配置
+				std::shared_ptr<co::ConnectionPool<XboardRpcConnection>> pool_;	//rpc连接池
 		};
 
 

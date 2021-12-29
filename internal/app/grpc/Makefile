@@ -33,7 +33,7 @@ INC = -I$(MAINPATH) -I$(MAINPATH)/third_party/grpc/third_party/protobuf/src -I$(
 LIB = -L$(MAINPATH)
 
 # 目标结果
-TARGET = libgrpc_base.a libgrpc_app.a
+TARGET = libgrpc_base.a libgrpc_app.a libgrpc_cli.a
 
 # 伪目标
 .PHONY: all clean
@@ -50,6 +50,8 @@ subdirs:
 libgrpc_base.a: board.pb.o board.grpc.pb.o
 	$(AR) $(ARFLAGS) $@ $^
 libgrpc_app.a: grpc_app.o
+	$(AR) $(ARFLAGS) $@ $^
+libgrpc_cli.a: grpc_cli.o
 	$(AR) $(ARFLAGS) $@ $^
 
 # .o文件由相应.c .cc .cpp文件生成

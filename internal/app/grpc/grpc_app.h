@@ -38,6 +38,7 @@ using board::PostDriverDebugReq;
 using board::GetDriverDebugResp;
 using board::PostDevicePrivateReq;
 using board::CommonMsg;
+using board::PushValueReq;
 
 namespace xbrother {
 	namespace xboard {
@@ -83,6 +84,7 @@ namespace xbrother {
 				Status GetDriverDebug(ServerContext* context, const ResourceDebugID* request, GetDriverDebugResp* response);
 				Status PostDevicePrivate(ServerContext* context, const PostDevicePrivateReq* request, CommonMsg* response);
 				Status GetConfigUI(ServerContext* context, const Empty* request, CommonMsg* response);
+				Status PushValue(ServerContext* context, const PushValueReq* request, Empty* response);
 
 			private:
 				bool isStarted;							//grpc启动标志

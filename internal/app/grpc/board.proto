@@ -26,6 +26,7 @@ service Board {
 	rpc GetDriverDebug(ResourceDebugID) returns (GetDriverDebugResp){}
 	rpc PostDevicePrivate(PostDevicePrivateReq) returns (CommonMsg){}
 	rpc GetConfigUI(google.protobuf.Empty) returns (CommonMsg){}
+	rpc PushValue(PushValueReq) returns (google.protobuf.Empty){}
 }
 
 //ResourceID 测点ID
@@ -68,7 +69,7 @@ message GetValueResp {
 message SpotValue {
 	string resource_id = 1;
 	string value = 2;
-	int64 time = 3;
+	uint64 time = 3;
 	int32 status = 4;
 }
 
@@ -84,7 +85,7 @@ message GetValueKEResp {
 message SpotValueKE {
 	string resource_id = 1;
 	string real_value = 2;
-	int64 timestamp = 3;
+	uint64 timestamp = 3;
 	int32 status = 4;
 }
 
@@ -260,4 +261,9 @@ message PostDevicePrivateReq {
 //PostDevicePrivate 结果
 message CommonMsg {
 	string data = 1;
+}
+
+//PushValue 请求
+message PushValueReq {
+	repeated SpotValue spots = 1;
 }

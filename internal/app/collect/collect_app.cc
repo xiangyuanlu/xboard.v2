@@ -294,7 +294,7 @@ namespace xbrother {
 
 		int CollectApp::GetStatus(const ResourceIDs* request, GetStatusResp* response) {
 			//按Agent对测点分组
-			std::unordered_map<std::shared_ptr<IAgent>, std::vector<std::string>> agentToResIDs;
+			std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> agentToResIDs;
 			int size = request->resource_id_size();
 			for (int i = 0; i < size; ++i) {
 				auto agent = findAgentByResourceID(request->resource_id(i));
@@ -343,7 +343,7 @@ namespace xbrother {
 
 		int CollectApp::DelDevice(const ResourceIDs* request, Empty* response) {
 			//按Agent对测点分组
-			std::unordered_map<std::shared_ptr<IAgent>, std::vector<std::string>> agentToResIDs;
+			std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> agentToResIDs;
 			int size = request->resource_id_size();
 			for (int i = 0; i < size; ++i) {
 				auto agent = findAgentByResourceID(request->resource_id(i));
@@ -361,12 +361,15 @@ namespace xbrother {
 
 			//调用Agent接口
 			int ret = 0;
-			for (auto & a : agentToResIDs) {
-				ret = a.first->Delete(a.second);
-				if (ret != SUCCESS_X) {
-					Error("{} agent Delete failed:{}",
-							findNameByAgent(a.first), getErrMsg(ret));
-					return ret;
+			for (auto & pair : agentToResIDs) {
+				//Agent接口设计没考虑批量接口，故只能循环，你懂的！
+				for (auto resID : pair.second) {
+					ret = pair.first->DeleteBoard(resID);
+					if (ret != SUCCESS_X) {
+						Error("{} agent DeleteBoard resID:{} failed:{}",
+								findNameByAgent(pair.first), resID, getErrMsg(ret));
+						return ret;
+					}
 				}
 			}
 
@@ -445,7 +448,7 @@ namespace xbrother {
 
 		int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
 			//按Agent对测点分组
-			std::unordered_map<std::shared_ptr<IAgent>, std::vector<std::string>> agentToResIDs;
+			std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> agentToResIDs;
 			int size = request->resource_id_size();
 			for (int i = 0; i < size; ++i) {
 				auto agent = findAgentByResourceID(request->resource_id(i));
@@ -506,7 +509,7 @@ namespace xbrother {
 
 		int CollectApp::PostDevice(const ResourceIDs* request, Empty* response) {
 			//按Agent对测点分组
-			std::unordered_map<std::shared_ptr<IAgent>, std::vector<std::string>> agentToResIDs;
+			std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> agentToResIDs;
 			int size = request->resource_id_size();
 			for (int i = 0; i < size; ++i) {
 				auto agent = findAgentByResourceID(request->resource_id(i));
@@ -524,12 +527,28 @@ namespace xbrother {
 
 			//调用Agent接口
 			int ret = 0;
-			for (auto & a : agentToResIDs) {
-				ret = a.first->Update(a.second);
-				if (ret != SUCCESS_X) {
-					Error("{} agent Update failed:{}",
-							findNameByAgent(a.first), getErrMsg(ret));
-					return ret;
+			for (auto & pair : agentToResIDs) {
+				//Agent接口设计没考虑批量接口，故只能循环，你懂的！
+				for (auto resID : pair.second) {
+					//此处可优化为调用CMDB批量接口，时间紧任务重，老板每天除了看日报还要看git提交代码，你敢想？
+					std::shared_ptr<resource::IBoardItem> bi = resource::ResourceHelper::getHelper().getResource()->QueryBoardByResourceID(resID);
+					if (bi == nullptr) {
+						Warn("UpdateBoard resID:{} failed:cannot get info from cmdb", resID);
+
+						//获取CMDB信息失败，加入失败队列重试
+						
+					}
+
+					//将
+
+					ret = pair.first->UpdateBoard(resID);
+					if (ret != SUCCESS_X) {
+						Error("{} agent UpdateBoard resID:{} failed:{}",
+								findNameByAgent(pair.first), resID, getErrMsg(ret));
+						return ret;
+					}
+					Info("{} agent UpdateBoard resID:{} success",
+							findNameByAgent(pair.first), resID);
 				}
 			}
 
@@ -696,6 +715,12 @@ namespace xbrother {
 			return ret;
 		}
 
+		int CollectApp::PushValue(const PushValueReq* request, Empty* response) {
+			int ret = 0;
+
+			return ret;
+		}
+
 		bool CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem> &board) {
 			//获取设备的协议类型
 			std::unordered_map<std::string, std::string> protocol_param;
@@ -734,9 +759,9 @@ namespace xbrother {
 					Info("CreateAgent agentName:{}", board_agent_name);
 
 					//创建数据中转站并初始化
-					IPlatform * pl = GetDataTransitInstance(conf, &(cfg_->agent_manager.datatransit));
+					IPlatform * pl = GetDataTransitInstance(conf, &(cfg_->datatransit));
 					if (pl == nullptr) {
-						Error("GetDataTransitInstance conf:{} failed", *conf);
+						Error("GetDataTransitInstance AgentConf:{} DataTransitConf:{} failed", *conf, cfg_->datatransit);
 						return false;
 					}
 
@@ -767,7 +792,7 @@ namespace xbrother {
 			BoardInfo boardInfo;
 			boardInfo.resource_id = board->GetResourceID();
 			boardInfo.name = board->GetName();
-			boardInfo.board_type = board->GetBoardType()
+			boardInfo.board_type = board->GetBoardType();
 			boardInfo.is_template_board = true;
 			boardInfo.limit_interval = atoi(board->GetLimitInterval().c_str());
 			boardInfo.is_collect = board->GetIsCollect() != 0;

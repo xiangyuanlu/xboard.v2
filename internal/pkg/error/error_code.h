@@ -19,6 +19,7 @@
 #define REGISTERED_ERROR 10
 #define CALL_API_ERROR 11
 #define IS_EXIST_ERROR 12
+#define MEMORY_FULL_ERROR 13
 
 //xboard  100-199
 #define XBOARD_AGENT_ERROR 101
@@ -66,10 +67,14 @@
 #define EQUIPMENT_COLLECT_ERROR 1000
 #define EQUIPMENT_COLLECT_CMD_ERROR 1001
 
-//
+//data transit 1100-1199
+#define DATATRANSIT_CHAN_FULL_ERROR 1100
+#define DATATRANSIT_RPC_FULL_ERROR 1101
+
 const std::unordered_map<int, std::string> kErrorMessage = {
 	{SUCCESS_X, "success"},
 	{UNKNOW_ERROR, "unknown error"},
+	{MEMORY_FULL_ERROR, "memory is full"},
 	{AGENT_ERROR, "agent error"},
 	{AGENT_BOARD_ERROR, "device not load or load failed"},
 	{AGENT_CONTROL_ERROR, "control error"},
@@ -80,7 +85,9 @@ const std::unordered_map<int, std::string> kErrorMessage = {
 	{TRANSFER_RECV_TIMEOUT, "transfer recv timeout"},
 	{ACTION_RECV_LEN_LESS, "unpack len less"},
 	{ACTION_RECV_LEN_ERROR, "unpack len error"},
-	{ACTION_CHECK_FIELD, "pack/unpack check failed"}
+	{ACTION_CHECK_FIELD, "pack/unpack check failed"},
+	{DATATRANSIT_CHAN_FULL_ERROR, "data channel is full"},
+	{DATATRANSIT_RPC_FULL_ERROR, "rpc connnections is out of limit"}
 };
 
 static std::string getErrMsg(int err) {

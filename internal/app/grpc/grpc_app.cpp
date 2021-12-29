@@ -183,5 +183,10 @@ namespace xbrother {
 			return Status::OK;
 		}
 
+		Status GrpcApp::PushValue(ServerContext* context, const PushValueReq* request, Empty* response) {
+			appmgr->GetCollectApp()->PushValue(request, response);
+			return Status::OK;
+		}
+
 	} //xboard
 } //xbrother

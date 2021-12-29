@@ -25,11 +25,22 @@
 		"coroutine" : {
 			"minThreadNumber": 0,
 			"maxThreadNumber": 0
+		}
+	},
+
+	"datatransit": {
+		"chan": {
+			"capacity": 10000
 		},
-		"datatransit": {
-			"ChanCapacity": 100,
-			"RpcIP": "127.0.0.1",
-			"RpcPort": 6101
+		"rpc": {
+			"ip": "127.0.0.1",
+			"port": 6101,
+			"maxConnection": 100,
+			"maxIdleConnection": 10,
+			"reserveConnection": 5,
+			"getConnectionTimeout": 100,
+			"checkAliveOnGet": true,
+			"checkAliveOnPut": true
 		}
 	},
 

@@ -32,19 +32,10 @@ namespace xbrother {
 
 	//协程配置
 	struct CoroutineConf {
-		int minThreadNumber;
-		int maxThreadNumber;
+		int minThreadNumber;			//最小系统线程数
+		int maxThreadNumber;			//最大系统线程数
 	
 		XPACK(O(minThreadNumber,maxThreadNumber));
-	};
-
-	//数据中转站配置
-	struct DataTransitConf {
-		int ChanCapacity;
-		std::string RpcIP;
-		int RpcPort;
-	
-		XPACK(O(ChanCapacity,RpcIP,RpcPort));
 	};
 
 	//AgentManger配置
@@ -55,9 +46,37 @@ namespace xbrother {
 		std::string plugin_path;		//插件目录
 		std::string virtual_path;		//虚拟设备目录
 		CoroutineConf coroutine;		//协程配置（线程数）
-		DataTransitConf datatransit;	//数据中转站配置（队列长度、rpc的IP和端口）
 
-		XPACK(O(agents,template_path,protocol_path,plugin_path,virtual_path,coroutine,datatransit));
+		XPACK(O(agents,template_path,protocol_path,plugin_path,virtual_path,coroutine));
+	};
+
+	//chan形式数据中转站配置
+	struct ChanConf {
+		int capacity;					//channel队列长度
+
+		XPACK(O(capacity));
+	};
+
+	//rpc形式数据中转站配置
+	struct RpcConf {
+		std::string ip;					//rpc服务器IP
+		int port;						//rpc服务器端口
+		int maxConnection;				//rpc连接池最大连接数
+		int maxIdleConnection;			//rpc连接池最大空闲连接数
+		int reserveConnection;			//rpc连接池预创建连接数
+		int getConnectionTimeout;		//获取连接超时（毫秒）
+		bool checkAliveOnGet;			//获取连接检查连接有效性
+		bool checkAliveOnPut;			//归还连接检查连接有效性
+
+		XPACK(O(ip,port,maxConnection,maxIdleConnection,reserveConnection,getConnectionTimeout,checkAliveOnGet,checkAliveOnPut));
+	};
+
+	//数据中转站配置
+	struct DataTransitConf {
+		ChanConf chan;
+		RpcConf rpc;
+	
+		XPACK(O(chan,rpc));
 	};
 
 	//采集服务配置，对应collect.json
@@ -65,8 +84,9 @@ namespace xbrother {
 		CommonConf common;
 		ResourceConf resource;
 		AgentMgrConf agent_manager;
+		DataTransitConf datatransit;
 
-		XPACK(O(common,resource,agent_manager));
+		XPACK(O(common,resource,agent_manager,datatransit));
 	};
 
 } // namespace xbrother

@@ -44,6 +44,7 @@ using board::PostDriverDebugReq;
 using board::GetDriverDebugResp;
 using board::PostDevicePrivateReq;
 using board::CommonMsg;
+using board::PushValueReq;
 
 namespace xbrother {
 	namespace xboard {
@@ -86,6 +87,7 @@ namespace xbrother {
 				int GetDriverDebug(const ResourceDebugID* request, GetDriverDebugResp* response);
 				int PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response);
 				int GetConfigUI(const Empty* request, CommonMsg* response);
+				int PushValue(const PushValueReq* request, Empty* response);
 
 
 				//int getTest(const std::map<std::string, std::string> &args, Poco::JSON::Object &resp_json, std::string &err_msg);
