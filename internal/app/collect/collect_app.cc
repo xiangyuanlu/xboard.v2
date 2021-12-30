@@ -18,7 +18,13 @@ using board::DriverDebug;
 namespace xbrother {
 	namespace xboard {
 
-		CollectApp::CollectApp() : isStarted(false), isV3_(false), pluginMgr_(new AgentPluginManager) {}
+		CollectApp::CollectApp() : {
+			isStarted = false;
+			isV3_ = false;
+			cfg_ = nullptr;
+			pluginMgr_ = new AgentPluginManager;
+			dtByChan_ = nullptr;
+		}
 
 		CollectApp::~CollectApp() {
 			delete pluginMgr_;
@@ -83,6 +89,14 @@ namespace xbrother {
 			}
 			Infof("plugin init");
 
+			//初始化失败队列
+			updateFailQueue_ = std::make_shared<co_chan<std::string>>(cfg_->agent_manager.failQueueSize);
+			if (updateFailQueue_ == nullptr) {
+				Error("updateFailQueue init failed");
+				return false;
+			}
+			Infof("updateFailQueue init");
+
 			return true;
 		}
 
@@ -106,6 +120,28 @@ namespace xbrother {
 						return false;
 					}
 				}
+
+				//启动失败队列重试协程
+				go [&] {
+					bool flag = false;
+					std::string resID;
+					int ret = 0;
+
+					while (true) {
+						//等一天，真能等！
+						flag = updateFailQueue_->TimedPop(resID, std::chrono::hours(24));
+						if (flag && !resID.empty() && resID[0] != 'd') {
+							ret = updateBoard(resID);
+							if (ret == RESOURCE_GET_ERROR) { //获取CMDB信息失败，继续重试
+								if (!updateFailQueue_->TryPush(resID)) { //队列满，需检查CMDB服务
+									Fatal("updateBoard TryPush resID:{} failed:queue is full", resID);
+								}
+							} else if (ret != SUCCESS_X) { //其他错误，放弃重试
+								Error("updateBoard resID:{} failed:give up retrying", resID);
+							}
+						}
+					}
+				};
 
 				//以独立的线程运行，并启动协程调度
 				std::thread tm([&]{ co_sched.Start(cfg_->agent_manager.coroutine.minThreadNumber, cfg_->agent_manager.coroutine.maxThreadNumber); });
@@ -151,7 +187,7 @@ namespace xbrother {
 
 		int CollectApp::GetTest(const ResourceID* request, TestResp* response) {
 			//定位到Agent
-			std::string resID = request->resource_id();
+			std::string & resID = request->resource_id();
 			auto agent = findAgentByResourceID(resID);
 			if (agent == nullptr) {
 				return AGENT_BOARD_ERROR;
@@ -159,7 +195,7 @@ namespace xbrother {
 
 			//调用Agent接口
 			std::vector<int> res;
-			int ret = agent->Test(resID, res);
+			int ret = agent->TestConnection(resID, res);
 			if (ret != SUCCESS_X) {
 				Error("{} agent Test {} failed:{}",
 						findNameByAgent(agent), resID, getErrMsg(ret));
@@ -193,7 +229,7 @@ namespace xbrother {
 
 		int CollectApp::GetValue(const ResourceID* request, GetValueResp* response) {
 			//定位到Agent
-			std::string resID = request->resource_id();
+			std::string & resID = request->resource_id();
 			auto agent = findAgentByResourceID(resID);
 			if (agent == nullptr) {
 				return AGENT_BOARD_ERROR;
@@ -237,7 +273,7 @@ namespace xbrother {
 
 		int CollectApp::GetValueKE(const ResourceID* request, GetValueKEResp* response) {
 			//定位到Agent
-			std::string resID = request->resource_id();
+			std::string & resID = request->resource_id();
 			auto agent = findAgentByResourceID(resID);
 			if (agent == nullptr) {
 				return AGENT_BOARD_ERROR;
@@ -285,6 +321,28 @@ namespace xbrother {
 		}
 
 		int CollectApp::GetDebug(const ResourceDebugID* request, GetDebugResp* response) {
+			//定位到Agent
+			std::string & resID = request->resource_id();
+			auto agent = findAgentByResourceID(resID);
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+
+			//调用Agent接口
+			std::string logs;
+			std::string & debugID = request->debug_id();
+			int ret = agent->DebugConnection(resID, debugID, logs);
+			if (ret != SUCCESS_X) {
+				Error("{} agent DebugConnection {} failed:{}",
+						findNameByAgent(agent), resID, getErrMsg(ret));
+				return ret;
+			}
+
+			//返回结果
+			response->set_resource_id(resID);
+			response->set_debug_id(debugID);
+			response->set_version("2.0");
+			response->set_commands(logs);
 			return 0;
 		}
 
@@ -330,7 +388,7 @@ namespace xbrother {
 					if (status->error_code != SUCCESS_X) {
 						info->set_status(31);
 					} else if (!status->is_collect) {
-						info->set_status(30);
+						info->set_status(StopCollect);
 					} else {
 						info->set_status(status->status);
 					}
@@ -376,61 +434,31 @@ namespace xbrother {
 			return ret;
 		}
 
-		int CollectApp::GetTask(const ResourceID* request, TaskInfo* response) {
+		int CollectApp::GetTask(const ResourceID* request, CommonMsg* response) {
 			//定位Agent
-			std::string resID = request->resource_id();
+			std::string & resID = request->resource_id();
 			auto agent = findAgentByResourceID(resID);
 			if (agent == nullptr) {
 				return AGENT_BOARD_ERROR;
 			}
 
-			//调用Agent接口
+			//调用Agent接口，capture/status表示获取抓包状态
+			std::string params;
 			std::string res;
-			int ret = agent->PrivateOperate(resID, false, "PacketCapture", "", res);
+			int ret = agent->AdvanceRPC(resID, "capture/status", params, res);
 			if (ret != SUCCESS_X) {
-				Error("{} agent PrivateOperate failed:{}",
-						findNameByAgent(agent), getErrMsg(ret));
+				Error("{} agent AdvanceRPC resID:{} failed:{}",
+						findNameByAgent(agent), resID, getErrMsg(ret));
 				return ret;
 			}
 			if (res.empty()) {
-				Error("{} agent PrivateOperate return null",
-						findNameByAgent(agent));
+				Error("{} agent AdvanceRPC resID:{} return null",
+						findNameByAgent(agent), resID);
 				return UNKNOW_ERROR;
 			}
 
-			//结果反序列化
-			std::unordered_map<std::string, std::string> kv;
-			util::SplitStringToMap(res, ';', '=', kv);
-
 			//返回结果
-			auto it = kv.find("ip");
-			if (it != kv.end()) {
-				response->set_ip(it->second);
-				it = kv.find("port");
-				if (it != kv.end()) {
-					response->set_port(atoi(it->second.c_str()));
-				}
-				it = kv.find("duration");
-				if (it != kv.end()) {
-					response->set_duration(atoi(it->second.c_str()));
-				}
-				it = kv.find("status");
-				if (it != kv.end()) {
-					response->set_status(atoi(it->second.c_str()));
-				}
-			} else {
-				it = kv.find("file_size");
-				if (it != kv.end()) {
-					response->set_file_size(atoi(it->second.c_str()));
-				}
-				it = kv.find("status");
-				if (it != kv.end()) {
-					response->set_status(atoi(it->second.c_str()));
-				}
-			}
-			response->set_commands(kv["commands"]);
-			response->set_resource_id(resID);
-
+			response->set_data(res);
 			return ret;
 		}
 
@@ -466,12 +494,18 @@ namespace xbrother {
 
 			//调用Agent接口
 			int ret = 0;
-			bool is_collect = request->is_collect();
-			for (auto & a : agentToResIDs) {
-				ret = a.first->ChangeCollectStatus(a.second, is_collect);
+			bool & is_collect = request->is_collect();
+			for (auto & pair : agentToResIDs) {
+				//有批量接口，点赞！
+				if (is_collect) { //只修改采集状态
+					ret = pair.first->StartBoardCollect(pair.second);
+				} else { //只修改采集状态
+					ret = pair.first->StopBoardCollect(pair.second);
+				}
+
 				if (ret != SUCCESS_X) {
-					Error("{} agent ChangeCollectStatus failed:{}",
-							findNameByAgent(a.first), getErrMsg(ret));
+					Error("{} agent Start/Stop BoardCollect failed:{}",
+							findNameByAgent(pair.first), getErrMsg(ret));
 					return ret;
 				}
 			}
@@ -483,8 +517,8 @@ namespace xbrother {
 			//由传入测点ID得到设备ID
 			std::string boardID;
 			std::vector<std::string> v;
-			std::string spotID = request->resource_id();
-			util::SplitString(request->resource_id(), '_', false, v);
+			std::string & spotID = request->resource_id();
+			util::SplitString(spotID, '_', false, v);
 			if (v.size() > 1) {
 				boardID = v[0] + "_" + v[1];
 			} else {
@@ -498,11 +532,22 @@ namespace xbrother {
 				return AGENT_BOARD_ERROR;
 			}
 
-			//调用Agent接口
-			int ret = agent->Control(boardID, spotID, request->value());
+			//调用Agent接口，已被variant折腾疯了！
+			int ret = 0;
+			if (request->has_int64Value()) {
+				ret = agent->Control(boardID, spotID, request->int64Value());
+			} else if (request->has_doubleValue()) {
+				ret = agent->Control(boardID, spotID, request->doubleValue());
+			} else if (request->has_stringValue()) {
+				ret = agent->Control(boardID, spotID, request->stringValue());
+			} else {
+				Error("PostControl {} failed:value is not init", spotID);
+				return PARAMS_ERROR;
+			}
+
 			if (ret != SUCCESS_X) {
-				Error("{} agent Control {} {} {} failed:{}",
-						findNameByAgent(agent), boardID, spotID, request->value(), getErrMsg(ret));
+				Error("{} agent Control {} failed:{}",
+						findNameByAgent(agent), spotID, getErrMsg(ret));
 			}
 			return ret;
 		}
@@ -531,24 +576,18 @@ namespace xbrother {
 				//Agent接口设计没考虑批量接口，故只能循环，你懂的！
 				for (auto resID : pair.second) {
 					//此处可优化为调用CMDB批量接口，时间紧任务重，老板每天除了看日报还要看git提交代码，你敢想？
-					std::shared_ptr<resource::IBoardItem> bi = resource::ResourceHelper::getHelper().getResource()->QueryBoardByResourceID(resID);
-					if (bi == nullptr) {
-						Warn("UpdateBoard resID:{} failed:cannot get info from cmdb", resID);
-
-						//获取CMDB信息失败，加入失败队列重试
-						
+					ret = updateBoard(resID, pair.first);
+					if (ret == RESOURCE_GET_ERROR) { //获取CMDB信息失败，重试
+						if (!updateFailQueue_->TryPush(resID)) { //队列满，需检查CMDB服务
+							Fatal("updateBoard TryPush resID:{} failed:queue is full", resID);
+							return ret;
+						} else {
+							ret = SUCCESS_X;
+						}
+					} else if (ret != SUCCESS_X) { //其他错误，放弃重试
+						Fatal("updateBoard resID:{} failed:give up retrying", resID);
+						ret = SUCCESS_X;
 					}
-
-					//将
-
-					ret = pair.first->UpdateBoard(resID);
-					if (ret != SUCCESS_X) {
-						Error("{} agent UpdateBoard resID:{} failed:{}",
-								findNameByAgent(pair.first), resID, getErrMsg(ret));
-						return ret;
-					}
-					Info("{} agent UpdateBoard resID:{} success",
-							findNameByAgent(pair.first), resID);
 				}
 			}
 
@@ -557,7 +596,7 @@ namespace xbrother {
 
 		int CollectApp::PostTask(const TaskInfo* request, Empty* response) {
 			//定位Agent
-			std::string resID = request->resource_id();
+			std::string & resID = request->resource_id();
 			auto agent = findAgentByResourceID(resID);
 			if (agent == nullptr) {
 				return AGENT_BOARD_ERROR;
@@ -565,8 +604,9 @@ namespace xbrother {
 
 			//构造参数
 			std::string params, res;
+			int & status = request->status();
 			if (request->ip().empty()) {
-				params += "status=" + std::to_string(request->status()) + ";";
+				params += "status=" + std::to_string(status) + ";";
 				params += "commands=" + request->commands() + ";";
 				params += "file_size=" + std::to_string(request->file_size()) + ";";
 				params += "file_path=" + request->file_path() + ";";
@@ -574,14 +614,23 @@ namespace xbrother {
 				params += "ip=" + request->ip() + ";";
 				params += "port=" + std::to_string(request->port()) + ";";
 				params += "duration=" + std::to_string(request->duration()) + ";";
-				params += "status=" + std::to_string(request->status()) + ";";
+				params += "status=" + std::to_string(status) + ";";
 				params += "commands=" + request->commands() + ";";
 			}
 
 			//调用Agent接口
-			int ret = agent->PrivateOperate(resID, false, "PacketCapture", params, res);
+			int ret = 0;
+			if (status == CAPTURE_STATUS_START) {
+				ret = agent->AdvanceRPC(resID, "capture/start", params, res);
+			} else if (status == CAPTURE_STATUS_STOP) {
+				ret = agent->AdvanceRPC(resID, "capture/stop", params, res);
+			} else {
+				Error("PostTask status:{} failed:wrong params", status);
+				return PARAMS_ERROR;
+			}
+
 			if (ret != SUCCESS_X) {
-				Error("{} agent PrivateOperate {} {} failed:{}",
+				Error("{} agent AdvanceRPC {} {} failed:{}",
 						findNameByAgent(agent), resID, params, getErrMsg(ret));
 			}
 			return ret;
@@ -593,7 +642,7 @@ namespace xbrother {
 
 		int CollectApp::PostDriverDebug(const PostDriverDebugReq* request, Empty* response) {
 			//定位Agent
-			std::string resID = request->debug_id();
+			std::string & resID = request->debug_id();
 			auto agent = findAgentByResourceID(resID);
 			if (agent == nullptr) {
 				return AGENT_BOARD_ERROR;
@@ -625,7 +674,7 @@ namespace xbrother {
 
 		int CollectApp::GetDriverDebug(const ResourceDebugID* request, GetDriverDebugResp* response) {
 			//定位Agent
-			std::string resID = request->resource_id();
+			std::string & resID = request->resource_id();
 			auto agent = findAgentByResourceID(resID);
 			if (agent == nullptr) {
 				return AGENT_BOARD_ERROR;
@@ -672,7 +721,7 @@ namespace xbrother {
 
 		int CollectApp::PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response) {
 			//定位Agent
-			std::string resID = request->resource_id();
+			std::string & resID = request->resource_id();
 			auto agent = findAgentByResourceID(resID);
 			if (agent == nullptr) {
 				return AGENT_BOARD_ERROR;
@@ -717,24 +766,48 @@ namespace xbrother {
 
 		int CollectApp::PushValue(const PushValueReq* request, Empty* response) {
 			int ret = 0;
+			int size = request->spots_size();
+			std::vector<SpotValue> values(size);
 
+			//构造参数，已被variant折腾疯了！
+			for (int i = 0; i < size; ++i) {
+				SpotValue & sv = request->spots(i);
+				if (sv.has_int64Value()) {
+					values[i].value = sv.int64Value();
+				} else if (sv.has_doubleValue()) {
+					values[i].value = sv.doubleValue();
+				} else if (sv.has_stringValue()) {
+					values[i].value = sv.stringValue();
+				} else {
+					Error("PushValue {} failed:value is not init", sv);
+					return PARAMS_ERROR;
+				}
+		
+				values[i].resource_id = sv.resource_id();
+				values[i].status = sv.status();
+				values[i].timestamp = sv.time();
+			}
+
+			//中转数据集中处理
+			if (!dtByChan_->PushValue(values)) {
+				ret = UNKNOW_ERROR;
+			}
 			return ret;
 		}
 
 		bool CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem> &board) {
-			//获取设备的协议类型
-			std::unordered_map<std::string, std::string> protocol_param;
-			util::SplitStringToMap(board->GetProtocol(), ';', '=', protocol_param);
-			auto it = protocol_param.find("protocol");
-			if (it == protocol_param.end()) {
-				Error("cannot found protocol:{}", board->GetProtocol());
+			//从CMDB获取的设备配置信息转成Agent内部结构
+			BoardInfo boardInfo;
+			int ret = resource::BoardItemToBoardInfo(board, boardInfo);
+			if (ret != SUCCESS_X) {
+				Error("BoardItemToBoardInfo resID:{} failed:{}", board->GetResourceID(), getErrMsg(ret));
 				return false;
 			}
 
 			//根据协议类型确定采集代理名称
 			std::string board_agent_name;
-			if (!pluginMgr_->GetAgentName(it->second, board_agent_name)) {
-				Error("GetAgentName protocol:{} failed", it->second);
+			if (!pluginMgr_->GetAgentName(boardInfo.protocol, board_agent_name)) {
+				Error("GetAgentName protocol:{} failed", boardInfo.protocol);
 				return false;
 			}
 
@@ -745,12 +818,15 @@ namespace xbrother {
 				return false;
 			}
 
+			//driver字段无法从CMDB获取，尴尬！
+			boardInfo.driver = conf->plugin;
+
 			//如果采集代理未创建，则创建采集代理并初始化
 			std::shared_ptr<Agent> agent;
 			{
 				std::lock_guard<co_mutex> lock(nameToAgentLock_);
-				auto it2 = nameToAgent_.find(board_agent_name);
-				if (it2 == nameToAgent_.end()) {
+				auto it = nameToAgent_.find(board_agent_name);
+				if (it == nameToAgent_.end()) {
 					//创建采集代理
 					if (!pluginMgr_->CreateAgent(board_agent_name, agent)) {
 						Error("CreateAgent agentName:{} failed", board_agent_name);
@@ -759,9 +835,18 @@ namespace xbrother {
 					Info("CreateAgent agentName:{}", board_agent_name);
 
 					//创建数据中转站并初始化
-					IPlatform * pl = GetDataTransitInstance(conf, &(cfg_->datatransit));
-					if (pl == nullptr) {
-						Error("GetDataTransitInstance AgentConf:{} DataTransitConf:{} failed", *conf, cfg_->datatransit);
+					IPlatform * pl;
+					if (conf->path == "local") {
+						DataTransitByChan * dt = DataTransitByChan::Instance();
+						dt->Init(&(cfg_->datatransit));
+						pl = dt;
+						dtByChan_ = dt;
+					} else if (conf->path == "remote") {
+						DataTransitByRpc * dt = DataTransitByRpc::Instance();
+						dt->Init(&(cfg_->datatransit));
+						pl = dt;
+					} else {
+						Error("create {} datatransit failed:path is not local or remote", conf->path);
 						return false;
 					}
 
@@ -775,33 +860,9 @@ namespace xbrother {
 					nameToAgent_[board_agent_name] = agent;
 					agentToName_[agent] = board_agent_name;
 				} else {
-					agent = it2->second;
+					agent = it->second;
 				}
 			}
-
-			//获取设备的通讯中断规则
-			std::unordered_map<std::string, std::string> status_rule_param;
-			util::SplitStringToMap(board->GetStatusRule(), ';', '=', status_rule_param);
-			auto it3 = status_rule_param.find("status_rule");
-			if (it3 == status_rule_param.end()) {
-				Error("cannot found status_rule:{}", board->GetStatusRule());
-				return false;
-			}
-
-			//从CMDB获取的设备配置信息转成Agent内部结构
-			BoardInfo boardInfo;
-			boardInfo.resource_id = board->GetResourceID();
-			boardInfo.name = board->GetName();
-			boardInfo.board_type = board->GetBoardType();
-			boardInfo.is_template_board = true;
-			boardInfo.limit_interval = atoi(board->GetLimitInterval().c_str());
-			boardInfo.is_collect = board->GetIsCollect() != 0;
-			boardInfo.driver = conf->plugin;
-			boardInfo.protocol = it->second;
-			boardInfo.protocol_param = board->GetProtocol();
-			boardInfo.transfer_param = board->GetTransfer();
-			boardInfo.rule = atoi(it3->second.c_str());
-			boardInfo.interrupt_rule_param = board->GetStatusRule();
 
 			//采集代理添加设备并自动启动采集
 			if (agent->AddBoard(boardInfo) != SUCCESS_X) {
@@ -810,12 +871,12 @@ namespace xbrother {
 			} else {
 				Info("AddBoard agentName:{} board:{}", board_agent_name, boardInfo);
 				std::lock_guard<co_mutex> lock(resToAgentLock_);
-				auto it4 = resToAgent_.find(boardInfo.resource_id);
-				if (it4 == resToAgent_.end()) {
+				auto it = resToAgent_.find(boardInfo.resource_id);
+				if (it == resToAgent_.end()) {
 					resToAgent_[boardInfo.resource_id] = agent;
-				} else if (it4->second != agent) {//不允许同一设备加载到多个采集代理
+				} else if (it->second != agent) {//不允许同一设备加载到多个采集代理
 					Error("AddBoard {} to {} but added to {} before",
-							boardInfo, board_agent_name, findNameByAgent(it4->second));
+							boardInfo, board_agent_name, findNameByAgent(it->second));
 					return false;
 				}
 			}
@@ -823,6 +884,61 @@ namespace xbrother {
 			return true;
 		}
 
+		int CollectApp::updateBoard(const std::string &resID, std::shared_ptr<Agent> agent) {
+			if (agent == nullptr) {
+				//根据设备ID找Agent
+				agent = findAgentByResourceID(resID);
+				if (agent == nullptr) {
+					Error("updateBoard resID:{} failed:cannot find agent", resID);
+					return NOT_EXIST_ERROR;
+				}
+			}
+
+			//定位采集代理名
+			std::string board_agent_name = findNameByAgent(agent);
+			if (board_agent_name.empty()) {
+				Error("updateBoard cannot find name by agent");
+				return NOT_EXIST_ERROR;
+			}
+
+			//获取CMDB信息
+			std::shared_ptr<resource::IBoardItem> bi;
+			bi = resource::ResourceHelper::getHelper().getResource()->QueryBoardByResourceID(resID);
+			if (bi == nullptr) {
+				Error("updateBoard resID:{} failed:{}",
+						resID, getErrMsg(RESOURCE_GET_ERROR));
+				return RESOURCE_GET_ERROR;
+			}
+
+			//将CMDB设备配置信息转换成Agent内部结构
+			BoardInfo boardinfo;
+			ret = BoardItemToBoardInfo(bi, boardinfo);
+			if (ret != SUCCESS_X) {
+				Error("updateBoard BoardItemToBoardInfo resID:{} failed:{}",
+						resID, getErrMsg(ret));
+				return ret;
+			}
+
+			//找到对应采集代理的配置
+			AgentConf * conf = pluginMgr_->GetAgentConf(board_agent_name);
+			if (conf == nullptr) {
+				Error("GetAgentConf cannot find AgentConf of {}", board_agent_name);
+				return NOT_EXIST_ERROR;
+			}
+
+			//driver字段无法从CMDB获取，尴尬！
+			boardInfo.driver = conf->plugin;
+
+			//调用Agent的更新设备接口
+			ret = agent->UpdateBoard(boardinfo);
+			if (ret != SUCCESS_X) {
+				Error("{} agent updateBoard resID:{} failed:{}",
+						findNameByAgent(agent), resID, getErrMsg(ret));
+			}
+			Info("{} agent updateBoard resID:{} success",
+					findNameByAgent(agent), resID);
+			return ret;
+		}
 
 		std::shared_ptr<Agent> CollectApp::findAgentByResourceID(const std::string &resourceID) {
 			if (resourceID.empty()) {

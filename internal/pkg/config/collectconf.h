@@ -45,9 +45,10 @@ namespace xbrother {
 		std::string protocol_path;		//协议目录
 		std::string plugin_path;		//插件目录
 		std::string virtual_path;		//虚拟设备目录
+		int failQueueSize;				//失败队列长度
 		CoroutineConf coroutine;		//协程配置（线程数）
 
-		XPACK(O(agents,template_path,protocol_path,plugin_path,virtual_path,coroutine));
+		XPACK(O(agents,template_path,protocol_path,plugin_path,virtual_path,failQueueSize,coroutine));
 	};
 
 	//chan形式数据中转站配置

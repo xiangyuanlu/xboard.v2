@@ -68,9 +68,13 @@ message GetValueResp {
 //SpotValue 测点值、时间、状态
 message SpotValue {
 	string resource_id = 1;
-	string value = 2;
-	uint64 time = 3;
-	int32 status = 4;
+	oneof value {
+		int64 int64Value = 2;
+		double doubleValue = 3;
+		string stringValue = 4;
+	}
+	uint64 time = 5;
+	int32 status = 6;
 }
 
 //GetValueKE 结果
@@ -94,31 +98,7 @@ message GetDebugResp {
 	string resource_id = 1;
 	string debug_id = 2;
 	string version = 3;
-	repeated DebugCommand commands = 4;
-}
-
-//DebugCommand 单条调试命令结果
-message DebugCommand {
-	int64 command_id = 1;
-	int32 error_code = 2;
-	string error_msg = 3;
-	repeated DebugPacket interact = 4;
-	repeated DebugSpotValue spots = 5;
-}
-
-//DebugPacket 调试发送接收包
-message DebugPacket {
-	string send = 1;
-	string recv = 2;
-	string err_msg = 3;
-}
-
-//DebugSpot 调试测点值、状态
-message DebugSpotValue {
-	string resource_id = 1;
-	string name = 2;
-	string value = 3;
-	int32 status = 4;
+	string commands = 4;
 }
 
 //GetSpot 结果
@@ -211,7 +191,11 @@ message PostStatusReq {
 //PostControl 请求
 message PostControlReq {
 	string resource_id = 1;
-	string value = 2;
+	oneof value {
+		int64 int64Value = 2;
+		double doubleValue = 3;
+		string stringValue = 4;
+	}
 }
 
 //PostDriverSetting 请求

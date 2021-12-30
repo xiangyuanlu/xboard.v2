@@ -3,6 +3,8 @@
 #include <string>
 #include <vector>
 
+#include "pkg/boarddef/board_info.h"
+
 #include "third_party/xpack/json.h"
 
 namespace xbrother {
@@ -21,6 +23,9 @@ namespace xbrother {
 				virtual std::string GetTransfer() = 0;
 				virtual std::string GetStatusRule() = 0;
 		};
+
+		//BoardItem格式转换成BoardInfo格式
+		int BoardItemToBoardInfo(const std::shared_ptr<IBoardItem> &board, BoardInfo &boardInfo);
 
 		class IBoardItems {
 			public:

@@ -1,7 +1,45 @@
 #include "resource.h"
 
+#include "pkg/error/error_code.h"
+
+#include "pkg/util/strings/x_split.h"
+
 namespace xbrother {
 	namespace resource {
+
+		int BoardItemToBoardInfo(const std::shared_ptr<IBoardItem> &board, BoardInfo &boardInfo) {
+			//获取设备的协议类型
+			std::unordered_map<std::string, std::string> protocol_param;
+			util::SplitStringToMap(board->GetProtocol(), ';', '=', protocol_param);
+			auto it = protocol_param.find("protocol");
+			if (it == protocol_param.end()) {
+				return PARAMS_ERROR;
+			}
+
+			//获取设备的通讯中断规则
+			std::unordered_map<std::string, std::string> status_rule_param;
+			util::SplitStringToMap(board->GetStatusRule(), ';', '=', status_rule_param);
+			auto it2 = status_rule_param.find("status_rule");
+			if (it2 == status_rule_param.end()) {
+				return PARAMS_ERROR;
+			}
+
+			//CMDB设备配置信息转成Agent内部结构
+			boardInfo.resource_id = board->GetResourceID();
+			boardInfo.name = board->GetName();
+			boardInfo.board_type = board->GetBoardType();
+			boardInfo.is_template_board = true;
+			boardInfo.limit_interval = atoi(board->GetLimitInterval().c_str());
+			boardInfo.is_collect = board->GetIsCollect() != 0;
+			//boardInfo.driver = conf->plugin;  //driver字段无法从CMDB获取，尴尬！
+			boardInfo.protocol = it->second;
+			boardInfo.protocol_param = board->GetProtocol();
+			boardInfo.transfer_param = board->GetTransfer();
+			boardInfo.rule = atoi(it2->second.c_str());
+			boardInfo.interrupt_rule_param = board->GetStatusRule();
+
+			return SUCCESS_X;
+		}
 
 		BoardItem::BoardItem() {}
 		BoardItem::BoardItem(IBoardItem & item) {

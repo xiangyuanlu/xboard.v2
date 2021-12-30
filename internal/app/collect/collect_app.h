@@ -73,7 +73,7 @@ namespace xbrother {
 				int GetSpot(const ResourceID* request, GetSpotResp* response);
 				int GetStatus(const ResourceIDs* request, GetStatusResp* response);
 				int DelDevice(const ResourceIDs* request, Empty* response);
-				int GetTask(const ResourceID* request, TaskInfo* response);
+				int GetTask(const ResourceID* request, CommonMsg* response);
 				int GetTaskExport(const GetTaskExportReq* request, GetTaskExportResp* response);
 				int GetTaskCommand(const ResourceID* request, GetTaskCommandResp* response);
 				int PostValue(const PostValueReq* request, PostValueResp* response);
@@ -131,8 +131,11 @@ namespace xbrother {
 				//int postDevicePrivate(const Poco::JSON::Object &req_json, Poco::JSON::Object &resp_json, std::string &err_msg);
 
 			private:
-				//添加或更新设备的具体实现
+				//添加设备的具体实现
 				bool addBoard(const std::shared_ptr<resource::IBoardItem> &board);
+
+				//更新设备的具体实现
+				int updateBoard(const std::string &resID, std::shared_ptr<Agent> agent = nullptr);
 
 				//根据测点ID定位采集代理
 				std::shared_ptr<Agent> findAgentByResourceID(const std::string &resourceID);
@@ -150,6 +153,8 @@ namespace xbrother {
 				std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;	//测点与代理映射
 				co_mutex nameToAgentLock_, resToAgentLock_;								//两个映射互斥锁
 				std::thread collect_main_thread_;										//采集服务主线程
+				std::shared_ptr<co_chan<std::string>> updateFailQueue_;					//设备更新失败队列
+				DataTransitByChan * dtByChan_;											//数据中转站
 
 				//int count_;
 				//std::mutex lock_;

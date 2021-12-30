@@ -17,12 +17,12 @@ namespace xbrother {
 				DataTransitByChan();
 				~DataTransitByChan();
 
-				static DataTransitByChan &Instance() {
+				static DataTransitByChan * Instance() {
 					static DataTransitByChan dt;
-					return dt;
+					return &dt;
 				}
 
-				void Init(AgentConf * conf, DataTransitConf * dtConf);
+				void Init(DataTransitConf * dtConf);
 
 				bool PushValue(const std::vector<SpotValue> &values) override;
 
@@ -37,12 +37,12 @@ namespace xbrother {
 				DataTransitByRpc();
 				~DataTransitByRpc();
 
-				static DataTransitByRpc &Instance() {
+				static DataTransitByRpc * Instance() {
 					static DataTransitByRpc dt;
-					return dt;
+					return &dt;
 				}
 
-				void Init(AgentConf * conf, DataTransitConf * dtConf);
+				void Init(DataTransitConf * dtConf);
 
 				bool PushValue(const std::vector<SpotValue> &values) override;
 
@@ -51,10 +51,6 @@ namespace xbrother {
 				DataTransitConf * cfg_;											//中转站配置
 				std::shared_ptr<co::ConnectionPool<XboardRpcConnection>> pool_;	//rpc连接池
 		};
-
-
-		//根据采集代理配置创建数据中转站单例并初始化
-		IPlatform * GetDataTransitInstance(AgentConf * aConf, DataTransitConf * dtConf);
 
 	} // namespace xboard
 } // namespace xbrother

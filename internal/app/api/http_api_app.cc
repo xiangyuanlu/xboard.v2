@@ -279,11 +279,6 @@ namespace xbrother {
 				return;
 			}
 
-			//兼容R4接口debug_id的存在
-			response.set_resource_id(it->second);
-			response.set_version("2.0");
-			response.set_debug_id(debug_id);
-
 			//成功则构造返回值
 			std::string json;
 			MessageToJsonString(response, &json);
@@ -329,8 +324,12 @@ namespace xbrother {
 			}
 
 			//构造业务接口参数
+			std::vector<std::string> resource_list;
+			util::SplitString(it->second, ',', false, resource_list);
 			ResourceIDs request;
-			request.add_resource_id(it->second);
+			for (auto & resID : resource_list) {
+				request.add_resource_id(resID);
+			}
 
 			//调用业务接口
 			GetStatusResp response;
@@ -395,7 +394,7 @@ namespace xbrother {
 			request.set_resource_id(it->second);
 
 			//调用业务接口
-			TaskInfo response;
+			CommonMsg response;
 			int ret = appmgr->GetCollectApp()->GetTask(&request, &response);
 
 			//失败则回复失败
@@ -405,9 +404,7 @@ namespace xbrother {
 			}
 
 			//成功则构造返回值
-			std::string json;
-			MessageToJsonString(response, &json);
-			sendOK(conn, json);
+			sendOK(conn, response.data());
 		}
 
 		void HttpApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {

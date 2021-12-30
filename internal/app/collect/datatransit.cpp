@@ -16,7 +16,7 @@ namespace xbrother {
 
 		}
 
-		void DataTransitByChan::Init(AgentConf * aConf, DataTransitConf * dtConf) {
+		void DataTransitByChan::Init(DataTransitConf * dtConf) {
 			//创建有缓冲的channel
 			std::call_once(runOnce_, [=] {
 					chan_ = std::make_shared<co_chan<SpotValue>>(dtConf->chan.capacity);
@@ -49,7 +49,7 @@ namespace xbrother {
 
 		}
 
-		void DataTransitByRpc::Init(AgentConf * aConf, DataTransitConf * dtConf) {
+		void DataTransitByRpc::Init(DataTransitConf * dtConf) {
 			//创建rpc连接池
 			std::call_once(runOnce_, [=] {
 					cfg_ = dtConf;
@@ -94,22 +94,6 @@ namespace xbrother {
 				return false;
 			}
 			return true;
-		}
-
-		IPlatform * GetDataTransitInstance(AgentConf * aConf, DataTransitConf * dtConf) {
-			//local对应采集代理为so的形态
-			//remote对应采集代理为子进程的形态
-			if (aConf->path == "local") {
-				DataTransitByChan & dt = DataTransitByChan::Instance();
-				dt.Init(aConf, dtConf);
-				return &dt;
-			} else if (aConf->path == "remote") {
-				DataTransitByRpc & dt = DataTransitByRpc::Instance();
-				dt.Init(aConf, dtConf);
-				return &dt;
-			} else {
-				return nullptr;
-			}
 		}
 
 	} // namespace xboard

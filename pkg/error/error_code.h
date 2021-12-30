@@ -47,6 +47,7 @@
 //protocol template 600-699
 
 //resource 700-799
+#define RESOURCE_GET_ERROR 700
 
 //actions 800-899
 #define ACTION_ERROR 800
@@ -74,6 +75,7 @@
 const std::unordered_map<int, std::string> kErrorMessage = {
 	{SUCCESS_X, "success"},
 	{UNKNOW_ERROR, "unknown error"},
+	{PARAMS_ERROR, "params error"},
 	{MEMORY_FULL_ERROR, "memory is full"},
 	{AGENT_ERROR, "agent error"},
 	{AGENT_BOARD_ERROR, "device not load or load failed"},
@@ -83,6 +85,7 @@ const std::unordered_map<int, std::string> kErrorMessage = {
 	{TRANSFER_SEND_ERROR, "transfer send error"},
 	{TRANSFER_RECV_ERROR, "transfer recv error"},
 	{TRANSFER_RECV_TIMEOUT, "transfer recv timeout"},
+	{RESOURCE_GET_ERROR, "get info from cmdb error"},
 	{ACTION_RECV_LEN_LESS, "unpack len less"},
 	{ACTION_RECV_LEN_ERROR, "unpack len error"},
 	{ACTION_CHECK_FIELD, "pack/unpack check failed"},
