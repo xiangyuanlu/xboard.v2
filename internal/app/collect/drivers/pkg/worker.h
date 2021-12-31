@@ -12,7 +12,9 @@ public:
   virtual int AddBoard(std::shared_ptr<Board> board); //
   virtual int DelBoard(std::string resource_id);
   virtual int UpdateBoard(std::shared_ptr<Board> board);
+  virtual int match(std::string params);
 
+private:
   std::map<std::string, std::string> params; //通讯参数、协议参数（）
   std::list<std::shared_ptr<Board>> boards_;
   bool flag_; // board 队列有无变化,有变化重新添加采集

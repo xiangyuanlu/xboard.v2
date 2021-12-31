@@ -1,6 +1,7 @@
 #pragma once
 #include "board.h"
 #include "worker.h"
+#include "worker_builder.h"
 #include <list>
 
 class WorkerManager
@@ -27,12 +28,16 @@ public:
 
 	int UpdateBoard(std::string resource_id);
 
-	int GetWorker(std::string params);
+	void SetWorkerBuilder(std::shared_ptr<IWorkerBuilder> builder);
 
-	int CreatWorker(std::string params);
+	// std::list<std::shared_ptr<IWorker>> GetWorker(std::string params);
+
+	// int CreateWorker(std::string params);
 
 	void StopAll();
 
 private:
+	std::shared_ptr<IWorkerBuilder> worker_builder_ = nullptr;
+
 	std::list<std::shared_ptr<IWorker>> workers_;
 };

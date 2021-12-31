@@ -3,6 +3,7 @@
 #include "../pkg/board_manager.h"
 #include "../pkg/worker_manager.h"
 #include "modbus_spots_commands_builder.h"
+#include "modbus_worker_builder.h"
 
 using namespace std;
 
@@ -13,9 +14,10 @@ int InitDrv(IPlatform *pl)
 {
   BoardManager::Instance();
   WorkerManager::Instance();
-  shared_ptr<ISpotsCommandsBuilder> builder =
-      make_shared<ModbusSpotsCommands>();
-  BoardManager::Instance().SetSpotsCommandsBuilder(builder);
+  shared_ptr<ISpotsCommandsBuilder> spot_command_builder = make_shared<ModbusSpotsCommands>();
+  shared_ptr<ModbusWorkerBuilder> worker_builder = make_shared<ModbusWorkerBuilder>();
+  BoardManager::Instance().SetSpotsCommandsBuilder(spot_command_builder);
+  WorkerManager::Instance().SetWorkerBuilder(worker_builder);
   return 0;
 }
 
@@ -33,7 +35,9 @@ int AddBoard(BoardInfo &boardInfo)
 {
   BoardManager::Instance().AddBoard(boardInfo);
   auto board = BoardManager::Instance().GetBoard(boardInfo.resource_id);
-  WorkerManager::Instance().AddBoard(board);
+
+  auto worker = WorkerManager::Instance().AddBoard(board);
+
   return 0;
 }
 
