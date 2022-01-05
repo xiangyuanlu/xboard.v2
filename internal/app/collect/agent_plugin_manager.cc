@@ -26,11 +26,11 @@ namespace xbrother {
 
 		bool AgentPluginManager::Init(const std::string &agentsConfFile, const std::string &protocolPath, const std::string &pluginPath) {
 			//解析agents配置文件
-			cfg_ = std::make_shared<xbrother::AgentsConf>();
+			cfg_ = std::make_shared<AgentsConf>();
 			xpack::json::decode_file(agentsConfFile, *cfg_);
 
 			//从agents配置文件构建协议与采集代理名映射
-			for (auto i = cfg_.agents.begin(), index = 0; i != cfg_.agents.end(); i++, index++) {
+			for (auto i = cfg_->agents.begin(), index = 0; i != cfg_->agents.end(); i++, index++) {
 				if (i->name.empty()) continue;
 				agentToAgentsConfIndex[i->name] = index;
 				for (auto j = i->protocols.begin(); j != i->protocols.end(); j++) {
@@ -71,7 +71,7 @@ namespace xbrother {
 
 			//检查采集插件是否为空
 			if (plugin == nullptr) {
-				Errorf("CreateAgent {} plugin is null", agentName);
+				Error("CreateAgent {} plugin is null", agentName);
 				return false;
 			}
 

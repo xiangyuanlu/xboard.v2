@@ -1,0 +1,30 @@
+{
+	"processor_manager": {
+		"processors": "/xbrother/app/xboard/config/processors.json",
+		"plugin_path": "/xbrother/app/processor/plugins"
+	},
+
+	"threadPool": {
+		"maxCoroutineCount": 1024,
+		"minThreadNumber": 1,
+		"maxThreadNumber": 8
+	},
+
+	"queues": [
+		{
+			"name": "spot",
+			"type": "chan",
+			"capacity": 1000,
+			"processors": [
+				"ThresholdAlarm"
+			]
+		},
+		{
+			"name": "event",
+			"type": "chan",
+			"capacity": 1000,
+			"processors": [
+			]
+		}
+	]
+}

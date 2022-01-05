@@ -12,7 +12,8 @@ namespace xbrother {
 				~GrpcCli();
 
 			public:
-				int PushValue(const std::vector<SpotValue> &values);
+				int PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs);
+				int PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs);
 
 			public:
 				bool IsAlive();

@@ -27,6 +27,7 @@ service Board {
 	rpc PostDevicePrivate(PostDevicePrivateReq) returns (CommonMsg){}
 	rpc GetConfigUI(google.protobuf.Empty) returns (CommonMsg){}
 	rpc PushValue(PushValueReq) returns (google.protobuf.Empty){}
+	rpc PullValue(ResourceIDs) returns (PullValueResp){}
 }
 
 //ResourceID 测点ID
@@ -249,5 +250,11 @@ message CommonMsg {
 
 //PushValue 请求
 message PushValueReq {
-	repeated SpotValue spots = 1;
+	SpotValue board = 1;
+	repeated SpotValue spots = 2;
+}
+
+//PullValue 结果
+message PullValueResp {
+	repeated SpotValue spots = 2;
 }

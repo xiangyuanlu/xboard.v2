@@ -20,6 +20,7 @@
 #define CALL_API_ERROR 11
 #define IS_EXIST_ERROR 12
 #define MEMORY_FULL_ERROR 13
+#define PROTOBUF_SERIAL_ERROR 14
 
 //xboard  100-199
 #define XBOARD_AGENT_ERROR 101
@@ -72,11 +73,16 @@
 #define DATATRANSIT_CHAN_FULL_ERROR 1100
 #define DATATRANSIT_RPC_FULL_ERROR 1101
 
+//queue 1200-1299
+#define QUEUE_FULL_ERROR 1200
+#define QUEUE_NOT_EXIST 1201
+
 const std::unordered_map<int, std::string> kErrorMessage = {
 	{SUCCESS_X, "success"},
 	{UNKNOW_ERROR, "unknown error"},
 	{PARAMS_ERROR, "params error"},
 	{MEMORY_FULL_ERROR, "memory is full"},
+	{PROTOBUF_SERIAL_ERROR, "protobuf serialize error"},
 	{AGENT_ERROR, "agent error"},
 	{AGENT_BOARD_ERROR, "device not load or load failed"},
 	{AGENT_CONTROL_ERROR, "control error"},
@@ -90,7 +96,9 @@ const std::unordered_map<int, std::string> kErrorMessage = {
 	{ACTION_RECV_LEN_ERROR, "unpack len error"},
 	{ACTION_CHECK_FIELD, "pack/unpack check failed"},
 	{DATATRANSIT_CHAN_FULL_ERROR, "data channel is full"},
-	{DATATRANSIT_RPC_FULL_ERROR, "rpc connnections is out of limit"}
+	{DATATRANSIT_RPC_FULL_ERROR, "rpc connnections is out of limit"},
+	{QUEUE_FULL_ERROR, "queue is full"},
+	{QUEUE_NOT_EXIST, "queue is not exist"}
 };
 
 static std::string getErrMsg(int err) {

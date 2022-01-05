@@ -36,8 +36,9 @@ namespace xbrother {
 		AppConf north;			//北向配置文件
 		AppConf tsdb;			//TSDB配置文件
 		AppConf grpc;			//grpc配置文件
+		AppConf process;		//process配置文件
 
-		XPACK(O(logger,strategy,collect,api,north,xtsd,grpc));
+		XPACK(O(logger,strategy,collect,api,north,xtsd,grpc,process));
 	};
 
 } // namespace xbrother

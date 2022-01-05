@@ -9,9 +9,6 @@
 		"level": "info"
 	},
 
-	"minThreadNumber": 0,
-	"maxThreadNumber": 0,
-
 	"strategy": {
 		"conf": "/xbrother/app/xboard/config/strategy.json"
 	},
@@ -29,5 +26,8 @@
 	},
 	"grpc": {
 		"conf": "/xbrother/app/xboard/config/grpc.json"
+	},
+	"process": {
+		"conf": "/xbrother/app/xboard/config/process.json"
 	}
 }

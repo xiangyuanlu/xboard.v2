@@ -59,7 +59,7 @@ namespace xbrother {
 			//构造采集代理
 			agent = std::make_shared<Agent>();
 			for (auto func : AgentFuncs) {
-				auto func_handle = (INITDRV_FUNC)dlsym(handle_, func);
+				auto func_handle = dlsym(handle_, func);
 				if (!func_handle) {
 					Error("CreateAgent dlsym {} failed:{}", func, dlerror());
 					return false;

@@ -47,6 +47,13 @@ namespace xbrother {
 				return false;
 			}
 
+			//初始化处理器
+			process_app_ = std::make_shared<ProcessApp>();
+			if (!process_app_->Init(this)) {
+				Errorf("process init failed");
+				return false;
+			}
+
 			cfg_ = cfg;
 			return true;
 		}
@@ -85,6 +92,12 @@ namespace xbrother {
 			//启动grpc
 			if (!grpc_app_->Start()) {
 				Errorf("grpc start failed");
+				return false;
+			}
+
+			//启动处理器
+			if (!process_app_->Start()) {
+				Errorf("process start failed");
 				return false;
 			}
 
@@ -131,6 +144,12 @@ namespace xbrother {
 			//停止grpc
 			if (!grpc_app_->Stop()) {
 				Errorf("grpc stop failed");
+				ret = false;
+			}
+
+			//停止处理器
+			if (!process_app_->Stop()) {
+				Errorf("process stop failed");
 				ret = false;
 			}
 

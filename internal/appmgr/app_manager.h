@@ -53,6 +53,9 @@ namespace xbrother {
 				//获取grpc应用
 				std::shared_ptr<GrpcApp> GetGrpcApp() {return grpc_app_;}
 
+				//获取处理器应用
+				std::shared_ptr<ProcessApp> GetProcessApp() {return process_app_;}
+
 			private:
 				std::shared_ptr<StrategyApp> strategy_app_;		//策略业务
 				std::shared_ptr<CollectApp> collect_app_;		//采集业务
@@ -60,6 +63,7 @@ namespace xbrother {
 				std::shared_ptr<NorthApp> north_app_;			//北向业务
 				std::shared_ptr<TsdbApp> tsdb_app_;				//tsdb业务
 				std::shared_ptr<GrpcApp> grpc_app_;				//grpc业务
+				std::shared_ptr<ProcessApp> process_app_;		//处理器业务
 				std::shared_ptr<XBoardConf> cfg_;				//服务配置
 				std::mutex mtx_;								//互斥锁
 				std::condition_variable cv_;					//条件变量

@@ -49,7 +49,7 @@ using board::PushValueReq;
 namespace xbrother {
 	namespace xboard {
 
-		class CollectApp : public IApp {
+		class CollectApp : public IApp, public IPlatform {
 			public:
 				CollectApp();
 
@@ -64,6 +64,10 @@ namespace xbrother {
 				std::string GetName() override;
 
 				std::string GetVersion() override;
+
+				bool PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) override;
+
+				bool PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) override;
 
 			public:
 				int GetTest(const ResourceID* request, TestResp* response);
@@ -88,6 +92,7 @@ namespace xbrother {
 				int PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response);
 				int GetConfigUI(const Empty* request, CommonMsg* response);
 				int PushValue(const PushValueReq* request, Empty* response);
+				int PullValue(const ResourceIDs* request, PullValueResp* response);
 
 
 				//int getTest(const std::map<std::string, std::string> &args, Poco::JSON::Object &resp_json, std::string &err_msg);
@@ -143,6 +148,9 @@ namespace xbrother {
 				//根据Agent定位采集代理名
 				std::string findNameByAgent(const std::shared_ptr<Agent> &agent);
 
+				//按Agent对测点ID分组
+				int groupResourceIDsByAgent(const ResourceIDs *ids, std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> &agentToResIDs);
+
 			private:
 				bool isStarted;															//服务启动标志
 				std::shared_ptr<CollectConf> cfg_;										//服务配置
@@ -154,10 +162,7 @@ namespace xbrother {
 				co_mutex nameToAgentLock_, resToAgentLock_;								//两个映射互斥锁
 				std::thread collect_main_thread_;										//采集服务主线程
 				std::shared_ptr<co_chan<std::string>> updateFailQueue_;					//设备更新失败队列
-				DataTransitByChan * dtByChan_;											//数据中转站
-
-				//int count_;
-				//std::mutex lock_;
+				std::shared_ptr<IBroker> processor_;									//下游的处理器
 		};
 
 	} //namespace xboard

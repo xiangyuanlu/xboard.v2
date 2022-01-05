@@ -51,15 +51,15 @@ namespace xbrother {
 		XPACK(O(agents,template_path,protocol_path,plugin_path,virtual_path,failQueueSize,coroutine));
 	};
 
-	//chan形式数据中转站配置
-	struct ChanConf {
+	//回调形式数据中转站配置
+	struct LocalConf {
 		int capacity;					//channel队列长度
 
 		XPACK(O(capacity));
 	};
 
 	//rpc形式数据中转站配置
-	struct RpcConf {
+	struct RemoteConf {
 		std::string ip;					//rpc服务器IP
 		int port;						//rpc服务器端口
 		int maxConnection;				//rpc连接池最大连接数
@@ -74,10 +74,16 @@ namespace xbrother {
 
 	//数据中转站配置
 	struct DataTransitConf {
-		ChanConf chan;
-		RpcConf rpc;
+		LocalConf local;
+		RemoteConf remote;
 	
-		XPACK(O(chan,rpc));
+		XPACK(O(local,remote));
+	};
+
+	//下游处理器队列配置
+	struct ProcessQueueConf {
+		std::string pushValueQueue;		//推送测点的队列名
+		std::string pushEventQueue;		//推送事件的队列名
 	};
 
 	//采集服务配置，对应collect.json
@@ -86,8 +92,9 @@ namespace xbrother {
 		ResourceConf resource;
 		AgentMgrConf agent_manager;
 		DataTransitConf datatransit;
+		ProcessQueueConf processQueue;
 
-		XPACK(O(common,resource,agent_manager,datatransit));
+		XPACK(O(common,resource,agent_manager,datatransit,processQueue));
 	};
 
 } // namespace xbrother

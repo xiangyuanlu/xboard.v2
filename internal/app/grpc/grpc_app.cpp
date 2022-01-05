@@ -34,6 +34,11 @@ namespace xbrother {
 			}
 			xpack::json::decode_file(appmgr->GetXboardConf()->grpc.conf, *cfg_);
 
+			if (cfg_->ip.empty() || cfg_->port < 0) {
+				Error("grpc app ip:{} port:{} params err", cfg_->ip, cfg_->port);
+				return false;
+			}
+
 			return true;
 		}
 
@@ -184,6 +189,11 @@ namespace xbrother {
 		}
 
 		Status GrpcApp::PushValue(ServerContext* context, const PushValueReq* request, Empty* response) {
+			appmgr->GetCollectApp()->PushValue(request, response);
+			return Status::OK;
+		}
+
+		Status GrpcApp::PullValue(ServerContext* context, const ResourceIDs* request, PullValueResp* response) {
 			appmgr->GetCollectApp()->PushValue(request, response);
 			return Status::OK;
 		}

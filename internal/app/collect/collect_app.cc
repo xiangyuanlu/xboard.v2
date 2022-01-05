@@ -23,7 +23,6 @@ namespace xbrother {
 			isV3_ = false;
 			cfg_ = nullptr;
 			pluginMgr_ = new AgentPluginManager;
-			dtByChan_ = nullptr;
 		}
 
 		CollectApp::~CollectApp() {
@@ -44,6 +43,13 @@ namespace xbrother {
 				return false;
 			}
 			xpack::json::decode_file(appmgr->GetXboardConf()->collect.conf, *cfg_);
+
+			//获取下游的处理器
+			processor_ = appmgr->GetProcessAPP();
+			if (processor_ == nullptr) {
+				Error("GetProcessAPP failed");
+				return false;
+			}
 
 			//KE产品版本
 			if (!cfg_->common.product.empty()) {
@@ -80,7 +86,7 @@ namespace xbrother {
 			//parser::parserManage::getParserManage().initMappingDecodeFunc();
 			//Infof("parser init");
 
-			//初始化插件管理器
+			//初始化Agent插件管理器
 			if (!pluginMgr_->Init(cfg_->agent_manager.agents,
 						cfg_->agent_manager.protocol_path,
 						cfg_->agent_manager.plugin_path)) {
@@ -153,16 +159,18 @@ namespace xbrother {
 		}
 
 		bool CollectApp::Stop() {
-			bool ret = true;
+			bool flag = true;
 			if (isStarted) {
 				{//释放掉采集代理
+					int ret = 0;
 					std::lock_guard<co_mutex> lock(nameToAgentLock_);
 					for (auto &agent: nameToAgent_) {
-						if (!agent.second->FreeDrv()) {
-							ret = false;
-							Error("Stop agentName:{} failed", agent.first);
+						ret = agent.second->FreeDrv();
+						if (ret != SUCCESS_X) {
+							flag = false;
+							Error("FreeDrv agentName:{} failed", agent.first, getErrMsg(ret));
 						} else {
-							Info("Stop agentName:{}", agent.first);
+							Info("FreeDrv agentName:{}", agent.first);
 						}
 					}
 				}
@@ -174,7 +182,7 @@ namespace xbrother {
 				isStarted = false;
 			}
 
-			return ret;
+			return flag;
 		}
 
 		std::string CollectApp::GetName() {
@@ -353,23 +361,13 @@ namespace xbrother {
 		int CollectApp::GetStatus(const ResourceIDs* request, GetStatusResp* response) {
 			//按Agent对测点分组
 			std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> agentToResIDs;
-			int size = request->resource_id_size();
-			for (int i = 0; i < size; ++i) {
-				auto agent = findAgentByResourceID(request->resource_id(i));
-				if (agent == nullptr) {
-					return AGENT_BOARD_ERROR;
-				}
-
-				auto it = agentToResIDs.find(agent);
-				if (it == agentToResIDs.end()) {
-					agentToResIDs[agent] = std::vector<std::string>();
-				} else {
-					it->second.push_back(request->resource_id(i));
-				}
+			int ret = groupResourceIDsByAgent(request, agentToResIDs);
+			if (ret != SUCCESS_X) {
+				Error("groupResourceIDsByAgent failed:{}", getErrMsg(ret));
+				return ret;
 			}
 
 			//调用Agent接口
-			int ret = 0;
 			for (auto & a : agentToResIDs) {
 				std::vector<std::shared_ptr<BoardStatus>> statuss;
 				ret = a.first->GetStatus(a.second, statuss);
@@ -402,23 +400,13 @@ namespace xbrother {
 		int CollectApp::DelDevice(const ResourceIDs* request, Empty* response) {
 			//按Agent对测点分组
 			std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> agentToResIDs;
-			int size = request->resource_id_size();
-			for (int i = 0; i < size; ++i) {
-				auto agent = findAgentByResourceID(request->resource_id(i));
-				if (agent == nullptr) {
-					return AGENT_BOARD_ERROR;
-				}
-
-				auto it = agentToResIDs.find(agent);
-				if (it == agentToResIDs.end()) {
-					agentToResIDs[agent] = std::vector<std::string>();
-				} else {
-					it->second.push_back(request->resource_id(i));
-				}
+			int ret = groupResourceIDsByAgent(request, agentToResIDs);
+			if (ret != SUCCESS_X) {
+				Error("groupResourceIDsByAgent failed:{}", getErrMsg(ret));
+				return ret;
 			}
 
 			//调用Agent接口
-			int ret = 0;
 			for (auto & pair : agentToResIDs) {
 				//Agent接口设计没考虑批量接口，故只能循环，你懂的！
 				for (auto resID : pair.second) {
@@ -555,23 +543,13 @@ namespace xbrother {
 		int CollectApp::PostDevice(const ResourceIDs* request, Empty* response) {
 			//按Agent对测点分组
 			std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> agentToResIDs;
-			int size = request->resource_id_size();
-			for (int i = 0; i < size; ++i) {
-				auto agent = findAgentByResourceID(request->resource_id(i));
-				if (agent == nullptr) {
-					return AGENT_BOARD_ERROR;
-				}
-
-				auto it = agentToResIDs.find(agent);
-				if (it == agentToResIDs.end()) {
-					agentToResIDs[agent] = std::vector<std::string>();
-				} else {
-					it->second.push_back(request->resource_id(i));
-				}
+			int ret = groupResourceIDsByAgent(request, agentToResIDs);
+			if (ret != SUCCESS_X) {
+				Error("groupResourceIDsByAgent failed:{}", getErrMsg(ret));
+				return ret;
 			}
 
 			//调用Agent接口
-			int ret = 0;
 			for (auto & pair : agentToResIDs) {
 				//Agent接口设计没考虑批量接口，故只能循环，你懂的！
 				for (auto resID : pair.second) {
@@ -765,34 +743,94 @@ namespace xbrother {
 		}
 
 		int CollectApp::PushValue(const PushValueReq* request, Empty* response) {
-			int ret = 0;
-			int size = request->spots_size();
-			std::vector<SpotValue> values(size);
-
-			//构造参数，已被variant折腾疯了！
-			for (int i = 0; i < size; ++i) {
-				SpotValue & sv = request->spots(i);
-				if (sv.has_int64Value()) {
-					values[i].value = sv.int64Value();
-				} else if (sv.has_doubleValue()) {
-					values[i].value = sv.doubleValue();
-				} else if (sv.has_stringValue()) {
-					values[i].value = sv.stringValue();
-				} else {
-					Error("PushValue {} failed:value is not init", sv);
-					return PARAMS_ERROR;
-				}
-		
-				values[i].resource_id = sv.resource_id();
-				values[i].status = sv.status();
-				values[i].timestamp = sv.time();
+			//将请求序列化成字符串，由下游处理器的订阅者理解data格式
+			std::string data;
+			if (!request->SerializeToString(&data)) {
+				Error("SerializeToString failed");
+				return PROTOBUF_SERIAL_ERROR;
 			}
 
-			//中转数据集中处理
-			if (!dtByChan_->PushValue(values)) {
-				ret = UNKNOW_ERROR;
+			//将数据发送给下游的处理器，传入队列名和数据
+			int ret = processor_->Publish(cfg_->processQueue.pushValueQueue, data);
+			if (ret != SUCCESS_X) {
+				Error("Publish to processor failed:{}", getErrMsg(ret));
 			}
+
 			return ret;
+		}
+
+		bool CollectApp::PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) {
+			//构造请求参数
+			PushValueReq request;
+			int ret = SpotValue_Agent2Proto(bv, request.mutable_board());
+			if (ret != SUCCESS_X) {
+				Error("SpotValue_Agent2Proto SpotValue:{} failed:{}", bv, getErrMsg(ret));
+				return false;
+			}
+			for (auto & value : svs) {
+				int ret = SpotValue_Agent2Proto(value, request.add_spots());
+				if (ret != SUCCESS_X) {
+					Error("SpotValue_Agent2Proto SpotValue:{} failed:{}", value, getErrMsg(ret));
+					return false;
+				}
+			}
+
+			//调用接口
+			Empty response;
+			ret = PushValue(&request, &response);
+			if (ret != SUCCESS_X) return false;
+			return true;
+		}
+
+		int CollectApp::PullValue(const ResourceIDs* request, PullValueResp* response) {
+			//构造参数
+			int size = request->resource_id_size();
+			std::vector<std::string> ids(size);
+			for (int i = 0; i < sizel ++i) {
+				ids[i] = request->resource_id(i);
+			}
+
+			//调用接口
+			std::vector<SpotValue> svs;
+			if (!PullValue(ids, svs)) {
+				return UNKNOW_ERROR;
+			}
+
+			//构造返回结果
+			for (auto & value : svs) {
+				ret = SpotValue_Agent2Proto(value, response->add_spots());
+				if (ret != SUCCESS_X) {
+					Error("SpotValue_Agent2Proto failed:{}", getErrMsg(ret));
+					return ret;
+				}
+			}
+
+			return SUCCESS_X;
+		}
+
+		bool CollectApp::PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) {
+			//按Agent对测点分组
+			std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> agentToResIDs;
+			int ret = groupResourceIDsByAgent(ids, agentToResIDs);
+			if (ret != SUCCESS_X) {
+				Error("groupResourceIDsByAgent failed:{}", getErrMsg(ret));
+				return false;
+			}
+
+			//调用Agent接口
+			svs.reserve(ids.size());
+			for (auto & pair : agentToResIDs) {
+				//svs预申请内存空间，供各个Agent共享
+				//Agent实现GetValue时只可往svs中push_back数据
+				ret = pair.first->GetValue(pair.second, svs);
+				if (ret != SUCCESS_X) {
+					Error("{} agent GetValue failed:{}",
+							findNameByAgent(pair.first), getErrMsg(ret));
+					return false;
+				}
+			}
+
+			return true;
 		}
 
 		bool CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem> &board) {
@@ -837,13 +875,12 @@ namespace xbrother {
 					//创建数据中转站并初始化
 					IPlatform * pl;
 					if (conf->path == "local") {
-						DataTransitByChan * dt = DataTransitByChan::Instance();
-						dt->Init(&(cfg_->datatransit));
+						DataTransitLocal * dt = DataTransitLocal::Instance();
+						dt->Init(this, &(cfg_->datatransit));
 						pl = dt;
-						dtByChan_ = dt;
 					} else if (conf->path == "remote") {
-						DataTransitByRpc * dt = DataTransitByRpc::Instance();
-						dt->Init(&(cfg_->datatransit));
+						DataTransitRemote * dt = DataTransitRemote::Instance();
+						dt->Init(this, &(cfg_->datatransit));
 						pl = dt;
 					} else {
 						Error("create {} datatransit failed:path is not local or remote", conf->path);
@@ -966,6 +1003,22 @@ namespace xbrother {
 			return it->second;
 		}
 
+		int CollectApp::groupResourceIDsByAgent(const std::vector<std::string> &ids, std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> &agentToResIDs) {
+			for (auto & id : ids) {
+				auto agent = findAgentByResourceID(id);
+				if (agent == nullptr) {
+					return AGENT_BOARD_ERROR;
+				}
+
+				auto it = agentToResIDs.find(agent);
+				if (it == agentToResIDs.end()) {
+					agentToResIDs[agent] = std::vector<std::string>();
+				} else {
+					it->second.push_back(id);
+				}
+			}
+			return SUCCESS_X;
+		}
 
 		//int CollectApp::getTest(const std::map<std::string, std::string> &args, Poco::JSON::Object &resp_json,
 		//		std::string &err_msg) {

@@ -85,6 +85,7 @@ namespace xbrother {
 				Status PostDevicePrivate(ServerContext* context, const PostDevicePrivateReq* request, CommonMsg* response);
 				Status GetConfigUI(ServerContext* context, const Empty* request, CommonMsg* response);
 				Status PushValue(ServerContext* context, const PushValueReq* request, Empty* response);
+				Status PullValue(ServerContext* context, const ResourceIDs* request, PullValueResp* response);
 
 			private:
 				bool isStarted;							//grpc启动标志

@@ -71,6 +71,10 @@ namespace xbrother {
 			}
 			xpack::json::decode_file(appmgr->GetXboardConf()->api.conf, *cfg_);
 
+			if (cfg_->ip.empty() || cfg_->port < 0) {
+				Error("api app ip:{} port:{} params err", cfg_->ip, cfg_->port);
+				return false;
+			}
 			return true;
 		}
 

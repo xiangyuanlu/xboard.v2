@@ -11,45 +11,53 @@
 namespace xbrother {
 	namespace xboard {
 
-		//接收采集代理数据的中转站，采用Chan方式
-		class DataTransitByChan : public IPlatform {
+		//接收采集代理数据的中转站，采用回调方式
+		class DataTransitLocal : public IPlatform {
 			public:
-				DataTransitByChan();
-				~DataTransitByChan();
+				DataTransitLocal();
+				~DataTransitLocal();
 
-				static DataTransitByChan * Instance() {
-					static DataTransitByChan dt;
+				static DataTransitLocal * Instance() {
+					static DataTransitLocal dt;
 					return &dt;
 				}
 
-				void Init(DataTransitConf * dtConf);
+				void Init(IPlatform * pl, DataTransitConf * dtConf);
 
-				bool PushValue(const std::vector<SpotValue> &values) override;
+				bool PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) override;
+
+				bool PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) override;
 
 			private:
 				std::once_flag runOnce_;							//初始化标志
-				std::shared_ptr<co_chan<SpotValue>> chan_;			//有缓冲channel
+				IPlatform * collector_;								//采集APP，用以回调
 		};
 
 		//接收采集代理数据的中转站，采用RPC方式
-		class DataTransitByRpc : public IPlatform {
+		class DataTransitRemote : public IPlatform {
 			public:
-				DataTransitByRpc();
-				~DataTransitByRpc();
+				DataTransitRemote();
+				~DataTransitRemote();
 
-				static DataTransitByRpc * Instance() {
-					static DataTransitByRpc dt;
+				static DataTransitRemote * Instance() {
+					static DataTransitRemote dt;
 					return &dt;
 				}
 
-				void Init(DataTransitConf * dtConf);
+				void Init(IPlatform * pl, DataTransitConf * dtConf);
 
-				bool PushValue(const std::vector<SpotValue> &values) override;
+				bool PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) override;
+
+				bool PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) override;
 
 			private:
-				std::once_flag runOnce_;										//初始化标志
-				DataTransitConf * cfg_;											//中转站配置
-				std::shared_ptr<co::ConnectionPool<XboardRpcConnection>> pool_;	//rpc连接池
+				//检查连接状态
+				bool checkAlive(GrpcCli * c);
+
+			private:
+				std::once_flag runOnce_;							//初始化标志
+				DataTransitConf * cfg_;								//中转站配置
+				std::shared_ptr<co::ConnectionPool<GrpcCli>> pool_;	//rpc连接池
 		};
 
 	} // namespace xboard

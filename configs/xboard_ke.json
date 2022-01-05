@@ -9,9 +9,6 @@
 		"level": "info"
 	},
 
-	"minThreadNumber": 0,
-	"maxThreadNumber": 0,
-
 	"strategy": {
 		"flag": true,
 		"conf": "INSTALL_PATH/xboard/config/strategy.json"
@@ -30,5 +27,8 @@
 	},
 	"grpc": {
 		"conf": "INSTALL_PATH/xboard/config/grpc.json"
+	},
+	"process": {
+		"conf": "INSTALL_PATH/xboard/config/process.json"
 	}
 }

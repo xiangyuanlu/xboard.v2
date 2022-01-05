@@ -26,5 +26,8 @@
 	},
 	"grpc": {
 		"conf": "/xbrother/app/xboard/config/grpc.json"
+	},
+	"process": {
+		"conf": "/xbrother/app/xboard/config/process.json"
 	}
 }

@@ -23,10 +23,10 @@
 	},
 
 	"datatransit": {
-		"chan": {
-			"capacity": 10000
+		"local": {
+			"capacity": 1000
 		},
-		"rpc": {
+		"remote": {
 			"ip": "127.0.0.1",
 			"port": 6101,
 			"maxConnection": 100,
@@ -36,6 +36,11 @@
 			"checkAliveOnGet": true,
 			"checkAliveOnPut": true
 		}
+	},
+
+	"processQueue": {
+		"pushValueQueue": "spot",
+		"pushEventQueue": "event"
 	},
 
 	"publisher":{

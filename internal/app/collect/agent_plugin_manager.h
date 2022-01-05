@@ -38,7 +38,7 @@ namespace xbrother {
 				AgentConf * GetAgentConf(const std::string &agentName);
 
 			private:
-				std::shared_ptr<xbrother::AgentsConf> cfg_;										//agents配置
+				std::shared_ptr<AgentsConf> cfg_;												//agents配置
 				std::unordered_map<std::string, int> agentToAgentsConfIndex;					//采集代理名与AgentsConf索引映射
 				std::string protocol_path_;														//协议路径
 				std::string plugin_path_;														//插件路径
