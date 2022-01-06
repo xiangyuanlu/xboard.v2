@@ -6,5 +6,9 @@
 class IWorkerBuilder
 {
 public:
-    virtual std::shared_ptr<IWorker> BuildWorker(std::string params);
+    IWorkerBuilder(){};
+
+    virtual ~IWorkerBuilder(){};
+
+    virtual std::shared_ptr<IWorker> BuildWorker(std::string params) = 0;
 };

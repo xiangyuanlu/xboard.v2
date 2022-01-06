@@ -26,7 +26,7 @@ public:
 
 	int DelBoard(std::string resource_id);
 
-	int UpdateBoard(std::string resource_id);
+	int UpdateBoard(std::shared_ptr<Board> board);
 
 	void SetWorkerBuilder(std::shared_ptr<IWorkerBuilder> builder);
 

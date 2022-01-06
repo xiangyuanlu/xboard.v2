@@ -12,7 +12,7 @@ public:
   virtual int AddBoard(std::shared_ptr<Board> board); //
   virtual int DelBoard(std::string resource_id);
   virtual int UpdateBoard(std::shared_ptr<Board> board);
-  virtual int match(std::string params);
+  virtual int Match(std::string params);
 
 private:
   std::map<std::string, std::string> params; //通讯参数、协议参数（）

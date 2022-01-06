@@ -11,7 +11,9 @@ public:
 
     ~ModbusWorker();
 
-    int match(string params) override;
+    int Match(string params) override;
 
     int Collect();
+
+    std::list<std::shared_ptr<Board>> boards_;
 };

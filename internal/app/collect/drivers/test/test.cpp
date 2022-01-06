@@ -16,28 +16,31 @@ typedef int (*AGENT_INITDRV_FUNC)(IPlatform *pl);
 
 typedef int (*AGENT_FREEDRV_FUNC)();
 
-typedef int (*AGENT_ADDBOARD_FUNC)(BoardInfo &boardInfo);
+typedef int (*AGENT_ADDBOARD_FUNC)(const BoardInfo &boardInfo);
 
 int main()
 {
-    auto handle_ = dlopen("libmodbus.so", RTLD_LAZY);
+    auto handle_ = dlopen("./libmodbus_agent.so", RTLD_LAZY);
     if (!handle_)
     {
-        cout << "load so error" << endl;
+        cout << "load so error" << dlerror() << endl;
         return 0;
     }
 
     auto init_handle_ = (AGENT_INITDRV_FUNC)dlsym(handle_, "InitDrv");
     if (!init_handle_)
     {
+        cout << "get InitDrv error" << endl;
         return false;
     }
 
     auto addBoard_func = (AGENT_ADDBOARD_FUNC)dlsym(handle_, "AddBoard");
     if (!addBoard_func)
     {
+        cout << "get AddBoard error" << endl;
         return false;
     }
+    cout << "AddBoard start" << endl;
     BoardInfo info;
     addBoard_func(info);
 

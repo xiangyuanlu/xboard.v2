@@ -30,7 +30,7 @@ public:
    * @param boardInfo board info
    * @return int 成功返回 XX TODO 失败返回XX TODO
    */
-  int AddBoard(BoardInfo &boardInfo);
+  int AddBoard(const BoardInfo &boardInfo);
 
   int DeleteBoard(std::string resource_id);
 

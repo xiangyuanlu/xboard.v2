@@ -7,12 +7,6 @@
 #include "board_info.h"
 #include "platform.h"
 
-//抓包状态，0停止抓包，1启动抓包
-enum CaptureStatus : unsigned char {
-	CAPTURE_STATUS_STOP,
-	CAPTURE_STATUS_START
-}
-
 #ifdef __cplusplus
 extern "C"
 {
@@ -53,7 +47,7 @@ extern "C"
    * @param board_id
    * @return int 成功返回SUCCESS_X，失败返回其他具体错误码
    */
-	int DeleteBoard(const std::string &board_id);
+  int DeleteBoard(const std::string &board_id);
 
   /**
    * @brief web更新驱动点表时，平台调用该接口，通知驱动刷新板卡信息
@@ -61,7 +55,7 @@ extern "C"
    * @param board_type 板卡类型
    * @return int
    */
-	int UpdateTemplate(const std::string &board_type);
+  int UpdateTemplate(const std::string &board_type);
 
   /**
    * @brief 获取界面添加设备时所需通讯参数和协议参数等渲染信息(第一阶段不实行，因为前端也要修改)
@@ -70,7 +64,7 @@ extern "C"
    * @param out params json格式的参数信息
    * @return int
    */
-	int GetConfigUI(const std::string &protocol, std::string &params);
+  int GetConfigUI(const std::string &protocol, std::string &params);
 
   /**
    * @brief 实时测点，支持获取一批测点的实时采集值

@@ -6,5 +6,9 @@
 class ISpotsCommandsBuilder
 {
 public:
-    virtual int BuildSpotsCommands(std::shared_ptr<BoardTemplate> t, std::shared_ptr<Board> board);
+    ISpotsCommandsBuilder(){};
+
+    virtual ~ISpotsCommandsBuilder(){};
+
+    virtual int BuildSpotsCommands(std::shared_ptr<BoardTemplate> board_template, std::shared_ptr<Board> board) = 0;
 };

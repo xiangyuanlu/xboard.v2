@@ -3,7 +3,8 @@
 #include <string>
 #include <variant>
 
-enum XbrotherStatus : unsigned char {
+enum XbrotherStatus : unsigned char
+{
 	CommunicationError,
 	Normal,
 	Higher,
@@ -12,7 +13,7 @@ enum XbrotherStatus : unsigned char {
 	ErrorData,
 	Confirm,
 	Event,
-	StopCollect = 30
+	StopCollectStatus = 30
 };
 
 enum XbrotherValueType : unsigned char
@@ -32,22 +33,24 @@ enum XbrotherSpotType : unsigned char
 	SConfig
 };
 
-struct SpotValue {
+struct SpotValue
+{
 	std::string resource_id;
 	std::variant<int64_t, double, std::string> value;
 	XbrotherStatus status;
 	uint64_t timestamp;
 
-	std::string ValueToString() {
-		switch (value.index()) {
-			case 0:
-				return std::to_string(std::get<0>(value));
-			case 1:
-				return std::to_string(std::get<1>(value));
-			case 2:
-				return std::get<2>(value);
+	std::string ValueToString()
+	{
+		switch (value.index())
+		{
+		case 0:
+			return std::to_string(std::get<0>(value));
+		case 1:
+			return std::to_string(std::get<1>(value));
+		case 2:
+			return std::get<2>(value);
 		}
 		return "";
 	}
 };
-

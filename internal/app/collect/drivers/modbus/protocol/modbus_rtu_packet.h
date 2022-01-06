@@ -31,6 +31,7 @@ class ModbusRtuReadSendPacket : public ModbusReadSendPacket
 {
 public:
   int pack() override;
+  int unpack() override;
 };
 
 // function code 01 02 03 04 rec packet
@@ -43,16 +44,28 @@ public:
 
 class ModbusRtuWriteSendPacket : public PacketBase
 {
+public:
+  int pack() override;
+  int unpack() override;
 };
 
 class ModbusRtuWriteRecvPacket : public PacketBase
 {
+public:
+  int pack() override;
+  int unpack() override;
 };
 
 class ModbusRtuDigitWriteSendPacket : public PacketBase
 {
+public:
+  int pack() override;
+  int unpack() override;
 };
 
 class ModbusRtuDigitWriteRecvPacket : public PacketBase
 {
+public:
+  int pack() override;
+  int unpack() override;
 };

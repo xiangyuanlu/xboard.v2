@@ -8,10 +8,11 @@ BoardManager::BoardManager() {}
 
 BoardManager::~BoardManager() {}
 
-int BoardManager::AddBoard(BoardInfo &boardInfo)
+int BoardManager::AddBoard(const BoardInfo &boardInfo)
 {
   // 创建xboard baseInfo
-  auto board = boardbuilder_.Build(boardInfo);
+  BoardInfo tempInfo = boardInfo;
+  auto board = boardbuilder_.Build(tempInfo);
 
   boards_[boardInfo.resource_id] = board;
   return SUCCESS_X;

@@ -5,18 +5,11 @@ project(testDriver)
 add_executable(${TARGET_NAME})
 
 
-target_sources(${TARGET_NAME} PRIVATE test.cpp
-        ../modbus/modbus_agent.cpp
-        ../modbus/modbus_spots_commands_builder.cpp
-        ../pkg/board_builder.cpp
-        ../pkg/board_manager.cpp
-        ../pkg/worker_manager.cpp)
+target_sources(${TARGET_NAME} PRIVATE test.cpp)
 
 target_include_directories(
         ${TARGET_NAME}
         PUBLIC
-        "../pkg"
-        "../modbus"
         "../../../../../pkg/")
 
 

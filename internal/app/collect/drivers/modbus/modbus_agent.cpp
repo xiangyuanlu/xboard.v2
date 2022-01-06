@@ -14,7 +14,7 @@ int InitDrv(IPlatform *pl)
 {
   BoardManager::Instance();
   WorkerManager::Instance();
-  shared_ptr<ISpotsCommandsBuilder> spot_command_builder = make_shared<ModbusSpotsCommands>();
+  shared_ptr<ModbusSpotsCommands> spot_command_builder = make_shared<ModbusSpotsCommands>();
   shared_ptr<ModbusWorkerBuilder> worker_builder = make_shared<ModbusWorkerBuilder>();
   BoardManager::Instance().SetSpotsCommandsBuilder(spot_command_builder);
   WorkerManager::Instance().SetWorkerBuilder(worker_builder);
@@ -31,7 +31,7 @@ int FreeDrv()
 
 /*************************************************************************/
 
-int AddBoard(BoardInfo &boardInfo)
+int AddBoard(const BoardInfo &boardInfo)
 {
   BoardManager::Instance().AddBoard(boardInfo);
   auto board = BoardManager::Instance().GetBoard(boardInfo.resource_id);
@@ -41,57 +41,46 @@ int AddBoard(BoardInfo &boardInfo)
   return 0;
 }
 
-int UpdateBoard(shared_ptr<BoardInfo> boardInfo) { return 0; }
+int UpdateBoard(const BoardInfo &board_info) { return 0; }
 
-int DeleteBoard(std::string board_id)
+int DeleteBoard(const std::string &board_id)
 {
   BoardManager::Instance().DeleteBoard(board_id);
   // WorkerManager::Instance().DeleteBoard(board_id);
   return 0;
 }
 
-int UpdateTemplate(std::string template_id) { return 0; }
+int UpdateTemplate(const std::string &board_type) { return 0; }
 
-int GetConfigUI(std::string &params)
+int GetConfigUI(const std::string &protocol, std::string &params)
 {
   //直接读取json数据返回
   return 0;
 }
 
 // 实时测点，支持获取一批测点的实时采集值
-int GetValue(std::vector<std::string> &ids, std::vector<Spot> &values)
+int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values)
 {
   return 0;
 }
 
 // 设置测点值
-int Control(Spot) { return 0; }
+int Control(const std::string &board_id, const std::string &spot_id,
+            const std::variant<int64_t, double, std::string> &value) { return 0; }
 
 // 告警设置，对于下层支持告警的确认，受理才需要此接口,GUID\确认或受理，平台定义通用json格式
 // int SetAlarm(std::string json) TODO
 
-int StartBoardCollect(std::vector<std::string> board_ids) { return 0; }
+int StartCollect(const std::vector<std::string> &board_ids) { return 0; }
 
-int StopBoardCollect(std::vector<std::string> board_ids) { return 0; }
-
-// 参数是动态库与前端约定
-int AdvanceOperater(std::string board_id, std::string jsonstr) { return 0; }
+int StopCollect(const std::vector<std::string> &board_ids) { return 0; }
 
 /**************************************调试辅助接口********************************/
-int TestConnection(std::string board_id) { return 0; }
+int TestConnection(const std::string &board_id, std::vector<int> &error_codes) { return 0; }
 
 // 一组接口实现
-int DebugConnection(std::string board_id) { return 0; }
+int DebugConnection(const std::string &board_id, const std::string &debug_id, std::string &logs) { return 0; }
 
 // int GetProtocol(std::vector<std::string>& protocols);
 
-int CapturePacket(std::string board_id) { return 0; }
-
-// 一组接口实现
-int DebugTemplate(std::string template_id) { return 0; }
-
-// 自监控信息
-int Debug(std::string url, std::string &result) { return 0; }
-
-// 修改下层资源信息 TODO
-// int SetResource(std::string json)
+int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) { return 0; }

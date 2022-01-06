@@ -366,11 +366,11 @@ int ModbusSpotsCommands::BuildSpotsCommands(
     if (item.second.empty())
       continue;
 
-    std::sort(item.second.begin(), item.second.end(),
-              [](const shared_ptr<templateSpot> &a, const shared_ptr<templateSpot> &b)
-              {
-                return a->start_reg < b->start_reg;
-              });
+    // std::sort(item.second.begin(), item.second.end(),
+    //           [](const shared_ptr<templateSpot> &a, const shared_ptr<templateSpot> &b)
+    //           {
+    //             return a->start_reg < b->start_reg;
+    //           });
 
     int code = item.first;
     //考虑特殊情况：1,01和02功能吗 count 可以为240*8；2,01和02功能码一个寄存器一个字节；3,03和04功能码4个字节一个寄存器

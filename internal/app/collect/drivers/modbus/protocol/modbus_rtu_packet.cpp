@@ -1,5 +1,25 @@
 #include "modbus_rtu_packet.h"
 
+int ModbusReadSendPacket::pack()
+{
+    return 0;
+}
+
+int ModbusReadSendPacket::unpack()
+{
+    return 0;
+}
+
+int ModbusReadRecvPacket::pack()
+{
+    return 0;
+}
+
+int ModbusReadRecvPacket::unpack()
+{
+    return 0;
+}
+
 int ModbusRtuReadSendPacket::pack()
 {
     buf.resize(8);
@@ -13,6 +33,12 @@ int ModbusRtuReadSendPacket::pack()
     int crc = 0;
     buf[6] = crc & 0xFF;
     buf[7] = (crc >> 8) & 0xFF;
+
+    return 8;
+}
+
+int ModbusRtuReadSendPacket::unpack()
+{
 
     return 8;
 }
@@ -46,4 +72,44 @@ int ModbusRtuReadRecvPacket::unpack()
         // }
     }
     return -2;
+}
+
+int ModbusRtuWriteSendPacket::pack()
+{
+    return 0;
+}
+
+int ModbusRtuWriteSendPacket::unpack()
+{
+    return 0;
+}
+
+int ModbusRtuWriteRecvPacket::pack()
+{
+    return 0;
+}
+
+int ModbusRtuWriteRecvPacket::unpack()
+{
+    return 0;
+}
+
+int ModbusRtuDigitWriteSendPacket::pack()
+{
+    return 0;
+}
+
+int ModbusRtuDigitWriteSendPacket::unpack()
+{
+    return 0;
+}
+
+int ModbusRtuDigitWriteRecvPacket::pack()
+{
+    return 0;
+}
+
+int ModbusRtuDigitWriteRecvPacket::unpack()
+{
+    return 0;
 }

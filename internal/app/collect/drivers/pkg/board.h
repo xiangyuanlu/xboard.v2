@@ -4,17 +4,15 @@
 #include <thread>
 
 #include "../../../../../pkg/boarddef/board_info.h"
-#include "../../../../pkg/error/error_code.h"
+#include "../../../../../pkg/error/error_code.h"
 #include "command.h"
 
-class Board {
- public:
-  Board();
-  ~Board();
-
+class Board
+{
+public:
   std::shared_ptr<BoardInfo> board_info_;
   bool is_capture_packet_;
-  uint8_t retry_times_;  // 重试次数
+  uint8_t retry_times_; // 重试次数
 
   std::list<std::shared_ptr<Spot>> read_spots_;
   std::list<std::shared_ptr<Spot>> write_spots_;

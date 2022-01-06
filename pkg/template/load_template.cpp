@@ -5,6 +5,8 @@
 using namespace std;
 using namespace xbrother;
 
+string LoadManager::templateDir_ = "";
+
 int LoadManager::Load(const std::string &board_type, bool is_template_board, std::shared_ptr<BoardTemplate> &board_template)
 {
     if (is_template_board)
@@ -187,8 +189,10 @@ int LoadManager::LoadFromExcel(const std::string &board_type, std::shared_ptr<Bo
     catch (const std::exception ex)
     {
     }
+    return 0;
 }
 
 int LoadManager::LoadFromDb(const std::string &board_type, std::shared_ptr<BoardTemplate> &t)
 {
+    return 0;
 }

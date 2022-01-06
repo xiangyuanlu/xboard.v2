@@ -4,6 +4,13 @@
 
 #include "spot_value.h"
 
+// 抓包状态，0停止抓包，1启动抓包
+enum CaptureStatus : unsigned char
+{
+  CAPTURE_STATUS_STOP,
+  CAPTURE_STATUS_START
+};
+
 // 设备中断策略类型
 // IRTCommandError: 连续通信异常次数
 // IRTCommandFailed: 连续不回包次数
@@ -41,4 +48,3 @@ struct BoardInfo
 
   std::map<std::string, std::string> reserved_fields; //预留字段
 };
-
