@@ -7,19 +7,25 @@ namespace xbrother {
 
 		class SoProcessPlugin : public IProcessPlugin {
 			public:
-				SoProcessPlugin(const std::string &plugin_path, ProcessorConf *cfg);
+				SoProcessPlugin();
+
 				~SoProcessPlugin();
 
-				bool Load() override;
-				bool UnLoad() override;
-				bool CreateProcessor(std::shared_ptr<Processor> &processor) override;
-				const std::string &GetVersion() const override;
+				SoProcessPlugin(const std::string &plugin_path, ProcessorConf *cfg);
+
+				int Load() override;
+
+				int UnLoad() override;
+
+				int CreateProcessor(std::shared_ptr<Processor> &processor) override;
+
+				const std::string GetVersion() override;
 
 			private:
 				std::string plugin_path_;				//处理器插件路径
 				ProcessorConf * cfg_;					//处理器配置
 				std::string so_file_;					//so文件
-				void *handle_;							//so句柄
+				void * handle_;							//so句柄
 		};
 
 	} // namespace xboard

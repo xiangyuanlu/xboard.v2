@@ -1,14 +1,18 @@
-#include "chan_process_queue.h"
+#include "process_queue_chan.h"
 
 namespace xbrother {
 	namespace xboard {
 
-		ProcessQueueByChan::ProcessQueueByChan(int capacity) {
-			chan_ = std::make_shared<co_chan<std::string>>(capacity);
+		ProcessQueueByChan::ProcessQueueByChan() {
+
 		}
 
 		ProcessQueueByChan::~ProcessQueueByChan() {
 
+		}
+
+		ProcessQueueByChan::ProcessQueueByChan(int capacity) {
+			chan_ = std::make_shared<co_chan<std::string>>(capacity);
 		}
 
 		bool ProcessQueueByChan::Push(std::string &data) {

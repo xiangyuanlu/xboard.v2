@@ -55,8 +55,8 @@ namespace  xbrother{
 	httpClient::httpClient(std::string host, unsigned short port,int timeout):
 		host_(host),
 		port_(port),
-		timeout_(timeout),
 		complate_(false),
+		timeout_(timeout),
 		client_(handy::HttpConnPtr(handy::TcpConn::createConnection(&events,host,port)))
 	{
 		client_->setReconnectInterval(-1);
@@ -67,9 +67,9 @@ namespace  xbrother{
 		switch (client_->getState()) {
 			case handy::TcpConn::Invalid:
 			case handy::TcpConn::Closed:
-			case handy::TcpConn::Failed: { return false; }
+			case handy::TcpConn::Failed: return false;
+			default: return true;
 		}
-		return true;
 	}
 
 	void httpClient::isValidClient() {
@@ -83,7 +83,9 @@ namespace  xbrother{
 					client_=handy::TcpConn::createConnection(&events,host_,port_);
 					client_->setReconnectInterval(-1);
 					client_.onHttpMsg([this](const handy::TcpConnPtr &conn){ complate_=true; });
+					return;
 				}
+			default: return;
 		}
 	}
 

@@ -1,8 +1,12 @@
 #pragma once
 
+#include <atomic>
+
 #include "internal/app/app.h"
 #include "internal/appmgr/appmgr.h"
+
 #include "internal/pkg/config/apiconf.h"
+
 #include "third_party/handy/handy/handy.h"
 
 namespace xbrother {
@@ -48,7 +52,7 @@ namespace xbrother {
 				void GetConfigUI(const handy::HttpConnPtr &conn);
 
 			private:
-				bool isStarted;									//api启动标志
+				std::atomic<bool> isStarted;					//api启动标志
 				std::shared_ptr<ApiConf> cfg_;					//api配置
 				std::unique_ptr<handy::MultiBase> api_base_;	//api事件管理器
 				std::unique_ptr<handy::HttpServer> api_server_;	//api服务实例

@@ -40,8 +40,8 @@
 			"maxIdleConnection": 10,
 			"reserveConnection": 5,
 			"getConnectionTimeout": 100,
-			"checkAliveOnGet": true,
-			"checkAliveOnPut": true
+			"checkAliveOnGet": false,
+			"checkAliveOnPut": false
 		}
 	},
 

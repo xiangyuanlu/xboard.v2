@@ -1,5 +1,7 @@
 #include "process_queue_manager.h"
+#include "process_queue_chan.h"
 
+#include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
 
 namespace xbrother {
@@ -13,9 +15,9 @@ namespace xbrother {
 		
 		}
 
-		bool ProcessQueueManager::Init(const std::vector<QueueConf> &processQueuesConf) {
+		bool ProcessQueueManager::Init(std::vector<QueueConf> &processQueuesConf) {
 			for (auto & conf : processQueuesConf) {
-				nameToQueueConf[conf.name] = std::make_shared<QueueConf>(&conf);
+				nameToQueueConf[conf.name] = &conf;
 				nameToQueues_[conf.name] = std::vector<std::shared_ptr<IQueue>>();
 			}
 

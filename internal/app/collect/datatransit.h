@@ -5,6 +5,8 @@
 #include "pkg/boarddef/platform.h"
 
 #include "internal/pkg/config/agentsconf.h"
+#include "internal/pkg/config/collectconf.h"
+#include "internal/app/grpc/grpc_cli.h"
 
 #include "third_party/libgo/libgo/coroutine.h"
 
@@ -55,9 +57,11 @@ namespace xbrother {
 				bool checkAlive(GrpcCli * c);
 
 			private:
-				std::once_flag runOnce_;							//初始化标志
-				DataTransitConf * cfg_;								//中转站配置
-				std::shared_ptr<co::ConnectionPool<GrpcCli>> pool_;	//rpc连接池
+				std::once_flag runOnce_;										//初始化标志
+				DataTransitConf * cfg_;											//中转站配置
+				std::shared_ptr<co::ConnectionPool<GrpcCli>> pool_;				//rpc连接池
+				co::ConnectionPool<GrpcCli>::CheckAlive checkAliveOnGetFunc_;	//获取rpc连接检查函数
+				co::ConnectionPool<GrpcCli>::CheckAlive checkAliveOnPutFunc_;	//归还rpc连接检查函数
 		};
 
 	} // namespace xboard

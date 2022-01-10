@@ -1,12 +1,17 @@
 #include "grpc_cli.h"
 
-#include "pkg/boarddef/spot_value.h"
+#include "internal/pkg/util/valuetrans.h"
+
+#include "pkg/error/error_code.h"
+
+#include "pkg/util/log/log.h"
 
 using grpc::ClientContext;
 using grpc::Status;
 using google::protobuf::Empty;
 using board::PushValueReq;
 using board::ResourceIDs;
+using board::PullValueResp;
 
 namespace xbrother {
 	namespace xboard {
@@ -76,7 +81,8 @@ namespace xbrother {
 		}
 
 		bool GrpcCli::IsAlive() {
-			if (channel_->GetState() == GRPC_CHANNEL_SHUTDOWN) {
+			//获取状态时如果channel是idle不去连接
+			if (channel_->GetState(false) == GRPC_CHANNEL_SHUTDOWN) {
 				return false;
 			}
 			return true;

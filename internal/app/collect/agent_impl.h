@@ -1,14 +1,13 @@
 #pragma once
 
-#include <vector>
-
-#include "pkg/boarddef/agent.h"
+#include "pkg/boarddef/board_info.h"
+#include "pkg/boarddef/platform.h"
 
 namespace xbrother {
 	namespace xboard {
 
 		//Agent接口函数定义
-		typedef int (*INITDRV_FUNC)(IPlateform *);
+		typedef int (*INITDRV_FUNC)(IPlatform *);
 		typedef int (*FREEDRV_FUNC)();
 		typedef int (*ADDBOARD_FUNC)(const BoardInfo &);
 		typedef int (*UPDATEBOARD_FUNC)(const BoardInfo &);
@@ -20,12 +19,12 @@ namespace xbrother {
 		//typedef int (*SETALARM_FUNC)(const std::string &);
 		typedef int (*STARTBOARDCOLLECT_FUNC)(const std::vector<std::string> &);
 		typedef int (*STOPBOARDCOLLECT_FUNC)(const std::vector<std::string> &);
-		typedef int (*TESTCONNECTION_FUNC)(const std::string &, std::list<int> &);
+		typedef int (*TESTCONNECTION_FUNC)(const std::string &, std::vector<int> &);
 		typedef int (*DEBUGCONNECTION_FUNC)(const std::string &, const std::string &, std::string &);
 		typedef int (*ADVANCERPC_FUNC)(const std::string &, const std::string &, const std::string &, std::string &);
 		//typedef int (*SETRESOURCE_FUNC)(const std::string &);
 
-		constexpr static const std::vector<std::string> AgentFuncs = {"InitDrv", "FreeDrv", "AddBoard",
+		static const std::vector<std::string> AgentFuncs = {"InitDrv", "FreeDrv", "AddBoard",
 			"UpdateBoard", "DeleteBoard", "UpdateTemplate", "GetConfigUI", "GetValue", "Control",
 			"StartBoardCollect", "StopBoardCollect", "TestConnection", "DebugConnection", "AdvanceRPC"};
 
@@ -51,7 +50,7 @@ namespace xbrother {
 				int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value);
 				int StartBoardCollect(const std::vector<std::string> &board_ids);
 				int StopBoardCollect(const std::vector<std::string> &board_ids);
-				int TestConnection(const std::string &board_id, std::list<int> &error_codes);
+				int TestConnection(const std::string &board_id, std::vector<int> &error_codes);
 				int DebugConnection(const std::string &board_id, const std::string &debug_id, std::string &logs);
 				int AdvanceRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result);
 

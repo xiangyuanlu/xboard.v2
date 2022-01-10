@@ -9,10 +9,8 @@
 		"level": "info"
 	},
 
-	"minThreadNumber": 0,
-	"maxThreadNumber": 0,
-
 	"api": {
+		"enable": true,
 		"conf": "/xbrother/app/xboard/config/api.json"
 	}
 }

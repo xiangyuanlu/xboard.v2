@@ -1,5 +1,6 @@
 # 指定根目录
-MAINPATH = $(realpath $(PWD)/../../../)
+CURPATH := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+MAINPATH := $(realpath $(CURPATH)/../../../)
 
 # 引用根目录定义
 include $(MAINPATH)/define.mk
@@ -65,10 +66,10 @@ libgrpc_cli.a: grpc_cli.o
 # 生成pb源文件
 .PRECIOUS: %.grpc.pb.cc
 %.grpc.pb.cc: %.proto
-	$(MAINPATH)/$(PROTOCPATH)/$(PROTOC) -I $(PWD) -I $(MAINPATH)/third_party/grpc/third_party/protobuf/src --grpc_out=$(PWD) --plugin=protoc-gen-grpc=$(MAINPATH)/$(GRPC_CPP_PLUGIN_PATH)/$(GRPC_CPP_PLUGIN) $<
+	$(MAINPATH)/$(PROTOCPATH)/$(PROTOC) -I$(CURPATH) -I$(MAINPATH)/third_party/grpc/third_party/protobuf/src --grpc_out=$(CURPATH) --plugin=protoc-gen-grpc=$(MAINPATH)/$(GRPC_CPP_PLUGIN_PATH)/$(GRPC_CPP_PLUGIN) $<
 .PRECIOUS: %.pb.cc
 %.pb.cc: %.proto
-	$(MAINPATH)/$(PROTOCPATH)/$(PROTOC) -I $(PWD) -I $(MAINPATH)/third_party/grpc/third_party/protobuf/src --cpp_out=$(PWD) $<
+	$(MAINPATH)/$(PROTOCPATH)/$(PROTOC) -I$(CURPATH) -I$(MAINPATH)/third_party/grpc/third_party/protobuf/src --cpp_out=$(CURPATH) $<
 
 # 删除目标和可执行文件
 clean: cleansubdirs

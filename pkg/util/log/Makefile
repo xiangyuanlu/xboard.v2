@@ -1,5 +1,6 @@
 # 指定根目录
-MAINPATH = $(PWD)/../../../
+CURPATH := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+MAINPATH := $(realpath $(CURPATH)/../../../)
 
 # 引用根目录定义
 include $(MAINPATH)/define.mk

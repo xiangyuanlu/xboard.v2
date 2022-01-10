@@ -12,17 +12,17 @@ namespace xbrother {
 
 		class IProcessPlugin {
 			public:
-				IProcessPlugin(const std::string &plugin_path, ProcessorConf *cfg) {};
+				IProcessPlugin() {};
 
 				virtual ~IProcessPlugin() {};
 
-				virtual bool Load() = 0;
+				virtual int Load() = 0;
 
-				virtual bool UnLoad() = 0;
+				virtual int UnLoad() = 0;
 
-				virtual bool CreateProcessor(std::shared_ptr<Processor> &processor) = 0;
+				virtual int CreateProcessor(std::shared_ptr<Processor> &processor) = 0;
 
-				virtual const std::string &GetVersion() const = 0;
+				virtual const std::string GetVersion() = 0;
 		};
 
 	} // namespace xboard

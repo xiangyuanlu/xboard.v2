@@ -118,13 +118,8 @@ namespace xbrother {
 			return Status::OK;
 		}
 
-		Status GrpcApp::GetTask(ServerContext* context, const ResourceID* request, TaskInfo* response) {
+		Status GrpcApp::GetTask(ServerContext* context, const ResourceID* request, CommonMsg* response) {
 			appmgr->GetCollectApp()->GetTask(request, response);
-			return Status::OK;
-		}
-
-		Status GrpcApp::GetTaskExport(ServerContext* context, const GetTaskExportReq* request, GetTaskExportResp* response) {
-			appmgr->GetCollectApp()->GetTaskExport(request, response);
 			return Status::OK;
 		}
 
@@ -194,7 +189,7 @@ namespace xbrother {
 		}
 
 		Status GrpcApp::PullValue(ServerContext* context, const ResourceIDs* request, PullValueResp* response) {
-			appmgr->GetCollectApp()->PushValue(request, response);
+			appmgr->GetCollectApp()->PullValue(request, response);
 			return Status::OK;
 		}
 

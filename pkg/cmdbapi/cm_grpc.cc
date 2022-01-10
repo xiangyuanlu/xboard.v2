@@ -50,8 +50,8 @@ namespace xbrother {
 		CMGrpc::CMGrpc() :
 			port_(6500),
 			timeout_(30000),
-			per_count_(1000),
 			retry_times_(3),
+			per_count_(1000),
 			addr_("127.0.0.1"),
 			bis(std::shared_ptr<BoardItems4KE>(new BoardItems4KE))
 		{

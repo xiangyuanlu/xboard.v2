@@ -11,6 +11,8 @@ namespace xbrother {
 	struct ProtocolAction {
 		std::string name;
 		std::vector<std::string> params;
+
+		XPACK(O(name,params));
 	};
 
 	//流程控制

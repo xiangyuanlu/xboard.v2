@@ -89,9 +89,13 @@ message GetValueKEResp {
 //SpotValueKE 测点值、时间、状态
 message SpotValueKE {
 	string resource_id = 1;
-	string real_value = 2;
-	uint64 timestamp = 3;
-	int32 status = 4;
+	oneof real_value {
+		int64 int64Value = 2;
+		double doubleValue = 3;
+		string stringValue = 4;
+	}
+	uint64 timestamp = 5;
+	int32 status = 6;
 }
 
 //GetDebug 结果

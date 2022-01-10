@@ -5,14 +5,15 @@
 #include "http_api_app.h"
 
 #include "internal/appmgr/app_manager.h"
-#include "internal/pkg/error/error_code.h"
+#include "internal/app/grpc/board.grpc.pb.h"
+
+#include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/os/dir.h"
 #include "pkg/util/archive/tar/microtar.h"
 #include "pkg/util/strings/x_split.h"
 
-#include "internal/app/grpc/board.grpc.pb.h"
-#include "google/protobuf/util/json_util.h"
+#include "third_party/grpc/third_party/protobuf/src/google/protobuf/util/json_util.h"
 
 using grpc::Server;
 using grpc::ServerContext;
@@ -28,7 +29,6 @@ using board::GetDebugResp;
 using board::GetSpotResp;
 using board::GetStatusResp;
 using board::TaskInfo;
-using board::GetTaskExportReq;
 using board::GetTaskExportResp;
 using board::GetTaskCommandResp;
 using board::PostValueReq;
@@ -146,6 +146,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::GetTest(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			auto req = conn.getRequest();
 			auto it = req.args.find("resource_id");
@@ -160,7 +167,7 @@ namespace xbrother {
 
 			//调用业务接口
 			TestResp response;
-			int ret = appmgr->GetCollectApp()->GetTest(&request, &response);
+			int ret = app->GetTest(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -175,6 +182,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::GetValue(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			auto req = conn.getRequest();
 			auto it = req.args.find("resource_id");
@@ -189,7 +203,7 @@ namespace xbrother {
 
 			//调用业务接口
 			GetValueResp response;
-			int ret = appmgr->GetCollectApp()->GetValue(&request, &response);
+			int ret = app->GetValue(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -214,6 +228,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::GetValueKE(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			auto req = conn.getRequest();
 			auto it = req.args.find("resource_id");
@@ -228,7 +249,7 @@ namespace xbrother {
 
 			//调用业务接口
 			GetValueKEResp response;
-			int ret = appmgr->GetCollectApp()->GetValueKE(&request, &response);
+			int ret = app->GetValueKE(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -253,6 +274,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::GetDebug(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			auto req = conn.getRequest();
 			auto it = req.args.find("resource_id");
@@ -275,7 +303,7 @@ namespace xbrother {
 
 			//调用业务接口
 			GetDebugResp response;
-			int ret = appmgr->GetCollectApp()->GetDebug(&request, &response);
+			int ret = app->GetDebug(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -290,6 +318,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::GetSpot(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			auto req = conn.getRequest();
 			auto it = req.args.find("resource_id");
@@ -304,7 +339,7 @@ namespace xbrother {
 
 			//调用业务接口
 			GetSpotResp response;
-			int ret = appmgr->GetCollectApp()->GetSpot(&request, &response);
+			int ret = app->GetSpot(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -319,6 +354,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::GetStatus(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			auto req = conn.getRequest();
 			auto it = req.args.find("resource_id");
@@ -337,7 +379,7 @@ namespace xbrother {
 
 			//调用业务接口
 			GetStatusResp response;
-			int ret = appmgr->GetCollectApp()->GetStatus(&request, &response);
+			int ret = app->GetStatus(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -352,6 +394,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::DelDevice(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			auto req = conn.getRequest();
 			auto it = req.args.find("resource_id");
@@ -370,7 +419,7 @@ namespace xbrother {
 
 			//调用业务接口
 			Empty response;
-			int ret = appmgr->GetCollectApp()->DelDevice(&request, &response);
+			int ret = app->DelDevice(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -385,6 +434,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::GetTask(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			auto req = conn.getRequest();
 			auto it = req.args.find("resource_id");
@@ -399,7 +455,7 @@ namespace xbrother {
 
 			//调用业务接口
 			CommonMsg response;
-			int ret = appmgr->GetCollectApp()->GetTask(&request, &response);
+			int ret = app->GetTask(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -522,6 +578,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::GetTaskCommand(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			auto req = conn.getRequest();
 			auto it = req.args.find("resource_id");
@@ -536,7 +599,7 @@ namespace xbrother {
 
 			//调用业务接口
 			GetTaskCommandResp response;
-			int ret = appmgr->GetCollectApp()->GetTaskCommand(&request, &response);
+			int ret = app->GetTaskCommand(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -551,6 +614,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::PostValue(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			PostValueReq request;
 			auto body = conn.getRequest().getBody();
@@ -562,7 +632,7 @@ namespace xbrother {
 
 			//调用业务接口
 			PostValueResp response;
-			int ret = appmgr->GetCollectApp()->PostValue(&request, &response);
+			int ret = app->PostValue(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -577,6 +647,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::PostValueKE(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			PostValueReq request;
 			auto body = conn.getRequest().getBody();
@@ -588,7 +665,7 @@ namespace xbrother {
 
 			//调用业务接口
 			PostValueKEResp response;
-			int ret = appmgr->GetCollectApp()->PostValueKE(&request, &response);
+			int ret = app->PostValueKE(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -603,6 +680,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::PostStatus(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			PostStatusReq request;
 			auto body = conn.getRequest().getBody();
@@ -614,7 +698,7 @@ namespace xbrother {
 
 			//调用业务接口
 			Empty response;
-			int ret = appmgr->GetCollectApp()->PostStatus(&request, &response);
+			int ret = app->PostStatus(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -629,18 +713,25 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::PostControl(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			PostControlReq request;
 			auto body = conn.getRequest().getBody();
 			JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
-			if (request.resource_id().empty() || request.value().empty()) {
+			if (request.resource_id().empty()) {
 				sendERROR(conn, PARAMS_ERROR, "");
 				return;
 			}
 
 			//调用业务接口
 			Empty response;
-			int ret = appmgr->GetCollectApp()->PostControl(&request, &response);
+			int ret = app->PostControl(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -655,6 +746,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::PostDevice(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			ResourceIDs request;
 			auto body = conn.getRequest().getBody();
@@ -666,7 +764,7 @@ namespace xbrother {
 
 			//调用业务接口
 			Empty response;
-			int ret = appmgr->GetCollectApp()->PostDevice(&request, &response);
+			int ret = app->PostDevice(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -681,6 +779,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::PostTask(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			TaskInfo request;
 			auto body = conn.getRequest().getBody();
@@ -710,7 +815,7 @@ namespace xbrother {
 
 			//调用业务接口
 			Empty response;
-			int ret = appmgr->GetCollectApp()->PostTask(&request, &response);
+			int ret = app->PostTask(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -725,6 +830,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::PostDriverSetting(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			PostDriverSettingReq request;
 			auto body = conn.getRequest().getBody();
@@ -736,7 +848,7 @@ namespace xbrother {
 
 			//调用业务接口
 			PostDriverSettingResp response;
-			int ret = appmgr->GetCollectApp()->PostDriverSetting(&request, &response);
+			int ret = app->PostDriverSetting(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -751,6 +863,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::PostDriverDebug(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			PostDriverDebugReq request;
 			auto body = conn.getRequest().getBody();
@@ -762,7 +881,7 @@ namespace xbrother {
 
 			//调用业务接口
 			Empty response;
-			int ret = appmgr->GetCollectApp()->PostDriverDebug(&request, &response);
+			int ret = app->PostDriverDebug(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -777,6 +896,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::GetDriverDebug(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			auto req = conn.getRequest();
 			auto it = req.args.find("debug_id");
@@ -792,7 +918,7 @@ namespace xbrother {
 
 			//调用业务接口
 			GetDriverDebugResp response;
-			int ret = appmgr->GetCollectApp()->GetDriverDebug(&request, &response);
+			int ret = app->GetDriverDebug(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -807,6 +933,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::PostDevicePrivate(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			PostDevicePrivateReq request;
 			auto body = conn.getRequest().getBody();
@@ -818,7 +951,7 @@ namespace xbrother {
 
 			//调用业务接口
 			CommonMsg response;
-			int ret = appmgr->GetCollectApp()->PostDevicePrivate(&request, &response);
+			int ret = app->PostDevicePrivate(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {
@@ -831,6 +964,13 @@ namespace xbrother {
 		}
 
 		void HttpApiApp::GetConfigUI(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = appmgr->GetCollectApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
 			//检查HTTP请求合法性
 			auto req = conn.getRequest();
 
@@ -839,7 +979,7 @@ namespace xbrother {
 
 			//调用业务接口
 			CommonMsg response;
-			int ret = appmgr->GetCollectApp()->GetConfigUI(&request, &response);
+			int ret = app->GetConfigUI(&request, &response);
 
 			//失败则回复失败
 			if (ret != SUCCESS_X) {

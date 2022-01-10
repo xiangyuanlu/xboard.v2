@@ -1,5 +1,11 @@
 #pragma once
 
+#include "process_plugin.h"
+
+#include "internal/pkg/config/processorsconf.h"
+
+#include "third_party/libgo/libgo/coroutine.h"
+
 namespace xbrother {
 	namespace xboard {
 
@@ -17,7 +23,7 @@ namespace xbrother {
 				//根据处理器名创建处理器
 				//--processorName处理器名称
 				//--processor返回的处理器
-				bool CreateProcessor(const std::string &processorName, std::shared_ptr<Processor> &processor);
+				int CreateProcessor(const std::string &processorName, std::shared_ptr<Processor> &processor);
 		
 				//根据处理器名找到对应的处理器配置
 				//--processorName处理器名称
@@ -28,13 +34,13 @@ namespace xbrother {
 
 			private:
 				std::shared_ptr<ProcessorsConf> cfg_;												//处理器配置
-				std::unordered_map<std::string, int> agentToAgentsConfIndex;						//处理器名与处理器配置索引映射
+				std::unordered_map<std::string, int> processToProcessorConfIndex;					//处理器名与处理器配置索引映射
 				std::string plugin_path_;															//插件路径
 				std::unordered_map<std::string, std::shared_ptr<IProcessPlugin>> processToPlugin_;	//处理器名与插件映射
 				co_mutex processToPluginLock_;														//上面映射互斥锁
 
 				//根据处理器名初始化并加载处理器插件
-				bool initPlugin(const std::string &processorName, std::shared_ptr<IProcessPlugin> &plugin);
+				int initPlugin(const std::string &processorName, std::shared_ptr<IProcessPlugin> &plugin);
 		};
 
 	} //xboard

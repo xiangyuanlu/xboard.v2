@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+
 #include "internal/appmgr/appmgr.h"
 
 namespace xbrother {

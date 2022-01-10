@@ -1,5 +1,6 @@
 # 指定根目录
-MAINPATH = $(PWD)/../../
+CURPATH := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+MAINPATH := $(realpath $(CURPATH)/../../)
 
 # 引用根目录定义
 include $(MAINPATH)/define.mk
@@ -33,7 +34,7 @@ INC = -I$(MAINPATH) -I$(MAINPATH)/third_party/grpc/third_party/protobuf/src -I$(
 LIB = -L$(MAINPATH)
 
 # 目标结果
-TARGET = libcmdbapi.a
+TARGET = libcmdbapi_pkg.a
 
 # 伪目标
 .PHONY: all clean
@@ -61,10 +62,10 @@ $(TARGET): xcmdb.pb.o xcmdb.grpc.pb.o $(OBJS)
 # 生成pb源文件
 .PRECIOUS: %.grpc.pb.cc
 %.grpc.pb.cc: %.proto
-	$(MAINPATH)/$(PROTOCPATH)/$(PROTOC) -I $(PWD) --grpc_out=$(PWD) --plugin=protoc-gen-grpc=$(MAINPATH)/$(GRPC_CPP_PLUGIN_PATH)/$(GRPC_CPP_PLUGIN) $<
+	$(MAINPATH)/$(PROTOCPATH)/$(PROTOC) -I$(CURPATH) --grpc_out=$(CURPATH) --plugin=protoc-gen-grpc=$(MAINPATH)/$(GRPC_CPP_PLUGIN_PATH)/$(GRPC_CPP_PLUGIN) $<
 .PRECIOUS: %.pb.cc
 %.pb.cc: %.proto
-	$(MAINPATH)/$(PROTOCPATH)/$(PROTOC) -I $(PWD) --cpp_out=$(PWD) $<
+	$(MAINPATH)/$(PROTOCPATH)/$(PROTOC) -I$(CURPATH) --cpp_out=$(CURPATH) $<
 
 # 删除目标和可执行文件
 clean:

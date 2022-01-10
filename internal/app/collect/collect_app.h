@@ -2,16 +2,17 @@
 
 #include <memory>
 #include <string>
+#include <atomic>
+
+#include "agent_impl.h"
+#include "agent_plugin_manager.h"
 
 #include "internal/app/app.h"
 #include "internal/appmgr/appmgr.h"
-#include "internal/pkg/config/collectconf.h"
 #include "internal/app/grpc/board.grpc.pb.h"
-#include "internal/app/collect/drivers/agent.h"
 
-#include "third_party/libgo/libgo/coroutine.h"
-
-#include "agent_plugin_manager.h"
+#include "internal/pkg/config/collectconf.h"
+#include "internal/pkg/broker/broker.h"
 
 #include "pkg/cmdbapi/resource.h"
 
@@ -45,6 +46,7 @@ using board::GetDriverDebugResp;
 using board::PostDevicePrivateReq;
 using board::CommonMsg;
 using board::PushValueReq;
+using board::PullValueResp;
 
 namespace xbrother {
 	namespace xboard {
@@ -78,7 +80,6 @@ namespace xbrother {
 				int GetStatus(const ResourceIDs* request, GetStatusResp* response);
 				int DelDevice(const ResourceIDs* request, Empty* response);
 				int GetTask(const ResourceID* request, CommonMsg* response);
-				int GetTaskExport(const GetTaskExportReq* request, GetTaskExportResp* response);
 				int GetTaskCommand(const ResourceID* request, GetTaskCommandResp* response);
 				int PostValue(const PostValueReq* request, PostValueResp* response);
 				int PostValueKE(const PostValueReq* request, PostValueKEResp* response);
@@ -94,53 +95,21 @@ namespace xbrother {
 				int PushValue(const PushValueReq* request, Empty* response);
 				int PullValue(const ResourceIDs* request, PullValueResp* response);
 
-
-				//int getTest(const std::map<std::string, std::string> &args, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int getValue(const std::map<std::string, std::string> &args, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int postValue(const Poco::JSON::Object &req_json, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int getValueKE(const std::map<std::string, std::string> &args, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int postValueKE(const Poco::JSON::Object &req_json, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int getDebug(const std::map<std::string, std::string> &args, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int getSpot(const std::map<std::string, std::string> &args, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int getStatus(const std::map<std::string, std::string> &args, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int postStatus(const Poco::JSON::Object &req_json, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int postControl(const Poco::JSON::Object &req_json, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int postDevice(const Poco::JSON::Object &req_json, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int deleteDevice(const std::map<std::string, std::string> &args, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int getTask(const std::map<std::string, std::string> &args, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int getTaskExport(const std::map<std::string, std::string> &args, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int postTask(const Poco::JSON::Object &req_json, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int getTaskCommand(const std::map<std::string, std::string> &args, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int postDriverSetting(const Poco::JSON::Object &req_json, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int postDriverDebug(const Poco::JSON::Object &req_json, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int getDriverDebug(const std::map<std::string, std::string> &args, Poco::JSON::Object &resp_json, std::string &err_msg);
-
-				//int postDevicePrivate(const Poco::JSON::Object &req_json, Poco::JSON::Object &resp_json, std::string &err_msg);
-
 			private:
 				//添加设备的具体实现
-				bool addBoard(const std::shared_ptr<resource::IBoardItem> &board);
+				int addBoard(const std::shared_ptr<resource::IBoardItem> &board);
 
 				//更新设备的具体实现
 				int updateBoard(const std::string &resID, std::shared_ptr<Agent> agent = nullptr);
+
+				//从IBoardItem构建出完整的Agent内部结构BoardInfo，并返回采集代理名
+				int constructBoardInfo(const std::shared_ptr<resource::IBoardItem> &boardIn, BoardInfo &boardOut, std::string &agentName, AgentConf * &conf);
+
+				//创建采集代理
+				int createAgent(const std::string &agentName, std::shared_ptr<Agent> &agent);
+
+				//初始化采集代理
+				int initAgent(const std::string &path, const std::string &agentName, const std::shared_ptr<Agent> &agent);
 
 				//根据测点ID定位采集代理
 				std::shared_ptr<Agent> findAgentByResourceID(const std::string &resourceID);
@@ -149,10 +118,10 @@ namespace xbrother {
 				std::string findNameByAgent(const std::shared_ptr<Agent> &agent);
 
 				//按Agent对测点ID分组
-				int groupResourceIDsByAgent(const ResourceIDs *ids, std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> &agentToResIDs);
+				int groupResourceIDsByAgent(const std::vector<std::string> &ids, std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> &agentToResIDs);
 
 			private:
-				bool isStarted;															//服务启动标志
+				std::atomic<bool> isStarted;											//服务启动标志
 				std::shared_ptr<CollectConf> cfg_;										//服务配置
 				bool isV3_;																//KE版本号
 				AgentPluginManager * pluginMgr_;										//采集插件管理器

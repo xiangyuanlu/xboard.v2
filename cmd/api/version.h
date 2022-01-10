@@ -7,7 +7,7 @@ namespace xbrother {
 	namespace xboard {
 
 		const std::string kName = "api";
-		const std::string kVersion = "1.4.2";
+		const std::string kVersion = "0.0.1";
 
 	} // namespace xboard
 } //namespace xbrother

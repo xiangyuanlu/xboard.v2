@@ -35,7 +35,7 @@ namespace xbrother {
 			boardInfo.protocol = it->second;
 			boardInfo.protocol_param = board->GetProtocol();
 			boardInfo.transfer_param = board->GetTransfer();
-			boardInfo.rule = atoi(it2->second.c_str());
+			boardInfo.rule = (InterruptRule)atoi(it2->second.c_str());
 			boardInfo.interrupt_rule_param = board->GetStatusRule();
 
 			return SUCCESS_X;

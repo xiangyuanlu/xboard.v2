@@ -1,5 +1,6 @@
 # 指定根目录
-MAINPATH = $(realpath $(PWD)/../../../)
+CURPATH := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+MAINPATH := $(realpath $(CURPATH)/../../../)
 
 # 引用根目录定义
 include $(MAINPATH)/define.mk
@@ -33,7 +34,7 @@ INC = -I$(MAINPATH)
 LIB = -L$(MAINPATH)
 
 # 目标结果
-TARGET = libvaluetrans_pkg.a
+TARGET = libutil_internal_pkg.a
 
 # 伪目标
 .PHONY: all clean

@@ -8,8 +8,11 @@
 #include <string>
 
 namespace xbrother {
-namespace transfer {
-  std::string kTransferVersion = "1.0.0";
-} // namespace transfer
+	namespace transfer {
+
+		std::string kTransferVersion = "1.0.0";
+
+	} // namespace transfer
 } // namespace xbrother
+
 #endif //ACTIONS_VERSION_H

@@ -84,6 +84,8 @@ namespace xbrother {
 	struct ProcessQueueConf {
 		std::string pushValueQueue;		//推送测点的队列名
 		std::string pushEventQueue;		//推送事件的队列名
+
+		XPACK(O(pushValueQueue,pushEventQueue));
 	};
 
 	//采集服务配置，对应collect.json

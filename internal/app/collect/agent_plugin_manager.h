@@ -1,13 +1,10 @@
 #pragma once
 
-#include <string>
-#include <memory>
 #include <unordered_map>
 
-#include "internal/pkg/config/agentsconf.h"
-
 #include "agent_plugin.h"
-#include "agent_impl.h"
+
+#include "third_party/libgo/libgo/coroutine.h"
 
 namespace xbrother {
 	namespace xboard {
@@ -26,12 +23,12 @@ namespace xbrother {
 				//根据采集代理名创建采集代理
 				//--agentName采集代理名称
 				//--agent返回的采集代理
-				bool CreateAgent(const std::string &agentName, std::shared_ptr<Agent> &agent);
+				int CreateAgent(const std::string &agentName, std::shared_ptr<Agent> &agent);
 
 				//根据协议找到采集代理名
 				//--protocolName协议名称
 				//--agentName采集代理名称
-				bool GetAgentName(const std::string &protocolName, std::string &agentName);
+				int GetAgentName(const std::string &protocolName, std::string &agentName);
 
 				//根据采集代理名找到对应的采集代理配置
 				//--agentName采集代理名称
@@ -47,7 +44,7 @@ namespace xbrother {
 				co_mutex protoToAgentLock_, agentToPluginLock_;									//上面两个映射互斥锁
 
 				//根据采集代理名初始化并加载采集代理插件
-				bool initPlugin(const std::string &agentName, std::shared_ptr<IAgentPlugin> &plugin);
+				int initPlugin(const std::string &agentName, std::shared_ptr<IAgentPlugin> &plugin);
 		};
 
 	} // namespace xboard

@@ -4,10 +4,12 @@
 
 #include "pkg/util/log/log.h"
 
+#include "pkg/error/error_code.h"
+
 namespace xbrother {
 	namespace xboard {
 
-		ProcessApp::ProcessApp() : {
+		ProcessApp::ProcessApp() {
 			isStarted = false;
 			cfg_ = nullptr;
 			pluginMgr_ = new ProcessPluginManager;

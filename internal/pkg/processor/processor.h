@@ -1,7 +1,5 @@
 #pragma once
 
-#include <string>
-
 #include "internal/pkg/broker/broker.h"
 
 #ifdef __cplusplus
@@ -18,7 +16,7 @@ extern "C"
 	//处理器处理数据，单进单出
 	//--data要处理的数据（可修改）
 	//--broker产生新数据通过broker转发
-	int Process(std::string &data, const std::shared_ptr<IBroker> &broker);
+	int Process(std::string &data, const IBroker *broker);
 
 #ifdef __cplusplus
 }

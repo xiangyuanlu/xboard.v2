@@ -1,6 +1,5 @@
 #pragma once
 
-#include <string>
 #include <memory>
 
 #include "internal/pkg/config/agentsconf.h"
@@ -12,17 +11,17 @@ namespace xbrother {
 
 		class IAgentPlugin {
 			public:
-				IAgentPlugin(const std::string &plugin_path, AgentConf *cfg) {};
+				IAgentPlugin() {};
 
 				virtual ~IAgentPlugin() {};
 
-				virtual bool Load() = 0;
+				virtual int Load() = 0;
 
-				virtual bool UnLoad() = 0;
+				virtual int UnLoad() = 0;
 
-				virtual bool CreateAgent(std::shared_ptr<Agent> &agent) = 0;
+				virtual int CreateAgent(std::shared_ptr<Agent> &agent) = 0;
 
-				virtual const std::string &GetVersion() const = 0;
+				virtual const std::string GetVersion() = 0;
 		};
 
 	} // namespace xboard

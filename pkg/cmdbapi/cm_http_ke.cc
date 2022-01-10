@@ -8,8 +8,8 @@ namespace xbrother {
 		CMHttpKE::CMHttpKE() :
 			port_(6211),
 			timeout_(30000),
-			per_count_(1000),
 			retry_times_(3),
+			per_count_(1000),
 			addr_("127.0.0.1"),
 			list_uri_("/api/v3/link/board/list"),
 			info_uri_("/api/v3/link/board"),

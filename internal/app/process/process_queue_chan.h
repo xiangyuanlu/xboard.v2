@@ -1,17 +1,21 @@
 #pragma once
 
-#include <string>
+#include <memory>
 
 #include "internal/pkg/queue/queue.h"
+
+#include "third_party/libgo/libgo/coroutine.h"
 
 namespace xbrother {
 	namespace xboard {
 
 		class ProcessQueueByChan : public IQueue {
 			public:
-				ProcessQueueByChan(int capacity);
+				ProcessQueueByChan();
 
 				~ProcessQueueByChan();
+
+				ProcessQueueByChan(int capacity);
 
 				bool Push(std::string &data) override;
 

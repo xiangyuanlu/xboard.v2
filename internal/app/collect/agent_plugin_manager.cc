@@ -1,19 +1,21 @@
 #include "agent_plugin_manager.h"
+#include "so_agent_plugin.h"
 
 #include <dlfcn.h>
 
 #include "pkg/util/log/log.h"
+#include "pkg/error/error_code.h"
 
 #include "internal/pkg/config/protocolconf.h"
 
 namespace xbrother {
 	namespace xboard {
 
-		AgentPluginManager::PluginManager() {
+		AgentPluginManager::AgentPluginManager() {
 
 		}
 
-		AgentPluginManager::~PluginManager() {
+		AgentPluginManager::~AgentPluginManager() {
 			//卸载采集代理插件
 			agentToPluginLock_.lock();
 			for (auto & ap : agentToPlugin_) {
@@ -30,9 +32,10 @@ namespace xbrother {
 			xpack::json::decode_file(agentsConfFile, *cfg_);
 
 			//从agents配置文件构建协议与采集代理名映射
-			for (auto i = cfg_->agents.begin(), index = 0; i != cfg_->agents.end(); i++, index++) {
+			int index = 0;
+			for (auto i = cfg_->agents.begin(); i != cfg_->agents.end(); i++) {
 				if (i->name.empty()) continue;
-				agentToAgentsConfIndex[i->name] = index;
+				agentToAgentsConfIndex[i->name] = index++;
 				for (auto j = i->protocols.begin(); j != i->protocols.end(); j++) {
 					protoToAgentLock_.lock();
 					protoToAgent_[*j] = i->name;
@@ -45,7 +48,7 @@ namespace xbrother {
 			return true;
 		}
 
-		bool AgentPluginManager::CreateAgent(const std::string &agentName, std::shared_ptr<Agent> &agent) {
+		int AgentPluginManager::CreateAgent(const std::string &agentName, std::shared_ptr<Agent> &agent) {
 			//根据采集代理名查找采集插件
 			bool findPlugin = false;
 			std::shared_ptr<IAgentPlugin> plugin;
@@ -58,35 +61,37 @@ namespace xbrother {
 			agentToPluginLock_.unlock();
 
 			//如果没找到，则初始化采集插件
+			int ret = 0;
 			if (!findPlugin) {
-				if (initPlugin(agentName, plugin)) {
-					agentToPluginLock_.lock();
-					agentToPlugin_[agentName] = plugin;
-					agentToPluginLock_.unlock();
-				} else {
-					Error("CreateAgent initPlugin {} failed", agentName);
-					return false;
+				ret = initPlugin(agentName, plugin);
+				if (ret != SUCCESS_X) {
+					Error("initPlugin agentName:{} failed:{}", agentName, getErrMsg(ret));
+					return ret;
 				}
+
+				agentToPluginLock_.lock();
+				agentToPlugin_[agentName] = plugin;
+				agentToPluginLock_.unlock();
 			}
 
 			//检查采集插件是否为空
 			if (plugin == nullptr) {
-				Error("CreateAgent {} plugin is null", agentName);
-				return false;
+				Error("agentName:{} plugin is null", agentName);
+				return NOT_EXIST_ERROR;
 			}
 
 			//创建采集代理
 			return plugin->CreateAgent(agent);
 		}
 
-		bool AgentPluginManager::GetAgentName(const std::string &protocolName, std::string &agentName) {
+		int AgentPluginManager::GetAgentName(const std::string &protocolName, std::string &agentName) {
 			//查找协议与采集代理名映射，找到则返回
 			{
 				std::lock_guard<co_mutex> lock(protoToAgentLock_);
 				auto it = protoToAgent_.find(protocolName);
 				if (it != protoToAgent_.end()) {
 					agentName = it->second;
-					return true;
+					return SUCCESS_X;
 				}
 			}
 
@@ -96,14 +101,14 @@ namespace xbrother {
 			xpack::json::decode_file(protocolFile, *cfg);
 
 			//返回采集代理名
-			if (cfg->agent.empty()) return false;
+			if (cfg->agent.empty()) return FORMAT_ERROR;
 			agentName = cfg->agent;
 
 			//更新协议与采集代理名映射
-			protoToAgentLock_.lock()
+			protoToAgentLock_.lock();
 			protoToAgent_[protocolName] = agentName;
-			protoToAgentLock_.unlock()
-			return true;
+			protoToAgentLock_.unlock();
+			return SUCCESS_X;
 		}
 
 		AgentConf * AgentPluginManager::GetAgentConf(const std::string &agentName) {
@@ -114,28 +119,30 @@ namespace xbrother {
 			return &(cfg_->agents[it->second]);
 		}
 
-		bool AgentPluginManager::initPlugin(const std::string &agentName, std::shared_ptr<IAgentPlugin> &plugin) {
+		int AgentPluginManager::initPlugin(const std::string &agentName, std::shared_ptr<IAgentPlugin> &plugin) {
 			//定位采集代理配置
-			AgentConf * conf = GetAgentConf(agentName)
+			AgentConf * conf = GetAgentConf(agentName);
 			if (conf == nullptr) {
-				Error("initPlugin cannot find AgentConf of {}", agentName);
-				return false;
+				Error("cannot find AgentConf of {}", agentName);
+				return NOT_EXIST_ERROR;
 			}
 
 			//初始化并加载采集代理插件，传入插件路径及插件配置
-			plugin = std::make_shared<IAgentPlugin>(plugin_path_, conf);
-			if (!plugin->Load()) {
-				Error("initPlugin Load plugin {} {} failed", plugin_path_, agentName);
-				rerurn false;
+			plugin = std::make_shared<SoAgentPlugin>(plugin_path_, conf);
+			int ret = plugin->Load();
+			if (ret != SUCCESS_X) {
+				Error("Load plugin pluginPath:{} agentName:{} failed:{}",
+						plugin_path_, agentName, getErrMsg(ret));
+				return ret;
 			}
 
 			//检查采集代理插件版本号
-			if (plugin->getVersion() != cfg_->agents[it->second].version) {
-				Warn("plugin({}) version is inconisitent(given {} read {})",
-						cfg_->agents[it->second].plugin, cfg_->agents[it->second].version, plugin->getVersion());
-			}
+			//if (plugin->getVersion() != cfg_->agents[it->second].version) {
+			//	Warn("plugin({}) version is inconisitent(given {} read {})",
+			//			cfg_->agents[it->second].plugin, cfg_->agents[it->second].version, plugin->getVersion());
+			//}
 
-			return true;
+			return SUCCESS_X;
 		}
 
 	} // namespace xboard

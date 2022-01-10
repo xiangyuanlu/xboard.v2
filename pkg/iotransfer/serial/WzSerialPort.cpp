@@ -393,7 +393,7 @@ namespace xbrother{
             int rc;
             do {
                 rc = ::poll(&pollBuf, 1, timeout);
-            } while (rc < 0 & errno == EINTR);
+            } while (rc < 0 && errno == EINTR);
             if(rc==0){
                 if (mode & WzSerialPort::SELECT_READ){
                     Debugf("########## read poll time out :%d",timeout_);

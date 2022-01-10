@@ -1,6 +1,6 @@
 #include "agent_impl.h"
 
-#include "internal/pkg/error/error_code.h"
+#include "pkg/error/error_code.h"
 
 namespace xbrother {
 	namespace xboard {
@@ -114,7 +114,7 @@ namespace xbrother {
 			return StopBoardCollect_Handle_(board_ids);
 		}
 
-		int Agent::TestConnection(const std::string &board_id, std::list<int> &error_codes) {
+		int Agent::TestConnection(const std::string &board_id, std::vector<int> &error_codes) {
 			if (!TestConnection_Handle_) {
 				return NOT_EXIST_ERROR;
 			}

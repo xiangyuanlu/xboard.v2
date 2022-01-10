@@ -2,13 +2,16 @@
 #include <signal.h>
 #include <memory>
 
-#include "third_party/cmdline/cmdline.h"
+#include "version.h"
+
+#include "internal/pkg/config/xboardconf.h"
+#include "internal/appmgr/app_manager.h"
 
 #include "pkg/util/log/log.h"
-#include "internal/pkg/config/xboardconf.h"
 
-#include "version.h"
-#include "internal/appmgr/app_manager.h"
+#include "third_party/cmdline/cmdline.h"
+
+std::shared_ptr<xbrother::xboard::AppManager> kAppMgr;
 
 int main(int argc, char *argv[]) {
 	//命令行参数，支持配置文件和版本号
@@ -33,12 +36,12 @@ int main(int argc, char *argv[]) {
 	xpack::json::decode_file(conffile, *cfg);
 
 	//初始化日志
-	log::getLog().installLog(cfg->logger.dir, cfg->logger.run, cfg->logger.debug,
-			cfg->logger.count, cfg->logger.size, cfg->logger.unit, cfg->logger.level, kName);
+	xbrother::log::getLog().installLog(cfg->logger.dir, cfg->logger.run, cfg->logger.debug,
+			cfg->logger.count, cfg->logger.size, cfg->logger.unit, cfg->logger.level, xbrother::xboard::kName);
 
 	//App初始化
-	Info("{} start", kName);
-	std::shared_ptr<xbrother::xboard::AppManager> kAppMgr = std::make_shared<xbrother::xboard::AppManager>();
+	Info("{} start", xbrother::xboard::kName);
+	kAppMgr = std::make_shared<xbrother::xboard::AppManager>();
 	if (!kAppMgr->Init(cfg)) {
 		Error("AppManager init failed");
 		return -1;
@@ -50,7 +53,7 @@ int main(int argc, char *argv[]) {
 		if (!kAppMgr->Stop()) {
 			Error("AppManager stop failed");
 		}
-		Warn("{} stopped", kName);
+		Warn("{} stopped", xbrother::xboard::kName);
 	});
 
 	//App启动
@@ -59,7 +62,7 @@ int main(int argc, char *argv[]) {
 		return -1;
 	}
 
-	Warn("{} end", kName);
+	Warn("{} end", xbrother::xboard::kName);
 
 	return 0;
 }

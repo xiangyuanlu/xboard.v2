@@ -1,9 +1,7 @@
 #include "datatransit.h"
 
-#include "internal/pkg/error/error_code.h"
-#include "internal/app/grpc/grpc_cli.h"
-
 #include "pkg/util/log/log.h"
+#include "pkg/error/error_code.h"
 
 namespace xbrother {
 	namespace xboard {
@@ -29,7 +27,7 @@ namespace xbrother {
 
 		bool DataTransitLocal::PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) {
 			//回调平台接口
-			return pl_->PullValue(ids, svs);
+			return collector_->PullValue(ids, svs);
 		}
 
 		DataTransitRemote::DataTransitRemote() {
@@ -41,15 +39,17 @@ namespace xbrother {
 		}
 
 		void DataTransitRemote::Init(IPlatform * pl, DataTransitConf * dtConf) {
-			//创建rpc连接池
-			std::call_once(runOnce_, [=] {
+			//准备参数并创建rpc连接池
+			std::call_once(runOnce_, [&] {
 					cfg_ = dtConf;
 					pool_ = std::make_shared<co::ConnectionPool<GrpcCli>>(
-							[] { return new GrpcCli(cfg_->remote.ip, cfg_->remote.port); },
-							NULL,
+							[=] { return new GrpcCli(cfg_->remote.ip, cfg_->remote.port); },
+							nullptr,
 							cfg_->remote.maxConnection,
 							cfg_->remote.maxIdleConnection);
 					pool_->Reserve(cfg_->remote.reserveConnection);
+					if (cfg_->remote.checkAliveOnGet) checkAliveOnGetFunc_ = std::bind(&DataTransitRemote::checkAlive, this, std::placeholders::_1);
+					if (cfg_->remote.checkAliveOnPut) checkAliveOnPutFunc_ = std::bind(&DataTransitRemote::checkAlive, this, std::placeholders::_1);
 					});
 		}
 
@@ -62,8 +62,7 @@ namespace xbrother {
 			//获取一个连接，等待一段时间，如果没有可用则返回空指针
 			auto connPtr = pool_->Get(
 					std::chrono::milliseconds(cfg_->remote.getConnectionTimeout),
-					cfg_->remote.checkAliveOnGet ? checkAlive : NULL,
-					cfg_->remote.checkAliveOnPut ? checkAlive : NULL);
+					checkAliveOnGetFunc_, checkAliveOnPutFunc_);
 			if (connPtr == nullptr) {
 				Error("get conncetion failed:{}", getErrMsg(DATATRANSIT_RPC_FULL_ERROR));
 				return false;
@@ -71,7 +70,7 @@ namespace xbrother {
 
 			//主动归还连接
 			co_defer [&] {
-				connPtr->reset();
+				connPtr.reset();
 			};
 
 			//向rpc服务器推送测点数据
@@ -92,8 +91,7 @@ namespace xbrother {
 			//获取一个连接，等待一段时间，如果没有可用则返回空指针
 			auto connPtr = pool_->Get(
 					std::chrono::milliseconds(cfg_->remote.getConnectionTimeout),
-					cfg_->remote.checkAliveOnGet ? checkAlive : NULL,
-					cfg_->remote.checkAliveOnPut ? checkAlive : NULL);
+					checkAliveOnGetFunc_, checkAliveOnPutFunc_);
 			if (connPtr == nullptr) {
 				Error("get conncetion failed:{}", getErrMsg(DATATRANSIT_RPC_FULL_ERROR));
 				return false;
@@ -101,7 +99,7 @@ namespace xbrother {
 
 			//主动归还连接
 			co_defer [&] {
-				connPtr->reset();
+				connPtr.reset();
 			};
 
 			//向rpc服务器拉取测点数据

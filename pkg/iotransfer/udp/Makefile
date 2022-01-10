@@ -1,5 +1,6 @@
 # 指定根目录
-MAINPATH = $(realpath $(PWD)/../../../)
+CURPATH := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+MAINPATH := $(realpath $(CURPATH)/../../../)
 
 # 引用根目录定义
 include $(MAINPATH)/define.mk
@@ -39,7 +40,7 @@ TARGET = libiotransfer_udp.a
 .PHONY: all clean
 
 # 生成目标结果
-all: $(TARGET) subdirs
+all: $(TARGET) 
 
 # 遍历子目录执行make
 subdirs:
@@ -59,7 +60,7 @@ $(TARGET): $(OBJS)
 	$(CC) -c $^ $(INC) $(CFLAGS)
 
 # 删除目标和可执行文件
-clean: cleansubdirs
+clean: 
 	rm -f $(OBJS) $(TARGET)
 
 # 遍历子目录执行make clean

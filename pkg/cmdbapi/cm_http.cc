@@ -7,11 +7,11 @@ namespace xbrother {
 
 		CMHttp::CMHttp() :
 			port_(80),
+			timeout_(30000),
+			retry_times_(3),
 			addr_("127.0.0.1"),
 			list_uri_("/api/v3/xboard/device/list"),
 			info_uri_("/api/v3/xboard/device/info"),
-			timeout_(30000),
-			retry_times_(3),
 			bis(std::shared_ptr<BoardItems>(new BoardItems))
 		{
 		}

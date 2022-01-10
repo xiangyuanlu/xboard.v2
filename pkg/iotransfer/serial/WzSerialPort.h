@@ -12,14 +12,14 @@ namespace xbrother{
             WzSerialPort(int timeout,std::string commName,
                     int baudrate,int parity,std::string addr,
                     int databit,int stopbit,int flow_control):
-                    timeout_(timeout),
                     commName_(commName),
                     baudrate_(baudrate),
                     parity_(parity),
                     addr_(addr),
                     databit_(databit),
                     stopbit_(stopbit),
-                    flow_control_(flow_control){
+                    flow_control_(flow_control),
+                    timeout_(timeout) {
             }
 
             ~WzSerialPort(){}

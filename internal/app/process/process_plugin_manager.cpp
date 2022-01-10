@@ -1,4 +1,8 @@
 #include "process_plugin_manager.h"
+#include "process_plugin_so.h"
+
+#include "pkg/util/log/log.h"
+#include "pkg/error/error_code.h"
 
 namespace xbrother {
 	namespace xboard {
@@ -24,16 +28,17 @@ namespace xbrother {
 			xpack::json::decode_file(processorsConfFile, *cfg_);
 
 			//从处理器配置文件构建处理器名与配置索引映射
-			for (auto i = cfg_->processors.begin(), index = 0; i != cfg_->processors.end(); i++, index++) {
+			int index = 0;
+			for (auto i = cfg_->processors.begin(); i != cfg_->processors.end(); i++) {
 				if (i->name.empty()) continue;
-				processToProcessorConfIndex[i->name] = index;
+				processToProcessorConfIndex[i->name] = index++;
 			}
 
 			plugin_path_ = pluginPath;
 			return true;
 		}
 
-		bool ProcessPluginManager::CreateProcessor(const std::string &processorName, std::shared_ptr<Processor> &processor) {
+		int ProcessPluginManager::CreateProcessor(const std::string &processorName, std::shared_ptr<Processor> &processor) {
 			//根据处理器名查找处理器插件
 			bool findPlugin = false;
 			std::shared_ptr<IProcessPlugin> plugin;
@@ -46,21 +51,23 @@ namespace xbrother {
 			processToPluginLock_.unlock();
 
 			//如果没找到，则初始化处理器插件
+			int ret = 0;
 			if (!findPlugin) {
-				if (initPlugin(processorName, plugin)) {
-					processToPluginLock_.lock();
-					processToPlugin_[processorName] = plugin;
-					processToPluginLock_.unlock();
-				} else {
-					Error("CreateProcessor initPlugin {} failed", processorName);
-					return false;
+				ret = initPlugin(processorName, plugin);
+				if (ret != SUCCESS_X) {
+					Error("initPlugin processorName:{} failed:{}", processorName, getErrMsg(ret));
+					return ret;
 				}
+
+				processToPluginLock_.lock();
+				processToPlugin_[processorName] = plugin;
+				processToPluginLock_.unlock();
 			}
 
 			//检查处理器插件是否为空
 			if (plugin == nullptr) {
-				Error("CreateProcessor {} plugin is null", processorName);
-				return false;
+				Error("processorName:{} plugin is null", processorName);
+				return NOT_EXIST_ERROR;
 			}
 
 			//创建处理器插件
@@ -79,28 +86,30 @@ namespace xbrother {
 			return cfg_;
 		}
 
-		bool ProcessPluginManager::initPlugin(const std::string &processorName, std::shared_ptr<IProcessPlugin> &plugin) {
+		int ProcessPluginManager::initPlugin(const std::string &processorName, std::shared_ptr<IProcessPlugin> &plugin) {
 			//定位处理器配置
-			ProcessorConf * conf = GetProcessorConf(processorName)
+			ProcessorConf * conf = GetProcessorConf(processorName);
 			if (conf == nullptr) {
-				Error("initPlugin cannot find ProcessorConf of {}", processorName);
-				return false;
+				Error("cannot find ProcessorConf of {}", processorName);
+				return NOT_EXIST_ERROR;
 			}
 
 			//初始化并加载处理器插件，传入插件路径及插件配置
-			plugin = std::make_shared<IProcessPlugin>(plugin_path_, conf);
-			if (!plugin->Load()) {
-				Error("initPlugin Load plugin {} {} failed", plugin_path_, processorName);
-				rerurn false;
+			plugin = std::make_shared<SoProcessPlugin>(plugin_path_, conf);
+			int ret = plugin->Load();
+			if (ret != SUCCESS_X) {
+				Error("Load plugin pluginPath:{} processorName:{} failed:{}",
+						plugin_path_, processorName, getErrMsg(ret));
+				return ret;
 			}
 
 			//检查处理器插件版本号
-			if (plugin->GetVersion() != cfg_->processors[it->second].version) {
-				Warn("plugin({}) version is inconisitent(given {} read {})",
-						cfg_->processors[it->second].plugin, cfg_->processors[it->second].version, plugin->getVersion());
-			}
+			//if (plugin->GetVersion() != cfg_->processors[it->second].version) {
+			//	Warn("plugin({}) version is inconisitent(given {} read {})",
+			//			cfg_->processors[it->second].plugin, cfg_->processors[it->second].version, plugin->getVersion());
+			//}
 
-			return true;
+			return SUCCESS_X;
 		}
 
 

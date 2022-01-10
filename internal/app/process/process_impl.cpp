@@ -1,5 +1,7 @@
 #include "process_impl.h"
 
+#include "pkg/error/error_code.h"
+
 namespace xbrother {
 	namespace xboard {
 
@@ -29,7 +31,7 @@ namespace xbrother {
 			return FreeProcessor_Handle_();
 		}
 
-		int Processor::Process(std::string &data, const std::shared_ptr<IBroker> &broker) {
+		int Processor::Process(std::string &data, const IBroker *broker) {
 			if (!Process_Handle_) {
 				return NOT_EXIST_ERROR;
 			}

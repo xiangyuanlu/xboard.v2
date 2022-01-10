@@ -21,10 +21,10 @@ namespace xbrother {
 
 	//APP配置
 	struct AppConf {
-		bool flag;				//特殊标志（比如策略APP订阅数据）
+		bool enable;			//APP是否启用标志
 		std::string conf;		//APP服务配置文件
 
-		XPACK(O(flag,conf));
+		XPACK(O(enable,conf));
 	};
 
 	//xboard配置文件，对应xboard.json
@@ -38,7 +38,7 @@ namespace xbrother {
 		AppConf grpc;			//grpc配置文件
 		AppConf process;		//process配置文件
 
-		XPACK(O(logger,strategy,collect,api,north,xtsd,grpc,process));
+		XPACK(O(logger,strategy,collect,api,north,tsdb,grpc,process));
 	};
 
 } // namespace xbrother

@@ -21,6 +21,7 @@ namespace xbrother{
 		}
 		int ComTransfer::Close() {
 			port_.close();
+			return 0;
 		}
 		int ComTransfer::Flush() {
 			return port_.flushRreadBuffer();

@@ -2,6 +2,13 @@
 
 #include "board.grpc.pb.h"
 
+#include "pkg/boarddef/spot_value.h"
+
+#include "third_party/grpc/include/grpcpp/grpcpp.h"
+
+using grpc::Channel;
+using board::Board;
+
 namespace xbrother {
 	namespace xboard {
 

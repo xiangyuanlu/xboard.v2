@@ -2,12 +2,14 @@
 
 #include <memory>
 #include <thread>
+#include <atomic>
+
+#include "board.grpc.pb.h"
 
 #include "internal/app/app.h"
 #include "internal/appmgr/appmgr.h"
-#include "internal/pkg/config/grpcconf.h"
 
-#include "board.grpc.pb.h"
+#include "internal/pkg/config/grpcconf.h"
 
 using grpc::Server;
 using grpc::ServerContext;
@@ -39,6 +41,7 @@ using board::GetDriverDebugResp;
 using board::PostDevicePrivateReq;
 using board::CommonMsg;
 using board::PushValueReq;
+using board::PullValueResp;
 
 namespace xbrother {
 	namespace xboard {
@@ -70,8 +73,7 @@ namespace xbrother {
 				Status GetSpot(ServerContext* context, const ResourceID* request, GetSpotResp* response);
 				Status GetStatus(ServerContext* context, const ResourceIDs* request, GetStatusResp* response);
 				Status DelDevice(ServerContext* context, const ResourceIDs* request, Empty* response);
-				Status GetTask(ServerContext* context, const ResourceID* request, TaskInfo* response);
-				Status GetTaskExport(ServerContext* context, const GetTaskExportReq* request, GetTaskExportResp* response);
+				Status GetTask(ServerContext* context, const ResourceID* request, CommonMsg* response);
 				Status GetTaskCommand(ServerContext* context, const ResourceID* request, GetTaskCommandResp* response);
 				Status PostValue(ServerContext* context, const PostValueReq* request, PostValueResp* response);
 				Status PostValueKE(ServerContext* context, const PostValueReq* request, PostValueKEResp* response);
@@ -88,7 +90,7 @@ namespace xbrother {
 				Status PullValue(ServerContext* context, const ResourceIDs* request, PullValueResp* response);
 
 			private:
-				bool isStarted;							//grpc启动标志
+				std::atomic<bool> isStarted;			//grpc启动标志
 				std::shared_ptr<GrpcConf> cfg_;			//gprc配置
 				std::unique_ptr<Server> grpc_server_;	//grpc服务实例
 				std::thread grpc_main_thread_;			//grpc服务主线程

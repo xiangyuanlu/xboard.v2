@@ -10,25 +10,31 @@
 	},
 
 	"strategy": {
-		"flag": true,
+		"enable": true,
 		"conf": "INSTALL_PATH/xboard/config/strategy.json"
 	},
 	"collect": {
+		"enable": true,
 		"conf": "INSTALL_PATH/xboard/config/collect.json"
 	},
 	"api": {
+		"enable": true,
 		"conf": "INSTALL_PATH/xboard/config/api.json"
 	},
 	"north": {
+		"enable": true,
 		"conf": "INSTALL_PATH/xboard/config/north.json"
 	},
 	"tsdb": {
+		"enable": true,
 		"conf": "INSTALL_PATH/xboard/config/tsdb.json"
 	},
 	"grpc": {
+		"enable": true,
 		"conf": "INSTALL_PATH/xboard/config/grpc.json"
 	},
 	"process": {
+		"enable": true,
 		"conf": "INSTALL_PATH/xboard/config/process.json"
 	}
 }
