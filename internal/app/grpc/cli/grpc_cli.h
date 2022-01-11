@@ -1,6 +1,6 @@
 #pragma once
 
-#include "board.grpc.pb.h"
+#include "internal/pkg/proto/board.grpc.pb.h"
 
 #include "pkg/boarddef/spot_value.h"
 

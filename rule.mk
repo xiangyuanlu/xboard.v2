@@ -1,0 +1,52 @@
+# 编译目标结果
+all : subdir $(BIN) $(STATICLIB) $(DYNAMICLIB)
+
+# 遍历子目录执行make
+subdir:
+	$(foreach DIR, $(PRICOMPILEDIRS) $(OTHERDIRS), make -C $(DIR) all;)
+
+# 编译二进制
+ifneq ($(BIN),)
+$(BIN) : $(BIN_OBJS)
+	$(LD) -o $@ $^ $(BIN_LIBS)
+endif
+
+# 编译静态库
+ifneq ($(STATICLIB),)
+$(STATICLIB) : $(STATICLIB_OBJS)
+	$(AR) $(ARFLAGS) $@ $^
+endif
+
+# 编译动态库
+ifneq ($(DYNAMICLIB),)
+$(DYNAMICLIB) : $(DYNAMICLIB_OBJS)
+	$(CC) $(SHFLAGS) -o $@ $^
+endif
+
+# .o文件由相应.c .cc .cpp文件生成
+%.o: %.c
+	$(CC) -c $^ $(INC) $(CFLAGS)
+%.o: %.cc
+	$(CC) -c $^ $(INC) $(CFLAGS)
+%.o: %.cpp
+	$(CC) -c $^ $(INC) $(CFLAGS)
+
+# 生成pb源文件
+.PRECIOUS: %.grpc.pb.cc
+%.grpc.pb.cc: %.proto
+	$(MAINPATH)/$(PROTOCPATH)/$(PROTOC) -I$(CURPATH) -I$(MAINPATH)/third_party/grpc/third_party/protobuf/src --grpc_out=$(CURPATH) --plugin=protoc-gen-grpc=$(MAINPATH)/$(GRPC_CPP_PLUGIN_PATH)/$(GRPC_CPP_PLUGIN) $<
+.PRECIOUS: %.pb.cc
+%.pb.cc: %.proto
+	$(MAINPATH)/$(PROTOCPATH)/$(PROTOC) -I$(CURPATH) -I$(MAINPATH)/third_party/grpc/third_party/protobuf/src --cpp_out=$(CURPATH) $<
+
+# 删除目标和可执行文件
+clean : cleansubdir
+	rm -f $(OBJS) $(BIN) $(STATICLIB) $(DYNAMICLIB) *.pb.cc *.pb.h
+
+# 遍历子目录执行make clean
+cleansubdir :
+	$(foreach DIR, $(PRICOMPILEDIRS) $(OTHERDIRS), make -C $(DIR) clean;)
+
+# 伪目标
+.PHONY: all clean
+

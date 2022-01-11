@@ -5,7 +5,7 @@
 #include "http_api_app.h"
 
 #include "internal/appmgr/app_manager.h"
-#include "internal/app/grpc/board.grpc.pb.h"
+#include "internal/pkg/proto/board.grpc.pb.h"
 
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"

@@ -4,12 +4,10 @@
 #include <thread>
 #include <atomic>
 
-#include "board.grpc.pb.h"
-
 #include "internal/app/app.h"
 #include "internal/appmgr/appmgr.h"
-
 #include "internal/pkg/config/grpcconf.h"
+#include "internal/pkg/proto/board.grpc.pb.h"
 
 using grpc::Server;
 using grpc::ServerContext;

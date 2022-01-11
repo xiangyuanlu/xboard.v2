@@ -4,7 +4,7 @@
 
 #include "pkg/util/log/log.h"
 
-#include "grpcpp/server_builder.h"
+#include "third_party/grpc/include/grpcpp/server_builder.h"
 
 using grpc::ServerBuilder;
 

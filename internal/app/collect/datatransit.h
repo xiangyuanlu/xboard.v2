@@ -6,7 +6,7 @@
 
 #include "internal/pkg/config/agentsconf.h"
 #include "internal/pkg/config/collectconf.h"
-#include "internal/app/grpc/grpc_cli.h"
+#include "internal/app/grpc/cli/grpc_cli.h"
 
 #include "third_party/libgo/libgo/coroutine.h"
 

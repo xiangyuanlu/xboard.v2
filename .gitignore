@@ -31,7 +31,11 @@
 *.out
 *.app
 *_example
+xboard.v2
 
 # ProtoBuf
 *.pb.cc
 *.pb.h
+
+# Backup
+*.bak

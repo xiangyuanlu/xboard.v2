@@ -9,7 +9,7 @@
 
 #include "internal/app/app.h"
 #include "internal/appmgr/appmgr.h"
-#include "internal/app/grpc/board.grpc.pb.h"
+#include "internal/pkg/proto/board.grpc.pb.h"
 
 #include "internal/pkg/config/collectconf.h"
 #include "internal/pkg/broker/broker.h"

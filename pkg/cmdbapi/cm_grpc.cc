@@ -1,9 +1,9 @@
 #include <vector>
 
-#include <grpcpp/grpcpp.h>
+#include "cm_grpc.h"
 #include "xcmdb.grpc.pb.h"
 
-#include "cm_grpc.h"
+#include "third_party/grpc/include/grpcpp/grpcpp.h"
 
 using grpc::Channel;
 using grpc::ClientContext;

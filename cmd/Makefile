@@ -1,23 +1,33 @@
-# 排除目录
-EXCLUDEDIRS := .git
+# 指定根目录
+CURPATH := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+MAINPATH := $(realpath $(CURPATH)/../)
 
-# 深度为1的子目录
-SUBDIRS := $(shell find . -type d -maxdepth 1)
+# 引用根目录定义
+include $(MAINPATH)/define.mk
 
-# 去掉目录名前面的./
-SUBDIRS := $(basename $(patsubst ./%, %, $(SUBDIRS)))
+#-----------------------主要编译参数------------------------------#
 
-# 过滤指定目录
-SUBDIRS := $(filter-out $(EXCLUDEDIRS), $(SUBDIRS))
+# 指定头文件目录
+INC = -I$(MAINPATH)
 
-# 伪目标
-.PHONY: all clean
+# 优先编译和排除子目录，优先编译子目录会优先编译，排除子目录不编译
+PRICOMPILEDIRS = 
+EXCLUDEDIRS = 
 
-# 遍历子目录执行make
-all:
-	$(foreach DIR, $(SUBDIRS), make -C $(DIR) all;)
+# 二进制目标结果及依赖
+BIN = 
+BIN_OBJS = 
+BIN_LIBS = 
 
-# 遍历子目录执行make clean
-clean:
-	$(foreach DIR, $(SUBDIRS), make -C $(DIR) clean;)
+# 静态库目标结果及依赖
+STATICLIB = 
+STATICLIB_OBJS = 
 
+# 动态库目标结果及依赖
+DYNAMICLIB = 
+DYNAMICLIB_OBJS = 
+
+#-----------------------主要编译参数------------------------------#
+
+# 引用根目录规则
+include $(MAINPATH)/rule.mk

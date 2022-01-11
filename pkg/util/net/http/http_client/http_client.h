@@ -2,6 +2,7 @@
 #define XBOARD_HTTP_CLIENT_H
 
 #include <string>
+
 #include "third_party/handy/handy/http.h"
 #include "third_party/handy/handy/event_base.h"
 #include "third_party/handy/handy/conn.h"

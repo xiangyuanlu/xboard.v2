@@ -4,7 +4,6 @@
 
 #include "internal/app/app.h"
 #include "internal/appmgr/appmgr.h"
-
 #include "internal/pkg/config/apiconf.h"
 
 #include "third_party/handy/handy/handy.h"
