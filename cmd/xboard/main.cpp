@@ -1,6 +1,7 @@
 #include <string>
 #include <signal.h>
 #include <memory>
+#include <unistd.h>
 
 #include "version.h"
 
@@ -39,17 +40,24 @@ int main(int argc, char *argv[]) {
 	xbrother::log::getLog().installLog(cfg->logger.dir, cfg->logger.run, cfg->logger.debug,
 			cfg->logger.count, cfg->logger.size, cfg->logger.unit, cfg->logger.level, xbrother::xboard::kName);
 
+	//守护进程
+	//if (daemon(1, 0)) {
+	//	Error("daemon failed:{}", strerror(errno));
+	//	return -1;
+	//}
+
 	//App初始化
-	Info("{} start", xbrother::xboard::kName);
 	kAppMgr = std::make_shared<xbrother::xboard::AppManager>();
 	if (!kAppMgr->Init(cfg)) {
 		Error("AppManager init failed");
 		return -1;
+	} else {
+		Info("AppManager init success");
 	}
 
 	//注册信号，通过kill -15结束程序
 	signal(SIGTERM, [](int sig) {
-		Warnf("signal stopped");
+		Warn("receive SIGTERM to stop");
 		if (!kAppMgr->Stop()) {
 			Error("AppManager stop failed");
 		}
@@ -57,6 +65,7 @@ int main(int argc, char *argv[]) {
 	});
 
 	//App启动
+	Info("{} start", xbrother::xboard::kName);
 	if (!kAppMgr->Start()) {
 		Error("AppManager start failed");
 		return -1;

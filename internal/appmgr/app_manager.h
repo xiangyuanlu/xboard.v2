@@ -7,7 +7,7 @@
 
 #include "internal/pkg/config/xboardconf.h"
 
-#include "internal/app/api/http_api_app.h"
+#include "internal/app/api/api_app.h"
 #include "internal/app/collect/collect_app.h"
 //#include "internal/app/strategy/strategy_app.h"
 //#include "internal/app/tsdb/xtsdb_app.h"
@@ -43,7 +43,7 @@ namespace xbrother {
 				std::shared_ptr<CollectApp> GetCollectApp() {return collect_app_;}
 
 				//获取API引用
-				std::shared_ptr<HttpApiApp> GetHttpApiApp() {return api_app_;}
+				std::shared_ptr<ApiApp> GetApiApp() {return api_app_;}
 
 				//获取北向应用
 				//std::shared_ptr<NorthApp> GetNorthApp() {return north_app_;}
@@ -60,7 +60,7 @@ namespace xbrother {
 			private:
 				//std::shared_ptr<StrategyApp> strategy_app_;		//策略业务
 				std::shared_ptr<CollectApp> collect_app_;		//采集业务
-				std::shared_ptr<HttpApiApp> api_app_;			//api业务
+				std::shared_ptr<ApiApp> api_app_;				//api业务
 				//std::shared_ptr<NorthApp> north_app_;			//北向业务
 				//std::shared_ptr<TsdbApp> tsdb_app_;				//tsdb业务
 				std::shared_ptr<GrpcApp> grpc_app_;				//grpc业务

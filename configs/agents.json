@@ -3,7 +3,7 @@
 		{
 			"name": "ModbusAgent",
 			"desc": "modbus协议采集代理组件",
-			"plugin": "libmodbus_agent.so",
+			"plugin": "libmodbus_driver.so",
 			"version": "@MODBUSVER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
@@ -18,7 +18,7 @@
 		{
 			"name": "LecsAgent",
 			"desc": "lecs协议采集代理组件",
-			"plugin": "liblecs_agent.so",
+			"plugin": "liblecs_driver.so",
 			"version": "@LECSVER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
@@ -30,7 +30,7 @@
 		{
 			"name": "SantakAgent",
 			"desc": "santak协议采集代理组件",
-			"plugin": "libsantak_agent.so",
+			"plugin": "libsantak_driver.so",
 			"version": "@SANTAKVER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
@@ -41,7 +41,7 @@
 		{
 			"name": "SnmpAgent",
 			"desc": "snmp协议采集代理组件",
-			"plugin": "libsnmp_agent.so",
+			"plugin": "libsnmp_driver.so",
 			"version": "@SNMPVER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
@@ -52,7 +52,7 @@
 		{
 			"name": "DigitalAgent",
 			"desc": "共济板载IO采集代理组件",
-			"plugin": "libdigital_agent.so",
+			"plugin": "libdigital_driver.so",
 			"version": "@DIGITALVER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
@@ -65,7 +65,7 @@
 		{
 			"name": "VirtualAgent",
 			"desc": "共济虚拟设备采集代理组件",
-			"plugin": "libvirtual_agent.so",
+			"plugin": "libvirtual_driver.so",
 			"version": "@VIRTUALVER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
@@ -76,7 +76,7 @@
 		{
 			"name": "AssetAgent",
 			"desc": "共济资产条V4.8驱动采集代理组件",
-			"plugin": "libasset_agent.so",
+			"plugin": "libasset_driver.so",
 			"version": "@ASSETVER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
@@ -87,7 +87,7 @@
 		{
 			"name": "CommonAgent",
 			"desc": "通用协议代理组件",
-			"plugin": "libcommon_agent.so",
+			"plugin": "libcommon_driver.so",
 			"version": "@COMMONVER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [

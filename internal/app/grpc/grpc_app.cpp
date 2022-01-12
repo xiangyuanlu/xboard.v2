@@ -48,12 +48,18 @@ namespace xbrother {
 				char buf[64] = {0};
 				snprintf(buf, sizeof(buf), "%s:%d", cfg_->ip.c_str(), cfg_->port);
 
-				//启动grpc服务，以独立的线程运行
+				//启动grpc服务
 				ServerBuilder builder;
 				builder.AddListeningPort(std::string(buf), grpc::InsecureServerCredentials());
 				builder.RegisterService(this);
 				grpc_server_ = builder.BuildAndStart();
-				Info("GrpcApp listening on {}", buf);
+				if (grpc_server_ == nullptr) {
+					Error("BuildAndStart grpc server failed");
+					return false;
+				}
+
+				//以独立的线程运行
+				Info("GrpcApp started ip:{} port:{}", cfg_->ip, cfg_->port);
 				std::thread tm([&]{ grpc_server_->Wait(); });
 				grpc_main_thread_.swap(tm);
 				isStarted = true;

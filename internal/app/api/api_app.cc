@@ -2,7 +2,7 @@
 #include <streambuf>
 #include <zlib.h>
 
-#include "http_api_app.h"
+#include "api_app.h"
 
 #include "internal/appmgr/app_manager.h"
 #include "internal/pkg/proto/board.grpc.pb.h"
@@ -50,13 +50,13 @@ namespace xbrother {
 
 		static AppManager * appmgr; //服务总管
 
-		HttpApiApp::HttpApiApp() : isStarted(false) { }
+		ApiApp::ApiApp() : isStarted(false) { }
 
-		HttpApiApp::~HttpApiApp() {
+		ApiApp::~ApiApp() {
 			Stop();
 		}
 
-		bool HttpApiApp::Init(IAppContext * context) {
+		bool ApiApp::Init(IAppContext * context) {
 			if (context == nullptr) {
 				Error("context is null");
 				return false;
@@ -78,47 +78,46 @@ namespace xbrother {
 			return true;
 		}
 
-		bool HttpApiApp::Start() {
+		bool ApiApp::Start() {
 			if (!isStarted) {
 				//启动Http服务
 				api_base_ = std::make_unique<handy::MultiBase>(cfg_->loopThreadNum);
 				api_server_ = std::make_unique<handy::HttpServer>(api_base_.get());
-				int r = api_server_->bind(cfg_->ip, cfg_->port, true);
-				if (r) {
+				if (api_server_->bind(cfg_->ip, cfg_->port, true)) {
 					Error("bind {}:{} failed:{}", cfg_->ip.c_str(), cfg_->port, strerror(errno));
 					return false;
 				}
 
 				//增加采集服务HTTP接口及其回调函数
-				api_server_->onGet("/test", std::bind(&HttpApiApp::GetTest, this, std::placeholders::_1));
-				api_server_->onGet("/value", std::bind(&HttpApiApp::GetValue, this, std::placeholders::_1));
-				api_server_->onGet("/collect/value", std::bind(&HttpApiApp::GetValueKE, this, std::placeholders::_1));
-				api_server_->onGet("/debug", std::bind(&HttpApiApp::GetDebug, this, std::placeholders::_1));
-				api_server_->onGet("/info", std::bind(&HttpApiApp::GetSpot, this, std::placeholders::_1));
-				api_server_->onGet("/status", std::bind(&HttpApiApp::GetStatus, this, std::placeholders::_1));
-				api_server_->onGet("/delete", std::bind(&HttpApiApp::DelDevice, this, std::placeholders::_1));
-				api_server_->onGet("/task", std::bind(&HttpApiApp::GetTask, this, std::placeholders::_1));
-				api_server_->onGet("/task/export", std::bind(&HttpApiApp::GetTaskExport, this, std::placeholders::_1));
-				api_server_->onGet("/task/command", std::bind(&HttpApiApp::GetTaskCommand, this, std::placeholders::_1));
-				api_server_->onRequest("POST", "/value", std::bind(&HttpApiApp::PostValue, this, std::placeholders::_1));
-				api_server_->onRequest("POST", "/collect/value", std::bind(&HttpApiApp::PostValueKE, this, std::placeholders::_1));
-				api_server_->onRequest("POST", "/status", std::bind(&HttpApiApp::PostStatus, this, std::placeholders::_1));
-				api_server_->onRequest("POST", "/control", std::bind(&HttpApiApp::PostControl, this, std::placeholders::_1));
-				api_server_->onRequest("POST", "/update", std::bind(&HttpApiApp::PostDevice, this, std::placeholders::_1));
-				api_server_->onRequest("POST", "/task", std::bind(&HttpApiApp::PostTask, this, std::placeholders::_1));
-				api_server_->onRequest("POST", "/driver/setting", std::bind(&HttpApiApp::PostDriverSetting, this, std::placeholders::_1));
-				api_server_->onRequest("POST", "/driver/debug", std::bind(&HttpApiApp::PostDriverDebug, this, std::placeholders::_1));
-				api_server_->onGet("/driver/debug", std::bind(&HttpApiApp::GetDriverDebug, this, std::placeholders::_1));
-				api_server_->onRequest("POST", "/device/private", std::bind(&HttpApiApp::PostDevicePrivate, this, std::placeholders::_1));
+				api_server_->onGet("/test", std::bind(&ApiApp::GetTest, this, std::placeholders::_1));
+				api_server_->onGet("/value", std::bind(&ApiApp::GetValue, this, std::placeholders::_1));
+				api_server_->onGet("/collect/value", std::bind(&ApiApp::GetValueKE, this, std::placeholders::_1));
+				api_server_->onGet("/debug", std::bind(&ApiApp::GetDebug, this, std::placeholders::_1));
+				api_server_->onGet("/info", std::bind(&ApiApp::GetSpot, this, std::placeholders::_1));
+				api_server_->onGet("/status", std::bind(&ApiApp::GetStatus, this, std::placeholders::_1));
+				api_server_->onGet("/delete", std::bind(&ApiApp::DelDevice, this, std::placeholders::_1));
+				api_server_->onGet("/task", std::bind(&ApiApp::GetTask, this, std::placeholders::_1));
+				api_server_->onGet("/task/export", std::bind(&ApiApp::GetTaskExport, this, std::placeholders::_1));
+				api_server_->onGet("/task/command", std::bind(&ApiApp::GetTaskCommand, this, std::placeholders::_1));
+				api_server_->onRequest("POST", "/value", std::bind(&ApiApp::PostValue, this, std::placeholders::_1));
+				api_server_->onRequest("POST", "/collect/value", std::bind(&ApiApp::PostValueKE, this, std::placeholders::_1));
+				api_server_->onRequest("POST", "/status", std::bind(&ApiApp::PostStatus, this, std::placeholders::_1));
+				api_server_->onRequest("POST", "/control", std::bind(&ApiApp::PostControl, this, std::placeholders::_1));
+				api_server_->onRequest("POST", "/update", std::bind(&ApiApp::PostDevice, this, std::placeholders::_1));
+				api_server_->onRequest("POST", "/task", std::bind(&ApiApp::PostTask, this, std::placeholders::_1));
+				api_server_->onRequest("POST", "/driver/setting", std::bind(&ApiApp::PostDriverSetting, this, std::placeholders::_1));
+				api_server_->onRequest("POST", "/driver/debug", std::bind(&ApiApp::PostDriverDebug, this, std::placeholders::_1));
+				api_server_->onGet("/driver/debug", std::bind(&ApiApp::GetDriverDebug, this, std::placeholders::_1));
+				api_server_->onRequest("POST", "/device/private", std::bind(&ApiApp::PostDevicePrivate, this, std::placeholders::_1));
 
 				//增加策略服务HTTP接口及其回调函数
 
 				//增加TSDB服务HTTP接口及其回调函数
 
-				//api_server_->onDelete("", std::bind(&HttpApiApp::XX, this, std::placeholders::_1));
+				//api_server_->onDelete("", std::bind(&ApiApp::XX, this, std::placeholders::_1));
 
 				//以独立的线程运行
-				Infof("http server(ip=%s,port=%d)", cfg_->ip.c_str(), cfg_->port);
+				Info("ApiApp started ip:{} port:{}", cfg_->ip, cfg_->port);
 				std::thread tm([&]{ api_base_->loop(); });
 				api_main_thread_.swap(tm);
 				isStarted = true;
@@ -127,7 +126,7 @@ namespace xbrother {
 			return true;
 		}
 
-		bool HttpApiApp::Stop() {
+		bool ApiApp::Stop() {
 			if (isStarted) {
 				api_base_->exit();
 				api_main_thread_.join();
@@ -137,15 +136,15 @@ namespace xbrother {
 			return true;
 		}
 
-		std::string HttpApiApp::GetName() {
+		std::string ApiApp::GetName() {
 			return "api";
 		}
 
-		std::string HttpApiApp::GetVersion() {
+		std::string ApiApp::GetVersion() {
 			return "0.0.1";
 		}
 
-		void HttpApiApp::GetTest(const handy::HttpConnPtr &conn) {
+		void ApiApp::GetTest(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -181,7 +180,7 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
-		void HttpApiApp::GetValue(const handy::HttpConnPtr &conn) {
+		void ApiApp::GetValue(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -227,7 +226,7 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
-		void HttpApiApp::GetValueKE(const handy::HttpConnPtr &conn) {
+		void ApiApp::GetValueKE(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -273,7 +272,7 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
-		void HttpApiApp::GetDebug(const handy::HttpConnPtr &conn) {
+		void ApiApp::GetDebug(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -317,7 +316,7 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
-		void HttpApiApp::GetSpot(const handy::HttpConnPtr &conn) {
+		void ApiApp::GetSpot(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -353,7 +352,7 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
-		void HttpApiApp::GetStatus(const handy::HttpConnPtr &conn) {
+		void ApiApp::GetStatus(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -393,7 +392,7 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
-		void HttpApiApp::DelDevice(const handy::HttpConnPtr &conn) {
+		void ApiApp::DelDevice(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -433,7 +432,7 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
-		void HttpApiApp::GetTask(const handy::HttpConnPtr &conn) {
+		void ApiApp::GetTask(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -467,7 +466,7 @@ namespace xbrother {
 			sendOK(conn, response.data());
 		}
 
-		void HttpApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
+		void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
 			//检查HTTP请求合法性
 			auto req = conn.getRequest();
 			auto it = req.args.find("resource_id");
@@ -577,7 +576,7 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
-		void HttpApiApp::GetTaskCommand(const handy::HttpConnPtr &conn) {
+		void ApiApp::GetTaskCommand(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -613,7 +612,7 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
-		void HttpApiApp::PostValue(const handy::HttpConnPtr &conn) {
+		void ApiApp::PostValue(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -646,7 +645,7 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
-		void HttpApiApp::PostValueKE(const handy::HttpConnPtr &conn) {
+		void ApiApp::PostValueKE(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -679,7 +678,7 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
-		void HttpApiApp::PostStatus(const handy::HttpConnPtr &conn) {
+		void ApiApp::PostStatus(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -712,7 +711,7 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
-		void HttpApiApp::PostControl(const handy::HttpConnPtr &conn) {
+		void ApiApp::PostControl(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -745,7 +744,7 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
-		void HttpApiApp::PostDevice(const handy::HttpConnPtr &conn) {
+		void ApiApp::PostDevice(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -778,7 +777,7 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
-		void HttpApiApp::PostTask(const handy::HttpConnPtr &conn) {
+		void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -829,7 +828,7 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
-		void HttpApiApp::PostDriverSetting(const handy::HttpConnPtr &conn) {
+		void ApiApp::PostDriverSetting(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -862,7 +861,7 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
-		void HttpApiApp::PostDriverDebug(const handy::HttpConnPtr &conn) {
+		void ApiApp::PostDriverDebug(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -895,7 +894,7 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
-		void HttpApiApp::GetDriverDebug(const handy::HttpConnPtr &conn) {
+		void ApiApp::GetDriverDebug(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -932,7 +931,7 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
-		void HttpApiApp::PostDevicePrivate(const handy::HttpConnPtr &conn) {
+		void ApiApp::PostDevicePrivate(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -963,7 +962,7 @@ namespace xbrother {
 			sendOK(conn, response.data());
 		}
 
-		void HttpApiApp::GetConfigUI(const handy::HttpConnPtr &conn) {
+		void ApiApp::GetConfigUI(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = appmgr->GetCollectApp();
 			if (app == nullptr) {
@@ -991,7 +990,7 @@ namespace xbrother {
 			sendOK(conn, response.data());
 		}
 
-		void HttpApiApp::sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data) {
+		void ApiApp::sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data) {
 			try {
 				//构造HTTP返回包
 				ApiResponse res = {0, "success", resp_data};
@@ -1004,7 +1003,7 @@ namespace xbrother {
 			}
 		}
 
-		void HttpApiApp::sendERROR(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg) {
+		void ApiApp::sendERROR(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg) {
 			std::string uri = conn.getRequest().uri;
 			try {
 				Errorf("http api %s :%d", uri.c_str(), ret);

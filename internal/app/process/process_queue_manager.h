@@ -5,7 +5,11 @@
 #include "internal/pkg/queue/queue.h"
 #include "internal/pkg/config/processconf.h"
 
+#ifdef LIBGO
 #include "third_party/libgo/libgo/coroutine.h"
+#else
+#include <mutex>
+#endif
 
 namespace xbrother {
 	namespace xboard {
@@ -33,7 +37,11 @@ namespace xbrother {
 			private:
 				std::unordered_map<std::string, QueueConf*> nameToQueueConf;							//队列名与队列配置映射
 				std::unordered_map<std::string, std::vector<std::shared_ptr<IQueue>>> nameToQueues_;	//队列名与队列映射
+#ifdef LIBGO
 				co_mutex nameToQueuesLock_;																//映射互斥锁
+#else
+				std::mutex nameToQueuesLock_;																//映射互斥锁
+#endif
 		};
 
 	} //xboard

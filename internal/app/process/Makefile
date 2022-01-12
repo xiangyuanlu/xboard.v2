@@ -20,12 +20,12 @@ BIN_OBJS =
 BIN_LIBS = 
 
 # 静态库目标结果及依赖
-STATICLIB = libprocess_app.a
-STATICLIB_OBJS = $(OBJS)
+STATICLIB = 
+STATICLIB_OBJS = 
 
 # 动态库目标结果及依赖
-DYNAMICLIB = 
-DYNAMICLIB_OBJS = 
+DYNAMICLIB = libprocess_app.so
+DYNAMICLIB_OBJS = $(OBJS)
 
 #-----------------------主要编译参数------------------------------#
 

@@ -33,9 +33,12 @@ BIN_LIBS = -L$(MAINPATH)/internal/appmgr -lappmgr \
 		   -L$(MAINPATH)/pkg/util/net/http/http_client -lhttp_client_pkg \
 		   -L$(MAINPATH)/pkg/util/archive/tar -ltar_pkg \
 		   -L$(MAINPATH)/third_party/handy -lhandy \
-		   -L$(MAINPATH)/third_party/libgo/build -llibgo \
 		   -L/usr/local/lib `pkg-config --libs protobuf grpc++` \
 		   -lc -lz -lpthread -ldl
+
+ifeq ($(ARCH), X86)
+	BIN_LIBS += -L$(MAINPATH)/third_party/libgo/build -llibgo
+endif
 
 # 静态库目标结果及依赖
 STATICLIB = 

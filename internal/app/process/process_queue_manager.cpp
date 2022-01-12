@@ -53,7 +53,11 @@ namespace xbrother {
 
 		int ProcessQueueManager::Push(const std::string &queueName, std::string &data) {
 			//根据队列名找到队列
+#ifdef LIBGO
 			std::lock_guard<co_mutex> lock(nameToQueuesLock_);
+#else
+			std::lock_guard<std::mutex> lock(nameToQueuesLock_);
+#endif
 			auto it = nameToQueues_.find(queueName);
 			if (it == nameToQueues_.end()) {
 				Error("cannot find queue by name:{}", queueName);

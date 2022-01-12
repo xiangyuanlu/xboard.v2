@@ -19,6 +19,7 @@ endif
 
 # 编译动态库
 ifneq ($(DYNAMICLIB),)
+CFLAGS += -fPIC
 $(DYNAMICLIB) : $(DYNAMICLIB_OBJS)
 	$(CC) $(SHFLAGS) -o $@ $^
 endif

@@ -48,22 +48,5 @@
 	"processQueue": {
 		"pushValueQueue": "spot",
 		"pushEventQueue": "event"
-	},
-
-	"publisher_amqp":{
-		"url":"amqp://guest:guest@localhost/",
-		"tasknum": 10,
-		"exchangename": "fss_inner_exchange",
-		"exchtype": "topic",
-		"ack": "false",
-		"routekey": "fss.inner.value.#",
-		"v3": 1,
-		"interval": 0
-	},
-
-	"publisher":{
-		"url": "nats://192.168.2.14:6882",
-		"subject":"xboard",
-		"interval": 0
 	}
 }

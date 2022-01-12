@@ -22,8 +22,8 @@ namespace xbrother{
 		m_moduleName = moduleName;
 
 		//设置日志滚动
-		m_logger4Run = spdlog::create_async<spdlog::sinks::rotating_file_sink_mt>(moduleName+"Run", m_dir+"/"+m_runFile, m_size, m_count);
-		m_logger4Debug = spdlog::create_async<spdlog::sinks::rotating_file_sink_mt>(moduleName+"Debug", m_dir+"/"+m_debugFile, m_size, m_count);
+		m_logger4Run = spdlog::create<spdlog::sinks::rotating_file_sink_mt>(moduleName+"Run", m_dir+"/"+m_runFile, m_size, m_count);
+		m_logger4Debug = spdlog::create<spdlog::sinks::rotating_file_sink_mt>(moduleName+"Debug", m_dir+"/"+m_debugFile, m_size, m_count);
 
 		//设置日志样式：时间、日志级别、线程ID、文件名和行号
 		m_logger4Run->set_pattern("[%Y%m%d %H:%M:%S.%f] [%L] [%t] [%@] %v");

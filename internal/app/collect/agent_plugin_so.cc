@@ -1,6 +1,6 @@
 #include <dlfcn.h>
 
-#include "so_agent_plugin.h"
+#include "agent_plugin_so.h"
 
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"

@@ -20,12 +20,12 @@ BIN_OBJS =
 BIN_LIBS = 
 
 # 静态库目标结果及依赖
-STATICLIB = libcmdbapi_pkg.a
-STATICLIB_OBJS = xcmdb.pb.o xcmdb.grpc.pb.o $(OBJS)
+STATICLIB = 
+STATICLIB_OBJS = 
 
 # 动态库目标结果及依赖
-DYNAMICLIB = 
-DYNAMICLIB_OBJS = 
+DYNAMICLIB = libcmdbapi_pkg.so
+DYNAMICLIB_OBJS = xcmdb.pb.o xcmdb.grpc.pb.o $(OBJS)
 
 #-----------------------主要编译参数------------------------------#
 

@@ -8,19 +8,21 @@ if [[ $# -ne 1 ]]; then
 	exit 1
 fi
 
-SVRNAME="xboard"
-MAINPATH="/xbrother/app/xboard"
+SVRNAME="xboard.v2"
+MAINPATH=
 SVRBIN=${MAINPATH}/bin/${SVRNAME}
-SVRCONF=${MAINPATH}/config/board_manager.json
+SVRCONF=${MAINPATH}/config/xboard.json
 
 if [[ ! -e $SVRBIN || ! -e $SVRCONF ]]; then
-	echo "$SVRBIN is not exist"
+	echo "$SVRBIN or $SVRCONF is not exist"
 	exit 1
 fi
 
+export LD_LIBRARY_PATH=${MAINPATH}/plugins
+
 do_start()
 {
-	nohup ${SVRBIN} -f ${SVRCONF} >/dev/null 2>&1 &
+	${SVRBIN} -f ${SVRCONF}
 	echo "started ${SVRNAME} service"
 }
 

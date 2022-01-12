@@ -11,8 +11,6 @@
 #include "pkg/error/error_code.h"
 #include "pkg/cmdbapi/resource_helper.h"
 
-#include "third_party/libgo/libgo/coroutine.h"
-
 using grpc::ServerBuilder;
 using board::TestOpItem;
 using board::DriverDebug;
@@ -30,11 +28,10 @@ namespace xbrother {
 			isStarted = false;
 			isV3_ = false;
 			cfg_ = nullptr;
-			pluginMgr_ = new AgentPluginManager;
 		}
 
 		CollectApp::~CollectApp() {
-			delete pluginMgr_;
+			if (!pluginMgr_) delete pluginMgr_;
 		}
 
 		bool CollectApp::Init(IAppContext * context) {
@@ -95,16 +92,22 @@ namespace xbrother {
 			//Infof("parser init");
 
 			//初始化Agent插件管理器
-			if (!pluginMgr_->Init(cfg_->agent_manager.agents,
+			pluginMgr_ = new AgentPluginManager;
+			if (!pluginMgr_ || !pluginMgr_->Init(
+						cfg_->agent_manager.agents,
 						cfg_->agent_manager.protocol_path,
 						cfg_->agent_manager.plugin_path)) {
-				Errorf("plugin manager init failed");
+				Error("plugin manager init failed");
 				return false;
 			}
 			Infof("plugin init");
 
 			//初始化失败队列
+#ifdef LIBGO
 			updateFailQueue_ = std::make_shared<co_chan<std::string>>(cfg_->agent_manager.failQueueSize);
+#else
+			updateFailQueue_ = std::make_shared<std::list<std::string>>();
+#endif
 			if (updateFailQueue_ == nullptr) {
 				Error("updateFailQueue init failed");
 				return false;
@@ -119,7 +122,7 @@ namespace xbrother {
 				//从CMDB获取所有设备
 				std::shared_ptr<resource::IBoardItems> bis;
 				if (!resource::ResourceHelper::getHelper().getResource()->GetAllBoards(bis)) {
-					Errorf("resource GetAllBoards failed");
+					Error("resource GetAllBoards failed");
 					return false;
 				}
 
@@ -135,19 +138,42 @@ namespace xbrother {
 					}
 				}
 
-				//启动失败队列重试协程
-				go [&] {
+				//失败队列重试函数
+				auto updateFailRetryFunc = [&] {
 					bool flag = false;
 					std::string resID;
 					int ret = 0;
 
 					while (true) {
-						//等一天，真能等！
+#ifdef LIBGO
 						flag = updateFailQueue_->TimedPop(resID, std::chrono::hours(24));
+#else
+						updateFailQueueLock_.lock();
+						if (!updateFailQueue_->empty()) {
+							resID = updateFailQueue_->front();
+							updateFailQueue_->pop_front();
+							flag = true;
+						} else {
+							flag = false;
+						}
+						updateFailQueueLock_.unlock();
+#endif
 						if (flag && !resID.empty() && resID[0] != 'd') {
 							ret = updateBoard(resID);
 							if (ret == RESOURCE_GET_ERROR) { //获取CMDB信息失败，继续重试
-								if (!updateFailQueue_->TryPush(resID)) { //队列满，需检查CMDB服务
+#ifdef LIBGO
+								flag = updateFailQueue_->TryPush(resID);
+#else
+								updateFailQueueLock_.lock();
+								if (updateFailQueue_->size() < (size_t)cfg_->agent_manager.failQueueSize) {
+									updateFailQueue_->emplace_back(resID);
+									flag = true;
+								} else {
+									flag = false;
+								}
+								updateFailQueueLock_.unlock();
+#endif
+								if (!flag) { //队列满，需检查CMDB服务
 									Fatal("updateBoard TryPush resID:{} failed:queue is full", resID);
 								}
 							} else if (ret != SUCCESS_X) { //其他错误，放弃重试
@@ -157,8 +183,17 @@ namespace xbrother {
 					}
 				};
 
+#ifdef LIBGO
+				//启动失败队列重试协程
+				go updateFailRetryFunc;
+
 				//以独立的线程运行，并启动协程调度
 				std::thread tm([&]{ co_sched.Start(cfg_->agent_manager.coroutine.minThreadNumber, cfg_->agent_manager.coroutine.maxThreadNumber); });
+#else
+				//启动失败队列重试线程
+				std::thread tm(updateFailRetryFunc);
+#endif
+				Info("CollectApp started");
 				collect_main_thread_.swap(tm);
 				isStarted = true;
 			}
@@ -171,7 +206,11 @@ namespace xbrother {
 			if (isStarted) {
 				{//释放掉采集代理
 					int ret = 0;
+#ifdef LIBGO
 					std::lock_guard<co_mutex> lock(nameToAgentLock_);
+#else
+					std::lock_guard<std::mutex> lock(nameToAgentLock_);
+#endif
 					for (auto &agent: nameToAgent_) {
 						ret = agent.second->FreeDrv();
 						if (ret != SUCCESS_X) {
@@ -183,10 +222,13 @@ namespace xbrother {
 					}
 				}
 
-				//停止协程调度，释放采集线程
+#ifdef LIBGO
+				//停止协程调度
 				co_sched.Stop();
+#endif
+				//释放采集线程
 				collect_main_thread_.join();
-				Infof("CollectApp stopped");
+				Info("CollectApp stopped");
 				isStarted = false;
 			}
 
@@ -623,13 +665,26 @@ namespace xbrother {
 			}
 
 			//调用Agent接口
+			bool flag = false;
 			for (auto & pair : agentToResIDs) {
 				//Agent接口设计没考虑批量接口，故只能循环，你懂的！
 				for (auto & resID : pair.second) {
 					//此处可优化为调用CMDB批量接口，时间紧任务重，老板每天除了看日报还要看git提交代码，你敢想？
 					ret = updateBoard(resID, pair.first);
 					if (ret == RESOURCE_GET_ERROR) { //获取CMDB信息失败，重试
-						if (!updateFailQueue_->TryPush(resID)) { //队列满，需检查CMDB服务
+#ifdef LIBGO
+						flag = updateFailQueue_->TryPush(resID);
+#else
+						updateFailQueueLock_.lock();
+						if (updateFailQueue_->size() < (size_t)cfg_->agent_manager.failQueueSize) {
+							updateFailQueue_->emplace_back(resID);
+							flag = true;
+						} else {
+							flag = false;
+						}
+						updateFailQueueLock_.unlock();
+#endif
+						if (!flag) { //队列满，需检查CMDB服务
 							Fatal("updateBoard TryPush resID:{} failed:queue is full", resID);
 							return ret;
 						} else {
@@ -737,41 +792,41 @@ namespace xbrother {
 			const std::string & resID = request->resource_id();
 			auto agent = findAgentByResourceID(resID);
 			if (agent == nullptr) {
-				return AGENT_BOARD_ERROR;
+			return AGENT_BOARD_ERROR;
 			}
 
 			//调用Agent接口
 			std::vector<std::shared_ptr<CommandLogInfo>> logs;
 			int ret = agent->Debug(resID, request->debug_id(), logs);
 			if (ret != SUCCESS_X) {
-				Error("{} agent Debug resID:{} failed:{}",
-						findNameByAgent(agent), resID, getErrMsg(ret));
-				return ret;
+			Error("{} agent Debug resID:{} failed:{}",
+			findNameByAgent(agent), resID, getErrMsg(ret));
+			return ret;
 			}
 			std::vector<std::string> resource_list{resID};
 			std::vector<std::shared_ptr<BoardStatus>> statuss;
 			ret = agent->GetStatus(resource_list, statuss);
 			if (ret != SUCCESS_X) {
-				Error("{} agent GetStatus resID:{} failed:{}",
-						findNameByAgent(agent), resID, getErrMsg(ret));
-				return ret;
+			Error("{} agent GetStatus resID:{} failed:{}",
+			findNameByAgent(agent), resID, getErrMsg(ret));
+			return ret;
 			}
 
 			//调试结果
 			for (auto &cmd : logs) {
-				DriverDebug * dd = response->add_debug_info();
-				for (auto &c : cmd->content) {
-					dd->add_content(c);
-				}
-				dd->set_is_tip(cmd->command_id < 0);
-				dd->set_has_error(cmd->error_code != SUCCESS_X);
-				dd->set_error_msg(getErrMsg(cmd->error_code));
+			DriverDebug * dd = response->add_debug_info();
+			for (auto &c : cmd->content) {
+			dd->add_content(c);
+			}
+			dd->set_is_tip(cmd->command_id < 0);
+			dd->set_has_error(cmd->error_code != SUCCESS_X);
+			dd->set_error_msg(getErrMsg(cmd->error_code));
 			}
 
 			//根据采集状态判断是否调试结束
 			bool end = true;
 			if (!statuss.empty()) {
-				end = !statuss[0]->is_collect;
+			end = !statuss[0]->is_collect;
 			}
 
 			response->set_debug_id(resID);
@@ -807,21 +862,21 @@ namespace xbrother {
 			return 0;
 
 			/*
-			int ret = 0;
-			std::string configUI;
-			std::string res;
+			   int ret = 0;
+			   std::string configUI;
+			   std::string res;
 
 			//遍历Agent，调用接口获取ConfigUI
 			for (auto & na : nameToAgent_) {
-				ret = na.second->GetConfigUI(configUI);
-				if (ret != SUCCESS_X) {
-					Error("{} agent GetConfigUI failed:{}",
-							na.first, getErrMsg(ret));
-					return ret;
-				}
+			ret = na.second->GetConfigUI(configUI);
+			if (ret != SUCCESS_X) {
+			Error("{} agent GetConfigUI failed:{}",
+			na.first, getErrMsg(ret));
+			return ret;
+			}
 
-				//构建ConfigUI结构，前后端协商后调整
-				res += configUI;
+			//构建ConfigUI结构，前后端协商后调整
+			res += configUI;
 			}
 
 			//返回结果
@@ -962,7 +1017,11 @@ namespace xbrother {
 			Info("AddBoard agentName:{}", board_agent_name);
 
 			//构建测点与采集代理映射关系
+#ifdef LIBGO
 			std::lock_guard<co_mutex> lock(resToAgentLock_);
+#else
+			std::lock_guard<std::mutex> lock(resToAgentLock_);
+#endif
 			auto it = resToAgent_.find(boardInfo.resource_id);
 			if (it == resToAgent_.end()) {
 				resToAgent_[boardInfo.resource_id] = agent;
@@ -1051,7 +1110,11 @@ namespace xbrother {
 
 		int CollectApp::createAgent(const std::string &agentName, std::shared_ptr<Agent> &agent) {
 			{//已经创建过Agent，直接返回
+#ifdef LIBGO
 				std::lock_guard<co_mutex> lock(nameToAgentLock_);
+#else
+				std::lock_guard<std::mutex> lock(nameToAgentLock_);
+#endif
 				auto it = nameToAgent_.find(agentName);
 				if (it != nameToAgent_.end()) {
 					agent = it->second;
@@ -1100,7 +1163,11 @@ namespace xbrother {
 				return nullptr;
 			}
 
+#ifdef LIBGO
 			std::lock_guard<co_mutex> lock(resToAgentLock_);
+#else
+			std::lock_guard<std::mutex> lock(resToAgentLock_);
+#endif
 			auto it = resToAgent_.find(resourceID);
 			if (it == resToAgent_.end()) {
 				return nullptr;
@@ -1113,7 +1180,11 @@ namespace xbrother {
 				return "";
 			}
 
+#ifdef LIBGO
 			std::lock_guard<co_mutex> lock(nameToAgentLock_);
+#else
+			std::lock_guard<std::mutex> lock(nameToAgentLock_);
+#endif
 			auto it = agentToName_.find(agent);
 			if (it == agentToName_.end()) {
 				return "";

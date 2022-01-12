@@ -14,11 +14,15 @@ namespace xbrother {
 			cfg_ = nullptr;
 			pluginMgr_ = new ProcessPluginManager;
 			queueMgr_ = new ProcessQueueManager;
+			pool_ = nullptr;
 		}
 
 		ProcessApp::~ProcessApp() {
 			delete queueMgr_;
 			delete pluginMgr_;
+#ifndef LIBGO
+			delete pool_;
+#endif
 		}
 
 		bool ProcessApp::Init(IAppContext * context) {
@@ -71,10 +75,23 @@ namespace xbrother {
 					return false;
 				}
 
+#ifdef LIBGO
 				//创建并启动协程池，设置最大协程数
-				coroutinePool_ = co::AsyncCoroutinePool::Create();
-				coroutinePool_->InitCoroutinePool(cfg_->threadPool.maxCoroutineCount);
-				coroutinePool_->Start(cfg_->threadPool.minThreadNumber, cfg_->threadPool.maxThreadNumber);
+				pool_ = co::AsyncCoroutinePool::Create();
+				if (pool_ == nullptr) {
+					Error("co::AsyncCoroutinePool::Create failed");
+					return false;
+				}
+				pool_->InitCoroutinePool(cfg_->threadPool.maxCoroutineCount);
+				pool_->Start(cfg_->threadPool.minThreadNumber, cfg_->threadPool.maxThreadNumber);
+#else
+				//创建并启动线程池，设置最大线程数
+				pool_ = new ThreadPool(cfg_->threadPool.maxThreadNumber);
+				if (pool_ == nullptr) {
+					Error("new ThreadPool failed");
+					return false;
+				}
+#endif
 
 				Info("ProcessApp started");
 				isStarted = true;
@@ -144,9 +161,14 @@ namespace xbrother {
 
 			//投递任务并等待任务完成           
 			int ret = 0;
+#ifdef LIBGO
 			co_chan<int> ch(1);
-			coroutinePool_->Post<int>(ch, processTask);
+			pool_->Post<int>(ch, processTask);
 			ch >> ret;
+#else
+			auto result = pool_->enqueue(processTask);
+			ret = result.get();
+#endif
 
 			//任务执行失败，返回错误码
 			if (ret != SUCCESS_X) {
@@ -192,7 +214,11 @@ namespace xbrother {
 		bool ProcessApp::destroyProcessors() {
 			bool flag = true;
 			int ret = 0;
+#ifdef LIBGO
 			std::lock_guard<co_mutex> lock(nameToProcessorLock_);
+#else
+			std::lock_guard<std::mutex> lock(nameToProcessorLock_);
+#endif
 			for (auto & np : nameToProcessor_) {
 				ret = np.second->FreeProcessor(); //释放掉处理器
 				if (ret != SUCCESS_X) {

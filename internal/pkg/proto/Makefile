@@ -20,12 +20,12 @@ BIN_OBJS =
 BIN_LIBS = 
 
 # 静态库目标结果及依赖
-STATICLIB = libproto_internal_pkg.a
-STATICLIB_OBJS = board.pb.o board.grpc.pb.o $(OBJS)
+STATICLIB = 
+STATICLIB_OBJS = 
 
 # 动态库目标结果及依赖
-DYNAMICLIB = 
-DYNAMICLIB_OBJS = 
+DYNAMICLIB = libproto_internal_pkg.so
+DYNAMICLIB_OBJS = board.pb.o board.grpc.pb.o $(OBJS)
 
 #-----------------------主要编译参数------------------------------#
 

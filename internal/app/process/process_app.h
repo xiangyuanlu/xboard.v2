@@ -8,6 +8,12 @@
 
 #include "internal/app/app.h"
 
+#ifdef LIBGO
+#include "third_party/libgo/libgo/coroutine.h"
+#else
+#include "third_party/ThreadPool/ThreadPool.h"
+#endif
+
 namespace xbrother {
 	namespace xboard {
 
@@ -46,8 +52,13 @@ namespace xbrother {
 				ProcessPluginManager * pluginMgr_;													//处理器插件管理器
 				ProcessQueueManager * queueMgr_;													//处理器队列管理器
 				std::unordered_map<std::string, std::shared_ptr<Processor>> nameToProcessor_;   	//处理器名与处理器映射
+#ifdef LIBGO
 				co_mutex nameToProcessorLock_;														//映射互斥锁
-				co::AsyncCoroutinePool * coroutinePool_;											//协程池
+				co::AsyncCoroutinePool * pool_;														//协程池
+#else
+				std::mutex nameToProcessorLock_;													//映射互斥锁
+				ThreadPool * pool_;																	//线程池
+#endif
 		};
 
 	} //xboard

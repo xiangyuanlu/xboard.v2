@@ -4,7 +4,12 @@
 
 #include "internal/pkg/queue/queue.h"
 
+#ifdef LIBGO
 #include "third_party/libgo/libgo/coroutine.h"
+#else
+#include <list>
+#include <mutex>
+#endif
 
 namespace xbrother {
 	namespace xboard {
@@ -22,7 +27,13 @@ namespace xbrother {
 				bool Pop(std::string &data) override;
 
 			private:
-				std::shared_ptr<co_chan<std::string>> chan_;
+#ifdef LIBGO
+				std::shared_ptr<co_chan<std::string>> chan_;		//ring队列
+#else
+				std::shared_ptr<std::list<std::string>> chan_;		//list队列
+				std::mutex chanLock_;								//互斥锁
+#endif
+				int capacity_;										//队列容量
 		};
 
 	} // namespace xboard

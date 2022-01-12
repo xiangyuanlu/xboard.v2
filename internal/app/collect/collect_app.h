@@ -3,6 +3,10 @@
 #include <memory>
 #include <string>
 #include <atomic>
+#ifndef LIBGO
+#include <list>
+#endif
+#include <thread>
 
 #include "agent_impl.h"
 #include "agent_plugin_manager.h"
@@ -128,9 +132,15 @@ namespace xbrother {
 				std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;	//代理名与代理映射
 				std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;	//代理与代理名映射
 				std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;	//测点与代理映射
+#ifdef LIBGO
 				co_mutex nameToAgentLock_, resToAgentLock_;								//两个映射互斥锁
-				std::thread collect_main_thread_;										//采集服务主线程
 				std::shared_ptr<co_chan<std::string>> updateFailQueue_;					//设备更新失败队列
+#else
+				std::mutex nameToAgentLock_, resToAgentLock_;							//两个映射互斥锁
+				std::shared_ptr<std::list<std::string>> updateFailQueue_;				//设备更新失败队列
+				std::mutex updateFailQueueLock_;										//失败队列互斥锁
+#endif
+				std::thread collect_main_thread_;										//采集服务主线程
 				std::shared_ptr<IBroker> processor_;									//下游的处理器
 		};
 

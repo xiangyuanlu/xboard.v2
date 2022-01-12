@@ -11,11 +11,11 @@
 namespace xbrother {
 	namespace xboard {
 
-		class HttpApiApp: public IApp {
+		class ApiApp: public IApp {
 			public:
-				HttpApiApp();
+				ApiApp();
 
-				~HttpApiApp() override;
+				~ApiApp() override;
 
 				bool Init(IAppContext * context) override;
 

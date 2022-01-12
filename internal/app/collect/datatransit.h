@@ -8,7 +8,9 @@
 #include "internal/pkg/config/collectconf.h"
 #include "internal/app/grpc/cli/grpc_cli.h"
 
+#ifdef LIBGO
 #include "third_party/libgo/libgo/coroutine.h"
+#endif
 
 namespace xbrother {
 	namespace xboard {
@@ -59,9 +61,13 @@ namespace xbrother {
 			private:
 				std::once_flag runOnce_;										//初始化标志
 				DataTransitConf * cfg_;											//中转站配置
+#ifdef LIBGO
 				std::shared_ptr<co::ConnectionPool<GrpcCli>> pool_;				//rpc连接池
 				co::ConnectionPool<GrpcCli>::CheckAlive checkAliveOnGetFunc_;	//获取rpc连接检查函数
 				co::ConnectionPool<GrpcCli>::CheckAlive checkAliveOnPutFunc_;	//归还rpc连接检查函数
+#else
+				std::shared_ptr<GrpcCli> grpcCli_;								//rpc连接
+#endif
 		};
 
 	} // namespace xboard

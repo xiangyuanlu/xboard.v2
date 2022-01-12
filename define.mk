@@ -3,7 +3,6 @@ CROSS					=
 CC      				= $(CROSS)g++
 CXX     				= $(CROSS)g++
 CFLAGS  				= -std=c++17 -Wall
-CFLAGSSHARED			= $(CFLAGS) -fPIC
 
 LD						= $(CROSS)g++
 LDFLAGS 				= 
@@ -22,16 +21,15 @@ GRPC_CPP_PLUGIN_PATH	= third_party/grpc/cmake/build
 # 跨平台选项
 ifeq ($(ARCH), X86)
 	CFLAGS += -DLIBGO
-	CFLAGSSHARED += DLIBGO
 endif
 
 # 输出版本选项
 ifeq ($(VERSION), RELEASE)
 	CFLAGS += -O2
-	CFLAGSSHARED += -O2
+else ifeq ($(VERSION), TEST)
+	CFLAGS += -DTEST -g
 else
 	CFLAGS += -g
-	CFLAGSSHARED += -g
 endif
 
 # 目录下所有目标文件, 比如.o文件

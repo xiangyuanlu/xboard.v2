@@ -41,11 +41,5 @@
 	"processQueue": {
 		"pushValueQueue": "spot",
 		"pushEventQueue": "event"
-	},
-
-	"publisher":{
-		"url":"xshm://localhost:9000/bizmod.UpSide/PushValue",
-		"tasknum": 10,
-		"interval": 0
 	}
 }

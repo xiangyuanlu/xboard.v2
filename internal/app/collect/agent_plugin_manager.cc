@@ -1,7 +1,7 @@
-#include "agent_plugin_manager.h"
-#include "so_agent_plugin.h"
-
 #include <dlfcn.h>
+
+#include "agent_plugin_manager.h"
+#include "agent_plugin_so.h"
 
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
@@ -87,7 +87,11 @@ namespace xbrother {
 		int AgentPluginManager::GetAgentName(const std::string &protocolName, std::string &agentName) {
 			//查找协议与采集代理名映射，找到则返回
 			{
+#ifdef LIBGO
 				std::lock_guard<co_mutex> lock(protoToAgentLock_);
+#else
+				std::lock_guard<std::mutex> lock(protoToAgentLock_);
+#endif
 				auto it = protoToAgent_.find(protocolName);
 				if (it != protoToAgent_.end()) {
 					agentName = it->second;

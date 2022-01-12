@@ -4,7 +4,11 @@
 
 #include "agent_plugin.h"
 
+#ifdef LIBGO
 #include "third_party/libgo/libgo/coroutine.h"
+#else
+#include <mutex>
+#endif
 
 namespace xbrother {
 	namespace xboard {
@@ -41,7 +45,11 @@ namespace xbrother {
 				std::string plugin_path_;														//插件路径
 				std::unordered_map<std::string, std::string> protoToAgent_;						//协议与采集代理名映射
 				std::unordered_map<std::string, std::shared_ptr<IAgentPlugin>> agentToPlugin_;	//采集代理名与插件映射
+#ifdef LIBGO
 				co_mutex protoToAgentLock_, agentToPluginLock_;									//上面两个映射互斥锁
+#else
+				std::mutex protoToAgentLock_, agentToPluginLock_;								//上面两个映射互斥锁
+#endif
 
 				//根据采集代理名初始化并加载采集代理插件
 				int initPlugin(const std::string &agentName, std::shared_ptr<IAgentPlugin> &plugin);

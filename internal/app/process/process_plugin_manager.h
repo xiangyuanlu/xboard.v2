@@ -4,7 +4,11 @@
 
 #include "internal/pkg/config/processorsconf.h"
 
+#ifdef LIBGO
 #include "third_party/libgo/libgo/coroutine.h"
+#else
+#include <mutex>
+#endif
 
 namespace xbrother {
 	namespace xboard {
@@ -37,7 +41,11 @@ namespace xbrother {
 				std::unordered_map<std::string, int> processToProcessorConfIndex;					//处理器名与处理器配置索引映射
 				std::string plugin_path_;															//插件路径
 				std::unordered_map<std::string, std::shared_ptr<IProcessPlugin>> processToPlugin_;	//处理器名与插件映射
+#ifdef LIBGO
 				co_mutex processToPluginLock_;														//上面映射互斥锁
+#else
+				std::mutex processToPluginLock_;														//上面映射互斥锁
+#endif
 
 				//根据处理器名初始化并加载处理器插件
 				int initPlugin(const std::string &processorName, std::shared_ptr<IProcessPlugin> &plugin);
