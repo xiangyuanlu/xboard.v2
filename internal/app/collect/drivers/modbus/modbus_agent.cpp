@@ -1,86 +1,65 @@
-#include "../../../../../pkg/boarddef/agent.h"
-#include "../pkg/board.h"
-#include "../pkg/board_manager.h"
-#include "../pkg/worker_manager.h"
-#include "modbus_spots_commands_builder.h"
-#include "modbus_worker_builder.h"
+#include "modbus_agent.h"
 
 using namespace std;
 
-// agent 需要实现的接口
-/******************************************************************************/
-// 初使化采集驱动，加载动态库时会调用一次
-int InitDrv(IPlatform *pl)
+ModbusAgent::ModbusAgent()
 {
-  BoardManager::Instance();
-  WorkerManager::Instance();
-  shared_ptr<ModbusSpotsCommands> spot_command_builder = make_shared<ModbusSpotsCommands>();
-  shared_ptr<ModbusWorkerBuilder> worker_builder = make_shared<ModbusWorkerBuilder>();
-  BoardManager::Instance().SetSpotsCommandsBuilder(spot_command_builder);
-  WorkerManager::Instance().SetWorkerBuilder(worker_builder);
-  return 0;
 }
 
-// 释放驱动，在卸载动态库前调用一次
-int FreeDrv()
+ModbusAgent::ModbusAgent(string params)
 {
-  //停止所有业务线程
-  //清除所有内存对象
-  return 0;
+    //根据参数创建transfer以及对于的采集线程(collect对象)
 }
 
-/*************************************************************************/
-
-int AddBoard(const BoardInfo &boardInfo)
+ModbusAgent::~ModbusAgent()
 {
-  BoardManager::Instance().AddBoard(boardInfo);
-  auto board = BoardManager::Instance().GetBoard(boardInfo.resource_id);
-
-  auto worker = WorkerManager::Instance().AddBoard(board);
-
-  return 0;
 }
 
-int UpdateBoard(const BoardInfo &board_info) { return 0; }
-
-int DeleteBoard(const std::string &board_id)
+int ModbusAgent::Match(string param)
 {
-  BoardManager::Instance().DeleteBoard(board_id);
-  // WorkerManager::Instance().DeleteBoard(board_id);
-  return 0;
+    return 0;
 }
 
-int UpdateTemplate(const std::string &board_type) { return 0; }
-
-int GetConfigUI(const std::string &protocol, std::string &params)
+int ModbusAgent::Collect()
 {
-  //直接读取json数据返回
-  return 0;
+
+    while (true)
+    {
+        for (auto &board : boards_)
+        {
+            for (auto &cmd : board->read_commands_)
+            {
+                cmd->request_->pack();
+                cmd->request_->buf; // len
+                // transfer->send()
+
+                while (true)
+                {
+                    cmd->response_->buf;
+
+                    // transfer->recived(); 接收128长度的数据，收到多少返回多少
+
+                    cmd->response_->unpack(); // 返回值确认包是否接收完毕
+                    break;
+                }
+
+                for (auto spot : cmd->spots_)
+                {
+                    spot->spot_parser_->Parse(&(cmd->response_->buf.at(0)), cmd->response_->buf.size(), spot->spot_value_.value);
+                }
+            }
+        }
+    }
 }
 
-// 实时测点，支持获取一批测点的实时采集值
-int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values)
+CollectWorker::CollectWorker()
 {
-  return 0;
 }
 
-// 设置测点值
-int Control(const std::string &board_id, const std::string &spot_id,
-            const std::variant<int64_t, double, std::string> &value) { return 0; }
+CollectWorker::CollectWorker(string param)
+{
+}
 
-// 告警设置，对于下层支持告警的确认，受理才需要此接口,GUID\确认或受理，平台定义通用json格式
-// int SetAlarm(std::string json) TODO
-
-int StartCollect(const std::vector<std::string> &board_ids) { return 0; }
-
-int StopCollect(const std::vector<std::string> &board_ids) { return 0; }
-
-/**************************************调试辅助接口********************************/
-int TestConnection(const std::string &board_id, std::vector<int> &error_codes) { return 0; }
-
-// 一组接口实现
-int DebugConnection(const std::string &board_id, const std::string &debug_id, std::string &logs) { return 0; }
-
-// int GetProtocol(std::vector<std::string>& protocols);
-
-int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) { return 0; }
+CollectWorker::~CollectWorker()
+{
+}

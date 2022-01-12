@@ -14,7 +14,7 @@ int SpotBuilderHelper::BuildSpot(std::vector<std::string> &property, std::unorde
         try
         {
             auto index = readH.at(labelName);
-            if (index <= property.size())
+            if (index < property.size())
             {
                 value = property[index];
                 return true;
@@ -73,9 +73,13 @@ int SpotBuilderHelper::BuildSpot(std::vector<std::string> &property, std::unorde
         spot->value_type = XbrotherValueType::VString;
     }
 
-    string isShow = "";
-    getValue(label::Label_IsShow, isShow);
-    spot->isDisplay = atoi(isShow.c_str());
+    spot->isDisplay = true;
+    string isDisplay = "";
+    getValue(label::Label_IsShow, isDisplay);
+    if (isDisplay != "")
+    {
+        spot->isDisplay = atoi(isDisplay.c_str());
+    }
 
     return 0;
 }

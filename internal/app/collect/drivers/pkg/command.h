@@ -4,15 +4,20 @@
 #include "packet.h"
 #include "spot.h"
 
-enum CommandType { WriteCommand = 0, ReadCommand = 1 };
+enum CommandType
+{
+  WriteCommand = 0,
+  ReadCommand = 1
+};
 
-class Command {
- public:
-  Command();
-  ~Command();
+class Command
+{
+public:
+  Command(){};
+  ~Command(){};
 
   uint32_t id_;
-  CommandType command_type_;  // 命令类型
+  CommandType command_type_; // 命令类型
 
   std::shared_ptr<PacketBase> request_;
 

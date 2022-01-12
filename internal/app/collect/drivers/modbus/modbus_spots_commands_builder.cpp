@@ -146,7 +146,7 @@ bool ModbusSpotsCommands::parseCommand(
       {
         auto req = make_shared<ModbusRtuReadSendPacket>();
         req->start_reg = atoi(cmds[i][1].c_str());
-        req->reg_size = abs(atoi(cmds[i][2].c_str()) - atoi(cmds[i][1].c_str()));
+        req->reg_size = abs(atoi(cmds[i][2].c_str()) - req->start_reg + 1);
         req->addr = addr;
         req->code = code;
         req->check_func = GetCheckFunc("crc16modbus");
@@ -228,24 +228,6 @@ int ModbusSpotsCommands::BuildSpotsCommands(
   // 1,手动分组信息
   parseCommand(addr, board->board_info_->protocol, templateinfo->command_, board->read_commands_);
 
-  auto getValue = [&](const string &labelName, std::vector<std::string> &property, string &value)
-  {
-    try
-    {
-      auto index = templateinfo->readH_.at(labelName);
-      if (index <= property.size())
-      {
-        value = property[index];
-        return true;
-      }
-      return false;
-    }
-    catch (std::out_of_range)
-    {
-      return false;
-    }
-  };
-
   struct templateSpot
   {
     int start_reg;
@@ -263,23 +245,18 @@ int ModbusSpotsCommands::BuildSpotsCommands(
     // build base spot info
     SpotBuilderHelper::BuildSpot(templateinfo->readSpot_[i], templateinfo->readH_, spot);
 
-    string parseFunc = ""; // 解析函数
-    getValue(label::Label_ParseFunc, templateinfo->readSpot_[i], parseFunc);
-
-    string transform = ""; // 变比
-    getValue(label::Label_Transform, templateinfo->readSpot_[i], transform);
+    string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc); // 解析函数
+    string transform = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform); // 变比
     double d = atof(transform.c_str());
 
-    string transformFunc = ""; // 解析函数
-    getValue(label::Label_TransformFunc, templateinfo->readSpot_[i], transformFunc);
+    string transformFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_TransformFunc); // 转换函数
 
     auto spot_parser = std::make_shared<BinarySpotParser>(parseFunc, transformFunc, d);
     spot->spot_parser_ = spot_parser;
 
     //根据测点的code值，判断是否已经有命令，如果没有，则新建命令信息
 
-    string func_code = ""; // 功能码
-    getValue(label::Label_FunctionCode, templateinfo->readSpot_[i], func_code);
+    string func_code = templateinfo->GetReadSpotPropertyValue(i, label::Label_FunctionCode); // 功能码
     int code = 0;
     if (func_code.size() == 1)
     {
@@ -294,8 +271,7 @@ int ModbusSpotsCommands::BuildSpotsCommands(
     { // 存在其他情况 TODO
     }
 
-    string reg_code = ""; // 寄存器
-    getValue(label::Label_REG_Code, templateinfo->readSpot_[i], reg_code);
+    string reg_code = templateinfo->GetReadSpotPropertyValue(i, label::Label_REG_Code); // 寄存器
     uint32_t start_reg = 0;
     uint32_t end_reg = 0;
     if (reg_code.find("-") != string::npos)
@@ -309,8 +285,7 @@ int ModbusSpotsCommands::BuildSpotsCommands(
       end_reg = start_reg;
     }
 
-    string bit_place = ""; // bit 位
-    getValue(label::Label_Bit_Place, templateinfo->readSpot_[i], bit_place);
+    string bit_place = templateinfo->GetReadSpotPropertyValue(i, label::Label_Bit_Place); // bit 位
     if (bit_place != "")
     {
       spot->code_param.bitcount = 1;
@@ -366,11 +341,11 @@ int ModbusSpotsCommands::BuildSpotsCommands(
     if (item.second.empty())
       continue;
 
-    // std::sort(item.second.begin(), item.second.end(),
-    //           [](const shared_ptr<templateSpot> &a, const shared_ptr<templateSpot> &b)
-    //           {
-    //             return a->start_reg < b->start_reg;
-    //           });
+    std::sort(item.second.begin(), item.second.end(),
+              [](const templateSpot &a, const templateSpot &b)
+              {
+                return a.start_reg < b.start_reg;
+              });
 
     int code = item.first;
     //考虑特殊情况：1,01和02功能吗 count 可以为240*8；2,01和02功能码一个寄存器一个字节；3,03和04功能码4个字节一个寄存器

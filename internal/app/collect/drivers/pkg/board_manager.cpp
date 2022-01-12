@@ -22,6 +22,14 @@ int BoardManager::DeleteBoard(string resource_id) { return 0; }
 
 int BoardManager::UpdateBoard(BoardInfo &boardInfo) { return 0; }
 
-// std::shared_ptr<BoardInfo> BoardManager::GetBoard(const std::string &resource_id) { return nullptr; }
+shared_ptr<Board> BoardManager::GetBoard(const std::string &resource_id)
+{
+  auto iter = boards_.find("resource_id");
+  if (iter != boards_.end())
+  {
+    return iter->second;
+  }
+  return nullptr;
+}
 
 // void BoardManager::GetAllBoard(std::vector<std::shared_ptr<BoardInfo>> &boards) {}
