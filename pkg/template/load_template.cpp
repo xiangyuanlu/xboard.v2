@@ -29,7 +29,8 @@ int LoadManager::LoadFromExcel(const std::string &board_type, std::shared_ptr<Bo
     string filePath = "";
     if (templateDir_ == "")
     {
-        templateDir_ = "/xbrother/app/xtemplate/drivers/";
+        // templateDir_ = "/xbrother/app/xtemplate/drivers/";
+        templateDir_ = "/home/xbrother/Development/testDD/";
         filePath = templateDir_ + board_type + ".xlsx";
 
         if (access(filePath.c_str(), F_OK) != 0)
@@ -195,4 +196,21 @@ int LoadManager::LoadFromExcel(const std::string &board_type, std::shared_ptr<Bo
 int LoadManager::LoadFromDb(const std::string &board_type, std::shared_ptr<BoardTemplate> &t)
 {
     return 0;
+}
+
+string BoardTemplate::GetReadSpotPropertyValue(int spot_index, const string &name)
+{
+    try
+    {
+        auto index = readH_.at(name);
+        if (index < readSpot_[spot_index].size())
+        {
+            return readSpot_[spot_index][index];
+        }
+        return "";
+    }
+    catch (std::out_of_range)
+    {
+        return "";
+    }
 }

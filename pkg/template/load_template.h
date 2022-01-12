@@ -7,8 +7,7 @@
 class BoardTemplate
 {
 public:
-  BoardTemplate(){};
-  ~BoardTemplate();
+  std::string GetReadSpotPropertyValue(int spot_index, const std::string &name);
 
   std::unordered_map<std::string, int> readH_;
   std::unordered_map<std::string, int> writeH_;
