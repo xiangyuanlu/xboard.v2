@@ -1,0 +1,19 @@
+# Run manually to reformat a file:
+# clang-format -i --style=file <file>
+Language:        Cpp
+# 基于那个配置文件
+BasedOnStyle:  Google
+# 行宽:
+ColumnLimit: 160
+#缩进宽度
+#IndentWidth: 4
+#指针的*的挨着哪边
+PointerAlignment: Left
+# 连续的空行保留几行
+MaxEmptyLinesToKeep: 1
+# 访问说明符的偏移(public private)
+AccessModifierOffset: -4
+#BreakBeforeBraces: Custom
+#BraceWrapping:
+#    AfterEnum: true
+AllowShortEnumsOnASingleLine: false
