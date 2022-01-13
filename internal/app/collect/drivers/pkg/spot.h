@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../../../../pkg/boarddef/spot_value.h"
+#include "boarddef/spot_value.h"
 #include "spot_parse.h"
 #include <thread>
 

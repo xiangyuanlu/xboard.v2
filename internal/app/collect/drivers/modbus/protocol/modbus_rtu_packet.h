@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../../../../../../../drivers/pkg/checkers/check.h"
-#include "../../pkg/packet.h"
+#include "check/check.h"
+#include "packet.h"
 
 class ModbusReadSendPacket : public PacketBase
 {

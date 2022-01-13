@@ -1,6 +1,6 @@
 #include "modbus_spots_commands_builder.h"
-#include "../pkg/spot_build.h"
 #include "./protocol/modbus_rtu_packet.h"
+#include "spot_build.h"
 #include <algorithm>
 
 using namespace std;

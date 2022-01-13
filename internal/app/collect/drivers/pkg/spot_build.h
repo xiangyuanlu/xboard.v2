@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../../../../../pkg/template/label.h"
 #include "spot.h"
+#include "template/label.h"
 #include <thread>
 #include <unordered_map>
 #include <vector>

@@ -1,5 +1,5 @@
 #pragma once
-#include "../pkg/spots_commands_builder.h"
+#include "spots_commands_builder.h"
 
 class ModbusSpotsCommands : public ISpotsCommandsBuilder
 {

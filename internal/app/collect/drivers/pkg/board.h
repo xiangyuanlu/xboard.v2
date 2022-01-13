@@ -3,9 +3,9 @@
 #include <list>
 #include <thread>
 
-#include "../../../../../pkg/boarddef/board_info.h"
-#include "../../../../../pkg/error/error_code.h"
+#include "boarddef/board_info.h"
 #include "command.h"
+#include "error/error_code.h"
 
 class Board
 {

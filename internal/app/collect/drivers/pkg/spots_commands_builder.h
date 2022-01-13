@@ -1,8 +1,8 @@
 #pragma once
 #include <thread>
 
-#include "../../../../../pkg/template/load_template.h"
 #include "board.h"
+#include "template/load_template.h"
 class ISpotsCommandsBuilder
 {
 public:

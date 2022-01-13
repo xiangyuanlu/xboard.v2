@@ -1,7 +1,7 @@
-#include "../../../../../pkg/boarddef/agent.h"
-#include "../pkg/agent_manager.h"
-#include "../pkg/board.h"
-#include "../pkg/board_manager.h"
+#include "agent_manager.h"
+#include "board.h"
+#include "board_manager.h"
+#include "boarddef/agent.h"
 #include "modbus_agent_builder.h"
 #include "modbus_spots_commands_builder.h"
 #include <iostream>

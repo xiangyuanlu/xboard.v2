@@ -1,5 +1,5 @@
 #pragma once
-#include "../pkg/agent_builder.h"
+#include "agent_builder.h"
 
 class ModbusAgentBuilder : public IAgentBuilder
 {

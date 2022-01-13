@@ -1,5 +1,5 @@
 #pragma once
-#include "../../../../../../drivers/pkg/parsers/codec.h"
+#include "codec/codec.h"
 #include <string>
 #include <variant>
 #include <vector>

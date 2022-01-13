@@ -6,9 +6,9 @@ set(CMAKE_BUILD_TYPE Debug)
 
 add_compile_options(-fPIC)
 
-# link_directories("./")
-
-set(CMAKE_MODULE_PATH "/home/xbrother/Development/xboard.v2/xboard.v2/internal/app/collect/drivers/pkg/cmake;${CMAKE_MODULE_PATH}")
+set(DRIVERS_PKG_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../pkg")
+set(XBOARD_PKG_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../pkg")
+set(CMAKE_MODULE_PATH "${DRIVERS_PKG_PATH}/cmake;${CMAKE_MODULE_PATH}")
 include(openxlsx)
 
 add_library(${TARGET_NAME} SHARED)
@@ -19,29 +19,19 @@ target_include_directories(
         ${TARGET_NAME}
         PUBLIC
         "./"
-        "../pkg"
-        "../../../../../pkg")
+        "${DRIVERS_PKG_PATH}"
+        "${XBOARD_PKG_PATH}")
 
 target_sources(${TARGET_NAME} PRIVATE
-        ./modbus.cpp
-        ./modbus_spots_commands_builder.cpp
-        ./modbus_agent_builder.cpp
-        ./modbus_agent.cpp
-        ./protocol/modbus_rtu_packet.cpp
-        ../pkg/board_builder.cpp
-        ../pkg/board_manager.cpp
-        ../pkg/agent_manager.cpp
-        ../pkg/agent.cpp
-        ../pkg/spot_build.cpp
-        ../pkg/spot_parse.cpp
-        ../../../../../pkg/template/load_template.cpp
-        ../../../../../../drivers/pkg/checkers/check.cc
-        ../../../../../../drivers/pkg/parsers/codecmanger.cc
-        ../../../../../../drivers/pkg/parsers/codec.cc)
+        modbus.cpp
+        modbus_spots_commands_builder.cpp
+        modbus_agent_builder.cpp
+        modbus_agent.cpp
+        protocol/modbus_rtu_packet.cpp)
         
+add_subdirectory(${DRIVERS_PKG_PATH} drivers_pkg.out)
 
-
-target_link_libraries(${TARGET_NAME} PUBLIC OpenXLSX-static)
+target_link_libraries(${TARGET_NAME} PUBLIC driver_pkg OpenXLSX-static)
 
 
 
