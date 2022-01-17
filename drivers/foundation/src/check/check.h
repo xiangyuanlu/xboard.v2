@@ -1,7 +1,7 @@
 #pragma once
-#include <vector>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 /**
  * @brief 根据原始二制，生成校验值
@@ -15,9 +15,8 @@
 
 using CheckFunc = int (*)(const uint8_t *src, int srclen, bool bigendian, std::vector<uint8_t> &buf);
 
-struct MapInitializer
-{
-    MapInitializer();
+struct CheckMapInitializer {
+  CheckMapInitializer();
 };
 
 CheckFunc GetCheckFunc(const std::string &name);

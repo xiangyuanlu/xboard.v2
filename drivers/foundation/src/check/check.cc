@@ -5,7 +5,7 @@
 #include <iostream>
 
 std::unordered_map<std::string, CheckFunc> checkFuncMap;
-MapInitializer::MapInitializer() {
+CheckMapInitializer::CheckMapInitializer() {
   checkFuncMap["crc"] = [](const uint8_t *src, int srclen, bool bigendian, std::vector<uint8_t> &buf) -> int
 
   {
@@ -468,7 +468,7 @@ MapInitializer::MapInitializer() {
   };
 }
 
-MapInitializer MapInitl_;
+CheckMapInitializer CheckMapInitl_;
 
 CheckFunc GetCheckFunc(const std::string &name) {
   try {
