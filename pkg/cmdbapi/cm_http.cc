@@ -1,4 +1,4 @@
-#include "cm_http.h"
+#include "pkg/cmdbapi/cm_http.h"
 
 #include "pkg/util/net/http/http_client/http_client.h"
 
@@ -14,8 +14,7 @@ namespace xbrother {
 			addr_("127.0.0.1"),
 			list_uri_("/api/v3/xboard/device/list"),
 			info_uri_("/api/v3/xboard/device/info"),
-			bis(std::shared_ptr<BoardItems>(new BoardItems))
-		{
+			bis(std::shared_ptr<BoardItems>(new BoardItems)) {
 		}
 
 		CMHttp::~CMHttp() {
@@ -105,7 +104,7 @@ namespace xbrother {
 			int rem_retry = retry_times_;
 			while (rem_retry > 0) {
 				getInfo(resourceID, info_json);
-				rem_retry --;
+				rem_retry--;
 				if (!info_json.empty()) {
 					break;
 				}
@@ -152,20 +151,18 @@ namespace xbrother {
 			//访问xweb获取单个设备配置信息
 			auto resq = cmdbClient.GET(info_uri_ + "?resource_id=" + resourceID, req);
 			if (resq.status != 200) {
-				return ;
+				return;
 			}
 			if (resq.body.empty()) {
-				return ;
+				return;
 			}
 
 			info = resq.body;
 		}
 
 		void CMHttp::AddBoard(IBoardItem &info) {//此接口对外提供，存在并发修改
-			{
-				std::lock_guard<std::mutex> lock(lock_);
-				bis->boards.push_back(BoardItem(info));
-			}
+			std::lock_guard<std::mutex> lock(lock_);
+			bis->boards.push_back(BoardItem(info));
 		}
 
 		void CMHttp::DelBoard(const std::string &resource_id) {//此接口对外提供，存在并发修改

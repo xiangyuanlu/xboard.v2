@@ -9,32 +9,8 @@
 		"level": "info"
 	},
 
-	"strategy": {
-		"enable": true,
-		"conf": "/xbrother/app/xboard/config/strategy.json"
-	},
-	"collect": {
-		"enable": true,
-		"conf": "/xbrother/app/xboard/config/collect.json"
-	},
-	"api": {
-		"enable": true,
-		"conf": "/xbrother/app/xboard/config/api.json"
-	},
-	"north": {
-		"enable": true,
-		"conf": "/xbrother/app/xboard/config/north.json"
-	},
-	"tsdb": {
-		"enable": true,
-		"conf": "/xbrother/app/xboard/config/tsdb.json"
-	},
-	"grpc": {
-		"enable": true,
-		"conf": "/xbrother/app/xboard/config/grpc.json"
-	},
-	"process": {
-		"enable": true,
-		"conf": "/xbrother/app/xboard/config/process.json"
+	"app_manager": {
+		"apps": "/xbrother/app/xboard/config/apps.json",
+		"plugin_path": "/xbrother/app/processor/plugins"
 	}
 }

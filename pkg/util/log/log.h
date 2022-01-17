@@ -6,49 +6,130 @@
 #include "third_party/spdlog/include/spdlog/spdlog.h"
 
 //运行日志（默认），兼容旧的调用方式
-#define Debugf(...) xbrother::log::getLog().logv("run","debug",__FILE__, __LINE__, __VA_ARGS__)
+#define Debugf(...)                            \
+	do                                         \
+{                                          \
+	xbrother::log::getLog().logv("run","debug",__FILE__, __LINE__, __VA_ARGS__); \
+} while (0)
 
-#define Infof(...) xbrother::log::getLog().logv("run","info",__FILE__, __LINE__, __VA_ARGS__)
+#define Infof(...)                             \
+	do                                         \
+{                                          \
+	xbrother::log::getLog().logv("run","info",__FILE__, __LINE__, __VA_ARGS__); \
+} while (0)
 
-#define Warnf(...) xbrother::log::getLog().logv("run","warn",__FILE__, __LINE__, __VA_ARGS__)
+#define Warnf(...)                             \
+	do                                         \
+{                                          \
+	xbrother::log::getLog().logv("run","warn",__FILE__, __LINE__, __VA_ARGS__); \
+} while (0)
 
-#define Errorf(...) xbrother::log::getLog().logv("run","error",__FILE__, __LINE__, __VA_ARGS__)
+#define Errorf(...)                            \
+	do                                         \
+{                                          \
+	xbrother::log::getLog().logv("run","error",__FILE__, __LINE__, __VA_ARGS__); \
+} while (0)
 
-#define Fatalf(...) xbrother::log::getLog().logv("run","fatal",__FILE__, __LINE__, __VA_ARGS__)
+#define Fatalf(...)                            \
+	do                                         \
+{                                          \
+	xbrother::log::getLog().logv("run","fatal",__FILE__, __LINE__, __VA_ARGS__); \
+} while (0)
 
 //调试日志，兼容旧的调用方式
-#define OpDebugf(...) xbrother::log::getLog().logv("debug","debug",__FILE__, __LINE__, __VA_ARGS__)
+#define OpDebugf(...)                            \
+	do                                         \
+{                                          \
+	xbrother::log::getLog().logv("debug","debug",__FILE__, __LINE__, __VA_ARGS__); \
+} while (0)
 
-#define OpInfof(...) xbrother::log::getLog().logv("debug","info",__FILE__, __LINE__, __VA_ARGS__)
+#define OpInfof(...)                             \
+	do                                         \
+{                                          \
+	xbrother::log::getLog().logv("debug","info",__FILE__, __LINE__, __VA_ARGS__); \
+} while (0)
 
-#define OpWarnf(...) xbrother::log::getLog().logv("debug","warn",__FILE__, __LINE__, __VA_ARGS__)
+#define OpWarnf(...)                             \
+	do                                         \
+{                                          \
+	xbrother::log::getLog().logv("debug","warn",__FILE__, __LINE__, __VA_ARGS__); \
+} while (0)
 
-#define OpErrorf(...) xbrother::log::getLog().logv("debug","error",__FILE__, __LINE__, __VA_ARGS__)
+#define OpErrorf(...)                            \
+	do                                         \
+{                                          \
+	xbrother::log::getLog().logv("debug","error",__FILE__, __LINE__, __VA_ARGS__); \
+} while (0)
 
-#define OpFatalf(...) xbrother::log::getLog().logv("debug","fatal",__FILE__, __LINE__, __VA_ARGS__)
+#define OpFatalf(...)                            \
+	do                                         \
+{                                          \
+	xbrother::log::getLog().logv("debug","fatal",__FILE__, __LINE__, __VA_ARGS__); \
+} while (0)
+
 
 
 //运行日志（默认），新的spdlog调用方式
-#define Debug(...) SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Run().get(), spdlog::level::debug, __VA_ARGS__)
+#define Debug(...)                            \
+	do                                         \
+{                                          \
+	SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Run().get(), spdlog::level::debug, __VA_ARGS__); \
+} while (0)
 
-#define Info(...) SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Run().get(), spdlog::level::info, __VA_ARGS__)
+#define Info(...)                             \
+	do                                         \
+{                                          \
+	SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Run().get(), spdlog::level::info, __VA_ARGS__); \
+} while (0)
 
-#define Warn(...) SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Run().get(), spdlog::level::warn, __VA_ARGS__)
+#define Warn(...)                             \
+	do                                         \
+{                                          \
+	SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Run().get(), spdlog::level::warn, __VA_ARGS__); \
+} while (0)
 
-#define Error(...) SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Run().get(), spdlog::level::err, __VA_ARGS__)
+#define Error(...)                            \
+	do                                         \
+{                                          \
+	SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Run().get(), spdlog::level::err, __VA_ARGS__); \
+} while (0)
 
-#define Fatal(...) SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Run().get(), spdlog::level::critical, __VA_ARGS__)
+#define Fatal(...)                            \
+	do                                         \
+{                                          \
+	SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Run().get(), spdlog::level::critical, __VA_ARGS__); \
+} while (0)
 
 //调试日志，新的spdlog调用方式
-#define OpDebug(...) SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Debug().get(), spdlog::level::debug, __VA_ARGS__)
+#define OpDebug(...)                            \
+	do                                         \
+{                                          \
+	SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Debug().get(), spdlog::level::debug, __VA_ARGS__); \
+} while (0)
 
-#define OpInfo(...) SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Debug().get(), spdlog::level::info, __VA_ARGS__)
+#define OpInfo(...)                             \
+	do                                         \
+{                                          \
+	SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Debug().get(), spdlog::level::info, __VA_ARGS__); \
+} while (0)
 
-#define OpWarn(...) SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Debug().get(), spdlog::level::warn, __VA_ARGS__)
+#define OpWarn(...)                             \
+	do                                         \
+{                                          \
+	SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Debug().get(), spdlog::level::warn, __VA_ARGS__); \
+} while (0)
 
-#define OpError(...) SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Debug().get(), spdlog::level::err, __VA_ARGS__)
+#define OpError(...)                            \
+	do                                         \
+{                                          \
+	SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Debug().get(), spdlog::level::err, __VA_ARGS__); \
+} while (0)
 
-#define OpFatal(...) SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Debug().get(), spdlog::level::critical, __VA_ARGS__)
+#define OpFatal(...)                            \
+	do                                         \
+{                                          \
+	SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Debug().get(), spdlog::level::critical, __VA_ARGS__); \
+} while (0)
 
 
 #define MAX_LOG_RECORD_LEN    2048
@@ -58,8 +139,8 @@ namespace xbrother
 	class log
 	{
 		public:
-			log() {}
-			~log() {spdlog::drop_all();}
+			log();
+			~log();
 			log(const log &) = delete;
 			log &operator=(const log &) = delete;
 
@@ -77,8 +158,8 @@ namespace xbrother
 			void logv(const std::string &type, const std::string &level,const char *file, int line, const char *fmt...);
 
 			//返回日志器
-			std::shared_ptr<spdlog::logger> getLogger4Run() {return m_logger4Run;};
-			std::shared_ptr<spdlog::logger> getLogger4Debug() {return m_logger4Debug;};
+			std::shared_ptr<spdlog::logger> getLogger4Run() {return m_logger4Run;}
+			std::shared_ptr<spdlog::logger> getLogger4Debug() {return m_logger4Debug;}
 
 		private:
 			std::string m_dir;								//日志目录
@@ -93,7 +174,7 @@ namespace xbrother
 			char m_logBuf[MAX_LOG_RECORD_LEN];
 
 			//返回日志大小单位，支持KB、MB、GB
-			int getUnit(std::string);
+			int getUnit(const std::string &);
 	};
 
-} // namespace xboard
+} // namespace xbrother

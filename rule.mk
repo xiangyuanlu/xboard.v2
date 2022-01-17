@@ -3,7 +3,7 @@ all : subdir $(BIN) $(STATICLIB) $(DYNAMICLIB)
 
 # 遍历子目录执行make
 subdir:
-	$(foreach DIR, $(PRICOMPILEDIRS) $(OTHERDIRS), make -C $(DIR) all;)
+	$(foreach DIR, $(PRICOMPILEDIRS) $(OTHERDIRS), make -C $(DIR);)
 
 # 编译二进制
 ifneq ($(BIN),)
@@ -21,7 +21,7 @@ endif
 ifneq ($(DYNAMICLIB),)
 CFLAGS += -fPIC
 $(DYNAMICLIB) : $(DYNAMICLIB_OBJS)
-	$(CC) $(SHFLAGS) -o $@ $^
+	$(CC) $(SHFLAGS) -o $@ $^ $(DYNAMICLIB_LIBS)
 endif
 
 # .o文件由相应.c .cc .cpp文件生成

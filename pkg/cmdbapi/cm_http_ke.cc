@@ -1,4 +1,4 @@
-#include "cm_http_ke.h"
+#include "pkg/cmdbapi/cm_http_ke.h"
 
 #include "pkg/util/net/http/http_client/http_client.h"
 
@@ -15,8 +15,7 @@ namespace xbrother {
 			addr_("127.0.0.1"),
 			list_uri_("/api/v3/link/board/list"),
 			info_uri_("/api/v3/link/board"),
-			bis(std::shared_ptr<BoardItems4KE>(new BoardItems4KE))
-		{
+			bis(std::shared_ptr<BoardItems4KE>(new BoardItems4KE)) {
 		}
 
 		CMHttpKE::~CMHttpKE() {

@@ -2,9 +2,8 @@
 #include <streambuf>
 #include <zlib.h>
 
-#include "api_app.h"
+#include "internal/app/api/api_app.h"
 
-#include "internal/appmgr/app_manager.h"
 #include "internal/pkg/proto/board.grpc.pb.h"
 
 #include "pkg/error/error_code.h"
@@ -48,44 +47,53 @@ using google::protobuf::stringpiece_internal::StringPiece;
 namespace xbrother {
 	namespace xboard {
 
-		static AppManager * appmgr; //服务总管
-
-		ApiApp::ApiApp() : isStarted(false) { }
+		ApiApp::ApiApp() : appmgr(nullptr), isStarted(false) {
+		}
 
 		ApiApp::~ApiApp() {
 			Stop();
 		}
 
-		bool ApiApp::Init(IAppContext * context) {
+		ApiApp &ApiApp::GetInstance() {
+			static ApiApp app;
+			return app;
+		}
+
+		int ApiApp::Init(IAppContext * context) {
 			if (context == nullptr) {
 				Error("context is null");
-				return false;
+				return PARAMS_ERROR;
 			}
 
 			//解析API服务配置文件
 			cfg_ = std::make_shared<ApiConf>();
 			appmgr = dynamic_cast<AppManager*>(context);
 			if (appmgr == nullptr) {
-				Error("dynamic_cast failed");
-				return false;
+				Error("dynamic_cast AppManager failed");
+				return PARAMS_ERROR;
 			}
-			xpack::json::decode_file(appmgr->GetXboardConf()->api.conf, *cfg_);
+			AppConf * appConf = appmgr->GetAppConfByName("api");
+			if (!appConf) {
+				Error("GetAppConfByName api return null");
+				return PARAMS_ERROR;
+			}
+			xpack::json::decode_file(appConf->conf, *cfg_);
 
 			if (cfg_->ip.empty() || cfg_->port < 0) {
 				Error("api app ip:{} port:{} params err", cfg_->ip, cfg_->port);
-				return false;
+				return PARAMS_ERROR;
 			}
-			return true;
+			return SUCCESS_X;
 		}
 
-		bool ApiApp::Start() {
+		int ApiApp::Start() {
 			if (!isStarted) {
 				//启动Http服务
 				api_base_ = std::make_unique<handy::MultiBase>(cfg_->loopThreadNum);
 				api_server_ = std::make_unique<handy::HttpServer>(api_base_.get());
 				if (api_server_->bind(cfg_->ip, cfg_->port, true)) {
 					Error("bind {}:{} failed:{}", cfg_->ip.c_str(), cfg_->port, strerror(errno));
-					return false;
+					return API_BIND_ERROR;
 				}
 
 				//增加采集服务HTTP接口及其回调函数
@@ -117,23 +125,23 @@ namespace xbrother {
 				//api_server_->onDelete("", std::bind(&ApiApp::XX, this, std::placeholders::_1));
 
 				//以独立的线程运行
-				Info("ApiApp started ip:{} port:{}", cfg_->ip, cfg_->port);
+				Info("api app started success ip:{} port:{}", cfg_->ip, cfg_->port);
 				std::thread tm([&]{ api_base_->loop(); });
 				api_main_thread_.swap(tm);
 				isStarted = true;
 			}
 
-			return true;
+			return SUCCESS_X;
 		}
 
-		bool ApiApp::Stop() {
+		int ApiApp::Stop() {
 			if (isStarted) {
 				api_base_->exit();
 				api_main_thread_.join();
-				Infof("ApiApp stopped");
+				Infof("api app stopped success");
 				isStarted = false;
 			}
-			return true;
+			return SUCCESS_X;
 		}
 
 		std::string ApiApp::GetName() {
@@ -146,7 +154,7 @@ namespace xbrother {
 
 		void ApiApp::GetTest(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -182,7 +190,7 @@ namespace xbrother {
 
 		void ApiApp::GetValue(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -228,7 +236,7 @@ namespace xbrother {
 
 		void ApiApp::GetValueKE(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -274,7 +282,7 @@ namespace xbrother {
 
 		void ApiApp::GetDebug(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -318,7 +326,7 @@ namespace xbrother {
 
 		void ApiApp::GetSpot(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -354,7 +362,7 @@ namespace xbrother {
 
 		void ApiApp::GetStatus(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -394,7 +402,7 @@ namespace xbrother {
 
 		void ApiApp::DelDevice(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -434,7 +442,7 @@ namespace xbrother {
 
 		void ApiApp::GetTask(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -578,7 +586,7 @@ namespace xbrother {
 
 		void ApiApp::GetTaskCommand(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -614,7 +622,7 @@ namespace xbrother {
 
 		void ApiApp::PostValue(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -647,7 +655,7 @@ namespace xbrother {
 
 		void ApiApp::PostValueKE(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -680,7 +688,7 @@ namespace xbrother {
 
 		void ApiApp::PostStatus(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -713,7 +721,7 @@ namespace xbrother {
 
 		void ApiApp::PostControl(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -746,7 +754,7 @@ namespace xbrother {
 
 		void ApiApp::PostDevice(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -779,7 +787,7 @@ namespace xbrother {
 
 		void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -830,7 +838,7 @@ namespace xbrother {
 
 		void ApiApp::PostDriverSetting(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -863,7 +871,7 @@ namespace xbrother {
 
 		void ApiApp::PostDriverDebug(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -896,7 +904,7 @@ namespace xbrother {
 
 		void ApiApp::GetDriverDebug(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -933,7 +941,7 @@ namespace xbrother {
 
 		void ApiApp::PostDevicePrivate(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -964,7 +972,7 @@ namespace xbrother {
 
 		void ApiApp::GetConfigUI(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
-			auto app = appmgr->GetCollectApp();
+			auto app = getCollectApp();
 			if (app == nullptr) {
 				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
 				return;
@@ -990,6 +998,14 @@ namespace xbrother {
 			sendOK(conn, response.data());
 		}
 
+		CollectApp * ApiApp::getCollectApp() {
+			auto app = appmgr->GetAppByName("collect");
+			if (app == nullptr) {
+				return nullptr;
+			}
+			return dynamic_cast<CollectApp*>(app.get());
+		}
+
 		void ApiApp::sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data) {
 			try {
 				//构造HTTP返回包
@@ -999,14 +1015,14 @@ namespace xbrother {
 				conn.getResponse().body2 = handy::Slice(xpack::json::encode(res));
 				conn.sendResponse();
 			} catch (...) {
-				Errorf("http api send response err: %s", conn.getRequest().uri.c_str());
+				Error("api send response err:{}", conn.getRequest().uri);
 			}
 		}
 
 		void ApiApp::sendERROR(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg) {
 			std::string uri = conn.getRequest().uri;
 			try {
-				Errorf("http api %s :%d", uri.c_str(), ret);
+				Error("api uri:{} errcode:{} errmgs:{}", uri, ret, err_msg);
 				if (ret == REGISTERED_ERROR) {
 					conn.getResponse().setStatus(404, "Not Found");
 				} else if (ret == UNKNOW_ERROR) {
@@ -1024,9 +1040,13 @@ namespace xbrother {
 				}
 				conn.sendResponse();
 			} catch (...) {
-				Errorf("http api send response err: %s", uri.c_str());
+				Error("api send response err:{}", uri);
 			}
 		}
 
-	} //xboard
-} //xbrother
+		IApp * CreateApp() {
+			return &ApiApp::GetInstance();
+		}
+
+	} // namespace xboard
+} // namespace xbrother

@@ -22,7 +22,7 @@ namespace xbrother {
 
 				//初始化配置及队列映射关系，不做队列实体初始化
 				//--processQueuesConf队列基础配置（名称、容量、处理器等）
-				bool Init(std::vector<QueueConf> &processQueuesConf);
+				int Init(std::vector<QueueConf> &processQueuesConf);
 
 				//创建队列
 				//--queueName队列名
@@ -44,6 +44,6 @@ namespace xbrother {
 #endif
 		};
 
-	} //xboard
-} //xbrother
+	} // namespace xboard
+} // namespace xbrother
 

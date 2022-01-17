@@ -2,25 +2,25 @@
 
 #include <string>
 
-#include "internal/appmgr/appmgr.h"
+#include "internal/appcontext.h"
 
 namespace xbrother {
 
 	class IApp {
 		public:
-			IApp() {};
+			IApp() {}
 
-			virtual ~IApp() {};
+			virtual ~IApp() {}
 
-			virtual bool Init(IAppContext * context) = 0;
+			virtual int Init(IAppContext * context) = 0;
 
-			virtual bool Start() = 0;
+			virtual int Start() = 0;
 
-			virtual bool Stop() = 0;
+			virtual int Stop() = 0;
 
 			virtual std::string GetName() = 0;
 
 			virtual std::string GetVersion() = 0;
 	};
 
-} //xbrother
+} // namespace xbrother

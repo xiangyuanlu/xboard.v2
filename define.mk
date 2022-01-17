@@ -24,9 +24,9 @@ ifeq ($(ARCH), X86)
 endif
 
 # 输出版本选项
-ifeq ($(VERSION), RELEASE)
+ifeq ($(BUILD_TYPE), RELEASE)
 	CFLAGS += -O2
-else ifeq ($(VERSION), TEST)
+else ifeq ($(BUILD_TYPE), TEST)
 	CFLAGS += -DTEST -g
 else
 	CFLAGS += -g

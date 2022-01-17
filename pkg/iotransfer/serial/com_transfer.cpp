@@ -1,8 +1,4 @@
-//
-// Created by chenjiachuan on 2019/7/1.
-//
-
-#include "com_transfer.h"
+#include "pkg/iotransfer/serial/com_transfer.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
 
@@ -82,5 +78,5 @@ namespace xbrother{
 					stoi(maps["timeout"]));
 			return;
 		}
-	}
-}
+	} // namespace transfer
+} // namespace xbrother

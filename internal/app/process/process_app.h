@@ -2,9 +2,9 @@
 
 #include <atomic>
 
-#include "process_impl.h"
-#include "process_plugin_manager.h"
-#include "process_queue_manager.h"
+#include "internal/app/process/process_impl.h"
+#include "internal/app/process/process_plugin_manager.h"
+#include "internal/app/process/process_queue_manager.h"
 
 #include "internal/app/app.h"
 
@@ -23,11 +23,13 @@ namespace xbrother {
 
 				~ProcessApp() override;
 
-				bool Init(IAppContext * context) override;
+				static ProcessApp &GetInstance();
 
-				bool Start() override;
+				int Init(IAppContext * context) override;
 
-				bool Stop() override;
+				int Start() override;
+
+				int Stop() override;
 
 				std::string GetName() override;
 
@@ -39,18 +41,18 @@ namespace xbrother {
 
 			private:
 				//遍历每个处理器配置，创建并初始化处理器
-				bool createProcessors();
+				int createProcessors();
 
 				//释放掉所有的处理器
-				bool destroyProcessors();
+				int destroyProcessors();
 
 			private:
 				std::atomic<bool> isStarted;														//process启动标志
 				std::shared_ptr<ProcessConf> cfg_;													//process配置
 				std::unordered_map<std::string, std::vector<std::string>> queueToProcessorNames_;	//队列名与处理器名映射
 				std::unordered_map<std::string, bool> processor_used_;								//队列中用到的处理器集合
-				ProcessPluginManager * pluginMgr_;													//处理器插件管理器
-				ProcessQueueManager * queueMgr_;													//处理器队列管理器
+				std::shared_ptr<ProcessPluginManager> pluginMgr_;									//处理器插件管理器
+				std::shared_ptr<ProcessQueueManager> queueMgr_;										//处理器队列管理器
 				std::unordered_map<std::string, std::shared_ptr<Processor>> nameToProcessor_;   	//处理器名与处理器映射
 #ifdef LIBGO
 				co_mutex nameToProcessorLock_;														//映射互斥锁
@@ -61,6 +63,14 @@ namespace xbrother {
 #endif
 		};
 
-	} //xboard
-} //xbrother
+#ifdef __cplusplus
+		extern "C" {
+#endif
+			IApp * CreateApp();
+#ifdef __cplusplus
+		}
+#endif
+
+	} // namespace xboard
+} // namespace xbrother
 

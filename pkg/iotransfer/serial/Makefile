@@ -20,12 +20,14 @@ BIN_OBJS =
 BIN_LIBS = 
 
 # 静态库目标结果及依赖
-STATICLIB = libiotransfer_serial.a
-STATICLIB_OBJS = $(OBJS)
+STATICLIB = 
+STATICLIB_OBJS = 
 
 # 动态库目标结果及依赖
-DYNAMICLIB = 
-DYNAMICLIB_OBJS = 
+DYNAMICLIB = libserial_iotransfer_pkg.so
+DYNAMICLIB_OBJS = $(OBJS)
+DYNAMICLIB_LIBS = -L$(MAINPATH)/pkg/util/strings -lstrings_pkg \
+				  -L$(MAINPATH)/pkg/util/log -llog_pkg
 
 #-----------------------主要编译参数------------------------------#
 

@@ -1,6 +1,8 @@
 #pragma once
 
-#include "process_plugin.h"
+#include "internal/app/process/process_plugin.h"
+
+#include "internal/pkg/config/processorsconf.h"
 
 namespace xbrother {
 	namespace xboard {

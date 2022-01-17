@@ -10,7 +10,7 @@ namespace xbrother {
 	struct ProcessMgrConf {
 		std::string processors;					//处理器描述文件
 		std::string plugin_path;				//处理器所在目录
-		
+
 		XPACK(O(processors,plugin_path));
 	};
 

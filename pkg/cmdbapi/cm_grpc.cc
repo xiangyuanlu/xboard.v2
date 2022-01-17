@@ -1,7 +1,7 @@
 #include <vector>
 
-#include "cm_grpc.h"
-#include "xcmdb.grpc.pb.h"
+#include "pkg/cmdbapi/cm_grpc.h"
+#include "pkg/cmdbapi/xcmdb.grpc.pb.h"
 
 #include "third_party/grpc/include/grpcpp/grpcpp.h"
 
@@ -14,7 +14,7 @@ using xcmdb::IDQueryRequest;
 
 class XcmdbClient {
 	public:
-		XcmdbClient(std::shared_ptr<Channel> channel)
+		explicit XcmdbClient(std::shared_ptr<Channel> channel)
 			: stub_(xcmdb::Cmdb::NewStub(channel)) {}
 
 		//rpc ListGetLocalResources(CmdbRequest) returns (stream Resource)
@@ -53,9 +53,8 @@ namespace xbrother {
 			retry_times_(3),
 			per_count_(1000),
 			addr_("127.0.0.1"),
-			bis(std::shared_ptr<BoardItems4KE>(new BoardItems4KE))
-		{
-		}
+			bis(std::shared_ptr<BoardItems4KE>(new BoardItems4KE)) {
+			}
 
 		CMGrpc::~CMGrpc() {
 		}
@@ -195,10 +194,8 @@ namespace xbrother {
 		}
 
 		void CMGrpc::AddBoard(IBoardItem &info) {//此接口对外提供，存在并发修改
-			{
-				std::lock_guard<std::mutex> lock(lock_);
-				bis->boards.push_back(BoardItem4KE(info));
-			}
+			std::lock_guard<std::mutex> lock(lock_);
+			bis->boards.push_back(BoardItem4KE(info));
 		}
 
 		void CMGrpc::DelBoard(const std::string &resource_id) {//此接口对外提供，存在并发修改

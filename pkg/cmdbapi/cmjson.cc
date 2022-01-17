@@ -1,6 +1,6 @@
 #include <unistd.h>
 
-#include "cmjson.h"
+#include "pkg/cmdbapi/cmjson.h"
 
 namespace xbrother {
 	namespace resource {
@@ -18,7 +18,7 @@ namespace xbrother {
 			}
 
 			path_ = params.at("path");
-			if ( access(path_.c_str(), F_OK) == 0) {
+			if (access(path_.c_str(), F_OK) == 0) {
 				return true;
 			}
 			return false;
@@ -32,7 +32,7 @@ namespace xbrother {
 			}
 
 			path_ = path;
-			if ( access(path_.c_str(), F_OK) == 0) {
+			if (access(path_.c_str(), F_OK) == 0) {
 				return true;
 			}
 			return false;
@@ -70,12 +70,12 @@ namespace xbrother {
 		}
 
 		void Cmjson::AddBoard(IBoardItem &info) {
-
+			return;
 		}
 
 		void Cmjson::DelBoard(const std::string &resource_id) {
-
+			return;
 		}
 
 	} // namespace resource
-} // namespace xbrothe 
+} // namespace xbrother

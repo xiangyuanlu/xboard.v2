@@ -1,6 +1,6 @@
 #pragma once
 
-#include "agent_plugin.h"
+#include "internal/app/collect/agent_plugin.h"
 
 namespace xbrother {
 	namespace xboard {

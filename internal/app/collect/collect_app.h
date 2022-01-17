@@ -8,13 +8,11 @@
 #endif
 #include <thread>
 
-#include "agent_impl.h"
-#include "agent_plugin_manager.h"
+#include "internal/app/collect/agent_impl.h"
+#include "internal/app/collect/agent_plugin_manager.h"
 
 #include "internal/app/app.h"
-#include "internal/appmgr/appmgr.h"
 #include "internal/pkg/proto/board.grpc.pb.h"
-
 #include "internal/pkg/config/collectconf.h"
 #include "internal/pkg/broker/broker.h"
 
@@ -61,11 +59,13 @@ namespace xbrother {
 
 				~CollectApp() override;
 
-				bool Init(IAppContext * cfg) override;
+				static CollectApp &GetInstance();
 
-				bool Start() override;
+				int Init(IAppContext * cfg) override;
 
-				bool Stop() override;
+				int Start() override;
+
+				int Stop() override;
 
 				std::string GetName() override;
 
@@ -109,8 +109,8 @@ namespace xbrother {
 				//从IBoardItem构建出完整的Agent内部结构BoardInfo，并返回采集代理名
 				int constructBoardInfo(const std::shared_ptr<resource::IBoardItem> &boardIn, BoardInfo &boardOut, std::string &agentName, AgentConf * &conf);
 
-				//创建采集代理
-				int createAgent(const std::string &agentName, std::shared_ptr<Agent> &agent);
+				//返回已创建的采集代理或者创建采集代理
+				std::shared_ptr<Agent> createAgent(const std::string &agentName);
 
 				//初始化采集代理
 				int initAgent(const std::string &path, const std::string &agentName, const std::shared_ptr<Agent> &agent);
@@ -128,7 +128,7 @@ namespace xbrother {
 				std::atomic<bool> isStarted;											//服务启动标志
 				std::shared_ptr<CollectConf> cfg_;										//服务配置
 				bool isV3_;																//KE版本号
-				AgentPluginManager * pluginMgr_;										//采集插件管理器
+				std::shared_ptr<AgentPluginManager> pluginMgr_;							//采集插件管理器
 				std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;	//代理名与代理映射
 				std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;	//代理与代理名映射
 				std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;	//测点与代理映射
@@ -141,8 +141,16 @@ namespace xbrother {
 				std::mutex updateFailQueueLock_;										//失败队列互斥锁
 #endif
 				std::thread collect_main_thread_;										//采集服务主线程
-				std::shared_ptr<IBroker> processor_;									//下游的处理器
+				IBroker * processApp_;													//下游的处理器
 		};
+
+#ifdef __cplusplus
+		extern "C" {
+#endif
+			IApp * CreateApp();
+#ifdef __cplusplus
+		}
+#endif
 
 	} //namespace xboard
 } //namespace xbrother

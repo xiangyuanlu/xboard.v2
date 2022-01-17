@@ -1,7 +1,7 @@
 #pragma once
 
-#include "board_info.h"
-#include "platform.h"
+#include "pkg/boarddef/board_info.h"
+#include "pkg/boarddef/platform.h"
 
 #ifdef __cplusplus
 extern "C"
@@ -50,7 +50,7 @@ extern "C"
 
 	//告警设置，对于下层支持告警确认，受理需要调用此接口
 	//int SetAlarm(const std::string &json);
-	
+
 	//启动板卡采集，只修改对象的采集状态
 	//--board_ids板卡ID列表
 	int StartBoardCollect(const std::vector<std::string> &board_ids);

@@ -1,12 +1,19 @@
 #include <stdarg.h>
 
-#include "log.h"
+#include "pkg/util/log/log.h"
 #include "third_party/spdlog/include/spdlog/sinks/rotating_file_sink.h"
-#include "third_party/spdlog/include/spdlog/async.h"
-
-using namespace std;
 
 namespace xbrother{
+
+	log::log() : m_count(0), m_size(0) {
+		m_logBuf[0] = 0;
+	}
+
+	log::~log() {
+		if (m_logger4Run) m_logger4Run->flush();
+		if (m_logger4Debug) m_logger4Debug->flush();
+	}
+
 	log& log::getLog(){
 		static log glog;
 		return glog;
@@ -22,8 +29,8 @@ namespace xbrother{
 		m_moduleName = moduleName;
 
 		//设置日志滚动
-		m_logger4Run = spdlog::create<spdlog::sinks::rotating_file_sink_mt>(moduleName+"Run", m_dir+"/"+m_runFile, m_size, m_count);
-		m_logger4Debug = spdlog::create<spdlog::sinks::rotating_file_sink_mt>(moduleName+"Debug", m_dir+"/"+m_debugFile, m_size, m_count);
+		m_logger4Run = spdlog::rotating_logger_mt(moduleName+"Run", m_dir+"/"+m_runFile, m_size, m_count);
+		m_logger4Debug = spdlog::rotating_logger_mt(moduleName+"Debug", m_dir+"/"+m_debugFile, m_size, m_count);
 
 		//设置日志样式：时间、日志级别、线程ID、文件名和行号
 		m_logger4Run->set_pattern("[%Y%m%d %H:%M:%S.%f] [%L] [%t] [%@] %v");
@@ -94,7 +101,7 @@ namespace xbrother{
 		}
 	}
 
-	int log::getUnit(std::string unit) {
+	int log::getUnit(const std::string &unit) {
 		if (unit == "KB") {
 			return 1 << (1*10);
 		} else if (unit == "MB") {
@@ -105,5 +112,6 @@ namespace xbrother{
 			return 0;
 		}
 	}
-}
+
+} // namespace xbrother
 

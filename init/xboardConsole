@@ -18,7 +18,7 @@ if [[ ! -e $SVRBIN || ! -e $SVRCONF ]]; then
 	exit 1
 fi
 
-export LD_LIBRARY_PATH=${MAINPATH}/plugins
+export LD_LIBRARY_PATH=${MAINPATH}/platform:${MAINPATH}/third_party:${MAINPATH}/app
 
 do_start()
 {

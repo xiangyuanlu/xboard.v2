@@ -1,12 +1,7 @@
-//
-// Created by zhangyongchang on 2019/12/13.
-//
-
-#ifndef XBOARD_UDP_TRANSFER_H
-#define XBOARD_UDP_TRANSFER_H
+#pragma once
 
 #include "pkg/iotransfer/macro.h"
-#include "pkg/iotransfer/transfer.h"
+#include "pkg/iotransfer/base/transfer.h"
 
 BEGIN_TRANSFER_NAMESPACE
 
@@ -46,4 +41,3 @@ class UdpTransfer : public ITransfer {
 
 END_TRANSFER_NAMESPACE
 
-#endif //XBOARD_UDP_TRANSFER_H

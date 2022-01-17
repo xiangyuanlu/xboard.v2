@@ -14,7 +14,7 @@ namespace xbrother {
 
 		static const std::vector<std::string> ProcessFuncs = {"InitProcessor", "FreeProcessor", "Process"};
 
-		//处理器，将pkg/boarddef/processor.h二次封装，同Agent设计
+		//处理器，将internal/pkg/processor/processor.h二次封装，同Agent设计
 		class Processor {
 			public:
 				Processor();

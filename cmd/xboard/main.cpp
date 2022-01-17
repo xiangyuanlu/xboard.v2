@@ -9,6 +9,7 @@
 #include "internal/appmgr/app_manager.h"
 
 #include "pkg/util/log/log.h"
+#include "pkg/error/error_code.h"
 
 #include "third_party/cmdline/cmdline.h"
 
@@ -47,32 +48,36 @@ int main(int argc, char *argv[]) {
 	//}
 
 	//App初始化
+	Info("{} : begin", xbrother::xboard::kName);
 	kAppMgr = std::make_shared<xbrother::xboard::AppManager>();
-	if (!kAppMgr->Init(cfg)) {
-		Error("AppManager init failed");
+	int ret = kAppMgr->Init(cfg);
+	if (ret != SUCCESS_X) {
+		Error("{} : app manager init failed:{}", xbrother::xboard::kName, getErrMsg(ret));
 		return -1;
 	} else {
-		Info("AppManager init success");
+		Info("{} : app manager init success", xbrother::xboard::kName);
 	}
 
 	//注册信号，通过kill -15结束程序
 	signal(SIGTERM, [](int sig) {
-		Warn("receive SIGTERM to stop");
-		if (!kAppMgr->Stop()) {
-			Error("AppManager stop failed");
+		Warn("{} : receive SIGTERM to stop", xbrother::xboard::kName);
+		int ret = kAppMgr->Stop();
+		if (ret != SUCCESS_X) {
+			Error("{} : app manager stop failed:{}", xbrother::xboard::kName, getErrMsg(ret));
+		} else {
+			Info("{} : app manager stopped", xbrother::xboard::kName);
 		}
-		Warn("{} stopped", xbrother::xboard::kName);
 	});
 
 	//App启动
-	Info("{} start", xbrother::xboard::kName);
-	if (!kAppMgr->Start()) {
-		Error("AppManager start failed");
+	Info("{} : app manager starting", xbrother::xboard::kName);
+	ret = kAppMgr->Start();
+	if (ret != SUCCESS_X) {
+		Error("{} : app manager start failed:{}", xbrother::xboard::kName, getErrMsg(ret));
 		return -1;
 	}
 
-	Warn("{} end", xbrother::xboard::kName);
-
+	Info("{} : end", xbrother::xboard::kName);
 	return 0;
 }
 

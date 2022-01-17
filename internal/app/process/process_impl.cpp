@@ -1,4 +1,4 @@
-#include "process_impl.h"
+#include "internal/app/process/process_impl.h"
 
 #include "pkg/error/error_code.h"
 
@@ -12,7 +12,6 @@ namespace xbrother {
 		}
 
 		Processor::~Processor() {
-
 		}
 
 		int Processor::InitProcessor() {

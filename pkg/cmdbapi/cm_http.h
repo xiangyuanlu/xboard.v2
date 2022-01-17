@@ -1,11 +1,10 @@
-#ifndef XBOARD_CM_HTTP_H
-#define XBOARD_CM_HTTP_H
+#pragma once
 
 #include <mutex>
 #include <memory>
 #include <unordered_map>
 
-#include "resource.h"
+#include "pkg/cmdbapi/resource.h"
 
 namespace xbrother {
 	namespace resource {
@@ -45,4 +44,3 @@ namespace xbrother {
 	} // namespace resource
 } // namespace xbrother
 
-#endif //XBOARD_CM_HTTP_H

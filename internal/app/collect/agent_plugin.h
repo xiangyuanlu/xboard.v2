@@ -4,16 +4,16 @@
 
 #include "internal/pkg/config/agentsconf.h"
 
-#include "agent_impl.h"
+#include "internal/app/collect/agent_impl.h"
 
 namespace xbrother {
 	namespace xboard {
 
 		class IAgentPlugin {
 			public:
-				IAgentPlugin() {};
+				IAgentPlugin() {}
 
-				virtual ~IAgentPlugin() {};
+				virtual ~IAgentPlugin() {}
 
 				virtual int Load() = 0;
 

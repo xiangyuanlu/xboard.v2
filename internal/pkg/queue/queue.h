@@ -4,9 +4,9 @@
 
 class IQueue {
 	public:
-		IQueue() {};
+		IQueue() {}
 
-		virtual ~IQueue() {};
+		virtual ~IQueue() {}
 
 		virtual bool Push(std::string &data) = 0;
 

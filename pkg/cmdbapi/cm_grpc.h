@@ -1,17 +1,16 @@
-#ifndef XBOARD_CM_GRPC_H
-#define XBOARD_CM_GRPC_H
+#pragma once
 
 #include <memory>
 #include <string>
 #include <unordered_map>
 #include <mutex>
 
-#include "resource.h"
+#include "pkg/cmdbapi/resource.h"
 
 namespace xbrother {
 	namespace resource {
 
-		class CMGrpc : public IResource{
+		class CMGrpc : public IResource {
 			public:
 				CMGrpc();
 
@@ -44,4 +43,3 @@ namespace xbrother {
 	} // namespace resource
 } // namespace xbrother
 
-#endif //XBOARD_CM_GRPC_H

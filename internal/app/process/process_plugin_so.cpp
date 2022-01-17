@@ -1,6 +1,6 @@
 #include <dlfcn.h>
 
-#include "process_plugin_so.h"
+#include "internal/app/process/process_plugin_so.h"
 
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
@@ -17,7 +17,6 @@ namespace xbrother {
 
 		SoProcessPlugin::SoProcessPlugin(const std::string &plugin_path, ProcessorConf *cfg):
 			plugin_path_(plugin_path), cfg_(cfg), handle_(nullptr) {
-
 			}
 
 		int SoProcessPlugin::Load() {
@@ -63,7 +62,6 @@ namespace xbrother {
 			}
 
 			//构造处理器
-			processor = std::make_shared<Processor>();
 			for (auto func : ProcessFuncs) {
 				auto func_handle = dlsym(handle_, func.c_str());
 				if (!func_handle) {

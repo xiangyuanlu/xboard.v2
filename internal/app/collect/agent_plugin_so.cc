@@ -1,6 +1,6 @@
 #include <dlfcn.h>
 
-#include "agent_plugin_so.h"
+#include "internal/app/collect/agent_plugin_so.h"
 
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
@@ -17,7 +17,6 @@ namespace xbrother {
 
 		SoAgentPlugin::SoAgentPlugin(const std::string &plugin_path, AgentConf *cfg):
 			plugin_path_(plugin_path), cfg_(cfg), handle_(nullptr) {
-
 			}
 
 		int SoAgentPlugin::Load() {
@@ -63,7 +62,6 @@ namespace xbrother {
 			}
 
 			//构造采集代理
-			agent = std::make_shared<Agent>();
 			for (auto func : AgentFuncs) {
 				auto func_handle = dlsym(handle_, func.c_str());
 				if (!func_handle) {

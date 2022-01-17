@@ -16,7 +16,7 @@
 #include <netinet/tcp.h>
 #include <arpa/inet.h>
 
-#include "tcp_transfer.h"
+#include "pkg/iotransfer/tcp/tcp_transfer.h"
 
 #include "pkg/iotransfer/macro.h"
 #include "pkg/util/strings/x_split.h"
@@ -172,7 +172,7 @@ int TcpTransfer::Recv(char* buf, size_t len) {
 			return -1;
 		}
 		if (-1 == n) {  // 出错
-			if (n == -1 && (errno == EWOULDBLOCK)) {
+			if (errno == EWOULDBLOCK) {
 				int rtn = HandleReadReady(socketfd_, timeout_);
 				if (rtn != -1) {
 					n = 0;
@@ -217,7 +217,7 @@ int TcpTransfer::HandleWriteReady(int fd, int timeout) {
 }
 
 void TcpTransfer::Destroy() {
-
+	return;
 }
 
 void TcpTransfer::Reset(const std::string &param) {

@@ -10,7 +10,7 @@ namespace xbrother {
 	struct CommonConf {
 		std::string version;
 		std::string product;
-	
+
 		XPACK(O(version,product));
 	};
 
@@ -34,7 +34,7 @@ namespace xbrother {
 	struct CoroutineConf {
 		int minThreadNumber;			//最小系统线程数
 		int maxThreadNumber;			//最大系统线程数
-	
+
 		XPACK(O(minThreadNumber,maxThreadNumber));
 	};
 
@@ -76,7 +76,7 @@ namespace xbrother {
 	struct DataTransitConf {
 		LocalConf local;
 		RemoteConf remote;
-	
+
 		XPACK(O(local,remote));
 	};
 

@@ -1,7 +1,7 @@
 #include <algorithm>
 
-#include "collect_app.h"
-#include "datatransit.h"
+#include "internal/app/collect/collect_app.h"
+#include "internal/app/collect/datatransit.h"
 
 #include "internal/appmgr/app_manager.h"
 #include "internal/pkg/util/valuetrans.h"
@@ -24,36 +24,48 @@ enum CaptureStatus : unsigned char {
 namespace xbrother {
 	namespace xboard {
 
-		CollectApp::CollectApp() {
-			isStarted = false;
-			isV3_ = false;
-			cfg_ = nullptr;
+		CollectApp::CollectApp() : isStarted(false), isV3_(false), processApp_(nullptr) {
 		}
 
 		CollectApp::~CollectApp() {
-			if (!pluginMgr_) delete pluginMgr_;
 		}
 
-		bool CollectApp::Init(IAppContext * context) {
+		CollectApp &CollectApp::GetInstance() {
+			static CollectApp app;
+			return app;
+		}
+
+		int CollectApp::Init(IAppContext * context) {
+			int ret = 0;
 			if (context == nullptr) {
 				Error("context is null");
-				return false;
+				return PARAMS_ERROR;
 			}
 
 			//解析collect服务配置文件
 			cfg_ = std::make_shared<CollectConf>();
 			AppManager * appmgr = dynamic_cast<AppManager*>(context);
 			if (appmgr == nullptr) {
-				Error("dynamic_cast failed");
-				return false;
+				Error("dynamic_cast AppManager failed");
+				return PARAMS_ERROR;
 			}
-			xpack::json::decode_file(appmgr->GetXboardConf()->collect.conf, *cfg_);
+			AppConf * appConf = appmgr->GetAppConfByName("collect");
+			if (!appConf) {
+				Error("GetAppConfByName collect return null");
+				return PARAMS_ERROR;
+			}
+			xpack::json::decode_file(appConf->conf, *cfg_);
 
 			//获取下游的处理器
-			processor_ = appmgr->GetProcessApp();
-			if (processor_ == nullptr) {
-				Error("GetProcessAPP failed");
-				return false;
+			auto app = appmgr->GetAppByName("process");
+			if (app == nullptr) {
+				Error("GetAppByName process failed:{}", getErrMsg(APP_START_ERROR));
+				return APP_START_ERROR;
+			}
+			processApp_ = dynamic_cast<IBroker*>(app.get());
+			if (processApp_ == nullptr) {
+				Error("dynamic_cast IBroker failed:{}", getErrMsg(APP_START_ERROR));
+				return APP_START_ERROR;
 			}
 
 			//KE产品版本
@@ -67,10 +79,10 @@ namespace xbrother {
 						cfg_->resource.retry_times, cfg_->resource.timeout,
 						cfg_->resource.per_count, cfg_->resource.list_uri,
 						cfg_->resource.info_uri, cfg_->resource.count_uri)) {
-				Fatalf("resource init failed");
-				return false;
+				Fatal("cmdb ResourceHelper init failed");
+				return CMDB_INIT_ERROR;
 			}
-			Infof("resource init");
+			Info("cmdb ResourceHelper init success");
 
 			//设置测点配置表目录
 			//if (!loadManage::setTemplateDir(cfg_->tmpl.path, 60)) {
@@ -92,15 +104,15 @@ namespace xbrother {
 			//Infof("parser init");
 
 			//初始化Agent插件管理器
-			pluginMgr_ = new AgentPluginManager;
-			if (!pluginMgr_ || !pluginMgr_->Init(
-						cfg_->agent_manager.agents,
-						cfg_->agent_manager.protocol_path,
-						cfg_->agent_manager.plugin_path)) {
-				Error("plugin manager init failed");
-				return false;
+			pluginMgr_ = std::make_shared<AgentPluginManager>();
+			if (!pluginMgr_ || SUCCESS_X != (ret = pluginMgr_->Init(
+							cfg_->agent_manager.agents,
+							cfg_->agent_manager.protocol_path,
+							cfg_->agent_manager.plugin_path))) {
+				Error("agent plugin manager init failed:{}", getErrMsg(ret));
+				return PLUGIN_INIT_ERROR;
 			}
-			Infof("plugin init");
+			Info("agent plugin manager init succes");
 
 			//初始化失败队列
 #ifdef LIBGO
@@ -110,31 +122,32 @@ namespace xbrother {
 #endif
 			if (updateFailQueue_ == nullptr) {
 				Error("updateFailQueue init failed");
-				return false;
+				return QUEUE_INIT_ERROR;
 			}
-			Infof("updateFailQueue init");
-
-			return true;
+			Info("updateFailQueue init success");
+			return SUCCESS_X;
 		}
 
-		bool CollectApp::Start() {
+		int CollectApp::Start() {
+			int ret = 0;
 			if (!isStarted) {
 				//从CMDB获取所有设备
 				std::shared_ptr<resource::IBoardItems> bis;
 				if (!resource::ResourceHelper::getHelper().getResource()->GetAllBoards(bis)) {
-					Error("resource GetAllBoards failed");
-					return false;
+					Error("cmdb ResourceHelper GetAllBoards failed");
+					return CMDB_VISIT_ERROR;
 				}
 
 				//启动采集代理，加载设备准备采集
 				std::vector<std::shared_ptr<resource::IBoardItem>> boards;
 				bis->GetBoardItems(boards);
 				for (auto &board : boards) {
-					if (addBoard(board)) {
-						Info("init addBoard {}", board->GetResourceID());
+					ret = addBoard(board);
+					if (ret == SUCCESS_X) {
+						Info("addBoard board:{} success", board->GetResourceID());
 					} else {
-						Error("init addBoard {} failed", board->GetResourceID());
-						return false;
+						Error("addBoard board:{} failed", board->GetResourceID());
+						return ret;
 					}
 				}
 
@@ -165,7 +178,7 @@ namespace xbrother {
 								flag = updateFailQueue_->TryPush(resID);
 #else
 								updateFailQueueLock_.lock();
-								if (updateFailQueue_->size() < (size_t)cfg_->agent_manager.failQueueSize) {
+								if (updateFailQueue_->size() < static_cast<size_t>(cfg_->agent_manager.failQueueSize)) {
 									updateFailQueue_->emplace_back(resID);
 									flag = true;
 								} else {
@@ -193,31 +206,31 @@ namespace xbrother {
 				//启动失败队列重试线程
 				std::thread tm(updateFailRetryFunc);
 #endif
-				Info("CollectApp started");
+				Info("collect app started success");
 				collect_main_thread_.swap(tm);
 				isStarted = true;
 			}
 
-			return true;
+			return SUCCESS_X;
 		}
 
-		bool CollectApp::Stop() {
-			bool flag = true;
+		int CollectApp::Stop() {
+			int ret1 = 0;
 			if (isStarted) {
 				{//释放掉采集代理
-					int ret = 0;
+					int ret2 = 0;
 #ifdef LIBGO
 					std::lock_guard<co_mutex> lock(nameToAgentLock_);
 #else
 					std::lock_guard<std::mutex> lock(nameToAgentLock_);
 #endif
 					for (auto &agent: nameToAgent_) {
-						ret = agent.second->FreeDrv();
-						if (ret != SUCCESS_X) {
-							flag = false;
-							Error("FreeDrv agentName:{} failed", agent.first, getErrMsg(ret));
+						ret2 = agent.second->FreeDrv();
+						if (ret2 != SUCCESS_X) {
+							ret1 = ret2;
+							Error("FreeDrv agentName:{} failed:{}", agent.first, getErrMsg(ret2));
 						} else {
-							Info("FreeDrv agentName:{}", agent.first);
+							Info("FreeDrv agentName:{} success", agent.first);
 						}
 					}
 				}
@@ -228,11 +241,11 @@ namespace xbrother {
 #endif
 				//释放采集线程
 				collect_main_thread_.join();
-				Info("CollectApp stopped");
+				Info("collect app stopped success");
 				isStarted = false;
 			}
 
-			return flag;
+			return ret1;
 		}
 
 		std::string CollectApp::GetName() {
@@ -676,7 +689,7 @@ namespace xbrother {
 						flag = updateFailQueue_->TryPush(resID);
 #else
 						updateFailQueueLock_.lock();
-						if (updateFailQueue_->size() < (size_t)cfg_->agent_manager.failQueueSize) {
+						if (updateFailQueue_->size() < static_cast<size_t>(cfg_->agent_manager.failQueueSize)) {
 							updateFailQueue_->emplace_back(resID);
 							flag = true;
 						} else {
@@ -894,7 +907,7 @@ namespace xbrother {
 			}
 
 			//将数据发送给下游的处理器，传入队列名和数据
-			int ret = processor_->Publish(cfg_->processQueue.pushValueQueue, data);
+			int ret = processApp_->Publish(cfg_->processQueue.pushValueQueue, data);
 			if (ret != SUCCESS_X) {
 				Error("Publish to processor queue:{} failed:{}",
 						cfg_->processQueue.pushValueQueue, getErrMsg(ret));
@@ -989,20 +1002,20 @@ namespace xbrother {
 				return ret;
 			}
 
-			//如果采集代理未创建，则创建采集代理并初始化
-			std::shared_ptr<Agent> agent;
-			ret = createAgent(board_agent_name, agent);
-			if (ret != SUCCESS_X) {
-				Error("createAgent agentName:{} failed:{}", board_agent_name, getErrMsg(ret));
-				return ret;
+			//如果采集代理未创建，则创建采集代理并初始化，否则返回创建过的采集代理
+			std::shared_ptr<Agent> agent = createAgent(board_agent_name);
+			if (agent == nullptr) {
+				Error("createAgent agentName:{} return null", board_agent_name);
+				return AGENT_CREATE_ERROR;
 			}
 			ret = initAgent(conf->path, board_agent_name, agent);
 			if (ret != SUCCESS_X) {
-				Error("initAgent path:{} agentName:{} failed:{}", conf->path, board_agent_name, getErrMsg(ret));
+				Error("initAgent path:{} agentName:{} failed:{}", 
+						conf->path, board_agent_name, getErrMsg(ret));
 				return ret;
 			}
 
-			//将采集代理管理起来
+			//管理采集代理
 			nameToAgentLock_.lock();
 			nameToAgent_[board_agent_name] = agent;
 			agentToName_[agent] = board_agent_name;
@@ -1011,10 +1024,12 @@ namespace xbrother {
 			//采集代理添加设备并自动启动采集
 			ret = agent->AddBoard(boardInfo);
 			if (ret != SUCCESS_X) {
-				Error("AddBoard agentName:{} failed:{}", board_agent_name, getErrMsg(ret));
+				Error("AddBoard agentName:{} board:{} failed:{}", 
+						board_agent_name, boardInfo.resource_id, getErrMsg(ret));
 				return ret;
 			}
-			Info("AddBoard agentName:{}", board_agent_name);
+			Info("AddBoard agentName:{} board:{} success",
+					board_agent_name, boardInfo.resource_id);
 
 			//构建测点与采集代理映射关系
 #ifdef LIBGO
@@ -1026,7 +1041,7 @@ namespace xbrother {
 			if (it == resToAgent_.end()) {
 				resToAgent_[boardInfo.resource_id] = agent;
 			} else if (it->second != agent) {//不允许同一设备加载到多个采集代理
-				Error("AddBoard resID:{} to agentName:{} but added to agentName:{} before",
+				Error("AddBoard board:{} to agentName:{} but added to agentName:{} before",
 						boardInfo.resource_id, board_agent_name, findNameByAgent(it->second));
 				return AGENT_CROSS_COLLECT_ERROR;
 			}
@@ -1039,8 +1054,7 @@ namespace xbrother {
 			std::shared_ptr<resource::IBoardItem> bi;
 			bi = resource::ResourceHelper::getHelper().getResource()->QueryBoardByResourceID(resID);
 			if (bi == nullptr) {
-				Error("QueryBoardByResourceID resID:{} failed:{}",
-						resID, getErrMsg(RESOURCE_GET_ERROR));
+				Error("QueryBoardByResourceID board:{} failed:{}", resID, getErrMsg(RESOURCE_GET_ERROR));
 				return RESOURCE_GET_ERROR;
 			}
 
@@ -1049,12 +1063,12 @@ namespace xbrother {
 			if (agent == nullptr) {
 				agent = findAgentByResourceID(resID);
 				if (agent == nullptr) {
-					Info("findAgentByResourceID resID:{} return null, try to addBoard", resID);
+					Info("findAgentByResourceID board:{} return null, try to addBoard", resID);
 
 					//如果找不到Agent，说明此设备为新加载设备，调用addBoard接口
 					ret = addBoard(bi);
 					if (ret != SUCCESS_X) {
-						Error("addBoard resID:{} failed:{}", resID, getErrMsg(ret));
+						Error("addBoard board:{} failed:{}", resID, getErrMsg(ret));
 						return ret;
 					}
 				}
@@ -1073,10 +1087,10 @@ namespace xbrother {
 			//调用Agent的更新设备接口
 			ret = agent->UpdateBoard(boardInfo);
 			if (ret != SUCCESS_X) {
-				Error("{} agent UpdateBoard resID:{} failed:{}",
+				Error("{} agent UpdateBoard board:{} failed:{}",
 						findNameByAgent(agent), resID, getErrMsg(ret));
 			} else {
-				Info("{} agent UpdateBoard resID:{} success",
+				Info("{} agent UpdateBoard board:{} success",
 						findNameByAgent(agent), resID);
 			}
 			return ret;
@@ -1086,14 +1100,15 @@ namespace xbrother {
 			//从CMDB获取的设备配置信息转成Agent内部结构
 			int ret = resource::BoardItemToBoardInfo(boardIn, boardOut);
 			if (ret != SUCCESS_X) {
-				Error("BoardItemToBoardInfo resID:{} failed:{}", boardIn->GetResourceID(), getErrMsg(ret));
+				Error("BoardItemToBoardInfo board:{} failed:{}", boardIn->GetResourceID(), getErrMsg(ret));
 				return ret;
 			}
 
 			//根据协议类型确定采集代理名称
-			if (!pluginMgr_->GetAgentName(boardOut.protocol, agentName)) {
-				Error("GetAgentName protocol:{} failed:{}", boardOut.protocol, getErrMsg(PARAMS_ERROR));
-				return PARAMS_ERROR;
+			ret = pluginMgr_->GetAgentName(boardOut.protocol, agentName);
+			if (ret != SUCCESS_X) {
+				Error("GetAgentName protocol:{} failed:{}", boardOut.protocol, getErrMsg(ret));
+				return ret;
 			}
 
 			//根据采集代理名称找到对应的采集代理配置
@@ -1108,7 +1123,7 @@ namespace xbrother {
 			return SUCCESS_X;
 		}
 
-		int CollectApp::createAgent(const std::string &agentName, std::shared_ptr<Agent> &agent) {
+		std::shared_ptr<Agent> CollectApp::createAgent(const std::string &agentName) {
 			{//已经创建过Agent，直接返回
 #ifdef LIBGO
 				std::lock_guard<co_mutex> lock(nameToAgentLock_);
@@ -1117,19 +1132,20 @@ namespace xbrother {
 #endif
 				auto it = nameToAgent_.find(agentName);
 				if (it != nameToAgent_.end()) {
-					agent = it->second;
-					return SUCCESS_X;
+					return it->second;
 				}
 			}
 
 			//未创建过则创建采集代理
+			std::shared_ptr<Agent> agent = std::make_shared<Agent>();
 			int ret = pluginMgr_->CreateAgent(agentName, agent);
 			if (ret != SUCCESS_X) {
 				Error("CreateAgent agentName:{} failed:{}", agentName, getErrMsg(ret));
+				return nullptr;
 			} else {
-				Info("CreateAgent agentName:{}", agentName);
+				Info("CreateAgent agentName:{} success", agentName);
+				return agent;
 			}
-			return ret;
 		}
 
 		int CollectApp::initAgent(const std::string &path, const std::string &agentName, const std::shared_ptr<Agent> &agent) {
@@ -1153,7 +1169,7 @@ namespace xbrother {
 			if (ret != SUCCESS_X) {
 				Error("InitDrv agentName:{} failed:{}", agentName, getErrMsg(ret));
 			} else {
-				Info("InitDrv agentName:{}", agentName);
+				Info("InitDrv agentName:{} success", agentName);
 			}
 			return ret;
 		}
@@ -1207,6 +1223,10 @@ namespace xbrother {
 				}
 			}
 			return SUCCESS_X;
+		}
+
+		IApp * CreateApp() {
+			return &CollectApp::GetInstance();
 		}
 
 	} //namespace xboard

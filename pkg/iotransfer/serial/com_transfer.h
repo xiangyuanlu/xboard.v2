@@ -1,14 +1,12 @@
-//
-// Created by chenjiachuan on 2019/7/1.
-//
+#pragma once
 
-#ifndef XBOARD2_COM_TRANSFER_H
-#define XBOARD2_COM_TRANSFER_H
 #include <string>
-#include "pkg/iotransfer/transfer.h"
+#include "pkg/iotransfer/base/transfer.h"
 #include "WzSerialPort.h"
+
 namespace xbrother{
 	namespace transfer{
+
 		class ComTransfer : public ITransfer {
 			public:
 				ComTransfer(const std::string &commName,int baudrate,int parity,const std::string & addr,
@@ -23,6 +21,6 @@ namespace xbrother{
 			private:
 				WzSerialPort port_;
 		};
-	}
-}
-#endif //XBOARD2_COM_TRANSFER_H
+
+	} // namespace transfer
+} // namespace xbrother

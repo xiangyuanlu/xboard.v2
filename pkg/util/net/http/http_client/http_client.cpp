@@ -1,4 +1,4 @@
-#include "http_client.h"
+#include "pkg/util/net/http/http_client/http_client.h"
 
 namespace  xbrother{
 
@@ -52,7 +52,7 @@ namespace  xbrother{
 		return res;
 	}
 
-	httpClient::httpClient(std::string host, unsigned short port,int timeout):
+	httpClient::httpClient(const std::string &host, int port,int timeout):
 		host_(host),
 		port_(port),
 		complate_(false),
@@ -94,5 +94,5 @@ namespace  xbrother{
 		client_->close();
 	}
 
-}
+} // namespace xbrother
 
