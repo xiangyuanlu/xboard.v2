@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.16)
+project(drivers)
+
+
+set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../cmake;${CMAKE_MODULE_PATH}")
+
+
+set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+
+set(CMAKE_C_VISIBILITY_PRESET hidden)
+
+add_subdirectory(foundation)
+add_subdirectory(modbus)
