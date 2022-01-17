@@ -12,6 +12,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/spot_parse.cpp"
 )
 
+add_subdirectory(src/calc)
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 
