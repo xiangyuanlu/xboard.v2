@@ -56,7 +56,7 @@ namespace xbrother {
 
 		struct BoardItem : public IBoardItem {
 			BoardItem();
-			BoardItem(IBoardItem & item);
+			explicit BoardItem(IBoardItem & item);
 			~BoardItem() override;
 			std::string GetResourceID() override;
 			std::string GetName() override;
@@ -91,7 +91,7 @@ namespace xbrother {
 
 		struct BoardItem4KE : public IBoardItem {
 			BoardItem4KE();
-			BoardItem4KE(IBoardItem & item);
+			explicit BoardItem4KE(IBoardItem & item);
 			~BoardItem4KE() override;
 			std::string GetResourceID() override;
 			std::string GetName() override;

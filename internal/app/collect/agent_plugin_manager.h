@@ -2,7 +2,7 @@
 
 #include <unordered_map>
 
-#include "agent_plugin.h"
+#include "internal/app/collect/agent_plugin.h"
 
 #ifdef LIBGO
 #include "third_party/libgo/libgo/coroutine.h"
@@ -22,7 +22,7 @@ namespace xbrother {
 				//初始化采集插件管理器
 				//--agentsConfFile采集代理基础配置（名称、协议、插件文件等）
 				//--protocolPath和pluginPath分别是协议和插件目录
-				bool Init(const std::string &agentsConfFile, const std::string &protocolPath, const std::string &pluginPath);
+				int Init(const std::string &agentsConfFile, const std::string &protocolPath, const std::string &pluginPath);
 
 				//根据采集代理名创建采集代理
 				//--agentName采集代理名称

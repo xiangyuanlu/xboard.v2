@@ -1,5 +1,5 @@
-#include "process_queue_manager.h"
-#include "process_queue_chan.h"
+#include "internal/app/process/process_queue_manager.h"
+#include "internal/app/process/process_queue_chan.h"
 
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
@@ -8,20 +8,18 @@ namespace xbrother {
 	namespace xboard {
 
 		ProcessQueueManager::ProcessQueueManager() {
-		
 		}
 
 		ProcessQueueManager::~ProcessQueueManager() {
-		
 		}
 
-		bool ProcessQueueManager::Init(std::vector<QueueConf> &processQueuesConf) {
+		int ProcessQueueManager::Init(std::vector<QueueConf> &processQueuesConf) {
 			for (auto & conf : processQueuesConf) {
 				nameToQueueConf[conf.name] = &conf;
 				nameToQueues_[conf.name] = std::vector<std::shared_ptr<IQueue>>();
 			}
 
-			return true;
+			return SUCCESS_X;
 		}
 
 		int ProcessQueueManager::CreateQueue(const std::string &queueName, std::shared_ptr<IQueue> &queue) {
@@ -75,6 +73,6 @@ namespace xbrother {
 			return SUCCESS_X;
 		}
 
-	} //xboard
-} //xbrother
+	} // namespace xboard
+} // namespace xbrother
 

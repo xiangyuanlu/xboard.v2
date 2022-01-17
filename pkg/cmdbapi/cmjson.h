@@ -3,7 +3,7 @@
 #include <string>
 #include <unordered_map>
 
-#include "resource.h"
+#include "pkg/cmdbapi/resource.h"
 
 namespace xbrother {
 	namespace resource {
@@ -32,4 +32,4 @@ namespace xbrother {
 		};
 
 	} // namespace resource
-} // namespace xbrothe 
+} // namespace xbrother

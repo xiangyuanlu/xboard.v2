@@ -4,7 +4,8 @@
 #include <sys/types.h>
 #include <cerrno>
 #include <cstdlib>
-#include "dir.h"
+
+#include "pkg/util/os/dir.h"
 
 int createDir(const char *new_path, int perms)
 {
@@ -27,13 +28,12 @@ int createDir(const char *new_path, int perms)
 				rc = -1;
 				break;
 			}
-		} 
-		else {
-			if (errno != ENOENT ) {
+		} else {
+			if (errno != ENOENT) {
 				break;
 			}
 
-			if ((rc = mkdir(saved_path, perms)) < 0 ) {
+			if ((rc = mkdir(saved_path, perms)) < 0) {
 				if (errno != EEXIST)
 					break;
 

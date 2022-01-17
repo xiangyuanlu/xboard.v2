@@ -1,23 +1,22 @@
-#include "process_queue_chan.h"
+#include "internal/app/process/process_queue_chan.h"
 
 namespace xbrother {
 	namespace xboard {
 
 		ProcessQueueByChan::ProcessQueueByChan() {
-
 		}
 
 		ProcessQueueByChan::~ProcessQueueByChan() {
-
 		}
 
-		ProcessQueueByChan::ProcessQueueByChan(int capacity) : capacity_(capacity) {
+		ProcessQueueByChan::ProcessQueueByChan(int capacity) :
 #ifdef LIBGO
-			chan_ = std::make_shared<co_chan<std::string>>(capacity);
+			chan_(std::make_shared<co_chan<std::string>>(capacity)),
 #else
-			chan_ = std::make_shared<std::list<std::string>>();
+			chan_(std::make_shared<std::list<std::string>>()),
 #endif
-		}
+			capacity_(capacity) {
+			}
 
 		bool ProcessQueueByChan::Push(std::string &data) {
 			bool flag = false;
@@ -25,11 +24,11 @@ namespace xbrother {
 			flag = chan_->TryPush(data);
 #else
 			chanLock_.lock();
-			if (chan_->size() < (size_t)capacity_) {
+			if (chan_->size() < static_cast<size_t>(capacity_)) {
 				chan_->emplace_back(data);
 				flag = true;
 			}
-			chanLock_.unlock();                         
+			chanLock_.unlock();
 #endif
 			return flag;
 		}
@@ -45,7 +44,7 @@ namespace xbrother {
 				chan_->pop_front();
 				flag = true;
 			}
-			chanLock_.unlock();                         
+			chanLock_.unlock();
 #endif
 			return flag;
 		}

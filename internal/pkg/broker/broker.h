@@ -6,9 +6,9 @@
 
 class IBroker {
 	public:
-		IBroker() {};
+		IBroker() {}
 
-		virtual ~IBroker() {};
+		virtual ~IBroker() {}
 
 		virtual int Subscribe(const std::string &queueName, std::shared_ptr<IQueue> &queue) = 0;
 

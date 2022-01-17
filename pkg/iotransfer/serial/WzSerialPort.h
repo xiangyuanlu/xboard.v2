@@ -9,17 +9,23 @@ namespace xbrother{
     namespace transfer{
         class WzSerialPort{
         public:
-            WzSerialPort(int timeout,std::string commName,
-                    int baudrate,int parity,std::string addr,
+            WzSerialPort(int timeout,const std::string &commName,
+                    int baudrate,int parity,const std::string &addr,
                     int databit,int stopbit,int flow_control):
-                    commName_(commName),
-                    baudrate_(baudrate),
-                    parity_(parity),
-                    addr_(addr),
-                    databit_(databit),
-                    stopbit_(stopbit),
-                    flow_control_(flow_control),
-                    timeout_(timeout) {
+				pHandle(0),
+				commName_(commName),
+				baudrate_(baudrate),
+				parity_(parity),
+				addr_(addr),
+				databit_(databit),
+				stopbit_(stopbit),
+				flow_control_(flow_control),
+				timeout_(timeout),
+				synchronizeflag(0),
+				xonxoff_(false),
+				rtscts_(false),
+				rts_base_(0)
+			{
             }
 
             ~WzSerialPort(){}

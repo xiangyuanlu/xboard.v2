@@ -11,7 +11,7 @@ include $(MAINPATH)/define.mk
 INC = -I$(MAINPATH) -I$(MAINPATH)/third_party/spdlog/include
 
 # 优先编译和排除子目录（优先编译子目录会优先编译，排除子目录不编译）
-PRICOMPILEDIRS = 
+PRICOMPILEDIRS = serial tcp udp virtual
 EXCLUDEDIRS = 
 
 # 二进制目标结果及依赖
@@ -20,12 +20,13 @@ BIN_OBJS =
 BIN_LIBS = 
 
 # 静态库目标结果及依赖
-STATICLIB = libiotransfer_base.a
-STATICLIB_OBJS = $(OBJS)
+STATICLIB = 
+STATICLIB_OBJS = 
 
 # 动态库目标结果及依赖
 DYNAMICLIB = 
 DYNAMICLIB_OBJS = 
+DYNAMICLIB_LIBS = 
 
 #-----------------------主要编译参数------------------------------#
 

@@ -8,37 +8,31 @@ namespace xbrother {
 
 	//日志配置
 	struct LoggerConf {
-		std::string dir;		//日志目录
-		std::string run;		//运行日志
-		std::string debug;		//调试日志
-		int count;				//日志文件数量
-		int size;				//日志文件大小
-		std::string unit;		//日志文件大小单位
-		std::string level;		//日志级别
+		std::string dir;				//日志目录
+		std::string run;				//运行日志
+		std::string debug;				//调试日志
+		int count;						//日志文件数量
+		int size;						//日志文件大小
+		std::string unit;				//日志文件大小单位
+		std::string level;				//日志级别
 
 		XPACK(O(dir,run,debug,count,size,unit,level));
 	};
 
-	//APP配置
-	struct AppConf {
-		bool enable;			//APP是否启用标志
-		std::string conf;		//APP服务配置文件
+	//APP管理器配置
+	struct AppMgrConf {
+		std::string apps;				//APP插件配置文件
+		std::string plugin_path;		//APP插件路径
 
-		XPACK(O(enable,conf));
+		XPACK(O(apps,plugin_path));
 	};
 
 	//xboard配置文件，对应xboard.json
 	struct XBoardConf {
-		LoggerConf logger;		//日志配置
-		AppConf strategy;		//策略配置文件
-		AppConf collect;		//采集配置文件
-		AppConf api;			//API配置文件
-		AppConf north;			//北向配置文件
-		AppConf tsdb;			//TSDB配置文件
-		AppConf grpc;			//grpc配置文件
-		AppConf process;		//process配置文件
+		LoggerConf logger;				//日志配置
+		AppMgrConf app_manager;			//APP管理器配置
 
-		XPACK(O(logger,strategy,collect,api,north,tsdb,grpc,process));
+		XPACK(O(logger,app_manager));
 	};
 
 } // namespace xbrother

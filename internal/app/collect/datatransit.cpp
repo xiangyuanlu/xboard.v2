@@ -1,4 +1,4 @@
-#include "datatransit.h"
+#include "internal/app/collect/datatransit.h"
 
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
@@ -6,12 +6,10 @@
 namespace xbrother {
 	namespace xboard {
 
-		DataTransitLocal::DataTransitLocal() {
-
+		DataTransitLocal::DataTransitLocal() : collector_(nullptr) {
 		}
 
 		DataTransitLocal::~DataTransitLocal() {
-
 		}
 
 		void DataTransitLocal::Init(IPlatform * pl, DataTransitConf * dtConf) {
@@ -30,12 +28,10 @@ namespace xbrother {
 			return collector_->PullValue(ids, svs);
 		}
 
-		DataTransitRemote::DataTransitRemote() {
-
+		DataTransitRemote::DataTransitRemote() : cfg_(nullptr) {
 		}
 
 		DataTransitRemote::~DataTransitRemote() {
-
 		}
 
 		void DataTransitRemote::Init(IPlatform * pl, DataTransitConf * dtConf) {

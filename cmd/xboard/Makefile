@@ -14,31 +14,13 @@ INC = -I$(MAINPATH) -I$(MAINPATH)/third_party/spdlog/include
 PRICOMPILEDIRS = 
 EXCLUDEDIRS = 
 
-# 二进制目标结果及依赖
+# 二进制目标结果及依赖（如果grpc已安装，则pkg-config --libs protobuf grpc++获取依赖库）
 BIN = xboard.v2
 BIN_OBJS = $(OBJS)
 BIN_LIBS = -L$(MAINPATH)/internal/appmgr -lappmgr \
-		   -L$(MAINPATH)/internal/app/api -lapi_app \
-		   -L$(MAINPATH)/internal/app/collect -lcollect_app \
-		   -L$(MAINPATH)/internal/app/grpc -lgrpc_app \
-		   -L$(MAINPATH)/internal/app/grpc/cli -lgrpc_cli \
-		   -L$(MAINPATH)/internal/app/process -lprocess_app \
-		   -L$(MAINPATH)/internal/pkg/util -lutil_internal_pkg \
-		   -L$(MAINPATH)/internal/pkg/proto -lproto_internal_pkg \
-		   -L$(MAINPATH)/pkg/cmdbapi -lcmdbapi_pkg \
 		   -L${MAINPATH}/pkg/error -lerror_pkg \
 		   -L${MAINPATH}/pkg/util/log -llog_pkg \
-		   -L$(MAINPATH)/pkg/util/strings -lstrings_pkg \
-		   -L$(MAINPATH)/pkg/util/os -los_pkg \
-		   -L$(MAINPATH)/pkg/util/net/http/http_client -lhttp_client_pkg \
-		   -L$(MAINPATH)/pkg/util/archive/tar -ltar_pkg \
-		   -L$(MAINPATH)/third_party/handy -lhandy \
-		   -L/usr/local/lib `pkg-config --libs protobuf grpc++` \
 		   -lc -lz -lpthread -ldl
-
-ifeq ($(ARCH), X86)
-	BIN_LIBS += -L$(MAINPATH)/third_party/libgo/build -llibgo
-endif
 
 # 静态库目标结果及依赖
 STATICLIB = 
@@ -47,6 +29,7 @@ STATICLIB_OBJS =
 # 动态库目标结果及依赖
 DYNAMICLIB = 
 DYNAMICLIB_OBJS = 
+DYNAMICLIB_LIBS = 
 
 #-----------------------主要编译参数------------------------------#
 

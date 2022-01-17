@@ -3,18 +3,16 @@
 #include <string>
 #include <memory>
 
-#include "internal/pkg/config/processorsconf.h"
-
-#include "process_impl.h"
+#include "internal/app/process/process_impl.h"
 
 namespace xbrother {
 	namespace xboard {
 
 		class IProcessPlugin {
 			public:
-				IProcessPlugin() {};
+				IProcessPlugin() {}
 
-				virtual ~IProcessPlugin() {};
+				virtual ~IProcessPlugin() {}
 
 				virtual int Load() = 0;
 

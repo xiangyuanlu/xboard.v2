@@ -1,0 +1,21 @@
+# Executables
+10m/10m-cli
+10m/10m-svr
+examples/chat
+examples/codec-cli
+examples/codec-svr
+examples/daemon
+examples/echo
+examples/hsha
+examples/http-hello
+examples/idle-close
+examples/reconnect
+examples/safe-close
+examples/stat
+examples/timer
+examples/udp-cli
+examples/udp-hsha
+examples/udp-svr
+examples/write-on-empty
+handy_test
+

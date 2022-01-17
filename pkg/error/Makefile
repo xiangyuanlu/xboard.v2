@@ -26,6 +26,7 @@ STATICLIB_OBJS =
 # 动态库目标结果及依赖
 DYNAMICLIB = liberror_pkg.so
 DYNAMICLIB_OBJS = $(OBJS)
+DYNAMICLIB_LIBS = 
 
 #-----------------------主要编译参数------------------------------#
 

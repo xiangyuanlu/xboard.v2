@@ -3,8 +3,9 @@
 #include <atomic>
 
 #include "internal/app/app.h"
-#include "internal/appmgr/appmgr.h"
 #include "internal/pkg/config/apiconf.h"
+#include "internal/appmgr/app_manager.h"
+#include "internal/app/collect/collect_app.h"
 
 #include "third_party/handy/handy/handy.h"
 
@@ -17,11 +18,13 @@ namespace xbrother {
 
 				~ApiApp() override;
 
-				bool Init(IAppContext * context) override;
+				static ApiApp &GetInstance();
 
-				bool Start() override;
+				int Init(IAppContext * context) override;
 
-				bool Stop() override;
+				int Start() override;
+
+				int Stop() override;
 
 				std::string GetName() override;
 
@@ -51,6 +54,7 @@ namespace xbrother {
 				void GetConfigUI(const handy::HttpConnPtr &conn);
 
 			private:
+				AppManager * appmgr;							//服务总管
 				std::atomic<bool> isStarted;					//api启动标志
 				std::shared_ptr<ApiConf> cfg_;					//api配置
 				std::unique_ptr<handy::MultiBase> api_base_;	//api事件管理器
@@ -58,9 +62,21 @@ namespace xbrother {
 				std::thread api_main_thread_;					//api服务主线程
 
 			private:
+				CollectApp * getCollectApp();					//获取采集应用
+
+			private:
 				void sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data);
 				void sendERROR(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg);
 		};
-	} //xboard
-} //xbrother
+
+#ifdef __cplusplus
+		extern "C" {
+#endif
+			IApp * CreateApp();
+#ifdef __cplusplus
+		}
+#endif
+
+	} // namespace xboard
+} // namespace xbrother
 

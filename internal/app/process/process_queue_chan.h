@@ -20,7 +20,7 @@ namespace xbrother {
 
 				~ProcessQueueByChan();
 
-				ProcessQueueByChan(int capacity);
+				explicit ProcessQueueByChan(int capacity);
 
 				bool Push(std::string &data) override;
 

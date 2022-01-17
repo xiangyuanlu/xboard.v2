@@ -1,5 +1,4 @@
-#ifndef XBOARD_HTTP_CLIENT_H
-#define XBOARD_HTTP_CLIENT_H
+#pragma once
 
 #include <string>
 
@@ -19,7 +18,7 @@ namespace xbrother{
 			handy::HttpRequest &GetRequest(){ return client_.getRequest(); }
 
 			//超时时间单位毫秒
-			httpClient(std::string host, unsigned short port,int timeout=30000);
+			httpClient(const std::string &host, int port,int timeout=30000);
 
 			bool isClientOK();
 
@@ -29,12 +28,11 @@ namespace xbrother{
 
 		private:
 			std::string host_;
-			unsigned  short port_;
+			int port_;
 			bool complate_;
 			int timeout_;
 			handy::EventBase events;
 			handy::HttpConnPtr client_;
 	};
 
-}
-#endif //XBOARD_HTTP_CLIENT_H
+} // namespace xbrother

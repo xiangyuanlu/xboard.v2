@@ -1,5 +1,5 @@
-#include "process_plugin_manager.h"
-#include "process_plugin_so.h"
+#include "internal/app/process/process_plugin_manager.h"
+#include "internal/app/process/process_plugin_so.h"
 
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
@@ -8,34 +8,35 @@ namespace xbrother {
 	namespace xboard {
 
 		ProcessPluginManager::ProcessPluginManager() {
-		
 		}
 
 		ProcessPluginManager::~ProcessPluginManager() {
 			//卸载处理器插件
+			int ret = 0;
 			processToPluginLock_.lock();
 			for (auto & pp : processToPlugin_) {
-				if (!pp.second->UnLoad()) {
-					Error("Unload plugin {} failed", pp.first);
+				ret = pp.second->UnLoad();
+				if (ret != SUCCESS_X) {
+					Error("Unload plugin {} failed:{}", pp.first, getErrMsg(ret));
 				}
 			}
 			processToPluginLock_.unlock();
 		}
 
-		bool ProcessPluginManager::Init(const std::string &processorsConfFile, const std::string &pluginPath) {
+		int ProcessPluginManager::Init(const std::string &processorsConfFile, const std::string &pluginPath) {
 			//解析处理器配置文件
 			cfg_ = std::make_shared<ProcessorsConf>();
 			xpack::json::decode_file(processorsConfFile, *cfg_);
 
 			//从处理器配置文件构建处理器名与配置索引映射
 			int index = 0;
-			for (auto i = cfg_->processors.begin(); i != cfg_->processors.end(); i++) {
+			for (auto i = cfg_->processors.begin(); i != cfg_->processors.end(); i++, index++) {
 				if (i->name.empty()) continue;
-				processToProcessorConfIndex[i->name] = index++;
+				processToProcessorConfIndex[i->name] = index;
 			}
 
 			plugin_path_ = pluginPath;
-			return true;
+			return SUCCESS_X;
 		}
 
 		int ProcessPluginManager::CreateProcessor(const std::string &processorName, std::shared_ptr<Processor> &processor) {
@@ -95,8 +96,18 @@ namespace xbrother {
 			}
 
 			//初始化并加载处理器插件，传入插件路径及插件配置
-			plugin = std::make_shared<SoProcessPlugin>(plugin_path_, conf);
-			int ret = plugin->Load();
+			int ret = 0;
+			if (conf->path == "local") {
+				plugin = std::make_shared<SoProcessPlugin>(plugin_path_, conf);
+				ret = plugin->Load();
+			//} else if (conf->path == "remote") {
+			//	plugin = std::make_shared<RpcProcessPlugin>(plugin_path_, conf);
+			//	ret = plugin->Load();
+			} else {
+				Error("process plugin conf path:{} is not supported", conf->path);
+				return PARAMS_ERROR;
+			}
+
 			if (ret != SUCCESS_X) {
 				Error("Load plugin pluginPath:{} processorName:{} failed:{}",
 						plugin_path_, processorName, getErrMsg(ret));
@@ -112,6 +123,5 @@ namespace xbrother {
 			return SUCCESS_X;
 		}
 
-
-	} //xboard
-} //xbrother
+	} // namespace xboard
+} // namespace xbrother

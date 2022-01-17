@@ -22,7 +22,7 @@ namespace xbrother {
 		std::vector<ProtocolAction> actions;
 		int packet_id;
 		std::string params;
-	
+
 		XPACK(O(id,type,actions,packet_id,params));
 	};
 
@@ -40,7 +40,7 @@ namespace xbrother {
 		std::string desc;
 		std::vector<ProtocolAction> actions;
 		std::vector<std::string> fields;
-	
+
 		XPACK(O(id,desc,actions,fields));
 	};
 
@@ -55,7 +55,7 @@ namespace xbrother {
 		int padding_mode;
 		std::string padding_value;
 		std::string convert_function;
-	
+
 		XPACK(O(name,desc,length,value_source),A(deft,"default"),O(parse_function,padding_mode,padding_value,convert_function));
 	};
 

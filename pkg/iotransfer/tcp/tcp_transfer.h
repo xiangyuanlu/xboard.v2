@@ -5,11 +5,14 @@
  * @Date: 2019-05-24 10:20:56
  * @LastEditTime: 2019-06-10 14:47:12
  */
+
+#pragma once
+
 #include <string>
 #include <stdint.h>
 
 #include "pkg/iotransfer/macro.h"
-#include "pkg/iotransfer/transfer.h"
+#include "pkg/iotransfer/base/transfer.h"
 
 BEGIN_TRANSFER_NAMESPACE
 
@@ -42,6 +45,7 @@ class TcpTransfer : public ITransfer {
 		int HandleReady(int fd, int timeout, int read_ready, int write_ready, int exception_ready);
 		int HandleReadReady(int fd, int timeout);
 		int HandleWriteReady(int fd, int timeout);
+
 	private:
 		// TCP服务器的IP地址，暂不支持域名
 		char addr_[MAX_NAME];

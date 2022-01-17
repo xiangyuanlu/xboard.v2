@@ -1,10 +1,9 @@
-#ifndef RESOURCE_HELPER_H
-#define RESOURCE_HELPER_H
+#pragma once
 
 #include <memory>
 #include <unordered_map>
 
-#include "resource.h"
+#include "pkg/cmdbapi/resource.h"
 
 namespace xbrother {
 	namespace resource {
@@ -39,6 +38,7 @@ namespace xbrother {
 				const std::shared_ptr<IResource> &getResource() const { return resource_; }
 
 				~ResourceHelper() {}
+
 			private:
 				std::shared_ptr<IResource> resource_; //CMDB客户端
 
@@ -48,4 +48,3 @@ namespace xbrother {
 	} // namespace resource
 } // namespace xbrother
 
-#endif //RESOURCE_HELPER_H

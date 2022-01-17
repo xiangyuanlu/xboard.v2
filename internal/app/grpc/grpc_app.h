@@ -5,9 +5,10 @@
 #include <atomic>
 
 #include "internal/app/app.h"
-#include "internal/appmgr/appmgr.h"
 #include "internal/pkg/config/grpcconf.h"
 #include "internal/pkg/proto/board.grpc.pb.h"
+#include "internal/app/collect/collect_app.h"
+#include "internal/appmgr/app_manager.h"
 
 using grpc::Server;
 using grpc::ServerContext;
@@ -50,14 +51,16 @@ namespace xbrother {
 
 				~GrpcApp() override;
 
+				static GrpcApp &GetInstance();
+
 				//获取grpc服务参数
-				bool Init(IAppContext * context) override;
+				int Init(IAppContext * context) override;
 
 				//启动grpc服务
-				bool Start() override;
+				int Start() override;
 
 				//停止grpc服务
-				bool Stop() override;
+				int Stop() override;
 
 				std::string GetName() override;
 
@@ -88,11 +91,24 @@ namespace xbrother {
 				Status PullValue(ServerContext* context, const ResourceIDs* request, PullValueResp* response);
 
 			private:
+				CollectApp * getCollectApp();
+
+			private:
+				AppManager * appmgr;					//服务总管
 				std::atomic<bool> isStarted;			//grpc启动标志
 				std::shared_ptr<GrpcConf> cfg_;			//gprc配置
 				std::unique_ptr<Server> grpc_server_;	//grpc服务实例
 				std::thread grpc_main_thread_;			//grpc服务主线程
 		};
-	} //xboard
-} //xbrother
+
+#ifdef __cplusplus
+		extern "C" {
+#endif
+			IApp * CreateApp();
+#ifdef __cplusplus
+		}
+#endif
+
+	} // namespace xboard
+} // namespace xbrother
 

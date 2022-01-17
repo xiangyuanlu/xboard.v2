@@ -1,4 +1,4 @@
-#include "resource.h"
+#include "pkg/cmdbapi/resource.h"
 
 #include "pkg/error/error_code.h"
 
@@ -103,6 +103,6 @@ namespace xbrother {
 			}
 		}
 
-	}
-}
+	} // namespace resource
+} // namespace xbrother
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "process_plugin.h"
+#include "internal/app/process/process_plugin.h"
 
 #include "internal/pkg/config/processorsconf.h"
 
@@ -22,13 +22,13 @@ namespace xbrother {
 				//初始化处理器插件管理器
 				//--processorsConfFile处理器基础配置（名称、插件文件等）
 				//--pluginPath处理器插件目录
-				bool Init(const std::string &processorsConfFile, const std::string &pluginPath);
+				int Init(const std::string &processorsConfFile, const std::string &pluginPath);
 
 				//根据处理器名创建处理器
 				//--processorName处理器名称
 				//--processor返回的处理器
 				int CreateProcessor(const std::string &processorName, std::shared_ptr<Processor> &processor);
-		
+
 				//根据处理器名找到对应的处理器配置
 				//--processorName处理器名称
 				ProcessorConf * GetProcessorConf(const std::string &processorName);
@@ -51,5 +51,5 @@ namespace xbrother {
 				int initPlugin(const std::string &processorName, std::shared_ptr<IProcessPlugin> &plugin);
 		};
 
-	} //xboard
-} //xbrother
+	} // namespace xboard
+} // namespace xbrother

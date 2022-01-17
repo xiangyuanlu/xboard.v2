@@ -1,4 +1,4 @@
-#include "agent_impl.h"
+#include "internal/app/collect/agent_impl.h"
 
 #include "pkg/error/error_code.h"
 
@@ -23,7 +23,6 @@ namespace xbrother {
 		}
 
 		Agent::~Agent() {
-
 		}
 
 		int Agent::InitDrv(IPlatform *pl) {

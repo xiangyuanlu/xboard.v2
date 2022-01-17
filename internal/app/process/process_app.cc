@@ -1,4 +1,4 @@
-#include "process_app.h"
+#include "internal/app/process/process_app.h"
 
 #include "internal/appmgr/app_manager.h"
 
@@ -9,51 +9,58 @@
 namespace xbrother {
 	namespace xboard {
 
-		ProcessApp::ProcessApp() {
-			isStarted = false;
-			cfg_ = nullptr;
-			pluginMgr_ = new ProcessPluginManager;
-			queueMgr_ = new ProcessQueueManager;
-			pool_ = nullptr;
+		ProcessApp::ProcessApp() : isStarted(false), pool_(nullptr) {
 		}
 
 		ProcessApp::~ProcessApp() {
-			delete queueMgr_;
-			delete pluginMgr_;
 #ifndef LIBGO
-			delete pool_;
+			if (pool_) delete pool_;
 #endif
 		}
 
-		bool ProcessApp::Init(IAppContext * context) {
+		ProcessApp &ProcessApp::GetInstance() {
+			static ProcessApp app;
+			return app;
+		}
+
+		int ProcessApp::Init(IAppContext * context) {
+			int ret = 0;
 			if (context == nullptr) {
 				Error("context is null");
-				return false;
+				return PARAMS_ERROR;
 			}
 
 			//解析process服务配置文件
 			cfg_ = std::make_shared<ProcessConf>();
 			AppManager * appmgr = dynamic_cast<AppManager*>(context);
 			if (appmgr == nullptr) {
-				Error("dynamic_cast failed");
-				return false;
+				Error("dynamic_cast AppManager failed");
+				return PARAMS_ERROR;
 			}
-			xpack::json::decode_file(appmgr->GetXboardConf()->process.conf, *cfg_);
+			AppConf * appConf = appmgr->GetAppConfByName("process");
+			if (appConf == nullptr) {
+				Error("GetAppConfByName process return null");
+				return PARAMS_ERROR;
+			}
+			xpack::json::decode_file(appConf->conf, *cfg_);
 
 			//初始化处理器插件管理器
-			if (!pluginMgr_->Init(cfg_->processor_manager.processors,
-						cfg_->processor_manager.plugin_path)) {
-				Errorf("plugin manager init failed");
-				return false;
+			pluginMgr_ = std::make_shared<ProcessPluginManager>();
+			if (!pluginMgr_ || SUCCESS_X != (ret = pluginMgr_->Init(
+							cfg_->processor_manager.processors,
+							cfg_->processor_manager.plugin_path))) {
+				Error("process plugin manager init failed:{}", getErrMsg(ret));
+				return PLUGIN_INIT_ERROR;
 			}
-			Infof("plugin init");
+			Info("process plugin manager init success");
 
 			//初始化处理器队列管理器
-			if (!queueMgr_->Init(cfg_->queues)) {
-				Errorf("queue manager init failed");
-				return false;
+			queueMgr_ = std::make_shared<ProcessQueueManager>();
+			if (!queueMgr_ || SUCCESS_X != (ret = queueMgr_->Init(cfg_->queues))) {
+				Error("process queue manager init failed:{}", getErrMsg(ret));
+				return QUEUE_INIT_ERROR;
 			}
-			Infof("queue init");
+			Info("process queue manager init success");
 
 			//基于队列配置构建队列名与处理器名映射、用到的处理器集合
 			for (auto & conf : cfg_->queues) {
@@ -64,15 +71,17 @@ namespace xbrother {
 				}
 			}
 
-			return true;
+			return SUCCESS_X;
 		}
 
-		bool ProcessApp::Start() {
+		int ProcessApp::Start() {
+			int ret = 0;
 			if (!isStarted) {
 				//创建并初始化所有的处理器
-				if (!createProcessors()) {
+				ret = createProcessors();
+				if (ret != SUCCESS_X) {
 					Error("createProcessors failed");
-					return false;
+					return ret;
 				}
 
 #ifdef LIBGO
@@ -80,7 +89,7 @@ namespace xbrother {
 				pool_ = co::AsyncCoroutinePool::Create();
 				if (pool_ == nullptr) {
 					Error("co::AsyncCoroutinePool::Create failed");
-					return false;
+					return THREAD_CREATE_ERROR;
 				}
 				pool_->InitCoroutinePool(cfg_->threadPool.maxCoroutineCount);
 				pool_->Start(cfg_->threadPool.minThreadNumber, cfg_->threadPool.maxThreadNumber);
@@ -89,31 +98,31 @@ namespace xbrother {
 				pool_ = new ThreadPool(cfg_->threadPool.maxThreadNumber);
 				if (pool_ == nullptr) {
 					Error("new ThreadPool failed");
-					return false;
+					return THREAD_CREATE_ERROR;
 				}
 #endif
 
-				Info("ProcessApp started");
+				Info("process app started success");
 				isStarted = true;
 			}
 
-			return true;
+			return SUCCESS_X;
 		}
 
-		bool ProcessApp::Stop() {
-			bool flag = true;
+		int ProcessApp::Stop() {
 			if (isStarted) {
 				//释放掉所有的处理器
-				if (!destroyProcessors()) {
+				int ret = destroyProcessors();
+				if (ret != SUCCESS_X) {
 					Error("destroyProcessors failed");
-					flag = false;
+					return ret;
 				}
 
-				Infof("ProcessApp stopped");
+				Info("process app stopped success");
 				isStarted = false;
 			}
 
-			return flag;
+			return SUCCESS_X;
 		}
 
 		std::string ProcessApp::GetName() {
@@ -159,7 +168,7 @@ namespace xbrother {
 				return ret;
 			};
 
-			//投递任务并等待任务完成           
+			//投递任务并等待任务完成
 			int ret = 0;
 #ifdef LIBGO
 			co_chan<int> ch(1);
@@ -174,12 +183,12 @@ namespace xbrother {
 			if (ret != SUCCESS_X) {
 				return ret;
 			}
-			
+
 			//任务执行成功，将数据写入队列
 			return queueMgr_->Push(queueName, data);
 		}
 
-		bool ProcessApp::createProcessors() {
+		int ProcessApp::createProcessors() {
 			int ret = 0;
 			auto processorsConf = pluginMgr_->GetProcessorsConf();
 			for (auto & conf : processorsConf->processors) {
@@ -187,49 +196,54 @@ namespace xbrother {
 				if (processor_used_.find(conf.name) == processor_used_.end()) continue;
 
 				//创建处理器
-				std::shared_ptr<Processor> processor;
-				if (!pluginMgr_->CreateProcessor(conf.name, processor)) {
-					Error("CreateProcessor processorName:{} failed", conf.name);
-					return false;
+				std::shared_ptr<Processor> processor = std::make_shared<Processor>();
+				ret = pluginMgr_->CreateProcessor(conf.name, processor);
+				if (ret != SUCCESS_X || !processor) {
+					Error("CreateProcessor processorName:{} failed:{}", conf.name, getErrMsg(ret));
+					return ret;
 				}
-				Info("CreateProcessor processorName:{}", conf.name);
+				Info("CreateProcessor processorName:{} success", conf.name);
 
 				//初始化处理器
 				ret = processor->InitProcessor();
 				if (ret != SUCCESS_X) {
 					Error("InitProcessor processorName:{} failed:{}", conf.name, getErrMsg(ret));
-					return false;
+					return ret;
 				}
-				Info("InitProcessor processorName:{}", conf.name);
+				Info("InitProcessor processorName:{} success", conf.name);
 
-				//更新处理器名与处理器映射
+				//管理处理器
 				nameToProcessorLock_.lock();
 				nameToProcessor_[conf.name] = processor;
 				nameToProcessorLock_.unlock();
 			}
 
-			return true;
+			return SUCCESS_X;
 		}
 
-		bool ProcessApp::destroyProcessors() {
-			bool flag = true;
-			int ret = 0;
+		int ProcessApp::destroyProcessors() {
+			int ret1 = 0;
+			int ret2 = 0;
 #ifdef LIBGO
 			std::lock_guard<co_mutex> lock(nameToProcessorLock_);
 #else
 			std::lock_guard<std::mutex> lock(nameToProcessorLock_);
 #endif
 			for (auto & np : nameToProcessor_) {
-				ret = np.second->FreeProcessor(); //释放掉处理器
-				if (ret != SUCCESS_X) {
-					flag = false;
-					Error("FreeProcessor processorName:{} failed:{}", np.first, getErrMsg(ret));
+				ret2 = np.second->FreeProcessor(); //释放掉处理器
+				if (ret2 != SUCCESS_X) {
+					ret1 = ret2;
+					Error("FreeProcessor processorName:{} failed:{}", np.first, getErrMsg(ret2));
 				} else {
-					Info("FreeProcessor processorName:{}", np.first);
+					Info("FreeProcessor processorName:{} success", np.first);
 				}
 			}
 
-			return flag;
+			return ret1;
+		}
+
+		IApp * CreateApp() {
+			return &ProcessApp::GetInstance();
 		}
 
 	} //namespace xboard

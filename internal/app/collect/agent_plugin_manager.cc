@@ -1,7 +1,7 @@
 #include <dlfcn.h>
 
-#include "agent_plugin_manager.h"
-#include "agent_plugin_so.h"
+#include "internal/app/collect/agent_plugin_manager.h"
+#include "internal/app/collect/agent_plugin_so.h"
 
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
@@ -12,30 +12,31 @@ namespace xbrother {
 	namespace xboard {
 
 		AgentPluginManager::AgentPluginManager() {
-
 		}
 
 		AgentPluginManager::~AgentPluginManager() {
 			//卸载采集代理插件
+			int ret = 0;
 			agentToPluginLock_.lock();
 			for (auto & ap : agentToPlugin_) {
-				if (!ap.second->UnLoad()) {
-					Error("Unload plugin {} failed", ap.first);
+				ret = ap.second->UnLoad();
+				if (ret != SUCCESS_X) {
+					Error("Unload plugin {} failed:{}", ap.first, getErrMsg(ret));
 				}
 			}
 			agentToPluginLock_.unlock();
 		}
 
-		bool AgentPluginManager::Init(const std::string &agentsConfFile, const std::string &protocolPath, const std::string &pluginPath) {
+		int AgentPluginManager::Init(const std::string &agentsConfFile, const std::string &protocolPath, const std::string &pluginPath) {
 			//解析agents配置文件
 			cfg_ = std::make_shared<AgentsConf>();
 			xpack::json::decode_file(agentsConfFile, *cfg_);
 
 			//从agents配置文件构建协议与采集代理名映射
 			int index = 0;
-			for (auto i = cfg_->agents.begin(); i != cfg_->agents.end(); i++) {
+			for (auto i = cfg_->agents.begin(); i != cfg_->agents.end(); i++, index++) {
 				if (i->name.empty()) continue;
-				agentToAgentsConfIndex[i->name] = index++;
+				agentToAgentsConfIndex[i->name] = index;
 				for (auto j = i->protocols.begin(); j != i->protocols.end(); j++) {
 					protoToAgentLock_.lock();
 					protoToAgent_[*j] = i->name;
@@ -45,7 +46,7 @@ namespace xbrother {
 
 			protocol_path_ = protocolPath;
 			plugin_path_ = pluginPath;
-			return true;
+			return SUCCESS_X;
 		}
 
 		int AgentPluginManager::CreateAgent(const std::string &agentName, std::shared_ptr<Agent> &agent) {

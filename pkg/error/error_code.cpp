@@ -1,6 +1,6 @@
 #include <unordered_map>
 
-#include "error_code.h"
+#include "pkg/error/error_code.h"
 
 const std::unordered_map<int, std::string> kErrorMessage = {
 	{SUCCESS_X, "success"},
@@ -15,6 +15,7 @@ const std::unordered_map<int, std::string> kErrorMessage = {
 	{AGENT_CONTROL_ERROR, "control error"},
 	{AGENT_UNAVAILABLE_ERROR, "agent function unavailable"},
 	{AGENT_CROSS_COLLECT_ERROR, "different agent collect the same device"},
+	{AGENT_CREATE_ERROR, "create agent error"},
 	{TRANSFER_CONNECT_ERROR, "transfer connect error"},
 	{TRANSFER_SEND_ERROR, "transfer send error"},
 	{TRANSFER_RECV_ERROR, "transfer recv error"},
@@ -27,10 +28,17 @@ const std::unordered_map<int, std::string> kErrorMessage = {
 	{DATATRANSIT_RPC_FULL_ERROR, "rpc connnections is out of limit"},
 	{QUEUE_FULL_ERROR, "queue is full"},
 	{QUEUE_NOT_EXIST, "queue is not exist"},
+	{QUEUE_INIT_ERROR, "queue init error"},
 	{DL_OPEN_ERROR, "dlopen error"},
 	{DL_CLOSE_ERROR, "dlclose error"},
 	{DL_SYM_ERROR, "dlsym error"},
-	{DL_HANDLE_NULL, "dl handle is null"}
+	{DL_HANDLE_NULL, "dl handle is null"},
+	{API_BIND_ERROR, "api server bind error"},
+	{CMDB_INIT_ERROR, "cmdb init error"},
+	{PLUGIN_INIT_ERROR, "plugin init error"},
+	{CMDB_VISIT_ERROR, "cmdb visit error"},
+	{GRPC_BINDSTART_ERROR, "grpc bind and start error"},
+	{THREAD_CREATE_ERROR, "thread create error"}
 };
 
 

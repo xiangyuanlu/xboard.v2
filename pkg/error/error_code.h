@@ -1,11 +1,6 @@
-//
-// Created by zhangyongchang on 2019/7/4.
-//
+#pragma once
 
 #include <string>
-
-#ifndef LIB_ERROR_CODE_H
-#define LIB_ERROR_CODE_H
 
 //成功
 #define SUCCESS_X 0
@@ -32,6 +27,7 @@
 #define AGENT_CONTROL_ERROR 202
 #define AGENT_UNAVAILABLE_ERROR 203
 #define AGENT_CROSS_COLLECT_ERROR 204
+#define AGENT_CREATE_ERROR 205
 
 //transfer 300-399
 #define TRANSFER_CONNECT_ERROR 300
@@ -78,6 +74,7 @@
 //queue 1200-1299
 #define QUEUE_FULL_ERROR 1200
 #define QUEUE_NOT_EXIST 1201
+#define QUEUE_INIT_ERROR 1202
 
 //dlopen 1300-1399
 #define DL_OPEN_ERROR 1300
@@ -85,6 +82,13 @@
 #define DL_SYM_ERROR 1302
 #define DL_HANDLE_NULL 1303
 
+//other 1400-1499
+#define API_BIND_ERROR 1400
+#define CMDB_INIT_ERROR 1401
+#define PLUGIN_INIT_ERROR 1402
+#define CMDB_VISIT_ERROR 1403
+#define GRPC_BINDSTART_ERROR 1404
+#define THREAD_CREATE_ERROR 1405
+
 std::string getErrMsg(int err);
 
-#endif //LIB_ERROR_CODE_H
