@@ -9,8 +9,8 @@
 
 #include "codecmanager.h"
 
-struct MapInitializer {
-  MapInitializer() {
+struct CodecMapInitializer {
+  CodecMapInitializer() {
     /**
      * @brief UBInt8 8位无符号整型（大端）
      * @example 1 ->  0x01,  257 -> 0x01
@@ -3160,4 +3160,4 @@ struct MapInitializer {
     };
   }
 };
-MapInitializer MapInitl_;
+CodecMapInitializer CodecMapInitl_;

@@ -13,8 +13,10 @@ target_sources(${TARGET_NAME} PRIVATE
 )
 
 add_subdirectory(src/calc)
+add_subdirectory(src/util)
 add_subdirectory(src/check)
 add_subdirectory(src/codec)
+
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 
