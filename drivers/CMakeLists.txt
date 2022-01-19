@@ -10,4 +10,4 @@ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 set(CMAKE_C_VISIBILITY_PRESET hidden)
 
 add_subdirectory(foundation)
-add_subdirectory(modbus)
+#add_subdirectory(modbus)

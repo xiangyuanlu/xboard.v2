@@ -1,6 +1,10 @@
 #include <unordered_map>
 
+#ifdef CAKE_INCLUDE_ERROR_CODE
+#include "error_code.h"
+#else
 #include "pkg/error/error_code.h"
+#endif
 
 const std::unordered_map<int, std::string> kErrorMessage = {
 	{SUCCESS_X, "success"},
@@ -43,7 +47,6 @@ const std::unordered_map<int, std::string> kErrorMessage = {
 	{GRAPH_CIRCLE_ERROR, "graph has circle"}
 };
 
-
 std::string getErrMsg(int err) {
 	auto it = kErrorMessage.find(err);
 	if (it == kErrorMessage.end()) {
@@ -51,4 +54,3 @@ std::string getErrMsg(int err) {
 	}
 	return it->second;
 }
-
