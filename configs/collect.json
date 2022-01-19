@@ -15,7 +15,10 @@
 		"protocol_path": "/xbrother/app/xtemplate/protocol",
 		"plugin_path": "/xbrother/app/xtemplate/plugins",
 		"virtual_path": "/xbrother/data/limit",
-		"failQueueSize": 100,
+		"failQueue": {
+			"capacity": 100,
+			"sleepInterval": 100
+		},
 		"coroutine": {
 			"minThreadNumber": 0,
 			"maxThreadNumber": 0

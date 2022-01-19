@@ -5,6 +5,8 @@
 
 #include "third_party/grpc/include/grpcpp/grpcpp.h"
 
+#include "pkg/error/error_code.h"
+
 using grpc::Channel;
 using grpc::ClientContext;
 using grpc::Status;
@@ -53,13 +55,13 @@ namespace xbrother {
 			retry_times_(3),
 			per_count_(1000),
 			addr_("127.0.0.1"),
-			bis(std::shared_ptr<BoardItems4KE>(new BoardItems4KE)) {
+			bis(std::make_shared<BoardItems4KE>()) {
 			}
 
 		CMGrpc::~CMGrpc() {
 		}
 
-		bool CMGrpc::Init(const std::unordered_map<std::string, std::string> &params) {
+		int CMGrpc::Init(const std::unordered_map<std::string, std::string> &params) {
 			if (params.find("port") != params.end()) {
 				port_ = atoi(params.at("port").c_str());
 				if (port_ <= 0) {
@@ -96,10 +98,10 @@ namespace xbrother {
 				}
 			}
 
-			return true;
+			return SUCCESS_X;
 		}
 
-		bool CMGrpc::Init(const std::string &path, const std::string &ip, int port, int retry_times,
+		int CMGrpc::Init(const std::string &path, const std::string &ip, int port, int retry_times,
 				int timeout, int per_count, const std::string &list_uri,
 				const std::string &info_uri, const std::string &count_uri) {
 			port_ = port;
@@ -128,7 +130,7 @@ namespace xbrother {
 				per_count_ = 2000;
 			}
 
-			return true;
+			return SUCCESS_X;
 		}
 
 		std::shared_ptr<IBoardItem> CMGrpc::QueryBoardByResourceID(const std::string &resourceID) {
@@ -141,8 +143,7 @@ namespace xbrother {
 				std::lock_guard<std::mutex> lock(lock_);
 				for (auto i = bis->boards.begin(); i != bis->boards.end(); i++) {
 					if (i->resource_id == resourceID) {
-						std::shared_ptr<BoardItem4KE> bi(new BoardItem4KE(*i));
-						return bi;
+						return std::make_shared<BoardItem4KE>(*i);
 					}
 				}
 				return nullptr;
@@ -157,7 +158,7 @@ namespace xbrother {
 			for (int i = 0; i < retry_times_; ++i) {
 				cli.QueryItemByResourceID(req, res, status);
 				if (status.ok()) { //成功则格式转换
-					std::shared_ptr<BoardItem4KE> bi(new BoardItem4KE);
+					std::shared_ptr<BoardItem4KE> bi = std::make_shared<BoardItem4KE>();
 					xpack::json::decode(res.attributes(), *bi);
 					bi->resource_id = res.resource_id();
 					if (bi->resource_id != resourceID) {
@@ -170,7 +171,7 @@ namespace xbrother {
 			return nullptr;
 		}
 
-		bool CMGrpc::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
+		int CMGrpc::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
 			//访问xcmdb获取全量设备配置信息
 			CmdbRequest req;
 			std::vector<Resource> res;
@@ -178,7 +179,7 @@ namespace xbrother {
 			XcmdbClient cli(grpc::CreateChannel(ipaddr_, grpc::InsecureChannelCredentials()));
 			cli.ListGetLocalResources(req, res, status);
 			if (status.ok()) {//成功则格式转换
-				std::shared_ptr<BoardItems4KE> tmpbis(new BoardItems4KE);
+				std::shared_ptr<BoardItems4KE> tmpbis = std::make_shared<BoardItems4KE>();
 				tmpbis->boards.reserve(res.size());
 				for (auto i = res.begin(); i != res.end(); i++) {
 					BoardItem4KE bi;
@@ -187,10 +188,9 @@ namespace xbrother {
 					tmpbis->boards.push_back(bi);
 				}
 				items = tmpbis;
-				return true;
-			} else {
-				return false;
+				return SUCCESS_X;
 			}
+			return status.error_code();
 		}
 
 		void CMGrpc::AddBoard(IBoardItem &info) {//此接口对外提供，存在并发修改

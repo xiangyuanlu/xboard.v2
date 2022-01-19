@@ -15,8 +15,9 @@ namespace xbrother {
 		int size;						//日志文件大小
 		std::string unit;				//日志文件大小单位
 		std::string level;				//日志级别
+		int flushInterval;				//日志刷新间隔
 
-		XPACK(O(dir,run,debug,count,size,unit,level));
+		XPACK(O(dir,run,debug,count,size,unit,level,flushInterval));
 	};
 
 	//APP管理器配置

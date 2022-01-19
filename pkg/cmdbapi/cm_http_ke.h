@@ -15,14 +15,14 @@ namespace xbrother {
 
 				~CMHttpKE() override;
 
-				bool Init(const std::unordered_map<std::string, std::string> &params);
-				bool Init(const std::string &path, const std::string &ip, int port, int retry_times,
+				int Init(const std::unordered_map<std::string, std::string> &params) override;
+				int Init(const std::string &path, const std::string &ip, int port, int retry_times,
 						int timeout, int per_count, const std::string &list_uri,
-						const std::string &info_uri, const std::string &count_uri);
+						const std::string &info_uri, const std::string &count_uri) override;
 
 				std::shared_ptr<IBoardItem> QueryBoardByResourceID(const std::string &resourceID) override;
 
-				bool GetAllBoards(std::shared_ptr<IBoardItems> &items) override;
+				int GetAllBoards(std::shared_ptr<IBoardItems> &items) override;
 
 				void AddBoard(IBoardItem &info) override;
 
@@ -41,7 +41,7 @@ namespace xbrother {
 
 				void getInfo(const std::string &resourceID, std::string &info);
 
-				bool getList(int num, int size, std::string &info);
+				int getList(int num, int size, std::string &info);
 		};
 
 	} // namespace resource

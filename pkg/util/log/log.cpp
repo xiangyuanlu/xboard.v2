@@ -1,11 +1,12 @@
 #include <stdarg.h>
 
 #include "pkg/util/log/log.h"
+
 #include "third_party/spdlog/include/spdlog/sinks/rotating_file_sink.h"
 
 namespace xbrother{
 
-	log::log() : m_count(0), m_size(0) {
+	log::log() {
 		m_logBuf[0] = 0;
 	}
 
@@ -19,40 +20,42 @@ namespace xbrother{
 		return glog;
 	}
 
-	void log::installLog(const std::string &dir, const std::string &run, const std::string &debug, int count, int size, const std::string &unit, const std::string &level, const std::string &moduleName) {
-		m_dir = dir;
-		m_runFile = run;
-		m_debugFile = debug;
-		m_count = count;
-		m_size = size * getUnit(unit);
-		m_level = level;
-		m_moduleName = moduleName;
+	void log::setLogLevel(const std::string &level) {
+		if (level == "fatal") {
+			m_logger4Run->set_level(spdlog::level::critical);
+			m_logger4Debug->set_level(spdlog::level::critical);
+		} else if (level == "error") {
+			m_logger4Run->set_level(spdlog::level::err);
+			m_logger4Debug->set_level(spdlog::level::err);
+		} else if (level == "warn") {
+			m_logger4Run->set_level(spdlog::level::warn);
+			m_logger4Debug->set_level(spdlog::level::warn);
+		} else if (level == "info") {
+			m_logger4Run->set_level(spdlog::level::info);
+			m_logger4Debug->set_level(spdlog::level::info);
+		} else if (level == "debug") {
+			m_logger4Run->set_level(spdlog::level::debug);
+			m_logger4Debug->set_level(spdlog::level::debug);
+		} else {
+			m_logger4Run->set_level(spdlog::level::trace);
+			m_logger4Debug->set_level(spdlog::level::trace);
+		}
+	}
 
+	void log::installLog(const std::string &dir, const std::string &run, const std::string &debug, int count, int size, const std::string &unit, const std::string &level, int flushInterval, const std::string &moduleName) {
 		//设置日志滚动
-		m_logger4Run = spdlog::rotating_logger_mt(moduleName+"Run", m_dir+"/"+m_runFile, m_size, m_count);
-		m_logger4Debug = spdlog::rotating_logger_mt(moduleName+"Debug", m_dir+"/"+m_debugFile, m_size, m_count);
+		m_logger4Run = spdlog::rotating_logger_mt(moduleName+"Run", dir+"/"+run, size*getUnit(unit), count);
+		m_logger4Debug = spdlog::rotating_logger_mt(moduleName+"Debug", dir+"/"+debug, size*getUnit(unit), count);
 
 		//设置日志样式：时间、日志级别、线程ID、文件名和行号
 		m_logger4Run->set_pattern("[%Y%m%d %H:%M:%S.%f] [%L] [%t] [%@] %v");
 		m_logger4Debug->set_pattern("[%Y%m%d %H:%M:%S.%f] [%L] [%t] [%@] %v");
 
 		//设置日志级别
-		if (m_level == "fatal") {
-			m_logger4Run->set_level(spdlog::level::critical);
-			m_logger4Debug->set_level(spdlog::level::critical);
-		} else if (m_level == "error") {
-			m_logger4Run->set_level(spdlog::level::err);
-			m_logger4Debug->set_level(spdlog::level::err);
-		} else if (m_level == "warn") {
-			m_logger4Run->set_level(spdlog::level::warn);
-			m_logger4Debug->set_level(spdlog::level::warn);
-		} else if (m_level == "debug") {
-			m_logger4Run->set_level(spdlog::level::debug);
-			m_logger4Debug->set_level(spdlog::level::debug);
-		} else {
-			m_logger4Run->set_level(spdlog::level::info);
-			m_logger4Debug->set_level(spdlog::level::info);
-		}
+		setLogLevel(level);
+
+		//设置flush策略
+		spdlog::flush_every(std::chrono::seconds(flushInterval));
 	}
 
 	void log::logv(const std::string &type, const std::string &level,const char *file, int line, const char *fmt...){

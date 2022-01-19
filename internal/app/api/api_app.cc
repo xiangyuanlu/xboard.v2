@@ -47,6 +47,8 @@ using google::protobuf::stringpiece_internal::StringPiece;
 namespace xbrother {
 	namespace xboard {
 
+		ApiApp * ApiApp::g_pApiApp = new ApiApp;
+
 		ApiApp::ApiApp() : appmgr(nullptr), isStarted(false) {
 		}
 
@@ -54,9 +56,8 @@ namespace xbrother {
 			Stop();
 		}
 
-		ApiApp &ApiApp::GetInstance() {
-			static ApiApp app;
-			return app;
+		ApiApp * ApiApp::GetInstance() {
+			return g_pApiApp;
 		}
 
 		int ApiApp::Init(IAppContext * context) {
@@ -138,7 +139,7 @@ namespace xbrother {
 			if (isStarted) {
 				api_base_->exit();
 				api_main_thread_.join();
-				Infof("api app stopped success");
+				Info("api app stopped success");
 				isStarted = false;
 			}
 			return SUCCESS_X;
@@ -378,7 +379,7 @@ namespace xbrother {
 
 			//构造业务接口参数
 			std::vector<std::string> resource_list;
-			util::SplitString(it->second, ',', false, resource_list);
+			util::SplitString(it->second, ",", resource_list);
 			ResourceIDs request;
 			for (auto & resID : resource_list) {
 				request.add_resource_id(resID);
@@ -418,7 +419,7 @@ namespace xbrother {
 
 			//构造业务接口参数
 			std::vector<std::string> resource_list;
-			util::SplitString(it->second, ',', false, resource_list);
+			util::SplitString(it->second, ",", resource_list);
 			ResourceIDs request;
 			for (auto & v : resource_list) {
 				request.add_resource_id(v);
@@ -1045,7 +1046,7 @@ namespace xbrother {
 		}
 
 		IApp * CreateApp() {
-			return &ApiApp::GetInstance();
+			return ApiApp::GetInstance();
 		}
 
 	} // namespace xboard

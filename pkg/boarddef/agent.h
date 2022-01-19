@@ -7,6 +7,7 @@
 extern "C"
 {
 #endif
+
 	//初始化采集驱动，加载动态库会调用一次
 	//--IPlateform平台提供回调接口
 	int InitDrv(IPlatform *pl);

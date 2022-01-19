@@ -18,8 +18,9 @@ EXCLUDEDIRS =
 BIN = xboard.v2
 BIN_OBJS = $(OBJS)
 BIN_LIBS = -L$(MAINPATH)/internal/appmgr -lappmgr \
-		   -L${MAINPATH}/pkg/error -lerror_pkg \
-		   -L${MAINPATH}/pkg/util/log -llog_pkg \
+		   -L$(MAINPATH)/pkg/error -lerror_pkg \
+		   -L$(MAINPATH)/pkg/util/log -llog_pkg \
+		   -L$(MAINPATH)/pkg/util/strings -lstrings_pkg \
 		   -lc -lz -lpthread -ldl
 
 # 静态库目标结果及依赖

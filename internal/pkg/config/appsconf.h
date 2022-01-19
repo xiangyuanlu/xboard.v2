@@ -16,9 +16,10 @@ namespace xbrother {
 		int64_t updated_at;					//最后一次更新时间
 		bool enable;						//是否启用
 		std::string path;					//插件访问方式
+		std::string deps;					//依赖的APP
 		std::string conf;					//APP配置文件
 
-		XPACK(O(name,desc,plugin,version,updated_at,enable,path,conf));
+		XPACK(O(name,desc,plugin,version,updated_at,enable,path,deps,conf));
 	};
 
 	//一组APP配置，对应apps.json

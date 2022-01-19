@@ -6,7 +6,8 @@
 		"count": 5,
 		"size": 10,
 		"unit": "MB",
-		"level": "info"
+		"level": "info",
+		"flushInterval": 5
 	},
 
 	"app_manager": {

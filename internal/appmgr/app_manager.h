@@ -35,6 +35,10 @@ namespace xbrother {
 				std::shared_ptr<IApp> GetAppByName(const std::string &appName);
 
 			private:
+				//根据APP依赖输出APP启动顺序
+				bool topoSort(std::vector<std::string> &appsSorted);
+
+			private:
 				std::shared_ptr<XBoardConf> cfg_;										//服务配置
 				std::shared_ptr<AppPluginManager> pluginMgr_;							//APP插件管理器
 				std::list<std::pair<std::string, std::shared_ptr<IApp>>> appList_;		//APP列表

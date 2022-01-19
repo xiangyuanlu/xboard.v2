@@ -8,9 +8,9 @@ namespace xbrother{
 		ComTransfer::ComTransfer(const std::string &commName, int baudrate, int parity, const std::string &addr,
 				int databit, int stopbit, int flow_control, int timeout):
 			port_(timeout,commName,baudrate,parity,addr,databit,stopbit,flow_control){
-				Debugf("comm transfer params info commName:%s,baudrate:%d,parity:%d,addr:%s,"
-						"databit:%d, stopbit:%d, flow_control:%d,timeout:%d",commName.c_str(),
-						baudrate,parity,addr.c_str(),databit,stopbit,flow_control,timeout);
+				Debug("comm transfer params info commName:{},baudrate:{},parity:{},addr:{},"
+						"databit:{}, stopbit:{}, flow_control:{},timeout:{}",
+						commName,baudrate,parity,addr,databit,stopbit,flow_control,timeout);
 			}
 		int ComTransfer::Connect() {
 			return port_.open();
@@ -33,12 +33,12 @@ namespace xbrother{
 		}
 		void ComTransfer::Reset(const std::string &param) {
 			std::unordered_map<std::string, std::string> maps;
-			util::SplitStringToMap(param, ';', '=', maps);
+			util::SplitStringToMap(param, ";", "=", maps);
 
 			// 根据transfer创建对应的实例
 			auto pos_transfer = maps.find("transfer");
 			if (pos_transfer == maps.end()) {
-				Errorf("reset param is error info:%s",param.c_str());
+				Error("reset param is error info:{}",param);
 				return;
 			}
 

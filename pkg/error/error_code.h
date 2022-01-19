@@ -47,6 +47,7 @@
 
 //resource 700-799
 #define RESOURCE_GET_ERROR 700
+#define RESOURCE_EMPTY_ERROR 701
 
 //actions 800-899
 #define ACTION_ERROR 800
@@ -89,6 +90,7 @@
 #define CMDB_VISIT_ERROR 1403
 #define GRPC_BINDSTART_ERROR 1404
 #define THREAD_CREATE_ERROR 1405
+#define GRAPH_CIRCLE_ERROR 1406
 
 std::string getErrMsg(int err);
 

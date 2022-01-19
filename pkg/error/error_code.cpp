@@ -21,6 +21,7 @@ const std::unordered_map<int, std::string> kErrorMessage = {
 	{TRANSFER_RECV_ERROR, "transfer recv error"},
 	{TRANSFER_RECV_TIMEOUT, "transfer recv timeout"},
 	{RESOURCE_GET_ERROR, "get info from cmdb error"},
+	{RESOURCE_EMPTY_ERROR, "resource info is empty"},
 	{ACTION_RECV_LEN_LESS, "unpack len less"},
 	{ACTION_RECV_LEN_ERROR, "unpack len error"},
 	{ACTION_CHECK_FIELD, "pack/unpack check failed"},
@@ -38,7 +39,8 @@ const std::unordered_map<int, std::string> kErrorMessage = {
 	{PLUGIN_INIT_ERROR, "plugin init error"},
 	{CMDB_VISIT_ERROR, "cmdb visit error"},
 	{GRPC_BINDSTART_ERROR, "grpc bind and start error"},
-	{THREAD_CREATE_ERROR, "thread create error"}
+	{THREAD_CREATE_ERROR, "thread create error"},
+	{GRAPH_CIRCLE_ERROR, "graph has circle"}
 };
 
 

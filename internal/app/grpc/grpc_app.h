@@ -51,7 +51,7 @@ namespace xbrother {
 
 				~GrpcApp() override;
 
-				static GrpcApp &GetInstance();
+				static GrpcApp * GetInstance();
 
 				//获取grpc服务参数
 				int Init(IAppContext * context) override;
@@ -94,6 +94,7 @@ namespace xbrother {
 				CollectApp * getCollectApp();
 
 			private:
+				static GrpcApp * g_pGrpcApp;			//grpc服务单例
 				AppManager * appmgr;					//服务总管
 				std::atomic<bool> isStarted;			//grpc启动标志
 				std::shared_ptr<GrpcConf> cfg_;			//gprc配置

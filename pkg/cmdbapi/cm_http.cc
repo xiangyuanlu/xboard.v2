@@ -4,6 +4,8 @@
 
 #include "third_party/handy/handy/handy.h"
 
+#include "pkg/error/error_code.h"
+
 namespace xbrother {
 	namespace resource {
 
@@ -14,13 +16,13 @@ namespace xbrother {
 			addr_("127.0.0.1"),
 			list_uri_("/api/v3/xboard/device/list"),
 			info_uri_("/api/v3/xboard/device/info"),
-			bis(std::shared_ptr<BoardItems>(new BoardItems)) {
+			bis(std::make_shared<BoardItems>()) {
 		}
 
 		CMHttp::~CMHttp() {
 		}
 
-		bool CMHttp::Init(const std::unordered_map<std::string, std::string> &params) {
+		int CMHttp::Init(const std::unordered_map<std::string, std::string> &params) {
 			if (params.find("port") != params.end()) {
 				port_ = atoi(params.at("port").c_str());
 				if (port_ == 0) {
@@ -54,10 +56,10 @@ namespace xbrother {
 				}
 			}
 
-			return true;
+			return SUCCESS_X;
 		}
 
-		bool CMHttp::Init(const std::string &path, const std::string &ip, int port, int retry_times,
+		int CMHttp::Init(const std::string &path, const std::string &ip, int port, int retry_times,
 				int timeout, int per_count, const std::string &list_uri,
 				const std::string &info_uri, const std::string &count_uri) {
 			port_ = port;
@@ -79,7 +81,7 @@ namespace xbrother {
 				retry_times_ = 3;
 			}
 
-			return true;
+			return SUCCESS_X;
 		}
 
 		std::shared_ptr<IBoardItem> CMHttp::QueryBoardByResourceID(const std::string &resourceID) {
@@ -92,8 +94,7 @@ namespace xbrother {
 				std::lock_guard<std::mutex> lock(lock_);
 				for (auto i = bis->boards.begin(); i != bis->boards.end(); i++) {
 					if (i->resource_id == resourceID) {
-						std::shared_ptr<BoardItem> bi(new BoardItem(*i));
-						return bi;
+						return std::make_shared<BoardItem>(*i);
 					}
 				}
 				return nullptr;
@@ -115,8 +116,7 @@ namespace xbrother {
 			}
 
 			//将配置信息转成结构
-			//BoardItem * bi = new BoardItem;
-			std::shared_ptr<BoardItem> bi(new BoardItem);
+			std::shared_ptr<BoardItem> bi = std::make_shared<BoardItem>();
 			xpack::json::decode(info_json, *bi);
 			if (bi->resource_id != resourceID) {
 				return nullptr;
@@ -125,23 +125,23 @@ namespace xbrother {
 			return bi;
 		}
 
-		bool CMHttp::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
+		int CMHttp::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
 			handy::HttpRequest req;
 			xbrother::httpClient cmdbClient(addr_, port_, timeout_);
 
 			//访问xweb获取所有设备配置信息
 			auto resq = cmdbClient.GET(list_uri_, req);
 			if (resq.status != 200) {
-				return false;
+				return RESOURCE_GET_ERROR;
 			}
 			if (resq.body.empty()) {
-				return false;
+				return RESOURCE_EMPTY_ERROR;
 			}
 
-			std::shared_ptr<BoardItems> tmpbis(new BoardItems);
+			std::shared_ptr<BoardItems> tmpbis = std::make_shared<BoardItems>();
 			xpack::json::decode(resq.body, *tmpbis);
 			items = tmpbis;
-			return true;
+			return SUCCESS_X;
 		}
 
 		void CMHttp::getInfo(const std::string &resourceID, std::string &info) {

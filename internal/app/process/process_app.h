@@ -23,7 +23,7 @@ namespace xbrother {
 
 				~ProcessApp() override;
 
-				static ProcessApp &GetInstance();
+				static ProcessApp * GetInstance();
 
 				int Init(IAppContext * context) override;
 
@@ -47,6 +47,7 @@ namespace xbrother {
 				int destroyProcessors();
 
 			private:
+				static ProcessApp * g_pProcessApp;													//处理服务单例
 				std::atomic<bool> isStarted;														//process启动标志
 				std::shared_ptr<ProcessConf> cfg_;													//process配置
 				std::unordered_map<std::string, std::vector<std::string>> queueToProcessorNames_;	//队列名与处理器名映射

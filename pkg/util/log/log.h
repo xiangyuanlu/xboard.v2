@@ -146,10 +146,10 @@ namespace xbrother
 
 		public:
 			//设置日志级别
-			void setLogLevel(const char *level){ m_level = level;}
+			void setLogLevel(const std::string &level);
 
 			//初始化日志
-			void installLog(const std::string &dir, const std::string &run, const std::string &debug, int count, int size, const std::string &unit, const std::string &level, const std::string &moduleName);
+			void installLog(const std::string &dir, const std::string &run, const std::string &debug, int count, int size, const std::string &unit, const std::string &level, int flushInterval, const std::string &moduleName);
 
 			//单例
 			static log& getLog();
@@ -162,13 +162,6 @@ namespace xbrother
 			std::shared_ptr<spdlog::logger> getLogger4Debug() {return m_logger4Debug;}
 
 		private:
-			std::string m_dir;								//日志目录
-			std::string m_runFile;							//运行日志
-			std::string m_debugFile;						//调试日志
-			int m_count;									//日志个数
-			int m_size;										//日志大小
-			std::string m_level;							//日志级别,fatal/error/warn/debug/info
-			std::string m_moduleName;						//模块名
 			std::shared_ptr<spdlog::logger> m_logger4Run;	//spdlog运行日志
 			std::shared_ptr<spdlog::logger> m_logger4Debug;	//spdlog调试日志
 			char m_logBuf[MAX_LOG_RECORD_LEN];

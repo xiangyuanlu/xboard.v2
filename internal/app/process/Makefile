@@ -26,8 +26,8 @@ STATICLIB_OBJS =
 # 动态库目标结果及依赖
 DYNAMICLIB = libprocess_app.so
 DYNAMICLIB_OBJS = $(OBJS)
-DYNAMICLIB_LIBS = -L${MAINPATH}/pkg/error -lerror_pkg \
-				  -L${MAINPATH}/pkg/util/log -llog_pkg
+DYNAMICLIB_LIBS = -L$(MAINPATH)/pkg/error -lerror_pkg \
+				  -L$(MAINPATH)/pkg/util/log -llog_pkg
 
 ifeq ($(ARCH), X86)
 	DYNAMICLIB_LIBS += -L$(MAINPATH)/third_party/libgo/build -llibgo

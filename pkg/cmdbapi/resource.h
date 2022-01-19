@@ -41,11 +41,17 @@ namespace xbrother {
 
 				virtual ~IResource() {}
 
+				//初始化
+				virtual int Init(const std::unordered_map<std::string, std::string> &params) = 0;
+				virtual int Init(const std::string &path, const std::string &ip, int port, int retry_times,
+						int timeout, int per_count, const std::string &list_uri,
+						const std::string &info_uri, const std::string &count_uri) = 0;
+
 				//根据测点ID获取CMDB配置
 				virtual std::shared_ptr<IBoardItem> QueryBoardByResourceID(const std::string &resourceID) = 0;
 
 				//获取所有测点的CMDB配置
-				virtual bool GetAllBoards(std::shared_ptr<IBoardItems> &items) = 0;
+				virtual int GetAllBoards(std::shared_ptr<IBoardItems> &items) = 0;
 
 				//添加板卡设备
 				virtual void AddBoard(IBoardItem &info) = 0;

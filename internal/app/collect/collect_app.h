@@ -59,7 +59,7 @@ namespace xbrother {
 
 				~CollectApp() override;
 
-				static CollectApp &GetInstance();
+				static CollectApp * GetInstance();
 
 				int Init(IAppContext * cfg) override;
 
@@ -110,7 +110,7 @@ namespace xbrother {
 				int constructBoardInfo(const std::shared_ptr<resource::IBoardItem> &boardIn, BoardInfo &boardOut, std::string &agentName, AgentConf * &conf);
 
 				//返回已创建的采集代理或者创建采集代理
-				std::shared_ptr<Agent> createAgent(const std::string &agentName);
+				std::shared_ptr<Agent> createAgent(const std::string &agentName, bool &newFlag);
 
 				//初始化采集代理
 				int initAgent(const std::string &path, const std::string &agentName, const std::shared_ptr<Agent> &agent);
@@ -125,6 +125,7 @@ namespace xbrother {
 				int groupResourceIDsByAgent(const std::vector<std::string> &ids, std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> &agentToResIDs);
 
 			private:
+				static CollectApp * g_pCollectApp;										//采集服务单例
 				std::atomic<bool> isStarted;											//服务启动标志
 				std::shared_ptr<CollectConf> cfg_;										//服务配置
 				bool isV3_;																//KE版本号
@@ -141,6 +142,7 @@ namespace xbrother {
 				std::mutex updateFailQueueLock_;										//失败队列互斥锁
 #endif
 				std::thread collect_main_thread_;										//采集服务主线程
+				std::atomic<bool> collect_main_thread_status_;							//采集服务主线程状态
 				IBroker * processApp_;													//下游的处理器
 		};
 

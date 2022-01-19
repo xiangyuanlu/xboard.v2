@@ -22,7 +22,10 @@
 		"protocol_path": "INSTALL_PATH/glusterfsdata/mount/xtemplate.v2/protocol",
 		"plugin_path": "INSTALL_PATH/glusterfsdata/mount/xboard/plugins",
 		"virtual_path": "INSTALL_PATH/glusterfsdata/mount/xtemplate.v2/limit",
-		"failQueueSize": 100,
+		"failQueue": {
+			"capacity": 100,
+			"sleepInterval": 100
+		},
 		"coroutine" : {
 			"minThreadNumber": 0,
 			"maxThreadNumber": 0

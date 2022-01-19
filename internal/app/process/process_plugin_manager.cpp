@@ -11,16 +11,6 @@ namespace xbrother {
 		}
 
 		ProcessPluginManager::~ProcessPluginManager() {
-			//卸载处理器插件
-			int ret = 0;
-			processToPluginLock_.lock();
-			for (auto & pp : processToPlugin_) {
-				ret = pp.second->UnLoad();
-				if (ret != SUCCESS_X) {
-					Error("Unload plugin {} failed:{}", pp.first, getErrMsg(ret));
-				}
-			}
-			processToPluginLock_.unlock();
 		}
 
 		int ProcessPluginManager::Init(const std::string &processorsConfFile, const std::string &pluginPath) {

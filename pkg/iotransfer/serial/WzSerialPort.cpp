@@ -46,7 +46,7 @@ namespace xbrother{
             //已无阻塞方式打開
             pHandle = ::open(portName.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
             if (pHandle == -1) {
-                Errorf("%s open failed , may be you need 'sudo' permission.", portName.c_str());
+                Error("{} open failed , may be you need 'sudo' permission.", portName);
                 return pHandle;
             }
             struct termios options; // The options for the file descriptor
@@ -224,7 +224,7 @@ namespace xbrother{
                 options.c_cflag |= CS5;
             else{
                 close();
-                Errorf("param databit invalid stop bit value:%d",databit_) ;
+                Error("param databit invalid stop bit value:{}", databit_) ;
                 return -1;
             }
             // setup stopbits
@@ -237,7 +237,7 @@ namespace xbrother{
                 options.c_cflag |=  (CSTOPB);
             else{
                 close();
-                Errorf("param stopbits invalid value:%d",stopbit_);
+                Error("param stopbits invalid value:{}", stopbit_);
                 return -1;
             }
             options.c_cflag &=  ~PARENB ;
@@ -267,7 +267,7 @@ namespace xbrother{
 #endif  // ifdef CMSPAR
             else {
                 close();
-                Errorf("param parity invalid value:%d",parity_);
+                Error("param parity invalid value:{}", parity_);
                 return -1;
             }
             if (flow_control_ == flowcontrol_none) {
@@ -333,7 +333,7 @@ namespace xbrother{
             }
              */
 #ifndef DELAY_RTS_X
-          Debugf("%s open sucess", portName.c_str());
+          Debug("{} open sucess", portName);
           return pHandle;
 #endif
 #if (__GNUC__ == 4 && __GNUC_MINOR__ == 3)
@@ -364,7 +364,7 @@ namespace xbrother{
                 close();
                 return -1;
             }
-            Debugf("%s open sucess", portName.c_str());
+            Debug("{} open sucess", portName);
             return pHandle;
         }
         //重新连接
@@ -396,9 +396,9 @@ namespace xbrother{
             } while (rc < 0 && errno == EINTR);
             if(rc==0){
                 if (mode & WzSerialPort::SELECT_READ){
-                    Debugf("########## read poll time out :%d",timeout_);
+                    Debug("########## read poll time out :{}", timeout_);
                 }else{
-                    Debugf("########## write poll time out :%d",timeout_);
+                    Debug("########## write poll time out :{}", timeout_);
                 }
             }
             return rc > 0;
@@ -424,7 +424,7 @@ namespace xbrother{
 
 
             if (ioctl (pHandle, TIOCSRS485, &rs485conf) < 0){
-                Errorf("ioctl TIOCSRS485 error.");
+                Error("ioctl TIOCSRS485 error.");
                 return false;
             }
             return true;
@@ -448,7 +448,7 @@ namespace xbrother{
             ssize_t writeN = write(pHandle,buffer,length);
             if(writeN > 0){
                 if(writeN == len){
-                    Debugf("write send size;%d",writeN);
+                    Debug("write send size:{}",writeN);
                     return writeN;
                 }
                 buffer+= writeN;
@@ -466,7 +466,7 @@ namespace xbrother{
                 buffer += tmp;
             }
             sendCount = len - length;
-            Debugf("write byte size:%d",sendCount);
+            Debug("write byte size:{}",sendCount);
             return sendCount;
         }
 
@@ -500,7 +500,7 @@ namespace xbrother{
             ssize_t  readN = read(pHandle,tmpBuf,len);
             int nRead =0;
             if(readN>0) {
-                Debugf("read data state:%X",readN);
+                Debug("read data state:{}",readN);
                 if(maxlen == readN){
                     return readN;
                 }
@@ -510,7 +510,7 @@ namespace xbrother{
             }
             while(len && poll(timeout_,WzSerialPort::SELECT_READ)){
                 ssize_t receiveCount = read(pHandle,tmpBuf,len);
-                Debugf("read data state:%d",receiveCount);
+                Debug("read data state:{}",receiveCount);
                 if(receiveCount <=0){
                     if(receiveCount <0 && errno == EINTR){
                         receiveCount =0;
@@ -523,7 +523,7 @@ namespace xbrother{
                 nRead+= receiveCount;
                 tmpBuf += receiveCount;
             }
-            Debugf("read byte size:%d",nRead);
+            Debug("read byte size:{}",nRead);
             return nRead;
         }
     }

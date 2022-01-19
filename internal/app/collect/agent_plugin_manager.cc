@@ -15,16 +15,6 @@ namespace xbrother {
 		}
 
 		AgentPluginManager::~AgentPluginManager() {
-			//卸载采集代理插件
-			int ret = 0;
-			agentToPluginLock_.lock();
-			for (auto & ap : agentToPlugin_) {
-				ret = ap.second->UnLoad();
-				if (ret != SUCCESS_X) {
-					Error("Unload plugin {} failed:{}", ap.first, getErrMsg(ret));
-				}
-			}
-			agentToPluginLock_.unlock();
 		}
 
 		int AgentPluginManager::Init(const std::string &agentsConfFile, const std::string &protocolPath, const std::string &pluginPath) {

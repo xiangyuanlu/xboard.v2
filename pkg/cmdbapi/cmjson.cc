@@ -2,6 +2,8 @@
 
 #include "pkg/cmdbapi/cmjson.h"
 
+#include "pkg/error/error_code.h"
+
 namespace xbrother {
 	namespace resource {
 
@@ -12,35 +14,35 @@ namespace xbrother {
 		}
 
 		//初始化配置文件
-		bool Cmjson::Init(const std::unordered_map<std::string, std::string> &params) {
+		int Cmjson::Init(const std::unordered_map<std::string, std::string> &params) {
 			if (params.find("path") == params.end()) {
-				return false;
+				return NOT_EXIST_ERROR;
 			}
 
 			path_ = params.at("path");
 			if (access(path_.c_str(), F_OK) == 0) {
-				return true;
+				return SUCCESS_X;
 			}
-			return false;
+			return UNKNOW_ERROR;
 		}
 
-		bool Cmjson::Init(const std::string &path, const std::string &ip, int port, int retry_times,
+		int Cmjson::Init(const std::string &path, const std::string &ip, int port, int retry_times,
 				int timeout, int per_count, const std::string &list_uri,
 				const std::string &info_uri, const std::string &count_uri) {
 			if (path.empty()) {
-				return false;
+				return PARAMS_ERROR;
 			}
 
 			path_ = path;
 			if (access(path_.c_str(), F_OK) == 0) {
-				return true;
+				return SUCCESS_X;
 			}
-			return false;
+			return UNKNOW_ERROR;
 		}
 
 		std::shared_ptr<IBoardItem> Cmjson::QueryBoardByResourceID(const std::string &resourceID) {
 			//json转结构体
-			std::shared_ptr<BoardItems> bis(new BoardItems);
+			std::shared_ptr<BoardItems> bis = std::make_shared<BoardItems>();
 			xpack::json::decode_file(path_, *bis);
 
 			//没有设备
@@ -51,30 +53,27 @@ namespace xbrother {
 			//找到对应测点ID的设备
 			for (auto i = bis->boards.begin(); i != bis->boards.end(); i++) {
 				if (i->resource_id == resourceID) {
-					std::shared_ptr<BoardItem> bi(new BoardItem(*i));
-					return bi;
+					return std::make_shared<BoardItem>(*i);
 				}
 			}
 
 			return nullptr;
 		}
 
-		bool Cmjson::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
+		int Cmjson::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
 			//json转结构体
-			std::shared_ptr<BoardItems> bis(new BoardItems);
+			std::shared_ptr<BoardItems> bis = std::make_shared<BoardItems>();
 			xpack::json::decode_file(path_, *bis);
 
 			//直接返回
 			items = bis;
-			return true;
+			return SUCCESS_X;
 		}
 
 		void Cmjson::AddBoard(IBoardItem &info) {
-			return;
 		}
 
 		void Cmjson::DelBoard(const std::string &resource_id) {
-			return;
 		}
 
 	} // namespace resource

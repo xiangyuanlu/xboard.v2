@@ -9,6 +9,8 @@
 namespace xbrother {
 	namespace xboard {
 
+		ProcessApp * ProcessApp::g_pProcessApp = new ProcessApp;
+
 		ProcessApp::ProcessApp() : isStarted(false), pool_(nullptr) {
 		}
 
@@ -18,9 +20,8 @@ namespace xbrother {
 #endif
 		}
 
-		ProcessApp &ProcessApp::GetInstance() {
-			static ProcessApp app;
-			return app;
+		ProcessApp * ProcessApp::GetInstance() {
+			return g_pProcessApp;
 		}
 
 		int ProcessApp::Init(IAppContext * context) {
@@ -243,7 +244,7 @@ namespace xbrother {
 		}
 
 		IApp * CreateApp() {
-			return &ProcessApp::GetInstance();
+			return ProcessApp::GetInstance();
 		}
 
 	} //namespace xboard

@@ -222,7 +222,7 @@ void TcpTransfer::Destroy() {
 
 void TcpTransfer::Reset(const std::string &param) {
 	std::unordered_map<std::string, std::string> maps;
-	util::SplitStringToMap(param, ';', '=', maps);
+	util::SplitStringToMap(param, ";", "=", maps);
 
 	memset(addr_, 0, MAX_NAME);
 	snprintf(addr_, MAX_NAME, "%s", maps["ip"].c_str());

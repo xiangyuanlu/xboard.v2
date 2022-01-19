@@ -8,6 +8,7 @@
 			"updated_at": @TIMESTAMP@,
 			"enable": true,
 			"path": "local",
+			"deps": "",
 			"conf": "/xbrother/app/xboard/config/strategy.json"
 		},
 		{
@@ -18,6 +19,7 @@
 			"updated_at": @TIMESTAMP@,
 			"enable": true,
 			"path": "local",
+			"deps": "",
 			"conf": "/xbrother/app/xboard/config/tsdb.json"
 		},
 		{
@@ -28,6 +30,7 @@
 			"updated_at": @TIMESTAMP@,
 			"enable": true,
 			"path": "local",
+			"deps": "",
 			"conf": "/xbrother/app/xboard/config/north.json"
 		},
 		{
@@ -38,6 +41,7 @@
 			"updated_at": @TIMESTAMP@,
 			"enable": true,
 			"path": "local",
+			"deps": "",
 			"conf": "/xbrother/app/xboard/config/process.json"
 		},
 		{
@@ -48,6 +52,7 @@
 			"updated_at": @TIMESTAMP@,
 			"enable": true,
 			"path": "local",
+			"deps": "process",
 			"conf": "/xbrother/app/xboard/config/collect.json"
 		},
 		{
@@ -58,6 +63,7 @@
 			"updated_at": @TIMESTAMP@,
 			"enable": true,
 			"path": "local",
+			"deps": "strategy,tsdb,north,collect",
 			"conf": "/xbrother/app/xboard/config/grpc.json"
 		},
 		{
@@ -68,6 +74,7 @@
 			"updated_at": @TIMESTAMP@,
 			"enable": true,
 			"path": "local",
+			"deps": "strategy,tsdb,north,collect",
 			"conf": "/xbrother/app/xboard/config/api.json"
 		}
 	]

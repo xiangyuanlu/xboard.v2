@@ -13,6 +13,7 @@
 
 #include "third_party/cmdline/cmdline.h"
 
+std::string logLevel;
 std::shared_ptr<xbrother::xboard::AppManager> kAppMgr;
 
 int main(int argc, char *argv[]) {
@@ -38,8 +39,17 @@ int main(int argc, char *argv[]) {
 	xpack::json::decode_file(conffile, *cfg);
 
 	//初始化日志
-	xbrother::log::getLog().installLog(cfg->logger.dir, cfg->logger.run, cfg->logger.debug,
-			cfg->logger.count, cfg->logger.size, cfg->logger.unit, cfg->logger.level, xbrother::xboard::kName);
+	logLevel = cfg->logger.level;
+	xbrother::log::getLog().installLog(
+			cfg->logger.dir,
+			cfg->logger.run,
+			cfg->logger.debug,
+			cfg->logger.count,
+			cfg->logger.size,
+			cfg->logger.unit,
+			cfg->logger.level,
+			cfg->logger.flushInterval,
+			xbrother::xboard::kName);
 
 	//守护进程
 	//if (daemon(1, 0)) {
@@ -47,30 +57,37 @@ int main(int argc, char *argv[]) {
 	//	return -1;
 	//}
 
-	//App初始化
 	Info("{} : begin", xbrother::xboard::kName);
+
+	//App初始化
 	kAppMgr = std::make_shared<xbrother::xboard::AppManager>();
 	int ret = kAppMgr->Init(cfg);
 	if (ret != SUCCESS_X) {
 		Error("{} : app manager init failed:{}", xbrother::xboard::kName, getErrMsg(ret));
 		return -1;
-	} else {
-		Info("{} : app manager init success", xbrother::xboard::kName);
 	}
 
-	//注册信号，通过kill -15结束程序
+	//注册信号，通过kill -TERM结束程序
 	signal(SIGTERM, [](int sig) {
 		Warn("{} : receive SIGTERM to stop", xbrother::xboard::kName);
 		int ret = kAppMgr->Stop();
 		if (ret != SUCCESS_X) {
 			Error("{} : app manager stop failed:{}", xbrother::xboard::kName, getErrMsg(ret));
-		} else {
-			Info("{} : app manager stopped", xbrother::xboard::kName);
 		}
 	});
 
+	//注册信号，通过kill -USR1调低日志等级，通过kill -USR2恢复日志等级
+	signal(SIGUSR1, [](int sig) {
+		Warn("{} : receive SIGUSR1 to reduce log level", xbrother::xboard::kName);
+		xbrother::log::getLog().setLogLevel("debug");
+	});
+	signal(SIGUSR2, [](int sig) {
+		Warn("{} : receive SIGUSR2 to recover log level", xbrother::xboard::kName);
+		xbrother::log::getLog().setLogLevel(logLevel);
+	});
+
+
 	//App启动
-	Info("{} : app manager starting", xbrother::xboard::kName);
 	ret = kAppMgr->Start();
 	if (ret != SUCCESS_X) {
 		Error("{} : app manager start failed:{}", xbrother::xboard::kName, getErrMsg(ret));

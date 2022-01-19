@@ -11,8 +11,8 @@ include $(MAINPATH)/define.mk
 INC = -I$(MAINPATH)
 
 # 优先编译和排除子目录，优先编译子目录会优先编译，排除子目录不编译
-PRICOMPILEDIRS = third_party pkg internal cmd build
-EXCLUDEDIRS = configs doc examples init scripts test tools
+PRICOMPILEDIRS = third_party pkg internal cmd test build
+EXCLUDEDIRS = configs doc examples init scripts tools
 
 # 二进制目标结果及依赖
 BIN = 

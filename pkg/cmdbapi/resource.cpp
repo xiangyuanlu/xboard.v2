@@ -10,7 +10,7 @@ namespace xbrother {
 		int BoardItemToBoardInfo(const std::shared_ptr<IBoardItem> &board, BoardInfo &boardInfo) {
 			//获取设备的协议类型
 			std::unordered_map<std::string, std::string> protocol_param;
-			util::SplitStringToMap(board->GetProtocol(), ';', '=', protocol_param);
+			util::SplitStringToMap(board->GetProtocol(), ";", "=", protocol_param);
 			auto it = protocol_param.find("protocol");
 			if (it == protocol_param.end()) {
 				return PARAMS_ERROR;
@@ -18,7 +18,7 @@ namespace xbrother {
 
 			//获取设备的通讯中断规则
 			std::unordered_map<std::string, std::string> status_rule_param;
-			util::SplitStringToMap(board->GetStatusRule(), ';', '=', status_rule_param);
+			util::SplitStringToMap(board->GetStatusRule(), ";", "=", status_rule_param);
 			auto it2 = status_rule_param.find("status_rule");
 			if (it2 == status_rule_param.end()) {
 				return PARAMS_ERROR;
@@ -65,10 +65,10 @@ namespace xbrother {
 		BoardItems::BoardItems() {}
 		BoardItems::~BoardItems() {}
 		void BoardItems::GetBoardItems(std::vector<std::shared_ptr<IBoardItem>> &items) {
-			items.clear();
-			for (auto i = boards.begin(); i != boards.end(); i++) {
-				std::shared_ptr<BoardItem> bi(new BoardItem(*i));
-				items.push_back(bi);
+			size_t size = boards.size();
+			items.reserve(size);
+			for (size_t i = 0; i < size; ++i) {
+				items.push_back(std::make_shared<BoardItem>(boards[i]));
 			}
 		}
 
@@ -96,10 +96,10 @@ namespace xbrother {
 		BoardItems4KE::BoardItems4KE() {}
 		BoardItems4KE::~BoardItems4KE() {}
 		void BoardItems4KE::GetBoardItems(std::vector<std::shared_ptr<IBoardItem>> &items) {
-			items.clear();
-			for (auto i = boards.begin(); i != boards.end(); i++) {
-				std::shared_ptr<BoardItem> bi(new BoardItem(*i));
-				items.push_back(bi);
+			size_t size = boards.size();
+			items.reserve(size);
+			for (size_t i = 0; i < size; ++i) {
+				items.push_back(std::make_shared<BoardItem4KE>(boards[i]));
 			}
 		}
 

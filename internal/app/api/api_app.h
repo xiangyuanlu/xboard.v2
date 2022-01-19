@@ -18,7 +18,7 @@ namespace xbrother {
 
 				~ApiApp() override;
 
-				static ApiApp &GetInstance();
+				static ApiApp * GetInstance();
 
 				int Init(IAppContext * context) override;
 
@@ -54,6 +54,7 @@ namespace xbrother {
 				void GetConfigUI(const handy::HttpConnPtr &conn);
 
 			private:
+				static ApiApp * g_pApiApp;						//API服务单例
 				AppManager * appmgr;							//服务总管
 				std::atomic<bool> isStarted;					//api启动标志
 				std::shared_ptr<ApiConf> cfg_;					//api配置

@@ -10,6 +10,8 @@ using grpc::ServerBuilder;
 namespace xbrother {
 	namespace xboard {
 
+		GrpcApp * GrpcApp::g_pGrpcApp = new GrpcApp;
+
 		GrpcApp::GrpcApp() : appmgr(nullptr), isStarted(false) {
 		}
 
@@ -17,9 +19,8 @@ namespace xbrother {
 			Stop();
 		}
 
-		GrpcApp &GrpcApp::GetInstance() {
-			static GrpcApp app;
-			return app;
+		GrpcApp * GrpcApp::GetInstance() {
+			return g_pGrpcApp;
 		}
 
 		int GrpcApp::Init(IAppContext * context) {
@@ -81,7 +82,7 @@ namespace xbrother {
 			if (isStarted) {
 				grpc_server_->Shutdown();
 				grpc_main_thread_.join();
-				Infof("grpc app stopped success");
+				Info("grpc app stopped success");
 				isStarted = false;
 			}
 			return SUCCESS_X;
@@ -216,7 +217,7 @@ namespace xbrother {
 		}
 
 		IApp * CreateApp() {
-			return &GrpcApp::GetInstance();
+			return GrpcApp::GetInstance();
 		}
 
 	} // namespace xboard

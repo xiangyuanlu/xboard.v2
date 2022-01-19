@@ -24,15 +24,20 @@ enum CaptureStatus : unsigned char {
 namespace xbrother {
 	namespace xboard {
 
-		CollectApp::CollectApp() : isStarted(false), isV3_(false), processApp_(nullptr) {
-		}
+		CollectApp * CollectApp::g_pCollectApp = new CollectApp;
+
+		CollectApp::CollectApp() :
+			isStarted(false),
+			isV3_(false),
+			collect_main_thread_status_(false),
+			processApp_(nullptr) {
+			}
 
 		CollectApp::~CollectApp() {
 		}
 
-		CollectApp &CollectApp::GetInstance() {
-			static CollectApp app;
-			return app;
+		CollectApp * CollectApp::GetInstance() {
+			return g_pCollectApp;
 		}
 
 		int CollectApp::Init(IAppContext * context) {
@@ -74,26 +79,27 @@ namespace xbrother {
 			}
 
 			//初始化CMDB客户端
-			if (!resource::ResourceHelper::getHelper().Init(cfg_->resource.mode,
-						cfg_->resource.path, cfg_->resource.ip, cfg_->resource.port,
-						cfg_->resource.retry_times, cfg_->resource.timeout,
-						cfg_->resource.per_count, cfg_->resource.list_uri,
-						cfg_->resource.info_uri, cfg_->resource.count_uri)) {
-				Fatal("cmdb ResourceHelper init failed");
-				return CMDB_INIT_ERROR;
+			if (SUCCESS_X != (ret = resource::ResourceHelper::getHelper().Init(
+							cfg_->resource.mode, cfg_->resource.path,
+							cfg_->resource.ip, cfg_->resource.port,
+							cfg_->resource.retry_times, cfg_->resource.timeout,
+							cfg_->resource.per_count, cfg_->resource.list_uri,
+							cfg_->resource.info_uri, cfg_->resource.count_uri))) {
+				Error("cmdb ResourceHelper init failed:{}", getErrMsg(ret));
+				return ret;
 			}
 			Info("cmdb ResourceHelper init success");
 
 			//设置测点配置表目录
 			//if (!loadManage::setTemplateDir(cfg_->tmpl.path, 60)) {
-			//	Fatalf("template init failed");
+			//	Fatal("template init failed");
 			//	return false;
 			//}
 			//Info("template path:{}", cfg_->tmpl.path);
 
 			//设置协议配置表目录
 			//if (!protocol::protocol::setTemplateDir(cfg_->protocol.path)) {
-			//	Fatalf("protocol init failed");
+			//	Fatal("protocol init failed");
 			//	return false;
 			//}
 			//Info("protocol path:{}", cfg_->protocol.path);
@@ -101,7 +107,7 @@ namespace xbrother {
 			//加载编解码函数
 			//parser::parserManage::getParserManage().initMappingEncodeFunc();
 			//parser::parserManage::getParserManage().initMappingDecodeFunc();
-			//Infof("parser init");
+			//Info("parser init");
 
 			//初始化Agent插件管理器
 			pluginMgr_ = std::make_shared<AgentPluginManager>();
@@ -116,7 +122,7 @@ namespace xbrother {
 
 			//初始化失败队列
 #ifdef LIBGO
-			updateFailQueue_ = std::make_shared<co_chan<std::string>>(cfg_->agent_manager.failQueueSize);
+			updateFailQueue_ = std::make_shared<co_chan<std::string>>(cfg_->agent_manager.failQueue.capacity);
 #else
 			updateFailQueue_ = std::make_shared<std::list<std::string>>();
 #endif
@@ -133,14 +139,17 @@ namespace xbrother {
 			if (!isStarted) {
 				//从CMDB获取所有设备
 				std::shared_ptr<resource::IBoardItems> bis;
-				if (!resource::ResourceHelper::getHelper().getResource()->GetAllBoards(bis)) {
-					Error("cmdb ResourceHelper GetAllBoards failed");
-					return CMDB_VISIT_ERROR;
+				if (SUCCESS_X != (ret = resource::ResourceHelper::getHelper().getResource()->GetAllBoards(bis))) {
+					Error("cmdb ResourceHelper GetAllBoards failed:{}", getErrMsg(ret));
+					return ret;
 				}
 
-				//启动采集代理，加载设备准备采集
+				//转成设备列表
 				std::vector<std::shared_ptr<resource::IBoardItem>> boards;
 				bis->GetBoardItems(boards);
+				Info("cmdb ResourceHelper GetAllBoards return {} boards", boards.size());
+
+				//启动采集代理，加载设备准备采集
 				for (auto &board : boards) {
 					ret = addBoard(board);
 					if (ret == SUCCESS_X) {
@@ -157,9 +166,11 @@ namespace xbrother {
 					std::string resID;
 					int ret = 0;
 
-					while (true) {
+					Info("retry thread for failqueue started success");
+					while (collect_main_thread_status_) {
+						//从失败队列拿设备ID
 #ifdef LIBGO
-						flag = updateFailQueue_->TimedPop(resID, std::chrono::hours(24));
+						flag = updateFailQueue_->TryPop(resID);
 #else
 						updateFailQueueLock_.lock();
 						if (!updateFailQueue_->empty()) {
@@ -171,6 +182,8 @@ namespace xbrother {
 						}
 						updateFailQueueLock_.unlock();
 #endif
+
+						//拿到设备ID则相应的采集代理更新设备，否则sleep
 						if (flag && !resID.empty() && resID[0] != 'd') {
 							ret = updateBoard(resID);
 							if (ret == RESOURCE_GET_ERROR) { //获取CMDB信息失败，继续重试
@@ -178,7 +191,7 @@ namespace xbrother {
 								flag = updateFailQueue_->TryPush(resID);
 #else
 								updateFailQueueLock_.lock();
-								if (updateFailQueue_->size() < static_cast<size_t>(cfg_->agent_manager.failQueueSize)) {
+								if (updateFailQueue_->size() < static_cast<size_t>(cfg_->agent_manager.failQueue.capacity)) {
 									updateFailQueue_->emplace_back(resID);
 									flag = true;
 								} else {
@@ -192,10 +205,18 @@ namespace xbrother {
 							} else if (ret != SUCCESS_X) { //其他错误，放弃重试
 								Error("updateBoard resID:{} failed:give up retrying", resID);
 							}
+						} else {//休眠若干毫秒
+#ifdef LIBGO
+							co_sleep(cfg_->agent_manager.failQueue.sleepInterval);
+#else
+							std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->agent_manager.failQueue.sleepInterval));
+#endif
 						}
 					}
+					Info("retry thread for failqueue stopped success");
 				};
 
+				collect_main_thread_status_ = true;
 #ifdef LIBGO
 				//启动失败队列重试协程
 				go updateFailRetryFunc;
@@ -240,6 +261,7 @@ namespace xbrother {
 				co_sched.Stop();
 #endif
 				//释放采集线程
+				collect_main_thread_status_ = false;
 				collect_main_thread_.join();
 				Info("collect app stopped success");
 				isStarted = false;
@@ -627,7 +649,7 @@ namespace xbrother {
 			std::string boardID;
 			std::vector<std::string> v;
 			const std::string & spotID = request->resource_id();
-			util::SplitString(spotID, '_', false, v);
+			util::SplitString(spotID, "_", v);
 			if (v.size() > 1) {
 				boardID = v[0] + "_" + v[1];
 			} else {
@@ -689,7 +711,7 @@ namespace xbrother {
 						flag = updateFailQueue_->TryPush(resID);
 #else
 						updateFailQueueLock_.lock();
-						if (updateFailQueue_->size() < static_cast<size_t>(cfg_->agent_manager.failQueueSize)) {
+						if (updateFailQueue_->size() < static_cast<size_t>(cfg_->agent_manager.failQueue.capacity)) {
 							updateFailQueue_->emplace_back(resID);
 							flag = true;
 						} else {
@@ -1003,16 +1025,21 @@ namespace xbrother {
 			}
 
 			//如果采集代理未创建，则创建采集代理并初始化，否则返回创建过的采集代理
-			std::shared_ptr<Agent> agent = createAgent(board_agent_name);
+			bool newFlag = false;
+			std::shared_ptr<Agent> agent = createAgent(board_agent_name, newFlag);
 			if (agent == nullptr) {
 				Error("createAgent agentName:{} return null", board_agent_name);
 				return AGENT_CREATE_ERROR;
 			}
-			ret = initAgent(conf->path, board_agent_name, agent);
-			if (ret != SUCCESS_X) {
-				Error("initAgent path:{} agentName:{} failed:{}", 
-						conf->path, board_agent_name, getErrMsg(ret));
-				return ret;
+			if (newFlag) {//新创建采集代理初始化
+				ret = initAgent(conf->path, board_agent_name, agent);
+				if (ret != SUCCESS_X) {
+					Error("initAgent path:{} agentName:{} failed:{}", 
+							conf->path, board_agent_name, getErrMsg(ret));
+					return ret;
+				}
+				Info("initAgent path:{} agentName:{} success",
+						conf->path, board_agent_name);
 			}
 
 			//管理采集代理
@@ -1123,7 +1150,7 @@ namespace xbrother {
 			return SUCCESS_X;
 		}
 
-		std::shared_ptr<Agent> CollectApp::createAgent(const std::string &agentName) {
+		std::shared_ptr<Agent> CollectApp::createAgent(const std::string &agentName, bool &newFlag) {
 			{//已经创建过Agent，直接返回
 #ifdef LIBGO
 				std::lock_guard<co_mutex> lock(nameToAgentLock_);
@@ -1144,6 +1171,7 @@ namespace xbrother {
 				return nullptr;
 			} else {
 				Info("CreateAgent agentName:{} success", agentName);
+				newFlag = true;
 				return agent;
 			}
 		}
@@ -1226,7 +1254,7 @@ namespace xbrother {
 		}
 
 		IApp * CreateApp() {
-			return &CollectApp::GetInstance();
+			return CollectApp::GetInstance();
 		}
 
 	} //namespace xboard

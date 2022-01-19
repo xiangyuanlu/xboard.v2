@@ -28,7 +28,7 @@ ITransfer::~ITransfer() {
 ITransfer* CreateTransfer(const char* params) {
 	// 解析参数到MAP
 	std::unordered_map<std::string, std::string> maps;
-	util::SplitStringToMap(params, ';', '=', maps);
+	util::SplitStringToMap(params, ";", "=", maps);
 
 	// 定位通讯参数
 	auto pos_transfer = maps.find("transfer");
@@ -39,16 +39,16 @@ ITransfer* CreateTransfer(const char* params) {
 	// 根据通信方式及参数创建具体的通信方式
 	ITransfer * ptr = nullptr;
 	try {
-		Debugf("create transfer params:%s", params);
+		Debug("create transfer params:{}", params);
 		if (pos_transfer->second == "TcpTransfer") {
-			Debugf("create com tcp transfer");
+			Debug("create com tcp transfer");
 			ptr = new TcpTransfer(maps["ip"].c_str(), atoi(maps["port"].c_str()),
 					atoi(maps["timeout"].c_str()));
 		} else if (pos_transfer->second == "ComTransfer") {
 			//com端口通信的参数字符串
 			//"transfer=ComTransfer;com=/dev/ttyUSB4;baudrate=9600;
 			// addr=01;parity=None;databits=8;stopbits=1;flow_control=None;timeout=1000"
-			Debugf("create com transfer");
+			Debug("create com transfer");
 			//
 			std::string stopBit = maps["stopbits"];
 			//stopbits" value="1,1.5,2"
@@ -85,7 +85,7 @@ ITransfer* CreateTransfer(const char* params) {
 					stoi(maps["flow_control"]),
 					stoi(maps["timeout"]));
 		} else if (pos_transfer->second == "UdpTransfer") {
-			Debugf("create com udp transfer");
+			Debug("create com udp transfer");
 			ptr = new UdpTransfer(maps["ip"].c_str(), atoi(maps["port"].c_str()),
 					atoi(maps["timeout"].c_str()));
 		}

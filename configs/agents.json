@@ -94,6 +94,17 @@
 				"common"
 			],
 			"path": "local"
+		},
+		{
+			"name": "TestAgent",
+			"desc": "测试采集代理组件",
+			"plugin": "libtest_driver.so",
+			"version": "@TESTVER@",
+			"updated_at": @TIMESTAMP@,
+			"protocols": [
+				"test"
+			],
+			"path": "local"
 		}
 	]
 }

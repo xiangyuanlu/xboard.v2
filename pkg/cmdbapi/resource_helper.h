@@ -28,8 +28,8 @@ namespace xbrother {
 					"list_uri": "/api/v3/xboard/device/list",	//获取设备列表接口，当mode=http、http_ke有效
 					"info_uri": "/api/v3/xboard/device/info"	//获取设备信息接口，当mode=http、http_ke有效
 				*/
-				bool Init(const std::unordered_map<std::string, std::string> &params);
-				bool Init(const std::string &mode, const std::string &path,
+				int Init(const std::unordered_map<std::string, std::string> &params);
+				int Init(const std::string &mode, const std::string &path,
 						const std::string &ip, int port, int retry_times,
 						int timeout, int per_count, const std::string &list_uri,
 						const std::string &info_uri, const std::string &count_uri);
