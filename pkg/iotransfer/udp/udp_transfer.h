@@ -20,6 +20,7 @@ class UdpTransfer : public ITransfer {
 		int Send(const char *buf, size_t len) override;
 
 		int Recv(char *buf, size_t len) override;
+		int Recv(char *buf, size_t buf_len, int tmo_ms);
 
 		void Reset(const std::string &param) override;
 
