@@ -1,11 +1,57 @@
 #pragma once
 #include <unordered_map>
+#include <variant>
+namespace drivers {
+namespace codec {
+struct CodecParam {
+  // 二进制BUF相对偏移量
+  uint16_t offset;
+  // 用于运算的数据长度
+  uint16_t count;
+  // 位解析时的偏移量
+  uint16_t bitoffset;
+  // 位解析的数量，多用于状态量，比如偏移量为9，数量为3表示从
+  uint16_t bitcount;
+  // 扩展参数
+  std::string params;
+};
+using IntDoubleString = std::variant<int64_t, double, std::string>;
 
-#include "codec.h"
-// 全局MAP，保存编解码函数名与函数实现
-extern std::unordered_map<std::string, EncodeFunc> EncodeFuncMap;
-extern std::unordered_map<std::string, DecodeFunc> DecodeFuncMap;
+/**
+ * @brief 根据原始值含有语义的值，生成二进制数据
+ *        函数原型为：int Encode(const std::variant<int, double, std::string>& value, const CodecParam& params, uint8_t* buf);
+ * @param value 输入的浮点、整型、字符串的原始值
+ * @param params 生成二进制时所需的参数，每个编码函数独立解析
+ * @param buf 生成的二进制数据，内存由外部分配，并保证内存的大小足够
+ * @return int 成功返回 XX TODO 失败返回XX TODO
+ */
+using EncodeFunc = int (*)(const IntDoubleString &value, const CodecParam &param, uint8_t *buf);
 
-EncodeFunc GetEncode(const std::string &name);
+/**
+ * @brief 根据原始二制，生成含有语义数据值
+ *        函数原型为：int Decode(const uint8_t* buf, const CodecParam& params, std::variant<int, double, std::string>* value);
+ * @param buf 原始二进制，解析函数不对二进制进行合法性校验，外部保证原始数据的正确性
+ * @param params 生成参数，，每个解码函数按需要解析
+ * @param value 生成的语文值，目前支持整型、浮点型、字符型
+ * @return int 成功返回 XX TODO 失败返回XX TODO
+ */
+using DecodeFunc = int (*)(const uint8_t *buf, const CodecParam &param, IntDoubleString &value);
 
-DecodeFunc GetDecode(const std::string &name);
+class codecmanager {
+  public:
+  void Init();
+  static codecmanager &GetInstance();
+  EncodeFunc GetEncode(const std::string &name);
+  DecodeFunc GetDecode(const std::string &name);
+
+  private:
+  std::unordered_map<std::string, EncodeFunc> EncodeFuncMap;
+  std::unordered_map<std::string, DecodeFunc> DecodeFuncMap;
+
+  private:
+  codecmanager(/* args */);
+  ~codecmanager();
+};
+
+}  // namespace codec
+}  // namespace drivers
