@@ -526,6 +526,31 @@ namespace xbrother{
             Debug("read byte size:{}",nRead);
             return nRead;
         }
+
+        int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms){
+            if (!reconnection()) {
+                return -1;
+            }
+            //step 1先读一次， 读到数据就返回
+            ssize_t readN = read(pHandle, buf, buf_len);
+            if (readN > 0) {
+                Debugf("read data state:%X", readN);
+                return readN;
+            }
+            //无数据，poll等待超时
+            int poll_ret = poll(tmo_ms, WzSerialPort::SELECT_READ);
+            //如果poll出错
+            if(-1 == poll_ret){
+                return -1;
+            }
+            //超时
+            if(0 == poll_ret){
+                return -2;
+            }
+            //timeout过期前有数据到来，或者超时结束，再读一次
+            return readN = read(pHandle, buf, buf_len);
+        }
+    }
     }
 }
 

@@ -26,6 +26,7 @@ class TcpTransfer : public ITransfer {
 		int Close();
 		int Send(const char* buf, size_t len);
 		int Recv(char* buf, size_t len);
+		int Recv(char *buf, size_t buf_len, int tmo_ms);
 		int Flush();
 		void Destroy();
 		bool IsConnected();

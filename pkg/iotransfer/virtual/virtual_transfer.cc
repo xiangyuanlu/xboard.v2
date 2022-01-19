@@ -63,6 +63,10 @@ int VirtualTransfer::Recv(char* buf, size_t len) {
 	return dLen;
 }
 
+int VirtualTransfer::Recv(char *buf, size_t buf_len, int tmo_ms){
+    return Recv(buf, buf_len);
+}
+
 int VirtualTransfer::Flush() {
 	return 0;
 }

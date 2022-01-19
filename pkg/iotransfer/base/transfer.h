@@ -52,6 +52,16 @@ class ITransfer {
 		 */
 		virtual int Recv(char* buf, size_t len) = 0;
 
+		/**
+		 * @description: 从服务端接收数据
+		 * @param buf：用于存数据缓冲区指针
+		 * @param buf_len：buf的长度
+		 * @param tmo_ms：超时时间，单位ms
+		 *
+		 * @return: -1 网络错误， -2 网络超时，>0 :表示接收的长度
+		 */
+		virtual int Recv(char *buf, size_t buf_len, int tmo_ms) = 0;
+
 		//重置参数在连接
 		virtual void Reset(const std::string &param)=0;
 

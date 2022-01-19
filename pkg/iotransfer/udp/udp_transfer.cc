@@ -84,6 +84,34 @@ int UdpTransfer::Recv(char *buf, size_t len) {
 	return -1;
 }
 
+int UdpTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
+	fd_set rfds, wfds;
+	struct timeval tv_sleep;
+	struct sockaddr_in client_addr;
+	socklen_t socklen;
+	socklen = sizeof(client_addr);
+	tv_sleep.tv_sec = tmo_ms / 1000;
+	tv_sleep.tv_usec = tmo_ms % 1000;
+
+	FD_ZERO(&rfds);
+	FD_ZERO(&wfds);
+	FD_SET(udp_socket_fd_, &rfds);
+	int s_ret = select(udp_socket_fd_ + 1, &rfds, &wfds, nullptr, &tv_sleep);
+	//select error
+	if (s_ret == -1) {
+		return -1;
+	}
+	//超时
+	if(0 == s_ret){
+		return -2;
+	}
+	if (FD_ISSET(udp_socket_fd_, &rfds)) {
+		return recvfrom(udp_socket_fd_, buf, buf_len, 0, (struct sockaddr *) &client_addr, &socklen);
+	}
+
+	return -1;
+}
+
 void UdpTransfer::Reset(const std::string &param) {
 	std::unordered_map<std::string, std::string> maps;
 	util::SplitStringToMap(param, ";", "=", maps);

@@ -185,6 +185,38 @@ int TcpTransfer::Recv(char* buf, size_t len) {
 	return transferred;
 }
 
+int TcpTransfer::Recv(char *buf, size_t buf_len, int tmo_ms){
+	if(!isConnectd()){
+		return -1;
+	}
+	int n = 0;
+	n = recv(socketfd_, buf, buf_len, 0);
+	//socket出错，比如连接已断开
+	if (0 == n) {  // 收到EOF
+		close(socketfd_);
+		socketfd_ = -1;
+		return -1;
+	}
+	//当前无数据可接收
+	if (-1 == n) {
+		//无数据可接收，errno为重试，就对接收动作启用超时。
+		if (n == -1 && (errno == EWOULDBLOCK)) {
+			int rtn = HandleReadReady(socketfd_, tmo_ms);
+			//超时
+			if(-1 == rtn && ETIME == errno){
+				return -2;
+			}
+			//有数据需要读
+			if (rtn != -1) {
+				n = recv(socketfd_, buf, buf_len, 0);
+				return n;
+			}
+		}
+		return -1;
+	}
+	return n;
+}
+
 int TcpTransfer::HandleReady(int fd, int timeout, int read_ready, int write_ready, int exception_ready) {
 	struct pollfd pfd;
 	pfd.fd = fd;

@@ -28,6 +28,9 @@ namespace xbrother{
 		int ComTransfer::Recv(char *buf, size_t len) {
 			return port_.receive(buf,len);
 		}
+        int ComTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
+            return port_.receive(buf, buf_len, tmo_ms);
+        }
 		bool ComTransfer::IsConnected() {
 			return port_.isConnected();
 		}

@@ -16,6 +16,7 @@ namespace xbrother{
 				int Flush(); //刷新socket/comm读缓存区
 				int Send(const char* buf, size_t len);
 				int Recv(char* buf, size_t len);
+	            int Recv(char *buf, size_t buf_len, int tmo_ms);
 				bool IsConnected();
 				void Reset(const std::string &param);
 			private:
