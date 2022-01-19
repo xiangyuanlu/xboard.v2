@@ -6,6 +6,7 @@
 using namespace std;
 using namespace xbrother;
 
+const int MAX_REGISTER_COUNT = 127;
 void SplitString(const std::string &src, char delimiter, bool oneFlag, std::vector<std::string> &v)
 {
   std::string::size_type pos1, pos2;
@@ -139,10 +140,10 @@ bool ModbusSpotsCommands::parseCommand(
 
       switch (code)
       {
-      case 1:
-      case 2:
-      case 3:
-      case 4:
+      case 0x01:
+      case 0x02:
+      case 0x03:
+      case 0x04:
       {
         auto req = make_shared<ModbusRtuReadSendPacket>();
         req->start_reg = atoi(cmds[i][1].c_str());
@@ -158,8 +159,8 @@ bool ModbusSpotsCommands::parseCommand(
       }
       break;
 
-      case 5:
-      case 6:
+      case 0x05:
+      case 0x06:
       {
         auto req = make_shared<ModbusRtuWriteSendPacket>();
         cmdPtr->request_ = req;
@@ -169,8 +170,8 @@ bool ModbusSpotsCommands::parseCommand(
       }
       break;
 
-      case 15: // 0x0F
-      case 16: // 0x10
+      case 0x0F: // 0x0F
+      case 0x10: // 0x10
       {
         auto req = make_shared<ModbusRtuDigitWriteSendPacket>();
         cmdPtr->request_ = req;
@@ -195,8 +196,8 @@ bool ModbusSpotsCommands::parseCommand(
   return true;
 }
 
-int ModbusSpotsCommands::BuildSpotsCommands(
-    std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board)
+bool ModbusSpotsCommands::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templateinfo,
+                                             std::shared_ptr<Board> board)
 {
   board->retry_times_ = 1;
   board->is_capture_packet_ = false;
@@ -211,10 +212,17 @@ int ModbusSpotsCommands::BuildSpotsCommands(
   {
     if (templateinfo->baseInfo_.find("protocol") == templateinfo->baseInfo_.end())
     {
-      return -1;
+      return false;
     }
     board->board_info_->protocol = templateinfo->baseInfo_.at("protocol");
   }
+  return true;
+}
+
+int ModbusSpotsCommands::BuildSpotsCommands(
+    std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board)
+{
+  buildBoardBaseInfo(templateinfo, board);
 
   // 根据protocol_param 分割出addr
   unordered_map<string, string> paramMap;
@@ -251,8 +259,7 @@ int ModbusSpotsCommands::BuildSpotsCommands(
 
     string transformFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_TransformFunc); // 转换函数
 
-    auto spot_parser = std::make_shared<BinarySpotParser>(parseFunc, transformFunc, d);
-    spot->spot_parser_ = spot_parser;
+    spot->spot_parser_ = std::make_shared<BinarySpotParser>(parseFunc, transformFunc, d);
 
     //根据测点的code值，判断是否已经有命令，如果没有，则新建命令信息
 
@@ -324,7 +331,7 @@ int ModbusSpotsCommands::BuildSpotsCommands(
     }
   }
 
-  int maxCount = 127;
+  int maxCount = MAX_REGISTER_COUNT;
   if (templateinfo->baseInfo_.find("command_max_register") != templateinfo->baseInfo_.end())
   {
     maxCount = atoi(templateinfo->baseInfo_.at("command_max_register").c_str());
@@ -332,7 +339,7 @@ int ModbusSpotsCommands::BuildSpotsCommands(
 
   if (maxCount < 1)
   {
-    maxCount = 127;
+    maxCount = MAX_REGISTER_COUNT;
   }
 
   // 读测点构建完毕
@@ -357,9 +364,9 @@ int ModbusSpotsCommands::BuildSpotsCommands(
         code_max_count = 1920;
       }
     }
-    else if (code_max_count > 127)
+    else if (code_max_count > MAX_REGISTER_COUNT)
     {
-      code_max_count = 127;
+      code_max_count = MAX_REGISTER_COUNT;
     }
 
     std::shared_ptr<Command> cmd_ptr = nullptr;
@@ -426,6 +433,72 @@ int ModbusSpotsCommands::BuildSpotsCommands(
   // 2,写测点并生成对应命令,校验测点合法性
   for (int i = 0; i < templateinfo->writeSpot_.size(); i++)
   {
+    auto spot = make_shared<Spot>();
+    // build base spot info
+    SpotBuilderHelper::BuildSpot(templateinfo->writeSpot_[i], templateinfo->writeH_, spot);
+
+    string parseFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_ParseFunc); // 解析函数
+    string transform = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Transform); // 变比
+    double d = atof(transform.c_str());
+
+    string transformFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_TransformFunc); // 转换函数
+    spot->spot_parser_ = std::make_shared<BinarySpotParser>(parseFunc, transformFunc, d);
+
+    string func_code = templateinfo->GetWriteSpotPropertyValue(i, label::Label_FunctionCode); // 功能码
+    int code = 0;
+    if (func_code.size() == 1)
+    {
+      code = atoi(func_code.c_str());
+    }
+    else if (func_code.size() == 2)
+    {
+      // hex string to int
+      sscanf(func_code.c_str(), "%x", &code);
+    }
+    else
+    { // 存在其他情况 TODO
+    }
+
+    string reg_code = templateinfo->GetWriteSpotPropertyValue(i, label::Label_REG_Code); // 寄存器
+    uint32_t start_reg = 0;
+    uint32_t end_reg = 0;
+    if (reg_code.find("-") != string::npos)
+    {
+      start_reg = atoi(reg_code.substr(0, reg_code.find("-")).c_str());
+      end_reg = atoi(reg_code.substr(reg_code.find("-") + 1).c_str());
+    }
+    else
+    {
+      start_reg = atoi(reg_code.c_str());
+      end_reg = start_reg;
+    }
+
+    std::shared_ptr<Command> cmd_ptr = nullptr;
+    shared_ptr<ModbusRtuWriteSendPacket> req = nullptr;
+
+    cmd_ptr = make_shared<Command>();
+    cmd_ptr->command_type_ = WriteCommand;
+
+    if (board->board_info_->protocol == "modbusRTU")
+    {
+      req = make_shared<ModbusRtuWriteSendPacket>();
+
+      spot->code_param.offset = getExpectLen(board->board_info_->protocol, code, 0, -1);
+      spot->code_param.count = getCodeLen(code, start_reg, end_reg);
+
+      req->start_reg = start_reg;
+      req->reg_size = end_reg - start_reg + 1;
+      req->addr = addr;
+      req->code = code;
+      req->check_func = GetCheckFunc("crc16modbus");
+      cmd_ptr->request_ = req;
+
+      auto resp = make_shared<ModbusRtuWriteRecvPacket>();
+      resp->check_func = GetCheckFunc("crc16modbus");
+      cmd_ptr->response_ = resp;
+    }
+    cmd_ptr->spots_.push_back(spot);
+    board->write_commands_.push_back(cmd_ptr);
   }
   return 0;
 }

@@ -47,6 +47,13 @@ class ModbusRtuWriteSendPacket : public PacketBase
 public:
   int pack() override;
   int unpack() override;
+
+public:
+  int addr;
+  int start_reg;
+  int reg_size;
+  int code;
+  CheckFunc check_func;
 };
 
 class ModbusRtuWriteRecvPacket : public PacketBase
@@ -54,6 +61,7 @@ class ModbusRtuWriteRecvPacket : public PacketBase
 public:
   int pack() override;
   int unpack() override;
+  CheckFunc check_func;
 };
 
 class ModbusRtuDigitWriteSendPacket : public PacketBase

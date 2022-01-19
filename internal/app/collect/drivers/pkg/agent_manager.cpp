@@ -39,7 +39,7 @@ int AgentManager::AddBoard(std::shared_ptr<Board> board)
     return 0;
 }
 
-int AgentManager::DelBoard(string resource_id)
+int AgentManager::DeleteBoard(string resource_id)
 {
     for (auto &agent : agents_)
     {

@@ -1,7 +1,12 @@
 #pragma once
 
+#ifdef CAKE_INCLUDE_BOARD_INFO
+#include "board_info.h"
+#include "platform.h"
+#else
 #include "pkg/boarddef/board_info.h"
 #include "pkg/boarddef/platform.h"
+#endif
 
 #ifdef __cplusplus
 extern "C"
@@ -27,7 +32,7 @@ extern "C"
 	//--board_id设备ID
 	int DeleteBoard(const std::string &board_id);
 
-	//web更新驱动点表时，平台调用该接口，通知驱动刷新板卡信息
+	// web更新驱动点表时，平台调用该接口，通知驱动刷新板卡信息
 	//--board_type板卡类型
 	int UpdateTemplate(const std::string &board_type);
 
@@ -39,7 +44,7 @@ extern "C"
 
 	//获取一组测点的实时采集值，实现时务必通过push_back往values写数据
 	//--ids一组测点ID
-	//values返回的测点值及状态
+	// values返回的测点值及状态
 	int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values);
 
 	//设置测点值
@@ -47,10 +52,10 @@ extern "C"
 	//--spot_id测点ID（拼接后的ID，包含board_id）
 	//--value测点值
 	int Control(const std::string &board_id, const std::string &spot_id,
-			const std::variant<int64_t, double, std::string> &value);
+				const std::variant<int64_t, double, std::string> &value);
 
 	//告警设置，对于下层支持告警确认，受理需要调用此接口
-	//int SetAlarm(const std::string &json);
+	// int SetAlarm(const std::string &json);
 
 	//启动板卡采集，只修改对象的采集状态
 	//--board_ids板卡ID列表
@@ -82,15 +87,14 @@ extern "C"
 	int AdvanceRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result);
 
 	//调试驱动（一组接口实现）
-	//int DebugTemplate(const std::string &template_id);
+	// int DebugTemplate(const std::string &template_id);
 
 	//自监控
-	//int Debug(const std::string &url, std::string &result);
+	// int Debug(const std::string &url, std::string &result);
 
 	//修改下层配置信息
-	//int SetResource(const std::string &json):
+	// int SetResource(const std::string &json):
 
 #ifdef __cplusplus
 }
 #endif
-

@@ -8,6 +8,7 @@ add_compile_options(-fPIC)
 
 set(DRIVERS_PKG_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../pkg")
 set(XBOARD_PKG_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../pkg")
+
 set(CMAKE_MODULE_PATH "${DRIVERS_PKG_PATH}/cmake;${CMAKE_MODULE_PATH}")
 include(openxlsx)
 
@@ -19,15 +20,16 @@ target_include_directories(
         ${TARGET_NAME}
         PUBLIC
         "./"
-        "${DRIVERS_PKG_PATH}"
-        "${XBOARD_PKG_PATH}")
+        "${DRIVERS_PKG_PATH}/"
+        "${XBOARD_PKG_PATH}/")
 
 target_sources(${TARGET_NAME} PRIVATE
-        modbus.cpp
-        modbus_spots_commands_builder.cpp
-        modbus_agent_builder.cpp
-        modbus_agent.cpp
-        protocol/modbus_rtu_packet.cpp)
+        "modbus.cpp"
+        "modbus_spots_commands_builder.cpp"
+        "modbus_agent_builder.cpp"
+        "modbus_agent.cpp"
+        "protocol/modbus_rtu_packet.cpp"
+        )
         
 add_subdirectory(${DRIVERS_PKG_PATH} drivers_pkg.out)
 

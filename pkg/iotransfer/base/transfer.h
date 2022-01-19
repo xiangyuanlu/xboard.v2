@@ -8,7 +8,11 @@
 
 #pragma once
 
+#ifdef CAKE_INCLUDE_BOARD_INFO
+#include "../macro.h"
+#else
 #include "pkg/iotransfer/macro.h"
+#endif
 #include <string>
 
 BEGIN_TRANSFER_NAMESPACE

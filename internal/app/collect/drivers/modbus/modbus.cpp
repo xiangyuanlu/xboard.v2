@@ -19,7 +19,6 @@ int InitDrv(IPlatform *pl)
   shared_ptr<ModbusAgentBuilder> agent_builder = make_shared<ModbusAgentBuilder>();
   BoardManager::Instance().SetSpotsCommandsBuilder(spot_command_builder);
   AgentManager::Instance().SetAgentBuilder(agent_builder);
-  cout << "InitDrv end" << endl;
   return 0;
 }
 
@@ -43,12 +42,17 @@ int AddBoard(const BoardInfo &boardInfo)
   return 0;
 }
 
-int UpdateBoard(const BoardInfo &board_info) { return 0; }
+int UpdateBoard(const BoardInfo &board_info)
+{
+  DeleteBoard(board_info.resource_id);
+  AddBoard(board_info);
+  return 0;
+}
 
 int DeleteBoard(const std::string &board_id)
 {
   BoardManager::Instance().DeleteBoard(board_id);
-  // WorkerManager::Instance().DeleteBoard(board_id);
+  AgentManager::Instance().DeleteBoard(board_id);
   return 0;
 }
 
@@ -63,6 +67,30 @@ int GetConfigUI(const std::string &protocol, std::string &params)
 // 实时测点，支持获取一批测点的实时采集值
 int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values)
 {
+  std::vector<std::shared_ptr<Board>> boards;
+  BoardManager::Instance().GetAllBoard(boards);
+
+  for (auto &spot_id : ids)
+  {
+    for (auto &board : boards)
+    {
+      for (auto &spot : board->read_spots_)
+      {
+        if (spot->resource_id == spot_id)
+        {
+          values.push_back(spot->spot_value_);
+        }
+      }
+      for (auto &spot : board->write_spots_)
+      {
+        if (spot->resource_id == spot_id)
+        {
+          values.push_back(spot->spot_value_);
+        }
+      }
+    }
+  }
+
   return 0;
 }
 
@@ -73,9 +101,31 @@ int Control(const std::string &board_id, const std::string &spot_id,
 // 告警设置，对于下层支持告警的确认，受理才需要此接口,GUID\确认或受理，平台定义通用json格式
 // int SetAlarm(std::string json) TODO
 
-int StartCollect(const std::vector<std::string> &board_ids) { return 0; }
+int StartCollect(const std::vector<std::string> &board_ids)
+{
+  for (auto board_id : board_ids)
+  {
+    auto board = BoardManager::Instance().GetBoard(board_id);
+    if (board != nullptr)
+    {
+      board->board_info_->is_collect = true;
+    }
+  }
+  return 0;
+}
 
-int StopCollect(const std::vector<std::string> &board_ids) { return 0; }
+int StopCollect(const std::vector<std::string> &board_ids)
+{
+  for (auto board_id : board_ids)
+  {
+    auto board = BoardManager::Instance().GetBoard(board_id);
+    if (board != nullptr)
+    {
+      board->board_info_->is_collect = false;
+    }
+  }
+  return 0;
+}
 
 /**************************************调试辅助接口********************************/
 int TestConnection(const std::string &board_id, std::vector<int> &error_codes) { return 0; }

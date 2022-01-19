@@ -24,7 +24,7 @@ public:
 
 	int AddBoard(std::shared_ptr<Board> board);
 
-	int DelBoard(std::string resource_id);
+	int DeleteBoard(std::string resource_id);
 
 	int UpdateBoard(std::shared_ptr<Board> board);
 

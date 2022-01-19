@@ -10,11 +10,21 @@ enum CommandType
   ReadCommand = 1
 };
 
-class Command
+class ICommand
 {
 public:
-  Command(){};
-  ~Command(){};
+  ICommand(){};
+  virtual ~ICommand(){};
+
+  virtual int DO() = 0;
+  virtual int next() = 0;
+};
+
+class Command : public ICommand
+{
+public:
+  int DO() override { return 0; };
+  int next() override { return 0; };
 
   uint32_t id_;
   CommandType command_type_; // 命令类型

@@ -214,3 +214,20 @@ string BoardTemplate::GetReadSpotPropertyValue(int spot_index, const string &nam
         return "";
     }
 }
+
+string BoardTemplate::GetWriteSpotPropertyValue(int spot_index, const string &name)
+{
+    try
+    {
+        auto index = writeH_.at(name);
+        if (index < writeSpot_[spot_index].size())
+        {
+            return writeSpot_[spot_index][index];
+        }
+        return "";
+    }
+    catch (std::out_of_range)
+    {
+        return "";
+    }
+}
