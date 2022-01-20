@@ -1,5 +1,5 @@
 #pragma once
-#include "agent.h"
+#include "abstract_agent.h"
 #include "agent_builder.h"
 #include "board.h"
 #include <list>

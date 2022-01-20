@@ -4,15 +4,16 @@
 
 #include <vector>
 
-class PacketBase
-{
-public:
-  std::vector<uint8_t> buf; // TODO buf类
+class PacketBase {
+ public:
+  std::vector<uint8_t> buf;  // TODO buf类
 
   bool is_variable_len;
 
   PacketBase(){};
   virtual ~PacketBase(){};
   virtual int pack() = 0;
+  // //// int >0 pakage is ready, if 0 not ready if <0
+  // virtual int PushData(char *buffer, int size);
   virtual int unpack() = 0;
 };

@@ -1,7 +1,7 @@
 
 #pragma once
 
-#include "agent.h"
+#include "abstract_agent.h"
 
 class IAgentBuilder
 {
