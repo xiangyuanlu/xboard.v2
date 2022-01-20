@@ -2,6 +2,7 @@
     "editor.formatOnSave": true,
     "C_Cpp.clang_format_fallbackStyle": "Google",
     "files.associations": {
-        "thread": "cpp"
+        "thread": "cpp",
+        "typeinfo": "cpp"
     }
 }

@@ -22,7 +22,8 @@ class ExprEngine : public CalcEngine {
 
   private:
   std::mutex mtxExpr;
-  std::vector<te_variable*> symArray;
+  te_variable* symArray = nullptr;
+  int symLen = 0;
   std::vector<std::string> varArray;
   std::unique_ptr<double[]> valArray = nullptr;
   std::set<int> idSet;
