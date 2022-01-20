@@ -1,9 +1,9 @@
 #pragma once
 
 #include <functional>
+#include <memory>
 #include <string>
 #include <tuple>
-
 namespace drivers::foundation::cal {
 
 /*
@@ -45,4 +45,7 @@ class CalcEngine {
   ///
   virtual std::tuple<double, int> Compute(const std::string& expr, std::function<double(int)> vals);
 };
+
+std::shared_ptr<CalcEngine> CreateEngine(const std::string& mode);
+
 }  // namespace drivers::foundation::cal

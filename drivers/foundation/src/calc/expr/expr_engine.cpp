@@ -6,11 +6,7 @@
 namespace drivers::foundation::cal {
 
 ExprEngine::ExprEngine() {}
-ExprEngine::~ExprEngine() {
-  for (auto var : symArray) {
-    delete var;
-  }
-}
+ExprEngine::~ExprEngine() { delete[] symArray; }
 
 int ExprEngine::AddExpression(const std::string& expr) {
   if (expr.empty()) return 1;
@@ -72,18 +68,24 @@ int ExprEngine::Compile() {
     }
   }
   int index = 0;
+
+  if (symArray != nullptr) {
+    delete[] symArray;
+  }
+  symLen = varArray.size();
+  symArray = new te_variable[symLen];
+
   for (auto&& var : varArray) {
-    te_variable* pVar = new te_variable;
-    pVar->name = var.c_str();
-    pVar->address = &valArray[index];
-    symArray.push_back(pVar);
+    auto symbol = (symArray + index);
+    symArray->name = var.c_str();
+    symArray->address = &valArray[index];
+
     index++;
   }
 
   int err;
   for (auto& itm : exprsMap) {
-    // TODO://*(symArray.data())
-    te_expr* expr = te_compile(itm.first.c_str(), *(symArray.data()), symArray.size(), &err);
+    te_expr* expr = te_compile(itm.first.c_str(), symArray, symLen, &err);
     if (err == 0) {
       itm.second = std::shared_ptr<te_expr>(expr, [](te_expr* expr) { te_free(expr); });
     }
