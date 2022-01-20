@@ -2,33 +2,34 @@
 
 using namespace std;
 
-int IAgent::Start()
+int Agent::Start()
 {
     //
     return 0;
 }
 
-int IAgent::Stop()
+int Agent::Stop()
 {
     return 0;
 }
 
-int IAgent::AddBoard(shared_ptr<Board> board)
+int Agent::AddBoard(shared_ptr<Board> board)
 {
     return 0;
 }
 
-int IAgent::DelBoard(string resource_id)
+int Agent::DelBoard(string resource_id)
 {
     return 0;
 }
 
-int IAgent::UpdateBoard(shared_ptr<Board> board)
+int Agent::UpdateBoard(shared_ptr<Board> board)
 {
     return 0;
 }
 
-int IAgent::Match(string params)
+int Agent::Match(string params)
 {
+
     return 0;
 }

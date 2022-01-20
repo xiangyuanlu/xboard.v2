@@ -1,18 +1,19 @@
 #pragma once
 
+#include "IAgent.h"
 #include "board.h"
 #include <list>
 #include <map>
 
-class IAgent
+class Agent : public IAgent
 {
 public:
-  virtual int Start();                                //启停采集线程
-  virtual int Stop();                                 //停止采集
-  virtual int AddBoard(std::shared_ptr<Board> board); //
-  virtual int DelBoard(std::string resource_id);
-  virtual int UpdateBoard(std::shared_ptr<Board> board);
-  virtual int Match(std::string params);
+  int Start() override;                                //启停采集线程
+  int Stop() override;                                 //停止采集
+  int AddBoard(std::shared_ptr<Board> board) override; //
+  int DelBoard(std::string resource_id) override;
+  int UpdateBoard(std::shared_ptr<Board> board) override;
+  int Match(std::string params) override;
 
 private:
   std::map<std::string, std::string> params; //通讯参数、协议参数（）

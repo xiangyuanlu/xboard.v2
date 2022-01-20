@@ -1,12 +1,16 @@
 #pragma once
-// #include "codec/codec.h"
 #include <string>
 #include <variant>
 #include <vector>
+
+#include "codec_manager.h"
 // 包含测点解码（解析函数）、变比、转换处理
-class ISpotParser
-{
-public:
+
+using drivers::codec::CodecParam;
+using drivers::codec::DecodeFunc;
+using drivers::codec::EncodeFunc;
+class ISpotParser {
+  public:
   ISpotParser(){};
 
   virtual ~ISpotParser(){};
@@ -16,9 +20,8 @@ public:
   virtual bool ParseWithDebug(const unsigned char *data, size_t t, std::variant<int64_t, double, std::string> &result) = 0;
 };
 
-class BinarySpotParser : public ISpotParser
-{
-public:
+class BinarySpotParser : public ISpotParser {
+  public:
   BinarySpotParser();
   BinarySpotParser(std::string parseParam, std::string converterParam, double coefficient);
 
@@ -29,11 +32,11 @@ public:
 
   bool ParseWithDebug(const unsigned char *data, size_t t, std::variant<int64_t, double, std::string> &result) override;
 
-protected:
-  double coefficient_; //系数
+  protected:
+  double coefficient_;  //系数
   // IConverter converter_;
-  // EncodeFunc encode_;
-  // DecodeFunc decode_;
+  EncodeFunc encode_;
+  DecodeFunc decode_;
 
-  // CodecParam codecparam; //约定传偏移好的数据，还是原始数据
+  CodecParam codecparam;  //约定传偏移好的数据，还是原始数据
 };

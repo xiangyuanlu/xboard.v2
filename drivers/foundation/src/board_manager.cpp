@@ -18,13 +18,26 @@ int BoardManager::AddBoard(const BoardInfo &boardInfo)
   return SUCCESS_X;
 }
 
-int BoardManager::DeleteBoard(string resource_id) { return 0; }
+int BoardManager::DeleteBoard(string resource_id)
+{
+  auto iter = boards_.find(resource_id);
+  if (iter != boards_.end())
+  {
+    boards_.erase(iter);
+  }
+  return 0;
+}
 
-int BoardManager::UpdateBoard(BoardInfo &boardInfo) { return 0; }
+int BoardManager::UpdateBoard(BoardInfo &boardInfo)
+{
+  DeleteBoard(boardInfo.resource_id);
+  AddBoard(boardInfo);
+  return 0;
+}
 
 shared_ptr<Board> BoardManager::GetBoard(const std::string &resource_id)
 {
-  auto iter = boards_.find("resource_id");
+  auto iter = boards_.find(resource_id);
   if (iter != boards_.end())
   {
     return iter->second;
@@ -32,4 +45,10 @@ shared_ptr<Board> BoardManager::GetBoard(const std::string &resource_id)
   return nullptr;
 }
 
-// void BoardManager::GetAllBoard(std::vector<std::shared_ptr<BoardInfo>> &boards) {}
+void BoardManager::GetAllBoard(std::vector<std::shared_ptr<Board>> &boards)
+{
+  for (auto board : boards_)
+  {
+    boards.push_back(board.second);
+  }
+}

@@ -1,13 +1,13 @@
 #pragma once
 
-#include "spot_value.h"
-#include "spot_parse.h"
 #include <thread>
 
-class Spot
-{
-public:
-  uint32_t id; //  测点序号
+#include "spot_parse.h"
+#include "spot_value.h"
+
+class Spot {
+  public:
+  uint32_t id;  //  测点序号
   std::string resource_id;
   std::string name;
   XbrotherSpotType spot_type;
@@ -17,7 +17,7 @@ public:
   bool isDisplay;
 
   //缺解析所需参数，偏移量、长度、等。
-  // CodecParam code_param;
+  CodecParam code_param;
   /***********************/
   SpotValue spot_value_;
   bool can_publish_;

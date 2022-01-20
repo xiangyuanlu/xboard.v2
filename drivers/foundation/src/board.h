@@ -7,12 +7,11 @@
 #include "command.h"
 #include "error_code.h"
 
-class Board
-{
-public:
+class Board {
+  public:
   std::shared_ptr<BoardInfo> board_info_;
   bool is_capture_packet_;
-  uint8_t retry_times_; // 重试次数
+  uint8_t retry_times_;  // 重试次数
 
   std::list<std::shared_ptr<Spot>> read_spots_;
   std::list<std::shared_ptr<Spot>> write_spots_;
