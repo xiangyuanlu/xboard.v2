@@ -4,6 +4,7 @@
 #include "agent_manager.h"
 #include "board.h"
 #include "board_manager.h"
+#include "log/log.h"
 #include "modbus_agent_builder.h"
 #include "modbus_spots_commands_builder.h"
 
@@ -45,6 +46,7 @@ int AddBoard(const BoardInfo &boardInfo) {
 int UpdateBoard(const BoardInfo &board_info) {
   DeleteBoard(board_info.resource_id);
   AddBoard(board_info);
+  Debugf("AddBoard");
   return 0;
 }
 

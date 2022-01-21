@@ -30,4 +30,5 @@ driverinf
 xerror
 xtemplate
 pkg::transfer
+pkg::utils
 )
