@@ -9,98 +9,96 @@
 #include <map>
 #include <string>
 
+#ifdef CAKE_INCLUDE_IOTRANSFER
+#include "log/log.h"
+#include "serial/com_transfer.h"
+#include "strings/x_split.h"
+#include "tcp/tcp_transfer.h"
+#include "transfer.h"
+#include "udp/udp_transfer.h"
+#include "version.h"
+#else
 #include "pkg/iotransfer/base/transfer.h"
 #include "pkg/iotransfer/base/version.h"
+#include "pkg/iotransfer/serial/com_transfer.h"
 #include "pkg/iotransfer/tcp/tcp_transfer.h"
 #include "pkg/iotransfer/udp/udp_transfer.h"
-#include "pkg/iotransfer/serial/com_transfer.h"
-#include "pkg/util/strings/x_split.h"
 #include "pkg/util/log/log.h"
+#include "pkg/util/strings/x_split.h"
+#endif
 
 BEGIN_TRANSFER_NAMESPACE
 
-ITransfer::ITransfer() {
-}
+ITransfer::ITransfer() {}
 
-ITransfer::~ITransfer() {
-}
+ITransfer::~ITransfer() {}
 
 ITransfer* CreateTransfer(const char* params) {
-	// 解析参数到MAP
-	std::unordered_map<std::string, std::string> maps;
-	util::SplitStringToMap(params, ";", "=", maps);
+  // 解析参数到MAP
+  std::unordered_map<std::string, std::string> maps;
+  util::SplitStringToMap(params, ";", "=", maps);
 
-	// 定位通讯参数
-	auto pos_transfer = maps.find("transfer");
-	if (pos_transfer == maps.end()) {
-		return nullptr;
-	}
+  // 定位通讯参数
+  auto pos_transfer = maps.find("transfer");
+  if (pos_transfer == maps.end()) {
+    return nullptr;
+  }
 
-	// 根据通信方式及参数创建具体的通信方式
-	ITransfer * ptr = nullptr;
-	try {
-		Debug("create transfer params:{}", params);
-		if (pos_transfer->second == "TcpTransfer") {
-			Debug("create com tcp transfer");
-			ptr = new TcpTransfer(maps["ip"].c_str(), atoi(maps["port"].c_str()),
-					atoi(maps["timeout"].c_str()));
-		} else if (pos_transfer->second == "ComTransfer") {
-			//com端口通信的参数字符串
-			//"transfer=ComTransfer;com=/dev/ttyUSB4;baudrate=9600;
-			// addr=01;parity=None;databits=8;stopbits=1;flow_control=None;timeout=1000"
-			Debug("create com transfer");
-			//
-			std::string stopBit = maps["stopbits"];
-			//stopbits" value="1,1.5,2"
-			if(stopBit=="1.5"){
-				maps["stopbits"] = "3";
-			}
+  // 根据通信方式及参数创建具体的通信方式
+  ITransfer* ptr = nullptr;
+  try {
+    Debug("create transfer params:{}", params);
+    if (pos_transfer->second == "TcpTransfer") {
+      Debug("create com tcp transfer");
+      ptr = new TcpTransfer(maps["ip"].c_str(), atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
+    } else if (pos_transfer->second == "ComTransfer") {
+      // com端口通信的参数字符串
+      //"transfer=ComTransfer;com=/dev/ttyUSB4;baudrate=9600;
+      // addr=01;parity=None;databits=8;stopbits=1;flow_control=None;timeout=1000"
+      Debug("create com transfer");
+      //
+      std::string stopBit = maps["stopbits"];
+      // stopbits" value="1,1.5,2"
+      if (stopBit == "1.5") {
+        maps["stopbits"] = "3";
+      }
 
-			//"parity" value="None:无校验,Even:偶校验,Odd:奇校验,Mark:1检验,Space:0检验"
-			if(maps["parity"]=="None"){
-				maps["parity"] ="0";
-			}else if(maps["parity"]=="Event"){
-				maps["parity"] = "2";
-			}else if(maps["parity"]=="Odd"){
-				maps["parity"] = "1";
-			}else if(maps["parity"]=="Mark"){
-				maps["parity"] = "3";
-			}else if(maps["parity"]=="Space"){
-				maps["parity"]="4";
-			}
+      //"parity" value="None:无校验,Even:偶校验,Odd:奇校验,Mark:1检验,Space:0检验"
+      if (maps["parity"] == "None") {
+        maps["parity"] = "0";
+      } else if (maps["parity"] == "Event") {
+        maps["parity"] = "2";
+      } else if (maps["parity"] == "Odd") {
+        maps["parity"] = "1";
+      } else if (maps["parity"] == "Mark") {
+        maps["parity"] = "3";
+      } else if (maps["parity"] == "Space") {
+        maps["parity"] = "4";
+      }
 
-			//"flow_control" value="None,RTS/CTS,XON/XOFF,DTR/DSR"
-			std::string flow_con = maps["flow_control"];
-			if((flow_con=="None") || (flow_con=="DTR/DSR")){
-				maps["flow_control"] ="0";
-			}else if(flow_con=="RTS/CTS"){
-				maps["flow_control"] = "2";
-			}else if(flow_con == "XON/XOFF"){
-				maps["flow_control"] = "1";
-			}
-			ptr = new ComTransfer(maps["com"],stoi(maps["baudrate"]),stoi(maps["parity"]),
-					maps["addr"],
-					stoi(maps["databits"]),
-					stoi(maps["stopbits"]),
-					stoi(maps["flow_control"]),
-					stoi(maps["timeout"]));
-		} else if (pos_transfer->second == "UdpTransfer") {
-			Debug("create com udp transfer");
-			ptr = new UdpTransfer(maps["ip"].c_str(), atoi(maps["port"].c_str()),
-					atoi(maps["timeout"].c_str()));
-		}
-		return ptr;
-	}catch (...){
-		return nullptr;
-	}
+      //"flow_control" value="None,RTS/CTS,XON/XOFF,DTR/DSR"
+      std::string flow_con = maps["flow_control"];
+      if ((flow_con == "None") || (flow_con == "DTR/DSR")) {
+        maps["flow_control"] = "0";
+      } else if (flow_con == "RTS/CTS") {
+        maps["flow_control"] = "2";
+      } else if (flow_con == "XON/XOFF") {
+        maps["flow_control"] = "1";
+      }
+      ptr = new ComTransfer(maps["com"], stoi(maps["baudrate"]), stoi(maps["parity"]), maps["addr"], stoi(maps["databits"]), stoi(maps["stopbits"]),
+                            stoi(maps["flow_control"]), stoi(maps["timeout"]));
+    } else if (pos_transfer->second == "UdpTransfer") {
+      Debug("create com udp transfer");
+      ptr = new UdpTransfer(maps["ip"].c_str(), atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
+    }
+    return ptr;
+  } catch (...) {
+    return nullptr;
+  }
 }
 
-void Destory(ITransfer* transfer) {
-	delete transfer;
-}
+void Destory(ITransfer* transfer) { delete transfer; }
 
-std::string GetTransferVersion() {
-	return kTransferVersion;
-}
+std::string GetTransferVersion() { return kTransferVersion; }
 
 END_TRANSFER_NAMESPACE

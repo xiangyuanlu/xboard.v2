@@ -1,27 +1,34 @@
 #pragma once
 
 #include <string>
-#include "pkg/iotransfer/base/transfer.h"
+
+#ifdef CAKE_INCLUDE_IOTRANSFER
 #include "WzSerialPort.h"
+#include "base/transfer.h"
+#else
+#include "WzSerialPort.h"
+#include "pkg/iotransfer/base/transfer.h"
 
-namespace xbrother{
-	namespace transfer{
+#endif
 
-		class ComTransfer : public ITransfer {
-			public:
-				ComTransfer(const std::string &commName,int baudrate,int parity,const std::string & addr,
-						int databit,int stopbit,int flow_control, int timeout = 1000);
-				int Connect();
-				int Close();
-				int Flush(); //刷新socket/comm读缓存区
-				int Send(const char* buf, size_t len);
-				int Recv(char* buf, size_t len);
-	            int Recv(char *buf, size_t buf_len, int tmo_ms);
-				bool IsConnected();
-				void Reset(const std::string &param);
-			private:
-				WzSerialPort port_;
-		};
+namespace xbrother {
+namespace transfer {
 
-	} // namespace transfer
-} // namespace xbrother
+class ComTransfer : public ITransfer {
+  public:
+  ComTransfer(const std::string &commName, int baudrate, int parity, const std::string &addr, int databit, int stopbit, int flow_control, int timeout = 1000);
+  int Connect();
+  int Close();
+  int Flush();  //刷新socket/comm读缓存区
+  int Send(const char *buf, size_t len);
+  int Recv(char *buf, size_t len);
+  int Recv(char *buf, size_t buf_len, int tmo_ms);
+  bool IsConnected();
+  void Reset(const std::string &param);
+
+  private:
+  WzSerialPort port_;
+};
+
+}  // namespace transfer
+}  // namespace xbrother

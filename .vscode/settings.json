@@ -3,6 +3,8 @@
     "C_Cpp.clang_format_fallbackStyle": "Google",
     "files.associations": {
         "thread": "cpp",
-        "typeinfo": "cpp"
+        "typeinfo": "cpp",
+        "system_error": "cpp",
+        "unordered_map": "cpp"
     }
 }

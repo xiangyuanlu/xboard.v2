@@ -1,0 +1,30 @@
+set(TARGET_NAME transfer)
+add_library(${TARGET_NAME} STATIC)
+add_library(pkg::transfer ALIAS transfer)
+target_sources(${TARGET_NAME} PRIVATE 
+
+"base/transfer.cc"
+"serial/com_transfer.cpp"
+"serial/WzSerialPort.cpp"
+"tcp/tcp_transfer.cc"
+"udp/udp_transfer.cc"
+"virtual/virtual_transfer.cc"
+)
+
+target_include_directories(${TARGET_NAME} PUBLIC 
+
+"${CMAKE_CURRENT_LIST_DIR}"
+)
+
+
+target_compile_definitions(${TARGET_NAME} PUBLIC 
+"CAKE_INCLUDE_IOTRANSFER"
+"CAKE_INCLUDE_BOARD_INFO"
+)
+
+target_link_libraries(${TARGET_NAME} PRIVATE 
+
+
+pkg::utils
+
+)

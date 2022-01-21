@@ -1,0 +1,28 @@
+set(TARGET_NAME utils)
+add_library(${TARGET_NAME} STATIC)
+add_library(pkg::utils ALIAS utils)
+target_sources(${TARGET_NAME} PRIVATE 
+
+"archive/tar/microtar.c"
+"crypto/Decrypt.cpp"
+"encoding/hex/byte_to_hex.cc"
+"log/log.h"
+"os/dir.cc"
+"strings/x_split.cc"
+"time/x_format.cpp"
+)
+
+target_include_directories(${TARGET_NAME} PUBLIC 
+
+"${CMAKE_CURRENT_LIST_DIR}"
+)
+
+
+target_compile_definitions(${TARGET_NAME} PUBLIC "CAKE_INCLUDE_UTILS")
+
+
+include(spdlog)
+target_link_libraries(${TARGET_NAME} PUBLIC 
+
+spdlog::spdlog
+)

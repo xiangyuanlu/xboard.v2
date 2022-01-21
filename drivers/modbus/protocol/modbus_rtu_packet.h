@@ -1,71 +1,66 @@
 #pragma once
 
-// #include "check/check.h"
+#include "check/check.h"
+// #include "check.h"
 #include "packet.h"
 
-class ModbusReadSendPacket : public PacketBase
-{
-public:
+using namespace drivers::check;
+
+class ModbusReadSendPacket : public PacketBase {
+  public:
   int pack() override;
   int unpack() override;
 
-public:
+  public:
   int addr;
   int start_reg;
   int reg_size;
   int code;
-  // CheckFunc check_func;
+  CheckFunc check_func;
 };
 
-class ModbusReadRecvPacket : public PacketBase
-{
-public:
+class ModbusReadRecvPacket : public PacketBase {
+  public:
   int pack() override;
   int unpack() override;
 
-  // CheckFunc check_func;
+  CheckFunc check_func;
 };
 
 // function code 01 02 03 04 send packet
-class ModbusRtuReadSendPacket : public ModbusReadSendPacket
-{
-public:
+class ModbusRtuReadSendPacket : public ModbusReadSendPacket {
+  public:
   int pack() override;
   int unpack() override;
 };
 
 // function code 01 02 03 04 rec packet
-class ModbusRtuReadRecvPacket : public ModbusReadRecvPacket
-{
-public:
+class ModbusRtuReadRecvPacket : public ModbusReadRecvPacket {
+  public:
   int pack() override;
   int unpack() override;
 };
 
-class ModbusRtuWriteSendPacket : public PacketBase
-{
-public:
+class ModbusRtuWriteSendPacket : public PacketBase {
+  public:
   int pack() override;
   int unpack() override;
 };
 
-class ModbusRtuWriteRecvPacket : public PacketBase
-{
-public:
+class ModbusRtuWriteRecvPacket : public PacketBase {
+  public:
   int pack() override;
   int unpack() override;
 };
 
-class ModbusRtuDigitWriteSendPacket : public PacketBase
-{
-public:
+class ModbusRtuDigitWriteSendPacket : public PacketBase {
+  public:
   int pack() override;
   int unpack() override;
 };
 
-class ModbusRtuDigitWriteRecvPacket : public PacketBase
-{
-public:
+class ModbusRtuDigitWriteRecvPacket : public PacketBase {
+  public:
   int pack() override;
   int unpack() override;
 };
