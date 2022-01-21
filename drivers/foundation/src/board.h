@@ -8,7 +8,7 @@
 #include "error_code.h"
 
 class Board {
-  public:
+ public:
   std::shared_ptr<BoardInfo> board_info_;
   bool is_capture_packet_;
   uint8_t retry_times_;  // 重试次数

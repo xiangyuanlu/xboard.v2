@@ -6,7 +6,7 @@
 #include "spot_value.h"
 
 class Spot {
-  public:
+ public:
   uint32_t id;  //  测点序号
   std::string resource_id;
   std::string name;
@@ -17,7 +17,7 @@ class Spot {
   bool isDisplay;
 
   //缺解析所需参数，偏移量、长度、等。
-  CodecParam code_param;
+  drivers::codec::CodecParam code_param;
   /***********************/
   SpotValue spot_value_;
   bool can_publish_;

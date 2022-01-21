@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(drivers)
 
+add_compile_options(-fPIC)
 
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../cmake;${CMAKE_MODULE_PATH}")
 

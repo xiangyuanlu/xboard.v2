@@ -5,38 +5,41 @@
 
 #include "codec_manager.h"
 // 包含测点解码（解析函数）、变比、转换处理
-
-using drivers::codec::CodecParam;
-using drivers::codec::DecodeFunc;
-using drivers::codec::EncodeFunc;
 class ISpotParser {
-  public:
+ public:
   ISpotParser(){};
 
   virtual ~ISpotParser(){};
 
-  virtual bool Parse(const unsigned char *data, size_t t, std::variant<int64_t, double, std::string> &result) = 0;
+  virtual bool Parse(const unsigned char *data, size_t t,
+                     std::variant<int64_t, double, std::string> &result) = 0;
 
-  virtual bool ParseWithDebug(const unsigned char *data, size_t t, std::variant<int64_t, double, std::string> &result) = 0;
+  virtual bool ParseWithDebug(
+      const unsigned char *data, size_t t,
+      std::variant<int64_t, double, std::string> &result) = 0;
 };
 
 class BinarySpotParser : public ISpotParser {
-  public:
+ public:
   BinarySpotParser();
-  BinarySpotParser(std::string parseParam, std::string converterParam, double coefficient);
+  BinarySpotParser(std::string parseParam, std::string converterParam,
+                   double coefficient);
 
   ~BinarySpotParser();
 
   //返回值 variant，由spot判断里面值类型后再取用
-  bool Parse(const unsigned char *data, size_t t, std::variant<int64_t, double, std::string> &result) override;
+  bool Parse(const unsigned char *data, size_t t,
+             std::variant<int64_t, double, std::string> &result) override;
 
-  bool ParseWithDebug(const unsigned char *data, size_t t, std::variant<int64_t, double, std::string> &result) override;
+  bool ParseWithDebug(
+      const unsigned char *data, size_t t,
+      std::variant<int64_t, double, std::string> &result) override;
 
-  protected:
+ protected:
   double coefficient_;  //系数
-  // IConverter converter_;
-  EncodeFunc encode_;
-  DecodeFunc decode_;
+  std::string converter_param_;
+  drivers::codec::EncodeFunc encode_;
+  drivers::codec::DecodeFunc decode_;
 
-  CodecParam codecparam;  //约定传偏移好的数据，还是原始数据
+  drivers::codec::CodecParam codecparam;  //约定传偏移好的数据，还是原始数据
 };

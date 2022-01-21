@@ -4,12 +4,13 @@ add_library(${TARGET_NAME})
 
 target_sources(${TARGET_NAME} PRIVATE
 
-"src/agent.cpp"
-"src/agent_manager.cpp"
 "src/board_builder.cpp"
 "src/board_manager.cpp"
+"src/agent_manager.cpp"
+"src/abstract_agent.cpp"
 "src/spot_build.cpp"
 "src/spot_parse.cpp"
+"src/scheduler_worker.cpp"
 )
 
 add_subdirectory(src/calc)

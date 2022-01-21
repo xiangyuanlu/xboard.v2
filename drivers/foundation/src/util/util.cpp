@@ -60,7 +60,8 @@ void InvertUint16(unsigned short *DesBuf, unsigned short *SrcBuf) {
   DesBuf[0] = temp;
 }
 
-int make_array(const std::string &value, bool b_hex, std::vector<unsigned char> &buf) {
+int make_array(const std::string &value, bool b_hex,
+               std::vector<unsigned char> &buf) {
   int start, end, mid;
   unsigned char b_start, b_end;
   mid = value.find('-');
@@ -69,8 +70,10 @@ int make_array(const std::string &value, bool b_hex, std::vector<unsigned char> 
   if ((mid - 2) < start || (mid + 2) >= end) {
     return -1;
   }
-  b_start = static_cast<unsigned char>(TwoHexCharToChar(value[start], value[start + 1]));
-  b_end = static_cast<unsigned char>(TwoHexCharToChar(value[mid + 1], value[mid + 2]));
+  b_start = static_cast<unsigned char>(
+      TwoHexCharToChar(value[start], value[start + 1]));
+  b_end = static_cast<unsigned char>(
+      TwoHexCharToChar(value[mid + 1], value[mid + 2]));
   if (b_start > b_end) {
     return -1;
   }
@@ -110,7 +113,8 @@ bool Contain(const std::string &src, const std::string &patten) {
   return true;
 }
 
-std::vector<std::string> Split(const std::string &str, const std::string &pattern, int n) {
+std::vector<std::string> Split(const std::string &str,
+                               const std::string &pattern, int n) {
   std::vector<std::string> resultVec;
   if (str.size() == 0) {
     return resultVec;
@@ -153,7 +157,8 @@ std::vector<std::string> Split(const std::string &str, const std::string &patter
   return resultVec;
 }
 
-std::string Replace(const std::string &srcStr, const std::string &srcPattern, const std::string &destPatten) {
+std::string Replace(const std::string &srcStr, const std::string &srcPattern,
+                    const std::string &destPatten) {
   if (srcStr.size() == 0 || srcPattern.size() == 0 || destPatten.size() == 0) {
     return srcStr;
   }
@@ -166,4 +171,23 @@ std::string Replace(const std::string &srcStr, const std::string &srcPattern, co
     destStr += destPatten + results[idx];
   }
   return destStr;
+}
+
+void SplitStringToMap(const std::string &src, char first, char second,
+                      std::map<std::string, std::string> &kv) {
+  std::vector<std::string> split_first, split_second;
+  std::string fStr(1, first);
+  std::string sStr(1, second);
+  split_first = Split(src, fStr, -1);
+  for (auto &i : split_first) {
+    if (!split_second.empty()) {
+      split_second.erase(split_second.begin(), split_second.end());
+    }
+    split_second = Split(i, sStr, -1);
+    if (split_second.size() == 1) {
+      kv[i] = split_second[0];
+    } else if (split_second.size() == 2) {
+      kv[split_second[0]] = split_second[1];
+    }
+  }
 }
