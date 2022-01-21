@@ -2,6 +2,8 @@
 
 #include <iostream>
 
+#include "log/log.h"
+
 using namespace std;
 
 AgentManager::AgentManager() {}
@@ -10,7 +12,7 @@ AgentManager::~AgentManager() {}
 
 int AgentManager::AddBoard(std::shared_ptr<Board> board) {
   if (board == nullptr) {
-    // Errorf("AddBoard failed, board is null.");
+    Errorf("AddBoard failed, board is null.");
     return -1;
   }
   // 判断是新建agent还是添加到已有agent中(遍歷agent 的 match 方法)

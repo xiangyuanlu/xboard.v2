@@ -6,7 +6,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "archive/tar/microtar.c"
 "crypto/Decrypt.cpp"
 "encoding/hex/byte_to_hex.cc"
-"log/log.h"
+"log/log.cpp"
 "os/dir.cc"
 "strings/x_split.cc"
 "time/x_format.cpp"
