@@ -50,8 +50,7 @@ int SchedulerWorker::Collect() {
         // this_thread::sleep_for(board->board_info_->limit_interval);
         this_thread::sleep_for(100ms);
         cmd->request_->pack();
-        transfer_->Send((const char *)cmd->request_->buf.data(),
-                        cmd->request_->buf.size());
+        transfer_->Send((const char *)cmd->request_->buf.data(), cmd->request_->buf.size());
 
         int recv_len = 0;
         cmd->response_->buf.clear();
@@ -71,9 +70,7 @@ int SchedulerWorker::Collect() {
         }
 
         for (auto spot : cmd->spots_) {
-          spot->spot_parser_->Parse(&(cmd->response_->buf.at(0)),
-                                    cmd->response_->buf.size(),
-                                    spot->spot_value_.value);
+          spot->spot_parser_->Parse(cmd->response_->buf.data(), cmd->response_->buf.size(), spot->spot_value_.value);
         }
       }
     }
