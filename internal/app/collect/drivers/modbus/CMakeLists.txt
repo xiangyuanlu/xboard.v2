@@ -9,9 +9,6 @@ add_compile_options(-fPIC)
 set(DRIVERS_PKG_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../pkg")
 set(XBOARD_PKG_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../pkg")
 
-set(CMAKE_MODULE_PATH "${DRIVERS_PKG_PATH}/cmake;${CMAKE_MODULE_PATH}")
-include(openxlsx)
-
 add_library(${TARGET_NAME} SHARED)
 
 target_compile_features(${TARGET_NAME} PUBLIC cxx_std_17)
@@ -33,7 +30,7 @@ target_sources(${TARGET_NAME} PRIVATE
         
 add_subdirectory(${DRIVERS_PKG_PATH} drivers_pkg.out)
 
-target_link_libraries(${TARGET_NAME} PUBLIC driver_pkg OpenXLSX-static)
+target_link_libraries(${TARGET_NAME} PUBLIC driver_pkg)
 
 
 

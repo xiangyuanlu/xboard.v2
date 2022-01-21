@@ -1,16 +1,18 @@
 #pragma once
-#include "agent.h"
+#include "abstract_agent.h"
 #include "scheduler_worker.h"
 
-class ModbusAgent : public Agent
-{
-public:
-    ModbusAgent();
-    ModbusAgent(std::string params);
+class ModbusAgent : public AbstractAgent {
+ public:
+  ModbusAgent();
+  ModbusAgent(std::string params);
 
-    ~ModbusAgent();
+  ~ModbusAgent();
 
-    int Match(std::string params) override;
+  int Start() override;
 
-    std::list<std::shared_ptr<CollectWorker>> workers_;
+  std::list<std::shared_ptr<SchedulerWorker>> workers_;
+
+ private:
+  std::string params_str_;
 };
