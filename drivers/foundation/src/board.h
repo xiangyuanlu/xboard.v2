@@ -2,6 +2,7 @@
 
 #include <list>
 #include <thread>
+#include <tuple>
 #include <unordered_map>
 #include <vector>
 
@@ -9,7 +10,6 @@
 #include "calc/calc_engine.h"
 #include "command.h"
 #include "error_code.h"
-
 using drivers::foundation::cal::CalcEngine;
 class Board {
   public:
@@ -27,4 +27,9 @@ class Board {
   std::vector<std::shared_ptr<Spot>> write_spots_;
   std::list<std::shared_ptr<Command>> read_commands_;
   std::list<std::shared_ptr<Command>> write_commands_;
+
+  std::pair<int, std::string> AddTransFunc(const std::string& funcTxt);
+  void CompileFunc();
+
+  double GetSpotValue(int idx);
 };

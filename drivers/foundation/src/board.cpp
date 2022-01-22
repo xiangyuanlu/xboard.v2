@@ -1,0 +1,62 @@
+#include "board.h"
+
+#include <absl/strings/str_split.h>
+
+#include <string_view>
+#include <vector>
+
+#include "calc/calc_engine.h"
+
+/*
+///funcTxt :转换函数的表达式
+*/
+std::pair<int, std::string> Board::AddTransFunc(const std::string& funcTxt) {
+  if (funcTxt.empty()) return {-1, ""};
+  if (absl::StartsWithIgnoreCase(funcTxt, "lua:")) {
+    if (calcLua == nullptr) {
+      calcLua = drivers::foundation::cal::CreateEngine("lua");
+    }
+
+    std::vector<std::string_view> luaExpr = absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
+
+    if (luaExpr.size() == 1) {
+      std::string luaTxt = std::string(luaExpr[0]);
+      calcLua->AddExpression(luaTxt);
+
+      return {1, luaTxt};
+    }
+  } else {
+    if (calcExpr == nullptr) {
+      calcExpr = drivers::foundation::cal::CreateEngine("");
+    }
+    calcExpr->AddExpression(funcTxt);
+    return {0, funcTxt};
+  }
+
+  return {-1, ""};
+}
+
+void Board::CompileFunc() {
+  if (calcExpr != nullptr) {
+    calcExpr->Compile();
+  }
+  if (calcLua != nullptr) {
+    calcLua->Compile();
+  }
+}
+
+double Board::GetSpotValue(int idx) {
+  if (idx < 0 || idx >= read_spots_.size()) {
+    return 0;
+  }
+
+  auto val = read_spots_[idx]->spot_value_.value;
+  if (val.index() == 2) {
+    return 0;
+  }
+  if (val.index() == 1) {
+    return std::get<1>(val);
+  }
+
+  return std::get<0>(val);
+}

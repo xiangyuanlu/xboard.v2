@@ -24,7 +24,7 @@ class ISpotParser {
 class BinarySpotParser : public ISpotParser {
   public:
   BinarySpotParser();
-  BinarySpotParser(const std::string &parseParam, const std::string &converterParam, double coefficient);
+  BinarySpotParser(std::shared_ptr<Board> brd, std::string &parseParam, int mode, const std::string &converterParam, double coefficient);
 
   ~BinarySpotParser();
 
@@ -34,7 +34,8 @@ class BinarySpotParser : public ISpotParser {
   bool ParseWithDebug(const unsigned char *data, size_t t, std::variant<int64_t, double, std::string> &result) override;
 
   protected:
-  double coefficient_;  //系数
+  double coefficient_;     //系数
+  int convert_mode_ = -1;  //转换函数的模式 -1:转换函数为空, 0:四则运算  1：Lua表达式
   std::string converter_param_;
   drivers::codec::EncodeFunc encode_;
   drivers::codec::DecodeFunc decode_;

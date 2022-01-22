@@ -32,7 +32,6 @@ int SchedulerWorker::DelBoard(std::string resource_id) {
 }
 
 int SchedulerWorker::Collect() {
-  return 0;
   while (threadRun_) {
     if (boards_.empty()) {
       this_thread::sleep_for(100ms);
@@ -47,16 +46,17 @@ int SchedulerWorker::Collect() {
       }
 
       for (auto &cmd : board->read_commands_) {
-        // this_thread::sleep_for(board->board_info_->limit_interval);
-        this_thread::sleep_for(100ms);
+        this_thread::sleep_for(std::chrono::milliseconds(board->board_info_->limit_interval));
+
         cmd->request_->pack();
+        transfer_->Flush();
         transfer_->Send((const char *)cmd->request_->buf.data(), cmd->request_->buf.size());
 
         int recv_len = 0;
         cmd->response_->buf.clear();
         for (;;) {
           // TODO 此处应填写设备超时时间
-          int sz = transfer_->Recv(buffer, 512, recv_len == 0 ? 3000 : 20);
+          int sz = transfer_->Recv(buffer, 512, recv_len == 0 ? -1 : 20);
 
           if (sz <= 0) break;
 
@@ -75,4 +75,6 @@ int SchedulerWorker::Collect() {
       }
     }
   }
+
+  return 0;
 }

@@ -54,6 +54,4 @@ void AgentManager::StopAll() {
   }
 }
 
-void AgentManager::SetAgentBuilder(std::shared_ptr<IAgentBuilder> builder) {
-  agent_builder_ = builder;
-}
+void AgentManager::SetAgentBuilder(std::shared_ptr<IAgentBuilder> builder) { agent_builder_ = builder; }

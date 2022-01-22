@@ -49,7 +49,7 @@ endif (POLICY CMP0091)
 # Set BUILD_TESTING to OFF by default.
 # This must come before the project() and include(CTest) lines.
 OPTION(BUILD_TESTING "Build tests" OFF)
-
+set(CMAKE_CXX_STANDARD 17)
 project(absl LANGUAGES CXX VERSION 20211102)
 include(CTest)
 
