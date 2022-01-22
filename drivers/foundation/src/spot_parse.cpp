@@ -1,13 +1,13 @@
 #include "spot_parse.h"
 
+#include "board.h"
 #include "codec/codec_manager.h"
-
 using namespace std;
 using namespace drivers::codec;
 
 BinarySpotParser::BinarySpotParser() {}
 
-BinarySpotParser::BinarySpotParser(std::string parseParam, std::string converterParam, double coefficient) {
+BinarySpotParser::BinarySpotParser(const std::string &parseParam, const std::string &converterParam, double coefficient) {
   coefficient_ = coefficient;
   string parseFuncName = parseParam.substr(0, parseParam.find("("));
   encode_ = codecmanager::GetInstance().GetEncode(parseFuncName);

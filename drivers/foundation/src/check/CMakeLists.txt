@@ -2,7 +2,7 @@
 set(TARGET_NAME check)
 add_library(${TARGET_NAME})
 
-
+add_library(drivers::check ALIAS check)
 target_compile_features(${TARGET_NAME} PRIVATE cxx_std_17)
 
 target_sources(${TARGET_NAME} PRIVATE  

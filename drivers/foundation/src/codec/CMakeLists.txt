@@ -1,7 +1,7 @@
 
 set(TARGET_NAME codec)
 add_library(${TARGET_NAME})
-
+add_library(drivers::codec ALIAS codec)
 target_compile_features(${TARGET_NAME} PRIVATE cxx_std_17)
 
 target_sources(${TARGET_NAME} PRIVATE  

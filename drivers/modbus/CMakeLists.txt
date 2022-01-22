@@ -15,6 +15,6 @@ target_sources(${TARGET_NAME} PRIVATE
 
 target_link_libraries(${TARGET_NAME} PRIVATE 
 
-foundation
-pkg::utils
+drivers::foundation
+xlib::utils
 )

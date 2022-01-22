@@ -1,7 +1,7 @@
 
 set(TARGET_NAME foundation)
 add_library(${TARGET_NAME})
-
+add_library(drivers::foundation ALIAS foundation)
 target_sources(${TARGET_NAME} PRIVATE
 
 "src/board_builder.cpp"
@@ -22,13 +22,15 @@ set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 
 include(XLib)
+include(abseil)
 target_include_directories(${TARGET_NAME} PUBLIC "${CMAKE_CURRENT_LIST_DIR}/src")
 target_link_libraries(${TARGET_NAME} PUBLIC 
-codec
-check
-driverinf
-xerror
-xtemplate
-pkg::transfer
-pkg::utils
+drivers::check
+drivers::codec
+xlib::drvinf
+xlib::error
+xlib::template
+xlib::transfer
+xlib::utils
+absl::strings
 )

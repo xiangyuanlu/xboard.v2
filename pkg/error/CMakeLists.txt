@@ -1,6 +1,7 @@
 
 set(TARGET_NAME xerror)
 add_library(${TARGET_NAME} STATIC)
+add_library(xlib::error ALIAS ${TARGET_NAME})
 target_sources(${TARGET_NAME} PRIVATE 
 
 "error_code.cpp"

@@ -1,6 +1,6 @@
 set(TARGET_NAME utils)
 add_library(${TARGET_NAME} STATIC)
-add_library(pkg::utils ALIAS utils)
+add_library(xlib::utils ALIAS utils)
 target_sources(${TARGET_NAME} PRIVATE 
 
 "archive/tar/microtar.c"

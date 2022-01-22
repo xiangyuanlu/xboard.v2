@@ -1,7 +1,7 @@
 
 set(TARGET_NAME xtemplate)
 add_library(${TARGET_NAME} STATIC)
-
+add_library(xlib::template ALIAS ${TARGET_NAME})
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../cmake;${CMAKE_MODULE_PATH}")
 include(openxlsx)
 

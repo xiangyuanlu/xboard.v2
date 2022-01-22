@@ -2,7 +2,7 @@
 
 set(TARGET_NAME calc)
 add_library(${TARGET_NAME})
-
+add_library(drivers::calc ALIAS calc)
 
 include(tinyexpr)
 include(lua5)

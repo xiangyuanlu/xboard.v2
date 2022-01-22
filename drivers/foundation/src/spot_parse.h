@@ -1,5 +1,5 @@
 #pragma once
-#include <board.h>
+// #include <board.h>
 
 #include <functional>
 #include <memory>
@@ -9,7 +9,7 @@
 
 #include "codec_manager.h"
 // 包含测点解码（解析函数）、变比、转换处理
-
+class Board;
 class ISpotParser {
   public:
   ISpotParser(){};
@@ -24,7 +24,7 @@ class ISpotParser {
 class BinarySpotParser : public ISpotParser {
   public:
   BinarySpotParser();
-  BinarySpotParser(std::string parseParam, std::string converterParam, double coefficient);
+  BinarySpotParser(const std::string &parseParam, const std::string &converterParam, double coefficient);
 
   ~BinarySpotParser();
 

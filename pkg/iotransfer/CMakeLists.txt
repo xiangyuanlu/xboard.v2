@@ -1,6 +1,6 @@
 set(TARGET_NAME transfer)
 add_library(${TARGET_NAME} STATIC)
-add_library(pkg::transfer ALIAS transfer)
+add_library(xlib::transfer ALIAS transfer)
 target_sources(${TARGET_NAME} PRIVATE 
 
 "base/transfer.cc"
@@ -25,6 +25,6 @@ target_compile_definitions(${TARGET_NAME} PUBLIC
 target_link_libraries(${TARGET_NAME} PRIVATE 
 
 
-pkg::utils
+xlib::utils
 
 )
