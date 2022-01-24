@@ -28,7 +28,7 @@ DYNAMICLIB = libcollect_app.so
 DYNAMICLIB_OBJS = $(OBJS)
 DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/app/collect/cli -lgrpc_cli \
 				  -L$(MAINPATH)/internal/pkg/util -lutil_internal_pkg \
-				  -L$(MAINPATH)/internal/pkg/proto -lproto_internal_pkg \
+				  -L$(MAINPATH)/internal/pkg/proto/collect -lcollect_proto_internal_pkg \
 				  -L$(MAINPATH)/pkg/cmdbapi -lcmdbapi_pkg \
 				  -L$(MAINPATH)/pkg/error -lerror_pkg \
 				  -L$(MAINPATH)/pkg/util/log -llog_pkg \

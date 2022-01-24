@@ -208,12 +208,30 @@ namespace xbrother {
 			return Status::OK;
 		}
 
+		Status GrpcApp::GetXnorthList(ServerContext* context, const Empty* request, XnorthConfigList* response) {
+			getNorthApp()->GetXnorthList(request, response);
+			return Status::OK;
+		}
+
+		Status GrpcApp::PostXnorth(ServerContext* context, const XnorthConfig* request, XnorthConfig* response) {
+			getNorthApp()->PostXnorth(request, response);
+			return Status::OK;
+		}
+
 		CollectApp * GrpcApp::getCollectApp() {
 			auto app = appmgr->GetAppByName("collect");
 			if (app == nullptr) {
 				return nullptr;
 			}
 			return dynamic_cast<CollectApp*>(app.get());
+		}
+
+		NorthApp * GrpcApp::getNorthApp() {
+			auto app = appmgr->GetAppByName("north");
+			if (app == nullptr) {
+				return nullptr;
+			}
+			return dynamic_cast<NorthApp*>(app.get());
 		}
 
 		IApp * CreateApp() {

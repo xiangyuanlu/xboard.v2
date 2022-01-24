@@ -4,7 +4,8 @@
 
 #include "internal/app/api/api_app.h"
 
-#include "internal/pkg/proto/board.grpc.pb.h"
+#include "internal/pkg/proto/collect/collect.grpc.pb.h"
+#include "internal/pkg/proto/north/north.grpc.pb.h"
 
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
@@ -18,31 +19,34 @@ using grpc::Server;
 using grpc::ServerContext;
 using grpc::Status;
 using google::protobuf::Empty;
-using board::Board;
-using board::ResourceID;
-using board::ResourceIDs;
-using board::TestResp;
-using board::ResourceDebugID;
-using board::GetValueResp;
-using board::GetDebugResp;
-using board::GetSpotResp;
-using board::GetStatusResp;
-using board::TaskInfo;
-using board::GetTaskExportResp;
-using board::GetTaskCommandResp;
-using board::PostValueReq;
-using board::PostValueResp;
-using board::PostStatusReq;
-using board::PostControlReq;
-using board::PostDriverSettingReq;
-using board::PostDriverSettingResp;
-using board::PostDriverDebugReq;
-using board::GetDriverDebugResp;
-using board::PostDevicePrivateReq;
-using board::CommonMsg;
 using google::protobuf::util::MessageToJsonString;
 using google::protobuf::util::JsonStringToMessage;
 using google::protobuf::stringpiece_internal::StringPiece;
+using collect::Collect;
+using common::ResourceID;
+using common::ResourceIDs;
+using collect::TestResp;
+using collect::ResourceDebugID;
+using collect::GetValueResp;
+using collect::GetDebugResp;
+using collect::GetSpotResp;
+using collect::GetStatusResp;
+using collect::TaskInfo;
+using collect::GetTaskExportResp;
+using collect::GetTaskCommandResp;
+using collect::PostValueReq;
+using collect::PostValueResp;
+using collect::PostStatusReq;
+using common::PostControlReq;
+using collect::PostDriverSettingReq;
+using collect::PostDriverSettingResp;
+using collect::PostDriverDebugReq;
+using collect::GetDriverDebugResp;
+using collect::PostDevicePrivateReq;
+using common::CommonMsg;
+using north::XnorthConfigList;
+using north::XnorthConfig;
+using north::XnorthOption;
 
 namespace xbrother {
 	namespace xboard {
@@ -118,10 +122,15 @@ namespace xbrother {
 				api_server_->onRequest("POST", "/driver/debug", std::bind(&ApiApp::PostDriverDebug, this, std::placeholders::_1));
 				api_server_->onGet("/driver/debug", std::bind(&ApiApp::GetDriverDebug, this, std::placeholders::_1));
 				api_server_->onRequest("POST", "/device/private", std::bind(&ApiApp::PostDevicePrivate, this, std::placeholders::_1));
+				api_server_->onGet("/configui", std::bind(&ApiApp::GetConfigUI, this, std::placeholders::_1));
 
 				//增加策略服务HTTP接口及其回调函数
 
 				//增加TSDB服务HTTP接口及其回调函数
+
+				//增加北向服务HTTP接口及其回调函数
+				api_server_->onGet("/api/v2/configs/xbroker/xnorth:list", std::bind(&ApiApp::GetXnorthList, this, std::placeholders::_1));
+				api_server_->onRequest("POST", "/api/v2/configs/xbroker/xnorth", std::bind(&ApiApp::PostXnorth, this, std::placeholders::_1));
 
 				//api_server_->onDelete("", std::bind(&ApiApp::XX, this, std::placeholders::_1));
 
@@ -979,9 +988,6 @@ namespace xbrother {
 				return;
 			}
 
-			//检查HTTP请求合法性
-			auto req = conn.getRequest();
-
 			//构造业务接口参数
 			Empty request;
 
@@ -999,12 +1005,80 @@ namespace xbrother {
 			sendOK(conn, response.data());
 		}
 
+		void ApiApp::GetXnorthList(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = getNorthApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
+			//构造业务接口参数
+			Empty request;
+
+			//调用业务接口
+			XnorthConfigList response;
+			int ret = app->GetXnorthList(&request, &response);
+
+			//失败则回复失败
+			if (ret != SUCCESS_X) {
+				sendERROR(conn, ret, getErrMsg(ret));
+				return;
+			}
+
+			//成功则构造返回值
+			std::string json;
+			MessageToJsonString(response, &json);
+			sendOK(conn, json);
+		}
+
+		void ApiApp::PostXnorth(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = getNorthApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
+			//检查HTTP请求合法性
+			XnorthConfig request;
+			auto body = conn.getRequest().getBody();
+			JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+			if (request.ID().empty() || request.payload().guid().empty()) {
+				sendERROR(conn, PARAMS_ERROR, "");
+				return;
+			}
+
+			//调用业务接口
+			XnorthConfig response;
+			int ret = app->PostXnorth(&request, &response);
+
+			//失败则回复失败
+			if (ret != SUCCESS_X) {
+				sendERROR(conn, ret, getErrMsg(ret));
+				return;
+			}
+
+			//成功则构造返回值
+			std::string json;
+			MessageToJsonString(response, &json);
+			sendOK(conn, json);
+		}
+
 		CollectApp * ApiApp::getCollectApp() {
 			auto app = appmgr->GetAppByName("collect");
 			if (app == nullptr) {
 				return nullptr;
 			}
 			return dynamic_cast<CollectApp*>(app.get());
+		}
+
+		NorthApp * ApiApp::getNorthApp() {
+			auto app = appmgr->GetAppByName("north");
+			if (app == nullptr) {
+				return nullptr;
+			}
+			return dynamic_cast<NorthApp*>(app.get());
 		}
 
 		void ApiApp::sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data) {

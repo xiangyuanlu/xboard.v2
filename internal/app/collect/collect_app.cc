@@ -1,7 +1,7 @@
 #include <algorithm>
 
 #include "internal/app/collect/collect_app.h"
-#include "internal/app/collect/datatransit.h"
+#include "internal/app/collect/south_datatransit_impl.h"
 
 #include "internal/appmgr/app_manager.h"
 #include "internal/pkg/util/valuetrans.h"
@@ -12,8 +12,8 @@
 #include "pkg/cmdbapi/resource_helper.h"
 
 using grpc::ServerBuilder;
-using board::TestOpItem;
-using board::DriverDebug;
+using collect::TestOpItem;
+using collect::DriverDebug;
 
 //抓包状态，0停止抓包，1启动抓包
 enum CaptureStatus : unsigned char {
@@ -295,15 +295,13 @@ namespace xbrother {
 				return ret;
 			}
 
-			//国际化没考虑，你懂的，一个月就要搞定采集重构！
+			//国际化待考虑
 			auto testErrMsg = [] (int err_code) -> std::string {
 				if (err_code == 0)
 					return "正常";
 				return "操作失败";
 			};
 
-			//此设计不合理，与Agent定义潜规则，即第一个返回打开端口测试结果，第二个返回收发命令测试结果
-			//应该不依赖于前后约定的潜规则，返回operate、errcode、errmsg三元组，你懂的，一个月就要搞定采集重构！
 			int size = res.size();
 			if (size > 0) {
 				TestOpItem * item = response->add_operates();
@@ -340,7 +338,7 @@ namespace xbrother {
 
 			//返回结果
 			for (auto & spot : values) {
-				board::SpotValue * sv = response->add_spots();
+				collect::SpotValue * sv = response->add_spots();
 				ret = SpotValue_Agent2Proto(spot, sv);
 				if (ret != SUCCESS_X) {
 					Error("SpotValue_Agent2Proto failed:{}", getErrMsg(ret));
@@ -371,7 +369,7 @@ namespace xbrother {
 
 			//返回结果
 			for (auto & spot : values) {
-				board::SpotValueKE * sv = response->add_spots();
+				collect::SpotValueKE * sv = response->add_spots();
 				ret = SpotValue_Agent2Proto(spot, sv);
 				if (ret != SUCCESS_X) {
 					Error("SpotValue_Agent2Proto failed:{}", getErrMsg(ret));
@@ -415,7 +413,6 @@ namespace xbrother {
 		}
 
 		int CollectApp::GetSpot(const ResourceID* request, GetSpotResp* response) {
-			//伍志锡：此接口（R4代码）没找到用处，故不实现
 			return 0;
 		}
 
@@ -445,14 +442,14 @@ namespace xbrother {
 					return ret;
 				}
 
-				//返回结果（返回结构奇葩，status和is_collect重叠，name和error_code不知道干啥用）
+				//返回结果
 				for (auto & board : values) {
-					board::BoardInfo * info = response->add_boards();
+					collect::BoardInfo * info = response->add_boards();
 					info->set_resource_id(board.resource_id);
-					//info->set_name(); //接口未返回，故跳过
+					//info->set_name();
 					info->set_is_collect(board.status != StopCollect);
 					info->set_status(board.status);
-					//info->set_error_code(); //接口未返回，故跳过
+					//info->set_error_code();
 				}
 			}
 
@@ -477,7 +474,6 @@ namespace xbrother {
 
 			//调用Agent接口
 			for (auto & pair : agentToResIDs) {
-				//Agent接口设计没考虑批量接口，故只能循环，你懂的！
 				for (auto & resID : pair.second) {
 					ret = pair.first->DeleteBoard(resID);
 					if (ret != SUCCESS_X) {
@@ -520,7 +516,6 @@ namespace xbrother {
 		}
 
 		int CollectApp::GetTaskCommand(const ResourceID* request, GetTaskCommandResp* response) {
-			//伍志锡：接口未定义，暂不实现
 			return 0;
 		}
 
@@ -554,7 +549,7 @@ namespace xbrother {
 			for (auto & spot : values) {
 				//只提取需要的测点值
 				if (needSpots.find(spot.resource_id) != needSpots.end()) {
-					board::SpotValue * sv = response->add_spots();
+					collect::SpotValue * sv = response->add_spots();
 					ret = SpotValue_Agent2Proto(spot, sv);
 					if (ret != SUCCESS_X) {
 						Error("SpotValue_Agent2Proto failed:{}", getErrMsg(ret));
@@ -596,7 +591,7 @@ namespace xbrother {
 			for (auto & spot : values) {
 				//只提取需要的测点值
 				if (needSpots.find(spot.resource_id) != needSpots.end()) {
-					board::SpotValueKE * sv = response->add_spots();
+					collect::SpotValueKE * sv = response->add_spots();
 					ret = SpotValue_Agent2Proto(spot, sv);
 					if (ret != SUCCESS_X) {
 						Error("SpotValue_Agent2Proto failed:{}", getErrMsg(ret));
@@ -627,7 +622,6 @@ namespace xbrother {
 			//调用Agent接口
 			const bool & is_collect = request->is_collect();
 			for (auto & pair : agentToResIDs) {
-				//有批量接口，点赞！
 				if (is_collect) { //只修改采集状态
 					ret = pair.first->StartBoardCollect(pair.second);
 				} else { //只修改采集状态
@@ -663,7 +657,7 @@ namespace xbrother {
 				return AGENT_BOARD_ERROR;
 			}
 
-			//调用Agent接口，已被variant折腾疯了！
+			//调用Agent接口
 			int ret = 0;
 			if (request->has_int64value()) {
 				ret = agent->Control(boardID, spotID, request->int64value());
@@ -702,9 +696,7 @@ namespace xbrother {
 			//调用Agent接口
 			bool flag = false;
 			for (auto & pair : agentToResIDs) {
-				//Agent接口设计没考虑批量接口，故只能循环，你懂的！
 				for (auto & resID : pair.second) {
-					//此处可优化为调用CMDB批量接口，时间紧任务重，老板每天除了看日报还要看git提交代码，你敢想？
 					ret = updateBoard(resID, pair.first);
 					if (ret == RESOURCE_GET_ERROR) { //获取CMDB信息失败，重试
 #ifdef LIBGO
@@ -778,7 +770,6 @@ namespace xbrother {
 		}
 
 		int CollectApp::PostDriverSetting(const PostDriverSettingReq* request, PostDriverSettingResp* response) {
-			//伍志锡：接口未定义，暂不实现
 			return 0;
 		}
 
@@ -793,7 +784,7 @@ namespace xbrother {
 			//调用Agent接口
 			int ret = 0;
 			bool is_collect = false;
-			if (request->status() == 1) {//魔鬼数字，先照搬，一个月就要搞定采集重构，你懂的！
+			if (request->status() == 1) {
 				std::string res;
 				ret = agent->AdvanceRPC(resID, "setdebug", request->commands(), res);
 				if (ret != SUCCESS_X) {
@@ -819,7 +810,6 @@ namespace xbrother {
 		}
 
 		int CollectApp::GetDriverDebug(const ResourceDebugID* request, GetDriverDebugResp* response) {
-			//伍志锡：接口未定义，暂不实现
 			return 0;
 
 			/*
@@ -893,7 +883,6 @@ namespace xbrother {
 		}
 
 		int CollectApp::GetConfigUI(const Empty* request, CommonMsg* response) {
-			//伍志锡：需要前后端协同调整，第一阶段暂不实现
 			return 0;
 
 			/*
@@ -1000,7 +989,7 @@ namespace xbrother {
 			//调用Agent接口
 			svs.reserve(ids.size());
 			for (auto & pair : agentToResIDs) {
-				//svs预申请内存空间，供各个Agent共享
+				//svs预申请内存空间，供各个Agent共享，减少内存
 				//Agent实现GetValue时只可往svs中push_back数据
 				ret = pair.first->GetValue(pair.second, svs);
 				if (ret != SUCCESS_X) {
@@ -1016,9 +1005,8 @@ namespace xbrother {
 		int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem> &board) {
 			//构建设备信息BoardInfo
 			BoardInfo boardInfo;
-			std::string board_agent_name;
 			AgentConf * conf;
-			int ret = constructBoardInfo(board, boardInfo, board_agent_name, conf);
+			int ret = constructBoardInfo(board, boardInfo, conf);
 			if (ret != SUCCESS_X) {
 				Error("constructBoardInfo failed");
 				return ret;
@@ -1026,37 +1014,37 @@ namespace xbrother {
 
 			//如果采集代理未创建，则创建采集代理并初始化，否则返回创建过的采集代理
 			bool newFlag = false;
-			std::shared_ptr<Agent> agent = createAgent(board_agent_name, newFlag);
+			std::shared_ptr<Agent> agent = createAgent(conf->name, newFlag);
 			if (agent == nullptr) {
-				Error("createAgent agentName:{} return null", board_agent_name);
+				Error("createAgent agentName:{} return null", conf->name);
 				return AGENT_CREATE_ERROR;
 			}
 			if (newFlag) {//新创建采集代理初始化
-				ret = initAgent(conf->path, board_agent_name, agent);
+				ret = initAgent(agent, conf);
 				if (ret != SUCCESS_X) {
-					Error("initAgent path:{} agentName:{} failed:{}", 
-							conf->path, board_agent_name, getErrMsg(ret));
+					Error("initAgent path:{} agentName:{} failed:{}",
+							conf->path, conf->name, getErrMsg(ret));
 					return ret;
 				}
 				Info("initAgent path:{} agentName:{} success",
-						conf->path, board_agent_name);
+						conf->path, conf->name);
 			}
 
 			//管理采集代理
 			nameToAgentLock_.lock();
-			nameToAgent_[board_agent_name] = agent;
-			agentToName_[agent] = board_agent_name;
+			nameToAgent_[conf->name] = agent;
+			agentToName_[agent] = conf->name;
 			nameToAgentLock_.unlock();
 
 			//采集代理添加设备并自动启动采集
 			ret = agent->AddBoard(boardInfo);
 			if (ret != SUCCESS_X) {
 				Error("AddBoard agentName:{} board:{} failed:{}", 
-						board_agent_name, boardInfo.resource_id, getErrMsg(ret));
+						conf->name, boardInfo.resource_id, getErrMsg(ret));
 				return ret;
 			}
 			Info("AddBoard agentName:{} board:{} success",
-					board_agent_name, boardInfo.resource_id);
+					conf->name, boardInfo.resource_id);
 
 			//构建测点与采集代理映射关系
 #ifdef LIBGO
@@ -1069,7 +1057,7 @@ namespace xbrother {
 				resToAgent_[boardInfo.resource_id] = agent;
 			} else if (it->second != agent) {//不允许同一设备加载到多个采集代理
 				Error("AddBoard board:{} to agentName:{} but added to agentName:{} before",
-						boardInfo.resource_id, board_agent_name, findNameByAgent(it->second));
+						boardInfo.resource_id, conf->name, findNameByAgent(it->second));
 				return AGENT_CROSS_COLLECT_ERROR;
 			}
 
@@ -1103,9 +1091,8 @@ namespace xbrother {
 
 			//构建BoardInfo
 			BoardInfo boardInfo;
-			std::string board_agent_name;
 			AgentConf * conf;
-			ret = constructBoardInfo(bi, boardInfo, board_agent_name, conf);
+			ret = constructBoardInfo(bi, boardInfo, conf);
 			if (ret != SUCCESS_X) {
 				Error("constructBoardInfo failed");
 				return ret;
@@ -1123,7 +1110,7 @@ namespace xbrother {
 			return ret;
 		}
 
-		int CollectApp::constructBoardInfo(const std::shared_ptr<resource::IBoardItem> &boardIn, BoardInfo &boardOut, std::string &agentName, AgentConf * &conf) {
+		int CollectApp::constructBoardInfo(const std::shared_ptr<resource::IBoardItem> &boardIn, BoardInfo &boardOut, AgentConf * &conf) {
 			//从CMDB获取的设备配置信息转成Agent内部结构
 			int ret = resource::BoardItemToBoardInfo(boardIn, boardOut);
 			if (ret != SUCCESS_X) {
@@ -1132,6 +1119,7 @@ namespace xbrother {
 			}
 
 			//根据协议类型确定采集代理名称
+			std::string agentName;
 			ret = pluginMgr_->GetAgentName(boardOut.protocol, agentName);
 			if (ret != SUCCESS_X) {
 				Error("GetAgentName protocol:{} failed:{}", boardOut.protocol, getErrMsg(ret));
@@ -1145,7 +1133,6 @@ namespace xbrother {
 				return NOT_EXIST_ERROR;
 			}
 
-			//补全字段，driver字段无法从CMDB获取，尴尬！
 			boardOut.driver = conf->plugin;
 			return SUCCESS_X;
 		}
@@ -1176,28 +1163,28 @@ namespace xbrother {
 			}
 		}
 
-		int CollectApp::initAgent(const std::string &path, const std::string &agentName, const std::shared_ptr<Agent> &agent) {
+		int CollectApp::initAgent(const std::shared_ptr<Agent> &agent, const AgentConf * conf) {
 			//创建数据中转站并初始化
-			IPlatform * pl;
-			if (path == "local") {
-				DataTransitLocal * dt = DataTransitLocal::Instance();
+			ISouthPlatform * pl;
+			if (conf->path == "local") {
+				SouthDataTransitLocal * dt = SouthDataTransitLocal::Instance();
 				dt->Init(this, &(cfg_->datatransit));
 				pl = dt;
-			} else if (path == "remote") {
-				DataTransitRemote * dt = DataTransitRemote::Instance();
+			} else if (conf->path == "remote") {
+				SouthDataTransitRemote * dt = SouthDataTransitRemote::Instance();
 				dt->Init(this, &(cfg_->datatransit));
 				pl = dt;
 			} else {
-				Error("create path:{} datatransit failed:path is not local or remote", path);
+				Error("create path:{} datatransit failed:path is not local or remote", conf->path);
 				return PARAMS_ERROR;
 			}
 
 			//初始化采集代理
 			int ret = agent->InitDrv(pl);
 			if (ret != SUCCESS_X) {
-				Error("InitDrv agentName:{} failed:{}", agentName, getErrMsg(ret));
+				Error("InitDrv agentName:{} failed:{}", conf->name, getErrMsg(ret));
 			} else {
-				Info("InitDrv agentName:{} success", agentName);
+				Info("InitDrv agentName:{} success", conf->name);
 			}
 			return ret;
 		}

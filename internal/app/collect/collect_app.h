@@ -12,7 +12,7 @@
 #include "internal/app/collect/agent_plugin_manager.h"
 
 #include "internal/app/app.h"
-#include "internal/pkg/proto/board.grpc.pb.h"
+#include "internal/pkg/proto/collect/collect.grpc.pb.h"
 #include "internal/pkg/config/collectconf.h"
 #include "internal/pkg/broker/broker.h"
 
@@ -22,38 +22,38 @@ using grpc::Server;
 using grpc::ServerContext;
 using grpc::Status;
 using google::protobuf::Empty;
-using board::Board;
-using board::ResourceID;
-using board::ResourceIDs;
-using board::TestResp;
-using board::ResourceDebugID;
-using board::GetValueResp;
-using board::GetValueKEResp;
-using board::GetDebugResp;
-using board::GetSpotResp;
-using board::GetStatusResp;
-using board::TaskInfo;
-using board::GetTaskExportReq;
-using board::GetTaskExportResp;
-using board::GetTaskCommandResp;
-using board::PostValueReq;
-using board::PostValueResp;
-using board::PostValueKEResp;
-using board::PostStatusReq;
-using board::PostControlReq;
-using board::PostDriverSettingReq;
-using board::PostDriverSettingResp;
-using board::PostDriverDebugReq;
-using board::GetDriverDebugResp;
-using board::PostDevicePrivateReq;
-using board::CommonMsg;
-using board::PushValueReq;
-using board::PullValueResp;
+using collect::Collect;
+using common::ResourceID;
+using common::ResourceIDs;
+using collect::TestResp;
+using collect::ResourceDebugID;
+using collect::GetValueResp;
+using collect::GetValueKEResp;
+using collect::GetDebugResp;
+using collect::GetSpotResp;
+using collect::GetStatusResp;
+using collect::TaskInfo;
+using collect::GetTaskExportReq;
+using collect::GetTaskExportResp;
+using collect::GetTaskCommandResp;
+using collect::PostValueReq;
+using collect::PostValueResp;
+using collect::PostValueKEResp;
+using collect::PostStatusReq;
+using common::PostControlReq;
+using collect::PostDriverSettingReq;
+using collect::PostDriverSettingResp;
+using collect::PostDriverDebugReq;
+using collect::GetDriverDebugResp;
+using collect::PostDevicePrivateReq;
+using common::CommonMsg;
+using collect::PushValueReq;
+using common::PullValueResp;
 
 namespace xbrother {
 	namespace xboard {
 
-		class CollectApp : public IApp, public IPlatform {
+		class CollectApp : public IApp, public ISouthPlatform {
 			public:
 				CollectApp();
 
@@ -76,6 +76,7 @@ namespace xbrother {
 				bool PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) override;
 
 			public:
+				//采集服务接口实现
 				int GetTest(const ResourceID* request, TestResp* response);
 				int GetValue(const ResourceID* request, GetValueResp* response);
 				int GetValueKE(const ResourceID* request, GetValueKEResp* response);
@@ -113,7 +114,7 @@ namespace xbrother {
 				std::shared_ptr<Agent> createAgent(const std::string &agentName, bool &newFlag);
 
 				//初始化采集代理
-				int initAgent(const std::string &path, const std::string &agentName, const std::shared_ptr<Agent> &agent);
+				int initAgent(const std::shared_ptr<Agent> &agent, const AgentConf * conf);
 
 				//根据测点ID定位采集代理
 				std::shared_ptr<Agent> findAgentByResourceID(const std::string &resourceID);

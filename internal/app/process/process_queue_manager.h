@@ -40,7 +40,7 @@ namespace xbrother {
 #ifdef LIBGO
 				co_mutex nameToQueuesLock_;																//映射互斥锁
 #else
-				std::mutex nameToQueuesLock_;																//映射互斥锁
+				std::mutex nameToQueuesLock_;															//映射互斥锁
 #endif
 		};
 

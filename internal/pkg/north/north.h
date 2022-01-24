@@ -1,0 +1,87 @@
+#pragma once
+
+#include "pkg/boarddef/board_info.h"
+#include "pkg/boarddef/platform.h"
+
+#include "internal/pkg/proto/north/north.pb.h"
+
+using north::XnorthOption;
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+	//初始化北向代理，加载动态库会调用一次
+	//--pl北向平台提供回调接口给北向代理
+	int InitNorth(INorthPlatform * pl);
+
+	//释放北向代理，在卸载动态库前调用一次，释放所有对象和线程资源
+	int FreeNorth();
+
+	//添加北向代理选项完成后，自动启动推送
+	//--option北向代理选项
+	int AddOption(const XnorthOption &option);
+
+	//更新北向代理选项
+	//--option北向代理选项
+	int UpdateOption(const XnorthOption &option);
+
+	//删除北向代理选项
+	//--option北向代理选项
+	int DeleteOption(const XnorthOption &option);
+
+	//web更新北向点表时，平台调用该接口，通知北向代理刷新点表信息
+	int UpdateTemplate();
+
+	//获取web界面添加北向代理时所需的通讯参数和协议参数等渲染信息
+	//每个动态库支持多种协议，接口只返回请求协议类型的参数
+	//--protocol协议类型
+	//--params以json格式返回参数信息
+	int GetConfigUI(const std::string &protocol, std::string &params);
+
+	//推送测点数据
+	//--boardInfo设备信息
+	//--spotValue测点数据
+	int PushValue(const SpotValue &boardInfo, const std::vector<SpotValue> &spotValue);
+
+	//推送告警数据
+	//--alarm告警信息
+	//int PushAlarm(const Alarm &alarm);
+
+	//推送配置数据
+	//--resource设备信息
+	//int PushResource(const BoardInfo &resource);
+
+	//启动北向推送，只修改北向连接的状态
+	//--option北向代理选项
+	int StartOption(const XnorthOption &option);
+
+	//停止北向推送，只修改北向连接的状态
+	//--option北向代理选项
+	int StopOption(const XnorthOption &option);
+
+	//测试连接
+	//--option北向代理选项
+	//--error_codes返回测试结果错误码
+	int TestConnection(const XnorthOption &option, std::vector<int> &error_codes);
+
+	//调试连接
+	//--option北向代理选项
+	//--logs日志信息（json格式、调试信息）
+	int DebugConnection(const XnorthOption &option, std::string &logs);
+
+	//高级操作，调试类接口及动态库私有配置接口，调用不频繁，模拟RPC方式实现，比如数据抓包
+	//--option北向代理选项
+	//--url新增功能就在此描述接口功能：
+	//		capture/status	抓包状态
+	//		capture/start	启动抓包
+	//		capture/stop	停止抓包
+	//--params不同功能不同格式的字符串参数
+	//--result不同功能不同格式的字符串返回结果
+	int AdvanceRPC(const XnorthOption &option, const std::string &url, const std::string &params, std::string &result);
+
+#ifdef __cplusplus
+}
+#endif
+

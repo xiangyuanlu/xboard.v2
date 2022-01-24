@@ -1,10 +1,6 @@
 #include <unordered_map>
 
-#ifdef CAKE_INCLUDE_ERROR_CODE
-#include "error_code.h"
-#else
 #include "pkg/error/error_code.h"
-#endif
 
 const std::unordered_map<int, std::string> kErrorMessage = {
 	{SUCCESS_X, "success"},
@@ -13,6 +9,7 @@ const std::unordered_map<int, std::string> kErrorMessage = {
 	{FORMAT_ERROR, "formt error"},
 	{MEMORY_FULL_ERROR, "memory is full"},
 	{PROTOBUF_SERIAL_ERROR, "protobuf serialize error"},
+	{PROTOBUF_PARSE_ERROR, "protobuf parse error"},
 	{APP_START_ERROR, "app is not started normally"},
 	{AGENT_ERROR, "agent error"},
 	{AGENT_BOARD_ERROR, "device not load or load failed"},
@@ -43,9 +40,14 @@ const std::unordered_map<int, std::string> kErrorMessage = {
 	{PLUGIN_INIT_ERROR, "plugin init error"},
 	{CMDB_VISIT_ERROR, "cmdb visit error"},
 	{GRPC_BINDSTART_ERROR, "grpc bind and start error"},
-	{THREAD_CREATE_ERROR, "thread create error"},
-	{GRAPH_CIRCLE_ERROR, "graph has circle"}
+	{THREAD_CREATE_ERROR, "create thread error"},
+	{GRAPH_CIRCLE_ERROR, "graph has circle"},
+	{DB_INIT_ERROR, "db init error"},
+	{MDBX_OP_ERROR, "mdbx operate error"},
+	{DIR_CREATE_ERROR, "create directory error"},
+	{NORTH_CREATE_ERROR, "create north error"}
 };
+
 
 std::string getErrMsg(int err) {
 	auto it = kErrorMessage.find(err);
@@ -54,3 +56,4 @@ std::string getErrMsg(int err) {
 	}
 	return it->second;
 }
+

@@ -122,9 +122,19 @@ namespace xbrother {
 				return NOT_EXIST_ERROR;
 			}
 
-			//初始化并加载采集代理插件，传入插件路径及插件配置
-			plugin = std::make_shared<SoAgentPlugin>(plugin_path_, conf);
-			int ret = plugin->Load();
+			//根据访问途径不同，选取不同的采集代理插件
+			int ret = 0;
+			if (conf->path == "local") {
+				plugin = std::make_shared<SoAgentPlugin>(plugin_path_, conf);
+			//} else if (conf->path == "remote") {
+			//	plugin = std::make_shared<RpcAgentPlugin>(plugin_path_, conf);
+			} else {
+				Error("agent plugin conf path:{} is not supported", conf->path);
+				return PARAMS_ERROR;
+			}
+
+			//加载采集代理插件
+			ret = plugin->Load();
 			if (ret != SUCCESS_X) {
 				Error("Load plugin pluginPath:{} agentName:{} failed:{}",
 						plugin_path_, agentName, getErrMsg(ret));

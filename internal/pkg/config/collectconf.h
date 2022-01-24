@@ -4,6 +4,8 @@
 
 #include "third_party/xpack/json.h"
 
+#include "internal/pkg/config/datatransitconf.h"
+
 namespace xbrother {
 
 	//产品及版本配置
@@ -57,35 +59,6 @@ namespace xbrother {
 		CoroutineConf coroutine;		//协程配置（线程数）
 
 		XPACK(O(agents,template_path,protocol_path,plugin_path,virtual_path,failQueue,coroutine));
-	};
-
-	//回调形式数据中转站配置
-	struct LocalConf {
-		int capacity;					//channel队列长度
-
-		XPACK(O(capacity));
-	};
-
-	//rpc形式数据中转站配置
-	struct RemoteConf {
-		std::string ip;					//rpc服务器IP
-		int port;						//rpc服务器端口
-		int maxConnection;				//rpc连接池最大连接数
-		int maxIdleConnection;			//rpc连接池最大空闲连接数
-		int reserveConnection;			//rpc连接池预创建连接数
-		int getConnectionTimeout;		//获取连接超时（毫秒）
-		bool checkAliveOnGet;			//获取连接检查连接有效性
-		bool checkAliveOnPut;			//归还连接检查连接有效性
-
-		XPACK(O(ip,port,maxConnection,maxIdleConnection,reserveConnection,getConnectionTimeout,checkAliveOnGet,checkAliveOnPut));
-	};
-
-	//数据中转站配置
-	struct DataTransitConf {
-		LocalConf local;
-		RemoteConf remote;
-
-		XPACK(O(local,remote));
 	};
 
 	//下游处理器队列配置

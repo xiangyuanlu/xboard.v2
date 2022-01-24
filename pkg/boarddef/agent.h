@@ -15,7 +15,7 @@ extern "C"
 
 	//初始化采集驱动，加载动态库会调用一次
 	//--IPlateform平台提供回调接口
-	int InitDrv(IPlatform *pl);
+	int InitDrv(ISouthPlatform *pl);
 
 	//释放驱动，在卸载动态库前调用一次，施放所有对象和线程资源
 	int FreeDrv();
