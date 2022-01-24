@@ -1,5 +1,14 @@
 (1)Transfer 缺少接口 MATCH(const std::string & param) UpdateParam(const std::string & param);
 (2) Transfer.cc CreateTransfer(const std::string& param),解析参数部分应该放到具体的UDP TCP COM TRANSFER 里面
 (3) AgentManager参数匹配方式会导致 同一个COM口不同的timeout的TRANSFER在2个不同的Agent下。
+(4) Agent接口存在问题 
+int Control(const std::string &board_id, const std::string &spot_id,
+				const std::variant<int64_t, double, std::string> &value);
+
+平台是感知不到要下发的数据类型的。
+
+假如一个测点是UINT8,前端给平台 "8"这个字符串，平台无法感知到这个”8“ 是个uint8 =8
 
 
+
+ 
