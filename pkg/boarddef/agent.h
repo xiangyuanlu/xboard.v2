@@ -70,21 +70,19 @@ extern "C"
 	//--error_codes返回list最多2个错误码，第一个是连接操作结果，第二个是收发包结果
 	int TestConnection(const std::string &board_id, std::vector<int> &error_codes);
 
-	//调试连接（需平台实现：前端第一次调用时没有debug_id，平台生成id）
-	//--board_id板卡ID
-	//--debug_id调试ID
-	//--logs日志信息（json格式、调试信息）
-	int DebugConnection(const std::string &board_id, const std::string &debug_id, std::string &logs);
-
 	//高级操作，调试类接口及动态库私有配置接口，调用不频繁，模拟RPC方式实现，比如数据抓包
 	//--board_id板卡ID
 	//--url新增功能就在此描述接口功能：
 	//		capture/status	抓包状态
 	//		capture/start	启动抓包
 	//		capture/stop	停止抓包
+	//		board/commands	获取命令测点信息
+	//		debug/start	启动调试
+	//		debug/stop	停止调试
+	//		debug/info	获取调试信息
 	//--params不同功能不同格式的字符串参数
 	//--result不同功能不同格式的字符串返回结果
-	int AdvanceRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result);
+	int AdvancedRPC(const std::string &url, const std::string &request, std::string &response);
 
 	//调试驱动（一组接口实现）
 	// int DebugTemplate(const std::string &template_id);
