@@ -2,8 +2,6 @@
 
 #include <memory>
 
-#include "internal/pkg/config/agentsconf.h"
-
 #include "internal/app/collect/agent_impl.h"
 
 namespace xbrother {

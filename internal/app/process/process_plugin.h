@@ -1,6 +1,5 @@
 #pragma once
 
-#include <string>
 #include <memory>
 
 #include "internal/app/process/process_impl.h"

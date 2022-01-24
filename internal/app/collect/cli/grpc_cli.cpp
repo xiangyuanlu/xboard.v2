@@ -9,26 +9,26 @@
 using grpc::ClientContext;
 using grpc::Status;
 using google::protobuf::Empty;
-using board::PushValueReq;
-using board::ResourceIDs;
-using board::PullValueResp;
+using collect::PushValueReq;
+using common::ResourceIDs;
+using common::PullValueResp;
 
 namespace xbrother {
 	namespace xboard {
 
-		GrpcCli::GrpcCli() {
+		CollectGrpcCli::CollectGrpcCli() {
 		}
 
-		GrpcCli::GrpcCli(const std::string &ip, const int port) {
+		CollectGrpcCli::CollectGrpcCli(const std::string &ip, const int port) {
 			std::string target = ip + ":" + std::to_string(port);
 			channel_ = grpc::CreateChannel(target, grpc::InsecureChannelCredentials());
-			stub_ = Board::NewStub(channel_);
+			stub_ = Collect::NewStub(channel_);
 		}
 
-		GrpcCli::~GrpcCli() {
+		CollectGrpcCli::~CollectGrpcCli() {
 		}
 
-		int GrpcCli::PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) {
+		int CollectGrpcCli::PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) {
 			//构造请求参数
 			PushValueReq request;
 			int ret = SpotValue_Agent2Proto(bv, request.mutable_board());
@@ -50,7 +50,7 @@ namespace xbrother {
 			}
 		}
 
-		int GrpcCli::PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) {
+		int CollectGrpcCli::PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) {
 			//构造请求参数
 			ResourceIDs request;
 			for (auto & id : ids) {
@@ -78,7 +78,7 @@ namespace xbrother {
 			}
 		}
 
-		bool GrpcCli::IsAlive() {
+		bool CollectGrpcCli::IsAlive() {
 			//获取状态时如果channel是idle不去连接
 			if (channel_->GetState(false) == GRPC_CHANNEL_SHUTDOWN) {
 				return false;

@@ -9,7 +9,7 @@
 #endif
 
 //平台提供给Agent的回调接口
-class IPlatform {
+class ISouthPlatform {
   public:
   // Agent推送数据给平台
   virtual bool PushValue(const SpotValue &boardInfo, const std::vector<SpotValue> &spotsValue) = 0;
@@ -19,4 +19,11 @@ class IPlatform {
   virtual bool PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) = 0;
 
   // virtual bool PushAlarm(const Alarm &alarm) = 0;
+};
+
+class INorthPlatform {
+	public:
+		virtual int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) = 0;
+		virtual int Control(const std::string &board_id, const std::string &spot_id,
+				const std::variant<int64_t, double, std::string> &value) = 0;
 };

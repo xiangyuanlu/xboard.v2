@@ -85,19 +85,19 @@ namespace xbrother {
 				return NOT_EXIST_ERROR;
 			}
 
-			//初始化并加载处理器插件，传入插件路径及插件配置
+			//根据访问途径不同，选取不同的处理器插件
 			int ret = 0;
 			if (conf->path == "local") {
 				plugin = std::make_shared<SoProcessPlugin>(plugin_path_, conf);
-				ret = plugin->Load();
 			//} else if (conf->path == "remote") {
 			//	plugin = std::make_shared<RpcProcessPlugin>(plugin_path_, conf);
-			//	ret = plugin->Load();
 			} else {
 				Error("process plugin conf path:{} is not supported", conf->path);
 				return PARAMS_ERROR;
 			}
 
+			//加载处理器插件
+			ret = plugin->Load();
 			if (ret != SUCCESS_X) {
 				Error("Load plugin pluginPath:{} processorName:{} failed:{}",
 						plugin_path_, processorName, getErrMsg(ret));

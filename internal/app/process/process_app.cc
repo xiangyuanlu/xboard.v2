@@ -199,7 +199,7 @@ namespace xbrother {
 				//创建处理器
 				std::shared_ptr<Processor> processor = std::make_shared<Processor>();
 				ret = pluginMgr_->CreateProcessor(conf.name, processor);
-				if (ret != SUCCESS_X || !processor) {
+				if (ret != SUCCESS_X) {
 					Error("CreateProcessor processorName:{} failed:{}", conf.name, getErrMsg(ret));
 					return ret;
 				}
