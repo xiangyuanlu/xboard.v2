@@ -22,33 +22,33 @@ using grpc::Server;
 using grpc::ServerContext;
 using grpc::Status;
 using google::protobuf::Empty;
-using collect::Collect;
-using common::ResourceID;
-using common::ResourceIDs;
-using collect::TestResp;
-using collect::ResourceDebugID;
-using collect::GetValueResp;
-using collect::GetValueKEResp;
-using collect::GetDebugResp;
-using collect::GetSpotResp;
-using collect::GetStatusResp;
-using collect::TaskInfo;
-using collect::GetTaskExportReq;
-using collect::GetTaskExportResp;
-using collect::GetTaskCommandResp;
-using collect::PostValueReq;
-using collect::PostValueResp;
-using collect::PostValueKEResp;
-using collect::PostStatusReq;
-using common::PostControlReq;
-using collect::PostDriverSettingReq;
-using collect::PostDriverSettingResp;
-using collect::PostDriverDebugReq;
-using collect::GetDriverDebugResp;
-using collect::PostDevicePrivateReq;
-using common::CommonMsg;
-using collect::PushValueReq;
-using common::PullValueResp;
+using internal::pkg::proto::common::ResourceID;
+using internal::pkg::proto::common::ResourceIDs;
+using internal::pkg::proto::common::PostControlReq;
+using internal::pkg::proto::common::CommonMsg;
+using internal::pkg::proto::common::PullValueResp;
+using internal::pkg::proto::collect::Collect;
+using internal::pkg::proto::collect::TestResp;
+using internal::pkg::proto::collect::ResourceDebugID;
+using internal::pkg::proto::collect::GetValueResp;
+using internal::pkg::proto::collect::GetValueKEResp;
+using internal::pkg::proto::collect::GetDebugResp;
+using internal::pkg::proto::collect::GetSpotResp;
+using internal::pkg::proto::collect::GetStatusResp;
+using internal::pkg::proto::collect::TaskInfo;
+using internal::pkg::proto::collect::GetTaskExportReq;
+using internal::pkg::proto::collect::GetTaskExportResp;
+using internal::pkg::proto::collect::GetTaskCommandResp;
+using internal::pkg::proto::collect::PostValueReq;
+using internal::pkg::proto::collect::PostValueResp;
+using internal::pkg::proto::collect::PostValueKEResp;
+using internal::pkg::proto::collect::PostStatusReq;
+using internal::pkg::proto::collect::PostDriverSettingReq;
+using internal::pkg::proto::collect::PostDriverSettingResp;
+using internal::pkg::proto::collect::PostDriverDebugReq;
+using internal::pkg::proto::collect::GetDriverDebugResp;
+using internal::pkg::proto::collect::PostDevicePrivateReq;
+using internal::pkg::proto::collect::PushValueReq;
 
 namespace xbrother {
 	namespace xboard {
@@ -108,7 +108,7 @@ namespace xbrother {
 				int updateBoard(const std::string &resID, std::shared_ptr<Agent> agent = nullptr);
 
 				//从IBoardItem构建出完整的Agent内部结构BoardInfo，并返回采集代理名
-				int constructBoardInfo(const std::shared_ptr<resource::IBoardItem> &boardIn, BoardInfo &boardOut, std::string &agentName, AgentConf * &conf);
+				int constructBoardInfo(const std::shared_ptr<resource::IBoardItem> &boardIn, BoardInfo &boardOut, AgentConf *&conf);
 
 				//返回已创建的采集代理或者创建采集代理
 				std::shared_ptr<Agent> createAgent(const std::string &agentName, bool &newFlag);

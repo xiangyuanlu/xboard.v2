@@ -89,7 +89,7 @@ namespace xbrother {
 			return GetValue_Handle_(ids, values);
 		}
 
-		int Agent::Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
+		int Agent::Control(const std::string &board_id, const std::string &spot_id, const std::string &value) {
 			if (!Control_Handle_) {
 				return NOT_EXIST_ERROR;
 			}

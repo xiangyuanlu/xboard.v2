@@ -9,9 +9,9 @@
 using grpc::ClientContext;
 using grpc::Status;
 using google::protobuf::Empty;
-using north::PushValueReq;
-using north::ResourceIDs;
-using north::PullValueResp;
+using internal::pkg::proto::north::PushValueReq;
+using internal::pkg::proto::north::ResourceIDs;
+using internal::pkg::proto::north::PullValueResp;
 
 namespace xbrother {
 	namespace xboard {
@@ -56,8 +56,7 @@ namespace xbrother {
 			}
 		}
 
-		int NorthGrpcCli::Control(const std::string &board_id, const std::string &spot_id,
-				const std::variant<int64_t, double, std::string> &value) {
+		int NorthGrpcCli::Control(const std::string &board_id, const std::string &spot_id, const std::string &value) {
 
 		}
 

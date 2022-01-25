@@ -1,15 +1,15 @@
 syntax = "proto3";
 
-package north;
+package internal.pkg.proto.north;
 
 import "google/protobuf/empty.proto";
-import "common.proto";
+import "internal/pkg/proto/common/common.proto";
 
 service North {
 	rpc GetXnorthList(google.protobuf.Empty) returns (XnorthConfigList){}
 	rpc PostXnorth(XnorthConfig) returns (XnorthConfig){}
-	rpc GetValue(common.ResourceIDs) returns (common.PullValueResp){}
-	rpc Control(common.PostControlReq) returns (google.protobuf.Empty){}
+	rpc GetValue(internal.pkg.proto.common.ResourceIDs) returns (internal.pkg.proto.common.PullValueResp){}
+	rpc Control(internal.pkg.proto.common.PostControlReq) returns (google.protobuf.Empty){}
 }
 
 //GetXnorthList 结果

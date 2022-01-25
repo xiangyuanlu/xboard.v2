@@ -9,9 +9,9 @@
 using grpc::ClientContext;
 using grpc::Status;
 using google::protobuf::Empty;
-using collect::PushValueReq;
-using common::ResourceIDs;
-using common::PullValueResp;
+using internal::pkg::proto::collect::PushValueReq;
+using internal::pkg::proto::common::ResourceIDs;
+using internal::pkg::proto::common::PullValueResp;
 
 namespace xbrother {
 	namespace xboard {
@@ -31,11 +31,9 @@ namespace xbrother {
 		int CollectGrpcCli::PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) {
 			//构造请求参数
 			PushValueReq request;
-			int ret = SpotValue_Agent2Proto(bv, request.mutable_board());
-			if (ret != SUCCESS_X) return ret;
+			SpotValue_Agent2Proto(bv, request.mutable_board());
 			for (auto & value : svs) {
-				int ret = SpotValue_Agent2Proto(value, request.add_spots());
-				if (ret != SUCCESS_X) return ret;
+				SpotValue_Agent2Proto(value, request.add_spots());
 			}
 
 			//发送rpc请求
@@ -63,12 +61,10 @@ namespace xbrother {
 			Status status = stub_->PullValue(&context, request, &response);
 			if (status.ok()) {
 				//转成Agent内部结构
-				int ret = 0;
 				int size = response.spots_size();
 				svs.resize(size);
 				for (int i = 0; i < size; ++i) {
-					ret = SpotValue_Proto2Agent(response.spots(i), &svs[i]);
-					if (ret != SUCCESS_X) return ret;
+					SpotValue_Proto2Agent(response.spots(i), &svs[i]);
 				}
 
 				return SUCCESS_X;
