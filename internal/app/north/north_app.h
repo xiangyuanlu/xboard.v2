@@ -1,67 +1,91 @@
 #pragma once
 
-#include <string>
-#include <unordered_map>
-#include <mutex>
-#include <memory>
+#include "internal/app/north/north_impl.h"
+#include "internal/app/north/north_plugin_mananger.h"
+#include "internal/app/north/north_db_mananger.h"
 
-#include "north.h"
 #include "internal/app/app.h"
-#include "internal/appmgr/appmgr.h"
+#include "internal/pkg/proto/north/north.grpc.pb.h"
+#include "internal/pkg/config/northconf.h"
+#include "internal/pkg/broker/broker.h"
+
+using google::protobuf::Empty;
+using north::XnorthConfigList;
+using north::XnorthConfig;
+using common::ResourceIDs;
+using common::PullValueResp;
+using common::PostControlReq;
 
 namespace xbrother {
-namespace xboard {
+	namespace xboard {
 
-typedef INorth *(*NORTH_CREATE_FUNC)();
+		class NorthApp : public IApp, public INorthPlatform {
+			public:
+				NorthApp();
 
-typedef std::string (*NORTH_VER_FUNC)();
+				~NorthApp() override;
 
-const char *NORTH_APP_NAME = "north";
+				static NorthApp * GetInstance();
 
-class NorthApp : public IApp, public xbrother::publisher::IPublisher, public IUpdateValue {
-  public:
-    NorthApp();
+				int Init(IAppContext * cfg) override;
 
-    ~NorthApp() override;
+				int Start() override;
 
-    bool Init(IAppContext * context);
+				int Stop() override;
 
-    bool Start() override;
+				std::string GetName() override;
 
-    bool Stop() override;
+				std::string GetVersion() override;
 
-    bool PublishData(const xbrother::publisher::IBoardInfo *board,
-      const std::vector <std::shared_ptr<xbrother::publisher::ISpotInfo>> &spots) override;
+				int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override;
 
-    std::string GetName() override;
+				int Control(const std::string &board_id, const std::string &spot_id,
+						const std::variant<int64_t, double, std::string> &value) override;
 
-    std::string GetVersion() override;
+			public:
+				int GetXnorthList(const Empty* request, XnorthConfigList* response);
+				int PostXnorth(const XnorthConfig* request, XnorthConfig* response);
+				int GetValue(const ResourceIDs* request, PullValueResp* response);
+				int Control(const PostControlReq* request, Empty* response);
 
-    bool Update(const std::string &resource_id, const std::string &value) override;
+			private:
+				//创建所有的北向代理
+				int createNorths();
 
-  protected:
-    bool load_so();
+				//释放所有的北向代理
+				int destroyNorths();
 
-    bool unload_so();
+				//返回已创建的北向代理或者创建北向代理
+				int createNorthIfNotExist(const std::string &protocol, std::shared_ptr<North> &north);
 
-    bool start_app();
+				//初始化北向代理
+				int initNorth(const std::shared_ptr<North> &north, const NorthConf * conf);
 
-    bool stop_app();
+				//根据北向代理名定位北向代理
+				std::shared_ptr<North> NorthApp::findNorthByName(const std::string &northName);
 
-    bool read_config();
+				//根据北向代理名设置北向代理
+				void setNorthByName(const std::string &northName, const std::shared_ptr<North> &north);
 
-  private:
+			private:
+				static NorthApp * g_pNorthApp;											//北向服务单例
+				std::atomic<bool> isStarted;											//服务启动标志
+				std::shared_ptr<NorthConf> cfg_;										//服务配置
+				std::shared_ptr<NorthPluginManager> pluginMgr_;							//北向插件管理器
+				std::shared_ptr<NorthDBManager> dbMgr_;									//北向DB管理器
+				std::unordered_map<std::string, std::shared_ptr<North>> nameToNorth_;	//北向代理名与北向映射
+				std::mutex nameToNorthLock_;											//映射互斥锁
+				std::thread north_main_thread_;											//北向服务主线程
+				IBroker * processApp_;													//上游的处理器
+		};
 
-    bool flag_;
-    void *handle_;
-    INorth *north_;
-    NORTH_CREATE_FUNC func_handle_;
-    IAppContext * context_;
-    std::string so_path_;
-    std::string config_path_;
-    std::mutex lock_;
-    std::unordered_map<std::string, std::string> north_params_;
-};
-} //namespace xboard
+#ifdef __cplusplus
+		extern "C" {
+#endif
+			IApp * CreateApp();
+#ifdef __cplusplus
+		}
+#endif
+
+	} //namespace xboard
 } //namespace xbrother
-

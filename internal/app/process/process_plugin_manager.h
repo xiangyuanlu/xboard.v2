@@ -44,7 +44,7 @@ namespace xbrother {
 #ifdef LIBGO
 				co_mutex processToPluginLock_;														//上面映射互斥锁
 #else
-				std::mutex processToPluginLock_;														//上面映射互斥锁
+				std::mutex processToPluginLock_;													//上面映射互斥锁
 #endif
 
 				//根据处理器名初始化并加载处理器插件

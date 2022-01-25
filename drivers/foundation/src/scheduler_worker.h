@@ -1,24 +1,25 @@
 #include <list>
+#include <memory>
 #include <string>
 #include <thread>
 
 #include "base/transfer.h"
 #include "board.h"
 
+class AbstractAgent;
 class SchedulerWorker {
- public:
+  public:
   SchedulerWorker();
   SchedulerWorker(std::string param);
+
   ~SchedulerWorker();
 
-  int AddBoard(std::shared_ptr<Board> board);
-  int DelBoard(std::string resource_id);
   int Collect();
 
   std::shared_ptr<xbrother::transfer::ITransfer> transfer_;
-  std::list<std::shared_ptr<Board>> boards_;
 
- private:
+  private:
+  std::weak_ptr<AbstractAgent> agent_;
   bool threadRun_;
   std::thread collect_thread_;
 };

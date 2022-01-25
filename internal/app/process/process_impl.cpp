@@ -5,11 +5,11 @@
 namespace xbrother {
 	namespace xboard {
 
-		Processor::Processor() {
-			InitProcessor_Handle_ = nullptr;
-			FreeProcessor_Handle_ = nullptr;
-			Process_Handle_ = nullptr;
-		}
+		Processor::Processor() :
+			InitProcessor_Handle_(nullptr),
+			FreeProcessor_Handle_(nullptr),
+			Process_Handle_(nullptr) {
+			}
 
 		Processor::~Processor() {
 		}

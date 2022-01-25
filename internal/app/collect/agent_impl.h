@@ -7,7 +7,7 @@ namespace xbrother {
 	namespace xboard {
 
 		//Agent接口函数定义
-		typedef int (*INITDRV_FUNC)(IPlatform *);
+		typedef int (*INITDRV_FUNC)(ISouthPlatform *);
 		typedef int (*FREEDRV_FUNC)();
 		typedef int (*ADDBOARD_FUNC)(const BoardInfo &);
 		typedef int (*UPDATEBOARD_FUNC)(const BoardInfo &);
@@ -29,17 +29,13 @@ namespace xbrother {
 			"StartBoardCollect", "StopBoardCollect", "TestConnection", "DebugConnection", "AdvanceRPC"};
 
 		//采集代理，将pkg/boarddef/agent.h二次封装
-		//--Agent接口不会经常变更
-		//--Agent有高级接口可应对后续接口扩充
-		//--Agent接口一旦变更，除了Agent实现要改，平台也要跟着改
-		//--结论：逆天设计，为了重构而重构，共济不断做证明题的文化，你懂的！
 		class Agent {
 			public:
 				Agent();
 				~Agent();
 
 			public:
-				int InitDrv(IPlatform *pl);
+				int InitDrv(ISouthPlatform *pl);
 				int FreeDrv();
 				int AddBoard(const BoardInfo &boardInfo);
 				int UpdateBoard(const BoardInfo &boardInfo);

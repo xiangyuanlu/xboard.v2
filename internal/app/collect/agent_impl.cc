@@ -5,27 +5,27 @@
 namespace xbrother {
 	namespace xboard {
 
-		Agent::Agent() {
-			InitDrv_Handle_ = nullptr;
-			FreeDrv_Handle_ = nullptr;
-			AddBoard_Handle_ = nullptr;
-			UpdateBoard_Handle_ = nullptr;
-			DeleteBoard_Handle_ = nullptr;
-			UpdateTemplate_Handle_ = nullptr;
-			GetConfigUI_Handle_ = nullptr;
-			GetValue_Handle_ = nullptr;
-			Control_Handle_ = nullptr;
-			StartBoardCollect_Handle_ = nullptr;
-			StopBoardCollect_Handle_ = nullptr;
-			TestConnection_Handle_ = nullptr;
-			DebugConnection_Handle_ = nullptr;
-			AdvanceRPC_Handle_ = nullptr;
-		}
+		Agent::Agent() :
+			InitDrv_Handle_(nullptr),
+			FreeDrv_Handle_(nullptr),
+			AddBoard_Handle_(nullptr),
+			UpdateBoard_Handle_(nullptr),
+			DeleteBoard_Handle_(nullptr),
+			UpdateTemplate_Handle_(nullptr),
+			GetConfigUI_Handle_(nullptr),
+			GetValue_Handle_(nullptr),
+			Control_Handle_(nullptr),
+			StartBoardCollect_Handle_(nullptr),
+			StopBoardCollect_Handle_(nullptr),
+			TestConnection_Handle_(nullptr),
+			DebugConnection_Handle_(nullptr),
+			AdvanceRPC_Handle_(nullptr) {
+			}
 
 		Agent::~Agent() {
 		}
 
-		int Agent::InitDrv(IPlatform *pl) {
+		int Agent::InitDrv(ISouthPlatform *pl) {
 			if (!InitDrv_Handle_) {
 				return NOT_EXIST_ERROR;
 			}

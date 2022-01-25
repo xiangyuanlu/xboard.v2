@@ -1,4 +1,4 @@
-#include "internal/app/collect/datatransit.h"
+#include "internal/app/collect/south_datatransit_impl.h"
 
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
@@ -6,54 +6,54 @@
 namespace xbrother {
 	namespace xboard {
 
-		DataTransitLocal::DataTransitLocal() : collector_(nullptr) {
+		SouthDataTransitLocal::SouthDataTransitLocal() : collector_(nullptr) {
 		}
 
-		DataTransitLocal::~DataTransitLocal() {
+		SouthDataTransitLocal::~SouthDataTransitLocal() {
 		}
 
-		void DataTransitLocal::Init(IPlatform * pl, DataTransitConf * dtConf) {
+		void SouthDataTransitLocal::Init(ISouthPlatform * pl, DataTransitConf * dtConf) {
 			std::call_once(runOnce_, [=] {
 					collector_ = pl;
 					});
 		}
 
-		bool DataTransitLocal::PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) {
+		bool SouthDataTransitLocal::PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) {
 			//回调平台接口
 			return collector_->PushValue(bv, svs);
 		}
 
-		bool DataTransitLocal::PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) {
+		bool SouthDataTransitLocal::PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) {
 			//回调平台接口
 			return collector_->PullValue(ids, svs);
 		}
 
-		DataTransitRemote::DataTransitRemote() : cfg_(nullptr) {
+		SouthDataTransitRemote::SouthDataTransitRemote() : cfg_(nullptr) {
 		}
 
-		DataTransitRemote::~DataTransitRemote() {
+		SouthDataTransitRemote::~SouthDataTransitRemote() {
 		}
 
-		void DataTransitRemote::Init(IPlatform * pl, DataTransitConf * dtConf) {
+		void SouthDataTransitRemote::Init(ISouthPlatform * pl, DataTransitConf * dtConf) {
 			//准备参数并创建rpc连接池
 			std::call_once(runOnce_, [&] {
 					cfg_ = dtConf;
 #ifdef LIBGO
-					pool_ = std::make_shared<co::ConnectionPool<GrpcCli>>(
-							[=] { return new GrpcCli(cfg_->remote.ip, cfg_->remote.port); },
+					pool_ = std::make_shared<co::ConnectionPool<CollectGrpcCli>>(
+							[=] { return new CollectGrpcCli(cfg_->remote.ip, cfg_->remote.port); },
 							nullptr,
 							cfg_->remote.maxConnection,
 							cfg_->remote.maxIdleConnection);
 					pool_->Reserve(cfg_->remote.reserveConnection);
-					if (cfg_->remote.checkAliveOnGet) checkAliveOnGetFunc_ = std::bind(&DataTransitRemote::checkAlive, this, std::placeholders::_1);
-					if (cfg_->remote.checkAliveOnPut) checkAliveOnPutFunc_ = std::bind(&DataTransitRemote::checkAlive, this, std::placeholders::_1);
+					if (cfg_->remote.checkAliveOnGet) checkAliveOnGetFunc_ = std::bind(&SouthDataTransitRemote::checkAlive, this, std::placeholders::_1);
+					if (cfg_->remote.checkAliveOnPut) checkAliveOnPutFunc_ = std::bind(&SouthDataTransitRemote::checkAlive, this, std::placeholders::_1);
 #else
-					grpcCli_ = std::make_shared<GrpcCli>(cfg_->remote.ip, cfg_->remote.port);
+					grpcCli_ = std::make_shared<CollectGrpcCli>(cfg_->remote.ip, cfg_->remote.port);
 #endif
 					});
 		}
 
-		bool DataTransitRemote::PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) {
+		bool SouthDataTransitRemote::PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) {
 #ifdef LIBGO
 			if (pool_ == nullptr) {
 #else
@@ -90,7 +90,7 @@ namespace xbrother {
 			return true;
 		}
 
-		bool DataTransitRemote::PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) {
+		bool SouthDataTransitRemote::PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) {
 #ifdef LIBGO
 			if (pool_ == nullptr) {
 #else
@@ -127,7 +127,7 @@ namespace xbrother {
 			return true;
 		}
 
-		bool DataTransitRemote::checkAlive(GrpcCli * c) {
+		bool SouthDataTransitRemote::checkAlive(CollectGrpcCli * c) {
 			return c->IsAlive();
 		}
 

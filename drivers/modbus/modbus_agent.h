@@ -3,16 +3,16 @@
 #include "scheduler_worker.h"
 
 class ModbusAgent : public AbstractAgent {
- public:
+  public:
   ModbusAgent();
-  ModbusAgent(std::string params);
+  ModbusAgent(const std::string& params);
 
   ~ModbusAgent();
 
-  int Start() override;
+  // int Start() override;
 
-  std::list<std::shared_ptr<SchedulerWorker>> workers_;
+  // std::list<std::shared_ptr<SchedulerWorker>> workers_;
 
- private:
+  private:
   std::string params_str_;
 };
