@@ -1,24 +1,28 @@
 
 #include "codec_manager.h"
 
-#include <abseil-cpp/absl/strings/str_split.h>
+#include <absl/strings/numbers.h>
+#include <absl/strings/str_split.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
-#include <util.h>
+//#include <util.h>
 
 #include <cstring>
 #include <iostream>
+#include <string_view>
 namespace drivers {
 namespace codec {
 codecmanager &codecmanager::GetInstance() {
   static codecmanager codecmgr;
   return codecmgr;
 }
+codecmanager::codecmanager() {}
+codecmanager::~codecmanager() {}
 
 void codecmanager::Init() {
-  EncodeFuncMap["UBInt8"] = [](const std::vector<std::string> &args) -> EncodeFunc {
-    auto bf = [args](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
+  EncodeFuncMap["UBInt8"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+    auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       if (value.index() != 0) return -1;
       buf[0] = std::get<0>(value);
       return 0;
@@ -26,14 +30,98 @@ void codecmanager::Init() {
     return bf;
   };
 
-  DecodeFuncMap["UBInt8"] = [](const std::vector<std::string> &args) -> DecodeFunc {
-    auto bf = [args](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-      if (buf == nullptr) return -1;
-      value = (int64_t)buf[0];
+  // BitField("")
+  DecodeFuncMap["BitField"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    int firstBit = -1;
+    int secondBit = -1;
+    for (const auto &arg : args) {
+      if (arg == "pspot") {
+        continue;
+      }
+      if (firstBit < 0) {
+        absl::SimpleAtoi(arg, &firstBit);
+      } else {
+        absl::SimpleAtoi(arg, &secondBit);
+      }
+    }
+    if (firstBit < 0) {
+      firstBit = 0;
+      secondBit = 0;
+    }
+    if (secondBit <= 0) {
+      secondBit = firstBit;
+    }
+
+    auto bf = [firstBit, secondBit](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      uint64_t tempVal_ = 0;
+      if (firstBit >= 64) return -1;
+      if (secondBit >= 64) return -1;
+      int byteNum = secondBit / 8 + 1;
+      auto buffer = buf + param.offset;
+      for (int i = 0; i < byteNum; i++) {
+        tempVal_ |= ((uint64_t)buffer[i]) << (i * 8);
+      }
+      tempVal_ = tempVal_ >> firstBit;
+      tempVal_ = tempVal_ << (63 - secondBit);
+      tempVal_ = tempVal_ >> (63 - secondBit);
+      value = (int64_t)tempVal_;
       return 0;
     };
     return bf;
   };
+
+  // DecodeFuncMap["UBInt8"] = [](const std::vector<std::string> &args) -> DecodeFunc {
+  //   auto bf = [args](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+  //     if (buf == nullptr) return -1;
+  //     value = (int64_t)buf[0];
+  //     return 0;
+  //   };
+  //   return bf;
+  // };
+
+  // EncodeFuncMap[""] = [](const std::vector<std::string> &args) -> EncodeFunc {
+  //   auto bf = [args](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
+
+  //   };
+  //   return bf;
+  // };
+
+  // DecodeFuncMap["BitField"] = [](const std::vector<std::string> &args) -> DecodeFunc {
+  //   auto bf = [args](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+  //     int start_, pos_;
+  //     uint64_t tempVal_ = 0;
+  //     bool multi_ = false;
+  //     try {
+  //       if (param.params.find('-') != std::string::npos) {
+  //         std::vector<std::string> res = absl::StrSplit(param.params, "-");
+  //         start_ = std::stoi(res[0]);
+  //         pos_ = std::stoi(res[1]);
+  //         multi_ = true;
+  //       } else {
+  //         pos_ = std::stoi(param.params);
+  //       }
+  //     } catch (const std::exception &e) {
+  //       std::cerr << e.what() << '\n';
+  //       return -1;
+  //     }
+
+  //     for (int i = 0; i < param.count; i++) {
+  //       tempVal_ |= ((uint64_t)buf[param.count - i - 1]) << (i * 8);
+  //     }
+
+  //     if (multi_) {
+  //       tempVal_ = tempVal_ >> start_;
+  //       tempVal_ = tempVal_ << (param.count * 8 - pos_ - 1 + start_);
+  //       tempVal_ = tempVal_ >> (param.count * 8 - pos_ - 1 + start_);
+  //       value = (int64_t)tempVal_;
+  //     } else {
+  //       value = (int64_t)((tempVal_ >> pos_) & 0x01);
+  //     }
+
+  //     return 0;
+  //   };
+  //   return bf;
+  // };
 
   //   /**
   //  * @brief UBInt8 8位无符号整型（大端）
@@ -3187,11 +3275,19 @@ void codecmanager::Init() {
 }
 
 EncodeFunc codecmanager::GetEncode(const std::string &name) {
-  std::vector<std::string> args;
+  // if (name == "") return nullptr;
+  // std::vector<std::string> args;
+  // std::vector<std::string> res = absl::StrSplit(name, "(");
+  // std::string funcName;
+  // funcName = res[0];
+  // if (res[1].size() > 2) {
+  //   auto argstr = res[1].substr(0, res[1].size() - 1);
+  //   args = absl::StrSplit(argstr, ",");
+  // }
 
-  if (EncodeFuncMap.find(name) != EncodeFuncMap.end()) {
-    return EncodeFuncMap[name](args);
-  }
+  // if (EncodeFuncMap.find(name) != EncodeFuncMap.end()) {
+  //   return EncodeFuncMap[name](args);
+  // }
 
   // try {
   //   return EncodeFuncMap.at(name);
@@ -3202,17 +3298,17 @@ EncodeFunc codecmanager::GetEncode(const std::string &name) {
 }
 
 DecodeFunc codecmanager::GetDecode(const std::string &name) {
-  std::vector<std::string> args;
+  if (name == "") return nullptr;
 
-  if (DecodeFuncMap.find(name) != DecodeFuncMap.end()) {
-    return DecodeFuncMap[name](args);
+  std::vector<std::string_view> params = absl::StrSplit(name, absl::ByAnyChar(R"((,)-（，）"“”)"), absl::SkipEmpty());
+
+  if (params.size() <= 0) return nullptr;
+
+  std::string funcName = std::string(params[0]);
+
+  if (DecodeFuncMap.find(funcName) != DecodeFuncMap.end()) {
+    return DecodeFuncMap[funcName](params);
   }
-
-  // try {
-  //   return DecodeFuncMap.at(name);
-  // } catch (const std::exception &e) {
-  //   std::cerr << e.what() << '\n';
-  // }
 
   return nullptr;
 }
