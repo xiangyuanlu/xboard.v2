@@ -272,13 +272,13 @@ int ModbusSpotsCommands::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templ
       if (cmd_ptr == nullptr || (req->reg_size + temp_spot.reg_size) >= code_max_count || (req->start_reg + req->reg_size) != temp_spot.start_reg) {
         if (cmd_ptr != nullptr) {  // 寄存器超出范围，或不连续。将原命令添加的到命令表，重新创建命令
           cmd_ptr->id_ = board->read_commands_.size();
-          board->read_commands_.push_back(cmd_ptr);
+          board->read_commands_.push_back(cmd_ptr);  // TODO::
         } else {
           cmd_ptr = make_shared<Command>();
           cmd_ptr->command_type_ = ReadCommand;
           req = nullptr;
         }
-
+        // TODO：其他协议还未添加
         if (board->board_info_->protocol == "modbusRTU") {
           req = make_shared<ModbusRtuReadSendPacket>();
 
