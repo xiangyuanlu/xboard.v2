@@ -4,7 +4,7 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/os/dir.h"
 
-using north::XnorthOption;
+using internal::pkg::proto::north::XnorthOption;
 
 namespace xbrother {
 	namespace xboard {
@@ -186,8 +186,7 @@ namespace xbrother {
 		
 		}
 
-		int NorthApp::Control(const std::string &board_id, const std::string &spot_id,
-				const std::variant<int64_t, double, std::string> &value) {
+		int NorthApp::Control(const std::string &board_id, const std::string &spot_id, const std::string &value) {
 		
 		}
 

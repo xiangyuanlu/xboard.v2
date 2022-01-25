@@ -1,12 +1,22 @@
-cmake_minimum_required(VERSION 3.0.0)
-project(parseTest VERSION 0.1.0)
+project(codecD)
+set(TARGET_NAME codec)
+set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../../../cmake;${CMAKE_MODULE_PATH}")
+include(abseil)
 
-include(CTest)
-enable_testing()
+add_executable(${TARGET_NAME})
+target_compile_features(${TARGET_NAME} PRIVATE cxx_std_17)
 
-add_executable(parseTest testdemo.cpp codecmanger.cc codec.cc )
-target_compile_features(parseTest PRIVATE cxx_std_17)
-target_link_libraries(parseTest gtest pthread)
-set(CPACK_PROJECT_NAME ${PROJECT_NAME})
-set(CPACK_PROJECT_VERSION ${PROJECT_VERSION})
-include(CPack)
+target_sources(${TARGET_NAME} PRIVATE  
+"../codec_manager.cc"
+"testdemo.cpp"
+)
+
+
+target_include_directories(${TARGET_NAME} PUBLIC 
+"${CMAKE_CURRENT_LIST_DIR}"
+)
+
+target_link_libraries(${TARGET_NAME} PUBLIC  
+util
+absl::strings
+)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "internal/pkg/config/agentsconf.h"
 #include "internal/app/collect/agent_plugin.h"
 
 namespace xbrother {

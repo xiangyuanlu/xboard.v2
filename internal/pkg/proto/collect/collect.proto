@@ -1,34 +1,34 @@
 syntax = "proto3";
 
-package collect;
+package internal.pkg.proto.collect;
 
 import "google/protobuf/empty.proto";
-import "common.proto";
+import "internal/pkg/proto/common/common.proto";
 
 service Collect {
-	rpc GetTest(common.ResourceID) returns (TestResp){}
-	rpc GetValue(common.ResourceID) returns (GetValueResp){}
-	rpc GetValueKE(common.ResourceID) returns (GetValueKEResp){}
+	rpc GetTest(internal.pkg.proto.common.ResourceID) returns (TestResp){}
+	rpc GetValue(internal.pkg.proto.common.ResourceID) returns (GetValueResp){}
+	rpc GetValueKE(internal.pkg.proto.common.ResourceID) returns (GetValueKEResp){}
 	rpc GetDebug(ResourceDebugID) returns (GetDebugResp){}
-	rpc GetSpot(common.ResourceID) returns (GetSpotResp){}
-	rpc GetStatus(common.ResourceIDs) returns (GetStatusResp){}
-	rpc DelDevice(common.ResourceIDs) returns (google.protobuf.Empty){}
-	rpc GetTask(common.ResourceID) returns (TaskInfo){}
+	rpc GetSpot(internal.pkg.proto.common.ResourceID) returns (GetSpotResp){}
+	rpc GetStatus(internal.pkg.proto.common.ResourceIDs) returns (GetStatusResp){}
+	rpc DelDevice(internal.pkg.proto.common.ResourceIDs) returns (google.protobuf.Empty){}
+	rpc GetTask(internal.pkg.proto.common.ResourceID) returns (TaskInfo){}
 	rpc GetTaskExport(GetTaskExportReq) returns (GetTaskExportResp){}
-	rpc GetTaskCommand(common.ResourceID) returns (GetTaskCommandResp){}
+	rpc GetTaskCommand(internal.pkg.proto.common.ResourceID) returns (GetTaskCommandResp){}
 	rpc PostValue(PostValueReq) returns (PostValueResp){}
 	rpc PostValueKE(PostValueReq) returns (PostValueKEResp){}
 	rpc PostStatus(PostStatusReq) returns (google.protobuf.Empty){}
-	rpc PostControl(common.PostControlReq) returns (google.protobuf.Empty){}
-	rpc PostDevice(common.ResourceIDs) returns (google.protobuf.Empty){}
+	rpc PostControl(internal.pkg.proto.common.PostControlReq) returns (google.protobuf.Empty){}
+	rpc PostDevice(internal.pkg.proto.common.ResourceIDs) returns (google.protobuf.Empty){}
 	rpc PostTask(TaskInfo) returns (google.protobuf.Empty){}
 	rpc PostDriverSetting(PostDriverSettingReq) returns (PostDriverSettingResp){}
 	rpc PostDriverDebug(PostDriverDebugReq) returns (google.protobuf.Empty){}
 	rpc GetDriverDebug(ResourceDebugID) returns (GetDriverDebugResp){}
-	rpc PostDevicePrivate(PostDevicePrivateReq) returns (common.CommonMsg){}
-	rpc GetConfigUI(google.protobuf.Empty) returns (common.CommonMsg){}
+	rpc PostDevicePrivate(PostDevicePrivateReq) returns (internal.pkg.proto.common.CommonMsg){}
+	rpc GetConfigUI(google.protobuf.Empty) returns (internal.pkg.proto.common.CommonMsg){}
 	rpc PushValue(PushValueReq) returns (google.protobuf.Empty){}
-	rpc PullValue(common.ResourceIDs) returns (common.PullValueResp){}
+	rpc PullValue(internal.pkg.proto.common.ResourceIDs) returns (internal.pkg.proto.common.PullValueResp){}
 }
 
 //TestResp 打开端口、收发命令操作结果
@@ -54,7 +54,7 @@ message GetValueResp {
 	string resource_id = 1;
 	string debug_id = 2;
 	string version = 3;
-	repeated common.SpotValue spots = 4;
+	repeated internal.pkg.proto.common.SpotValue spots = 4;
 }
 
 //GetValueKE 结果
@@ -62,7 +62,7 @@ message GetValueKEResp {
 	string resource_id = 1;
 	string debug_id = 2;
 	string version = 3;
-	repeated common.SpotValueKE spots = 4;
+	repeated internal.pkg.proto.common.SpotValueKE spots = 4;
 }
 
 //GetDebug 结果
@@ -145,13 +145,13 @@ message PostValueReq {
 //PostValue 结果
 message PostValueResp {
 	string resource_id = 1;
-	repeated common.SpotValue spots = 2;
+	repeated internal.pkg.proto.common.SpotValue spots = 2;
 }
 
 //PostValueKE 结果
 message PostValueKEResp {
 	string resource_id = 1;
-	repeated common.SpotValueKE spots = 2;
+	repeated internal.pkg.proto.common.SpotValueKE spots = 2;
 }
 
 //PostStatus 请求
@@ -206,7 +206,7 @@ message PostDevicePrivateReq {
 
 //PushValue 请求
 message PushValueReq {
-	common.SpotValue board = 1;
-	repeated common.SpotValue spots = 2;
+	internal.pkg.proto.common.SpotValue board = 1;
+	repeated internal.pkg.proto.common.SpotValue spots = 2;
 }
 

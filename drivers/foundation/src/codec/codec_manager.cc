@@ -35,7 +35,7 @@ void codecmanager::Init() {
     int firstBit = -1;
     int secondBit = -1;
     for (const auto &arg : args) {
-      if (arg == "pspot") {
+      if (arg == "pspot" || (arg == "BitField")) {
         continue;
       }
       if (firstBit < 0) {
@@ -62,8 +62,8 @@ void codecmanager::Init() {
         tempVal_ |= ((uint64_t)buffer[i]) << (i * 8);
       }
       tempVal_ = tempVal_ >> firstBit;
-      tempVal_ = tempVal_ << (63 - secondBit);
-      tempVal_ = tempVal_ >> (63 - secondBit);
+      tempVal_ = tempVal_ << (63 - secondBit + firstBit);
+      tempVal_ = tempVal_ >> (63 - secondBit + firstBit);
       value = (int64_t)tempVal_;
       return 0;
     };
@@ -3300,7 +3300,7 @@ EncodeFunc codecmanager::GetEncode(const std::string &name) {
 DecodeFunc codecmanager::GetDecode(const std::string &name) {
   if (name == "") return nullptr;
 
-  std::vector<std::string_view> params = absl::StrSplit(name, absl::ByAnyChar(R"((,)-（，）"“”)"), absl::SkipEmpty());
+  std::vector<std::string_view> params = absl::StrSplit(absl::StripAsciiWhitespace(name), absl::ByAnyChar(R"((,)-（，）"“”)"), absl::SkipEmpty());
 
   if (params.size() <= 0) return nullptr;
 

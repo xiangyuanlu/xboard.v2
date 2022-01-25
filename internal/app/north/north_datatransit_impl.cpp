@@ -23,8 +23,7 @@ namespace xbrother {
 			return north_->GetValue(ids, values);
 		}
 
-		int NorthDataTransitLocal::Control(const std::string &board_id, const std::string &spot_id,
-						const std::variant<int64_t, double, std::string> &value) {
+		int NorthDataTransitLocal::Control(const std::string &board_id, const std::string &spot_id, const std::string &value) {
 			//回调平台接口
 			return north_->Control(board_id, spot_id, value);
 		}
@@ -56,8 +55,7 @@ namespace xbrother {
 			return ret;
 		}
 
-		int NorthDataTransitRemote::Control(const std::string &board_id, const std::string &spot_id,
-				const std::variant<int64_t, double, std::string> &value) {
+		int NorthDataTransitRemote::Control(const std::string &board_id, const std::string &spot_id, const std::string &value) {
 			if (grpcCli_ == nullptr) {
 				Error("create connection failed:{}", getErrMsg(MEMORY_FULL_ERROR));
 				return MEMORY_FULL_ERROR;

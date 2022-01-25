@@ -7,7 +7,7 @@
 #include "third_party/grpc/include/grpcpp/grpcpp.h"
 
 using grpc::Channel;
-using north::North;
+using internal::pkg::proto::north::North;
 
 namespace xbrother {
 	namespace xboard {
@@ -20,8 +20,7 @@ namespace xbrother {
 
 			public:
 				int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values);
-				int Control(const std::string &board_id, const std::string &spot_id,
-						const std::variant<int64_t, double, std::string> &value);
+				int Control(const std::string &board_id, const std::string &spot_id, const std::string &value);
 
 			public:
 				bool IsAlive();

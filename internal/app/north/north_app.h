@@ -10,11 +10,11 @@
 #include "internal/pkg/broker/broker.h"
 
 using google::protobuf::Empty;
-using north::XnorthConfigList;
-using north::XnorthConfig;
-using common::ResourceIDs;
-using common::PullValueResp;
-using common::PostControlReq;
+using internal::pkg::proto::north::XnorthConfigList;
+using internal::pkg::proto::north::XnorthConfig;
+using internal::pkg::proto::common::ResourceIDs;
+using internal::pkg::proto::common::PullValueResp;
+using internal::pkg::proto::common::PostControlReq;
 
 namespace xbrother {
 	namespace xboard {
@@ -39,8 +39,7 @@ namespace xbrother {
 
 				int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override;
 
-				int Control(const std::string &board_id, const std::string &spot_id,
-						const std::variant<int64_t, double, std::string> &value) override;
+				int Control(const std::string &board_id, const std::string &spot_id, const std::string &value) override;
 
 			public:
 				int GetXnorthList(const Empty* request, XnorthConfigList* response);
