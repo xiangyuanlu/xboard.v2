@@ -1,5 +1,7 @@
 
 set(TARGET_NAME codec)
+
+include(abseil)
 add_library(${TARGET_NAME})
 add_library(drivers::codec ALIAS codec)
 target_compile_features(${TARGET_NAME} PRIVATE cxx_std_17)
@@ -15,4 +17,5 @@ target_include_directories(${TARGET_NAME} PUBLIC
 
 target_link_libraries(${TARGET_NAME} PUBLIC  
 util
+abseil
 )

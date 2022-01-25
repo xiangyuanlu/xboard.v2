@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <string_view>
 #include <unordered_map>
 #include <variant>
@@ -26,8 +27,8 @@ using IntDoubleString = std::variant<int64_t, double, std::string>;
  * @param buf 生成的二进制数据，内存由外部分配，并保证内存的大小足够
  * @return int 成功返回 XX TODO 失败返回XX TODO
  */
-using EncodeFunc = int (*)(const IntDoubleString &value, const CodecParam &param, uint8_t *buf);
-
+// using EncodeFunc = int (*)(const IntDoubleString &value, const CodecParam &param, uint8_t *buf);
+using EncodeFunc = std::function<int(const IntDoubleString &value, const CodecParam &param, uint8_t *buf)>;
 /**
  * @brief 根据原始二制，生成含有语义数据值
  *        函数原型为：int Decode(const uint8_t* buf, const CodecParam& params, std::variant<int, double, std::string>* value);
@@ -36,7 +37,8 @@ using EncodeFunc = int (*)(const IntDoubleString &value, const CodecParam &param
  * @param value 生成的语文值，目前支持整型、浮点型、字符型
  * @return int 成功返回 XX TODO 失败返回XX TODO
  */
-using DecodeFunc = int (*)(const uint8_t *buf, const CodecParam &param, IntDoubleString &value);
+// using DecodeFunc = int (*)(const uint8_t *buf, const CodecParam &param, IntDoubleString &value);
+using DecodeFunc = std::function<int(const uint8_t *buf, const CodecParam &param, IntDoubleString &value)>;
 
 class codecmanager {
   public:
@@ -46,8 +48,8 @@ class codecmanager {
   DecodeFunc GetDecode(const std::string &name);
 
   private:
-  std::unordered_map<std::string, EncodeFunc> EncodeFuncMap;
-  std::unordered_map<std::string, DecodeFunc> DecodeFuncMap;
+  std::unordered_map<std::string, std::function<EncodeFunc(std::vector<std::string> args)>> EncodeFuncMap;
+  std::unordered_map<std::string, std::function<DecodeFunc(std::vector<std::string> args)>> DecodeFuncMap;
 
   private:
   codecmanager(/* args */);
