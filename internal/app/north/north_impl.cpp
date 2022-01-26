@@ -5,26 +5,26 @@
 namespace xbrother {
 	namespace xboard {
 
-		North::North() :
+		Northor::Northor() :
 			InitNorth_Handle_(nullptr),
 			FreeNorth_Handle_(nullptr),
 			AddOption_Handle_(nullptr),
 			UpdateOption_Handle_(nullptr),
 			DeleteOption_Handle_(nullptr),
-			UpdateTemplate_Handle_(nullptr),
-			GetConfigUI_Handle_(nullptr),
+			UpdateTemplateNorth_Handle_(nullptr),
+			GetConfigUINorth_Handle_(nullptr),
 			PushValue_Handle_(nullptr),
 			StartOption_Handle_(nullptr),
 			StopOption_Handle_(nullptr),
-			TestConnection_Handle_(nullptr),
-			DebugConnection_Handle_(nullptr),
-			AdvanceRPC_Handle_(nullptr) {
+			TestConnectionNorth_Handle_(nullptr),
+			DebugConnectionNorth_Handle_(nullptr),
+			AdvanceRPCNorth_Handle_(nullptr) {
 			}
 
-		North::~North() {
+		Northor::~Northor() {
 		}
 
-		int North::InitNorth(INorthPlatform * pl) {
+		int Northor::InitNorth(INorthPlatform * pl) {
 			if (!InitNorth_Handle_) {
 				return NOT_EXIST_ERROR;
 			}
@@ -32,7 +32,7 @@ namespace xbrother {
 			return InitNorth_Handle_(pl);
 		}
 
-		int North::FreeNorth() {
+		int Northor::FreeNorth() {
 			if (!FreeNorth_Handle_) {
 				return NOT_EXIST_ERROR;
 			}
@@ -40,7 +40,7 @@ namespace xbrother {
 			return FreeNorth_Handle_();
 		}
 
-		int North::AddOption(const XnorthOption &option) {
+		int Northor::AddOption(const XnorthOption &option) {
 			if (!AddOption_Handle_) {
 				return NOT_EXIST_ERROR;
 			}
@@ -48,7 +48,7 @@ namespace xbrother {
 			return AddOption_Handle_(option);
 		}
 
-		int North::UpdateOption(const XnorthOption &option) {
+		int Northor::UpdateOption(const XnorthOption &option) {
 			if (!UpdateOption_Handle_) {
 				return NOT_EXIST_ERROR;
 			}
@@ -56,7 +56,7 @@ namespace xbrother {
 			return UpdateOption_Handle_(option);
 		}
 
-		int North::DeleteOption(const XnorthOption &option) {
+		int Northor::DeleteOption(const XnorthOption &option) {
 			if (!DeleteOption_Handle_) {
 				return NOT_EXIST_ERROR;
 			}
@@ -64,23 +64,23 @@ namespace xbrother {
 			return DeleteOption_Handle_(option);
 		}
 
-		int North::UpdateTemplate() {
-			if (!UpdateTemplate_Handle_) {
+		int Northor::UpdateTemplateNorth() {
+			if (!UpdateTemplateNorth_Handle_) {
 				return NOT_EXIST_ERROR;
 			}
 
-			return UpdateTemplate_Handle_();
+			return UpdateTemplateNorth_Handle_();
 		}
 
-		int North::GetConfigUI(const std::string &protocol, std::string &params) {
-			if (!GetConfigUI_Handle_) {
+		int Northor::GetConfigUINorth(const std::string &protocol, std::string &params) {
+			if (!GetConfigUINorth_Handle_) {
 				return NOT_EXIST_ERROR;
 			}
 
-			return GetConfigUI_Handle_(protocol, params);
+			return GetConfigUINorth_Handle_(protocol, params);
 		}
 
-		int North::PushValue(const SpotValue &boardInfo, const std::vector<SpotValue> &spotValue) {
+		int Northor::PushValue(const SpotValue &boardInfo, const std::vector<SpotValue> &spotValue) {
 			if (!PushValue_Handle_) {
 				return NOT_EXIST_ERROR;
 			}
@@ -88,7 +88,7 @@ namespace xbrother {
 			return PushValue_Handle_(boardInfo, spotValue);
 		}
 
-		int North::StartOption(const XnorthOption &option) {
+		int Northor::StartOption(const XnorthOption &option) {
 			if (!StartOption_Handle_) {
 				return NOT_EXIST_ERROR;
 			}
@@ -96,7 +96,7 @@ namespace xbrother {
 			return StartOption_Handle_(option);
 		}
 
-		int North::StopOption(const XnorthOption &option) {
+		int Northor::StopOption(const XnorthOption &option) {
 			if (!StopOption_Handle_) {
 				return NOT_EXIST_ERROR;
 			}
@@ -104,31 +104,31 @@ namespace xbrother {
 			return StopOption_Handle_(option);
 		}
 
-		int North::TestConnection(const XnorthOption &option, std::vector<int> &error_codes) {
-			if (!TestConnection_Handle_) {
+		int Northor::TestConnectionNorth(const XnorthOption &option, std::vector<int> &error_codes) {
+			if (!TestConnectionNorth_Handle_) {
 				return NOT_EXIST_ERROR;
 			}
 
-			return TestConnection_Handle_(option, error_codes);
+			return TestConnectionNorth_Handle_(option, error_codes);
 		}
 
-		int North::DebugConnection(const XnorthOption &option, std::string &logs) {
-			if (!DebugConnection_Handle_) {
+		int Northor::DebugConnectionNorth(const XnorthOption &option, std::string &logs) {
+			if (!DebugConnectionNorth_Handle_) {
 				return NOT_EXIST_ERROR;
 			}
 
-			return DebugConnection_Handle_(option, logs);
+			return DebugConnectionNorth_Handle_(option, logs);
 		}
 
-		int North::AdvanceRPC(const XnorthOption &option, const std::string &url, const std::string &params, std::string &result) {
-			if (!AdvanceRPC_Handle_) {
+		int Northor::AdvanceRPCNorth(const XnorthOption &option, const std::string &url, const std::string &params, std::string &result) {
+			if (!AdvanceRPCNorth_Handle_) {
 				return NOT_EXIST_ERROR;
 			}
 
-			return AdvanceRPC_Handle_(option, url, params, result);
+			return AdvanceRPCNorth_Handle_(option, url, params, result);
 		}
 
-		void North::SetFunc(const std::string &func, void * handle) {
+		void Northor::SetFunc(const std::string &func, void * handle) {
 			if (func == "InitNorth") {
 				InitNorth_Handle_ = (INITNORTH_FUNC)handle;
 			} else if (func == "FreeNorth") {
@@ -139,22 +139,22 @@ namespace xbrother {
 				UpdateOption_Handle_ = (UPDATEOPTION_FUNC)handle;
 			} else if (func == "DeleteOption") {
 				DeleteOption_Handle_ = (DELETEOPTION_FUNC)handle;
-			} else if (func == "UpdateTemplate") {
-				UpdateTemplate_Handle_ = (UPDATETEMPLATE_FUNC)handle;
-			} else if (func == "GetConfigUI") {
-				GetConfigUI_Handle_ = (GETCONFIGUI_FUNC)handle;
+			} else if (func == "UpdateTemplateNorth") {
+				UpdateTemplateNorth_Handle_ = (UPDATETEMPLATENORTH_FUNC)handle;
+			} else if (func == "GetConfigUINorth") {
+				GetConfigUINorth_Handle_ = (GETCONFIGUINORTH_FUNC)handle;
 			} else if (func == "PushValue") {
 				PushValue_Handle_ = (PUSHVALUE_FUNC)handle;
 			} else if (func == "StartOption") {
 				StartOption_Handle_ = (STARTOPTION_FUNC)handle;
 			} else if (func == "StopOption") {
 				StopOption_Handle_ = (STOPOPTION_FUNC)handle;
-			} else if (func == "TestConnection") {
-				TestConnection_Handle_ = (TESTCONNECTION_FUNC)handle;
-			} else if (func == "DebugConnection") {
-				DebugConnection_Handle_ = (DEBUGCONNECTION_FUNC)handle;
-			} else if (func == "AdvanceRPC") {
-				AdvanceRPC_Handle_ = (ADVANCERPC_FUNC)handle;
+			} else if (func == "TestConnectionNorth") {
+				TestConnectionNorth_Handle_ = (TESTCONNECTIONNORTH_FUNC)handle;
+			} else if (func == "DebugConnectionNorth") {
+				DebugConnectionNorth_Handle_ = (DEBUGCONNECTIONNORTH_FUNC)handle;
+			} else if (func == "AdvanceRPCNorth") {
+				AdvanceRPCNorth_Handle_ = (ADVANCERPCNORTH_FUNC)handle;
 			}
 		}
 

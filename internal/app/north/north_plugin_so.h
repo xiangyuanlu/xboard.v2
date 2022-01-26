@@ -13,19 +13,19 @@ namespace xbrother {
 
 				~SoNorthPlugin();
 
-				SoNorthPlugin(const std::string &plugin_path, NorthConf *cfg);
+				SoNorthPlugin(const std::string &plugin_path, NorthorConf *cfg);
 
 				int Load() override;
 
 				int UnLoad() override;
 
-				int CreateNorth(std::shared_ptr<North> &north) override;
+				int CreateNorth(std::shared_ptr<Northor> &northor) override;
 
 				const std::string GetVersion() override;
 
 			private:
 				std::string plugin_path_;				//北向代理插件路径
-				NorthConf * cfg_;						//北向代理配置
+				NorthorConf * cfg_;						//北向代理配置
 				std::string so_file_;					//so文件
 				void * handle_;							//so句柄
 		};

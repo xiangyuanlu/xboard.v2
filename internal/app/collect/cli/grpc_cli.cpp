@@ -12,6 +12,7 @@ using google::protobuf::Empty;
 using internal::pkg::proto::collect::PushValueReq;
 using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::common::PullValueResp;
+using internal::pkg::proto::common::PostControlReq;
 
 namespace xbrother {
 	namespace xboard {
@@ -70,6 +71,24 @@ namespace xbrother {
 				return SUCCESS_X;
 			} else {
 				Error("PullValue failed:{}", status.error_message());
+				return status.error_code();
+			}
+		}
+
+		int CollectGrpcCli::Control(const std::string &spot_id, const std::string &value) {
+			//构造请求参数
+			PostControlReq request;
+			request.set_resource_id(spot_id);
+			request.set_value(value);
+
+			//发送rpc请求
+			Empty response;
+			ClientContext context;
+			Status status = stub_->PostControl(&context, request, &response);
+			if (status.ok()) {
+				return SUCCESS_X;
+			} else {
+				Error("Control failed:{}", status.error_message());
 				return status.error_code();
 			}
 		}

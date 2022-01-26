@@ -36,6 +36,7 @@ endif
 .PRECIOUS: %.grpc.pb.cc
 %.grpc.pb.cc: %.proto
 	$(MAINPATH)/$(PROTOCPATH)/$(PROTOC) -I$(MAINPATH) -I$(MAINPATH)/third_party/grpc/third_party/protobuf/src --grpc_out=$(MAINPATH) --plugin=protoc-gen-grpc=$(MAINPATH)/$(GRPC_CPP_PLUGIN_PATH)/$(GRPC_CPP_PLUGIN) $(CURPATH)/$<
+	sed -i 's#class Service : public #class Service : virtual public #' $(patsubst %.cc,%.h,$@)
 .PRECIOUS: %.pb.cc
 %.pb.cc: %.proto
 	$(MAINPATH)/$(PROTOCPATH)/$(PROTOC) -I$(MAINPATH) -I$(MAINPATH)/third_party/grpc/third_party/protobuf/src --cpp_out=$(MAINPATH) $(CURPATH)/$<

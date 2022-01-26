@@ -22,8 +22,8 @@ namespace xbrother {
 
 				//根据北向代理名创建北向代理
 				//--northName北向代理名称
-				//--north返回的北向代理
-				int CreateNorth(const std::string &northName, std::shared_ptr<North> &north);
+				//--northor返回的北向代理
+				int CreateNorth(const std::string &northName, std::shared_ptr<Northor> &northor);
 
 				//根据协议找到北向代理名
 				//--protocolName协议名称
@@ -32,10 +32,10 @@ namespace xbrother {
 
 				//根据北向代理名找到对应的北向代理配置
 				//--northName北向代理名称
-				NorthConf * GetNorthConf(const std::string &northName);
+				NorthorConf * GetNorthorConf(const std::string &northName);
 
 			private:
-				std::shared_ptr<NorthsConf> cfg_;												//norths配置
+				std::shared_ptr<NorthorsConf> cfg_;												//norths配置
 				std::unordered_map<std::string, int> northToNorthsConfIndex;					//北向代理名与NorthsConf索引映射
 				std::string protocol_path_;														//协议路径
 				std::string plugin_path_;														//插件路径

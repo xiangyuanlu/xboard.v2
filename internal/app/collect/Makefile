@@ -26,7 +26,8 @@ STATICLIB_OBJS =
 # 动态库目标结果及依赖
 DYNAMICLIB = libcollect_app.so
 DYNAMICLIB_OBJS = $(OBJS)
-DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/app/collect/cli -lcollect_grpc_cli \
+DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/appmgr -lappmgr \
+				  -L$(MAINPATH)/internal/app/collect/cli -lcollect_grpc_cli \
 				  -L$(MAINPATH)/internal/pkg/util -lutil_internal_pkg \
 				  -L$(MAINPATH)/internal/pkg/proto/collect -lcollect_proto_internal_pkg \
 				  -L$(MAINPATH)/pkg/cmdbapi -lcmdbapi_pkg \

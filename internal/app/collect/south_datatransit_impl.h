@@ -28,9 +28,11 @@ namespace xbrother {
 
 				void Init(ISouthPlatform * pl, DataTransitConf * dtConf);
 
-				bool PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) override;
+				int PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) override;
 
-				bool PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) override;
+				int PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) override;
+
+				int Control(const std::string &spot_id, const std::string &value) override;
 
 			private:
 				std::once_flag runOnce_;										//初始化标志
@@ -50,9 +52,11 @@ namespace xbrother {
 
 				void Init(ISouthPlatform * pl, DataTransitConf * dtConf);
 
-				bool PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) override;
+				int PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) override;
 
-				bool PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) override;
+				int PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) override;
+
+				int Control(const std::string &spot_id, const std::string &value) override;
 
 			private:
 				//检查连接状态

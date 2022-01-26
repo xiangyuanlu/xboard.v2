@@ -25,7 +25,7 @@ namespace xbrother {
 
 				int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override;
 
-				int Control(const std::string &board_id, const std::string &spot_id, const std::string &value) override;
+				int Control(const std::string &spot_id, const std::string &value) override;
 
 			private:
 				std::once_flag runOnce_;									//初始化标志
@@ -47,7 +47,7 @@ namespace xbrother {
 
 				int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override;
 
-				int Control(const std::string &board_id, const std::string &spot_id, const std::string &value) override;
+				int Control(const std::string &spot_id, const std::string &value) override;
 
 			private:
 				//检查连接状态

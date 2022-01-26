@@ -623,15 +623,18 @@ namespace xbrother {
 		}
 
 		int CollectApp::PostControl(const PostControlReq* request, Empty* response) {
+			return Control(request->resource_id(), request->value());
+		}
+
+		int CollectApp::Control(const std::string &spot_id, const std::string &value) {
 			//由传入测点ID得到设备ID
 			std::string boardID;
 			std::vector<std::string> v;
-			const std::string & spotID = request->resource_id();
-			util::SplitString(spotID, "_", v);
+			util::SplitString(spot_id, "_", v);
 			if (v.size() > 1) {
 				boardID = v[0] + "_" + v[1];
 			} else {
-				Error("resID:{} format err", spotID);
+				Error("spot_id:{} format err", spot_id);
 				return PARAMS_ERROR;
 			}
 
@@ -642,10 +645,10 @@ namespace xbrother {
 			}
 
 			//调用Agent接口
-			int ret = agent->Control(boardID, spotID, request->value());
+			int ret = agent->Control(boardID, spot_id, value);
 			if (ret != SUCCESS_X) {
-				Error("{} agent Control resID:{} failed:{}",
-						findNameByAgent(agent), spotID, getErrMsg(ret));
+				Error("{} agent Control spot_id:{} failed:{}",
+						findNameByAgent(agent), spot_id, getErrMsg(ret));
 			}
 			return ret;
 		}
@@ -891,16 +894,16 @@ namespace xbrother {
 			}
 
 			//将数据发送给下游的处理器，传入队列名和数据
-			int ret = processApp_->Publish(cfg_->processQueue.pushValueQueue, data);
+			int ret = processApp_->Publish(cfg_->publishQueue.valueQueue, data);
 			if (ret != SUCCESS_X) {
 				Error("Publish to processor queue:{} failed:{}",
-						cfg_->processQueue.pushValueQueue, getErrMsg(ret));
+						cfg_->publishQueue.valueQueue, getErrMsg(ret));
 			}
 
 			return ret;
 		}
 
-		bool CollectApp::PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) {
+		int CollectApp::PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) {
 			//构造请求参数
 			PushValueReq request;
 			SpotValue_Agent2Proto(bv, request.mutable_board());
@@ -911,8 +914,10 @@ namespace xbrother {
 			//调用接口
 			Empty response;
 			int ret = PushValue(&request, &response);
-			if (ret != SUCCESS_X) return false;
-			return true;
+			if (ret != SUCCESS_X) {
+				Error("PushValue failed:{}", getErrMsg(ret));
+			}
+			return ret;
 		}
 
 		int CollectApp::PullValue(const ResourceIDs* request, PullValueResp* response) {
@@ -925,8 +930,10 @@ namespace xbrother {
 
 			//调用接口
 			std::vector<SpotValue> svs;
-			if (!PullValue(ids, svs)) {
-				return UNKNOW_ERROR;
+			int ret = PullValue(ids, svs);
+			if (ret != SUCCESS_X) {
+				Error("PullValue failed:{}", getErrMsg(ret));
+				return ret;
 			}
 
 			//构造返回结果
@@ -937,13 +944,13 @@ namespace xbrother {
 			return SUCCESS_X;
 		}
 
-		bool CollectApp::PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) {
+		int CollectApp::PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) {
 			//按Agent对测点分组
 			std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> agentToResIDs;
 			int ret = groupResourceIDsByAgent(ids, agentToResIDs);
 			if (ret != SUCCESS_X) {
 				Error("groupResourceIDsByAgent failed:{}", getErrMsg(ret));
-				return false;
+				return ret;
 			}
 
 			//调用Agent接口
@@ -955,11 +962,11 @@ namespace xbrother {
 				if (ret != SUCCESS_X) {
 					Error("{} agent GetValue failed:{}",
 							findNameByAgent(pair.first), getErrMsg(ret));
-					return false;
+					return ret;
 				}
 			}
 
-			return true;
+			return SUCCESS_X;
 		}
 
 		int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem> &board) {

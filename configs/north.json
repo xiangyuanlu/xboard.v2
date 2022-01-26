@@ -23,5 +23,11 @@
 			"checkAliveOnGet": false,
 			"checkAliveOnPut": false 
 		}
+	},
+
+	"subscribeQueue": {
+		"valueQueue": "spot",
+		"eventQueue": "event",
+		"sleepInterval": 100
 	}
 }

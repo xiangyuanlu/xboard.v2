@@ -17,7 +17,7 @@ namespace xbrother {
 
 				virtual int UnLoad() = 0;
 
-				virtual int CreateNorth(std::shared_ptr<North> &north) = 0;
+				virtual int CreateNorth(std::shared_ptr<Northor> &northor) = 0;
 
 				virtual const std::string GetVersion() = 0;
 		};

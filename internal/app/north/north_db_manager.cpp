@@ -1,6 +1,8 @@
 #include "internal/app/north/north_db_manager.h"
 
 #include "pkg/error/error_code.h"
+#include "pkg/util/log/log.h"
+#include "pkg/util/os/dir.h"
 
 namespace xbrother {
 	namespace xboard {
@@ -16,8 +18,8 @@ namespace xbrother {
 		NorthDBManager::~NorthDBManager() {
 			std::lock_guard<std::mutex> lock(nameToDBILock_);
 			for (auto & it : nameToDBI_) {
-				if (it->second) {
-					mdbx_dbi_close(env_, it->second);
+				if (it.second) {
+					mdbx_dbi_close(env_, it.second);
 				}
 			}
 			if (env_) mdbx_env_close(env_);
@@ -25,6 +27,7 @@ namespace xbrother {
 
 		int NorthDBManager::Init(const std::string &path) {
 			//创建MDBX环境目录
+			int ret = 0;
 			if (access(path.c_str(), F_OK) != 0) {
 				if ((ret = createDir(path.c_str(), 0755)) != 0) {
 					Error("createDir {} failed:{}", path, ret);
@@ -56,7 +59,7 @@ namespace xbrother {
 
 			//启动会话
 			MDBX_txn * txn = NULL;
-			ret = mdbx_txn_begin(env_, NULL, 0, &txn);
+			ret = mdbx_txn_begin(env_, NULL, (MDBX_txn_flags_t)0, &txn);
 			if (ret != MDBX_SUCCESS) {
 				Error("mdbx_txn_begin failed:{}", mdbx_strerror(ret));
 				return MDBX_OP_ERROR;
@@ -139,20 +142,20 @@ namespace xbrother {
 			//准备写数据库的数据
 			MDBX_val key, data;
 			key.iov_len = k.size();
-			key.iov_base = k.c_str();
+			key.iov_base = (void*)k.c_str();
 			data.iov_len = v.size();
-			data.iov_base = v.c_str();
+			data.iov_base = (void*)v.c_str();
 
 			//启动会话
 			MDBX_txn * txn = NULL;
-			ret = mdbx_txn_begin(env_, NULL, 0, &txn);
+			ret = mdbx_txn_begin(env_, NULL, (MDBX_txn_flags_t)0, &txn);
 			if (ret != MDBX_SUCCESS) {
 				Error("mdbx_txn_begin failed:{}", mdbx_strerror(ret));
 				return MDBX_OP_ERROR;
 			}
 
 			//写数据库
-			ret = mdbx_put(txn, dbi, &key, &data, 0);
+			ret = mdbx_put(txn, dbi, &key, &data, (MDBX_put_flags_t)0);
 			if (ret != MDBX_SUCCESS) {
 				Error("mdbx_put k:{} v:{} failed:{}", k, v, mdbx_strerror(ret));
 				if (txn) mdbx_txn_abort(txn);
@@ -173,12 +176,12 @@ namespace xbrother {
 		}
 
 		int NorthDBManager::findDBIByTag(int tag, MDBX_dbi &dbi) {
+			auto it = gDBName.find(tag);
+			if (it == gDBName.end()) return NOT_EXIST_ERROR;
 			std::lock_guard<std::mutex> lock(nameToDBILock_);
-			auto it = nameToDBI_.find(gDBName[tag]);
-			if (it == nameToDBI_.end()) {
-				return NOT_EXIST_ERROR;
-			}
-			dbi = it->second;
+			auto it2 = nameToDBI_.find(it->second);
+			if (it2 == nameToDBI_.end()) return NOT_EXIST_ERROR;
+			dbi = it2->second;
 			return SUCCESS_X;
 		}
 

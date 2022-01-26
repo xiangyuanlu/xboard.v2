@@ -15,7 +15,7 @@ namespace xbrother {
 			UnLoad();
 		}
 
-		SoNorthPlugin::SoNorthPlugin(const std::string &plugin_path, NorthConf *cfg):
+		SoNorthPlugin::SoNorthPlugin(const std::string &plugin_path, NorthorConf *cfg):
 			plugin_path_(plugin_path), cfg_(cfg), handle_(nullptr) {
 			}
 
@@ -54,7 +54,7 @@ namespace xbrother {
 			return SUCCESS_X;
 		}
 
-		int SoNorthPlugin::CreateNorth(std::shared_ptr<North> &north) {
+		int SoNorthPlugin::CreateNorth(std::shared_ptr<Northor> &northor) {
 			//没加载成功
 			if (!handle_) {
 				Error("handle is null");
@@ -69,7 +69,7 @@ namespace xbrother {
 					return DL_SYM_ERROR;
 				}
 
-				north->SetFunc(func, func_handle);
+				northor->SetFunc(func, func_handle);
 			}
 
 			return SUCCESS_X;

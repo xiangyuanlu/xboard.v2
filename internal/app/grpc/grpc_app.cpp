@@ -218,6 +218,16 @@ namespace xbrother {
 			return Status::OK;
 		}
 
+		Status GrpcApp::GetValue(ServerContext* context, const ResourceIDs* request, PullValueResp* response) {
+			getNorthApp()->GetValue(request, response);
+			return Status::OK;
+		}
+
+		Status GrpcApp::Control(ServerContext* context, const PostControlReq* request, Empty* response) {
+			getNorthApp()->Control(request, response);
+			return Status::OK;
+		}
+
 		CollectApp * GrpcApp::getCollectApp() {
 			auto app = appmgr->GetAppByName("collect");
 			if (app == nullptr) {

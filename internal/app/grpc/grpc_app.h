@@ -8,6 +8,7 @@
 #include "internal/appmgr/app_manager.h"
 #include "internal/pkg/config/grpcconf.h"
 #include "internal/app/collect/collect_app.h"
+#include "internal/app/north/north_app.h"
 
 #include "internal/pkg/proto/collect/collect.grpc.pb.h"
 #include "internal/pkg/proto/north/north.grpc.pb.h"
@@ -99,6 +100,8 @@ namespace xbrother {
 				//北向服务接口
 				Status GetXnorthList(ServerContext* context, const Empty* request, XnorthConfigList* response);
 				Status PostXnorth(ServerContext* context, const XnorthConfig* request, XnorthConfig* response);
+				Status GetValue(ServerContext* context, const ResourceIDs* request, PullValueResp* response);
+				Status Control(ServerContext* context, const PostControlReq* request, Empty* response);
 
 			private:
 				CollectApp * getCollectApp();			//获取采集应用

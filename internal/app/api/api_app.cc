@@ -1044,7 +1044,7 @@ namespace xbrother {
 			XnorthConfig request;
 			auto body = conn.getRequest().getBody();
 			JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
-			if (request.ID().empty() || request.payload().guid().empty()) {
+			if (request.id().empty() || request.payload().guid().empty()) {
 				sendERROR(conn, PARAMS_ERROR, "");
 				return;
 			}

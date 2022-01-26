@@ -71,9 +71,11 @@ namespace xbrother {
 
 				std::string GetVersion() override;
 
-				bool PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) override;
+				int PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) override;
 
-				bool PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) override;
+				int PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) override;
+
+				int Control(const std::string &spot_id, const std::string &value) override;
 
 			public:
 				//采集服务接口实现

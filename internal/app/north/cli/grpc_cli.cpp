@@ -9,9 +9,9 @@
 using grpc::ClientContext;
 using grpc::Status;
 using google::protobuf::Empty;
-using internal::pkg::proto::north::PushValueReq;
-using internal::pkg::proto::north::ResourceIDs;
-using internal::pkg::proto::north::PullValueResp;
+using internal::pkg::proto::common::ResourceIDs;
+using internal::pkg::proto::common::PullValueResp;
+using internal::pkg::proto::common::PostControlReq;
 
 namespace xbrother {
 	namespace xboard {
@@ -41,12 +41,10 @@ namespace xbrother {
 			Status status = stub_->GetValue(&context, request, &response);
 			if (status.ok()) {
 				//转成Agent内部结构
-				int ret = 0;
 				int size = response.spots_size();
-				svs.resize(size);
+				values.resize(size);
 				for (int i = 0; i < size; ++i) {
-					ret = SpotValue_Proto2Agent(response.spots(i), &svs[i]);
-					if (ret != SUCCESS_X) return ret;
+					SpotValue_Proto2Agent(response.spots(i), &values[i]);
 				}
 
 				return SUCCESS_X;
@@ -56,8 +54,22 @@ namespace xbrother {
 			}
 		}
 
-		int NorthGrpcCli::Control(const std::string &board_id, const std::string &spot_id, const std::string &value) {
+		int NorthGrpcCli::Control(const std::string &spot_id, const std::string &value) {
+			//构造请求参数
+			PostControlReq request;
+			request.set_resource_id(spot_id);
+			request.set_value(value);
 
+			//发送rpc请求
+			Empty response;
+			ClientContext context;
+			Status status = stub_->Control(&context, request, &response);
+			if (status.ok()) {
+				return SUCCESS_X;
+			} else {
+				Error("Control failed:{}", status.error_message());
+				return status.error_code();
+			}
 		}
 
 		bool NorthGrpcCli::IsAlive() {
