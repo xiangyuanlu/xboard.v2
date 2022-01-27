@@ -894,10 +894,10 @@ namespace xbrother {
 			}
 
 			//将数据发送给下游的处理器，传入队列名和数据
-			int ret = processApp_->Publish(cfg_->publishQueue.valueQueue, data);
+			int ret = processApp_->Publish(cfg_->publish.valueTopic, data);
 			if (ret != SUCCESS_X) {
-				Error("Publish to processor queue:{} failed:{}",
-						cfg_->publishQueue.valueQueue, getErrMsg(ret));
+				Error("Publish to topic:{} failed:{}",
+						cfg_->publish.valueTopic, getErrMsg(ret));
 			}
 
 			return ret;

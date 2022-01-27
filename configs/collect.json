@@ -41,8 +41,8 @@
 		}
 	},
 
-	"publishQueue": {
-		"valueQueue": "spot",
-		"eventQueue": "event"
+	"publish": {
+		"valueTopic": "value",
+		"eventTopic": "event"
 	}
 }

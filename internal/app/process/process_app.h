@@ -35,9 +35,9 @@ namespace xbrother {
 
 				std::string GetVersion() override;
 
-				int Subscribe(const std::string &queueName, std::shared_ptr<IQueue> &queue) override;
+				int Subscribe(const QueueConf *conf, std::shared_ptr<IQueue> &queue) override;
 
-				int Publish(const std::string &queueName, std::string &data) override;
+				int Publish(const std::string &topicName, std::string &data) override;
 
 			private:
 				//遍历每个处理器配置，创建并初始化处理器
@@ -46,20 +46,32 @@ namespace xbrother {
 				//释放掉所有的处理器
 				int destroyProcessors();
 
+				//根据处理器名设置processor
+				void setProcessorByName(const std::string &name, const std::shared_ptr<Processor> &processor);
+
+				//获取相应处理器名的processor
+				void getProcessorByName(const std::vector<std::string> &names, std::vector<std::shared_ptr<Processor>> &processors);
+
+				//根据队列设置处理器名
+				void setProcessorNameByQueue(const std::shared_ptr<IQueue> &queue, const std::vector<std::string> &names);
+
+				//获取相应队列的处理器名
+				void getProcessorNameByQueue(const std::shared_ptr<IQueue> &queue, std::vector<std::string> &names);
+
 			private:
 				static ProcessApp * g_pProcessApp;													//处理服务单例
 				std::atomic<bool> isStarted;														//process启动标志
 				std::shared_ptr<ProcessConf> cfg_;													//process配置
-				std::unordered_map<std::string, std::vector<std::string>> queueToProcessorNames_;	//队列名与处理器名映射
-				std::unordered_map<std::string, bool> processor_used_;								//队列中用到的处理器集合
 				std::shared_ptr<ProcessPluginManager> pluginMgr_;									//处理器插件管理器
 				std::shared_ptr<ProcessQueueManager> queueMgr_;										//处理器队列管理器
+				std::unordered_map<std::shared_ptr<IQueue>,
+					std::unordered_map<std::string, bool>> queueToProcessorNames_;					//队列与处理器名映射
 				std::unordered_map<std::string, std::shared_ptr<Processor>> nameToProcessor_;   	//处理器名与处理器映射
 #ifdef LIBGO
-				co_mutex nameToProcessorLock_;														//映射互斥锁
+				co_mutex queueToProcessorNamesLock_, nameToProcessorLock_;							//映射互斥锁
 				co::AsyncCoroutinePool * pool_;														//协程池
 #else
-				std::mutex nameToProcessorLock_;													//映射互斥锁
+				std::mutex queueToProcessorNamesLock_, nameToProcessorLock_;						//映射互斥锁
 				ThreadPool * pool_;																	//线程池
 #endif
 		};

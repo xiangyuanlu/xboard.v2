@@ -23,23 +23,12 @@ namespace xbrother {
 		XPACK(O(maxCoroutineCount,minThreadNumber,maxThreadNumber));
 	};
 
-	//数据队列配置
-	struct QueueConf {
-		std::string name;						//队列名
-		std::string type;						//队列类型（chan）
-		int capacity;							//队列容量
-		std::vector<std::string> processors;	//队列处理器
-
-		XPACK(O(name,type,capacity,processors));
-	};
-
 	//Process服务配置，对应process.json
 	struct ProcessConf {
 		ProcessMgrConf processor_manager;
 		ThreadPoolConf threadPool;
-		std::vector<QueueConf> queues;
 
-		XPACK(O(processor_manager,threadPool,queues));
+		XPACK(O(processor_manager,threadPool));
 	};
 
 } // namespace xbrother

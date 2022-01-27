@@ -13,64 +13,78 @@ namespace xbrother {
 		ProcessQueueManager::~ProcessQueueManager() {
 		}
 
-		int ProcessQueueManager::Init(std::vector<QueueConf> &processQueuesConf) {
-			for (auto & conf : processQueuesConf) {
-				nameToQueueConf[conf.name] = &conf;
-				nameToQueues_[conf.name] = std::vector<std::shared_ptr<IQueue>>();
-			}
-
+		int ProcessQueueManager::Init() {
 			return SUCCESS_X;
 		}
 
-		int ProcessQueueManager::CreateQueue(const std::string &queueName, std::shared_ptr<IQueue> &queue) {
-			//查找队列配置
-			auto it = nameToQueueConf.find(queueName);
-			if (it == nameToQueueConf.end()) {
-				Error("cannot find QueueConf by name:{}", queueName);
-				return NOT_EXIST_ERROR;
-			}
-
+		int ProcessQueueManager::CreateQueue(const QueueConf *conf, std::shared_ptr<IQueue> &queue) {
 			//根据队列配置初始化队列
-			if (it->second->type == "chan") {//ProcessQueueByChan类型队列
-				queue = std::make_shared<ProcessQueueByChan>(it->second->capacity);
+			if (conf->type == "chan") {//ProcessQueueByChan类型队列
+				queue = std::make_shared<ProcessQueueByChan>(conf->capacity);
 				if (queue == nullptr) {
 					Error("init ProcessQueueByChan failed:{}", getErrMsg(MEMORY_FULL_ERROR));
 					return MEMORY_FULL_ERROR;
 				}
 			} else {
-				Error("queue type:{} is not supported", it->second->type);
+				Error("queue type:{} is not supported", conf->type);
 				return PARAMS_ERROR;
 			}
 
-			//更新队列名与队列映射关系
-			nameToQueuesLock_.lock();
-			nameToQueues_[queueName].push_back(queue);
-			nameToQueuesLock_.unlock();
+			//管理topic名、队列名与队列实体映射关系
+			setQueueByName(conf->topic, conf->queue, queue);
+			setNameByQueue(queue, conf->queue);
 			return SUCCESS_X;
 		}
 
-		int ProcessQueueManager::Push(const std::string &queueName, std::string &data) {
-			//根据队列名找到队列
-#ifdef LIBGO
-			std::lock_guard<co_mutex> lock(nameToQueuesLock_);
-#else
-			std::lock_guard<std::mutex> lock(nameToQueuesLock_);
-#endif
-			auto it = nameToQueues_.find(queueName);
-			if (it == nameToQueues_.end()) {
-				Error("cannot find queue by name:{}", queueName);
-				return NOT_EXIST_ERROR;
-			}
-
-			//将数据追加到队列
-			for (auto & queue : it->second) {
-				if (!queue->Push(data)) {
-					Error("push data to queue:{} failed:{}", queueName, getErrMsg(QUEUE_FULL_ERROR));
-					return QUEUE_FULL_ERROR;
+		void ProcessQueueManager::FindQueueByName(const std::string &topicName, const std::string &queueName, std::shared_ptr<IQueue> &queue) {
+			queue = nullptr;
+			nameToQueuesLock_.lock();
+			auto it = nameToQueues_.find(topicName);
+			if (it != nameToQueues_.end()) {
+				auto it2 = it->second.find(queueName);
+				if (it2 != it->second.end()) {
+					queue = it2->second;
 				}
 			}
+			nameToQueuesLock_.unlock();
+		}
 
-			return SUCCESS_X;
+		void ProcessQueueManager::FindQueuesByTopic(const std::string &topicName, std::vector<std::shared_ptr<IQueue>> &queues) {
+			nameToQueuesLock_.lock();
+			auto it = nameToQueues_.find(topicName);
+			if (it != nameToQueues_.end()) {
+				queues.resize(it->second.size());
+				for (auto & it2 : it->second) {
+					queues.push_back(it2.second);
+				}
+			} else {
+				queues.resize(0);
+			}
+			nameToQueuesLock_.unlock();
+		}
+
+		std::string ProcessQueueManager::GetQueueName(const std::shared_ptr<IQueue> &queue) {
+			queueToNameLock_.lock();
+			std::string queueName = queueToName_[queue];
+			queueToNameLock_.unlock();
+			return queueName;
+		}
+
+		void ProcessQueueManager::setQueueByName(const std::string &topicName, const std::string &queueName, const std::shared_ptr<IQueue> &queue) {
+			nameToQueuesLock_.lock();
+			auto it = nameToQueues_.find(topicName);
+			if (it == nameToQueues_.end()) {
+				nameToQueues_[topicName] = std::unordered_map<std::string, std::shared_ptr<IQueue>>();
+				it = nameToQueues_.find(topicName);
+			}
+			it->second[queueName] = queue;
+			nameToQueuesLock_.unlock();
+		}
+
+		void ProcessQueueManager::setNameByQueue(const std::shared_ptr<IQueue> &queue, const std::string &queueName) {
+			queueToNameLock_.lock();
+			queueToName_[queue] = queueName;
+			queueToNameLock_.unlock();
 		}
 
 	} // namespace xboard

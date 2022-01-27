@@ -15,17 +15,24 @@ namespace xbrother {
 #else
 			chan_(std::make_shared<std::list<std::string>>()),
 #endif
-			capacity_(capacity) {
+			size_(0),
+			capacity_(static_cast<size_t>(capacity)) {
 			}
 
 		bool ProcessQueueByChan::Push(std::string &data) {
 			bool flag = false;
 #ifdef LIBGO
 			flag = chan_->TryPush(data);
+			if (flag) {
+				chanLock_.lock();
+				++size_;
+				chanLock_.unlock();
+			}
 #else
 			chanLock_.lock();
-			if (chan_->size() < static_cast<size_t>(capacity_)) {
+			if (size_ < capacity_) {//避免使用list.size()，时间复杂度O(N)
 				chan_->emplace_back(data);
+				++size_;
 				flag = true;
 			}
 			chanLock_.unlock();
@@ -37,16 +44,32 @@ namespace xbrother {
 			bool flag = false;
 #ifdef LIBGO
 			flag = chan_->TryPop(data);
+			if (flag) {
+				chanLock_.lock();
+				--size_;
+				chanLock_.unlock();
+			}
 #else
 			chanLock_.lock();
-			if (!chan_->empty()) {
+			if (size_ > 0) {//避免使用list.size()，时间复杂度O(N)
 				data = chan_->front();
 				chan_->pop_front();
+				--size_;
 				flag = true;
 			}
 			chanLock_.unlock();
 #endif
 			return flag;
+		}
+
+		bool ProcessQueueByChan::IsFull() {
+			bool isFull = false;
+			chanLock_.lock();
+			if (size_ == capacity_) {
+				isFull = true;
+			}
+			chanLock_.unlock();
+			return isFull;
 		}
 
 	} // namespace xboard

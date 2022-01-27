@@ -48,8 +48,8 @@
 		}
 	},
 
-	"processQueue": {
-		"pushValueQueue": "spot",
-		"pushEventQueue": "event"
+	"publish": {
+		"valueTopic": "value",
+		"eventTopic": "event"
 	}
 }

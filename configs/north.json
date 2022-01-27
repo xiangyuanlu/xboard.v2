@@ -25,9 +25,23 @@
 		}
 	},
 
-	"subscribeQueue": {
-		"valueQueue": "spot",
-		"eventQueue": "event",
+	"subscribe": {
+		"valueQueue": {
+			"topic": "value",
+			"queue": "north.value",
+			"type": "chan",
+			"capacity": 1000,
+			"processors": [
+			]
+		},
+		"eventQueue": {
+			"topic": "event",
+			"queue": "north.event",
+			"type": "chan",
+			"capacity": 1000,
+			"processors": [
+			]
+		},
 		"sleepInterval": 100
 	}
 }

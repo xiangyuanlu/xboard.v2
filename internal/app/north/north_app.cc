@@ -3,6 +3,7 @@
 
 #include "internal/appmgr/app_manager.h"
 #include "internal/pkg/util/valuetrans.h"
+#include "internal/pkg/proto/common/common.pb.h"
 
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
@@ -13,6 +14,7 @@ using google::protobuf::util::MessageToJsonString;
 using google::protobuf::util::JsonStringToMessage;
 using google::protobuf::stringpiece_internal::StringPiece;
 using internal::pkg::proto::north::XnorthOption;
+using internal::pkg::proto::common::PushValueReq;
 
 namespace xbrother {
 	namespace xboard {
@@ -110,43 +112,68 @@ namespace xbrother {
 					return ret;
 				}
 
+				//订阅上游处理器的测点和事件队列
+				std::shared_ptr<IQueue> valueQueue;
+				ret = processApp_->Subscribe(&cfg_->subscribe.valueQueue, valueQueue);
+				if (ret != SUCCESS_X) {
+					Error("Subscribe queue:{} failed:{}", cfg_->subscribe.valueQueue.queue, getErrMsg(ret));
+					return ret;
+				}
+				//std::shared_ptr<IQueue> eventQueue;
+				//ret = processApp_->Subscribe(cfg_->subscribe.eventQueue, eventQueue);
+				//if (ret != SUCCESS_X) {
+				//	Error("Subscribe queue:{} failed:{}", cfg_->subscribe.eventQueue.queue, getErrMsg(ret));
+				//	return ret;
+				//}
+
 				//数据推送函数
 				auto pushFunc = [&] {
-					//订阅上游的处理器队列
-					std::shared_ptr<IQueue> valueQueue, eventQueue;
-					int ret = processApp_->Subscribe(cfg_->subscribeQueue.valueQueue, valueQueue);
-					if (ret != SUCCESS_X) {
-						Error("Subscribe queue:{} failed:{}", cfg_->subscribeQueue.valueQueue, getErrMsg(ret));
-						return;
-					}
-					ret = processApp_->Subscribe(cfg_->subscribeQueue.eventQueue, eventQueue);
-					if (ret != SUCCESS_X) {
-						Error("Subscribe queue:{} failed:{}", cfg_->subscribeQueue.eventQueue, getErrMsg(ret));
-						return;
-					}
-
-					Info("push thread started success");
+					int size, ret = 0;
 					std::string data;
 					bool hasValue, hasEvent = false;
+					SpotValue boardInfo;
+					std::vector<SpotValue> spotValues;
+
+					Info("push thread started success");
 					while (north_main_thread_status_) {
 						hasValue = valueQueue->Pop(data);
-						if (hasValue) {
+						if (hasValue) {//如果测点队列有数据
+							//解包队列数据，如果失败丢弃数据
+							PushValueReq request;
+							if (!request.ParseFromString(data)) {
+								Error("ParseFromString failed");
+								continue;
+							}
+
+							//转成北向代理内部结构
+							SpotValue_Proto2Agent(request.board(), &boardInfo);
+							size = request.spots_size();
+							spotValues.resize(size);
+							for (int i = 0; i < size; ++i) {
+								SpotValue_Proto2Agent(request.spots(i), &spotValues[i]);
+							}
+
+							//给每个北向代理推送数据
 							std::lock_guard<std::mutex> lock(nameToNorthLock_);
 							for (auto & nn : nameToNorth_) {
-								//nn.second->PushValue(data);
+								ret = nn.second->PushValue(boardInfo, spotValues);
+								if (ret != SUCCESS_X) {
+									Error("push value to northor:{} failed:{}", nn.first, getErrMsg(ret));
+
+									//推送失败，如果配置断点续传则入失败队列，否则丢弃
+								}
 							}
 						}
 
-						hasEvent = eventQueue->Pop(data);
-						if (hasEvent) {
-							std::lock_guard<std::mutex> lock(nameToNorthLock_);
-							for (auto & nn : nameToNorth_) {
-								//nn.second->PushEvent(data);
-							}
-						}
+						//hasEvent = eventQueue->Pop(data);
+						//if (hasEvent) {//如果事件队列有数据
+						//	std::lock_guard<std::mutex> lock(nameToNorthLock_);
+						//	for (auto & nn : nameToNorth_) {
+						//	}
+						//}
 
 						if (!hasValue && !hasEvent) {
-							std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->subscribeQueue.sleepInterval));
+							std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->subscribe.sleepInterval));
 						}
 					}
 					Info("push thread stopped success");

@@ -27,7 +27,7 @@ service Collect {
 	rpc GetDriverDebug(ResourceDebugID) returns (GetDriverDebugResp){}
 	rpc PostDevicePrivate(PostDevicePrivateReq) returns (internal.pkg.proto.common.CommonMsg){}
 	rpc GetConfigUI(google.protobuf.Empty) returns (internal.pkg.proto.common.CommonMsg){}
-	rpc PushValue(PushValueReq) returns (google.protobuf.Empty){}
+	rpc PushValue(internal.pkg.proto.common.PushValueReq) returns (google.protobuf.Empty){}
 	rpc PullValue(internal.pkg.proto.common.ResourceIDs) returns (internal.pkg.proto.common.PullValueResp){}
 }
 
@@ -202,11 +202,5 @@ message PostDevicePrivateReq {
 	string resource_id = 1;
 	string operate = 2;
 	string data = 3;
-}
-
-//PushValue 请求
-message PushValueReq {
-	internal.pkg.proto.common.SpotValue board = 1;
-	repeated internal.pkg.proto.common.SpotValue spots = 2;
 }
 

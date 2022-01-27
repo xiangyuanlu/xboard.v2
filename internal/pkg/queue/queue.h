@@ -2,13 +2,19 @@
 
 #include <string>
 
-class IQueue {
-	public:
-		IQueue() {}
+namespace xbrother {
 
-		virtual ~IQueue() {}
+	class IQueue {
+		public:
+			IQueue() {}
 
-		virtual bool Push(std::string &data) = 0;
+			virtual ~IQueue() {}
 
-		virtual bool Pop(std::string &data) = 0;
-};
+			virtual bool Push(std::string &data) = 0;
+
+			virtual bool Pop(std::string &data) = 0;
+
+			virtual bool IsFull() = 0;
+	};
+
+} // namespace xbrother
