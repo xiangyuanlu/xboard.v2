@@ -2,6 +2,7 @@
 
 #include <unordered_map>
 
+#include "internal/pkg/config/agentsconf.h"
 #include "internal/app/collect/agent_plugin.h"
 
 #ifdef LIBGO

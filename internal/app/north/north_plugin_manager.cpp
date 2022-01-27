@@ -19,7 +19,7 @@ namespace xbrother {
 
 		int NorthPluginManager::Init(const std::string &northsConfFile, const std::string &protocolPath, const std::string &pluginPath) {
 			//解析norths配置文件
-			cfg_ = std::make_shared<NorthsConf>();
+			cfg_ = std::make_shared<NorthorsConf>();
 			xpack::json::decode_file(northsConfFile, *cfg_);
 
 			//从norths配置文件构建协议与北向代理名映射
@@ -39,7 +39,7 @@ namespace xbrother {
 			return SUCCESS_X;
 		}
 
-		int NorthPluginManager::CreateNorth(const std::string &northName, std::shared_ptr<North> &north) {
+		int NorthPluginManager::CreateNorth(const std::string &northName, std::shared_ptr<Northor> &northor) {
 			//根据北向代理名查找北向插件
 			bool findPlugin = false;
 			std::shared_ptr<INorthPlugin> plugin;
@@ -72,7 +72,7 @@ namespace xbrother {
 			}
 
 			//创建北向代理
-			return plugin->CreateNorth(north);
+			return plugin->CreateNorth(northor);
 		}
 
 		int NorthPluginManager::GetNorthName(const std::string &protocolName, std::string &northName) {
@@ -102,7 +102,7 @@ namespace xbrother {
 			return SUCCESS_X;
 		}
 
-		NorthConf * NorthPluginManager::GetNorthConf(const std::string &northName) {
+		NorthorConf * NorthPluginManager::GetNorthorConf(const std::string &northName) {
 			auto it = northToNorthsConfIndex.find(northName);
 			if (it == northToNorthsConfIndex.end()) {
 				return nullptr;
@@ -112,9 +112,9 @@ namespace xbrother {
 
 		int NorthPluginManager::initPlugin(const std::string &northName, std::shared_ptr<INorthPlugin> &plugin) {
 			//定位北向代理配置
-			NorthConf * conf = GetNorthConf(northName);
+			NorthorConf * conf = GetNorthorConf(northName);
 			if (conf == nullptr) {
-				Error("cannot find NorthConf of {}", northName);
+				Error("cannot find NorthorConf of {}", northName);
 				return NOT_EXIST_ERROR;
 			}
 

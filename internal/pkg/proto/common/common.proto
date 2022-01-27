@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package common;
+package internal.pkg.proto.common;
 
 //ResourceID 测点ID
 message ResourceID {
@@ -15,23 +15,15 @@ message ResourceIDs {
 //SpotValue 测点值、时间、状态
 message SpotValue {
 	string resource_id = 1;
-	oneof value {
-		int64 int64Value = 2;
-		double doubleValue = 3;
-		string stringValue = 4;
-	}
-	uint64 time = 5;
-	int32 status = 6;
+	string value = 2;
+	uint64 time = 3;
+	int32 status = 4;
 }
 
 //SpotValueKE 测点值、时间、状态
 message SpotValueKE {
 	string resource_id = 1;
-	oneof real_value {
-		int64 int64Value = 2;
-		double doubleValue = 3;
-		string stringValue = 4;
-	}
+	string real_value = 2;
 	uint64 timestamp = 5;
 	int32 status = 6;
 }
@@ -39,11 +31,7 @@ message SpotValueKE {
 //PostControlReq 控制测点的请求
 message PostControlReq {
 	string resource_id = 1;
-	oneof value {
-		int64 int64Value = 2;
-		double doubleValue = 3;
-		string stringValue = 4;
-	}
+	string value = 2;
 }
 
 //CommonMsg 序列化后的结果

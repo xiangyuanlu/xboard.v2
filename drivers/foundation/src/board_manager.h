@@ -1,5 +1,6 @@
 #pragma once
 #include <map>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
@@ -7,9 +8,8 @@
 #include "board.h"
 #include "board_builder.h"
 
-class BoardManager
-{
-private:
+class BoardManager {
+  private:
   BoardManager();
 
   ~BoardManager();
@@ -18,9 +18,8 @@ private:
 
   BoardManager &operator=(const BoardManager &) = delete;
 
-public:
-  static BoardManager &Instance()
-  {
+  public:
+  static BoardManager &Instance() {
     static BoardManager mgr;
     return mgr;
   }
@@ -40,12 +39,10 @@ public:
 
   void GetAllBoard(std::vector<std::shared_ptr<Board>> &boardInfos);
 
-  void SetSpotsCommandsBuilder(std::shared_ptr<ISpotsCommandsBuilder> builder)
-  {
-    boardbuilder_.SetSpotsCommandsBuilder(builder);
-  };
+  void SetSpotsCommandsBuilder(std::shared_ptr<ISpotsCommandsBuilder> builder) { boardbuilder_.SetSpotsCommandsBuilder(builder); };
 
-private:
+  private:
+  std::mutex mtx_board_;
   std::map<std::string, std::shared_ptr<Board>> boards_;
   BoardBuilder boardbuilder_;
 };

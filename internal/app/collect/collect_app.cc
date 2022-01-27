@@ -12,8 +12,8 @@
 #include "pkg/cmdbapi/resource_helper.h"
 
 using grpc::ServerBuilder;
-using collect::TestOpItem;
-using collect::DriverDebug;
+using internal::pkg::proto::collect::TestOpItem;
+using internal::pkg::proto::collect::DriverDebug;
 
 //抓包状态，0停止抓包，1启动抓包
 enum CaptureStatus : unsigned char {
@@ -338,12 +338,8 @@ namespace xbrother {
 
 			//返回结果
 			for (auto & spot : values) {
-				collect::SpotValue * sv = response->add_spots();
-				ret = SpotValue_Agent2Proto(spot, sv);
-				if (ret != SUCCESS_X) {
-					Error("SpotValue_Agent2Proto failed:{}", getErrMsg(ret));
-					return ret;
-				}
+				internal::pkg::proto::common::SpotValue * sv = response->add_spots();
+				SpotValue_Agent2Proto(spot, sv);
 			}
 
 			return ret;
@@ -369,12 +365,8 @@ namespace xbrother {
 
 			//返回结果
 			for (auto & spot : values) {
-				collect::SpotValueKE * sv = response->add_spots();
-				ret = SpotValue_Agent2Proto(spot, sv);
-				if (ret != SUCCESS_X) {
-					Error("SpotValue_Agent2Proto failed:{}", getErrMsg(ret));
-					return ret;
-				}
+				internal::pkg::proto::common::SpotValueKE * sv = response->add_spots();
+				SpotValue_Agent2Proto(spot, sv);
 
 				if (isV3_) {
 					sv->set_resource_id(resID + "_" + spot.resource_id);
@@ -444,7 +436,7 @@ namespace xbrother {
 
 				//返回结果
 				for (auto & board : values) {
-					collect::BoardInfo * info = response->add_boards();
+					internal::pkg::proto::collect::BoardInfo * info = response->add_boards();
 					info->set_resource_id(board.resource_id);
 					//info->set_name();
 					info->set_is_collect(board.status != StopCollect);
@@ -549,12 +541,8 @@ namespace xbrother {
 			for (auto & spot : values) {
 				//只提取需要的测点值
 				if (needSpots.find(spot.resource_id) != needSpots.end()) {
-					collect::SpotValue * sv = response->add_spots();
-					ret = SpotValue_Agent2Proto(spot, sv);
-					if (ret != SUCCESS_X) {
-						Error("SpotValue_Agent2Proto failed:{}", getErrMsg(ret));
-						return ret;
-					}
+					internal::pkg::proto::common::SpotValue * sv = response->add_spots();
+					SpotValue_Agent2Proto(spot, sv);
 				}
 			}
 
@@ -591,12 +579,8 @@ namespace xbrother {
 			for (auto & spot : values) {
 				//只提取需要的测点值
 				if (needSpots.find(spot.resource_id) != needSpots.end()) {
-					collect::SpotValueKE * sv = response->add_spots();
-					ret = SpotValue_Agent2Proto(spot, sv);
-					if (ret != SUCCESS_X) {
-						Error("SpotValue_Agent2Proto failed:{}", getErrMsg(ret));
-						return ret;
-					}
+					internal::pkg::proto::common::SpotValueKE * sv = response->add_spots();
+					SpotValue_Agent2Proto(spot, sv);
 				}
 			}
 
@@ -639,15 +623,18 @@ namespace xbrother {
 		}
 
 		int CollectApp::PostControl(const PostControlReq* request, Empty* response) {
+			return Control(request->resource_id(), request->value());
+		}
+
+		int CollectApp::Control(const std::string &spot_id, const std::string &value) {
 			//由传入测点ID得到设备ID
 			std::string boardID;
 			std::vector<std::string> v;
-			const std::string & spotID = request->resource_id();
-			util::SplitString(spotID, "_", v);
+			util::SplitString(spot_id, "_", v);
 			if (v.size() > 1) {
 				boardID = v[0] + "_" + v[1];
 			} else {
-				Error("resID:{} format err", spotID);
+				Error("spot_id:{} format err", spot_id);
 				return PARAMS_ERROR;
 			}
 
@@ -658,21 +645,10 @@ namespace xbrother {
 			}
 
 			//调用Agent接口
-			int ret = 0;
-			if (request->has_int64value()) {
-				ret = agent->Control(boardID, spotID, request->int64value());
-			} else if (request->has_doublevalue()) {
-				ret = agent->Control(boardID, spotID, request->doublevalue());
-			} else if (request->has_stringvalue()) {
-				ret = agent->Control(boardID, spotID, request->stringvalue());
-			} else {
-				Error("resID:{} has no value", spotID);
-				return PARAMS_ERROR;
-			}
-
+			int ret = agent->Control(boardID, spot_id, value);
 			if (ret != SUCCESS_X) {
-				Error("{} agent Control resID:{} failed:{}",
-						findNameByAgent(agent), spotID, getErrMsg(ret));
+				Error("{} agent Control spot_id:{} failed:{}",
+						findNameByAgent(agent), spot_id, getErrMsg(ret));
 			}
 			return ret;
 		}
@@ -784,7 +760,7 @@ namespace xbrother {
 			//调用Agent接口
 			int ret = 0;
 			bool is_collect = false;
-			if (request->status() == 1) {
+			if (request->status() == 1) {//魔鬼数字，待优化
 				std::string res;
 				ret = agent->AdvanceRPC(resID, "setdebug", request->commands(), res);
 				if (ret != SUCCESS_X) {
@@ -918,36 +894,30 @@ namespace xbrother {
 			}
 
 			//将数据发送给下游的处理器，传入队列名和数据
-			int ret = processApp_->Publish(cfg_->processQueue.pushValueQueue, data);
+			int ret = processApp_->Publish(cfg_->publishQueue.valueQueue, data);
 			if (ret != SUCCESS_X) {
 				Error("Publish to processor queue:{} failed:{}",
-						cfg_->processQueue.pushValueQueue, getErrMsg(ret));
+						cfg_->publishQueue.valueQueue, getErrMsg(ret));
 			}
 
 			return ret;
 		}
 
-		bool CollectApp::PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) {
+		int CollectApp::PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) {
 			//构造请求参数
 			PushValueReq request;
-			int ret = SpotValue_Agent2Proto(bv, request.mutable_board());
-			if (ret != SUCCESS_X) {
-				Error("SpotValue_Agent2Proto failed:{}", getErrMsg(ret));
-				return false;
-			}
+			SpotValue_Agent2Proto(bv, request.mutable_board());
 			for (auto & value : svs) {
-				int ret = SpotValue_Agent2Proto(value, request.add_spots());
-				if (ret != SUCCESS_X) {
-					Error("SpotValue_Agent2Proto failed:{}", getErrMsg(ret));
-					return false;
-				}
+				SpotValue_Agent2Proto(value, request.add_spots());
 			}
 
 			//调用接口
 			Empty response;
-			ret = PushValue(&request, &response);
-			if (ret != SUCCESS_X) return false;
-			return true;
+			int ret = PushValue(&request, &response);
+			if (ret != SUCCESS_X) {
+				Error("PushValue failed:{}", getErrMsg(ret));
+			}
+			return ret;
 		}
 
 		int CollectApp::PullValue(const ResourceIDs* request, PullValueResp* response) {
@@ -960,30 +930,27 @@ namespace xbrother {
 
 			//调用接口
 			std::vector<SpotValue> svs;
-			if (!PullValue(ids, svs)) {
-				return UNKNOW_ERROR;
+			int ret = PullValue(ids, svs);
+			if (ret != SUCCESS_X) {
+				Error("PullValue failed:{}", getErrMsg(ret));
+				return ret;
 			}
 
 			//构造返回结果
-			int ret = 0;
 			for (auto & value : svs) {
-				ret = SpotValue_Agent2Proto(value, response->add_spots());
-				if (ret != SUCCESS_X) {
-					Error("SpotValue_Agent2Proto failed:{}", getErrMsg(ret));
-					return ret;
-				}
+				SpotValue_Agent2Proto(value, response->add_spots());
 			}
 
 			return SUCCESS_X;
 		}
 
-		bool CollectApp::PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) {
+		int CollectApp::PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs) {
 			//按Agent对测点分组
 			std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> agentToResIDs;
 			int ret = groupResourceIDsByAgent(ids, agentToResIDs);
 			if (ret != SUCCESS_X) {
 				Error("groupResourceIDsByAgent failed:{}", getErrMsg(ret));
-				return false;
+				return ret;
 			}
 
 			//调用Agent接口
@@ -995,11 +962,11 @@ namespace xbrother {
 				if (ret != SUCCESS_X) {
 					Error("{} agent GetValue failed:{}",
 							findNameByAgent(pair.first), getErrMsg(ret));
-					return false;
+					return ret;
 				}
 			}
 
-			return true;
+			return SUCCESS_X;
 		}
 
 		int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem> &board) {

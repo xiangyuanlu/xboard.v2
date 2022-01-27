@@ -9,9 +9,10 @@
 using grpc::ClientContext;
 using grpc::Status;
 using google::protobuf::Empty;
-using collect::PushValueReq;
-using common::ResourceIDs;
-using common::PullValueResp;
+using internal::pkg::proto::collect::PushValueReq;
+using internal::pkg::proto::common::ResourceIDs;
+using internal::pkg::proto::common::PullValueResp;
+using internal::pkg::proto::common::PostControlReq;
 
 namespace xbrother {
 	namespace xboard {
@@ -31,11 +32,9 @@ namespace xbrother {
 		int CollectGrpcCli::PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) {
 			//构造请求参数
 			PushValueReq request;
-			int ret = SpotValue_Agent2Proto(bv, request.mutable_board());
-			if (ret != SUCCESS_X) return ret;
+			SpotValue_Agent2Proto(bv, request.mutable_board());
 			for (auto & value : svs) {
-				int ret = SpotValue_Agent2Proto(value, request.add_spots());
-				if (ret != SUCCESS_X) return ret;
+				SpotValue_Agent2Proto(value, request.add_spots());
 			}
 
 			//发送rpc请求
@@ -63,17 +62,33 @@ namespace xbrother {
 			Status status = stub_->PullValue(&context, request, &response);
 			if (status.ok()) {
 				//转成Agent内部结构
-				int ret = 0;
 				int size = response.spots_size();
 				svs.resize(size);
 				for (int i = 0; i < size; ++i) {
-					ret = SpotValue_Proto2Agent(response.spots(i), &svs[i]);
-					if (ret != SUCCESS_X) return ret;
+					SpotValue_Proto2Agent(response.spots(i), &svs[i]);
 				}
 
 				return SUCCESS_X;
 			} else {
 				Error("PullValue failed:{}", status.error_message());
+				return status.error_code();
+			}
+		}
+
+		int CollectGrpcCli::Control(const std::string &spot_id, const std::string &value) {
+			//构造请求参数
+			PostControlReq request;
+			request.set_resource_id(spot_id);
+			request.set_value(value);
+
+			//发送rpc请求
+			Empty response;
+			ClientContext context;
+			Status status = stub_->PostControl(&context, request, &response);
+			if (status.ok()) {
+				return SUCCESS_X;
+			} else {
+				Error("Control failed:{}", status.error_message());
 				return status.error_code();
 			}
 		}

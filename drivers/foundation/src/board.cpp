@@ -60,3 +60,5 @@ double Board::GetSpotValue(int idx) {
 
   return std::get<0>(val);
 }
+
+int Board::Control(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value) { return 0; }

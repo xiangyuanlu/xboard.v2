@@ -1,8 +1,10 @@
 #pragma once
 
+#include <thread>
+
 #include "internal/app/north/north_impl.h"
-#include "internal/app/north/north_plugin_mananger.h"
-#include "internal/app/north/north_db_mananger.h"
+#include "internal/app/north/north_plugin_manager.h"
+#include "internal/app/north/north_db_manager.h"
 
 #include "internal/app/app.h"
 #include "internal/pkg/proto/north/north.grpc.pb.h"
@@ -10,11 +12,11 @@
 #include "internal/pkg/broker/broker.h"
 
 using google::protobuf::Empty;
-using north::XnorthConfigList;
-using north::XnorthConfig;
-using common::ResourceIDs;
-using common::PullValueResp;
-using common::PostControlReq;
+using internal::pkg::proto::north::XnorthConfigList;
+using internal::pkg::proto::north::XnorthConfig;
+using internal::pkg::proto::common::ResourceIDs;
+using internal::pkg::proto::common::PullValueResp;
+using internal::pkg::proto::common::PostControlReq;
 
 namespace xbrother {
 	namespace xboard {
@@ -39,10 +41,10 @@ namespace xbrother {
 
 				int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override;
 
-				int Control(const std::string &board_id, const std::string &spot_id,
-						const std::variant<int64_t, double, std::string> &value) override;
+				int Control(const std::string &spot_id, const std::string &value) override;
 
 			public:
+				//RPC接口
 				int GetXnorthList(const Empty* request, XnorthConfigList* response);
 				int PostXnorth(const XnorthConfig* request, XnorthConfig* response);
 				int GetValue(const ResourceIDs* request, PullValueResp* response);
@@ -56,16 +58,16 @@ namespace xbrother {
 				int destroyNorths();
 
 				//返回已创建的北向代理或者创建北向代理
-				int createNorthIfNotExist(const std::string &protocol, std::shared_ptr<North> &north);
+				int createNorthIfNotExist(const std::string &protocol, std::shared_ptr<Northor> &northor);
 
 				//初始化北向代理
-				int initNorth(const std::shared_ptr<North> &north, const NorthConf * conf);
+				int initNorth(const std::shared_ptr<Northor> &northor, const NorthorConf * conf);
 
 				//根据北向代理名定位北向代理
-				std::shared_ptr<North> NorthApp::findNorthByName(const std::string &northName);
+				std::shared_ptr<Northor> findNorthByName(const std::string &northName);
 
 				//根据北向代理名设置北向代理
-				void setNorthByName(const std::string &northName, const std::shared_ptr<North> &north);
+				void setNorthByName(const std::string &northName, const std::shared_ptr<Northor> &northor);
 
 			private:
 				static NorthApp * g_pNorthApp;											//北向服务单例
@@ -73,10 +75,12 @@ namespace xbrother {
 				std::shared_ptr<NorthConf> cfg_;										//服务配置
 				std::shared_ptr<NorthPluginManager> pluginMgr_;							//北向插件管理器
 				std::shared_ptr<NorthDBManager> dbMgr_;									//北向DB管理器
-				std::unordered_map<std::string, std::shared_ptr<North>> nameToNorth_;	//北向代理名与北向映射
+				std::unordered_map<std::string, std::shared_ptr<Northor>> nameToNorth_;	//北向代理名与北向映射
 				std::mutex nameToNorthLock_;											//映射互斥锁
 				std::thread north_main_thread_;											//北向服务主线程
+				std::atomic<bool> north_main_thread_status_;							//北向服务主线程状态
 				IBroker * processApp_;													//上游的处理器
+				ISouthPlatform * collectApp_;											//上游的采集业务
 		};
 
 #ifdef __cplusplus

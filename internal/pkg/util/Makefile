@@ -8,7 +8,7 @@ include $(MAINPATH)/define.mk
 #-----------------------主要编译参数------------------------------#
 
 # 指定头文件目录
-INC = -I$(MAINPATH) -I$(MAINPATH)/internal/pkg/proto/common
+INC = -I$(MAINPATH)
 
 # 优先编译和排除子目录，优先编译子目录会优先编译，排除子目录不编译
 PRICOMPILEDIRS = 
@@ -26,7 +26,7 @@ STATICLIB_OBJS =
 # 动态库目标结果及依赖
 DYNAMICLIB = libutil_internal_pkg.so
 DYNAMICLIB_OBJS = $(OBJS)
-DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/pkg/proto/collect -lcollect_proto_internal_pkg
+DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/pkg/proto/common -lcommon_proto_internal_pkg
 
 #-----------------------主要编译参数------------------------------#
 

@@ -23,7 +23,6 @@ int AbstractAgent::Stop() { return 0; }
 int AbstractAgent::AddBoard(shared_ptr<Board> board) {
   std::lock_guard<std::mutex> lock(mtx_boards_);
   boards_.push_back(board);
-  boards_pengding_.push_back(board);
   boards_by_id_[board->board_info_->resource_id] = board;
   return 0;
 }
@@ -31,9 +30,8 @@ int AbstractAgent::AddBoard(shared_ptr<Board> board) {
 int AbstractAgent::DelBoard(string resource_id) {
   std::lock_guard<std::mutex> lock(mtx_boards_);
   if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
+    brd->second->Deleted = true;
     boards_.remove(brd->second);
-    boards_pengding_.remove(brd->second);
-    boards_running_.remove(brd->second);
     boards_by_id_.erase(brd);
   }
 
@@ -65,6 +63,22 @@ int AbstractAgent::Match(string params) {
   return 0;
 }
 
-std::shared_ptr<Board> AbstractAgent::PopBoard() { return nullptr; }
+std::shared_ptr<Board> AbstractAgent::PopBoard() {
+  std::lock_guard<std::mutex> lock(mtx_boards_);
 
-int AbstractAgent::PushBord(std::shared_ptr<Board> brd) { return 0; }
+  if (boards_.size() <= 0) return nullptr;
+
+  auto front_board = boards_.front();
+  boards_.pop_front();
+
+  return front_board;
+}
+
+int AbstractAgent::PushBoard(std::shared_ptr<Board> brd) {
+  std::lock_guard<std::mutex> lock(mtx_boards_);
+
+  if (brd->Deleted == false) {
+    boards_.push_back(brd);
+  }
+  return 0;
+}

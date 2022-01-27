@@ -7,7 +7,7 @@
 #include "third_party/grpc/include/grpcpp/grpcpp.h"
 
 using grpc::Channel;
-using collect::Collect;
+using internal::pkg::proto::collect::Collect;
 
 namespace xbrother {
 	namespace xboard {
@@ -21,6 +21,7 @@ namespace xbrother {
 			public:
 				int PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs);
 				int PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &svs);
+				int Control(const std::string &spot_id, const std::string &value);
 
 			public:
 				bool IsAlive();

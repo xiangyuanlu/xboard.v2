@@ -41,3 +41,23 @@ AbstractAgent::Match(string transferparams ,string protolParam){
  AbstractAgent :AddBoard()
 
  AgentManager:内部变量没加锁
+
+ Mobus 驱动尽量兼容性作的好点
+
+ 在非标ModbusRTU总存在以下几种因素
+ 1)每种功能码占用几个字节
+ 2)寄存器个数这个字段，非标可能是:num*sizeof(reg)
+ 3)返回的数据包里，长度占多少字节
+
+ 解决问题的思路:扩展新的功能码，增加功能码的高位。
+
+///TODO：
+///现在实现的版本的方法是：先删除Board后新建一个新的，太重了，会导致仅仅是启停设备这个很轻量的操作，也会重建整个设备，
+在Board实例化的时候 Excel 会从文件中重新加载，我滴乖乖阿，
+UpdateBoard(); 
+
+//
+
+Control()这个API 接口设计为异步的，
+
+// Mobus 创建命令时候，得作代码评审，可能边界条件没考虑清楚,存在逻辑错误

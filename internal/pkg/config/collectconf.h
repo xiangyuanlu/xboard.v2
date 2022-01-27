@@ -62,11 +62,11 @@ namespace xbrother {
 	};
 
 	//下游处理器队列配置
-	struct ProcessQueueConf {
-		std::string pushValueQueue;		//推送测点的队列名
-		std::string pushEventQueue;		//推送事件的队列名
+	struct PublishQueueConf {
+		std::string valueQueue;			//推送测点的队列名
+		std::string eventQueue;			//推送事件的队列名
 
-		XPACK(O(pushValueQueue,pushEventQueue));
+		XPACK(O(valueQueue,eventQueue));
 	};
 
 	//采集服务配置，对应collect.json
@@ -75,9 +75,9 @@ namespace xbrother {
 		ResourceConf resource;
 		AgentMgrConf agent_manager;
 		DataTransitConf datatransit;
-		ProcessQueueConf processQueue;
+		PublishQueueConf publishQueue;
 
-		XPACK(O(common,resource,agent_manager,datatransit,processQueue));
+		XPACK(O(common,resource,agent_manager,datatransit,publishQueue));
 	};
 
 } // namespace xbrother

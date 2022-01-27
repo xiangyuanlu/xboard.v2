@@ -6,6 +6,7 @@
 #include "internal/pkg/config/apiconf.h"
 #include "internal/appmgr/app_manager.h"
 #include "internal/app/collect/collect_app.h"
+#include "internal/app/north/north_app.h"
 
 #include "third_party/handy/handy/handy.h"
 

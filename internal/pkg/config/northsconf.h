@@ -8,7 +8,7 @@
 namespace xbrother {
 
 	//一个北向代理配置
-	struct NorthConf {
+	struct NorthorConf {
 		std::string name;					//北向代理名称
 		std::string desc;					//北向代理描述
 		std::string plugin;					//北向代理插件文件
@@ -21,8 +21,8 @@ namespace xbrother {
 	};
 
 	//一组北向代理配置，对应norths.json
-	struct NorthsConf {
-		std::vector<NorthConf> norths;
+	struct NorthorsConf {
+		std::vector<NorthorConf> norths;
 
 		XPACK(O(norths));
 	};

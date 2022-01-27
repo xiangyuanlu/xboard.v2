@@ -15,7 +15,7 @@ namespace xbrother {
 		typedef int (*UPDATETEMPLATE_FUNC)(const std::string &);
 		typedef int (*GETCONFIGUI_FUNC)(const std::string &, std::string &);
 		typedef int (*GETVALUE_FUNC)(const std::vector<std::string> &, std::vector<SpotValue> &);
-		typedef int (*CONTROL_FUNC)(const std::string &, const std::string &, const std::variant<int64_t, double, std::string> &);
+		typedef int (*CONTROL_FUNC)(const std::string &, const std::string &, const std::string &);
 		//typedef int (*SETALARM_FUNC)(const std::string &);
 		typedef int (*STARTBOARDCOLLECT_FUNC)(const std::vector<std::string> &);
 		typedef int (*STOPBOARDCOLLECT_FUNC)(const std::vector<std::string> &);
@@ -43,7 +43,7 @@ namespace xbrother {
 				int UpdateTemplate(const std::string &board_type);
 				int GetConfigUI(const std::string &protocol, std::string &params);
 				int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values);
-				int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value);
+				int Control(const std::string &board_id, const std::string &spot_id, const std::string &value);
 				int StartBoardCollect(const std::vector<std::string> &board_ids);
 				int StopBoardCollect(const std::vector<std::string> &board_ids);
 				int TestConnection(const std::string &board_id, std::vector<int> &error_codes);

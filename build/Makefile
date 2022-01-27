@@ -49,9 +49,12 @@ config: $(CONFIGS)
 	# sed -i 's#"conf": ".*/\([^/]*\)#"conf": "$(CURPATH)/config/\1#' config/xboard.json
 
 # 平台库
-PLATFORMS = $(MAINPATH)/internal/app/collect/cli/libgrpc_cli.so \
+PLATFORMS = $(MAINPATH)/internal/app/collect/cli/libcollect_grpc_cli.so \
+			$(MAINPATH)/internal/app/north/cli/libnorth_grpc_cli.so \
 			$(MAINPATH)/internal/appmgr/libappmgr.so \
-			$(MAINPATH)/internal/pkg/proto/libproto_internal_pkg.so \
+			$(MAINPATH)/internal/pkg/proto/collect/libcollect_proto_internal_pkg.so \
+			$(MAINPATH)/internal/pkg/proto/common/libcommon_proto_internal_pkg.so \
+			$(MAINPATH)/internal/pkg/proto/north/libnorth_proto_internal_pkg.so \
 			$(MAINPATH)/internal/pkg/util/libutil_internal_pkg.so \
 			$(MAINPATH)/pkg/cmdbapi/libcmdbapi_pkg.so \
 			$(MAINPATH)/pkg/error/liberror_pkg.so \
@@ -71,7 +74,8 @@ platform: $(PLATFORMS)
 
 # 三方库
 THIRDPARTYS = $(MAINPATH)/third_party/handy/libhandy.so \
-			  $(MAINPATH)/third_party/libgo/build/liblibgo.so
+			  $(MAINPATH)/third_party/libgo/build/liblibgo.so \
+			  $(MAINPATH)/third_party/libmdbx/libmdbx.so
 
 third_party: $(THIRDPARTYS)
 	rm -rf third_party
@@ -82,6 +86,7 @@ third_party: $(THIRDPARTYS)
 APPS = $(MAINPATH)/internal/app/api/libapi_app.so \
 	   $(MAINPATH)/internal/app/collect/libcollect_app.so \
 	   $(MAINPATH)/internal/app/grpc/libgrpc_app.so \
+	   $(MAINPATH)/internal/app/north/libnorth_app.so \
 	   $(MAINPATH)/internal/app/process/libprocess_app.so
 
 app: $(APPS)
