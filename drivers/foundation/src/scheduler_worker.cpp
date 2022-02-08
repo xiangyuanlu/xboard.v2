@@ -53,28 +53,7 @@ int SchedulerWorker::Collect() {
       if (threadRun_ == false) {
         break;
       }
-      cmd->request_->pack();
-      transfer_->Flush();
-      transfer_->Send((const char *)cmd->request_->buf.data(), cmd->request_->buf.size());
-
-      int recv_len = 0;
-      cmd->response_->buf.clear();
-      for (;;) {
-        // TODO 此处应填写设备超时时间
-        int sz = transfer_->Recv(buffer, 512, recv_len == 0 ? -1 : 20);
-        if (threadRun_ == false) {
-          break;
-        }
-        if (sz <= 0) break;
-
-        for (int i = 0; i < sz; i++) {
-          cmd->response_->buf.push_back(buffer[i]);
-        }
-        int rc = cmd->response_->unpack();
-        if (rc == 0) {
-          break;
-        }
-      }
+      cmd->DO(*transfer_, "");
       if (threadRun_ == false) {
         break;
       }

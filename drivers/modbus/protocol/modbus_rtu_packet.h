@@ -5,20 +5,20 @@
 
 using namespace drivers::check;
 class ModbusReadSendPacket : public PacketBase {
- public:
+  public:
   int pack() override;
   int unpack() override;
 
- public:
+  public:
   int addr;
   int start_reg;
-  int reg_size;
+  int reg_num;
   int code;
   CheckFunc check_func;
 };
 
 class ModbusReadRecvPacket : public PacketBase {
- public:
+  public:
   int pack() override;
   int unpack() override;
 
@@ -27,24 +27,24 @@ class ModbusReadRecvPacket : public PacketBase {
 
 // function code 01 02 03 04 send packet
 class ModbusRtuReadSendPacket : public ModbusReadSendPacket {
- public:
+  public:
   int pack() override;
   int unpack() override;
 };
 
 // function code 01 02 03 04 rec packet
 class ModbusRtuReadRecvPacket : public ModbusReadRecvPacket {
- public:
+  public:
   int pack() override;
   int unpack() override;
 };
 
 class ModbusRtuWriteSendPacket : public PacketBase {
- public:
+  public:
   int pack() override;
   int unpack() override;
 
- public:
+  public:
   int addr;
   int start_reg;
   int reg_size;
@@ -53,20 +53,20 @@ class ModbusRtuWriteSendPacket : public PacketBase {
 };
 
 class ModbusRtuWriteRecvPacket : public PacketBase {
- public:
+  public:
   int pack() override;
   int unpack() override;
   CheckFunc check_func;
 };
 
 class ModbusRtuDigitWriteSendPacket : public PacketBase {
- public:
+  public:
   int pack() override;
   int unpack() override;
 };
 
 class ModbusRtuDigitWriteRecvPacket : public PacketBase {
- public:
+  public:
   int pack() override;
   int unpack() override;
 };

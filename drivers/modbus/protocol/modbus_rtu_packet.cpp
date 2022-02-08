@@ -18,8 +18,8 @@ int ModbusRtuReadSendPacket::pack() {
   buf[1] = code;
   buf[2] = (start_reg >> 8) & 0xFF;
   buf[3] = start_reg & 0xFF;
-  buf[4] = (reg_size >> 8) & 0xFF;
-  buf[5] = reg_size & 0xFF;
+  buf[4] = (reg_num >> 8) & 0xFF;
+  buf[5] = reg_num & 0xFF;
 
   std::vector<uint8_t> crc_buf;
   check_func(&(buf[2]), 4, true, crc_buf);
@@ -42,8 +42,7 @@ int ModbusRtuReadRecvPacket::unpack() {
   int length = buf.size();
   if (length > 5) {
     auto crc = check_func(&(buf[2]), length - 4, true, crc_buf);
-    if (buf[4 + length - 2] == crc_buf[0] &&
-        buf[4 + length - 1] == crc_buf[1]) {
+    if (buf[4 + length - 2] == crc_buf[0] && buf[4 + length - 1] == crc_buf[1]) {
       return 0;
     } else {
       return -2;
@@ -89,8 +88,7 @@ int ModbusRtuWriteRecvPacket::unpack() {
   int length = buf.size();
   if (length > 5) {
     auto crc = check_func(&(buf[2]), length - 4, true, crc_buf);
-    if (buf[4 + length - 2] == crc_buf[0] &&
-        buf[4 + length - 1] == crc_buf[1]) {
+    if (buf[4 + length - 2] == crc_buf[0] && buf[4 + length - 1] == crc_buf[1]) {
       return 0;
     } else {
       return -2;

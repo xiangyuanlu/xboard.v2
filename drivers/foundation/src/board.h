@@ -25,12 +25,11 @@ class Board {
   // 所以不能简单的分为：读测点和写测点
   std::vector<std::shared_ptr<Spot>> write_spots_;
 
-  //写测点去哪里了？？？？？
   std::shared_ptr<CalcEngine> calcExpr;
   std::shared_ptr<CalcEngine> calcLua;
 
   std::list<std::shared_ptr<Command>> read_commands_;
-  std::list<std::shared_ptr<Command>> write_commands_;
+  std::list<std::shared_ptr<Command>> write_commands_;  //这个是动态构建的
 
   std::pair<int, std::string> AddTransFunc(const std::string& funcTxt);
   void CompileFunc();

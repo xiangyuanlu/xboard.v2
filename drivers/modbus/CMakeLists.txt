@@ -10,6 +10,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "modbus_agent_builder.cpp"
 "modbus_agent.cpp"
 "protocol/modbus_rtu_packet.cpp"
+"protocol/modbus_packet.cpp"
 )
 
 

@@ -4,6 +4,7 @@
 #include <absl/strings/str_split.h>
 
 #include <algorithm>
+#include <string_view>
 
 #include "./protocol/modbus_rtu_packet.h"
 #include "spot_build.h"
@@ -26,6 +27,8 @@ int getCodeLen(int code, uint32_t begin_registry, uint32_t end_registry) {
   }
   return 0;
 }
+
+int GetBitOffset(std::string &protocol, int code, uint32_t reg_package, uint32_t reg_spot) { int reg_size = 2; }
 
 int getExpectLen(string pro, int code, uint32_t begin_registry, uint32_t end_registry) {
   if (code == 0x01 || code == 0x02 || code == 0x03 || code == 0x04) {
@@ -81,7 +84,7 @@ bool ModbusSpotsCommands::parseCommand(int addr, std::string protocol, const std
         case 0x04: {
           auto req = make_shared<ModbusRtuReadSendPacket>();
           req->start_reg = atoi(cmds[i][1].c_str());
-          req->reg_size = abs(atoi(cmds[i][2].c_str()) - req->start_reg + 1);
+          req->reg_num = abs(atoi(cmds[i][2].c_str()) - req->start_reg + 1);
           req->addr = addr;
           req->code = code;
           req->check_func = CheckManager::GetInstance().GetCheckFunc("crc16modbus");
@@ -145,7 +148,7 @@ bool ModbusSpotsCommands::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> temp
 int ModbusSpotsCommands::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
 
-  std::map<std::string, std::string> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
 
   int addr = -1;
 
@@ -186,26 +189,24 @@ int ModbusSpotsCommands::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templ
 
     string func_code = templateinfo->GetReadSpotPropertyValue(i, label::Label_FunctionCode);  // 功能码
     int code = 0;
-    if (func_code.size() == 1) {
-      code = atoi(func_code.c_str());
-    } else if (func_code.size() == 2) {
-      // hex string to int
-      sscanf(func_code.c_str(), "%x", &code);
-    } else {  // 存在其他情况 TODO
-    }
+    absl::SimpleHexAtoi(func_code, &code);
+    if (code == 0) continue;
 
     string reg_code = templateinfo->GetReadSpotPropertyValue(i, label::Label_REG_Code);  // 寄存器
+    std::vector<std::string_view> reg_range = absl::StrSplit(reg_code, absl::ByAnyChar("-"), absl::SkipEmpty());
+    if (reg_range.size() <= 0) continue;
+
     uint32_t start_reg = 0;
     uint32_t end_reg = 0;
-    if (reg_code.find("-") != string::npos) {
-      start_reg = atoi(reg_code.substr(0, reg_code.find("-")).c_str());
-      end_reg = atoi(reg_code.substr(reg_code.find("-") + 1).c_str());
+    absl::SimpleAtoi(reg_range[0], &start_reg);
+
+    if (reg_range.size() == 2) {
+      absl::SimpleAtoi(reg_range[1], &end_reg);
     } else {
-      start_reg = atoi(reg_code.c_str());
       end_reg = start_reg;
     }
 
-    string bit_place = templateinfo->GetReadSpotPropertyValue(i, label::Label_Bit_Place);  // bit 位
+    string bit_place = templateinfo->GetReadSpotPropertyValue(i, label::Label_Bit_Place);  // bit 位  TODO：未考虑bit 1-3,这种写法
     if (bit_place != "") {
       spot->code_param.bitcount = 1;
       spot->code_param.bitoffset = atoi(bit_place.c_str());
@@ -217,7 +218,7 @@ int ModbusSpotsCommands::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templ
     bool is_find_cmd = false;
     for (auto &cmd : board->read_commands_) {
       auto request = dynamic_pointer_cast<ModbusReadSendPacket>(cmd->request_);
-      if (request == nullptr || request->code != code || (start_reg < request->start_reg) || (start_reg > (request->start_reg + request->reg_size - 1))) {
+      if (request == nullptr || (request->code != code) || (start_reg < request->start_reg) || (start_reg > (request->start_reg + request->reg_num - 1))) {
         continue;
       }
       spot->code_param.offset = getExpectLen(board->board_info_->protocol, code, request->start_reg, start_reg - 1);
@@ -269,7 +270,7 @@ int ModbusSpotsCommands::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templ
 
     for (int i = 0; i < item.second.size(); i++) {
       auto temp_spot = item.second[i];
-      if (cmd_ptr == nullptr || (req->reg_size + temp_spot.reg_size) >= code_max_count || (req->start_reg + req->reg_size) != temp_spot.start_reg) {
+      if (cmd_ptr == nullptr || (req->reg_num + temp_spot.reg_size) >= code_max_count || (req->start_reg + req->reg_num) != temp_spot.start_reg) {
         if (cmd_ptr != nullptr) {  // 寄存器超出范围，或不连续。将原命令添加的到命令表，重新创建命令
           cmd_ptr->id_ = board->read_commands_.size();
           board->read_commands_.push_back(cmd_ptr);  // TODO::
@@ -286,7 +287,7 @@ int ModbusSpotsCommands::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templ
           temp_spot.spot_ptr->code_param.count = getCodeLen(code, temp_spot.start_reg, temp_spot.end_reg);
 
           req->start_reg = temp_spot.start_reg;
-          req->reg_size = temp_spot.reg_size;
+          req->reg_num = temp_spot.reg_size;
           req->addr = addr;
           req->code = code;
           req->check_func = CheckManager::GetInstance().GetCheckFunc("crc16modbus");
@@ -300,17 +301,17 @@ int ModbusSpotsCommands::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templ
         continue;
       }
 
-      if (temp_spot.start_reg >= req->start_reg && temp_spot.end_reg <= (req->start_reg + req->reg_size - 1)) {  // 寄存器已包含，直接添加不再增加计数
+      if (temp_spot.start_reg >= req->start_reg && temp_spot.end_reg <= (req->start_reg + req->reg_num - 1)) {  // 寄存器已包含，直接添加不再增加计数
         cmd_ptr->spots_.push_back(temp_spot.spot_ptr);
-        temp_spot.spot_ptr->code_param.offset = getExpectLen(board->board_info_->protocol, code, req->start_reg, req->start_reg + req->reg_size - 1);
+        temp_spot.spot_ptr->code_param.offset = getExpectLen(board->board_info_->protocol, code, req->start_reg, req->start_reg + req->reg_num - 1);
         temp_spot.spot_ptr->code_param.count = getCodeLen(code, temp_spot.start_reg, temp_spot.end_reg);
         continue;
       }
 
-      temp_spot.spot_ptr->code_param.offset = getExpectLen(board->board_info_->protocol, code, req->start_reg, req->start_reg + req->reg_size - 1);
+      temp_spot.spot_ptr->code_param.offset = getExpectLen(board->board_info_->protocol, code, req->start_reg, req->start_reg + req->reg_num - 1);
       temp_spot.spot_ptr->code_param.count = getCodeLen(code, temp_spot.start_reg, temp_spot.end_reg);
       cmd_ptr->spots_.push_back(temp_spot.spot_ptr);
-      req->reg_size += temp_spot.reg_size;
+      req->reg_num += temp_spot.reg_size;
     }
   }
 
