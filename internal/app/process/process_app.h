@@ -11,6 +11,7 @@
 #ifdef LIBGO
 #include "third_party/libgo/libgo/coroutine.h"
 #else
+#include <shared_mutex>
 #include "third_party/ThreadPool/ThreadPool.h"
 #endif
 
@@ -68,10 +69,12 @@ namespace xbrother {
 					std::unordered_map<std::string, bool>> queueToProcessorNames_;					//队列与处理器名映射
 				std::unordered_map<std::string, std::shared_ptr<Processor>> nameToProcessor_;   	//处理器名与处理器映射
 #ifdef LIBGO
-				co_mutex queueToProcessorNamesLock_, nameToProcessorLock_;							//映射互斥锁
+				co_rwmutex queueToProcessorNamesLock_;												//读写锁
+				//co_mutex nameToProcessorLock_;													//互斥锁
 				co::AsyncCoroutinePool * pool_;														//协程池
 #else
-				std::mutex queueToProcessorNamesLock_, nameToProcessorLock_;						//映射互斥锁
+				std::shared_mutex queueToProcessorNamesLock_;										//读写锁
+				//std::mutex nameToProcessorLock_;													//互斥锁
 				ThreadPool * pool_;																	//线程池
 #endif
 		};

@@ -61,6 +61,9 @@ extern "C"
 	//--option北向代理选项
 	int StopOption(const XnorthOption &option);
 
+	//是否断点续传
+	bool IsBreakResume();
+
 	//测试连接
 	//--option北向代理选项
 	//--error_codes返回测试结果错误码

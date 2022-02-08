@@ -1,11 +1,8 @@
 #pragma once
 
-#include <string>
-
-#include "third_party/xpack/json.h"
-
 #include "internal/pkg/config/datatransitconf.h"
 #include "internal/pkg/config/queueconf.h"
+#include "internal/pkg/config/threadpoolconf.h"
 
 namespace xbrother {
 
@@ -37,11 +34,12 @@ namespace xbrother {
 	//北向服务配置，对应north.json
 	struct NorthConf {
 		PluginMgrConf plugin_manager;
+		ThreadPoolConf threadPool;
 		MDBXConf mdbx;
 		DataTransitConf datatransit;
 		SubscribeConf subscribe;
 
-		XPACK(O(plugin_manager,mdbx,datatransit,subscribe));
+		XPACK(O(plugin_manager,threadPool,mdbx,datatransit,subscribe));
 	};
 
 } // namespace xbrother

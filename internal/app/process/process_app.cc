@@ -234,13 +234,14 @@ namespace xbrother {
 		}
 
 		int ProcessApp::destroyProcessors() {
+			//nameToProcessor_启动时加载，服务运行过程中不做修改，故不加锁
 			int ret1 = 0;
 			int ret2 = 0;
-#ifdef LIBGO
-			std::lock_guard<co_mutex> lock(nameToProcessorLock_);
-#else
-			std::lock_guard<std::mutex> lock(nameToProcessorLock_);
-#endif
+//#ifdef LIBGO
+//			std::lock_guard<co_mutex> lock(nameToProcessorLock_);
+//#else
+//			std::lock_guard<std::mutex> lock(nameToProcessorLock_);
+//#endif
 			for (auto & np : nameToProcessor_) {
 				ret2 = np.second->FreeProcessor(); //释放掉处理器
 				if (ret2 != SUCCESS_X) {
@@ -255,45 +256,71 @@ namespace xbrother {
 		}
 
 		void ProcessApp::setProcessorByName(const std::string &name, const std::shared_ptr<Processor> &processor) {
-			nameToProcessorLock_.lock();
+			//nameToProcessor_启动时加载，服务运行过程中不做修改，故不加锁
+			//nameToProcessorLock_.lock();
 			nameToProcessor_[name] = processor;
-			nameToProcessorLock_.unlock();
+			//nameToProcessorLock_.unlock();
 		}
 
 		void ProcessApp::getProcessorByName(const std::vector<std::string> &names, std::vector<std::shared_ptr<Processor>> &processors) {
+			//nameToProcessor_启动时加载，服务运行过程中不做修改，故不加锁
+			int i = 0;
 			processors.resize(names.size());
-			nameToProcessorLock_.lock();
+			//nameToProcessorLock_.lock();
 			for (auto & name : names) {
-				processors.push_back(nameToProcessor_[name]);
+				processors[i++] = nameToProcessor_[name];
 			}
-			nameToProcessorLock_.unlock();
+			//nameToProcessorLock_.unlock();
 		}
 
 		void ProcessApp::setProcessorNameByQueue(const std::shared_ptr<IQueue> &queue, const std::vector<std::string> &names) {
+			//queueToProcessorNames_在下游订阅时修改，一般在下游服务启动时执行一次订阅，故设置读写锁
+#ifdef LIBGO
+			queueToProcessorNamesLock_.writer().lock();
+#else
 			queueToProcessorNamesLock_.lock();
+#endif
+
 			auto it = queueToProcessorNames_.find(queue);
 			if (it == queueToProcessorNames_.end()) {
 				queueToProcessorNames_[queue] = std::unordered_map<std::string, bool>();
 				it = queueToProcessorNames_.find(queue);
 			}
-			for (auto & name: names) {//重复订阅队列，处理器叠加
+			for (auto & name : names) {//重复订阅队列，处理器叠加
 				it->second[name] = true;
 			}
+
+#ifdef LIBGO
+			queueToProcessorNamesLock_.writer().unlock();
+#else
 			queueToProcessorNamesLock_.unlock();
+#endif
 		}
 
 		void ProcessApp::getProcessorNameByQueue(const std::shared_ptr<IQueue> &queue, std::vector<std::string> &names) {
-			queueToProcessorNamesLock_.lock();
+			//queueToProcessorNames_在下游订阅时修改，一般在下游服务启动时执行一次订阅，故设置读写锁
+#ifdef LIBGO
+			queueToProcessorNamesLock_.reader().lock();
+#else
+			queueToProcessorNamesLock_.lock_shared();
+#endif
+
 			auto it = queueToProcessorNames_.find(queue);
 			if (it != queueToProcessorNames_.end()) {
+				int i = 0;
 				names.resize(it->second.size());
 				for (auto & it2 : it->second) {
-					names.push_back(it2.first);
+					names[i++] = it2.first;
 				}
 			} else {
 				names.resize(0);
 			}
-			queueToProcessorNamesLock_.unlock();
+
+#ifdef LIBGO
+			queueToProcessorNamesLock_.reader().unlock();
+#else
+			queueToProcessorNamesLock_.unlock_shared();
+#endif
 		}
 
 		IApp * CreateApp() {

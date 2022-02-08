@@ -16,6 +16,7 @@ namespace xbrother {
 			PushValue_Handle_(nullptr),
 			StartOption_Handle_(nullptr),
 			StopOption_Handle_(nullptr),
+			IsBreakResume_Handle_(nullptr),
 			TestConnectionNorth_Handle_(nullptr),
 			DebugConnectionNorth_Handle_(nullptr),
 			AdvanceRPCNorth_Handle_(nullptr) {
@@ -104,6 +105,14 @@ namespace xbrother {
 			return StopOption_Handle_(option);
 		}
 
+		bool Northor::IsBreakResume() {
+			if (!IsBreakResume_Handle_) {
+				return NOT_EXIST_ERROR;
+			}
+
+			return IsBreakResume_Handle_();
+		}
+
 		int Northor::TestConnectionNorth(const XnorthOption &option, std::vector<int> &error_codes) {
 			if (!TestConnectionNorth_Handle_) {
 				return NOT_EXIST_ERROR;
@@ -149,6 +158,8 @@ namespace xbrother {
 				StartOption_Handle_ = (STARTOPTION_FUNC)handle;
 			} else if (func == "StopOption") {
 				StopOption_Handle_ = (STOPOPTION_FUNC)handle;
+			} else if (func == "IsBreakResume") {
+				IsBreakResume_Handle_ = (ISBREAKRESUME_FUNC)handle;
 			} else if (func == "TestConnectionNorth") {
 				TestConnectionNorth_Handle_ = (TESTCONNECTIONNORTH_FUNC)handle;
 			} else if (func == "DebugConnectionNorth") {

@@ -75,7 +75,8 @@ platform: $(PLATFORMS)
 # 三方库
 THIRDPARTYS = $(MAINPATH)/third_party/handy/libhandy.so \
 			  $(MAINPATH)/third_party/libgo/build/liblibgo.so \
-			  $(MAINPATH)/third_party/libmdbx/libmdbx.so
+			  $(MAINPATH)/third_party/libmdbx/libmdbx.so \
+			  $(MAINPATH)/third_party/stxxl/build/install/lib/libstxxl.so*
 
 third_party: $(THIRDPARTYS)
 	rm -rf third_party

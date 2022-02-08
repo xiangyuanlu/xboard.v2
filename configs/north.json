@@ -5,6 +5,12 @@
 		"plugin_path": "/xbrother/app/xtemplate/plugins"
 	},
 
+	"threadPool": {
+		"maxCoroutineCount": 1024,
+		"minThreadNumber": 1,
+		"maxThreadNumber": 1
+	},
+
 	"mdbx": {
 		"path": "/xbrother/app/xboard/dbs"
 	},
