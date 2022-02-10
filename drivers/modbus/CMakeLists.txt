@@ -6,11 +6,11 @@ add_library(${TARGET_NAME} MODULE)
 
 target_sources(${TARGET_NAME} PRIVATE 
 "modbus.cpp"
-"modbus_spots_commands_builder.cpp"
+"modbus_command_builder.cpp"
 "modbus_agent_builder.cpp"
 "modbus_agent.cpp"
-"protocol/modbus_rtu_packet.cpp"
 "protocol/modbus_packet.cpp"
+"protocol/modbus_command.cpp"
 )
 
 

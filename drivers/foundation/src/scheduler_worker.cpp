@@ -53,16 +53,16 @@ int SchedulerWorker::Collect() {
       if (threadRun_ == false) {
         break;
       }
-      cmd->DO(*transfer_, "");
+      // cmd->DO(*transfer_, "");
       if (threadRun_ == false) {
         break;
       }
-      for (auto spot : cmd->spots_) {
-        if (threadRun_ == false) {
-          break;
-        }
-        spot->spot_parser_->Parse(cmd->response_->buf.data(), cmd->response_->buf.size(), spot->spot_value_.value);
-      }
+      // for (auto spot : cmd->spots_) {
+      //   if (threadRun_ == false) {
+      //     break;
+      //   }
+      //   // spot->spot_parser_->Parse(cmd->response_->buf.data(), cmd->response_->buf.size(), spot->spot_value_.value);
+      // }
     }
   }
 

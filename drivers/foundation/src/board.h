@@ -28,8 +28,8 @@ class Board {
   std::shared_ptr<CalcEngine> calcExpr;
   std::shared_ptr<CalcEngine> calcLua;
 
-  std::list<std::shared_ptr<Command>> read_commands_;
-  std::list<std::shared_ptr<Command>> write_commands_;  //这个是动态构建的
+  std::list<std::shared_ptr<ICommand>> read_commands_;
+  std::list<std::shared_ptr<ICommand>> write_commands_;  //这个是动态构建的
 
   std::pair<int, std::string> AddTransFunc(const std::string& funcTxt);
   void CompileFunc();

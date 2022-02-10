@@ -6,7 +6,7 @@
 #include "board_manager.h"
 #include "log/log.h"
 #include "modbus_agent_builder.h"
-#include "modbus_spots_commands_builder.h"
+#include "modbus_command_builder.h"
 
 using namespace std;
 
@@ -18,7 +18,7 @@ using namespace std;
 MODBUS_EXPORT int InitDrv(ISouthPlatform *pl) {
   BoardManager::Instance();
   AgentManager::Instance();
-  shared_ptr<ModbusSpotsCommands> spot_command_builder = make_shared<ModbusSpotsCommands>();
+  shared_ptr<ModbusCommandBuilder> spot_command_builder = make_shared<ModbusCommandBuilder>();
   shared_ptr<ModbusAgentBuilder> agent_builder = make_shared<ModbusAgentBuilder>();
   BoardManager::Instance().SetSpotsCommandsBuilder(spot_command_builder);
   AgentManager::Instance().SetAgentBuilder(agent_builder);

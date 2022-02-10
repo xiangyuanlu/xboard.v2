@@ -14,14 +14,10 @@ class ICommand {
   public:
   ICommand(){};
   virtual ~ICommand(){};
-
-  virtual int DO(xbrother::transfer::ITransfer& transfer, const std::string& cmd) = 0;
 };
 
 class Command : public ICommand {
   public:
-  int DO(xbrother::transfer::ITransfer& transfer, const std::string& cmd) override;
-
   uint32_t id_;
   CommandType command_type_;  // 命令类型
 
