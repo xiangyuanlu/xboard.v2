@@ -96,7 +96,8 @@ int TcpTransfer::SetSockOptions() {
   int option;
   //  set tcp no delay flag
   option = -1;
-  rc = setsockopt(socketfd_, IPPROTO_TCP, TCP_NODELAY, (const void*)&option, sizeof(int));
+  rc = setsockopt(socketfd_, IPPROTO_TCP, TCP_NODELAY, (const void*)&option,
+                  sizeof(int));
   if (rc == -1) {
     return rc;
   }
@@ -204,7 +205,8 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
   if (-1 == n) {
     //无数据可接收，errno为重试，就对接收动作启用超时。
     if (n == -1 && (errno == EWOULDBLOCK)) {
-      int rtn = HandleReadReady(socketfd_, tmo_ms);
+      int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
+      int rtn = HandleReadReady(socketfd_, tmo_effect);
       //超时
       if (-1 == rtn && ETIME == errno) {
         return -2;
@@ -220,7 +222,8 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
   return n;
 }
 
-int TcpTransfer::HandleReady(int fd, int timeout, int read_ready, int write_ready, int exception_ready) {
+int TcpTransfer::HandleReady(int fd, int timeout, int read_ready,
+                             int write_ready, int exception_ready) {
   struct pollfd pfd;
   pfd.fd = fd;
   pfd.events = read_ready ? POLLIN : 0;
@@ -243,9 +246,13 @@ int TcpTransfer::HandleReady(int fd, int timeout, int read_ready, int write_read
   }
 }
 
-int TcpTransfer::HandleReadReady(int fd, int timeout) { return HandleReady(fd, timeout, 1, 0, 0); }
+int TcpTransfer::HandleReadReady(int fd, int timeout) {
+  return HandleReady(fd, timeout, 1, 0, 0);
+}
 
-int TcpTransfer::HandleWriteReady(int fd, int timeout) { return HandleReady(fd, timeout, 0, 1, 0); }
+int TcpTransfer::HandleWriteReady(int fd, int timeout) {
+  return HandleReady(fd, timeout, 0, 1, 0);
+}
 
 void TcpTransfer::Destroy() { return; }
 
