@@ -22,7 +22,9 @@ target_compile_definitions(${TARGET_NAME} PUBLIC "CAKE_INCLUDE_UTILS")
 
 
 include(spdlog)
+include(openssl)
 target_link_libraries(${TARGET_NAME} PUBLIC 
 
 spdlog::spdlog
+ssl
 )

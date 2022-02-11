@@ -5,66 +5,70 @@
 #include "abstract_agent.h"
 using namespace std;
 
-SchedulerWorker::SchedulerWorker() {}
-
-SchedulerWorker::SchedulerWorker(string param) {
-  threadRun_ = true;
-  auto t = xbrother::transfer::CreateTransfer(param.c_str());
-  transfer_.reset(t);
-
-  thread tm(&SchedulerWorker::Collect, this);
-  collect_thread_.swap(tm);
-}
+SchedulerWorker::SchedulerWorker(AbstractAgent& agent) : agent_(agent) {}
 
 SchedulerWorker::~SchedulerWorker() {
-  threadRun_ = false;
-  collect_thread_.join();  //必须等待线程结束
-}
+  disposed_ = true;
 
-int SchedulerWorker::Collect() {
-  while (threadRun_) {
-    std::shared_ptr<AbstractAgent> agent = agent_.lock();
-
-    if (agent == nullptr) {
-      this_thread::sleep_for(10ms);
-      continue;
-    }
-    std::shared_ptr<Board> board = agent->PopBoard();
-
-    if (board == nullptr) {
-      this_thread::sleep_for(10ms);
-      continue;
-    }
-
-    absl::Cleanup clean = [&]() { agent->PushBoard(board); };
-
-    char buffer[512];
-
-    if (!board->board_info_->is_collect) {
-      continue;
-    }
-
-    for (auto &cmd : board->read_commands_) {
-      if (board->Deleted) {
-        break;
-      }
-      // ProcessControl(); // 优先处理写命令
-      this_thread::sleep_for(std::chrono::milliseconds(board->board_info_->limit_interval));
-      if (threadRun_ == false) {
-        break;
-      }
-      // cmd->DO(*transfer_, "");
-      if (threadRun_ == false) {
-        break;
-      }
-      // for (auto spot : cmd->spots_) {
-      //   if (threadRun_ == false) {
-      //     break;
-      //   }
-      //   // spot->spot_parser_->Parse(cmd->response_->buf.data(), cmd->response_->buf.size(), spot->spot_value_.value);
-      // }
+  for (auto& thread : threads_) {
+    if (thread.joinable()) {
+      thread.join();
     }
   }
+}
 
+int SchedulerWorker::Concurrency(int num) {
+  if (num < 0 || num >= threads_.size()) return -1;
+
+  std::lock_guard<std::mutex> lock(mtx_thread_);
+  if (num == concurrency_) return 0;
+  int index = concurrency_;
+  if (num > index) {  //扩大线程数量
+    concurrency_ = num;
+    for (; index < num; ++index) {
+      if (threads_[index].joinable()) {
+        threads_[index].join();
+      }
+      std::thread trd([this, id = index] { this->Work(id); });
+      threads_[index] = std::move(trd);
+    }
+  } else {  //缩小线程数量
+    concurrency_ = num;
+    for (; num < index; ++num) {
+      if (threads_[num].joinable()) {
+        threads_[num].join();
+      }
+    }
+  }
   return 0;
+}
+
+int SchedulerWorker::Work(int id) {
+  for (;;) {
+    if (disposed_) return 0;  //整个SchedulerWorker要销毁
+
+    if (id >= concurrency_) return 0;  //本线程不在并发线程数量范围内
+
+    auto schedCtx = agent_.GetSchedContext();  //
+    if (schedCtx == nullptr) {
+      std::this_thread::sleep_for(50ms);
+      continue;
+    }
+    auto board = schedCtx->GetBoard();
+    if (board == nullptr) {  // Board被删除了
+      std::this_thread::sleep_for(50ms);
+      continue;
+    }
+
+    auto transfer = schedCtx->GetTransfer();
+    if (transfer == nullptr) {
+      std::this_thread::sleep_for(50ms);
+      continue;
+    }
+
+    for (auto& cmd : board->read_commands_) {
+      if (board->Deleted) break;
+      agent_.executor_->Exec(*cmd, *transfer);
+    }
+  }
 }
