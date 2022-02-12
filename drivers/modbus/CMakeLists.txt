@@ -14,6 +14,7 @@ target_sources(${TARGET_NAME} PRIVATE
 )
 
 
+add_subdirectory(test)
 target_link_libraries(${TARGET_NAME} PRIVATE 
 
 drivers::foundation

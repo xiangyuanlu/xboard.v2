@@ -10,11 +10,18 @@
 
 namespace xbrother {
 
-log::log() { m_logBuf[0] = 0; }
+log::log() {
+
+  m_logger4Run = std::make_shared<spdlog::logger>("LoggerRun");
+  m_logger4Debug = std::make_shared<spdlog::logger>("LoggerDebugger");
+  m_logBuf[0] = 0;
+}
 
 log::~log() {
-  if (m_logger4Run) m_logger4Run->flush();
-  if (m_logger4Debug) m_logger4Debug->flush();
+  if (m_logger4Run)
+    m_logger4Run->flush();
+  if (m_logger4Debug)
+    m_logger4Debug->flush();
 }
 
 log &log::getLog() {
@@ -44,15 +51,12 @@ void log::setLogLevel(const std::string &level) {
   }
 }
 
-void log::installLog(const std::string &dir, const std::string &run,
-                     const std::string &debug, int count, int size,
-                     const std::string &unit, const std::string &level,
-                     int flushInterval, const std::string &moduleName) {
+void log::installLog(const std::string &dir, const std::string &run, const std::string &debug, int count, int size,
+                     const std::string &unit, const std::string &level, int flushInterval,
+                     const std::string &moduleName) {
   //设置日志滚动
-  m_logger4Run = spdlog::rotating_logger_mt(moduleName + "Run", dir + "/" + run,
-                                            size * getUnit(unit), count);
-  m_logger4Debug = spdlog::rotating_logger_mt(
-      moduleName + "Debug", dir + "/" + debug, size * getUnit(unit), count);
+  m_logger4Run = spdlog::rotating_logger_mt(moduleName + "Run", dir + "/" + run, size * getUnit(unit), count);
+  m_logger4Debug = spdlog::rotating_logger_mt(moduleName + "Debug", dir + "/" + debug, size * getUnit(unit), count);
 
   //设置日志样式：时间、日志级别、线程ID、文件名和行号
   m_logger4Run->set_pattern("[%Y%m%d %H:%M:%S.%f] [%L] [%t] [%@] %v");
@@ -65,8 +69,7 @@ void log::installLog(const std::string &dir, const std::string &run,
   spdlog::flush_every(std::chrono::seconds(flushInterval));
 }
 
-void log::logv(const std::string &type, const std::string &level,
-               const char *file, int line, const char *fmt...) {
+void log::logv(const std::string &type, const std::string &level, const char *file, int line, const char *fmt...) {
   //组装字符串
   char *p = m_logBuf;
   char *limit = m_logBuf + MAX_LOG_RECORD_LEN;
@@ -98,7 +101,7 @@ void log::logv(const std::string &type, const std::string &level,
     } else {
       m_logger4Run->info("{}", m_logBuf);
     }
-  } else {  // debug
+  } else { // debug
     if (level == "fatal") {
       m_logger4Debug->critical("{}", m_logBuf);
     } else if (level == "error") {
@@ -125,4 +128,4 @@ int log::getUnit(const std::string &unit) {
   }
 }
 
-}  // namespace xbrother
+} // namespace xbrother

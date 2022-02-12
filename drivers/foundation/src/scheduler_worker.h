@@ -23,7 +23,7 @@ class SchedulerWorker {
   int Work(int id);  // id为线程索引
 
  private:
-  bool disposed_ = false;  //本对象是否要销毁
+  std::atomic<bool> disposed_ = false;  //本对象是否要销毁
   std::mutex mtx_thread_;
   std::atomic<int> concurrency_ = 0;     //并发数量
   std::array<std::thread, 64> threads_;  //一个Agent下最大支持64个线程

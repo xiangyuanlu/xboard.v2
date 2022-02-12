@@ -9,7 +9,8 @@ using namespace xbrother;
 
 string LoadManager::templateDir_ = "";
 
-int LoadManager::Load(const std::string &board_type, bool is_template_board, std::shared_ptr<BoardTemplate> &board_template) {
+int LoadManager::Load(const std::string &board_type, bool is_template_board,
+                      std::shared_ptr<BoardTemplate> &board_template) {
   if (is_template_board) {
     return LoadFromExcel(board_type, board_template);
   } else {
@@ -17,13 +18,15 @@ int LoadManager::Load(const std::string &board_type, bool is_template_board, std
   }
 }
 
-void LoadManager::SetTemplateDir(const std::string &template_dir) { templateDir_ = template_dir; }
+void LoadManager::SetTemplateDir(const std::string &template_dir) {
+  templateDir_ = template_dir;
+}
 
-int LoadManager::LoadFromExcel(const std::string &board_type, std::shared_ptr<BoardTemplate> &board_template) {
+int LoadManager::LoadFromExcel(const std::string &board_type,
+                               std::shared_ptr<BoardTemplate> &board_template) {
   string filePath = "";
   if (templateDir_ == "") {
-    // templateDir_ = "/xbrother/app/xtemplate/drivers/";
-    templateDir_ = "/home/xbrother/Development/testDD/";
+    templateDir_ = "/xbrother/app/xtemplate/drivers/";
     filePath = templateDir_ + board_type + ".xlsx";
 
     if (access(filePath.c_str(), F_OK) != 0) {
@@ -39,7 +42,8 @@ int LoadManager::LoadFromExcel(const std::string &board_type, std::shared_ptr<Bo
     OpenXLSX::XLDocument doc;
     doc.open(filePath);
 
-    if (doc.workbook().sheetExists(label::Label_SHEET_DEVICE_INFO)) {  // 读取模板表基本信息
+    if (doc.workbook().sheetExists(
+            label::Label_SHEET_DEVICE_INFO)) {  // 读取模板表基本信息
       auto sheet = doc.workbook().worksheet(label::Label_SHEET_DEVICE_INFO);
       int row_count = sheet.rowCount();
       for (int r = 1; r < row_count; r++) {
@@ -52,28 +56,31 @@ int LoadManager::LoadFromExcel(const std::string &board_type, std::shared_ptr<Bo
         if (cell_key.valueType() == OpenXLSX::XLValueType::Empty) {
           board_template->baseInfo_[cell_key.value().asString()] = "";
         } else {
-          board_template->baseInfo_[cell_key.value().asString()] = cell_value.value().asString();
+          board_template->baseInfo_[cell_key.value().asString()] =
+              cell_value.value().asString();
         }
       }
     }
 
-    if (doc.workbook().sheetExists(label::Label_SHEET_READ_SPOT)) {  // 读取 读测点 信息表
+    if (doc.workbook().sheetExists(
+            label::Label_SHEET_READ_SPOT)) {  // 读取 读测点 信息表
       auto sheet = doc.workbook().worksheet(label::Label_SHEET_READ_SPOT);
       int row_count = sheet.rowCount();
-      // sheet.columnCount() 来获取列个数
+
       int col_index = 1;
       while (true) {  // 读取表头
         auto cell_title = sheet.cell(1, col_index);
         if (cell_title.valueType() == OpenXLSX::XLValueType::Empty) {
           break;
         }
-        board_template->readH_[cell_title.value().asString()] = col_index - 1;  // TODO ::空格等特殊字符处理
+        board_template->readH_[cell_title.value().asString()] =
+            col_index - 1;  // TODO ::空格等特殊字符处理
         col_index++;
       }
 
       for (int r = 2; r <= row_count; r++) {  // 读取每行测点数据
         vector<string> spot_params;
-        for (int i = 1; i < board_template->readH_.size(); i++) {
+        for (int i = 1; i <= board_template->readH_.size(); i++) {
           auto cell_value = sheet.cell(r, i);
 
           if (cell_value.valueType() == OpenXLSX::XLValueType::Empty) {
@@ -86,7 +93,8 @@ int LoadManager::LoadFromExcel(const std::string &board_type, std::shared_ptr<Bo
       }
     }
 
-    if (doc.workbook().sheetExists(label::Label_SHEET_WRITE_SPOT)) {  // 读取 写测点 信息表
+    if (doc.workbook().sheetExists(
+            label::Label_SHEET_WRITE_SPOT)) {  // 读取 写测点 信息表
       auto sheet = doc.workbook().worksheet(label::Label_SHEET_WRITE_SPOT);
       int row_count = sheet.rowCount();
       int col_index = 1;
@@ -101,7 +109,7 @@ int LoadManager::LoadFromExcel(const std::string &board_type, std::shared_ptr<Bo
 
       for (int r = 2; r <= row_count; r++) {  // 读取每行测点数据
         vector<string> spot_params;
-        for (int i = 1; i < board_template->writeH_.size(); i++) {
+        for (int i = 1; i <= board_template->writeH_.size(); i++) {
           auto cell_value = sheet.cell(r, i);
 
           if (cell_value.valueType() == OpenXLSX::XLValueType::Empty) {
@@ -114,7 +122,8 @@ int LoadManager::LoadFromExcel(const std::string &board_type, std::shared_ptr<Bo
       }
     }
 
-    if (doc.workbook().sheetExists(label::Label_SHEET_COMMAND)) {  // 读取命令表信息
+    if (doc.workbook().sheetExists(
+            label::Label_SHEET_COMMAND)) {  // 读取命令表信息
       auto sheet = doc.workbook().worksheet(label::Label_SHEET_COMMAND);
       int row_count = sheet.rowCount();
       int col_index = 1;
@@ -123,12 +132,13 @@ int LoadManager::LoadFromExcel(const std::string &board_type, std::shared_ptr<Bo
         if (cell_title.valueType() == OpenXLSX::XLValueType::Empty) {
           break;
         }
+        board_template->commandH_[cell_title.value().asString()] = col_index;
         col_index++;
       }
 
-      for (int r = 2; r < col_index; r++) {
+      for (int r = 2; r <= row_count; r++) {
         vector<string> cmd_params;
-        for (int i = 1; i < board_template->writeH_.size(); i++) {
+        for (int i = 1; i <= board_template->commandH_.size(); i++) {
           auto cell_value = sheet.cell(r, i);
 
           if (cell_value.valueType() == OpenXLSX::XLValueType::Empty) {
@@ -151,9 +161,13 @@ int LoadManager::LoadFromExcel(const std::string &board_type, std::shared_ptr<Bo
   return 0;
 }
 
-int LoadManager::LoadFromDb(const std::string &board_type, std::shared_ptr<BoardTemplate> &t) { return 0; }
+int LoadManager::LoadFromDb(const std::string &board_type,
+                            std::shared_ptr<BoardTemplate> &t) {
+  return 0;
+}
 
-string BoardTemplate::GetReadSpotPropertyValue(int spot_index, const string &name) {
+string BoardTemplate::GetReadSpotPropertyValue(int spot_index,
+                                               const string &name) {
   try {
     auto index = readH_.at(name);
     if (index < readSpot_[spot_index].size()) {
@@ -165,7 +179,8 @@ string BoardTemplate::GetReadSpotPropertyValue(int spot_index, const string &nam
   }
 }
 
-string BoardTemplate::GetWriteSpotPropertyValue(int spot_index, const string &name) {
+string BoardTemplate::GetWriteSpotPropertyValue(int spot_index,
+                                                const string &name) {
   try {
     auto index = writeH_.at(name);
     if (index < writeSpot_[spot_index].size()) {

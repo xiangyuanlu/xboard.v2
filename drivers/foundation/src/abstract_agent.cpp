@@ -21,9 +21,7 @@ SchedContext::~SchedContext() {
 }
 
 std::shared_ptr<Board> SchedContext::GetBoard() { return board_.lock(); }
-std::shared_ptr<xbrother::transfer::ITransfer> SchedContext::GetTransfer() {
-  return transfer_.lock();
-}
+std::shared_ptr<xbrother::transfer::ITransfer> SchedContext::GetTransfer() { return transfer_.lock(); }
 
 AbstractAgent::AbstractAgent(const std::string& params) {
   params_ = absl::StrSplit(params, absl::ByAnyChar(";="));
@@ -39,8 +37,7 @@ int AbstractAgent::AddBoard(shared_ptr<Board> board) {
   //所以要删除所有的Transfer,重新建立一次
 
   std::string transParam = board->board_info_->transfer_param;
-  std::map<std::string_view, std::string_view> paramKV =
-      absl::StrSplit(transParam, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> paramKV = absl::StrSplit(transParam, absl::ByAnyChar(";="));
 
   std::lock_guard<std::mutex> lock(mtx_boards_);
 
@@ -55,16 +52,12 @@ int AbstractAgent::AddBoard(shared_ptr<Board> board) {
     }
   }
 
-  transfers_ = std::make_shared<
-      std::list<std::shared_ptr<xbrother::transfer::ITransfer>>>();
+  transfers_ = std::make_shared<std::list<std::shared_ptr<xbrother::transfer::ITransfer>>>();
 
   for (int i = 0; i < concurrency; i++) {
     auto transPtr = xbrother::transfer::CreateTransfer(transParam.c_str());
 
-    std::shared_ptr<xbrother::transfer::ITransfer> transShare(
-        transPtr, [](xbrother::transfer::ITransfer* trans) {
-          xbrother::transfer::Destory(trans);
-        });
+    std::shared_ptr<xbrother::transfer::ITransfer> transShare(transPtr, [](xbrother::transfer::ITransfer* trans) { xbrother::transfer::Destory(trans); });
 
     transfers_->push_back(transShare);
   }
@@ -93,8 +86,7 @@ int AbstractAgent::UpdateBoard(shared_ptr<Board> board) {
 }
 
 int AbstractAgent::Match(string params) {
-  std::map<std::string_view, std::string_view> paramKV =
-      absl::StrSplit(params, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> paramKV = absl::StrSplit(params, absl::ByAnyChar(";="));
 
   auto transfer = paramKV["transfer"];
 
@@ -104,11 +96,12 @@ int AbstractAgent::Match(string params) {
     }
 
   } else if ((transfer == "TcpTransfer") || (transfer == "UdpTransfer")) {
-    if (paramKV["ip"] != params_["ip"] ||
-        (paramKV["port"] != params_["port"])) {
+    if (paramKV["ip"] != params_["ip"] || (paramKV["port"] != params_["port"])) {
       return -1;
     }
   }
 
   return 0;
 }
+
+std::shared_ptr<SchedContext> AbstractAgent::GetSchedContext() { return nullptr; }
