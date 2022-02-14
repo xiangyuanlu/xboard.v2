@@ -19,7 +19,7 @@
 			"updated_at": @TIMESTAMP@,
 			"enable": true,
 			"path": "local",
-			"deps": "",
+			"deps": "process",
 			"conf": "/xbrother/app/xboard/config/tsdb.json"
 		},
 		{

@@ -40,5 +40,8 @@ xboard.v2
 # Backup
 *.bak
 
+# Log
+*.err
+*.log
+
 # Directory
-drivers/build/*

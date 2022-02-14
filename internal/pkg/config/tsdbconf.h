@@ -1,0 +1,55 @@
+#pragma once
+
+#include "internal/pkg/config/mdbxconf.h"
+#include "internal/pkg/config/subscribeconf.h"
+#include "internal/pkg/config/threadpoolconf.h"
+
+namespace xbrother {
+
+	//静态存储配置
+	struct StorageStaticConf {
+		int maxSearchTimeLength;			//单次读的最大时间跨度，以免运算量过大，导致堆异常、性能下降等问题
+		int maxSearchPointCount;			//单次读的最大测点数量，以免运算量过大，导致堆异常、性能下降等问题
+		std::string persistenceDevice;		//持久化存储设备
+		std::string persistenceDir;			//持久化存储目录（相对于持久化存储设备根目录）
+
+		XPACK(O(maxSearchTimeLength,maxSearchPointCount,persistenceDevice,persistenceDir));
+	};
+
+	//动态存储配置
+	struct StorageDynamicConf {
+		int spotTimeInterval;				//测点存储周期
+		int maxPersistenceTime;				//持久化最大时间(单位：天)
+		bool storage;						//是否持久化存储
+
+		XPACK(O(spotTimeInterval,maxPersistenceTime,storage));
+	};
+
+	//默认存储配置
+	struct StorageDefaultConf {
+		StorageStaticConf staticConf;
+		StorageDynamicConf dynamicConf;
+
+		XPACK(O(staticConf,dynamicConf));
+	};
+
+	//TSDB存储引擎配置
+	struct TsdbEngineConf {
+		std::string name;					//存储引擎名称
+		std::string conf;					//存储引擎配置文件
+
+		XPACK(O(name,conf));
+	};
+
+	//TSDB服务配置，对应north.json
+	struct TsdbConf {
+		ThreadPoolConf threadPool;
+		MDBXConf mdbx;
+		SubscribeConf subscribe;
+		StorageDefaultConf storageDefault;
+		TsdbEngineConf tsdbEngine;
+
+		XPACK(O(threadPool,mdbx,subscribe,storageDefault,tsdbEngine));
+	};
+
+} // namespace xbrother

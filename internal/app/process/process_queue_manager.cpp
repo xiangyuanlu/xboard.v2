@@ -55,7 +55,7 @@ namespace xbrother {
 			if (it != nameToQueues_.end()) {
 				queues.resize(it->second.size());
 				for (auto & it2 : it->second) {
-					queues.push_back(it2.second);
+					queues.emplace_back(it2.second);
 				}
 			} else {
 				queues.resize(0);

@@ -104,7 +104,7 @@ namespace xbrother {
 			Info("north plugin manager init success");
 
 			//初始化北向DB管理器
-			dbMgr_ = std::make_shared<NorthDBManager>();
+			dbMgr_ = std::make_shared<MDBManager>();
 			if (!dbMgr_ || SUCCESS_X != (ret = dbMgr_->Init(cfg_->mdbx.path))) {
 				Error("north db manager init failed:{}", getErrMsg(ret));
 				return DB_INIT_ERROR;
@@ -179,9 +179,9 @@ namespace xbrother {
 		int NorthApp::GetXnorthList(const Empty* request, XnorthConfigList* response) {
 			//获取北向选项数据库所有数据
 			std::unordered_map<std::string, std::string> kv;
-			int ret = dbMgr_->GetAll(DBTAG_OPTION, kv);
+			int ret = dbMgr_->GetAll(DBTAG_NORTH_OPTION, kv);
 			if (ret != SUCCESS_X) {
-				Error("GetAll dbTag:{} failed:{}", DBTAG_OPTION, getErrMsg(ret));
+				Error("GetAll dbTag:{} failed:{}", DBTAG_NORTH_OPTION, getErrMsg(ret));
 				return ret;
 			}
 
@@ -246,7 +246,7 @@ namespace xbrother {
 			Info("AddOption option:{} success", optionData);
 
 			//存储代理选项，选项id为key，选项序列化结果为value
-			ret = dbMgr_->Update(DBTAG_OPTION, request->id(), optionData);
+			ret = dbMgr_->Update(DBTAG_NORTH_OPTION, request->id(), optionData);
 			if (ret != SUCCESS_X) {
 				Error("Update option:{} failed:{}", optionData, getErrMsg(ret));
 				return ret;
@@ -304,9 +304,9 @@ namespace xbrother {
 		int NorthApp::createNorths() {
 			//获取北向代理选项数据库所有数据
 			std::unordered_map<std::string, std::string> kv;
-			int ret = dbMgr_->GetAll(DBTAG_OPTION, kv);
+			int ret = dbMgr_->GetAll(DBTAG_NORTH_OPTION, kv);
 			if (ret != SUCCESS_X) {
-				Error("GetAll dbTag:{} failed:{}", DBTAG_OPTION, getErrMsg(ret));
+				Error("GetAll dbTag:{} failed:{}", DBTAG_NORTH_OPTION, getErrMsg(ret));
 				return ret;
 			}
 
@@ -476,7 +476,7 @@ namespace xbrother {
 						continue;
 					}
 
-					//转成北向代理内部结构
+					//转成内部结构
 					SpotValue_Proto2Agent(request.board(), &boardInfo);
 					size = request.spots_size();
 					spotValues.resize(size);

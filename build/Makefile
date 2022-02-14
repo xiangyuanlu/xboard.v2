@@ -52,9 +52,11 @@ config: $(CONFIGS)
 PLATFORMS = $(MAINPATH)/internal/app/collect/cli/libcollect_grpc_cli.so \
 			$(MAINPATH)/internal/app/north/cli/libnorth_grpc_cli.so \
 			$(MAINPATH)/internal/appmgr/libappmgr.so \
+			$(MAINPATH)/internal/pkg/mdbx/libmdbx_internal_pkg.so \
 			$(MAINPATH)/internal/pkg/proto/collect/libcollect_proto_internal_pkg.so \
 			$(MAINPATH)/internal/pkg/proto/common/libcommon_proto_internal_pkg.so \
 			$(MAINPATH)/internal/pkg/proto/north/libnorth_proto_internal_pkg.so \
+			$(MAINPATH)/internal/pkg/proto/tsdb/libtsdb_proto_internal_pkg.so \
 			$(MAINPATH)/internal/pkg/util/libutil_internal_pkg.so \
 			$(MAINPATH)/pkg/cmdbapi/libcmdbapi_pkg.so \
 			$(MAINPATH)/pkg/error/liberror_pkg.so \
@@ -66,7 +68,8 @@ PLATFORMS = $(MAINPATH)/internal/app/collect/cli/libcollect_grpc_cli.so \
 			$(MAINPATH)/pkg/util/log/liblog_pkg.so \
 			$(MAINPATH)/pkg/util/net/http/http_client/libhttp_client_pkg.so \
 			$(MAINPATH)/pkg/util/os/libos_pkg.so \
-			$(MAINPATH)/pkg/util/strings/libstrings_pkg.so
+			$(MAINPATH)/pkg/util/strings/libstrings_pkg.so \
+			$(MAINPATH)/pkg/util/time/libtime_pkg.so
 
 platform: $(PLATFORMS)
 	mkdir -p platform
@@ -74,6 +77,7 @@ platform: $(PLATFORMS)
 
 # 三方库
 THIRDPARTYS = $(MAINPATH)/third_party/handy/libhandy.so \
+			  $(MAINPATH)/third_party/leveldb/build/libleveldb.so* \
 			  $(MAINPATH)/third_party/libgo/build/liblibgo.so \
 			  $(MAINPATH)/third_party/libmdbx/libmdbx.so \
 			  $(MAINPATH)/third_party/stxxl/build/install/lib/libstxxl.so*
@@ -88,7 +92,8 @@ APPS = $(MAINPATH)/internal/app/api/libapi_app.so \
 	   $(MAINPATH)/internal/app/collect/libcollect_app.so \
 	   $(MAINPATH)/internal/app/grpc/libgrpc_app.so \
 	   $(MAINPATH)/internal/app/north/libnorth_app.so \
-	   $(MAINPATH)/internal/app/process/libprocess_app.so
+	   $(MAINPATH)/internal/app/process/libprocess_app.so \
+	   $(MAINPATH)/internal/app/tsdb/libtsdb_app.so
 
 app: $(APPS)
 	mkdir -p app

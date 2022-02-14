@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package internal.pkg.proto.tsdb;
+
+import "google/protobuf/empty.proto";
+
+service Tsdb {
+	rpc GetHistoryData(GetHistoryDataReq) returns (GetHistoryDataResp){}
+	rpc GetTsdbConfig(google.protobuf.Empty) returns(GetTsdbConfigResp){}
+	rpc PostTsdbConfig(PostTsdbConfigReq) returns (google.protobuf.Empty){}
+}
+
+//GetHistoryData 请求
+message GetHistoryDataReq {
+	uint64 begin = 1;
+	uint64 end = 2;
+	repeated string resource_id = 3;
+}
+
+//GetHistoryData 结果
+message GetHistoryDataResp {
+	repeated ID2Values data = 1;
+}
+
+message ID2Values {
+	map<string, SnapValues> id2values = 1;
+}
+
+message SnapValues {
+	repeated SnapValue values = 1;
+}
+
+message SnapValue {
+	string time = 1;
+	string val_snap = 2;
+}
+
+//GetTsdbConfig 结果
+message GetTsdbConfigResp {
+	int32 period = 1;
+	int32 storage_time = 2;
+	uint64 tf_volume = 3;
+	uint64 use_volume = 4;
+	int32 storage_switch = 5;
+}
+
+//PostTsdbConfig 请求
+message PostTsdbConfigReq {
+	int32 period = 1;
+	int32 storage_time = 2;
+	int32 storage_switch = 3;
+}
+

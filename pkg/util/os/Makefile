@@ -26,7 +26,7 @@ STATICLIB_OBJS =
 # 动态库目标结果及依赖
 DYNAMICLIB = libos_pkg.so
 DYNAMICLIB_OBJS = $(OBJS)
-DYNAMICLIB_LIBS = 
+DYNAMICLIB_LIBS = -L$(MAINPATH)/pkg/util/strings -lstrings_pkg
 
 #-----------------------主要编译参数------------------------------#
 

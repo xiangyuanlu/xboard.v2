@@ -1201,7 +1201,7 @@ namespace xbrother {
 				if (it == agentToResIDs.end()) {
 					agentToResIDs[agent] = std::vector<std::string>();
 				} else {
-					it->second.push_back(id);
+					it->second.emplace_back(id);
 				}
 			}
 			return SUCCESS_X;
