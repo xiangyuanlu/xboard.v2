@@ -11,6 +11,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE
 
 dl
 xlib::drvinf
+pthread
 )
 
 

@@ -2,6 +2,8 @@
 
 #include <absl/cleanup/cleanup.h>
 
+#include <iostream>
+
 #include "abstract_agent.h"
 using namespace std;
 
@@ -25,11 +27,22 @@ int SchedulerWorker::Concurrency(int num) {
   int index = concurrency_;
   if (num > index) {  //扩大线程数量
     concurrency_ = num;
+
+    int cmdTrdNum = agent_.commnds_.size() / concurrency_;
+
     for (; index < num; ++index) {
       if (threads_[index].joinable()) {
         threads_[index].join();
       }
-      std::thread trd([this, id = index] { this->Work(id); });
+
+      int cmdIdx = index * cmdTrdNum;
+      int cmdNum = cmdTrdNum;
+      if (index == num - 1) {
+        cmdNum = agent_.commnds_.size() - cmdIdx;
+      }
+      std::string transParam = agent_.paramLine_;
+      std::thread trd =
+          std::thread([this, id = index, transParam, cmdIdx, cmdNum]() { this->Work(id, transParam, cmdIdx, cmdNum); });
       threads_[index] = std::move(trd);
     }
   } else {  //缩小线程数量
@@ -43,31 +56,19 @@ int SchedulerWorker::Concurrency(int num) {
   return 0;
 }
 
-int SchedulerWorker::Work(int id) {
+int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, int cmdNum) {
+  //创建 Tranfer
+  auto transPtr = xbrother::transfer::CreateTransfer(tranferParam.c_str());
+  std::shared_ptr<xbrother::transfer::ITransfer> transfer(
+      transPtr, [](xbrother::transfer::ITransfer* trans) { xbrother::transfer::Destory(trans); });
+
   for (;;) {
     if (disposed_) return 0;  //整个SchedulerWorker要销毁
 
     if (id >= concurrency_) return 0;  //本线程不在并发线程数量范围内
 
-    auto schedCtx = agent_.GetSchedContext();  //
-    if (schedCtx == nullptr) {
-      std::this_thread::sleep_for(50ms);
-      continue;
-    }
-    auto board = schedCtx->GetBoard();
-    if (board == nullptr) {  // Board被删除了
-      std::this_thread::sleep_for(50ms);
-      continue;
-    }
-
-    auto transfer = schedCtx->GetTransfer();
-    if (transfer == nullptr) {
-      std::this_thread::sleep_for(50ms);
-      continue;
-    }
-
-    for (auto& cmd : board->read_commands_) {
-      if (board->Deleted) break;
+    for (int i = 0; i < cmdNum; i++) {
+      auto cmd = agent_.commnds_[cmdIdx + i];
       agent_.executor_->Exec(*cmd, *transfer);
     }
   }

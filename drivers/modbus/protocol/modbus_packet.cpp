@@ -1,6 +1,7 @@
 #include "modbus_packet.h"
 
-ModbusRequestPacket::ModbusRequestPacket(ModbusMode mode, const std::string& protocol, int addr, int code, int regBegin, int regNum)
+ModbusRequestPacket::ModbusRequestPacket(ModbusMode mode, const std::string& protocol, int addr, int code, int regBegin,
+                                         int regNum)
     : mode_(mode), addr_(addr), code_(code), regBegin_(regBegin), regNum_(regNum) {
   if (protocol == "modbusRTU_PDU") {
     type_ = ModbusType::kModbusRTU_PDU;
@@ -95,9 +96,26 @@ int ModbusRequestPacket::pack() {
 }
 int ModbusRequestPacket::unpack() { return 0; }
 
-bool ModbusRequestPacket::Merge(uint regBegin, uint regEnd) { return true; }
+bool ModbusRequestPacket::Merge(uint regBegin, uint regEnd) {
+  if (regNum_ <= 0) {
+    regBegin_ = regBegin;
+    regNum_ = regEnd - regBegin + 1;
+    return true;
+  }
 
-ModbusResponsePacket::ModbusResponsePacket(const std::string& protocol, uint32_t addr, uint32_t code, uint32_t regBegin, uint32_t regNum)
+  //寄存器不连续 返回false
+  if (regEnd < regBegin_ || regBegin > (regBegin_ + regNum_)) return false;
+
+  int tRegBegin = std::min(regBegin, regBegin_);
+  int tRegEnd = std::max(regBegin_ + regNum_ - 1, regEnd);
+
+  regBegin_ = tRegBegin;
+  regNum_ = tRegEnd - tRegBegin + 1;
+
+  return true;
+}
+
+ModbusResponsePacket::ModbusResponsePacket(const std::string& protocol, int addr, int code, int regBegin, int regNum)
     : addr_(addr), code_(code), regBegin_(regBegin), regNum_(regNum) {
   if (protocol == "modbusRTU_PDU") {
     type_ = ModbusType::kModbusRTU_PDU;
@@ -142,7 +160,9 @@ int ModbusResponsePacket::unpack() {
   return 0;
 };
 
-int ModbusResponsePacket::GetRegisterBitOffset(uint32_t regBegin) { return headerSize_ * 8 + GetRegisterBitNum() * (regBegin - regBegin_); }
+int ModbusResponsePacket::GetRegisterBitOffset(uint32_t regBegin) {
+  return headerSize_ * 8 + GetRegisterBitNum() * (regBegin - regBegin_);
+}
 
 int ModbusResponsePacket::GetRegisterBitNum() {
   int regBits = (code_ >> 8) & 0xff;
@@ -162,4 +182,31 @@ int ModbusResponsePacket::GetRegisterBitNum() {
   return regBits;
 }
 
-bool ModbusResponsePacket::Merge(uint regBegin, uint regEnd) { return true; }
+bool ModbusResponsePacket::Merge(uint regBegin, uint regEnd) {
+  if (regNum_ <= 0) {
+    regBegin_ = regBegin;
+    regNum_ = regEnd - regBegin + 1;
+    return true;
+  }
+
+  //寄存器不连续 返回false
+  if (regEnd < regBegin_ || regBegin > (regBegin_ + regNum_)) return false;
+  //返回的数据长度过长 返回false
+
+  int maxSize = 252;                      // MOdbus RTU 数据包的总长度为256 (-addr:1 -crc:2-code:1)=252
+  if (type_ == ModbusType::kModbusTCP) {  // MOdbus TCP 数据包的总长度为65535
+    maxSize = 65000;
+  }
+
+  int tRegBegin = std::min(regBegin, regBegin_);
+  int tRegEnd = std::max(regBegin_ + regNum_ - 1, regEnd);
+
+  int regSize = ((tRegEnd - tRegBegin + 1) * GetRegisterBitNum() + 7) / 8;
+
+  if (regSize > maxSize) return false;
+
+  regBegin_ = tRegBegin;
+  regNum_ = tRegEnd - tRegBegin + 1;
+
+  return true;
+}

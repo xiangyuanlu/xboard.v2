@@ -19,4 +19,5 @@ target_link_libraries(${TARGET_NAME} PRIVATE
 
 drivers::foundation
 xlib::utils
+pthread
 )

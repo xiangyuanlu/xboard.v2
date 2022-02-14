@@ -7,14 +7,12 @@
 
 using namespace drivers::check;
 
-enum ModbusMode
-{
+enum ModbusMode {
   kModbusRead = 0,
   kModbusWrite,
 };
 
-enum ModbusType
-{
+enum ModbusType {
   kModbusRTU = 0,    //标准ModbusRTU
   kModbusASCII = 1,  //标准ModbusASCII
   kModbusTCP = 2,    //标准ModbusTCP
@@ -35,16 +33,17 @@ addr(地址)1byte,code(功能码)1byte,起始寄存器 ，寄存器个数 ，crc
 class ModbusRequestPacket : public PacketBase {
   friend class ModbusCommand;
 
-  public:
-  ModbusRequestPacket(ModbusMode mode, const std::string& protocol, int addr, int code, int regBegin, int regSize);  //读取指令
+ public:
+  ModbusRequestPacket(ModbusMode mode, const std::string& protocol, int addr, int code, int regBegin,
+                      int regSize);  //读取指令
 
   int pack() override;
   int unpack() override;
 
-  private:
+ private:
   bool Merge(uint regBegin, uint regEnd);
 
-  private:
+ private:
   ModbusType type_;
   uint32_t addr_;      //地址
   uint32_t code_;      //功能码
@@ -60,13 +59,13 @@ class ModbusRequestPacket : public PacketBase {
 class ModbusResponsePacket : public PacketBase {
   friend class ModbusCommand;
 
-  public:
-  ModbusResponsePacket(const std::string& protocol, uint32_t addr, uint32_t code, uint32_t regBegin, uint32_t regSize);
+ public:
+  ModbusResponsePacket(const std::string& protocol, int addr, int code, int regBegin, int regSize);
 
   int pack() override;
   int unpack() override;
 
-  private:
+ private:
   //获取寄存器在返回的数据包中的bit偏移量
   int GetRegisterBitOffset(uint32_t regBegin);
 
@@ -77,7 +76,7 @@ XX :0 按照通用的功能码计算，若>0,按照XX自定的Bit
   int GetRegisterBitNum();
 
   bool Merge(uint regBegin, uint regEnd);  //检查加入一个测点是否是有效格式的请求包，主要是回包长度不能超过长度字节
-  private:
+ private:
   ModbusType type_;
   uint32_t addr_;       //地址
   uint32_t code_;       //功能码

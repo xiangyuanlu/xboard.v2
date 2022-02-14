@@ -6,11 +6,11 @@
 using xbrother::transfer::ITransfer;
 
 class CommandExecutor {
-  public:
+ public:
   virtual int Exec(ICommand& cmd, ITransfer& transfer) = 0;
 };
 
-class PingpongCommandExecutor : CommandExecutor {
-  public:
+class PingpongCommandExecutor : public CommandExecutor {
+ public:
   int Exec(ICommand& cmd, ITransfer& transfer) override;
 };

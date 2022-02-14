@@ -25,8 +25,7 @@ class SchedContext {
 
  private:
   AbstractAgent& agent_;
-  std::weak_ptr<std::list<std::shared_ptr<xbrother::transfer::ITransfer>>>
-      transferLists_;
+  std::weak_ptr<std::list<std::shared_ptr<xbrother::transfer::ITransfer>>> transferLists_;
   std::weak_ptr<std::list<std::shared_ptr<Board>>> boardLists_;
   std::weak_ptr<xbrother::transfer::ITransfer> transfer_;
   std::weak_ptr<Board> board_;
@@ -50,18 +49,19 @@ class AbstractAgent : public IAgent {
   std::shared_ptr<SchedContext> GetSchedContext();
 
  protected:
+  int Reset();  //按照设备参数重新组织采集线程
+  std::string paramLine_;
   std::map<std::string, std::string> params_;
 
   std::mutex mtx_boards_;
+  std::list<std::shared_ptr<Board>> boards_;                    //所有设备的总和
+  std::map<std::string, std::shared_ptr<Board>> boards_by_id_;  //根据 id进行排序的board 集合
 
-  std::list<std::shared_ptr<Board>> boards_;  //所有设备的总和
-  std::map<std::string, std::shared_ptr<Board>>
-      boards_by_id_;  //根据 id进行排序的board 集合
+  std::list<std::shared_ptr<ICommand>> commandsCtl;  //控制指令(写命令)的列表
+  std::vector<std::shared_ptr<ICommand>> commnds_;   //所有Board读命令的集合
 
-  std::shared_ptr<std::list<std::shared_ptr<xbrother::transfer::ITransfer>>>
-      transfers_;
   bool flag_;  // board 队列有无变化,有变化重新添加采集
 
-  std::shared_ptr<CommandExecutor> executor_;
-  std::shared_ptr<SchedulerWorker> worker_;
+  std::shared_ptr<CommandExecutor> executor_;  //命令执行器
+  std::shared_ptr<SchedulerWorker> worker_;    //命令调度器
 };

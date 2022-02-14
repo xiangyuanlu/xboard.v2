@@ -20,7 +20,16 @@ class SchedulerWorker {
  private:
   int Concurrency(int num);  //设置并发的线程数量
 
-  int Work(int id);  // id为线程索引
+  /**
+   * @brief 采集工作线程
+   *
+   * @param id 线程编号 从0开始
+   * @param tranferParam 此线程ITransfer参数
+   * @param cmdIdx 命令起始索引
+   * @param cmdNum 命令总个数
+   * @return int 0 成功
+   */
+  int Work(int id, const std::string& tranferParam, int cmdIdx, int cmdNum);
 
  private:
   std::atomic<bool> disposed_ = false;  //本对象是否要销毁

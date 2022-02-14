@@ -62,15 +62,12 @@ bool ModbusCommandBuilder::parseCommand(int addr, std::string protocol,
                                         std::list<std::shared_ptr<ICommand>> &commands) {
   int cmdID = 0;
   for (const auto &cmdArgs : cmds) {
-    if (cmdArgs.size() < 3)
-      continue; //手动命令列表至少有3列
-    if (cmdArgs[0].empty() || cmdArgs[1].empty())
-      continue;
+    if (cmdArgs.size() < 3) continue;  //手动命令列表至少有3列
+    if (cmdArgs[0].empty() || cmdArgs[1].empty()) continue;
 
     int code = 0;
 
-    if (absl::SimpleHexAtoi(cmdArgs[0], &code) == false)
-      continue;
+    if (absl::SimpleHexAtoi(cmdArgs[0], &code) == false) continue;
 
     int regBegin = 0;
     int regEnd = 0;
@@ -132,7 +129,7 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     int start_reg;
     int end_reg;
     int reg_size;
-    int priority;
+    int priority = 0;
     shared_ptr<Spot> spot_ptr;
   };
 
@@ -144,46 +141,42 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     // build base spot info
     SpotBuilderHelper::BuildSpot(templateinfo->readSpot_[i], templateinfo->readH_, spot);
 
-    string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc); // 解析函数
-    string transform = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform); // 变比
+    string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
+    string transform = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);  // 变比
     double d = 1;
     if (absl::SimpleAtod(transform, &d) == false) {
       d = 1;
     }
-    string transformFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_TransformFunc); // 转换函数
+    string transformFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
 
     auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc);
     spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, d);
 
     //根据测点的code值，判断是否已经有命令，如果没有，则新建命令信息
 
-    string func_code = templateinfo->GetReadSpotPropertyValue(i, label::Label_FunctionCode); // 功能码
+    string func_code = templateinfo->GetReadSpotPropertyValue(i, label::Label_FunctionCode);  // 功能码
     int code = 0;
     if (absl::SimpleHexAtoi(func_code, &code) == false) {
       continue;
     }
-    if (code <= 0)
-      continue;
+    if (code <= 0) continue;
 
-    string reg_code = templateinfo->GetReadSpotPropertyValue(i, label::Label_REG_Code); // 寄存器
+    string reg_code = templateinfo->GetReadSpotPropertyValue(i, label::Label_REG_Code);  // 寄存器
     std::vector<std::string_view> reg_range = absl::StrSplit(reg_code, absl::ByAnyChar("-"), absl::SkipEmpty());
-    if (reg_range.size() <= 0)
-      continue;
+    if (reg_range.size() <= 0) continue;
 
     uint32_t start_reg = 0;
     uint32_t end_reg = 0;
-    if (absl::SimpleAtoi(reg_range[0], &start_reg) == false)
-      continue;
+    if (absl::SimpleAtoi(reg_range[0], &start_reg) == false) continue;
 
     if (reg_range.size() == 2) {
-      if (absl::SimpleAtoi(reg_range[1], &end_reg) == false)
-        continue;
+      if (absl::SimpleAtoi(reg_range[1], &end_reg) == false) continue;
     } else {
       end_reg = start_reg;
     }
 
     string bitFiledTxt =
-        templateinfo->GetReadSpotPropertyValue(i, label::Label_Bit_Place); // bit 位  TODO：未考虑bit 1-3,这种写法
+        templateinfo->GetReadSpotPropertyValue(i, label::Label_Bit_Place);  // bit 位  TODO：未考虑bit 1-3,这种写法
     std::vector<std::string_view> bitFiled = absl::StrSplit(bitFiledTxt, absl::ByAnyChar("-"), absl::SkipEmpty());
     int bitOffset = 0;
     int bitSize = 0;
@@ -203,8 +196,7 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
       auto cmdModbus = dynamic_pointer_cast<ModbusCommand>(cmd);
 
       match = cmdModbus->TryPushSpot(spot, code, start_reg, end_reg);
-      if (match)
-        break;
+      if (match) break;
     }
 
     //不在手动命令里面的测点，进入到自动构建的命令中去
@@ -235,21 +227,21 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
 
     auto &spotList = item.second;
 
-    if (spotList.size() <= 0)
-      continue;
+    if (spotList.size() <= 0) continue;
     std::sort(spotList.begin(), spotList.end(),
               [](const templateSpot &a, const templateSpot &b) { return a.start_reg < b.start_reg; });
 
-    std::shared_ptr<ModbusCommand> cmdAuto = std::make_shared<ModbusCommand>(board->board_info_->protocol, maxCount);
+    std::shared_ptr<ModbusCommand> cmdAuto =
+        std::make_shared<ModbusCommand>(board->board_info_->protocol, maxCount, addr, code);
 
     for (auto &spotTpl : spotList) {
       if (cmdAuto->TryPushSpot(spotTpl.spot_ptr, code, spotTpl.start_reg, spotTpl.end_reg) == false) {
         board->read_commands_.push_back(cmdAuto);
-        cmdAuto = std::make_shared<ModbusCommand>(board->board_info_->protocol, maxCount);
+        cmdAuto = std::make_shared<ModbusCommand>(board->board_info_->protocol, maxCount, addr, code);
         cmdAuto->TryPushSpot(spotTpl.spot_ptr, code, spotTpl.start_reg, spotTpl.end_reg);
       }
     }
-    board->read_commands_.push_back(cmdAuto); // cmdAuto 里面不会为空
+    board->read_commands_.push_back(cmdAuto);  // cmdAuto 里面不会为空
   }
 
   // 写测点并生成对应命令,校验测点合法性
@@ -258,28 +250,27 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     // build base spot info
     SpotBuilderHelper::BuildSpot(templateinfo->writeSpot_[i], templateinfo->writeH_, spot);
 
-    string parseFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_ParseFunc); // 解析函数
-    string transform = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Transform); // 变比
+    string parseFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
+    string transform = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Transform);  // 变比
     double rate = 1;
     if (absl::SimpleAtod(transform, &rate) == false) {
       rate = 1;
     }
 
-    string transformFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_TransformFunc); // 转换函数
+    string transformFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
 
     auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc);
     spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate);
 
-    string func_code = templateinfo->GetWriteSpotPropertyValue(i, label::Label_FunctionCode); // 功能码
+    string func_code = templateinfo->GetWriteSpotPropertyValue(i, label::Label_FunctionCode);  // 功能码
     int code = 0;
 
     absl::SimpleHexAtoi(func_code, &code);
 
-    string reg_code = templateinfo->GetWriteSpotPropertyValue(i, label::Label_REG_Code); // 寄存器
+    string reg_code = templateinfo->GetWriteSpotPropertyValue(i, label::Label_REG_Code);  // 寄存器
 
     std::vector<std::string_view> reg_range = absl::StrSplit(reg_code, absl::ByAnyChar("-"), absl::SkipEmpty());
-    if (reg_range.size() <= 0)
-      continue;
+    if (reg_range.size() <= 0) continue;
 
     int start_reg = 0;
     int end_reg = 0;

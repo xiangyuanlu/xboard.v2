@@ -10,20 +10,11 @@
 #include "agent.h"
 
 class SouthPlatform : public ISouthPlatform {
-  virtual int PushValue(const SpotValue &boardInfo,
-                        const std::vector<SpotValue> &spotsValue) override {
-    return 0;
-  }
+  virtual int PushValue(const SpotValue &boardInfo, const std::vector<SpotValue> &spotsValue) override { return 0; }
 
-  virtual int PullValue(const std::vector<std::string> &ids,
-                        std::vector<SpotValue> &values) override {
-    return 0;
-  }
+  virtual int PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override { return 0; }
 
-  virtual int Control(const std::string &spot_id,
-                      const std::string &value) override {
-    return 0;
-  }
+  virtual int Control(const std::string &spot_id, const std::string &value) override { return 0; }
 };
 int main() {
   void *handle = dlopen("../libmodbus.so", RTLD_NOW);
@@ -33,16 +24,14 @@ int main() {
     return 0;
   }
 
-  auto InitDrv =
-      reinterpret_cast<int (*)(ISouthPlatform *)>(dlsym(handle, "InitDrv"));
+  auto InitDrv = reinterpret_cast<int (*)(ISouthPlatform *)>(dlsym(handle, "InitDrv"));
 
   if (InitDrv != nullptr) {
     auto platform = std::shared_ptr<SouthPlatform>();
 
     InitDrv(platform.get());
 
-    auto AddBoard =
-        reinterpret_cast<int (*)(const BoardInfo &)>(dlsym(handle, "AddBoard"));
+    auto AddBoard = reinterpret_cast<int (*)(const BoardInfo &)>(dlsym(handle, "AddBoard"));
     if (AddBoard != nullptr) {
       BoardInfo BrdInfo;
       BrdInfo.name = "bdtest1";
@@ -50,11 +39,11 @@ int main() {
       BrdInfo.is_template_board = true;
       BrdInfo.is_collect = true;
 
-      BrdInfo.board_type = "2_4_4_20_2_11_1";
-      BrdInfo.transfer_param = "transfer=TcpTransfer;ip=192.168.55.1;port=8080";
+      BrdInfo.board_type = "2_4_7_107_2_1_1";
+      BrdInfo.transfer_param = "transfer=TcpTransfer;ip=192.168.33.148;port=21000";
       BrdInfo.protocol_param = "addr=1";
       AddBoard(BrdInfo);
-      std::cout << "aaa" << std::endl;
+      std::cout << "add board OK!!" << std::endl;
     }
   }
   for (;;) {
