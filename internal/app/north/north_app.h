@@ -6,12 +6,12 @@
 
 #include "internal/app/north/north_impl.h"
 #include "internal/app/north/north_plugin_manager.h"
-#include "internal/app/north/north_db_manager.h"
 
 #include "internal/app/app.h"
 #include "internal/pkg/proto/north/north.grpc.pb.h"
 #include "internal/pkg/config/northconf.h"
 #include "internal/pkg/broker/broker.h"
+#include "internal/pkg/mdbx/db_manager.h"
 
 #include <stxxl/sequence>
 
@@ -90,7 +90,7 @@ namespace xbrother {
 				std::atomic<bool> isStarted;											//服务启动标志
 				std::shared_ptr<NorthConf> cfg_;										//服务配置
 				std::shared_ptr<NorthPluginManager> pluginMgr_;							//北向插件管理器
-				std::shared_ptr<NorthDBManager> dbMgr_;									//北向DB管理器
+				std::shared_ptr<MDBManager> dbMgr_;										//北向DB管理器
 				std::unordered_map<std::string, std::shared_ptr<Northor>> nameToNorth_;	//北向代理名与北向映射
 				std::shared_mutex nameToNorthLock_;										//映射互斥锁
 				std::vector<std::thread> northPushThreadPool_;							//北向推送线程池

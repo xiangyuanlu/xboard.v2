@@ -1,9 +1,50 @@
 {
-  "iSpotMemoryTimeInterval_second":	300,
-  "iMaxSpotMemoryCount":	10,
-  "iMaxSearchTimeLength_day":	3,
-  "iMaxSearchPointCount":	50,
-  "iMaxPersistenceTime_day":	30,
-  "bStorage":	false,
-  "sPersistenceDir":	"/media/mmcblk0p1/xtsdb/"
+	"threadPool": {
+		"maxCoroutineCount": 1024,
+		"minThreadNumber": 1,
+		"maxThreadNumber": 1
+	},
+
+	"mdbx": {
+		"path": "/xbrother/app/xboard/dbs"
+	},
+
+	"subscribe": {
+		"valueQueue": {
+			"topic": "value",
+			"queue": "tsdb.value",
+			"type": "chan",
+			"capacity": 1000,
+			"processors": [
+			]
+		},
+		"eventQueue": {
+			"topic": "event",
+			"queue": "tsdb.event",
+			"type": "chan",
+			"capacity": 1000,
+			"processors": [
+			]
+		},
+		"sleepInterval": 100
+	},
+
+	"storageDefault": {
+		"staticConf": {
+			"maxSearchTimeLength": 3,
+			"maxSearchPointCount": 50,
+			"persistenceDevice": "/dev/mmcblk0p1",
+			"persistenceDir": "tsdb"
+		},
+		"dynamicConf": {
+			"spotTimeInterval": 300,
+			"maxPersistenceTime": 30,
+			"storage": false
+		}
+	},
+
+	"tsdbEngine": {
+		"name": "leveldb",
+		"conf": "/xbrother/app/xboard/config/leveldb.json"
+	}
 }

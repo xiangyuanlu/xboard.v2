@@ -1,7 +1,8 @@
 #pragma once
 
+#include "internal/pkg/config/mdbxconf.h"
 #include "internal/pkg/config/datatransitconf.h"
-#include "internal/pkg/config/queueconf.h"
+#include "internal/pkg/config/subscribeconf.h"
 #include "internal/pkg/config/threadpoolconf.h"
 
 namespace xbrother {
@@ -13,22 +14,6 @@ namespace xbrother {
 		std::string plugin_path;				//插件目录
 
 		XPACK(O(norths,protocol_path,plugin_path));
-	};
-
-	//MDBX存储配置
-	struct MDBXConf {
-		std::string path;						//db目录
-
-		XPACK(O(path));
-	};
-
-	//订阅的所有队列配置
-	struct SubscribeConf {
-		QueueConf valueQueue;					//测点值队列配置
-		QueueConf eventQueue;					//事件队列配置
-		int sleepInterval;						//睡眠间隔
-
-		XPACK(O(valueQueue,eventQueue,sleepInterval));
 	};
 
 	//北向服务配置，对应north.json
