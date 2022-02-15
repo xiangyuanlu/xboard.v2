@@ -3356,21 +3356,24 @@ EncodeFunc codecmanager::GetEncode(const std::string &name) {
 DecodeFunc codecmanager::GetDecode(const std::string &name) {
   if (name.size() < 1) return nullptr;
 
-  // std::vector<std::string_view> params = absl::StrSplit(absl::StripAsciiWhitespace(name), absl::ByAnyChar(R"((（)"), absl::SkipEmpty());
   std::vector<std::string_view> params = absl::StrSplit(absl::StripAsciiWhitespace(name), absl::ByAnyChar(R"((,)-（，）"“”)"), absl::SkipEmpty());
 
   if (params.size() <= 0) return nullptr;
-  int funcSec = 0;
-  for (int i = 0; i < params.size(); i++) {
-    if (DecodeFuncMap.find((std::string)params[i]) != DecodeFuncMap.end()) {
-      funcSec = i;
-    }
-  }
-  if (!funcSec) {
-    std::string funcName = std::string(params[0]);
+  std::string funcName = std::string(params[0]);
 
-    return DecodeFuncMap[funcName](params);
-  }
+  return DecodeFuncMap[funcName](params);
+
+  // int funcSec = 0;
+  // for (int i = 0; i < params.size(); i++) {
+  //   if (DecodeFuncMap.find((std::string)params[i]) != DecodeFuncMap.end()) {
+  //     funcSec = i;
+  //   }
+  // }
+  // if (!funcSec) {
+  //   std::string funcName = std::string(params[0]);
+
+  //   return DecodeFuncMap[funcName](params);
+  // }
   // else {
   //   std::vector<std::string_view> spt_3 =
   //       absl::StrSplit(absl::StripAsciiWhitespace((std::string)params[funcSec + 1]), absl::ByAnyChar(R"()）)"), absl::SkipEmpty());
