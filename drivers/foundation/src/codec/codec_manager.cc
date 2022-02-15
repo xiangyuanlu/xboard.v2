@@ -3354,15 +3354,17 @@ EncodeFunc codecmanager::GetEncode(const std::string &name) {
 }
 
 DecodeFunc codecmanager::GetDecode(const std::string &name) {
-  if (name.size() < 1) return nullptr;
+  if (name == "") return nullptr;
 
-  std::vector<std::string_view> params = absl::StrSplit(absl::StripAsciiWhitespace(name), absl::ByAnyChar(R"((,)-（，）"“”)"), absl::SkipEmpty());
+  std::vector<std::string_view> params = absl::StrSplit(name, absl::ByAnyChar(R"((,)-（，）"“”)"), absl::SkipEmpty());
 
   if (params.size() <= 0) return nullptr;
+
   std::string funcName = std::string(params[0]);
 
-  return DecodeFuncMap[funcName](params);
-
+  if (DecodeFuncMap.find(funcName) != DecodeFuncMap.end()) {
+    return DecodeFuncMap[funcName](params);
+  }
   // int funcSec = 0;
   // for (int i = 0; i < params.size(); i++) {
   //   if (DecodeFuncMap.find((std::string)params[i]) != DecodeFuncMap.end()) {
@@ -3395,6 +3397,5 @@ DecodeFunc codecmanager::GetDecode(const std::string &name) {
   return nullptr;
 }
 
-int codecmanager::IsMulti(const std::string &name) {}
 }  // namespace codec
 }  // namespace drivers
