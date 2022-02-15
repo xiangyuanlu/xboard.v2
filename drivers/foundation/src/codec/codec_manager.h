@@ -15,7 +15,7 @@ struct CodecParam {
   // 位解析的数量，多用于状态量，比如偏移量为9，数量为3表示从
   uint16_t bitcount;
   // 扩展参数
-  std::string params;
+  //std::string params;
   CodecParam() : offset(0), count(0), bitoffset(0), bitcount(0) {}
 };
 using IntDoubleString = std::variant<int64_t, double, std::string>;
@@ -47,7 +47,7 @@ class codecmanager {
   static codecmanager &GetInstance();
   EncodeFunc GetEncode(const std::string &name);
   DecodeFunc GetDecode(const std::string &name);
-
+  
   private:
   std::unordered_map<std::string, std::function<EncodeFunc(const std::vector<std::string_view> &args)>> EncodeFuncMap;
   std::unordered_map<std::string, std::function<DecodeFunc(const std::vector<std::string_view> &args)>> DecodeFuncMap;
@@ -55,6 +55,7 @@ class codecmanager {
   private:
   codecmanager(/* args */);
   ~codecmanager();
+  int  IsMulti(const std::string &name);
 };
 
 }  // namespace codec
