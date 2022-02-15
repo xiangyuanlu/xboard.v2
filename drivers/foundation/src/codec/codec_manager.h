@@ -44,8 +44,7 @@ using DecodeFunc = std::function<int(const uint8_t *buf, const CodecParam &param
 
 class codecmanager {
   public:
-  void Init();
-  static codecmanager &GetInstance();
+    static codecmanager &GetInstance();
   EncodeFunc GetEncode(const std::string &name);
   DecodeFunc GetDecode(const std::string &name);
 
@@ -56,6 +55,7 @@ class codecmanager {
   private:
   codecmanager(/* args */);
   ~codecmanager();
+  void Init();
 };
 inline static uint8_t *PreOffset(const CodecParam &param, const uint8_t *buf, uint64_t &tmpVal);
 }  // namespace codec

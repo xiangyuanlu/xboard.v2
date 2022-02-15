@@ -17,7 +17,7 @@ codecmanager &codecmanager::GetInstance() {
   static codecmanager codecmgr;
   return codecmgr;
 }
-codecmanager::codecmanager() {}
+codecmanager::codecmanager() { Init(); }
 codecmanager::~codecmanager() {}
 
 void codecmanager::Init() {
@@ -26,6 +26,43 @@ void codecmanager::Init() {
       if (value.index() != 0) return -1;
 
       buf[0] = std::get<0>(value);
+      return 0;
+    };
+
+    return bf;
+  };
+  EncodeFuncMap["UBInt16"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+    auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
+      if (value.index() != 0) return -1;
+
+      buf[0] = std::get<0>(value);
+      buf[1] = std::get<0>(value) >> 8;
+      return 0;
+    };
+
+    return bf;
+  };
+  EncodeFuncMap["UBInt24"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+    auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
+      if (value.index() != 0) return -1;
+
+      buf[0] = std::get<0>(value);
+      buf[1] = std::get<0>(value) >> 8;
+      buf[2] = std::get<0>(value) >> 16;
+
+      return 0;
+    };
+
+    return bf;
+  };
+  EncodeFuncMap["UBInt32"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+    auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
+      if (value.index() != 0) return -1;
+
+      buf[0] = std::get<0>(value);
+      buf[1] = std::get<0>(value) >> 8;
+      buf[2] = std::get<0>(value) >> 16;
+      buf[3] = std::get<0>(value) >> 24;
       return 0;
     };
 
@@ -73,30 +110,7 @@ void codecmanager::Init() {
 
     return bf;
   };
-  //   if (buf == nullptr) return -1;
-  //   int64_t res = 0;
-  //   switch (param.count) {
-  //     case 1:
-  //       res = (int)buf[0];
-  //       break;
-  //     case 2:
-  //       res = ((int)buf[0] << 8 | (int)buf[1]);
-  //       break;
-  //     case 4:
-  //       res = ((int)buf[0] << 24 | (int)buf[1] << 16 | (int)buf[2] << 8 | (int)buf[3]);
-  //       ;
-  //       break;
-  //     case 8:
-  //       res = ((int64_t)buf[0] << 56 | (int64_t)buf[1] << 48 | (int64_t)buf[2] << 40 | (int64_t)buf[3] << 32 | (int)buf[4] << 24 | (int)buf[5] << 16 |
-  //              (int)buf[6] << 8 | (int)buf[7]);
-  //       break;
-  //     default:
-  //       break;
-  //   }
-  //   value = (int64_t)((res >> (param.bitoffset)) & 0x01);
-  //   return 0;
-  // };
-  // BitField("")
+
   DecodeFuncMap["BitField"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
     int firstBit = -1;
     int secondBit = -1;
@@ -122,22 +136,23 @@ void codecmanager::Init() {
     }
 
     auto bf = [firstBit, secondBit](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-      uint64_t tempVal_ = 0;
-      std::cout << "value: " << &value << std::endl;
-      std::cout << "tempVal_: " << &tempVal_ << std::endl;
-      std::cout << "firstBit: " << &firstBit << std::endl;
-      std::cout << "secondBit: " << &secondBit << std::endl;
-      if (firstBit >= 64) return -1;
-      if (secondBit >= 64) return -1;
-      int byteNum = secondBit / 8 + 1;
-      auto buffer = buf + param.offset;
-      for (int i = 0; i < byteNum; i++) {
-        tempVal_ |= ((uint64_t)buffer[i]) << (i * 8);
+      // uint64_t tempVal_ = 0;
+      uint64_t tmpVal;
+      uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
+      if (param.bitcount > 0) {
+        valBuffer = PreOffset(param, buf, tmpVal);
       }
-      tempVal_ = tempVal_ >> firstBit;
-      tempVal_ = tempVal_ << (63 - secondBit + firstBit);
-      tempVal_ = tempVal_ >> (63 - secondBit + firstBit);
-      value = (int64_t)tempVal_;
+      // if (firstBit >= 64) return -1;
+      // if (secondBit >= 64) return -1;
+      // int byteNum = secondBit / 8 + 1;
+      // auto buffer = buf + param.offset;
+      // for (int i = 0; i < byteNum; i++) {
+      //   tempVal_ |= ((uint64_t)buffer[i]) << (i * 8);
+      // }
+      tmpVal = tmpVal >> firstBit;
+      tmpVal = tmpVal << (63 - secondBit + firstBit);
+      tmpVal = tmpVal >> (63 - secondBit + firstBit);
+      value = (int64_t)tmpVal;
       return 0;
     };
     std::cout << "bf: " << &bf << std::endl;
