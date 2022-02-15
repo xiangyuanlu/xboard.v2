@@ -5,6 +5,7 @@
 #include <variant>
 namespace drivers {
 namespace codec {
+
 struct CodecParam {
   // 二进制BUF相对偏移量
   uint16_t offset;
@@ -56,6 +57,6 @@ class codecmanager {
   codecmanager(/* args */);
   ~codecmanager();
 };
-
+uint8_t *PreOffset(const CodecParam &param, const uint8_t *buf, uint64_t &tmpVal);
 }  // namespace codec
 }  // namespace drivers
