@@ -34,8 +34,13 @@ void codecmanager::Init() {
 
   DecodeFuncMap["UBInt8"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-      if (buf == nullptr) return -1;
-      value = (int64_t)buf[param.offset];
+      uint64_t tmpVal;
+      uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
+      if (param.bitcount > 0) {
+        valBuffer = PreOffset(param, buf, tmpVal);
+      }
+      value = (int64_t)valBuffer[0];
+      return 0;
     };
 
     return bf;
@@ -43,8 +48,13 @@ void codecmanager::Init() {
 
   DecodeFuncMap["UBInt16"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-      if (buf == nullptr) return -1;
-      value = (int64_t)buf[param.offset] << 8 | (int64_t)buf[param.offset + 1];
+      uint64_t tmpVal;
+      uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
+      if (param.bitcount > 0) {
+        valBuffer = PreOffset(param, buf, tmpVal);
+      }
+      value = (int64_t)valBuffer[0] << 8 | (int64_t)valBuffer[1];
+      return 0;
     };
 
     return bf;
@@ -3396,6 +3406,15 @@ DecodeFunc codecmanager::GetDecode(const std::string &name) {
 
   return nullptr;
 }
+uint8_t *PreOffset(const CodecParam &param, const uint8_t *buf, uint64_t &tmpVal) {
+  uint8_t *valBuffer = (uint8_t *)(&tmpVal);
 
+  for (int i = 0; i < 8; i++) {
+    valBuffer[i] = buf[param.offset + i];
+  }
+  tmpVal = (tmpVal >> param.bitoffset) & ((1 << param.bitcount) - 1);
+
+  return valBuffer;
+}
 }  // namespace codec
 }  // namespace drivers
