@@ -2,7 +2,7 @@ project(codecD)
 set(TARGET_NAME codec)
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../../../cmake;${CMAKE_MODULE_PATH}")
 include(abseil)
-
+include(spdlog)
 add_executable(${TARGET_NAME})
 target_compile_features(${TARGET_NAME} PRIVATE cxx_std_17)
 
@@ -19,4 +19,5 @@ target_include_directories(${TARGET_NAME} PUBLIC
 target_link_libraries(${TARGET_NAME} PUBLIC  
 util
 absl::strings
+spdlog
 )
