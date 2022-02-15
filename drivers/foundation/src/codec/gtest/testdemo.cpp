@@ -7,7 +7,7 @@
 
 using namespace drivers::codec;
 int main() {
-  drivers::codec::codecmanager::GetInstance().Init();
+  drivers::codec::codecmanager::GetInstance();
   // auto func1 = drivers::codec::codecmanager::GetInstance().GetDecode("BitField(1,5)");
   // if (func1 == nullptr) {
   //   std::cout << "null!" << std::endl;

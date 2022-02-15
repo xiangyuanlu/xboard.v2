@@ -35,8 +35,8 @@ void codecmanager::Init() {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       if (value.index() != 0) return -1;
 
-      buf[0] = std::get<0>(value);
-      buf[1] = std::get<0>(value) >> 8;
+      buf[0] = std::get<0>(value) >> 8;
+      buf[1] = std::get<0>(value);
       return 0;
     };
 
@@ -46,9 +46,9 @@ void codecmanager::Init() {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       if (value.index() != 0) return -1;
 
-      buf[0] = std::get<0>(value);
+      buf[0] = std::get<0>(value) >> 16;
       buf[1] = std::get<0>(value) >> 8;
-      buf[2] = std::get<0>(value) >> 16;
+      buf[2] = std::get<0>(value);
 
       return 0;
     };
@@ -59,10 +59,10 @@ void codecmanager::Init() {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       if (value.index() != 0) return -1;
 
-      buf[0] = std::get<0>(value);
-      buf[1] = std::get<0>(value) >> 8;
-      buf[2] = std::get<0>(value) >> 16;
-      buf[3] = std::get<0>(value) >> 24;
+      buf[0] = std::get<0>(value) >> 24;
+      buf[1] = std::get<0>(value) >> 16;
+      buf[2] = std::get<0>(value) >> 8;
+      buf[3] = std::get<0>(value);
       return 0;
     };
 
@@ -96,6 +96,26 @@ void codecmanager::Init() {
 
     return bf;
   };
+  DecodeFuncMap["SBInt32"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      uint64_t tmpVal;
+      uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
+      if (param.bitcount > 0) {
+        valBuffer = PreOffset(param, buf, tmpVal);
+      }
+      int32_t res = (int32_t)valBuffer[0] << 24 | (int32_t)valBuffer[1] << 16 | (int32_t)valBuffer[2] << 8 | (int32_t)valBuffer[3];
+      value = (int64_t)res;
+      return 0;
+    };
+
+    return bf;
+  };
+  //   // 编解码功能
+  //   if (buf == nullptr) return -1;
+  //   int32_t res = (int32_t)buf[0] << 24 | (int32_t)buf[1] << 16 | (int32_t)buf[2] << 8 | (int32_t)buf[3];
+  //   value = (int64_t)res;
+  //   return 0;
+  // };
 
   DecodeFuncMap["Bit"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
@@ -3392,25 +3412,17 @@ void codecmanager::Init() {
 }
 
 EncodeFunc codecmanager::GetEncode(const std::string &name) {
-  // if (name == "") return nullptr;
-  // std::vector<std::string> args;
-  // std::vector<std::string> res = absl::StrSplit(name, "(");
-  // std::string funcName;
-  // funcName = res[0];
-  // if (res[1].size() > 2) {
-  //   auto argstr = res[1].substr(0, res[1].size() - 1);
-  //   args = absl::StrSplit(argstr, ",");
-  // }
+  if (name == "") return nullptr;
 
-  // if (EncodeFuncMap.find(name) != EncodeFuncMap.end()) {
-  //   return EncodeFuncMap[name](args);
-  // }
+  std::vector<std::string_view> params = absl::StrSplit(name, absl::ByAnyChar(R"((,)-（，）"“”)"), absl::SkipEmpty());
 
-  // try {
-  //   return EncodeFuncMap.at(name);
-  // } catch (const std::exception &e) {
-  //   std::cerr << e.what() << '\n';
-  // }
+  if (params.size() <= 0) return nullptr;
+
+  std::string funcName = std::string(params[0]);
+
+  if (EncodeFuncMap.find(funcName) != EncodeFuncMap.end()) {
+    return EncodeFuncMap[funcName](params);
+  }
   return nullptr;
 }
 
@@ -3426,34 +3438,6 @@ DecodeFunc codecmanager::GetDecode(const std::string &name) {
   if (DecodeFuncMap.find(funcName) != DecodeFuncMap.end()) {
     return DecodeFuncMap[funcName](params);
   }
-  // int funcSec = 0;
-  // for (int i = 0; i < params.size(); i++) {
-  //   if (DecodeFuncMap.find((std::string)params[i]) != DecodeFuncMap.end()) {
-  //     funcSec = i;
-  //   }
-  // }
-  // if (!funcSec) {
-  //   std::string funcName = std::string(params[0]);
-
-  //   return DecodeFuncMap[funcName](params);
-  // }
-  // else {
-  //   std::vector<std::string_view> spt_3 =
-  //       absl::StrSplit(absl::StripAsciiWhitespace((std::string)params[funcSec + 1]), absl::ByAnyChar(R"()）)"), absl::SkipEmpty());
-
-  //   auto func1 = DecodeFuncMap[(std::string)params[0]](params);
-  //   auto func2 = DecodeFuncMap[(std::string)params[funcSec]](params);
-  //   auto bf = [func1, func2](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-  //     func1(buf, param, value);
-  //     std::string src = std::get<std::string>(value);
-  //     const uint8_t *buff = (const uint8_t *)(src.c_str());
-  //     CodecParam param2;
-  //     param2.count = src.size();
-  //     func2(buff, param2, value);
-  //   };
-
-  //   return bf;
-  // }
 
   return nullptr;
 }

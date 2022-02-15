@@ -44,7 +44,7 @@ using DecodeFunc = std::function<int(const uint8_t *buf, const CodecParam &param
 
 class codecmanager {
   public:
-    static codecmanager &GetInstance();
+  static codecmanager &GetInstance();
   EncodeFunc GetEncode(const std::string &name);
   DecodeFunc GetDecode(const std::string &name);
 
