@@ -5,6 +5,12 @@
 		"plugin_path": "/xbrother/app/xtemplate/plugins"
 	},
 
+	"threadPool": {
+		"maxCoroutineCount": 1024,
+		"minThreadNumber": 1,
+		"maxThreadNumber": 1
+	},
+
 	"mdbx": {
 		"path": "/xbrother/app/xboard/dbs"
 	},
@@ -25,9 +31,23 @@
 		}
 	},
 
-	"subscribeQueue": {
-		"valueQueue": "spot",
-		"eventQueue": "event",
+	"subscribe": {
+		"valueQueue": {
+			"topic": "value",
+			"queue": "north.value",
+			"type": "chan",
+			"capacity": 1000,
+			"processors": [
+			]
+		},
+		"eventQueue": {
+			"topic": "event",
+			"queue": "north.event",
+			"type": "chan",
+			"capacity": 1000,
+			"processors": [
+			]
+		},
 		"sleepInterval": 100
 	}
 }

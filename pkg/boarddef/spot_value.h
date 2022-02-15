@@ -1,10 +1,8 @@
 #pragma once
 
 #include <string>
-#include <variant>
 
-enum XbrotherStatus : unsigned char
-{
+enum XbrotherStatus : unsigned char {
 	CommunicationError,
 	Normal,
 	Higher,
@@ -13,19 +11,17 @@ enum XbrotherStatus : unsigned char
 	ErrorData,
 	Confirm,
 	Event,
-	StopCollectStatus = 30
+	StopCollect = 30
 };
 
-enum XbrotherValueType : unsigned char
-{
+enum XbrotherValueType : unsigned char {
 	VInt = 1,
 	VFloat,
 	VString
 };
 
-// 1：参数（analog），2：状态(digit)，3：控制(control)，4：告警(alarm)，5：配置(config)
-enum XbrotherSpotType : unsigned char
-{
+//1：参数（analog），2：状态(digit)，3：控制(control)，4：告警(alarm)，5：配置(config)
+enum XbrotherSpotType : unsigned char {
 	SAnalog = 1,
 	SDigit,
 	SControl,
@@ -33,24 +29,13 @@ enum XbrotherSpotType : unsigned char
 	SConfig
 };
 
-struct SpotValue
-{
+struct SpotValue {
 	std::string resource_id;
-	std::variant<int64_t, double, std::string> value;
+	std::string value;
 	XbrotherStatus status;
 	uint64_t timestamp;
-
-	std::string ValueToString()
-	{
-		switch (value.index())
-		{
-		case 0:
-			return std::to_string(std::get<0>(value));
-		case 1:
-			return std::to_string(std::get<1>(value));
-		case 2:
-			return std::get<2>(value);
-		}
-		return "";
-	}
+	SpotValue() {}
+	SpotValue(const std::string &r, const std::string &v, XbrotherStatus s, uint64_t t) : 
+		resource_id(r), value(v), status(s), timestamp(t) {}
 };
+

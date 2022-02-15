@@ -4,13 +4,19 @@
 
 #include "internal/pkg/queue/queue.h"
 
-class IBroker {
-	public:
-		IBroker() {}
+#include "internal/pkg/config/queueconf.h"
 
-		virtual ~IBroker() {}
+namespace xbrother {
 
-		virtual int Subscribe(const std::string &queueName, std::shared_ptr<IQueue> &queue) = 0;
+	class IBroker {
+		public:
+			IBroker() {}
 
-		virtual int Publish(const std::string &queueName, std::string &data) = 0;
-};
+			virtual ~IBroker() {}
+
+			virtual int Subscribe(const QueueConf *conf, std::shared_ptr<IQueue> &queue) = 0;
+
+			virtual int Publish(const std::string &topicName, std::string &data) = 0;
+	};
+
+} // namespace xbrother

@@ -1,33 +1,25 @@
 #pragma once
 #include <thread>
 
+#include "base/transfer.h"
 #include "packet.h"
 #include "spot.h"
-
 enum CommandType
 {
   WriteCommand = 0,
   ReadCommand = 1
 };
 
-class ICommand
-{
-public:
+class ICommand {
+  public:
   ICommand(){};
   virtual ~ICommand(){};
-
-  virtual int DO() = 0;
-  virtual int next() = 0;
 };
 
-class Command : public ICommand
-{
-public:
-  int DO() override { return 0; };
-  int next() override { return 0; };
-
+class Command : public ICommand {
+  public:
   uint32_t id_;
-  CommandType command_type_; // 命令类型
+  CommandType command_type_;  // 命令类型
 
   std::shared_ptr<PacketBase> request_;
 

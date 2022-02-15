@@ -11,6 +11,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/spot_build.cpp"
 "src/spot_parse.cpp"
 "src/scheduler_worker.cpp"
+"src/command_executor.cpp"
 )
 
 add_subdirectory(src/calc)
@@ -27,6 +28,7 @@ target_include_directories(${TARGET_NAME} PUBLIC "${CMAKE_CURRENT_LIST_DIR}/src"
 target_link_libraries(${TARGET_NAME} PUBLIC 
 drivers::check
 drivers::codec
+drivers::calc
 xlib::drvinf
 xlib::error
 xlib::template

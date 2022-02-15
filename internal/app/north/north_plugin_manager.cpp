@@ -102,7 +102,7 @@ namespace xbrother {
 			return SUCCESS_X;
 		}
 
-		NorthorConf * NorthPluginManager::GetNorthorConf(const std::string &northName) {
+		NorthorConf * NorthPluginManager::GetNorthorConfByNorthName(const std::string &northName) {
 			auto it = northToNorthsConfIndex.find(northName);
 			if (it == northToNorthsConfIndex.end()) {
 				return nullptr;
@@ -110,9 +110,15 @@ namespace xbrother {
 			return &(cfg_->norths[it->second]);
 		}
 
+		NorthorConf * NorthPluginManager::GetNorthorConfByProtocolName(const std::string &protocolName) {
+			std::string northName;
+			GetNorthName(protocolName, northName);
+			return GetNorthorConfByNorthName(northName);
+		}
+
 		int NorthPluginManager::initPlugin(const std::string &northName, std::shared_ptr<INorthPlugin> &plugin) {
 			//定位北向代理配置
-			NorthorConf * conf = GetNorthorConf(northName);
+			NorthorConf * conf = GetNorthorConfByNorthName(northName);
 			if (conf == nullptr) {
 				Error("cannot find NorthorConf of {}", northName);
 				return NOT_EXIST_ERROR;

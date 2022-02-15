@@ -34,16 +34,17 @@ CalcEngine 的使用方法
 
 */
 class CalcEngine {
-  public:
+ public:
   virtual int AddExpression(const std::string& func) = 0;
   virtual int Compile() = 0;
 
   ///
   // expr :为要计算的表达式文本
-  // vals: 为一个函数回调，用于获取指定索引i的测点yi的数值,当i==0 是，要给出的是x即当前测点的X数值
-  // return：返回一个测点的
+  // vals: 为一个函数回调，用于获取指定索引i的测点yi的数值,当i==0
+  // 是，要给出的是x即当前测点的X数值 return：返回一个测点的
   ///
-  virtual std::tuple<double, int> Compute(const std::string& expr, std::function<double(int)> vals);
+  virtual std::tuple<double, int> Compute(const std::string& expr,
+                                          std::function<double(int)> vals) = 0;
 };
 
 std::shared_ptr<CalcEngine> CreateEngine(const std::string& mode);

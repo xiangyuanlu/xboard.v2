@@ -6,19 +6,19 @@
 #include "board_manager.h"
 #include "log/log.h"
 #include "modbus_agent_builder.h"
-#include "modbus_spots_commands_builder.h"
+#include "modbus_command_builder.h"
 
 using namespace std;
 
-#define API_PUBLIC __attribute__((visibility("default")))
+#define MODBUS_EXPORT __attribute__((visibility("default")))
 
 // agent 需要实现的接口
 /******************************************************************************/
 // 初使化采集驱动，加载动态库时会调用一次
-API_PUBLIC int InitDrv(ISouthPlatform *pl) {
+MODBUS_EXPORT int InitDrv(ISouthPlatform *pl) {
   BoardManager::Instance();
   AgentManager::Instance();
-  shared_ptr<ModbusSpotsCommands> spot_command_builder = make_shared<ModbusSpotsCommands>();
+  shared_ptr<ModbusCommandBuilder> spot_command_builder = make_shared<ModbusCommandBuilder>();
   shared_ptr<ModbusAgentBuilder> agent_builder = make_shared<ModbusAgentBuilder>();
   BoardManager::Instance().SetSpotsCommandsBuilder(spot_command_builder);
   AgentManager::Instance().SetAgentBuilder(agent_builder);
@@ -26,14 +26,14 @@ API_PUBLIC int InitDrv(ISouthPlatform *pl) {
 }
 
 // 释放驱动，在卸载动态库前调用一次
-API_PUBLIC int FreeDrv() {
+MODBUS_EXPORT int FreeDrv() {
   //停止所有业务线程
   //清除所有内存对象
   return 0;
 }
 
 /*************************************************************************/
-API_PUBLIC int AddBoard(const BoardInfo &boardInfo) {
+MODBUS_EXPORT int AddBoard(const BoardInfo &boardInfo) {
   BoardManager::Instance().AddBoard(boardInfo);
   auto board = BoardManager::Instance().GetBoard(boardInfo.resource_id);
 
@@ -42,29 +42,29 @@ API_PUBLIC int AddBoard(const BoardInfo &boardInfo) {
   return 0;
 }
 
-API_PUBLIC int UpdateBoard(const BoardInfo &board_info) {
+MODBUS_EXPORT int UpdateBoard(const BoardInfo &board_info) {
   DeleteBoard(board_info.resource_id);
   AddBoard(board_info);
   Debugf("AddBoard");
   return 0;
 }
 
-API_PUBLIC int DeleteBoard(const std::string &board_id) {
+MODBUS_EXPORT int DeleteBoard(const std::string &board_id) {
   BoardManager::Instance().DeleteBoard(board_id);
   AgentManager::Instance().DeleteBoard(board_id);
   return 0;
 }
 
-API_PUBLIC int UpdateTemplate(const std::string &board_type) { return 0; }
+MODBUS_EXPORT int UpdateTemplate(const std::string &board_type) { return 0; }
 
-API_PUBLIC int GetConfigUI(const std::string &protocol, std::string &params) {
+MODBUS_EXPORT int GetConfigUI(const std::string &protocol, std::string &params) {
   //直接读取json数据返回
   return 0;
 }
 
 // 实时测点，支持获取一批测点的实时采集值
 // TODO：这个接口超级重，需要提前优化，否则WEB页面会卡死,3层循环
-API_PUBLIC int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
+MODBUS_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
   std::vector<std::shared_ptr<Board>> boards;
   BoardManager::Instance().GetAllBoard(boards);
 
@@ -88,7 +88,7 @@ API_PUBLIC int GetValue(const std::vector<std::string> &ids, std::vector<SpotVal
 
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
-API_PUBLIC int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
+MODBUS_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
   if (brd == nullptr) return -1;
@@ -99,7 +99,7 @@ API_PUBLIC int Control(const std::string &board_id, const std::string &spot_id, 
 // 告警设置，对于下层支持告警的确认，受理才需要此接口,GUID\确认或受理，平台定义通用json格式
 // int SetAlarm(std::string json) TODO
 
-API_PUBLIC int StartCollect(const std::vector<std::string> &board_ids) {
+MODBUS_EXPORT int StartCollect(const std::vector<std::string> &board_ids) {
   for (auto board_id : board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
@@ -109,7 +109,7 @@ API_PUBLIC int StartCollect(const std::vector<std::string> &board_ids) {
   return 0;
 }
 
-API_PUBLIC int StopCollect(const std::vector<std::string> &board_ids) {
+MODBUS_EXPORT int StopCollect(const std::vector<std::string> &board_ids) {
   for (auto board_id : board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
@@ -120,11 +120,11 @@ API_PUBLIC int StopCollect(const std::vector<std::string> &board_ids) {
 }
 
 /**************************************调试辅助接口********************************/
-API_PUBLIC int TestConnection(const std::string &board_id, std::vector<int> &error_codes) { return 0; }
+MODBUS_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &error_codes) { return 0; }
 
 // 一组接口实现
-API_PUBLIC int DebugConnection(const std::string &board_id, const std::string &debug_id, std::string &logs) { return 0; }
+MODBUS_EXPORT int DebugConnection(const std::string &board_id, const std::string &debug_id, std::string &logs) { return 0; }
 
 // int GetProtocol(std::vector<std::string>& protocols);
 
-API_PUBLIC int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) { return 0; }
+MODBUS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) { return 0; }

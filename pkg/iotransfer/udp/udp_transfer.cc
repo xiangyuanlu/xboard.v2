@@ -59,7 +59,8 @@ int UdpTransfer::Send(const char *buf, size_t len) {
 
   socklen = sizeof(server_addr);
 
-  return sendto(udp_socket_fd_, buf, len, 0, (struct sockaddr *)&server_addr, socklen);
+  return sendto(udp_socket_fd_, buf, len, 0, (struct sockaddr *)&server_addr,
+                socklen);
 }
 
 int UdpTransfer::Recv(char *buf, size_t len) {
@@ -78,7 +79,8 @@ int UdpTransfer::Recv(char *buf, size_t len) {
     return -1;
   }
   if (FD_ISSET(udp_socket_fd_, &rfds)) {
-    return recvfrom(udp_socket_fd_, buf, len, 0, (struct sockaddr *)&client_addr, &socklen);
+    return recvfrom(udp_socket_fd_, buf, len, 0,
+                    (struct sockaddr *)&client_addr, &socklen);
   }
 
   return -1;
@@ -90,8 +92,9 @@ int UdpTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
   struct sockaddr_in client_addr;
   socklen_t socklen;
   socklen = sizeof(client_addr);
-  tv_sleep.tv_sec = tmo_ms / 1000;
-  tv_sleep.tv_usec = tmo_ms % 1000;
+  int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
+  tv_sleep.tv_sec = tmo_effect / 1000;
+  tv_sleep.tv_usec = tmo_effect % 1000;
 
   FD_ZERO(&rfds);
   FD_ZERO(&wfds);
@@ -106,7 +109,8 @@ int UdpTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
     return -2;
   }
   if (FD_ISSET(udp_socket_fd_, &rfds)) {
-    return recvfrom(udp_socket_fd_, buf, buf_len, 0, (struct sockaddr *)&client_addr, &socklen);
+    return recvfrom(udp_socket_fd_, buf, buf_len, 0,
+                    (struct sockaddr *)&client_addr, &socklen);
   }
 
   return -1;

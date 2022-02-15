@@ -9,10 +9,10 @@
 using grpc::ClientContext;
 using grpc::Status;
 using google::protobuf::Empty;
-using internal::pkg::proto::collect::PushValueReq;
 using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::common::PullValueResp;
 using internal::pkg::proto::common::PostControlReq;
+using internal::pkg::proto::common::PushValueReq;
 
 namespace xbrother {
 	namespace xboard {

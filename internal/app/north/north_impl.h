@@ -21,13 +21,14 @@ namespace xbrother {
 		typedef int (*PUSHVALUE_FUNC)(const SpotValue &, const std::vector<SpotValue> &);
 		typedef int (*STARTOPTION_FUNC)(const XnorthOption &);
 		typedef int (*STOPOPTION_FUNC)(const XnorthOption &);
+		typedef bool (*ISBREAKRESUME_FUNC)();
 		typedef int (*TESTCONNECTIONNORTH_FUNC)(const XnorthOption &, std::vector<int> &);
 		typedef int (*DEBUGCONNECTIONNORTH_FUNC)(const XnorthOption &, std::string &);
 		typedef int (*ADVANCERPCNORTH_FUNC)(const XnorthOption &, const std::string &, const std::string &, std::string &);
 
-		static const std::vector<std::string> NorthFuncs = {"InitNorth", "FreeNorth", "AddOption",
-			"UpdateOption", "DeleteOption", "UpdateTemplateNorth", "GetConfigUINorth", "PushValue",
-			"StartOption", "StopOption", "TestConnectionNorth", "DebugConnectionNorth", "AdvanceRPCNorth"};
+		static const std::vector<std::string> NorthFuncs = {"InitNorth", "FreeNorth", "AddOption", "UpdateOption",
+			"DeleteOption", "UpdateTemplateNorth", "GetConfigUINorth", "PushValue", "StartOption", "StopOption",
+			"IsBreakResume", "TestConnectionNorth", "DebugConnectionNorth", "AdvanceRPCNorth"};
 
 		//北向代理，将internal/pkg/north/north.h二次封装，同Agent设计
 		class Northor {
@@ -46,6 +47,7 @@ namespace xbrother {
 				int PushValue(const SpotValue &boardInfo, const std::vector<SpotValue> &spotValue);
 				int StartOption(const XnorthOption &option);
 				int StopOption(const XnorthOption &option);
+				bool IsBreakResume();
 				int TestConnectionNorth(const XnorthOption &option, std::vector<int> &error_codes);
 				int DebugConnectionNorth(const XnorthOption &option, std::string &logs);
 				int AdvanceRPCNorth(const XnorthOption &option, const std::string &url, const std::string &params, std::string &result);
@@ -64,6 +66,7 @@ namespace xbrother {
 				PUSHVALUE_FUNC PushValue_Handle_;
 				STARTOPTION_FUNC StartOption_Handle_;
 				STOPOPTION_FUNC StopOption_Handle_;
+				ISBREAKRESUME_FUNC IsBreakResume_Handle_;
 				TESTCONNECTIONNORTH_FUNC TestConnectionNorth_Handle_;
 				DEBUGCONNECTIONNORTH_FUNC DebugConnectionNorth_Handle_;
 				ADVANCERPCNORTH_FUNC AdvanceRPCNorth_Handle_;

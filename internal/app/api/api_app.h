@@ -7,6 +7,7 @@
 #include "internal/appmgr/app_manager.h"
 #include "internal/app/collect/collect_app.h"
 #include "internal/app/north/north_app.h"
+#include "internal/app/tsdb/tsdb_app.h"
 
 #include "third_party/handy/handy/handy.h"
 
@@ -59,6 +60,11 @@ namespace xbrother {
 				void GetXnorthList(const handy::HttpConnPtr &conn);
 				void PostXnorth(const handy::HttpConnPtr &conn);
 
+				//TSDB服务接口
+				void GetHistoryData(const handy::HttpConnPtr &conn);
+				void GetTsdbConfig(const handy::HttpConnPtr &conn);
+				void PostTsdbConfig(const handy::HttpConnPtr &conn);
+
 			private:
 				static ApiApp * g_pApiApp;						//API服务单例
 				AppManager * appmgr;							//服务总管
@@ -71,6 +77,7 @@ namespace xbrother {
 			private:
 				CollectApp * getCollectApp();					//获取采集应用
 				NorthApp * getNorthApp();						//获取北向应用
+				TsdbApp * getTsdbApp();							//获取TSDB应用
 
 			private:
 				void sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data);

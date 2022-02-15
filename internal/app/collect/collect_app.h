@@ -27,6 +27,7 @@ using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::common::PostControlReq;
 using internal::pkg::proto::common::CommonMsg;
 using internal::pkg::proto::common::PullValueResp;
+using internal::pkg::proto::common::PushValueReq;
 using internal::pkg::proto::collect::Collect;
 using internal::pkg::proto::collect::TestResp;
 using internal::pkg::proto::collect::ResourceDebugID;
@@ -48,7 +49,6 @@ using internal::pkg::proto::collect::PostDriverSettingResp;
 using internal::pkg::proto::collect::PostDriverDebugReq;
 using internal::pkg::proto::collect::GetDriverDebugResp;
 using internal::pkg::proto::collect::PostDevicePrivateReq;
-using internal::pkg::proto::collect::PushValueReq;
 
 namespace xbrother {
 	namespace xboard {

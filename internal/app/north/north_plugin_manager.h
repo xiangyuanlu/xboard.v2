@@ -32,7 +32,11 @@ namespace xbrother {
 
 				//根据北向代理名找到对应的北向代理配置
 				//--northName北向代理名称
-				NorthorConf * GetNorthorConf(const std::string &northName);
+				NorthorConf * GetNorthorConfByNorthName(const std::string &northName);
+
+				//根据协议找到对应的北向代理配置
+				//--protocolName北向代理协议
+				NorthorConf * GetNorthorConfByProtocolName(const std::string &protocolName);
 
 			private:
 				std::shared_ptr<NorthorsConf> cfg_;												//norths配置

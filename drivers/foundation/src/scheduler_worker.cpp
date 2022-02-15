@@ -2,90 +2,74 @@
 
 #include <absl/cleanup/cleanup.h>
 
+#include <iostream>
+
 #include "abstract_agent.h"
 using namespace std;
 
-SchedulerWorker::SchedulerWorker() {}
-
-SchedulerWorker::SchedulerWorker(string param) {
-  threadRun_ = true;
-  auto t = xbrother::transfer::CreateTransfer(param.c_str());
-  transfer_.reset(t);
-
-  thread tm(&SchedulerWorker::Collect, this);
-  collect_thread_.swap(tm);
-}
+SchedulerWorker::SchedulerWorker(AbstractAgent& agent) : agent_(agent) {}
 
 SchedulerWorker::~SchedulerWorker() {
-  threadRun_ = false;
-  collect_thread_.join();  //必须等待线程结束
+  disposed_ = true;
+
+  for (auto& thread : threads_) {
+    if (thread.joinable()) {
+      thread.join();
+    }
+  }
 }
 
-int SchedulerWorker::Collect() {
-  while (threadRun_) {
-    std::shared_ptr<AbstractAgent> agent = agent_.lock();
+int SchedulerWorker::Concurrency(int num) {
+  if (num < 0 || num >= threads_.size()) return -1;
 
-    if (agent == nullptr) {
-      this_thread::sleep_for(10ms);
-      continue;
+  std::lock_guard<std::mutex> lock(mtx_thread_);
+  if (num == concurrency_) return 0;
+  int index = concurrency_;
+  if (num > index) {  //扩大线程数量
+    concurrency_ = num;
+
+    int cmdTrdNum = agent_.commnds_.size() / concurrency_;
+
+    for (; index < num; ++index) {
+      if (threads_[index].joinable()) {
+        threads_[index].join();
+      }
+
+      int cmdIdx = index * cmdTrdNum;
+      int cmdNum = cmdTrdNum;
+      if (index == num - 1) {
+        cmdNum = agent_.commnds_.size() - cmdIdx;
+      }
+      std::string transParam = agent_.paramLine_;
+      std::thread trd =
+          std::thread([this, id = index, transParam, cmdIdx, cmdNum]() { this->Work(id, transParam, cmdIdx, cmdNum); });
+      threads_[index] = std::move(trd);
     }
-    std::shared_ptr<Board> board = agent->PopBoard();
-
-    if (board == nullptr) {
-      this_thread::sleep_for(10ms);
-      continue;
-    }
-
-    absl::Cleanup clean = [&]() { agent->PushBoard(board); };
-
-    char buffer[512];
-
-    if (!board->board_info_->is_collect) {
-      continue;
-    }
-
-    for (auto &cmd : board->read_commands_) {
-      if (board->Deleted) {
-        break;
-      }
-      // ProcessControl(); // 优先处理写命令
-      this_thread::sleep_for(std::chrono::milliseconds(board->board_info_->limit_interval));
-      if (threadRun_ == false) {
-        break;
-      }
-      cmd->request_->pack();
-      transfer_->Flush();
-      transfer_->Send((const char *)cmd->request_->buf.data(), cmd->request_->buf.size());
-
-      int recv_len = 0;
-      cmd->response_->buf.clear();
-      for (;;) {
-        // TODO 此处应填写设备超时时间
-        int sz = transfer_->Recv(buffer, 512, recv_len == 0 ? -1 : 20);
-        if (threadRun_ == false) {
-          break;
-        }
-        if (sz <= 0) break;
-
-        for (int i = 0; i < sz; i++) {
-          cmd->response_->buf.push_back(buffer[i]);
-        }
-        int rc = cmd->response_->unpack();
-        if (rc == 0) {
-          break;
-        }
-      }
-      if (threadRun_ == false) {
-        break;
-      }
-      for (auto spot : cmd->spots_) {
-        if (threadRun_ == false) {
-          break;
-        }
-        spot->spot_parser_->Parse(cmd->response_->buf.data(), cmd->response_->buf.size(), spot->spot_value_.value);
+  } else {  //缩小线程数量
+    concurrency_ = num;
+    for (; num < index; ++num) {
+      if (threads_[num].joinable()) {
+        threads_[num].join();
       }
     }
   }
-
   return 0;
+}
+
+int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, int cmdNum) {
+  //创建 Tranfer
+  auto transPtr = xbrother::transfer::CreateTransfer(tranferParam.c_str());
+  std::shared_ptr<xbrother::transfer::ITransfer> transfer(
+      transPtr, [](xbrother::transfer::ITransfer* trans) { xbrother::transfer::Destory(trans); });
+
+  for (;;) {
+    if (disposed_) return 0;  //整个SchedulerWorker要销毁
+
+    if (id >= concurrency_) return 0;  //本线程不在并发线程数量范围内
+
+    for (int i = 0; i < cmdNum; i++) {
+      auto cmd = agent_.commnds_[cmdIdx + i];
+      agent_.executor_->Exec(*cmd, *transfer);
+    }
+  }
 }

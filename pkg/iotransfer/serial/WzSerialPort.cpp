@@ -66,7 +66,8 @@ int WzSerialPort::open(char synchronizeflag) {
   cfmakeraw(&options); /*see man page */
   // TODO
   options.c_cflag |= (tcflag_t)(CLOCAL | CREAD);
-  options.c_lflag &= (tcflag_t) ~(ICANON | ECHO | ECHOE | ECHOK | ECHONL | ISIG | IEXTEN);  //|ECHOPRT
+  options.c_lflag &= (tcflag_t) ~(ICANON | ECHO | ECHOE | ECHOK | ECHONL |
+                                  ISIG | IEXTEN);  //|ECHOPRT
   options.c_oflag &= (tcflag_t) ~(OPOST);
   options.c_iflag &= (tcflag_t) ~(INLCR | IGNCR | ICRNL | IGNBRK);
 #ifdef IUCLC
@@ -499,7 +500,8 @@ bool WzSerialPort::setRts(unsigned int dataSize) {
   if (dataSize < 13) {
     rs485conf.delay_rts_after_send = 1 + rts_base_ * dataSize / 1000;
   } else {
-    rs485conf.delay_rts_after_send = 1 + rts_base_ * ((dataSize - 1) % 12 + 2) / 1000;
+    rs485conf.delay_rts_after_send =
+        1 + rts_base_ * ((dataSize - 1) % 12 + 2) / 1000;
   }
   rs485conf.delay_rts_before_send = 1;
 
@@ -550,7 +552,9 @@ int WzSerialPort::send(const void *buf, int len) {
   return sendCount;
 }
 
-void WzSerialPort::reset(std::string commName, int baudrate, int parity, std::string addr, int databit, int stopbit, int flow_control, int timeout) {
+void WzSerialPort::reset(std::string commName, int baudrate, int parity,
+                         std::string addr, int databit, int stopbit,
+                         int flow_control, int timeout) {
   timeout_ = timeout;
   commName_ = commName;
   baudrate_ = baudrate;
@@ -615,8 +619,9 @@ int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
     Debugf("read data state:%X", readN);
     return readN;
   }
+  int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
   //无数据，poll等待超时
-  int poll_ret = poll(tmo_ms, WzSerialPort::SELECT_READ);
+  int poll_ret = poll(tmo_effect, WzSerialPort::SELECT_READ);
   //如果poll出错
   if (-1 == poll_ret) {
     return -1;

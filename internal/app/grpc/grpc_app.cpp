@@ -228,6 +228,21 @@ namespace xbrother {
 			return Status::OK;
 		}
 
+		Status GrpcApp::GetHistoryData(ServerContext* context, const GetHistoryDataReq* request, GetHistoryDataResp* response) {
+			getTsdbApp()->GetHistoryData(request, response);
+			return Status::OK;
+		}
+
+		Status GrpcApp::GetTsdbConfig(ServerContext* context, const Empty* request, GetTsdbConfigResp* response) {
+			getTsdbApp()->GetTsdbConfig(request, response);
+			return Status::OK;
+		}
+
+		Status GrpcApp::PostTsdbConfig(ServerContext* context, const PostTsdbConfigReq* request, Empty* response) {
+			getTsdbApp()->PostTsdbConfig(request, response);
+			return Status::OK;
+		}
+
 		CollectApp * GrpcApp::getCollectApp() {
 			auto app = appmgr->GetAppByName("collect");
 			if (app == nullptr) {
@@ -242,6 +257,14 @@ namespace xbrother {
 				return nullptr;
 			}
 			return dynamic_cast<NorthApp*>(app.get());
+		}
+
+		TsdbApp * GrpcApp::getTsdbApp() {
+			auto app = appmgr->GetAppByName("tsdb");
+			if (app == nullptr) {
+				return nullptr;
+			}
+			return dynamic_cast<TsdbApp*>(app.get());
 		}
 
 		IApp * CreateApp() {

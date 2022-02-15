@@ -9,9 +9,11 @@
 #include "internal/pkg/config/grpcconf.h"
 #include "internal/app/collect/collect_app.h"
 #include "internal/app/north/north_app.h"
+#include "internal/app/tsdb/tsdb_app.h"
 
 #include "internal/pkg/proto/collect/collect.grpc.pb.h"
 #include "internal/pkg/proto/north/north.grpc.pb.h"
+#include "internal/pkg/proto/tsdb/tsdb.grpc.pb.h"
 
 using grpc::Server;
 using grpc::ServerContext;
@@ -22,6 +24,7 @@ using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::common::PostControlReq;
 using internal::pkg::proto::common::CommonMsg;
 using internal::pkg::proto::common::PullValueResp;
+using internal::pkg::proto::common::PushValueReq;
 using internal::pkg::proto::collect::Collect;
 using internal::pkg::proto::collect::TestResp;
 using internal::pkg::proto::collect::ResourceDebugID;
@@ -43,15 +46,19 @@ using internal::pkg::proto::collect::PostDriverSettingResp;
 using internal::pkg::proto::collect::PostDriverDebugReq;
 using internal::pkg::proto::collect::GetDriverDebugResp;
 using internal::pkg::proto::collect::PostDevicePrivateReq;
-using internal::pkg::proto::collect::PushValueReq;
 using internal::pkg::proto::north::North;
 using internal::pkg::proto::north::XnorthConfigList;
 using internal::pkg::proto::north::XnorthConfig;
+using internal::pkg::proto::tsdb::Tsdb;
+using internal::pkg::proto::tsdb::GetHistoryDataReq;
+using internal::pkg::proto::tsdb::GetHistoryDataResp;
+using internal::pkg::proto::tsdb::GetTsdbConfigResp;
+using internal::pkg::proto::tsdb::PostTsdbConfigReq;
 
 namespace xbrother {
 	namespace xboard {
 
-		class GrpcApp : public IApp, public Collect::Service, public North::Service {
+		class GrpcApp : public IApp, public Collect::Service, public North::Service, public Tsdb::Service {
 			public:
 				GrpcApp();
 
@@ -103,9 +110,15 @@ namespace xbrother {
 				Status GetValue(ServerContext* context, const ResourceIDs* request, PullValueResp* response);
 				Status Control(ServerContext* context, const PostControlReq* request, Empty* response);
 
+				//TSDB服务接口
+				Status GetHistoryData(ServerContext* context, const GetHistoryDataReq* request, GetHistoryDataResp* response);
+				Status GetTsdbConfig(ServerContext* context, const Empty* request, GetTsdbConfigResp* response);
+				Status PostTsdbConfig(ServerContext* context, const PostTsdbConfigReq* request, Empty* response);
+
 			private:
 				CollectApp * getCollectApp();			//获取采集应用
 				NorthApp * getNorthApp();				//获取北向应用
+				TsdbApp * getTsdbApp();					//获取TSDB应用
 
 			private:
 				static GrpcApp * g_pGrpcApp;			//grpc服务单例

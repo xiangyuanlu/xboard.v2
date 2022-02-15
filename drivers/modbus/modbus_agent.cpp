@@ -4,12 +4,8 @@
 
 using namespace std;
 
-ModbusAgent::ModbusAgent() : AbstractAgent("") {}
-
 ModbusAgent::ModbusAgent(const std::string& params) : AbstractAgent(params) {
-  params_.clear();
-  SplitStringToMap(params, ';', '=', params_);
-  params_str_ = params;
+  executor_ = std::make_shared<PingpongCommandExecutor>();
 }
 
 ModbusAgent::~ModbusAgent() {}

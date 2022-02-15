@@ -57,20 +57,29 @@ namespace xbrother {
 
 			//初始化处理器队列管理器
 			queueMgr_ = std::make_shared<ProcessQueueManager>();
-			if (!queueMgr_ || SUCCESS_X != (ret = queueMgr_->Init(cfg_->queues))) {
+			if (!queueMgr_ || SUCCESS_X != (ret = queueMgr_->Init())) {
 				Error("process queue manager init failed:{}", getErrMsg(ret));
 				return QUEUE_INIT_ERROR;
 			}
 			Info("process queue manager init success");
 
-			//基于队列配置构建队列名与处理器名映射、用到的处理器集合
-			for (auto & conf : cfg_->queues) {
-				queueToProcessorNames_[conf.name] = std::vector<std::string>();
-				for (auto & processor : conf.processors) {
-					queueToProcessorNames_[conf.name].push_back(processor);
-					processor_used_[processor] = true;
-				}
+#ifdef LIBGO
+			//创建并启动协程池，设置最大协程数
+			pool_ = co::AsyncCoroutinePool::Create();
+			if (pool_ == nullptr) {
+				Error("co::AsyncCoroutinePool::Create failed");
+				return THREAD_CREATE_ERROR;
 			}
+			pool_->InitCoroutinePool(cfg_->threadPool.maxCoroutineCount);
+			pool_->Start(cfg_->threadPool.minThreadNumber, cfg_->threadPool.maxThreadNumber);
+#else
+			//创建并启动线程池，设置最大线程数
+			pool_ = new ThreadPool(cfg_->threadPool.maxThreadNumber);
+			if (pool_ == nullptr) {
+				Error("new ThreadPool failed");
+				return THREAD_CREATE_ERROR;
+			}
+#endif
 
 			return SUCCESS_X;
 		}
@@ -84,24 +93,6 @@ namespace xbrother {
 					Error("createProcessors failed");
 					return ret;
 				}
-
-#ifdef LIBGO
-				//创建并启动协程池，设置最大协程数
-				pool_ = co::AsyncCoroutinePool::Create();
-				if (pool_ == nullptr) {
-					Error("co::AsyncCoroutinePool::Create failed");
-					return THREAD_CREATE_ERROR;
-				}
-				pool_->InitCoroutinePool(cfg_->threadPool.maxCoroutineCount);
-				pool_->Start(cfg_->threadPool.minThreadNumber, cfg_->threadPool.maxThreadNumber);
-#else
-				//创建并启动线程池，设置最大线程数
-				pool_ = new ThreadPool(cfg_->threadPool.maxThreadNumber);
-				if (pool_ == nullptr) {
-					Error("new ThreadPool failed");
-					return THREAD_CREATE_ERROR;
-				}
-#endif
 
 				Info("process app started success");
 				isStarted = true;
@@ -134,68 +125,90 @@ namespace xbrother {
 			return "0.0.1";
 		}
 
-		int ProcessApp::Subscribe(const std::string &queueName, std::shared_ptr<IQueue> &queue) {
-			//创建并返回队列给订阅者
-			return queueMgr_->CreateQueue(queueName, queue);
+		int ProcessApp::Subscribe(const QueueConf *conf, std::shared_ptr<IQueue> &queue) {
+			//队列已创建直接返回，未创建则创建队列
+			queueMgr_->FindQueueByName(conf->topic, conf->queue, queue);
+			if (queue == nullptr) { 
+				int ret = queueMgr_->CreateQueue(conf, queue);
+				if (ret != SUCCESS_X) {
+					Error("CreateQueue topic:{} queue:{} type:{} capacity:{} failed:{}",
+							conf->topic, conf->queue, conf->type, conf->capacity, getErrMsg(ret));
+					return ret;
+				}
+			}
+
+			//将队列与处理器名管理起来（处理器叠加模式）
+			setProcessorNameByQueue(queue, conf->processors);
+			return SUCCESS_X;
 		}
 
-		int ProcessApp::Publish(const std::string &queueName, std::string &data) {
-			//根据队列名查找对应的处理器名
-			auto it = queueToProcessorNames_.find(queueName);
-			if (it == queueToProcessorNames_.end()) {
-				//如果队列未配置处理器，则直接写入队列
-				return queueMgr_->Push(queueName, data);
+		int ProcessApp::Publish(const std::string &topicName, std::string &data) {
+			//根据topic名查找对应的队列，如果没有则丢弃数据
+			std::vector<std::shared_ptr<IQueue>> queues;
+			queueMgr_->FindQueuesByTopic(topicName, queues);
+			if (queues.empty()) {
+				Error("cannot find queues by topic:{} failed:{}",
+						topicName, getErrMsg(QUEUE_NOT_EXIST));
+				return QUEUE_NOT_EXIST;
 			}
 
-			//如果队列配置处理器，则将数据分别应用于各个处理器
+			//判断队列是否满
+			for (auto & queue : queues) {
+				if (queue->IsFull()) {
+					Error("publish to queue:{} failed:{}",
+							queueMgr_->GetQueueName(queue), getErrMsg(QUEUE_FULL_ERROR));
+					return QUEUE_FULL_ERROR;
+				}
+			}
+
+			//数据处理函数
 			auto processTask = [&] {
 				int ret = 0;
-				std::shared_ptr<Processor> processor;
-				for (auto & processorName : it->second) {
-					nameToProcessorLock_.lock();
-					processor = nameToProcessor_[processorName];
-					nameToProcessorLock_.unlock();
-					if (processor == nullptr) continue;
+				bool processSuccess = true;
+				std::vector<std::string> processorNames;
+				std::vector<std::shared_ptr<Processor>> processors;
+				for (auto & queue : queues) {//向每个队列写入数据
+					processSuccess = true;
+					getProcessorNameByQueue(queue, processorNames);
+					if (!processorNames.empty()) {//如果队列配置处理器，则将数据应用于各个处理器并写入队列
+						getProcessorByName(processorNames, processors);
+						for (auto & processor : processors) {
+							//data在处理器可修改，最终输出所有处理器处理后的结果
+							//Process根据需要产生新数据，通过this转发到下游处理
+							ret = processor->Process(data, this);
+							if (ret != SUCCESS_X) {
+								Error("process data:{} of queue:{} failed:{}",
+										data, queueMgr_->GetQueueName(queue), getErrMsg(ret));
+								processSuccess = false;
+								break;
+							}
+						}
+					}
 
-					//data在处理器可修改，最终输出所有处理器处理后的结果
-					//Process根据需要产生新数据，通过this转发到下游处理
-					ret = processor->Process(data, this);
-					if (ret != SUCCESS_X) {
-						Error("queue:{} processor:{} Process data:{} failed:{}",
-								queueName, processorName, data, getErrMsg(ret));
-						return ret;
+					if (processSuccess) {//处理失败则丢弃数据，成功则写入队列
+						if (!queue->Push(data)) {//队列满，写入失败，数据丢弃
+							Error("Push data:{} to queue:{} failed:{}",
+									data, queueMgr_->GetQueueName(queue), getErrMsg(QUEUE_FULL_ERROR));
+						}
 					}
 				}
-				return ret;
 			};
 
-			//投递任务并等待任务完成
-			int ret = 0;
 #ifdef LIBGO
-			co_chan<int> ch(1);
-			pool_->Post<int>(ch, processTask);
-			ch >> ret;
+			//向协程池投递任务
+			pool_->Post(processTask, nullptr);
 #else
-			auto result = pool_->enqueue(processTask);
-			ret = result.get();
+			//向线程池投递任务
+			pool_->enqueue(processTask);
 #endif
 
-			//任务执行失败，返回错误码
-			if (ret != SUCCESS_X) {
-				return ret;
-			}
-
-			//任务执行成功，将数据写入队列
-			return queueMgr_->Push(queueName, data);
+			return SUCCESS_X;
 		}
 
 		int ProcessApp::createProcessors() {
 			int ret = 0;
 			auto processorsConf = pluginMgr_->GetProcessorsConf();
 			for (auto & conf : processorsConf->processors) {
-				//用不到的处理器无需创建
-				if (processor_used_.find(conf.name) == processor_used_.end()) continue;
-
 				//创建处理器
 				std::shared_ptr<Processor> processor = std::make_shared<Processor>();
 				ret = pluginMgr_->CreateProcessor(conf.name, processor);
@@ -214,22 +227,21 @@ namespace xbrother {
 				Info("InitProcessor processorName:{} success", conf.name);
 
 				//管理处理器
-				nameToProcessorLock_.lock();
-				nameToProcessor_[conf.name] = processor;
-				nameToProcessorLock_.unlock();
+				setProcessorByName(conf.name, processor);
 			}
 
 			return SUCCESS_X;
 		}
 
 		int ProcessApp::destroyProcessors() {
+			//nameToProcessor_启动时加载，服务运行过程中不做修改，故不加锁
 			int ret1 = 0;
 			int ret2 = 0;
-#ifdef LIBGO
-			std::lock_guard<co_mutex> lock(nameToProcessorLock_);
-#else
-			std::lock_guard<std::mutex> lock(nameToProcessorLock_);
-#endif
+//#ifdef LIBGO
+//			std::lock_guard<co_mutex> lock(nameToProcessorLock_);
+//#else
+//			std::lock_guard<std::mutex> lock(nameToProcessorLock_);
+//#endif
 			for (auto & np : nameToProcessor_) {
 				ret2 = np.second->FreeProcessor(); //释放掉处理器
 				if (ret2 != SUCCESS_X) {
@@ -241,6 +253,74 @@ namespace xbrother {
 			}
 
 			return ret1;
+		}
+
+		void ProcessApp::setProcessorByName(const std::string &name, const std::shared_ptr<Processor> &processor) {
+			//nameToProcessor_启动时加载，服务运行过程中不做修改，故不加锁
+			//nameToProcessorLock_.lock();
+			nameToProcessor_[name] = processor;
+			//nameToProcessorLock_.unlock();
+		}
+
+		void ProcessApp::getProcessorByName(const std::vector<std::string> &names, std::vector<std::shared_ptr<Processor>> &processors) {
+			//nameToProcessor_启动时加载，服务运行过程中不做修改，故不加锁
+			int i = 0;
+			processors.resize(names.size());
+			//nameToProcessorLock_.lock();
+			for (auto & name : names) {
+				processors[i++] = nameToProcessor_[name];
+			}
+			//nameToProcessorLock_.unlock();
+		}
+
+		void ProcessApp::setProcessorNameByQueue(const std::shared_ptr<IQueue> &queue, const std::vector<std::string> &names) {
+			//queueToProcessorNames_在下游订阅时修改，一般在下游服务启动时执行一次订阅，故设置读写锁
+#ifdef LIBGO
+			queueToProcessorNamesLock_.writer().lock();
+#else
+			queueToProcessorNamesLock_.lock();
+#endif
+
+			auto it = queueToProcessorNames_.find(queue);
+			if (it == queueToProcessorNames_.end()) {
+				queueToProcessorNames_[queue] = std::unordered_map<std::string, bool>();
+				it = queueToProcessorNames_.find(queue);
+			}
+			for (auto & name : names) {//重复订阅队列，处理器叠加
+				it->second[name] = true;
+			}
+
+#ifdef LIBGO
+			queueToProcessorNamesLock_.writer().unlock();
+#else
+			queueToProcessorNamesLock_.unlock();
+#endif
+		}
+
+		void ProcessApp::getProcessorNameByQueue(const std::shared_ptr<IQueue> &queue, std::vector<std::string> &names) {
+			//queueToProcessorNames_在下游订阅时修改，一般在下游服务启动时执行一次订阅，故设置读写锁
+#ifdef LIBGO
+			queueToProcessorNamesLock_.reader().lock();
+#else
+			queueToProcessorNamesLock_.lock_shared();
+#endif
+
+			auto it = queueToProcessorNames_.find(queue);
+			if (it != queueToProcessorNames_.end()) {
+				int i = 0;
+				names.resize(it->second.size());
+				for (auto & it2 : it->second) {
+					names[i++] = it2.first;
+				}
+			} else {
+				names.resize(0);
+			}
+
+#ifdef LIBGO
+			queueToProcessorNamesLock_.reader().unlock();
+#else
+			queueToProcessorNamesLock_.unlock_shared();
+#endif
 		}
 
 		IApp * CreateApp() {

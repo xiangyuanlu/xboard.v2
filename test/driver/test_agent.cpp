@@ -60,8 +60,7 @@ extern "C"
 	//--board_id板卡ID
 	//--spot_id测点ID（拼接后的ID，包含board_id）
 	//--value测点值
-	int Control(const std::string &board_id, const std::string &spot_id,
-			const std::variant<int64_t, double, std::string> &value) {
+	int Control(const std::string &board_id, const std::string &spot_id, const std::string &value) {
 		return 0;
 	}
 

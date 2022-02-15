@@ -1,46 +1,76 @@
 #include "abstract_agent.h"
 
+#include <absl/strings/numbers.h>
 #include <absl/strings/str_split.h>
 
 #include <string_view>
 
 #include "scheduler_worker.h"
-#include "util/util.h"
 
 using namespace std;
 
-AbstractAgent::AbstractAgent(const std::string& params) : param_agent_(params) {}
-
-int AbstractAgent::Start() {
-  //根据参数创建transfer以及对于的采集线程(collect对象)
-  auto worker = make_shared<SchedulerWorker>(param_agent_);  //
-  workers_.push_back(worker);
-  return 0;
+SchedContext::SchedContext(AbstractAgent& agent) : agent_(agent) {}
+SchedContext::~SchedContext() {
+  if (auto transList = transferLists_.lock(); transList != nullptr) {
+    if (auto trans = transfer_.lock(); trans != nullptr) {
+      std::lock_guard<std::mutex> lock(agent_.mtx_boards_);
+      transList->push_back(trans);
+    }
+  }
 }
+
+std::shared_ptr<Board> SchedContext::GetBoard() { return board_.lock(); }
+std::shared_ptr<xbrother::transfer::ITransfer> SchedContext::GetTransfer() { return transfer_.lock(); }
+
+AbstractAgent::AbstractAgent(const std::string& params) {
+  paramLine_ = params;
+  params_ = absl::StrSplit(params, absl::ByAnyChar(";="));
+  worker_ = std::make_shared<SchedulerWorker>(*this);
+}
+
+int AbstractAgent::Start() { return 0; }
 
 int AbstractAgent::Stop() { return 0; }
 
 int AbstractAgent::AddBoard(shared_ptr<Board> board) {
   std::lock_guard<std::mutex> lock(mtx_boards_);
+
   boards_.push_back(board);
   boards_by_id_[board->board_info_->resource_id] = board;
+
+  Reset();
   return 0;
 }
 
 int AbstractAgent::DelBoard(string resource_id) {
   std::lock_guard<std::mutex> lock(mtx_boards_);
+
   if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
     brd->second->Deleted = true;
     boards_.remove(brd->second);
     boards_by_id_.erase(brd);
   }
 
+  Reset();
   return 0;
 }
 
+// TODO: 这个地方需要优化
 int AbstractAgent::UpdateBoard(shared_ptr<Board> board) {
-  DelBoard(board->board_info_->resource_id);
-  AddBoard(board);
+  std::lock_guard<std::mutex> lock(mtx_boards_);
+
+  // delete board
+  if (auto brd = boards_by_id_.find(board->board_info_->resource_id); brd != boards_by_id_.end()) {
+    brd->second->Deleted = true;
+    boards_.remove(brd->second);
+    boards_by_id_.erase(brd);
+  }
+
+  // add board
+  boards_.push_back(board);
+  boards_by_id_[board->board_info_->resource_id] = board;
+
+  Reset();
   return 0;
 }
 
@@ -63,22 +93,34 @@ int AbstractAgent::Match(string params) {
   return 0;
 }
 
-std::shared_ptr<Board> AbstractAgent::PopBoard() {
-  std::lock_guard<std::mutex> lock(mtx_boards_);
-
-  if (boards_.size() <= 0) return nullptr;
-
-  auto front_board = boards_.front();
-  boards_.pop_front();
-
-  return front_board;
-}
-
-int AbstractAgent::PushBoard(std::shared_ptr<Board> brd) {
-  std::lock_guard<std::mutex> lock(mtx_boards_);
-
-  if (brd->Deleted == false) {
-    boards_.push_back(brd);
+int AbstractAgent::Reset() {
+  worker_->Concurrency(0);  //停止所有采集线程
+  //重新排列Command
+  commnds_.clear();
+  for (auto& brd : boards_) {
+    for (auto cmd : brd->read_commands_) {
+      commnds_.push_back(cmd);
+    }
   }
+  if (boards_.size() <= 0) return 0;
+
+  //选择第一个Board的协议参数中的concurrency_参数作为总的线程数量
+  int threadNum = 1;
+  auto board = boards_.front();
+
+  std::map<std::string_view, std::string_view> KVMap =
+      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+
+  if (auto kv = KVMap.find("concurrency"); kv != KVMap.end()) {
+    if (absl::SimpleAtoi(kv->second, &threadNum) == false) {
+      threadNum = 1;
+    }
+  }
+  if (threadNum < 0 || threadNum > 64) {
+    threadNum = 1;
+  }
+  worker_->Concurrency(threadNum);
   return 0;
 }
+
+std::shared_ptr<SchedContext> AbstractAgent::GetSchedContext() { return nullptr; }

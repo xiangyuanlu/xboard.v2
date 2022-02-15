@@ -44,3 +44,9 @@ message PullValueResp {
 	repeated SpotValue spots = 1;
 }
 
+//PushValueReq 推送测点数据
+message PushValueReq {
+	SpotValue board = 1;
+	repeated SpotValue spots = 2;
+}
+

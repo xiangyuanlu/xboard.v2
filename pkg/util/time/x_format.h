@@ -1,23 +1,19 @@
-//
-// Created by zhangyongchang on 2020/2/18.
-//
-
-#ifndef XBOARD_X_FORMAT_H
-#define XBOARD_X_FORMAT_H
+#pragma once
 
 #include <string>
 #include <time.h>
 
 namespace xbrother {
-namespace util {
+	namespace util {
 
-/**
-获取格式化后的时间，例如：2020-02-02 20:20:20
+		//时间戳 转 标准时间格式
+		std::string UnixTime2Str(time_t timestamp, const std::string &format);
 
-@return  std::string
-*/
-std::string NowTimeF();
-} // namespace util
+		//标准时间格式 转 时间戳
+		time_t Str2UnixTime(const std::string &timeStr, const std::string &format);
+
+		//根据时间戳计算相对于当日零点的偏移
+		time_t OffsetTimeFromZero(time_t timestamp);
+
+	} // namespace util
 } // namespace xbrother
-
-#endif //XBOARD_X_FORMAT_H

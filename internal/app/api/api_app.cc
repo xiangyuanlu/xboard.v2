@@ -6,12 +6,15 @@
 
 #include "internal/pkg/proto/collect/collect.grpc.pb.h"
 #include "internal/pkg/proto/north/north.grpc.pb.h"
+#include "internal/pkg/proto/tsdb/tsdb.grpc.pb.h"
 
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/os/dir.h"
+#include "pkg/util/os/mount.h"
 #include "pkg/util/archive/tar/microtar.h"
 #include "pkg/util/strings/x_split.h"
+#include "pkg/util/time/x_format.h"
 
 #include "third_party/grpc/third_party/protobuf/src/google/protobuf/util/json_util.h"
 
@@ -47,6 +50,10 @@ using internal::pkg::proto::collect::PostDevicePrivateReq;
 using internal::pkg::proto::north::XnorthConfigList;
 using internal::pkg::proto::north::XnorthConfig;
 using internal::pkg::proto::north::XnorthOption;
+using internal::pkg::proto::tsdb::GetHistoryDataReq;
+using internal::pkg::proto::tsdb::GetHistoryDataResp;
+using internal::pkg::proto::tsdb::GetTsdbConfigResp;
+using internal::pkg::proto::tsdb::PostTsdbConfigReq;
 
 namespace xbrother {
 	namespace xboard {
@@ -124,13 +131,16 @@ namespace xbrother {
 				api_server_->onRequest("POST", "/device/private", std::bind(&ApiApp::PostDevicePrivate, this, std::placeholders::_1));
 				api_server_->onGet("/configui", std::bind(&ApiApp::GetConfigUI, this, std::placeholders::_1));
 
-				//增加策略服务HTTP接口及其回调函数
-
-				//增加TSDB服务HTTP接口及其回调函数
-
 				//增加北向服务HTTP接口及其回调函数
 				api_server_->onGet("/api/v2/configs/xbroker/xnorth:list", std::bind(&ApiApp::GetXnorthList, this, std::placeholders::_1));
 				api_server_->onRequest("POST", "/api/v2/configs/xbroker/xnorth", std::bind(&ApiApp::PostXnorth, this, std::placeholders::_1));
+
+				//增加TSDB服务HTTP接口及其回调函数
+				api_server_->onGet("/offline_sync", std::bind(&ApiApp::GetHistoryData, this, std::placeholders::_1));
+				api_server_->onGet("/xtsdb/get", std::bind(&ApiApp::GetTsdbConfig, this, std::placeholders::_1));
+				api_server_->onRequest("POST", "/xtsdb/set", std::bind(&ApiApp::PostTsdbConfig, this, std::placeholders::_1));
+
+				//增加策略服务HTTP接口及其回调函数
 
 				//api_server_->onDelete("", std::bind(&ApiApp::XX, this, std::placeholders::_1));
 
@@ -1065,6 +1075,130 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
+		void ApiApp::GetHistoryData(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = getTsdbApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
+			//检查HTTP请求合法性
+			auto req = conn.getRequest();
+			auto it = req.args.find("action");
+			if (it == req.args.end() || it->second != "get_data") {
+				sendERROR(conn, PARAMS_ERROR, "");
+				return;
+			}
+			it = req.args.find("time_begin");
+			if (it == req.args.end()) {
+				sendERROR(conn, PARAMS_ERROR, "");
+				return;
+			}
+			time_t begin = util::Str2UnixTime(
+					it->second.replace(it->second.find("%20"), 3, " "),
+					"%d-%d-%d %d:%d:%d");
+			it = req.args.find("time_end");
+			if (it == req.args.end()) {
+				sendERROR(conn, PARAMS_ERROR, "");
+				return;
+			}
+			time_t end;
+			if (it->second == "-1") {
+				end = time(nullptr);
+			} else {
+				end = util::Str2UnixTime(
+						it->second.replace(it->second.find("%20"), 3, " "),
+						"%d-%d-%d %d:%d:%d");
+			}
+			it = req.args.find("oid");
+			if (it == req.args.end() || it->second.empty()) {
+				sendERROR(conn, PARAMS_ERROR, "");
+				return;
+			}
+			std::vector<std::string> resource_list;
+			util::SplitString(it->second, ",", resource_list);
+
+			//构造业务接口参数
+			GetHistoryDataReq request;
+			request.set_begin(begin);
+			request.set_end(end);
+			for (auto & v : resource_list) {
+				request.add_resource_id(v);
+			}
+
+			//调用业务接口
+			GetHistoryDataResp response;
+			int ret = app->GetHistoryData(&request, &response);
+
+			//失败则回复失败
+			if (ret != SUCCESS_X) {
+				sendERROR(conn, ret, getErrMsg(ret));
+				return;
+			}
+
+			//成功则构造返回值
+			std::string json;
+			MessageToJsonString(response, &json);
+			sendOK(conn, json);
+		}
+
+		void ApiApp::GetTsdbConfig(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = getTsdbApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
+			//构造业务接口参数
+			Empty request;
+
+			//调用业务接口
+			GetTsdbConfigResp response;
+			int ret = app->GetTsdbConfig(&request, &response);
+
+			//失败则回复失败
+			if (ret != SUCCESS_X) {
+				sendERROR(conn, ret, getErrMsg(ret));
+				return;
+			}
+
+			//成功则构造返回值
+			std::string json;
+			MessageToJsonString(response, &json);
+			sendOK(conn, json);
+		}
+
+		void ApiApp::PostTsdbConfig(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = getTsdbApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
+			//检查HTTP请求合法性
+			PostTsdbConfigReq request;
+			auto body = conn.getRequest().getBody();
+			JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+
+			//调用业务接口
+			Empty response;
+			int ret = app->PostTsdbConfig(&request, &response);
+
+			//失败则回复失败
+			if (ret != SUCCESS_X) {
+				sendERROR(conn, ret, getErrMsg(ret));
+				return;
+			}
+
+			//成功则构造返回值
+			std::string json;
+			MessageToJsonString(response, &json);
+			sendOK(conn, json);
+		}
+
 		CollectApp * ApiApp::getCollectApp() {
 			auto app = appmgr->GetAppByName("collect");
 			if (app == nullptr) {
@@ -1079,6 +1213,14 @@ namespace xbrother {
 				return nullptr;
 			}
 			return dynamic_cast<NorthApp*>(app.get());
+		}
+
+		TsdbApp * ApiApp::getTsdbApp() {
+			auto app = appmgr->GetAppByName("tsdb");
+			if (app == nullptr) {
+				return nullptr;
+			}
+			return dynamic_cast<TsdbApp*>(app.get());
 		}
 
 		void ApiApp::sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data) {
