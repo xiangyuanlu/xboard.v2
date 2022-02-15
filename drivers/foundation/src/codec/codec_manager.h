@@ -57,6 +57,6 @@ class codecmanager {
   codecmanager(/* args */);
   ~codecmanager();
 };
-uint8_t *PreOffset(const CodecParam &param, const uint8_t *buf, uint64_t &tmpVal);
+inline static uint8_t *PreOffset(const CodecParam &param, const uint8_t *buf, uint64_t &tmpVal);
 }  // namespace codec
 }  // namespace drivers

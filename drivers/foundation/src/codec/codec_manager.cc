@@ -60,6 +60,42 @@ void codecmanager::Init() {
     return bf;
   };
 
+  DecodeFuncMap["Bit"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      uint64_t tmpVal;
+      uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
+      if (param.bitcount > 0) {
+        valBuffer = PreOffset(param, buf, tmpVal);
+      }
+      value = (int64_t)valBuffer[0] & 1;
+      return 0;
+    };
+
+    return bf;
+  };
+  //   if (buf == nullptr) return -1;
+  //   int64_t res = 0;
+  //   switch (param.count) {
+  //     case 1:
+  //       res = (int)buf[0];
+  //       break;
+  //     case 2:
+  //       res = ((int)buf[0] << 8 | (int)buf[1]);
+  //       break;
+  //     case 4:
+  //       res = ((int)buf[0] << 24 | (int)buf[1] << 16 | (int)buf[2] << 8 | (int)buf[3]);
+  //       ;
+  //       break;
+  //     case 8:
+  //       res = ((int64_t)buf[0] << 56 | (int64_t)buf[1] << 48 | (int64_t)buf[2] << 40 | (int64_t)buf[3] << 32 | (int)buf[4] << 24 | (int)buf[5] << 16 |
+  //              (int)buf[6] << 8 | (int)buf[7]);
+  //       break;
+  //     default:
+  //       break;
+  //   }
+  //   value = (int64_t)((res >> (param.bitoffset)) & 0x01);
+  //   return 0;
+  // };
   // BitField("")
   DecodeFuncMap["BitField"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
     int firstBit = -1;
@@ -3406,12 +3442,18 @@ DecodeFunc codecmanager::GetDecode(const std::string &name) {
 
   return nullptr;
 }
-uint8_t *PreOffset(const CodecParam &param, const uint8_t *buf, uint64_t &tmpVal) {
+inline static uint8_t *PreOffset(const CodecParam &param, const uint8_t *buf, uint64_t &tmpVal) {
   uint8_t *valBuffer = (uint8_t *)(&tmpVal);
 
-  for (int i = 0; i < 8; i++) {
-    valBuffer[i] = buf[param.offset + i];
-  }
+  valBuffer[0] = buf[param.offset + 0];
+  valBuffer[1] = buf[param.offset + 1];
+  valBuffer[2] = buf[param.offset + 2];
+  valBuffer[3] = buf[param.offset + 3];
+  valBuffer[4] = buf[param.offset + 4];
+  valBuffer[5] = buf[param.offset + 5];
+  valBuffer[6] = buf[param.offset + 6];
+  valBuffer[7] = buf[param.offset + 7];
+
   tmpVal = (tmpVal >> param.bitoffset) & ((1 << param.bitcount) - 1);
 
   return valBuffer;
