@@ -4,7 +4,7 @@ add_library(${TARGET_NAME} STATIC)
 add_library(xlib::template ALIAS ${TARGET_NAME})
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../cmake;${CMAKE_MODULE_PATH}")
 include(openxlsx)
-
+include(abseil)
 target_sources(${TARGET_NAME} PRIVATE 
 
 "load_template.cpp")
@@ -15,5 +15,6 @@ target_include_directories(${TARGET_NAME} PUBLIC ${CMAKE_CURRENT_LIST_DIR})
 
 target_link_libraries(${TARGET_NAME} PUBLIC 
 OpenXLSX-static
+absl::strings
 )
 
