@@ -1,8 +1,11 @@
+#include <board.h>
 #include <command_executor.h>
 
 int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
 
+  auto board = command.board_.lock();
+  if (board == nullptr) return -1;
   command.request_->pack();
   command.response_->buf.clear();
   transfer.Flush();
@@ -12,8 +15,10 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
 
   char buffer[512];
   command.response_->buf.clear();
+  bool done = false;
   for (;;) {
-    int sz = transfer.Recv(buffer, 512, recv_len == 0 ? -1 : 20);  //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按20ms
+    //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按20ms
+    int sz = transfer.Recv(buffer, 512, recv_len == 0 ? -1 : 20);
     if (sz <= 0) {
       break;
     }
@@ -21,11 +26,28 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       command.response_->buf.push_back(buffer[i]);
     }
     if (command.response_->unpack() > 0) {  //解包成功
+      done = true;
       break;
     }
   }
 
-  // 开始计算测点数值
+  if (done) {
+    //解析测点
+
+    auto& spotList = command.spots_;
+    std::variant<int64_t, double, std::string> result;
+    for (auto spot : spotList) {
+      unsigned char* buffer = command.response_->buf.data();
+      int size = command.response_->buf.size();
+      spot->spot_parser_->Parse(buffer, size, result);
+    }
+  }
+
+  // 命令采集间隔
+  int cmdInterval = board->board_info_->limit_interval;
+  if (cmdInterval > 0) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
+  }
 
   return 0;
 }

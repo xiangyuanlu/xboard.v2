@@ -43,7 +43,7 @@ class ITransfer {
    * @param buf：待发送的缓冲区指针
    * @param len：待发送的数据长度
    *
-   * @return: 0成功，-1 网络错误，-2超时，对于连接错误，程序内部会自动重连
+   * @return: >0成功，-1 网络错误，-2超时，对于连接错误，程序内部会自动重连
    */
   virtual int Send(const char* buf, size_t len) = 0;
 

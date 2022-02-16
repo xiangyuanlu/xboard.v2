@@ -12,6 +12,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/spot_parse.cpp"
 "src/scheduler_worker.cpp"
 "src/command_executor.cpp"
+"src/spot_value_manager.cpp"
 )
 
 add_subdirectory(src/calc)

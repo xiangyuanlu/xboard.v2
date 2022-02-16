@@ -20,7 +20,7 @@ SchedulerWorker::~SchedulerWorker() {
 }
 
 int SchedulerWorker::Concurrency(int num) {
-  if (num < 0 || num >= threads_.size()) return -1;
+  if (num < 0 || num > threads_.size()) return -1;
 
   std::lock_guard<std::mutex> lock(mtx_thread_);
   if (num == concurrency_) return 0;
@@ -59,9 +59,12 @@ int SchedulerWorker::Concurrency(int num) {
 int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, int cmdNum) {
   //创建 Tranfer
   auto transPtr = xbrother::transfer::CreateTransfer(tranferParam.c_str());
+  if (transPtr == nullptr) {
+    return -1;
+  }
   std::shared_ptr<xbrother::transfer::ITransfer> transfer(
       transPtr, [](xbrother::transfer::ITransfer* trans) { xbrother::transfer::Destory(trans); });
-
+  transfer->Connect();
   for (;;) {
     if (disposed_) return 0;  //整个SchedulerWorker要销毁
 

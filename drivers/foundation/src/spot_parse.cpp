@@ -2,6 +2,8 @@
 
 #include <absl/strings/str_split.h>
 
+#include <cmath>
+#include <iostream>
 #include <string_view>
 
 #include "board.h"
@@ -12,27 +14,40 @@ using namespace drivers::codec;
 
 BinarySpotParser::BinarySpotParser() {}
 
-BinarySpotParser::BinarySpotParser(std::shared_ptr<Board> brd, std::string &parseParam, int mode, const std::string &converterParam, double coefficient) {
+BinarySpotParser::BinarySpotParser(std::shared_ptr<Board> brd, std::string &parseParam, int mode,
+                                   const std::string &converterParam, double coefficient, int bitOffset, int bitSize) {
   coefficient_ = coefficient;
 
-  std::vector<std::string_view> params =
-      absl::StrSplit(absl::StripLeadingAsciiWhitespace(parseParam), absl::MaxSplits(absl::ByAnyChar("(（"), 1), absl::SkipEmpty());
-
-  if (params.size() > 0) {
-    std::string funcName = std::string(params[0]);
-    encode_ = codecmanager::GetInstance().GetEncode(funcName);
-    decode_ = codecmanager::GetInstance().GetDecode(funcName);
-  }
+  encode_ = codecmanager::GetInstance().GetEncode(parseParam);
+  decode_ = codecmanager::GetInstance().GetDecode(parseParam);
 
   brd_ = brd;
   convert_mode_ = mode;
   converter_param_ = converterParam;
+
+  codecparam.bitoffset = bitOffset;
+  codecparam.bitcount = bitSize;
 }
 
 BinarySpotParser::~BinarySpotParser() {}
 
 bool BinarySpotParser::Parse(const unsigned char *data, size_t t, std::variant<int64_t, double, std::string> &result) {
-  auto rc = decode_(data + codecparam.offset, codecparam, result);
+  if (decode_ == nullptr) return false;
+
+  auto rc = decode_(data, codecparam, result);
+
+  if (coefficient_ != 1) {  //只有不为1才进行计算，优化性能
+    switch (result.index()) {
+      case 0: {
+        int64_t rV = std::rintl(std::get<0>(result) * coefficient_);
+        result = rV;
+      } break;
+      case 1: {
+        double rV = std::get<1>(result) * coefficient_;
+        result = std::get<0>(result) * coefficient_;
+      } break;
+    }
+  }
 
   if (rc != 0) return false;
   if (convert_mode_ < 0) return true;
@@ -101,4 +116,16 @@ bool BinarySpotParser::Parse(const unsigned char *data, size_t t, std::variant<i
   return true;
 }
 
-bool BinarySpotParser::ParseWithDebug(const unsigned char *data, size_t t, std::variant<int64_t, double, std::string> &result) { return true; }
+bool BinarySpotParser::ParseWithDebug(const unsigned char *data, size_t t,
+                                      std::variant<int64_t, double, std::string> &result) {
+  return true;
+}
+
+int BinarySpotParser::RecaculateParam(int bitOffset, int size) {
+  int byteOffset = bitOffset / 8;
+  codecparam.offset = byteOffset;
+  codecparam.count = size;
+  codecparam.bitoffset = bitOffset - byteOffset * 8 + codecparam.bitoffset;
+
+  return 0;
+}

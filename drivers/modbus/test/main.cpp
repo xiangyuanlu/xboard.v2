@@ -33,16 +33,21 @@ int main() {
 
     auto AddBoard = reinterpret_cast<int (*)(const BoardInfo &)>(dlsym(handle, "AddBoard"));
     if (AddBoard != nullptr) {
-      BoardInfo BrdInfo;
-      BrdInfo.name = "bdtest1";
-      BrdInfo.resource_id = "0_1";
-      BrdInfo.is_template_board = true;
-      BrdInfo.is_collect = true;
+      for (int i = 0; i < 1; i++) {
+        BoardInfo BrdInfo;
+        BrdInfo.name = "bdtest" + std::to_string(i + 1);
+        BrdInfo.resource_id = "0_" + std::to_string(i + 1);
+        BrdInfo.is_template_board = true;
+        BrdInfo.is_collect = true;
 
-      BrdInfo.board_type = "2_4_7_107_2_1_1";
-      BrdInfo.transfer_param = "transfer=TcpTransfer;ip=192.168.33.148;port=21000";
-      BrdInfo.protocol_param = "addr=1";
-      AddBoard(BrdInfo);
+        BrdInfo.limit_interval = 1000;  //采集间隔
+
+        BrdInfo.board_type = "2_4_7_107_2_1_1";
+        BrdInfo.transfer_param = "transfer=TcpTransfer;ip=192.168.33.148;port=21000;timeout=2000";
+        BrdInfo.protocol_param = "concurrency=1;addr=" + std::to_string(i + 1);
+        AddBoard(BrdInfo);
+      }
+
       std::cout << "add board OK!!" << std::endl;
     }
   }

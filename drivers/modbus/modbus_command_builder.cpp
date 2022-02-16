@@ -4,6 +4,7 @@
 #include <absl/strings/str_split.h>
 
 #include <algorithm>
+#include <iostream>
 #include <string_view>
 
 #include "protocol/modbus_command.h"
@@ -57,9 +58,12 @@ int getExpectLen(string pro, int code, uint32_t begin_registry, uint32_t end_reg
 }
 
 //解析命令sheet页数据
-bool ModbusCommandBuilder::parseCommand(int addr, std::string protocol,
-                                        const std::vector<std::vector<std::string>> &cmds,
-                                        std::list<std::shared_ptr<ICommand>> &commands) {
+bool ModbusCommandBuilder::parseCommand(int addr, std::shared_ptr<Board> board,
+                                        std::shared_ptr<BoardTemplate> boardTpl) {
+  std::string protocol = board->board_info_->protocol;
+  std::list<std::shared_ptr<ICommand>> &commands = board->read_commands_;
+  const std::vector<std::vector<std::string>> &cmds = boardTpl->command_;
+
   int cmdID = 0;
   for (const auto &cmdArgs : cmds) {
     if (cmdArgs.size() < 3) continue;  //手动命令列表至少有3列
@@ -80,6 +84,8 @@ bool ModbusCommandBuilder::parseCommand(int addr, std::string protocol,
     }
     std::shared_ptr<ModbusCommand> cmdManual =
         make_shared<ModbusCommand>(ModbusMode::kModbusRead, protocol, addr, code, regBegin, regEnd - regBegin + 1);
+
+    cmdManual->board_ = board;
     cmdManual->id_ = cmdID++;
     cmdManual->command_type_ = ReadCommand;
 
@@ -123,7 +129,7 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
   }
 
   // 1,手动分组信息
-  parseCommand(addr, board->board_info_->protocol, templateinfo->command_, board->read_commands_);
+  parseCommand(addr, board, templateinfo);
 
   struct templateSpot {
     int start_reg;
@@ -150,7 +156,24 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     string transformFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
 
     auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc);
-    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, d);
+
+    string bitFiledTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Bit_Place);
+    std::vector<std::string_view> bitFiled = absl::StrSplit(bitFiledTxt, absl::ByAnyChar("-"), absl::SkipEmpty());
+    int bitOffset = 0;
+    int bitSize = 0;
+    if (bitFiled.size() >= 1) {
+      absl::SimpleAtoi(bitFiled[0], &bitOffset);
+      bitSize = 1;
+    }
+    if (bitFiled.size() >= 2) {
+      absl::SimpleAtoi(bitFiled[1], &bitSize);
+      bitSize = bitSize - bitOffset + 1;
+    }
+    // spot->bitOffset_ = bitOffset;
+    // spot->bitSize_ = bitSize;
+
+    spot->spot_parser_ =
+        std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, d, bitOffset, bitSize);
 
     //根据测点的code值，判断是否已经有命令，如果没有，则新建命令信息
 
@@ -175,26 +198,10 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
       end_reg = start_reg;
     }
 
-    string bitFiledTxt =
-        templateinfo->GetReadSpotPropertyValue(i, label::Label_Bit_Place);  // bit 位  TODO：未考虑bit 1-3,这种写法
-    std::vector<std::string_view> bitFiled = absl::StrSplit(bitFiledTxt, absl::ByAnyChar("-"), absl::SkipEmpty());
-    int bitOffset = 0;
-    int bitSize = 0;
-    if (bitFiled.size() >= 1) {
-      absl::SimpleAtoi(bitFiled[0], &bitOffset);
-      bitSize = 1;
-    }
-    if (bitFiled.size() >= 2) {
-      absl::SimpleAtoi(bitFiled[1], &bitSize);
-      bitSize = bitSize - bitOffset + 1;
-    }
-    spot->bitOffset_ = bitOffset;
-    spot->bitSize_ = bitSize;
-
     bool match = false;
     for (auto &cmd : board->read_commands_) {
       auto cmdModbus = dynamic_pointer_cast<ModbusCommand>(cmd);
-
+      cmdModbus->board_ = board;
       match = cmdModbus->TryPushSpot(spot, code, start_reg, end_reg);
       if (match) break;
     }
@@ -238,6 +245,7 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
       if (cmdAuto->TryPushSpot(spotTpl.spot_ptr, code, spotTpl.start_reg, spotTpl.end_reg) == false) {
         board->read_commands_.push_back(cmdAuto);
         cmdAuto = std::make_shared<ModbusCommand>(board->board_info_->protocol, maxCount, addr, code);
+        cmdAuto->board_ = board;
         cmdAuto->TryPushSpot(spotTpl.spot_ptr, code, spotTpl.start_reg, spotTpl.end_reg);
       }
     }
@@ -260,7 +268,7 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     string transformFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
 
     auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc);
-    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate);
+    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, 0, 0);
 
     string func_code = templateinfo->GetWriteSpotPropertyValue(i, label::Label_FunctionCode);  // 功能码
     int code = 0;
@@ -285,6 +293,7 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     std::shared_ptr<ModbusCommand> modbusCmd = make_shared<ModbusCommand>(
         ModbusMode::kModbusWrite, board->board_info_->protocol, addr, code, start_reg, end_reg - start_reg + 1);
 
+    modbusCmd->board_ = board;
     modbusCmd->command_type_ = WriteCommand;
 
     modbusCmd->spots_.push_back(spot);

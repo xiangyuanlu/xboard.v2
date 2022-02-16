@@ -17,7 +17,8 @@ std::pair<int, std::string> Board::AddTransFunc(const std::string& funcTxt) {
       calcLua = drivers::foundation::cal::CreateEngine("lua");
     }
 
-    std::vector<std::string_view> luaExpr = absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
+    std::vector<std::string_view> luaExpr =
+        absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
 
     if (luaExpr.size() == 1) {
       std::string luaTxt = std::string(luaExpr[0]);
@@ -51,14 +52,16 @@ double Board::GetSpotValue(int idx) {
   }
 
   auto val = read_spots_[idx]->spot_value_.value;
-  if (val.index() == 2) {
-    return 0;
-  }
-  if (val.index() == 1) {
-    return std::get<1>(val);
-  }
+  // if (val.index() == 2) {
+  //   return 0;
+  // }
+  // if (val.index() == 1) {
+  //   return std::get<1>(val);
+  // }
 
-  return std::get<0>(val);
+  // return std::get<0>(val);
+
+  return 0;
 }
 
 int Board::Control(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value) { return 0; }

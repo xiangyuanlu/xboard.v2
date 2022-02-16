@@ -6,7 +6,7 @@
 #include "spot_value.h"
 
 class Spot {
-  public:
+ public:
   uint32_t id;  //  测点序号
   std::string resource_id;
   std::string name;
@@ -16,11 +16,6 @@ class Spot {
   uint32_t command_id;
   bool isDisplay;
 
-  //缺解析所需参数，偏移量、长度、等。
-  int bitOffset_ = 0;                     //这个是Excel上配置出来的参数
-  int bitSize_ = 0;                       // 0 代表无Bit掩码
-  drivers::codec::CodecParam code_param;  //!!注意，code_param的偏移量参数不是Excel上配置的
-  /***********************/
   SpotValue spot_value_;
   bool can_publish_;
 };

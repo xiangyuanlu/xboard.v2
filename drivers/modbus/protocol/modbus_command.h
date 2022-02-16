@@ -5,6 +5,7 @@
 #include <string>
 
 #include "modbus_packet.h"
+
 class ModbusCommand : public Command {
  public:
   ModbusCommand(ModbusMode mode, const std::string &protocol, int addr, int code, int regBegin,

@@ -19,7 +19,7 @@ int AgentManager::AddBoard(std::shared_ptr<Board> board) {
   string transfer_param = board->board_info_->transfer_param;
 
   for (auto &agent : agents_) {
-    if (agent->Match(transfer_param)) {
+    if (agent->Match(transfer_param) == 0) {
       agent->AddBoard(board);
       return 0;
     }

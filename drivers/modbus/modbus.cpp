@@ -88,7 +88,8 @@ MODBUS_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<Spot
 
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
-MODBUS_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
+MODBUS_EXPORT int Control(const std::string &board_id, const std::string &spot_id,
+                          const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
   if (brd == nullptr) return -1;
@@ -99,7 +100,7 @@ MODBUS_EXPORT int Control(const std::string &board_id, const std::string &spot_i
 // 告警设置，对于下层支持告警的确认，受理才需要此接口,GUID\确认或受理，平台定义通用json格式
 // int SetAlarm(std::string json) TODO
 
-MODBUS_EXPORT int StartCollect(const std::vector<std::string> &board_ids) {
+MODBUS_EXPORT int StartBoardCollect(const std::vector<std::string> &board_ids) {
   for (auto board_id : board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
@@ -109,7 +110,7 @@ MODBUS_EXPORT int StartCollect(const std::vector<std::string> &board_ids) {
   return 0;
 }
 
-MODBUS_EXPORT int StopCollect(const std::vector<std::string> &board_ids) {
+MODBUS_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
   for (auto board_id : board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
@@ -123,8 +124,13 @@ MODBUS_EXPORT int StopCollect(const std::vector<std::string> &board_ids) {
 MODBUS_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &error_codes) { return 0; }
 
 // 一组接口实现
-MODBUS_EXPORT int DebugConnection(const std::string &board_id, const std::string &debug_id, std::string &logs) { return 0; }
+MODBUS_EXPORT int DebugConnection(const std::string &board_id, const std::string &debug_id, std::string &logs) {
+  return 0;
+}
 
 // int GetProtocol(std::vector<std::string>& protocols);
 
-MODBUS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) { return 0; }
+MODBUS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params,
+                              std::string &result) {
+  return 0;
+}

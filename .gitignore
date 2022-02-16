@@ -45,3 +45,4 @@ xboard.v2
 *.log
 
 # Directory
+drivers/build/*

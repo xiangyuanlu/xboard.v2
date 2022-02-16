@@ -4,20 +4,18 @@
 #include "base/transfer.h"
 #include "packet.h"
 #include "spot.h"
-enum CommandType
-{
-  WriteCommand = 0,
-  ReadCommand = 1
-};
+enum CommandType { WriteCommand = 0, ReadCommand = 1 };
 
 class ICommand {
-  public:
+ public:
   ICommand(){};
   virtual ~ICommand(){};
 };
 
 class Command : public ICommand {
-  public:
+ public:
+  std::weak_ptr<Board> board_;
+
   uint32_t id_;
   CommandType command_type_;  // 命令类型
 

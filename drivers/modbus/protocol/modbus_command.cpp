@@ -28,12 +28,13 @@ bool ModbusCommand::TryPushSpot(std::shared_ptr<Spot> spot, uint code, uint regB
     //计算偏移量
     auto resp = std::dynamic_pointer_cast<ModbusResponsePacket>(response_);
     int bitOffset = resp->GetRegisterBitOffset(regBegin);
-    int byteOffset = bitOffset / 8;
+
     int byteSize = (resp->GetRegisterBitNum() * (regEnd - regBegin + 1) + 7) / 8;
-    spot->code_param.offset = byteOffset;
-    spot->code_param.count = byteSize;
-    spot->code_param.bitoffset = bitOffset - byteOffset * 8 + spot->bitOffset_;
-    spot->code_param.bitcount = spot->bitSize_;
+
+    std::shared_ptr<BinarySpotParser> parser = std::dynamic_pointer_cast<BinarySpotParser>(spot->spot_parser_);
+
+    parser->RecaculateParam(bitOffset, byteSize);
+
     spots_.push_back(spot);
 
     return true;
@@ -46,12 +47,11 @@ bool ModbusCommand::TryPushSpot(std::shared_ptr<Spot> spot, uint code, uint regB
       req->Merge(regBegin, regEnd);
       //计算偏移量
       int bitOffset = resp->GetRegisterBitOffset(regBegin);
-      int byteOffset = bitOffset / 8;
       int byteSize = (resp->GetRegisterBitNum() * (regEnd - regBegin + 1) + 7) / 8;
-      spot->code_param.offset = byteOffset;
-      spot->code_param.count = byteSize;
-      spot->code_param.bitoffset = bitOffset - byteOffset * 8 + spot->bitOffset_;
-      spot->code_param.bitcount = spot->bitSize_;
+
+      std::shared_ptr<BinarySpotParser> parser = std::dynamic_pointer_cast<BinarySpotParser>(spot->spot_parser_);
+
+      parser->RecaculateParam(bitOffset, byteSize);
 
       spots_.push_back(spot);
       return true;

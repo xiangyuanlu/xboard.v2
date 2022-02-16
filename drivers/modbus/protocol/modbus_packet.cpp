@@ -53,7 +53,7 @@ int ModbusRequestPacket::pack() {
       buf[5] = ((regNum_ > 1) >> 0) & 0xff;
 
       std::vector<uint8_t> crc;
-      check_(buf.data(), 6, true, crc);
+      check_(buf.data(), 6, false, crc);
       buf[6] = crc[0];
       buf[7] = crc[1];
     } break;
@@ -71,7 +71,7 @@ int ModbusRequestPacket::pack() {
         }
 
         std::vector<uint8_t> crc;
-        check_(buf.data(), 4 + argLen, true, crc);
+        check_(buf.data(), 4 + argLen, false, crc);
         buf[5 + argLen] = crc[0];
         buf[6 + argLen] = crc[1];
       } else {  //读模式
@@ -84,7 +84,7 @@ int ModbusRequestPacket::pack() {
         buf[5] = (regNum_ >> 0) & 0xff;
 
         std::vector<uint8_t> crc;
-        check_(buf.data(), 6, true, crc);
+        check_(buf.data(), 6, false, crc);
         buf[6] = crc[0];
         buf[7] = crc[1];
       }
@@ -143,8 +143,10 @@ int ModbusResponsePacket::unpack() {
       if (size > headerSize_ + 2) {
         //计算CRC
         std::vector<uint8_t> crc;
-        check_(buf.data(), size - 2, true, crc);
-        if ((crc[0] == buf[size - 2]) && (crc[1] == buf[size - 1])) return size;  // CRC OK,存在一个数据包
+        check_(buf.data(), size - 2, false, crc);
+        if ((crc[0] == buf[size - 2]) && (crc[1] == buf[size - 1])) {
+          return size;  // CRC OK,存在一个数据包
+        }
       }
 
     } break;

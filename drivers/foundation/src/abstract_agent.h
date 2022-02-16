@@ -44,6 +44,13 @@ class AbstractAgent : public IAgent {
   int AddBoard(std::shared_ptr<Board> board) override;  //
   int DelBoard(std::string resource_id) override;
   int UpdateBoard(std::shared_ptr<Board> board) override;
+
+  /**
+   * @brief 判断Agent 是不是同一个
+   *
+   * @param params Agent参数
+   * @return int 0 匹配 else 不匹配
+   */
   int Match(std::string params) override;
 
   std::shared_ptr<SchedContext> GetSchedContext();
