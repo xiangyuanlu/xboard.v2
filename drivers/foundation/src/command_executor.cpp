@@ -1,6 +1,8 @@
 #include <board.h>
 #include <command_executor.h>
 
+#include "spot_value_manager.h"
+
 int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
 
@@ -34,13 +36,31 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   if (done) {
     //解析测点
 
+    std::vector<SpotValue> valList;
+
     auto& spotList = command.spots_;
     std::variant<int64_t, double, std::string> result;
     for (auto spot : spotList) {
       unsigned char* buffer = command.response_->buf.data();
       int size = command.response_->buf.size();
-      spot->spot_parser_->Parse(buffer, size, result);
+      if (spot->spot_parser_->Parse(buffer, size, result)) {
+        switch (result.index()) {
+          case 0:
+            valList.emplace_back(spot->resource_id, std::to_string(std::get<0>(result)), XbrotherStatus::Normal,
+                                 std::time(nullptr));
+            break;
+          case 1:
+            valList.emplace_back(spot->resource_id, std::to_string(std::get<1>(result)), XbrotherStatus::Normal,
+                                 std::time(nullptr));
+            break;
+          case 2:
+            valList.emplace_back(spot->resource_id, std::get<2>(result), XbrotherStatus::Normal, std::time(nullptr));
+            break;
+        }
+      }
     }
+
+    SpotValueManager::Instance().AddValue(valList);
   }
 
   // 命令采集间隔

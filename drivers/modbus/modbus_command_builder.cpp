@@ -145,7 +145,7 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
     auto spot = make_shared<Spot>();
     // build base spot info
-    SpotBuilderHelper::BuildSpot(templateinfo->readSpot_[i], templateinfo->readH_, spot);
+    SpotBuilderHelper::BuildSpot(*board, templateinfo->readSpot_[i], templateinfo->readH_, spot);
 
     string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
     string transform = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);  // 变比
@@ -256,7 +256,7 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
   for (int i = 0; i < templateinfo->writeSpot_.size(); i++) {
     auto spot = make_shared<Spot>();
     // build base spot info
-    SpotBuilderHelper::BuildSpot(templateinfo->writeSpot_[i], templateinfo->writeH_, spot);
+    SpotBuilderHelper::BuildSpot(*board, templateinfo->writeSpot_[i], templateinfo->writeH_, spot);
 
     string parseFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
     string transform = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Transform);  // 变比

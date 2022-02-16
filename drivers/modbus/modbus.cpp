@@ -7,6 +7,7 @@
 #include "log/log.h"
 #include "modbus_agent_builder.h"
 #include "modbus_command_builder.h"
+#include "spot_value_manager.h"
 
 using namespace std;
 
@@ -63,25 +64,8 @@ MODBUS_EXPORT int GetConfigUI(const std::string &protocol, std::string &params) 
 }
 
 // 实时测点，支持获取一批测点的实时采集值
-// TODO：这个接口超级重，需要提前优化，否则WEB页面会卡死,3层循环
 MODBUS_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
-  std::vector<std::shared_ptr<Board>> boards;
-  BoardManager::Instance().GetAllBoard(boards);
-
-  for (auto &spot_id : ids) {
-    for (auto &board : boards) {
-      for (auto &spot : board->read_spots_) {
-        if (spot->resource_id == spot_id) {
-          values.push_back(spot->spot_value_);
-        }
-      }
-      for (auto &spot : board->write_spots_) {
-        if (spot->resource_id == spot_id) {
-          values.push_back(spot->spot_value_);
-        }
-      }
-    }
-  }
+  SpotValueManager::Instance().GetValue(ids, values);
 
   return 0;
 }

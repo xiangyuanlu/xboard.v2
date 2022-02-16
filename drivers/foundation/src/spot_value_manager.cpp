@@ -1,2 +1,37 @@
 
 #include <spot_value_manager.h>
+
+SpotValueManager::SpotValueManager() {}
+
+SpotValueManager::~SpotValueManager() {}
+
+int SpotValueManager::AddValue(const std::vector<SpotValue>& valList) {
+  if (valList.size() < 1) return 0;
+  std::unique_lock<std::shared_mutex> lock(mtxValMap);
+
+  for (auto& sv : valList) {
+    spotValMap[sv.resource_id] = sv;
+  }
+
+  return 0;
+}
+int SpotValueManager::RemoveValue(const std::vector<std::string>& ids) {
+  std::unique_lock<std::shared_mutex> lock(mtxValMap);
+
+  for (auto& id : ids) {
+    spotValMap.erase(id);
+  }
+  return 0;
+}
+
+int SpotValueManager::GetValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values) {
+  std::shared_lock<std::shared_mutex> lock(mtxValMap);
+  values.clear();
+  for (const auto& id : ids) {
+    if (auto kv = spotValMap.find(id); kv != spotValMap.end()) {
+      values.push_back(kv->second);
+    }
+  }
+
+  return 0;
+}

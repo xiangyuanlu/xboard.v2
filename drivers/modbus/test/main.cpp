@@ -51,9 +51,21 @@ int main() {
       std::cout << "add board OK!!" << std::endl;
     }
   }
-  for (;;) {
-    std::this_thread::sleep_for(std::chrono::seconds(10));
 
+  auto GetAgentValue =
+      reinterpret_cast<int (*)(const std::vector<std::string> &, std::vector<SpotValue> &)>(dlsym(handle, "GetValue"));
+
+  std::vector<std::string> ids = {"0_1_2_71_0"};
+  std::vector<SpotValue> valList;
+  for (;;) {
+    std::this_thread::sleep_for(std::chrono::seconds(2));
+
+    if (GetAgentValue != nullptr) {
+      GetAgentValue(ids, valList);
+      if (valList.size() > 0) {
+        std::cout << valList[0].value << std::endl;
+      }
+    }
     std::cout << "alive" << std::endl;
   }
 }
