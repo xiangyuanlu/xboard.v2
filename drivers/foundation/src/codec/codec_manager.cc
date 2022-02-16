@@ -21,6 +21,13 @@ codecmanager::codecmanager() { Init(); }
 codecmanager::~codecmanager() {}
 
 void codecmanager::Init() {
+  /**
+   * @brief UBInt8 8位无符号整型（大端）
+   * @example 1 ->  0x01,  257 -> 0x01
+   * @param value 输入的值为整数，只取最后一个字节
+   * @param params 不需要
+   * @param buf 生成的8位二进制数据
+   */
   EncodeFuncMap["UBInt8"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       if (value.index() != 0) return -1;
@@ -31,6 +38,14 @@ void codecmanager::Init() {
 
     return bf;
   };
+
+  /**
+   * @brief UBInt16 16位无符号整型（大端）
+   * @example 0x101 -> 1,1   0x202 -> 2,2
+   * @param value 输入的值为整数，只取最后两个字节
+   * @param params 不需要
+   * @param buf 生成的8位二进制数据
+   */
   EncodeFuncMap["UBInt16"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       if (value.index() != 0) return -1;
@@ -42,6 +57,13 @@ void codecmanager::Init() {
 
     return bf;
   };
+  /**
+   * @brief UBInt24 24位无符号整型（大端）
+   * @example 0x10101 -> 1,1,1   0x20202 -> 2,2,2
+   * @param value 输入的值为整数，只取最后三个字节
+   * @param params 不需要
+   * @param buf 生成的8位二进制数据
+   */
   EncodeFuncMap["UBInt24"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       if (value.index() != 0) return -1;
@@ -55,6 +77,13 @@ void codecmanager::Init() {
 
     return bf;
   };
+  /**
+   * @brief UBInt32 32位无符号整型（大端）
+   * @example 0x1010101 -> 1,1,1，1  0x20202 -> 2,2,2，2
+   * @param value 输入的值为整数，只取最后四个字节
+   * @param params 不需要
+   * @param buf 生成的8位二进制数据
+   */
   EncodeFuncMap["UBInt32"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       if (value.index() != 0) return -1;
@@ -68,6 +97,139 @@ void codecmanager::Init() {
 
     return bf;
   };
+  /**
+   * @brief UBInt64 64位无符号整型（大端）
+   * @example 0x101010101010101 -> 1,1,1，1，1,1,1，1  0x20202020202 ->
+   * 2,2,2，2，2,2,2，2
+   * @param value 输入的值为整数，只取最后八个字节
+   * @param params 不需要
+   * @param buf 生成的8位二进制数据
+   */
+  EncodeFuncMap["UBInt64"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+    auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
+      if (value.index() != 0) return -1;
+
+      buf[0] = std::get<0>(value) >> 56;
+      buf[1] = std::get<0>(value) >> 48;
+      buf[2] = std::get<0>(value) >> 40;
+      buf[3] = std::get<0>(value) >> 32;
+      buf[4] = std::get<0>(value) >> 24;
+      buf[5] = std::get<0>(value) >> 16;
+      buf[6] = std::get<0>(value) >> 8;
+      buf[7] = std::get<0>(value);
+      return 0;
+    };
+
+    return bf;
+  };
+
+  /**
+   * @brief ULInt8 8位无符号整型（小端）
+   * @example  1-> 0x01
+   * @param value 输入的值为整数，只取最后一个字节
+   * @param params 不需要
+   * @param buf 生成的8位二进制数据
+   */
+  EncodeFuncMap["ULInt16"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+    auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
+      if (value.index() != 0) return -1;
+
+      buf[0] = std::get<0>(value);
+      return 0;
+    };
+
+    return bf;
+  };
+
+  /**
+   * @brief ULInt16 16位无符号整型（小端）
+   * @example  258 -> 0x02 01
+   * @param value 输入的值为整数，只取最后两个字节
+   * @param params 不需要
+   * @param buf 生成的8位二进制数据
+   */
+  EncodeFuncMap["ULInt16"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+    auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
+      if (value.index() != 0) return -1;
+
+      buf[1] = std::get<0>(value) >> 8;
+      buf[0] = std::get<0>(value);
+      return 0;
+    };
+
+    return bf;
+  };
+  /**
+   * @brief ULInt24 24位无符号整型（小端）
+   * @example 66051   ->  0x03 02 01
+   * @param value 输入的值为整数，只取最后3个字节
+   * @param params 不需要
+   * @param buf 生成的8位二进制数据
+   */
+  EncodeFuncMap["ULInt24"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+    auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
+      if (value.index() != 0) return -1;
+      buf[2] = std::get<0>(value) >> 16;
+      buf[1] = std::get<0>(value) >> 8;
+      buf[0] = std::get<0>(value);
+      return 0;
+    };
+
+    return bf;
+  };
+  /**
+   * @brief ULInt32 32位无符号整型（小端）
+   * @example 16909060   ->  0x04 03 02 01
+   * @param value 输入的值为整数，只取最后4个字节
+   * @param params 不需要
+   * @param buf 生成的8位二进制数据
+   */
+  EncodeFuncMap["ULInt32"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+    auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
+      if (value.index() != 0) return -1;
+      buf[3] = std::get<0>(value) >> 24;
+      buf[2] = std::get<0>(value) >> 16;
+      buf[1] = std::get<0>(value) >> 8;
+      buf[0] = std::get<0>(value);
+      return 0;
+    };
+
+    return bf;
+  };
+  /**
+   * @brief ULInt64 64位无符号整型（小端）
+   * @example 72623859790382856   ->  0x08 07 06 05 04 03 02 01
+   * @param value 输入的值为整数，只取最后8个字节
+   * @param params 不需要
+   * @param buf 生成的8位二进制数据
+   */
+
+  EncodeFuncMap["ULInt64"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+    auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
+      if (value.index() != 0) return -1;
+      buf[7] = std::get<0>(value) >> 56;
+      buf[6] = std::get<0>(value) >> 48;
+      buf[5] = std::get<0>(value) >> 40;
+      buf[4] = std::get<0>(value) >> 32;
+      buf[3] = std::get<0>(value) >> 24;
+      buf[2] = std::get<0>(value) >> 16;
+      buf[1] = std::get<0>(value) >> 8;
+      buf[0] = std::get<0>(value);
+      return 0;
+    };
+
+    return bf;
+  };
+
+  /*---------------------------------------------------------------------------------------------------*/
+  /*------------------------------------------Decode-- ------------------------------------------------*/
+  /**
+   * @brief UBInt8 8位无符号整型（大端）
+   * @example 0x01 -> 1
+   * @param buf  输入为8位二进制数据
+   * @param params 不需要
+   * @param value 生成的值为一个字节的整数
+   */
 
   DecodeFuncMap["UBInt8"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
@@ -83,6 +245,14 @@ void codecmanager::Init() {
     return bf;
   };
 
+  /**
+   * @brief UBInt16 16位无符号整型（大端）
+   * @example 1,1 ->  0x101   2,2 ->0x202
+   * @param buf  输入为8位二进制数据
+   * @param params 不需要
+   * @param value 生成的值为两个字节大小的整数
+   */
+
   DecodeFuncMap["UBInt16"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
@@ -96,6 +266,175 @@ void codecmanager::Init() {
 
     return bf;
   };
+  /**
+   * @brief UBInt24 24位无符号整型（大端）
+   * @example 1,1，1 ->  0x10101   2，2,2 ->0x20202
+   * @param buf  输入为8位二进制数据
+   * @param params 不需要
+   * @param value 生成的值为三个字节大小的整数
+   */
+
+  DecodeFuncMap["UBInt24"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      uint64_t tmpVal;
+      uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
+      if (param.bitcount > 0) {
+        valBuffer = PreOffset(param, buf, tmpVal);
+      }
+      value = (int64_t)valBuffer[0] << 16 | (int64_t)valBuffer[1] << 8 | (int64_t)valBuffer[2];
+      return 0;
+    };
+
+    return bf;
+  };
+  /**
+   * @brief UBInt32 32位无符号整型（大端）
+   * @example 1,1，1，1 ->  0x1010101   2，2,2，2 ->0x2020202
+   * @param buf  输入为8位二进制数据
+   * @param params 不需要
+   * @param value 生成的值为四个字节大小的整数
+   */
+
+  DecodeFuncMap["UBInt32"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      uint64_t tmpVal;
+      uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
+      if (param.bitcount > 0) {
+        valBuffer = PreOffset(param, buf, tmpVal);
+      }
+      value = (int64_t)valBuffer[0] << 24 | (int64_t)valBuffer[1] << 16 | (int64_t)valBuffer[2] << 8 | (int64_t)valBuffer[3];
+      return 0;
+    };
+
+    return bf;
+  };
+  /**
+   * @brief UBInt64 64位无符号整型（大端）
+   * @example 1,1,1，1，1,1,1，1-> 0x101010101010101
+   * 2,2,2，2，2,2,2，2->0x20202020202
+   * @param buf  输入为8位二进制数据
+   * @param params 不需要
+   * @param value 生成的值为八个字节大小的整数
+   */
+  DecodeFuncMap["UBInt64"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      uint64_t tmpVal;
+      uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
+      if (param.bitcount > 0) {
+        valBuffer = PreOffset(param, buf, tmpVal);
+      }
+      value = (int64_t)valBuffer[0] << 56 | (int64_t)valBuffer[1] << 48 | (int64_t)valBuffer[2] << 40 | (int64_t)valBuffer[3] << 32 |
+              (int64_t)valBuffer[4] << 24 | (int64_t)valBuffer[5] << 16 | (int64_t)valBuffer[6] << 8 | (int64_t)valBuffer[7];
+      return 0;
+    };
+
+    return bf;
+  };
+
+  /**
+   * @brief ULInt8 8位无符号整型（小端）
+   * @example  0x01 -> 1
+   * @param buf  输入为8位二进制数据
+   * @param params 不需要
+   * @param value 生成的值为一个字节大小的整数
+   */
+  DecodeFuncMap["ULInt8"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      uint64_t tmpVal;
+      uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
+      if (param.bitcount > 0) {
+        valBuffer = PreOffset(param, buf, tmpVal);
+      }
+      value = (int64_t)valBuffer[0];
+      return 0;
+    };
+
+    return bf;
+  };
+  /**
+   * @brief ULInt16 16位无符号整型（小端）
+   * @example 0x02 01 -> 258
+   * @param buf  输入为8位二进制数据
+   * @param params 不需要
+   * @param value 生成的值为两个字节大小的整数
+   */
+
+  DecodeFuncMap["ULInt16"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      uint64_t tmpVal;
+      uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
+      if (param.bitcount > 0) {
+        valBuffer = PreOffset(param, buf, tmpVal);
+      }
+      value = (int64_t)valBuffer[1] << 8 | (int64_t)valBuffer[0];
+      return 0;
+    };
+
+    return bf;
+  };
+  /**
+   * @brief ULInt24 24位无符号整型（小端）
+   * @example 0x03 02 01 -> 66051
+   * @param buf  输入为8位二进制数据
+   * @param params 不需要
+   * @param value 生成的值为3个字节大小的整数
+   */
+
+  DecodeFuncMap["ULInt24"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      uint64_t tmpVal;
+      uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
+      if (param.bitcount > 0) {
+        valBuffer = PreOffset(param, buf, tmpVal);
+      }
+      value = (int64_t)valBuffer[2] << 16 | (int64_t)valBuffer[1] << 8 | (int64_t)valBuffer[0];
+      return 0;
+    };
+
+    return bf;
+  };
+  /**
+   * @brief ULInt32 32位无符号整型（小端）
+   * @example 0x04 03 02 01 -> 16909060
+   * @param buf  输入为8位二进制数据
+   * @param params 不需要
+   * @param value 生成的值为4个字节大小的整数
+   */
+  DecodeFuncMap["ULInt32"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      uint64_t tmpVal;
+      uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
+      if (param.bitcount > 0) {
+        valBuffer = PreOffset(param, buf, tmpVal);
+      }
+      value = (int64_t)valBuffer[3] << 24 | (int64_t)valBuffer[2] << 16 | (int64_t)valBuffer[1] << 8 | (int64_t)valBuffer[0];
+      return 0;
+    };
+
+    return bf;
+  };
+  /**
+   * @brief ULInt64 64位无符号整型（小端）
+   * @example 0x08 07 06 05 04 03 02 01 -> 72623859790382856
+   * @param buf  输入为8位二进制数据
+   * @param params 不需要
+   * @param value 生成的值为8个字节大小的整数
+   */
+  DecodeFuncMap["ULInt64"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      uint64_t tmpVal;
+      uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
+      if (param.bitcount > 0) {
+        valBuffer = PreOffset(param, buf, tmpVal);
+      }
+      value = (int64_t)valBuffer[7] << 56 | (int64_t)valBuffer[6] << 48 | (int64_t)valBuffer[5] << 40 | (int64_t)valBuffer[4] << 32 |
+              (int64_t)valBuffer[3] << 24 | (int64_t)valBuffer[2] << 16 | (int64_t)valBuffer[1] << 8 | (int64_t)valBuffer[0];
+      return 0;
+    };
+
+    return bf;
+  };
+
   DecodeFuncMap["SBInt32"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
@@ -110,12 +449,6 @@ void codecmanager::Init() {
 
     return bf;
   };
-  //   // 编解码功能
-  //   if (buf == nullptr) return -1;
-  //   int32_t res = (int32_t)buf[0] << 24 | (int32_t)buf[1] << 16 | (int32_t)buf[2] << 8 | (int32_t)buf[3];
-  //   value = (int64_t)res;
-  //   return 0;
-  // };
 
   DecodeFuncMap["Bit"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
@@ -134,9 +467,6 @@ void codecmanager::Init() {
   DecodeFuncMap["BitField"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
     int firstBit = -1;
     int secondBit = -1;
-    std::cout << "args: " << &args << std::endl;
-    std::cout << "firstBit1: " << &firstBit << std::endl;
-    std::cout << "secondBit1: " << &secondBit << std::endl;
     for (const auto &arg : args) {
       if (arg == "pspot" || (arg == "BitField")) {
         continue;
@@ -156,27 +486,22 @@ void codecmanager::Init() {
     }
 
     auto bf = [firstBit, secondBit](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-      // uint64_t tempVal_ = 0;
-      uint64_t tmpVal;
+      if (firstBit >= 64 || secondBit >= 64) return -1;
+      uint64_t tmpVal = 0;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
       if (param.bitcount > 0) {
         valBuffer = PreOffset(param, buf, tmpVal);
+      } else {
+        for (int i = 0; i < param.count; i++) {
+          tmpVal |= ((uint64_t)valBuffer[i]) << (i * 8);
+        }
       }
-      // if (firstBit >= 64) return -1;
-      // if (secondBit >= 64) return -1;
-      // int byteNum = secondBit / 8 + 1;
-      // auto buffer = buf + param.offset;
-      // for (int i = 0; i < byteNum; i++) {
-      //   tempVal_ |= ((uint64_t)buffer[i]) << (i * 8);
-      // }
       tmpVal = tmpVal >> firstBit;
       tmpVal = tmpVal << (63 - secondBit + firstBit);
       tmpVal = tmpVal >> (63 - secondBit + firstBit);
       value = (int64_t)tmpVal;
       return 0;
     };
-    std::cout << "bf: " << &bf << std::endl;
-    std::cout << "sizeof bf: " << sizeof(bf) << std::endl;
     return bf;
   };
 
@@ -207,364 +532,6 @@ void codecmanager::Init() {
     return bf;
   };
 
-  // DecodeFuncMap["UBInt8"] = [](const std::vector<std::string> &args) -> DecodeFunc {
-  //   auto bf = [args](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-  //     if (buf == nullptr) return -1;
-  //     value = (int64_t)buf[0];
-  //     return 0;
-  //   };
-  //   return bf;
-  // };
-
-  // EncodeFuncMap[""] = [](const std::vector<std::string> &args) -> EncodeFunc {
-  //   auto bf = [args](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
-
-  //   };
-  //   return bf;
-  // };
-
-  // DecodeFuncMap["BitField"] = [](const std::vector<std::string> &args) -> DecodeFunc {
-  //   auto bf = [args](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-  //     int start_, pos_;
-  //     uint64_t tempVal_ = 0;
-  //     bool multi_ = false;
-  //     try {
-  //       if (param.params.find('-') != std::string::npos) {
-  //         std::vector<std::string> res = absl::StrSplit(param.params, "-");
-  //         start_ = std::stoi(res[0]);
-  //         pos_ = std::stoi(res[1]);
-  //         multi_ = true;
-  //       } else {
-  //         pos_ = std::stoi(param.params);
-  //       }
-  //     } catch (const std::exception &e) {
-  //       std::cerr << e.what() << '\n';
-  //       return -1;
-  //     }
-
-  //     for (int i = 0; i < param.count; i++) {
-  //       tempVal_ |= ((uint64_t)buf[param.count - i - 1]) << (i * 8);
-  //     }
-
-  //     if (multi_) {
-  //       tempVal_ = tempVal_ >> start_;
-  //       tempVal_ = tempVal_ << (param.count * 8 - pos_ - 1 + start_);
-  //       tempVal_ = tempVal_ >> (param.count * 8 - pos_ - 1 + start_);
-  //       value = (int64_t)tempVal_;
-  //     } else {
-  //       value = (int64_t)((tempVal_ >> pos_) & 0x01);
-  //     }
-
-  //     return 0;
-  //   };
-  //   return bf;
-  // };
-
-  //   /**
-  //  * @brief UBInt8 8位无符号整型（大端）
-  //  * @example 1 ->  0x01,  257 -> 0x01
-  //  * @param value 输入的值为整数，只取最后一个字节
-  //  * @param params 不需要
-  //  * @param buf 生成的8位二进制数据
-  //  */
-  // EncodeFuncMap["UBInt8"] = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
-  //   // 编解码功能
-  //   if (value.index() != 0) return -1;
-  //   buf[0] = std::get<0>(value);
-  //   return 0;
-  // };
-
-  // /**
-  //  * @brief UBInt8 8位无符号整型（大端）
-  //  * @example 0x01 -> 1
-  //  * @param buf  输入为8位二进制数据
-  //  * @param params 不需要
-  //  * @param value 生成的值为一个字节的整数
-  //  */
-  // DecodeFuncMap["UBInt8"] = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-  //   // 编解码功能
-  //   if (buf == nullptr) return -1;
-  //   value = (int64_t)buf[0];
-  //   return 0;
-  // };
-  // /**
-  //  * @brief UBInt16 16位无符号整型（大端）
-  //  * @example 0x101 -> 1,1   0x202 -> 2,2
-  //  * @param value 输入的值为整数，只取最后两个字节
-  //  * @param params 不需要
-  //  * @param buf 生成的8位二进制数据
-  //  */
-  // EncodeFuncMap["UBInt16"] = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
-  //   // 编解码功能
-  //   if (value.index() != 0) return -1;
-  //   buf[0] = std::get<0>(value) >> 8;
-  //   buf[1] = std::get<0>(value);
-  //   return 0;
-  // };
-
-  // /**
-  //  * @brief UBInt16 16位无符号整型（大端）
-  //  * @example 1,1 ->  0x101   2,2 ->0x202
-  //  * @param buf  输入为8位二进制数据
-  //  * @param params 不需要
-  //  * @param value 生成的值为两个字节大小的整数
-  //  */
-
-  // DecodeFuncMap["UBInt16"] = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-  //   // 编解码功能
-  //   if (buf == nullptr) return -1;
-  //   value = (int64_t)((int)buf[0] << 8 | (int)buf[1]);
-  //   return 0;
-  // };
-  // /**
-  //  * @brief UBInt24 24位无符号整型（大端）
-  //  * @example 0x10101 -> 1,1,1   0x20202 -> 2,2,2
-  //  * @param value 输入的值为整数，只取最后三个字节
-  //  * @param params 不需要
-  //  * @param buf 生成的8位二进制数据
-  //  */
-  // EncodeFuncMap["UBInt24"] = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
-  //   // 编解码功能
-  //   if (value.index() != 0) return -1;
-  //   buf[0] = std::get<0>(value) >> 16;
-  //   buf[1] = std::get<0>(value) >> 8;
-  //   buf[2] = std::get<0>(value);
-  //   return 0;
-  // };
-  // /**
-  //  * @brief UBInt24 24位无符号整型（大端）
-  //  * @example 1,1，1 ->  0x10101   2，2,2 ->0x20202
-  //  * @param buf  输入为8位二进制数据
-  //  * @param params 不需要
-  //  * @param value 生成的值为三个字节大小的整数
-  //  */
-
-  // DecodeFuncMap["UBInt24"] = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-  //   // 编解码功能
-  //   if (buf == nullptr) return -1;
-  //   value = (int64_t)((int)buf[0] << 16 | (int)buf[1] << 8 | (int)buf[2]);
-  //   return 0;
-  // };
-  // /**
-  //  * @brief UBInt32 32位无符号整型（大端）
-  //  * @example 0x1010101 -> 1,1,1，1  0x20202 -> 2,2,2，2
-  //  * @param value 输入的值为整数，只取最后四个字节
-  //  * @param params 不需要
-  //  * @param buf 生成的8位二进制数据
-  //  */
-  // EncodeFuncMap["UBInt32"] = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
-  //   // 编解码功能
-  //   if (value.index() != 0) return -1;
-  //   buf[0] = std::get<0>(value) >> 24;
-  //   buf[1] = std::get<0>(value) >> 16;
-  //   buf[2] = std::get<0>(value) >> 8;
-  //   buf[3] = std::get<0>(value);
-  //   return 0;
-  // };
-  // /**
-  //  * @brief UBInt32 32位无符号整型（大端）
-  //  * @example 1,1，1，1 ->  0x1010101   2，2,2，2 ->0x2020202
-  //  * @param buf  输入为8位二进制数据
-  //  * @param params 不需要
-  //  * @param value 生成的值为四个字节大小的整数
-  //  */
-
-  // DecodeFuncMap["UBInt32"] = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-  //   // 编解码功能
-  //   if (buf == nullptr) return -1;
-  //   value = (int64_t)((int)buf[0] << 24 | (int)buf[1] << 16 | (int)buf[2] << 8 | (int)buf[3]);
-  //   return 0;
-  // };
-  // /**
-  //  * @brief UBInt64 64位无符号整型（大端）
-  //  * @example 0x101010101010101 -> 1,1,1，1，1,1,1，1  0x20202020202 ->
-  //  * 2,2,2，2，2,2,2，2
-  //  * @param value 输入的值为整数，只取最后八个字节
-  //  * @param params 不需要
-  //  * @param buf 生成的8位二进制数据
-  //  */
-  // EncodeFuncMap["UBInt64"] = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
-  //   // 编解码功能
-  //   if (value.index() != 0) return -1;
-  //   buf[0] = std::get<0>(value) >> 56;
-  //   buf[1] = std::get<0>(value) >> 48;
-  //   buf[2] = std::get<0>(value) >> 40;
-  //   buf[3] = std::get<0>(value) >> 32;
-  //   buf[4] = std::get<0>(value) >> 24;
-  //   buf[5] = std::get<0>(value) >> 16;
-  //   buf[6] = std::get<0>(value) >> 8;
-  //   buf[7] = std::get<0>(value);
-  //   return 0;
-  // };
-  // /**
-  //  * @brief UBInt64 64位无符号整型（大端）
-  //  * @example 1,1,1，1，1,1,1，1-> 0x101010101010101
-  //  * 2,2,2，2，2,2,2，2->0x20202020202
-  //  * @param buf  输入为8位二进制数据
-  //  * @param params 不需要
-  //  * @param value 生成的值为八个字节大小的整数
-  //  */
-
-  // DecodeFuncMap["UBInt64"] = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-  //   // 编解码功能
-  //   if (buf == nullptr) return -1;
-  //   value = (int64_t)((int64_t)buf[0] << 56 | (int64_t)buf[1] << 48 | (int64_t)buf[2] << 40 | (int64_t)buf[3] << 32 | (int)buf[4] << 24 | (int)buf[5] << 16 |
-  //                     (int)buf[6] << 8 | (int)buf[7]);
-  //   return 0;
-  // };
-  // /**
-  //  * @brief ULInt8 8位无符号整型（小端）
-  //  * @example  1-> 0x01
-  //  * @param value 输入的值为整数，只取最后一个字节
-  //  * @param params 不需要
-  //  * @param buf 生成的8位二进制数据
-  //  */
-  // EncodeFuncMap["ULInt8"] = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
-  //   // 编解码功能
-  //   if (value.index() != 0) return -1;
-  //   buf[0] = std::get<0>(value);
-
-  //   return 0;
-  // };
-
-  // /**
-  //  * @brief ULInt8 8位无符号整型（小端）
-  //  * @example  0x01 -> 1
-  //  * @param buf  输入为8位二进制数据
-  //  * @param params 不需要
-  //  * @param value 生成的值为一个字节大小的整数
-  //  */
-  // DecodeFuncMap["ULInt8"] = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-  //   // 编解码功能
-  //   if (buf == nullptr) return -1;
-  //   value = (int64_t)(buf[0]);
-  //   return 0;
-  // };
-  // /**
-  //  * @brief ULInt16 16位无符号整型（小端）
-  //  * @example  258 -> 0x02 01
-  //  * @param value 输入的值为整数，只取最后两个字节
-  //  * @param params 不需要
-  //  * @param buf 生成的8位二进制数据
-  //  */
-  // EncodeFuncMap["ULInt16"] = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
-  //   // 编解码功能
-  //   if (value.index() != 0) return -1;
-  //   buf[1] = std::get<0>(value) >> 8;
-  //   buf[0] = std::get<0>(value);
-  //   return 0;
-  // };
-  // /**
-  //  * @brief ULInt16 16位无符号整型（小端）
-  //  * @example 0x02 01 -> 258
-  //  * @param buf  输入为8位二进制数据
-  //  * @param params 不需要
-  //  * @param value 生成的值为两个字节大小的整数
-  //  */
-
-  // DecodeFuncMap["ULInt16"] = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-  //   // 编解码功能
-  //   if (buf == nullptr) return -1;
-  //   value = (int64_t)((int)buf[1] << 8 | (int)buf[0]);
-  //   return 0;
-  // };
-  // //     /**
-  // //  * @brief ULInt24 24位无符号整型（小端）
-  // //  * @example
-  // //  * @param value 输入的值为整数，只取最后两个字节
-  // //  * @param params 不需要
-  // //  * @param buf 生成的8位二进制数据
-  // //  */
-  // EncodeFuncMap["ULInt24"] = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
-  //   // 编解码功能
-  //   if (value.index() != 0) return -1;
-  //   buf[2] = std::get<0>(value) >> 16;
-  //   buf[1] = std::get<0>(value) >> 8;
-  //   buf[0] = std::get<0>(value);
-  //   return 0;
-  // };
-  // /**
-  //  * @brief 小端，根据入参value转化为三个字节数值输出到buff
-  //  *        函数原型为：int(*)(const IntDoubleString &value, const CodecParam
-  //  * &param, uint8_t *buf);
-  //  * @param value 输入的浮点、整型、字符串的原始值
-  //  * @param params 生成二进制时所需的参数，每个编码函数独立解析
-  //  * @param buf 生成的二进制数据，内存由外部分配，并保证内存的大小足够
-  //  * @return int 成功返回 XX TODO 失败返回XX TODO
-  //  */
-
-  // DecodeFuncMap["ULInt24"] = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-  //   // 编解码功能
-  //   if (buf == nullptr) return -1;
-  //   value = (int64_t)((int)buf[2] << 16 | (int)buf[1] << 8 | (int)buf[0]);
-  //   return 0;
-  // };
-  // /**
-  //  * @brief 小端，根据入参buf，输出int24的数据到value
-  //  *        函数原型为：int(*)(const uint8_t *buf, const CodecParam &param,
-  //  * IntDoubleString &value);
-  //  * @param value 输入的浮点、整型、字符串的原始值
-  //  * @param params 生成二进制时所需的参数，每个编码函数独立解析
-  //  * @param buf 生成的二进制数据，内存由外部分配，并保证内存的大小足够
-  //  * @return int 成功返回 XX TODO 失败返回XX TODO
-  //  */
-  // EncodeFuncMap["ULInt32"] = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
-  //   // 编解码功能
-  //   if (value.index() != 0) return -1;
-  //   buf[3] = std::get<0>(value) >> 24;
-  //   buf[2] = std::get<0>(value) >> 16;
-  //   buf[1] = std::get<0>(value) >> 8;
-  //   buf[0] = std::get<0>(value);
-  //   return 0;
-  // };
-  // /**
-  //  * @brief 小端，根据入参value转化为四个字节数值输出到buff
-  //  *        函数原型为：int(*)(const IntDoubleString &value, const CodecParam
-  //  * &param, uint8_t *buf);
-  //  * @param value 输入的浮点、整型、字符串的原始值
-  //  * @param params 生成二进制时所需的参数，每个编码函数独立解析
-  //  * @param buf 生成的二进制数据，内存由外部分配，并保证内存的大小足够
-  //  * @return int 成功返回 XX TODO 失败返回XX TODO
-  //  */
-  // DecodeFuncMap["ULInt32"] = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-  //   // 编解码功能
-  //   if (buf == nullptr) return -1;
-  //   value = (int64_t)((int)buf[3] << 24 | (int)buf[2] << 16 | (int)buf[1] << 8 | (int)buf[0]);
-  //   return 0;
-  // };
-  // /**
-  //  * @brief 小端，根据入参buf，输出int32的数据到value
-  //  *        函数原型为：int(*)(const uint8_t *buf, const CodecParam &param,
-  //  * IntDoubleString &value);
-  //  * @param value 输入的浮点、整型、字符串的原始值
-  //  * @param params 生成二进制时所需的参数，每个编码函数独立解析
-  //  * @param buf 生成的二进制数据，内存由外部分配，并保证内存的大小足够
-  //  * @return int 成功返回 XX TODO 失败返回XX TODO
-  //  */
-  // EncodeFuncMap["ULInt64"] = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
-  //   // 编解码功能
-  //   if (value.index() != 0) return -1;
-  //   buf[7] = std::get<0>(value) >> 56;
-  //   buf[6] = std::get<0>(value) >> 48;
-  //   buf[5] = std::get<0>(value) >> 40;
-  //   buf[4] = std::get<0>(value) >> 32;
-  //   buf[3] = std::get<0>(value) >> 24;
-  //   buf[2] = std::get<0>(value) >> 16;
-  //   buf[1] = std::get<0>(value) >> 8;
-  //   buf[0] = std::get<0>(value);
-  //   return 0;
-  // };
-  // /**
-  //  * @brief 小端，根据入参value转化为八个字节数值输出到buff
-  //  */
-
-  // DecodeFuncMap["ULInt64"] = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-  //   // 编解码功能
-  //   if (buf == nullptr) return -1;
-  //   value = (int64_t)((int64_t)buf[7] << 56 | (int64_t)buf[6] << 48 | (int64_t)buf[5] << 40 | (int64_t)buf[4] << 32 | (int)buf[3] << 24 | (int)buf[2] << 16 |
-  //                     (int)buf[1] << 8 | (int)buf[0]);
-  //   return 0;
-  // };
   // /**
   //  * @brief 小端，根据入参buf，输出int64的数据到value
   //  *        函数原型为：int(*)(const uint8_t *buf, const CodecParam &param,

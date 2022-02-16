@@ -1,6 +1,7 @@
 
 set(TARGET_NAME codec)
 
+set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../../cmake;${CMAKE_MODULE_PATH}")
 include(abseil)
 add_library(${TARGET_NAME})
 add_library(drivers::codec ALIAS codec)
