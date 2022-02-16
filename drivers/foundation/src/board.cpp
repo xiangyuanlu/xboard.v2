@@ -1,5 +1,6 @@
 #include "board.h"
 
+#include <absl/strings/str_replace.h>
 #include <absl/strings/str_split.h>
 
 #include <string_view>
@@ -12,6 +13,9 @@
 */
 std::pair<int, std::string> Board::AddTransFunc(const std::string& funcTxt) {
   if (funcTxt.empty()) return {-1, ""};
+
+  absl::StrReplaceAll(funcTxt, {{"（", "("}, {"）", ")"}});
+
   if (absl::StartsWithIgnoreCase(funcTxt, "lua:")) {
     if (calcLua == nullptr) {
       calcLua = drivers::foundation::cal::CreateEngine("lua");
