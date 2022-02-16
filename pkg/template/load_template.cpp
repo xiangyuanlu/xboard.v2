@@ -1,5 +1,7 @@
 #include "load_template.h"
 
+#include <absl/strings/str_replace.h>
+#include <absl/strings/strip.h>
 #include <unistd.h>
 
 #include "../../third_party/OpenXLSX-0.2.0/library/OpenXLSX.hpp"
@@ -67,7 +69,11 @@ int LoadManager::LoadFromExcel(const std::string &board_type, std::shared_ptr<Bo
         if (cell_title.valueType() == OpenXLSX::XLValueType::Empty) {
           break;
         }
-        board_template->readH_[cell_title.value().asString()] = col_index - 1;  // TODO ::空格等特殊字符处理
+
+        std::string titleTxt =
+            absl::StrReplaceAll(cell_title.value().asString(), {{"（", "("}, {"）", ")"}, {" ", ""}});
+
+        board_template->readH_[titleTxt] = col_index - 1;
         col_index++;
       }
       for (int r = 2; r <= row_count; r++) {  // 读取每行测点数据

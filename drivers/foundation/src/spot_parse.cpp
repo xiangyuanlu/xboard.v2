@@ -36,20 +36,33 @@ bool BinarySpotParser::Parse(const unsigned char *data, size_t t, std::variant<i
 
   auto rc = decode_(data, codecparam, result);
 
-  if (coefficient_ != 1) {  //只有不为1才进行计算，优化性能
-    switch (result.index()) {
-      case 0: {
-        int64_t rV = std::rintl(std::get<0>(result) * coefficient_);
-        result = rV;
-      } break;
-      case 1: {
-        double rV = std::get<1>(result) * coefficient_;
-        result = std::get<0>(result) * coefficient_;
-      } break;
-    }
-  }
-
   if (rc != 0) return false;
+
+  int typeIdx = result.index();
+  if (Transfunc(result)) {
+    if (coefficient_ != 1) {
+      switch (result.index()) {
+        case 0: {
+          int64_t rV = std::roundl(std::get<0>(result) * coefficient_);
+          result = rV;
+        } break;
+        case 1: {
+          double rV = std::get<1>(result) * coefficient_;
+          result = rV;
+        } break;
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
+bool BinarySpotParser::ParseWithDebug(const unsigned char *data, size_t t,
+                                      std::variant<int64_t, double, std::string> &result) {
+  return true;
+}
+
+bool BinarySpotParser::Transfunc(std::variant<int64_t, double, std::string> &result) {
   if (convert_mode_ < 0) return true;
 
   if (convert_mode_ == 0) {
@@ -113,14 +126,9 @@ bool BinarySpotParser::Parse(const unsigned char *data, size_t t, std::variant<i
       return false;
     }
   }
+
   return true;
 }
-
-bool BinarySpotParser::ParseWithDebug(const unsigned char *data, size_t t,
-                                      std::variant<int64_t, double, std::string> &result) {
-  return true;
-}
-
 int BinarySpotParser::RecaculateParam(int bitOffset, int size) {
   int byteOffset = bitOffset / 8;
   codecparam.offset = byteOffset;

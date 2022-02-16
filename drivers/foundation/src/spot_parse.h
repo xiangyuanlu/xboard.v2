@@ -47,5 +47,6 @@ class BinarySpotParser : public ISpotParser {
   drivers::codec::CodecParam codecparam;  //约定传偏移好的数据，还是原始数据
 
  private:
+  bool Transfunc(std::variant<int64_t, double, std::string> &result);
   std::weak_ptr<Board> brd_;
 };
