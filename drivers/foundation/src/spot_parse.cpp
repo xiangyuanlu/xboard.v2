@@ -43,7 +43,7 @@ bool BinarySpotParser::Parse(const unsigned char *data, size_t t, std::variant<i
     if (coefficient_ != 1) {
       switch (result.index()) {
         case 0: {
-          int64_t rV = std::roundl(std::get<0>(result) * coefficient_);
+          double rV = std::get<0>(result) * coefficient_;
           result = rV;
         } break;
         case 1: {
@@ -115,7 +115,7 @@ bool BinarySpotParser::Transfunc(std::variant<int64_t, double, std::string> &res
                   break;
               }
             }
-            return brdP->GetSpotValue(idx - 1);
+            return brdP->GetSpotValue(idx);
           });
 
       if (rc == 0) {

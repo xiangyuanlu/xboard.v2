@@ -240,7 +240,7 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
 
     std::shared_ptr<ModbusCommand> cmdAuto =
         std::make_shared<ModbusCommand>(board->board_info_->protocol, maxCount, addr, code);
-
+    cmdAuto->board_ = board;
     for (auto &spotTpl : spotList) {
       if (cmdAuto->TryPushSpot(spotTpl.spot_ptr, code, spotTpl.start_reg, spotTpl.end_reg) == false) {
         board->read_commands_.push_back(cmdAuto);

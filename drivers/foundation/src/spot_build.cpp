@@ -25,7 +25,7 @@ int SpotBuilderHelper::BuildSpot(const Board &board, std::vector<std::string> &p
   string idTxt = "";
   auto result = getValue(label::Label_ID, idTxt);
   int idVal = 0;
-  if (absl::SimpleAtoi(idTxt, &idVal)) {
+  if (absl::SimpleAtoi(idTxt, &idVal) == false) {
     idVal = 0;
   }
   spot->id = idVal;  //  测点序号
