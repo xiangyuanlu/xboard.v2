@@ -149,9 +149,9 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
 
     string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
     string transform = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);  // 变比
-    double d = 1;
-    if (absl::SimpleAtod(transform, &d) == false) {
-      d = 1;
+    double rate = 1;
+    if (absl::SimpleAtod(transform, &rate) == false) {
+      rate = 1;
     }
     string transformFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
 
@@ -169,11 +169,9 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
       absl::SimpleAtoi(bitFiled[1], &bitSize);
       bitSize = bitSize - bitOffset + 1;
     }
-    // spot->bitOffset_ = bitOffset;
-    // spot->bitSize_ = bitSize;
 
     spot->spot_parser_ =
-        std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, d, bitOffset, bitSize);
+        std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
 
     //根据测点的code值，判断是否已经有命令，如果没有，则新建命令信息
 
@@ -197,6 +195,8 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     } else {
       end_reg = start_reg;
     }
+
+    board->spotByIdx_[spot->id] = spot;
 
     bool match = false;
     for (auto &cmd : board->read_commands_) {
@@ -297,7 +297,7 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     modbusCmd->command_type_ = WriteCommand;
 
     modbusCmd->spots_.push_back(spot);
-    board->write_commands_.push_back(modbusCmd);
+    board->cmdById_[spot->resource_id] = modbusCmd;
   }
 
   board->CompileFunc();

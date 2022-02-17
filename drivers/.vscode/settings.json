@@ -62,7 +62,8 @@
         "forward_list": "cpp",
         "set": "cpp",
         "unordered_set": "cpp",
-        "*.inc": "cpp"
+        "*.inc": "cpp",
+        "shared_mutex": "cpp"
     },
     "C_Cpp.clang_format_style": "{BasedOnStyle: Google,ColumnLimit: 120}"
 }

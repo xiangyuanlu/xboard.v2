@@ -44,6 +44,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       unsigned char* buffer = command.response_->buf.data();
       int size = command.response_->buf.size();
       if (spot->spot_parser_->Parse(buffer, size, result)) {
+        spot->lastValue_ = result;
         switch (result.index()) {
           case 0:
             valList.emplace_back(spot->resource_id, std::to_string(std::get<0>(result)), XbrotherStatus::Normal,

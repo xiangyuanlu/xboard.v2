@@ -1,6 +1,7 @@
 #pragma once
 
 #include <thread>
+#include <variant>
 
 #include "spot_parse.h"
 #include "spot_value.h"
@@ -16,6 +17,7 @@ class Spot {
   uint32_t command_id;
   bool isDisplay;
 
-  SpotValue spot_value_;
+  std::variant<int64_t, double, std::string> lastValue_;
+  // SpotValue spot_value_;
   bool can_publish_;
 };

@@ -1,5 +1,7 @@
 #include "spot_build.h"
 
+#include <absl/strings/numbers.h>
+
 #include <tuple>
 
 using namespace std;
@@ -20,14 +22,19 @@ int SpotBuilderHelper::BuildSpot(const Board &board, std::vector<std::string> &p
     }
   };
 
-  string idStr = "";
-  auto result = getValue(label::Label_ID, idStr);
-  spot->id = atoi(idStr.c_str());  //  测点序号
+  string idTxt = "";
+  auto result = getValue(label::Label_ID, idTxt);
+  int idVal = 0;
+  if (absl::SimpleAtoi(idTxt, &idVal)) {
+    idVal = 0;
+  }
+  spot->id = idVal;  //  测点序号
 
   std::string resourceID;
   getValue(label::Label_StandardID, resourceID);
   getValue(label::Label_SPointName, spot->name);
   spot->resource_id = board.board_info_->resource_id + "_" + resourceID;
+
   int spotType = atoi(resourceID.substr(0, 1).c_str());
   switch (spotType) {
     case 1:

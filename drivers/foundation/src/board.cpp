@@ -52,19 +52,17 @@ void Board::CompileFunc() {
 }
 
 double Board::GetSpotValue(int idx) {
-  if (idx < 0 || idx >= read_spots_.size()) {
+  if (idx < 0) {
     return 0;
   }
-
-  auto val = read_spots_[idx]->spot_value_.value;
-  // if (val.index() == 2) {
-  //   return 0;
-  // }
-  // if (val.index() == 1) {
-  //   return std::get<1>(val);
-  // }
-
-  // return std::get<0>(val);
+  if (auto kv = spotByIdx_.find(idx); kv != spotByIdx_.end()) {
+    int valIdx = kv->second->lastValue_.index();
+    if (valIdx == 0) {
+      return std::get<0>(kv->second->lastValue_);
+    } else if (valIdx == 1) {
+      return std::get<1>(kv->second->lastValue_);
+    }
+  }
 
   return 0;
 }
