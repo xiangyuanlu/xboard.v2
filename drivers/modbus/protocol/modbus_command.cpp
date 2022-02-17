@@ -18,6 +18,11 @@ ModbusCommand::ModbusCommand(const std::string& protocol, int maxReg, int addr, 
   response_ = std::make_shared<ModbusResponsePacket>(protocol, addr, code, 0, 0);
 }
 
+//动态构建一个写命名
+std::shared_ptr<ICommand> ModbusCommand::Clone(const std::variant<int64_t, double, std::string>& args) {
+  //请求包
+  return nullptr;
+}
 bool ModbusCommand::TryPushSpot(std::shared_ptr<Spot> spot, uint code, uint regBegin, uint regEnd) {
   if (manual_) {
     auto req = std::dynamic_pointer_cast<ModbusRequestPacket>(request_);

@@ -67,7 +67,13 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   // 命令采集间隔
   int cmdInterval = board->board_info_->limit_interval;
   if (cmdInterval > 0) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
+    //当有写指令的时候，不应该再延时一个采集周期(可能>5秒)了，会影响写指令的实时性
+    //可能有些设备命令间隔太小会出问题，还是给个20ms的延时
+    if (board->write_commands_.size() < 1) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
+    } else {
+      std::this_thread::sleep_for(std::chrono::milliseconds(std::min(20, cmdInterval)));
+    }
   }
 
   return 0;

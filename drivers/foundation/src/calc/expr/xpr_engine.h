@@ -7,22 +7,32 @@
 #include <vector>
 
 struct te_expr;
-struct te_variable;
+
+#ifndef TINYEXPR_H
+typedef struct te_variable {
+  const char* name;
+  const void* address;
+  int type;
+  void* context;
+} te_variable;
+
+#endif
+
 namespace drivers::foundation::cal {
 
 class ExprEngine : public CalcEngine {
-  public:
+ public:
   ExprEngine();
   ~ExprEngine();
 
-  public:
+ public:
   int AddExpression(const std::string& func) override;
   int Compile() override;
   std::tuple<double, int> Compute(const std::string& expr, std::function<double(int)> vals) override;
 
-  private:
+ private:
   std::mutex mtxExpr;
-  te_variable* symArray = nullptr;
+  std::vector<te_variable> symArray;
   int symLen = 0;
   std::vector<std::string> varArray;
   std::unique_ptr<double[]> valArray = nullptr;

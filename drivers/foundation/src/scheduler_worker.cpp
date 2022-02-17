@@ -57,6 +57,7 @@ int SchedulerWorker::Concurrency(int num) {
 }
 
 int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, int cmdNum) {
+  if (cmdNum < 1) return -1;  //分配的命令数量还不够1 直接退出
   //创建 Tranfer
   auto transPtr = xbrother::transfer::CreateTransfer(tranferParam.c_str());
   if (transPtr == nullptr) {
@@ -72,7 +73,25 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
 
     for (int i = 0; i < cmdNum; i++) {
       auto cmd = agent_.commnds_[cmdIdx + i];
-      agent_.executor_->Exec(*cmd, *transfer);
+      std::shared_ptr<Board> board = cmd->board_.lock();
+      if (board != nullptr) {
+        //监察是否存在写命令，优先处理写指令
+        std::shared_ptr<ICommand> cmdWr;
+        {
+          std::lock_guard<std::mutex> lock(board->mtxWrCmd_);
+
+          if (board->write_commands_.size() > 0) {
+            cmdWr = board->write_commands_.front();
+            board->write_commands_.pop_front();
+          }
+        }
+        if (cmdWr != nullptr) {
+          agent_.executor_->Exec(*cmdWr, *transfer);
+        }
+        agent_.executor_->Exec(*cmd, *transfer);
+      }
     }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
   }
 }

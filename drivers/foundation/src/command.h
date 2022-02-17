@@ -1,5 +1,6 @@
 #pragma once
 #include <thread>
+#include <variant>
 
 #include "base/transfer.h"
 #include "packet.h"
@@ -8,14 +9,15 @@ enum CommandType { WriteCommand = 0, ReadCommand = 1 };
 
 class ICommand {
  public:
+  std::weak_ptr<Board> board_;
   ICommand(){};
   virtual ~ICommand(){};
+
+  virtual std::shared_ptr<ICommand> Clone(const std::variant<int64_t, double, std::string> &args) = 0;
 };
 
 class Command : public ICommand {
  public:
-  std::weak_ptr<Board> board_;
-
   uint32_t id_;
   CommandType command_type_;  // 命令类型
 

@@ -9,7 +9,7 @@ include(lua5)
 include(sol2)
 target_sources(${TARGET_NAME} PRIVATE  
 "calc_engine.cpp"
-"expr/expr_engine.cpp"
+"expr/xpr_engine.cpp"
 "lua/lua_engine.cpp"
 )
 

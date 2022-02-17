@@ -1,6 +1,7 @@
 #pragma once
 
 #include <list>
+#include <mutex>
 #include <thread>
 #include <tuple>
 #include <unordered_map>
@@ -27,6 +28,9 @@ class Board {
 
   std::list<std::shared_ptr<ICommand>> read_commands_;
 
+  std::mutex mtxWrCmd_;
+  //每个线程完成一次采集后，去检查write_commands_，有没有新的控制指令去执行
+  std::list<std::shared_ptr<ICommand>> write_commands_;
   std::pair<int, std::string> AddTransFunc(const std::string& funcTxt);
   void CompileFunc();
 
