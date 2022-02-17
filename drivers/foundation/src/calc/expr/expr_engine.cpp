@@ -96,15 +96,19 @@ int ExprEngine::Compile() {
 
 std::tuple<double, int> ExprEngine::Compute(const std::string& exprTxt, std::function<double(int)> func) {
   std::lock_guard<std::mutex> lk(mtxExpr);
-  if (exprsMap.count(exprTxt)) {
-    auto expr = exprsMap.at(exprTxt);
-    if (expr == nullptr) return {0, -1};
+  try {
+    if (exprsMap.count(exprTxt)) {
+      auto expr = exprsMap.at(exprTxt);
+      if (expr == nullptr) return {0, -1};
 
-    for (auto id : idSet) {
-      valArray[id] = func(id);
+      for (auto id : idSet) {
+        valArray[id] = func(id);
+      }
+      return {te_eval(expr.get()), 0};
     }
-    return {te_eval(expr.get()), 0};
+  } catch (...) {
   }
+
   return {0, -2};
 }
 

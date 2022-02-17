@@ -60,21 +60,25 @@ int LuaEngine::Compile() {
 
 std::tuple<double, int> LuaEngine::Compute(const std::string& exprTxt, std::function<double(int)> func) {
   std::lock_guard<std::mutex> lk(mtxLua);
-
-  if (funcMap.count(exprTxt)) {
-    auto& exprLua = funcMap.at(exprTxt);
-    if (exprLua.valid()) {
-      for (const auto& id : idSet) {
-        if (id == 0) {
-          lua["x"] = func(id);
-        } else {
-          lua["y" + std::to_string(id)] = func(id);
+  try {
+    if (funcMap.count(exprTxt)) {
+      auto& exprLua = funcMap.at(exprTxt);
+      if (exprLua.valid()) {
+        for (const auto& id : idSet) {
+          if (id == 0) {
+            lua["x"] = func(id);
+          } else {
+            lua["y" + std::to_string(id)] = func(id);
+          }
         }
+
+        return {exprLua(), 0};
       }
-      return {exprLua(), 0};
+      return {0, -1};
     }
-    return {0, -1};
+  } catch (...) {
   }
+
   return {0, -2};
 }
 
