@@ -2,7 +2,7 @@
 
 ModbusRequestPacket::ModbusRequestPacket(ModbusMode mode, const std::string& protocol, int addr, int code, int regBegin,
                                          int regNum)
-    : mode_(mode), addr_(addr), code_(code), regBegin_(regBegin), regNum_(regNum) {
+    : mode_(mode), addr_(addr), code_(code), regBegin_(regBegin), regNum_(regNum), protocol_(protocol) {
   if (protocol == "modbusRTU_PDU") {
     type_ = ModbusType::kModbusRTU_PDU;
     check_ = CheckManager::GetInstance().GetCheckFunc("crc16modbus");

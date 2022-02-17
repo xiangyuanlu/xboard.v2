@@ -45,6 +45,7 @@ class ModbusRequestPacket : public PacketBase {
 
  private:
   ModbusType type_;
+  std::string protocol_;
   uint32_t addr_;      //地址
   uint32_t code_;      //功能码
   uint32_t regBegin_;  //起始寄存器

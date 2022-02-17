@@ -18,10 +18,26 @@ ModbusCommand::ModbusCommand(const std::string& protocol, int maxReg, int addr, 
   response_ = std::make_shared<ModbusResponsePacket>(protocol, addr, code, 0, 0);
 }
 
-//动态构建一个写命名
-std::shared_ptr<ICommand> ModbusCommand::Clone(const std::variant<int64_t, double, std::string>& args) {
+//动态构建一个写命令
+std::shared_ptr<ICommand> ModbusCommand::Clone(const std::variant<int64_t, double, std::string>& val) {
   //请求包
-  return nullptr;
+  auto req = std::dynamic_pointer_cast<ModbusRequestPacket>(request_);
+  auto resp = std::dynamic_pointer_cast<ModbusResponsePacket>(response_);
+  std::shared_ptr<ModbusCommand> cmd =
+      std::make_shared<ModbusCommand>(req->mode_, req->protocol_, req->addr_, req->code_, req->regBegin_, req->regNum_);
+  //生成要写入的参数
+  int bitNum = resp->GetRegisterBitNum();
+  int byteNum = (bitNum + 7) / 8;
+
+  if (byteNum < 2) {
+    byteNum = 2;
+  }
+  std::string args(byteNum, 0);
+  if (spots_.size() > 0) {
+    spots_[0]->spot_parser_->Parse();
+  }
+  req->args = args;
+  return cmd;
 }
 bool ModbusCommand::TryPushSpot(std::shared_ptr<Spot> spot, uint code, uint regBegin, uint regEnd) {
   if (manual_) {
