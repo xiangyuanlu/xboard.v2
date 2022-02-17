@@ -9,6 +9,7 @@ using namespace drivers::codec;
 TEST(testCase, test1) {
   uint8_t buff[8] = {0x10, 0x01, 0x01, 0x01};
   CodecParam codeparam;
+  codeparam.count = 2;
   std::variant<int64_t, double, std::string> var;
   DecodeFunc decodefunc = codecmanager::GetInstance().GetDecode("UBInt8");
   decodefunc(buff, codeparam, var);
@@ -33,5 +34,6 @@ int main(int argc, char **argv) {
 
   //   auto end = std::chrono::system_clock::now();
   //   auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
-  //   std::cout << double(duration.count()) * std::chrono::microseconds::period::num / std::chrono::microseconds::period::den << std::endl;
+  //   std::cout << double(duration.count()) * std::chrono::microseconds::period::num /
+  //   std::chrono::microseconds::period::den << std::endl;
 }

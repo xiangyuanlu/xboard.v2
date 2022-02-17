@@ -6,7 +6,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
-//#include <util.h>
+#include <util.h>
 
 #include <cstring>
 #include <iostream>
@@ -20,6 +20,52 @@ codecmanager &codecmanager::GetInstance() {
 codecmanager::codecmanager() { Init(); }
 codecmanager::~codecmanager() {}
 
+EncodeFunc codecmanager::GetEncode(const std::string &name) {
+  if (name == "") return nullptr;
+
+  std::vector<std::string_view> params = absl::StrSplit(name, absl::ByAnyChar(R"((,)-（，）"“”)"), absl::SkipEmpty());
+
+  if (params.size() <= 0) return nullptr;
+
+  std::string funcName = std::string(params[0]);
+
+  if (EncodeFuncMap.find(funcName) != EncodeFuncMap.end()) {
+    return EncodeFuncMap[funcName](params);
+  }
+  return nullptr;
+}
+
+DecodeFunc codecmanager::GetDecode(const std::string &name) {
+  if (name == "") return nullptr;
+
+  std::vector<std::string_view> params = absl::StrSplit(name, absl::ByAnyChar(R"((,)-（，）"“”)"), absl::SkipEmpty());
+
+  if (params.size() <= 0) return nullptr;
+
+  std::string funcName = std::string(params[0]);
+
+  if (DecodeFuncMap.find(funcName) != DecodeFuncMap.end()) {
+    return DecodeFuncMap[funcName](params);
+  }
+
+  return nullptr;
+}
+inline static uint8_t *PreOffset(const CodecParam &param, const uint8_t *buf, uint64_t &tmpVal) {
+  uint8_t *valBuffer = (uint8_t *)(&tmpVal);
+
+  valBuffer[0] = buf[param.offset + 0];
+  valBuffer[1] = buf[param.offset + 1];
+  valBuffer[2] = buf[param.offset + 2];
+  valBuffer[3] = buf[param.offset + 3];
+  valBuffer[4] = buf[param.offset + 4];
+  valBuffer[5] = buf[param.offset + 5];
+  valBuffer[6] = buf[param.offset + 6];
+  valBuffer[7] = buf[param.offset + 7];
+
+  tmpVal = (tmpVal >> param.bitoffset) & ((1 << param.bitcount) - 1);
+
+  return valBuffer;
+}
 void codecmanager::Init() {
   /**
    * @brief UBInt8 8位无符号整型（大端）
@@ -302,7 +348,8 @@ void codecmanager::Init() {
       if (param.bitcount > 0) {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
-      value = (int64_t)valBuffer[0] << 24 | (int64_t)valBuffer[1] << 16 | (int64_t)valBuffer[2] << 8 | (int64_t)valBuffer[3];
+      value = (int64_t)valBuffer[0] << 24 | (int64_t)valBuffer[1] << 16 | (int64_t)valBuffer[2] << 8 |
+              (int64_t)valBuffer[3];
       return 0;
     };
 
@@ -323,8 +370,9 @@ void codecmanager::Init() {
       if (param.bitcount > 0) {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
-      value = (int64_t)valBuffer[0] << 56 | (int64_t)valBuffer[1] << 48 | (int64_t)valBuffer[2] << 40 | (int64_t)valBuffer[3] << 32 |
-              (int64_t)valBuffer[4] << 24 | (int64_t)valBuffer[5] << 16 | (int64_t)valBuffer[6] << 8 | (int64_t)valBuffer[7];
+      value = (int64_t)valBuffer[0] << 56 | (int64_t)valBuffer[1] << 48 | (int64_t)valBuffer[2] << 40 |
+              (int64_t)valBuffer[3] << 32 | (int64_t)valBuffer[4] << 24 | (int64_t)valBuffer[5] << 16 |
+              (int64_t)valBuffer[6] << 8 | (int64_t)valBuffer[7];
       return 0;
     };
 
@@ -407,7 +455,8 @@ void codecmanager::Init() {
       if (param.bitcount > 0) {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
-      value = (int64_t)valBuffer[3] << 24 | (int64_t)valBuffer[2] << 16 | (int64_t)valBuffer[1] << 8 | (int64_t)valBuffer[0];
+      value = (int64_t)valBuffer[3] << 24 | (int64_t)valBuffer[2] << 16 | (int64_t)valBuffer[1] << 8 |
+              (int64_t)valBuffer[0];
       return 0;
     };
 
@@ -427,8 +476,9 @@ void codecmanager::Init() {
       if (param.bitcount > 0) {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
-      value = (int64_t)valBuffer[7] << 56 | (int64_t)valBuffer[6] << 48 | (int64_t)valBuffer[5] << 40 | (int64_t)valBuffer[4] << 32 |
-              (int64_t)valBuffer[3] << 24 | (int64_t)valBuffer[2] << 16 | (int64_t)valBuffer[1] << 8 | (int64_t)valBuffer[0];
+      value = (int64_t)valBuffer[7] << 56 | (int64_t)valBuffer[6] << 48 | (int64_t)valBuffer[5] << 40 |
+              (int64_t)valBuffer[4] << 32 | (int64_t)valBuffer[3] << 24 | (int64_t)valBuffer[2] << 16 |
+              (int64_t)valBuffer[1] << 8 | (int64_t)valBuffer[0];
       return 0;
     };
 
@@ -442,7 +492,8 @@ void codecmanager::Init() {
       if (param.bitcount > 0) {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
-      int32_t res = (int32_t)valBuffer[0] << 24 | (int32_t)valBuffer[1] << 16 | (int32_t)valBuffer[2] << 8 | (int32_t)valBuffer[3];
+      int32_t res = (int32_t)valBuffer[0] << 24 | (int32_t)valBuffer[1] << 16 | (int32_t)valBuffer[2] << 8 |
+                    (int32_t)valBuffer[3];
       value = (int64_t)res;
       return 0;
     };
@@ -709,7 +760,8 @@ void codecmanager::Init() {
   // DecodeFuncMap["SBInt64"] = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
   //   // 编解码功能
   //   if (buf == nullptr) return -1;
-  //   int64_t res = (int64_t)buf[0] << 56 | (int64_t)buf[1] << 48 | (int64_t)buf[2] << 40 | (int64_t)buf[3] << 32 | (int)buf[4] << 24 | (int)buf[5] << 16 |
+  //   int64_t res = (int64_t)buf[0] << 56 | (int64_t)buf[1] << 48 | (int64_t)buf[2] << 40 | (int64_t)buf[3] << 32 |
+  //   (int)buf[4] << 24 | (int)buf[5] << 16 |
   //                 (int)buf[6] << 8 | (int)buf[7];
   //   value = (int64_t)res;
   //   return 0;
@@ -898,7 +950,8 @@ void codecmanager::Init() {
   //   // 编解码功能
   //   if (buf == nullptr) return -1;
   //   int64_t res = 0;
-  //   res = (int64_t)((int64_t)buf[7] << 56 | (int64_t)buf[6] << 48 | (int64_t)buf[5] << 40 | (int64_t)buf[4] << 32 | (int)buf[3] << 24 | (int)buf[2] << 16 |
+  //   res = (int64_t)((int64_t)buf[7] << 56 | (int64_t)buf[6] << 48 | (int64_t)buf[5] << 40 | (int64_t)buf[4] << 32 |
+  //   (int)buf[3] << 24 | (int)buf[2] << 16 |
   //                   (int)buf[1] << 8 | (int)buf[0]);
   //   if ((buf[7] & 0x80) == 0x80) {
   //     value = (int64_t)(uint64_t(~res + 1)) * -1;
@@ -987,7 +1040,8 @@ void codecmanager::Init() {
   //   // 编解码功能
   //   if (buf == nullptr) return -1;
   //   int64_t tempval;
-  //   tempval = ((int64_t)buf[0]) << 56 | ((int64_t)buf[1]) << 48 | ((int64_t)buf[2]) << 40 | ((int64_t)buf[3]) << 32 | ((int64_t)buf[4]) << 24 |
+  //   tempval = ((int64_t)buf[0]) << 56 | ((int64_t)buf[1]) << 48 | ((int64_t)buf[2]) << 40 | ((int64_t)buf[3]) << 32 |
+  //   ((int64_t)buf[4]) << 24 |
   //             ((int)buf[5]) << 16 | ((int)buf[6]) << 8 | ((int)buf[7]);
   //   double res = (*(double *)&tempval);
   //   // float res = (float)tempval;
@@ -1077,7 +1131,8 @@ void codecmanager::Init() {
   //   // 编解码功能
   //   if (buf == nullptr) return -1;
   //   int64_t tempval;
-  //   tempval = ((int64_t)buf[7]) << 56 | ((int64_t)buf[6]) << 48 | ((int64_t)buf[5]) << 40 | ((int64_t)buf[4]) << 32 | ((int64_t)buf[3]) << 24 |
+  //   tempval = ((int64_t)buf[7]) << 56 | ((int64_t)buf[6]) << 48 | ((int64_t)buf[5]) << 40 | ((int64_t)buf[4]) << 32 |
+  //   ((int64_t)buf[3]) << 24 |
   //             ((int)buf[2]) << 16 | ((int)buf[1]) << 8 | ((int)buf[0]);
   //   double res = (*(double *)&tempval);
   //   // float res = (float)tempval;
@@ -1152,6 +1207,7 @@ void codecmanager::Init() {
   //  * @param params 不需要
   //  * @param buf 生成的8位二进制数据
   //  */
+
   // DecodeFuncMap["BB30"] = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
   //   if (buf == nullptr) return -1;
   //   if (buf == nullptr) return -1;
@@ -1340,7 +1396,8 @@ void codecmanager::Init() {
   //     j++;
   //   }
   //   int64_t tempval;
-  //   tempval = ((int64_t)but[0]) << 56 | ((int64_t)but[1]) << 48 | ((int64_t)but[2]) << 40 | ((int64_t)but[3]) << 32 | ((int64_t)but[4]) << 24 |
+  //   tempval = ((int64_t)but[0]) << 56 | ((int64_t)but[1]) << 48 | ((int64_t)but[2]) << 40 | ((int64_t)but[3]) << 32 |
+  //   ((int64_t)but[4]) << 24 |
   //             ((int)but[5]) << 16 | ((int)but[6]) << 8 | ((int)but[7]);
   //   double res = (*(double *)&tempval);
   //   value = (double)res;
@@ -1409,7 +1466,8 @@ void codecmanager::Init() {
   //     j++;
   //   }
   //   int64_t tempval;
-  //   tempval = ((int64_t)but[7]) << 56 | ((int64_t)but[6]) << 48 | ((int64_t)but[5]) << 40 | ((int64_t)but[4]) << 32 | ((int64_t)but[3]) << 24 |
+  //   tempval = ((int64_t)but[7]) << 56 | ((int64_t)but[6]) << 48 | ((int64_t)but[5]) << 40 | ((int64_t)but[4]) << 32 |
+  //   ((int64_t)but[3]) << 24 |
   //             ((int)but[2]) << 16 | ((int)but[1]) << 8 | ((int)but[0]);
   //   double res = (*(double *)&tempval);
   //   value = (double)res;
@@ -2353,7 +2411,8 @@ void codecmanager::Init() {
   //       ;
   //       break;
   //     case 8:
-  //       res = ((int64_t)buf[0] << 56 | (int64_t)buf[1] << 48 | (int64_t)buf[2] << 40 | (int64_t)buf[3] << 32 | (int)buf[4] << 24 | (int)buf[5] << 16 |
+  //       res = ((int64_t)buf[0] << 56 | (int64_t)buf[1] << 48 | (int64_t)buf[2] << 40 | (int64_t)buf[3] << 32 |
+  //       (int)buf[4] << 24 | (int)buf[5] << 16 |
   //              (int)buf[6] << 8 | (int)buf[7]);
   //       break;
   //     default:
@@ -2511,15 +2570,17 @@ void codecmanager::Init() {
   //         uint8_t a = uint8_t(TwoHexCharToChar(buf[2 * i], buf[2 * i + 1]));
   //         buf_temp[i] = a;
   //       }
-  //       res = (int64_t)((int64_t)buf_temp[0] << 24 | (int)buf_temp[1] << 16 | (int)buf_temp[2] << 8 | (int)buf_temp[3]);
-  //       break;
+  //       res = (int64_t)((int64_t)buf_temp[0] << 24 | (int)buf_temp[1] << 16 | (int)buf_temp[2] << 8 |
+  //       (int)buf_temp[3]); break;
   //     case 16:
   //       for (auto i = 0; i < 8; i++) {
   //         uint8_t a = uint8_t(TwoHexCharToChar(buf[2 * i], buf[2 * i + 1]));
   //         buf_temp[i] = a;
   //       }
-  //       res = (int64_t)((int64_t)buf_temp[0] << 56 | (int64_t)buf_temp[1] << 48 | (int64_t)buf_temp[2] << 40 | (int64_t)buf_temp[3] << 32 |
-  //                       (int64_t)buf_temp[4] << 24 | (int)buf_temp[5] << 16 | (int)buf_temp[6] << 8 | (int)buf_temp[7]);
+  //       res = (int64_t)((int64_t)buf_temp[0] << 56 | (int64_t)buf_temp[1] << 48 | (int64_t)buf_temp[2] << 40 |
+  //       (int64_t)buf_temp[3] << 32 |
+  //                       (int64_t)buf_temp[4] << 24 | (int)buf_temp[5] << 16 | (int)buf_temp[6] << 8 |
+  //                       (int)buf_temp[7]);
   //       break;
 
   //     default:
@@ -2622,15 +2683,17 @@ void codecmanager::Init() {
   //         uint8_t a = uint8_t(TwoHexCharToChar(buf[2 * i], buf[2 * i + 1]));
   //         buf_temp[i] = a;
   //       }
-  //       res = (int64_t)((int64_t)buf_temp[3] << 24 | (int)buf_temp[2] << 16 | (int)buf_temp[1] << 8 | (int)buf_temp[0]);
-  //       break;
+  //       res = (int64_t)((int64_t)buf_temp[3] << 24 | (int)buf_temp[2] << 16 | (int)buf_temp[1] << 8 |
+  //       (int)buf_temp[0]); break;
   //     case 16:
   //       for (auto i = 0; i < 8; i++) {
   //         uint8_t a = uint8_t(TwoHexCharToChar(buf[2 * i], buf[2 * i + 1]));
   //         buf_temp[i] = a;
   //       }
-  //       res = (int64_t)((int64_t)buf_temp[7] << 56 | (int64_t)buf_temp[6] << 48 | (int64_t)buf_temp[5] << 40 | (int64_t)buf_temp[4] << 32 |
-  //                       (int64_t)buf_temp[3] << 24 | (int)buf_temp[2] << 16 | (int)buf_temp[1] << 8 | (int)buf_temp[0]);
+  //       res = (int64_t)((int64_t)buf_temp[7] << 56 | (int64_t)buf_temp[6] << 48 | (int64_t)buf_temp[5] << 40 |
+  //       (int64_t)buf_temp[4] << 32 |
+  //                       (int64_t)buf_temp[3] << 24 | (int)buf_temp[2] << 16 | (int)buf_temp[1] << 8 |
+  //                       (int)buf_temp[0]);
   //       break;
 
   //     default:
@@ -2733,14 +2796,15 @@ void codecmanager::Init() {
   //         uint8_t a = uint8_t(TwoHexCharToChar(buf[2 * i], buf[2 * i + 1]));
   //         buf_temp[i] = a;
   //       }
-  //       res = ((int32_t)buf_temp[0] << 24 | (int32_t)buf_temp[1] << 16 | (int32_t)buf_temp[2] << 8 | (int32_t)buf_temp[3]);
-  //       break;
+  //       res = ((int32_t)buf_temp[0] << 24 | (int32_t)buf_temp[1] << 16 | (int32_t)buf_temp[2] << 8 |
+  //       (int32_t)buf_temp[3]); break;
   //     case 16:
   //       for (auto i = 0; i < 8; i++) {
   //         uint8_t a = uint8_t(TwoHexCharToChar(buf[2 * i], buf[2 * i + 1]));
   //         buf_temp[i] = a;
   //       }
-  //       res = ((int64_t)buf_temp[0] << 56 | (int64_t)buf_temp[1] << 48 | (int64_t)buf_temp[2] << 40 | (int64_t)buf_temp[3] << 32 | (int64_t)buf_temp[4] << 24
+  //       res = ((int64_t)buf_temp[0] << 56 | (int64_t)buf_temp[1] << 48 | (int64_t)buf_temp[2] << 40 |
+  //       (int64_t)buf_temp[3] << 32 | (int64_t)buf_temp[4] << 24
   //       |
   //              (int)buf_temp[5] << 16 | (int)buf_temp[6] << 8 | (int)buf_temp[7]);
   //       break;
@@ -2844,14 +2908,15 @@ void codecmanager::Init() {
   //         uint8_t a = uint8_t(TwoHexCharToChar(buf[2 * i], buf[2 * i + 1]));
   //         buf_temp[i] = a;
   //       }
-  //       res = ((int32_t)buf_temp[3] << 24 | (int32_t)buf_temp[2] << 16 | (int32_t)buf_temp[1] << 8 | (int32_t)buf_temp[0]);
-  //       break;
+  //       res = ((int32_t)buf_temp[3] << 24 | (int32_t)buf_temp[2] << 16 | (int32_t)buf_temp[1] << 8 |
+  //       (int32_t)buf_temp[0]); break;
   //     case 16:
   //       for (auto i = 0; i < 8; i++) {
   //         uint8_t a = uint8_t(TwoHexCharToChar(buf[2 * i], buf[2 * i + 1]));
   //         buf_temp[i] = a;
   //       }
-  //       res = ((int64_t)buf_temp[7] << 56 | (int64_t)buf_temp[6] << 48 | (int64_t)buf_temp[5] << 40 | (int64_t)buf_temp[4] << 32 | (int64_t)buf_temp[3] << 24
+  //       res = ((int64_t)buf_temp[7] << 56 | (int64_t)buf_temp[6] << 48 | (int64_t)buf_temp[5] << 40 |
+  //       (int64_t)buf_temp[4] << 32 | (int64_t)buf_temp[3] << 24
   //       |
   //              (int)buf_temp[2] << 16 | (int)buf_temp[1] << 8 | (int)buf_temp[0]);
   //       break;
@@ -3378,51 +3443,5 @@ void codecmanager::Init() {
   // };
 }
 
-EncodeFunc codecmanager::GetEncode(const std::string &name) {
-  if (name == "") return nullptr;
-
-  std::vector<std::string_view> params = absl::StrSplit(name, absl::ByAnyChar(R"((,)-（，）"“”)"), absl::SkipEmpty());
-
-  if (params.size() <= 0) return nullptr;
-
-  std::string funcName = std::string(params[0]);
-
-  if (EncodeFuncMap.find(funcName) != EncodeFuncMap.end()) {
-    return EncodeFuncMap[funcName](params);
-  }
-  return nullptr;
-}
-
-DecodeFunc codecmanager::GetDecode(const std::string &name) {
-  if (name == "") return nullptr;
-
-  std::vector<std::string_view> params = absl::StrSplit(name, absl::ByAnyChar(R"((,)-（，）"“”)"), absl::SkipEmpty());
-
-  if (params.size() <= 0) return nullptr;
-
-  std::string funcName = std::string(params[0]);
-
-  if (DecodeFuncMap.find(funcName) != DecodeFuncMap.end()) {
-    return DecodeFuncMap[funcName](params);
-  }
-
-  return nullptr;
-}
-inline static uint8_t *PreOffset(const CodecParam &param, const uint8_t *buf, uint64_t &tmpVal) {
-  uint8_t *valBuffer = (uint8_t *)(&tmpVal);
-
-  valBuffer[0] = buf[param.offset + 0];
-  valBuffer[1] = buf[param.offset + 1];
-  valBuffer[2] = buf[param.offset + 2];
-  valBuffer[3] = buf[param.offset + 3];
-  valBuffer[4] = buf[param.offset + 4];
-  valBuffer[5] = buf[param.offset + 5];
-  valBuffer[6] = buf[param.offset + 6];
-  valBuffer[7] = buf[param.offset + 7];
-
-  tmpVal = (tmpVal >> param.bitoffset) & ((1 << param.bitcount) - 1);
-
-  return valBuffer;
-}
 }  // namespace codec
 }  // namespace drivers
