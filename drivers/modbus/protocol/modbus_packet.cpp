@@ -5,7 +5,7 @@ ModbusRequestPacket::ModbusRequestPacket(ModbusMode mode, const std::string& pro
     : mode_(mode), addr_(addr), code_(code), regBegin_(regBegin), regNum_(regNum), protocol_(protocol) {
   if (protocol == "modbusRTU_PDU") {
     type_ = ModbusType::kModbusRTU_PDU;
-    check_ = CheckManager::GetInstance().GetCheckFunc("crc16modbus");
+    check_ = CheckManager::GetInstance().GetCheckFunc("crc");
   } else if (protocol == "modbusTCP") {
     type_ = ModbusType::kModbusTCP;
   } else if (protocol == "modbusASCII") {
@@ -14,7 +14,7 @@ ModbusRequestPacket::ModbusRequestPacket(ModbusMode mode, const std::string& pro
 
   } else {
     type_ = ModbusType::kModbusRTU;
-    check_ = CheckManager::GetInstance().GetCheckFunc("crc16modbus");
+    check_ = CheckManager::GetInstance().GetCheckFunc("crc");
   }
 }
 
@@ -119,7 +119,7 @@ ModbusResponsePacket::ModbusResponsePacket(const std::string& protocol, int addr
     : addr_(addr), code_(code), regBegin_(regBegin), regNum_(regNum) {
   if (protocol == "modbusRTU_PDU") {
     type_ = ModbusType::kModbusRTU_PDU;
-    check_ = CheckManager::GetInstance().GetCheckFunc("crc16modbus");
+    check_ = CheckManager::GetInstance().GetCheckFunc("crc");
     headerSize_ = 4;  //地址位(1)+功能码(1)+长度(2)
   } else if (protocol == "modbusTCP") {
     type_ = ModbusType::kModbusTCP;
@@ -130,7 +130,7 @@ ModbusResponsePacket::ModbusResponsePacket(const std::string& protocol, int addr
     headerSize_ = 1 + 2 + 2 + 2;  //':'(1)+地址位(2)+功能码(2)+长度(2)
   } else {
     type_ = ModbusType::kModbusRTU;
-    check_ = CheckManager::GetInstance().GetCheckFunc("crc16modbus");
+    check_ = CheckManager::GetInstance().GetCheckFunc("crc");
     headerSize_ = 3;  //地址位(1)+功能码(1)+长度(1)
   }
 }
