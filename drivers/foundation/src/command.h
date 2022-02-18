@@ -13,7 +13,7 @@ class ICommand {
   ICommand(){};
   virtual ~ICommand(){};
 
-  virtual std::shared_ptr<ICommand> Clone(const std::variant<int64_t, double, std::string> &args) = 0;
+  virtual std::shared_ptr<ICommand> Clone(std::variant<int64_t, double, std::string> &args) = 0;
 };
 
 class Command : public ICommand {

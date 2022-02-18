@@ -14,6 +14,8 @@ class Spot {
   XbrotherSpotType spot_type;
   XbrotherValueType value_type;
   std::shared_ptr<ISpotParser> spot_parser_;
+  //状态映射
+  std::unordered_map<std::string, int> stsMapper_;
   uint32_t command_id;
   bool isDisplay;
 

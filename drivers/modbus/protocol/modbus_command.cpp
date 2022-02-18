@@ -2,6 +2,8 @@
 
 #include "modbus_command.h"
 
+#include <absl/strings/numbers.h>
+
 #include <memory>
 
 #include "modbus_packet.h"
@@ -19,7 +21,7 @@ ModbusCommand::ModbusCommand(const std::string& protocol, int maxReg, int addr, 
 }
 
 //动态构建一个写命令
-std::shared_ptr<ICommand> ModbusCommand::Clone(const std::variant<int64_t, double, std::string>& val) {
+std::shared_ptr<ICommand> ModbusCommand::Clone(std::variant<int64_t, double, std::string>& val) {
   //请求包
   auto req = std::dynamic_pointer_cast<ModbusRequestPacket>(request_);
   auto resp = std::dynamic_pointer_cast<ModbusResponsePacket>(response_);
@@ -34,10 +36,27 @@ std::shared_ptr<ICommand> ModbusCommand::Clone(const std::variant<int64_t, doubl
   }
   std::string args(byteNum, 0);
   if (spots_.size() > 0) {
-    spots_[0]->spot_parser_->Parse();
+    Spot& spot = *spots_[0];
+
+    if (val.index() == 2) {
+      std::string inTxt = std::get<2>(val);
+      if (auto kv = spot.stsMapper_.find(inTxt); kv != spot.stsMapper_.end()) {
+        val = (int64_t)(kv->second);
+      } else if (spot.value_type < XbrotherValueType::VString) {
+        double inVal;
+        if (absl::SimpleAtod(inTxt, &inVal) == false) {
+          return nullptr;
+        }
+        val = inVal;
+      }
+    }
+
+    if (spots_[0]->spot_parser_->Parse((uint8_t*)args.data(), byteNum, val) == 0) {
+      req->args = args;
+      return cmd;
+    }
   }
-  req->args = args;
-  return cmd;
+  return nullptr;
 }
 bool ModbusCommand::TryPushSpot(std::shared_ptr<Spot> spot, uint code, uint regBegin, uint regEnd) {
   if (manual_) {
