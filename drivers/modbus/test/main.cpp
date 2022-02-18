@@ -42,7 +42,7 @@ int main() {
 
         BrdInfo.limit_interval = 1000;  //采集间隔
 
-        BrdInfo.board_type = "2_4_7_107_2_1_1";
+        BrdInfo.board_type = "2_5_1_725_1_3_1";
         BrdInfo.transfer_param = "transfer=TcpTransfer;ip=192.168.33.148;port=21000;timeout=2000";
         BrdInfo.protocol_param = "concurrency=1;addr=" + std::to_string(i + 1);
         AddBoard(BrdInfo);

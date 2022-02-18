@@ -2,6 +2,7 @@
 
 #include <absl/strings/numbers.h>
 #include <absl/strings/str_split.h>
+#include <absl/strings/strip.h>
 
 #include <algorithm>
 #include <iostream>
@@ -268,7 +269,21 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     string transformFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
 
     auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc);
-    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, 0, 0);
+    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, 0, 0, false);
+
+    string mapTxt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_StateMapp);  //状态映射
+    std::vector<std::string_view> mapTxtList = absl::StrSplit(mapTxt, absl::ByAnyChar(";="), absl::SkipEmpty());
+
+    int itmPairCnt = mapTxtList.size() / 2;
+
+    for (int i = 0; i < itmPairCnt; ++i) {
+      int itmV;
+      if (absl::SimpleAtoi(mapTxtList[i * 2], &itmV)) {
+        std::string itmK = std::string(mapTxtList[i * 2 + 1]);
+        absl::StripAsciiWhitespace(&itmK);
+        spot->stsMapper_[itmK] = itmV;
+      }
+    }
 
     string func_code = templateinfo->GetWriteSpotPropertyValue(i, label::Label_FunctionCode);  // 功能码
     int code = 0;

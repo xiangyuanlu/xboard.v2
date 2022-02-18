@@ -26,7 +26,7 @@ class BinarySpotParser : public ISpotParser {
  public:
   BinarySpotParser();
   BinarySpotParser(std::shared_ptr<Board> brd, std::string &parseParam, int mode, const std::string &converterParam,
-                   double coefficient, int bitOffset, int bitSize);
+                   double coefficient, int bitOffset, int bitSize, bool decodeMode = true);
 
   ~BinarySpotParser();
 

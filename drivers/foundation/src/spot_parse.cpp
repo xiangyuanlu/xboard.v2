@@ -15,11 +15,15 @@ using namespace drivers::codec;
 BinarySpotParser::BinarySpotParser() {}
 
 BinarySpotParser::BinarySpotParser(std::shared_ptr<Board> brd, std::string &parseParam, int mode,
-                                   const std::string &converterParam, double coefficient, int bitOffset, int bitSize) {
+                                   const std::string &converterParam, double coefficient, int bitOffset, int bitSize,
+                                   bool decodeMode) {
   coefficient_ = coefficient;
 
-  encode_ = codecmanager::GetInstance().GetEncode(parseParam);
-  decode_ = codecmanager::GetInstance().GetDecode(parseParam);
+  if (decodeMode) {
+    decode_ = codecmanager::GetInstance().GetDecode(parseParam);
+  } else {
+    encode_ = codecmanager::GetInstance().GetEncode(parseParam);
+  }
 
   brd_ = brd;
   convert_mode_ = mode;
@@ -32,28 +36,48 @@ BinarySpotParser::BinarySpotParser(std::shared_ptr<Board> brd, std::string &pars
 BinarySpotParser::~BinarySpotParser() {}
 
 bool BinarySpotParser::Parse(const unsigned char *data, size_t t, std::variant<int64_t, double, std::string> &result) {
-  if (decode_ == nullptr) return false;
+  if (decode_ != nullptr) {
+    auto rc = decode_(data, codecparam, result);
 
-  auto rc = decode_(data, codecparam, result);
+    if (rc != 0) return false;
 
-  if (rc != 0) return false;
-
-  int typeIdx = result.index();
-  if (Transfunc(result)) {
-    if (coefficient_ != 1) {
-      switch (result.index()) {
-        case 0: {
-          double rV = std::get<0>(result) * coefficient_;
-          result = rV;
-        } break;
-        case 1: {
-          double rV = std::get<1>(result) * coefficient_;
-          result = rV;
-        } break;
+    int typeIdx = result.index();
+    if (Transfunc(result)) {
+      if (coefficient_ != 1) {
+        switch (result.index()) {
+          case 0: {
+            double rV = std::get<0>(result) * coefficient_;
+            result = rV;
+          } break;
+          case 1: {
+            double rV = std::get<1>(result) * coefficient_;
+            result = rV;
+          } break;
+        }
       }
+      return true;
     }
+  } else if (encode_ != nullptr) {
+    if (Transfunc(result)) {
+      if (coefficient_ != 1) {
+        switch (result.index()) {
+          case 0: {
+            double rV = std::get<0>(result) * coefficient_;
+            result = rV;
+          } break;
+          case 1: {
+            double rV = std::get<1>(result) * coefficient_;
+            result = rV;
+          } break;
+        }
+      }
+      return true;
+    }
+    if (encode_(result, codecparam, (uint8_t *)data) != 0) return false;
+
     return true;
   }
+
   return false;
 }
 

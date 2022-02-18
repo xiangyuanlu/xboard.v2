@@ -69,8 +69,11 @@ double Board::GetSpotValue(int idx) {
 
 int Board::Control(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value) {
   if (auto kv = cmdById_.find(spot_id); kv != cmdById_.end()) {
-    auto cmdNew = kv->second->Clone(value);
-
+    auto valNew = value;
+    auto cmdNew = kv->second->Clone(valNew);
+    if (cmdNew == nullptr) {
+      return -2;
+    }
     std::lock_guard<std::mutex> lock(mtxWrCmd_);
 
     write_commands_.push_back(cmdNew);
