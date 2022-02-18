@@ -13,6 +13,26 @@
 #include <string_view>
 namespace drivers {
 namespace codec {
+
+inline static uint8_t *PreOffset(const CodecParam &param, const uint8_t *buf, uint64_t &tmpVal) {
+  uint8_t *valBuffer = (uint8_t *)(&tmpVal);
+
+  valBuffer[0] = buf[param.offset + 0];
+  valBuffer[1] = buf[param.offset + 1];
+  valBuffer[2] = buf[param.offset + 2];
+  valBuffer[3] = buf[param.offset + 3];
+  valBuffer[4] = buf[param.offset + 4];
+  valBuffer[5] = buf[param.offset + 5];
+  valBuffer[6] = buf[param.offset + 6];
+  valBuffer[7] = buf[param.offset + 7];
+
+  tmpVal = (tmpVal >> param.bitoffset) & ((1 << param.bitcount) - 1);
+
+  return valBuffer;
+}
+inline static bool IsInt(std::variant &value);
+inline static bool IsFloat(std::variant &value);
+
 codecmanager &codecmanager::GetInstance() {
   static codecmanager codecmgr;
   return codecmgr;
@@ -50,22 +70,7 @@ DecodeFunc codecmanager::GetDecode(const std::string &name) {
 
   return nullptr;
 }
-inline static uint8_t *PreOffset(const CodecParam &param, const uint8_t *buf, uint64_t &tmpVal) {
-  uint8_t *valBuffer = (uint8_t *)(&tmpVal);
 
-  valBuffer[0] = buf[param.offset + 0];
-  valBuffer[1] = buf[param.offset + 1];
-  valBuffer[2] = buf[param.offset + 2];
-  valBuffer[3] = buf[param.offset + 3];
-  valBuffer[4] = buf[param.offset + 4];
-  valBuffer[5] = buf[param.offset + 5];
-  valBuffer[6] = buf[param.offset + 6];
-  valBuffer[7] = buf[param.offset + 7];
-
-  tmpVal = (tmpVal >> param.bitoffset) & ((1 << param.bitcount) - 1);
-
-  return valBuffer;
-}
 void codecmanager::Init() {
   /**
    * @brief UBInt8 8位无符号整型（大端）

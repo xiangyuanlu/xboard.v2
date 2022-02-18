@@ -22,7 +22,8 @@ using IntDoubleString = std::variant<int64_t, double, std::string>;
 
 /**
  * @brief 根据原始值含有语义的值，生成二进制数据
- *        函数原型为：int Encode(const std::variant<int, double, std::string>& value, const CodecParam& params, uint8_t* buf);
+ *        函数原型为：int Encode(const std::variant<int, double, std::string>& value, const CodecParam& params, uint8_t*
+ * buf);
  * @param value 输入的浮点、整型、字符串的原始值
  * @param params 生成二进制时所需的参数，每个编码函数独立解析
  * @param buf 生成的二进制数据，内存由外部分配，并保证内存的大小足够
@@ -32,7 +33,8 @@ using IntDoubleString = std::variant<int64_t, double, std::string>;
 using EncodeFunc = std::function<int(const IntDoubleString &value, const CodecParam &param, uint8_t *buf)>;
 /**
  * @brief 根据原始二制，生成含有语义数据值
- *        函数原型为：int Decode(const uint8_t* buf, const CodecParam& params, std::variant<int, double, std::string>* value);
+ *        函数原型为：int Decode(const uint8_t* buf, const CodecParam& params, std::variant<int, double, std::string>*
+ * value);
  * @param buf 原始二进制，解析函数不对二进制进行合法性校验，外部保证原始数据的正确性
  * @param params 生成参数，，每个解码函数按需要解析
  * @param value 生成的语文值，目前支持整型、浮点型、字符型
@@ -42,20 +44,24 @@ using EncodeFunc = std::function<int(const IntDoubleString &value, const CodecPa
 using DecodeFunc = std::function<int(const uint8_t *buf, const CodecParam &param, IntDoubleString &value)>;
 
 class codecmanager {
-  public:
+ public:
   static codecmanager &GetInstance();
   EncodeFunc GetEncode(const std::string &name);
   DecodeFunc GetDecode(const std::string &name);
 
-  private:
+ private:
   std::unordered_map<std::string, std::function<EncodeFunc(const std::vector<std::string_view> &args)>> EncodeFuncMap;
   std::unordered_map<std::string, std::function<DecodeFunc(const std::vector<std::string_view> &args)>> DecodeFuncMap;
 
-  private:
+ private:
   codecmanager(/* args */);
   ~codecmanager();
   void Init();
 };
+// TODO:encode funcs should consider of input valuetype  IsInt() isFloat()
+
 inline static uint8_t *PreOffset(const CodecParam &param, const uint8_t *buf, uint64_t &tmpVal);
+inline static bool IsInt(IntDoubleString &value);
+inline static bool IsFloat(IntDoubleString &value);
 }  // namespace codec
 }  // namespace drivers
