@@ -4,15 +4,15 @@
 #include <absl/strings/strip.h>
 #include <unistd.h>
 
-#include "../../third_party/OpenXLSX-0.2.0/library/OpenXLSX.hpp"
+#include <OpenXLSX.hpp>
+
 #include "label.h"
 using namespace std;
 using namespace xbrother;
 
 string LoadManager::templateDir_ = "";
 
-int LoadManager::Load(const std::string &board_type, bool is_template_board,
-                      std::shared_ptr<BoardTemplate> &board_template) {
+int LoadManager::Load(const std::string &board_type, bool is_template_board, std::shared_ptr<BoardTemplate> &board_template) {
   if (is_template_board) {
     return LoadFromExcel(board_type, board_template);
   } else {
@@ -45,108 +45,109 @@ int LoadManager::LoadFromExcel(const std::string &board_type, std::shared_ptr<Bo
     doc.open(filePath);
     if (doc.workbook().sheetExists(label::Label_SHEET_DEVICE_INFO)) {  // 读取模板表基本信息
       auto sheet = doc.workbook().worksheet(label::Label_SHEET_DEVICE_INFO);
-      int row_count = sheet.rowCount();
-      for (int r = 1; r < row_count; r++) {
-        auto cell_key = sheet.cell(r, 2);
-        auto cell_value = sheet.cell(r, 3);
-        if (cell_key.valueType() == OpenXLSX::XLValueType::Empty) {
-          continue;
-        }
 
-        if (cell_key.valueType() == OpenXLSX::XLValueType::Empty) {
-          board_template->baseInfo_[cell_key.value().asString()] = "";
-        } else {
-          board_template->baseInfo_[cell_key.value().asString()] = cell_value.value().asString();
-        }
-      }
+      // int row_count = sheet
+      // for (int r = 1; r < row_count; r++) {
+      //   auto cell_key = sheet.cell(r, 2);
+      //   auto cell_value = sheet.cell(r, 3);
+
+      //   if (cell_key.valueType() == OpenXLSX::XLValueType::Empty) {
+      //     continue;
+      //   }
+
+      //   if (cell_key.valueType() == OpenXLSX::XLValueType::Empty) {
+      //     board_template->baseInfo_[cell_key.value().asString()] = "";
+      //   } else {
+      //     board_template->baseInfo_[cell_key.value().asString()] = cell_value.value().asString();
+      //   }
+      // }
     }
-    if (doc.workbook().sheetExists(label::Label_SHEET_READ_SPOT)) {  // 读取 读测点 信息表
-      auto sheet = doc.workbook().worksheet(label::Label_SHEET_READ_SPOT);
-      int row_count = sheet.rowCount();
-      int col_index = 1;
-      while (true) {  // 读取表头
-        auto cell_title = sheet.cell(1, col_index);
-        if (cell_title.valueType() == OpenXLSX::XLValueType::Empty) {
-          break;
-        }
+    // if (doc.workbook().sheetExists(label::Label_SHEET_READ_SPOT)) {  // 读取 读测点 信息表
+    //   auto sheet = doc.workbook().worksheet(label::Label_SHEET_READ_SPOT);
+    //   int row_count = sheet.rowCount();
+    //   int col_index = 1;
+    //   while (true) {  // 读取表头
+    //     auto cell_title = sheet.cell(1, col_index);
+    //     if (cell_title.valueType() == OpenXLSX::XLValueType::Empty) {
+    //       break;
+    //     }
 
-        std::string titleTxt =
-            absl::StrReplaceAll(cell_title.value().asString(), {{"（", "("}, {"）", ")"}, {" ", ""}});
+    //     std::string titleTxt = absl::StrReplaceAll(cell_title.value().asString(), {{"（", "("}, {"）", ")"}, {" ", ""}});
 
-        board_template->readH_[titleTxt] = col_index - 1;
-        col_index++;
-      }
-      for (int r = 2; r <= row_count; r++) {  // 读取每行测点数据
-        vector<string> spot_params;
-        for (int i = 1; i <= board_template->readH_.size(); i++) {
-          auto cell_value = sheet.cell(r, i);
+    //     board_template->readH_[titleTxt] = col_index - 1;
+    //     col_index++;
+    //   }
+    //   for (int r = 2; r <= row_count; r++) {  // 读取每行测点数据
+    //     vector<string> spot_params;
+    //     for (int i = 1; i <= board_template->readH_.size(); i++) {
+    //       auto cell_value = sheet.cell(r, i);
 
-          if (cell_value.valueType() == OpenXLSX::XLValueType::Empty) {
-            spot_params.push_back("");
-          } else {
-            spot_params.push_back(cell_value.value().asString());
-          }
-        }
-        if (spot_params[0].empty()) break;
-        board_template->readSpot_.push_back(spot_params);
-      }
-    }
-    if (doc.workbook().sheetExists(label::Label_SHEET_WRITE_SPOT)) {  // 读取 写测点 信息表
-      auto sheet = doc.workbook().worksheet(label::Label_SHEET_WRITE_SPOT);
-      int row_count = sheet.rowCount();
-      int col_index = 1;
-      while (true) {  // 读取表头
-        auto cell_title = sheet.cell(1, col_index);
-        if (cell_title.valueType() == OpenXLSX::XLValueType::Empty) {
-          break;
-        }
-        board_template->writeH_[cell_title.value().asString()] = col_index - 1;
-        col_index++;
-      }
+    //       if (cell_value.valueType() == OpenXLSX::XLValueType::Empty) {
+    //         spot_params.push_back("");
+    //       } else {
+    //         spot_params.push_back(cell_value.value().asString());
+    //       }
+    //     }
+    //     if (spot_params[0].empty()) break;
+    //     board_template->readSpot_.push_back(spot_params);
+    //   }
+    // }
+    // if (doc.workbook().sheetExists(label::Label_SHEET_WRITE_SPOT)) {  // 读取 写测点 信息表
+    //   auto sheet = doc.workbook().worksheet(label::Label_SHEET_WRITE_SPOT);
+    //   int row_count = sheet.rowCount();
+    //   int col_index = 1;
+    //   while (true) {  // 读取表头
+    //     auto cell_title = sheet.cell(1, col_index);
+    //     if (cell_title.valueType() == OpenXLSX::XLValueType::Empty) {
+    //       break;
+    //     }
+    //     board_template->writeH_[cell_title.value().asString()] = col_index - 1;
+    //     col_index++;
+    //   }
 
-      for (int r = 2; r <= row_count; r++) {  // 读取每行测点数据
-        vector<string> spot_params;
-        for (int i = 1; i <= board_template->writeH_.size(); i++) {
-          auto cell_value = sheet.cell(r, i);
+    //   for (int r = 2; r <= row_count; r++) {  // 读取每行测点数据
+    //     vector<string> spot_params;
+    //     for (int i = 1; i <= board_template->writeH_.size(); i++) {
+    //       auto cell_value = sheet.cell(r, i);
 
-          if (cell_value.valueType() == OpenXLSX::XLValueType::Empty) {
-            spot_params.push_back("");
-          } else {
-            spot_params.push_back(cell_value.value().asString());
-          }
-        }
-        if (spot_params[0].empty()) break;
-        board_template->writeSpot_.push_back(spot_params);
-      }
-    }
-    if (doc.workbook().sheetExists(label::Label_SHEET_COMMAND)) {  // 读取命令表信息
-      auto sheet = doc.workbook().worksheet(label::Label_SHEET_COMMAND);
-      int row_count = sheet.rowCount();
-      int col_index = 1;
-      while (true) {
-        auto cell_title = sheet.cell(1, col_index);
-        if (cell_title.valueType() == OpenXLSX::XLValueType::Empty) {
-          break;
-        }
-        board_template->commandH_[cell_title.value().asString()] = col_index;
-        col_index++;
-      }
+    //       if (cell_value.valueType() == OpenXLSX::XLValueType::Empty) {
+    //         spot_params.push_back("");
+    //       } else {
+    //         spot_params.push_back(cell_value.value().asString());
+    //       }
+    //     }
+    //     if (spot_params[0].empty()) break;
+    //     board_template->writeSpot_.push_back(spot_params);
+    //   }
+    // }
+    // if (doc.workbook().sheetExists(label::Label_SHEET_COMMAND)) {  // 读取命令表信息
+    //   auto sheet = doc.workbook().worksheet(label::Label_SHEET_COMMAND);
+    //   int row_count = sheet.rowCount();
+    //   int col_index = 1;
+    //   while (true) {
+    //     auto cell_title = sheet.cell(1, col_index);
+    //     if (cell_title.valueType() == OpenXLSX::XLValueType::Empty) {
+    //       break;
+    //     }
+    //     board_template->commandH_[cell_title.value().asString()] = col_index;
+    //     col_index++;
+    //   }
 
-      for (int r = 2; r <= row_count; r++) {
-        vector<string> cmd_params;
-        for (int i = 1; i <= board_template->commandH_.size(); i++) {
-          auto cell_value = sheet.cell(r, i);
+    //   for (int r = 2; r <= row_count; r++) {
+    //     vector<string> cmd_params;
+    //     for (int i = 1; i <= board_template->commandH_.size(); i++) {
+    //       auto cell_value = sheet.cell(r, i);
 
-          if (cell_value.valueType() == OpenXLSX::XLValueType::Empty) {
-            cmd_params.push_back("");
-          } else {
-            cmd_params.push_back(cell_value.value().asString());
-          }
-        }
-        if (cmd_params[0].empty()) break;
-        board_template->command_.push_back(cmd_params);
-      }
-    }
+    //       if (cell_value.valueType() == OpenXLSX::XLValueType::Empty) {
+    //         cmd_params.push_back("");
+    //       } else {
+    //         cmd_params.push_back(cell_value.value().asString());
+    //       }
+    //     }
+    //     if (cmd_params[0].empty()) break;
+    //     board_template->command_.push_back(cmd_params);
+    //   }
+    // }
     if (doc.workbook().sheetExists(label::Label_SHEET_GROUP)) {
     }
 

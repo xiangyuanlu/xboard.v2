@@ -14,7 +14,7 @@ target_compile_features(${TARGET_NAME} PUBLIC cxx_std_17)
 target_include_directories(${TARGET_NAME} PUBLIC ${CMAKE_CURRENT_LIST_DIR})
 
 target_link_libraries(${TARGET_NAME} PUBLIC 
-OpenXLSX-static
+OpenXLSX::OpenXLSX
 absl::strings
 )
 
