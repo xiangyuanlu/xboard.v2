@@ -4,8 +4,8 @@
 cmake_minimum_required(VERSION 3.15 FATAL_ERROR)
 project(OpenXLSX VERSION 0.3.3 LANGUAGES CXX)
 
-set(CMAKE_CXX_VISIBILITY_PRESET hidden)
-set(CMAKE_VISIBILITY_INLINES_HIDDEN YES)
+# set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+# set(CMAKE_VISIBILITY_INLINES_HIDDEN YES)
 
 #=======================================================================================================================
 # Set C/C++ compiler version
