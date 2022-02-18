@@ -44,16 +44,16 @@ using EncodeFunc = std::function<int(const IntDoubleString &value, const CodecPa
 using DecodeFunc = std::function<int(const uint8_t *buf, const CodecParam &param, IntDoubleString &value)>;
 
 class codecmanager {
- public:
+  public:
   static codecmanager &GetInstance();
   EncodeFunc GetEncode(const std::string &name);
   DecodeFunc GetDecode(const std::string &name);
 
- private:
+  private:
   std::unordered_map<std::string, std::function<EncodeFunc(const std::vector<std::string_view> &args)>> EncodeFuncMap;
   std::unordered_map<std::string, std::function<DecodeFunc(const std::vector<std::string_view> &args)>> DecodeFuncMap;
 
- private:
+  private:
   codecmanager(/* args */);
   ~codecmanager();
   void Init();
