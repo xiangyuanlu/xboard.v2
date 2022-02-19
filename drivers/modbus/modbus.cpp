@@ -107,14 +107,19 @@ MODBUS_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
 /**************************************调试辅助接口********************************/
 MODBUS_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &error_codes) { return 0; }
 
-// 一组接口实现
-MODBUS_EXPORT int DebugConnection(const std::string &board_id, const std::string &debug_id, std::string &logs) {
-  return 0;
-}
-
-// int GetProtocol(std::vector<std::string>& protocols);
-
 MODBUS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params,
                               std::string &result) {
+  auto board = BoardManager::Instance().GetBoard(board_id);
+  if (board != nullptr) {
+    return -1;
+  }
+  if (url == "debug/start") {
+    board->SetDebug(params);
+  } else if (url == "debug/stop") {
+    board->SetDebug(params);
+  } else if (url == "debug/info") {
+    std::list<std::shared_ptr<CommandLog>> logs;
+    board->GetDebugLog(params, logs);
+  }
   return 0;
 }

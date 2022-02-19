@@ -12,6 +12,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/spot_parse.cpp"
 "src/scheduler_worker.cpp"
 "src/command_executor.cpp"
+"src/command_log.cpp"
 "src/spot_value_manager.cpp"
 )
 
@@ -36,4 +37,5 @@ xlib::template
 xlib::transfer
 xlib::utils
 absl::strings
+absl::time
 )

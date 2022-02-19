@@ -29,7 +29,6 @@ class Command : public ICommand {
   uint64_t last_collect_timestamp_;
   std::vector<std::shared_ptr<Spot>> spots_;
 
-  /**************自监控及调试信息*****************/
-  uint32_t collect_total_;
-  uint32_t collect_success_;
+  bool skiped = false;   //忽略此命令的执行
+  bool inDebug = false;  //此命令是否处于调试状态
 };

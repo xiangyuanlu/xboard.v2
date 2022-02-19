@@ -62,7 +62,7 @@ int getExpectLen(string pro, int code, uint32_t begin_registry, uint32_t end_reg
 bool ModbusCommandBuilder::parseCommand(int addr, std::shared_ptr<Board> board,
                                         std::shared_ptr<BoardTemplate> boardTpl) {
   std::string protocol = board->board_info_->protocol;
-  std::list<std::shared_ptr<ICommand>> &commands = board->read_commands_;
+  std::vector<std::shared_ptr<ICommand>> &commands = board->read_commands_;
   const std::vector<std::vector<std::string>> &cmds = boardTpl->command_;
 
   int cmdID = 0;

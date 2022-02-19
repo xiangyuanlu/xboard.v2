@@ -10,6 +10,7 @@
 #include "board_info.h"
 #include "calc/calc_engine.h"
 #include "command.h"
+#include "command_log.h"
 #include "error_code.h"
 using drivers::foundation::cal::CalcEngine;
 class Board {
@@ -26,15 +27,31 @@ class Board {
   std::shared_ptr<CalcEngine> calcExpr;
   std::shared_ptr<CalcEngine> calcLua;
 
-  std::list<std::shared_ptr<ICommand>> read_commands_;
+  std::vector<std::shared_ptr<ICommand>> read_commands_;
 
   std::mutex mtxWrCmd_;
+  std::mutex mtxDebug_;
+
+  uint32_t debugBeginTime_;
+  std::list<std::shared_ptr<CommandLog>> debugLogs_;
   //每个线程完成一次采集后，去检查write_commands_，有没有新的控制指令去执行
   std::list<std::shared_ptr<ICommand>> write_commands_;
   std::pair<int, std::string> AddTransFunc(const std::string& funcTxt);
   void CompileFunc();
 
   double GetSpotValue(int idx);
+
+  /**
+   * @brief 设置要调试的命令
+   *
+   * @param 以","分割的命令
+   * @return int
+   */
+  int SetDebug(const std::string& cmdsDebug);
+
+  int GetDebugLog(const std::string& debugId, std::list<std::shared_ptr<CommandLog>>& logs);
+  int AddDebugLog(std::shared_ptr<CommandLog> log);
+
   int Control(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value);
   bool Deleted = false;  //标识设备是否被删除，Worker检测到此标识，就退出此Board的采集
 };

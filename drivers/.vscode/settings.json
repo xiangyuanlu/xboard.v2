@@ -64,7 +64,8 @@
         "unordered_set": "cpp",
         "*.inc": "cpp",
         "shared_mutex": "cpp",
-        "any": "cpp"
+        "any": "cpp",
+        "iomanip": "cpp"
     },
     "C_Cpp.clang_format_style": "{BasedOnStyle: Google,ColumnLimit: 120}"
 }

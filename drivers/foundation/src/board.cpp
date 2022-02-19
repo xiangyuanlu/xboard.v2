@@ -1,8 +1,10 @@
 #include "board.h"
 
+#include <absl/strings/numbers.h>
 #include <absl/strings/str_replace.h>
 #include <absl/strings/str_split.h>
 
+#include <set>
 #include <string_view>
 #include <vector>
 
@@ -82,4 +84,95 @@ int Board::Control(const std::string& spot_id, const std::variant<int64_t, doubl
   }
 
   return -1;
+}
+
+int Board::SetDebug(const std::string& cmdsDebug) {
+  std::lock_guard<std::mutex> lock(mtxDebug_);
+  debugBeginTime_ = std::time(nullptr);
+  std::vector<std::string> cmdList = absl::StrSplit(cmdsDebug, absl::ByAnyChar(",，"), absl::SkipEmpty());
+
+  std::set<int> cmdDebugSet;
+  for (auto& cmdTxt : cmdList) {
+    int cmdIdx;
+    if (absl::SimpleAtoi(cmdTxt, &cmdIdx)) {
+      cmdDebugSet.insert(cmdIdx);
+    }
+  }
+
+  bool inDebug = false;
+
+  for (int i = 0; i < read_commands_.size(); ++i) {
+    auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
+    if (cmd != nullptr) {
+      cmd->inDebug = false;
+      cmd->skiped = false;
+
+      if (auto cmdIdx = cmdDebugSet.find(i); cmdIdx != cmdDebugSet.end()) {
+        cmd->inDebug = true;
+        inDebug = true;
+      }
+    }
+  }
+
+  if (inDebug) {  //板卡处于调试状态，将不是处于调试状态下的命令全部跳过不执行
+    for (int i = 0; i < read_commands_.size(); ++i) {
+      auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
+      if (cmd != nullptr) {
+        if (cmd->inDebug == false) {
+          cmd->skiped = true;
+        }
+      }
+    }
+  }
+
+  return 0;
+}
+
+int Board::GetDebugLog(const std::string& debugId, std::list<std::shared_ptr<CommandLog>>& logs) {
+  std::lock_guard<std::mutex> lock(mtxDebug_);
+  debugBeginTime_ = std::time(nullptr);
+  bool inDebug = false;
+  for (int i = 0; i < read_commands_.size(); ++i) {
+    auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
+    if (cmd != nullptr) {
+      if (cmd->inDebug) {
+        inDebug = true;
+        break;
+      }
+    }
+  }
+
+  if (inDebug == false) {
+    for (int i = 0; i < read_commands_.size(); ++i) {
+      auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
+      if (cmd != nullptr) {
+        cmd->inDebug = true;
+        cmd->skiped = false;
+      }
+    }
+  }
+
+  std::list<std::shared_ptr<CommandLog>> logList;
+  logs.swap(debugLogs_);
+
+  return 0;
+}
+int Board::AddDebugLog(std::shared_ptr<CommandLog> log) {
+  uint32_t now = std::time(nullptr);
+  std::lock_guard<std::mutex> lock(mtxDebug_);
+  if ((now - debugBeginTime_ > 15) || (debugBeginTime_ - now > 15)) {  //主动停止调试日志
+    for (int i = 0; i < read_commands_.size(); ++i) {
+      auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
+      if (cmd != nullptr) {
+        cmd->inDebug = false;
+        cmd->skiped = false;
+      }
+    }
+  } else {
+    if (debugLogs_.size() > 100) {
+      debugLogs_.pop_front();
+    }
+    debugLogs_.push_back(log);
+  }
+  return 0;
 }
