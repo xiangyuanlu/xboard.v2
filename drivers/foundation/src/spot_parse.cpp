@@ -58,20 +58,18 @@ bool BinarySpotParser::Parse(const unsigned char *data, size_t t, std::variant<i
       return true;
     }
   } else if (encode_ != nullptr) {
-    if (Transfunc(result)) {
-      if (coefficient_ != 1) {
-        switch (result.index()) {
-          case 0: {
-            double rV = std::get<0>(result) * coefficient_;
-            result = rV;
-          } break;
-          case 1: {
-            double rV = std::get<1>(result) * coefficient_;
-            result = rV;
-          } break;
-        }
+    if (Transfunc(result) == false) return false;
+    if (coefficient_ != 1) {
+      switch (result.index()) {
+        case 0: {
+          double rV = std::get<0>(result) * coefficient_;
+          result = rV;
+        } break;
+        case 1: {
+          double rV = std::get<1>(result) * coefficient_;
+          result = rV;
+        } break;
       }
-      return true;
     }
     if (encode_(result, codecparam, (uint8_t *)data) != 0) return false;
 

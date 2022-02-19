@@ -54,6 +54,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     auto& spotList = command.spots_;
     std::variant<int64_t, double, std::string> result;
     for (auto spot : spotList) {
+      if (spot->spot_type == XbrotherSpotType::SControl) continue;
       unsigned char* buffer = command.response_->buf.data();
       int size = command.response_->buf.size();
       if (spot->spot_parser_->Parse(buffer, size, result)) {
@@ -84,8 +85,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
         valList.emplace_back(spot->resource_id, valTxt, XbrotherStatus::Normal, std::time(nullptr));
       }
     }
-
-    SpotValueManager::Instance().AddValue(valList);
+    if (valList.size() > 0) SpotValueManager::Instance().AddValue(valList);
   }
 
   if (cmdLog != nullptr) {
@@ -93,14 +93,17 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   }
   // 命令采集间隔
   int cmdInterval = board->board_info_->limit_interval;
-  if (cmdInterval > 0) {
-    //当有写指令的时候，不应该再延时一个采集周期(可能>5秒)了，会影响写指令的实时性
-    //可能有些设备命令间隔太小会出问题，还是给个20ms的延时
-    if (board->write_commands_.size() < 1) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
-    } else {
-      std::this_thread::sleep_for(std::chrono::milliseconds(std::min(20, cmdInterval)));
+
+  while (cmdInterval > 100) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    cmdInterval -= 100;
+    if (board->write_commands_.size() > 0) {
+      cmdInterval = 0;
+      break;
     }
+  }
+  if (cmdInterval > 0) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
   }
 
   return 0;

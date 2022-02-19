@@ -3,13 +3,26 @@
 #include <absl/time/clock.h>
 #include <absl/time/time.h>
 #include <command_log.h>
+
 CommandLog::CommandLog(int id) : id_(id) {}
 
 int CommandLog::LogRequest(const char* buffer, int size) {
   std::string pkgTxt = absl::FormatCivilTime(absl::ToCivilSecond(absl::Now(), absl::LocalTimeZone()));
   pkgTxt += " send: ";
   for (int i = 0; i < size; i++) {
-    absl::StrAppendFormat(&pkgTxt, "%x", buffer[i]);
+    int hi = buffer[i] >> 4;
+    if (hi < 10) {
+      pkgTxt += (char)('0' + hi);
+    } else {
+      pkgTxt += (char)('A' + (hi - 10));
+    }
+
+    int lo = buffer[i] & 0x0f;
+    if (lo < 10) {
+      pkgTxt += (char)('0' + lo);
+    } else {
+      pkgTxt += (char)('A' + (lo - 10));
+    }
   }
   logPacket_.push_back(std::move(pkgTxt));
 
@@ -19,7 +32,19 @@ int CommandLog::LogResponse(const char* buffer, int size) {
   std::string pkgTxt = absl::FormatCivilTime(absl::ToCivilSecond(absl::Now(), absl::LocalTimeZone()));
   pkgTxt += " recv: ";
   for (int i = 0; i < size; i++) {
-    absl::StrAppendFormat(&pkgTxt, "%x", buffer[i]);
+    int hi = buffer[i] >> 4;
+    if (hi < 10) {
+      pkgTxt += (char)('0' + hi);
+    } else {
+      pkgTxt += (char)('A' + (hi - 10));
+    }
+
+    int lo = buffer[i] & 0x0f;
+    if (lo < 10) {
+      pkgTxt += (char)('0' + lo);
+    } else {
+      pkgTxt += (char)('A' + (lo - 10));
+    }
   }
   logPacket_.push_back(std::move(pkgTxt));
 

@@ -25,9 +25,11 @@ std::shared_ptr<ICommand> ModbusCommand::Clone(std::variant<int64_t, double, std
   //请求包
   auto req = std::dynamic_pointer_cast<ModbusRequestPacket>(request_);
   auto resp = std::dynamic_pointer_cast<ModbusResponsePacket>(response_);
-  std::shared_ptr<ModbusCommand> cmd =
-      std::make_shared<ModbusCommand>(req->mode_, req->protocol_, req->addr_, req->code_, req->regBegin_, req->regNum_);
+  std::shared_ptr<ModbusCommand> cmd = std::make_shared<ModbusCommand>(
+      ModbusMode::kModbusWrite, req->protocol_, req->addr_, req->code_, req->regBegin_, req->regNum_);
   //生成要写入的参数
+
+  cmd->board_ = this->board_;
   int bitNum = resp->GetRegisterBitNum();
   int byteNum = (bitNum + 7) / 8;
 
@@ -51,8 +53,9 @@ std::shared_ptr<ICommand> ModbusCommand::Clone(std::variant<int64_t, double, std
       }
     }
 
-    if (spots_[0]->spot_parser_->Parse((uint8_t*)args.data(), byteNum, val) == 0) {
-      req->args = args;
+    if (spots_[0]->spot_parser_->Parse((uint8_t*)args.data(), byteNum, val)) {
+      auto reqNew = std::dynamic_pointer_cast<ModbusRequestPacket>(cmd->request_);
+      reqNew->args = std::move(args);
       return cmd;
     }
   }

@@ -66,7 +66,6 @@ MODBUS_EXPORT int GetConfigUI(const std::string &protocol, std::string &params) 
 // 实时测点，支持获取一批测点的实时采集值
 MODBUS_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
   SpotValueManager::Instance().GetValue(ids, values);
-
   return 0;
 }
 
@@ -80,9 +79,6 @@ MODBUS_EXPORT int Control(const std::string &board_id, const std::string &spot_i
 
   return brd->Control(spot_id, value);
 }
-
-// 告警设置，对于下层支持告警的确认，受理才需要此接口,GUID\确认或受理，平台定义通用json格式
-// int SetAlarm(std::string json) TODO
 
 MODBUS_EXPORT int StartBoardCollect(const std::vector<std::string> &board_ids) {
   for (auto board_id : board_ids) {
@@ -120,6 +116,9 @@ MODBUS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &ur
   } else if (url == "debug/info") {
     std::list<std::shared_ptr<CommandLog>> logs;
     board->GetDebugLog(params, logs);
+  } else if (url == "capture/start") {
+  } else if (url == "capture/stop") {
+  } else if (url == "capture/status") {
   }
   return 0;
 }

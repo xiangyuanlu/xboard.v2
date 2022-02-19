@@ -40,7 +40,7 @@ int main() {
         BrdInfo.is_template_board = true;
         BrdInfo.is_collect = true;
 
-        BrdInfo.limit_interval = 1000;  //采集间隔
+        BrdInfo.limit_interval = 10000;  //采集间隔
 
         BrdInfo.board_type = "2_5_1_725_1_3_1";
         BrdInfo.transfer_param = "transfer=TcpTransfer;ip=192.168.33.148;port=21000;timeout=2000";
@@ -57,14 +57,22 @@ int main() {
 
   std::vector<std::string> ids = {"0_1_2_71_0"};
   std::vector<SpotValue> valList;
+
+  auto Control =
+      reinterpret_cast<int (*)(const std::string &, const std::string &,
+                               const std::variant<int64_t, double, std::string> &)>(dlsym(handle, "Control"));
   for (;;) {
-    std::this_thread::sleep_for(std::chrono::seconds(2));
+    std::this_thread::sleep_for(std::chrono::seconds(1));
 
     if (GetAgentValue != nullptr) {
       GetAgentValue(ids, valList);
       if (valList.size() > 0) {
         std::cout << valList[0].value << std::endl;
       }
+    }
+
+    if (Control != nullptr) {
+      Control("0_1", "0_1_3_1_0", "12.3");
     }
     std::cout << "alive" << std::endl;
   }
