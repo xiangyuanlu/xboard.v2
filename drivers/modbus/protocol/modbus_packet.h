@@ -44,6 +44,7 @@ class ModbusRequestPacket : public PacketBase {
   bool Merge(uint regBegin, uint regEnd);
 
  private:
+  static uint8_t HexMap[];
   ModbusType type_;
   std::string protocol_;
   uint32_t addr_;      //地址
