@@ -1,3 +1,0 @@
-greeter_async_server.cc:    CallData(Greeter::AsyncService* service, ServerCompletionQueue* cq)
-greeter_async_server.cc:    Greeter::AsyncService* service_;
-greeter_async_server.cc:  Greeter::AsyncService service_;
