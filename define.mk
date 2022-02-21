@@ -1,14 +1,14 @@
 #--------------------------目录选项--------------------------#
 # 编译源码根目录
-MAINPTH					= /home/daiwei/cpp/xboard
+MAINPTH					= /home/xbrother/xboard.v2
 
 
 #--------------------------编译选项--------------------------#
 #交叉工具链目录，比如/home/daiwei/gcc_arm-linux-gnueabihf/bin/
-CROSSPATH				=
+CROSSPATH				= /usr/local/sdk-xbm/bin/
 
 #工具链名称前缀，比如arm-linux-gnueabihf-
-CROSSPREFIX				=
+CROSSPREFIX				= arm-xbrother-linux-gnueabi-
 
 #CC编译器
 CC      				= $(CROSSPATH)$(CROSSPREFIX)gcc
@@ -29,7 +29,7 @@ LD						= $(CROSSPATH)$(CROSSPREFIX)g++
 LDFLAGS 				=
 
 #AR静态打包
-AR						= $((CROSSPATH)$(CROSSPREFIX)ar
+AR						= $(CROSSPATH)$(CROSSPREFIX)ar
 
 #默认静态打包参数
 ARFLAGS 				= crs
@@ -46,19 +46,16 @@ STRIP					= @echo
 PROTOC					= protoc
 
 #protoc目录
-PROTOCPATH				= third_party/grpc/cmake/build/third_party/protobuf
+PROTOCPATH				= third_party/grpc/cmake/tools/third_party/protobuf
 
 #grpc的c++插件
 GRPC_CPP_PLUGIN 		= grpc_cpp_plugin
 
 #grpc的c++插件目录
-GRPC_CPP_PLUGIN_PATH	= third_party/grpc/cmake/build
+GRPC_CPP_PLUGIN_PATH	= third_party/grpc/cmake/tools
 
 
 #--------------------------跨平台选项--------------------------#
-# cmake工具链文件，支持arm、armv5、armv7l，兼容三方库或子目录用cmake编译
-TOOLCHAINFILE =
-
 # 是否启用grpc库及grpc应用
 ENABLEGRPC =
 
@@ -67,6 +64,9 @@ ENABLELIBGO =
 
 # 是否启用tcmalloc库
 ENABLETCMALLOC =
+
+# Sqlite跨平台选项
+SQLITEHOST =
 
 ifeq ($(ARCH), x86)
 	CFLAGS += -DGRPC
@@ -77,20 +77,20 @@ ifeq ($(ARCH), x86)
 	ENABLELIBGO = disable
 	ENABLETCMALLOC = enable
 else ifeq ($(ARCH), arm)
-	TOOLCHAINFILE = $(MAINPTH)/arm_linux_setup.cmake
 	ENABLEGRPC = disable
 	ENABLELIBGO = disable
 	ENABLETCMALLOC = disable
+	SQLITEHOST = arm-linux
 else ifeq ($(ARCH), armv5)
-	TOOLCHAINFILE = $(MAINPTH)/armv5_linux_setup.cmake
 	ENABLEGRPC = disable
 	ENABLELIBGO = disable
 	ENABLETCMALLOC = disable
+	SQLITEHOST = arm-linux
 else ifeq ($(ARCH), armv7l)
-	TOOLCHAINFILE = $(MAINPTH)/armv7l_linux_setup.cmake
 	ENABLEGRPC = disable
 	ENABLELIBGO = disable
 	ENABLETCMALLOC = disable
+	SQLITEHOST = arm-linux
 endif
 
 

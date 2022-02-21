@@ -1,10 +1,10 @@
-CC=gcc
-CXX=g++
+CC=/usr/local/sdk-xbm/bin/arm-xbrother-linux-gnueabi-gcc
+CXX=/usr/local/sdk-xbm/bin/arm-xbrother-linux-gnueabi-g++
 PLATFORM=OS_LINUX
-PLATFORM_LDFLAGS=-pthread -L/home/xbrother/Development/integrator/xboard.v2/third_party/handy
+PLATFORM_LDFLAGS=-pthread -L/home/xbrother/xboard.v2/third_party/handy
 PLATFORM_LIBS= -lssl -lcrypto
-PLATFORM_CCFLAGS=  -pthread -DOS_LINUX -DLITTLE_ENDIAN=1 -std=c++11 -I/home/xbrother/Development/integrator/xboard.v2/third_party/handy
-PLATFORM_CXXFLAGS=  -pthread -DOS_LINUX -DLITTLE_ENDIAN=1 -std=c++11 -I/home/xbrother/Development/integrator/xboard.v2/third_party/handy
+PLATFORM_CCFLAGS=  -pthread -DOS_LINUX -DLITTLE_ENDIAN=255 -std=c++11 -I/home/xbrother/xboard.v2/third_party/handy
+PLATFORM_CXXFLAGS=  -pthread -DOS_LINUX -DLITTLE_ENDIAN=255 -std=c++11 -I/home/xbrother/xboard.v2/third_party/handy
 PLATFORM_SHARED_CFLAGS=-fPIC
 PLATFORM_SHARED_EXT=so
 PLATFORM_SHARED_LDFLAGS=-shared -Wl,-soname -Wl,
