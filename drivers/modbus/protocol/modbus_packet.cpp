@@ -25,25 +25,39 @@ int ModbusRequestPacket::pack() {
     case ModbusType::kModbusASCII: {
       if (mode_ == ModbusMode::kModbusWrite) {
         int argLen = args.size();
-        buf.resize(1 + (5 + argLen) * 2 + 2);
-        buf[0] = addr_;
-        buf[1] = code_ & 0xff;
-        buf[2] = (regBegin_ >> 8) & 0xff;
-        buf[3] = (regBegin_ >> 0) & 0xff;
-
-        for (int i = 0; i < args.size(); i++) {
-          buf[4 + i] = args[i];
+        int payloadLen = argLen + 4;
+        if (regNum_ > 1) {
+          payloadLen += 3;
         }
+        buf.resize(1 + payloadLen * 2 + 2 + 2);
+
+        buf[1] = addr_;
+        buf[2] = code_ & 0xff;
+        buf[3] = (regBegin_ >> 8) & 0xff;
+        buf[4] = (regBegin_ >> 0) & 0xff;
+        if (regNum_ > 1) {
+          buf[5] = (regNum_ >> 8) & 0xff;
+          buf[6] = (regNum_ >> 0) & 0xff;
+          buf[7] = args.size();
+          for (int i = 0; i < args.size(); i++) {
+            buf[8 + i] = args[i];
+          }
+        } else {
+          for (int i = 0; i < args.size(); i++) {
+            buf[5 + i] = args[i];
+          }
+        }
+
         std::vector<uint8_t> crc;
-        check_(buf.data(), 4 + argLen, false, crc);
-        buf[4 + argLen] = crc[0];
+        check_(buf.data(), payloadLen, false, crc);
+        buf[payloadLen + 1] = crc[0];
 
-        buf[1 + (5 + argLen) * 2 + 1] = 0x0a;
-        buf[1 + (5 + argLen) * 2] = 0x0d;
+        buf[buf.size() - 1] = 0x0a;
+        buf[buf.size() - 2] = 0x0d;
 
-        for (int i = 4 + argLen; i >= 0; i--) {
-          buf[14 - (6 - i) * 2] = HexMap[buf[i] & 0x0f];
-          buf[13 - (6 - i) * 2] = HexMap[(buf[i] >> 8) & 0x0f];
+        for (int i = payloadLen + 1; i >= 0; i--) {
+          buf[payloadLen * 2 + 2] = HexMap[buf[i] & 0x0f];
+          buf[payloadLen * 2 + 1] = HexMap[(buf[i] >> 4) & 0x0f];
         }
         buf[0] = ':';
       } else {
@@ -63,7 +77,7 @@ int ModbusRequestPacket::pack() {
         buf[15] = 0x0d;
         for (int i = 6; i >= 0; i--) {
           buf[14 - (6 - i) * 2] = HexMap[buf[i] & 0x0f];
-          buf[13 - (6 - i) * 2] = HexMap[(buf[i] >> 8) & 0x0f];
+          buf[13 - (6 - i) * 2] = HexMap[(buf[i] >> 4) & 0x0f];
         }
         buf[0] = ':';
       }
@@ -72,6 +86,21 @@ int ModbusRequestPacket::pack() {
     case ModbusType::kModbusTCP: {
       if (mode_ == ModbusMode::kModbusWrite) {
       } else {
+        buf.resize(12);
+        buf[0] = 0;  //可以任意
+        buf[1] = 0;
+        buf[2] = 0;  //必须为 0000,代表 Modbus协议
+        buf[3] = 0;
+
+        buf[4] = 0;
+        buf[5] = 6;  //固定是6
+
+        buf[6] = addr_;
+        buf[7] = code_ & 0xff;
+        buf[8] = (regBegin_ >> 8) & 0xff;
+        buf[9] = (regBegin_ >> 0) & 0xff;
+        buf[10] = ((regNum_ > 1) >> 8) & 0xff;
+        buf[11] = ((regNum_ > 1) >> 0) & 0xff;
       }
     } break;
     case ModbusType::kModbusRTU_PDU: {
@@ -192,6 +221,11 @@ int ModbusResponsePacket::unpack() {
     case ModbusType::kModbusTCP: {
       int size = buf.size();
       if (size > headerSize_) {
+        uint16_t payloadLen = (buf[4] << 8) | buf[5];
+
+        if (payloadLen + 6 >= size) {
+          return size;
+        }
       }
     } break;
     case ModbusType::kModbusASCII: {
@@ -206,22 +240,29 @@ int ModbusResponsePacket::unpack() {
             if (hi >= '0' && hi <= '9') {
               hi = hi - '0';
             } else if (hi >= 'A' && hi <= 'F') {
-              hi = hi - 'A';
+              hi = hi - 'A' + 10;
             } else if (hi >= 'a' && hi <= 'f') {
-              hi = hi - 'a';
+              hi = hi - 'a' + 10;
             }
             uint8_t lo = buf[2 + i * 2];
             if (lo >= '0' && lo <= '9') {
               lo = lo - '0';
             } else if (lo >= 'A' && lo <= 'F') {
-              lo = lo - 'A';
+              lo = lo - 'A' + 10;
             } else if (lo >= 'a' && lo <= 'f') {
-              lo = lo - 'a';
+              lo = lo - 'a' + 10;
             }
 
-            buf[i] = (hi << 8) | lo;
+            buf[i] = (hi << 4) | lo;
           }
-          return len;
+          // crc
+          std::vector<uint8_t> lrcVec;
+          check_(buf.data(), len - 1, false, lrcVec);
+
+          if (lrcVec[0] == buf[len - 1]) {
+            return len;
+          }
+          return -len;
         }
       }
     } break;
