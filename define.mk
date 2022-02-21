@@ -119,6 +119,7 @@ OBJS += $(patsubst %.cpp, %.o, $(wildcard *.cpp))
 #--------------------------目录选项--------------------------#
 # 深度为1的子目录定义
 SUBDIRS := $(shell find . -maxdepth 1 -type d)
-SUBDIRS := $(basename $(patsubst ./%, %, $(SUBDIRS)))
+SUBDIRS := $(patsubst .%, %, $(SUBDIRS))
+SUBDIRS := $(patsubst /%, %, $(SUBDIRS))
 OTHERDIRS = $(filter-out $(PRICOMPILEDIRS) $(EXCLUDEDIRS), $(SUBDIRS))
 

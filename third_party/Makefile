@@ -12,7 +12,7 @@ INC = -I$(MAINPATH)
 
 # 优先编译和排除子目录，优先编译子目录会优先编译，排除子目录不编译
 PRICOMPILEDIRS = 
-EXCLUDEDIRS = OpenXLSX ThreadPool cmdline libgonet spdlog xpack
+EXCLUDEDIRS = cmdline libgonet ThreadPool spdlog xpack abseil-cpp lua-5.3.6 OpenXLSX-0.3.3 snmp++-3.4.8 sol2-3.2.2 tinyexpr-0.1.0 openssl-1.1.1k
 
 # 二进制目标结果及依赖
 BIN = 

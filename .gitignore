@@ -46,3 +46,4 @@ xboard.v2
 
 # Directory
 drivers/build/*
+*.err
