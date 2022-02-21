@@ -1,5 +1,7 @@
 #include "modbus_packet.h"
 
+uint8_t ModbusRequestPacket::HexMap[] = {'0', '1', '2', '3', '4', '5', '6', '7',
+                                         '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
 ModbusRequestPacket::ModbusRequestPacket(ModbusMode mode, const std::string& protocol, int addr, int code, int regBegin,
                                          int regNum)
     : mode_(mode), addr_(addr), code_(code), regBegin_(regBegin), regNum_(regNum), protocol_(protocol) {
@@ -21,41 +23,74 @@ ModbusRequestPacket::ModbusRequestPacket(ModbusMode mode, const std::string& pro
 int ModbusRequestPacket::pack() {
   switch (type_) {
     case ModbusType::kModbusASCII: {
-      buf.resize(1 + 7 * 2 + 2);  //=17 header 0x3A ':'+ data (7*2) +tail (0x0d 0x0a)
-      buf[0] = addr_;
-      buf[1] = code_ & 0xff;
-      buf[2] = (regBegin_ >> 8) & 0xff;
-      buf[3] = (regBegin_ >> 0) & 0xff;
-      buf[4] = ((regNum_ > 1) >> 8) & 0xff;
-      buf[5] = ((regNum_ > 1) >> 0) & 0xff;
+      if (mode_ == ModbusMode::kModbusWrite) {
+        int argLen = args.size();
+        buf.resize(1 + (5 + argLen) * 2 + 2);
+        buf[0] = addr_;
+        buf[1] = code_ & 0xff;
+        buf[2] = (regBegin_ >> 8) & 0xff;
+        buf[3] = (regBegin_ >> 0) & 0xff;
 
-      std::vector<uint8_t> crc;
-      check_(buf.data(), 6, true, crc);
-      buf[6] = crc[0];
+        for (int i = 0; i < args.size(); i++) {
+          buf[4 + i] = args[i];
+        }
+        std::vector<uint8_t> crc;
+        check_(buf.data(), 4 + argLen, false, crc);
+        buf[4 + argLen] = crc[0];
 
-      buf[16] = 0x0a;
-      buf[15] = 0x0d;
-      for (int i = 6; i >= 0; i--) {
-        buf[14 - (6 - i) * 2] = '0' + (buf[i] & 0x0f);
-        buf[13 - (6 - i) * 2] = '0' + ((buf[i] >> 8) & 0x0f);
+        buf[1 + (5 + argLen) * 2 + 1] = 0x0a;
+        buf[1 + (5 + argLen) * 2] = 0x0d;
+
+        for (int i = 4 + argLen; i >= 0; i--) {
+          buf[14 - (6 - i) * 2] = HexMap[buf[i] & 0x0f];
+          buf[13 - (6 - i) * 2] = HexMap[(buf[i] >> 8) & 0x0f];
+        }
+        buf[0] = ':';
+      } else {
+        buf.resize(1 + 7 * 2 + 2);  //=17 header 0x3A ':'+ data (7*2) +tail (0x0d 0x0a)
+        buf[0] = addr_;
+        buf[1] = code_ & 0xff;
+        buf[2] = (regBegin_ >> 8) & 0xff;
+        buf[3] = (regBegin_ >> 0) & 0xff;
+        buf[4] = ((regNum_ > 1) >> 8) & 0xff;
+        buf[5] = ((regNum_ > 1) >> 0) & 0xff;
+
+        std::vector<uint8_t> crc;
+        check_(buf.data(), 6, false, crc);
+        buf[6] = crc[0];
+
+        buf[16] = 0x0a;
+        buf[15] = 0x0d;
+        for (int i = 6; i >= 0; i--) {
+          buf[14 - (6 - i) * 2] = HexMap[buf[i] & 0x0f];
+          buf[13 - (6 - i) * 2] = HexMap[(buf[i] >> 8) & 0x0f];
+        }
+        buf[0] = ':';
       }
-      buf[0] = ':';
+
     } break;
     case ModbusType::kModbusTCP: {
+      if (mode_ == ModbusMode::kModbusWrite) {
+      } else {
+      }
     } break;
     case ModbusType::kModbusRTU_PDU: {
-      buf.resize(8);
-      buf[0] = addr_;
-      buf[1] = code_ & 0xff;
-      buf[2] = (regBegin_ >> 8) & 0xff;
-      buf[3] = (regBegin_ >> 0) & 0xff;
-      buf[4] = ((regNum_ > 1) >> 8) & 0xff;
-      buf[5] = ((regNum_ > 1) >> 0) & 0xff;
+      if (mode_ == ModbusMode::kModbusWrite) {
+      } else {
+        buf.resize(8);
+        buf[0] = addr_;
+        buf[1] = code_ & 0xff;
+        buf[2] = (regBegin_ >> 8) & 0xff;
+        buf[3] = (regBegin_ >> 0) & 0xff;
+        buf[4] = ((regNum_ > 1) >> 8) & 0xff;
+        buf[5] = ((regNum_ > 1) >> 0) & 0xff;
 
-      std::vector<uint8_t> crc;
-      check_(buf.data(), 6, false, crc);
-      buf[6] = crc[0];
-      buf[7] = crc[1];
+        std::vector<uint8_t> crc;
+        check_(buf.data(), 6, false, crc);
+        buf[6] = crc[0];
+        buf[7] = crc[1];
+      }
+
     } break;
     default: {
       if (mode_ == ModbusMode::kModbusWrite) {  //写模式
@@ -155,6 +190,35 @@ int ModbusResponsePacket::unpack() {
       }
     } break;
     case ModbusType::kModbusASCII: {
+      int size = buf.size();
+      if (size > 2) {
+        if ((buf[size - 1] == 0x0a) && (buf[size - 2] == 0x0d)) {
+          //重新解析成16进制格式
+
+          int len = (size - 3) / 2;
+          for (int i = 0; i < len; i++) {
+            uint8_t hi = buf[1 + i * 2];
+            if (hi >= '0' && hi <= '9') {
+              hi = hi - '0';
+            } else if (hi >= 'A' && hi <= 'F') {
+              hi = hi - 'A';
+            } else if (hi >= 'a' && hi <= 'f') {
+              hi = hi - 'a';
+            }
+            uint8_t lo = buf[2 + i * 2];
+            if (lo >= '0' && lo <= '9') {
+              lo = lo - '0';
+            } else if (lo >= 'A' && lo <= 'F') {
+              lo = lo - 'A';
+            } else if (lo >= 'a' && lo <= 'f') {
+              lo = lo - 'a';
+            }
+
+            buf[i] = (hi << 8) | lo;
+          }
+          return len;
+        }
+      }
     } break;
   }
 
