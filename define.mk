@@ -1,42 +1,122 @@
-# 编译选项
-CROSS					= 
-CC      				= $(CROSS)g++
-CXX     				= $(CROSS)g++
-CFLAGS  				= -std=c++17 -Wall
+#--------------------------目录选项--------------------------#
+# 编译源码根目录
+MAINPTH					= /home/daiwei/cpp/xboard
 
-LD						= $(CROSS)g++
-LDFLAGS 				= 
 
-AR						= $(CROSS)ar
+#--------------------------编译选项--------------------------#
+#交叉工具链目录，比如/home/daiwei/gcc_arm-linux-gnueabihf/bin/
+CROSSPATH				=
+
+#工具链名称前缀，比如arm-linux-gnueabihf-
+CROSSPREFIX				=
+
+#CC编译器
+CC      				= $(CROSSPATH)$(CROSSPREFIX)gcc
+
+#CXX编译器
+CXX     				= $(CROSSPATH)$(CROSSPREFIX)g++
+
+#默认CC编译参数
+CFLAGS  				= -fPIC -Wall
+
+#默认CXX编译参数
+CXXFLAGS  				= -std=c++17 -fPIC -Wall
+
+#二进制链接器
+LD						= $(CROSSPATH)$(CROSSPREFIX)g++
+
+#二进制链接参数
+LDFLAGS 				=
+
+#AR静态打包
+AR						= $((CROSSPATH)$(CROSSPREFIX)ar
+
+#默认静态打包参数
 ARFLAGS 				= crs
 
+#默认动态打包参数
 SHFLAGS					= -fPIC -shared
 
-# proto选项
+#Strip工具
+STRIP					= @echo
+
+
+#--------------------------proto选项--------------------------#
+#protoc编译器
 PROTOC					= protoc
+
+#protoc目录
 PROTOCPATH				= third_party/grpc/cmake/build/third_party/protobuf
+
+#grpc的c++插件
 GRPC_CPP_PLUGIN 		= grpc_cpp_plugin
+
+#grpc的c++插件目录
 GRPC_CPP_PLUGIN_PATH	= third_party/grpc/cmake/build
 
-# 跨平台选项
-ifeq ($(ARCH), X86)
-	CFLAGS += -DLIBGO
+
+#--------------------------跨平台选项--------------------------#
+# cmake工具链文件，支持arm、armv5、armv7l，兼容三方库或子目录用cmake编译
+TOOLCHAINFILE =
+
+# 是否启用grpc库及grpc应用
+ENABLEGRPC =
+
+# 是否启用libgo库
+ENABLELIBGO =
+
+# 是否启用tcmalloc库
+ENABLETCMALLOC =
+
+ifeq ($(ARCH), x86)
+	CFLAGS += -DGRPC
+	CXXFLAGS += -DGRPC
+	ENABLEGRPC = enable
+	#CFLAGS += -DLIBGO
+	#CXXFLAGS += -DLIBGO
+	ENABLELIBGO = disable
+	ENABLETCMALLOC = enable
+else ifeq ($(ARCH), arm)
+	TOOLCHAINFILE = $(MAINPTH)/arm_linux_setup.cmake
+	ENABLEGRPC = disable
+	ENABLELIBGO = disable
+	ENABLETCMALLOC = disable
+else ifeq ($(ARCH), armv5)
+	TOOLCHAINFILE = $(MAINPTH)/armv5_linux_setup.cmake
+	ENABLEGRPC = disable
+	ENABLELIBGO = disable
+	ENABLETCMALLOC = disable
+else ifeq ($(ARCH), armv7l)
+	TOOLCHAINFILE = $(MAINPTH)/armv7l_linux_setup.cmake
+	ENABLEGRPC = disable
+	ENABLELIBGO = disable
+	ENABLETCMALLOC = disable
 endif
 
-# 输出版本选项
-ifeq ($(BUILD_TYPE), RELEASE)
-	CFLAGS += -O2
-else ifeq ($(BUILD_TYPE), TEST)
+
+#--------------------------输出版本选项--------------------------#
+# 输出版本支持release、test、debug
+ifeq ($(BUILD_TYPE), release)
+	CFLAGS += -Os
+	CXXFLAGS += -Os
+	STRIP = $(CROSSPATH)$(CROSSPREFIX)strip -s -R .comment -R .gnu.version --strip-unneeded
+else ifeq ($(BUILD_TYPE), test)
 	CFLAGS += -DTEST -g
+	CXXFLAGS += -DTEST -g
 else
 	CFLAGS += -g
+	CXXFLAGS += -g
 endif
 
+
+#--------------------------目标文件选项--------------------------#
 # 目录下所有目标文件, 比如.o文件
 OBJS = $(patsubst %.c, %.o, $(wildcard *.c))
 OBJS += $(patsubst %.cc, %.o, $(wildcard *.cc))
 OBJS += $(patsubst %.cpp, %.o, $(wildcard *.cpp))
 
+
+#--------------------------目录选项--------------------------#
 # 深度为1的子目录定义
 SUBDIRS := $(shell find . -maxdepth 1 -type d)
 SUBDIRS := $(basename $(patsubst ./%, %, $(SUBDIRS)))

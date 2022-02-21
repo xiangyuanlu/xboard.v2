@@ -30,7 +30,7 @@ DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/appmgr -lappmgr \
 				  -L$(MAINPATH)/pkg/error -lerror_pkg \
 				  -L$(MAINPATH)/pkg/util/log -llog_pkg
 
-ifeq ($(ARCH), X86)
+ifeq ($(ENABLELIBGO), enable)
 	DYNAMICLIB_LIBS += -L$(MAINPATH)/third_party/libgo/build -llibgo
 endif
 

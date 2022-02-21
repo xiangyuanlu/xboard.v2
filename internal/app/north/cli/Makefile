@@ -24,12 +24,18 @@ STATICLIB =
 STATICLIB_OBJS = 
 
 # 动态库目标结果及依赖
-DYNAMICLIB = libnorth_grpc_cli.so
-DYNAMICLIB_OBJS = $(OBJS)
-DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/pkg/util -lutil_internal_pkg \
-				  -L$(MAINPATH)/internal/pkg/proto/north -lnorth_proto_internal_pkg \
-				  -L$(MAINPATH)/pkg/error -lerror_pkg \
-				  -L$(MAINPATH)/pkg/util/log -llog_pkg
+DYNAMICLIB = 
+DYNAMICLIB_OBJS = 
+DYNAMICLIB_LIBS = 
+
+ifeq ($(ENABLEGRPC), enable)
+	DYNAMICLIB += libnorth_grpc_cli.so
+	DYNAMICLIB_OBJS += $(OBJS)
+	DYNAMICLIB_LIBS += -L$(MAINPATH)/internal/pkg/proto/north -lnorth_proto_internal_pkg \
+					   -L$(MAINPATH)/internal/pkg/util -lutil_internal_pkg \
+					   -L$(MAINPATH)/pkg/error -lerror_pkg \
+					   -L$(MAINPATH)/pkg/util/log -llog_pkg
+endif
 
 #-----------------------主要编译参数------------------------------#
 

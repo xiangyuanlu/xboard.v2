@@ -8,7 +8,8 @@ subdir:
 # 编译二进制
 ifneq ($(BIN),)
 $(BIN) : $(BIN_OBJS)
-	$(LD) -o $@ $^ $(BIN_LIBS)
+	$(LD) $(LDFLAGS) -o $@ $^ $(BIN_LIBS)
+	$(STRIP) $@
 endif
 
 # 编译静态库
@@ -19,18 +20,18 @@ endif
 
 # 编译动态库
 ifneq ($(DYNAMICLIB),)
-CFLAGS += -fPIC
 $(DYNAMICLIB) : $(DYNAMICLIB_OBJS)
-	$(CC) $(SHFLAGS) -o $@ $^ $(DYNAMICLIB_LIBS)
+	$(CXX) $(SHFLAGS) -o $@ $^ $(DYNAMICLIB_LIBS)
+	$(STRIP) $@
 endif
 
 # .o文件由相应.c .cc .cpp文件生成
 %.o: %.c
 	$(CC) -c $^ $(INC) $(CFLAGS)
 %.o: %.cc
-	$(CC) -c $^ $(INC) $(CFLAGS)
+	$(CXX) -c $^ $(INC) $(CXXFLAGS)
 %.o: %.cpp
-	$(CC) -c $^ $(INC) $(CFLAGS)
+	$(CXX) -c $^ $(INC) $(CXXFLAGS)
 
 # 生成pb源文件
 .PRECIOUS: %.grpc.pb.cc
@@ -43,7 +44,7 @@ endif
 
 # 删除目标和可执行文件
 clean : cleansubdir
-	rm -f $(OBJS) $(BIN) $(STATICLIB) $(DYNAMICLIB) *.pb.cc *.pb.h
+	rm -f $(OBJS) $(BIN) $(STATICLIB) $(DYNAMICLIB) *.o *.a *.so *.pb.cc *.pb.h
 
 # 遍历子目录执行make clean
 cleansubdir :

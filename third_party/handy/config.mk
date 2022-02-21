@@ -1,4 +1,4 @@
-CC=cc
+CC=gcc
 CXX=g++
 PLATFORM=OS_LINUX
 PLATFORM_LDFLAGS=-pthread -L/home/daiwei/cpp/xboard/third_party/handy

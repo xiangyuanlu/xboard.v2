@@ -1,0 +1,379 @@
+#include "internal/app/strategy/strategy_info_db_sqlite.h"
+
+#include "internal/pkg/config/sqliteconf.h"
+
+#include "pkg/util/log/log.h"
+#include "pkg/error/error_code.h"
+
+namespace xbrother {
+	namespace xboard {
+
+		StrategyInfoDBSqlite::StrategyInfoDBSqlite() : db_(NULL) {
+		}
+
+		StrategyInfoDBSqlite::~StrategyInfoDBSqlite() {
+			//关闭数据库
+			if (db_) sqlite3_close(db_);
+		}
+
+		int StrategyInfoDBSqlite::Init(const std::string &conf) {
+			int ret = 0;
+
+			//解析Sqlite配置文件
+			std::shared_ptr<SqliteConf> cfg = std::make_shared<SqliteConf>();
+			xpack::json::decode_file(conf, *cfg);
+
+			//打开数据库
+			ret = sqlite3_open(cfg->path.c_str(), &db_);
+			if (ret != SQLITE_OK) {
+				Error("open sqlite db:{} failed:{}", cfg->path, sqlite3_errmsg(db_));
+				return SQLITE_OPEN_ERROR;
+			}
+			Info("open sqlite db:{} success", cfg->path);
+
+			//创建表SQL语句
+			char * errMsg = 0;
+			const char * sql = "CREATE TABLE IF NOT EXISTS strategy (" \
+						  "name					TEXT		NOT NULL," \
+						  "create_timestamp		TIMESTAMP	DEFAULT (DATETIME('now', 'localtime'))" \
+						  "run_timestamp		TIMESTAMP	DEFAULT 0" \
+						  "run_status			TINYINT		DEFAULT 0" \
+						  "error_msg			TEXT		DEFAULT ''" \
+						  "enable				TINYINT		DEFAULT 1" \
+						  "content				TEXT		DEFAULT ''" \
+						  "PRIMARY KEY (name)" \
+						  ")";
+
+			//创建数据表
+			ret = sqlite3_exec(db_, sql, NULL, 0, &errMsg);
+			if (ret != SQLITE_OK) {
+				Error("sqlite3_exec sql:{} failed:{}", sql, errMsg);
+				sqlite3_free(errMsg);
+				return SQLITE_EXEC_ERROR;
+			}
+
+			return SUCCESS_X;
+		}
+
+		int StrategyInfoDBSqlite::GetAllStrategy(std::vector<StrategyRecord> &records) {
+			//构造全量查询语句
+			char sql[256] = {0};
+			snprintf(sql, sizeof(sql),
+					"SELECT name,create_timestamp,run_timestamp,run_status,error_msg,enable,content " \
+					"FROM strategy");
+
+			//全量查询
+			char * errMsg = 0;
+			int ret = sqlite3_exec(db_, sql,
+					[](void *data, int argc, char **argv, char **columnName) -> int {
+						if (argc == 7) {
+							StrategyRecord record;
+							StrategyDesc * desc = record.mutable_desc();
+							desc->set_name(argv[0]);
+							desc->set_create_timestamp(strtoull(argv[1], NULL, 10));
+							desc->set_run_timestamp(strtoull(argv[2], NULL, 10));
+							desc->set_run_status(atoi(argv[3]));
+							desc->set_error_msg(argv[4]);
+							desc->set_enable(argv[5][0] == '1' ? true : false);
+							StrategyContent * content = record.mutable_content();
+							if (!content->ParseFromString(argv[6])) {
+								Error("ParseFromString failed");
+								return -1;
+							}
+							std::vector<StrategyRecord> * res = (std::vector<StrategyRecord>*)data;
+							res->emplace_back(record);
+							return 0;
+						} else {
+							Error("sql output column size:{} is wrong", argc);
+							return -1;
+						}
+					},
+					(void*)(&records), &errMsg);
+			if (ret != SQLITE_OK) {
+				Error("sqlite3_exec sql:{} failed:{}", sql, errMsg);
+				sqlite3_free(errMsg);
+				return SQLITE_EXEC_ERROR;
+			}
+
+			return SUCCESS_X;
+		}
+
+		int StrategyInfoDBSqlite::GetStrategyList(const GetStrategyListReq* request, GetStrategyListResp* response) {
+			//构造分页查询语句
+			int number = request->number();
+			int size = request->size();
+			char sql[256] = {0};
+			snprintf(sql, sizeof(sql),
+					"SELECT name,create_timestamp,run_timestamp,run_status,error_msg,enable " \
+					"FROM strategy ORDER BY create_timestamp DESC LIMIT %d OFFSET %d",
+					size, size * (number - 1));
+
+			//分页查询
+			char * errMsg = 0;
+			int ret = sqlite3_exec(db_, sql,
+					[](void *data, int argc, char **argv, char **columnName) -> int {
+						if (argc == 6) {
+							GetStrategyListResp * res = (GetStrategyListResp*)data;
+							StrategyDesc * desc = res->add_strategy();
+							desc->set_name(argv[0]);
+							desc->set_create_timestamp(strtoull(argv[1], NULL, 10));
+							desc->set_run_timestamp(strtoull(argv[2], NULL, 10));
+							desc->set_run_status(atoi(argv[3]));
+							desc->set_error_msg(argv[4]);
+							desc->set_enable(argv[5][0] == '1' ? true : false);
+							return 0;
+						} else {
+							Error("sql output column size:{} is wrong", argc);
+							return -1;
+						}
+					},
+					(void*)response, &errMsg);
+			if (ret != SQLITE_OK) {
+				Error("sqlite3_exec sql:{} failed:{}", sql, errMsg);
+				sqlite3_free(errMsg);
+				return SQLITE_EXEC_ERROR;
+			}
+
+			return SUCCESS_X;
+		}
+
+		int StrategyInfoDBSqlite::GetStrategyRecord(const StrategyName* request, StrategyRecord* response) {
+			//构造单个记录查询语句
+			char sql[256] = {0};
+			snprintf(sql, sizeof(sql),
+					"SELECT name,create_timestamp,run_timestamp,run_status,error_msg,enable,content " \
+					"FROM strategy WHERE name = '%s'",
+					request->name().c_str());
+
+			//单个记录查询
+			char * errMsg = 0;
+			int ret = sqlite3_exec(db_, sql,
+					[](void *data, int argc, char **argv, char **columnName) -> int {
+						if (argc == 7) {
+							StrategyRecord * res = (StrategyRecord*)data;
+							StrategyDesc * desc = res->mutable_desc();
+							desc->set_name(argv[0]);
+							desc->set_create_timestamp(strtoull(argv[1], NULL, 10));
+							desc->set_run_timestamp(strtoull(argv[2], NULL, 10));
+							desc->set_run_status(atoi(argv[3]));
+							desc->set_error_msg(argv[4]);
+							desc->set_enable(argv[5][0] == '1' ? true : false);
+							StrategyContent * content = res->mutable_content();
+							if (!content->ParseFromString(argv[6])) {
+								Error("ParseFromString failed");
+								return -1;
+							}
+							return 0;
+						} else {
+							Error("sql output column size:{} is wrong", argc);
+							return -1;
+						}
+					},
+					(void*)response, &errMsg);
+			if (ret != SQLITE_OK) {
+				Error("sqlite3_exec sql:{} failed:{}", sql, errMsg);
+				sqlite3_free(errMsg);
+				return SQLITE_EXEC_ERROR;
+			}
+
+			return SUCCESS_X;
+		}
+
+		int StrategyInfoDBSqlite::GetStrategyContent(const StrategyName* request, StrategyContent* response) {
+			//构造单个策略查询语句
+			char sql[256] = {0};
+			snprintf(sql, sizeof(sql),
+					"SELECT content " \
+					"FROM strategy WHERE name = '%s'",
+					request->name().c_str());
+
+			//单个策略查询
+			char * errMsg = 0;
+			int ret = sqlite3_exec(db_, sql,
+					[](void *data, int argc, char **argv, char **columnName) -> int {
+						if (argc == 1) {
+							StrategyContent * res = (StrategyContent*)data;
+							if (!res->ParseFromString(argv[0])) {
+								Error("ParseFromString failed");
+								return -1;
+							}
+							return 0;
+						} else {
+							Error("sql output column size:{} is wrong", argc);
+							return -1;
+						}
+					},
+					(void*)response, &errMsg);
+			if (ret != SQLITE_OK) {
+				Error("sqlite3_exec sql:{} failed:{}", sql, errMsg);
+				sqlite3_free(errMsg);
+				return SQLITE_EXEC_ERROR;
+			}
+
+			return SUCCESS_X;
+		}
+
+		int StrategyInfoDBSqlite::GetStrategyDesc(const StrategyName* request, StrategyDesc* response) {
+			//构造获取策略描述信息的语句
+			char sql[256] = {0};
+			snprintf(sql, sizeof(sql),
+					"SELECT name,create_timestamp,run_timestamp,run_status,error_msg,enable " \
+					"FROM strategy WHERE name = '%s'",
+					request->name().c_str());
+
+			//获取策略描述信息
+			char * errMsg = 0;
+			int ret = sqlite3_exec(db_, sql,
+					[](void *data, int argc, char **argv, char **columnName) -> int {
+						if (argc == 6) {
+							StrategyDesc * desc = (StrategyDesc*)data;
+							desc->set_name(argv[0]);
+							desc->set_create_timestamp(strtoull(argv[1], NULL, 10));
+							desc->set_run_timestamp(strtoull(argv[2], NULL, 10));
+							desc->set_run_status(atoi(argv[3]));
+							desc->set_error_msg(argv[4]);
+							desc->set_enable(argv[5][0] == '1' ? true : false);
+							return 0;
+						} else {
+							Error("sql output column size:{} is wrong", argc);
+							return -1;
+						}
+					},
+					(void*)response, &errMsg);
+			if (ret != SQLITE_OK) {
+				Error("sqlite3_exec sql:{} failed:{}", sql, errMsg);
+				sqlite3_free(errMsg);
+				return SQLITE_EXEC_ERROR;
+			}
+	
+			return SUCCESS_X;
+		}
+
+		int StrategyInfoDBSqlite::UpdateStrategyRecord(const StrategyRecord* record) {
+			//策略内容序列化
+			std::string data;
+			if (!record->content().SerializeToString(&data)) {
+			    Error("SerializeToString failed");
+			    return PROTOBUF_SERIAL_ERROR;
+			}
+
+			//构造策略记录更新语句
+			char sql[256] = {0};
+			snprintf(sql, sizeof(sql),
+					"REPLACE INTO strategy " \
+					"(name,create_timestamp,run_timestamp,run_status,error_msg,enable,content) " \
+					"VALUES ('%s',%lu,%lu,%d,'%s',%d,'%s')",
+					record->desc().name().c_str(), record->desc().create_timestamp(),
+					record->desc().run_timestamp(), record->desc().run_status(),
+					record->desc().error_msg().c_str(), record->desc().enable() ? 1 : 0, data.c_str());
+
+			//策略记录更新
+			char * errMsg = 0;
+			int ret = sqlite3_exec(db_, sql, NULL, 0, &errMsg);
+			if (ret != SQLITE_OK) {
+				Error("sqlite3_exec sql:{} failed:{}", sql, errMsg);
+				sqlite3_free(errMsg);
+				return SQLITE_EXEC_ERROR;
+			}
+
+			return SUCCESS_X;
+		}
+
+		int StrategyInfoDBSqlite::UpdateStrategyContent(const StrategyContent* content) {
+			//策略内容序列化
+			std::string data;
+			if (!content->SerializeToString(&data)) {
+			    Error("SerializeToString failed");
+			    return PROTOBUF_SERIAL_ERROR;
+			}
+
+			//构造策略内容更新语句
+			char sql[256] = {0};
+			snprintf(sql, sizeof(sql),
+					"REPLACE INTO strategy " \
+					"(name,content) " \
+					"VALUES ('%s','%s')",
+					content->name().c_str(), data.c_str());
+
+			//策略内容更新
+			char * errMsg = 0;
+			int ret = sqlite3_exec(db_, sql, NULL, 0, &errMsg);
+			if (ret != SQLITE_OK) {
+				Error("sqlite3_exec sql:{} failed:{}", sql, errMsg);
+				sqlite3_free(errMsg);
+				return SQLITE_EXEC_ERROR;
+			}
+
+			return SUCCESS_X;
+		}
+
+		int StrategyInfoDBSqlite::UpdateStrategyDesc(const StrategyDesc* desc) {
+			//构造策略描述更新语句
+			char sql[256] = {0};
+			snprintf(sql, sizeof(sql),
+					"REPLACE INTO strategy " \
+					"(name,create_timestamp,run_timestamp,run_status,error_msg,enable) " \
+					"VALUES ('%s',%lu,%lu,%d,'%s',%d)",
+					desc->name().c_str(), desc->create_timestamp(), desc->run_timestamp(),
+					desc->run_status(), desc->error_msg().c_str(), desc->enable() ? 1 : 0);
+
+			//策略记录更新
+			char * errMsg = 0;
+			int ret = sqlite3_exec(db_, sql, NULL, 0, &errMsg);
+			if (ret != SQLITE_OK) {
+				Error("sqlite3_exec sql:{} failed:{}", sql, errMsg);
+				sqlite3_free(errMsg);
+				return SQLITE_EXEC_ERROR;
+			}
+
+			return SUCCESS_X;
+		}
+
+		int StrategyInfoDBSqlite::UpdateStrategyStatus(const PostStrategyStatusReq* request) {
+			//构造更新策略开启标志的语句
+			char sql[256] = {0};
+			snprintf(sql, sizeof(sql),
+					"UPDATE strategy " \
+					"SET enable = %d " \
+					"WHERE name = '%s')",
+					request->enable() ? 1 : 0, request->name().c_str());
+
+			//更新策略开启标志
+			char * errMsg = 0;
+			int ret = sqlite3_exec(db_, sql, NULL, 0, &errMsg);
+			if (ret != SQLITE_OK) {
+				Error("sqlite3_exec sql:{} failed:{}", sql, errMsg);
+				sqlite3_free(errMsg);
+				return SQLITE_EXEC_ERROR;
+			}
+
+			return SUCCESS_X;
+		}
+
+		int StrategyInfoDBSqlite::DelStrategy(const StrategyNames* request) {
+			int ret = 0;
+			char sql[256] = {0};
+			int size = request->names_size();
+
+			//删除每个策略
+			for (int i = 0; i < size; ++i) {
+				snprintf(sql, sizeof(sql),
+						"DELETE FROM strategy " \
+						"WHERE name = '%s')",
+						request->names(i).c_str());
+
+				char * errMsg = 0;
+				ret = sqlite3_exec(db_, sql, NULL, 0, &errMsg);
+				if (ret != SQLITE_OK) {
+					Error("sqlite3_exec sql:{} failed:{}", sql, errMsg);
+					sqlite3_free(errMsg);
+					return SQLITE_EXEC_ERROR;
+				}
+			}
+
+			return SUCCESS_X;
+		}
+
+	} // namespace xboard
+} // namespace xbrother
+

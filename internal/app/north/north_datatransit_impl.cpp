@@ -28,6 +28,7 @@ namespace xbrother {
 			return north_->Control(spot_id, value);
 		}
 
+#ifdef GRPC
 		NorthDataTransitRemote::NorthDataTransitRemote() : cfg_(nullptr) {
 		}
 
@@ -71,6 +72,7 @@ namespace xbrother {
 		bool NorthDataTransitRemote::checkAlive(NorthGrpcCli * c) {
 			return c->IsAlive();
 		}
+#endif
 
 	} // namespace xboard
 } // namespace xbrother

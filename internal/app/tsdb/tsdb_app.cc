@@ -3,6 +3,7 @@
 #include "internal/app/tsdb/tsdb_app.h"
 #include "internal/appmgr/app_manager.h"
 #include "internal/app/tsdb/tsdb_engine_helper.h"
+#include "internal/app/tsdb/tsdb_conf_db_helper.h"
 
 #include "internal/pkg/broker/broker.h"
 #include "internal/pkg/proto/common/common.pb.h"
@@ -82,12 +83,11 @@ namespace xbrother {
 			}
 
 			//初始化TSDB配置数据库管理器
-			confDbMgr_ = std::make_shared<MDBManager>();
-			if (!confDbMgr_ || SUCCESS_X != (ret = confDbMgr_->Init(cfg_->mdbx.path))) {
-				Error("conf db manager init failed:{}", getErrMsg(ret));
-				return DB_INIT_ERROR;
+			if (SUCCESS_X != (ret = TsdbConfDBHelper::GetInstance()->Init(&cfg_->confDB))) {
+				Error("tsdb conf db helper init failed:{}", getErrMsg(ret));
+				return ret;
 			}
-			Info("conf db manager init success");
+			Info("tsdb conf db helper init success");
 
 			//获取存储动态配置
 			StorageDynamicConf dynamicConf;
@@ -238,9 +238,9 @@ namespace xbrother {
 			dynamicConf.storage = request->storage_switch() != 0;
 
 			//设置TSDB配置数据库
-			int ret = confDbMgr_->Update(DBTAG_TSDB_CONFIG, "tsdb_config", xpack::json::encode(dynamicConf));
+			int ret = TsdbConfDBHelper::GetInstance()->GetConfDB()->UpdateConf(dynamicConf);
 			if (ret != SUCCESS_X) {
-				Error("Update tsdb_config failed:{}", getErrMsg(ret));
+				Error("UpdateConf failed:{}", getErrMsg(ret));
 				return ret;
 			}
 
@@ -258,21 +258,15 @@ namespace xbrother {
 		}
 
 		int TsdbApp::getTsdbConfigFromDbOrDefault(StorageDynamicConf &dynamicConf) {
-			//TSDB配置数据库最多只有一条数据
-			std::string data;
-			int ret = confDbMgr_->Search(DBTAG_TSDB_CONFIG, "tsdb_config", data);
-			if (ret != SUCCESS_X)  return ret;
-
 			//TSDB配置数据库有数据则反序列化，否则使用默认配置
-			if (!data.empty()) {
-				xpack::json::decode(data, dynamicConf);
-			} else {
+			int ret = TsdbConfDBHelper::GetInstance()->GetConfDB()->GetConf(dynamicConf);
+			if (ret == NOT_EXIST_ERROR) {
 				dynamicConf.spotTimeInterval = cfg_->storageDefault.dynamicConf.spotTimeInterval;
 				dynamicConf.maxPersistenceTime = cfg_->storageDefault.dynamicConf.maxPersistenceTime;
 				dynamicConf.storage = cfg_->storageDefault.dynamicConf.storage;
+				ret = SUCCESS_X;
 			}
-
-			return SUCCESS_X;
+			return ret;
 		}
 
 		void TsdbApp::storageFunc(int threadNum) {

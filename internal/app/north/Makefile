@@ -27,13 +27,16 @@ STATICLIB_OBJS =
 DYNAMICLIB = libnorth_app.so
 DYNAMICLIB_OBJS = $(OBJS)
 DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/appmgr -lappmgr \
-				  -L$(MAINPATH)/internal/app/north/cli -lnorth_grpc_cli \
-				  -L$(MAINPATH)/internal/pkg/util -lutil_internal_pkg \
 				  -L$(MAINPATH)/internal/pkg/proto/north -lnorth_proto_internal_pkg \
 				  -L$(MAINPATH)/internal/pkg/mdbx -lmdbx_internal_pkg \
+				  -L$(MAINPATH)/internal/pkg/util -lutil_internal_pkg \
 				  -L$(MAINPATH)/pkg/error -lerror_pkg \
 				  -L$(MAINPATH)/pkg/util/log -llog_pkg \
 				  -L$(MAINPATH)/third_party/stxxl/build/install/lib -lstxxl
+
+ifeq ($(ENABLEGRPC), enable)
+	DYNAMICLIB_LIBS += -L$(MAINPATH)/internal/app/north/cli -lnorth_grpc_cli
+endif
 
 #-----------------------主要编译参数------------------------------#
 

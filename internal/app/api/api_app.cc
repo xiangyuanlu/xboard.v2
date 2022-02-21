@@ -4,9 +4,10 @@
 
 #include "internal/app/api/api_app.h"
 
-#include "internal/pkg/proto/collect/collect.grpc.pb.h"
-#include "internal/pkg/proto/north/north.grpc.pb.h"
-#include "internal/pkg/proto/tsdb/tsdb.grpc.pb.h"
+#include "internal/pkg/proto/collect/collect.pb.h"
+#include "internal/pkg/proto/north/north.pb.h"
+#include "internal/pkg/proto/strategy/strategy.pb.h"
+#include "internal/pkg/proto/tsdb/tsdb.pb.h"
 
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
@@ -15,12 +16,10 @@
 #include "pkg/util/archive/tar/microtar.h"
 #include "pkg/util/strings/x_split.h"
 #include "pkg/util/time/x_format.h"
+#include "pkg/util/net/url/url.h"
 
 #include "third_party/grpc/third_party/protobuf/src/google/protobuf/util/json_util.h"
 
-using grpc::Server;
-using grpc::ServerContext;
-using grpc::Status;
 using google::protobuf::Empty;
 using google::protobuf::util::MessageToJsonString;
 using google::protobuf::util::JsonStringToMessage;
@@ -29,7 +28,6 @@ using internal::pkg::proto::common::ResourceID;
 using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::common::PostControlReq;
 using internal::pkg::proto::common::CommonMsg;
-using internal::pkg::proto::collect::Collect;
 using internal::pkg::proto::collect::TestResp;
 using internal::pkg::proto::collect::ResourceDebugID;
 using internal::pkg::proto::collect::GetValueResp;
@@ -50,6 +48,14 @@ using internal::pkg::proto::collect::PostDevicePrivateReq;
 using internal::pkg::proto::north::XnorthConfigList;
 using internal::pkg::proto::north::XnorthConfig;
 using internal::pkg::proto::north::XnorthOption;
+using internal::pkg::proto::strategy::GetStrategyListReq;
+using internal::pkg::proto::strategy::GetStrategyListResp;
+using internal::pkg::proto::strategy::StrategyName;
+using internal::pkg::proto::strategy::StrategyNames;
+using internal::pkg::proto::strategy::StrategyContent;
+using internal::pkg::proto::strategy::PostStrategyStatusReq;
+using internal::pkg::proto::strategy::PostStrategyRunResp;
+using internal::pkg::proto::strategy::PageInfo;
 using internal::pkg::proto::tsdb::GetHistoryDataReq;
 using internal::pkg::proto::tsdb::GetHistoryDataResp;
 using internal::pkg::proto::tsdb::GetTsdbConfigResp;
@@ -115,7 +121,7 @@ namespace xbrother {
 				api_server_->onGet("/debug", std::bind(&ApiApp::GetDebug, this, std::placeholders::_1));
 				api_server_->onGet("/info", std::bind(&ApiApp::GetSpot, this, std::placeholders::_1));
 				api_server_->onGet("/status", std::bind(&ApiApp::GetStatus, this, std::placeholders::_1));
-				api_server_->onGet("/delete", std::bind(&ApiApp::DelDevice, this, std::placeholders::_1));
+				api_server_->onRequest("DELETE", "/delete", std::bind(&ApiApp::DelDevice, this, std::placeholders::_1));
 				api_server_->onGet("/task", std::bind(&ApiApp::GetTask, this, std::placeholders::_1));
 				api_server_->onGet("/task/export", std::bind(&ApiApp::GetTaskExport, this, std::placeholders::_1));
 				api_server_->onGet("/task/command", std::bind(&ApiApp::GetTaskCommand, this, std::placeholders::_1));
@@ -135,14 +141,19 @@ namespace xbrother {
 				api_server_->onGet("/api/v2/configs/xbroker/xnorth:list", std::bind(&ApiApp::GetXnorthList, this, std::placeholders::_1));
 				api_server_->onRequest("POST", "/api/v2/configs/xbroker/xnorth", std::bind(&ApiApp::PostXnorth, this, std::placeholders::_1));
 
+				//增加策略服务HTTP接口及其回调函数
+				api_server_->onGet("/strategy/list", std::bind(&ApiApp::GetStrategyList, this, std::placeholders::_1));
+				api_server_->onGet("/strategy/info", std::bind(&ApiApp::GetStrategyContent, this, std::placeholders::_1));
+				api_server_->onRequest("POST", "/strategy/add", std::bind(&ApiApp::PostStrategyContent, this, std::placeholders::_1));
+				api_server_->onRequest("POST", "/strategy/update", std::bind(&ApiApp::PostStrategyContent, this, std::placeholders::_1));
+				api_server_->onRequest("POST", "/strategy/delete", std::bind(&ApiApp::DelStrategy, this, std::placeholders::_1));
+				api_server_->onRequest("POST", "/strategy/enable", std::bind(&ApiApp::PostStrategyStatus, this, std::placeholders::_1));
+				api_server_->onRequest("POST", "/strategy/run", std::bind(&ApiApp::PostStrategyRun, this, std::placeholders::_1));
+
 				//增加TSDB服务HTTP接口及其回调函数
 				api_server_->onGet("/offline_sync", std::bind(&ApiApp::GetHistoryData, this, std::placeholders::_1));
 				api_server_->onGet("/xtsdb/get", std::bind(&ApiApp::GetTsdbConfig, this, std::placeholders::_1));
 				api_server_->onRequest("POST", "/xtsdb/set", std::bind(&ApiApp::PostTsdbConfig, this, std::placeholders::_1));
-
-				//增加策略服务HTTP接口及其回调函数
-
-				//api_server_->onDelete("", std::bind(&ApiApp::XX, this, std::placeholders::_1));
 
 				//以独立的线程运行
 				Info("api app started success ip:{} port:{}", cfg_->ip, cfg_->port);
@@ -1075,6 +1086,238 @@ namespace xbrother {
 			sendOK(conn, json);
 		}
 
+		void ApiApp::GetStrategyList(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = getStrategyApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
+			//检查HTTP请求合法性
+			auto req = conn.getRequest();
+			auto it = req.args.find("number");
+			if (it == req.args.end()) {
+				sendERROR(conn, PARAMS_ERROR, "");
+				return;
+			}
+			int number = atoi(it->second.c_str());
+			it = req.args.find("size");
+			if (it == req.args.end()) {
+				sendERROR(conn, PARAMS_ERROR, "");
+				return;
+			}
+			int size = atoi(it->second.c_str());
+			if (number <= 0 || size <= 0) {
+				sendERROR(conn, PARAMS_ERROR, "");
+				return;
+			}
+
+			//构造业务接口参数
+			GetStrategyListReq request;
+			request.set_number(number);
+			request.set_size(size);
+
+			//调用业务接口
+			GetStrategyListResp response;
+			int ret = app->GetStrategyList(&request, &response);
+
+			//失败则回复失败
+			if (ret != SUCCESS_X) {
+				sendERROR(conn, ret, getErrMsg(ret));
+				return;
+			}
+
+			//跟前端相关但业务无关的字段在API构造
+			int start_index = (number - 1) * size + 1;
+			int total = response.strategy_size();
+			for (int i = 0; i < total; ++i) {
+				response.mutable_strategy(i)->set_id(start_index++);
+			}
+			PageInfo * page = response.mutable_page();
+			page->set_number(number);
+			page->set_size(size);
+			page->set_total(total);
+
+			//成功则构造返回值
+			std::string json;
+			MessageToJsonString(response, &json);
+			sendOK(conn, json);
+		}
+
+		void ApiApp::GetStrategyContent(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = getStrategyApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
+			//检查HTTP请求合法性
+			auto req = conn.getRequest();
+			auto it = req.args.find("name");
+			if (it == req.args.end() || it->second.empty()) {
+				sendERROR(conn, PARAMS_ERROR, "");
+				return;
+			}
+
+			//构造业务接口参数
+			StrategyName request;
+			std::string decode_name = UrlDecode(it->second);
+			request.set_name(decode_name);
+
+			//调用业务接口
+			StrategyContent response;
+			int ret = app->GetStrategyContent(&request, &response);
+
+			//失败则回复失败
+			if (ret != SUCCESS_X) {
+				sendERROR(conn, ret, getErrMsg(ret));
+				return;
+			}
+
+			//跟前端相关但业务无关的字段在API构造
+			response.set_name(decode_name);
+
+			//成功则构造返回值
+			std::string json;
+			MessageToJsonString(response, &json);
+			sendOK(conn, json);
+		}
+
+		void ApiApp::PostStrategyContent(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = getStrategyApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
+			//检查HTTP请求合法性
+			StrategyContent request;
+			auto body = conn.getRequest().getBody();
+			JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+			if (request.name().empty() || request.groups_size() == 0 ||
+					request.action().key().empty() || request.action().value().empty()) {
+				sendERROR(conn, PARAMS_ERROR, "");
+				return;
+			}
+
+			//调用业务接口
+			Empty response;
+			int ret = app->PostStrategyContent(&request, &response);
+
+			//失败则回复失败
+			if (ret != SUCCESS_X) {
+				sendERROR(conn, ret, getErrMsg(ret));
+				return;
+			}
+
+			//成功则构造返回值
+			std::string json;
+			MessageToJsonString(response, &json);
+			sendOK(conn, json);
+		}
+
+		void ApiApp::DelStrategy(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = getStrategyApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
+			//检查HTTP请求合法性
+			StrategyNames request;
+			auto body = conn.getRequest().getBody();
+			JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+			if (request.names_size() == 0) {
+				sendERROR(conn, PARAMS_ERROR, "");
+				return;
+			}
+
+			//调用业务接口
+			Empty response;
+			int ret = app->DelStrategy(&request, &response);
+
+			//失败则回复失败
+			if (ret != SUCCESS_X) {
+				sendERROR(conn, ret, getErrMsg(ret));
+				return;
+			}
+
+			//成功则构造返回值
+			std::string json;
+			MessageToJsonString(response, &json);
+			sendOK(conn, json);
+		}
+
+		void ApiApp::PostStrategyStatus(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = getStrategyApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
+			//检查HTTP请求合法性
+			PostStrategyStatusReq request;
+			auto body = conn.getRequest().getBody();
+			JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+			if (request.name().empty()) {
+				sendERROR(conn, PARAMS_ERROR, "");
+				return;
+			}
+
+			//调用业务接口
+			Empty response;
+			int ret = app->PostStrategyStatus(&request, &response);
+
+			//失败则回复失败
+			if (ret != SUCCESS_X) {
+				sendERROR(conn, ret, getErrMsg(ret));
+				return;
+			}
+
+			//成功则构造返回值
+			std::string json;
+			MessageToJsonString(response, &json);
+			sendOK(conn, json);
+		}
+
+		void ApiApp::PostStrategyRun(const handy::HttpConnPtr &conn) {
+			//检查业务服务是否正常起来
+			auto app = getStrategyApp();
+			if (app == nullptr) {
+				sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+				return;
+			}
+
+			//检查HTTP请求合法性
+			StrategyName request;
+			auto body = conn.getRequest().getBody();
+			JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+			if (request.name().empty()) {
+				sendERROR(conn, PARAMS_ERROR, "");
+				return;
+			}
+
+			//调用业务接口
+			PostStrategyRunResp response;
+			int ret = app->PostStrategyRun(&request, &response);
+
+			//失败则回复失败
+			if (ret != SUCCESS_X) {
+				sendERROR(conn, ret, getErrMsg(ret));
+				return;
+			}
+
+			//成功则构造返回值
+			std::string json;
+			MessageToJsonString(response, &json);
+			sendOK(conn, json);
+		}
+
 		void ApiApp::GetHistoryData(const handy::HttpConnPtr &conn) {
 			//检查业务服务是否正常起来
 			auto app = getTsdbApp();
@@ -1213,6 +1456,14 @@ namespace xbrother {
 				return nullptr;
 			}
 			return dynamic_cast<NorthApp*>(app.get());
+		}
+
+		StrategyApp * ApiApp::getStrategyApp() {
+			auto app = appmgr->GetAppByName("strategy");
+			if (app == nullptr) {
+				return nullptr;
+			}
+			return dynamic_cast<StrategyApp*>(app.get());
 		}
 
 		TsdbApp * ApiApp::getTsdbApp() {

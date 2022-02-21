@@ -1,6 +1,33 @@
 {
-  "store": {
-    "type": "file",
-    "path": "/xbrother/app/xtemplate/strategy.json"
-  }
+	"schedule": {
+		"name": "simple",
+		"conf": "/xbrother/app/xboard/config/schedule_simple.json"
+	},
+
+	"infoDB": {
+		"name": "sqlite",
+		"conf": "/xbrother/app/xboard/config/sqlite.json"
+	},
+
+	"flushInfoDBInterval": 5000,
+
+	"subscribe": {
+		"valueQueue": {
+			"topic": "value",
+			"queue": "tsdb.value",
+			"type": "chan",
+			"capacity": 1000,
+			"processors": [
+			]
+		},
+		"eventQueue": {
+			"topic": "event",
+			"queue": "tsdb.event",
+			"type": "chan",
+			"capacity": 1000,
+			"processors": [
+			]
+		},
+		"sleepInterval": 100
+	}
 }

@@ -11,7 +11,6 @@
 #include "pkg/error/error_code.h"
 #include "pkg/cmdbapi/resource_helper.h"
 
-using grpc::ServerBuilder;
 using internal::pkg::proto::collect::TestOpItem;
 using internal::pkg::proto::collect::DriverDebug;
 
@@ -1137,10 +1136,12 @@ namespace xbrother {
 				SouthDataTransitLocal * dt = SouthDataTransitLocal::Instance();
 				dt->Init(this, &(cfg_->datatransit));
 				pl = dt;
+#ifdef GRPC
 			} else if (conf->path == "remote") {
 				SouthDataTransitRemote * dt = SouthDataTransitRemote::Instance();
 				dt->Init(this, &(cfg_->datatransit));
 				pl = dt;
+#endif
 			} else {
 				Error("create path:{} datatransit failed:path is not local or remote", conf->path);
 				return PARAMS_ERROR;

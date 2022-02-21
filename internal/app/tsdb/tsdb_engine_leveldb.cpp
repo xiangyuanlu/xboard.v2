@@ -2,6 +2,8 @@
 #include <string.h>
 #include <sys/types.h>
 #include <dirent.h>
+#include <sstream>
+#include <iomanip>
 
 #include "internal/app/tsdb/tsdb_engine_leveldb.h"
 
@@ -124,7 +126,8 @@ namespace xbrother {
 			char status = 0;
 			uint64_t zeroTime = 0;
 			char value[256] = {0};
-			std::string beginOffset, endOffset, startStr, endStr;
+			std::stringstream beginOffset, endOffset;
+			std::string startStr, endStr;
 			leveldb::Iterator * leveldbIter = nullptr;
 
 			//遍历数据库起始到结束索引获取时序数据
@@ -135,23 +138,25 @@ namespace xbrother {
 				if (it->first.empty() || !it->second) continue;
 
 				//计算查询当天的真实时间区间偏移
+				beginOffset.str("");
 				if (it == beginIter) {
-					beginOffset = std::to_string(util::OffsetTimeFromZero(beginTime));
+					beginOffset << std::setw(5) << std::setfill('0') << util::OffsetTimeFromZero(beginTime);
 				} else {
-					beginOffset = "0";
+					beginOffset << "00000";
 				}
+				endOffset.str("");
 				if (zeroTime + 86399 > end) {
-					endOffset = std::to_string(util::OffsetTimeFromZero(end));
+					endOffset << std::setw(5) << std::setfill('0') << util::OffsetTimeFromZero(end);
 				} else {
-					endOffset = "86399";
+					endOffset << "86399";
 				}
 
 				//遍历每个测点，迭代数据库获取数据
 				leveldbIter = it->second->NewIterator(readOptions_);
 				for (auto & id : res) {
 					//根据时间区间偏移构建key
-					startStr = id + ":" + beginOffset;
-					endStr = id + ":" + endOffset;
+					startStr = id + ":" + beginOffset.str();
+					endStr = id + ":" + endOffset.str();
 
 					//获取某个测点时间区间偏移范围内的值
 					for (leveldbIter->Seek(startStr);
@@ -360,7 +365,7 @@ namespace xbrother {
 
 		int TsdbEngineLeveldb::setValueToDb(const std::vector<SpotValue> &spotValues,
 				const std::pair<std::string, leveldb::DB*> &pr) {
-			std::string key, value;
+			std::stringstream key, value;
 			leveldb::Status status;
 			std::pair<std::string, leveldb::DB*> tmpPr;
 
@@ -369,12 +374,18 @@ namespace xbrother {
 				else tmpPr = pr;
 
 				if (tmpPr.second) {
-					key = sv.resource_id + ":" + std::to_string(util::OffsetTimeFromZero(sv.timestamp));
-					value = sv.value + ":" + std::to_string(sv.status);
-					status = tmpPr.second->Put(writeOptions_, key, value);
+					//构造key和value
+					key.str("");
+					key << sv.resource_id << ":";
+					key << std::setw(5) << std::setfill('0');
+					key << util::OffsetTimeFromZero(sv.timestamp);
+					value.str("");
+					value << sv.value << ":" << sv.status;
+
+					status = tmpPr.second->Put(writeOptions_, key.str(), value.str());
 					if (!status.ok()) {
 						Error("write db:{} key:{} value:{} failed:{}",
-								tmpPr.first, key, value, status.ToString());
+								tmpPr.first, key.str(), value.str(), status.ToString());
 						return WRITE_DB_ERROR;
 					}
 				}
