@@ -30,7 +30,7 @@ std::shared_ptr<ICommand> ModbusCommand::Clone(std::variant<int64_t, double, std
   //生成要写入的参数
 
   cmd->board_ = this->board_;
-  int bitNum = resp->GetRegisterBitNum();
+  int bitNum = resp->GetRegisterBitNum() * req->regNum_;
   int byteNum = (bitNum + 7) / 8;
 
   if (byteNum < 2) {

@@ -95,19 +95,24 @@ int ModbusRequestPacket::pack() {
     default: {
       if (mode_ == ModbusMode::kModbusWrite) {  //写模式
         int argLen = args.size();
-        buf.resize(6 + argLen);
+        buf.resize(((regNum_ > 1) ? 9 : 6) + argLen);
         buf[0] = addr_;
         buf[1] = code_ & 0xff;
         buf[2] = (regBegin_ >> 8) & 0xff;
         buf[3] = (regBegin_ >> 0) & 0xff;
-
+        if (regNum_ > 1) {
+          buf[4] = (regNum_ >> 8) & 0xff;
+          buf[5] = (regNum_ >> 0) & 0xff;
+          buf[6] = args.size();
+        }
+        int argsOffset = (regNum_ > 1) ? 7 : 4;
         for (int i = 0; i < args.size(); i++) {
-          buf[4 + i] = args[i];
+          buf[argsOffset + i] = args[i];
         }
         std::vector<uint8_t> crc;
-        check_(buf.data(), 4 + argLen, false, crc);
-        buf[4 + argLen] = crc[0];
-        buf[5 + argLen] = crc[1];
+        check_(buf.data(), buf.size() - 2, false, crc);
+        buf[buf.size() - 2] = crc[0];
+        buf[buf.size() - 1] = crc[1];
       } else {  //读模式
         buf.resize(8);
         buf[0] = addr_;
