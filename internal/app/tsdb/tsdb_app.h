@@ -4,9 +4,8 @@
 #include <thread>
 
 #include "internal/app/app.h"
-#include "internal/pkg/proto/tsdb/tsdb.grpc.pb.h"
+#include "internal/pkg/proto/tsdb/tsdb.pb.h"
 #include "internal/pkg/config/tsdbconf.h"
-#include "internal/pkg/mdbx/db_manager.h"
 #include "internal/pkg/queue/queue.h"
 
 #include "pkg/boarddef/spot_value.h"
@@ -62,7 +61,6 @@ namespace xbrother {
 				std::atomic<bool> isStarted;									//服务启动标志
 				std::shared_ptr<TsdbConf> cfg_;									//服务配置
 				std::string mountPath_;											//TF卡挂载目录
-				std::shared_ptr<MDBManager> confDbMgr_;							//TSDB配置数据库
 				std::vector<std::thread> storageThreadPool_;					//数据存储线程池
 				std::deque<std::atomic<bool>> tsdbUpdateFlag_;					//存储配置更新标志
 				std::atomic<bool> storageThreadPoolStatus_;						//数据存储线程池状态

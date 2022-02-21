@@ -228,6 +228,36 @@ namespace xbrother {
 			return Status::OK;
 		}
 
+		Status GrpcApp::GetStrategyList(ServerContext* context, const GetStrategyListReq* request, GetStrategyListResp* response) {
+			getStrategyApp()->GetStrategyList(request, response);
+			return Status::OK;
+		}
+
+		Status GrpcApp::GetStrategyContent(ServerContext* context, const StrategyName* request, StrategyContent* response) {
+			getStrategyApp()->GetStrategyContent(request, response);
+			return Status::OK;
+		}
+
+		Status GrpcApp::PostStrategyContent(ServerContext* context, const StrategyContent* request, Empty* response) {
+			getStrategyApp()->PostStrategyContent(request, response);
+			return Status::OK;
+		}
+
+		Status GrpcApp::DelStrategy(ServerContext* context, const StrategyNames* request, Empty* response) {
+			getStrategyApp()->DelStrategy(request, response);
+			return Status::OK;
+		}
+
+		Status GrpcApp::PostStrategyStatus(ServerContext* context, const PostStrategyStatusReq* request, Empty* response) {
+			getStrategyApp()->PostStrategyStatus(request, response);
+			return Status::OK;
+		}
+
+		Status GrpcApp::PostStrategyRun(ServerContext* context, const StrategyName* request, PostStrategyRunResp* response) {
+			getStrategyApp()->PostStrategyRun(request, response);
+			return Status::OK;
+		}
+
 		Status GrpcApp::GetHistoryData(ServerContext* context, const GetHistoryDataReq* request, GetHistoryDataResp* response) {
 			getTsdbApp()->GetHistoryData(request, response);
 			return Status::OK;
@@ -257,6 +287,14 @@ namespace xbrother {
 				return nullptr;
 			}
 			return dynamic_cast<NorthApp*>(app.get());
+		}
+
+		StrategyApp * GrpcApp::getStrategyApp() {
+			auto app = appmgr->GetAppByName("strategy");
+			if (app == nullptr) {
+				return nullptr;
+			}
+			return dynamic_cast<StrategyApp*>(app.get());
 		}
 
 		TsdbApp * GrpcApp::getTsdbApp() {

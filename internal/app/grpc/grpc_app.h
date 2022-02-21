@@ -7,12 +7,15 @@
 #include "internal/app/app.h"
 #include "internal/appmgr/app_manager.h"
 #include "internal/pkg/config/grpcconf.h"
+
 #include "internal/app/collect/collect_app.h"
 #include "internal/app/north/north_app.h"
+#include "internal/app/strategy/strategy_app.h"
 #include "internal/app/tsdb/tsdb_app.h"
 
 #include "internal/pkg/proto/collect/collect.grpc.pb.h"
 #include "internal/pkg/proto/north/north.grpc.pb.h"
+#include "internal/pkg/proto/strategy/strategy.grpc.pb.h"
 #include "internal/pkg/proto/tsdb/tsdb.grpc.pb.h"
 
 using grpc::Server;
@@ -49,6 +52,14 @@ using internal::pkg::proto::collect::PostDevicePrivateReq;
 using internal::pkg::proto::north::North;
 using internal::pkg::proto::north::XnorthConfigList;
 using internal::pkg::proto::north::XnorthConfig;
+using internal::pkg::proto::strategy::Strategy;
+using internal::pkg::proto::strategy::GetStrategyListReq;
+using internal::pkg::proto::strategy::GetStrategyListResp;
+using internal::pkg::proto::strategy::StrategyName;
+using internal::pkg::proto::strategy::StrategyNames;
+using internal::pkg::proto::strategy::StrategyContent;
+using internal::pkg::proto::strategy::PostStrategyStatusReq;
+using internal::pkg::proto::strategy::PostStrategyRunResp;
 using internal::pkg::proto::tsdb::Tsdb;
 using internal::pkg::proto::tsdb::GetHistoryDataReq;
 using internal::pkg::proto::tsdb::GetHistoryDataResp;
@@ -58,7 +69,7 @@ using internal::pkg::proto::tsdb::PostTsdbConfigReq;
 namespace xbrother {
 	namespace xboard {
 
-		class GrpcApp : public IApp, public Collect::Service, public North::Service, public Tsdb::Service {
+		class GrpcApp : public IApp, public Collect::Service, public North::Service, public Strategy::Service, public Tsdb::Service {
 			public:
 				GrpcApp();
 
@@ -110,6 +121,14 @@ namespace xbrother {
 				Status GetValue(ServerContext* context, const ResourceIDs* request, PullValueResp* response);
 				Status Control(ServerContext* context, const PostControlReq* request, Empty* response);
 
+				//策略服务接口
+				Status GetStrategyList(ServerContext* context, const GetStrategyListReq* request, GetStrategyListResp* response);
+				Status GetStrategyContent(ServerContext* context, const StrategyName* request, StrategyContent* response);
+				Status PostStrategyContent(ServerContext* context, const StrategyContent* request, Empty* response);
+				Status DelStrategy(ServerContext* context, const StrategyNames* request, Empty* response);
+				Status PostStrategyStatus(ServerContext* context, const PostStrategyStatusReq* request, Empty* response);
+				Status PostStrategyRun(ServerContext* context, const StrategyName* request, PostStrategyRunResp* response);
+
 				//TSDB服务接口
 				Status GetHistoryData(ServerContext* context, const GetHistoryDataReq* request, GetHistoryDataResp* response);
 				Status GetTsdbConfig(ServerContext* context, const Empty* request, GetTsdbConfigResp* response);
@@ -118,6 +137,7 @@ namespace xbrother {
 			private:
 				CollectApp * getCollectApp();			//获取采集应用
 				NorthApp * getNorthApp();				//获取北向应用
+				StrategyApp * getStrategyApp();			//获取策略应用
 				TsdbApp * getTsdbApp();					//获取TSDB应用
 
 			private:

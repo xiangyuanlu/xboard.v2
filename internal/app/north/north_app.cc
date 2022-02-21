@@ -1,5 +1,6 @@
 #include "internal/app/north/north_app.h"
 #include "internal/app/north/north_datatransit_impl.h"
+#include "internal/app/north/north_option_db_helper.h"
 
 #include "internal/appmgr/app_manager.h"
 #include "internal/pkg/util/valuetrans.h"
@@ -8,11 +9,6 @@
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
 
-#include "third_party/grpc/third_party/protobuf/src/google/protobuf/util/json_util.h"
-
-using google::protobuf::util::MessageToJsonString;
-using google::protobuf::util::JsonStringToMessage;
-using google::protobuf::stringpiece_internal::StringPiece;
 using internal::pkg::proto::north::XnorthOption;
 using internal::pkg::proto::common::PushValueReq;
 
@@ -72,13 +68,11 @@ namespace xbrother {
 				Error("Subscribe queue:{} failed:{}", cfg_->subscribe.valueQueue.queue, getErrMsg(ret));
 				return ret;
 			}
-			//std::shared_ptr<IQueue> eventQueue;
 			//ret = processApp_->Subscribe(cfg_->subscribe.eventQueue, eventQueue_);
 			//if (ret != SUCCESS_X) {
 			//	Error("Subscribe queue:{} failed:{}", cfg_->subscribe.eventQueue.queue, getErrMsg(ret));
 			//	return ret;
 			//}
-
 
 			//获取上游的采集业务
 			app = appmgr->GetAppByName("collect");
@@ -103,13 +97,12 @@ namespace xbrother {
 			}
 			Info("north plugin manager init success");
 
-			//初始化北向DB管理器
-			dbMgr_ = std::make_shared<MDBManager>();
-			if (!dbMgr_ || SUCCESS_X != (ret = dbMgr_->Init(cfg_->mdbx.path))) {
-				Error("north db manager init failed:{}", getErrMsg(ret));
-				return DB_INIT_ERROR;
+			//初始化北向选项数据库管理器
+			if (SUCCESS_X != (ret = NorthOptionDBHelper::GetInstance()->Init(&cfg_->optionDB))) {
+				Error("north option db helper init failed:{}", getErrMsg(ret));
+				return ret;
 			}
-			Info("north db manager init success");
+			Info("north option db helper init success");
 
 			return SUCCESS_X;
 		}
@@ -178,21 +171,20 @@ namespace xbrother {
 
 		int NorthApp::GetXnorthList(const Empty* request, XnorthConfigList* response) {
 			//获取北向选项数据库所有数据
-			std::unordered_map<std::string, std::string> kv;
-			int ret = dbMgr_->GetAll(DBTAG_NORTH_OPTION, kv);
+			std::unordered_map<std::string, XnorthOption> options;
+			int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(options);
 			if (ret != SUCCESS_X) {
-				Error("GetAll dbTag:{} failed:{}", DBTAG_NORTH_OPTION, getErrMsg(ret));
+				Error("GetAllOption failed:{}", getErrMsg(ret));
 				return ret;
 			}
 
 			//返回结果
-			for (auto & it : kv) {
+			for (auto & it : options) {
 				XnorthConfig * config = response->add_configs();
 				config->set_id(it.first);
 				config->set_name("-");
 				config->set_template_uri("xbroker/xnorth/xnorth_xbt");
-				//北向代理选项反序列化
-				JsonStringToMessage(StringPiece(it.second.c_str(), it.second.size()), config->mutable_payload());
+				config->mutable_payload()->CopyFrom(it.second);
 			}
 
 			return SUCCESS_X;
@@ -233,25 +225,21 @@ namespace xbrother {
 				setNorthUpdateFlag(true);
 			}
 
-			//北向代理选项序列化
-			std::string optionData;
-			MessageToJsonString(request->payload(), &optionData);
-
 			//北向代理添加代理选项并自动启动推送
 			ret = northor->AddOption(request->payload());
 			if (ret != SUCCESS_X) {
-				Error("AddOption option:{} failed:{}", optionData, getErrMsg(ret));
+				Error("AddOption id:{} failed:{}", request->id(), getErrMsg(ret));
 				return ret;
 			}
-			Info("AddOption option:{} success", optionData);
+			Info("AddOption id:{} success", request->id());
 
-			//存储代理选项，选项id为key，选项序列化结果为value
-			ret = dbMgr_->Update(DBTAG_NORTH_OPTION, request->id(), optionData);
+			//存储代理选项
+			ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(request->id(), request->payload());
 			if (ret != SUCCESS_X) {
-				Error("Update option:{} failed:{}", optionData, getErrMsg(ret));
+				Error("UpdateOption id:{} failed:{}", request->id(), getErrMsg(ret));
 				return ret;
 			}
-			Info("Update option:{} success", optionData);
+			Info("UpdateOption id:{} success", request->id());
 
 			//返回结果
 			response->New()->CopyFrom(*request);
@@ -302,27 +290,23 @@ namespace xbrother {
 		}
 
 		int NorthApp::createNorths() {
-			//获取北向代理选项数据库所有数据
-			std::unordered_map<std::string, std::string> kv;
-			int ret = dbMgr_->GetAll(DBTAG_NORTH_OPTION, kv);
+			//获取北向选项数据库所有数据
+			std::unordered_map<std::string, XnorthOption> options;
+			int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(options);
 			if (ret != SUCCESS_X) {
-				Error("GetAll dbTag:{} failed:{}", DBTAG_NORTH_OPTION, getErrMsg(ret));
+				Error("GetAllOption failed:{}", getErrMsg(ret));
 				return ret;
 			}
 
 			//遍历北向代理选项列表
-			XnorthOption option;
 			std::shared_ptr<Northor> northor;
 			NorthorConf * conf = nullptr;
-			for (auto & it : kv) {
-				//北向代理选项反序列化
-				JsonStringToMessage(StringPiece(it.second.c_str(), it.second.size()), &option);
-
+			for (auto & it : options) {
 				//根据协议类型找到北向代理配置
-				conf = pluginMgr_->GetNorthorConfByProtocolName(option.protocol());
+				conf = pluginMgr_->GetNorthorConfByProtocolName(it.second.protocol());
 				if (conf == nullptr) {
 					Error("GetNorthorConfByProtocolName protocol:{} failed:{}",
-							option.protocol(), getErrMsg(ret));
+							it.second.protocol(), getErrMsg(ret));
 					return PARAMS_ERROR;
 				}
 
@@ -347,12 +331,12 @@ namespace xbrother {
 				setNorthByName(conf->name, northor);
 
 				//北向代理添加代理选项并自动启动推送
-				ret = northor->AddOption(option);
+				ret = northor->AddOption(it.second);
 				if (ret != SUCCESS_X) {
-					Error("AddOption option:{} failed:{}", it.second, getErrMsg(ret));
+					Error("AddOption id:{} failed:{}", it.first, getErrMsg(ret));
 					return ret;
 				}
-				Info("AddOption option:{} success", it.second);
+				Info("AddOption id:{} success", it.first);
 			}
 
 			//通知推送线程更新北向代理列表
@@ -384,10 +368,12 @@ namespace xbrother {
 				NorthDataTransitLocal * dt = NorthDataTransitLocal::Instance();
 				dt->Init(this, &(cfg_->datatransit));
 				pl = dt;
+#ifdef GRPC
 			} else if (conf->path == "remote") {
 				NorthDataTransitRemote * dt = NorthDataTransitRemote::Instance();
 				dt->Init(this, &(cfg_->datatransit));
 				pl = dt;
+#endif
 			} else {
 				Error("create path:{} datatransit failed:path is not local or remote", conf->path);
 				return PARAMS_ERROR;

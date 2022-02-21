@@ -9,7 +9,7 @@ namespace xbrother {
 		TsdbEngineHelper * TsdbEngineHelper::g_pTsdbEngineHelper = new TsdbEngineHelper;
 
 		int TsdbEngineHelper::Init(const StorageStaticConf *staticConf, const StorageDynamicConf *dynamicConf, const TsdbEngineConf *engineconf) {
-			//根据需要扩展更多的TSDB存储引擎
+			//根据需要扩展更多的存储引擎
 			if (engineconf->name == "leveldb") {
 				tsdbEngine_ = std::make_shared<TsdbEngineLeveldb>();
 			//} else if (engineconf->name == "ssdb") {

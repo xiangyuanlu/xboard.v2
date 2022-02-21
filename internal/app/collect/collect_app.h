@@ -12,15 +12,12 @@
 #include "internal/app/collect/agent_plugin_manager.h"
 
 #include "internal/app/app.h"
-#include "internal/pkg/proto/collect/collect.grpc.pb.h"
+#include "internal/pkg/proto/collect/collect.pb.h"
 #include "internal/pkg/config/collectconf.h"
 #include "internal/pkg/broker/broker.h"
 
 #include "pkg/cmdbapi/resource.h"
 
-using grpc::Server;
-using grpc::ServerContext;
-using grpc::Status;
 using google::protobuf::Empty;
 using internal::pkg::proto::common::ResourceID;
 using internal::pkg::proto::common::ResourceIDs;
@@ -28,7 +25,6 @@ using internal::pkg::proto::common::PostControlReq;
 using internal::pkg::proto::common::CommonMsg;
 using internal::pkg::proto::common::PullValueResp;
 using internal::pkg::proto::common::PushValueReq;
-using internal::pkg::proto::collect::Collect;
 using internal::pkg::proto::collect::TestResp;
 using internal::pkg::proto::collect::ResourceDebugID;
 using internal::pkg::proto::collect::GetValueResp;

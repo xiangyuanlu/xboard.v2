@@ -5,7 +5,10 @@
 #include "pkg/boarddef/platform.h"
 
 #include "internal/pkg/config/datatransitconf.h"
+
+#ifdef GRPC
 #include "internal/app/north/cli/grpc_cli.h"
+#endif
 
 namespace xbrother {
 	namespace xboard {
@@ -32,6 +35,7 @@ namespace xbrother {
 				INorthPlatform * north_;									//北向APP，用以回调
 		};
 
+#ifdef GRPC
 		//接收北向代理数据的中转站，采用RPC方式
 		class NorthDataTransitRemote : public INorthPlatform {
 			public:
@@ -58,6 +62,7 @@ namespace xbrother {
 				DataTransitConf * cfg_;										//中转站配置
 				std::shared_ptr<NorthGrpcCli> grpcCli_;						//rpc连接
 		};
+#endif
 
 	} // namespace xboard
 } // namespace xbrother

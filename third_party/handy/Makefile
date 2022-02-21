@@ -1,4 +1,11 @@
-OPT ?= -O2 -DNDEBUG
+# 指定根目录
+CURPATH := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+MAINPATH := $(realpath $(CURPATH)/../../)
+
+# 引用根目录定义
+include $(MAINPATH)/define.mk
+
+OPT ?= -Os -DNDEBUG
 # (B) Debug mode, w/ full line-level debugging symbols
 # OPT ?= -g2
 # (C) Profiling mode: opt, but w/debugging symbols
@@ -21,16 +28,17 @@ TARGETS = $(LIBRARY)
 default: $(TARGETS)
 
 clean:
-			-rm -f $(TARGETS)
-			-rm -f */*.o
+	-rm -f $(TARGETS)
+	-rm -f */*.o
 
 $(LIBRARY): $(HANDY_OBJECTS)
-		rm -f $@
-			$(CXX) -fPIC -shared -o $@ $(HANDY_OBJECTS)
+	rm -f $@
+	$(CXX) -fPIC -shared -o $@ $(HANDY_OBJECTS)
+	$(STRIP) $@
 
 .cc.o:
-		$(CXX) $(CXXFLAGS) -c $< -o $@
+	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 .c.o:
-		$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) -c $< -o $@
 

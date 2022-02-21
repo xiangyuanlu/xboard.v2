@@ -1,10 +1,17 @@
 #pragma once
 
-#include "internal/pkg/config/mdbxconf.h"
 #include "internal/pkg/config/subscribeconf.h"
 #include "internal/pkg/config/threadpoolconf.h"
 
 namespace xbrother {
+
+	//配置数据库配置
+	struct ConfDBConf {
+		std::string name;					//数据库名称
+		std::string conf;					//数据库配置文件
+
+		XPACK(O(name,conf));
+	};
 
 	//静态存储配置
 	struct StorageStaticConf {
@@ -41,15 +48,15 @@ namespace xbrother {
 		XPACK(O(name,conf));
 	};
 
-	//TSDB服务配置，对应north.json
+	//TSDB服务配置，对应tsdb.json
 	struct TsdbConf {
 		ThreadPoolConf threadPool;
-		MDBXConf mdbx;
+		ConfDBConf confDB;
 		SubscribeConf subscribe;
 		StorageDefaultConf storageDefault;
 		TsdbEngineConf tsdbEngine;
 
-		XPACK(O(threadPool,mdbx,subscribe,storageDefault,tsdbEngine));
+		XPACK(O(threadPool,confDB,subscribe,storageDefault,tsdbEngine));
 	};
 
 } // namespace xbrother

@@ -29,15 +29,18 @@ DYNAMICLIB_OBJS = $(OBJS)
 DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/appmgr -lappmgr \
 				  -L$(MAINPATH)/internal/app/collect -lcollect_app \
 				  -L$(MAINPATH)/internal/app/north -lnorth_app \
+				  -L$(MAINPATH)/internal/app/strategy -lstrategy_app \
 				  -L$(MAINPATH)/internal/app/tsdb -ltsdb_app \
 				  -L$(MAINPATH)/internal/pkg/proto/collect -lcollect_proto_internal_pkg \
 				  -L$(MAINPATH)/internal/pkg/proto/north -lnorth_proto_internal_pkg \
+				  -L$(MAINPATH)/internal/pkg/proto/strategy -lstrategy_proto_internal_pkg \
 				  -L$(MAINPATH)/internal/pkg/proto/tsdb -ltsdb_proto_internal_pkg \
 				  -L$(MAINPATH)/pkg/error -lerror_pkg \
-				  -L$(MAINPATH)/pkg/util/log -llog_pkg \
-				  -L$(MAINPATH)/pkg/util/strings -lstrings_pkg \
-				  -L$(MAINPATH)/pkg/util/os -los_pkg \
 				  -L$(MAINPATH)/pkg/util/archive/tar -ltar_pkg \
+				  -L$(MAINPATH)/pkg/util/log -llog_pkg \
+				  -L$(MAINPATH)/pkg/util/net/url -lurl_pkg \
+				  -L$(MAINPATH)/pkg/util/os -los_pkg \
+				  -L$(MAINPATH)/pkg/util/strings -lstrings_pkg \
 				  -L$(MAINPATH)/pkg/util/time -ltime_pkg \
 				  -L$(MAINPATH)/third_party/handy -lhandy
 

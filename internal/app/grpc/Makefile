@@ -24,17 +24,25 @@ STATICLIB =
 STATICLIB_OBJS = 
 
 # 动态库目标结果及依赖
-DYNAMICLIB = libgrpc_app.so
-DYNAMICLIB_OBJS = $(OBJS)
-DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/appmgr -lappmgr \
-				  -L$(MAINPATH)/internal/app/collect -lcollect_app \
-				  -L$(MAINPATH)/internal/app/north -lnorth_app \
-				  -L$(MAINPATH)/internal/app/tsdb -ltsdb_app \
-				  -L$(MAINPATH)/internal/pkg/proto/collect -lcollect_proto_internal_pkg \
-				  -L$(MAINPATH)/internal/pkg/proto/north -lnorth_proto_internal_pkg \
-				  -L$(MAINPATH)/internal/pkg/proto/tsdb -ltsdb_proto_internal_pkg \
-				  -L$(MAINPATH)/pkg/error -lerror_pkg \
-				  -L$(MAINPATH)/pkg/util/log -llog_pkg
+DYNAMICLIB = 
+DYNAMICLIB_OBJS = 
+DYNAMICLIB_LIBS = 
+
+ifeq ($(ENABLEGRPC), enable)
+	DYNAMICLIB += libgrpc_app.so
+	DYNAMICLIB_OBJS += $(OBJS)
+	DYNAMICLIB_LIBS += -L$(MAINPATH)/internal/appmgr -lappmgr \
+					   -L$(MAINPATH)/internal/app/collect -lcollect_app \
+					   -L$(MAINPATH)/internal/app/north -lnorth_app \
+					   -L$(MAINPATH)/internal/app/strategy -lstrategy_app \
+					   -L$(MAINPATH)/internal/app/tsdb -ltsdb_app \
+					   -L$(MAINPATH)/internal/pkg/proto/collect -lcollect_proto_internal_pkg \
+					   -L$(MAINPATH)/internal/pkg/proto/north -lnorth_proto_internal_pkg \
+					   -L$(MAINPATH)/internal/pkg/proto/strategy -lstrategy_proto_internal_pkg \
+					   -L$(MAINPATH)/internal/pkg/proto/tsdb -ltsdb_proto_internal_pkg \
+					   -L$(MAINPATH)/pkg/error -lerror_pkg \
+					   -L$(MAINPATH)/pkg/util/log -llog_pkg
+endif
 
 #-----------------------主要编译参数------------------------------#
 

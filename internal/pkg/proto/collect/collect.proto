@@ -1,5 +1,7 @@
 syntax = "proto3";
 
+option optimize_for = SPEED;
+
 package internal.pkg.proto.collect;
 
 import "google/protobuf/empty.proto";

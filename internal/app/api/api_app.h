@@ -5,8 +5,10 @@
 #include "internal/app/app.h"
 #include "internal/pkg/config/apiconf.h"
 #include "internal/appmgr/app_manager.h"
+
 #include "internal/app/collect/collect_app.h"
 #include "internal/app/north/north_app.h"
+#include "internal/app/strategy/strategy_app.h"
 #include "internal/app/tsdb/tsdb_app.h"
 
 #include "third_party/handy/handy/handy.h"
@@ -60,6 +62,14 @@ namespace xbrother {
 				void GetXnorthList(const handy::HttpConnPtr &conn);
 				void PostXnorth(const handy::HttpConnPtr &conn);
 
+				//策略服务接口
+				void GetStrategyList(const handy::HttpConnPtr &conn);
+				void GetStrategyContent(const handy::HttpConnPtr &conn);
+				void PostStrategyContent(const handy::HttpConnPtr &conn);
+				void DelStrategy(const handy::HttpConnPtr &conn);
+				void PostStrategyStatus(const handy::HttpConnPtr &conn);
+				void PostStrategyRun(const handy::HttpConnPtr &conn);
+
 				//TSDB服务接口
 				void GetHistoryData(const handy::HttpConnPtr &conn);
 				void GetTsdbConfig(const handy::HttpConnPtr &conn);
@@ -77,6 +87,7 @@ namespace xbrother {
 			private:
 				CollectApp * getCollectApp();					//获取采集应用
 				NorthApp * getNorthApp();						//获取北向应用
+				StrategyApp * getStrategyApp();					//获取策略应用
 				TsdbApp * getTsdbApp();							//获取TSDB应用
 
 			private:

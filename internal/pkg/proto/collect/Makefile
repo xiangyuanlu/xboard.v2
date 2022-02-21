@@ -25,35 +25,39 @@ STATICLIB_OBJS =
 
 # 动态库目标结果及依赖
 DYNAMICLIB = libcollect_proto_internal_pkg.so
-DYNAMICLIB_OBJS = collect.pb.o collect.grpc.pb.o $(OBJS)
-DYNAMICLIB_LIBS = -L$(MAINPATH)/third_party/grpc/cmake/build \
-				  -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/base \
-				  -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/container \
-				  -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/debugging \
-				  -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/hash \
-				  -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/numeric \
-				  -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/profiling \
-				  -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/random \
-				  -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/status \
-				  -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/strings \
-				  -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/synchronization \
-				  -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/time \
-				  -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/types \
-				  -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/boringssl-with-bazel \
-				  -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/cares/cares/lib \
-				  -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/protobuf \
-				  -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/re2 \
-				  -lprotobuf -lgrpc++ -lgrpc -laddress_sorting -lre2 -lupb -lcares -lz -lgpr -lssl -lcrypto \
-				  -labsl_raw_hash_set -labsl_hashtablez_sampler -labsl_hash -labsl_city -labsl_low_level_hash \
-				  -labsl_random_distributions -labsl_random_seed_sequences -labsl_random_internal_pool_urbg \
-				  -labsl_random_internal_randen -labsl_random_internal_randen_hwaes -labsl_random_internal_randen_hwaes_impl \
-				  -labsl_random_internal_randen_slow -labsl_random_internal_platform -labsl_random_internal_seed_material \
-				  -labsl_random_seed_gen_exception -labsl_statusor -labsl_status -labsl_cord -labsl_cordz_info \
-				  -labsl_cord_internal -labsl_cordz_functions -labsl_exponential_biased -labsl_cordz_handle \
-				  -labsl_bad_optional_access -labsl_str_format_internal -labsl_synchronization -labsl_graphcycles_internal \
-				  -labsl_stacktrace -labsl_symbolize -labsl_debugging_internal -labsl_demangle_internal -labsl_malloc_internal \
-				  -labsl_time -labsl_civil_time -labsl_strings -labsl_strings_internal -lrt -labsl_base -labsl_spinlock_wait \
-				  -labsl_int128 -labsl_throw_delegate -labsl_time_zone -labsl_bad_variant_access -labsl_raw_logging_internal -labsl_log_severity
+DYNAMICLIB_OBJS = collect.pb.o
+DYNAMICLIB_LIBS = -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/protobuf -lprotobuf-lite
+
+ifeq ($(ENABLEGRPC), enable)
+	DYNAMICLIB_OBJS += collect.grpc.pb.o
+	DYNAMICLIB_LIBS += -L$(MAINPATH)/third_party/grpc/cmake/build \
+					   -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/base \
+					   -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/container \
+					   -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/debugging \
+					   -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/hash \
+					   -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/numeric \
+					   -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/profiling \
+					   -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/random \
+					   -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/status \
+					   -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/strings \
+					   -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/synchronization \
+					   -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/time \
+					   -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/abseil-cpp/absl/types \
+					   -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/boringssl-with-bazel \
+					   -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/cares/cares/lib \
+					   -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/re2 \
+					   -lgrpc++ -lgrpc -laddress_sorting -lre2 -lupb -lcares -lz -lgpr -lssl -lcrypto \
+					   -labsl_raw_hash_set -labsl_hashtablez_sampler -labsl_hash -labsl_city -labsl_low_level_hash \
+					   -labsl_random_distributions -labsl_random_seed_sequences -labsl_random_internal_pool_urbg \
+					   -labsl_random_internal_randen -labsl_random_internal_randen_hwaes -labsl_random_internal_randen_hwaes_impl \
+					   -labsl_random_internal_randen_slow -labsl_random_internal_platform -labsl_random_internal_seed_material \
+					   -labsl_random_seed_gen_exception -labsl_statusor -labsl_status -labsl_cord -labsl_cordz_info \
+					   -labsl_cord_internal -labsl_cordz_functions -labsl_exponential_biased -labsl_cordz_handle \
+					   -labsl_bad_optional_access -labsl_str_format_internal -labsl_synchronization -labsl_graphcycles_internal \
+					   -labsl_stacktrace -labsl_symbolize -labsl_debugging_internal -labsl_demangle_internal -labsl_malloc_internal \
+					   -labsl_time -labsl_civil_time -labsl_strings -labsl_strings_internal -lrt -labsl_base -labsl_spinlock_wait \
+					   -labsl_int128 -labsl_throw_delegate -labsl_time_zone -labsl_bad_variant_access -labsl_raw_logging_internal -labsl_log_severity
+endif
 
 #-----------------------主要编译参数------------------------------#
 

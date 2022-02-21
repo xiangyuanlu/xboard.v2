@@ -11,8 +11,9 @@
 		"maxThreadNumber": 1
 	},
 
-	"mdbx": {
-		"path": "/xbrother/app/xboard/dbs"
+	"optionDB": {
+		"name": "mdbx",
+		"conf": "/xbrother/app/xboard/config/mdbx.json"
 	},
 
 	"datatransit": {

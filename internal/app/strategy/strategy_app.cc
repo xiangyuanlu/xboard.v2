@@ -1,111 +1,333 @@
-//
-// Created by zhangyongchang on 2020/3/3.
-//
-#include "strategy_app.h"
+#include "internal/app/strategy/strategy_app.h"
+#include "internal/appmgr/app_manager.h"
+#include "internal/app/strategy/strategy_info_db_helper.h"
+#include "internal/app/strategy/strategy_schedule_helper.h"
 
-#include <functional>
+#include "internal/pkg/broker/broker.h"
+#include "internal/pkg/queue/queue.h"
 
-#include "lib/types/app_uri.h"
+#include "pkg/util/log/log.h"
+#include "pkg/error/error_code.h"
+#include "pkg/boarddef/platform.h"
 
-#include "strategy_manager.h"
+using internal::pkg::proto::strategy::StrategyDesc;
 
 namespace xbrother {
-namespace xboard {
-StrategyApp::StrategyApp() :
-  scheduler_(nullptr),
-  context_(nullptr) {
+	namespace xboard {
 
-}
+		StrategyApp * StrategyApp::g_pStrategyApp = new StrategyApp;
 
-StrategyApp::~StrategyApp() {
-  Stop();
-}
+		StrategyApp::StrategyApp() : isStarted(false), lastFlushTime_(time(nullptr)) {
+		}
 
-bool StrategyApp::Init(IAppContext * context) {
-  context_ = context;
-  if (context_ == nullptr) {
-    return false;
-  }
-  //加载配置
-  xbrother::util::Config cfg;
-  std::unordered_map<std::string, std::string> params;
-  context_->GetConfig("strategy", params);
-  cfg.Init(params["conf"]);
+		StrategyApp::~StrategyApp() {
+		}
 
-  //初始化调度
-  scheduler_ = std::make_shared<StrategyScheduler>();
-  scheduler_->Init(std::bind(&StrategyApp::Control, this, std::placeholders::_1, std::placeholders::_2));
+		StrategyApp * StrategyApp::GetInstance() {
+			return g_pStrategyApp;
+		}
 
-  //初始化管理
-  StrategyManager::getInstance().Init(cfg, scheduler_);
+		int StrategyApp::Init(IAppContext * context) {
+			int ret = 0;
+			if (context == nullptr) {
+				Error("context is null");
+				return PARAMS_ERROR;
+			}
 
-  //注册
-  if (params.find("flag") == params.end()) {
-    context_->RegisterDataSubscriber("strategy", scheduler_);
-  }
+			//解析策略服务配置文件
+			cfg_ = std::make_shared<StrategyConf>();
+			AppManager * appmgr = dynamic_cast<AppManager*>(context);
+			if (appmgr == nullptr) {
+				Error("dynamic_cast AppManager failed");
+				return PARAMS_ERROR;
+			}
+			AppConf * appConf = appmgr->GetAppConfByName("strategy");
+			if (!appConf) {
+				Error("GetAppConfByName strategy return null");
+				return PARAMS_ERROR;
+			}
+			xpack::json::decode_file(appConf->conf, *cfg_);
 
-  return registry_api();
-}
+			//获取上游的处理器
+			auto app = appmgr->GetAppByName("process");
+			if (app == nullptr) {
+				Error("GetAppByName process failed:{}", getErrMsg(APP_START_ERROR));
+				return APP_START_ERROR;
+			}
+			IBroker * processApp_ = dynamic_cast<IBroker*>(app.get());
+			if (processApp_ == nullptr) {
+				Error("dynamic_cast IBroker failed:{}", getErrMsg(APP_START_ERROR));
+				return APP_START_ERROR;
+			}
 
-bool StrategyApp::Start() {
-  scheduler_->Start();
-  return true;
-}
+			//订阅上游处理器的测点及事件队列
+			std::shared_ptr<IQueue> valueQueue;
+			ret = processApp_->Subscribe(&cfg_->subscribe.valueQueue, valueQueue);
+			if (ret != SUCCESS_X) {
+				Error("Subscribe queue:{} failed:{}", cfg_->subscribe.valueQueue.queue, getErrMsg(ret));
+				return ret;
+			}
+			//std::shared_ptr<IQueue> eventQueue;
+			//ret = processApp_->Subscribe(&cfg_->subscribe.eventQueue, eventQueue);
+			//if (ret != SUCCESS_X) {
+			//	Error("Subscribe queue:{} failed:{}", cfg_->subscribe.eventQueue.queue, getErrMsg(ret));
+			//	return ret;
+			//}
 
-bool StrategyApp::Stop() {
-  scheduler_->Stop();
-  return true;
-}
+			//获取上游的采集业务
+			app = appmgr->GetAppByName("collect");
+			if (app == nullptr) {
+				Error("GetAppByName collect failed:{}", getErrMsg(APP_START_ERROR));
+				return APP_START_ERROR;
+			}
+			ISouthPlatform * collectApp = dynamic_cast<ISouthPlatform*>(app.get());
+			if (collectApp == nullptr) {
+				Error("dynamic_cast ISouthPlatform failed:{}", getErrMsg(APP_START_ERROR));
+				return APP_START_ERROR;
+			}
 
-std::string StrategyApp::GetName() {
-  return "strategy";
-}
+			//初始化策略信息数据库管理器
+			if (SUCCESS_X != (ret = StrategyInfoDBHelper::GetInstance()->Init(&cfg_->infoDB))) {
+				Error("strategy info db helper init failed:{}", getErrMsg(ret));
+				return ret;
+			}
+			Info("strategy info db helper init success");
 
-std::string StrategyApp::GetVersion() {
-  return "0.0.1";
-}
+			//初始化策略调度管理器
+			if (SUCCESS_X != (ret = StrategyScheduleHelper::GetInstance()->Init(&cfg_->schedule))) {
+				Error("strategy schedule helper init failed:{}", getErrMsg(ret));
+				return ret;
+			}
+			Info("strategy schedule helper init success");
 
-int StrategyApp::Control(const std::string &resource_id, const std::string &value) {
-  Poco::JSON::Object res_json, resp_json;
-  std::string err_msg;
+			//设置调度相关参数
+			StrategyScheduleHelper::GetInstance()->GetScheduler()->SetDataTrigger(valueQueue);
+			//StrategyScheduleHelper::GetInstance()->GetScheduler()->SetEventTrigger(eventQueue);
+			StrategyScheduleHelper::GetInstance()->GetScheduler()->SetSleepInterval(cfg_->subscribe.sleepInterval);
+			StrategyScheduleHelper::GetInstance()->GetScheduler()->SetSouthPlatform(collectApp);
 
-  res_json.set("resource_id", resource_id);
-  res_json.set("value", value);
+			return SUCCESS_X;
+		}
 
-  return context_->CallApi(CollectAppUri::ControlUri, res_json, resp_json, err_msg);
-}
+		int StrategyApp::Start() {
+			int ret = 0;
+			if (!isStarted) {
+				//从数据库获取所有的策略记录
+				std::vector<StrategyRecord> records;
+				ret = StrategyInfoDBHelper::GetInstance()->GetInfoDB()->GetAllStrategy(records);
+				if (ret != SUCCESS_X) {
+					Error("get all strategy failed:{}", getErrMsg(ret));
+					return ret;
+				}
 
-bool StrategyApp::registry_api() {
-  context_->RegisterApi("/strategy/list",
-                        std::bind(&StrategyManager::List, StrategyManager::getInstance(), std::placeholders::_1,
-                                  std::placeholders::_2, std::placeholders::_3));
+				//加载所有策略到调度器
+				for (auto & record : records) {
+					ret = StrategyScheduleHelper::GetInstance()->GetScheduler()->UpdateStrategyRecord(&record);
+					if (ret != SUCCESS_X) {
+						Error("load strategy into scheduler failed:{}", getErrMsg(ret));
+						return ret;
+					}
+				}
 
-  context_->RegisterApi("/strategy/info",
-                        std::bind(&StrategyManager::GetByName, StrategyManager::getInstance(), std::placeholders::_1,
-                                  std::placeholders::_2, std::placeholders::_3));
+				//启动策略调度
+				ret = StrategyScheduleHelper::GetInstance()->GetScheduler()->Start();
+				if (ret != SUCCESS_X) {
+					Error("strategy schedule start failed:{}", getErrMsg(ret));
+					return ret;
+				}
 
-  context_->RegisterApi("/strategy/add",
-                        std::bind(&StrategyManager::Add, StrategyManager::getInstance(), std::placeholders::_1,
-                                  std::placeholders::_2, std::placeholders::_3));
+				//启动周期刷新数据库线程
+				flushInfoDBThreadStatus_ = true;
+				flushInfoDBThread_ = std::thread(&StrategyApp::flushInfoDBFunc, this);
+				flushInfoDBThread_.detach();
 
-  context_->RegisterApi("/strategy/update",
-                        std::bind(&StrategyManager::Update, StrategyManager::getInstance(), std::placeholders::_1,
-                                  std::placeholders::_2, std::placeholders::_3));
+				Info("strategy app started success");
+				isStarted = true;
+			}
 
-  context_->RegisterApi("/strategy/delete",
-                        std::bind(&StrategyManager::Delete, StrategyManager::getInstance(), std::placeholders::_1,
-                                  std::placeholders::_2, std::placeholders::_3));
+			return SUCCESS_X;
+		}
 
-  context_->RegisterApi("/strategy/enable",
-                        std::bind(&StrategyManager::Enable, StrategyManager::getInstance(), std::placeholders::_1,
-                                  std::placeholders::_2, std::placeholders::_3));
+		int StrategyApp::Stop() {
+			if (isStarted) {
+				//释放周期刷新数据库线程
+				flushInfoDBThreadStatus_ = false;
 
-  context_->RegisterApi("/strategy/run",
-                        std::bind(&StrategyManager::RunOnce, StrategyManager::getInstance(), std::placeholders::_1,
-                                  std::placeholders::_2, std::placeholders::_3));
+				//停止策略调度
+				int ret = StrategyScheduleHelper::GetInstance()->GetScheduler()->Stop();
+				if (ret != SUCCESS_X) {
+					Error("strategy schedule stop failed:{}", getErrMsg(ret));
+					return ret;
+				}
 
-  return true;
-}
+				Info("strategy app stopped success");
+				isStarted = false;
+			}
 
-} //strategy
-} //xbrother
+			return SUCCESS_X;
+		}
+
+		std::string StrategyApp::GetName() {
+			return "strategy";
+		}
+
+		std::string StrategyApp::GetVersion() {
+			return "0.0.1";
+		}
+
+		int StrategyApp::GetStrategyList(const GetStrategyListReq* request, GetStrategyListResp* response) {
+			//数据库分页查询，获取策略信息列表
+			int ret = StrategyInfoDBHelper::GetInstance()->GetInfoDB()->GetStrategyList(request, response);
+			return ret;
+		}
+
+		int StrategyApp::GetStrategyContent(const StrategyName* request, StrategyContent* response) {
+			//数据库单个查询，获取单个策略内容
+			int ret = StrategyInfoDBHelper::GetInstance()->GetInfoDB()->GetStrategyContent(request, response);
+			return ret;
+		}
+
+		int StrategyApp::PostStrategyContent(const StrategyContent* request, Empty* response) {
+			int ret = 0;
+			std::string name = request->name();
+			std::string last_name = request->last_name();
+
+			//存在旧策略，则用旧策略覆盖，否则只变更新策略
+			if (!last_name.empty() && last_name != name) {
+				//获取旧策略的描述
+				StrategyName old_name;
+				old_name.set_name(last_name);
+				StrategyDesc old_strategy_desc;
+				ret = StrategyInfoDBHelper::GetInstance()->GetInfoDB()->GetStrategyDesc(&old_name, &old_strategy_desc);
+				if (ret != SUCCESS_X) {
+					Error("get strategy desc from db name:{} failed:{}", last_name, getErrMsg(ret));
+					return ret;
+				}
+
+				//新增或更新新策略的描述及内容
+				StrategyRecord record;
+				old_strategy_desc.set_name(name);
+				record.mutable_desc()->CopyFrom(old_strategy_desc);
+				record.mutable_content()->CopyFrom(*request);
+				ret = StrategyInfoDBHelper::GetInstance()->GetInfoDB()->UpdateStrategyRecord(&record);
+				if (ret != SUCCESS_X) {
+					Error("update strategy record to db name:{} failed:{}", name, getErrMsg(ret));
+					return ret;
+				}
+
+				//删除旧策略
+				StrategyNames names;
+				names.add_names(last_name);
+				ret = StrategyInfoDBHelper::GetInstance()->GetInfoDB()->DelStrategy(&names);
+				if (ret != SUCCESS_X) {
+					Error("delete strategy to db name:{} failed:{}", last_name, getErrMsg(ret));
+					return ret;
+				}
+
+				//新增或更新新策略的调度
+				ret = StrategyScheduleHelper::GetInstance()->GetScheduler()->UpdateStrategyRecord(&record);
+				if (ret != SUCCESS_X) {
+					Error("update strategy record to schedule name:{} failed:{}", name, getErrMsg(ret));
+					return ret;
+				}
+
+				//停止旧策略的调度
+				ret = StrategyScheduleHelper::GetInstance()->GetScheduler()->DelStrategy(&names);
+				if (ret != SUCCESS_X) {
+					Error("delete strategy to schedule name:{} failed:{}", last_name, getErrMsg(ret));
+					return ret;
+				}
+			} else {
+				//新增或更新新策略的内容
+				ret = StrategyInfoDBHelper::GetInstance()->GetInfoDB()->UpdateStrategyContent(request);
+				if (ret != SUCCESS_X) {
+					Error("update strategy content to db name:{} failed:{}", name, getErrMsg(ret));
+					return ret;
+				}
+
+				//获取最新的策略记录
+				StrategyName new_name;
+				new_name.set_name(name);
+				StrategyRecord record;
+				ret = StrategyInfoDBHelper::GetInstance()->GetInfoDB()->GetStrategyRecord(&new_name, &record);
+				if (ret != SUCCESS_X) {
+					Error("get strategy record from db name:{} failed:{}", name, getErrMsg(ret));
+					return ret;
+				}
+
+				//新增或更新新策略的调度
+				ret = StrategyScheduleHelper::GetInstance()->GetScheduler()->UpdateStrategyRecord(&record);
+				if (ret != SUCCESS_X) {
+					Error("update strategy record to schedule name:{} failed:{}", name, getErrMsg(ret));
+					return ret;
+				}
+			}
+
+			return ret;
+		}
+
+		int StrategyApp::DelStrategy(const StrategyNames* request, Empty* response) {
+			//数据库批量删除
+			int ret = StrategyInfoDBHelper::GetInstance()->GetInfoDB()->DelStrategy(request);
+			if (ret != SUCCESS_X) return ret;
+
+			//删除策略成功则删除调度
+			ret = StrategyScheduleHelper::GetInstance()->GetScheduler()->DelStrategy(request);
+			return ret;
+		}
+
+		int StrategyApp::PostStrategyStatus(const PostStrategyStatusReq* request, Empty* response) {
+			//数据库单个更新，更新策略启用标志
+			int ret = StrategyInfoDBHelper::GetInstance()->GetInfoDB()->UpdateStrategyStatus(request);
+			if (ret != SUCCESS_X) return ret;
+
+			//更新策略成功则更新调度
+			ret = StrategyScheduleHelper::GetInstance()->GetScheduler()->UpdateStrategyStatus(request);
+			return ret;
+		}
+
+		int StrategyApp::PostStrategyRun(const StrategyName* request, PostStrategyRunResp* response) {
+			//手工运行策略
+			int ret = StrategyScheduleHelper::GetInstance()->GetScheduler()->RunStrategyOnce(request);
+			response->set_name(request->name());
+			response->set_run_timestamp(time(nullptr));
+			response->set_error_msg(getErrMsg(ret));
+			return SUCCESS_X;
+		}
+
+		void StrategyApp::flushInfoDBFunc() {
+			int ret = 0;
+			std::vector<StrategyDesc> runnedStrategys;
+
+			Info("info db flush thread started success");
+			while (flushInfoDBThreadStatus_) {
+				//周期刷新数据库
+				std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->flushInfoDBInterval));
+
+				//获取过去一段时间运行过的策略
+				ret = StrategyScheduleHelper::GetInstance()->GetScheduler()->GetRunnedStrategysByTime(lastFlushTime_, runnedStrategys);
+				if (ret != SUCCESS_X) {
+					Error("get runned strategy by time:{} failed:{}", lastFlushTime_, getErrMsg(ret));
+					continue;
+				}
+
+				//更新最后一次刷新数据库时间
+				lastFlushTime_ = time(nullptr);
+
+				//将运行过的策略更新到数据库
+				for (auto & desc : runnedStrategys) {
+					ret = StrategyInfoDBHelper::GetInstance()->GetInfoDB()->UpdateStrategyDesc(&desc);
+					if (ret != SUCCESS_X) {
+						Error("update strategy desc to db failed:{}", getErrMsg(ret));
+					}
+				}
+			}
+			Info("info db flush thread stoppedstopped  success");
+		}
+
+		IApp * CreateApp() {
+			return StrategyApp::GetInstance();
+		}
+
+	} //namespace xboard
+} //namespace xbrother

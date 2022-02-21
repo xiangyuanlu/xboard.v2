@@ -33,6 +33,7 @@ namespace xbrother {
 			return collector_->Control(spot_id, value);
 		}
 
+#ifdef GRPC
 		SouthDataTransitRemote::SouthDataTransitRemote() : cfg_(nullptr) {
 		}
 
@@ -172,6 +173,7 @@ namespace xbrother {
 		bool SouthDataTransitRemote::checkAlive(CollectGrpcCli * c) {
 			return c->IsAlive();
 		}
+#endif
 
 	} // namespace xboard
 } // namespace xbrother

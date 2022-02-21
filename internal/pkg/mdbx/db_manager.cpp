@@ -111,17 +111,17 @@ namespace xbrother {
 			}
 
 			//指针遍历数据库
-			int found = 0;
 			MDBX_val key, data;
 			while ((ret = mdbx_cursor_get(cursor, &key, &data, MDBX_NEXT)) == MDBX_SUCCESS) {
 				kv[std::string((char*)key.iov_base, key.iov_len)] = std::string((char*)data.iov_base, data.iov_len);
-				found += 1;
 			}
-			if (ret != MDBX_NOTFOUND || found == 0) {
-				Error("mdbx_cursor_get failed:{}", mdbx_strerror(ret));
-				ret = MDBX_OP_ERROR;
-			} else {
-				ret = SUCCESS_X;
+			if (ret != MDBX_SUCCESS) {
+				if (ret == MDBX_NOTFOUND) {
+					ret = SUCCESS_X;
+				} else {
+					Error("mdbx_cursor_get failed:{}", mdbx_strerror(ret));
+					ret = MDBX_OP_ERROR;
+				}
 			}
 
 			//释放指针和会话

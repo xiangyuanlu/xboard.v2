@@ -2,8 +2,8 @@
 #include <unistd.h>
 #include <sys/stat.h>
 #include <sys/types.h>
-#include <cerrno>
-#include <cstdlib>
+#include <errno.h>
+#include <stdlib.h>
 #include <dirent.h>
 
 #include "pkg/util/os/dir.h"

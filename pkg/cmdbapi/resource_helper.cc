@@ -2,7 +2,9 @@
 #include "pkg/cmdbapi/cmjson.h"
 #include "pkg/cmdbapi/cm_http.h"
 #include "pkg/cmdbapi/cm_http_ke.h"
+#ifdef GRPC
 #include "pkg/cmdbapi/cm_grpc.h"
+#endif
 
 #include "pkg/error/error_code.h"
 
@@ -23,8 +25,10 @@ namespace xbrother {
 				resource_ = std::make_shared<CMHttp>();
 			} else if (it->second == "http_ke") {//通过API网关从KE的CMDB获取配置
 				resource_ = std::make_shared<CMHttpKE>();
+#ifdef GRPC
 			} else if (it->second == "grpc") {//通过grpc从KE的CMDB获取配置
 				resource_ = std::make_shared<CMGrpc>();
+#endif
 			} else {//不支持的模式
 				return PARAMS_ERROR;
 			}
@@ -47,8 +51,10 @@ namespace xbrother {
 				resource_ = std::make_shared<CMHttp>();
 			} else if (mode == "http_ke") {//通过API网关从KE的CMDB获取配置
 				resource_ = std::make_shared<CMHttpKE>();
+#ifdef GRPC
 			} else if (mode == "grpc") {//通过grpc从KE的CMDB获取配置
 				resource_ = std::make_shared<CMGrpc>();
+#endif
 			} else {//不支持的模式
 				return PARAMS_ERROR;
 			}

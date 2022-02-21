@@ -8,7 +8,7 @@
 			"updated_at": @TIMESTAMP@,
 			"enable": true,
 			"path": "local",
-			"deps": "",
+			"deps": "process,collect",
 			"conf": "/xbrother/app/xboard/config/strategy.json"
 		},
 		{

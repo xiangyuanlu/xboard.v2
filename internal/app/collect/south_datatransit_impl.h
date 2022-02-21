@@ -6,7 +6,10 @@
 
 #include "internal/pkg/config/agentsconf.h"
 #include "internal/pkg/config/datatransitconf.h"
+
+#ifdef GRPC
 #include "internal/app/collect/cli/grpc_cli.h"
+#endif
 
 #ifdef LIBGO
 #include "third_party/libgo/libgo/coroutine.h"
@@ -39,6 +42,7 @@ namespace xbrother {
 				ISouthPlatform * collector_;									//采集APP，用以回调
 		};
 
+#ifdef GRPC
 		//接收采集代理数据的中转站，采用RPC方式
 		class SouthDataTransitRemote : public ISouthPlatform {
 			public:
@@ -73,6 +77,7 @@ namespace xbrother {
 				std::shared_ptr<CollectGrpcCli> grpcCli_;								//rpc连接
 #endif
 		};
+#endif
 
 	} // namespace xboard
 } // namespace xbrother

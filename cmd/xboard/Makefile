@@ -23,6 +23,10 @@ BIN_LIBS = -L$(MAINPATH)/internal/appmgr -lappmgr \
 		   -L$(MAINPATH)/pkg/util/strings -lstrings_pkg \
 		   -lc -lz -lpthread -ldl
 
+ifeq ($(ENABLETCMALLOC), enable)
+	BIN_LIBS += -L$(MAINPATH)/third_party/gperftools/build/install/lib -ltcmalloc_minimal
+endif
+
 # 静态库目标结果及依赖
 STATICLIB = 
 STATICLIB_OBJS = 

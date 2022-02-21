@@ -1,6 +1,5 @@
 #pragma once
 
-#include "internal/pkg/config/mdbxconf.h"
 #include "internal/pkg/config/datatransitconf.h"
 #include "internal/pkg/config/subscribeconf.h"
 #include "internal/pkg/config/threadpoolconf.h"
@@ -16,15 +15,23 @@ namespace xbrother {
 		XPACK(O(norths,protocol_path,plugin_path));
 	};
 
+	//选项数据库配置
+	struct OptionDBConf {
+		std::string name;						//数据库名称
+		std::string conf;						//数据库配置文件
+
+		XPACK(O(name,conf));
+	};
+
 	//北向服务配置，对应north.json
 	struct NorthConf {
 		PluginMgrConf plugin_manager;
 		ThreadPoolConf threadPool;
-		MDBXConf mdbx;
+		OptionDBConf optionDB;
 		DataTransitConf datatransit;
 		SubscribeConf subscribe;
 
-		XPACK(O(plugin_manager,threadPool,mdbx,datatransit,subscribe));
+		XPACK(O(plugin_manager,threadPool,optionDB,datatransit,subscribe));
 	};
 
 } // namespace xbrother
