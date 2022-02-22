@@ -9,7 +9,6 @@ class ModbusCommandBuilder : public ISpotsCommandsBuilder {
 
  private:
   bool buildBoardBaseInfo(std::shared_ptr<BoardTemplate> board_template, std::shared_ptr<Board> board);
-
   bool parseCommand(int addr, std::shared_ptr<Board> board, std::shared_ptr<BoardTemplate> boardTpl);
   bool validateSpotInfo(Spot &spot);
 };
