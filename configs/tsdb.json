@@ -7,7 +7,7 @@
 
 	"confDB": {
 		"name": "mdbx",
-		"conf": "/xbrother/app/xboard/config/mdbx.json"
+		"conf": "@RUNPATH@/config/mdbx.json"
 	},
 
 	"subscribe": {
@@ -46,6 +46,6 @@
 
 	"tsdbEngine": {
 		"name": "leveldb",
-		"conf": "/xbrother/app/xboard/config/leveldb.json"
+		"conf": "@RUNPATH@/config/leveldb.json"
 	}
 }

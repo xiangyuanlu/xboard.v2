@@ -1,8 +1,8 @@
 {
 	"plugin_manager" : {
-		"norths": "/xbrother/app/xboard/config/norths.json",
-		"protocol_path": "/xbrother/app/xtemplate/protocol",
-		"plugin_path": "/xbrother/app/xtemplate/plugins"
+		"norths": "@RUNPATH@/config/norths.json",
+		"protocol_path": "@RUNPATH@/protocol",
+		"plugin_path": "@RUNPATH@/northor"
 	},
 
 	"threadPool": {
@@ -13,7 +13,7 @@
 
 	"optionDB": {
 		"name": "mdbx",
-		"conf": "/xbrother/app/xboard/config/mdbx.json"
+		"conf": "@RUNPATH@/config/mdbx.json"
 	},
 
 	"datatransit": {

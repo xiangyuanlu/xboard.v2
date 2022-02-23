@@ -6,10 +6,10 @@
 			"plugin": "libstrategy_app.so",
 			"version": "@STRATEGYVER@",
 			"updated_at": @TIMESTAMP@,
-			"enable": true,
+			"enable": false,
 			"path": "local",
 			"deps": "process,collect",
-			"conf": "/xbrother/app/xboard/config/strategy.json"
+			"conf": "@RUNPATH@/config/strategy.json"
 		},
 		{
 			"name": "tsdb",
@@ -17,10 +17,10 @@
 			"plugin": "libtsdb_app.so",
 			"version": "@TSDBVER@",
 			"updated_at": @TIMESTAMP@,
-			"enable": true,
+			"enable": false,
 			"path": "local",
 			"deps": "process",
-			"conf": "/xbrother/app/xboard/config/tsdb.json"
+			"conf": "@RUNPATH@/config/tsdb.json"
 		},
 		{
 			"name": "north",
@@ -31,7 +31,7 @@
 			"enable": true,
 			"path": "local",
 			"deps": "process,collect",
-			"conf": "/xbrother/app/xboard/config/north.json"
+			"conf": "@RUNPATH@/config/north.json"
 		},
 		{
 			"name": "process",
@@ -42,7 +42,7 @@
 			"enable": true,
 			"path": "local",
 			"deps": "",
-			"conf": "/xbrother/app/xboard/config/process.json"
+			"conf": "@RUNPATH@/config/process.json"
 		},
 		{
 			"name": "collect",
@@ -53,7 +53,7 @@
 			"enable": true,
 			"path": "local",
 			"deps": "process",
-			"conf": "/xbrother/app/xboard/config/collect.json"
+			"conf": "@RUNPATH@/config/collect.json"
 		},
 		{
 			"name": "grpc",
@@ -61,10 +61,10 @@
 			"plugin": "libgrpc_app.so",
 			"version": "@GRPCVER@",
 			"updated_at": @TIMESTAMP@,
-			"enable": true,
+			"enable": false,
 			"path": "local",
 			"deps": "strategy,tsdb,north,collect",
-			"conf": "/xbrother/app/xboard/config/grpc.json"
+			"conf": "@RUNPATH@/config/grpc.json"
 		},
 		{
 			"name": "api",
@@ -75,7 +75,7 @@
 			"enable": true,
 			"path": "local",
 			"deps": "strategy,tsdb,north,collect",
-			"conf": "/xbrother/app/xboard/config/api.json"
+			"conf": "@RUNPATH@/config/api.json"
 		}
 	]
 }

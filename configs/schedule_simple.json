@@ -20,6 +20,6 @@
 
 	"interprete": {
 		"name": "C02",
-		"conf": "/xbrother/app/xboard/config/interprete_C02.json"
+		"conf": "@RUNPATH@/config/interprete_C02.json"
 	}
 }

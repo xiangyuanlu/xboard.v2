@@ -10,11 +10,11 @@
 	},
 
 	"agent_manager": {
-		"agents": "/xbrother/app/xboard/config/agents.json",
-		"template_path": "/xbrother/app/xtemplate/drivers",
-		"protocol_path": "/xbrother/app/xtemplate/protocol",
-		"plugin_path": "/xbrother/app/xtemplate/plugins",
-		"virtual_path": "/xbrother/data/limit",
+		"agents": "@RUNPATH@/config/agents.json",
+		"template_path": "@RUNPATH@/metric",
+		"protocol_path": "@RUNPATH@/protocol",
+		"plugin_path": "@RUNPATH@/driver",
+		"virtual_path": "@RUNPATH@/driver",
 		"failQueue": {
 			"capacity": 100,
 			"sleepInterval": 100
