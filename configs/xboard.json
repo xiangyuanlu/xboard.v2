@@ -1,6 +1,6 @@
 {
 	"logger": {
-		"dir": "/opt/log",
+		"dir": "@RUNPATH@/log",
 		"run": "xboardRun.log",
 		"debug": "xboardDebug.log",
 		"count": 3,
@@ -11,7 +11,7 @@
 	},
 
 	"app_manager": {
-		"apps": "/xbrother/app/xboard/config/apps.json",
-		"plugin_path": "/xbrother/app/processor/plugins"
+		"apps": "@RUNPATH@/config/apps.json",
+		"plugin_path": "@RUNPATH@/app"
 	}
 }

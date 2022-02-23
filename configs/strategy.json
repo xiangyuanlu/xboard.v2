@@ -1,12 +1,12 @@
 {
 	"schedule": {
 		"name": "simple",
-		"conf": "/xbrother/app/xboard/config/schedule_simple.json"
+		"conf": "@RUNPATH@/config/schedule_simple.json"
 	},
 
 	"infoDB": {
 		"name": "sqlite",
-		"conf": "/xbrother/app/xboard/config/sqlite.json"
+		"conf": "@RUNPATH@/config/sqlite.json"
 	},
 
 	"flushInfoDBInterval": 5000,
