@@ -44,16 +44,16 @@ using EncodeFunc = std::function<int(const IntDoubleString &value, const CodecPa
 using DecodeFunc = std::function<int(const uint8_t *buf, const CodecParam &param, IntDoubleString &value)>;
 
 class codecmanager {
-  public:
+ public:
   static codecmanager &GetInstance();
   EncodeFunc GetEncode(const std::string &name);
   DecodeFunc GetDecode(const std::string &name);
 
-  private:
+ private:
   std::unordered_map<std::string, std::function<EncodeFunc(const std::vector<std::string_view> &args)>> EncodeFuncMap;
   std::unordered_map<std::string, std::function<DecodeFunc(const std::vector<std::string_view> &args)>> DecodeFuncMap;
 
-  private:
+ private:
   codecmanager(/* args */);
   ~codecmanager();
   void Init();
@@ -61,7 +61,8 @@ class codecmanager {
 // TODO:encode funcs should consider of input valuetype  IsInt() isFloat()
 
 inline static uint8_t *PreOffset(const CodecParam &param, const uint8_t *buf, uint64_t &tmpVal);
-inline static bool IsInt(IntDoubleString &value);
-inline static bool IsFloat(IntDoubleString &value);
+inline static int64_t ToInt(const IntDoubleString &value);
+inline static double tOFloat(const IntDoubleString &value);
+
 }  // namespace codec
 }  // namespace drivers

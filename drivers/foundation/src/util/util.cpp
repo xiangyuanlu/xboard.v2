@@ -6,12 +6,16 @@ unsigned short TwoHexCharToChar(char ch1, char ch2) {
 
   if (ch1 >= 'A') {
     Numb1 = (toupper(ch1) - '0' - 7) * 16;
+  } else if (ch1 == 0x20) {
+    Numb1 = 0;
   } else {
     Numb1 = (ch1 - '0') * 16;
   }
 
   if (ch2 >= 'A') {
     Numb2 = (toupper(ch2) - '0' - 7);
+  } else if (ch2 == 0x20) {
+    Numb2 = 0;
   } else {
     Numb2 = (ch2 - '0');
   }
