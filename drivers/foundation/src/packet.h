@@ -4,6 +4,12 @@
 
 #include <vector>
 
+enum PacketMode {
+
+  kPacketRead = 0,
+  kPacketWrite,
+};
+
 class PacketBase {
  public:
   std::vector<uint8_t> buf;  // TODO buf类
