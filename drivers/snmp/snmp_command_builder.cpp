@@ -1,0 +1,97 @@
+
+
+#include "snmp_command_builder.h"
+
+#include <absl/strings/numbers.h>
+#include <absl/strings/str_split.h>
+#include <absl/strings/strip.h>
+
+#include <string_view>
+#include <iostream>
+#include "protocol/snmp_command.h"
+#include "protocol/snmp_packet.h"
+#include "spot_build.h"
+#include "util/util.h"
+
+using namespace xbrother;
+
+bool SnmpCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
+  board->retry_times_ = 1;
+  board->is_capture_packet_ = false;
+  // 读取基本信息，根据 协议名称使用不同的构建方式，构建测点和命令
+
+  if (templateinfo->baseInfo_.find("retry_times") != templateinfo->baseInfo_.end()) {
+    board->retry_times_ = atoi(templateinfo->baseInfo_.at("retry_times").c_str()) & 0x7F;
+  }
+
+  // check protocol
+  if (board->board_info_->protocol == "") {
+    if (templateinfo->baseInfo_.find("protocol") == templateinfo->baseInfo_.end()) {
+      return false;
+    }
+    board->board_info_->protocol = templateinfo->baseInfo_.at("protocol");
+  }
+  return true;
+}
+
+int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
+  buildBoardBaseInfo(templateinfo, board);
+  // concurrency=1;ip=192.168.14.46;port=8000;version=v2c;community=public
+  std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+
+  std::string version = std::string(params["version"]);
+  std::string community = std::string( params["community"]);
+  if (version.empty() || community.empty()) {
+    return -1;
+  }
+  int maxCount = 30;
+  if (templateinfo->baseInfo_.find("max_oid_count") != templateinfo->baseInfo_.end()) {
+    maxCount = atoi(templateinfo->baseInfo_.at("max_oid_count").c_str());
+  }
+  if (maxCount < 1) {
+    maxCount = 30;
+  }
+  auto cmdSnmp = std::make_shared<SnmpCommand>(version, community, maxCount);
+  cmdSnmp->board_ = board;
+  for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
+    auto spot = std::make_shared<Spot>();
+    // build base spot info
+    SpotBuilderHelper::BuildSpot(*board, templateinfo->readSpot_[i], templateinfo->readH_, spot);
+    std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
+    std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);    // 变比
+    double rate = 1;
+    if (absl::SimpleAtod(rateTxt, &rate) == false) {
+      rate = 1;
+    }
+    std::string transformFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
+
+    auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc);
+
+    std::string bitFiledTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Bit_Place);
+    std::vector<std::string_view> bitFiled = absl::StrSplit(bitFiledTxt, absl::ByAnyChar("-"), absl::SkipEmpty());
+    int bitOffset = 0;
+    int bitSize = 0;
+    if (bitFiled.size() >= 1) {
+      absl::SimpleAtoi(bitFiled[0], &bitOffset);
+      bitSize = 1;
+    }
+    if (bitFiled.size() >= 2) {
+      absl::SimpleAtoi(bitFiled[1], &bitSize);
+      bitSize = bitSize - bitOffset + 1;
+    }
+    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
+
+    std::string oid = templateinfo->GetReadSpotPropertyValue(i, label::Label_OID);
+    if (oid.empty()) {
+      continue;
+    }
+    if (cmdSnmp->TryPushSpot(spot, oid) == false) {
+      board->read_commands_.push_back(cmdSnmp);
+      cmdSnmp = std::make_shared<SnmpCommand>(version, community, maxCount);
+      cmdSnmp->board_ = board;
+      cmdSnmp->TryPushSpot(spot, oid);
+    }
+    board->spotByIdx_[spot->id] = spot;
+  }
+  return 0;
+}

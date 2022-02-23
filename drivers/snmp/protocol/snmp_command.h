@@ -1,0 +1,20 @@
+#pragma once
+#include <command.h>
+
+#include <string>
+
+#include "snmp_packet.h"
+class SnmpCommand : public Command {
+  public:
+  //手动构建的命令
+  SnmpCommand(std::string version, std::string community, int maxOid);
+  bool TryPushSpot(std::shared_ptr<Spot> spot, std::string oid);
+
+  std::shared_ptr<ICommand> Clone(std::variant<int64_t, double, std::string> &args) override;
+
+  private:
+  int maxOid_;
+
+  // oid -> spot
+  std::unordered_map<std::string, std::shared_ptr<Spot>> spotMap_;
+};
