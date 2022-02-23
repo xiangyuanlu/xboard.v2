@@ -45,6 +45,9 @@ int main() {
         BrdInfo.board_type = "2_5_1_725_1_3_1";
         BrdInfo.transfer_param = "transfer=TcpTransfer;ip=192.168.14.46;port=8000;timeout=2000";
         BrdInfo.protocol_param = "concurrency=1;addr=" + std::to_string(i + 1);
+
+        // BrdInfo.transfer_param = "transfer=SNMPTransfer;port=162;timeout=2000";
+        // BrdInfo.protocol_param = "concurrency=1;ip=192.168.100.1;port=" + std::to_string(i + 1);
         AddBoard(BrdInfo);
       }
 

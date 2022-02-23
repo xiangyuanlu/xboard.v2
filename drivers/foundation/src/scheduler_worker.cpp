@@ -65,7 +65,10 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
   }
   std::shared_ptr<xbrother::transfer::ITransfer> transfer(
       transPtr, [](xbrother::transfer::ITransfer* trans) { xbrother::transfer::Destory(trans); });
-  transfer->Connect();
+  if (transfer != nullptr) {
+    transfer->Connect();
+  }
+
   for (;;) {
     if (disposed_) return 0;  //整个SchedulerWorker要销毁
 

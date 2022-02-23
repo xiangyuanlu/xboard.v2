@@ -120,5 +120,6 @@ int LecsCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     }
     board->spotByIdx_[spot->id] = spot;
   }
+  board->read_commands_.push_back(cmdLecs);
   return 0;
 }
