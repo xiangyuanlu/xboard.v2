@@ -3,14 +3,9 @@
 #include <string>
 
 #include "check/check.h"
+#include "command.h"
 #include "packet.h"
-
 using namespace drivers::check;
-
-enum ModbusMode {
-  kModbusRead = 0,
-  kModbusWrite,
-};
 
 enum ModbusType {
   kModbusRTU = 0,    //标准ModbusRTU
@@ -34,7 +29,7 @@ class ModbusRequestPacket : public PacketBase {
   friend class ModbusCommand;
 
  public:
-  ModbusRequestPacket(ModbusMode mode, const std::string& protocol, int addr, int code, int regBegin,
+  ModbusRequestPacket(CommandType mode, const std::string& protocol, int addr, int code, int regBegin,
                       int regSize);  //读取指令
 
   int pack() override;
@@ -54,8 +49,8 @@ class ModbusRequestPacket : public PacketBase {
 
   CheckFunc check_ = nullptr;
 
-  ModbusMode mode_;  // Modbus读写模式
-  std::string args;  //写指令的参数
+  CommandType mode_;  // Modbus读写模式
+  std::string args;   //写指令的参数
 };
 
 class ModbusResponsePacket : public PacketBase {

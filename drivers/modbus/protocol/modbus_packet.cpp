@@ -2,8 +2,8 @@
 
 uint8_t ModbusRequestPacket::HexMap[] = {'0', '1', '2', '3', '4', '5', '6', '7',
                                          '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
-ModbusRequestPacket::ModbusRequestPacket(ModbusMode mode, const std::string& protocol, int addr, int code, int regBegin,
-                                         int regNum)
+ModbusRequestPacket::ModbusRequestPacket(CommandType mode, const std::string& protocol, int addr, int code,
+                                         int regBegin, int regNum)
     : mode_(mode), addr_(addr), code_(code), regBegin_(regBegin), regNum_(regNum), protocol_(protocol) {
   if (protocol == "modbusRTU_PDU") {
     type_ = ModbusType::kModbusRTU_PDU;
@@ -23,7 +23,7 @@ ModbusRequestPacket::ModbusRequestPacket(ModbusMode mode, const std::string& pro
 int ModbusRequestPacket::pack() {
   switch (type_) {
     case ModbusType::kModbusASCII: {
-      if (mode_ == ModbusMode::kModbusWrite) {
+      if (mode_ == CommandType::WriteCommand) {
         int argLen = args.size();
         int payloadLen = argLen + 4;
         if (regNum_ > 1) {
@@ -84,7 +84,7 @@ int ModbusRequestPacket::pack() {
 
     } break;
     case ModbusType::kModbusTCP: {
-      if (mode_ == ModbusMode::kModbusWrite) {
+      if (mode_ == CommandType::WriteCommand) {
       } else {
         buf.resize(12);
         buf[0] = 0;  //可以任意
@@ -104,7 +104,7 @@ int ModbusRequestPacket::pack() {
       }
     } break;
     case ModbusType::kModbusRTU_PDU: {
-      if (mode_ == ModbusMode::kModbusWrite) {
+      if (mode_ == CommandType::WriteCommand) {
       } else {
         buf.resize(8);
         buf[0] = addr_;
@@ -122,7 +122,7 @@ int ModbusRequestPacket::pack() {
 
     } break;
     default: {
-      if (mode_ == ModbusMode::kModbusWrite) {  //写模式
+      if (mode_ == CommandType::WriteCommand) {  //写模式
         int argLen = args.size();
         buf.resize(((regNum_ > 1) ? 9 : 6) + argLen);
         buf[0] = addr_;

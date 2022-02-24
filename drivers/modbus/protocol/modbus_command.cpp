@@ -8,15 +8,17 @@
 
 #include "modbus_packet.h"
 
-ModbusCommand::ModbusCommand(ModbusMode mode, const std::string& protocol, int addr, int code, int regBegin, int regNum)
+ModbusCommand::ModbusCommand(CommandType mode, const std::string& protocol, int addr, int code, int regBegin,
+                             int regNum)
     : manual_(true) {
+  command_type_ = mode;
   request_ = std::make_shared<ModbusRequestPacket>(mode, protocol, addr, code, regBegin, regNum);
   response_ = std::make_shared<ModbusResponsePacket>(protocol, addr, code, regBegin, regNum);
 }
 
 ModbusCommand::ModbusCommand(const std::string& protocol, int maxReg, int addr, int code)
     : maxReg_(maxReg), manual_(false) {
-  request_ = std::make_shared<ModbusRequestPacket>(ModbusMode::kModbusRead, protocol, addr, code, 0, 0);
+  request_ = std::make_shared<ModbusRequestPacket>(CommandType::ReadCommand, protocol, addr, code, 0, 0);
   response_ = std::make_shared<ModbusResponsePacket>(protocol, addr, code, 0, 0);
 }
 
@@ -26,7 +28,7 @@ std::shared_ptr<ICommand> ModbusCommand::Clone(std::variant<int64_t, double, std
   auto req = std::dynamic_pointer_cast<ModbusRequestPacket>(request_);
   auto resp = std::dynamic_pointer_cast<ModbusResponsePacket>(response_);
   std::shared_ptr<ModbusCommand> cmd = std::make_shared<ModbusCommand>(
-      ModbusMode::kModbusWrite, req->protocol_, req->addr_, req->code_, req->regBegin_, req->regNum_);
+      CommandType::WriteCommand, req->protocol_, req->addr_, req->code_, req->regBegin_, req->regNum_);
   //生成要写入的参数
 
   cmd->board_ = this->board_;

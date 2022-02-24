@@ -40,8 +40,8 @@ bool ModbusCommandBuilder::parseCommand(int addr, std::shared_ptr<Board> board,
     if (regBegin > regEnd) {
       std::swap(regBegin, regEnd);
     }
-    std::shared_ptr<ModbusCommand> cmdManual =
-        std::make_shared<ModbusCommand>(ModbusMode::kModbusRead, protocol, addr, code, regBegin, regEnd - regBegin + 1);
+    std::shared_ptr<ModbusCommand> cmdManual = std::make_shared<ModbusCommand>(CommandType::ReadCommand, protocol, addr,
+                                                                               code, regBegin, regEnd - regBegin + 1);
 
     cmdManual->board_ = board;
     cmdManual->id_ = cmdID++;
@@ -263,7 +263,7 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     }
 
     std::shared_ptr<ModbusCommand> modbusCmd = std::make_shared<ModbusCommand>(
-        ModbusMode::kModbusWrite, board->board_info_->protocol, addr, code, start_reg, end_reg - start_reg + 1);
+        CommandType::WriteCommand, board->board_info_->protocol, addr, code, start_reg, end_reg - start_reg + 1);
 
     modbusCmd->board_ = board;
     modbusCmd->command_type_ = WriteCommand;

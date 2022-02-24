@@ -8,7 +8,7 @@
 
 class ModbusCommand : public Command {
  public:
-  ModbusCommand(ModbusMode mode, const std::string &protocol, int addr, int code, int regBegin,
+  ModbusCommand(CommandType mode, const std::string &protocol, int addr, int code, int regBegin,
                 int regNum);                                                   //手动构建的命令
   ModbusCommand(const std::string &protocol, int maxReg, int addr, int code);  //自动构建的命令
   bool TryPushSpot(std::shared_ptr<Spot> spot, uint code, uint regBegin, uint regEnd);

@@ -94,16 +94,19 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   // 命令采集间隔
   int cmdInterval = board->board_info_->limit_interval;
 
-  while (cmdInterval > 100) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    cmdInterval -= 100;
-    if (board->write_commands_.size() > 0) {
-      cmdInterval = 0;
-      break;
+  //只有读命令才按命令间隔进行延时
+  if (command.command_type_ == CommandType::ReadCommand) {
+    while (cmdInterval > 50) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+      cmdInterval -= 50;
+      if (board->write_commands_.size() > 0) {
+        cmdInterval = 0;
+        break;
+      }
     }
-  }
-  if (cmdInterval > 0) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
+    if (cmdInterval > 0) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
+    }
   }
 
   return 0;
