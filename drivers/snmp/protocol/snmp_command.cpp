@@ -1,7 +1,7 @@
 #include "snmp_command.h"
-
-SnmpCommand::SnmpCommand(std::string version, std::string community, int maxOid) {
-  request_ = std::make_shared<SnmpRequestPacket>(version, community);
+#include <iostream>
+SnmpCommand::SnmpCommand(std::string version, std::string community, int maxOid, std::string ip, std::string port) {
+  request_ = std::make_shared<SnmpRequestPacket>(version, community, ip, port);
   response_ = std::make_shared<SnmpResponsePacket>();
 }
 

@@ -23,9 +23,10 @@ target_sources(${TARGET_NAME} PRIVATE
 
 add_subdirectory(test)
 
-target_link_libraries(${TARGET_NAME} PRIVATE 
+target_link_libraries(${TARGET_NAME} PUBLIC 
        drivers::foundation
        xlib::utils
        pthread
        snmp++_static
+       xlib::transfer
 )
