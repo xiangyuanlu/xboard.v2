@@ -85,7 +85,7 @@ platform: $(PLATFORMS)
 
 #--------------------------三方库构建目标--------------------------#
 # 三方库
-THIRDPARTYS = $(MAINPATH)/third_party/grpc/cmake/build/third_party/protobuf/libprotobuf-lite.so \
+THIRDPARTYS = $(MAINPATH)/third_party/grpc/cmake/build/third_party/protobuf/libprotobuf.so \
 			  $(MAINPATH)/third_party/handy/libhandy.so \
 			  $(MAINPATH)/third_party/leveldb/build/libleveldb.so \
 			  $(MAINPATH)/third_party/libmdbx/libmdbx.so \
