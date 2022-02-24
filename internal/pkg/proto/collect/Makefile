@@ -26,7 +26,7 @@ STATICLIB_OBJS =
 # 动态库目标结果及依赖
 DYNAMICLIB = libcollect_proto_internal_pkg.so
 DYNAMICLIB_OBJS = collect.pb.o
-DYNAMICLIB_LIBS = -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/protobuf -lprotobuf
+DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/pkg/proto/common -lcommon_proto_internal_pkg
 
 ifeq ($(ENABLEGRPC), enable)
 	DYNAMICLIB_OBJS += collect.grpc.pb.o

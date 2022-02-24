@@ -1,12 +1,4 @@
 {
 	"processors": [
-		{
-			"name": "ThresholdAlarm",
-			"desc": "阈值告警事件规则",
-			"plugin": "libthresholdalarm_processor.so",
-			"version": "@ALARMVER@",
-			"updated_at": @TIMESTAMP@,
-			"path": "local"
-		}
 	]
 }

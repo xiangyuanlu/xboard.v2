@@ -79,6 +79,14 @@ namespace xbrother {
 				nameToDBILock_.unlock();
 			}
 
+			//事务落地
+			ret = mdbx_txn_commit(txn);
+			if (ret != MDBX_SUCCESS) {
+				Error("mdbx_txn_commit failed:{}", mdbx_strerror(ret));
+				if (txn) mdbx_txn_abort(txn);
+				return MDBX_OP_ERROR;
+			}
+
 			//终止会话
 			if (txn) mdbx_txn_abort(txn); 
 			return SUCCESS_X;
@@ -165,7 +173,7 @@ namespace xbrother {
 			//事务落地
 			ret = mdbx_txn_commit(txn);
 			if (ret != MDBX_SUCCESS) {
-				Error("mdbx_txn_commit failed:{}", k, v, mdbx_strerror(ret));
+				Error("mdbx_txn_commit failed:{}", mdbx_strerror(ret));
 				if (txn) mdbx_txn_abort(txn);
 				return MDBX_OP_ERROR;
 			}

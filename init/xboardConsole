@@ -3,7 +3,7 @@
 export PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin:/usr/local/sbin
 
 USAGE="Usage: $0 {start|stop|restart}"
-if [[ $# -ne 1 ]]; then
+if [ $# -ne 1 ]; then
 	echo $USAGE
 	exit 1
 fi
@@ -12,11 +12,6 @@ SVRNAME="xboard.v2"
 MAINPATH=
 SVRBIN=${MAINPATH}/bin/${SVRNAME}
 SVRCONF=${MAINPATH}/config/xboard.json
-
-if [[ ! -e $SVRBIN || ! -e $SVRCONF ]]; then
-	echo "$SVRBIN or $SVRCONF is not exist"
-	exit 1
-fi
 
 export LD_LIBRARY_PATH=${MAINPATH}/platform:${MAINPATH}/third_party:${MAINPATH}/app
 
