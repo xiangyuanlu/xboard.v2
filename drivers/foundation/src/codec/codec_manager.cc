@@ -1788,7 +1788,20 @@ void codecmanager::Init() {
 
     return bf;
   };
-
+  EncodeFuncMap["LecsLen"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+    auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
+      auto valInt = ToInt(value);
+      uint8_t lByte = valInt & 0xFF;
+      uint8_t hByte = (valInt & 0xFF00) >> 8;
+      uint8_t check = 0;
+      buf[0] = check > 9 ? check + 0x37 : check + 0x30;
+      buf[1] = (hByte & 0x0F) > 9 ? (hByte & 0x0F) + 0x37 : (hByte & 0x0F) + 0x30;
+      buf[2] = (lByte >> 4) > 9 ? (lByte >> 4) + 0x37 : (lByte >> 4) + 0x30;
+      buf[3] = (lByte & 0x0F) > 9 ? (lByte & 0x0F) + 0x37 : (lByte & 0x0F) + 0x30;
+      return 0;
+    };
+    return bf;
+  };
   /*---------------------------------------------------------------------------------------------------*/
   /*------------------------------------------Decode-- ------------------------------------------------*/
   /**
