@@ -311,8 +311,8 @@ namespace xbrother {
 			if (size > 1) {
 				TestOpItem * item = response->add_operates();
 				item->set_operate("收发命令");
-				item->set_err_code(res[0]);
-				item->set_err_msg(testErrMsg(res[0]));
+				item->set_err_code(res[1]);
+				item->set_err_msg(testErrMsg(res[1]));
 			}
 			return ret;
 		}

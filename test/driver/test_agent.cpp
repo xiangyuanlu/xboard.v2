@@ -1,5 +1,57 @@
+#include <atomic>
+#include <thread>
+#include <shared_mutex>
+
 #include "pkg/boarddef/board_info.h"
 #include "pkg/boarddef/platform.h"
+
+#include "pkg/util/log/log.h"
+
+std::shared_mutex mtx;
+std::vector<BoardInfo> gBoards;
+
+void printBoards() {
+	std::shared_lock<std::shared_mutex> lock(mtx);
+	Info("begin printBoards");
+	for (size_t i = 0; i < gBoards.size(); ++i) {
+		Info("board{} resource_id:{} name:{} board_type:{} limit_interval:{}",
+				i, gBoards[i].resource_id, gBoards[i].name, gBoards[i].board_type, gBoards[i].limit_interval);
+	}
+	Info("end printBoards");
+}
+
+std::thread pushThread;
+ISouthPlatform * gSouthPl;
+std::atomic<bool> gPushThreadStatus;
+
+void pushFunc() {
+	Info("start test push thread");
+	uint64_t pushCount = 0;
+	uint64_t valueCount = 0;
+	while (gPushThreadStatus) {
+		std::this_thread::sleep_for(std::chrono::milliseconds(10));
+
+		uint64_t t = time(nullptr);
+		for (auto & boardInfo : gBoards) {
+			std::vector<SpotValue> spotsValue;
+			for (int i = 1; i <= 5; ++i) {
+				spotsValue.emplace_back(boardInfo.resource_id+"_"+std::to_string(i), "123", Normal, t);
+				++valueCount;
+			}
+
+			SpotValue board;
+			board.resource_id = boardInfo.resource_id;
+			board.status = Normal;
+			board.timestamp = t;
+			gSouthPl->PushValue(board, spotsValue);
+		}
+
+		if (pushCount % 1000 == 0) {
+			Info("pushCount:{} valueCount:{}", pushCount++, valueCount);
+		}
+	}
+	Info("stop test push thread");
+}
 
 #ifdef __cplusplus
 extern "C"
@@ -9,29 +61,68 @@ extern "C"
 	//初始化采集驱动，加载动态库会调用一次
 	//--IPlateform平台提供回调接口
 	int InitDrv(ISouthPlatform *pl) {
+		gSouthPl = pl;
+		gPushThreadStatus = true;
+		pushThread = std::thread(pushFunc);
 		return 0;
 	}
 
 	//释放驱动，在卸载动态库前调用一次，施放所有对象和线程资源
 	int FreeDrv() {
+		gPushThreadStatus = false;
+		pushThread.join();
 		return 0;
 	}
 
 	//添加设备完成后，自动启动采集
 	//--boardInfo设备配置信息
 	int AddBoard(const BoardInfo &boardInfo) {
+		std::unique_lock<std::shared_mutex> lock(mtx);
+		gBoards.emplace_back(boardInfo);
+		Info("add board resource_id:{} name:{} success",
+				boardInfo.resource_id, boardInfo.name);
 		return 0;
 	}
 
 	//更新设备
 	//--boardInfo设备配置信息
 	int UpdateBoard(const BoardInfo &boardInfo) {
+		mtx.unlock();
+		bool find = false;
+		for (size_t i = 0; i < gBoards.size(); ++i) {
+			if (gBoards[i].resource_id == boardInfo.resource_id) {
+				find = true;
+				gBoards[i] = boardInfo;
+				Info("update board resource_id:{} name:{} success",
+						boardInfo.resource_id, boardInfo.name);
+				break;
+			}
+		}
+		mtx.unlock();
+
+		if (!find) {
+			AddBoard(boardInfo);
+		}
+
+		printBoards();
 		return 0;
 	}
 
 	//删除设备
 	//--board_id设备ID
 	int DeleteBoard(const std::string &board_id) {
+		mtx.lock();
+		for (auto it = gBoards.begin(); it != gBoards.end(); it++) {
+			if (it->resource_id == board_id) {
+				gBoards.erase(it);
+				Info("delete board resource_id:{} name:{} success",
+						it->resource_id, it->name);
+				break;
+			}
+		}
+		mtx.unlock();
+
+		printBoards();
 		return 0;
 	}
 
@@ -53,6 +144,10 @@ extern "C"
 	//--ids一组测点ID
 	//values返回的测点值及状态
 	int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
+		uint64_t t = time(nullptr);
+		for (auto & id : ids) {
+			values.emplace_back(id, "123", Normal, t);
+		}
 		return 0;
 	}
 
@@ -61,6 +156,8 @@ extern "C"
 	//--spot_id测点ID（拼接后的ID，包含board_id）
 	//--value测点值
 	int Control(const std::string &board_id, const std::string &spot_id, const std::string &value) {
+		Info("control board_id:{} spot_id:{} value:{} success",
+				board_id, spot_id, value);
 		return 0;
 	}
 
@@ -70,12 +167,18 @@ extern "C"
 	//启动板卡采集，只修改对象的采集状态
 	//--board_ids板卡ID列表
 	int StartBoardCollect(const std::vector<std::string> &board_ids) {
+		for (auto & id : board_ids) {
+			Info("board_id:{} start collect", id);
+		}
 		return 0;
 	}
 
 	//停止板卡采集，只修改对象的采集状态
 	//--board_ids板卡ID列表
 	int StopBoardCollect(const std::vector<std::string> &board_ids) {
+		for (auto & id : board_ids) {
+			Info("board_id:{} stop collect", id);
+		}
 		return 0;
 	}
 
@@ -83,6 +186,9 @@ extern "C"
 	//--board_id板卡ID
 	//--error_codes返回list最多2个错误码，第一个是连接操作结果，第二个是收发包结果
 	int TestConnection(const std::string &board_id, std::vector<int> &error_codes) {
+		error_codes.emplace_back(0);
+		error_codes.emplace_back(0);
+		Info("test connection board_id:{} success", board_id);
 		return 0;
 	}
 
@@ -91,6 +197,7 @@ extern "C"
 	//--debug_id调试ID
 	//--logs日志信息（json格式、调试信息）
 	int DebugConnection(const std::string &board_id, const std::string &debug_id, std::string &logs) {
+		Info("debug connection board_id:{} success", board_id);
 		return 0;
 	}
 
@@ -103,6 +210,7 @@ extern "C"
 	//--params不同功能不同格式的字符串参数
 	//--result不同功能不同格式的字符串返回结果
 	int AdvanceRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) {
+		Info("advancerpc board_id:{} url:{} params:{} success", board_id, url, params);
 		return 0;
 	}
 
