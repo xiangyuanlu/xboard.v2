@@ -53,7 +53,7 @@ int LecsCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     }
   }
 
-  auto cmdLecs = std::make_shared<LecsCommand>(LecsMode::kLecsRead, addr, version, 0, 0);
+  auto cmdLecs = std::make_shared<LecsCommand>(LecsMode::kLecsRead, addr, version, 0, 0, "");
   cmdLecs->board_ = board;
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
     auto spot = std::make_shared<Spot>();
@@ -100,6 +100,8 @@ int LecsCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     }
     if (cid2 <= 0) continue;
 
+    std::string cmdInfo = templateinfo->GetReadSpotPropertyValue(i, label::Label_CMDINFO);  // CMDINFO
+
     std::string sizeTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_ByteLength);
     std::vector<std::string_view> sizeTxtList = absl::StrSplit(sizeTxt, absl::ByAnyChar("-"), absl::SkipEmpty());
 
@@ -112,14 +114,90 @@ int LecsCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
       absl::SimpleAtoi(sizeTxtList[0], &offset);
       absl::SimpleAtoi(sizeTxtList[1], &byteSize);
     }
-    if (cmdLecs->TryPushSpot(spot, cid1, cid2, offset, byteSize) == false) {
+    if (cmdLecs->TryPushSpot(spot, cid1, cid2, cmdInfo, offset, byteSize) == false) {
       board->read_commands_.push_back(cmdLecs);
-      cmdLecs = std::make_shared<LecsCommand>(LecsMode::kLecsRead, addr, version, 0, 0);
+      cmdLecs = std::make_shared<LecsCommand>(LecsMode::kLecsRead, addr, version, 0, 0, "");
       cmdLecs->board_ = board;
-      cmdLecs->TryPushSpot(spot, cid1, cid2, offset, byteSize);
+      cmdLecs->TryPushSpot(spot, cid1, cid2, cmdInfo, offset, byteSize);
     }
     board->spotByIdx_[spot->id] = spot;
   }
+
   board->read_commands_.push_back(cmdLecs);
+
+  /*------------------------------------------write---------------------------------------------------*/
+  /*--------------------------------------------------------------------------------------------------*/
+  /*--------------------------------------------------------------------------------------------------*/
+  /*--------------------------------------------------------------------------------------------------*/
+  /*--------------------------------------------------------------------------------------------------*/
+  /*--------------------------------------------------------------------------------------------------*/
+
+  for (int i = 0; i < templateinfo->writeSpot_.size(); i++) {
+    auto spot = std::make_shared<Spot>();
+    // build base spot info
+    SpotBuilderHelper::BuildSpot(*board, templateinfo->writeSpot_[i], templateinfo->writeH_, spot);
+
+    std::string parseFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
+    std::string transform = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Transform);  // 变比
+    double rate = 1;
+    if (absl::SimpleAtod(transform, &rate) == false) {
+      rate = 1;
+    }
+
+    std::string transformFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
+
+    auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc);
+    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, 0, 0, false);
+
+    std::string mapTxt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_StateMapp);  //状态映射
+    std::vector<std::string_view> mapTxtList = absl::StrSplit(mapTxt, absl::ByAnyChar(";="), absl::SkipEmpty());
+
+    int itmPairCnt = mapTxtList.size() / 2;
+
+    for (int i = 0; i < itmPairCnt; ++i) {
+      int itmV;
+      if (absl::SimpleAtoi(mapTxtList[i * 2], &itmV)) {
+        std::string itmK = std::string(mapTxtList[i * 2 + 1]);
+        absl::StripAsciiWhitespace(&itmK);
+        spot->stsMapper_[itmK] = itmV;
+      }
+    }
+    std::string cid1Txt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_CID1);  // CID1
+    int cid1 = 0;
+    if (!absl::SimpleHexAtoi(cid1Txt, &cid1)) {
+      continue;
+    }
+    if (cid1 <= 0) continue;
+
+    std::string cid2Txt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_CID2);  // CID2
+    int cid2 = 0;
+    if (!absl::SimpleHexAtoi(cid2Txt, &cid2)) {
+      continue;
+    }
+    if (cid2 <= 0) continue;
+
+    std::string cmdInfo = templateinfo->GetWriteSpotPropertyValue(i, label::Label_CMDINFO);  // CMDINFO
+
+    std::string sizeTxt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_ByteLength);
+    std::vector<std::string_view> sizeTxtList = absl::StrSplit(sizeTxt, absl::ByAnyChar("-"), absl::SkipEmpty());
+
+    int offset = -1;
+    int byteSize = 0;
+
+    if (sizeTxtList.size() == 1) {
+      absl::SimpleAtoi(sizeTxtList[0], &byteSize);
+    } else if (sizeTxtList.size() == 2) {
+      absl::SimpleAtoi(sizeTxtList[0], &offset);
+      absl::SimpleAtoi(sizeTxtList[1], &byteSize);
+    }
+    if (cmdLecs->TryPushSpot(spot, cid1, cid2, cmdInfo, offset, byteSize) == false) {
+      board->write_commands_.push_back(cmdLecs);
+      cmdLecs = std::make_shared<LecsCommand>(LecsMode::kLecsWrite, addr, version, 0, 0, "");
+      cmdLecs->board_ = board;
+      cmdLecs->TryPushSpot(spot, cid1, cid2, cmdInfo, offset, byteSize);
+    }
+    board->spotByIdx_[spot->id] = spot;
+  }
+  board->write_commands_.push_back(cmdLecs);
   return 0;
 }
