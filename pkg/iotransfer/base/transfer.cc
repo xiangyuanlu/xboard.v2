@@ -15,6 +15,7 @@
 #include "strings/x_split.h"
 #include "tcp/tcp_transfer.h"
 #include "transfer.h"
+#include "udp/udp_server_transfer.h"
 #include "udp/udp_transfer.h"
 #include "version.h"
 #else
@@ -90,6 +91,9 @@ ITransfer* CreateTransfer(const char* params) {
     } else if (pos_transfer->second == "UdpTransfer") {
       Debug("create com udp transfer");
       ptr = new UdpTransfer(maps["ip"].c_str(), atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
+    } else if (pos_transfer->second == "UdpServerTransfer") {
+      Debug("create udp server transfer");
+      ptr = new UdpServerTransfer(atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
     }
     return ptr;
   } catch (...) {

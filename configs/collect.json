@@ -1,10 +1,12 @@
 {
 	"resource": {
-		"mode": "http",
+		"mode": "json",
+		"path": "@RUNPATH@/config/resources.json",
 		"ip": "127.0.0.1",
 		"port": 6500,
 		"retry_times": 3,
 		"timeout": 30000,
+		"per_count": 1000,
 		"list_uri": "/api/v3/xboard/device/list",
 		"info_uri": "/api/v3/xboard/device/info"
 	},

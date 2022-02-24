@@ -1,14 +1,14 @@
 #--------------------------目录选项--------------------------#
 # 编译源码根目录
-MAINPTH					= /home/xbrother/xboard.v2
+MAINPTH					= /home/xbrother/Development/integrator/xboard.v2
 
 
 #--------------------------编译选项--------------------------#
 #交叉工具链目录，比如/home/daiwei/gcc_arm-linux-gnueabihf/bin/
-CROSSPATH				= /usr/local/sdk-xbm/bin/
+CROSSPATH				= 
 
 #工具链名称前缀，比如arm-linux-gnueabihf-
-CROSSPREFIX				= arm-xbrother-linux-gnueabi-
+CROSSPREFIX				= 
 
 #CC编译器
 CC      				= $(CROSSPATH)$(CROSSPREFIX)gcc
