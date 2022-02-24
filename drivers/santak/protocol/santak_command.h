@@ -7,10 +7,13 @@
 class SantakCommand : public Command {
  public:
   //手动构建的命令
-  SantakCommand(PacketMode mode);
+  SantakCommand(CommandType mode, const std::string& cmdId, const std::string& cmdTpl);
   bool TryPushSpot(std::shared_ptr<Spot> spot, std::string arg);
 
-  std::shared_ptr<ICommand> Clone(std::variant<int64_t, double, std::string> &args) override;
+  std::shared_ptr<ICommand> Clone(std::variant<int64_t, double, std::string>& args) override;
 
  private:
+  int offset_ = 0;
+  std::string cmdId_;
+  std::string cmdTpl_;
 };

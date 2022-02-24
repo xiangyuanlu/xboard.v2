@@ -1,20 +1,21 @@
 #pragma once
 
+#include <command.h>
+
 #include <string>
 
 #include "check/check.h"
 #include "packet.h"
-
 class SantakRequestPacket : public PacketBase {
   friend class SantakCommand;
 
  public:
-  SantakRequestPacket(PacketMode mode);
+  SantakRequestPacket(CommandType mode);
   int pack() override;
   int unpack() override;
 
  public:
-  PacketMode mode_;
+  CommandType mode_;
   std::string cmdId_;
 };
 

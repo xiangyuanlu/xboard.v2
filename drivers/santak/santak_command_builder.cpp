@@ -42,21 +42,15 @@ int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
   std::map<std::string_view, std::string_view> params =
       absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
 
-  int addr = -1;
+  for (auto& cmdArgs : templateinfo->command_) {
+    if (cmdArgs.size() < 5) continue;
 
-  if (absl::SimpleAtoi(params["addr"], &addr) == false) {
-    return -1;
-  }
-  int version = 0x21;
+    auto cmdSantak = std::make_shared<SantakCommand>(CommandType::ReadCommand, cmdArgs[0], cmdArgs[3]);
 
-  if (auto kv = templateinfo->baseInfo_.find("command_version"); kv != templateinfo->baseInfo_.end()) {
-    if (absl::SimpleHexAtoi(kv->second, &version) == false) {
-      return -1;
-    }
+    cmdSantak->board_ = board;
+    board->read_commands_.push_back(cmdSantak);
   }
 
-  auto cmdSantak = std::make_shared<SantakCommand>(PacketMode::kPacketRead);
-  cmdSantak->board_ = board;
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
     auto spot = std::make_shared<Spot>();
     // build base spot info
@@ -89,14 +83,15 @@ int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
         std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
 
     std::string cmdId = templateinfo->GetReadSpotPropertyValue(i, label::Label_CommandCode);  // 命令序号
-    if (cmdSantak->TryPushSpot(spot, cmdId) == false) {
-      board->read_commands_.push_back(cmdSantak);
-      cmdSantak = std::make_shared<SantakCommand>(PacketMode::kPacketRead);
-      cmdSantak->board_ = board;
-      cmdSantak->TryPushSpot(spot, cmdId);
+
+    for (auto& cmdR : board->read_commands_) {
+      auto cmdSantak = std::dynamic_pointer_cast<SantakCommand>(cmdR);
+      if (cmdSantak->TryPushSpot(spot, cmdId)) {
+        break;
+        board->spotByIdx_[spot->id] = spot;
+      }
     }
-    board->spotByIdx_[spot->id] = spot;
   }
-  board->read_commands_.push_back(cmdSantak);
+
   return 0;
 }

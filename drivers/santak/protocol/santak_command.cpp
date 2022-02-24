@@ -1,22 +1,51 @@
 #include "santak_command.h"
 
-SantakCommand::SantakCommand(PacketMode mode) {
+SantakCommand::SantakCommand(CommandType mode, const std::string& cmdId, const std::string& cmdTpl)
+    : cmdId_(cmdId), cmdTpl_(cmdTpl) {
   request_ = std::make_shared<SantakRequestPacket>(mode);
   response_ = std::make_shared<SantakResponcePacket>();
 }
 
 bool SantakCommand::TryPushSpot(std::shared_ptr<Spot> spot, std::string cmdId) {
-  auto req = std::dynamic_pointer_cast<SantakRequestPacket>(request_);
-
-  if (req->cmdId_.empty()) {
-    req->cmdId_ = std::move(cmdId);
-    return true;
-  }
-  if (req->cmdId_ != cmdId) {
+  if (cmdId_ != cmdId) {
     return false;
   }
 
+  int length = cmdTpl_.size();
+
+  for (int i = offset_; i < length; i++) {
+    if (std::isalpha(cmdTpl_[i])) {
+      break;
+    }
+    offset_ = i + 1;
+  }
+
+  //测点全部匹配了，不能再添加新的测点了
+  if (offset_ >= length) {
+    return false;
+  }
+
+  int endIdx = offset_;
+  for (int i = offset_; i < length; i++) {
+    if (std::isblank(cmdTpl_[i]) || std::isdigit(cmdTpl_[i])) {
+      break;
+    }
+    if (std::isalpha(cmdTpl_[i]) && (cmdTpl_[i] != cmdTpl_[offset_])) {
+      break;
+    }
+    endIdx = i + 1;
+  }
+
+  int pkgOffset = 1;  //包头为'(' 一个字节长度
+  for (int i = 0; i < offset_; i++) {
+    if (std::isdigit(cmdTpl_[i])) continue;
+    pkgOffset++;
+  }
+  std::shared_ptr<BinarySpotParser> parser = std::dynamic_pointer_cast<BinarySpotParser>(spot->spot_parser_);
+  parser->RecaculateParam(pkgOffset * 8, endIdx - offset_);
+
+  offset_ = endIdx;
   return true;
 }
 
-std::shared_ptr<ICommand> SantakCommand::Clone(std::variant<int64_t, double, std::string> &args) { return nullptr; }
+std::shared_ptr<ICommand> SantakCommand::Clone(std::variant<int64_t, double, std::string>& args) { return nullptr; }
