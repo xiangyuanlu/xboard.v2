@@ -3,6 +3,7 @@
 
 #include <check.h>
 #include <codec_manager.h>
+#include <command.h>
 
 #include <string>
 
@@ -11,21 +12,16 @@
 using namespace drivers::check;
 using namespace drivers::codec;
 
-enum LecsMode {
-  kLecsRead = 0,
-  kLecsWrite,
-};
-
 class LecsRequestPacket : public PacketBase {
   friend class LecsCommand;
 
  public:
-  LecsRequestPacket(LecsMode mode, int addr, int ver, int cid1, int cid2, std::string cmdInfo);
+  LecsRequestPacket(CommandType mode, int addr, int ver, int cid1, int cid2, std::string cmdInfo);
   int pack() override;
   int unpack() override;
 
  private:
-  LecsMode mode_;
+  CommandType mode_;
   int ver_;
   int addr_;
   int cid1_;

@@ -1,6 +1,6 @@
 #include "lecs_command.h"
 
-LecsCommand::LecsCommand(LecsMode mode, int addr, int version, int cid1, int cid2, std::string cmdInfo) {
+LecsCommand::LecsCommand(CommandType mode, int addr, int version, int cid1, int cid2, std::string cmdInfo) {
   request_ = std::make_shared<LecsRequestPacket>(mode, addr, version, cid1, cid2, cmdInfo);
   response_ = std::make_shared<LecsResponcePacket>();
 }

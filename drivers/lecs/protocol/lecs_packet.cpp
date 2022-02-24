@@ -4,13 +4,13 @@
 
 static const char HexASCII[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
 
-LecsRequestPacket::LecsRequestPacket(LecsMode mode, int addr, int ver, int cid1, int cid2, std::string cmdInfo)
+LecsRequestPacket::LecsRequestPacket(CommandType mode, int addr, int ver, int cid1, int cid2, std::string cmdInfo)
     : mode_(mode), addr_(addr), ver_(ver), cid1_(cid1), cid2_(cid2) {
   check_ = CheckManager::GetInstance().GetCheckFunc("checksum");
   encode_ = codecmanager::GetInstance().GetEncode("LecsLen");
 }
 int LecsRequestPacket::pack() {
-  if (mode_ = kLecsRead) {
+  if (mode_ = CommandType::ReadCommand) {
     buf.resize(18);
     buf[0] = 0x7E;
     buf[1] = HexASCII[ver_ >> 4];
@@ -24,7 +24,7 @@ int LecsRequestPacket::pack() {
 
     std::variant<int64_t, double, std::string> value = (int64_t)0;
     CodecParam codecparam;
-    uint8_t *lencheck;
+    uint8_t lencheck[4];
     encode_(value, codecparam, lencheck);
     buf[9] = lencheck[0];
     buf[10] = lencheck[1];
