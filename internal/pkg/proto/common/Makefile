@@ -26,7 +26,7 @@ STATICLIB_OBJS =
 # 动态库目标结果及依赖
 DYNAMICLIB = libcommon_proto_internal_pkg.so
 DYNAMICLIB_OBJS = common.pb.o
-DYNAMICLIB_LIBS = -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/protobuf -lprotobuf-lite
+DYNAMICLIB_LIBS = -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/protobuf -lprotobuf
 
 #-----------------------主要编译参数------------------------------#
 

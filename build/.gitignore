@@ -2,6 +2,7 @@
 app
 bin
 config
+dbs
 driver
 log
 metric

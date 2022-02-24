@@ -26,7 +26,7 @@ STATICLIB_OBJS =
 # 动态库目标结果及依赖
 DYNAMICLIB = libnorth_proto_internal_pkg.so
 DYNAMICLIB_OBJS = north.pb.o
-DYNAMICLIB_LIBS = -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/protobuf -lprotobuf-lite
+DYNAMICLIB_LIBS = -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/protobuf -lprotobuf
 
 ifeq ($(ENABLEGRPC), enable)
 	DYNAMICLIB_OBJS += north.grpc.pb.o

@@ -5,9 +5,12 @@ MAINPATH := $(realpath $(CURPATH)/../)
 # 引用根目录定义
 include $(MAINPATH)/define.mk
 
+# 安装包部署位置，由命令行make RUNPATH=XXX来控制
+RUNPATH ?= $(CURPATH)
+
 #--------------------------构建总目标--------------------------#
 # 安装包目录结构
-DIRS = bin config platform third_party app driver northor processor metric protocol log
+DIRS = bin config platform third_party app driver northor processor metric protocol log dbs
 
 # 遍历安装包各目录
 all: $(DIRS)
@@ -35,30 +38,10 @@ CONFIGS = $(MAINPATH)/configs/*.json
 # 调整配置文件
 config: $(CONFIGS)
 	@mkdir -p config
-	# @cp -f $(MAINPATH)/configs/agents.json config/agents.json
-	# @sed -i 's#"updated_at":.*#"updated_at": '`date +%s`',#g' config/agents.json
-	# @sed -i 's#"version":.*#"version": "0.0.1",#g' config/agents.json
-	# @cp -f $(MAINPATH)/configs/api.json config/api.json
-	# @cp -f $(MAINPATH)/configs/collect.json config/collect.json
-	# @sed -i 's#"agents":.*#"agents": "$(CURPATH)/config/agents.json",#' config/collect.json
-	# @sed -i 's#"template_path":.*#"template_path": "$(CURPATH)/drivers",#' config/collect.json
-	# @sed -i 's#"protocol_path":.*#"protocol_path": "$(CURPATH)/protocol",#' config/collect.json
-	# @sed -i 's#"plugin_path":.*#"plugin_path": "$(CURPATH)/plugins",#' config/collect.json
-	# @cp -f $(MAINPATH)/configs/grpc.json config/grpc.json
-	# @cp -f $(MAINPATH)/configs/north.json config/north.json
-	# @cp -f $(MAINPATH)/configs/process.json config/process.json
-	# @sed -i 's#"processors": ".*#"processors": "$(CURPATH)/config/processors.json",#' config/process.json
-	# @sed -i 's#"plugin_path":.*#"plugin_path": "$(CURPATH)/plugins"#' config/process.json
-	# @cp -f $(MAINPATH)/configs/processors.json config/processors.json
-	# @sed -i 's#"updated_at":.*#"updated_at": '`date +%s`'#g' config/processors.json
-	# @sed -i 's#"version":.*#"version": "0.0.1",#g' config/processors.json
-	# @cp -f $(MAINPATH)/configs/resources.json config/resources.json
-	# @cp -f $(MAINPATH)/configs/strategy.json config/strategy.json
-	# @cp -f $(MAINPATH)/configs/tsdb.json config/tsdb.json
-	# @cp -f $(MAINPATH)/configs/watchdog.json config/watchdog.json
-	# @cp -f $(MAINPATH)/configs/xboard.json config/xboard.json
-	# @sed -i 's#"dir":.*#"dir": "$(CURPATH)/log",#' config/xboard.json
-	# @sed -i 's#"conf": ".*/\([^/]*\)#"conf": "$(CURPATH)/config/\1#' config/xboard.json
+	@cp -f $(MAINPATH)/configs/*.json config
+	@sed -i 's#@TIMESTAMP@#1645438889#g' config/*.json
+	@sed -i 's#@.*VER@#0.0.1#g' config/*.json
+	@sed -i 's#@RUNPATH@#$(RUNPATH)#g' config/*.json
 	@echo "create config success"
 
 
@@ -232,6 +215,7 @@ driver: #$(DRIVERS)
 	#@for DRIVER in $(DRIVERS); do \
 	#	cp -f $$DRIVER driver; \
 	#done
+	@cp -f $(MAINPATH)/test/driver/libtest_driver.so driver
 	@echo "create driver success"
 
 
@@ -254,6 +238,7 @@ northor: #$(NORTHORS)
 	#@for NORTHOR in $(NORTHORS); do \
 	#	cp -f $$NORTHOR northor; \
 	#done
+	@cp -f $(MAINPATH)/test/northor/libtest_northor.so northor
 	@echo "create northor success"
 
 
@@ -277,9 +262,9 @@ METRICS =
 # 拷贝点表
 metric: $(METRICS)
 	@mkdir -p metric
-	#@for METRIC in $(METRICS); do \
-	#	cp -f $$METRIC metric; \
-	#done
+	@for METRIC in $(METRICS); do \
+		cp -f $$METRIC metric; \
+	done
 	@echo "create metric success"
 
 
@@ -290,9 +275,9 @@ PROTOCOLS =
 # 拷贝协议
 protocol: $(PROTOCOLS)
 	@mkdir -p protocol
-	#@for PROTOCOL in $(PROTOCOLS); do \
-	#	cp -f $$PROTOCOL protocol; \
-	#done
+	@for PROTOCOL in $(PROTOCOLS); do \
+		cp -f $$PROTOCOL protocol; \
+	done
 	@echo "create protocol success"
 
 
@@ -303,17 +288,12 @@ log:
 	@echo "create log success"
 
 
-#--------------------------测试相关构建目标--------------------------#
-# 测试采集代理
-TESTDRIVERS = $(MAINPATH)/test/driver/libtest_driver.so
-
-# 拷贝采集代理
-test: $(TESTDRIVERS)
-	@mkdir -p driver
-	@for TESTDRIVER in @(TESTDRIVERS); do \
-		cp -f $$TESTDRIVER driver; \
-	done
-	@echo "create test success"
+#--------------------------DB相关构建目标--------------------------#
+# DB
+dbs:
+	@mkdir -p dbs/mdbx
+	@mkdir -p dbs/sqlite
+	@echo "create dbs success"
 
 
 #--------------------------清理总目标--------------------------#

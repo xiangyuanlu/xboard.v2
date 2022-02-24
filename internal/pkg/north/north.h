@@ -5,7 +5,7 @@
 
 #include "internal/pkg/proto/north/north.pb.h"
 
-using north::XnorthOption;
+using internal::pkg::proto::north::XnorthOption;
 
 #ifdef __cplusplus
 extern "C"

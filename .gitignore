@@ -43,7 +43,7 @@ xboard.v2
 # Log
 *.err
 *.log
+*.errlog
 
 # Directory
-drivers/build/*
 *.err

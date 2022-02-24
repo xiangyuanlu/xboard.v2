@@ -22,7 +22,7 @@ all:
 	if [ "$(ENABLEGRPC)" = "enable" ]; then \
 		make -j && make install; \
 	else \
-		make -j libprotobuf-lite; \
+		make -j libprotobuf; \
 	fi;
 
 clean:
