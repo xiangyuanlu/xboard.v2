@@ -10,7 +10,7 @@ class SantakRequestPacket : public PacketBase {
   friend class SantakCommand;
 
  public:
-  SantakRequestPacket(CommandType mode);
+  SantakRequestPacket(CommandType mode, const std::string& cmdId);
   int pack() override;
   int unpack() override;
 

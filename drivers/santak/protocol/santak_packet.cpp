@@ -2,7 +2,7 @@
 
 #include "santak_packet.h"
 
-SantakRequestPacket::SantakRequestPacket(CommandType mode) : mode_(mode) {}
+SantakRequestPacket::SantakRequestPacket(CommandType mode, const std::string& cmdId) : mode_(mode), cmdId_(cmdId) {}
 int SantakRequestPacket::pack() {
   int pkgSz = 1 + cmdId_.size() + 1;
   buf.resize(pkgSz);

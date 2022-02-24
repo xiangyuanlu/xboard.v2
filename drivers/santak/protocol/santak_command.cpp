@@ -2,7 +2,7 @@
 
 SantakCommand::SantakCommand(CommandType mode, const std::string& cmdId, const std::string& cmdTpl)
     : cmdId_(cmdId), cmdTpl_(cmdTpl) {
-  request_ = std::make_shared<SantakRequestPacket>(mode);
+  request_ = std::make_shared<SantakRequestPacket>(mode, cmdId);
   response_ = std::make_shared<SantakResponcePacket>();
 }
 
@@ -45,6 +45,7 @@ bool SantakCommand::TryPushSpot(std::shared_ptr<Spot> spot, std::string cmdId) {
   parser->RecaculateParam(pkgOffset * 8, endIdx - offset_);
 
   offset_ = endIdx;
+  spots_.push_back(spot);
   return true;
 }
 

@@ -87,8 +87,8 @@ int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     for (auto& cmdR : board->read_commands_) {
       auto cmdSantak = std::dynamic_pointer_cast<SantakCommand>(cmdR);
       if (cmdSantak->TryPushSpot(spot, cmdId)) {
-        break;
         board->spotByIdx_[spot->id] = spot;
+        break;
       }
     }
   }
