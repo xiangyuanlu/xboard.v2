@@ -1,7 +1,7 @@
 #include "lecs_command.h"
 
-LecsCommand::LecsCommand(CommandType mode, int addr, int version, int cid1, int cid2, std::string cmdInfo) {
-  request_ = std::make_shared<LecsRequestPacket>(mode, addr, version, cid1, cid2, cmdInfo);
+LecsCommand::LecsCommand(CommandType mode, int addr, int version, int cid1, int cid2, int size, std::string cmdInfo) {
+  request_ = std::make_shared<LecsRequestPacket>(mode, addr, version, cid1, cid2, size, cmdInfo);
   response_ = std::make_shared<LecsResponcePacket>();
 }
 
@@ -21,8 +21,9 @@ bool LecsCommand::TryPushSpot(std::shared_ptr<Spot> spot, int cid1, int cid2, st
 
   if ((cid1_ != cid1) || (cid2_ != cid2) || cmdInfo_ != cmdInfo) return false;
 
+  // TODO:计算测点的偏移量
   spots_.push_back(spot);
-  // spot->spot_parser_
+
   totalLen_ += length;
 }
 

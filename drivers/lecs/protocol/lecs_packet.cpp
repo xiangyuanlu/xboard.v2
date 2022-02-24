@@ -4,8 +4,9 @@
 
 static const char HexASCII[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
 
-LecsRequestPacket::LecsRequestPacket(CommandType mode, int addr, int ver, int cid1, int cid2, std::string cmdInfo)
-    : mode_(mode), addr_(addr), ver_(ver), cid1_(cid1), cid2_(cid2) {
+LecsRequestPacket::LecsRequestPacket(CommandType mode, int addr, int ver, int cid1, int cid2, int size,
+                                     std::string cmdInfo)
+    : mode_(mode), addr_(addr), ver_(ver), cid1_(cid1), cid2_(cid2), size_(size) {
   check_ = CheckManager::GetInstance().GetCheckFunc("checksum");
   encode_ = codecmanager::GetInstance().GetEncode("LecsLen");
 }

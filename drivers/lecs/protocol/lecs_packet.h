@@ -16,7 +16,7 @@ class LecsRequestPacket : public PacketBase {
   friend class LecsCommand;
 
  public:
-  LecsRequestPacket(CommandType mode, int addr, int ver, int cid1, int cid2, std::string cmdInfo);
+  LecsRequestPacket(CommandType mode, int addr, int ver, int cid1, int cid2, int size, std::string cmdInfo);
   int pack() override;
   int unpack() override;
 
@@ -26,6 +26,7 @@ class LecsRequestPacket : public PacketBase {
   int addr_;
   int cid1_;
   int cid2_;
+  int size_;
   std::string cmdInfo_;
   std::string args;  //写指令的参数
   CheckFunc check_ = nullptr;
