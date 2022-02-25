@@ -18,6 +18,7 @@ ModbusCommand::ModbusCommand(CommandType mode, const std::string& protocol, int 
 
 ModbusCommand::ModbusCommand(const std::string& protocol, int maxReg, int addr, int code)
     : maxReg_(maxReg), manual_(false) {
+  command_type_ = CommandType::ReadCommand;
   request_ = std::make_shared<ModbusRequestPacket>(CommandType::ReadCommand, protocol, addr, code, 0, 0);
   response_ = std::make_shared<ModbusResponsePacket>(protocol, addr, code, 0, 0);
 }

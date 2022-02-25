@@ -65,7 +65,8 @@
         "*.inc": "cpp",
         "shared_mutex": "cpp",
         "any": "cpp",
-        "iomanip": "cpp"
+        "iomanip": "cpp",
+        "csignal": "cpp"
     },
     "C_Cpp.clang_format_style": "{BasedOnStyle: Google,ColumnLimit: 120}"
 }
