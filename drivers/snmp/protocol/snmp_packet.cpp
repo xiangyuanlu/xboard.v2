@@ -25,7 +25,6 @@ SnmpRequestPacket::SnmpRequestPacket(std::string version, std::string community,
 }
 
 int SnmpRequestPacket::pack() {
-
   SnmpMessage snmpmsg;
   Pdu pdu;  // construct a Pdu object
   Vb vb;
@@ -33,7 +32,6 @@ int SnmpRequestPacket::pack() {
   OctetStr community(comm_.c_str());
 
   for (auto& oid_str : oidList_) {
-
     Oid oid(oid_str.c_str());  // default is sysDescr
     if (oid.valid()) {
       vb.set_oid(oid);  // set the Oid portion of the Vb
@@ -55,16 +53,16 @@ int SnmpRequestPacket::pack() {
     // log_error
     return status;
   }
+  // tcp socket
+  // int t_msg_len = snmpmsg.len();
+  // buf.resize(msg_len);
+  // uint8_t* t_msg_data = snmpmsg.data();
+  // for (int i = 0; i < msg_len; i++) {
+  //   buf[i] = t_msg_data[i];
+  // }
+  // return (t_msg_len);
 
   int msg_len = snmpmsg.len();
-
-  buf.resize(msg_len);
-  uint8_t* t_msg_data = snmpmsg.data();
-  for (int i = 0; i < msg_len; i++) {
-    buf[i] = t_msg_data[i];
-  }
-  return ( msg_len);
-
   buf.resize(6 + msg_len);
   buf[0] = (dst_ip >> 24) & 0xff;
   buf[1] = (dst_ip >> 16) & 0xff;
