@@ -84,7 +84,7 @@ int SnmpRequestPacket::unpack() { return 0; }
 int SnmpResponsePacket::pack() { return 0; }
 int SnmpResponsePacket::unpack() {
   int size = buf.size();
-  if (size > 2 && (buf[size - 1] == 0x0d)) {
+  if (size > 0) {
     return size;
   }
   return 0;

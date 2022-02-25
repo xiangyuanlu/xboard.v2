@@ -1,10 +1,11 @@
 
 #include "snmp_agent.h"
 
-#include "util/util.h"
 #include "iostream"
+#include "snmp_command_executor.h"
+#include "util/util.h"
 SnmpAgent::SnmpAgent(const std::string& params) : AbstractAgent(params) {
-  executor_ = std::make_shared<PingpongCommandExecutor>();
+  executor_ = std::make_shared<SnmpPingpongCommandExecutor>();
   // StartTrap();
 }
 

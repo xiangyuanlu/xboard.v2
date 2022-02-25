@@ -43,7 +43,7 @@ int main() {
 
         BrdInfo.board_type = "2_4_17_1072_1_2_1";
         BrdInfo.transfer_param = "transfer=UdpServerTransfer;port=162;timeout=4000";
-        BrdInfo.protocol_param = "concurrency=1;ip=192.168.14.71;port=161;version=1;community=public;" + std::to_string(i + 1);
+        BrdInfo.protocol_param = "concurrency=1;ip=192.168.5.243;port=161;version=1;community=public;" + std::to_string(i + 1);
         AddBoard(BrdInfo);
       }
 
