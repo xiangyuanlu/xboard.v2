@@ -2,6 +2,7 @@
 
 SantakCommand::SantakCommand(CommandType mode, const std::string& cmdId, const std::string& cmdTpl)
     : cmdId_(cmdId), cmdTpl_(cmdTpl) {
+  command_type_ = mode;
   request_ = std::make_shared<SantakRequestPacket>(mode, cmdId);
   response_ = std::make_shared<SantakResponcePacket>();
 }
