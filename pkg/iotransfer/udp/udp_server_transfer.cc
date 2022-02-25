@@ -118,7 +118,6 @@ int UdpServerTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
 
   FD_ZERO(&rfds);
   FD_ZERO(&wfds);
-
   if (0 == strncmp(buf, "server", 6)) {
     //判断server socket是否创建并绑定端口
     if (-1 == server_fd_) {
@@ -133,6 +132,7 @@ int UdpServerTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
       server_addr_.sin_addr.s_addr = INADDR_ANY;
       server_addr_.sin_port = htons(port_);
       if (bind(server_fd_, (const struct sockaddr *)&server_addr_, sizeof(server_addr_)) < 0) {
+        std::cout << "bind error port:" << port_ << std::endl;
         return -1001;
       }
     }
@@ -147,8 +147,9 @@ int UdpServerTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
     if (0 == s_ret) {
       return -2;
     }
+
     if (FD_ISSET(server_fd_, &rfds)) {
-      int recv_l = recvfrom(server_fd_, buf + 6, buf_len, 0, (struct sockaddr *)&client_addr, &socklen);
+      int recv_l = recvfrom(server_fd_, buf + 6, buf_len - 6, 0, (struct sockaddr *)&client_addr, &socklen);
       //返回数据包来源
       uint32_t c_ip = client_addr.sin_addr.s_addr;
       buf[0] = (c_ip >> 24) & 0xff;
