@@ -19,8 +19,8 @@ using namespace Snmp_pp;
 #endif
 
 int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
-  Command& command = dynamic_cast<Command&>(cmd);
-
+  SnmpCommand& command = dynamic_cast<SnmpCommand&>(cmd);
+  if (command.IsTrap()) return 0;
   if (command.skiped) return 0;
   auto board = command.board_.lock();
   if (board == nullptr) return -1;

@@ -14,6 +14,7 @@ target_compile_features(${TARGET_NAME} PUBLIC cxx_std_17)
 
 target_sources(${TARGET_NAME} PRIVATE
         "protocol/snmp_command.cpp"
+        "protocol/snmp_trap_command.cpp"
         "protocol/snmp_packet.cpp"
         "snmp_agent.cpp"
         "snmp_agent_builder.cpp"

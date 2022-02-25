@@ -1,4 +1,5 @@
 #include "snmp_command.h"
+
 #include <iostream>
 SnmpCommand::SnmpCommand(std::string version, std::string community, int maxOid, std::string ip, std::string port) {
   request_ = std::make_shared<SnmpRequestPacket>(version, community, ip, port);
@@ -15,3 +16,5 @@ bool SnmpCommand::TryPushSpot(std::shared_ptr<Spot> spot, std::string oid) {
 }
 
 std::shared_ptr<ICommand> SnmpCommand::Clone(std::variant<int64_t, double, std::string> &args) { return nullptr; }
+
+bool SnmpCommand::IsTrap() { return false; }

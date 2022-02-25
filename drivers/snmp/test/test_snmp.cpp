@@ -42,8 +42,9 @@ int main() {
         BrdInfo.limit_interval = 100;  //采集间隔
 
         BrdInfo.board_type = "2_4_17_1072_1_2_1";
-        BrdInfo.transfer_param = "transfer=UdpServerTransfer;port=162;timeout=4000";
-        BrdInfo.protocol_param = "concurrency=1;ip=192.168.5.243;port=161;version=1;community=public;" + std::to_string(i + 1);
+        BrdInfo.transfer_param = "transfer=UdpServerTransfer;port=1620;timeout=4000";
+        BrdInfo.protocol_param = "concurrency=1;ip=192.168.14.71;port=161;version=1;community=public;" + std::to_string(i + 1);
+
         AddBoard(BrdInfo);
       }
 
@@ -71,6 +72,6 @@ int main() {
     if (Control != nullptr) {
       // Control("0_1", "0_1_3_1_0", "12.3");
     }
-    std::cout << "alive" << std::endl;
+    // std::cout << "alive" << std::endl;
   }
 }

@@ -15,6 +15,8 @@ class SnmpCommand : public Command {
   // oid -> spot
   std::unordered_map<std::string, std::shared_ptr<Spot>> spotMap_;
 
+  bool IsTrap();
+
   private:
   int maxOid_;
 };

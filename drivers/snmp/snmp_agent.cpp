@@ -1,16 +1,142 @@
 
 #include "snmp_agent.h"
 
+#include <absl/strings/numbers.h>
+#include <absl/strings/str_split.h>
+#include <absl/strings/strip.h>
+
+#include <string_view>
+
 #include "iostream"
+#include "protocol/snmp_trap_command.h"
 #include "snmp_command_executor.h"
+#include "snmp_pp/auth_priv.h"
+#include "snmp_pp/collect.h"
+#include "snmp_pp/notifyqueue.h"
+#include "snmp_pp/snmp_pp.h"
+#include "snmp_pp/snmpmsg.h"
+#include "snmp_pp/uxsnmp.h"
+#include "spot_value_manager.h"
 #include "util/util.h"
+#ifdef SNMP_PP_NAMESPACE
+using namespace Snmp_pp;
+#endif
+
+// transfer=UdpServerTransfer;port=162;timeout=4000
 SnmpAgent::SnmpAgent(const std::string& params) : AbstractAgent(params) {
   executor_ = std::make_shared<SnmpPingpongCommandExecutor>();
-  // StartTrap();
+
+  trapThread_ = std::thread(&SnmpAgent::StartTrap, this, (params));
 }
 
-SnmpAgent::~SnmpAgent() {}
+SnmpAgent::~SnmpAgent() {
+  if (trapThread_.joinable()) {
+    trapThread_.join();
+  }
+}
 
+int SnmpAgent::AddBoard(std::shared_ptr<Board> board) {
+  std::lock_guard<std::mutex> lock(mtx_boards_);
+
+  boards_.push_back(board);
+  boards_by_id_[board->board_info_->resource_id] = board;
+
+  std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  std::string b_ip = std::string(params["ip"]);
+  board_map_[b_ip] = board;
+  std::cout << "agent add bord ip:" << b_ip << std::endl;
+  Reset();
+  return 0;
+}
+
+void SnmpAgent::StartTrap(std::string params) {
+  auto transfer = xbrother::transfer::CreateTransfer(params.c_str());
+  if (nullptr == transfer) {
+    // log error
+    return;
+  }
+
+  unsigned char u_buffer[2048];
+  char buffer[2048];
+  int recv_len = 0;
+  memcpy(buffer, "server", 6);
+  while (true) {
+    memcpy(buffer, "server", 6);
+
+    int sz = transfer->Recv(buffer, 2048, -1);
+    if (sz <= 0) {
+      continue;
+    }
+    std::cout << "sz:" << sz << std::endl;
+    memcpy((void*)u_buffer, buffer, sz);
+
+    struct sockaddr_in remote_addr;
+    remote_addr.sin_addr.s_addr = (in_addr_t)((u_buffer[0] << 24) | (u_buffer[1] << 16) | (u_buffer[2] << 8) | (u_buffer[3]));
+    std::string ip_str = inet_ntoa(remote_addr.sin_addr);
+    remote_addr.sin_port = htons((uint16_t)(u_buffer[4] << 8) | (u_buffer[5]));
+
+    std::string port_str = std::to_string(remote_addr.sin_port);
+    std::cout << "trap recv bord ip:" << ip_str << "port:" << port_str << std::endl;
+
+    if (0 == board_map_.count(ip_str)) {
+      // log_error
+      continue;
+    }
+
+    auto board = board_map_.at(ip_str);
+    std::shared_ptr<SnmpTrapCommand> cmd_trap = std::dynamic_pointer_cast<SnmpTrapCommand>(board->read_commands_[0]);
+
+    SnmpMessage snmpmsg;
+    int st_msg = snmpmsg.load(u_buffer + 6, sz - 6);
+    if (st_msg != SNMP_CLASS_SUCCESS) {
+      continue;
+    }
+
+    Pdu pdu;  // construct a Pdu object
+    snmp_version version;
+    OctetStr community;
+    int st_pdu = snmpmsg.unload(pdu, community, version);
+    if (st_pdu != SNMP_CLASS_SUCCESS) {
+      continue;
+    }
+
+    Vb vb;
+    std::vector<SpotValue> valList;
+    for (int i = 0; i < pdu.get_vb_count(); i++) {
+      pdu.get_vb(vb, i);
+      // string_view instand
+      std::string oid = vb.get_printable_oid();
+      std::string val_str = vb.get_printable_value();
+      std::cout << "trap oid:" << oid << "  val:" << val_str << std::endl;
+      if (cmd_trap->spotMap_.count(oid) == 0) {
+        continue;
+      }
+      auto spot = cmd_trap->spotMap_.at(oid);
+      auto val_type = spot->value_type;
+      std::variant<int64_t, double, std::string> result = val_str;
+      switch (val_type) {
+        case XbrotherValueType::VInt:
+          result = std::atol(val_str.c_str());
+          break;
+        case XbrotherValueType::VFloat:
+          result = std::atof(val_str.c_str());
+          break;
+        case XbrotherValueType::VString:
+        default:
+          break;
+      }
+
+      unsigned char dummy_buf[2];
+      auto ret = spot->spot_parser_->Parse(dummy_buf, 2, result);
+      valList.emplace_back(spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
+    }
+    if (valList.size() > 0) SpotValueManager::Instance().AddValue(valList);
+  }
+}
+
+// port no use
+// std::string port_str = std::to_string(remote_addr.sin_port);
+// remote_addr.sin_port = htons((uint16_t)(u_buffer[4] << 8) | (u_buffer[5]));
 // StartTrap(params) {
 //   auto transfer = xbrother::transfer::CreateTransfer(tranferParam.c_str());
 //   trapTransfer = <TrapServerTransfer()>(transfer);

@@ -4,14 +4,14 @@
 #include "agent_manager.h"
 #include "board.h"
 #include "board_manager.h"
+#include "log/log.h"
 #include "snmp_agent_builder.h"
 #include "snmp_command_builder.h"
-#include "log/log.h"
 #include "spot_value_manager.h"
 
 using namespace std;
 
-#define  SNMP_EXPORT __attribute__((visibility("default")))
+#define SNMP_EXPORT __attribute__((visibility("default")))
 
 // agent 需要实现的接口
 /******************************************************************************/
@@ -71,8 +71,7 @@ SNMP_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<SpotVa
 
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
-SNMP_EXPORT int Control(const std::string &board_id, const std::string &spot_id,
-                        const std::variant<int64_t, double, std::string> &value) {
+SNMP_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
   if (brd == nullptr) return -1;
@@ -103,8 +102,7 @@ SNMP_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
 /**************************************调试辅助接口********************************/
 SNMP_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &error_codes) { return 0; }
 
-SNMP_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params,
-                            std::string &result) {
+SNMP_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) {
   auto board = BoardManager::Instance().GetBoard(board_id);
   if (board != nullptr) {
     return -1;
