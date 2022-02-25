@@ -3208,6 +3208,7 @@ void codecmanager::Init() {
       for (int i = 0; i < param.count; i++) {
         src.push_back(buf[i]);
       }
+
       uint32_t val = 0;
       sscanf(src.c_str(), "%x", &val);
       if (firstarg != secondarg) {
@@ -3278,7 +3279,7 @@ void codecmanager::Init() {
         src.push_back(valBuffer[i]);
       }
       try {
-        value = (int64_t)std::stoi(src);
+        value = (int64_t)std::stoi(src.c_str());
       } catch (const std::exception &e) {
         std::cerr << e.what() << '\n';
         return -1;
@@ -3818,42 +3819,33 @@ void codecmanager::Init() {
         absl::SimpleAtoi(arg, &end);
       }
     }
-    if (start < 0) {
-      start = 0;
-      end = 0;
-    }
-
-    if (end <= 0) {
+    if (start <= 0) {
+      start = 1;
+      end = 1;
+    } else if (end < 0) {
       end = start;
     }
+
+    if (end < start) {
+      std::swap(end, start);
+    }
+
     auto bf = [start, end](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-      if (start < 0 || end < 0) return -1;
       int64_t res = 0;
       uint64_t tmpVal = 0;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
       if (param.bitcount > 0) {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
-      if (start != end) {
-        try {
-          for (int i = start - 1; i < end - start + 1; i++) {
-            if (valBuffer[i]) {
-              res |= (int64_t)0x01 << end - start - i;
-            }
-          }
-          value = res;
-        } catch (const std::exception &e) {
-          std::cerr << e.what() << '\n';
-          return -1;
-        }
-      } else {
-        try {
-          value = (int64_t)valBuffer[start - 1];
-        } catch (const std::exception &e) {
-          std::cerr << e.what() << '\n';
-          return -1;
+
+      for (int i = start - 1; i < end; i++) {
+        res = res << 1;
+        if (valBuffer[i] == '1') {
+          res = res | 1;
         }
       }
+      value = res;
+
       return 0;
     };
     return bf;
@@ -3909,6 +3901,27 @@ void codecmanager::Init() {
       }
       return 0;
     };
+    return bf;
+  };
+
+  /**
+   * @brief Snmp Codec
+   * @example
+   * @param buf  输入为8位二进制数据
+   * @param params 不需要
+   * @param value 生成的值为浮点型数
+   */
+  DecodeFuncMap["Dummy"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      uint64_t tmpVal;
+      uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
+      if (param.bitcount > 0) {
+        valBuffer = PreOffset(param, buf, tmpVal);
+      }
+      value = (int64_t)0;
+      return 0;
+    };
+
     return bf;
   };
 }
