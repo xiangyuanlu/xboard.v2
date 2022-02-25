@@ -8,7 +8,7 @@ include $(MAINPATH)/define.mk
 #-----------------------主要编译参数------------------------------#
 
 # 指定头文件目录
-INC = -I$(MAINPATH) -I$(MAINPATH)/third_party/grpc/third_party/protobuf/src
+INC = -I$(MAINPATH) -I$(MAINPATH)/third_party/spdlog/include -I$(MAINPATH)/third_party/grpc/third_party/protobuf/src
 
 # 优先编译和排除子目录，优先编译子目录会优先编译，排除子目录不编译
 PRICOMPILEDIRS = 
@@ -26,7 +26,8 @@ STATICLIB_OBJS =
 # 动态库目标结果及依赖
 DYNAMICLIB = libtest_northor.so
 DYNAMICLIB_OBJS = $(OBJS)
-DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/pkg/proto/north -lnorth_proto_internal_pkg
+DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/pkg/proto/north -lnorth_proto_internal_pkg \
+				  -L$(MAINPATH)/pkg/util/log -llog_pkg
 
 #-----------------------主要编译参数------------------------------#
 

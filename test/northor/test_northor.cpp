@@ -3,6 +3,8 @@
 
 #include "internal/pkg/proto/north/north.pb.h"
 
+#include "pkg/util/log/log.h"
+
 using internal::pkg::proto::north::XnorthOption;
 
 #ifdef __cplusplus
@@ -24,18 +26,24 @@ extern "C"
 	//添加北向代理选项完成后，自动启动推送
 	//--option北向代理选项
 	int AddOption(const XnorthOption &option) {
+		Info("add option guid:{} id:{} name:{} target:{} breakpoint:{} continuetime:{} timingpush:{} pushinterval:{} protocol:{} success",
+				option.guid(), option.id(), option.name(), option.target(), option.breakpoint(), option.continuetime(), option.timingpush(), option.pushinterval(), option.protocol());
 		return 0;
 	}
 
 	//更新北向代理选项
 	//--option北向代理选项
 	int UpdateOption(const XnorthOption &option) {
+		Info("update option guid:{} id:{} name:{} target:{} breakpoint:{} continuetime:{} timingpush:{} pushinterval:{} protocol:{} success",
+				option.guid(), option.id(), option.name(), option.target(), option.breakpoint(), option.continuetime(), option.timingpush(), option.pushinterval(), option.protocol());
 		return 0;
 	}
 
 	//删除北向代理选项
 	//--option北向代理选项
 	int DeleteOption(const XnorthOption &option) {
+		Info("delete option guid:{} id:{} name:{} target:{} breakpoint:{} continuetime:{} timingpush:{} pushinterval:{} protocol:{} success",
+				option.guid(), option.id(), option.name(), option.target(), option.breakpoint(), option.continuetime(), option.timingpush(), option.pushinterval(), option.protocol());
 		return 0;
 	}
 
@@ -56,6 +64,11 @@ extern "C"
 	//--boardInfo设备信息
 	//--spotValue测点数据
 	int PushValue(const SpotValue &boardInfo, const std::vector<SpotValue> &spotValue) {
+		Info("northor begin push value");
+		for (auto & sv : spotValue) {
+			Info("push value resource_id:{} value:{} status:{} timestamp:{} success",
+					sv.resource_id, sv.value, sv.status, sv.timestamp);
+		}
 		return 0;
 	}
 
@@ -70,24 +83,32 @@ extern "C"
 	//启动北向推送，只修改北向连接的状态
 	//--option北向代理选项
 	int StartOption(const XnorthOption &option) {
+		Info("start option guid:{} id:{} name:{} target:{} breakpoint:{} continuetime:{} timingpush:{} pushinterval:{} protocol:{} success",
+				option.guid(), option.id(), option.name(), option.target(), option.breakpoint(), option.continuetime(), option.timingpush(), option.pushinterval(), option.protocol());
 		return 0;
 	}
 
 	//停止北向推送，只修改北向连接的状态
 	//--option北向代理选项
 	int StopOption(const XnorthOption &option) {
+		Info("stop option guid:{} id:{} name:{} target:{} breakpoint:{} continuetime:{} timingpush:{} pushinterval:{} protocol:{} success",
+				option.guid(), option.id(), option.name(), option.target(), option.breakpoint(), option.continuetime(), option.timingpush(), option.pushinterval(), option.protocol());
 		return 0;
 	}
 
 	//是否断点续传
 	bool IsBreakResume() {
-		return 0;
+		return true;
 	}
 
 	//测试连接
 	//--option北向代理选项
 	//--error_codes返回测试结果错误码
 	int TestConnectionNorth(const XnorthOption &option, std::vector<int> &error_codes) {
+		error_codes.emplace_back(0);
+		error_codes.emplace_back(0);
+		Info("test connection guid:{} id:{} name:{} target:{} success",
+				option.guid(), option.id(), option.name(), option.target());
 		return 0;
 	}
 
@@ -95,6 +116,8 @@ extern "C"
 	//--option北向代理选项
 	//--logs日志信息（json格式、调试信息）
 	int DebugConnectionNorth(const XnorthOption &option, std::string &logs) {
+		Info("debug connection guid:{} id:{} name:{} target:{} success",
+				option.guid(), option.id(), option.name(), option.target());
 		return 0;
 	}
 
@@ -107,6 +130,8 @@ extern "C"
 	//--params不同功能不同格式的字符串参数
 	//--result不同功能不同格式的字符串返回结果
 	int AdvanceRPCNorth(const XnorthOption &option, const std::string &url, const std::string &params, std::string &result) {
+		Info("advancerpc guid:{} id:{} name:{} target:{} url:{} params:{} success",
+				option.guid(), option.id(), option.name(), option.target(), url, params);
 		return 0;
 	}
 

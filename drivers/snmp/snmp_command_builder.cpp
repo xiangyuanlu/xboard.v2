@@ -6,8 +6,9 @@
 #include <absl/strings/str_split.h>
 #include <absl/strings/strip.h>
 
-#include <string_view>
 #include <iostream>
+#include <string_view>
+
 #include "protocol/snmp_command.h"
 #include "protocol/snmp_packet.h"
 #include "spot_build.h"
@@ -38,10 +39,11 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
   buildBoardBaseInfo(templateinfo, board);
   // concurrency=1;ip=192.168.14.46;port=8000;version=v2c;community=public
   std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
-
   std::string version = std::string(params["version"]);
-  std::string community = std::string( params["community"]);
-  if (version.empty() || community.empty()) {
+  std::string community = std::string(params["community"]);
+  std::string b_ip = std::string(params["ip"]);
+  std::string b_port = std::string(params["port"]);
+  if (version.empty() || community.empty() || b_ip.empty() || b_port.empty()) {
     return -1;
   }
   int maxCount = 30;
@@ -51,7 +53,7 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
   if (maxCount < 1) {
     maxCount = 30;
   }
-  auto cmdSnmp = std::make_shared<SnmpCommand>(version, community, maxCount);
+  auto cmdSnmp = std::make_shared<SnmpCommand>(version, community, maxCount, b_ip, b_port);
   cmdSnmp->board_ = board;
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
     auto spot = std::make_shared<Spot>();
@@ -87,11 +89,12 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     }
     if (cmdSnmp->TryPushSpot(spot, oid) == false) {
       board->read_commands_.push_back(cmdSnmp);
-      cmdSnmp = std::make_shared<SnmpCommand>(version, community, maxCount);
+      cmdSnmp = std::make_shared<SnmpCommand>(version, community, maxCount, b_ip, b_port);
       cmdSnmp->board_ = board;
       cmdSnmp->TryPushSpot(spot, oid);
     }
     board->spotByIdx_[spot->id] = spot;
   }
+  board->read_commands_.push_back(cmdSnmp);
   return 0;
 }
