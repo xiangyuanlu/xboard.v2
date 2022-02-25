@@ -4,11 +4,12 @@
 #include <absl/strings/numbers.h>
 #include <absl/strings/str_split.h>
 #include <absl/strings/strip.h>
+#include <stdio.h>
 
 #include <string_view>
 
 #include "iostream"
-#include "protocol/snmp_trap_command.h"
+#include "protocol/snmp_command.h"
 #include "snmp_command_executor.h"
 #include "snmp_pp/auth_priv.h"
 #include "snmp_pp/collect.h"
@@ -35,6 +36,29 @@ SnmpAgent::~SnmpAgent() {
   }
 }
 
+
+int SnmpAgent::Match(std::string params) {
+  std::map<std::string_view, std::string_view> paramKV = absl::StrSplit(params, absl::ByAnyChar(";="));
+
+  auto transfer = paramKV["transfer"];
+
+  if (transfer == "ComTransfer") {
+    if (paramKV["com"] != params_["com"]) {
+      return -1;
+    }
+  } else if ((transfer == "TcpTransfer") || (transfer == "UdpTransfer")) {
+    if (paramKV["ip"] != params_["ip"] || (paramKV["port"] != params_["port"])) {
+      return -1;
+    }
+  }else if ((transfer == "UdpServerTransfer")) {
+    if (paramKV["port"] != params_["port"]) {
+      return -1;
+    }
+  }
+
+  return 0;
+}
+
 int SnmpAgent::AddBoard(std::shared_ptr<Board> board) {
   std::lock_guard<std::mutex> lock(mtx_boards_);
 
@@ -56,7 +80,7 @@ void SnmpAgent::StartTrap(std::string params) {
     return;
   }
 
-  unsigned char u_buffer[2048];
+
   char buffer[2048];
   int recv_len = 0;
   memcpy(buffer, "server", 6);
@@ -67,16 +91,15 @@ void SnmpAgent::StartTrap(std::string params) {
     if (sz <= 0) {
       continue;
     }
-    std::cout << "sz:" << sz << std::endl;
-    memcpy((void*)u_buffer, buffer, sz);
 
+    unsigned char u_buffer[6];
+    memcpy((void*)u_buffer, buffer, 6);
     struct sockaddr_in remote_addr;
     remote_addr.sin_addr.s_addr = (in_addr_t)((u_buffer[0] << 24) | (u_buffer[1] << 16) | (u_buffer[2] << 8) | (u_buffer[3]));
     std::string ip_str = inet_ntoa(remote_addr.sin_addr);
-    remote_addr.sin_port = htons((uint16_t)(u_buffer[4] << 8) | (u_buffer[5]));
-
-    std::string port_str = std::to_string(remote_addr.sin_port);
-    std::cout << "trap recv bord ip:" << ip_str << "port:" << port_str << std::endl;
+    // remote_addr.sin_port = htons((uint16_t)(u_buffer[4] << 8) | (u_buffer[5]));
+    // std::string port_str = std::to_string(remote_addr.sin_port);
+    std::cout << "trap recv bord ip:" << ip_str << std::endl;
 
     if (0 == board_map_.count(ip_str)) {
       // log_error
@@ -84,10 +107,13 @@ void SnmpAgent::StartTrap(std::string params) {
     }
 
     auto board = board_map_.at(ip_str);
-    std::shared_ptr<SnmpTrapCommand> cmd_trap = std::dynamic_pointer_cast<SnmpTrapCommand>(board->read_commands_[0]);
-
+    std::shared_ptr<SnmpCommand> cmd_trap = std::dynamic_pointer_cast<SnmpCommand>(board->read_commands_[0]);
+    if(nullptr == cmd_trap){
+      //log_error;
+      continue;
+    }
     SnmpMessage snmpmsg;
-    int st_msg = snmpmsg.load(u_buffer + 6, sz - 6);
+    int st_msg = snmpmsg.load((uint8_t*)buffer + 6, sz-6);
     if (st_msg != SNMP_CLASS_SUCCESS) {
       continue;
     }
@@ -95,8 +121,10 @@ void SnmpAgent::StartTrap(std::string params) {
     Pdu pdu;  // construct a Pdu object
     snmp_version version;
     OctetStr community;
+
     int st_pdu = snmpmsg.unload(pdu, community, version);
     if (st_pdu != SNMP_CLASS_SUCCESS) {
+      // log_error
       continue;
     }
 
@@ -105,8 +133,12 @@ void SnmpAgent::StartTrap(std::string params) {
     for (int i = 0; i < pdu.get_vb_count(); i++) {
       pdu.get_vb(vb, i);
       // string_view instand
-      std::string oid = vb.get_printable_oid();
+      std::string oid_str = vb.get_printable_oid();
+      auto oid_strippre = absl::StripPrefix(oid_str, ".");
+      auto oid_tripsuf = absl::StripSuffix(oid_strippre, ".");
+      std::string oid(oid_tripsuf);
       std::string val_str = vb.get_printable_value();
+
       std::cout << "trap oid:" << oid << "  val:" << val_str << std::endl;
       if (cmd_trap->spotMap_.count(oid) == 0) {
         continue;
