@@ -1,8 +1,9 @@
 #include "snmp_command.h"
 
 #include <iostream>
-SnmpCommand::SnmpCommand(std::string version, std::string community, int maxOid, std::string ip, std::string port, bool trap) {
-  request_ = std::make_shared<SnmpRequestPacket>(version, community, ip, port);
+SnmpCommand::SnmpCommand(CommandType mode, std::string version, std::string community, int maxOid, std::string ip, std::string port, bool trap) {
+  command_type_ = mode;
+  request_ = std::make_shared<SnmpRequestPacket>(mode, version, community, ip, port);
   response_ = std::make_shared<SnmpResponsePacket>();
   is_trap_ = trap;
 }

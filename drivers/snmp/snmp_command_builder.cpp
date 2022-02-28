@@ -54,11 +54,11 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     maxCount = 30;
   }
 
-  auto cmdTrap = std::make_shared<SnmpCommand>(version, community, maxCount, b_ip, b_port, true);
+  auto cmdTrap = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port, true);
   cmdTrap->board_ = board;
   board->read_commands_.push_back(cmdTrap);
 
-  auto cmdSnmp = std::make_shared<SnmpCommand>(version, community, maxCount, b_ip, b_port);
+  auto cmdSnmp = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port);
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
     auto spot = std::make_shared<Spot>();
     // build base spot info
@@ -92,12 +92,12 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     if (oid_str.empty()) {
       continue;
     }
-    //oid最前面的符号，可有可无，但snmp库解析出的oid
+    // oid最前面的符号，可有可无，但snmp库解析出的oid
 
     auto oid_strippre = absl::StripPrefix(oid_str, ".");
     auto oid_tripsuf = absl::StripSuffix(oid_strippre, ".");
     std::string oid(oid_tripsuf);
-    //std::cout << "cmd builder oid:" << oid << std::endl;
+    // std::cout << "cmd builder oid:" << oid << std::endl;
     std::string flag = templateinfo->GetReadSpotPropertyValue(i, label::Label_Flag);
     if (!flag.empty() && 0 == strcmp(flag.c_str(), "trap")) {
       std::cout << "cmd builder trap oid:" << oid << std::endl;
@@ -106,7 +106,7 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
 
     if (cmdSnmp->TryPushSpot(spot, oid) == false) {
       board->read_commands_.push_back(cmdSnmp);
-      cmdSnmp = std::make_shared<SnmpCommand>(version, community, maxCount, b_ip, b_port);
+      cmdSnmp = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port);
       cmdSnmp->board_ = board;
       cmdSnmp->TryPushSpot(spot, oid);
     }
