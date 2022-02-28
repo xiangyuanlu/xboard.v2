@@ -3,6 +3,8 @@
 #include <base/transfer.h>
 #include <command.h>
 
+#include <mutex>
+#include <queue>
 using xbrother::transfer::ITransfer;
 
 class CommandExecutor {
@@ -13,4 +15,8 @@ class CommandExecutor {
 class PingpongCommandExecutor : public CommandExecutor {
  public:
   int Exec(ICommand& cmd, ITransfer& transfer) override;
+
+ private:
+  std::mutex mtxWaits_;
+  std::queue<int> waitQ_;
 };

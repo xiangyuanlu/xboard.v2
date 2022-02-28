@@ -10,6 +10,34 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   if (command.skiped) return 0;
   auto board = command.board_.lock();
   if (board == nullptr) return -1;
+  if (command.command_type_ == CommandType::ReadCommand) {
+    //要把上次因控制测点的插入,导致读测点延时未做完，下一个读命令要把延时补够
+    // 否则，频繁的写测点会打断以前的读测点的节奏，使读测点变得更频繁,反而不利于控制测点的执行效率
+
+    int waitTime = 0;
+    {
+      std::lock_guard<std::mutex> lock(mtxWaits_);
+
+      if (waitQ_.size() > 0) {
+        waitTime = waitQ_.front();
+        waitQ_.pop();
+      }
+    }
+
+    while (waitTime > 50) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+      waitTime -= 50;
+      if (board->write_commands_.size() > 0) {
+        std::lock_guard<std::mutex> lock(mtxWaits_);
+        waitQ_.push(waitTime);
+        return -2;  // TODO:: 错误码 要去定义 和统一规化
+      }
+    }
+    if (waitTime > 0) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(waitTime));
+    }
+  }
+
   std::shared_ptr<CommandLog> cmdLog;
   if (command.inDebug) {
     cmdLog = std::make_shared<CommandLog>(command.id_);
@@ -100,8 +128,10 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       std::this_thread::sleep_for(std::chrono::milliseconds(50));
       cmdInterval -= 50;
       if (board->write_commands_.size() > 0) {
-        cmdInterval = 0;
-        break;
+        std::lock_guard<std::mutex> lock(mtxWaits_);
+
+        waitQ_.push(cmdInterval);
+        return 0;
       }
     }
     if (cmdInterval > 0) {
