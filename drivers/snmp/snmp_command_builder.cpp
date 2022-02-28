@@ -88,17 +88,19 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     }
     spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
 
-    std::string oid = templateinfo->GetReadSpotPropertyValue(i, label::Label_OID);
-    if (oid.empty()) {
+    std::string oid_str = templateinfo->GetReadSpotPropertyValue(i, label::Label_OID);
+    if (oid_str.empty()) {
       continue;
     }
     //oid最前面的符号，可有可无，但snmp库解析出的oid
-    if(0 == oid.find_first_of(".")){
-      oid.erase(0, 1);
-    }
+
+    auto oid_strippre = absl::StripPrefix(oid_str, ".");
+    auto oid_tripsuf = absl::StripSuffix(oid_strippre, ".");
+    std::string oid(oid_tripsuf);
+    //std::cout << "cmd builder oid:" << oid << std::endl;
     std::string flag = templateinfo->GetReadSpotPropertyValue(i, label::Label_Flag);
     if (!flag.empty() && 0 == strcmp(flag.c_str(), "trap")) {
-      std::cout << "cmd builder oid:" << oid << std::endl;
+      std::cout << "cmd builder trap oid:" << oid << std::endl;
       cmdTrap->TryPushSpot(spot, oid);
     }
 

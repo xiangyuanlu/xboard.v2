@@ -4,7 +4,7 @@
 #include <libsnmp.h>
 
 #include <string_view>
-
+#include <absl/strings/strip.h>
 #include "command_log.h"
 #include "protocol/snmp_command.h"
 #include "snmp_pp/auth_priv.h"
@@ -85,7 +85,10 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     for (int i = 0; i < pdu.get_vb_count(); i++) {
       pdu.get_vb(vb, i);
       // string_view instand
-      std::string oid = vb.get_printable_oid();
+      std::string oid_str = vb.get_printable_oid();
+    auto oid_strippre = absl::StripPrefix(oid_str, ".");
+    auto oid_tripsuf = absl::StripSuffix(oid_strippre, ".");
+    std::string oid(oid_tripsuf);
       std::string val_str = vb.get_printable_value();
       std::cout << "snmp get rsp oid:" << oid << "  val_str:" << val_str << std::endl;
       if (snmpCmd.spotMap_.count(oid) == 0) {
