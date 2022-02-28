@@ -40,9 +40,9 @@ int main() {
         BrdInfo.is_template_board = true;
         BrdInfo.is_collect = true;
 
-        BrdInfo.limit_interval = 100;  //采集间隔
+        BrdInfo.limit_interval = 3000;  //采集间隔
 
-        BrdInfo.board_type = "2_5_1_297_1_4_1";
+        BrdInfo.board_type = "2_4_7_107_2_1_1";
         BrdInfo.transfer_param = "transfer=TcpTransfer;ip=192.168.14.46;port=8000;timeout=2000";
         BrdInfo.protocol_param = "concurrency=1;addr=" + std::to_string(i + 1);
         AddBoard(BrdInfo);
@@ -55,7 +55,9 @@ int main() {
   auto GetAgentValue =
       reinterpret_cast<int (*)(const std::vector<std::string> &, std::vector<SpotValue> &)>(dlsym(handle, "GetValue"));
 
-  std::vector<std::string> ids = {"0_1_2_71_0"};
+  std::vector<std::string> ids = {"0_1_1_600_0", "0_1_1_601_0", "0_1_1_602_0", "0_1_1_603_0", "0_1_1_604_0",
+                                  "0_1_1_605_0", "0_1_1_606_0", "0_1_1_607_0", "0_1_1_608_0", "0_1_1_609_0",
+                                  "0_1_1_610_0", "0_1_1_611_0", "0_1_1_612_0", "0_1_1_613_0"};
   std::vector<SpotValue> valList;
 
   auto Control =
@@ -66,13 +68,13 @@ int main() {
 
     if (GetAgentValue != nullptr) {
       GetAgentValue(ids, valList);
-      if (valList.size() > 0) {
-        std::cout << valList[0].value << std::endl;
+      for (size_t i = 0; i < valList.size(); i++) {
+        std::cout << "id:" << valList[i].resource_id << "  :" << valList[i].value << std::endl;
       }
     }
 
     if (Control != nullptr) {
-      // Control("0_1", "0_1_3_1_0", "12.3");
+      Control("0_1", "0_1_3_602_0", "25");
     }
     std::cout << "alive" << std::endl;
   }
