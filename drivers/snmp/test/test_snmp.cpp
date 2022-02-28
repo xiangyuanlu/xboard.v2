@@ -72,6 +72,6 @@ int main() {
     if (Control != nullptr) {
       // Control("0_1", "0_1_3_1_0", "12.3");
     }
-    // std::cout << "alive" << std::endl;
+    std::cout << "alive" << std::endl;
   }
 }

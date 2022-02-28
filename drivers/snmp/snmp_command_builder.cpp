@@ -11,7 +11,6 @@
 
 #include "protocol/snmp_command.h"
 #include "protocol/snmp_packet.h"
-#include "protocol/snmp_trap_command.h"
 #include "spot_build.h"
 #include "util/util.h"
 
@@ -55,7 +54,7 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     maxCount = 30;
   }
 
-  auto cmdTrap = std::make_shared<SnmpCommand>(version, community, maxCount, b_ip, b_port);
+  auto cmdTrap = std::make_shared<SnmpCommand>(version, community, maxCount, b_ip, b_port, true);
   cmdTrap->board_ = board;
   board->read_commands_.push_back(cmdTrap);
 
@@ -92,6 +91,10 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     std::string oid = templateinfo->GetReadSpotPropertyValue(i, label::Label_OID);
     if (oid.empty()) {
       continue;
+    }
+    //oid最前面的符号，可有可无，但snmp库解析出的oid
+    if(0 == oid.find_first_of(".")){
+      oid.erase(0, 1);
     }
     std::string flag = templateinfo->GetReadSpotPropertyValue(i, label::Label_Flag);
     if (!flag.empty() && 0 == strcmp(flag.c_str(), "trap")) {
