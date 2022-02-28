@@ -53,7 +53,7 @@ int LecsCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     }
   }
 
-  auto cmdLecs = std::make_shared<LecsCommand>(CommandType::ReadCommand, addr, version, 0, 0, 0, "");
+  auto cmdLecs = std::make_shared<LecsCommand>(CommandType::ReadCommand, addr, version, 0, 0, 0, -1);
   cmdLecs->board_ = board;
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
     auto spot = std::make_shared<Spot>();
@@ -100,7 +100,7 @@ int LecsCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     }
     if (cid2 <= 0) continue;
 
-    std::string cmdInfo = templateinfo->GetReadSpotPropertyValue(i, label::Label_CMDINFO);  // CMDINFO
+    int cmdInfo = -1;
 
     std::string sizeTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_ByteLength);
     std::vector<std::string_view> sizeTxtList = absl::StrSplit(sizeTxt, absl::ByAnyChar("-"), absl::SkipEmpty());
@@ -116,7 +116,7 @@ int LecsCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     }
     if (cmdLecs->TryPushSpot(spot, cid1, cid2, cmdInfo, offset, byteSize) == false) {
       board->read_commands_.push_back(cmdLecs);
-      cmdLecs = std::make_shared<LecsCommand>(CommandType::ReadCommand, addr, version, 0, 0, 0, "");
+      cmdLecs = std::make_shared<LecsCommand>(CommandType::ReadCommand, addr, version, 0, 0, 0, -1);
       cmdLecs->board_ = board;
       cmdLecs->TryPushSpot(spot, cid1, cid2, cmdInfo, offset, byteSize);
     }
@@ -175,9 +175,11 @@ int LecsCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
       continue;
     }
     if (cid2 <= 0) continue;
-
-    std::string cmdInfo = templateinfo->GetWriteSpotPropertyValue(i, label::Label_CMDINFO);  // CMDINFO
-
+    int cmdInfo = -1;
+    std::string cmdInfoTxt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_CMDINFO);  // CMDINFO
+    if (cmdInfoTxt.size() > 0) {
+      absl::SimpleHexAtoi(cmdInfoTxt, &cmdInfo);
+    }
     std::string sizeTxt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_ByteLength);
 
     int size = 0;
@@ -186,9 +188,11 @@ int LecsCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     }
     if (size <= 0) continue;
 
-    cmdLecs = std::make_shared<LecsCommand>(CommandType::WriteCommand, addr, version, cid1, cid2, size, cmdInfo);
-    board->write_commands_.push_back(cmdLecs);
-    board->spotByIdx_[spot->id] = spot;
+    auto WcmdLecs = std::make_shared<LecsCommand>(CommandType::WriteCommand, addr, version, cid1, cid2, size, cmdInfo);
+    WcmdLecs->board_ = board;
+    WcmdLecs->command_type_ = WriteCommand;
+    WcmdLecs->spots_.push_back(spot);
+    board->cmdById_[spot->resource_id] = WcmdLecs;
   }
 
   board->CompileFunc();
