@@ -1,4 +1,6 @@
 #pragma once
+#include <condition_variable>
+#include <mutex>
 #include <thread>
 #include <variant>
 
@@ -31,4 +33,13 @@ class Command : public ICommand {
 
   bool skiped = false;   //忽略此命令的执行
   bool inDebug = false;  //此命令是否处于调试状态
+
+  int Wait();
+
+  int Notify(int sts);
+
+ private:
+  int cmdSts_ = -1;
+  std::mutex mtxWait_;
+  std::condition_variable condWait_;
 };

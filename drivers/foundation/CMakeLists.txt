@@ -4,6 +4,7 @@ add_library(${TARGET_NAME})
 add_library(drivers::foundation ALIAS foundation)
 target_sources(${TARGET_NAME} PRIVATE
 "src/board.cpp"
+"src/command.cpp"
 "src/board_builder.cpp"
 "src/board_manager.cpp"
 "src/agent_manager.cpp"

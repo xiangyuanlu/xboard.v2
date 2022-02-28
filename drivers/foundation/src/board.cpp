@@ -79,7 +79,12 @@ int Board::Control(const std::string& spot_id, const std::variant<int64_t, doubl
     std::lock_guard<std::mutex> lock(mtxWrCmd_);
 
     write_commands_.push_back(cmdNew);
-    // TODO: ICommand加Wait
+
+    std::shared_ptr<Command> cmd = std::dynamic_pointer_cast<Command>(cmdNew);
+
+    if (cmd != nullptr) {
+      return cmd->Wait();
+    }
     return 0;
   }
 

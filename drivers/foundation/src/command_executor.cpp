@@ -4,12 +4,12 @@
 #include "command_log.h"
 #include "spot_value_manager.h"
 
-int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
+int PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
 
   if (command.skiped) return 0;
   auto board = command.board_.lock();
-  if (board == nullptr) return -1;
+  if (board == nullptr) return 1;
   if (command.command_type_ == CommandType::ReadCommand) {
     //要把上次因控制测点的插入,导致读测点延时未做完，下一个读命令要把延时补够
     // 否则，频繁的写测点会打断以前的读测点的节奏，使读测点变得更频繁,反而不利于控制测点的执行效率
@@ -30,7 +30,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       if (board->write_commands_.size() > 0) {
         std::lock_guard<std::mutex> lock(mtxWaits_);
         waitQ_.push(waitTime);
-        return -2;  // TODO:: 错误码 要去定义 和统一规化
+        return 2;  // TODO:: 错误码 要去定义 和统一规化
       }
     }
     if (waitTime > 0) {
@@ -65,6 +65,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       command.response_->buf.push_back(buffer[i]);
     }
     if (command.response_->unpack() > 0) {  //解包成功
+
       done = true;
       break;
     }
@@ -140,4 +141,12 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   }
 
   return 0;
+}
+
+int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
+  Command& command = dynamic_cast<Command&>(cmd);
+  int rc = Do(cmd, transfer);
+
+  command.Notify(rc);
+  return rc;
 }
