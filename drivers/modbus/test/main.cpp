@@ -40,10 +40,10 @@ int main() {
         BrdInfo.is_template_board = true;
         BrdInfo.is_collect = true;
 
-        BrdInfo.limit_interval = 100000;  //采集间隔
+        BrdInfo.limit_interval = 5000;  //采集间隔
 
         BrdInfo.board_type = "2_4_4_1098_1_1_9";
-        BrdInfo.transfer_param = "transfer=TcpTransfer;ip=192.168.33.148;port=21006;timeout=2000";
+        BrdInfo.transfer_param = "transfer=TcpTransfer;ip=192.168.14.46;port=8000;timeout=2000";
         BrdInfo.protocol_param = "concurrency=1;addr=" + std::to_string(i + 1);
 
         // BrdInfo.transfer_param = "transfer=SNMPTransfer;port=162;timeout=2000";
@@ -65,7 +65,7 @@ int main() {
       reinterpret_cast<int (*)(const std::string &, const std::string &,
                                const std::variant<int64_t, double, std::string> &)>(dlsym(handle, "Control"));
   for (;;) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    std::this_thread::sleep_for(std::chrono::milliseconds(3000));
 
     if (GetAgentValue != nullptr) {
       GetAgentValue(ids, valList);

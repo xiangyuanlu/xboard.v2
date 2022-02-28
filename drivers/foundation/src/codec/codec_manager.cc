@@ -497,7 +497,6 @@ void codecmanager::Init() {
   EncodeFuncMap["BB30"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       if (value.index() != 2) return -1;
-      std::cout << "=================================================" << std::endl;
       std::string res = std::get<2>(value);
       int prt[256];
       for (auto i = 0; i < 2 * param.count; i++) {
@@ -1193,13 +1192,12 @@ void codecmanager::Init() {
       auto valInt = ToInt(value);
       buf[1] = valInt >> 8;
       buf[0] = valInt;
-      // std::cout << "buf1" << (int)buf[1] << "buf0" << (int)buf[0] << std::endl;
+
       if ((valInt >> 8) == 0) {
         buf[0] = buf[0];
       } else {
         buf[0] = ~(buf[0] - 1);
         buf[1] = (~buf[1]) | 0x80;
-        // std::cout << "buf1" << (int)buf[1] << "buf0" << (int)buf[0] << std::endl;
       }
       return 0;
     };
@@ -1553,12 +1551,10 @@ void codecmanager::Init() {
       auto valInt = ToInt(value);
       switch (param.count) {
         case 1:
-          // std::cout << "test---------------1" << std::endl;
           buf[0] = Asciival((valInt >> 4) & 0x0F);
           buf[1] = Asciival((valInt)&0x0F);
           break;
         case 2:
-          // std::cout << "test---------------2" << std::endl;
           buf[0] = Asciival(((valInt >> 8) >> 4) & 0x0F);
           buf[1] = Asciival((valInt >> 8) & 0x0F);
           buf[2] = Asciival((valInt >> 4) & 0x0F);
@@ -1615,12 +1611,10 @@ void codecmanager::Init() {
       auto valInt = ToInt(value);
       switch (param.count) {
         case 1:
-          // std::cout << "test---------------1" << std::endl;
           buf[0] = Asciival((valInt >> 4) & 0x0F);
           buf[1] = Asciival((valInt)&0x0F);
           break;
         case 2:
-          // std::cout << "test---------------2" << std::endl;
           buf[2] = Asciival(((valInt >> 8) >> 4) & 0x0F);
           buf[3] = Asciival((valInt >> 8) & 0x0F);
           buf[0] = Asciival((valInt >> 4) & 0x0F);
@@ -1677,12 +1671,10 @@ void codecmanager::Init() {
       auto valInt = ToInt(value);
       switch (param.count) {
         case 1:
-          // std::cout << "test---------------1" << std::endl;
           buf[0] = Asciival((valInt >> 4) & 0x0F);
           buf[1] = Asciival((valInt)&0x0F);
           break;
         case 2:
-          // std::cout << "test---------------2" << std::endl;
           buf[0] = Asciival(((valInt >> 8) >> 4) & 0x0F);
           buf[1] = Asciival((valInt >> 8) & 0x0F);
           buf[2] = Asciival((valInt >> 4) & 0x0F);
@@ -1739,12 +1731,10 @@ void codecmanager::Init() {
       auto valInt = ToInt(value);
       switch (param.count) {
         case 1:
-          // std::cout << "test---------------1" << std::endl;
           buf[0] = Asciival((valInt >> 4) & 0x0F);
           buf[1] = Asciival((valInt)&0x0F);
           break;
         case 2:
-          // std::cout << "test---------------2" << std::endl;
           buf[2] = Asciival(((valInt >> 8) >> 4) & 0x0F);
           buf[3] = Asciival((valInt >> 8) & 0x0F);
           buf[0] = Asciival((valInt >> 4) & 0x0F);
@@ -1788,16 +1778,42 @@ void codecmanager::Init() {
 
     return bf;
   };
-  EncodeFuncMap["LecsLen"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
-    auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
+  EncodeFuncMap["String"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+    int ByteLen = -1;
+
+    for (const auto &arg : args) {
+      if (arg == "pspot" || (arg == "String")) {
+        continue;
+      }
+      if (ByteLen <= 0) {
+        absl::SimpleAtoi(arg, &ByteLen);
+      }
+    }
+    if (ByteLen < 0) {
+      ByteLen = 0;
+    }
+    auto bf = [ByteLen](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
+      if (ByteLen <= 0) return -1;
       auto valInt = ToInt(value);
-      uint8_t lByte = valInt & 0xFF;
-      uint8_t hByte = (valInt & 0xFF00) >> 8;
-      uint8_t check = 0;
-      buf[0] = check > 9 ? check + 0x37 : check + 0x30;
-      buf[1] = (hByte & 0x0F) > 9 ? (hByte & 0x0F) + 0x37 : (hByte & 0x0F) + 0x30;
-      buf[2] = (lByte >> 4) > 9 ? (lByte >> 4) + 0x37 : (lByte >> 4) + 0x30;
-      buf[3] = (lByte & 0x0F) > 9 ? (lByte & 0x0F) + 0x37 : (lByte & 0x0F) + 0x30;
+      uint8_t tempVal[8];
+      tempVal[0] = valInt >> 56;
+      tempVal[1] = valInt >> 48;
+      tempVal[2] = valInt >> 40;
+      tempVal[3] = valInt >> 32;
+      tempVal[4] = valInt >> 24;
+      tempVal[5] = valInt >> 16;
+      tempVal[6] = valInt >> 8;
+      tempVal[7] = valInt;
+      int index = 0;
+      int count = ByteLen / 2;
+      for (int i = 0; i < count; i++) {
+        buf[index++] = (tempVal[(8 - count + i)] >> 4) > 9 ? (tempVal[(8 - count + i)] >> 4) + 0x37
+                                                           : (tempVal[(8 - count + i)] >> 4) + 0x30;
+
+        buf[index++] = (tempVal[(8 - count + i)] & 0x0F) > 9 ? (tempVal[(8 - count + i)] & 0x0F) + 0x37
+                                                             : (tempVal[(8 - count + i)] & 0x0F) + 0x30;
+      }
+
       return 0;
     };
     return bf;
@@ -2173,8 +2189,6 @@ void codecmanager::Init() {
       res = (int64_t)((int)valBuffer[0] << 16 | (int)valBuffer[1] << 8 | (int)valBuffer[2]);
       if ((valBuffer[0] & 0x80) == 0x80) {
         value = (int64_t)((res ^ 0xFFFFFF) + 1) * -1;
-        // std::cout << "res--------------*" << (res ^ 0xFFFFFF + 1) <<
-        // std::endl;
         return 0;
       }
       value = (int64_t)res;
