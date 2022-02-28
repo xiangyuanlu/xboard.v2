@@ -160,7 +160,7 @@ int UdpServerTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
       buf[4] = (c_port >> 8) & 0xff;
       buf[5] = (c_port >> 0) & 0xff;
 
-      return recv_l;
+      return recv_l+6;
     }
   } else {
     FD_SET(udp_socket_fd_, &rfds);
