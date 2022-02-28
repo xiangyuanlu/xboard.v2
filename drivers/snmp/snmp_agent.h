@@ -14,6 +14,7 @@ class SnmpAgent : public AbstractAgent {
   int AddBoard(std::shared_ptr<Board> board) override;  //
 
   void StartTrap(std::string params);
+  int Match(std::string params) override;
 
   private:
   std::thread trapThread_;
