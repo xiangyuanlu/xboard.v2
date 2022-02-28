@@ -12,8 +12,11 @@ class SnmpCommand : public Command {
 
   std::shared_ptr<ICommand> Clone(std::variant<int64_t, double, std::string> &args) override;
 
-  private:
-  int maxOid_;
   // oid -> spot
   std::unordered_map<std::string, std::shared_ptr<Spot>> spotMap_;
+
+  bool IsTrap();
+
+  private:
+  int maxOid_;
 };

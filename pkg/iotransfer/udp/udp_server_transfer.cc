@@ -9,6 +9,8 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include <iostream>
+
 #ifdef CAKE_INCLUDE_IOTRANSFER
 #include "strings/x_split.h"
 #include "udp/udp_server_transfer.h"
@@ -59,25 +61,25 @@ int UdpServerTransfer::Close() {
 int UdpServerTransfer::Send(const char *buf, size_t len) {
   //从buf中获取addr port
   uint8_t *buf1 = (uint8_t *)buf;
-  int ver = buf1[0];
 
   struct sockaddr_in remote_addr;
-  socklen_t socklen;
-  // buf->port
+  socklen_t socklen = sizeof(remote_addr);
   remote_addr.sin_family = AF_INET;
-  remote_addr.sin_addr.s_addr = (in_addr_t)((buf1[1] << 24) | (buf1[2] << 16) | (buf1[3] << 8) | (buf1[4]));
-  remote_addr.sin_port = htons((uint16_t)(buf1[5] << 8) | (buf1[6]));
-  socklen = sizeof(remote_addr);
+  // buf->port
 
   //部分类型trap信息也需要回复，因此如果是trap调用send，在buf最前面填充 6个0
   if (0 == strncmp(buf, "server", 6)) {
     if (-1 != server_fd_) {
-      return sendto(server_fd_, buf + 6, len - 6, 0, (struct sockaddr *)&remote_addr, socklen);
+      remote_addr.sin_addr.s_addr = (in_addr_t)((buf1[6] << 24) | (buf1[7] << 16) | (buf1[8] << 8) | (buf1[9]));
+      remote_addr.sin_port = htons((uint16_t)(buf1[10] << 8) | (buf1[11]));
+      return sendto(server_fd_, buf + 12, len - 12, 0, (struct sockaddr *)&remote_addr, socklen);
     } else {
       return -1002;
     }
   } else {
-    return sendto(udp_socket_fd_, buf, len, 0, (struct sockaddr *)&remote_addr, socklen);
+    remote_addr.sin_addr.s_addr = (in_addr_t)((buf1[0] << 24) | (buf1[1] << 16) | (buf1[2] << 8) | (buf1[3]));
+    remote_addr.sin_port = htons((uint16_t)(buf1[4] << 8) | (buf1[5]));
+    return sendto(udp_socket_fd_, buf + 6, len - 6, 0, (struct sockaddr *)&remote_addr, socklen);
   }
 }
 
@@ -116,7 +118,6 @@ int UdpServerTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
 
   FD_ZERO(&rfds);
   FD_ZERO(&wfds);
-
   if (0 == strncmp(buf, "server", 6)) {
     //判断server socket是否创建并绑定端口
     if (-1 == server_fd_) {
@@ -131,6 +132,7 @@ int UdpServerTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
       server_addr_.sin_addr.s_addr = INADDR_ANY;
       server_addr_.sin_port = htons(port_);
       if (bind(server_fd_, (const struct sockaddr *)&server_addr_, sizeof(server_addr_)) < 0) {
+        std::cout << "bind error port:" << port_ << std::endl;
         return -1001;
       }
     }
@@ -145,8 +147,9 @@ int UdpServerTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
     if (0 == s_ret) {
       return -2;
     }
+
     if (FD_ISSET(server_fd_, &rfds)) {
-      int recv_l = recvfrom(server_fd_, buf + 6, buf_len, 0, (struct sockaddr *)&client_addr, &socklen);
+      int recv_l = recvfrom(server_fd_, buf + 6, buf_len - 6, 0, (struct sockaddr *)&client_addr, &socklen);
       //返回数据包来源
       uint32_t c_ip = client_addr.sin_addr.s_addr;
       buf[0] = (c_ip >> 24) & 0xff;

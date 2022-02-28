@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include <unordered_map>
+
 #include "abstract_agent.h"
 #include "scheduler_worker.h"
 
@@ -9,9 +11,12 @@ class SnmpAgent : public AbstractAgent {
   public:
   SnmpAgent(const std::string& params);
   ~SnmpAgent();
-  // void StartTrap();
+  int AddBoard(std::shared_ptr<Board> board) override;  //
+
+  void StartTrap(std::string params);
 
   private:
   std::thread trapThread_;
+  std::unordered_map<std::string, std::shared_ptr<Board>> board_map_;
   //  map<ip + port, resource_id>;
 };

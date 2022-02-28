@@ -11,6 +11,7 @@
 
 #include "protocol/snmp_command.h"
 #include "protocol/snmp_packet.h"
+#include "protocol/snmp_trap_command.h"
 #include "spot_build.h"
 #include "util/util.h"
 
@@ -53,14 +54,19 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
   if (maxCount < 1) {
     maxCount = 30;
   }
+
+  auto cmdTrap = std::make_shared<SnmpCommand>(version, community, maxCount, b_ip, b_port);
+  cmdTrap->board_ = board;
+  board->read_commands_.push_back(cmdTrap);
+
   auto cmdSnmp = std::make_shared<SnmpCommand>(version, community, maxCount, b_ip, b_port);
-  cmdSnmp->board_ = board;
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
     auto spot = std::make_shared<Spot>();
     // build base spot info
     SpotBuilderHelper::BuildSpot(*board, templateinfo->readSpot_[i], templateinfo->readH_, spot);
-    std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
-    std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);    // 变比
+    //    std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
+    std::string parseFunc = "Dummy";                                                          // 解析函数
+    std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);  // 变比
     double rate = 1;
     if (absl::SimpleAtod(rateTxt, &rate) == false) {
       rate = 1;
@@ -87,6 +93,12 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     if (oid.empty()) {
       continue;
     }
+    std::string flag = templateinfo->GetReadSpotPropertyValue(i, label::Label_Flag);
+    if (!flag.empty() && 0 == strcmp(flag.c_str(), "trap")) {
+      std::cout << "cmd builder oid:" << oid << std::endl;
+      cmdTrap->TryPushSpot(spot, oid);
+    }
+
     if (cmdSnmp->TryPushSpot(spot, oid) == false) {
       board->read_commands_.push_back(cmdSnmp);
       cmdSnmp = std::make_shared<SnmpCommand>(version, community, maxCount, b_ip, b_port);
