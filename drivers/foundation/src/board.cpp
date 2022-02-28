@@ -76,9 +76,11 @@ int Board::Control(const std::string& spot_id, const std::variant<int64_t, doubl
     if (cmdNew == nullptr) {
       return -2;
     }
-    std::lock_guard<std::mutex> lock(mtxWrCmd_);
+    {
+      std::lock_guard<std::mutex> lock(mtxWrCmd_);
 
-    write_commands_.push_back(cmdNew);
+      write_commands_.push_back(cmdNew);
+    }
 
     std::shared_ptr<Command> cmd = std::dynamic_pointer_cast<Command>(cmdNew);
 

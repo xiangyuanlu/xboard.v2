@@ -50,14 +50,15 @@ int PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   if (cmdLog != nullptr) {
     cmdLog->LogRequest((const char*)command.request_->buf.data(), command.request_->buf.size());
   }
-  int recv_len = 0;
+  bool firstRcv = true;
 
   char buffer[512];
   command.response_->buf.clear();
   bool done = false;
   for (;;) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按20ms
-    int sz = transfer.Recv(buffer, 512, recv_len == 0 ? -1 : 20);
+    int sz = transfer.Recv(buffer, 512, firstRcv ? -1 : 20);
+    firstRcv = false;
     if (sz <= 0) {
       break;
     }
@@ -75,48 +76,52 @@ int PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     cmdLog->LogResponse((const char*)command.response_->buf.data(), command.response_->buf.size());
   }
 
-  if (done) {
-    //解析测点
-
-    std::vector<SpotValue> valList;
-
-    auto& spotList = command.spots_;
-    std::variant<int64_t, double, std::string> result;
-    for (auto spot : spotList) {
-      if (spot->spot_type == XbrotherSpotType::SControl) continue;
-      unsigned char* buffer = command.response_->buf.data();
-      int size = command.response_->buf.size();
-      if (spot->spot_parser_->Parse(buffer, size, result)) {
-        spot->lastValue_ = result;
-
-        std::string valTxt;
-        switch (result.index()) {
-          case 0:
-            valTxt = std::to_string(std::get<0>(result));
-            break;
-          case 1:
-            valTxt = std::to_string(std::get<1>(result));
-            break;
-          case 2:
-            valTxt = std::get<2>(result);
-            break;
-        }
-
-        if (cmdLog != nullptr) {
-          std::vector<std::string> args;
-          args.push_back(spot->name);
-          args.push_back(spot->resource_id);
-          args.push_back("1");
-          args.push_back(valTxt);
-          cmdLog->LogSpot(args);
-        }
-
-        valList.emplace_back(spot->resource_id, valTxt, XbrotherStatus::Normal, std::time(nullptr));
-      }
+  if (done == false) {
+    if (cmdLog != nullptr) {
+      board->AddDebugLog(cmdLog);
     }
-    if (valList.size() > 0) SpotValueManager::Instance().AddValue(valList);
+    return 2;
   }
 
+  //解析测点
+
+  std::vector<SpotValue> valList;
+
+  auto& spotList = command.spots_;
+  std::variant<int64_t, double, std::string> result;
+  for (auto spot : spotList) {
+    if (spot->spot_type == XbrotherSpotType::SControl) continue;
+    unsigned char* buffer = command.response_->buf.data();
+    int size = command.response_->buf.size();
+    if (spot->spot_parser_->Parse(buffer, size, result)) {
+      spot->lastValue_ = result;
+
+      std::string valTxt;
+      switch (result.index()) {
+        case 0:
+          valTxt = std::to_string(std::get<0>(result));
+          break;
+        case 1:
+          valTxt = std::to_string(std::get<1>(result));
+          break;
+        case 2:
+          valTxt = std::get<2>(result);
+          break;
+      }
+
+      if (cmdLog != nullptr) {
+        std::vector<std::string> args;
+        args.push_back(spot->name);
+        args.push_back(spot->resource_id);
+        args.push_back("1");
+        args.push_back(valTxt);
+        cmdLog->LogSpot(args);
+      }
+
+      valList.emplace_back(spot->resource_id, valTxt, XbrotherStatus::Normal, std::time(nullptr));
+    }
+  }
+  if (valList.size() > 0) SpotValueManager::Instance().AddValue(valList);
   if (cmdLog != nullptr) {
     board->AddDebugLog(cmdLog);
   }
