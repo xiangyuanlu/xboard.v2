@@ -1,0 +1,28 @@
+#pragma once
+
+#include "internal/app/tsdb/tsdb_conf_db.h"
+
+#include "third_party/sqlite/build/sqlite3.h"
+
+namespace xbrother {
+	namespace xboard {
+
+		class TsdbConfDBSqlite : public ITsdbConfDB {
+			public:
+				TsdbConfDBSqlite();
+
+				~TsdbConfDBSqlite() override;
+
+				int Init(const std::string &conf) override;
+
+				int UpdateConf(const StorageDynamicConf &dynamicConf) override;
+
+				int GetConf(StorageDynamicConf &dynamicConf) override;
+
+			private:
+				sqlite3 * db_;      //Sqlite数据库
+		};
+
+	} // namespace xboard
+} // namespace xbrother
+

@@ -6,8 +6,8 @@
 	},
 
 	"confDB": {
-		"name": "mdbx",
-		"conf": "@RUNPATH@/config/mdbx.json"
+		"name": "sqlite",
+		"conf": "@RUNPATH@/config/sqlite.json"
 	},
 
 	"subscribe": {
@@ -27,15 +27,15 @@
 			"processors": [
 			]
 		},
-		"sleepInterval": 100
+		"sleepInterval": 1000
 	},
 
 	"storageDefault": {
 		"staticConf": {
 			"maxSearchTimeLength": 3,
 			"maxSearchPointCount": 50,
-			"persistenceDevice": "/dev/mmcblk0p1",
-			"persistenceDir": "tsdb"
+			"persistenceDevice": "/dev/sda1",
+			"persistenceDir": "home/vagrant/cpp/xboard/build/dbs/tsdb"
 		},
 		"dynamicConf": {
 			"spotTimeInterval": 300,

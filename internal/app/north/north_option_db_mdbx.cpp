@@ -1,3 +1,5 @@
+#ifdef LIBMDBX
+
 #include "internal/app/north/north_option_db_mdbx.h"
 
 #include "internal/pkg/config/mdbxconf.h"
@@ -88,3 +90,4 @@ namespace xbrother {
 	} // namespace xboard
 } // namespace xbrother
 
+#endif

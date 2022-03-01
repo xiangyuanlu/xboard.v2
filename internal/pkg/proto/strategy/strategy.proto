@@ -32,17 +32,27 @@ message StrategyDesc {
 	int32 id = 1;
 	string name = 2;
 	uint64 create_timestamp = 3;
-	uint64 run_timestamp = 4;
-	int32 run_status = 5;
-	string error_msg = 6;
-	bool enable = 7;
+	oneof run_timestamp_present {
+		uint64 run_timestamp = 4;
+	}
+	oneof run_status_present {
+		int32 run_status = 5;
+	}
+	oneof error_msg_present {
+		string error_msg = 6;
+	}
+	oneof enable_present {
+		bool enable = 7;
+	}
 }
 
 //分页信息
 message PageInfo {
 	int32 number = 1;
 	int32 size = 2;
-	int32 total = 3;
+	oneof total_present {
+		int32 total = 3;
+	}
 }
 
 //策略名称
@@ -95,8 +105,12 @@ message PostStrategyStatusReq {
 //PostStrategyRun 结果
 message PostStrategyRunResp {
 	string name = 1;
-	uint64 run_timestamp = 2;
-	string error_msg = 3;
+	oneof run_timestamp_present {
+		uint64 run_timestamp = 2;
+	}
+	oneof error_msg_present {
+		string error_msg = 3;
+	}
 }
 
 //StrategyRecord 包括策略描述及内容

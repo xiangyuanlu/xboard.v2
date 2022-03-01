@@ -21,7 +21,7 @@ BIN_LIBS = -L$(MAINPATH)/internal/appmgr -lappmgr \
 		   -L$(MAINPATH)/pkg/error -lerror_pkg \
 		   -L$(MAINPATH)/pkg/util/log -llog_pkg \
 		   -L$(MAINPATH)/pkg/util/strings -lstrings_pkg \
-		   -lc -lz -lpthread -ldl
+		   -lc -lz -lpthread -ldl# -lprofiler
 
 ifeq ($(ENABLETCMALLOC), enable)
 	BIN_LIBS += -L$(MAINPATH)/third_party/gperftools/build/install/lib -ltcmalloc_minimal

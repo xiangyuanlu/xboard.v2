@@ -1,0 +1,28 @@
+#pragma once
+
+#include "internal/app/north/north_option_db.h"
+
+#include "third_party/sqlite/build/sqlite3.h"
+
+namespace xbrother {
+	namespace xboard {
+
+		class NorthOptionDBSqlite : public INorthOptionDB {
+			public:
+				NorthOptionDBSqlite();
+
+				~NorthOptionDBSqlite() override;
+
+				int Init(const std::string &conf);
+
+				int GetAllOption(std::unordered_map<std::string, XnorthOption> &options);
+
+				int UpdateOption(const std::string &id, const XnorthOption &option);
+
+			private:
+				sqlite3 * db_;      //Sqlite数据库
+		};
+
+	} // namespace xboard
+} // namespace xbrother
+

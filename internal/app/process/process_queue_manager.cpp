@@ -38,7 +38,7 @@ namespace xbrother {
 
 		void ProcessQueueManager::FindQueueByName(const std::string &topicName, const std::string &queueName, std::shared_ptr<IQueue> &queue) {
 			queue = nullptr;
-			nameToQueuesLock_.lock();
+			nameToQueuesLock_.lock_shared();
 			auto it = nameToQueues_.find(topicName);
 			if (it != nameToQueues_.end()) {
 				auto it2 = it->second.find(queueName);
@@ -46,27 +46,27 @@ namespace xbrother {
 					queue = it2->second;
 				}
 			}
-			nameToQueuesLock_.unlock();
+			nameToQueuesLock_.unlock_shared();
 		}
 
 		void ProcessQueueManager::FindQueuesByTopic(const std::string &topicName, std::vector<std::shared_ptr<IQueue>> &queues) {
-			nameToQueuesLock_.lock();
+			queues.clear();
+
+			nameToQueuesLock_.lock_shared();
 			auto it = nameToQueues_.find(topicName);
 			if (it != nameToQueues_.end()) {
-				queues.resize(it->second.size());
+				queues.reserve(it->second.size());
 				for (auto & it2 : it->second) {
 					queues.emplace_back(it2.second);
 				}
-			} else {
-				queues.resize(0);
 			}
-			nameToQueuesLock_.unlock();
+			nameToQueuesLock_.unlock_shared();
 		}
 
 		std::string ProcessQueueManager::GetQueueName(const std::shared_ptr<IQueue> &queue) {
-			queueToNameLock_.lock();
+			queueToNameLock_.lock_shared();
 			std::string queueName = queueToName_[queue];
-			queueToNameLock_.unlock();
+			queueToNameLock_.unlock_shared();
 			return queueName;
 		}
 

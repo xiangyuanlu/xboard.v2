@@ -8,7 +8,7 @@
 #include "third_party/libgo/libgo/coroutine.h"
 #else
 #include <list>
-#include <mutex>
+#include <shared_mutex>
 #endif
 
 namespace xbrother {
@@ -34,7 +34,7 @@ namespace xbrother {
 				co_mutex chanLock_;									//互斥锁
 #else
 				std::shared_ptr<std::list<std::string>> chan_;		//list队列
-				std::mutex chanLock_;								//互斥锁
+				std::shared_mutex chanLock_;						//互斥锁
 #endif
 				size_t size_;										//队列长度
 				size_t capacity_;									//队列容量

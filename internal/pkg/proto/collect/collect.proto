@@ -41,8 +41,12 @@ message TestResp {
 //TestOpItem 测试板卡的操作及返回结果
 message TestOpItem {
 	string operate = 1;
-	int32 err_code = 2;
-	string err_msg = 3;
+	oneof err_code_present {
+		int32 err_code = 2;
+	}
+	oneof err_msg_present {
+		string err_msg = 3;
+	}
 }
 
 //ResourceDebugID 测点ID、调试ID
@@ -97,9 +101,15 @@ message GetStatusResp {
 message BoardInfo {
 	string resource_id = 1;
 	string name = 2;
-	bool is_collect = 3;
-	int32 status = 4;
-	int32 error_code = 5;
+	oneof is_collect_present {
+		bool is_collect = 3;
+	}
+	oneof status_present {
+		int32 status = 4;
+	}
+	oneof error_code_present {
+		int32 error_code = 5;
+	}
 }
 
 //TaskInfo 任务信息
@@ -108,7 +118,9 @@ message TaskInfo {
 	string ip = 2;
 	int32 port = 3;
 	int32 duration = 4;
-	int32 status = 5;
+	oneof status_present {
+		int32 status = 5;
+	}
 	string commands = 6;
 	int32 file_size = 7;
 	string file_path = 8;
@@ -188,15 +200,23 @@ message PostDriverDebugReq {
 message GetDriverDebugResp {
 	string debug_id = 1;
 	repeated DriverDebug debug_info = 2;
-	bool end = 3;
+	oneof end_present {
+		bool end = 3;
+	}
 }
 
 //DriverDebug 驱动调试结果
 message DriverDebug {
 	repeated string content = 1;
-	bool is_tip = 2;
-	bool has_error = 3;
-	string error_msg = 4;
+	oneof is_tip_present {
+		bool is_tip = 2;
+	}
+	oneof has_error_present {
+		bool has_error = 3;
+	}
+	oneof error_msg_present {
+		string error_msg = 4;
+	}
 }
 
 //PostDevicePrivate 请求

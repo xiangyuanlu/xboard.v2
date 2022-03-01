@@ -1,11 +1,11 @@
 {
 	"DbOption": {
-		"write_buffer_size" : 1048576,
+		"write_buffer_size" : 0,
 		"max_open_files": 1000,
-		"block_cache_size": 2097152,
+		"block_cache_size": 0,
 		"block_size": 16384,
-		"max_file_size": 2097152,
-		"compression": true,
+		"max_file_size": 16777216,
+		"compression": false,
 		"bits_per_key": 10
 	},
 

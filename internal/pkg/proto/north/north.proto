@@ -33,9 +33,13 @@ message XnorthOption {
 	string id = 2;
 	string name = 3;
 	string target = 4;
-	int32 breakPoint = 5;
+	oneof breakPoint_present {
+		int32 breakPoint = 5;
+	}
 	double continueTime = 6;
-	int32 timingPush = 7;
+	oneof timingPush_present {
+		int32 timingPush = 7;
+	}
 	int32 pushInterval = 8;
 	string protocol = 9;
 }

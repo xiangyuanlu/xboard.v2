@@ -119,9 +119,9 @@ namespace xbrother {
 
 				//启动数据推送线程池
 				northPushThreadPoolStatus_ = true;
-				northPushThreadPool_.resize(cfg_->threadPool.maxThreadNumber);
+				northPushThreadPool_.reserve(cfg_->threadPool.maxThreadNumber);
 				for (int i = 0; i < cfg_->threadPool.maxThreadNumber; ++i) {
-					northPushThreadPool_[i] = std::thread(&NorthApp::pushFunc, this, i);
+					northPushThreadPool_.emplace_back(&NorthApp::pushFunc, this, i);
 				}
 
 				//启动推送失败重试线程
@@ -207,18 +207,18 @@ namespace xbrother {
 				northor = std::make_shared<Northor>();
 				ret = pluginMgr_->CreateNorth(conf->name, northor);
 				if (ret != SUCCESS_X) {
-					Error("CreateNorth name:{} failed:{}", conf->name, getErrMsg(ret));
+					Error("create northor name:{} failed:{}", conf->name, getErrMsg(ret));
 					return ret;
 				}
-				Info("CreateNorth name:{} success", conf->name);
+				Info("create northor name:{} success", conf->name);
 
 				//初始化北向代理
 				ret = initNorth(northor, conf);
 				if (ret != SUCCESS_X) {
-					Error("initNorth name:{} failed:{}", conf->name, getErrMsg(ret));
+					Error("init northor name:{} failed:{}", conf->name, getErrMsg(ret));
 					return ret;
 				}
-				Info("initNorth name:{} success", conf->name);
+				Info("init northor name:{} success", conf->name);
 
 				//管理北向代理，通知推送线程更新北向代理列表
 				setNorthByName(conf->name, northor);
@@ -228,18 +228,18 @@ namespace xbrother {
 			//北向代理添加代理选项并自动启动推送
 			ret = northor->AddOption(request->payload());
 			if (ret != SUCCESS_X) {
-				Error("AddOption id:{} failed:{}", request->id(), getErrMsg(ret));
+				Error("add northor option id:{} failed:{}", request->id(), getErrMsg(ret));
 				return ret;
 			}
-			Info("AddOption id:{} success", request->id());
+			Info("add northor option id:{} success", request->id());
 
 			//存储代理选项
 			ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(request->id(), request->payload());
 			if (ret != SUCCESS_X) {
-				Error("UpdateOption id:{} failed:{}", request->id(), getErrMsg(ret));
+				Error("store northor option id:{} failed:{}", request->id(), getErrMsg(ret));
 				return ret;
 			}
-			Info("UpdateOption id:{} success", request->id());
+			Info("store northor option id:{} success", request->id());
 
 			//返回结果
 			response->New()->CopyFrom(*request);
@@ -297,6 +297,7 @@ namespace xbrother {
 				Error("GetAllOption failed:{}", getErrMsg(ret));
 				return ret;
 			}
+			Info("get all northor option from optionDB success");
 
 			//遍历北向代理选项列表
 			std::shared_ptr<Northor> northor;
@@ -314,18 +315,18 @@ namespace xbrother {
 				northor = std::make_shared<Northor>();
 				ret = pluginMgr_->CreateNorth(conf->name, northor);
 				if (ret != SUCCESS_X) {
-					Error("CreateNorth name:{} failed:{}", conf->name, getErrMsg(ret));
+					Error("create northor name:{} failed:{}", conf->name, getErrMsg(ret));
 					return ret;
 				}
-				Info("CreateNorth name:{} success", conf->name);
+				Info("create northor name:{} success", conf->name);
 
 				//初始化北向代理
 				ret = initNorth(northor, conf);
 				if (ret != SUCCESS_X) {
-					Error("initNorth name:{} failed:{}", conf->name, getErrMsg(ret));
+					Error("init northor name:{} failed:{}", conf->name, getErrMsg(ret));
 					return ret;
 				}
-				Info("initNorth name:{} success", conf->name);
+				Info("init northor name:{} success", conf->name);
 
 				//管理北向代理
 				setNorthByName(conf->name, northor);
@@ -333,10 +334,10 @@ namespace xbrother {
 				//北向代理添加代理选项并自动启动推送
 				ret = northor->AddOption(it.second);
 				if (ret != SUCCESS_X) {
-					Error("AddOption id:{} failed:{}", it.first, getErrMsg(ret));
+					Error("add northor option id:{} failed:{}", it.first, getErrMsg(ret));
 					return ret;
 				}
-				Info("AddOption id:{} success", it.first);
+				Info("add northor option id:{} success", it.first);
 			}
 
 			//通知推送线程更新北向代理列表
@@ -352,9 +353,9 @@ namespace xbrother {
 				ret2 = nn.second->FreeNorth(); //释放掉北向代理
 				if (ret2 != SUCCESS_X) {
 					ret1 = ret2;
-					Error("FreeNorth northName:{} failed:{}", nn.first, getErrMsg(ret2));
+					Error("free northor northName:{} failed:{}", nn.first, getErrMsg(ret2));
 				} else {
-					Info("FreeNorth northName:{} success", nn.first);
+					Info("free northor northName:{} success", nn.first);
 				}
 			}
 
@@ -444,7 +445,7 @@ namespace xbrother {
 			std::vector<std::string> northNames;
 			std::vector<std::shared_ptr<Northor>> northors;
 
-			Info("push thread {} started success", threadNum);
+			Info("north push thread {} started success", threadNum);
 			while (northPushThreadPoolStatus_) {
 				//有北向代理增删，更新内存中北向代理列表
 				//务必保证nameToNorth_维护的北向代理与实际情况一致
@@ -452,10 +453,11 @@ namespace xbrother {
 					getAllNorth(northNames, northors);
 					northorSum = northNames.size();
 					northUpdateFlag_[threadNum] = false;
+					Info("north push thread {} update all northors success", threadNum);
 				}
 
 				hasValue = valueQueue_->Pop(data);
-				if (hasValue) {//如果测点队列有数据
+				if (northorSum && hasValue) {//如果测点队列有数据
 					//解包队列数据，如果失败丢弃数据
 					if (!request.ParseFromString(data)) {
 						Error("ParseFromString failed");
@@ -472,6 +474,13 @@ namespace xbrother {
 
 					//给每个北向代理推送数据
 					for (int i = 0; i < northorSum; ++i) {
+						//如果失败队列有数据，优先失败队列
+						if (!pushValueFailQueue_.empty()) {
+							pushValueFailQueue_.push_back(northNames[i] + "|" + data);
+							continue;
+						}
+
+						//失败队列没数据，直接推送给北向代理
 						ret = northors[i]->PushValue(boardInfo, spotValues);
 						if (ret != SUCCESS_X) {
 							Error("push value to northor:{} failed:{}", northNames[i], getErrMsg(ret));
@@ -492,10 +501,11 @@ namespace xbrother {
 				//}
 
 				if (!hasValue && !hasEvent) {//队列没数据则休眠
+					//Info("north push thread {} has no data to consume, waiting for queue data...", threadNum);
 					std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->subscribe.sleepInterval));
 				}
 			}
-			Info("push thread {} stopped success", threadNum);
+			Info("north push thread {} stopped success", threadNum);
 		}
 
 		void NorthApp::pushRetryFunc() {
@@ -507,11 +517,12 @@ namespace xbrother {
 			PushValueReq request;
 			SpotValue boardInfo;
 			std::vector<SpotValue> spotValues;
-			stxxl::sequence<std::string>::stream stream = pushValueFailQueue_.get_stream();
+			stxxl::sequence<std::string, 4096>::stream stream = pushValueFailQueue_.get_stream();
 
-			Info("push retry thread started success");
+			Info("north push retry thread started success");
 			while (pushFailRetryThreadStatus_) {
 				if (stream.empty()) {//没有推送失败数据则休眠
+					//Info("north push retry thread has no data to consume, waiting for queue data...");
 					std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->subscribe.sleepInterval));
 					continue;
 				}
@@ -550,10 +561,11 @@ namespace xbrother {
 					pushValueFailQueue_.pop_back();
 					++stream;
 				} else {//重推失败则休眠
+					Info("north push retry thread push value failed, waiting for queue data...");
 					std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->subscribe.sleepInterval));
 				}
 			}
-			Info("push retry thread stopped success");
+			Info("north push retry thread stopped success");
 		}
 
 		IApp * CreateApp() {

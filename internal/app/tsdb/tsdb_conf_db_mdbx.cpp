@@ -1,3 +1,5 @@
+#ifdef LIBMDBX
+
 #include "internal/app/tsdb/tsdb_conf_db_mdbx.h"
 
 #include "internal/pkg/config/mdbxconf.h"
@@ -61,3 +63,4 @@ namespace xbrother {
 	} // namespace xboard
 } // namespace xbrother
 
+#endif

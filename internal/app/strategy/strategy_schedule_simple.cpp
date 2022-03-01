@@ -228,12 +228,13 @@ namespace xbrother {
 			std::vector<std::string> resources;
 			std::vector<std::string> strategyNames;
 
-			Info("data trigger thread started success");
+			Info("strategy data trigger thread started success");
 			while (dataTriggerThreadStatus_) {
 				hasValue = valueQueue_->Pop(data);
 
 				//队列没数据则休眠
 				if (!hasValue) {
+					//Info("strategy data trigger thread has no data to consume, waiting for queue data...");
 					std::this_thread::sleep_for(std::chrono::milliseconds(sleepInterval_));
 					continue;
 				}
@@ -268,7 +269,7 @@ namespace xbrother {
 					}
 				}
 			}
-			Info("data trigger thread stopped success");
+			Info("strategy data trigger thread stopped success");
 		}
 
 		//void StrategyScheduleSimple::eventTriggerFunc() {
@@ -278,9 +279,10 @@ namespace xbrother {
 			int ret = 0;
 			std::vector<std::string> strategyNames;
 
-			Info("time trigger thread started success");
+			Info("strategy time trigger thread started success");
 			while (timeTriggerThreadStatus_) {
 				//休眠时间触发周期（毫秒）
+				//Info("strategy time trigger thread go to sleep {}ms", cfg_->triggerPolicy.timeTrigger.cycle);
 				std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->triggerPolicy.timeTrigger.cycle));
 
 				//获取满足条件的策略列表
@@ -296,7 +298,7 @@ namespace xbrother {
 					pool_->enqueue( [&name, hms, this] { this->runStrategy(name, hms, false); } );
 				}
 			}
-			Info("time trigger thread stopped success");
+			Info("strategy time trigger thread stopped success");
 		}
 
 	} // namespace xboard

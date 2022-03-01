@@ -29,13 +29,17 @@ DYNAMICLIB_OBJS = $(OBJS)
 DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/appmgr -lappmgr \
 				  -L$(MAINPATH)/internal/pkg/proto/common -lcommon_proto_internal_pkg \
 				  -L$(MAINPATH)/internal/pkg/proto/tsdb -ltsdb_proto_internal_pkg \
-				  -L$(MAINPATH)/internal/pkg/mdbx -lmdbx_internal_pkg \
 				  -L$(MAINPATH)/internal/pkg/util -lutil_internal_pkg \
 				  -L$(MAINPATH)/pkg/error -lerror_pkg \
 				  -L$(MAINPATH)/pkg/util/log -llog_pkg \
 				  -L$(MAINPATH)/pkg/util/os -los_pkg \
 				  -L$(MAINPATH)/pkg/util/time -ltime_pkg \
-				  -L$(MAINPATH)/third_party/leveldb/build -lleveldb
+				  -L$(MAINPATH)/third_party/leveldb/build -lleveldb \
+				  -L$(MAINPATH)/third_party/sqlite/build/install/lib -lsqlite3
+
+ifeq ($(ENABLEMDBX), enable)
+	DYNAMICLIB_LIBS += -L$(MAINPATH)/internal/pkg/mdbx -lmdbx_internal_pkg
+endif
 
 #-----------------------主要编译参数------------------------------#
 

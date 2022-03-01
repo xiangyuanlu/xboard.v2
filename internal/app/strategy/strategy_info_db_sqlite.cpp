@@ -34,13 +34,13 @@ namespace xbrother {
 			//创建表SQL语句
 			char * errMsg = 0;
 			const char * sql = "CREATE TABLE IF NOT EXISTS strategy (" \
-						  "name					TEXT		NOT NULL," \
-						  "create_timestamp		TIMESTAMP	DEFAULT (DATETIME('now', 'localtime'))" \
-						  "run_timestamp		TIMESTAMP	DEFAULT 0" \
-						  "run_status			TINYINT		DEFAULT 0" \
-						  "error_msg			TEXT		DEFAULT ''" \
-						  "enable				TINYINT		DEFAULT 1" \
-						  "content				TEXT		DEFAULT ''" \
+						  "name					TEXT		NOT NULL, " \
+						  "create_timestamp		INTEGER		DEFAULT 0, " \
+						  "run_timestamp		INTEGER		DEFAULT 0, " \
+						  "run_status			TINYINT		DEFAULT 0, " \
+						  "error_msg			TEXT		DEFAULT '', " \
+						  "enable				TINYINT		DEFAULT 0, " \
+						  "content				TEXT		DEFAULT '', " \
 						  "PRIMARY KEY (name)" \
 						  ")";
 
@@ -276,10 +276,21 @@ namespace xbrother {
 				return SQLITE_EXEC_ERROR;
 			}
 
+			Info("update strategy:{} record success, create_timestamp:{} run_timestamp:{} run_status:{} error_msg:{} enable:{} content:{}",
+					record->desc().name().c_str(), record->desc().create_timestamp(), record->desc().run_timestamp(),
+					record->desc().run_status(), record->desc().error_msg().c_str(), record->desc().enable() ? 1 : 0, data.c_str());
+
 			return SUCCESS_X;
 		}
 
 		int StrategyInfoDBSqlite::UpdateStrategyContent(const StrategyContent* content) {
+			//检查是否已有策略
+			StrategyName request;
+			StrategyDesc response;
+			request.set_name(content->name());
+			int ret = GetStrategyDesc(&request, &response);
+			if (ret != SUCCESS_X) return ret;
+
 			//策略内容序列化
 			std::string data;
 			if (!content->SerializeToString(&data)) {
@@ -289,20 +300,30 @@ namespace xbrother {
 
 			//构造策略内容更新语句
 			char sql[256] = {0};
-			snprintf(sql, sizeof(sql),
-					"REPLACE INTO strategy " \
-					"(name,content) " \
-					"VALUES ('%s','%s')",
-					content->name().c_str(), data.c_str());
+			if (response.name().empty()) {//新增策略
+				snprintf(sql, sizeof(sql),
+						"INSERT INTO strategy " \
+						"(name,create_timestamp,content) " \
+						"VALUES ('%s',%lu,'%s')",
+						content->name().c_str(), time(nullptr), data.c_str());
+			} else {//更新策略
+				snprintf(sql, sizeof(sql),
+						"UPDATE strategy " \
+						"SET content = '%s' " \
+						"WHERE name = '%s'",
+						data.c_str(), content->name().c_str());
+			}
 
 			//策略内容更新
 			char * errMsg = 0;
-			int ret = sqlite3_exec(db_, sql, NULL, 0, &errMsg);
+			ret = sqlite3_exec(db_, sql, NULL, 0, &errMsg);
 			if (ret != SQLITE_OK) {
 				Error("sqlite3_exec sql:{} failed:{}", sql, errMsg);
 				sqlite3_free(errMsg);
 				return SQLITE_EXEC_ERROR;
 			}
+
+			Info("update strategy:{} content:{} success", content->name().c_str(), data.c_str());
 
 			return SUCCESS_X;
 		}
@@ -311,11 +332,11 @@ namespace xbrother {
 			//构造策略描述更新语句
 			char sql[256] = {0};
 			snprintf(sql, sizeof(sql),
-					"REPLACE INTO strategy " \
-					"(name,create_timestamp,run_timestamp,run_status,error_msg,enable) " \
-					"VALUES ('%s',%lu,%lu,%d,'%s',%d)",
-					desc->name().c_str(), desc->create_timestamp(), desc->run_timestamp(),
-					desc->run_status(), desc->error_msg().c_str(), desc->enable() ? 1 : 0);
+					"UPDATE strategy " \
+					"SET (create_timestamp,run_timestamp,run_status,error_msg,enable) = (%lu,%lu,%d,'%s',%d) " \
+					"WHERE name = '%s'",
+					desc->create_timestamp(), desc->run_timestamp(), desc->run_status(),
+					desc->error_msg().c_str(), desc->enable() ? 1 : 0, desc->name().c_str());
 
 			//策略记录更新
 			char * errMsg = 0;
@@ -326,6 +347,10 @@ namespace xbrother {
 				return SQLITE_EXEC_ERROR;
 			}
 
+			Info("update strategy:{} desc success, create_timestamp:{} run_timestamp:{} run_status:{} error_msg:{} enable:{}",
+					desc->name().c_str(), desc->create_timestamp(), desc->run_timestamp(),
+					desc->run_status(), desc->error_msg().c_str(), desc->enable() ? 1 : 0);
+
 			return SUCCESS_X;
 		}
 
@@ -335,7 +360,7 @@ namespace xbrother {
 			snprintf(sql, sizeof(sql),
 					"UPDATE strategy " \
 					"SET enable = %d " \
-					"WHERE name = '%s')",
+					"WHERE name = '%s'",
 					request->enable() ? 1 : 0, request->name().c_str());
 
 			//更新策略开启标志
@@ -346,6 +371,8 @@ namespace xbrother {
 				sqlite3_free(errMsg);
 				return SQLITE_EXEC_ERROR;
 			}
+
+			Info("update strategy:{} status:{} success", request->name().c_str(), request->enable() ? 1 : 0);
 
 			return SUCCESS_X;
 		}
@@ -359,7 +386,7 @@ namespace xbrother {
 			for (int i = 0; i < size; ++i) {
 				snprintf(sql, sizeof(sql),
 						"DELETE FROM strategy " \
-						"WHERE name = '%s')",
+						"WHERE name = '%s'",
 						request->names(i).c_str());
 
 				char * errMsg = 0;
@@ -369,6 +396,8 @@ namespace xbrother {
 					sqlite3_free(errMsg);
 					return SQLITE_EXEC_ERROR;
 				}
+
+				Info("delete strategy:{} success", request->names(i).c_str());
 			}
 
 			return SUCCESS_X;

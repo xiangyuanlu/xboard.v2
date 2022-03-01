@@ -99,8 +99,8 @@ namespace xbrother {
 				ISouthPlatform * collectApp_;											//上游的采集业务
 				std::thread pushFailRetryThread_;										//推送失败重试线程
 				std::atomic<bool> pushFailRetryThreadStatus_;							//推送失败重试线程状态
-				stxxl::sequence<std::string> pushValueFailQueue_;						//推送数据失败队列
-				//stxxl::sequence<std::string> pushEventFailQueue_;						//推送事件失败队列
+				stxxl::sequence<std::string, 4096> pushValueFailQueue_;					//推送数据失败队列
+				//stxxl::sequence<std::string, 4096> pushEventFailQueue_;				//推送事件失败队列
 		};
 
 #ifdef __cplusplus

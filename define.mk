@@ -1,14 +1,14 @@
 #--------------------------目录选项--------------------------#
 # 编译源码根目录
-MAINPTH					= /home/xbrother/Development/integrator/xboard.v2
+MAINPTH					= /home/daiwei/cpp/xboard
 
 
 #--------------------------编译选项--------------------------#
 #交叉工具链目录，比如/home/daiwei/gcc_arm-linux-gnueabihf/bin/
-CROSSPATH				= 
+CROSSPATH				=
 
 #工具链名称前缀，比如arm-linux-gnueabihf-
-CROSSPREFIX				= 
+CROSSPREFIX				=
 
 #CC编译器
 CC      				= $(CROSSPATH)$(CROSSPREFIX)gcc
@@ -66,7 +66,10 @@ ENABLELIBGO =
 ENABLETCMALLOC =
 
 # Sqlite跨平台选项
-SQLITEHOST =
+SQLITEHOST = 
+
+# 是否启用mdbx库
+ENABLEMDBX = 
 
 ifeq ($(ARCH), x86)
 	CFLAGS += -DGRPC
@@ -76,21 +79,27 @@ ifeq ($(ARCH), x86)
 	#CXXFLAGS += -DLIBGO
 	ENABLELIBGO = disable
 	ENABLETCMALLOC = enable
+	CFLAGS += -DLIBMDBX
+	CXXFLAGS += -DLIBMDBX
+	ENABLEMDBX = enable
 else ifeq ($(ARCH), arm)
 	ENABLEGRPC = disable
 	ENABLELIBGO = disable
 	ENABLETCMALLOC = disable
 	SQLITEHOST = arm-linux
+	ENABLEMDBX = disable
 else ifeq ($(ARCH), armv5)
 	ENABLEGRPC = disable
 	ENABLELIBGO = disable
 	ENABLETCMALLOC = disable
 	SQLITEHOST = arm-linux
+	ENABLEMDBX = disable
 else ifeq ($(ARCH), armv7l)
 	ENABLEGRPC = disable
 	ENABLELIBGO = disable
 	ENABLETCMALLOC = disable
 	SQLITEHOST = arm-linux
+	ENABLEMDBX = disable
 endif
 
 
@@ -99,7 +108,7 @@ endif
 ifeq ($(BUILD_TYPE), release)
 	CFLAGS += -Os
 	CXXFLAGS += -Os
-	STRIP = $(CROSSPATH)$(CROSSPREFIX)strip -s -R .comment -R .gnu.version --strip-unneeded
+	STRIP = $(CROSSPATH)$(CROSSPREFIX)strip -s -R .comment --strip-unneeded
 else ifeq ($(BUILD_TYPE), test)
 	CFLAGS += -DTEST -g
 	CXXFLAGS += -DTEST -g

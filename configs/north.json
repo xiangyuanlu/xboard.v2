@@ -12,8 +12,8 @@
 	},
 
 	"optionDB": {
-		"name": "mdbx",
-		"conf": "@RUNPATH@/config/mdbx.json"
+		"name": "sqlite",
+		"conf": "@RUNPATH@/config/sqlite.json"
 	},
 
 	"datatransit": {
@@ -49,6 +49,6 @@
 			"processors": [
 			]
 		},
-		"sleepInterval": 100
+		"sleepInterval": 1000
 	}
 }

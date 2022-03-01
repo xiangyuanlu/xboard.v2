@@ -1,5 +1,6 @@
 #include "internal/app/tsdb/tsdb_conf_db_helper.h"
 #include "internal/app/tsdb/tsdb_conf_db_mdbx.h"
+#include "internal/app/tsdb/tsdb_conf_db_sqlite.h"
 
 #include "pkg/error/error_code.h"
 
@@ -10,8 +11,10 @@ namespace xbrother {
 
 		int TsdbConfDBHelper::Init(const ConfDBConf *dbConf) {
 			//根据需要扩展更多的存储引擎
-			if (dbConf->name == "mdbx") {
-				confDB_ = std::make_shared<TsdbConfDBMdbx>();
+			if (dbConf->name == "sqlite") {
+				confDB_ = std::make_shared<TsdbConfDBSqlite>();
+			//} else if (dbConf->name == "mdbx") {
+			//	confDB_ = std::make_shared<TsdbConfDBMdbx>();
 			//} else if (dbConf->name == "mysql") {
 			//	confDB_ = std::make_shared<TsdbConfDBMysql>();
 			//} else if (dbConf->name == "mongodb") {
