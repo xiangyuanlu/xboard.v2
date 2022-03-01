@@ -8,16 +8,20 @@
 #include <vector>
 
 #include "board_info.h"
+#include "board_state.h"
 #include "calc/calc_engine.h"
 #include "command.h"
 #include "command_log.h"
 #include "error_code.h"
+
 using drivers::foundation::cal::CalcEngine;
 class Board {
  public:
   std::shared_ptr<BoardInfo> board_info_;
   bool is_capture_packet_;
-  uint8_t retry_times_;  // 重试次数
+
+  static constexpr int MaxTryNum = 10;  //最大命令重试次数
+  uint8_t retry_times_ = 1;             // 重试次数
 
   //根据索引排序的测点
   std::unordered_map<int, std::shared_ptr<Spot>> spotByIdx_;
@@ -28,6 +32,8 @@ class Board {
   std::shared_ptr<CalcEngine> calcLua;
 
   std::vector<std::shared_ptr<ICommand>> read_commands_;
+
+  BoardState status_;  //板卡状态
 
   std::mutex mtxWrCmd_;
   std::mutex mtxDebug_;

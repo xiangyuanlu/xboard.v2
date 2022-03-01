@@ -59,8 +59,16 @@ bool ModbusCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> tem
   board->is_capture_packet_ = false;
   // 读取基本信息，根据 协议名称使用不同的构建方式，构建测点和命令
 
-  if (templateinfo->baseInfo_.find("retry_times") != templateinfo->baseInfo_.end()) {
-    board->retry_times_ = atoi(templateinfo->baseInfo_.at("retry_times").c_str()) & 0x7F;
+  //最大支持10次重试
+  if (auto kv = templateinfo->baseInfo_.find("retry_times"); kv != templateinfo->baseInfo_.end()) {
+    int retryCnt = 1;
+    absl::SimpleAtoi(kv->second, &retryCnt);
+    if (retryCnt < 0) {
+      retryCnt = 1;
+    } else if (retryCnt > Board::MaxTryNum) {
+      retryCnt = 10;
+    }
+    board->retry_times_ = retryCnt;
   }
 
   // check protocol

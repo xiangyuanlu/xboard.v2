@@ -5,6 +5,25 @@ int Command::Notify(int sts) {
     std::lock_guard<std::mutex> lock(mtxWait_);
 
     cmdSts_ = sts;
+    if (sts == 0) {
+      xSts_ = XbrotherStatus::Normal;
+    } else if ((sts & 0xff00) == 0x0100) {  //重试次数超限
+
+      sts = sts & 0xff;
+
+      switch (sts) {
+        case CommandStatus::kStatusSendFail:
+        case CommandStatus::kStatusNoResponse:
+          xSts_ = XbrotherStatus::CommunicationError;  //无法发包，或则没回包
+          break;
+        case CommandStatus::kStatusResponseErr:
+          xSts_ = XbrotherStatus::ErrorData;
+          break;
+        case CommandStatus::kStatusStop:
+          xSts_ = XbrotherStatus::StopCollect;
+          break;
+      }
+    }
   }
 
   condWait_.notify_one();

@@ -92,7 +92,9 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
           agent_.executor_->Exec(*cmdWr, *transfer);
           continue;
         }
-        if (agent_.executor_->Exec(*cmd, *transfer) == 0) {
+
+        int rc = agent_.executor_->Exec(*cmd, *transfer);
+        if (rc == 0 || ((rc & 0xff00) == 0x1000)) {  //执行成功，或者超过重试次数
           i++;
         }
       }

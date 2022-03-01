@@ -8,7 +8,17 @@
 #include "packet.h"
 #include "spot.h"
 enum CommandType { WriteCommand = 0, ReadCommand = 1 };
-
+enum CommandStatus {
+  kStatusUnkown = 0xff,    //未知状态
+  kStatusOK = 0,           //执行成功，
+  kStatusSkiped = 1,       //命令被跳过
+  kStatusNoBoard = 2,      //命令board不存在
+  kStatusSchedOut = 3,     //命令被更高优先级的命令抢占
+  kStatusSendFail = 4,     //命令请求数据发送失败
+  kStatusNoResponse = 5,   //没有回包
+  kStatusResponseErr = 6,  //回包错误
+  kStatusStop = 7,         //停止采集
+};
 class ICommand {
  public:
   std::weak_ptr<Board> board_;
@@ -34,12 +44,15 @@ class Command : public ICommand {
   bool skiped = false;   //忽略此命令的执行
   bool inDebug = false;  //此命令是否处于调试状态
 
+  int retryNum_ = 0;
   int Wait();
 
   int Notify(int sts);
 
+  XbrotherStatus xSts_ = XbrotherStatus::UnKown;
+
  private:
-  int cmdSts_ = -1;
+  int cmdSts_ = -1;  //命令执行状态
   std::mutex mtxWait_;
   std::condition_variable condWait_;
 };
