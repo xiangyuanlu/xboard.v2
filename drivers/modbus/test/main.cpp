@@ -40,14 +40,11 @@ int main() {
         BrdInfo.is_template_board = true;
         BrdInfo.is_collect = true;
 
-        BrdInfo.limit_interval = 5000;  //采集间隔
+        BrdInfo.limit_interval = 10000;  //采集间隔
 
         BrdInfo.board_type = "2_4_4_1098_1_1_9";
-        BrdInfo.transfer_param = "transfer=TcpTransfer;ip=192.168.14.46;port=8000;timeout=2000";
+        BrdInfo.transfer_param = "transfer=TcpTransfer;ip=192.168.33.148;port=22006;timeout=2000";
         BrdInfo.protocol_param = "concurrency=1;addr=" + std::to_string(i + 1);
-
-        // BrdInfo.transfer_param = "transfer=SNMPTransfer;port=162;timeout=2000";
-        // BrdInfo.protocol_param = "concurrency=1;ip=192.168.100.1;port=" + std::to_string(i + 1);
         AddBoard(BrdInfo);
       }
 
@@ -58,14 +55,14 @@ int main() {
   auto GetAgentValue =
       reinterpret_cast<int (*)(const std::vector<std::string> &, std::vector<SpotValue> &)>(dlsym(handle, "GetValue"));
 
-  std::vector<std::string> ids = {"0_1_2_71_0"};
+  std::vector<std::string> ids = {"0_1_1_600_0"};
   std::vector<SpotValue> valList;
 
   auto Control =
       reinterpret_cast<int (*)(const std::string &, const std::string &,
                                const std::variant<int64_t, double, std::string> &)>(dlsym(handle, "Control"));
   for (;;) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(3000));
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
 
     if (GetAgentValue != nullptr) {
       GetAgentValue(ids, valList);
@@ -74,8 +71,9 @@ int main() {
       }
     }
 
+    std::cout << "write" << std::endl;
     if (Control != nullptr) {
-      Control("0_1", "0_1_1_600_0", "12.3");
+      Control("0_1", "0_1_1_600_0", "1000");
     }
     std::cout << "alive" << std::endl;
   }
