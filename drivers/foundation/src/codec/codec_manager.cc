@@ -92,6 +92,11 @@ DecodeFunc codecmanager::GetDecode(const std::string &name) {
 }
 
 void codecmanager::Init() {
+  EncodeFuncMap["Dummy"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+    auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int { return 0; };
+    return bf;
+  };
+
   /**
    * @brief UBInt8 8位无符号整型（大端）
    * @example 1 ->  0x01,  257 -> 0x01
