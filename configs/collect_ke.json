@@ -24,7 +24,7 @@
 		"virtual_path": "INSTALL_PATH/glusterfsdata/mount/xtemplate.v2/limit",
 		"failQueue": {
 			"capacity": 100,
-			"sleepInterval": 100
+			"sleepInterval": 1000
 		},
 		"coroutine" : {
 			"minThreadNumber": 0,

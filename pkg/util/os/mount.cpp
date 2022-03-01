@@ -1,20 +1,24 @@
-#include <vector>
-#include <fstream>
+#include <stdio.h>
+#include <mntent.h>
+#include <string.h>
 
 #include "pkg/util/os/mount.h"
-#include "pkg/util/strings/x_split.h"
 
 bool getMountDir(const std::string &devPath, std::string &mountPath) {
-	std::string readline;
-	std::vector<std::string> splitStr;
-	std::fstream fin("/proc/self/mounts");
-	while (getline(fin, readline)) {
-		splitStr.resize(0);
-		xbrother::util::SplitString(readline, " ", splitStr);
-		if (splitStr.size() > 1 && splitStr[0] == devPath) {
-			mountPath = splitStr[1];
-			return true;
+	FILE * aFile = setmntent("/proc/self/mounts", "r");
+	if (aFile == NULL) return false;
+
+	char buf[256] = {0};
+	struct mntent ent;
+
+	while (NULL != getmntent_r(aFile, &ent, buf, 256)) {
+		if (strcmp(ent.mnt_fsname, devPath.c_str()) == 0) {
+			mountPath = ent.mnt_dir;
+			break;
 		}
 	}
-	return false;
+
+	endmntent(aFile);
+	return true;
 }
+

@@ -64,11 +64,11 @@ namespace xbrother {
 
 		bool ProcessQueueByChan::IsFull() {
 			bool isFull = false;
-			chanLock_.lock();
+			chanLock_.lock_shared();
 			if (size_ == capacity_) {
 				isFull = true;
 			}
-			chanLock_.unlock();
+			chanLock_.unlock_shared();
 			return isFull;
 		}
 

@@ -9,7 +9,7 @@
 #ifdef LIBGO
 #include "third_party/libgo/libgo/coroutine.h"
 #else
-#include <mutex>
+#include <shared_mutex>
 #endif
 
 namespace xbrother {
@@ -46,13 +46,13 @@ namespace xbrother {
 			private:
 				std::unordered_map<std::string,
 					std::unordered_map<std::string,
-					std::shared_ptr<IQueue>>> nameToQueues_;		//topic、队列名、队列实体三元映射
+					std::shared_ptr<IQueue>>> nameToQueues_;				//topic、队列名、队列实体三元映射
 				std::unordered_map<std::shared_ptr<IQueue>,
-					std::string> queueToName_;						//队列实体与队列名映射
+					std::string> queueToName_;								//队列实体与队列名映射
 #ifdef LIBGO
-				co_mutex nameToQueuesLock_, queueToNameLock_;		//映射互斥锁
+				co_mutex nameToQueuesLock_, queueToNameLock_;				//映射互斥锁
 #else
-				std::mutex nameToQueuesLock_, queueToNameLock_;		//映射互斥锁
+				std::shared_mutex nameToQueuesLock_, queueToNameLock_;		//映射互斥锁
 #endif
 		};
 

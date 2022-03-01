@@ -143,63 +143,12 @@ namespace xbrother {
 		}
 
 		int ProcessApp::Publish(const std::string &topicName, std::string &data) {
-			//根据topic名查找对应的队列，如果没有则丢弃数据
-			std::vector<std::shared_ptr<IQueue>> queues;
-			queueMgr_->FindQueuesByTopic(topicName, queues);
-			if (queues.empty()) {
-				Error("cannot find queues by topic:{} failed:{}",
-						topicName, getErrMsg(QUEUE_NOT_EXIST));
-				return QUEUE_NOT_EXIST;
-			}
-
-			//判断队列是否满
-			for (auto & queue : queues) {
-				if (queue->IsFull()) {
-					Error("publish to queue:{} failed:{}",
-							queueMgr_->GetQueueName(queue), getErrMsg(QUEUE_FULL_ERROR));
-					return QUEUE_FULL_ERROR;
-				}
-			}
-
-			//数据处理函数
-			auto processTask = [&] {
-				int ret = 0;
-				bool processSuccess = true;
-				std::vector<std::string> processorNames;
-				std::vector<std::shared_ptr<Processor>> processors;
-				for (auto & queue : queues) {//向每个队列写入数据
-					processSuccess = true;
-					getProcessorNameByQueue(queue, processorNames);
-					if (!processorNames.empty()) {//如果队列配置处理器，则将数据应用于各个处理器并写入队列
-						getProcessorByName(processorNames, processors);
-						for (auto & processor : processors) {
-							//data在处理器可修改，最终输出所有处理器处理后的结果
-							//Process根据需要产生新数据，通过this转发到下游处理
-							ret = processor->Process(data, this);
-							if (ret != SUCCESS_X) {
-								Error("process data:{} of queue:{} failed:{}",
-										data, queueMgr_->GetQueueName(queue), getErrMsg(ret));
-								processSuccess = false;
-								break;
-							}
-						}
-					}
-
-					if (processSuccess) {//处理失败则丢弃数据，成功则写入队列
-						if (!queue->Push(data)) {//队列满，写入失败，数据丢弃
-							Error("Push data:{} to queue:{} failed:{}",
-									data, queueMgr_->GetQueueName(queue), getErrMsg(QUEUE_FULL_ERROR));
-						}
-					}
-				}
-			};
-
 #ifdef LIBGO
 			//向协程池投递任务
 			pool_->Post(processTask, nullptr);
 #else
 			//向线程池投递任务
-			pool_->enqueue(processTask);
+			pool_->enqueue(&ProcessApp::processFunc, this, topicName, data);
 #endif
 
 			return SUCCESS_X;
@@ -255,6 +204,61 @@ namespace xbrother {
 			return ret1;
 		}
 
+		int ProcessApp::processFunc(const std::string &topicName, std::string &data) {
+			//根据topic名查找对应的队列，如果没有则丢弃数据
+			std::vector<std::shared_ptr<IQueue>> queues;
+			queueMgr_->FindQueuesByTopic(topicName, queues);
+			if (queues.empty()) {
+				Error("cannot find queues by topic:{} failed:{}",
+						topicName, getErrMsg(QUEUE_NOT_EXIST));
+				return QUEUE_NOT_EXIST;
+			}
+
+			//判断队列是否满
+			for (auto & queue : queues) {
+				if (!queue || queue->IsFull()) {
+					Error("publish to queue:{} failed:{}",
+							queueMgr_->GetQueueName(queue), getErrMsg(QUEUE_FULL_ERROR));
+					return QUEUE_FULL_ERROR;
+				}
+			}
+
+			int ret = 0;
+			std::vector<std::string> processorNames;
+			std::vector<std::shared_ptr<Processor>> processors;
+
+			//每个队列做数据处理并推送给下游
+			for (auto & queue : queues) {
+				//根据队列名获取处理器名
+				getProcessorNameByQueue(queue, processorNames);
+
+				//如果队列配置处理器，则将数据应用于各个处理器并写入队列
+				if (!processorNames.empty()) {
+					//根据处理器名获取处理器并执行处理
+					getProcessorByName(processorNames, processors);
+					for (auto & processor : processors) {
+						//data在处理器可修改，最终输出所有处理器处理后的结果
+						//Process根据需要产生新数据，通过this转发到下游处理
+						ret = processor->Process(data, this);
+						if (ret != SUCCESS_X) {
+							Error("process queue:{} failed:{}",
+									queueMgr_->GetQueueName(queue), getErrMsg(ret));
+							return ret;
+						}
+					}
+				}
+
+				//队列满，写入失败，数据丢弃
+				if (!queue->Push(data)) {
+					Error("Push to queue:{} failed:{}",
+							queueMgr_->GetQueueName(queue), getErrMsg(QUEUE_FULL_ERROR));
+					return QUEUE_FULL_ERROR;
+				}
+			}
+
+			return SUCCESS_X;
+		}
+
 		void ProcessApp::setProcessorByName(const std::string &name, const std::shared_ptr<Processor> &processor) {
 			//nameToProcessor_启动时加载，服务运行过程中不做修改，故不加锁
 			//nameToProcessorLock_.lock();
@@ -298,6 +302,8 @@ namespace xbrother {
 		}
 
 		void ProcessApp::getProcessorNameByQueue(const std::shared_ptr<IQueue> &queue, std::vector<std::string> &names) {
+			names.clear();
+
 			//queueToProcessorNames_在下游订阅时修改，一般在下游服务启动时执行一次订阅，故设置读写锁
 #ifdef LIBGO
 			queueToProcessorNamesLock_.reader().lock();
@@ -307,13 +313,10 @@ namespace xbrother {
 
 			auto it = queueToProcessorNames_.find(queue);
 			if (it != queueToProcessorNames_.end()) {
-				int i = 0;
-				names.resize(it->second.size());
+				names.reserve(it->second.size());
 				for (auto & it2 : it->second) {
-					names[i++] = it2.first;
+					names.emplace_back(it2.first);
 				}
-			} else {
-				names.resize(0);
 			}
 
 #ifdef LIBGO

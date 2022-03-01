@@ -47,6 +47,9 @@ namespace xbrother {
 				//释放掉所有的处理器
 				int destroyProcessors();
 
+				//做数据处理函数并往topic对应的队列推数据
+				int processFunc(const std::string &topicName, std::string &data);
+
 				//根据处理器名设置processor
 				void setProcessorByName(const std::string &name, const std::shared_ptr<Processor> &processor);
 

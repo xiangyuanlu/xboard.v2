@@ -1,5 +1,7 @@
 #pragma once
 
+#ifdef LIBMDBX
+
 #include "internal/app/tsdb/tsdb_conf_db.h"
 #include "internal/pkg/mdbx/db_manager.h"
 
@@ -25,3 +27,4 @@ namespace xbrother {
 	} // namespace xboard
 } // namespace xbrother
 
+#endif

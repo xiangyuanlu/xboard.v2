@@ -43,8 +43,7 @@ int main() {
 
         BrdInfo.board_type = "2_4_17_1072_1_2_1";
         BrdInfo.transfer_param = "transfer=UdpServerTransfer;port=1620;timeout=4000";
-        BrdInfo.protocol_param =
-            "concurrency=3;ip=192.168.5.243;port=161;version=1;community=public;" + std::to_string(i + 1);
+        BrdInfo.protocol_param = "concurrency=3;ip=192.168.5.243;port=161;version=1;community=public;" + std::to_string(i + 1);
 
         AddBoard(BrdInfo);
       }
@@ -52,9 +51,21 @@ int main() {
       std::cout << "add board OK!!" << std::endl;
     }
   }
-
-  auto GetAgentValue =
-      reinterpret_cast<int (*)(const std::vector<std::string> &, std::vector<SpotValue> &)>(dlsym(handle, "GetValue"));
+  // test write
+  {
+    // board.board_info_->resource_id + "_" + resourceID
+    std::string b_id = "0_1";
+    std::string sp_id = "0_1_3_600_1";
+    int64_t i_64 = 123456;
+    std::variant<int64_t, double, std::string> set_v = i_64;
+    auto ControlFun =
+        reinterpret_cast<int (*)(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value)>(
+            dlsym(handle, "Control"));
+    if (ControlFun != nullptr) {
+      ControlFun(b_id, sp_id, set_v);
+    }
+  }
+  auto GetAgentValue = reinterpret_cast<int (*)(const std::vector<std::string> &, std::vector<SpotValue> &)>(dlsym(handle, "GetValue"));
 
   std::vector<std::string> ids = {"0_1_1_600_0"};
   std::vector<SpotValue> valList;

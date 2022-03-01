@@ -3,7 +3,7 @@
 		{
 			"name": "NsqNorth",
 			"desc": "nsq协议北向代理组件",
-			"plugin": "libnsq_north.so",
+			"plugin": "libnsq_northor.so",
 			"version": "@NSQVER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
@@ -14,7 +14,7 @@
 		{
 			"name": "MqttNorth",
 			"desc": "mqtt协议北向代理组件",
-			"plugin": "libmqtt_north.so",
+			"plugin": "libmqtt_northor.so",
 			"version": "@MQTTVER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
@@ -25,7 +25,7 @@
 		{
 			"name": "SnmpNorth",
 			"desc": "snmp协议北向代理组件",
-			"plugin": "libsnmp_north.so",
+			"plugin": "libsnmp_northor.so",
 			"version": "@SNMPVER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
@@ -38,7 +38,7 @@
 		{
 			"name": "ModbusTCPNorth",
 			"desc": "modbusTCP协议北向代理组件",
-			"plugin": "libmodbusTCP_north.so",
+			"plugin": "libmodbusTCP_northor.so",
 			"version": "@MODBUSTCPVER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
@@ -49,7 +49,7 @@
 		{
 			"name": "XbrotherNorth",
 			"desc": "共济restful协议北向代理组件",
-			"plugin": "libxbrother_north.so",
+			"plugin": "libxbrother_northor.so",
 			"version": "@XBROTHERVER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
@@ -60,7 +60,7 @@
 		{
 			"name": "104North",
 			"desc": "104协议北向代理组件",
-			"plugin": "lib104_north.so",
+			"plugin": "lib104_northor.so",
 			"version": "@104VER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
@@ -71,7 +71,7 @@
 		{
 			"name": "61850North",
 			"desc": "61850协议北向代理组件",
-			"plugin": "lib61850_north.so",
+			"plugin": "lib61850_northor.so",
 			"version": "@61850VER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
@@ -82,7 +82,7 @@
 		{
 			"name": "OdccNorth",
 			"desc": "odcc协议北向代理组件",
-			"plugin": "libodcc_north.so",
+			"plugin": "libodcc_northor.so",
 			"version": "@ASSETVER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
@@ -93,7 +93,7 @@
 		{
 			"name": "BNorth",
 			"desc": "b接口协议北向代理组件",
-			"plugin": "libb_north.so",
+			"plugin": "libb_northor.so",
 			"version": "@BVER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
@@ -106,13 +106,24 @@
 		{
 			"name": "CNorth",
 			"desc": "c接口协议北向代理组件",
-			"plugin": "libc_north.so",
+			"plugin": "libc_northor.so",
 			"version": "@CVER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
 				"c1",
 				"c2",
 				"c3"
+			],
+			"path": "local"
+		},
+		{
+			"name": "TestNorth",
+			"desc": "测试北向代理组件",
+			"plugin": "libtest_northor.so",
+			"version": "@TESTVER@",
+			"updated_at": @TIMESTAMP@,
+			"protocols": [
+				"test"
 			],
 			"path": "local"
 		}

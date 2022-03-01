@@ -89,25 +89,6 @@ namespace xbrother {
 			}
 			Info("cmdb ResourceHelper init success");
 
-			//设置测点配置表目录
-			//if (!loadManage::setTemplateDir(cfg_->tmpl.path, 60)) {
-			//	Fatal("template init failed");
-			//	return false;
-			//}
-			//Info("template path:{}", cfg_->tmpl.path);
-
-			//设置协议配置表目录
-			//if (!protocol::protocol::setTemplateDir(cfg_->protocol.path)) {
-			//	Fatal("protocol init failed");
-			//	return false;
-			//}
-			//Info("protocol path:{}", cfg_->protocol.path);
-
-			//加载编解码函数
-			//parser::parserManage::getParserManage().initMappingEncodeFunc();
-			//parser::parserManage::getParserManage().initMappingDecodeFunc();
-			//Info("parser init");
-
 			//初始化Agent插件管理器
 			pluginMgr_ = std::make_shared<AgentPluginManager>();
 			if (!pluginMgr_ || SUCCESS_X != (ret = pluginMgr_->Init(
@@ -165,7 +146,7 @@ namespace xbrother {
 					std::string resID;
 					int ret = 0;
 
-					Info("retry thread for failqueue started success");
+					Info("retry thread started succes for update board");
 					while (collect_main_thread_status_) {
 						//从失败队列拿设备ID
 #ifdef LIBGO
@@ -212,7 +193,7 @@ namespace xbrother {
 #endif
 						}
 					}
-					Info("retry thread for failqueue stopped success");
+					Info("retry thread stopped success for update board");
 				};
 
 				collect_main_thread_status_ = true;

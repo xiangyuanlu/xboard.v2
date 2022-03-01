@@ -27,7 +27,10 @@ namespace xbrother {
 		TsdbEngineLeveldb::~TsdbEngineLeveldb() {
 			//关闭数据库实例
 			for (auto & pr : openDbAndDirs_) {
-				if (pr.second) delete pr.second;
+				if (pr.second) {
+					delete pr.second;
+					Info("close leveldb {} success", pr.first);
+				}
 			}
 		}
 
@@ -47,6 +50,7 @@ namespace xbrother {
 				Error("createDir dir:{} failed", mainDir_);
 				return DIR_CREATE_ERROR;
 			}
+			Info("leveldb create main dir {} success", mainDir_);
 
 			//设置最长存储天数和存储间隔
 			maxStorageTime_ = dynamicConf->maxPersistenceTime;
@@ -277,7 +281,7 @@ namespace xbrother {
 
 				if (i > 0 && access(dbDir.c_str(), F_OK) != 0) {
 					openDbAndDirs_.emplace_back(day, nullptr);
-					Info("dir:{} is not exist, skip open db", dbDir);
+					Info("dir:{} is not exist, skip open leveldb", dbDir);
 					continue;
 				}
 
@@ -291,15 +295,15 @@ namespace xbrother {
 		int TsdbEngineLeveldb::openDb(const std::string &dbDir, leveldb::DB *&db) {
 			leveldb::Status status = leveldb::DB::Open(dbOptions_, dbDir, &db);
 			if (!status.ok()) {
-				Error("open db dir:{} failed:{}", dbDir, status.ToString());
+				Error("open leveldb dir:{} failed:{}", dbDir, status.ToString());
 				return OPEN_DB_ERROR;
 			}
-			Info("open db dir:{} success", dbDir);
+			Info("open leveldb dir:{} success", dbDir);
 			return SUCCESS_X;
 		}
 
 		void TsdbEngineLeveldb::diskCleanFunc() {
-			Info("disk clean thread started success");
+			Info("disk clean thread started success for leveldb");
 			while (true) {
 				//切换到数据存储主目录
 				if (chdir(mainDir_.c_str()) != 0) {
@@ -307,6 +311,7 @@ namespace xbrother {
 							mainDir_, strerror(errno));
 					return;
 				}
+				Info("disk clean thread chdir to {} success", mainDir_);
 
 				//打开数据存储主目录
 				DIR * dir = opendir(mainDir_.c_str());
@@ -315,6 +320,7 @@ namespace xbrother {
 							mainDir_, strerror(errno));
 					return;
 				}
+				Info("disk clean thread opendir {} success", mainDir_);
 
 				//扫描数据存储主目录
 				struct dirent * ptr = NULL;
@@ -329,6 +335,8 @@ namespace xbrother {
 						if (pr.first.empty() || !pr.second) {
 							if (deleteDir(ptr->d_name) != 0) {
 								Error("deleteDir dir:{} failed", ptr->d_name);
+							} else {
+								Info("disk clean thread deleteDir {} success", ptr->d_name);
 							}
 						}
 						continue;
@@ -337,16 +345,19 @@ namespace xbrother {
 					//非目录文件直接删除
 					if (unlink(ptr->d_name) != 0) {
 						Error("unlink file:{} failed:{}", ptr->d_name, strerror(errno));
+					} else {
+						Info("disk clean thread unlink {} success", ptr->d_name);
 					}
 				}
 
 				//关闭数据存储主目录
 				closedir(dir);
+				Info("disk clean thread closedir {} and sleeping...", mainDir_);
 
 				//一天清理一次
 				std::this_thread::sleep_for(std::chrono::hours(24));
 			}
-			Info("disk clean thread stopped success");
+			Info("disk clean thread stopped success for leveldb");
 		}
 
 		std::pair<std::string, leveldb::DB*> TsdbEngineLeveldb::findOpenDbAndDirByTime(uint64_t t) {

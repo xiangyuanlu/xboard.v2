@@ -1,10 +1,10 @@
 CC=gcc
 CXX=g++
 PLATFORM=OS_LINUX
-PLATFORM_LDFLAGS=-pthread -L/home/xbrother/Development/integrator/xboard.v2/third_party/handy
+PLATFORM_LDFLAGS=-pthread -L/home/vagrant/cpp/xboard/third_party/handy
 PLATFORM_LIBS= -lssl -lcrypto
-PLATFORM_CCFLAGS=  -pthread -DOS_LINUX -DLITTLE_ENDIAN=1 -std=c++11 -I/home/xbrother/Development/integrator/xboard.v2/third_party/handy
-PLATFORM_CXXFLAGS=  -pthread -DOS_LINUX -DLITTLE_ENDIAN=1 -std=c++11 -I/home/xbrother/Development/integrator/xboard.v2/third_party/handy
+PLATFORM_CCFLAGS=  -pthread -DOS_LINUX -DLITTLE_ENDIAN=1 -std=c++11 -I/home/vagrant/cpp/xboard/third_party/handy
+PLATFORM_CXXFLAGS=  -pthread -DOS_LINUX -DLITTLE_ENDIAN=1 -std=c++11 -I/home/vagrant/cpp/xboard/third_party/handy
 PLATFORM_SHARED_CFLAGS=-fPIC
 PLATFORM_SHARED_EXT=so
 PLATFORM_SHARED_LDFLAGS=-shared -Wl,-soname -Wl,

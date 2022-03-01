@@ -85,6 +85,28 @@ int ModbusRequestPacket::pack() {
     } break;
     case ModbusType::kModbusTCP: {
       if (mode_ == CommandType::WriteCommand) {
+        int argLen = args.size();
+        buf.resize(((regNum_ > 1) ? 9 : 6) + argLen + 6 - 2);
+        buf[0] = 0;  //可以任意
+        buf[1] = 0;
+        buf[2] = 0;  //必须为 0000,代表 Modbus协议
+        buf[3] = 0;
+
+        buf[4] = 0;
+        buf[5] = 4 + (regNum_ > 1 ? (3 + args.size()) : args.size());  //固定是6
+        buf[6] = addr_;
+        buf[7] = code_ & 0xff;
+        buf[8] = (regBegin_ >> 8) & 0xff;
+        buf[9] = (regBegin_ >> 0) & 0xff;
+        if (regNum_ > 1) {
+          buf[10] = (regNum_ >> 8) & 0xff;
+          buf[11] = (regNum_ >> 0) & 0xff;
+          buf[12] = args.size();
+        }
+        int argsOffset = (regNum_ > 1) ? 13 : 10;
+        for (int i = 0; i < args.size(); i++) {
+          buf[argsOffset + i] = args[i];
+        }
       } else {
         buf.resize(12);
         buf[0] = 0;  //可以任意
@@ -191,7 +213,7 @@ ModbusResponsePacket::ModbusResponsePacket(const std::string& protocol, int addr
     headerSize_ = 4;  //地址位(1)+功能码(1)+长度(2)
   } else if (protocol == "modbusTCP") {
     type_ = ModbusType::kModbusTCP;
-    headerSize_ = 2 + 2 + 2 + 1 + 1;
+    headerSize_ = 2 + 2 + 2 + 1 + 1 + 1;
   } else if (protocol == "modbusASCII") {
     type_ = ModbusType::kModbusASCII;
     check_ = CheckManager::GetInstance().GetCheckFunc("lrc");

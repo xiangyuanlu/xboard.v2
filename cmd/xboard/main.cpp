@@ -13,6 +13,8 @@
 
 #include "third_party/cmdline/cmdline.h"
 
+//#include <gperftools/profiler.h>
+
 std::string logLevel;
 std::shared_ptr<xbrother::xboard::AppManager> kAppMgr;
 
@@ -38,6 +40,12 @@ int main(int argc, char *argv[]) {
 	auto cfg = std::make_shared<xbrother::XBoardConf>();
 	xpack::json::decode_file(conffile, *cfg);
 
+	//守护进程
+	if (daemon(1, 0)) {
+		Error("daemon failed:{}", strerror(errno));
+		return -1;
+	}
+
 	//初始化日志
 	logLevel = cfg->logger.level;
 	xbrother::log::getLog().installLog(
@@ -50,12 +58,6 @@ int main(int argc, char *argv[]) {
 			cfg->logger.level,
 			cfg->logger.flushInterval,
 			xbrother::xboard::kName);
-
-	//守护进程
-	//if (daemon(1, 0)) {
-	//	Error("daemon failed:{}", strerror(errno));
-	//	return -1;
-	//}
 
 	Info("{} : begin", xbrother::xboard::kName);
 
@@ -86,6 +88,7 @@ int main(int argc, char *argv[]) {
 		xbrother::log::getLog().setLogLevel(logLevel);
 	});
 
+	//ProfilerStart("xboard.prof");
 
 	//App启动
 	ret = kAppMgr->Start();
@@ -94,7 +97,10 @@ int main(int argc, char *argv[]) {
 		return -1;
 	}
 
+	//ProfilerStop();
+
 	Info("{} : end", xbrother::xboard::kName);
+	sleep(3);
 	return 0;
 }
 

@@ -14,7 +14,7 @@
 	"subscribe": {
 		"valueQueue": {
 			"topic": "value",
-			"queue": "tsdb.value",
+			"queue": "strategy.value",
 			"type": "chan",
 			"capacity": 1000,
 			"processors": [
@@ -22,12 +22,12 @@
 		},
 		"eventQueue": {
 			"topic": "event",
-			"queue": "tsdb.event",
+			"queue": "strategy.event",
 			"type": "chan",
 			"capacity": 1000,
 			"processors": [
 			]
 		},
-		"sleepInterval": 100
+		"sleepInterval": 1000
 	}
 }

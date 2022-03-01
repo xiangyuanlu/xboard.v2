@@ -38,17 +38,16 @@ CONFIGS = $(MAINPATH)/configs/*.json
 # 调整配置文件
 config: $(CONFIGS)
 	@mkdir -p config
-	@cp -f $(MAINPATH)/configs/*.json config
-	@sed -i 's#@TIMESTAMP@#1645438889#g' config/*.json
-	@sed -i 's#@.*VER@#0.0.1#g' config/*.json
-	@sed -i 's#@RUNPATH@#$(RUNPATH)#g' config/*.json
+	@cp -f $(MAINPATH)/configs/* config
+	@sed -i 's#@TIMESTAMP@#1645438889#g' config/*
+	@sed -i 's#@.*VER@#0.0.1#g' config/*
+	@sed -i 's#@RUNPATH@#$(RUNPATH)#g' config/*
 	@echo "create config success"
 
 
 #--------------------------平台库构建目标--------------------------#
 # 平台库
 PLATFORMS = $(MAINPATH)/internal/appmgr/libappmgr.so \
-			$(MAINPATH)/internal/pkg/mdbx/libmdbx_internal_pkg.so \
 			$(MAINPATH)/internal/pkg/proto/collect/libcollect_proto_internal_pkg.so \
 			$(MAINPATH)/internal/pkg/proto/common/libcommon_proto_internal_pkg.so \
 			$(MAINPATH)/internal/pkg/proto/north/libnorth_proto_internal_pkg.so \
@@ -74,6 +73,10 @@ ifeq ($(ENABLEGRPC), enable)
 				 $(MAINPATH)/internal/app/north/cli/libnorth_grpc_cli.so
 endif
 
+ifeq ($(ENABLEMDBX), enable)
+	PLATFORMS += $(MAINPATH)/internal/pkg/mdbx/libmdbx_internal_pkg.so
+endif
+
 # 拷贝平台库
 platform: $(PLATFORMS)
 	@mkdir -p platform
@@ -88,7 +91,6 @@ platform: $(PLATFORMS)
 THIRDPARTYS = $(MAINPATH)/third_party/grpc/cmake/build/third_party/protobuf/libprotobuf.so \
 			  $(MAINPATH)/third_party/handy/libhandy.so \
 			  $(MAINPATH)/third_party/leveldb/build/libleveldb.so \
-			  $(MAINPATH)/third_party/libmdbx/libmdbx.so \
 			  $(MAINPATH)/third_party/snappy/build/libsnappy.so \
 			  $(MAINPATH)/third_party/sqlite/build/install/lib/libsqlite3.so.0 \
 			  $(MAINPATH)/third_party/stxxl/build/install/lib/libstxxl.so
@@ -156,6 +158,10 @@ endif
 
 ifeq ($(ENABLETCMALLOC), enable)
 	THIRDPARTYS += $(MAINPATH)/third_party/gperftools/build/install/lib/libtcmalloc_minimal.so.4
+endif
+
+ifeq ($(ENABLEMDBX), enable)
+	THIRDPARTYS += $(MAINPATH)/third_party/libmdbx/libmdbx.so
 endif
 
 # 拷贝三方库，软链和部分情况特殊考虑
@@ -290,9 +296,13 @@ log:
 
 #--------------------------DB相关构建目标--------------------------#
 # DB
+DBDIRS = dbs/sqlite dbs/queue
+ifeq ($(ENABLEMDBX), enable)
+	DBDIRS += dbs/mdbx
+endif
+
 dbs:
-	@mkdir -p dbs/mdbx
-	@mkdir -p dbs/sqlite
+	@mkdir -p $(DBDIRS)
 	@echo "create dbs success"
 
 

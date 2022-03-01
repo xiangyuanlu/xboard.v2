@@ -20,8 +20,8 @@ SnmpRequestPacket::SnmpRequestPacket(CommandType mode, std::string version, std:
   mode_ = mode;
   ver_ = version;
   comm_ = community;
-  dst_ip = inet_addr(ip.c_str());
-  dst_port = std::atoi(port.c_str());
+  req_ip_ = ip;
+  req_port_ = port;
   req_id = MIN_RID;
 }
 
@@ -38,43 +38,79 @@ int SnmpRequestPacket::pack() {
       if (oid.valid()) {
         vb.set_oid(oid);  // set the Oid portion of the Vb
         pdu += vb;
+      } else {
+        continue;
       }
     }
-
     pdu.set_type(sNMP_PDU_GET);
-    pdu.set_error_index(0);
-    pdu.set_request_id(req_id++);
-    req_id = (req_id > MAX_RID) ? MIN_RID : req_id;
-
-    if (!pdu.valid()) {
-      return SNMP_CLASS_INVALID_PDU;
+  } else if (CommandType::WriteCommand == mode_) {
+    switch (val_type_) {
+      case SVInt: {
+        int val_i = std::get<0>(args);
+        vb.set_value(val_i);
+      } break;
+      case SVLong: {
+        long val_l = std::get<0>(args);
+        vb.set_value(val_l);
+      } break;
+      case SVFloat: {
+        std::string d_str = std::to_string(std::get<1>(args));
+        vb.set_value(d_str.c_str());
+      } break;
+      case SVString: {
+        std::string v_str = std::get<2>(args);
+        vb.set_value(v_str.c_str());
+      } break;
+      default: {
+        //log_error
+        // return 0;
+      }
     }
-
-    int status = snmpmsg.load(pdu, community, version);
-    if (status != SNMP_CLASS_SUCCESS) {
-      // log_error
-      return status;
+    //一条写命令，只有一个测点
+    auto size = oidList_.size();
+    auto oid_str = oidList_.front();
+    Oid oid(oid_str.c_str());  // default is sysDescr
+    if (oid.valid()) {
+      vb.set_oid(oid);  // set the Oid portion of the Vb
+      pdu += vb;
     }
-
-    int msg_len = snmpmsg.len();
-    buf.resize(6 + msg_len);
-    buf[0] = (dst_ip >> 24) & 0xff;
-    buf[1] = (dst_ip >> 16) & 0xff;
-    buf[2] = (dst_ip >> 8) & 0xff;
-    buf[3] = (dst_ip >> 0) & 0xff;
-
-    buf[4] = (dst_port >> 8) & 0xff;
-    buf[5] = (dst_port >> 0) & 0xff;
-
-    uint8_t* msg_data = snmpmsg.data();
-    for (int i = 0; i < msg_len; i++) {
-      buf[i + 6] = msg_data[i];
-    }
-    return (6 + msg_len);
-  } else if (CommandType::ReadCommand == mode_) {
+    pdu.set_type(sNMP_PDU_SET);
   } else {
     // log_error
   }
+
+  pdu.set_error_index(0);
+  pdu.set_request_id(req_id++);
+  req_id = (req_id > MAX_RID) ? MIN_RID : req_id;
+
+  if (!pdu.valid()) {
+ //log_error
+ //   return SNMP_CLASS_INVALID_PDU;
+  }
+
+  int status = snmpmsg.load(pdu, community, version);
+  if (status != SNMP_CLASS_SUCCESS) {
+    // log_error
+    //return status;
+  }
+
+  uint32_t dst_ip = inet_addr(req_ip_.c_str());
+  int dst_port = std::atoi(req_port_.c_str());
+  int msg_len = snmpmsg.len();
+  buf.resize(6 + msg_len);
+  buf[0] = (dst_ip >> 24) & 0xff;
+  buf[1] = (dst_ip >> 16) & 0xff;
+  buf[2] = (dst_ip >> 8) & 0xff;
+  buf[3] = (dst_ip >> 0) & 0xff;
+
+  buf[4] = (dst_port >> 8) & 0xff;
+  buf[5] = (dst_port >> 0) & 0xff;
+
+  uint8_t* msg_data = snmpmsg.data();
+  for (int i = 0; i < msg_len; i++) {
+    buf[i + 6] = msg_data[i];
+  }
+  return (6 + msg_len);
 }
 
 int SnmpRequestPacket::unpack() { return 0; }

@@ -1176,9 +1176,6 @@ namespace xbrother {
 				return;
 			}
 
-			//跟前端相关但业务无关的字段在API构造
-			response.set_name(decode_name);
-
 			//成功则构造返回值
 			std::string json;
 			MessageToJsonString(response, &json);
@@ -1480,7 +1477,7 @@ namespace xbrother {
 				ApiResponse res = {0, "success", resp_data};
 
 				//避免不必要的内存复制
-				conn.getResponse().body2 = handy::Slice(xpack::json::encode(res));
+				conn.getResponse().body = handy::Slice(xpack::json::encode(res));
 				conn.sendResponse();
 			} catch (...) {
 				Error("api send response err:{}", conn.getRequest().uri);
@@ -1504,7 +1501,7 @@ namespace xbrother {
 					ApiResponse res = {ret, err_msg, ""};
 
 					//避免不必要的内存复制
-					conn.getResponse().body2 = handy::Slice(xpack::json::encode(res));
+					conn.getResponse().body = handy::Slice(xpack::json::encode(res));
 				}
 				conn.sendResponse();
 			} catch (...) {

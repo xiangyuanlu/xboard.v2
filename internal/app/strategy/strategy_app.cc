@@ -119,6 +119,7 @@ namespace xbrother {
 					Error("get all strategy failed:{}", getErrMsg(ret));
 					return ret;
 				}
+				Info("get all strategy success, return {} records", records.size());
 
 				//加载所有策略到调度器
 				for (auto & record : records) {
@@ -127,6 +128,7 @@ namespace xbrother {
 						Error("load strategy into scheduler failed:{}", getErrMsg(ret));
 						return ret;
 					}
+					Info("load strategy name:{} to scheduler success", record.desc().name());
 				}
 
 				//启动策略调度
@@ -224,17 +226,17 @@ namespace xbrother {
 					return ret;
 				}
 
-				//新增或更新新策略的调度
-				ret = StrategyScheduleHelper::GetInstance()->GetScheduler()->UpdateStrategyRecord(&record);
-				if (ret != SUCCESS_X) {
-					Error("update strategy record to schedule name:{} failed:{}", name, getErrMsg(ret));
-					return ret;
-				}
-
 				//停止旧策略的调度
 				ret = StrategyScheduleHelper::GetInstance()->GetScheduler()->DelStrategy(&names);
 				if (ret != SUCCESS_X) {
 					Error("delete strategy to schedule name:{} failed:{}", last_name, getErrMsg(ret));
+					return ret;
+				}
+
+				//新增或更新新策略的调度
+				ret = StrategyScheduleHelper::GetInstance()->GetScheduler()->UpdateStrategyRecord(&record);
+				if (ret != SUCCESS_X) {
+					Error("update strategy record to schedule name:{} failed:{}", name, getErrMsg(ret));
 					return ret;
 				}
 			} else {
@@ -299,9 +301,10 @@ namespace xbrother {
 			int ret = 0;
 			std::vector<StrategyDesc> runnedStrategys;
 
-			Info("info db flush thread started success");
+			Info("strategy info db flush thread started success");
 			while (flushInfoDBThreadStatus_) {
 				//周期刷新数据库
+				//Info("strategy info db flush thread go to sleep {}ms", cfg_->flushInfoDBInterval);
 				std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->flushInfoDBInterval));
 
 				//获取过去一段时间运行过的策略
@@ -310,6 +313,7 @@ namespace xbrother {
 					Error("get runned strategy by time:{} failed:{}", lastFlushTime_, getErrMsg(ret));
 					continue;
 				}
+				//Info("strategy info db flush thread get {} runned strategy from lasttime:{}", runnedStrategys.size(), lastFlushTime_);
 
 				//更新最后一次刷新数据库时间
 				lastFlushTime_ = time(nullptr);
@@ -322,7 +326,7 @@ namespace xbrother {
 					}
 				}
 			}
-			Info("info db flush thread stoppedstopped  success");
+			Info("strategy info db flush thread stopped success");
 		}
 
 		IApp * CreateApp() {

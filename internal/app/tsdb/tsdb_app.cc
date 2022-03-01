@@ -62,6 +62,7 @@ namespace xbrother {
 				Error("no TF card");
 				return NOT_EXIST_ERROR;
 			}
+			Info("getMountDir {} mount to {}", cfg_->storageDefault.staticConf.persistenceDevice, mountPath_);
 
 			//获取上游的处理器
 			auto app = appmgr->GetAppByName("process");
@@ -115,9 +116,9 @@ namespace xbrother {
 				//启动数据存储线程池
 				setTsdbUpdateFlag(true);
 				storageThreadPoolStatus_ = true;
-				storageThreadPool_.resize(cfg_->threadPool.maxThreadNumber);
+				storageThreadPool_.reserve(cfg_->threadPool.maxThreadNumber);
 				for (int i = 0; i < cfg_->threadPool.maxThreadNumber; ++i) {
-					storageThreadPool_[i] = std::thread(&TsdbApp::storageFunc, this, i);
+					storageThreadPool_.emplace_back(&TsdbApp::storageFunc, this, i);
 				}
 
 				Info("tsdb app started success");
@@ -281,12 +282,15 @@ namespace xbrother {
 			//采用COW技术，每个线程冗余一份存储配置，减少互斥锁影响
 			StorageDynamicConf dynamicConf;
 
-			Info("storage thread {} started success", threadNum);
+			Info("tsdb storage thread {} started success", threadNum);
 			while (storageThreadPoolStatus_) {
 				//存储配置修改时，更新内存中存储配置
 				if (tsdbUpdateFlag_[threadNum]) {
 					ret = getTsdbConfigFromDbOrDefault(dynamicConf);
-					if (ret == SUCCESS_X) tsdbUpdateFlag_[threadNum] = false;
+					if (ret == SUCCESS_X) {
+						tsdbUpdateFlag_[threadNum] = false;
+						Info("tsdb storage thread {} update configure success", threadNum);
+					}
 				}
 
 				//如果测点队列有数据，且需要持久化存储
@@ -326,11 +330,11 @@ namespace xbrother {
 				//}
 
 				if (!hasValue && !hasEvent) {//队列没数据则休眠
-					Info("storage thread {} has no data to consume, waiting for queue data...", threadNum);
+					//Info("storage thread {} has no data to consume, waiting for queue data...", threadNum);
 					std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->subscribe.sleepInterval));
 				}
 			}
-			Info("storage thread {} stopped success", threadNum);
+			Info("tsdb storage thread {} stopped success", threadNum);
 		}
 
 		void TsdbApp::setTsdbUpdateFlag(bool flag) {
