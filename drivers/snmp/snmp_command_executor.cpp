@@ -101,7 +101,7 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       std::variant<int64_t, double, std::string> result = val_str;
       switch (val_type) {
         case XbrotherValueType::VInt:
-          result = (int64_t)std::atol(val_str.c_str());
+          result = (int64_t)std::atoll(val_str.c_str());
           break;
         case XbrotherValueType::VFloat:
           result = std::atof(val_str.c_str());
