@@ -36,7 +36,6 @@ SnmpAgent::~SnmpAgent() {
   }
 }
 
-
 int SnmpAgent::Match(std::string params) {
   std::map<std::string_view, std::string_view> paramKV = absl::StrSplit(params, absl::ByAnyChar(";="));
 
@@ -50,7 +49,7 @@ int SnmpAgent::Match(std::string params) {
     if (paramKV["ip"] != params_["ip"] || (paramKV["port"] != params_["port"])) {
       return -1;
     }
-  }else if ((transfer == "UdpServerTransfer")) {
+  } else if ((transfer == "UdpServerTransfer")) {
     if (paramKV["port"] != params_["port"]) {
       return -1;
     }
@@ -65,7 +64,8 @@ int SnmpAgent::AddBoard(std::shared_ptr<Board> board) {
   boards_.push_back(board);
   boards_by_id_[board->board_info_->resource_id] = board;
 
-  std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> params =
+      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
   std::string b_ip = std::string(params["ip"]);
   board_map_[b_ip] = board;
   std::cout << "agent add bord ip:" << b_ip << std::endl;
@@ -79,7 +79,6 @@ void SnmpAgent::StartTrap(std::string params) {
     // log error
     return;
   }
-
 
   char buffer[2048];
   int recv_len = 0;
@@ -95,7 +94,8 @@ void SnmpAgent::StartTrap(std::string params) {
     unsigned char u_buffer[6];
     memcpy((void*)u_buffer, buffer, 6);
     struct sockaddr_in remote_addr;
-    remote_addr.sin_addr.s_addr = (in_addr_t)((u_buffer[0] << 24) | (u_buffer[1] << 16) | (u_buffer[2] << 8) | (u_buffer[3]));
+    remote_addr.sin_addr.s_addr =
+        (in_addr_t)((u_buffer[0] << 24) | (u_buffer[1] << 16) | (u_buffer[2] << 8) | (u_buffer[3]));
     std::string ip_str = inet_ntoa(remote_addr.sin_addr);
     // remote_addr.sin_port = htons((uint16_t)(u_buffer[4] << 8) | (u_buffer[5]));
     // std::string port_str = std::to_string(remote_addr.sin_port);
@@ -108,12 +108,12 @@ void SnmpAgent::StartTrap(std::string params) {
 
     auto board = board_map_.at(ip_str);
     std::shared_ptr<SnmpCommand> cmd_trap = std::dynamic_pointer_cast<SnmpCommand>(board->read_commands_[0]);
-    if(nullptr == cmd_trap){
-      //log_error;
+    if (nullptr == cmd_trap) {
+      // log_error;
       continue;
     }
     SnmpMessage snmpmsg;
-    int st_msg = snmpmsg.load((uint8_t*)buffer + 6, sz-6);
+    int st_msg = snmpmsg.load((uint8_t*)buffer + 6, sz - 6);
     if (st_msg != SNMP_CLASS_SUCCESS) {
       continue;
     }
@@ -148,7 +148,7 @@ void SnmpAgent::StartTrap(std::string params) {
       std::variant<int64_t, double, std::string> result = val_str;
       switch (val_type) {
         case XbrotherValueType::VInt:
-          result = std::atol(val_str.c_str());
+          result = (int64_t)std::atol(val_str.c_str());
           break;
         case XbrotherValueType::VFloat:
           result = std::atof(val_str.c_str());
