@@ -38,7 +38,8 @@ bool SnmpCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templ
 int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
   // concurrency=1;ip=192.168.14.46;port=8000;version=v2c;community=public
-  std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> params =
+      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
   std::string version = std::string(params["version"]);
   std::string community = std::string(params["community"]);
   std::string b_ip = std::string(params["ip"]);
@@ -54,11 +55,13 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     maxCount = 30;
   }
 
-  auto cmdTrap = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port, true);
+  auto cmdTrap =
+      std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port, true);
   cmdTrap->board_ = board;
   board->read_commands_.push_back(cmdTrap);
 
   auto cmdSnmp = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port);
+  cmdSnmp->board_ = board;
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
     auto spot = std::make_shared<Spot>();
     // build base spot info
@@ -86,7 +89,8 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
       absl::SimpleAtoi(bitFiled[1], &bitSize);
       bitSize = bitSize - bitOffset + 1;
     }
-    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
+    spot->spot_parser_ =
+        std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
 
     std::string oid_str = templateinfo->GetReadSpotPropertyValue(i, label::Label_OID);
     if (oid_str.empty()) {
@@ -100,16 +104,17 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     // std::cout << "cmd builder oid:" << oid << std::endl;
     std::string flag = templateinfo->GetReadSpotPropertyValue(i, label::Label_Flag);
     if (!flag.empty() && 0 == strcmp(flag.c_str(), "trap")) {
-      std::cout << "cmd builder trap oid:" << oid << std::endl;
       cmdTrap->TryPushSpot(spot, oid);
+
+    } else {
+      if (cmdSnmp->TryPushSpot(spot, oid) == false) {
+        board->read_commands_.push_back(cmdSnmp);
+        cmdSnmp = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port);
+        cmdSnmp->board_ = board;
+        cmdSnmp->TryPushSpot(spot, oid);
+      }
     }
 
-    if (cmdSnmp->TryPushSpot(spot, oid) == false) {
-      board->read_commands_.push_back(cmdSnmp);
-      cmdSnmp = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port);
-      cmdSnmp->board_ = board;
-      cmdSnmp->TryPushSpot(spot, oid);
-    }
     board->spotByIdx_[spot->id] = spot;
   }
   board->read_commands_.push_back(cmdSnmp);

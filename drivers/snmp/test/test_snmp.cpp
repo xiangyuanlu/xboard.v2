@@ -39,11 +39,12 @@ int main() {
         BrdInfo.is_template_board = true;
         BrdInfo.is_collect = true;
 
-        BrdInfo.limit_interval = 100;  //采集间隔
+        BrdInfo.limit_interval = 1000;  //采集间隔
 
         BrdInfo.board_type = "2_4_17_1072_1_2_1";
         BrdInfo.transfer_param = "transfer=UdpServerTransfer;port=1620;timeout=4000";
-        BrdInfo.protocol_param = "concurrency=1;ip=192.168.14.71;port=161;version=1;community=public;" + std::to_string(i + 1);
+        BrdInfo.protocol_param =
+            "concurrency=3;ip=192.168.5.243;port=161;version=1;community=public;" + std::to_string(i + 1);
 
         AddBoard(BrdInfo);
       }
@@ -52,26 +53,28 @@ int main() {
     }
   }
 
-  auto GetAgentValue = reinterpret_cast<int (*)(const std::vector<std::string> &, std::vector<SpotValue> &)>(dlsym(handle, "GetValue"));
+  auto GetAgentValue =
+      reinterpret_cast<int (*)(const std::vector<std::string> &, std::vector<SpotValue> &)>(dlsym(handle, "GetValue"));
 
-  std::vector<std::string> ids = {"0_1_2_71_0"};
+  std::vector<std::string> ids = {"0_1_1_600_0"};
   std::vector<SpotValue> valList;
 
-  auto Control =
-      reinterpret_cast<int (*)(const std::string &, const std::string &, const std::variant<int64_t, double, std::string> &)>(dlsym(handle, "Control"));
+  // auto Control =
+  //     reinterpret_cast<int (*)(const std::string &, const std::string &,
+  //                              const std::variant<int64_t, double, std::string> &)>(dlsym(handle, "Control"));
   for (;;) {
     std::this_thread::sleep_for(std::chrono::seconds(1));
 
     if (GetAgentValue != nullptr) {
       GetAgentValue(ids, valList);
-      if (valList.size() > 0) {
-        std::cout << valList[0].value << std::endl;
+      for (const auto &val : valList) {
+        std::cout << val.resource_id << ":" << val.value << std::endl;
       }
     }
 
-    if (Control != nullptr) {
-      // Control("0_1", "0_1_3_1_0", "12.3");
-    }
+    // if (Control != nullptr) {
+    //   // Control("0_1", "0_1_3_1_0", "12.3");
+    // }
     std::cout << "alive" << std::endl;
   }
 }

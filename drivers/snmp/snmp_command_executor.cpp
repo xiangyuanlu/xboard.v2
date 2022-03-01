@@ -1,10 +1,11 @@
 #include "snmp_command_executor.h"
 
+#include <absl/strings/strip.h>
 #include <board.h>
 #include <libsnmp.h>
 
 #include <string_view>
-#include <absl/strings/strip.h>
+
 #include "command_log.h"
 #include "protocol/snmp_command.h"
 #include "snmp_pp/auth_priv.h"
@@ -20,7 +21,7 @@ using namespace Snmp_pp;
 
 int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   SnmpCommand& command = dynamic_cast<SnmpCommand&>(cmd);
-  if(true ==  command.is_trap_){
+  if (true == command.is_trap_) {
     return 0;
   }
   if (command.skiped) return 0;
@@ -39,12 +40,12 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   }
   int recv_len = 0;
 
-  char buffer[512];
+  char buffer[2048];
   command.response_->buf.clear();
   bool done = false;
   for (;;) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按20ms
-    int sz = transfer.Recv(buffer, 512, recv_len == 0 ? -1 : 20);
+    int sz = transfer.Recv(buffer, 2048, recv_len == 0 ? -1 : 20);
     if (sz <= 0) {
       break;
     }
@@ -86,11 +87,11 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       pdu.get_vb(vb, i);
       // string_view instand
       std::string oid_str = vb.get_printable_oid();
-    auto oid_strippre = absl::StripPrefix(oid_str, ".");
-    auto oid_tripsuf = absl::StripSuffix(oid_strippre, ".");
-    std::string oid(oid_tripsuf);
+      auto oid_strippre = absl::StripPrefix(oid_str, ".");
+      auto oid_tripsuf = absl::StripSuffix(oid_strippre, ".");
+      std::string oid(oid_tripsuf);
       std::string val_str = vb.get_printable_value();
-      std::cout << "snmp get rsp oid:" << oid << "  val_str:" << val_str << std::endl;
+      // std::cout << "snmp get rsp oid:" << oid << "  val_str:" << val_str << std::endl;
       if (snmpCmd.spotMap_.count(oid) == 0) {
         // log_error
         continue;
