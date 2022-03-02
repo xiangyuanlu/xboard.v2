@@ -1,4 +1,4 @@
-﻿
+
 #ifndef _WZSERIALPORT_H
 #define _WZSERIALPORT_H
 
@@ -58,8 +58,6 @@ namespace xbrother{
             //接受数据或读数据，成功返回读取实际数据的长度，失败返回0
             int receive(void *buf,int maxlen);
 
-            //接受数据或读数据，成功返回读取实际数据的长度，失败返回0
-            int receive(char *buf, size_t buf_len, int tmo_ms);
         private:
             bool poll(int timeout,int mode);
             //设置

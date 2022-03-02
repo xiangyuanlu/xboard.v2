@@ -4,10 +4,10 @@
 		"run": "xboardRun.log",
 		"debug": "xboardDebug.log",
 		"count": 3,
-		"size": 50,
+		"size": 5,
 		"unit": "MB",
 		"level": "info",
-		"flushInterval": 5
+		"flushInterval": 1
 	},
 
 	"app_manager": {

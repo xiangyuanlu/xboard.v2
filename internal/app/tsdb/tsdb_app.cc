@@ -15,7 +15,6 @@
 #include "pkg/util/time/x_format.h"
 
 using internal::pkg::proto::tsdb::ID2Values;
-using internal::pkg::proto::tsdb::SnapValues;
 using internal::pkg::proto::tsdb::SnapValue;
 using internal::pkg::proto::common::PushValueReq;
 
@@ -168,7 +167,8 @@ namespace xbrother {
 			}
 
 			//请求的测点列表
-			std::vector<std::string> resource_list(size);
+			std::vector<std::string> resource_list;
+			resource_list.reserve(size);
 			for (int i = 0; i < size; ++i) {
 				resource_list.emplace_back(request->resource_id(i));
 			}
@@ -184,15 +184,13 @@ namespace xbrother {
 
 			//返回结果
 			for (auto & it : res2values) {
-				SnapValues snapValues;
+				ID2Values * data = response->add_data();
+				data->set_resource_id(it.first);
 				for (auto & spotvalue : it.second) {
-					SnapValue * value = snapValues.add_values();
+					SnapValue * value = data->add_values();
 					value->set_time(util::UnixTime2Str(spotvalue.timestamp, "%Y-%m-%d %H:%M:%S"));
 					value->set_val_snap(spotvalue.value);
 				}
-				ID2Values * data = response->add_data();
-				std::string id = it.first;
-				(*data->mutable_id2values())[id] = snapValues;
 			}
 
 			return SUCCESS_X;

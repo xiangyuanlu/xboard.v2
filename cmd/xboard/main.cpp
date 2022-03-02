@@ -100,7 +100,7 @@ int main(int argc, char *argv[]) {
 	//ProfilerStop();
 
 	Info("{} : end", xbrother::xboard::kName);
-	sleep(3);
+	sleep(5);
 	return 0;
 }
 
