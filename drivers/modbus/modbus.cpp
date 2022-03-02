@@ -84,7 +84,7 @@ MODBUS_EXPORT int StartBoardCollect(const std::vector<std::string> &board_ids) {
   for (auto board_id : board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
-      board->board_info_->is_collect = true;
+      board->status_.StartCollect();
     }
   }
   return 0;
@@ -94,7 +94,7 @@ MODBUS_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
   for (auto board_id : board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
-      board->board_info_->is_collect = false;
+      board->status_.StopCollet();
     }
   }
   return 0;

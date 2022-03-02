@@ -232,6 +232,7 @@ int ModbusResponsePacket::unpack() {
       int size = buf.size();
       if (size > headerSize_ + 2) {
         //计算CRC
+        // TODO::有的数据包可能尾部多些字节，现在的写法会导致计算CRC失败 ，接收超时
         std::vector<uint8_t> crc;
         check_(buf.data(), size - 2, false, crc);
         if ((crc[0] == buf[size - 2]) && (crc[1] == buf[size - 1])) {

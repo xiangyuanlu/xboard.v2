@@ -29,6 +29,8 @@ class ICommand {
 };
 
 class Command : public ICommand {
+  friend class BoardState;
+
  public:
   uint32_t id_;
   CommandType command_type_;  // 命令类型

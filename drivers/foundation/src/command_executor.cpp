@@ -105,6 +105,11 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
           break;
       }
     }
+
+    // board 停止采集
+    if (boardSts == XbrotherStatus::StopCollect) {
+      return CommandStatus::kStatusStop;
+    }
   }
 
   //使用了RAII 特性，函数返回前统一作下延时
@@ -185,7 +190,15 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     cmdLog->LogResponse((const char*)command.response_->buf.data(), command.response_->buf.size());
   }
 
-  if (done == false) {
+  if (!done) {
+    if (command.retryNum_ >= Board::MaxTryNum) {  //重试次数超限,推送这批数据的状态
+      if (command.response_->buf.size() <= 0) {
+        PushValue(command, XbrotherStatus::CommunicationError);
+      } else {
+        PushValue(command, XbrotherStatus::ErrorData);
+      }
+    }
+
     if (cmdLog != nullptr) {
       board->AddDebugLog(cmdLog);
     }
@@ -212,9 +225,11 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   if (command.retryNum_ >= Board::MaxTryNum) {
     rc = rc | 0x0100;
   }
+
+  command.Notify(rc);
+
   if (auto brd = command.board_.lock(); brd != nullptr) {
     brd->status_.SetCommandState(command);
   }
-  command.Notify(rc);
   return rc;
 }
