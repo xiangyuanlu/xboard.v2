@@ -123,9 +123,6 @@ namespace xbrother {
 			//对测点列表升序排序
 			std::sort(res.begin(), res.end());
 
-			//返回结果初始化，预分配内存
-			for (auto & id : res) res2values[id] = std::vector<SpotValue>((end-beginTime)/storageInterval_);
-
 			int offset = 0;
 			char status = 0;
 			uint64_t zeroTime = 0;
@@ -163,14 +160,16 @@ namespace xbrother {
 					endStr = id + ":" + endOffset.str();
 
 					//获取某个测点时间区间偏移范围内的值
-					for (leveldbIter->Seek(startStr);
-							leveldbIter->Valid() && leveldbIter->key().ToString() <= endStr;
-							leveldbIter->Next()) {
+					for (leveldbIter->Seek(startStr); leveldbIter->Valid() && leveldbIter->key().ToString() <= endStr; leveldbIter->Next()) {
 						offset = status = -1;
 						value[0] = 0;
-						sscanf(leveldbIter->key().data(), "%*s:%d", &offset);
-						sscanf(leveldbIter->value().data(), "%s:%c", value, &status);
+						sscanf(leveldbIter->key().data(), "%*[^:]:%d", &offset);
+						sscanf(leveldbIter->value().data(), "%[^:]:%c", value, &status);
 						if (offset == -1 || status == -1 || value[0] == 0) continue;
+
+						if (res2values.find(id) == res2values.end()) {
+							res2values[id] = std::vector<SpotValue>();
+						}
 						res2values[id].emplace_back(id, value, XbrotherStatus(status), zeroTime+offset);
 					}
 

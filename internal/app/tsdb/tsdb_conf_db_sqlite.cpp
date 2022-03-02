@@ -71,7 +71,7 @@ namespace xbrother {
 				return SQLITE_EXEC_ERROR;
 			}
 
-			Info("upate tsdb conf:{} success", conf);
+			Info("update tsdb conf:{} success", conf);
 			return SUCCESS_X;
 		}
 

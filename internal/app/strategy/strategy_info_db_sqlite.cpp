@@ -258,7 +258,7 @@ namespace xbrother {
 			}
 
 			//构造策略记录更新语句
-			char sql[256] = {0};
+			char sql[4096] = {0};
 			snprintf(sql, sizeof(sql),
 					"REPLACE INTO strategy " \
 					"(name,create_timestamp,run_timestamp,run_status,error_msg,enable,content) " \
@@ -299,7 +299,7 @@ namespace xbrother {
 			}
 
 			//构造策略内容更新语句
-			char sql[256] = {0};
+			char sql[4096] = {0};
 			if (response.name().empty()) {//新增策略
 				snprintf(sql, sizeof(sql),
 						"INSERT INTO strategy " \
@@ -330,7 +330,7 @@ namespace xbrother {
 
 		int StrategyInfoDBSqlite::UpdateStrategyDesc(const StrategyDesc* desc) {
 			//构造策略描述更新语句
-			char sql[256] = {0};
+			char sql[1024] = {0};
 			snprintf(sql, sizeof(sql),
 					"UPDATE strategy " \
 					"SET (create_timestamp,run_timestamp,run_status,error_msg,enable) = (%lu,%lu,%d,'%s',%d) " \

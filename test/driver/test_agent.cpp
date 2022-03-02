@@ -25,16 +25,35 @@ ISouthPlatform * gSouthPl;
 std::atomic<bool> gPushThreadStatus;
 
 void pushFunc() {
-	uint64_t t = time(nullptr);
-	SpotValue board("0_101", "", Normal, t);
-	std::vector<SpotValue> spotsValue(10, SpotValue("0_101_1", "123", Normal, t));
+	uint64_t pushCount = 0;
+	uint64_t valueCount = 0;
 
 	Info("start test push thread");
 	while (gPushThreadStatus) {
 		//10个串口，每条命令包含50个测点，命令一来一回100ms，命令间隔100ms
 		//故每秒钟平台接收10个串口差不多2500个测点，模拟实际场景如下
-		std::this_thread::sleep_for(std::chrono::milliseconds(4));
-		gSouthPl->PushValue(board, spotsValue);
+		std::this_thread::sleep_for(std::chrono::milliseconds(10));
+
+		uint64_t t = time(nullptr);
+		mtx.lock_shared();
+		for (auto & boardInfo : gBoards) {
+			std::vector<SpotValue> spotsValue;
+			for (int i = 1; i <= 5; ++i) {
+				spotsValue.emplace_back(boardInfo.resource_id+"_"+std::to_string(i), "123", Normal, t);
+				++valueCount;
+			}
+			SpotValue board;
+			board.resource_id = boardInfo.resource_id;
+			board.status = Normal;
+			board.timestamp = t;
+			gSouthPl->PushValue(board, spotsValue);
+			++pushCount;
+		}
+		mtx.unlock_shared();
+
+		if (pushCount % 10000 == 0) {
+			Info("pushCount:{} valueCount:{}", pushCount, valueCount);
+		}
 	}
 	Info("stop test push thread");
 }

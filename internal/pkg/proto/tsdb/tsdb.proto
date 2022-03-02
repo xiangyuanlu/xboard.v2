@@ -25,11 +25,8 @@ message GetHistoryDataResp {
 }
 
 message ID2Values {
-	map<string, SnapValues> id2values = 1;
-}
-
-message SnapValues {
-	repeated SnapValue values = 1;
+	string resource_id = 1;
+	repeated SnapValue values = 2;
 }
 
 message SnapValue {
