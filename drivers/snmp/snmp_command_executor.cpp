@@ -111,8 +111,9 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
           break;
       }
 
-      unsigned char dummy_buf[2];
-      if (spot->spot_parser_->Parse(dummy_buf, 2, result)) {
+      unsigned char dummy_buf[6];
+      memcpy((void *)dummy_buf, "dummy", 5);
+      if (spot->spot_parser_->Parse(dummy_buf, 6, result)) {
         spot->lastValue_ = result;
         if (cmdLog != nullptr) {
           std::vector<std::string> args;
