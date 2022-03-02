@@ -5,8 +5,17 @@
 #include <string>
 
 #include "check/check.h"
-#include "packet.h"
 #include "command.h"
+#include "packet.h"
+
+// snmp无float
+enum SnmpValueType : unsigned char
+{
+  SVInt = 1,
+  SVLong,
+  SVFloat,
+  SVString
+};
 
 class SnmpRequestPacket : public PacketBase {
   friend class SnmpCommand;
@@ -21,9 +30,11 @@ class SnmpRequestPacket : public PacketBase {
   std::string comm_;
   std::list<std::string> oidList_;
   long req_id;
-  uint32_t dst_ip;
-  int dst_port;
-  CommandType mode_;  //读写模式
+  std::string req_ip_;
+  std::string req_port_;
+  CommandType mode_;                                //读写模式
+  std::variant<int64_t, double, std::string> args;  //写命令参数
+  SnmpValueType val_type_;
 };
 
 class SnmpResponsePacket : public PacketBase {
