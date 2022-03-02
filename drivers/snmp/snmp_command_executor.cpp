@@ -115,16 +115,31 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       memcpy((void *)dummy_buf, "dummy", 5);
       if (spot->spot_parser_->Parse(dummy_buf, 6, result)) {
         spot->lastValue_ = result;
-        if (cmdLog != nullptr) {
-          std::vector<std::string> args;
-          args.push_back(spot->name);
-          args.push_back(spot->resource_id);
-          args.push_back("1");
-          args.push_back(val_str);
-          cmdLog->LogSpot(args);
-        }
+      }else{
+        result = spot->lastValue_;
       }
-      valList.emplace_back(spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
+
+      std::string valTxt;
+      switch (result.index()) {
+        case 0:
+          valTxt = std::to_string(std::get<0>(result));
+          break;
+        case 1:
+          valTxt = std::to_string(std::get<1>(result));
+          break;
+        case 2:
+          valTxt = std::get<2>(result);
+          break;
+      }
+      if (cmdLog != nullptr) {
+        std::vector<std::string> args;
+        args.push_back(spot->name);
+        args.push_back(spot->resource_id);
+        args.push_back("1");
+        args.push_back(valTxt);
+        cmdLog->LogSpot(args);
+      }
+      valList.emplace_back(spot->resource_id, valTxt, XbrotherStatus::Normal, std::time(nullptr));
     }
     if (valList.size() > 0) SpotValueManager::Instance().AddValue(valList);
   }
