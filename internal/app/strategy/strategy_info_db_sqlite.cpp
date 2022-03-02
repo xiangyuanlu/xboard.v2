@@ -5,6 +5,9 @@
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
 
+#define STRATEGY_NAME_LENGTH_MAX 128
+#define STRATEGY_CONTENT_LENGTH_MAX 3500
+
 namespace xbrother {
 	namespace xboard {
 
@@ -57,7 +60,7 @@ namespace xbrother {
 
 		int StrategyInfoDBSqlite::GetAllStrategy(std::vector<StrategyRecord> &records) {
 			//构造全量查询语句
-			char sql[256] = {0};
+			char sql[128] = {0};
 			snprintf(sql, sizeof(sql),
 					"SELECT name,create_timestamp,run_timestamp,run_status,error_msg,enable,content " \
 					"FROM strategy");
@@ -138,6 +141,8 @@ namespace xbrother {
 		}
 
 		int StrategyInfoDBSqlite::GetStrategyRecord(const StrategyName* request, StrategyRecord* response) {
+			if (request->name().size() > STRATEGY_NAME_LENGTH_MAX) return STRATEGY_NAME_TOO_LONG;
+
 			//构造单个记录查询语句
 			char sql[256] = {0};
 			snprintf(sql, sizeof(sql),
@@ -180,6 +185,8 @@ namespace xbrother {
 		}
 
 		int StrategyInfoDBSqlite::GetStrategyContent(const StrategyName* request, StrategyContent* response) {
+			if (request->name().size() > STRATEGY_NAME_LENGTH_MAX) return STRATEGY_NAME_TOO_LONG;
+
 			//构造单个策略查询语句
 			char sql[256] = {0};
 			snprintf(sql, sizeof(sql),
@@ -214,6 +221,8 @@ namespace xbrother {
 		}
 
 		int StrategyInfoDBSqlite::GetStrategyDesc(const StrategyName* request, StrategyDesc* response) {
+			if (request->name().size() > STRATEGY_NAME_LENGTH_MAX) return STRATEGY_NAME_TOO_LONG;
+
 			//构造获取策略描述信息的语句
 			char sql[256] = {0};
 			snprintf(sql, sizeof(sql),
@@ -257,12 +266,21 @@ namespace xbrother {
 			    return PROTOBUF_SERIAL_ERROR;
 			}
 
+			if (record->desc().name().size() > STRATEGY_NAME_LENGTH_MAX) return STRATEGY_NAME_TOO_LONG;
+			if (data.size() > STRATEGY_CONTENT_LENGTH_MAX) return STRATEGY_CONTENT_TOO_LONG;
+
 			//构造策略记录更新语句
 			char sql[4096] = {0};
 			snprintf(sql, sizeof(sql),
+#ifdef BIT32
+					"REPLACE INTO strategy " \
+					"(name,create_timestamp,run_timestamp,run_status,error_msg,enable,content) " \
+					"VALUES ('%s',%llu,%llu,%d,'%s',%d,'%s')",
+#else
 					"REPLACE INTO strategy " \
 					"(name,create_timestamp,run_timestamp,run_status,error_msg,enable,content) " \
 					"VALUES ('%s',%lu,%lu,%d,'%s',%d,'%s')",
+#endif
 					record->desc().name().c_str(), record->desc().create_timestamp(),
 					record->desc().run_timestamp(), record->desc().run_status(),
 					record->desc().error_msg().c_str(), record->desc().enable() ? 1 : 0, data.c_str());
@@ -298,6 +316,9 @@ namespace xbrother {
 			    return PROTOBUF_SERIAL_ERROR;
 			}
 
+			if (content->name().size() > STRATEGY_NAME_LENGTH_MAX) return STRATEGY_NAME_TOO_LONG;
+			if (data.size() > STRATEGY_CONTENT_LENGTH_MAX) return STRATEGY_CONTENT_TOO_LONG;
+
 			//构造策略内容更新语句
 			char sql[4096] = {0};
 			if (response.name().empty()) {//新增策略
@@ -329,12 +350,20 @@ namespace xbrother {
 		}
 
 		int StrategyInfoDBSqlite::UpdateStrategyDesc(const StrategyDesc* desc) {
+			if (desc->name().size() > STRATEGY_NAME_LENGTH_MAX) return STRATEGY_NAME_TOO_LONG;
+
 			//构造策略描述更新语句
-			char sql[1024] = {0};
+			char sql[512] = {0};
 			snprintf(sql, sizeof(sql),
+#ifdef BIT32
+					"UPDATE strategy " \
+					"SET (create_timestamp,run_timestamp,run_status,error_msg,enable) = (%llu,%llu,%d,'%s',%d) " \
+					"WHERE name = '%s'",
+#else
 					"UPDATE strategy " \
 					"SET (create_timestamp,run_timestamp,run_status,error_msg,enable) = (%lu,%lu,%d,'%s',%d) " \
 					"WHERE name = '%s'",
+#endif
 					desc->create_timestamp(), desc->run_timestamp(), desc->run_status(),
 					desc->error_msg().c_str(), desc->enable() ? 1 : 0, desc->name().c_str());
 
@@ -355,6 +384,8 @@ namespace xbrother {
 		}
 
 		int StrategyInfoDBSqlite::UpdateStrategyStatus(const PostStrategyStatusReq* request) {
+			if (request->name().size() > STRATEGY_NAME_LENGTH_MAX) return STRATEGY_NAME_TOO_LONG;
+
 			//构造更新策略开启标志的语句
 			char sql[256] = {0};
 			snprintf(sql, sizeof(sql),
@@ -384,6 +415,9 @@ namespace xbrother {
 
 			//删除每个策略
 			for (int i = 0; i < size; ++i) {
+				if (request->names(i).size() > STRATEGY_NAME_LENGTH_MAX)
+					return STRATEGY_NAME_TOO_LONG;
+
 				snprintf(sql, sizeof(sql),
 						"DELETE FROM strategy " \
 						"WHERE name = '%s'",

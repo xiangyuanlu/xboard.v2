@@ -72,29 +72,33 @@ SQLITEHOST =
 ENABLEMDBX = 
 
 ifeq ($(ARCH), x86)
-	CFLAGS += -DGRPC
-	CXXFLAGS += -DGRPC
+	CFLAGS += -DGRPC -DLIBMDBX 
+	CXXFLAGS += -DGRPC -DLIBMDBX
 	ENABLEGRPC = enable
 	#CFLAGS += -DLIBGO
 	#CXXFLAGS += -DLIBGO
 	ENABLELIBGO = disable
 	ENABLETCMALLOC = enable
-	CFLAGS += -DLIBMDBX
-	CXXFLAGS += -DLIBMDBX
 	ENABLEMDBX = enable
 else ifeq ($(ARCH), arm)
+	CFLAGS += -DBIT32
+	CXXFLAGS += -DBIT32
 	ENABLEGRPC = disable
 	ENABLELIBGO = disable
 	ENABLETCMALLOC = disable
 	SQLITEHOST = arm-linux
 	ENABLEMDBX = disable
 else ifeq ($(ARCH), armv5)
+	CFLAGS += -DBIT32
+	CXXFLAGS += -DBIT32
 	ENABLEGRPC = disable
 	ENABLELIBGO = disable
 	ENABLETCMALLOC = disable
 	SQLITEHOST = arm-linux
 	ENABLEMDBX = disable
 else ifeq ($(ARCH), armv7l)
+	CFLAGS += -DBIT32
+	CXXFLAGS += -DBIT32
 	ENABLEGRPC = disable
 	ENABLELIBGO = disable
 	ENABLETCMALLOC = disable
