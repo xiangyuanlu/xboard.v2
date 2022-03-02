@@ -3931,15 +3931,7 @@ void codecmanager::Init() {
    * @param value 生成的值为浮点型数
    */
   DecodeFuncMap["Dummy"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
-    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-      uint64_t tmpVal;
-      uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
-      if (param.bitcount > 0) {
-        valBuffer = PreOffset(param, buf, tmpVal);
-      }
-      value = (int64_t)0;
-      return 0;
-    };
+    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int { return 0; };
 
     return bf;
   };
