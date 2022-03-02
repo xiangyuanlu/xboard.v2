@@ -133,7 +133,7 @@ int TcpTransfer::Send(const char* buf, size_t len) {
   int n = 0;
   // 循环发送所有数据
   for (transferred = 0; transferred < len; transferred += n) {
-    n = send(socketfd_, buf + transferred, len - transferred, 0);
+    n = send(socketfd_, buf + transferred, len - transferred, MSG_NOSIGNAL);
     if (0 == n || -1 == n) {  // 出错或收到EOF
       if (n == -1 && (errno == EWOULDBLOCK || errno == ENOBUFS)) {
         int rtn = HandleWriteReady(socketfd_, timeout_);
