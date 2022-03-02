@@ -183,5 +183,7 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     cmdW->TryPushSpot(spot, oid);
     board->cmdById_[spot->resource_id] = cmdW;
   }
+
+  board->CompileFunc();
   return 0;
 }
