@@ -91,6 +91,12 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       auto oid_tripsuf = absl::StripSuffix(oid_strippre, ".");
       std::string oid(oid_tripsuf);
       std::string val_str = vb.get_printable_value();
+
+      //如果是写命令，snmp应该将写指令的内容返回，以此判断写指令是否执行成功
+      if (command.command_type_ == CommandType::WriteCommand) {
+        // std::cout << "write response oid:" >> oid_tripsuf << "  cur_val:" << val_str << std::endl;
+        return 0;
+      }
       // std::cout << "snmp get rsp oid:" << oid << "  val_str:" << val_str << std::endl;
       if (snmpCmd.spotMap_.count(oid) == 0) {
         // log_error
@@ -112,10 +118,10 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       }
 
       unsigned char dummy_buf[6];
-      memcpy((void *)dummy_buf, "dummy", 5);
+      memcpy((void*)dummy_buf, "dummy", 5);
       if (spot->spot_parser_->Parse(dummy_buf, 6, result)) {
         spot->lastValue_ = result;
-      }else{
+      } else {
         result = spot->lastValue_;
       }
 
