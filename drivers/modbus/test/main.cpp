@@ -10,11 +10,14 @@
 #include "agent.h"
 
 class SouthPlatform : public ISouthPlatform {
-  virtual int PushValue(const SpotValue &boardInfo, const std::vector<SpotValue> &spotsValue) override { return 0; }
+  int PushValue(const SpotValue &boardInfo, const std::vector<SpotValue> &spotsValue) override {
+    std::cout << boardInfo.resource_id << ": " << boardInfo.status << std::endl;
+    return 0;
+  }
 
-  virtual int PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override { return 0; }
+  int PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override { return 0; }
 
-  virtual int Control(const std::string &spot_id, const std::string &value) override { return 0; }
+  int Control(const std::string &spot_id, const std::string &value) override { return 0; }
 };
 int main() {
   void *handle = dlopen("../libmodbus.so", RTLD_NOW);
@@ -25,31 +28,29 @@ int main() {
   }
 
   auto InitDrv = reinterpret_cast<int (*)(ISouthPlatform *)>(dlsym(handle, "InitDrv"));
+  if (InitDrv == nullptr) return 0;
+  auto platform = std::make_shared<SouthPlatform>();
 
-  if (InitDrv != nullptr) {
-    auto platform = std::shared_ptr<SouthPlatform>();
+  InitDrv(platform.get());
 
-    InitDrv(platform.get());
+  auto AddBoard = reinterpret_cast<int (*)(const BoardInfo &)>(dlsym(handle, "AddBoard"));
+  if (AddBoard != nullptr) {
+    for (int i = 0; i < 1; i++) {
+      BoardInfo BrdInfo;
+      BrdInfo.name = "bdtest" + std::to_string(i + 1);
+      BrdInfo.resource_id = "0_" + std::to_string(i + 1);
+      BrdInfo.is_template_board = true;
+      BrdInfo.is_collect = true;
 
-    auto AddBoard = reinterpret_cast<int (*)(const BoardInfo &)>(dlsym(handle, "AddBoard"));
-    if (AddBoard != nullptr) {
-      for (int i = 0; i < 1; i++) {
-        BoardInfo BrdInfo;
-        BrdInfo.name = "bdtest" + std::to_string(i + 1);
-        BrdInfo.resource_id = "0_" + std::to_string(i + 1);
-        BrdInfo.is_template_board = true;
-        BrdInfo.is_collect = true;
+      BrdInfo.limit_interval = 1000;  //采集间隔
 
-        BrdInfo.limit_interval = 10000;  //采集间隔
-
-        BrdInfo.board_type = "2_4_4_1098_1_1_9";
-        BrdInfo.transfer_param = "transfer=TcpTransfer;ip=192.168.33.148;port=22006;timeout=2000";
-        BrdInfo.protocol_param = "concurrency=1;addr=" + std::to_string(i + 1);
-        AddBoard(BrdInfo);
-      }
-
-      std::cout << "add board OK!!" << std::endl;
+      BrdInfo.board_type = "2_4_9_1_1_3_5";
+      BrdInfo.transfer_param = "transfer=TcpTransfer;ip=192.168.33.148;port=22006;timeout=2000";
+      BrdInfo.protocol_param = "concurrency=1;addr=" + std::to_string(i + 1);
+      AddBoard(BrdInfo);
     }
+
+    std::cout << "add board OK!!" << std::endl;
   }
 
   auto GetAgentValue =
