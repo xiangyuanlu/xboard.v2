@@ -23,6 +23,7 @@
 #include "pkg/iotransfer/base/version.h"
 #include "pkg/iotransfer/serial/com_transfer.h"
 #include "pkg/iotransfer/tcp/tcp_transfer.h"
+#include "pkg/iotransfer/udp/udp_server_transfer.h"
 #include "pkg/iotransfer/udp/udp_transfer.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
