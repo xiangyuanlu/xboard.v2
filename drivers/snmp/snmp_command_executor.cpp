@@ -4,6 +4,7 @@
 #include <board.h>
 #include <libsnmp.h>
 
+#include <functional>
 #include <string_view>
 
 #include "command_log.h"
@@ -19,18 +20,186 @@
 using namespace Snmp_pp;
 #endif
 
-int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
+using defer = std::shared_ptr<void>;
+
+int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
+  unsigned char* buffer = command.response_->buf.data();
+  int size = command.response_->buf.size();
+
+  SnmpMessage snmpmsg;
+  int st_msg = snmpmsg.load(buffer, size);
+  if (st_msg != SNMP_CLASS_SUCCESS) {
+    return st_msg;
+  }
+
+  Pdu pdu;  // construct a Pdu object
+  snmp_version version;
+  OctetStr community;
+  int st_pdu = snmpmsg.unload(pdu, community, version);
+  if (st_pdu != SNMP_CLASS_SUCCESS) {
+    return st_pdu;
+  }
+
+  SnmpCommand& snmpCmd = dynamic_cast<SnmpCommand&>(command);
+  Vb vb;
+  std::vector<SpotValue> valList;
+  for (int i = 0; i < pdu.get_vb_count(); i++) {
+    pdu.get_vb(vb, i);
+    // string_view instand
+    std::string oid_str = vb.get_printable_oid();
+    auto oid_strippre = absl::StripPrefix(oid_str, ".");
+    auto oid_tripsuf = absl::StripSuffix(oid_strippre, ".");
+    std::string oid(oid_tripsuf);
+    std::string val_str = vb.get_printable_value();
+
+    //如果是写命令，snmp应该将写指令的内容返回，以此判断写指令是否执行成功
+    if (command.command_type_ == CommandType::WriteCommand) {
+      // std::cout << "write response oid:" >> oid_tripsuf << "  cur_val:" << val_str << std::endl;
+      return 0;
+    }
+    // std::cout << "snmp get rsp oid:" << oid << "  val_str:" << val_str << std::endl;
+    if (snmpCmd.spotMap_.count(oid) == 0) {
+      // log_error
+      continue;
+    }
+    auto spot = snmpCmd.spotMap_.at(oid);
+    auto val_type = spot->value_type;
+    std::variant<int64_t, double, std::string> result = val_str;
+    switch (val_type) {
+      case XbrotherValueType::VInt:
+        result = (int64_t)std::atoll(val_str.c_str());
+        break;
+      case XbrotherValueType::VFloat:
+        result = std::atof(val_str.c_str());
+        break;
+      case XbrotherValueType::VString:
+      default:
+        break;
+    }
+
+    unsigned char dummy_buf[6];
+    memcpy((void*)dummy_buf, "dummy", 5);
+    if (spot->spot_parser_->Parse(dummy_buf, 6, result)) {
+      spot->lastValue_ = result;
+    } else {
+      result = spot->lastValue_;
+    }
+
+    std::string valTxt;
+    switch (result.index()) {
+      case 0:
+        valTxt = std::to_string(std::get<0>(result));
+        break;
+      case 1:
+        valTxt = std::to_string(std::get<1>(result));
+        break;
+      case 2:
+        valTxt = std::get<2>(result);
+        break;
+    }
+    valList.emplace_back(spot->resource_id, valTxt, XbrotherStatus::Normal, std::time(nullptr));
+  }
+  if (valList.size() > 0) SpotValueManager::Instance().AddValue(valList);
+  return 0;
+}
+
+CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   SnmpCommand& command = dynamic_cast<SnmpCommand&>(cmd);
   if (true == command.is_trap_) {
-    return 0;
+    return CommandStatus::kStatusSkiped;
   }
-  if (command.skiped) return 0;
+  if (command.skiped) return CommandStatus::kStatusSkiped;
   auto board = command.board_.lock();
-  if (board == nullptr) return -1;
+  if (board == nullptr) return CommandStatus::kStatusNoBoard;
+  auto boardSts = board->status_.Value();
+
+  if (command.command_type_ == CommandType::ReadCommand) {
+    //要把上次因控制测点的插入,导致读测点延时未做完，下一个读命令要把延时补够
+    // 否则，频繁的写测点会打断以前的读测点的节奏，使读测点变得更频繁,反而不利于控制测点的执行效率
+
+    int waitTime = 0;
+    {
+      std::lock_guard<std::mutex> lock(mtxWaits_);
+
+      if (waitQ_.size() > 0) {
+        waitTime = waitQ_.front();
+        waitQ_.pop();
+      }
+    }
+
+    while (waitTime > 50) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+      waitTime -= 50;
+      if (board->write_commands_.size() > 0) {
+        std::lock_guard<std::mutex> lock(mtxWaits_);
+        waitQ_.push(waitTime);
+        return CommandStatus::kStatusSchedOut;
+      }
+    }
+    if (waitTime > 0) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(waitTime));
+    }
+
+    if (command.xSts_ != boardSts) {
+      switch (boardSts) {
+        case XbrotherStatus::CommunicationError:
+          command.retryNum_ = Board::MaxTryNum;
+          PushValue(command, boardSts);
+          // TODO:: 可以稍作延时
+          return CommandStatus::kStatusSendFail;
+        case XbrotherStatus::StopCollect:
+          command.retryNum_ = Board::MaxTryNum;
+          PushValue(command, boardSts);
+          return CommandStatus::kStatusStop;
+        default:
+          break;
+      }
+    }
+
+    // board 停止采集
+    if (boardSts == XbrotherStatus::StopCollect) {
+      return CommandStatus::kStatusStop;
+    }
+  }
+
+  //使用了RAII 特性，函数返回前统一作下延时
+  defer _{nullptr, [&](auto&&) {
+            // 命令采集间隔
+            int cmdInterval = board->board_info_->limit_interval;
+            //只有读命令才按命令间隔进行延时
+            if (command.command_type_ == CommandType::ReadCommand) {
+              while (cmdInterval > 50) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
+                cmdInterval -= 50;
+                if (board->write_commands_.size() > 0) {
+                  std::lock_guard<std::mutex> lock(mtxWaits_);
+
+                  waitQ_.push(cmdInterval);
+                  cmdInterval = 0;
+                  break;
+                }
+              }
+              if (cmdInterval > 0) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
+              }
+            }
+          }};
+
   std::shared_ptr<CommandLog> cmdLog;
   if (command.inDebug) {
     cmdLog = std::make_shared<CommandLog>(command.id_);
   }
+  if (command.retryNum_ >= board->retry_times_) {
+    command.retryNum_ = 0;
+  }
+  if (command.retryNum_ < 0) {
+    command.retryNum_ = 0;
+  }
+  command.retryNum_++;
+  if (command.retryNum_ >= board->retry_times_) {
+    command.retryNum_ = Board::MaxTryNum;
+  }
+
   command.request_->pack();
   command.response_->buf.clear();
   transfer.Flush();
@@ -52,8 +221,13 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     for (int i = 0; i < sz; ++i) {
       command.response_->buf.push_back(buffer[i]);
     }
-    if (command.response_->unpack() > 0) {  //解包成功
+    // >0 代表解析成功，=0 代表数据包还未收全  <0 代表解析失败
+    int parseResult = command.response_->unpack();
+    if (parseResult > 0) {
       done = true;
+      break;
+    }
+    if (parseResult < 0) {
       break;
     }
   }
@@ -62,114 +236,43 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     cmdLog->LogResponse((const char*)command.response_->buf.data(), command.response_->buf.size());
   }
 
-  if (done) {
-    unsigned char* buffer = command.response_->buf.data();
-    int size = command.response_->buf.size();
-
-    SnmpMessage snmpmsg;
-    int st_msg = snmpmsg.load(buffer, size);
-    if (st_msg != SNMP_CLASS_SUCCESS) {
-      return st_msg;
-    }
-
-    Pdu pdu;  // construct a Pdu object
-    snmp_version version;
-    OctetStr community;
-    int st_pdu = snmpmsg.unload(pdu, community, version);
-    if (st_pdu != SNMP_CLASS_SUCCESS) {
-      return st_pdu;
-    }
-
-    SnmpCommand& snmpCmd = dynamic_cast<SnmpCommand&>(cmd);
-    Vb vb;
-    std::vector<SpotValue> valList;
-    for (int i = 0; i < pdu.get_vb_count(); i++) {
-      pdu.get_vb(vb, i);
-      // string_view instand
-      std::string oid_str = vb.get_printable_oid();
-      auto oid_strippre = absl::StripPrefix(oid_str, ".");
-      auto oid_tripsuf = absl::StripSuffix(oid_strippre, ".");
-      std::string oid(oid_tripsuf);
-      std::string val_str = vb.get_printable_value();
-
-      //如果是写命令，snmp应该将写指令的内容返回，以此判断写指令是否执行成功
-      if (command.command_type_ == CommandType::WriteCommand) {
-        // std::cout << "write response oid:" >> oid_tripsuf << "  cur_val:" << val_str << std::endl;
-        return 0;
-      }
-      // std::cout << "snmp get rsp oid:" << oid << "  val_str:" << val_str << std::endl;
-      if (snmpCmd.spotMap_.count(oid) == 0) {
-        // log_error
-        continue;
-      }
-      auto spot = snmpCmd.spotMap_.at(oid);
-      auto val_type = spot->value_type;
-      std::variant<int64_t, double, std::string> result = val_str;
-      switch (val_type) {
-        case XbrotherValueType::VInt:
-          result = (int64_t)std::atoll(val_str.c_str());
-          break;
-        case XbrotherValueType::VFloat:
-          result = std::atof(val_str.c_str());
-          break;
-        case XbrotherValueType::VString:
-        default:
-          break;
-      }
-
-      unsigned char dummy_buf[6];
-      memcpy((void*)dummy_buf, "dummy", 5);
-      if (spot->spot_parser_->Parse(dummy_buf, 6, result)) {
-        spot->lastValue_ = result;
+  if (!done) {
+    if (command.retryNum_ >= Board::MaxTryNum) {  //重试次数超限,推送这批数据的状态
+      if (command.response_->buf.size() <= 0) {
+        PushValue(command, XbrotherStatus::CommunicationError);
       } else {
-        result = spot->lastValue_;
+        PushValue(command, XbrotherStatus::ErrorData);
       }
-
-      std::string valTxt;
-      switch (result.index()) {
-        case 0:
-          valTxt = std::to_string(std::get<0>(result));
-          break;
-        case 1:
-          valTxt = std::to_string(std::get<1>(result));
-          break;
-        case 2:
-          valTxt = std::get<2>(result);
-          break;
-      }
-      if (cmdLog != nullptr) {
-        std::vector<std::string> args;
-        args.push_back(spot->name);
-        args.push_back(spot->resource_id);
-        args.push_back("1");
-        args.push_back(valTxt);
-        cmdLog->LogSpot(args);
-      }
-      valList.emplace_back(spot->resource_id, valTxt, XbrotherStatus::Normal, std::time(nullptr));
     }
-    if (valList.size() > 0) SpotValueManager::Instance().AddValue(valList);
+
+    if (cmdLog != nullptr) {
+      board->AddDebugLog(cmdLog);
+    }
+    if (command.response_->buf.size() > 0) {
+      return CommandStatus::kStatusResponseErr;  //回包错误
+    }
+    return CommandStatus::kStatusNoResponse;  //没有回包
   }
+  PushValue(command, XbrotherStatus::Normal);
 
   if (cmdLog != nullptr) {
     board->AddDebugLog(cmdLog);
   }
-  // 命令采集间隔
-  int cmdInterval = board->board_info_->limit_interval;
 
-  //只有读命令才按命令间隔进行延时
-  if (command.command_type_ == CommandType::ReadCommand) {
-    while (cmdInterval > 50) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(50));
-      cmdInterval -= 50;
-      if (board->write_commands_.size() > 0) {
-        cmdInterval = 0;
-        break;
-      }
-    }
-    if (cmdInterval > 0) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
-    }
+  return CommandStatus::kStatusOK;
+}
+
+int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
+  Command& command = dynamic_cast<Command&>(cmd);
+  int rc = Do(cmd, transfer);
+  if (command.retryNum_ >= Board::MaxTryNum) {
+    rc = rc | 0x0100;
   }
 
-  return 0;
+  command.Notify(rc);
+
+  if (auto brd = command.board_.lock(); brd != nullptr) {
+    brd->status_.SetCommandState(command);
+  }
+  return rc;
 }
