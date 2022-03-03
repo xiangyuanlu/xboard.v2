@@ -37,7 +37,7 @@
 			"topic": "value",
 			"queue": "north.value",
 			"type": "chan",
-			"capacity": 1000,
+			"capacity": 10000,
 			"processors": [
 			]
 		},

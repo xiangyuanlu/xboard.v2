@@ -866,6 +866,9 @@ namespace xbrother {
 		}
 
 		int CollectApp::PushValue(const PushValueReq* request, Empty* response) {
+			int ret = 0;
+
+#ifndef PUSHDIRECT
 			//将请求序列化成字符串，由下游处理器的订阅者理解data格式
 			std::string data;
 			if (!request->SerializeToString(&data)) {
@@ -874,16 +877,26 @@ namespace xbrother {
 			}
 
 			//将数据发送给下游的处理器，传入队列名和数据
-			int ret = processApp_->Publish(cfg_->publish.valueTopic, data);
+			ret = processApp_->Publish(cfg_->publish.valueTopic, data);
 			if (ret != SUCCESS_X) {
 				Error("Publish to topic:{} failed:{}",
 						cfg_->publish.valueTopic, getErrMsg(ret));
 			}
+#endif
 
 			return ret;
 		}
 
 		int CollectApp::PushValue(const SpotValue &bv, const std::vector<SpotValue> &svs) {
+			int ret = 0;
+
+#ifdef PUSHDIRECT
+			//开启数据直推，无需序列化，直接调用下游的接口
+			ret = processApp_->Publish(cfg_->publish.valueTopic, bv, svs);
+			if (ret != SUCCESS_X) {
+				Error("PublishValue failed:{}", getErrMsg(ret));
+			}
+#else
 			//构造请求参数
 			PushValueReq request;
 			SpotValue_Agent2Proto(bv, request.mutable_board());
@@ -893,10 +906,12 @@ namespace xbrother {
 
 			//调用接口
 			Empty response;
-			int ret = PushValue(&request, &response);
+			ret = PushValue(&request, &response);
 			if (ret != SUCCESS_X) {
 				Error("PushValue failed:{}", getErrMsg(ret));
 			}
+#endif
+
 			return ret;
 		}
 

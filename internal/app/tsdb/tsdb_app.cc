@@ -270,11 +270,17 @@ namespace xbrother {
 
 		void TsdbApp::storageFunc(int threadNum) {
 			int size, ret = 0;
-			std::string data;
 			bool hasValue, hasEvent = false;
+			std::vector<SpotValue> tmpSVS;
+
+#ifdef PUSHDIRECT
+			uintptr_t bvPtr;
+			uintptr_t svsPtr;
+#else
+			std::string data;
 			PushValueReq request;
-			SpotValue boardInfo;
 			std::vector<SpotValue> spotValues;
+#endif
 
 			//存储配置变更少，主要是工程实施阶段修改，所以读多写少
 			//采用COW技术，每个线程冗余一份存储配置，减少互斥锁影响
@@ -291,9 +297,36 @@ namespace xbrother {
 					}
 				}
 
-				//如果测点队列有数据，且需要持久化存储
+#ifdef PUSHDIRECT
+				pushLock_.lock();
+				if (valueQueue_->Size() >= 2) {
+					valueQueue_->Pop(bvPtr);
+					valueQueue_->Pop(svsPtr);
+					hasValue = true;
+				} else {
+					bvPtr = svsPtr = 0;
+					hasValue = false;
+				}
+				pushLock_.unlock();
+
+				SpotValue *bv = (SpotValue*)bvPtr;
+				std::vector<SpotValue> *svs = (std::vector<SpotValue>*)svsPtr;
+#else
 				hasValue = valueQueue_->Pop(data);
+#endif
+
+				//如果测点队列有数据，且需要持久化存储
 				if (hasValue && dynamicConf.storage) {
+					tmpSVS.clear();
+
+#ifdef PUSHDIRECT
+					size = svs->size();
+					for (int i = 0; i < size; ++i) {
+						if (isStoragePolicySatisfy((*svs)[i], dynamicConf)) {
+							tmpSVS.emplace_back((*svs)[i]);
+						}
+					}
+#else
 					//解包队列数据，如果失败丢弃数据
 					if (!request.ParseFromString(data)) {
 						Error("ParseFromString failed");
@@ -301,24 +334,28 @@ namespace xbrother {
 					}
 
 					//转成内部结构
-					SpotValue_Proto2Agent(request.board(), &boardInfo);
 					size = request.spots_size();
 					spotValues.resize(size);
 					for (int i = 0; i < size; ++i) {
 						SpotValue_Proto2Agent(request.spots(i), &spotValues[i]);
-						//满足存储策略才落地，不满足则将测点ID置空
-						if (!isStoragePolicySatisfy(spotValues[i], dynamicConf)) {
-							spotValues[i].resource_id = "";
+						//满足存储策略才落地
+						if (isStoragePolicySatisfy(spotValues[i], dynamicConf)) {
+							tmpSVS.emplace_back(spotValues[i]);
 						}
 					}
+#endif
 
-					//存储数据，传参有无效数据需判断测点ID是否为空，失败则丢弃
-					ret = TsdbEngineHelper::GetInstance()->GetTsdbEngine()->Insert(spotValues);
+					//存储数据，失败则丢弃
+					ret = TsdbEngineHelper::GetInstance()->GetTsdbEngine()->Insert(tmpSVS);
 					if (ret != SUCCESS_X) {
 						Error("TsdbEngine Insert failed:{}", getErrMsg(ret));
-						continue;
 					}
 				}
+
+#ifdef PUSHDIRECT
+				if (bv) delete bv;
+				if (svs) delete svs;
+#endif
 
 				//hasEvent = eventQueue_->Pop(data);
 				//if (hasEvent) {//如果事件队列有数据

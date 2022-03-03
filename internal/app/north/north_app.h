@@ -101,6 +101,9 @@ namespace xbrother {
 				std::atomic<bool> pushFailRetryThreadStatus_;							//推送失败重试线程状态
 				stxxl::sequence<std::string, 4096> pushValueFailQueue_;					//推送数据失败队列
 				//stxxl::sequence<std::string, 4096> pushEventFailQueue_;				//推送事件失败队列
+#ifdef PUSHDIRECT
+				std::mutex pushLock_;
+#endif
 		};
 
 #ifdef __cplusplus

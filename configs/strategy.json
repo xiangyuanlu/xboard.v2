@@ -16,7 +16,7 @@
 			"topic": "value",
 			"queue": "strategy.value",
 			"type": "chan",
-			"capacity": 1000,
+			"capacity": 10000,
 			"processors": [
 			]
 		},

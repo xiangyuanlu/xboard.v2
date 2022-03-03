@@ -10,7 +10,11 @@ namespace xbrother {
 		//Process接口函数定义
 		typedef int (*INITPROCESSOR_FUNC)();
 		typedef int (*FREEPROCESSOR_FUNC)();
+#ifdef PUSHDIRECT
+		typedef int (*PROCESS_FUNC)(const SpotValue *, const std::vector<SpotValue> *, const IBroker *);
+#else
 		typedef int (*PROCESS_FUNC)(std::string &, const IBroker *);
+#endif
 
 		static const std::vector<std::string> ProcessFuncs = {"InitProcessor", "FreeProcessor", "Process"};
 
@@ -23,7 +27,11 @@ namespace xbrother {
 			public:
 				int InitProcessor();
 				int FreeProcessor();
+#ifdef PUSHDIRECT
+				int Process(const SpotValue *bv, const std::vector<SpotValue> *svs, const IBroker *broker);
+#else
 				int Process(std::string &data, const IBroker *broker);
+#endif
 
 			public:
 				void SetFunc(const std::string &func, void * handle);

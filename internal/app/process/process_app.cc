@@ -142,7 +142,19 @@ namespace xbrother {
 			return SUCCESS_X;
 		}
 
-		int ProcessApp::Publish(const std::string &topicName, std::string &data) {
+#ifdef PUSHDIRECT
+		int ProcessApp::Publish(const std::string &topicName, const SpotValue &bv, const std::vector<SpotValue> &svs) {
+#ifdef LIBGO
+			//向协程池投递任务
+			pool_->Post(processTask, nullptr);
+#else
+			//向线程池投递任务
+			pool_->enqueue(&ProcessApp::processFunc, this, topicName, bv, svs);
+#endif
+			return SUCCESS_X;
+		}
+#else
+		int ProcessApp::Publish(const std::string &topicName, const std::string &data) {
 #ifdef LIBGO
 			//向协程池投递任务
 			pool_->Post(processTask, nullptr);
@@ -150,9 +162,9 @@ namespace xbrother {
 			//向线程池投递任务
 			pool_->enqueue(&ProcessApp::processFunc, this, topicName, data);
 #endif
-
 			return SUCCESS_X;
 		}
+#endif
 
 		int ProcessApp::createProcessors() {
 			int ret = 0;
@@ -204,7 +216,8 @@ namespace xbrother {
 			return ret1;
 		}
 
-		int ProcessApp::processFunc(const std::string &topicName, std::string &data) {
+#ifdef PUSHDIRECT
+		int ProcessApp::processFunc(const std::string &topicName, const SpotValue &bv, const std::vector<SpotValue> &svs) {
 			//根据topic名查找对应的队列，如果没有则丢弃数据
 			std::vector<std::shared_ptr<IQueue>> queues;
 			queueMgr_->FindQueuesByTopic(topicName, queues);
@@ -233,13 +246,15 @@ namespace xbrother {
 				getProcessorNameByQueue(queue, processorNames);
 
 				//如果队列配置处理器，则将数据应用于各个处理器并写入队列
+				SpotValue *tmpBV = new SpotValue(bv);
+				std::vector<SpotValue> *tmpSVS = new std::vector<SpotValue>(svs);
 				if (!processorNames.empty()) {
 					//根据处理器名获取处理器并执行处理
 					getProcessorByName(processorNames, processors);
 					for (auto & processor : processors) {
 						//data在处理器可修改，最终输出所有处理器处理后的结果
 						//Process根据需要产生新数据，通过this转发到下游处理
-						ret = processor->Process(data, this);
+						ret = processor->Process(tmpBV, tmpSVS, this);
 						if (ret != SUCCESS_X) {
 							Error("process queue:{} failed:{}",
 									queueMgr_->GetQueueName(queue), getErrMsg(ret));
@@ -249,7 +264,67 @@ namespace xbrother {
 				}
 
 				//队列满，写入失败，数据丢弃
-				if (!queue->Push(data)) {
+				std::lock_guard<std::mutex> lock(pushLock_);
+				if (queue->FreeSize() < 2) {
+					Error("Push to queue:{} failed:{}",
+							queueMgr_->GetQueueName(queue), getErrMsg(QUEUE_FULL_ERROR));
+					return QUEUE_FULL_ERROR;
+				}
+				queue->Push((std::uintptr_t)tmpBV);
+				queue->Push((std::uintptr_t)tmpSVS);
+			}
+
+			return SUCCESS_X;
+		}
+#else
+		int ProcessApp::processFunc(const std::string &topicName, const std::string &data) {
+			//根据topic名查找对应的队列，如果没有则丢弃数据
+			std::vector<std::shared_ptr<IQueue>> queues;
+			queueMgr_->FindQueuesByTopic(topicName, queues);
+			if (queues.empty()) {
+				Error("cannot find queues by topic:{} failed:{}",
+						topicName, getErrMsg(QUEUE_NOT_EXIST));
+				return QUEUE_NOT_EXIST;
+			}
+
+			//判断队列是否满
+			for (auto & queue : queues) {
+				if (!queue || queue->IsFull()) {
+					Error("publish to queue:{} failed:{}",
+							queueMgr_->GetQueueName(queue), getErrMsg(QUEUE_FULL_ERROR));
+					return QUEUE_FULL_ERROR;
+				}
+			}
+
+			int ret = 0;
+			std::string tmpData;
+			std::vector<std::string> processorNames;
+			std::vector<std::shared_ptr<Processor>> processors;
+
+			//每个队列做数据处理并推送给下游
+			for (auto & queue : queues) {
+				//根据队列名获取处理器名
+				getProcessorNameByQueue(queue, processorNames);
+
+				//如果队列配置处理器，则将数据应用于各个处理器并写入队列
+				tmpData = data;
+				if (!processorNames.empty()) {
+					//根据处理器名获取处理器并执行处理
+					getProcessorByName(processorNames, processors);
+					for (auto & processor : processors) {
+						//data在处理器可修改，最终输出所有处理器处理后的结果
+						//Process根据需要产生新数据，通过this转发到下游处理
+						ret = processor->Process(tmpData, this);
+						if (ret != SUCCESS_X) {
+							Error("process queue:{} failed:{}",
+									queueMgr_->GetQueueName(queue), getErrMsg(ret));
+							return ret;
+						}
+					}
+				}
+
+				//队列满，写入失败，数据丢弃
+				if (!queue->Push(tmpData)) {
 					Error("Push to queue:{} failed:{}",
 							queueMgr_->GetQueueName(queue), getErrMsg(QUEUE_FULL_ERROR));
 					return QUEUE_FULL_ERROR;
@@ -258,6 +333,7 @@ namespace xbrother {
 
 			return SUCCESS_X;
 		}
+#endif
 
 		void ProcessApp::setProcessorByName(const std::string &name, const std::shared_ptr<Processor> &processor) {
 			//nameToProcessor_启动时加载，服务运行过程中不做修改，故不加锁

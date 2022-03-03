@@ -73,6 +73,9 @@ namespace xbrother {
 				ThreadPool * pool_;													//线程池
 				std::unordered_map<std::string, StrategyDesc> name2Desc_;			//策略名与策略描述映射
 				std::shared_mutex name2DescLock_;									//读写锁
+#ifdef PUSHDIRECT
+				std::mutex pushLock_;
+#endif
 		};
 
 	} // namespace xboard

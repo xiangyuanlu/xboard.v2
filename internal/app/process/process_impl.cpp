@@ -30,6 +30,15 @@ namespace xbrother {
 			return FreeProcessor_Handle_();
 		}
 
+#ifdef PUSHDIRECT
+		int Processor::Process(const SpotValue *bv, const std::vector<SpotValue> *svs, const IBroker *broker) {
+			if (!Process_Handle_) {
+				return NOT_EXIST_ERROR;
+			}
+
+			return Process_Handle_(bv, svs, broker);
+		}
+#else
 		int Processor::Process(std::string &data, const IBroker *broker) {
 			if (!Process_Handle_) {
 				return NOT_EXIST_ERROR;
@@ -37,6 +46,7 @@ namespace xbrother {
 
 			return Process_Handle_(data, broker);
 		}
+#endif
 
 		void Processor::SetFunc(const std::string &func, void * handle) {
 			if (func == "InitProcessor") {
