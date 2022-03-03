@@ -17,6 +17,12 @@ using namespace std;
 /******************************************************************************/
 // 初使化采集驱动，加载动态库时会调用一次
 SNMP_EXPORT int InitDrv(ISouthPlatform *pl) {
+  SpotValueManager::Instance().AddSpotChangedHandler(
+      [pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
+        if (pl != nullptr) {
+          pl->PushValue(brdVal, spots);
+        }
+      });
   BoardManager::Instance();
   AgentManager::Instance();
   shared_ptr<SnmpCommandBuilder> spot_command_builder = std::make_shared<SnmpCommandBuilder>();
@@ -71,7 +77,8 @@ SNMP_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<SpotVa
 
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
-SNMP_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
+SNMP_EXPORT int Control(const std::string &board_id, const std::string &spot_id,
+                        const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
   if (brd == nullptr) return -1;
@@ -102,7 +109,8 @@ SNMP_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
 /**************************************调试辅助接口********************************/
 SNMP_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &error_codes) { return 0; }
 
-SNMP_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) {
+SNMP_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params,
+                            std::string &result) {
   auto board = BoardManager::Instance().GetBoard(board_id);
   if (board != nullptr) {
     return -1;

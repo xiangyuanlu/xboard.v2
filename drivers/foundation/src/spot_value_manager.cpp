@@ -7,6 +7,9 @@ SpotValueManager::~SpotValueManager() {}
 
 int SpotValueManager::AddValue(const SpotValue& boardVal, const std::vector<SpotValue>& valList) {
   if (valList.size() < 1) return 0;
+  if (spotChangedHandler_ != nullptr) {
+    spotChangedHandler_(boardVal, valList);
+  }
   std::unique_lock<std::shared_mutex> lock(mtxValMap);
 
   for (auto& sv : valList) {
@@ -15,6 +18,8 @@ int SpotValueManager::AddValue(const SpotValue& boardVal, const std::vector<Spot
 
   return 0;
 }
+
+int SpotValueManager::AddSpotChangedHandler(SpotChangedHandler handler) { spotChangedHandler_ = handler; }
 int SpotValueManager::RemoveValue(const std::vector<std::string>& ids) {
   std::unique_lock<std::shared_mutex> lock(mtxValMap);
 

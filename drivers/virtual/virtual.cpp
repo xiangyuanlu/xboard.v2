@@ -17,6 +17,12 @@ using namespace std;
 /******************************************************************************/
 // 初使化采集驱动，加载动态库时会调用一次
 SANTAK_EXPORT int InitDrv(ISouthPlatform *pl) {
+  SpotValueManager::Instance().AddSpotChangedHandler(
+      [pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
+        if (pl != nullptr) {
+          pl->PushValue(brdVal, spots);
+        }
+      });
   BoardManager::Instance();
   AgentManager::Instance();
   shared_ptr<VirtualCommandBuilder> spot_command_builder = std::make_shared<VirtualCommandBuilder>();
