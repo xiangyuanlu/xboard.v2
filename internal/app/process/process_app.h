@@ -38,7 +38,11 @@ namespace xbrother {
 
 				int Subscribe(const QueueConf *conf, std::shared_ptr<IQueue> &queue) override;
 
+#ifdef PUSHDIRECT
+				int Publish(const std::string &topicName, const SpotValue &bv, const std::vector<SpotValue> &svs) override;
+#else
 				int Publish(const std::string &topicName, std::string &data) override;
+#endif
 
 			private:
 				//遍历每个处理器配置，创建并初始化处理器
@@ -48,7 +52,11 @@ namespace xbrother {
 				int destroyProcessors();
 
 				//做数据处理函数并往topic对应的队列推数据
+#ifdef PUSHDIRECT
+				int processFunc(const std::string &topicName, const SpotValue &bv, const std::vector<SpotValue> &svs);
+#else
 				int processFunc(const std::string &topicName, std::string &data);
+#endif
 
 				//根据处理器名设置processor
 				void setProcessorByName(const std::string &name, const std::shared_ptr<Processor> &processor);
@@ -79,6 +87,9 @@ namespace xbrother {
 				std::shared_mutex queueToProcessorNamesLock_;										//读写锁
 				//std::mutex nameToProcessorLock_;													//互斥锁
 				ThreadPool * pool_;																	//线程池
+#endif
+#ifdef PUSHDIRECT
+				std::mutex pushLock_;
 #endif
 		};
 

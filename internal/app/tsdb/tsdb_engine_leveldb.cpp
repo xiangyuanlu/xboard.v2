@@ -188,6 +188,8 @@ namespace xbrother {
 		}
 
 		int TsdbEngineLeveldb::Insert(const std::vector<SpotValue> &spotValues) {
+			if (spotValues.empty()) return SUCCESS_X;
+
 			//最新和最老的打开数据库
 			openDbAndDirsLock_.lock_shared();
 			auto frontOpenDbAndDir = openDbAndDirs_.front();
@@ -205,7 +207,6 @@ namespace xbrother {
 			std::string day;
 			std::vector<SpotValue> vec1, vec2, vec3;
 			for (auto & sv : spotValues) {
-				if (sv.resource_id.empty()) continue;
 				day = util::UnixTime2Str(sv.timestamp, "%Y%m%d");
 				if (day == backOpenDbAndDir.first) {
 					vec1.emplace_back(sv);

@@ -6,6 +6,8 @@
 
 #include "internal/pkg/config/queueconf.h"
 
+#include "pkg/boarddef/spot_value.h"
+
 namespace xbrother {
 
 	class IBroker {
@@ -16,7 +18,11 @@ namespace xbrother {
 
 			virtual int Subscribe(const QueueConf *conf, std::shared_ptr<IQueue> &queue) = 0;
 
+#ifdef PUSHDIRECT
+			virtual int Publish(const std::string &topicName, const SpotValue &bv, const std::vector<SpotValue> &svs) = 0;
+#else
 			virtual int Publish(const std::string &topicName, std::string &data) = 0;
+#endif
 	};
 
 } // namespace xbrother

@@ -22,18 +22,36 @@ namespace xbrother {
 
 				explicit ProcessQueueByChan(int capacity);
 
-				bool Push(std::string &data) override;
+#ifdef PUSHDIRECT
+				bool Push(const uintptr_t &data) override;
+
+				bool Pop(uintptr_t &data) override;
+#else
+				bool Push(const std::string &data) override;
 
 				bool Pop(std::string &data) override;
+#endif
 
 				bool IsFull() override;
 
+				size_t FreeSize() override;
+
+				size_t Size() override;
+
 			private:
 #ifdef LIBGO
+#ifdef PUSHDIRECT
+				std::shared_ptr<co_chan<uintptr_t>> chan_;
+#else
 				std::shared_ptr<co_chan<std::string>> chan_;		//ring队列
+#endif
 				co_mutex chanLock_;									//互斥锁
 #else
+#ifdef PUSHDIRECT
+				std::shared_ptr<std::list<uintptr_t>> chan_;
+#else
 				std::shared_ptr<std::list<std::string>> chan_;		//list队列
+#endif
 				std::shared_mutex chanLock_;						//互斥锁
 #endif
 				size_t size_;										//队列长度

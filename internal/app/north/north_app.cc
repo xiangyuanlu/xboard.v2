@@ -432,12 +432,19 @@ namespace xbrother {
 		}
 
 		void NorthApp::pushFunc(int threadNum) {
-			int size, ret = 0;
-			std::string data;
+			int ret = 0;
 			bool hasValue, hasEvent = false;
+			std::string data;
 			PushValueReq request;
+
+#ifdef PUSHDIRECT
+			uintptr_t bvPtr;
+			uintptr_t svsPtr;
+#else
+			int size = 0;
 			SpotValue boardInfo;
 			std::vector<SpotValue> spotValues;
+#endif
 
 			//北向代理变更少，主要是工程实施阶段增删改，所以读多写少
 			//采用COW技术，每个线程冗余一份北向代理列表，减少互斥锁影响
@@ -456,8 +463,26 @@ namespace xbrother {
 					Info("north push thread {} update all northors success", threadNum);
 				}
 
+#ifdef PUSHDIRECT
+				pushLock_.lock();
+				if (valueQueue_->Size() >= 2) {
+					valueQueue_->Pop(bvPtr);
+					valueQueue_->Pop(svsPtr);
+					hasValue = true;
+				} else {
+					bvPtr = svsPtr = 0;
+					hasValue = false;
+				}
+				pushLock_.unlock();
+
+				SpotValue *bv = (SpotValue*)bvPtr;
+				std::vector<SpotValue> *svs = (std::vector<SpotValue>*)svsPtr;
+#else
 				hasValue = valueQueue_->Pop(data);
-				if (northorSum && hasValue) {//如果测点队列有数据
+#endif
+
+				if (northorSum && hasValue) {
+#ifndef PUSHDIRECT
 					//解包队列数据，如果失败丢弃数据
 					if (!request.ParseFromString(data)) {
 						Error("ParseFromString failed");
@@ -471,28 +496,55 @@ namespace xbrother {
 					for (int i = 0; i < size; ++i) {
 						SpotValue_Proto2Agent(request.spots(i), &spotValues[i]);
 					}
+#endif
 
 					//给每个北向代理推送数据
 					for (int i = 0; i < northorSum; ++i) {
 						//如果失败队列有数据，优先失败队列
 						if (!pushValueFailQueue_.empty()) {
+#ifdef PUSHDIRECT
+							SpotValue_Agent2Proto(*bv, request.mutable_board());
+							for (auto & value : *svs) {
+								SpotValue_Agent2Proto(value, request.add_spots());
+							}
+							request.SerializeToString(&data);
 							pushValueFailQueue_.push_back(northNames[i] + "|" + data);
+#else
+							pushValueFailQueue_.push_back(northNames[i] + "|" + data);
+#endif
 							continue;
 						}
 
 						//失败队列没数据，直接推送给北向代理
+#ifdef PUSHDIRECT
+						ret = northors[i]->PushValue(*bv, *svs);
+#else
 						ret = northors[i]->PushValue(boardInfo, spotValues);
+#endif
 						if (ret != SUCCESS_X) {
 							Error("push value to northor:{} failed:{}", northNames[i], getErrMsg(ret));
 
 							//推送失败，如果配置断点续传则入失败队列，否则丢弃
 							if (northors[i]->IsBreakResume()) {
+#ifdef PUSHDIRECT
+								SpotValue_Agent2Proto(*bv, request.mutable_board());
+								for (auto & value : *svs) {
+									SpotValue_Agent2Proto(value, request.add_spots());
+								}
+								request.SerializeToString(&data);
 								pushValueFailQueue_.push_back(northNames[i] + "|" + data);
+#else
+								pushValueFailQueue_.push_back(northNames[i] + "|" + data);
+#endif
 							}
 						}
 					}
 				}
 
+#ifdef PUSHDIRECT
+				if (bv) delete bv;
+				if (svs) delete svs;
+#endif
 				//hasEvent = eventQueue_->Pop(data);
 				//if (hasEvent) {//如果事件队列有数据
 				//	std::lock_guard<std::mutex> lock(nameToNorthLock_);

@@ -221,16 +221,38 @@ namespace xbrother {
 
 		void StrategyScheduleSimple::dataTriggerFunc() {
 			int ret, size = 0;
-			std::string data;
 			bool hasValue = false;
-			PushValueReq request;
-			SpotValue spotValue;
 			std::vector<std::string> resources;
 			std::vector<std::string> strategyNames;
 
+#ifdef PUSHDIRECT
+			uintptr_t bvPtr;
+			uintptr_t svsPtr;
+#else
+			std::string data;
+			PushValueReq request;
+			SpotValue spotValue;
+#endif
+
 			Info("strategy data trigger thread started success");
 			while (dataTriggerThreadStatus_) {
+#ifdef PUSHDIRECT
+				pushLock_.lock();
+				if (valueQueue_->Size() >= 2) {
+					valueQueue_->Pop(bvPtr);
+					valueQueue_->Pop(svsPtr);
+					hasValue = true;
+				} else {
+					bvPtr = svsPtr = 0;
+					hasValue = false;
+				}
+				pushLock_.unlock();
+
+				SpotValue *bv = (SpotValue*)bvPtr;
+				std::vector<SpotValue> *svs = (std::vector<SpotValue>*)svsPtr;
+#else
 				hasValue = valueQueue_->Pop(data);
+#endif
 
 				//队列没数据则休眠
 				if (!hasValue) {
@@ -239,6 +261,16 @@ namespace xbrother {
 					continue;
 				}
 
+#ifdef PUSHDIRECT
+				size = svs->size();
+				resources.resize(size);
+				for (int i = 0; i < size; ++i) {
+					StrategySpotCache::GetInstance()->Set((*svs)[i]);
+					resources[i] = (*svs)[i].resource_id;
+				}
+				if (bv) delete bv;
+				if (svs )delete svs;
+#else
 				//解包队列数据
 				if (!request.ParseFromString(data)) {
 					Error("ParseFromString failed");
@@ -253,6 +285,7 @@ namespace xbrother {
 					StrategySpotCache::GetInstance()->Set(spotValue);
 					resources[i] = spotValue.resource_id;
 				}
+#endif
 
 				//如果开启数据触发策略，则找到满足条件的策略执行之
 				if (cfg_->triggerPolicy.dataTrigger.enable) {
@@ -277,6 +310,7 @@ namespace xbrother {
 
 		void StrategyScheduleSimple::timeTriggerFunc() {
 			int ret = 0;
+			time_t curTime = 0;
 			std::vector<std::string> strategyNames;
 
 			Info("strategy time trigger thread started success");
@@ -284,16 +318,17 @@ namespace xbrother {
 				//休眠时间触发周期（毫秒）
 				//Info("strategy time trigger thread go to sleep {}ms", cfg_->triggerPolicy.timeTrigger.cycle);
 				std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->triggerPolicy.timeTrigger.cycle));
+				curTime = time(nullptr);
 
 				//获取满足条件的策略列表
-				ret = StrategyInterpreteHelper::GetInstance()->GetInterpreter()->GetStrategyTriggerdByTime(time(nullptr), strategyNames);
+				ret = StrategyInterpreteHelper::GetInstance()->GetInterpreter()->GetStrategyTriggerdByTime(curTime, strategyNames);
 				if (ret != SUCCESS_X) {
 					Error("strategy interprete GetStrategyTriggerdByTime failed:{}", getErrMsg(ret));
 					continue;
 				}
 
 				//往线程池投递策略执行任务
-				int hms = util::OffsetTimeFromZero(time(nullptr));
+				int hms = util::OffsetTimeFromZero(curTime);
 				for (auto & name : strategyNames) {
 					pool_->enqueue( [&name, hms, this] { this->runStrategy(name, hms, false); } );
 				}

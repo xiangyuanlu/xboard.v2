@@ -68,6 +68,9 @@ namespace xbrother {
 				uint64_t startTimeStamp_;										//服务启动时间
 				std::unordered_map<std::string, uint32_t> res2Time_;			//测点最近一次存储时间
 				std::mutex res2TimeLock_;										//互斥锁
+#ifdef PUSHDIRECT
+				std::mutex pushLock_;
+#endif
 		};
 
 #ifdef __cplusplus
