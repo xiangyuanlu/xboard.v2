@@ -23,6 +23,8 @@ MODBUS_EXPORT int InitDrv(ISouthPlatform *pl) {
   shared_ptr<ModbusAgentBuilder> agent_builder = make_shared<ModbusAgentBuilder>();
   BoardManager::Instance().SetSpotsCommandsBuilder(spot_command_builder);
   AgentManager::Instance().SetAgentBuilder(agent_builder);
+
+  // SpotValueManager::Instance().
   return 0;
 }
 

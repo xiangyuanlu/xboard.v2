@@ -50,7 +50,14 @@ int IIOCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       }
     }
   }
-  if (valList.size() > 0) SpotValueManager::Instance().AddValue(valList);
+  if (valList.size() > 0) {
+    SpotValue brdVal;
+    brdVal.resource_id = board->board_info_->resource_id;
+    brdVal.status = board->status_.Value();
+    brdVal.value = "";
+    brdVal.timestamp = std::time(nullptr);
+    SpotValueManager::Instance().AddValue(brdVal, valList);
+  }
 
   if (cmdLog != nullptr) {
     board->AddDebugLog(cmdLog);

@@ -50,7 +50,17 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
 
     valList.emplace_back(spot->resource_id, valTxt, XbrotherStatus::Normal, std::time(nullptr));
   }
-  if (valList.size() > 0) SpotValueManager::Instance().AddValue(valList);
+  if (valList.size() > 0) {
+    auto brd = command.board_.lock();
+    if (brd != nullptr) {
+      SpotValue brdVal;
+      brdVal.resource_id = brd->board_info_->resource_id;
+      brdVal.value = "";
+      brdVal.status = brd->status_.Value();
+      brdVal.timestamp = std::time(nullptr);
+      SpotValueManager::Instance().AddValue(brdVal, valList);
+    }
+  }
 
   return 0;
 }

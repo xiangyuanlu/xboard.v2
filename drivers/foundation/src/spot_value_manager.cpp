@@ -5,7 +5,7 @@ SpotValueManager::SpotValueManager() {}
 
 SpotValueManager::~SpotValueManager() {}
 
-int SpotValueManager::AddValue(const std::vector<SpotValue>& valList) {
+int SpotValueManager::AddValue(const SpotValue& boardVal, const std::vector<SpotValue>& valList) {
   if (valList.size() < 1) return 0;
   std::unique_lock<std::shared_mutex> lock(mtxValMap);
 

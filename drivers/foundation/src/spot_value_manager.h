@@ -11,7 +11,7 @@
 #include "spot_value.h"
 class SpotValueManager {
  public:
-  int AddValue(const std::vector<SpotValue>& valList);
+  int AddValue(const SpotValue& boardVal, const std::vector<SpotValue>& valList);
   int RemoveValue(const std::vector<std::string>& ids);
 
   int GetValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values);

@@ -162,7 +162,9 @@ void SnmpAgent::StartTrap(std::string params) {
       auto ret = spot->spot_parser_->Parse(dummy_buf, 2, result);
       valList.emplace_back(spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
     }
-    if (valList.size() > 0) SpotValueManager::Instance().AddValue(valList);
+    if (valList.size() > 0) {
+      // SpotValueManager::Instance().AddValue(valList);
+    }
   }
 }
 
