@@ -1,0 +1,194 @@
+1 mosquitto编译，获取不到pthread库，目前手动修改了CMakeLists.txt给的绝对路径，需要修改
+2 自动调用protoc编译protobuf文件
+3 x86用mosquitto静态库报错：This feature is not supported  //mosquitto CMakeLists.txt未开启thread支持
+4 mosquitto x86上面编译通过 ARM编译提示找不到thread库
+5 debug编译找不到正确的protobuf.a库 release可以编译过
+
+
+//备注
+1 平台周期发送功能需要支持
+2 平台北向插件缺少获取测点信息接口
+3 吴孟：获取版本信息功能需要Ke平台重构之后提供，目前暂时不支持，先按照老的方式来
+4 平台北向插件接口PushResource未实现，数据结构待提供
+
+//20220302
+1 XOption  需要增加送机器IP的参数
+
+
+//温湿度设备
+{
+    "resource_id": "11_0_3",
+    "attributes": {
+        "board_id": [],
+        "board_options": [],
+        "board_template": [],
+        //"ci_type": "2",
+        "deleted": 0,
+        "device_info": "2.5.14",
+        "device_type": "2.5.14.1.1.1.2",
+        "event_rules": [],
+        "is_collect": 0,
+        "limit_interval": 1000,
+        //"name": "共济温湿度TH03",
+        "org_pid": "11",
+        "parent_id": "11",
+        "protocol": "protocol=modbusRTU;addr=1",
+        "read_spot_cnt": 2,
+        //"resource_id": "11_0_3",
+        "status_rule": "status_rule=1;param=5",
+        "template_page": {
+            "templateType": ""
+        },
+        "transfer": "transfer=TcpTransfer;ip=192.168.4.133;port=21001;timeout=5000",
+        "vendor_info": "1.1.1.2"
+    },
+    "version": 28427,
+    "deleted": 0
+}
+//湿度测点
+{
+    "resource_id": "11_0_3_1_2_0",
+    "attributes": {
+        "access": "r",
+        "ci_type": "3",
+        "compressor": "compressor=DefCompressor;type=value;param=0.5;interval=60",
+        "data_source": "0",
+        "event_rules": [],
+        "filter": "filter=DefFilter;max=9999999;min=-9999999;times=2",
+        "id": "2",
+        "map_ids": "1_2_0",
+        "mapper": "",
+        "name": "湿度",
+        "org_pid": "11_0_3",
+        "parent_id": "11_0_3",
+        "precision": "2",
+        "resource_id": "11_0_3_1_2_0",
+        "spot_type": "1",
+        "unit": "%RH",
+        "updated_at": "1645515760",
+        "value_type": "float"
+    },
+    "version": 28427,
+    "deleted": 0
+}
+
+//test
+
+[
+    {
+        "ifindex": 1,
+        "ifname": "lo",
+        "flags": [
+            "LOOPBACK",
+            "UP",
+            "LOWER_UP"
+        ],
+        "mtu": 65536,
+        "qdisc": "noqueue",
+        "operstate": "UNKNOWN",
+        "group": "default",
+        "txqlen": 1000,
+        "link_type": "loopback",
+        "address": "00:00:00:00:00:00",
+        "broadcast": "00:00:00:00:00:00",
+        "addr_info": [
+            {
+                "family": "inet",
+                "local": "127.0.0.1",
+                "prefixlen": 8,
+                "scope": "host",
+                "label": "lo",
+                "valid_life_time": 4294967295,
+                "preferred_life_time": 4294967295
+            },
+            {
+                "family": "inet6",
+                "local": "::1",
+                "prefixlen": 128,
+                "scope": "host",
+                "valid_life_time": 4294967295,
+                "preferred_life_time": 4294967295
+            }
+        ]
+    },
+    {
+        "ifindex": 2,
+        "ifname": "ens160",
+        "flags": [
+            "BROADCAST",
+            "MULTICAST",
+            "UP",
+            "LOWER_UP"
+        ],
+        "mtu": 1500,
+        "qdisc": "mq",
+        "operstate": "UP",
+        "group": "default",
+        "txqlen": 1000,
+        "link_type": "ether",
+        "address": "00:50:56:b9:75:32",
+        "broadcast": "ff:ff:ff:ff:ff:ff",
+        "altnames": [
+            "enp3s0"
+        ],
+        "addr_info": [
+            {
+                "family": "inet",
+                "local": "192.168.33.173",
+                "prefixlen": 24,
+                "broadcast": "192.168.33.255",
+                "scope": "global",
+                "noprefixroute": true,
+                "label": "ens160",
+                "valid_life_time": 4294967295,
+                "preferred_life_time": 4294967295
+            },
+            {
+                "family": "inet6",
+                "local": "fe80::c32f:b299:65db:fa92",
+                "prefixlen": 64,
+                "scope": "link",
+                "dadfailed": true,
+                "tentative": true,
+                "noprefixroute": true,
+                "valid_life_time": 4294967295,
+                "preferred_life_time": 4294967295
+            },
+            {
+                "family": "inet6",
+                "local": "fe80::bbbf:95b4:556c:b38d",
+                "prefixlen": 64,
+                "scope": "link",
+                "dadfailed": true,
+                "tentative": true,
+                "noprefixroute": true,
+                "valid_life_time": 4294967295,
+                "preferred_life_time": 4294967295
+            },
+            {
+                "family": "inet6",
+                "local": "fe80::171e:9f33:f4a7:906e",
+                "prefixlen": 64,
+                "scope": "link",
+                "dadfailed": true,
+                "tentative": true,
+                "noprefixroute": true,
+                "valid_life_time": 4294967295,
+                "preferred_life_time": 4294967295
+            }
+        ]
+    }
+]
+//code 
+                if (!it.contains("ifname")) {
+                    continue;
+                }
+                string name = it["ifname"];
+                if (name.compare(network_name) != 0) {
+                    continue;
+                }
+
+                if (!it.contains("addr_info") || !it["addr_info"].is_array() || it["addr_info"].size() == 0) {
+                    continue;
+                }
+                return it["addr_info"][0]["local"].get<string>();

@@ -1,0 +1,20 @@
+
+
+cmake_minimum_required(VERSION 3.16)
+
+add_compile_options(-fPIC)
+
+set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../cmake;${CMAKE_MODULE_PATH}")
+
+include(protobuf)
+include(XLib)
+
+project(northplugin)
+
+#nats库不能隐藏
+#set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+#set(CMAKE_C_VISIBILITY_PRESET hidden)
+
+add_subdirectory(mqtt)
+add_subdirectory(nats)
+
