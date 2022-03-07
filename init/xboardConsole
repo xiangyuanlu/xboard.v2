@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 export PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin:/usr/local/sbin
 
@@ -27,11 +27,16 @@ do_start()
 
 do_stop()
 {
-	if [[ "${ARCH}" = "arm*" ]]; then
+	if [ "${ARCH}" == "arm" ]; then
+		pid=`ps -ef | grep "${SVRNAME} -f ${SVRCONF} -e ${ENVCONF}" | grep -v "grep" | awk '{print $1}'`
+	elif [ "${ARCH}" == "armv5" ]; then
+		pid=`ps -ef | grep "${SVRNAME} -f ${SVRCONF} -e ${ENVCONF}" | grep -v "grep" | awk '{print $1}'`
+	elif [ "${ARCH}" == "armv7l" ]; then
 		pid=`ps -ef | grep "${SVRNAME} -f ${SVRCONF} -e ${ENVCONF}" | grep -v "grep" | awk '{print $1}'`
 	else
 		pid=`ps -ef | grep "${SVRNAME} -f ${SVRCONF} -e ${ENVCONF}" | grep -v "grep" | awk '{print $2}'`
 	fi
+
 	if [ -n $pid ]; then
 		kill -15 $pid
 	fi
