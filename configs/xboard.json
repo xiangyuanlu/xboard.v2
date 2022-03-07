@@ -1,6 +1,6 @@
 {
 	"logger": {
-		"dir": "@RUNPATH@/log",
+		"dir": "@LOGPATH@",
 		"run": "xboardRun.log",
 		"debug": "xboardDebug.log",
 		"count": 3,

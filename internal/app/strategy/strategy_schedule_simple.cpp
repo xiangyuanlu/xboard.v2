@@ -9,6 +9,9 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/time/x_format.h"
 
+#include "internal/pkg/env/env.h"
+#include "configs/config_json.h"
+
 using internal::pkg::proto::common::PushValueReq;
 
 namespace xbrother {
@@ -27,9 +30,8 @@ namespace xbrother {
 		int StrategyScheduleSimple::Init(const std::string &conf) {
 			int ret = 0;
 
-			//解析Simple配置文件
-			cfg_ = std::make_shared<SimpleScheduleConf>();
-			xpack::json::decode_file(conf, *cfg_);
+			//根据环境配置组合生成策略简易调度器配置
+			xbrother::EnvVar::GetInstance()->CombineConf<SimpleScheduleConf>(conf, schedule_simple_json, cfg_);
 
 			//创建并启动线程池，设置最大线程数
 			pool_ = new ThreadPool(cfg_->threadPool.maxThreadNumber);
@@ -298,7 +300,7 @@ namespace xbrother {
 					//往线程池投递策略执行任务
 					int hms = util::OffsetTimeFromZero(time(nullptr));
 					for (auto & name : strategyNames) {
-						pool_->enqueue( [&name, hms, this] { this->runStrategy(name, hms, false); } );
+						pool_->enqueue( [name, hms, this] { this->runStrategy(name, hms, false); } );
 					}
 				}
 			}
@@ -330,7 +332,7 @@ namespace xbrother {
 				//往线程池投递策略执行任务
 				int hms = util::OffsetTimeFromZero(curTime);
 				for (auto & name : strategyNames) {
-					pool_->enqueue( [&name, hms, this] { this->runStrategy(name, hms, false); } );
+					pool_->enqueue( [name, hms, this] { this->runStrategy(name, hms, false); } );
 				}
 			}
 			Info("strategy time trigger thread stopped success");

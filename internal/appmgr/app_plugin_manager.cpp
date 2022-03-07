@@ -1,6 +1,9 @@
 #include "internal/appmgr/app_plugin_manager.h"
 #include "internal/appmgr/app_plugin_so.h"
 
+#include "internal/pkg/env/env.h"
+#include "configs/config_json.h"
+
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
 
@@ -14,9 +17,8 @@ namespace xbrother {
 		}
 
 		int AppPluginManager::Init(const std::string &appsConfFile, const std::string &pluginPath) {
-			//解析APP配置文件
-			cfg_ = std::make_shared<AppsConf>();
-			xpack::json::decode_file(appsConfFile, *cfg_);
+			//根据环境配置组合生成app管理器配置
+			xbrother::EnvVar::GetInstance()->CombineConf<AppsConf>(appsConfFile, apps_json, cfg_);
 
 			//从APP配置文件构建APP名与配置索引映射
 			int index = 0;

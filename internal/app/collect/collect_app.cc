@@ -11,6 +11,9 @@
 #include "pkg/error/error_code.h"
 #include "pkg/cmdbapi/resource_helper.h"
 
+#include "internal/pkg/env/env.h"
+#include "configs/config_json.h"
+
 using internal::pkg::proto::collect::TestOpItem;
 using internal::pkg::proto::collect::DriverDebug;
 
@@ -46,8 +49,7 @@ namespace xbrother {
 				return PARAMS_ERROR;
 			}
 
-			//解析collect服务配置文件
-			cfg_ = std::make_shared<CollectConf>();
+			//根据环境配置组合生成collect服务配置
 			AppManager * appmgr = dynamic_cast<AppManager*>(context);
 			if (appmgr == nullptr) {
 				Error("dynamic_cast AppManager failed");
@@ -58,7 +60,7 @@ namespace xbrother {
 				Error("GetAppConfByName collect return null");
 				return PARAMS_ERROR;
 			}
-			xpack::json::decode_file(appConf->conf, *cfg_);
+			xbrother::EnvVar::GetInstance()->CombineConf<CollectConf>(appConf->conf, collect_json, cfg_);
 
 			//获取下游的处理器
 			auto app = appmgr->GetAppByName("process");

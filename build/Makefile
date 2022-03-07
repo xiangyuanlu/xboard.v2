@@ -5,9 +5,6 @@ MAINPATH := $(realpath $(CURPATH)/../)
 # 引用根目录定义
 include $(MAINPATH)/define.mk
 
-# 安装包部署位置，由命令行make RUNPATH=XXX来控制
-RUNPATH ?= $(CURPATH)
-
 #--------------------------构建总目标--------------------------#
 # 安装包目录结构
 DIRS = bin config platform third_party app driver northor processor metric protocol log dbs
@@ -26,7 +23,8 @@ bin: $(BINS)
 	@mkdir -p bin
 	@cp -f $(MAINPATH)/cmd/xboard/xboard.v2 bin
 	@cp -f $(MAINPATH)/init/xboardConsole bin
-	@sed -i 's#^MAINPATH=.*#MAINPATH=$(CURPATH)#' bin/xboardConsole 
+	@sed -i 's#^MAINPATH=.*#MAINPATH=$(CURPATH)#' bin/xboardConsole
+	@sed -i 's#^ARCH=.*#ARCH=$(ARCH)#' bin/xboardConsole
 	@chmod +x bin/*
 	@echo "create bin success"
 
@@ -41,13 +39,13 @@ config: $(CONFIGS)
 	@cp -f $(MAINPATH)/configs/* config
 	@sed -i 's#@TIMESTAMP@#1645438889#g' config/*
 	@sed -i 's#@.*VER@#0.0.1#g' config/*
-	@sed -i 's#@RUNPATH@#$(RUNPATH)#g' config/*
 	@echo "create config success"
 
 
 #--------------------------平台库构建目标--------------------------#
 # 平台库
 PLATFORMS = $(MAINPATH)/internal/appmgr/libappmgr.so \
+			$(MAINPATH)/internal/pkg/env/libenv_internal_pkg.so \
 			$(MAINPATH)/internal/pkg/proto/collect/libcollect_proto_internal_pkg.so \
 			$(MAINPATH)/internal/pkg/proto/common/libcommon_proto_internal_pkg.so \
 			$(MAINPATH)/internal/pkg/proto/north/libnorth_proto_internal_pkg.so \

@@ -34,8 +34,8 @@
 		"staticConf": {
 			"maxSearchTimeLength": 3,
 			"maxSearchPointCount": 50,
-			"persistenceDevice": "/dev/sda1",
-			"persistenceDir": "home/vagrant/cpp/xboard/build/dbs/tsdb"
+			"persistenceDevice": "@TFCARD@",
+			"persistenceDir": "@TSDBPATH@"
 		},
 		"dynamicConf": {
 			"spotTimeInterval": 300,

@@ -1,0 +1,17 @@
+{
+	"logger": {
+		"dir": "/home/vagrant/cpp/xboard/build/log",
+		"run": "xboardRun.log",
+		"debug": "xboardDebug.log",
+		"count": 3,
+		"size": 5,
+		"unit": "MB",
+		"level": "info",
+		"flushInterval": 1
+	},
+
+	"app_manager": {
+		"apps": "/home/vagrant/cpp/xboard/build/config/apps.json",
+		"plugin_path": "/home/vagrant/cpp/xboard/build/app"
+	}
+}

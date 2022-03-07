@@ -5,6 +5,9 @@
 
 #include "third_party/grpc/include/grpcpp/server_builder.h"
 
+#include "internal/pkg/env/env.h"
+#include "configs/config_json.h"
+
 using grpc::ServerBuilder;
 
 namespace xbrother {
@@ -29,8 +32,7 @@ namespace xbrother {
 				return PARAMS_ERROR;
 			}
 
-			//解析grpc服务配置文件
-			cfg_ = std::make_shared<GrpcConf>();
+			//根据环境配置组合生成grpc服务配置
 			appmgr = dynamic_cast<AppManager*>(context);
 			if (appmgr == nullptr) {
 				Error("dynamic_cast AppManager failed");
@@ -41,7 +43,7 @@ namespace xbrother {
 				Error("GetAppConfByName grpc return null");
 				return PARAMS_ERROR;
 			}
-			xpack::json::decode_file(appConf->conf, *cfg_);
+			xbrother::EnvVar::GetInstance()->CombineConf<GrpcConf>(appConf->conf, grpc_json, cfg_);
 
 			if (cfg_->ip.empty() || cfg_->port < 0) {
 				Error("grpc ip:{} port:{} params err", cfg_->ip, cfg_->port);

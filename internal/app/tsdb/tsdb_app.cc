@@ -14,6 +14,9 @@
 #include "pkg/util/os/mount.h"
 #include "pkg/util/time/x_format.h"
 
+#include "internal/pkg/env/env.h"
+#include "configs/config_json.h"
+
 using internal::pkg::proto::tsdb::ID2Values;
 using internal::pkg::proto::tsdb::SnapValue;
 using internal::pkg::proto::common::PushValueReq;
@@ -42,8 +45,8 @@ namespace xbrother {
 				return PARAMS_ERROR;
 			}
 
+			//根据环境配置组合生成TSDB服务配置
 			//解析TSDB服务配置文件
-			cfg_ = std::make_shared<TsdbConf>();
 			AppManager * appmgr = dynamic_cast<AppManager*>(context);
 			if (appmgr == nullptr) {
 				Error("dynamic_cast AppManager failed");
@@ -54,10 +57,11 @@ namespace xbrother {
 				Error("GetAppConfByName tsdb return null");
 				return PARAMS_ERROR;
 			}
-			xpack::json::decode_file(appConf->conf, *cfg_);
+			xbrother::EnvVar::GetInstance()->CombineConf<TsdbConf>(appConf->conf, tsdb_json, cfg_);
 
 			//判断是否插入TF卡，并获取挂载目录
-			if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice, mountPath_)) {
+			if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice, mountPath_)
+					|| mountPath_.empty()) {
 				Error("no TF card");
 				return NOT_EXIST_ERROR;
 			}

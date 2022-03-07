@@ -21,7 +21,7 @@ namespace xbrother {
 #ifdef PUSHDIRECT
 			virtual int Publish(const std::string &topicName, const SpotValue &bv, const std::vector<SpotValue> &svs) = 0;
 #else
-			virtual int Publish(const std::string &topicName, std::string &data) = 0;
+			virtual int Publish(const std::string &topicName, const std::string &data) = 0;
 #endif
 	};
 

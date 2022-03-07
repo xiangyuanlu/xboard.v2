@@ -27,6 +27,7 @@ STATICLIB_OBJS =
 DYNAMICLIB = libtsdb_app.so
 DYNAMICLIB_OBJS = $(OBJS)
 DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/appmgr -lappmgr \
+				  -L$(MAINPATH)/internal/pkg/env -lenv_internal_pkg \
 				  -L$(MAINPATH)/internal/pkg/proto/common -lcommon_proto_internal_pkg \
 				  -L$(MAINPATH)/internal/pkg/proto/tsdb -ltsdb_proto_internal_pkg \
 				  -L$(MAINPATH)/internal/pkg/util -lutil_internal_pkg \

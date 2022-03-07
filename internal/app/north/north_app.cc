@@ -9,6 +9,9 @@
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
 
+#include "internal/pkg/env/env.h"
+#include "configs/config_json.h"
+
 using internal::pkg::proto::north::XnorthOption;
 using internal::pkg::proto::common::PushValueReq;
 
@@ -36,8 +39,7 @@ namespace xbrother {
 				return PARAMS_ERROR;
 			}
 
-			//解析北向服务配置文件
-			cfg_ = std::make_shared<NorthConf>();
+			//根据环境配置组合生成north服务配置
 			AppManager * appmgr = dynamic_cast<AppManager*>(context);
 			if (appmgr == nullptr) {
 				Error("dynamic_cast AppManager failed");
@@ -48,7 +50,7 @@ namespace xbrother {
 				Error("GetAppConfByName north return null");
 				return PARAMS_ERROR;
 			}
-			xpack::json::decode_file(appConf->conf, *cfg_);
+			xbrother::EnvVar::GetInstance()->CombineConf<NorthConf>(appConf->conf, north_json, cfg_);
 
 			//获取上游的处理器
 			auto app = appmgr->GetAppByName("process");

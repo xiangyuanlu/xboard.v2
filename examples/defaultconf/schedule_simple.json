@@ -1,0 +1,25 @@
+{
+	"threadPool": {
+		"maxCoroutineCount": 1024,
+		"minThreadNumber": 1,
+		"maxThreadNumber": 1
+	},
+
+	"triggerPolicy": {
+		"dataTrigger": {
+			"enable": false
+		},
+		"eventTrigger": {
+			"enable": false
+		},
+		"timeTrigger": {
+			"enable": true,
+			"cycle": 1000
+		}
+	},
+
+	"interprete": {
+		"name": "C02",
+		"conf": "/home/vagrant/cpp/xboard/build/config/interprete_C02.json"
+	}
+}

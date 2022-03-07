@@ -27,6 +27,7 @@ STATICLIB_OBJS =
 DYNAMICLIB = libnorth_app.so
 DYNAMICLIB_OBJS = $(OBJS)
 DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/appmgr -lappmgr \
+				  -L$(MAINPATH)/internal/pkg/env -lenv_internal_pkg \
 				  -L$(MAINPATH)/internal/pkg/proto/north -lnorth_proto_internal_pkg \
 				  -L$(MAINPATH)/internal/pkg/util -lutil_internal_pkg \
 				  -L$(MAINPATH)/pkg/error -lerror_pkg \

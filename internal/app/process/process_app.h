@@ -41,7 +41,7 @@ namespace xbrother {
 #ifdef PUSHDIRECT
 				int Publish(const std::string &topicName, const SpotValue &bv, const std::vector<SpotValue> &svs) override;
 #else
-				int Publish(const std::string &topicName, std::string &data) override;
+				int Publish(const std::string &topicName, const std::string &data) override;
 #endif
 
 			private:
@@ -55,7 +55,7 @@ namespace xbrother {
 #ifdef PUSHDIRECT
 				int processFunc(const std::string &topicName, const SpotValue &bv, const std::vector<SpotValue> &svs);
 #else
-				int processFunc(const std::string &topicName, std::string &data);
+				int processFunc(const std::string &topicName, const std::string &data);
 #endif
 
 				//根据处理器名设置processor

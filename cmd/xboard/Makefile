@@ -18,6 +18,7 @@ EXCLUDEDIRS =
 BIN = xboard.v2
 BIN_OBJS = $(OBJS)
 BIN_LIBS = -L$(MAINPATH)/internal/appmgr -lappmgr \
+		   -L$(MAINPATH)/internal/pkg/env -lenv_internal_pkg \
 		   -L$(MAINPATH)/pkg/error -lerror_pkg \
 		   -L$(MAINPATH)/pkg/util/log -llog_pkg \
 		   -L$(MAINPATH)/pkg/util/strings -lstrings_pkg \

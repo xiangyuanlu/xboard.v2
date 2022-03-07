@@ -10,7 +10,7 @@ all:
 	mkdir -p build; \
 	cd build; \
 	cmake .. -DBUILD_DYNAMIC=ON -DCMAKE_BUILD_TYPE=RELEASE; \
-	make -j
+	make -j $(JOBS)
 endif
 
 clean:

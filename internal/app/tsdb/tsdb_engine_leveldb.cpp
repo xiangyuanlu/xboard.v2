@@ -16,6 +16,9 @@
 #include "third_party/leveldb/include/leveldb/cache.h"
 #include "third_party/leveldb/include/leveldb/filter_policy.h"
 
+#include "internal/pkg/env/env.h"
+#include "configs/config_json.h"
+
 namespace xbrother {
 	namespace xboard {
 
@@ -39,7 +42,8 @@ namespace xbrother {
 
 			//判断是否插入TF卡，并获取挂载目录
 			std::string mountPath;
-			if (!getMountDir(staticConf->persistenceDevice, mountPath)) {
+			if (!getMountDir(staticConf->persistenceDevice, mountPath)
+					|| mountPath.empty()) {
 				Error("no TF card");
 				return NOT_EXIST_ERROR;
 			}
@@ -56,26 +60,26 @@ namespace xbrother {
 			maxStorageTime_ = dynamicConf->maxPersistenceTime;
 			storageInterval_ = dynamicConf->spotTimeInterval;
 
-			//解析leveldb配置文件
-			std::shared_ptr<LevelDBConf> cfg_ = std::make_shared<LevelDBConf>();
-			xpack::json::decode_file(conf, *cfg_);
+			//根据环境配置组合生成agents配置
+			std::shared_ptr<LevelDBConf> cfg;
+			xbrother::EnvVar::GetInstance()->CombineConf<LevelDBConf>(conf, leveldb_json, cfg);
 
 			//初始化DB选项
 			dbOptions_.create_if_missing = true;
-			dbOptions_.write_buffer_size = cfg_->DbOption.write_buffer_size;
-			dbOptions_.max_open_files = cfg_->DbOption.max_open_files;
-			dbOptions_.block_cache = leveldb::NewLRUCache(cfg_->DbOption.block_cache_size);
-			dbOptions_.block_size = cfg_->DbOption.block_size;
-			dbOptions_.max_file_size = cfg_->DbOption.max_file_size;
-			dbOptions_.compression = cfg_->DbOption.compression ? leveldb::kSnappyCompression : leveldb::kNoCompression;
-			dbOptions_.filter_policy = leveldb::NewBloomFilterPolicy(cfg_->DbOption.bits_per_key);
+			dbOptions_.write_buffer_size = cfg->DbOption.write_buffer_size;
+			dbOptions_.max_open_files = cfg->DbOption.max_open_files;
+			dbOptions_.block_cache = leveldb::NewLRUCache(cfg->DbOption.block_cache_size);
+			dbOptions_.block_size = cfg->DbOption.block_size;
+			dbOptions_.max_file_size = cfg->DbOption.max_file_size;
+			dbOptions_.compression = cfg->DbOption.compression ? leveldb::kSnappyCompression : leveldb::kNoCompression;
+			dbOptions_.filter_policy = leveldb::NewBloomFilterPolicy(cfg->DbOption.bits_per_key);
 
 			//初始化读选项
-			readOptions_.verify_checksums = cfg_->ReadOption.verify_checksums;
-			readOptions_.fill_cache = cfg_->ReadOption.fill_cache;
+			readOptions_.verify_checksums = cfg->ReadOption.verify_checksums;
+			readOptions_.fill_cache = cfg->ReadOption.fill_cache;
 
 			//初始化写选项
-			writeOptions_.sync = cfg_->WriteOption.sync;
+			writeOptions_.sync = cfg->WriteOption.sync;
 
 			//打开数据库，一天一个实例
 			ret = openDbs(time(nullptr));

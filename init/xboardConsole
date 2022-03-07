@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 export PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin:/usr/local/sbin
 
@@ -12,6 +12,8 @@ SVRNAME="xboard.v2"
 MAINPATH=
 SVRBIN=${MAINPATH}/bin/${SVRNAME}
 SVRCONF=${MAINPATH}/config/xboard.json
+ENVCONF=${MAINPATH}/config/env.json
+ARCH="x86"
 
 export LD_LIBRARY_PATH=${MAINPATH}/platform:${MAINPATH}/third_party:${MAINPATH}/app
 
@@ -19,16 +21,20 @@ export STXXLCFG=${MAINPATH}/config/north_fail_queue.stxxl
 
 do_start()
 {
-	${SVRBIN} -f ${SVRCONF}
+	${SVRBIN} -f ${SVRCONF} -e ${ENVCONF}
 	echo "started ${SVRNAME} service"
 }
 
 do_stop()
 {
-	ps -ef | grep "${SVRNAME} -f ${SVRCONF}" | grep -v "grep" | awk '{print $2}' | while read pid
-	do
+	if [[ "${ARCH}" = "arm*" ]]; then
+		pid=`ps -ef | grep "${SVRNAME} -f ${SVRCONF} -e ${ENVCONF}" | grep -v "grep" | awk '{print $1}'`
+	else
+		pid=`ps -ef | grep "${SVRNAME} -f ${SVRCONF} -e ${ENVCONF}" | grep -v "grep" | awk '{print $2}'`
+	fi
+	if [ -n $pid ]; then
 		kill -15 $pid
-	done
+	fi
 	echo "stopped ${SVRNAME} service"
 }
 

@@ -1,2 +1,0 @@
-# file path,maximum capacity of the disk,access method
-disk=@RUNPATH@/dbs/queue/north_fail_queue,1G,syscall

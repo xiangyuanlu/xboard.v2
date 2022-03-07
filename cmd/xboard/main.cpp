@@ -13,6 +13,9 @@
 
 #include "third_party/cmdline/cmdline.h"
 
+#include "internal/pkg/env/env.h"
+#include "configs/config_json.h"
+
 //#include <gperftools/profiler.h>
 
 std::string logLevel;
@@ -22,6 +25,7 @@ int main(int argc, char *argv[]) {
 	//命令行参数，支持配置文件和版本号
 	cmdline::parser p;
 	p.add<std::string>("cfg", 'f', "config file path", false, "xboard.json");
+	p.add<std::string>("env", 'e', "env file path", false, "env.json");
 	p.add("version", 'v', "show version");
 	p.parse_check(argc, argv);
 	if (p.exist("version")) {
@@ -29,16 +33,12 @@ int main(int argc, char *argv[]) {
 		return 0;
 	}
 
-	//检查服务配置文件是否存在
-	std::string conffile = p.get<std::string>("cfg");
-	if (access(conffile.c_str(), F_OK) != 0) {
-		std::cout << conffile << " is not exist" << std::endl;
-		return -1;
-	}
+	//初始化环境配置
+	xbrother::EnvVar::GetInstance()->Init(p.get<std::string>("env"));
 
-	//解析服务配置文件
-	auto cfg = std::make_shared<xbrother::XBoardConf>();
-	xpack::json::decode_file(conffile, *cfg);
+	//根据环境配置组合生成xboard配置
+	std::shared_ptr<xbrother::XBoardConf> cfg;
+	xbrother::EnvVar::GetInstance()->CombineConf<xbrother::XBoardConf>(p.get<std::string>("cfg"), xboard_json, cfg);
 
 	//守护进程
 	if (daemon(1, 0)) {

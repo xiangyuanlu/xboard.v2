@@ -7,6 +7,9 @@
 
 #include "third_party/grpc/third_party/protobuf/src/google/protobuf/util/json_util.h"
 
+#include "internal/pkg/env/env.h"
+#include "configs/config_json.h"
+
 using google::protobuf::util::MessageToJsonString;
 using google::protobuf::util::JsonStringToMessage;
 using google::protobuf::stringpiece_internal::StringPiece;
@@ -26,9 +29,9 @@ namespace xbrother {
 		int NorthOptionDBSqlite::Init(const std::string &conf) {
 			int ret = 0;
 
-			//解析Sqlite配置文件
-			std::shared_ptr<SqliteConf> cfg = std::make_shared<SqliteConf>();
-			xpack::json::decode_file(conf, *cfg);
+			//根据环境配置组合生成agents配置
+			std::shared_ptr<SqliteConf> cfg;
+			xbrother::EnvVar::GetInstance()->CombineConf<SqliteConf>(conf, sqlite_json, cfg);
 
 			//打开数据库
 			ret = sqlite3_open(cfg->path.c_str(), &db_);

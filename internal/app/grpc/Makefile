@@ -36,6 +36,7 @@ ifeq ($(ENABLEGRPC), enable)
 					   -L$(MAINPATH)/internal/app/north -lnorth_app \
 					   -L$(MAINPATH)/internal/app/strategy -lstrategy_app \
 					   -L$(MAINPATH)/internal/app/tsdb -ltsdb_app \
+					   -L$(MAINPATH)/internal/pkg/env -lenv_internal_pkg \
 					   -L$(MAINPATH)/internal/pkg/proto/collect -lcollect_proto_internal_pkg \
 					   -L$(MAINPATH)/internal/pkg/proto/north -lnorth_proto_internal_pkg \
 					   -L$(MAINPATH)/internal/pkg/proto/strategy -lstrategy_proto_internal_pkg \

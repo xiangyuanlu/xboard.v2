@@ -5,6 +5,9 @@
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
 
+#include "internal/pkg/env/env.h"
+#include "configs/config_json.h"
+
 namespace xbrother {
 	namespace xboard {
 
@@ -19,9 +22,9 @@ namespace xbrother {
 		int TsdbConfDBSqlite::Init(const std::string &conf) {
 			int ret = 0;
 
-			//解析Sqlite配置文件
-			std::shared_ptr<SqliteConf> cfg = std::make_shared<SqliteConf>();
-			xpack::json::decode_file(conf, *cfg);
+			//根据环境配置组合生成agents配置
+			std::shared_ptr<SqliteConf> cfg;
+			xbrother::EnvVar::GetInstance()->CombineConf<SqliteConf>(conf, sqlite_json, cfg);
 
 			//打开数据库
 			ret = sqlite3_open(cfg->path.c_str(), &db_);

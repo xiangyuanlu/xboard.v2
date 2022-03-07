@@ -6,6 +6,9 @@
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
 
+#include "internal/pkg/env/env.h"
+#include "configs/config_json.h"
+
 //#include "internal/pkg/config/protocolconf.h"
 
 namespace xbrother {
@@ -18,9 +21,8 @@ namespace xbrother {
 		}
 
 		int NorthPluginManager::Init(const std::string &northsConfFile, const std::string &protocolPath, const std::string &pluginPath) {
-			//解析norths配置文件
-			cfg_ = std::make_shared<NorthorsConf>();
-			xpack::json::decode_file(northsConfFile, *cfg_);
+			//根据环境配置组合生成norths配置
+			xbrother::EnvVar::GetInstance()->CombineConf<NorthorsConf>(northsConfFile, norths_json, cfg_);
 
 			//从norths配置文件构建协议与北向代理名映射
 			int index = 0;

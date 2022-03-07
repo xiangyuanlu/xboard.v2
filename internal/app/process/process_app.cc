@@ -6,6 +6,9 @@
 
 #include "pkg/error/error_code.h"
 
+#include "internal/pkg/env/env.h"
+#include "configs/config_json.h"
+
 namespace xbrother {
 	namespace xboard {
 
@@ -31,8 +34,7 @@ namespace xbrother {
 				return PARAMS_ERROR;
 			}
 
-			//解析process服务配置文件
-			cfg_ = std::make_shared<ProcessConf>();
+			//根据环境配置组合生成process服务配置
 			AppManager * appmgr = dynamic_cast<AppManager*>(context);
 			if (appmgr == nullptr) {
 				Error("dynamic_cast AppManager failed");
@@ -43,7 +45,7 @@ namespace xbrother {
 				Error("GetAppConfByName process return null");
 				return PARAMS_ERROR;
 			}
-			xpack::json::decode_file(appConf->conf, *cfg_);
+			xbrother::EnvVar::GetInstance()->CombineConf<ProcessConf>(appConf->conf, process_json, cfg_);
 
 			//初始化处理器插件管理器
 			pluginMgr_ = std::make_shared<ProcessPluginManager>();

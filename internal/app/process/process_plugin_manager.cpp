@@ -4,6 +4,9 @@
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
 
+#include "internal/pkg/env/env.h"
+#include "configs/config_json.h"
+
 namespace xbrother {
 	namespace xboard {
 
@@ -14,9 +17,8 @@ namespace xbrother {
 		}
 
 		int ProcessPluginManager::Init(const std::string &processorsConfFile, const std::string &pluginPath) {
-			//解析处理器配置文件
-			cfg_ = std::make_shared<ProcessorsConf>();
-			xpack::json::decode_file(processorsConfFile, *cfg_);
+			//根据环境配置组合生成agents配置
+			xbrother::EnvVar::GetInstance()->CombineConf<ProcessorsConf>(processorsConfFile, processors_json, cfg_);
 
 			//从处理器配置文件构建处理器名与配置索引映射
 			int index = 0;

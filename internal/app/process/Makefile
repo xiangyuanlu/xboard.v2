@@ -27,6 +27,7 @@ STATICLIB_OBJS =
 DYNAMICLIB = libprocess_app.so
 DYNAMICLIB_OBJS = $(OBJS)
 DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/appmgr -lappmgr \
+				  -L$(MAINPATH)/internal/pkg/env -lenv_internal_pkg \
 				  -L$(MAINPATH)/pkg/error -lerror_pkg \
 				  -L$(MAINPATH)/pkg/util/log -llog_pkg
 

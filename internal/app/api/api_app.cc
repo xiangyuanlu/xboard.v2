@@ -20,6 +20,9 @@
 
 #include "third_party/grpc/third_party/protobuf/src/google/protobuf/util/json_util.h"
 
+#include "internal/pkg/env/env.h"
+#include "configs/config_json.h"
+
 using google::protobuf::Empty;
 using google::protobuf::util::MessageToJsonString;
 using google::protobuf::util::JsonStringToMessage;
@@ -83,8 +86,7 @@ namespace xbrother {
 				return PARAMS_ERROR;
 			}
 
-			//解析API服务配置文件
-			cfg_ = std::make_shared<ApiConf>();
+			//根据环境配置组合生成API服务配置
 			appmgr = dynamic_cast<AppManager*>(context);
 			if (appmgr == nullptr) {
 				Error("dynamic_cast AppManager failed");
@@ -95,7 +97,7 @@ namespace xbrother {
 				Error("GetAppConfByName api return null");
 				return PARAMS_ERROR;
 			}
-			xpack::json::decode_file(appConf->conf, *cfg_);
+			xbrother::EnvVar::GetInstance()->CombineConf<ApiConf>(appConf->conf, api_json, cfg_);
 
 			if (cfg_->ip.empty() || cfg_->port < 0) {
 				Error("api app ip:{} port:{} params err", cfg_->ip, cfg_->port);

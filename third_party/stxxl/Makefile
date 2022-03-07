@@ -9,7 +9,7 @@ all:
 	mkdir -p build/install; \
 	cd build; \
 	CC=$(CC) CXX=$(CXX) cmake .. -DCMAKE_C_FLAGS="-Os" -DCMAKE_CXX_FLAGS="-Os" -DCMAKE_C_FLAGS_RELEASE="-s" -DCMAKE_CXX_FLAGS_RELEASE="-s" -DCMAKE_INSTALL_PREFIX=$(CURPATH)/build/install -DBUILD_SHARED_LIBS=ON -DCMAKE_BUILD_TYPE=Release -DUSE_OPENMP=OFF; \
-	make -j && make install
+	make -j $(JOBS) && make install
 
 clean:
 	rm -rf build

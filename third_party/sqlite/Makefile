@@ -14,7 +14,7 @@ all:
 	mkdir -p build/install; \
 	cd build; \
 	CC=$(CC) CFLAGS="$(CFLAGS)" ../configure $(CONFIGUREARGS); \
-	make -j && make lib_install;
+	make -j $(JOBS) && make lib_install;
 	$(STRIP) build/install/lib/libsqlite3.so*
 
 clean:

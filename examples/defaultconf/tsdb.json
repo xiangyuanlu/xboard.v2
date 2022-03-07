@@ -1,0 +1,51 @@
+{
+	"threadPool": {
+		"maxCoroutineCount": 1024,
+		"minThreadNumber": 1,
+		"maxThreadNumber": 1
+	},
+
+	"confDB": {
+		"name": "sqlite",
+		"conf": "/home/vagrant/cpp/xboard/build/config/sqlite.json"
+	},
+
+	"subscribe": {
+		"valueQueue": {
+			"topic": "value",
+			"queue": "tsdb.value",
+			"type": "chan",
+			"capacity": 10000,
+			"processors": [
+			]
+		},
+		"eventQueue": {
+			"topic": "event",
+			"queue": "tsdb.event",
+			"type": "chan",
+			"capacity": 1000,
+			"processors": [
+			]
+		},
+		"sleepInterval": 1000
+	},
+
+	"storageDefault": {
+		"staticConf": {
+			"maxSearchTimeLength": 3,
+			"maxSearchPointCount": 50,
+			"persistenceDevice": "/dev/sda1",
+			"persistenceDir": "home/vagrant/cpp/xboard/build/dbs/tsdb"
+		},
+		"dynamicConf": {
+			"spotTimeInterval": 300,
+			"maxPersistenceTime": 30,
+			"storage": false
+		}
+	},
+
+	"tsdbEngine": {
+		"name": "leveldb",
+		"conf": "/home/vagrant/cpp/xboard/build/config/leveldb.json"
+	}
+}

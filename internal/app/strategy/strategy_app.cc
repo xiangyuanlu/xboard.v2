@@ -10,6 +10,9 @@
 #include "pkg/error/error_code.h"
 #include "pkg/boarddef/platform.h"
 
+#include "internal/pkg/env/env.h"
+#include "configs/config_json.h"
+
 using internal::pkg::proto::strategy::StrategyDesc;
 
 namespace xbrother {
@@ -34,8 +37,7 @@ namespace xbrother {
 				return PARAMS_ERROR;
 			}
 
-			//解析策略服务配置文件
-			cfg_ = std::make_shared<StrategyConf>();
+			//根据环境配置组合生成strategy服务配置
 			AppManager * appmgr = dynamic_cast<AppManager*>(context);
 			if (appmgr == nullptr) {
 				Error("dynamic_cast AppManager failed");
@@ -46,7 +48,7 @@ namespace xbrother {
 				Error("GetAppConfByName strategy return null");
 				return PARAMS_ERROR;
 			}
-			xpack::json::decode_file(appConf->conf, *cfg_);
+			xbrother::EnvVar::GetInstance()->CombineConf<StrategyConf>(appConf->conf, strategy_json, cfg_);
 
 			//获取上游的处理器
 			auto app = appmgr->GetAppByName("process");

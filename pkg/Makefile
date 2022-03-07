@@ -12,7 +12,7 @@ INC = -I$(MAINPATH)
 
 # 优先编译和排除子目录，优先编译子目录会优先编译，排除子目录不编译
 PRICOMPILEDIRS = util
-EXCLUDEDIRS = misc
+EXCLUDEDIRS = 
 
 # 二进制目标结果及依赖
 BIN = 

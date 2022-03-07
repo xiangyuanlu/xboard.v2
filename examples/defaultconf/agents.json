@@ -1,0 +1,110 @@
+{
+	"agents": [
+		{
+			"name": "ModbusAgent",
+			"desc": "modbus协议采集代理组件",
+			"plugin": "libmodbus_driver.so",
+			"version": "0.0.1",
+			"updated_at": 1646480106,
+			"protocols": [
+				"modbusRTU",
+				"modbusRTU_HALF",
+				"modbusRTU_PDU",
+				"modbusTCP",
+				"modbusASCII"
+			],
+			"path": "local"
+		},
+		{
+			"name": "LecsAgent",
+			"desc": "lecs协议采集代理组件",
+			"plugin": "liblecs_driver.so",
+			"version": "0.0.1",
+			"updated_at": 1646480106,
+			"protocols": [
+				"lecs",
+				"lecsExtend"
+			],
+			"path": "local"
+		},
+		{
+			"name": "SantakAgent",
+			"desc": "santak协议采集代理组件",
+			"plugin": "libsantak_driver.so",
+			"version": "0.0.1",
+			"updated_at": 1646480106,
+			"protocols": [
+				"santak"
+			],
+			"path": "local"
+		},
+		{
+			"name": "SnmpAgent",
+			"desc": "snmp协议采集代理组件",
+			"plugin": "libsnmp_driver.so",
+			"version": "0.0.1",
+			"updated_at": 1646480106,
+			"protocols": [
+				"snmp"
+			],
+			"path": "local"
+		},
+		{
+			"name": "DigitalAgent",
+			"desc": "共济板载IO采集代理组件",
+			"plugin": "libdigital_driver.so",
+			"version": "0.0.1",
+			"updated_at": 1646480106,
+			"protocols": [
+				"rainbowC02",
+				"rainbowC",
+				"rainbowB"
+			],
+			"path": "local"
+		},
+		{
+			"name": "VirtualAgent",
+			"desc": "共济虚拟设备采集代理组件",
+			"plugin": "libvirtual_driver.so",
+			"version": "0.0.1",
+			"updated_at": 1646480106,
+			"protocols": [
+				"virtual"
+			],
+			"path": "local"
+		},
+		{
+			"name": "AssetAgent",
+			"desc": "共济资产条V4.8驱动采集代理组件",
+			"plugin": "libasset_driver.so",
+			"version": "0.0.1",
+			"updated_at": 1646480106,
+			"protocols": [
+				"asset"
+			],
+			"path": "local"
+		},
+		{
+			"name": "CommonAgent",
+			"desc": "通用协议代理组件",
+			"plugin": "libcommon_driver.so",
+			"version": "0.0.1",
+			"updated_at": 1646480106,
+			"protocols": [
+				"common"
+			],
+			"path": "local"
+		},
+		{
+			"name": "TestAgent",
+			"desc": "测试采集代理组件",
+			"plugin": "libtest_driver.so",
+			"version": "0.0.1",
+			"updated_at": 1646480106,
+			"protocols": [
+				"test"
+			],
+			"path": "local"
+		}
+	]
+}

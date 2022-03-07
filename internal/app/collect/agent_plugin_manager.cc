@@ -8,6 +8,9 @@
 
 #include "internal/pkg/config/protocolconf.h"
 
+#include "internal/pkg/env/env.h"
+#include "configs/config_json.h"
+
 namespace xbrother {
 	namespace xboard {
 
@@ -18,9 +21,8 @@ namespace xbrother {
 		}
 
 		int AgentPluginManager::Init(const std::string &agentsConfFile, const std::string &protocolPath, const std::string &pluginPath) {
-			//解析agents配置文件
-			cfg_ = std::make_shared<AgentsConf>();
-			xpack::json::decode_file(agentsConfFile, *cfg_);
+			//根据环境配置组合生成agents配置
+			xbrother::EnvVar::GetInstance()->CombineConf<AgentsConf>(agentsConfFile, agents_json, cfg_);
 
 			//从agents配置文件构建协议与采集代理名映射
 			int index = 0;
