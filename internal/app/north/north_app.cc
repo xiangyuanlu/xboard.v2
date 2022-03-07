@@ -4,16 +4,12 @@
 
 #include "internal/appmgr/app_manager.h"
 #include "internal/pkg/util/valuetrans.h"
-#include "internal/pkg/proto/common/common.pb.h"
 
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
 
 #include "internal/pkg/env/env.h"
 #include "configs/config_json.h"
-
-using internal::pkg::proto::north::XnorthOption;
-using internal::pkg::proto::common::PushValueReq;
 
 namespace xbrother {
 	namespace xboard {
@@ -22,7 +18,9 @@ namespace xbrother {
 
 		NorthApp::NorthApp() :
 			isStarted(false),
-			collectApp_(nullptr) {
+			processApp_(nullptr),
+			collectApp_(nullptr),
+			valueQueueCount_(0) {
 		}
 
 		NorthApp::~NorthApp() {
@@ -58,23 +56,11 @@ namespace xbrother {
 				Error("GetAppByName process failed:{}", getErrMsg(APP_START_ERROR));
 				return APP_START_ERROR;
 			}
-			IBroker * processApp_ = dynamic_cast<IBroker*>(app.get());
+			processApp_ = dynamic_cast<IBroker*>(app.get());
 			if (processApp_ == nullptr) {
 				Error("dynamic_cast IBroker failed:{}", getErrMsg(APP_START_ERROR));
 				return APP_START_ERROR;
 			}
-
-			//订阅上游处理器的测点和事件队列
-			ret = processApp_->Subscribe(&cfg_->subscribe.valueQueue, valueQueue_);
-			if (ret != SUCCESS_X) {
-				Error("Subscribe queue:{} failed:{}", cfg_->subscribe.valueQueue.queue, getErrMsg(ret));
-				return ret;
-			}
-			//ret = processApp_->Subscribe(cfg_->subscribe.eventQueue, eventQueue_);
-			//if (ret != SUCCESS_X) {
-			//	Error("Subscribe queue:{} failed:{}", cfg_->subscribe.eventQueue.queue, getErrMsg(ret));
-			//	return ret;
-			//}
 
 			//获取上游的采集业务
 			app = appmgr->GetAppByName("collect");
@@ -119,17 +105,6 @@ namespace xbrother {
 					return ret;
 				}
 
-				//启动数据推送线程池
-				northPushThreadPoolStatus_ = true;
-				northPushThreadPool_.reserve(cfg_->threadPool.maxThreadNumber);
-				for (int i = 0; i < cfg_->threadPool.maxThreadNumber; ++i) {
-					northPushThreadPool_.emplace_back(&NorthApp::pushFunc, this, i);
-				}
-
-				//启动推送失败重试线程
-				pushFailRetryThreadStatus_ = true;
-				pushFailRetryThread_ = std::thread(&NorthApp::pushRetryFunc, this);
-
 				Info("north app started success");
 				isStarted = true;
 			}
@@ -139,16 +114,6 @@ namespace xbrother {
 
 		int NorthApp::Stop() {
 			if (isStarted) {
-				//释放推送失败重试线程
-				pushFailRetryThreadStatus_ = false;
-				pushFailRetryThread_.join();
-
-				//释放数据推送线程
-				northPushThreadPoolStatus_ = false;
-				for (auto & t : northPushThreadPool_) {
-					t.join();
-				}
-
 				//释放掉所有的北向代理
 				int ret = destroyNorths();
 				if (ret != SUCCESS_X) {
@@ -169,6 +134,63 @@ namespace xbrother {
 
 		std::string NorthApp::GetVersion() {
 			return "0.0.1";
+		}
+
+		int NorthApp::SubscribeValue(std::shared_ptr<IQueue> &queue) {
+			//队列名north.value.XX，其中XX为自增数字
+			QueueConf conf = cfg_->subscribe.valueQueue;
+			conf.queue = conf.queue + "." + std::to_string(++valueQueueCount_);
+
+			//订阅上游处理器的测点队列
+			int ret = processApp_->Subscribe(&conf, queue);
+			if (ret != SUCCESS_X) {
+				Error("Subscribe queue:{} failed:{}", conf.queue, getErrMsg(ret));
+			}
+
+			return ret;
+		}
+
+		int NorthApp::GetSnapValue(const ResourceIDs* request, PullValueResp* response) {
+			//构造参数
+			int size = request->resource_id_size();
+			std::vector<std::string> ids(size);
+			for (int i = 0; i < size; ++i) {
+				ids[i] = request->resource_id(i);
+			}
+
+			//调用接口
+			std::vector<SpotValue> svs;
+			int ret = GetSnapValue(ids, svs);
+			if (ret != SUCCESS_X) {
+				Error("GetSnapValue failed:{}", getErrMsg(ret));
+				return ret;
+			}
+
+			//构造返回结果
+			for (auto & value : svs) {
+				SpotValue_Agent2Proto(value, response->add_spots());
+			}
+
+			return SUCCESS_X;
+		}
+
+		int NorthApp::GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
+			return collectApp_->PullValue(ids, values);
+		}
+
+		int NorthApp::Control(const PostControlReq* request, Empty* response) {
+			//调用接口
+			int ret = Control(request->resource_id(), request->value());
+			if (ret != SUCCESS_X) {
+				Error("Control failed:{}", getErrMsg(ret));
+				return ret;
+			}
+
+			return SUCCESS_X;
+		}
+
+		int NorthApp::Control(const std::string &spot_id, const std::string &value) {
+			return collectApp_->Control(spot_id, value);
 		}
 
 		int NorthApp::GetXnorthList(const Empty* request, XnorthConfigList* response) {
@@ -222,73 +244,103 @@ namespace xbrother {
 				}
 				Info("init northor name:{} success", conf->name);
 
-				//管理北向代理，通知推送线程更新北向代理列表
+				//管理北向代理
 				setNorthByName(conf->name, northor);
-				setNorthUpdateFlag(true);
 			}
 
 			//北向代理添加代理选项并自动启动推送
-			ret = northor->AddOption(request->payload());
+			ret = northor->UpdateOption(request->payload());
 			if (ret != SUCCESS_X) {
-				Error("add northor option id:{} failed:{}", request->id(), getErrMsg(ret));
+				Error("update north option id:{} of northor:{} failed:{}",
+						request->id(), conf->name, getErrMsg(ret));
 				return ret;
 			}
-			Info("add northor option id:{} success", request->id());
+			Info("update north option id:{} of northor:{} success",
+					request->id(), conf->name);
 
 			//存储代理选项
 			ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(request->id(), request->payload());
 			if (ret != SUCCESS_X) {
-				Error("store northor option id:{} failed:{}", request->id(), getErrMsg(ret));
+				Error("update north option id:{} to optionDB failed:{}", request->id(), getErrMsg(ret));
 				return ret;
 			}
-			Info("store northor option id:{} success", request->id());
+			Info("update north option id:{} to optionDB success", request->id());
 
 			//返回结果
 			response->New()->CopyFrom(*request);
 			return SUCCESS_X;
 		}
 
-		int NorthApp::GetValue(const ResourceIDs* request, PullValueResp* response) {
-			//构造参数
-			int size = request->resource_id_size();
-			std::vector<std::string> ids(size);
-			for (int i = 0; i < size; ++i) {
-				ids[i] = request->resource_id(i);
+		int NorthApp::DelXnorth(const XnorthOption* request, Empty* response) {
+			//根据协议类型找到北向代理配置
+			int ret = 0;
+			NorthorConf * conf = pluginMgr_->GetNorthorConfByProtocolName(request->protocol());
+			if (conf == nullptr) {
+				Error("GetNorthorConfByProtocolName protocol:{} failed:{}",
+						request->protocol(), getErrMsg(ret));
+				return PARAMS_ERROR;
 			}
 
-			//调用接口
-			std::vector<SpotValue> svs;
-			int ret = GetValue(ids, svs);
-			if (ret != SUCCESS_X) {
-				Error("GetValue failed:{}", getErrMsg(ret));
-				return ret;
-			}
+			std::shared_ptr<Northor> northor = findNorthByName(conf->name);
+			if (northor) {
+				//北向代理删除代理选项并停止推送
+				ret = northor->DeleteOption(*request);
+				if (ret != SUCCESS_X) {
+					Error("delete north option id:{} of northor:{} failed:{}",
+							request->id(), conf->name, getErrMsg(ret));
+					return ret;
+				}
+				Info("delete north option id:{} of northor:{} success",
+						request->id(), conf->name);
 
-			//构造返回结果
-			for (auto & value : svs) {
-				SpotValue_Agent2Proto(value, response->add_spots());
-			}
-
-			return SUCCESS_X;
-		}
-
-		int NorthApp::GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
-			return collectApp_->PullValue(ids, values);
-		}
-
-		int NorthApp::Control(const PostControlReq* request, Empty* response) {
-			//调用接口
-			int ret = Control(request->resource_id(), request->value());
-			if (ret != SUCCESS_X) {
-				Error("Control failed:{}", getErrMsg(ret));
-				return ret;
+				//清理代理选项
+				ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->DeleteOption(request->id());
+				if (ret != SUCCESS_X) {
+					Error("delete north option id:{} from optionDB failed:{}", request->id(), getErrMsg(ret));
+					return ret;
+				}
+				Info("delete north option id:{} from optionDB success", request->id());
 			}
 
 			return SUCCESS_X;
 		}
 
-		int NorthApp::Control(const std::string &spot_id, const std::string &value) {
-			return collectApp_->Control(spot_id, value);
+		int NorthApp::PostXnorthStatus(const PostXnorthStatusReq* request, Empty* response) {
+			//根据协议类型找到北向代理配置
+			int ret = 0;
+			NorthorConf * conf = pluginMgr_->GetNorthorConfByProtocolName(request->payload().protocol());
+			if (conf == nullptr) {
+				Error("GetNorthorConfByProtocolName protocol:{} failed:{}",
+						request->payload().protocol(), getErrMsg(ret));
+				return PARAMS_ERROR;
+			}
+
+			std::shared_ptr<Northor> northor = findNorthByName(conf->name);
+			if (northor) {
+				if (request->enable()) {
+					//启用北向连接
+					ret = northor->StartOption(request->payload());
+					if (ret != SUCCESS_X) {
+						Error("start north option id:{} of northor:{} failed:{}",
+								request->payload().id(), conf->name, getErrMsg(ret));
+						return ret;
+					}
+					Info("start north option id:{} of northor:{} success",
+							request->payload().id(), conf->name);
+				} else {
+					//暂停北向连接
+					ret = northor->StopOption(request->payload());
+					if (ret != SUCCESS_X) {
+						Error("stop north option id:{} of northor:{} failed:{}",
+								request->payload().id(), conf->name, getErrMsg(ret));
+						return ret;
+					}
+					Info("stop north option id:{} of northor:{} success",
+							request->payload().id(), conf->name);
+				}
+			}
+
+			return SUCCESS_X;
 		}
 
 		int NorthApp::createNorths() {
@@ -334,16 +386,16 @@ namespace xbrother {
 				setNorthByName(conf->name, northor);
 
 				//北向代理添加代理选项并自动启动推送
-				ret = northor->AddOption(it.second);
+				ret = northor->UpdateOption(it.second);
 				if (ret != SUCCESS_X) {
-					Error("add northor option id:{} failed:{}", it.first, getErrMsg(ret));
+					Error("add north option id:{} of northor:{} failed:{}",
+							it.first, conf->name, getErrMsg(ret));
 					return ret;
 				}
-				Info("add northor option id:{} success", it.first);
+				Info("add north option id:{} of northor:{} success",
+						it.first, conf->name);
 			}
 
-			//通知推送线程更新北向代理列表
-			setNorthUpdateFlag(true);
 			return SUCCESS_X;
 		}
 
@@ -355,9 +407,9 @@ namespace xbrother {
 				ret2 = nn.second->FreeNorth(); //释放掉北向代理
 				if (ret2 != SUCCESS_X) {
 					ret1 = ret2;
-					Error("free northor northName:{} failed:{}", nn.first, getErrMsg(ret2));
+					Error("free northor:{} failed:{}", nn.first, getErrMsg(ret2));
 				} else {
-					Info("free northor northName:{} success", nn.first);
+					Info("free northor:{} success", nn.first);
 				}
 			}
 
@@ -405,221 +457,6 @@ namespace xbrother {
 			nameToNorthLock_.lock();
 			nameToNorth_[northName] = northor;
 			nameToNorthLock_.unlock();
-		}
-
-		void NorthApp::getAllNorth(std::vector<std::string> &northNames, std::vector<std::shared_ptr<Northor>> &northors) {
-			int i = 0;
-			nameToNorthLock_.lock_shared();
-			northNames.resize(nameToNorth_.size());
-			northors.resize(nameToNorth_.size());
-			for (auto & nn : nameToNorth_) {
-				northNames[i] = nn.first;
-				northors[i++] = nn.second;
-			}
-			nameToNorthLock_.unlock_shared();
-		}
-
-		void NorthApp::setNorthUpdateFlag(bool flag) {
-			//atomic<T>禁止拷贝构造函数和拷贝赋值函数，只能用deque，参考链接如下：
-			//https://stackoverflow.com/questions/13193484/how-to-declare-a-vector-of-atomic-in-c
-			if (northUpdateFlag_.empty()) {
-				for (int i = 0; i < cfg_->threadPool.maxThreadNumber; ++i) {
-					northUpdateFlag_.emplace_back(flag);
-				}
-			} else {
-				for (int i = 0; i < cfg_->threadPool.maxThreadNumber; ++i) {
-					northUpdateFlag_[i] = flag;
-				}
-			}
-		}
-
-		void NorthApp::pushFunc(int threadNum) {
-			int ret = 0;
-			bool hasValue, hasEvent = false;
-			std::string data;
-			PushValueReq request;
-
-#ifdef PUSHDIRECT
-			uintptr_t bvPtr;
-			uintptr_t svsPtr;
-#else
-			int size = 0;
-			SpotValue boardInfo;
-			std::vector<SpotValue> spotValues;
-#endif
-
-			//北向代理变更少，主要是工程实施阶段增删改，所以读多写少
-			//采用COW技术，每个线程冗余一份北向代理列表，减少互斥锁影响
-			int northorSum = 0;
-			std::vector<std::string> northNames;
-			std::vector<std::shared_ptr<Northor>> northors;
-
-			Info("north push thread {} started success", threadNum);
-			while (northPushThreadPoolStatus_) {
-				//有北向代理增删，更新内存中北向代理列表
-				//务必保证nameToNorth_维护的北向代理与实际情况一致
-				if (northUpdateFlag_[threadNum]) {
-					getAllNorth(northNames, northors);
-					northorSum = northNames.size();
-					northUpdateFlag_[threadNum] = false;
-					Info("north push thread {} update all northors success", threadNum);
-				}
-
-#ifdef PUSHDIRECT
-				pushLock_.lock();
-				if (valueQueue_->Size() >= 2) {
-					valueQueue_->Pop(bvPtr);
-					valueQueue_->Pop(svsPtr);
-					hasValue = true;
-				} else {
-					bvPtr = svsPtr = 0;
-					hasValue = false;
-				}
-				pushLock_.unlock();
-
-				SpotValue *bv = (SpotValue*)bvPtr;
-				std::vector<SpotValue> *svs = (std::vector<SpotValue>*)svsPtr;
-#else
-				hasValue = valueQueue_->Pop(data);
-#endif
-
-				if (northorSum && hasValue) {
-#ifndef PUSHDIRECT
-					//解包队列数据，如果失败丢弃数据
-					if (!request.ParseFromString(data)) {
-						Error("ParseFromString failed");
-						continue;
-					}
-
-					//转成内部结构
-					SpotValue_Proto2Agent(request.board(), &boardInfo);
-					size = request.spots_size();
-					spotValues.resize(size);
-					for (int i = 0; i < size; ++i) {
-						SpotValue_Proto2Agent(request.spots(i), &spotValues[i]);
-					}
-#endif
-
-					//给每个北向代理推送数据
-					for (int i = 0; i < northorSum; ++i) {
-						//如果失败队列有数据，优先失败队列
-						if (!pushValueFailQueue_.empty()) {
-#ifdef PUSHDIRECT
-							SpotValue_Agent2Proto(*bv, request.mutable_board());
-							for (auto & value : *svs) {
-								SpotValue_Agent2Proto(value, request.add_spots());
-							}
-							request.SerializeToString(&data);
-							pushValueFailQueue_.push_back(northNames[i] + "|" + data);
-#else
-							pushValueFailQueue_.push_back(northNames[i] + "|" + data);
-#endif
-							continue;
-						}
-
-						//失败队列没数据，直接推送给北向代理
-#ifdef PUSHDIRECT
-						ret = northors[i]->PushValue(*bv, *svs);
-#else
-						ret = northors[i]->PushValue(boardInfo, spotValues);
-#endif
-						if (ret != SUCCESS_X) {
-							Error("push value to northor:{} failed:{}", northNames[i], getErrMsg(ret));
-
-							//推送失败，如果配置断点续传则入失败队列，否则丢弃
-							if (northors[i]->IsBreakResume()) {
-#ifdef PUSHDIRECT
-								SpotValue_Agent2Proto(*bv, request.mutable_board());
-								for (auto & value : *svs) {
-									SpotValue_Agent2Proto(value, request.add_spots());
-								}
-								request.SerializeToString(&data);
-								pushValueFailQueue_.push_back(northNames[i] + "|" + data);
-#else
-								pushValueFailQueue_.push_back(northNames[i] + "|" + data);
-#endif
-							}
-						}
-					}
-				}
-
-#ifdef PUSHDIRECT
-				if (bv) delete bv;
-				if (svs) delete svs;
-#endif
-				//hasEvent = eventQueue_->Pop(data);
-				//if (hasEvent) {//如果事件队列有数据
-				//	std::lock_guard<std::mutex> lock(nameToNorthLock_);
-				//	for (auto & nn : nameToNorth_) {
-				//	}
-				//}
-
-				if (!hasValue && !hasEvent) {//队列没数据则休眠
-					//Info("north push thread {} has no data to consume, waiting for queue data...", threadNum);
-					std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->subscribe.sleepInterval));
-				}
-			}
-			Info("north push thread {} stopped success", threadNum);
-		}
-
-		void NorthApp::pushRetryFunc() {
-			int size, ret = 0;
-			std::size_t found = 0;
-			bool retrySuccess = false;
-			std::string streamData, northName, data;
-			std::shared_ptr<Northor> north;
-			PushValueReq request;
-			SpotValue boardInfo;
-			std::vector<SpotValue> spotValues;
-			stxxl::sequence<std::string, 4096>::stream stream = pushValueFailQueue_.get_stream();
-
-			Info("north push retry thread started success");
-			while (pushFailRetryThreadStatus_) {
-				if (stream.empty()) {//没有推送失败数据则休眠
-					//Info("north push retry thread has no data to consume, waiting for queue data...");
-					std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->subscribe.sleepInterval));
-					continue;
-				}
-
-				retrySuccess = true;
-				streamData = *stream;
-				found = streamData.find("|");
-				if (found != std::string::npos) {//拿到北向代理名和推送数据，数据非法则丢弃
-					northName = streamData.substr(0, found);
-					data = streamData.substr(found+1);
-
-					north = findNorthByName(northName);
-					if (north == nullptr) {//北向代理释放，不再重试，数据丢弃
-						Error("northor:{} is not exist for push retry", northName);
-					} else {
-						if (!request.ParseFromString(data)) {//解析失败，数据丢弃
-							Error("ParseFromString failed");
-						} else {
-							SpotValue_Proto2Agent(request.board(), &boardInfo);
-							size = request.spots_size();
-							spotValues.resize(size);
-							for (int i = 0; i < size; ++i) {
-								SpotValue_Proto2Agent(request.spots(i), &spotValues[i]);
-							}
-
-							ret = north->PushValue(boardInfo, spotValues);
-							if (ret != SUCCESS_X) {//重推失败，不从队列删除
-								Error("push retry to northor:{} failed:{}", northName, getErrMsg(ret));
-								retrySuccess = false;
-							}
-						}
-					}
-				}
-
-				if (retrySuccess) {//推送成功或非法数据则从队列删除
-					pushValueFailQueue_.pop_back();
-					++stream;
-				} else {//重推失败则休眠
-					Info("north push retry thread push value failed, waiting for queue data...");
-					std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->subscribe.sleepInterval));
-				}
-			}
-			Info("north push retry thread stopped success");
 		}
 
 		IApp * CreateApp() {

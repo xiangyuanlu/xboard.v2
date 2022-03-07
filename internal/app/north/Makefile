@@ -32,8 +32,7 @@ DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/appmgr -lappmgr \
 				  -L$(MAINPATH)/internal/pkg/util -lutil_internal_pkg \
 				  -L$(MAINPATH)/pkg/error -lerror_pkg \
 				  -L$(MAINPATH)/pkg/util/log -llog_pkg \
-				  -L$(MAINPATH)/third_party/sqlite/build/install/lib -lsqlite3 \
-				  -L$(MAINPATH)/third_party/stxxl/build/install/lib -lstxxl
+				  -L$(MAINPATH)/third_party/sqlite/build/install/lib -lsqlite3
 
 ifeq ($(ENABLEGRPC), enable)
 	DYNAMICLIB_LIBS += -L$(MAINPATH)/internal/app/north/cli -lnorth_grpc_cli

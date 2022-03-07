@@ -1,5 +1,6 @@
 #pragma once
 
+#include "internal/pkg/config/resourceconf.h"
 #include "internal/pkg/config/datatransitconf.h"
 
 namespace xbrother {
@@ -10,22 +11,6 @@ namespace xbrother {
 		std::string product;
 
 		XPACK(O(version,product));
-	};
-
-	//CMDB配置
-	struct ResourceConf {
-		std::string mode;
-		std::string path;
-		std::string ip;
-		int port;
-		int retry_times;
-		int timeout;
-		int per_count;
-		std::string list_uri;
-		std::string info_uri;
-		std::string count_uri;
-
-		XPACK(O(mode,path,ip,port,retry_times,timeout,per_count,list_uri,info_uri,count_uri));
 	};
 
 	//失败队列配置

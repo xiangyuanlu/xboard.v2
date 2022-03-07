@@ -41,6 +41,9 @@ namespace xbrother {
 				//--v字段value
 				int Search(int tag, const std::string &k, std::string &v);
 
+				//删除数据库对应key的value
+				int Delete(int tag, const std::string &k);
+
 			private:
 				//根据tag定位数据库dbi
 				int findDBIByTag(int tag, MDBX_dbi &dbi);

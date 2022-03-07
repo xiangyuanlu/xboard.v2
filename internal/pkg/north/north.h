@@ -19,17 +19,21 @@ extern "C"
 	//释放北向代理，在卸载动态库前调用一次，释放所有对象和线程资源
 	int FreeNorth();
 
-	//添加北向代理选项完成后，自动启动推送
-	//--option北向代理选项
-	int AddOption(const XnorthOption &option);
-
-	//更新北向代理选项
+	//更新北向代理选项，自动建立连接、启动推送
 	//--option北向代理选项
 	int UpdateOption(const XnorthOption &option);
 
-	//删除北向代理选项
+	//删除北向代理选项，自动释放连接、停止推送
 	//--option北向代理选项
 	int DeleteOption(const XnorthOption &option);
+
+	//启用北向推送，只修改北向连接的状态
+	//--option北向代理选项
+	int StartOption(const XnorthOption &option);
+
+	//暂停北向推送，只修改北向连接的状态
+	//--option北向代理选项
+	int StopOption(const XnorthOption &option);
 
 	//web更新北向点表时，平台调用该接口，通知北向代理刷新点表信息
 	int UpdateTemplateNorth();
@@ -39,30 +43,6 @@ extern "C"
 	//--protocol协议类型
 	//--params以json格式返回参数信息
 	int GetConfigUINorth(const std::string &protocol, std::string &params);
-
-	//推送测点数据
-	//--boardInfo设备信息
-	//--spotValue测点数据
-	int PushValue(const SpotValue &boardInfo, const std::vector<SpotValue> &spotValue);
-
-	//推送告警数据
-	//--alarm告警信息
-	//int PushAlarm(const Alarm &alarm);
-
-	//推送配置数据
-	//--resource设备信息
-	//int PushResource(const BoardInfo &resource);
-
-	//启动北向推送，只修改北向连接的状态
-	//--option北向代理选项
-	int StartOption(const XnorthOption &option);
-
-	//停止北向推送，只修改北向连接的状态
-	//--option北向代理选项
-	int StopOption(const XnorthOption &option);
-
-	//是否断点续传
-	bool IsBreakResume();
 
 	//测试连接
 	//--option北向代理选项

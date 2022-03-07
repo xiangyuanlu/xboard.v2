@@ -20,6 +20,8 @@ namespace xbrother {
 				virtual int GetAllOption(std::unordered_map<std::string, XnorthOption> &options) = 0;
 
 				virtual int UpdateOption(const std::string &id, const XnorthOption &option) = 0;
+
+				virtual int DeleteOption(const std::string &id) = 0;
 		};
 
 	} // namespace xboard

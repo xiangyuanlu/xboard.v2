@@ -18,9 +18,14 @@ namespace xbrother {
 					});
 		}
 
-		int NorthDataTransitLocal::GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
+		int NorthDataTransitLocal::SubscribeValue(std::shared_ptr<IQueue> &queue) {
 			//回调平台接口
-			return north_->GetValue(ids, values);
+			return north_->SubscribeValue(queue);
+		}
+
+		int NorthDataTransitLocal::GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
+			//回调平台接口
+			return north_->GetSnapValue(ids, values);
 		}
 
 		int NorthDataTransitLocal::Control(const std::string &spot_id, const std::string &value) {
@@ -43,15 +48,20 @@ namespace xbrother {
 					});
 		}
 
-		int NorthDataTransitRemote::GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
+		int NorthDataTransitRemote::SubscribeValue(std::shared_ptr<IQueue> &queue) {
+			//暂不实现，北向接口直接绕过北向平台订阅MQ的队列
+			return SUCCESS_X;
+		}
+
+		int NorthDataTransitRemote::GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
 			if (grpcCli_ == nullptr) {
 				Error("create connection failed:{}", getErrMsg(MEMORY_FULL_ERROR));
 				return MEMORY_FULL_ERROR;
 			}
 
-			int ret = grpcCli_->GetValue(ids, values);
+			int ret = grpcCli_->GetSnapValue(ids, values);
 			if (ret != SUCCESS_X) {
-				Error("GetValue failed:{}", getErrMsg(ret));
+				Error("GetSnapValue failed:{}", getErrMsg(ret));
 			}
 			return ret;
 		}

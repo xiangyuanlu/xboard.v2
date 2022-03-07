@@ -5,11 +5,17 @@
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
 
+#include "third_party/grpc/third_party/protobuf/src/google/protobuf/util/json_util.h"
+
 #include "internal/pkg/env/env.h"
 #include "configs/config_json.h"
 
 #define STRATEGY_NAME_LENGTH_MAX 128
 #define STRATEGY_CONTENT_LENGTH_MAX 3500
+
+using google::protobuf::util::MessageToJsonString;
+using google::protobuf::util::JsonStringToMessage;
+using google::protobuf::stringpiece_internal::StringPiece;
 
 namespace xbrother {
 	namespace xboard {
@@ -82,10 +88,7 @@ namespace xbrother {
 							desc->set_error_msg(argv[4]);
 							desc->set_enable(argv[5][0] == '1' ? true : false);
 							StrategyContent * content = record.mutable_content();
-							if (!content->ParseFromString(argv[6])) {
-								Error("ParseFromString failed");
-								return -1;
-							}
+							JsonStringToMessage(StringPiece(argv[6], strlen(argv[6])), content);
 							std::vector<StrategyRecord> * res = (std::vector<StrategyRecord>*)data;
 							res->emplace_back(record);
 							return 0;
@@ -167,10 +170,7 @@ namespace xbrother {
 							desc->set_error_msg(argv[4]);
 							desc->set_enable(argv[5][0] == '1' ? true : false);
 							StrategyContent * content = res->mutable_content();
-							if (!content->ParseFromString(argv[6])) {
-								Error("ParseFromString failed");
-								return -1;
-							}
+							JsonStringToMessage(StringPiece(argv[6], strlen(argv[6])), content);
 							return 0;
 						} else {
 							Error("sql output column size:{} is wrong", argc);
@@ -203,10 +203,7 @@ namespace xbrother {
 					[](void *data, int argc, char **argv, char **columnName) -> int {
 						if (argc == 1) {
 							StrategyContent * res = (StrategyContent*)data;
-							if (!res->ParseFromString(argv[0])) {
-								Error("ParseFromString failed");
-								return -1;
-							}
+							JsonStringToMessage(StringPiece(argv[0], strlen(argv[0])), res);
 							return 0;
 						} else {
 							Error("sql output column size:{} is wrong", argc);
@@ -264,10 +261,7 @@ namespace xbrother {
 		int StrategyInfoDBSqlite::UpdateStrategyRecord(const StrategyRecord* record) {
 			//策略内容序列化
 			std::string data;
-			if (!record->content().SerializeToString(&data)) {
-			    Error("SerializeToString failed");
-			    return PROTOBUF_SERIAL_ERROR;
-			}
+			MessageToJsonString(record->content(), &data);
 
 			if (record->desc().name().size() > STRATEGY_NAME_LENGTH_MAX) return STRATEGY_NAME_TOO_LONG;
 			if (data.size() > STRATEGY_CONTENT_LENGTH_MAX) return STRATEGY_CONTENT_TOO_LONG;
@@ -314,10 +308,7 @@ namespace xbrother {
 
 			//策略内容序列化
 			std::string data;
-			if (!content->SerializeToString(&data)) {
-			    Error("SerializeToString failed");
-			    return PROTOBUF_SERIAL_ERROR;
-			}
+			MessageToJsonString(*content, &data);
 
 			if (content->name().size() > STRATEGY_NAME_LENGTH_MAX) return STRATEGY_NAME_TOO_LONG;
 			if (data.size() > STRATEGY_CONTENT_LENGTH_MAX) return STRATEGY_CONTENT_TOO_LONG;

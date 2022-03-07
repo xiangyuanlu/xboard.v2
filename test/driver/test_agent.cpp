@@ -28,7 +28,7 @@ void pushFunc() {
 	uint64_t pushCount = 0;
 	uint64_t valueCount = 0;
 
-	Info("start test push thread");
+	Info("start test driver push thread");
 	while (gPushThreadStatus) {
 		//10个串口，每条命令包含50个测点，命令一来一回100ms，命令间隔100ms
 		//故每秒钟平台接收10个串口差不多2500个测点，模拟实际场景如下
@@ -39,7 +39,7 @@ void pushFunc() {
 		for (auto & boardInfo : gBoards) {
 			std::vector<SpotValue> spotsValue;
 			for (int i = 1; i <= 5; ++i) {
-				spotsValue.emplace_back(boardInfo.resource_id+"_"+std::to_string(i), "123", Normal, t);
+				spotsValue.emplace_back(boardInfo.resource_id+"_1_"+std::to_string(i)+"_0", "123", Normal, t);
 				++valueCount;
 			}
 			SpotValue board;
@@ -52,10 +52,10 @@ void pushFunc() {
 		mtx.unlock_shared();
 
 		if (pushCount % 10000 == 0) {
-			Info("pushCount:{} valueCount:{}", pushCount, valueCount);
+			Info("test driver pushCount:{} valueCount:{}", pushCount, valueCount);
 		}
 	}
-	Info("stop test push thread");
+	Info("stop test driver push thread");
 }
 
 #ifdef __cplusplus

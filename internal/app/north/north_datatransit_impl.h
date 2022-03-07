@@ -26,7 +26,9 @@ namespace xbrother {
 
 				void Init(INorthPlatform * pl, DataTransitConf * dtConf);
 
-				int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override;
+				int SubscribeValue(std::shared_ptr<IQueue> &queue) override;
+
+				int GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override;
 
 				int Control(const std::string &spot_id, const std::string &value) override;
 
@@ -49,7 +51,9 @@ namespace xbrother {
 
 				void Init(INorthPlatform * pl, DataTransitConf * dtConf);
 
-				int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override;
+				int SubscribeValue(std::shared_ptr<IQueue> &queue) override;
+
+				int GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override;
 
 				int Control(const std::string &spot_id, const std::string &value) override;
 

@@ -1156,16 +1156,16 @@ namespace xbrother {
 		}
 
 		std::shared_ptr<Agent> CollectApp::findAgentByResourceID(const std::string &resourceID) {
-			if (resourceID.empty()) {
-				return nullptr;
-			}
+			if (resourceID.empty()) return nullptr;
+			std::string devID = util::GetDeviceIDByResourceID(resourceID);
+			if (devID.empty()) return nullptr;
 
 #ifdef LIBGO
 			std::lock_guard<co_mutex> lock(resToAgentLock_);
 #else
 			std::lock_guard<std::mutex> lock(resToAgentLock_);
 #endif
-			auto it = resToAgent_.find(resourceID);
+			auto it = resToAgent_.find(devID);
 			if (it == resToAgent_.end()) {
 				return nullptr;
 			}
@@ -1199,9 +1199,9 @@ namespace xbrother {
 				auto it = agentToResIDs.find(agent);
 				if (it == agentToResIDs.end()) {
 					agentToResIDs[agent] = std::vector<std::string>();
-				} else {
-					it->second.emplace_back(id);
+					it = agentToResIDs.find(agent);
 				}
+				it->second.emplace_back(id);
 			}
 			return SUCCESS_X;
 		}

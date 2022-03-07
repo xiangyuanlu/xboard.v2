@@ -132,6 +132,27 @@ namespace xbrother {
 			return SUCCESS_X;
 		}
 
+		int NorthOptionDBSqlite::DeleteOption(const std::string &id) {
+			//构造代理选项删除语句
+			char sql[256] = {0};
+			snprintf(sql, sizeof(sql),
+					"DELETE FROM north " \
+					"WHERE id='%s'",
+					id.c_str());
+
+			//删除代理选项
+			char * errMsg = 0;
+			int ret = sqlite3_exec(db_, sql, NULL, 0, &errMsg);
+			if (ret != SQLITE_OK) {
+				Error("sqlite3_exec sql:{} failed:{}", sql, errMsg);
+				sqlite3_free(errMsg);
+				return SQLITE_EXEC_ERROR;
+			}
+
+			Info("Delete optionID:{} success", id);
+			return SUCCESS_X;
+		}
+
 	} // namespace xboard
 } // namespace xbrother
 

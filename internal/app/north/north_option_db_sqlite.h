@@ -19,6 +19,8 @@ namespace xbrother {
 
 				int UpdateOption(const std::string &id, const XnorthOption &option);
 
+				int DeleteOption(const std::string &id);
+
 			private:
 				sqlite3 * db_;      //Sqlite数据库
 		};

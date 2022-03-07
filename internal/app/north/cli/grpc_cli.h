@@ -19,7 +19,7 @@ namespace xbrother {
 				~NorthGrpcCli();
 
 			public:
-				int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values);
+				int GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values);
 				int Control(const std::string &spot_id, const std::string &value);
 
 			public:

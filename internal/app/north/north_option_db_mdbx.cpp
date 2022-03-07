@@ -87,6 +87,18 @@ namespace xbrother {
 			return SUCCESS_X;
 		}
 
+		int NorthOptionDBMdbx::DeleteOption(const std::string &id) {
+			//删除代理选项
+			int ret = dbMgr_->Delete(DBTAG_NORTH_OPTION, id);
+				if (ret != SUCCESS_X) {
+					Error("Delete optionID:{} failed:{}", id, getErrMsg(ret));
+					return ret;
+				}
+				Info("Delete optionID:{} success", id);
+
+			return SUCCESS_X;
+		}
+
 	} // namespace xboard
 } // namespace xbrother
 

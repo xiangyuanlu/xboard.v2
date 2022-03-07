@@ -46,7 +46,6 @@ namespace xbrother {
 			}
 
 			//根据环境配置组合生成TSDB服务配置
-			//解析TSDB服务配置文件
 			AppManager * appmgr = dynamic_cast<AppManager*>(context);
 			if (appmgr == nullptr) {
 				Error("dynamic_cast AppManager failed");

@@ -11,5 +11,7 @@ namespace xbrother {
 
 		void SplitStringToMap(const std::string &src, const std::string &first, const std::string &second, std::unordered_map<std::string, std::string> &kv);
 
+		std::string GetDeviceIDByResourceID(const std::string resource_id);
+
 	} // namespace util
 } // namespace xbrother

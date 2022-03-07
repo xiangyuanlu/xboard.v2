@@ -1,4 +1,9 @@
 {
+	"common": {
+		"version": "",
+		"product": ""
+	},
+
 	"resource": {
 		"mode": "json",
 		"path": "@RUNPATH@/config/resources.json",

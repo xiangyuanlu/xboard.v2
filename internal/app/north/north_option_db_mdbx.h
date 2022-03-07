@@ -20,6 +20,8 @@ namespace xbrother {
 
 				int UpdateOption(const std::string &id, const XnorthOption &option);
 
+				int DeleteOption(const std::string &id);
+
 			private:
 				std::shared_ptr<MDBManager> dbMgr_;			//MDBX管理器
 		};

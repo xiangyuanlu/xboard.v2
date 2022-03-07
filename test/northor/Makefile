@@ -27,6 +27,8 @@ STATICLIB_OBJS =
 DYNAMICLIB = libtest_northor.so
 DYNAMICLIB_OBJS = $(OBJS)
 DYNAMICLIB_LIBS = -L$(MAINPATH)/internal/pkg/proto/north -lnorth_proto_internal_pkg \
+				  -L$(MAINPATH)/internal/pkg/util -lutil_internal_pkg \
+				  -L$(MAINPATH)/pkg/error -lerror_pkg \
 				  -L$(MAINPATH)/pkg/util/log -llog_pkg
 
 #-----------------------主要编译参数------------------------------#

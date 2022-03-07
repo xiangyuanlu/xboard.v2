@@ -8,7 +8,7 @@ curl -X POST -d '{
 	"conditions": [
 	{
 		"type": "value",
-		"key": "0_101_1",
+		"key": "0_101_1_1_0",
 		"operator": "==",
 		"value": "123",
 		"rel_operator": "&&"
@@ -36,7 +36,7 @@ curl -X POST -d '{
 	"conditions": [
 	{
 		"type": "value",
-		"key": "0_101_1",
+		"key": "0_101_1_1_0",
 		"operator": "==",
 		"value": "123",
 		"rel_operator": "&&"

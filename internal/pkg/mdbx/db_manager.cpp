@@ -223,6 +223,49 @@ namespace xbrother {
 			return ret;
 		}
 
+		int MDBManager::Delete(int tag, const std::string &k) {
+			//基于tag定位数据库
+			MDBX_dbi dbi = 0;
+			int ret = findDBIByTag(tag, dbi);
+			if (ret != SUCCESS_X) {
+				Error("cannot find dbName for {}", tag);
+				return ret;
+			}
+
+			//准备写数据库的数据
+			MDBX_val key;
+			key.iov_len = k.size();
+			key.iov_base = (void*)k.c_str();
+
+			//启动会话
+			MDBX_txn * txn = NULL;
+			ret = mdbx_txn_begin(env_, NULL, (MDBX_txn_flags_t)0, &txn);
+			if (ret != MDBX_SUCCESS) {
+				Error("mdbx_txn_begin failed:{}", mdbx_strerror(ret));
+				return MDBX_OP_ERROR;
+			}
+
+			//写数据库
+			ret = mdbx_del(txn, dbi, &key, NULL);
+			if (ret != MDBX_SUCCESS) {
+				Error("mdbx_put k:{} failed:{}", k, mdbx_strerror(ret));
+				if (txn) mdbx_txn_abort(txn);
+				return MDBX_OP_ERROR;
+			}
+
+			//事务落地
+			ret = mdbx_txn_commit(txn);
+			if (ret != MDBX_SUCCESS) {
+				Error("mdbx_txn_commit failed:{}", mdbx_strerror(ret));
+				if (txn) mdbx_txn_abort(txn);
+				return MDBX_OP_ERROR;
+			}
+
+			//释放会话
+			if (txn) mdbx_txn_abort(txn);
+			return ret;
+		}
+
 		int MDBManager::findDBIByTag(int tag, MDBX_dbi &dbi) {
 			auto it = gDBName.find(tag);
 			if (it == gDBName.end()) return NOT_EXIST_ERROR;

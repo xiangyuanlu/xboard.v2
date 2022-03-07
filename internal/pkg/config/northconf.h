@@ -2,7 +2,6 @@
 
 #include "internal/pkg/config/datatransitconf.h"
 #include "internal/pkg/config/subscribeconf.h"
-#include "internal/pkg/config/threadpoolconf.h"
 
 namespace xbrother {
 
@@ -26,12 +25,11 @@ namespace xbrother {
 	//北向服务配置，对应north.json
 	struct NorthConf {
 		PluginMgrConf plugin_manager;
-		ThreadPoolConf threadPool;
 		OptionDBConf optionDB;
 		DataTransitConf datatransit;
 		SubscribeConf subscribe;
 
-		XPACK(O(plugin_manager,threadPool,optionDB,datatransit,subscribe));
+		XPACK(O(plugin_manager,optionDB,datatransit,subscribe));
 	};
 
 } // namespace xbrother

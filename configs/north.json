@@ -5,12 +5,6 @@
 		"plugin_path": "@RUNPATH@/northor"
 	},
 
-	"threadPool": {
-		"maxCoroutineCount": 1024,
-		"minThreadNumber": 1,
-		"maxThreadNumber": 1
-	},
-
 	"optionDB": {
 		"name": "sqlite",
 		"conf": "@RUNPATH@/config/sqlite.json"
