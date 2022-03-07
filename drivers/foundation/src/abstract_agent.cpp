@@ -94,10 +94,14 @@ int AbstractAgent::Match(string params) {
 }
 
 int AbstractAgent::Reset() {
+  for (auto& brd : boards_) {
+    brd->Deleted = true;
+  }
   worker_->Concurrency(0);  //停止所有采集线程
   //重新排列Command
   commnds_.clear();
   for (auto& brd : boards_) {
+    brd->Deleted = false;
     for (auto cmd : brd->read_commands_) {
       commnds_.push_back(cmd);
     }

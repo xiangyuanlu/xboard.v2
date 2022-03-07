@@ -138,6 +138,10 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
                   cmdInterval = 0;
                   break;
                 }
+                if (board->Deleted) {
+                  cmdInterval = 0;
+                  break;
+                }
               }
               if (cmdInterval > 0) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
