@@ -10,6 +10,8 @@
 #include "internal/pkg/config/northconf.h"
 #include "internal/pkg/broker/broker.h"
 
+#include "pkg/boarddef/platform.h"
+
 using google::protobuf::Empty;
 using internal::pkg::proto::north::XnorthConfigList;
 using internal::pkg::proto::north::XnorthConfig;

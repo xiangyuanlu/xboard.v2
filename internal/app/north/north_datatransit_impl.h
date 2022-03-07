@@ -2,7 +2,7 @@
 
 #include <mutex>
 
-#include "pkg/boarddef/platform.h"
+#include "internal/pkg/platform/platform.h"
 
 #include "internal/pkg/config/datatransitconf.h"
 

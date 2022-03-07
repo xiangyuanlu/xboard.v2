@@ -1,7 +1,7 @@
 #pragma once
 
 #include "pkg/boarddef/board_info.h"
-#include "pkg/boarddef/platform.h"
+#include "internal/pkg/platform/platform.h"
 
 #include "internal/pkg/proto/north/north.pb.h"
 
