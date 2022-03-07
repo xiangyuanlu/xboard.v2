@@ -135,7 +135,7 @@ std::string NorthUtil::EncodeResourceByProtobuf() {
   return tmp;
 }
 
-std::string NorthUtil::GetIP(const std::string& network_name) {
+/* std::string NorthUtil::GetIP(const std::string& network_name) {
   // int ret = xbrother::util::Exec::Run("ip r s | grep default").find("bond") != string::npos ? 1 : 0;
   // std::cout<<"ret:"<<ret<<std::endl;
   std::string ipJson = xbrother::util::Exec::Run("ip -j addr");
@@ -162,7 +162,7 @@ std::string NorthUtil::GetIP(const std::string& network_name) {
     }
   }
 }
-
+ */
 std::string NorthUtil::EncodeByRapidJson(const SpotValue& boardInfo, const std::vector<SpotValue>& spotValue) {
   try {
     rapidjson::Document doc;
