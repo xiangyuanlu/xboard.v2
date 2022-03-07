@@ -122,8 +122,11 @@ MODBUS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &ur
   } else if (url == "debug/stop") {
     board->SetDebug(params);
   } else if (url == "debug/info") {
+    //前端页面只会调用这个获取调试信息的接口，每次调用这个接口，要去检查设备是否处于调试状态，否则要开启调试。每次调用这个接口默认
     std::list<std::shared_ptr<CommandLog>> logs;
     board->GetDebugLog(params, logs);
+    //组成json数据包
+
   } else if (url == "capture/start") {
   } else if (url == "capture/stop") {
   } else if (url == "capture/status") {

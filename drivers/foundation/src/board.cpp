@@ -139,6 +139,7 @@ int Board::GetDebugLog(const std::string& debugId, std::list<std::shared_ptr<Com
   std::lock_guard<std::mutex> lock(mtxDebug_);
   debugBeginTime_ = std::time(nullptr);
   bool inDebug = false;
+  //判断是否有指令处于调试状态
   for (int i = 0; i < read_commands_.size(); ++i) {
     auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
     if (cmd != nullptr) {
@@ -149,6 +150,7 @@ int Board::GetDebugLog(const std::string& debugId, std::list<std::shared_ptr<Com
     }
   }
 
+  // 若设备不处于调试状态，把设备的所有读指令设为调试状态
   if (inDebug == false) {
     for (int i = 0; i < read_commands_.size(); ++i) {
       auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);

@@ -12,7 +12,7 @@ void BoardState::StartCollect() { xSts_ = xStsPrev_; }
 
 void BoardState::SetCommandState(Command& cmd) {
   if (xSts_ == XbrotherStatus::StopCollect) return;  //停止采集的状态下不对板卡状态做更新
-  if (cmd.cmdSts_ == 0 || cmd.cmdSts_ == 0x0100) {
+  if ((cmd.cmdSts_ & 0xff) == 0) {
     switch (rule_) {
       case InterruptRule::IRTCommandError:
       case InterruptRule::IRTCommandFailed:
