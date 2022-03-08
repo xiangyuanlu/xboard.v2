@@ -29,7 +29,7 @@ namespace xbrother {
 			boardInfo.name = board->GetName();
 			boardInfo.board_type = board->GetBoardType();
 			boardInfo.is_template_board = true;
-			boardInfo.limit_interval = atoi(board->GetLimitInterval().c_str());
+			boardInfo.limit_interval = board->GetLimitInterval();
 			boardInfo.is_collect = board->GetIsCollect() != 0;
 			//boardInfo.driver = conf->plugin;  //driver字段无法从CMDB获取，尴尬！
 			boardInfo.protocol = it->second;
@@ -58,7 +58,7 @@ namespace xbrother {
 		std::string BoardItem::GetBoardType() { return board_type; }
 		std::string BoardItem::GetProtocol() { return protocol; }
 		int BoardItem::GetIsCollect() { return is_collect; }
-		std::string BoardItem::GetLimitInterval() { return limit_interval; }
+		int BoardItem::GetLimitInterval() { return limit_interval; }
 		std::string BoardItem::GetTransfer() { return transfer; }
 		std::string BoardItem::GetStatusRule() { return status_rule; }
 
@@ -79,7 +79,7 @@ namespace xbrother {
 			board_type = item.GetBoardType();
 			protocol = item.GetProtocol();
 			is_collect = item.GetIsCollect();
-			limit_interval = item.GetLimitInterval();
+			limit_interval = std::to_string(item.GetLimitInterval());
 			transfer = item.GetTransfer();
 			status_rule = item.GetStatusRule();
 		}
@@ -89,7 +89,7 @@ namespace xbrother {
 		std::string BoardItem4KE::GetBoardType() { return board_type; }
 		std::string BoardItem4KE::GetProtocol() { return protocol; }
 		int BoardItem4KE::GetIsCollect() { return is_collect; }
-		std::string BoardItem4KE::GetLimitInterval() { return limit_interval; }
+		int BoardItem4KE::GetLimitInterval() { return atoi(limit_interval.c_str()); }
 		std::string BoardItem4KE::GetTransfer() { return transfer; }
 		std::string BoardItem4KE::GetStatusRule() { return status_rule; }
 
