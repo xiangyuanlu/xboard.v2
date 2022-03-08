@@ -138,6 +138,8 @@ MODBUS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &ur
   } else if (url == "capture/start") {
   } else if (url == "capture/stop") {
   } else if (url == "capture/status") {
+  } else if (url == "board/commands") {  //获取板卡的命令参数
+    board->GetCommands(result);
   }
   return 0;
 }

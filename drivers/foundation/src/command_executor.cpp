@@ -32,6 +32,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts, Com
         valTxt = std::to_string(std::get<0>(result));
         break;
       case 1:
+        // TODO: 浮点格式化
         valTxt = std::to_string(std::get<1>(result));
         break;
       case 2:

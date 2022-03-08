@@ -73,7 +73,9 @@ int main() {
     std::this_thread::sleep_for(std::chrono::milliseconds(5000));
 
     std::string log;
-    ARPC("0_1", "debug/info", "160001", log);
+    // ARPC("0_1", "debug/info", "160001", log);
+
+    ARPC("0_1", "board/commands", "160001", log);
 
     // if (GetAgentValue != nullptr) {
     //   GetAgentValue(ids, valList);
