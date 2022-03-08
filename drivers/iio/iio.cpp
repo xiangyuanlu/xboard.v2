@@ -121,7 +121,7 @@ IIO_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, 
     board->SetDebug(params);
   } else if (url == "debug/info") {
     std::list<std::shared_ptr<CommandLog>> logs;
-    board->GetDebugLog(params, logs);
+    board->GetDebugLog(params, result);
   } else if (url == "capture/start") {
   } else if (url == "capture/stop") {
   } else if (url == "capture/status") {

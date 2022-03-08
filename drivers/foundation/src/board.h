@@ -55,7 +55,7 @@ class Board {
    */
   int SetDebug(const std::string& cmdsDebug);
 
-  int GetDebugLog(const std::string& debugId, std::list<std::shared_ptr<CommandLog>>& logs);
+  int GetDebugLog(const std::string& debugId, std::string& logs);
   int AddDebugLog(std::shared_ptr<CommandLog> log);
 
   int Control(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value);
