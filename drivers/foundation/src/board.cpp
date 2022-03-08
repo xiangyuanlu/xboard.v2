@@ -176,13 +176,31 @@ int Board::GetDebugLog(const std::string& debugId, std::string& result) {
 
     nlohmann::json jsInteract = nlohmann::json::array();
 
+    auto& pkgList = log->PackageList();
+    for (auto& pkg : pkgList) {
+      nlohmann::json jsPkg;
+      jsPkg["packet"] = pkg;
+      jsInteract.push_back(jsPkg);
+    }
+
     jsCmd["interact"] = jsInteract;
 
-    nlohmann::json jsSpots = nlohmann::json::array();
+    nlohmann::json jsSpotList = nlohmann::json::array();
 
-    jsCmd["spots"] = jsSpots;
+    auto& spotList = log->SpotList();
 
-    jsCmdList.push_back(jsSpots);
+    for (auto& spot : spotList) {
+      nlohmann::json jsSpot;
+
+      jsSpot["name"] = spot[0];
+      jsSpot["resource_id"] = spot[1];
+      jsSpot["status"] = spot[2];
+      jsSpot["value"] = spot[3];
+      jsCmdList.push_back(jsSpot);
+    }
+    jsCmd["spots"] = jsSpotList;
+
+    jsCmdList.push_back(jsCmd);
   }
   nlohmann::json jsData;
   jsData["commands"] = jsCmdList;

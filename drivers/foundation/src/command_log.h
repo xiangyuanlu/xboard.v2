@@ -4,6 +4,8 @@
 #include <vector>
 
 class CommandLog {
+  friend class PingpongCommandExecutor;
+
  public:
   CommandLog(int id);
 
@@ -16,6 +18,9 @@ class CommandLog {
   int ErrCode() const;
 
   std::string ErrMsg();
+
+  std::vector<std::string>& PackageList();
+  std::vector<std::vector<std::string>>& SpotList();
 
  private:
   int id_;
