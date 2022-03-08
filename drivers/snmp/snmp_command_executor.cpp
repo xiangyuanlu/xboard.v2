@@ -115,12 +115,11 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
 
 CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   SnmpCommand& command = dynamic_cast<SnmpCommand&>(cmd);
-  if (true == command.is_trap_) {
-    return CommandStatus::kStatusSkiped;
-  }
-  if (command.skiped) return CommandStatus::kStatusSkiped;
+  // skip,should return ok, so can exec next cmd
+  if (true == command.is_trap_) return CommandStatus::kStatusOK;
+  if (command.skiped) return CommandStatus::kStatusOK;
   auto board = command.board_.lock();
-  if (board == nullptr) return CommandStatus::kStatusNoBoard;
+  if (board == nullptr) return CommandStatus::kStatusOK;
   auto boardSts = board->status_.Value();
 
   if (command.command_type_ == CommandType::ReadCommand) {
