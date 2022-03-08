@@ -58,6 +58,13 @@ class Board {
   int GetDebugLog(const std::string& debugId, std::string& logs);
   int AddDebugLog(std::shared_ptr<CommandLog> log);
 
+  /**
+   * @brief 获取命令参数
+   *
+   * @param param json格式的命令
+   * @return int 0成功
+   */
+  int GetCommands(std::string& param);
   int Control(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value);
   bool Deleted = false;  //标识设备是否被删除，Worker检测到此标识，就退出此Board的采集
 };

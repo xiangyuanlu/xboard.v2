@@ -235,3 +235,59 @@ int Board::AddDebugLog(std::shared_ptr<CommandLog> log) {
   }
   return 0;
 }
+
+int Board::GetCommands(std::string& param) {
+  nlohmann::json jsCmdList = nlohmann::json::array();
+
+  int cmdIdx = 0;
+  for (auto iCmd : read_commands_) {
+    auto cmd = std::dynamic_pointer_cast<Command>(iCmd);
+    if (cmd != nullptr) {
+      nlohmann::json jsCmd;
+
+      jsCmd["id"] = cmdIdx;
+      jsCmd["access"] = "read";
+      jsCmd["desc"] = "读命令" + std::to_string(cmdIdx);
+
+      nlohmann::json jsSpot = nlohmann::json::array();
+
+      for (auto spot : cmd->spots_) {
+        jsSpot.push_back(spot->name);
+      }
+
+      jsCmd["spots"] = jsSpot;
+      jsCmdList.push_back(jsCmd);
+    }
+    cmdIdx++;
+  }
+
+  for (auto iCmd : write_commands_) {
+    auto cmd = std::dynamic_pointer_cast<Command>(iCmd);
+    if (cmd != nullptr) {
+      nlohmann::json jsCmd;
+
+      jsCmd["id"] = cmdIdx;
+      jsCmd["access"] = "read";
+      jsCmd["desc"] = "写命令" + std::to_string(cmdIdx);
+
+      nlohmann::json jsSpot = nlohmann::json::array();
+
+      for (auto spot : cmd->spots_) {
+        jsSpot.push_back(spot->name);
+      }
+
+      jsCmd["spots"] = jsSpot;
+      jsCmdList.push_back(jsCmd);
+    }
+    cmdIdx++;
+  }
+
+  nlohmann::json jsData;
+  jsData["commands"] = jsCmdList;
+  nlohmann::json js;
+  js["error_code"] = "00";
+  js["error_msg"] = "success";
+  js["data"] = jsData;
+  param = js.dump();
+  return 0;
+}
