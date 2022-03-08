@@ -114,7 +114,7 @@ MODBUS_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &
 MODBUS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params,
                               std::string &result) {
   auto board = BoardManager::Instance().GetBoard(board_id);
-  if (board != nullptr) {
+  if (board == nullptr) {
     return -1;
   }
   if (url == "debug/start") {
@@ -123,7 +123,6 @@ MODBUS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &ur
     board->SetDebug(params);
   } else if (url == "debug/info") {
     //前端页面只会调用这个获取调试信息的接口，每次调用这个接口，要去检查设备是否处于调试状态，否则要开启调试。每次调用这个接口默认
-    std::list<std::shared_ptr<CommandLog>> logs;
     board->GetDebugLog(params, result);
     //组成json数据包
 

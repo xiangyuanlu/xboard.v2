@@ -8,7 +8,7 @@
 
 using defer = std::shared_ptr<void>;
 
-int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
+int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts, CommandLog* cmdLog) {
   std::vector<SpotValue> valList;
 
   auto& spotList = command.spots_;
@@ -39,14 +39,14 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         break;
     }
 
-    // if (cmdLog != nullptr) {
-    //   std::vector<std::string> args;
-    //   args.push_back(spot->name);
-    //   args.push_back(spot->resource_id);
-    //   args.push_back("1");
-    //   args.push_back(valTxt);
-    //   cmdLog->LogSpot(args);
-    // }
+    if (cmdLog != nullptr) {
+      std::vector<std::string> args;
+      args.push_back(spot->name);
+      args.push_back(spot->resource_id);
+      args.push_back("1");
+      args.push_back(valTxt);
+      cmdLog->LogSpot(args);
+    }
 
     valList.emplace_back(spot->resource_id, valTxt, XbrotherStatus::Normal, std::time(nullptr));
   }
@@ -104,12 +104,12 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       switch (boardSts) {
         case XbrotherStatus::CommunicationError:
           command.retryNum_ = Board::MaxTryNum;
-          PushValue(command, boardSts);
+          PushValue(command, boardSts, nullptr);
           // TODO:: 可以稍作延时
           return CommandStatus::kStatusSendFail;
         case XbrotherStatus::StopCollect:
           command.retryNum_ = Board::MaxTryNum;
-          PushValue(command, boardSts);
+          PushValue(command, boardSts, nullptr);
           return CommandStatus::kStatusStop;
         default:
           break;
@@ -122,8 +122,12 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
   }
 
+  std::shared_ptr<CommandLog> cmdLog;
   //使用了RAII 特性，函数返回前统一作下延时
   defer _{nullptr, [&](auto&&) {
+            if (cmdLog != nullptr) {
+              board->AddDebugLog(cmdLog);
+            }
             // 命令采集间隔
             int cmdInterval = board->board_info_->limit_interval;
             //只有读命令才按命令间隔进行延时
@@ -149,9 +153,9 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
             }
           }};
 
-  std::shared_ptr<CommandLog> cmdLog;
   if (command.inDebug) {
     cmdLog = std::make_shared<CommandLog>(command.id_);
+    cmdLog->errCode_ = CommandStatus::kStatusUnkown;
   }
   if (command.retryNum_ >= board->retry_times_) {
     command.retryNum_ = 0;
@@ -168,6 +172,9 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   transfer.Flush();
   int rc = transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
   if (rc <= 0) {
+    if (cmdLog != nullptr) {
+      cmdLog->errCode_ = CommandStatus::kStatusSendFail;
+    }
     return CommandStatus::kStatusSendFail;
   }
   if (cmdLog != nullptr) {
@@ -207,28 +214,29 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   if (!done) {
     if (command.retryNum_ >= Board::MaxTryNum) {  //重试次数超限,推送这批数据的状态
       if (command.response_->buf.size() <= 0) {
-        PushValue(command, XbrotherStatus::CommunicationError);
+        PushValue(command, XbrotherStatus::CommunicationError, nullptr);
       } else {
-        PushValue(command, XbrotherStatus::ErrorData);
+        PushValue(command, XbrotherStatus::ErrorData, nullptr);
       }
     }
 
-    if (cmdLog != nullptr) {
-      board->AddDebugLog(cmdLog);
-    }
     if (command.response_->buf.size() > 0) {
+      if (cmdLog != nullptr) {
+        cmdLog->errCode_ = CommandStatus::kStatusResponseErr;
+      }
       return CommandStatus::kStatusResponseErr;  //回包错误
+    }
+    if (cmdLog != nullptr) {
+      cmdLog->errCode_ = CommandStatus::kStatusNoResponse;
     }
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
-
+  if (cmdLog != nullptr) {
+    cmdLog->errCode_ = CommandStatus::kStatusOK;
+  }
   //解析测点
 
-  PushValue(command, XbrotherStatus::Normal);
-
-  if (cmdLog != nullptr) {
-    board->AddDebugLog(cmdLog);
-  }
+  PushValue(command, XbrotherStatus::Normal, cmdLog.get());
 
   return CommandStatus::kStatusOK;
 }

@@ -62,20 +62,31 @@ int main() {
   auto Control =
       reinterpret_cast<int (*)(const std::string &, const std::string &,
                                const std::variant<int64_t, double, std::string> &)>(dlsym(handle, "Control"));
+
+  //  AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params,
+  //                               std::string &result)
+
+  auto ARPC = reinterpret_cast<int (*)(const std::string &, const std::string &, const std::string &, std::string &)>(
+      dlsym(handle, "AdvancedRPC"));
+
   for (;;) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::this_thread::sleep_for(std::chrono::milliseconds(5000));
 
-    if (GetAgentValue != nullptr) {
-      GetAgentValue(ids, valList);
-      if (valList.size() > 0) {
-        std::cout << valList[0].value << std::endl;
-      }
-    }
+    std::string log;
+    ARPC("0_1", "debug/info", "160001", log);
 
-    std::cout << "write" << std::endl;
-    if (Control != nullptr) {
-      Control("0_1", "0_1_1_600_0", "1000");
-    }
-    std::cout << "alive" << std::endl;
+    // if (GetAgentValue != nullptr) {
+    //   GetAgentValue(ids, valList);
+    //   if (valList.size() > 0) {
+    //     std::cout << valList[0].value << std::endl;
+    //   }
+    // }
+
+    // std::cout << "write" << std::endl;
+    // if (Control != nullptr) {
+    //   Control("0_1", "0_1_1_600_0", "1000");
+    // }
+
+    std::cout << log << std::endl;
   }
 }
