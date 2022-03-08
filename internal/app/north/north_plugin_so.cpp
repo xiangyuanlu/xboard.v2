@@ -65,8 +65,7 @@ namespace xbrother {
 			for (auto func : NorthFuncs) {
 				auto func_handle = dlsym(handle_, func.c_str());
 				if (!func_handle) {
-					Error("dlsym {} failed:{}", func, dlerror());
-					return DL_SYM_ERROR;
+					Error("dlsym failed:{}", dlerror());
 				}
 
 				northor->SetFunc(func, func_handle);

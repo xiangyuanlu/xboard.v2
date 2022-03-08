@@ -65,8 +65,7 @@ namespace xbrother {
 			for (auto func : AgentFuncs) {
 				auto func_handle = dlsym(handle_, func.c_str());
 				if (!func_handle) {
-					Error("dlsym {} failed:{}", func, dlerror());
-					return DL_SYM_ERROR;
+					Error("dlsym failed:{}", func, dlerror());
 				}
 
 				agent->SetFunc(func, func_handle);
