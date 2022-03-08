@@ -12,6 +12,11 @@ class CommandLog {
 
   int LogSpot(std::vector<std::string>& params);
 
+  int CmdId() const;
+  int ErrCode() const;
+
+  std::string ErrMsg();
+
  private:
   int id_;
   int errCode_;

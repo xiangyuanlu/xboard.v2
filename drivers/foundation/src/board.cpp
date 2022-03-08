@@ -4,6 +4,7 @@
 #include <absl/strings/str_replace.h>
 #include <absl/strings/str_split.h>
 
+#include <nlohmann/json.hpp>
 #include <set>
 #include <string_view>
 #include <vector>
@@ -135,8 +136,9 @@ int Board::SetDebug(const std::string& cmdsDebug) {
   return 0;
 }
 
-int Board::GetDebugLog(const std::string& debugId, std::list<std::shared_ptr<CommandLog>>& logs) {
+int Board::GetDebugLog(const std::string& debugId, std::string& result) {
   std::lock_guard<std::mutex> lock(mtxDebug_);
+  std::list<std::shared_ptr<CommandLog>> logs;
   debugBeginTime_ = std::time(nullptr);
   bool inDebug = false;
   //判断是否有指令处于调试状态
@@ -161,8 +163,38 @@ int Board::GetDebugLog(const std::string& debugId, std::list<std::shared_ptr<Com
     }
   }
 
-  std::list<std::shared_ptr<CommandLog>> logList;
   logs.swap(debugLogs_);
+
+  nlohmann::json jsCmdList = nlohmann::json::array();
+
+  for (auto& log : logs) {
+    nlohmann::json jsCmd;
+
+    jsCmd["command_id"] = log->CmdId();
+    jsCmd["error_code"] = log->ErrCode();
+    jsCmd["error_msg"] = log->ErrMsg();
+
+    nlohmann::json jsInteract = nlohmann::json::array();
+
+    jsCmd["interact"] = jsInteract;
+
+    nlohmann::json jsSpots = nlohmann::json::array();
+
+    jsCmd["spots"] = jsSpots;
+
+    jsCmdList.push_back(jsSpots);
+  }
+  nlohmann::json jsData;
+  jsData["commands"] = jsCmdList;
+  jsData["debug_id"] = debugId;
+  jsData["resource_id"] = this->board_info_->resource_id;
+  jsData["version"] = "2.0";
+
+  nlohmann::json js;
+  js["data"] = jsData;
+  js["error_code"] = "00";
+  js["error_msg"] = "success";
+  result = js.dump();
 
   return 0;
 }

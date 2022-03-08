@@ -56,3 +56,8 @@ int CommandLog::LogSpot(std::vector<std::string>& params) {
 
   return 0;
 }
+
+int CommandLog::CmdId() const { return id_; }
+int CommandLog::ErrCode() const { return errCode_; }
+
+std::string CommandLog::ErrMsg() { return ""; }
