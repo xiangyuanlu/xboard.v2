@@ -43,9 +43,16 @@ MODBUS_EXPORT int FreeDrv() {
 
 /*************************************************************************/
 MODBUS_EXPORT int AddBoard(const BoardInfo &boardInfo) {
+  Infof("Add board:%s", boardInfo.resource_id.c_str());
   BoardManager::Instance().AddBoard(boardInfo);
   auto board = BoardManager::Instance().GetBoard(boardInfo.resource_id);
-
+  SpotValue boardVal;
+  boardVal.resource_id = boardInfo.resource_id;
+  boardVal.status = XbrotherStatus::UnKown;
+  boardVal.value = "";
+  boardVal.timestamp = std::time(nullptr);
+  std::vector<SpotValue> valList;
+  SpotValueManager::Instance().AddValue(boardVal, valList);
   AgentManager::Instance().AddBoard(board);
 
   return 0;
@@ -110,7 +117,9 @@ MODBUS_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
 
 /**************************************调试辅助接口********************************/
 MODBUS_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &error_codes) { return 0; }
-
+MODBUS_EXPORT int DebugConnection(const std::string &board_id, const std::string &debug_id, std::string &logs) {
+  return 0;
+}
 MODBUS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params,
                               std::string &result) {
   auto board = BoardManager::Instance().GetBoard(board_id);

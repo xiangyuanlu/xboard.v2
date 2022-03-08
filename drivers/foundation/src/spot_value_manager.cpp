@@ -6,7 +6,7 @@ SpotValueManager::SpotValueManager() {}
 SpotValueManager::~SpotValueManager() {}
 
 int SpotValueManager::AddValue(const SpotValue& boardVal, const std::vector<SpotValue>& valList) {
-  if (valList.size() < 1) return 0;
+  // if (valList.size() < 1) return 0;
   if (spotChangedHandler_ != nullptr) {
     spotChangedHandler_(boardVal, valList);
   }
@@ -15,6 +15,7 @@ int SpotValueManager::AddValue(const SpotValue& boardVal, const std::vector<Spot
   for (auto& sv : valList) {
     spotValMap[sv.resource_id] = sv;
   }
+  spotValMap[boardVal.resource_id] = boardVal;
 
   return 0;
 }
