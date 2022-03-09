@@ -97,6 +97,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
         valTxt = std::get<2>(result);
         break;
     }
+    // std::cout << "---> spot id:" << spot->resource_id << "    val:" << valTxt << std::endl;
     valList.emplace_back(spot->resource_id, valTxt, XbrotherStatus::Normal, std::time(nullptr));
   }
   if (valList.size() > 0) {
@@ -227,9 +228,11 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
     if (sz <= 0) {
       break;
     }
-    for (int i = 0; i < sz; ++i) {
-      command.response_->buf.push_back(buffer[i]);
-    }
+    command.response_->buf.resize(sz);
+    memcpy(&(command.response_->buf[0]), buffer, sz);
+    // for (int i = 0; i < sz; ++i) {
+    //   command.response_->buf.push_back(buffer[i]);
+    // }
     // >0 代表解析成功，=0 代表数据包还未收全  <0 代表解析失败
     int parseResult = command.response_->unpack();
     if (parseResult > 0) {
