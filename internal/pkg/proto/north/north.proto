@@ -18,37 +18,37 @@ service North {
 
 //GetXnorthList 结果
 message XnorthConfigList {
-	repeated XnorthConfig configs = 1;
+	repeated XnorthConfig configs = 1 [json_name="configs"];
 }
 
 //XnorthConfig 北向配置（guid、北向名等）
 message XnorthConfig {
-	string ID = 1;
-	string name = 2;
-	string template_uri = 3;
-	XnorthOption payload = 4;
+	string ID = 1 [json_name="ID"];
+	string name = 2 [json_name="name"];
+	string template_uri = 3 [json_name="template_uri"];
+	XnorthOption payload = 4 [json_name="payload"];
 }
 
 //XnorthOption XnorthConfig的payload结构
 message XnorthOption {
-	string guid = 1;
-	string id = 2;
-	string name = 3;
-	string target = 4;
+	string guid = 1 [json_name="guid"];
+	string id = 2 [json_name="id"];
+	string name = 3 [json_name="name"];
+	string target = 4 [json_name="target"];
 	oneof breakPoint_present {
-		int32 breakPoint = 5;
+		int32 breakPoint = 5 [json_name="breakPoint"];
 	}
-	double continueTime = 6;
+	double continueTime = 6 [json_name="continueTime"];
 	oneof timingPush_present {
-		int32 timingPush = 7;
+		int32 timingPush = 7 [json_name="timingPush"];
 	}
-	int32 pushInterval = 8;
-	string protocol = 9;
+	int32 pushInterval = 8 [json_name="pushInterval"];
+	string protocol = 9 [json_name="protocol"];
 }
 
 //PostXnorthStatus 请求
 message PostXnorthStatusReq {
-	bool enable = 1;
-	XnorthOption payload = 2;
+	bool enable = 1 [json_name="enable"];
+	XnorthOption payload = 2 [json_name="payload"];
 }
 

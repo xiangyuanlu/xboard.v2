@@ -418,12 +418,12 @@ namespace xbrother {
 
 				//返回结果
 				for (auto & board : values) {
-					internal::pkg::proto::collect::BoardInfo * info = response->add_boards();
+					internal::pkg::proto::collect::BoardInfo * info = response->add_data();
 					info->set_resource_id(board.resource_id);
-					//info->set_name();
+					info->set_name("");
 					info->set_is_collect(board.status != StopCollect);
 					info->set_status(board.status);
-					//info->set_error_code();
+					info->set_error_code(0);
 				}
 			}
 

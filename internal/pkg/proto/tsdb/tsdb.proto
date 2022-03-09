@@ -14,41 +14,41 @@ service Tsdb {
 
 //GetHistoryData 请求
 message GetHistoryDataReq {
-	uint64 begin = 1;
-	uint64 end = 2;
-	repeated string resource_id = 3;
+	uint64 begin = 1 [json_name="begin"];
+	uint64 end = 2 [json_name="end"];
+	repeated string resource_id = 3 [json_name="resource_id"];
 }
 
 //GetHistoryData 结果
 message GetHistoryDataResp {
-	repeated ID2Values data = 1;
+	repeated ID2Values data = 1 [json_name="data"];
 }
 
 message ID2Values {
-	string resource_id = 1;
-	repeated SnapValue values = 2;
+	string resource_id = 1 [json_name="resource_id"];
+	repeated SnapValue values = 2 [json_name="values"];
 }
 
 message SnapValue {
-	string time = 1;
-	string val_snap = 2;
+	string time = 1 [json_name="time"];
+	string val_snap = 2 [json_name="val_snap"];
 }
 
 //GetTsdbConfig 结果
 message GetTsdbConfigResp {
-	int32 period = 1;
-	int32 storage_time = 2;
-	uint64 tf_volume = 3;
-	uint64 use_volume = 4;
+	int32 period = 1 [json_name="period"];
+	int32 storage_time = 2 [json_name="storage_time"];
+	uint64 tf_volume = 3 [json_name="tf_volume"];
+	uint64 use_volume = 4 [json_name="use_volume"];
 	oneof storage_switch_present {
-		int32 storage_switch = 5;
+		int32 storage_switch = 5 [json_name="storage_switch"];
 	}
 }
 
 //PostTsdbConfig 请求
 message PostTsdbConfigReq {
-	int32 period = 1;
-	int32 storage_time = 2;
-	int32 storage_switch = 3;
+	int32 period = 1 [json_name="period"];
+	int32 storage_time = 2 [json_name="storage_time"];
+	int32 storage_switch = 3 [json_name="storage_switch"];
 }
 

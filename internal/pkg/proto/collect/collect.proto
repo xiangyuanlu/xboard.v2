@@ -35,194 +35,196 @@ service Collect {
 
 //TestResp 打开端口、收发命令操作结果
 message TestResp {
-	repeated TestOpItem operates = 1;
+	repeated TestOpItem operates = 1 [json_name="operates"];
 }
 
 //TestOpItem 测试板卡的操作及返回结果
 message TestOpItem {
-	string operate = 1;
+	string operate = 1 [json_name="operate"];
 	oneof err_code_present {
-		int32 err_code = 2;
+		int32 err_code = 2 [json_name="err_code"];
 	}
 	oneof err_msg_present {
-		string err_msg = 3;
+		string err_msg = 3 [json_name="err_msg"];
 	}
 }
 
 //ResourceDebugID 测点ID、调试ID
 message ResourceDebugID {
-	string resource_id = 1;
-	string debug_id = 2;
+	string resource_id = 1 [json_name="resource_id"];
+	string debug_id = 2 [json_name="debug_id"];
 }
 
 //GetValue 结果
 message GetValueResp {
-	string resource_id = 1;
-	string debug_id = 2;
-	string version = 3;
-	repeated internal.pkg.proto.common.SpotValue spots = 4;
+	string resource_id = 1 [json_name="resource_id"];
+	string debug_id = 2 [json_name="debug_id"];
+	string version = 3 [json_name="version"];
+	repeated internal.pkg.proto.common.SpotValue spots = 4 [json_name="spots"];
 }
 
 //GetValueKE 结果
 message GetValueKEResp {
-	string resource_id = 1;
-	string debug_id = 2;
-	string version = 3;
-	repeated internal.pkg.proto.common.SpotValueKE spots = 4;
+	string resource_id = 1 [json_name="resource_id"];
+	string debug_id = 2 [json_name="debug_id"];
+	string version = 3 [json_name="version"];
+	repeated internal.pkg.proto.common.SpotValueKE spots = 4 [json_name="spots"];
 }
 
 //GetDebug 结果
 message GetDebugResp {
-	string resource_id = 1;
-	string debug_id = 2;
-	string version = 3;
-	string commands = 4;
+	string resource_id = 1 [json_name="resource_id"];
+	string debug_id = 2 [json_name="debug_id"];
+	string version = 3 [json_name="version"];
+	string commands = 4 [json_name="commands"];
 }
 
 //GetSpot 结果
 message GetSpotResp {
-	string resource_id = 1;
-	repeated SpotInfo spots = 2;
+	string resource_id = 1 [json_name="resource_id"];
+	repeated SpotInfo spots = 2 [json_name="spots"];
 }
 
 //SpotInfo 测点名、读写类型
 message SpotInfo {
-	string resource_id = 1;
-	string name = 2;
-	string access = 3;
+	string resource_id = 1 [json_name="resource_id"];
+	string name = 2 [json_name="name"];
+	string access = 3 [json_name="access"];
 }
 
 //GetStatus 结果
 message GetStatusResp {
-	repeated BoardInfo boards = 1;
+	repeated BoardInfo data = 1 [json_name="data"];
 }
 
 //BoardInfo 设备名、状态
 message BoardInfo {
-	string resource_id = 1;
-	string name = 2;
+	string resource_id = 1 [json_name="resource_id"];
+	oneof name_present {
+		string name = 2 [json_name="name"];
+	}
 	oneof is_collect_present {
-		bool is_collect = 3;
+		bool is_collect = 3 [json_name="is_collect"];
 	}
 	oneof status_present {
-		int32 status = 4;
+		int32 status = 4 [json_name="status"];
 	}
 	oneof error_code_present {
-		int32 error_code = 5;
+		int32 error_code = 5 [json_name="error_code"];
 	}
 }
 
 //TaskInfo 任务信息
 message TaskInfo {
-	string resource_id = 1;
-	string ip = 2;
-	int32 port = 3;
-	int32 duration = 4;
+	string resource_id = 1 [json_name="resource_id"];
+	string ip = 2 [json_name="ip"];
+	int32 port = 3 [json_name="port"];
+	int32 duration = 4 [json_name="duration"];
 	oneof status_present {
-		int32 status = 5;
+		int32 status = 5 [json_name="status"];
 	}
-	string commands = 6;
-	int32 file_size = 7;
-	string file_path = 8;
+	string commands = 6 [json_name="commands"];
+	int32 file_size = 7 [json_name="file_size"];
+	string file_path = 8 [json_name="file_path"];
 }
 
 //GetTaskExport 请求
 message GetTaskExportReq {
-	string resource_id = 1;
-	string path = 2;
+	string resource_id = 1 [json_name="resource_id"];
+	string path = 2 [json_name="path"];
 }
 
 //GetTaskExport 结果
 message GetTaskExportResp {
-	string filename = 1;
+	string filename = 1 [json_name="filename"];
 }
 
 //GetTaskCommand 结果
 message GetTaskCommandResp {
-	repeated Command commands = 1;
+	repeated Command commands = 1 [json_name="commands"];
 }
 
 //Command 单条采集命令结果
 message Command {
-	int32 id = 1;
-	string access = 2;
-	string desc = 3;
-	repeated string spots = 4;
+	int32 id = 1 [json_name="id"];
+	string access = 2 [json_name="access"];
+	string desc = 3 [json_name="desc"];
+	repeated string spots = 4 [json_name="spots"];
 }
 
 //PostValue 请求
 message PostValueReq {
-	string resource_id = 1;
-	repeated string spots = 2;
+	string resource_id = 1 [json_name="resource_id"];
+	repeated string spots = 2 [json_name="spots"];
 }
 
 //PostValue 结果
 message PostValueResp {
-	string resource_id = 1;
-	repeated internal.pkg.proto.common.SpotValue spots = 2;
+	string resource_id = 1 [json_name="resource_id"];
+	repeated internal.pkg.proto.common.SpotValue spots = 2 [json_name="spots"];
 }
 
 //PostValueKE 结果
 message PostValueKEResp {
-	string resource_id = 1;
-	repeated internal.pkg.proto.common.SpotValueKE spots = 2;
+	string resource_id = 1 [json_name="resource_id"];
+	repeated internal.pkg.proto.common.SpotValueKE spots = 2 [json_name="spots"];
 }
 
 //PostStatus 请求
 message PostStatusReq {
-	repeated string resource_id = 1;
-	bool is_collect = 2;
+	repeated string resource_id = 1 [json_name="resource_id"];
+	bool is_collect = 2 [json_name="is_collect"];
 }
 
 //PostDriverSetting 请求
 message PostDriverSettingReq {
-	string board_type = 1;
-	string transfer = 2;
-	string protocol = 3;
+	string board_type = 1 [json_name="board_type"];
+	string transfer = 2 [json_name="transfer"];
+	string protocol = 3 [json_name="protocol"];
 	int32 limit_interval= 4;
 }
 
 //PostDriverSetting 结果
 message PostDriverSettingResp {
-	string debug_id = 1;
-	string board_type = 2;
-	repeated Command commands = 3;
+	string debug_id = 1 [json_name="debug_id"];
+	string board_type = 2 [json_name="board_type"];
+	repeated Command commands = 3 [json_name="commands"];
 }
 
 //PostDriverDebug 请求
 message PostDriverDebugReq {
-	string debug_id = 1;
-	string commands = 2;
-	int32 status = 3;
+	string debug_id = 1 [json_name="debug_id"];
+	string commands = 2 [json_name="commands"];
+	int32 status = 3 [json_name="status"];
 }
 
 //GetDriverDebug 结果
 message GetDriverDebugResp {
-	string debug_id = 1;
-	repeated DriverDebug debug_info = 2;
+	string debug_id = 1 [json_name="debug_id"];
+	repeated DriverDebug debug_info = 2 [json_name="debug_info"];
 	oneof end_present {
-		bool end = 3;
+		bool end = 3 [json_name="end"];
 	}
 }
 
 //DriverDebug 驱动调试结果
 message DriverDebug {
-	repeated string content = 1;
+	repeated string content = 1 [json_name="content"];
 	oneof is_tip_present {
-		bool is_tip = 2;
+		bool is_tip = 2 [json_name="is_tip"];
 	}
 	oneof has_error_present {
-		bool has_error = 3;
+		bool has_error = 3 [json_name="has_error"];
 	}
 	oneof error_msg_present {
-		string error_msg = 4;
+		string error_msg = 4 [json_name="error_msg"];
 	}
 }
 
 //PostDevicePrivate 请求
 message PostDevicePrivateReq {
-	string resource_id = 1;
-	string operate = 2;
-	string data = 3;
+	string resource_id = 1 [json_name="resource_id"];
+	string operate = 2 [json_name="operate"];
+	string data = 3 [json_name="data"];
 }
 
