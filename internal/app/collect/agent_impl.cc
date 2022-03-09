@@ -164,7 +164,7 @@ namespace xbrother {
 				TestConnection_Handle_ = (TESTCONNECTION_FUNC)handle;
 			} else if (func == "DebugConnection") {
 				DebugConnection_Handle_ = (DEBUGCONNECTION_FUNC)handle;
-			} else if (func == "AdvanceRPC") {
+			} else if (func == "AdvancedRPC") {
 				AdvanceRPC_Handle_ = (ADVANCERPC_FUNC)handle;
 			}
 		}
