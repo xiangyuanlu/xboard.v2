@@ -13,8 +13,7 @@ using namespace xbrother;
 
 string LoadManager::templateDir_ = "";
 
-int LoadManager::Load(const std::string &board_type, bool is_template_board,
-                      std::shared_ptr<BoardTemplate> &board_template) {
+int LoadManager::Load(const std::string &board_type, bool is_template_board, std::shared_ptr<BoardTemplate> &board_template) {
   if (is_template_board) {
     return LoadFromExcel(board_type, board_template);
   } else {
@@ -24,9 +23,9 @@ int LoadManager::Load(const std::string &board_type, bool is_template_board,
 
 void LoadManager::SetTemplateDir(const std::string &template_dir) { templateDir_ = template_dir; }
 
-int LoadManager::LoadFromExcel(const std::string &board_type, std::shared_ptr<BoardTemplate> &board_template) {
+int LoadManager::LoadFromExcel(const std::string &brdTypeTxt, std::shared_ptr<BoardTemplate> &board_template) {
   string filePath = "";
-
+  std::string board_type = absl::StrReplaceAll(brdTypeTxt, {{".", "_"}});
   if (templateDir_ == "") {
     templateDir_ = "/xbrother/app/xtemplate/drivers/";
     filePath = templateDir_ + board_type + ".xlsx";
