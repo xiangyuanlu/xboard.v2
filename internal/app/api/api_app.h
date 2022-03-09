@@ -92,6 +92,7 @@ namespace xbrother {
 
 			private:
 				void sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data);
+				void sendOK2(const handy::HttpConnPtr &conn, const std::string &resp_data);
 				void sendERROR(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg);
 		};
 

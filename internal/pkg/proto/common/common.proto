@@ -6,53 +6,53 @@ package internal.pkg.proto.common;
 
 //ResourceID 测点ID
 message ResourceID {
-	string resource_id = 1;
+	string resource_id = 1 [json_name="resource_id"];
 }
 
 //ResourceIDs 一组测点
 message ResourceIDs {
-	repeated string resource_id = 1;
+	repeated string resource_id = 1 [json_name="resource_id"];
 }
 
 //SpotValue 测点值、时间、状态
 message SpotValue {
-	string resource_id = 1;
-	string value = 2;
-	uint64 time = 3;
+	string resource_id = 1 [json_name="resource_id"];
+	string value = 2 [json_name="value"];
+	uint64 time = 3 [json_name="time"];
 	oneof status_present {
-		int32 status = 4;
+		int32 status = 4 [json_name="status"];
 	}
 }
 
 //SpotValueKE 测点值、时间、状态
 message SpotValueKE {
-	string resource_id = 1;
-	string real_value = 2;
-	uint64 timestamp = 5;
+	string resource_id = 1 [json_name="resource_id"];
+	string real_value = 2 [json_name="real_value"];
+	uint64 timestamp = 5 [json_name="timestamp"];
 	oneof status_present {
-		int32 status = 6;
+		int32 status = 6 [json_name="status"];
 	}
 }
 
 //PostControlReq 控制测点的请求
 message PostControlReq {
-	string resource_id = 1;
-	string value = 2;
+	string resource_id = 1 [json_name="resource_id"];
+	string value = 2 [json_name="value"];
 }
 
 //CommonMsg 序列化后的结果
 message CommonMsg {
-	string data = 1;
+	string data = 1 [json_name="data"];
 }
 
 //PullValueResp 拉取测点数据的结果
 message PullValueResp {
-	repeated SpotValue spots = 1;
+	repeated SpotValue spots = 1 [json_name="spots"];
 }
 
 //PushValueReq 推送测点数据
 message PushValueReq {
-	SpotValue board = 1;
-	repeated SpotValue spots = 2;
+	SpotValue board = 1 [json_name="board"];
+	repeated SpotValue spots = 2 [json_name="spots"];
 }
 
