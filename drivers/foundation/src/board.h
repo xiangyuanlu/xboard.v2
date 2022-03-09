@@ -13,6 +13,7 @@
 #include "command.h"
 #include "command_log.h"
 #include "error_code.h"
+#include "package_capture.h"
 
 using drivers::foundation::cal::CalcEngine;
 class Board {
@@ -31,6 +32,8 @@ class Board {
   std::shared_ptr<CalcEngine> calcExpr;
   std::shared_ptr<CalcEngine> calcLua;
 
+  PackageCapture capture_;
+
   std::vector<std::shared_ptr<ICommand>> read_commands_;
 
   BoardState status_;  //板卡状态
@@ -45,6 +48,16 @@ class Board {
   std::pair<int, std::string> AddTransFunc(const std::string& funcTxt);
   void CompileFunc();
 
+  /**
+   * @brief 开启抓包
+   *
+   * @param json 格式
+   * @return int
+   */
+  int StartTrace(const std::string& param);
+  int StopTrace(const std::string& param);
+
+  std::string TraceStatus();
   double GetSpotValue(int idx);
 
   /**

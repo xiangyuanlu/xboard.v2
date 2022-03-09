@@ -1,4 +1,5 @@
 #include <iostream>
+#include <nlohmann/json.hpp>
 
 #include "agent.h"
 #include "agent_manager.h"
@@ -136,8 +137,11 @@ MODBUS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &ur
     //组成json数据包
 
   } else if (url == "capture/start") {
+    board->StartTrace(params);
   } else if (url == "capture/stop") {
+    board->StopTrace(params);
   } else if (url == "capture/status") {
+    result = board->capture_.Status();
   } else if (url == "board/commands") {  //获取板卡的命令参数
     board->GetCommands(result);
   }

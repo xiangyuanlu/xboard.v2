@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 
+#include <chrono>
 #include <vector>
 
 enum PacketMode {
@@ -12,7 +13,9 @@ enum PacketMode {
 
 class PacketBase {
  public:
-  std::vector<uint8_t> buf;  // TODO buf类
+  std::vector<uint8_t> buf;
+
+  std::chrono::milliseconds timestamp;
 
   bool is_variable_len;
 

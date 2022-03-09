@@ -173,6 +173,10 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   command.response_->buf.clear();
   transfer.Flush();
   int rc = transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
+  if (command.inTrace) {
+    command.request_->timestamp =
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch());
+  }
   if (rc <= 0) {
     if (cmdLog != nullptr) {
       cmdLog->errCode_ = CommandStatus::kStatusSendFail;
@@ -195,12 +199,13 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       break;
     }
 
+    if (command.inTrace && command.response_->buf.size() <= 0) {
+      command.response_->timestamp =
+          std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch());
+    }
     int length = command.response_->buf.size();
     command.response_->buf.resize(sz + length);
     std::memcpy(&command.response_->buf[length], buffer, sz);
-    // for (int i = 0; i < sz; ++i) {
-    //   command.response_->buf.push_back(buffer[i]);
-    // }
 
     // >0 代表解析成功，=0 代表数据包还未收全  <0 代表解析失败
     int parseResult = command.response_->unpack();
@@ -257,6 +262,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   command.Notify(rc);
 
   if (auto brd = command.board_.lock(); brd != nullptr) {
+    brd->capture_.Capture(command);
     brd->status_.SetCommandState(command);
   }
   return rc;

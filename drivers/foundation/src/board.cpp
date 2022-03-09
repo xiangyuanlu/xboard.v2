@@ -54,6 +54,57 @@ void Board::CompileFunc() {
   }
 }
 
+int Board::StartTrace(const std::string& param) {
+  std::string ip;
+  int port;
+  int duration;
+  std::vector<int> commands;
+  std::string cmdParam;
+  try {
+    nlohmann::json js = nlohmann::json::parse(param);
+
+    ip = js["ip"];
+    port = std::stoi(js["port"].get<std::string>());
+    duration = std::stoi(js["duration"].get<std::string>());
+    if (duration > 7 * 24) {
+      duration = 7 * 24;
+    }
+    cmdParam = js["commands"].get<std::string>();
+    std::vector<std::string> cmdList = absl::StrSplit(cmdParam, absl::ByChar(','), absl::SkipEmpty());
+    for (auto& cmd : cmdList) {
+      commands.push_back(std::stoi(cmd));
+    }
+  } catch (...) {
+    return -1;
+  }
+
+  capture_.Start(board_info_->resource_id, ip, port, duration, cmdParam);
+
+  for (int i = 0; i < commands.size(); ++i) {
+    int idx = commands[i];
+    if (idx >= read_commands_.size()) continue;
+    auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[idx]);
+    if (cmd != nullptr) {
+      cmd->id_ = i;
+      cmd->inTrace = true;
+    }
+  }
+  return 0;
+}
+int Board::StopTrace(const std::string& param) {
+  capture_.Stop();
+
+  for (int i = 0; i < read_commands_.size(); ++i) {
+    auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
+    if (cmd != nullptr) {
+      cmd->inTrace = false;
+    }
+  }
+  return 0;
+}
+
+std::string Board::TraceStatus() { return capture_.Status(); }
+
 double Board::GetSpotValue(int idx) {
   if (idx < 0) {
     return 0;

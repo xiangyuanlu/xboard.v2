@@ -30,6 +30,7 @@ class ICommand {
 
 class Command : public ICommand {
   friend class BoardState;
+  friend class PackageCapture;
 
  public:
   uint32_t id_;
@@ -45,7 +46,7 @@ class Command : public ICommand {
 
   bool skiped = false;   //忽略此命令的执行
   bool inDebug = false;  //此命令是否处于调试状态
-
+  bool inTrace = false;  //是否抓包
   int retryNum_ = 0;
   int Wait();
 
