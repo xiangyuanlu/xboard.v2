@@ -13,9 +13,9 @@ int SpotValueManager::AddValue(const SpotValue& boardVal, const std::vector<Spot
   std::unique_lock<std::shared_mutex> lock(mtxValMap);
 
   for (auto& sv : valList) {
-    spotValMap[sv.resource_id] = sv;
+    spotValMap[std::string_view(sv.resource_id)] = sv;
   }
-  spotValMap[boardVal.resource_id] = boardVal;
+  spotValMap[std::string_view(boardVal.resource_id)] = boardVal;
 
   return 0;
 }

@@ -267,7 +267,7 @@ int Board::GetCommands(std::string& param) {
       nlohmann::json jsCmd;
 
       jsCmd["id"] = cmdIdx;
-      jsCmd["access"] = "read";
+      jsCmd["access"] = "write";
       jsCmd["desc"] = "写命令" + std::to_string(cmdIdx);
 
       nlohmann::json jsSpot = nlohmann::json::array();
