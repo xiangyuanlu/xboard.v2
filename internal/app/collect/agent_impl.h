@@ -1,5 +1,7 @@
 #pragma once
 
+#include <variant>
+
 #include "pkg/boarddef/board_info.h"
 #include "pkg/boarddef/platform.h"
 
@@ -15,7 +17,7 @@ namespace xbrother {
 		typedef int (*UPDATETEMPLATE_FUNC)(const std::string &);
 		typedef int (*GETCONFIGUI_FUNC)(const std::string &, std::string &);
 		typedef int (*GETVALUE_FUNC)(const std::vector<std::string> &, std::vector<SpotValue> &);
-		typedef int (*CONTROL_FUNC)(const std::string &, const std::string &, const std::string &);
+		typedef int (*CONTROL_FUNC)(const std::string &, const std::string &, const std::variant<int64_t, double, std::string> &value);
 		//typedef int (*SETALARM_FUNC)(const std::string &);
 		typedef int (*STARTBOARDCOLLECT_FUNC)(const std::vector<std::string> &);
 		typedef int (*STOPBOARDCOLLECT_FUNC)(const std::vector<std::string> &);

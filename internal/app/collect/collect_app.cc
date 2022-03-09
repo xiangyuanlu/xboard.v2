@@ -519,7 +519,7 @@ namespace xbrother {
 			}
 
 			//返回结果
-			response->set_resource_id(resID);
+			response->set_board_id(resID);
 			for (auto & spot : values) {
 				//只提取需要的测点值
 				if (needSpots.find(spot.resource_id) != needSpots.end()) {
