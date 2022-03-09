@@ -1,6 +1,7 @@
 #include <board.h>
 #include <command_executor.h>
 
+#include <cstring>
 #include <functional>
 
 #include "command_log.h"
@@ -193,9 +194,13 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     if (sz <= 0) {
       break;
     }
-    for (int i = 0; i < sz; ++i) {
-      command.response_->buf.push_back(buffer[i]);
-    }
+
+    int length = command.response_->buf.size();
+    command.response_->buf.resize(sz + length);
+    std::memcpy(&command.response_->buf[length], buffer, sz);
+    // for (int i = 0; i < sz; ++i) {
+    //   command.response_->buf.push_back(buffer[i]);
+    // }
 
     // >0 代表解析成功，=0 代表数据包还未收全  <0 代表解析失败
     int parseResult = command.response_->unpack();

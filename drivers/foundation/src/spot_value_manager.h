@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include <absl/container/flat_hash_map.h>
+
 #include <functional>
 #include <list>
 #include <shared_mutex>
@@ -23,7 +25,8 @@ class SpotValueManager {
  private:
   SpotChangedHandler spotChangedHandler_;
   std::shared_mutex mtxValMap;
-  std::unordered_map<std::string, SpotValue> spotValMap;
+  absl::flat_hash_map<std::string, SpotValue> spotValMap;
+  // std::unordered_map<std::string, SpotValue> spotValMap;
 
  private:
   SpotValueManager();
