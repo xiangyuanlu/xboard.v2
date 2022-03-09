@@ -26,7 +26,7 @@ namespace xbrother {
 
 		static const std::vector<std::string> AgentFuncs = {"InitDrv", "FreeDrv", "AddBoard",
 			"UpdateBoard", "DeleteBoard", "UpdateTemplate", "GetConfigUI", "GetValue", "Control",
-			"StartBoardCollect", "StopBoardCollect", "TestConnection", "DebugConnection", "AdvanceRPC"};
+			"StartBoardCollect", "StopBoardCollect", "TestConnection", "DebugConnection", "AdvancedRPC"};
 
 		//采集代理，将pkg/boarddef/agent.h二次封装
 		class Agent {
