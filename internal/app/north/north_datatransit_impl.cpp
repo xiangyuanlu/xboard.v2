@@ -23,9 +23,20 @@ namespace xbrother {
 			return north_->SubscribeValue(queue);
 		}
 
+		void NorthDataTransitLocal::UnSubscribeValue(const std::shared_ptr<IQueue> &queue) {
+			//回调平台接口
+			return north_->UnSubscribeValue(queue);
+		}
+
 		int NorthDataTransitLocal::GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
 			//回调平台接口
 			return north_->GetSnapValue(ids, values);
+		}
+
+		int NorthDataTransitLocal::GetHistoryValue(const std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+				std::unordered_map<std::string, std::vector<SpotValue>> &res2values) {
+			//回调平台接口
+			return north_->GetHistoryValue(ids, begin, end, res2values);
 		}
 
 		int NorthDataTransitLocal::Control(const std::string &spot_id, const std::string &value) {
@@ -53,6 +64,11 @@ namespace xbrother {
 			return SUCCESS_X;
 		}
 
+		void NorthDataTransitRemote::UnSubscribeValue(const std::shared_ptr<IQueue> &queue) {
+			//暂不实现，北向接口直接绕过北向平台订阅MQ的队列
+			return SUCCESS_X;
+		}
+
 		int NorthDataTransitRemote::GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
 			if (grpcCli_ == nullptr) {
 				Error("create connection failed:{}", getErrMsg(MEMORY_FULL_ERROR));
@@ -62,6 +78,20 @@ namespace xbrother {
 			int ret = grpcCli_->GetSnapValue(ids, values);
 			if (ret != SUCCESS_X) {
 				Error("GetSnapValue failed:{}", getErrMsg(ret));
+			}
+			return ret;
+		}
+
+		int NorthDataTransitRemote::GetHistoryValue(const std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+				std::unordered_map<std::string, std::vector<SpotValue>> &res2values) {
+			if (grpcCli_ == nullptr) {
+				Error("create connection failed:{}", getErrMsg(MEMORY_FULL_ERROR));
+				return MEMORY_FULL_ERROR;
+			}
+
+			int ret = grpcCli_->GetHistoryValue(ids, begin, end, res2values);
+			if (ret != SUCCESS_X) {
+				Error("GetHistoryValue failed:{}", getErrMsg(ret));
 			}
 			return ret;
 		}

@@ -220,8 +220,23 @@ namespace xbrother {
 			return Status::OK;
 		}
 
-		Status GrpcApp::GetValue(ServerContext* context, const ResourceIDs* request, PullValueResp* response) {
-			getNorthApp()->GetValue(request, response);
+		Status GrpcApp::DelXnorth(ServerContext* context, const XnorthOption* request, Empty* response) {
+			getNorthApp()->DelXnorth(request, response);
+			return Status::OK;
+		}
+
+		Status GrpcApp::PostXnorthStatus(ServerContext* context, const PostXnorthStatusReq* request, Empty* response) {
+			getNorthApp()->PostXnorthStatus(request, response);
+			return Status::OK;
+		}
+
+		Status GrpcApp::GetSnapValue(ServerContext* context, const ResourceIDs* request, PullValueResp* response) {
+			getNorthApp()->GetSnapValue(request, response);
+			return Status::OK;
+		}
+
+		Status GrpcApp::GetHistoryValue(ServerContext* context, const GetHistoryValueReq* request, GetHistoryValueResp* response) {
+			getNorthApp()->GetHistoryValue(request, response);
 			return Status::OK;
 		}
 

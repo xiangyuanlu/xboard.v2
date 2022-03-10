@@ -9,6 +9,7 @@
 #include "internal/pkg/proto/north/north.pb.h"
 #include "internal/pkg/config/northconf.h"
 #include "internal/pkg/broker/broker.h"
+#include "internal/pkg/tsdb/tsdb.h"
 
 #include "pkg/boarddef/platform.h"
 
@@ -17,6 +18,8 @@ using internal::pkg::proto::north::XnorthConfigList;
 using internal::pkg::proto::north::XnorthConfig;
 using internal::pkg::proto::north::XnorthOption;
 using internal::pkg::proto::north::PostXnorthStatusReq;
+using internal::pkg::proto::north::GetHistoryValueReq;
+using internal::pkg::proto::north::GetHistoryValueResp;
 using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::common::PullValueResp;
 using internal::pkg::proto::common::PostControlReq;
@@ -44,7 +47,12 @@ namespace xbrother {
 
 				int SubscribeValue(std::shared_ptr<IQueue> &queue) override;
 
+				void UnSubscribeValue(const std::shared_ptr<IQueue> &queue) override;
+
 				int GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override;
+
+				int GetHistoryValue(const std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+						std::unordered_map<std::string, std::vector<SpotValue>> &res2values) override;
 
 				int Control(const std::string &spot_id, const std::string &value) override;
 
@@ -55,6 +63,7 @@ namespace xbrother {
 				int DelXnorth(const XnorthOption* request, Empty* response);
 				int PostXnorthStatus(const PostXnorthStatusReq* request, Empty* response);
 				int GetSnapValue(const ResourceIDs* request, PullValueResp* response);
+				int GetHistoryValue(const GetHistoryValueReq* request, GetHistoryValueResp* response);
 				int Control(const PostControlReq* request, Empty* response);
 
 			private:
@@ -82,6 +91,7 @@ namespace xbrother {
 				std::shared_mutex nameToNorthLock_;										//映射互斥锁
 				IBroker * processApp_;													//上游的数据处理服务
 				ISouthPlatform * collectApp_;											//上游的采集业务
+				ITsdb * tsdbApp_;														//同级的时序存储服务
 				std::atomic<int> valueQueueCount_;										//订阅测点队列总数
 		};
 

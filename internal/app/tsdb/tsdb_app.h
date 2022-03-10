@@ -4,11 +4,10 @@
 #include <thread>
 
 #include "internal/app/app.h"
+#include "internal/pkg/tsdb/tsdb.h"
 #include "internal/pkg/proto/tsdb/tsdb.pb.h"
 #include "internal/pkg/config/tsdbconf.h"
 #include "internal/pkg/queue/queue.h"
-
-#include "pkg/boarddef/spot_value.h"
 
 using google::protobuf::Empty;
 using internal::pkg::proto::tsdb::GetHistoryDataReq;
@@ -19,7 +18,7 @@ using internal::pkg::proto::tsdb::PostTsdbConfigReq;
 namespace xbrother {
 	namespace xboard {
 
-		class TsdbApp : public IApp {
+		class TsdbApp : public IApp, public ITsdb {
 			public:
 				TsdbApp();
 
@@ -36,6 +35,9 @@ namespace xbrother {
 				std::string GetName() override;
 
 				std::string GetVersion() override;
+
+				int GetHistoryData(const std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+						std::unordered_map<std::string, std::vector<SpotValue>> &res2values) override;
 
 			public:
 				//RPC接口

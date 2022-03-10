@@ -143,6 +143,7 @@ namespace xbrother {
 				std::thread collect_main_thread_;										//采集服务主线程
 				std::atomic<bool> collect_main_thread_status_;							//采集服务主线程状态
 				IBroker * processApp_;													//下游的处理器
+				std::atomic<int> debugMetricCount;
 		};
 
 #ifdef __cplusplus

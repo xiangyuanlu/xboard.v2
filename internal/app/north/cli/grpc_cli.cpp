@@ -54,6 +54,40 @@ namespace xbrother {
 			}
 		}
 
+		int NorthGrpcCli::GetHistoryValue(const std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+				std::unordered_map<std::string, std::vector<SpotValue>> &res2values) {
+			//构造请求参数
+			GetHistoryValueReq request;
+			for (auto & id : ids) {
+				request.add_resource_id(id);
+			}
+			request.set_begin(begin);
+			request.set_end(end);
+
+			//发送rpc请求
+			GetHistoryValueResp response;
+			ClientContext context;
+			Status status = stub_->GetHistoryValue(&context, request, &response);
+			if (status.ok()) {
+				//转成返回结构
+				for (auto & pr : response.res2values()) {
+					auto it = res2values.find(pr.first);
+					if (it == res2values.end()) {
+						res2values[pr.first] = std::vector<SpotValue>();
+						it = res2values.find(pr.first);
+					}
+					for (auto & v : pr.second) {
+						it->second.emplace_back(v);
+					}
+				}
+
+				return SUCCESS_X;
+			} else {
+				Error("GetHistoryValue failed:{}", status.error_message());
+				return status.error_code();
+			}
+		}
+
 		int NorthGrpcCli::Control(const std::string &spot_id, const std::string &value) {
 			//构造请求参数
 			PostControlReq request;

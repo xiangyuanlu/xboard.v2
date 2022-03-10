@@ -13,6 +13,7 @@ service North {
 	rpc DelXnorth(XnorthOption) returns(google.protobuf.Empty){}
 	rpc PostXnorthStatus(PostXnorthStatusReq) returns(google.protobuf.Empty){}
 	rpc GetSnapValue(internal.pkg.proto.common.ResourceIDs) returns (internal.pkg.proto.common.PullValueResp){}
+	rpc GetHistoryValue(GetHistoryValueReq) returns (GetHistoryValueResp){}
 	rpc Control(internal.pkg.proto.common.PostControlReq) returns (google.protobuf.Empty){}
 }
 
@@ -52,3 +53,14 @@ message PostXnorthStatusReq {
 	XnorthOption payload = 2 [json_name="payload"];
 }
 
+//GetHistoryValue 请求
+message GetHistoryValueReq {
+	repeated string resource_id = 1 [json_name="resource_id"];
+	uint64 begin = 2 [json_name="begin"];
+	uint64 end = 3 [json_name="end"];
+}
+
+//GetHistoryValue 结果
+message GetHistoryValueResp {
+	map<string, internal.pkg.proto.common.PullValueResp> res2values = 1 [json_name="res2values"];
+}

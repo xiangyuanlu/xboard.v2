@@ -18,6 +18,8 @@ namespace xbrother {
 
 			virtual int Subscribe(const QueueConf *conf, std::shared_ptr<IQueue> &queue) = 0;
 
+			virtual void UnSubscribe(const std::shared_ptr<IQueue> &queue) = 0;
+
 #ifdef PUSHDIRECT
 			virtual int Publish(const std::string &topicName, const SpotValue &bv, const std::vector<SpotValue> &svs) = 0;
 #else

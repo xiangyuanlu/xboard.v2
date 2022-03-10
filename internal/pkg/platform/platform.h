@@ -2,6 +2,7 @@
 
 #include <vector>
 #include <memory>
+#include <unordered_map>
 
 #include "pkg/boarddef/spot_value.h"
 
@@ -14,17 +15,21 @@ class INorthPlatform {
 		//--queue返回的测点队列
 		virtual int SubscribeValue(std::shared_ptr<xbrother::IQueue> &queue) = 0;
 
+		//退订测点队列
+		virtual void UnSubscribeValue(const std::shared_ptr<xbrother::IQueue> &queue) = 0;
+
 		//获取一组测点的实时采集值，实现时务必通过push_back往values写数据，周期推送测点或初始化获取全量测点
 		//--ids一组测点ID
 		//--values返回的测点值及状态
 		virtual int GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) = 0;
 
-		//获取一个测点的历史值
-		//--id测点ID
+		//获取一组测点的历史值
+		//--ids测点ID
 		//--begin开始时间
 		//--end结束时间
-		//--values返回的测点历史值
-		//virtual int GetHisValue(const std::string &id, uint64_t begin, uint64_t end, std::vector<SpotValue> &values) = 0;
+		//--res2values返回的测点历史值
+		virtual int GetHistoryValue(const std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+				        std::unordered_map<std::string, std::vector<SpotValue>> &res2values) = 0;
 
 		//订阅事件队列，实时推送事件，为了优化性能arm平台事件队列是指针，需订阅方释放，否则内存泄露
 		//--queue返回的事件队列

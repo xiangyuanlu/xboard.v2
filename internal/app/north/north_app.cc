@@ -20,6 +20,7 @@ namespace xbrother {
 			isStarted(false),
 			processApp_(nullptr),
 			collectApp_(nullptr),
+			tsdbApp_(nullptr),
 			valueQueueCount_(0) {
 		}
 
@@ -72,6 +73,17 @@ namespace xbrother {
 			if (collectApp_ == nullptr) {
 				Error("dynamic_cast ISouthPlatform failed:{}", getErrMsg(APP_START_ERROR));
 				return APP_START_ERROR;
+			}
+
+			//获取同级的时序存储业务
+			app = appmgr->GetAppByName("tsdb");
+			if (app == nullptr) {
+				Error("GetAppByName tsdb failed:{}, skip it", getErrMsg(APP_START_ERROR));
+			} else {
+				tsdbApp_ = dynamic_cast<ITsdb*>(app.get());
+				if (tsdbApp_ == nullptr) {
+					Error("dynamic_cast ITsdb failed:{}, skip it", getErrMsg(APP_START_ERROR));
+				}
 			}
 
 			//初始化北向代理插件管理器
@@ -150,6 +162,11 @@ namespace xbrother {
 			return ret;
 		}
 
+		void NorthApp::UnSubscribeValue(const std::shared_ptr<IQueue> &queue) {
+			//退订上游处理器的测点队列
+			processApp_->UnSubscribe(queue);
+		}
+
 		int NorthApp::GetSnapValue(const ResourceIDs* request, PullValueResp* response) {
 			//构造参数
 			int size = request->resource_id_size();
@@ -176,6 +193,41 @@ namespace xbrother {
 
 		int NorthApp::GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
 			return collectApp_->PullValue(ids, values);
+		}
+
+		int NorthApp::GetHistoryValue(const GetHistoryValueReq* request, GetHistoryValueResp* response) {
+			//构造参数
+			int size = request->resource_id_size();
+			std::vector<std::string> ids(size);
+			for (int i = 0; i < size; ++i) {
+				ids[i] = request->resource_id(i);
+			}
+
+			//调用接口
+			std::unordered_map<std::string, std::vector<SpotValue>> res2values;
+			int ret = GetHistoryValue(ids, request->begin(), request->end(), res2values);
+			if (ret != SUCCESS_X) {
+				Error("GetHistoryValue failed:{}", getErrMsg(ret));
+				return ret;
+			}
+
+			//构造返回结果
+			auto m = response->mutable_res2values();
+			for (auto & pr : res2values) {
+				PullValueResp res;
+				for (auto & v : pr.second) {
+					internal::pkg::proto::common::SpotValue * spot = res.add_spots();
+					SpotValue_Agent2Proto(v, spot);
+				}
+				(*m)[pr.first] = res;
+			}
+			return SUCCESS_X;
+		}
+
+		int NorthApp::GetHistoryValue(const std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+				std::unordered_map<std::string, std::vector<SpotValue>> &res2values) {
+			if (tsdbApp_) return tsdbApp_->GetHistoryData(ids, begin, end, res2values);
+			return APP_START_ERROR;
 		}
 
 		int NorthApp::Control(const PostControlReq* request, Empty* response) {

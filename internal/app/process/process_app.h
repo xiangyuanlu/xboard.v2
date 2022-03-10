@@ -38,6 +38,8 @@ namespace xbrother {
 
 				int Subscribe(const QueueConf *conf, std::shared_ptr<IQueue> &queue) override;
 
+				void UnSubscribe(const std::shared_ptr<IQueue> &queue) override;
+
 #ifdef PUSHDIRECT
 				int Publish(const std::string &topicName, const SpotValue &bv, const std::vector<SpotValue> &svs) override;
 #else
@@ -68,7 +70,10 @@ namespace xbrother {
 				void setProcessorNameByQueue(const std::shared_ptr<IQueue> &queue, const std::vector<std::string> &names);
 
 				//获取相应队列的处理器名
-				void getProcessorNameByQueue(const std::shared_ptr<IQueue> &queue, std::vector<std::string> &names);
+				bool getProcessorNameByQueue(const std::shared_ptr<IQueue> &queue, std::vector<std::string> &names);
+
+				//删除队列及处理器名
+				void delProcessorNameByQueue(const std::shared_ptr<IQueue> &queue);
 
 			private:
 				static ProcessApp * g_pProcessApp;													//处理服务单例

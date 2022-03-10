@@ -28,7 +28,12 @@ namespace xbrother {
 
 				int SubscribeValue(std::shared_ptr<IQueue> &queue) override;
 
+				void UnSubscribeValue(const std::shared_ptr<IQueue> &queue) override;
+
 				int GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override;
+
+				int GetHistoryValue(const std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+						std::unordered_map<std::string, std::vector<SpotValue>> &res2values) override;
 
 				int Control(const std::string &spot_id, const std::string &value) override;
 
@@ -53,7 +58,12 @@ namespace xbrother {
 
 				int SubscribeValue(std::shared_ptr<IQueue> &queue) override;
 
+				void UnSubscribeValue(const std::shared_ptr<IQueue> &queue) override;
+
 				int GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override;
+
+				int GetHistoryValue(const std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+						std::unordered_map<std::string, std::vector<SpotValue>> &res2values) override;
 
 				int Control(const std::string &spot_id, const std::string &value) override;
 

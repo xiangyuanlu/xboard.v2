@@ -144,6 +144,11 @@ namespace xbrother {
 			return SUCCESS_X;
 		}
 
+		void ProcessApp::UnSubscribe(const std::shared_ptr<IQueue> &queue) {
+			queueMgr_->DeleteQueue(queue);
+			delProcessorNameByQueue(queue);
+		}
+
 #ifdef PUSHDIRECT
 		int ProcessApp::Publish(const std::string &topicName, const SpotValue &bv, const std::vector<SpotValue> &svs) {
 #ifdef LIBGO
@@ -239,13 +244,15 @@ namespace xbrother {
 			}
 
 			int ret = 0;
+			bool queueExist = false;
 			std::vector<std::string> processorNames;
 			std::vector<std::shared_ptr<Processor>> processors;
 
 			//每个队列做数据处理并推送给下游
 			for (auto & queue : queues) {
 				//根据队列名获取处理器名
-				getProcessorNameByQueue(queue, processorNames);
+				queueExist = getProcessorNameByQueue(queue, processorNames);
+				if (!queueExist) continue;
 
 				//如果队列配置处理器，则将数据应用于各个处理器并写入队列
 				SpotValue *tmpBV = new SpotValue(bv);
@@ -260,20 +267,26 @@ namespace xbrother {
 						if (ret != SUCCESS_X) {
 							Error("process queue:{} failed:{}",
 									queueMgr_->GetQueueName(queue), getErrMsg(ret));
+							delete tmpBV;
+							delete tmpSVS;
 							return ret;
 						}
 					}
 				}
 
 				//队列满，写入失败，数据丢弃
-				std::lock_guard<std::mutex> lock(pushLock_);
-				if (queue->FreeSize() < 2) {
-					Error("Push to queue:{} failed:{}",
-							queueMgr_->GetQueueName(queue), getErrMsg(QUEUE_FULL_ERROR));
-					return QUEUE_FULL_ERROR;
+				if (queueMgr_->IsQueueExist(queue)) {
+					std::lock_guard<std::mutex> lock(pushLock_);
+					if (queue->FreeSize() < 2) {
+						Error("Push to queue:{} failed:{}",
+								queueMgr_->GetQueueName(queue), getErrMsg(QUEUE_FULL_ERROR));
+						delete tmpBV;
+						delete tmpSVS;
+						return QUEUE_FULL_ERROR;
+					}
+					queue->Push((std::uintptr_t)tmpBV);
+					queue->Push((std::uintptr_t)tmpSVS);
 				}
-				queue->Push((std::uintptr_t)tmpBV);
-				queue->Push((std::uintptr_t)tmpSVS);
 			}
 
 			return SUCCESS_X;
@@ -300,13 +313,15 @@ namespace xbrother {
 
 			int ret = 0;
 			std::string tmpData;
+			bool queueExist = false;
 			std::vector<std::string> processorNames;
 			std::vector<std::shared_ptr<Processor>> processors;
 
 			//每个队列做数据处理并推送给下游
 			for (auto & queue : queues) {
 				//根据队列名获取处理器名
-				getProcessorNameByQueue(queue, processorNames);
+				queueExist = getProcessorNameByQueue(queue, processorNames);
+				if (!queueExist) continue;
 
 				//如果队列配置处理器，则将数据应用于各个处理器并写入队列
 				tmpData = data;
@@ -326,10 +341,12 @@ namespace xbrother {
 				}
 
 				//队列满，写入失败，数据丢弃
-				if (!queue->Push(tmpData)) {
-					Error("Push to queue:{} failed:{}",
-							queueMgr_->GetQueueName(queue), getErrMsg(QUEUE_FULL_ERROR));
-					return QUEUE_FULL_ERROR;
+				if (queueMgr_->IsQueueExist(queue)) {
+					if (!queue->Push(tmpData)) {
+						Error("Push to queue:{} failed:{}",
+								queueMgr_->GetQueueName(queue), getErrMsg(QUEUE_FULL_ERROR));
+						return QUEUE_FULL_ERROR;
+					}
 				}
 			}
 
@@ -379,7 +396,7 @@ namespace xbrother {
 #endif
 		}
 
-		void ProcessApp::getProcessorNameByQueue(const std::shared_ptr<IQueue> &queue, std::vector<std::string> &names) {
+		bool ProcessApp::getProcessorNameByQueue(const std::shared_ptr<IQueue> &queue, std::vector<std::string> &names) {
 			names.clear();
 
 			//queueToProcessorNames_在下游订阅时修改，一般在下游服务启动时执行一次订阅，故设置读写锁
@@ -389,8 +406,10 @@ namespace xbrother {
 			queueToProcessorNamesLock_.lock_shared();
 #endif
 
+			bool find = false;
 			auto it = queueToProcessorNames_.find(queue);
 			if (it != queueToProcessorNames_.end()) {
+				find = true;
 				names.reserve(it->second.size());
 				for (auto & it2 : it->second) {
 					names.emplace_back(it2.first);
@@ -401,6 +420,25 @@ namespace xbrother {
 			queueToProcessorNamesLock_.reader().unlock();
 #else
 			queueToProcessorNamesLock_.unlock_shared();
+#endif
+
+			return find;
+		}
+
+		void ProcessApp::delProcessorNameByQueue(const std::shared_ptr<IQueue> &queue) {
+			//queueToProcessorNames_在下游订阅时修改，一般在下游服务启动时执行一次订阅，故设置读写锁
+#ifdef LIBGO
+			queueToProcessorNamesLock_.writer().lock();
+#else
+			queueToProcessorNamesLock_.lock();
+#endif
+
+			queueToProcessorNames_.erase(queue);
+
+#ifdef LIBGO
+			queueToProcessorNamesLock_.writer().unlock();
+#else
+			queueToProcessorNamesLock_.unlock();
 #endif
 		}
 

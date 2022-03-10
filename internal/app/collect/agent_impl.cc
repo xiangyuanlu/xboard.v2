@@ -19,7 +19,7 @@ namespace xbrother {
 			StopBoardCollect_Handle_(nullptr),
 			TestConnection_Handle_(nullptr),
 			DebugConnection_Handle_(nullptr),
-			AdvanceRPC_Handle_(nullptr) {
+			AdvancedRPC_Handle_(nullptr) {
 			}
 
 		Agent::~Agent() {
@@ -129,12 +129,12 @@ namespace xbrother {
 			return DebugConnection_Handle_(board_id, debug_id, logs);
 		}
 
-		int Agent::AdvanceRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) {
-			if (!AdvanceRPC_Handle_) {
+		int Agent::AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) {
+			if (!AdvancedRPC_Handle_) {
 				return NOT_EXIST_ERROR;
 			}
 
-			return AdvanceRPC_Handle_(board_id, url, params, result);
+			return AdvancedRPC_Handle_(board_id, url, params, result);
 		}
 
 		void Agent::SetFunc(const std::string &func, void * handle) {
@@ -165,7 +165,7 @@ namespace xbrother {
 			} else if (func == "DebugConnection") {
 				DebugConnection_Handle_ = (DEBUGCONNECTION_FUNC)handle;
 			} else if (func == "AdvancedRPC") {
-				AdvanceRPC_Handle_ = (ADVANCERPC_FUNC)handle;
+				AdvancedRPC_Handle_ = (ADVANCEDRPC_FUNC)handle;
 			}
 		}
 

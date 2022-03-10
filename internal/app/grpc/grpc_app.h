@@ -52,6 +52,10 @@ using internal::pkg::proto::collect::PostDevicePrivateReq;
 using internal::pkg::proto::north::North;
 using internal::pkg::proto::north::XnorthConfigList;
 using internal::pkg::proto::north::XnorthConfig;
+using internal::pkg::proto::north::XnorthOption;
+using internal::pkg::proto::north::PostXnorthStatusReq;
+using internal::pkg::proto::north::GetHistoryValueReq;
+using internal::pkg::proto::north::GetHistoryValueResp;
 using internal::pkg::proto::strategy::Strategy;
 using internal::pkg::proto::strategy::GetStrategyListReq;
 using internal::pkg::proto::strategy::GetStrategyListResp;
@@ -118,7 +122,10 @@ namespace xbrother {
 				//北向服务接口
 				Status GetXnorthList(ServerContext* context, const Empty* request, XnorthConfigList* response);
 				Status PostXnorth(ServerContext* context, const XnorthConfig* request, XnorthConfig* response);
-				Status GetValue(ServerContext* context, const ResourceIDs* request, PullValueResp* response);
+				Status DelXnorth(ServerContext* context, const XnorthOption* request, Empty* response);
+				Status PostXnorthStatus(ServerContext* context, const PostXnorthStatusReq* request, Empty* response);
+				Status GetSnapValue(ServerContext* context, const ResourceIDs* request, PullValueResp* response);
+				Status GetHistoryValue(ServerContext* context, const GetHistoryValueReq* request, GetHistoryValueResp* response);
 				Status Control(ServerContext* context, const PostControlReq* request, Empty* response);
 
 				//策略服务接口

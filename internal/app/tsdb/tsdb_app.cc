@@ -153,24 +153,32 @@ namespace xbrother {
 			return "0.0.1";
 		}
 
-		int TsdbApp::GetHistoryData(const GetHistoryDataReq* request, GetHistoryDataResp* response) {
+		int TsdbApp::GetHistoryData(const std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+				std::unordered_map<std::string, std::vector<SpotValue>> &res2values) {
 			//只允许查询若干天内的时序数据
-			int ret = 0;
-			if (request->begin() > request->end() || request->end() - request->begin() >
-					uint64_t(cfg_->storageDefault.staticConf.maxSearchTimeLength) * 24 * 60 * 60) {
-				Error("params begin:{} end:{} is out of limit", request->begin(), request->end());
+			if (begin > end || end - begin > uint64_t(cfg_->storageDefault.staticConf.maxSearchTimeLength) * 24 * 60 * 60) {
+				Error("params begin:{} end:{} is out of limit", begin, end);
 				return PARAMS_ERROR;
 			}
 
 			//只允许查询若干个以内测点的时序数据
-			int size = request->resource_id_size();
-			if (size > cfg_->storageDefault.staticConf.maxSearchPointCount) {
-				Error("params resource_id size:{} is out of limit", size);
+			if (ids.size() > cfg_->storageDefault.staticConf.maxSearchPointCount) {
+				Error("params resource_id size:{} is out of limit", ids.size());
 				return PARAMS_ERROR;
 			}
 
+			//获取时序数据
+			int ret = TsdbEngineHelper::GetInstance()->GetTsdbEngine()->Search(ids, begin, end, res2values);
+			if (ret != SUCCESS_X) {
+				Error("TsdbEngine Search failed:{}", getErrMsg(ret));
+			}
+			return ret;
+		}
+
+		int TsdbApp::GetHistoryData(const GetHistoryDataReq* request, GetHistoryDataResp* response) {
 			//请求的测点列表
 			std::vector<std::string> resource_list;
+			int size = request->resource_id_size();
 			resource_list.reserve(size);
 			for (int i = 0; i < size; ++i) {
 				resource_list.emplace_back(request->resource_id(i));
@@ -178,12 +186,8 @@ namespace xbrother {
 
 			//获取时序数据
 			std::unordered_map<std::string, std::vector<SpotValue>> res2values;
-			ret = TsdbEngineHelper::GetInstance()->GetTsdbEngine()->Search(
-					resource_list, request->begin(), request->end(), res2values);
-			if (ret != SUCCESS_X) {
-				Error("TsdbEngine Search failed:{}", getErrMsg(ret));
-				return ret;
-			}
+			int ret = GetHistoryData(resource_list, request->begin(), request->end(), res2values);
+			if (ret != SUCCESS_X) return ret;
 
 			//返回结果
 			for (auto & it : res2values) {

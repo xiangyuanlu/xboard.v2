@@ -32,7 +32,8 @@ namespace xbrother {
 			isStarted(false),
 			isV3_(false),
 			collect_main_thread_status_(false),
-			processApp_(nullptr) {
+			processApp_(nullptr),
+			debugMetricCount(0) {
 			}
 
 		CollectApp::~CollectApp() {
@@ -371,7 +372,7 @@ namespace xbrother {
 			//调用Agent接口
 			std::string logs;
 			const std::string & debugID = request->debug_id();
-			int ret = agent->DebugConnection(resID, debugID, logs);
+			int ret = agent->AdvancedRPC(resID, "debug/start", "", logs);
 			if (ret != SUCCESS_X) {
 				Error("{} agent DebugConnection resID:{} debugID:{} failed:{}",
 						findNameByAgent(agent), resID, debugID, getErrMsg(ret));
@@ -469,17 +470,16 @@ namespace xbrother {
 				return AGENT_BOARD_ERROR;
 			}
 
-			//调用Agent接口，capture/status表示获取抓包状态
-			std::string params;
+			//调用Agent接口
 			std::string res;
-			int ret = agent->AdvanceRPC(resID, "capture/status", params, res);
+			int ret = agent->AdvancedRPC(resID, "capture/status", "", res);
 			if (ret != SUCCESS_X) {
-				Error("{} agent AdvanceRPC resID:{} capture/status failed:{}",
+				Error("{} agent AdvancedRPC resID:{} capture/status failed:{}",
 						findNameByAgent(agent), resID, getErrMsg(ret));
 				return ret;
 			}
 			if (res.empty()) {
-				Error("{} agent AdvanceRPC resID:{} capture/status return null",
+				Error("{} agent AdvancedRPC resID:{} capture/status return null",
 						findNameByAgent(agent), resID);
 				return UNKNOW_ERROR;
 			}
@@ -490,18 +490,7 @@ namespace xbrother {
 		}
 
 		int CollectApp::GetTaskCommand(const ResourceID* request, GetTaskCommandResp* response) {
-			return 0;
-		}
-
-		int CollectApp::PostValue(const PostValueReq* request, PostValueResp* response) {
-			//需要的测点
-			std::unordered_map<std::string, bool> needSpots;
-			int size = request->spots_size();
-			for (int i = 0; i < size; ++i) {
-				needSpots[request->spots(i)] = true;
-			}
-
-			//定位到Agent
+			//定位Agent
 			const std::string & resID = request->resource_id();
 			auto agent = findAgentByResourceID(resID);
 			if (agent == nullptr) {
@@ -509,17 +498,52 @@ namespace xbrother {
 			}
 
 			//调用Agent接口
-			std::vector<std::string> ids{resID};
+			std::string res;
+			int ret = agent->AdvancedRPC(resID, "board/commands", "", res);
+			if (ret != SUCCESS_X) {
+				Error("{} agent AdvancedRPC resID:{} task/command failed:{}",
+						findNameByAgent(agent), resID, getErrMsg(ret));
+				return ret;
+			}
+			if (res.empty()) {
+				Error("{} agent AdvancedRPC resID:{} capture/status return null",
+						findNameByAgent(agent), resID);
+				return UNKNOW_ERROR;
+			}
+
+			//返回结果
+			response->set_commands(res);
+			return ret;
+		}
+
+		int CollectApp::PostValue(const PostValueReq* request, PostValueResp* response) {
+			//需要的测点
+			std::vector<std::string> ids;
+			std::unordered_map<std::string, bool> needSpots;
+			int size = request->spots_size();
+			for (int i = 0; i < size; ++i) {
+				needSpots[request->spots(i)] = true;
+				ids.emplace_back(request->spots(i));
+			}
+
+			//定位到Agent
+			const std::string & boardID = request->resource_id();
+			auto agent = findAgentByResourceID(boardID);
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+
+			//调用Agent接口
 			std::vector<SpotValue> values;
 			int ret = agent->GetValue(ids, values);
 			if (ret != SUCCESS_X) {
-				Error("{} agent GetValue resID:{} failed:{}",
-						findNameByAgent(agent), resID, getErrMsg(ret));
+				Error("{} agent GetValue boardID:{} failed:{}",
+						findNameByAgent(agent), boardID, getErrMsg(ret));
 				return ret;
 			}
 
 			//返回结果
-			response->set_board_id(resID);
+			response->set_board_id(boardID);
 			for (auto & spot : values) {
 				//只提取需要的测点值
 				if (needSpots.find(spot.resource_id) != needSpots.end()) {
@@ -712,22 +736,53 @@ namespace xbrother {
 			//调用Agent接口
 			int ret = 0;
 			if (status == CAPTURE_STATUS_START) {
-				ret = agent->AdvanceRPC(resID, "capture/start", params, res);
+				ret = agent->AdvancedRPC(resID, "capture/start", params, res);
 			} else if (status == CAPTURE_STATUS_STOP) {
-				ret = agent->AdvanceRPC(resID, "capture/stop", params, res);
+				ret = agent->AdvancedRPC(resID, "capture/stop", params, res);
 			} else {
 				Error("status:{} failed:wrong params", status);
 				return PARAMS_ERROR;
 			}
 
 			if (ret != SUCCESS_X) {
-				Error("{} agent AdvanceRPC resID:{} status:{} params:{} failed:{}",
+				Error("{} agent AdvancedRPC resID:{} status:{} params:{} failed:{}",
 						findNameByAgent(agent), resID, status, params, getErrMsg(ret));
 			}
 			return ret;
 		}
 
 		int CollectApp::PostDriverSetting(const PostDriverSettingReq* request, PostDriverSettingResp* response) {
+			//驱动调试设备信息
+			std::shared_ptr<resource::BoardItem> board = std::make_shared<resource::BoardItem>();
+			board->resource_id = "d_" + std::to_string(++debugMetricCount);
+			board->is_collect = 0;
+			board->limit_interval = request->limit_interval();
+			board->board_type = request->board_type();
+			board->transfer = request->transfer();
+			board->protocol = request->protocol();
+
+			//添加到采集代理
+			int ret = addBoard(board);
+			if (ret != SUCCESS_X) return ret;
+
+			//定位Agent
+			auto agent = findAgentByResourceID(board->resource_id);
+			if (agent == nullptr) {
+				return AGENT_BOARD_ERROR;
+			}
+
+			//调用Agent接口
+			std::string res;
+			ret = agent->AdvancedRPC(board->resource_id, "driver/setting", "", res);
+			if (ret != SUCCESS_X) {
+				Error("{} agent AdvancedRPC resID:{} driver/setting failed:{}",
+						findNameByAgent(agent), board->resource_id, getErrMsg(ret));
+				return ret;
+			}
+
+			response->set_debug_id(board->resource_id);
+			response->set_board_type(board->board_type);
+			response->set_commands(res);
 			return 0;
 		}
 
@@ -742,11 +797,11 @@ namespace xbrother {
 			//调用Agent接口
 			int ret = 0;
 			bool is_collect = false;
-			if (request->status() == 1) {//魔鬼数字，待优化
+			if (request->status() == Normal) {
 				std::string res;
-				ret = agent->AdvanceRPC(resID, "setdebug", request->commands(), res);
+				ret = agent->AdvancedRPC(resID, "driver/debug", request->commands(), res);
 				if (ret != SUCCESS_X) {
-					Error("{} agent AdvanceRPC resID:{} setdebug params:{} failed:{}",
+					Error("{} agent AdvancedRPC resID:{} driver/debug params:{} failed:{}",
 							findNameByAgent(agent), resID, request->commands(), getErrMsg(ret));
 					return ret;
 				}
@@ -768,54 +823,42 @@ namespace xbrother {
 		}
 
 		int CollectApp::GetDriverDebug(const ResourceDebugID* request, GetDriverDebugResp* response) {
-			return 0;
-
-			/*
 			//定位Agent
 			const std::string & resID = request->resource_id();
 			auto agent = findAgentByResourceID(resID);
 			if (agent == nullptr) {
-			return AGENT_BOARD_ERROR;
+				return AGENT_BOARD_ERROR;
 			}
 
 			//调用Agent接口
-			std::vector<std::shared_ptr<CommandLogInfo>> logs;
-			int ret = agent->Debug(resID, request->debug_id(), logs);
+			std::string logs;
+			int ret = agent->AdvancedRPC(resID, "driver/debug", "", logs);
 			if (ret != SUCCESS_X) {
-			Error("{} agent Debug resID:{} failed:{}",
-			findNameByAgent(agent), resID, getErrMsg(ret));
-			return ret;
-			}
-			std::vector<std::string> resource_list{resID};
-			std::vector<std::shared_ptr<BoardStatus>> statuss;
-			ret = agent->GetStatus(resource_list, statuss);
-			if (ret != SUCCESS_X) {
-			Error("{} agent GetStatus resID:{} failed:{}",
-			findNameByAgent(agent), resID, getErrMsg(ret));
-			return ret;
+				Error("{} agent Debug resID:{} failed:{}",
+						findNameByAgent(agent), resID, getErrMsg(ret));
+				return ret;
 			}
 
-			//调试结果
-			for (auto &cmd : logs) {
-			DriverDebug * dd = response->add_debug_info();
-			for (auto &c : cmd->content) {
-			dd->add_content(c);
-			}
-			dd->set_is_tip(cmd->command_id < 0);
-			dd->set_has_error(cmd->error_code != SUCCESS_X);
-			dd->set_error_msg(getErrMsg(cmd->error_code));
+			//获取设备采集状态
+			std::vector<std::string> resource_list{resID};
+			std::vector<SpotValue> values;
+			ret = agent->GetValue(resource_list, values);
+			if (ret != SUCCESS_X) {
+				Error("{} agent GetValue resID:{} failed:{}",
+						findNameByAgent(agent), resID, getErrMsg(ret));
+				return ret;
 			}
 
 			//根据采集状态判断是否调试结束
 			bool end = true;
-			if (!statuss.empty()) {
-			end = !statuss[0]->is_collect;
+			if (values.empty() || values[0].status != StopCollect) {
+				end = false;
 			}
 
 			response->set_debug_id(resID);
+			response->set_debug_info(logs);
 			response->set_end(end);
 			return ret;
-			*/
 		}
 
 		int CollectApp::PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response) {
@@ -828,9 +871,9 @@ namespace xbrother {
 
 			//调用Agent接口
 			std::string res;
-			int ret = agent->AdvanceRPC(resID, request->operate(), request->data(), res);
+			int ret = agent->AdvancedRPC(resID, request->operate(), request->data(), res);
 			if (ret != SUCCESS_X) {
-				Error("{} agent AdvanceRPC resID:{} operate:{} params:{} failed:{}",
+				Error("{} agent AdvancedRPC resID:{} operate:{} params:{} failed:{}",
 						findNameByAgent(agent), resID, request->operate(), request->data(), getErrMsg(ret));
 				return ret;
 			}

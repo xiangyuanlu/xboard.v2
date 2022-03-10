@@ -15,7 +15,7 @@ service Collect {
 	rpc GetSpot(internal.pkg.proto.common.ResourceID) returns (GetSpotResp){}
 	rpc GetStatus(internal.pkg.proto.common.ResourceIDs) returns (GetStatusResp){}
 	rpc DelDevice(internal.pkg.proto.common.ResourceIDs) returns (google.protobuf.Empty){}
-	rpc GetTask(internal.pkg.proto.common.ResourceID) returns (TaskInfo){}
+	rpc GetTask(internal.pkg.proto.common.ResourceID) returns (internal.pkg.proto.common.CommonMsg){}
 	rpc GetTaskExport(GetTaskExportReq) returns (GetTaskExportResp){}
 	rpc GetTaskCommand(internal.pkg.proto.common.ResourceID) returns (GetTaskCommandResp){}
 	rpc PostValue(PostValueReq) returns (PostValueResp){}
@@ -141,7 +141,7 @@ message GetTaskExportResp {
 
 //GetTaskCommand 结果
 message GetTaskCommandResp {
-	repeated Command commands = 1 [json_name="commands"];
+	string commands = 1 [json_name="commands"];
 }
 
 //Command 单条采集命令结果
@@ -161,7 +161,7 @@ message PostValueReq {
 //PostValue 结果
 message PostValueResp {
 	string board_id = 1 [json_name="board_id"];
-	repeated internal.pkg.proto.common.SpotValue spots = 2 [json_name="spots"];
+	repeated internal.pkg.proto.common.SpotValue spots = 3 [json_name="spots"];
 }
 
 //PostValueKE 结果
@@ -188,7 +188,7 @@ message PostDriverSettingReq {
 message PostDriverSettingResp {
 	string debug_id = 1 [json_name="debug_id"];
 	string board_type = 2 [json_name="board_type"];
-	repeated Command commands = 3 [json_name="commands"];
+	string commands = 3 [json_name="commands"];
 }
 
 //PostDriverDebug 请求
@@ -201,7 +201,7 @@ message PostDriverDebugReq {
 //GetDriverDebug 结果
 message GetDriverDebugResp {
 	string debug_id = 1 [json_name="debug_id"];
-	repeated DriverDebug debug_info = 2 [json_name="debug_info"];
+	string debug_info = 2 [json_name="debug_info"];
 	oneof end_present {
 		bool end = 3 [json_name="end"];
 	}

@@ -17,13 +17,13 @@ namespace xbrother {
 		typedef int (*UPDATETEMPLATE_FUNC)(const std::string &);
 		typedef int (*GETCONFIGUI_FUNC)(const std::string &, std::string &);
 		typedef int (*GETVALUE_FUNC)(const std::vector<std::string> &, std::vector<SpotValue> &);
-		typedef int (*CONTROL_FUNC)(const std::string &, const std::string &, const std::variant<int64_t, double, std::string> &value);
+		typedef int (*CONTROL_FUNC)(const std::string &, const std::string &, const std::variant<int64_t, double, std::string> &);
 		//typedef int (*SETALARM_FUNC)(const std::string &);
 		typedef int (*STARTBOARDCOLLECT_FUNC)(const std::vector<std::string> &);
 		typedef int (*STOPBOARDCOLLECT_FUNC)(const std::vector<std::string> &);
 		typedef int (*TESTCONNECTION_FUNC)(const std::string &, std::vector<int> &);
 		typedef int (*DEBUGCONNECTION_FUNC)(const std::string &, const std::string &, std::string &);
-		typedef int (*ADVANCERPC_FUNC)(const std::string &, const std::string &, const std::string &, std::string &);
+		typedef int (*ADVANCEDRPC_FUNC)(const std::string &, const std::string &, const std::string &, std::string &);
 		//typedef int (*SETRESOURCE_FUNC)(const std::string &);
 
 		static const std::vector<std::string> AgentFuncs = {"InitDrv", "FreeDrv", "AddBoard",
@@ -50,7 +50,7 @@ namespace xbrother {
 				int StopBoardCollect(const std::vector<std::string> &board_ids);
 				int TestConnection(const std::string &board_id, std::vector<int> &error_codes);
 				int DebugConnection(const std::string &board_id, const std::string &debug_id, std::string &logs);
-				int AdvanceRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result);
+				int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result);
 
 			public:
 				void SetFunc(const std::string &func, void * handle);
@@ -69,7 +69,7 @@ namespace xbrother {
 				STOPBOARDCOLLECT_FUNC StopBoardCollect_Handle_;
 				TESTCONNECTION_FUNC TestConnection_Handle_;
 				DEBUGCONNECTION_FUNC DebugConnection_Handle_;
-				ADVANCERPC_FUNC AdvanceRPC_Handle_;
+				ADVANCEDRPC_FUNC AdvancedRPC_Handle_;
 		};
 
 	} //namespace xboard
