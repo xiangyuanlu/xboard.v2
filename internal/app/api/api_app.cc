@@ -679,7 +679,7 @@ namespace xbrother {
 			//成功则构造返回值
 			std::string json;
 			MessageToJsonString(response, &json);
-			sendOK(conn, json);
+			sendOK4(conn, json);
 		}
 
 		void ApiApp::PostValueKE(const handy::HttpConnPtr &conn) {
@@ -1491,6 +1491,16 @@ namespace xbrother {
 			try {
 				//避免不必要的内存复制
 				conn.getResponse().body = resp_data;
+				conn.sendResponse();
+			} catch (...) {
+				Error("api send response err:{}", conn.getRequest().uri);
+			}
+		}
+
+		void ApiApp::sendOK4(const handy::HttpConnPtr &conn, const std::string &resp_data) {
+			try {
+				//避免不必要的内存复制
+				conn.getResponse().body = "{\"error_code\":0,\"error_msg\":\"success\",\"data\":" + resp_data + "}";
 				conn.sendResponse();
 			} catch (...) {
 				Error("api send response err:{}", conn.getRequest().uri);

@@ -540,7 +540,7 @@ namespace xbrother {
 			}
 
 			//返回结果
-			response->set_board_id(boardID);
+			response->set_resource_id(boardID);
 			for (auto & spot : values) {
 				//只提取需要的测点值
 				if (needSpots.find(spot.resource_id) != needSpots.end()) {
@@ -607,7 +607,7 @@ namespace xbrother {
 			}
 
 			//调用Agent接口
-			const bool & is_collect = request->is_collect();
+			const bool & is_collect = request->is_collect() != 0;
 			for (auto & pair : agentToResIDs) {
 				if (is_collect) { //只修改采集状态
 					ret = pair.first->StartBoardCollect(pair.second);
@@ -657,49 +657,36 @@ namespace xbrother {
 		}
 
 		int CollectApp::PostDevice(const ResourceIDs* request, Empty* response) {
-			//构造测点数组
-			int size = request->resource_id_size();
-			std::vector<std::string> ids(size);
-			for (int i = 0; i < size; ++i) {
-				ids[i] = request->resource_id(i);
-			}
-
-			//按Agent对测点分组
-			std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> agentToResIDs;
-			int ret = groupResourceIDsByAgent(ids, agentToResIDs);
-			if (ret != SUCCESS_X) {
-				Error("groupResourceIDsByAgent failed:{}", getErrMsg(ret));
-				return ret;
-			}
-
-			//调用Agent接口
+			int ret = 0;
 			bool flag = false;
-			for (auto & pair : agentToResIDs) {
-				for (auto & resID : pair.second) {
-					ret = updateBoard(resID, pair.first);
-					if (ret == RESOURCE_GET_ERROR) { //获取CMDB信息失败，重试
+			std::string resID;
+			int size = request->resource_id_size();
+
+			for (int i = 0; i < size; ++i) {
+				resID = request->resource_id(i);
+				ret = updateBoard(resID);
+				if (ret == RESOURCE_GET_ERROR) { //获取CMDB信息失败，重试
 #ifdef LIBGO
-						flag = updateFailQueue_->TryPush(resID);
+					flag = updateFailQueue_->TryPush(resID);
 #else
-						updateFailQueueLock_.lock();
-						if (updateFailQueue_->size() < static_cast<size_t>(cfg_->agent_manager.failQueue.capacity)) {
-							updateFailQueue_->emplace_back(resID);
-							flag = true;
-						} else {
-							flag = false;
-						}
-						updateFailQueueLock_.unlock();
+					updateFailQueueLock_.lock();
+					if (updateFailQueue_->size() < static_cast<size_t>(cfg_->agent_manager.failQueue.capacity)) {
+						updateFailQueue_->emplace_back(resID);
+						flag = true;
+					} else {
+						flag = false;
+					}
+					updateFailQueueLock_.unlock();
 #endif
-						if (!flag) { //队列满，需检查CMDB服务
-							Fatal("updateBoard TryPush resID:{} failed:queue is full", resID);
-							return ret;
-						} else {
-							ret = SUCCESS_X;
-						}
-					} else if (ret != SUCCESS_X) { //其他错误，放弃重试
-						Fatal("updateBoard resID:{} failed:give up retrying", resID);
+					if (!flag) { //队列满，需检查CMDB服务
+						Fatal("updateBoard TryPush resID:{} failed:queue is full", resID);
+						return ret;
+					} else {
 						ret = SUCCESS_X;
 					}
+				} else if (ret != SUCCESS_X) { //其他错误，放弃重试
+					Fatal("updateBoard resID:{} failed:give up retrying", resID);
+					ret = SUCCESS_X;
 				}
 			}
 
@@ -773,7 +760,7 @@ namespace xbrother {
 			std::string res;
 			ret = agent->AdvancedRPC(board->resource_id, "debug/info", "", res);
 			if (ret != SUCCESS_X) {
-				Error("{} agent AdvancedRPC resID:{} driver/setting failed:{}",
+				Error("{} agent AdvancedRPC resID:{} debug/info failed:{}",
 						findNameByAgent(agent), board->resource_id, getErrMsg(ret));
 				return ret;
 			}
@@ -795,9 +782,9 @@ namespace xbrother {
 			bool is_collect = false;
 			if (request->status() == Normal) {
 				std::string res;
-				ret = agent->AdvancedRPC(resID, "driver/debug", request->commands(), res);
+				ret = agent->AdvancedRPC(resID, "debug/start", request->commands(), res);
 				if (ret != SUCCESS_X) {
-					Error("{} agent AdvancedRPC resID:{} driver/debug params:{} failed:{}",
+					Error("{} agent AdvancedRPC resID:{} debug/start params:{} failed:{}",
 							findNameByAgent(agent), resID, request->commands(), getErrMsg(ret));
 					return ret;
 				}
