@@ -342,7 +342,7 @@ namespace xbrother {
 			request.set_debug_id(debug_id);
 
 			//调用业务接口
-			GetDebugResp response;
+			CommonMsg response;
 			int ret = app->GetDebug(&request, &response);
 
 			//失败则回复失败
@@ -352,9 +352,10 @@ namespace xbrother {
 			}
 
 			//成功则构造返回值
-			std::string json;
-			MessageToJsonString(response, &json);
-			sendOK(conn, json);
+			//std::string json;
+			//MessageToJsonString(response, &json);
+			//sendOK(conn, json);
+			sendOK3(conn, response.data());
 		}
 
 		void ApiApp::GetSpot(const handy::HttpConnPtr &conn) {
@@ -638,7 +639,7 @@ namespace xbrother {
 			request.set_resource_id(it->second);
 
 			//调用业务接口
-			GetTaskCommandResp response;
+			CommonMsg response;
 			int ret = app->GetTaskCommand(&request, &response);
 
 			//失败则回复失败
@@ -648,9 +649,10 @@ namespace xbrother {
 			}
 
 			//成功则构造返回值
-			std::string json;
-			MessageToJsonString(response, &json);
-			sendOK(conn, json);
+			//std::string json;
+			//MessageToJsonString(response, &json);
+			//sendOK(conn, json);
+			sendOK3(conn, response.data());
 		}
 
 		void ApiApp::PostValue(const handy::HttpConnPtr &conn) {
@@ -887,7 +889,7 @@ namespace xbrother {
 			}
 
 			//调用业务接口
-			PostDriverSettingResp response;
+			CommonMsg response;
 			int ret = app->PostDriverSetting(&request, &response);
 
 			//失败则回复失败
@@ -897,9 +899,9 @@ namespace xbrother {
 			}
 
 			//成功则构造返回值
-			std::string json;
-			MessageToJsonString(response, &json);
-			sendOK(conn, json);
+			//std::string json;
+			//MessageToJsonString(response, &json);
+			sendOK3(conn, response.data());
 		}
 
 		void ApiApp::PostDriverDebug(const handy::HttpConnPtr &conn) {
@@ -1490,6 +1492,16 @@ namespace xbrother {
 			try {
 				//避免不必要的内存复制
 				conn.getResponse().body = "{\"error_code\":0,\"error_msg\":\"success\"," + resp_data.substr(1, resp_data.size()-2) + "}";
+				conn.sendResponse();
+			} catch (...) {
+				Error("api send response err:{}", conn.getRequest().uri);
+			}
+		}
+
+		void ApiApp::sendOK3(const handy::HttpConnPtr &conn, const std::string &resp_data) {
+			try {
+				//避免不必要的内存复制
+				conn.getResponse().body = resp_data;
 				conn.sendResponse();
 			} catch (...) {
 				Error("api send response err:{}", conn.getRequest().uri);

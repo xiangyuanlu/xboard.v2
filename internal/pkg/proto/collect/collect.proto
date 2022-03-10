@@ -11,20 +11,20 @@ service Collect {
 	rpc GetTest(internal.pkg.proto.common.ResourceID) returns (TestResp){}
 	rpc GetValue(internal.pkg.proto.common.ResourceID) returns (GetValueResp){}
 	rpc GetValueKE(internal.pkg.proto.common.ResourceID) returns (GetValueKEResp){}
-	rpc GetDebug(ResourceDebugID) returns (GetDebugResp){}
+	rpc GetDebug(ResourceDebugID) returns (internal.pkg.proto.common.CommonMsg){}
 	rpc GetSpot(internal.pkg.proto.common.ResourceID) returns (GetSpotResp){}
 	rpc GetStatus(internal.pkg.proto.common.ResourceIDs) returns (GetStatusResp){}
 	rpc DelDevice(internal.pkg.proto.common.ResourceIDs) returns (google.protobuf.Empty){}
 	rpc GetTask(internal.pkg.proto.common.ResourceID) returns (internal.pkg.proto.common.CommonMsg){}
 	rpc GetTaskExport(GetTaskExportReq) returns (GetTaskExportResp){}
-	rpc GetTaskCommand(internal.pkg.proto.common.ResourceID) returns (GetTaskCommandResp){}
+	rpc GetTaskCommand(internal.pkg.proto.common.ResourceID) returns (internal.pkg.proto.common.CommonMsg){}
 	rpc PostValue(PostValueReq) returns (PostValueResp){}
 	rpc PostValueKE(PostValueReq) returns (PostValueKEResp){}
 	rpc PostStatus(PostStatusReq) returns (google.protobuf.Empty){}
 	rpc PostControl(internal.pkg.proto.common.PostControlReq) returns (google.protobuf.Empty){}
 	rpc PostDevice(internal.pkg.proto.common.ResourceIDs) returns (google.protobuf.Empty){}
 	rpc PostTask(TaskInfo) returns (google.protobuf.Empty){}
-	rpc PostDriverSetting(PostDriverSettingReq) returns (PostDriverSettingResp){}
+	rpc PostDriverSetting(PostDriverSettingReq) returns (internal.pkg.proto.common.CommonMsg){}
 	rpc PostDriverDebug(PostDriverDebugReq) returns (google.protobuf.Empty){}
 	rpc GetDriverDebug(ResourceDebugID) returns (GetDriverDebugResp){}
 	rpc PostDevicePrivate(PostDevicePrivateReq) returns (internal.pkg.proto.common.CommonMsg){}

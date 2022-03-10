@@ -153,7 +153,7 @@ namespace xbrother {
 			return "0.0.1";
 		}
 
-		int TsdbApp::GetHistoryData(const std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+		int TsdbApp::GetHistoryData(std::vector<std::string> &ids, uint64_t begin, uint64_t end,
 				std::unordered_map<std::string, std::vector<SpotValue>> &res2values) {
 			//只允许查询若干天内的时序数据
 			if (begin > end || end - begin > uint64_t(cfg_->storageDefault.staticConf.maxSearchTimeLength) * 24 * 60 * 60) {
@@ -162,7 +162,7 @@ namespace xbrother {
 			}
 
 			//只允许查询若干个以内测点的时序数据
-			if (ids.size() > cfg_->storageDefault.staticConf.maxSearchPointCount) {
+			if (ids.size() > (size_t)cfg_->storageDefault.staticConf.maxSearchPointCount) {
 				Error("params resource_id size:{} is out of limit", ids.size());
 				return PARAMS_ERROR;
 			}
