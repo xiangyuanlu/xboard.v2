@@ -21,7 +21,11 @@ class PackageCapture {
  private:
   int Send(uint8_t* buffer, int len);
 
+  void FormatSend(Command& cmd, std::string& log);
+  void FormatReceive(Command& cmd, std::string& log);
+
  private:
+  static char HexASCII[16];
   std::string commandList_;
   int timeBegin_ = 0;
   int udpFd_ = -1;

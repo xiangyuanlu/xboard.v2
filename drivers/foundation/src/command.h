@@ -36,6 +36,7 @@ class Command : public ICommand {
   uint32_t id_;
   CommandType command_type_;  // 命令类型
 
+  decltype(std::chrono::system_clock::now()) execTime_;  //命令开始执行时间
   std::shared_ptr<PacketBase> request_;
 
   std::shared_ptr<PacketBase> response_;

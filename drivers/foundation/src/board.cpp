@@ -54,7 +54,7 @@ void Board::CompileFunc() {
   }
 }
 
-int Board::StartTrace(const std::string& param) {
+std::string Board::StartTrace(const std::string& param) {
   std::string ip;
   int port;
   int duration;
@@ -64,8 +64,8 @@ int Board::StartTrace(const std::string& param) {
     nlohmann::json js = nlohmann::json::parse(param);
 
     ip = js["ip"];
-    port = std::stoi(js["port"].get<std::string>());
-    duration = std::stoi(js["duration"].get<std::string>());
+    port = js["port"];
+    duration = js["duration"];
     if (duration > 7 * 24) {
       duration = 7 * 24;
     }
@@ -75,7 +75,10 @@ int Board::StartTrace(const std::string& param) {
       commands.push_back(std::stoi(cmd));
     }
   } catch (...) {
-    return -1;
+    nlohmann::json jsErr;
+    jsErr["error_code"] = "99";
+    jsErr["error_msg"] = "param invalid";
+    return jsErr.dump();
   }
 
   capture_.Start(board_info_->resource_id, ip, port, duration, cmdParam);
@@ -85,13 +88,17 @@ int Board::StartTrace(const std::string& param) {
     if (idx >= read_commands_.size()) continue;
     auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[idx]);
     if (cmd != nullptr) {
-      cmd->id_ = i;
+      cmd->id_ = idx;
       cmd->inTrace = true;
     }
   }
-  return 0;
+  nlohmann::json jsOK;
+  jsOK["error_code"] = "00";
+  jsOK["error_msg"] = "success";
+
+  return jsOK.dump();
 }
-int Board::StopTrace(const std::string& param) {
+std::string Board::StopTrace(const std::string& param) {
   capture_.Stop();
 
   for (int i = 0; i < read_commands_.size(); ++i) {
@@ -100,7 +107,11 @@ int Board::StopTrace(const std::string& param) {
       cmd->inTrace = false;
     }
   }
-  return 0;
+  nlohmann::json jsOK;
+  jsOK["error_code"] = "00";
+  jsOK["error_msg"] = "success";
+
+  return jsOK.dump();
 }
 
 std::string Board::TraceStatus() { return capture_.Status(); }

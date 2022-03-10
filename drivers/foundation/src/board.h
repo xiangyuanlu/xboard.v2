@@ -54,8 +54,8 @@ class Board {
    * @param json 格式
    * @return int
    */
-  int StartTrace(const std::string& param);
-  int StopTrace(const std::string& param);
+  std::string StartTrace(const std::string& param);
+  std::string StopTrace(const std::string& param);
 
   std::string TraceStatus();
   double GetSpotValue(int idx);
