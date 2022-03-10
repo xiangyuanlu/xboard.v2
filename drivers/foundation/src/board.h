@@ -78,6 +78,12 @@ class Board {
    * @return int 0成功
    */
   int GetCommands(std::string& param);
+  /**
+   * @brief 测试板卡连同性
+   *
+   * @return int 0 OK else failed
+   */
+  int TestConnect();
   int Control(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value);
   bool Deleted = false;  //标识设备是否被删除，Worker检测到此标识，就退出此Board的采集
 };

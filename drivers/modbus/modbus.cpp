@@ -117,10 +117,28 @@ MODBUS_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
 }
 
 /**************************************调试辅助接口********************************/
-MODBUS_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &error_codes) { return 0; }
-MODBUS_EXPORT int DebugConnection(const std::string &board_id, const std::string &debug_id, std::string &logs) {
+MODBUS_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &error_codes) {
+  auto brd = BoardManager::Instance().GetBoard(board_id);
+
+  if (brd == nullptr) {
+    error_codes.push_back(99);  //参数错误
+  }
+  int sts = brd->TestConnect();
+  if (sts < 0) {
+    error_codes.push_back(98);  //超时
+  }
+  sts &= 0xff;
+  if (sts == CommandStatus::kStatusSendFail) {
+    error_codes.push_back(1);  //发送失败
+  } else if (sts == CommandStatus::kStatusOK) {
+    error_codes.push_back(0);  //收发成功
+    error_codes.push_back(0);
+  } else {
+    error_codes.push_back(97);
+  }
   return 0;
 }
+
 MODBUS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params,
                               std::string &result) {
   auto board = BoardManager::Instance().GetBoard(board_id);

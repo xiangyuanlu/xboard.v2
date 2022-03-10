@@ -75,6 +75,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
     if (id >= concurrency_) return 0;  //本线程不在并发线程数量范围内
 
     for (int i = 0; i < cmdNum;) {
+      if (disposed_) return 0;
       auto cmd = agent_.commnds_[cmdIdx + i];
       std::shared_ptr<Board> board = cmd->board_.lock();
       if (board != nullptr) {

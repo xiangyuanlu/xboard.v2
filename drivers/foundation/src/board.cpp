@@ -132,6 +132,24 @@ double Board::GetSpotValue(int idx) {
   return 0;
 }
 
+int Board::TestConnect() {
+  int sz = read_commands_.size();
+  if (sz < 1) return 0;  //无测点读测点 就认为OK
+
+  auto cmdTst = read_commands_[sz - 1];
+  {
+    std::lock_guard<std::mutex> lock(mtxWrCmd_);
+
+    write_commands_.push_back(cmdTst);
+  }
+
+  std::shared_ptr<Command> cmd = std::dynamic_pointer_cast<Command>(cmdTst);
+
+  if (cmd != nullptr) {
+    return cmd->Wait();
+  }
+  return 0;
+}
 int Board::Control(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value) {
   if (auto kv = cmdById_.find(spot_id); kv != cmdById_.end()) {
     auto valNew = value;
