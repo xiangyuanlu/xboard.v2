@@ -380,10 +380,6 @@ namespace xbrother {
 			}
 
 			//返回结果
-			//response->set_resource_id(resID);
-			//response->set_debug_id(debugID);
-			//response->set_version("2.0");
-			//response->set_commands(logs);
 			response->set_data(logs);
 			return 0;
 		}
@@ -782,9 +778,6 @@ namespace xbrother {
 				return ret;
 			}
 
-			//response->set_debug_id(board->resource_id);
-			//response->set_board_type(board->board_type);
-			//JsonStringToMessage(StringPiece(res.c_str(), res.size()), response->mutable_commands());
 			response->set_data(res);
 			return 0;
 		}

@@ -115,7 +115,7 @@ namespace xbrother {
 			return Status::OK;
 		}
 
-		Status GrpcApp::GetDebug(ServerContext* context, const ResourceDebugID* request, GetDebugResp* response) {
+		Status GrpcApp::GetDebug(ServerContext* context, const ResourceDebugID* request, CommonMsg* response) {
 			getCollectApp()->GetDebug(request, response);
 			return Status::OK;
 		}
@@ -140,7 +140,7 @@ namespace xbrother {
 			return Status::OK;
 		}
 
-		Status GrpcApp::GetTaskCommand(ServerContext* context, const ResourceID* request, GetTaskCommandResp* response) {
+		Status GrpcApp::GetTaskCommand(ServerContext* context, const ResourceID* request, CommonMsg* response) {
 			getCollectApp()->GetTaskCommand(request, response);
 			return Status::OK;
 		}
@@ -175,7 +175,7 @@ namespace xbrother {
 			return Status::OK;
 		}
 
-		Status GrpcApp::PostDriverSetting(ServerContext* context, const PostDriverSettingReq* request, PostDriverSettingResp* response) {
+		Status GrpcApp::PostDriverSetting(ServerContext* context, const PostDriverSettingReq* request, CommonMsg* response) {
 			getCollectApp()->PostDriverSetting(request, response);
 			return Status::OK;
 		}

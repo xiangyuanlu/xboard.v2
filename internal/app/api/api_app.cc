@@ -352,9 +352,6 @@ namespace xbrother {
 			}
 
 			//成功则构造返回值
-			//std::string json;
-			//MessageToJsonString(response, &json);
-			//sendOK(conn, json);
 			sendOK3(conn, response.data());
 		}
 
@@ -505,7 +502,7 @@ namespace xbrother {
 			}
 
 			//成功则构造返回值
-			sendOK(conn, response.data());
+			sendOK3(conn, response.data());
 		}
 
 		void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
@@ -649,9 +646,6 @@ namespace xbrother {
 			}
 
 			//成功则构造返回值
-			//std::string json;
-			//MessageToJsonString(response, &json);
-			//sendOK(conn, json);
 			sendOK3(conn, response.data());
 		}
 
@@ -839,10 +833,7 @@ namespace xbrother {
 
 			//获取抓包目录
 			char debugDir[256] = {0};
-			if (realpath("./PacketCapture", debugDir) == NULL) {
-				sendERROR(conn, UNKNOW_ERROR, "");
-				return;
-			}
+			realpath("./PacketCapture", debugDir);
 
 			//如果抓包目录不存在则创建
 			if (access(debugDir, F_OK) != 0) {
@@ -899,8 +890,6 @@ namespace xbrother {
 			}
 
 			//成功则构造返回值
-			//std::string json;
-			//MessageToJsonString(response, &json);
 			sendOK3(conn, response.data());
 		}
 
@@ -1002,7 +991,7 @@ namespace xbrother {
 			}
 
 			//成功则构造返回值
-			sendOK(conn, response.data());
+			sendOK3(conn, response.data());
 		}
 
 		void ApiApp::GetConfigUI(const handy::HttpConnPtr &conn) {
@@ -1027,7 +1016,7 @@ namespace xbrother {
 			}
 
 			//成功则构造返回值
-			sendOK(conn, response.data());
+			sendOK3(conn, response.data());
 		}
 
 		void ApiApp::GetXnorthList(const handy::HttpConnPtr &conn) {
