@@ -361,7 +361,7 @@ namespace xbrother {
 			return ret;
 		}
 
-		int CollectApp::GetDebug(const ResourceDebugID* request, GetDebugResp* response) {
+		int CollectApp::GetDebug(const ResourceDebugID* request, CommonMsg* response) {
 			//定位到Agent
 			const std::string & resID = request->resource_id();
 			auto agent = findAgentByResourceID(resID);
@@ -380,10 +380,11 @@ namespace xbrother {
 			}
 
 			//返回结果
-			response->set_resource_id(resID);
-			response->set_debug_id(debugID);
-			response->set_version("2.0");
-			response->set_commands(logs);
+			//response->set_resource_id(resID);
+			//response->set_debug_id(debugID);
+			//response->set_version("2.0");
+			//response->set_commands(logs);
+			response->set_data(logs);
 			return 0;
 		}
 
@@ -489,7 +490,7 @@ namespace xbrother {
 			return ret;
 		}
 
-		int CollectApp::GetTaskCommand(const ResourceID* request, GetTaskCommandResp* response) {
+		int CollectApp::GetTaskCommand(const ResourceID* request, CommonMsg* response) {
 			//定位Agent
 			const std::string & resID = request->resource_id();
 			auto agent = findAgentByResourceID(resID);
@@ -512,7 +513,7 @@ namespace xbrother {
 			}
 
 			//返回结果
-			response->set_commands(res);
+			response->set_data(res);
 			return ret;
 		}
 
@@ -751,7 +752,7 @@ namespace xbrother {
 			return ret;
 		}
 
-		int CollectApp::PostDriverSetting(const PostDriverSettingReq* request, PostDriverSettingResp* response) {
+		int CollectApp::PostDriverSetting(const PostDriverSettingReq* request, CommonMsg* response) {
 			//驱动调试设备信息
 			std::shared_ptr<resource::BoardItem> board = std::make_shared<resource::BoardItem>();
 			board->resource_id = "d_" + std::to_string(++debugMetricCount);
@@ -760,6 +761,7 @@ namespace xbrother {
 			board->board_type = request->board_type();
 			board->transfer = request->transfer();
 			board->protocol = request->protocol();
+			board->status_rule = "status_rule=1;param=3";
 
 			//添加到采集代理
 			int ret = addBoard(board);
@@ -773,16 +775,17 @@ namespace xbrother {
 
 			//调用Agent接口
 			std::string res;
-			ret = agent->AdvancedRPC(board->resource_id, "driver/setting", "", res);
+			ret = agent->AdvancedRPC(board->resource_id, "debug/info", "", res);
 			if (ret != SUCCESS_X) {
 				Error("{} agent AdvancedRPC resID:{} driver/setting failed:{}",
 						findNameByAgent(agent), board->resource_id, getErrMsg(ret));
 				return ret;
 			}
 
-			response->set_debug_id(board->resource_id);
-			response->set_board_type(board->board_type);
-			response->set_commands(res);
+			//response->set_debug_id(board->resource_id);
+			//response->set_board_type(board->board_type);
+			//JsonStringToMessage(StringPiece(res.c_str(), res.size()), response->mutable_commands());
+			response->set_data(res);
 			return 0;
 		}
 
@@ -1200,8 +1203,11 @@ namespace xbrother {
 
 		std::shared_ptr<Agent> CollectApp::findAgentByResourceID(const std::string &resourceID) {
 			if (resourceID.empty()) return nullptr;
-			std::string devID = util::GetDeviceIDByResourceID(resourceID);
-			if (devID.empty()) return nullptr;
+			std::string devID = resourceID;
+			if (resourceID[0] != 'd') {
+				devID = util::GetDeviceIDByResourceID(resourceID);
+				if (devID.empty()) return nullptr;
+			}
 
 #ifdef LIBGO
 			std::lock_guard<co_mutex> lock(resToAgentLock_);

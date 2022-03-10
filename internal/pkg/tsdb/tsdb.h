@@ -13,7 +13,7 @@ namespace xbrother {
 
 			virtual ~ITsdb () {}
 
-			virtual int GetHistoryData(const std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+			virtual int GetHistoryData(std::vector<std::string> &ids, uint64_t begin, uint64_t end,
 					std::unordered_map<std::string, std::vector<SpotValue>> &res2values) = 0;
 	};
 
