@@ -15,7 +15,7 @@ class PacketBase {
  public:
   std::vector<uint8_t> buf;
 
-  std::chrono::milliseconds timestamp;
+  decltype(std::chrono::system_clock::now()) timestamp;
 
   bool is_variable_len;
 

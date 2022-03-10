@@ -42,6 +42,7 @@ xlib::transfer
 xlib::utils
 absl::strings
 absl::time
-absl::flat_hash_set
+absl::flat_hash_map
+absl::str_format
 nlohmann_json
 )

@@ -69,7 +69,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts, Com
 
 CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
-
+  command.execTime_ = std::chrono::system_clock::now();
   if (command.skiped) return CommandStatus::kStatusSkiped;
   auto board = command.board_.lock();
   if (board == nullptr) return CommandStatus::kStatusNoBoard;
@@ -174,8 +174,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   transfer.Flush();
   int rc = transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
   if (command.inTrace) {
-    command.request_->timestamp =
-        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch());
+    command.request_->timestamp = std::chrono::system_clock::now();
   }
   if (rc <= 0) {
     if (cmdLog != nullptr) {
@@ -200,8 +199,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
 
     if (command.inTrace && command.response_->buf.size() <= 0) {
-      command.response_->timestamp =
-          std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch());
+      command.response_->timestamp = std::chrono::system_clock::now();
     }
     int length = command.response_->buf.size();
     command.response_->buf.resize(sz + length);
