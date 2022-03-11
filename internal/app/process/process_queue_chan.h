@@ -26,10 +26,18 @@ namespace xbrother {
 				bool Push(const uintptr_t &data) override;
 
 				bool Pop(uintptr_t &data) override;
+
+				void PushWait(const uintptr_t &data) override;
+
+				void PopWait(uintptr_t &data) override;
 #else
 				bool Push(const std::string &data) override;
 
 				bool Pop(std::string &data) override;
+
+				void PushWait(const std::string &data) override;
+
+				void PopWait(std::string &data) override;
 #endif
 
 				bool IsFull() override;
@@ -53,6 +61,8 @@ namespace xbrother {
 				std::shared_ptr<std::list<std::string>> chan_;		//list队列
 #endif
 				std::shared_mutex chanLock_;						//互斥锁
+				std::condition_variable_any fullCond_;				//
+				std::condition_variable_any emptyCond_;				//
 #endif
 				size_t size_;										//队列长度
 				size_t capacity_;									//队列容量

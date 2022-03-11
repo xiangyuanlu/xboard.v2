@@ -224,7 +224,7 @@ namespace xbrother {
 			return SUCCESS_X;
 		}
 
-		int NorthApp::GetHistoryValue(const std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+		int NorthApp::GetHistoryValue(std::vector<std::string> &ids, uint64_t begin, uint64_t end,
 				std::unordered_map<std::string, std::vector<SpotValue>> &res2values) {
 			if (tsdbApp_) return tsdbApp_->GetHistoryData(ids, begin, end, res2values);
 			return APP_START_ERROR;

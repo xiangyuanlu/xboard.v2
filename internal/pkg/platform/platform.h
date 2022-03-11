@@ -28,8 +28,8 @@ class INorthPlatform {
 		//--begin开始时间
 		//--end结束时间
 		//--res2values返回的测点历史值
-		virtual int GetHistoryValue(const std::vector<std::string> &ids, uint64_t begin, uint64_t end,
-				        std::unordered_map<std::string, std::vector<SpotValue>> &res2values) = 0;
+		virtual int GetHistoryValue(std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+				std::unordered_map<std::string, std::vector<SpotValue>> &res2values) = 0;
 
 		//订阅事件队列，实时推送事件，为了优化性能arm平台事件队列是指针，需订阅方释放，否则内存泄露
 		//--queue返回的事件队列

@@ -70,6 +70,43 @@ namespace xbrother {
 #endif
 			return flag;
 		}
+
+		void ProcessQueueByChan::PushWait(const uintptr_t &data) {
+#ifdef LIBGO
+			chan_ << data;
+			chanLock_.lock();
+			++size_;
+			chanLock_.unlock();
+#else
+			chanLock_.lock();
+			while (size_ == capacity_) {
+				fullCond_.wait(chanLock_);
+			}
+			chan_->emplace_back(data);
+			++size_;
+			emptyCond_.notify_one();
+			chanLock_.unlock();
+#endif
+		}
+
+		void ProcessQueueByChan::PopWait(uintptr_t &data) {
+#ifdef LIBGO
+			chan_ >> data;
+			chanLock_.lock();
+			--size_;
+			chanLock_.unlock();
+#else
+			chanLock_.lock();
+			while (size_ == 0) {
+				emptyCond_.wait(chanLock_);
+			}
+			data = chan_->front();
+			chan_->pop_front();
+			--size_;
+			fullCond_.notify_one();
+			chanLock_.unlock();
+#endif
+		}
 #else
 		bool ProcessQueueByChan::Push(const std::string &data) {
 			bool flag = false;
@@ -112,6 +149,43 @@ namespace xbrother {
 			chanLock_.unlock();
 #endif
 			return flag;
+		}
+
+		void ProcessQueueByChan::PushWait(const std::string &data) {
+#ifdef LIBGO
+			chan_ << data;
+			chanLock_.lock();
+			++size_;
+			chanLock_.unlock();
+#else
+			chanLock_.lock();
+			while (size_ == capacity_) {
+				fullCond_.wait(chanLock_);
+			}
+			chan_->emplace_back(data);
+			++size_;
+			emptyCond_.notify_one();
+			chanLock_.unlock();
+#endif
+		}
+
+		void ProcessQueueByChan::PopWait(std::string &data) {
+#ifdef LIBGO
+			chan_ >> data;
+			chanLock_.lock();
+			--size_;
+			chanLock_.unlock();
+#else
+			chanLock_.lock();
+			while (size_ == 0) {
+				emptyCond_.wait(chanLock_);
+			}
+			data = chan_->front();
+			chan_->pop_front();
+			--size_;
+			fullCond_.notify_one();
+			chanLock_.unlock();
+#endif
 		}
 #endif
 

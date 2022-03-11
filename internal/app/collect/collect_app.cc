@@ -456,6 +456,7 @@ namespace xbrother {
 				}
 			}
 
+			//删除设备ID与采集代理映射关系
 			resToAgentLock_.lock();
 			for (auto & id : ids) {
 				resToAgent_.erase(id);

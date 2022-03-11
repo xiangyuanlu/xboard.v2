@@ -44,7 +44,7 @@
 			"reserveConnection": 5,
 			"getConnectionTimeout": 100,
 			"checkAliveOnGet": false,
-			"checkAliveOnPut": false 
+			"checkAliveOnPut": false
 		}
 	},
 
