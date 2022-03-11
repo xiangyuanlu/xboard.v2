@@ -35,6 +35,7 @@ class SnmpRequestPacket : public PacketBase {
   CommandType mode_;                                //读写模式
   std::variant<int64_t, double, std::string> args;  //写命令参数
   SnmpValueType val_type_;
+  int buf_len = 0;
 };
 
 class SnmpResponsePacket : public PacketBase {

@@ -26,6 +26,10 @@ SnmpRequestPacket::SnmpRequestPacket(CommandType mode, std::string version, std:
 }
 
 int SnmpRequestPacket::pack() {
+  // get包不重复组装
+  if (CommandType::ReadCommand == mode_ && buf_len > 0) {
+    return buf_len;
+  }
   SnmpMessage snmpmsg;
   Pdu pdu;  // construct a Pdu object
   Vb vb;
@@ -33,7 +37,7 @@ int SnmpRequestPacket::pack() {
   OctetStr community(comm_.c_str());
   //读命令
   if (CommandType::ReadCommand == mode_) {
-    for (auto& oid_str : oidList_) {
+    for (auto&& oid_str : oidList_) {
       Oid oid(oid_str.c_str());  // default is sysDescr
       if (oid.valid()) {
         vb.set_oid(oid);  // set the Oid portion of the Vb
@@ -62,7 +66,7 @@ int SnmpRequestPacket::pack() {
         vb.set_value(v_str.c_str());
       } break;
       default: {
-        //log_error
+        // log_error
         // return 0;
       }
     }
@@ -83,15 +87,15 @@ int SnmpRequestPacket::pack() {
   pdu.set_request_id(req_id++);
   req_id = (req_id > MAX_RID) ? MIN_RID : req_id;
 
-  if (!pdu.valid()) {
- //log_error
- //   return SNMP_CLASS_INVALID_PDU;
-  }
+  // if (!pdu.valid()) {
+  //   log_error
+  //     return SNMP_CLASS_INVALID_PDU;
+  // }
 
   int status = snmpmsg.load(pdu, community, version);
   if (status != SNMP_CLASS_SUCCESS) {
     // log_error
-    //return status;
+    // return status;
   }
 
   uint32_t dst_ip = inet_addr(req_ip_.c_str());
@@ -107,10 +111,12 @@ int SnmpRequestPacket::pack() {
   buf[5] = (dst_port >> 0) & 0xff;
 
   uint8_t* msg_data = snmpmsg.data();
-  for (int i = 0; i < msg_len; i++) {
-    buf[i + 6] = msg_data[i];
-  }
-  return (6 + msg_len);
+  memcpy(&(buf[6]), msg_data, msg_len);
+  // for (int i = 0; i < msg_len; i++) {
+  //   buf[i + 6] = msg_data[i];
+  // }
+  buf_len = 6 + msg_len;
+  return buf_len;
 }
 
 int SnmpRequestPacket::unpack() { return 0; }
