@@ -1,28 +1,28 @@
 /*_############################################################################
-  _## 
-  _##  oid.cpp  
+  _##
+  _##  oid.cpp
   _##
   _##  SNMP++ v3.4
   _##  -----------------------------------------------
   _##  Copyright (c) 2001-2021 Jochen Katz, Frank Fock
   _##
   _##  This software is based on SNMP++2.6 from Hewlett Packard:
-  _##  
+  _##
   _##    Copyright (c) 1996
   _##    Hewlett-Packard Company
-  _##  
+  _##
   _##  ATTENTION: USE OF THIS SOFTWARE IS SUBJECT TO THE FOLLOWING TERMS.
-  _##  Permission to use, copy, modify, distribute and/or sell this software 
-  _##  and/or its documentation is hereby granted without fee. User agrees 
-  _##  to display the above copyright notice and this license notice in all 
-  _##  copies of the software and any documentation of the software. User 
-  _##  agrees to assume all liability for the use of the software; 
-  _##  Hewlett-Packard, Frank Fock, and Jochen Katz make no representations 
-  _##  about the suitability of this software for any purpose. It is provided 
-  _##  "AS-IS" without warranty of any kind, either express or implied. User 
+  _##  Permission to use, copy, modify, distribute and/or sell this software
+  _##  and/or its documentation is hereby granted without fee. User agrees
+  _##  to display the above copyright notice and this license notice in all
+  _##  copies of the software and any documentation of the software. User
+  _##  agrees to assume all liability for the use of the software;
+  _##  Hewlett-Packard, Frank Fock, and Jochen Katz make no representations
+  _##  about the suitability of this software for any purpose. It is provided
+  _##  "AS-IS" without warranty of any kind, either express or implied. User
   _##  hereby grants a royalty-free license to any and all derivatives based
-  _##  upon this software code base. 
-  _##  
+  _##  upon this software code base.
+  _##
   _##########################################################################*/
 /*===================================================================
 
@@ -51,18 +51,18 @@
   includes all protected and public member functions. The oid class
   may be compiled stand alone without the use of any other library.
 =====================================================================*/
-char oid_cpp_version[]="#(@) SNMP++ $Id$";
+char oid_cpp_version[] = "#(@) SNMP++ $Id$";
+
+#include "snmp_pp/oid.h"  // include def for oid class
 
 #include <libsnmp.h>
-
-#include "snmp_pp/oid.h"                  // include def for oid class
 
 #ifdef SNMP_PP_NAMESPACE
 namespace Snmp_pp {
 #endif
 
-#define  SNMPBUFFSIZE 11          // size of scratch buffer
-#define  SNMPCHARSIZE 11          // an individual oid instance as a string
+#define SNMPBUFFSIZE 11  // size of scratch buffer
+#define SNMPCHARSIZE 11  // an individual oid instance as a string
 
 /* Borlands isdigit has a bug */
 /* XXX with a neat test this could be handled universal in configure and libsnmp.h */
@@ -76,9 +76,7 @@ namespace Snmp_pp {
 // constructor using a dotted string
 //
 // do a string to oid using the string passed in
-Oid::Oid(const char *oid_string, const bool is_dotted_oid_string)
-  : iv_str(0), iv_part_str(0), m_changed(true)
-{
+Oid::Oid(const char *oid_string, const bool is_dotted_oid_string) : iv_str(0), iv_part_str(0), m_changed(true) {
   smival.syntax = sNMP_SYNTAX_OID;
   smival.value.oid.len = 0;
   smival.value.oid.ptr = 0;
@@ -95,8 +93,7 @@ Oid::Oid(const char *oid_string, const bool is_dotted_oid_string)
 // free the existing oid
 // create the new oid from the string
 // return this object
-Oid& Oid::operator=(const char *dotted_oid_string)
-{
+Oid &Oid::operator=(const char *dotted_oid_string) {
   delete_oid_ptr();
 
   // assign the new value
@@ -113,107 +110,152 @@ Oid& Oid::operator=(const char *dotted_oid_string)
 // free up existing oid
 // make a new oid from string
 // delete allocated space
-Oid& Oid::operator+=(const char *a)
-{
+Oid &Oid::operator+=(const char *a) {
   unsigned int n;
 
   if (!a) return *this;
 
   if (*a == '.') ++a;
 
-  n = (smival.value.oid.len * SNMPCHARSIZE) + (smival.value.oid.len)
-       + 1 + SAFE_UINT_CAST(strlen(a));
+  n = (smival.value.oid.len * SNMPCHARSIZE) + (smival.value.oid.len) + 1 + SAFE_UINT_CAST(strlen(a));
   char *ptr = new char[n];
-  if (ptr)
-  {
+  if (ptr) {
     /// @todo optimize this function (avoid conversion to string)
     OidToStr(&smival.value.oid, n, ptr);
-    if (ptr[0])
-      strcat(ptr,".");
-    strcat(ptr,a);
+    if (ptr[0]) strcat(ptr, ".");
+    strcat(ptr, a);
 
     delete_oid_ptr();
 
     StrToOid(ptr, &smival.value.oid);
-    delete [] ptr;
+    delete[] ptr;
   }
   return *this;
 }
 
 //===============[Oid::set_data ]==---=====================================
 // copy data from raw form...
-void Oid::set_data(const unsigned long *raw_oid,
-                   const unsigned int oid_len)
-{
-  if (smival.value.oid.len < oid_len)
-  {
+void Oid::set_data(const unsigned long *raw_oid, const unsigned int oid_len) {
+  if (smival.value.oid.len < oid_len) {
     delete_oid_ptr();
 
     smival.value.oid.ptr = (SmiLPUINT32) new unsigned long[oid_len];
     if (!smival.value.oid.ptr) return;
   }
-  memcpy((SmiLPBYTE) smival.value.oid.ptr,
-         (SmiLPBYTE) raw_oid,
-         (size_t) (oid_len*sizeof(SmiUINT32)));
+  memcpy((SmiLPBYTE)smival.value.oid.ptr, (SmiLPBYTE)raw_oid, (size_t)(oid_len * sizeof(SmiUINT32)));
   smival.value.oid.len = oid_len;
   m_changed = true;
 }
 
 // Set the data from raw form.
-void Oid::set_data(const char *str, const unsigned int str_len)
-{
-  if (smival.value.oid.len < str_len)
-  {
+void Oid::set_data(const char *str, const unsigned int str_len) {
+  if (smival.value.oid.len < str_len) {
     delete_oid_ptr();
 
     smival.value.oid.ptr = (SmiLPUINT32) new unsigned long[str_len];
     if (!smival.value.oid.ptr) return;
   }
 
-  if ((!str) || (str_len == 0))
-    return;
+  if ((!str) || (str_len == 0)) return;
 
-  for (unsigned int i=0; i<str_len; i++)
-    smival.value.oid.ptr[i] = str[i];
+  for (unsigned int i = 0; i < str_len; i++) smival.value.oid.ptr[i] = str[i];
 
   smival.value.oid.len = str_len;
   m_changed = true;
+}
+
+static const char digit_pairs[201] = {
+    "00010203040506070809"
+    "10111213141516171819"
+    "20212223242526272829"
+    "30313233343536373839"
+    "40414243444546474849"
+    "50515253545556575859"
+    "60616263646566676869"
+    "70717273747576777879"
+    "80818283848586878889"
+    "90919293949596979899"};
+
+static int itostr(unsigned long val, char *c) {
+  int size;
+  if (val >= 10000) {
+    if (val >= 10000000) {
+      if (val >= 1000000000)
+        size = 10;
+      else if (val >= 100000000)
+        size = 9;
+      else
+        size = 8;
+    } else {
+      if (val >= 1000000)
+        size = 7;
+      else if (val >= 100000)
+        size = 6;
+      else
+        size = 5;
+    }
+  } else {
+    if (val >= 100) {
+      if (val >= 1000)
+        size = 4;
+      else
+        size = 3;
+    } else {
+      if (val >= 10)
+        size = 2;
+      else if (val == 0) {
+        c[0] = '0';
+        c[1] = '\0';
+        return 1;
+      } else
+        size = 1;
+    }
+  }
+  c += size - 1;
+  while (val >= 100) {
+    int pos = val % 100;
+    val /= 100;
+    c[0] = digit_pairs[2 * pos + 1];
+    c--;
+    c[0] = digit_pairs[2 * pos];
+    c--;
+  }
+  while (val > 0) {
+    *(c--) = '0' + (val % 10);
+    val /= 10;
+  }
+  c[size + 1] = '\0';
+  return size;
 }
 
 //==============[Oid::get_printable(unsigned int start, n) ]=============
 // return a dotted string starting at start,
 // going n positions to the left
 // NOTE, start is 1 based (the first id is at position #1)
-const char *Oid::get_printable(const unsigned long start,
-                               const unsigned long n,
-                               char *&buffer) const
-{
-  if (!m_changed && (buffer == iv_str))  return buffer;
+const char *Oid::get_printable(const unsigned long start, const unsigned long n, char *&buffer) const {
+  if (!m_changed && (buffer == iv_str)) return buffer;
 
   unsigned long nz;
   unsigned long my_start = start - 1;
-  unsigned long my_end   = my_start + n;
+  unsigned long my_end = my_start + n;
 
   nz = (smival.value.oid.len * (SNMPCHARSIZE + 1)) + 1;
 
-  if (buffer) delete [] buffer;  // delete the previous output string
+  if (buffer) delete[] buffer;  // delete the previous output string
 
   buffer = new char[nz];  // allocate some space for the output string
-  if (buffer == 0)
-    return 0;
+  if (buffer == 0) return 0;
 
   buffer[0] = 0;  // init the string
 
   // cannot ask for more than there is..
-  if ((start == 0) || (my_end > smival.value.oid.len))
-    return buffer;
+  if ((start == 0) || (my_end > smival.value.oid.len)) return buffer;
 
   char *cur_ptr = buffer;
   bool first = true;
-
+  char oid_buf[12];
   // loop through and build up a string
-  for (unsigned long index = my_start; index < my_end; ++index)
-  {
+  for (unsigned long index = my_start; index < my_end; ++index) {
     // if not at begin, pad with a dot
     if (first)
       first = false;
@@ -221,75 +263,66 @@ const char *Oid::get_printable(const unsigned long start,
       *cur_ptr++ = '.';
 
     // convert data element to a string
-    cur_ptr += sprintf(cur_ptr, "%lu", smival.value.oid.ptr[index]);
+    int o_len = itostr(smival.value.oid.ptr[index], oid_buf);
+    strcpy(cur_ptr, oid_buf);
+    cur_ptr += o_len;
+    // cur_ptr += sprintf(cur_ptr, "%lu", smival.value.oid.ptr[index]);
   }
 
-  if (buffer == iv_str)
-  {
-    Oid *nc_this = PP_CONST_CAST(Oid*, this);
+  if (buffer == iv_str) {
+    Oid *nc_this = PP_CONST_CAST(Oid *, this);
     nc_this->m_changed = false;
   }
 
   return buffer;
 }
 
-
 //=============[Oid::StrToOid(char *string, SmiLPOID dst) ]==============
 // convert a string to an oid
-int Oid::StrToOid(const char *str, SmiLPOID dstOid) const
-{
+int Oid::StrToOid(const char *str, SmiLPOID dstOid) const {
   unsigned int index = 0;
 
   // make a temp buffer to copy the data into first
   SmiLPUINT32 temp;
   unsigned int nz;
 
-  if (str && *str)
-  {
+  if (str && *str) {
     nz = SAFE_UINT_CAST(strlen(str));
-  }
-  else
-  {
+  } else {
     dstOid->len = 0;
     dstOid->ptr = 0;
     return -1;
   }
   temp = (SmiLPUINT32) new unsigned long[nz];
 
-  if (temp == 0) return -1;   // return if can't get the mem
+  if (temp == 0) return -1;  // return if can't get the mem
 
-  while ((*str) && (index < nz))
-  {
+  while ((*str) && (index < nz)) {
     // skip over the dot
     if (*str == '.') ++str;
 
     // convert digits
-    if (my_isdigit(*str))
-    {
+    if (my_isdigit(*str)) {
       unsigned long number = 0;
 
       // grab a digit token and convert it to a long int
-      while (my_isdigit(*str))
-        number = (number * 10) + *(str++) - '0';
+      while (my_isdigit(*str)) number = (number * 10) + *(str++) - '0';
 
       // stuff the value into the array and bump the counter
       temp[index++] = number;
 
       // there must be a dot or end of string now
-      if ((*str) && (*str != '.'))
-      {
-        delete [] temp;
+      if ((*str) && (*str != '.')) {
+        delete[] temp;
         return -1;
       }
     }
 
     // check for other chars
-    if ((*str) && (*str != '.'))
-    {
+    if ((*str) && (*str != '.')) {
       // found String -> converting it into an oid
-      if (*str != '$')
-      {
-        delete [] temp;
+      if (*str != '$') {
+        delete[] temp;
         return -1;
       }
 
@@ -297,16 +330,14 @@ int Oid::StrToOid(const char *str, SmiLPOID dstOid) const
       ++str;
 
       // copy until second $
-      while ((*str) && (*str != '$'))
-      {
+      while ((*str) && (*str != '$')) {
         temp[index] = (unsigned char)*str;
         ++str;
         ++index;
       }
 
-      if (*str != '$')
-      {
-        delete [] temp;
+      if (*str != '$') {
+        delete[] temp;
         return -1;
       }
 
@@ -314,9 +345,8 @@ int Oid::StrToOid(const char *str, SmiLPOID dstOid) const
       ++str;
 
       // there must be a dot or end of string now
-      if ((*str) && (*str != '.'))
-      {
-        delete [] temp;
+      if ((*str) && (*str != '.')) {
+        delete[] temp;
         return -1;
       }
     }
@@ -325,54 +355,44 @@ int Oid::StrToOid(const char *str, SmiLPOID dstOid) const
   // get some space for the real oid
   dstOid->ptr = (SmiLPUINT32) new unsigned long[index];
   // return if can't get the mem needed
-  if(dstOid->ptr == 0)
-  {
-    delete [] temp;
+  if (dstOid->ptr == 0) {
+    delete[] temp;
     return -1;
   }
 
   // copy in the temp data
-  memcpy((SmiLPBYTE) dstOid->ptr,
-         (SmiLPBYTE) temp,
-         (size_t) (index*sizeof(SmiUINT32)));
+  memcpy((SmiLPBYTE)dstOid->ptr, (SmiLPBYTE)temp, (size_t)(index * sizeof(SmiUINT32)));
 
   // set the len of the oid
   dstOid->len = index;
 
   // free up temp data
-  delete [] temp;
+  delete[] temp;
 
-  return (int) index;
+  return (int)index;
 }
 
 //================[Oid::OidToStr ]=========================================
 // convert an oid to a string
-int Oid::OidToStr(const SmiOID *srcOid,
-                  SmiUINT32 size,
-                  char *str) const
-{
+int Oid::OidToStr(const SmiOID *srcOid, SmiUINT32 size, char *str) const {
   unsigned totLen = 0;
   char szNumber[SNMPBUFFSIZE];
 
-  str[0] = 0;   // init the string
+  str[0] = 0;  // init the string
 
   // verify there is something to copy
-  if (srcOid->len == 0)
-    return -1;
+  if (srcOid->len == 0) return -1;
 
   // loop through and build up a string
-  for (unsigned long index = 0; index < srcOid->len; ++index)
-  {
+  for (unsigned long index = 0; index < srcOid->len; ++index) {
     // convert data element to a string
     int cur_len = sprintf(szNumber, "%lu", srcOid->ptr[index]);
 
     // verify len is not over
-    if (totLen + cur_len + 1 >= size)
-      return -2;
+    if (totLen + cur_len + 1 >= size) return -2;
 
     // if not at begin, pad with a dot
-    if (totLen)
-      str[totLen++] = '.';
+    if (totLen) str[totLen++] = '.';
 
     // copy the string token into the main string
     strcpy(str + totLen, szNumber);
@@ -380,48 +400,41 @@ int Oid::OidToStr(const SmiOID *srcOid,
     // adjust the total len
     totLen += cur_len;
   }
-  return totLen+1;
+  return totLen + 1;
 }
 
-
 //================[ general Value = operator ]========================
-SnmpSyntax& Oid::operator=(const SnmpSyntax &val)
-{
-  if (this == &val) return *this; // protect against assignment from self
+SnmpSyntax &Oid::operator=(const SnmpSyntax &val) {
+  if (this == &val) return *this;  // protect against assignment from self
 
   delete_oid_ptr();
 
   // assign new value
-  if (val.valid())
-  {
-    switch (val.get_syntax())
-    {
+  if (val.valid()) {
+    switch (val.get_syntax()) {
       case sNMP_SYNTAX_OID:
-        set_data(((Oid &)val).smival.value.oid.ptr,
-                  (unsigned int)((Oid &)val).smival.value.oid.len);
+        set_data(((Oid &)val).smival.value.oid.ptr, (unsigned int)((Oid &)val).smival.value.oid.len);
         break;
     }
   }
   return *this;
 }
 
-int Oid::get_asn1_length() const
-{
-  int length = 1; // for first 2 subids
+int Oid::get_asn1_length() const {
+  int length = 1;  // for first 2 subids
 
-  for (unsigned int i = 2; i < smival.value.oid.len; ++i)
-  {
+  for (unsigned int i = 2; i < smival.value.oid.len; ++i) {
     unsigned long v = smival.value.oid.ptr[i];
 
-    if      (v <       0x80) //  7 bits long subid 
+    if (v < 0x80)  //  7 bits long subid
       length += 1;
-    else if (v <     0x4000) // 14 bits long subid
+    else if (v < 0x4000)  // 14 bits long subid
       length += 2;
-    else if (v <   0x200000) // 21 bits long subid
+    else if (v < 0x200000)  // 21 bits long subid
       length += 3;
-    else if (v < 0x10000000) // 28 bits long subid
+    else if (v < 0x10000000)  // 28 bits long subid
       length += 4;
-    else                     // 32 bits long subid
+    else  // 32 bits long subid
       length += 5;
   }
 
@@ -433,5 +446,5 @@ int Oid::get_asn1_length() const
 }
 
 #ifdef SNMP_PP_NAMESPACE
-} // end of namespace Snmp_pp
-#endif 
+}  // end of namespace Snmp_pp
+#endif
