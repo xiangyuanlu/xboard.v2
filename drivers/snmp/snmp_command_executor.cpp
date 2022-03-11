@@ -31,7 +31,6 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
   if (st_msg != SNMP_CLASS_SUCCESS) {
     return st_msg;
   }
-
   Pdu pdu;  // construct a Pdu object
   snmp_version version;
   OctetStr community;
@@ -45,12 +44,10 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
   std::vector<SpotValue> valList;
   for (int i = 0; i < pdu.get_vb_count(); i++) {
     pdu.get_vb(vb, i);
-    // string_view instand
-    std::string oid_str = vb.get_printable_oid();
-    auto oid_strippre = absl::StripPrefix(oid_str, ".");
-    auto oid_tripsuf = absl::StripSuffix(oid_strippre, ".");
-    std::string oid(oid_tripsuf);
-    std::string val_str = vb.get_printable_value();
+    auto val_str = vb.get_printable_value();
+    Oid oid_rsp;
+    vb.get_oid(oid_rsp);
+    auto oid = oid_rsp.get_printable();
 
     //如果是写命令，snmp应该将写指令的内容返回，以此判断写指令是否执行成功
     if (command.command_type_ == CommandType::WriteCommand) {
@@ -67,10 +64,10 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
     std::variant<int64_t, double, std::string> result = val_str;
     switch (val_type) {
       case XbrotherValueType::VInt:
-        result = (int64_t)std::atoll(val_str.c_str());
+        result = (int64_t)std::atoll(val_str);
         break;
       case XbrotherValueType::VFloat:
-        result = std::atof(val_str.c_str());
+        result = std::atof(val_str);
         break;
       case XbrotherValueType::VString:
       default:
@@ -85,20 +82,8 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
       result = spot->lastValue_;
     }
 
-    std::string valTxt;
-    switch (result.index()) {
-      case 0:
-        valTxt = std::to_string(std::get<0>(result));
-        break;
-      case 1:
-        valTxt = std::to_string(std::get<1>(result));
-        break;
-      case 2:
-        valTxt = std::get<2>(result);
-        break;
-    }
-    // std::cout << "---> spot id:" << spot->resource_id << "    val:" << valTxt << std::endl;
-    valList.emplace_back(spot->resource_id, valTxt, XbrotherStatus::Normal, std::time(nullptr));
+    // std::cout << "---> spot id:" << spot->resource_id << "    val:" << val_str << std::endl;
+    valList.emplace_back(spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();
@@ -116,11 +101,20 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
 
 CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   SnmpCommand& command = dynamic_cast<SnmpCommand&>(cmd);
-  // skip,should return ok, so can exec next cmd
-  if (true == command.is_trap_) return CommandStatus::kStatusOK;
-  if (command.skiped) return CommandStatus::kStatusOK;
+  // skip,should return ok, so can exec next cmd, sleep 100ms
+  if (true == command.is_trap_) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    return CommandStatus::kStatusOK;
+  }
+  if (command.skiped) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    return CommandStatus::kStatusOK;
+  }
   auto board = command.board_.lock();
-  if (board == nullptr) return CommandStatus::kStatusOK;
+  if (board == nullptr) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    return CommandStatus::kStatusOK;
+  }
   auto boardSts = board->status_.Value();
 
   if (command.command_type_ == CommandType::ReadCommand) {
@@ -211,7 +205,6 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
   }
 
   command.request_->pack();
-  command.response_->buf.clear();
   transfer.Flush();
   transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
   if (cmdLog != nullptr) {
