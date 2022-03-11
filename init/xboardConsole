@@ -27,7 +27,9 @@ do_start()
 
 do_stop()
 {
-	if [ "${ARCH}" == "arm" ]; then
+	if [ -z "${ARCH}" ]; then
+		pid=`ps -ef | grep "${SVRNAME} -f ${SVRCONF} -e ${ENVCONF}" | grep -v "grep" | awk '{print $2}'`
+	elif [ "${ARCH}" == "arm" ]; then
 		pid=`ps -ef | grep "${SVRNAME} -f ${SVRCONF} -e ${ENVCONF}" | grep -v "grep" | awk '{print $1}'`
 	elif [ "${ARCH}" == "armv5" ]; then
 		pid=`ps -ef | grep "${SVRNAME} -f ${SVRCONF} -e ${ENVCONF}" | grep -v "grep" | awk '{print $1}'`

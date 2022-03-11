@@ -14,10 +14,18 @@ namespace xbrother {
 			virtual bool Push(const uintptr_t &data) = 0;
 
 			virtual bool Pop(uintptr_t &data) = 0;
+
+			virtual void PushWait(const uintptr_t &data) = 0;
+
+			virtual void PopWait(uintptr_t &data) = 0;
 #else
 			virtual bool Push(const std::string &data) = 0;
 
 			virtual bool Pop(std::string &data) = 0;
+
+			virtual void PushWait(const std::string &data) = 0;
+
+			virtual void PopWait(std::string &data) = 0;
 #endif
 
 			virtual bool IsFull() = 0;

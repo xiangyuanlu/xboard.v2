@@ -6,7 +6,7 @@
 			"board_type": "2.5.14.1.1.1.2",
 			"protocol": "protocol=test;addr=1",
 			"is_collect": 1,
-			"limit_interval": "1000",
+			"limit_interval": 1000,
 			"transfer": "transfer=TcpTransfer;ip=192.168.3.223;port=21007;timeout=30000",
 			"status_rule": "status_rule=1;param=3"
 		},
@@ -16,7 +16,7 @@
 			"board_type": "2.5.14.1.1.1.2",
 			"protocol": "protocol=test;addr=1",
 			"is_collect": 1,
-			"limit_interval": "1000",
+			"limit_interval": 1000,
 			"transfer": "transfer=TcpTransfer;ip=192.168.5.156;port=5001;timeout=30000",
 			"status_rule": "status_rule=1;param=3"
 		},
@@ -26,7 +26,7 @@
 			"board_type": "2.5.14.1.1.1.2",
 			"protocol": "protocol=test;addr=1",
 			"is_collect": 1,
-			"limit_interval": "1000",
+			"limit_interval": 1000,
 			"transfer": "transfer=TcpTransfer;ip=192.168.5.156;port=5002;timeout=30000",
 			"status_rule": "status_rule=1;param=3"
 		},
@@ -36,7 +36,7 @@
 			"board_type": "2.5.14.1.1.1.2",
 			"protocol": "protocol=test;addr=1",
 			"is_collect": 1,
-			"limit_interval": "1000",
+			"limit_interval": 1000,
 			"transfer": "transfer=TcpTransfer;ip=192.168.5.156;port=5003;timeout=30000",
 			"status_rule": "status_rule=1;param=3"
 		},
@@ -46,7 +46,7 @@
 			"board_type": "2.5.14.1.1.1.2",
 			"protocol": "protocol=test;addr=1",
 			"is_collect": 1,
-			"limit_interval": "1000",
+			"limit_interval": 1000,
 			"transfer": "transfer=TcpTransfer;ip=192.168.5.156;port=5004;timeout=30000",
 			"status_rule": "status_rule=1;param=3"
 		},
@@ -56,7 +56,7 @@
 			"board_type": "2.5.14.1.1.1.2",
 			"protocol": "protocol=test;addr=1",
 			"is_collect": 1,
-			"limit_interval": "1000",
+			"limit_interval": 1000,
 			"transfer": "transfer=TcpTransfer;ip=192.168.5.156;port=5005;timeout=30000",
 			"status_rule": "status_rule=1;param=3"
 		},
@@ -66,7 +66,7 @@
 			"board_type": "2.5.14.1.1.1.2",
 			"protocol": "protocol=test;addr=1",
 			"is_collect": 1,
-			"limit_interval": "1000",
+			"limit_interval": 1000,
 			"transfer": "transfer=TcpTransfer;ip=192.168.5.156;port=5006;timeout=30000",
 			"status_rule": "status_rule=1;param=3"
 		},
@@ -76,7 +76,7 @@
 			"board_type": "2.5.14.1.1.1.2",
 			"protocol": "protocol=test;addr=1",
 			"is_collect": 1,
-			"limit_interval": "1000",
+			"limit_interval": 1000,
 			"transfer": "transfer=TcpTransfer;ip=192.168.5.156;port=5007;timeout=30000",
 			"status_rule": "status_rule=1;param=3"
 		},
@@ -86,7 +86,7 @@
 			"board_type": "2.5.14.1.1.1.2",
 			"protocol": "protocol=test;addr=1",
 			"is_collect": 1,
-			"limit_interval": "1000",
+			"limit_interval": 1000,
 			"transfer": "transfer=TcpTransfer;ip=192.168.5.156;port=5008;timeout=30000",
 			"status_rule": "status_rule=1;param=3"
 		},
@@ -96,7 +96,7 @@
 			"board_type": "2.5.14.1.1.1.2",
 			"protocol": "protocol=test;addr=1",
 			"is_collect": 1,
-			"limit_interval": "1000",
+			"limit_interval": 1000,
 			"transfer": "transfer=TcpTransfer;ip=192.168.5.156;port=5009;timeout=30000",
 			"status_rule": "status_rule=1;param=3"
 		}

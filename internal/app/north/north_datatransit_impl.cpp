@@ -33,7 +33,7 @@ namespace xbrother {
 			return north_->GetSnapValue(ids, values);
 		}
 
-		int NorthDataTransitLocal::GetHistoryValue(const std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+		int NorthDataTransitLocal::GetHistoryValue(std::vector<std::string> &ids, uint64_t begin, uint64_t end,
 				std::unordered_map<std::string, std::vector<SpotValue>> &res2values) {
 			//回调平台接口
 			return north_->GetHistoryValue(ids, begin, end, res2values);
@@ -82,7 +82,7 @@ namespace xbrother {
 			return ret;
 		}
 
-		int NorthDataTransitRemote::GetHistoryValue(const std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+		int NorthDataTransitRemote::GetHistoryValue(std::vector<std::string> &ids, uint64_t begin, uint64_t end,
 				std::unordered_map<std::string, std::vector<SpotValue>> &res2values) {
 			if (grpcCli_ == nullptr) {
 				Error("create connection failed:{}", getErrMsg(MEMORY_FULL_ERROR));
