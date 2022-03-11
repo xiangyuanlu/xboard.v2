@@ -456,6 +456,11 @@ namespace xbrother {
 				}
 			}
 
+			resToAgentLock_.lock();
+			for (auto & id : ids) {
+				resToAgent_.erase(id);
+			}
+			resToAgentLock_.unlock();
 			return ret;
 		}
 
@@ -1074,8 +1079,8 @@ namespace xbrother {
 					ret = addBoard(bi);
 					if (ret != SUCCESS_X) {
 						Error("addBoard board:{} failed:{}", resID, getErrMsg(ret));
-						return ret;
 					}
+					return ret;
 				}
 			}
 
@@ -1222,7 +1227,7 @@ namespace xbrother {
 			for (auto & id : ids) {
 				auto agent = findAgentByResourceID(id);
 				if (agent == nullptr) {
-					return NOT_EXIST_ERROR;
+					continue;
 				}
 
 				auto it = agentToResIDs.find(agent);
