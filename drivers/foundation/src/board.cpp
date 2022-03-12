@@ -18,15 +18,13 @@ std::pair<int, std::string> Board::AddTransFunc(const std::string& funcTxtIn) {
   if (funcTxtIn.empty()) return {-1, ""};
 
   std::string_view funcView = absl::StripLeadingAsciiWhitespace(funcTxtIn);
-  std::string funcTxt = absl::StrReplaceAll(
-      funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
+  std::string funcTxt = absl::StrReplaceAll(funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
   if (absl::StartsWithIgnoreCase(funcTxt, "lua:")) {
     if (calcLua == nullptr) {
       calcLua = drivers::foundation::cal::CreateEngine("lua");
     }
 
-    std::vector<std::string_view> luaExpr =
-        absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
+    std::vector<std::string_view> luaExpr = absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
 
     if (luaExpr.size() == 1) {
       std::string luaTxt = std::string(luaExpr[0]);
@@ -276,7 +274,7 @@ int Board::GetDebugLog(const std::string& debugId, std::string& result) {
       jsSpot["resource_id"] = spot[1];
       jsSpot["status"] = spot[2];
       jsSpot["value"] = spot[3];
-      jsCmdList.push_back(jsSpot);
+      jsSpotList.push_back(jsSpot);
     }
     jsCmd["spots"] = jsSpotList;
 
@@ -284,7 +282,7 @@ int Board::GetDebugLog(const std::string& debugId, std::string& result) {
   }
   nlohmann::json jsData;
   jsData["commands"] = jsCmdList;
-  jsData["debug_id"] = debugId;
+  jsData["debug_id"] = debugBeginTime_;
   jsData["resource_id"] = this->board_info_->resource_id;
   jsData["version"] = "2.0";
 
