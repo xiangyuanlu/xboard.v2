@@ -15,12 +15,15 @@ enum IIOMode {
 
 enum IIOType {
 
-  kIIORBC02 = 0,      //彩绘C02 一般用于AU02
-  kIIORBA02,          //彩虹A02 一般用于资产条网关
-  kIIOXBM,            //电池网关
-  kIIORBC,            //彩虹C
-  kIIORBB,            //彩虹B
-  kIIOLightingA,      //雷电A
+  kIIORBC02 = 0,  //彩绘C02 一般用于AU02
+  kIIORBA02,      //彩虹A02 一般用于资产条网关
+  kIIOXBM,        //电池网关
+  kIIORBC,        //彩虹C
+  kIIORBCRJ45,    //彩绘C-RJ45
+  kIIORBB,        //彩虹B
+  kIIORBA,        //彩绘A
+  kIIOLightingA,  //雷电A
+  kIIOLightingB,
   kIIORBC02Obsolete,  // ucLic版本的C02 ，不在支持
 };
 

@@ -13,7 +13,7 @@ target_sources(${TARGET_NAME} PRIVATE
         "iio.cpp"
         "protocol/iio_command.cpp"
         "protocol/io_utils.cpp"
-        "protocol/iio_command_executor.cpp"
+        "iio_command_executor.cpp"
        )
 
 add_subdirectory(test)

@@ -1,21 +1,31 @@
 #include "iio_command.h"
 
+#include <absl/strings/numbers.h>
+#include <absl/strings/str_split.h>
+#include <absl/strings/strip.h>
+
 IIOCommand::IIOCommand(std::string protocol, IIOMode mode) : mode_(mode) {
-  protocol_ = std::move(protocol);
-  if (protocol_ == "rainbowC02glibc") {
+  protocol_ = absl::AsciiStrToLower(std::move(protocol));
+  if (protocol_ == "rainbowc02glibc") {
     type_ = IIOType::kIIORBC02;
-  } else if (protocol_ == "rainbowC02") {
+  } else if (protocol_ == "rainbowc02") {
     type_ = IIOType::kIIORBC02Obsolete;
-  } else if (protocol_ == "rainbowA02") {
+  } else if (protocol_ == "rainbowa02") {
     type_ = IIOType::kIIORBA02;
-  } else if (protocol_ == "XBMv3.0") {
+  } else if (protocol_ == "xbmv3.0") {
     type_ = IIOType::kIIOXBM;
-  } else if (protocol_ == "rainbowC") {
+  } else if (protocol_ == "rainbowc") {
     type_ = IIOType::kIIORBC;
-  } else if (protocol_ == "rainbowB") {
+  } else if (protocol_ == "rainbowcrj45") {
+    type_ = IIOType::kIIORBCRJ45;
+  } else if (protocol_ == "rainbowb") {
     type_ = IIOType::kIIORBB;
-  } else if (protocol_ == "lightingA") {
+  } else if (protocol_ == "rainbowa") {
+    type_ = IIOType::kIIORBA;
+  } else if (protocol_ == "lightinga") {
     type_ = IIOType::kIIOLightingA;
+  } else if (protocol_ == "lightingb") {
+    type_ = IIOType::kIIOLightingB;
   }
 }
 

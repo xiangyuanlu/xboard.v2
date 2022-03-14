@@ -74,7 +74,7 @@ int IIOCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templat
     spot->spot_parser_ =
         std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
 
-    std::string f1Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field1);  // 字段1
+    std::string f1Txt = absl::AsciiStrToLower(templateinfo->GetReadSpotPropertyValue(i, label::Label_Field1));  // 字段1
     std::string f2Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field2);  // 字段2
     std::string f3Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field3);  // 字段3
     std::string f4Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field4);  // 字段4

@@ -3,8 +3,8 @@
 #include <board.h>
 
 #include "command_log.h"
-#include "iio_command.h"
-#include "io_utils.h"
+#include "protocol/iio_command.h"
+#include "protocol/io_utils.h"
 #include "spot_value_manager.h"
 
 int IIOCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
@@ -26,8 +26,11 @@ int IIOCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       std::string& arg1 = std::get<1>(param);
       if (arg1 == "ai") {
         switch (command.type_) {
-          case IIOType::kIIORBC02:
-            break;
+          case IIOType::kIIORBC02: {
+            auto [rc, value] = IOUtils::GetRBC02AV(std::get<2>(param), std::get<3>(param));
+            valList.emplace_back(spot->resource_id, std::to_string(value),
+                                 rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
+          } break;
           default:
             break;
         }
@@ -36,14 +39,25 @@ int IIOCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
           case IIOType::kIIORBC02:
           case IIOType::kIIORBC02Obsolete:
           case IIOType::kIIORBA02:
-          case IIOType::kIIOXBM: {
-            auto [rc, value] = IOUtils::GetIOValue(std::get<2>(param));
+          case IIOType::kIIOXBM:
+          case IIOType::kIIORBA:
+          case IIOType::kIIORBB:
+          case IIOType::kIIORBC:
+          case IIOType::kIIORBCRJ45: {
+            auto [rc, value] = IOUtils::GetIO(std::get<2>(param));
 
             valList.emplace_back(spot->resource_id, std::to_string(value),
                                  rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
-          }
+          } break;
 
-          break;
+          case IIOType::kIIOLightingA:
+          case IIOType::kIIOLightingB: {
+            auto [rc, value] = IOUtils::GetThunderAIO(std::get<2>(param), std::get<3>(param));
+
+            valList.emplace_back(spot->resource_id, std::to_string(value),
+                                 rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
+          } break;
+
           default:
             break;
         }

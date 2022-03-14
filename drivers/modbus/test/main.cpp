@@ -42,7 +42,7 @@ int main() {
       BrdInfo.is_template_board = true;
       BrdInfo.is_collect = true;
 
-      BrdInfo.limit_interval = 100;  //采集间隔
+      BrdInfo.limit_interval = 1000;  //采集间隔
 
       BrdInfo.board_type = "2_4_9_1_1_3_5";
       BrdInfo.transfer_param = "transfer=TcpTransfer;ip=192.168.33.148;port=21006;timeout=2000";
@@ -73,9 +73,22 @@ int main() {
   std::string log;
   ARPC("0_1", "capture/start",
        R"({"resource_id":"0_1","ip":"192.168.4.158","port":3333,"duration":2,"commands":"1,2","status":1})", log);
+
+  // int TestConnection(const std::string &board_id, std::vector<int> &error_codes)
+
+  auto TestConnect =
+      reinterpret_cast<int (*)(const std::string &, std::vector<int> &)>(dlsym(handle, "TestConnection"));
+
   for (;;) {
     std::this_thread::sleep_for(std::chrono::milliseconds(5000));
 
+    std::vector<int> errCodes;
+
+    TestConnect("0_1", errCodes);
+
+    for (int i = 0; i < errCodes.size(); i++) {
+      std::cout << "err:" << errCodes[i] << std::endl;
+    }
     // ARPC("0_1", "debug/info", "160001", log);
 
     // if (GetAgentValue != nullptr) {
