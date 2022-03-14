@@ -32,7 +32,7 @@ void pushFunc() {
 	while (gPushThreadStatus) {
 		//10个串口，每条命令包含50个测点，命令一来一回100ms，命令间隔100ms
 		//故每秒钟平台接收10个串口差不多2500个测点，模拟实际场景如下
-		std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		std::this_thread::sleep_for(std::chrono::milliseconds(20));
 
 		uint64_t t = time(nullptr);
 		mtx.lock_shared();

@@ -9,6 +9,8 @@
 using grpc::ClientContext;
 using grpc::Status;
 using google::protobuf::Empty;
+using internal::pkg::proto::north::GetHistoryValueReq;
+using internal::pkg::proto::north::GetHistoryValueResp;
 using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::common::PullValueResp;
 using internal::pkg::proto::common::PostControlReq;
@@ -28,7 +30,7 @@ namespace xbrother {
 		NorthGrpcCli::~NorthGrpcCli() {
 		}
 
-		int NorthGrpcCli::GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
+		int NorthGrpcCli::GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
 			//构造请求参数
 			ResourceIDs request;
 			for (auto & id : ids) {
@@ -38,7 +40,7 @@ namespace xbrother {
 			//发送rpc请求
 			PullValueResp response;
 			ClientContext context;
-			Status status = stub_->GetValue(&context, request, &response);
+			Status status = stub_->GetSnapValue(&context, request, &response);
 			if (status.ok()) {
 				//转成Agent内部结构
 				int size = response.spots_size();
@@ -54,7 +56,7 @@ namespace xbrother {
 			}
 		}
 
-		int NorthGrpcCli::GetHistoryValue(const std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+		int NorthGrpcCli::GetHistoryValue(std::vector<std::string> &ids, uint64_t begin, uint64_t end,
 				std::unordered_map<std::string, std::vector<SpotValue>> &res2values) {
 			//构造请求参数
 			GetHistoryValueReq request;
@@ -76,8 +78,12 @@ namespace xbrother {
 						res2values[pr.first] = std::vector<SpotValue>();
 						it = res2values.find(pr.first);
 					}
-					for (auto & v : pr.second) {
-						it->second.emplace_back(v);
+
+					SpotValue sv;
+					int size = pr.second.spots_size();
+					for (int i = 0; i < size; ++i) {
+						SpotValue_Proto2Agent(pr.second.spots(i), &sv);
+						it->second.emplace_back(sv);
 					}
 				}
 
