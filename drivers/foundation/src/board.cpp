@@ -18,13 +18,15 @@ std::pair<int, std::string> Board::AddTransFunc(const std::string& funcTxtIn) {
   if (funcTxtIn.empty()) return {-1, ""};
 
   std::string_view funcView = absl::StripLeadingAsciiWhitespace(funcTxtIn);
-  std::string funcTxt = absl::StrReplaceAll(funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
+  std::string funcTxt = absl::StrReplaceAll(
+      funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
   if (absl::StartsWithIgnoreCase(funcTxt, "lua:")) {
     if (calcLua == nullptr) {
       calcLua = drivers::foundation::cal::CreateEngine("lua");
     }
 
-    std::vector<std::string_view> luaExpr = absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
+    std::vector<std::string_view> luaExpr =
+        absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
 
     if (luaExpr.size() == 1) {
       std::string luaTxt = std::string(luaExpr[0]);
@@ -195,6 +197,7 @@ int Board::SetDebug(const std::string& cmdsDebug) {
 
       if (auto cmdIdx = cmdDebugSet.find(i); cmdIdx != cmdDebugSet.end()) {
         cmd->inDebug = true;
+        cmd->debugCnt_ = 0;
         inDebug = true;
       }
     }
@@ -217,80 +220,114 @@ int Board::SetDebug(const std::string& cmdsDebug) {
 int Board::GetDebugLog(const std::string& debugId, std::string& result) {
   std::lock_guard<std::mutex> lock(mtxDebug_);
   std::list<std::shared_ptr<CommandLog>> logs;
-  debugBeginTime_ = std::time(nullptr);
-  bool inDebug = false;
-  //判断是否有指令处于调试状态
-  for (int i = 0; i < read_commands_.size(); ++i) {
-    auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
-    if (cmd != nullptr) {
-      if (cmd->inDebug) {
-        inDebug = true;
-        break;
-      }
-    }
-  }
 
-  // 若设备不处于调试状态，把设备的所有读指令设为调试状态
-  if (inDebug == false) {
+  if (board_info_->resource_id[0] == 'd') {  //此板卡是特殊模板调试设备
+
+    logs.swap(debugLogs_);
+
+    nlohmann::json jsDebugInfo = nlohmann::json::array();
+
+    for (auto& log : logs) {
+      nlohmann::json jsDebug;
+      jsDebug["is_tip"] = false;
+      jsDebug["has_error"] = log->ErrCode() != 0 ? true : false;
+      jsDebug["error_msg"] = log->ErrMsg();
+
+      nlohmann::json jsContent = nlohmann::json::array();
+      auto& pkgList = log->PackageList();
+      jsDebug["content"] = jsContent;
+      for (auto& pkg : pkgList) {
+        jsContent.push_back(pkg);
+      }
+      jsDebugInfo.push_back(jsDebug);
+    }
+
+    nlohmann::json jsData;
+    jsData["debug_id"] = board_info_->resource_id;
+    jsData["debug_info"] = jsDebugInfo;
+    jsData["end"] = false;
+    nlohmann::json js;
+    js["data"] = jsData;
+    js["error_code"] = "00";
+    js["error_msg"] = "success";
+
+    result = js.dump();
+  } else {
+    debugBeginTime_ = std::time(nullptr);
+    bool inDebug = false;
+    //判断是否有指令处于调试状态
     for (int i = 0; i < read_commands_.size(); ++i) {
       auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
       if (cmd != nullptr) {
-        cmd->inDebug = true;
-        cmd->skiped = false;
+        if (cmd->inDebug) {
+          inDebug = true;
+          break;
+        }
       }
     }
-  }
 
-  logs.swap(debugLogs_);
-
-  nlohmann::json jsCmdList = nlohmann::json::array();
-
-  for (auto& log : logs) {
-    nlohmann::json jsCmd;
-
-    jsCmd["command_id"] = log->CmdId();
-    jsCmd["error_code"] = log->ErrCode();
-    jsCmd["error_msg"] = log->ErrMsg();
-
-    nlohmann::json jsInteract = nlohmann::json::array();
-
-    auto& pkgList = log->PackageList();
-    for (auto& pkg : pkgList) {
-      nlohmann::json jsPkg;
-      jsPkg["packet"] = pkg;
-      jsInteract.push_back(jsPkg);
+    // 若设备不处于调试状态，把设备的所有读指令设为调试状态
+    if (inDebug == false) {
+      for (int i = 0; i < read_commands_.size(); ++i) {
+        auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
+        if (cmd != nullptr) {
+          cmd->inDebug = true;
+          cmd->skiped = false;
+        }
+      }
     }
 
-    jsCmd["interact"] = jsInteract;
+    logs.swap(debugLogs_);
 
-    nlohmann::json jsSpotList = nlohmann::json::array();
+    nlohmann::json jsCmdList = nlohmann::json::array();
 
-    auto& spotList = log->SpotList();
+    for (auto& log : logs) {
+      nlohmann::json jsCmd;
 
-    for (auto& spot : spotList) {
-      nlohmann::json jsSpot;
+      jsCmd["command_id"] = log->CmdId();
+      jsCmd["error_code"] = log->ErrCode();
+      jsCmd["error_msg"] = log->ErrMsg();
 
-      jsSpot["name"] = spot[0];
-      jsSpot["resource_id"] = spot[1];
-      jsSpot["status"] = spot[2];
-      jsSpot["value"] = spot[3];
-      jsSpotList.push_back(jsSpot);
+      nlohmann::json jsInteract = nlohmann::json::array();
+
+      auto& pkgList = log->PackageList();
+      for (auto& pkg : pkgList) {
+        nlohmann::json jsPkg;
+        jsPkg["packet"] = pkg;
+        jsInteract.push_back(jsPkg);
+      }
+
+      jsCmd["interact"] = jsInteract;
+
+      nlohmann::json jsSpotList = nlohmann::json::array();
+
+      auto& spotList = log->SpotList();
+
+      for (auto& spot : spotList) {
+        nlohmann::json jsSpot;
+
+        jsSpot["name"] = spot[0];
+        jsSpot["resource_id"] = spot[1];
+        jsSpot["status"] = spot[2];
+        jsSpot["value"] = spot[3];
+        jsSpotList.push_back(jsSpot);
+      }
+      jsCmd["spots"] = jsSpotList;
+
+      jsCmdList.push_back(jsCmd);
     }
-    jsCmd["spots"] = jsSpotList;
+    nlohmann::json jsData;
+    jsData["commands"] = jsCmdList;
+    jsData["debug_id"] = debugBeginTime_;
+    jsData["resource_id"] = this->board_info_->resource_id;
+    jsData["version"] = "2.0";
 
-    jsCmdList.push_back(jsCmd);
+    nlohmann::json js;
+    js["data"] = jsData;
+    js["error_code"] = "00";
+    js["error_msg"] = "success";
+    result = js.dump();
   }
-  nlohmann::json jsData;
-  jsData["commands"] = jsCmdList;
-  jsData["debug_id"] = debugBeginTime_;
-  jsData["resource_id"] = this->board_info_->resource_id;
-  jsData["version"] = "2.0";
-
-  nlohmann::json js;
-  js["data"] = jsData;
-  js["error_code"] = "00";
-  js["error_msg"] = "success";
-  result = js.dump();
 
   return 0;
 }
