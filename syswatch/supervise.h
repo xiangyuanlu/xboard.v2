@@ -1,0 +1,50 @@
+//
+// Created by chenjiachuan on 2019/8/14.
+//
+#ifndef XBOARD_SUPERVISE_H
+#define XBOARD_SUPERVISE_H
+
+#include <signal.h>
+#include <unistd.h>
+
+#include <string>
+
+#include "INIReader.h"
+#include "message.h"
+#include "process.h"
+
+class supervise {
+ public:
+  //处理命令行消息
+  void parseCommandLine(int argc, char **args);
+  //注册信号
+  void regSignal();
+  //注销信号
+  static void unRegSignal();
+  //讯取配置文件启动配置的进程
+  void run(int argc, char **argv);
+  //监控所有的子进程
+  void wait();
+  //向看门狗发送消息
+  void sendWatchDog();
+  //安键功能
+  void recovery();
+  //根据xbroad的存在确定灯是不是亮的
+  void stateLed();
+  void usage();
+  void loopWaitAll();
+  //客户端模式显示
+  void cUsage();
+  message *getMsg() { return &msg; }
+  ~supervise() {
+  }
+
+ private:
+  int getRandom();
+  message msg;
+  int watchDog;
+  int eventFD;
+  int ledFD;
+  std::string storePath_;
+};
+#endif  // XBOARD_SUPERVISE_H

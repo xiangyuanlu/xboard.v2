@@ -10,7 +10,7 @@ int CommandLog::LogRequest(const char* buffer, int size) {
   std::string pkgTxt = absl::FormatCivilTime(absl::ToCivilSecond(absl::Now(), absl::LocalTimeZone()));
   pkgTxt += " send: ";
   for (int i = 0; i < size; i++) {
-    int hi = uint32_t(buffer[i]) >> 4;
+    int hi = (uint32_t(buffer[i]) >> 4) & 0xf;
     if (hi < 10) {
       pkgTxt += (char)('0' + hi);
     } else {
@@ -33,7 +33,7 @@ int CommandLog::LogResponse(const char* buffer, int size) {
   std::string pkgTxt = absl::FormatCivilTime(absl::ToCivilSecond(absl::Now(), absl::LocalTimeZone()));
   pkgTxt += " recv: ";
   for (int i = 0; i < size; i++) {
-    int hi = buffer[i] >> 4;
+    int hi = (uint32_t(buffer[i]) >> 4) & 0x0f;
     if (hi < 10) {
       pkgTxt += (char)('0' + hi);
     } else {
@@ -62,7 +62,7 @@ int CommandLog::LogSpot(std::vector<std::string>& params) {
 int CommandLog::CmdId() const { return id_; }
 int CommandLog::ErrCode() const { return errCode_; }
 
-std::string CommandLog::ErrMsg() { return ""; }
+std::string CommandLog::ErrMsg() { return "success"; }
 
 std::vector<std::string>& CommandLog::PackageList() { return logPacket_; }
 

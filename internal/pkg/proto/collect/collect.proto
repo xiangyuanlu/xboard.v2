@@ -160,8 +160,8 @@ message PostValueReq {
 
 //PostValue 结果
 message PostValueResp {
-	string board_id = 1 [json_name="board_id"];
-	repeated internal.pkg.proto.common.SpotValue spots = 3 [json_name="spots"];
+	string resource_id = 1 [json_name="resource_id"];
+	repeated internal.pkg.proto.common.SpotValue spots = 2 [json_name="spots"];
 }
 
 //PostValueKE 结果
@@ -173,7 +173,7 @@ message PostValueKEResp {
 //PostStatus 请求
 message PostStatusReq {
 	repeated string resource_id = 1 [json_name="resource_id"];
-	bool is_collect = 2 [json_name="is_collect"];
+	int32 is_collect = 2 [json_name="is_collect"];
 }
 
 //PostDriverSetting 请求
