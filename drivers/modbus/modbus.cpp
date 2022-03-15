@@ -139,7 +139,7 @@ MODBUS_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &
     error_codes.push_back(0);  //收发成功
     error_codes.push_back(0);
   } else {
-    error_codes.push_back(97);
+    error_codes.push_back(sts);
   }
   return 0;
 }
