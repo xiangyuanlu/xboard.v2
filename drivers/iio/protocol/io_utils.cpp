@@ -6,6 +6,10 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <fstream>
+#include <iostream>
+#include <thread>
+
 std::pair<int, int> IOUtils::GetIO(const std::string path) {
   int fd = ::open(path.c_str(), O_RDONLY);
   if (fd < 0) {
@@ -28,7 +32,7 @@ std::pair<int, int> IOUtils::GetIO(const std::string path) {
   return {-3, 0};
 }
 
-int IOUtils::SetIO(const std::string path) { return 0; }
+int IOUtils::SetIO(const std::string path, int value) { return 0; }
 
 std::pair<int, int> IOUtils::GetThunderAIO(const std::string path, const std::string channelName) {
   int channel = 0;
@@ -127,7 +131,7 @@ int IOUtils::SetThunderAIO(const std::string path, const std::string channelName
   }
 }
 
-std::pair<int, float> IOUtils::GetRBC02AV(const std::string path, const std::string channelName) {
+std::pair<int, float> IOUtils::GetRBC02AV(const std::string& path, const std::string& channelName) {
   auto [rcAV, AValue] = IOUtils::GetIO(path);
   if (rcAV == 0) {  //要自动判断是电压模式 还是电流模式
     int channel = 0;
@@ -163,4 +167,86 @@ std::pair<int, float> IOUtils::GetRBC02AV(const std::string path, const std::str
   }
 
   return {-1, 0};
+}
+
+std::pair<int, float> IOUtils::GetRBCAV(const std::string& path, const std::string& channelTxt,
+                                        const std::string& modePath) {
+  int channel = 0;
+  absl::SimpleAtoi(channelTxt, &channel);
+  if (channel < 2 || channel > 9) {
+    return {-1, 0};
+  }
+
+  std::ifstream adc(path);
+  if (!adc) {
+    return {-2, 0};  //打开设备失败
+  }
+  std::string line;
+  for (int i = 1; std::getline(adc, line); i++) {
+    if (i == channel) {
+      int adVal;
+      absl::SimpleAtoi(std::string_view(line.data() + 2), &adVal);
+      auto [rc, mode] = GetIO(modePath);
+
+      if (mode == 1) {  //电流模式
+
+        return {0, adVal / 183.0f};
+      }
+      return {0, adVal / 720.0f};
+    }
+  }
+  return {0, 0};
+}
+
+std::pair<int, float> IOUtils::GetRBBAV(const std::string& path, const std::string& channelTxt,
+                                        const std::string& modePath) {
+  int channel = 0;
+  absl::SimpleAtoi(channelTxt, &channel);
+  if (channel < 2 || channel > 9) {
+    return {-1, 0};
+  }
+
+  std::ifstream adc(path);
+  if (!adc) {
+    return {-2, 0};  //打开设备失败
+  }
+  std::string line;
+  for (int i = 1; std::getline(adc, line); i++) {
+    if (i == channel) {
+      int adVal;
+      absl::SimpleAtoi(std::string_view(line.data() + 2), &adVal);
+      auto [rc, mode] = GetIO(modePath);
+
+      if (mode == 1) {  //电流模式
+
+        return {0, adVal / 185.0f};
+      }
+      return {0, adVal / 720.0f};
+    }
+  }
+  return {0, 0};
+}
+
+std::pair<int, float> IOUtils::GetBattery(const std::string& path, const std::string& channelTxt,
+                                          const std::string& modePath) {
+  int channel = 0;
+  absl::SimpleAtoi(channelTxt, &channel);
+  SetIO(modePath, channel);
+
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
+
+  std::ifstream adc(path);
+  if (!adc) {
+    return {-1, 0};  //打开设备失败
+  }
+  std::string line;
+  for (int i = 1; std::getline(adc, line); i++) {
+    if (i == channel + 1) {
+      int adVal;
+      absl::SimpleAtoi(std::string_view(line.data() + 2), &adVal);
+
+      return {0, adVal / 33.67f};
+    }
+  }
+  return {-2, 0};
 }

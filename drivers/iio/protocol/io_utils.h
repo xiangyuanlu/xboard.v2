@@ -36,7 +36,7 @@
 class IOUtils {
  public:
   static std::pair<int, int> GetIO(const std::string path);
-  static int SetIO(const std::string path);
+  static int SetIO(const std::string path, int value);
 
   /**
    * @brief 获取雷电A IO数值
@@ -48,5 +48,29 @@ class IOUtils {
   static std::pair<int, int> GetThunderAIO(const std::string path, const std::string channel);
   static int SetThunderAIO(const std::string path, const std::string channel, int value);
 
-  static std::pair<int, float> GetRBC02AV(const std::string path, const std::string channel);
+  static std::pair<int, float> GetRBC02AV(const std::string& path, const std::string& channel);
+
+  /**
+   * @brief 获取彩绘C 设备的电流和电压
+   *
+   * @param path 设备路径
+   * @param channel 通道号
+   * @param modePath 是处于电流模式还是电压模式 检测
+   * @return std::pair<int, float>
+   */
+  static std::pair<int, float> GetRBCAV(const std::string& path, const std::string& channel,
+                                        const std::string& modePath);
+  /**
+   * @brief 获取彩绘B 设备的电流和电压
+   *
+   * @param path
+   * @param channel
+   * @param modePath
+   * @return std::pair<int, float>
+   */
+  static std::pair<int, float> GetRBBAV(const std::string& path, const std::string& channel,
+                                        const std::string& modePath);
+
+  static std::pair<int, float> GetBattery(const std::string& path, const std::string& channel,
+                                          const std::string& modePath);
 };

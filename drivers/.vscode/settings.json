@@ -67,7 +67,12 @@
         "any": "cpp",
         "iomanip": "cpp",
         "csignal": "cpp",
-        "valarray": "cpp"
+        "valarray": "cpp",
+        "cfenv": "cpp",
+        "regex": "cpp",
+        "future": "cpp",
+        "scoped_allocator": "cpp",
+        "typeindex": "cpp"
     },
     "C_Cpp.clang_format_style": "{BasedOnStyle: Google,ColumnLimit: 120}"
 }

@@ -4,7 +4,7 @@
 #include <absl/strings/str_split.h>
 #include <absl/strings/strip.h>
 
-IIOCommand::IIOCommand(std::string protocol, IIOMode mode) : mode_(mode) {
+IIOCommand::IIOCommand(std::string protocol, CommandType mode) : mode_(mode) {
   protocol_ = absl::AsciiStrToLower(std::move(protocol));
   if (protocol_ == "rainbowc02glibc") {
     type_ = IIOType::kIIORBC02;

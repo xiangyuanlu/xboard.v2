@@ -47,6 +47,11 @@ MODBUS_EXPORT int AddBoard(const BoardInfo &boardInfo) {
   Infof("Add board:%s", boardInfo.resource_id.c_str());
   BoardManager::Instance().AddBoard(boardInfo);
   auto board = BoardManager::Instance().GetBoard(boardInfo.resource_id);
+  if (boardInfo.is_collect) {
+    board->status_.StartCollect();
+  } else {
+    board->status_.StopCollet();
+  }
   SpotValue boardVal;
   boardVal.resource_id = boardInfo.resource_id;
   boardVal.status = XbrotherStatus::UnKown;

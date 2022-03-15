@@ -31,9 +31,34 @@ int IIOCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
             valList.emplace_back(spot->resource_id, std::to_string(value),
                                  rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
           } break;
+
+          case IIOType::kIIORBB: {
+            auto [rc, value] = IOUtils::GetRBBAV(std::get<2>(param), std::get<3>(param), std::get<4>(param));
+            valList.emplace_back(spot->resource_id, std::to_string(value),
+                                 rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
+          } break;
+          case IIOType::kIIORBC: {
+            auto [rc, value] = IOUtils::GetRBCAV(std::get<2>(param), std::get<3>(param), std::get<4>(param));
+            valList.emplace_back(spot->resource_id, std::to_string(value),
+                                 rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
+          } break;
           default:
             break;
         }
+      } else if (arg1 == "aidi") {
+        auto [rc, value] = IOUtils::GetRBBAV(std::get<2>(param), std::get<3>(param), std::get<4>(param));
+        if (spot->value_type == XbrotherValueType::VInt) {  //用电压的ADC采集数值 来判断是否是 高电平 还是低电平
+          valList.emplace_back(spot->resource_id, std::to_string((value * 720 > 1) ? 1 : 0),
+                               rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
+        } else {
+          valList.emplace_back(spot->resource_id, std::to_string(value),
+                               rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
+        }
+
+      } else if (arg1 == "bat") {
+        auto [rc, value] = IOUtils::GetBattery(std::get<2>(param), std::get<3>(param), std::get<4>(param));
+        valList.emplace_back(spot->resource_id, std::to_string(value),
+                             rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
       } else if ((arg1 == "di") || (arg1 == "do")) {
         switch (command.type_) {
           case IIOType::kIIORBC02:

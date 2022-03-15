@@ -2,8 +2,8 @@
 #include <absl/time/civil_time.h>
 #include <absl/time/clock.h>
 #include <absl/time/time.h>
+#include <command.h>
 #include <command_log.h>
-
 CommandLog::CommandLog(int id) : id_(id) {}
 
 int CommandLog::LogRequest(const char* buffer, int size) {
@@ -62,7 +62,22 @@ int CommandLog::LogSpot(std::vector<std::string>& params) {
 int CommandLog::CmdId() const { return id_; }
 int CommandLog::ErrCode() const { return errCode_; }
 
-std::string CommandLog::ErrMsg() { return "success"; }
+std::string CommandLog::ErrMsg() {
+  int cmdSts = errCode_ & 0xff;
+
+  switch (cmdSts) {
+    case CommandStatus::kStatusSendFail:
+      return "send request fail";
+    case CommandStatus::kStatusNoResponse:
+      return "no response";
+    case CommandStatus::kStatusResponseErr:
+      return "response format error";
+    default:
+      break;
+  }
+
+  return "success";
+}
 
 std::vector<std::string>& CommandLog::PackageList() { return logPacket_; }
 

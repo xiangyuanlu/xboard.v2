@@ -41,7 +41,7 @@ int IIOCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templat
 
   std::string protocol = board->board_info_->protocol;
 
-  auto cmdIIO = std::make_shared<IIOCommand>(protocol, IIOMode::kIIORead);
+  auto cmdIIO = std::make_shared<IIOCommand>(protocol, CommandType::ReadCommand);
   cmdIIO->board_ = board;
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
     auto spot = std::make_shared<Spot>();
@@ -80,7 +80,7 @@ int IIOCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templat
     std::string f4Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field4);  // 字段4
     if (cmdIIO->TryPushSpot(spot, f1Txt, f2Txt, f3Txt, f4Txt) == false) {
       board->read_commands_.push_back(cmdIIO);
-      cmdIIO = std::make_shared<IIOCommand>(protocol, IIOMode::kIIORead);
+      cmdIIO = std::make_shared<IIOCommand>(protocol, CommandType::ReadCommand);
       cmdIIO->board_ = board;
       cmdIIO->TryPushSpot(spot, f1Txt, f2Txt, f3Txt, f4Txt);
     }
