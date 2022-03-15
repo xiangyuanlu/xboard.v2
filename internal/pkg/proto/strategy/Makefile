@@ -8,7 +8,7 @@ include $(MAINPATH)/define.mk
 #-----------------------主要编译参数------------------------------#
 
 # 指定头文件目录
-INC = -I$(MAINPATH) -I$(MAINPATH)/third_party/grpc/third_party/protobuf/src
+INC = -I$(MAINPATH) -I$(MAINPATH)/third_party/grpc/cmake/build/install/include -I$(MAINPATH)/third_party/grpc/third_party/protobuf/src
 
 # 优先编译和排除子目录，优先编译子目录会优先编译，排除子目录不编译
 PRICOMPILEDIRS = 

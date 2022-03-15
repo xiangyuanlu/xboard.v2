@@ -25,7 +25,7 @@ namespace xbrother {
 
 		void NorthDataTransitLocal::UnSubscribeValue(const std::shared_ptr<IQueue> &queue) {
 			//回调平台接口
-			return north_->UnSubscribeValue(queue);
+			north_->UnSubscribeValue(queue);
 		}
 
 		int NorthDataTransitLocal::GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
@@ -66,7 +66,6 @@ namespace xbrother {
 
 		void NorthDataTransitRemote::UnSubscribeValue(const std::shared_ptr<IQueue> &queue) {
 			//暂不实现，北向接口直接绕过北向平台订阅MQ的队列
-			return SUCCESS_X;
 		}
 
 		int NorthDataTransitRemote::GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
