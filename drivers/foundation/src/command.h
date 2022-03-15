@@ -45,10 +45,11 @@ class Command : public ICommand {
   uint64_t last_collect_timestamp_;
   std::vector<std::shared_ptr<Spot>> spots_;
 
-  bool skiped = false;   //忽略此命令的执行
-  bool inDebug = false;  //此命令是否处于调试状态
-  int debugCnt_ = 0;     //调试执行的次数
-  bool inTrace = false;  //是否抓包
+  bool forceExec_ = false;  //强制执行，在停止采集的状态下，还是要去执行
+  bool skiped = false;      //忽略此命令的执行
+  bool inDebug = false;     //此命令是否处于调试状态
+  int debugCnt_ = 0;        //调试执行的次数
+  bool inTrace = false;     //是否抓包
   int retryNum_ = 0;
   int Wait();
 

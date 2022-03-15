@@ -119,12 +119,12 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
 
     // board 停止采集
-    if (boardSts == XbrotherStatus::StopCollect) {
+    if ((boardSts == XbrotherStatus::StopCollect) && (command.forceExec_ == false)) {
       std::this_thread::sleep_for(std::chrono::milliseconds(20));
       return CommandStatus::kStatusStop;
     }
   }
-
+  command.forceExec_ = false;
   std::shared_ptr<CommandLog> cmdLog;
   //使用了RAII 特性，函数返回前统一作下延时
   defer _{nullptr, [&](auto&&) {
