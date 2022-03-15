@@ -31,9 +31,9 @@ message GetStrategyListResp {
 message StrategyDesc {
 	int32 id = 1 [json_name="id"];
 	string name = 2 [json_name="name"];
-	uint64 create_timestamp = 3 [json_name="create_timestamp"];
+	double create_timestamp = 3 [json_name="create_timestamp"];
 	oneof run_timestamp_present {
-		uint64 run_timestamp = 4 [json_name="run_timestamp"];
+		double run_timestamp = 4 [json_name="run_timestamp"];
 	}
 	oneof run_status_present {
 		int32 run_status = 5 [json_name="run_status"];
@@ -106,7 +106,7 @@ message PostStrategyStatusReq {
 message PostStrategyRunResp {
 	string name = 1 [json_name="name"];
 	oneof run_timestamp_present {
-		uint64 run_timestamp = 2 [json_name="run_timestamp"];
+		double run_timestamp = 2 [json_name="run_timestamp"];
 	}
 	oneof error_msg_present {
 		string error_msg = 3 [json_name="error_msg"];
