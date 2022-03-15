@@ -14,8 +14,8 @@ service Tsdb {
 
 //GetHistoryData 请求
 message GetHistoryDataReq {
-	uint64 begin = 1 [json_name="begin"];
-	uint64 end = 2 [json_name="end"];
+	double begin = 1 [json_name="begin"];
+	double end = 2 [json_name="end"];
 	repeated string resource_id = 3 [json_name="resource_id"];
 }
 
@@ -38,8 +38,8 @@ message SnapValue {
 message GetTsdbConfigResp {
 	int32 period = 1 [json_name="period"];
 	int32 storage_time = 2 [json_name="storage_time"];
-	uint64 tf_volume = 3 [json_name="tf_volume"];
-	uint64 use_volume = 4 [json_name="use_volume"];
+	double tf_volume = 3 [json_name="tf_volume"];
+	double use_volume = 4 [json_name="use_volume"];
 	oneof storage_switch_present {
 		int32 storage_switch = 5 [json_name="storage_switch"];
 	}

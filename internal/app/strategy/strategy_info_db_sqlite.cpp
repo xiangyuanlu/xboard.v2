@@ -273,14 +273,17 @@ namespace xbrother {
 					"REPLACE INTO strategy " \
 					"(name,create_timestamp,run_timestamp,run_status,error_msg,enable,content) " \
 					"VALUES ('%s',%llu,%llu,%d,'%s',%d,'%s')",
+					record->desc().name().c_str(), static_cast<long long unsigned int>(record->desc().create_timestamp()),
+					static_cast<long long unsigned int>(record->desc().run_timestamp()), record->desc().run_status(),
+					record->desc().error_msg().c_str(), record->desc().enable() ? 1 : 0, data.c_str());
 #else
 					"REPLACE INTO strategy " \
 					"(name,create_timestamp,run_timestamp,run_status,error_msg,enable,content) " \
 					"VALUES ('%s',%lu,%lu,%d,'%s',%d,'%s')",
-#endif
-					record->desc().name().c_str(), record->desc().create_timestamp(),
-					record->desc().run_timestamp(), record->desc().run_status(),
+					record->desc().name().c_str(), static_cast<long unsigned int>(record->desc().create_timestamp()),
+					static_cast<long unsigned int>(record->desc().run_timestamp()), record->desc().run_status(),
 					record->desc().error_msg().c_str(), record->desc().enable() ? 1 : 0, data.c_str());
+#endif
 
 			//策略记录更新
 			char * errMsg = 0;
@@ -353,13 +356,17 @@ namespace xbrother {
 					"UPDATE strategy " \
 					"SET (create_timestamp,run_timestamp,run_status,error_msg,enable) = (%llu,%llu,%d,'%s',%d) " \
 					"WHERE name = '%s'",
+					static_cast<long long unsigned int>(desc->create_timestamp()),
+					static_cast<long long unsigned int>(desc->run_timestamp()),
+					desc->run_status(), desc->error_msg().c_str(), desc->enable() ? 1 : 0, desc->name().c_str());
 #else
 					"UPDATE strategy " \
 					"SET (create_timestamp,run_timestamp,run_status,error_msg,enable) = (%lu,%lu,%d,'%s',%d) " \
 					"WHERE name = '%s'",
+					static_cast<long unsigned int>(desc->create_timestamp()),
+					static_cast<long unsigned int>(desc->run_timestamp()),
+					desc->run_status(), desc->error_msg().c_str(), desc->enable() ? 1 : 0, desc->name().c_str());
 #endif
-					desc->create_timestamp(), desc->run_timestamp(), desc->run_status(),
-					desc->error_msg().c_str(), desc->enable() ? 1 : 0, desc->name().c_str());
 
 			//策略记录更新
 			char * errMsg = 0;

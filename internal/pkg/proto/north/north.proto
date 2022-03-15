@@ -56,8 +56,8 @@ message PostXnorthStatusReq {
 //GetHistoryValue 请求
 message GetHistoryValueReq {
 	repeated string resource_id = 1 [json_name="resource_id"];
-	uint64 begin = 2 [json_name="begin"];
-	uint64 end = 3 [json_name="end"];
+	double begin = 2 [json_name="begin"];
+	double end = 3 [json_name="end"];
 }
 
 //GetHistoryValue 结果

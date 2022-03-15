@@ -18,7 +18,7 @@ message ResourceIDs {
 message SpotValue {
 	string resource_id = 1 [json_name="resource_id"];
 	string value = 2 [json_name="value"];
-	uint64 time = 3 [json_name="time"];
+	double time = 3 [json_name="time"];
 	oneof status_present {
 		int32 status = 4 [json_name="status"];
 	}
@@ -28,9 +28,9 @@ message SpotValue {
 message SpotValueKE {
 	string resource_id = 1 [json_name="resource_id"];
 	string real_value = 2 [json_name="real_value"];
-	uint64 timestamp = 5 [json_name="timestamp"];
+	double timestamp = 3 [json_name="timestamp"];
 	oneof status_present {
-		int32 status = 6 [json_name="status"];
+		int32 status = 4 [json_name="status"];
 	}
 }
 

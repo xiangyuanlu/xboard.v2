@@ -18,7 +18,8 @@ EXCLUDEDIRS =
 BIN = valuetrans_example
 BIN_OBJS = $(OBJS)
 BIN_LIBS = -L$(MAINPATH)/internal/pkg/util -lutil_internal_pkg \
-		   -L$(MAINPATH)/internal/pkg/proto/common -lcommon_proto_internal_pkg
+		   -L$(MAINPATH)/internal/pkg/proto/common -lcommon_proto_internal_pkg \
+		   -L$(MAINPATH)/third_party/grpc/cmake/build/third_party/protobuf -lprotobuf
 
 # 静态库目标结果及依赖
 STATICLIB = 
