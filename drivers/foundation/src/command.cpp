@@ -32,7 +32,7 @@ int Command::Notify(int sts) {
 }
 int Command::Wait() {
   std::unique_lock<std::mutex> lock(mtxWait_);
-
+  cmdSts_ = -1;
   if (condWait_.wait_for(lock, std::chrono::seconds(30), [this] { return this->cmdSts_ >= 0; })) {
     return this->cmdSts_;
   }

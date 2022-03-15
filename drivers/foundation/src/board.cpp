@@ -137,14 +137,13 @@ int Board::TestConnect() {
   if (sz < 1) return 0;  //无测点读测点 就认为OK
 
   auto cmdTst = read_commands_[sz - 1];
+  std::shared_ptr<Command> cmd;
   {
     std::lock_guard<std::mutex> lock(mtxWrCmd_);
-
+    std::shared_ptr<Command> cmd = std::dynamic_pointer_cast<Command>(cmdTst);
+    cmd->forceExec_ = true;  //在停止采集的状态下，强制执行此指令
     write_commands_.push_back(cmdTst);
   }
-
-  std::shared_ptr<Command> cmd = std::dynamic_pointer_cast<Command>(cmdTst);
-  cmd->forceExec_ = true;  //在停止采集的状态下，强制执行此指令
   if (cmd != nullptr) {
     return cmd->Wait();
   }
