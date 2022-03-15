@@ -120,6 +120,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 
     // board 停止采集
     if (boardSts == XbrotherStatus::StopCollect) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(20));
       return CommandStatus::kStatusStop;
     }
   }

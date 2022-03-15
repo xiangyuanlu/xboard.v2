@@ -18,15 +18,13 @@ std::pair<int, std::string> Board::AddTransFunc(const std::string& funcTxtIn) {
   if (funcTxtIn.empty()) return {-1, ""};
 
   std::string_view funcView = absl::StripLeadingAsciiWhitespace(funcTxtIn);
-  std::string funcTxt = absl::StrReplaceAll(
-      funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
+  std::string funcTxt = absl::StrReplaceAll(funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
   if (absl::StartsWithIgnoreCase(funcTxt, "lua:")) {
     if (calcLua == nullptr) {
       calcLua = drivers::foundation::cal::CreateEngine("lua");
     }
 
-    std::vector<std::string_view> luaExpr =
-        absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
+    std::vector<std::string_view> luaExpr = absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
 
     if (luaExpr.size() == 1) {
       std::string luaTxt = std::string(luaExpr[0]);
@@ -398,7 +396,14 @@ int Board::GetCommands(std::string& param) {
   }
 
   nlohmann::json jsData;
-  jsData["commands"] = jsCmdList;
+
+  if (board_info_->resource_id.find("d") != std::string::npos) {
+    jsData["board_type"] = this->board_info_->board_type;
+    jsData["commands"] = jsCmdList;
+    jsData["debug_id"] = board_info_->resource_id;
+  } else {
+    jsData["commands"] = jsCmdList;
+  }
   nlohmann::json js;
   js["error_code"] = "00";
   js["error_msg"] = "success";
