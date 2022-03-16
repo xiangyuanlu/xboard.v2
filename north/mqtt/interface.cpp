@@ -19,61 +19,42 @@ int InitNorth(INorthPlatform *pl) { return MqttCenter::GetInstance().InitNorth(p
 //释放北向代理，在卸载动态库前调用一次，释放所有对象和线程资源
 int FreeNorth() { return MqttCenter::GetInstance().FreeNorth(); }
 
-//添加北向代理选项完成后，自动启动推送
+//更新北向代理选项，自动建立连接、启动推送
 //--option北向代理选项
-int AddOption(const XnorthOption &option) { return MqttCenter::GetInstance().AddOption(option); }
+int UpdateOption(const XnorthOption &option) { return MqttCenter::GetInstance().UpdateOption(option); }
 
-//更新北向代理选项
-//--option北向代理选项
-// int UpdateOption(const XnorthOption &option) { return MqttCenter::GetInstance().UpdateOption(option); }
-
-//删除北向代理选项
+//删除北向代理选项，自动释放连接、停止推送
 //--option北向代理选项
 int DeleteOption(const XnorthOption &option) { return MqttCenter::GetInstance().DeleteOption(option); }
 
+//启用北向推送，只修改北向连接的状态
+//--option北向代理选项
+int StartOption(const XnorthOption &option) { MqttCenter::GetInstance().StartOption(option); }
+
+//暂停北向推送，只修改北向连接的状态
+//--option北向代理选项
+int StopOption(const XnorthOption &option) { MqttCenter::GetInstance().StopOption(option); }
+
+int PushValue(SpotValue &header, std::vector<SpotValue> &body) { MqttCenter::GetInstance().PushValue(&header, &body); }
+
 // web更新北向点表时，平台调用该接口，通知北向代理刷新点表信息
-// int UpdateTemplateNorth();
+int UpdateTemplateNorth() { std::cout << "UpdateTemplateNorth" << std::endl; }
 
 //获取web界面添加北向代理时所需的通讯参数和协议参数等渲染信息
 //每个动态库支持多种协议，接口只返回请求协议类型的参数
 //--protocol协议类型
 //--params以json格式返回参数信息
-// int GetConfigUINorth(const std::string &protocol, std::string &params);
-
-//推送测点数据
-//--boardInfo设备信息
-//--spotValue测点数据
-int PushValue(const SpotValue &boardInfo, const std::vector<SpotValue> &spotValue) { return MqttCenter::GetInstance().PushValue(boardInfo, spotValue); }
-
-//推送告警数据
-//--alarm告警信息
-// int PushAlarm(const Alarm &alarm);
-
-//推送配置数据
-//--resource设备信息
-int PushResource(const BoardInfo &resource) { return MqttCenter::GetInstance().PushResource(resource); }
-int PushResource2() { return MqttCenter::GetInstance().PushResource2(); }
-
-//启动北向推送，只修改北向连接的状态
-//--option北向代理选项
-// int StartOption(const XnorthOption &option) { return MqttCenter::GetInstance().StartOption(option); }
-
-//停止北向推送，只修改北向连接的状态
-//--option北向代理选项
-// int StopOption(const XnorthOption &option) { return MqttCenter::GetInstance().StopOption(option); }
-
-//是否断点续传
-// bool IsBreakResume();
+int GetConfigUINorth(const std::string &protocol, std::string &params) {}
 
 //测试连接
 //--option北向代理选项
 //--error_codes返回测试结果错误码
-// int TestConnectionNorth(const XnorthOption &option, std::vector<int> &error_codes);
+int TestConnectionNorth(const XnorthOption &option, std::vector<int> &error_codes) {}
 
 //调试连接
 //--option北向代理选项
 //--logs日志信息（json格式、调试信息）
-// int DebugConnectionNorth(const XnorthOption &option, std::string &logs);
+int DebugConnectionNorth(const XnorthOption &option, std::string &logs) {}
 
 //高级操作，调试类接口及动态库私有配置接口，调用不频繁，模拟RPC方式实现，比如数据抓包
 //--option北向代理选项
@@ -83,7 +64,7 @@ int PushResource2() { return MqttCenter::GetInstance().PushResource2(); }
 //		capture/stop	停止抓包
 //--params不同功能不同格式的字符串参数
 //--result不同功能不同格式的字符串返回结果
-// int AdvanceRPCNorth(const XnorthOption &option, const std::string &url, const std::string &params, std::string &result);
+int AdvanceRPCNorth(const XnorthOption &option, const std::string &url, const std::string &params, std::string &result) {}
 
 #ifdef __cplusplus
 }
