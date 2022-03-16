@@ -6,22 +6,22 @@
 
 namespace xbrother {
 
-	//API服务配置，对应api.json
-	struct ApiConf {
-		std::string ip;
-		int port;
-		int loopThreadNum;
+// API服务配置，对应api.json
+struct ApiConf {
+  std::string ip;
+  int port;
+  int loopThreadNum;
 
-		XPACK(O(ip,port,loopThreadNum));
-	};
+  XPACK(O(ip, port, loopThreadNum));
+};
 
-	//API服务返回包
-	struct ApiResponse {
-		int error_code;
-		std::string error_msg;
-		std::string data;
+// API服务返回包
+struct ApiResponse {
+  std::string error_code;
+  std::string error_msg;
+  std::string data;
 
-		XPACK(O(error_code,error_msg,data));
-	};
+  XPACK(O(error_code, error_msg, data));
+};
 
-} // namespace xbrother
+}  // namespace xbrother
