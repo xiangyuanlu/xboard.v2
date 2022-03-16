@@ -82,8 +82,8 @@ PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT PostXnorthStatusReqDefaultTypeI
 constexpr GetHistoryValueReq::GetHistoryValueReq(
   ::PROTOBUF_NAMESPACE_ID::internal::ConstantInitialized)
   : resource_id_()
-  , begin_(uint64_t{0u})
-  , end_(uint64_t{0u}){}
+  , begin_(0)
+  , end_(0){}
 struct GetHistoryValueReqDefaultTypeInternal {
   constexpr GetHistoryValueReqDefaultTypeInternal()
     : _instance(::PROTOBUF_NAMESPACE_ID::internal::ConstantInitialized{}) {}
@@ -508,8 +508,8 @@ const char descriptor_table_protodef_internal_2fpkg_2fproto_2fnorth_2fnorth_2epr
   "(\010R\006enable\022@\n\007payload\030\002 \001(\0132&.internal.p"
   "kg.proto.north.XnorthOptionR\007payload\"^\n\022"
   "GetHistoryValueReq\022 \n\013resource_id\030\001 \003(\tR"
-  "\013resource_id\022\024\n\005begin\030\002 \001(\004R\005begin\022\020\n\003en"
-  "d\030\003 \001(\004R\003end\"\321\001\n\023GetHistoryValueResp\022]\n\n"
+  "\013resource_id\022\024\n\005begin\030\002 \001(\001R\005begin\022\020\n\003en"
+  "d\030\003 \001(\001R\003end\"\321\001\n\023GetHistoryValueResp\022]\n\n"
   "res2values\030\001 \003(\0132=.internal.pkg.proto.no"
   "rth.GetHistoryValueResp.Res2valuesEntryR"
   "\nres2values\032[\n\017Res2valuesEntry\022\013\n\003key\030\001 "
@@ -1965,19 +1965,19 @@ const char* GetHistoryValueReq::_InternalParse(const char* ptr, ::PROTOBUF_NAMES
         } else
           goto handle_unusual;
         continue;
-      // uint64 begin = 2 [json_name = "begin"];
+      // double begin = 2 [json_name = "begin"];
       case 2:
-        if (PROTOBUF_PREDICT_TRUE(static_cast<::PROTOBUF_NAMESPACE_ID::uint8>(tag) == 16)) {
-          begin_ = ::PROTOBUF_NAMESPACE_ID::internal::ReadVarint64(&ptr);
-          CHK_(ptr);
+        if (PROTOBUF_PREDICT_TRUE(static_cast<::PROTOBUF_NAMESPACE_ID::uint8>(tag) == 17)) {
+          begin_ = ::PROTOBUF_NAMESPACE_ID::internal::UnalignedLoad<double>(ptr);
+          ptr += sizeof(double);
         } else
           goto handle_unusual;
         continue;
-      // uint64 end = 3 [json_name = "end"];
+      // double end = 3 [json_name = "end"];
       case 3:
-        if (PROTOBUF_PREDICT_TRUE(static_cast<::PROTOBUF_NAMESPACE_ID::uint8>(tag) == 24)) {
-          end_ = ::PROTOBUF_NAMESPACE_ID::internal::ReadVarint64(&ptr);
-          CHK_(ptr);
+        if (PROTOBUF_PREDICT_TRUE(static_cast<::PROTOBUF_NAMESPACE_ID::uint8>(tag) == 25)) {
+          end_ = ::PROTOBUF_NAMESPACE_ID::internal::UnalignedLoad<double>(ptr);
+          ptr += sizeof(double);
         } else
           goto handle_unusual;
         continue;
@@ -2020,16 +2020,16 @@ failure:
     target = stream->WriteString(1, s, target);
   }
 
-  // uint64 begin = 2 [json_name = "begin"];
-  if (this->_internal_begin() != 0) {
+  // double begin = 2 [json_name = "begin"];
+  if (!(this->_internal_begin() <= 0 && this->_internal_begin() >= 0)) {
     target = stream->EnsureSpace(target);
-    target = ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::WriteUInt64ToArray(2, this->_internal_begin(), target);
+    target = ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::WriteDoubleToArray(2, this->_internal_begin(), target);
   }
 
-  // uint64 end = 3 [json_name = "end"];
-  if (this->_internal_end() != 0) {
+  // double end = 3 [json_name = "end"];
+  if (!(this->_internal_end() <= 0 && this->_internal_end() >= 0)) {
     target = stream->EnsureSpace(target);
-    target = ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::WriteUInt64ToArray(3, this->_internal_end(), target);
+    target = ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::WriteDoubleToArray(3, this->_internal_end(), target);
   }
 
   if (PROTOBUF_PREDICT_FALSE(_internal_metadata_.have_unknown_fields())) {
@@ -2056,14 +2056,14 @@ size_t GetHistoryValueReq::ByteSizeLong() const {
       resource_id_.Get(i));
   }
 
-  // uint64 begin = 2 [json_name = "begin"];
-  if (this->_internal_begin() != 0) {
-    total_size += ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::UInt64SizePlusOne(this->_internal_begin());
+  // double begin = 2 [json_name = "begin"];
+  if (!(this->_internal_begin() <= 0 && this->_internal_begin() >= 0)) {
+    total_size += 1 + 8;
   }
 
-  // uint64 end = 3 [json_name = "end"];
-  if (this->_internal_end() != 0) {
-    total_size += ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::UInt64SizePlusOne(this->_internal_end());
+  // double end = 3 [json_name = "end"];
+  if (!(this->_internal_end() <= 0 && this->_internal_end() >= 0)) {
+    total_size += 1 + 8;
   }
 
   return MaybeComputeUnknownFieldsSize(total_size, &_cached_size_);
@@ -2089,10 +2089,10 @@ void GetHistoryValueReq::MergeFrom(const GetHistoryValueReq& from) {
   (void) cached_has_bits;
 
   resource_id_.MergeFrom(from.resource_id_);
-  if (from._internal_begin() != 0) {
+  if (!(from._internal_begin() <= 0 && from._internal_begin() >= 0)) {
     _internal_set_begin(from._internal_begin());
   }
-  if (from._internal_end() != 0) {
+  if (!(from._internal_end() <= 0 && from._internal_end() >= 0)) {
     _internal_set_end(from._internal_end());
   }
   _internal_metadata_.MergeFrom<::PROTOBUF_NAMESPACE_ID::UnknownFieldSet>(from._internal_metadata_);

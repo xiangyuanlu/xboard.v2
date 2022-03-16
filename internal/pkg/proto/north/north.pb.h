@@ -1101,22 +1101,22 @@ class GetHistoryValueReq final :
   std::string* _internal_add_resource_id();
   public:
 
-  // uint64 begin = 2 [json_name = "begin"];
+  // double begin = 2 [json_name = "begin"];
   void clear_begin();
-  ::PROTOBUF_NAMESPACE_ID::uint64 begin() const;
-  void set_begin(::PROTOBUF_NAMESPACE_ID::uint64 value);
+  double begin() const;
+  void set_begin(double value);
   private:
-  ::PROTOBUF_NAMESPACE_ID::uint64 _internal_begin() const;
-  void _internal_set_begin(::PROTOBUF_NAMESPACE_ID::uint64 value);
+  double _internal_begin() const;
+  void _internal_set_begin(double value);
   public:
 
-  // uint64 end = 3 [json_name = "end"];
+  // double end = 3 [json_name = "end"];
   void clear_end();
-  ::PROTOBUF_NAMESPACE_ID::uint64 end() const;
-  void set_end(::PROTOBUF_NAMESPACE_ID::uint64 value);
+  double end() const;
+  void set_end(double value);
   private:
-  ::PROTOBUF_NAMESPACE_ID::uint64 _internal_end() const;
-  void _internal_set_end(::PROTOBUF_NAMESPACE_ID::uint64 value);
+  double _internal_end() const;
+  void _internal_set_end(double value);
   public:
 
   // @@protoc_insertion_point(class_scope:internal.pkg.proto.north.GetHistoryValueReq)
@@ -1127,8 +1127,8 @@ class GetHistoryValueReq final :
   typedef void InternalArenaConstructable_;
   typedef void DestructorSkippable_;
   ::PROTOBUF_NAMESPACE_ID::RepeatedPtrField<std::string> resource_id_;
-  ::PROTOBUF_NAMESPACE_ID::uint64 begin_;
-  ::PROTOBUF_NAMESPACE_ID::uint64 end_;
+  double begin_;
+  double end_;
   mutable ::PROTOBUF_NAMESPACE_ID::internal::CachedSize _cached_size_;
   friend struct ::TableStruct_internal_2fpkg_2fproto_2fnorth_2fnorth_2eproto;
 };
@@ -3951,42 +3951,42 @@ GetHistoryValueReq::mutable_resource_id() {
   return &resource_id_;
 }
 
-// uint64 begin = 2 [json_name = "begin"];
+// double begin = 2 [json_name = "begin"];
 inline void GetHistoryValueReq::clear_begin() {
-  begin_ = uint64_t{0u};
+  begin_ = 0;
 }
-inline ::PROTOBUF_NAMESPACE_ID::uint64 GetHistoryValueReq::_internal_begin() const {
+inline double GetHistoryValueReq::_internal_begin() const {
   return begin_;
 }
-inline ::PROTOBUF_NAMESPACE_ID::uint64 GetHistoryValueReq::begin() const {
+inline double GetHistoryValueReq::begin() const {
   // @@protoc_insertion_point(field_get:internal.pkg.proto.north.GetHistoryValueReq.begin)
   return _internal_begin();
 }
-inline void GetHistoryValueReq::_internal_set_begin(::PROTOBUF_NAMESPACE_ID::uint64 value) {
+inline void GetHistoryValueReq::_internal_set_begin(double value) {
   
   begin_ = value;
 }
-inline void GetHistoryValueReq::set_begin(::PROTOBUF_NAMESPACE_ID::uint64 value) {
+inline void GetHistoryValueReq::set_begin(double value) {
   _internal_set_begin(value);
   // @@protoc_insertion_point(field_set:internal.pkg.proto.north.GetHistoryValueReq.begin)
 }
 
-// uint64 end = 3 [json_name = "end"];
+// double end = 3 [json_name = "end"];
 inline void GetHistoryValueReq::clear_end() {
-  end_ = uint64_t{0u};
+  end_ = 0;
 }
-inline ::PROTOBUF_NAMESPACE_ID::uint64 GetHistoryValueReq::_internal_end() const {
+inline double GetHistoryValueReq::_internal_end() const {
   return end_;
 }
-inline ::PROTOBUF_NAMESPACE_ID::uint64 GetHistoryValueReq::end() const {
+inline double GetHistoryValueReq::end() const {
   // @@protoc_insertion_point(field_get:internal.pkg.proto.north.GetHistoryValueReq.end)
   return _internal_end();
 }
-inline void GetHistoryValueReq::_internal_set_end(::PROTOBUF_NAMESPACE_ID::uint64 value) {
+inline void GetHistoryValueReq::_internal_set_end(double value) {
   
   end_ = value;
 }
-inline void GetHistoryValueReq::set_end(::PROTOBUF_NAMESPACE_ID::uint64 value) {
+inline void GetHistoryValueReq::set_end(double value) {
   _internal_set_end(value);
   // @@protoc_insertion_point(field_set:internal.pkg.proto.north.GetHistoryValueReq.end)
 }
