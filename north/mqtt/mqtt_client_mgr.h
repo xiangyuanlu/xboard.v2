@@ -8,8 +8,8 @@
 
 #include "internal/pkg/proto/north/north.pb.h"
 #include "mqtt_client.h"
+#include "north_define.h"
 #include "pkg/util/log/log.h"
-#include "pkg/util/strings/x_split.h"
 
 using internal::pkg::proto::north::XnorthOption;
 
@@ -20,7 +20,7 @@ class MqttClient;
 //负责管理连接
 class MqttClientMgr {
   private:
-  // key: target
+  // key: guid
   std::unordered_map<std::string, std::shared_ptr<MqttClient>> m_mapAddr2client;
   std::mutex m_mutex;
 
@@ -28,9 +28,13 @@ class MqttClientMgr {
   MqttClientMgr(/* args */);
   ~MqttClientMgr();
 
-  int AddClient(const XnorthOption& option);
-  int DeClient(const XnorthOption& option);
-  std::shared_ptr<MqttClient> GetClient(const XnorthOption& option);
+  //添加连接
+  bool AddClient(std::shared_ptr<TNorthOption> option);
+  //删除连接
+  bool DeClient(std::shared_ptr<TNorthOption> option);
+  //获取连接
+  std::shared_ptr<MqttClient> GetClient(std::shared_ptr<TNorthOption> option);
+  //获取全部连接
   std::unordered_map<std::string, std::shared_ptr<MqttClient>>& GetAllClient();
 };
 

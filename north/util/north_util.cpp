@@ -51,16 +51,40 @@ std::vector<std::string> NorthUtil::EncodeByProtobufVec(const SpotValue& boardIn
 
 std::string NorthUtil::EncodeByProtobuf(const SpotValue& boardInfo, const std::vector<SpotValue>& spotValue) {
   ValpkgBundle vb;
-  int num = 0;
+  auto header = vb.add_valpkgs();
+  header->set_resource_id(boardInfo.resource_id.c_str());
+  header->set_timestamp(boardInfo.timestamp);
+  header->set_status(boardInfo.status);
+  header->set_value(boardInfo.value.c_str());
+
   for (auto& m : spotValue) {
-    auto vp = vb.add_valpkgs();
-    vp->set_resource_id(m.resource_id.c_str());
-    vp->set_timestamp(m.timestamp);
-    vp->set_status(m.status);
-    vp->set_value(m.value.c_str());
+    auto body = vb.add_valpkgs();
+    body->set_resource_id(m.resource_id.c_str());
+    body->set_timestamp(m.timestamp);
+    body->set_status(m.status);
+    body->set_value(m.value.c_str());
   }
-  //return std::move(vb.SerializeAsString());
-  return "";
+  return std::move(vb.SerializeAsString());
+}
+
+std::string NorthUtil::EncodeByProtobuf(SpotValue* boardInfo, std::vector<SpotValue>* spotValue) {
+  ValpkgBundle vb;
+  auto header = vb.add_valpkgs();
+  header->set_resource_id(boardInfo->resource_id.c_str());
+  header->set_timestamp(boardInfo->timestamp);
+  header->set_status(boardInfo->status);
+  header->set_value(boardInfo->value.c_str());
+
+  for (auto& m : (*spotValue)) {
+    auto body = vb.add_valpkgs();
+    body->set_resource_id(m.resource_id.c_str());
+    body->set_timestamp(m.timestamp);
+    body->set_status(m.status);
+    body->set_value(m.value.c_str());
+  }
+  // Debug("[%s] protobuf data:%s", __FUNCTION__, vb.DebugString());
+  // std::cout << "EncodeByProtobuf:" << vb.DebugString() << std::endl;
+  return std::move(vb.SerializeAsString());
 }
 
 std::string NorthUtil::EncodeResourceByProtobuf() {
@@ -113,8 +137,8 @@ std::string NorthUtil::EncodeResourceByProtobuf() {
     attributes2 = sb.GetString();
   }
 
-  //std::cout << "attributes1:" << attributes1 << std::endl;
-  //std::cout << "attributes2:" << attributes1 << std::endl;
+  // std::cout << "attributes1:" << attributes1 << std::endl;
+  // std::cout << "attributes2:" << attributes1 << std::endl;
 
   ResourceBundle rb;
   auto r1 = rb.add_resources();
@@ -130,7 +154,7 @@ std::string NorthUtil::EncodeResourceByProtobuf() {
   r2->set_version(28427);
   // rb.SerializeToArray(buffer, rb.ByteSizeLong());
   std::string tmp = rb.SerializeAsString();
-  //std::cout << "rb:" << rb.DebugString() << std::endl;
+  // std::cout << "rb:" << rb.DebugString() << std::endl;
   // std::string part(buffer, rb.ByteSizeLong());
   return tmp;
 }
@@ -218,6 +242,112 @@ std::vector<std::string> NorthUtil::EncodeByRapidJsonVec(const SpotValue& boardI
   return alldata;
 }
 
+bool NorthUtil::CheckTF() {
+  FILE* pp = popen("cat /proc/mounts | grep \"/dev/mmcblk0p1\"", "r");
+  if (!pp) {
+    Errorf("SetOption openFile Failed");
+    std::cout << "SetOption openFile Failed" << std::endl;
+    return false;
+  } else {
+    char tmp[1024];
+    if (fgets(tmp, sizeof(tmp), pp) != NULL) {
+      Infof("TF Card:%s", tmp);
+    } else {
+      Errorf("None TF Card ");
+      std::cout << "None TF Card" << std::endl;
+      return false;
+    }
+  }
+  return true;
+}
+
+int64_t NorthUtil::GetCurTime_ms() {
+  timeval tv;
+  gettimeofday(&tv, 0);
+  return (int64_t)tv.tv_sec * 1000 + (int64_t)tv.tv_usec / 1000;
+}
+
+std::string NorthUtil::getLocalIp() {
+  std::string sLocalIp;
+  struct ifaddrs* ifAddrStruct = NULL;
+  void* tmpAddrPtr = NULL;
+
+  getifaddrs(&ifAddrStruct);
+  struct ifaddrs* ifAddr = ifAddrStruct;
+  while (ifAddrStruct != NULL) {
+    if (ifAddrStruct->ifa_addr->sa_family == AF_INET) {  // check it is IP4
+      // is a valid IP4 Address
+      tmpAddrPtr = &((struct sockaddr_in*)ifAddrStruct->ifa_addr)->sin_addr;
+      char addressBuffer[INET_ADDRSTRLEN];
+      inet_ntop(AF_INET, tmpAddrPtr, addressBuffer, INET_ADDRSTRLEN);
+      std::string sIfName = ifAddrStruct->ifa_name;
+      // Infof("%s sIfName: %s", __FUNCTION__, sIfName.c_str());
+      if (sIfName == "eth0" || sIfName == "bond0") {
+        sLocalIp = addressBuffer;
+      }
+      // Debugf("%s IP Address %s \n", ifAddrStruct->ifa_name, addressBuffer);
+    } else if (ifAddrStruct->ifa_addr->sa_family == AF_INET6) {  // check it is IP6
+      // is a valid IP6 Address
+      tmpAddrPtr = &((struct sockaddr_in*)ifAddrStruct->ifa_addr)->sin_addr;
+      char addressBuffer[INET6_ADDRSTRLEN];
+      inet_ntop(AF_INET6, tmpAddrPtr, addressBuffer, INET6_ADDRSTRLEN);
+      std::string sIfName = ifAddrStruct->ifa_name;
+      if (sIfName == "eth0" || sIfName == "bond0") {
+        sLocalIp = addressBuffer;
+      }
+      // Debugf("%s IP Address %s \n", ifAddrStruct->ifa_name, addressBuffer);
+    }
+    ifAddrStruct = ifAddrStruct->ifa_next;
+  }
+  if (ifAddr != NULL) {
+    freeifaddrs(ifAddr);
+  }
+  return sLocalIp;
+}
+
+std::string NorthUtil::getLocalIpBySocket(std::string ip, int port) {
+  std::string localIp = "";
+  int sockfd = -1;
+  sockfd = socket(AF_INET, SOCK_STREAM, 0);
+  if (sockfd == -1) {
+    return "";
+  }
+  struct sockaddr_in server;
+  memset(&server, 0, sizeof(sockaddr_in));
+  server.sin_family = AF_INET;
+  server.sin_port = htons(port);
+  server.sin_addr.s_addr = inet_addr(ip.c_str());
+
+  int rc = connect(sockfd, (struct sockaddr*)&server, sizeof(server));
+  if (rc == -1) {
+    close(sockfd);
+    return "";
+  }
+
+  struct sockaddr client;
+  socklen_t len = sizeof(client);
+  if (getsockname(sockfd, (sockaddr*)&client, &len) == 0) {
+    struct sockaddr_in* sin = (struct sockaddr_in*)(&client);
+    int port = sin->sin_port;
+    char addr_buff[INET_ADDRSTRLEN] = {0};
+    void* temp = &(sin->sin_addr);
+    if (inet_ntop(AF_INET, temp, addr_buff, INET_ADDRSTRLEN) == nullptr) {
+      close(sockfd);
+      return "";
+    }
+    localIp = addr_buff;
+  }
+
+  close(sockfd);
+  return localIp;
+}
+
+int NorthUtil::GetSystemTimeCount() {
+  std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds> tp =
+      std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now());
+  time_t timeCount = tp.time_since_epoch().count();
+  return time(&timeCount);
+}
 
 }  // namespace xboard
 }  // namespace xbrother
