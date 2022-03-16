@@ -282,7 +282,7 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   command.Notify(rc);
 
   if (auto brd = command.board_.lock(); brd != nullptr) {
-    brd->status_.SetCommandState(command);
+    brd->status_.SetCommandState(brd->board_info_->resource_id, command);
   }
   return rc;
 }

@@ -50,7 +50,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts, Com
       cmdLog->LogSpot(args);
     }
 
-    valList.emplace_back(spot->resource_id, valTxt, XbrotherStatus::Normal, std::time(nullptr));
+    valList.emplace_back(spot->resource_id, valTxt, sts, std::time(nullptr));
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();
@@ -260,9 +260,17 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
 
   command.Notify(rc);
 
+  if (command.xSts_ != command.xStsPrev_) {
+    command.xStsPrev_ = command.xSts_;
+
+    if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      PushValue(command, command.xSts_, nullptr);
+    }
+  }
+
   if (auto brd = command.board_.lock(); brd != nullptr) {
     brd->capture_.Capture(command);
-    brd->status_.SetCommandState(command);
+    brd->status_.SetCommandState(brd->board_info_->resource_id, command);
   }
   return rc;
 }

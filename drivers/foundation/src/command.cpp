@@ -6,7 +6,7 @@ int Command::Notify(int sts) {
     std::lock_guard<std::mutex> lock(mtxWait_);
 
     cmdSts_ = sts;
-    if (sts == 0) {
+    if ((sts & 0xff) == 0) {
       xSts_ = XbrotherStatus::Normal;
     } else if ((sts & 0xff00) == 0x0100) {  //重试次数超限
 
