@@ -409,10 +409,10 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     int rc = MqttCenter::GetInstance().Control(resource_id, value);
     if (rc == 0) {
       std::cout << "======OK" << std::endl;
-      pubTopic = mqtt->m_topicPubGetResource + msgID + "/OK";
+      pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/OK";
     } else {
       std::cout << "======bu-OK" << std::endl;
-      pubTopic = mqtt->m_topicPubGetResource + msgID + "/FAIL";
+      pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/FAIL";
     }
     mqtt->PushToServer("", pubTopic, 0, 0);
     //回调
@@ -446,11 +446,6 @@ void MqttClient::PushResource(const std::string& resource) {
 }
 
 void MqttClient::PushValue(const std::string& spotvalue, const std::string& resource_id, int status, int time) {
-  /*   m_pubCount++;
-    if (m_pubCount % 10 == 0) {
-      std::cout << __FUNCTION__ << " resource_id:" << resource_id << std::endl;
-      Info("{} resource_id:{}", __FUNCTION__, resource_id);
-    } */
   //如果周期变化推送
   if (m_option->needTimingPush) {
     if (!NeedPushSpotValue(spotvalue, resource_id, status, time)) {
@@ -808,6 +803,12 @@ void MqttClient::CleanBreakCache() {
 }
 
 bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos, const uint& retained) {
+  m_pubCount++;
+  if (m_pubCount % 1000 == 0) {
+    Info("==>PushToServer, client:{}, topic:{}", m_option->ToString(), topic);
+    std::cout << "PushToServer, client:" << m_option->ToString() << " topic:" << topic << std::endl;
+  }
+
   if (IsConnect()) {
     if (IsReg()) {
       int rc = mosquitto_publish(m_mosq, NULL, topic.c_str(), payloadLen, payloadData, 0, false);

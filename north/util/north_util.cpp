@@ -82,7 +82,7 @@ std::string NorthUtil::EncodeByProtobuf(SpotValue* boardInfo, std::vector<SpotVa
     body->set_status(m.status);
     body->set_value(m.value.c_str());
   }
-  // Debug("[%s] protobuf data:%s", __FUNCTION__, vb.DebugString());
+  Debug("{} protobuf data:%s", __FUNCTION__, vb.DebugString());
   // std::cout << "EncodeByProtobuf:" << vb.DebugString() << std::endl;
   return std::move(vb.SerializeAsString());
 }

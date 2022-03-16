@@ -244,7 +244,6 @@ void MqttCenter::RevcResource() {
 
 void MqttCenter::RecvSpotValue() {
   std::cout << "MqttCenter::RecvSpotValue begin" << std::endl;
-  // return;
   Info("{} running", __FUNCTION__);
   bool hasValue = false;
 #ifdef PUSHDIRECT
@@ -259,7 +258,7 @@ void MqttCenter::RecvSpotValue() {
   PushValueReq request;
 #endif
 
-  while (true) {
+  while (m_runSpotValue) {
 #ifdef PUSHDIRECT
     m_muResource.lock();
     if (m_valueQueue->Size() >= 2 && m_valueQueue->Size() % 2 == 0) {
@@ -301,7 +300,7 @@ void MqttCenter::RecvSpotValue() {
       if ((boardInfo != nullptr) && (spotValues != nullptr)) {
         PushValue(boardInfo, spotValues);
       } else {
-        // std::cout << "================error boardInfo or spotValues" << std::endl;
+        std::cout << "================error boardInfo or spotValues" << std::endl;
       }
 #else
       PushValue(boardInfo, spotValues);
@@ -317,7 +316,7 @@ void MqttCenter::RecvSpotValue() {
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
       std::cout << "===============no value" << std::endl;
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::this_thread::sleep_for(std::chrono::milliseconds(2000));
   }
   //退订
   m_pl->UnSubscribeValue(m_valueQueue);
@@ -340,10 +339,11 @@ void MqttCenter::PushResource(const std::string& resource, const std::string& gu
 
 void MqttCenter::PushValue(SpotValue* header, std::vector<SpotValue>* body) {
   std::cout << "PushValue1 body size:" << body->size() << " resource_id:" << header->resource_id << std::endl;
-  // return;
   std::string data = NorthUtil::EncodeByProtobuf(header, body);
   for (auto client : m_clientMgr->GetAllClient()) {
-    client.second->PushValue(data, header->resource_id, (*body)[0].status, (*body)[0].timestamp);
+    if (body->size() > 0) {
+      client.second->PushValue(data, header->resource_id, (*body)[0].status, (*body)[0].timestamp);
+    }
   }
 }
 
