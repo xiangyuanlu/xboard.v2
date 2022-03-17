@@ -101,7 +101,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts,
       int tnow = std::time(0);
       spc += valList.size();
       if (tnow - tbe > 10) {
-        std::cout << "------v1 val list snmp throughput 10s spot cout:" << spc << std::endl;
+        std::cout << "------v2 val list snmp throughput 10s spot cout:" << spc << std::endl;
         tbe = tnow;
         spc = 0;
         /* code */
@@ -229,6 +229,9 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
   command.request_->pack();
   transfer.Flush();
   int rcs = transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
+  if (command.inTrace) {
+    command.request_->timestamp = std::chrono::system_clock::now();
+  }
   if (rcs <= 0) {
     if (cmdLog != nullptr) {
       cmdLog->errCode_ = CommandStatus::kStatusSendFail;
@@ -246,6 +249,10 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
   for (;;) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按20ms
     int sz = transfer.Recv(buffer, 2048, recv_len == 0 ? -1 : 20);
+    if (command.inTrace && command.response_->buf.size() <= 0) {
+      command.response_->timestamp = std::chrono::system_clock::now();
+    }
+
     if (sz <= 0) {
       break;
     }
@@ -306,7 +313,15 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
 
   command.Notify(rc);
 
+  if (command.xSts_ != command.xStsPrev_) {
+    command.xStsPrev_ = command.xSts_;
+
+    if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      PushValue(command, command.xSts_, nullptr);
+    }
+  }
   if (auto brd = command.board_.lock(); brd != nullptr) {
+    brd->capture_.Capture(command);
     brd->status_.SetCommandState(brd->board_info_->resource_id, command);
   }
   return rc;
