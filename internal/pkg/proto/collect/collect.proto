@@ -35,7 +35,7 @@ service Collect {
 
 //TestResp 打开端口、收发命令操作结果
 message TestResp {
-	repeated TestOpItem operates = 1 [json_name="operates"];
+	repeated TestOpItem data = 1 [json_name="data"];
 }
 
 //TestOpItem 测试板卡的操作及返回结果

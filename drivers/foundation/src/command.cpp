@@ -2,10 +2,11 @@
 
 int Command::Notify(int sts) {
   {
+    if (forceExec_ && sts == CommandStatus::kStatusStop) return 0;
     std::lock_guard<std::mutex> lock(mtxWait_);
 
     cmdSts_ = sts;
-    if (sts == 0) {
+    if ((sts & 0xff) == 0) {
       xSts_ = XbrotherStatus::Normal;
     } else if ((sts & 0xff00) == 0x0100) {  //重试次数超限
 
@@ -33,7 +34,7 @@ int Command::Notify(int sts) {
 int Command::Wait() {
   std::unique_lock<std::mutex> lock(mtxWait_);
   cmdSts_ = -1;
-  if (condWait_.wait_for(lock, std::chrono::seconds(30), [this] { return this->cmdSts_ >= 0; })) {
+  if (condWait_.wait_for(lock, std::chrono::seconds(30), [this] { return ((this->cmdSts_ >= 0) && ((this->cmdSts_ & 0xff) != CommandStatus::kStatusStop)); })) {
     return this->cmdSts_;
   }
   return -1;

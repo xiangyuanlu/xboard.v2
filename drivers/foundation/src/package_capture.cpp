@@ -6,8 +6,7 @@
 
 char PackageCapture::HexASCII[16] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
 
-int PackageCapture::Start(const std::string& resId, const std::string& ip, int port, int time,
-                          const std::string& cmds) {
+int PackageCapture::Start(const std::string& resId, const std::string& ip, int port, int time, const std::string& cmds) {
   resId_ = resId;
   ipAddr_ = ip;
   port_ = port;
@@ -46,8 +45,8 @@ int PackageCapture::Capture(Command& cmd) {
 
   auto milli = std::chrono::duration_cast<std::chrono::milliseconds>(cmd.execTime_.time_since_epoch()) % 1000;
 
-  std::string logTrace = absl::StrFormat("%02d-%02d %02d:%02d:%02d.%03d command:%d,status:%d", lt.tm_mon + 1,
-                                         lt.tm_mday, lt.tm_hour, lt.tm_min, lt.tm_sec, milli.count(), cmd.id_, cmdSts);
+  std::string logTrace = absl::StrFormat("%02d-%02d %02d:%02d:%02d.%03d command:%d,status:%d", lt.tm_mon + 1, lt.tm_mday, lt.tm_hour, lt.tm_min, lt.tm_sec,
+                                         milli.count(), cmd.id_, cmdSts);
 
   if (cmdSts == CommandStatus::kStatusSendFail) {
     logTrace += ",send error\r\n";
@@ -66,12 +65,19 @@ int PackageCapture::Capture(Command& cmd) {
 
 std::string PackageCapture::Status() {
   nlohmann::json jsData;
-  jsData["commands"] = commandList_;
-  jsData["duration"] = duration_;
-  jsData["ip"] = ipAddr_;
-  jsData["port"] = port_;
-  jsData["resource_id"] = resId_;
-  jsData["status"] = udpFd_ >= 0 ? 1 : 0;
+  if (udpFd_ > 0) {
+    jsData["commands"] = commandList_;
+    jsData["duration"] = duration_;
+    jsData["ip"] = ipAddr_;
+    jsData["port"] = port_;
+    jsData["resource_id"] = resId_;
+    jsData["status"] = udpFd_ >= 0 ? 1 : 0;
+  } else {
+    jsData["command_id"] = commandList_;
+    jsData["file_size"] = duration_;
+    jsData["resource_id"] = resId_;
+    jsData["status"] = udpFd_ >= 0 ? 1 : 0;
+  }
 
   nlohmann::json js;
 
@@ -102,8 +108,7 @@ void PackageCapture::FormatSend(Command& cmd, std::string& logTrace) {
 
   int size = cmd.request_->buf.size();
   logTrace += "\r\n";
-  logTrace += absl::StrFormat("%02d-%02d %02d:%02d:%02d.%03d send[%04d]:", lt.tm_mon + 1, lt.tm_mday, lt.tm_hour,
-                              lt.tm_min, lt.tm_sec, milli.count(), size);
+  logTrace += absl::StrFormat("%02d-%02d %02d:%02d:%02d.%03d send[%04d]:", lt.tm_mon + 1, lt.tm_mday, lt.tm_hour, lt.tm_min, lt.tm_sec, milli.count(), size);
   for (int i = 0; i < size; i++) {
     int hi = cmd.request_->buf[i] >> 4;
 
@@ -118,13 +123,11 @@ void PackageCapture::FormatSend(Command& cmd, std::string& logTrace) {
 void PackageCapture::FormatReceive(Command& cmd, std::string& logTrace) {
   auto timeT = std::chrono::system_clock::to_time_t(cmd.response_->timestamp);
   auto lt = *std::localtime(&timeT);
-  auto milli =
-      std::chrono::duration_cast<std::chrono::milliseconds>(cmd.response_->timestamp.time_since_epoch()) % 1000;
+  auto milli = std::chrono::duration_cast<std::chrono::milliseconds>(cmd.response_->timestamp.time_since_epoch()) % 1000;
 
   int size = cmd.response_->buf.size();
   logTrace += "\r\n";
-  logTrace += absl::StrFormat("%02d-%02d %02d:%02d:%02d.%03d recv[%04d]:", lt.tm_mon + 1, lt.tm_mday, lt.tm_hour,
-                              lt.tm_min, lt.tm_sec, milli.count(), size);
+  logTrace += absl::StrFormat("%02d-%02d %02d:%02d:%02d.%03d recv[%04d]:", lt.tm_mon + 1, lt.tm_mday, lt.tm_hour, lt.tm_min, lt.tm_sec, milli.count(), size);
   for (int i = 0; i < size; i++) {
     int hi = cmd.response_->buf[i] >> 4;
 

@@ -11,6 +11,10 @@
 3 吴孟：获取版本信息功能需要Ke平台重构之后提供，目前暂时不支持，先按照老的方式来
 4 平台北向插件接口PushResource未实现，数据结构待提供
 
+oServer mosquitto_publish topic:xlink/v1/7a86f23c61cbd751c6c288b85970e3d3/bizmod.UpSide/PushValue
+PushToServer mosquitto_publish topic:xlink/v1/7a86f23c61cbd751c6c288b85970e3d3/bizmod.UpSide/PushValue
+OnPublish
+
 //20220302
 1 XOption  需要增加送机器IP的参数
 
@@ -192,3 +196,48 @@
                     continue;
                 }
                 return it["addr_info"][0]["local"].get<string>();
+
+
+//偶现问题
+[root@RBC02 wyj]# ./loadmqtt ./libnorth_mqtt.so 
+argv[1]:./libnorth_mqtt.so
+dlopen success
+dlsym Init success
+MqttCenter::InitNorth
+MqttCenter::InitShm
+m_sShmDir:/dev/shm/
+m_key:17565097
+create fail, try open
+MqttCenter::InitShm success
+MqttCenter::StartThreads
+dlsym Init success
+option desc:sId= sName=aaa sGuid=12345 sIp=192.168.29.240 port=6700 needBreakCache=0 dMaxCache=0.000000 needTimingPush=0 iPushInterval=0
+MqttCenter::RecvSpotValue
+MqttCenter::RevcResource
+MqttCenter::AddOption
+option desc:sId= sName=aaa sGuid=12345 sIp=192.168.29.240 port=6700 needBreakCache=0 dMaxCache=0.000000 needTimingPush=0 iPushInterval=0
+MqttClientMgr::AddClient
+MqttClient::Init
+MqttClient::Connect
+GetPassWordByOption
+==========m_localIp:192.168.2.203
+mosquitto_connect_async IP:192.168.29.240
+MqttClient::Start
+sleep...begin
+MqttClient::Run
+find: /media/mmcblk0p1/breakCache: No such file or directory
+m_queueResource empty
+MqttClient::Connect
+GetPassWordByOption
+OnConnect: Connection Accepted. 
+MqttClient::DoRegister
+OnDisConnect: Connection Accepted. 
+MqttClient::Connect
+GetPassWordByOption
+==========m_localIp:192.168.2.203
+mosquitto_connect_async IP:192.168.29.240
+==========m_localIp:192.168.2.203
+mosquitto_connect_async IP:192.168.29.240
+MqttCenter::PushResource
+MqttClient::PushResource
+MqttCenter::PushResource

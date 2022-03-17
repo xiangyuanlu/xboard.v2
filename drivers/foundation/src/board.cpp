@@ -18,15 +18,13 @@ std::pair<int, std::string> Board::AddTransFunc(const std::string& funcTxtIn) {
   if (funcTxtIn.empty()) return {-1, ""};
 
   std::string_view funcView = absl::StripLeadingAsciiWhitespace(funcTxtIn);
-  std::string funcTxt = absl::StrReplaceAll(
-      funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
+  std::string funcTxt = absl::StrReplaceAll(funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
   if (absl::StartsWithIgnoreCase(funcTxt, "lua:")) {
     if (calcLua == nullptr) {
       calcLua = drivers::foundation::cal::CreateEngine("lua");
     }
 
-    std::vector<std::string_view> luaExpr =
-        absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
+    std::vector<std::string_view> luaExpr = absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
 
     if (luaExpr.size() == 1) {
       std::string luaTxt = std::string(luaExpr[0]);
@@ -140,7 +138,7 @@ int Board::TestConnect() {
   std::shared_ptr<Command> cmd;
   {
     std::lock_guard<std::mutex> lock(mtxWrCmd_);
-    std::shared_ptr<Command> cmd = std::dynamic_pointer_cast<Command>(cmdTst);
+    cmd = std::dynamic_pointer_cast<Command>(cmdTst);
     cmd->forceExec_ = true;  //在停止采集的状态下，强制执行此指令
     write_commands_.push_back(cmdTst);
   }
@@ -165,7 +163,7 @@ int Board::Control(const std::string& spot_id, const std::variant<int64_t, doubl
     std::shared_ptr<Command> cmd = std::dynamic_pointer_cast<Command>(cmdNew);
 
     if (cmd != nullptr) {
-      return cmd->Wait();
+      return (cmd->Wait() & 0xff);
     }
     return 0;
   }

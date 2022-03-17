@@ -10,11 +10,12 @@ include(protobuf)
 include(XLib)
 
 project(northplugin)
+add_definitions(-DPUSHDIRECT)
 
 #nats库不能隐藏
 #set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 #set(CMAKE_C_VISIBILITY_PRESET hidden)
 
 add_subdirectory(mqtt)
-add_subdirectory(nats)
+#add_subdirectory(nats)
 

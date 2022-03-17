@@ -1,6 +1,7 @@
 #pragma once
 
 #include <mosquitto.h>
+#include <stdint.h>
 
 #include <atomic>
 #include <chrono>
@@ -11,22 +12,22 @@
 #include <string>
 #include <thread>
 
+#include "file_util.h"
 #include "internal/pkg/proto/north/north.pb.h"
+#include "mem_map_file.h"
 #include "mqtt_center.h"
+#include "north_define.h"
 #include "north_util.h"
+#include "os_file.h"
 #include "pkg/util/log/log.h"
+
+typedef unsigned long long uint64;
 
 namespace xbrother {
 namespace xboard {
 
-//接口定义
-const std::string TOPIC_PUSH_REG = "TOPIC_PUSH_REG";
-const std::string TOPIC_PUSH_VALUE = "TOPIC_PUSH_VALUE";
-const std::string TOPIC_PUSH_RESOURCE = "TOPIC_PUSH_RESOURCE";
-const std::string TOPIC_SUB_SETMETRIC_REQ = "TOPIC_SUB_SETMETRIC_REQ";
-const std::string TOPIC_PUSH_SETMETRIC_RESQ = "TOPIC_PUSH_SETMETRIC_RESQ";
-const std::string TOPIC_SUB_GETRESOURCE_REQ = "TOPIC_SUB_GETRESOURCE_REQ";
-const std::string TOPIC_PUSH_GETRESOURCE_RESQ = "TOPIC_PUSH_GETRESOURCE_RESQ";
+#define MQTT_MAX_VALUE_LIST_SIZE 262144     //(1024 * 256)
+#define MQTT_MAX_RESOURCE_LIST_SIZE 102400  //(1024 * 100)
 
 /*
 KE平台业务逻辑
@@ -38,45 +39,82 @@ KE平台业务逻辑
 
 class MqttClient {
   public:
-  MqttClient();
+  MqttClient() = delete;
+  MqttClient(std::shared_ptr<TNorthOption> option);
   ~MqttClient();
   //初始化
-  int Init(const std::string& guid, const std::string& ip, int port, const std::string& name);
-  //推送
-  int Push(const std::string& topic, const std::string& pubData);
-  //获取版本标识 待KE平台实现
-  int GetVersion() { return 1; }
-  //推送测点值
-  int PushValue(const std::string& pubData);
-  //推送测点信息
-  int PushResource(const std::string& pubData);
+  bool Init();
+  //连接
+  bool Connect();
+  //断开连接，断开之后 client无法在连，待查看
+  bool DisConnect();
+  //重连
+  bool ReConnect();
+  //启动
+  void Start();
+  //停止
+  void Stop();
+  //设置配置
+  void SetOption(std::shared_ptr<TNorthOption> option);
+  //获取配置
+  std::shared_ptr<TNorthOption> GetOption();
+  //任务线程处理
+  void Run();
+  //监控
+  void Monitor();
 
-  private:
-  //订阅
+  public:
+  //推送
+  bool PushToServer(const std::string& payloadData, const std::string& topic, const uint& Qos, const uint& retained);
+  bool PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos, const uint& retained);
+  //推送测点值
+  void PushValue(const std::string& spotvalue, const std::string& resource_id, int status, int time);
+  //推送测点信息
+  void PushResource(const std::string& resource);
+  //订阅下行数据
   void DoSubscribe();
-  //初始化接口标识
+  //初始化业务接口
   void InitTopic(const std::string& sn);
-  //是否需要再次发起注册
-  void TryDoReg();
+  //注册
+  void DoRegister();
+  //处理测点信息缓存
+  void ProccessResource();
+  //处理测点值缓存
+  void ProccessSpotValue();
+  //处理设置测点和请求测点信息缓存
+  void PreccessRespTopic();
+  //调整缓存大小
+  void AdjustCacheSize();
+  //断点续传 写文件
+  void WriteBreakCache(const char* data, int len);
+  //断点续传 读文件
+  void ReadBreakCache();
+  //断点续传 清除过期缓存文件
+  void CleanBreakCache();
+  //周期+变化传送 目前关注状态
+  bool NeedPushSpotValue(const std::string& spotvalue, const std::string& resource_id, int status, int time);
+  //清空mqtt对端所有测点信息
+  void ClearResource();
+  //将要响应给mqtt的应答放入缓存
+  void PushRespTopic(const std::string& respTopic);
+  //获取密码
+  std::string GetPassWordByOption();
+  //加载断点续传缓存文件
+  void LoadBreakCache();
+  //清除周期传送内存
+  void ClearTimTimingPushMap();
 
   public:
   //获取成员变量函数
-  mosquitto* GetMos() { return m_mosq; }
-  bool IsReg() { return m_isRegister; }
-  bool IsConnect() { return m_isConnect; }
-  std::string GetTopic(const std::string& name) { return m_mapTopics[name]; }
-  std::string GetPassWord() { return m_passWord; }
-  void SetReg(const std::string& token) {
-    m_token = token;
-    m_isRegister = true;
-  }
-  std::string GetIp() { return m_ip; }
-  int GetPort() { return m_port; }
-  void SetConnect(bool flag) { m_isConnect = flag; }
+  mosquitto* GetMos();
+  bool IsReg();
+  bool IsConnect();
+  void SetReg(bool reg, const std::string& token);
+  void SetConnect(bool flag);
 
   public:
   //断开连接回调
-  static void DisConnect(struct mosquitto* mosq, void* obj, int reason_code);
+  static void OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code);
   //连接回调
   static void OnConnect(struct mosquitto* mosq, void* obj, int reason_code);
   //发布回调
@@ -87,21 +125,68 @@ class MqttClient {
   static void OnMessage(struct mosquitto* mosq, void* obj, const struct mosquitto_message* msg);
 
   private:
-  std::string m_ip;
-  int m_port;
-  std::string m_usrName;
-  std::string m_passWord;
-  std::string m_guid;
-  bool m_isRegister;
-  bool m_isGetVersion;
-  std::string m_token;
-  std::map<std::string, std::string> m_mapTopics;
-  int m_pubCount;//用于打印
+  //配置
+  std::shared_ptr<TNorthOption> m_option;
+  //用于打印
+  int m_pubCount;
+  //连接标识
   bool m_isConnect;
-  int64_t m_regtime;
+  //注册标识
+  bool m_isRegister;
+  //注册返回
+  std::string m_token;
+  //线程对象
+  std::thread m_threadRun;
+  //监控线程
+  std::thread m_threadMonitor;
+  //启动标识
+  bool m_run;
+  //断点续传路径
+  std::string m_breakCacheDir;
 
   private:
   mosquitto* m_mosq;
+
+  public:
+  //业务topic
+  std::string m_topicPubReg;
+  std::string m_topicPubSpotValue;
+  std::string m_topicPubResource;
+  std::string m_topicSubSetSpotValue;
+  std::string m_topicPubSetSpotValue;
+  std::string m_topicSubGetResource;
+  std::string m_topicPubGetResource;
+  std::string m_topicPubHistory;
+
+  private:
+  //测点信息缓存
+  std::queue<std::string> m_queueSpotValue;
+  //测点值缓存
+  std::queue<std::string> m_queueResource;
+  //设置测点值和请求测点信息缓存响应
+  std::queue<std::string> m_queueRespTopic;
+  //测点值字节大小
+  int m_spotValueSize;
+  //测点信息字节大小
+  int m_resourceSize;
+  //测点信息缓存锁
+  std::mutex m_muSpotValue;
+  //测点值缓存锁
+  std::mutex m_muResource;
+  //处理应答缓存锁
+  std::mutex m_muRespTopic;
+  //其他锁
+  std::mutex m_muOther;
+  //所有测点信息长度
+  int m_allResourceSize;
+  //本地ip
+  std::string m_localIp;
+  //优化测点值发送
+  std::chrono::time_point<std::chrono::steady_clock> m_lastSpotValueProcTime;
+  //定时推送功能：当前命令中的点上次被推送时的时间和状态
+  unordered_map<string, std::pair<uint64, int>> m_mapTimingpush;
+  //注册未响应检测
+  int m_checkRegTime;
 };
 
 }  // namespace xboard

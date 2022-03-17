@@ -64,3 +64,73 @@ message GetHistoryValueReq {
 message GetHistoryValueResp {
 	map<string, internal.pkg.proto.common.PullValueResp> res2values = 1 [json_name="res2values"];
 }
+
+
+//mqtt-----------------
+message RootAttributes {
+  string device_id = 1; //唯一标示符,用着topic通信,不要出现mqtt协议无法识别的字符
+  string name = 2;           //设备名称
+  int32 system_type = 3;     //可不填
+  string system_name = 5;    //可不填
+  string addr = 4;           // ip地址
+  string hardware_info = 10; //硬件名称
+  string version = 22; //标识版本,是否使用协商压缩算法api(兼容旧版本情况)
+}
+message RegisterResponse {
+  string token = 1;     // $ACCESS_TOKEN
+  string system_id = 2; //上层的子系统ID
+  string compress = 3;  //数据压缩方式
+}
+message Resource {
+  string resource_id = 1;
+  string parent_id = 2;
+  int64 version = 3;
+  int32 deleted = 4;
+  string attributes = 5;
+}
+
+message GetResourceRequest {
+  // Deprecated: only for fresh all
+  bool async = 16;
+}
+
+message ResourceBundle { repeated Resource resources = 10; }
+
+message Valpkg {
+  string resource_id = 1;
+  int64 timestamp = 4;
+  // labels follow "{foo=\"bar\", num=666}",
+  // the value of label should format by fmt.Sprintf("%q", VALUE)
+  map<string, string> labels = 15;
+
+  double val = 5;
+  string str = 6;
+  int32 status = 3;
+  int32 quality = 8;
+  reserved 9 to 14;
+
+  // Deprecated: use val or str instead
+  string value = 2;
+}
+
+message ValpkgBundle { repeated Valpkg Valpkgs = 1; }
+
+message Event {
+  string GUID = 1;
+  string resource_id = 2;
+  int32 type = 3;
+  int32 level = 4;
+  repeated EventState life_cycle = 6;
+  int32 system_type = 7;
+  // raw byte string
+  bytes QAQ_Passthrough = 10086;
+}
+
+message EventState {
+  int32 status = 1;
+  int64 timestamp = 2;
+  string description = 3;
+  string suggest = 6;
+  string trigger = 4;
+  string value = 5;
+}

@@ -6,40 +6,36 @@ MqttClientMgr::MqttClientMgr(/* args */) {}
 
 MqttClientMgr::~MqttClientMgr() {}
 
-int MqttClientMgr::AddClient(const XnorthOption& option) {
-  std::cout << "MqttClientMgr::AddClient ip:"<< option.target()<< std::endl;
-  int ret = 1;
-  //加锁
+bool MqttClientMgr::AddClient(std::shared_ptr<TNorthOption> option) {
   std::lock_guard<std::mutex> lock(m_mutex);
-  std::shared_ptr<MqttClient> client = std::make_shared<MqttClient>();
-  std::vector<std::string> ipVec;
-  xbrother::util::SplitString(option.target(), ":", ipVec);
-  if (ipVec.size() > 1) {
-    ret = client->Init(option.guid(), ipVec[0], std::atoi(ipVec[1].c_str()), option.name());
-    m_mapAddr2client[option.target()] = client;
+  std::shared_ptr<MqttClient> client = std::make_shared<MqttClient>(option);
+  if (client->Init() && client->Connect()) {
+    client->Start();
+    m_mapAddr2client[option->sGuid] = client;
+    return true;
+  } else {
+    Error("{} client init failed, param:%s", __FUNCTION__, option->sGuid);
   }
-  else{
-    Error("[%s] addr error,ip:%s", option.target());
-  }
-  return ret;
+
+  return false;
 }
 
-int MqttClientMgr::DeClient(const XnorthOption& option) {
+bool MqttClientMgr::DeClient(std::shared_ptr<TNorthOption> option) {
   std::lock_guard<std::mutex> lock(m_mutex);
-  auto iter = m_mapAddr2client.find(option.target());
+  auto iter = m_mapAddr2client.find(option->sGuid);
   if (iter->second != nullptr) {
-    m_mapAddr2client.erase(option.target());
-    return 0;
+    iter->second->Stop();
+    m_mapAddr2client.erase(option->sGuid);
+    return true;
+  } else {
+    Error("{} can not find this target:%s", __FUNCTION__, option->sGuid);
   }
-  else{
-    Error("[%s] can not find this target:%s", __FUNCTION__, option.target());
-  }
-  return -1;
+  return false;
 }
 
-std::shared_ptr<MqttClient> MqttClientMgr::GetClient(const XnorthOption& option) {
+std::shared_ptr<MqttClient> MqttClientMgr::GetClient(std::shared_ptr<TNorthOption> option) {
   std::lock_guard<std::mutex> lock(m_mutex);
-  auto iter = m_mapAddr2client.find(option.target());
+  auto iter = m_mapAddr2client.find(option->sGuid);
   if (iter != m_mapAddr2client.end()) {
     return iter->second;
   }
