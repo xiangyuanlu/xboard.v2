@@ -22,7 +22,10 @@ using namespace Snmp_pp;
 
 using defer = std::shared_ptr<void>;
 
-int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
+int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts, CommandLog* cmdLog) {
+  static int spc = 0;
+  static int tbe = std::time(0);
+
   unsigned char* buffer = command.response_->buf.data();
   int size = command.response_->buf.size();
 
@@ -81,13 +84,29 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
     } else {
       result = spot->lastValue_;
     }
-
+    if (cmdLog != nullptr) {
+      std::vector<std::string> args;
+      args.push_back(spot->name);
+      args.push_back(spot->resource_id);
+      args.push_back("1");
+      args.push_back(val_str);
+      cmdLog->LogSpot(args);
+    }
     // std::cout << "---> spot id:" << spot->resource_id << "    val:" << val_str << std::endl;
     valList.emplace_back(spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();
     if (brd != nullptr) {
+      int tnow = std::time(0);
+      spc += valList.size();
+      if (tnow - tbe > 10) {
+        std::cout << "------v1 val list snmp throughput 10s spot cout:" << spc << std::endl;
+        tbe = tnow;
+        spc = 0;
+        /* code */
+      }
+
       SpotValue brdVal;
       brdVal.resource_id = brd->board_info_->resource_id;
       brdVal.value = "";
@@ -148,12 +167,12 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
       switch (boardSts) {
         case XbrotherStatus::CommunicationError:
           command.retryNum_ = Board::MaxTryNum;
-          PushValue(command, boardSts);
+          PushValue(command, boardSts, nullptr);
           // TODO:: 可以稍作延时
           return CommandStatus::kStatusSendFail;
         case XbrotherStatus::StopCollect:
           command.retryNum_ = Board::MaxTryNum;
-          PushValue(command, boardSts);
+          PushValue(command, boardSts, nullptr);
           return CommandStatus::kStatusStop;
         default:
           break;
@@ -165,9 +184,12 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
       return CommandStatus::kStatusStop;
     }
   }
-
+  std::shared_ptr<CommandLog> cmdLog;
   //使用了RAII 特性，函数返回前统一作下延时
   defer _{nullptr, [&](auto&&) {
+            if (cmdLog != nullptr) {
+              board->AddDebugLog(cmdLog);
+            }
             // 命令采集间隔
             int cmdInterval = board->board_info_->limit_interval;
             //只有读命令才按命令间隔进行延时
@@ -189,9 +211,9 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
             }
           }};
 
-  std::shared_ptr<CommandLog> cmdLog;
   if (command.inDebug) {
     cmdLog = std::make_shared<CommandLog>(command.id_);
+    cmdLog->errCode_ = CommandStatus::kStatusUnkown;
   }
   if (command.retryNum_ >= board->retry_times_) {
     command.retryNum_ = 0;
@@ -206,7 +228,13 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
 
   command.request_->pack();
   transfer.Flush();
-  transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
+  int rcs = transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
+  if (rcs <= 0) {
+    if (cmdLog != nullptr) {
+      cmdLog->errCode_ = CommandStatus::kStatusSendFail;
+    }
+    return CommandStatus::kStatusSendFail;
+  }
   if (cmdLog != nullptr) {
     cmdLog->LogRequest((const char*)command.request_->buf.data(), command.request_->buf.size());
   }
@@ -244,25 +272,27 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
   if (!done) {
     if (command.retryNum_ >= Board::MaxTryNum) {  //重试次数超限,推送这批数据的状态
       if (command.response_->buf.size() <= 0) {
-        PushValue(command, XbrotherStatus::CommunicationError);
+        PushValue(command, XbrotherStatus::CommunicationError, nullptr);
       } else {
-        PushValue(command, XbrotherStatus::ErrorData);
+        PushValue(command, XbrotherStatus::ErrorData, nullptr);
       }
     }
 
-    if (cmdLog != nullptr) {
-      board->AddDebugLog(cmdLog);
-    }
     if (command.response_->buf.size() > 0) {
+      if (cmdLog != nullptr) {
+        cmdLog->errCode_ = CommandStatus::kStatusResponseErr;
+      }
       return CommandStatus::kStatusResponseErr;  //回包错误
+    }
+    if (cmdLog != nullptr) {
+      cmdLog->errCode_ = CommandStatus::kStatusNoResponse;
     }
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
-  PushValue(command, XbrotherStatus::Normal);
-
   if (cmdLog != nullptr) {
-    board->AddDebugLog(cmdLog);
+    cmdLog->errCode_ = CommandStatus::kStatusOK;
   }
+  PushValue(command, XbrotherStatus::Normal, cmdLog.get());
 
   return CommandStatus::kStatusOK;
 }

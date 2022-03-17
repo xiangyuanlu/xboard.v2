@@ -100,31 +100,62 @@ SNMP_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
   for (auto board_id : board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
-      board->board_info_->is_collect = false;
+      board->status_.StopCollet();
     }
   }
   return 0;
 }
 
 /**************************************调试辅助接口********************************/
-SNMP_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &error_codes) { return 0; }
+SNMP_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &error_codes) {
+  auto brd = BoardManager::Instance().GetBoard(board_id);
+
+  if (brd == nullptr) {
+    error_codes.push_back(99);  //参数错误
+  }
+  int sts = brd->TestConnect();
+  if (sts < 0) {
+    error_codes.push_back(98);  //超时
+  }
+  sts &= 0xff;
+  if (sts == CommandStatus::kStatusSendFail) {
+    error_codes.push_back(1);  //发送失败
+  } else if (sts == CommandStatus::kStatusOK) {
+    error_codes.push_back(0);  //收发成功
+    error_codes.push_back(0);
+  } else {
+    error_codes.push_back(97);
+  }
+  return 0;
+}
 
 SNMP_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params,
                             std::string &result) {
   auto board = BoardManager::Instance().GetBoard(board_id);
-  if (board != nullptr) {
+  std::cout << "--- debug 0 url;" << url << "   param:" << params << std::endl;
+  if (board == nullptr) {
     return -1;
   }
+
   if (url == "debug/start") {
     board->SetDebug(params);
   } else if (url == "debug/stop") {
     board->SetDebug(params);
   } else if (url == "debug/info") {
-    std::list<std::shared_ptr<CommandLog>> logs;
+    //前端页面只会调用这个获取调试信息的接口，每次调用这个接口，要去检查设备是否处于调试状态，否则要开启调试。每次调用这个接口默认
     board->GetDebugLog(params, result);
+    //组成json数据包
+
   } else if (url == "capture/start") {
+    result = board->StartTrace(params);
   } else if (url == "capture/stop") {
+    result = board->StopTrace(params);
   } else if (url == "capture/status") {
+    result = board->capture_.Status();
+  } else if (url == "board/commands") {  //获取板卡的命令参数
+    board->GetCommands(result);
   }
+  std::cout << "--- debug result:" << result << std::endl;
+
   return 0;
 }
