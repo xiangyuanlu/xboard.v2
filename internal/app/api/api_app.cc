@@ -836,7 +836,7 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
   std::string raw = body.data();
   //调用业务接口
   Empty response;
-  int ret = app->PostTask(&request, &response, raw);
+  int ret = app->PostTask(&request, &response);
 
   //失败则回复失败
   if (ret != SUCCESS_X) {
@@ -1041,7 +1041,7 @@ void ApiApp::PostXnorth(const handy::HttpConnPtr &conn) {
   XnorthConfig request;
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
-  if (request.payload().guid().empty()) {
+  if (request.payload().guid().empty() && request.payload().protocol().empty()) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }

@@ -87,7 +87,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   int PostStatus(const PostStatusReq* request, Empty* response);
   int PostControl(const PostControlReq* request, Empty* response);
   int PostDevice(const ResourceIDs* request, Empty* response);
-  int PostTask(const TaskInfo* request, Empty* response, const std::string& raw);
+  int PostTask(const TaskInfo* request, Empty* response);
   int PostDriverSetting(const PostDriverSettingReq* request, CommonMsg* response);
   int PostDriverDebug(const PostDriverDebugReq* request, CommonMsg* response);
   int GetDriverDebug(const ResourceDebugID* request, CommonMsg* response);

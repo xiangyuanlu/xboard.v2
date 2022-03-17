@@ -660,7 +660,7 @@ int CollectApp::PostDevice(const ResourceIDs* request, Empty* response) {
   return ret;
 }
 
-int CollectApp::PostTask(const TaskInfo* request, Empty* response, const std::string& raw) {
+int CollectApp::PostTask(const TaskInfo* request, Empty* response) {
   //定位Agent
   const std::string& resID = request->resource_id();
   auto agent = findAgentByResourceID(resID);
@@ -671,19 +671,18 @@ int CollectApp::PostTask(const TaskInfo* request, Empty* response, const std::st
   //构造参数
   std::string params, res;
   const int& status = request->status();
-  // if (request->ip().empty()) {
-  //   params += "status=" + std::to_string(status) + ";";
-  //   params += "commands=" + request->commands() + ";";
-  //   params += "file_size=" + std::to_string(request->file_size()) + ";";
-  //   params += "file_path=" + request->file_path() + ";";
-  // } else {
-  //   params += "ip=" + request->ip() + ";";
-  //   params += "port=" + std::to_string(request->port()) + ";";
-  //   params += "duration=" + std::to_string(request->duration()) + ";";
-  //   params += "status=" + std::to_string(status) + ";";
-  //   params += "commands=" + request->commands() + ";";
-  // }
-  params = raw;
+  if (request->ip().empty()) {
+    params += "status=" + std::to_string(status) + ";";
+    params += "commands=" + request->commands() + ";";
+    params += "file_size=" + std::to_string(request->file_size()) + ";";
+    params += "file_path=" + request->file_path() + ";";
+  } else {
+    params += "ip=" + request->ip() + ";";
+    params += "port=" + std::to_string(request->port()) + ";";
+    params += "duration=" + std::to_string(request->duration()) + ";";
+    params += "status=" + std::to_string(status) + ";";
+    params += "commands=" + request->commands() + ";";
+  }
   //调用Agent接口
   int ret = 0;
   if (status == CAPTURE_STATUS_START) {
