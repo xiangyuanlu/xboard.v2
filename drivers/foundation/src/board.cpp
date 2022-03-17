@@ -18,13 +18,15 @@ std::pair<int, std::string> Board::AddTransFunc(const std::string& funcTxtIn) {
   if (funcTxtIn.empty()) return {-1, ""};
 
   std::string_view funcView = absl::StripLeadingAsciiWhitespace(funcTxtIn);
-  std::string funcTxt = absl::StrReplaceAll(funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
+  std::string funcTxt = absl::StrReplaceAll(
+      funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
   if (absl::StartsWithIgnoreCase(funcTxt, "lua:")) {
     if (calcLua == nullptr) {
       calcLua = drivers::foundation::cal::CreateEngine("lua");
     }
 
-    std::vector<std::string_view> luaExpr = absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
+    std::vector<std::string_view> luaExpr =
+        absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
 
     if (luaExpr.size() == 1) {
       std::string luaTxt = std::string(luaExpr[0]);
@@ -62,8 +64,17 @@ std::string Board::StartTrace(const std::string& param) {
     nlohmann::json js = nlohmann::json::parse(param);
 
     ip = js["ip"];
-    port = js["port"];
-    duration = js["duration"];
+    std::string str_port = js["port"];
+    std::string str_duration = js["duration"];
+
+    bool plegal = absl::SimpleAtoi(str_port, &port);
+    bool dlegal = absl::SimpleAtoi(str_duration, &duration);
+    if (!plegal || !dlegal) {
+      nlohmann::json jsErr;
+      jsErr["error_code"] = "99";
+      jsErr["error_msg"] = "param invalid";
+      return jsErr.dump();
+    }
     if (duration > 7 * 24) {
       duration = 7 * 24;
     }
