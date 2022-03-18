@@ -48,3 +48,4 @@ xboard.v2
 # Directory
 *.err
 drivers/build/*
+north/build

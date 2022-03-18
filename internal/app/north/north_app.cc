@@ -1,525 +1,491 @@
 #include "internal/app/north/north_app.h"
+
+#include "configs/config_json.h"
 #include "internal/app/north/north_datatransit_impl.h"
 #include "internal/app/north/north_option_db_helper.h"
-
 #include "internal/appmgr/app_manager.h"
+#include "internal/pkg/env/env.h"
 #include "internal/pkg/util/valuetrans.h"
-
-#include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
+#include "pkg/util/log/log.h"
 #include "pkg/util/md5/md5.h"
 
-#include "internal/pkg/env/env.h"
-#include "configs/config_json.h"
-
 namespace xbrother {
-	namespace xboard {
+namespace xboard {
 
-		NorthApp * NorthApp::g_pNorthApp = new NorthApp;
+NorthApp* NorthApp::g_pNorthApp = new NorthApp;
 
-		NorthApp::NorthApp() :
-			isStarted(false),
-			processApp_(nullptr),
-			collectApp_(nullptr),
-			tsdbApp_(nullptr),
-			valueQueueCount_(0) {
-		}
+NorthApp::NorthApp() : isStarted(false), processApp_(nullptr), collectApp_(nullptr), tsdbApp_(nullptr), valueQueueCount_(0) {}
 
-		NorthApp::~NorthApp() {
-		}
+NorthApp::~NorthApp() {}
 
-		NorthApp * NorthApp::GetInstance() {
-			return g_pNorthApp;
-		}
+NorthApp* NorthApp::GetInstance() { return g_pNorthApp; }
 
-		int NorthApp::Init(IAppContext * context) {
-			int ret = 0;
-			if (context == nullptr) {
-				Error("context is null");
-				return PARAMS_ERROR;
-			}
+int NorthApp::Init(IAppContext* context) {
+  int ret = 0;
+  if (context == nullptr) {
+    Error("context is null");
+    return PARAMS_ERROR;
+  }
 
-			//根据环境配置组合生成north服务配置
-			AppManager * appmgr = dynamic_cast<AppManager*>(context);
-			if (appmgr == nullptr) {
-				Error("dynamic_cast AppManager failed");
-				return PARAMS_ERROR;
-			}
-			AppConf * appConf = appmgr->GetAppConfByName("north");
-			if (!appConf) {
-				Error("GetAppConfByName north return null");
-				return PARAMS_ERROR;
-			}
-			xbrother::EnvVar::GetInstance()->CombineConf<NorthConf>(appConf->conf, north_json, cfg_);
+  //根据环境配置组合生成north服务配置
+  AppManager* appmgr = dynamic_cast<AppManager*>(context);
+  if (appmgr == nullptr) {
+    Error("dynamic_cast AppManager failed");
+    return PARAMS_ERROR;
+  }
+  AppConf* appConf = appmgr->GetAppConfByName("north");
+  if (!appConf) {
+    Error("GetAppConfByName north return null");
+    return PARAMS_ERROR;
+  }
+  xbrother::EnvVar::GetInstance()->CombineConf<NorthConf>(appConf->conf, north_json, cfg_);
 
-			//获取上游的处理器
-			auto app = appmgr->GetAppByName("process");
-			if (app == nullptr) {
-				Error("GetAppByName process failed:{}", getErrMsg(APP_START_ERROR));
-				return APP_START_ERROR;
-			}
-			processApp_ = dynamic_cast<IBroker*>(app.get());
-			if (processApp_ == nullptr) {
-				Error("dynamic_cast IBroker failed:{}", getErrMsg(APP_START_ERROR));
-				return APP_START_ERROR;
-			}
+  //获取上游的处理器
+  auto app = appmgr->GetAppByName("process");
+  if (app == nullptr) {
+    Error("GetAppByName process failed:{}", getErrMsg(APP_START_ERROR));
+    return APP_START_ERROR;
+  }
+  processApp_ = dynamic_cast<IBroker*>(app.get());
+  if (processApp_ == nullptr) {
+    Error("dynamic_cast IBroker failed:{}", getErrMsg(APP_START_ERROR));
+    return APP_START_ERROR;
+  }
 
-			//获取上游的采集业务
-			app = appmgr->GetAppByName("collect");
-			if (app == nullptr) {
-				Error("GetAppByName collect failed:{}", getErrMsg(APP_START_ERROR));
-				return APP_START_ERROR;
-			}
-			collectApp_ = dynamic_cast<ISouthPlatform*>(app.get());
-			if (collectApp_ == nullptr) {
-				Error("dynamic_cast ISouthPlatform failed:{}", getErrMsg(APP_START_ERROR));
-				return APP_START_ERROR;
-			}
+  //获取上游的采集业务
+  app = appmgr->GetAppByName("collect");
+  if (app == nullptr) {
+    Error("GetAppByName collect failed:{}", getErrMsg(APP_START_ERROR));
+    return APP_START_ERROR;
+  }
+  collectApp_ = dynamic_cast<ISouthPlatform*>(app.get());
+  if (collectApp_ == nullptr) {
+    Error("dynamic_cast ISouthPlatform failed:{}", getErrMsg(APP_START_ERROR));
+    return APP_START_ERROR;
+  }
 
-			//获取同级的时序存储业务
-			app = appmgr->GetAppByName("tsdb");
-			if (app == nullptr) {
-				Error("GetAppByName tsdb failed:{}, skip it", getErrMsg(APP_START_ERROR));
-			} else {
-				tsdbApp_ = dynamic_cast<ITsdb*>(app.get());
-				if (tsdbApp_ == nullptr) {
-					Error("dynamic_cast ITsdb failed:{}, skip it", getErrMsg(APP_START_ERROR));
-				}
-			}
+  //获取同级的时序存储业务
+  app = appmgr->GetAppByName("tsdb");
+  if (app == nullptr) {
+    Error("GetAppByName tsdb failed:{}, skip it", getErrMsg(APP_START_ERROR));
+  } else {
+    tsdbApp_ = dynamic_cast<ITsdb*>(app.get());
+    if (tsdbApp_ == nullptr) {
+      Error("dynamic_cast ITsdb failed:{}, skip it", getErrMsg(APP_START_ERROR));
+    }
+  }
 
-			//初始化北向代理插件管理器
-			pluginMgr_ = std::make_shared<NorthPluginManager>();
-			if (!pluginMgr_ || SUCCESS_X != (ret = pluginMgr_->Init(
-							cfg_->plugin_manager.norths,
-							cfg_->plugin_manager.protocol_path,
-							cfg_->plugin_manager.plugin_path))) {
-				Error("north plugin manager init failed:{}", getErrMsg(ret));
-				return PLUGIN_INIT_ERROR;
-			}
-			Info("north plugin manager init success");
+  //初始化北向代理插件管理器
+  pluginMgr_ = std::make_shared<NorthPluginManager>();
+  if (!pluginMgr_ || SUCCESS_X != (ret = pluginMgr_->Init(cfg_->plugin_manager.norths, cfg_->plugin_manager.protocol_path, cfg_->plugin_manager.plugin_path))) {
+    Error("north plugin manager init failed:{}", getErrMsg(ret));
+    return PLUGIN_INIT_ERROR;
+  }
+  Info("north plugin manager init success");
 
-			//初始化北向选项数据库管理器
-			if (SUCCESS_X != (ret = NorthOptionDBHelper::GetInstance()->Init(&cfg_->optionDB))) {
-				Error("north option db helper init failed:{}", getErrMsg(ret));
-				return ret;
-			}
-			Info("north option db helper init success");
+  //初始化北向选项数据库管理器
+  if (SUCCESS_X != (ret = NorthOptionDBHelper::GetInstance()->Init(&cfg_->optionDB))) {
+    Error("north option db helper init failed:{}", getErrMsg(ret));
+    return ret;
+  }
+  Info("north option db helper init success");
 
-			return SUCCESS_X;
-		}
+  return SUCCESS_X;
+}
 
-		int NorthApp::Start() {
-			int ret = 0;
-			if (!isStarted) {
-				//创建所有的北向代理，启动北向连接
-				ret = createNorths();
-				if (ret != SUCCESS_X) {
-					Error("createNorths failed");
-					return ret;
-				}
+int NorthApp::Start() {
+  int ret = 0;
+  if (!isStarted) {
+    //创建所有的北向代理，启动北向连接
+    ret = createNorths();
+    if (ret != SUCCESS_X) {
+      Error("createNorths failed");
+      return ret;
+    }
 
-				Info("north app started success");
-				isStarted = true;
-			}
+    Info("north app started success");
+    isStarted = true;
+  }
 
-			return SUCCESS_X;
-		}
+  return SUCCESS_X;
+}
 
-		int NorthApp::Stop() {
-			if (isStarted) {
-				//释放掉所有的北向代理
-				int ret = destroyNorths();
-				if (ret != SUCCESS_X) {
-					Error("destroyNorths failed");
-					return ret;
-				}
+int NorthApp::Stop() {
+  if (isStarted) {
+    //释放掉所有的北向代理
+    int ret = destroyNorths();
+    if (ret != SUCCESS_X) {
+      Error("destroyNorths failed");
+      return ret;
+    }
 
-				Info("north app stopped success");
-				isStarted = false;
-			}
+    Info("north app stopped success");
+    isStarted = false;
+  }
 
-			return SUCCESS_X;
-		}
+  return SUCCESS_X;
+}
 
-		std::string NorthApp::GetName() {
-			return "north";
-		}
+std::string NorthApp::GetName() { return "north"; }
 
-		std::string NorthApp::GetVersion() {
-			return "0.0.1";
-		}
+std::string NorthApp::GetVersion() { return "0.0.1"; }
 
-		int NorthApp::SubscribeValue(std::shared_ptr<IQueue> &queue) {
-			//队列名north.value.XX，其中XX为自增数字
-			QueueConf conf = cfg_->subscribe.valueQueue;
-			conf.queue = conf.queue + "." + std::to_string(++valueQueueCount_);
+int NorthApp::SubscribeValue(std::shared_ptr<IQueue>& queue) {
+  //队列名north.value.XX，其中XX为自增数字
+  QueueConf conf = cfg_->subscribe.valueQueue;
+  conf.queue = conf.queue + "." + std::to_string(++valueQueueCount_);
 
-			//订阅上游处理器的测点队列
-			int ret = processApp_->Subscribe(&conf, queue);
-			if (ret != SUCCESS_X) {
-				Error("Subscribe queue:{} failed:{}", conf.queue, getErrMsg(ret));
-			}
+  //订阅上游处理器的测点队列
+  int ret = processApp_->Subscribe(&conf, queue);
+  if (ret != SUCCESS_X) {
+    Error("Subscribe queue:{} failed:{}", conf.queue, getErrMsg(ret));
+  }
 
-			return ret;
-		}
+  return ret;
+}
 
-		void NorthApp::UnSubscribeValue(const std::shared_ptr<IQueue> &queue) {
-			//退订上游处理器的测点队列
-			processApp_->UnSubscribe(queue);
-		}
+void NorthApp::UnSubscribeValue(const std::shared_ptr<IQueue>& queue) {
+  //退订上游处理器的测点队列
+  processApp_->UnSubscribe(queue);
+}
 
-		int NorthApp::GetSnapValue(const ResourceIDs* request, PullValueResp* response) {
-			//构造参数
-			int size = request->resource_id_size();
-			std::vector<std::string> ids(size);
-			for (int i = 0; i < size; ++i) {
-				ids[i] = request->resource_id(i);
-			}
+int NorthApp::GetSnapValue(const ResourceIDs* request, PullValueResp* response) {
+  //构造参数
+  int size = request->resource_id_size();
+  std::vector<std::string> ids(size);
+  for (int i = 0; i < size; ++i) {
+    ids[i] = request->resource_id(i);
+  }
 
-			//调用接口
-			std::vector<SpotValue> svs;
-			int ret = GetSnapValue(ids, svs);
-			if (ret != SUCCESS_X) {
-				Error("GetSnapValue failed:{}", getErrMsg(ret));
-				return ret;
-			}
+  //调用接口
+  std::vector<SpotValue> svs;
+  int ret = GetSnapValue(ids, svs);
+  if (ret != SUCCESS_X) {
+    Error("GetSnapValue failed:{}", getErrMsg(ret));
+    return ret;
+  }
 
-			//构造返回结果
-			for (auto & value : svs) {
-				SpotValue_Agent2Proto(value, response->add_spots());
-			}
+  //构造返回结果
+  for (auto& value : svs) {
+    SpotValue_Agent2Proto(value, response->add_spots());
+  }
 
-			return SUCCESS_X;
-		}
+  return SUCCESS_X;
+}
 
-		int NorthApp::GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
-			return collectApp_->PullValue(ids, values);
-		}
+int NorthApp::GetSnapValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values) { return collectApp_->PullValue(ids, values); }
 
-		int NorthApp::GetHistoryValue(const GetHistoryValueReq* request, GetHistoryValueResp* response) {
-			//构造参数
-			int size = request->resource_id_size();
-			std::vector<std::string> ids(size);
-			for (int i = 0; i < size; ++i) {
-				ids[i] = request->resource_id(i);
-			}
+int NorthApp::GetHistoryValue(const GetHistoryValueReq* request, GetHistoryValueResp* response) {
+  //构造参数
+  int size = request->resource_id_size();
+  std::vector<std::string> ids(size);
+  for (int i = 0; i < size; ++i) {
+    ids[i] = request->resource_id(i);
+  }
 
-			//调用接口
-			std::unordered_map<std::string, std::vector<SpotValue>> res2values;
-			int ret = GetHistoryValue(ids, request->begin(), request->end(), res2values);
-			if (ret != SUCCESS_X) {
-				Error("GetHistoryValue failed:{}", getErrMsg(ret));
-				return ret;
-			}
+  //调用接口
+  std::unordered_map<std::string, std::vector<SpotValue>> res2values;
+  int ret = GetHistoryValue(ids, request->begin(), request->end(), res2values);
+  if (ret != SUCCESS_X) {
+    Error("GetHistoryValue failed:{}", getErrMsg(ret));
+    return ret;
+  }
 
-			//构造返回结果
-			auto m = response->mutable_res2values();
-			for (auto & pr : res2values) {
-				PullValueResp res;
-				for (auto & v : pr.second) {
-					internal::pkg::proto::common::SpotValue * spot = res.add_spots();
-					SpotValue_Agent2Proto(v, spot);
-				}
-				(*m)[pr.first] = res;
-			}
-			return SUCCESS_X;
-		}
+  //构造返回结果
+  auto m = response->mutable_res2values();
+  for (auto& pr : res2values) {
+    PullValueResp res;
+    for (auto& v : pr.second) {
+      internal::pkg::proto::common::SpotValue* spot = res.add_spots();
+      SpotValue_Agent2Proto(v, spot);
+    }
+    (*m)[pr.first] = res;
+  }
+  return SUCCESS_X;
+}
 
-		int NorthApp::GetHistoryValue(std::vector<std::string> &ids, uint64_t begin, uint64_t end,
-				std::unordered_map<std::string, std::vector<SpotValue>> &res2values) {
-			if (tsdbApp_) return tsdbApp_->GetHistoryData(ids, begin, end, res2values);
-			return APP_START_ERROR;
-		}
+int NorthApp::GetHistoryValue(std::vector<std::string>& ids, uint64_t begin, uint64_t end,
+                              std::unordered_map<std::string, std::vector<SpotValue>>& res2values) {
+  if (tsdbApp_) return tsdbApp_->GetHistoryData(ids, begin, end, res2values);
+  return APP_START_ERROR;
+}
 
-		int NorthApp::Control(const PostControlReq* request, Empty* response) {
-			//调用接口
-			int ret = Control(request->resource_id(), request->value());
-			if (ret != SUCCESS_X) {
-				Error("Control failed:{}", getErrMsg(ret));
-				return ret;
-			}
+int NorthApp::Control(const PostControlReq* request, Empty* response) {
+  //调用接口
+  int ret = Control(request->resource_id(), request->value());
+  if (ret != SUCCESS_X) {
+    Error("Control failed:{}", getErrMsg(ret));
+    return ret;
+  }
 
-			return SUCCESS_X;
-		}
+  return SUCCESS_X;
+}
 
-		int NorthApp::Control(const std::string &spot_id, const std::string &value) {
-			return collectApp_->Control(spot_id, value);
-		}
+int NorthApp::Control(const std::string& spot_id, const std::string& value) { return collectApp_->Control(spot_id, value); }
 
-		int NorthApp::GetXnorthList(const Empty* request, XnorthConfigList* response) {
-			//获取北向选项数据库所有数据
-			std::unordered_map<std::string, XnorthOption> options;
-			int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(options);
-			if (ret != SUCCESS_X) {
-				Error("GetAllOption failed:{}", getErrMsg(ret));
-				return ret;
-			}
+int NorthApp::GetXnorthList(const Empty* request, XnorthConfigList* response) {
+  //获取北向选项数据库所有数据
+  std::unordered_map<std::string, XnorthOption> options;
+  int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(options);
+  if (ret != SUCCESS_X) {
+    Error("GetAllOption failed:{}", getErrMsg(ret));
+    return ret;
+  }
 
-			//返回结果
-			for (auto & it : options) {
-				XnorthConfig * config = response->add_configs();
-				config->set_id(it.first);
-				config->set_name("-");
-				config->set_template_uri("xbroker/xnorth/xnorth_xbt");
-				config->mutable_payload()->CopyFrom(it.second);
-			}
+  //返回结果
+  for (auto& it : options) {
+    XnorthConfig* config = response->add_configs();
+    config->set_id(it.first);
+    config->set_name("-");
+    config->set_template_uri("xbroker/xnorth/xnorth_xbt");
+    config->mutable_payload()->CopyFrom(it.second);
+  }
 
-			return SUCCESS_X;
-		}
+  return SUCCESS_X;
+}
 
-		int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
-			//根据协议类型找到北向代理配置
-			int ret = 0;
-			NorthorConf * conf = pluginMgr_->GetNorthorConfByProtocolName(request->payload().protocol());
-			if (conf == nullptr) {
-				Error("GetNorthorConfByProtocolName protocol:{} failed:{}",
-						request->payload().protocol(), getErrMsg(ret));
-				return PARAMS_ERROR;
-			}
-            response->New()->CopyFrom(*request);
-            if (response->id() == "") {
-                std::string md5Str = response->payload().id() + response->payload().name() +
-                                     response->payload().target();
-                response->set_id(MD5(md5Str).toStr());
-            }
+int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
+  //根据协议类型找到北向代理配置
+  int ret = 0;
+  NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(request->payload().protocol());
+  if (conf == nullptr) {
+    Error("GetNorthorConfByProtocolName protocol:{} failed:{}", request->payload().protocol(), getErrMsg(ret));
+    return PARAMS_ERROR;
+  }
 
-			//如果北向代理未创建，则创建北向代理并初始化，否则返回创建过的北向代理
-			std::shared_ptr<Northor> northor = findNorthByName(conf->name);
-			if (northor == nullptr) {
-				//创建北向代理
-				northor = std::make_shared<Northor>();
-				ret = pluginMgr_->CreateNorth(conf->name, northor);
-				if (ret != SUCCESS_X) {
-					Error("create northor name:{} failed:{}", conf->name, getErrMsg(ret));
-					return ret;
-				}
-				Info("create northor name:{} success", conf->name);
+  // response->New()->CopyFrom(*request);
+  if (response->id() == "") {
+    std::string md5Str = request->payload().id() + request->payload().name() + request->payload().target();
+    response->set_id(MD5(md5Str).toStr());
+  }
+  response->set_name(request->name());
+  response->set_template_uri(request->template_uri());
 
-				//初始化北向代理
-				ret = initNorth(northor, conf);
-				if (ret != SUCCESS_X) {
-					Error("init northor name:{} failed:{}", conf->name, getErrMsg(ret));
-					return ret;
-				}
-				Info("init northor name:{} success", conf->name);
+  response->mutable_payload()->MergeFrom(request->payload());
 
-				//管理北向代理
-				setNorthByName(conf->name, northor);
-			}
+  //如果北向代理未创建，则创建北向代理并初始化，否则返回创建过的北向代理
+  std::shared_ptr<Northor> northor = findNorthByName(conf->name);
+  if (northor == nullptr) {
+    //创建北向代理
+    northor = std::make_shared<Northor>();
+    ret = pluginMgr_->CreateNorth(conf->name, northor);
+    if (ret != SUCCESS_X) {
+      Error("create northor name:{} failed:{}", conf->name, getErrMsg(ret));
+      return ret;
+    }
+    Info("create northor name:{} success", conf->name);
 
-			//北向代理添加代理选项并自动启动推送
-			ret = northor->UpdateOption(response->payload());
-			if (ret != SUCCESS_X) {
-				Error("update north option id:{} of northor:{} failed:{}",
-                      response->id(), conf->name, getErrMsg(ret));
-				return ret;
-			}
-			Info("update north option id:{} of northor:{} success",
-                 response->id(), conf->name);
+    //初始化北向代理
+    ret = initNorth(northor, conf);
+    if (ret != SUCCESS_X) {
+      Error("init northor name:{} failed:{}", conf->name, getErrMsg(ret));
+      return ret;
+    }
+    Info("init northor name:{} success", conf->name);
 
-			//存储代理选项
-			ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(response->id(), response->payload());
-			if (ret != SUCCESS_X) {
-				Error("update north option id:{} to optionDB failed:{}", response->id(), getErrMsg(ret));
-				return ret;
-			}
-			Info("update north option id:{} to optionDB success", response->id());
+    //管理北向代理
+    setNorthByName(conf->name, northor);
+  }
 
-			//返回结果
-			return SUCCESS_X;
-		}
+  //北向代理添加代理选项并自动启动推送
+  ret = northor->UpdateOption(request->payload());
+  if (ret != SUCCESS_X) {
+    Error("update north option id:{} of northor:{} failed:{}", response->id(), conf->name, getErrMsg(ret));
+    return ret;
+  }
+  Info("update north option id:{} of northor:{} success", response->id(), conf->name);
 
-		int NorthApp::DelXnorth(const XnorthOption* request, Empty* response) {
-			//根据协议类型找到北向代理配置
-			int ret = 0;
-			NorthorConf * conf = pluginMgr_->GetNorthorConfByProtocolName(request->protocol());
-			if (conf == nullptr) {
-				Error("GetNorthorConfByProtocolName protocol:{} failed:{}",
-						request->protocol(), getErrMsg(ret));
-				return PARAMS_ERROR;
-			}
+  //存储代理选项
+  ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(response->id(), response->payload());
+  if (ret != SUCCESS_X) {
+    Error("update north option id:{} to optionDB failed:{}", response->id(), getErrMsg(ret));
+    return ret;
+  }
+  Info("update north option id:{} to optionDB success", response->id());
 
-			std::shared_ptr<Northor> northor = findNorthByName(conf->name);
-			if (northor) {
-				//北向代理删除代理选项并停止推送
-				ret = northor->DeleteOption(*request);
-				if (ret != SUCCESS_X) {
-					Error("delete north option id:{} of northor:{} failed:{}",
-							request->id(), conf->name, getErrMsg(ret));
-					return ret;
-				}
-				Info("delete north option id:{} of northor:{} success",
-						request->id(), conf->name);
+  //返回结果
+  return SUCCESS_X;
+}
 
-				//清理代理选项
-				ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->DeleteOption(request->id());
-				if (ret != SUCCESS_X) {
-					Error("delete north option id:{} from optionDB failed:{}", request->id(), getErrMsg(ret));
-					return ret;
-				}
-				Info("delete north option id:{} from optionDB success", request->id());
-			}
+int NorthApp::DelXnorth(const XnorthOption* request, Empty* response) {
+  //根据协议类型找到北向代理配置
+  int ret = 0;
+  NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(request->protocol());
+  if (conf == nullptr) {
+    Error("GetNorthorConfByProtocolName protocol:{} failed:{}", request->protocol(), getErrMsg(ret));
+    return PARAMS_ERROR;
+  }
 
-			return SUCCESS_X;
-		}
+  std::shared_ptr<Northor> northor = findNorthByName(conf->name);
+  if (northor) {
+    //北向代理删除代理选项并停止推送
+    ret = northor->DeleteOption(*request);
+    if (ret != SUCCESS_X) {
+      Error("delete north option id:{} of northor:{} failed:{}", request->id(), conf->name, getErrMsg(ret));
+      return ret;
+    }
+    Info("delete north option id:{} of northor:{} success", request->id(), conf->name);
 
-		int NorthApp::PostXnorthStatus(const PostXnorthStatusReq* request, Empty* response) {
-			//根据协议类型找到北向代理配置
-			int ret = 0;
-			NorthorConf * conf = pluginMgr_->GetNorthorConfByProtocolName(request->payload().protocol());
-			if (conf == nullptr) {
-				Error("GetNorthorConfByProtocolName protocol:{} failed:{}",
-						request->payload().protocol(), getErrMsg(ret));
-				return PARAMS_ERROR;
-			}
+    //清理代理选项
+    ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->DeleteOption(request->id());
+    if (ret != SUCCESS_X) {
+      Error("delete north option id:{} from optionDB failed:{}", request->id(), getErrMsg(ret));
+      return ret;
+    }
+    Info("delete north option id:{} from optionDB success", request->id());
+  }
 
-			std::shared_ptr<Northor> northor = findNorthByName(conf->name);
-			if (northor) {
-				if (request->enable()) {
-					//启用北向连接
-					ret = northor->StartOption(request->payload());
-					if (ret != SUCCESS_X) {
-						Error("start north option id:{} of northor:{} failed:{}",
-								request->payload().id(), conf->name, getErrMsg(ret));
-						return ret;
-					}
-					Info("start north option id:{} of northor:{} success",
-							request->payload().id(), conf->name);
-				} else {
-					//暂停北向连接
-					ret = northor->StopOption(request->payload());
-					if (ret != SUCCESS_X) {
-						Error("stop north option id:{} of northor:{} failed:{}",
-								request->payload().id(), conf->name, getErrMsg(ret));
-						return ret;
-					}
-					Info("stop north option id:{} of northor:{} success",
-							request->payload().id(), conf->name);
-				}
-			}
+  return SUCCESS_X;
+}
 
-			return SUCCESS_X;
-		}
+int NorthApp::PostXnorthStatus(const PostXnorthStatusReq* request, Empty* response) {
+  //根据协议类型找到北向代理配置
+  int ret = 0;
+  NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(request->payload().protocol());
+  if (conf == nullptr) {
+    Error("GetNorthorConfByProtocolName protocol:{} failed:{}", request->payload().protocol(), getErrMsg(ret));
+    return PARAMS_ERROR;
+  }
 
-		int NorthApp::createNorths() {
-			//获取北向选项数据库所有数据
-			std::unordered_map<std::string, XnorthOption> options;
-			int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(options);
-			if (ret != SUCCESS_X) {
-				Error("GetAllOption failed:{}", getErrMsg(ret));
-				return ret;
-			}
-			Info("get all northor option from optionDB success");
+  std::shared_ptr<Northor> northor = findNorthByName(conf->name);
+  if (northor) {
+    if (request->enable()) {
+      //启用北向连接
+      ret = northor->StartOption(request->payload());
+      if (ret != SUCCESS_X) {
+        Error("start north option id:{} of northor:{} failed:{}", request->payload().id(), conf->name, getErrMsg(ret));
+        return ret;
+      }
+      Info("start north option id:{} of northor:{} success", request->payload().id(), conf->name);
+    } else {
+      //暂停北向连接
+      ret = northor->StopOption(request->payload());
+      if (ret != SUCCESS_X) {
+        Error("stop north option id:{} of northor:{} failed:{}", request->payload().id(), conf->name, getErrMsg(ret));
+        return ret;
+      }
+      Info("stop north option id:{} of northor:{} success", request->payload().id(), conf->name);
+    }
+  }
 
-			//遍历北向代理选项列表
-			std::shared_ptr<Northor> northor;
-			NorthorConf * conf = nullptr;
-			for (auto & it : options) {
-				//根据协议类型找到北向代理配置
-				conf = pluginMgr_->GetNorthorConfByProtocolName(it.second.protocol());
-				if (conf == nullptr) {
-					Error("GetNorthorConfByProtocolName protocol:{} failed:{}",
-							it.second.protocol(), getErrMsg(ret));
-					return PARAMS_ERROR;
-				}
+  return SUCCESS_X;
+}
 
-				//创建北向代理
-				northor = std::make_shared<Northor>();
-				ret = pluginMgr_->CreateNorth(conf->name, northor);
-				if (ret != SUCCESS_X) {
-					Error("create northor name:{} failed:{}", conf->name, getErrMsg(ret));
-					return ret;
-				}
-				Info("create northor name:{} success", conf->name);
+int NorthApp::createNorths() {
+  //获取北向选项数据库所有数据
+  std::unordered_map<std::string, XnorthOption> options;
+  int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(options);
+  if (ret != SUCCESS_X) {
+    Error("GetAllOption failed:{}", getErrMsg(ret));
+    return ret;
+  }
+  Info("get all northor option from optionDB success");
 
-				//初始化北向代理
-				ret = initNorth(northor, conf);
-				if (ret != SUCCESS_X) {
-					Error("init northor name:{} failed:{}", conf->name, getErrMsg(ret));
-					return ret;
-				}
-				Info("init northor name:{} success", conf->name);
+  //遍历北向代理选项列表
+  std::shared_ptr<Northor> northor;
+  NorthorConf* conf = nullptr;
+  for (auto& it : options) {
+    //根据协议类型找到北向代理配置
+    conf = pluginMgr_->GetNorthorConfByProtocolName(it.second.protocol());
+    if (conf == nullptr) {
+      Error("GetNorthorConfByProtocolName protocol:{} failed:{}", it.second.protocol(), getErrMsg(ret));
+      return PARAMS_ERROR;
+    }
 
-				//管理北向代理
-				setNorthByName(conf->name, northor);
+    //创建北向代理
+    northor = std::make_shared<Northor>();
+    ret = pluginMgr_->CreateNorth(conf->name, northor);
+    if (ret != SUCCESS_X) {
+      Error("create northor name:{} failed:{}", conf->name, getErrMsg(ret));
+      return ret;
+    }
+    Info("create northor name:{} success", conf->name);
 
-				//北向代理添加代理选项并自动启动推送
-				ret = northor->UpdateOption(it.second);
-				if (ret != SUCCESS_X) {
-					Error("add north option id:{} of northor:{} failed:{}",
-							it.first, conf->name, getErrMsg(ret));
-					return ret;
-				}
-				Info("add north option id:{} of northor:{} success",
-						it.first, conf->name);
-			}
+    //初始化北向代理
+    ret = initNorth(northor, conf);
+    if (ret != SUCCESS_X) {
+      Error("init northor name:{} failed:{}", conf->name, getErrMsg(ret));
+      return ret;
+    }
+    Info("init northor name:{} success", conf->name);
 
-			return SUCCESS_X;
-		}
+    //管理北向代理
+    setNorthByName(conf->name, northor);
 
-		int NorthApp::destroyNorths() {
-			int ret1 = 0;
-			int ret2 = 0;
-			std::shared_lock<std::shared_mutex> lock(nameToNorthLock_);
-			for (auto & nn : nameToNorth_) {
-				ret2 = nn.second->FreeNorth(); //释放掉北向代理
-				if (ret2 != SUCCESS_X) {
-					ret1 = ret2;
-					Error("free northor:{} failed:{}", nn.first, getErrMsg(ret2));
-				} else {
-					Info("free northor:{} success", nn.first);
-				}
-			}
+    //北向代理添加代理选项并自动启动推送
+    ret = northor->UpdateOption(it.second);
+    if (ret != SUCCESS_X) {
+      Error("add north option id:{} of northor:{} failed:{}", it.first, conf->name, getErrMsg(ret));
+      return ret;
+    }
+    Info("add north option id:{} of northor:{} success", it.first, conf->name);
+  }
 
-			return ret1;
-		}
+  return SUCCESS_X;
+}
 
-		int NorthApp::initNorth(const std::shared_ptr<Northor> &northor, const NorthorConf * conf) {
-			//创建数据中转站并初始化
-			INorthPlatform * pl;
-			if (conf->path == "local") {
-				NorthDataTransitLocal * dt = NorthDataTransitLocal::Instance();
-				dt->Init(this, &(cfg_->datatransit));
-				pl = dt;
+int NorthApp::destroyNorths() {
+  int ret1 = 0;
+  int ret2 = 0;
+  std::shared_lock<std::shared_mutex> lock(nameToNorthLock_);
+  for (auto& nn : nameToNorth_) {
+    ret2 = nn.second->FreeNorth();  //释放掉北向代理
+    if (ret2 != SUCCESS_X) {
+      ret1 = ret2;
+      Error("free northor:{} failed:{}", nn.first, getErrMsg(ret2));
+    } else {
+      Info("free northor:{} success", nn.first);
+    }
+  }
+
+  return ret1;
+}
+
+int NorthApp::initNorth(const std::shared_ptr<Northor>& northor, const NorthorConf* conf) {
+  //创建数据中转站并初始化
+  INorthPlatform* pl;
+  if (conf->path == "local") {
+    NorthDataTransitLocal* dt = NorthDataTransitLocal::Instance();
+    dt->Init(this, &(cfg_->datatransit));
+    pl = dt;
 #ifdef GRPC
-			} else if (conf->path == "remote") {
-				NorthDataTransitRemote * dt = NorthDataTransitRemote::Instance();
-				dt->Init(this, &(cfg_->datatransit));
-				pl = dt;
+  } else if (conf->path == "remote") {
+    NorthDataTransitRemote* dt = NorthDataTransitRemote::Instance();
+    dt->Init(this, &(cfg_->datatransit));
+    pl = dt;
 #endif
-			} else {
-				Error("create path:{} datatransit failed:path is not local or remote", conf->path);
-				return PARAMS_ERROR;
-			}
+  } else {
+    Error("create path:{} datatransit failed:path is not local or remote", conf->path);
+    return PARAMS_ERROR;
+  }
 
-			//初始化北向代理
-			int ret = northor->InitNorth(pl);
-			if (ret != SUCCESS_X) {
-				Error("InitNorth northName:{} failed:{}", conf->name, getErrMsg(ret));
-			} else {
-				Info("InitNorth northName:{} success", conf->name);
-			}
-			return ret;
-		}
+  //初始化北向代理
+  int ret = northor->InitNorth(pl);
+  if (ret != SUCCESS_X) {
+    Error("InitNorth northName:{} failed:{}", conf->name, getErrMsg(ret));
+  } else {
+    Info("InitNorth northName:{} success", conf->name);
+  }
+  return ret;
+}
 
-		std::shared_ptr<Northor> NorthApp::findNorthByName(const std::string &northName) {
-			std::shared_lock<std::shared_mutex> lock(nameToNorthLock_);
-			auto nn = nameToNorth_.find(northName);
-			if (nn != nameToNorth_.end()) {
-				return nn->second;
-			}
-			return nullptr;
-		}
+std::shared_ptr<Northor> NorthApp::findNorthByName(const std::string& northName) {
+  std::shared_lock<std::shared_mutex> lock(nameToNorthLock_);
+  auto nn = nameToNorth_.find(northName);
+  if (nn != nameToNorth_.end()) {
+    return nn->second;
+  }
+  return nullptr;
+}
 
-		void NorthApp::setNorthByName(const std::string &northName, const std::shared_ptr<Northor> &northor) {
-			nameToNorthLock_.lock();
-			nameToNorth_[northName] = northor;
-			nameToNorthLock_.unlock();
-		}
+void NorthApp::setNorthByName(const std::string& northName, const std::shared_ptr<Northor>& northor) {
+  nameToNorthLock_.lock();
+  nameToNorth_[northName] = northor;
+  nameToNorthLock_.unlock();
+}
 
-		IApp * CreateApp() {
-			return NorthApp::GetInstance();
-		}
+IApp* CreateApp() { return NorthApp::GetInstance(); }
 
-	} //namespace xboard
-} //namespace xbrother
+}  // namespace xboard
+}  // namespace xbrother
