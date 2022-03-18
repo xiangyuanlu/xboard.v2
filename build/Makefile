@@ -64,6 +64,7 @@ PLATFORMS = $(MAINPATH)/internal/appmgr/libappmgr.so \
 			$(MAINPATH)/pkg/util/net/url/liburl_pkg.so \
 			$(MAINPATH)/pkg/util/os/libos_pkg.so \
 			$(MAINPATH)/pkg/util/strings/libstrings_pkg.so \
+			$(MAINPATH)/pkg/util/md5/libmd5_pkg.so \
 			$(MAINPATH)/pkg/util/time/libtime_pkg.so
 
 ifeq ($(ENABLEGRPC), enable)
