@@ -18,15 +18,13 @@ std::pair<int, std::string> Board::AddTransFunc(const std::string& funcTxtIn) {
   if (funcTxtIn.empty()) return {-1, ""};
 
   std::string_view funcView = absl::StripLeadingAsciiWhitespace(funcTxtIn);
-  std::string funcTxt = absl::StrReplaceAll(
-      funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
+  std::string funcTxt = absl::StrReplaceAll(funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
   if (absl::StartsWithIgnoreCase(funcTxt, "lua:")) {
     if (calcLua == nullptr) {
       calcLua = drivers::foundation::cal::CreateEngine("lua");
     }
 
-    std::vector<std::string_view> luaExpr =
-        absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
+    std::vector<std::string_view> luaExpr = absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
 
     if (luaExpr.size() == 1) {
       std::string luaTxt = std::string(luaExpr[0]);
@@ -60,28 +58,21 @@ std::string Board::StartTrace(const std::string& param) {
   int duration;
   std::vector<int> commands;
   std::string cmdParam;
+
   try {
-    nlohmann::json js = nlohmann::json::parse(param);
-
-    ip = js["ip"];
-    std::string str_port = js["port"];
-    std::string str_duration = js["duration"];
-
-    bool plegal = absl::SimpleAtoi(str_port, &port);
-    bool dlegal = absl::SimpleAtoi(str_duration, &duration);
-    if (!plegal || !dlegal) {
-      nlohmann::json jsErr;
-      jsErr["error_code"] = "99";
-      jsErr["error_msg"] = "param invalid";
-      return jsErr.dump();
-    }
+    std::map<std::string, std::string> paramResult = absl::StrSplit(param, absl::ByAnyChar(";="));
+    ip = paramResult["ip"];
+    absl::SimpleAtoi(paramResult["port"], &port);
+    absl::SimpleAtoi(paramResult["duration"], &duration);
     if (duration > 7 * 24) {
       duration = 7 * 24;
     }
-    cmdParam = js["commands"].get<std::string>();
+    cmdParam = paramResult["commands"];
     std::vector<std::string> cmdList = absl::StrSplit(cmdParam, absl::ByChar(','), absl::SkipEmpty());
-    for (auto& cmd : cmdList) {
-      commands.push_back(std::stoi(cmd));
+    for (const auto& cmd : cmdList) {
+      int cmdInt = 0;
+      absl::SimpleAtoi(cmd, &cmdInt);
+      commands.push_back(cmdInt);
     }
   } catch (...) {
     nlohmann::json jsErr;

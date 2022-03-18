@@ -1059,7 +1059,7 @@ void ApiApp::PostXnorth(const handy::HttpConnPtr &conn) {
   //成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
-  sendOK(conn, json);
+  sendOK2(conn, json);
 }
 
 void ApiApp::GetStrategyList(const handy::HttpConnPtr &conn) {
@@ -1111,14 +1111,14 @@ void ApiApp::GetStrategyList(const handy::HttpConnPtr &conn) {
     response.mutable_strategy(i)->set_id(start_index++);
   }
   PageInfo *page = response.mutable_page();
-  page->set_number(number);
-  page->set_size(size);
+  page->set_number(std::to_string(number));
+  page->set_size(std::to_string(size));
   page->set_total(total);
 
   //成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
-  sendOK(conn, json);
+  sendOK4(conn, json);
 }
 
 void ApiApp::GetStrategyContent(const handy::HttpConnPtr &conn) {
@@ -1458,7 +1458,7 @@ void ApiApp::sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data
 void ApiApp::sendOK2(const handy::HttpConnPtr &conn, const std::string &resp_data) {
   try {
     //避免不必要的内存复制
-    conn.getResponse().body = "{\"error_code\":0,\"error_msg\":\"success\"," + resp_data.substr(1, resp_data.size() - 2) + "}";
+    conn.getResponse().body = "{\"error_code\":\"00\",\"error_msg\":\"success\"," + resp_data.substr(1, resp_data.size() - 2) + "}";
     conn.sendResponse();
   } catch (...) {
     Error("api send response err:{}", conn.getRequest().uri);
@@ -1478,7 +1478,7 @@ void ApiApp::sendOK3(const handy::HttpConnPtr &conn, const std::string &resp_dat
 void ApiApp::sendOK4(const handy::HttpConnPtr &conn, const std::string &resp_data) {
   try {
     //避免不必要的内存复制
-    conn.getResponse().body = "{\"error_code\":0,\"error_msg\":\"success\",\"data\":" + resp_data + "}";
+    conn.getResponse().body = "{\"error_code\":\"00\",\"error_msg\":\"success\",\"data\":" + resp_data + "}";
     conn.sendResponse();
   } catch (...) {
     Error("api send response err:{}", conn.getRequest().uri);
