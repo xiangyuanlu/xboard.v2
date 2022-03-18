@@ -7,7 +7,7 @@
 
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
-#include "pkg/util/md5.h"
+#include "pkg/util/md5/md5.h"
 
 #include "internal/pkg/env/env.h"
 #include "configs/config_json.h"
