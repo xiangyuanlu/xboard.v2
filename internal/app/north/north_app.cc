@@ -7,6 +7,7 @@
 
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
+#include "pkg/util/md5.h"
 
 #include "internal/pkg/env/env.h"
 #include "configs/config_json.h"
@@ -275,6 +276,12 @@ namespace xbrother {
 						request->payload().protocol(), getErrMsg(ret));
 				return PARAMS_ERROR;
 			}
+            response->New()->CopyFrom(*request);
+            if (response->id() == "") {
+                std::string md5Str = response->payload().id() + response->payload().name() +
+                                     response->payload().target();
+                response->set_id(MD5(md5Str).toStr());
+            }
 
 			//如果北向代理未创建，则创建北向代理并初始化，否则返回创建过的北向代理
 			std::shared_ptr<Northor> northor = findNorthByName(conf->name);
@@ -301,25 +308,24 @@ namespace xbrother {
 			}
 
 			//北向代理添加代理选项并自动启动推送
-			ret = northor->UpdateOption(request->payload());
+			ret = northor->UpdateOption(response->payload());
 			if (ret != SUCCESS_X) {
 				Error("update north option id:{} of northor:{} failed:{}",
-						request->id(), conf->name, getErrMsg(ret));
+                      response->id(), conf->name, getErrMsg(ret));
 				return ret;
 			}
 			Info("update north option id:{} of northor:{} success",
-					request->id(), conf->name);
+                 response->id(), conf->name);
 
 			//存储代理选项
-			ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(request->id(), request->payload());
+			ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(response->id(), response->payload());
 			if (ret != SUCCESS_X) {
-				Error("update north option id:{} to optionDB failed:{}", request->id(), getErrMsg(ret));
+				Error("update north option id:{} to optionDB failed:{}", response->id(), getErrMsg(ret));
 				return ret;
 			}
-			Info("update north option id:{} to optionDB success", request->id());
+			Info("update north option id:{} to optionDB success", response->id());
 
 			//返回结果
-			response->New()->CopyFrom(*request);
 			return SUCCESS_X;
 		}
 

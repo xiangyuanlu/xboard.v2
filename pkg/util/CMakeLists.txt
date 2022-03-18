@@ -10,6 +10,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "os/dir.cc"
 "strings/x_split.cc"
 "time/x_format.cpp"
+"md5/md5.cpp"
 )
 
 target_include_directories(${TARGET_NAME} PUBLIC 
