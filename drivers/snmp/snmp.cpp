@@ -41,10 +41,8 @@ SNMP_EXPORT int FreeDrv() {
 
 /*************************************************************************/
 SNMP_EXPORT int AddBoard(const BoardInfo &boardInfo) {
+  Infof("Add board:%s", boardInfo.resource_id.c_str());
   BoardManager::Instance().AddBoard(boardInfo);
-  auto board = BoardManager::Instance().GetBoard(boardInfo.resource_id);
-
-  AgentManager::Instance().AddBoard(board);
 
   return 0;
 }
@@ -58,7 +56,6 @@ SNMP_EXPORT int UpdateBoard(const BoardInfo &board_info) {
 
 SNMP_EXPORT int DeleteBoard(const std::string &board_id) {
   BoardManager::Instance().DeleteBoard(board_id);
-  AgentManager::Instance().DeleteBoard(board_id);
   return 0;
 }
 
