@@ -1,6 +1,7 @@
 
 #include <spot_value_manager.h>
 
+#include <cstring>
 SpotValueManager::SpotValueManager() {}
 
 SpotValueManager::~SpotValueManager() {}
@@ -21,11 +22,15 @@ int SpotValueManager::AddValue(const SpotValue& boardVal, const std::vector<Spot
 }
 
 int SpotValueManager::AddSpotChangedHandler(SpotChangedHandler handler) { spotChangedHandler_ = handler; }
-int SpotValueManager::RemoveValue(const std::vector<std::string>& ids) {
+int SpotValueManager::RemoveValue(const std::string& resourceId) {
   std::unique_lock<std::shared_mutex> lock(mtxValMap);
 
-  for (auto& id : ids) {
-    spotValMap.erase(id);
+  for (auto it = spotValMap.begin(); it != spotValMap.end();) {
+    if (std::strncmp(it->first.c_str(), resourceId.c_str(), resourceId.size()) == 0) {
+      it = spotValMap.erase(it);
+    } else {
+      ++it;
+    }
   }
   return 0;
 }

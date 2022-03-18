@@ -13,19 +13,19 @@
 
 using SpotChangedHandler = std::function<void(const SpotValue& brd, const std::vector<SpotValue>& spots)>;
 class SpotValueManager {
-  public:
+ public:
   int AddValue(const SpotValue& boardVal, const std::vector<SpotValue>& valList);
   int AddSpotChangedHandler(SpotChangedHandler handler);
-  int RemoveValue(const std::vector<std::string>& ids);
+  int RemoveValue(const std::string& resourceId);
 
   int GetValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values);
 
-  private:
+ private:
   SpotChangedHandler spotChangedHandler_;
   std::shared_mutex mtxValMap;
   std::unordered_map<std::string, SpotValue> spotValMap;
 
-  private:
+ private:
   SpotValueManager();
 
   ~SpotValueManager();
@@ -34,7 +34,7 @@ class SpotValueManager {
 
   SpotValueManager& operator=(const SpotValueManager&) = delete;
 
-  public:
+ public:
   static SpotValueManager& Instance() {
     static SpotValueManager mgr;
     return mgr;
