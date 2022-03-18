@@ -17,6 +17,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/command_log.cpp"
 "src/spot_value_manager.cpp"
 "src/package_capture.cpp"
+"src/template_manager.cpp"
 )
 
 add_subdirectory(src/calc)

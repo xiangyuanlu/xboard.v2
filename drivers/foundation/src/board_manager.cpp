@@ -3,7 +3,7 @@
 #include "agent_manager.h"
 #include "board_builder.h"
 #include "spot_value_manager.h"
-
+#include "template_manager.h"
 using namespace std;
 
 BoardManager::BoardManager() {}
@@ -60,7 +60,7 @@ int BoardManager::UpdateTemplate(const std::string &boardType) {
       }
     }
   }
-
+  TemplateManager::Instance().RemoveTemmplate(boardType);
   for (auto &info : brdInfos) {
     UpdateBoard(*info);
   }
