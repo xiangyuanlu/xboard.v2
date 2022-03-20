@@ -62,6 +62,8 @@ class MqttClient {
   void Run();
   //监控
   void Monitor();
+  //是否需要睡眠
+  void SleepCheck();
 
   public:
   //推送
@@ -103,6 +105,10 @@ class MqttClient {
   void LoadBreakCache();
   //清除周期传送内存
   void ClearTimTimingPushMap();
+  //测点队列是否满了 备用
+  bool QueueSpotValueIsFull();
+  //设置锁 备用
+  void SetSpotValueMutex(bool lock);
 
   public:
   //获取成员变量函数
@@ -177,6 +183,8 @@ class MqttClient {
   std::mutex m_muRespTopic;
   //其他锁
   std::mutex m_muOther;
+  //测点缓存是否满足锁
+  std::mutex m_muSpotvalueIsfull;
   //所有测点信息长度
   int m_allResourceSize;
   //本地ip
@@ -185,8 +193,8 @@ class MqttClient {
   std::chrono::time_point<std::chrono::steady_clock> m_lastSpotValueProcTime;
   //定时推送功能：当前命令中的点上次被推送时的时间和状态
   unordered_map<string, std::pair<uint64, int>> m_mapTimingpush;
-  //注册未响应检测
-  int m_checkRegTime;
+  //测点缓存是否已经满了
+  bool m_queueSpotValueIsFull;
 };
 
 }  // namespace xboard

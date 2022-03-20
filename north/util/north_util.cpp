@@ -67,6 +67,29 @@ std::string NorthUtil::EncodeByProtobuf(const SpotValue& boardInfo, const std::v
   return std::move(vb.SerializeAsString());
 }
 
+std::string NorthUtil::EncodeByProtobuf(std::shared_ptr<SpotValue> boardInfo, std::shared_ptr<std::vector<SpotValue>> spotValue) {
+  ValpkgBundle vb;
+  auto header = vb.add_valpkgs();
+  header->set_resource_id(boardInfo->resource_id.c_str());
+  header->set_timestamp(boardInfo->timestamp);
+  header->set_status(boardInfo->status);
+  header->set_value(boardInfo->value.c_str());
+
+  for (auto& m : (*spotValue)) {
+    auto body = vb.add_valpkgs();
+    body->set_resource_id(m.resource_id.c_str());
+    body->set_timestamp(m.timestamp);
+    body->set_status(m.status);
+    body->set_value(m.value.c_str());
+  }
+
+  // boardInfo.reset();
+  // spotValue.reset();
+  // Debug("{} protobuf data:%s", __FUNCTION__, vb.DebugString());
+  // std::cout << "EncodeByProtobuf:" << vb.DebugString() << std::endl;
+  return vb.SerializeAsString();
+}
+
 std::string NorthUtil::EncodeByProtobuf(SpotValue* boardInfo, std::vector<SpotValue>* spotValue) {
   ValpkgBundle vb;
   auto header = vb.add_valpkgs();
@@ -82,9 +105,7 @@ std::string NorthUtil::EncodeByProtobuf(SpotValue* boardInfo, std::vector<SpotVa
     body->set_status(m.status);
     body->set_value(m.value.c_str());
   }
-  Debug("{} protobuf data:%s", __FUNCTION__, vb.DebugString());
-  // std::cout << "EncodeByProtobuf:" << vb.DebugString() << std::endl;
-  return std::move(vb.SerializeAsString());
+  return vb.SerializeAsString();
 }
 
 std::string NorthUtil::EncodeResourceByProtobuf() {

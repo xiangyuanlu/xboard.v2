@@ -170,26 +170,31 @@ void MqttCenter::StopThreads() {
 }
 
 std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& option) {
+  if (option.guid() == "") {
+    Error("TransterOption error, guid is empty");
+    return nullptr;
+  }
+
+  std::shared_ptr<TNorthOption> mqttOption = std::make_shared<TNorthOption>();
   std::vector<std::string> ipVec;
   util::SplitString(option.target(), ":", ipVec);
   if (ipVec.size() >= 2) {
-    std::shared_ptr<TNorthOption> mqttOption = std::make_shared<TNorthOption>();
     mqttOption->sIp = ipVec[0];
-    mqttOption->sGuid = option.guid();
-    mqttOption->sName = option.name();
     mqttOption->port = std::atoi(ipVec[1].c_str());
-    mqttOption->needBreakCache = option.breakpoint();
-    mqttOption->needTimingPush = option.timingpush();
-    mqttOption->dMaxCache = option.continuetime();      //单位天
-    mqttOption->iPushInterval = option.pushinterval();  //单位分钟
-    std::cout << "option desc:" << mqttOption->ToString() << std::endl;
-    Info("clientOption:{}", mqttOption->ToString());
-    return mqttOption;
   } else {
-    Error("{} error ip:{}", __FUNCTION__, option.target());
-    std::cout << "//Error ip:" << option.target() << std::endl;
+    mqttOption->sIp = ipVec[0];
+    mqttOption->port = 6700;
+    Warn("{} error ip:{}, use default port 6700", __FUNCTION__, option.target());
   }
-  return nullptr;
+  mqttOption->sGuid = option.guid();
+  mqttOption->sName = option.name();
+  mqttOption->needBreakCache = option.breakpoint();
+  mqttOption->needTimingPush = option.timingpush();
+  mqttOption->dMaxCache = option.continuetime();      //单位天
+  mqttOption->iPushInterval = option.pushinterval();  //单位分钟
+  std::cout << "option desc:" << mqttOption->ToString() << std::endl;
+  Info("clientOption:{}", mqttOption->ToString());
+  return mqttOption;
 }
 
 void MqttCenter::RevcResource() {
@@ -201,9 +206,9 @@ void MqttCenter::RevcResource() {
     return;
   }
   Info("{} running", __FUNCTION__);
-  std::string buf = "";
-  int size = 0;
   while (m_runResource) {
+    std::string buf = "";
+    int size = 0;
     int rc = m_xwebShm->Pop(buf, size);
     if (rc < 0) {
       Error("{} pop fail", __FUNCTION__);
@@ -221,6 +226,13 @@ void MqttCenter::RevcResource() {
       Error("RevcResource data size error");
       std::cout << "=========data size Error" << std::endl;
       continue;
+    }
+
+    if (buf == "") {
+      std::this_thread::sleep_for(std::chrono::milliseconds(20));
+      std::cout << "==========================================no resource" << std::endl;
+    } else {
+      std::cout << "have resource to handle" << std::endl;
     }
 
     string token;
@@ -246,10 +258,13 @@ void MqttCenter::RecvSpotValue() {
   std::cout << "MqttCenter::RecvSpotValue begin" << std::endl;
   Info("{} running", __FUNCTION__);
   bool hasValue = false;
+  int recvCount = 0;
+  int listsize = 0;
 #ifdef PUSHDIRECT
-  uintptr_t bvPtr;
-  uintptr_t svsPtr;
-  std::string protobufData;
+  // uintptr_t bvPtr;
+  // uintptr_t svsPtr;
+  // std::string protobufData;
+  std::shared_ptr<SpotValueWrapper> wrapper;
 #else
   int size = 0;
   std::string data;
@@ -260,24 +275,18 @@ void MqttCenter::RecvSpotValue() {
 
   while (m_runSpotValue) {
 #ifdef PUSHDIRECT
-    m_muResource.lock();
-    if (m_valueQueue->Size() >= 2 && m_valueQueue->Size() % 2 == 0) {
-      m_valueQueue->Pop(bvPtr);
-      m_valueQueue->Pop(svsPtr);
-      hasValue = true;
-    } else {
-      bvPtr = svsPtr = 0;
-    }
-    m_muResource.unlock();
-    SpotValue* boardInfo = (SpotValue*)bvPtr;
-    std::vector<SpotValue>* spotValues = (std::vector<SpotValue>*)svsPtr;
+    // m_muResource.lock();
+    hasValue = m_valueQueue->Pop(wrapper);
+    listsize = m_valueQueue->Size();
+    // m_muResource.unlock();
     // std::cout << "======hasValue1:" << hasValue << std::endl;
 #else
     std::cout << "======hasValue2:" << hasValue << std::endl;
-    // hasValue = m_valueQueue->Pop(data);
+    hasValue = m_valueQueue->Pop(data);
 #endif
 
     if (hasValue) {
+      recvCount++;
 #ifndef PUSHDIRECT
       //解包队列数据，如果失败丢弃数据
       if (!request.ParseFromString(data)) {
@@ -297,26 +306,26 @@ void MqttCenter::RecvSpotValue() {
 #endif
 
 #ifdef PUSHDIRECT
-      if ((boardInfo != nullptr) && (spotValues != nullptr)) {
-        PushValue(boardInfo, spotValues);
-      } else {
-        std::cout << "================error boardInfo or spotValues" << std::endl;
+      if (recvCount % 50 == 0) {
+        std::cout << "============================list size:" << listsize << std::endl;
       }
+
+      PushValue(wrapper->boardinfo, wrapper->spotvalues);
 #else
       PushValue(boardInfo, spotValues);
 #endif
     }
 
 #ifdef PUSHDIRECT
-    if (boardInfo) delete boardInfo;
-    if (spotValues) delete spotValues;
+    // if (boardInfo) delete boardInfo;
+    // if (spotValues) delete spotValues;
 #endif
 
     if (!hasValue) {
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
       std::cout << "===============no value" << std::endl;
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds(2000));
+    // std::this_thread::sleep_for(std::chrono::milliseconds(2000));
   }
   //退订
   m_pl->UnSubscribeValue(m_valueQueue);
@@ -339,6 +348,17 @@ void MqttCenter::PushResource(const std::string& resource, const std::string& gu
 
 void MqttCenter::PushValue(SpotValue* header, std::vector<SpotValue>* body) {
   std::cout << "PushValue1 body size:" << body->size() << " resource_id:" << header->resource_id << std::endl;
+  std::string data = NorthUtil::EncodeByProtobuf(header, body);
+  // std::string data = "123";
+  for (auto client : m_clientMgr->GetAllClient()) {
+    if (body->size() > 0) {
+      client.second->PushValue(data, header->resource_id, (*body)[0].status, (*body)[0].timestamp);
+    }
+  }
+}
+
+void MqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
+  std::cout << "shared_ptr PushValue2 body size:" << body->size() << " resource_id:" << header->resource_id << std::endl;
   std::string data = NorthUtil::EncodeByProtobuf(header, body);
   for (auto client : m_clientMgr->GetAllClient()) {
     if (body->size() > 0) {
