@@ -14,19 +14,16 @@ int MqttCenter::InitNorth(INorthPlatform* pl) {
   Info("{} begin", __FUNCTION__);
   m_pl = pl;
 
-  do {
-    if (!InitShm()) {
-      return NORTH_CREATE_ERROR;
-    }
+  if (!InitShm()) {
+    return NORTH_CREATE_ERROR;
+  }
 
-    if (!InitSubSpotValue()) {
-      return NORTH_CREATE_ERROR;
-    }
-
-  } while (0);
+  if (!InitSubSpotValue()) {
+    return NORTH_CREATE_ERROR;
+  }
 
   StartThreads();
-  return 0;
+  return SUCCESS_X;
 }
 
 int MqttCenter::FreeNorth() {

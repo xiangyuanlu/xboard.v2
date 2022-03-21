@@ -12,159 +12,123 @@ namespace xbrother {
 namespace xboard {
 void msleep(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
 
-// push data from xboard to datalist
-bool NatsClient::push(const std::string &pubData) {
-  if ((natsConnection_Status(conn_) == NATS_CONN_STATUS_CONNECTED) || natsConnection_IsDraining(conn_)) {
-    if (natsConnection_Publish(conn_, m_subject.c_str(), pubData.c_str(), pubData.size()) == 0) {
-      ++m_pubCount;
-      if (m_pubCount % 50 == 0) {
-        std::cout << "natsConnection_Publish, m_subject:" << m_subject << " pubCount:" << m_pubCount << std::endl;
-      }
-      return true;
-    } else {
-      std::cout << "natsConnection_Publish failed" << std::endl;
-    }
-  }
-  std::cout<<"connect error"<<std::endl;
-  return false;
+// new begin
+NatsClient::NatsClient(std::shared_ptr<TNorthOption> option) : m_option(option), m_natsOpt(nullptr) {
+  m_run = false;
+  m_url = m_option->sIp + ":" + std::to_string(m_option->port);
+  m_subject = "";  // topic写死
 }
 
-bool NatsClient::init(const std::string &url, const std::string &subject) {
-  try {
-    m_url = url;
-    m_subject = subject;
-    // Infof("%s init nats(url:%s subject:%s)", __FUNCTION__, url, subject);
-    return initNats();
-  } catch (std::exception &e) {
-    // Errorf("init nats fail message:%s", e.what());
-  }
-  return false;
-}
-
-bool NatsClient::conn() {
-  // Infof("nats conn start %s", m_url);
-
-  std::cout << "NatsClient::conn()" << std::endl;
-  natsOptions *opts = nullptr;
+bool NatsClient::Init() {
+  std::cout << "NatsClient::Init" << std::endl;
   natsStatus s = NATS_OK;
 
-  s = natsOptions_Create(&opts);
+  s = natsOptions_Create(&m_natsOpt);
   if (s == NATS_OK) {
-    // Infof("%s nats create options OK", __FUNCTION__);
-    s == natsOptions_SetPingInterval(opts, 20000);  //设置心跳间隔为2s
+    s == natsOptions_SetPingInterval(m_natsOpt, 20000);  //设置心跳间隔为2s
   } else {
-    // Errorf("%s nats create options FAIL", __FUNCTION__);
-    return false;
-  }
-
-  std::cout << "NatsClient::conn()-1" << std::endl;
-
-  if (s == NATS_OK) {
-    // Infof("%s nats set ping interval OK", __FUNCTION__);
-    s == natsOptions_SetMaxPingsOut(opts, 5);  //设置心跳失败重试次数为5次
-  } else {
-    // Errorf("%s nats set ping interval FAIL", __FUNCTION__);
     return false;
   }
 
   if (s == NATS_OK) {
-    // Infof("%s nats set max ping out OK", __FUNCTION__);
-    s == natsOptions_SetMaxReconnect(opts, -1);  //设置重连次数为无限次
+    s == natsOptions_SetMaxPingsOut(m_natsOpt, 5);  //设置心跳失败重试次数为5次
   } else {
-    // Errorf("%s nats set max ping out FAIL", __FUNCTION__);
     return false;
   }
 
   if (s == NATS_OK) {
-    // Infof("%s nats set max reconnect OK", __FUNCTION__);
-    s == natsOptions_SetRetryOnFailedConnect(opts, true, nullptr, nullptr);  //设置初始连接失败后依旧继续尝试连接
+    s == natsOptions_SetMaxReconnect(m_natsOpt, -1);  //设置重连次数为无限次
   } else {
-    // Errorf("%s nats set max reconnect FAIL", __FUNCTION__);
     return false;
   }
 
   if (s == NATS_OK) {
-    // Infof("%s nats SetRetryOnFailedConnect OK", __FUNCTION__);
-    s == natsOptions_SetURL(opts, m_url.c_str());  //设置server URL
+    s == natsOptions_SetRetryOnFailedConnect(m_natsOpt, true, nullptr, nullptr);  //设置初始连接失败后依旧继续尝试连接
   } else {
-    // Errorf("%s nats SetRetryOnFailedConnect FAIL", __FUNCTION__);
     return false;
   }
 
-  std::cout << "NatsClient::conn()-2" << std::endl;
   if (s == NATS_OK) {
-    // Infof("%s nats SetURL OK", __FUNCTION__);
-    s == natsConnection_Connect(&conn_, opts);  //建立连接
+    s == natsOptions_SetURL(m_natsOpt, m_url.c_str());  //设置server URL
   } else {
-    // Errorf("%s nats SetURL FAIL", __FUNCTION__);
-    return false;
-  }
-
-  std::cout << "NatsClient::conn()-3" << std::endl;
-  if (s == NATS_OK) {
-    // Infof("%s nats Connect OK", __FUNCTION__);
-    std::cout << "NatsClient::conn()-4" << std::endl;
-    return true;
-  } else {
-    // Errorf("%s nats Connect FAIL", __FUNCTION__);
-    std::cout << "NatsClient::conn()-5" << std::endl;
-    return false;
-  }
-
-  std::cout << "NatsClient::conn()-6" << std::endl;
-}
-
-void NatsClient::disconnect() {
-  // Errorf("disconnect start");
-  lock_guard<mutex> lock(mutex_);
-  natsConnection_Destroy(conn_);
-
-  nats_Close();
-  // Errorf("disconnect end");
-}
-
-bool NatsClient::initNats() {
-  // Infof("initNats begin");
-  // m_Run = true;
-
-  if (!conn()) {
-    // Errorf("%s nats connect FAIL!", __FUNCTION__);
     return false;
   }
   return true;
-  /*   //数据推送线程
-    auto process = [&]() {
-      while (m_Run) {
-        while (m_dataList.size() > 0) {
-          processData();
-        }
-        msleep(10);
-      }
-    };
-    std::cout << "NatsClient::initNats() 1" << std::endl;
-    std::thread thp(process);
-    thp.detach(); */
 }
 
-void NatsClient::processData() {
+bool NatsClient::Connect() {
+  std::cout << "Connect" << std::endl;
+  natsStatus status = natsConnection_Connect(&m_natsConnect, m_natsOpt);
+  if (status != NATS_OK) {
+    return false;
+  }
+  return true;
+}
+
+bool NatsClient::DisConnect() {
+  std::cout << "NatsClient::DisConnect" << std::endl;
+  lock_guard<mutex> lock(m_mutex);
+  natsConnection_Destroy(m_natsConnect);
+  nats_Close();
+}
+
+void NatsClient::Start() {
+  std::cout << "MqttClient::Start" << std::endl;
+  // Info("{}", __FUNCTION__);
+  if (!m_run) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_run = true;
+    //运行
+    m_threadRun = thread(&NatsClient::Run, this);
+    m_threadRun.detach();
+  }
+}
+
+void NatsClient::Stop() {
+  std::cout << "NatsClient::Stop" << std::endl;
+  std::lock_guard<std::mutex> lock(m_mutex);
+  if (!m_run) {
+    m_run = false;
+    DisConnect();
+  }
+}
+
+void NatsClient::Run() {
+  while (m_run) {
+    ProccessSpotValue();
+    msleep(10);
+  }
+}
+
+void NatsClient::PushValue(const std::string &spotvalue, const std::string &resource_id, int status, int time) {
+  if ((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) || natsConnection_IsDraining(m_natsConnect)) {
+    lock_guard<std::mutex> lock(m_mutex);
+    m_dataList.emplace_back(spotvalue);
+  } else {
+    std::cout << "natsConnection_Status or  natsConnection_IsDraining error" << std::endl;
+  }
+}
+
+void NatsClient::ProccessSpotValue() {
   // std::cout<<"---------------processData"<<std::endl;
-  if (!((natsConnection_Status(conn_) == NATS_CONN_STATUS_CONNECTED) || natsConnection_IsDraining(conn_))) {
+  if (!((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) || natsConnection_IsDraining(m_natsConnect))) {
     if (m_dataList.size() > 100) {
       // Errorf("nats not connect, data list > 100, clear it");
+      std::cout << "data list > 100" << std::endl;
       m_dataList.clear();
     }
     return;
   }
   string data = "";
   {
-    lock_guard<recursive_mutex> lock(lock_);
+    lock_guard<std::mutex> lock(m_mutex);
     data = m_dataList.front();
     m_dataList.pop_front();
   }
   try {
-    lock_guard<mutex> lock(mutex_);
+    lock_guard<std::mutex> lock(m_mutex);
     int dataLen = data.size();
-    auto retStatus = natsConnection_Publish(conn_, m_subject.c_str(), data.c_str(), dataLen);
+    auto retStatus = natsConnection_Publish(m_natsConnect, m_subject.c_str(), data.c_str(), dataLen);
     ++m_pubCount;
     if (m_pubCount % 50 == 0) {
       std::cout << "natsConnection_Publish, m_subject:" << m_subject << " retStatus:" << (int)retStatus << " pubCount:" << m_pubCount << std::endl;
@@ -174,10 +138,8 @@ void NatsClient::processData() {
     m_dataList.clear();
   }
 }
-NatsClient::~NatsClient() {
-  m_Run = false;
-  disconnect();
-}
-NatsClient::NatsClient() { m_pubCount = 0; }
+
+// new end
+NatsClient::~NatsClient() { Stop(); }
 }  // namespace xboard
 }  // namespace xbrother

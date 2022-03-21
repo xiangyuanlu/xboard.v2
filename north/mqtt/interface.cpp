@@ -1,9 +1,8 @@
 #include <iostream>
 
+#include "internal/pkg/platform/platform.h"
 #include "internal/pkg/proto/north/north.pb.h"
 #include "mqtt_center.h"
-#include "pkg/boarddef/board_info.h"
-#include "pkg/boarddef/platform.h"
 
 using internal::pkg::proto::north::XnorthOption;
 using xbrother::xboard::MqttCenter;
@@ -35,7 +34,8 @@ int StartOption(const XnorthOption &option) { return MqttCenter::GetInstance().S
 //--option北向代理选项
 int StopOption(const XnorthOption &option) { return MqttCenter::GetInstance().StopOption(option); }
 
-int PushValue(SpotValue &header, std::vector<SpotValue> &body) { MqttCenter::GetInstance().PushValue(&header, &body); }
+//自测
+// int PushValue(SpotValue &header, std::vector<SpotValue> &body) { MqttCenter::GetInstance().PushValue(&header, &body); }
 
 // web更新北向点表时，平台调用该接口，通知北向代理刷新点表信息
 int UpdateTemplateNorth();

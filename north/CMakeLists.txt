@@ -17,5 +17,5 @@ add_definitions(-DPUSHDIRECT)
 #set(CMAKE_C_VISIBILITY_PRESET hidden)
 
 add_subdirectory(mqtt)
-#add_subdirectory(nats)
+add_subdirectory(nats)
 

@@ -16,8 +16,6 @@
 #include "mqtt_client_mgr.h"
 #include "north_define.h"
 #include "north_util.h"
-#include "pkg/boarddef/board_info.h"
-#include "pkg/boarddef/platform.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/net/http/http_client/http_client.h"

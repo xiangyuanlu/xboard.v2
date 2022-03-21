@@ -62,8 +62,6 @@ class MqttClient {
   void Run();
   //监控
   void Monitor();
-  //是否需要睡眠
-  void SleepCheck();
 
   public:
   //推送
@@ -109,6 +107,8 @@ class MqttClient {
   bool QueueSpotValueIsFull();
   //设置锁 备用
   void SetSpotValueMutex(bool lock);
+  //是否需要睡眠
+  void SleepCheck();
 
   public:
   //获取成员变量函数
