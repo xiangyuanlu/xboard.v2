@@ -11,6 +11,7 @@ service North {
 	rpc GetXnorthList(google.protobuf.Empty) returns (XnorthConfigList){}
 	rpc PostXnorth(XnorthConfig) returns (XnorthConfig){}
 	rpc DelXnorth(XnorthOption) returns(google.protobuf.Empty){}
+	rpc GetXnorthInfo(XnorthConfig) returns (XnorthConfig){}
 	rpc PostXnorthStatus(PostXnorthStatusReq) returns(google.protobuf.Empty){}
 	rpc GetSnapValue(internal.pkg.proto.common.ResourceIDs) returns (internal.pkg.proto.common.PullValueResp){}
 	rpc GetHistoryValue(GetHistoryValueReq) returns (GetHistoryValueResp){}
@@ -28,6 +29,10 @@ message XnorthConfig {
 	string name = 2 [json_name="name"];
 	string template_uri = 3 [json_name="template_uri"];
 	XnorthOption payload = 4 [json_name="payload"];
+}
+
+message XnorthStatus {
+	string status = 1 [json_name="status"];
 }
 
 //XnorthOption XnorthConfig的payload结构

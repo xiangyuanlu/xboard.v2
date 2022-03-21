@@ -310,34 +310,55 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
   return SUCCESS_X;
 }
 
-int NorthApp::DelXnorth(const XnorthOption* request, Empty* response) {
+int NorthApp::DelXnorth(const XnorthConfig* request, Empty* response) {
   //根据协议类型找到北向代理配置
-  int ret = 0;
-  NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(request->protocol());
+    std::unordered_map<std::string, XnorthOption> options;
+    int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(options);
+    if (ret != SUCCESS_X) {
+        Error("GetAllOption failed:{}", getErrMsg(ret));
+        return ret;
+    }
+
+    XnorthOption xnorthOption;
+    //返回结果
+    bool isFind = false;
+    for (auto& it : options) {
+        if (it.first == request->id()) {
+            xnorthOption = it.second;
+            isFind = true;
+            break;
+        }
+    }
+    if (!isFind) {
+        Error("Not find Option by ID:{}", request->id().c_str());
+        return PARAMS_ERROR;
+    }
+
+  //清理代理选项
+  ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->DeleteOption(request->id());
+  if (ret != SUCCESS_X) {
+      Error("delete north option id:{} from optionDB failed:{}", request->id(), getErrMsg(ret));
+//      return ret;
+  } else {
+      Info("delete north option id:{} from optionDB success", request->id());
+  }
+
+  NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(xnorthOption.protocol());
   if (conf == nullptr) {
-    Error("GetNorthorConfByProtocolName protocol:{} failed:{}", request->protocol(), getErrMsg(ret));
-    return PARAMS_ERROR;
+    Error("GetNorthorConfByProtocolName protocol:{} failed:{}", xnorthOption.protocol(), getErrMsg(ret));
+    return SUCCESS_X;
   }
 
   std::shared_ptr<Northor> northor = findNorthByName(conf->name);
   if (northor) {
     //北向代理删除代理选项并停止推送
-    ret = northor->DeleteOption(*request);
+    ret = northor->DeleteOption(xnorthOption);
     if (ret != SUCCESS_X) {
       Error("delete north option id:{} of northor:{} failed:{}", request->id(), conf->name, getErrMsg(ret));
-      return ret;
+//      return ret;
     }
     Info("delete north option id:{} of northor:{} success", request->id(), conf->name);
-
-    //清理代理选项
-    ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->DeleteOption(request->id());
-    if (ret != SUCCESS_X) {
-      Error("delete north option id:{} from optionDB failed:{}", request->id(), getErrMsg(ret));
-      return ret;
-    }
-    Info("delete north option id:{} from optionDB success", request->id());
   }
-
   return SUCCESS_X;
 }
 
@@ -372,6 +393,119 @@ int NorthApp::PostXnorthStatus(const PostXnorthStatusReq* request, Empty* respon
   }
 
   return SUCCESS_X;
+}
+
+int NorthApp::GetXnorthInfo(const XnorthConfig* request, XnorthConfig* response) {
+    //获取北向选项数据库所有数据
+    std::unordered_map<std::string, XnorthOption> options;
+    int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(options);
+    if (ret != SUCCESS_X) {
+        Error("GetAllOption failed:{}", getErrMsg(ret));
+        return ret;
+    }
+
+    bool isFind = false;
+    //返回结果
+    for (auto& it : options) {
+        if (it.first == request->id()) {
+            response->set_id(it.first);
+            response->set_name("-");
+            response->set_template_uri("xbroker/xnorth/xnorth_xbt");
+            response->mutable_payload()->CopyFrom(it.second);
+            isFind = true;
+            break;
+        }
+    }
+    if (!isFind) {
+        Error("Not find Option by ID:{}", request->id().c_str());
+        return PARAMS_ERROR;
+    }
+    return SUCCESS_X;
+}
+
+int NorthApp::GetXnorthStatus(const XnorthConfig* request, XnorthStatus* response) {
+    //根据协议类型找到北向代理配置
+    std::unordered_map<std::string, XnorthOption> options;
+    int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(options);
+    if (ret != SUCCESS_X) {
+        Error("GetAllOption failed:{}", getErrMsg(ret));
+        return ret;
+    }
+
+    XnorthOption xnorthOption;
+    //返回结果
+    bool isFind = false;
+    for (auto& it : options) {
+        if (it.first == request->id()) {
+            xnorthOption = it.second;
+            isFind = true;
+            break;
+        }
+    }
+    if (!isFind) {
+        Error("Not find Option by ID:{}", request->id().c_str());
+        return PARAMS_ERROR;
+    }
+
+    NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(xnorthOption.protocol());
+    if (conf == nullptr) {
+        Error("GetNorthorConfByProtocolName protocol:{} failed:{}", xnorthOption.protocol(), getErrMsg(ret));
+        return SUCCESS_X;
+    }
+
+    std::shared_ptr<Northor> northor = findNorthByName(conf->name);
+    if (northor) {
+        //北向代理查询状态
+        std::string status = "";
+        northor->GetOptionStatus(xnorthOption, status);
+        Info("Get north option id:{} of northor:{} status{} success", request->id(), conf->name, status.c_str());
+        response->set_status(status);
+    }
+    return SUCCESS_X;
+}
+
+int NorthApp::PostXnorthRefresh(const XnorthConfig* request, Empty* response) {
+    //根据协议类型找到北向代理配置
+    std::unordered_map<std::string, XnorthOption> options;
+    int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(options);
+    if (ret != SUCCESS_X) {
+        Error("GetAllOption failed:{}", getErrMsg(ret));
+        return ret;
+    }
+
+    XnorthOption xnorthOption;
+    //返回结果
+    bool isFind = false;
+    for (auto& it : options) {
+        if (it.first == request->id()) {
+            xnorthOption = it.second;
+            isFind = true;
+            break;
+        }
+    }
+    if (!isFind) {
+        Error("Not find Option by ID:{}", request->id().c_str());
+        return PARAMS_ERROR;
+    }
+
+    NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(xnorthOption.protocol());
+    if (conf == nullptr) {
+        Error("GetNorthorConfByProtocolName protocol:{} failed:{}", xnorthOption.protocol(), getErrMsg(ret));
+        return SUCCESS_X;
+    }
+
+    std::shared_ptr<Northor> northor = findNorthByName(conf->name);
+    if (northor) {
+        //北向代理查询状态
+        ret = northor->RefreshOption(xnorthOption);
+        if (ret == SUCCESS_X) {
+            Info("Refresh north option id:{} of northor:{} success", request->id(), conf->name);
+        } else {
+            Error("Refresh north option id:{} of northor:{} failed：{}", request->id(), conf->name, getErrMsg(ret));
+            return ret;
+        }
+    }
+    return SUCCESS_X;
 }
 
 int NorthApp::createNorths() {

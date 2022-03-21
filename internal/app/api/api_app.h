@@ -61,6 +61,11 @@ namespace xbrother {
 				//北向服务接口
 				void GetXnorthList(const handy::HttpConnPtr &conn);
 				void PostXnorth(const handy::HttpConnPtr &conn);
+                void GetXnorthInfo(const handy::HttpConnPtr &conn);
+                void GetXnorthStatus(const handy::HttpConnPtr &conn);
+                void PostXnorthRefresh(const handy::HttpConnPtr &conn);
+                void DeleteXnorth(const handy::HttpConnPtr &conn);
+                void PostXnorthUpdate(const handy::HttpConnPtr &conn);
 
 				//策略服务接口
 				void GetStrategyList(const handy::HttpConnPtr &conn);

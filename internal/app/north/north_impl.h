@@ -22,10 +22,12 @@ namespace xbrother {
 		typedef int (*TESTCONNECTIONNORTH_FUNC)(const XnorthOption &, std::vector<int> &);
 		typedef int (*DEBUGCONNECTIONNORTH_FUNC)(const XnorthOption &, std::string &);
 		typedef int (*ADVANCERPCNORTH_FUNC)(const XnorthOption &, const std::string &, const std::string &, std::string &);
+        typedef int (*GETOPTIONSTATUS_FUNC)(const XnorthOption &, std::string &);
+        typedef int (*REFRESHOPTION_FUNC)(const XnorthOption &);
 
 		static const std::vector<std::string> NorthFuncs = {"InitNorth", "FreeNorth", "UpdateOption",
 			"DeleteOption", "StartOption", "StopOption", "UpdateTemplateNorth", "GetConfigUINorth",
-			"TestConnectionNorth", "DebugConnectionNorth", "AdvanceRPCNorth"};
+			"TestConnectionNorth", "DebugConnectionNorth", "AdvanceRPCNorth", "GetOptionStatus", "RefreshOption"};
 
 		//北向代理，将internal/pkg/north/north.h二次封装，同Agent设计
 		class Northor {
@@ -45,6 +47,8 @@ namespace xbrother {
 				int TestConnectionNorth(const XnorthOption &option, std::vector<int> &error_codes);
 				int DebugConnectionNorth(const XnorthOption &option, std::string &logs);
 				int AdvanceRPCNorth(const XnorthOption &option, const std::string &url, const std::string &params, std::string &result);
+                int GetOptionStatus(const XnorthOption &option, std::string &status);
+                int RefreshOption(const XnorthOption &option);
 
 			public:
 				void SetFunc(const std::string &func, void * handle);
@@ -61,6 +65,8 @@ namespace xbrother {
 				TESTCONNECTIONNORTH_FUNC TestConnectionNorth_Handle_;
 				DEBUGCONNECTIONNORTH_FUNC DebugConnectionNorth_Handle_;
 				ADVANCERPCNORTH_FUNC AdvanceRPCNorth_Handle_;
+                GETOPTIONSTATUS_FUNC GetOptionStatus_Handle_;
+                REFRESHOPTION_FUNC RefreshOption_Handle_;
 		};
 
 	} //namespace xboard

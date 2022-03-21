@@ -49,6 +49,7 @@ using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::north::XnorthConfig;
 using internal::pkg::proto::north::XnorthConfigList;
 using internal::pkg::proto::north::XnorthOption;
+using internal::pkg::proto::north::XnorthStatus;
 using internal::pkg::proto::strategy::GetStrategyListReq;
 using internal::pkg::proto::strategy::GetStrategyListResp;
 using internal::pkg::proto::strategy::PageInfo;
@@ -135,6 +136,12 @@ int ApiApp::Start() {
     //增加北向服务HTTP接口及其回调函数
     api_server_->onGet("/api/v2/configs/xbroker/xnorth:list", std::bind(&ApiApp::GetXnorthList, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/api/v2/configs/xbroker/xnorth", std::bind(&ApiApp::PostXnorth, this, std::placeholders::_1));
+    api_server_->onGet("/api/v2/configs/xbroker/xnorth/info", std::bind(&ApiApp::GetXnorthInfo, this, std::placeholders::_1));
+    api_server_->onGet("/api/v2/configs/xbroker/xnorth/check", std::bind(&ApiApp::GetXnorthStatus, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/api/v2/configs/xbroker/xnorth/refresh", std::bind(&ApiApp::PostXnorthRefresh, this, std::placeholders::_1));
+    api_server_->onRequest("DELETE", "/api/v2/configs/xbroker/xnorth/delete", std::bind(&ApiApp::DeleteXnorth, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/api/v2/configs/xbroker/xnorth/update", std::bind(&ApiApp::PostXnorthUpdate, this, std::placeholders::_1));
+
 
     //增加策略服务HTTP接口及其回调函数
     api_server_->onGet("/strategy/list", std::bind(&ApiApp::GetStrategyList, this, std::placeholders::_1));
@@ -1062,6 +1069,182 @@ void ApiApp::PostXnorth(const handy::HttpConnPtr &conn) {
   std::string json;
   MessageToJsonString(response, &json);
   sendOK2(conn, json);
+}
+
+void ApiApp::GetXnorthInfo(const handy::HttpConnPtr &conn) {
+    //检查业务服务是否正常起来
+    auto app = getNorthApp();
+    if (app == nullptr) {
+        sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+        return;
+    }
+
+    //检查HTTP请求合法性
+    auto req = conn.getRequest();
+    auto it = req.args.find("id");
+    if (it == req.args.end()) {
+        sendERROR(conn, PARAMS_ERROR, "");
+        return;
+    }
+
+    XnorthConfig request;
+    request.set_id(it->second);
+
+    //调用业务接口
+    XnorthConfig response;
+    int ret = app->GetXnorthInfo(&request, &response);
+
+    //失败则回复失败
+    if (ret != SUCCESS_X) {
+        sendERROR(conn, ret, getErrMsg(ret));
+        return;
+    }
+
+    //成功则构造返回值
+    std::string json;
+    MessageToJsonString(response, &json);
+    sendOK2(conn, json);
+}
+
+void ApiApp::GetXnorthStatus(const handy::HttpConnPtr &conn) {
+    //检查业务服务是否正常起来
+    auto app = getNorthApp();
+    if (app == nullptr) {
+        sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+        return;
+    }
+
+    //检查HTTP请求合法性
+    auto req = conn.getRequest();
+    auto it = req.args.find("id");
+    if (it == req.args.end()) {
+        sendERROR(conn, PARAMS_ERROR, "");
+        return;
+    }
+
+    //构造业务接口参数
+    XnorthConfig request;
+    request.set_id(it->second);
+
+    //调用业务接口
+    XnorthStatus response;
+    int ret = app->GetXnorthStatus(&request, &response);
+
+    //失败则回复失败
+    if (ret != SUCCESS_X) {
+        sendERROR(conn, ret, getErrMsg(ret));
+        return;
+    }
+
+    //成功则构造返回值
+    std::string json;
+    MessageToJsonString(response, &json);
+    sendOK2(conn, json);
+}
+
+void ApiApp::PostXnorthRefresh(const handy::HttpConnPtr &conn) {
+    //检查业务服务是否正常起来
+    auto app = getNorthApp();
+    if (app == nullptr) {
+        sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+        return;
+    }
+
+    //检查HTTP请求合法性
+    auto req = conn.getRequest();
+    auto it = req.args.find("id");
+    if (it == req.args.end()) {
+        sendERROR(conn, PARAMS_ERROR, "");
+        return;
+    }
+
+    //构造业务接口参数
+    XnorthConfig request;
+    request.set_id(it->second);
+
+    //调用业务接口
+    Empty response;
+    int ret = app->PostXnorthRefresh(&request, &response);
+
+    //失败则回复失败
+    if (ret != SUCCESS_X) {
+        sendERROR(conn, ret, getErrMsg(ret));
+        return;
+    }
+
+    //成功则构造返回值
+    std::string json;
+    MessageToJsonString(response, &json);
+    sendOK4(conn, json);
+}
+
+void ApiApp::DeleteXnorth(const handy::HttpConnPtr &conn) {
+//检查业务服务是否正常起来
+    auto app = getNorthApp();
+    if (app == nullptr) {
+        sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+        return;
+    }
+
+    //检查HTTP请求合法性
+    auto req = conn.getRequest();
+    auto it = req.args.find("id");
+    if (it == req.args.end()) {
+        sendERROR(conn, PARAMS_ERROR, "");
+        return;
+    }
+
+    //构造业务接口参数
+    XnorthConfig request;
+    request.set_id(it->second);
+
+    //调用业务接口
+    Empty response;
+    int ret = app->DelXnorth(&request, &response);
+
+    //失败则回复失败
+    if (ret != SUCCESS_X) {
+        sendERROR(conn, ret, getErrMsg(ret));
+        return;
+    }
+
+    //成功则构造返回值
+    std::string json;
+    MessageToJsonString(response, &json);
+    sendOK4(conn, json);
+}
+
+void ApiApp::PostXnorthUpdate(const handy::HttpConnPtr &conn) {
+    //检查业务服务是否正常起来
+    auto app = getNorthApp();
+    if (app == nullptr) {
+        sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+        return;
+    }
+
+    //检查HTTP请求合法性
+    XnorthConfig request;
+    auto body = conn.getRequest().getBody();
+    JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+    if (request.payload().guid().empty() && request.payload().protocol().empty()) {
+        sendERROR(conn, PARAMS_ERROR, "");
+        return;
+    }
+
+    //调用业务接口
+    XnorthConfig response;
+    int ret = app->PostXnorth(&request, &response);
+
+    //失败则回复失败
+    if (ret != SUCCESS_X) {
+        sendERROR(conn, ret, getErrMsg(ret));
+        return;
+    }
+
+    //成功则构造返回值
+    std::string json;
+    MessageToJsonString(response, &json);
+    sendOK2(conn, json);
 }
 
 void ApiApp::GetStrategyList(const handy::HttpConnPtr &conn) {

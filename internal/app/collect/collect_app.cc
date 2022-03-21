@@ -91,7 +91,7 @@ int CollectApp::Init(IAppContext* context) {
 #ifdef LIBGO
   updateFailQueue_ = std::make_shared<co_chan<std::string>>(cfg_->agent_manager.failQueue.capacity);
 #else
-  updateFailQueue_ = std::make_shared<std::list<std::string>>();
+  updateFailQueue_ = std::make_shared<std::list<std::pair<std::string, DeviceChangeTaskType>>>();
 #endif
   if (updateFailQueue_ == nullptr) {
     Error("updateFailQueue init failed");
@@ -127,45 +127,23 @@ int CollectApp::Start() {
       }
     }
 
-    //失败队列重试函数
+    //队列变更设备函数
     auto updateFailRetryFunc = [&] {
       bool flag = false;
       std::string resID;
       int ret = 0;
 
-      Info("retry thread started succes for update board");
+      Info("thread started succes for update board");
       while (collect_main_thread_status_) {
-        //从失败队列拿设备ID
+        //从队列拿设备ID
 #ifdef LIBGO
-        flag = updateFailQueue_->TryPop(resID);
-#else
-        updateFailQueueLock_.lock();
-        if (!updateFailQueue_->empty()) {
-          resID = updateFailQueue_->front();
-          updateFailQueue_->pop_front();
-          flag = true;
-        } else {
-          flag = false;
-        }
-        updateFailQueueLock_.unlock();
-#endif
+          flag = updateFailQueue_->TryPop(resID);
 
         //拿到设备ID则相应的采集代理更新设备，否则sleep
         if (flag && !resID.empty() && resID[0] != 'd') {
           ret = updateBoard(resID);
           if (ret == RESOURCE_GET_ERROR) {  //获取CMDB信息失败，继续重试
-#ifdef LIBGO
             flag = updateFailQueue_->TryPush(resID);
-#else
-            updateFailQueueLock_.lock();
-            if (updateFailQueue_->size() < static_cast<size_t>(cfg_->agent_manager.failQueue.capacity)) {
-              updateFailQueue_->emplace_back(resID);
-              flag = true;
-            } else {
-              flag = false;
-            }
-            updateFailQueueLock_.unlock();
-#endif
             if (!flag) {  //队列满，需检查CMDB服务
               Fatal("updateBoard TryPush resID:{} failed:queue is full", resID);
             }
@@ -173,12 +151,44 @@ int CollectApp::Start() {
             Error("updateBoard resID:{} failed:give up retrying", resID);
           }
         } else {  //休眠若干毫秒
-#ifdef LIBGO
           co_sleep(cfg_->agent_manager.failQueue.sleepInterval);
-#else
-          std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->agent_manager.failQueue.sleepInterval));
-#endif
         }
+#else
+          updateFailQueueLock_.lock();
+          if (updateFailQueue_->empty()) {
+              std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->agent_manager.failQueue.sleepInterval));
+              updateFailQueueLock_.unlock();
+              continue;
+          }
+          auto task = updateFailQueue_->front();
+          updateFailQueue_->pop_front();
+          updateFailQueueLock_.unlock();
+
+          if (task.first.empty() || task.first[0] == 'd') {
+              continue;
+          }
+          //拿到设备ID则相应的采集代理更新设备，否则sleep
+          switch (task.second) {
+              case DEVICE_UPDATE:
+              {
+                  //添加board：如果没添加成功则重新返回队列
+                  ret = updateBoard(task.first);
+                  if (ret == RESOURCE_GET_ERROR) {  //获取CMDB信息失败，继续重试
+                      addUpdateFailToTask(task.first);
+                  } else if (ret != SUCCESS_X) {  //其他错误，放弃重试
+                      Error("updateBoard resID:{} failed:give up retrying", resID);
+                  }
+              }
+                  break;
+              case DEVICE_DEL:
+                  deleteBoard(task.first);
+                  break;
+              default:
+                  break;
+          }
+
+#endif
+
       }
       Info("retry thread stopped success for update board");
     };
@@ -403,37 +413,10 @@ int CollectApp::GetStatus(const ResourceIDs* request, GetStatusResp* response) {
 int CollectApp::DelDevice(const ResourceIDs* request, Empty* response) {
   //构造测点数组
   int size = request->resource_id_size();
-  std::vector<std::string> ids(size);
   for (int i = 0; i < size; ++i) {
-    ids[i] = request->resource_id(i);
+      addTask(request->resource_id(i), DEVICE_DEL);
   }
-
-  //按Agent对测点分组
-  std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> agentToResIDs;
-  int ret = groupResourceIDsByAgent(ids, agentToResIDs);
-  if (ret != SUCCESS_X) {
-    Error("groupResourceIDsByAgent failed:{}", getErrMsg(ret));
-    return ret;
-  }
-
-  //调用Agent接口
-  for (auto& pair : agentToResIDs) {
-    for (auto& resID : pair.second) {
-      ret = pair.first->DeleteBoard(resID);
-      if (ret != SUCCESS_X) {
-        Error("{} agent DeleteBoard resID:{} failed:{}", findNameByAgent(pair.first), resID, getErrMsg(ret));
-        return ret;
-      }
-    }
-  }
-
-  //删除设备ID与采集代理映射关系
-  resToAgentLock_.lock();
-  for (auto& id : ids) {
-    resToAgent_.erase(id);
-  }
-  resToAgentLock_.unlock();
-  return ret;
+  return SUCCESS_X;
 }
 
 int CollectApp::GetTask(const ResourceID* request, CommonMsg* response) {
@@ -631,21 +614,12 @@ int CollectApp::PostDevice(const ResourceIDs* request, Empty* response) {
 
   for (int i = 0; i < size; ++i) {
     resID = request->resource_id(i);
+
+#ifdef LIBGO
     ret = updateBoard(resID);
     if (ret == RESOURCE_GET_ERROR) {  //获取CMDB信息失败，重试
-#ifdef LIBGO
       flag = updateFailQueue_->TryPush(resID);
-#else
-      updateFailQueueLock_.lock();
-      if (updateFailQueue_->size() < static_cast<size_t>(cfg_->agent_manager.failQueue.capacity)) {
-        updateFailQueue_->emplace_back(resID);
-        flag = true;
-      } else {
-        flag = false;
-      }
-      updateFailQueueLock_.unlock();
-#endif
-      if (!flag) {  //队列满，需检查CMDB服务
+       if (!flag) {  //队列满，需检查CMDB服务
         Fatal("updateBoard TryPush resID:{} failed:queue is full", resID);
         return ret;
       } else {
@@ -655,6 +629,10 @@ int CollectApp::PostDevice(const ResourceIDs* request, Empty* response) {
       Fatal("updateBoard resID:{} failed:give up retrying", resID);
       ret = SUCCESS_X;
     }
+#else
+      addTask(resID, DEVICE_UPDATE);
+      ret = SUCCESS_X;
+#endif
   }
 
   return ret;
@@ -1034,6 +1012,25 @@ int CollectApp::updateBoard(const std::string& resID, std::shared_ptr<Agent> age
   return ret;
 }
 
+int CollectApp::deleteBoard(const std::string& resID) {
+    int ret = SUCCESS_X;
+    //调用Agent接口
+    auto ag = findAgentByResourceID(resID);
+    if (ag != nullptr) {
+        ret = ag->DeleteBoard(resID);
+        if (ret != SUCCESS_X) {
+            Error("{} agent DeleteBoard resID:{} failed:{}", findNameByAgent(ag), resID, getErrMsg(ret));
+            return ret;
+        }
+    }
+
+    //删除设备ID与采集代理映射关系
+    resToAgentLock_.lock();
+    resToAgent_.erase(resID);
+    resToAgentLock_.unlock();
+    return SUCCESS_X;
+}
+
 int CollectApp::constructBoardInfo(const std::shared_ptr<resource::IBoardItem>& boardIn, BoardInfo& boardOut, AgentConf*& conf) {
   //从CMDB获取的设备配置信息转成Agent内部结构
   int ret = resource::BoardItemToBoardInfo(boardIn, boardOut);
@@ -1168,6 +1165,61 @@ int CollectApp::groupResourceIDsByAgent(const std::vector<std::string>& ids,
     it->second.emplace_back(id);
   }
   return SUCCESS_X;
+}
+
+int CollectApp::addTask(std::string resId, DeviceChangeTaskType taskType) {
+    bool find_flag = false;
+    updateFailQueueLock_.lock();
+    for (auto i = updateFailQueue_->begin(); i != updateFailQueue_->end();) {
+        if ((*i).first != resId) {
+            i++;
+            continue;
+        }
+        if ((*i).second == taskType) {
+            i++;
+            find_flag = true;
+            continue;
+        }
+        i = updateFailQueue_->erase(i);
+    }
+
+    if (!find_flag) {
+        bool flag = false;
+        if (updateFailQueue_->size() < static_cast<size_t>(cfg_->agent_manager.failQueue.capacity)) {
+            updateFailQueue_->emplace_back(std::make_pair(resId, taskType));
+            flag = true;
+        } else {
+            flag = false;
+        }
+        if (!flag) {  //队列满，需检查CMDB服务
+            Fatal("updateBoard TryPush resID:{} failed:queue is full", resId);
+        }
+    }
+    updateFailQueueLock_.unlock();
+    return SUCCESS_X;
+}
+
+int CollectApp::addUpdateFailToTask(std::string resId) {
+    updateFailQueueLock_.lock();
+    for (auto i = updateFailQueue_->begin(); i != updateFailQueue_->end();) {
+        if ((*i).first == resId) {
+            updateFailQueueLock_.unlock();
+            return SUCCESS_X;
+        }
+    }
+
+    bool flag = false;
+    if (updateFailQueue_->size() < static_cast<size_t>(cfg_->agent_manager.failQueue.capacity)) {
+        updateFailQueue_->emplace_back(std::make_pair(resId, DEVICE_UPDATE));
+        flag = true;
+    } else {
+        flag = false;
+    }
+    if (!flag) {  //队列满，需检查CMDB服务
+        Fatal("updateBoard TryPush resID:{} failed:queue is full", resId);
+    }
+    updateFailQueueLock_.unlock();
+    return SUCCESS_X;
 }
 
 IApp* CreateApp() { return CollectApp::GetInstance(); }

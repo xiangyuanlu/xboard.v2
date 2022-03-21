@@ -64,6 +64,14 @@ extern "C"
 	//--result不同功能不同格式的字符串返回结果
 	int AdvanceRPCNorth(const XnorthOption &option, const std::string &url, const std::string &params, std::string &result);
 
+    //获取连接状态
+    //--option北向代理选项
+    //--status（SERVING:连接成功（mqtt包含注册成功）， NOT_SERVING：其余返回该值）
+    int GetOptionStatus(const XnorthOption &option, std::string &status);
+
+    //刷新北向测点资源数据
+    //--option北向代理选项
+    int RefreshOption(const XnorthOption &option);
 #ifdef __cplusplus
 }
 #endif

@@ -47,6 +47,11 @@ using internal::pkg::proto::common::ResourceIDs;
 namespace xbrother {
 namespace xboard {
 
+enum DeviceChangeTaskType{
+    DEVICE_UPDATE,
+    DEVICE_DEL
+};
+
 class CollectApp : public IApp, public ISouthPlatform {
   public:
   CollectApp();
@@ -103,6 +108,9 @@ class CollectApp : public IApp, public ISouthPlatform {
   //更新设备的具体实现
   int updateBoard(const std::string& resID, std::shared_ptr<Agent> agent = nullptr);
 
+  //删除设备的具体实现
+  int deleteBoard(const std::string& resID);
+
   //从IBoardItem构建出完整的Agent内部结构BoardInfo，并返回采集代理名
   int constructBoardInfo(const std::shared_ptr<resource::IBoardItem>& boardIn, BoardInfo& boardOut, AgentConf*& conf);
 
@@ -121,6 +129,10 @@ class CollectApp : public IApp, public ISouthPlatform {
   //按Agent对测点ID分组
   int groupResourceIDsByAgent(const std::vector<std::string>& ids, std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>>& agentToResIDs);
 
+  //添加board操作任务队列
+  int addTask(std::string resId, DeviceChangeTaskType taskType);
+  int addUpdateFailToTask(std::string resId);
+
   private:
   static CollectApp* g_pCollectApp;                                      //采集服务单例
   std::atomic<bool> isStarted;                                           //服务启动标志
@@ -129,13 +141,13 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::shared_ptr<AgentPluginManager> pluginMgr_;                        //采集插件管理器
   std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;  //代理名与代理映射
   std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;  //代理与代理名映射
-  std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;   //测点与代理映射
+  std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;   //设备与代理映射
 #ifdef LIBGO
   co_mutex nameToAgentLock_, resToAgentLock_;              //两个映射互斥锁
   std::shared_ptr<co_chan<std::string>> updateFailQueue_;  //设备更新失败队列
 #else
   std::mutex nameToAgentLock_, resToAgentLock_;              //两个映射互斥锁
-  std::shared_ptr<std::list<std::string>> updateFailQueue_;  //设备更新失败队列
+  std::shared_ptr<std::list<std::pair<std::string, DeviceChangeTaskType>>> updateFailQueue_;  //设备更新队列
   std::mutex updateFailQueueLock_;                           //失败队列互斥锁
 #endif
   std::thread collect_main_thread_;               //采集服务主线程
