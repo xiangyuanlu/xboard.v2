@@ -19,14 +19,18 @@ int NatsCenter::InitNorth(INorthPlatform* pl) {
 
 bool NatsCenter::InitSubSpotValue() {
   std::cout << "InitSubSpotValue" << std::endl;
-  int ret = m_pl->SubscribeValue(m_valueQueue);
-  if (ret != 0) {
-    Error("SubscribeValue failed:{}", getErrMsg(ret));
-    std::cout << "SubscribeValue failed:" << getErrMsg(ret) << std::endl;
-    return false;
+  if (m_pl != nullptr) {
+    int ret = m_pl->SubscribeValue(m_valueQueue);
+    if (ret != 0) {
+      Error("SubscribeValue failed:{}", getErrMsg(ret));
+      std::cout << "SubscribeValue failed:" << getErrMsg(ret) << std::endl;
+      return false;
+    }
+    Info("InitSubSpotValue success");
+    std::cout << "InitSubSpotValue success" << std::endl;
+  } else {
+    std::cout << "InitSubSpotValue error, m_pl is null" << std::endl;
   }
-  Info("InitSubSpotValue success");
-  std::cout << "InitSubSpotValue success" << std::endl;
   return true;
 }
 
@@ -147,26 +151,26 @@ std::shared_ptr<TNorthOption> NatsCenter::TransterOption(const XnorthOption& opt
     return nullptr;
   }
 
-  std::shared_ptr<TNorthOption> mqttOption = std::make_shared<TNorthOption>();
+  std::shared_ptr<TNorthOption> natsOption = std::make_shared<TNorthOption>();
   std::vector<std::string> ipVec;
   util::SplitString(option.target(), ":", ipVec);
   if (ipVec.size() >= 2) {
-    mqttOption->sIp = ipVec[0];
-    mqttOption->port = std::atoi(ipVec[1].c_str());
+    natsOption->sIp = ipVec[0];
+    natsOption->port = std::atoi(ipVec[1].c_str());
   } else {
-    mqttOption->sIp = ipVec[0];
-    mqttOption->port = 4222;
+    natsOption->sIp = ipVec[0];
+    natsOption->port = 4222;
     Warn("{} error ip:{}, use default port 6700", __FUNCTION__, option.target());
   }
-  mqttOption->sGuid = option.guid();
-  mqttOption->sName = option.name();
-  mqttOption->needBreakCache = option.breakpoint();
-  mqttOption->needTimingPush = option.timingpush();
-  mqttOption->dMaxCache = option.continuetime();      //单位天
-  mqttOption->iPushInterval = option.pushinterval();  //单位分钟
-  std::cout << "option desc:" << mqttOption->ToString() << std::endl;
-  Info("clientOption:{}", mqttOption->ToString());
-  return mqttOption;
+  natsOption->sGuid = option.guid();
+  natsOption->sName = option.name();
+  natsOption->needBreakCache = option.breakpoint();
+  natsOption->needTimingPush = option.timingpush();
+  natsOption->dMaxCache = option.continuetime();      //单位天
+  natsOption->iPushInterval = option.pushinterval();  //单位分钟
+  std::cout << "option desc:" << natsOption->ToString() << std::endl;
+  Info("clientOption:{}", natsOption->ToString());
+  return natsOption;
 }
 
 void NatsCenter::PushValue(const SpotValue& boardInfo, const std::vector<SpotValue>& spotValue) {

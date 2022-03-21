@@ -73,9 +73,14 @@ bool NatsClient::Connect() {
 
   natsStatus status = natsConnection_Connect(&m_natsConnect, m_natsOpt);
   if (status != NATS_OK) {
+    std::cout << "Connect 2" << std::endl;
     return false;
   }
   std::cout << "Connect 1" << std::endl;
+
+  if (m_natsConnect == nullptr) {
+    std::cout << "Connect 3" << std::endl;
+  }
   return true;
 }
 
@@ -111,7 +116,9 @@ void NatsClient::Stop() {
 void NatsClient::Run() {
   std::cout << "NatsClient::Run" << std::endl;
   while (m_run) {
-    ProccessSpotValue();
+    while (m_dataList.size() > 0) {
+      ProccessSpotValue();
+    }
     msleep(10);
   }
   std::cout << "NatsClient::Run end" << std::endl;
@@ -127,7 +134,7 @@ void NatsClient::PushValue(const std::string &spotvalue, const std::string &reso
 }
 
 void NatsClient::ProccessSpotValue() {
-  // std::cout<<"---------------processData"<<std::endl;
+  // std::cout << "processData" << std::endl;
   if (!((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) || natsConnection_IsDraining(m_natsConnect))) {
     if (m_dataList.size() > 100) {
       std::cout << "data list > 100" << std::endl;
@@ -135,12 +142,14 @@ void NatsClient::ProccessSpotValue() {
     }
     return;
   }
+  // std::cout << "processData1" << std::endl;
   string data = "";
   {
     lock_guard<std::mutex> lock(m_mutex);
     data = m_dataList.front();
     m_dataList.pop_front();
   }
+  // std::cout << "processData2" << std::endl;
   try {
     lock_guard<std::mutex> lock(m_mutex);
     int dataLen = data.size();

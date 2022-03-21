@@ -303,8 +303,9 @@ void MqttCenter::RecvSpotValue() {
 #endif
 
 #ifdef PUSHDIRECT
-      if (recvCount % 50 == 0) {
+      if (recvCount % 200 == 0) {
         std::cout << "============================list size:" << listsize << std::endl;
+        std::cout << "PushValue2 body size:" << wrapper->spotvalues->size() << " resource_id:" << wrapper->boardinfo->resource_id << std::endl;
       }
 
       PushValue(wrapper->boardinfo, wrapper->spotvalues);
@@ -355,7 +356,6 @@ void MqttCenter::PushValue(SpotValue* header, std::vector<SpotValue>* body) {
 }
 
 void MqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
-  std::cout << "shared_ptr PushValue2 body size:" << body->size() << " resource_id:" << header->resource_id << std::endl;
   std::string data = NorthUtil::EncodeByProtobuf(header, body);
   for (auto client : m_clientMgr->GetAllClient()) {
     if (body->size() > 0) {
