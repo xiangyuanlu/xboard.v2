@@ -1025,8 +1025,10 @@ void ApiApp::GetXnorthList(const handy::HttpConnPtr &conn) {
 
   //成功则构造返回值
   std::string json;
-  MessageToJsonString(response, &json);
-  sendOK4(conn, json);
+  google::protobuf::util::JsonOptions jsop;
+  jsop.always_print_primitive_fields = true;
+  MessageToJsonString(response, &json, jsop);
+  sendOK2(conn, json);
 }
 
 void ApiApp::PostXnorth(const handy::HttpConnPtr &conn) {
@@ -1290,7 +1292,7 @@ void ApiApp::PostStrategyRun(const handy::HttpConnPtr &conn) {
   //成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
-  sendOK(conn, json);
+  sendOK4(conn, json);
 }
 
 void ApiApp::GetHistoryData(const handy::HttpConnPtr &conn) {
