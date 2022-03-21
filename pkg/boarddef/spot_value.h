@@ -1,8 +1,11 @@
 #pragma once
 
+#include <memory>
 #include <string>
+#include <vector>
 
-enum XbrotherStatus : unsigned char {
+enum XbrotherStatus : unsigned char
+{
   UnKown = 0xff,
   CommunicationError = 0,
   Normal,
@@ -15,10 +18,22 @@ enum XbrotherStatus : unsigned char {
   StopCollect = 30
 };
 
-enum XbrotherValueType : unsigned char { VInt = 1, VFloat, VString };
+enum XbrotherValueType : unsigned char
+{
+  VInt = 1,
+  VFloat,
+  VString
+};
 
 // 1：参数（analog），2：状态(digit)，3：控制(control)，4：告警(alarm)，5：配置(config)
-enum XbrotherSpotType : unsigned char { SAnalog = 1, SDigit, SControl, SAlarm, SConfig };
+enum XbrotherSpotType : unsigned char
+{
+  SAnalog = 1,
+  SDigit,
+  SControl,
+  SAlarm,
+  SConfig
+};
 
 struct SpotValue {
   std::string resource_id;
@@ -26,6 +41,12 @@ struct SpotValue {
   XbrotherStatus status;
   uint64_t timestamp;
   SpotValue() {}
-  SpotValue(const std::string &r, const std::string &v, XbrotherStatus s, uint64_t t)
-      : resource_id(r), value(v), status(s), timestamp(t) {}
+  SpotValue(const std::string &r, const std::string &v, XbrotherStatus s, uint64_t t) : resource_id(r), value(v), status(s), timestamp(t) {}
+};
+
+struct SpotValueWrapper {
+  SpotValueWrapper() : boardinfo(nullptr), spotvalues(nullptr) {}
+  SpotValueWrapper(std::shared_ptr<SpotValue> BI, std::shared_ptr<std::vector<SpotValue>> SV) : boardinfo(BI), spotvalues(SV) {}
+  std::shared_ptr<SpotValue> boardinfo;                //设备信息
+  std::shared_ptr<std::vector<SpotValue>> spotvalues;  //测点信息
 };
