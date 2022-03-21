@@ -1026,7 +1026,7 @@ void ApiApp::GetXnorthList(const handy::HttpConnPtr &conn) {
   //成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
-  sendOK(conn, json);
+  sendOK4(conn, json);
 }
 
 void ApiApp::PostXnorth(const handy::HttpConnPtr &conn) {
@@ -1110,6 +1110,7 @@ void ApiApp::GetStrategyList(const handy::HttpConnPtr &conn) {
   for (int i = 0; i < total; ++i) {
     response.mutable_strategy(i)->set_id(start_index++);
   }
+
   PageInfo *page = response.mutable_page();
   page->set_number(std::to_string(number));
   page->set_size(std::to_string(size));
@@ -1117,7 +1118,9 @@ void ApiApp::GetStrategyList(const handy::HttpConnPtr &conn) {
 
   //成功则构造返回值
   std::string json;
-  MessageToJsonString(response, &json);
+  google::protobuf::util::JsonOptions jsop;
+  jsop.always_print_primitive_fields = true;
+  MessageToJsonString(response, &json, jsop);
   sendOK4(conn, json);
 }
 
