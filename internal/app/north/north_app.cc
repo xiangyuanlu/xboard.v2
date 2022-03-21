@@ -255,9 +255,11 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
   }
 
   // response->New()->CopyFrom(*request);
-  if (response->id() == "") {
+  if (request->id() == "") {
     std::string md5Str = request->payload().id() + request->payload().name() + request->payload().target();
     response->set_id(MD5(md5Str).toStr());
+  } else {
+      response->set_id(request->id());
   }
   response->set_name(request->name());
   response->set_template_uri(request->template_uri());
@@ -297,7 +299,7 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
   Info("update north option id:{} of northor:{} success", response->id(), conf->name);
 
   //存储代理选项
-  ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(response->id(), response->payload());
+  ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(response->id(), request->payload());
   if (ret != SUCCESS_X) {
     Error("update north option id:{} to optionDB failed:{}", response->id(), getErrMsg(ret));
     return ret;
