@@ -39,7 +39,6 @@ target_link_directories(${TARGET_NAME} PRIVATE
 "${CMAKE_CURRENT_LIST_DIR}/../../north/build/_deps/protobuf-build/"
 "${CMAKE_CURRENT_LIST_DIR}/../../north/build/_deps/mosquitto-build/lib/"
 "${CMAKE_CURRENT_LIST_DIR}/../../north/build/_deps/handy-build/"
-"/home/xbrother/xtfpdir/gitcommit/new/new2/xboard.v2/pkg/util/log/build"
 )
 
 target_link_libraries(${TARGET_NAME} PRIVATE

@@ -109,6 +109,8 @@ class MqttClient {
   void SetSpotValueMutex(bool lock);
   //是否需要睡眠
   void SleepCheck();
+  //获取连接状态
+  ENorthStatus GetConnectStatus();
 
   public:
   //获取成员变量函数

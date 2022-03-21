@@ -1,5 +1,5 @@
 
-set(TARGET_NAME north_nats)
+set(TARGET_NAME nats_northor)
 
 add_library(${TARGET_NAME} MODULE)
 
@@ -11,6 +11,7 @@ target_sources(${TARGET_NAME} PRIVATE
                              ../util/north_util.cpp
                              ../../internal/pkg/proto/north/north.pb.cc
                              ../../internal/pkg/proto/common/common.pb.cc
+                             ../../internal/pkg/util/valuetrans.cpp
 )
 
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)

@@ -8,11 +8,12 @@ NatsCenter::~NatsCenter() { FreeNorth(); }
 
 int NatsCenter::InitNorth(INorthPlatform* pl) {
   m_pl = pl;
-
+  std::cout << "NatsCenter::InitNorth" << std::endl;
   if (!InitSubSpotValue()) {
     return NORTH_CREATE_ERROR;
   }
 
+  StartThreads();
   return SUCCESS_X;
 }
 
@@ -45,9 +46,10 @@ void NatsCenter::StopThreads() {
 }
 
 int NatsCenter::FreeNorth() {
+  std::cout << "FreeNorth" << std::endl;
   StopThreads();
   for (auto client : m_clientMgr->GetAllClient()) {
-    // client.second->Stop();
+    client.second->Stop();
   }
   return 0;
 }
@@ -153,7 +155,7 @@ std::shared_ptr<TNorthOption> NatsCenter::TransterOption(const XnorthOption& opt
     mqttOption->port = std::atoi(ipVec[1].c_str());
   } else {
     mqttOption->sIp = ipVec[0];
-    mqttOption->port = 6700;
+    mqttOption->port = 4222;
     Warn("{} error ip:{}, use default port 6700", __FUNCTION__, option.target());
   }
   mqttOption->sGuid = option.guid();
@@ -203,7 +205,7 @@ int NatsCenter::AddOption(const XnorthOption& option) {
 
 int NatsCenter::UpdateOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
-  std::cout << "UpdateOption option:" << option.DebugString() << std::endl;
+  std::cout << "==============UpdateOption option:" << option.DebugString() << std::endl;
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
   auto client = m_clientMgr->GetClient(mqttOpt);

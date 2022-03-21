@@ -34,8 +34,6 @@ int StartOption(const XnorthOption &option) { return NatsCenter::GetInstance().S
 //--option北向代理选项
 int StopOption(const XnorthOption &option) { return NatsCenter::GetInstance().StopOption(option); }
 
-// int PushValue(SpotValue &header, std::vector<SpotValue> &body) { NatsCenter::GetInstance().PushValue(&header, &body); }
-
 // web更新北向点表时，平台调用该接口，通知北向代理刷新点表信息
 int UpdateTemplateNorth();
 

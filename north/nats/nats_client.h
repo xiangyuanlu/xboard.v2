@@ -26,7 +26,7 @@ class NatsClient {
   //断开连接，断开之后 client无法在连，待查看
   bool DisConnect();
   //重连
-  bool ReConnect() {}
+  bool ReConnect() { return true; }
   //启动
   void Start();
   //停止
@@ -43,6 +43,8 @@ class NatsClient {
   void PushValue(const std::string& spotvalue, const std::string& resource_id, int status, int time);
   //处理数据
   void ProccessSpotValue();
+  //获取连接状态
+  ENorthStatus GetConnectStatus();
 
   private:
   std::string m_url;
