@@ -464,7 +464,7 @@ int NorthApp::GetXnorthStatus(const XnorthConfig* request, XnorthStatus* respons
     return SUCCESS_X;
 }
 
-int NorthApp::PostXnorthRefresh(const XnorthConfig* request, Empty* response) {
+int NorthApp::PostXnorthRefresh(const XnorthID* request, Empty* response) {
     //根据协议类型找到北向代理配置
     std::unordered_map<std::string, XnorthOption> options;
     int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(options);

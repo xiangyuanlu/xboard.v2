@@ -21,6 +21,7 @@ using internal::pkg::proto::north::XnorthStatus;
 using internal::pkg::proto::north::PostXnorthStatusReq;
 using internal::pkg::proto::north::GetHistoryValueReq;
 using internal::pkg::proto::north::GetHistoryValueResp;
+using internal::pkg::proto::north::XnorthID;
 using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::common::PullValueResp;
 using internal::pkg::proto::common::PostControlReq;
@@ -65,7 +66,7 @@ namespace xbrother {
 
                 int GetXnorthInfo(const XnorthConfig* request, XnorthConfig* response);
                 int GetXnorthStatus(const XnorthConfig* request, XnorthStatus* response);// 获取当前连接状态
-                int PostXnorthRefresh(const XnorthConfig* request, Empty* response);
+                int PostXnorthRefresh(const XnorthID* request, Empty* response);
                 int PostXnorthUpdate(const XnorthConfig* request, Empty* response);
 
 				int PostXnorthStatus(const PostXnorthStatusReq* request, Empty* response);// 设置北向启停状态
