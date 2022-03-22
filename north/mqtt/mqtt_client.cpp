@@ -23,6 +23,9 @@ MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) 
   m_breakCacheDir = "/media/mmcblk0p1/breakCache";
   m_mosq = nullptr;
   m_queueSpotValueIsFull = false;
+  m_spotValueSize = 0;
+  m_resourceSize = 0;
+  m_allResourceSize = 0;
 }
 
 MqttClient::~MqttClient() {
