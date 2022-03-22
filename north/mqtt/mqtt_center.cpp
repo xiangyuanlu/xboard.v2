@@ -260,12 +260,12 @@ void MqttCenter::RevcResource() {
       continue;
     }
 
-    if (buf == "") {
-      std::this_thread::sleep_for(std::chrono::milliseconds(20));
-      std::cout << "==========================================no resource" << std::endl;
-    } else {
-      std::cout << "have resource to handle" << std::endl;
-    }
+    /*     if (buf == "") {
+          std::this_thread::sleep_for(std::chrono::milliseconds(20));
+          std::cout << "==========================================no resource" << std::endl;
+        } else {
+          std::cout << "have resource to handle" << std::endl;
+        } */
 
     string token;
     auto pos = buf.find("\r\n");
@@ -288,6 +288,8 @@ void MqttCenter::RevcResource() {
 
 void MqttCenter::RecvSpotValue() {
   std::cout << "MqttCenter::RecvSpotValue begin" << std::endl;
+
+  std::this_thread::sleep_for(std::chrono::milliseconds(5000));  //等先拉设备信息
   Info("{} running", __FUNCTION__);
   bool hasValue = false;
   int recvCount = 0;
@@ -338,7 +340,7 @@ void MqttCenter::RecvSpotValue() {
 #endif
 
 #ifdef PUSHDIRECT
-      if (recvCount % 200 == 0) {
+      if (recvCount % 100 == 0) {
         std::cout << "============================list size:" << listsize << std::endl;
         std::cout << "PushValue2 body size:" << wrapper->spotvalues->size() << " resource_id:" << wrapper->boardinfo->resource_id << std::endl;
       }
@@ -356,7 +358,7 @@ void MqttCenter::RecvSpotValue() {
 
     if (!hasValue) {
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-      std::cout << "===============no value" << std::endl;
+      // std::cout << "===============no value" << std::endl;
     }
     // std::this_thread::sleep_for(std::chrono::milliseconds(2000));
   }

@@ -312,7 +312,8 @@ void MqttClient::Monitor() {
     if (count % 60 == 0) {
       std::cout << "==========Monitor2" << std::endl;
       if (IsConnect() && !IsReg()) {
-        Info("{} try DoRegister", __FUNCTION__);
+        Info("{} Monitor2 try DoRegister", __FUNCTION__);
+        std::cout << "===========Monitor2 try DoRegister" << std::endl;
         DoRegister();
       }
     }
