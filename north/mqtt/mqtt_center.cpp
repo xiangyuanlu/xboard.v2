@@ -102,15 +102,19 @@ int MqttCenter::UpdateOption(const XnorthOption& option) {
 
 int MqttCenter::DeleteOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
-
-  auto client = m_clientMgr->GetClient(TransterOption(option));
+  std::cout << "DeleteOption:" << option.DebugString() << std::endl;
+  auto mqttOpt = TransterOption(option);
+  if (mqttOpt == nullptr) return 1;
+  auto client = m_clientMgr->GetClient(mqttOpt);
   if (client != nullptr) {
-    return m_clientMgr->DeClient(TransterOption(option));
+    if (m_clientMgr->DeClient(mqttOpt)) {
+      return 0;
+    }
   } else {
     Error("{} error: this client is not exist, addr:{}", __FUNCTION__, option.target());
-    return 1;
+    std::cout << "this client is not exist" << std::endl;
   }
-  return 0;
+  return 1;
 }
 
 int MqttCenter::StartOption(const XnorthOption& option) {

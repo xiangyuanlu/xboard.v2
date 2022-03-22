@@ -198,7 +198,7 @@ class MqttClient {
   std::chrono::time_point<std::chrono::steady_clock> m_lastSpotValueProcTime;
   //定时推送功能：当前命令中的点上次被推送时的时间和状态
   unordered_map<string, std::pair<uint64, int>> m_mapTimingpush;
-  unordered_map<string, std::tuple<uint64, int>> m_mapTimingpush;
+  // unordered_map<string, std::tuple<uint64, int>> m_mapTimingpush;
   //测点缓存是否已经满了
   bool m_queueSpotValueIsFull;
 };
