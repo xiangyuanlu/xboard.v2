@@ -11,6 +11,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <tuple>
 
 #include "file_util.h"
 #include "internal/pkg/proto/north/north.pb.h"
@@ -70,7 +71,7 @@ class MqttClient {
   bool PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos, const uint& retained);
   //推送测点值
   void PushValue(const std::string& spotvalue, const std::string& resource_id, int status, int time);
-  void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
+  void PushValue(const std::string& spotvalue, std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
   //推送测点信息
   void PushResource(const std::string& resource);
   //订阅下行数据
@@ -198,7 +199,7 @@ class MqttClient {
   std::chrono::time_point<std::chrono::steady_clock> m_lastSpotValueProcTime;
   //定时推送功能：当前命令中的点上次被推送时的时间和状态
   unordered_map<string, std::pair<uint64, int>> m_mapTimingpush;
-  // unordered_map<string, std::tuple<uint64, int>> m_mapTimingpush;
+  unordered_map<string, std::tuple<int, std::string, uint64>> m_mapTimingpush2;
   //测点缓存是否已经满了
   bool m_queueSpotValueIsFull;
 };

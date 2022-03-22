@@ -386,6 +386,7 @@ void MqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<st
   for (auto client : m_clientMgr->GetAllClient()) {
     if (body->size() > 0) {
       client.second->PushValue(data, (*body)[0].resource_id, (*body)[0].status, header->timestamp);
+      // client.second->PushValue(data, header, body);
     }
   }
 }

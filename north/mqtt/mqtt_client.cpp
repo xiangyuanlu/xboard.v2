@@ -329,7 +329,8 @@ void MqttClient::SleepCheck() {
 }
 
 std::string MqttClient::GetConnectStatus() {
-  if (IsConnect() && IsReg() && m_run == true) {
+  std::lock_guard<std::mutex> lock(m_muOther);
+  if (m_isConnect && m_isRegister && m_run) {
     return "SERVING";
   }
   return "NOT_SERVING";
@@ -475,7 +476,16 @@ void MqttClient::PushValue(const std::string& spotvalue, const std::string& reso
   m_spotValueSize += spotvalue.size();
 }
 
-void MqttClient::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {}
+void MqttClient::PushValue(const std::string& spotvalue, std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
+  if (m_option->needTimingPush) {
+    if (!NeedPushSpotValue(header, body)) return;
+  }
+
+  //待自测验证
+  std::lock_guard<std::mutex> lock(m_muSpotValue);
+  m_queueSpotValue.emplace(spotvalue);
+  m_spotValueSize += spotvalue.size();
+}
 
 bool MqttClient::NeedPushSpotValue(const std::string& spotvalue, const std::string& resource_id, int status, int time) {
   // std::cout << "NeedPushSpotValue" << std::endl;
@@ -506,8 +516,34 @@ bool MqttClient::NeedPushSpotValue(const std::string& spotvalue, const std::stri
 }
 
 bool MqttClient::NeedPushSpotValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
-  //备用比较值
-  return true;
+  for (auto spot : (*body)) {
+    int s = spot.status;
+    std::string v = spot.value;
+    if (IsConnect() && IsReg()) {
+      s = s << 2 | 1;
+    } else {
+      s = s << 2 | 0;
+    }
+    auto iter = m_mapTimingpush2.find(spot.resource_id);
+    if (iter == m_mapTimingpush2.end()) {
+      m_mapTimingpush2[spot.resource_id] = make_tuple(s, spot.value, spot.timestamp);
+      std::lock_guard<std::mutex> guard(m_muSpotValue);
+      std::cout << "=============need push3=================" << std::endl;
+      return true;
+    } else if (spot.timestamp - std::get<2>(iter->second) >= m_option->iPushInterval * 60 || s != std::get<0>(iter->second) ||
+               spot.value != std::get<1>(iter->second)) {
+      //时间周期到了，状态变了，值变了都推送
+      std::get<0>(iter->second) = s;
+      std::get<1>(iter->second) = spot.value;
+      std::get<2>(iter->second) = spot.timestamp;
+      std::cout << "=============need push2=================" << std::endl;
+      return true;
+    } else {
+      // Debugf("{} Time no need to push", __FUNCTION__);
+      // std::cout << "====Push3" << std::endl;
+    }
+    return false;
+  }
 }
 
 void MqttClient::ProccessResource() {
