@@ -6,8 +6,9 @@
 class CommandLog {
   friend class PingpongCommandExecutor;
   friend class SnmpPingpongCommandExecutor;
+  friend class AssetsCommandExecutor;
 
-  public:
+ public:
   CommandLog(int id);
 
   int LogRequest(const char* buffer, int size);
@@ -23,7 +24,7 @@ class CommandLog {
   std::vector<std::string>& PackageList();
   std::vector<std::vector<std::string>>& SpotList();
 
-  private:
+ private:
   int id_;
   int errCode_;
   std::vector<std::string> logPacket_;

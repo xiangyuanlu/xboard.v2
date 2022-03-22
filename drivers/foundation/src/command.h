@@ -7,13 +7,8 @@
 #include "base/transfer.h"
 #include "packet.h"
 #include "spot.h"
-enum CommandType
-{
-  WriteCommand = 0,
-  ReadCommand = 1
-};
-enum CommandStatus
-{
+enum CommandType { WriteCommand = 0, ReadCommand = 1 };
+enum CommandStatus {
   kStatusUnkown = 0xff,    //未知状态
   kStatusOK = 0,           //执行成功，
   kStatusSkiped = 1,       //命令被跳过
@@ -25,7 +20,7 @@ enum CommandStatus
   kStatusStop = 7,         //停止采集
 };
 class ICommand {
-  public:
+ public:
   std::weak_ptr<Board> board_;
   ICommand(){};
   virtual ~ICommand(){};
@@ -37,7 +32,7 @@ class Command : public ICommand {
   friend class BoardState;
   friend class PackageCapture;
 
-  public:
+ public:
   uint32_t id_;
   CommandType command_type_;  // 命令类型
 
@@ -59,11 +54,11 @@ class Command : public ICommand {
   int Wait();
 
   int Notify(int sts);
-
+  virtual int DO(int sts);
   XbrotherStatus xSts_ = XbrotherStatus::UnKown;
   XbrotherStatus xStsPrev_ = XbrotherStatus::UnKown;
 
-  private:
+ private:
   int cmdSts_ = -1;  //命令执行状态
   std::mutex mtxWait_;
   std::condition_variable condWait_;
