@@ -374,39 +374,12 @@ void MqttCenter::PushResource(const std::string& resource, const std::string& gu
   }
 }
 
-void MqttCenter::PushValue(SpotValue* header, std::vector<SpotValue>* body) {
-  std::cout << "PushValue1 body size:" << body->size() << " resource_id:" << header->resource_id << std::endl;
-  std::string data = NorthUtil::EncodeByProtobuf(header, body);
-  // std::string data = "123";
-  for (auto client : m_clientMgr->GetAllClient()) {
-    if (body->size() > 0) {
-      client.second->PushValue(data, header->resource_id, (*body)[0].status, (*body)[0].timestamp);
-    }
-  }
-}
-
 void MqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
   std::string data = NorthUtil::EncodeByProtobuf(header, body);
   for (auto client : m_clientMgr->GetAllClient()) {
     if (body->size() > 0) {
-      client.second->PushValue(data, header->resource_id, (*body)[0].status, (*body)[0].timestamp);
+      client.second->PushValue(data, (*body)[0].resource_id, (*body)[0].status, header->timestamp);
     }
-  }
-}
-
-void MqttCenter::PushValue(SpotValue& header, std::vector<SpotValue>& body) {
-  std::cout << "PushValue2 size:" << body.size() << std::endl;
-  std::string data = NorthUtil::EncodeByProtobuf(header, body);
-  for (auto client : m_clientMgr->GetAllClient()) {
-    client.second->PushValue(data, header.resource_id, body[0].status, body[0].timestamp);
-  }
-}
-
-void MqttCenter::PushValue(const std::string& spotvalue, const std::string& resource_id, int status, int time) {
-  std::cout << "PushValue3" << std::endl;
-  return;
-  for (auto client : m_clientMgr->GetAllClient()) {
-    client.second->PushValue(spotvalue, resource_id, status, time);
   }
 }
 

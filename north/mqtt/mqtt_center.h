@@ -94,10 +94,7 @@ class MqttCenter {
   //推送测点配置信息
   void PushResource(const std::string& resource, const std::string& guid = "");
   //推送测点数据
-  void PushValue(SpotValue* header, std::vector<SpotValue>* body);
-  void PushValue(SpotValue& header, std::vector<SpotValue>& body);
   void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
-  void PushValue(const std::string& spotvalue, const std::string& resource_id, int status, int time);
   //通知web推送资源信息到共享内存中
   void NotifyXwebPushResource(MqttClient* client, bool needclear = true);
   //启动收取数据
