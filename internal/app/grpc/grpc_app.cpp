@@ -209,7 +209,7 @@ Status GrpcApp::PostXnorth(ServerContext* context, const XnorthConfig* request, 
   return Status::OK;
 }
 
-Status GrpcApp::DelXnorth(ServerContext* context, const XnorthOption* request, Empty* response) {
+Status GrpcApp::DelXnorth(ServerContext* context, const XnorthConfig* request, Empty* response) {
   getNorthApp()->DelXnorth(request, response);
   return Status::OK;
 }
