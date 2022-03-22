@@ -13,6 +13,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts, Com
   std::vector<SpotValue> valList;
 
   auto& spotList = command.spots_;
+  if (spotList.size() < 1) return 0;  //此命令无测点数据
   std::variant<int64_t, double, std::string> result;
   unsigned char* buffer = command.response_->buf.data();
   int size = command.response_->buf.size();
@@ -254,12 +255,12 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
   int rc = Do(cmd, transfer);
-  if (command.retryNum_ >= Board::MaxTryNum) {
+  if (command.retryNum_ >= Board::MaxTryNum && (rc != 0)) {
     rc = rc | 0x0100;
   }
 
   command.Notify(rc);
-
+  command.DO(rc);  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
   if (command.xSts_ != command.xStsPrev_) {
     command.xStsPrev_ = command.xSts_;
 
