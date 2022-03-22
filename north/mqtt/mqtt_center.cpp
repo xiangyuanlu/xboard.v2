@@ -142,6 +142,7 @@ int MqttCenter::StopOption(const XnorthOption& option) {
 }
 
 int MqttCenter::GetOptionStatus(const XnorthOption& option, std::string& status) {
+  std::cout << "GetOptionStatus" << std::endl;
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
   auto client = m_clientMgr->GetClient(mqttOpt);
@@ -158,6 +159,7 @@ int MqttCenter::GetOptionStatus(const XnorthOption& option, std::string& status)
 }
 
 int MqttCenter::RefreshOption(const XnorthOption& option) {
+  std::cout << "RefreshOption" << std::endl;
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
   auto client = m_clientMgr->GetClient(mqttOpt);

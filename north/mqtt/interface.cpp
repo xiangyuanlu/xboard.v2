@@ -64,10 +64,10 @@ int DebugConnectionNorth(const XnorthOption &option, std::string &logs);
 int AdvanceRPCNorth(const XnorthOption &option, const std::string &url, const std::string &params, std::string &result);
 
 //获取北向连接状态
-int GetOptionStatus(const XnorthOption &option, std::string &status);
+int GetOptionStatus(const XnorthOption &option, std::string &status) { return MqttCenter::GetInstance().GetOptionStatus(option, status); }
 
 //刷新北向
-int RefreshOption(const XnorthOption &option);
+int RefreshOption(const XnorthOption &option) { return MqttCenter::GetInstance().RefreshOption(option); }
 
 #ifdef __cplusplus
 }

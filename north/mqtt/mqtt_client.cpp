@@ -471,6 +471,8 @@ void MqttClient::PushValue(const std::string& spotvalue, const std::string& reso
   m_spotValueSize += spotvalue.size();
 }
 
+void MqttClient::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {}
+
 bool MqttClient::NeedPushSpotValue(const std::string& spotvalue, const std::string& resource_id, int status, int time) {
   // std::cout << "NeedPushSpotValue" << std::endl;
   uint64 t = time;
@@ -497,6 +499,11 @@ bool MqttClient::NeedPushSpotValue(const std::string& spotvalue, const std::stri
     // std::cout << "====Push3" << std::endl;
   }
   return false;
+}
+
+bool MqttClient::NeedPushSpotValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
+  //备用比较值
+  return true;
 }
 
 void MqttClient::ProccessResource() {
