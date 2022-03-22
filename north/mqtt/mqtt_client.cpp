@@ -29,9 +29,8 @@ MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) 
 }
 
 MqttClient::~MqttClient() {
-  if (m_mosq != nullptr) {
-    Stop();
-  }
+  std::cout << "~MqttClient" << std::endl;
+  Stop();
 }
 
 bool MqttClient::Init() {
@@ -196,11 +195,12 @@ void MqttClient::Stop() {
   Info("{}", __FUNCTION__);
   std::cout << "MqttClient::Stop" << std::endl;
   std::lock_guard<std::mutex> lock(m_muOther);
-  if (m_mosq != NULL) {
+  if (m_mosq != NULL && m_run == true) {
+    std::cout << "MqttClient::Stop1" << std::endl;
     m_run = false;
     mosquitto_disconnect(m_mosq);
-    mosquitto_destroy(m_mosq);
     mosquitto_loop_stop(m_mosq, true);
+    mosquitto_destroy(m_mosq);
     mosquitto_lib_cleanup();
   }
 }
