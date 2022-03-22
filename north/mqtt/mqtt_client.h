@@ -113,7 +113,7 @@ class MqttClient {
   //是否需要睡眠
   void SleepCheck();
   //获取连接状态
-  ENorthStatus GetConnectStatus();
+  std::string GetConnectStatus();
 
   public:
   //获取成员变量函数

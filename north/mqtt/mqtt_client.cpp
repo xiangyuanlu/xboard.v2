@@ -327,11 +327,11 @@ void MqttClient::SleepCheck() {
   std::this_thread::sleep_for(std::chrono::milliseconds(10));  //原来的xnorth也是沉睡10ms
 }
 
-ENorthStatus MqttClient::GetConnectStatus() {
+std::string MqttClient::GetConnectStatus() {
   if (IsConnect() && IsReg() && m_run == true) {
-    return ENorthStatus::NorthStatus_Serving;
+    return "SERVING";
   }
-  return ENorthStatus::NorthStatus_NotServing;
+  return "NOT_SERVING";
 }
 
 void MqttClient::DoSubscribe() {

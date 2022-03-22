@@ -155,8 +155,7 @@ int MqttCenter::GetOptionStatus(const XnorthOption& option, std::string& status)
     std::cout << "GetOptionStatus error, client cannot find, guid:" << mqttOpt->sGuid << std::endl;
     return 1;
   } else {
-    int clientStatus = (int)client->GetConnectStatus();
-    status = std::to_string(clientStatus);
+    status = client->GetConnectStatus();
     std::cout << "client guid:" << mqttOpt->sGuid << " status:" << status << std::endl;
     return 0;
   }
