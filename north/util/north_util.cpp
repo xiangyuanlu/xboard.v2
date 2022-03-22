@@ -67,6 +67,29 @@ std::string NorthUtil::EncodeByProtobuf(const SpotValue& boardInfo, const std::v
   return std::move(vb.SerializeAsString());
 }
 
+std::string NorthUtil::EncodeByProtobuf(std::shared_ptr<SpotValue> boardInfo, std::shared_ptr<std::vector<SpotValue>> spotValue) {
+  ValpkgBundle vb;
+  auto header = vb.add_valpkgs();
+  header->set_resource_id(boardInfo->resource_id.c_str());
+  header->set_timestamp(boardInfo->timestamp);
+  header->set_status(boardInfo->status);
+  header->set_value(boardInfo->value.c_str());
+
+  for (auto& m : (*spotValue)) {
+    auto body = vb.add_valpkgs();
+    body->set_resource_id(m.resource_id.c_str());
+    body->set_timestamp(m.timestamp);
+    body->set_status(m.status);
+    body->set_value(m.value.c_str());
+  }
+
+  // boardInfo.reset();
+  // spotValue.reset();
+  // Debug("{} protobuf data:%s", __FUNCTION__, vb.DebugString());
+  // std::cout << "EncodeByProtobuf:" << vb.DebugString() << std::endl;
+  return vb.SerializeAsString();
+}
+
 std::string NorthUtil::EncodeByProtobuf(SpotValue* boardInfo, std::vector<SpotValue>* spotValue) {
   ValpkgBundle vb;
   auto header = vb.add_valpkgs();
@@ -82,9 +105,7 @@ std::string NorthUtil::EncodeByProtobuf(SpotValue* boardInfo, std::vector<SpotVa
     body->set_status(m.status);
     body->set_value(m.value.c_str());
   }
-  Debug("{} protobuf data:%s", __FUNCTION__, vb.DebugString());
-  // std::cout << "EncodeByProtobuf:" << vb.DebugString() << std::endl;
-  return std::move(vb.SerializeAsString());
+  return vb.SerializeAsString();
 }
 
 std::string NorthUtil::EncodeResourceByProtobuf() {
@@ -159,34 +180,6 @@ std::string NorthUtil::EncodeResourceByProtobuf() {
   return tmp;
 }
 
-/* std::string NorthUtil::GetIP(const std::string& network_name) {
-  // int ret = xbrother::util::Exec::Run("ip r s | grep default").find("bond") != string::npos ? 1 : 0;
-  // std::cout<<"ret:"<<ret<<std::endl;
-  std::string ipJson = xbrother::util::Exec::Run("ip -j addr");
-  rapidjson::Document doc;
-  doc.Parse(ipJson.c_str());
-  if (doc.IsArray()) {
-    for (rapidjson::SizeType i = 0; i < doc.Size(); i++) {
-      if (doc[i].IsObject()) {
-        if (!doc[i].HasMember("ifname")) {
-          continue;
-        }
-
-        std::string name = doc[i]["ifname"].GetString();
-        if (name.compare(network_name) != 0) {
-          continue;
-        }
-
-        if (!doc[i].HasMember("addr_info") || !doc[i]["addr_info"].IsArray() || doc[i]["addr_info"].Size() == 0) {
-          continue;
-        }
-
-        return doc[i]["addr_info"][0]["local"].GetString();
-      }
-    }
-  }
-}
- */
 std::string NorthUtil::EncodeByRapidJson(const SpotValue& boardInfo, const std::vector<SpotValue>& spotValue) {
   try {
     rapidjson::Document doc;
@@ -228,7 +221,57 @@ std::string NorthUtil::EncodeByRapidJson(const SpotValue& boardInfo, const std::
     doc.Accept(writer);
     std::string jsonString = sb.GetString();
 
-    return std::move(jsonString);
+    return jsonString;
+
+  } catch (const std::exception& e) {
+    std::cerr << e.what() << '\n';
+    return "";
+  }
+}
+
+std::string NorthUtil::EncodeByRapidJson(std::shared_ptr<SpotValue> boardInfo, std::shared_ptr<std::vector<SpotValue>> spotValue) {
+  try {
+    rapidjson::Document doc;
+    doc.SetObject();
+    rapidjson::Document::AllocatorType& allocator = doc.GetAllocator();
+
+    rapidjson::Value resource_id(rapidjson::kStringType);
+    resource_id.SetString(boardInfo->resource_id.c_str(), boardInfo->resource_id.size());
+
+    rapidjson::Value real_value(rapidjson::kStringType);
+    real_value.SetString(boardInfo->value.c_str(), boardInfo->value.size());
+
+    doc.AddMember("resource_id", resource_id, allocator);
+    doc.AddMember("timestamp", boardInfo->timestamp, allocator);
+    doc.AddMember("status", boardInfo->status, allocator);
+    doc.AddMember("real_value", real_value, allocator);
+
+    rapidjson::Value objectArray(rapidjson::kArrayType);
+
+    for (auto& m : (*spotValue)) {
+      rapidjson::Value obj(rapidjson::kObjectType);
+
+      rapidjson::Value resource_id_spot(rapidjson::kStringType);
+      resource_id_spot.SetString(m.resource_id.c_str(), m.resource_id.size());
+
+      rapidjson::Value real_value_spot(rapidjson::kStringType);
+      real_value_spot.SetString(m.value.c_str(), m.value.size());
+
+      obj.AddMember("resource_id", resource_id_spot, allocator);
+      obj.AddMember("timestamp", m.timestamp, allocator);
+      obj.AddMember("status", m.status, allocator);
+      obj.AddMember("real_value", real_value_spot, allocator);
+
+      objectArray.PushBack(obj, allocator);
+    }
+    doc.AddMember("spots", objectArray, allocator);
+
+    rapidjson::StringBuffer sb;
+    rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(sb);
+    doc.Accept(writer);
+    std::string jsonString = sb.GetString();
+
+    return jsonString;
 
   } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';

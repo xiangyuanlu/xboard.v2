@@ -16,7 +16,9 @@ namespace xbrother {
 			GetConfigUINorth_Handle_(nullptr),
 			TestConnectionNorth_Handle_(nullptr),
 			DebugConnectionNorth_Handle_(nullptr),
-			AdvanceRPCNorth_Handle_(nullptr) {
+			AdvanceRPCNorth_Handle_(nullptr),
+            GetOptionStatus_Handle_(nullptr),
+            RefreshOption_Handle_(nullptr) {
 			}
 
 		Northor::~Northor() {
@@ -110,6 +112,20 @@ namespace xbrother {
 			return AdvanceRPCNorth_Handle_(option, url, params, result);
 		}
 
+        int Northor::GetOptionStatus(const XnorthOption &option, std::string &status) {
+            if (!GetOptionStatus_Handle_) {
+                return NOT_EXIST_ERROR;
+            }
+            return GetOptionStatus_Handle_(option, status);
+        }
+
+        int Northor::RefreshOption(const XnorthOption &option) {
+            if (!RefreshOption_Handle_) {
+                return NOT_EXIST_ERROR;
+            }
+            return RefreshOption_Handle_(option);
+        }
+
 		void Northor::SetFunc(const std::string &func, void * handle) {
 			if (func == "InitNorth") {
 				InitNorth_Handle_ = (INITNORTH_FUNC)handle;
@@ -133,7 +149,11 @@ namespace xbrother {
 				DebugConnectionNorth_Handle_ = (DEBUGCONNECTIONNORTH_FUNC)handle;
 			} else if (func == "AdvanceRPCNorth") {
 				AdvanceRPCNorth_Handle_ = (ADVANCERPCNORTH_FUNC)handle;
-			}
+			} else if (func == "GetOptionStatus") {
+                GetOptionStatus_Handle_ = (GETOPTIONSTATUS_FUNC)handle;
+            } else if (func == "RefreshOption") {
+                RefreshOption_Handle_ = (REFRESHOPTION_FUNC)handle;
+            }
 		}
 
 	} //namespace xboard

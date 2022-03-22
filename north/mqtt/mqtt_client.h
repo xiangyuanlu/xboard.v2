@@ -19,6 +19,7 @@
 #include "north_define.h"
 #include "north_util.h"
 #include "os_file.h"
+#include "pkg/boarddef/spot_value.h"
 #include "pkg/util/log/log.h"
 
 typedef unsigned long long uint64;
@@ -69,6 +70,7 @@ class MqttClient {
   bool PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos, const uint& retained);
   //推送测点值
   void PushValue(const std::string& spotvalue, const std::string& resource_id, int status, int time);
+  void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
   //推送测点信息
   void PushResource(const std::string& resource);
   //订阅下行数据
@@ -93,6 +95,7 @@ class MqttClient {
   void CleanBreakCache();
   //周期+变化传送 目前关注状态
   bool NeedPushSpotValue(const std::string& spotvalue, const std::string& resource_id, int status, int time);
+  bool NeedPushSpotValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
   //清空mqtt对端所有测点信息
   void ClearResource();
   //将要响应给mqtt的应答放入缓存
@@ -103,6 +106,14 @@ class MqttClient {
   void LoadBreakCache();
   //清除周期传送内存
   void ClearTimTimingPushMap();
+  //测点队列是否满了 备用
+  bool QueueSpotValueIsFull();
+  //设置锁 备用
+  void SetSpotValueMutex(bool lock);
+  //是否需要睡眠
+  void SleepCheck();
+  //获取连接状态
+  std::string GetConnectStatus();
 
   public:
   //获取成员变量函数
@@ -177,6 +188,8 @@ class MqttClient {
   std::mutex m_muRespTopic;
   //其他锁
   std::mutex m_muOther;
+  //测点缓存是否满足锁
+  std::mutex m_muSpotvalueIsfull;
   //所有测点信息长度
   int m_allResourceSize;
   //本地ip
@@ -185,8 +198,9 @@ class MqttClient {
   std::chrono::time_point<std::chrono::steady_clock> m_lastSpotValueProcTime;
   //定时推送功能：当前命令中的点上次被推送时的时间和状态
   unordered_map<string, std::pair<uint64, int>> m_mapTimingpush;
-  //注册未响应检测
-  int m_checkRegTime;
+  // unordered_map<string, std::tuple<uint64, int>> m_mapTimingpush;
+  //测点缓存是否已经满了
+  bool m_queueSpotValueIsFull;
 };
 
 }  // namespace xboard

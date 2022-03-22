@@ -48,6 +48,5 @@ target_link_libraries(${TARGET_NAME} PRIVATE
                             xlib::drvinf
                             libprotobuf.a
                             libhandy_s.a
-                        
 )
 

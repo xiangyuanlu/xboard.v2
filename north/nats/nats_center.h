@@ -4,27 +4,28 @@
 #include <memory>
 #include <string>
 
-#include "north_util.h"
+#include "internal/pkg/platform/platform.h"
+#include "internal/pkg/proto/common/common.pb.h"
 #include "internal/pkg/proto/north/north.pb.h"
+#include "internal/pkg/queue/queue.h"
+#include "internal/pkg/util/valuetrans.h"
 #include "nats_client.h"
 #include "nats_client_mgr.h"
-#include "pkg/boarddef/board_info.h"
-#include "pkg/boarddef/platform.h"
+#include "north_define.h"
+#include "north_util.h"
+#include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
+#include "pkg/util/strings/x_split.h"
 
 namespace xbrother {
 namespace xboard {
 
+using internal::pkg::proto::common::PushValueReq;
 using internal::pkg::proto::north::XnorthOption;
 
 class NatsClientMgr;
 //负责调度
 class NatsCenter {
-  private:
-  //业务变量
-  std::shared_ptr<NatsClientMgr> m_clientMgr;
-  INorthPlatform* m_pl;
-
   private:
   static NatsCenter* m_instance;
   NatsCenter(/* args */);
@@ -39,19 +40,43 @@ class NatsCenter {
   NatsCenter(const NatsCenter&) = delete;
   NatsCenter& operator=(const NatsCenter&) = delete;
 
+  private:
+  //框架回调指针
+  INorthPlatform* m_pl;
+  //控制器
+  std::shared_ptr<NatsClientMgr> m_clientMgr;
+  //控制锁
+  std::mutex m_mutex;
+  //测点值线程控制
+  bool m_runSpotValue;
+  // spotvalue缓存
+  std::shared_ptr<xbrother::IQueue> m_valueQueue;
+
+  public:
+  //启动收取数据
+  void StartThreads();
+  //停止收取数据
+  void StopThreads();
+  //初始化订阅测点信息，从平台接收测点信息
+  bool InitSubSpotValue();
+  //从平台收取测点值 单独线程
+  void RecvSpotValue();
+  //推送测点数据
+  void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
+  void PushValue(const SpotValue& boardInfo, const std::vector<SpotValue>& spotValue);  //自用接口，框架没有
+  //配置转换
+  std::shared_ptr<TNorthOption> TransterOption(const XnorthOption& option);
+
   public:
   //框架接口
   int InitNorth(INorthPlatform* pl);
   int FreeNorth();
   int AddOption(const XnorthOption& option);
-  //int UpdateOption(const XnorthOption& option);
+  int UpdateOption(const XnorthOption& option);
   int DeleteOption(const XnorthOption& option);
-  int PushValue(const SpotValue& boardInfo, const std::vector<SpotValue>& spotValue);
-  int PushResource2(){return 0;}
-  // int StartOption(const XnorthOption& option);
-  // int StopOption(const XnorthOption& option);
+  int StartOption(const XnorthOption& option);
+  int StopOption(const XnorthOption& option);
 };
-typedef std::shared_ptr<NatsCenter> NatsCenterPtr;
 
 }  // namespace xboard
 }  // namespace xbrother

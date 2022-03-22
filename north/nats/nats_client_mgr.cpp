@@ -6,35 +6,43 @@ NatsClientMgr::NatsClientMgr(/* args */) {}
 
 NatsClientMgr::~NatsClientMgr() {}
 
-int NatsClientMgr::AddClient(const XnorthOption& option) {
-  std::lock_guard<std::mutex> lock(m_mu);
-  std::shared_ptr<NatsClient> client = std::make_shared<NatsClient>();
-  client->init(option.target(), "foo");
-  std::cout << "NatsClientMgr::AddClient 2" << std::endl;
-  m_mapAddr2client[option.target()] = client;
-  return 0;
-}
-
-std::unordered_map<std::string, std::shared_ptr<NatsClient>>& NatsClientMgr::GetAllClient() { return m_mapAddr2client; }
-
-int NatsClientMgr::DeClient(const XnorthOption& option) {
-  std::lock_guard<std::mutex> lock(m_mu);
-  auto iter = m_mapAddr2client.find(option.target());
-  if (iter->second != nullptr) {
-    m_mapAddr2client.erase(option.target());
-    return 0;
+bool NatsClientMgr::AddClient(std::shared_ptr<TNorthOption> option) {
+  std::lock_guard<std::mutex> lock(m_mutex);
+  std::shared_ptr<NatsClient> client = std::make_shared<NatsClient>(option);
+  if (client->Init() && client->Connect()) {
+    client->Start();
+    m_mapAddr2client[option->sGuid] = client;
+    return true;
+  } else {
+    Error("{} client init failed, param:%s", __FUNCTION__, option->sGuid);
   }
-  return -1;
+
+  return false;
 }
 
-std::shared_ptr<NatsClient> NatsClientMgr::GetClient(const XnorthOption& option) {
-  std::lock_guard<std::mutex> lock(m_mu);
-  auto iter = m_mapAddr2client.find(option.target());
+bool NatsClientMgr::DeClient(std::shared_ptr<TNorthOption> option) {
+  std::lock_guard<std::mutex> lock(m_mutex);
+  auto iter = m_mapAddr2client.find(option->sGuid);
+  if (iter->second != nullptr) {
+    iter->second->Stop();
+    m_mapAddr2client.erase(option->sGuid);
+    return true;
+  } else {
+    Error("{} can not find this target:%s", __FUNCTION__, option->sGuid);
+  }
+  return false;
+}
+
+std::shared_ptr<NatsClient> NatsClientMgr::GetClient(std::shared_ptr<TNorthOption> option) {
+  std::lock_guard<std::mutex> lock(m_mutex);
+  auto iter = m_mapAddr2client.find(option->sGuid);
   if (iter != m_mapAddr2client.end()) {
     return iter->second;
   }
   return nullptr;
 }
+
+std::unordered_map<std::string, std::shared_ptr<NatsClient>>& NatsClientMgr::GetAllClient() { return m_mapAddr2client; }
 
 }  // namespace xboard
 }  // namespace xbrother

@@ -17,6 +17,7 @@ using google::protobuf::Empty;
 using internal::pkg::proto::north::XnorthConfigList;
 using internal::pkg::proto::north::XnorthConfig;
 using internal::pkg::proto::north::XnorthOption;
+using internal::pkg::proto::north::XnorthStatus;
 using internal::pkg::proto::north::PostXnorthStatusReq;
 using internal::pkg::proto::north::GetHistoryValueReq;
 using internal::pkg::proto::north::GetHistoryValueResp;
@@ -60,8 +61,14 @@ namespace xbrother {
 				//RPC接口
 				int GetXnorthList(const Empty* request, XnorthConfigList* response);
 				int PostXnorth(const XnorthConfig* request, XnorthConfig* response);
-				int DelXnorth(const XnorthOption* request, Empty* response);
-				int PostXnorthStatus(const PostXnorthStatusReq* request, Empty* response);
+				int DelXnorth(const XnorthConfig* request, Empty* response);
+
+                int GetXnorthInfo(const XnorthConfig* request, XnorthConfig* response);
+                int GetXnorthStatus(const XnorthConfig* request, XnorthStatus* response);// 获取当前连接状态
+                int PostXnorthRefresh(const XnorthConfig* request, Empty* response);
+                int PostXnorthUpdate(const XnorthConfig* request, Empty* response);
+
+				int PostXnorthStatus(const PostXnorthStatusReq* request, Empty* response);// 设置北向启停状态
 				int GetSnapValue(const ResourceIDs* request, PullValueResp* response);
 				int GetHistoryValue(const GetHistoryValueReq* request, GetHistoryValueResp* response);
 				int Control(const PostControlReq* request, Empty* response);

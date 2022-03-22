@@ -120,7 +120,7 @@ class GrpcApp : public IApp, public Collect::Service, public North::Service, pub
   //北向服务接口
   Status GetXnorthList(ServerContext* context, const Empty* request, XnorthConfigList* response);
   Status PostXnorth(ServerContext* context, const XnorthConfig* request, XnorthConfig* response);
-  Status DelXnorth(ServerContext* context, const XnorthOption* request, Empty* response);
+  Status DelXnorth(ServerContext* context, const XnorthConfig* request, Empty* response);
   Status PostXnorthStatus(ServerContext* context, const PostXnorthStatusReq* request, Empty* response);
   Status GetSnapValue(ServerContext* context, const ResourceIDs* request, PullValueResp* response);
   Status GetHistoryValue(ServerContext* context, const GetHistoryValueReq* request, GetHistoryValueResp* response);

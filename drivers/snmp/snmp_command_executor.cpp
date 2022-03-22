@@ -57,12 +57,13 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts,
       // std::cout << "write response oid:" >> oid_tripsuf << "  cur_val:" << val_str << std::endl;
       return 0;
     }
-    // std::cout << "snmp get rsp oid:" << oid << "  val_str:" << val_str << std::endl;
-    if (snmpCmd.spotMap_.count(oid) == 0) {
-      // log_error
+    std::shared_ptr<Spot> spot = nullptr;
+    try {
+      spot = snmpCmd.spotMap_.at(oid);
+    } catch (std::out_of_range) {
       continue;
     }
-    auto spot = snmpCmd.spotMap_.at(oid);
+
     auto val_type = spot->value_type;
     std::variant<int64_t, double, std::string> result = val_str;
     switch (val_type) {

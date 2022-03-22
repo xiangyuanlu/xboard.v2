@@ -16,8 +16,6 @@
 #include "mqtt_client_mgr.h"
 #include "north_define.h"
 #include "north_util.h"
-#include "pkg/boarddef/board_info.h"
-#include "pkg/boarddef/platform.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/net/http/http_client/http_client.h"
@@ -77,6 +75,8 @@ class MqttCenter {
   int DeleteOption(const XnorthOption& option);
   int StartOption(const XnorthOption& option);
   int StopOption(const XnorthOption& option);
+  int GetOptionStatus(const XnorthOption& option, std::string& status);
+  int RefreshOption(const XnorthOption& option);
 
   public:
   //下行设置测点值
@@ -94,9 +94,7 @@ class MqttCenter {
   //推送测点配置信息
   void PushResource(const std::string& resource, const std::string& guid = "");
   //推送测点数据
-  void PushValue(SpotValue* header, std::vector<SpotValue>* body);
-  void PushValue(SpotValue& header, std::vector<SpotValue>& body);
-  void PushValue(const std::string& spotvalue, const std::string& resource_id, int status, int time);
+  void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
   //通知web推送资源信息到共享内存中
   void NotifyXwebPushResource(MqttClient* client, bool needclear = true);
   //启动收取数据

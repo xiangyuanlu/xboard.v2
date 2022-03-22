@@ -6,12 +6,9 @@
 #include <unordered_map>
 #include <vector>
 
-#include "internal/pkg/proto/north/north.pb.h"
 #include "mqtt_client.h"
 #include "north_define.h"
 #include "pkg/util/log/log.h"
-
-using internal::pkg::proto::north::XnorthOption;
 
 namespace xbrother {
 namespace xboard {
