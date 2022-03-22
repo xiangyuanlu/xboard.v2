@@ -86,12 +86,12 @@ int StrategyConditionC02::Judge(int hms, bool &res) {
 bool StrategyConditionC02::AndOther() { return condition_.rel_operator() == "&&"; }
 
 void StrategyConditionC02::setConditionOp(const std::string &op) {
+  op_ = JUDGE_EQUAL;
   if (op == ">") op_ = JUDGE_GREATER;
   if (op == ">=") op_ = JUDGE_GREATER_THAN;
   if (op == "<") op_ = JUDGE_LESS;
   if (op == "<=") op_ = JUDGE_LESS_THAN;
   if (op == "!=") op_ = JUDGE_NOT_EQUAL;
-  op_ = JUDGE_EQUAL;
 }
 
 int StrategyConditionC02::judgeValue(bool &res) {
