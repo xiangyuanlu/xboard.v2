@@ -141,6 +141,36 @@ int MqttCenter::StopOption(const XnorthOption& option) {
   return 0;
 }
 
+int MqttCenter::GetOptionStatus(const XnorthOption& option, std::string& status) {
+  auto mqttOpt = TransterOption(option);
+  if (mqttOpt == nullptr) return 1;
+  auto client = m_clientMgr->GetClient(mqttOpt);
+  if (client == nullptr) {
+    Error("GetOptionStatus error, client cannot find, guid:{}", mqttOpt->sGuid);
+    std::cout << "GetOptionStatus error, client cannot find, guid:" << mqttOpt->sGuid << std::endl;
+    return 1;
+  } else {
+    int clientStatus = (int)client->GetConnectStatus();
+    status = std::to_string(clientStatus);
+    std::cout << "client guid:" << mqttOpt->sGuid << " status:" << status << std::endl;
+    return 0;
+  }
+}
+
+int MqttCenter::RefreshOption(const XnorthOption& option) {
+  auto mqttOpt = TransterOption(option);
+  if (mqttOpt == nullptr) return 1;
+  auto client = m_clientMgr->GetClient(mqttOpt);
+  if (client == nullptr) {
+    Error("RefreshOption error, client cannot find, guid:{}", mqttOpt->sGuid);
+    std::cout << "RefreshOption error, client cannot find, guid:" << mqttOpt->sGuid << std::endl;
+    return 1;
+  } else {
+    NotifyXwebPushResource(client.get());
+    return 0;
+  }
+}
+
 int MqttCenter::Control(const std::string& spot_id, const std::string& value) {
   std::cout << "MqttCenter::Control spot_id:" << spot_id << " value:" << value << std::endl;
   Info("{} spot_id:{} value:{}", __FUNCTION__, spot_id, value);

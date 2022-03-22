@@ -34,9 +34,6 @@ int StartOption(const XnorthOption &option) { return MqttCenter::GetInstance().S
 //--option北向代理选项
 int StopOption(const XnorthOption &option) { return MqttCenter::GetInstance().StopOption(option); }
 
-//自测
-// int PushValue(SpotValue &header, std::vector<SpotValue> &body) { MqttCenter::GetInstance().PushValue(&header, &body); }
-
 // web更新北向点表时，平台调用该接口，通知北向代理刷新点表信息
 int UpdateTemplateNorth();
 
@@ -65,6 +62,12 @@ int DebugConnectionNorth(const XnorthOption &option, std::string &logs);
 //--params不同功能不同格式的字符串参数
 //--result不同功能不同格式的字符串返回结果
 int AdvanceRPCNorth(const XnorthOption &option, const std::string &url, const std::string &params, std::string &result);
+
+//获取北向连接状态
+int GetOptionStatus(const XnorthOption &option, std::string &status);
+
+//刷新北向
+int RefreshOption(const XnorthOption &option);
 
 #ifdef __cplusplus
 }
