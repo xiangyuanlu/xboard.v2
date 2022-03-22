@@ -21,6 +21,7 @@ using internal::pkg::proto::north::XnorthStatus;
 using internal::pkg::proto::north::PostXnorthStatusReq;
 using internal::pkg::proto::north::GetHistoryValueReq;
 using internal::pkg::proto::north::GetHistoryValueResp;
+using internal::pkg::proto::north::XnorthID;
 using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::common::PullValueResp;
 using internal::pkg::proto::common::PostControlReq;

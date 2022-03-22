@@ -1151,16 +1151,13 @@ void ApiApp::PostXnorthRefresh(const handy::HttpConnPtr &conn) {
     }
 
     //检查HTTP请求合法性
-    auto req = conn.getRequest();
-    auto it = req.args.find("id");
-    if (it == req.args.end()) {
+    auto body = conn.getRequest().getBody();
+    XnorthID request;
+    JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+    if (request.id().empty()) {
         sendERROR(conn, PARAMS_ERROR, "");
         return;
     }
-
-    //构造业务接口参数
-    XnorthConfig request;
-    request.set_id(it->second);
 
     //调用业务接口
     Empty response;

@@ -31,6 +31,10 @@ message XnorthConfig {
 	XnorthOption payload = 4 [json_name="payload"];
 }
 
+message XnorthID {
+	string id = 1 [json_name="id"];
+}
+
 message XnorthStatus {
 	string status = 1 [json_name="status"];
 }
