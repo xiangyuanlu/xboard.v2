@@ -910,9 +910,15 @@ void MqttClient::SetSpotValueMutex(bool isfull) {
 //获取成员变量函数
 mosquitto* MqttClient::GetMos() { return m_mosq; }
 
-bool MqttClient::IsReg() { return m_isRegister; }
+bool MqttClient::IsReg() {
+  std::lock_guard<std::mutex> lock(m_muOther);
+  return m_isRegister;
+}
 
-bool MqttClient::IsConnect() { return m_isConnect; }
+bool MqttClient::IsConnect() {
+  std::lock_guard<std::mutex> lock(m_muOther);
+  return m_isConnect;
+}
 
 void MqttClient::SetReg(bool reg, const std::string& token) {
   std::lock_guard<std::mutex> lock(m_muOther);
