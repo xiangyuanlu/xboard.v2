@@ -75,6 +75,8 @@ class MqttCenter {
   int DeleteOption(const XnorthOption& option);
   int StartOption(const XnorthOption& option);
   int StopOption(const XnorthOption& option);
+  int GetOptionStatus(const XnorthOption& option, std::string& status);
+  int RefreshOption(const XnorthOption& option);
 
   public:
   //下行设置测点值
