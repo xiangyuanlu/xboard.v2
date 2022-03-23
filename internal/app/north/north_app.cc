@@ -529,25 +529,29 @@ int NorthApp::createNorths() {
       return PARAMS_ERROR;
     }
 
-    //创建北向代理
-    northor = std::make_shared<Northor>();
-    ret = pluginMgr_->CreateNorth(conf->name, northor);
-    if (ret != SUCCESS_X) {
-      Error("create northor name:{} failed:{}", conf->name, getErrMsg(ret));
-      return ret;
-    }
-    Info("create northor name:{} success", conf->name);
+      //如果北向代理未创建，则创建北向代理并初始化，否则返回创建过的北向代理
+    std::shared_ptr<Northor> northor = findNorthByName(conf->name);
+    if (northor == nullptr) {
+        //创建北向代理
+        northor = std::make_shared<Northor>();
+        ret = pluginMgr_->CreateNorth(conf->name, northor);
+        if (ret != SUCCESS_X) {
+            Error("create northor name:{} failed:{}", conf->name, getErrMsg(ret));
+            return ret;
+        }
+        Info("create northor name:{} success", conf->name);
 
-    //初始化北向代理
-    ret = initNorth(northor, conf);
-    if (ret != SUCCESS_X) {
-      Error("init northor name:{} failed:{}", conf->name, getErrMsg(ret));
-      return ret;
-    }
-    Info("init northor name:{} success", conf->name);
+        //初始化北向代理
+        ret = initNorth(northor, conf);
+        if (ret != SUCCESS_X) {
+            Error("init northor name:{} failed:{}", conf->name, getErrMsg(ret));
+            return ret;
+        }
+        Info("init northor name:{} success", conf->name);
 
-    //管理北向代理
-    setNorthByName(conf->name, northor);
+        //管理北向代理
+        setNorthByName(conf->name, northor);
+    }
 
     //北向代理添加代理选项并自动启动推送
     ret = northor->UpdateOption(it.second);
