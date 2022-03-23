@@ -13,12 +13,13 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts, Com
   std::vector<SpotValue> valList;
 
   auto& spotList = command.spots_;
-  if (spotList.size() < 1) return 0;  //此命令无测点数据
+  if (spotList.size() < 1) return 0;                                 //此命令无测点数据
+  if (command.command_type_ == CommandType::WriteCommand) return 0;  //写命令不推送测点
   std::variant<int64_t, double, std::string> result;
   unsigned char* buffer = command.response_->buf.data();
   int size = command.response_->buf.size();
   for (auto spot : spotList) {
-    if (spot->spot_type == XbrotherSpotType::SControl) continue;
+    // if (spot->spot_type == XbrotherSpotType::SControl) continue;
 
     if (sts == XbrotherStatus::Normal) {
       if (spot->spot_parser_->Parse(buffer, size, result)) {
