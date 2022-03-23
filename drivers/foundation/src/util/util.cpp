@@ -94,15 +94,9 @@ int Asciival(int val) {
   return val;
 }
 
-char HexTOChar(uint8_t ch) {
-  char Nub;
-  if (ch >= 10) {
-    Nub = toupper(ch + '0' + 7);
-  } else {
-    Nub = toupper(ch + '0');
-  }
-  return Nub;
-}
+static char HEX[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+
+char HexTOChar(uint8_t ch) { return HEX[ch & 0x0f]; }
 
 bool Contain(const std::string &src, const std::string &patten) {
   if (src.size() == 0 || patten.size() == 0) {

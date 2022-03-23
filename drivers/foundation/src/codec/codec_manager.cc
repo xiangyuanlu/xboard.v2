@@ -704,31 +704,31 @@ void codecmanager::Init() {
       for (auto i = 0; i < param.count; i++) {
         uint8_t hi = 0;
         if (2 * i < txtSz) {
-         char c=res[2*i];
-         if(c>='0'&& c<='9'){
-           hi=c-'0';
+          char c = res[2 * i];
+          if (c >= '0' && c <= '9') {
+            hi = c - '0';
 
-         }else if(c>='a'&& c<='f'){
-             hi=c-'a'+10;
+          } else if (c >= 'a' && c <= 'f') {
+            hi = c - 'a' + 10;
 
-         }else if(c>='A'&& c<='F'){
-  hi=c-'A'+10;
-         }
+          } else if (c >= 'A' && c <= 'F') {
+            hi = c - 'A' + 10;
+          }
         }
-         uint8_t lo = 0;
-        if (2 * i+1 < txtSz) {
-         char c=res[2*i+1];
-         if(c>='0'&& c<='9'){
-           lo=c-'0';
+        uint8_t lo = 0;
+        if (2 * i + 1 < txtSz) {
+          char c = res[2 * i + 1];
+          if (c >= '0' && c <= '9') {
+            lo = c - '0';
 
-         }else if(c>='a'&& c<='f'){
-             lo=c-'a'+10;
+          } else if (c >= 'a' && c <= 'f') {
+            lo = c - 'a' + 10;
 
-         }else if(c>='A'&& c<='F'){
-  lo=c-'A'+10;
-         }
+          } else if (c >= 'A' && c <= 'F') {
+            lo = c - 'A' + 10;
+          }
         }
-        buf[i]=(hi<<4)|lo;
+        buf[i] = (hi << 4) | lo;
       }
       return 0;
     };
@@ -2080,7 +2080,7 @@ void codecmanager::Init() {
       if (param.bitcount > 0) {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
-      value = (int64_t)valBuffer[0] & 1;
+      value = (int64_t)valBuffer[param.count - 1] & 1;
       return 0;
     };
 
@@ -2116,7 +2116,7 @@ void codecmanager::Init() {
         valBuffer = PreOffset(param, buf, tmpVal);
       } else {
         for (int i = 0; i < param.count; i++) {
-          tmpVal |= ((uint64_t)valBuffer[i]) << (i * 8);
+          tmpVal = tmpVal | (((uint64_t)valBuffer[i]) << ((param.count - i - 1) * 8));
         }
       }
       tmpVal = tmpVal >> firstBit;
