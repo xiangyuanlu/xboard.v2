@@ -239,7 +239,7 @@ void MqttClient::Run() {
     //调整内存大小，防止内存爆炸
     AdjustCacheSize();
     //处理设置测点值和测点信息应答缓存
-    PreccessRespTopic();
+    // PreccessRespTopic();
     //处理测点信息数据
     ProccessResource();
     //处理测点缓存数据
@@ -500,7 +500,6 @@ bool MqttClient::NeedPushSpotValue(const std::string& spotvalue, const std::stri
   auto rec = m_mapTimingpush.find(id);
   if (rec == m_mapTimingpush.end()) {
     m_mapTimingpush[id] = make_pair(t, s);
-    std::lock_guard<std::mutex> guard(m_muSpotValue);
     std::cout << "=============need push3=================" << std::endl;
     return true;
   } else if (t - rec->second.first >= m_option->iPushInterval * 60 || s != rec->second.second) {
@@ -516,6 +515,7 @@ bool MqttClient::NeedPushSpotValue(const std::string& spotvalue, const std::stri
 }
 
 bool MqttClient::NeedPushSpotValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
+  bool isChange = false;
   for (auto spot : (*body)) {
     int s = spot.status;
     std::string v = spot.value;
@@ -527,11 +527,11 @@ bool MqttClient::NeedPushSpotValue(std::shared_ptr<SpotValue> header, std::share
     auto iter = m_mapTimingpush2.find(spot.resource_id);
     if (iter == m_mapTimingpush2.end()) {
       m_mapTimingpush2[spot.resource_id] = make_tuple(s, spot.value, spot.timestamp);
-      std::lock_guard<std::mutex> guard(m_muSpotValue);
       std::cout << "=============need push3=================" << std::endl;
-      return true;
-    } else if (spot.timestamp - std::get<2>(iter->second) >= m_option->iPushInterval * 60 || s != std::get<0>(iter->second) ||
-               spot.value != std::get<1>(iter->second)) {
+      //先让数据填充完
+      isChange = true;
+    } else if ((spot.timestamp - std::get<2>(iter->second) >= m_option->iPushInterval * 60) || (s != std::get<0>(iter->second)) ||
+               (spot.value != std::get<1>(iter->second))) {
       //时间周期到了，状态变了，值变了都推送
       std::get<0>(iter->second) = s;
       std::get<1>(iter->second) = spot.value;
@@ -542,8 +542,8 @@ bool MqttClient::NeedPushSpotValue(std::shared_ptr<SpotValue> header, std::share
       // Debugf("{} Time no need to push", __FUNCTION__);
       // std::cout << "====Push3" << std::endl;
     }
-    return false;
   }
+  return isChange;
 }
 
 void MqttClient::ProccessResource() {

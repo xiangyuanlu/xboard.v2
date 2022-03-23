@@ -27,7 +27,7 @@ int MqttCenter::InitNorth(INorthPlatform* pl) {
 }
 
 int MqttCenter::FreeNorth() {
-  // Info("{} begin", __FUNCTION__);
+  Info("{} begin", __FUNCTION__);
   StopThreads();
   for (auto client : m_clientMgr->GetAllClient()) {
     client.second->Stop();
@@ -260,13 +260,6 @@ void MqttCenter::RevcResource() {
       continue;
     }
 
-    /*     if (buf == "") {
-          std::this_thread::sleep_for(std::chrono::milliseconds(20));
-          std::cout << "==========================================no resource" << std::endl;
-        } else {
-          std::cout << "have resource to handle" << std::endl;
-        } */
-
     string token;
     auto pos = buf.find("\r\n");
     if (pos != string::npos && pos > 0 && pos < 100) {
@@ -287,9 +280,10 @@ void MqttCenter::RevcResource() {
 }
 
 void MqttCenter::RecvSpotValue() {
-  std::cout << "MqttCenter::RecvSpotValue begin" << std::endl;
-
   std::this_thread::sleep_for(std::chrono::milliseconds(5000));  //等先拉设备信息
+  // m_pl->SubscribeValue(m_valueQueue);
+  std::cout << "===========MqttCenter::RecvSpotValue begin" << std::endl;
+
   Info("{} running", __FUNCTION__);
   bool hasValue = false;
   int recvCount = 0;
@@ -367,7 +361,7 @@ void MqttCenter::RecvSpotValue() {
 }
 
 void MqttCenter::PushResource(const std::string& resource, const std::string& guid) {
-  std::cout << "MqttCenter::PushResource" << std::endl;
+  std::cout << "MqttCenter::PushResource，guid:" << guid << std::endl;
   if (guid.empty()) {
     for (auto client : m_clientMgr->GetAllClient()) {
       client.second->PushResource(resource);

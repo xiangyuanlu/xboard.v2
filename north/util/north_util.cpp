@@ -295,6 +295,7 @@ bool NorthUtil::CheckTF() {
     char tmp[1024];
     if (fgets(tmp, sizeof(tmp), pp) != NULL) {
       Infof("TF Card:%s", tmp);
+      std::cout << "TF Card:" << tmp << std::endl;
     } else {
       Errorf("None TF Card ");
       std::cout << "None TF Card" << std::endl;
