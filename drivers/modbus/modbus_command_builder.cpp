@@ -16,7 +16,8 @@
 using namespace xbrother;
 
 //解析命令sheet页数据
-bool ModbusCommandBuilder::parseCommand(int addr, std::shared_ptr<Board> board, std::shared_ptr<BoardTemplate> boardTpl) {
+bool ModbusCommandBuilder::parseCommand(int addr, std::shared_ptr<Board> board,
+                                        std::shared_ptr<BoardTemplate> boardTpl) {
   std::string protocol = board->board_info_->protocol;
   std::vector<std::shared_ptr<ICommand>> &commands = board->read_commands_;
   const std::vector<std::vector<std::string>> &cmds = boardTpl->command_;
@@ -39,7 +40,8 @@ bool ModbusCommandBuilder::parseCommand(int addr, std::shared_ptr<Board> board, 
     if (regBegin > regEnd) {
       std::swap(regBegin, regEnd);
     }
-    std::shared_ptr<ModbusCommand> cmdManual = std::make_shared<ModbusCommand>(CommandType::ReadCommand, protocol, addr, code, regBegin, regEnd - regBegin + 1);
+    std::shared_ptr<ModbusCommand> cmdManual = std::make_shared<ModbusCommand>(CommandType::ReadCommand, protocol, addr,
+                                                                               code, regBegin, regEnd - regBegin + 1);
 
     cmdManual->board_ = board;
     cmdManual->id_ = cmdID++;
@@ -51,7 +53,8 @@ bool ModbusCommandBuilder::parseCommand(int addr, std::shared_ptr<Board> board, 
   return true;
 }
 
-bool ModbusCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
+bool ModbusCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templateinfo,
+                                              std::shared_ptr<Board> board) {
   board->retry_times_ = 1;
   board->is_capture_packet_ = false;
   // 读取基本信息，根据 协议名称使用不同的构建方式，构建测点和命令
@@ -78,10 +81,12 @@ bool ModbusCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> tem
   return true;
 }
 
-int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
+int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo,
+                                             std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
 
-  std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> params =
+      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
 
   int addr = -1;
 
@@ -131,7 +136,8 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
       bitSize = bitSize - bitOffset + 1;
     }
 
-    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
+    spot->spot_parser_ =
+        std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
 
     //根据测点的code值，判断是否已经有命令，如果没有，则新建命令信息
 
@@ -196,9 +202,11 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     auto &spotList = item.second;
 
     if (spotList.size() <= 0) continue;
-    std::sort(spotList.begin(), spotList.end(), [](const templateSpot &a, const templateSpot &b) { return a.start_reg < b.start_reg; });
+    std::sort(spotList.begin(), spotList.end(),
+              [](const templateSpot &a, const templateSpot &b) { return a.start_reg < b.start_reg; });
 
-    std::shared_ptr<ModbusCommand> cmdAuto = std::make_shared<ModbusCommand>(board->board_info_->protocol, maxCount, addr, code);
+    std::shared_ptr<ModbusCommand> cmdAuto =
+        std::make_shared<ModbusCommand>(board->board_info_->protocol, maxCount, addr, code);
     cmdAuto->board_ = board;
     cmdAuto->id_ = RcmdID++;
     for (auto &spotTpl : spotList) {
@@ -265,13 +273,13 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
       end_reg = start_reg;
     }
 
-    std::shared_ptr<ModbusCommand> modbusCmd =
-        std::make_shared<ModbusCommand>(CommandType::WriteCommand, board->board_info_->protocol, addr, code, start_reg, end_reg - start_reg + 1);
+    std::shared_ptr<ModbusCommand> modbusCmd = std::make_shared<ModbusCommand>(
+        CommandType::WriteCommand, board->board_info_->protocol, addr, code, start_reg, end_reg - start_reg + 1);
 
     modbusCmd->board_ = board;
     modbusCmd->command_type_ = WriteCommand;
 
-    modbusCmd->spots_.push_back(spot);
+    modbusCmd->TryPushSpot(spot, code, start_reg, end_reg);
     board->cmdById_[spot->resource_id] = modbusCmd;
   }
 

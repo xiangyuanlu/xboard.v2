@@ -2,6 +2,7 @@
 #include "codec_manager.h"
 
 #include <absl/strings/numbers.h>
+#include <absl/strings/str_format.h>
 #include <absl/strings/str_replace.h>
 #include <absl/strings/str_split.h>
 #include <math.h>
@@ -699,12 +700,35 @@ void codecmanager::Init() {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       if (value.index() != 2) return -1;
       std::string res = std::get<2>(value);
-      int prt[256];
-      for (auto i = 0; i < 2 * param.count; i++) {
-        prt[i] = int(res[i]);
-      }
-      for (auto i = 0, j = 0; i < param.count; i++, j = j + 2) {
-        buf[i] = (uint8_t)(prt[j] << 4) | ((uint8_t)(prt[j + 1] << 4)) / 16;
+      int txtSz = res.size();
+      for (auto i = 0; i < param.count; i++) {
+        uint8_t hi = 0;
+        if (2 * i < txtSz) {
+         char c=res[2*i];
+         if(c>='0'&& c<='9'){
+           hi=c-'0';
+
+         }else if(c>='a'&& c<='f'){
+             hi=c-'a'+10;
+
+         }else if(c>='A'&& c<='F'){
+  hi=c-'A'+10;
+         }
+        }
+         uint8_t lo = 0;
+        if (2 * i+1 < txtSz) {
+         char c=res[2*i+1];
+         if(c>='0'&& c<='9'){
+           lo=c-'0';
+
+         }else if(c>='a'&& c<='f'){
+             lo=c-'a'+10;
+
+         }else if(c>='A'&& c<='F'){
+  lo=c-'A'+10;
+         }
+        }
+        buf[i]=(hi<<4)|lo;
       }
       return 0;
     };
@@ -2446,27 +2470,14 @@ void codecmanager::Init() {
       if (param.bitcount > 0) {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
-      uint8_t prt[256];
-      uint8_t mmp[256];
-      uint8_t str[256];
-      uint8_t tmp[256];
-      for (auto i = 0; i < (param.count + param.offset); i++) {
-        mmp[i] = valBuffer[i] >> 4;
+      std::string res = std::string(param.count * 2, 0);
+
+      for (int i = 0; i < param.count; i++) {
+        res[i * 2 + 0] = HexTOChar(valBuffer[i] >> 4);
+        res[i * 2 + 1] = HexTOChar(valBuffer[i] & 0x0f);
       }
-      for (auto i = 0; i < (param.count + param.offset); i++) {
-        prt[i] = ((uint8_t)(valBuffer[i] << 4)) / 16;
-      }
-      for (auto i = (int)param.offset, j = 0; i < (param.count + param.offset); i++, j++) {
-        str[j] = (uint8_t)HexTOChar(mmp[i]);
-        tmp[j] = (uint8_t)HexTOChar(prt[i]);
-      }
-      char fss[1024];
-      for (auto i = 0, j = 0; i < param.count; i++, j = j + 2) {
-        fss[j] = (char)str[i];
-        fss[j + 1] = (char)tmp[i];
-      }
-      fss[2 * param.count] = '\0';
-      value = (std::string)(fss);
+
+      value = res;
       return 0;
     };
 

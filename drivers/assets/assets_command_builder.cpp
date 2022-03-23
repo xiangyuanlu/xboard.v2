@@ -223,8 +223,8 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
 
     modbusCmd->board_ = board;
     modbusCmd->command_type_ = WriteCommand;
+    modbusCmd->TryPushSpot(spot, code, start_reg, end_reg);
 
-    modbusCmd->spots_.push_back(spot);
     board->cmdById_[spot->resource_id] = modbusCmd;
   }
 

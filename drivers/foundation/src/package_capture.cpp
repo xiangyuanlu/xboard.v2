@@ -57,6 +57,8 @@ int PackageCapture::Capture(Command& cmd) {
     FormatSend(cmd, logTrace);
     FormatReceive(cmd, logTrace);
     logTrace += "\r\n";
+  } else {
+    logTrace += "\r\n";
   }
 
   Send((uint8_t*)logTrace.data(), logTrace.size());
