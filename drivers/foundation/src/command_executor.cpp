@@ -1,12 +1,12 @@
 #include <board.h>
 #include <command_executor.h>
+#include <fmt/core.h>
 
 #include <cstring>
 #include <functional>
 
 #include "command_log.h"
 #include "spot_value_manager.h"
-
 using defer = std::shared_ptr<void>;
 
 int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts, CommandLog* cmdLog) {
@@ -35,8 +35,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts, Com
         valTxt = std::to_string(std::get<0>(result));
         break;
       case 1:
-        // TODO: 浮点格式化
-        valTxt = std::to_string(std::get<1>(result));
+        valTxt = fmt::format("{:.8G}", std::get<1>(result));
         break;
       case 2:
         valTxt = std::get<2>(result);

@@ -73,8 +73,8 @@ int AssetsCommand::DO(int sts) {
       }
     }
 
-  } else {  //非U位变化检测命令只执行一遍,不管是不是执行成功
-    skiped = true;
+  } else {
+    if (sts == 0) skiped = true;  //非U位变化检测命令只成功执行一遍
   }
 
   return 0;
