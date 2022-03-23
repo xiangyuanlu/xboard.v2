@@ -41,10 +41,10 @@ int main(int argc, char *argv[]) {
 	xbrother::EnvVar::GetInstance()->CombineConf<xbrother::XBoardConf>(p.get<std::string>("cfg"), xboard_json, cfg);
 
 	//守护进程
-	if (daemon(1, 0)) {
-		Error("daemon failed:{}", strerror(errno));
-		return -1;
-	}
+//	if (daemon(1, 0)) {
+//		Error("daemon failed:{}", strerror(errno));
+//		return -1;
+//	}
 
 	//初始化日志
 	logLevel = cfg->logger.level;
