@@ -156,9 +156,11 @@ int CollectApp::Start() {
 #else
         updateFailQueueLock_.lock();
         if (updateFailQueue_->empty()) {
-          std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->agent_manager.failQueue.sleepInterval));
-          updateFailQueueLock_.unlock();
-          continue;
+           updateFailQueueLock_.unlock();
+           int sec = cfg_->agent_manager.failQueue.sleepInterval;
+           if (sec == 0) sec = 1000;
+           std::this_thread::sleep_for(std::chrono::milliseconds(sec));
+	   continue;
         }
         auto task = updateFailQueue_->front();
         updateFailQueue_->pop_front();
