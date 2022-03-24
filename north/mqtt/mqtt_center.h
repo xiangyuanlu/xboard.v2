@@ -19,7 +19,6 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/net/http/http_client/http_client.h"
-#include "pkg/util/strings/x_split.h"
 #include "rapidjson-1.1.0/include/rapidjson/document.h"
 #include "rapidjson-1.1.0/include/rapidjson/prettywriter.h"
 #include "xshm.h"

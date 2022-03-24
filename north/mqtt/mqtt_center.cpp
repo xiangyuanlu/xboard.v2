@@ -12,7 +12,11 @@ MqttCenter::~MqttCenter() {
 int MqttCenter::InitNorth(INorthPlatform* pl) {
   std::cout << "MqttCenter::InitNorth" << std::endl;
   Info("{} begin", __FUNCTION__);
-  m_pl = pl;
+  if (pl != nullptr) {
+    m_pl = pl;
+  } else {
+    return NORTH_CREATE_ERROR;
+  }
 
   if (!InitShm()) {
     return NORTH_CREATE_ERROR;
@@ -87,7 +91,7 @@ int MqttCenter::AddOption(const XnorthOption& option) {
 }
 
 int MqttCenter::UpdateOption(const XnorthOption& option) {
-  Info("{} option:{}", __FUNCTION__, option.DebugString());
+  Info("UpdateOption option:{}", option.DebugString());
   std::cout << "UpdateOption option:" << option.DebugString() << std::endl;
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
@@ -95,24 +99,30 @@ int MqttCenter::UpdateOption(const XnorthOption& option) {
   if (client == nullptr) {
     return AddOption(option);
   } else {
+    auto northOption = client->GetOption();
+    if (northOption->sIp != mqttOpt->sIp || northOption->port != mqttOpt->port || northOption->sGuid != mqttOpt->sGuid) {
+      DeleteOption(option);
+      std::this_thread::sleep_for(std::chrono::milliseconds(2000));  //等连接注册
+      return AddOption(option);
+    }
     client->SetOption(mqttOpt);
     return 0;
   }
 }
 
 int MqttCenter::DeleteOption(const XnorthOption& option) {
-  Info("{} option:{}", __FUNCTION__, option.DebugString());
-  std::cout << "DeleteOption:" << option.DebugString() << std::endl;
+  Info("DeleteOption option:{}", option.DebugString());
+  std::cout << "DeleteOption begin:" << option.DebugString() << std::endl;
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client != nullptr) {
     if (m_clientMgr->DeClient(mqttOpt)) {
+      Info("DeleteOption success, guid:", option.DebugString());
       return 0;
     }
   } else {
     Error("{} error: this client is not exist, addr:{}", __FUNCTION__, option.target());
-    std::cout << "this client is not exist" << std::endl;
   }
   return 1;
 }
@@ -146,29 +156,26 @@ int MqttCenter::StopOption(const XnorthOption& option) {
 }
 
 int MqttCenter::GetOptionStatus(const XnorthOption& option, std::string& status) {
-  std::cout << "GetOptionStatus" << std::endl;
+  Info("{} option:{}", __FUNCTION__, option.DebugString());
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
     Error("GetOptionStatus error, client cannot find, guid:{}", mqttOpt->sGuid);
-    std::cout << "GetOptionStatus error, client cannot find, guid:" << mqttOpt->sGuid << std::endl;
     return 1;
   } else {
     status = client->GetConnectStatus();
-    std::cout << "client guid:" << mqttOpt->sGuid << " status:" << status << std::endl;
     return 0;
   }
 }
 
 int MqttCenter::RefreshOption(const XnorthOption& option) {
-  std::cout << "RefreshOption" << std::endl;
+  Info("{} option:{}", __FUNCTION__, option.DebugString());
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
     Error("RefreshOption error, client cannot find, guid:{}", mqttOpt->sGuid);
-    std::cout << "RefreshOption error, client cannot find, guid:" << mqttOpt->sGuid << std::endl;
     return 1;
   } else {
     NotifyXwebPushResource(client.get());
@@ -208,15 +215,19 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
   }
 
   std::shared_ptr<TNorthOption> mqttOption = std::make_shared<TNorthOption>();
-  std::vector<std::string> ipVec;
-  util::SplitString(option.target(), ":", ipVec);
-  if (ipVec.size() >= 2) {
-    mqttOption->sIp = ipVec[0];
-    mqttOption->port = std::atoi(ipVec[1].c_str());
-  } else {
-    mqttOption->sIp = ipVec[0];
+
+  std::string target = option.target();
+  if (target.find(":") == std::string::npos) {
+    mqttOption->sIp = target;
     mqttOption->port = 6700;
-    Warn("{} error ip:{}, use default port 6700", __FUNCTION__, option.target());
+  } else {
+    size_t pos = target.find(":");
+    // std::string ip = target.substr(0, pos);
+    // std::string port = target.substr(pos + 1, target.length());
+
+    mqttOption->sIp = target.substr(0, pos);
+    mqttOption->port = std::atoi(target.substr(pos + 1, target.length()).c_str());
+    Info("ip:{}, port:{}", mqttOption->sIp, mqttOption->port);
   }
   mqttOption->sGuid = option.guid();
   mqttOption->sName = option.name();
@@ -362,6 +373,7 @@ void MqttCenter::RecvSpotValue() {
 
 void MqttCenter::PushResource(const std::string& resource, const std::string& guid) {
   std::cout << "MqttCenter::PushResource，guid:" << guid << std::endl;
+  Info("PushResource, guid:{}", guid);
   if (guid.empty()) {
     for (auto client : m_clientMgr->GetAllClient()) {
       client.second->PushResource(resource);
@@ -386,20 +398,18 @@ void MqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<st
 }
 
 void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient, bool needclear) {
-  Info("{}", __FUNCTION__);
-  std::cout << "NotifyXwebPushResource" << std::endl;
+  Info("NotifyXwebPushResource guid:{}", mqttclient->GetOption()->sGuid);
   //目前http写死，后续改成宏定义
   auto DoGetResource = [=]() {
     std::string clientGuid = "";
     if (mqttclient != nullptr) {
       clientGuid = mqttclient->GetOption()->sGuid;
-      Info("{} client ip:{}", __FUNCTION__, mqttclient->GetOption()->sIp);
       if (needclear) {
         mqttclient->ClearResource();
       }
     }
 
-    Info("{} guid:{}", __FUNCTION__, clientGuid);
+    Info("DoGetResource client guid:{}", clientGuid);
 
     rapidjson::Document objReq;
     objReq.SetObject();
@@ -421,13 +431,13 @@ void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient, bool needclear) 
     handy::HttpRequest& req = client.GetRequest();
 
     req.body = objReqStr;
-    Info("{} req={}", __FUNCTION__, objReqStr.c_str());
+    Info("DoGetResource req={}", objReqStr.c_str());
     auto& resp = client.POST("/xcmdb.Cmdb/ListGetLocalResources", req);
     if (resp.status != 200) {
       Error("{} post fail:%d", resp.status);
     } else {
       std::string content = resp.body;
-      Info("{} recv={}", __FUNCTION__, content.c_str());
+      Info("DoGetResource recv={}", content.c_str());
       std::cout << "===============>recv:" << content.c_str() << std::endl;
     }
   };

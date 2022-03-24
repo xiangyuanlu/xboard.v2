@@ -19,6 +19,7 @@ target_sources(${TARGET_NAME} PRIVATE
                              ../../internal/pkg/proto/north/north.pb.cc
                              ../../internal/pkg/proto/common/common.pb.cc
                              ../../internal/pkg/util/valuetrans.cpp
+                             ../util/system.cpp
                              
 )
 
@@ -33,20 +34,23 @@ target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}/../../third_party/grpc/third_party/protobuf/src"
 "${CMAKE_CURRENT_LIST_DIR}/../../third_party/mosquitto-2.0.14/include/"
 "${CMAKE_CURRENT_LIST_DIR}/../util"
+"${CMAKE_CURRENT_LIST_DIR}/../../third_party/spdlog/include"
 )
 
 target_link_directories(${TARGET_NAME} PRIVATE 
 "${CMAKE_CURRENT_LIST_DIR}/../../north/build/_deps/protobuf-build/"
 "${CMAKE_CURRENT_LIST_DIR}/../../north/build/_deps/mosquitto-build/lib/"
 "${CMAKE_CURRENT_LIST_DIR}/../../north/build/_deps/handy-build/"
+"${CMAKE_CURRENT_LIST_DIR}/../../pkg/util/log"
 )
 
 target_link_libraries(${TARGET_NAME} PRIVATE
                             atomic
                             mosquitto_static
-                            xlib::utils
-                            xlib::drvinf
+                            #xlib::utils
+                            #xlib::drvinf
                             libprotobuf.a
                             libhandy_s.a
+                            log_pkg
 )
 

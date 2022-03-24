@@ -22,6 +22,7 @@
 #include "os_file.h"
 #include "pkg/boarddef/spot_value.h"
 #include "pkg/util/log/log.h"
+#include "system.h"
 
 typedef unsigned long long uint64;
 
@@ -96,6 +97,7 @@ class MqttClient {
   void CleanBreakCache();
   //周期+变化传送 目前关注状态
   bool NeedPushSpotValue(const std::string& spotvalue, const std::string& resource_id, int status, int time);
+  //周期+变化传送 状态+时间+值
   bool NeedPushSpotValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
   //清空mqtt对端所有测点信息
   void ClearResource();
@@ -115,6 +117,8 @@ class MqttClient {
   void SleepCheck();
   //获取连接状态
   std::string GetConnectStatus();
+  //构建注册信息
+  std::string StringForRegister(std::string& sLocalIp);
 
   public:
   //获取成员变量函数

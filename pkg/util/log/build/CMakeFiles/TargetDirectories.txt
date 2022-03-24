@@ -1,0 +1,3 @@
+/home/xbrother/xtfpdir/gitcommit/new/new2/xboard.v2/pkg/util/log/build/CMakeFiles/rebuild_cache.dir
+/home/xbrother/xtfpdir/gitcommit/new/new2/xboard.v2/pkg/util/log/build/CMakeFiles/edit_cache.dir
+/home/xbrother/xtfpdir/gitcommit/new/new2/xboard.v2/pkg/util/log/build/CMakeFiles/log_pkg.dir

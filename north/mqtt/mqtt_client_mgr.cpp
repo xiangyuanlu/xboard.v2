@@ -24,7 +24,6 @@ bool MqttClientMgr::DeClient(std::shared_ptr<TNorthOption> option) {
   std::lock_guard<std::mutex> lock(m_mutex);
   auto iter = m_mapAddr2client.find(option->sGuid);
   if (iter->second != nullptr) {
-    iter->second->Stop();
     m_mapAddr2client.erase(option->sGuid);
     return true;
   } else {
