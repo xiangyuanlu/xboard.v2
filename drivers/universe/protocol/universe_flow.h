@@ -1,17 +1,20 @@
 #pragma once
 
-#include <string>
-#include <unordered_map>
+#include <runtime_lua.h>
 
+#include <string>
+#include <tuple>
+#include <unordered_map>
 class UniverseFlow {
  public:
-  UniverseFlow(const std::string& flowId, const std::string& nowId, const std::string& args);
+  UniverseFlow(const std::map<std::string, std::string>& argsUsr, const std::string& flowId, const std::string& nowId,
+               const std::string& args);
 
-  std::pair<int, std::string> DO();
+  std::tuple<int, std::string> DO(RuntimeLua& runtime);
 
  private:
   std::string flowId_;
   std::string nodeId_;
 
-  std::unordered_map<std::string, std::string> args_;
+  std::map<std::string, std::string> args_;
 };

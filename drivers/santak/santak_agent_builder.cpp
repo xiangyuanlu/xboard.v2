@@ -2,6 +2,6 @@
 
 #include "santak_agent.h"
 
-std::shared_ptr<IAgent> SantakAgentBuilder::BuildAgent(std::string params) {
-  return std::make_shared<SantakAgent>(params);
+std::shared_ptr<IAgent> SantakAgentBuilder::BuildAgent(BoardInfo& info) {
+  return std::make_shared<SantakAgent>(info.transfer_param);
 }

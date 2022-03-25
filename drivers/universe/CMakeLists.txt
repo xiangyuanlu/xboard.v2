@@ -1,7 +1,8 @@
 cmake_minimum_required(VERSION 3.14)
 
 set(TARGET_NAME universe)
-
+include(lua5)
+include(sol2)
 add_library(${TARGET_NAME} MODULE)
 
 target_sources(${TARGET_NAME} PRIVATE 
@@ -22,6 +23,9 @@ add_subdirectory(test)
 target_link_libraries(${TARGET_NAME} PRIVATE 
 
 drivers::foundation
+drivers::interp
 xlib::utils
 pthread
+lua-lib 
+sol2::sol2
 )

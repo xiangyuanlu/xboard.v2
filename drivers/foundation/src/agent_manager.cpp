@@ -25,7 +25,7 @@ int AgentManager::AddBoard(std::shared_ptr<Board> board) {
     }
   }
   //未匹配到的話則通过agent_builder_ 创建agent
-  auto agent = agent_builder_->BuildAgent(transfer_param);
+  auto agent = agent_builder_->BuildAgent(*board->board_info_);
   //到对应的agent添加board
   agent->AddBoard(board);
   agent->Start();

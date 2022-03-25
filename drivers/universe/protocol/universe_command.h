@@ -10,7 +10,7 @@
 
 class UniverseCommand : public Command {
  public:
-  UniverseCommand(std::string id);
+  UniverseCommand(std::string id, const std::string& param);
   virtual ~UniverseCommand();
   bool TryPushSpot(std::shared_ptr<Spot> spot, const std::string& cmdId, int offset, int size);
 
@@ -19,8 +19,10 @@ class UniverseCommand : public Command {
   const std::string& ID() const;
 
   void AddFlow(const std::vector<std::string>& args);
+  const std::vector<std::shared_ptr<UniverseFlow>>& Flows();
 
  private:
-  std::string id_;
+  std::map<std::string, std::string> args_;
+  std::string cmdID_;
   std::vector<std::shared_ptr<UniverseFlow>> flows_;
 };

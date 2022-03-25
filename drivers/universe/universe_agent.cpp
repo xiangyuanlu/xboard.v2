@@ -3,8 +3,9 @@
 #include "universe_command_executor.h"
 #include "util/util.h"
 
-UniverseAgent::UniverseAgent(const std::string& params) : AbstractAgent(params) {
-  executor_ = std::make_shared<UniverseCommandExecutor>();
+UniverseAgent::UniverseAgent(BoardInfo &info) : AbstractAgent(info.transfer_param) {
+  std::string luaFile = "/home/xbrother/app/xtemplate/protocol/" + info.protocol + ".lua";
+  executor_ = std::make_shared<UniverseCommandExecutor>(luaFile);
 }
 
 UniverseAgent::~UniverseAgent() {}

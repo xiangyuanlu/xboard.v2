@@ -2,4 +2,6 @@
 
 #include "lecs_agent.h"
 
-std::shared_ptr<IAgent> LecsAgentBuilder::BuildAgent(std::string params) { return std::make_shared<LecsAgent>(params); }
+std::shared_ptr<IAgent> LecsAgentBuilder::BuildAgent(BoardInfo& info) {
+  return std::make_shared<LecsAgent>(info.transfer_param);
+}

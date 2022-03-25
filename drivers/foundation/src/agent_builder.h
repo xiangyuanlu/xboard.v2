@@ -1,14 +1,14 @@
 
 #pragma once
 
+#include <board.h>
+
 #include "abstract_agent.h"
+class IAgentBuilder {
+ public:
+  IAgentBuilder(){};
 
-class IAgentBuilder
-{
-public:
-    IAgentBuilder(){};
+  virtual ~IAgentBuilder(){};
 
-    virtual ~IAgentBuilder(){};
-
-    virtual std::shared_ptr<IAgent> BuildAgent(std::string params) = 0;
+  virtual std::shared_ptr<IAgent> BuildAgent(BoardInfo& info) = 0;
 };
