@@ -291,7 +291,6 @@ void MqttCenter::RevcResource() {
 
 void MqttCenter::RecvSpotValue() {
   std::this_thread::sleep_for(std::chrono::milliseconds(5000));  //等先拉设备信息
-  // m_pl->SubscribeValue(m_valueQueue);
   std::cout << "===========MqttCenter::RecvSpotValue begin" << std::endl;
 
   Info("{} running", __FUNCTION__);
@@ -301,7 +300,6 @@ void MqttCenter::RecvSpotValue() {
 #ifdef PUSHDIRECT
   // uintptr_t bvPtr;
   // uintptr_t svsPtr;
-  // std::string protobufData;
   std::shared_ptr<SpotValueWrapper> wrapper;
 #else
   int size = 0;
@@ -313,13 +311,9 @@ void MqttCenter::RecvSpotValue() {
 
   while (m_runSpotValue) {
 #ifdef PUSHDIRECT
-    // m_muResource.lock();
     hasValue = m_valueQueue->Pop(wrapper);
     listsize = m_valueQueue->Size();
-    // m_muResource.unlock();
-    // std::cout << "======hasValue1:" << hasValue << std::endl;
 #else
-    std::cout << "======hasValue2:" << hasValue << std::endl;
     hasValue = m_valueQueue->Pop(data);
 #endif
 
@@ -328,7 +322,7 @@ void MqttCenter::RecvSpotValue() {
 #ifndef PUSHDIRECT
       //解包队列数据，如果失败丢弃数据
       if (!request.ParseFromString(data)) {
-        // Error("ParseFromString failed");
+        Error("ParseFromString failed");
         std::cout << "ParseFromString failed" << std::endl;
         continue;
       }
@@ -362,9 +356,7 @@ void MqttCenter::RecvSpotValue() {
 
     if (!hasValue) {
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-      // std::cout << "===============no value" << std::endl;
     }
-    // std::this_thread::sleep_for(std::chrono::milliseconds(2000));
   }
   //退订
   m_pl->UnSubscribeValue(m_valueQueue);
