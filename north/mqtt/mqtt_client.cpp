@@ -760,19 +760,16 @@ void MqttClient::ReadBreakCache() {
     MemMapFile file;
     if (!file.Open(value_dir.c_str(), false)) {
       Error("ReadBreakCache file open error, value_dir:{}, guid:{}", value_dir.c_str(), m_option->sGuid);
-      // std::cout << "=======ScanDir3" << std::endl;
       continue;
     }
     int file_size = file.FileSize();
     if (file_size <= sizeof(int)) {
       Error("ReadBreakCache file file_size error, file_size:{}, guid:{}", file_size, m_option->sGuid);
-      // std::cout << "=======ScanDir4" << std::endl;
       continue;
     }
     uint8_t* pFileBase = file.GetBaseAddr();
     if (pFileBase == nullptr) {
       Error("ReadBreakCache file GetBaseAddr error,value_dir:{}, guid:{}", value_dir.c_str(), m_option->sGuid);
-      // std::cout << "=======ScanDir5" << std::endl;
       continue;
     }
     int file_offset = 0;
@@ -782,19 +779,16 @@ void MqttClient::ReadBreakCache() {
     while (true) {
       if (m_run == false || IsConnect() == false) {
         Error("ReadBreakCache disconnect or !m_bRun");
-        std::cout << "=======ScanDir6" << std::endl;
         if (tempBuff) delete[] tempBuff;
         file.Close();
         return;
       }
       if (file_offset >= file_size) {
         Errorf("ReadBreakCache value_dir read end. {}  file_offset:{}  file_size={}", value_dir.c_str(), file_offset, file_size);
-        std::cout << "=======ScanDir7" << std::endl;
         break;
       }
       int dataSize;
-      std::cout << "=======ScanDir8" << std::endl;
-      Info("{} size int %u datesize: {} file_offset: {}", __FUNCTION__, sizeof(int), dataSize, file_offset);
+      Info("{} size int：{} datesize: {} file_offset: {}", __FUNCTION__, sizeof(int), dataSize, file_offset);
       memcpy((void*)&dataSize, pFileBase + file_offset, sizeof(int));
       Info("{} datesize: {}", __FUNCTION__, dataSize);
       file_offset += sizeof(int);
@@ -826,7 +820,6 @@ void MqttClient::ReadBreakCache() {
 
       if (ErrorCount > 5) {
         Error("ReadBreakCache error Count > 5 break Thread.");
-        std::cout << "=======ScanDir9" << std::endl;
         if (tempBuff) delete[] tempBuff;
         file.Close();
         return;
@@ -863,17 +856,13 @@ bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const st
       if (rc == MOSQ_ERR_SUCCESS) {
         return true;
       } else {
-        std::cout << "Push Error:" << mosquitto_strerror(rc) << std::endl;
-        Error("{} guid:{}, mosquitto_publish //Error, //Info:{}", __FUNCTION__, m_option->sGuid, mosquitto_strerror(rc));
-        std::cout << "==========Push Error:" << mosquitto_strerror(rc) << std::endl;
+        Error("guid:{}, mosquitto_publish error, info:{}", m_option->sGuid, mosquitto_strerror(rc));
       }
     } else {
-      Error("{} undo register Error, guid:{}", __FUNCTION__, m_option->sGuid);
-      std::cout << "==============Push Error1:" << std::endl;
+      Error("guid:{}, undo register Error", m_option->sGuid);
     }
   } else {
-    Error("{} connect Error, guid:{}", __FUNCTION__, m_option->sGuid);
-    std::cout << "==============Push Error2:" << std::endl;
+    Error("guid:{}, connect Error, ", m_option->sGuid);
   }
   return false;
 }
