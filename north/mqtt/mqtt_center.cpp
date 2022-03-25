@@ -434,7 +434,7 @@ void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient, bool needclear) 
     Info("DoGetResource req={}", objReqStr.c_str());
     auto& resp = client.POST("/xcmdb.Cmdb/ListGetLocalResources", req);
     if (resp.status != 200) {
-      Error("{} post fail:%d", resp.status);
+      Error("client.POST failed, status:{}", resp.status);
     } else {
       std::string content = resp.body;
       Info("DoGetResource recv={}", content.c_str());

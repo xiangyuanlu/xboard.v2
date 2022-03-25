@@ -206,6 +206,8 @@ class MqttClient {
   unordered_map<string, std::tuple<int, std::string, uint64>> m_mapTimingpush2;
   //测点缓存是否已经满了
   bool m_queueSpotValueIsFull;
+  //清除过期数据时间
+  std::chrono::_V2::steady_clock::time_point m_timeLastClean;
 };
 
 }  // namespace xboard

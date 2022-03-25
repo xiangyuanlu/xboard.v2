@@ -3,6 +3,17 @@
 
 #include <string>
 
+enum E_SystemType
+{
+  Unknown = 0,
+  V6 = 1,
+  AUorGUorKE = 2,
+  V7 = 3,
+  AUO = 4,
+  AUv2 = 5,
+  CommonThirdParty = 10
+};
+
 enum ENorthStatus
 {
   NorthStatus_Unknown,

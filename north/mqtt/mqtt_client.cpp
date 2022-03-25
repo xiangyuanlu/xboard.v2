@@ -400,8 +400,6 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     Info("OnMessage guid:{}, token:{}", mqtt->GetOption()->sGuid, token);
     //设置token
     mqtt->SetReg(true, token);
-    //断开连接 备注：看下是否有阻塞
-    // mosquitto_disconnect(mqtt->GetMos());
     //重设账号密码
     mosquitto_username_pw_set(mqtt->GetMos(), token.c_str(), mqtt->m_option->sPassword.c_str());
     //重新连接 到这里为止，认为注册成功，等待推送数据
@@ -695,11 +693,11 @@ void MqttClient::AdjustCacheSize() {
   }
   //清除过期的持久化数据
   auto curTime = std::chrono::steady_clock::now();
-  static auto timeLastClean = std::chrono::steady_clock::now();
-  auto duration = std::chrono::duration_cast<std::chrono::seconds>(curTime - timeLastClean);
+  m_timeLastClean = std::chrono::steady_clock::now();
+  auto duration = std::chrono::duration_cast<std::chrono::seconds>(curTime - m_timeLastClean);
   if (duration.count() > 300) {  // 300s
     CleanBreakCache();
-    timeLastClean = std::chrono::steady_clock::now();
+    m_timeLastClean = std::chrono::steady_clock::now();
   }
 }
 
