@@ -133,6 +133,10 @@ class CollectApp : public IApp, public ISouthPlatform {
   int addTask(std::string resId, DeviceChangeTaskType taskType);
   int addUpdateFailToTask(std::string resId);
 
+  bool checkSpotValueIsSend(const SpotValue& sv);
+  int delBoardSpotValues(std::string resourceID);
+  int getSpotValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values);
+
   private:
   static CollectApp* g_pCollectApp;                                      //采集服务单例
   std::atomic<bool> isStarted;                                           //服务启动标志
@@ -142,6 +146,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;  //代理名与代理映射
   std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;  //代理与代理名映射
   std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;   //设备与代理映射
+  std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;   //测点缓存快照
 #ifdef LIBGO
   co_mutex nameToAgentLock_, resToAgentLock_;              //两个映射互斥锁
   std::shared_ptr<co_chan<std::string>> updateFailQueue_;  //设备更新失败队列

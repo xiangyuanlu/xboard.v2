@@ -181,6 +181,7 @@ int CollectApp::Start() {
             }
           } break;
           case DEVICE_DEL:
+            delBoardSpotValues(task.first);
             deleteBoard(task.first);
             break;
           default:
@@ -300,6 +301,7 @@ int CollectApp::GetValue(const ResourceID* request, GetValueResp* response) {
   std::vector<std::string> ids{resID};
   std::vector<SpotValue> values;
   int ret = agent->GetValue(ids, values);
+//  int ret = getSpotValue(ids, values);
   if (ret != SUCCESS_X) {
     Error("{} agent GetValue resID:{} failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
     return ret;
@@ -837,9 +839,17 @@ int CollectApp::PushValue(const PushValueReq* request, Empty* response) {
 int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs) {
   int ret = 0;
 
+  //循环svs对比，过滤无变化的测点值
+  std::vector<SpotValue> svsNew;
+  for (auto &sv : svs) {
+      if (checkSpotValueIsSend(sv)) {
+          svsNew.push_back(sv);
+      }
+  }
+
 #ifdef PUSHDIRECT
   //开启数据直推，无需序列化，直接调用下游的接口
-  ret = processApp_->Publish(cfg_->publish.valueTopic, bv, svs);
+  ret = processApp_->Publish(cfg_->publish.valueTopic, bv, svsNew);
   if (ret != SUCCESS_X) {
     Error("PublishValue failed:{}", getErrMsg(ret));
   }
@@ -847,7 +857,7 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
   //构造请求参数
   PushValueReq request;
   SpotValue_Agent2Proto(bv, request.mutable_board());
-  for (auto& value : svs) {
+  for (auto& value : svsNew) {
     SpotValue_Agent2Proto(value, request.add_spots());
   }
 
@@ -1219,6 +1229,45 @@ int CollectApp::addUpdateFailToTask(std::string resId) {
   }
   updateFailQueueLock_.unlock();
   return SUCCESS_X;
+}
+
+bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
+    auto it = snapshotSpotValues_.find(sv.resource_id);
+    if (it == snapshotSpotValues_.end()) {
+        snapshotSpotValues_[sv.resource_id] = std::make_shared<SpotValue>(sv);
+        return true;
+    }
+
+    auto svPtr = it->second;
+    if (sv.timestamp - svPtr->timestamp > 60 || sv.status != svPtr->status
+    || sv.value.compare(svPtr->value) != 0) {
+        svPtr->value = sv.value;
+        svPtr->status = sv.status;
+        svPtr->timestamp = sv.timestamp;
+        return true;
+    }
+    return false;
+}
+
+int CollectApp::delBoardSpotValues(std::string resourceID) {
+    auto it = snapshotSpotValues_.begin();
+    while (it != snapshotSpotValues_.end()) {
+        if (it->first.compare(0, resourceID.size(), resourceID) == 0) {
+            it = snapshotSpotValues_.erase(it);
+        } else {
+            it++;
+        }
+    }
+    return SUCCESS_X;
+}
+
+int CollectApp::getSpotValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
+    for (auto &id : ids) {
+        if (snapshotSpotValues_.count(id) != 0) {
+            values.push_back(*(snapshotSpotValues_.at(id)));
+        }
+    }
+    return SUCCESS_X;
 }
 
 IApp* CreateApp() { return CollectApp::GetInstance(); }
