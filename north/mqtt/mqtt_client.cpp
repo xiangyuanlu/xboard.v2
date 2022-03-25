@@ -492,8 +492,8 @@ bool MqttClient::NeedPushSpotValue(const std::string& spotvalue, const std::stri
 }
 
 bool MqttClient::NeedPushSpotValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
-  bool isChange = false;
-  for (auto spot : (*body)) {
+  int changeCount = 0;
+  for (auto& spot : (*body)) {
     int s = spot.status;
     std::string v = spot.value;
     if (IsConnect() && IsReg()) {
@@ -504,20 +504,22 @@ bool MqttClient::NeedPushSpotValue(std::shared_ptr<SpotValue> header, std::share
     auto iter = m_mapTimingpush2.find(spot.resource_id);
     if (iter == m_mapTimingpush2.end()) {
       m_mapTimingpush2[spot.resource_id] = make_tuple(s, spot.value, spot.timestamp);
-      //先让数据填充完
-      isChange = true;
+      changeCount++;
     } else if ((spot.timestamp - std::get<2>(iter->second) >= m_option->iPushInterval * 60) || (s != std::get<0>(iter->second)) ||
                (spot.value != std::get<1>(iter->second))) {
       //时间周期到了，状态变了，值变了都推送
       std::get<0>(iter->second) = s;
       std::get<1>(iter->second) = spot.value;
       std::get<2>(iter->second) = spot.timestamp;
-      return true;
+      changeCount++;
     } else {
       // Debugf("{} Time no need to push", __FUNCTION__);
     }
   }
-  return isChange;
+  if (changeCount > 0)
+    return true;
+  else
+    return false;
 }
 
 void MqttClient::ProccessResource() {
