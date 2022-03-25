@@ -1,1 +1,0 @@
-/bin/c++ -fPIC -O3 -DNDEBUG  -shared -Wl,-soname,liblog_pkg.so -o liblog_pkg.so CMakeFiles/log_pkg.dir/log.cpp.o 
