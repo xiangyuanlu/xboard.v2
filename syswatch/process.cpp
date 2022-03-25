@@ -4,22 +4,25 @@
 #include "process.h"
 
 #include <fcntl.h>
+#include <spdlog/spdlog.h>
 #include <stdlib.h>
 #include <sys/resource.h>
+#include <sys/stat.h>
 #include <sys/time.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 
+#include <cmrc/cmrc.hpp>
 #include <iostream>
 #include <sstream>
 
 #include "INIReader.h"
 #include "handy/file.h"
 #include "message.h"
-#include <spdlog/spdlog.h>
 
 using namespace std;
 using namespace handy;
+CMRC_DECLARE(ini);
 
 map<string, shared_ptr<process>> processes::procs;
 configs processes::conf;
@@ -195,7 +198,7 @@ string processes::start(const std::string &param) {
                                cnf.second.args_, cnf.second.env_);
     if (pro) {
       SPDLOG_ERROR("create process commandLine:{0} pid:{1} ",
-      cnf.second.commandLine_.c_str(), pro->pid());
+                   cnf.second.commandLine_.c_str(), pro->pid());
       pro->setRun();
       processes::add(pro);
       pro->setCmdLine(cnf.second.commandLine_);
@@ -222,7 +225,7 @@ string process::times() {
     int state;
     if (wait3(&state, WNOHANG, &usage) != 0) {
       SPDLOG_ERROR("wait proName:{0} fail message:{1}", processName_.c_str(),
-      strerror(errno));
+                   strerror(errno));
       return "";
     }
     stringstream buf;
@@ -298,6 +301,30 @@ shared_ptr<process> process::launch(const string &processName,
 void processes::parseConfig(string path) {
   lock_guard<recursive_mutex> lock(lock_);
   path_ = path;
+
+  bool fileOK = true;
+  if (access(path_.c_str(), F_OK) != 0) {
+    fileOK = false;
+  } else {
+    struct stat statbuf;
+    stat(path_.c_str(), &statbuf);
+    int size = statbuf.st_size;
+    if (size <= 0) {
+      fileOK = false;
+    }
+  }
+  if (!fileOK) {
+    auto fs = cmrc::ini::get_filesystem();
+    auto cfgIni = fs.open("ini/config.ini");
+    int fd = open(path_.c_str(), O_RDWR | O_CREAT, 0660);
+    if (fd >= 0) {
+      write(fd, cfgIni.cbegin(), cfgIni.size());
+
+      close(fd);
+      system("sync");
+    }
+  }
+
   INIReader reader(path);
   if (reader.ParseError() != 0) {
     SPDLOG_ERROR("parse config fail");
@@ -345,10 +372,11 @@ void processes::waitAll(std::vector<std::string> &processNames) {
     do {
       rc = waitpid(-1, &stat, WNOHANG);
       SPDLOG_DEBUG("wait all rc processName:{0} rc:{1} message:{2}",
-      pro.second->getProcessName().c_str(), rc, strerror(errno));
+                   pro.second->getProcessName().c_str(), rc, strerror(errno));
     } while (rc < 0 && errno == EINTR);
     if (rc > 0) {
-      SPDLOG_DEBUG("wait sucess all rc processName:{0}", ro.second->getProcessName().c_str());
+      SPDLOG_DEBUG("wait sucess all rc processName:{0}",
+                   ro.second->getProcessName().c_str());
       pids.push_back(rc);
     }
   }

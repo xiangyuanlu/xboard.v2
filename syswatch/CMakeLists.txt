@@ -12,6 +12,8 @@ set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -pthread")
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../cmake;${CMAKE_MODULE_PATH}")
 include(spdlog)
 
+add_subdirectory(Resource)
+
 include_directories("./handy")
 
 aux_source_directory("./handy" handy)
@@ -22,6 +24,6 @@ aux_source_directory("./pipe" pipe)
 
 add_executable(${PROJECT_NAME} ${curs} ${handy} ${pipe})
 
-target_link_libraries(${TARGET_NAME} PRIVATE atomic spdlog::spdlog)
+target_link_libraries(${TARGET_NAME} PRIVATE resource_ini atomic spdlog::spdlog)
 
 
