@@ -31,6 +31,8 @@ class MqttClientMgr {
   bool DeClient(std::shared_ptr<TNorthOption> option);
   //获取连接
   std::shared_ptr<MqttClient> GetClient(std::shared_ptr<TNorthOption> option);
+  //获取连接
+  std::shared_ptr<MqttClient> GetClient(const std::string& guid);
   //获取全部连接
   std::unordered_map<std::string, std::shared_ptr<MqttClient>>& GetAllClient();
 };

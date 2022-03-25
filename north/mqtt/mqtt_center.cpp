@@ -242,7 +242,6 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
 
 void MqttCenter::RevcResource() {
   std::cout << "MqttCenter::RevcResource begin" << std::endl;
-  // return;
   if (m_xwebShm == nullptr) {
     Error("{} run fail", __FUNCTION__);
     std::cout << "MqttCenter::m_xwebShm is null" << std::endl;
@@ -375,12 +374,14 @@ void MqttCenter::PushResource(const std::string& resource, const std::string& gu
   std::cout << "MqttCenter::PushResource，guid:" << guid << std::endl;
   Info("PushResource, guid:{}", guid);
   if (guid.empty()) {
+    std::lock_guard<std::mutex> lock(m_mutex);
     for (auto client : m_clientMgr->GetAllClient()) {
       client.second->PushResource(resource);
     }
   } else {
-    if (m_clientMgr->GetAllClient().find(guid) != m_clientMgr->GetAllClient().end()) {
-      m_clientMgr->GetAllClient()[guid]->PushResource(resource);
+    auto client = m_clientMgr->GetClient(guid);
+    if (client != nullptr) {
+      client->PushResource(resource);
     } else {
       Error("{} unknow guid:{}", __FUNCTION__, guid);
     }

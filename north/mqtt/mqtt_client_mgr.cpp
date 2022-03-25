@@ -41,6 +41,15 @@ std::shared_ptr<MqttClient> MqttClientMgr::GetClient(std::shared_ptr<TNorthOptio
   return nullptr;
 }
 
+std::shared_ptr<MqttClient> MqttClientMgr::GetClient(const std::string& guid) {
+  std::lock_guard<std::mutex> lock(m_mutex);
+  auto iter = m_mapAddr2client.find(guid);
+  if (iter != m_mapAddr2client.end()) {
+    return iter->second;
+  }
+  return nullptr;
+}
+
 std::unordered_map<std::string, std::shared_ptr<MqttClient>>& MqttClientMgr::GetAllClient() { return m_mapAddr2client; }
 
 }  // namespace xboard
