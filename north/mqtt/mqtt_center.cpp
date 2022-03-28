@@ -310,10 +310,8 @@ void MqttCenter::RecvSpotValue() {
 
 #ifdef PUSHDIRECT
       if (recvCount % 100 == 0) {
-        std::cout << "============================list size:" << listsize << std::endl;
-        std::cout << "PushValue2 body size:" << wrapper->spotvalues->size() << " resource_id:" << wrapper->boardinfo->resource_id << std::endl;
+        Info("RecvSpotValue list size:{}, resource_id:{}, spotvalue size:{}", listsize, wrapper->boardinfo->resource_id, wrapper->spotvalues->size());
       }
-
       PushValue(wrapper->boardinfo, wrapper->spotvalues);
 #else
       PushValue(boardInfo, spotValues);

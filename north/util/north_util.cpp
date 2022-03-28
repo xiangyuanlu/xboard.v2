@@ -294,11 +294,9 @@ bool NorthUtil::CheckTF() {
   } else {
     char tmp[1024];
     if (fgets(tmp, sizeof(tmp), pp) != NULL) {
-      Infof("TF Card:%s", tmp);
-      std::cout << "TF Card:" << tmp << std::endl;
+      Infof("CheckTF, TF Card:%s", tmp);
     } else {
-      Errorf("None TF Card ");
-      std::cout << "None TF Card" << std::endl;
+      Errorf("CheckTF, None TF Card ");
       return false;
     }
   }
@@ -331,11 +329,9 @@ int connect_timeout(int sockfd, struct sockaddr* serv_addr, int addrlen, int tim
     FD_SET(sockfd, &wset);
     n = select(sockfd + 1, NULL, &wset, NULL, &tv);
     if (n < 0) {
-      std::cout << "---------------------select error---------------" << std::endl;
       return -1;
     } else if (0 == n) {
       // 超时
-      std::cout << "---------------------timeout---------------" << std::endl;
       return 0;
     }
   }
