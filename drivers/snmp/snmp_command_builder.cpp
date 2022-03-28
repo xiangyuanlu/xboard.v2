@@ -43,7 +43,10 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
   std::string community = std::string(params["community"]);
   std::string b_ip = std::string(params["ip"]);
   std::string b_port = std::string(params["port"]);
-  if (version.empty() || community.empty() || b_ip.empty() || b_port.empty()) {
+  // if (version.empty() || community.empty() || b_ip.empty() || b_port.empty()) {
+  //   return -1;
+  // }
+  if (version.empty() || community.empty()) {
     return -1;
   }
   int maxCount = 30;
@@ -103,7 +106,7 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
       cmdTrap->TryPushSpot(spot, oid);
 
     } else {
-      if(nullptr == cmdSnmp){
+      if (nullptr == cmdSnmp) {
         cmdSnmp = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port);
         cmdSnmp->board_ = board;
       }
@@ -117,7 +120,7 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
 
     board->spotByIdx_[spot->id] = spot;
   }
-  if(nullptr != cmdSnmp){
+  if (nullptr != cmdSnmp) {
     board->read_commands_.push_back(cmdSnmp);
   }
 
