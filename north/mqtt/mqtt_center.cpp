@@ -70,6 +70,7 @@ int MqttCenter::AddOption(const XnorthOption& option) {
       }
     }
     if (m_clientMgr->AddClient(mqttOpt)) {
+      Info("AddClient success, guid:{}", mqttOpt->sGuid);
       return 0;
     }
   } else {

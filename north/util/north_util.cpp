@@ -311,6 +311,38 @@ int64_t NorthUtil::GetCurTime_ms() {
   return (int64_t)tv.tv_sec * 1000 + (int64_t)tv.tv_usec / 1000;
 }
 
+int connect_timeout(int sockfd, struct sockaddr* serv_addr, int addrlen, int timeout_ms) {
+  int flags = fcntl(sockfd, F_GETFL, 0);
+  fcntl(sockfd, F_SETFL, flags | O_NONBLOCK);
+
+  int n = connect(sockfd, serv_addr, sizeof(*serv_addr));
+  if (n < 0) {
+    /*
+    EINPROGRESS表示connect正在尝试连接
+    #define EWOULDBLOCK EAGAIN Operation would block
+    */
+    if (errno != EINPROGRESS && errno != EWOULDBLOCK) return -1;
+
+    struct timeval tv;
+    tv.tv_sec = timeout_ms / 1000;
+    tv.tv_usec = (timeout_ms - tv.tv_sec * 1000) * 1000;
+    fd_set wset;
+    FD_ZERO(&wset);
+    FD_SET(sockfd, &wset);
+    n = select(sockfd + 1, NULL, &wset, NULL, &tv);
+    if (n < 0) {
+      std::cout << "---------------------select error---------------" << std::endl;
+      return -1;
+    } else if (0 == n) {
+      // 超时
+      std::cout << "---------------------timeout---------------" << std::endl;
+      return 0;
+    }
+  }
+  fcntl(sockfd, F_SETFL, flags & ~O_NONBLOCK);  // 恢复为阻塞模式
+  return 1;
+}
+
 std::string NorthUtil::getLocalIp() {
   std::string sLocalIp;
   struct ifaddrs* ifAddrStruct = NULL;
@@ -362,7 +394,7 @@ std::string NorthUtil::getLocalIpBySocket(std::string ip, int port) {
   server.sin_port = htons(port);
   server.sin_addr.s_addr = inet_addr(ip.c_str());
 
-  int rc = connect(sockfd, (struct sockaddr*)&server, sizeof(server));
+  int rc = connect_timeout(sockfd, (struct sockaddr*)&server, sizeof(server), 2000);
   if (rc == -1) {
     close(sockfd);
     return "";

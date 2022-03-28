@@ -33,8 +33,6 @@ MqttClient::~MqttClient() { Stop(); }
 bool MqttClient::Init() {
   if (m_mosq != NULL || m_option == nullptr) return false;
 
-  Info("{} clientOption:{}", __FUNCTION__, m_option->ToString());
-
   //填充topic
   InitTopic(m_option->sGuid);
   //创建
@@ -58,6 +56,8 @@ bool MqttClient::Init() {
     Error("mosquitto_loop_start error, errorinfo:{}", mosquitto_strerror(rc));
     return false;
   }
+
+  Info("{} clientOption:{} init success", __FUNCTION__, m_option->ToString());
 
   return true;
 }
@@ -250,7 +250,7 @@ void MqttClient::InitTopic(const std::string& SN) {
 }
 
 void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
-  std::cout << "OnConnect:" << mosquitto_connack_string(reason_code) << std::endl;
+  std::cout << "============================OnConnect:" << mosquitto_connack_string(reason_code) << std::endl;
   MqttClient* mqtt = (MqttClient*)obj;
   Info("OnConnect, guid:{}, info:{}", mqtt->m_option->sGuid, mosquitto_connack_string(reason_code));
   if (reason_code == 0) {
@@ -273,7 +273,7 @@ void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
 }
 
 void MqttClient::OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code) {
-  std::cout << "OnDisConnect:" << mosquitto_connack_string(reason_code) << std::endl;
+  std::cout << "==================================OnDisConnect:" << mosquitto_connack_string(reason_code) << std::endl;
   MqttClient* mqtt = (MqttClient*)obj;
   Info("OnDisConnect, guid:{}, info:{}", mqtt->m_option->sGuid, mosquitto_connack_string(reason_code));
   mqtt->SetConnect(false);
@@ -300,8 +300,18 @@ void MqttClient::SleepCheck() {
 
 std::string MqttClient::GetConnectStatus() {
   std::lock_guard<std::mutex> lock(m_muOther);
-  if (m_isConnect && m_isRegister && m_run) {
-    return "SERVING";
+  if (m_isConnect) {
+    if (m_isRegister) {
+      if (m_run) {
+        return "SERVING";
+      } else {
+        std::cout << "m_run false" << std::endl;
+      }
+    } else {
+      std::cout << "m_isRegister false" << std::endl;
+    }
+  } else {
+    std::cout << "m_isConnect false, guid:" << m_option->sGuid << std::endl;
   }
   return "NOT_SERVING";
 }
