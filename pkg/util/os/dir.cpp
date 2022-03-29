@@ -6,7 +6,11 @@
 #include <stdlib.h>
 #include <dirent.h>
 
+#ifdef CAKE_INCLUDE_UTILS
+#include "os/dir.h"
+#else
 #include "pkg/util/os/dir.h"
+#endif
 
 int createDir(const char *new_path, int perms)
 {
