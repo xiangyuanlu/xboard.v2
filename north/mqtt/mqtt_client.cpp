@@ -33,8 +33,6 @@ MqttClient::~MqttClient() { Stop(); }
 bool MqttClient::Init() {
   if (m_mosq != NULL || m_option == nullptr) return false;
 
-  Info("{} clientOption:{}", __FUNCTION__, m_option->ToString());
-
   //填充topic
   InitTopic(m_option->sGuid);
   //创建
@@ -58,6 +56,8 @@ bool MqttClient::Init() {
     Error("mosquitto_loop_start error, errorinfo:{}", mosquitto_strerror(rc));
     return false;
   }
+
+  Info("{} clientOption:{} init success", __FUNCTION__, m_option->ToString());
 
   return true;
 }
@@ -250,9 +250,8 @@ void MqttClient::InitTopic(const std::string& SN) {
 }
 
 void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
-  std::cout << "OnConnect:" << mosquitto_connack_string(reason_code) << std::endl;
   MqttClient* mqtt = (MqttClient*)obj;
-  Info("OnConnect, guid:{}, info:{}", mqtt->m_option->sGuid, mosquitto_connack_string(reason_code));
+  Info("==>OnConnect, guid:{}, info:{}", mqtt->m_option->sGuid, mosquitto_connack_string(reason_code));
   if (reason_code == 0) {
     //正常重连成功
     mqtt->SetConnect(true);
@@ -273,9 +272,8 @@ void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
 }
 
 void MqttClient::OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code) {
-  std::cout << "OnDisConnect:" << mosquitto_connack_string(reason_code) << std::endl;
   MqttClient* mqtt = (MqttClient*)obj;
-  Info("OnDisConnect, guid:{}, info:{}", mqtt->m_option->sGuid, mosquitto_connack_string(reason_code));
+  Info("==>OnDisConnect, guid:{}, info:{}", mqtt->m_option->sGuid, mosquitto_connack_string(reason_code));
   mqtt->SetConnect(false);
 }
 
@@ -300,8 +298,18 @@ void MqttClient::SleepCheck() {
 
 std::string MqttClient::GetConnectStatus() {
   std::lock_guard<std::mutex> lock(m_muOther);
-  if (m_isConnect && m_isRegister && m_run) {
-    return "SERVING";
+  if (m_isConnect) {
+    if (m_isRegister) {
+      if (m_run) {
+        return "SERVING";
+      } else {
+        Info("GetConnectStatus, client is not running, guid:{}", m_option->sGuid);
+      }
+    } else {
+      Info("GetConnectStatus, client do not register, guid:{}", m_option->sGuid);
+    }
+  } else {
+    Info("GetConnectStatus, client do not connect, guid:{}", m_option->sGuid);
   }
   return "NOT_SERVING";
 }
@@ -360,7 +368,8 @@ void MqttClient::DoRegister() {
 }
 
 void MqttClient::OnSubscribe(struct mosquitto* mosq, void* obj, int mid, int qos_count, const int* granted_qos) {
-  std::cout << "OnSubscribe" << std::endl;
+  MqttClient* mqtt = (MqttClient*)obj;
+  Info("==>OnSubscribe, guid:{}", mqtt->GetOption()->sGuid);
   bool have_subscription = false;
 
   for (int i = 0; i < qos_count; i++) {
@@ -374,9 +383,8 @@ void MqttClient::OnSubscribe(struct mosquitto* mosq, void* obj, int mid, int qos
 }
 
 void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosquitto_message* msg) {
-  std::cout << "OnMessage,topic:" << msg->topic << " qos:" << msg->qos << std::endl;
   MqttClient* mqtt = (MqttClient*)obj;
-  Info("{}, topic:{}, qos:{}, guid:{}", __FUNCTION__, msg->topic, msg->qos, mqtt->GetOption()->sGuid);
+  Info("==>OnMessage, topic:{}, qos:{}, guid:{}", msg->topic, msg->qos, mqtt->GetOption()->sGuid);
   //注册回调
   if (strncmp(msg->topic, mqtt->m_topicPubReg.c_str(), mqtt->m_topicPubReg.size()) == 0) {
     RegisterResponse reg;
@@ -437,7 +445,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
   }
 }
 
-void MqttClient::OnPublish(struct mosquitto* mosq, void* obj, int mid) { std::cout << "OnPublish" << std::endl; }
+void MqttClient::OnPublish(struct mosquitto* mosq, void* obj, int mid) {}
 
 void MqttClient::PushResource(const std::string& resource) {
   std::lock_guard<std::mutex> lock(m_muResource);
@@ -561,7 +569,6 @@ void MqttClient::ProccessResource() {
 
     //发送Resource结束标志
     if (isEOF) {
-      std::cout << "============================push resource end size:" << m_allResourceSize << std::endl;
       string sEOFTopic = m_topicPubResource + "/EOF";
       Info("==>push resource end, guid:{}, topic:{}", m_option->sGuid, sEOFTopic.c_str());
       PushToServer("", sEOFTopic, 0, 0);
@@ -819,7 +826,6 @@ bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const st
   m_pubCount++;
   if (m_pubCount % 1000 == 0) {
     Info("==>PushToServer, client:{}, topic:{}", m_option->ToString(), topic);
-    std::cout << "PushToServer, client:" << m_option->ToString() << " topic:" << topic << std::endl;
   }
 
   if (IsConnect()) {

@@ -2,6 +2,6 @@
 #include "agent_builder.h"
 
 class SnmpAgentBuilder : public IAgentBuilder {
-  public:
-  std::shared_ptr<IAgent> BuildAgent(std::string params) override;
+ public:
+  std::shared_ptr<IAgent> BuildAgent(BoardInfo& info) override;
 };

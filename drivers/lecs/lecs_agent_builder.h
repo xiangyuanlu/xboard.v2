@@ -3,5 +3,5 @@
 
 class LecsAgentBuilder : public IAgentBuilder {
  public:
-  std::shared_ptr<IAgent> BuildAgent(std::string params) override;
+  std::shared_ptr<IAgent> BuildAgent(BoardInfo& info) override;
 };

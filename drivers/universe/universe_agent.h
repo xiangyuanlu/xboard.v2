@@ -4,7 +4,7 @@
 
 class UniverseAgent : public AbstractAgent {
  public:
-  UniverseAgent(const std::string& params);
+  UniverseAgent(BoardInfo& info);
   ~UniverseAgent();
 
  private:

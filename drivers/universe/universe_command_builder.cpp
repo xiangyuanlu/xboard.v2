@@ -27,7 +27,7 @@ bool UniverseCommandBuilder::parseCommand(std::shared_ptr<Board> board, std::sha
     if (cmdArgs[0].empty() || cmdArgs[1].empty()) continue;
 
     if (cmdManual == nullptr) {
-      cmdManual = std::make_shared<UniverseCommand>(cmdArgs[0]);
+      cmdManual = std::make_shared<UniverseCommand>(cmdArgs[0], board->board_info_->protocol_param);
       cmdManual->board_ = board;
     }
     if (cmdManual->ID() == cmdArgs[0]) {

@@ -44,7 +44,10 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
   std::string community = std::string(params["community"]);
   std::string b_ip = std::string(params["ip"]);
   std::string b_port = std::string(params["port"]);
-  if (version.empty() || community.empty() || b_ip.empty() || b_port.empty()) {
+  // if (version.empty() || community.empty() || b_ip.empty() || b_port.empty()) {
+  //   return -1;
+  // }
+  if (version.empty() || community.empty()) {
     return -1;
   }
   int maxCount = 30;

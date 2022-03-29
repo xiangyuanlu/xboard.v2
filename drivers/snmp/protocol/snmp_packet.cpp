@@ -98,24 +98,33 @@ int SnmpRequestPacket::pack() {
     // return status;
   }
 
-  uint32_t dst_ip = inet_addr(req_ip_.c_str());
-  int dst_port = std::atoi(req_port_.c_str());
-  int msg_len = snmpmsg.len();
-  buf.resize(6 + msg_len);
-  buf[0] = (dst_ip >> 24) & 0xff;
-  buf[1] = (dst_ip >> 16) & 0xff;
-  buf[2] = (dst_ip >> 8) & 0xff;
-  buf[3] = (dst_ip >> 0) & 0xff;
+  if (!req_ip_.empty() && !req_port_.empty()) {
+    uint32_t dst_ip = inet_addr(req_ip_.c_str());
+    int dst_port = std::atoi(req_port_.c_str());
+    int msg_len = snmpmsg.len();
+    buf.resize(6 + msg_len);
+    buf[0] = (dst_ip >> 24) & 0xff;
+    buf[1] = (dst_ip >> 16) & 0xff;
+    buf[2] = (dst_ip >> 8) & 0xff;
+    buf[3] = (dst_ip >> 0) & 0xff;
 
-  buf[4] = (dst_port >> 8) & 0xff;
-  buf[5] = (dst_port >> 0) & 0xff;
+    buf[4] = (dst_port >> 8) & 0xff;
+    buf[5] = (dst_port >> 0) & 0xff;
 
-  uint8_t* msg_data = snmpmsg.data();
-  memcpy(&(buf[6]), msg_data, msg_len);
-  // for (int i = 0; i < msg_len; i++) {
-  //   buf[i + 6] = msg_data[i];
-  // }
-  buf_len = 6 + msg_len;
+    uint8_t* msg_data = snmpmsg.data();
+    memcpy(&(buf[6]), msg_data, msg_len);
+    // for (int i = 0; i < msg_len; i++) {
+    //   buf[i + 6] = msg_data[i];
+    // }
+    buf_len = 6 + msg_len;
+  } else {
+    int msg_len = snmpmsg.len();
+    buf.resize(msg_len);
+    uint8_t* msg_data = snmpmsg.data();
+    memcpy(&(buf[0]), msg_data, msg_len);
+    buf_len = msg_len;
+  }
+
   return buf_len;
 }
 

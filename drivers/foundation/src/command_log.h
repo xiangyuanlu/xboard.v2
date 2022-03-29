@@ -7,6 +7,7 @@ class CommandLog {
   friend class PingpongCommandExecutor;
   friend class SnmpPingpongCommandExecutor;
   friend class AssetsCommandExecutor;
+  friend class UniverseCommandExecutor;
 
  public:
   CommandLog(int id);

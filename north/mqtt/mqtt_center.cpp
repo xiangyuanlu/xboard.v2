@@ -70,6 +70,7 @@ int MqttCenter::AddOption(const XnorthOption& option) {
       }
     }
     if (m_clientMgr->AddClient(mqttOpt)) {
+      Info("AddClient success, guid:{}", mqttOpt->sGuid);
       return 0;
     }
   } else {
@@ -141,7 +142,7 @@ int MqttCenter::StopOption(const XnorthOption& option) {
 }
 
 int MqttCenter::GetOptionStatus(const XnorthOption& option, std::string& status) {
-  Info("{} option:{}", __FUNCTION__, option.DebugString());
+  Info("{} option guid:{}", __FUNCTION__, option.guid());
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
   auto client = m_clientMgr->GetClient(mqttOpt);
@@ -229,17 +230,19 @@ void MqttCenter::RevcResource() {
     int size = 0;
     int rc = m_xwebShm->Pop(buf, size);
     if (rc < 0) {
-      Error("{} pop fail", __FUNCTION__);
+      Error("RevcResource pop fail");
       break;
     }
 
+    Info("==>RevcResource pop success, rc:{}, size:{}", rc, size);
+
     if (rc != 0 && buf.find("@EOF") == string::npos) {
-      Error("RevcResource data crc check error");
+      Error("RevcResource data crc check error, rc:{}", rc);
       continue;
     }
 
     if (size > buf.size() || buf.size() == 0) {
-      Error("RevcResource data size error");
+      Error("RevcResource data size error, size:{}, buf size:{}", size, buf.size());
       continue;
     }
 
@@ -309,10 +312,8 @@ void MqttCenter::RecvSpotValue() {
 
 #ifdef PUSHDIRECT
       if (recvCount % 100 == 0) {
-        std::cout << "============================list size:" << listsize << std::endl;
-        std::cout << "PushValue2 body size:" << wrapper->spotvalues->size() << " resource_id:" << wrapper->boardinfo->resource_id << std::endl;
+        Info("RecvSpotValue list size:{}, resource_id:{}, spotvalue size:{}", listsize, wrapper->boardinfo->resource_id, wrapper->spotvalues->size());
       }
-
       PushValue(wrapper->boardinfo, wrapper->spotvalues);
 #else
       PushValue(boardInfo, spotValues);
