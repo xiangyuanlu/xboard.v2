@@ -41,11 +41,11 @@ class Board {
   std::mutex mtxWrCmd_;
   std::mutex mtxDebug_;
 
-  uint32_t debugBeginTime_;
+  uint64_t debugBeginTime_;
   std::list<std::shared_ptr<CommandLog>> debugLogs_;
   //每个线程完成一次采集后，去检查write_commands_，有没有新的控制指令去执行
   std::list<std::shared_ptr<ICommand>> write_commands_;
-  std::pair<int, std::string> AddTransFunc(const std::string& funcTxt);
+  std::pair<int, std::string> AddTransFunc(const std::string& funcTxt, int id);
   void CompileFunc();
 
   /**

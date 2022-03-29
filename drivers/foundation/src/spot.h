@@ -19,7 +19,8 @@ class Spot {
   uint32_t command_id;
   bool isDisplay;
 
-  std::variant<int64_t, double, std::string> lastValue_;
+  std::mutex mtxVal_;
+  std::variant<int64_t, double, std::string> lastValue_ = int64_t(0);
   // SpotValue spot_value_;
   bool can_publish_;
 };

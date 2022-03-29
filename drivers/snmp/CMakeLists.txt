@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.14)
 
-set(TARGET_NAME snmp)
+set(TARGET_NAME snmp_driver)
 
 set(CMAKE_CXX_VISIBILITY_PRESET default)
 

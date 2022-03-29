@@ -56,7 +56,7 @@ int IIOCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templat
     }
     std::string transformFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
 
-    auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc);
+    auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
 
     std::string bitFiledTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Bit_Place);
     std::vector<std::string_view> bitFiled = absl::StrSplit(bitFiledTxt, absl::ByAnyChar("-"), absl::SkipEmpty());

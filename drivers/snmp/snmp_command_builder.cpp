@@ -38,7 +38,8 @@ bool SnmpCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templ
 int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
   // concurrency=1;ip=192.168.14.46;port=8000;version=v2c;community=public
-  std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> params =
+      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
   std::string version = std::string(params["version"]);
   std::string community = std::string(params["community"]);
   std::string b_ip = std::string(params["ip"]);
@@ -54,7 +55,8 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     maxCount = 30;
   }
 
-  auto cmdTrap = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port, true);
+  auto cmdTrap =
+      std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port, true);
   cmdTrap->board_ = board;
   board->read_commands_.push_back(cmdTrap);
 
@@ -72,7 +74,7 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     }
     std::string transformFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
 
-    auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc);
+    auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
 
     std::string bitFiledTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Bit_Place);
     std::vector<std::string_view> bitFiled = absl::StrSplit(bitFiledTxt, absl::ByAnyChar("-"), absl::SkipEmpty());
@@ -86,7 +88,8 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
       absl::SimpleAtoi(bitFiled[1], &bitSize);
       bitSize = bitSize - bitOffset + 1;
     }
-    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
+    spot->spot_parser_ =
+        std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
 
     std::string oid_str = templateinfo->GetReadSpotPropertyValue(i, label::Label_OID);
     if (oid_str.empty()) {
@@ -103,7 +106,7 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
       cmdTrap->TryPushSpot(spot, oid);
 
     } else {
-      if(nullptr == cmdSnmp){
+      if (nullptr == cmdSnmp) {
         cmdSnmp = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port);
         cmdSnmp->board_ = board;
       }
@@ -117,7 +120,7 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
 
     board->spotByIdx_[spot->id] = spot;
   }
-  if(nullptr != cmdSnmp){
+  if (nullptr != cmdSnmp) {
     board->read_commands_.push_back(cmdSnmp);
   }
 
@@ -136,7 +139,7 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
 
     std::string transformFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
 
-    auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc);
+    auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
     spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, 0, 0, false);
 
     std::string mapTxt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_StateMapp);  //状态映射
@@ -177,7 +180,8 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     if ((!val_t_str.empty()) && (0 == strcmp("String", val_t_str.c_str()))) {
       val_t_snmp = SVString;
     }
-    std::shared_ptr<SnmpCommand> cmdW = std::make_shared<SnmpCommand>(CommandType::WriteCommand, version, community, maxCount, b_ip, b_port, val_t_snmp);
+    std::shared_ptr<SnmpCommand> cmdW = std::make_shared<SnmpCommand>(CommandType::WriteCommand, version, community,
+                                                                      maxCount, b_ip, b_port, val_t_snmp);
     cmdW->board_ = board;
     cmdW->spots_.push_back(spot);
     cmdW->TryPushSpot(spot, oid);
