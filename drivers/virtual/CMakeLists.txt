@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.14)
 
-set(TARGET_NAME virtual)
+set(TARGET_NAME virtual_driver)
 
 add_library(${TARGET_NAME} MODULE)
 

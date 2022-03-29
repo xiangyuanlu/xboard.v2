@@ -14,17 +14,20 @@
 /*
 ///funcTxt :转换函数的表达式
 */
-std::pair<int, std::string> Board::AddTransFunc(const std::string& funcTxtIn) {
-  if (funcTxtIn.empty()) return {-1, ""};
+std::pair<int, std::string> Board::AddTransFunc(const std::string& funcTxtRaw, int id) {
+  if (funcTxtRaw.empty()) return {-1, ""};
 
+  auto funcTxtIn = absl::StrReplaceAll(funcTxtRaw, {{"y" + std::to_string(id), "x"}});
   std::string_view funcView = absl::StripLeadingAsciiWhitespace(funcTxtIn);
-  std::string funcTxt = absl::StrReplaceAll(funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
+  std::string funcTxt = absl::StrReplaceAll(
+      funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
   if (absl::StartsWithIgnoreCase(funcTxt, "lua:")) {
     if (calcLua == nullptr) {
       calcLua = drivers::foundation::cal::CreateEngine("lua");
     }
 
-    std::vector<std::string_view> luaExpr = absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
+    std::vector<std::string_view> luaExpr =
+        absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
 
     if (luaExpr.size() == 1) {
       std::string luaTxt = std::string(luaExpr[0]);
@@ -120,7 +123,10 @@ double Board::GetSpotValue(int idx) {
   if (idx < 0) {
     return 0;
   }
+
   if (auto kv = spotByIdx_.find(idx); kv != spotByIdx_.end()) {
+    std::lock_guard<std::mutex> lock(kv->second->mtxVal_);
+
     int valIdx = kv->second->lastValue_.index();
     if (valIdx == 0) {
       return std::get<0>(kv->second->lastValue_);
@@ -203,6 +209,7 @@ int Board::SetDebug(const std::string& cmdsDebug) {
   }
 
   if (inDebug) {  //板卡处于调试状态，将不是处于调试状态下的命令全部跳过不执行
+    status_.StartCollect();
     for (int i = 0; i < read_commands_.size(); ++i) {
       auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
       if (cmd != nullptr) {
@@ -234,10 +241,11 @@ int Board::GetDebugLog(const std::string& debugId, std::string& result) {
 
       nlohmann::json jsContent = nlohmann::json::array();
       auto& pkgList = log->PackageList();
-      jsDebug["content"] = jsContent;
+
       for (auto& pkg : pkgList) {
         jsContent.push_back(pkg);
       }
+      jsDebug["content"] = jsContent;
       jsDebugInfo.push_back(jsDebug);
     }
 
@@ -331,9 +339,9 @@ int Board::GetDebugLog(const std::string& debugId, std::string& result) {
   return 0;
 }
 int Board::AddDebugLog(std::shared_ptr<CommandLog> log) {
-  uint32_t now = std::time(nullptr);
+  uint64_t now = std::time(nullptr);
   std::lock_guard<std::mutex> lock(mtxDebug_);
-  if ((now - debugBeginTime_ > 15) || (debugBeginTime_ - now > 15)) {  //主动停止调试日志
+  if ((now < debugBeginTime_) || (now - debugBeginTime_ > 30)) {  //主动停止调试日志
     for (int i = 0; i < read_commands_.size(); ++i) {
       auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
       if (cmd != nullptr) {

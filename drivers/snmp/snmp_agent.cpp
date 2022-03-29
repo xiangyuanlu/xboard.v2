@@ -64,8 +64,7 @@ int SnmpAgent::AddBoard(std::shared_ptr<Board> board) {
   boards_.push_back(board);
   boards_by_id_[board->board_info_->resource_id] = board;
 
-  std::map<std::string_view, std::string_view> params =
-      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
   std::string b_ip = std::string(params["ip"]);
   board_map_[b_ip] = board;
   std::cout << "agent add bord ip:" << b_ip << std::endl;
@@ -74,6 +73,12 @@ int SnmpAgent::AddBoard(std::shared_ptr<Board> board) {
 }
 
 void SnmpAgent::StartTrap(std::string params) {
+  std::map<std::string_view, std::string_view> paramKV = absl::StrSplit(params, absl::ByAnyChar(";="));
+  auto trap_tf = paramKV["transfer"];
+  if ("UdpServerTransfer" != trap_tf) {
+    return;
+  }
+
   auto transfer = xbrother::transfer::CreateTransfer(params.c_str());
   if (nullptr == transfer) {
     // log error
@@ -94,8 +99,7 @@ void SnmpAgent::StartTrap(std::string params) {
     unsigned char u_buffer[6];
     memcpy((void*)u_buffer, buffer, 6);
     struct sockaddr_in remote_addr;
-    remote_addr.sin_addr.s_addr =
-        (in_addr_t)((u_buffer[0] << 24) | (u_buffer[1] << 16) | (u_buffer[2] << 8) | (u_buffer[3]));
+    remote_addr.sin_addr.s_addr = (in_addr_t)((u_buffer[0] << 24) | (u_buffer[1] << 16) | (u_buffer[2] << 8) | (u_buffer[3]));
     std::string ip_str = inet_ntoa(remote_addr.sin_addr);
     // remote_addr.sin_port = htons((uint16_t)(u_buffer[4] << 8) | (u_buffer[5]));
     // std::string port_str = std::to_string(remote_addr.sin_port);

@@ -1,20 +1,17 @@
-#include <string>
 #include <signal.h>
-#include <memory>
 #include <unistd.h>
 
-#include "version.h"
+#include <memory>
+#include <string>
 
-#include "internal/pkg/config/xboardconf.h"
-#include "internal/appmgr/app_manager.h"
-
-#include "pkg/util/log/log.h"
-#include "pkg/error/error_code.h"
-
-#include "third_party/cmdline/cmdline.h"
-
-#include "internal/pkg/env/env.h"
 #include "configs/config_json.h"
+#include "internal/appmgr/app_manager.h"
+#include "internal/pkg/config/xboardconf.h"
+#include "internal/pkg/env/env.h"
+#include "pkg/error/error_code.h"
+#include "pkg/util/log/log.h"
+#include "third_party/cmdline/cmdline.h"
+#include "version.h"
 
 //#include <gperftools/profiler.h>
 
@@ -22,85 +19,76 @@ std::string logLevel;
 std::shared_ptr<xbrother::xboard::AppManager> kAppMgr;
 
 int main(int argc, char *argv[]) {
-	//命令行参数，支持配置文件和版本号
-	cmdline::parser p;
-	p.add<std::string>("cfg", 'f', "config file path", false, "xboard.json");
-	p.add<std::string>("env", 'e', "env file path", false, "env.json");
-	p.add("version", 'v', "show version");
-	p.parse_check(argc, argv);
-	if (p.exist("version")) {
-		std::cout << xbrother::xboard::kVersion << std::endl;
-		return 0;
-	}
+  //命令行参数，支持配置文件和版本号
+  cmdline::parser p;
+  p.add<std::string>("cfg", 'f', "config file path", false, "xboard.json");
+  p.add<std::string>("env", 'e', "env file path", false, "env.json");
+  p.add("version", 'v', "show version");
+  p.parse_check(argc, argv);
+  if (p.exist("version")) {
+    std::cout << xbrother::xboard::kVersion << std::endl;
+    return 0;
+  }
 
-	//初始化环境配置
-	xbrother::EnvVar::GetInstance()->Init(p.get<std::string>("env"));
+  //初始化环境配置
+  xbrother::EnvVar::GetInstance()->Init(p.get<std::string>("env"));
 
-	//根据环境配置组合生成xboard配置
-	std::shared_ptr<xbrother::XBoardConf> cfg;
-	xbrother::EnvVar::GetInstance()->CombineConf<xbrother::XBoardConf>(p.get<std::string>("cfg"), xboard_json, cfg);
+  //根据环境配置组合生成xboard配置
+  std::shared_ptr<xbrother::XBoardConf> cfg;
+  xbrother::EnvVar::GetInstance()->CombineConf<xbrother::XBoardConf>(p.get<std::string>("cfg"), xboard_json, cfg);
 
-	//守护进程
-	if (daemon(1, 0)) {
-		Error("daemon failed:{}", strerror(errno));
-		return -1;
-	}
+  // //守护进程
+  // if (daemon(1, 0)) {
+  //   Error("daemon failed:{}", strerror(errno));
+  //   return -1;
+  // }
 
-	//初始化日志
-	logLevel = cfg->logger.level;
-	xbrother::log::getLog().installLog(
-			cfg->logger.dir,
-			cfg->logger.run,
-			cfg->logger.debug,
-			cfg->logger.count,
-			cfg->logger.size,
-			cfg->logger.unit,
-			cfg->logger.level,
-			cfg->logger.flushInterval,
-			xbrother::xboard::kName);
+  //初始化日志
+  logLevel = cfg->logger.level;
+  xbrother::log::getLog().installLog(cfg->logger.dir, cfg->logger.run, cfg->logger.debug, cfg->logger.count, cfg->logger.size, cfg->logger.unit,
+                                     cfg->logger.level, cfg->logger.flushInterval, xbrother::xboard::kName);
 
-	Info("{} : begin", xbrother::xboard::kName);
+  Info("{} : begin", xbrother::xboard::kName);
 
-	//App初始化
-	kAppMgr = std::make_shared<xbrother::xboard::AppManager>();
-	int ret = kAppMgr->Init(cfg);
-	if (ret != SUCCESS_X) {
-		Error("{} : app manager init failed:{}", xbrother::xboard::kName, getErrMsg(ret));
-		return -1;
-	}
+  // App初始化
+  kAppMgr = std::make_shared<xbrother::xboard::AppManager>();
+  int ret = kAppMgr->Init(cfg);
+  if (ret != SUCCESS_X) {
+    Error("{} : app manager init failed:{}", xbrother::xboard::kName, getErrMsg(ret));
+    return -1;
+  }
 
-	//注册信号，通过kill -TERM结束程序
-	signal(SIGTERM, [](int sig) {
-		Warn("{} : receive SIGTERM to stop", xbrother::xboard::kName);
-		int ret = kAppMgr->Stop();
-		if (ret != SUCCESS_X) {
-			Error("{} : app manager stop failed:{}", xbrother::xboard::kName, getErrMsg(ret));
-		}
-	});
+  //注册信号，通过kill -TERM结束程序
+  signal(SIGTERM, [](int sig) {
+    Warn("{} : receive SIGTERM to stop", xbrother::xboard::kName);
+    int ret = kAppMgr->Stop();
+    if (ret != SUCCESS_X) {
+      Error("{} : app manager stop failed:{}", xbrother::xboard::kName, getErrMsg(ret));
+    }
+  });
 
-	//注册信号，通过kill -USR1调低日志等级，通过kill -USR2恢复日志等级
-	signal(SIGUSR1, [](int sig) {
-		Warn("{} : receive SIGUSR1 to reduce log level", xbrother::xboard::kName);
-		xbrother::log::getLog().setLogLevel("debug");
-	});
-	signal(SIGUSR2, [](int sig) {
-		Warn("{} : receive SIGUSR2 to recover log level", xbrother::xboard::kName);
-		xbrother::log::getLog().setLogLevel(logLevel);
-	});
+  //注册信号，通过kill -USR1调低日志等级，通过kill -USR2恢复日志等级
+  signal(SIGUSR1, [](int sig) {
+    Warn("{} : receive SIGUSR1 to reduce log level", xbrother::xboard::kName);
+    xbrother::log::getLog().setLogLevel("debug");
+  });
+  signal(SIGUSR2, [](int sig) {
+    Warn("{} : receive SIGUSR2 to recover log level", xbrother::xboard::kName);
+    xbrother::log::getLog().setLogLevel(logLevel);
+  });
 
-	//ProfilerStart("xboard.prof");
+  // ProfilerStart("xboard.prof");
 
-	//App启动
-	ret = kAppMgr->Start();
-	if (ret != SUCCESS_X) {
-		Error("{} : app manager start failed:{}", xbrother::xboard::kName, getErrMsg(ret));
-		return -1;
-	}
+  // App启动
+  ret = kAppMgr->Start();
+  if (ret != SUCCESS_X) {
+    Error("{} : app manager start failed:{}", xbrother::xboard::kName, getErrMsg(ret));
+    return -1;
+  }
 
-	//ProfilerStop();
+  // ProfilerStop();
 
-	Info("{} : end", xbrother::xboard::kName);
-	sleep(5);
-	return 0;
+  Info("{} : end", xbrother::xboard::kName);
+  sleep(5);
+  return 0;
 }
-

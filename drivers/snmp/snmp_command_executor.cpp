@@ -81,8 +81,10 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts,
     unsigned char dummy_buf[6];
     memcpy((void*)dummy_buf, "dummy", 5);
     if (spot->spot_parser_->Parse(dummy_buf, 6, result)) {
+      std::lock_guard<std::mutex> lock(spot->mtxVal_);
       spot->lastValue_ = result;
     } else {
+      std::lock_guard<std::mutex> lock(spot->mtxVal_);
       result = spot->lastValue_;
     }
     if (cmdLog != nullptr) {
