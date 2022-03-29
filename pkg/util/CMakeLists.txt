@@ -7,7 +7,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "crypto/Decrypt.cpp"
 "encoding/hex/byte_to_hex.cc"
 "log/log.cpp"
-"os/dir.cc"
+"os/dir.cpp"
 "strings/x_split.cc"
 "time/x_format.cpp"
 "md5/md5.cpp"
