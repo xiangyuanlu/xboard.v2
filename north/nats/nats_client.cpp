@@ -17,75 +17,71 @@ NatsClient::NatsClient(std::shared_ptr<TNorthOption> option) : m_option(option),
   m_run = false;
   m_url = m_option->sIp + ":" + std::to_string(m_option->port);
   m_subject = "xboard";  // topic写死
+  m_pubCount = 0;
 }
 
 bool NatsClient::Init() {
-  std::cout << "NatsClient::Init" << std::endl;
+  Info("Init client, guid:{}", m_option->sGuid);
   natsStatus s = NATS_OK;
 
   s = natsOptions_Create(&m_natsOpt);
   if (s == NATS_OK) {
     s == natsOptions_SetPingInterval(m_natsOpt, 20000);  //设置心跳间隔为2s
   } else {
-    std::cout << "natsOptions_SetPingInterval" << std::endl;
+    Error("natsOptions_SetPingInterval failed");
     return false;
   }
 
   if (s == NATS_OK) {
     s == natsOptions_SetMaxPingsOut(m_natsOpt, 5);  //设置心跳失败重试次数为5次
   } else {
-    std::cout << "natsOptions_SetMaxPingsOut" << std::endl;
+    Error("natsOptions_SetMaxPingsOut failed");
     return false;
   }
 
   if (s == NATS_OK) {
     s == natsOptions_SetMaxReconnect(m_natsOpt, -1);  //设置重连次数为无限次
   } else {
-    std::cout << "natsOptions_SetMaxReconnect" << std::endl;
+    Error("natsOptions_SetMaxReconnect failed");
     return false;
   }
 
   if (s == NATS_OK) {
     s == natsOptions_SetTimeout(m_natsOpt, 20);  //设置连接超时，暂时没生效，待查看
   } else {
-    std::cout << "natsOptions_SetTimeout" << std::endl;
+    Error("natsOptions_SetTimeout failed");
     return false;
   }
 
   if (s == NATS_OK) {
     s == natsOptions_SetRetryOnFailedConnect(m_natsOpt, true, nullptr, nullptr);  //设置初始连接失败后依旧继续尝试连接
   } else {
-    std::cout << "natsOptions_SetRetryOnFailedConnect" << std::endl;
+    Error("natsOptions_SetRetryOnFailedConnect failed");
     return false;
   }
 
   if (s == NATS_OK) {
     s == natsOptions_SetURL(m_natsOpt, m_url.c_str());  //设置server URL
-    std::cout << "natsOptions_SetURL" << std::endl;
   } else {
+    Error("natsOptions_SetURL failed");
     return false;
   }
+  Info("Init client success, guid:{}", m_option->sGuid);
   return true;
 }
 
 bool NatsClient::Connect() {
-  std::cout << "Connect" << std::endl;
-
   natsStatus status = natsConnection_Connect(&m_natsConnect, m_natsOpt);
   if (status != NATS_OK) {
-    std::cout << "Connect 2" << std::endl;
+    Error("Connect failed, ip:{}", m_option->sIp);
     return false;
   }
-  std::cout << "Connect 1" << std::endl;
-
-  if (m_natsConnect == nullptr) {
-    std::cout << "Connect 3" << std::endl;
-  }
+  Info("Connect success, ip:{}", m_option->sIp);
   return true;
 }
 
 bool NatsClient::DisConnect() {
-  std::cout << "NatsClient::DisConnect" << std::endl;
+  Info("DisConnect, ip:{}", m_option->sIp);
   lock_guard<mutex> lock(m_mutex);
   natsConnection_Destroy(m_natsConnect);
   nats_Close();
@@ -93,8 +89,7 @@ bool NatsClient::DisConnect() {
 }
 
 void NatsClient::Start() {
-  std::cout << "NatsClient::Start" << std::endl;
-  // Info("{}", __FUNCTION__);
+  Info("{}, ip {}:{}", __FUNCTION__, m_option->sIp, m_option->port);
   if (!m_run) {
     std::lock_guard<std::mutex> lock(m_mutex);
     m_run = true;
@@ -105,7 +100,7 @@ void NatsClient::Start() {
 }
 
 void NatsClient::Stop() {
-  std::cout << "NatsClient::Stop" << std::endl;
+  Info("{}, ip {}:{}", __FUNCTION__, m_option->sIp, m_option->port);
   std::lock_guard<std::mutex> lock(m_mutex);
   if (!m_run) {
     m_run = false;
@@ -114,14 +109,13 @@ void NatsClient::Stop() {
 }
 
 void NatsClient::Run() {
-  std::cout << "NatsClient::Run" << std::endl;
+  Info("{}, ip {}:{}", __FUNCTION__, m_option->sIp, m_option->port);
   while (m_run) {
     while (m_dataList.size() > 0) {
       ProccessSpotValue();
     }
     msleep(10);
   }
-  std::cout << "NatsClient::Run end" << std::endl;
 }
 
 void NatsClient::PushValue(const std::string &spotvalue, const std::string &resource_id, int status, int time) {
@@ -129,7 +123,7 @@ void NatsClient::PushValue(const std::string &spotvalue, const std::string &reso
     lock_guard<std::mutex> lock(m_mutex);
     m_dataList.emplace_back(spotvalue);
   } else {
-    std::cout << "natsConnection_Status or  natsConnection_IsDraining error" << std::endl;
+    Error("natsConnection_Status or  natsConnection_IsDraining error");
   }
 }
 
@@ -142,34 +136,33 @@ void NatsClient::ProccessSpotValue() {
     }
     return;
   }
-  // std::cout << "processData1" << std::endl;
+
   string data = "";
   {
     lock_guard<std::mutex> lock(m_mutex);
     data = m_dataList.front();
     m_dataList.pop_front();
   }
-  // std::cout << "processData2" << std::endl;
   try {
     lock_guard<std::mutex> lock(m_mutex);
     int dataLen = data.size();
     auto retStatus = natsConnection_Publish(m_natsConnect, m_subject.c_str(), data.c_str(), dataLen);
     ++m_pubCount;
     if (m_pubCount % 50 == 0) {
-      std::cout << "natsConnection_Publish, m_subject:" << m_subject << " retStatus:" << (int)retStatus << " pubCount:" << m_pubCount << std::endl;
+      Info("natsConnection_Publish subject:{}, retStatus:{}, pubCount:{}", m_subject, (int)retStatus, m_pubCount);
     }
   } catch (exception &e) {
     m_dataList.clear();
   }
 }
 
-ENorthStatus NatsClient::GetConnectStatus() {
+std::string NatsClient::GetConnectStatus() {
   if (m_run) {
     if ((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) || natsConnection_IsDraining(m_natsConnect)) {
-      return ENorthStatus::NorthStatus_Serving;
+      return "SERVING";
     }
   }
-  return ENorthStatus::NorthStatus_NotServing;
+  return "NOT_SERVING";
 }
 
 // new end

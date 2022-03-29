@@ -8,7 +8,7 @@ NatsCenter::~NatsCenter() { FreeNorth(); }
 
 int NatsCenter::InitNorth(INorthPlatform* pl) {
   m_pl = pl;
-  std::cout << "NatsCenter::InitNorth" << std::endl;
+  Info("InitNorth begin");
   if (!InitSubSpotValue()) {
     return NORTH_CREATE_ERROR;
   }
@@ -18,25 +18,21 @@ int NatsCenter::InitNorth(INorthPlatform* pl) {
 }
 
 bool NatsCenter::InitSubSpotValue() {
-  std::cout << "InitSubSpotValue" << std::endl;
   if (m_pl != nullptr) {
     int ret = m_pl->SubscribeValue(m_valueQueue);
     if (ret != 0) {
       Error("SubscribeValue failed:{}", getErrMsg(ret));
-      std::cout << "SubscribeValue failed:" << getErrMsg(ret) << std::endl;
       return false;
     }
     Info("InitSubSpotValue success");
-    std::cout << "InitSubSpotValue success" << std::endl;
   } else {
-    std::cout << "InitSubSpotValue error, m_pl is null" << std::endl;
+    Error("InitSubSpotValue error, m_pl is null");
   }
   return true;
 }
 
 void NatsCenter::StartThreads() {
   Info("{}", __FUNCTION__);
-  std::cout << "NatsCenter::StartThreads" << std::endl;
   m_runSpotValue = true;
   std::thread thread_recv_spotvalue(&NatsCenter::RecvSpotValue, this);
   thread_recv_spotvalue.detach();
@@ -44,13 +40,12 @@ void NatsCenter::StartThreads() {
 
 void NatsCenter::StopThreads() {
   Info("{}", __FUNCTION__);
-  std::cout << "NatsCenter::StopThreads" << std::endl;
   std::lock_guard<std::mutex> lock(m_mutex);
   m_runSpotValue = false;
 }
 
 int NatsCenter::FreeNorth() {
-  std::cout << "FreeNorth" << std::endl;
+  Info("{}", __FUNCTION__);
   StopThreads();
   for (auto client : m_clientMgr->GetAllClient()) {
     client.second->Stop();
@@ -59,7 +54,6 @@ int NatsCenter::FreeNorth() {
 }
 
 void NatsCenter::RecvSpotValue() {
-  std::cout << "NatsCenter::RecvSpotValue begin" << std::endl;
   Info("{} running", __FUNCTION__);
   bool hasValue = false;
   int recvCount = 0;
@@ -67,7 +61,6 @@ void NatsCenter::RecvSpotValue() {
 #ifdef PUSHDIRECT
   // uintptr_t bvPtr;
   // uintptr_t svsPtr;
-  // std::string protobufData;
   std::shared_ptr<SpotValueWrapper> wrapper;
 #else
   int size = 0;
@@ -79,13 +72,9 @@ void NatsCenter::RecvSpotValue() {
 
   while (m_runSpotValue) {
 #ifdef PUSHDIRECT
-    // m_muResource.lock();
     hasValue = m_valueQueue->Pop(wrapper);
     listsize = m_valueQueue->Size();
-    // m_muResource.unlock();
-    // std::cout << "======hasValue1:" << hasValue << std::endl;
 #else
-    std::cout << "======hasValue2:" << hasValue << std::endl;
     hasValue = m_valueQueue->Pop(data);
 #endif
 
@@ -94,8 +83,7 @@ void NatsCenter::RecvSpotValue() {
 #ifndef PUSHDIRECT
       //解包队列数据，如果失败丢弃数据
       if (!request.ParseFromString(data)) {
-        // Error("ParseFromString failed");
-        std::cout << "ParseFromString failed" << std::endl;
+        Error("ParseFromString failed");
         continue;
       }
 
@@ -111,7 +99,7 @@ void NatsCenter::RecvSpotValue() {
 
 #ifdef PUSHDIRECT
       if (recvCount % 50 == 0) {
-        std::cout << "============================list size:" << listsize << std::endl;
+        Info("==>RecvSpotValue list size:{}, resource_id:{}, spotvalue size:{}", listsize, wrapper->boardinfo->resource_id, wrapper->spotvalues->size());
       }
 
       PushValue(wrapper->boardinfo, wrapper->spotvalues);
@@ -127,16 +115,13 @@ void NatsCenter::RecvSpotValue() {
 
     if (!hasValue) {
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-      std::cout << "===============no value" << std::endl;
     }
-    // std::this_thread::sleep_for(std::chrono::milliseconds(2000));
   }
   //退订
   m_pl->UnSubscribeValue(m_valueQueue);
 }
 
 void NatsCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
-  std::cout << "shared_ptr PushValue2 body size:" << body->size() << " resource_id:" << header->resource_id << std::endl;
   std::string data = NorthUtil::EncodeByRapidJson(header, body);
   for (auto client : m_clientMgr->GetAllClient()) {
     if (body->size() > 0) {
@@ -187,7 +172,6 @@ void NatsCenter::PushValue(const SpotValue& boardInfo, const std::vector<SpotVal
 
 int NatsCenter::AddOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
-  std::cout << "NatsCenter::AddOption" << std::endl;
   auto mqttOpt = TransterOption(option);
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
@@ -198,7 +182,7 @@ int NatsCenter::AddOption(const XnorthOption& option) {
       }
     }
     if (m_clientMgr->AddClient(mqttOpt)) {
-      std::cout << "AddClient success" << std::endl;
+      Info("AddClient success");
       return 0;
     }
   } else {
@@ -209,7 +193,6 @@ int NatsCenter::AddOption(const XnorthOption& option) {
 
 int NatsCenter::UpdateOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
-  std::cout << "==============UpdateOption option:" << option.DebugString() << std::endl;
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
   auto client = m_clientMgr->GetClient(mqttOpt);
@@ -223,7 +206,6 @@ int NatsCenter::UpdateOption(const XnorthOption& option) {
 
 int NatsCenter::DeleteOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
-
   auto client = m_clientMgr->GetClient(TransterOption(option));
   if (client != nullptr) {
     return m_clientMgr->DeClient(TransterOption(option));
@@ -236,31 +218,11 @@ int NatsCenter::DeleteOption(const XnorthOption& option) {
 
 int NatsCenter::StartOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
-  auto clientOpt = TransterOption(option);
-  if (clientOpt == nullptr) return 1;
-  auto client = m_clientMgr->GetClient(clientOpt);
-  if (client != nullptr) {
-    // return int(client->Connect());
-    return 0;
-  } else {
-    Error("{} failed, this client is not exist, addr:{}", __FUNCTION__, option.target());
-    return 1;
-  }
   return 0;
 }
 
 int NatsCenter::StopOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
-  auto clientOpt = TransterOption(option);
-  if (clientOpt == nullptr) return 1;
-  auto client = m_clientMgr->GetClient(clientOpt);
-  if (client != nullptr) {
-    // return int(client->DisConnect());
-    return 0;
-  } else {
-    Error("{} failed, this client is not exist, addr:{}", __FUNCTION__, option.target());
-    return 1;
-  }
   return 0;
 }
 

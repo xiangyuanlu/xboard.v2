@@ -9,7 +9,7 @@
 
 #include "nats/src/nats.h"
 #include "north_define.h"
-//#include "pkg/util/log/log.h"
+#include "pkg/util/log/log.h"
 
 namespace xbrother {
 namespace xboard {
@@ -44,7 +44,7 @@ class NatsClient {
   //处理数据
   void ProccessSpotValue();
   //获取连接状态
-  ENorthStatus GetConnectStatus();
+  std::string GetConnectStatus();
 
   private:
   std::string m_url;

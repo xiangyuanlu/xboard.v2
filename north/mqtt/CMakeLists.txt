@@ -16,8 +16,6 @@ target_sources(${TARGET_NAME} PRIVATE
                              ../util/xshm.cc
                              ../util/shm_implement.cc
                              ../util/http_client.cpp
-                             ../../internal/pkg/proto/north/north.pb.cc
-                             ../../internal/pkg/proto/common/common.pb.cc
                              ../../internal/pkg/util/valuetrans.cpp
                              ../util/system.cpp
                              
@@ -38,19 +36,20 @@ target_include_directories(${TARGET_NAME} PUBLIC
 )
 
 target_link_directories(${TARGET_NAME} PRIVATE 
-"${CMAKE_CURRENT_LIST_DIR}/../../north/build/_deps/protobuf-build/"
 "${CMAKE_CURRENT_LIST_DIR}/../../north/build/_deps/mosquitto-build/lib/"
 "${CMAKE_CURRENT_LIST_DIR}/../../north/build/_deps/handy-build/"
 "${CMAKE_CURRENT_LIST_DIR}/../../pkg/util/log"
+"${CMAKE_CURRENT_LIST_DIR}/../../internal/pkg/proto/common"
+"${CMAKE_CURRENT_LIST_DIR}/../../internal/pkg/proto/north"
+
 )
 
 target_link_libraries(${TARGET_NAME} PRIVATE
                             atomic
                             mosquitto_static
-                            #xlib::utils
-                            #xlib::drvinf
-                            libprotobuf.a
                             libhandy_s.a
                             log_pkg
+                            north_proto_internal_pkg
+                            common_proto_internal_pkg
 )
 

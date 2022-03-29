@@ -99,6 +99,7 @@ int MqttCenter::UpdateOption(const XnorthOption& option) {
 }
 
 int MqttCenter::DeleteOption(const XnorthOption& option) {
+  Info("DeleteOption option:{}", option.DebugString());
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
   auto client = m_clientMgr->GetClient(mqttOpt);
