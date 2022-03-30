@@ -18,6 +18,7 @@
 #include "udp/udp_server_transfer.h"
 #include "udp/udp_transfer.h"
 #include "version.h"
+#include "virtual/virtual_transfer.h"
 #else
 #include "pkg/iotransfer/base/transfer.h"
 #include "pkg/iotransfer/base/version.h"
@@ -25,6 +26,7 @@
 #include "pkg/iotransfer/tcp/tcp_transfer.h"
 #include "pkg/iotransfer/udp/udp_server_transfer.h"
 #include "pkg/iotransfer/udp/udp_transfer.h"
+#include "pkg/iotransfer/virtual/virtual_transfer.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
 #endif
@@ -95,6 +97,8 @@ ITransfer* CreateTransfer(const char* params) {
     } else if (pos_transfer->second == "UdpServerTransfer") {
       Debug("create udp server transfer");
       ptr = new UdpServerTransfer(atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
+    } else {
+      ptr = new VirtualTransfer();
     }
     return ptr;
   } catch (...) {

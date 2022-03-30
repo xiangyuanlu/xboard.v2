@@ -52,9 +52,10 @@ int LecsCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
       return -1;
     }
   }
-
+  int RcmdID = 0;
   auto cmdLecs = std::make_shared<LecsCommand>(CommandType::ReadCommand, addr, version, 0, 0, 0, -1);
   cmdLecs->board_ = board;
+  cmdLecs->id_ = RcmdID++;
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
     auto spot = std::make_shared<Spot>();
     // build base spot info
@@ -118,6 +119,7 @@ int LecsCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
       board->read_commands_.push_back(cmdLecs);
       cmdLecs = std::make_shared<LecsCommand>(CommandType::ReadCommand, addr, version, 0, 0, 0, -1);
       cmdLecs->board_ = board;
+      cmdLecs->id_ = RcmdID++;
       cmdLecs->TryPushSpot(spot, cid1, cid2, cmdInfo, offset, byteSize);
     }
     board->spotByIdx_[spot->id] = spot;

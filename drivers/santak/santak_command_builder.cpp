@@ -41,13 +41,14 @@ int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
 
   std::map<std::string_view, std::string_view> params =
       absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
-
+  int RcmdID = 0;
   for (auto& cmdArgs : templateinfo->command_) {
     if (cmdArgs.size() < 5) continue;
 
     auto cmdSantak = std::make_shared<SantakCommand>(CommandType::ReadCommand, cmdArgs[0], cmdArgs[3]);
 
     cmdSantak->board_ = board;
+    cmdSantak->id_ = RcmdID++;
     board->read_commands_.push_back(cmdSantak);
   }
 
