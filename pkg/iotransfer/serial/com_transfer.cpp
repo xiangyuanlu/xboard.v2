@@ -16,8 +16,8 @@
 namespace xbrother {
 namespace transfer {
 
-ComTransfer::ComTransfer(const std::string &commName, int baudrate, int parity, const std::string &addr, int databit, int stopbit, int flow_control,
-                         int timeout)
+ComTransfer::ComTransfer(const std::string &commName, int baudrate, int parity, const std::string &addr, int databit,
+                         int stopbit, int flow_control, int timeout)
     : port_(timeout, commName, baudrate, parity, addr, databit, stopbit, flow_control) {
   Debug(
       "comm transfer params info commName:{},baudrate:{},parity:{},addr:{},"
@@ -72,8 +72,8 @@ void ComTransfer::Reset(const std::string &param) {
     maps["flow_control"] = "1";
   }
 
-  port_.reset(maps["com"], stoi(maps["baudrate"]), stoi(maps["parity"]), maps["addr"], stoi(maps["databits"]), stoi(maps["stopbits"]),
-              stoi(maps["flow_control"]), stoi(maps["timeout"]));
+  port_.reset(maps["com"], stoi(maps["baudrate"]), stoi(maps["parity"]), maps["addr"], stoi(maps["databits"]),
+              stoi(maps["stopbits"]), stoi(maps["flow_control"]), stoi(maps["timeout"]));
   return;
 }
 }  // namespace transfer
