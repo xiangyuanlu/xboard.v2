@@ -121,8 +121,8 @@ int ModbusRequestPacket::pack() {
         buf[7] = code_ & 0xff;
         buf[8] = (regBegin_ >> 8) & 0xff;
         buf[9] = (regBegin_ >> 0) & 0xff;
-        buf[10] = ((regNum_ > 1) >> 8) & 0xff;
-        buf[11] = ((regNum_ > 1) >> 0) & 0xff;
+        buf[10] = (regNum_ >> 8) & 0xff;
+        buf[11] = (regNum_ >> 0) & 0xff;
       }
     } break;
     case ModbusType::kModbusRTU_PDU: {
