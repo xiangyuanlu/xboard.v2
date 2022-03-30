@@ -10,7 +10,13 @@
 #include "agent.h"
 
 class SouthPlatform : public ISouthPlatform {
-  virtual int PushValue(const SpotValue &boardInfo, const std::vector<SpotValue> &spotsValue) override { return 0; }
+  virtual int PushValue(const SpotValue &boardInfo, const std::vector<SpotValue> &spotsValue) override {
+    for (auto &&val : spotsValue) {
+      std::cout << val.resource_id << "," << val.value << std::endl;
+    }
+
+    return 0;
+  }
 
   virtual int PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override { return 0; }
 
@@ -25,10 +31,8 @@ int main() {
   }
 
   auto InitDrv = reinterpret_cast<int (*)(ISouthPlatform *)>(dlsym(handle, "InitDrv"));
-
+  auto platform = std::make_shared<SouthPlatform>();
   if (InitDrv != nullptr) {
-    auto platform = std::shared_ptr<SouthPlatform>();
-
     InitDrv(platform.get());
 
     auto AddBoard = reinterpret_cast<int (*)(const BoardInfo &)>(dlsym(handle, "AddBoard"));

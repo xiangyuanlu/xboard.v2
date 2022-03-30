@@ -8,6 +8,7 @@ class CommandLog {
   friend class SnmpPingpongCommandExecutor;
   friend class AssetsCommandExecutor;
   friend class UniverseCommandExecutor;
+  friend class IIOCommandExecutor;
 
  public:
   CommandLog(int id);

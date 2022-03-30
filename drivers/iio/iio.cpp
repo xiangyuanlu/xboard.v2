@@ -42,10 +42,6 @@ IIO_EXPORT int FreeDrv() {
 /*************************************************************************/
 IIO_EXPORT int AddBoard(const BoardInfo &boardInfo) {
   BoardManager::Instance().AddBoard(boardInfo);
-  auto board = BoardManager::Instance().GetBoard(boardInfo.resource_id);
-
-  AgentManager::Instance().AddBoard(board);
-
   return 0;
 }
 
@@ -58,11 +54,13 @@ IIO_EXPORT int UpdateBoard(const BoardInfo &board_info) {
 
 IIO_EXPORT int DeleteBoard(const std::string &board_id) {
   BoardManager::Instance().DeleteBoard(board_id);
-  AgentManager::Instance().DeleteBoard(board_id);
   return 0;
 }
 
-IIO_EXPORT int UpdateTemplate(const std::string &board_type) { return 0; }
+IIO_EXPORT int UpdateTemplate(const std::string &board_type) {
+  BoardManager::Instance().UpdateTemplate(board_type);
+  return 0;
+}
 
 IIO_EXPORT int GetConfigUI(const std::string &protocol, std::string &params) {
   //直接读取json数据返回

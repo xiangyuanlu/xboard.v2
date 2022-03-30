@@ -18,6 +18,9 @@ class PingpongCommandExecutor : public CommandExecutor {
   int Exec(ICommand& cmd, ITransfer& transfer) override;
 
  private:
+  CommandStatus WaitPrevCmd(Board& board);  //把上次采集命令未完成的延时做完，这个等待也是可能被控制指令打断
+  int WaitThisCmd(Board& board, Command& cmd);  //把本次的采集命令延时做完，这个等待可能被控制指令打断
+
   int PushValue(Command& command, XbrotherStatus sts, CommandLog* log);
   CommandStatus Do(ICommand& cmd, ITransfer& transfer);
   std::mutex mtxWaits_;

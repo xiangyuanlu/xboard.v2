@@ -10,14 +10,17 @@
 enum CommandType { WriteCommand = 0, ReadCommand = 1 };
 enum CommandStatus {
   kStatusUnkown = 0xff,    //未知状态
-  kStatusOK = 0,           //执行成功，
-  kStatusSkiped = 1,       //命令被跳过
-  kStatusNoBoard = 2,      //命令board不存在
-  kStatusSchedOut = 3,     //命令被更高优先级的命令抢占
-  kStatusSendFail = 4,     //命令请求数据发送失败
-  kStatusNoResponse = 5,   //没有回包
-  kStatusResponseErr = 6,  //回包错误
-  kStatusStop = 7,         //停止采集
+  kStatusOK = 0x00,        //执行成功，
+  kStatusSkiped = 0x01,    //命令被跳过
+  kStatusNoBoard = 0x02,   //命令board不存在
+  kStatusSchedOut = 0x03,  //命令被更高优先级的命令抢占
+  kStatusStop = 0x04,      //停止采集
+
+  kStatusSendFail = 0x10,     //命令请求数据发送失败
+  kStatusNoResponse = 0x11,   //没有回包
+  kStatusResponseErr = 0x12,  //回包错误
+
+  kStatusLimitOut = 0x0100,  //执行超限
 };
 class ICommand {
  public:
