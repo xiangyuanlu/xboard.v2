@@ -2,11 +2,12 @@
 
 #include <board.h>
 
+#include <iostream>
+
 #include "command_log.h"
 #include "protocol/iio_command.h"
 #include "protocol/io_utils.h"
 #include "spot_value_manager.h"
-
 int IIOCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   IIOCommand& command = dynamic_cast<IIOCommand&>(cmd);
 
@@ -28,6 +29,7 @@ int IIOCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
         switch (command.type_) {
           case IIOType::kIIORBC02: {
             auto [rc, value] = IOUtils::GetRBC02AV(std::get<2>(param), std::get<3>(param));
+
             valList.emplace_back(spot->resource_id, std::to_string(value),
                                  rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
           } break;

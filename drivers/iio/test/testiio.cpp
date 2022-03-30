@@ -17,7 +17,7 @@ class SouthPlatform : public ISouthPlatform {
   virtual int Control(const std::string &spot_id, const std::string &value) override { return 0; }
 };
 int main() {
-  void *handle = dlopen("../libiio.so", RTLD_NOW);
+  void *handle = dlopen("../libiio_driver.so", RTLD_NOW);
 
   if (handle == nullptr) {
     std::cout << std::string(dlerror()) << std::endl;

@@ -24,9 +24,8 @@ std::pair<int, int> IOUtils::GetIO(const std::string path) {
   if (size <= 0) {
     return {-2, 0};
   }
-
   int value;
-  if (absl::SimpleAtoi(std::string_view(buffer), &value)) {
+  if (absl::SimpleAtoi(std::string_view(buffer, size), &value)) {
     return {0, value};
   }
   return {-3, 0};
@@ -133,6 +132,7 @@ int IOUtils::SetThunderAIO(const std::string path, const std::string channelName
 
 std::pair<int, float> IOUtils::GetRBC02AV(const std::string& path, const std::string& channelName) {
   auto [rcAV, AValue] = IOUtils::GetIO(path);
+
   if (rcAV == 0) {  //要自动判断是电压模式 还是电流模式
     int channel = 0;
     absl::SimpleAtoi(channelName, &channel);
@@ -161,7 +161,8 @@ std::pair<int, float> IOUtils::GetRBC02AV(const std::string& path, const std::st
         break;
     }
 
-    float rate = (AVMode == 0) ? (1 / (1 << 12) * 3.3f / 0.6173f) : (1 / (1 << 12) * 3.3f / (0.6173f * 255) * 1000);
+    float rate =
+        (AVMode == 0) ? (1.0f / (1 << 12) * 3.3f / 0.6173f) : (1.0f / (1 << 12) * 3.3f / (0.6173f * 255) * 1000);
 
     return {0, rate * AValue};
   }
