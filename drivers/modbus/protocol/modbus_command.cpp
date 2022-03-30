@@ -85,10 +85,10 @@ bool ModbusCommand::TryPushSpot(std::shared_ptr<Spot> spot, uint code, uint regB
 
     return true;
   } else {
-    if (spots_.size() >= maxReg_) return false;
     auto req = std::dynamic_pointer_cast<ModbusRequestPacket>(request_);
-    auto resp = std::dynamic_pointer_cast<ModbusResponsePacket>(response_);
 
+    auto resp = std::dynamic_pointer_cast<ModbusResponsePacket>(response_);
+    if (resp->regNum_ > maxReg_) return false;
     if (resp->Merge(regBegin, regEnd)) {
       req->Merge(regBegin, regEnd);
       //计算偏移量
