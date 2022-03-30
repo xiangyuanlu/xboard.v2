@@ -17,12 +17,11 @@ using namespace std;
 /******************************************************************************/
 // 初使化采集驱动，加载动态库时会调用一次
 IIO_EXPORT int InitDrv(ISouthPlatform *pl) {
-  SpotValueManager::Instance().AddSpotChangedHandler(
-      [pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
-        if (pl != nullptr) {
-          pl->PushValue(brdVal, spots);
-        }
-      });
+  SpotValueManager::Instance().AddSpotChangedHandler([pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
+    if (pl != nullptr) {
+      pl->PushValue(brdVal, spots);
+    }
+  });
   BoardManager::Instance();
   AgentManager::Instance();
   shared_ptr<IIOCommandBuilder> spot_command_builder = std::make_shared<IIOCommandBuilder>();
@@ -42,10 +41,6 @@ IIO_EXPORT int FreeDrv() {
 /*************************************************************************/
 IIO_EXPORT int AddBoard(const BoardInfo &boardInfo) {
   BoardManager::Instance().AddBoard(boardInfo);
-  auto board = BoardManager::Instance().GetBoard(boardInfo.resource_id);
-
-  AgentManager::Instance().AddBoard(board);
-
   return 0;
 }
 
@@ -58,7 +53,6 @@ IIO_EXPORT int UpdateBoard(const BoardInfo &board_info) {
 
 IIO_EXPORT int DeleteBoard(const std::string &board_id) {
   BoardManager::Instance().DeleteBoard(board_id);
-  AgentManager::Instance().DeleteBoard(board_id);
   return 0;
 }
 
@@ -77,8 +71,7 @@ IIO_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<SpotVal
 
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
-IIO_EXPORT int Control(const std::string &board_id, const std::string &spot_id,
-                       const std::variant<int64_t, double, std::string> &value) {
+IIO_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
   if (brd == nullptr) return -1;
@@ -109,8 +102,7 @@ IIO_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
 /**************************************调试辅助接口********************************/
 IIO_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &error_codes) { return 0; }
 
-IIO_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params,
-                           std::string &result) {
+IIO_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) {
   auto board = BoardManager::Instance().GetBoard(board_id);
   if (board != nullptr) {
     return -1;
