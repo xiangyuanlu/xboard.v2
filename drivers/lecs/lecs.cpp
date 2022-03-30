@@ -17,12 +17,11 @@ using namespace std;
 /******************************************************************************/
 // 初使化采集驱动，加载动态库时会调用一次
 LECS_EXPORT int InitDrv(ISouthPlatform *pl) {
-  SpotValueManager::Instance().AddSpotChangedHandler(
-      [pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
-        if (pl != nullptr) {
-          pl->PushValue(brdVal, spots);
-        }
-      });
+  SpotValueManager::Instance().AddSpotChangedHandler([pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
+    if (pl != nullptr) {
+      pl->PushValue(brdVal, spots);
+    }
+  });
   BoardManager::Instance();
   AgentManager::Instance();
   shared_ptr<LecsCommandBuilder> spot_command_builder = std::make_shared<LecsCommandBuilder>();
@@ -77,8 +76,7 @@ LECS_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<SpotVa
 
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
-LECS_EXPORT int Control(const std::string &board_id, const std::string &spot_id,
-                        const std::variant<int64_t, double, std::string> &value) {
+LECS_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
   if (brd == nullptr) return -1;
@@ -107,12 +105,35 @@ LECS_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
 }
 
 /**************************************调试辅助接口********************************/
-LECS_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &error_codes) { return 0; }
+LECS_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &error_codes) {
+  auto brd = BoardManager::Instance().GetBoard(board_id);
 
-LECS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params,
-                            std::string &result) {
+  if (brd == nullptr) {
+    error_codes.push_back(99);  //参数错误
+    return 0;
+  }
+  int sts = brd->TestConnect();
+  if (sts < 0) {
+    error_codes.push_back(98);  //超时
+  }
+  sts &= 0xff;
+  if (sts == CommandStatus::kStatusSendFail) {
+    error_codes.push_back(sts);  //发送失败
+  } else if (sts == CommandStatus::kStatusOK) {
+    error_codes.push_back(0);  //收发成功
+    error_codes.push_back(0);
+  } else if (sts == CommandStatus::kStatusNoResponse || sts == CommandStatus::kStatusResponseErr) {
+    error_codes.push_back(0);  //发送成功
+    error_codes.push_back(sts);
+  } else {
+    error_codes.push_back(sts);
+  }
+  return 0;
+}
+
+LECS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) {
   auto board = BoardManager::Instance().GetBoard(board_id);
-  if (board != nullptr) {
+  if (board == nullptr) {
     return -1;
   }
   if (url == "debug/start") {
@@ -120,11 +141,18 @@ LECS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url,
   } else if (url == "debug/stop") {
     board->SetDebug(params);
   } else if (url == "debug/info") {
-    std::list<std::shared_ptr<CommandLog>> logs;
+    //前端页面只会调用这个获取调试信息的接口，每次调用这个接口，要去检查设备是否处于调试状态，否则要开启调试。每次调用这个接口默认
     board->GetDebugLog(params, result);
+    //组成json数据包
+
   } else if (url == "capture/start") {
+    result = board->StartTrace(params);
   } else if (url == "capture/stop") {
+    result = board->StopTrace(params);
   } else if (url == "capture/status") {
+    result = board->capture_.Status();
+  } else if (url == "board/commands") {  //获取板卡的命令参数
+    board->GetCommands(result);
   }
   return 0;
 }

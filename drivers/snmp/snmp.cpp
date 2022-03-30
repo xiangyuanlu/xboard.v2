@@ -110,6 +110,7 @@ SNMP_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &er
 
   if (brd == nullptr) {
     error_codes.push_back(99);  //参数错误
+    return 0;
   }
   int sts = brd->TestConnect();
   if (sts < 0) {
@@ -117,12 +118,15 @@ SNMP_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &er
   }
   sts &= 0xff;
   if (sts == CommandStatus::kStatusSendFail) {
-    error_codes.push_back(1);  //发送失败
+    error_codes.push_back(sts);  //发送失败
   } else if (sts == CommandStatus::kStatusOK) {
     error_codes.push_back(0);  //收发成功
     error_codes.push_back(0);
+  } else if (sts == CommandStatus::kStatusNoResponse || sts == CommandStatus::kStatusResponseErr) {
+    error_codes.push_back(0);  //发送成功
+    error_codes.push_back(sts);
   } else {
-    error_codes.push_back(97);
+    error_codes.push_back(sts);
   }
   return 0;
 }
@@ -150,6 +154,5 @@ SNMP_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url,
   } else if (url == "board/commands") {  //获取板卡的命令参数
     board->GetCommands(result);
   }
-
   return 0;
 }
