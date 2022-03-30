@@ -176,7 +176,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
     }
 
     // board 停止采集
-    if (boardSts == XbrotherStatus::StopCollect) {
+    if ((boardSts == XbrotherStatus::StopCollect) && (command.forceExec_ == false)) {
       return CommandStatus::kStatusStop;
     }
   }
