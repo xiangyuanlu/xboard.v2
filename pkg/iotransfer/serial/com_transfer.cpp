@@ -24,6 +24,7 @@ ComTransfer::ComTransfer(const std::string &commName, int baudrate, int parity, 
       "databit:{}, stopbit:{}, flow_control:{},timeout:{}",
       commName, baudrate, parity, addr, databit, stopbit, flow_control, timeout);
 }
+ComTransfer::~ComTransfer() { Close(); }
 int ComTransfer::Connect() { return port_.open(); }
 int ComTransfer::Close() {
   port_.close();

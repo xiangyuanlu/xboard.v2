@@ -17,6 +17,7 @@ namespace transfer {
 class ComTransfer : public ITransfer {
   public:
   ComTransfer(const std::string &commName, int baudrate, int parity, const std::string &addr, int databit, int stopbit, int flow_control, int timeout = 1000);
+  virtual ~ComTransfer();
   int Connect();
   int Close();
   int Flush();  //刷新socket/comm读缓存区
