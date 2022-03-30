@@ -22,6 +22,11 @@ SchedulerWorker::~SchedulerWorker() {
 int SchedulerWorker::Concurrency(int num) {
   if (num < 0 || num > threads_.size()) return -1;
 
+  if (num == 0) {
+    disposed_ = true;
+  } else {
+    disposed_ = false;
+  }
   std::lock_guard<std::mutex> lock(mtx_thread_);
   if (num == concurrency_) return 0;
   int index = concurrency_;
@@ -77,6 +82,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       auto cmd = agent_.commnds_[cmdIdx + i];
       std::shared_ptr<Board> board = cmd->board_.lock();
       if (board != nullptr) {
+        if (board->Deleted) return 0;
         //监察是否存在写命令，优先处理写指令
         std::shared_ptr<ICommand> cmdWr;
         {
@@ -93,7 +99,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
         }
 
         int rc = agent_.executor_->Exec(*cmd, *transfer);
-        if (rc == 0 || ((rc & 0xff00) == 0x0100)) {  //执行成功，或者超过重试次数
+        if ((rc == CommandStatus::kStatusOK) || (rc == CommandStatus::kStatusStop) || ((rc & 0xff00) == 0x0100)) {  //执行成功，或者超过重试次数
           i++;
         }
       } else {

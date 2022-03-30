@@ -259,9 +259,9 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
 
   if ((cmdSts & 0xff) == 0) {
     command.xSts_ = XbrotherStatus::Normal;
-  } else if (cmdSts & 0xff == CommandStatus::kStatusStop) {
+  } else if ((cmdSts & 0xff) == CommandStatus::kStatusStop) {
     command.xSts_ = XbrotherStatus::StopCollect;
-  } else if (cmdSts & 0x0100 == CommandStatus::kStatusLimitOut) {
+  } else if ((cmdSts & 0x0100) == CommandStatus::kStatusLimitOut) {
     command.xSts_ = XbrotherStatus::CommunicationError;
   }
   if (command.xSts_ != command.xStsPrev_) {
