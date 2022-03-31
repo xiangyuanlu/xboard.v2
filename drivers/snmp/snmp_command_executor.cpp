@@ -114,6 +114,58 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
   return 0;
 }
 
+CommandStatus SnmpPingpongCommandExecutor::WaitPrevCmd(Board& board) {
+  int waitTime = 0;
+  {
+    std::lock_guard<std::mutex> lock(mtxWaits_);
+
+    if (waitQ_.size() > 0) {
+      waitTime = waitQ_.front();
+      waitQ_.pop();
+    }
+  }
+
+  while (waitTime > 50) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    waitTime -= 50;
+    if (board.write_commands_.size() > 0) {
+      std::lock_guard<std::mutex> lock(mtxWaits_);
+      waitQ_.push(waitTime);
+      return CommandStatus::kStatusSchedOut;
+    }
+  }
+  if (waitTime > 0) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(waitTime));
+  }
+  return CommandStatus::kStatusOK;
+}
+
+int SnmpPingpongCommandExecutor::WaitThisCmd(Board& board, Command& command) {
+  // 命令采集间隔
+  int cmdInterval = board.board_info_->limit_interval;
+  //只有读命令才按命令间隔进行延时
+  if (command.command_type_ == CommandType::ReadCommand) {
+    while (cmdInterval > 50) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+      cmdInterval -= 50;
+      if (board.write_commands_.size() > 0) {
+        std::lock_guard<std::mutex> lock(mtxWaits_);
+
+        waitQ_.push(cmdInterval);
+        cmdInterval = 0;
+        break;
+      }
+      if (board.Deleted) {
+        cmdInterval = 0;
+        break;
+      }
+    }
+    if (cmdInterval > 0) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
+    }
+  }
+}
+
 CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   SnmpCommand& command = dynamic_cast<SnmpCommand&>(cmd);
   // skip,should return ok, so can exec next cmd, sleep 100ms
@@ -135,76 +187,23 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
   if (command.command_type_ == CommandType::ReadCommand) {
     //要把上次因控制测点的插入,导致读测点延时未做完，下一个读命令要把延时补够
     // 否则，频繁的写测点会打断以前的读测点的节奏，使读测点变得更频繁,反而不利于控制测点的执行效率
-
-    int waitTime = 0;
-    {
-      std::lock_guard<std::mutex> lock(mtxWaits_);
-
-      if (waitQ_.size() > 0) {
-        waitTime = waitQ_.front();
-        waitQ_.pop();
-      }
-    }
-
-    while (waitTime > 50) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(50));
-      waitTime -= 50;
-      if (board->write_commands_.size() > 0) {
-        std::lock_guard<std::mutex> lock(mtxWaits_);
-        waitQ_.push(waitTime);
-        return CommandStatus::kStatusSchedOut;
-      }
-    }
-    if (waitTime > 0) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(waitTime));
-    }
-
-    if (command.xSts_ != boardSts) {
-      switch (boardSts) {
-        case XbrotherStatus::CommunicationError:
-          command.retryNum_ = Board::MaxTryNum;
-          PushValue(command, boardSts);
-          // TODO:: 可以稍作延时
-          return CommandStatus::kStatusSendFail;
-        case XbrotherStatus::StopCollect:
-          command.retryNum_ = Board::MaxTryNum;
-          PushValue(command, boardSts);
-          return CommandStatus::kStatusStop;
-        default:
-          break;
-      }
-    }
+    auto ret = WaitPrevCmd(*board);
+    if (ret != CommandStatus::kStatusOK) return ret;
 
     // board 停止采集
     if ((boardSts == XbrotherStatus::StopCollect) && (command.forceExec_ == false)) {
       return CommandStatus::kStatusStop;
     }
   }
+  command.forceExec_ = false;  //做完一次采集，就将强制执行清空
   std::shared_ptr<CommandLog> cmdLog;
+  //使用了RAII 特性，函数返回前统一作下延时
   //使用了RAII 特性，函数返回前统一作下延时
   defer _{nullptr, [&](auto&&) {
             if (cmdLog != nullptr) {
               board->AddDebugLog(cmdLog);
             }
-            // 命令采集间隔
-            int cmdInterval = board->board_info_->limit_interval;
-            //只有读命令才按命令间隔进行延时
-            if (command.command_type_ == CommandType::ReadCommand) {
-              while (cmdInterval > 50) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(50));
-                cmdInterval -= 50;
-                if (board->write_commands_.size() > 0) {
-                  std::lock_guard<std::mutex> lock(mtxWaits_);
-
-                  waitQ_.push(cmdInterval);
-                  cmdInterval = 0;
-                  break;
-                }
-              }
-              if (cmdInterval > 0) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
-              }
-            }
+            WaitThisCmd(*board, command);
           }};
 
   if (command.retryNum_ >= board->retry_times_) {
@@ -288,23 +287,31 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
 
 int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
-  int rc = Do(cmd, transfer);
-  if (command.retryNum_ >= Board::MaxTryNum) {
-    rc = rc | 0x0100;
+  int cmdSts = Do(cmd, transfer);
+  if (command.retryNum_ >= Board::MaxTryNum && ((cmdSts & 0xf0) == 0x10)) {
+    cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
   }
 
-  command.Notify(rc);
+  command.Notify(cmdSts);
+  command.DO(cmdSts);  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
 
+  if ((cmdSts & 0xff) == 0) {
+    command.xSts_ = XbrotherStatus::Normal;
+  } else if (cmdSts & 0xff == CommandStatus::kStatusStop) {
+    command.xSts_ = XbrotherStatus::StopCollect;
+  } else if (cmdSts & 0x0100 == CommandStatus::kStatusLimitOut) {
+    command.xSts_ = XbrotherStatus::CommunicationError;
+  }
   if (command.xSts_ != command.xStsPrev_) {
     command.xStsPrev_ = command.xSts_;
-
     if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
       PushValue(command, command.xSts_);
     }
   }
+
   if (auto brd = command.board_.lock(); brd != nullptr) {
     brd->capture_.Capture(command);
     brd->status_.SetCommandState(brd->board_info_->resource_id, command);
   }
-  return rc;
+  return cmdSts;
 }
