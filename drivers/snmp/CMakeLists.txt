@@ -7,6 +7,7 @@ set(CMAKE_CXX_VISIBILITY_PRESET default)
 set(CMAKE_C_VISIBILITY_PRESET default)
 
 include(snmp++)
+include(fmt)
 
 add_library(${TARGET_NAME} MODULE)
 
@@ -30,4 +31,5 @@ target_link_libraries(${TARGET_NAME} PUBLIC
        pthread
        snmp++_static
        xlib::transfer
+       fmt::fmt
 )
