@@ -225,9 +225,6 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
     command.request_->timestamp = std::chrono::system_clock::now();
   }
   if (rcs <= 0) {
-    if (cmdLog != nullptr) {
-      cmdLog->errCode_ = CommandStatus::kStatusSendFail;
-    }
     return CommandStatus::kStatusSendFail;
   }
   if (cmdLog != nullptr) {
@@ -278,19 +275,12 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
     }
 
     if (command.response_->buf.size() > 0) {
-      if (cmdLog != nullptr) {
-        cmdLog->errCode_ = CommandStatus::kStatusResponseErr;
-      }
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
-    if (cmdLog != nullptr) {
-      cmdLog->errCode_ = CommandStatus::kStatusNoResponse;
-    }
+
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
-  if (cmdLog != nullptr) {
-    cmdLog->errCode_ = CommandStatus::kStatusOK;
-  }
+
   PushValue(command, XbrotherStatus::Normal);
 
   return CommandStatus::kStatusOK;

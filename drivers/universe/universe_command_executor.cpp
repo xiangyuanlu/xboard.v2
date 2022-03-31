@@ -160,19 +160,12 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
 
     if (command.response_->buf.size() > 0) {
-      if (cmdLog != nullptr) {
-        cmdLog->errCode_ = CommandStatus::kStatusResponseErr;
-      }
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
-    if (cmdLog != nullptr) {
-      cmdLog->errCode_ = CommandStatus::kStatusNoResponse;
-    }
+
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
-  if (cmdLog != nullptr) {
-    cmdLog->errCode_ = CommandStatus::kStatusOK;
-  }
+
   //解析测点
 
   PushValue(command, XbrotherStatus::Normal, cmdLog.get());

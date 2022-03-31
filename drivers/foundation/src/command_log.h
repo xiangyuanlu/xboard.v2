@@ -4,12 +4,6 @@
 #include <vector>
 
 class CommandLog {
-  friend class PingpongCommandExecutor;
-  friend class SnmpPingpongCommandExecutor;
-  friend class AssetsCommandExecutor;
-  friend class UniverseCommandExecutor;
-  friend class IIOCommandExecutor;
-
  public:
   CommandLog(Command& cmd);
 
@@ -28,6 +22,7 @@ class CommandLog {
   int LogSpot(std::vector<std::string>& params);
 
  private:
+  Command& cmd_;
   int id_;
   int errCode_;
   std::vector<std::string> logPacket_;

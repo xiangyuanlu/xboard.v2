@@ -53,6 +53,17 @@ inline bool CommandRealDO(int sts) {
   return false;
 }
 
+inline bool CommandSended(int sts) {
+  if (sts == 0) return true;              //执行成功
+  if ((sts & 0xf0) == 0x10) return true;  //执行失败
+  return false;
+}
+inline bool CommandReceived(int sts) {
+  if (sts == 0) return true;                                           //执行成功
+  if ((sts & 0xff) == CommandStatus::kStatusResponseErr) return true;  //回包错误
+  return false;
+}
+
 class ICommand {
  public:
   std::weak_ptr<Board> board_;
@@ -65,6 +76,7 @@ class ICommand {
 class Command : public ICommand {
   friend class BoardState;
   friend class PackageCapture;
+  friend class CommandLog;
 
  public:
   uint32_t id_;

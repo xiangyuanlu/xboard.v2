@@ -4,7 +4,17 @@
 #include <fmt/core.h>
 #include <fmt/format.h>
 
-CommandLog::CommandLog(Command& cmd) {}
+CommandLog::CommandLog(Command& cmd) : cmd_(cmd) {
+  id_ = cmd.id_;
+  errCode_ = cmd.cmdSts_;
+
+  if (CommandSended(errCode_)) {
+    LogRequest(cmd.request_->buf.data(), cmd.request_->buf.size());
+  }
+  if (CommandReceived(errCode_)) {
+    LogResponse(cmd.response_->buf.data(), cmd.response_->buf.size());
+  }
+}
 int CommandLog::LogRequest(unsigned char* buffer, int size) {
   std::string pkgTxt = "";  // absl::FormatCivilTime(absl::ToCivilSecond(absl::Now(), absl::LocalTimeZone()));
   pkgTxt += " send: ";

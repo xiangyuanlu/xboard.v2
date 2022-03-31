@@ -3,7 +3,7 @@
 int Command::DO(int sts) { return 0; }
 int Command::Notify(int sts) {
   {
-    if (forceExec_ && sts == CommandStatus::kStatusStop) return 0;
+    if (forceExec_ && (sts == CommandStatus::kStatusStop)) return 0;
     std::lock_guard<std::mutex> lock(mtxWait_);
 
     cmdSts_ = sts;
