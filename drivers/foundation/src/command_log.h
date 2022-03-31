@@ -5,7 +5,7 @@
 
 class CommandLog {
  public:
-  CommandLog(Command& cmd);
+  CommandLog(Command& cmd, bool hex = true);
 
   int CmdId() const;
   int ErrCode() const;
@@ -23,6 +23,7 @@ class CommandLog {
 
  private:
   Command& cmd_;
+  bool hex_ = true;
   int id_;
   int errCode_;
   std::vector<std::string> logPacket_;
