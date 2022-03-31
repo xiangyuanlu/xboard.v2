@@ -185,22 +185,12 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
   }
   if (!done) {
-    if (command.retryNum_ >= Board::MaxTryNum) {  //重试次数超限,推送这批数据的状态
-      if (command.response_->buf.size() <= 0) {
-        PushValue(command, XbrotherStatus::CommunicationError);
-      } else {
-        PushValue(command, XbrotherStatus::ErrorData);
-      }
-    }
-
     if (command.response_->buf.size() > 0) {
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
   //解析测点
-  PushValue(command, XbrotherStatus::Normal);
-
   return CommandStatus::kStatusOK;
 }
 
@@ -209,6 +199,16 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   int cmdSts = Do(cmd, transfer);
   if (command.retryNum_ >= Board::MaxTryNum && ((cmdSts & 0xf0) == 0x10)) {
     cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
+  }
+
+  if (cmdSts == CommandStatus::kStatusOK) {
+    PushValue(command, XbrotherStatus::Normal);                      //正常数据
+  } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
+    if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
+      PushValue(command, XbrotherStatus::ErrorData);  //回包错误
+    } else {
+      PushValue(command, XbrotherStatus::CommunicationError);  //无回包或者发送失败
+    }
   }
 
   command.Notify(cmdSts);
