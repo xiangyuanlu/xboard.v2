@@ -5,7 +5,7 @@ const std::string agents_json =
 "\t\"agents\": [\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"ModbusAgent\",\n" \
-"\t\t\t\"desc\": \"modbus鍗忚閲囬泦浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"modbus协议采集代理组件\",\n" \
 "\t\t\t\"plugin\": \"libmodbus_driver.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -20,7 +20,7 @@ const std::string agents_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"LecsAgent\",\n" \
-"\t\t\t\"desc\": \"lecs鍗忚閲囬泦浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"lecs协议采集代理组件\",\n" \
 "\t\t\t\"plugin\": \"liblecs_driver.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -32,7 +32,7 @@ const std::string agents_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"SantakAgent\",\n" \
-"\t\t\t\"desc\": \"santak鍗忚閲囬泦浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"santak协议采集代理组件\",\n" \
 "\t\t\t\"plugin\": \"libsantak_driver.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -43,7 +43,7 @@ const std::string agents_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"SnmpAgent\",\n" \
-"\t\t\t\"desc\": \"snmp鍗忚閲囬泦浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"snmp协议采集代理组件\",\n" \
 "\t\t\t\"plugin\": \"libsnmp_driver.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -54,7 +54,7 @@ const std::string agents_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"DigitalAgent\",\n" \
-"\t\t\t\"desc\": \"鍏辨祹鏉胯浇IO閲囬泦浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"共济板载IO采集代理组件\",\n" \
 "\t\t\t\"plugin\": \"libdigital_driver.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -67,7 +67,7 @@ const std::string agents_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"VirtualAgent\",\n" \
-"\t\t\t\"desc\": \"鍏辨祹铏氭嫙璁惧閲囬泦浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"共济虚拟设备采集代理组件\",\n" \
 "\t\t\t\"plugin\": \"libvirtual_driver.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -78,7 +78,7 @@ const std::string agents_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"AssetAgent\",\n" \
-"\t\t\t\"desc\": \"鍏辨祹璧勪骇鏉4.8椹卞姩閲囬泦浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"共济资产条V4.8驱动采集代理组件\",\n" \
 "\t\t\t\"plugin\": \"libasset_driver.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -89,7 +89,7 @@ const std::string agents_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"CommonAgent\",\n" \
-"\t\t\t\"desc\": \"閫氱敤鍗忚浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"通用协议代理组件\",\n" \
 "\t\t\t\"plugin\": \"libcommon_driver.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -100,7 +100,7 @@ const std::string agents_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"TestAgent\",\n" \
-"\t\t\t\"desc\": \"娴嬭瘯閲囬泦浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"测试采集代理组件\",\n" \
 "\t\t\t\"plugin\": \"libtest_driver.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -124,7 +124,7 @@ const std::string apps_json =
 "\t\"apps\": [\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"strategy\",\n" \
-"\t\t\t\"desc\": \"绛栫暐骞冲彴\",\n" \
+"\t\t\t\"desc\": \"策略平台\",\n" \
 "\t\t\t\"plugin\": \"libstrategy_app.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -135,7 +135,7 @@ const std::string apps_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"tsdb\",\n" \
-"\t\t\t\"desc\": \"瀛樺偍骞冲彴\",\n" \
+"\t\t\t\"desc\": \"存储平台\",\n" \
 "\t\t\t\"plugin\": \"libtsdb_app.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -146,7 +146,7 @@ const std::string apps_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"north\",\n" \
-"\t\t\t\"desc\": \"鍖楀悜骞冲彴\",\n" \
+"\t\t\t\"desc\": \"北向平台\",\n" \
 "\t\t\t\"plugin\": \"libnorth_app.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -157,7 +157,7 @@ const std::string apps_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"process\",\n" \
-"\t\t\t\"desc\": \"澶勭悊骞冲彴\",\n" \
+"\t\t\t\"desc\": \"处理平台\",\n" \
 "\t\t\t\"plugin\": \"libprocess_app.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -168,7 +168,7 @@ const std::string apps_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"collect\",\n" \
-"\t\t\t\"desc\": \"鍗楀悜骞冲彴\",\n" \
+"\t\t\t\"desc\": \"南向平台\",\n" \
 "\t\t\t\"plugin\": \"libcollect_app.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -179,7 +179,7 @@ const std::string apps_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"grpc\",\n" \
-"\t\t\t\"desc\": \"RPC缃戝叧\",\n" \
+"\t\t\t\"desc\": \"RPC网关\",\n" \
 "\t\t\t\"plugin\": \"libgrpc_app.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -190,7 +190,7 @@ const std::string apps_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"api\",\n" \
-"\t\t\t\"desc\": \"API缃戝叧\",\n" \
+"\t\t\t\"desc\": \"API网关\",\n" \
 "\t\t\t\"plugin\": \"libapi_app.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -250,7 +250,8 @@ const std::string collect_json =
 "\n" \
 "\t\"publish\": {\n" \
 "\t\t\"valueTopic\": \"value\",\n" \
-"\t\t\"eventTopic\": \"event\"\n" \
+"\t\t\"eventTopic\": \"event\",\n" \
+"\t\t\"pushInterval\": 60\n" \
 "\t}\n" \
 "}\n";
 
@@ -378,7 +379,7 @@ const std::string norths_json =
 "\t\"norths\": [\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"NsqNorth\",\n" \
-"\t\t\t\"desc\": \"nsq鍗忚鍖楀悜浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"nsq协议北向代理组件\",\n" \
 "\t\t\t\"plugin\": \"libnsq_northor.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -389,7 +390,7 @@ const std::string norths_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"MqttNorth\",\n" \
-"\t\t\t\"desc\": \"mqtt鍗忚鍖楀悜浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"mqtt协议北向代理组件\",\n" \
 "\t\t\t\"plugin\": \"libmqtt_northor.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -400,7 +401,7 @@ const std::string norths_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"SnmpNorth\",\n" \
-"\t\t\t\"desc\": \"snmp鍗忚鍖楀悜浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"snmp协议北向代理组件\",\n" \
 "\t\t\t\"plugin\": \"libsnmp_northor.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -413,7 +414,7 @@ const std::string norths_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"ModbusTCPNorth\",\n" \
-"\t\t\t\"desc\": \"modbusTCP鍗忚鍖楀悜浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"modbusTCP协议北向代理组件\",\n" \
 "\t\t\t\"plugin\": \"libmodbusTCP_northor.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -424,7 +425,7 @@ const std::string norths_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"XbrotherNorth\",\n" \
-"\t\t\t\"desc\": \"鍏辨祹restful鍗忚鍖楀悜浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"共济restful协议北向代理组件\",\n" \
 "\t\t\t\"plugin\": \"libxbrother_northor.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -435,7 +436,7 @@ const std::string norths_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"104North\",\n" \
-"\t\t\t\"desc\": \"104鍗忚鍖楀悜浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"104协议北向代理组件\",\n" \
 "\t\t\t\"plugin\": \"lib104_northor.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -446,7 +447,7 @@ const std::string norths_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"61850North\",\n" \
-"\t\t\t\"desc\": \"61850鍗忚鍖楀悜浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"61850协议北向代理组件\",\n" \
 "\t\t\t\"plugin\": \"lib61850_northor.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -457,7 +458,7 @@ const std::string norths_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"OdccNorth\",\n" \
-"\t\t\t\"desc\": \"odcc鍗忚鍖楀悜浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"odcc协议北向代理组件\",\n" \
 "\t\t\t\"plugin\": \"libodcc_northor.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -468,7 +469,7 @@ const std::string norths_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"BNorth\",\n" \
-"\t\t\t\"desc\": \"b鎺ュ彛鍗忚鍖楀悜浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"b接口协议北向代理组件\",\n" \
 "\t\t\t\"plugin\": \"libb_northor.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -481,7 +482,7 @@ const std::string norths_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"CNorth\",\n" \
-"\t\t\t\"desc\": \"c鎺ュ彛鍗忚鍖楀悜浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"c接口协议北向代理组件\",\n" \
 "\t\t\t\"plugin\": \"libc_northor.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \
@@ -494,7 +495,7 @@ const std::string norths_json =
 "\t\t},\n" \
 "\t\t{\n" \
 "\t\t\t\"name\": \"TestNorth\",\n" \
-"\t\t\t\"desc\": \"娴嬭瘯鍖楀悜浠ｇ悊缁勪欢\",\n" \
+"\t\t\t\"desc\": \"测试北向代理组件\",\n" \
 "\t\t\t\"plugin\": \"libtest_northor.so\",\n" \
 "\t\t\t\"version\": \"0.0.1\",\n" \
 "\t\t\t\"updated_at\": 1646480106,\n" \

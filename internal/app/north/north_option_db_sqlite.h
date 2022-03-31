@@ -23,6 +23,7 @@ namespace xbrother {
 
 			private:
 				sqlite3 * db_;      //Sqlite数据库
+  sqlite3_stmt *stmt_get_opt_;
 		};
 
 	} // namespace xboard

@@ -50,6 +50,7 @@
 
 	"publish": {
 		"valueTopic": "value",
-		"eventTopic": "event"
+		"eventTopic": "event",
+		"pushInterval": 60
 	}
 }

@@ -46,8 +46,9 @@ namespace xbrother {
 	struct PublishConf {
 		std::string valueTopic;			//推送测点的topic
 		std::string eventTopic;			//推送事件的topic
-
-		XPACK(O(valueTopic,eventTopic));
+		int pushInterval;				//推送时间间隔
+		
+		XPACK(O(valueTopic,eventTopic,pushInterval));
 	};
 
 	//采集服务配置，对应collect.json
