@@ -46,8 +46,7 @@ int SchedulerWorker::Concurrency(int num) {
         cmdNum = agent_.commnds_.size() - cmdIdx;
       }
       std::string transParam = agent_.paramLine_;
-      std::thread trd =
-          std::thread([this, id = index, transParam, cmdIdx, cmdNum]() { this->Work(id, transParam, cmdIdx, cmdNum); });
+      std::thread trd = std::thread([this, id = index, transParam, cmdIdx, cmdNum]() { this->Work(id, transParam, cmdIdx, cmdNum); });
       threads_[index] = std::move(trd);
     }
   } else {  //缩小线程数量
@@ -68,8 +67,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
   if (transPtr == nullptr) {
     return -1;
   }
-  std::shared_ptr<xbrother::transfer::ITransfer> transfer(
-      transPtr, [](xbrother::transfer::ITransfer* trans) { xbrother::transfer::Destory(trans); });
+  std::shared_ptr<xbrother::transfer::ITransfer> transfer(transPtr, [](xbrother::transfer::ITransfer* trans) { xbrother::transfer::Destory(trans); });
   if (transfer != nullptr) {
     transfer->Connect();
   }
@@ -96,9 +94,11 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
         if (CommandDone(rc)) {
           i++;
         }
+
+      } else {
+        //设备被删除后退出
+        return 0;
       }
-      //设备被删除后退出
-      return 0;
     }
 
     std::this_thread::sleep_for(std::chrono::milliseconds(5));
