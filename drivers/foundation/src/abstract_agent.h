@@ -16,14 +16,14 @@ class AbstractAgent;
 从Agent从获取的一个Board和Transfer,涉及到生命周期的管理
  */
 class SchedContext {
- public:
+  public:
   SchedContext(AbstractAgent& agent);
   ~SchedContext();
 
   std::shared_ptr<Board> GetBoard();
   std::shared_ptr<xbrother::transfer::ITransfer> GetTransfer();
 
- private:
+  private:
   AbstractAgent& agent_;
   std::weak_ptr<std::list<std::shared_ptr<xbrother::transfer::ITransfer>>> transferLists_;
   std::weak_ptr<std::list<std::shared_ptr<Board>>> boardLists_;
@@ -31,14 +31,14 @@ class SchedContext {
   std::weak_ptr<Board> board_;
 };
 
-class AbstractAgent : public IAgent, std::enable_shared_from_this<AbstractAgent> {
+class AbstractAgent : public IAgent, public std::enable_shared_from_this<AbstractAgent> {
   friend class SchedContext;
   friend class SchedulerWorker;
 
- public:
+  public:
   AbstractAgent(const std::string& params);
 
- public:
+  public:
   int Start() override;                                 //启停采集线程
   int Stop() override;                                  //停止采集
   int AddBoard(std::shared_ptr<Board> board) override;  //
@@ -58,7 +58,7 @@ class AbstractAgent : public IAgent, std::enable_shared_from_this<AbstractAgent>
 
   std::shared_ptr<SchedContext> GetSchedContext();
 
- protected:
+  protected:
   int Reset();  //按照设备参数重新组织采集线程
   std::string paramLine_;
   std::map<std::string, std::string> params_;
