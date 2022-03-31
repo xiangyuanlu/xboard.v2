@@ -33,13 +33,14 @@ int AbstractAgent::Start() { return 0; }
 int AbstractAgent::Stop() { return 0; }
 
 int AbstractAgent::AddBoard(shared_ptr<Board> board) {
-  std::lock_guard<std::mutex> lock(mtx_boards_);
+  {
+    std::lock_guard<std::mutex> lock(mtx_boards_);
 
-  board->agent_ = weak_from_this();
+    board->agent_ = weak_from_this();
 
-  boards_.push_back(board);
-  boards_by_id_[board->board_info_->resource_id] = board;
-
+    boards_.push_back(board);
+    boards_by_id_[board->board_info_->resource_id] = board;
+  }
   Reset();
   return 0;
 }

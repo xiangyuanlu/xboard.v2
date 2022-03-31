@@ -22,11 +22,6 @@ SchedulerWorker::~SchedulerWorker() {
 int SchedulerWorker::Concurrency(int num) {
   if (num < 0 || num > threads_.size()) return -1;
 
-  if (num == 0) {
-    disposed_ = true;
-  } else {
-    disposed_ = false;
-  }
   std::lock_guard<std::mutex> lock(mtx_thread_);
   if (num == concurrency_) return 0;
   int index = concurrency_;
@@ -46,8 +41,7 @@ int SchedulerWorker::Concurrency(int num) {
         cmdNum = agent_.commnds_.size() - cmdIdx;
       }
       std::string transParam = agent_.paramLine_;
-      std::thread trd =
-          std::thread([this, id = index, transParam, cmdIdx, cmdNum]() { this->Work(id, transParam, cmdIdx, cmdNum); });
+      std::thread trd = std::thread([this, id = index, transParam, cmdIdx, cmdNum]() { this->Work(id, transParam, cmdIdx, cmdNum); });
       threads_[index] = std::move(trd);
     }
   } else {  //缩小线程数量
@@ -68,8 +62,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
   if (transPtr == nullptr) {
     return -1;
   }
-  std::shared_ptr<xbrother::transfer::ITransfer> transfer(
-      transPtr, [](xbrother::transfer::ITransfer* trans) { xbrother::transfer::Destory(trans); });
+  std::shared_ptr<xbrother::transfer::ITransfer> transfer(transPtr, [](xbrother::transfer::ITransfer* trans) { xbrother::transfer::Destory(trans); });
   if (transfer != nullptr) {
     transfer->Connect();
   }
