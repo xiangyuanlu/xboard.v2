@@ -33,7 +33,7 @@ set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 include(XLib)
 include(abseil)
 include(nlohmann_json)
-include(fmt)
+# include(fmt)
 target_include_directories(${TARGET_NAME} PUBLIC "${CMAKE_CURRENT_LIST_DIR}/src")
 target_link_libraries(${TARGET_NAME} PUBLIC 
 drivers::check
@@ -49,5 +49,5 @@ absl::time
 absl::flat_hash_map
 absl::str_format
 nlohmann_json
-fmt::fmt
+
 )

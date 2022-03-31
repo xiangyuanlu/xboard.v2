@@ -1,6 +1,6 @@
 #include <board.h>
 #include <command_executor.h>
-#include <fmt/core.h>
+#include <spdlog/fmt/fmt.h>
 
 #include <cstring>
 #include <functional>

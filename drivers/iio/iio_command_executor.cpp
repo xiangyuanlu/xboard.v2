@@ -1,7 +1,7 @@
 #include "iio_command_executor.h"
 
 #include <board.h>
-#include <fmt/core.h>
+#include <spdlog/fmt/fmt.h>
 
 #include <iostream>
 

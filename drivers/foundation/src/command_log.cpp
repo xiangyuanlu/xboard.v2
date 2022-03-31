@@ -1,8 +1,7 @@
 
 #include <command.h>
 #include <command_log.h>
-#include <fmt/core.h>
-#include <fmt/format.h>
+#include <spdlog/fmt/chrono.h>
 
 CommandLog::CommandLog(Command& cmd) : cmd_(cmd) {
   id_ = cmd.id_;
@@ -16,7 +15,9 @@ CommandLog::CommandLog(Command& cmd) : cmd_(cmd) {
   }
 }
 int CommandLog::LogRequest(unsigned char* buffer, int size) {
-  std::string pkgTxt = "";  // absl::FormatCivilTime(absl::ToCivilSecond(absl::Now(), absl::LocalTimeZone()));
+  auto time = std::chrono::round<std::chrono::milliseconds>(cmd_.request_->timestamp);
+  auto milli = (time.time_since_epoch() % std::chrono::seconds(1)).count();
+  std::string pkgTxt = fmt::format("{:%H:%M:%S}.{:03}", time, milli);
   pkgTxt += " send: ";
 
   std::vector<unsigned char> vv;
@@ -31,8 +32,9 @@ int CommandLog::LogRequest(unsigned char* buffer, int size) {
   return 0;
 }
 int CommandLog::LogResponse(unsigned char* buffer, int size) {
-  std::string pkgTxt = "";  // absl::FormatCivilTime(absl::ToCivilSecond(absl::Now(), absl::LocalTimeZone()));
-  pkgTxt += " recv: ";
+  auto time = std::chrono::round<std::chrono::milliseconds>(cmd_.response_->timestamp);
+  auto milli = (time.time_since_epoch() % std::chrono::seconds(1)).count();
+  std::string pkgTxt = fmt::format("{:%H:%M:%S}.{:03}", time, milli);
   std::vector<unsigned char> vv;
 
   for (int i = 0; i < size; i++) {
