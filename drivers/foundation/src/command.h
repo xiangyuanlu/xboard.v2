@@ -22,6 +22,23 @@ enum CommandStatus {
 
   kStatusLimitOut = 0x0100,  //执行超限
 };
+
+/**
+ * @brief 是否完成命令执行
+ *
+ * @param sts
+ * @return true
+ * @return false
+ */
+inline bool CommandDone(int sts) {
+  if (((sts & 0xf0) == 0x10) && ((sts & 0x0100) == 0)) {  //执行出错 ，但是次数没超限
+    return false;
+  }
+  if (sts == CommandStatus::kStatusSchedOut) {  //被控制指令抢占也不算完成
+    return false;
+  }
+  return true;
+}
 class ICommand {
  public:
   std::weak_ptr<Board> board_;

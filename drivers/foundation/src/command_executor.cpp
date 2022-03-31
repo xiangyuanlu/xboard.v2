@@ -84,7 +84,7 @@ CommandStatus PingpongCommandExecutor::WaitPrevCmd(Board& board) {
   while (waitTime > 50) {
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
     waitTime -= 50;
-    if (board.write_commands_.size() > 0) {
+    if (auto agent = board.agent_.lock(); (agent != nullptr && agent->HasControlCommand())) {
       std::lock_guard<std::mutex> lock(mtxWaits_);
       waitQ_.push(waitTime);
       return CommandStatus::kStatusSchedOut;
@@ -104,7 +104,7 @@ int PingpongCommandExecutor::WaitThisCmd(Board& board, Command& command) {
     while (cmdInterval > 50) {
       std::this_thread::sleep_for(std::chrono::milliseconds(50));
       cmdInterval -= 50;
-      if (board.write_commands_.size() > 0) {
+      if (auto agent = board.agent_.lock(); (agent != nullptr && agent->HasControlCommand())) {
         std::lock_guard<std::mutex> lock(mtxWaits_);
 
         waitQ_.push(cmdInterval);

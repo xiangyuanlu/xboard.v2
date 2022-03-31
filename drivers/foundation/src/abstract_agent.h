@@ -31,7 +31,7 @@ class SchedContext {
   std::weak_ptr<Board> board_;
 };
 
-class AbstractAgent : public IAgent {
+class AbstractAgent : public IAgent, std::enable_shared_from_this<AbstractAgent> {
   friend class SchedContext;
   friend class SchedulerWorker;
 
@@ -44,6 +44,9 @@ class AbstractAgent : public IAgent {
   int AddBoard(std::shared_ptr<Board> board) override;  //
   int DelBoard(std::string resource_id) override;
   int UpdateBoard(std::shared_ptr<Board> board) override;
+
+  bool HasControlCommand();                       //是否存在控制指令
+  std::shared_ptr<ICommand> GetControlCommand();  //获取控制指令
 
   /**
    * @brief 判断Agent 是不是同一个

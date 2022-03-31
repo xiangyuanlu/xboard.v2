@@ -35,6 +35,8 @@ int AbstractAgent::Stop() { return 0; }
 int AbstractAgent::AddBoard(shared_ptr<Board> board) {
   std::lock_guard<std::mutex> lock(mtx_boards_);
 
+  board->agent_ = shared_from_this();
+
   boards_.push_back(board);
   boards_by_id_[board->board_info_->resource_id] = board;
 
@@ -47,12 +49,36 @@ int AbstractAgent::DelBoard(string resource_id) {
 
   if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
     brd->second->Deleted = true;
+    brd->second->agent_.reset();
     boards_.remove(brd->second);
     boards_by_id_.erase(brd);
   }
 
   Reset();
   return 0;
+}
+
+bool AbstractAgent::HasControlCommand() {
+  std::lock_guard<std::mutex> lock(mtx_boards_);
+
+  for (auto& brd : boards_) {
+    if (brd->write_commands_.size() > 0) return true;
+  }
+  return false;
+}
+std::shared_ptr<ICommand> AbstractAgent::GetControlCommand() {
+  std::lock_guard<std::mutex> lock(mtx_boards_);
+
+  std::shared_ptr<ICommand> cmdWr;
+  for (auto& brd : boards_) {
+    if (brd->write_commands_.size() > 0) {
+      cmdWr = brd->write_commands_.front();
+      brd->write_commands_.pop_front();
+      break;
+    }
+  }
+
+  return cmdWr;
 }
 
 // TODO: 这个地方需要优化

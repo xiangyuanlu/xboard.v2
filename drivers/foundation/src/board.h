@@ -7,6 +7,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "abstract_agent.h"
 #include "board_info.h"
 #include "board_state.h"
 #include "calc/calc_engine.h"
@@ -14,11 +15,12 @@
 #include "command_log.h"
 #include "error_code.h"
 #include "package_capture.h"
-
 using drivers::foundation::cal::CalcEngine;
+class AbstractAgent;
 class Board {
  public:
   std::shared_ptr<BoardInfo> board_info_;
+  std::weak_ptr<AbstractAgent> agent_;
   bool is_capture_packet_;
 
   static constexpr int MaxTryNum = 10;  //最大命令重试次数

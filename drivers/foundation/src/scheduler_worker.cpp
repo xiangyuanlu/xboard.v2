@@ -46,7 +46,8 @@ int SchedulerWorker::Concurrency(int num) {
         cmdNum = agent_.commnds_.size() - cmdIdx;
       }
       std::string transParam = agent_.paramLine_;
-      std::thread trd = std::thread([this, id = index, transParam, cmdIdx, cmdNum]() { this->Work(id, transParam, cmdIdx, cmdNum); });
+      std::thread trd =
+          std::thread([this, id = index, transParam, cmdIdx, cmdNum]() { this->Work(id, transParam, cmdIdx, cmdNum); });
       threads_[index] = std::move(trd);
     }
   } else {  //缩小线程数量
@@ -67,7 +68,8 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
   if (transPtr == nullptr) {
     return -1;
   }
-  std::shared_ptr<xbrother::transfer::ITransfer> transfer(transPtr, [](xbrother::transfer::ITransfer* trans) { xbrother::transfer::Destory(trans); });
+  std::shared_ptr<xbrother::transfer::ITransfer> transfer(
+      transPtr, [](xbrother::transfer::ITransfer* trans) { xbrother::transfer::Destory(trans); });
   if (transfer != nullptr) {
     transfer->Connect();
   }
@@ -83,29 +85,20 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       std::shared_ptr<Board> board = cmd->board_.lock();
       if (board != nullptr) {
         if (board->Deleted) return 0;
-        //监察是否存在写命令，优先处理写指令
-        std::shared_ptr<ICommand> cmdWr;
-        {
-          std::lock_guard<std::mutex> lock(board->mtxWrCmd_);
-
-          if (board->write_commands_.size() > 0) {
-            cmdWr = board->write_commands_.front();
-            board->write_commands_.pop_front();
-          }
-        }
+        //监察是否存在写命令，优先处理写指令,要从整个Agent去看
+        std::shared_ptr<ICommand> cmdWr = agent_.GetControlCommand();
         if (cmdWr != nullptr) {
           agent_.executor_->Exec(*cmdWr, *transfer);
           continue;
         }
 
         int rc = agent_.executor_->Exec(*cmd, *transfer);
-        if ((rc == CommandStatus::kStatusOK) || (rc == CommandStatus::kStatusStop) || ((rc & 0xff00) == 0x0100)) {  //执行成功，或者超过重试次数
+        if (CommandDone(rc)) {
           i++;
         }
-      } else {
-        //设备被删除后退出
-        return 0;
       }
+      //设备被删除后退出
+      return 0;
     }
 
     std::this_thread::sleep_for(std::chrono::milliseconds(5));
