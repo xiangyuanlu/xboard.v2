@@ -63,12 +63,6 @@ int MqttCenter::AddOption(const XnorthOption& option) {
   auto mqttOpt = TransterOption(option);
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
-    //如果是断点续传 需要检查是否插了TF卡
-    if (option.breakpoint() == 1) {
-      if (!NorthUtil::CheckTF()) {
-        return 1;
-      }
-    }
     if (m_clientMgr->AddClient(mqttOpt)) {
       Info("AddClient success, guid:{}", mqttOpt->sGuid);
       return 0;
@@ -83,6 +77,14 @@ int MqttCenter::UpdateOption(const XnorthOption& option) {
   Info("UpdateOption option:{}", option.DebugString());
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
+
+  //如果是断点续传 需要检查是否插了TF卡
+  if (option.breakpoint() == 1) {
+    if (!NorthUtil::CheckTF()) {
+      return 1;
+    }
+  }
+
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
     return AddOption(option);
@@ -116,29 +118,29 @@ int MqttCenter::DeleteOption(const XnorthOption& option) {
 
 int MqttCenter::StartOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
-  auto clientOpt = TransterOption(option);
-  if (clientOpt == nullptr) return 1;
-  auto client = m_clientMgr->GetClient(clientOpt);
-  if (client != nullptr) {
-    return int(client->Connect());
-  } else {
-    Error("{} failed, this client is not exist, addr:{}", __FUNCTION__, option.target());
-    return 1;
-  }
+  // auto clientOpt = TransterOption(option);
+  // if (clientOpt == nullptr) return 1;
+  // auto client = m_clientMgr->GetClient(clientOpt);
+  // if (client != nullptr) {
+  //   return int(client->Connect());
+  // } else {
+  //   Error("{} failed, this client is not exist, addr:{}", __FUNCTION__, option.target());
+  //   return 1;
+  // }
   return 0;
 }
 
 int MqttCenter::StopOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
-  auto clientOpt = TransterOption(option);
-  if (clientOpt == nullptr) return 1;
-  auto client = m_clientMgr->GetClient(clientOpt);
-  if (client != nullptr) {
-    return int(client->DisConnect());
-  } else {
-    Error("{} failed, this client is not exist, addr:{}", __FUNCTION__, option.target());
-    return 1;
-  }
+  // auto clientOpt = TransterOption(option);
+  // if (clientOpt == nullptr) return 1;
+  // auto client = m_clientMgr->GetClient(clientOpt);
+  // if (client != nullptr) {
+  //   return int(client->DisConnect());
+  // } else {
+  //   Error("{} failed, this client is not exist, addr:{}", __FUNCTION__, option.target());
+  //   return 1;
+  // }
   return 0;
 }
 
@@ -216,7 +218,7 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
   mqttOption->needTimingPush = option.timingpush();
   mqttOption->dMaxCache = option.continuetime();      //单位天
   mqttOption->iPushInterval = option.pushinterval();  //单位分钟
-  Info("clientOption:{}", mqttOption->ToString());
+  // Info("clientOption:{}", mqttOption->ToString());
   return mqttOption;
 }
 
@@ -263,6 +265,9 @@ void MqttCenter::RevcResource() {
     buf.clear();
     buf.shrink_to_fit();
   }
+  //关闭共享内存
+  m_xwebShm->Close();
+  Info("==========>Stop RevcResource success");
 }
 
 void MqttCenter::RecvSpotValue() {
@@ -332,6 +337,8 @@ void MqttCenter::RecvSpotValue() {
   }
   //退订
   m_pl->UnSubscribeValue(m_valueQueue);
+
+  Info("==========>Stop RecvSpotValue success");
 }
 
 void MqttCenter::PushResource(const std::string& resource, const std::string& guid) {
