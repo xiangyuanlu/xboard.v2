@@ -57,7 +57,7 @@ bool MqttClient::Init() {
     return false;
   }
 
-  Info("{} clientOption:{} init success", __FUNCTION__, m_option->ToString());
+  Info("Init success, clientOptionL{}", m_option->ToString());
 
   return true;
 }
@@ -90,7 +90,7 @@ bool MqttClient::Connect() {
     Error("mosquitto_connect_async error, erroinfo:{}", mosquitto_strerror(rc));
     return false;
   }
-  Info("{} clientOption:{}", __FUNCTION__, m_option->ToString());
+  Info("Connect begin, clientOption:{}", m_option->ToString());
   return true;
 }
 
@@ -123,7 +123,7 @@ bool MqttClient::ReConnect() {
     Error("mosquitto_reconnect_async error, error_info:{}", mosquitto_strerror(rc));
     return false;
   }
-  Info("{} clientOption:{}", __FUNCTION__, m_option->ToString());
+  Info("ReConnect clientOption:{}", m_option->ToString());
   return true;
 }
 
@@ -138,21 +138,6 @@ bool MqttClient::DisConnect() {
   return true;
 }
 
-std::string MqttClient::GetPassWordByOption() {
-  //注册信息
-  RootAttributes ra;
-  ra.set_device_id(m_option->sGuid.c_str());
-  ra.set_name(m_option->sName.c_str());
-
-  m_localIp = NorthUtil::getLocalIpBySocket(m_option->sIp, m_option->port);
-  if (m_localIp == "") {
-    m_localIp = NorthUtil::getLocalIp();
-  }
-  ra.set_addr(m_localIp.c_str());
-  Info("{} m_localIp:{}", __FUNCTION__, m_localIp);
-  return ra.SerializeAsString();
-}
-
 void MqttClient::LoadBreakCache() {
   Info("{}, guid:{}", __FUNCTION__, m_option->sGuid);
   //启动线程读取断点续传文件数据，重新发送
@@ -162,7 +147,7 @@ void MqttClient::LoadBreakCache() {
 }
 
 void MqttClient::Start() {
-  Info("Start client:{}", m_option->sGuid);
+  Info("Start client guid:{}", m_option->sGuid);
   if (!m_run) {
     std::lock_guard<std::mutex> lock(m_muOther);
     m_run = true;
@@ -177,7 +162,7 @@ void MqttClient::Start() {
 }
 
 void MqttClient::Stop() {
-  Info("Stop client:{}", m_option->sGuid);
+  Info("Stop client guid:{}", m_option->sGuid);
   std::lock_guard<std::mutex> lock(m_muOther);
   if (m_mosq != NULL && m_run == true) {
     m_run = false;
@@ -188,7 +173,7 @@ void MqttClient::Stop() {
 }
 
 void MqttClient::SetOption(std::shared_ptr<TNorthOption> option) {
-  Info("{} old_option:{}, new_option:{}", __FUNCTION__, m_option->ToString(), option->ToString());
+  Info("SetOption old_option:{}, new_option:{}", m_option->ToString(), option->ToString());
   bool bNameChange = false;
   if (m_option->sName != "" && m_option->sName != option->sName) {
     bNameChange = true;
@@ -208,7 +193,7 @@ std::shared_ptr<TNorthOption> MqttClient::GetOption() { return m_option; }
 
 void MqttClient::Run() {
   //清理过期数据
-  Info("client guid:{} Run", m_option->sGuid);
+  Info("Run client guid:{}", m_option->sGuid);
   CleanBreakCache();
 
   while (m_run) {
@@ -223,7 +208,6 @@ void MqttClient::Run() {
     //处理测点缓存数据
     ProccessSpotValue();
   }
-  Info("Run end, client guid:{}", m_option->sGuid);
 }
 
 void MqttClient::InitTopic(const std::string& SN) {
@@ -251,7 +235,7 @@ void MqttClient::InitTopic(const std::string& SN) {
 
 void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
   MqttClient* mqtt = (MqttClient*)obj;
-  Info("==>OnConnect, guid:{}, info:{}", mqtt->m_option->sGuid, mosquitto_connack_string(reason_code));
+  Info("==>OnConnect, guid:{}, reason_code:{}, info:{}", mqtt->m_option->sGuid, reason_code, mosquitto_connack_string(reason_code));
   if (reason_code == 0) {
     //正常重连成功
     mqtt->SetConnect(true);
@@ -268,12 +252,11 @@ void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
       mqtt->Connect();  //后续开启不断重连
     }
   }
-  Info("{} msg:{}, guid:{}", __FUNCTION__, mosquitto_connack_string(reason_code), mqtt->GetOption()->sGuid);
 }
 
 void MqttClient::OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code) {
   MqttClient* mqtt = (MqttClient*)obj;
-  Info("==>OnDisConnect, guid:{}, info:{}", mqtt->m_option->sGuid, mosquitto_connack_string(reason_code));
+  Info("==>OnDisConnect, guid:{}, reason_code:{}, info:{}", mqtt->m_option->sGuid, reason_code, mosquitto_connack_string(reason_code));
   mqtt->SetConnect(false);
 }
 
@@ -303,20 +286,20 @@ std::string MqttClient::GetConnectStatus() {
       if (m_run) {
         return "SERVING";
       } else {
-        Info("GetConnectStatus, client is not running, guid:{}", m_option->sGuid);
+        Error("GetConnectStatus, client is not running, guid:{}", m_option->sGuid);
       }
     } else {
-      Info("GetConnectStatus, client do not register, guid:{}", m_option->sGuid);
+      Error("GetConnectStatus, client do not register, guid:{}", m_option->sGuid);
     }
   } else {
-    Info("GetConnectStatus, client do not connect, guid:{}", m_option->sGuid);
+    Error("GetConnectStatus, client do not connect, guid:{}", m_option->sGuid);
   }
   return "NOT_SERVING";
 }
 
 std::string MqttClient::StringForRegister(std::string& sLocalIp) {
   std::string sHardWare = System::GetMachineType();
-  Info("{} hardware type: {}", __FUNCTION__, sHardWare.c_str());
+  Info("StringForRegister hardware type: {}, local ip:{}, client guid:{}", sHardWare.c_str(), sLocalIp, m_option->sGuid);
   if (sHardWare == "RBC02") {
     sHardWare = "彩虹C02";
   } else if (sHardWare == "RBA02") {
@@ -325,9 +308,7 @@ std::string MqttClient::StringForRegister(std::string& sLocalIp) {
     Error("{} wrong hardware type", __FUNCTION__);
   }
 
-  Info("local ip3:{}", sLocalIp.c_str());
   RootAttributes rootAttributes;
-  Error("{} {} Guid: {}", __FUNCTION__, m_option->sIp.c_str(), m_option->sGuid.c_str());
   rootAttributes.set_device_id(m_option->sGuid);
   rootAttributes.set_name(m_option->sName);
   rootAttributes.set_system_type(int(E_SystemType::AUorGUorKE));
@@ -341,7 +322,7 @@ std::string MqttClient::StringForRegister(std::string& sLocalIp) {
 }
 
 void MqttClient::DoSubscribe() {
-  Info("{} guid:{}", __FUNCTION__, m_option->sGuid);
+  Info("{} client guid:{}", __FUNCTION__, m_option->sGuid);
   //订阅下行设置数据
   int rc = mosquitto_subscribe(m_mosq, NULL, (m_topicSubSetSpotValue + "#").c_str(), 1);
   if (rc != MOSQ_ERR_SUCCESS) {
@@ -355,10 +336,10 @@ void MqttClient::DoSubscribe() {
 }
 
 void MqttClient::DoRegister() {
-  Info("{} guid:{}", __FUNCTION__, m_option->sGuid);
+  Info("{} client guid:{}", __FUNCTION__, m_option->sGuid);
   //设置账号密码
   if (mosquitto_username_pw_set(m_mosq, m_option->sName.c_str(), m_option->sPassword.c_str()) != MOSQ_ERR_SUCCESS) {
-    Error("{} mosquitto_username_pw_set failed, guid:{}, ip:{}", __FUNCTION__, m_option->sGuid, m_option->sIp);
+    Error("mosquitto_username_pw_set failed, guid:{}, ip:{}", m_option->sGuid, m_option->sIp);
   }
 
   int rc = mosquitto_subscribe(m_mosq, NULL, m_topicPubReg.c_str(), 1);
@@ -369,7 +350,7 @@ void MqttClient::DoRegister() {
 
 void MqttClient::OnSubscribe(struct mosquitto* mosq, void* obj, int mid, int qos_count, const int* granted_qos) {
   MqttClient* mqtt = (MqttClient*)obj;
-  Info("==>OnSubscribe, guid:{}", mqtt->GetOption()->sGuid);
+  Info("==>OnSubscribe, client guid:{}", mqtt->GetOption()->sGuid);
   bool have_subscription = false;
 
   for (int i = 0; i < qos_count; i++) {
@@ -384,7 +365,7 @@ void MqttClient::OnSubscribe(struct mosquitto* mosq, void* obj, int mid, int qos
 
 void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosquitto_message* msg) {
   MqttClient* mqtt = (MqttClient*)obj;
-  Info("==>OnMessage, topic:{}, qos:{}, guid:{}", msg->topic, msg->qos, mqtt->GetOption()->sGuid);
+  Info("==>OnMessage, topic:{}, qos:{}, client guid:{}", msg->topic, msg->qos, mqtt->GetOption()->sGuid);
   //注册回调
   if (strncmp(msg->topic, mqtt->m_topicPubReg.c_str(), mqtt->m_topicPubReg.size()) == 0) {
     RegisterResponse reg;

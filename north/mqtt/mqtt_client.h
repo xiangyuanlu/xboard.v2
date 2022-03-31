@@ -103,8 +103,6 @@ class MqttClient {
   void ClearResource();
   //将要响应给mqtt的应答放入缓存
   void PushRespTopic(const std::string& respTopic);
-  //获取密码
-  std::string GetPassWordByOption();
   //加载断点续传缓存文件
   void LoadBreakCache();
   //清除周期传送内存
