@@ -18,7 +18,7 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   if (board == nullptr) return -1;
   std::shared_ptr<CommandLog> cmdLog;
   if (command.inDebug) {
-    cmdLog = std::make_shared<CommandLog>(command.id_);
+    // cmdLog = std::make_shared<CommandLog>(command.id_);
   }
 
   std::vector<SpotValue> valList;
@@ -62,14 +62,6 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
         }
       }
       valList.emplace_back(spot->resource_id, valTxt, XbrotherStatus::Normal, timeNow);
-      if (cmdLog != nullptr) {
-        std::vector<std::string> args;
-        args.push_back(spot->name);
-        args.push_back(spot->resource_id);
-        args.push_back("1");
-        args.push_back(valTxt);
-        cmdLog->LogSpot(args);
-      }
     }
   }
   if (valList.size() > 0) {

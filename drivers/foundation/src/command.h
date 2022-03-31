@@ -24,13 +24,13 @@ enum CommandStatus {
 };
 
 /**
- * @brief 是否完成命令执行
+ * @brief 是否完成命令执行(在重试次数内是否成功)
  *
  * @param sts
  * @return true
  * @return false
  */
-inline bool CommandDone(int sts) {
+inline bool CommandFinished(int sts) {
   if (((sts & 0xf0) == 0x10) && ((sts & 0x0100) == 0)) {  //执行出错 ，但是次数没超限
     return false;
   }
@@ -39,6 +39,20 @@ inline bool CommandDone(int sts) {
   }
   return true;
 }
+
+/**
+ * @brief 判断命令是否完成一次真正的收发包
+ *
+ * @param sts
+ * @return true
+ * @return false
+ */
+inline bool CommandRealDO(int sts) {
+  if (sts == 0) return true;              //执行成功
+  if ((sts & 0xf0) == 0x10) return true;  //执行失败
+  return false;
+}
+
 class ICommand {
  public:
   std::weak_ptr<Board> board_;

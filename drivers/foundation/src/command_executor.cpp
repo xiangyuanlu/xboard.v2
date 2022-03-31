@@ -9,7 +9,7 @@
 #include "spot_value_manager.h"
 using defer = std::shared_ptr<void>;
 
-int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts, CommandLog* cmdLog) {
+int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   std::vector<SpotValue> valList;
 
   auto& spotList = command.spots_;
@@ -19,8 +19,6 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts, Com
   unsigned char* buffer = command.response_->buf.data();
   int size = command.response_->buf.size();
   for (auto& spot : spotList) {
-    // if (spot->spot_type == XbrotherSpotType::SControl) continue;
-
     if (sts == XbrotherStatus::Normal) {
       if (spot->spot_parser_->Parse(buffer, size, result)) {
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
@@ -43,16 +41,6 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts, Com
         valTxt = std::get<2>(result);
         break;
     }
-
-    if (cmdLog != nullptr) {
-      std::vector<std::string> args;
-      args.push_back(spot->name);
-      args.push_back(spot->resource_id);
-      args.push_back("1");
-      args.push_back(valTxt);
-      cmdLog->LogSpot(args);
-    }
-
     valList.emplace_back(spot->resource_id, valTxt, sts, std::time(nullptr));
   }
   if (valList.size() > 0) {
@@ -143,19 +131,9 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
   }
   command.forceExec_ = false;  //做完一次采集，就将强制执行清空
-  std::shared_ptr<CommandLog> cmdLog;
   //使用了RAII 特性，函数返回前统一作下延时
-  defer _{nullptr, [&](auto&&) {
-            if (cmdLog != nullptr) {
-              board->AddDebugLog(cmdLog);
-            }
-            WaitThisCmd(*board, command);
-          }};
+  defer _{nullptr, [&](auto&&) { WaitThisCmd(*board, command); }};
 
-  if (command.inDebug) {
-    cmdLog = std::make_shared<CommandLog>(command.id_);
-    cmdLog->errCode_ = CommandStatus::kStatusUnkown;
-  }
   if (command.retryNum_ >= board->retry_times_) {
     command.retryNum_ = 0;
   }
@@ -174,13 +152,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     command.request_->timestamp = std::chrono::system_clock::now();
   }
   if (rc <= 0) {
-    if (cmdLog != nullptr) {
-      cmdLog->errCode_ = CommandStatus::kStatusSendFail;
-    }
     return CommandStatus::kStatusSendFail;
-  }
-  if (cmdLog != nullptr) {
-    cmdLog->LogRequest((const char*)command.request_->buf.data(), command.request_->buf.size());
   }
   bool firstRcv = true;
 
@@ -212,37 +184,22 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       break;
     }
   }
-
-  if (cmdLog != nullptr) {
-    cmdLog->LogResponse((const char*)command.response_->buf.data(), command.response_->buf.size());
-  }
-
   if (!done) {
     if (command.retryNum_ >= Board::MaxTryNum) {  //重试次数超限,推送这批数据的状态
       if (command.response_->buf.size() <= 0) {
-        PushValue(command, XbrotherStatus::CommunicationError, nullptr);
+        PushValue(command, XbrotherStatus::CommunicationError);
       } else {
-        PushValue(command, XbrotherStatus::ErrorData, nullptr);
+        PushValue(command, XbrotherStatus::ErrorData);
       }
     }
 
     if (command.response_->buf.size() > 0) {
-      if (cmdLog != nullptr) {
-        cmdLog->errCode_ = CommandStatus::kStatusResponseErr;
-      }
       return CommandStatus::kStatusResponseErr;  //回包错误
-    }
-    if (cmdLog != nullptr) {
-      cmdLog->errCode_ = CommandStatus::kStatusNoResponse;
     }
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
-  if (cmdLog != nullptr) {
-    cmdLog->errCode_ = CommandStatus::kStatusOK;
-  }
   //解析测点
-
-  PushValue(command, XbrotherStatus::Normal, cmdLog.get());
+  PushValue(command, XbrotherStatus::Normal);
 
   return CommandStatus::kStatusOK;
 }
@@ -267,11 +224,15 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   if (command.xSts_ != command.xStsPrev_) {
     command.xStsPrev_ = command.xSts_;
     if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
-      PushValue(command, command.xSts_, nullptr);
+      PushValue(command, command.xSts_);
     }
   }
 
   if (auto brd = command.board_.lock(); brd != nullptr) {
+    if (command.inDebug && CommandRealDO(cmdSts)) {
+      std::shared_ptr<CommandLog> cmdLog = std::make_shared<CommandLog>(command);
+      brd->AddDebugLog(cmdLog);
+    }
     brd->capture_.Capture(command);
     brd->status_.SetCommandState(brd->board_info_->resource_id, command);
   }

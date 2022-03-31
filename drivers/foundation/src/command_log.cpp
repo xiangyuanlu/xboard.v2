@@ -1,53 +1,35 @@
-#include <absl/strings/str_format.h>
-#include <absl/time/civil_time.h>
-#include <absl/time/clock.h>
-#include <absl/time/time.h>
+
 #include <command.h>
 #include <command_log.h>
-CommandLog::CommandLog(int id) : id_(id) {}
+#include <fmt/core.h>
+#include <fmt/format.h>
 
-int CommandLog::LogRequest(const char* buffer, int size) {
-  std::string pkgTxt = absl::FormatCivilTime(absl::ToCivilSecond(absl::Now(), absl::LocalTimeZone()));
+CommandLog::CommandLog(Command& cmd) {}
+int CommandLog::LogRequest(unsigned char* buffer, int size) {
+  std::string pkgTxt = "";  // absl::FormatCivilTime(absl::ToCivilSecond(absl::Now(), absl::LocalTimeZone()));
   pkgTxt += " send: ";
-  for (int i = 0; i < size; i++) {
-    int hi = (uint32_t(buffer[i]) >> 4) & 0xf;
-    if (hi < 10) {
-      pkgTxt += (char)('0' + hi);
-    } else {
-      pkgTxt += (char)('A' + (hi - 10));
-    }
 
-    int lo = uint32_t(buffer[i]) & 0x0f;
-    if (lo < 10) {
-      pkgTxt += (char)('0' + lo);
-    } else {
-      pkgTxt += (char)('A' + (lo - 10));
-    }
-    pkgTxt += ' ';
+  std::vector<unsigned char> vv;
+
+  for (int i = 0; i < size; i++) {
+    vv.push_back(buffer[i]);
   }
+  pkgTxt += fmt::format("{:02X}", fmt::join(vv, " "));
+
   logPacket_.push_back(std::move(pkgTxt));
 
   return 0;
 }
-int CommandLog::LogResponse(const char* buffer, int size) {
-  std::string pkgTxt = absl::FormatCivilTime(absl::ToCivilSecond(absl::Now(), absl::LocalTimeZone()));
+int CommandLog::LogResponse(unsigned char* buffer, int size) {
+  std::string pkgTxt = "";  // absl::FormatCivilTime(absl::ToCivilSecond(absl::Now(), absl::LocalTimeZone()));
   pkgTxt += " recv: ";
-  for (int i = 0; i < size; i++) {
-    int hi = (uint32_t(buffer[i]) >> 4) & 0x0f;
-    if (hi < 10) {
-      pkgTxt += (char)('0' + hi);
-    } else {
-      pkgTxt += (char)('A' + (hi - 10));
-    }
+  std::vector<unsigned char> vv;
 
-    int lo = uint32_t(buffer[i]) & 0x0f;
-    if (lo < 10) {
-      pkgTxt += (char)('0' + lo);
-    } else {
-      pkgTxt += (char)('A' + (lo - 10));
-    }
-    pkgTxt += ' ';
+  for (int i = 0; i < size; i++) {
+    vv.push_back(buffer[i]);
   }
+  pkgTxt += fmt::format("{:02X}", fmt::join(vv, " "));
+
   logPacket_.push_back(std::move(pkgTxt));
 
   return 0;

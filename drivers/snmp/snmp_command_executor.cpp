@@ -22,7 +22,7 @@ using namespace Snmp_pp;
 
 using defer = std::shared_ptr<void>;
 
-int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts, CommandLog* cmdLog) {
+int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   static int spc = 0;
   static int tbe = std::time(0);
 
@@ -87,14 +87,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts,
       std::lock_guard<std::mutex> lock(spot->mtxVal_);
       result = spot->lastValue_;
     }
-    if (cmdLog != nullptr) {
-      std::vector<std::string> args;
-      args.push_back(spot->name);
-      args.push_back(spot->resource_id);
-      args.push_back("1");
-      args.push_back(val_str);
-      cmdLog->LogSpot(args);
-    }
+
     // std::cout << "---> spot id:" << spot->resource_id << "    val:" << val_str << std::endl;
     valList.emplace_back(spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
   }
@@ -170,12 +163,12 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
       switch (boardSts) {
         case XbrotherStatus::CommunicationError:
           command.retryNum_ = Board::MaxTryNum;
-          PushValue(command, boardSts, nullptr);
+          PushValue(command, boardSts);
           // TODO:: 可以稍作延时
           return CommandStatus::kStatusSendFail;
         case XbrotherStatus::StopCollect:
           command.retryNum_ = Board::MaxTryNum;
-          PushValue(command, boardSts, nullptr);
+          PushValue(command, boardSts);
           return CommandStatus::kStatusStop;
         default:
           break;
@@ -214,10 +207,6 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
             }
           }};
 
-  if (command.inDebug) {
-    cmdLog = std::make_shared<CommandLog>(command.id_);
-    cmdLog->errCode_ = CommandStatus::kStatusUnkown;
-  }
   if (command.retryNum_ >= board->retry_times_) {
     command.retryNum_ = 0;
   }
@@ -242,7 +231,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
     return CommandStatus::kStatusSendFail;
   }
   if (cmdLog != nullptr) {
-    cmdLog->LogRequest((const char*)command.request_->buf.data(), command.request_->buf.size());
+    // cmdLog->LogRequest((const char*)command.request_->buf.data(), command.request_->buf.size());
   }
   int recv_len = 0;
 
@@ -276,15 +265,15 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
   }
 
   if (cmdLog != nullptr) {
-    cmdLog->LogResponse((const char*)command.response_->buf.data(), command.response_->buf.size());
+    // cmdLog->LogResponse((const char*)command.response_->buf.data(), command.response_->buf.size());
   }
 
   if (!done) {
     if (command.retryNum_ >= Board::MaxTryNum) {  //重试次数超限,推送这批数据的状态
       if (command.response_->buf.size() <= 0) {
-        PushValue(command, XbrotherStatus::CommunicationError, nullptr);
+        PushValue(command, XbrotherStatus::CommunicationError);
       } else {
-        PushValue(command, XbrotherStatus::ErrorData, nullptr);
+        PushValue(command, XbrotherStatus::ErrorData);
       }
     }
 
@@ -302,7 +291,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
   if (cmdLog != nullptr) {
     cmdLog->errCode_ = CommandStatus::kStatusOK;
   }
-  PushValue(command, XbrotherStatus::Normal, cmdLog.get());
+  PushValue(command, XbrotherStatus::Normal);
 
   return CommandStatus::kStatusOK;
 }
@@ -320,7 +309,7 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     command.xStsPrev_ = command.xSts_;
 
     if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
-      PushValue(command, command.xSts_, nullptr);
+      PushValue(command, command.xSts_);
     }
   }
   if (auto brd = command.board_.lock(); brd != nullptr) {

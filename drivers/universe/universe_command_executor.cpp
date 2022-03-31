@@ -116,8 +116,8 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
           }};
 
   if (command.inDebug) {
-    cmdLog = std::make_shared<CommandLog>(command.id_);
-    cmdLog->errCode_ = CommandStatus::kStatusUnkown;
+    // cmdLog = std::make_shared<CommandLog>(command.id_);
+    // cmdLog->errCode_ = CommandStatus::kStatusUnkown;
   }
   if (command.retryNum_ >= board->retry_times_) {
     command.retryNum_ = 0;
@@ -147,7 +147,7 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
   }
   if (cmdLog != nullptr) {
-    cmdLog->LogResponse((const char*)command.response_->buf.data(), command.response_->buf.size());
+    // cmdLog->LogResponse((const char*)command.response_->buf.data(), command.response_->buf.size());
   }
 
   if (msgLen <= 0) {

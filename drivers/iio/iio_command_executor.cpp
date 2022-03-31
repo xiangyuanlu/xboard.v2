@@ -25,7 +25,7 @@ int IIOCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     command.xStsPrev_ = command.xSts_;
 
     if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
-      PushValue(command, command.xSts_, nullptr);
+      PushValue(command, command.xSts_);
     }
   }
 
@@ -36,7 +36,7 @@ int IIOCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   return rc;
 }
 
-int IIOCommandExecutor::PushValue(Command& command, XbrotherStatus sts, CommandLog* cmdLog) {
+int IIOCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   std::vector<SpotValue> valList;
 
   auto& spotList = command.spots_;
@@ -67,15 +67,6 @@ int IIOCommandExecutor::PushValue(Command& command, XbrotherStatus sts, CommandL
       case 2:
         valTxt = std::get<2>(result);
         break;
-    }
-
-    if (cmdLog != nullptr) {
-      std::vector<std::string> args;
-      args.push_back(spot->name);
-      args.push_back(spot->resource_id);
-      args.push_back("1");
-      args.push_back(valTxt);
-      cmdLog->LogSpot(args);
     }
 
     valList.emplace_back(spot->resource_id, valTxt, sts, std::time(nullptr));
@@ -134,12 +125,12 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       switch (boardSts) {
         case XbrotherStatus::CommunicationError:
           command.retryNum_ = Board::MaxTryNum;
-          PushValue(command, boardSts, nullptr);
+          PushValue(command, boardSts);
           // TODO:: 可以稍作延时
           return CommandStatus::kStatusSendFail;
         case XbrotherStatus::StopCollect:
           command.retryNum_ = Board::MaxTryNum;
-          PushValue(command, boardSts, nullptr);
+          PushValue(command, boardSts);
           return CommandStatus::kStatusStop;
         default:
           break;
@@ -184,10 +175,6 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
             }
           }};
 
-  if (command.inDebug) {
-    cmdLog = std::make_shared<CommandLog>(command.id_);
-    cmdLog->errCode_ = CommandStatus::kStatusUnkown;
-  }
   if (command.retryNum_ >= board->retry_times_) {
     command.retryNum_ = 0;
   }
@@ -288,9 +275,9 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   if (!done) {
     if (command.retryNum_ >= Board::MaxTryNum) {  //重试次数超限,推送这批数据的状态
       if (command.response_->buf.size() <= 0) {
-        PushValue(command, XbrotherStatus::CommunicationError, nullptr);
+        PushValue(command, XbrotherStatus::CommunicationError);
       } else {
-        PushValue(command, XbrotherStatus::ErrorData, nullptr);
+        PushValue(command, XbrotherStatus::ErrorData);
       }
     }
 
@@ -310,7 +297,7 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   }
   //解析测点
 
-  PushValue(command, XbrotherStatus::Normal, cmdLog.get());
+  PushValue(command, XbrotherStatus::Normal);
 
   return CommandStatus::kStatusOK;
 }

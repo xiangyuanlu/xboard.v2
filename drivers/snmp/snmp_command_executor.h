@@ -14,7 +14,7 @@ class SnmpPingpongCommandExecutor : public CommandExecutor {
   int Exec(ICommand& cmd, ITransfer& transfer) override;
 
  private:
-  int PushValue(Command& command, XbrotherStatus sts, CommandLog* cmdLog);
+  int PushValue(Command& command, XbrotherStatus sts);
   CommandStatus Do(ICommand& cmd, ITransfer& transfer);
   std::mutex mtxWaits_;
   std::queue<int> waitQ_;

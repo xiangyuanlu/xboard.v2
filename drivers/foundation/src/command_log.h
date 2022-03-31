@@ -11,12 +11,7 @@ class CommandLog {
   friend class IIOCommandExecutor;
 
  public:
-  CommandLog(int id);
-
-  int LogRequest(const char* buffer, int size);
-  int LogResponse(const char* buffer, int size);
-
-  int LogSpot(std::vector<std::string>& params);
+  CommandLog(Command& cmd);
 
   int CmdId() const;
   int ErrCode() const;
@@ -25,6 +20,12 @@ class CommandLog {
 
   std::vector<std::string>& PackageList();
   std::vector<std::vector<std::string>>& SpotList();
+
+ private:
+  int LogRequest(unsigned char* buffer, int size);
+  int LogResponse(unsigned char* buffer, int size);
+
+  int LogSpot(std::vector<std::string>& params);
 
  private:
   int id_;
