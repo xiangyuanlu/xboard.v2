@@ -148,7 +148,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   command.response_->buf.clear();
   transfer.Flush();
   int rc = transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
-  if (command.inTrace || command.inTrace) {
+  if (command.inTrace || command.inDebug) {
     command.request_->timestamp = std::chrono::system_clock::now();
   }
   if (rc <= 0) {

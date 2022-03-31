@@ -17,8 +17,7 @@ CommandLog::CommandLog(Command& cmd) : cmd_(cmd) {
 int CommandLog::LogRequest(unsigned char* buffer, int size) {
   auto time = std::chrono::round<std::chrono::milliseconds>(cmd_.request_->timestamp);
   auto milli = (time.time_since_epoch() % std::chrono::seconds(1)).count();
-  std::string pkgTxt = fmt::format("{:%H:%M:%S}.{:03}", time, milli);
-  pkgTxt += " send: ";
+  std::string pkgTxt = fmt::format("{:%H:%M:%S}.{:03} snd: ", time, milli);
 
   std::vector<unsigned char> vv;
 
@@ -34,7 +33,7 @@ int CommandLog::LogRequest(unsigned char* buffer, int size) {
 int CommandLog::LogResponse(unsigned char* buffer, int size) {
   auto time = std::chrono::round<std::chrono::milliseconds>(cmd_.response_->timestamp);
   auto milli = (time.time_since_epoch() % std::chrono::seconds(1)).count();
-  std::string pkgTxt = fmt::format("{:%H:%M:%S}.{:03}", time, milli);
+  std::string pkgTxt = fmt::format("{:%H:%M:%S}.{:03} rcv: ", time, milli);
   std::vector<unsigned char> vv;
 
   for (int i = 0; i < size; i++) {
