@@ -26,7 +26,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       }
     } else {
       std::lock_guard<std::mutex> lock(spot->mtxVal_);
-      result = spot->lastValue_;
+      result = "-";
     }
 
     std::string valTxt;
