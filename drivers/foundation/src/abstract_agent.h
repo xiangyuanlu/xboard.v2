@@ -15,21 +15,6 @@ class AbstractAgent;
 /*
 从Agent从获取的一个Board和Transfer,涉及到生命周期的管理
  */
-class SchedContext {
-  public:
-  SchedContext(AbstractAgent& agent);
-  ~SchedContext();
-
-  std::shared_ptr<Board> GetBoard();
-  std::shared_ptr<xbrother::transfer::ITransfer> GetTransfer();
-
-  private:
-  AbstractAgent& agent_;
-  std::weak_ptr<std::list<std::shared_ptr<xbrother::transfer::ITransfer>>> transferLists_;
-  std::weak_ptr<std::list<std::shared_ptr<Board>>> boardLists_;
-  std::weak_ptr<xbrother::transfer::ITransfer> transfer_;
-  std::weak_ptr<Board> board_;
-};
 
 class AbstractAgent : public IAgent, public std::enable_shared_from_this<AbstractAgent> {
   friend class SchedContext;

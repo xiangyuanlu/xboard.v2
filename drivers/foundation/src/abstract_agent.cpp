@@ -9,16 +9,6 @@
 
 using namespace std;
 
-SchedContext::SchedContext(AbstractAgent& agent) : agent_(agent) {}
-SchedContext::~SchedContext() {
-  if (auto transList = transferLists_.lock(); transList != nullptr) {
-    if (auto trans = transfer_.lock(); trans != nullptr) {
-      std::lock_guard<std::mutex> lock(agent_.mtx_boards_);
-      transList->push_back(trans);
-    }
-  }
-}
-
 std::shared_ptr<Board> SchedContext::GetBoard() { return board_.lock(); }
 std::shared_ptr<xbrother::transfer::ITransfer> SchedContext::GetTransfer() { return transfer_.lock(); }
 
@@ -46,13 +36,15 @@ int AbstractAgent::AddBoard(shared_ptr<Board> board) {
 }
 
 int AbstractAgent::DelBoard(string resource_id) {
-  std::lock_guard<std::mutex> lock(mtx_boards_);
+  {
+    std::lock_guard<std::mutex> lock(mtx_boards_);
 
-  if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
-    brd->second->Deleted = true;
-    brd->second->agent_.reset();
-    boards_.remove(brd->second);
-    boards_by_id_.erase(brd);
+    if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
+      brd->second->Deleted = true;
+      brd->second->agent_.reset();
+      boards_.remove(brd->second);
+      boards_by_id_.erase(brd);
+    }
   }
 
   Reset();
@@ -84,18 +76,20 @@ std::shared_ptr<ICommand> AbstractAgent::GetControlCommand() {
 
 // TODO: 这个地方需要优化
 int AbstractAgent::UpdateBoard(shared_ptr<Board> board) {
-  std::lock_guard<std::mutex> lock(mtx_boards_);
+  {
+    std::lock_guard<std::mutex> lock(mtx_boards_);
 
-  // delete board
-  if (auto brd = boards_by_id_.find(board->board_info_->resource_id); brd != boards_by_id_.end()) {
-    brd->second->Deleted = true;
-    boards_.remove(brd->second);
-    boards_by_id_.erase(brd);
+    // delete board
+    if (auto brd = boards_by_id_.find(board->board_info_->resource_id); brd != boards_by_id_.end()) {
+      brd->second->Deleted = true;
+      boards_.remove(brd->second);
+      boards_by_id_.erase(brd);
+    }
+
+    // add board
+    boards_.push_back(board);
+    boards_by_id_[board->board_info_->resource_id] = board;
   }
-
-  // add board
-  boards_.push_back(board);
-  boards_by_id_[board->board_info_->resource_id] = board;
 
   Reset();
   return 0;
