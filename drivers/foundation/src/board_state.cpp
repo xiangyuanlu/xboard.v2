@@ -10,7 +10,7 @@
 
 BoardState::BoardState() {}
 void BoardState::UpdateParam(const std::string& params) {
-  std::map<std::string, std::string> paramMap = absl::StrSplit(params, absl::ByAnyChar(",="), absl::SkipEmpty());
+  std::map<std::string, std::string> paramMap = absl::StrSplit(params, absl::ByAnyChar(";="), absl::SkipEmpty());
 
   int ruleVal = 1;
 
@@ -68,8 +68,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
     int sts = cmd.cmdSts_ & 0xff;
     switch (rule_) {
       case InterruptRule::IRTCommandError:  //通信异常(1:发送失败 ,2:返回数据格式不正确 3:无回数据)
-        if ((sts == CommandStatus::kStatusSendFail) || (sts == CommandStatus::kStatusNoResponse) ||
-            (sts == CommandStatus::kStatusResponseErr)) {
+        if ((sts == CommandStatus::kStatusSendFail) || (sts == CommandStatus::kStatusNoResponse) || (sts == CommandStatus::kStatusResponseErr)) {
           errNum_++;
           if (errNum_ >= CfgNum_) {
             auto prevSts = xSts_;
