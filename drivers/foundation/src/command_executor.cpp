@@ -48,8 +48,8 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
     if (brd != nullptr) {
       SpotValue brdVal;
       brdVal.resource_id = brd->board_info_->resource_id;
-      brdVal.value = "";
       brdVal.status = brd->status_.Value();
+      brdVal.value = (brdVal.status == XbrotherStatus::Normal) ? "" : "-";
       brdVal.timestamp = std::time(nullptr);
       SpotValueManager::Instance().AddValue(brdVal, valList);
     }
