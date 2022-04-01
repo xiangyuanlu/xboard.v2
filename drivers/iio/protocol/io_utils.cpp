@@ -31,7 +31,23 @@ std::pair<int, int> IOUtils::GetIO(const std::string path) {
   return {-3, 0};
 }
 
-int IOUtils::SetIO(const std::string path, int value) { return 0; }
+int IOUtils::SetIO(const std::string path, int value) {
+  int fd = ::open(path.c_str(), O_WRONLY);
+  if (fd < 0) {
+    return -1;
+  }
+
+  char buffer[1];
+  buffer[0] = (value == 0) ? '0' : '1';
+
+  int size = ::write(fd, buffer, 1);
+
+  ::close(fd);
+  if (size <= 0) {
+    return -2;
+  }
+  return 0;
+}
 
 std::pair<int, int> IOUtils::GetThunderAIO(const std::string path, const std::string channelName) {
   int channel = 0;

@@ -83,10 +83,44 @@ int IIOCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templat
       board->read_commands_.push_back(cmdIIO);
       cmdIIO = std::make_shared<IIOCommand>(protocol, CommandType::ReadCommand);
       cmdIIO->board_ = board;
+      cmdIIO->command_type_ = CommandType::ReadCommand;
       cmdIIO->TryPushSpot(spot, f1Txt, f2Txt, f3Txt, f4Txt);
     }
     board->spotByIdx_[spot->id] = spot;
   }
   board->read_commands_.push_back(cmdIIO);
+
+  for (int i = 0; i < templateinfo->writeSpot_.size(); i++) {
+    auto spot = std::make_shared<Spot>();
+    // build base spot info
+    SpotBuilderHelper::BuildSpot(*board, templateinfo->writeSpot_[i], templateinfo->writeH_, spot);
+
+    std::string parseFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
+    std::string transform = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Transform);  // 变比
+    double rate = 1;
+    if (absl::SimpleAtod(transform, &rate) == false) {
+      rate = 1;
+    }
+
+    std::string transformFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
+
+    auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
+    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, 0, 0, false);
+    std::shared_ptr<IIOCommand> iioCmd = std::make_shared<IIOCommand>(protocol, CommandType::WriteCommand);
+    iioCmd->board_ = board;
+    iioCmd->command_type_ = CommandType::WriteCommand;
+    std::string f1Txt =
+        absl::AsciiStrToLower(templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field1));  // 字段1
+    std::string f2Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field2);          // 字段2
+    std::string f3Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field3);          // 字段3
+    std::string f4Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field4);
+
+    iioCmd->TryPushSpot(spot, f1Txt, f2Txt, f3Txt, f4Txt);
+
+    board->cmdById_[spot->resource_id] = iioCmd;
+  }
+
+  board->CompileFunc();
+
   return 0;
 }

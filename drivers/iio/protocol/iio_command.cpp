@@ -34,7 +34,8 @@ IIOCommand::IIOCommand(std::string protocol, CommandType mode) {
   }
 }
 
-bool IIOCommand::TryPushSpot(std::shared_ptr<Spot> spot, std::string arg1, std::string arg2, std::string arg3, std::string arg4) {
+bool IIOCommand::TryPushSpot(std::shared_ptr<Spot> spot, std::string arg1, std::string arg2, std::string arg3,
+                             std::string arg4) {
   //根据不同的平台作下初始化
   switch (type_) {
     case IIOType::kIIORBC02:
@@ -55,4 +56,12 @@ bool IIOCommand::TryPushSpot(std::shared_ptr<Spot> spot, std::string arg1, std::
   return true;
 }
 
-std::shared_ptr<ICommand> IIOCommand::Clone(std::variant<int64_t, double, std::string> &args) { return nullptr; }
+std::shared_ptr<ICommand> IIOCommand::Clone(std::variant<int64_t, double, std::string> &args) {
+  std::shared_ptr<IIOCommand> cmdWr = std::make_shared<IIOCommand>(this->protocol_, CommandType::WriteCommand);
+
+  cmdWr->setting_ = args;
+  for (auto &param : this->iioParams_) {
+    cmdWr->iioParams_.push_back(param);
+  }
+  return cmdWr;
+}
