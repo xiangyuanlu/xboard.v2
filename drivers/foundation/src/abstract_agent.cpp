@@ -9,9 +9,6 @@
 
 using namespace std;
 
-std::shared_ptr<Board> SchedContext::GetBoard() { return board_.lock(); }
-std::shared_ptr<xbrother::transfer::ITransfer> SchedContext::GetTransfer() { return transfer_.lock(); }
-
 AbstractAgent::AbstractAgent(const std::string& params) {
   paramLine_ = params;
   params_ = absl::StrSplit(params, absl::ByAnyChar(";="));
@@ -133,7 +130,8 @@ int AbstractAgent::Reset() {
   int threadNum = 1;
   auto board = boards_.front();
 
-  std::map<std::string_view, std::string_view> KVMap = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> KVMap =
+      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
 
   if (auto kv = KVMap.find("concurrency"); kv != KVMap.end()) {
     if (absl::SimpleAtoi(kv->second, &threadNum) == false) {
@@ -146,5 +144,3 @@ int AbstractAgent::Reset() {
   worker_->Concurrency(threadNum);
   return 0;
 }
-
-std::shared_ptr<SchedContext> AbstractAgent::GetSchedContext() { return nullptr; }

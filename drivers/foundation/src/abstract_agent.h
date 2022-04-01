@@ -20,10 +20,10 @@ class AbstractAgent : public IAgent, public std::enable_shared_from_this<Abstrac
   friend class SchedContext;
   friend class SchedulerWorker;
 
-  public:
+ public:
   AbstractAgent(const std::string& params);
 
-  public:
+ public:
   int Start() override;                                 //启停采集线程
   int Stop() override;                                  //停止采集
   int AddBoard(std::shared_ptr<Board> board) override;  //
@@ -41,9 +41,7 @@ class AbstractAgent : public IAgent, public std::enable_shared_from_this<Abstrac
    */
   int Match(std::string params) override;
 
-  std::shared_ptr<SchedContext> GetSchedContext();
-
-  protected:
+ protected:
   int Reset();  //按照设备参数重新组织采集线程
   std::string paramLine_;
   std::map<std::string, std::string> params_;
