@@ -11,6 +11,7 @@ target_sources(${TARGET_NAME} PRIVATE
         "iio_agent.cpp"
         "iio_command_builder.cpp"
         "iio.cpp"
+        "protocol/iio_packet.cpp"
         "protocol/iio_command.cpp"
         "protocol/io_utils.cpp"
         "iio_command_executor.cpp"

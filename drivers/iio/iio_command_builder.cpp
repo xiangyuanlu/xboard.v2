@@ -42,6 +42,7 @@ int IIOCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templat
   std::string protocol = board->board_info_->protocol;
 
   auto cmdIIO = std::make_shared<IIOCommand>(protocol, CommandType::ReadCommand);
+  cmdIIO->id_ = 0;
   cmdIIO->board_ = board;
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
     auto spot = std::make_shared<Spot>();

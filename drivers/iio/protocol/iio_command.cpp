@@ -4,7 +4,11 @@
 #include <absl/strings/str_split.h>
 #include <absl/strings/strip.h>
 
+#include "iio_packet.h"
+
 IIOCommand::IIOCommand(std::string protocol, CommandType mode) : mode_(mode) {
+  request_ = std::make_shared<IIOPacket>();
+  response_ = std::make_shared<IIOPacket>();
   protocol_ = absl::AsciiStrToLower(std::move(protocol));
   if (protocol_ == "rainbowc02glibc") {
     type_ = IIOType::kIIORBC02;
@@ -45,6 +49,7 @@ bool IIOCommand::TryPushSpot(std::shared_ptr<Spot> spot, std::string arg1, std::
     default:
       break;
   }
+  spots_.push_back(spot);
   iioParams_.push_back({spot->id, std::move(arg1), std::move(arg2), std::move(arg3), std::move(arg4)});
 
   return true;
