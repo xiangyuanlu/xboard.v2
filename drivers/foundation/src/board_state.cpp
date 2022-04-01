@@ -1,11 +1,37 @@
 #include "board_state.h"
 
+#include <absl/strings/numbers.h>
+#include <absl/strings/str_split.h>
+
+#include <map>
 #include <vector>
 
 #include "spot_value_manager.h"
 
 BoardState::BoardState() {}
-BoardState::BoardState(const std::string& params) {}
+void BoardState::UpdateParam(const std::string& params) {
+  std::map<std::string, std::string> paramMap = absl::StrSplit(params, absl::ByAnyChar(",="), absl::SkipEmpty());
+
+  int ruleVal = 1;
+
+  if (absl::SimpleAtoi(paramMap["status_rule"], &ruleVal)) {
+    if (ruleVal == 1) {
+      rule_ = InterruptRule::IRTCommandError;
+    } else if (ruleVal == 2) {
+      rule_ = InterruptRule::IRTCommandFailed;
+    } else if (ruleVal == 3) {
+      rule_ = InterruptRule::IRTSpotError;
+    }
+  }
+
+  int num = 5;
+  if (absl::SimpleAtoi(paramMap["param"], &num)) {
+    CfgNum_ = num;
+    if (CfgNum_ > 20) {
+      CfgNum_ = 20;
+    }
+  }
+}
 XbrotherStatus BoardState::Value() { return xSts_; }
 
 void BoardState::StopCollet() {
@@ -16,7 +42,7 @@ void BoardState::StartCollect() { xSts_ = xStsPrev_; }
 
 void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
   if (xSts_ == XbrotherStatus::StopCollect) return;  //停止采集的状态下不对板卡状态做更新
-  if ((cmd.cmdSts_ & 0xff) == 0) {
+  if ((cmd.cmdSts_ & 0xff) == 0) {                   //采集数据正常
     switch (rule_) {
       case InterruptRule::IRTCommandError:
       case InterruptRule::IRTCommandFailed: {
@@ -52,7 +78,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
               SpotValue brdVal;
               brdVal.resource_id = resId;
               brdVal.timestamp = std::time(nullptr);
-              brdVal.value = "";
+              brdVal.value = "-";
               brdVal.status = xSts_;
               std::vector<SpotValue> spotVal;
               SpotValueManager::Instance().AddValue(brdVal, spotVal);
@@ -64,7 +90,17 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         if ((sts == CommandStatus::kStatusSendFail) || (sts == CommandStatus::kStatusNoResponse)) {
           errNum_++;
           if (errNum_ >= CfgNum_) {
+            auto prevSts = xSts_;
             xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
+            if (prevSts != xSts_) {
+              SpotValue brdVal;
+              brdVal.resource_id = resId;
+              brdVal.timestamp = std::time(nullptr);
+              brdVal.value = "-";
+              brdVal.status = xSts_;
+              std::vector<SpotValue> spotVal;
+              SpotValueManager::Instance().AddValue(brdVal, spotVal);
+            }
           }
         }
         break;
