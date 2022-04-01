@@ -6,7 +6,8 @@
 
 #include "iio_packet.h"
 
-IIOCommand::IIOCommand(std::string protocol, CommandType mode) : mode_(mode) {
+IIOCommand::IIOCommand(std::string protocol, CommandType mode) {
+  command_type_ = mode;
   request_ = std::make_shared<IIOPacket>();
   response_ = std::make_shared<IIOPacket>();
   protocol_ = absl::AsciiStrToLower(std::move(protocol));
@@ -33,8 +34,7 @@ IIOCommand::IIOCommand(std::string protocol, CommandType mode) : mode_(mode) {
   }
 }
 
-bool IIOCommand::TryPushSpot(std::shared_ptr<Spot> spot, std::string arg1, std::string arg2, std::string arg3,
-                             std::string arg4) {
+bool IIOCommand::TryPushSpot(std::shared_ptr<Spot> spot, std::string arg1, std::string arg2, std::string arg3, std::string arg4) {
   //根据不同的平台作下初始化
   switch (type_) {
     case IIOType::kIIORBC02:
