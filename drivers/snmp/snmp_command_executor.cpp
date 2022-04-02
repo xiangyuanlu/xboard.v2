@@ -254,7 +254,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
   bool done = false;
   for (;;) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按20ms
-    int sz = transfer.Recv(buffer, 2048, firstRcv == 0 ? -1 : 20);
+    int sz = transfer.Recv(buffer, 2048, firstRcv == 0 ? -1 : 500);
     firstRcv = false;
     if (sz <= 0) {
       break;
@@ -310,10 +310,10 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   command.DO(cmdSts);  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
 
   if ((cmdSts & 0xff) == 0) {
-    command.xSts_ = XbrotherStatus::Normal;
-  } else if (cmdSts & 0xff == CommandStatus::kStatusStop) {
+    //    command.xSts_ = XbrotherStatus::Normal;
+  } else if ((cmdSts & 0xff) == CommandStatus::kStatusStop) {
     command.xSts_ = XbrotherStatus::StopCollect;
-  } else if (cmdSts & 0x0100 == CommandStatus::kStatusLimitOut) {
+  } else if ((cmdSts & 0x0100) == CommandStatus::kStatusLimitOut) {
     command.xSts_ = XbrotherStatus::CommunicationError;
   }
   if (command.xSts_ != command.xStsPrev_) {
