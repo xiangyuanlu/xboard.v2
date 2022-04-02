@@ -114,26 +114,31 @@ int StrategyConditionC02::judgeValue(bool &res) {
         res = false;
       else
         res = newValue > float_value_;
+      break;
     case JUDGE_GREATER_THAN:
       if (fabs(newValue - float_value_) < 0.0001)
         res = true;
       else
         res = newValue >= float_value_;
+      break;
     case JUDGE_LESS:
       if (fabs(newValue - float_value_) < 0.0001)
         res = false;
       else
         res = newValue < float_value_;
+      break;
     case JUDGE_LESS_THAN:
       if (fabs(newValue - float_value_) < 0.0001)
         res = true;
       else
         res = newValue <= float_value_;
+      break;
     case JUDGE_NOT_EQUAL:
       if (fabs(newValue - float_value_) < 0.0001)
         res = false;
       else
         res = newValue != float_value_;
+      break;
     default:
       res = fabs(newValue - float_value_) < 0.0001;
   }
