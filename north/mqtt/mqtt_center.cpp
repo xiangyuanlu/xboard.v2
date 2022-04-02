@@ -105,7 +105,7 @@ int MqttCenter::DeleteOption(const XnorthOption& option) {
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client != nullptr) {
     if (m_clientMgr->DeClient(mqttOpt)) {
-      Info("DeleteOption success, guid:", option.DebugString());
+      Info("DeleteOption success, guid:{}", mqttOpt->sGuid);
       return 0;
     }
   } else {
