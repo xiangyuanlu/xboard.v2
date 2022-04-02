@@ -117,6 +117,10 @@ class MqttClient {
   std::string GetConnectStatus();
   //构建注册信息
   std::string StringForRegister(std::string& sLocalIp);
+  //打印
+  void PrintPubCount(const std::string& topic);
+  //清空持久化路径
+  void RemoveBreakCacheDir();
 
   public:
   //获取成员变量函数
@@ -191,6 +195,8 @@ class MqttClient {
   std::mutex m_muRespTopic;
   //其他锁
   std::mutex m_muOther;
+  //计数锁
+  std::mutex m_muPubCount;
   //测点缓存是否满足锁
   std::mutex m_muSpotvalueIsfull;
   //所有测点信息长度

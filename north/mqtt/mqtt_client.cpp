@@ -20,7 +20,7 @@ MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) 
   m_isRegister = false;
   m_isConnect = false;
   m_run = false;
-  m_breakCacheDir = "/media/mmcblk0p1/breakCache";
+  m_breakCacheDir = "/media/mmcblk0p1/breakCache/" + m_option->sGuid;
   m_mosq = nullptr;
   m_queueSpotValueIsFull = false;
   m_spotValueSize = 0;
@@ -46,7 +46,7 @@ bool MqttClient::Init() {
   mosquitto_disconnect_callback_set(m_mosq, &MqttClient::OnDisConnect);
   mosquitto_connect_callback_set(m_mosq, &MqttClient::OnConnect);
   // mosquitto_publish_callback_set(m_mosq, &MqttClient::OnPublish);
-  mosquitto_subscribe_callback_set(m_mosq, &MqttClient::OnSubscribe);
+  // mosquitto_subscribe_callback_set(m_mosq, &MqttClient::OnSubscribe);
   mosquitto_message_callback_set(m_mosq, &MqttClient::OnMessage);
 
   //启动
@@ -321,6 +321,15 @@ std::string MqttClient::StringForRegister(std::string& sLocalIp) {
   return sOut;
 }
 
+void MqttClient::PrintPubCount(const std::string& topic) {
+  m_muPubCount.lock();
+  m_pubCount++;
+  m_muPubCount.unlock();
+  if (m_pubCount % 1000 == 0) {
+    Info("==>PrintPubCount:{}, client:{}, topic:{}", m_pubCount, m_option->ToString(), topic);
+  }
+}
+
 void MqttClient::DoSubscribe() {
   Info("{} client guid:{}", __FUNCTION__, m_option->sGuid);
   //订阅下行设置数据
@@ -333,6 +342,12 @@ void MqttClient::DoSubscribe() {
   if (rc != MOSQ_ERR_SUCCESS) {
     Error("mosquitto_subscribe error, info:{}", mosquitto_strerror(rc));
   }
+}
+
+void MqttClient::RemoveBreakCacheDir() {
+  std::string sCmd = "rm -rf " + m_breakCacheDir;
+  int rtn = system(sCmd.c_str());
+  Info("{} sGuid:{} ,system rtn = {} : {} ", __FUNCTION__, m_option->sGuid.c_str(), rtn, sCmd.c_str());
 }
 
 void MqttClient::DoRegister() {
@@ -568,7 +583,7 @@ void MqttClient::ProccessSpotValue() {
     auto dataDuration = std::chrono::duration_cast<std::chrono::seconds>(curTime - m_lastSpotValueProcTime);
     if (m_spotValueSize * 2 < MQTT_MAX_VALUE_LIST_SIZE) {
       int iCount = 0;
-      if (IsConnect() && m_option->needBreakCache) {
+      if (!IsConnect() && m_option->needBreakCache) {
         iCount = 60;  //未达到大小,1分钟存一次文件
       } else {
         iCount = 2;
@@ -591,18 +606,12 @@ void MqttClient::ProccessSpotValue() {
       }
     }
 
-    if (IsConnect() && IsReg()) {
-      bool bRet = false;
-      bRet = PushToServer(sPayload, m_topicPubSpotValue, 1, 0);
-      if (!bRet) {
-        //发送失败，判断为离线
-        if (m_option->needBreakCache) {
-          WriteBreakCache(sPayload.c_str(), sPayload.size());
-        }
-        return;
+    bool bRet = PushToServer(sPayload, m_topicPubSpotValue, 1, 0);
+    if (!bRet) {
+      //发送失败，判断为离线
+      if (m_option->needBreakCache) {
+        WriteBreakCache(sPayload.c_str(), sPayload.size());
       }
-    } else if (m_option->needBreakCache) {
-      WriteBreakCache(sPayload.c_str(), sPayload.size());
     }
   }
 }
@@ -665,7 +674,7 @@ void MqttClient::AdjustCacheSize() {
 }
 
 void MqttClient::WriteBreakCache(const char* data, int len) {
-  Info("{}, guid:{}, len={}", __FUNCTION__, m_option->sGuid, len);
+  // Info("{}, guid:{}, len={}", __FUNCTION__, m_option->sGuid, len);
 
   if (!CanAccess(m_breakCacheDir)) {
     mkdir(m_breakCacheDir);
@@ -674,11 +683,11 @@ void MqttClient::WriteBreakCache(const char* data, int len) {
   uint32_t date_code = static_cast<int32_t>(NorthUtil::GetSystemTimeCount() / 3600);
   std::string filename = m_breakCacheDir + "/value_" + to_string(date_code);
   OSFile file;
-  int dataLen = len + sizeof(int);
+  int dataLen = len + sizeof(uint32_t);
   char* tempBuff = new char[dataLen + 1];
   memset(tempBuff, 0, dataLen + 1);
-  memcpy(tempBuff, &len, sizeof(int));
-  memcpy(tempBuff + sizeof(int), data, len);
+  memcpy(tempBuff, &len, sizeof(uint32_t));
+  memcpy(tempBuff + sizeof(uint32_t), data, len);
   if (!CanAccess(filename)) {
     file.OpenNew(filename.c_str());
   } else {
@@ -697,39 +706,32 @@ void MqttClient::ReadBreakCache() {
     return;
   }
 
-  std::this_thread::sleep_for(std::chrono::milliseconds(5000));  //优先等测点重传
-
-  while (!m_queueSpotValue.empty()) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));  //优先等测点重传
-    continue;
-  }
-
   char* tempBuff = nullptr;
   vector<string> sub_dirs;
   ScanDir(m_breakCacheDir.c_str(), sub_dirs);
   for (string& value_dir : sub_dirs) {
-    if (m_run == false || IsConnect() == false) {
-      Error("ReadBreakCache disconnect or !m_bRun, guid:{}", m_option->sGuid);
+    if (m_run == false || IsConnect() == false || IsReg() == false) {
+      Error("ReadBreakCache disconnect or not run or undo register, guid:{}", m_option->sGuid);
       break;
     }
     if (value_dir.find("value_") == string::npos) {
-      Error("ReadBreakCache value_dir:{} error, guid:{}", value_dir.c_str(), m_option->sGuid);
+      Error("ReadBreakCache value_dir:{} error, guid:{}", value_dir, m_option->sGuid);
       continue;
     }
 
     MemMapFile file;
     if (!file.Open(value_dir.c_str(), false)) {
-      Error("ReadBreakCache file open error, value_dir:{}, guid:{}", value_dir.c_str(), m_option->sGuid);
+      Error("ReadBreakCache file open error, value_dir:{}, guid:{}", value_dir, m_option->sGuid);
       continue;
     }
     int file_size = file.FileSize();
-    if (file_size <= sizeof(int)) {
+    if (file_size <= sizeof(uint32_t)) {
       Error("ReadBreakCache file file_size error, file_size:{}, guid:{}", file_size, m_option->sGuid);
       continue;
     }
     uint8_t* pFileBase = file.GetBaseAddr();
     if (pFileBase == nullptr) {
-      Error("ReadBreakCache file GetBaseAddr error,value_dir:{}, guid:{}", value_dir.c_str(), m_option->sGuid);
+      Error("ReadBreakCache file GetBaseAddr error,value_dir:{}, guid:{}", value_dir, m_option->sGuid);
       continue;
     }
     int file_offset = 0;
@@ -738,22 +740,22 @@ void MqttClient::ReadBreakCache() {
     int ErrorCount = 0;
     while (true) {
       if (m_run == false || IsConnect() == false) {
-        Error("ReadBreakCache disconnect or !m_bRun");
+        Error("ReadBreakCache disconnect or !m_bRun, guid:{}", m_option->sGuid);
         if (tempBuff) delete[] tempBuff;
         file.Close();
         return;
       }
       if (file_offset >= file_size) {
-        Errorf("ReadBreakCache value_dir read end. {}  file_offset:{}  file_size={}", value_dir.c_str(), file_offset, file_size);
+        Info("ReadBreakCache value_dir:{} read end, file_offset:{}, file_size:{}, guid:{}", value_dir, file_offset, file_size, m_option->sGuid);
         break;
       }
       int dataSize;
-      Info("{} size int：{} datesize: {} file_offset: {}", __FUNCTION__, sizeof(int), dataSize, file_offset);
-      memcpy((void*)&dataSize, pFileBase + file_offset, sizeof(int));
-      Info("{} datesize: {}", __FUNCTION__, dataSize);
-      file_offset += sizeof(int);
+      // Info("{} size int：{} datesize: {}, file_offset: {}, guid:{}", __FUNCTION__, sizeof(uint32_t), dataSize, file_offset, m_option->sGuid);
+      memcpy((void*)&dataSize, pFileBase + file_offset, sizeof(uint32_t));
+      Info("{} datesize: {}, guid:{}", __FUNCTION__, dataSize, m_option->sGuid);
+      file_offset += sizeof(uint32_t);
       if (dataSize <= 0 || dataSize > 1048576) {
-        Error("ReadBreakCache value_dir read Error. {}  dataSize:{}  file_size={}", value_dir.c_str(), dataSize, file_size);
+        Error("ReadBreakCache value_dir:{} read error, dataSize:{},file_size:{}, guid:{}", value_dir, dataSize, file_size, m_option->sGuid);
         break;
       }
       if (buffLen < dataSize) {
@@ -766,7 +768,7 @@ void MqttClient::ReadBreakCache() {
           tempBuff = new char[dataSize];
           buffLen = dataSize;
         } catch (...) {
-          Error("SearchRecData buf_decompress new fail");
+          Error("SearchRecData buf_decompress new fail,guid:{}", m_option->sGuid);
           break;
         }
       }
@@ -779,7 +781,7 @@ void MqttClient::ReadBreakCache() {
       }
 
       if (ErrorCount > 5) {
-        Error("ReadBreakCache error Count > 5 break Thread.");
+        Error("ReadBreakCache error Count > 5 break Thread, guid:{}", m_option->sGuid);
         if (tempBuff) delete[] tempBuff;
         file.Close();
         return;
@@ -804,24 +806,24 @@ void MqttClient::CleanBreakCache() {
 }
 
 bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos, const uint& retained) {
-  m_pubCount++;
-  if (m_pubCount % 1000 == 0) {
-    Info("==>PushToServer, client:{}, topic:{}", m_option->ToString(), topic);
-  }
-
-  if (IsConnect()) {
-    if (IsReg()) {
-      int rc = mosquitto_publish(m_mosq, NULL, topic.c_str(), payloadLen, payloadData, 0, false);
-      if (rc == MOSQ_ERR_SUCCESS) {
-        return true;
+  PrintPubCount(topic);
+  if (m_run) {
+    if (IsConnect()) {
+      if (IsReg()) {
+        int rc = mosquitto_publish(m_mosq, NULL, topic.c_str(), payloadLen, payloadData, 0, false);
+        if (rc == MOSQ_ERR_SUCCESS) {
+          return true;
+        } else {
+          Error("PushToServer guid:{}, mosquitto_publish error, info:{}", m_option->sGuid, mosquitto_strerror(rc));
+        }
       } else {
-        Error("guid:{}, mosquitto_publish error, info:{}", m_option->sGuid, mosquitto_strerror(rc));
+        Error("PushToServer guid:{}, undo register Error", m_option->sGuid);
       }
     } else {
-      Error("guid:{}, undo register Error", m_option->sGuid);
+      Error("PushToServer guid:{}, connect Error, ", m_option->sGuid);
     }
   } else {
-    Error("guid:{}, connect Error, ", m_option->sGuid);
+    Error("PushToServer guid:{}, this client is not running ", m_option->sGuid);
   }
   return false;
 }

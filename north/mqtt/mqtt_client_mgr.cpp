@@ -24,6 +24,7 @@ bool MqttClientMgr::DeClient(std::shared_ptr<TNorthOption> option) {
   std::lock_guard<std::mutex> lock(m_mutex);
   auto iter = m_mapAddr2client.find(option->sGuid);
   if (iter->second != nullptr) {
+    iter->second->RemoveBreakCacheDir();
     m_mapAddr2client.erase(option->sGuid);
     return true;
   } else {
@@ -51,6 +52,12 @@ std::shared_ptr<MqttClient> MqttClientMgr::GetClient(const std::string& guid) {
 }
 
 std::unordered_map<std::string, std::shared_ptr<MqttClient>>& MqttClientMgr::GetAllClient() { return m_mapAddr2client; }
+
+void MqttClientMgr::ClearClient() {
+  Info("ClearClient");
+  std::lock_guard<std::mutex> lock(m_mutex);
+  m_mapAddr2client.clear();
+}
 
 }  // namespace xboard
 }  // namespace xbrother

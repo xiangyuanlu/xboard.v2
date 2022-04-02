@@ -29,9 +29,7 @@ int MqttCenter::InitNorth(INorthPlatform* pl) {
 int MqttCenter::FreeNorth() {
   Info("{} begin", __FUNCTION__);
   StopThreads();
-  for (auto client : m_clientMgr->GetAllClient()) {
-    client.second->Stop();
-  }
+  m_clientMgr->ClearClient();
   return 0;
 }
 

@@ -35,6 +35,8 @@ class MqttClientMgr {
   std::shared_ptr<MqttClient> GetClient(const std::string& guid);
   //获取全部连接
   std::unordered_map<std::string, std::shared_ptr<MqttClient>>& GetAllClient();
+  //清空连接
+  void ClearClient();
 };
 
 }  // namespace xboard
