@@ -104,37 +104,44 @@ int CollectApp::Init(IAppContext* context) {
 int CollectApp::Start() {
   int ret = 0;
   if (!isStarted) {
-    //从CMDB获取所有设备
-    std::shared_ptr<resource::IBoardItems> bis;
-    if (SUCCESS_X != (ret = resource::ResourceHelper::getHelper().getResource()->GetAllBoards(bis))) {
-      Error("cmdb ResourceHelper GetAllBoards failed:{}", getErrMsg(ret));
-      return ret;
-    }
-
-    //转成设备列表
-    std::vector<std::shared_ptr<resource::IBoardItem>> boards;
-    bis->GetBoardItems(boards);
-    Info("cmdb ResourceHelper GetAllBoards return {} boards", boards.size());
-
-    //启动采集代理，加载设备准备采集
-    for (auto& board : boards) {
-      ret = addBoard(board);
-      if (ret == SUCCESS_X) {
-        Info("addBoard board:{} success", board->GetResourceID());
-      } else {
-        Error("addBoard board:{} failed", board->GetResourceID());
-        return ret;
-      }
-    }
-
+     bool getAllBoards = false;
     //队列变更设备函数
-    auto updateFailRetryFunc = [&] {
+    auto updateBoardFunc = [&] {
       bool flag = false;
       std::string resID;
       int ret = 0;
 
       Info("thread started succes for update board");
       while (collect_main_thread_status_) {
+        if (!getAllBoards) {
+          //从CMDB获取所有设备
+          std::shared_ptr<resource::IBoardItems> bis;
+          if (SUCCESS_X != (ret = resource::ResourceHelper::getHelper().getResource()->GetAllBoards(bis))) {
+            Error("cmdb ResourceHelper GetAllBoards failed:{}", getErrMsg(ret));
+#ifdef LIBGO
+              co_sleep(5000);
+#else
+            std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+#endif
+            continue;
+          }
+          getAllBoards = true;
+          //转成设备列表
+          std::vector<std::shared_ptr<resource::IBoardItem>> boards;
+          bis->GetBoardItems(boards);
+          Info("cmdb ResourceHelper GetAllBoards return {} boards", boards.size());
+          //启动采集代理，加载设备准备采集
+          for (auto& board : boards) {
+            ret = addBoard(board);
+            if (ret == SUCCESS_X) {
+              Info("addBoard board:{} success", board->GetResourceID());
+            } else {
+              Error("addBoard board:{} failed", board->GetResourceID());
+//              return ret;
+            }
+          }
+        }
+
         //从队列拿设备ID
 #ifdef LIBGO
         flag = updateFailQueue_->TryPop(resID);
@@ -196,13 +203,13 @@ int CollectApp::Start() {
     collect_main_thread_status_ = true;
 #ifdef LIBGO
     //启动失败队列重试协程
-    go updateFailRetryFunc;
+    go updateBoardFunc;
 
     //以独立的线程运行，并启动协程调度
     std::thread tm([&] { co_sched.Start(cfg_->agent_manager.coroutine.minThreadNumber, cfg_->agent_manager.coroutine.maxThreadNumber); });
 #else
     //启动失败队列重试线程
-    std::thread tm(updateFailRetryFunc);
+    std::thread tm(updateBoardFunc);
 #endif
     Info("collect app started success");
     collect_main_thread_.swap(tm);

@@ -22,8 +22,10 @@ namespace xbrother {
 				int DeleteOption(const std::string &id);
 
 			private:
-				sqlite3 * db_;      //Sqlite数据库
-  sqlite3_stmt *stmt_get_opt_;
+			sqlite3 * db_;      //Sqlite数据库
+      sqlite3_stmt *stmt_get_;
+      sqlite3_stmt *stmt_update_;
+      sqlite3_stmt *stmt_del_;
 		};
 
 	} // namespace xboard
