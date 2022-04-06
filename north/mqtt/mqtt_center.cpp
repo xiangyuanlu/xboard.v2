@@ -90,7 +90,6 @@ int MqttCenter::UpdateOption(const XnorthOption& option) {
     auto northOption = client->GetOption();
     if (northOption->sIp != mqttOpt->sIp || northOption->port != mqttOpt->port || northOption->sGuid != mqttOpt->sGuid) {
       DeleteOption(option);
-      std::this_thread::sleep_for(std::chrono::milliseconds(2000));  //等连接注册
       return AddOption(option);
     }
     client->SetOption(mqttOpt);
