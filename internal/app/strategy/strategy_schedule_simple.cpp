@@ -194,8 +194,10 @@ int StrategyScheduleSimple::runStrategy(const std::string &name, int hms, bool o
   it = name2Desc_.find(name);
   if (it != name2Desc_.end()) {
     it->second.set_run_timestamp(time(nullptr));
-    it->second.set_run_status(ret);
+    //    it->second.set_run_status(ret);
     it->second.set_error_msg(getErrMsg(ret));
+    //即使执行失败，但运行状态，应该是正常。
+    it->second.set_run_status(SUCCESS_X);
   }
   name2DescLock_.unlock();
 
