@@ -321,9 +321,9 @@ namespace xbrother {
 			if (response.name().empty()) {//新增策略
 				snprintf(sql, sizeof(sql),
 						"INSERT INTO strategy " \
-						"(name,create_timestamp,content) " \
-						"VALUES ('%s',%lu,'%s')",
-						content->name().c_str(), time(nullptr), data.c_str());
+						"(name,create_timestamp,enable,content) " \
+						"VALUES ('%s',%lu,'%d','%s')",
+						content->name().c_str(), time(nullptr),true, data.c_str());
 			} else {//更新策略
 				snprintf(sql, sizeof(sql),
 						"UPDATE strategy " \
