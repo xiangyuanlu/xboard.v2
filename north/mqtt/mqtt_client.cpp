@@ -97,7 +97,6 @@ bool MqttClient::Connect() {
 bool MqttClient::ReConnect() {
   SetConnect(false);
   SetReg(false, "");
-  //得到密码
   m_localIp = NorthUtil::getLocalIpBySocket(m_option->sIp, m_option->port);
   if (m_localIp == "") {
     m_localIp = NorthUtil::getLocalIp();
@@ -248,6 +247,7 @@ void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
   } else if (reason_code == 4) {
     //重连失败，可能KE重启，需要重新发起注册
     if (mqtt->IsReg()) {
+      Info("OnConnect KE restart, do connect, guid:{}, ip:{}", mqtt->GetOption()->sGuid, mqtt->GetOption()->sIp);
       mqtt->SetReg(false, "");
       mqtt->Connect();  //后续开启不断重连
     }
