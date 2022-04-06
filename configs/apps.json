@@ -17,7 +17,7 @@
 			"plugin": "libtsdb_app.so",
 			"version": "@TSDBVER@",
 			"updated_at": @TIMESTAMP@,
-			"enable": true,
+			"enable": false,
 			"path": "local",
 			"deps": "process",
 			"conf": "@RUNPATH@/config/tsdb.json"
