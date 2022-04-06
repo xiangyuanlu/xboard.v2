@@ -1535,7 +1535,7 @@ void ApiApp::GetHistoryData(const handy::HttpConnPtr &conn) {
   //成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
-  sendOK(conn, json);
+  sendOK4(conn, json);
 }
 
 void ApiApp::GetTsdbConfig(const handy::HttpConnPtr &conn) {
