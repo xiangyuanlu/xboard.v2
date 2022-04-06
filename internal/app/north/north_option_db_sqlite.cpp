@@ -15,10 +15,14 @@ using google::protobuf::util::Status;
 namespace xbrother {
 namespace xboard {
 
-NorthOptionDBSqlite::NorthOptionDBSqlite() : db_(NULL), stmt_get_opt_(NULL) {}
+NorthOptionDBSqlite::NorthOptionDBSqlite()
+    : db_(NULL), stmt_get_(NULL), stmt_update_(NULL), stmt_del_(NULL) {}
 
 NorthOptionDBSqlite::~NorthOptionDBSqlite() {
   //关闭数据库
+  if (stmt_get_) sqlite3_finalize(stmt_get_);
+  if (stmt_update_) sqlite3_finalize(stmt_update_);
+  if (stmt_del_) sqlite3_finalize(stmt_del_);
   if (db_) sqlite3_close(db_);
 }
 
@@ -62,26 +66,23 @@ int NorthOptionDBSqlite::GetAllOption(
     std::unordered_map<std::string, XnorthOption> &options) {
   //构造全量查询语句
   int rc = 0;
-  if (stmt_get_opt_ == NULL) {
-    char sql[256] = {0};
-    snprintf(sql, sizeof(sql),
-             "SELECT id,option "
-             "FROM north");
-    rc = sqlite3_prepare_v2(db_, sql, -1, &stmt_get_opt_, NULL);
+  if (stmt_get_ == NULL) {
+    std::string sql = "SELECT id,option FROM north";
+    rc = sqlite3_prepare_v2(db_, sql.c_str(), sql.size(), &stmt_get_, NULL);
     if (rc != SQLITE_OK) {
-      if (stmt_get_opt_ != NULL) {
-        sqlite3_finalize(stmt_get_opt_);
-        stmt_get_opt_ = NULL;
+      if (stmt_get_ != NULL) {
+        sqlite3_finalize(stmt_get_);
+        stmt_get_ = NULL;
       }
-      Error("sqlite3_prepare_v2 sql:{} failed.", sql);
+      Error("sqlite3_prepare_v2 sql:{} failed.", sql.c_str());
       return SQLITE_EXEC_ERROR;
     }
   }
 
   //全量查询
-  while (sqlite3_step(stmt_get_opt_) == SQLITE_ROW) {
-    char *id = (char *)sqlite3_column_text(stmt_get_opt_, 0);
-    char *payload = (char *)sqlite3_column_text(stmt_get_opt_, 1);
+  while (sqlite3_step(stmt_get_) == SQLITE_ROW) {
+    char *id = (char *)sqlite3_column_text(stmt_get_, 0);
+    char *payload = (char *)sqlite3_column_text(stmt_get_, 1);
     //北向代理选项反序列化
     XnorthOption option;
     Status status =
@@ -92,7 +93,7 @@ int NorthOptionDBSqlite::GetAllOption(
       Error("JsonStringToMessage failed:{}", status.ToString());
     }
   }
-  sqlite3_reset(stmt_get_opt_);
+  sqlite3_reset(stmt_get_);
   return SUCCESS_X;
 }
 
@@ -106,52 +107,92 @@ int NorthOptionDBSqlite::UpdateOption(const std::string &id,
     return PROTOBUF_SERIAL_ERROR;
   }
 
-  //构造代理选项更新语句
-  std::string sql = "REPLACE INTO north (id,option) VALUES ('" + id + "','" +
-                    optionData + "')";
+  int rc = 0;
+  if (stmt_update_ == NULL) {
+    std::string sql = "REPLACE INTO north (id,option) VALUES (?,?);";
+    rc = sqlite3_prepare_v2(db_, sql.c_str(), sql.size(), &stmt_update_, NULL);
+    if (rc != SQLITE_OK) {
+      Error("sqlite3_prepare_v2 sql:{} failed", sql.c_str());
+      if (stmt_update_ != NULL) {
+        sqlite3_finalize(stmt_update_);
+      }
+      stmt_update_ = NULL;
+      return SQLITE_EXEC_ERROR;
+    }
+  }
+  sqlite3_reset(stmt_update_);
 
-  //存储代理选项，选项id为key，选项序列化结果为value
-  sqlite3_stmt *stmt;
-  int rc = sqlite3_prepare_v2(db_, sql.c_str(), sql.size(), &stmt, NULL);
-  if (rc != SQLITE_OK) {
-    Error("sqlite3_prepare_v2 sql:{} failed", sql);
-    sqlite3_finalize(stmt);
+  if (sqlite3_bind_text(stmt_update_, 1, id.c_str(), id.size(), NULL) !=
+      SQLITE_OK) {
+    Error("sqlite3_bind_text id:{} failed", id.c_str());
+    if (stmt_update_ != NULL) {
+      sqlite3_finalize(stmt_update_);
+    }
+    stmt_update_ = NULL;
     return SQLITE_EXEC_ERROR;
   }
-  rc = sqlite3_step(stmt);
+
+  if (sqlite3_bind_text(stmt_update_, 2, optionData.c_str(), optionData.size(),
+                        NULL) != SQLITE_OK) {
+    Error("sqlite3_bind_text optionData:{} failed", optionData.c_str());
+    if (stmt_update_ != NULL) {
+      sqlite3_finalize(stmt_update_);
+    }
+    stmt_update_ = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+
+  rc = sqlite3_step(stmt_update_);
   if (rc != SQLITE_DONE) {
-    Error("sqlite3_step sql:{} failed", sql);
-    sqlite3_finalize(stmt);
+    Error("sqlite3_step failed, id:{} option:{} rc:{}", id.c_str(),
+          optionData.c_str(), rc);
+    if (stmt_update_ != NULL) {
+      sqlite3_finalize(stmt_update_);
+    }
+    stmt_update_ = NULL;
     return SQLITE_EXEC_ERROR;
   }
-  sqlite3_finalize(stmt);
-  Info("Update option:{} success", optionData);
+  Info("Update id:{} option:{} success", id.c_str(), optionData);
   return SUCCESS_X;
 }
 
 int NorthOptionDBSqlite::DeleteOption(const std::string &id) {
   //构造代理选项删除语句
-  char sql[1024] = {0};
-  snprintf(sql, sizeof(sql),
-           "DELETE FROM north "
-           "WHERE id='%s'",
-           id.c_str());
+  int rc = 0;
+  if (stmt_del_ == NULL) {
+    std::string sql = "DELETE FROM north WHERE id=?";
+    rc = sqlite3_prepare_v2(db_, sql.c_str(), sql.size(), &stmt_del_, NULL);
+    if (rc != SQLITE_OK) {
+      Error("sqlite3_prepare_v2 sql:{} failed", sql.c_str());
+      if (stmt_del_ != NULL) {
+        sqlite3_finalize(stmt_del_);
+      }
+      stmt_del_ = NULL;
+      return SQLITE_EXEC_ERROR;
+    }
+  }
 
+  sqlite3_reset(stmt_del_);
+  if (sqlite3_bind_text(stmt_del_, 1, id.c_str(), id.size(), NULL) !=
+      SQLITE_OK) {
+    Error("sqlite3_bind_text id:{} failed", id.c_str());
+    if (stmt_del_ != NULL) {
+      sqlite3_finalize(stmt_del_);
+    }
+    stmt_del_ = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
   //删除代理选项
-  sqlite3_stmt *stmt;
-  int rc = sqlite3_prepare_v2(db_, sql, -1, &stmt, NULL);
-  if (rc != SQLITE_OK) {
-    Error("sqlite3_prepare_v2 sql:{} failed", sql);
-    sqlite3_finalize(stmt);
-    return SQLITE_EXEC_ERROR;
-  }
-  rc = sqlite3_step(stmt);
+
+  rc = sqlite3_step(stmt_del_);
   if (rc != SQLITE_DONE) {
-    Error("sqlite3_step sql:{} failed", sql);
-    sqlite3_finalize(stmt);
+    Error("sqlite3_step optionID:{} failed", id.c_str());
+    if (stmt_del_ != NULL) {
+      sqlite3_finalize(stmt_del_);
+    }
+    stmt_del_ = NULL;
     return SQLITE_EXEC_ERROR;
   }
-  sqlite3_finalize(stmt);
 
   Info("Delete optionID:{} success", id);
   return SUCCESS_X;

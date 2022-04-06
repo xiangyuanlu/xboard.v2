@@ -42,7 +42,7 @@ class process {
   bool processKill();
   std::string state() { return state_; }
   std::string getProcessName() { return processName_; }
-  void setRun() { state_ = "RUNING"; }
+  void setRun() { runTime_ = std::chrono::steady_clock::now(); state_ = "RUNING"; }
   void setStoped() { state_ = "STOPED"; }
   void setStoping() { state_ = "STOPING"; }
   void setCmdLine(std::string cmdline) { cmdline_ = cmdline; }
@@ -54,6 +54,7 @@ class process {
   std::string state_;
   std::string processName_;
   std::string cmdline_;
+  std::chrono::time_point<std::chrono::steady_clock> runTime_;
 };
 
 struct configItem {

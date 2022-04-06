@@ -222,15 +222,13 @@ string processes::restart(const std::string &param) {
 string process::times() {
   struct rusage usage;
   if (state_ == "RUNING") {
-    int state;
-    if (wait3(&state, WNOHANG, &usage) != 0) {
-      SPDLOG_ERROR("wait proName:{0} fail message:{1}", processName_.c_str(),
-                   strerror(errno));
-      return "";
-    }
-    stringstream buf;
-    buf << " usertime:" << usage.ru_utime.tv_sec;
-    return buf.str();
+    auto curTime =  std::chrono::steady_clock::now();
+    auto dataDuration = std::chrono::duration_cast<std::chrono::seconds>(curTime - runTime_).count();
+    int h = dataDuration/3600;
+    int m = (dataDuration/60) % 60;
+    int s = dataDuration%60;
+    string tStr = to_string(h) + ":" + to_string(m) + ":" + to_string(s);
+    return tStr;
   }
   return "";
 }
