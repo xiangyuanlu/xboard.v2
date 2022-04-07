@@ -104,13 +104,12 @@ int CollectApp::Init(IAppContext* context) {
 int CollectApp::Start() {
   int ret = 0;
   if (!isStarted) {
-     bool getAllBoards = false;
     //队列变更设备函数
     auto updateBoardFunc = [&] {
       bool flag = false;
       std::string resID;
       int ret = 0;
-
+      bool getAllBoards = false;
       Info("thread started succes for update board");
       while (collect_main_thread_status_) {
         if (!getAllBoards) {
@@ -119,7 +118,7 @@ int CollectApp::Start() {
           if (SUCCESS_X != (ret = resource::ResourceHelper::getHelper().getResource()->GetAllBoards(bis))) {
             Error("cmdb ResourceHelper GetAllBoards failed:{}", getErrMsg(ret));
 #ifdef LIBGO
-              co_sleep(5000);
+            co_sleep(5000);
 #else
             std::this_thread::sleep_for(std::chrono::milliseconds(5000));
 #endif
@@ -137,7 +136,7 @@ int CollectApp::Start() {
               Info("addBoard board:{} success", board->GetResourceID());
             } else {
               Error("addBoard board:{} failed", board->GetResourceID());
-//              return ret;
+              //              return ret;
             }
           }
         }
@@ -163,11 +162,11 @@ int CollectApp::Start() {
 #else
         updateFailQueueLock_.lock();
         if (updateFailQueue_->empty()) {
-           updateFailQueueLock_.unlock();
-           int sec = cfg_->agent_manager.failQueue.sleepInterval;
-           if (sec == 0) sec = 1000;
-           std::this_thread::sleep_for(std::chrono::milliseconds(sec));
-	   continue;
+          updateFailQueueLock_.unlock();
+          int sec = cfg_->agent_manager.failQueue.sleepInterval;
+          if (sec == 0) sec = 1000;
+          std::this_thread::sleep_for(std::chrono::milliseconds(sec));
+          continue;
         }
         auto task = updateFailQueue_->front();
         updateFailQueue_->pop_front();
@@ -308,7 +307,7 @@ int CollectApp::GetValue(const ResourceID* request, GetValueResp* response) {
   std::vector<std::string> ids{resID};
   std::vector<SpotValue> values;
   int ret = agent->GetValue(ids, values);
-//  int ret = getSpotValue(ids, values);
+  //  int ret = getSpotValue(ids, values);
   if (ret != SUCCESS_X) {
     Error("{} agent GetValue resID:{} failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
     return ret;
@@ -796,20 +795,19 @@ int CollectApp::PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg
 }
 
 int CollectApp::PostUpdateTemplate(const TemplateIDs* request, Empty* response) {
-
 #ifdef LIBGO
-    std::lock_guard<co_mutex> lock(nameToAgentLock_);
+  std::lock_guard<co_mutex> lock(nameToAgentLock_);
 #else
-    std::lock_guard<std::mutex> lock(nameToAgentLock_);
+  std::lock_guard<std::mutex> lock(nameToAgentLock_);
 #endif
-    for (auto &iter : agentToName_) {
-        int size = request->device_type_size();
-        for (int i = 0; i < size; ++i) {
-            std::string dType = request->device_type(i);
-            iter->first->UpdateTemplate(dType);
-        }
+  for (auto& iter : agentToName_) {
+    int size = request->device_type_size();
+    for (int i = 0; i < size; ++i) {
+      std::string dType = request->device_type(i);
+      iter.first->UpdateTemplate(dType);
     }
-    return SUCCESS_X;
+  }
+  return SUCCESS_X;
 }
 
 int CollectApp::GetConfigUI(const Empty* request, CommonMsg* response) {
@@ -865,42 +863,42 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
 
   //循环svs对比，过滤无变化的测点值
   if (cfg_->publish.pushInterval > 0) {
-  std::vector<SpotValue> svsNew;
-  for (auto &sv : svs) {
+    std::vector<SpotValue> svsNew;
+    for (auto& sv : svs) {
       if (checkSpotValueIsSend(sv)) {
-          svsNew.push_back(sv);
+        svsNew.push_back(sv);
       }
-  }
+    }
 
 #ifdef PUSHDIRECT
-  //开启数据直推，无需序列化，直接调用下游的接口
-  ret = processApp_->Publish(cfg_->publish.valueTopic, bv, svsNew);
-  if (ret != SUCCESS_X) {
-    Error("PublishValue failed:{}", getErrMsg(ret));
-  }
-#else
-  //构造请求参数
-  PushValueReq request;
-  SpotValue_Agent2Proto(bv, request.mutable_board());
-  for (auto& value : svsNew) {
-    SpotValue_Agent2Proto(value, request.add_spots());
-  }
-
-  //调用接口
-  Empty response;
-  ret = PushValue(&request, &response);
-  if (ret != SUCCESS_X) {
-    Error("PushValue failed:{}", getErrMsg(ret));
+    //开启数据直推，无需序列化，直接调用下游的接口
+    ret = processApp_->Publish(cfg_->publish.valueTopic, bv, svsNew);
+    if (ret != SUCCESS_X) {
+      Error("PublishValue failed:{}", getErrMsg(ret));
     }
-    #endif
+#else
+    //构造请求参数
+    PushValueReq request;
+    SpotValue_Agent2Proto(bv, request.mutable_board());
+    for (auto& value : svsNew) {
+      SpotValue_Agent2Proto(value, request.add_spots());
+    }
+
+    //调用接口
+    Empty response;
+    ret = PushValue(&request, &response);
+    if (ret != SUCCESS_X) {
+      Error("PushValue failed:{}", getErrMsg(ret));
+    }
+#endif
   } else {
-    #ifdef PUSHDIRECT
+#ifdef PUSHDIRECT
     //开启数据直推，无需序列化，直接调用下游的接口
     ret = processApp_->Publish(cfg_->publish.valueTopic, bv, svs);
     if (ret != SUCCESS_X) {
       Error("PublishValue failed:{}", getErrMsg(ret));
     }
-    #else
+#else
     //构造请求参数
     PushValueReq request;
     SpotValue_Agent2Proto(bv, request.mutable_board());
@@ -914,7 +912,7 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
     if (ret != SUCCESS_X) {
       Error("PushValue failed:{}", getErrMsg(ret));
     }
-    #endif
+#endif
   }
 
   return ret;
@@ -1280,42 +1278,41 @@ int CollectApp::addUpdateFailToTask(std::string resId) {
 }
 
 bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
-    auto it = snapshotSpotValues_.find(sv.resource_id);
-    if (it == snapshotSpotValues_.end()) {
-        snapshotSpotValues_[sv.resource_id] = std::make_shared<SpotValue>(sv);
-        return true;
-    }
+  auto it = snapshotSpotValues_.find(sv.resource_id);
+  if (it == snapshotSpotValues_.end()) {
+    snapshotSpotValues_[sv.resource_id] = std::make_shared<SpotValue>(sv);
+    return true;
+  }
 
-    auto svPtr = it->second;
-    if (sv.timestamp - svPtr->timestamp > cfg_->publish.pushInterval || sv.status != svPtr->status
-    || sv.value.compare(svPtr->value) != 0) {
-        svPtr->value = sv.value;
-        svPtr->status = sv.status;
-        svPtr->timestamp = sv.timestamp;
-        return true;
-    }
-    return false;
+  auto svPtr = it->second;
+  if (sv.timestamp - svPtr->timestamp > cfg_->publish.pushInterval || sv.status != svPtr->status || sv.value.compare(svPtr->value) != 0) {
+    svPtr->value = sv.value;
+    svPtr->status = sv.status;
+    svPtr->timestamp = sv.timestamp;
+    return true;
+  }
+  return false;
 }
 
 int CollectApp::delBoardSpotValues(std::string resourceID) {
-    auto it = snapshotSpotValues_.begin();
-    while (it != snapshotSpotValues_.end()) {
-        if (it->first.compare(0, resourceID.size(), resourceID) == 0) {
-            it = snapshotSpotValues_.erase(it);
-        } else {
-            it++;
-        }
+  auto it = snapshotSpotValues_.begin();
+  while (it != snapshotSpotValues_.end()) {
+    if (it->first.compare(0, resourceID.size(), resourceID) == 0) {
+      it = snapshotSpotValues_.erase(it);
+    } else {
+      it++;
     }
-    return SUCCESS_X;
+  }
+  return SUCCESS_X;
 }
 
-int CollectApp::getSpotValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
-    for (auto &id : ids) {
-        if (snapshotSpotValues_.count(id) != 0) {
-            values.push_back(*(snapshotSpotValues_.at(id)));
-        }
+int CollectApp::getSpotValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values) {
+  for (auto& id : ids) {
+    if (snapshotSpotValues_.count(id) != 0) {
+      values.push_back(*(snapshotSpotValues_.at(id)));
     }
-    return SUCCESS_X;
+  }
+  return SUCCESS_X;
 }
 
 IApp* CreateApp() { return CollectApp::GetInstance(); }
