@@ -45,13 +45,13 @@
         </dialog>
         <dialog id="snmp" title="snmp" group="">
             <param key="protocol" value="snmp:snmp,virtual:虚拟设备" default="snmp" title="协议类型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
-            <param key="version" value="0:V1,1:V2C,3:V3" default="1" title="版本号" value_type="map"  validate="" validate_info="" encrypt="false" mandatory="true" tip="版本号" public="true"></param>
+            <param key="version" value="0:v1,1:v2c,3:v3" default="1" title="版本号" value_type="map"  validate="" validate_info="" encrypt="false" mandatory="true" tip="版本号" public="true"></param>
             <param key="community" value="public" default="public" title="团体名" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="true" tip="团体名" public="true"></param>
             <param key="concurrency" value="" default="" title="并发数" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="建议1到10之间的数字" encrypt="false" mandatory="true" tip="设备并发数" public="true"></param>
         </dialog>
         <dialog id="snmpServer" title="snmpServer" group="">
             <param key="protocol" value="snmpServer:snmpServer,virtual:虚拟设备" default="snmpServer" title="协议类型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
-            <param key="version" value="0:V1,1:V2C,3:V3" default="1" title="版本号" value_type="map"  validate="" validate_info="" encrypt="false" mandatory="true" tip="版本号" public="true"></param>
+            <param key="version" value="0:v1,1:v2c,3:v3" default="1" title="版本号" value_type="map"  validate="" validate_info="" encrypt="false" mandatory="true" tip="版本号" public="true"></param>
             <param key="community" value="public" default="public" title="团体名" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="true" tip="团体名" public="true"></param>
             <param key="ip" value="" title="IP地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="true" tip="设备IP地址" public="true"></param>
             <param key="port" value="" default="" title="采集端口" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
