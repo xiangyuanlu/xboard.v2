@@ -60,6 +60,7 @@ int SnmpAgent::Match(std::string params) {
 
 int SnmpAgent::AddBoard(std::shared_ptr<Board> board) {
   std::lock_guard<std::mutex> lock(mtx_boards_);
+  paramLine_ = board->board_info_->transfer_param;
 
   boards_.push_back(board);
   boards_by_id_[board->board_info_->resource_id] = board;

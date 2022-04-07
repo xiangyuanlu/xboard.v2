@@ -235,10 +235,10 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
   if (command.retryNum_ >= board->retry_times_) {
     command.retryNum_ = Board::MaxTryNum;
   }
+  transfer.Flush();
 
   command.request_->pack();
   command.response_->buf.clear();
-  transfer.Flush();
   int rcs = transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
   if (command.inTrace) {
     command.request_->timestamp = std::chrono::system_clock::now();
@@ -254,7 +254,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
   bool done = false;
   for (;;) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按20ms
-    int sz = transfer.Recv(buffer, 2048, firstRcv == 0 ? -1 : 500);
+    int sz = transfer.Recv(buffer, 2048, -1);
     firstRcv = false;
     if (sz <= 0) {
       break;
