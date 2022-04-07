@@ -2,7 +2,7 @@
 	"auth": {
 		"ip": "127.0.0.1",
 		"port": 80,
-		"timeout", 10000,
+		"timeout": 10000,
 		"uri": "/api/v2/system/authorization"
 	}
 }

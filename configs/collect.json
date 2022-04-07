@@ -3,7 +3,6 @@
 		"version": "",
 		"product": ""
 	},
-
 	"resource": {
 		"mode": "http",
 		"path": "@RUNPATH@/config/resources.json",
@@ -15,13 +14,12 @@
 		"list_uri": "/api/v3/xboard/device/list",
 		"info_uri": "/api/v3/xboard/device/info"
 	},
-
 	"agent_manager": {
 		"agents": "@RUNPATH@/config/agents.json",
 		"template_path": "@RUNPATH@/metric",
-		"protocol_path": "@RUNPATH@/protocol",
-		"plugin_path": "@RUNPATH@/driver",
-		"virtual_path": "@RUNPATH@/driver",
+		"protocol_path": "/xbrother/app/xtemplate/protocol",
+		"plugin_path": "/xbrother/app/xtemplate/plugins",
+		"virtual_path": "/xbrother/app/xtemplate/plugins",
 		"failQueue": {
 			"capacity": 100,
 			"sleepInterval": 1000
@@ -31,7 +29,6 @@
 			"maxThreadNumber": 0
 		}
 	},
-
 	"datatransit": {
 		"local": {
 			"capacity": 1000
@@ -47,7 +44,6 @@
 			"checkAliveOnPut": false
 		}
 	},
-
 	"publish": {
 		"valueTopic": "value",
 		"eventTopic": "event",

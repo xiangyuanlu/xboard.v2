@@ -36,7 +36,7 @@ CONFIGS = $(MAINPATH)/configs/*.json
 # 调整配置文件
 config: $(CONFIGS)
 	@mkdir -p config
-	@cp -f $(MAINPATH)/configs/* config
+	@cp -f $(MAINPATH)/configs/*.json config
 	@sed -i 's#@TIMESTAMP@#1645438889#g' config/*
 	@sed -i 's#@.*VER@#0.0.1#g' config/*
 	@echo "create config success"

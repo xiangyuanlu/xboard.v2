@@ -13,7 +13,8 @@
 				"modbusTCP",
 				"modbusASCII"
 			],
-			"path": "local"
+			"path": "local",
+			"builtin": 1
 		},
 		{
 			"name": "LecsAgent",
@@ -25,7 +26,8 @@
 				"lecs",
 				"lecsExtend"
 			],
-			"path": "local"
+			"path": "local",
+			"builtin": 1
 		},
 		{
 			"name": "SantakAgent",
@@ -36,7 +38,8 @@
 			"protocols": [
 				"santak"
 			],
-			"path": "local"
+			"path": "local",
+			"builtin": 1
 		},
 		{
 			"name": "SnmpAgent",
@@ -47,12 +50,13 @@
 			"protocols": [
 				"snmp"
 			],
-			"path": "local"
+			"path": "local",
+			"builtin": 1
 		},
 		{
 			"name": "DigitalAgent",
 			"desc": "共济板载IO采集代理组件",
-			"plugin": "libdigital_driver.so",
+			"plugin": "libiio_driver.so",
 			"version": "@DIGITALVER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
@@ -60,7 +64,8 @@
 				"rainbowC",
 				"rainbowB"
 			],
-			"path": "local"
+			"path": "local",
+			"builtin": 1
 		},
 		{
 			"name": "VirtualAgent",
@@ -71,7 +76,8 @@
 			"protocols": [
 				"virtual"
 			],
-			"path": "local"
+			"path": "local",
+			"builtin": 1
 		},
 		{
 			"name": "AssetAgent",
@@ -82,7 +88,8 @@
 			"protocols": [
 				"asset"
 			],
-			"path": "local"
+			"path": "local",
+			"builtin": 1
 		},
 		{
 			"name": "CommonAgent",
@@ -93,7 +100,8 @@
 			"protocols": [
 				"common"
 			],
-			"path": "local"
+			"path": "local",
+			"builtin": 1
 		},
 		{
 			"name": "TestAgent",
@@ -104,7 +112,8 @@
 			"protocols": [
 				"test"
 			],
-			"path": "local"
+			"path": "local",
+			"builtin": 1
 		}
 	]
 }

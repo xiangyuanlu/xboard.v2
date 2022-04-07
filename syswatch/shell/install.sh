@@ -1,0 +1,194 @@
+#!/bin/sh
+#=================================================
+# Description: xbroad,xweb的安装脚本
+# Version: 0.1.0
+# Author:
+# Date: 2019/08/27
+#=================================================
+
+######## 传入参数检测 #########
+case "$1" in
+-i|--intall)
+INSTALL="1"
+;;
+-h|--help)
+HELP="1"
+;;
+-s|--start)
+START="1"
+;;
+-v|--version)
+VERSION="1"
+;;
+-u|--uninstall)
+UNINSTALL="1"
+;;
+*)
+# 未知参数
+;;
+esac
+###############################
+version="0.1.0"
+
+MODULE_PATH=/xbrother/app/xweb
+
+installXweb(){
+	echo "新建驱动文件上传临时目录..."
+	[ -d /xbrother/data/driver_upload ] || mkdir -p /xbrother/data/driver_upload
+	echo "新建驱动文件工作目录..."
+	[ -d /xbrother/app/xtemplate/drivers ] || mkdir -p /xbrother/app/xtemplate/drivers
+	echo "新建配置管理数据库目录..."
+	[ -d /xbrother/app/xtemplate/cmdb ] || mkdir -p /xbrother/app/xtemplate/cmdb
+	echo "新建授权文件存放目录..."
+	[ -d /xbrother/app/license ] || mkdir -p  /xbrother/app/license
+	[ -d /xbrother/app/xtemplate/crond ] || mkdir -p /xbrother/app/xtemplate/crond
+	[ -d /xbrother/app/xtemplate/cmdb/json_drivers ] || mkdir -p /xbrother/app/xtemplate/cmdb/json_drivers
+	[ -d /xbrother/data/log ] || mkdir -p  /xbrother/data/log
+}
+
+uninstallXweb(){
+	rm -rf $MODULE_PATH
+}
+
+uninstallXtsdb(){
+	if [ -d /media/mmcblk0p1/xstdb ]; then
+       rm -rf /media/mmcblk0p1/xstdb/*
+    fi
+}
+
+#设置syswatch开机启动
+installSyswatchAndXboard(){
+	config="/etc/init.d/rcS"
+	syswatchinfo=`cat $config|grep "init.sh"`
+	#step1增加开机启动
+	if [ "$syswatchinfo" = "" ];then
+		echo '/xbrother/app/init.sh'>>$config
+	fi
+	#step 2增加到系统的软连接
+	if [ ! -f "/bin/syswatch" ];then
+		ln -s /xbrother/app/syswatch/syswatch  /bin/syswatch
+	fi
+	#step 2增加配置文件的软连接
+	if [ ! -f "/etc/syswatch.ini" ];then
+		ln -s /xbrother/app/syswatch/config.ini  /etc/syswatch.ini
+	fi
+}
+
+
+stopService(){
+	echo "停止服务......"
+	/bin/syswatch -s
+}
+
+uninstallSyswatchAndXboard(){
+	stopService
+	config="/etc/init.d/rcS"
+	syswatchinfo=`cat $config|grep "init.sh"`
+	#if [ "$syswatchinfo" != "" ];then
+		#sed -i '/init.sh/d' $config
+	#fi
+	syswatconfiglink="/etc/syswatch.ini"
+	#step 2增加配置文件的软连接
+	if [ -f "$syswatconfiglink" ];then
+		rm -rf  /etc/syswatch.ini
+	fi
+	syswatchlink="/bin/syswatch"
+	#step 2增加配置文件的软连接
+	if [ -f "$syswatchlink" ];then
+		rm -rf $syswatchlink
+	fi
+	rm -rf /xbrother/app/xboard.v2
+	rm -rf /xbrother/app/syswatch
+	rm -rf /xbrother/app/xtemplate
+	#rm -rf /xbrother/app/init.sh
+	rm -rf /xbrother/app/install.sh
+	rm -rf /xbrother/app/export_gpio.sh
+	rm -rf /xbrother/data/*
+	rm -rf $MODULE_PATH
+	sleep 5
+	info=`ps -A|grep "syswatch"|awk '{print $1}'`
+	if [ "$info" != "" ];then
+		kill -9 $info
+	fi
+}
+
+install(){
+	echo "安装开始......."
+	installSyswatchAndXboard
+	installXweb
+	echo "安装完成开机重启倒计时5秒......"
+    i=5
+    while [ $i -ge 0 ]
+    do
+        printf "%d\r" "$i"
+		let i-=1
+        sleep 1
+    done
+	echo
+    reboot
+	#调用其它的安装脚本
+}
+
+uninstall(){
+	echo "开始卸载......."
+	uninstallSyswatchAndXboard
+	#调用其它的脚本
+	uninstallXweb
+	uninstallXtsdb
+	echo "卸载完成......."
+}
+
+start(){
+	xbroadInfo=`ps -A|grep "xboard.v2"|awk '{print $1}'`
+	if [ "$xbroadInfo" != "" ];then
+		kill -9 $xbroadInfo
+	fi
+
+	xwebInfo=`ps -A|grep "xweb"|awk '{print $1}'`
+	if [ "$xwebInfo" != "" ];then
+		kill -9 $xwebInfo
+	fi
+
+
+	info=`ps aux|grep "syswatch"`
+	if [ "$info" != "" ];then
+		/bin/syswatch -p  /xbrother/app/syswatch/config.ini &
+	fi
+}
+
+helpMess(){
+echo " -i, --install 安装系统"
+echo " -s, --start 启动"
+echo " -h, --help 显示提示信息"
+echo " -u, --uninstall 卸载系统"
+echo " -v, --version 系统版本"
+}
+
+
+versionMsg(){
+	curPwd=$(pwd)
+	if [ ! -f "${curPwd}/syswatch/config.ini" ];then
+		echo "请先解压au安装包"
+		return
+	fi
+	echo "************************************VERSION****************************************"
+	hardware=`cat ${curPwd}/syswatch/config.ini |grep "environment"|awk -F "," 'NR==1{print $1}'|awk -F "=" '{print $3}'`
+	au_version=`cat ${curPwd}/syswatch/config.ini |grep "environment"|awk -F "," 'NR==1{print $2}'|awk -F "=" '{print $2}'`
+	product=`cat ${curPwd}/syswatch/config.ini |grep "environment"|awk -F "," 'NR==2{print $3}'|awk -F "=" '{print $2}'`
+
+	echo "hardware:$hardware"
+	echo "au_version:$au_version"
+	echo "product:$product"
+	echo "***********************************************************************************"
+}
+
+main(){
+[[ "$INSTALL" == "1" ]] && install && return
+[[ "$START" == "1" ]] && start && return
+[[ "$UNINSTALL" == "1" ]] && uninstall && return
+[[ "$HELP" == "1" ]] && helpMess && return
+[[ "$VERSION" == "1" ]] && versionMsg && return
+helpMess
+}
+
+main

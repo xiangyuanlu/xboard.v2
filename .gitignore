@@ -48,4 +48,6 @@ xboard.v2
 # Directory
 *.err
 drivers/build/*
+drivers/build-x86/*
 north/build
+syswatch/build

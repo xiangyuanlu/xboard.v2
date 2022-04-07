@@ -1,0 +1,16 @@
+{
+    "data": {
+        "/dev/ttyS1": "COM1",
+        "/dev/ttyS2": "COM2",
+        "/dev/ttyS3": "COM3",
+        "/dev/ttyS4": "COM4",
+        "/dev/ttyS5": "COM5",
+        "/dev/ttyS6": "COM6",
+        "/dev/ttyS7": "COM7",
+        "/dev/ttyS8": "COM8",
+        "/dev/ttyS9": "COM9",
+        "/dev/ttyS10": "COM10"
+    },
+    "error_code": "00",
+    "error_msg": "Succeed"
+}

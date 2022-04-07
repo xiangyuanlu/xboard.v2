@@ -1,0 +1,33 @@
+{
+    "global": {
+        "path_break_cache": "/media/mmcblk0p1/breakCache"
+    },
+    "data_in": {
+        "mode": "shm",
+        "shm_path": "/dev/shm/",
+        "shm_name": "xboard",
+        "shm_file_id": 1,
+        "shm_listen_port": 101
+    },
+    "resource": {
+        "mode": "http",
+        "ip": "127.0.0.1",
+        "port": 80,
+        "retry_times": 3,
+        "timeout": 30000,
+        "list_method": "POST",
+        "list_uri": "/xcmdb.Cmdb/ListGetLocalResources"
+    },
+    "control": {
+        "mode": "http",
+        "ip": "127.0.0.1",
+        "port": 80,
+        "retry_times": 3,
+        "timeout": 30000,
+        "list_method": "POST",
+        "list_uri": "/xagent.XAgent/Control"
+    },
+    "server": {
+        "port": 6000
+    }
+}
