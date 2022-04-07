@@ -1577,7 +1577,9 @@ void ApiApp::GetTsdbConfig(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
   auto app = getTsdbApp();
   if (app == nullptr) {
-    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+  std::string json_dummy = "{\"period\":5,\"storage_time\":30,\"tf_volume\":0,\"use_volume\":0,\"storage_switch\":0}";
+  sendOK4(conn, json_dummy);
+  //sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
