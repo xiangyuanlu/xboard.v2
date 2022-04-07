@@ -1,0 +1,9 @@
+{
+  "protocol": "snmpServer",
+  "description": "snmpServer",
+  "version": "1.0",
+  "agent": "SnmpAgent",
+  "transfer": [
+    "UdpServerTransfer"
+  ]
+}
