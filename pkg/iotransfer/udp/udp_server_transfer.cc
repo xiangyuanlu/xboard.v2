@@ -30,7 +30,33 @@ UdpServerTransfer::UdpServerTransfer(uint16_t port, int timeout) {
 
 UdpServerTransfer::~UdpServerTransfer() { Close(); }
 
-int UdpServerTransfer::Flush() { return 0; }
+int UdpServerTransfer::Flush() {
+  char buf[1024];
+  int len;
+  int timeout_ = 0;
+  fd_set rfds, wfds;
+  struct timeval tv_sleep;
+  struct sockaddr_in client_addr;
+  socklen_t socklen;
+  socklen = sizeof(client_addr);
+  tv_sleep.tv_sec = timeout_ / 1000;
+  tv_sleep.tv_usec = timeout_ % 1000;
+
+  FD_ZERO(&rfds);
+  FD_ZERO(&wfds);
+  FD_SET(udp_socket_fd_, &rfds);
+  if (select(udp_socket_fd_ + 1, &rfds, &wfds, nullptr, &tv_sleep) == -1) {
+    return -1;
+  }
+  if (FD_ISSET(udp_socket_fd_, &rfds)) {
+    int ret_recv = recvfrom(udp_socket_fd_, buf, len, 0, (struct sockaddr *)&client_addr, &socklen);
+    while (ret_recv > 0) {
+      ret_recv = recvfrom(udp_socket_fd_, buf, len, 0, (struct sockaddr *)&client_addr, &socklen);
+    }
+  }
+
+  return 0;
+}
 
 int UdpServerTransfer::Connect() {
   if (udp_socket_fd_ != -1) {
@@ -160,7 +186,7 @@ int UdpServerTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
       buf[4] = (c_port >> 8) & 0xff;
       buf[5] = (c_port >> 0) & 0xff;
 
-      return recv_l+6;
+      return recv_l + 6;
     }
   } else {
     FD_SET(udp_socket_fd_, &rfds);
