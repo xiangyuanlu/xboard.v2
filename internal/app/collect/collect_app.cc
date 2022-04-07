@@ -795,6 +795,23 @@ int CollectApp::PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg
   return ret;
 }
 
+int CollectApp::PostUpdateTemplate(const TemplateIDs* request, Empty* response) {
+
+#ifdef LIBGO
+    std::lock_guard<co_mutex> lock(nameToAgentLock_);
+#else
+    std::lock_guard<std::mutex> lock(nameToAgentLock_);
+#endif
+    for (auto &iter : agentToName_) {
+        int size = request->device_type_size();
+        for (int i = 0; i < size; ++i) {
+            std::string dType = request->device_type(i);
+            iter->first->UpdateTemplate(dType);
+        }
+    }
+    return SUCCESS_X;
+}
+
 int CollectApp::GetConfigUI(const Empty* request, CommonMsg* response) {
   return 0;
 

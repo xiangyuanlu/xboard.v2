@@ -46,6 +46,7 @@ using internal::pkg::proto::common::CommonMsg;
 using internal::pkg::proto::common::PostControlReq;
 using internal::pkg::proto::common::ResourceID;
 using internal::pkg::proto::common::ResourceIDs;
+using internal::pkg::proto::common::TemplateIDs;
 using internal::pkg::proto::north::XnorthConfig;
 using internal::pkg::proto::north::XnorthConfigList;
 using internal::pkg::proto::north::XnorthOption;
@@ -130,6 +131,7 @@ int ApiApp::Start() {
     api_server_->onRequest("POST", "/driver/setting", std::bind(&ApiApp::PostDriverSetting, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/driver/debug", std::bind(&ApiApp::PostDriverDebug, this, std::placeholders::_1));
     api_server_->onGet("/driver/debug", std::bind(&ApiApp::GetDriverDebug, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/updateTemplate", std::bind(&ApiApp::PostUpdateTemplate, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/device/private", std::bind(&ApiApp::PostDevicePrivate, this, std::placeholders::_1));
     api_server_->onGet("/configui", std::bind(&ApiApp::GetConfigUI, this, std::placeholders::_1));
 
@@ -950,6 +952,39 @@ void ApiApp::GetDriverDebug(const handy::HttpConnPtr &conn) {
 
   //成功则构造返回值
   sendOK3(conn, response.data());
+}
+
+void ApiApp::PostUpdateTemplate(const handy::HttpConnPtr &conn) {
+    //检查业务服务是否正常起来
+    auto app = getCollectApp();
+    if (app == nullptr) {
+        sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+        return;
+    }
+
+    //检查HTTP请求合法性
+    TemplateIDs request;
+    auto body = conn.getRequest().getBody();
+    JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+    if (request.device_type_size() == 0) {
+        sendERROR(conn, PARAMS_ERROR, "");
+        return;
+    }
+
+    //调用业务接口
+    Empty response;
+    int ret = app->PostUpdateTemplate(&request, &response);
+
+    //失败则回复失败
+    if (ret != SUCCESS_X) {
+        sendERROR(conn, ret, getErrMsg(ret));
+        return;
+    }
+
+    //成功则构造返回值
+    std::string json;
+    MessageToJsonString(response, &json);
+    sendOK(conn, json);
 }
 
 void ApiApp::PostDevicePrivate(const handy::HttpConnPtr &conn) {

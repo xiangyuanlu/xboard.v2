@@ -43,6 +43,7 @@ using internal::pkg::proto::common::PullValueResp;
 using internal::pkg::proto::common::PushValueReq;
 using internal::pkg::proto::common::ResourceID;
 using internal::pkg::proto::common::ResourceIDs;
+using internal::pkg::proto::common::TemplateIDs;
 
 namespace xbrother {
 namespace xboard {
@@ -97,6 +98,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   int PostDriverDebug(const PostDriverDebugReq* request, CommonMsg* response);
   int GetDriverDebug(const ResourceDebugID* request, CommonMsg* response);
   int PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response);
+  int PostUpdateTemplate(const TemplateIDs* request, Empty* response);
   int GetConfigUI(const Empty* request, CommonMsg* response);
   int PushValue(const PushValueReq* request, Empty* response);
   int PullValue(const ResourceIDs* request, PullValueResp* response);

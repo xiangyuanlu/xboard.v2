@@ -149,7 +149,7 @@ void process::processRunComamnd(const std::string &command, const Args &args,
 bool process::processKill() {
   if (state_ == "RUNING") {
     setStoping();
-    kill(pid_, SIGTERM);
+    kill(pid_, SIGKILL);
     SPDLOG_INFO("pricessName:{0} kill", this->processName_.c_str());
     setStoped();
     return true;

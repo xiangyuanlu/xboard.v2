@@ -56,3 +56,7 @@ message PushValueReq {
 	repeated SpotValue spots = 2 [json_name="spots"];
 }
 
+//templateIDs 一组模板id
+message TemplateIDs {
+	repeated string device_type = 1 [json_name="device_type"];
+}
