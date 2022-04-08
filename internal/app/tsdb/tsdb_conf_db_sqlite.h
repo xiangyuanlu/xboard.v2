@@ -20,6 +20,8 @@ class TsdbConfDBSqlite : public ITsdbConfDB {
 
   private:
   sqlite3 *db_;  // Sqlite数据库
+  sqlite3_stmt *stmt_get_;
+  sqlite3_stmt *stmt_update_;
 };
 
 }  // namespace xboard
