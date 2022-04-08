@@ -143,6 +143,23 @@ namespace xbrother {
 				return SQLITE_EXEC_ERROR;
 			}
 
+			snprintf(sql, sizeof(sql), "SELECT count(name) from strategy");
+			//分页查询
+			char *errMsg1 = 0;
+			ret = sqlite3_exec(db_, sql,
+					[](void *data, int argc, char **argv, char **columnName) -> int {
+					if (argc > 0) {
+						GetStrategyListResp *res = (GetStrategyListResp *)data;
+						int count_get = std::atoi(argv[0]);
+						res->set_total(count_get);
+						return 0;
+					} else {
+						Error("select count error");
+						return -1;
+					}
+			},
+			(void *)response, &errMsg1);
+
 			return SUCCESS_X;
 		}
 

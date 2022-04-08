@@ -1330,7 +1330,8 @@ void ApiApp::GetStrategyList(const handy::HttpConnPtr &conn) {
   PageInfo *page = response.mutable_page();
   page->set_number(std::to_string(number));
   page->set_size(std::to_string(size));
-  page->set_total(total);
+  //page->set_total(total);
+  page->set_total(response.total());
 
   //成功则构造返回值
   std::string json;

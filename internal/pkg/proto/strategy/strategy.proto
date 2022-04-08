@@ -25,6 +25,7 @@ message GetStrategyListReq {
 message GetStrategyListResp {
 	repeated StrategyDesc strategy = 1 [json_name="strategy"];
 	PageInfo page = 2 [json_name="page"];
+	int32 total = 3 [json_name="total"];
 }
 
 //策略描述
