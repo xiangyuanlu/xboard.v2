@@ -6,8 +6,8 @@ add_compile_options(-fPIC)
 
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../cmake;${CMAKE_MODULE_PATH}")
 
-include(protobuf)
-include(XLib)
+#include(protobuf)
+#include(XLib)
 
 project(northplugin)
 add_definitions(-DPUSHDIRECT)
