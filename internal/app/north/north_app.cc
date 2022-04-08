@@ -281,7 +281,7 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
     HwESN hw;
     std::string esn = "";
     hw.GetSN(esn);
-      response->mutable_payload()->set_guid(esn);
+    response->mutable_payload()->set_guid(esn);
   }
 
   if (response->payload().protocol() == "mqtt") {
@@ -329,7 +329,7 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
   Info("update north option id:{} of northor:{} success", response->id(), conf->name);
 
   //存储代理选项
-  ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(response->id(), request->payload());
+  ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(response->id(), response->payload());
   if (ret != SUCCESS_X) {
     Error("update north option id:{} to optionDB failed:{}", response->id(), getErrMsg(ret));
     return ret;
@@ -443,13 +443,13 @@ int NorthApp::GetXnorthInfo(const XnorthConfig* request, XnorthConfig* response)
             response->set_template_uri("xbroker/xnorth/xnorth_xbt");
             response->mutable_payload()->CopyFrom(it.second);
 
-            if (response->payload().protocol() == "mqtt") {
-                std::string target = response->payload().target();
-                if (target.find(":") == std::string::npos) {
-                    target += ":6700";
-                    response->mutable_payload()->set_target(target);
-                }
-            }
+//            if (response->payload().protocol() == "mqtt") {
+//                std::string target = response->payload().target();
+//                if (target.find(":") == std::string::npos) {
+//                    target += ":6700";
+//                    response->mutable_payload()->set_target(target);
+//                }
+//            }
             isFind = true;
             break;
         }
@@ -599,18 +599,18 @@ int NorthApp::createNorths() {
         //管理北向代理
         setNorthByName(conf->name, northor);
     }
-
-    if (it.second.protocol() == "mqtt") {
-      if (it.second.id() == "") {
-        std::string md5Str = it.second.id() + it.second.name() + it.second.target();
-        it.second.set_id(MD5(md5Str).toStr());
-      }
-      std::string target = it.second.target();
-      if (target.find(":") == std::string::npos) {
-        target += ":6700";
-        it.second.set_target(target);
-      }
-    }
+//
+//    if (it.second.protocol() == "mqtt") {
+//      if (it.second.id() == "") {
+//        std::string md5Str = it.second.id() + it.second.name() + it.second.target();
+//        it.second.set_id(MD5(md5Str).toStr());
+//      }
+//      std::string target = it.second.target();
+//      if (target.find(":") == std::string::npos) {
+//        target += ":6700";
+//        it.second.set_target(target);
+//      }
+//    }
 
     //北向代理添加代理选项并自动启动推送
     ret = northor->UpdateOption(it.second);
