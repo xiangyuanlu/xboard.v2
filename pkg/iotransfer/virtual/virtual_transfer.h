@@ -7,8 +7,8 @@
 #include "base/transfer.h"
 #include "macro.h"
 #else
+#include "pkg/iotransfer/base/transfer.h"
 #include "pkg/iotransfer/macro.h"
-#include "pkg/iotransfer/transfer.h"
 #endif
 
 using std::default_random_engine;
