@@ -38,7 +38,7 @@ bool MqttCenter::InitShm() {
   m_xwebShm = GetShm("xweb-xnorth");
   m_xwebShm->SetOption("/dev/shm/", 1, SHM_BUF_DEFAULT_SIZE);
   if (m_xwebShm->Open() < 0) {
-    Error("initShm open xweb fail");
+    Error("InitShm open xweb fail");
     return false;
   }
   m_xwebShm->SetListenPort(101);
@@ -57,16 +57,16 @@ bool MqttCenter::InitSubSpotValue() {
 }
 
 int MqttCenter::AddOption(const XnorthOption& option) {
-  Info("{} option:{}", __FUNCTION__, option.DebugString());
+  Info("AddOption option:{}", option.DebugString());
   auto mqttOpt = TransterOption(option);
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
     if (m_clientMgr->AddClient(mqttOpt)) {
-      Info("AddClient success, guid:{}", mqttOpt->sGuid);
+      Info("AddClient success, client id:{}", mqttOpt->sId);
       return 0;
     }
   } else {
-    Error("{} client already have, guid:{}", __FUNCTION__, mqttOpt->sGuid);
+    Error("AddOption client already have, clientOption:{}", mqttOpt->ToString());
   }
   return 1;
 }
@@ -104,11 +104,11 @@ int MqttCenter::DeleteOption(const XnorthOption& option) {
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client != nullptr) {
     if (m_clientMgr->DeClient(mqttOpt)) {
-      Info("DeleteOption success, guid:{}", mqttOpt->sGuid);
+      Info("DeleteOption success, client id:{}", mqttOpt->sId);
       return 0;
     }
   } else {
-    Error("{} error: this client is not exist, addr:{}", __FUNCTION__, option.target());
+    Error("DeleteOption error, this client is not exist, clientOption:{}", mqttOpt->ToString());
   }
   return 1;
 }
@@ -142,12 +142,12 @@ int MqttCenter::StopOption(const XnorthOption& option) {
 }
 
 int MqttCenter::GetOptionStatus(const XnorthOption& option, std::string& status) {
-  Info("{} option guid:{}", __FUNCTION__, option.guid());
+  Info("{} option guid:{}", __FUNCTION__, option.DebugString());
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
-    Error("GetOptionStatus error, client cannot find, guid:{}", mqttOpt->sGuid);
+    Error("GetOptionStatus error, client cannot find, clientOption:{}", mqttOpt->ToString());
     return 1;
   } else {
     status = client->GetConnectStatus();
@@ -161,7 +161,7 @@ int MqttCenter::RefreshOption(const XnorthOption& option) {
   if (mqttOpt == nullptr) return 1;
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
-    Error("RefreshOption error, client cannot find, guid:{}", mqttOpt->sGuid);
+    Error("RefreshOption error, client cannot find, clientOption:{}", mqttOpt->ToString());
     return 1;
   } else {
     NotifyXwebPushResource(client.get());
@@ -192,8 +192,8 @@ void MqttCenter::StopThreads() {
 }
 
 std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& option) {
-  if (option.guid() == "") {
-    Error("TransterOption error, guid is empty");
+  if (option.guid().empty() || option.id().empty()) {
+    Error("TransterOption error, guid or id is empty, option:{}", option.DebugString());
     return nullptr;
   }
 
@@ -203,12 +203,14 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
   if (target.find(":") == std::string::npos) {
     mqttOption->sIp = target;
     mqttOption->port = 6700;
+    Info("ip:{}, use default port:{}", mqttOption->sIp, mqttOption->port);
   } else {
     size_t pos = target.find(":");
     mqttOption->sIp = target.substr(0, pos);
     mqttOption->port = std::atoi(target.substr(pos + 1, target.length()).c_str());
     Info("ip:{}, port:{}", mqttOption->sIp, mqttOption->port);
   }
+  mqttOption->sId = option.id();
   mqttOption->sGuid = option.guid();
   mqttOption->sName = option.name();
   mqttOption->needBreakCache = option.breakpoint();
@@ -233,8 +235,6 @@ void MqttCenter::RevcResource() {
       Error("RevcResource pop fail");
       break;
     }
-
-    Info("==>RevcResource pop success, rc:{}, size:{}", rc, size);
 
     if (rc != 0 && buf.find("@EOF") == string::npos) {
       Error("RevcResource data crc check error, rc:{}", rc);
@@ -314,7 +314,7 @@ void MqttCenter::RecvSpotValue() {
 #endif
 
 #ifdef PUSHDIRECT
-      if (recvCount % 100 == 0) {
+      if (recvCount % 1000 == 0) {
         Info("RecvSpotValue list size:{}, resource_id:{}, spotvalue size:{}", listsize, wrapper->boardinfo->resource_id, wrapper->spotvalues->size());
       }
       PushValue(wrapper->boardinfo, wrapper->spotvalues);
@@ -338,19 +338,19 @@ void MqttCenter::RecvSpotValue() {
   Info("==========>Stop RecvSpotValue success");
 }
 
-void MqttCenter::PushResource(const std::string& resource, const std::string& guid) {
-  Info("PushResource, guid:{}", guid);
-  if (guid.empty()) {
+void MqttCenter::PushResource(const std::string& resource, const std::string& id) {
+  Info("PushResource, id:{}", id);
+  if (id.empty()) {
     std::lock_guard<std::mutex> lock(m_mutex);
     for (auto client : m_clientMgr->GetAllClient()) {
       client.second->PushResource(resource);
     }
   } else {
-    auto client = m_clientMgr->GetClient(guid);
+    auto client = m_clientMgr->GetClient(id);
     if (client != nullptr) {
       client->PushResource(resource);
     } else {
-      Error("{} unknow guid:{}", __FUNCTION__, guid);
+      Error("{} unknow client id:{}", __FUNCTION__, id);
     }
   }
 }
@@ -366,18 +366,18 @@ void MqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<st
 }
 
 void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient, bool needclear) {
-  Info("NotifyXwebPushResource guid:{}", mqttclient->GetOption()->sGuid);
+  Info("NotifyXwebPushResource id:{}", mqttclient->GetOption()->sId);
   //目前http写死，后续改成宏定义
   auto DoGetResource = [=]() {
-    std::string clientGuid = "";
+    std::string clientId = "";
     if (mqttclient != nullptr) {
-      clientGuid = mqttclient->GetOption()->sGuid;
+      clientId = mqttclient->GetOption()->sId;
       if (needclear) {
         mqttclient->ClearResource();
       }
     }
 
-    Info("DoGetResource client guid:{}", clientGuid);
+    Info("DoGetResource client id:{}", clientId);
 
     rapidjson::Document objReq;
     objReq.SetObject();
@@ -386,7 +386,7 @@ void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient, bool needclear) 
     objReq.AddMember("type", "async", allocator);
 
     rapidjson::Value real_value(rapidjson::kStringType);
-    real_value.SetString(clientGuid.c_str(), clientGuid.size());
+    real_value.SetString(clientId.c_str(), clientId.size());
     objReq.AddMember("token", real_value, allocator);
 
     rapidjson::StringBuffer sb;
