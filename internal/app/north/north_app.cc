@@ -275,7 +275,7 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
   response->set_name(request->name());
   response->set_template_uri(request->template_uri());
 
-  response->mutable_payload()->MergeFrom(request->payload());
+  response->mutable_payload()->CopyFrom(request->payload());
 
   if (response->payload().guid() == "") {
     HwESN hw;
@@ -289,6 +289,9 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
       if (target.find(":") == std::string::npos) {
           target += ":6700";
           response->mutable_payload()->set_target(target);
+      }
+      if (response->payload().id() == "") {
+          response->mutable_payload()->set_id(response->id());
       }
   }
 
@@ -318,7 +321,7 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
   }
 
   //北向代理添加代理选项并自动启动推送
-  ret = northor->UpdateOption(request->payload());
+  ret = northor->UpdateOption(response->payload());
   if (ret != SUCCESS_X) {
     Error("update north option id:{} of northor:{} failed:{}", response->id(), conf->name, getErrMsg(ret));
     return ret;
@@ -595,6 +598,18 @@ int NorthApp::createNorths() {
 
         //管理北向代理
         setNorthByName(conf->name, northor);
+    }
+
+    if (it.second.protocol() == "mqtt") {
+      if (it.second.id() == "") {
+        std::string md5Str = it.second.id() + it.second.name() + it.second.target();
+        it.second.set_id(MD5(md5Str).toStr());
+      }
+      std::string target = it.second.target();
+      if (target.find(":") == std::string::npos) {
+        target += ":6700";
+        it.second.set_target(target);
+      }
     }
 
     //北向代理添加代理选项并自动启动推送
