@@ -17,7 +17,7 @@ class MqttClient;
 //负责管理连接
 class MqttClientMgr {
   private:
-  // key: guid
+  // key: id
   std::unordered_map<std::string, std::shared_ptr<MqttClient>> m_mapAddr2client;
   std::mutex m_mutex;
 
@@ -32,7 +32,7 @@ class MqttClientMgr {
   //获取连接
   std::shared_ptr<MqttClient> GetClient(std::shared_ptr<TNorthOption> option);
   //获取连接
-  std::shared_ptr<MqttClient> GetClient(const std::string& guid);
+  std::shared_ptr<MqttClient> GetClient(const std::string& id);
   //获取全部连接
   std::unordered_map<std::string, std::shared_ptr<MqttClient>>& GetAllClient();
   //清空连接
