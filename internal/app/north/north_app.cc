@@ -9,6 +9,7 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/md5/md5.h"
+#include "pkg/util/md5/esn.h"
 
 namespace xbrother {
 namespace xboard {
@@ -240,6 +241,15 @@ int NorthApp::GetXnorthList(const Empty* request, XnorthConfigList* response) {
     config->set_name("-");
     config->set_template_uri("xbroker/xnorth/xnorth_xbt");
     config->mutable_payload()->CopyFrom(it.second);
+
+    if (config->payload().protocol() == "mqtt") {
+      std::string target = config->payload().target();
+      if (target.find(":") == std::string::npos) {
+        target += ":6700";
+          config->mutable_payload()->set_target(target);
+      }
+    }
+
   }
 
   return SUCCESS_X;
@@ -261,10 +271,27 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
   } else {
       response->set_id(request->id());
   }
+
   response->set_name(request->name());
   response->set_template_uri(request->template_uri());
 
   response->mutable_payload()->MergeFrom(request->payload());
+
+  if (response->payload().guid() == "") {
+    HwESN hw;
+    std::string esn = "";
+    hw.GetSN(esn);
+      response->mutable_payload()->set_guid(esn);
+  }
+
+  if (response->payload().protocol() == "mqtt") {
+      std::string target = response->payload().target();
+      if (target.find(":") == std::string::npos) {
+          target += ":6700";
+          response->mutable_payload()->set_target(target);
+      }
+  }
+
 
   //如果北向代理未创建，则创建北向代理并初始化，否则返回创建过的北向代理
   std::shared_ptr<Northor> northor = findNorthByName(conf->name);
@@ -412,6 +439,14 @@ int NorthApp::GetXnorthInfo(const XnorthConfig* request, XnorthConfig* response)
             response->set_name("-");
             response->set_template_uri("xbroker/xnorth/xnorth_xbt");
             response->mutable_payload()->CopyFrom(it.second);
+
+            if (response->payload().protocol() == "mqtt") {
+                std::string target = response->payload().target();
+                if (target.find(":") == std::string::npos) {
+                    target += ":6700";
+                    response->mutable_payload()->set_target(target);
+                }
+            }
             isFind = true;
             break;
         }
@@ -473,38 +508,47 @@ int NorthApp::PostXnorthRefresh(const XnorthID* request, Empty* response) {
         return ret;
     }
 
-    XnorthOption xnorthOption;
+    std::vector<XnorthOption> northOpts;
     //返回结果
-    bool isFind = false;
     for (auto& it : options) {
-        if (it.first == request->id()) {
-            xnorthOption = it.second;
-            isFind = true;
-            break;
+        if (request != NULL) {
+            if (it.first == request->id()) {
+                northOpts.push_back(it.second);
+                break;
+            }
+        } else {
+            northOpts.push_back(it.second);
         }
     }
-    if (!isFind) {
-        Error("Not find Option by ID:{}", request->id().c_str());
-        return PARAMS_ERROR;
-    }
-
-    NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(xnorthOption.protocol());
-    if (conf == nullptr) {
-        Error("GetNorthorConfByProtocolName protocol:{} failed:{}", xnorthOption.protocol(), getErrMsg(ret));
+    if (northOpts.empty()) {
+        if (request != NULL) {
+            Error("Not find Option by ID:{}", request->id().c_str());
+            return PARAMS_ERROR;
+        }
+        Info("norths empty");
         return SUCCESS_X;
     }
 
-    std::shared_ptr<Northor> northor = findNorthByName(conf->name);
-    if (northor) {
-        //北向代理查询状态
-        ret = northor->RefreshOption(xnorthOption);
-        if (ret == SUCCESS_X) {
-            Info("Refresh north option id:{} of northor:{} success", request->id(), conf->name);
-        } else {
-            Error("Refresh north option id:{} of northor:{} failed：{}", request->id(), conf->name, getErrMsg(ret));
-            return ret;
+    for (auto &xop : northOpts) {
+        NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(xop.protocol());
+        if (conf == nullptr) {
+            Error("GetNorthorConfByProtocolName protocol:{} failed:{}", xop.protocol(), getErrMsg(ret));
+            continue;
+        }
+
+        std::shared_ptr<Northor> northor = findNorthByName(conf->name);
+        if (northor) {
+            //北向代理查询状态
+            ret = northor->RefreshOption(xop);
+            if (ret == SUCCESS_X) {
+                Info("Refresh north option id:{} of northor:{} success", xop.id(), conf->name);
+            } else {
+                Error("Refresh north option id:{} of northor:{} failed：{}", xop.id(), conf->name, getErrMsg(ret));
+                if (request != NULL) return ret;
+            }
         }
     }
+
     return SUCCESS_X;
 }
 
