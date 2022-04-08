@@ -226,16 +226,9 @@ int NorthApp::Control(const PostControlReq* request, Empty* response) {
 int NorthApp::Control(const std::string& spot_id, const std::string& value) { return collectApp_->Control(spot_id, value); }
 
 int NorthApp::GetXnorthList(const Empty* request, XnorthConfigList* response) {
-  //获取北向选项数据库所有数据
-  std::unordered_map<std::string, XnorthOption> options;
-  int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(options);
-  if (ret != SUCCESS_X) {
-    Error("GetAllOption failed:{}", getErrMsg(ret));
-    return ret;
-  }
-
+    std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
   //返回结果
-  for (auto& it : options) {
+  for (auto& it : idToNorthOption_) {
     XnorthConfig* config = response->add_configs();
     config->set_id(it.first);
     config->set_name("-");
@@ -330,6 +323,10 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
 
   //存储代理选项
   ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(response->id(), response->payload());
+    {
+        std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
+        idToNorthOption_[response->id()] = response->payload();
+    }
   if (ret != SUCCESS_X) {
     Error("update north option id:{} to optionDB failed:{}", response->id(), getErrMsg(ret));
     return ret;
@@ -341,31 +338,31 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
 }
 
 int NorthApp::DelXnorth(const XnorthConfig* request, Empty* response) {
-  //根据协议类型找到北向代理配置
-    std::unordered_map<std::string, XnorthOption> options;
-    int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(options);
-    if (ret != SUCCESS_X) {
-        Error("GetAllOption failed:{}", getErrMsg(ret));
-        return ret;
-    }
-
     XnorthOption xnorthOption;
     //返回结果
     bool isFind = false;
-    for (auto& it : options) {
-        if (it.first == request->id()) {
-            xnorthOption = it.second;
-            isFind = true;
-            break;
+    {
+        std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
+        for (auto& it : idToNorthOption_) {
+            if (it.first == request->id()) {
+                xnorthOption = it.second;
+                isFind = true;
+                break;
+            }
         }
     }
+
     if (!isFind) {
         Error("Not find Option by ID:{}", request->id().c_str());
         return PARAMS_ERROR;
     }
 
   //清理代理选项
-  ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->DeleteOption(request->id());
+  int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->DeleteOption(request->id());
+    {
+        std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
+        idToNorthOption_.erase(request->id());
+    }
   if (ret != SUCCESS_X) {
       Error("delete north option id:{} from optionDB failed:{}", request->id(), getErrMsg(ret));
 //      return ret;
@@ -426,17 +423,10 @@ int NorthApp::PostXnorthStatus(const PostXnorthStatusReq* request, Empty* respon
 }
 
 int NorthApp::GetXnorthInfo(const XnorthConfig* request, XnorthConfig* response) {
-    //获取北向选项数据库所有数据
-    std::unordered_map<std::string, XnorthOption> options;
-    int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(options);
-    if (ret != SUCCESS_X) {
-        Error("GetAllOption failed:{}", getErrMsg(ret));
-        return ret;
-    }
-
+    std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
     bool isFind = false;
     //返回结果
-    for (auto& it : options) {
+    for (auto& it : idToNorthOption_) {
         if (it.first == request->id()) {
             response->set_id(it.first);
             response->set_name("-");
@@ -462,24 +452,20 @@ int NorthApp::GetXnorthInfo(const XnorthConfig* request, XnorthConfig* response)
 }
 
 int NorthApp::GetXnorthStatus(const XnorthConfig* request, XnorthStatus* response) {
-    //根据协议类型找到北向代理配置
-    std::unordered_map<std::string, XnorthOption> options;
-    int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(options);
-    if (ret != SUCCESS_X) {
-        Error("GetAllOption failed:{}", getErrMsg(ret));
-        return ret;
-    }
-
     XnorthOption xnorthOption;
     //返回结果
     bool isFind = false;
-    for (auto& it : options) {
-        if (it.first == request->id()) {
-            xnorthOption = it.second;
-            isFind = true;
-            break;
+    {
+        std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
+        for (auto& it : idToNorthOption_) {
+            if (it.first == request->id()) {
+                xnorthOption = it.second;
+                isFind = true;
+                break;
+            }
         }
     }
+
     if (!isFind) {
         Error("Not find Option by ID:{}", request->id().c_str());
         return PARAMS_ERROR;
@@ -487,7 +473,7 @@ int NorthApp::GetXnorthStatus(const XnorthConfig* request, XnorthStatus* respons
 
     NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(xnorthOption.protocol());
     if (conf == nullptr) {
-        Error("GetNorthorConfByProtocolName protocol:{} failed:{}", xnorthOption.protocol(), getErrMsg(ret));
+        Error("GetNorthorConfByProtocolName protocol:{} failed", xnorthOption.protocol());
         return SUCCESS_X;
     }
 
@@ -503,26 +489,22 @@ int NorthApp::GetXnorthStatus(const XnorthConfig* request, XnorthStatus* respons
 }
 
 int NorthApp::PostXnorthRefresh(const XnorthID* request, Empty* response) {
-    //根据协议类型找到北向代理配置
-    std::unordered_map<std::string, XnorthOption> options;
-    int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(options);
-    if (ret != SUCCESS_X) {
-        Error("GetAllOption failed:{}", getErrMsg(ret));
-        return ret;
-    }
-
     std::vector<XnorthOption> northOpts;
     //返回结果
-    for (auto& it : options) {
-        if (request != NULL) {
-            if (it.first == request->id()) {
+    {
+        std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
+        for (auto& it : idToNorthOption_) {
+            if (request != NULL) {
+                if (it.first == request->id()) {
+                    northOpts.push_back(it.second);
+                    break;
+                }
+            } else {
                 northOpts.push_back(it.second);
-                break;
             }
-        } else {
-            northOpts.push_back(it.second);
         }
     }
+
     if (northOpts.empty()) {
         if (request != NULL) {
             Error("Not find Option by ID:{}", request->id().c_str());
@@ -535,14 +517,14 @@ int NorthApp::PostXnorthRefresh(const XnorthID* request, Empty* response) {
     for (auto &xop : northOpts) {
         NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(xop.protocol());
         if (conf == nullptr) {
-            Error("GetNorthorConfByProtocolName protocol:{} failed:{}", xop.protocol(), getErrMsg(ret));
+            Error("GetNorthorConfByProtocolName protocol:{} failed", xop.protocol());
             continue;
         }
 
         std::shared_ptr<Northor> northor = findNorthByName(conf->name);
         if (northor) {
             //北向代理查询状态
-            ret = northor->RefreshOption(xop);
+            int ret = northor->RefreshOption(xop);
             if (ret == SUCCESS_X) {
                 Info("Refresh north option id:{} of northor:{} success", xop.id(), conf->name);
             } else {
@@ -557,8 +539,9 @@ int NorthApp::PostXnorthRefresh(const XnorthID* request, Empty* response) {
 
 int NorthApp::createNorths() {
   //获取北向选项数据库所有数据
-  std::unordered_map<std::string, XnorthOption> options;
-  int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(options);
+  std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
+  idToNorthOption_.clear();
+  int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(idToNorthOption_);
   if (ret != SUCCESS_X) {
     Error("GetAllOption failed:{}", getErrMsg(ret));
     return ret;
@@ -568,7 +551,7 @@ int NorthApp::createNorths() {
   //遍历北向代理选项列表
   std::shared_ptr<Northor> northor;
   NorthorConf* conf = nullptr;
-  for (auto& it : options) {
+  for (auto& it : idToNorthOption_) {
     //根据协议类型找到北向代理配置
     conf = pluginMgr_->GetNorthorConfByProtocolName(it.second.protocol());
     if (conf == nullptr) {

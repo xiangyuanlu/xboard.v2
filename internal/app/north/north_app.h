@@ -101,6 +101,9 @@ namespace xbrother {
 				ISouthPlatform * collectApp_;											//上游的采集业务
 				ITsdb * tsdbApp_;														//同级的时序存储服务
 				std::atomic<int> valueQueueCount_;										//订阅测点队列总数
+
+            std::unordered_map<std::string, XnorthOption> idToNorthOption_;	//北向id与北向配置信息
+            std::shared_mutex idToOptionLock_;							//映射互斥锁
 		};
 
 #ifdef __cplusplus
