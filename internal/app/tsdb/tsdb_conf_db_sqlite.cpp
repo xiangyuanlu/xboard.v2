@@ -118,7 +118,7 @@ int TsdbConfDBSqlite::GetConf(StorageDynamicConf &dynamicConf) {
     return SUCCESS_X;
   }
 
-  return SUCCESS_X;
+  return NOT_EXIST_ERROR;
 }
 
 // int TsdbConfDBSqlite::UpdateConf(const StorageDynamicConf &dynamicConf) {

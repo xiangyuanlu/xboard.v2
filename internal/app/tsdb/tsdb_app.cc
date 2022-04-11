@@ -222,7 +222,10 @@ int TsdbApp::GetTsdbConfig(const Empty *request, GetTsdbConfigResp *response) {
   //与前端协商参数
   response->set_period(dynamicConf.spotTimeInterval / 60);
   response->set_storage_time(dynamicConf.maxPersistenceTime);
-  response->set_storage_switch(dynamicConf.storage ? 1 : 0);
+  if (true == dynamicConf.storage)
+    response->set_storage_switch(1);
+  else
+    response->set_storage_switch(0);
 
   return SUCCESS_X;
 }
