@@ -340,21 +340,14 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
 int NorthApp::DelXnorth(const XnorthConfig* request, Empty* response) {
     XnorthOption xnorthOption;
     //返回结果
-    bool isFind = false;
     {
         std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
-        for (auto& it : idToNorthOption_) {
-            if (it.first == request->id()) {
-                xnorthOption = it.second;
-                isFind = true;
-                break;
-            }
+        auto iter = idToNorthOption_.find(request->id());
+        if (iter == idToNorthOption_.end()) {
+            Error("Not find Option by ID:{}", request->id().c_str());
+            return PARAMS_ERROR;
         }
-    }
-
-    if (!isFind) {
-        Error("Not find Option by ID:{}", request->id().c_str());
-        return PARAMS_ERROR;
+        xnorthOption = iter->second;
     }
 
   //清理代理选项

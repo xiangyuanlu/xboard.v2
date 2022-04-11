@@ -1032,6 +1032,25 @@ int CollectApp::updateBoard(const std::string& resID, std::shared_ptr<Agent> age
     return RESOURCE_GET_ERROR;
   }
 
+  //删除调试设备
+  resToAgentLock_.lock();
+  std::list<std::string> delList;
+  for (auto &res : resToAgent_) {
+    if (res.first[0] == 'd') {
+      int ret = res.second->DeleteBoard(resID);
+      if (ret == SUCCESS_X) {
+        Info("{} agent DeleteBoard resID:{} success", findNameByAgent(agent), res.first);
+        delList.push_back(res.first);
+      } else {
+        Error("{} agent DeleteBoard resID:{} failed:{}", findNameByAgent(agent), res.first, getErrMsg(ret));
+      }
+    }
+  }
+  for (auto &d : delList) {
+    resToAgent_.erase(d);
+  }
+  resToAgentLock_.unlock();
+
   //如果参数传入Agent则直接用之，否则根据设备ID找相应的Agent
   int ret = 0;
   if (agent == nullptr) {
