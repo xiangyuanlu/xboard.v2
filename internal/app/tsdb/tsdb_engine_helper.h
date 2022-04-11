@@ -10,7 +10,7 @@ namespace xboard {
 
 class TsdbEngineHelper {
   public:
-  TsdbEngineHelper() {}
+  TsdbEngineHelper() : tsdbEngine_(nullptr) {}
 
   ~TsdbEngineHelper() {}
 

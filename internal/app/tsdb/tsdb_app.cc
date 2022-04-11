@@ -50,13 +50,6 @@ int TsdbApp::Init(IAppContext *context) {
   }
   xbrother::EnvVar::GetInstance()->CombineConf<TsdbConf>(appConf->conf, tsdb_json, cfg_);
 
-  //判断是否插入TF卡，并获取挂载目录
-  if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice, mountPath_) || mountPath_.empty()) {
-    Error("no TF card");
-    return NOT_EXIST_ERROR;
-  }
-  Info("getMountDir {} mount to {}", cfg_->storageDefault.staticConf.persistenceDevice, mountPath_);
-
   //获取上游的处理器
   auto app = appmgr->GetAppByName("process");
   if (app == nullptr) {
@@ -90,13 +83,22 @@ int TsdbApp::Init(IAppContext *context) {
     Error("getTsdbConfigFromDbOrDefault failed:{}", getErrMsg(ret));
     return ret;
   }
+  // //如果存储，就要检查TF卡是否存在，并初始化levelDB
+  // if (dynamicConf.storage) {
+  //   //判断是否插入TF卡，并获取挂载目录
+  //   if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice, mountPath_) || mountPath_.empty()) {
+  //     Error("no TF card");
+  //     return NOT_EXIST_ERROR;
+  //   }
+  //   Info("getMountDir {} mount to {}", cfg_->storageDefault.staticConf.persistenceDevice, mountPath_);
 
-  //初始化TSDB存储引擎
-  if (SUCCESS_X != (ret = TsdbEngineHelper::GetInstance()->Init(&cfg_->storageDefault.staticConf, &dynamicConf, &cfg_->tsdbEngine))) {
-    Error("TsdbEngineHelper init failed:{}", getErrMsg(ret));
-    return ret;
-  }
-  Info("tsdb engine init success");
+  //   //初始化TSDB存储引擎
+  //   if (SUCCESS_X != (ret = TsdbEngineHelper::GetInstance()->Init(&cfg_->storageDefault.staticConf, &dynamicConf, &cfg_->tsdbEngine))) {
+  //     Error("TsdbEngineHelper init failed:{}", getErrMsg(ret));
+  //     return ret;
+  //   }
+  //   Info("tsdb engine init success");
+  // }
 
   return SUCCESS_X;
 }
@@ -150,6 +152,10 @@ int TsdbApp::GetHistoryData(std::vector<std::string> &ids, uint64_t begin, uint6
     return PARAMS_ERROR;
   }
 
+  if (nullptr == TsdbEngineHelper::GetInstance()->GetTsdbEngine()) {
+    Error("TsdbEngine NULL");
+    return SCAN_DB_ERROR;
+  }
   //获取时序数据
   int ret = TsdbEngineHelper::GetInstance()->GetTsdbEngine()->Search(ids, begin, end, res2values);
   if (ret != SUCCESS_X) {
@@ -187,22 +193,24 @@ int TsdbApp::GetHistoryData(const GetHistoryDataReq *request, GetHistoryDataResp
 }
 
 int TsdbApp::GetTsdbConfig(const Empty *request, GetTsdbConfigResp *response) {
+  //如果用户插TF卡，则要及时挂载
+  if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice, mountPath_) || mountPath_.empty()) {
+    Error("no TF card");
+  }
   //获取磁盘信息
   struct statfs diskInfo;
   int ret = statfs(mountPath_.c_str(), &diskInfo);
   if (ret == -1) {
     Error("statfs {} failed:{}", mountPath_, strerror(errno));
-    return UNKNOW_ERROR;
+  } else {
+    //获取整体和空闲空间，等同df第二列和第四列
+    uint64_t totalSpace = diskInfo.f_bsize * diskInfo.f_blocks / 1048576;
+    uint64_t freeSpace = diskInfo.f_bsize * diskInfo.f_bfree / 1048576;
+
+    // tf_volume和use_volume单位M
+    response->set_tf_volume(totalSpace);
+    response->set_use_volume(totalSpace - freeSpace);
   }
-
-  //获取整体和空闲空间，等同df第二列和第四列
-  uint64_t totalSpace = diskInfo.f_bsize * diskInfo.f_blocks / 1048576;
-  uint64_t freeSpace = diskInfo.f_bsize * diskInfo.f_bfree / 1048576;
-
-  // tf_volume和use_volume单位M
-  response->set_tf_volume(totalSpace);
-  response->set_use_volume(totalSpace - freeSpace);
-
   //获取存储动态配置
   StorageDynamicConf dynamicConf;
   ret = getTsdbConfigFromDbOrDefault(dynamicConf);
@@ -225,21 +233,44 @@ int TsdbApp::PostTsdbConfig(const PostTsdbConfigReq *request, Empty *response) {
   dynamicConf.spotTimeInterval = request->period() * 60;
   dynamicConf.maxPersistenceTime = request->storage_time();
   dynamicConf.storage = request->storage_switch() != 0;
+  int ret = 0;
+
+  //如果web页面开启存储。则要检查TF卡是否存在，
+  if (dynamicConf.storage) {
+    //判断是否插入TF卡，并获取挂载目录
+    if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice, mountPath_) || mountPath_.empty()) {
+      Error("no TF card");
+      return NOT_EXIST_ERROR;
+    }
+    //如果没有初始化DB，则创建DB。only init engin
+    Info("getMountDir {} mount to {}", cfg_->storageDefault.staticConf.persistenceDevice, mountPath_);
+    if (nullptr == TsdbEngineHelper::GetInstance()->GetTsdbEngine()) {
+      //初始化TSDB存储引擎
+      if (SUCCESS_X != (ret = TsdbEngineHelper::GetInstance()->Init(&cfg_->storageDefault.staticConf, &dynamicConf, &cfg_->tsdbEngine))) {
+        Error("TsdbEngineHelper init failed:{}", getErrMsg(ret));
+        return ret;
+      }
+    }
+    Info("tsdb engine init success");
+  }
 
   //设置TSDB配置数据库
-  int ret = TsdbConfDBHelper::GetInstance()->GetConfDB()->UpdateConf(dynamicConf);
+  ret = TsdbConfDBHelper::GetInstance()->GetConfDB()->UpdateConf(dynamicConf);
   if (ret != SUCCESS_X) {
     Error("UpdateConf failed:{}", getErrMsg(ret));
     return ret;
   }
 
-  // TSDB存储引擎更新存储配置
-  ret = TsdbEngineHelper::GetInstance()->GetTsdbEngine()->UpdateTsdbConfig(&dynamicConf);
-  if (ret != SUCCESS_X) {
-    Error("TsdbEngine UpdateTsdbConfig failed:{}", getErrMsg(ret));
-    return ret;
+  if (nullptr != TsdbEngineHelper::GetInstance()->GetTsdbEngine()) {
+    // TSDB存储引擎更新存储配置
+    ret = TsdbEngineHelper::GetInstance()->GetTsdbEngine()->UpdateTsdbConfig(&dynamicConf);
+    if (ret != SUCCESS_X) {
+      Error("TsdbEngine UpdateTsdbConfig failed:{}", getErrMsg(ret));
+      return ret;
+    }
+  } else {
+    Error("TsdbEngine is NULL");
   }
-
   //通知数据存储线程更新TSDB配置
   setTsdbUpdateFlag(true);
 
@@ -327,9 +358,15 @@ void TsdbApp::storageFunc(int threadNum) {
 #endif
 
       //存储数据，失败则丢弃
-      ret = TsdbEngineHelper::GetInstance()->GetTsdbEngine()->Insert(tmpSVS);
-      if (ret != SUCCESS_X) {
-        Error("TsdbEngine Insert failed:{}", getErrMsg(ret));
+      if (nullptr != TsdbEngineHelper::GetInstance()->GetTsdbEngine()) {
+        ret = TsdbEngineHelper::GetInstance()->GetTsdbEngine()->Insert(tmpSVS);
+        if (ret != SUCCESS_X) {
+          Error("TsdbEngine Insert failed:{}", getErrMsg(ret));
+        }
+      } else {
+        Error("TsdbEngine is NULL");
+        //避免太过于频繁的刷屏
+        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
       }
     }
 
