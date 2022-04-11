@@ -820,16 +820,17 @@ bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const st
         if (rc == MOSQ_ERR_SUCCESS) {
           return true;
         } else {
-          Error("PushToServer id:{}, mosquitto_publish error, info:{}", m_option->sId, mosquitto_strerror(rc));
+          // Error("PushToServer id:{}, mosquitto_publish error, info:{}", m_option->sId, mosquitto_strerror(rc));
+          // 连接有问题时日志太多，就不打印了，通过GetConnectStatus看状态
         }
       } else {
-        Error("PushToServer id:{}, undo register Error", m_option->sId);
+        // Error("PushToServer id:{}, undo register Error", m_option->sId);
       }
     } else {
-      Error("PushToServer id:{}, connect Error, ", m_option->sId);
+      // Error("PushToServer id:{}, connect Error, ", m_option->sId);
     }
   } else {
-    Error("PushToServer id:{}, this client is not running ", m_option->sId);
+    // Error("PushToServer id:{}, this client is not running ", m_option->sId);
   }
   return false;
 }
