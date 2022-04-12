@@ -1091,7 +1091,7 @@ void ApiApp::PostXnorth(const handy::HttpConnPtr &conn) {
   XnorthConfig request;
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
-  if (request.payload().guid().empty() && request.payload().protocol().empty()) {
+  if (request.payload().protocol().empty()) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
