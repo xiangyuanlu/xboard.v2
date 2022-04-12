@@ -23,6 +23,17 @@
 			"path": "local"
 		},
 		{
+			"name": "nats",
+			"desc": "nats协议北向代理组件",
+			"plugin": "libnats_northor.so",
+			"version": "@MQTTVER@",
+			"updated_at": @TIMESTAMP@,
+			"protocols": [
+				"nats"
+			],
+			"path": "local"
+		},
+		{
 			"name": "SnmpNorth",
 			"desc": "snmp协议北向代理组件",
 			"plugin": "libsnmp_northor.so",

@@ -15,7 +15,7 @@ void msleep(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms))
 // new begin
 NatsClient::NatsClient(std::shared_ptr<TNorthOption> option) : m_option(option), m_natsOpt(nullptr) {
   m_run = false;
-  m_url = m_option->sIp + ":" + std::to_string(m_option->port);
+  m_url = m_option->sIp;
   m_subject = "xboard";  // topic写死
   m_pubCount = 0;
 }
@@ -71,6 +71,7 @@ bool NatsClient::Init() {
 }
 
 bool NatsClient::Connect() {
+  Info("Connect begin, ip:{}", m_option->sIp);
   natsStatus status = natsConnection_Connect(&m_natsConnect, m_natsOpt);
   if (status != NATS_OK) {
     Error("Connect failed, ip:{}", m_option->sIp);
@@ -89,7 +90,7 @@ bool NatsClient::DisConnect() {
 }
 
 void NatsClient::Start() {
-  Info("{}, ip {}:{}", __FUNCTION__, m_option->sIp, m_option->port);
+  Info("{}, ip: {}", __FUNCTION__, m_option->sIp);
   if (!m_run) {
     std::lock_guard<std::mutex> lock(m_mutex);
     m_run = true;
@@ -100,7 +101,7 @@ void NatsClient::Start() {
 }
 
 void NatsClient::Stop() {
-  Info("{}, ip {}:{}", __FUNCTION__, m_option->sIp, m_option->port);
+  Info("{}, ip: {}", __FUNCTION__, m_option->sIp);
   std::lock_guard<std::mutex> lock(m_mutex);
   if (!m_run) {
     m_run = false;
@@ -109,7 +110,7 @@ void NatsClient::Stop() {
 }
 
 void NatsClient::Run() {
-  Info("{}, ip {}:{}", __FUNCTION__, m_option->sIp, m_option->port);
+  Info("{}, ip: {}", __FUNCTION__, m_option->sIp);
   while (m_run) {
     while (m_dataList.size() > 0) {
       ProccessSpotValue();

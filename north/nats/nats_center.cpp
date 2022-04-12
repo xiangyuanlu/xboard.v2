@@ -137,16 +137,7 @@ std::shared_ptr<TNorthOption> NatsCenter::TransterOption(const XnorthOption& opt
   }
 
   std::shared_ptr<TNorthOption> natsOption = std::make_shared<TNorthOption>();
-  std::vector<std::string> ipVec;
-  util::SplitString(option.target(), ":", ipVec);
-  if (ipVec.size() >= 2) {
-    natsOption->sIp = ipVec[0];
-    natsOption->port = std::atoi(ipVec[1].c_str());
-  } else {
-    natsOption->sIp = ipVec[0];
-    natsOption->port = 4222;
-    Warn("{} error ip:{}, use default port 6700", __FUNCTION__, option.target());
-  }
+  natsOption->sIp = option.target();
   natsOption->sGuid = option.guid();
   natsOption->sName = option.name();
   natsOption->needBreakCache = option.breakpoint();
