@@ -85,7 +85,7 @@ void SnmpAgent::StartTrap(std::string params) {
     // log error
     return;
   }
-
+  static int time_b = 0;
   char buffer[2048];
   int recv_len = 0;
   memcpy(buffer, "server", 6);
@@ -94,6 +94,45 @@ void SnmpAgent::StartTrap(std::string params) {
 
     int sz = transfer->Recv(buffer, 2048, -1);
     if (sz <= 0) {
+      int time_now = std::time(0);
+      if (time_now - time_b > 120) {
+        for (auto& brd_item : board_map_) {
+          std::vector<SpotValue> valList;
+          auto brd = brd_item.second;
+          std::shared_ptr<SnmpCommand> cmd_trap = std::dynamic_pointer_cast<SnmpCommand>(brd->read_commands_[0]);
+          for (auto& spot_item : cmd_trap->spotMap_) {
+            auto spot = spot_item.second;
+            //设置默认值
+            std::string val_str = "0";
+            try {
+              switch (spot->value_type) {
+                case XbrotherValueType::VInt:
+                  val_str = std::to_string(std::get<0>(spot->lastValue_));
+                  break;
+                case XbrotherValueType::VFloat:
+                  val_str = std::to_string(std::get<1>(spot->lastValue_));
+                  break;
+                case XbrotherValueType::VString:
+                  val_str = std::get<std::string>(spot->lastValue_);
+                default:
+                  break;
+              }
+            } catch (std::bad_variant_access&) {
+              // todo error
+            }
+            valList.emplace_back(spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
+          }
+          if (valList.size() > 0) {
+            SpotValue brdVal;
+            brdVal.resource_id = brd->board_info_->resource_id;
+            brdVal.value = "";
+            brdVal.status = brd->status_.Value();
+            brdVal.timestamp = std::time(nullptr);
+            SpotValueManager::Instance().AddValue(brdVal, valList);
+          }
+        }
+        time_b = time_now;
+      }
       continue;
     }
 
@@ -168,7 +207,13 @@ void SnmpAgent::StartTrap(std::string params) {
       valList.emplace_back(spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
     }
     if (valList.size() > 0) {
-      // SpotValueManager::Instance().AddValue(valList);
+      auto brd = cmd_trap->board_.lock();
+      SpotValue brdVal;
+      brdVal.resource_id = brd->board_info_->resource_id;
+      brdVal.value = "";
+      brdVal.status = brd->status_.Value();
+      brdVal.timestamp = std::time(nullptr);
+      SpotValueManager::Instance().AddValue(brdVal, valList);
     }
   }
 }
