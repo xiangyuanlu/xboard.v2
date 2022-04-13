@@ -33,26 +33,12 @@ UdpServerTransfer::~UdpServerTransfer() { Close(); }
 int UdpServerTransfer::Flush() {
   char buf[1024];
   int len;
-  int timeout_ = 0;
-  fd_set rfds, wfds;
-  struct timeval tv_sleep;
   struct sockaddr_in client_addr;
-  socklen_t socklen;
-  socklen = sizeof(client_addr);
-  tv_sleep.tv_sec = timeout_ / 1000;
-  tv_sleep.tv_usec = timeout_ % 1000;
+  socklen_t socklen = sizeof(client_addr);
 
-  FD_ZERO(&rfds);
-  FD_ZERO(&wfds);
-  FD_SET(udp_socket_fd_, &rfds);
-  if (select(udp_socket_fd_ + 1, &rfds, &wfds, nullptr, &tv_sleep) == -1) {
-    return -1;
-  }
-  if (FD_ISSET(udp_socket_fd_, &rfds)) {
-    int ret_recv = recvfrom(udp_socket_fd_, buf, len, 0, (struct sockaddr *)&client_addr, &socklen);
-    while (ret_recv > 0) {
-      ret_recv = recvfrom(udp_socket_fd_, buf, len, 0, (struct sockaddr *)&client_addr, &socklen);
-    }
+  int ret_recv = recvfrom(udp_socket_fd_, buf, len, MSG_DONTWAIT, (struct sockaddr *)&client_addr, &socklen);
+  while (ret_recv > 0) {
+    ret_recv = recvfrom(udp_socket_fd_, buf, len, MSG_DONTWAIT, (struct sockaddr *)&client_addr, &socklen);
   }
 
   return 0;
