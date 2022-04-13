@@ -35,7 +35,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
     std::variant<int64_t, double, std::string> result;
     for (auto& spot : spotList) {
       std::lock_guard<std::mutex> lock(spot->mtxVal_);
-      result = spot->lastValue_;
+      result = "-";
 
       std::string valTxt;
       switch (result.index()) {
