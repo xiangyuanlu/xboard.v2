@@ -41,7 +41,8 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         valTxt = std::get<2>(result);
         break;
     }
-    valList.emplace_back(spot->resource_id, valTxt, sts, std::time(nullptr));
+
+    valList.emplace_back(spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();

@@ -345,7 +345,7 @@ int CollectApp::GetValueKE(const ResourceID* request, GetValueKEResp* response) 
     SpotValue_Agent2Proto(spot, sv);
 
     if (isV3_) {
-      sv->set_resource_id(resID + "_" + spot.resource_id);
+      sv->set_resource_id(resID + "_" + std::to_string(spot.id));
     } else {
       sv->set_resource_id(spot.resource_id);
     }
@@ -862,59 +862,40 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
   int ret = 0;
 
   //循环svs对比，过滤无变化的测点值
-  if (cfg_->publish.pushInterval > 0) {
-    std::vector<SpotValue> svsNew;
-    for (auto& sv : svs) {
-      if (checkSpotValueIsSend(sv)) {
-        svsNew.push_back(sv);
-      }
+  std::vector<SpotValue> svsNew;
+  for (auto& sv : svs) {
+    if (checkSpotValueIsSend(sv)) {
+      svsNew.push_back(sv);
     }
-
-#ifdef PUSHDIRECT
-    //开启数据直推，无需序列化，直接调用下游的接口
-    ret = processApp_->Publish(cfg_->publish.valueTopic, bv, svsNew);
-    if (ret != SUCCESS_X) {
-      Error("PublishValue failed:{}", getErrMsg(ret));
-    }
-#else
-    //构造请求参数
-    PushValueReq request;
-    SpotValue_Agent2Proto(bv, request.mutable_board());
-    for (auto& value : svsNew) {
-      SpotValue_Agent2Proto(value, request.add_spots());
-    }
-
-    //调用接口
-    Empty response;
-    ret = PushValue(&request, &response);
-    if (ret != SUCCESS_X) {
-      Error("PushValue failed:{}", getErrMsg(ret));
-    }
-#endif
-  } else {
-#ifdef PUSHDIRECT
-    //开启数据直推，无需序列化，直接调用下游的接口
-    ret = processApp_->Publish(cfg_->publish.valueTopic, bv, svs);
-    if (ret != SUCCESS_X) {
-      Error("PublishValue failed:{}", getErrMsg(ret));
-    }
-#else
-    //构造请求参数
-    PushValueReq request;
-    SpotValue_Agent2Proto(bv, request.mutable_board());
-    for (auto& value : svs) {
-      SpotValue_Agent2Proto(value, request.add_spots());
-    }
-
-    //调用接口
-    Empty response;
-    ret = PushValue(&request, &response);
-    if (ret != SUCCESS_X) {
-      Error("PushValue failed:{}", getErrMsg(ret));
-    }
-#endif
   }
 
+  if (isV3_) {
+    for (auto& sv : svsNew) {
+      sv.resource_id = bv.resource_id + "_" + std::to_string(sv.id);
+    }
+  }
+
+#ifdef PUSHDIRECT
+  //开启数据直推，无需序列化，直接调用下游的接口
+  ret = processApp_->Publish(cfg_->publish.valueTopic, bv, svsNew);
+  if (ret != SUCCESS_X) {
+    Error("PublishValue failed:{}", getErrMsg(ret));
+  }
+#else
+  //构造请求参数
+  PushValueReq request;
+  SpotValue_Agent2Proto(bv, request.mutable_board());
+  for (auto& value : svsNew) {
+    SpotValue_Agent2Proto(value, request.add_spots());
+  }
+
+  //调用接口
+  Empty response;
+  ret = PushValue(&request, &response);
+  if (ret != SUCCESS_X) {
+    Error("PushValue failed:{}", getErrMsg(ret));
+  }
+#endif
   return ret;
 }
 

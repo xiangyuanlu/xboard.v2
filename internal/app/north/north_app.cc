@@ -257,7 +257,6 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
     return PARAMS_ERROR;
   }
 
-  // response->New()->CopyFrom(*request);
   if (request->id() == "") {
     std::string md5Str = request->payload().id() + request->payload().name() + request->payload().target();
     response->set_id(MD5(md5Str).toStr());
@@ -274,7 +273,9 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
     HwESN hw;
     std::string esn = "";
     hw.GetSN(esn);
-    response->mutable_payload()->set_guid(esn);
+    if (esn == "") esn = response->id();
+      Info("create northor guid:{}", esn);
+      response->mutable_payload()->set_guid(esn);
   }
 
   if (response->payload().protocol() == "mqtt") {

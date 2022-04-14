@@ -35,6 +35,7 @@ CommandLog::CommandLog(Command& cmd, bool hex) : cmd_(cmd), hex_(hex) {
             break;
         }
         args.push_back(valTxt);
+        args.push_back(std::to_string(spot->id));
         LogSpot(args);
       }
     }

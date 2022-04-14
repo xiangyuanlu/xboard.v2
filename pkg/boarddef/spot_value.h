@@ -36,12 +36,13 @@ enum XbrotherSpotType : unsigned char
 };
 
 struct SpotValue {
+  uint32_t id;
   std::string resource_id;
   std::string value;
   XbrotherStatus status;
   uint64_t timestamp;
   SpotValue() {}
-  SpotValue(const std::string &r, const std::string &v, XbrotherStatus s, uint64_t t) : resource_id(r), value(v), status(s), timestamp(t) {}
+  SpotValue(uint32_t i, const std::string &r, const std::string &v, XbrotherStatus s, uint64_t t) : id(i), resource_id(r), value(v), status(s), timestamp(t) {}
 };
 
 struct SpotValueWrapper {
