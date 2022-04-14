@@ -30,6 +30,8 @@ class NatsClientMgr {
   std::shared_ptr<NatsClient> GetClient(std::shared_ptr<TNorthOption> option);
   //获取全部连接
   std::unordered_map<std::string, std::shared_ptr<NatsClient>>& GetAllClient();
+  //清空连接
+  void ClearClient();
 };
 
 }  // namespace xboard

@@ -21,52 +21,48 @@ NatsClient::NatsClient(std::shared_ptr<TNorthOption> option) : m_option(option),
 }
 
 bool NatsClient::Init() {
-  Info("Init client, guid:{}", m_option->sGuid);
-  natsStatus s = NATS_OK;
+  if (natsOptions_Create(&m_natsOpt) != NATS_OK) {
+    Error("natsOptions_Create failed");
+    return false;
+  }
 
-  s = natsOptions_Create(&m_natsOpt);
-  if (s == NATS_OK) {
-    s == natsOptions_SetPingInterval(m_natsOpt, 20000);  //设置心跳间隔为2s
-  } else {
+  //设置心跳间隔为2s
+  if (natsOptions_SetPingInterval(m_natsOpt, 20000) != NATS_OK) {
     Error("natsOptions_SetPingInterval failed");
     return false;
   }
 
-  if (s == NATS_OK) {
-    s == natsOptions_SetMaxPingsOut(m_natsOpt, 5);  //设置心跳失败重试次数为5次
-  } else {
+  //设置心跳失败重试次数为5次
+  if (natsOptions_SetMaxPingsOut(m_natsOpt, 5) != NATS_OK) {
     Error("natsOptions_SetMaxPingsOut failed");
     return false;
   }
 
-  if (s == NATS_OK) {
-    s == natsOptions_SetMaxReconnect(m_natsOpt, -1);  //设置重连次数为无限次
-  } else {
+  //设置重连次数为无限次
+  if (natsOptions_SetMaxReconnect(m_natsOpt, -1) != NATS_OK) {
     Error("natsOptions_SetMaxReconnect failed");
     return false;
   }
 
-  if (s == NATS_OK) {
-    s == natsOptions_SetTimeout(m_natsOpt, 20);  //设置连接超时，暂时没生效，待查看
-  } else {
-    Error("natsOptions_SetTimeout failed");
-    return false;
-  }
+  // //设置连接超时，暂时没生效，待查看
+  // if (natsOptions_SetTimeout(m_natsOpt, 20) != NATS_OK) {
+  //   Error("natsOptions_SetTimeout failed");
+  //   return false;
+  // }
 
-  if (s == NATS_OK) {
-    s == natsOptions_SetRetryOnFailedConnect(m_natsOpt, true, nullptr, nullptr);  //设置初始连接失败后依旧继续尝试连接
-  } else {
+  //设置初始连接失败后依旧继续尝试连接
+  if (natsOptions_SetRetryOnFailedConnect(m_natsOpt, true, nullptr, nullptr) != NATS_OK) {
     Error("natsOptions_SetRetryOnFailedConnect failed");
     return false;
   }
 
-  if (s == NATS_OK) {
-    s == natsOptions_SetURL(m_natsOpt, m_url.c_str());  //设置server URL
-  } else {
+  //设置server URL
+  if (natsOptions_SetURL(m_natsOpt, m_url.c_str()) != NATS_OK) {
     Error("natsOptions_SetURL failed");
     return false;
   }
-  Info("Init client success, guid:{}", m_option->sGuid);
+
+  Info("Init client, id:{}", m_option->sId);
   return true;
 }
 
@@ -119,40 +115,33 @@ void NatsClient::Run() {
   }
 }
 
-void NatsClient::PushValue(const std::string &spotvalue, const std::string &resource_id, int status, int time) {
+void NatsClient::PushValue(const std::string &spotvalue) {
   if ((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) || natsConnection_IsDraining(m_natsConnect)) {
     lock_guard<std::mutex> lock(m_mutex);
     m_dataList.emplace_back(spotvalue);
   } else {
-    Error("natsConnection_Status or  natsConnection_IsDraining error");
+    Error("natsConnection_Status or natsConnection_IsDraining error");
   }
 }
 
 void NatsClient::ProccessSpotValue() {
-  // std::cout << "processData" << std::endl;
   if (!((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) || natsConnection_IsDraining(m_natsConnect))) {
     if (m_dataList.size() > 100) {
-      std::cout << "data list > 100" << std::endl;
       m_dataList.clear();
     }
     return;
   }
 
-  string data = "";
-  {
-    lock_guard<std::mutex> lock(m_mutex);
-    data = m_dataList.front();
-    m_dataList.pop_front();
-  }
   try {
     lock_guard<std::mutex> lock(m_mutex);
-    int dataLen = data.size();
-    auto retStatus = natsConnection_Publish(m_natsConnect, m_subject.c_str(), data.c_str(), dataLen);
-    ++m_pubCount;
-    if (m_pubCount % 50 == 0) {
-      Info("natsConnection_Publish subject:{}, retStatus:{}, pubCount:{}", m_subject, (int)retStatus, m_pubCount);
+    std::string data = m_dataList.front();
+    m_dataList.pop_front();
+
+    if (natsConnection_Publish(m_natsConnect, m_subject.c_str(), data.c_str(), data.size()) != NATS_OK) {
+      Error("natsConnection_Publish error, m_dataList size:{}", m_dataList.size());
     }
   } catch (exception &e) {
+    Error("ProccessSpotValue exception info:{}", e.what());
     m_dataList.clear();
   }
 }
