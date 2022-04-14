@@ -25,6 +25,47 @@ enum CaptureStatus : unsigned char
 namespace xbrother {
 namespace xboard {
 
+struct Packet_D {
+    std::string packet;
+    XPACK(O(packet));
+};
+
+struct Spot_D {
+    int64_t id;
+    std::string name;
+    std::string resource_id;
+    std::string value;
+    int64_t status;
+
+    XPACK(O(id,name,resource_id,value,status));
+};
+
+struct Command_D {
+    int64_t command_id;
+    int64_t error_code;
+    std::string error_msg;
+    std::vector<Packet_D> interact;
+    std::vector<Spot_D> spots;
+
+    XPACK(O(command_id,error_code,error_msg,interact,spots));
+};
+
+struct DebugData {
+    std::string debug_id;
+    std::string resource_id;
+    std::string version;
+    std::vector<Command_D> commands;
+    XPACK(O(debug_id,resource_id,version,commands));
+};
+
+//采集服务配置，对应collect.json
+struct DebugResp {
+    std::string error_code;
+    std::string error_msg;
+    DebugData data;
+    XPACK(O(error_code,error_msg,data));
+};
+
 CollectApp* CollectApp::g_pCollectApp = new CollectApp;
 
 CollectApp::CollectApp() : isStarted(false), isV3_(false), collect_main_thread_status_(false), processApp_(nullptr), debugMetricCount(0) {}
@@ -371,6 +412,18 @@ int CollectApp::GetDebug(const ResourceDebugID* request, CommonMsg* response) {
     return ret;
   }
 
+  if (isV3_) {
+    //解析返回数据
+    std::shared_ptr<DebugResp> resp = std::make_shared<DebugResp>();
+    xpack::json::decode(logs, *resp);
+    for (auto &commond : resp->data.commands) {
+        for (auto &spot : commond.spots) {
+            spot.resource_id = resp->data.resource_id + "_" + std::to_string(spot.id);
+        }
+    }
+      logs = xpack::json::encode(*resp);
+  }
+
   //返回结果
   response->set_data(logs);
   return 0;
@@ -545,6 +598,11 @@ int CollectApp::PostValueKE(const PostValueReq* request, PostValueKEResp* respon
     if (needSpots.find(spot.resource_id) != needSpots.end()) {
       internal::pkg::proto::common::SpotValueKE* sv = response->add_spots();
       SpotValue_Agent2Proto(spot, sv);
+      if (isV3_) {
+          sv->set_resource_id(resID + "_" + std::to_string(spot.id));
+      } else {
+          sv->set_resource_id(spot.resource_id);
+      }
     }
   }
 
