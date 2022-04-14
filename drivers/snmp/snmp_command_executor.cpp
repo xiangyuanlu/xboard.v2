@@ -54,6 +54,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
   } else {
     unsigned char* buffer = command.response_->buf.data();
     int size = command.response_->buf.size();
+    if (0 >= size) return 0;
     SnmpMessage snmpmsg;
     int st_msg = snmpmsg.load(buffer, size);
     if (st_msg != SNMP_CLASS_SUCCESS) {
@@ -116,6 +117,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
       // std::cout << "---> spot id:" << spot->resource_id << "    val:" << val_str << std::endl;
       valList.emplace_back(spot->id, spot->resource_id, val_str, sts, std::time(nullptr));
     }
+    command.response_->buf.clear();
   }
 
   if (valList.size() > 0) {
@@ -155,7 +157,7 @@ CommandStatus SnmpPingpongCommandExecutor::WaitPrevCmd(Board& board) {
   while (waitTime > 50) {
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
     waitTime -= 50;
-    if (board.write_commands_.size() > 0) {
+    if (auto agent = board.agent_.lock(); (agent != nullptr && agent->HasControlCommand())) {
       std::lock_guard<std::mutex> lock(mtxWaits_);
       waitQ_.push(waitTime);
       return CommandStatus::kStatusSchedOut;
@@ -175,7 +177,7 @@ int SnmpPingpongCommandExecutor::WaitThisCmd(Board& board, Command& command) {
     while (cmdInterval > 50) {
       std::this_thread::sleep_for(std::chrono::milliseconds(50));
       cmdInterval -= 50;
-      if (board.write_commands_.size() > 0) {
+      if (auto agent = board.agent_.lock(); (agent != nullptr && agent->HasControlCommand())) {
         std::lock_guard<std::mutex> lock(mtxWaits_);
 
         waitQ_.push(cmdInterval);
@@ -195,22 +197,19 @@ int SnmpPingpongCommandExecutor::WaitThisCmd(Board& board, Command& command) {
 
 CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   SnmpCommand& command = dynamic_cast<SnmpCommand&>(cmd);
+  command.execTime_ = std::chrono::system_clock::now();
+
   // skip,should return ok, so can exec next cmd, sleep 100ms
   if (true == command.is_trap_) {
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
     return CommandStatus::kStatusOK;
   }
-  if (command.skiped) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    return CommandStatus::kStatusOK;
-  }
-  auto board = command.board_.lock();
-  if (board == nullptr) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    return CommandStatus::kStatusOK;
-  }
-  auto boardSts = board->status_.Value();
+  if (command.skiped) return CommandStatus::kStatusSkiped;
 
+  auto board = command.board_.lock();
+  if (board == nullptr) return CommandStatus::kStatusNoBoard;
+
+  auto boardSts = board->status_.Value();
   if (command.command_type_ == CommandType::ReadCommand) {
     //要把上次因控制测点的插入,导致读测点延时未做完，下一个读命令要把延时补够
     // 否则，频繁的写测点会打断以前的读测点的节奏，使读测点变得更频繁,反而不利于控制测点的执行效率
@@ -219,6 +218,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
 
     // board 停止采集
     if ((boardSts == XbrotherStatus::StopCollect) && (command.forceExec_ == false)) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(20));
       return CommandStatus::kStatusStop;
     }
   }
@@ -265,10 +265,6 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
     }
     command.response_->buf.resize(sz);
     memcpy(&(command.response_->buf[0]), buffer, sz);
-    // for (int i = 0; i < sz; ++i) {
-    //   command.response_->buf.push_back(buffer[i]);
-    // }
-    // >0 代表解析成功，=0 代表数据包还未收全  <0 代表解析失败
     int parseResult = command.response_->unpack();
     if (parseResult > 0) {
       done = true;
@@ -279,22 +275,11 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
     }
   }
   if (!done) {
-    if (command.retryNum_ >= Board::MaxTryNum) {  //重试次数超限,推送这批数据的状态
-      if (command.response_->buf.size() <= 0) {
-        PushValue(command, XbrotherStatus::CommunicationError);
-      } else {
-        PushValue(command, XbrotherStatus::ErrorData);
-      }
-    }
-
     if (command.response_->buf.size() > 0) {
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
-
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
-
-  PushValue(command, XbrotherStatus::Normal);
 
   return CommandStatus::kStatusOK;
 }
@@ -306,11 +291,21 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
   }
 
+  if (cmdSts == CommandStatus::kStatusOK) {
+    PushValue(command, XbrotherStatus::Normal);                      //正常数据
+  } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
+    if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
+      PushValue(command, XbrotherStatus::ErrorData);  //回包错误
+    } else {
+      PushValue(command, XbrotherStatus::CommunicationError);  //无回包或者发送失败
+    }
+  }
+
   command.Notify(cmdSts);
   command.DO(cmdSts);  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
 
   if ((cmdSts & 0xff) == 0) {
-    //    command.xSts_ = XbrotherStatus::Normal;
+    command.xSts_ = XbrotherStatus::Normal;
   } else if ((cmdSts & 0xff) == CommandStatus::kStatusStop) {
     command.xSts_ = XbrotherStatus::StopCollect;
   } else if ((cmdSts & 0x0100) == CommandStatus::kStatusLimitOut) {
