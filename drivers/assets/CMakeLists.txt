@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.14)
 
-set(TARGET_NAME assets)
+set(TARGET_NAME asset_driver)
 
 add_library(${TARGET_NAME} MODULE)
 
