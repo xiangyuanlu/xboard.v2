@@ -45,6 +45,17 @@ message CommonMsg {
 	string data = 1 [json_name="data"];
 }
 
+message CommonMsg1 {
+	DebugIdMsg data = 1 [json_name="data"];
+	string error_code=2 [json_name="error_code"];
+	string error_msg =3 [json_name="error_msg"];
+}
+
+message DebugIdMsg {
+
+	string debug_id = 1 [json_name="debug_id"];
+}
+
 //PullValueResp 拉取测点数据的结果
 message PullValueResp {
 	repeated SpotValue spots = 1 [json_name="spots"];
@@ -60,3 +71,4 @@ message PushValueReq {
 message TemplateIDs {
 	repeated string device_type = 1 [json_name="device_type"];
 }
+

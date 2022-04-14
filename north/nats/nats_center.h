@@ -63,7 +63,6 @@ class NatsCenter {
   void RecvSpotValue();
   //推送测点数据
   void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
-  void PushValue(const SpotValue& boardInfo, const std::vector<SpotValue>& spotValue);  //自用接口，框架没有
   //配置转换
   std::shared_ptr<TNorthOption> TransterOption(const XnorthOption& option);
 

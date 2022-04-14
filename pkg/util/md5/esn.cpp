@@ -20,7 +20,9 @@ WIhV++3nEt3gtFiAowIDAQAB\n\
 
 HwESN::HwESN() { CheckSN(); }
 
-HwESN::~HwESN() {}
+HwESN::~HwESN() {
+
+}
 
 int eeprom_write(int fd, unsigned int addr, unsigned int offset,
                  unsigned char *buf, unsigned char len) {
@@ -131,7 +133,7 @@ int HwESN::CheckSN() {
     // SPDLOG_ERROR("RSA_public_decrypt error");
     return -3;
   }
-
+  RSA_free(publicRsa);
   // check
   if ((decryptMsg[0] != 'X') && (decryptMsg[0] != 'B') &&
       (decryptMsg[0] != 'R') && (decryptMsg[0] != 'O')) {

@@ -61,7 +61,7 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
           }
         }
       }
-      valList.emplace_back(spot->resource_id, valTxt, XbrotherStatus::Normal, timeNow);
+      valList.emplace_back(spot->id, spot->resource_id, valTxt, XbrotherStatus::Normal, timeNow);
     }
   }
   if (valList.size() > 0) {

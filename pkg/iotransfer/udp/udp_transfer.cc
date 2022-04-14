@@ -28,7 +28,17 @@ UdpTransfer::UdpTransfer(const char *addr, uint16_t port, int timeout) {
 
 UdpTransfer::~UdpTransfer() { Close(); }
 
-int UdpTransfer::Flush() { return 0; }
+int UdpTransfer::Flush() {
+  char buf[1024];
+  int len;
+  struct sockaddr_in client_addr;
+  socklen_t socklen = sizeof(client_addr);
+  int ret_recv = recvfrom(udp_socket_fd_, buf, len, MSG_DONTWAIT, (struct sockaddr *)&client_addr, &socklen);
+  while (ret_recv > 0) {
+    ret_recv = recvfrom(udp_socket_fd_, buf, len, MSG_DONTWAIT, (struct sockaddr *)&client_addr, &socklen);
+  }
+  return 0;
+}
 
 int UdpTransfer::Connect() {
   if (udp_socket_fd_ != -1) {
@@ -59,8 +69,7 @@ int UdpTransfer::Send(const char *buf, size_t len) {
 
   socklen = sizeof(server_addr);
 
-  return sendto(udp_socket_fd_, buf, len, 0, (struct sockaddr *)&server_addr,
-                socklen);
+  return sendto(udp_socket_fd_, buf, len, 0, (struct sockaddr *)&server_addr, socklen);
 }
 
 int UdpTransfer::Recv(char *buf, size_t len) {
@@ -79,8 +88,7 @@ int UdpTransfer::Recv(char *buf, size_t len) {
     return -1;
   }
   if (FD_ISSET(udp_socket_fd_, &rfds)) {
-    return recvfrom(udp_socket_fd_, buf, len, 0,
-                    (struct sockaddr *)&client_addr, &socklen);
+    return recvfrom(udp_socket_fd_, buf, len, 0, (struct sockaddr *)&client_addr, &socklen);
   }
 
   return -1;
@@ -109,8 +117,7 @@ int UdpTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
     return -2;
   }
   if (FD_ISSET(udp_socket_fd_, &rfds)) {
-    return recvfrom(udp_socket_fd_, buf, buf_len, 0,
-                    (struct sockaddr *)&client_addr, &socklen);
+    return recvfrom(udp_socket_fd_, buf, buf_len, 0, (struct sockaddr *)&client_addr, &socklen);
   }
 
   return -1;

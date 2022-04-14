@@ -325,10 +325,18 @@ void ApiApp::GetDebug(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
-  std::string debug_id;
   auto it2 = req.args.find("debug_id");
+  std::string debug_id;
   if (it2 == req.args.end()) {
     debug_id = std::to_string(std::time(nullptr));
+    internal::pkg::proto::common::CommonMsg1 DebugResp;
+    std::string resp;
+    DebugResp.mutable_data()->set_debug_id(debug_id);
+    DebugResp.set_error_code("00");
+    DebugResp.set_error_msg("succese");
+    MessageToJsonString(DebugResp, &resp);
+    sendOK3(conn, resp);
+    return;
   } else {
     debug_id = it2->second;
   }
@@ -955,43 +963,43 @@ void ApiApp::GetDriverDebug(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::PostUpdateTemplate(const handy::HttpConnPtr &conn) {
-    //检查业务服务是否正常起来
-    auto app = getCollectApp();
-    if (app == nullptr) {
-        sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
-        return;
-    }
+  //检查业务服务是否正常起来
+  auto app = getCollectApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
 
-    //检查HTTP请求合法性
-    TemplateIDs request;
-    auto body = conn.getRequest().getBody();
-    JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
-    if (request.device_type_size() == 0) {
-        sendERROR(conn, PARAMS_ERROR, "");
-        return;
-    }
+  //检查HTTP请求合法性
+  TemplateIDs request;
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+  if (request.device_type_size() == 0) {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
 
+  //调用业务接口
+  Empty response;
+  int ret = app->PostUpdateTemplate(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  auto northApp = getNorthApp();
+  if (northApp != nullptr) {
     //调用业务接口
     Empty response;
-    int ret = app->PostUpdateTemplate(&request, &response);
+    int ret = northApp->PostXnorthRefresh(NULL, &response);
+  }
 
-    //失败则回复失败
-    if (ret != SUCCESS_X) {
-        sendERROR(conn, ret, getErrMsg(ret));
-        return;
-    }
-
-    auto northApp = getNorthApp();
-    if (northApp != nullptr) {
-        //调用业务接口
-        Empty response;
-        int ret = northApp->PostXnorthRefresh(NULL, &response);
-    }
-
-    //成功则构造返回值
-    std::string json;
-    MessageToJsonString(response, &json);
-    sendOK(conn, json);
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK(conn, json);
 }
 
 void ApiApp::PostDevicePrivate(const handy::HttpConnPtr &conn) {
@@ -1337,7 +1345,7 @@ void ApiApp::GetStrategyList(const handy::HttpConnPtr &conn) {
   PageInfo *page = response.mutable_page();
   page->set_number(std::to_string(number));
   page->set_size(std::to_string(size));
-  //page->set_total(total);
+  // page->set_total(total);
   page->set_total(response.total());
 
   //成功则构造返回值
@@ -1585,9 +1593,9 @@ void ApiApp::GetTsdbConfig(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
   auto app = getTsdbApp();
   if (app == nullptr) {
-  std::string json_dummy = "{\"period\":5,\"storage_time\":30,\"tf_volume\":0,\"use_volume\":0,\"storage_switch\":0}";
-  sendOK4(conn, json_dummy);
-  //sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    std::string json_dummy = "{\"period\":5,\"storage_time\":30,\"tf_volume\":0,\"use_volume\":0,\"storage_switch\":0}";
+    sendOK4(conn, json_dummy);
+    // sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
@@ -1707,7 +1715,7 @@ void ApiApp::sendOK3(const handy::HttpConnPtr &conn, const std::string &resp_dat
 void ApiApp::sendOK4(const handy::HttpConnPtr &conn, const std::string &resp_data) {
   try {
     //避免不必要的内存复制
-    conn.getResponse().body = "{\"error_code\":\"00\",\"error_msg\":\"success\",\"data\":" + resp_data + "}";
+    conn.getResponse().body = "{\"data\":" + resp_data + ",\"error_code\":\"00\",\"error_msg\":\"success\"}";
     conn.sendResponse();
   } catch (...) {
     Error("api send response err:{}", conn.getRequest().uri);

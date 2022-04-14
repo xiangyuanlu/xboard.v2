@@ -8,27 +8,25 @@ NatsCenter::~NatsCenter() { FreeNorth(); }
 
 int NatsCenter::InitNorth(INorthPlatform* pl) {
   m_pl = pl;
-  Info("InitNorth begin");
   if (!InitSubSpotValue()) {
     return NORTH_CREATE_ERROR;
   }
 
   StartThreads();
+  Info("InitNorth success");
   return SUCCESS_X;
 }
 
 bool NatsCenter::InitSubSpotValue() {
   if (m_pl != nullptr) {
     int ret = m_pl->SubscribeValue(m_valueQueue);
-    if (ret != 0) {
-      Error("SubscribeValue failed:{}", getErrMsg(ret));
-      return false;
+    if (ret == 0) {
+      return true;
     }
-    Info("InitSubSpotValue success");
-  } else {
-    Error("InitSubSpotValue error, m_pl is null");
+    Error("SubscribeValue failed:{}", getErrMsg(ret));
   }
-  return true;
+  Error("InitSubSpotValue error, m_pl is null");
+  return false;
 }
 
 void NatsCenter::StartThreads() {
@@ -47,9 +45,7 @@ void NatsCenter::StopThreads() {
 int NatsCenter::FreeNorth() {
   Info("{}", __FUNCTION__);
   StopThreads();
-  for (auto client : m_clientMgr->GetAllClient()) {
-    client.second->Stop();
-  }
+  m_clientMgr->ClearClient();
   return 0;
 }
 
@@ -124,50 +120,27 @@ void NatsCenter::RecvSpotValue() {
 void NatsCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
   std::string data = NorthUtil::EncodeByRapidJson(header, body);
   for (auto client : m_clientMgr->GetAllClient()) {
-    if (body->size() > 0) {
-      client.second->PushValue(data, header->resource_id, (*body)[0].status, (*body)[0].timestamp);
-    }
+    client.second->PushValue(data);
   }
 }
 
 std::shared_ptr<TNorthOption> NatsCenter::TransterOption(const XnorthOption& option) {
-  if (option.guid() == "") {
-    Error("TransterOption error, guid is empty");
+  if (option.guid() == "" || option.id() == "") {
+    Error("TransterOption error, guid or id is empty");
     return nullptr;
   }
 
   std::shared_ptr<TNorthOption> natsOption = std::make_shared<TNorthOption>();
-  std::vector<std::string> ipVec;
-  util::SplitString(option.target(), ":", ipVec);
-  if (ipVec.size() >= 2) {
-    natsOption->sIp = ipVec[0];
-    natsOption->port = std::atoi(ipVec[1].c_str());
-  } else {
-    natsOption->sIp = ipVec[0];
-    natsOption->port = 4222;
-    Warn("{} error ip:{}, use default port 6700", __FUNCTION__, option.target());
-  }
+  natsOption->sId = option.id();
+  natsOption->sIp = option.target();
   natsOption->sGuid = option.guid();
   natsOption->sName = option.name();
   natsOption->needBreakCache = option.breakpoint();
   natsOption->needTimingPush = option.timingpush();
   natsOption->dMaxCache = option.continuetime();      //单位天
   natsOption->iPushInterval = option.pushinterval();  //单位分钟
-  std::cout << "option desc:" << natsOption->ToString() << std::endl;
   Info("clientOption:{}", natsOption->ToString());
   return natsOption;
-}
-
-void NatsCenter::PushValue(const SpotValue& boardInfo, const std::vector<SpotValue>& spotValue) {
-  std::string data = NorthUtil::EncodeByRapidJson(boardInfo, spotValue);
-  if (data != "") {
-    auto clientMap = m_clientMgr->GetAllClient();
-    for (auto& client : clientMap) {
-      client.second->PushValue(data, boardInfo.resource_id, spotValue[0].status, spotValue[0].timestamp);
-    }
-  } else {
-    Errorf("%s failed, EncodeByRapidJson error", __FUNCTION__);
-  }
 }
 
 int NatsCenter::AddOption(const XnorthOption& option) {
@@ -175,18 +148,12 @@ int NatsCenter::AddOption(const XnorthOption& option) {
   auto mqttOpt = TransterOption(option);
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
-    //如果是断点续传 需要检查是否插了TF卡
-    if (option.breakpoint() == 1) {
-      if (!NorthUtil::CheckTF()) {
-        return 1;
-      }
-    }
     if (m_clientMgr->AddClient(mqttOpt)) {
-      Info("AddClient success");
+      Info("AddClient success, client id:{}", mqttOpt->sId);
       return 0;
     }
   } else {
-    Error("{} client already have, guid:{}", __FUNCTION__, mqttOpt->sGuid);
+    Error("AddClient error, this client is not exist, clientOption:{}", mqttOpt->ToString());
   }
   return 1;
 }
@@ -199,21 +166,25 @@ int NatsCenter::UpdateOption(const XnorthOption& option) {
   if (client == nullptr) {
     return AddOption(option);
   } else {
-    // client->SetOption(mqttOpt);
-    return 0;
+    Error("UpdateOption error, this client is not exist, clientOption:{}", mqttOpt->ToString());
   }
+  return 1;
 }
 
 int NatsCenter::DeleteOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
-  auto client = m_clientMgr->GetClient(TransterOption(option));
+  auto mqttOpt = TransterOption(option);
+  if (mqttOpt == nullptr) return 1;
+  auto client = m_clientMgr->GetClient(mqttOpt);
   if (client != nullptr) {
-    return m_clientMgr->DeClient(TransterOption(option));
+    if (m_clientMgr->DeClient(mqttOpt)) {
+      Info("DeleteOption success, client id:{}", mqttOpt->sId);
+      return 0;
+    }
   } else {
-    Error("{} error: this client is not exist, addr:{}", __FUNCTION__, option.target());
-    return 1;
+    Error("DeleteOption error, this client is not exist, clientOption:{}", mqttOpt->ToString());
   }
-  return 0;
+  return 1;
 }
 
 int NatsCenter::StartOption(const XnorthOption& option) {

@@ -36,6 +36,11 @@ class StrategyInfoDBSqlite : public IStrategyInfoDB {
 
   private:
   sqlite3* db_;  // Sqlite数据库
+  sqlite3_stmt* stmt_get_;
+  sqlite3_stmt* stmt_get_list_;
+  sqlite3_stmt* stmt_count_;
+  sqlite3_stmt* stmt_update_;
+  sqlite3_stmt* stmt_del_;
 };
 
 }  // namespace xboard

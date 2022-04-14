@@ -35,7 +35,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
     std::variant<int64_t, double, std::string> result;
     for (auto& spot : spotList) {
       std::lock_guard<std::mutex> lock(spot->mtxVal_);
-      result = spot->lastValue_;
+      result = "-";
 
       std::string valTxt;
       switch (result.index()) {
@@ -49,7 +49,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
           valTxt = std::get<2>(result);
           break;
       }
-      valList.emplace_back(spot->resource_id, valTxt, sts, std::time(nullptr));
+      valList.emplace_back(spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
     }
   } else {
     unsigned char* buffer = command.response_->buf.data();
@@ -114,7 +114,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
       }
 
       // std::cout << "---> spot id:" << spot->resource_id << "    val:" << val_str << std::endl;
-      valList.emplace_back(spot->resource_id, val_str, sts, std::time(nullptr));
+      valList.emplace_back(spot->id, spot->resource_id, val_str, sts, std::time(nullptr));
     }
   }
 
