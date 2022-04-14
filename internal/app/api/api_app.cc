@@ -279,22 +279,6 @@ void ApiApp::GetValueKE(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
-  uint64_t debug_id_int;
-  auto it2 = req.args.find("debug_id");
-  std::string debug_id;
-  if (it2 == req.args.end()) {
-    debug_id_int = std::time(nullptr);
-    internal::pkg::proto::common::CommonMsg1 DebugResp;
-    std::string resp;
-    DebugResp.mutable_data()->set_debug_id(debug_id_int);
-    DebugResp.set_error_code("00");
-    DebugResp.set_error_msg("succese");
-    MessageToJsonString(DebugResp, &resp);
-    sendOK3(conn, resp);
-    return;
-  } else {
-    debug_id = it2->second;
-  }
 
   //构造业务接口参数
   ResourceID request;
@@ -341,10 +325,18 @@ void ApiApp::GetDebug(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
-  std::string debug_id;
   auto it2 = req.args.find("debug_id");
+  std::string debug_id;
   if (it2 == req.args.end()) {
     debug_id = std::to_string(std::time(nullptr));
+    internal::pkg::proto::common::CommonMsg1 DebugResp;
+    std::string resp;
+    DebugResp.mutable_data()->set_debug_id(debug_id);
+    DebugResp.set_error_code("00");
+    DebugResp.set_error_msg("succese");
+    MessageToJsonString(DebugResp, &resp);
+    sendOK3(conn, resp);
+    return;
   } else {
     debug_id = it2->second;
   }
@@ -1107,7 +1099,7 @@ void ApiApp::PostXnorth(const handy::HttpConnPtr &conn) {
   XnorthConfig request;
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
-  if (request.payload().protocol().empty()) {
+  if (request.payload().guid().empty() && request.payload().protocol().empty()) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
@@ -1723,7 +1715,7 @@ void ApiApp::sendOK3(const handy::HttpConnPtr &conn, const std::string &resp_dat
 void ApiApp::sendOK4(const handy::HttpConnPtr &conn, const std::string &resp_data) {
   try {
     //避免不必要的内存复制
-    conn.getResponse().body = "{\"error_code\":\"00\",\"error_msg\":\"success\",\"data\":" + resp_data + "}";
+    conn.getResponse().body = "{\"data\":" + resp_data + ",\"error_code\":\"00\",\"error_msg\":\"success\"}";
     conn.sendResponse();
   } catch (...) {
     Error("api send response err:{}", conn.getRequest().uri);
