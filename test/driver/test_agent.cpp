@@ -39,7 +39,7 @@ void pushFunc() {
 		for (auto & boardInfo : gBoards) {
 			std::vector<SpotValue> spotsValue;
 			for (int i = 1; i <= 5; ++i) {
-				spotsValue.emplace_back(boardInfo.resource_id+"_1_"+std::to_string(i)+"_0", "123", Normal, t);
+				spotsValue.emplace_back(i, boardInfo.resource_id+"_1_"+std::to_string(i)+"_0", "123", Normal, t);
 				++valueCount;
 			}
 			SpotValue board;
@@ -151,7 +151,7 @@ extern "C"
 	int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
 		uint64_t t = time(nullptr);
 		for (auto & id : ids) {
-			values.emplace_back(id, "123", Normal, t);
+			values.emplace_back(0, id, "123", Normal, t);
 		}
 		return 0;
 	}

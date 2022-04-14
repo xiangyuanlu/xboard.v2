@@ -9,7 +9,6 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/md5/md5.h"
-#include "pkg/util/md5/esn.h"
 
 namespace xbrother {
 namespace xboard {
@@ -270,12 +269,7 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
   response->mutable_payload()->CopyFrom(request->payload());
 
   if (response->payload().guid() == "") {
-    HwESN hw;
-    std::string esn = "";
-    hw.GetSN(esn);
-    if (esn == "") esn = response->id();
-      Info("create northor guid:{}", esn);
-      response->mutable_payload()->set_guid(esn);
+      response->mutable_payload()->set_guid(response->id());
   }
 
   if (response->payload().protocol() == "mqtt") {
