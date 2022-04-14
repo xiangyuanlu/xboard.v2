@@ -120,7 +120,7 @@ void SnmpAgent::StartTrap(std::string params) {
             } catch (std::bad_variant_access&) {
               // todo error
             }
-            valList.emplace_back(spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
+            valList.emplace_back(spot->id, spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
           }
           if (valList.size() > 0) {
             SpotValue brdVal;
@@ -204,7 +204,7 @@ void SnmpAgent::StartTrap(std::string params) {
 
       unsigned char dummy_buf[2];
       auto ret = spot->spot_parser_->Parse(dummy_buf, 2, result);
-      valList.emplace_back(spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
+      valList.emplace_back(spot->id, spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
     }
     if (valList.size() > 0) {
       auto brd = cmd_trap->board_.lock();
