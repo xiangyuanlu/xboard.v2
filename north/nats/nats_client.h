@@ -25,8 +25,6 @@ class NatsClient {
   bool Connect();
   //断开连接，断开之后 client无法在连，待查看
   bool DisConnect();
-  //重连
-  bool ReConnect() { return true; }
   //启动
   void Start();
   //停止
@@ -37,10 +35,8 @@ class NatsClient {
   std::shared_ptr<TNorthOption> GetOption();
   //任务线程处理
   void Run();
-  //监控
-  void Monitor();
   //推送测点数据
-  void PushValue(const std::string& spotvalue, const std::string& resource_id, int status, int time);
+  void PushValue(const std::string& spotvalue);
   //处理数据
   void ProccessSpotValue();
   //获取连接状态
@@ -59,11 +55,11 @@ class NatsClient {
   natsOptions* m_natsOpt;
   // nats连接
   natsConnection* m_natsConnect;
-  //
+  //队列锁
   std::mutex m_mutex;
   //线程对象
   std::thread m_threadRun;
-  //
+  //线程控制
   bool m_run;
 };
 

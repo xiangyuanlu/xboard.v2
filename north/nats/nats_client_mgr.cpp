@@ -14,7 +14,7 @@ bool NatsClientMgr::AddClient(std::shared_ptr<TNorthOption> option) {
     m_mapAddr2client[option->sId] = client;
     return true;
   } else {
-    Error("{} client init failed, param:%s", __FUNCTION__, option->sId);
+    Error("{} client init or connect failed, option:{}", __FUNCTION__, option->ToString());
   }
 
   return false;
@@ -27,7 +27,7 @@ bool NatsClientMgr::DeClient(std::shared_ptr<TNorthOption> option) {
     m_mapAddr2client.erase(option->sId);
     return true;
   } else {
-    Error("{} can not find this target:%s", __FUNCTION__, option->sId);
+    Error("{} can not find this option:{}", __FUNCTION__, option->ToString());
   }
   return false;
 }
@@ -42,6 +42,12 @@ std::shared_ptr<NatsClient> NatsClientMgr::GetClient(std::shared_ptr<TNorthOptio
 }
 
 std::unordered_map<std::string, std::shared_ptr<NatsClient>>& NatsClientMgr::GetAllClient() { return m_mapAddr2client; }
+
+void NatsClientMgr::ClearClient() {
+  Info("ClearClient");
+  std::lock_guard<std::mutex> lock(m_mutex);
+  m_mapAddr2client.clear();
+}
 
 }  // namespace xboard
 }  // namespace xbrother
