@@ -5,9 +5,10 @@ MAINPTH					= /home/daiwei/cpp/xboard
 
 #--------------------------编译选项--------------------------#
 #交叉工具链目录，比如/home/daiwei/gcc_arm-linux-gnueabihf/bin/
-CROSSPATH				=
-
+#CROSSPATH				= /usr/local/sdk-xbm/bin/
+CROSSPATH				= 
 #工具链名称前缀，比如arm-linux-gnueabihf-
+#CROSSPREFIX				=arm-xbrother-linux-gnueabi-
 CROSSPREFIX				=
 
 #CC编译器
@@ -26,6 +27,7 @@ CXXFLAGS  				= -std=c++17 -fPIC -Wall
 LD						= $(CROSSPATH)$(CROSSPREFIX)g++
 
 #二进制链接参数
+#LDFLAGS 				= -Wl,-rpath='/home/xbrother/Development/xboard.v2/build/libgcc930',-dynamic-linker='/home/xbrother/Development/xboard.v2/build/libgcc930/ld-linux-x86-64.so.2'
 LDFLAGS 				=
 
 #AR静态打包
@@ -69,8 +71,8 @@ SQLITEHOST =
 ENABLEMDBX = 
 
 ifeq ($(ARCH), x86)
-	CFLAGS += -DGRPC -DLIBMDBX 
-	CXXFLAGS += -DGRPC -DLIBMDBX
+	CFLAGS +=  -DLIBMDBX -DPUSHDIRECT 
+	CXXFLAGS +=  -DLIBMDBX -DPUSHDIRECT
 	ENABLEGRPC = enable
 	#CFLAGS += -DLIBGO
 	#CXXFLAGS += -DLIBGO
