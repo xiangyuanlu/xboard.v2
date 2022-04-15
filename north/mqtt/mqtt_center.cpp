@@ -63,23 +63,23 @@ int MqttCenter::AddOption(const XnorthOption& option) {
   if (client == nullptr) {
     if (m_clientMgr->AddClient(mqttOpt)) {
       Info("AddClient success, client id:{}", mqttOpt->sId);
-      return 0;
+      return SUCCESS_X;
     }
   } else {
     Error("AddOption client already have, clientOption:{}", mqttOpt->ToString());
   }
-  return 1;
+  return NORTH_ADD_ERROR;
 }
 
 int MqttCenter::UpdateOption(const XnorthOption& option) {
   Info("UpdateOption option:{}", option.DebugString());
   auto mqttOpt = TransterOption(option);
-  if (mqttOpt == nullptr) return 1;
+  if (mqttOpt == nullptr) return NORTH_REQUEST_ERROR;
 
   //如果是断点续传 需要检查是否插了TF卡
   if (option.breakpoint() == 1) {
     if (!NorthUtil::CheckTF()) {
-      return 1;
+      return NORTH_UPD_NO_TF_CARD_ERROR;
     }
   }
 
@@ -93,24 +93,24 @@ int MqttCenter::UpdateOption(const XnorthOption& option) {
       return AddOption(option);
     }
     client->SetOption(mqttOpt);
-    return 0;
+    return SUCCESS_X;
   }
 }
 
 int MqttCenter::DeleteOption(const XnorthOption& option) {
   Info("DeleteOption option:{}", option.DebugString());
   auto mqttOpt = TransterOption(option);
-  if (mqttOpt == nullptr) return 1;
+  if (mqttOpt == nullptr) return NORTH_REQUEST_ERROR;
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client != nullptr) {
     if (m_clientMgr->DeClient(mqttOpt)) {
       Info("DeleteOption success, client id:{}", mqttOpt->sId);
-      return 0;
+      return SUCCESS_X;
     }
   } else {
     Error("DeleteOption error, this client is not exist, clientOption:{}", mqttOpt->ToString());
   }
-  return 1;
+  return NORTH_DEL_ERROR;
 }
 
 int MqttCenter::StartOption(const XnorthOption& option) {
@@ -148,10 +148,10 @@ int MqttCenter::GetOptionStatus(const XnorthOption& option, std::string& status)
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
     Error("GetOptionStatus error, client cannot find, clientOption:{}", mqttOpt->ToString());
-    return 1;
+    return NORTH_GET_STATUS_ERROR;
   } else {
     status = client->GetConnectStatus();
-    return 0;
+    return SUCCESS_X;
   }
 }
 
@@ -162,10 +162,10 @@ int MqttCenter::RefreshOption(const XnorthOption& option) {
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
     Error("RefreshOption error, client cannot find, clientOption:{}", mqttOpt->ToString());
-    return 1;
+    return NORTH_REFRESH_ERROR;
   } else {
     NotifyXwebPushResource(client.get());
-    return 0;
+    return SUCCESS_X;
   }
 }
 
