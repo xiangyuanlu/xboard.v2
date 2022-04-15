@@ -117,7 +117,6 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
       // std::cout << "---> spot id:" << spot->resource_id << "    val:" << val_str << std::endl;
       valList.emplace_back(spot->id, spot->resource_id, val_str, sts, std::time(nullptr));
     }
-    command.response_->buf.clear();
   }
 
   if (valList.size() > 0) {
@@ -250,7 +249,6 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
   bool firstRcv = true;
 
   char buffer[2048];
-  command.response_->buf.clear();
   bool done = false;
   for (;;) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按20ms
