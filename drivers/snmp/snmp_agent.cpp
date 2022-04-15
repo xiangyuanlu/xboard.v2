@@ -86,19 +86,22 @@ void SnmpAgent::StartTrap(std::string params) {
     return;
   }
   static int time_b = 0;
+  static XbrotherStatus preSts = XbrotherStatus::UnKown;
   char buffer[2048];
   int recv_len = 0;
-  memcpy(buffer, "server", 6);
   while (true) {
+    memset(buffer, 0, 2048);
     memcpy(buffer, "server", 6);
-
     int sz = transfer->Recv(buffer, 2048, -1);
     if (sz <= 0) {
-      int time_now = std::time(0);
-      if (time_now - time_b > 120) {
-        for (auto& brd_item : board_map_) {
+      for (auto& brd_item : board_map_) {
+        auto brd = brd_item.second;
+        auto curSts = brd->status_.Value();
+        int time_now = std::time(0);
+
+        if (curSts != preSts || time_now - time_b > 120) {
           std::vector<SpotValue> valList;
-          auto brd = brd_item.second;
+          auto brdSts = (brd->status_.Value()) == XbrotherStatus::StopCollect ? XbrotherStatus::StopCollect : XbrotherStatus::Normal;
           std::shared_ptr<SnmpCommand> cmd_trap = std::dynamic_pointer_cast<SnmpCommand>(brd->read_commands_[0]);
           for (auto& spot_item : cmd_trap->spotMap_) {
             auto spot = spot_item.second;
@@ -120,7 +123,7 @@ void SnmpAgent::StartTrap(std::string params) {
             } catch (std::bad_variant_access&) {
               // todo error
             }
-            valList.emplace_back(spot->id, spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
+            valList.emplace_back(spot->id, spot->resource_id, val_str, brdSts, std::time(nullptr));
           }
           if (valList.size() > 0) {
             SpotValue brdVal;
@@ -130,8 +133,9 @@ void SnmpAgent::StartTrap(std::string params) {
             brdVal.timestamp = std::time(nullptr);
             SpotValueManager::Instance().AddValue(brdVal, valList);
           }
+          time_b = time_now;
+          preSts = curSts;
         }
-        time_b = time_now;
       }
       continue;
     }
@@ -202,8 +206,10 @@ void SnmpAgent::StartTrap(std::string params) {
           break;
       }
 
-      unsigned char dummy_buf[2];
-      auto ret = spot->spot_parser_->Parse(dummy_buf, 2, result);
+      unsigned char dummy_buf[6];
+      memcpy((void*)dummy_buf, "dummy", 5);
+      auto ret = spot->spot_parser_->Parse(dummy_buf, 6, result);
+      spot->lastValue_ = result;
       valList.emplace_back(spot->id, spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
     }
     if (valList.size() > 0) {
