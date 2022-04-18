@@ -132,8 +132,8 @@ void SnmpAgent::StartTrap(std::string params) {
           if (valList.size() > 0) {
             SpotValue brdVal;
             brdVal.resource_id = brd->board_info_->resource_id;
-            brdVal.value = "";
             brdVal.status = brd->status_.Value();
+            brdVal.value = std::to_string((int)brdVal.status);
             brdVal.timestamp = std::time(nullptr);
             SpotValueManager::Instance().AddValue(brdVal, valList);
           }
@@ -222,8 +222,8 @@ void SnmpAgent::StartTrap(std::string params) {
       auto brd = cmd_trap->board_.lock();
       SpotValue brdVal;
       brdVal.resource_id = brd->board_info_->resource_id;
-      brdVal.value = "";
       brdVal.status = brd->status_.Value();
+      brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
       SpotValueManager::Instance().AddValue(brdVal, valList);
     }
