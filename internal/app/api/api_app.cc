@@ -1091,7 +1091,7 @@ void ApiApp::PostXnorth(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
   auto app = getNorthApp();
   if (app == nullptr) {
-    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
@@ -1100,7 +1100,7 @@ void ApiApp::PostXnorth(const handy::HttpConnPtr &conn) {
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
   if (request.payload().guid().empty() && request.payload().protocol().empty()) {
-    sendERROR(conn, PARAMS_ERROR, "");
+    sendERROR1(conn, PARAMS_ERROR, "参数错误");
     return;
   }
 
@@ -1110,7 +1110,7 @@ void ApiApp::PostXnorth(const handy::HttpConnPtr &conn) {
 
   //失败则回复失败
   if (ret != SUCCESS_X) {
-    sendERROR(conn, ret, getErrMsg(ret));
+    sendERROR1(conn, ret, getErrMsg(ret));
     return;
   }
 
@@ -1264,7 +1264,7 @@ void ApiApp::PostXnorthUpdate(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
   auto app = getNorthApp();
   if (app == nullptr) {
-    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
@@ -1273,7 +1273,7 @@ void ApiApp::PostXnorthUpdate(const handy::HttpConnPtr &conn) {
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
   if (request.payload().guid().empty() && request.payload().protocol().empty()) {
-    sendERROR(conn, PARAMS_ERROR, "");
+    sendERROR1(conn, PARAMS_ERROR, "");
     return;
   }
 
@@ -1283,7 +1283,7 @@ void ApiApp::PostXnorthUpdate(const handy::HttpConnPtr &conn) {
 
   //失败则回复失败
   if (ret != SUCCESS_X) {
-    sendERROR(conn, ret, getErrMsg(ret));
+    sendERROR1(conn, ret, getErrMsg(ret));
     return;
   }
 
@@ -1744,6 +1744,44 @@ void ApiApp::sendERROR(const handy::HttpConnPtr &conn, int ret, const std::strin
     conn.sendResponse();
   } catch (...) {
     Error("api send response err:{}", uri);
+  }
+}
+
+void ApiApp::sendERROR1(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg) {
+  std::string uri = conn.getRequest().uri;
+  try {
+    Error("sendERROR1 api uri:{} errcode:{} errmgs:{}", uri, ret, err_msg);
+    if (ret == REGISTERED_ERROR) {
+      conn.getResponse().setStatus(404, "Not Found");
+    } else if (ret == UNKNOW_ERROR) {
+      conn.getResponse().setStatus(500, "Internal Server Error");
+    } else if (ret == PARAMS_ERROR) {
+      conn.getResponse().setStatus(400, "Bad Request");
+    } else if (ret == NOT_EXIST_ERROR) {
+      conn.getResponse().setStatus(204, "No Content");
+    } else {
+      //错误码转换，兼容之前的返回逻辑，需要增加字段code和error,原来的定义是proto,暂时写死
+      int code = 0;
+      switch (ret) {
+        case APP_START_ERROR:
+        case PARAMS_ERROR:
+        case NORTH_REQUEST_ERROR:
+        case NORTH_UPD_NO_TF_CARD_ERROR:
+          code = 9;  // FAILED_PRECONDITION
+          break;
+        default:
+          code = ret;
+          break;
+      }
+      //构造HTTP返回包
+      ApiResponseOld res = {std::to_string(ret), err_msg, "", code, err_msg};
+
+      //避免不必要的内存复制
+      conn.getResponse().body = handy::Slice(xpack::json::encode(res));
+    }
+    conn.sendResponse();
+  } catch (...) {
+    Error("sendERROR1 api send response err:{}", uri);
   }
 }
 

@@ -3,115 +3,113 @@
 #include <atomic>
 
 #include "internal/app/app.h"
-#include "internal/pkg/config/apiconf.h"
-#include "internal/appmgr/app_manager.h"
-
 #include "internal/app/collect/collect_app.h"
 #include "internal/app/north/north_app.h"
 #include "internal/app/strategy/strategy_app.h"
 #include "internal/app/tsdb/tsdb_app.h"
-
+#include "internal/appmgr/app_manager.h"
+#include "internal/pkg/config/apiconf.h"
 #include "third_party/handy/handy/handy.h"
 
 namespace xbrother {
-	namespace xboard {
+namespace xboard {
 
-		class ApiApp: public IApp {
-			public:
-				ApiApp();
+class ApiApp : public IApp {
+  public:
+  ApiApp();
 
-				~ApiApp() override;
+  ~ApiApp() override;
 
-				static ApiApp * GetInstance();
+  static ApiApp *GetInstance();
 
-				int Init(IAppContext * context) override;
+  int Init(IAppContext *context) override;
 
-				int Start() override;
+  int Start() override;
 
-				int Stop() override;
+  int Stop() override;
 
-				std::string GetName() override;
+  std::string GetName() override;
 
-				std::string GetVersion() override;
+  std::string GetVersion() override;
 
-			public:
-				//采集服务接口
-				void GetTest(const handy::HttpConnPtr &conn);
-				void GetValue(const handy::HttpConnPtr &conn);
-				void GetValueKE(const handy::HttpConnPtr &conn);
-				void GetDebug(const handy::HttpConnPtr &conn);
-				void GetSpot(const handy::HttpConnPtr &conn);
-				void GetStatus(const handy::HttpConnPtr &conn);
-				void DelDevice(const handy::HttpConnPtr &conn);
-				void GetTask(const handy::HttpConnPtr &conn);
-				void GetTaskExport(const handy::HttpConnPtr &conn);
-				void GetTaskCommand(const handy::HttpConnPtr &conn);
-				void PostValue(const handy::HttpConnPtr &conn);
-				void PostValueKE(const handy::HttpConnPtr &conn);
-				void PostStatus(const handy::HttpConnPtr &conn);
-				void PostControl(const handy::HttpConnPtr &conn);
-				void PostDevice(const handy::HttpConnPtr &conn);
-				void PostTask(const handy::HttpConnPtr &conn);
-				void PostDriverSetting(const handy::HttpConnPtr &conn);
-				void PostDriverDebug(const handy::HttpConnPtr &conn);
-				void GetDriverDebug(const handy::HttpConnPtr &conn);
-				void PostDevicePrivate(const handy::HttpConnPtr &conn);
-				void PostUpdateTemplate(const handy::HttpConnPtr &conn);
-				void GetConfigUI(const handy::HttpConnPtr &conn);
+  public:
+  //采集服务接口
+  void GetTest(const handy::HttpConnPtr &conn);
+  void GetValue(const handy::HttpConnPtr &conn);
+  void GetValueKE(const handy::HttpConnPtr &conn);
+  void GetDebug(const handy::HttpConnPtr &conn);
+  void GetSpot(const handy::HttpConnPtr &conn);
+  void GetStatus(const handy::HttpConnPtr &conn);
+  void DelDevice(const handy::HttpConnPtr &conn);
+  void GetTask(const handy::HttpConnPtr &conn);
+  void GetTaskExport(const handy::HttpConnPtr &conn);
+  void GetTaskCommand(const handy::HttpConnPtr &conn);
+  void PostValue(const handy::HttpConnPtr &conn);
+  void PostValueKE(const handy::HttpConnPtr &conn);
+  void PostStatus(const handy::HttpConnPtr &conn);
+  void PostControl(const handy::HttpConnPtr &conn);
+  void PostDevice(const handy::HttpConnPtr &conn);
+  void PostTask(const handy::HttpConnPtr &conn);
+  void PostDriverSetting(const handy::HttpConnPtr &conn);
+  void PostDriverDebug(const handy::HttpConnPtr &conn);
+  void GetDriverDebug(const handy::HttpConnPtr &conn);
+  void PostDevicePrivate(const handy::HttpConnPtr &conn);
+  void PostUpdateTemplate(const handy::HttpConnPtr &conn);
+  void GetConfigUI(const handy::HttpConnPtr &conn);
 
-				//北向服务接口
-				void GetXnorthList(const handy::HttpConnPtr &conn);
-				void PostXnorth(const handy::HttpConnPtr &conn);
-                void GetXnorthInfo(const handy::HttpConnPtr &conn);
-                void GetXnorthStatus(const handy::HttpConnPtr &conn);
-                void PostXnorthRefresh(const handy::HttpConnPtr &conn);
-                void DeleteXnorth(const handy::HttpConnPtr &conn);
-                void PostXnorthUpdate(const handy::HttpConnPtr &conn);
+  //北向服务接口
+  void GetXnorthList(const handy::HttpConnPtr &conn);
+  void PostXnorth(const handy::HttpConnPtr &conn);
+  void GetXnorthInfo(const handy::HttpConnPtr &conn);
+  void GetXnorthStatus(const handy::HttpConnPtr &conn);
+  void PostXnorthRefresh(const handy::HttpConnPtr &conn);
+  void DeleteXnorth(const handy::HttpConnPtr &conn);
+  void PostXnorthUpdate(const handy::HttpConnPtr &conn);
 
-				//策略服务接口
-				void GetStrategyList(const handy::HttpConnPtr &conn);
-				void GetStrategyContent(const handy::HttpConnPtr &conn);
-				void PostStrategyContent(const handy::HttpConnPtr &conn);
-				void DelStrategy(const handy::HttpConnPtr &conn);
-				void PostStrategyStatus(const handy::HttpConnPtr &conn);
-				void PostStrategyRun(const handy::HttpConnPtr &conn);
+  //策略服务接口
+  void GetStrategyList(const handy::HttpConnPtr &conn);
+  void GetStrategyContent(const handy::HttpConnPtr &conn);
+  void PostStrategyContent(const handy::HttpConnPtr &conn);
+  void DelStrategy(const handy::HttpConnPtr &conn);
+  void PostStrategyStatus(const handy::HttpConnPtr &conn);
+  void PostStrategyRun(const handy::HttpConnPtr &conn);
 
-				//TSDB服务接口
-				void GetHistoryData(const handy::HttpConnPtr &conn);
-				void GetTsdbConfig(const handy::HttpConnPtr &conn);
-				void PostTsdbConfig(const handy::HttpConnPtr &conn);
+  // TSDB服务接口
+  void GetHistoryData(const handy::HttpConnPtr &conn);
+  void GetTsdbConfig(const handy::HttpConnPtr &conn);
+  void PostTsdbConfig(const handy::HttpConnPtr &conn);
 
-			private:
-				static ApiApp * g_pApiApp;						//API服务单例
-				AppManager * appmgr;							//服务总管
-				std::atomic<bool> isStarted;					//api启动标志
-				std::shared_ptr<ApiConf> cfg_;					//api配置
-				std::unique_ptr<handy::MultiBase> api_base_;	//api事件管理器
-				std::unique_ptr<handy::HttpServer> api_server_;	//api服务实例
-				std::thread api_main_thread_;					//api服务主线程
+  private:
+  static ApiApp *g_pApiApp;                        // API服务单例
+  AppManager *appmgr;                              //服务总管
+  std::atomic<bool> isStarted;                     // api启动标志
+  std::shared_ptr<ApiConf> cfg_;                   // api配置
+  std::unique_ptr<handy::MultiBase> api_base_;     // api事件管理器
+  std::unique_ptr<handy::HttpServer> api_server_;  // api服务实例
+  std::thread api_main_thread_;                    // api服务主线程
 
-			private:
-				CollectApp * getCollectApp();					//获取采集应用
-				NorthApp * getNorthApp();						//获取北向应用
-				StrategyApp * getStrategyApp();					//获取策略应用
-				TsdbApp * getTsdbApp();							//获取TSDB应用
+  private:
+  CollectApp *getCollectApp();    //获取采集应用
+  NorthApp *getNorthApp();        //获取北向应用
+  StrategyApp *getStrategyApp();  //获取策略应用
+  TsdbApp *getTsdbApp();          //获取TSDB应用
 
-			private:
-				void sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data);
-				void sendOK2(const handy::HttpConnPtr &conn, const std::string &resp_data);
-				void sendOK3(const handy::HttpConnPtr &conn, const std::string &resp_data);
-				void sendOK4(const handy::HttpConnPtr &conn, const std::string &resp_data);
-				void sendERROR(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg);
-		};
+  private:
+  void sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data);
+  void sendOK2(const handy::HttpConnPtr &conn, const std::string &resp_data);
+  void sendOK3(const handy::HttpConnPtr &conn, const std::string &resp_data);
+  void sendOK4(const handy::HttpConnPtr &conn, const std::string &resp_data);
+  void sendERROR(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg);
+  void sendERROR1(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg);
+};
 
 #ifdef __cplusplus
-		extern "C" {
+extern "C" {
 #endif
-			IApp * CreateApp();
+IApp *CreateApp();
 #ifdef __cplusplus
-		}
+}
 #endif
 
-	} // namespace xboard
-} // namespace xbrother
-
+}  // namespace xboard
+}  // namespace xbrother

@@ -24,4 +24,15 @@ struct ApiResponse {
   XPACK(O(error_code, error_msg, data));
 };
 
+//北向兼容以前的逻辑
+struct ApiResponseOld {
+  std::string error_code;
+  std::string error_msg;
+  std::string data;
+  int code;
+  std::string error;
+
+  XPACK(O(error_code, error_msg, data, code, error));
+};
+
 }  // namespace xbrother
