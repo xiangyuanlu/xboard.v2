@@ -84,22 +84,24 @@ int TsdbApp::Init(IAppContext *context) {
     return ret;
   }
   // //如果存储，就要检查TF卡是否存在，并初始化levelDB
-  // if (dynamicConf.storage) {
-  //   //判断是否插入TF卡，并获取挂载目录
-  //   if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice, mountPath_) || mountPath_.empty()) {
-  //     Error("no TF card");
-  //     return NOT_EXIST_ERROR;
-  //   }
-  //   Info("getMountDir {} mount to {}", cfg_->storageDefault.staticConf.persistenceDevice, mountPath_);
+  if (dynamicConf.storage) {
+    //判断是否插入TF卡，并获取挂载目录
+    if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice, mountPath_) || mountPath_.empty()) {
+      Error("no TF card");
+      // return NOT_EXIST_ERROR;
+    }
+    Info("getMountDir {} mount to {}", cfg_->storageDefault.staticConf.persistenceDevice, mountPath_);
 
-  //   //初始化TSDB存储引擎
-  //   if (SUCCESS_X != (ret = TsdbEngineHelper::GetInstance()->Init(&cfg_->storageDefault.staticConf, &dynamicConf, &cfg_->tsdbEngine))) {
-  //     Error("TsdbEngineHelper init failed:{}", getErrMsg(ret));
-  //     return ret;
-  //   }
-  //   Info("tsdb engine init success");
-  // }
-
+    //初始化TSDB存储引擎
+    if (nullptr == TsdbEngineHelper::GetInstance()->GetTsdbEngine()) {
+      if (SUCCESS_X != (ret = TsdbEngineHelper::GetInstance()->Init(&cfg_->storageDefault.staticConf, &dynamicConf, &cfg_->tsdbEngine))) {
+        Error("TsdbEngineHelper init failed:{}", getErrMsg(ret));
+        // return ret;
+      } else {
+        Info("tsdb engine init success");
+      }
+    }
+  }
   return SUCCESS_X;
 }
 
