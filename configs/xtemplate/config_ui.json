@@ -359,7 +359,7 @@
        "title": "\u7248\u672c\u53f7",
        "validate": "",
        "validate_info": "",
-       "value": "0:v1,1:v2c,3:v3",
+       "value": "0:v1,1:v2c",
        "value_type": "map"
       },
       {
@@ -383,8 +383,8 @@
        "public": "true",
        "tip": "\u8bbe\u5907\u5e76\u53d1\u6570",
        "title": "\u5e76\u53d1\u6570",
-       "validate": "^([1-5]\\d{0,4}|[7-9]\\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$",
-       "validate_info": "\u5efa\u8bae1\u523010\u4e4b\u95f4\u7684\u6570\u5b57",
+       "validate": "^([1-9]$|^[1-5][0-9]$|^6[0-4])$",
+       "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u6574\u6570\uff0c\u4e14\u57281~64\u4e4b\u95f4",
        "value": "",
        "value_type": "edit"
       }
@@ -418,7 +418,7 @@
        "title": "\u7248\u672c\u53f7",
        "validate": "",
        "validate_info": "",
-       "value": "0:v1,1:v2c,3:v3",
+       "value": "0:v1,1:v2c",
        "value_type": "map"
       },
       {
@@ -468,8 +468,8 @@
        "public": "true",
        "tip": "\u8bbe\u5907\u5e76\u53d1\u6570",
        "title": "\u5e76\u53d1\u6570",
-       "validate": "^([1-5]\\d{0,4}|[7-9]\\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$",
-       "validate_info": "\u5efa\u8bae1\u523010\u4e4b\u95f4\u7684\u6570\u5b57",
+       "validate": "^([1-9]$|^[1-5][0-9]$|^6[0-4])$",
+       "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u6574\u6570\uff0c\u4e14\u57281~64\u4e4b\u95f4",
        "value": "",
        "value_type": "edit"
       }
