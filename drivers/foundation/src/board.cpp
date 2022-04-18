@@ -19,13 +19,15 @@ std::pair<int, std::string> Board::AddTransFunc(const std::string& funcTxtRaw, i
 
   auto funcTxtIn = absl::StrReplaceAll(funcTxtRaw, {{"y" + std::to_string(id), "x"}});
   std::string_view funcView = absl::StripLeadingAsciiWhitespace(funcTxtIn);
-  std::string funcTxt = absl::StrReplaceAll(funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
+  std::string funcTxt = absl::StrReplaceAll(
+      funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
   if (absl::StartsWithIgnoreCase(funcTxt, "lua:")) {
     if (calcLua == nullptr) {
       calcLua = drivers::foundation::cal::CreateEngine("lua");
     }
 
-    std::vector<std::string_view> luaExpr = absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
+    std::vector<std::string_view> luaExpr =
+        absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
 
     if (luaExpr.size() == 1) {
       std::string luaTxt = std::string(luaExpr[0]);
@@ -226,6 +228,16 @@ int Board::GetDebugLog(const std::string& debugId, std::string& result) {
   std::list<std::shared_ptr<CommandLog>> logs;
   if (board_info_->resource_id[0] == 'd') {  //此板卡是特殊模板调试设备
 
+    //获取当前是佛停止采集
+    bool debug_stop = true;
+    for (int i = 0; i < read_commands_.size(); ++i) {
+      auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
+      if (cmd != nullptr && true == cmd->inDebug) {
+        debug_stop = false;
+        break;
+      }
+    }
+
     logs.swap(debugLogs_);
 
     nlohmann::json jsDebugInfo = nlohmann::json::array();
@@ -256,7 +268,7 @@ int Board::GetDebugLog(const std::string& debugId, std::string& result) {
     nlohmann::json jsData;
     jsData["debug_id"] = board_info_->resource_id;
     jsData["debug_info"] = jsDebugInfo;
-    jsData["end"] = false;
+    jsData["end"] = debug_stop;
     nlohmann::json js;
     js["data"] = jsData;
     js["error_code"] = "00";
