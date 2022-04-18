@@ -224,7 +224,6 @@ int Board::SetDebug(const std::string& cmdsDebug) {
 int Board::GetDebugLog(const std::string& debugId, std::string& result) {
   std::lock_guard<std::mutex> lock(mtxDebug_);
   std::list<std::shared_ptr<CommandLog>> logs;
-
   if (board_info_->resource_id[0] == 'd') {  //此板卡是特殊模板调试设备
 
     logs.swap(debugLogs_);
@@ -242,6 +241,13 @@ int Board::GetDebugLog(const std::string& debugId, std::string& result) {
 
       for (auto& pkg : pkgList) {
         jsContent.push_back(pkg);
+      }
+
+      auto& spotList = log->SpotList();
+      for (auto& spot : spotList) {
+        // ID + name + value
+        std::string spot_info = spot[4] + "  " + spot[0] + "  " + spot[3];
+        jsContent.push_back(spot_info);
       }
       jsDebug["content"] = jsContent;
       jsDebugInfo.push_back(jsDebug);
