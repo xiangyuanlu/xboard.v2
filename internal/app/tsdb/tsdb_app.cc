@@ -208,8 +208,8 @@ int TsdbApp::GetTsdbConfig(const Empty *request, GetTsdbConfigResp *response) {
     Error("statfs {} failed:{}", mountPath_, strerror(errno));
   } else {
     //获取整体和空闲空间，等同df第二列和第四列
-    uint64_t totalSpace = diskInfo.f_bsize * diskInfo.f_blocks / 1048576;
-    uint64_t freeSpace = diskInfo.f_bsize * diskInfo.f_bfree / 1048576;
+    double totalSpace = double(diskInfo.f_bsize * diskInfo.f_blocks) / 1048576.0;
+    double freeSpace = double(diskInfo.f_bsize * diskInfo.f_bfree) / 1048576.0;
 
     // tf_volume和use_volume单位M
     response->set_tf_volume(totalSpace);
