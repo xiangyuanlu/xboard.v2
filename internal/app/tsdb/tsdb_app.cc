@@ -197,6 +197,8 @@ int TsdbApp::GetHistoryData(const GetHistoryDataReq *request, GetHistoryDataResp
 int TsdbApp::GetTsdbConfig(const Empty *request, GetTsdbConfigResp *response) {
   //如果用户插TF卡，则要及时挂载
   if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice, mountPath_) || mountPath_.empty()) {
+    response->set_tf_volume(0);
+    response->set_use_volume(0);
     Error("no TF card");
   }
   //获取磁盘信息
@@ -245,7 +247,7 @@ int TsdbApp::PostTsdbConfig(const PostTsdbConfigReq *request, Empty *response) {
     //判断是否插入TF卡，并获取挂载目录
     if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice, mountPath_) || mountPath_.empty()) {
       Error("no TF card");
-      return NOT_EXIST_ERROR;
+      return NORTH_UPD_NO_TF_CARD_ERROR;
     }
     //如果没有初始化DB，则创建DB。only init engin
     Info("getMountDir {} mount to {}", cfg_->storageDefault.staticConf.persistenceDevice, mountPath_);

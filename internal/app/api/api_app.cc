@@ -1614,7 +1614,9 @@ void ApiApp::GetTsdbConfig(const handy::HttpConnPtr &conn) {
 
   //成功则构造返回值
   std::string json;
-  MessageToJsonString(response, &json);
+  google::protobuf::util::JsonOptions jsop;
+  jsop.always_print_primitive_fields = true;
+  MessageToJsonString(response, &json, jsop);
   sendOK4(conn, json);
 }
 
