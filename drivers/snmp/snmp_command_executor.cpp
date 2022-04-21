@@ -201,7 +201,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
   // skip,should return ok, so can exec next cmd, sleep 100ms
   if (true == command.is_trap_) {
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    return CommandStatus::kStatusOK;
+    return CommandStatus::kStatusSkiped;
   }
   if (command.skiped) return CommandStatus::kStatusSkiped;
 
