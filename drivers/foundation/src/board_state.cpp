@@ -3,6 +3,7 @@
 #include <absl/strings/numbers.h>
 #include <absl/strings/str_split.h>
 
+#include <iostream>
 #include <map>
 #include <vector>
 
@@ -53,7 +54,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
           SpotValue brdVal;
           brdVal.resource_id = resId;
           brdVal.timestamp = std::time(nullptr);
-          brdVal.value = "";
+          brdVal.value = std::to_string((int)xSts_);
           brdVal.status = xSts_;
           std::vector<SpotValue> spotVal;
           SpotValueManager::Instance().AddValue(brdVal, spotVal);
@@ -77,7 +78,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
               SpotValue brdVal;
               brdVal.resource_id = resId;
               brdVal.timestamp = std::time(nullptr);
-              brdVal.value = "-";
+              brdVal.value = std::to_string((int)xSts_);
               brdVal.status = xSts_;
               std::vector<SpotValue> spotVal;
               SpotValueManager::Instance().AddValue(brdVal, spotVal);
@@ -95,7 +96,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
               SpotValue brdVal;
               brdVal.resource_id = resId;
               brdVal.timestamp = std::time(nullptr);
-              brdVal.value = "-";
+              brdVal.value = std::to_string((int)xSts_);
               brdVal.status = xSts_;
               std::vector<SpotValue> spotVal;
               SpotValueManager::Instance().AddValue(brdVal, spotVal);
