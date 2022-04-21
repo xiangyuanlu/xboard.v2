@@ -314,8 +314,9 @@ void MqttCenter::RecvSpotValue() {
 #endif
 
 #ifdef PUSHDIRECT
-      if (recvCount % 3000 == 0) {
-        Info("RecvSpotValue list size:{}, resource_id:{}, spotvalue size:{}", listsize, wrapper->boardinfo->resource_id, wrapper->spotvalues->size());
+      if (recvCount % 3000 == 0 || recvCount == 1) {
+        Info("RecvSpotValue list size:{}, resource_id:{}, spotvalue size:{}, recvCount:{}", listsize, wrapper->boardinfo->resource_id,
+             wrapper->spotvalues->size(), recvCount);
       }
       PushValue(wrapper->boardinfo, wrapper->spotvalues);
 #else
