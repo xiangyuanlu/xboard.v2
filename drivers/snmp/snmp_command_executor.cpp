@@ -310,6 +310,8 @@ int SnmpPingpongCommandExecutor::WaitThisCmd(Board& board, Command& command) {
       std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
     }
   }
+
+  return 0;
 }
 
 CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {

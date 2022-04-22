@@ -20,7 +20,11 @@ int SpotValueManager::AddValue(const SpotValue& boardVal, const std::vector<Spot
   return 0;
 }
 
-int SpotValueManager::AddSpotChangedHandler(SpotChangedHandler handler) { spotChangedHandler_ = handler; }
+int SpotValueManager::AddSpotChangedHandler(SpotChangedHandler handler) {
+  spotChangedHandler_ = handler;
+
+  return 0;
+}
 int SpotValueManager::RemoveValue(const std::string& resourceId) {
   std::unique_lock<std::shared_mutex> lock(mtxValMap);
 

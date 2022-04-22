@@ -109,6 +109,7 @@ int PingpongCommandExecutor::WaitThisCmd(Board& board, Command& command) {
       std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
     }
   }
+  return 0;
 }
 
 CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {

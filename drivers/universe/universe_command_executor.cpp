@@ -12,7 +12,7 @@
 using defer = std::shared_ptr<void>;
 UniverseCommandExecutor::UniverseCommandExecutor(const std::string& luaFile) { int r = runtime.LoadFile(luaFile); }
 
-int UniverseCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {}
+int UniverseCommandExecutor::PushValue(Command& command, XbrotherStatus sts) { return 0; }
 
 int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   UniverseCommand& command = dynamic_cast<UniverseCommand&>(cmd);
