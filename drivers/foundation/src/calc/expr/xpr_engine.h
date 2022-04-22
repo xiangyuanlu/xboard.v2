@@ -21,21 +21,21 @@ typedef struct te_variable {
 namespace drivers::foundation::cal {
 
 class ExprEngine : public CalcEngine {
- public:
+  public:
   ExprEngine();
   ~ExprEngine();
 
- public:
+  public:
   int AddExpression(const std::string& func) override;
   int Compile() override;
   std::tuple<double, int> Compute(const std::string& expr, std::function<double(int)> vals) override;
 
- private:
+  private:
   std::mutex mtxExpr;
   std::vector<te_variable> symArray;
   int symLen = 0;
   std::vector<std::string> varArray;
-  std::unique_ptr<double[]> valArray = nullptr;
+  double valArray[128];
   std::set<int> idSet;
   std::unordered_map<std::string, std::shared_ptr<te_expr>> exprsMap;
 };

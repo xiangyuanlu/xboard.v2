@@ -56,8 +56,7 @@ int ExprEngine::Compile() {
     }
   }
 
-  if (idSet.size() > 0) {
-    valArray = std::make_unique<double[]>(idSet.size());
+  if (idSet.size() > 128) {
   }
 
   for (auto&& id : idSet) {
@@ -70,7 +69,7 @@ int ExprEngine::Compile() {
   int index = 0;
 
   for (auto&& var : varArray) {
-    symArray.push_back({var.c_str(), &valArray[index]});
+    symArray.push_back({var.c_str(), &valArray[index % 128]});
     index++;
   }
 
@@ -93,7 +92,7 @@ std::tuple<double, int> ExprEngine::Compute(const std::string& exprTxt, std::fun
       if (expr == nullptr) return {0, -1};
 
       for (auto id : idSet) {
-        valArray[id] = func(id);
+        valArray[id % 128] = func(id);
       }
       return {te_eval(expr.get()), 0};
     }
