@@ -8,8 +8,13 @@ include $(MAINPATH)/define.mk
 #-----------------------主要编译参数------------------------------#
 
 # 指定头文件目录
-INC = -I$(MAINPATH) -I$(MAINPATH)/third_party/grpc/cmake/build/install/include
+INC = -I$(MAINPATH) -I$(MAINPATH)/third_party/grpc/cmake/build/install/include  -I$(MAINPATH)/third_party/cinatra-0.1.0/include  -I$(MAINPATH)/third_party/asio-1.18.2/include 
 
+
+CFLAGS  				= -fPIC -Wall
+
+#默认CXX编译参数
+CXXFLAGS  				= -std=c++17 -fPIC -Wall -DASIO_STANDALONE
 # 优先编译和排除子目录，优先编译子目录会优先编译，排除子目录不编译
 PRICOMPILEDIRS = 
 EXCLUDEDIRS = 

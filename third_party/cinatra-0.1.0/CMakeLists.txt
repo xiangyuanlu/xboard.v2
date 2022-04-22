@@ -1,0 +1,5 @@
+add_library(cinatra INTERFACE)
+target_compile_options(cinatra INTERFACE -Wno-psabi)
+target_compile_features(cinatra INTERFACE cxx_std_17)
+target_compile_definitions(cinatra INTERFACE ASIO_STANDALONE)
+target_include_directories(cinatra INTERFACE "include")

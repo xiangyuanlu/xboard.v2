@@ -42,7 +42,6 @@ std::shared_ptr<ICommand> SnmpCommand::Clone(std::variant<int64_t, double, std::
 
   if (spots_.size() > 0) {
     Spot& spot = *spots_[0];
-
     if (val.index() == 2) {
       std::string inTxt = std::get<2>(val);
       if (auto kv = spot.stsMapper_.find(inTxt); kv != spot.stsMapper_.end()) {
@@ -53,6 +52,9 @@ std::shared_ptr<ICommand> SnmpCommand::Clone(std::variant<int64_t, double, std::
           return nullptr;
         }
         val = inVal;
+        if (spot.value_type == XbrotherValueType::VInt) {
+          val = (int64_t)inVal;
+        }
       }
     }
 

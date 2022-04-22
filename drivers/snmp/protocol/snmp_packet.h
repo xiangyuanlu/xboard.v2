@@ -12,7 +12,6 @@
 enum SnmpValueType : unsigned char
 {
   SVInt = 1,
-  SVLong,
   SVFloat,
   SVString
 };
