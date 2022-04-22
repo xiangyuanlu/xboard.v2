@@ -17,12 +17,11 @@ using namespace std;
 /******************************************************************************/
 // 初使化采集驱动，加载动态库时会调用一次
 SANTAK_EXPORT int InitDrv(ISouthPlatform *pl) {
-  SpotValueManager::Instance().AddSpotChangedHandler(
-      [pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
-        if (pl != nullptr) {
-          pl->PushValue(brdVal, spots);
-        }
-      });
+  SpotValueManager::Instance().AddSpotChangedHandler([pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
+    if (pl != nullptr) {
+      pl->PushValue(brdVal, spots);
+    }
+  });
   BoardManager::Instance();
   AgentManager::Instance();
   shared_ptr<SantakCommandBuilder> spot_command_builder = std::make_shared<SantakCommandBuilder>();
@@ -80,8 +79,7 @@ SANTAK_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<Spot
 
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
-SANTAK_EXPORT int Control(const std::string &board_id, const std::string &spot_id,
-                          const std::variant<int64_t, double, std::string> &value) {
+SANTAK_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
   if (brd == nullptr) return -1;
@@ -93,7 +91,7 @@ SANTAK_EXPORT int StartBoardCollect(const std::vector<std::string> &board_ids) {
   for (auto board_id : board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
-      board->board_info_->is_collect = true;
+      board->status_.StartCollect();
     }
   }
   return 0;
@@ -103,7 +101,7 @@ SANTAK_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
   for (auto board_id : board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
-      board->board_info_->is_collect = false;
+      board->status_.StopCollet();
     }
   }
   return 0;
@@ -136,8 +134,7 @@ SANTAK_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &
   return 0;
 }
 
-SANTAK_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params,
-                              std::string &result) {
+SANTAK_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) {
   auto board = BoardManager::Instance().GetBoard(board_id);
   if (board == nullptr) {
     return -1;
