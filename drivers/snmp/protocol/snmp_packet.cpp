@@ -50,20 +50,22 @@ int SnmpRequestPacket::pack() {
   } else if (CommandType::WriteCommand == mode_) {
     switch (val_type_) {
       case SVInt: {
-        int val_i = std::get<0>(args);
-        vb.set_value(val_i);
-      } break;
-      case SVLong: {
-        long val_l = std::get<0>(args);
-        vb.set_value(val_l);
+        if (0 == args.index()) {
+          int val_i = std::get<0>(args);
+          vb.set_value(val_i);
+        }
       } break;
       case SVFloat: {
-        std::string d_str = std::to_string(std::get<1>(args));
-        vb.set_value(d_str.c_str());
+        if (1 == args.index()) {
+          std::string d_str = std::to_string(std::get<1>(args));
+          vb.set_value(d_str.c_str());
+        }
       } break;
       case SVString: {
-        std::string v_str = std::get<2>(args);
-        vb.set_value(v_str.c_str());
+        if (2 == args.index()) {
+          std::string v_str = std::get<2>(args);
+          vb.set_value(v_str.c_str());
+        }
       } break;
       default: {
         // log_error
