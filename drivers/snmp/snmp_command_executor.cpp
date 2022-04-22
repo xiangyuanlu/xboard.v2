@@ -28,11 +28,30 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
   static int tbe = std::time(0);
 
   std::vector<SpotValue> valList;
-  //采集失败，推上个值
-  if (XbrotherStatus::Normal != sts) {
+
+  unsigned char* buffer = command.response_->buf.data();
+  int size = command.response_->buf.size();
+
+  SnmpMessage snmpmsg;
+  int st_msg = snmpmsg.load(buffer, size);
+
+  Pdu pdu;  // construct a Pdu object
+  snmp_version version;
+  OctetStr community;
+  int st_pdu = snmpmsg.unload(pdu, community, version);
+
+  SnmpCommand& snmpCmd = dynamic_cast<SnmpCommand&>(command);
+  Vb vb;
+  int pdu_count = pdu.get_vb_count();
+
+  //如果解析失败，包括未收到包，收包解析错误。
+  if (st_msg != SNMP_CLASS_SUCCESS || st_pdu != SNMP_CLASS_SUCCESS || 0 >= pdu_count) {
     auto& spotList = command.spots_;
     if (spotList.size() < 1) return 0;
     std::variant<int64_t, double, std::string> result;
+    //如果snmp协议解析失败，就属于通信错误，此时无法从buf中解析出测点的值
+    if (XbrotherStatus::Normal == sts) sts = XbrotherStatus::CommunicationError;
+
     for (auto& spot : spotList) {
       std::lock_guard<std::mutex> lock(spot->mtxVal_);
       result = "-";
@@ -52,25 +71,6 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
       valList.emplace_back(spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
     }
   } else {
-    unsigned char* buffer = command.response_->buf.data();
-    int size = command.response_->buf.size();
-    if (0 >= size) return 0;
-    SnmpMessage snmpmsg;
-    int st_msg = snmpmsg.load(buffer, size);
-    if (st_msg != SNMP_CLASS_SUCCESS) {
-      return st_msg;
-    }
-    Pdu pdu;  // construct a Pdu object
-    snmp_version version;
-    OctetStr community;
-    int st_pdu = snmpmsg.unload(pdu, community, version);
-    if (st_pdu != SNMP_CLASS_SUCCESS) {
-      return st_pdu;
-    }
-
-    SnmpCommand& snmpCmd = dynamic_cast<SnmpCommand&>(command);
-    Vb vb;
-
     for (int i = 0; i < pdu.get_vb_count(); i++) {
       pdu.get_vb(vb, i);
       auto val_str = vb.get_printable_value();
@@ -113,7 +113,6 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
         result = spot->lastValue_;
       }
-
       // std::cout << "---> spot id:" << spot->resource_id << "    val:" << val_str << std::endl;
       valList.emplace_back(spot->id, spot->resource_id, val_str, sts, std::time(nullptr));
     }
@@ -141,6 +140,125 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
   }
   return 0;
 }
+
+// int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
+//   static int spc = 0;
+//   static int tbe = std::time(0);
+
+//   std::vector<SpotValue> valList;
+//   //采集失败，推上个值
+//   if (XbrotherStatus::Normal != sts) {
+//     auto& spotList = command.spots_;
+//     if (spotList.size() < 1) return 0;
+//     std::variant<int64_t, double, std::string> result;
+//     for (auto& spot : spotList) {
+//       std::lock_guard<std::mutex> lock(spot->mtxVal_);
+//       result = "-";
+
+//       std::string valTxt;
+//       switch (result.index()) {
+//         case 0:
+//           valTxt = std::to_string(std::get<0>(result));
+//           break;
+//         case 1:
+//           valTxt = fmt::format("{:.8G}", std::get<1>(result));
+//           break;
+//         case 2:
+//           valTxt = std::get<2>(result);
+//           break;
+//       }
+//       valList.emplace_back(spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
+//     }
+//   } else {
+//     unsigned char* buffer = command.response_->buf.data();
+//     int size = command.response_->buf.size();
+//     if (0 >= size) return 0;
+//     SnmpMessage snmpmsg;
+//     int st_msg = snmpmsg.load(buffer, size);
+//     if (st_msg != SNMP_CLASS_SUCCESS) {
+//       return st_msg;
+//     }
+//     Pdu pdu;  // construct a Pdu object
+//     snmp_version version;
+//     OctetStr community;
+//     int st_pdu = snmpmsg.unload(pdu, community, version);
+//     if (st_pdu != SNMP_CLASS_SUCCESS) {
+//       return st_pdu;
+//     }
+
+//     SnmpCommand& snmpCmd = dynamic_cast<SnmpCommand&>(command);
+//     Vb vb;
+
+//     for (int i = 0; i < pdu.get_vb_count(); i++) {
+//       pdu.get_vb(vb, i);
+//       auto val_str = vb.get_printable_value();
+//       Oid oid_rsp;
+//       vb.get_oid(oid_rsp);
+//       auto oid = oid_rsp.get_printable();
+
+//       //如果是写命令，snmp应该将写指令的内容返回，以此判断写指令是否执行成功
+//       if (command.command_type_ == CommandType::WriteCommand) {
+//         // std::cout << "write response oid:" >> oid_tripsuf << "  cur_val:" << val_str << std::endl;
+//         return 0;
+//       }
+//       std::shared_ptr<Spot> spot = nullptr;
+//       try {
+//         spot = snmpCmd.spotMap_.at(oid);
+//       } catch (std::out_of_range) {
+//         continue;
+//       }
+
+//       auto val_type = spot->value_type;
+//       std::variant<int64_t, double, std::string> result = val_str;
+//       switch (val_type) {
+//         case XbrotherValueType::VInt:
+//           result = (int64_t)std::atoll(val_str);
+//           break;
+//         case XbrotherValueType::VFloat:
+//           result = std::atof(val_str);
+//           break;
+//         case XbrotherValueType::VString:
+//         default:
+//           break;
+//       }
+
+//       unsigned char dummy_buf[6];
+//       memcpy((void*)dummy_buf, "dummy", 5);
+//       if (spot->spot_parser_->Parse(dummy_buf, 6, result)) {
+//         std::lock_guard<std::mutex> lock(spot->mtxVal_);
+//         spot->lastValue_ = result;
+//       } else {
+//         std::lock_guard<std::mutex> lock(spot->mtxVal_);
+//         result = spot->lastValue_;
+//       }
+
+//       // std::cout << "---> spot id:" << spot->resource_id << "    val:" << val_str << std::endl;
+//       valList.emplace_back(spot->id, spot->resource_id, val_str, sts, std::time(nullptr));
+//     }
+//   }
+
+//   if (valList.size() > 0) {
+//     auto brd = command.board_.lock();
+//     if (brd != nullptr) {
+//       int tnow = std::time(0);
+//       spc += valList.size();
+//       if (tnow - tbe > 10) {
+//         std::cout << "------v2 val list snmp throughput 10s spot cout:" << spc << std::endl;
+//         tbe = tnow;
+//         spc = 0;
+//         /* code */
+//       }
+
+//       SpotValue brdVal;
+//       brdVal.resource_id = brd->board_info_->resource_id;
+//       brdVal.status = brd->status_.Value();
+//       brdVal.value = std::to_string((int)brdVal.status);
+//       brdVal.timestamp = std::time(nullptr);
+//       SpotValueManager::Instance().AddValue(brdVal, valList);
+//     }
+//   }
+//   return 0;
+// }
 
 CommandStatus SnmpPingpongCommandExecutor::WaitPrevCmd(Board& board) {
   int waitTime = 0;
@@ -201,7 +319,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
   // skip,should return ok, so can exec next cmd, sleep 100ms
   if (true == command.is_trap_) {
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    return CommandStatus::kStatusOK;
+    return CommandStatus::kStatusSkiped;
   }
   if (command.skiped) return CommandStatus::kStatusSkiped;
 

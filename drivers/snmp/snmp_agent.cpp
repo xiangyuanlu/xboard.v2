@@ -65,11 +65,47 @@ int SnmpAgent::AddBoard(std::shared_ptr<Board> board) {
   boards_.push_back(board);
   boards_by_id_[board->board_info_->resource_id] = board;
 
-  std::map<std::string_view, std::string_view> params =
-      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
   std::string b_ip = std::string(params["ip"]);
   board_map_[b_ip] = board;
   std::cout << "agent add bord ip:" << b_ip << std::endl;
+
+  //保存board的pre信息，以便确定是否推送
+  std::shared_ptr<BoarddPreInfo> pre_info = std::make_shared<BoarddPreInfo>();
+  //保证启动后，对trap测点的及时更新。
+  pre_info->status_ = XbrotherStatus::UnKown;
+  pre_info->protocol_ = "dummy_protocol";
+  pre_info->update_t_ = 0;
+  board_pre_info_[board->board_info_->resource_id] = pre_info;
+
+  Reset();
+  return 0;
+}
+
+int SnmpAgent::DelBoard(std::string resource_id) {
+  {
+    std::lock_guard<std::mutex> lock(mtx_boards_);
+
+    if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
+      brd->second->Deleted = true;
+      brd->second->agent_.reset();
+      boards_.remove(brd->second);
+      boards_by_id_.erase(brd);
+    }
+  }
+
+  for (auto& brd_item : board_map_) {
+    auto brd = brd_item.second;
+    std::string brd_res_id = brd->board_info_->resource_id;
+    if (brd_res_id == resource_id) {
+      auto brd_ip = brd_item.first;
+      board_map_.erase(brd_ip);
+      break;
+    }
+  }
+
+  board_pre_info_.erase(resource_id);
+
   Reset();
   return 0;
 }
@@ -86,11 +122,10 @@ void SnmpAgent::StartTrap(std::string params) {
     // log error
     return;
   }
-  static int time_b = 0;
-  static XbrotherStatus preSts = XbrotherStatus::UnKown;
-  static std::string preParam = "";
+  int time_now = 0;
   char buffer[2048];
   int recv_len = 0;
+  std::shared_ptr<BoarddPreInfo> pre_info_ptr = nullptr;
   while (true) {
     memset(buffer, 0, 2048);
     memcpy(buffer, "server", 6);
@@ -98,14 +133,25 @@ void SnmpAgent::StartTrap(std::string params) {
     if (sz <= 0) {
       for (auto& brd_item : board_map_) {
         auto brd = brd_item.second;
+        // find pre info of brd
+        std::string brd_res_id = brd->board_info_->resource_id;
+        if (board_pre_info_.count(brd_res_id)) {
+          pre_info_ptr = board_pre_info_[brd_res_id];
+        } else {
+          continue;
+        }
+
         auto curSts = brd->status_.Value();
         auto curParam = brd->board_info_->protocol_param;
-        int time_now = std::time(0);
+        time_now = std::time(0);
 
-        if (curSts != preSts || time_now - time_b > 120 || preParam != curParam) {
+        if (curSts != pre_info_ptr->status_ || time_now - pre_info_ptr->update_t_ > 120 || curParam != pre_info_ptr->protocol_) {
+          if (curSts != pre_info_ptr->status_) pre_info_ptr->status_ = curSts;
+          if (time_now != pre_info_ptr->update_t_) pre_info_ptr->update_t_ = time_now;
+          if (curParam != pre_info_ptr->protocol_) pre_info_ptr->protocol_ = curParam;
+
           std::vector<SpotValue> valList;
-          auto brdSts = (brd->status_.Value()) == XbrotherStatus::StopCollect ? XbrotherStatus::StopCollect
-                                                                              : XbrotherStatus::Normal;
+          auto brdSts = (brd->status_.Value()) == XbrotherStatus::StopCollect ? XbrotherStatus::StopCollect : XbrotherStatus::Normal;
           std::shared_ptr<SnmpCommand> cmd_trap = std::dynamic_pointer_cast<SnmpCommand>(brd->read_commands_[0]);
           for (auto& spot_item : cmd_trap->spotMap_) {
             auto spot = spot_item.second;
@@ -137,9 +183,6 @@ void SnmpAgent::StartTrap(std::string params) {
             brdVal.timestamp = std::time(nullptr);
             SpotValueManager::Instance().AddValue(brdVal, valList);
           }
-          time_b = time_now;
-          preSts = curSts;
-          preParam = curParam;
         }
       }
       continue;
@@ -148,8 +191,7 @@ void SnmpAgent::StartTrap(std::string params) {
     unsigned char u_buffer[6];
     memcpy((void*)u_buffer, buffer, 6);
     struct sockaddr_in remote_addr;
-    remote_addr.sin_addr.s_addr =
-        (in_addr_t)((u_buffer[0] << 24) | (u_buffer[1] << 16) | (u_buffer[2] << 8) | (u_buffer[3]));
+    remote_addr.sin_addr.s_addr = (in_addr_t)((u_buffer[0] << 24) | (u_buffer[1] << 16) | (u_buffer[2] << 8) | (u_buffer[3]));
     std::string ip_str = inet_ntoa(remote_addr.sin_addr);
     // remote_addr.sin_port = htons((uint16_t)(u_buffer[4] << 8) | (u_buffer[5]));
     // std::string port_str = std::to_string(remote_addr.sin_port);
