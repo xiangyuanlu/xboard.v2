@@ -49,8 +49,8 @@ int IIOCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templat
     // build base spot info
     SpotBuilderHelper::BuildSpot(*board, templateinfo->readSpot_[i], templateinfo->readH_, spot);
 
-    std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
-    std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);    // 变比
+    std::string parseFunc = "Dummy";  // templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
+    std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);  // 变比
     double rate = 1;
     if (absl::SimpleAtod(rateTxt, &rate) == false) {
       rate = 1;
@@ -95,7 +95,8 @@ int IIOCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templat
     // build base spot info
     SpotBuilderHelper::BuildSpot(*board, templateinfo->writeSpot_[i], templateinfo->writeH_, spot);
 
-    std::string parseFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
+    std::string parseFunc = "Dummy";  // templateinfo->GetWriteSpotPropertyValue(i, label::Label_ParseFunc);  //
+                                      // 解析函数
     std::string transform = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Transform);  // 变比
     double rate = 1;
     if (absl::SimpleAtod(transform, &rate) == false) {

@@ -204,6 +204,9 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               unsigned char dummyData[4];
               if (spot->spot_parser_->Parse(dummyData, 4, iioResult)) {
                 spot->lastValue_ = iioResult;
+                if (iioResult.index() == 1) {
+                  value = std::get<1>(iioResult);
+                }
               } else {
                 spot->lastValue_ = value;
               }
@@ -218,6 +221,9 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               unsigned char dummyData[4];
               if (spot->spot_parser_->Parse(dummyData, 4, iioResult)) {
                 spot->lastValue_ = iioResult;
+                if (iioResult.index() == 1) {
+                  value = std::get<1>(iioResult);
+                }
               } else {
                 spot->lastValue_ = value;
               }
@@ -230,6 +236,9 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               unsigned char dummyData[4];
               if (spot->spot_parser_->Parse(dummyData, 4, iioResult)) {
                 spot->lastValue_ = iioResult;
+                if (iioResult.index() == 1) {
+                  value = std::get<1>(iioResult);
+                }
               } else {
                 spot->lastValue_ = value;
               }
@@ -245,6 +254,9 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
           unsigned char dummyData[4];
           if (spot->spot_parser_->Parse(dummyData, 4, iioResult)) {
             spot->lastValue_ = iioResult;
+            if (iioResult.index() == 1) {
+              value = std::get<1>(iioResult);
+            }
           } else {
             spot->lastValue_ = value;
           }
@@ -262,6 +274,9 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
           unsigned char dummyData[4];
           if (spot->spot_parser_->Parse(dummyData, 4, iioResult)) {
             spot->lastValue_ = iioResult;
+            if (iioResult.index() == 1) {
+              value = std::get<1>(iioResult);
+            }
           } else {
             spot->lastValue_ = value;
           }
@@ -282,6 +297,9 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               unsigned char dummyData[4];
               if (spot->spot_parser_->Parse(dummyData, 4, iioResult)) {
                 spot->lastValue_ = iioResult;
+                if (iioResult.index() == 1) {
+                  value = std::round(std::get<1>(iioResult));
+                }
               } else {
                 spot->lastValue_ = (int64_t)value;
               }
@@ -296,6 +314,9 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               unsigned char dummyData[4];
               if (spot->spot_parser_->Parse(dummyData, 4, iioResult)) {
                 spot->lastValue_ = iioResult;
+                if (iioResult.index() == 1) {
+                  value = std::round(std::get<1>(iioResult));
+                }
               } else {
                 spot->lastValue_ = (int64_t)value;
               }
