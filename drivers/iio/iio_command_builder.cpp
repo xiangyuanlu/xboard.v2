@@ -36,7 +36,8 @@ bool IIOCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templa
 int IIOCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
 
-  std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> params =
+      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
 
   std::string protocol = board->board_info_->protocol;
 
@@ -71,12 +72,13 @@ int IIOCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templat
       bitSize = bitSize - bitOffset + 1;
     }
 
-    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
+    spot->spot_parser_ =
+        std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
 
     std::string f1Txt = absl::AsciiStrToLower(templateinfo->GetReadSpotPropertyValue(i, label::Label_Field1));  // 字段1
-    std::string f2Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field2);                         // 字段2
-    std::string f3Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field3);                         // 字段3
-    std::string f4Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field4);                         // 字段4
+    std::string f2Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field2);  // 字段2
+    std::string f3Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field3);  // 字段3
+    std::string f4Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field4);  // 字段4
     if (cmdIIO->TryPushSpot(spot, f1Txt, f2Txt, f3Txt, f4Txt) == false) {
       board->read_commands_.push_back(cmdIIO);
       cmdIIO = std::make_shared<IIOCommand>(protocol, CommandType::ReadCommand);
@@ -107,9 +109,10 @@ int IIOCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templat
     std::shared_ptr<IIOCommand> iioCmd = std::make_shared<IIOCommand>(protocol, CommandType::WriteCommand);
     iioCmd->board_ = board;
     iioCmd->command_type_ = CommandType::WriteCommand;
-    std::string f1Txt = absl::AsciiStrToLower(templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field1));  // 字段1
-    std::string f2Txt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field2);                         // 字段2
-    std::string f3Txt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field3);                         // 字段3
+    std::string f1Txt =
+        absl::AsciiStrToLower(templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field1));  // 字段1
+    std::string f2Txt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field2);         // 字段2
+    std::string f3Txt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field3);         // 字段3
     std::string f4Txt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field4);
 
     iioCmd->TryPushSpot(spot, f1Txt, f2Txt, f3Txt, f4Txt);
