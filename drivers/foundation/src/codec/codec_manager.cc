@@ -17,6 +17,7 @@ namespace drivers {
 namespace codec {
 
 inline static uint8_t *PreOffset(const CodecParam &param, const uint8_t *buf, uint64_t &tmpVal) {
+  // not support little endian buf
   uint8_t *valBuffer = (uint8_t *)(&tmpVal);
 
   valBuffer[0] = buf[param.offset + 0];
