@@ -6,7 +6,7 @@ using namespace sol;
 namespace drivers::foundation::cal {
 
 LuaEngine::LuaEngine() {}
-LuaEngine::~LuaEngine() {}
+LuaEngine::~LuaEngine() { lua.stack_clear(); }
 
 int LuaEngine::AddExpression(const std::string& funcTxt) {
   if (funcTxt.empty()) return -1;
