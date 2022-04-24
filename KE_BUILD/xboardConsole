@@ -1,0 +1,65 @@
+#!/bin/sh
+
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin:/usr/local/sbin
+
+USAGE="Usage: $0 {start|stop|restart}"
+if [ $# -ne 1 ]; then
+	echo $USAGE
+	exit 1
+fi
+
+SVRNAME="xboard.v2"
+MAINPATH=
+SVRBIN=${MAINPATH}/bin/${SVRNAME}
+SVRCONF=${MAINPATH}/config/xboard.json
+ENVCONF=${MAINPATH}/config/env.json
+ARCH="x86"
+
+export LD_LIBRARY_PATH=${MAINPATH}/platform:${MAINPATH}/third_party:${MAINPATH}/app
+
+export STXXLCFG=${MAINPATH}/config/north_fail_queue.stxxl
+
+DAEMON="start-stop-daemon --start -m --exec $SVRBIN --pidfile /tmp/${SVRNAME}.pid --background -- -f $SVRCONF -e ${ENVCONF}"
+
+do_start()
+{
+	$DAEMON
+	echo "started ${SVRNAME} service"
+}
+
+do_stop()
+{
+	if [ -z "${ARCH}" ]; then
+		pid=`ps -ef | grep "${SVRNAME} -f ${SVRCONF} -e ${ENVCONF}" | grep -v "grep" | awk '{print $2}'`
+	elif [ "${ARCH}" == "arm" ]; then
+		pid=`ps -ef | grep "${SVRNAME} -f ${SVRCONF} -e ${ENVCONF}" | grep -v "grep" | awk '{print $1}'`
+	elif [ "${ARCH}" == "armv5" ]; then
+		pid=`ps -ef | grep "${SVRNAME} -f ${SVRCONF} -e ${ENVCONF}" | grep -v "grep" | awk '{print $1}'`
+	elif [ "${ARCH}" == "armv7l" ]; then
+		pid=`ps -ef | grep "${SVRNAME} -f ${SVRCONF} -e ${ENVCONF}" | grep -v "grep" | awk '{print $1}'`
+	else
+		pid=`ps -ef | grep "${SVRNAME} -f ${SVRCONF} -e ${ENVCONF}" | grep -v "grep" | awk '{print $2}'`
+	fi
+
+	if [ -n $pid ]; then
+		kill -9 $pid
+	fi
+	echo "stopped ${SVRNAME} service"
+}
+
+case "$1" in
+	start)
+		do_start
+		;;
+	stop)
+		do_stop
+		;;
+	restart)
+		do_stop
+		do_start
+		;;
+	*)
+		echo $USAGE
+		;;
+esac
+

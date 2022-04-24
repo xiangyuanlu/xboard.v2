@@ -94,7 +94,7 @@ void NatsCenter::RecvSpotValue() {
 #endif
 
 #ifdef PUSHDIRECT
-      if (recvCount % 50 == 0 || recvCount == 1) {
+      if (recvCount % 3000 == 0 || recvCount == 1) {
         Info("==>RecvSpotValue list size:{}, resource_id:{}, spotvalue size:{}，recvCount:{}", listsize, wrapper->boardinfo->resource_id,
              wrapper->spotvalues->size(), recvCount);
       }

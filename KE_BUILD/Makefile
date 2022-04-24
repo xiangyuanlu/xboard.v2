@@ -12,7 +12,9 @@ PACKAGE_FILES = build_centos \
 				xboard.xbrother \
 				VERSION \
 				module.yaml \
-				Makefile
+				Makefile \
+				xboardConsole
+
 PACKAGE_MODEL = $(PACKAGES_MODEL)
 PACKAGE_MODEL_LIST = release debug
 TAG_VERSION := $(TAG_VERSION)
@@ -65,7 +67,7 @@ build:
 	echo "Tag:$(TAG_VERSION)" >> VERSION
 
 	##目前先手动构建，等工程组织完毕后，在自动构建
-	if [ "$(PLATFORM)" == "centos" ]; then \
+	if [ "$(PLATFORM)" = "centos" ]; then \
 		echo "make x86"; \
 	else \
 		echo "make arm"; \
@@ -76,6 +78,7 @@ build:
 	rm -rf ./build_$(PLATFORM)/Makefile
 	cp -f ../north/build/nats/libnats_northor.so ./build_$(PLATFORM)/northor/
 	cp -f ../drivers/build/all/* ./build_$(PLATFORM)/driver/
+	cp -f ../drivers/build/snmp/libsnmp_driver.so ./build_$(PLATFORM)/driver/
 	cp -f ../configs/sqlite.db ./build_$(PLATFORM)/dbs/sqlite/
 	
 	##获取可执行程序依赖的系统库
@@ -108,22 +111,25 @@ dbinit:
 	##数据库初始化
 
 install: deploy_env
-	##安装服务相关配置
-	rm -rf $(INSTALL_PATH)/$(SERVICE); ln -sf $(shell realpath $(shell pwd)) $(INSTALL_PATH)/$(SERVICE)
+	##安装服务相关配置 示例make install INSTALL_PATH=/opt/data PRODUCT_NAME=au HARDWARE=general PLATFORM=centos
+	rm -rf $(INSTALL_PATH)/$(SERVICE)
+	ln -sf $(shell realpath $(shell pwd)) $(INSTALL_PATH)/$(SERVICE)
 	cp -rf ./build_$(PLATFORM)/* ./
 	rm -rf ./build_$(PLATFORM)
+	cp -rf ./xboardConsole ./bin/xboardConsole
 	sed -i 's#INSTALL_PATH#$(shell realpath $(shell pwd))#g' config/env.json
 	sed -i 's#^MAINPATH=.*#MAINPATH=$(shell realpath $(shell pwd))#' bin/xboardConsole
 	sed -i 's#collect.json#collect_ke.json#g' config/apps.json
+	sed -i 's#@LOGPATH@#/opt/log#g' config/xboard.json
 
 
 	##同步驱动插件
-	mkdir -p /opt/data/glusterfsdata/mount/xboard/plugins
-	cp -rf driver/* /opt/data/glusterfsdata/mount/xboard/plugins
+	-mkdir -p /opt/data/glusterfsdata/mount/xboard/plugins
+	cp -rf ./driver/* /opt/data/glusterfsdata/mount/xboard/plugins
 
 	##程序依赖的系统库目录
-	mkdir -p /opt/data/glusterfsdata/mount/xboard/libsystem
-	cp -rf libsystem/* /opt/data/glusterfsdata/mount/xboard/libsystem
+	-mkdir -p /opt/data/glusterfsdata/mount/xboard/libsystem
+	cp -rf ./libsystem/* /opt/data/glusterfsdata/mount/xboard/libsystem
 
 	##安装服务monit配置
 	cp -rf $(SERVICE).xbrother /etc/monit.d/$(SERVICE).xbrother

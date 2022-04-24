@@ -1,3 +1,3 @@
-  check process xboard.v2 with MATCHING "^.*xboard.v2.*env.json"
+  check process xboard with MATCHING "^.*xboard.v2.*env.json$"
     start program = "/opt/xbrother/xboard/bin/xboardConsole start" with timeout 30 seconds
     stop program  = "/opt/xbrother/xboard/bin/xboardConsole stop"
