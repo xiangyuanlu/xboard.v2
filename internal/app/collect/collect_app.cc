@@ -26,44 +26,44 @@ namespace xbrother {
 namespace xboard {
 
 struct Packet_D {
-    std::string packet;
-    XPACK(O(packet));
+  std::string packet;
+  XPACK(O(packet));
 };
 
 struct Spot_D {
-    int64_t id;
-    std::string name;
-    std::string resource_id;
-    std::string value;
-    int64_t status;
+  std::string id;
+  std::string name;
+  std::string resource_id;
+  std::string value;
+  int64_t status;
 
-    XPACK(O(id,name,resource_id,value,status));
+  XPACK(O(id, name, resource_id, value, status));
 };
 
 struct Command_D {
-    int64_t command_id;
-    int64_t error_code;
-    std::string error_msg;
-    std::vector<Packet_D> interact;
-    std::vector<Spot_D> spots;
+  int64_t command_id;
+  int64_t error_code;
+  std::string error_msg;
+  std::vector<Packet_D> interact;
+  std::vector<Spot_D> spots;
 
-    XPACK(O(command_id,error_code,error_msg,interact,spots));
+  XPACK(O(command_id, error_code, error_msg, interact, spots));
 };
 
 struct DebugData {
-    std::string debug_id;
-    std::string resource_id;
-    std::string version;
-    std::vector<Command_D> commands;
-    XPACK(O(debug_id,resource_id,version,commands));
+  std::string debug_id;
+  std::string resource_id;
+  std::string version;
+  std::vector<Command_D> commands;
+  XPACK(O(debug_id, resource_id, version, commands));
 };
 
 //采集服务配置，对应collect.json
 struct DebugResp {
-    std::string error_code;
-    std::string error_msg;
-    DebugData data;
-    XPACK(O(error_code,error_msg,data));
+  std::string error_code;
+  std::string error_msg;
+  DebugData data;
+  XPACK(O(error_code, error_msg, data));
 };
 
 CollectApp* CollectApp::g_pCollectApp = new CollectApp;
@@ -416,12 +416,12 @@ int CollectApp::GetDebug(const ResourceDebugID* request, CommonMsg* response) {
     //解析返回数据
     std::shared_ptr<DebugResp> resp = std::make_shared<DebugResp>();
     xpack::json::decode(logs, *resp);
-    for (auto &commond : resp->data.commands) {
-        for (auto &spot : commond.spots) {
-            spot.resource_id = resp->data.resource_id + "_" + std::to_string(spot.id);
-        }
+    for (auto& commond : resp->data.commands) {
+      for (auto& spot : commond.spots) {
+        spot.resource_id = resp->data.resource_id + "_" + spot.id;
+      }
     }
-      logs = xpack::json::encode(*resp);
+    logs = xpack::json::encode(*resp);
   }
 
   //返回结果
@@ -599,9 +599,9 @@ int CollectApp::PostValueKE(const PostValueReq* request, PostValueKEResp* respon
       internal::pkg::proto::common::SpotValueKE* sv = response->add_spots();
       SpotValue_Agent2Proto(spot, sv);
       if (isV3_) {
-          sv->set_resource_id(resID + "_" + std::to_string(spot.id));
+        sv->set_resource_id(resID + "_" + std::to_string(spot.id));
       } else {
-          sv->set_resource_id(spot.resource_id);
+        sv->set_resource_id(spot.resource_id);
       }
     }
   }
@@ -1074,7 +1074,7 @@ int CollectApp::updateBoard(const std::string& resID, std::shared_ptr<Agent> age
   //删除调试设备
   resToAgentLock_.lock();
   std::list<std::string> delList;
-  for (auto &res : resToAgent_) {
+  for (auto& res : resToAgent_) {
     if (res.first[0] == 'd') {
       int ret = res.second->DeleteBoard(resID);
       if (ret == SUCCESS_X) {
@@ -1085,7 +1085,7 @@ int CollectApp::updateBoard(const std::string& resID, std::shared_ptr<Agent> age
       }
     }
   }
-  for (auto &d : delList) {
+  for (auto& d : delList) {
     resToAgent_.erase(d);
   }
   resToAgentLock_.unlock();
