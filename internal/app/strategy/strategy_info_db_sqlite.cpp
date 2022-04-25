@@ -444,9 +444,9 @@ int StrategyInfoDBSqlite::UpdateStrategyRecord(const StrategyRecord *record) {
     return SQLITE_EXEC_ERROR;
   }
 
-  Info("update strategy:{} record success, create_timestamp:{} run_timestamp:{} run_status:{} error_msg:{} enable:{} content:{}", record->desc().name().c_str(),
-       record->desc().create_timestamp(), record->desc().run_timestamp(), record->desc().run_status(), record->desc().error_msg().c_str(),
-       record->desc().enable() ? 1 : 0, data.c_str());
+  Debug("update strategy:{} record success, create_timestamp:{} run_timestamp:{} run_status:{} error_msg:{} enable:{} content:{}",
+        record->desc().name().c_str(), record->desc().create_timestamp(), record->desc().run_timestamp(), record->desc().run_status(),
+        record->desc().error_msg().c_str(), record->desc().enable() ? 1 : 0, data.c_str());
 
   sqlite3_finalize(stmt_update_);
   stmt_update_ = NULL;
@@ -658,8 +658,8 @@ int StrategyInfoDBSqlite::UpdateStrategyDesc(const StrategyDesc *desc) {
     return SQLITE_EXEC_ERROR;
   }
 
-  Info("update strategy:{} desc success, create_timestamp:{} run_timestamp:{} run_status:{} error_msg:{} enable:{}", desc->name().c_str(),
-       desc->create_timestamp(), desc->run_timestamp(), desc->run_status(), desc->error_msg().c_str(), desc->enable() ? 1 : 0);
+  Debug("update strategy:{} desc success, create_timestamp:{} run_timestamp:{} run_status:{} error_msg:{} enable:{}", desc->name().c_str(),
+        desc->create_timestamp(), desc->run_timestamp(), desc->run_status(), desc->error_msg().c_str(), desc->enable() ? 1 : 0);
 
   sqlite3_finalize(stmt_update_);
   stmt_update_ = NULL;
