@@ -197,6 +197,8 @@ class MqttClient {
   std::mutex m_muOther;
   //计数锁
   std::mutex m_muPubCount;
+  //断点续传文件锁
+  std::mutex m_muReadCache;
   //测点缓存是否满足锁
   std::mutex m_muSpotvalueIsfull;
   //所有测点信息长度

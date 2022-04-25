@@ -203,12 +203,12 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
   if (target.find(":") == std::string::npos) {
     mqttOption->sIp = target;
     mqttOption->port = 6700;
-    Info("ip:{}, use default port:{}", mqttOption->sIp, mqttOption->port);
+    Debug("ip:{}, use default port:{}", mqttOption->sIp, mqttOption->port);
   } else {
     size_t pos = target.find(":");
     mqttOption->sIp = target.substr(0, pos);
     mqttOption->port = std::atoi(target.substr(pos + 1, target.length()).c_str());
-    Info("ip:{}, port:{}", mqttOption->sIp, mqttOption->port);
+    Debug("ip:{}, port:{}", mqttOption->sIp, mqttOption->port);
   }
   mqttOption->sId = option.id();
   mqttOption->sGuid = option.guid();
@@ -314,9 +314,9 @@ void MqttCenter::RecvSpotValue() {
 #endif
 
 #ifdef PUSHDIRECT
-      if (recvCount % 3000 == 0 || recvCount == 1) {
-        Info("RecvSpotValue list size:{}, resource_id:{}, spotvalue size:{}, recvCount:{}", listsize, wrapper->boardinfo->resource_id,
-             wrapper->spotvalues->size(), recvCount);
+      if (recvCount % 1000 == 0 || recvCount == 1) {
+        Debug("RecvSpotValue list size:{}, resource_id:{}, spotvalue size:{}, recvCount:{}", listsize, wrapper->boardinfo->resource_id,
+              wrapper->spotvalues->size(), recvCount);
       }
       PushValue(wrapper->boardinfo, wrapper->spotvalues);
 #else
@@ -340,7 +340,7 @@ void MqttCenter::RecvSpotValue() {
 }
 
 void MqttCenter::PushResource(const std::string& resource, const std::string& id) {
-  Info("PushResource, id:{}", id);
+  Debug("PushResource, id:{}", id);
   if (id.empty()) {
     std::lock_guard<std::mutex> lock(m_mutex);
     for (auto client : m_clientMgr->GetAllClient()) {

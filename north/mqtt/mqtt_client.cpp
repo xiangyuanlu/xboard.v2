@@ -712,6 +712,8 @@ void MqttClient::ReadBreakCache() {
 
   Info("{} begin, client id:{}", __FUNCTION__, m_option->sId);
 
+  std::lock_guard<mutex> mu(m_muReadCache);
+
   char* tempBuff = nullptr;
   vector<string> sub_dirs;
   ScanDir(m_breakCacheDir.c_str(), sub_dirs);
@@ -813,24 +815,14 @@ void MqttClient::CleanBreakCache() {
 
 bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos, const uint& retained) {
   PrintPubCount(topic);
-  if (m_run) {
-    if (IsConnect()) {
-      if (IsReg()) {
-        int rc = mosquitto_publish(m_mosq, NULL, topic.c_str(), payloadLen, payloadData, 0, false);
-        if (rc == MOSQ_ERR_SUCCESS) {
-          return true;
-        } else {
-          // Error("PushToServer id:{}, mosquitto_publish error, info:{}", m_option->sId, mosquitto_strerror(rc));
-          // 连接有问题时日志太多，就不打印了，通过GetConnectStatus看状态
-        }
-      } else {
-        // Error("PushToServer id:{}, undo register Error", m_option->sId);
-      }
+  if (m_run && IsConnect() && IsReg()) {
+    int rc = mosquitto_publish(m_mosq, NULL, topic.c_str(), payloadLen, payloadData, 0, false);
+    if (rc == MOSQ_ERR_SUCCESS) {
+      return true;
     } else {
-      // Error("PushToServer id:{}, connect Error, ", m_option->sId);
+      // Error("PushToServer id:{}, mosquitto_publish error, info:{}", m_option->sId, mosquitto_strerror(rc));
+      // 连接有问题时日志太多，就不打印了，通过GetConnectStatus看状态
     }
-  } else {
-    // Error("PushToServer id:{}, this client is not running ", m_option->sId);
   }
   return false;
 }
