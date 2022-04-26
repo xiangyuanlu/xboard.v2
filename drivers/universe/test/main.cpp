@@ -20,7 +20,7 @@ class SouthPlatform : public ISouthPlatform {
   int Control(const std::string &spot_id, const std::string &value) override { return 0; }
 };
 int main() {
-  void *handle = dlopen("../libuniverse.so", RTLD_NOW);
+  void *handle = dlopen("../../all/libuniverse_driver.so", RTLD_NOW);
 
   if (handle == nullptr) {
     std::cout << std::string(dlerror()) << std::endl;

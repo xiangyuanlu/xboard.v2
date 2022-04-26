@@ -34,12 +34,17 @@ bool UniverseCommandBuilder::parseCommand(std::shared_ptr<Board> board, std::sha
       cmdManual->AddFlow(cmdArgs);
     } else {
       commands.push_back(cmdManual);
-      cmdManual = nullptr;
+      cmdManual = std::make_shared<UniverseCommand>(cmdArgs[0], board->board_info_->protocol_param);
+      cmdManual->board_ = board;
     }
   }
 
   if (cmdManual != nullptr) {
-    commands.push_back(cmdManual);
+    if (cmdManual->Writable()) {
+      controlCmds_[cmdManual->ID()] = cmdManual;
+    } else {
+      commands.push_back(cmdManual);
+    }
   }
   return true;
 }
@@ -126,7 +131,7 @@ int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
       offset = 0;
     }
 
-    std::string sizeTxt = templateinfo->GetReadSpotPropertyValue(i, "偏移量");
+    std::string sizeTxt = templateinfo->GetReadSpotPropertyValue(i, "字节长度");
 
     int size = -1;
     absl::SimpleAtoi(sizeTxt, &size);
@@ -143,6 +148,57 @@ int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
     }
   }
 
+  // 3 获取控制测点
+  for (int i = 0; i < templateinfo->writeSpot_.size(); i++) {
+    auto spot = std::make_shared<Spot>();
+    // build base spot info
+    SpotBuilderHelper::BuildSpot(*board, templateinfo->writeSpot_[i], templateinfo->writeH_, spot);
+
+    std::string parseFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
+    std::string transform = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Transform);  // 变比
+    double rate = 1;
+    if (absl::SimpleAtod(transform, &rate) == false) {
+      rate = 1;
+    }
+    std::string transformFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
+
+    auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
+
+    std::string bitFiledTxt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Bit_Place);
+    std::vector<std::string_view> bitFiled = absl::StrSplit(bitFiledTxt, absl::ByAnyChar("-"), absl::SkipEmpty());
+    int bitOffset = 0;
+    int bitSize = 0;
+    if (bitFiled.size() >= 1) {
+      absl::SimpleAtoi(bitFiled[0], &bitOffset);
+      bitSize = 1;
+    }
+    if (bitFiled.size() >= 2) {
+      absl::SimpleAtoi(bitFiled[1], &bitSize);
+      bitSize = bitSize - bitOffset + 1;
+    }
+
+    spot->spot_parser_ =
+        std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
+
+    //根据测点的code值，判断是否已经有命令，如果没有，则新建命令信息
+
+    std::string cmdId = templateinfo->GetWriteSpotPropertyValue(i, "命令序号");  //读取命令序号
+
+    std::string sizeTxt = templateinfo->GetWriteSpotPropertyValue(i, "字节长度");
+
+    int size = -1;
+    absl::SimpleAtoi(sizeTxt, &size);
+    if (size < 0) {
+      size = 0;
+    }
+
+    if (auto kv = controlCmds_.find(cmdId); kv != controlCmds_.end()) {
+      auto cmdW = kv->second;
+
+      cmdW->TryPushSpot(spot, cmdId, 0, size);
+      board->cmdById_[spot->resource_id] = cmdW;
+    }
+  }
   board->CompileFunc();  //编译LUA
   return 0;
 }

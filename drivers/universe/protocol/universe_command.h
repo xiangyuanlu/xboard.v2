@@ -21,6 +21,8 @@ class UniverseCommand : public Command {
   void AddFlow(const std::vector<std::string>& args);
   const std::vector<std::shared_ptr<UniverseFlow>>& Flows();
 
+  bool Writable();
+
  private:
   std::map<std::string, std::string> args_;
   std::string cmdID_;

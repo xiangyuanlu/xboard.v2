@@ -27,5 +27,14 @@ class RuntimeLua {
  private:
   std::tuple<int, std::string> Read();
   int Write(std::string bufer);
-  std::string Check(std::string name, std::string buffer);
+  /**
+   * @brief 计算校验函数
+   *
+   * @param name 校验函数的名字
+   * @param buffer
+   * @param start ,开始字节索引，这个参数保持LUA调用的一致性，从1开始，
+   * @param end ，结束的字节的索引，这个参数保持LUA调用的一致性，-1 代表倒数第一个字节
+   * @return std::string
+   */
+  std::string Check(std::string name, std::string buffer, int start, int end);
 };

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.14)
 
-set(TARGET_NAME universe)
+set(TARGET_NAME universe_driver)
 include(lua5)
 include(sol2)
 add_library(${TARGET_NAME} MODULE)
@@ -13,7 +13,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "universe_command_executor.cpp"
 "protocol/universe_flow.cpp"
 "protocol/universe_command.cpp"
-
+"protocol/universe_packet.cpp"
 )
 
 

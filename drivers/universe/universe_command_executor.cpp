@@ -12,20 +12,151 @@
 using defer = std::shared_ptr<void>;
 UniverseCommandExecutor::UniverseCommandExecutor(const std::string& luaFile) { int r = runtime.LoadFile(luaFile); }
 
-int UniverseCommandExecutor::PushValue(Command& command, XbrotherStatus sts) { return 0; }
+int UniverseCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
+  std::vector<SpotValue> valList;
 
-int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
-  UniverseCommand& command = dynamic_cast<UniverseCommand&>(cmd);
-  runtime.SetTransfer(&transfer);
-  auto& flows = command.Flows();
+  auto& spotList = command.spots_;
+  if (spotList.size() < 1) return 0;                                 //此命令无测点数据
+  if (command.command_type_ == CommandType::WriteCommand) return 0;  //写命令不推送测点
+  std::variant<int64_t, double, std::string> result;
+  unsigned char* buffer = command.response_->buf.data();
+  int size = command.response_->buf.size();
+  for (auto& spot : spotList) {
+    if (sts == XbrotherStatus::Normal) {
+      if (spot->spot_parser_->Parse(buffer, size, result)) {
+        std::lock_guard<std::mutex> lock(spot->mtxVal_);
+        spot->lastValue_ = result;
+      }
+    } else {
+      std::lock_guard<std::mutex> lock(spot->mtxVal_);
+      result = "-";
+    }
 
-  for (auto& flow : flows) {
-    auto [r, msg] = flow->DO(runtime);
-    if (r > 0) {
-      break;
+    std::string valTxt;
+    switch (result.index()) {
+      case 0:
+        valTxt = std::to_string(std::get<0>(result));
+        break;
+      case 1:
+        valTxt = fmt::format("{:.8G}", std::get<1>(result));
+        break;
+      case 2:
+        valTxt = std::get<2>(result);
+        break;
+    }
+
+    valList.emplace_back(spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
+  }
+  if (valList.size() > 0) {
+    auto brd = command.board_.lock();
+    if (brd != nullptr) {
+      SpotValue brdVal;
+      brdVal.resource_id = brd->board_info_->resource_id;
+      brdVal.status = brd->status_.Value();
+      brdVal.value = std::to_string((int)brdVal.status);
+      brdVal.timestamp = std::time(nullptr);
+      SpotValueManager::Instance().AddValue(brdVal, valList);
     }
   }
 
+  return 0;
+}
+
+int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
+  Command& command = dynamic_cast<Command&>(cmd);
+  int cmdSts = Do(cmd, transfer);
+  if (command.retryNum_ >= Board::MaxTryNum && ((cmdSts & 0xf0) == 0x10)) {
+    cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
+  }
+
+  if (cmdSts == CommandStatus::kStatusOK) {
+    PushValue(command, XbrotherStatus::Normal);                      //正常数据
+  } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
+    if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
+      PushValue(command, XbrotherStatus::ErrorData);  //回包错误
+    } else {
+      PushValue(command, XbrotherStatus::CommunicationError);  //无回包或者发送失败
+    }
+  }
+
+  command.Notify(cmdSts);
+  command.DO(cmdSts);  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
+
+  if ((cmdSts & 0xff) == 0) {
+    command.xSts_ = XbrotherStatus::Normal;
+  } else if ((cmdSts & 0xff) == CommandStatus::kStatusStop) {
+    command.xSts_ = XbrotherStatus::StopCollect;
+  } else if ((cmdSts & 0x0100) == CommandStatus::kStatusLimitOut) {
+    command.xSts_ = XbrotherStatus::CommunicationError;
+  }
+  if (command.xSts_ != command.xStsPrev_) {
+    command.xStsPrev_ = command.xSts_;
+    if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      PushValue(command, command.xSts_);
+    }
+  }
+
+  if (auto brd = command.board_.lock(); brd != nullptr) {
+    if (command.inDebug && CommandRealDO(cmdSts)) {
+      std::shared_ptr<CommandLog> cmdLog = std::make_shared<CommandLog>(command);
+      brd->AddDebugLog(cmdLog);
+    }
+    brd->capture_.Capture(command);
+    brd->status_.SetCommandState(brd->board_info_->resource_id, command);
+  }
+  return cmdSts;
+}
+
+CommandStatus UniverseCommandExecutor::WaitPrevCmd(Board& board) {
+  int waitTime = 0;
+  {
+    std::lock_guard<std::mutex> lock(mtxWaits_);
+
+    if (waitQ_.size() > 0) {
+      waitTime = waitQ_.front();
+      waitQ_.pop();
+    }
+  }
+
+  while (waitTime > 50) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    waitTime -= 50;
+    if (auto agent = board.agent_.lock(); (agent != nullptr && agent->HasControlCommand())) {
+      std::lock_guard<std::mutex> lock(mtxWaits_);
+      waitQ_.push(waitTime);
+      return CommandStatus::kStatusSchedOut;
+    }
+  }
+  if (waitTime > 0) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(waitTime));
+  }
+  return CommandStatus::kStatusOK;
+}
+
+int UniverseCommandExecutor::WaitThisCmd(Board& board, Command& command) {
+  // 命令采集间隔
+  int cmdInterval = board.board_info_->limit_interval;
+  //只有读命令才按命令间隔进行延时
+  if (command.command_type_ == CommandType::ReadCommand) {
+    while (cmdInterval > 50) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+      cmdInterval -= 50;
+      if (auto agent = board.agent_.lock(); (agent != nullptr && agent->HasControlCommand())) {
+        std::lock_guard<std::mutex> lock(mtxWaits_);
+
+        waitQ_.push(cmdInterval);
+        cmdInterval = 0;
+        break;
+      }
+      if (board.Deleted) {
+        cmdInterval = 0;
+        break;
+      }
+    }
+    if (cmdInterval > 0) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
+    }
+  }
   return 0;
 }
 
@@ -40,80 +171,18 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   if (command.command_type_ == CommandType::ReadCommand) {
     //要把上次因控制测点的插入,导致读测点延时未做完，下一个读命令要把延时补够
     // 否则，频繁的写测点会打断以前的读测点的节奏，使读测点变得更频繁,反而不利于控制测点的执行效率
-
-    int waitTime = 0;
-    {
-      std::lock_guard<std::mutex> lock(mtxWaits_);
-
-      if (waitQ_.size() > 0) {
-        waitTime = waitQ_.front();
-        waitQ_.pop();
-      }
-    }
-
-    while (waitTime > 50) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(50));
-      waitTime -= 50;
-      if (board->write_commands_.size() > 0) {
-        std::lock_guard<std::mutex> lock(mtxWaits_);
-        waitQ_.push(waitTime);
-        return CommandStatus::kStatusSchedOut;
-      }
-    }
-    if (waitTime > 0) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(waitTime));
-    }
-
-    if (command.xSts_ != boardSts) {
-      switch (boardSts) {
-        case XbrotherStatus::CommunicationError:
-          command.retryNum_ = Board::MaxTryNum;
-          PushValue(command, boardSts);
-          // TODO:: 可以稍作延时
-          return CommandStatus::kStatusSendFail;
-        case XbrotherStatus::StopCollect:
-          command.retryNum_ = Board::MaxTryNum;
-          PushValue(command, boardSts);
-          return CommandStatus::kStatusStop;
-        default:
-          break;
-      }
-    }
+    auto ret = WaitPrevCmd(*board);
+    if (ret != CommandStatus::kStatusOK) return ret;
 
     // board 停止采集
     if ((boardSts == XbrotherStatus::StopCollect) && (command.forceExec_ == false)) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(20));
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
       return CommandStatus::kStatusStop;
     }
   }
-  command.forceExec_ = false;
-
+  command.forceExec_ = false;  //做完一次采集，就将强制执行清空
   //使用了RAII 特性，函数返回前统一作下延时
-  defer _{nullptr, [&](auto&&) {
-            // 命令采集间隔
-            int cmdInterval = board->board_info_->limit_interval;
-            //只有读命令才按命令间隔进行延时
-            if (command.command_type_ == CommandType::ReadCommand) {
-              while (cmdInterval > 50) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(50));
-                cmdInterval -= 50;
-                if (board->write_commands_.size() > 0) {
-                  std::lock_guard<std::mutex> lock(mtxWaits_);
-
-                  waitQ_.push(cmdInterval);
-                  cmdInterval = 0;
-                  break;
-                }
-                if (board->Deleted) {
-                  cmdInterval = 0;
-                  break;
-                }
-              }
-              if (cmdInterval > 0) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
-              }
-            }
-          }};
+  defer _{nullptr, [&](auto&&) { WaitThisCmd(*board, command); }};
 
   if (command.retryNum_ >= board->retry_times_) {
     command.retryNum_ = 0;
@@ -157,10 +226,6 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
-
   //解析测点
-
-  PushValue(command, XbrotherStatus::Normal);
-
   return CommandStatus::kStatusOK;
 }
