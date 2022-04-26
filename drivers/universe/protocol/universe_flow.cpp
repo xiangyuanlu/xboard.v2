@@ -19,3 +19,5 @@ std::tuple<int, std::string> UniverseFlow::DO(RuntimeLua& runtime) {
 
   return runtime.Call(flowId_, nodeId_);
 }
+
+void UniverseFlow::UpdateArg(const std::string& k, const std::string& v) { args_[k] = v; }

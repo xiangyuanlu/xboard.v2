@@ -12,6 +12,8 @@ class UniverseFlow {
 
   std::tuple<int, std::string> DO(RuntimeLua& runtime);
 
+  void UpdateArg(const std::string& k, const std::string& v);
+
  private:
   std::string flowId_;
   std::string nodeId_;

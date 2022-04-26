@@ -36,6 +36,7 @@ bool UniverseCommandBuilder::parseCommand(std::shared_ptr<Board> board, std::sha
       commands.push_back(cmdManual);
       cmdManual = std::make_shared<UniverseCommand>(cmdArgs[0], board->board_info_->protocol_param);
       cmdManual->board_ = board;
+      cmdManual->AddFlow(cmdArgs);
     }
   }
 
@@ -195,8 +196,9 @@ int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
     if (auto kv = controlCmds_.find(cmdId); kv != controlCmds_.end()) {
       auto cmdW = kv->second;
 
-      cmdW->TryPushSpot(spot, cmdId, 0, size);
-      board->cmdById_[spot->resource_id] = cmdW;
+      auto cmdNew = std::make_shared<UniverseCommand>(*cmdW, size);
+      cmdNew->TryPushSpot(spot, cmdId, 0, size);
+      board->cmdById_[spot->resource_id] = cmdNew;
     }
   }
   board->CompileFunc();  //编译LUA

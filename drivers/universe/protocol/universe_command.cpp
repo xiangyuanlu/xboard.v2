@@ -1,6 +1,7 @@
 
 #include "universe_command.h"
 
+#include <absl/strings/numbers.h>
 #include <absl/strings/str_split.h>
 
 #include "universe_packet.h"
@@ -15,6 +16,26 @@ UniverseCommand::UniverseCommand(std::string id, const std::string& param) : cmd
     command_type_ = CommandType::WriteCommand;
   }
 }
+UniverseCommand::UniverseCommand(const UniverseCommand& cmd, int spotSize) {
+  cmdID_ = cmd.cmdID_;
+  args_ = cmd.args_;
+  spotSize_ = spotSize;
+  if (spotSize_ < 0) {
+    spotSize_ = 4;
+  }
+  request_ = std::make_shared<UniversePacket>();
+  response_ = std::make_shared<UniversePacket>();
+
+  command_type_ = CommandType::ReadCommand;
+
+  if (absl::StartsWith(cmdID_, "X")) {
+    command_type_ = CommandType::WriteCommand;
+  }
+
+  for (auto flow : cmd.flows_) {
+    flows_.push_back(flow);
+  }
+}
 UniverseCommand::~UniverseCommand() {}
 const std::string& UniverseCommand::ID() const { return cmdID_; }
 
@@ -26,7 +47,15 @@ void UniverseCommand::AddFlow(const std::vector<std::string>& args) {
   }
 }
 
-const std::vector<std::shared_ptr<UniverseFlow>>& UniverseCommand::Flows() { return flows_; }
+const std::vector<std::shared_ptr<UniverseFlow>>& UniverseCommand::Flows() {
+  if (command_type_ == CommandType::WriteCommand) {
+    for (auto flow : flows_) {
+      flow->UpdateArg("$?", spotVal_);
+    }
+  }
+
+  return flows_;
+}
 
 bool UniverseCommand::TryPushSpot(std::shared_ptr<Spot> spot, const std::string& cmdId, int offset, int size) {
   if (cmdId != cmdID_) return false;
@@ -41,4 +70,33 @@ bool UniverseCommand::TryPushSpot(std::shared_ptr<Spot> spot, const std::string&
 
 bool UniverseCommand::Writable() { return command_type_ == CommandType::WriteCommand; }
 
-std::shared_ptr<ICommand> UniverseCommand::Clone(std::variant<int64_t, double, std::string>& args) { return nullptr; }
+std::shared_ptr<ICommand> UniverseCommand::Clone(std::variant<int64_t, double, std::string>& args) {
+  std::string wrVal;
+  if (spots_.size() > 0) {
+    Spot& spot = *spots_[0];  //字节长度
+
+    wrVal.resize(spotSize_);
+    std::variant<int64_t, double, std::string> val = args;
+    if (args.index() == 2) {
+      std::string inTxt = std::get<2>(args);
+
+      if (auto kv = spot.stsMapper_.find(inTxt); kv != spot.stsMapper_.end()) {
+        val = (int64_t)(kv->second);
+      } else if (spot.value_type < XbrotherValueType::VString) {
+        double inVal;
+        if (absl::SimpleAtod(inTxt, &inVal) == false) {
+          return nullptr;
+        }
+        val = inVal;
+      }
+    }
+
+    if (spots_[0]->spot_parser_->Parse((uint8_t*)wrVal.data(), spotSize_, val)) {
+      auto cmdNew = std::make_shared<UniverseCommand>(*this, spotSize_);
+      cmdNew->spotVal_ = wrVal;
+      return cmdNew;
+    }
+  }
+
+  return nullptr;
+}
