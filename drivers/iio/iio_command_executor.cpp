@@ -123,7 +123,7 @@ int IIOCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       SpotValue brdVal;
       brdVal.resource_id = brd->board_info_->resource_id;
       brdVal.status = brd->status_.Value();
-      brdVal.value = (brdVal.status == XbrotherStatus::Normal) ? "" : "-";
+      brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
       SpotValueManager::Instance().AddValue(brdVal, valList);
     }
@@ -138,7 +138,7 @@ int IIOCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         SpotValue brdVal;
         brdVal.resource_id = brd->board_info_->resource_id;
         brdVal.status = brd->status_.Value();
-        brdVal.value = (brdVal.status == XbrotherStatus::Normal) ? "" : "-";
+        brdVal.value = std::to_string((int)brdVal.status);
         brdVal.timestamp = std::time(nullptr);
         SpotValueManager::Instance().AddValue(brdVal, valList);
       }
@@ -335,7 +335,7 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       SpotValue brdVal;
       brdVal.resource_id = board->board_info_->resource_id;
       brdVal.status = board->status_.Value();
-      brdVal.value = "";
+      brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
       SpotValueManager::Instance().AddValue(brdVal, valList);
     }

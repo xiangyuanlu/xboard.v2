@@ -67,8 +67,8 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   if (valList.size() > 0) {
     SpotValue brdVal;
     brdVal.resource_id = board->board_info_->resource_id;
-    brdVal.value = "";
     brdVal.status = board->status_.Value();
+    brdVal.value = std::to_string((int)brdVal.status);
     brdVal.timestamp = std::time(nullptr);
     SpotValueManager::Instance().AddValue(brdVal, valList);
   }
