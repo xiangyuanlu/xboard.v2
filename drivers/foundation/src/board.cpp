@@ -368,6 +368,7 @@ int Board::AddDebugLog(std::shared_ptr<CommandLog> log) {
         cmd->skiped = false;
       }
     }
+    status_.StopCollet();
   } else {
     if (debugLogs_.size() > 100) {
       debugLogs_.pop_front();
