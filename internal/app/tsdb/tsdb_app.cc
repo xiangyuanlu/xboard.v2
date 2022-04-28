@@ -253,6 +253,10 @@ int TsdbApp::PostTsdbConfig(const PostTsdbConfigReq *request, Empty *response) {
 
   //如果web页面开启存储。则要检查TF卡是否存在，
   if (dynamicConf.storage) {
+    if (0 >= dynamicConf.maxPersistenceTime || 0 >= dynamicConf.spotTimeInterval) {
+      Error("storage period or storage time less than 0");
+      return PARAMS_ERROR;
+    }
     //判断是否插入TF卡，并获取挂载目录
     if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice, mountPath_) || mountPath_.empty()) {
       Error("no TF card");
