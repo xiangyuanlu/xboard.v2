@@ -92,9 +92,9 @@
 			"builtin": 1
 		},
 		{
-			"name": "CommonAgent",
+			"name": "UniverseAgent",
 			"desc": "通用协议代理组件",
-			"plugin": "libcommon_driver.so",
+			"plugin": "libuniverse_driver.so",
 			"version": "@COMMONVER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [

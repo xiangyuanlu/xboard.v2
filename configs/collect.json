@@ -15,7 +15,7 @@
 		"info_uri": "/api/v3/xboard/device/info"
 	},
 	"agent_manager": {
-		"agents": "@RUNPATH@/config/agents.json",
+		"agents": "/xbrother/app/xtemplate/agents.json",
 		"template_path": "@RUNPATH@/metric",
 		"protocol_path": "/xbrother/app/xtemplate/protocol",
 		"plugin_path": "/xbrother/app/xtemplate/plugins",
