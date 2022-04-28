@@ -1076,7 +1076,7 @@ int CollectApp::updateBoard(const std::string& resID, std::shared_ptr<Agent> age
   std::list<std::string> delList;
   for (auto& res : resToAgent_) {
     if (res.first[0] == 'd') {
-      int ret = res.second->DeleteBoard(resID);
+      int ret = res.second->DeleteBoard(res.first);
       if (ret == SUCCESS_X) {
         Info("{} agent DeleteBoard resID:{} success", findNameByAgent(agent), res.first);
         delList.push_back(res.first);
