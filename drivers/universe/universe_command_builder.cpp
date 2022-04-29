@@ -191,6 +191,7 @@ int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
       auto cmdW = kv->second;
 
       auto cmdNew = std::make_shared<UniverseCommand>(*cmdW, size);
+      cmdNew->board_ = board;
       cmdNew->TryPushSpot(spot, cmdId, "0", size);
       board->cmdById_[spot->resource_id] = cmdNew;
     }

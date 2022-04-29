@@ -84,11 +84,13 @@ int main() {
 
     std::vector<int> errCodes;
 
-    TestConnect("0_1", errCodes);
+    auto cRet = Control("0_1", "0_1_3_1_0", "1");
 
-    for (int i = 0; i < errCodes.size(); i++) {
-      std::cout << "err:" << errCodes[i] << std::endl;
-    }
+    std::cout << cRet << std::endl;
+
+    // for (int i = 0; i < errCodes.size(); i++) {
+    //   std::cout << "err:" << errCodes[i] << std::endl;
+    // }
     // ARPC("0_1", "debug/info", "160001", log);
 
     // if (GetAgentValue != nullptr) {
@@ -103,6 +105,6 @@ int main() {
     //   Control("0_1", "0_1_1_600_0", "1000");
     // }
 
-    std::cout << log << std::endl;
+    // std::cout << log << std::endl;
   }
 }
