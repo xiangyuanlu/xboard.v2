@@ -14,10 +14,12 @@ UniverseFlow::UniverseFlow(const std::map<std::string, std::string>& argsUsr, co
   }
 }
 
-std::tuple<int, std::string> UniverseFlow::DO(RuntimeLua& runtime) {
+sol::optional<sol::table> UniverseFlow::DO(RuntimeLua& runtime) {
   runtime.LoadParam(args_);
 
-  return runtime.Call(flowId_, nodeId_);
+  runtime.Call(flowId_, nodeId_);
+
+  return runtime.Result();
 }
 
 void UniverseFlow::UpdateArg(const std::string& k, const std::string& v) { args_[k] = v; }

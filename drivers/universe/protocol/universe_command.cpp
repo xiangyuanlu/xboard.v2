@@ -57,12 +57,32 @@ const std::vector<std::shared_ptr<UniverseFlow>>& UniverseCommand::Flows() {
   return flows_;
 }
 
-bool UniverseCommand::TryPushSpot(std::shared_ptr<Spot> spot, const std::string& cmdId, int offset, int size) {
+bool UniverseCommand::TryPushSpot(std::shared_ptr<Spot> spot, const std::string& cmdId, const std::string& offsetTxt,
+                                  int size) {
   if (cmdId != cmdID_) return false;
 
-  std::shared_ptr<BinarySpotParser> parser = std::dynamic_pointer_cast<BinarySpotParser>(spot->spot_parser_);
+  bool allDigital = true;
+  for (int i = 0; i < offsetTxt.size(); i++) {
+    if (offsetTxt[i] < '0' || offsetTxt[i] > '9') {
+      allDigital = false;
+      break;
+    }
+  }
+  if (allDigital) {
+    int offsetVal = 0;
+    if (!absl::SimpleAtoi(offsetTxt, &offsetVal)) {
+      offsetVal = 0;
+    }
+    std::shared_ptr<BinarySpotParser> parser = std::dynamic_pointer_cast<BinarySpotParser>(spot->spot_parser_);
 
-  parser->RecaculateParam(offset * 8, size);
+    parser->RecaculateParam(offsetVal * 8, size);
+    spotCmdMap_[spot->resource_id] = "";
+  } else {
+    std::shared_ptr<BinarySpotParser> parser = std::dynamic_pointer_cast<BinarySpotParser>(spot->spot_parser_);
+
+    parser->RecaculateParam(0, size);
+    spotCmdMap_[spot->resource_id] = offsetTxt;
+  }
 
   spots_.push_back(spot);
   return true;

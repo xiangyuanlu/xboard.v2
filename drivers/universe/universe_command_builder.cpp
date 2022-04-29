@@ -126,12 +126,6 @@ int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
 
     std::string offsetTxt = templateinfo->GetReadSpotPropertyValue(i, "偏移量");
 
-    int offset = -1;
-    absl::SimpleAtoi(offsetTxt, &offset);
-    if (offset < 0) {
-      offset = 0;
-    }
-
     std::string sizeTxt = templateinfo->GetReadSpotPropertyValue(i, "字节长度");
 
     int size = -1;
@@ -144,7 +138,7 @@ int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
 
     for (auto &cmd : board->read_commands_) {
       auto cmdUniverse = std::dynamic_pointer_cast<UniverseCommand>(cmd);
-      bool match = cmdUniverse->TryPushSpot(spot, cmdId, offset, size);
+      bool match = cmdUniverse->TryPushSpot(spot, cmdId, offsetTxt, size);
       if (match) break;
     }
   }
@@ -197,7 +191,7 @@ int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
       auto cmdW = kv->second;
 
       auto cmdNew = std::make_shared<UniverseCommand>(*cmdW, size);
-      cmdNew->TryPushSpot(spot, cmdId, 0, size);
+      cmdNew->TryPushSpot(spot, cmdId, "0", size);
       board->cmdById_[spot->resource_id] = cmdNew;
     }
   }

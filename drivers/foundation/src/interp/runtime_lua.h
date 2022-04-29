@@ -15,11 +15,15 @@ class RuntimeLua {
   ~RuntimeLua();
   int LoadFile(std::string file);
   int LoadParam(std::map<std::string, std::string> &params);
-  std::tuple<int, std::string> Call(const std::string &name, const std::string &arg);
+  void Call(const std::string &name, const std::string &arg);
+
+  sol::optional<sol::table> Result();
 
   void SetTransfer(ITransfer *transfer);
+  void SetWriteCallback(std::function<int(std::string)> func);
 
  private:
+  std::function<int(std::string)> callbackWr_;
   sol::state lua;
 
   ITransfer *transfer_ = nullptr;

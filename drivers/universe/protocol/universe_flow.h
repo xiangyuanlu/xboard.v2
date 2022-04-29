@@ -10,7 +10,7 @@ class UniverseFlow {
   UniverseFlow(const std::map<std::string, std::string>& argsUsr, const std::string& flowId, const std::string& nowId,
                const std::string& args);
 
-  std::tuple<int, std::string> DO(RuntimeLua& runtime);
+  sol::optional<sol::table> DO(RuntimeLua& runtime);
 
   void UpdateArg(const std::string& k, const std::string& v);
 

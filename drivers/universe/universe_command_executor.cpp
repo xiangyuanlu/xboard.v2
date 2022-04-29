@@ -12,40 +12,90 @@
 using defer = std::shared_ptr<void>;
 UniverseCommandExecutor::UniverseCommandExecutor(const std::string& luaFile) { int r = runtime.LoadFile(luaFile); }
 
-int UniverseCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
+int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
+  UniverseCommand& command = dynamic_cast<UniverseCommand&>(cmd);
   std::vector<SpotValue> valList;
 
   auto& spotList = command.spots_;
   if (spotList.size() < 1) return 0;                                 //此命令无测点数据
   if (command.command_type_ == CommandType::WriteCommand) return 0;  //写命令不推送测点
+  int luaSts = command.retArgs->get_or("sts", -1);
+  if (luaSts == 0) return 0;  // LUA没接受到数据
   std::variant<int64_t, double, std::string> result;
   unsigned char* buffer = command.response_->buf.data();
   int size = command.response_->buf.size();
   for (auto& spot : spotList) {
+    bool pushSpot = true;
     if (sts == XbrotherStatus::Normal) {
-      if (spot->spot_parser_->Parse(buffer, size, result)) {
-        std::lock_guard<std::mutex> lock(spot->mtxVal_);
-        spot->lastValue_ = result;
+      auto spotMapID = command.spotCmdMap_[spot->resource_id];
+
+      if (spotMapID.empty()) {  //按偏移量进行计算
+        if (spot->spot_parser_->Parse(buffer, size, result)) {
+          std::lock_guard<std::mutex> lock(spot->mtxVal_);
+          spot->lastValue_ = result;
+        }
+      } else {
+        switch (spot->spot_type) {
+          case XbrotherValueType::VInt: {
+            auto intLuaVal = command.retArgs->get<sol::optional<int>>(spotMapID);
+            if (intLuaVal.has_value()) {
+              result = (int64_t)intLuaVal.value();
+            } else {
+              auto strLuaVal = command.retArgs->get<sol::optional<std::string>>(spotMapID);
+              if (strLuaVal.has_value()) {
+                spot->spot_parser_->Parse((unsigned char*)strLuaVal.value().data(), size, result);
+              } else {
+                pushSpot = false;
+              }
+            }
+            break;
+          }
+          case XbrotherValueType::VFloat: {
+            auto floatLuaVal = command.retArgs->get<sol::optional<float>>(spotMapID);
+            if (floatLuaVal.has_value()) {
+              result = (double)floatLuaVal.value();
+            } else {
+              auto strLuaVal = command.retArgs->get<sol::optional<std::string>>(spotMapID);
+              if (strLuaVal.has_value()) {
+                spot->spot_parser_->Parse((unsigned char*)strLuaVal.value().data(), size, result);
+              } else {
+                pushSpot = false;
+              }
+            }
+            break;
+          }
+          default: {
+            auto strLuaVal = command.retArgs->get<sol::optional<std::string>>(spotMapID);
+            if (strLuaVal.has_value()) {
+              result = strLuaVal.value();
+            } else {
+              pushSpot = false;
+            }
+          }
+        }
       }
+
     } else {
       std::lock_guard<std::mutex> lock(spot->mtxVal_);
       result = "-";
     }
 
-    std::string valTxt;
-    switch (result.index()) {
-      case 0:
-        valTxt = std::to_string(std::get<0>(result));
-        break;
-      case 1:
-        valTxt = fmt::format("{:.8G}", std::get<1>(result));
-        break;
-      case 2:
-        valTxt = std::get<2>(result);
-        break;
-    }
+    if (pushSpot) {
+      std::string valTxt;
+      switch (result.index()) {
+        case 0:
+          valTxt = std::to_string(std::get<0>(result));
+          break;
+        case 1:
+          valTxt = fmt::format("{:.8G}", std::get<1>(result));
+          break;
+        case 2:
+          valTxt = std::get<2>(result);
+          break;
+      }
 
-    valList.emplace_back(spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
+      valList.emplace_back(spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
+    }
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();
@@ -197,19 +247,26 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 
   //执行LUA
   runtime.SetTransfer(&transfer);
+  runtime.SetWriteCallback([&](std::string res) -> int {
+    command.request_->buf.resize(res.size());
+    std::memcpy(&command.request_->buf[0], res.data(), res.size());
+    return 0;
+  });
   auto& flows = command.Flows();
   int msgLen = 0;
   for (auto& flow : flows) {
-    auto [r, m] = flow->DO(runtime);
-    if (r > 0) {
-      msgLen = r;
-      command.response_->buf.resize(m.size());
-      std::memcpy(&command.response_->buf[0], m.data(), m.size());
-      break;
-    } else if (r < 0) {
-      msgLen = r;
-      break;
+    command.retArgs = flow->DO(runtime);
+
+    if (command.retArgs.has_value()) {
+      int sts = command.retArgs->get_or("sts", -1);
+
+      if (sts == 0) continue;
+      msgLen = sts;
+      std::string rsp = command.retArgs->get_or<std::string>("rsp", "");
+      command.response_->buf.resize(rsp.size());
+      std::memcpy(&command.response_->buf[0], rsp.data(), rsp.size());
     }
+    break;
   }
   if (msgLen <= 0) {
     if (command.retryNum_ >= Board::MaxTryNum) {  //重试次数超限,推送这批数据的状态

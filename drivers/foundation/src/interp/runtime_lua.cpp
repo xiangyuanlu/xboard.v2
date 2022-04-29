@@ -7,7 +7,7 @@
 RuntimeLua::RuntimeLua() {}
 RuntimeLua::~RuntimeLua() { lua.stack_clear(); }
 int RuntimeLua::LoadFile(std::string file) {
-  lua.open_libraries(sol::lib::base, sol::lib::string);
+  lua.open_libraries(sol::lib::base, sol::lib::string, sol::lib::table, sol::lib::math);
 
   lua.set_function("Xread", [&]() -> std::tuple<int, std::string> { return this->Read(); });
   lua.set_function("Xwrite", [&](std::string buffer) -> int { return this->Write(buffer); });
@@ -23,17 +23,19 @@ int RuntimeLua::LoadFile(std::string file) {
 }
 
 void RuntimeLua::SetTransfer(ITransfer *transfer) { transfer_ = transfer; }
-
+void RuntimeLua::SetWriteCallback(std::function<int(std::string)> func) { this->callbackWr_ = func; }
 int RuntimeLua::LoadParam(std::map<std::string, std::string> &params) {
   lua.set("Xparam", params);
   return 0;
 }
 
-std::tuple<int, std::string> RuntimeLua::Call(const std::string &name, const std::string &arg) {
+void RuntimeLua::Call(const std::string &name, const std::string &arg) {
   sol::function luaFunc = lua[name];
 
-  return luaFunc(arg);
+  luaFunc(arg);
 }
+
+sol::optional<sol::table> RuntimeLua::Result() { return lua["Xret"]; }
 
 std::tuple<int, std::string> RuntimeLua::Read() {
   char buffer[2 * 1024];
@@ -55,6 +57,9 @@ std::tuple<int, std::string> RuntimeLua::Read() {
 }
 int RuntimeLua::Write(std::string buffer) {
   if (transfer_ != nullptr) {
+    if (callbackWr_ != nullptr) {
+      callbackWr_(buffer);
+    }
     return transfer_->Send(buffer.data(), buffer.size());
   }
   return -1;
