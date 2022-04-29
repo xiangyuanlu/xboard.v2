@@ -84,7 +84,7 @@ int main() {
 
     std::vector<int> errCodes;
 
-    auto cRet = Control("0_1", "0_1_3_1_0", "1");
+    auto cRet = Control("0_1", "0_1_3_1_0", "市电异常");
 
     std::cout << cRet << std::endl;
 

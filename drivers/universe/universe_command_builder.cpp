@@ -173,9 +173,21 @@ int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
     }
 
     spot->spot_parser_ =
-        std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
+        std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize, false);
 
-    //根据测点的code值，判断是否已经有命令，如果没有，则新建命令信息
+    std::string mapTxt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_StateMapp);  //状态映射
+    std::vector<std::string_view> mapTxtList = absl::StrSplit(mapTxt, absl::ByAnyChar(";="), absl::SkipEmpty());
+
+    int itmPairCnt = mapTxtList.size() / 2;
+
+    for (int i = 0; i < itmPairCnt; ++i) {
+      int itmV;
+      if (absl::SimpleAtoi(mapTxtList[i * 2], &itmV)) {
+        std::string itmK = std::string(mapTxtList[i * 2 + 1]);
+        absl::StripAsciiWhitespace(&itmK);
+        spot->stsMapper_[itmK] = itmV;
+      }
+    }
 
     std::string cmdId = templateinfo->GetWriteSpotPropertyValue(i, "命令序号");  //读取命令序号
 
