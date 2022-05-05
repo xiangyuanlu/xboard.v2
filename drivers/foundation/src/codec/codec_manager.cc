@@ -12,6 +12,7 @@
 
 #include <cstring>
 #include <iostream>
+#include <nlohmann/json.hpp>
 #include <string_view>
 namespace drivers {
 namespace codec {
@@ -54,6 +55,77 @@ inline static double ToFloat(const IntDoubleString &value) {
     valInt = std::get<1>(value);
   }
   return valInt;
+}
+inline static IntDoubleString JsonParser(const std::vector<std::string_view> &params, const uint8_t *buf,
+                                         const int &size) {
+  IntDoubleString value;
+  std::string jsonData;
+  for (int i = 0; i < size; i++) {
+    jsonData += buf[i];
+  }
+  std::cout << "jsonData: " << jsonData << std::endl;
+
+  try {
+    nlohmann::json js = nlohmann::json::parse(jsonData);
+
+    for (const auto &param : params) {
+      // is array?
+      if (param.find("[") != std::string::npos) {
+        auto str = (std::string)(param.substr(0, param.find("[")));
+        std::string index_str;
+
+        auto index = param[param.find("[") + 1];
+        index_str.push_back(index);
+        index = std::stoi(index_str);
+        if (js.find(str) == js.end()) {
+          value = "Not exist";
+          std::cout << "jsonData:Not exist " << js.dump() << std::endl;
+          return value;
+        }
+        if (js[str].is_array()) {
+          int i = 0;
+          for (const auto &j : js[str]) {
+            if (i == index) js = j;
+            ++i;
+          }
+          js = js[str][index];
+          continue;
+        }
+      }
+      // is exist?
+      if (js.find(param) == js.end()) {
+        value = "Not exist";
+        std::cout << "params:" << param << " Not exist: " << js.dump() << std::endl;
+        return value;
+      }
+      // is object?
+      if (js[std::string(param)].is_object()) {
+        js = js[std::string(param)];
+        continue;
+      }
+      // is number ?
+      if (js[std::string(param)].is_number_integer()) {
+        value = (int64_t)js[std::string(param)];
+        return value;
+      }
+      // is float?
+      if (js[std::string(param)].is_number_float()) {
+        value = (double)js[std::string(param)];
+        return value;
+      }
+      // is string?
+      if (js[std::string(param)].is_string()) {
+        value = (std::string)js[std::string(param)];
+        return value;
+      }
+    }
+  } catch (const std::exception &e) {
+    std::cerr << e.what() << '\n';
+    value = "json format error";
+    return value;
+  }
+  value = "Type do not match";
+  return value;
 }
 
 codecmanager &codecmanager::GetInstance() {
@@ -3945,6 +4017,83 @@ void codecmanager::Init() {
    */
   DecodeFuncMap["Dummy"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int { return 0; };
+
+    return bf;
+  };
+
+  /**
+   * @brief JsonInt json中的数据输出为int类型数据
+   * @example
+   * @param buf
+   * @param params 需要寻找的字段
+   * @param value 生成的值为八个字节大小的整数
+   */
+  DecodeFuncMap["JsonInt"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    std::string tag;
+    for (const auto &a : args) {
+      if (!a.empty() && a != "JsonInt") {
+        tag = a;
+        break;
+      }
+    }
+
+    auto bf = [tag](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      std::vector<std::string_view> params = absl::StrSplit(tag, absl::ByAnyChar(R"(:：)"), absl::SkipEmpty());
+
+      value = JsonParser(params, buf, param.count);
+      if (value.index() == 2) return -1;
+      return 0;
+    };
+
+    return bf;
+  };
+
+  /**
+   * @brief JsonFloat json中的数据输出为float类型数据
+   * @example
+   * @param buf
+   * @param params 需要寻找的字段
+   * @param value 生成的值为八个字节大小的double数据
+   */
+  DecodeFuncMap["JsonFloat"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    std::string tag;
+    for (const auto &a : args) {
+      if (!a.empty() && a != "JsonFloat") {
+        tag = a;
+        break;
+      }
+    }
+    auto bf = [tag](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      std::vector<std::string_view> params = absl::StrSplit(tag, absl::ByAnyChar(R"(:：)"), absl::SkipEmpty());
+
+      value = JsonParser(params, buf, param.count);
+      if (value.index() == 2) return -1;
+      return 0;
+    };
+
+    return bf;
+  };
+  /**
+   * @brief JsonString json中的数据输出为string类型数据
+   * @example
+   * @param buf
+   * @param params 需要寻找的字段
+   * @param value 生成的值为字符串
+   */
+  DecodeFuncMap["JsonString"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    std::string tag;
+    for (const auto &a : args) {
+      if (!a.empty() && a != "JsonString") {
+        tag = a;
+        break;
+      }
+    }
+    auto bf = [tag](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      std::vector<std::string_view> params = absl::StrSplit(tag, absl::ByAnyChar(R"(:：)"), absl::SkipEmpty());
+
+      value = JsonParser(params, buf, param.count);
+      return 0;
+    };
 
     return bf;
   };

@@ -1,0 +1,241 @@
+#include "http_command_executor.h"
+
+#include <board.h>
+#include <spdlog/fmt/fmt.h>
+
+#include <cinatra.hpp>
+#include <cstring>
+#include <functional>
+
+#include "command_log.h"
+#include "protocol/http_command.h"
+#include "spot_value_manager.h"
+using defer = std::shared_ptr<void>;
+HttpCommandExecutor::HttpCommandExecutor() {}
+
+int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
+  std::vector<SpotValue> valList;
+
+  auto& spotList = command.spots_;
+  if (spotList.size() < 1) return 0;                                 //此命令无测点数据
+  if (command.command_type_ == CommandType::WriteCommand) return 0;  //写命令不推送测点
+  std::variant<int64_t, double, std::string> result;
+  unsigned char* buffer = command.response_->buf.data();
+  int size = command.response_->buf.size();
+  for (auto& spot : spotList) {
+    if (sts == XbrotherStatus::Normal) {
+      if (spot->spot_parser_->Parse(buffer, size, result)) {
+        std::lock_guard<std::mutex> lock(spot->mtxVal_);
+        spot->lastValue_ = result;
+      } else {
+        spot->lastValue_ = "-";
+      }
+    } else {
+      std::lock_guard<std::mutex> lock(spot->mtxVal_);
+      spot->lastValue_ = "-";
+    }
+
+    std::string valTxt;
+    switch (result.index()) {
+      case 0:
+        valTxt = std::to_string(std::get<0>(result));
+        break;
+      case 1:
+        valTxt = fmt::format("{:.8G}", std::get<1>(result));
+        break;
+      case 2:
+        valTxt = std::get<2>(result);
+        break;
+    }
+
+    valList.emplace_back(spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
+  }
+  if (valList.size() > 0) {
+    auto brd = command.board_.lock();
+    if (brd != nullptr) {
+      SpotValue brdVal;
+      brdVal.resource_id = brd->board_info_->resource_id;
+      brdVal.status = brd->status_.Value();
+      brdVal.value = std::to_string((int)brdVal.status);
+      brdVal.timestamp = std::time(nullptr);
+      SpotValueManager::Instance().AddValue(brdVal, valList);
+    }
+  }
+  return 0;
+}
+
+int HttpCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
+  HttpCommand& command = dynamic_cast<HttpCommand&>(cmd);
+  int cmdSts = Do(cmd, transfer);
+  if (command.retryNum_ >= Board::MaxTryNum && ((cmdSts & 0xf0) == 0x10)) {
+    cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
+  }
+
+  if (cmdSts == CommandStatus::kStatusOK) {
+    PushValue(command, XbrotherStatus::Normal);                      //正常数据
+  } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
+    if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
+      PushValue(command, XbrotherStatus::ErrorData);  //回包错误
+    } else {
+      PushValue(command, XbrotherStatus::CommunicationError);  //无回包或者发送失败
+    }
+  }
+
+  command.Notify(cmdSts);
+  command.DO(cmdSts);  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
+
+  if ((cmdSts & 0xff) == 0) {
+    command.xSts_ = XbrotherStatus::Normal;
+  } else if ((cmdSts & 0xff) == CommandStatus::kStatusStop) {
+    command.xSts_ = XbrotherStatus::StopCollect;
+  } else if ((cmdSts & 0x0100) == CommandStatus::kStatusLimitOut) {
+    command.xSts_ = XbrotherStatus::CommunicationError;
+  }
+  if (command.xSts_ != command.xStsPrev_) {
+    command.xStsPrev_ = command.xSts_;
+    if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      PushValue(command, command.xSts_);
+    }
+  }
+
+  if (auto brd = command.board_.lock(); brd != nullptr) {
+    if (command.inDebug && CommandRealDO(cmdSts)) {
+      std::shared_ptr<CommandLog> cmdLog = std::make_shared<CommandLog>(command);
+      brd->AddDebugLog(cmdLog);
+    }
+    brd->capture_.Capture(command);
+    brd->status_.SetCommandState(brd->board_info_->resource_id, command);
+  }
+  return cmdSts;
+
+  return 0;
+}
+
+CommandStatus HttpCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
+  HttpCommand& command = dynamic_cast<HttpCommand&>(cmd);
+  command.execTime_ = std::chrono::system_clock::now();
+  if (command.skiped) return CommandStatus::kStatusSkiped;
+  auto board = command.board_.lock();
+  if (board == nullptr) return CommandStatus::kStatusNoBoard;
+
+  auto boardSts = board->status_.Value();
+  if (command.command_type_ == CommandType::ReadCommand) {
+    //要把上次因控制测点的插入,导致读测点延时未做完，下一个读命令要把延时补够
+    // 否则，频繁的写测点会打断以前的读测点的节奏，使读测点变得更频繁,反而不利于控制测点的执行效率
+
+    int waitTime = 0;
+    {
+      std::lock_guard<std::mutex> lock(mtxWaits_);
+
+      if (waitQ_.size() > 0) {
+        waitTime = waitQ_.front();
+        waitQ_.pop();
+      }
+    }
+
+    while (waitTime > 50) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+      waitTime -= 50;
+      if (board->write_commands_.size() > 0) {
+        std::lock_guard<std::mutex> lock(mtxWaits_);
+        waitQ_.push(waitTime);
+        return CommandStatus::kStatusSchedOut;
+      }
+    }
+    if (waitTime > 0) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(waitTime));
+    }
+
+    if (command.xSts_ != boardSts) {
+      switch (boardSts) {
+        case XbrotherStatus::CommunicationError:
+          command.retryNum_ = Board::MaxTryNum;
+          PushValue(command, boardSts);
+          // TODO:: 可以稍作延时
+          return CommandStatus::kStatusSendFail;
+        case XbrotherStatus::StopCollect:
+          command.retryNum_ = Board::MaxTryNum;
+          PushValue(command, boardSts);
+          return CommandStatus::kStatusStop;
+        default:
+          break;
+      }
+    }
+
+    // board 停止采集
+    if ((boardSts == XbrotherStatus::StopCollect) && (command.forceExec_ == false)) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(20));
+      return CommandStatus::kStatusStop;
+    }
+  }
+  command.forceExec_ = false;
+
+  //使用了RAII 特性，函数返回前统一作下延时
+  defer _{nullptr, [&](auto&&) {
+            // 命令采集间隔
+            int cmdInterval = board->board_info_->limit_interval;
+            //只有读命令才按命令间隔进行延时
+            if (command.command_type_ == CommandType::ReadCommand) {
+              while (cmdInterval > 50) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
+                cmdInterval -= 50;
+                if (board->write_commands_.size() > 0) {
+                  std::lock_guard<std::mutex> lock(mtxWaits_);
+
+                  waitQ_.push(cmdInterval);
+                  cmdInterval = 0;
+                  break;
+                }
+                if (board->Deleted) {
+                  cmdInterval = 0;
+                  break;
+                }
+              }
+              if (cmdInterval > 0) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
+              }
+            }
+          }};
+
+  if (command.retryNum_ >= board->retry_times_) {
+    command.retryNum_ = 0;
+  }
+  if (command.retryNum_ < 0) {
+    command.retryNum_ = 0;
+  }
+  command.retryNum_++;
+  if (command.retryNum_ >= board->retry_times_) {
+    command.retryNum_ = Board::MaxTryNum;
+  }
+
+  //构建http client
+  command.request_->pack();
+  auto cli = cinatra::client_factory::instance().new_client();
+  std::string req;
+  for (auto const& c : command.request_->buf) {
+    req += c;
+  }
+
+  // 判断是否req是否超时  resq是否有效
+  auto resp = cli->get(req, 30);
+  if (resp.status != 200) {
+    // Errorf("Http request failed,resp.status: %d", resp.status);
+    return CommandStatus::kStatusNoResponse;
+  } else if (resp.resp_body.size() == 0) {
+    return CommandStatus::kStatusResponseErr;
+  }
+
+  command.response_->buf.clear();
+  command.response_->timestamp = std::chrono::system_clock::now();
+
+  command.response_->buf.resize(resp.resp_body.size());
+  command.response_->buf.assign(resp.resp_body.begin(), resp.resp_body.end());
+
+  //解析测点
+  int parseResult = command.response_->unpack();
+  if (parseResult < 0) return CommandStatus::kStatusResponseErr;
+
+  PushValue(command, XbrotherStatus::Normal);
+
+  return CommandStatus::kStatusOK;
+}
