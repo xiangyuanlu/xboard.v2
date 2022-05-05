@@ -32,6 +32,7 @@ class HttpRequestPacket : public PacketBase {
   std::string ip_;
   int port_;
   std::string check_;
+  std::string args;  //写指令的参数
 };
 
 class HttpResponsePacket : public PacketBase {

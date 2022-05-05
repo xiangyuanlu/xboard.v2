@@ -63,7 +63,7 @@ inline static IntDoubleString JsonParser(const std::vector<std::string_view> &pa
   for (int i = 0; i < size; i++) {
     jsonData += buf[i];
   }
-  std::cout << "jsonData: " << jsonData << std::endl;
+  // std::cout << "jsonData: " << jsonData << std::endl;
 
   try {
     nlohmann::json js = nlohmann::json::parse(jsonData);
@@ -79,7 +79,7 @@ inline static IntDoubleString JsonParser(const std::vector<std::string_view> &pa
         index = std::stoi(index_str);
         if (js.find(str) == js.end()) {
           value = "Not exist";
-          std::cout << "jsonData:Not exist " << js.dump() << std::endl;
+          // std::cout << "jsonData:Not exist " << js.dump() << std::endl;
           return value;
         }
         if (js[str].is_array()) {
@@ -95,7 +95,7 @@ inline static IntDoubleString JsonParser(const std::vector<std::string_view> &pa
       // is exist?
       if (js.find(param) == js.end()) {
         value = "Not exist";
-        std::cout << "params:" << param << " Not exist: " << js.dump() << std::endl;
+        // std::cout << "params:" << param << " Not exist: " << js.dump() << std::endl;
         return value;
       }
       // is object?

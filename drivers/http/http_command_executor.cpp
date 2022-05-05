@@ -24,11 +24,13 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   int size = command.response_->buf.size();
   for (auto& spot : spotList) {
     if (sts == XbrotherStatus::Normal) {
+      auto spotParse = std::dynamic_pointer_cast<BinarySpotParser>(spot->spot_parser_);
+      spotParse->RecaculateParam(0, size);
       if (spot->spot_parser_->Parse(buffer, size, result)) {
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
         spot->lastValue_ = result;
       } else {
-        spot->lastValue_ = "-";
+        spot->lastValue_ = "解析失败";
       }
     } else {
       std::lock_guard<std::mutex> lock(spot->mtxVal_);
@@ -217,7 +219,14 @@ CommandStatus HttpCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   }
 
   // 判断是否req是否超时  resq是否有效
-  auto resp = cli->get(req, 30);
+  cinatra::response_data resp;
+  if (command.command_type_ == ReadCommand) {
+    resp = cli->get(req, 30);
+  } else {
+    auto requst = std::dynamic_pointer_cast<HttpRequestPacket>(command.request_);
+    resp = cli->post(req, requst->body_, 30);
+  }
+
   if (resp.status != 200) {
     // Errorf("Http request failed,resp.status: %d", resp.status);
     return CommandStatus::kStatusNoResponse;

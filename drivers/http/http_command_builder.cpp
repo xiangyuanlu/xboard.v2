@@ -50,9 +50,7 @@ int HttpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
 
   int addr = -1;
 
-  // if (absl::SimpleAtoi(params["addr"], &addr) == false) return -1;
-
-  // 2,读取测点并分组命令,填充解析函数和解析参数，校验测点合法性
+  // 读取测点并分组命令,填充解析函数和解析参数，校验测点合法性
   // TODO：状态映射得考虑
 
   int RcmdID = 0;  //读命令ID
@@ -116,67 +114,48 @@ int HttpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     board->read_commands_.push_back(cmdHttp);
   }
 
-  // // 写测点并生成对应命令,校验测点合法性
-  // for (int i = 0; i < templateinfo->writeSpot_.size(); i++) {
-  //   auto spot = std::make_shared<Spot>();
-  //   // build base spot info
-  //   SpotBuilderHelper::BuildSpot(*board, templateinfo->writeSpot_[i], templateinfo->writeH_, spot);
+  // 写测点并生成对应命令,校验测点合法性
+  for (int i = 0; i < templateinfo->writeSpot_.size(); i++) {
+    auto spot = std::make_shared<Spot>();
+    // build base spot info
+    SpotBuilderHelper::BuildSpot(*board, templateinfo->writeSpot_[i], templateinfo->writeH_, spot);
 
-  //   std::string parseFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
-  //   std::string transform = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Transform);  // 变比
-  //   double rate = 1;
-  //   if (absl::SimpleAtod(transform, &rate) == false) {
-  //     rate = 1;
-  //   }
+    std::string parseFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
+    std::string transform = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Transform);  // 变比
+    double rate = 1;
+    if (absl::SimpleAtod(transform, &rate) == false) {
+      rate = 1;
+    }
 
-  //   std::string transformFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
+    std::string transformFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
 
-  //   auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
-  //   spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, 0, 0, false);
+    auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
+    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, 0, 0, false);
 
-  //   std::string mapTxt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_StateMapp);  //状态映射
-  //   std::vector<std::string_view> mapTxtList = absl::StrSplit(mapTxt, absl::ByAnyChar(";="), absl::SkipEmpty());
+    std::string mapTxt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_StateMapp);  //状态映射
+    std::vector<std::string_view> mapTxtList = absl::StrSplit(mapTxt, absl::ByAnyChar(";="), absl::SkipEmpty());
 
-  //   int itmPairCnt = mapTxtList.size() / 2;
+    int itmPairCnt = mapTxtList.size() / 2;
 
-  //   for (int i = 0; i < itmPairCnt; ++i) {
-  //     int itmV;
-  //     if (absl::SimpleAtoi(mapTxtList[i * 2], &itmV)) {
-  //       std::string itmK = std::string(mapTxtList[i * 2 + 1]);
-  //       absl::StripAsciiWhitespace(&itmK);
-  //       spot->stsMapper_[itmK] = itmV;
-  //     }
-  //   }
+    for (int i = 0; i < itmPairCnt; ++i) {
+      int itmV;
+      if (absl::SimpleAtoi(mapTxtList[i * 2], &itmV)) {
+        std::string itmK = std::string(mapTxtList[i * 2 + 1]);
+        absl::StripAsciiWhitespace(&itmK);
+        spot->stsMapper_[itmK] = itmV;
+      }
+    }
+    std::string reqMethod = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field1);
+    std::string reqPath = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field2);
+    std::string checkCode = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field3);
+    std::string body = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field4);
 
-  //   std::string func_code = templateinfo->GetWriteSpotPropertyValue(i, label::Label_FunctionCode);  // 功能码
-  //   int code = 0;
-
-  //   absl::SimpleHexAtoi(func_code, &code);
-
-  //   std::string reg_code = templateinfo->GetWriteSpotPropertyValue(i, label::Label_REG_Code);  // 寄存器
-
-  //   std::vector<std::string_view> reg_range = absl::StrSplit(reg_code, absl::ByAnyChar("-"), absl::SkipEmpty());
-  //   if (reg_range.size() <= 0) continue;
-
-  //   int start_reg = 0;
-  //   int end_reg = 0;
-  //   auto var = absl::SimpleAtoi(reg_range[0], &start_reg);
-
-  //   if (reg_range.size() == 2) {
-  //     var = absl::SimpleAtoi(reg_range[1], &end_reg);
-  //   } else {
-  //     end_reg = start_reg;
-  //   }
-
-  //   std::shared_ptr<HttpCommand> httpCmd = std::make_shared<HttpCommand>(
-  //       CommandType::WriteCommand, board->board_info_->protocol, addr, code, start_reg, end_reg - start_reg + 1);
-
-  //   httpCmd->board_ = board;
-  //   httpCmd->command_type_ = WriteCommand;
-
-  //   httpCmd->TryPushSpot(spot, code, start_reg, end_reg);
-  //   board->cmdById_[spot->resource_id] = httpCmd;
-  // }
+    cmdHttp = std::make_shared<HttpCommand>(CommandType::WriteCommand, reqMethod, reqPath, ip, port, "", checkCode);
+    cmdHttp->board_ = board;
+    cmdHttp->command_type_ = WriteCommand;
+    cmdHttp->spots_.push_back(spot);
+    board->cmdById_[spot->resource_id] = cmdHttp;
+  }
 
   board->CompileFunc();
   return 0;
