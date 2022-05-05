@@ -45,8 +45,7 @@ bool HttpCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templ
 int HttpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
 
-  std::map<std::string_view, std::string_view> params =
-      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
 
   int addr = -1;
 
@@ -55,8 +54,7 @@ int HttpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
 
   int RcmdID = 0;  //读命令ID
   std::shared_ptr<HttpCommand> cmdHttp = nullptr;
-  std::map<std::string_view, std::string_view> transParams =
-      absl::StrSplit(board->board_info_->transfer_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> transParams = absl::StrSplit(board->board_info_->transfer_param, absl::ByAnyChar(";="));
   if (transParams["transfer"] != "TcpTransfer") return -1;
 
   std::string ip = (std::string)transParams["ip"];
@@ -92,8 +90,7 @@ int HttpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
       bitSize = bitSize - bitOffset + 1;
     }
 
-    spot->spot_parser_ =
-        std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
+    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
 
     board->spotByIdx_[spot->id] = spot;
     std::string reqMethod = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field1);
@@ -150,7 +147,7 @@ int HttpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     std::string checkCode = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field3);
     std::string body = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field4);
 
-    cmdHttp = std::make_shared<HttpCommand>(CommandType::WriteCommand, reqMethod, reqPath, ip, port, "", checkCode);
+    cmdHttp = std::make_shared<HttpCommand>(CommandType::WriteCommand, reqMethod, reqPath, ip, port, body, checkCode);
     cmdHttp->board_ = board;
     cmdHttp->command_type_ = WriteCommand;
     cmdHttp->spots_.push_back(spot);

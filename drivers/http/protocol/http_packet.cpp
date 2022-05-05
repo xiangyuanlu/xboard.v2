@@ -1,14 +1,13 @@
 #include "http_packet.h"
 
 #include <absl/strings/str_replace.h>
-HttpRequestPacket::HttpRequestPacket(CommandType mode, const std::string &reqMethod, const std::string &reqPath,
-                                     const std::string &ip, const int &port, const std::string &body,
-                                     const std::string &check)
+HttpRequestPacket::HttpRequestPacket(CommandType mode, const std::string &reqMethod, const std::string &reqPath, const std::string &ip, const int &port,
+                                     const std::string &body, const std::string &check)
     : mode_(mode), reqMethod_(reqMethod), reqPath_(reqPath), ip_(ip), port_(port), body_(body), check_(check) {}
 
 int HttpRequestPacket::pack() {
   if (mode_ == WriteCommand) {
-    auto bodyNew = absl::StrReplaceAll(body_, {{args, "set_value"}});
+    auto bodyNew = absl::StrReplaceAll(body_, {{"set_value", args}});
     body_ = bodyNew;
   }
 
@@ -19,9 +18,8 @@ int HttpRequestPacket::pack() {
 }
 int HttpRequestPacket::unpack() { return 0; }
 
-HttpResponsePacket::HttpResponsePacket(CommandType mode, const std::string &reqMethod, const std::string &reqPath,
-                                       const std::string &ip, const int &port, const std::string &body,
-                                       const std::string &check) {}
+HttpResponsePacket::HttpResponsePacket(CommandType mode, const std::string &reqMethod, const std::string &reqPath, const std::string &ip, const int &port,
+                                       const std::string &body, const std::string &check) {}
 
 int HttpResponsePacket::pack() { return 0; };
 int HttpResponsePacket::unpack() {
