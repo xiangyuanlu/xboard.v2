@@ -231,6 +231,12 @@ int ModbusResponsePacket::unpack() {
     case ModbusType::kModbusRTU: {
       int size = buf.size();
       if (size > headerSize_ + 2) {
+        //校验功能码
+        if (buf[1] != (code_ & 0xff) || buf[0] != addr_) {
+          return -1;
+          // Error("funccode or addr of package  do not match {]",buf)
+        }
+
         //计算CRC
         // TODO::有的数据包可能尾部多些字节，现在的写法会导致计算CRC失败 ，接收超时
         std::vector<uint8_t> crc;
@@ -245,7 +251,11 @@ int ModbusResponsePacket::unpack() {
       int size = buf.size();
       if (size > headerSize_) {
         uint16_t payloadLen = (buf[4] << 8) | buf[5];
-
+        //校验功能码
+        if (buf[7] != (code_ & 0xff) || buf[6] != addr_) {
+          return -1;
+          // Error("funccode or addr of package  do not match {]",buf)
+        }
         if (payloadLen + 6 >= size) {
           return size;
         }
@@ -278,7 +288,12 @@ int ModbusResponsePacket::unpack() {
 
             buf[i] = (hi << 4) | lo;
           }
-          // crc
+          //校验功能码
+          if (buf[1] != (code_ & 0xff) || buf[0] != addr_) {
+            return -1;
+            // Error("funccode or addr of package  do not match {]",buf)
+          }
+          // lrc
           std::vector<uint8_t> lrcVec;
           check_(buf.data(), len - 1, false, lrcVec);
 
