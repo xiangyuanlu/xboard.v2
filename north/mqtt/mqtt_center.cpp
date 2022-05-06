@@ -314,10 +314,16 @@ void MqttCenter::RecvSpotValue() {
 #endif
 
 #ifdef PUSHDIRECT
-      if (recvCount % 1000 == 0 || recvCount == 1) {
-        Debug("RecvSpotValue list size:{}, resource_id:{}, spotvalue size:{}, recvCount:{}", listsize, wrapper->boardinfo->resource_id,
-              wrapper->spotvalues->size(), recvCount);
-      }
+      // if (recvCount % 100 == 0 || recvCount == 1) {
+      //   Debug("RecvSpotValue list size:{}, resource_id:{}, spotvalue size:{}, recvCount:{}", listsize, wrapper->boardinfo->resource_id,
+      //         wrapper->spotvalues->size(), recvCount);
+      //   Debug("==>boardinfo, resource_id:{}, value:{}, status:{}, timestamp:{}", wrapper->boardinfo->resource_id, wrapper->boardinfo->value,
+      //         wrapper->boardinfo->status, wrapper->boardinfo->timestamp);
+      //   for (int i = 0; i < wrapper->spotvalues->size(); i++) {
+      //     Debug("==>spotvalues id:{}, resource_id:{}, value:{}, status:{}, timestamp:{}", i, (*wrapper->spotvalues)[i].resource_id,
+      //           (*wrapper->spotvalues)[i].value, (*wrapper->spotvalues)[i].status, (*wrapper->spotvalues)[i].timestamp);
+      //   }
+      // }
       PushValue(wrapper->boardinfo, wrapper->spotvalues);
 #else
       PushValue(boardInfo, spotValues);
@@ -362,6 +368,8 @@ void MqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<st
   for (auto client : m_clientMgr->GetAllClient()) {
     if (body->size() > 0) {
       client.second->PushValue(data, (*body)[0].resource_id, (*body)[0].status, header->timestamp);
+    } else {
+      client.second->PushValue(data, header->resource_id, header->status, header->timestamp);
     }
   }
 }
