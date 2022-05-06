@@ -230,53 +230,39 @@ std::string NorthUtil::EncodeByRapidJson(const SpotValue& boardInfo, const std::
 }
 
 std::string NorthUtil::EncodeByRapidJson(std::shared_ptr<SpotValue> boardInfo, std::shared_ptr<std::vector<SpotValue>> spotValue) {
-  try {
-    rapidjson::Document doc;
-    doc.SetObject();
-    rapidjson::Document::AllocatorType& allocator = doc.GetAllocator();
+  rapidjson::StringBuffer sb;
+  rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(sb);
+  writer.StartObject();
+  //设备信息
+  writer.Key("resource_id");
+  writer.String(boardInfo->resource_id.c_str());
+  writer.Key("real_value");
+  writer.String(boardInfo->value.c_str());
+  writer.Key("timestamp");
+  writer.Int64(boardInfo->timestamp);
+  writer.Key("status");
+  writer.Int((int)boardInfo->status);
 
-    rapidjson::Value resource_id(rapidjson::kStringType);
-    resource_id.SetString(boardInfo->resource_id.c_str(), boardInfo->resource_id.size());
-
-    rapidjson::Value real_value(rapidjson::kStringType);
-    real_value.SetString(boardInfo->value.c_str(), boardInfo->value.size());
-
-    doc.AddMember("resource_id", resource_id, allocator);
-    doc.AddMember("timestamp", boardInfo->timestamp, allocator);
-    doc.AddMember("status", boardInfo->status, allocator);
-    doc.AddMember("real_value", real_value, allocator);
-
-    rapidjson::Value objectArray(rapidjson::kArrayType);
-
-    for (auto& m : (*spotValue)) {
-      rapidjson::Value obj(rapidjson::kObjectType);
-
-      rapidjson::Value resource_id_spot(rapidjson::kStringType);
-      resource_id_spot.SetString(m.resource_id.c_str(), m.resource_id.size());
-
-      rapidjson::Value real_value_spot(rapidjson::kStringType);
-      real_value_spot.SetString(m.value.c_str(), m.value.size());
-
-      obj.AddMember("resource_id", resource_id_spot, allocator);
-      obj.AddMember("timestamp", m.timestamp, allocator);
-      obj.AddMember("status", m.status, allocator);
-      obj.AddMember("real_value", real_value_spot, allocator);
-
-      objectArray.PushBack(obj, allocator);
-    }
-    doc.AddMember("spots", objectArray, allocator);
-
-    rapidjson::StringBuffer sb;
-    rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(sb);
-    doc.Accept(writer);
-    std::string jsonString = sb.GetString();
-
-    return jsonString;
-
-  } catch (const std::exception& e) {
-    std::cerr << e.what() << '\n';
-    return "";
+  //测点信息
+  writer.Key("spots");
+  writer.StartArray();
+  for (int i = 0; i < (*spotValue).size(); i++) {
+    writer.StartObject();
+    writer.Key("resource_id");
+    writer.String((*spotValue)[i].resource_id.c_str());
+    writer.Key("real_value");
+    writer.String((*spotValue)[i].value.c_str());
+    writer.Key("timestamp");
+    writer.Int64((*spotValue)[i].timestamp);
+    writer.Key("status");
+    writer.Int((int)(*spotValue)[i].status);
+    writer.EndObject();
   }
+  writer.EndArray();
+  writer.EndObject();
+  std::string data = sb.GetString();
+  std::cout << "data:" << data << std::endl;
+  return data;
 }
 
 std::vector<std::string> NorthUtil::EncodeByRapidJsonVec(const SpotValue& boardInfo, const std::vector<SpotValue>& spotValue) {
