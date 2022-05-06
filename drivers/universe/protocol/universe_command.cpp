@@ -114,6 +114,7 @@ std::shared_ptr<ICommand> UniverseCommand::Clone(std::variant<int64_t, double, s
     if (spots_[0]->spot_parser_->Parse((uint8_t*)wrVal.data(), spotSize_, val)) {
       auto cmdNew = std::make_shared<UniverseCommand>(*this, spotSize_);
       cmdNew->spotVal_ = wrVal;
+      cmdNew->board_ = board_;
       return cmdNew;
     }
   }
