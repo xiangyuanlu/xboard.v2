@@ -121,4 +121,9 @@
 #define SQLITE_EXEC_ERROR 1700
 #define SQLITE_OPEN_ERROR 1701
 
+// file 1800-1899
+#define FILE_OPEN_ERROR 1800
+#define FILE_PARSE_ERROR 1801
+#define FILE_GET_JSON_ERROR 1802
+
 std::string getErrMsg(int err);
