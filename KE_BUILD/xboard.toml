@@ -1,0 +1,14 @@
+[template]
+src = [
+    "collect_ke.json.tmpl",
+]
+dest = [
+    "/opt/xbrother/xboard/config/collect_ke.json",
+]
+keys = [
+	"/xboardmanagement_http",
+    "/xenvoyproxy",
+    "/rabbitmq",
+    "/xanole"
+]
+reload_cmd="kill -9 $(ps -ef | grep xboard/xboard | grep -v grep | awk '{print $2}') | monit start xboard"
