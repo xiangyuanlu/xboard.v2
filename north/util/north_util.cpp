@@ -260,9 +260,7 @@ std::string NorthUtil::EncodeByRapidJson(std::shared_ptr<SpotValue> boardInfo, s
   }
   writer.EndArray();
   writer.EndObject();
-  std::string data = sb.GetString();
-  std::cout << "data:" << data << std::endl;
-  return data;
+  return sb.GetString();
 }
 
 std::vector<std::string> NorthUtil::EncodeByRapidJsonVec(const SpotValue& boardInfo, const std::vector<SpotValue>& spotValue) {
