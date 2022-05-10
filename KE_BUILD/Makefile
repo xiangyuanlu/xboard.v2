@@ -79,6 +79,7 @@ build:
 	#-cd .. && make clean
 	#-cd .. && make ARCH=${arch} BUILD_TYPE=$(PACKAGES_MODEL) JOBS=10
 
+	##移动驱动和北向文件
 	echo "$(shell pwd)"
 	rm -rf ./build_$(PLATFORM)
 	cp -rf ../build ./build_$(PLATFORM)
@@ -87,7 +88,7 @@ build:
 	cp -f ../drivers/build/all/* ./build_$(PLATFORM)/driver/
 	cp -f ../drivers/build/snmp/libsnmp_driver.so ./build_$(PLATFORM)/driver/
 
-	##配置文件转移
+	##KE所需要的特殊配置
 	cp -f ./apps.json ./build_$(PLATFORM)/config
 	cp -f ./north.json ./build_$(PLATFORM)/config
 	cp -f ./ctl_xboard.yaml ./build_$(PLATFORM)/config
@@ -178,6 +179,7 @@ uninstall: deploy_env
 	##卸载服务相关配置
 	-rm -rf $(INSTALL_PATH)/$(SERVICE)
 	rm -rf /opt/data/glusterfsdata/mount/xboard
+	rm -f /etc/confd/templates/collect_ke.json.tmpl
 
 tests:
 	##测试服务相关状态
