@@ -24,6 +24,7 @@ DAEMON="start-stop-daemon --start -m --exec $SVRBIN --pidfile /tmp/${SVRNAME}.pi
 do_start()
 {
 	$DAEMON
+	#${SVRBIN} -f ${SVRCONF} -e ${ENVCONF}
 	echo "started ${SVRNAME} service"
 }
 

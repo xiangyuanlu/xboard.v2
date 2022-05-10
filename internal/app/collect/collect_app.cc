@@ -927,6 +927,11 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
     }
   }
 
+  //设备也是一个测点，当设备和测点信息无变化时，就不推送了
+  if ((!checkSpotValueIsSend(bv)) && svsNew.size() == 0) {
+    return ret;
+  }
+
   if (isV3_) {
     for (auto& sv : svsNew) {
       sv.resource_id = bv.resource_id + "_" + std::to_string(sv.id);

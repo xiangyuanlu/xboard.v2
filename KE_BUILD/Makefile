@@ -8,12 +8,15 @@ SERVICE_PRODUCT_NAME = au gu ke
 # 打包参数
 PACKAGE_NAME := $(SERVICE)-$(TAG_VERSION)-$(PACKAGES_MODEL)
 PACKAGE_FILES = build_centos \
-				libsystem \
+				libsystem_centos \
+				build_embedded \
+				libsystem_embedded \
 				xboard.xbrother \
 				VERSION \
 				module.yaml \
 				Makefile \
-				xboardConsole
+				xboardConsole \
+
 
 PACKAGE_MODEL = $(PACKAGES_MODEL)
 PACKAGE_MODEL_LIST = release debug
@@ -68,10 +71,15 @@ build:
 
 	##目前先手动构建，等工程组织完毕后，在自动构建
 	if [ "$(PLATFORM)" = "centos" ]; then \
-		echo "make x86"; \
+		arch="x86";\
 	else \
-		echo "make arm"; \
+		arch="armv7";\
 	fi; \
+
+	#-cd .. && make clean
+	#-cd .. && make ARCH=${arch} BUILD_TYPE=$(PACKAGES_MODEL) JOBS=10
+
+	##移动驱动和北向文件
 	echo "$(shell pwd)"
 	rm -rf ./build_$(PLATFORM)
 	cp -rf ../build ./build_$(PLATFORM)
@@ -79,12 +87,19 @@ build:
 	cp -f ../north/build/nats/libnats_northor.so ./build_$(PLATFORM)/northor/
 	cp -f ../drivers/build/all/* ./build_$(PLATFORM)/driver/
 	cp -f ../drivers/build/snmp/libsnmp_driver.so ./build_$(PLATFORM)/driver/
-	cp -f ../configs/sqlite.db ./build_$(PLATFORM)/dbs/sqlite/
+
+	##KE所需要的特殊配置
+	cp -f ./apps.json ./build_$(PLATFORM)/config
+	cp -f ./north.json ./build_$(PLATFORM)/config
+	cp -f ./ctl_xboard.yaml ./build_$(PLATFORM)/config
+	cp -f ./xboard.toml ./build_$(PLATFORM)/config
+	cp -f ./collect_ke.json.tmpl ./build_$(PLATFORM)/config
 	
 	##获取可执行程序依赖的系统库
-	rm -rf ./libsystem
-	mkdir ./libsystem
-	-ldd ./build_$(PLATFORM)/bin/xboard.v2 | awk '{print $$3}' | xargs -i cp -L {} ./libsystem
+	#rm -rf ./libsystem_$(PLATFORM)
+	#mkdir ./libsystem_$(PLATFORM)
+	#-ldd ./build_$(PLATFORM)/bin/xboard.v2 | awk '{print $$3}' | xargs -i cp -L {} ./libsystem
+
 
 	##打包模块
 	rm -f $(PACKAGE_NAME).tgz $(PACKAGE_NAME).md5
@@ -93,6 +108,10 @@ build:
 	@echo "Time:`date +%s`" > $(PACKAGE_NAME).md5
 	@echo "MD5:`md5sum $(PACKAGE_NAME).tgz | awk -F ' ' '{print $$1}'`" >> $(PACKAGE_NAME).md5
 	@echo "Output MD5 $(PACKAGE_NAME).md5 Success"
+
+	##删除中间文件
+	#rm -rf ./build_$(PLATFORM)
+	#rm -rf ./libsystem
 
 deploy_env backup upgrade: TAG_VERSION := $(shell if [ -f 'VERSION' ]; then cat VERSION | grep 'Tag' | awk -F ':' '{print $$2}'; fi)
 upgrade: DB_VERSION := $(shell if [ -f '$(BACKUP_PATH)/DBVERSION' ]; then cat $(BACKUP_PATH)/DBVERSION | grep 'DBVersion' | awk -F ':' '{print $$2}'; fi)
@@ -111,7 +130,7 @@ dbinit:
 	##数据库初始化
 
 install: deploy_env
-	##安装服务相关配置 示例make install INSTALL_PATH=/opt/data PRODUCT_NAME=au HARDWARE=general PLATFORM=centos
+	##安装服务相关配置 示例 make install INSTALL_PATH=/opt/xbrother PRODUCT_NAME=gu HARDWARE=general PLATFORM=embedded | make install INSTALL_PATH=/opt/xbrother PRODUCT_NAME=ke HARDWARE=general PLATFORM=centos
 	rm -rf $(INSTALL_PATH)/$(SERVICE)
 	ln -sf $(shell realpath $(shell pwd)) $(INSTALL_PATH)/$(SERVICE)
 	cp -rf ./build_$(PLATFORM)/* ./
@@ -119,26 +138,29 @@ install: deploy_env
 	cp -rf ./xboardConsole ./bin/xboardConsole
 	sed -i 's#INSTALL_PATH#$(shell realpath $(shell pwd))#g' config/env.json
 	sed -i 's#^MAINPATH=.*#MAINPATH=$(shell realpath $(shell pwd))#' bin/xboardConsole
-	sed -i 's#collect.json#collect_ke.json#g' config/apps.json
 	sed -i 's#@LOGPATH@#/opt/log#g' config/xboard.json
-
+	
+	##代理
+	cp -rf ./config/xboard.toml /etc/confd/conf.d/xboard.toml
 
 	##同步驱动插件
 	-mkdir -p /opt/data/glusterfsdata/mount/xboard/plugins
 	cp -rf ./driver/* /opt/data/glusterfsdata/mount/xboard/plugins
+	cp -rf ./config/agents.json /opt/data/glusterfsdata/mount/xboard/plugins
 
 	##程序依赖的系统库目录
-	-mkdir -p /opt/data/glusterfsdata/mount/xboard/libsystem
-	cp -rf ./libsystem/* /opt/data/glusterfsdata/mount/xboard/libsystem
+	-mkdir -p /opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)
+	cp -rf ./libsystem_$(PLATFORM)/* /opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)
 
 	##安装服务monit配置
 	cp -rf $(SERVICE).xbrother /etc/monit.d/$(SERVICE).xbrother
-	#cp -f config/ctl_$(SERVICE).yaml /etc/xnomd/pod/ctl_$(SERVICE).yaml
+	cp -rf  ./config/ctl_$(SERVICE).yaml /etc/xnomd/pod/ctl_$(SERVICE).yaml
 	$(call env_exchange,/etc/monit.d/$(SERVICE).xbrother)
 	
 	##模板文件
 	mkdir -p /etc/confd/conf.d
 	mkdir -p /etc/confd/templates
+	cp -rf ./config/collect_ke.json.tmpl /etc/confd/templates/collect_ke.json.tmpl
 
 	##启动相关服务进程
 	@-/usr/bin/monit > /dev/null 2>&1
@@ -153,10 +175,11 @@ uninstall: deploy_env
 	rm -f /etc/monit.d/$(SERVICE).xbrother
 	@-/usr/bin/monit reload > /dev/null 2>&1
 	##卸载模板文件
-	#rm -f /etc/confd/conf.d/$(SERVICE).toml
+	rm -f /etc/confd/conf.d/$(SERVICE).toml
 	##卸载服务相关配置
 	-rm -rf $(INSTALL_PATH)/$(SERVICE)
 	rm -rf /opt/data/glusterfsdata/mount/xboard
+	rm -f /etc/confd/templates/collect_ke.json.tmpl
 
 tests:
 	##测试服务相关状态

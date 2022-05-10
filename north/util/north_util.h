@@ -32,14 +32,8 @@ class NorthUtil {
   public:
   NorthUtil(/* args */);
   ~NorthUtil();
-  static std::vector<std::string> EncodeByProtobufVec(const SpotValue& boardInfo, const std::vector<SpotValue>& spotValue);
-  static std::string EncodeByProtobuf(const SpotValue& boardInfo, const std::vector<SpotValue>& spotValue);
-  static std::string EncodeByProtobuf(SpotValue* boardInfo, std::vector<SpotValue>* spotValue);
   static std::string EncodeByProtobuf(std::shared_ptr<SpotValue> boardInfo, std::shared_ptr<std::vector<SpotValue>> spotValue);
-  static std::string EncodeResourceByProtobuf();
-  static std::string EncodeByRapidJson(const SpotValue& boardInfo, const std::vector<SpotValue>& spotValue);
   static std::string EncodeByRapidJson(std::shared_ptr<SpotValue> boardInfo, std::shared_ptr<std::vector<SpotValue>> spotValue);
-  static std::vector<std::string> EncodeByRapidJsonVec(const SpotValue& boardInfo, const std::vector<SpotValue>& spotValue);
   static int64_t GetCurTime_ms();
   static int GetSystemTimeCount();
   // TF卡检测

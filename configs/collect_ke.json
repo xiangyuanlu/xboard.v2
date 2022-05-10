@@ -3,7 +3,6 @@
 		"version": "v3",
 		"product": "ke"
 	},
-
 	"resource": {
 		"mode": "http_ke",
 		"ip": "127.0.0.1",
@@ -15,23 +14,21 @@
 		"info_uri": "/api/v3/link/board",
 		"count_uri": "/api/v3/link/board/count"
 	},
-
 	"agent_manager": {
-		"agents": "INSTALL_PATH/xboard/config/agents.json",
-		"template_path": "INSTALL_PATH/glusterfsdata/mount/xtemplate.v2/drivers",
-		"protocol_path": "INSTALL_PATH/glusterfsdata/mount/xtemplate.v2/protocol",
-		"plugin_path": "INSTALL_PATH/glusterfsdata/mount/xboard/plugins",
-		"virtual_path": "INSTALL_PATH/glusterfsdata/mount/xtemplate.v2/limit",
+		"agents": "/opt/data/glusterfsdata/mount/xboard/plugins/agents.json",
+		"template_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/drivers",
+		"protocol_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/protocol",
+		"plugin_path": "/opt/data/glusterfsdata/mount/xboard/plugins",
+		"virtual_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/limit",
 		"failQueue": {
 			"capacity": 100,
 			"sleepInterval": 1000
 		},
-		"coroutine" : {
+		"coroutine": {
 			"minThreadNumber": 0,
 			"maxThreadNumber": 0
 		}
 	},
-
 	"datatransit": {
 		"local": {
 			"capacity": 1000
@@ -47,10 +44,16 @@
 			"checkAliveOnPut": false
 		}
 	},
-
 	"publish": {
 		"valueTopic": "value",
 		"eventTopic": "event",
 		"pushInterval": 60
+	},
+	"north_nats": {
+		"target": "nats://127.0.0.1:6882",
+		"guid": "nats-guid-conf",
+		"id": "nats-id-conf",
+		"name": "nats-name-conf",
+		"protocol": "nats"
 	}
 }
