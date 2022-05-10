@@ -1,6 +1,7 @@
 #include "http_command_executor.h"
 
 #include <board.h>
+//#include <log/log.h>
 #include <spdlog/fmt/fmt.h>
 
 #include <cinatra.hpp>
@@ -214,11 +215,10 @@ CommandStatus HttpCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   command.request_->pack();
   auto cli = cinatra::client_factory::instance().new_client();
   std::string req;
-  for (auto const& c : command.request_->buf) {
-    req += c;
-  }
+  req.assign(command.request_->buf.begin(), command.request_->buf.end());
 
   // 判断是否req是否超时  resq是否有效
+
   cinatra::response_data resp;
   if (command.command_type_ == ReadCommand) {
     resp = cli->get(req, 30);
@@ -228,9 +228,10 @@ CommandStatus HttpCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   }
 
   if (resp.status != 200) {
-    // Errorf("Http request failed,resp.status: %d", resp.status);
+    // Errorf("Http request: %s\nresp.status: %d", req, resp.status);
     return CommandStatus::kStatusNoResponse;
   } else if (resp.resp_body.size() == 0) {
+    // Errorf("Http request(no resp): %s", req);
     return CommandStatus::kStatusResponseErr;
   }
 
