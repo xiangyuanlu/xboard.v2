@@ -3,6 +3,7 @@
 #include <absl/strings/numbers.h>
 #include <absl/strings/str_split.h>
 #include <absl/strings/strip.h>
+//#include <log/log.h>
 
 #include <algorithm>
 #include <iostream>
@@ -59,7 +60,10 @@ int HttpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
 
   std::string ip = (std::string)transParams["ip"];
   int port = -1;
-  if (absl::SimpleAtoi(transParams["port"], &port) == false) return -1;
+  if (absl::SimpleAtoi(transParams["port"], &port) == false) {
+    // Errorf("port illegle!");
+    return -1;
+  }
 
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
     auto spot = std::make_shared<Spot>();
