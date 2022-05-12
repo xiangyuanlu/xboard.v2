@@ -94,6 +94,7 @@ build:
 	cp -f ./ctl_xboard.yaml ./build_$(PLATFORM)/config
 	cp -f ./xboard.toml ./build_$(PLATFORM)/config
 	cp -f ./collect_ke.json.tmpl ./build_$(PLATFORM)/config
+	cp -f ./env.json ./build_$(PLATFORM)/config
 	
 	##获取可执行程序依赖的系统库
 	#rm -rf ./libsystem_$(PLATFORM)
