@@ -45,8 +45,8 @@ SPACE := $(NULLSTRING) #end
 
 #-----------------------------------------------------------------
 #驱动和北向源代码路径 后续代码重新组织完毕则可以删除掉
-driver_code_path=/home/xbrother/Development/xboard.v2/drivers
-north_code_path=/home/xbrother/Development/xboard.v2/north
+driver_code_path=$(shell pwd)/../drivers
+north_code_path=$(shell pwd)/../north
 
 #编译器路径
 ifeq ($(PLATFORM),centos)
