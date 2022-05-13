@@ -526,7 +526,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
 
   //获取抓包目录
   char debugDir[256] = {0};
-  if (realpath("./PacketCapture", debugDir) == NULL) {
+  if (realpath("/tmp/PacketCapture", debugDir) == NULL) {
     sendERROR(conn, UNKNOW_ERROR, "");
     return;
   }
@@ -603,19 +603,23 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   }
 
   //压缩文件移动到下载目录
+
   std::string newFilePath = it2->second + "/" + it->second + ".tgz";
-  if (rename(resFileTGZ.c_str(), newFilePath.c_str()) != 0) {
-    Error("rename {}->{} failed", resFileTGZ, newFilePath);
-    sendERROR(conn, UNKNOW_ERROR, "");
-    return;
-  }
+  std::string cmd = "mv " + resFileTGZ + " " + newFilePath;
+  system(cmd.c_str());
+  // Error("newFilePath:{}\nresFileTGZ:{}", newFilePath, resFileTGZ);
+  // if (rename(newFilePath.c_str(), resFileTGZ.c_str()) != 0) {
+  //   Error("rename {}->{} failed", resFileTGZ, newFilePath);
+  //   sendERROR(conn, UNKNOW_ERROR, "");
+  //   return;
+  // }
 
   //成功则构造返回值
   std::string json;
   GetTaskExportResp response;
   response.set_filename(it->second + ".tgz");
   MessageToJsonString(response, &json);
-  sendOK(conn, json);
+  sendOK4(conn, json);
 }
 
 void ApiApp::GetTaskCommand(const handy::HttpConnPtr &conn) {
@@ -837,7 +841,7 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
 
   //获取抓包目录
   char debugDir[256] = {0};
-  realpath("./PacketCapture", debugDir);
+  realpath("/tmp/PacketCapture", debugDir);
 
   //如果抓包目录不存在则创建
   if (access(debugDir, F_OK) != 0) {
