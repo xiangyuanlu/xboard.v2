@@ -43,6 +43,23 @@ endif
 NULLSTRING :=
 SPACE := $(NULLSTRING) #end
 
+#-----------------------------------------------------------------
+#驱动和北向源代码路径 后续代码重新组织完毕则可以删除掉
+driver_code_path=$(shell pwd)/../drivers
+north_code_path=$(shell pwd)/../north
+
+#编译器路径
+ifeq ($(PLATFORM),centos)
+		arch="x86-ke"
+		c_compiler_path="/usr/bin/x86_64-linux-gnu-gcc-9"
+		cxx_compiler_path="/usr/bin/x86_64-linux-gnu-g++-9"
+else
+		arch="armv7l"
+		c_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-gcc"
+		cxx_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-g++"
+endif
+#-----------------------------------------------------------------
+
 define env_exchange
 	@sed -i -e "s|@INSTALL_PATH@|$(INSTALL_PATH)|g" $(1)
 	@sed -i -e "s|@PRODUCT_DIR@|$(INSTALL_PATH)/$(SERVICE)|g" $(1)
@@ -69,15 +86,14 @@ build:
 	echo "Service:$(SERVICE)" > VERSION
 	echo "Tag:$(TAG_VERSION)" >> VERSION
 
-	##目前先手动构建，等工程组织完毕后，在自动构建
-	if [ "$(PLATFORM)" = "centos" ]; then \
-		arch="x86";\
-	else \
-		arch="armv7";\
-	fi; \
+	##先编译编译平台
+	-cd .. && make ARCH=$(arch) BUILD_TYPE=$(PACKAGES_MODEL) JOBS=18
 
-	#-cd .. && make clean
-	#-cd .. && make ARCH=${arch} BUILD_TYPE=$(PACKAGES_MODEL) JOBS=10
+	##编译驱动和北向插件
+	/bin/cmake --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE -DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) -DCMAKE_C_COMPILER:FILEPATH=$(c_compiler_path) -DCMAKE_CXX_COMPILER:FILEPATH=$(cxx_compiler_path) -H$(north_code_path) -B$(north_code_path)/build -G "Unix Makefiles"
+	/bin/cmake --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE -DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) -DCMAKE_C_COMPILER:FILEPATH=$(c_compiler_path) -DCMAKE_CXX_COMPILER:FILEPATH=$(cxx_compiler_path) -H$(driver_code_path) -B$(driver_code_path)/build -G "Unix Makefiles"
+	/bin/cmake --build $(north_code_path)/build --config Release --target all -j 18 --
+	/bin/cmake --build $(driver_code_path)/build --config Release --target all -j 18 --
 
 	##移动驱动和北向文件
 	echo "$(shell pwd)"
@@ -206,3 +222,8 @@ upgrade:
 	$(MAKE) --file etc/upgrade/$$item/Makefile -e BACKUP_MODE=$(BACKUP_MODE); \
 	fi; \
 	done
+
+clean:
+	-cd .. && make clean
+	-rm -rf ../north/build
+	-rm -rf ../drivers/build
