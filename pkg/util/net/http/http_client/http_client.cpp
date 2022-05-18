@@ -1,4 +1,8 @@
+#ifdef CAKE_INCLUDE_UTILS
+#include "http_client.h"
+#else
 #include "pkg/util/net/http/http_client/http_client.h"
+#endif
 
 namespace  xbrother{
 

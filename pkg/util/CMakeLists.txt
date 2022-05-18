@@ -9,13 +9,14 @@ target_sources(${TARGET_NAME} PRIVATE
 "log/log.cpp"
 "os/dir.cpp"
 "strings/x_split.cc"
+"strings/x_replace.cpp"
 "time/x_format.cpp"
 "md5/md5.cpp"
 )
 
 target_include_directories(${TARGET_NAME} PUBLIC 
-
 "${CMAKE_CURRENT_LIST_DIR}"
+"${CMAKE_CURRENT_LIST_DIR}/../../"
 )
 
 
@@ -25,7 +26,6 @@ target_compile_definitions(${TARGET_NAME} PUBLIC "CAKE_INCLUDE_UTILS")
 include(spdlog)
 include(openssl)
 target_link_libraries(${TARGET_NAME} PUBLIC 
-
 spdlog::spdlog
 ssl
 )

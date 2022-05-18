@@ -1,8 +1,12 @@
 #pragma once
 
-#include "internal/app/north/north_option_db.h"
-
+#ifdef CMAKE_INCLUDE_NORTH
+#include <sqlite3.h>
+#else
 #include "third_party/sqlite/build/sqlite3.h"
+#endif
+
+#include "internal/app/north/north_option_db.h"
 
 namespace xbrother {
 	namespace xboard {

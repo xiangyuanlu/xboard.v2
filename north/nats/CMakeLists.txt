@@ -14,27 +14,19 @@ target_sources(${TARGET_NAME} PRIVATE
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 include(nats)
+include(XLib)
 
 target_include_directories(${TARGET_NAME} PUBLIC 
 "${CMAKE_CURRENT_LIST_DIR}/../../third_party" 
 "${CMAKE_CURRENT_LIST_DIR}/../../"
-"${CMAKE_CURRENT_LIST_DIR}/../../third_party/grpc/third_party/protobuf/src"
 "${CMAKE_CURRENT_LIST_DIR}/../util"
-"${CMAKE_CURRENT_LIST_DIR}/../../third_party/spdlog/include"
-)
-
-target_link_directories(${TARGET_NAME} PUBLIC 
-"${CMAKE_CURRENT_LIST_DIR}/../../pkg/util/log"
-"${CMAKE_CURRENT_LIST_DIR}/../../internal/pkg/proto/common"
-"${CMAKE_CURRENT_LIST_DIR}/../../internal/pkg/proto/north"
 )
 
 target_link_libraries(${TARGET_NAME} PUBLIC 
-                            atomic
-                            nats_static
-                            log_pkg
-                            north_proto_internal_pkg
-                            common_proto_internal_pkg
+    platform_pkg
+    atomic
+    nats_static
+    xlib::utils
                                   
 )
 

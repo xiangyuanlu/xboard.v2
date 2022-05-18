@@ -1,7 +1,12 @@
 #pragma once
 
-#include "internal/app/strategy/strategy_info_db.h"
+#ifdef CMAKE_INCLUDE_STRA
+#include <sqlite3.h>
+#else
 #include "third_party/sqlite/build/sqlite3.h"
+#endif
+
+#include "internal/app/strategy/strategy_info_db.h"
 
 namespace xbrother {
 namespace xboard {

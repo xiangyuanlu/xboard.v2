@@ -583,7 +583,7 @@ int NorthApp::createNorths() {
     ret = northor->UpdateOption(it.second);
     if (ret != SUCCESS_X) {
       Error("add north option id:{} of northor:{} failed:{}", it.first, conf->name, getErrMsg(ret));
-      return ret;
+      // return ret;
     }
     Info("add north option id:{} of northor:{} success", it.first, conf->name);
   }

@@ -1,5 +1,7 @@
 #include "mqtt_center.h"
 
+#include <cinatra.hpp>
+
 namespace xbrother {
 namespace xboard {
 
@@ -404,16 +406,21 @@ void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient, bool needclear) 
     std::string objReqStr = sb.GetString();
 
     //这里目前也是写死，原来的xnorth是配置化
-    httpClient client("127.0.0.1", 80, 10000);
-    handy::HttpRequest& req = client.GetRequest();
+    // httpClient client("127.0.0.1", 80, 10000);
+    // handy::HttpRequest& req = client.GetRequest();
 
-    req.body = objReqStr;
+    // req.body = objReqStr;
     Info("DoGetResource req={}", objReqStr.c_str());
-    auto& resp = client.POST("/xcmdb.Cmdb/ListGetLocalResources", req);
+    // auto& resp = client.POST("/xcmdb.Cmdb/ListGetLocalResources", req);
+
+    std::string url = "http://127.0.0.1:80/xcmdb.Cmdb/ListGetLocalResources";
+    auto cli = cinatra::client_factory::instance().new_client();
+    cinatra::response_data resp = cli->post(url, objReqStr);
+
     if (resp.status != 200) {
       Error("client.POST failed, status:{}", resp.status);
     } else {
-      std::string content = resp.body;
+      std::string content = resp.resp_body.data();
       Info("DoGetResource recv={}", content.c_str());
     }
   };

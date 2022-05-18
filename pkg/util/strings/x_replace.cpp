@@ -1,4 +1,8 @@
+#ifdef CAKE_INCLUDE_UTILS
+#include "strings/x_replace.h"
+#else
 #include "pkg/util/strings/x_replace.h"
+#endif
 
 namespace xbrother {
 	namespace util {

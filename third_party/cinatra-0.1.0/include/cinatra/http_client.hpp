@@ -648,7 +648,7 @@ private:
     if (!ctx.query.empty()) {
       write_msg.append("?").append(ctx.query);
     }
-    write_msg.append(" HTTP/1.1\r\nHost:").append(ctx.host).append("\r\n");
+    write_msg.append(" HTTP/1.1\r\nHost: ").append(ctx.host).append("\r\n");
 
     if (header_str_.find("Content-Type") == std::string::npos) {
       auto type_str = get_content_type_str(req_content_type_);

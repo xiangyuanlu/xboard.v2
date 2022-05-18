@@ -1,7 +1,12 @@
 #pragma once
 
-#include "internal/app/tsdb/tsdb_conf_db.h"
+#ifdef CMAKE_INCLUDE_TSDB
+#include <sqlite3.h>
+#else
 #include "third_party/sqlite/build/sqlite3.h"
+#endif
+
+#include "internal/app/tsdb/tsdb_conf_db.h"
 
 namespace xbrother {
 namespace xboard {

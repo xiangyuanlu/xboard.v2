@@ -1,4 +1,8 @@
+#ifdef CAKE_INCLUDE_UTILS
+#include "url.h"
+#else
 #include "pkg/util/net/url/url.h"
+#endif
 
 std::string UrlEncode(const std::string& szToEncode) {
 	std::string src = szToEncode;

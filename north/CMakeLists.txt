@@ -5,9 +5,7 @@ cmake_minimum_required(VERSION 3.16)
 add_compile_options(-fPIC)
 
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../cmake;${CMAKE_MODULE_PATH}")
-
-#include(protobuf)
-#include(XLib)
+set(CMAKE_CXX_STANDARD 17)
 
 project(northplugin)
 add_definitions(-DPUSHDIRECT)

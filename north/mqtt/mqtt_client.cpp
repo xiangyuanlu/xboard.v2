@@ -808,9 +808,14 @@ void MqttClient::ReadBreakCache() {
 }
 
 void MqttClient::CleanBreakCache() {
-  string sCmd = "find " + m_breakCacheDir + " -mmin +" + to_string(int(m_option->dMaxCache * 60 * 24)) + R"( -name "value_*" -exec rm -rf {} \;)";
-  int rtn = system(sCmd.c_str());
-  Info("{} client id:{}, rtn:{}, cmd:{} ", __FUNCTION__, m_option->sId, rtn, sCmd);
+  if (access(m_breakCacheDir.c_str(), F_OK) == 0) {
+    string sCmd = "find " + m_breakCacheDir + " -mmin +" +
+                  to_string(int(m_option->dMaxCache * 60 * 24)) +
+                  R"( -name "value_*" -exec rm -rf {} \;)";
+    int rtn = system(sCmd.c_str());
+    Info("{} client id:{}, rtn:{}, cmd:{} ", __FUNCTION__, m_option->sId, rtn,
+         sCmd);
+  }
 }
 
 bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos, const uint& retained) {
