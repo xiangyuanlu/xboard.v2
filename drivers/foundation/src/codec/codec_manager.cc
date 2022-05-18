@@ -3614,29 +3614,29 @@ void codecmanager::Init() {
             uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
             buf_temp[i] = a;
           }
-          res = buf_temp[0];
+          res = (int8_t)buf_temp[0];
           break;
         case 4:
           for (auto i = 0; i < 2; i++) {
             uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
             buf_temp[i] = a;
           }
-          res = ((int16_t)buf_temp[0] << 8 | (int16_t)buf_temp[1]);
+          res = (int16_t)(buf_temp[0] << 8 | buf_temp[1]);
           break;
         case 8:
           for (auto i = 0; i < 4; i++) {
             uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
             buf_temp[i] = a;
           }
-          res = ((int32_t)buf_temp[0] << 24 | (int32_t)buf_temp[1] << 16 | (int32_t)buf_temp[2] << 8 | (int32_t)buf_temp[3]);
+          res = (int32_t)(buf_temp[0] << 24 | buf_temp[1] << 16 | buf_temp[2] << 8 | buf_temp[3]);
           break;
         case 16:
           for (auto i = 0; i < 8; i++) {
             uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
             buf_temp[i] = a;
           }
-          res = ((int64_t)buf_temp[0] << 56 | (int64_t)buf_temp[1] << 48 | (int64_t)buf_temp[2] << 40 | (int64_t)buf_temp[3] << 32 |
-                 (int64_t)buf_temp[4] << 24 | (int)buf_temp[5] << 16 | (int)buf_temp[6] << 8 | (int)buf_temp[7]);
+          res = ((int64_t)buf_temp[0] << 56 | (int64_t)buf_temp[1] << 48 | (int64_t)buf_temp[2] << 40 | (int64_t)buf_temp[3] << 32 | buf_temp[4] << 24 |
+                 buf_temp[5] << 16 | buf_temp[6] << 8 | buf_temp[7]);
           break;
 
         default:
@@ -3671,29 +3671,29 @@ void codecmanager::Init() {
             uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
             buf_temp[i] = a;
           }
-          res = buf_temp[0];
+          res = (int8_t)buf_temp[0];
           break;
         case 4:
           for (auto i = 0; i < 2; i++) {
             uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
             buf_temp[i] = a;
           }
-          res = ((int16_t)buf_temp[1] << 8 | (int16_t)buf_temp[0]);
+          res = (int16_t)(buf_temp[1] << 8 | buf_temp[0]);
           break;
         case 8:
           for (auto i = 0; i < 4; i++) {
             uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
             buf_temp[i] = a;
           }
-          res = ((int32_t)buf_temp[3] << 24 | (int32_t)buf_temp[2] << 16 | (int32_t)buf_temp[1] << 8 | (int32_t)buf_temp[0]);
+          res = (int32_t)(buf_temp[3] << 24 | buf_temp[2] << 16 | buf_temp[1] << 8 | buf_temp[0]);
           break;
         case 16:
           for (auto i = 0; i < 8; i++) {
             uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
             buf_temp[i] = a;
           }
-          res = ((int64_t)buf_temp[7] << 56 | (int64_t)buf_temp[6] << 48 | (int64_t)buf_temp[5] << 40 | (int64_t)buf_temp[4] << 32 |
-                 (int64_t)buf_temp[3] << 24 | (int)buf_temp[2] << 16 | (int)buf_temp[1] << 8 | (int)buf_temp[0]);
+          res = ((int64_t)buf_temp[7] << 56 | (int64_t)buf_temp[6] << 48 | (int64_t)buf_temp[5] << 40 | (int64_t)buf_temp[4] << 32 | buf_temp[3] << 24 |
+                 buf_temp[2] << 16 | buf_temp[1] << 8 | buf_temp[0]);
           break;
 
         default:
