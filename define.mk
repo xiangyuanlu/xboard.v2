@@ -4,12 +4,18 @@ MAINPTH					= /home/daiwei/cpp/xboard
 
 
 #--------------------------编译选项--------------------------#
-#交叉工具链目录，比如/home/daiwei/gcc_arm-linux-gnueabihf/bin/
-#CROSSPATH				= /usr/local/sdk-xbm/bin/
-CROSSPATH				= 
-#工具链名称前缀，比如arm-linux-gnueabihf-
-#CROSSPREFIX				=arm-xbrother-linux-gnueabi-
+#CROSSPATH 交叉工具链目录，比如/home/daiwei/gcc_arm-linux-gnueabihf/bin/ 
+#CROSSPREFIX 工具链名称前缀，比如arm-linux-gnueabihf-
+ifeq ($(ARCH), armv5)
+CROSSPATH				=/usr/local/sdk-xbm/bin/
+CROSSPREFIX				=arm-linux-
+else ifeq ($(ARCH), armv7l)
+CROSSPATH				=/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/
+CROSSPREFIX				=arm-linux-
+else 
+CROSSPATH				=
 CROSSPREFIX				=
+endif
 
 #CC编译器
 CC      				= $(CROSSPATH)$(CROSSPREFIX)gcc
@@ -27,8 +33,14 @@ CXXFLAGS  				= -std=c++17 -fPIC -Wall
 LD						= $(CROSSPATH)$(CROSSPREFIX)g++
 
 #二进制链接参数
-#LDFLAGS 				= -Wl,-rpath='/home/xbrother/Development/xboard.v2/build/libgcc930',-dynamic-linker='/home/xbrother/Development/xboard.v2/build/libgcc930/ld-linux-x86-64.so.2'
+ifeq ($(ARCH), x86-ke)
+LDFLAGS 				= -Wl,-disable-new-dtags,-rpath='/opt/data/glusterfsdata/mount/xboard/libsystem_centos',-dynamic-linker='/opt/data/glusterfsdata/mount/xboard/libsystem_centos/ld-linux-x86-64.so.2'
+#LDFLAGS 				=
+else ifeq ($(ARCH), armv7l)
+LDFLAGS 				= -Wl,-disable-new-dtags,-rpath='/opt/data/glusterfsdata/mount/xboard/libsystem_embedded',-dynamic-linker='/opt/data/glusterfsdata/mount/xboard/libsystem_embedded/ld-linux-armhf.so.3'
+else 
 LDFLAGS 				=
+endif
 
 #AR静态打包
 AR						= $(CROSSPATH)$(CROSSPREFIX)ar
@@ -71,6 +83,14 @@ SQLITEHOST =
 ENABLEMDBX = 
 
 ifeq ($(ARCH), x86)
+	CFLAGS +=  -DLIBMDBX -DPUSHDIRECT 
+	CXXFLAGS +=  -DLIBMDBX -DPUSHDIRECT
+	ENABLEGRPC = enable
+	#CFLAGS += -DLIBGO
+	#CXXFLAGS += -DLIBGO
+	ENABLELIBGO = disable
+	ENABLEMDBX = enable
+else ifeq ($(ARCH), x86-ke)
 	CFLAGS +=  -DLIBMDBX -DPUSHDIRECT 
 	CXXFLAGS +=  -DLIBMDBX -DPUSHDIRECT
 	ENABLEGRPC = enable

@@ -56,17 +56,30 @@ void Board::CompileFunc() {
 }
 
 std::string Board::StartTrace(const std::string& param) {
-  std::string ip;
-  int port;
-  int duration;
+  std::string ip = "";
+  std::string filePath = "";
+  int port = 0;
+  int duration = 0;
   std::vector<int> commands;
   std::string cmdParam;
+  int fileSize = 0;
 
   try {
     std::map<std::string, std::string> paramResult = absl::StrSplit(param, absl::ByAnyChar(";="));
-    ip = paramResult["ip"];
-    absl::SimpleAtoi(paramResult["port"], &port);
-    absl::SimpleAtoi(paramResult["duration"], &duration);
+    if (paramResult.find("ip") != paramResult.end()) {
+      ip = paramResult["ip"];
+      absl::SimpleAtoi(paramResult["port"], &port);
+    }
+    if (paramResult.find("file_path") != paramResult.end()) {
+      filePath = paramResult["file_path"];
+    }
+
+    if (paramResult.find("duration") != paramResult.end()) {
+      absl::SimpleAtoi(paramResult["duration"], &duration);
+    }
+    if (paramResult.find("file_size") != paramResult.end()) {
+      absl::SimpleAtoi(paramResult["file_size"], &fileSize);
+    }
     if (duration > 7 * 24) {
       duration = 7 * 24;
     }
@@ -84,7 +97,7 @@ std::string Board::StartTrace(const std::string& param) {
     return jsErr.dump();
   }
 
-  capture_.Start(board_info_->resource_id, ip, port, duration, cmdParam);
+  capture_.Start(board_info_->resource_id, ip, port, duration, cmdParam, fileSize, filePath);
 
   for (int i = 0; i < commands.size(); ++i) {
     int idx = commands[i];

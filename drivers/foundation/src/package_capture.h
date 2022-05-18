@@ -11,7 +11,8 @@
 #include "command.h"
 class PackageCapture {
  public:
-  int Start(const std::string& resId, const std::string& ip, int port, int time, const std::string& cmds);
+  int Start(const std::string& resId, const std::string& ip, int port, int time, const std::string& cmds, int fileSize,
+            const std::string& filePath);
   int Stop();
 
   int Capture(Command& cmd);
@@ -23,6 +24,7 @@ class PackageCapture {
 
   void FormatSend(Command& cmd, std::string& log);
   void FormatReceive(Command& cmd, std::string& log);
+  int WriteFile(const std::string& log);
 
  private:
   static char HexASCII[16];
@@ -33,4 +35,7 @@ class PackageCapture {
   std::string ipAddr_;
   int port_;
   int duration_;  //抓包持续时间，小时为单位
+  int fileSize_ = 10;
+  std::string filePath_ = "";
+  int fileFd_ = -1;
 };
