@@ -66,8 +66,8 @@ int ModbusRequestPacket::pack() {
         buf[1] = code_ & 0xff;
         buf[2] = (regBegin_ >> 8) & 0xff;
         buf[3] = (regBegin_ >> 0) & 0xff;
-        buf[4] = ((regNum_ > 1) >> 8) & 0xff;
-        buf[5] = ((regNum_ > 1) >> 0) & 0xff;
+        buf[4] = (regNum_ >> 8) & 0xff;
+        buf[5] = (regNum_ >> 0) & 0xff;
 
         std::vector<uint8_t> crc;
         check_(buf.data(), 6, false, crc);
@@ -217,7 +217,7 @@ ModbusResponsePacket::ModbusResponsePacket(const std::string& protocol, int addr
   } else if (protocol == "modbusASCII") {
     type_ = ModbusType::kModbusASCII;
     check_ = CheckManager::GetInstance().GetCheckFunc("lrc");
-    headerSize_ = 1 + 2 + 2 + 2;  //':'(1)+地址位(2)+功能码(2)+长度(2)
+    headerSize_ = 3;  //按转码以后的buff算
   } else {
     type_ = ModbusType::kModbusRTU;
     check_ = CheckManager::GetInstance().GetCheckFunc("crc");
