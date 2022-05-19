@@ -2,22 +2,24 @@ set(TARGET_NAME platform_pkg)
 
 add_library(${TARGET_NAME} SHARED)
 
+set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")
+
 include(protobuf)
 
 target_include_directories(${TARGET_NAME} PUBLIC 
 "${CMAKE_CURRENT_LIST_DIR}"
 "${CMAKE_CURRENT_LIST_DIR}/../../"
-"${CMAKE_CURRENT_LIST_DIR}/../../third_party/protobuf/src"
+"${CMAKE_CURRENT_LIST_DIR}/../../third_party/grpc/third_party/protobuf/src"
 )
 
-if (NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/../../third_party/protobuf/build/protoc") 
+if (NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/../../third_party/grpc/cmake/tools/protoc") 
 #执行命令先编译protoc工具
 message("build protoc tool start")
 execute_process(
-            COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/protoc/protoc.sh ${CMAKE_SOURCE_DIR}/third_party/protobuf 
+            COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/protoc/protoc.sh
             OUTPUT_STRIP_TRAILING_WHITESPACE
             ERROR_QUIET
-            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/third_party/grpc/
     )
 message("build protoc tool end")
 endif()
@@ -29,7 +31,7 @@ execute_process(
             WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     )
 
-set(PROTO_EXE "${CMAKE_CURRENT_LIST_DIR}/../../third_party/protobuf/build/protoc")
+set(PROTO_EXE "${CMAKE_CURRENT_LIST_DIR}/../../third_party/grpc/cmake/tools/protoc")
 
 #获取需要编译的proto文件
 file(GLOB_RECURSE DIR_PROTOS ${CMAKE_CURRENT_LIST_DIR}/*.proto)
@@ -47,7 +49,7 @@ foreach(msg ${DIR_PROTOS})
             COMMAND  ${PROTO_EXE}
 		ARGS --cpp_out  ${CMAKE_CURRENT_LIST_DIR}
 		-I ${CMAKE_CURRENT_LIST_DIR}
-		-I $(CMAKE_SOURCE_DIR)/third_party/protobuf/src
+		-I $(CMAKE_SOURCE_DIR)/third_party/grpc/third_party/protobuf/src
 		${msg}
 		DEPENDS ${msg}
 		COMMENT "Running C++ protocol buffer compiler on ${msg}"
@@ -68,4 +70,12 @@ target_link_libraries(${TARGET_NAME} PRIVATE
 atomic
 protobuf::libprotobuf
 )
-set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")
+
+add_custom_target(clean_so
+ALL
+COMMAND "rm" "-rf" "libprotobuf-lite.so*"
+COMMAND "rm" "-rf" "libprotoc.so*"
+COMMAND "rm" "-rf" "libprotobuf.so"
+WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs/"
+DEPENDS platform_pkg
+)
