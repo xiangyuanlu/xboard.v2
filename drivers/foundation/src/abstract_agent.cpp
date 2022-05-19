@@ -72,6 +72,9 @@ std::shared_ptr<ICommand> AbstractAgent::GetControlCommand() {
   return cmdWr;
 }
 
+void AbstractAgent::SetCommandExecutor( std::shared_ptr<CommandExecutor> cmdExe) {
+    executor_ = cmdExe;
+}
 // TODO: 这个地方需要优化
 int AbstractAgent::UpdateBoard(shared_ptr<Board> board) {
   {

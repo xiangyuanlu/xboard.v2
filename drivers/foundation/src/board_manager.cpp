@@ -31,6 +31,28 @@ int BoardManager::AddBoard(const BoardInfo &boardInfo) {
   return SUCCESS_X;
 }
 
+template <typename CmdExe>
+int BoardManager::AddBoard(const BoardInfo &boardInfo) {
+    BoardInfo info = boardInfo;
+    auto board = boardbuilder_.Build(info);
+    std::lock_guard<std::mutex> lock(mtx_board_);
+    boards_[boardInfo.resource_id] = board;
+    if (boardInfo.is_collect) {
+        board->status_.StartCollect();
+    } else {
+        board->status_.StopCollet();
+    }
+    SpotValue boardVal;
+    boardVal.resource_id = boardInfo.resource_id;
+    boardVal.status = XbrotherStatus::UnKown;
+    boardVal.value = "";
+    boardVal.timestamp = std::time(nullptr);
+    std::vector<SpotValue> valList;
+    SpotValueManager::Instance().AddValue(boardVal, valList);
+    AgentManager::Instance().AddBoard<CmdExe>(board);  //这个地方是个很耗时的操作
+    return SUCCESS_X;
+}
+
 int BoardManager::DeleteBoard(string resource_id) {
   std::lock_guard<std::mutex> lock(mtx_board_);
 

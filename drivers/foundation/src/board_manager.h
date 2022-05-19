@@ -32,6 +32,9 @@ class BoardManager {
    */
   int AddBoard(const BoardInfo &boardInfo);
 
+  template <typename CmdExe>
+  int AddBoard(const BoardInfo &boardInfo);
+
   int DeleteBoard(std::string resource_id);
 
   int UpdateBoard(BoardInfo &boardInfo);

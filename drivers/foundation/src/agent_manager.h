@@ -23,6 +23,9 @@ class AgentManager {
 
   int AddBoard(std::shared_ptr<Board> board);
 
+  template <typename CmdExe>
+  int AddBoard(std::shared_ptr<Board> board);
+
   int DeleteBoard(std::string resource_id);
 
   int UpdateBoard(std::shared_ptr<Board> board);
