@@ -6,13 +6,18 @@
 #include "template_manager.h"
 using namespace std;
 
-BoardManager::BoardManager() {}
+BoardManager::BoardManager() {
+  boardbuilder_ = std::make_shared<BoardBuilder>();
+}
 
 BoardManager::~BoardManager() {}
 
 int BoardManager::AddBoard(const BoardInfo &boardInfo) {
   BoardInfo info = boardInfo;
-  auto board = boardbuilder_.Build(info);
+  if (boardbuilder_ == nullptr) {
+    return AGENT_ERROR;
+  }
+  auto board = boardbuilder_->Build(info);
   std::lock_guard<std::mutex> lock(mtx_board_);
   boards_[boardInfo.resource_id] = board;
   if (boardInfo.is_collect) {
@@ -34,7 +39,10 @@ int BoardManager::AddBoard(const BoardInfo &boardInfo) {
 template <typename CmdExe>
 int BoardManager::AddBoard(const BoardInfo &boardInfo) {
     BoardInfo info = boardInfo;
-    auto board = boardbuilder_.Build(info);
+    if (boardbuilder_ == nullptr) {
+        return AGENT_ERROR;
+    }
+    auto board = boardbuilder_->Build(info);
     std::lock_guard<std::mutex> lock(mtx_board_);
     boards_[boardInfo.resource_id] = board;
     if (boardInfo.is_collect) {

@@ -76,6 +76,6 @@ ALL
 COMMAND "rm" "-rf" "libprotobuf-lite.so*"
 COMMAND "rm" "-rf" "libprotoc.so*"
 COMMAND "rm" "-rf" "libprotobuf.so"
-WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs/"
+WORKING_DIRECTORY "${LIBRARY_OUTPUT_PATH}/"
 DEPENDS platform_pkg libprotoc protoc
 )

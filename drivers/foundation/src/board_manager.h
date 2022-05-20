@@ -45,12 +45,16 @@ class BoardManager {
   void GetAllBoard(std::vector<std::shared_ptr<Board>> &boardInfos);
 
   void SetSpotsCommandsBuilder(std::shared_ptr<ISpotsCommandsBuilder> builder) {
-    boardbuilder_.SetSpotsCommandsBuilder(builder);
+    if (boardbuilder_ != nullptr) {
+      boardbuilder_->SetSpotsCommandsBuilder(builder);
+    }
   };
+
+  void SetBoardBuilder(std::shared_ptr<IBoardBuilder> builder) { boardbuilder_ = builder; };
 
  private:
   std::mutex mtx_board_;
   std::map<std::string, std::shared_ptr<Board>> boards_;
 
-  BoardBuilder boardbuilder_;
+    std::shared_ptr<IBoardBuilder> boardbuilder_;
 };
