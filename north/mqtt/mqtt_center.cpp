@@ -84,6 +84,12 @@ int MqttCenter::UpdateOption(const XnorthOption& option) {
       return NORTH_UPD_NO_TF_CARD_ERROR;
     }
   }
+  //如果是断点续传 检查是否插了TF卡，但不返回错误
+  if (option.breakpoint() == 2) {
+    if (!NorthUtil::CheckTF()) {
+      Error("UpdateOption client:{} not TF card", option.id());
+    }
+  }
 
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
@@ -215,7 +221,7 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
   mqttOption->sId = option.id();
   mqttOption->sGuid = option.guid();
   mqttOption->sName = option.name();
-  mqttOption->needBreakCache = option.breakpoint();
+  mqttOption->needBreakCache = option.breakpoint() > 0 ? 1 : 0;
   mqttOption->needTimingPush = option.timingpush();
   mqttOption->dMaxCache = option.continuetime();      //单位天
   mqttOption->iPushInterval = option.pushinterval();  //单位分钟

@@ -566,26 +566,30 @@ int NorthApp::createNorths() {
       //管理北向代理
       setNorthByName(conf->name, northor);
     }
-    //
-    //    if (it.second.protocol() == "mqtt") {
-    //      if (it.second.id() == "") {
-    //        std::string md5Str = it.second.id() + it.second.name() + it.second.target();
-    //        it.second.set_id(MD5(md5Str).toStr());
-    //      }
-    //      std::string target = it.second.target();
-    //      if (target.find(":") == std::string::npos) {
-    //        target += ":6700";
-    //        it.second.set_target(target);
-    //      }
-    //    }
+
+    if (it.second.protocol() == "mqtt") {
+      if (it.second.id() == "") {
+        std::string md5Str = it.second.id() + it.second.name() + it.second.target();
+        it.second.set_id(MD5(md5Str).toStr());
+      }
+      std::string target = it.second.target();
+      if (target.find(":") == std::string::npos) {
+        target += ":6700";
+        it.second.set_target(target);
+      }
+      if (it.second.breakpoint() == 1) {
+          it.second.set_breakpoint(2);//配置中打开了断点续传，但是北向不检测TF卡返回错误，断点续传也不生效 bug：53609
+      }
+    }
 
     //北向代理添加代理选项并自动启动推送
     ret = northor->UpdateOption(it.second);
     if (ret != SUCCESS_X) {
       Error("add north option id:{} of northor:{} failed:{}", it.first, conf->name, getErrMsg(ret));
       // return ret;
+    } else {
+      Info("add north option id:{} of northor:{} success", it.first, conf->name);
     }
-    Info("add north option id:{} of northor:{} success", it.first, conf->name);
   }
 
   return SUCCESS_X;

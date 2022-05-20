@@ -64,7 +64,6 @@ bool NorthUtil::CheckTF() {
   FILE* pp = popen("cat /proc/mounts | grep \"/dev/mmcblk0p1\"", "r");
   if (!pp) {
     Errorf("SetOption openFile Failed");
-    std::cout << "SetOption openFile Failed" << std::endl;
     return false;
   } else {
     char tmp[1024];
@@ -72,9 +71,11 @@ bool NorthUtil::CheckTF() {
       Infof("CheckTF, TF Card:%s", tmp);
     } else {
       Errorf("CheckTF, None TF Card ");
+      pclose(pp);
       return false;
     }
   }
+  pclose(pp);
   return true;
 }
 

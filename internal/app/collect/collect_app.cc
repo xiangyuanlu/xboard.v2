@@ -919,6 +919,10 @@ int CollectApp::PushValue(const PushValueReq* request, Empty* response) {
 int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs) {
   int ret = 0;
 
+  if (bv.status == XbrotherStatus::UnKown) {
+      Error("PublishValue failed:{} status is 255", bv.resource_id);
+      return ret;
+  }
   //循环svs对比，过滤无变化的测点值
   std::vector<SpotValue> svsNew;
   for (auto& sv : svs) {
@@ -1341,6 +1345,9 @@ int CollectApp::addUpdateFailToTask(std::string resId) {
 }
 
 bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
+  if (sv.status == XbrotherStatus::UnKown) {
+    return false;
+  }
   auto it = snapshotSpotValues_.find(sv.resource_id);
   if (it == snapshotSpotValues_.end()) {
     snapshotSpotValues_[sv.resource_id] = std::make_shared<SpotValue>(sv);
