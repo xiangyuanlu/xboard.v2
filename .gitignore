@@ -51,3 +51,5 @@ drivers/build/*
 drivers/build-x86/*
 north/build
 syswatch/build
+build
+dist
