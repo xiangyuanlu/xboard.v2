@@ -8,6 +8,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "encoding/hex/byte_to_hex.cc"
 "log/log.cpp"
 "os/dir.cpp"
+"os/mount.cpp"
 "strings/x_split.cc"
 "strings/x_replace.cpp"
 "time/x_format.cpp"

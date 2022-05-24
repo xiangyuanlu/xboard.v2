@@ -1,8 +1,12 @@
-#include <stdio.h>
 #include <mntent.h>
+#include <stdio.h>
 #include <string.h>
 
+#ifdef CAKE_INCLUDE_UTILS
+#include "mount.h"
+#else
 #include "pkg/util/os/mount.h"
+#endif
 
 bool getMountDir(const std::string &devPath, std::string &mountPath) {
 	FILE * aFile = setmntent("/proc/self/mounts", "r");
