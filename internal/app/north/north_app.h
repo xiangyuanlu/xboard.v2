@@ -58,6 +58,13 @@ namespace xbrother {
 
 				int Control(const std::string &spot_id, const std::string &value) override;
 
+            IBlobPusher* BlobPusherCreate() override;
+            int BlobPusherDestory(IBlobPusher* bp) override;
+
+            int Open(BlobInfo &info);
+            int Write(BlobInfo &info, void* buf, int len);
+            int Close(BlobInfo &info);
+
 			public:
 				//RPC接口
 				int GetXnorthList(const Empty* request, XnorthConfigList* response);
@@ -104,6 +111,9 @@ namespace xbrother {
 
             std::unordered_map<std::string, XnorthOption> idToNorthOption_;	//北向id与北向配置信息
             std::shared_mutex idToOptionLock_;							//映射互斥锁
+
+            std::list<IBlobPusher*> listBlobPusher_;	//北向推送录播文件
+            std::shared_mutex blobPusherLock_;							//对于互斥锁
 		};
 
 #ifdef __cplusplus

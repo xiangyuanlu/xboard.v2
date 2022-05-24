@@ -27,6 +27,7 @@ include(mosquitto)
 include(XLib)
 include(asio)
 include(cinatra)
+include(nlohmann_json)
 
 target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}/../../"
@@ -43,6 +44,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     # handy_s
     asio
     cinatra
+    nlohmann_json
     xlib::utils
 )
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")

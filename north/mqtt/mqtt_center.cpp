@@ -1,6 +1,7 @@
 #include "mqtt_center.h"
 
 #include <cinatra.hpp>
+#include "nlohmann/json.hpp"
 
 namespace xbrother {
 namespace xboard {
@@ -175,6 +176,38 @@ int MqttCenter::RefreshOption(const XnorthOption& option) {
     NotifyXwebPushResource(client.get());
     return SUCCESS_X;
   }
+}
+
+int MqttCenter::AdvanceRPCNorth(const XnorthOption &option, const std::string &url, const std::string &params, std::string &result) {
+    Info("{} option:{}", __FUNCTION__, option.DebugString());
+    auto mqttOpt = TransterOption(option);
+    if (mqttOpt == nullptr) return 1;
+    auto client = m_clientMgr->GetClient(mqttOpt);
+    if (client == nullptr) {
+        Error("RefreshOption error, client cannot find, clientOption:{}", mqttOpt->ToString());
+        return NORTH_REFRESH_ERROR;
+    }
+    if (url == "open") {
+        string key = "";
+        string mime = "";
+        nlohmann::json js = nlohmann::json::parse(params.c_str());
+        js.at("Key").get_to(key);
+        js.at("Mime").get_to(mime);
+        TestKeyMap[key] = mime;
+    } else if (url == "close") {
+        string key = "";
+        string mime = "";
+        nlohmann::json js = nlohmann::json::parse(params.c_str());
+        js.at("Key").get_to(key);
+        js.at("Mime").get_to(mime);
+
+        TestKeyMap.erase(key);
+    }  else if (url.find("write") != string::npos) {
+
+    }
+
+
+    return SUCCESS_X;
 }
 
 int MqttCenter::Control(const std::string& spot_id, const std::string& value) {

@@ -37,6 +37,8 @@ namespace xbrother {
 
 				int Control(const std::string &spot_id, const std::string &value) override;
 
+                IBlobPusher* BlobPusherCreate() override;
+                int BlobPusherDestory(IBlobPusher* blobPusher) override;
 			private:
 				std::once_flag runOnce_;										//初始化标志
 				ISouthPlatform * collector_;									//采集APP，用以回调

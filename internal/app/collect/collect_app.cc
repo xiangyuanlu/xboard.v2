@@ -4,13 +4,13 @@
 
 #include "configs/config_json.h"
 #include "internal/app/collect/south_datatransit_impl.h"
-#include "internal/appmgr/app_manager.h"
 #include "internal/pkg/env/env.h"
 #include "internal/pkg/util/valuetrans.h"
 #include "pkg/cmdbapi/resource_helper.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
+#include "internal/pkg/platform/platform.h"
 
 using internal::pkg::proto::collect::DriverDebug;
 using internal::pkg::proto::collect::TestOpItem;
@@ -68,7 +68,8 @@ struct DebugResp {
 
 CollectApp* CollectApp::g_pCollectApp = new CollectApp;
 
-CollectApp::CollectApp() : isStarted(false), isV3_(false), collect_main_thread_status_(false), processApp_(nullptr), debugMetricCount(0) {}
+CollectApp::CollectApp() : isStarted(false), isV3_(false), collect_main_thread_status_(false),
+    processApp_(nullptr), debugMetricCount(0), appmgr_(nullptr) {}
 
 CollectApp::~CollectApp() {}
 
@@ -82,12 +83,12 @@ int CollectApp::Init(IAppContext* context) {
   }
 
   //根据环境配置组合生成collect服务配置
-  AppManager* appmgr = dynamic_cast<AppManager*>(context);
-  if (appmgr == nullptr) {
+  appmgr_ = dynamic_cast<AppManager*>(context);
+  if (appmgr_ == nullptr) {
     Error("dynamic_cast AppManager failed");
     return PARAMS_ERROR;
   }
-  AppConf* appConf = appmgr->GetAppConfByName("collect");
+  AppConf* appConf = appmgr_->GetAppConfByName("collect");
   if (!appConf) {
     Error("GetAppConfByName collect return null");
     return PARAMS_ERROR;
@@ -95,7 +96,7 @@ int CollectApp::Init(IAppContext* context) {
   xbrother::EnvVar::GetInstance()->CombineConf<CollectConf>(appConf->conf, collect_json, cfg_);
 
   //获取下游的处理器
-  auto app = appmgr->GetAppByName("process");
+  auto app = appmgr_->GetAppByName("process");
   if (app == nullptr) {
     Error("GetAppByName process failed:{}", getErrMsg(APP_START_ERROR));
     return APP_START_ERROR;
@@ -1012,6 +1013,40 @@ int CollectApp::PullValue(const std::vector<std::string>& ids, std::vector<SpotV
   }
 
   return SUCCESS_X;
+}
+
+IBlobPusher* CollectApp::BlobPusherCreate() {
+    //获取下游的北向业务
+    if (appmgr_ == nullptr)
+        return nullptr;
+    auto app = appmgr_->GetAppByName("north");
+    if (app == nullptr) {
+        Error("GetAppByName north failed:{}", getErrMsg(APP_START_ERROR));
+        return nullptr;
+    }
+    INorthPlatform * northPlatform = dynamic_cast<INorthPlatform*>(app.get());
+    if (northPlatform == nullptr) {
+        Error("dynamic_cast INorthPlatform failed:{}", getErrMsg(APP_START_ERROR));
+        return nullptr;
+    }
+    return northPlatform->BlobPusherCreate();
+}
+
+int CollectApp::BlobPusherDestory(IBlobPusher* blobPusher) {
+    //获取下游的北向业务
+    if (appmgr_ == nullptr)
+        return -1;
+    auto app = appmgr_->GetAppByName("north");
+    if (app == nullptr) {
+        Error("GetAppByName north failed:{}", getErrMsg(APP_START_ERROR));
+        return -1;
+    }
+    INorthPlatform * northPlatform = dynamic_cast<INorthPlatform*>(app.get());
+    if (northPlatform == nullptr) {
+        Error("dynamic_cast INorthPlatform failed:{}", getErrMsg(APP_START_ERROR));
+        return -1;
+    }
+    return northPlatform->BlobPusherDestory(blobPusher);
 }
 
 int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {

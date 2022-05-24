@@ -8,6 +8,7 @@
 #endif
 #include <thread>
 
+#include "internal/appmgr/app_manager.h"
 #include "internal/app/app.h"
 #include "internal/app/collect/agent_impl.h"
 #include "internal/app/collect/agent_plugin_manager.h"
@@ -77,6 +78,8 @@ class CollectApp : public IApp, public ISouthPlatform {
 
   int Control(const std::string& spot_id, const std::string& value) override;
 
+  IBlobPusher* BlobPusherCreate() override;
+  int BlobPusherDestory(IBlobPusher* blobPusher) override;
   public:
   //采集服务接口实现
   int GetTest(const ResourceID* request, TestResp* response);
@@ -141,6 +144,7 @@ class CollectApp : public IApp, public ISouthPlatform {
 
   private:
   static CollectApp* g_pCollectApp;                                      //采集服务单例
+  AppManager *appmgr_;                                                   //服务总管
   std::atomic<bool> isStarted;                                           //服务启动标志
   std::shared_ptr<CollectConf> cfg_;                                     //服务配置
   bool isV3_;                                                            // KE版本号
