@@ -674,6 +674,11 @@ void MqttClient::AdjustCacheSize() {
 }
 
 void MqttClient::WriteBreakCache(const char* data, int len) {
+  if (!NorthUtil::CheckTF()) {
+    Info("WriteBreakCache CheckTF, None TF Card ");
+    return;
+  }
+
   if (!CanAccess(m_breakCacheDir)) {
     Info("WriteBreakCache mkdir: {}, client id:{}", m_breakCacheDir, m_option->sId);
     mkdir(m_breakCacheDir);
