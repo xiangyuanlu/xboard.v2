@@ -8,10 +8,10 @@
 #endif
 #include <thread>
 
-#include "internal/appmgr/app_manager.h"
 #include "internal/app/app.h"
 #include "internal/app/collect/agent_impl.h"
 #include "internal/app/collect/agent_plugin_manager.h"
+#include "internal/appmgr/app_manager.h"
 #include "internal/pkg/broker/broker.h"
 #include "internal/pkg/config/collectconf.h"
 #include "internal/pkg/proto/collect/collect.pb.h"
@@ -49,13 +49,10 @@ using internal::pkg::proto::common::TemplateIDs;
 namespace xbrother {
 namespace xboard {
 
-enum DeviceChangeTaskType{
-    DEVICE_UPDATE,
-    DEVICE_DEL
-};
+enum DeviceChangeTaskType { DEVICE_UPDATE, DEVICE_DEL };
 
 class CollectApp : public IApp, public ISouthPlatform {
-  public:
+ public:
   CollectApp();
 
   ~CollectApp() override;
@@ -72,15 +69,18 @@ class CollectApp : public IApp, public ISouthPlatform {
 
   std::string GetVersion() override;
 
-  int PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs) override;
+  int PushValue(const SpotValue& bv,
+                const std::vector<SpotValue>& svs) override;
 
-  int PullValue(const std::vector<std::string>& ids, std::vector<SpotValue>& svs) override;
+  int PullValue(const std::vector<std::string>& ids,
+                std::vector<SpotValue>& svs) override;
 
   int Control(const std::string& spot_id, const std::string& value) override;
 
   IBlobPusher* BlobPusherCreate() override;
   int BlobPusherDestory(IBlobPusher* blobPusher) override;
-  public:
+
+ public:
   //采集服务接口实现
   int GetTest(const ResourceID* request, TestResp* response);
   int GetValue(const ResourceID* request, GetValueResp* response);
@@ -97,30 +97,35 @@ class CollectApp : public IApp, public ISouthPlatform {
   int PostControl(const PostControlReq* request, Empty* response);
   int PostDevice(const ResourceIDs* request, Empty* response);
   int PostTask(const TaskInfo* request, Empty* response);
-  int PostDriverSetting(const PostDriverSettingReq* request, CommonMsg* response);
+  int PostDriverSetting(const PostDriverSettingReq* request,
+                        CommonMsg* response);
   int PostDriverDebug(const PostDriverDebugReq* request, CommonMsg* response);
   int GetDriverDebug(const ResourceDebugID* request, CommonMsg* response);
-  int PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response);
+  int PostDevicePrivate(const PostDevicePrivateReq* request,
+                        CommonMsg* response);
   int PostUpdateTemplate(const TemplateIDs* request, Empty* response);
   int GetConfigUI(const Empty* request, CommonMsg* response);
   int PushValue(const PushValueReq* request, Empty* response);
   int PullValue(const ResourceIDs* request, PullValueResp* response);
 
-  private:
+ private:
   //添加设备的具体实现
   int addBoard(const std::shared_ptr<resource::IBoardItem>& board);
 
   //更新设备的具体实现
-  int updateBoard(const std::string& resID, std::shared_ptr<Agent> agent = nullptr);
+  int updateBoard(const std::string& resID,
+                  std::shared_ptr<Agent> agent = nullptr);
 
   //删除设备的具体实现
   int deleteBoard(const std::string& resID);
 
   //从IBoardItem构建出完整的Agent内部结构BoardInfo，并返回采集代理名
-  int constructBoardInfo(const std::shared_ptr<resource::IBoardItem>& boardIn, BoardInfo& boardOut, AgentConf*& conf);
+  int constructBoardInfo(const std::shared_ptr<resource::IBoardItem>& boardIn,
+                         BoardInfo& boardOut, AgentConf*& conf);
 
   //返回已创建的采集代理或者创建采集代理
-  std::shared_ptr<Agent> createAgent(const std::string& agentName, bool& newFlag);
+  std::shared_ptr<Agent> createAgent(const std::string& agentName,
+                                     bool& newFlag);
 
   //初始化采集代理
   int initAgent(const std::shared_ptr<Agent>& agent, const AgentConf* conf);
@@ -132,7 +137,10 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::string findNameByAgent(const std::shared_ptr<Agent>& agent);
 
   //按Agent对测点ID分组
-  int groupResourceIDsByAgent(const std::vector<std::string>& ids, std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>>& agentToResIDs);
+  int groupResourceIDsByAgent(
+      const std::vector<std::string>& ids,
+      std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>>&
+          agentToResIDs);
 
   //添加board操作任务队列
   int addTask(std::string resId, DeviceChangeTaskType taskType);
@@ -140,26 +148,32 @@ class CollectApp : public IApp, public ISouthPlatform {
 
   bool checkSpotValueIsSend(const SpotValue& sv);
   int delBoardSpotValues(std::string resourceID);
-  int getSpotValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values);
+  int getSpotValue(const std::vector<std::string>& ids,
+                   std::vector<SpotValue>& values);
 
-  private:
-  static CollectApp* g_pCollectApp;                                      //采集服务单例
-  AppManager *appmgr_;                                                   //服务总管
-  std::atomic<bool> isStarted;                                           //服务启动标志
-  std::shared_ptr<CollectConf> cfg_;                                     //服务配置
-  bool isV3_;                                                            // KE版本号
-  std::shared_ptr<AgentPluginManager> pluginMgr_;                        //采集插件管理器
-  std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;  //代理名与代理映射
-  std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;  //代理与代理名映射
-  std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;   //设备与代理映射
-  std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;   //测点缓存快照
+ private:
+  static CollectApp* g_pCollectApp;                //采集服务单例
+  AppManager* appmgr_;                             //服务总管
+  std::atomic<bool> isStarted;                     //服务启动标志
+  std::shared_ptr<CollectConf> cfg_;               //服务配置
+  bool isV3_;                                      // KE版本号
+  std::shared_ptr<AgentPluginManager> pluginMgr_;  //采集插件管理器
+  std::unordered_map<std::string, std::shared_ptr<Agent>>
+      nameToAgent_;  //代理名与代理映射
+  std::unordered_map<std::shared_ptr<Agent>, std::string>
+      agentToName_;  //代理与代理名映射
+  std::unordered_map<std::string, std::shared_ptr<Agent>>
+      resToAgent_;  //设备与代理映射
+  std::unordered_map<std::string, std::shared_ptr<SpotValue>>
+      snapshotSpotValues_;  //测点缓存快照
 #ifdef LIBGO
-  co_mutex nameToAgentLock_, resToAgentLock_;              //两个映射互斥锁
+  co_mutex nameToAgentLock_, resToAgentLock_;  //两个映射互斥锁
   std::shared_ptr<co_chan<std::string>> updateFailQueue_;  //设备更新失败队列
 #else
-  std::mutex nameToAgentLock_, resToAgentLock_;              //两个映射互斥锁
-  std::shared_ptr<std::list<std::pair<std::string, DeviceChangeTaskType>>> updateFailQueue_;  //设备更新队列
-  std::mutex updateFailQueueLock_;                           //失败队列互斥锁
+  std::mutex nameToAgentLock_, resToAgentLock_;  //两个映射互斥锁
+  std::shared_ptr<std::list<std::pair<std::string, DeviceChangeTaskType>>>
+      updateFailQueue_;             //设备更新队列
+  std::mutex updateFailQueueLock_;  //失败队列互斥锁
 #endif
   std::thread collect_main_thread_;               //采集服务主线程
   std::atomic<bool> collect_main_thread_status_;  //采集服务主线程状态
