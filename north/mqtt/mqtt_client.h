@@ -5,6 +5,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cinatra.hpp>
 #include <list>
 #include <map>
 #include <memory>
@@ -142,7 +143,15 @@ class MqttClient {
   //订阅到数据回调
   static void OnMessage(struct mosquitto* mosq, void* obj, const struct mosquitto_message* msg);
 
+  public:
+  //录波文件推送接口
+  int open(const std::string& param);
+  int write(const std::string& url, const std::string& param);
+  int close(const std::string& param);
+
   private:
+  std::unordered_map<std::string, std::shared_ptr<cinatra::http_client>> clientsMap;
+
   //配置
   std::shared_ptr<TNorthOption> m_option;
   //用于打印
@@ -208,8 +217,8 @@ class MqttClient {
   //优化测点值发送
   std::chrono::time_point<std::chrono::steady_clock> m_lastSpotValueProcTime;
   //定时推送功能：当前命令中的点上次被推送时的时间和状态
-  unordered_map<string, std::pair<uint64, int>> m_mapTimingpush;
-  unordered_map<string, std::tuple<int, std::string, uint64>> m_mapTimingpush2;
+  std::unordered_map<string, std::pair<uint64, int>> m_mapTimingpush;
+  std::unordered_map<string, std::tuple<int, std::string, uint64>> m_mapTimingpush2;
   //测点缓存是否已经满了
   bool m_queueSpotValueIsFull;
   //清除过期数据时间

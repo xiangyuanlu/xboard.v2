@@ -9,7 +9,7 @@
 #include <memory>
 #include <string>
 
-using namespace std;
+using std::string;
 
 //执行系统命令
 void ExecCmdWithoutResult(const string &cmd);

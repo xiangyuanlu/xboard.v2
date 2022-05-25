@@ -50,44 +50,49 @@
  *
  * @return the number after rotated left.
  */
-#define ROTATELEFT(num, n) (((num) << (n)) | ((num) >> (32-(n))))
+#define ROTATELEFT(num, n) (((num) << (n)) | ((num) >> (32 - (n))))
 
 /**
  * @Transformations for rounds 1, 2, 3, and 4.
  */
-#define FF(a, b, c, d, x, s, ac) { \
-  (a) += F ((b), (c), (d)) + (x) + ac; \
-  (a) = ROTATELEFT ((a), (s)); \
-  (a) += (b); \
-}
-#define GG(a, b, c, d, x, s, ac) { \
-  (a) += G ((b), (c), (d)) + (x) + ac; \
-  (a) = ROTATELEFT ((a), (s)); \
-  (a) += (b); \
-}
-#define HH(a, b, c, d, x, s, ac) { \
-  (a) += H ((b), (c), (d)) + (x) + ac; \
-  (a) = ROTATELEFT ((a), (s)); \
-  (a) += (b); \
-}
-#define II(a, b, c, d, x, s, ac) { \
-  (a) += I ((b), (c), (d)) + (x) + ac; \
-  (a) = ROTATELEFT ((a), (s)); \
-  (a) += (b); \
-}
+#define FF(a, b, c, d, x, s, ac)        \
+  {                                     \
+    (a) += F((b), (c), (d)) + (x) + ac; \
+    (a) = ROTATELEFT((a), (s));         \
+    (a) += (b);                         \
+  }
+#define GG(a, b, c, d, x, s, ac)        \
+  {                                     \
+    (a) += G((b), (c), (d)) + (x) + ac; \
+    (a) = ROTATELEFT((a), (s));         \
+    (a) += (b);                         \
+  }
+#define HH(a, b, c, d, x, s, ac)        \
+  {                                     \
+    (a) += H((b), (c), (d)) + (x) + ac; \
+    (a) = ROTATELEFT((a), (s));         \
+    (a) += (b);                         \
+  }
+#define II(a, b, c, d, x, s, ac)        \
+  {                                     \
+    (a) += I((b), (c), (d)) + (x) + ac; \
+    (a) = ROTATELEFT((a), (s));         \
+    (a) += (b);                         \
+  }
 
-#include <string>
 #include <cstring>
+#include <string>
 
 using std::string;
 
 /* Define of btye.*/
 typedef unsigned char byte;
+
 /* Define of byte. */
 typedef unsigned int bit32;
 
 class MD5 {
-public:
+  public:
   /* Construct a MD5 object with a string. */
   MD5(const string& message);
 
@@ -97,7 +102,7 @@ public:
   /* Convert digest to string value */
   string toStr();
 
-private:
+  private:
   /* Initialization the md5 object, processing another message block,
    * and updating the context.*/
   void init(const byte* input, size_t len);
@@ -111,11 +116,11 @@ private:
   /* Decodes input (byte) into output (usigned long). */
   void decode(const byte* input, bit32* output, size_t length);
 
-private:
+  private:
   /* Flag for mark whether calculate finished. */
   bool finished;
 
-	/* state (ABCD). */
+  /* state (ABCD). */
   bit32 state[4];
 
   /* number of bits, low-order word first. */
@@ -127,11 +132,11 @@ private:
   /* message digest. */
   byte digest[16];
 
-	/* padding for calculate. */
+  /* padding for calculate. */
   static const byte PADDING[64];
 
   /* Hex numbers. */
   static const char HEX_NUMBERS[16];
 };
 
-#endif // MD5_H
+#endif  // MD5_H

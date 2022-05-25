@@ -1,5 +1,7 @@
 #include "mqtt_client.h"
 
+#include <absl/strings/str_split.h>
+#include <md5/md5.h>
 #include <string.h>
 #include <sys/time.h>
 #include <time.h>
@@ -11,7 +13,10 @@
 #include <thread>
 
 using namespace internal::pkg::proto::north;
-
+using std::mutex;
+using std::string;
+using std::thread;
+using std::vector;
 namespace xbrother {
 namespace xboard {
 
@@ -262,7 +267,7 @@ void MqttClient::OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code
 void MqttClient::Monitor() {
   long long int count = 0;
   while (m_run) {
-    std::this_thread::sleep_for(1s);
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     count++;
     // 1分钟检测一次，如果注册没响应则重新发起
     if (count % 60 == 0) {
@@ -483,7 +488,7 @@ bool MqttClient::NeedPushSpotValue(const std::string& spotvalue, const std::stri
   }
   auto rec = m_mapTimingpush.find(id);
   if (rec == m_mapTimingpush.end()) {
-    m_mapTimingpush[id] = make_pair(t, s);
+    m_mapTimingpush[id] = std::make_pair(t, s);
     return true;
   } else if (t - rec->second.first >= m_option->iPushInterval * 60 || s != rec->second.second) {
     rec->second.first = t;
@@ -685,7 +690,7 @@ void MqttClient::WriteBreakCache(const char* data, int len) {
   }
 
   uint32_t date_code = static_cast<int32_t>(NorthUtil::GetSystemTimeCount() / 3600);
-  std::string filename = m_breakCacheDir + "/value_" + to_string(date_code);
+  std::string filename = m_breakCacheDir + "/value_" + std::to_string(date_code);
   OSFile file;
   int dataLen = len + sizeof(uint32_t);
   char* tempBuff = new char[dataLen + 1];
@@ -814,12 +819,9 @@ void MqttClient::ReadBreakCache() {
 
 void MqttClient::CleanBreakCache() {
   if (access(m_breakCacheDir.c_str(), F_OK) == 0) {
-    string sCmd = "find " + m_breakCacheDir + " -mmin +" +
-                  to_string(int(m_option->dMaxCache * 60 * 24)) +
-                  R"( -name "value_*" -exec rm -rf {} \;)";
+    string sCmd = "find " + m_breakCacheDir + " -mmin +" + std::to_string(int(m_option->dMaxCache * 60 * 24)) + R"( -name "value_*" -exec rm -rf {} \;)";
     int rtn = system(sCmd.c_str());
-    Info("{} client id:{}, rtn:{}, cmd:{} ", __FUNCTION__, m_option->sId, rtn,
-         sCmd);
+    Info("{} client id:{}, rtn:{}, cmd:{} ", __FUNCTION__, m_option->sId, rtn, sCmd);
   }
 }
 
@@ -875,6 +877,47 @@ void MqttClient::SetConnect(bool flag) {
   std::lock_guard<std::mutex> lock(m_muOther);
   m_isConnect = flag;
 }
+int MqttClient::open(const std::string& param) {
+  std::string key;
+  std::map<std::string, std::string> paramResult = absl::StrSplit(param, absl::ByAnyChar(";="));
+  if (paramResult.find("key") == paramResult.end()) return -1;
+  key = paramResult["key"];
+  clientsMap.emplace(key, cinatra::client_factory::instance().new_client());
+  return 0;
+}
+int MqttClient::write(const std::string& url, const std::string& param) {
+  std::string key;
+  std::map<std::string, std::string> paramResult = absl::StrSplit(param, absl::ByAnyChar(";="));
+  if (paramResult.find("key") == paramResult.end()) return -1;
+  key = paramResult["key"];
+  if (clientsMap.find(key) == clientsMap.end()) return -1;
 
+  std::string uri = "http://" + m_option->sIp + ":" + std::to_string(m_option->port) + key;
+
+  // need to  add header md5 .... content type ....
+  auto md5Str = MD5(param).toStr();
+  clientsMap[key]->add_header("Content-Type", "application/x-tar");
+  clientsMap[key]->add_header("Content-MD5", md5Str);
+  clientsMap[key]->add_header("Guid", m_option->sGuid);
+
+  clientsMap[key]->add_header("ResourceID", key);
+
+  auto resp = clientsMap[key]->post(uri, param, 30);
+  if (resp.status != 200) {
+    Error("http can not reach server!");
+    return -1;
+  }
+  Info("file send successfully!");
+}
+int MqttClient::close(const std::string& param) {
+  std::string key;
+  std::map<std::string, std::string> paramResult = absl::StrSplit(param, absl::ByAnyChar(";="));
+  if (paramResult.find("key") == paramResult.end()) return -1;
+  key = paramResult["key"];
+  if (clientsMap.find(key) != clientsMap.end()) {
+    clientsMap.erase(key);
+  }
+  return 0;
+}
 }  // namespace xboard
 }  // namespace xbrother
