@@ -17,6 +17,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "agent_plugin_so.cc"
 "collect_app.cc"
 "south_datatransit_impl.cpp"
+"testClass.cpp"
 )
 
 # target_link_directories(${TARGET_NAME} PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../../../dist/platform")
