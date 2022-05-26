@@ -37,6 +37,8 @@ target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}/../util"
 )
 
+target_link_directories(${TARGET_NAME} PRIVATE
+"${CMAKE_CURRENT_LIST_DIR}/../../build/_deps/mosquitto-build/lib")
 
 target_link_libraries(${TARGET_NAME} PRIVATE
     platform_pkg
