@@ -1,0 +1,2 @@
+/usr/bin/ar qc libcheck.a  CMakeFiles/check.dir/check.cc.o
+/usr/bin/ranlib libcheck.a

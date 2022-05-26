@@ -1,0 +1,209 @@
+{
+	"artifacts" : 
+	[
+		{
+			"path" : "_deps/snmp++-build/snmpSet"
+		}
+	],
+	"backtrace" : 1,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_executable",
+			"target_link_libraries",
+			"add_compile_options",
+			"include_directories"
+		],
+		"files" : 
+		[
+			"third_party/snmp++-3.4.8/CMakeLists.txt",
+			"drivers/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 500,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 501,
+				"parent" : 0
+			},
+			{
+				"file" : 1
+			},
+			{
+				"command" : 2,
+				"file" : 1,
+				"line" : 4,
+				"parent" : 3
+			},
+			{
+				"command" : 2,
+				"file" : 0,
+				"line" : 378,
+				"parent" : 0
+			},
+			{
+				"command" : 3,
+				"file" : 0,
+				"line" : 381,
+				"parent" : 0
+			},
+			{
+				"command" : 3,
+				"file" : 0,
+				"line" : 382,
+				"parent" : 0
+			},
+			{
+				"command" : 3,
+				"file" : 0,
+				"line" : 383,
+				"parent" : 0
+			},
+			{
+				"command" : 3,
+				"file" : 0,
+				"line" : 384,
+				"parent" : 0
+			},
+			{
+				"command" : 3,
+				"file" : 0,
+				"line" : 385,
+				"parent" : 0
+			},
+			{
+				"command" : 3,
+				"file" : 0,
+				"line" : 386,
+				"parent" : 0
+			}
+		]
+	},
+	"compileGroups" : 
+	[
+		{
+			"compileCommandFragments" : 
+			[
+				{
+					"fragment" : " -DHAVE_CONFIG_H  -s -O3 -Wall -fvisibility=default  "
+				},
+				{
+					"backtrace" : 4,
+					"fragment" : "-fPIC"
+				},
+				{
+					"backtrace" : 5,
+					"fragment" : "-Wall"
+				},
+				{
+					"fragment" : "-std=gnu++14"
+				}
+			],
+			"includes" : 
+			[
+				{
+					"backtrace" : 6,
+					"path" : "/home/xbrother/code/xboard.v2/build"
+				},
+				{
+					"backtrace" : 7,
+					"path" : "/home/xbrother/code/xboard.v2/third_party/snmp++-3.4.8/."
+				},
+				{
+					"backtrace" : 8,
+					"path" : "/home/xbrother/code/xboard.v2/third_party/snmp++-3.4.8/include"
+				},
+				{
+					"backtrace" : 9,
+					"path" : "/home/xbrother/code/xboard.v2/third_party/snmp++-3.4.8/include/snmp_pp"
+				},
+				{
+					"backtrace" : 10,
+					"path" : "/home/xbrother/code/xboard.v2/third_party/snmp++-3.4.8/include/system"
+				},
+				{
+					"backtrace" : 11,
+					"path" : "/home/xbrother/code/xboard.v2/third_party/snmp++-3.4.8/snmp_pp"
+				}
+			],
+			"language" : "CXX",
+			"sourceIndexes" : 
+			[
+				0
+			]
+		}
+	],
+	"dependencies" : 
+	[
+		{
+			"backtrace" : 2,
+			"id" : "snmp++::@f074f72e59016c9fdf36"
+		}
+	],
+	"id" : "snmpSet::@f074f72e59016c9fdf36",
+	"link" : 
+	{
+		"commandFragments" : 
+		[
+			{
+				"fragment" : "-DHAVE_CONFIG_H  -s -O3 -Wall",
+				"role" : "flags"
+			},
+			{
+				"fragment" : "",
+				"role" : "flags"
+			},
+			{
+				"fragment" : "-Wl,-rpath,/home/xbrother/code/xboard.v2/build/_deps/snmp++-build",
+				"role" : "libraries"
+			},
+			{
+				"fragment" : "libsnmp++.so.34.0.8",
+				"role" : "libraries"
+			},
+			{
+				"fragment" : "-lpthread",
+				"role" : "libraries"
+			}
+		],
+		"language" : "CXX"
+	},
+	"name" : "snmpSet",
+	"nameOnDisk" : "snmpSet",
+	"paths" : 
+	{
+		"build" : "_deps/snmp++-build",
+		"source" : "third_party/snmp++-3.4.8"
+	},
+	"sourceGroups" : 
+	[
+		{
+			"name" : "Source Files",
+			"sourceIndexes" : 
+			[
+				0
+			]
+		}
+	],
+	"sources" : 
+	[
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "third_party/snmp++-3.4.8/consoleExamples/snmpSet.cpp",
+			"sourceGroupIndex" : 0
+		}
+	],
+	"type" : "EXECUTABLE"
+}

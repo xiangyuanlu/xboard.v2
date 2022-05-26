@@ -1,0 +1,1 @@
+/usr/bin/x86_64-linux-gnu-g++-9   -s -O3 -Wall   CMakeFiles/testlecs.dir/test_lecs.cpp.o  -o testlecs  -ldl -lpthread 

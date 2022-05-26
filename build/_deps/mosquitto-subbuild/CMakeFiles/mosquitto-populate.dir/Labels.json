@@ -1,0 +1,46 @@
+{
+	"sources" : 
+	[
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/mosquitto-subbuild/CMakeFiles/mosquitto-populate"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/mosquitto-subbuild/CMakeFiles/mosquitto-populate.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/mosquitto-subbuild/CMakeFiles/mosquitto-populate-complete.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/mosquitto-subbuild/mosquitto-populate-prefix/src/mosquitto-populate-stamp/mosquitto-populate-install.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/mosquitto-subbuild/mosquitto-populate-prefix/src/mosquitto-populate-stamp/mosquitto-populate-mkdir.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/mosquitto-subbuild/mosquitto-populate-prefix/src/mosquitto-populate-stamp/mosquitto-populate-download.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/mosquitto-subbuild/mosquitto-populate-prefix/src/mosquitto-populate-stamp/mosquitto-populate-update.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/mosquitto-subbuild/mosquitto-populate-prefix/src/mosquitto-populate-stamp/mosquitto-populate-patch.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/mosquitto-subbuild/mosquitto-populate-prefix/src/mosquitto-populate-stamp/mosquitto-populate-configure.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/mosquitto-subbuild/mosquitto-populate-prefix/src/mosquitto-populate-stamp/mosquitto-populate-build.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/mosquitto-subbuild/mosquitto-populate-prefix/src/mosquitto-populate-stamp/mosquitto-populate-test.rule"
+		}
+	],
+	"target" : 
+	{
+		"labels" : 
+		[
+			"mosquitto-populate"
+		],
+		"name" : "mosquitto-populate"
+	}
+}

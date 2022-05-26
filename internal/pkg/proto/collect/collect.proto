@@ -5,7 +5,7 @@ option optimize_for = SPEED;
 package internal.pkg.proto.collect;
 
 import "google/protobuf/empty.proto";
-import "internal/pkg/proto/common/common.proto";
+import "proto/common/common.proto";
 
 service Collect {
 	rpc GetTest(internal.pkg.proto.common.ResourceID) returns (TestResp){}

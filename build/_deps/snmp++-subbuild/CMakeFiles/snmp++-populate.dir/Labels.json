@@ -1,0 +1,46 @@
+{
+	"sources" : 
+	[
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/snmp++-subbuild/CMakeFiles/snmp++-populate"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/snmp++-subbuild/CMakeFiles/snmp++-populate.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/snmp++-subbuild/CMakeFiles/snmp++-populate-complete.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/snmp++-subbuild/snmp++-populate-prefix/src/snmp++-populate-stamp/snmp++-populate-install.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/snmp++-subbuild/snmp++-populate-prefix/src/snmp++-populate-stamp/snmp++-populate-mkdir.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/snmp++-subbuild/snmp++-populate-prefix/src/snmp++-populate-stamp/snmp++-populate-download.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/snmp++-subbuild/snmp++-populate-prefix/src/snmp++-populate-stamp/snmp++-populate-update.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/snmp++-subbuild/snmp++-populate-prefix/src/snmp++-populate-stamp/snmp++-populate-patch.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/snmp++-subbuild/snmp++-populate-prefix/src/snmp++-populate-stamp/snmp++-populate-configure.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/snmp++-subbuild/snmp++-populate-prefix/src/snmp++-populate-stamp/snmp++-populate-build.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/snmp++-subbuild/snmp++-populate-prefix/src/snmp++-populate-stamp/snmp++-populate-test.rule"
+		}
+	],
+	"target" : 
+	{
+		"labels" : 
+		[
+			"snmp++-populate"
+		],
+		"name" : "snmp++-populate"
+	}
+}

@@ -1,0 +1,40 @@
+file(REMOVE_RECURSE
+  "CMakeFiles/snmp++_static.dir/src/IPv6Utility.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/address.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/asn1.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/auth_priv.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/counter.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/ctr64.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/eventlist.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/eventlistholder.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/gauge.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/idea.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/integer.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/log.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/md5c.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/mp_v3.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/msec.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/msgqueue.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/notifyqueue.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/octet.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/oid.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/pdu.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/reentrant.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/sha.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/snmpmsg.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/target.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/timetick.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/userdefined.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/usertimeout.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/usm_v3.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/uxsnmp.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/v3.cpp.o"
+  "CMakeFiles/snmp++_static.dir/src/vb.cpp.o"
+  "libsnmp++_static.a"
+  "libsnmp++_static.pdb"
+)
+
+# Per-language clean rules from dependency scanning.
+foreach(lang CXX)
+  include(CMakeFiles/snmp++_static.dir/cmake_clean_${lang}.cmake OPTIONAL)
+endforeach()

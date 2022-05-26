@@ -1,0 +1,165 @@
+{
+	"artifacts" : 
+	[
+		{
+			"path" : "_deps/mosquitto-build/plugins/message-timestamp/mosquitto_message_timestamp.so"
+		}
+	],
+	"backtrace" : 1,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library",
+			"add_compile_options",
+			"add_definitions",
+			"include_directories"
+		],
+		"files" : 
+		[
+			"third_party/mosquitto-2.0.14/plugins/message-timestamp/CMakeLists.txt",
+			"north/CMakeLists.txt",
+			"third_party/mosquitto-2.0.14/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 4,
+				"parent" : 0
+			},
+			{
+				"file" : 1
+			},
+			{
+				"command" : 1,
+				"file" : 1,
+				"line" : 5,
+				"parent" : 2
+			},
+			{
+				"file" : 2
+			},
+			{
+				"command" : 2,
+				"file" : 2,
+				"line" : 15,
+				"parent" : 4
+			},
+			{
+				"command" : 2,
+				"file" : 1,
+				"line" : 11,
+				"parent" : 2
+			},
+			{
+				"command" : 2,
+				"file" : 2,
+				"line" : 68,
+				"parent" : 4
+			},
+			{
+				"command" : 3,
+				"file" : 0,
+				"line" : 1,
+				"parent" : 0
+			}
+		]
+	},
+	"compileGroups" : 
+	[
+		{
+			"compileCommandFragments" : 
+			[
+				{
+					"fragment" : "-O3 -DNDEBUG -fPIC  "
+				},
+				{
+					"backtrace" : 3,
+					"fragment" : "-fPIC"
+				}
+			],
+			"defines" : 
+			[
+				{
+					"backtrace" : 5,
+					"define" : "CMAKE"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "PUSHDIRECT"
+				},
+				{
+					"backtrace" : 5,
+					"define" : "VERSION=\"2.0.14\""
+				},
+				{
+					"backtrace" : 7,
+					"define" : "WITH_THREADING"
+				},
+				{
+					"define" : "mosquitto_message_timestamp_EXPORTS"
+				}
+			],
+			"includes" : 
+			[
+				{
+					"backtrace" : 8,
+					"path" : "/home/xbrother/code/xboard.v2/third_party/mosquitto-2.0.14"
+				},
+				{
+					"backtrace" : 8,
+					"path" : "/home/xbrother/code/xboard.v2/third_party/mosquitto-2.0.14/include"
+				}
+			],
+			"language" : "C",
+			"sourceIndexes" : 
+			[
+				0
+			]
+		}
+	],
+	"id" : "mosquitto_message_timestamp::@096499a07f33baa78e3a",
+	"link" : 
+	{
+		"commandFragments" : 
+		[
+			{
+				"fragment" : "",
+				"role" : "flags"
+			}
+		],
+		"language" : "C"
+	},
+	"name" : "mosquitto_message_timestamp",
+	"nameOnDisk" : "mosquitto_message_timestamp.so",
+	"paths" : 
+	{
+		"build" : "_deps/mosquitto-build/plugins/message-timestamp",
+		"source" : "third_party/mosquitto-2.0.14/plugins/message-timestamp"
+	},
+	"sourceGroups" : 
+	[
+		{
+			"name" : "Source Files",
+			"sourceIndexes" : 
+			[
+				0
+			]
+		}
+	],
+	"sources" : 
+	[
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "third_party/mosquitto-2.0.14/plugins/message-timestamp/mosquitto_message_timestamp.c",
+			"sourceGroupIndex" : 0
+		}
+	],
+	"type" : "MODULE_LIBRARY"
+}

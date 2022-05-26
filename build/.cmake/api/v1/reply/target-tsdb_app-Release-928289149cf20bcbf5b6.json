@@ -1,0 +1,347 @@
+{
+	"artifacts" : 
+	[
+		{
+			"path" : "/home/xbrother/code/xboard.v2/dist/libs/libtsdb_app.so"
+		}
+	],
+	"backtrace" : 1,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library",
+			"target_link_libraries",
+			"add_compile_options",
+			"target_compile_definitions",
+			"add_definitions",
+			"target_include_directories",
+			"target_sources"
+		],
+		"files" : 
+		[
+			"internal/app/tsdb/CMakeLists.txt",
+			"internal/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 10,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 30,
+				"parent" : 0
+			},
+			{
+				"file" : 1
+			},
+			{
+				"command" : 2,
+				"file" : 1,
+				"line" : 7,
+				"parent" : 3
+			},
+			{
+				"command" : 3,
+				"file" : 0,
+				"line" : 16,
+				"parent" : 0
+			},
+			{
+				"command" : 4,
+				"file" : 1,
+				"line" : 10,
+				"parent" : 3
+			},
+			{
+				"command" : 5,
+				"file" : 0,
+				"line" : 19,
+				"parent" : 0
+			},
+			{
+				"command" : 6,
+				"file" : 0,
+				"line" : 22,
+				"parent" : 0
+			}
+		]
+	},
+	"compileGroups" : 
+	[
+		{
+			"compileCommandFragments" : 
+			[
+				{
+					"fragment" : " -s -O3 -Wall -fPIC  "
+				},
+				{
+					"backtrace" : 4,
+					"fragment" : "-fPIC"
+				},
+				{
+					"fragment" : "-std=gnu++17"
+				}
+			],
+			"defines" : 
+			[
+				{
+					"backtrace" : 2,
+					"define" : "CAKE_INCLUDE_ERROR_CODE"
+				},
+				{
+					"backtrace" : 2,
+					"define" : "CAKE_INCLUDE_UTILS"
+				},
+				{
+					"backtrace" : 5,
+					"define" : "CMAKE_INCLUDE_TSDB"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "PUSHDIRECT"
+				},
+				{
+					"backtrace" : 2,
+					"define" : "SPDLOG_COMPILED_LIB"
+				},
+				{
+					"define" : "tsdb_app_EXPORTS"
+				}
+			],
+			"includes" : 
+			[
+				{
+					"backtrace" : 7,
+					"path" : "/home/xbrother/code/xboard.v2/internal/app/tsdb/../../.."
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/xbrother/code/xboard.v2/third_party/sqlite_single/."
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/xbrother/code/xboard.v2/third_party/leveldb/include"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/xbrother/code/xboard.v2/internal/appmgr"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/xbrother/code/xboard.v2/internal/appmgr/../.."
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/xbrother/code/xboard.v2/pkg/error"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/xbrother/code/xboard.v2/pkg/util"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/xbrother/code/xboard.v2/pkg/util/../.."
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/xbrother/code/xboard.v2/third_party/spdlog/include"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/xbrother/code/xboard.v2/build/_deps/openssl-build/include"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/xbrother/code/xboard.v2/internal/pkg"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/xbrother/code/xboard.v2/internal/pkg/../.."
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/xbrother/code/xboard.v2/internal/pkg/../../third_party/grpc/third_party/protobuf/src"
+				}
+			],
+			"language" : "CXX",
+			"sourceIndexes" : 
+			[
+				0,
+				1,
+				2,
+				3,
+				4
+			]
+		}
+	],
+	"dependencies" : 
+	[
+		{
+			"backtrace" : 2,
+			"id" : "platform_pkg::@633fd28986095a98da4c"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "appmgr::@bc43cbd63e5812ca862f"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "xerror::@408c92a01b2be6d6d012"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "utils::@873ed9069e0181e0bad5"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "spdlog::@eb35cfce7893ccfeff1e"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "crypto::@62be93b49790bce66649"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "ssl::@71f37053274ff3127e5f"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "sqlite3::@910835d65fa0014a1409"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "leveldb::@4f9f561829d215d48153"
+		}
+	],
+	"id" : "tsdb_app::@7d144fe859919d14a572",
+	"link" : 
+	{
+		"commandFragments" : 
+		[
+			{
+				"fragment" : "",
+				"role" : "flags"
+			},
+			{
+				"fragment" : "-Wl,-rpath,/home/xbrother/code/xboard.v2/dist/libs",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "../../../_deps/sqlite3-build/libsqlite3.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "../../../_deps/leveldb-build/libleveldb.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "../../../../dist/libs/libappmgr.so",
+				"role" : "libraries"
+			},
+			{
+				"fragment" : "../../../_deps/xlib-build/error/libxerror.a",
+				"role" : "libraries"
+			},
+			{
+				"fragment" : "../../../_deps/xlib-build/util/libutils.a",
+				"role" : "libraries"
+			},
+			{
+				"fragment" : "../../../_deps/spdlog-build/libspdlog.a",
+				"role" : "libraries"
+			},
+			{
+				"fragment" : "../../../_deps/openssl-build/ssl/libssl.a",
+				"role" : "libraries"
+			},
+			{
+				"fragment" : "../../../_deps/openssl-build/crypto/libcrypto.a",
+				"role" : "libraries"
+			},
+			{
+				"fragment" : "-ldl",
+				"role" : "libraries"
+			},
+			{
+				"fragment" : "../../../../dist/libs/libplatform_pkg.so",
+				"role" : "libraries"
+			},
+			{
+				"fragment" : "-lpthread",
+				"role" : "libraries"
+			},
+			{
+				"fragment" : "-Wl,-rpath-link,/home/xbrother/code/xboard.v2/dist/libs",
+				"role" : "libraries"
+			}
+		],
+		"language" : "CXX"
+	},
+	"name" : "tsdb_app",
+	"nameOnDisk" : "libtsdb_app.so",
+	"paths" : 
+	{
+		"build" : "internal/app/tsdb",
+		"source" : "internal/app/tsdb"
+	},
+	"sourceGroups" : 
+	[
+		{
+			"name" : "Source Files",
+			"sourceIndexes" : 
+			[
+				0,
+				1,
+				2,
+				3,
+				4
+			]
+		}
+	],
+	"sources" : 
+	[
+		{
+			"backtrace" : 8,
+			"compileGroupIndex" : 0,
+			"path" : "internal/app/tsdb/tsdb_app.cc",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 8,
+			"compileGroupIndex" : 0,
+			"path" : "internal/app/tsdb/tsdb_conf_db_helper.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 8,
+			"compileGroupIndex" : 0,
+			"path" : "internal/app/tsdb/tsdb_conf_db_sqlite.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 8,
+			"compileGroupIndex" : 0,
+			"path" : "internal/app/tsdb/tsdb_engine_helper.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 8,
+			"compileGroupIndex" : 0,
+			"path" : "internal/app/tsdb/tsdb_engine_leveldb.cpp",
+			"sourceGroupIndex" : 0
+		}
+	],
+	"type" : "SHARED_LIBRARY"
+}

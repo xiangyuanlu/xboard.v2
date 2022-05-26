@@ -1,0 +1,32 @@
+#IncludeRegexLine: ^[ 	]*[#%][ 	]*(include|import)[ 	]*[<"]([^">]+)([">])
+
+#IncludeRegexScan: ^.*$
+
+#IncludeRegexComplain: ^$
+
+#IncludeRegexTransform: 
+
+../third_party/mosquitto-2.0.14/include/mosquitto.h
+stdbool.h
+-
+stddef.h
+-
+stdint.h
+-
+
+../third_party/mosquitto-2.0.14/lib/cpp/mosquittopp.h
+cstdlib
+-
+mosquitto.h
+-
+time.h
+-
+
+/home/xbrother/code/xboard.v2/third_party/mosquitto-2.0.14/lib/cpp/mosquittopp.cpp
+cstdlib
+-
+mosquitto.h
+-
+mosquittopp.h
+-
+

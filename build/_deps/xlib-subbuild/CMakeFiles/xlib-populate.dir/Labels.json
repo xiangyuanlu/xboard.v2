@@ -1,0 +1,46 @@
+{
+	"sources" : 
+	[
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/xlib-subbuild/CMakeFiles/xlib-populate"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/xlib-subbuild/CMakeFiles/xlib-populate.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/xlib-subbuild/CMakeFiles/xlib-populate-complete.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/xlib-subbuild/xlib-populate-prefix/src/xlib-populate-stamp/xlib-populate-install.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/xlib-subbuild/xlib-populate-prefix/src/xlib-populate-stamp/xlib-populate-mkdir.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/xlib-subbuild/xlib-populate-prefix/src/xlib-populate-stamp/xlib-populate-download.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/xlib-subbuild/xlib-populate-prefix/src/xlib-populate-stamp/xlib-populate-update.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/xlib-subbuild/xlib-populate-prefix/src/xlib-populate-stamp/xlib-populate-patch.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/xlib-subbuild/xlib-populate-prefix/src/xlib-populate-stamp/xlib-populate-configure.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/xlib-subbuild/xlib-populate-prefix/src/xlib-populate-stamp/xlib-populate-build.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/xlib-subbuild/xlib-populate-prefix/src/xlib-populate-stamp/xlib-populate-test.rule"
+		}
+	],
+	"target" : 
+	{
+		"labels" : 
+		[
+			"xlib-populate"
+		],
+		"name" : "xlib-populate"
+	}
+}

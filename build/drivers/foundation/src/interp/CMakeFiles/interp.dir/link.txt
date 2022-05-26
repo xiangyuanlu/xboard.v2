@@ -1,0 +1,2 @@
+/usr/bin/ar qc libinterp.a  CMakeFiles/interp.dir/runtime_lua.cpp.o
+/usr/bin/ranlib libinterp.a

@@ -1,0 +1,1 @@
+/usr/bin/x86_64-linux-gnu-gcc-9  -std=c99 -pedantic -pthread -fstrict-aliasing -Wall -W -Wno-unused-parameter -Wno-unused-function -Wstrict-prototypes -Wwrite-strings -O3 -DNDEBUG  -rdynamic CMakeFiles/asyncsub.dir/asyncsub.c.o  -o asyncsub  -Wl,-rpath,/home/xbrother/code/xboard.v2/build/_deps/nats-build/src ../../src/libnats.so.2.4.0 -lrt 

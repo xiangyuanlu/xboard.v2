@@ -1,0 +1,3 @@
+/home/xbrother/code/xboard.v2/build/_deps/cinatra-subbuild/CMakeFiles/rebuild_cache.dir
+/home/xbrother/code/xboard.v2/build/_deps/cinatra-subbuild/CMakeFiles/edit_cache.dir
+/home/xbrother/code/xboard.v2/build/_deps/cinatra-subbuild/CMakeFiles/cinatra-populate.dir

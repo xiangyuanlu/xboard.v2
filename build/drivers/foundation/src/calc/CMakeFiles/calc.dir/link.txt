@@ -1,0 +1,2 @@
+/usr/bin/ar qc libcalc.a  CMakeFiles/calc.dir/calc_engine.cpp.o CMakeFiles/calc.dir/expr/xpr_engine.cpp.o CMakeFiles/calc.dir/lua/lua_engine.cpp.o
+/usr/bin/ranlib libcalc.a

@@ -1,0 +1,46 @@
+{
+	"sources" : 
+	[
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/cinatra-subbuild/CMakeFiles/cinatra-populate"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/cinatra-subbuild/CMakeFiles/cinatra-populate.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/cinatra-subbuild/CMakeFiles/cinatra-populate-complete.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/cinatra-subbuild/cinatra-populate-prefix/src/cinatra-populate-stamp/cinatra-populate-install.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/cinatra-subbuild/cinatra-populate-prefix/src/cinatra-populate-stamp/cinatra-populate-mkdir.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/cinatra-subbuild/cinatra-populate-prefix/src/cinatra-populate-stamp/cinatra-populate-download.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/cinatra-subbuild/cinatra-populate-prefix/src/cinatra-populate-stamp/cinatra-populate-update.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/cinatra-subbuild/cinatra-populate-prefix/src/cinatra-populate-stamp/cinatra-populate-patch.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/cinatra-subbuild/cinatra-populate-prefix/src/cinatra-populate-stamp/cinatra-populate-configure.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/cinatra-subbuild/cinatra-populate-prefix/src/cinatra-populate-stamp/cinatra-populate-build.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/cinatra-subbuild/cinatra-populate-prefix/src/cinatra-populate-stamp/cinatra-populate-test.rule"
+		}
+	],
+	"target" : 
+	{
+		"labels" : 
+		[
+			"cinatra-populate"
+		],
+		"name" : "cinatra-populate"
+	}
+}

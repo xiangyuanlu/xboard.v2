@@ -1,0 +1,20 @@
+#IncludeRegexLine: ^[ 	]*[#%][ 	]*(include|import)[ 	]*[<"]([^">]+)([">])
+
+#IncludeRegexScan: ^.*$
+
+#IncludeRegexComplain: ^$
+
+#IncludeRegexTransform: 
+
+/home/xbrother/code/xboard.v2/pkg/error/error_code.cpp
+unordered_map
+-
+error_code.h
+/home/xbrother/code/xboard.v2/pkg/error/error_code.h
+pkg/error/error_code.h
+/home/xbrother/code/xboard.v2/pkg/error/pkg/error/error_code.h
+
+/home/xbrother/code/xboard.v2/pkg/error/error_code.h
+string
+-
+

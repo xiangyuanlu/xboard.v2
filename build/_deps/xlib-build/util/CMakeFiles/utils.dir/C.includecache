@@ -1,0 +1,26 @@
+#IncludeRegexLine: ^[ 	]*[#%][ 	]*(include|import)[ 	]*[<"]([^">]+)([">])
+
+#IncludeRegexScan: ^.*$
+
+#IncludeRegexComplain: ^$
+
+#IncludeRegexTransform: 
+
+/home/xbrother/code/xboard.v2/pkg/util/archive/tar/microtar.c
+stdio.h
+-
+stdlib.h
+-
+stddef.h
+-
+string.h
+-
+microtar.h
+/home/xbrother/code/xboard.v2/pkg/util/archive/tar/microtar.h
+
+/home/xbrother/code/xboard.v2/pkg/util/archive/tar/microtar.h
+stdio.h
+-
+stdlib.h
+-
+

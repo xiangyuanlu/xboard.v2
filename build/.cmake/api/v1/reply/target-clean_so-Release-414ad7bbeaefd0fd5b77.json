@@ -1,0 +1,78 @@
+{
+	"backtrace" : 1,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_custom_target"
+		],
+		"files" : 
+		[
+			"internal/pkg/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 74,
+				"parent" : 0
+			}
+		]
+	},
+	"dependencies" : 
+	[
+		{
+			"id" : "platform_pkg::@633fd28986095a98da4c"
+		},
+		{
+			"id" : "protoc::@ae0d5a95a4776c73bb4e"
+		},
+		{
+			"id" : "libprotoc::@ae0d5a95a4776c73bb4e"
+		}
+	],
+	"id" : "clean_so::@633fd28986095a98da4c",
+	"name" : "clean_so",
+	"paths" : 
+	{
+		"build" : "internal/pkg",
+		"source" : "internal/pkg"
+	},
+	"sourceGroups" : 
+	[
+		{
+			"name" : "",
+			"sourceIndexes" : 
+			[
+				0
+			]
+		},
+		{
+			"name" : "CMake Rules",
+			"sourceIndexes" : 
+			[
+				1
+			]
+		}
+	],
+	"sources" : 
+	[
+		{
+			"backtrace" : 1,
+			"isGenerated" : true,
+			"path" : "build/internal/pkg/CMakeFiles/clean_so",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 0,
+			"isGenerated" : true,
+			"path" : "build/internal/pkg/CMakeFiles/clean_so.rule",
+			"sourceGroupIndex" : 1
+		}
+	],
+	"type" : "UTILITY"
+}
