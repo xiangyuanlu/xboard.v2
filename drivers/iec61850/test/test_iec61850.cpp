@@ -2,6 +2,7 @@
 
 #include <cerrno>
 #include <cstring>
+#include <fstream>
 #include <functional>
 #include <iostream>
 #include <memory>
@@ -11,16 +12,11 @@
 
 class iec61850BlobPusher : public IBlobPusher {
   public:
-  FILE *fp;
+  std::fstream *out;
   int Open(BlobInfo &info) override {
     std::cout << "open file " << std::endl;
-    std::string filename = std::string("/home/xbrother/COMTRADE/") + info.Key;
-    std::cout << filename.c_str() << std::endl;
-    fp = fopen(filename.c_str(), "wb");
-    if (fp == NULL) {
-      std::cout << "fail to open file " << std::endl;
-      return -1;
-    }
+    out = new std::fstream("/home/xbrother/COMTRADE/test.tar", std::ios::out);
+    std::cout << "open file ok" << std::endl;
     return 1;
   }
   int Write(void *buf, int len) override {
@@ -28,13 +24,14 @@ class iec61850BlobPusher : public IBlobPusher {
     if (len < 0) {
       return -1;
     }
-    if (fwrite(buf, len, 1, fp) != 1) {
-      std::cout << "failed to write file" << std::endl;
-      return -2;
-    }
+    out->write((const char *)buf, len);
     return 1;
   }
-  int Close() override { return fclose(fp); }
+  int Close() override {
+    out->close();
+    delete out;
+    return 0;
+  }
 };
 
 class SouthPlatform : public ISouthPlatform {

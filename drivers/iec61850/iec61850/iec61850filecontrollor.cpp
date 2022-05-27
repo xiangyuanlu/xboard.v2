@@ -4,6 +4,8 @@
 
 #include "iec61850filecontrollor.h"
 
+#include <cstring>
+
 #include "iec61850model.h"
 
 iec61850filecontrollor::iec61850filecontrollor(iec61850model* model) {
@@ -17,14 +19,47 @@ iec61850filecontrollor::~iec61850filecontrollor() {
   }
 }
 
-static bool downloadHandler(void* parameter, uint8_t* buffer, uint32_t bytesRead) {
-  IEC61850Agent* agent = (IEC61850Agent*)parameter;
+struct dlparam {
+  IEC61850Agent* agent;
+  std::string path;
+};
 
+static bool downloadHandler(void* parameter, uint8_t* buffer, uint32_t bytesRead) {
+  auto param = (dlparam*)parameter;
+
+  std::string& filename = param->path;
+  auto rallfilename = filename.substr(filename.find_last_of("/") + 1, filename.size());
+  std::cout << rallfilename << std::endl;
+
+  auto agent = param->agent;
   printf("received %i bytes\n", bytesRead);
 
+  PosixTarHeader header;
+  lindenb::io::init(&header);
+  lindenb::io::filename(&header, rallfilename.c_str());
+  header.typeflag[0] = 0;
+  lindenb::io::size((void*)&header, bytesRead);
+  lindenb::io::checksum((void*)&header);
+  agent->iblobpusher->Write(&header, sizeof(PosixTarHeader));
   if (bytesRead > 0) {
-    return agent->iblobpusher->Write(buffer, bytesRead);
+    agent->iblobpusher->Write(buffer, bytesRead);
   }
+
+  // add \0 to align
+  if ((bytesRead % sizeof(PosixTarHeader)) != 0) {
+    auto difference = sizeof(PosixTarHeader) - (bytesRead % sizeof(PosixTarHeader));
+    void* buffer = malloc(sizeof(char) * difference);
+    memset(buffer, '\0', difference);
+    agent->iblobpusher->Write(buffer, difference);
+    free(buffer);
+  }
+
+  // char c = '\0';
+  // while ((bytesRead % sizeof(PosixTarHeader)) != 0) {
+  //   agent->iblobpusher->Write(&c, sizeof(char));
+  //   ++bytesRead;
+  // }
+  return true;
 }
 
 void iec61850filecontrollor::trap() {
@@ -79,12 +114,39 @@ void iec61850filecontrollor::trap() {
         }
         auto abstract_agent = this->model->board->agent_.lock();
         auto iec61850_agent = std::dynamic_pointer_cast<IEC61850Agent>(abstract_agent);
-        BlobInfo info;
-        info.Key = this->model->board->board_info_->resource_id + "_" + rallfilename;
-        info.Mime = "Mime0";
-        iec61850_agent->iblobpusher->Open(info);
-        IedConnection_getFile(this->model->conn.GetRunningConn(), &error, filename.c_str(), downloadHandler, iec61850_agent.get());
-        iec61850_agent->iblobpusher->Close();
+
+        std::string suffix = rallfilename.substr(rallfilename.find_last_of(".") + 1, rallfilename.size());
+        std::string filename_without_suffix = rallfilename.substr(0, rallfilename.size() - suffix.size());
+
+        std::string key = this->model->board->board_info_->resource_id + "_" + filename_without_suffix;
+        auto& comtrade = this->comtradePool[key];
+        comtrade.key_path[suffix] = filename;
+        comtrade.count++;
+
+        if (comtrade.count >= 4) {
+          BlobInfo info;
+          info.Key = key;
+          info.Mime = "application/x-tar";
+
+          {
+            std::lock_guard<std::mutex> mu(iec61850_agent->mu_blobpusher);
+            iec61850_agent->iblobpusher->Open(info);
+            struct dlparam param;
+            for (auto& iter : comtrade.key_path) {
+              param.agent = iec61850_agent.get();
+              param.path = iter.second;
+              IedConnection_getFile(this->model->conn.GetRunningConn(), &error, param.path.c_str(), downloadHandler, &param);
+            }
+
+            PosixTarHeader header;
+            std::memset((void*)&header, 0, sizeof(PosixTarHeader));
+            iec61850_agent->iblobpusher->Write(&header, sizeof(PosixTarHeader));
+            iec61850_agent->iblobpusher->Write(&header, sizeof(PosixTarHeader));
+            iec61850_agent->iblobpusher->Close();
+          }
+
+          comtradePool.erase(key);
+        }
       }
 
       directoryEntry = LinkedList_getNext(directoryEntry);

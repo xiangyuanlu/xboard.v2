@@ -28,6 +28,7 @@ target_sources(${TARGET_NAME} PRIVATE
         "iec61850/iec61850reportpool.cpp"
         "iec61850/iec61850filecontrollor.cpp"
         "iec61850/iec61850controllor.cpp"
+        "iec61850/tarball.cpp"
        )
 
 add_subdirectory(test)

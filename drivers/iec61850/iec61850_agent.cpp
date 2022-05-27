@@ -98,7 +98,10 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
         value = MmsValue_getElement(value, std::atoi(iter->c_str()));
       }
 
-      if (spotinfo->valueType == "float") {
+      if (value == NULL) {
+        MmsValue_printToBuffer(value, valBuffer, 500);
+        val_str = std::string(valBuffer);
+      } else if (spotinfo->valueType == "float") {
         val_str = std::string(std::to_string(MmsValue_toFloat(value)));
       } else if (spotinfo->valueType == "bool") {
         val_str = std::string(std::to_string(MmsValue_getBoolean(value)));

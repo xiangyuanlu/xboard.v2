@@ -1,6 +1,6 @@
 
 set(iec61850_client_example1_SRCS
-        Report.cpp Report.h main.cpp Model.cpp Model.h Dataset.cpp Dataset.h Connection.cpp Connection.h ReportPool.cpp ReportPool.h Board.cpp Board.h  examples.cpp)
+        Report.cpp Report.h main.cpp Model.cpp Model.h Dataset.cpp Dataset.h Connection.cpp Connection.h ReportPool.cpp ReportPool.h Board.cpp Board.h tarball.cpp tarball.h)
 
 IF(MSVC)
     set_source_files_properties(${iec61850_client_example1_SRCS}
