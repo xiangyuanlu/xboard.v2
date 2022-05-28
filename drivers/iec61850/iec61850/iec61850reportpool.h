@@ -5,34 +5,33 @@
 #ifndef LIBIEC61850_IEC61850REPORTPOOL_H
 #define LIBIEC61850_IEC61850REPORTPOOL_H
 
-#include <string>
 #include <memory>
-#include "iec61850report.h"
-#include <unordered_map>
+#include <string>
 #include <thread>
-class iec61850model; //先导入
+#include <unordered_map>
+
+#include "iec61850report.h"
+class iec61850model;  //先导入
 
 class iec61850reportpool {
-public:
-    std::unordered_map<std::string, ReportController> Pool;
-    std::string instance;
-    iec61850model* model;
+  public:
+  std::unordered_map<std::string, ReportController> Pool;
+  std::string instance;
+  iec61850model* model;
 
-    std::thread ReportProtector;
+  std::thread ReportProtector;
 
-    iec61850reportpool(iec61850model* model);
-    ~iec61850reportpool();
+  iec61850reportpool(iec61850model* model);
+  ~iec61850reportpool();
 
-    IedClientError AddReportFromRef(std::string& ref);
-    IedClientError EnableAll();
-    IedClientError GIALL();
-    IedClientError InstallAll(ReportCallbackFunction Func, void* parameter);
+  IedClientError AddReportFromRef(std::string& ref);
+  IedClientError EnableAll();
+  IedClientError GIALL();
+  IedClientError InstallAll(ReportCallbackFunction Func, void* parameter);
+  void startTrap();
 
-    // 监听model->conn的状态量，及时使能B网
-    void Protect();
+  // 监听model->conn的状态量，及时使能B网
+  void Protect();
 };
 
-
-
-
-#endif //LIBIEC61850_IEC61850REPORTPOOL_H
+#endif  // LIBIEC61850_IEC61850REPORTPOOL_H

@@ -216,6 +216,10 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
     report.Enable();
   }
 
+  model->reportpool.startTrap();
+  model->filecontrollor.startTrap();
+  model->controller.startTrap();
+
   board->agent_ = weak_from_this();
   this->icdboard.AddModel(board->board_info_->resource_id, model);
   board->status_.StartCollect();

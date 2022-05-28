@@ -6,7 +6,7 @@
 
 #include "iec61850model.h"
 
-iec61850controller::iec61850controller(iec61850model *model) : model(model) { ControlProtector = std::thread(&iec61850controller::Protect, this); }
+iec61850controller::iec61850controller(iec61850model *model) : model(model) {}
 
 iec61850controller::~iec61850controller() {
   {
@@ -61,6 +61,8 @@ bool iec61850controller::cancel(std::string &ref) {
   ControlObjectClient_cancel(control);
   return true;
 }
+
+void iec61850controller::startTrap() { ControlProtector = std::thread(&iec61850controller::Protect, this); }
 
 void iec61850controller::Protect() {
   std::this_thread::sleep_for(std::chrono::seconds(1));

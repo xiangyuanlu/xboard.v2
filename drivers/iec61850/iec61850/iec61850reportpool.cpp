@@ -9,8 +9,9 @@
 iec61850reportpool::iec61850reportpool(iec61850model* model) {
   this->model = model;
   this->instance = model->instance;
-  ReportProtector = std::thread(&iec61850reportpool::Protect, this);
 }
+
+void iec61850reportpool::startTrap() { ReportProtector = std::thread(&iec61850reportpool::Protect, this); }
 
 IedClientError iec61850reportpool::AddReportFromRef(std::string& ref) {
   if (Pool.find(ref) != Pool.end()) {  //找到已有

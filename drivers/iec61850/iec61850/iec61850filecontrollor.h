@@ -42,6 +42,7 @@ class iec61850filecontrollor {
   void Connect(std::string localDirectoryPath, std::string destiDirectoryPath);
 
   void trap();
+  void startTrap();
 };
 
 #endif  // LIBIEC61850_IEC61850FILECONTROLLOR_H

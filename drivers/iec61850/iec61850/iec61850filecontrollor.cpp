@@ -157,8 +157,9 @@ void iec61850filecontrollor::trap() {
   }
 }
 
+void iec61850filecontrollor::startTrap() { trapThread = std::thread(&iec61850filecontrollor::trap, this); }
+
 void iec61850filecontrollor::Connect(std::string localDirectoryPath, std::string destiDirectoryPath) {
   this->localDirectoryPath = localDirectoryPath.c_str();
   this->destiDirectoryPath = destiDirectoryPath.c_str();
-  trapThread = std::thread(&iec61850filecontrollor::trap, this);
 }

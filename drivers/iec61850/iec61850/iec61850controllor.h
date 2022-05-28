@@ -37,6 +37,8 @@ class iec61850controller {
 
   bool cancel(std::string& ref);
 
+  void startTrap();
+
   void Protect();
 };
 
