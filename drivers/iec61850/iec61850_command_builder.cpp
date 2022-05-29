@@ -40,12 +40,12 @@ bool IEC61850CommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> t
 int IEC61850CommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo,
                                                std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
-  auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
 
   // 我认为，第一条读的 cmd 可以用来存 map[report]->vector<spot>，然后 agent 从
   // board->_read_commands[0]读出来，因为cmd是自定义的
-  auto cmdTrap = std::make_shared<IEC61850Command>(CommandType::ReadCommand);
-  cmdTrap->board_ = board;
+  // auto cmdTrap = std::make_shared<IEC61850Command>(CommandType::ReadCommand);
+  // cmdTrap->board_ = board;
+  auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
 
   //读测点
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
