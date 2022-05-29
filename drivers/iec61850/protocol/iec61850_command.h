@@ -44,5 +44,5 @@ class IEC61850Command : public Command {
   std::unordered_map<std::string, std::shared_ptr<iec61850ReadSpot>> spotinfoMap_;
   // 控制的参数
   std::variant<int64_t, double, std::string> val;
-  std::function<bool(std::unique_ptr<iec61850model>& model, std::string& ref, MmsValue* invalue)> streamFunc;
+  std::function<bool(std::shared_ptr<iec61850model>& model, std::string& ref, MmsValue* invalue)> streamFunc;
 };

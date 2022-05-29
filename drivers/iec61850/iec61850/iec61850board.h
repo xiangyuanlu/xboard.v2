@@ -13,7 +13,7 @@
 
 class iec61850board {
   public:
-  std::map<std::string, std::unique_ptr<iec61850model>> modelPool;
+  std::map<std::string, std::shared_ptr<iec61850model>> modelPool;
 
   ~iec61850board();
 

@@ -6,6 +6,7 @@
 
 #include <cstring>
 
+#include "../iec61850_agent.h"
 #include "iec61850model.h"
 
 iec61850filecontrollor::iec61850filecontrollor(iec61850model* model) {

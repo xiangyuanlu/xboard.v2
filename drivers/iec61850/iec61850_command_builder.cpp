@@ -15,7 +15,8 @@
 using namespace xbrother;
 
 // 被下面那个调用
-bool IEC61850CommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
+bool IEC61850CommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templateinfo,
+                                                std::shared_ptr<Board> board) {
   board->retry_times_ = 1;
   board->is_capture_packet_ = false;
   // 读取基本信息，根据 协议名称使用不同的构建方式，构建测点和命令
@@ -36,10 +37,13 @@ bool IEC61850CommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> t
 }
 
 // 从文件读取测点表
-int IEC61850CommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
+int IEC61850CommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo,
+                                               std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
+  auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
 
-  // 我认为，第一条读的 cmd 可以用来存 map[report]->vector<spot>，然后 agent 从 board->_read_commands[0]读出来，因为cmd是自定义的
+  // 我认为，第一条读的 cmd 可以用来存 map[report]->vector<spot>，然后 agent 从
+  // board->_read_commands[0]读出来，因为cmd是自定义的
   auto cmdTrap = std::make_shared<IEC61850Command>(CommandType::ReadCommand);
   cmdTrap->board_ = board;
 
@@ -115,17 +119,17 @@ int IEC61850CommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
     const char* control_Stream = "控制流";
     std::string controlStream = templateinfo->GetWriteSpotPropertyValue(i, control_Stream);
     if (controlStream == "select") {
-      writeCmd->streamFunc = [](std::unique_ptr<iec61850model>& model, std::string& ref, MmsValue* invalue) -> bool {
+      writeCmd->streamFunc = [](std::shared_ptr<iec61850model>& model, std::string& ref, MmsValue* invalue) -> bool {
         std::cout << "这是select" << std::endl;
         return model->controller.select(ref, invalue);
       };
     } else if (controlStream == "operate") {
-      writeCmd->streamFunc = [](std::unique_ptr<iec61850model>& model, std::string& ref, MmsValue* invalue) -> bool {
+      writeCmd->streamFunc = [](std::shared_ptr<iec61850model>& model, std::string& ref, MmsValue* invalue) -> bool {
         std::cout << "这是operate" << std::endl;
         return model->controller.operate(ref, invalue);
       };
     } else if (controlStream == "cancel") {
-      writeCmd->streamFunc = [](std::unique_ptr<iec61850model>& model, std::string& ref, MmsValue* invalue) -> bool {
+      writeCmd->streamFunc = [](std::shared_ptr<iec61850model>& model, std::string& ref, MmsValue* invalue) -> bool {
         std::cout << "这是cancel" << std::endl;
         return model->controller.cancel(ref);
       };

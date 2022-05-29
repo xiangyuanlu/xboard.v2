@@ -6,6 +6,7 @@
 #include "board.h"
 #include "board_manager.h"
 #include "iec61850_agent_builder.h"
+#include "iec61850_board_builder.h"
 #include "iec61850_command_builder.h"
 #include "log/log.h"
 #include "protocol/iec61850_command.h"
@@ -20,20 +21,22 @@ using namespace std;
 // 初使化采集驱动，加载动态库时会调用一次
 IEC61850_EXPORT int InitDrv(ISouthPlatform *pl) {
   // 这里注册了一个spot changed 的handler，每次spot map 保存的信息变化，就会push到上层
-  SpotValueManager::Instance().AddSpotChangedHandler([pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
-    if (pl != nullptr) {
-      pl->PushValue(brdVal, spots);
-    }
-  });
+  SpotValueManager::Instance().AddSpotChangedHandler(
+      [pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
+        if (pl != nullptr) {
+          pl->PushValue(brdVal, spots);
+        }
+      });
   BoardManager::Instance();
   AgentManager::Instance();
   shared_ptr<IEC61850CommandBuilder> spot_command_builder = std::make_shared<IEC61850CommandBuilder>();
   shared_ptr<IEC61850AgentBuilder> agent_builder = std::make_shared<IEC61850AgentBuilder>();
+  shared_ptr<IEC61850BoardBuilder> board_builder = std::make_shared<IEC61850BoardBuilder>();
   if (pl != nullptr) {
     agent_builder->iblobpusher = shared_ptr<IBlobPusher>(pl->BlobPusherCreate());
     std::cout << " iblobpusher == nullptr? " << (agent_builder->iblobpusher == nullptr) << std::endl;
   }
-
+  BoardManager::Instance().SetBoardBuilder(board_builder);
   BoardManager::Instance().SetSpotsCommandsBuilder(spot_command_builder);  // 这里设置spot的builder
   AgentManager::Instance().SetAgentBuilder(agent_builder);
   return 0;
@@ -84,7 +87,8 @@ IEC61850_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<Sp
 
 // 设置测点值,
 // TODO:这里是同步接口
-IEC61850_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
+IEC61850_EXPORT int Control(const std::string &board_id, const std::string &spot_id,
+                            const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
   if (brd == nullptr) return -1;
@@ -153,7 +157,8 @@ IEC61850_EXPORT int TestConnection(const std::string &board_id, std::vector<int>
   return 0;
 }
 
-IEC61850_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) {
+IEC61850_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params,
+                                std::string &result) {
   auto board = BoardManager::Instance().GetBoard(board_id);
   if (board == nullptr) {
     return -1;

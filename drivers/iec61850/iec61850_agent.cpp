@@ -172,7 +172,7 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   boards_by_id_[board->board_info_->resource_id] = board;  // 设置从 boardid 找到 board
 
   /* 先判断是否能连上 */
-  auto model = new iec61850model(b_instance, board);
+  auto model = new iec61850model(b_instance, board.get());
   auto error = model->Connect(a_ip, b_ip, std::atoi(b_port.c_str()));
   std::cout << error << std::endl;
 

@@ -3,57 +3,51 @@
 //
 
 #include "iec61850model.h"
+
 #include <iostream>
-#include "stdio.h"
+
 #include "iec61850_model.h"
+#include "stdio.h"
 
 // 模型相关
-iec61850model::iec61850model(std::string& id, std::shared_ptr<Board>& board): conn(), reportpool(this), filecontrollor(this), controller(this), board(board){
-    this->instance = id;
+iec61850model::iec61850model(std::string& id, Board* board) : conn(), reportpool(this), filecontrollor(this), controller(this), board(board) {
+  this->instance = id;
 }
-
 
 // 连接相关
 IedClientError iec61850model::Connect(std::string& ip1, std::string& ip2, int port) {
-    std::cout<<"connecting"<<std::endl;
-    return conn.Connect(ip1, ip2, port);
+  std::cout << "connecting" << std::endl;
+  return conn.Connect(ip1, ip2, port);
 }
 
-IedConnection iec61850model::GetConnection() {
-    return conn.GetRunningConn();
-}
+IedConnection iec61850model::GetConnection() { return conn.GetRunningConn(); }
 
-void iec61850model::Close() {
-    conn.Close();
-}
+void iec61850model::Close() { conn.Close(); }
 
+void printDataDirectory(const char* doRef, IedConnection con) {
+  IedClientError error;
 
-void
-printDataDirectory(const char* doRef, IedConnection con)
-{
-    IedClientError error;
+  LinkedList dataAttributes = IedConnection_getDataDirectory(con, &error, doRef);
 
-    LinkedList dataAttributes = IedConnection_getDataDirectory(con, &error, doRef);
+  // LinkedList dataAttributes = IedConnection_getDataDirectoryByFC(con, &error, doRef, MX);
 
-    //LinkedList dataAttributes = IedConnection_getDataDirectoryByFC(con, &error, doRef, MX);
+  if (dataAttributes != NULL) {
+    LinkedList dataAttribute = LinkedList_getNext(dataAttributes);
 
-    if (dataAttributes != NULL) {
-        LinkedList dataAttribute = LinkedList_getNext(dataAttributes);
+    while (dataAttribute != NULL) {
+      char* daName = (char*)dataAttribute->data;
 
-        while (dataAttribute != NULL) {
-            char* daName = (char*) dataAttribute->data;
+      printf("DA: %s\n", (char*)dataAttribute->data);
 
-            printf("DA: %s\n", (char*) dataAttribute->data);
+      dataAttribute = LinkedList_getNext(dataAttribute);
 
-            dataAttribute = LinkedList_getNext(dataAttribute);
-
-            char daRef[130];
-            sprintf(daRef, "%s.%s", doRef, daName);
-            printDataDirectory(daRef, con);
-        }
+      char daRef[130];
+      sprintf(daRef, "%s.%s", doRef, daName);
+      printDataDirectory(daRef, con);
     }
+  }
 
-    LinkedList_destroy(dataAttributes);
+  LinkedList_destroy(dataAttributes);
 }
 
 /*
@@ -145,7 +139,6 @@ TODO: 已弃用
 //                         s->datatype = "浮点型";
 //                     }
 
-
 //                     s->spotname = smemberRef.substr(0, findex);
 
 //                     std::cout<<smemberRef<<std::endl;
@@ -176,8 +169,6 @@ TODO: 已弃用
 //                 report = LinkedList_getNext(report);
 //             }
 
-
-
 //             LinkedList_destroy(reports);
 //             reports = IedConnection_getLogicalNodeDirectory(con, &error, lnRef,ACSI_CLASS_BRCB);
 
@@ -206,9 +197,3 @@ TODO: 已弃用
 //     LinkedList_destroy(deviceList);
 //     return spots;
 // }
-
-
-
-
-
-
