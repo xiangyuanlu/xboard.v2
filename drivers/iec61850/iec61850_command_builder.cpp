@@ -84,13 +84,13 @@ int IEC61850CommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
     spotinfo->valueIndex.insert(spotinfo->valueIndex.end(), value_index.begin(), value_index.end());
     spotinfo->ref = ref;
 
-    cmdTrap->installReportMap(ref, spotinfo);
-    cmdTrap->installSpotInfoMap(spot->resource_id, spotinfo);
+    iec61850_board->installReportMap(ref, spotinfo);
+    iec61850_board->installSpotInfoMap(spot->resource_id, spotinfo);
 
     board->spotByIdx_[spot->id] = spot;
   }
 
-  board->read_commands_.push_back(cmdTrap);
+  // board->read_commands_.push_back(cmdTrap);
 
   // 写测点
   std::cout << "write spot numbers: " << templateinfo->writeSpot_.size() << std::endl;

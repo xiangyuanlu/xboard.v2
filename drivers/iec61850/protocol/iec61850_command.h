@@ -6,8 +6,9 @@
 #include <vector>
 
 #include "../iec61850/iec61850model.h"
-#include "../iec61850_agent.h"
 #include "board.h"
+
+class Board;
 
 class iec61850ReadSpot : public Spot {
   public:
@@ -30,8 +31,6 @@ class IEC61850Command : public Command {
   public:
   //手动构建的命令
   IEC61850Command(CommandType mode);
-  bool installReportMap(std::string report, std::shared_ptr<iec61850ReadSpot> resourceid);
-  bool installSpotInfoMap(std::string resourceid, std::shared_ptr<iec61850ReadSpot> spotinfo);
 
   std::shared_ptr<ICommand> Clone(std::variant<int64_t, double, std::string>& args) override;
   int DO(int sts) override;

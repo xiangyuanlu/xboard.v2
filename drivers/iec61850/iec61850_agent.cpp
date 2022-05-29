@@ -8,9 +8,9 @@
 #include <mutex>
 #include <string_view>
 
-#include "iec61850/iec61850board.h"
 #include "iec61850/iec61850model.h"
 #include "iec61850/iec61850report.h"
+#include "iec61850_board.h"
 #include "iostream"
 #include "protocol/iec61850_command.h"
 #include "spot_value_manager.h"
@@ -27,11 +27,12 @@ IEC61850Agent::~IEC61850Agent() {
   }
 }
 
-// 查找当前agent是否存在
+// 判读是否要新建一个agent
+// 因为iec61850暂时支持一种通信协议mms，所以全部的board都放入同一个agent内，即返回0
 int IEC61850Agent::Match(std::string params) {
-  std::map<std::string_view, std::string_view> paramKV = absl::StrSplit(params, absl::ByAnyChar(";="));
+  // std::map<std::string_view, std::string_view> paramKV = absl::StrSplit(params, absl::ByAnyChar(";="));
 
-  auto transfer = paramKV["transfer"];
+  // auto transfer = paramKV["transfer"];
 
   // if (transfer == "doubleipTcpTransfer") {
   //   if (paramKV["ip1"] != params_["ip1"] || paramKV["ip2"] != params_["ip2"] || paramKV["port"] != params_["port"]){
@@ -49,14 +50,18 @@ int IEC61850Agent::Match(std::string params) {
 void reportCallbackFunction(void* parameter, ClientReport report) {
   auto reportcontroller = (ReportController*)parameter;
   auto board = reportcontroller->model->board;
-  std::shared_ptr<IEC61850Command> cmd = std::dynamic_pointer_cast<IEC61850Command>(board->read_commands_[0]);
 
-  auto spot_list = cmd->reportMap_.at(reportcontroller->refwithoutinstance);
+  auto iec61850_board = static_cast<IEC61850Board*>(board);
+  // std::shared_ptr<IEC61850Command> cmd = std::dynamic_pointer_cast<IEC61850Command>(board->read_commands_[0]);
+
+  iec61850_board->reportMap_mu.lock();
+  auto spot_list = iec61850_board->reportMap_.at(reportcontroller->refwithoutinstance);
+  iec61850_board->reportMap_mu.unlock();
 
   MmsValue* dataSetValues = ClientReport_getDataSetValues(report);
 
-  // printf("received report for %s with rptId %s\n", ClientReport_getRcbReference(report), ClientReport_getRptId(report));
-  // if(reportcontroller->datasetRef.find("YX")!=std::string::npos){
+  // printf("received report for %s with rptId %s\n", ClientReport_getRcbReference(report),
+  // ClientReport_getRptId(report)); if(reportcontroller->datasetRef.find("YX")!=std::string::npos){
   //     auto entryid = ClientReport_getEntryId(report);
   //     uint8_t *id = MmsValue_getOctetStringBuffer(entryid);
   //     for(auto i=0;i<8;i++){
@@ -137,8 +142,6 @@ int IEC61850Agent::DelBoard(std::string resource_id) {
     boards_by_id_.erase(brd);
   }
 
-  icdboard.DeleteModel(resource_id);
-
   return 0;
 }
 
@@ -179,7 +182,6 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   if (error != IED_ERROR_OK) {  // 使得连接失败也不会挂掉
     std::cout << "exit!!!" << std::endl;
     board->status_.StopCollet();
-    this->icdboard.AddModel(board->board_info_->resource_id, model);
     return -1;
   }
 
@@ -195,8 +197,9 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
     model->filecontrollor.Connect(localpath, remotepath);
   }
 
-  std::shared_ptr<IEC61850Command> cmd = std::dynamic_pointer_cast<IEC61850Command>(board->read_commands_[0]);
-  for (auto& reportItem : cmd->reportMap_) {
+  auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
+  // std::shared_ptr<IEC61850Command> cmd = std::dynamic_pointer_cast<IEC61850Command>(board->read_commands_[0]);
+  for (auto& reportItem : iec61850_board->reportMap_) {
     auto reportref = reportItem.first;
     std::cout << "report reference : " << reportref << std::endl;
 
@@ -221,7 +224,7 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   model->controller.startTrap();
 
   board->agent_ = weak_from_this();
-  this->icdboard.AddModel(board->board_info_->resource_id, model);
+  // this->icdboard.AddModel(board->board_info_->resource_id, model);
   board->status_.StartCollect();
 
   //  Reset();
@@ -234,16 +237,18 @@ void IEC61850Agent::StartTrap(std::string params) {
   std::this_thread::sleep_for(std::chrono::milliseconds(1000));
   while (limit_interval != 0) {
     std::cout << "GI" << std::endl;
-    // std::cout<<"board GI all"<<std::endl;
-    auto& modelPool = icdboard.modelPool;
-    if (modelPool.size() == 0) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(limit_interval));
-      continue;
+    {
+      std::lock_guard<std::mutex> lock(mtx_boards_);
+
+      if (boards_.size() == 0) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(limit_interval));
+        continue;
+      }
+      for (auto& board : boards_) {
+        std::this_thread::sleep_for(std::chrono::milliseconds((int)(limit_interval / boards_.size())));
+        auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
+        iec61850_board->model->reportpool.GIALL();
+      }
     }
-    for (auto iter = modelPool.begin(); iter != modelPool.end(); iter++) {
-      std::this_thread::sleep_for(std::chrono::milliseconds((int)(limit_interval / modelPool.size())));
-      iter->second->reportpool.GIALL();
-    }
-    // icdboard.GIALL();
   }
 }

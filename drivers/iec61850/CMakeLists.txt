@@ -18,12 +18,11 @@ link_directories(iec61850/lib)
 target_sources(${TARGET_NAME} PRIVATE
         "iec61850.cpp"
         "protocol/iec61850_command.cpp"
-        "iec61850_agent.cpp"
         "iec61850_board.cpp"
+        "iec61850_agent.cpp"
         "iec61850_agent_builder.cpp"
         "iec61850_command_builder.cpp"
         "iec61850_board_builder.cpp"
-        "iec61850/iec61850board.cpp"
         "iec61850/iec61850connection.cpp"
         "iec61850/iec61850model.cpp"
         "iec61850/iec61850report.cpp"

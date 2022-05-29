@@ -1,13 +1,12 @@
-
-
 #pragma once
 
 #include <unordered_map>
 
 #include "abstract_agent.h"
 #include "blob_info.h"
-#include "iec61850/iec61850board.h"
 #include "scheduler_worker.h"
+
+class IEC61850Board;
 
 class IEC61850Agent : public AbstractAgent {
   public:
@@ -18,8 +17,6 @@ class IEC61850Agent : public AbstractAgent {
 
   void StartTrap(std::string params);
   int Match(std::string params) override;
-
-  iec61850board icdboard;  //自定义的board，包含了一堆model
 
   std::mutex mu_blobpusher;  // protecting follows
   std::shared_ptr<IBlobPusher> iblobpusher;

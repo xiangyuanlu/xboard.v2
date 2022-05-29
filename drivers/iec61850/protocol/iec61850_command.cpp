@@ -4,6 +4,8 @@
 
 #include <iostream>
 
+#include "../iec61850_board.h"
+
 IEC61850Command::IEC61850Command(CommandType mode) { command_type_ = mode; }
 
 std::shared_ptr<ICommand> IEC61850Command::Clone(std::variant<int64_t, double, std::string>& val) {
@@ -29,12 +31,8 @@ int IEC61850Command::DO(int sts) {
   if (board == nullptr) {
     return kStatusNoBoard;
   }
-  auto agent = board->agent_.lock();
-  if (agent == nullptr) {
-    return kStatusNoBoard;
-  }
-  auto iec61850agent = std::dynamic_pointer_cast<IEC61850Agent>(agent);
-  auto& model = iec61850agent->icdboard.modelPool.at(board->board_info_->resource_id);
+  auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
+  auto& model = iec61850_board->model;
 
   // 2. 得到测点的值类型，并获取值
   auto iec61850spot = std::static_pointer_cast<iec61850WriteSpot>(spots_[0]);
@@ -63,14 +61,4 @@ int IEC61850Command::DO(int sts) {
   } else {
     return kStatusSendFail;
   }
-}
-
-bool IEC61850Command::installReportMap(std::string report, std::shared_ptr<iec61850ReadSpot> spotinfo) {
-  reportMap_[report].push_back(spotinfo);
-  return true;
-}
-
-bool IEC61850Command::installSpotInfoMap(std::string resourceid, std::shared_ptr<iec61850ReadSpot> spotinfo) {
-  spotinfoMap_[resourceid] = spotinfo;
-  return true;
 }
