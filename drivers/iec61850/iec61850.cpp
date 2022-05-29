@@ -21,12 +21,11 @@ using namespace std;
 // 初使化采集驱动，加载动态库时会调用一次
 IEC61850_EXPORT int InitDrv(ISouthPlatform *pl) {
   // 这里注册了一个spot changed 的handler，每次spot map 保存的信息变化，就会push到上层
-  SpotValueManager::Instance().AddSpotChangedHandler(
-      [pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
-        if (pl != nullptr) {
-          pl->PushValue(brdVal, spots);
-        }
-      });
+  SpotValueManager::Instance().AddSpotChangedHandler([pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
+    if (pl != nullptr) {
+      pl->PushValue(brdVal, spots);
+    }
+  });
   BoardManager::Instance();
   AgentManager::Instance();
   shared_ptr<IEC61850CommandBuilder> spot_command_builder = std::make_shared<IEC61850CommandBuilder>();
@@ -87,8 +86,7 @@ IEC61850_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<Sp
 
 // 设置测点值,
 // TODO:这里是同步接口
-IEC61850_EXPORT int Control(const std::string &board_id, const std::string &spot_id,
-                            const std::variant<int64_t, double, std::string> &value) {
+IEC61850_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
   if (brd == nullptr) return -1;
@@ -157,8 +155,7 @@ IEC61850_EXPORT int TestConnection(const std::string &board_id, std::vector<int>
   return 0;
 }
 
-IEC61850_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params,
-                                std::string &result) {
+IEC61850_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) {
   auto board = BoardManager::Instance().GetBoard(board_id);
   if (board == nullptr) {
     return -1;

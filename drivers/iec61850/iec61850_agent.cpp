@@ -17,7 +17,8 @@
 #include "util/util.h"
 
 // transfer=UdpServerTransfer;port=162;timeout=4000
-IEC61850Agent::IEC61850Agent(const std::string& params, std::shared_ptr<IBlobPusher> iblobpusher) : AbstractAgent(params), iblobpusher(iblobpusher) {
+IEC61850Agent::IEC61850Agent(const std::string& params, std::shared_ptr<IBlobPusher> iblobpusher)
+    : AbstractAgent(params), iblobpusher(iblobpusher) {
   trapThread_ = std::thread(&IEC61850Agent::StartTrap, this, (params));
 }
 
@@ -157,7 +158,8 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   std::lock_guard<std::mutex> lock(mtx_boards_);
   // paramLine_ = board->board_info_->transfer_param;
 
-  std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->transfer_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> params =
+      absl::StrSplit(board->board_info_->transfer_param, absl::ByAnyChar(";="));
 
   std::string a_ip = std::string(params["ip1"]);
   std::string b_ip = std::string(params["ip2"]);  // b 网ip
@@ -166,7 +168,8 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
 
   auto b_port = std::string(params["port"]);
 
-  std::map<std::string_view, std::string_view> p_params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> p_params =
+      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
   std::string b_instance = std::string(p_params["instance"]);  // instance 我认为是不属于模板信息的
 
   limit_interval = board->board_info_->limit_interval;  //设置采集间隔
@@ -198,6 +201,7 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   }
 
   auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
+  iec61850_board->model = std::shared_ptr<iec61850model>(model);
   // std::shared_ptr<IEC61850Command> cmd = std::dynamic_pointer_cast<IEC61850Command>(board->read_commands_[0]);
   for (auto& reportItem : iec61850_board->reportMap_) {
     auto reportref = reportItem.first;

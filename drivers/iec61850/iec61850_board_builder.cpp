@@ -2,7 +2,7 @@
 
 #include "template_manager.h"
 
-std::shared_ptr<Board> BoardBuilder::Build(BoardInfo &info) {
+std::shared_ptr<Board> IEC61850BoardBuilder::Build(BoardInfo &info) {
   std::shared_ptr<Board> board = std::make_shared<IEC61850Board>();
   board->board_info_ = std::make_shared<BoardInfo>(info);
 
@@ -15,4 +15,6 @@ std::shared_ptr<Board> BoardBuilder::Build(BoardInfo &info) {
   return board;
 };
 
-void BoardBuilder::SetSpotsCommandsBuilder(std::shared_ptr<ISpotsCommandsBuilder> builder) { builder_ = builder; };
+void IEC61850BoardBuilder::SetSpotsCommandsBuilder(std::shared_ptr<ISpotsCommandsBuilder> builder) {
+  builder_ = builder;
+};

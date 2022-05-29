@@ -88,7 +88,8 @@ void iec61850filecontrollor::trap() {
     }
 
     // 4.获取目录
-    LinkedList remoteDirectory = IedConnection_getFileDirectory(this->model->conn.GetRunningConn(), &error, destiDirectoryPath.c_str());
+    LinkedList remoteDirectory =
+        IedConnection_getFileDirectory(this->model->conn.GetRunningConn(), &error, destiDirectoryPath.c_str());
     if (error != IED_ERROR_OK) {
       printf("Error retrieving file directory\n");
       continue;
@@ -98,7 +99,8 @@ void iec61850filecontrollor::trap() {
     LinkedList directoryEntry = LinkedList_getNext(remoteDirectory);
     while (directoryEntry != NULL) {
       FileDirectoryEntry entry = (FileDirectoryEntry)directoryEntry->data;
-      printf("%s %i %u\n", FileDirectoryEntry_getFileName(entry), FileDirectoryEntry_getFileSize(entry), FileDirectoryEntry_getLastModified(entry));
+      printf("%s %i %u\n", FileDirectoryEntry_getFileName(entry), FileDirectoryEntry_getFileSize(entry),
+             FileDirectoryEntry_getLastModified(entry));
 
       std::string filename = FileDirectoryEntry_getFileName(entry);
       std::string timestamp = filename.substr(filename.size() - 23, 19);
@@ -136,7 +138,8 @@ void iec61850filecontrollor::trap() {
             for (auto& iter : comtrade.key_path) {
               param.agent = iec61850_agent.get();
               param.path = iter.second;
-              IedConnection_getFile(this->model->conn.GetRunningConn(), &error, param.path.c_str(), downloadHandler, &param);
+              IedConnection_getFile(this->model->conn.GetRunningConn(), &error, param.path.c_str(), downloadHandler,
+                                    &param);
             }
 
             PosixTarHeader header;
