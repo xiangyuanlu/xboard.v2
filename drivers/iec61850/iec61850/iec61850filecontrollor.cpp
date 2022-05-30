@@ -25,11 +25,13 @@ struct dlparam {
   std::string path;
 };
 
-static bool downloadHandler(void* parameter, uint8_t* buffer, uint32_t bytesRead) {
+static bool downloadHandler(void* parameter, uint8_t* buffer,
+                            uint32_t bytesRead) {
   auto param = (dlparam*)parameter;
 
   std::string& filename = param->path;
-  auto rallfilename = filename.substr(filename.find_last_of("/") + 1, filename.size());
+  auto rallfilename =
+      filename.substr(filename.find_last_of("/") + 1, filename.size());
   std::cout << rallfilename << std::endl;
 
   auto agent = param->agent;
@@ -48,7 +50,8 @@ static bool downloadHandler(void* parameter, uint8_t* buffer, uint32_t bytesRead
 
   // add \0 to align
   if ((bytesRead % sizeof(PosixTarHeader)) != 0) {
-    auto difference = sizeof(PosixTarHeader) - (bytesRead % sizeof(PosixTarHeader));
+    auto difference =
+        sizeof(PosixTarHeader) - (bytesRead % sizeof(PosixTarHeader));
     void* buffer = malloc(sizeof(char) * difference);
     memset(buffer, '\0', difference);
     agent->iblobpusher->Write(buffer, difference);
@@ -70,7 +73,8 @@ void iec61850filecontrollor::trap() {
   while (1) {
     // 1.sleep
     std::unique_lock<std::mutex> lock(this->model->conn.mu_cv);
-    this->model->conn.cv.wait_for(lock, std::chrono::milliseconds(limit_interval));
+    this->model->conn.cv.wait_for(lock,
+                                  std::chrono::milliseconds(limit_interval));
     if (this->model->conn.getTerminalFlag() == 0) {
       std::cout << "file controller exit" << std::endl;
       lock.unlock();
@@ -88,8 +92,8 @@ void iec61850filecontrollor::trap() {
     }
 
     // 4.获取目录
-    LinkedList remoteDirectory =
-        IedConnection_getFileDirectory(this->model->conn.GetRunningConn(), &error, destiDirectoryPath.c_str());
+    LinkedList remoteDirectory = IedConnection_getFileDirectory(
+        this->model->conn.GetRunningConn(), &error, destiDirectoryPath.c_str());
     if (error != IED_ERROR_OK) {
       printf("Error retrieving file directory\n");
       continue;
@@ -99,14 +103,16 @@ void iec61850filecontrollor::trap() {
     LinkedList directoryEntry = LinkedList_getNext(remoteDirectory);
     while (directoryEntry != NULL) {
       FileDirectoryEntry entry = (FileDirectoryEntry)directoryEntry->data;
-      printf("%s %i %u\n", FileDirectoryEntry_getFileName(entry), FileDirectoryEntry_getFileSize(entry),
-             FileDirectoryEntry_getLastModified(entry));
+      // printf("%s %i %u\n", FileDirectoryEntry_getFileName(entry),
+      //        FileDirectoryEntry_getFileSize(entry),
+      //        FileDirectoryEntry_getLastModified(entry));
 
       std::string filename = FileDirectoryEntry_getFileName(entry);
       std::string timestamp = filename.substr(filename.size() - 23, 19);
 
-      auto rallfilename = filename.substr(filename.find_last_of("/") + 1, filename.size());
-      std::cout << filename << std::endl;
+      auto rallfilename =
+          filename.substr(filename.find_last_of("/") + 1, filename.size());
+      // std::cout << filename << std::endl;
 
       timestamp = timestamp.erase(timestamp.find("_"), 1);
       timestamp = timestamp.erase(timestamp.find("_"), 1);
@@ -116,12 +122,16 @@ void iec61850filecontrollor::trap() {
           roundMaxtimestamp = lltimestamp;
         }
         auto abstract_agent = this->model->board->agent_.lock();
-        auto iec61850_agent = std::dynamic_pointer_cast<IEC61850Agent>(abstract_agent);
+        auto iec61850_agent =
+            std::dynamic_pointer_cast<IEC61850Agent>(abstract_agent);
 
-        std::string suffix = rallfilename.substr(rallfilename.find_last_of(".") + 1, rallfilename.size());
-        std::string filename_without_suffix = rallfilename.substr(0, rallfilename.size() - suffix.size());
+        std::string suffix = rallfilename.substr(
+            rallfilename.find_last_of(".") + 1, rallfilename.size());
+        std::string filename_without_suffix =
+            rallfilename.substr(0, rallfilename.size() - suffix.size());
 
-        std::string key = this->model->board->board_info_->resource_id + "_" + filename_without_suffix;
+        std::string key = this->model->board->board_info_->resource_id + "|" +
+                          filename_without_suffix + "tar";
         auto& comtrade = this->comtradePool[key];
         comtrade.key_path[suffix] = filename;
         comtrade.count++;
@@ -138,7 +148,8 @@ void iec61850filecontrollor::trap() {
             for (auto& iter : comtrade.key_path) {
               param.agent = iec61850_agent.get();
               param.path = iter.second;
-              IedConnection_getFile(this->model->conn.GetRunningConn(), &error, param.path.c_str(), downloadHandler,
+              IedConnection_getFile(this->model->conn.GetRunningConn(), &error,
+                                    param.path.c_str(), downloadHandler,
                                     &param);
             }
 
@@ -156,14 +167,20 @@ void iec61850filecontrollor::trap() {
       directoryEntry = LinkedList_getNext(directoryEntry);
     }
     // 6.退出目录的资源释放
-    LinkedList_destroyDeep(remoteDirectory, (LinkedListValueDeleteFunction)FileDirectoryEntry_destroy);
-    if (roundMaxtimestamp > this->maxTimestamp) this->maxTimestamp = roundMaxtimestamp;
+    LinkedList_destroyDeep(
+        remoteDirectory,
+        (LinkedListValueDeleteFunction)FileDirectoryEntry_destroy);
+    if (roundMaxtimestamp > this->maxTimestamp)
+      this->maxTimestamp = roundMaxtimestamp;
   }
 }
 
-void iec61850filecontrollor::startTrap() { trapThread = std::thread(&iec61850filecontrollor::trap, this); }
+void iec61850filecontrollor::startTrap() {
+  trapThread = std::thread(&iec61850filecontrollor::trap, this);
+}
 
-void iec61850filecontrollor::Connect(std::string localDirectoryPath, std::string destiDirectoryPath) {
+void iec61850filecontrollor::Connect(std::string localDirectoryPath,
+                                     std::string destiDirectoryPath) {
   this->localDirectoryPath = localDirectoryPath.c_str();
   this->destiDirectoryPath = destiDirectoryPath.c_str();
 }

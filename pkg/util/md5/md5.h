@@ -92,9 +92,12 @@ typedef unsigned char byte;
 typedef unsigned int bit32;
 
 class MD5 {
-  public:
+ public:
+  MD5();
   /* Construct a MD5 object with a string. */
   MD5(const string& message);
+
+  void upgradeData(const string& message);
 
   /* Generate md5 digest. */
   const byte* getDigest();
@@ -102,7 +105,7 @@ class MD5 {
   /* Convert digest to string value */
   string toStr();
 
-  private:
+ private:
   /* Initialization the md5 object, processing another message block,
    * and updating the context.*/
   void init(const byte* input, size_t len);
@@ -116,7 +119,7 @@ class MD5 {
   /* Decodes input (byte) into output (usigned long). */
   void decode(const byte* input, bit32* output, size_t length);
 
-  private:
+ private:
   /* Flag for mark whether calculate finished. */
   bool finished;
 

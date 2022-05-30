@@ -10,8 +10,7 @@ class testClass {
   ~testClass();
   void Init(ISouthPlatform *pl, std::string pluginPath);
 
-  void testRun1();
-  void testRun2();
+  void testRun(int i);
 
  private:
   ISouthPlatform *pl_;

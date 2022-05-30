@@ -980,10 +980,10 @@ void MqttClient::SetConnect(bool flag) {
   std::lock_guard<std::mutex> lock(m_muOther);
   m_isConnect = flag;
 }
+
 int MqttClient::open(const std::string& param) {
   std::string key;
-  std::map<std::string, std::string>
-      paramResult;  // = absl::StrSplit(param, absl::ByAnyChar(";="));
+  std::map<std::string, std::string> paramResult;
   int start_pos = 0;
   int end_pos = 0;
   while (end_pos != std::string::npos) {
@@ -997,13 +997,30 @@ int MqttClient::open(const std::string& param) {
   }
   if (paramResult.find("Key") == paramResult.end()) return -1;
   key = paramResult["Key"];
-  clientsMap.emplace(key, cinatra::client_factory::instance().new_client());
+  std::string fileName = key.substr(key.rfind("|") + 1);
+  std::string resource_id = key.substr(0, key.find("|"));
+  BlobClientInfo bInfo;
+  std::string url = "http://" + m_option->sIp + ":" +
+                    std::to_string(m_option->port) +
+                    "/buckets/comtrade/objects/" + fileName;
+  bInfo.client = c_client_factory::instance().new_client();
+  bInfo.client->AddHeader("User-Agent", "xboard-north-client");
+  bInfo.client->AddHeader("Transfer-Encoding", "chunked");
+  bInfo.client->AddHeader("Guid", m_option->sGuid);
+  bInfo.client->AddHeader("ResourceID", resource_id);
+  bInfo.client->AddHeader("Accept-Encoding", "gzip");
+
+  if (!bInfo.client->Open(url)) {
+    return -1;
+  }
+  bInfo.resource_id = resource_id;
+  clientsMap.emplace(key, bInfo);
   return 0;
 }
+
 int MqttClient::write(const std::string& url, const std::string& param) {
   std::string key;
-  std::map<std::string, std::string>
-      paramResult;  // = absl::StrSplit(param, absl::ByAnyChar(";="));
+  std::map<std::string, std::string> paramResult;
   int start_pos = 0;
   int end_pos = 0;
   std::string paStr = url.substr(url.find("?") + 1);
@@ -1016,33 +1033,24 @@ int MqttClient::write(const std::string& url, const std::string& param) {
 
     paramResult[name] = value;
   }
+
   if (paramResult.find("Key") == paramResult.end()) return -1;
   key = paramResult["Key"];
   if (clientsMap.find(key) == clientsMap.end()) return -1;
 
-  std::string uri = "http://" + m_option->sIp + ":" +
-                    std::to_string(m_option->port) +
-                    "/buckets/comtrade/objects/" + key;
-
-  // need to  add header md5 .... content type ....
-  auto md5Str = MD5(param).toStr();
-  clientsMap[key]->add_header("Content-Type", "application/x-tar");
-  clientsMap[key]->add_header("Content-MD5", md5Str);
-  clientsMap[key]->add_header("Guid", m_option->sGuid);
-
-  clientsMap[key]->add_header("ResourceID", key);
-
-  auto resp = clientsMap[key]->post(uri, param, 30);
-  if (resp.status != 200) {
-    Error("http can not reach server!");
+  bool b = clientsMap[key].client->SenChunk(param);
+  if (!b) {
+    Error("http send msg to server fail! key:{}", key);
     return -1;
   }
+  clientsMap[key].md5.upgradeData(param);
   Info("file send successfully!");
+  return 0;
 }
+
 int MqttClient::close(const std::string& param) {
   std::string key;
   std::map<std::string, std::string> paramResult;
-  //= absl::StrSplit(param, absl::ByAnyChar(";="));
   int start_pos = 0;
   int end_pos = 0;
   while (end_pos != std::string::npos) {
@@ -1051,16 +1059,17 @@ int MqttClient::close(const std::string& param) {
     start_pos = end_pos + 1;
     std::string name = tempStr.substr(0, tempStr.find("="));
     std::string value = tempStr.substr(tempStr.find("=") + 1);
-
     paramResult[name] = value;
   }
 
   if (paramResult.find("Key") == paramResult.end()) return -1;
   key = paramResult["Key"];
   if (clientsMap.find(key) != clientsMap.end()) {
+    clientsMap[key].client->close(clientsMap[key].md5.toStr());
     clientsMap.erase(key);
   }
   return 0;
 }
+
 }  // namespace xboard
 }  // namespace xbrother

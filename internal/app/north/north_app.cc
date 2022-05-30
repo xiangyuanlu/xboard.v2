@@ -247,10 +247,11 @@ int NorthApp::Control(const std::string& spot_id, const std::string& value) {
 }
 
 IBlobPusher* NorthApp::BlobPusherCreate() {
-  std::cout << "NorthApp::BlobPusherCreate" << std::endl;
+  // std::cout << "NorthApp::BlobPusherCreate" << std::endl;
   std::shared_lock<std::shared_mutex> lock(blobPusherLock_);
   auto bp = new NorthBlobPusher(this);
   listBlobPusher_.push_back(bp);
+  Info("NorthApp BlobPusherCreate");
   return bp;
 }
 int NorthApp::BlobPusherDestory(IBlobPusher* bp) {
@@ -263,13 +264,15 @@ int NorthApp::BlobPusherDestory(IBlobPusher* bp) {
     }
   }
   delete[] bp;
-  std::cout << "NorthApp::BlobPusherDestory:" << listBlobPusher_.size()
-            << std::endl;
+  Info("NorthApp BlobPusherDestory");
+  // std::cout << "NorthApp::BlobPusherDestory:" << listBlobPusher_.size()
+  //           << std::endl;
   return 0;
 }
 
 int NorthApp::Open(BlobInfo& info) {
-  std::cout << "NorthApp::Open " << info.Key << " " << info.Mime << std::endl;
+  // std::cout << "NorthApp::Open " << info.Key << " " << info.Mime <<
+  // std::endl;
   std::list<XnorthOption> listOptions;
   {
     std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
@@ -278,34 +281,35 @@ int NorthApp::Open(BlobInfo& info) {
     }
   }
 
+  string url = "open";
+  string param = "Key=" + info.Key + "&Mime=" + info.Mime;
+  string result = "";
+
   for (auto& it : listOptions) {
     NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(it.protocol());
     if (conf == nullptr) {
       Error("GetNorthorConfByProtocolName protocol:{} failed", it.protocol());
-      return SUCCESS_X;
+      continue;
     }
 
     std::shared_ptr<Northor> northor = findNorthByName(conf->name);
     if (northor) {
-      //北向代理查询状态
-      string url = "open";
-      string param = "Key=" + info.Key + "&Mime=" + info.Mime;
-      string result = "";
+      result = "";
       int rc = northor->AdvanceRPCNorth(it, url, param, result);
       if (rc != 0) {
-        Info("Open north option id:{} of northor:{} result{} error code:{}",
-             it.id(), conf->name, result.c_str(), rc);
+        Error("Open north option id:{} of northor:{} result{} error code:{}",
+              it.id(), conf->name, result.c_str(), rc);
         return rc;
       }
     }
   }
-
+  Info("NorthApp Open success, key:{} mime:{}", info.Key, info.Mime);
   return SUCCESS_X;
 }
 
 int NorthApp::Write(BlobInfo& info, void* buf, int len) {
-  std::cout << "NorthApp::Write " << info.Key << " " << info.Mime
-            << " len:" << len << std::endl;
+  // std::cout << "NorthApp::Write " << info.key << " " << info.mime
+  //           << " len:" << len << std::endl;
   std::list<XnorthOption> listOptions;
   {
     std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
@@ -314,20 +318,18 @@ int NorthApp::Write(BlobInfo& info, void* buf, int len) {
     }
   }
 
+  string url = "write?Key=" + info.Key + "&Mime=" + info.Mime;
+  string param = string((char*)buf, len);
+
   for (auto& it : listOptions) {
     NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(it.protocol());
     if (conf == nullptr) {
       Error("GetNorthorConfByProtocolName protocol:{} failed", it.protocol());
-      return SUCCESS_X;
+      continue;
     }
 
     std::shared_ptr<Northor> northor = findNorthByName(conf->name);
     if (northor) {
-      //北向代理查询状态
-      string url = "write?Key=" + info.Key + "&Mime=" + info.Mime;
-      string param = string((char*)buf, len);
-      //"{\"Key\":\"" + info.Key + "\",\"Mime\":\"" + info.Mime +
-      //"\",\"Data\":\"" + std::string((char*)buf, len) + "\"}";
       string result = "";
       int rc = northor->AdvanceRPCNorth(it, url, param, result);
       if (rc != 0) {
@@ -337,11 +339,13 @@ int NorthApp::Write(BlobInfo& info, void* buf, int len) {
       }
     }
   }
+  Info("NorthApp Write success, key:{} mime:{}", info.Key, info.Mime);
   return SUCCESS_X;
 }
 
 int NorthApp::Close(BlobInfo& info) {
-  std::cout << "NorthApp::Close " << info.Key << " " << info.Mime << std::endl;
+  // std::cout << "NorthApp::Close " << info.key << " " << info.mime <<
+  // std::endl;
   std::list<XnorthOption> listOptions;
   {
     std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
@@ -349,19 +353,18 @@ int NorthApp::Close(BlobInfo& info) {
       listOptions.push_back(it.second);
     }
   }
+  string url = "close";
+  string param = "Key=" + info.Key + "&Mime=" + info.Mime;
 
   for (auto& it : listOptions) {
     NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(it.protocol());
     if (conf == nullptr) {
       Error("GetNorthorConfByProtocolName protocol:{} failed", it.protocol());
-      return SUCCESS_X;
+      continue;
     }
 
     std::shared_ptr<Northor> northor = findNorthByName(conf->name);
     if (northor) {
-      //北向代理查询状态
-      string url = "close";
-      string param = "Key=" + info.Key + "&Mime=" + info.Mime;
       string result = "";
       int rc = northor->AdvanceRPCNorth(it, url, param, result);
       if (rc != 0) {
@@ -371,6 +374,7 @@ int NorthApp::Close(BlobInfo& info) {
       }
     }
   }
+  Info("NorthApp Close success, key:{} mime:{}", info.Key, info.Mime);
   return SUCCESS_X;
 }
 

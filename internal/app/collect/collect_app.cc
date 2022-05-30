@@ -12,7 +12,7 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
-#include "testClass.h"
+// #include "testClass.h"
 using internal::pkg::proto::collect::DriverDebug;
 using internal::pkg::proto::collect::TestOpItem;
 
@@ -169,10 +169,10 @@ int CollectApp::Start() {
       bool getAllBoards = false;
       Info("thread started succes for update board");
 
-      testClass dt;
-      SouthDataTransitLocal* pl = SouthDataTransitLocal::Instance();
-      pl->Init(this, &(cfg_->datatransit));
-      dt.Init(pl, cfg_->agent_manager.plugin_path);
+      // testClass dt;
+      // SouthDataTransitLocal* pl = SouthDataTransitLocal::Instance();
+      // pl->Init(this, &(cfg_->datatransit));
+      // dt.Init(pl, cfg_->agent_manager.plugin_path);
 
       while (collect_main_thread_status_) {
         if (!getAllBoards) {
@@ -187,9 +187,30 @@ int CollectApp::Start() {
 #else
             std::this_thread::sleep_for(std::chrono::milliseconds(5000));
 #endif
-            continue;
+            // continue;
           }
           getAllBoards = true;
+          // Test
+          std::shared_ptr<resource::BoardItem> bb =
+              std::make_shared<resource::BoardItem>();
+          bb->resource_id = "0_101";  //设备测点ID
+          bb->name = "61850Test";     //设备名
+          bb->board_type = "2.4.17.2022.1.2.15";
+          bb->is_collect = 1;         //采集状态
+          bb->limit_interval = 1000;  //命令间隔
+          bb->protocol =
+              "protocol=iec61850;instance=01;version=1;community=public;"
+              "localpath=/"
+              "COMTRADE;remotepath=/COMTRADE/;comtrade_interval=5000;";
+          //协议类型
+          bb->transfer =
+              "ip1=192.168.33.236;ip2=192.168.33.236;port=102;timeout="
+              "4000";                                 // IO参数
+          bb->status_rule = "status_rule=1;param=3";  //中断策略规则
+          Info("addBoard board:{} start");
+          ret = addBoard(bb);
+          Info("addBoard board:{} success", bb->GetResourceID());
+          continue;
           //转成设备列表
           std::vector<std::shared_ptr<resource::IBoardItem>> boards;
           bis->GetBoardItems(boards);
@@ -1084,8 +1105,7 @@ int CollectApp::PullValue(const std::vector<std::string>& ids,
 }
 
 IBlobPusher* CollectApp::BlobPusherCreate() {
-  // std::cout << "" << std::endl;
-  std::cout << "CollectApp::BlobPusherCreate" << std::endl;
+  // std::cout << "CollectApp::BlobPusherCreate" << std::endl;
   //获取下游的北向业务
   if (appmgr_ == nullptr) return nullptr;
   auto app = appmgr_->GetAppByName("north");
@@ -1098,11 +1118,12 @@ IBlobPusher* CollectApp::BlobPusherCreate() {
     Error("dynamic_cast INorthPlatform failed:{}", getErrMsg(APP_START_ERROR));
     return nullptr;
   }
+  Info("CollectApp BlobPusherCreate");
   return northPlatform->BlobPusherCreate();
 }
 
 int CollectApp::BlobPusherDestory(IBlobPusher* blobPusher) {
-  std::cout << "CollectApp::BlobPusherDestory" << std::endl;
+  // std::cout << "CollectApp::BlobPusherDestory" << std::endl;
   //获取下游的北向业务
   if (appmgr_ == nullptr) return -1;
   auto app = appmgr_->GetAppByName("north");
@@ -1115,6 +1136,8 @@ int CollectApp::BlobPusherDestory(IBlobPusher* blobPusher) {
     Error("dynamic_cast INorthPlatform failed:{}", getErrMsg(APP_START_ERROR));
     return -1;
   }
+  Info("CollectApp BlobPusherDestory");
+
   return northPlatform->BlobPusherDestory(blobPusher);
 }
 

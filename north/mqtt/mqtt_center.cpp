@@ -198,15 +198,16 @@ int MqttCenter::AdvanceRPCNorth(const XnorthOption& option,
     return NORTH_REFRESH_ERROR;
   }
 
+  int rc = 0;
   if (url == "open") {
-    client->open(params);
+    rc = client->open(params);
   } else if (url == "close") {
-    client->close(params);
+    rc = client->close(params);
   } else if (url.find("write") != string::npos) {
-    client->write(url, params);
+    rc = client->write(url, params);
   }
 
-  return SUCCESS_X;
+  return rc;
 }
 
 int MqttCenter::Control(const std::string& spot_id, const std::string& value) {
