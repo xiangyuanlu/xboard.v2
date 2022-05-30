@@ -1,8 +1,0 @@
-# Hashes of file build rules.
-5d98904fb9436d3ae4ebbb32cd41a569 ../internal/pkg/proto/collect/collect.pb.cc
-6e5219e15f79d2245d2a580b8aaa55f0 ../internal/pkg/proto/common/common.pb.cc
-ad413ce89238309b49a7294344c4fd72 ../internal/pkg/proto/north/north.pb.cc
-7c91e5d4f5b45f5bd57a30c210059063 ../internal/pkg/proto/strategy/strategy.pb.cc
-2b7feac4349dbeca6ec779e04f776f08 ../internal/pkg/proto/tsdb/tsdb.pb.cc
-ab1560f1c3555f7149f50b512e190145 internal/pkg/CMakeFiles/clean_so
-8877be5970ebb57b56d22799530ea8e8 internal/pkg/CMakeFiles/generate_pkg_proto

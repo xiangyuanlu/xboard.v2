@@ -1,1 +1,0 @@
-/usr/bin/x86_64-linux-gnu-g++-9   -s -O3 -Wall   CMakeFiles/testsantak.dir/test_santak.cpp.o  -o testsantak  -ldl -lpthread 

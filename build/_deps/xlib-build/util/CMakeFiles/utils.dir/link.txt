@@ -1,2 +1,0 @@
-/usr/bin/ar qc libutils.a  CMakeFiles/utils.dir/archive/tar/microtar.c.o CMakeFiles/utils.dir/crypto/Decrypt.cpp.o CMakeFiles/utils.dir/encoding/hex/byte_to_hex.cc.o CMakeFiles/utils.dir/log/log.cpp.o CMakeFiles/utils.dir/os/dir.cpp.o CMakeFiles/utils.dir/os/mount.cpp.o CMakeFiles/utils.dir/strings/x_split.cc.o CMakeFiles/utils.dir/strings/x_replace.cpp.o CMakeFiles/utils.dir/time/x_format.cpp.o CMakeFiles/utils.dir/md5/md5.cpp.o
-/usr/bin/ranlib libutils.a

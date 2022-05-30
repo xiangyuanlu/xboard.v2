@@ -1,1 +1,0 @@
-/usr/bin/x86_64-linux-gnu-g++-9 -fPIC  -s -O3 -Wall  -shared -Wl,-soname,libmosquittopp.so.1 -o libmosquittopp.so.2.0.14 CMakeFiles/mosquittopp.dir/mosquittopp.cpp.o   -L/home/xbrother/code/xboard.v2/build/_deps/mosquitto-build/lib  -Wl,-rpath,/home/xbrother/code/xboard.v2/build/_deps/mosquitto-build/lib: ../libmosquitto.so.2.0.14 -lpthread -lrt 

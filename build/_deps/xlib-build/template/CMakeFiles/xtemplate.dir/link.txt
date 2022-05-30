@@ -1,2 +1,0 @@
-/usr/bin/ar qc libxtemplate.a  CMakeFiles/xtemplate.dir/load_template.cpp.o
-/usr/bin/ranlib libxtemplate.a

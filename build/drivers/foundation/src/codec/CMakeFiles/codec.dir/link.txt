@@ -1,2 +1,0 @@
-/usr/bin/ar qc libcodec.a  CMakeFiles/codec.dir/codec_manager.cc.o
-/usr/bin/ranlib libcodec.a

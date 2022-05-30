@@ -1,1 +1,0 @@
-/usr/bin/x86_64-linux-gnu-g++-9   -DHAVE_CONFIG_H  -s -O3 -Wall   CMakeFiles/snmpSet.dir/consoleExamples/snmpSet.cpp.o  -o snmpSet  -Wl,-rpath,/home/xbrother/code/xboard.v2/build/_deps/snmp++-build libsnmp++.so.34.0.8 -lpthread 
