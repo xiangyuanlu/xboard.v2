@@ -11,7 +11,7 @@
 #include "agent.h"
 
 class iec61850BlobPusher : public IBlobPusher {
-  public:
+ public:
   std::fstream *out;
   int Open(BlobInfo &info) override {
     std::cout << "open file " << std::endl;
@@ -74,9 +74,10 @@ int main() {
         BrdInfo.limit_interval = 1000;  //采集间隔
 
         BrdInfo.board_type = "2_4_17_2022_1_2_15";  // 文件路径
-        BrdInfo.transfer_param = "ip1=192.168.33.236;ip2=192.168.33.236;port=102;timeout=4000";
+        BrdInfo.transfer_param = "ip1=192.168.33.237;ip2=192.168.33.237;port=102;timeout=4000";
         BrdInfo.protocol_param =
-            "instance=01;version=1;community=public;localpath=/COMTRADE;remotepath=/COMTRADE/;comtrade_interval=5000;" + std::to_string(i + 1);
+            "instance=01;version=1;community=public;localpath=/COMTRADE;remotepath=/COMTRADE/;comtrade_interval=5000;" +
+            std::to_string(i + 1);
 
         AddBoard(BrdInfo);
       }
@@ -92,7 +93,8 @@ int main() {
   //   int64_t i_64 = 123456;
   //   std::variant<int64_t, double, std::string> set_v = i_64;
   //   auto ControlFun =
-  //       reinterpret_cast<int (*)(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value)>(
+  //       reinterpret_cast<int (*)(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t,
+  //       double, std::string> &value)>(
   //           dlsym(handle, "Control"));
   //   if (ControlFun != nullptr) {
   //     ControlFun(b_id, sp_id, set_v);
@@ -100,13 +102,15 @@ int main() {
   // }
 
   std::this_thread::sleep_for(std::chrono::seconds(1));
-  auto GetAgentValue = reinterpret_cast<int (*)(const std::vector<std::string> &, std::vector<SpotValue> &)>(dlsym(handle, "GetValue"));
+  auto GetAgentValue =
+      reinterpret_cast<int (*)(const std::vector<std::string> &, std::vector<SpotValue> &)>(dlsym(handle, "GetValue"));
 
   std::vector<std::string> ids = {"0_1_1_600_1"};
   std::vector<SpotValue> valList;
 
   auto Control =
-      reinterpret_cast<int (*)(const std::string &, const std::string &, const std::variant<int64_t, double, std::string> &)>(dlsym(handle, "Control"));
+      reinterpret_cast<int (*)(const std::string &, const std::string &,
+                               const std::variant<int64_t, double, std::string> &)>(dlsym(handle, "Control"));
 
   std::string board_id = "0_1";
   std::string resource_id_select = "0_1_1_700_1";

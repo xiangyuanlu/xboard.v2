@@ -183,6 +183,11 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   std::cout << error << std::endl;
 
   if (error != IED_ERROR_OK) {  // 使得连接失败也不会挂掉
+    auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
+    iec61850_board->model = std::shared_ptr<iec61850model>(model);
+    // model->reportpool.startTrap();
+    // model->filecontrollor.startTrap();
+    // model->controller.startTrap();
     std::cout << "exit!!!" << std::endl;
     board->status_.StopCollet();
     return -1;
