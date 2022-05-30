@@ -1,0 +1,1 @@
+/usr/bin/x86_64-linux-gnu-g++-9   -O0 -Wall -ggdb3   CMakeFiles/testiio.dir/testiio.cpp.o  -o testiio  -ldl -lpthread 

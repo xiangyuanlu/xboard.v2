@@ -1,0 +1,1 @@
+/usr/bin/x86_64-linux-gnu-gcc-9 -g   CMakeFiles/server_example_files.dir/server_example_files.c.o CMakeFiles/server_example_files.dir/static_model.c.o  -o server_example_files  ../../../../../drivers/build/all/libiec61850.a ../../../../../drivers/build/all/libhal.a -lpthread -lm -lrt 

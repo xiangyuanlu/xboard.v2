@@ -1,0 +1,42 @@
+file(REMOVE_RECURSE
+  "CMakeFiles/lua-lib.dir/src/lapi.c.o"
+  "CMakeFiles/lua-lib.dir/src/lauxlib.c.o"
+  "CMakeFiles/lua-lib.dir/src/lbaselib.c.o"
+  "CMakeFiles/lua-lib.dir/src/lbitlib.c.o"
+  "CMakeFiles/lua-lib.dir/src/lcode.c.o"
+  "CMakeFiles/lua-lib.dir/src/lcorolib.c.o"
+  "CMakeFiles/lua-lib.dir/src/lctype.c.o"
+  "CMakeFiles/lua-lib.dir/src/ldblib.c.o"
+  "CMakeFiles/lua-lib.dir/src/ldebug.c.o"
+  "CMakeFiles/lua-lib.dir/src/ldo.c.o"
+  "CMakeFiles/lua-lib.dir/src/ldump.c.o"
+  "CMakeFiles/lua-lib.dir/src/lfunc.c.o"
+  "CMakeFiles/lua-lib.dir/src/lgc.c.o"
+  "CMakeFiles/lua-lib.dir/src/linit.c.o"
+  "CMakeFiles/lua-lib.dir/src/liolib.c.o"
+  "CMakeFiles/lua-lib.dir/src/llex.c.o"
+  "CMakeFiles/lua-lib.dir/src/lmathlib.c.o"
+  "CMakeFiles/lua-lib.dir/src/lmem.c.o"
+  "CMakeFiles/lua-lib.dir/src/loadlib.c.o"
+  "CMakeFiles/lua-lib.dir/src/lobject.c.o"
+  "CMakeFiles/lua-lib.dir/src/lopcodes.c.o"
+  "CMakeFiles/lua-lib.dir/src/loslib.c.o"
+  "CMakeFiles/lua-lib.dir/src/lparser.c.o"
+  "CMakeFiles/lua-lib.dir/src/lstate.c.o"
+  "CMakeFiles/lua-lib.dir/src/lstring.c.o"
+  "CMakeFiles/lua-lib.dir/src/lstrlib.c.o"
+  "CMakeFiles/lua-lib.dir/src/ltable.c.o"
+  "CMakeFiles/lua-lib.dir/src/ltablib.c.o"
+  "CMakeFiles/lua-lib.dir/src/ltm.c.o"
+  "CMakeFiles/lua-lib.dir/src/lundump.c.o"
+  "CMakeFiles/lua-lib.dir/src/lutf8lib.c.o"
+  "CMakeFiles/lua-lib.dir/src/lvm.c.o"
+  "CMakeFiles/lua-lib.dir/src/lzio.c.o"
+  "liblua.a"
+  "liblua.pdb"
+)
+
+# Per-language clean rules from dependency scanning.
+foreach(lang C)
+  include(CMakeFiles/lua-lib.dir/cmake_clean_${lang}.cmake OPTIONAL)
+endforeach()

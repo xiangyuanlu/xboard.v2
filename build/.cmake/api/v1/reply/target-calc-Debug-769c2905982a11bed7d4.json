@@ -1,0 +1,170 @@
+{
+	"archive" : {},
+	"artifacts" : 
+	[
+		{
+			"path" : "drivers/foundation/src/calc/libcalc.a"
+		}
+	],
+	"backtrace" : 1,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library",
+			"target_link_libraries",
+			"add_compile_options",
+			"target_include_directories",
+			"target_sources"
+		],
+		"files" : 
+		[
+			"drivers/foundation/src/calc/CMakeLists.txt",
+			"drivers/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 4,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 24,
+				"parent" : 0
+			},
+			{
+				"file" : 1
+			},
+			{
+				"command" : 2,
+				"file" : 1,
+				"line" : 4,
+				"parent" : 3
+			},
+			{
+				"command" : 3,
+				"file" : 0,
+				"line" : 17,
+				"parent" : 0
+			},
+			{
+				"command" : 4,
+				"file" : 0,
+				"line" : 10,
+				"parent" : 0
+			}
+		]
+	},
+	"compileGroups" : 
+	[
+		{
+			"compileCommandFragments" : 
+			[
+				{
+					"fragment" : " -O0 -Wall -ggdb3 -fvisibility=hidden  "
+				},
+				{
+					"backtrace" : 4,
+					"fragment" : "-fPIC"
+				},
+				{
+					"fragment" : "-std=gnu++17"
+				}
+			],
+			"includes" : 
+			[
+				{
+					"backtrace" : 5,
+					"path" : "/home/xbrother/code/xboard.v2/drivers/foundation/src/calc"
+				},
+				{
+					"backtrace" : 5,
+					"path" : "/home/xbrother/code/xboard.v2/drivers/foundation/src/calc/expr"
+				},
+				{
+					"backtrace" : 5,
+					"path" : "/home/xbrother/code/xboard.v2/drivers/foundation/src/calc/lua"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/xbrother/code/xboard.v2/third_party/tinyexpr-0.1.0/."
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/xbrother/code/xboard.v2/third_party/lua-5.3.6/include"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/xbrother/code/xboard.v2/third_party/sol2-3.2.2/include"
+				}
+			],
+			"language" : "CXX",
+			"sourceIndexes" : 
+			[
+				0,
+				1,
+				2
+			]
+		}
+	],
+	"dependencies" : 
+	[
+		{
+			"backtrace" : 2,
+			"id" : "tinyexpr::@be47085d365cf8cdab6b"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "lua-lib::@0f114ce39c855f6976c9"
+		}
+	],
+	"id" : "calc::@005dc581f1f40ce76219",
+	"name" : "calc",
+	"nameOnDisk" : "libcalc.a",
+	"paths" : 
+	{
+		"build" : "drivers/foundation/src/calc",
+		"source" : "drivers/foundation/src/calc"
+	},
+	"sourceGroups" : 
+	[
+		{
+			"name" : "Source Files",
+			"sourceIndexes" : 
+			[
+				0,
+				1,
+				2
+			]
+		}
+	],
+	"sources" : 
+	[
+		{
+			"backtrace" : 6,
+			"compileGroupIndex" : 0,
+			"path" : "drivers/foundation/src/calc/calc_engine.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 6,
+			"compileGroupIndex" : 0,
+			"path" : "drivers/foundation/src/calc/expr/xpr_engine.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 6,
+			"compileGroupIndex" : 0,
+			"path" : "drivers/foundation/src/calc/lua/lua_engine.cpp",
+			"sourceGroupIndex" : 0
+		}
+	],
+	"type" : "STATIC_LIBRARY"
+}

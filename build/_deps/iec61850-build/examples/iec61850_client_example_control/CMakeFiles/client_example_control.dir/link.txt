@@ -1,0 +1,1 @@
+/usr/bin/x86_64-linux-gnu-gcc-9 -g   CMakeFiles/client_example_control.dir/client_example_control.c.o  -o client_example_control  ../../../../../drivers/build/all/libiec61850.a ../../../../../drivers/build/all/libhal.a -lpthread -lm -lrt 

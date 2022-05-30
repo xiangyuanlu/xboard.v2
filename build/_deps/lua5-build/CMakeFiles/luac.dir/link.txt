@@ -1,0 +1,1 @@
+/usr/bin/x86_64-linux-gnu-gcc-9 -g  -rdynamic CMakeFiles/luac.dir/src/luac.c.o  -o luac  liblua.a -lm 

@@ -1,0 +1,2 @@
+/usr/bin/ar qc libtransfer.a  CMakeFiles/transfer.dir/base/transfer.cc.o CMakeFiles/transfer.dir/serial/com_transfer.cpp.o CMakeFiles/transfer.dir/serial/WzSerialPort.cpp.o CMakeFiles/transfer.dir/tcp/tcp_transfer.cc.o CMakeFiles/transfer.dir/udp/udp_transfer.cc.o CMakeFiles/transfer.dir/udp/udp_server_transfer.cc.o CMakeFiles/transfer.dir/virtual/virtual_transfer.cc.o
+/usr/bin/ranlib libtransfer.a

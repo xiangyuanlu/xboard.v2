@@ -1,0 +1,1 @@
+/usr/bin/x86_64-linux-gnu-gcc-9 -g   CMakeFiles/goose_observer.dir/goose_observer.c.o  -o goose_observer  ../../../../../drivers/build/all/libiec61850.a ../../../../../drivers/build/all/libhal.a -lpthread -lm -lrt 

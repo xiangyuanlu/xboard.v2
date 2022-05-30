@@ -127,7 +127,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   }
   SpotValue brdVal;
   brdVal.resource_id = board->board_info_->resource_id;
-  brdVal.status = board->status_.Value();
+  brdVal.status = board->status_.Value();  // board->status_.Value();
   brdVal.value = std::to_string((int)brdVal.status);
   brdVal.timestamp = std::time(nullptr);
   SpotValueManager::Instance().AddValue(brdVal, valList);
@@ -234,7 +234,7 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
 
   board->agent_ = weak_from_this();
   // this->icdboard.AddModel(board->board_info_->resource_id, model);
-  board->status_.StartCollect();
+  // board->status_.StartCollect();
 
   //  Reset();
   return 0;

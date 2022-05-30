@@ -1,0 +1,46 @@
+{
+	"sources" : 
+	[
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/openxlsx-subbuild/CMakeFiles/openxlsx-populate"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/openxlsx-subbuild/CMakeFiles/openxlsx-populate.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/openxlsx-subbuild/CMakeFiles/openxlsx-populate-complete.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/openxlsx-subbuild/openxlsx-populate-prefix/src/openxlsx-populate-stamp/openxlsx-populate-install.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/openxlsx-subbuild/openxlsx-populate-prefix/src/openxlsx-populate-stamp/openxlsx-populate-mkdir.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/openxlsx-subbuild/openxlsx-populate-prefix/src/openxlsx-populate-stamp/openxlsx-populate-download.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/openxlsx-subbuild/openxlsx-populate-prefix/src/openxlsx-populate-stamp/openxlsx-populate-update.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/openxlsx-subbuild/openxlsx-populate-prefix/src/openxlsx-populate-stamp/openxlsx-populate-patch.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/openxlsx-subbuild/openxlsx-populate-prefix/src/openxlsx-populate-stamp/openxlsx-populate-configure.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/openxlsx-subbuild/openxlsx-populate-prefix/src/openxlsx-populate-stamp/openxlsx-populate-build.rule"
+		},
+		{
+			"file" : "/home/xbrother/code/xboard.v2/build/_deps/openxlsx-subbuild/openxlsx-populate-prefix/src/openxlsx-populate-stamp/openxlsx-populate-test.rule"
+		}
+	],
+	"target" : 
+	{
+		"labels" : 
+		[
+			"openxlsx-populate"
+		],
+		"name" : "openxlsx-populate"
+	}
+}

@@ -1,0 +1,30 @@
+[
+    {
+        "name": "GCC 7.4.0 xbrother armv5",
+        "compilers": {
+            "C": "/usr/local/sdk-xbm/bin/arm-linux-gcc",
+            "CXX": "/usr/local/sdk-xbm/bin/arm-linux-g++"
+        }
+    },
+    {
+        "name": "GCC 9.3.0 bootlin armv7",
+        "compilers": {
+            "C": "/opt/armv7-eabihf--glibc--stable-2020.08-1/bin/arm-linux-gcc",
+            "CXX": "/opt/armv7-eabihf--glibc--stable-2020.08-1/bin/arm-linux-g++"
+        }
+    },
+    {
+        "name": "GCC 9.3.0 bootlin armv8",
+        "compilers": {
+            "C": "/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-gcc",
+            "CXX": "/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-g++"
+        }
+    },
+    {
+        "name": "GCC 9.3.0 x86_64-linux-gnu",
+        "compilers": {
+            "C": "/usr/bin/x86_64-linux-gnu-gcc-9",
+            "CXX": "/usr/bin/x86_64-linux-gnu-g++-9"
+        }
+    }
+]

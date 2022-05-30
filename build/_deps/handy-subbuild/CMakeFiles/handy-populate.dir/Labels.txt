@@ -1,0 +1,14 @@
+# Target labels
+ handy-populate
+# Source files and their labels
+/home/xbrother/code/xboard.v2/build/_deps/handy-subbuild/CMakeFiles/handy-populate
+/home/xbrother/code/xboard.v2/build/_deps/handy-subbuild/CMakeFiles/handy-populate.rule
+/home/xbrother/code/xboard.v2/build/_deps/handy-subbuild/CMakeFiles/handy-populate-complete.rule
+/home/xbrother/code/xboard.v2/build/_deps/handy-subbuild/handy-populate-prefix/src/handy-populate-stamp/handy-populate-install.rule
+/home/xbrother/code/xboard.v2/build/_deps/handy-subbuild/handy-populate-prefix/src/handy-populate-stamp/handy-populate-mkdir.rule
+/home/xbrother/code/xboard.v2/build/_deps/handy-subbuild/handy-populate-prefix/src/handy-populate-stamp/handy-populate-download.rule
+/home/xbrother/code/xboard.v2/build/_deps/handy-subbuild/handy-populate-prefix/src/handy-populate-stamp/handy-populate-update.rule
+/home/xbrother/code/xboard.v2/build/_deps/handy-subbuild/handy-populate-prefix/src/handy-populate-stamp/handy-populate-patch.rule
+/home/xbrother/code/xboard.v2/build/_deps/handy-subbuild/handy-populate-prefix/src/handy-populate-stamp/handy-populate-configure.rule
+/home/xbrother/code/xboard.v2/build/_deps/handy-subbuild/handy-populate-prefix/src/handy-populate-stamp/handy-populate-build.rule
+/home/xbrother/code/xboard.v2/build/_deps/handy-subbuild/handy-populate-prefix/src/handy-populate-stamp/handy-populate-test.rule
