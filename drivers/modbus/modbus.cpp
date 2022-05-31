@@ -18,18 +18,15 @@ using namespace std;
 /******************************************************************************/
 // 初使化采集驱动，加载动态库时会调用一次
 MODBUS_EXPORT int InitDrv(ISouthPlatform *pl) {
-  SpotValueManager::Instance().AddSpotChangedHandler(
-      [pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
-        if (pl != nullptr) {
-          pl->PushValue(brdVal, spots);
-        }
-      });
+  SpotValueManager::Instance().AddSpotChangedHandler([pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
+    if (pl != nullptr) {
+      pl->PushValue(brdVal, spots);
+    }
+  });
   BoardManager::Instance();
   AgentManager::Instance();
-  shared_ptr<ModbusCommandBuilder> spot_command_builder =
-      make_shared<ModbusCommandBuilder>();
-  shared_ptr<ModbusAgentBuilder> agent_builder =
-      make_shared<ModbusAgentBuilder>();
+  shared_ptr<ModbusCommandBuilder> spot_command_builder = make_shared<ModbusCommandBuilder>();
+  shared_ptr<ModbusAgentBuilder> agent_builder = make_shared<ModbusAgentBuilder>();
   BoardManager::Instance().SetSpotsCommandsBuilder(spot_command_builder);
   AgentManager::Instance().SetAgentBuilder(agent_builder);
 
@@ -67,24 +64,21 @@ MODBUS_EXPORT int UpdateTemplate(const std::string &board_type) {
   return 0;
 }
 
-MODBUS_EXPORT int GetConfigUI(const std::string &protocol,
-                              std::string &params) {
+MODBUS_EXPORT int GetConfigUI(const std::string &protocol, std::string &params) {
   //直接读取json数据返回
   return 0;
 }
 
 // 实时测点，支持获取一批测点的实时采集值
-MODBUS_EXPORT int GetValue(const std::vector<std::string> &ids,
-                           std::vector<SpotValue> &values) {
+MODBUS_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
   SpotValueManager::Instance().GetValue(ids, values);
   return 0;
 }
 
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
-MODBUS_EXPORT int Control(
-    const std::string &board_id, const std::string &spot_id,
-    const std::variant<int64_t, double, std::string> &value) {
+
+MODBUS_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
   if (brd == nullptr) return -1;
@@ -97,6 +91,8 @@ MODBUS_EXPORT int StartBoardCollect(const std::vector<std::string> &board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
       board->status_.StartCollect();
+    } else {
+      return 201;
     }
   }
   return 0;
@@ -107,14 +103,16 @@ MODBUS_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
       board->status_.StopCollet();
+    } else {
+      return 201;
     }
   }
+
   return 0;
 }
 
 /**************************************调试辅助接口********************************/
-MODBUS_EXPORT int TestConnection(const std::string &board_id,
-                                 std::vector<int> &error_codes) {
+MODBUS_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &error_codes) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
   if (brd == nullptr) {
@@ -131,8 +129,7 @@ MODBUS_EXPORT int TestConnection(const std::string &board_id,
   } else if (sts == CommandStatus::kStatusOK) {
     error_codes.push_back(0);  //收发成功
     error_codes.push_back(0);
-  } else if (sts == CommandStatus::kStatusNoResponse ||
-             sts == CommandStatus::kStatusResponseErr) {
+  } else if (sts == CommandStatus::kStatusNoResponse || sts == CommandStatus::kStatusResponseErr) {
     error_codes.push_back(0);  //发送成功
     error_codes.push_back(sts);
   } else {
@@ -141,9 +138,7 @@ MODBUS_EXPORT int TestConnection(const std::string &board_id,
   return 0;
 }
 
-MODBUS_EXPORT int AdvancedRPC(const std::string &board_id,
-                              const std::string &url, const std::string &params,
-                              std::string &result) {
+MODBUS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) {
   auto board = BoardManager::Instance().GetBoard(board_id);
   if (board == nullptr) {
     return -1;

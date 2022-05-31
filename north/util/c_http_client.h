@@ -44,7 +44,7 @@ class c_http_client : public std::enable_shared_from_this<c_http_client> {
     headers_.emplace_back(std::move(key), std::move(value));
   }
 
-  bool Open(std::string uri) {
+  bool Open(const std::string &uri) {
     sync_ = true;
     if (!chunked_result_.empty()) {
       chunked_result_.clear();
@@ -78,16 +78,15 @@ class c_http_client : public std::enable_shared_from_this<c_http_client> {
     return SendMsg(headerstr);
   }
 
-  bool SenChunk(std::string data) {
+  bool SenChunk(const std::string &data) {
     std::string msg = dec2hex(data.size()) + "\r\n" + data + "\r\n";
     return SendMsg(msg);
   }
 
-  bool SendMsg(std::string msg) {
+  bool SendMsg(const std::string &msg) {
     mpromise_ = std::make_shared<std::promise<boost::system::error_code>>();
     async_write(msg, [this, self = shared_from_this()](
                          const boost::system::error_code &ec, const size_t) {
-      //   std::cout << "send_msg 1:" << ec << std::endl;
       if (mpromise_) {
         mpromise_->set_value(ec);
       }
@@ -108,12 +107,11 @@ class c_http_client : public std::enable_shared_from_this<c_http_client> {
     if (result.value() != 0) {
       return false;
     }
-    // std::cout << "send_msg 2:" << result << std::endl;
 
     return true;
   }
 
-  void close(std::string md5) {
+  void close(const std::string &md5) {
     std::string t = "0\r\nContent-MD5: " + md5 + "\r\n\r\n";
     SendMsg(t);
     close();

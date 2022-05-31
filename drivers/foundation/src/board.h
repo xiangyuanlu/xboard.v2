@@ -88,4 +88,12 @@ class Board {
   int TestConnect();
   int Control(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value);
   bool Deleted = false;  //标识设备是否被删除，Worker检测到此标识，就退出此Board的采集
+
+  //虚拟设备修改参数
+ public:
+  void setStatu(const std::string& statu, std::string& result);
+  void setRange(const std::string& params, std::string& result);
+  void getRange(std::string& result);
+  void resetRange(const std::string& resouce_id, std::string& result);
+  bool virtualEnable = true;
 };

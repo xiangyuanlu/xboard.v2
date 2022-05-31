@@ -36,15 +36,13 @@ int main() {
     return 0;
   }
 
-  auto InitDrv =
-      reinterpret_cast<int (*)(ISouthPlatform *)>(dlsym(handle, "InitDrv"));
+  auto InitDrv = reinterpret_cast<int (*)(ISouthPlatform *)>(dlsym(handle, "InitDrv"));
   if (InitDrv == nullptr) return 0;
   auto platform = std::make_shared<SouthPlatform>();
 
   InitDrv(platform.get());
 
-  auto AddBoard =
-      reinterpret_cast<int (*)(const BoardInfo &)>(dlsym(handle, "AddBoard"));
+  auto AddBoard = reinterpret_cast<int (*)(const BoardInfo &)>(dlsym(handle, "AddBoard"));
   std::cout << "aaaaaaaaaaaa!!" << std::endl;
   BoardInfo BrdInfo;
   if (AddBoard != nullptr) {
@@ -57,8 +55,7 @@ int main() {
       BrdInfo.protocol = "http";
       BrdInfo.driver = "libhttp_driver.so";
       BrdInfo.board_type = "2_3_1_1_1_20_2";
-      BrdInfo.transfer_param =
-          "transfer=TcpTransfer;ip=192.168.33.148;port=22006;timeout=2000";
+      BrdInfo.transfer_param = "transfer=TcpTransfer;ip=192.168.33.148;port=22006;timeout=2000";
       BrdInfo.protocol_param = "addr=" + std::to_string(i + 1);
       BrdInfo.interrupt_rule_param = "status_rule=1;param=5";
       AddBoard(BrdInfo);
@@ -67,10 +64,8 @@ int main() {
     std::cout << "add board OK!!" << std::endl;
   }
 
-  auto update = reinterpret_cast<int (*)(const BoardInfo &)>(
-      dlsym(handle, "UpdateBoard"));
-  auto updateT = reinterpret_cast<int (*)(const std::string &)>(
-      dlsym(handle, "UpdateTemplate"));
+  auto update = reinterpret_cast<int (*)(const BoardInfo &)>(dlsym(handle, "UpdateBoard"));
+  auto updateT = reinterpret_cast<int (*)(const std::string &)>(dlsym(handle, "UpdateTemplate"));
 
   int i = 0;
 

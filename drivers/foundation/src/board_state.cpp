@@ -39,8 +39,13 @@ void BoardState::StopCollet() {
   xStsPrev_ = xSts_;
   xSts_ = XbrotherStatus::StopCollect;
 }
-void BoardState::StartCollect() { xSts_ = xStsPrev_; }
-
+void BoardState::StartCollect() {
+  xSts_ = xStsPrev_;
+  if (xStsPrev_ == XbrotherStatus::StopCollect) {
+    xSts_ = XbrotherStatus::UnKown;
+  }
+}
+void BoardState::virDevInterrupt() { xSts_ = XbrotherStatus::CommunicationError; }
 void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
   if (xSts_ == XbrotherStatus::StopCollect) return;  //停止采集的状态下不对板卡状态做更新
   if ((cmd.cmdSts_ & 0xff) == 0) {                   //采集数据正常
@@ -69,7 +74,8 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
     int sts = cmd.cmdSts_ & 0xff;
     switch (rule_) {
       case InterruptRule::IRTCommandError:  //通信异常(1:发送失败 ,2:返回数据格式不正确 3:无回数据)
-        if ((sts == CommandStatus::kStatusSendFail) || (sts == CommandStatus::kStatusNoResponse) || (sts == CommandStatus::kStatusResponseErr)) {
+        if ((sts == CommandStatus::kStatusSendFail) || (sts == CommandStatus::kStatusNoResponse) ||
+            (sts == CommandStatus::kStatusResponseErr)) {
           errNum_++;
           if (errNum_ >= CfgNum_) {
             auto prevSts = xSts_;

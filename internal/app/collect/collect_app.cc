@@ -12,7 +12,6 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
-// #include "testClass.h"
 using internal::pkg::proto::collect::DriverDebug;
 using internal::pkg::proto::collect::TestOpItem;
 
@@ -691,6 +690,10 @@ int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
     Error("groupResourceIDsByAgent failed:{}", getErrMsg(ret));
     return ret;
   }
+  if (agentToResIDs.empty()) {
+    Error(" maybe device:{} did not load or device do not exit! ", ids.empty() ? 0 : ids[0]);
+    return AGENT_BOARD_ERROR;
+  }
 
   //调用Agent接口
   const bool& is_collect = request->is_collect() != 0;
@@ -1105,7 +1108,6 @@ int CollectApp::PullValue(const std::vector<std::string>& ids,
 }
 
 IBlobPusher* CollectApp::BlobPusherCreate() {
-  // std::cout << "CollectApp::BlobPusherCreate" << std::endl;
   //获取下游的北向业务
   if (appmgr_ == nullptr) return nullptr;
   auto app = appmgr_->GetAppByName("north");
@@ -1123,7 +1125,6 @@ IBlobPusher* CollectApp::BlobPusherCreate() {
 }
 
 int CollectApp::BlobPusherDestory(IBlobPusher* blobPusher) {
-  // std::cout << "CollectApp::BlobPusherDestory" << std::endl;
   //获取下游的北向业务
   if (appmgr_ == nullptr) return -1;
   auto app = appmgr_->GetAppByName("north");

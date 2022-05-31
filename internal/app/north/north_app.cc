@@ -247,7 +247,6 @@ int NorthApp::Control(const std::string& spot_id, const std::string& value) {
 }
 
 IBlobPusher* NorthApp::BlobPusherCreate() {
-  // std::cout << "NorthApp::BlobPusherCreate" << std::endl;
   std::shared_lock<std::shared_mutex> lock(blobPusherLock_);
   auto bp = new NorthBlobPusher(this);
   listBlobPusher_.push_back(bp);
@@ -265,14 +264,10 @@ int NorthApp::BlobPusherDestory(IBlobPusher* bp) {
   }
   delete[] bp;
   Info("NorthApp BlobPusherDestory");
-  // std::cout << "NorthApp::BlobPusherDestory:" << listBlobPusher_.size()
-  //           << std::endl;
   return 0;
 }
 
 int NorthApp::Open(BlobInfo& info) {
-  // std::cout << "NorthApp::Open " << info.Key << " " << info.Mime <<
-  // std::endl;
   std::list<XnorthOption> listOptions;
   {
     std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
@@ -308,8 +303,6 @@ int NorthApp::Open(BlobInfo& info) {
 }
 
 int NorthApp::Write(BlobInfo& info, void* buf, int len) {
-  // std::cout << "NorthApp::Write " << info.key << " " << info.mime
-  //           << " len:" << len << std::endl;
   std::list<XnorthOption> listOptions;
   {
     std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
@@ -344,8 +337,6 @@ int NorthApp::Write(BlobInfo& info, void* buf, int len) {
 }
 
 int NorthApp::Close(BlobInfo& info) {
-  // std::cout << "NorthApp::Close " << info.key << " " << info.mime <<
-  // std::endl;
   std::list<XnorthOption> listOptions;
   {
     std::shared_lock<std::shared_mutex> lock(idToOptionLock_);

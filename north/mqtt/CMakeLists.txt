@@ -23,12 +23,10 @@ target_sources(${TARGET_NAME} PRIVATE
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 include(mosquitto)
-# include(handy)
 include(XLib)
 include(asio)
 include(cinatra)
-# include(abseil)
-# include(nlohmann_json)
+
 
 target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}/../../"
@@ -47,8 +45,6 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     # handy_s
     asio
     cinatra
-    # nlohmann_json
-    # abseil
     xlib::utils
 )
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")

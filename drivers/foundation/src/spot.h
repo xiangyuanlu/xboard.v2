@@ -23,4 +23,11 @@ class Spot {
   std::variant<int64_t, double, std::string> lastValue_ = int64_t(0);
   // SpotValue spot_value_;
   bool can_publish_;
+  virtual ~Spot() = default;
+};
+
+class virtual_spot : public Spot {
+ public:
+  int lower = 0;
+  int upper = 100;
 };

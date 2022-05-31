@@ -32,7 +32,7 @@ class SouthPlatform : public ISouthPlatform {
   int BlobPusherDestory(IBlobPusher *bp) { return 0; };
 };
 int main() {
-  void *handle = dlopen("../../all/libiio_driver.so", RTLD_NOW);
+  void *handle = dlopen("../libiio_driver.so", RTLD_NOW);
 
   if (handle == nullptr) {
     std::cout << std::string(dlerror()) << std::endl;
@@ -57,9 +57,11 @@ int main() {
 
         BrdInfo.limit_interval = 2000;  //采集间隔
 
+
         BrdInfo.board_type = "2_3_1_1_1_16_2";
         BrdInfo.transfer_param =
             "transfer=TcpTransfer;ip=192.168.14.46;port=8000;timeout=2000";
+
         BrdInfo.protocol_param = "concurrency=1;addr=" + std::to_string(i + 1);
         AddBoard(BrdInfo);
       }

@@ -38,15 +38,13 @@ int main() {
     return 0;
   }
 
-  auto InitDrv =
-      reinterpret_cast<int (*)(ISouthPlatform *)>(dlsym(handle, "InitDrv"));
+  auto InitDrv = reinterpret_cast<int (*)(ISouthPlatform *)>(dlsym(handle, "InitDrv"));
   if (InitDrv == nullptr) return 0;
   auto platform = std::make_shared<SouthPlatform>();
 
   InitDrv(platform.get());
 
-  auto AddBoard =
-      reinterpret_cast<int (*)(const BoardInfo &)>(dlsym(handle, "AddBoard"));
+  auto AddBoard = reinterpret_cast<int (*)(const BoardInfo &)>(dlsym(handle, "AddBoard"));
   if (AddBoard != nullptr) {
     for (int i = 3; i <= 3; i++) {
       BoardInfo BrdInfo;
@@ -58,8 +56,7 @@ int main() {
       BrdInfo.limit_interval = 5;  //采集间隔
 
       BrdInfo.board_type = "2_2_2_1_1_1_18";
-      BrdInfo.transfer_param =
-          "transfer=TcpTransfer;ip=192.168.55.242;port=4161;timeout=2000";
+      BrdInfo.transfer_param = "transfer=TcpTransfer;ip=192.168.55.242;port=4161;timeout=2000";
       BrdInfo.protocol_param = "concurrency=1;addr=" + std::to_string(i);
       AddBoard(BrdInfo);
     }
@@ -67,39 +64,31 @@ int main() {
     std::cout << "add board OK!!" << std::endl;
   }
 
-  auto GetAgentValue = reinterpret_cast<int (*)(
-      const std::vector<std::string> &, std::vector<SpotValue> &)>(
-      dlsym(handle, "GetValue"));
+  auto GetAgentValue =
+      reinterpret_cast<int (*)(const std::vector<std::string> &, std::vector<SpotValue> &)>(dlsym(handle, "GetValue"));
 
   std::vector<std::string> ids = {"0_1_1_600_0"};
   std::vector<SpotValue> valList;
 
-  auto Control = reinterpret_cast<int (*)(
-      const std::string &, const std::string &,
-      const std::variant<int64_t, double, std::string> &)>(
-      dlsym(handle, "Control"));
+  auto Control =
+      reinterpret_cast<int (*)(const std::string &, const std::string &,
+                               const std::variant<int64_t, double, std::string> &)>(dlsym(handle, "Control"));
 
-  //  AdvancedRPC(const std::string &board_id, const std::string &url, const
-  //  std::string &params,
+  //  AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params,
   //                               std::string &result)
 
-  auto ARPC = reinterpret_cast<int (*)(const std::string &, const std::string &,
-                                       const std::string &, std::string &)>(
+  auto ARPC = reinterpret_cast<int (*)(const std::string &, const std::string &, const std::string &, std::string &)>(
       dlsym(handle, "AdvancedRPC"));
 
   std::this_thread::sleep_for(std::chrono::seconds(5));
   std::string log;
-  ARPC(
-      "0_1", "capture/start",
-      R"({"resource_id":"0_1","ip":"192.168.4.158","port":3333,"duration":2,"commands":"1,2","status":1})",
-      log);
+  ARPC("0_1", "capture/start",
+       R"({"resource_id":"0_1","ip":"192.168.4.158","port":3333,"duration":2,"commands":"1,2","status":1})", log);
 
-  // int TestConnection(const std::string &board_id, std::vector<int>
-  // &error_codes)
+  // int TestConnection(const std::string &board_id, std::vector<int> &error_codes)
 
   auto TestConnect =
-      reinterpret_cast<int (*)(const std::string &, std::vector<int> &)>(
-          dlsym(handle, "TestConnection"));
+      reinterpret_cast<int (*)(const std::string &, std::vector<int> &)>(dlsym(handle, "TestConnection"));
 
   for (;;) {
     std::this_thread::sleep_for(std::chrono::milliseconds(5000));
