@@ -16,15 +16,15 @@ int MqttCenter::InitNorth(INorthPlatform* pl) {
     return NORTH_CREATE_ERROR;
   }
 
-  // if (!InitShm()) {
-  //   return NORTH_CREATE_ERROR;
-  // }
+  if (!InitShm()) {
+    return NORTH_CREATE_ERROR;
+  }
 
-  // if (!InitSubSpotValue()) {
-  //   return NORTH_CREATE_ERROR;
-  // }
+  if (!InitSubSpotValue()) {
+    return NORTH_CREATE_ERROR;
+  }
 
-  // StartThreads();
+  StartThreads();
   return SUCCESS_X;
 }
 
