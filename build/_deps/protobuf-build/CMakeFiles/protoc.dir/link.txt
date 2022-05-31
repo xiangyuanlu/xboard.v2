@@ -1,1 +1,0 @@
-/usr/bin/x86_64-linux-gnu-g++-9   -O0 -Wall -ggdb3  -rdynamic CMakeFiles/protoc.dir/__/src/google/protobuf/compiler/main.cc.o  -o protoc-3.18.1.0  -Wl,-rpath,/home/xbrother/code/xboard.v2/dist/libs: ../../../dist/libs/libprotocd.so.3.18.1.0 ../../../dist/libs/libprotobufd.so.3.18.1.0 -lpthread /usr/lib/x86_64-linux-gnu/libz.so 

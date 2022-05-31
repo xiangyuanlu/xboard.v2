@@ -1,1 +1,0 @@
-/usr/bin/x86_64-linux-gnu-g++-9   -O0 -Wall -ggdb3   CMakeFiles/testiec61850.dir/test_iec61850.cpp.o  -o testiec61850   -L/home/xbrother/code/xboard.v2/drivers/iec61850/iec61850/lib  -Wl,-rpath,/home/xbrother/code/xboard.v2/drivers/iec61850/iec61850/lib -ldl -lpthread ../../../../drivers/build/all/libiec61850.a ../../../../drivers/build/all/libhal.a -lpthread -lm -lrt 

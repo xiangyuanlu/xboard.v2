@@ -1,2 +1,0 @@
-/usr/bin/ar qc libcmdbapi.a  CMakeFiles/cmdbapi.dir/cm_http_ke.cc.o CMakeFiles/cmdbapi.dir/cm_http.cc.o CMakeFiles/cmdbapi.dir/cmjson.cc.o CMakeFiles/cmdbapi.dir/resource_helper.cc.o CMakeFiles/cmdbapi.dir/resource.cpp.o
-/usr/bin/ranlib libcmdbapi.a

@@ -1,2 +1,0 @@
-/usr/bin/ar qc libxerror.a  CMakeFiles/xerror.dir/error_code.cpp.o
-/usr/bin/ranlib libxerror.a

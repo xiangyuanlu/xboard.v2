@@ -1,6 +1,0 @@
-includedir=/usr/local/include
-
-Name: sol2
-Description: C++ <-> Lua Wrapper Library
-Version: 3.2.2
-Cflags: -I${includedir}

@@ -1,1 +1,0 @@
-/usr/bin/x86_64-linux-gnu-gcc-9 -g   CMakeFiles/file-tool.dir/file-tool.c.o  -o file-tool  ../../../../../drivers/build/all/libiec61850.a ../../../../../drivers/build/all/libhal.a -lpthread -lm -lrt 

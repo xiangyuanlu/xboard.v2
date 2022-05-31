@@ -1,6 +1,0 @@
-# CMake generated Testfile for 
-# Source directory: /home/xbrother/code/xboard.v2/third_party/libiec61850-1.5/examples/sv_subscriber
-# Build directory: /home/xbrother/code/xboard.v2/build/_deps/iec61850-build/examples/sv_subscriber
-# 
-# This file includes the relevant testing commands required for 
-# testing this directory and lists subdirectories to be tested as well.

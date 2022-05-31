@@ -1,1 +1,0 @@
-/usr/bin/x86_64-linux-gnu-gcc-9 -g   CMakeFiles/iec61850_client_example_reporting.dir/client_example_reporting.c.o  -o iec61850_client_example_reporting  ../../../../../drivers/build/all/libiec61850.a ../../../../../drivers/build/all/libhal.a -lpthread -lm -lrt 
