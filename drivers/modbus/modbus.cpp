@@ -6,6 +6,7 @@
 #include "board.h"
 #include "board_manager.h"
 #include "log/log.h"
+#include "modbus_agent_builder.h"
 #include "modbus_command_builder.h"
 #include "spot_value_manager.h"
 
@@ -27,7 +28,10 @@ MODBUS_EXPORT int InitDrv(ISouthPlatform *pl) {
   AgentManager::Instance();
   shared_ptr<ModbusCommandBuilder> spot_command_builder =
       make_shared<ModbusCommandBuilder>();
+  shared_ptr<ModbusAgentBuilder> agent_builder =
+      make_shared<ModbusAgentBuilder>();
   BoardManager::Instance().SetSpotsCommandsBuilder(spot_command_builder);
+  AgentManager::Instance().SetAgentBuilder(agent_builder);
 
   // SpotValueManager::Instance().
   return 0;
@@ -43,9 +47,7 @@ MODBUS_EXPORT int FreeDrv() {
 /*************************************************************************/
 MODBUS_EXPORT int AddBoard(const BoardInfo &boardInfo) {
   Infof("Add board:%s", boardInfo.resource_id.c_str());
-  BoardManager::Instance().AddBoard<PingpongCommandExecutor>(boardInfo);
-
-  return 0;
+  return BoardManager::Instance().AddBoard(boardInfo);
 }
 
 MODBUS_EXPORT int UpdateBoard(const BoardInfo &board_info) {
