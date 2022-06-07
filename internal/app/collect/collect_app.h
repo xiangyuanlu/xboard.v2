@@ -26,7 +26,12 @@ using internal::pkg::proto::collect::GetTaskExportReq;
 using internal::pkg::proto::collect::GetTaskExportResp;
 using internal::pkg::proto::collect::GetValueKEResp;
 using internal::pkg::proto::collect::GetValueResp;
-using internal::pkg::proto::collect::PostDevicePrivateReq;
+// using internal::pkg::proto::collect::PostDevicePrivateReq;
+using internal::pkg::proto::collect::VirtualResetReq;
+using internal::pkg::proto::collect::VirtualSetReq;
+using internal::pkg::proto::collect::VirtualStatuReq;
+using internal::pkg::proto::collect::VirtualTypeReq;
+
 using internal::pkg::proto::collect::PostDriverDebugReq;
 using internal::pkg::proto::collect::PostDriverSettingReq;
 using internal::pkg::proto::collect::PostDriverSettingResp;
@@ -48,9 +53,10 @@ using internal::pkg::proto::common::TemplateIDs;
 namespace xbrother {
 namespace xboard {
 
-enum DeviceChangeTaskType{
-    DEVICE_UPDATE,
-    DEVICE_DEL
+enum DeviceChangeTaskType
+{
+  DEVICE_UPDATE,
+  DEVICE_DEL
 };
 
 class CollectApp : public IApp, public ISouthPlatform {
@@ -97,11 +103,15 @@ class CollectApp : public IApp, public ISouthPlatform {
   int PostDriverSetting(const PostDriverSettingReq* request, CommonMsg* response);
   int PostDriverDebug(const PostDriverDebugReq* request, CommonMsg* response);
   int GetDriverDebug(const ResourceDebugID* request, CommonMsg* response);
-  int PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response);
+  // int PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response);
   int PostUpdateTemplate(const TemplateIDs* request, Empty* response);
   int GetConfigUI(const Empty* request, CommonMsg* response);
   int PushValue(const PushValueReq* request, Empty* response);
   int PullValue(const ResourceIDs* request, PullValueResp* response);
+  int VirtualType(const VirtualTypeReq* request, CommonMsg* response);
+  int VirtualStatu(const VirtualStatuReq* request, CommonMsg* response);
+  int VirtualSet(const VirtualSetReq* request, CommonMsg* response);
+  int VirtualReset(const VirtualResetReq* request, CommonMsg* response);
 
   private:
   //添加设备的具体实现
@@ -137,25 +147,25 @@ class CollectApp : public IApp, public ISouthPlatform {
 
   bool checkSpotValueIsSend(const SpotValue& sv);
   int delBoardSpotValues(std::string resourceID);
-  int getSpotValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values);
+  int getSpotValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values);
 
   private:
-  static CollectApp* g_pCollectApp;                                      //采集服务单例
-  std::atomic<bool> isStarted;                                           //服务启动标志
-  std::shared_ptr<CollectConf> cfg_;                                     //服务配置
-  bool isV3_;                                                            // KE版本号
-  std::shared_ptr<AgentPluginManager> pluginMgr_;                        //采集插件管理器
-  std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;  //代理名与代理映射
-  std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;  //代理与代理名映射
-  std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;   //设备与代理映射
-  std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;   //测点缓存快照
+  static CollectApp* g_pCollectApp;                                                 //采集服务单例
+  std::atomic<bool> isStarted;                                                      //服务启动标志
+  std::shared_ptr<CollectConf> cfg_;                                                //服务配置
+  bool isV3_;                                                                       // KE版本号
+  std::shared_ptr<AgentPluginManager> pluginMgr_;                                   //采集插件管理器
+  std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;             //代理名与代理映射
+  std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;             //代理与代理名映射
+  std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;              //设备与代理映射
+  std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;  //测点缓存快照
 #ifdef LIBGO
   co_mutex nameToAgentLock_, resToAgentLock_;              //两个映射互斥锁
   std::shared_ptr<co_chan<std::string>> updateFailQueue_;  //设备更新失败队列
 #else
-  std::mutex nameToAgentLock_, resToAgentLock_;              //两个映射互斥锁
+  std::mutex nameToAgentLock_, resToAgentLock_;                                               //两个映射互斥锁
   std::shared_ptr<std::list<std::pair<std::string, DeviceChangeTaskType>>> updateFailQueue_;  //设备更新队列
-  std::mutex updateFailQueueLock_;                           //失败队列互斥锁
+  std::mutex updateFailQueueLock_;                                                            //失败队列互斥锁
 #endif
   std::thread collect_main_thread_;               //采集服务主线程
   std::atomic<bool> collect_main_thread_status_;  //采集服务主线程状态

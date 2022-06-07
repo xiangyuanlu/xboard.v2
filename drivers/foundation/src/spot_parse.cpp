@@ -14,9 +14,8 @@ using namespace drivers::codec;
 
 BinarySpotParser::BinarySpotParser() {}
 
-BinarySpotParser::BinarySpotParser(std::shared_ptr<Board> brd, std::string &parseParam, int mode,
-                                   const std::string &converterParam, double coefficient, int bitOffset, int bitSize,
-                                   bool decodeMode) {
+BinarySpotParser::BinarySpotParser(std::shared_ptr<Board> brd, std::string &parseParam, int mode, const std::string &converterParam, double coefficient,
+                                   int bitOffset, int bitSize, bool decodeMode) {
   coefficient_ = coefficient;
 
   if (decodeMode) {
@@ -79,10 +78,7 @@ bool BinarySpotParser::Parse(const unsigned char *data, size_t t, std::variant<i
   return false;
 }
 
-bool BinarySpotParser::ParseWithDebug(const unsigned char *data, size_t t,
-                                      std::variant<int64_t, double, std::string> &result) {
-  return true;
-}
+bool BinarySpotParser::ParseWithDebug(const unsigned char *data, size_t t, std::variant<int64_t, double, std::string> &result) { return true; }
 
 bool BinarySpotParser::Transfunc(std::variant<int64_t, double, std::string> &result) {
   if (convert_mode_ < 0) return true;
@@ -107,7 +103,7 @@ bool BinarySpotParser::Transfunc(std::variant<int64_t, double, std::string> &res
                   break;
               }
             }
-            return brdP->GetSpotValue(idx - 1);
+            return brdP->GetSpotValue(idx);
           });
 
       if (rc == 0) {

@@ -91,8 +91,9 @@ std::tuple<double, int> ExprEngine::Compute(const std::string& exprTxt, std::fun
       auto expr = exprsMap.at(exprTxt);
       if (expr == nullptr) return {0, -1};
 
+      int inx = 0;
       for (auto id : idSet) {
-        valArray[id % 128] = func(id);
+        valArray[(inx++) % 128] = func(id);
       }
       return {te_eval(expr.get()), 0};
     }

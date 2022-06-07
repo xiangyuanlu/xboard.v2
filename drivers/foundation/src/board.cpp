@@ -19,15 +19,13 @@ std::pair<int, std::string> Board::AddTransFunc(const std::string& funcTxtRaw, i
 
   auto funcTxtIn = absl::StrReplaceAll(funcTxtRaw, {{"y" + std::to_string(id), "x"}});
   std::string_view funcView = absl::StripLeadingAsciiWhitespace(funcTxtIn);
-  std::string funcTxt = absl::StrReplaceAll(
-      funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
+  std::string funcTxt = absl::StrReplaceAll(funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
   if (absl::StartsWithIgnoreCase(funcTxt, "lua:")) {
     if (calcLua == nullptr) {
       calcLua = drivers::foundation::cal::CreateEngine("lua");
     }
 
-    std::vector<std::string_view> luaExpr =
-        absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
+    std::vector<std::string_view> luaExpr = absl::StrSplit(absl::StripAsciiWhitespace(funcTxt), "lua:", absl::SkipEmpty());
 
     if (luaExpr.size() == 1) {
       std::string luaTxt = std::string(luaExpr[0]);
@@ -379,6 +377,7 @@ int Board::AddDebugLog(std::shared_ptr<CommandLog> log) {
       if (cmd != nullptr) {
         cmd->inDebug = false;
         cmd->skiped = false;
+        if (board_info_->resource_id[0] == 'd') this->status_.StopCollet();
       }
     }
   } else {
@@ -451,4 +450,76 @@ int Board::GetCommands(std::string& param) {
   js["data"] = jsData;
   param = js.dump();
   return 0;
+}
+void Board::setRange(const std::string& params, std::string& result) {
+  std::map<std::string, std::string> paramResult = absl::StrSplit(params, absl::ByAnyChar(";="));
+  if (paramResult.find("lower_limit") != paramResult.end() && paramResult.find("upper_limit") != paramResult.end() &&
+      paramResult.find("spot_id") != paramResult.end()) {
+    int lower, upper;
+    absl::SimpleAtoi(paramResult["lower_limit"], &lower);
+    absl::SimpleAtoi(paramResult["upper_limit"], &upper);
+    for (auto& spot : this->spotByIdx_) {
+      if (spot.second->resource_id == paramResult["spot_id"]) {
+        auto Vspot = std::dynamic_pointer_cast<virtual_spot>(spot.second);
+        Vspot->lower = lower;
+        Vspot->upper = upper;
+      }
+    }
+  }
+  nlohmann::json resp;
+  resp["error_code"] = "00";
+  resp["error_msg"] = "success";
+  result = resp.dump();
+}
+void Board::getRange(std::string& result) {
+  nlohmann::json resp;
+  nlohmann::json data = nlohmann::json::array();
+  for (auto& spot : this->spotByIdx_) {
+    nlohmann::json sp;
+    auto Vspot = std::dynamic_pointer_cast<virtual_spot>(spot.second);
+    bool resEnable = true;
+    sp["enable"] = resEnable;
+    sp["spot_id"] = Vspot->resource_id;
+    sp["lower_limit"] = Vspot->lower;
+    sp["upper_limit"] = Vspot->upper;
+    sp["spot_name"] = Vspot->name;
+    if (Vspot->value_type == XbrotherValueType::VInt) {
+      sp["value_type"] = "int";
+    } else if (Vspot->value_type == XbrotherValueType::VFloat) {
+      sp["value_type"] = "float";
+    } else {
+      sp["value_type"] = "string";
+    }
+    data.push_back(sp);
+  }
+  resp["data"] = data;
+  resp["error_code"] = "00";
+  resp["error_msg"] = "success";
+  result = resp.dump();
+}
+void Board::resetRange(const std::string& resouce_id, std::string& result) {
+  for (auto& spot : this->spotByIdx_) {
+    if (spot.second->resource_id == resouce_id) {
+      auto Vspot = std::dynamic_pointer_cast<virtual_spot>(spot.second);
+      Vspot->lower = 0;
+      Vspot->upper = 100;
+    }
+  }
+  nlohmann::json resp;
+  resp["error_code"] = "00";
+  resp["error_msg"] = "success";
+  result = resp.dump();
+}
+void Board::setStatu(const std::string& statu, std::string& result) {
+  if (virtualEnable && status_.Value() != XbrotherStatus::StopCollect) {
+    if (statu == "0") {
+      this->status_.virDevInterrupt();
+    } else {
+      this->status_.virDevNormal();
+    }
+  }
+  nlohmann::json resp;
+  resp["error_code"] = "00";
+  resp["error_msg"] = "success";
+  result = resp.dump();
 }

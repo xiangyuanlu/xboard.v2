@@ -14,8 +14,7 @@
 
 using namespace xbrother;
 
-bool VirtualCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templateinfo,
-                                               std::shared_ptr<Board> board) {
+bool VirtualCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   board->retry_times_ = 1;
   board->is_capture_packet_ = false;
   // 读取基本信息，根据 协议名称使用不同的构建方式，构建测点和命令
@@ -34,12 +33,10 @@ bool VirtualCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> te
   return true;
 }
 
-int VirtualCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo,
-                                              std::shared_ptr<Board> board) {
+int VirtualCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
 
-  std::map<std::string_view, std::string_view> params =
-      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
 
   float lower;
   if (absl::SimpleAtof(params["lower_limit"], &lower) == false) {
@@ -57,10 +54,10 @@ int VirtualCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> tem
   auto cmdVirtual = std::make_shared<VirtualCommand>(CommandType::ReadCommand, spotLimit, lower, upper);
   cmdVirtual->board_ = board;
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
-    auto spot = std::make_shared<Spot>();
+    auto spot = std::make_shared<virtual_spot>();
     // build base spot info
     SpotBuilderHelper::BuildSpot(*board, templateinfo->readSpot_[i], templateinfo->readH_, spot);
-
+    board->spotByIdx_[spot->id] = spot;
     std::string boundTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Boundary);  // 数值边界
 
     if (cmdVirtual->TryPushSpot(spot, boundTxt) == false) {

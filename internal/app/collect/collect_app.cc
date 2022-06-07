@@ -831,8 +831,7 @@ int CollectApp::GetDriverDebug(const ResourceDebugID* request, CommonMsg* respon
   return ret;
 }
 
-int CollectApp::PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response) {
-  //定位Agent
+int CollectApp::VirtualType(const VirtualTypeReq* request, CommonMsg* response) {
   const std::string& resID = request->resource_id();
   auto agent = findAgentByResourceID(resID);
   if (agent == nullptr) {
@@ -841,9 +840,10 @@ int CollectApp::PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg
 
   //调用Agent接口
   std::string res;
-  int ret = agent->AdvancedRPC(resID, request->operate(), request->data(), res);
+  int ret = agent->AdvancedRPC(resID, request->operate(), std::to_string(request->data().type()), res);
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} operate:{} params:{} failed:{}", findNameByAgent(agent), resID, request->operate(), request->data(), getErrMsg(ret));
+    Error("{} agent AdvancedRPC resID:{} operate:{} params:{} failed:{}", findNameByAgent(agent), resID, request->operate(), request->data().type(),
+          getErrMsg(ret));
     return ret;
   }
 
@@ -851,6 +851,86 @@ int CollectApp::PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg
   response->set_data(res);
   return ret;
 }
+int CollectApp::VirtualStatu(const VirtualStatuReq* request, CommonMsg* response) {
+  const std::string& resID = request->resource_id();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
+  }
+
+  //调用Agent接口
+  std::string res;
+  int ret = agent->AdvancedRPC(resID, request->operate(), std::to_string(request->data().status()), res);
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} operate:{} params:{} failed:{}", findNameByAgent(agent), resID, request->data().status(), getErrMsg(ret));
+    return ret;
+  }
+
+  //返回结果
+  response->set_data(res);
+  return ret;
+}
+///////////
+int CollectApp::VirtualSet(const VirtualSetReq* request, CommonMsg* response) {
+  const std::string& resID = request->resource_id();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
+  }
+
+  //调用Agent接口
+  std::string res, params;
+  params = "lower_limit=" + std::to_string(request->data().lower_limit()) + ";" + "upper_limit=" + std::to_string(request->data().upper_limit()) + ";" +
+           "spot_id=" + request->data().spot_id() + ";";
+  int ret = agent->AdvancedRPC(resID, request->operate(), params, res);
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} operate:{} params:{} failed:{}", findNameByAgent(agent), resID, params, getErrMsg(ret));
+    return ret;
+  }
+
+  //返回结果
+  response->set_data(res);
+  return ret;
+}
+int CollectApp::VirtualReset(const VirtualResetReq* request, CommonMsg* response) {
+  const std::string& resID = request->resource_id();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
+  }
+
+  //调用Agent接口
+  std::string res;
+  int ret = agent->AdvancedRPC(resID, request->operate(), request->data().spot_id(), res);
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} operate:{} params:{} failed:{}", findNameByAgent(agent), resID, request->data().spot_id(), getErrMsg(ret));
+    return ret;
+  }
+
+  //返回结果
+  response->set_data(res);
+  return ret;
+}
+// int CollectApp::PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response) {
+//   //定位Agent
+//   const std::string& resID = request->resource_id();
+//   auto agent = findAgentByResourceID(resID);
+//   if (agent == nullptr) {
+//     return AGENT_BOARD_ERROR;
+//   }
+
+//   //调用Agent接口
+//   std::string res;
+//   int ret = agent->AdvancedRPC(resID, request->operate(), request->data(), res);
+//   if (ret != SUCCESS_X) {
+//     Error("{} agent AdvancedRPC resID:{} operate:{} params:{} failed:{}", findNameByAgent(agent), resID, request->operate(), request->data(),
+//     getErrMsg(ret)); return ret;
+//   }
+
+//   //返回结果
+//   response->set_data(res);
+//   return ret;
+// }
 
 int CollectApp::PostUpdateTemplate(const TemplateIDs* request, Empty* response) {
 #ifdef LIBGO
@@ -920,8 +1000,8 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
   int ret = 0;
 
   if (bv.status == XbrotherStatus::UnKown) {
-      Error("PublishValue failed:{} status is 255", bv.resource_id);
-      return ret;
+    Error("PublishValue failed:{} status is 255", bv.resource_id);
+    return ret;
   }
   //循环svs对比，过滤无变化的测点值
   std::vector<SpotValue> svsNew;

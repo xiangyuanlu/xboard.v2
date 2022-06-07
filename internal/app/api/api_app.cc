@@ -32,7 +32,12 @@ using internal::pkg::proto::collect::GetStatusResp;
 using internal::pkg::proto::collect::GetTaskCommandResp;
 using internal::pkg::proto::collect::GetTaskExportResp;
 using internal::pkg::proto::collect::GetValueResp;
-using internal::pkg::proto::collect::PostDevicePrivateReq;
+// using internal::pkg::proto::collect::PostDevicePrivateReq;
+using internal::pkg::proto::collect::VirtualResetReq;
+using internal::pkg::proto::collect::VirtualSetReq;
+using internal::pkg::proto::collect::VirtualStatuReq;
+using internal::pkg::proto::collect::VirtualTypeReq;
+
 using internal::pkg::proto::collect::PostDriverDebugReq;
 using internal::pkg::proto::collect::PostDriverSettingReq;
 using internal::pkg::proto::collect::PostDriverSettingResp;
@@ -1013,19 +1018,47 @@ void ApiApp::PostDevicePrivate(const handy::HttpConnPtr &conn) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
-
-  //检查HTTP请求合法性
-  PostDevicePrivateReq request;
+  int ret = 0;
+  CommonMsg response;
   auto body = conn.getRequest().getBody();
-  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
-  if (request.resource_id().empty()) {
-    sendERROR(conn, PARAMS_ERROR, "");
-    return;
+  //检查HTTP请求合法性
+  if (body.toString().find("statu") != std::string ::npos) {
+    VirtualStatuReq request;
+    JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+    if (request.resource_id().empty()) {
+      sendERROR(conn, PARAMS_ERROR, "");
+      return;
+    }
+
+    ret = app->VirtualStatu(&request, &response);
+  } else if (body.toString().find("type") != std::string ::npos) {
+    VirtualTypeReq request;
+    JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+    if (request.resource_id().empty()) {
+      sendERROR(conn, PARAMS_ERROR, "");
+      return;
+    }
+
+    ret = app->VirtualType(&request, &response);
+  } else if (body.toString().find("enable") != std::string ::npos) {
+    VirtualSetReq request;
+    JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+    if (request.resource_id().empty()) {
+      sendERROR(conn, PARAMS_ERROR, "");
+      return;
+    }
+    ret = app->VirtualSet(&request, &response);
+  } else {
+    VirtualResetReq request;
+    JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+    if (request.resource_id().empty()) {
+      sendERROR(conn, PARAMS_ERROR, "");
+      return;
+    }
+    ret = app->VirtualReset(&request, &response);
   }
 
   //调用业务接口
-  CommonMsg response;
-  int ret = app->PostDevicePrivate(&request, &response);
 
   //失败则回复失败
   if (ret != SUCCESS_X) {

@@ -27,14 +27,24 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
 
   int timeNow = time(nullptr);
   std::srand(timeNow);
+
   for (auto spot : spotList) {
+    auto vSpot = std::dynamic_pointer_cast<virtual_spot>(spot);
     if (spot->spot_type == XbrotherSpotType::SControl) continue;
     if (auto kv = command.spotArgs_.find(spot->resource_id); kv != command.spotArgs_.end()) {
+      if (board->status_.Value() == XbrotherStatus::CommunicationError) {
+        valList.emplace_back(spot->id, spot->resource_id, "-", XbrotherStatus::CommunicationError, timeNow);
+        continue;
+      } else if (board->status_.Value() == XbrotherStatus::StopCollect) {
+        valList.emplace_back(spot->id, spot->resource_id, "-", XbrotherStatus::StopCollect, timeNow);
+        continue;
+      }
+
       auto& argList = kv->second;
       std::string valTxt;
       if (spot->value_type < XbrotherValueType::VString) {
-        float upper = command.upper_;
-        float lower = command.lower_;
+        float upper = vSpot->upper;
+        float lower = vSpot->lower;
 
         if (argList.size() > 1) {
           absl::SimpleAtof(argList[0], &upper);
@@ -67,7 +77,7 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   if (valList.size() > 0) {
     SpotValue brdVal;
     brdVal.resource_id = board->board_info_->resource_id;
-    brdVal.status = board->status_.Value();
+    brdVal.status = (board->status_.Value() == XbrotherStatus::UnKown ? XbrotherStatus::Normal : board->status_.Value());
     brdVal.value = std::to_string((int)brdVal.status);
     brdVal.timestamp = std::time(nullptr);
     SpotValueManager::Instance().AddValue(brdVal, valList);
