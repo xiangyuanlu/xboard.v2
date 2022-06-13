@@ -29,4 +29,5 @@ target_link_libraries(${TARGET_NAME} PUBLIC
     xlib::utils
                                   
 )
+set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")
 

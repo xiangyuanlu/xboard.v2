@@ -530,7 +530,8 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   }
 
   //获取抓包目录
-  char debugDir[256] = {0};
+  char debugDir[PATH_MAX];  //大小必须>PATH——MAX，否则有几率崩溃，在雷电A可复现
+  memset(debugDir, 0, sizeof(debugDir));
   if (realpath("/tmp/PacketCapture", debugDir) == NULL) {
     sendERROR(conn, UNKNOW_ERROR, "");
     return;
@@ -843,9 +844,9 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
-
   //获取抓包目录
-  char debugDir[256] = {0};
+  char debugDir[PATH_MAX];  //大小必须>PATH——MAX，否则有几率崩溃，在雷电A可复现
+  memset(debugDir, 0, sizeof(debugDir));
   realpath("/tmp/PacketCapture", debugDir);
 
   //如果抓包目录不存在则创建

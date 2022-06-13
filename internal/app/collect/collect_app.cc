@@ -726,7 +726,6 @@ int CollectApp::PostTask(const TaskInfo* request, Empty* response) {
     params += "status=" + std::to_string(status) + ";";
     params += "commands=" + request->commands() + ";";
   }
-
   //调用Agent接口
   int ret = 0;
   if (status == CAPTURE_STATUS_START) {

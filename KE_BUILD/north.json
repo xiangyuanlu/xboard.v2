@@ -2,7 +2,7 @@
 	"plugin_manager": {
 		"norths": "@RUNPATH@/config/norths.json",
 		"protocol_path": "@RUNPATH@/protocol",
-		"plugin_path": "@RUNPATH@/northor"
+		"plugin_path": "@RUNPATH@/libs"
 	},
 	"optionDB": {
 		"name": "file",

@@ -9,9 +9,8 @@
 		"level": "info",
 		"flushInterval": 1
 	},
-
 	"app_manager": {
 		"apps": "@RUNPATH@/config/apps.json",
-		"plugin_path": "@RUNPATH@/app"
+		"plugin_path": "@RUNPATH@/libs"
 	}
 }

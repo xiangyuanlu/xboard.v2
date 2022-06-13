@@ -29,8 +29,9 @@ target_link_libraries(${TARGET_NAME} PUBLIC
        drivers::foundation
        xlib::utils
        pthread
+
        snmp++_static
        xlib::transfer
        fmt::fmt
 )
-set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../build/all")
+set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/plugins")

@@ -53,3 +53,9 @@ north/build
 syswatch/build
 build
 dist
+AU02_BUILD/dist
+KE_BUILD/build_centos/*
+KE_BUILD/build_embedded/*
+KE_BUILD/*.tgz
+KE_BUILD/*.md5
+X86_DEBUG

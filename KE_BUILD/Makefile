@@ -4,7 +4,8 @@ SERVICE = xboard
 SERVICE_PLATFORM = centos embedded
 SERVICE_HARDWARE = general lightning_a rainbow_b rainbow_c
 SERVICE_PRODUCT_NAME = au gu ke
-
+TIME=$(shell date +%s )
+ROOT_PATH=$(shell pwd )
 # 打包参数
 PACKAGE_NAME := $(SERVICE)-$(TAG_VERSION)-$(PACKAGES_MODEL)
 PACKAGE_FILES = build_centos \
@@ -45,19 +46,14 @@ SPACE := $(NULLSTRING) #end
 
 #-----------------------------------------------------------------
 #驱动和北向源代码路径 后续代码重新组织完毕则可以删除掉
-driver_code_path=$(shell pwd)/../drivers
-north_code_path=$(shell pwd)/../north
+code_path=$(shell pwd)/..
+
 
 #编译器路径
-ifeq ($(PLATFORM),centos)
-		arch="x86-ke"
-		c_compiler_path="/usr/bin/x86_64-linux-gnu-gcc-9"
-		cxx_compiler_path="/usr/bin/x86_64-linux-gnu-g++-9"
-else
-		arch="armv7l"
-		c_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-gcc"
-		cxx_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-g++"
-endif
+x86_c_compiler_path="/usr/bin/x86_64-linux-gnu-gcc-9"
+x86_cxx_compiler_path="/usr/bin/x86_64-linux-gnu-g++-9"
+armv7_c_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-gcc"
+armv7_cxx_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-g++"
 #-----------------------------------------------------------------
 
 define env_exchange
@@ -73,8 +69,7 @@ noparam:
 	@echo '请输入相关执行参数: install, uninstall'
 	@exit 1
 
-build_simple:
-	cd ../ && make x86
+
 
 build:
 	##测试构建环境参数,示例 make build -e PLATFORM=centos PACKAGES_MODEL=release TAG_VERSION=1.0.0
@@ -86,37 +81,49 @@ build:
 	echo "Service:$(SERVICE)" > VERSION
 	echo "Tag:$(TAG_VERSION)" >> VERSION
 
-	##先编译编译平台
-	-cd .. && make ARCH=$(arch) BUILD_TYPE=$(PACKAGES_MODEL) JOBS=18
+	##先编译armv7
+	/bin/cmake --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE -DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) -DCMAKE_C_COMPILER:FILEPATH=$(armv7_c_compiler_path) -DCMAKE_CXX_COMPILER:FILEPATH=$(armv7_cxx_compiler_path) -H$(code_path) -B$(code_path)/build -G "Unix Makefiles"
+	cd $(code_path)/build;make -j16
 
-	##编译驱动和北向插件
-	/bin/cmake --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE -DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) -DCMAKE_C_COMPILER:FILEPATH=$(c_compiler_path) -DCMAKE_CXX_COMPILER:FILEPATH=$(cxx_compiler_path) -H$(north_code_path) -B$(north_code_path)/build -G "Unix Makefiles"
-	/bin/cmake --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE -DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) -DCMAKE_C_COMPILER:FILEPATH=$(c_compiler_path) -DCMAKE_CXX_COMPILER:FILEPATH=$(cxx_compiler_path) -H$(driver_code_path) -B$(driver_code_path)/build -G "Unix Makefiles"
-	/bin/cmake --build $(north_code_path)/build --config Release --target all -j 18 --
-	/bin/cmake --build $(driver_code_path)/build --config Release --target all -j 18 --
+	##移动驱动和北向文件和平台文件
+	cd ${ROOT_PATH}
+	cp -r $(code_path)/dist/*  build_embedded
+	mkdir -p build_embedded/config
+	cp $(code_path)/configs/*.json build_embedded/config
+	rm build_embedded/config/apps.json build_embedded/config/env.json build_embedded/config/north.json
+	cp apps.json env.json north.json build_embedded/config
+	sed -i "s/@TIMESTAMP@/${TIME}/g" build_embedded/config/*
+	cp $(code_path)/init/xboardConsole build_embedded/bin
+	chmod 777 build_embedded/bin/xboardConsole
+	##清理armv7编译结果
+	cd $(code_path)/build;make clean;
 
-	##移动驱动和北向文件
-	echo "$(shell pwd)"
-	rm -rf ./build_$(PLATFORM)
-	cp -rf ../build ./build_$(PLATFORM)
-	rm -rf ./build_$(PLATFORM)/Makefile
-	cp -f ../north/build/nats/libnats_northor.so ./build_$(PLATFORM)/northor/
-	cp -f ../drivers/build/all/* ./build_$(PLATFORM)/driver/
-	cp -f ../drivers/build/snmp/libsnmp_driver.so ./build_$(PLATFORM)/driver/
+	##再编译x86
+	/bin/cmake .. --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE -DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) -DCMAKE_C_COMPILER:FILEPATH=$(x86_c_compiler_path) -DCMAKE_CXX_COMPILER:FILEPATH=$(x86_cxx_compiler_path) -H$(code_path) -B$(code_path)/build -G "Unix Makefiles"
+	cd $(code_path)/build;make -j16
+
+	##移动驱动和北向文件和平台文件
+	cp -r $(code_path)/dist/*  build_centos
+	mkdir -p build_centos/config
+	cp $(code_path)/configs/*.json build_centos/config
+	rm build_centos/config/apps.json build_centos/config/env.json build_centos/config/north.json
+	cp apps.json env.json north.json build_centos/config
+	sed -i "s/@TIMESTAMP@/${TIME}/g" build_centos/config/*
+	cp $(code_path)/init/xboardConsole build_centos/bin
+	chmod 777 build_centos/bin/xboardConsole
+	
 
 	##KE所需要的特殊配置
-	cp -f ./apps.json ./build_$(PLATFORM)/config
-	cp -f ./north.json ./build_$(PLATFORM)/config
-	cp -f ./ctl_xboard.yaml ./build_$(PLATFORM)/config
-	cp -f ./xboard.toml ./build_$(PLATFORM)/config
-	cp -f ./collect_ke.json.tmpl ./build_$(PLATFORM)/config
-	cp -f ./env.json ./build_$(PLATFORM)/config
+	cp -f ./ctl_xboard.yaml ./build_embedded/config
+	cp -f ./xboard.toml ./build_embedded/config
+	cp -f ./collect_ke.json.tmpl ./build_embedded/config
+	cp -f ./ctl_xboard.yaml ./build_centos/config
+	cp -f ./xboard.toml ./build_centos/config
+	cp -f ./collect_ke.json.tmpl ./build_centos/config
 	
-	##获取可执行程序依赖的系统库
-	#rm -rf ./libsystem_$(PLATFORM)
-	#mkdir ./libsystem_$(PLATFORM)
-	#-ldd ./build_$(PLATFORM)/bin/xboard.v2 | awk '{print $$3}' | xargs -i cp -L {} ./libsystem
-
+	##删除不需要的插件
+	rm $(ROOT_PATH)/build_embedded/libs/libmqtt_northor.so
+	rm $(ROOT_PATH)/build_centos/libs/libmqtt_northor.so
 
 	##打包模块
 	rm -f $(PACKAGE_NAME).tgz $(PACKAGE_NAME).md5
@@ -126,9 +133,14 @@ build:
 	@echo "MD5:`md5sum $(PACKAGE_NAME).tgz | awk -F ' ' '{print $$1}'`" >> $(PACKAGE_NAME).md5
 	@echo "Output MD5 $(PACKAGE_NAME).md5 Success"
 
-	##删除中间文件
-	#rm -rf ./build_$(PLATFORM)
-	#rm -rf ./libsystem
+pack:
+	##打包模块
+	rm -f $(PACKAGE_NAME).tgz $(PACKAGE_NAME).md5
+	$(if $(filter release,$(PACKAGE_MODEL)), tar -zcf $(PACKAGE_NAME).tgz $(PACKAGE_FILES),)
+	@echo "Output package $(PACKAGE_NAME).tgz Success"
+	@echo "Time:`date +%s`" > $(PACKAGE_NAME).md5
+	@echo "MD5:`md5sum $(PACKAGE_NAME).tgz | awk -F ' ' '{print $$1}'`" >> $(PACKAGE_NAME).md5
+	@echo "Output MD5 $(PACKAGE_NAME).md5 Success"
 
 deploy_env backup upgrade: TAG_VERSION := $(shell if [ -f 'VERSION' ]; then cat VERSION | grep 'Tag' | awk -F ':' '{print $$2}'; fi)
 upgrade: DB_VERSION := $(shell if [ -f '$(BACKUP_PATH)/DBVERSION' ]; then cat $(BACKUP_PATH)/DBVERSION | grep 'DBVersion' | awk -F ':' '{print $$2}'; fi)
@@ -162,9 +174,9 @@ install: deploy_env
 
 	##同步驱动插件
 	-mkdir -p /opt/data/glusterfsdata/mount/xboard/plugins
-	cp -rf ./driver/* /opt/data/glusterfsdata/mount/xboard/plugins
+	cp -rf ./plugins/* /opt/data/glusterfsdata/mount/xboard/plugins
 	cp -rf ./config/agents.json /opt/data/glusterfsdata/mount/xboard/plugins
-
+	sed -i "s/@TIMESTAMP@/${TIME}/g" /opt/data/glusterfsdata/mount/xboard/plugins/agents.json
 	##程序依赖的系统库目录
 	-mkdir -p /opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)
 	cp -rf ./libsystem_$(PLATFORM)/* /opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)
@@ -224,6 +236,11 @@ upgrade:
 	done
 
 clean:
-	-cd .. && make clean
+	-rm -rf ../build
 	-rm -rf ../north/build
 	-rm -rf ../drivers/build
+	-rm -f *.tgz *.md5
+	-rm ${ROOT_PATH}/build_centos/* -rf
+	-rm ${ROOT_PATH}/build_embedded/* -rf
+
+	

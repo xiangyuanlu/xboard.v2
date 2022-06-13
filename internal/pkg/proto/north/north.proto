@@ -5,7 +5,7 @@ option optimize_for = SPEED;
 package internal.pkg.proto.north;
 
 import "google/protobuf/empty.proto";
-import "internal/pkg/proto/common/common.proto";
+import "proto/common/common.proto";
 
 service North {
 	rpc GetXnorthList(google.protobuf.Empty) returns (XnorthConfigList){}
