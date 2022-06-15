@@ -71,17 +71,17 @@ int IIOCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   if (command.retryNum_ >= Board::MaxTryNum && ((cmdSts & 0xf0) == 0x10)) {
     cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
   }
-
-  if (cmdSts == CommandStatus::kStatusOK) {
-    PushValue(command, XbrotherStatus::Normal);                      //正常数据
-  } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
-    if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
-      PushValue(command, XbrotherStatus::ErrorData);  //回包错误
-    } else {
-      PushValue(command, XbrotherStatus::CommunicationError);  //无回包或者发送失败
+  if (auto brd = command.board_.lock(); brd->status_.Value() != XbrotherStatus::StopCollect) {
+    if (cmdSts == CommandStatus::kStatusOK) {
+      PushValue(command, XbrotherStatus::Normal);                      //正常数据
+    } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
+      if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
+        PushValue(command, XbrotherStatus::ErrorData);  //回包错误
+      } else {
+        PushValue(command, XbrotherStatus::CommunicationError);  //无回包或者发送失败
+      }
     }
   }
-
   command.Notify(cmdSts);
   command.DO(cmdSts);  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
 
@@ -211,8 +211,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
                 spot->lastValue_ = value;
               }
 
-              valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value),
-                                   rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
+              valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
+                                   std::time(nullptr));
             } break;
 
             case IIOType::kIIORBB: {
@@ -227,8 +227,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               } else {
                 spot->lastValue_ = value;
               }
-              valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value),
-                                   rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
+              valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
+                                   std::time(nullptr));
             } break;
             case IIOType::kIIORBC: {
               auto [rc, value] = IOUtils::GetRBCAV(std::get<2>(param), std::get<3>(param), std::get<4>(param));
@@ -242,8 +242,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               } else {
                 spot->lastValue_ = value;
               }
-              valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value),
-                                   rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
+              valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
+                                   std::time(nullptr));
             } break;
             default:
               break;
@@ -264,8 +264,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
             valList.emplace_back(spot->id, spot->resource_id, std::to_string((value * 720 > 1) ? 1 : 0),
                                  rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
           } else {
-            valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value),
-                                 rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
+            valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
+                                 std::time(nullptr));
           }
 
         } else if (arg1 == "bat") {
@@ -280,8 +280,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
           } else {
             spot->lastValue_ = value;
           }
-          valList.emplace_back(spot->id, spot->resource_id, std::to_string(value),
-                               rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
+          valList.emplace_back(spot->id, spot->resource_id, std::to_string(value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
+                               std::time(nullptr));
         } else if ((arg1 == "di") || (arg1 == "do")) {
           switch (command.type_) {
             case IIOType::kIIORBC02:
@@ -303,8 +303,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               } else {
                 spot->lastValue_ = (int64_t)value;
               }
-              valList.emplace_back(spot->id, spot->resource_id, std::to_string(value),
-                                   rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
+              valList.emplace_back(spot->id, spot->resource_id, std::to_string(value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
+                                   std::time(nullptr));
             } break;
 
             case IIOType::kIIOLightingA:
@@ -320,8 +320,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               } else {
                 spot->lastValue_ = (int64_t)value;
               }
-              valList.emplace_back(spot->id, spot->resource_id, std::to_string(value),
-                                   rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
+              valList.emplace_back(spot->id, spot->resource_id, std::to_string(value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
+                                   std::time(nullptr));
             } break;
 
             default:

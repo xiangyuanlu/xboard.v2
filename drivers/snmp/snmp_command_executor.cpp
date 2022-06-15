@@ -408,17 +408,17 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   if (command.retryNum_ >= Board::MaxTryNum && ((cmdSts & 0xf0) == 0x10)) {
     cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
   }
-
-  if (cmdSts == CommandStatus::kStatusOK) {
-    PushValue(command, XbrotherStatus::Normal);                      //正常数据
-  } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
-    if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
-      PushValue(command, XbrotherStatus::ErrorData);  //回包错误
-    } else {
-      PushValue(command, XbrotherStatus::CommunicationError);  //无回包或者发送失败
+  if (auto brd = command.board_.lock(); brd->status_.Value() != XbrotherStatus::StopCollect) {
+    if (cmdSts == CommandStatus::kStatusOK) {
+      PushValue(command, XbrotherStatus::Normal);                      //正常数据
+    } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
+      if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
+        PushValue(command, XbrotherStatus::ErrorData);  //回包错误
+      } else {
+        PushValue(command, XbrotherStatus::CommunicationError);  //无回包或者发送失败
+      }
     }
   }
-
   command.Notify(cmdSts);
   command.DO(cmdSts);  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
 
