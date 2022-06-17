@@ -2,14 +2,17 @@ VERSION=V300R004C00B309
 PACKAGE=ARM-${VERSION}_AU.tar.gz
 MD5=ARM-${VERSION}_AU.md5
 time=$(shell date +%s )
-
+COMPLIER_PATH=/usr/local/sdk-xbm
+C_COMPLIER_PATH=/usr/local/sdk-xbm/bin/arm-linux-gcc
+CXX_COMPLIER_PATH=/usr/local/sdk-xbm/bin/arm-linux-g++
+XBOARD_SOURCE_PATH=$(shell pwd)/..
 DIST=dist
 
 GOPATH=`pwd`/go
 
 .PHONY: clean syswatch-arm xweb-arm xboard-arm 
 
-armv5: prepare syswatch-armv5 xweb-armv5 xboard-armv5 
+armv5: prepare xboard-armv5  syswatch-armv5 xweb-armv5 
 	VERSION=${VERSION}
 	sed -i "s/AU_VERSION=.*,/AU_VERSION=${VERSION},/g" ${DIST}/syswatch/config.ini
 	sed -i "s/version=.*$$/version=${VERSION}/g" ${DIST}/syswatch/config.ini
@@ -23,33 +26,9 @@ armv5: prepare syswatch-armv5 xweb-armv5 xboard-armv5
 	chmod a+x ${DIST}/xboard.v2/bin/xboardConsole
 	cd ${DIST}; tar -czvf ${PACKAGE} init.sh install.sh  upgrade.sh export_gpio.sh syswatch xtemplate xweb xboard.v2
 	cd ${DIST}; md5sum ${PACKAGE} | awk '{print $$1}' > ${MD5}
-
-
-syswatch-armv5:
-	cd ../syswatch/build; make -j8
-	mkdir -p ${DIST}/syswatch
-	
-	cp -rf ../syswatch/Resource/ini/config.ini ${DIST}/syswatch
-	cp -rf ../syswatch/build/syswatch ${DIST}/syswatch
-	cp -rf ../syswatch/shell/install.sh ${DIST}
-	cp -rf ../syswatch/shell/init.sh ${DIST}
-	cp -rf ../syswatch/shell/export_gpio.sh ${DIST}
-	cp -rf ../syswatch/shell/upgrade.sh ${DIST}
-	arm-xbrother-linux-gnueabi-strip ${DIST}/syswatch/syswatch
-
-xweb-armv5:
-	cd /home/xbrother/Rebuild_program/xweb; make armv5
-	mkdir -p ${DIST}/xweb
-	cp -rf /home/xbrother/Rebuild_program/xweb/config ${DIST}/xweb
-	mv ${DIST}/xweb/config/global/config.armv5.json ${DIST}/xweb/config/global/config.json
-	mv ${DIST}/xweb/config/global/timezone.armv5.json ${DIST}/xweb/config/global/timezone.json
-	cp -rf /home/xbrother/Rebuild_program/xweb/web_frontend ${DIST}/xweb
-	cp -rf /home/xbrother/Rebuild_program/xweb/xweb ${DIST}/xweb
-	arm-xbrother-linux-gnueabi-strip ${DIST}/xweb/xweb
-
-
 xboard-armv5:
-	cd ../build; make -j8
+	/bin/cmake .. --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_C_COMPILER:FILEPATH=${C_COMPLIER_PATH} -DCMAKE_CXX_COMPILER:FILEPATH=${CXX_COMPLIER_PATH} -H${XBOARD_SOURCE_PATH} -B${XBOARD_SOURCE_PATH}/build -G "Unix Makefiles"
+	cd ../build; make -j16
 	mkdir -p ${DIST}/xboard.v2
 	mkdir -p ${DIST}/xboard.v2/config
 	mkdir -p ${DIST}/xtemplate
@@ -61,7 +40,7 @@ xboard-armv5:
 	cp -rf ../configs/*.json ${DIST}/xboard.v2/config
 	cp -rf ../dist/plugins/* ${DIST}/xtemplate/plugins
 	cp -rf ../init/xboardConsole ${DIST}/xboard.v2/bin
-	arm-xbrother-linux-gnueabi-strip ${DIST}/xtemplate/plugins/*
+	${COMPLIER_PATH}/bin/arm-xbrother-linux-gnueabi-strip ${DIST}/xtemplate/plugins/*
 	cp -rf ../configs/xtemplate ${DIST}
 	cp -rf ${DIST}/xboard.v2/config/agents.json ${DIST}/xtemplate/
 	cp -rf ${DIST}/xtemplate/drivers/zh-CN/2_5_14_1_1_1_2.xlsx ${DIST}/xtemplate/drivers
@@ -70,6 +49,30 @@ xboard-armv5:
 	mv -f ${DIST}/xtemplate/sync_time-armv5.sh ${DIST}/xtemplate/sync_time.sh
 	rm -rf ${DIST}/xtemplate/drivers/en
 	rm -rf ${DIST}/xtemplate/drivers/zh-CN
+
+syswatch-armv5:
+	cd ../syswatch/build; make -j16
+	mkdir -p ${DIST}/syswatch
+	cp -rf ../syswatch/Resource/ini/config.ini ${DIST}/syswatch
+	cp -rf ../syswatch/build/syswatch ${DIST}/syswatch
+	cp -rf ../syswatch/shell/install.sh ${DIST}
+	cp -rf ../syswatch/shell/init.sh ${DIST}
+	cp -rf ../syswatch/shell/export_gpio.sh ${DIST}
+	cp -rf ../syswatch/shell/upgrade.sh ${DIST}
+	${COMPLIER_PATH}/bin/arm-xbrother-linux-gnueabi-strip ${DIST}/syswatch/syswatch
+
+xweb-armv5:
+	cd ../../xweb;git submodule foreach "git checkout .";git submodule update --init --recursive;git submodule foreach "git checkout master && git pull";make armv5
+	mkdir -p ${DIST}/xweb
+	cp -rf ../../xweb/config ${DIST}/xweb
+	mv ${DIST}/xweb/config/global/config.armv5.json ${DIST}/xweb/config/global/config.json
+	mv ${DIST}/xweb/config/global/timezone.armv5.json ${DIST}/xweb/config/global/timezone.json
+	cp -rf ../../xweb/web_frontend ${DIST}/xweb
+	cp -rf ../../xweb/xweb ${DIST}/xweb
+	${COMPLIER_PATH}/bin/arm-xbrother-linux-gnueabi-strip ${DIST}/xweb/xweb
+
+
+
 	
 
 
@@ -81,7 +84,7 @@ prepare:
 clean:
 	rm -rf ${DIST}
 	cd ../syswatch/build; make clean
-	cd /home/xbrother/Rebuild_program/xweb; make clean
+	cd ../../xweb; make clean
 	cd ../build; make clean
 
 
