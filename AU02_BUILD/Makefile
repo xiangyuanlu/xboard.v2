@@ -6,6 +6,7 @@ COMPLIER_PATH=/usr/local/sdk-xbm
 C_COMPLIER_PATH=/usr/local/sdk-xbm/bin/arm-linux-gcc
 CXX_COMPLIER_PATH=/usr/local/sdk-xbm/bin/arm-linux-g++
 XBOARD_SOURCE_PATH=$(shell pwd)/..
+SYSWATCH_SOURCE_PATH=$(shell pwd)/../syswatch
 DIST=dist
 
 GOPATH=`pwd`/go
@@ -51,7 +52,8 @@ xboard-armv5:
 	rm -rf ${DIST}/xtemplate/drivers/zh-CN
 
 syswatch-armv5:
-	cd ../syswatch/build; make -j16
+	mkdir -p ../syswatch/build
+	cd ../syswatch/build; /bin/cmake .. --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_C_COMPILER:FILEPATH=${C_COMPLIER_PATH} -DCMAKE_CXX_COMPILER:FILEPATH=${CXX_COMPLIER_PATH} -H${SYSWATCH_SOURCE_PATH} -B${SYSWATCH_SOURCE_PATH}/build -G "Unix Makefiles";make -j16
 	mkdir -p ${DIST}/syswatch
 	cp -rf ../syswatch/Resource/ini/config.ini ${DIST}/syswatch
 	cp -rf ../syswatch/build/syswatch ${DIST}/syswatch
@@ -86,5 +88,6 @@ clean:
 	cd ../syswatch/build; make clean
 	cd ../../xweb; make clean
 	cd ../build; make clean
+
 
 

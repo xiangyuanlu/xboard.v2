@@ -5,6 +5,7 @@ SERVICE_PLATFORM = centos embedded
 SERVICE_HARDWARE = general lightning_a rainbow_b rainbow_c
 SERVICE_PRODUCT_NAME = au gu ke
 TIME=$(shell date +%s )
+TAG_VERSION = $(shell git for-each-ref --sort=creatordate --format='%(refname)' | grep refs/tags | sed -e 's:refs/tags/::g' | tail -1)
 ROOT_PATH=$(shell pwd )
 # 打包参数
 PACKAGE_NAME := $(SERVICE)-$(TAG_VERSION)-$(PACKAGES_MODEL)
@@ -21,7 +22,6 @@ PACKAGE_FILES = build_centos \
 
 PACKAGE_MODEL = $(PACKAGES_MODEL)
 PACKAGE_MODEL_LIST = release debug
-TAG_VERSION := $(TAG_VERSION)
 PACKAGE_BUILD = `date +%FT%T%z`
 PACKAGE_COMMIT_SHA1 = `git rev-parse HEAD`
 
@@ -50,8 +50,8 @@ code_path=$(shell pwd)/..
 
 
 #编译器路径
-x86_c_compiler_path="/usr/bin/x86_64-linux-gnu-gcc-9"
-x86_cxx_compiler_path="/usr/bin/x86_64-linux-gnu-g++-9"
+x86_c_compiler_path="/usr/bin/x86_64-linux-gnu-gcc"
+x86_cxx_compiler_path="/usr/bin/x86_64-linux-gnu-g++"
 armv7_c_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-gcc"
 armv7_cxx_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-g++"
 #-----------------------------------------------------------------
