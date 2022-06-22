@@ -45,7 +45,7 @@
 	},
 
 	"tsdbEngine": {
-		"name": "leveldb",
-		"conf": "@RUNPATH@/config/leveldb.json"
+		"name": "file",
+		"conf": "@RUNPATH@/config/file_engine.json"
 	}
 }
