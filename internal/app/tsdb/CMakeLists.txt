@@ -11,7 +11,7 @@ add_library(${TARGET_NAME} SHARED)
 
 include(sqlite3)
 include(leveldb)
-# include(XLib)
+include(zstd)
 
 target_compile_definitions(${TARGET_NAME} PUBLIC "CMAKE_INCLUDE_TSDB")
 
@@ -24,13 +24,15 @@ target_sources(${TARGET_NAME} PRIVATE
 "tsdb_conf_db_helper.cpp"
 "tsdb_conf_db_sqlite.cpp"
 "tsdb_engine_helper.cpp"
+"tsdb_engine_file.cpp"
 "tsdb_engine_leveldb.cpp"
 )
 
 target_link_libraries(${TARGET_NAME} 
 # xlib::error 
 # xlib::utils 
-# platform_pkg 
-sqlite3 leveldb appmgr)
+# platform_pkg
+leveldb
+sqlite3 libzstd_static appmgr)
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")

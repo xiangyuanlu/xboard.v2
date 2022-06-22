@@ -1,6 +1,7 @@
 #include "internal/app/tsdb/tsdb_engine_helper.h"
 
 #include "internal/app/tsdb/tsdb_engine_leveldb.h"
+#include "internal/app/tsdb/tsdb_engine_file.h"
 #include "pkg/error/error_code.h"
 
 namespace xbrother {
@@ -16,6 +17,8 @@ int TsdbEngineHelper::Init(const StorageStaticConf *staticConf, const StorageDyn
     //	tsdbEngine_ = std::make_shared<TsdbEngineSsdb>();
     //} else if (engineconf->name == "influxdb") {
     //	tsdbEngine_ = std::make_shared<TsdbEngineInfluxdb>();
+  } else if (engineconf->name == "file") {
+    tsdbEngine_ = std::make_shared<TsdbEngineFile>();
   } else {
     return PARAMS_ERROR;
   }
