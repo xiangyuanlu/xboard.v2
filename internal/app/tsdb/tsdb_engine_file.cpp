@@ -145,7 +145,7 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
     if (resMap.size() == 0) return PARAMS_ERROR;
 
     //根据时间筛选文件
-    std::list<std::string> files;
+    std::vector<std::string> files;
     ScanDir(begin, end, files);
 
     int spotUnitSize = sizeof(float) + sizeof(uint16_t);
@@ -482,6 +482,7 @@ void TsdbEngineFile::WriteDataToFile() {
         {
             std::lock_guard<std::mutex> lock(dataMutex_);
             for (auto &data : idToDatasMap_) {
+                if (data.second.empty()) continue;
                 if (data.second.size() > maxSpotMemoryCount_) {
                     isWrite = true;
                 }
@@ -502,8 +503,6 @@ void TsdbEngineFile::WriteDataToFile() {
         char dateC[10];
         memset(dateC, 0, 10);
         strftime(dateC, 29, "%Y%m%d", &tm);
-        int secondsPerDay = 24*60*60;
-        int dateCode = startTs/secondsPerDay;
 
         //将测点数据置换出来
         std::map<uint16_t, std::list<SpotUnit>> dataMap;
@@ -515,8 +514,9 @@ void TsdbEngineFile::WriteDataToFile() {
             }
             int iCount = 0;
             while (!idToDatasMap_[i].empty()) {
-                int code = idToDatasMap_[i].front().timestamp/secondsPerDay;
-                if (dateCode != code) {
+                time_t ts = (time_t)idToDatasMap_[i].front().timestamp;
+                struct tm tm1 = *localtime((time_t *) &ts);
+                if (tm.tm_year != tm1.tm_year || tm.tm_mon != tm1.tm_mon || tm.tm_mday != tm1.tm_mday) {
                     break;
                 }
 
@@ -657,7 +657,7 @@ unsigned short int TsdbEngineFile::CheckCRC(unsigned char *array, int length) {
     return crc;
 }
 
-bool TsdbEngineFile::ScanDir(uint64_t begin, uint64_t end, std::list<std::string> &files) {
+bool TsdbEngineFile::ScanDir(uint64_t begin, uint64_t end, std::vector<std::string> &files) {
     struct stat s;
     lstat(mainDir_.c_str(),&s);
     if(!S_ISDIR(s.st_mode)){
@@ -704,6 +704,7 @@ bool TsdbEngineFile::ScanDir(uint64_t begin, uint64_t end, std::list<std::string
         }
     }
     closedir(dir);
+    std::sort(files.begin(), files.end());
     return true;
 }
 
@@ -774,7 +775,7 @@ void TsdbEngineFile::DeleteFilesOutdate() {
         return delta;
     };
 
-    std::list<std::string> files;
+    std::vector<std::string> files;
     ScanDir(-1, -1, files);
     for (auto &file : files) {
         int d = DateDiff(file);

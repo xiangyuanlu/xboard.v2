@@ -60,7 +60,7 @@ private:
     void WriteSpotIdToFile();
     void WriteDataToFile();
     unsigned short int CheckCRC(unsigned char *array, int length);
-    bool ScanDir(uint64_t begin, uint64_t end, std::list<std::string> &files);
+    bool ScanDir(uint64_t begin, uint64_t end, std::vector<std::string> &files);
     void DeleteFilesOutdate();
 private:
     std::string mainDir_;                 //数据存储主目录
