@@ -48,10 +48,10 @@ RM = /usr/bin/cmake -E remove -f
 EQUALS = =
 
 # The top-level source directory on which CMake was run.
-CMAKE_SOURCE_DIR = /home/xbrother/xboard.V2/xboard.v2
+CMAKE_SOURCE_DIR = /home/xbrother/Rebuild_program/au02/xboard.v2
 
 # The top-level build directory on which CMake was run.
-CMAKE_BINARY_DIR = /home/xbrother/xboard.V2/xboard.v2/build
+CMAKE_BINARY_DIR = /home/xbrother/Rebuild_program/au02/xboard.v2/build
 
 #=============================================================================
 # Targets provided globally by CMake.
@@ -94,7 +94,7 @@ edit_cache/fast: edit_cache
 # Special rule for the target package_source
 package_source:
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --cyan "Run CPack packaging tool for source..."
-	/usr/bin/cpack --config ./CPackSourceConfig.cmake /home/xbrother/xboard.V2/xboard.v2/build/CPackSourceConfig.cmake
+	/usr/bin/cpack --config ./CPackSourceConfig.cmake /home/xbrother/Rebuild_program/au02/xboard.v2/build/CPackSourceConfig.cmake
 .PHONY : package_source
 
 # Special rule for the target package_source
@@ -148,9 +148,9 @@ package/fast: package
 
 # The main all target
 all: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/xbrother/xboard.V2/xboard.v2/build/CMakeFiles /home/xbrother/xboard.V2/xboard.v2/build/CMakeFiles/progress.marks
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/xbrother/Rebuild_program/au02/xboard.v2/build/CMakeFiles /home/xbrother/Rebuild_program/au02/xboard.v2/build/CMakeFiles/progress.marks
 	$(MAKE) -f CMakeFiles/Makefile2 all
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/xbrother/xboard.V2/xboard.v2/build/CMakeFiles 0
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/xbrother/Rebuild_program/au02/xboard.v2/build/CMakeFiles 0
 .PHONY : all
 
 # The main clean target
@@ -1362,6 +1362,45 @@ leveldb/fast:
 .PHONY : leveldb/fast
 
 #=============================================================================
+# Target rules for targets named uninstall
+
+# Build rule for target.
+uninstall: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 uninstall
+.PHONY : uninstall
+
+# fast build rule for target.
+uninstall/fast:
+	$(MAKE) -f _deps/zstd-build/CMakeFiles/uninstall.dir/build.make _deps/zstd-build/CMakeFiles/uninstall.dir/build
+.PHONY : uninstall/fast
+
+#=============================================================================
+# Target rules for targets named libzstd.pc
+
+# Build rule for target.
+libzstd.pc: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 libzstd.pc
+.PHONY : libzstd.pc
+
+# fast build rule for target.
+libzstd.pc/fast:
+	$(MAKE) -f _deps/zstd-build/CMakeFiles/libzstd.pc.dir/build.make _deps/zstd-build/CMakeFiles/libzstd.pc.dir/build
+.PHONY : libzstd.pc/fast
+
+#=============================================================================
+# Target rules for targets named libzstd_static
+
+# Build rule for target.
+libzstd_static: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 libzstd_static
+.PHONY : libzstd_static
+
+# fast build rule for target.
+libzstd_static/fast:
+	$(MAKE) -f _deps/zstd-build/CMakeFiles/libzstd_static.dir/build.make _deps/zstd-build/CMakeFiles/libzstd_static.dir/build
+.PHONY : libzstd_static/fast
+
+#=============================================================================
 # Target rules for targets named api_app
 
 # Build rule for target.
@@ -2428,6 +2467,9 @@ help:
 	@echo "... tsdb_app"
 	@echo "... leveldbutil"
 	@echo "... leveldb"
+	@echo "... uninstall"
+	@echo "... libzstd.pc"
+	@echo "... libzstd_static"
 	@echo "... api_app"
 	@echo "... handy_s"
 	@echo "... xboard.v2"
