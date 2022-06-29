@@ -1631,7 +1631,7 @@ void ApiApp::GetTsdbConfig(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
   auto app = getTsdbApp();
   if (app == nullptr) {
-    std::string json_dummy = "{\"period\":5,\"storage_time\":30,\"tf_volume\":0,\"use_volume\":0,\"storage_switch\":0}";
+    std::string json_dummy = "{\"period\":5,\"storage_time\":1,\"tf_volume\":0,\"use_volume\":0,\"storage_switch\":0}";
     sendOK4(conn, json_dummy);
     // sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
@@ -1774,6 +1774,14 @@ void ApiApp::sendERROR(const handy::HttpConnPtr &conn, int ret, const std::strin
       conn.getResponse().setStatus(400, "Bad Request");
     } else if (ret == NOT_EXIST_ERROR) {
       conn.getResponse().setStatus(204, "No Content");
+    } else if (ret == PRAMAS_TIMELIMIT_ERROR) {
+      conn.getResponse().setStatus(400, "params time-begin or time-end is out of limit");
+    } else if (ret == PRAMAS_SPOTSIZE_ERROR) {
+      conn.getResponse().setStatus(400, "params resource_id size is out of limit or dosen't exist");
+    } else if (ret == ENGINE_EIXT_ERROR) {
+      conn.getResponse().setStatus(400, "TsdbEngine NULL");
+    } else if (ret == PRAMAS_TIMESEQUENCE_ERROR) {
+      conn.getResponse().setStatus(400, "TsdbEngine Search failed");
     } else {
       //构造HTTP返回包
       ApiResponse res = {std::to_string(ret), err_msg, ""};

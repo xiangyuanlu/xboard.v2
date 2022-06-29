@@ -58,7 +58,7 @@ int TsdbEngineFile::Init(const StorageStaticConf *staticConf, const StorageDynam
 
   //设置最长存储天数和存储间隔
   maxPersistenceTime_ = dynamicConf->maxPersistenceTime;
-
+  spotTimeInterval_ = dynamicConf->spotTimeInterval;
   const std::string file_json =
       "{\n"
       "\t\"spot_count\": 10,\n"
@@ -121,13 +121,13 @@ int TsdbEngineFile::Init(const StorageStaticConf *staticConf, const StorageDynam
   //启动文件存储处理线程
   loopRun_ = true;
   std::thread taskThread(&TsdbEngineFile::SaveToFileLoop, this);
-  taskThread.join();
+  taskThread.detach();
 
   return SUCCESS_X;
 }
 
 int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64_t end, std::unordered_map<std::string, std::vector<SpotValue>> &res2values) {
-  if (end < begin) return PARAMS_ERROR;
+  if (end < begin) return PRAMAS_TIMESEQUENCE_ERROR;
   if (res.size() == 0) return SUCCESS_X;
 
   //对测点列表升序排序
@@ -141,7 +141,7 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
       resMap[id] = s;
     }
   }
-  if (resMap.size() == 0) return PARAMS_ERROR;
+  if (resMap.size() == 0) return PRAMAS_SPOTSIZE_ERROR;
 
   //根据时间筛选文件
   std::vector<std::string> files;
@@ -222,7 +222,11 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
           SpotValue sp;
           sp.resource_id = iter.second;
           sp.timestamp = timestamp;
-          sp.value = fmt::format("{:.8G}", v);
+          //"----" char * [45 ,45 ,45 ,45] ->float = 9.84394e-12  , '-'=(int)45;  中断值存为浮点数
+          if (abs(v - 9.84394e-12) < 1e-12)
+            sp.value = "-";
+          else
+            sp.value = fmt::format("{:.8G}", v);
           res2values[iter.second].push_back(sp);
         }
       }
@@ -376,7 +380,10 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
           SpotValue sp;
           sp.resource_id = iter.second;
           sp.timestamp = spotUnit.timestamp;
-          sp.value = fmt::format("{:.8G}", spotUnit.value);
+          if (abs(spotUnit.value - 9.84394e-12) < 1e-12)
+            sp.value = "-";
+          else
+            sp.value = fmt::format("{:.8G}", spotUnit.value);
           res2values[iter.second].push_back(sp);
         }
       }
@@ -392,7 +399,15 @@ int TsdbEngineFile::Insert(const std::vector<SpotValue> &spotValues) {
   for (auto &value : spotValues) {
     int spot_id = FindIdByResourceId(value.resource_id, true);  //获取对应的int id
     SpotUnit v;
-    v.value = atof(value.value.c_str());
+    //中断值存为“----”
+    if (value.status != XbrotherStatus::Normal) {
+      std::string str = "----";
+      auto data = str.data();
+      memcpy(&v.value, data, sizeof(float));
+    } else {
+      v.value = atof(value.value.c_str());
+    }
+
     v.timestamp = value.timestamp;
     idToDatasMap_[spot_id].push_back(v);
   }
@@ -402,9 +417,18 @@ int TsdbEngineFile::Insert(const std::vector<SpotValue> &spotValues) {
 int TsdbEngineFile::UpdateTsdbConfig(const StorageDynamicConf *dynamicConf) {
   //更新存储最长天数
   maxPersistenceTime_ = dynamicConf->maxPersistenceTime;
+  spotTimeInterval_ = dynamicConf->spotTimeInterval;
   return SUCCESS_X;
 }
-
+int TsdbEngineFile::GetSpaceUsage(double &usage) {
+  std::lock_guard<std::mutex> lock(dataMutex_);
+  int storageTimesSum = (maxPersistenceTime_ * 24 * 60) / spotTimeInterval_;
+  double trueUsage = (double)(spotMap_.size() * storageTimesSum * sizeof(SpotUnit) + (storageTimesSum / 10) * sizeof(SpotUnitHead));
+  usage = (trueUsage * 1.1) / 1048576.0;
+  Info("spotTimeInterval_:{},maxPersistenceTime_:{},trueUsage:{},spotMap_.size():{},usage:{}", spotTimeInterval_, maxPersistenceTime_, trueUsage,
+       spotMap_.size(), usage);
+  return 0;
+}
 void TsdbEngineFile::SaveToFileLoop() {
   uint64_t lastWriteDataToFileTime = 0;
   uint64_t lastDeleteFilesOutdate = 0;

@@ -54,6 +54,8 @@ class TsdbEngineFile : public ITsdbEngine {
 
   int UpdateTsdbConfig(const StorageDynamicConf *dynamicConf) override;
 
+  int GetSpaceUsage(double &usage) override;
+
   private:
   void SaveToFileLoop();
   int FindIdByResourceId(const std::string &resourceId, bool isAdd);
@@ -69,6 +71,7 @@ class TsdbEngineFile : public ITsdbEngine {
   int maxSearchPointCount_;  //单次读的最大测点数量，以免运算量过大，导致堆异常、性能下降等问题
 
   std::atomic<int> maxPersistenceTime_;  //持久化最大时间(单位：天)
+  std::atomic<int> spotTimeInterval_;
 
   std::unordered_map<std::string, uint16_t> spotMap_;
   std::mutex spotMutex_;
