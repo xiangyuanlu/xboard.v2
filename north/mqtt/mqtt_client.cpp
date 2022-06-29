@@ -26,6 +26,7 @@ MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) 
   m_spotValueSize = 0;
   m_resourceSize = 0;
   m_allResourceSize = 0;
+  m_timeLastClean = std::chrono::steady_clock::now();
 }
 
 MqttClient::~MqttClient() { Stop(); }
@@ -665,7 +666,6 @@ void MqttClient::AdjustCacheSize() {
   }
   //清除过期的持久化数据
   auto curTime = std::chrono::steady_clock::now();
-  m_timeLastClean = std::chrono::steady_clock::now();
   auto duration = std::chrono::duration_cast<std::chrono::seconds>(curTime - m_timeLastClean);
   if (duration.count() > 300) {  // 300s
     CleanBreakCache();
@@ -814,12 +814,9 @@ void MqttClient::ReadBreakCache() {
 
 void MqttClient::CleanBreakCache() {
   if (access(m_breakCacheDir.c_str(), F_OK) == 0) {
-    string sCmd = "find " + m_breakCacheDir + " -mmin +" +
-                  to_string(int(m_option->dMaxCache * 60 * 24)) +
-                  R"( -name "value_*" -exec rm -rf {} \;)";
+    string sCmd = "find " + m_breakCacheDir + " -mmin +" + to_string(int(m_option->dMaxCache * 60 * 24)) + R"( -name "value_*" -exec rm -rf {} \;)";
     int rtn = system(sCmd.c_str());
-    Info("{} client id:{}, rtn:{}, cmd:{} ", __FUNCTION__, m_option->sId, rtn,
-         sCmd);
+    Info("{} client id:{}, rtn:{}, cmd:{} ", __FUNCTION__, m_option->sId, rtn, sCmd);
   }
 }
 
