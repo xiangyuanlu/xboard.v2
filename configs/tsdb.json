@@ -4,32 +4,27 @@
 		"minThreadNumber": 1,
 		"maxThreadNumber": 1
 	},
-
 	"confDB": {
 		"name": "sqlite",
 		"conf": "@RUNPATH@/config/sqlite.json"
 	},
-
 	"subscribe": {
 		"valueQueue": {
 			"topic": "value",
 			"queue": "tsdb.value",
 			"type": "chan",
 			"capacity": 10000,
-			"processors": [
-			]
+			"processors": []
 		},
 		"eventQueue": {
 			"topic": "event",
 			"queue": "tsdb.event",
 			"type": "chan",
 			"capacity": 1000,
-			"processors": [
-			]
+			"processors": []
 		},
 		"sleepInterval": 1000
 	},
-
 	"storageDefault": {
 		"staticConf": {
 			"maxSearchTimeLength": 3,
@@ -39,11 +34,10 @@
 		},
 		"dynamicConf": {
 			"spotTimeInterval": 300,
-			"maxPersistenceTime": 30,
+			"maxPersistenceTime": 1,
 			"storage": false
 		}
 	},
-
 	"tsdbEngine": {
 		"name": "file",
 		"conf": "@RUNPATH@/config/file_engine.json"

@@ -215,17 +215,18 @@ int TsdbApp::GetTsdbConfig(const Empty *request, GetTsdbConfigResp *response) {
   int ret = statfs(mountPath_.c_str(), &diskInfo);
   if (ret == -1) {
     Error("statfs {} failed:{}", mountPath_, strerror(errno));
-  }
-  // else {
-  //   //获取整体和空闲空间，等同df第二列和第四列
-  //   double totalSpace = (double)diskInfo.f_bsize * ((double)diskInfo.f_blocks / 1048576.0);
-  //   //spotnums
-  //   double freeSpace = (double)diskInfo.f_bsize * ((double)diskInfo.f_bfree / 1048576.0);
+  } else {
+    //获取整体和空闲空间，等同df第二列和第四列
+    double totalSpace = (double)diskInfo.f_bsize * ((double)diskInfo.f_blocks / 1048576.0);
+    double spaceUsage = 0.0;
+    if (nullptr != TsdbEngineHelper::GetInstance()->GetTsdbEngine()) {
+      TsdbEngineHelper::GetInstance()->GetTsdbEngine()->GetSpaceUsage(spaceUsage);
+    }
 
-  //   // tf_volume和use_volume单位M
-  //   response->set_tf_volume(totalSpace);
-  //   response->set_use_volume(totalSpace - freeSpace);
-  // }
+    // tf_volume和use_volume单位M
+    response->set_tf_volume(totalSpace);
+    response->set_use_volume(spaceUsage);
+  }
   //获取存储动态配置
   StorageDynamicConf dynamicConf;
   ret = getTsdbConfigFromDbOrDefault(dynamicConf);
@@ -233,16 +234,7 @@ int TsdbApp::GetTsdbConfig(const Empty *request, GetTsdbConfigResp *response) {
     Error("getTsdbConfigFromDbOrDefault failed:{}", getErrMsg(ret));
     return ret;
   }
-  double totalSpace = (double)diskInfo.f_bsize * ((double)diskInfo.f_blocks / 1048576.0);
 
-  // double freeSpace = (double)diskInfo.f_bsize * ((double)diskInfo.f_bfree / 1048576.0);
-  // spotnums
-
-  double spaceUsage;
-  TsdbEngineHelper::GetInstance()->GetTsdbEngine()->GetSpaceUsage(spaceUsage);
-  // tf_volume和use_volume单位M
-  response->set_tf_volume(totalSpace);
-  response->set_use_volume(spaceUsage);
   //与前端协商参数
   response->set_period(dynamicConf.spotTimeInterval / 60);
   response->set_storage_time(dynamicConf.maxPersistenceTime);
