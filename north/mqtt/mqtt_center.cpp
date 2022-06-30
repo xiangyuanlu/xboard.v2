@@ -371,13 +371,13 @@ void MqttCenter::PushResource(const std::string& resource, const std::string& id
 }
 
 void MqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
-  std::string data = NorthUtil::EncodeByProtobuf(header, body);
+  // std::string data = NorthUtil::EncodeByProtobuf(header, body);
   std::lock_guard<std::mutex> lock(m_mutex);
+
   for (auto client : m_clientMgr->GetAllClient()) {
-    if (body->size() > 0) {
-      client.second->PushValue(data, (*body)[0].resource_id, (*body)[0].status, header->timestamp);
-    } else {
-      client.second->PushValue(data, header->resource_id, header->status, header->timestamp);
+    if (client.second->Preprocess(header, body)) {
+      std::string data = NorthUtil::EncodeByProtobuf(header, body);
+      client.second->PushValue(data);
     }
   }
 }

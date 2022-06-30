@@ -71,8 +71,10 @@ class MqttClient {
   bool PushToServer(const std::string& payloadData, const std::string& topic, const uint& Qos, const uint& retained);
   bool PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos, const uint& retained);
   //推送测点值
-  void PushValue(const std::string& spotvalue, const std::string& resource_id, int status, int time);
-  void PushValue(const std::string& spotvalue, std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
+  void PushValue(const std::string& spotvalue);
+  // void PushValue(const std::string& spotvalue, std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
+  // 预处理，定时推送过滤，预处理成功则推送，反之不推
+  bool Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<std::vector<SpotValue>>& body);
   //推送测点信息
   void PushResource(const std::string& resource);
   //订阅下行数据

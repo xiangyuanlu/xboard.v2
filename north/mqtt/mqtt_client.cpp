@@ -450,29 +450,74 @@ void MqttClient::PushResource(const std::string& resource) {
   m_resourceSize += resource.size();
 }
 
-void MqttClient::PushValue(const std::string& spotvalue, const std::string& resource_id, int status, int time) {
+void MqttClient::PushValue(const std::string& spotvalue) {
   //如果周期变化推送
-  if (m_option->needTimingPush) {
-    if (!NeedPushSpotValue(spotvalue, resource_id, status, time)) {
-      return;
+
+  std::lock_guard<std::mutex> lock(m_muSpotValue);
+  m_queueSpotValue.emplace(spotvalue);
+  m_spotValueSize += spotvalue.size();
+}
+
+// void MqttClient::PushValue(const std::string& spotvalue, std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
+//   if (m_option->needTimingPush) {
+//     if (!NeedPushSpotValue(header, body)) return;
+//   }
+
+//   //待自测验证
+//   std::lock_guard<std::mutex> lock(m_muSpotValue);
+//   m_queueSpotValue.emplace(spotvalue);
+//   m_spotValueSize += spotvalue.size();
+// }
+
+bool MqttClient::Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<std::vector<SpotValue>>& body) {
+  if (!m_option->needTimingPush) return true;
+  if (body->empty()) {
+    uint64 t = header->timestamp;
+    std::string id = header->resource_id;
+    int s = header->status;
+    if (IsConnect() && IsReg()) {
+      s = s << 2 | 1;
+    } else {
+      s = s << 2 | 0;
+    }
+    auto rec = m_mapTimingpush.find(id);
+    if (rec == m_mapTimingpush.end()) {
+      m_mapTimingpush[id] = make_pair(t, s);
+
+    } else if (t - rec->second.first >= m_option->iPushInterval * 60 || s != rec->second.second) {
+      rec->second.first = t;
+      rec->second.second = s;
+      return true;
+    } else {
+      return false;
     }
   }
-  std::lock_guard<std::mutex> lock(m_muSpotValue);
-  m_queueSpotValue.emplace(spotvalue);
-  m_spotValueSize += spotvalue.size();
-}
-
-void MqttClient::PushValue(const std::string& spotvalue, std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
-  if (m_option->needTimingPush) {
-    if (!NeedPushSpotValue(header, body)) return;
+  for (auto it = body->begin(); it != body->end();) {
+    uint64 t = it->timestamp;
+    std::string id = it->resource_id;
+    int s = it->status;
+    if (IsConnect() && IsReg()) {
+      s = s << 2 | 1;
+    } else {
+      s = s << 2 | 0;
+    }
+    auto rec = m_mapTimingpush.find(id);
+    if (rec == m_mapTimingpush.end()) {
+      m_mapTimingpush[id] = make_pair(t, s);
+      ++it;
+      continue;
+    } else if (t - rec->second.first >= m_option->iPushInterval * 60 || s != rec->second.second) {
+      rec->second.first = t;
+      rec->second.second = s;
+      ++it;
+      continue;
+    } else {
+      it = body->erase(it);
+    }
   }
-
-  //待自测验证
-  std::lock_guard<std::mutex> lock(m_muSpotValue);
-  m_queueSpotValue.emplace(spotvalue);
-  m_spotValueSize += spotvalue.size();
+  if (body->empty()) return false;
+  return true;
 }
-
 bool MqttClient::NeedPushSpotValue(const std::string& spotvalue, const std::string& resource_id, int status, int time) {
   uint64 t = time;
   std::string id = resource_id;
