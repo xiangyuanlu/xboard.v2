@@ -524,30 +524,31 @@ void TsdbEngineFile::WriteDataToFile() {
 
     //根据起始时间计算年月日
     struct tm tm = *localtime((time_t *)&startTs);
+
     char dateC[10];
     memset(dateC, 0, 10);
     strftime(dateC, 29, "%Y%m%d", &tm);
-
     //将测点数据置换出来
-    std::map<uint16_t, std::list<SpotUnit>> dataMap;
+    std::unordered_map<uint16_t, std::list<SpotUnit>> dataMap;
     int maxSportId = spotMap_.size();
-    for (uint16_t i = 1; i <= maxSportId; i++) {
-      std::lock_guard<std::mutex> lock(dataMutex_);
-      if (idToDatasMap_.find(i) == idToDatasMap_.end() || idToDatasMap_[i].size() == 0) {
-        continue;
-      }
-      int iCount = 0;
-      while (!idToDatasMap_[i].empty()) {
-        time_t ts = (time_t)idToDatasMap_[i].front().timestamp;
-        struct tm tm1 = *localtime((time_t *)&ts);
-        if (tm.tm_year != tm1.tm_year || tm.tm_mon != tm1.tm_mon || tm.tm_mday != tm1.tm_mday) {
-          break;
-        }
 
-        dataMap[i].splice(dataMap[i].end(), idToDatasMap_[i], idToDatasMap_[i].begin());
-        iCount++;
-        if (iCount == maxSpotMemoryCount_) {
-          break;
+    {
+      std::lock_guard<std::mutex> lock(dataMutex_);
+      for (uint16_t i = 1; i <= maxSportId; i++) {
+        if (idToDatasMap_.find(i) == idToDatasMap_.end() || idToDatasMap_[i].empty()) {
+          continue;
+        }
+        auto &idMapKey = idToDatasMap_[i];
+        int iCount = 0;
+        while (!idMapKey.empty()) {
+          time_t ts = (time_t)idMapKey.front().timestamp;
+          std::tm tm1;
+          util::FastSecondToDate(ts, &tm1, 8);
+          if (tm.tm_year != tm1.tm_year || tm.tm_mon != tm1.tm_mon || tm.tm_mday != tm1.tm_mday) break;
+
+          dataMap[i].splice(dataMap[i].end(), idMapKey, idMapKey.begin());
+          iCount++;
+          if (iCount == maxSpotMemoryCount_) break;
         }
       }
     }
@@ -579,6 +580,7 @@ void TsdbEngineFile::WriteDataToFile() {
     blockInfo.spotUnitCount = maxSpotMemoryCount_;
 
     int offset = 0;
+
     //组块数据
     for (auto &data : dataMap) {
       memcpy(blockBuff_ + offset, &data.first, sizeof(uint16_t));
@@ -646,6 +648,7 @@ void TsdbEngineFile::WriteDataToFile() {
       blockInfo.crc = CheckCRC((unsigned char *)blockBuff_, offset);
       write(tmpHandle, blockBuff_, offset);
     }
+
     close(tmpHandle);
 
     //写入索引数据

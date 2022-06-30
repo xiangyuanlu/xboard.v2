@@ -30,7 +30,7 @@ target_sources(${TARGET_NAME} PRIVATE
 
 target_link_libraries(${TARGET_NAME} 
 # xlib::error 
-# xlib::utils 
+xlib::utils 
 # platform_pkg
 leveldb
 sqlite3 libzstd_static appmgr)

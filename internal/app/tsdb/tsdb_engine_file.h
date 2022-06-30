@@ -82,7 +82,7 @@ class TsdbEngineFile : public ITsdbEngine {
   CompressType compressType_;    //压缩方式 zstd:启动zstd压缩  identity:不压缩
   bool loopRun_;
 
-  std::map<uint16_t, std::list<SpotUnit>> idToDatasMap_;
+  std::unordered_map<uint16_t, std::list<SpotUnit>> idToDatasMap_;
   std::mutex dataMutex_;
 
   char *blockBuff_ = nullptr;
