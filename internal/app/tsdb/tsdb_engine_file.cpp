@@ -55,7 +55,16 @@ int TsdbEngineFile::Init(const StorageStaticConf *staticConf, const StorageDynam
     return DIR_CREATE_ERROR;
   }
   Info("TsdbEngineFile create main dir {} success", mainDir_);
-
+  //获取时区差值
+  auto ts = std::time(0);
+  struct tm tmLocal = *localtime((time_t *)&ts);
+  auto gTime = std::gmtime(&ts);
+  timeZone = tmLocal.tm_hour - gTime->tm_hour;
+  if (timeZone < -12) {
+    timeZone += 24;
+  } else if (timeZone > 12) {
+    timeZone -= 24;
+  }
   //设置最长存储天数和存储间隔
   maxPersistenceTime_ = dynamicConf->maxPersistenceTime;
   spotTimeInterval_ = dynamicConf->spotTimeInterval;
@@ -543,7 +552,7 @@ void TsdbEngineFile::WriteDataToFile() {
         while (!idMapKey.empty()) {
           time_t ts = (time_t)idMapKey.front().timestamp;
           std::tm tm1;
-          util::FastSecondToDate(ts, &tm1, 8);
+          util::FastSecondToDate(ts, &tm1, timeZone);
           if (tm.tm_year != tm1.tm_year || tm.tm_mon != tm1.tm_mon || tm.tm_mday != tm1.tm_mday) break;
 
           dataMap[i].splice(dataMap[i].end(), idMapKey, idMapKey.begin());

@@ -90,6 +90,7 @@ class TsdbEngineFile : public ITsdbEngine {
 
   char *compressBuff_ = nullptr;
   int compressBuffSize_ = 0;
+  int timeZone = 8;
 };
 }  // namespace xboard
 }  // namespace xbrother
