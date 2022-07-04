@@ -111,7 +111,7 @@ int ApiApp::Start() {
     //启动Http服务
     api_base_ = std::make_unique<handy::MultiBase>(cfg_->loopThreadNum);
     api_server_ = std::make_unique<handy::HttpServer>(api_base_.get());
-    if (api_server_->bind(cfg_->ip, cfg_->port, true)) {
+    if (api_server_->bind(cfg_->ip, cfg_->port, false)) {
       Error("bind {}:{} failed:{}", cfg_->ip.c_str(), cfg_->port, strerror(errno));
       return API_BIND_ERROR;
     }
