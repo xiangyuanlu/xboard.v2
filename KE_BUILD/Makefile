@@ -87,8 +87,9 @@ build:
 
 	##移动驱动和北向文件和平台文件
 	cd ${ROOT_PATH}
-	cp -r $(code_path)/dist/*  build_embedded
 	mkdir -p build_embedded/config
+	cp -r $(code_path)/dist/*  build_embedded
+	
 	cp $(code_path)/configs/*.json build_embedded/config
 	rm build_embedded/config/apps.json build_embedded/config/env.json build_embedded/config/north.json
 	cp apps.json env.json north.json build_embedded/config
@@ -101,10 +102,11 @@ build:
 	##再编译x86
 	/bin/cmake .. --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE -DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) -DCMAKE_C_COMPILER:FILEPATH=$(x86_c_compiler_path) -DCMAKE_CXX_COMPILER:FILEPATH=$(x86_cxx_compiler_path) -H$(code_path) -B$(code_path)/build -G "Unix Makefiles"
 	cd $(code_path)/build;make -j16
+	mkdir -p build_centos/config
 
 	##移动驱动和北向文件和平台文件
 	cp -r $(code_path)/dist/*  build_centos
-	mkdir -p build_centos/config
+	
 	cp $(code_path)/configs/*.json build_centos/config
 	rm build_centos/config/apps.json build_centos/config/env.json build_centos/config/north.json
 	cp apps.json env.json north.json build_centos/config
