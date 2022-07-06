@@ -217,7 +217,7 @@ int TsdbApp::GetTsdbConfig(const Empty *request, GetTsdbConfigResp *response) {
     Error("statfs {} failed:{}", mountPath_, strerror(errno));
   } else {
     //获取整体和空闲空间，等同df第二列和第四列
-    double totalSpace = (double)diskInfo.f_bsize * ((double)diskInfo.f_blocks / 1048576.0);
+    double totalSpace = (double)diskInfo.f_bfree * ((double)diskInfo.f_bsize / 1048576.0);
     double spaceUsage = 0.0;
     if (nullptr != TsdbEngineHelper::GetInstance()->GetTsdbEngine()) {
       TsdbEngineHelper::GetInstance()->GetTsdbEngine()->GetSpaceUsage(spaceUsage);

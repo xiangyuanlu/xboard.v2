@@ -62,7 +62,7 @@ class TsdbEngineFile : public ITsdbEngine {
   void WriteSpotIdToFile();
   void WriteDataToFile();
   unsigned short int CheckCRC(unsigned char *array, int length);
-  bool ScanDir(uint64_t begin, uint64_t end, std::vector<std::string> &files);
+  bool ScanDir(uint64_t begin, uint64_t end, std::vector<std::string> &files, bool deleteCheck);
   void DeleteFilesOutdate();
 
   private:

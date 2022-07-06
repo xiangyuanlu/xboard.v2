@@ -154,7 +154,7 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
 
   //根据时间筛选文件
   std::vector<std::string> files;
-  ScanDir(begin, end, files);
+  ScanDir(begin, end, files, false);
 
   int spotUnitSize = sizeof(float) + sizeof(uint16_t);
 
@@ -691,7 +691,7 @@ unsigned short int TsdbEngineFile::CheckCRC(unsigned char *array, int length) {
   return crc;
 }
 
-bool TsdbEngineFile::ScanDir(uint64_t begin, uint64_t end, std::vector<std::string> &files) {
+bool TsdbEngineFile::ScanDir(uint64_t begin, uint64_t end, std::vector<std::string> &files, bool deleteCheck) {
   struct stat s;
   lstat(mainDir_.c_str(), &s);
   if (!S_ISDIR(s.st_mode)) {
@@ -731,7 +731,7 @@ bool TsdbEngineFile::ScanDir(uint64_t begin, uint64_t end, std::vector<std::stri
     namestr = namestr.substr(0, pos);
     auto date = atol(namestr.c_str());
 
-    if (begin < 0) {
+    if (deleteCheck) {
       files.push_back(namestr);
     } else if (date >= start_date && date <= end_date) {
       files.push_back(namestr);
@@ -802,9 +802,10 @@ void TsdbEngineFile::DeleteFilesOutdate() {
   };
 
   std::vector<std::string> files;
-  ScanDir(-1, -1, files);
+  ScanDir(-1, -1, files, true);
   for (auto &file : files) {
     int d = DateDiff(file);
+
     if (d >= maxPersistenceTime_ || d < 0) {
       std::string str = mainDir_ + "/" + file + ".idx";
       remove(str.c_str());
