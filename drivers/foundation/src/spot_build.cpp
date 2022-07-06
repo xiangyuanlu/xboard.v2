@@ -33,7 +33,7 @@ int SpotBuilderHelper::BuildSpot(const Board &board, std::vector<std::string> &p
   std::string resourceID;
   getValue(label::Label_StandardID, resourceID);
   getValue(label::Label_SPointName, spot->name);
-  spot->resource_id = board.board_info_->resource_id + "_" + resourceID;
+  spot->resource_id = board.board_info_->resource_id + "_" + idTxt;
 
   int spotType = atoi(resourceID.substr(0, 1).c_str());
   switch (spotType) {
