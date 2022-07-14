@@ -22,8 +22,9 @@ struct BlockInfo {
   uint32_t endTs;          // 结束时间
   uint16_t maxSportId;     // 该块存储的最大测点id
   uint16_t spotUnitCount;  // 存储按count数对齐，默认10
-  uint8_t compressType;    //压缩类型 0：无压缩 1：zstd压缩
   uint32_t dataLen;        // 数据长度，（如果开启压缩，则为压缩后的数据长度）
+  uint8_t compressType;    //压缩类型 0：无压缩 1：zstd压缩
+  uint8_t padding;         //填充位
   uint16_t crc;            // 该块的crc
 };
 
@@ -82,7 +83,7 @@ class TsdbEngineFile : public ITsdbEngine {
   CompressType compressType_;    //压缩方式 zstd:启动zstd压缩  identity:不压缩
   bool loopRun_;
 
-  std::unordered_map<uint16_t, std::list<SpotUnit>> idToDatasMap_;
+  std::map<uint16_t, std::list<SpotUnit>> idToDatasMap_;
   std::mutex dataMutex_;
 
   char *blockBuff_ = nullptr;
@@ -91,6 +92,8 @@ class TsdbEngineFile : public ITsdbEngine {
   char *compressBuff_ = nullptr;
   int compressBuffSize_ = 0;
   int timeZone = 8;
+
+  int invaildSpots = 0;
 };
 }  // namespace xboard
 }  // namespace xbrother

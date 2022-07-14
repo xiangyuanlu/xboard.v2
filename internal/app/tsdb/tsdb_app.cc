@@ -431,9 +431,18 @@ bool TsdbApp::isStoragePolicySatisfy(const SpotValue &sv, const StorageDynamicCo
   //采用间隔存储策略，即下一条数据时间戳必须大于当前数据时间戳一定值才会存储
   std::lock_guard<std::mutex> lock(res2TimeLock_);
   auto it = res2Time_.find(sv.resource_id);
-  if (it != res2Time_.end() && sv.timestamp < startTimeStamp_ + it->second + dynamicConf.spotTimeInterval) {
-    return false;
-  }
+  do {
+    //运行中修改时间至以前，刷新时间差
+    if (it != res2Time_.end() && sv.timestamp < startTimeStamp_ + it->second) {
+      Error("systime has been reset,sv.timestamp:{},startTimeStamp_ + it->second:{}", sv.timestamp, startTimeStamp_ + it->second);
+      startTimeStamp_ = sv.timestamp;
+      break;
+    }
+    if (it != res2Time_.end() && sv.timestamp < startTimeStamp_ + it->second + dynamicConf.spotTimeInterval) {
+      return false;
+    }
+  } while (0);
+
   res2Time_[sv.resource_id] = uint32_t(sv.timestamp - startTimeStamp_);
   return true;
 }

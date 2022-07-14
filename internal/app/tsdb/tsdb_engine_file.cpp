@@ -155,7 +155,7 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
   //根据时间筛选文件
   std::vector<std::string> files;
   ScanDir(begin, end, files, false);
-
+  Info("search files size:{}", files.size());
   int spotUnitSize = sizeof(float) + sizeof(uint16_t);
 
   auto ParseData = [&](char *blockData, uint32_t dataLen, uint16_t spotUnitCount, uint16_t maxSportId) {
@@ -169,6 +169,7 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
       bool isFind = true;
       while (true) {
         if (offset + spotBlockSize > dataLen) {
+          Error("offset + spotBlockSize > dataLen");
           isFind = false;
           break;
         }
@@ -178,6 +179,7 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
 
         if (id < iter.first) {
           if (offset >= dataLen) {
+            Error("offset >= dataLen,offset:{}", offset);
             isFind = false;
             break;
           }
@@ -185,12 +187,14 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
           memcpy(&id, blockData + offset, sizeof(uint16_t));
           if (id == iter.first) break;
           if (id > iter.first) {
+            Error("id > iter.first,id:{},iter.first:{}", id, iter.first);
             isFind = false;
             break;
           }
         }
         if (id > iter.first) {
           if (offset < spotBlockSize) {
+            Error("offset < spotBlockSize,offset:{},spotBlockSize:{}", offset, spotBlockSize);
             isFind = false;
             break;
           }
@@ -198,6 +202,7 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
           memcpy(&id, blockData + offset, sizeof(uint16_t));
           if (id == iter.first) break;
           if (id < iter.first) {
+            Error("id < iter.first,id:{},iter.first:{}", id, iter.first);
             isFind = false;
             break;
           }
@@ -321,6 +326,7 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
     std::list<BlockInfo *> bList;
 
     auto ReadData = [&]() {
+      Info("ReadData");
       lseek(tmpHandle, dat_begin, SEEK_SET);
       char *dataBuff = new char[dat_end - dat_begin];
       read(tmpHandle, dataBuff, dat_end - dat_begin);
@@ -331,10 +337,12 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
         auto crc = CheckCRC((unsigned char *)(dataBuff + dat_offset), bInfo->dataLen);
         if (crc != bInfo->crc) {
           dat_offset += bInfo->dataLen;
+          Error("crc wrong");
           continue;
         }
 
         if (bInfo->compressType == CompressType::Identity) {
+          Info("ParseData");
           ParseData(dataBuff + dat_offset, bInfo->dataLen, bInfo->spotUnitCount, bInfo->maxSportId);
         } else {
           //解压
@@ -345,7 +353,7 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
           if (!ZSTD_isError(dstSize)) {
             ParseData(decompressBuff, dstSize, bInfo->spotUnitCount, bInfo->maxSportId);
           } else {
-            Errorf("ZSTD_decompress error, aborted");
+            Error("ZSTD_decompress error, aborted");
           }
           delete[] decompressBuff;
         }
@@ -354,13 +362,18 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
       delete[] dataBuff;
     };
 
+    Error("begin:{},end:{}", begin, end);
     while (idx_offset + sizeof(BlockInfo) <= fileSize) {
       blockInfo = (BlockInfo *)(buff + idx_offset);
+
       idx_offset += sizeof(BlockInfo);
       if (blockInfo->startTs > end || blockInfo->endTs < begin) {
         dat_end += blockInfo->dataLen;
+        Error("blockInfo->startTs:{}, blockInfo->endTs:{}, blockInfo->maxSportId:{}, blockInfo->dataLen:{}, blockInfo->spotUnitCount:{}", blockInfo->startTs,
+              blockInfo->endTs, blockInfo->maxSportId, blockInfo->dataLen, blockInfo->spotUnitCount);
         continue;
       }
+      Error("dat_end:{}", dat_end);
       if (dat_begin < 0) dat_begin = dat_end;
       dat_end += blockInfo->dataLen;
 
@@ -371,9 +384,10 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
         dat_begin = -1;
       }
     }
+    Error("dat_begin:{}", dat_begin);
 
     //读取剩余部分数据
-    if (dat_begin > 0) {
+    if (dat_begin >= 0) {
       ReadData();
     }
     delete[] buff;
@@ -430,12 +444,18 @@ int TsdbEngineFile::UpdateTsdbConfig(const StorageDynamicConf *dynamicConf) {
   return SUCCESS_X;
 }
 int TsdbEngineFile::GetSpaceUsage(double &usage) {
-  std::lock_guard<std::mutex> lock(dataMutex_);
-  int storageTimesSum = (maxPersistenceTime_ * 24 * 60) / spotTimeInterval_;
-  double trueUsage = (double)(spotMap_.size() * storageTimesSum * sizeof(SpotUnit) + (storageTimesSum / 10) * sizeof(SpotUnitHead));
-  usage = (trueUsage * 1.1) / 1048576.0;
-  Info("spotTimeInterval_:{},maxPersistenceTime_:{},trueUsage:{},spotMap_.size():{},usage:{}", spotTimeInterval_, maxPersistenceTime_, trueUsage,
-       spotMap_.size(), usage);
+  int spotMapSize = spotMap_.size();
+
+  //存储次数
+  uint64_t storageTimesSum = (maxPersistenceTime_ * 30 * 24 * 60) / (spotTimeInterval_ / 60);
+  //单元大小
+  int spotValSize = sizeof(uint16_t) + sizeof(float);
+  //实际测点数
+  int trueSpotNums = spotMapSize - invaildSpots;
+  double trueUsage = (double)(trueSpotNums * storageTimesSum * spotValSize + (storageTimesSum / maxSpotMemoryCount_) * sizeof(SpotUnitHead) * trueSpotNums);
+  usage = (trueUsage * 1.05) / 1048576.0;
+  Info("spotTimeInterval_:{},maxPersistenceTime_:{},trueUsage:{},spotMap_.size():{},usage:{},invaildSpots:{}", spotTimeInterval_, maxPersistenceTime_,
+       trueUsage, spotMapSize, usage, invaildSpots);
   return 0;
 }
 void TsdbEngineFile::SaveToFileLoop() {
@@ -538,13 +558,15 @@ void TsdbEngineFile::WriteDataToFile() {
     memset(dateC, 0, 10);
     strftime(dateC, 29, "%Y%m%d", &tm);
     //将测点数据置换出来
-    std::unordered_map<uint16_t, std::list<SpotUnit>> dataMap;
+    std::map<uint16_t, std::list<SpotUnit>> dataMap;
     int maxSportId = spotMap_.size();
 
     {
       std::lock_guard<std::mutex> lock(dataMutex_);
+      invaildSpots = 0;  //记录无效测点数
       for (uint16_t i = 1; i <= maxSportId; i++) {
         if (idToDatasMap_.find(i) == idToDatasMap_.end() || idToDatasMap_[i].empty()) {
+          invaildSpots++;
           continue;
         }
         auto &idMapKey = idToDatasMap_[i];
@@ -573,7 +595,7 @@ void TsdbEngineFile::WriteDataToFile() {
       }
       blockBuff_ = new (std::nothrow) char[blockSize];
       if (blockBuff_ == nullptr) {
-        Errorf("WriteDataToFile new blockBuff error size:%d", blockSize);
+        Error("WriteDataToFile new blockBuff error size:%d", blockSize);
         return;
       }
       blockBuffSize_ = blockSize;
@@ -645,7 +667,7 @@ void TsdbEngineFile::WriteDataToFile() {
       memset(compressBuff_, 0, compressBuffSize_);
       size_t compressedLen = ZSTD_compress((void *)compressBuff_, compressBuffSize_, (void *)blockBuff_, offset, 1);
       if (ZSTD_isError(compressedLen)) {
-        Errorf("ZSTD_compress error, abort");
+        Error("ZSTD_compress error, abort");
         close(tmpHandle);
         continue;
       }
@@ -695,7 +717,7 @@ bool TsdbEngineFile::ScanDir(uint64_t begin, uint64_t end, std::vector<std::stri
   struct stat s;
   lstat(mainDir_.c_str(), &s);
   if (!S_ISDIR(s.st_mode)) {
-    SPDLOG_ERROR("Path is not dir, path={0}", mainDir_.c_str());
+    Error("Path is not dir, path={0}", mainDir_.c_str());
     return false;
   }
 
@@ -714,7 +736,7 @@ bool TsdbEngineFile::ScanDir(uint64_t begin, uint64_t end, std::vector<std::stri
   DIR *dir;
   dir = opendir(mainDir_.c_str());
   if (NULL == dir) {
-    SPDLOG_ERROR("Path open fail, path={0}", mainDir_.c_str());
+    Error("Path open fail, path={0}", mainDir_.c_str());
     return false;
   }
 
@@ -811,7 +833,7 @@ void TsdbEngineFile::DeleteFilesOutdate() {
       remove(str.c_str());
       str = mainDir_ + "/" + file + ".dat";
       remove(str.c_str());
-      SPDLOG_ERROR("Remove history file:{}", file);
+      Error("Remove history file:{}", file);
     }
   }
 }
