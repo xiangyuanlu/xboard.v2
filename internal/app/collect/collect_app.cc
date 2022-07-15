@@ -364,35 +364,36 @@ int CollectApp::GetValue(const ResourceID* request, GetValueResp* response) {
 }
 
 int CollectApp::GetValueKE(const ResourceID* request, GetValueKEResp* response) {
-  //定位到Agent
   const std::string& resID = request->resource_id();
-  auto agent = findAgentByResourceID(resID);
-  if (agent == nullptr) {
+  std::unordered_set<std::string> spotList;
+  if (devToSpots_.find(resID) != devToSpots_.end()) {
+    spotList = devToSpots_[resID];
+  } else {
+    Error("device:{} is not exist!,size:{}", resID, devToSpots_.size());
+
     return AGENT_BOARD_ERROR;
   }
 
-  //调用Agent接口
-  std::vector<std::string> ids{resID};
-  std::vector<SpotValue> values;
-  int ret = agent->GetValue(ids, values);
-  if (ret != SUCCESS_X) {
-    Error("{} agent GetValue resID:{} failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
-    return ret;
-  }
-
   //返回结果
-  for (auto& spot : values) {
+
+  for (auto& spotId : spotList) {
+    if (snapshotSpotValues_.find(spotId) == snapshotSpotValues_.end()) {
+      Error("There is no value  for  {}", spotId);
+
+      continue;
+    }
+    auto spot = snapshotSpotValues_[spotId];
     internal::pkg::proto::common::SpotValueKE* sv = response->add_spots();
-    SpotValue_Agent2Proto(spot, sv);
+    SpotValue_Agent2Proto(*spot, sv);
 
     if (isV3_) {
-      sv->set_resource_id(resID + "_" + std::to_string(spot.id));
+      sv->set_resource_id(resID + "_" + std::to_string(spot->id));
     } else {
-      sv->set_resource_id(spot.resource_id);
+      sv->set_resource_id(spot->resource_id);
     }
   }
 
-  return ret;
+  return SUCCESS_X;
 }
 
 int CollectApp::GetDebug(const ResourceDebugID* request, CommonMsg* response) {
@@ -569,44 +570,37 @@ int CollectApp::PostValue(const PostValueReq* request, PostValueResp* response) 
 
 int CollectApp::PostValueKE(const PostValueReq* request, PostValueKEResp* response) {
   //需要的测点
-  std::unordered_map<std::string, bool> needSpots;
+  std::vector<std::string> needSpots;
   int size = request->spots_size();
   for (int i = 0; i < size; ++i) {
-    needSpots[request->spots(i)] = true;
+    needSpots.push_back(request->spots(i));
   }
 
-  //定位到Agent
   const std::string& resID = request->resource_id();
-  auto agent = findAgentByResourceID(resID);
-  if (agent == nullptr) {
-    return AGENT_BOARD_ERROR;
-  }
-
-  //调用Agent接口
-  std::vector<std::string> ids{resID};
-  std::vector<SpotValue> values;
-  int ret = agent->GetValue(ids, values);
-  if (ret != SUCCESS_X) {
-    Error("{} agent GetValue resID:{} failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
-    return ret;
-  }
 
   //返回结果
   response->set_resource_id(resID);
-  for (auto& spot : values) {
+  if (devToSpots_.find(resID) == devToSpots_.end()) return AGENT_BOARD_ERROR;
+
+  for (auto& spotID : needSpots) {
     //只提取需要的测点值
-    if (needSpots.find(spot.resource_id) != needSpots.end()) {
-      internal::pkg::proto::common::SpotValueKE* sv = response->add_spots();
-      SpotValue_Agent2Proto(spot, sv);
-      if (isV3_) {
-        sv->set_resource_id(resID + "_" + std::to_string(spot.id));
-      } else {
-        sv->set_resource_id(spot.resource_id);
-      }
+    if (snapshotSpotValues_.find(spotID) == snapshotSpotValues_.end()) {
+      Error("There is no value  for  {}", spotID);
+      continue;
+    }
+
+    auto spot = snapshotSpotValues_[spotID];
+
+    internal::pkg::proto::common::SpotValueKE* sv = response->add_spots();
+    SpotValue_Agent2Proto(*spot, sv);
+    if (isV3_) {
+      sv->set_resource_id(resID + "_" + std::to_string(spot->id));
+    } else {
+      sv->set_resource_id(spot->resource_id);
     }
   }
 
-  return ret;
+  return SUCCESS_X;
 }
 
 int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
@@ -999,12 +993,16 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
   int ret = 0;
 
   if (bv.status == XbrotherStatus::UnKown) {
-    Error("PublishValue failed:{} status is 255", bv.resource_id);
     return ret;
   }
   //循环svs对比，过滤无变化的测点值
   std::vector<SpotValue> svsNew;
   for (auto& sv : svs) {
+    {
+      std::lock_guard<std::mutex> guard_(devToSpotsLock_);
+      devToSpots_[bv.resource_id].emplace(sv.resource_id);
+    }
+
     if (checkSpotValueIsSend(sv)) {
       svsNew.push_back(sv);
     }
@@ -1229,6 +1227,11 @@ int CollectApp::deleteBoard(const std::string& resID) {
   resToAgentLock_.lock();
   resToAgent_.erase(resID);
   resToAgentLock_.unlock();
+  {
+    std::lock_guard<std::mutex> guard_(devToSpotsLock_);
+    devToSpots_.erase(resID);
+  }
+
   return SUCCESS_X;
 }
 

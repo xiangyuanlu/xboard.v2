@@ -159,6 +159,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;             //代理与代理名映射
   std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;              //设备与代理映射
   std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;  //测点缓存快照
+  std::unordered_map<std::string, std::unordered_set<std::string>> devToSpots_;     //设备与测点映射
 #ifdef LIBGO
   co_mutex nameToAgentLock_, resToAgentLock_;              //两个映射互斥锁
   std::shared_ptr<co_chan<std::string>> updateFailQueue_;  //设备更新失败队列
@@ -166,6 +167,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::mutex nameToAgentLock_, resToAgentLock_;                                               //两个映射互斥锁
   std::shared_ptr<std::list<std::pair<std::string, DeviceChangeTaskType>>> updateFailQueue_;  //设备更新队列
   std::mutex updateFailQueueLock_;                                                            //失败队列互斥锁
+  std::mutex devToSpotsLock_;
 #endif
   std::thread collect_main_thread_;               //采集服务主线程
   std::atomic<bool> collect_main_thread_status_;  //采集服务主线程状态

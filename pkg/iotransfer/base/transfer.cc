@@ -97,9 +97,8 @@ ITransfer* CreateTransfer(const char* params) {
       } else if (flow_con == "XON/XOFF") {
         maps["flow_control"] = "1";
       }
-      ptr = new ComTransfer(maps["com"], stoi(maps["baudrate"]), stoi(maps["parity"]), maps["addr"],
-                            stoi(maps["databits"]), stoi(maps["stopbits"]), stoi(maps["flow_control"]),
-                            stoi(maps["timeout"]));
+      ptr = new ComTransfer(maps["com"], stoi(maps["baudrate"]), stoi(maps["parity"]), maps["addr"], stoi(maps["databits"]), stoi(maps["stopbits"]),
+                            stoi(maps["flow_control"]), stoi(maps["timeout"]));
     } else if (pos_transfer->second == "UdpTransfer") {
       Debug("create com udp transfer");
       ptr = new UdpTransfer(maps["ip"].c_str(), atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
@@ -107,10 +106,12 @@ ITransfer* CreateTransfer(const char* params) {
       Debug("create udp server transfer");
       ptr = new UdpServerTransfer(atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
     } else {
-      ptr = new VirtualTransfer();
+      // ptr = new VirtualTransfer();
+      Error("creat transfer failed!");
     }
     return ptr;
   } catch (...) {
+    Error("creat transfer failed!");
     return nullptr;
   }
 }
