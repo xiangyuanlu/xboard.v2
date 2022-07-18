@@ -3344,7 +3344,7 @@ void codecmanager::Init() {
         }
       } else {
         try {
-          value = (int64_t)(val >> firstarg) | 0x01;
+          value = (int64_t)(val >> firstarg) & 0x01;
         } catch (const std::exception &e) {
           std::cerr << e.what() << '\n';
           return -1;
