@@ -6,6 +6,7 @@
 #ifndef LIBGO
 #include <list>
 #endif
+#include <nlohmann/json.hpp>
 #include <thread>
 
 #include "internal/app/app.h"
@@ -112,6 +113,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   int VirtualStatu(const VirtualStatuReq* request, CommonMsg* response);
   int VirtualSet(const VirtualSetReq* request, CommonMsg* response);
   int VirtualReset(const VirtualResetReq* request, CommonMsg* response);
+  int PostConfigUI(const Empty* request, CommonMsg* response);
 
   private:
   //添加设备的具体实现
@@ -148,12 +150,14 @@ class CollectApp : public IApp, public ISouthPlatform {
   bool checkSpotValueIsSend(const SpotValue& sv);
   int delBoardSpotValues(std::string resourceID);
   int getSpotValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values);
+  int InitRenderElements();
 
   private:
-  static CollectApp* g_pCollectApp;                                                 //采集服务单例
-  std::atomic<bool> isStarted;                                                      //服务启动标志
-  std::shared_ptr<CollectConf> cfg_;                                                //服务配置
-  bool isV3_;                                                                       // KE版本号
+  static CollectApp* g_pCollectApp;   //采集服务单例
+  std::atomic<bool> isStarted;        //服务启动标志
+  std::shared_ptr<CollectConf> cfg_;  //服务配置
+  bool isV3_;                         // KE版本号
+  nlohmann::json renderElement;
   std::shared_ptr<AgentPluginManager> pluginMgr_;                                   //采集插件管理器
   std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;             //代理名与代理映射
   std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;             //代理与代理名映射

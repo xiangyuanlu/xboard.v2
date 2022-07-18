@@ -467,6 +467,7 @@ int CollectApp::GetStatus(const ResourceIDs* request, GetStatusResp* response) {
       info->set_error_code(0);
     }
   }
+  if (response->data().empty()) return AGENT_BOARD_ERROR;
 
   return ret;
 }
@@ -1464,6 +1465,15 @@ int CollectApp::getSpotValue(const std::vector<std::string>& ids, std::vector<Sp
       values.push_back(*(snapshotSpotValues_.at(id)));
     }
   }
+  return SUCCESS_X;
+}
+int CollectApp::InitRenderElements() {
+  //加载configUI到内存
+
+  std::string renderPath = "../config/renderElement.json";
+  std::ifstream irender(renderPath);
+  irender >> renderElement;
+
   return SUCCESS_X;
 }
 

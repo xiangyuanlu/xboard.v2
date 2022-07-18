@@ -22,12 +22,14 @@ target_sources(${TARGET_NAME} PRIVATE
 # target_link_directories(${TARGET_NAME} PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../../../dist/platform")
 
 include(XLib)
+include(nlohmann_json)
 
 target_link_libraries(${TARGET_NAME} PUBLIC
 # xlib::error
 # xlib::utils 
 xlib::cmdbapi 
 # platform_pkg 
-appmgr)
+appmgr
+nlohmann_json)
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")
