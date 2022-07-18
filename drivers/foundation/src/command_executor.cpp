@@ -160,8 +160,8 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   command.response_->buf.clear();
   bool done = false;
   for (;;) {
-    //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按20ms
-    int sz = transfer.Recv(buffer, 2048, firstRcv ? -1 : 20);
+    //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按250ms
+    int sz = transfer.Recv(buffer, 2048, firstRcv ? -1 : 250);
     firstRcv = false;
     if (sz <= 0) {
       break;
