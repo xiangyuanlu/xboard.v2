@@ -139,7 +139,7 @@ int ApiApp::Start() {
     api_server_->onRequest("POST", "/updateTemplate", std::bind(&ApiApp::PostUpdateTemplate, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/device/private", std::bind(&ApiApp::PostDevicePrivate, this, std::placeholders::_1));
     api_server_->onGet("/configui", std::bind(&ApiApp::GetConfigUI, this, std::placeholders::_1));
-
+    api_server_->onRequest("POST", "/configui", std::bind(&ApiApp::PostConfigUI, this, std::placeholders::_1));
     //增加北向服务HTTP接口及其回调函数
     api_server_->onGet("/api/v2/configs/xbroker/xnorth:list", std::bind(&ApiApp::GetXnorthList, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/api/v2/configs/xbroker/xnorth", std::bind(&ApiApp::PostXnorth, this, std::placeholders::_1));
@@ -1098,7 +1098,29 @@ void ApiApp::GetConfigUI(const handy::HttpConnPtr &conn) {
   //成功则构造返回值
   sendOK3(conn, response.data());
 }
+void ApiApp::PostConfigUI(const handy::HttpConnPtr &conn) {  //检查业务服务是否正常起来
+  auto app = getCollectApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
 
+  //构造业务接口参数
+  Empty request;
+
+  //调用业务接口
+  CommonMsg response;
+  int ret = app->PostConfigUI(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  //成功则构造返回值
+  sendOK3(conn, response.data());
+}
 void ApiApp::GetXnorthList(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
   auto app = getNorthApp();
