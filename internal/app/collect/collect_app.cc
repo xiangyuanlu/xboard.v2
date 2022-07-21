@@ -201,17 +201,18 @@ int CollectApp::Start() {
           co_sleep(cfg_->agent_manager.failQueue.sleepInterval);
         }
 #else
-        updateFailQueueLock_.lock();
-        if (updateFailQueue_->empty()) {
-          updateFailQueueLock_.unlock();
-          int sec = cfg_->agent_manager.failQueue.sleepInterval;
-          if (sec == 0) sec = 1000;
-          std::this_thread::sleep_for(std::chrono::milliseconds(sec));
-          continue;
+
+        std::pair<std::string, DeviceChangeTaskType> task;
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+        {
+          std::lock_guard<std::mutex> queLock_(updateFailQueueLock_);
+          if (updateFailQueue_->empty()) {
+            continue;
+          }
+          task = updateFailQueue_->front();
+          updateFailQueue_->pop_front();
         }
-        auto task = updateFailQueue_->front();
-        updateFailQueue_->pop_front();
-        updateFailQueueLock_.unlock();
 
         if (task.first.empty() || task.first[0] == 'd') {
           continue;
@@ -691,6 +692,7 @@ int CollectApp::PostDevice(const ResourceIDs* request, Empty* response) {
     }
 #else
     addTask(resID, DEVICE_UPDATE);
+
     ret = SUCCESS_X;
 #endif
   }
@@ -1096,6 +1098,14 @@ int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
   //构建设备信息BoardInfo
   BoardInfo boardInfo;
   AgentConf* conf;
+  Info("ResourceID:{}", board->GetResourceID(), board->GetBoardType());
+  Info("BoardType:{}", board->GetBoardType());
+  Info("IsCollect:{}", board->GetIsCollect());
+  Info("LimitInterval:{}", board->GetLimitInterval());
+  Info("Name:{}", board->GetName());
+  Info("Protocol:{}", board->GetProtocol());
+  Info("StatusRule:{}", board->GetStatusRule());
+  Info("Transfer:{}", board->GetTransfer());
   int ret = constructBoardInfo(board, boardInfo, conf);
   if (ret != SUCCESS_X) {
     Error("constructBoardInfo failed");
@@ -1151,6 +1161,7 @@ int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
 
 int CollectApp::updateBoard(const std::string& resID, std::shared_ptr<Agent> agent) {
   //获取CMDB信息
+
   std::shared_ptr<resource::IBoardItem> bi;
   bi = resource::ResourceHelper::getHelper().getResource()->QueryBoardByResourceID(resID);
   if (bi == nullptr) {
@@ -1374,7 +1385,8 @@ int CollectApp::groupResourceIDsByAgent(const std::vector<std::string>& ids,
 
 int CollectApp::addTask(std::string resId, DeviceChangeTaskType taskType) {
   bool find_flag = false;
-  updateFailQueueLock_.lock();
+
+  std::lock_guard<std::mutex> queLock_(updateFailQueueLock_);
   for (auto i = updateFailQueue_->begin(); i != updateFailQueue_->end();) {
     if ((*i).first != resId) {
       i++;
@@ -1400,15 +1412,15 @@ int CollectApp::addTask(std::string resId, DeviceChangeTaskType taskType) {
       Fatal("updateBoard TryPush resID:{} failed:queue is full", resId);
     }
   }
-  updateFailQueueLock_.unlock();
+
   return SUCCESS_X;
 }
 
 int CollectApp::addUpdateFailToTask(std::string resId) {
-  updateFailQueueLock_.lock();
-  for (auto i = updateFailQueue_->begin(); i != updateFailQueue_->end();) {
+  std::lock_guard<std::mutex> queLock_(updateFailQueueLock_);
+
+  for (auto i = updateFailQueue_->begin(); i != updateFailQueue_->end(); i++) {
     if ((*i).first == resId) {
-      updateFailQueueLock_.unlock();
       return SUCCESS_X;
     }
   }
@@ -1420,10 +1432,11 @@ int CollectApp::addUpdateFailToTask(std::string resId) {
   } else {
     flag = false;
   }
+
   if (!flag) {  //队列满，需检查CMDB服务
     Fatal("updateBoard TryPush resID:{} failed:queue is full", resId);
   }
-  updateFailQueueLock_.unlock();
+
   return SUCCESS_X;
 }
 
@@ -1471,6 +1484,7 @@ int CollectApp::InitRenderElements() {
   //加载configUI到内存
 
   std::string renderPath = "../config/renderElement.json";
+  // is exist?
   std::ifstream irender(renderPath);
   irender >> renderElement;
 
