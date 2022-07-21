@@ -1,19 +1,19 @@
 #include "lecs_command.h"
 
 #include <absl/strings/numbers.h>
-LecsCommand::LecsCommand(CommandType mode, int addr, int version, int cid1, int cid2, int size, int cmdInfo) {
+LecsCommand::LecsCommand(CommandType mode, int addr, int version, int cid1, int cid2, int size, std::string cmdInfo) {
   command_type_ = mode;
   request_ = std::make_shared<LecsRequestPacket>(mode, addr, version, cid1, cid2, size, cmdInfo);
   response_ = std::make_shared<LecsResponsePacket>();
 }
 
-bool LecsCommand::TryPushSpot(std::shared_ptr<Spot> spot, int cid1, int cid2, int cmdInfo, int offset, int length) {
+bool LecsCommand::TryPushSpot(std::shared_ptr<Spot> spot, int cid1, int cid2, std::string cmdInfo, int offset, int length) {
   auto req = std::dynamic_pointer_cast<LecsRequestPacket>(request_);
   auto resp = std::dynamic_pointer_cast<LecsResponsePacket>(response_);
 
   int cid1_ = req->cid1_;
   int cid2_ = req->cid2_;
-  int cmdInfo_ = req->cmdInfo_;
+  std::string cmdInfo_ = req->cmdInfo_;
   if (cid1_ == 0) {
     req->cid1_ = cid1;
     req->cid2_ = cid2;
@@ -41,8 +41,8 @@ bool LecsCommand::TryPushSpot(std::shared_ptr<Spot> spot, int cid1, int cid2, in
 std::shared_ptr<ICommand> LecsCommand::Clone(std::variant<int64_t, double, std::string>& val) {
   auto req = std::dynamic_pointer_cast<LecsRequestPacket>(request_);
   auto resp = std::dynamic_pointer_cast<LecsResponsePacket>(response_);
-  std::shared_ptr<LecsCommand> cmd = std::make_shared<LecsCommand>(CommandType::WriteCommand, req->addr_, req->ver_,
-                                                                   req->cid1_, req->cid2_, req->size_, req->cmdInfo_);
+  std::shared_ptr<LecsCommand> cmd =
+      std::make_shared<LecsCommand>(CommandType::WriteCommand, req->addr_, req->ver_, req->cid1_, req->cid2_, req->size_, req->cmdInfo_);
   //生成要写入的参数
 
   cmd->board_ = this->board_;

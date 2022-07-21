@@ -15,25 +15,25 @@ using namespace drivers::codec;
 class LecsRequestPacket : public PacketBase {
   friend class LecsCommand;
 
- public:
-  LecsRequestPacket(CommandType mode, int addr, int ver, int cid1, int cid2, int size, int cmdInfo);
+  public:
+  LecsRequestPacket(CommandType mode, int addr, int ver, int cid1, int cid2, int size, std::string cmdInfo);
   int pack() override;
   int unpack() override;
 
- private:
+  private:
   CommandType mode_;
   int ver_;
   int addr_;
   int cid1_;
   int cid2_;
   int size_;
-  int cmdInfo_;
+  std::string cmdInfo_;
   std::string args;  //写指令的参数
   CheckFunc check_ = nullptr;
 };
 
 class LecsResponsePacket : public PacketBase {
- public:
+  public:
   int pack() override;
   int unpack() override;
 };
