@@ -3321,9 +3321,7 @@ void codecmanager::Init() {
     auto bf = [secondarg, firstarg](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
-      if (param.bitcount > 0) {
-        valBuffer = PreOffset(param, buf, tmpVal);
-      }
+
       std::string src;
       for (int i = 0; i < param.count; i++) {
         src.push_back(buf[i]);
@@ -3344,7 +3342,11 @@ void codecmanager::Init() {
         }
       } else {
         try {
-          value = (int64_t)(val >> firstarg) & 0x01;
+          if (param.bitcount > 0) {
+            value = (int64_t)(val >> param.bitcount) & 0x01;
+          } else {
+            value = (int64_t)(val >> firstarg) & 0x01;
+          }
         } catch (const std::exception &e) {
           std::cerr << e.what() << '\n';
           return -1;
