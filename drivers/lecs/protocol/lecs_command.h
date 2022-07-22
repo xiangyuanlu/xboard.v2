@@ -14,4 +14,5 @@ class LecsCommand : public Command {
 
   private:
   int totalLen_ = 13;
+  int lastLen_ = 0;
 };

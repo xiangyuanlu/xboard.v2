@@ -25,13 +25,19 @@ bool LecsCommand::TryPushSpot(std::shared_ptr<Spot> spot, int cid1, int cid2, st
   std::shared_ptr<BinarySpotParser> parser = std::dynamic_pointer_cast<BinarySpotParser>(spot->spot_parser_);
   // TODO:计算测点的偏移量
   if (offset < 0) {
-    bitOffset = totalLen_ * 8;
-    totalLen_ += length;
+    if (length == 0) {
+      bitOffset = (totalLen_ - lastLen_) * 8;
+    } else {
+      bitOffset = totalLen_ * 8;
+      totalLen_ += length;
+      lastLen_ = length;
+    }
 
   } else {
     bitOffset = 13 * 8 + offset * 8;
+    lastLen_ = length;
   }
-  parser->RecaculateParam(bitOffset, length);
+  parser->RecaculateParam(bitOffset, lastLen_);
 
   spots_.push_back(spot);
 
