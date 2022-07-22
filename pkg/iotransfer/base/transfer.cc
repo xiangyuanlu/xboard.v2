@@ -76,7 +76,7 @@ ITransfer* CreateTransfer(const char* params) {
       //"parity" value="None:无校验,Even:偶校验,Odd:奇校验,Mark:1检验,Space:0检验"
       if (maps["parity"] == "None") {
         maps["parity"] = "0";
-      } else if (maps["parity"] == "Event") {
+      } else if (maps["parity"] == "Even") {
         maps["parity"] = "2";
       } else if (maps["parity"] == "Odd") {
         maps["parity"] = "1";
@@ -105,8 +105,9 @@ ITransfer* CreateTransfer(const char* params) {
     } else if (pos_transfer->second == "UdpServerTransfer") {
       Debug("create udp server transfer");
       ptr = new UdpServerTransfer(atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
+    } else if (pos_transfer->second == "DefaultTransfer") {
+      ptr = new VirtualTransfer();
     } else {
-      // ptr = new VirtualTransfer();
       Error("creat transfer failed!");
     }
     return ptr;
