@@ -172,7 +172,12 @@ versionMsg(){
 		return
 	fi
 	echo "************************************VERSION****************************************"
-	hardware=`cat ${curPwd}/syswatch/config.ini |grep "environment"|awk -F "," 'NR==1{print $1}'|awk -F "=" '{print $3}'`
+	if [ ! -e /dev/i2c-2 ]                                                                           
+        then                                                                                                           
+        hardware=rainbowC02                                                                                                 
+        else                      
+        hardware=rainbowC02-rj45 
+    fi
 	au_version=`cat ${curPwd}/syswatch/config.ini |grep "environment"|awk -F "," 'NR==1{print $2}'|awk -F "=" '{print $2}'`
 	product=`cat ${curPwd}/syswatch/config.ini |grep "environment"|awk -F "," 'NR==2{print $3}'|awk -F "=" '{print $2}'`
 
