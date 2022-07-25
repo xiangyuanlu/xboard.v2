@@ -44,6 +44,10 @@ installXweb(){
 	[ -d /xbrother/app/xtemplate/crond ] || mkdir -p /xbrother/app/xtemplate/crond
 	[ -d /xbrother/app/xtemplate/cmdb/json_drivers ] || mkdir -p /xbrother/app/xtemplate/cmdb/json_drivers
 	[ -d /xbrother/data/log ] || mkdir -p  /xbrother/data/log
+	if [ ! -e /usr/share/zoneinfo/posix/HongKong ]
+	then 
+	ln -sf /usr/share/zoneinfo/posix/HongKong /etc/localtime
+	fi
 }
 
 uninstallXweb(){
