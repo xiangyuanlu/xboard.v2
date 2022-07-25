@@ -3324,7 +3324,7 @@ void codecmanager::Init() {
 
       std::string src;
       for (int i = 0; i < param.count; i++) {
-        src.push_back(buf[i]);
+        src.push_back(valBuffer[i]);
       }
 
       uint32_t val = 0;
@@ -3947,9 +3947,6 @@ void codecmanager::Init() {
       int64_t res = 0;
       uint64_t tmpVal = 0;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
-      if (param.bitcount > 0) {
-        valBuffer = PreOffset(param, buf, tmpVal);
-      }
 
       for (int i = start - 1; i < end; i++) {
         res = res << 1;

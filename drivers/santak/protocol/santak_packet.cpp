@@ -4,13 +4,12 @@
 
 SantakRequestPacket::SantakRequestPacket(CommandType mode, const std::string& cmdId) : mode_(mode), cmdId_(cmdId) {}
 int SantakRequestPacket::pack() {
-  int pkgSz = 1 + cmdId_.size() + 1;
+  int pkgSz = cmdId_.size() + 1;
   buf.resize(pkgSz);
 
-  buf[0] = '(';
   int sz = cmdId_.size();
   for (int i = 0; i < sz; i++) {
-    buf[1 + i] = cmdId_[i];
+    buf[i] = cmdId_[i];
   }
   buf[pkgSz - 1] = '\r';
 
