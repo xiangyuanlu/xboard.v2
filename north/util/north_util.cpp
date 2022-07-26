@@ -15,6 +15,9 @@ std::string NorthUtil::EncodeByProtobuf(std::shared_ptr<SpotValue> boardInfo, st
   header->set_timestamp(boardInfo->timestamp);
   header->set_status(boardInfo->status);
   header->set_value(boardInfo->value.c_str());
+  // header->set_quality(boardInfo->quality);
+  // header->set_timestamp_ms(boardInfo->time_ms);
+  // header->set_labels(boardInfo->labels);
 
   for (auto& m : (*spotValue)) {
     auto body = vb.add_valpkgs();
@@ -22,6 +25,9 @@ std::string NorthUtil::EncodeByProtobuf(std::shared_ptr<SpotValue> boardInfo, st
     body->set_timestamp(m.timestamp);
     body->set_status(m.status);
     body->set_value(m.value.c_str());
+    body->set_quality(m.quality);
+    body->set_timestamp_ms(m.time_ms);
+    body->set_labels(m.labels);
   }
   return vb.SerializeAsString();
 }
@@ -39,10 +45,16 @@ std::string NorthUtil::EncodeByRapidJson(std::shared_ptr<SpotValue> boardInfo, s
   writer.Int64(boardInfo->timestamp);
   writer.Key("status");
   writer.Int((int)boardInfo->status);
-
+  // writer.Key("timestamp_ms");
+  // writer.Int64(0);
+  // writer.Key("quality");
+  // writer.Int(0);
+  // writer.Key("labels");
+  // writer.Int(0);
   //测点信息
   writer.Key("spots");
   writer.StartArray();
+  std::string lab_str = "{}";
   for (int i = 0; i < (*spotValue).size(); i++) {
     writer.StartObject();
     writer.Key("resource_id");
@@ -53,6 +65,29 @@ std::string NorthUtil::EncodeByRapidJson(std::shared_ptr<SpotValue> boardInfo, s
     writer.Int64((*spotValue)[i].timestamp);
     writer.Key("status");
     writer.Int((int)(*spotValue)[i].status);
+    writer.Key("timestamp_ms");
+    writer.Int64((*spotValue)[i].time_ms);
+    writer.Key("quality");
+    writer.Int((*spotValue)[i].quality);
+    writer.Key("labels");
+    writer.StartObject();
+    switch ((*spotValue)[i].labels) {
+      case 1:
+        writer.Key("test");
+        writer.String("true");
+        break;
+      case 2:
+        writer.Key("source");
+        writer.String("substituted");
+        break;
+      case 3:
+        writer.Key("blocked");
+        writer.String("true");
+        break;
+      default:
+        break;
+    }
+    writer.EndObject();
     writer.EndObject();
   }
   writer.EndArray();

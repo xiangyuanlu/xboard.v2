@@ -10,14 +10,14 @@
 
 #include "protocol/modbus_command.h"
 #include "protocol/modbus_packet.h"
+#include "soemodbus/soe_command.h"
 #include "spot_build.h"
 #include "util/util.h"
 
 using namespace xbrother;
 
 //解析命令sheet页数据
-bool ModbusCommandBuilder::parseCommand(int addr, std::shared_ptr<Board> board,
-                                        std::shared_ptr<BoardTemplate> boardTpl) {
+bool ModbusCommandBuilder::parseCommand(int addr, std::shared_ptr<Board> board, std::shared_ptr<BoardTemplate> boardTpl) {
   std::string protocol = board->board_info_->protocol;
   std::vector<std::shared_ptr<ICommand>> &commands = board->read_commands_;
   const std::vector<std::vector<std::string>> &cmds = boardTpl->command_;
@@ -40,8 +40,7 @@ bool ModbusCommandBuilder::parseCommand(int addr, std::shared_ptr<Board> board,
     if (regBegin > regEnd) {
       std::swap(regBegin, regEnd);
     }
-    std::shared_ptr<ModbusCommand> cmdManual = std::make_shared<ModbusCommand>(CommandType::ReadCommand, protocol, addr,
-                                                                               code, regBegin, regEnd - regBegin + 1);
+    std::shared_ptr<ModbusCommand> cmdManual = std::make_shared<ModbusCommand>(CommandType::ReadCommand, protocol, addr, code, regBegin, regEnd - regBegin + 1);
 
     cmdManual->board_ = board;
     cmdManual->id_ = cmdID++;
@@ -50,11 +49,39 @@ bool ModbusCommandBuilder::parseCommand(int addr, std::shared_ptr<Board> board,
     commands.push_back(cmdManual);
   }
 
+  // soe命令构建，使用独立的SOE命令SHEET
+  if (boardTpl->SoeCommand_.size() > 0) {
+    std::vector<std::shared_ptr<ICommand>> &commands = board->soe_read_commands_;
+    const std::vector<std::vector<std::string>> &cmds = boardTpl->SoeCommand_;
+
+    std::shared_ptr<SoeCommand> cmdManual;
+    for (const auto &cmdArgs : cmds) {
+      if (cmdArgs.size() < 3) continue;  //手动命令列表至少有3列
+      if (cmdArgs[0].empty() || cmdArgs[1].empty()) continue;
+
+      if (cmdManual == nullptr) {
+        cmdManual = std::make_shared<SoeCommand>(cmdArgs[0], board->board_info_->protocol_param);
+        cmdManual->board_ = board;
+      }
+      if (cmdManual->ID() == cmdArgs[0]) {
+        cmdManual->AddFlow(cmdArgs);
+      } else {
+        commands.push_back(cmdManual);
+        cmdManual = std::make_shared<SoeCommand>(cmdArgs[0], board->board_info_->protocol_param);
+        cmdManual->board_ = board;
+        cmdManual->AddFlow(cmdArgs);
+      }
+    }
+
+    if (cmdManual != nullptr) {
+      commands.push_back(cmdManual);
+    }
+  }
+
   return true;
 }
 
-bool ModbusCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templateinfo,
-                                              std::shared_ptr<Board> board) {
+bool ModbusCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   board->retry_times_ = 1;
   board->is_capture_packet_ = false;
   // 读取基本信息，根据 协议名称使用不同的构建方式，构建测点和命令
@@ -78,15 +105,16 @@ bool ModbusCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> tem
     }
     board->board_info_->protocol = templateinfo->baseInfo_.at("protocol");
   }
+  if (templateinfo->baseInfo_.find("lua_file") != templateinfo->baseInfo_.end()) {
+    board->board_info_->reserved_fields["lua_file"] = templateinfo->baseInfo_.at("lua_file");
+  }
   return true;
 }
 
-int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo,
-                                             std::shared_ptr<Board> board) {
+int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
 
-  std::map<std::string_view, std::string_view> params =
-      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
 
   int addr = -1;
 
@@ -137,8 +165,7 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
       bitSize = bitSize - bitOffset + 1;
     }
 
-    spot->spot_parser_ =
-        std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
+    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
 
     //根据测点的code值，判断是否已经有命令，如果没有，则新建命令信息
 
@@ -203,11 +230,9 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     auto &spotList = item.second;
 
     if (spotList.size() <= 0) continue;
-    std::sort(spotList.begin(), spotList.end(),
-              [](const templateSpot &a, const templateSpot &b) { return a.start_reg < b.start_reg; });
+    std::sort(spotList.begin(), spotList.end(), [](const templateSpot &a, const templateSpot &b) { return a.start_reg < b.start_reg; });
 
-    std::shared_ptr<ModbusCommand> cmdAuto =
-        std::make_shared<ModbusCommand>(board->board_info_->protocol, maxCount, addr, code);
+    std::shared_ptr<ModbusCommand> cmdAuto = std::make_shared<ModbusCommand>(board->board_info_->protocol, maxCount, addr, code);
     cmdAuto->board_ = board;
     cmdAuto->id_ = RcmdID++;
     for (auto &spotTpl : spotList) {
@@ -274,14 +299,68 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
       end_reg = start_reg;
     }
 
-    std::shared_ptr<ModbusCommand> modbusCmd = std::make_shared<ModbusCommand>(
-        CommandType::WriteCommand, board->board_info_->protocol, addr, code, start_reg, end_reg - start_reg + 1);
+    std::shared_ptr<ModbusCommand> modbusCmd =
+        std::make_shared<ModbusCommand>(CommandType::WriteCommand, board->board_info_->protocol, addr, code, start_reg, end_reg - start_reg + 1);
 
     modbusCmd->board_ = board;
     modbusCmd->command_type_ = WriteCommand;
 
     modbusCmd->TryPushSpot(spot, code, start_reg, end_reg);
     board->cmdById_[spot->resource_id] = modbusCmd;
+  }
+
+  // 2,读取测点并分组命令,填充解析函数和解析参数，校验测点合法性
+  for (int i = 0; i < templateinfo->SoeReadSpot_.size(); i++) {
+    auto spot = std::make_shared<Spot>();
+    // build base spot info
+    SpotBuilderHelper::BuildSpot(*board, templateinfo->SoeReadSpot_[i], templateinfo->SoeReadH_, spot);
+
+    std::string parseFunc = templateinfo->GetSoeReadSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
+    std::string transform = templateinfo->GetSoeReadSpotPropertyValue(i, label::Label_Transform);  // 变比
+    double rate = 1;
+    if (absl::SimpleAtod(transform, &rate) == false) {
+      rate = 1;
+    }
+    std::string transformFunc = templateinfo->GetSoeReadSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
+
+    auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
+
+    std::string bitFiledTxt = templateinfo->GetSoeReadSpotPropertyValue(i, label::Label_Bit_Place);
+    std::vector<std::string_view> bitFiled = absl::StrSplit(bitFiledTxt, absl::ByAnyChar("-"), absl::SkipEmpty());
+    int bitOffset = 0;
+    int bitSize = 0;
+    if (bitFiled.size() >= 1) {
+      absl::SimpleAtoi(bitFiled[0], &bitOffset);
+      bitSize = 1;
+    }
+    if (bitFiled.size() >= 2) {
+      absl::SimpleAtoi(bitFiled[1], &bitSize);
+      bitSize = bitSize - bitOffset + 1;
+    }
+
+    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
+
+    //根据测点的code值，判断是否已经有命令，如果没有，则新建命令信息
+
+    std::string cmdId = templateinfo->GetSoeReadSpotPropertyValue(i, "命令序号");  //读取命令序号
+
+    std::string offsetTxt = templateinfo->GetSoeReadSpotPropertyValue(i, "偏移量");
+
+    std::string sizeTxt = templateinfo->GetSoeReadSpotPropertyValue(i, "字节长度");
+
+    int size = -1;
+    absl::SimpleAtoi(sizeTxt, &size);
+    if (size < 0) {
+      size = 0;
+    }
+
+    board->spotByIdx_[spot->id] = spot;
+
+    for (auto &cmd : board->soe_read_commands_) {
+      auto cmdSoe = std::dynamic_pointer_cast<SoeCommand>(cmd);
+      bool match = cmdSoe->TryPushSpot(spot, cmdId, offsetTxt, size);
+      if (match) break;
+    }
   }
 
   board->CompileFunc();

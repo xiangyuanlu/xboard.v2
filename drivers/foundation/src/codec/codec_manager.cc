@@ -82,10 +82,13 @@ inline static IntDoubleString JsonParser(const std::vector<std::string_view> &pa
         if (js[str].is_array()) {
           int i = 0;
           for (const auto &j : js[str]) {
-            if (i == index) js = j;
+            if (i == index) {
+              js = j;
+              break;
+            }
             ++i;
           }
-          js = js[str][index];
+          // js = js[str][index];
           continue;
         }
       }

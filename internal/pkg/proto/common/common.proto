@@ -22,6 +22,9 @@ message SpotValue {
 	oneof status_present {
 		int32 status = 4 [json_name="status"];
 	}
+	double time_ms = 5 [json_name="time_ms"];
+	int32 quality = 6 [json_name="quality"];
+	int32 labels = 7 [json_name="labels"];
 }
 
 //SpotValueKE 测点值、时间、状态
@@ -32,6 +35,9 @@ message SpotValueKE {
 	oneof status_present {
 		int32 status = 4 [json_name="status"];
 	}
+	double time_ms = 5 [json_name="time_ms"];
+	int32 quality = 6 [json_name="quality"];
+	int32 labels = 7 [json_name="labels"];
 }
 
 //PostControlReq 控制测点的请求

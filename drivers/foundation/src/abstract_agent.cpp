@@ -128,6 +128,13 @@ int AbstractAgent::Reset() {
       commnds_.push_back(cmd);
     }
   }
+  soe_commnds_.clear();
+  for (auto& brd : boards_) {
+    brd->Deleted = false;
+    for (auto cmd : brd->soe_read_commands_) {
+      soe_commnds_.push_back(cmd);
+    }
+  }
   if (boards_.size() <= 0) return 0;
 
   //选择第一个Board的协议参数中的concurrency_参数作为总的线程数量

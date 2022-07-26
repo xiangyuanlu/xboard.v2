@@ -160,6 +160,72 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt, std::shared_ptr<Bo
         board_template->command_.push_back(spot_params);
       }
     }
+
+    if (doc.workbook().sheetExists(label::Label_SHEET_SOE_READ_SPOT)) {  // 读取 读测点 信息表
+      auto sheet = doc.workbook().worksheet(label::Label_SHEET_SOE_READ_SPOT);
+
+      {
+        auto valList = std::vector<OpenXLSX::XLCellValue>(sheet.row(1).values());
+
+        for (int i = 0; i < valList.size(); ++i) {
+          std::stringstream ss;
+          ss << valList[i];
+          std::string valTxt = std::move(ss.str());
+          if (valTxt.empty()) continue;
+
+          std::string titleTxt = absl::StrReplaceAll(valTxt, {{"（", "("}, {"）", ")"}, {" ", ""}});
+
+          board_template->SoeReadH_[titleTxt] = i;
+        }
+      }
+
+      for (auto &row : sheet.rows(2, sheet.rowCount())) {
+        auto valList = std::vector<OpenXLSX::XLCellValue>(row.values());
+        vector<string> spot_params;
+        for (int i = 0; i < valList.size(); ++i) {
+          std::stringstream ss;
+          ss << valList[i];
+
+          spot_params.push_back(std::move(ss.str()));
+        }
+        if (spot_params.size() < 1) break;
+        if (spot_params[0].empty()) break;
+        board_template->SoeReadSpot_.push_back(spot_params);
+      }
+    }
+
+    if (doc.workbook().sheetExists(label::Label_SHEET_SOE_COMMAND)) {  // 读取命令表信息
+      auto sheet = doc.workbook().worksheet(label::Label_SHEET_SOE_COMMAND);
+      {
+        auto valList = std::vector<OpenXLSX::XLCellValue>(sheet.row(1).values());
+
+        for (int i = 0; i < valList.size(); ++i) {
+          std::stringstream ss;
+          ss << valList[i];
+          std::string valTxt = std::move(ss.str());
+          if (valTxt.empty()) continue;
+
+          std::string titleTxt = absl::StrReplaceAll(valTxt, {{"（", "("}, {"）", ")"}, {" ", ""}});
+
+          board_template->SoeCommandH_[titleTxt] = i;
+        }
+      }
+
+      for (auto &row : sheet.rows(2, sheet.rowCount())) {
+        auto valList = std::vector<OpenXLSX::XLCellValue>(row.values());
+        vector<string> spot_params;
+        for (int i = 0; i < valList.size(); ++i) {
+          std::stringstream ss;
+          ss << valList[i];
+
+          spot_params.push_back(std::move(ss.str()));
+        }
+        if (spot_params.size() < 1) break;
+        if (spot_params[0].empty()) break;
+        board_template->SoeCommand_.push_back(spot_params);
+      }
+    }
+
     if (doc.workbook().sheetExists(label::Label_SHEET_GROUP)) {
     }
 
@@ -177,6 +243,18 @@ string BoardTemplate::GetReadSpotPropertyValue(int spot_index, const string &nam
     auto index = readH_.at(name);
     if (index < readSpot_[spot_index].size()) {
       return readSpot_[spot_index][index];
+    }
+    return "";
+  } catch (std::out_of_range) {
+    return "";
+  }
+}
+
+string BoardTemplate::GetSoeReadSpotPropertyValue(int spot_index, const string &name) {
+  try {
+    auto index = SoeReadH_.at(name);
+    if (index < SoeReadSpot_[spot_index].size()) {
+      return SoeReadSpot_[spot_index][index];
     }
     return "";
   } catch (std::out_of_range) {

@@ -44,6 +44,13 @@ namespace xbrother {
 			return north_->Control(spot_id, value);
 		}
 
+    IBlobPusher* NorthDataTransitLocal::BlobPusherCreate() {
+        return north_->BlobPusherCreate();
+		}
+    int NorthDataTransitLocal::BlobPusherDestory(IBlobPusher *bp) {
+        return north_->BlobPusherDestory(bp);
+		}
+
 #ifdef GRPC
 		NorthDataTransitRemote::NorthDataTransitRemote() : cfg_(nullptr) {
 		}

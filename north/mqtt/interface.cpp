@@ -61,7 +61,9 @@ int DebugConnectionNorth(const XnorthOption &option, std::string &logs);
 //		capture/stop	停止抓包
 //--params不同功能不同格式的字符串参数
 //--result不同功能不同格式的字符串返回结果
-int AdvanceRPCNorth(const XnorthOption &option, const std::string &url, const std::string &params, std::string &result);
+int AdvanceRPCNorth(const XnorthOption &option, const std::string &url, const std::string &params, std::string &result) {
+    return MqttCenter::GetInstance().AdvanceRPCNorth(option, url, params, result);
+}
 
 //获取北向连接状态
 int GetOptionStatus(const XnorthOption &option, std::string &status) { return MqttCenter::GetInstance().GetOptionStatus(option, status); }

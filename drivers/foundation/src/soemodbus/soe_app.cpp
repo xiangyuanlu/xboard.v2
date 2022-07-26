@@ -1,0 +1,111 @@
+#include "soe_app.h"
+
+#include <absl/strings/numbers.h>
+#include <absl/strings/str_split.h>
+#include <absl/strings/strip.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+
+#include "board.h"
+#include "log/log.h"
+#include "soe_command.h"
+#include "spot_value_manager.h"
+
+bool SoeAppImpl::SetLuaFile(const std::string& file) {
+  if (file.empty()) {
+    Error("luaFile is empty");
+    return false;
+  }
+
+  struct stat info;
+  if (0 != stat(file.c_str(), &info)) {
+    Error("luaFile:{} does not exist", file);
+    return false;
+  }
+
+  luaFile = file;
+
+  if (-1 == runtime.LoadFile(luaFile)) {
+    Error("lua runtime load luaFile:{} failed", file);
+    return false;
+  }
+  Info("soe_app use lua:{}", luaFile);
+  isInited = true;
+  return true;
+}
+
+bool SoeAppImpl::SetTransfer(ITransfer& transfer) {
+  runtime.SetTransfer(&transfer);
+
+  return true;
+}
+
+bool SoeAppImpl::IsInited() { return isInited; }
+
+void SoeAppImpl::ProcessSoe(std::shared_ptr<ICommand> pcmd) {
+  {
+    std::shared_ptr<Board> board = pcmd->board_.lock();
+    if(nullptr == board) {
+      return;
+    }
+    if(XbrotherStatus::Normal != board->status_.Value()) {
+      return;
+    }
+  }
+
+  auto command = std::dynamic_pointer_cast<SoeCommand>(pcmd);
+  std::vector<SpotValue> valList;
+  auto& spotList = command->spots_;
+  if (spotList.size() < 1) return;
+  XbrotherStatus br_sts = XbrotherStatus::Normal;
+  auto& flows = command->Flows();
+  for (auto& flow : flows) {
+    command->retArgs = flow->DO(runtime);
+
+    if (command->retArgs.has_value()) {
+      int sts = command->retArgs->get_or("sts", -1);
+      if (sts == 0 || -1 == sts) continue;  //没有收到数据
+
+      for (auto& spot : spotList) {
+        auto spotMapID = command->spotCmdMap_[spot->resource_id];
+        if (spotMapID.empty()) continue;
+
+        auto TableluaVal = command->retArgs->get<sol::optional<sol::table>>(spotMapID);
+        if (TableluaVal.has_value()) {
+          int tb_size = TableluaVal->size();
+          for (int i = 1; i <= tb_size; i++) {
+            auto valGet = TableluaVal->get<sol::optional<std::string>>(i);
+            std::string valTxt = valGet.value();
+            std::map<std::string_view, std::string_view> params = absl::StrSplit(valTxt, absl::ByAnyChar(";="));
+            std::string quality_str = std::string(params["quality"]);
+            std::string time_str = std::string(params["timestamp"]);
+            std::string time_ms_str = std::string(params["time_ms"]);
+            std::string val_str = std::string(params["value"]);
+
+            char* pEnd;
+            uint64_t timestamp = strtoul(time_str.c_str(), &pEnd, 10);
+            uint64_t time_ms = strtoul(time_ms_str.c_str(), &pEnd, 10);
+            time_ms += timestamp * 1000;
+            uint16_t quality = atoi(quality_str.c_str());
+            Info("soe_app pushValue spot_info id:{}  value:{}  timestamp:{}  time_ms:{}  quality:{}", spot->resource_id.c_str(), val_str.c_str(), timestamp,
+                 time_ms, quality);
+            valList.emplace_back(spot->id, spot->resource_id, val_str, br_sts, timestamp, quality, time_ms);
+            // SOE数据已组装完毕，不再进行测点结果组装
+          }
+        }
+      }
+      if (valList.size() > 0) {
+        auto brd = command->board_.lock();
+        if (brd != nullptr) {
+          SpotValue brdVal;
+          brdVal.resource_id = brd->board_info_->resource_id;
+          brdVal.status = brd->status_.Value();
+          brdVal.value = std::to_string((int)brdVal.status);
+          brdVal.timestamp = std::time(nullptr);
+          brdVal.time_ms = brdVal.timestamp * 1000;
+          SpotValueManager::Instance().AddValue(brdVal, valList);
+        }
+      }
+    }
+  }
+}

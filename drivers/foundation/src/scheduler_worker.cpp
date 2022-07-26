@@ -5,6 +5,8 @@
 #include <iostream>
 
 #include "abstract_agent.h"
+#include "soemodbus/soe_app.h"
+#include "soemodbus/soe_command.h"
 using namespace std;
 
 SchedulerWorker::SchedulerWorker(AbstractAgent& agent) : agent_(agent) {}
@@ -95,7 +97,31 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
         return 0;
       }
     }
-
     std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    if (0 == id && agent_.soe_commnds_.size() > 0) {
+      auto& ins = SoeAppImpl::GetInstance();
+      if (false == ins.IsInited()) {
+        std::string lua_name = "";
+
+        {
+          auto cmd = agent_.soe_commnds_[0];
+          std::shared_ptr<Board> board = cmd->board_.lock();
+          if (board != nullptr && board->board_info_->reserved_fields.find("lua_file") != board->board_info_->reserved_fields.end()) {
+            lua_name = board->board_info_->reserved_fields.at("lua_file");
+          }
+        }
+
+        std::string lua_file = "/xbrother/app/xtemplate/protocol/" + lua_name;
+        bool lua_f = ins.SetLuaFile(lua_file);
+        if (false == lua_f) {
+          continue;
+        }
+        ins.SetTransfer(*transfer);
+      }
+
+      for (auto& cmd : agent_.soe_commnds_) {
+        if (nullptr != cmd) ins.ProcessSoe(cmd);
+      }
+    }
   }
 }

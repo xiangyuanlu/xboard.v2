@@ -12,6 +12,7 @@
 #include "internal/app/app.h"
 #include "internal/app/collect/agent_impl.h"
 #include "internal/app/collect/agent_plugin_manager.h"
+#include "internal/appmgr/app_manager.h"
 #include "internal/pkg/broker/broker.h"
 #include "internal/pkg/config/collectconf.h"
 #include "internal/pkg/proto/collect/collect.pb.h"
@@ -43,6 +44,10 @@ using internal::pkg::proto::collect::PostValueResp;
 using internal::pkg::proto::collect::ResourceDebugID;
 using internal::pkg::proto::collect::TaskInfo;
 using internal::pkg::proto::collect::TestResp;
+using internal::pkg::proto::collect::VirtualResetReq;
+using internal::pkg::proto::collect::VirtualSetReq;
+using internal::pkg::proto::collect::VirtualStatuReq;
+using internal::pkg::proto::collect::VirtualTypeReq;
 using internal::pkg::proto::common::CommonMsg;
 using internal::pkg::proto::common::PostControlReq;
 using internal::pkg::proto::common::PullValueResp;
@@ -84,6 +89,9 @@ class CollectApp : public IApp, public ISouthPlatform {
 
   int Control(const std::string& spot_id, const std::string& value) override;
 
+  IBlobPusher* BlobPusherCreate() override;
+  int BlobPusherDestory(IBlobPusher* blobPusher) override;
+
   public:
   //采集服务接口实现
   int GetTest(const ResourceID* request, TestResp* response);
@@ -104,7 +112,9 @@ class CollectApp : public IApp, public ISouthPlatform {
   int PostDriverSetting(const PostDriverSettingReq* request, CommonMsg* response);
   int PostDriverDebug(const PostDriverDebugReq* request, CommonMsg* response);
   int GetDriverDebug(const ResourceDebugID* request, CommonMsg* response);
+
   // int PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response);
+
   int PostUpdateTemplate(const TemplateIDs* request, Empty* response);
   int GetConfigUI(const Empty* request, CommonMsg* response);
   int PushValue(const PushValueReq* request, Empty* response);
@@ -113,6 +123,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   int VirtualStatu(const VirtualStatuReq* request, CommonMsg* response);
   int VirtualSet(const VirtualSetReq* request, CommonMsg* response);
   int VirtualReset(const VirtualResetReq* request, CommonMsg* response);
+
   int PostConfigUI(const Empty* request, CommonMsg* response);
 
   private:
@@ -149,29 +160,36 @@ class CollectApp : public IApp, public ISouthPlatform {
 
   bool checkSpotValueIsSend(const SpotValue& sv);
   int delBoardSpotValues(std::string resourceID);
+
   int getSpotValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values);
   int InitRenderElements();
 
   private:
-  static CollectApp* g_pCollectApp;   //采集服务单例
+  static CollectApp* g_pCollectApp;
+  AppManager* appmgr_;                //采集服务单例
   std::atomic<bool> isStarted;        //服务启动标志
   std::shared_ptr<CollectConf> cfg_;  //服务配置
   bool isV3_;                         // KE版本号
   nlohmann::json renderElement;
+
   std::shared_ptr<AgentPluginManager> pluginMgr_;                                   //采集插件管理器
   std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;             //代理名与代理映射
   std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;             //代理与代理名映射
   std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;              //设备与代理映射
   std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;  //测点缓存快照
-  std::unordered_map<std::string, std::unordered_set<std::string>> devToSpots_;     //设备与测点映射
+
+  std::unordered_map<std::string, std::unordered_set<std::string>> devToSpots_;  //设备与测点映射
+
 #ifdef LIBGO
   co_mutex nameToAgentLock_, resToAgentLock_;              //两个映射互斥锁
   std::shared_ptr<co_chan<std::string>> updateFailQueue_;  //设备更新失败队列
 #else
+
   std::mutex nameToAgentLock_, resToAgentLock_;                                               //两个映射互斥锁
   std::shared_ptr<std::list<std::pair<std::string, DeviceChangeTaskType>>> updateFailQueue_;  //设备更新队列
   std::mutex updateFailQueueLock_;                                                            //失败队列互斥锁
   std::mutex devToSpotsLock_;
+
 #endif
   std::thread collect_main_thread_;               //采集服务主线程
   std::atomic<bool> collect_main_thread_status_;  //采集服务主线程状态

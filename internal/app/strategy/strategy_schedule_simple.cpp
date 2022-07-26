@@ -109,6 +109,15 @@ int StrategyScheduleSimple::UpdateStrategyRecord(const StrategyRecord *request) 
   }
   name2DescLock_.unlock();
 
+  {
+    std::lock_guard<std::mutex> lock(mtxContent_);
+    auto it = name2Content_.find(request->content().name());
+    if (it == name2Content_.end()) {
+      name2Content_.emplace(request->content().name(), request->content());
+    } else {
+      it->second.CopyFrom(request->content());
+    }
+  }
   //更新解释器
   int ret = StrategyInterpreteHelper::GetInstance()->GetInterpreter()->UpdateStrategy(request);
   if (ret != SUCCESS_X) {
@@ -129,6 +138,14 @@ int StrategyScheduleSimple::DelStrategy(const StrategyNames *request) {
   }
   name2DescLock_.unlock();
 
+  {
+    std::lock_guard<std::mutex> lock(mtxContent_);
+    for (int i = 0; i < size; ++i) {
+      if (0 != name2Content_.count(request->names(i))) {
+        name2Content_.erase(request->names(i));
+      }
+    }
+  }
   //更新解释器
   int ret = StrategyInterpreteHelper::GetInstance()->GetInterpreter()->DelStrategy(request);
   if (ret != SUCCESS_X) {
@@ -310,6 +327,51 @@ void StrategyScheduleSimple::timeTriggerFunc() {
     }
   }
   Info("strategy time trigger thread stopped success");
+}
+
+int StrategyScheduleSimple::GetStrategyList(const GetStrategyListReq *request, GetStrategyListResp *response) {
+  //请求的分页码
+  int number = request->number();
+  //每页的容量
+  int size = request->size();
+  //偏移
+  int off_set = size * (number - 1);
+  name2DescLock_.lock();
+  auto it = name2Desc_.begin();
+  for (int i = 0; (i < off_set) && (it != name2Desc_.end()); i++) {
+    it++;
+  }
+
+  for (int i = 0; (i < size) && (it != name2Desc_.end()); i++) {
+    StrategyDesc *desc = response->add_strategy();
+    desc->set_name(it->second.name());
+    desc->set_create_timestamp(it->second.create_timestamp());
+    desc->set_run_timestamp(it->second.run_timestamp());
+    desc->set_run_status(it->second.run_status());
+    desc->set_error_msg(it->second.error_msg());
+    desc->set_enable(it->second.enable());
+    it++;
+  }
+  response->set_total(name2Desc_.size());
+  name2DescLock_.unlock();
+  return SUCCESS_X;
+
+  return 1;
+}
+
+int StrategyScheduleSimple::GetStrategyContent(const StrategyName *request, StrategyContent *response) {
+  auto name_req = request->name();
+  response->set_name(name_req);
+
+  if (0 == name2Content_.count(name_req)) {
+    return IS_EXIST_ERROR;
+  }
+
+  std::lock_guard<std::mutex> lock(mtxContent_);
+  auto content_store = name2Content_.at(name_req);
+  response->CopyFrom(content_store);
+
+  return SUCCESS_X;
 }
 
 }  // namespace xboard

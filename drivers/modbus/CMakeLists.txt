@@ -13,9 +13,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "protocol/modbus_command.cpp"
 )
 
-
-add_subdirectory(test)
-
+# add_subdirectory(test)
 
 target_link_libraries(${TARGET_NAME} PRIVATE 
 

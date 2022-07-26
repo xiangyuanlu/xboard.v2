@@ -17,7 +17,7 @@
 #include <iostream>
 #include <string.h>
 
-using namespace std;
+using std::string;
 
 #define TEMP_BUF_SIZE 1000
 #define SHM_BUF_DEFAULT_SIZE 1048576 //(1024*1024)

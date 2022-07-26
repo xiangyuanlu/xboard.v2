@@ -21,7 +21,7 @@
 namespace xbrother {
 namespace xboard {
 
-TsdbEngineLeveldb::TsdbEngineLeveldb() : maxStorageTime_(0), storageInterval_(0) {}
+TsdbEngineLeveldb::TsdbEngineLeveldb() : maxStorageTime_(0), storageInterval_(0), aliveSign(true) {}
 
 TsdbEngineLeveldb::~TsdbEngineLeveldb() {
   //关闭数据库实例
@@ -31,6 +31,9 @@ TsdbEngineLeveldb::~TsdbEngineLeveldb() {
       Info("close leveldb {} success", pr.first);
     }
   }
+
+  aliveSign = false;
+  diskCleanThread_.join();
 }
 
 int TsdbEngineLeveldb::Init(const StorageStaticConf *staticConf, const StorageDynamicConf *dynamicConf, const std::string &conf) {
@@ -85,6 +88,7 @@ int TsdbEngineLeveldb::Init(const StorageStaticConf *staticConf, const StorageDy
 
   //启动磁盘清理线程
   diskCleanThread_ = std::thread(&TsdbEngineLeveldb::diskCleanFunc, this);
+
   diskCleanThread_.detach();
 
   return SUCCESS_X;
@@ -264,6 +268,7 @@ int TsdbEngineLeveldb::UpdateTsdbConfig(const StorageDynamicConf *dynamicConf) {
 
   return SUCCESS_X;
 }
+
 // TODO:计算预估占用空间
 int TsdbEngineLeveldb::GetSpaceUsage(double &usage) {
   usage = 0;
@@ -305,55 +310,62 @@ int TsdbEngineLeveldb::openDb(const std::string &dbDir, leveldb::DB *&db) {
 
 void TsdbEngineLeveldb::diskCleanFunc() {
   Info("disk clean thread started success for leveldb");
-  while (true) {
-    //切换到数据存储主目录
-    if (chdir(mainDir_.c_str()) != 0) {
-      Error("chdir dir:{} failed:{}, quit disk clean thread", mainDir_, strerror(errno));
-      return;
-    }
-    Info("disk clean thread chdir to {} success", mainDir_);
 
-    //打开数据存储主目录
-    DIR *dir = opendir(mainDir_.c_str());
-    if (dir == NULL) {
-      Error("opendir dir:{} failed:{}, quit disk clean thread", mainDir_, strerror(errno));
-      return;
-    }
-    Info("disk clean thread opendir {} success", mainDir_);
+  int timeAddUPp = 0;
+  while (aliveSign) {
+    //每5s检测一次线程标志，时间积累到一天执行清除
+    if (timeAddUPp % (5 * 12 * 60 * 24) == 0) {
+      //切换到数据存储主目录
+      if (chdir(mainDir_.c_str()) != 0) {
+        Error("chdir dir:{} failed:{}, quit disk clean thread", mainDir_, strerror(errno));
+        return;
+      }
+      Info("disk clean thread chdir to {} success", mainDir_);
 
-    //扫描数据存储主目录
-    struct dirent *ptr = NULL;
-    while ((ptr = readdir(dir)) != NULL) {
-      //跳过当前和父目录
-      if (strcmp(ptr->d_name, ".") == 0 || strcmp(ptr->d_name, "..") == 0) continue;
+      //打开数据存储主目录
+      DIR *dir = opendir(mainDir_.c_str());
+      if (dir == NULL) {
+        Error("opendir dir:{} failed:{}, quit disk clean thread", mainDir_, strerror(errno));
+        return;
+      }
+      Info("disk clean thread opendir {} success", mainDir_);
 
-      //目录文件如果满足删除条件则删除
-      if (ptr->d_type == DT_DIR) {
-        auto pr = findOpenDbAndDirByDay(ptr->d_name);
-        if (pr.first.empty() || !pr.second) {
-          if (deleteDir(ptr->d_name) != 0) {
-            Error("deleteDir dir:{} failed", ptr->d_name);
-          } else {
-            Info("disk clean thread deleteDir {} success", ptr->d_name);
+      //扫描数据存储主目录
+      struct dirent *ptr = NULL;
+      while ((ptr = readdir(dir)) != NULL) {
+        //跳过当前和父目录
+        if (strcmp(ptr->d_name, ".") == 0 || strcmp(ptr->d_name, "..") == 0) continue;
+
+        //目录文件如果满足删除条件则删除
+        if (ptr->d_type == DT_DIR) {
+          auto pr = findOpenDbAndDirByDay(ptr->d_name);
+          if (pr.first.empty() || !pr.second) {
+            if (deleteDir(ptr->d_name) != 0) {
+              Error("deleteDir dir:{} failed", ptr->d_name);
+            } else {
+              Info("disk clean thread deleteDir {} success", ptr->d_name);
+            }
           }
+          continue;
         }
-        continue;
+
+        //非目录文件直接删除
+        if (unlink(ptr->d_name) != 0) {
+          Error("unlink file:{} failed:{}", ptr->d_name, strerror(errno));
+        } else {
+          Info("disk clean thread unlink {} success", ptr->d_name);
+        }
       }
 
-      //非目录文件直接删除
-      if (unlink(ptr->d_name) != 0) {
-        Error("unlink file:{} failed:{}", ptr->d_name, strerror(errno));
-      } else {
-        Info("disk clean thread unlink {} success", ptr->d_name);
-      }
+      //关闭数据存储主目录
+      closedir(dir);
+      Info("disk clean thread closedir {} and sleeping...", mainDir_);
+      timeAddUPp = 0;
     }
-
-    //关闭数据存储主目录
-    closedir(dir);
-    Info("disk clean thread closedir {} and sleeping...", mainDir_);
 
     //一天清理一次
-    std::this_thread::sleep_for(std::chrono::hours(24));
+    std::this_thread::sleep_for(std::chrono::seconds(5));
+    timeAddUPp += 5;
   }
   Info("disk clean thread stopped success for leveldb");
 }

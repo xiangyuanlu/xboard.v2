@@ -33,6 +33,16 @@ namespace xbrother {
 			return collector_->Control(spot_id, value);
 		}
 
+        IBlobPusher* SouthDataTransitLocal::BlobPusherCreate() {
+            //回调平台接口
+            return collector_->BlobPusherCreate();
+        }
+
+        int SouthDataTransitLocal::BlobPusherDestory(IBlobPusher* blobPusher) {
+            //回调平台接口
+            return collector_->BlobPusherDestory(blobPusher);
+        }
+
 #ifdef GRPC
 		SouthDataTransitRemote::SouthDataTransitRemote() : cfg_(nullptr) {
 		}

@@ -76,6 +76,7 @@ class MqttCenter {
   int StopOption(const XnorthOption& option);
   int GetOptionStatus(const XnorthOption& option, std::string& status);
   int RefreshOption(const XnorthOption& option);
+  int AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params, std::string& result);
 
   public:
   //下行设置测点值
@@ -100,8 +101,11 @@ class MqttCenter {
   void StartThreads();
   //停止收取数据
   void StopThreads();
-  //配置转换
+
+    //配置转换
   std::shared_ptr<TNorthOption> TransterOption(const XnorthOption& option);
+
+  std::map<std::string, std::string> TestKeyMap;
 };
 
 }  // namespace xboard
