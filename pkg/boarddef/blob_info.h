@@ -8,7 +8,7 @@ struct BlobInfo {
 };
 
 class IBlobPusher {
- public:
+  public:
   virtual int Open(BlobInfo& info) = 0;
   virtual int Write(void* buf, int len) = 0;
   virtual int Close() = 0;

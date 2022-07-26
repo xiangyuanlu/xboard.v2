@@ -18,7 +18,8 @@ class BoardState {
   void StopCollet();
   void StartCollect();
   void virDevInterrupt();  // 虚拟设备模拟中断
-  void virDevNormal();     // 虚拟设备模拟中断恢复
+
+  void virDevNormal();  // 虚拟设备模拟中断恢复
 
   private:
   std::atomic<int> errNum_{0};  //连续错误次数

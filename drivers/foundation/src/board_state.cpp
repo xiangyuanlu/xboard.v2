@@ -46,7 +46,9 @@ void BoardState::StartCollect() {
   }
 }
 void BoardState::virDevInterrupt() { xSts_ = XbrotherStatus::CommunicationError; }
+
 void BoardState::virDevNormal() { xSts_ = XbrotherStatus::UnKown; }
+
 void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
   if (xSts_ == XbrotherStatus::StopCollect) return;  //停止采集的状态下不对板卡状态做更新
   if ((cmd.cmdSts_ & 0xff) == 0) {                   //采集数据正常

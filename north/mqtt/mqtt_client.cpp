@@ -1,5 +1,6 @@
 #include "mqtt_client.h"
 
+#include <md5/md5.h>
 #include <string.h>
 #include <sys/time.h>
 #include <time.h>
@@ -10,8 +11,13 @@
 #include <iostream>
 #include <thread>
 
-using namespace internal::pkg::proto::north;
+// #include "absl/strings/str_split.h"
 
+using namespace internal::pkg::proto::north;
+using std::mutex;
+using std::string;
+using std::thread;
+using std::vector;
 namespace xbrother {
 namespace xboard {
 
@@ -263,7 +269,7 @@ void MqttClient::OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code
 void MqttClient::Monitor() {
   long long int count = 0;
   while (m_run) {
-    std::this_thread::sleep_for(1s);
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     count++;
     // 1分钟检测一次，如果注册没响应则重新发起
     if (count % 60 == 0) {
@@ -482,7 +488,7 @@ bool MqttClient::Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<
     }
     auto rec = m_mapTimingpush.find(id);
     if (rec == m_mapTimingpush.end()) {
-      m_mapTimingpush[id] = make_pair(t, s);
+      m_mapTimingpush[id] = std::make_pair(t, s);
 
     } else if (t - rec->second.first >= m_option->iPushInterval * 60 || s != rec->second.second) {
       rec->second.first = t;
@@ -503,7 +509,7 @@ bool MqttClient::Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<
     }
     auto rec = m_mapTimingpush.find(id);
     if (rec == m_mapTimingpush.end()) {
-      m_mapTimingpush[id] = make_pair(t, s);
+      m_mapTimingpush[id] = std::make_pair(t, s);
       ++it;
       continue;
     } else if (t - rec->second.first >= m_option->iPushInterval * 60 || s != rec->second.second) {
@@ -529,7 +535,7 @@ bool MqttClient::NeedPushSpotValue(const std::string& spotvalue, const std::stri
   }
   auto rec = m_mapTimingpush.find(id);
   if (rec == m_mapTimingpush.end()) {
-    m_mapTimingpush[id] = make_pair(t, s);
+    m_mapTimingpush[id] = std::make_pair(t, s);
     return true;
   } else if (t - rec->second.first >= m_option->iPushInterval * 60 || s != rec->second.second) {
     rec->second.first = t;
@@ -711,6 +717,7 @@ void MqttClient::AdjustCacheSize() {
   }
   //清除过期的持久化数据
   auto curTime = std::chrono::steady_clock::now();
+  m_timeLastClean = std::chrono::steady_clock::now();
   auto duration = std::chrono::duration_cast<std::chrono::seconds>(curTime - m_timeLastClean);
   if (duration.count() > 300) {  // 300s
     CleanBreakCache();
@@ -730,7 +737,7 @@ void MqttClient::WriteBreakCache(const char* data, int len) {
   }
 
   uint32_t date_code = static_cast<int32_t>(NorthUtil::GetSystemTimeCount() / 3600);
-  std::string filename = m_breakCacheDir + "/value_" + to_string(date_code);
+  std::string filename = m_breakCacheDir + "/value_" + std::to_string(date_code);
   OSFile file;
   int dataLen = len + sizeof(uint32_t);
   char* tempBuff = new char[dataLen + 1];
@@ -756,7 +763,8 @@ void MqttClient::ReadBreakCache() {
       return;
     }
   } else {
-    // Info("ReadBreakCache client client id:{}, needBreakCache is 0", m_option->sId);
+    // Info("ReadBreakCache client client id:{}, needBreakCache is 0",
+    // m_option->sId);
     return;
   }
 
@@ -798,22 +806,32 @@ void MqttClient::ReadBreakCache() {
     int ErrorCount = 0;
     while (true) {
       if (m_run == false || IsConnect() == false || IsReg() == false) {
-        Error("ReadBreakCache disconnect or not run  or undo register, client id:{}", m_option->sId);
+        Error(
+            "ReadBreakCache disconnect or not run  or undo register, client "
+            "id:{}",
+            m_option->sId);
         if (tempBuff) delete[] tempBuff;
         file.Close();
         return;
       }
       if (file_offset >= file_size) {
-        Info("ReadBreakCache value_dir:{} read end, file_offset:{}, file_size:{}, client id:{}", value_dir, file_offset, file_size, m_option->sId);
+        Info(
+            "ReadBreakCache value_dir:{} read end, file_offset:{}, "
+            "file_size:{}, client id:{}",
+            value_dir, file_offset, file_size, m_option->sId);
         break;
       }
       int dataSize;
-      // Info("{} size int：{} datesize: {}, file_offset: {}, client id:{}", __FUNCTION__, sizeof(uint32_t), dataSize, file_offset, m_option->sId);
+      // Info("{} size int：{} datesize: {}, file_offset: {}, client id:{}",
+      // __FUNCTION__, sizeof(uint32_t), dataSize, file_offset, m_option->sId);
       memcpy((void*)&dataSize, pFileBase + file_offset, sizeof(uint32_t));
       Info("{} datesize: {}, client id:{}", __FUNCTION__, dataSize, m_option->sId);
       file_offset += sizeof(uint32_t);
       if (dataSize <= 0 || dataSize > 1048576) {
-        Error("ReadBreakCache value_dir:{} read error, dataSize:{},file_size:{}, client id:{}", value_dir, dataSize, file_size, m_option->sId);
+        Error(
+            "ReadBreakCache value_dir:{} read error, dataSize:{},file_size:{}, "
+            "client id:{}",
+            value_dir, dataSize, file_size, m_option->sId);
         break;
       }
       if (buffLen < dataSize) {
@@ -859,7 +877,8 @@ void MqttClient::ReadBreakCache() {
 
 void MqttClient::CleanBreakCache() {
   if (access(m_breakCacheDir.c_str(), F_OK) == 0) {
-    string sCmd = "find " + m_breakCacheDir + " -mmin +" + to_string(int(m_option->dMaxCache * 60 * 24)) + R"( -name "value_*" -exec rm -rf {} \;)";
+    string sCmd = "find " + m_breakCacheDir + " -mmin +" + std::to_string(int(m_option->dMaxCache * 60 * 24)) + R"( -name "value_*" -exec rm -rf {} \;)";
+
     int rtn = system(sCmd.c_str());
     Info("{} client id:{}, rtn:{}, cmd:{} ", __FUNCTION__, m_option->sId, rtn, sCmd);
   }
@@ -872,7 +891,8 @@ bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const st
     if (rc == MOSQ_ERR_SUCCESS) {
       return true;
     } else {
-      // Error("PushToServer id:{}, mosquitto_publish error, info:{}", m_option->sId, mosquitto_strerror(rc));
+      // Error("PushToServer id:{}, mosquitto_publish error, info:{}",
+      // m_option->sId, mosquitto_strerror(rc));
       // 连接有问题时日志太多，就不打印了，通过GetConnectStatus看状态
     }
   }
@@ -916,6 +936,94 @@ void MqttClient::SetReg(bool reg, const std::string& token) {
 void MqttClient::SetConnect(bool flag) {
   std::lock_guard<std::mutex> lock(m_muOther);
   m_isConnect = flag;
+}
+
+int MqttClient::open(const std::string& param) {
+  std::string key;
+  std::map<std::string, std::string> paramResult;
+  int start_pos = 0;
+  int end_pos = 0;
+  while (end_pos != std::string::npos) {
+    end_pos = param.find("&", start_pos);
+    std::string tempStr = param.substr(start_pos, end_pos);
+    start_pos = end_pos + 1;
+    std::string name = tempStr.substr(0, tempStr.find("="));
+    std::string value = tempStr.substr(tempStr.find("=") + 1);
+
+    paramResult[name] = value;
+  }
+  if (paramResult.find("Key") == paramResult.end()) return -1;
+  key = paramResult["Key"];
+  std::string fileName = key.substr(key.rfind("|") + 1);
+  std::string resource_id = key.substr(0, key.find("|"));
+  BlobClientInfo bInfo;
+  std::string url = "http://" + m_option->sIp + ":" + std::to_string(m_option->port) + "/buckets/comtrade/objects/" + fileName;
+  bInfo.client = c_client_factory::instance().new_client();
+  bInfo.client->AddHeader("User-Agent", "xboard-north-client");
+  bInfo.client->AddHeader("Transfer-Encoding", "chunked");
+  bInfo.client->AddHeader("Guid", m_option->sGuid);
+  bInfo.client->AddHeader("ResourceID", resource_id);
+  bInfo.client->AddHeader("Accept-Encoding", "gzip");
+
+  if (!bInfo.client->Open(url)) {
+    return -1;
+  }
+  bInfo.resource_id = resource_id;
+  clientsMap.emplace(key, bInfo);
+  return 0;
+}
+
+int MqttClient::write(const std::string& url, const std::string& param) {
+  std::string key;
+  std::map<std::string, std::string> paramResult;
+  int start_pos = 0;
+  int end_pos = 0;
+  std::string paStr = url.substr(url.find("?") + 1);
+  while (end_pos != std::string::npos) {
+    end_pos = paStr.find("&", start_pos);
+    std::string tempStr = paStr.substr(start_pos, end_pos);
+    start_pos = end_pos + 1;
+    std::string name = tempStr.substr(0, tempStr.find("="));
+    std::string value = tempStr.substr(tempStr.find("=") + 1);
+
+    paramResult[name] = value;
+  }
+
+  if (paramResult.find("Key") == paramResult.end()) return -1;
+  key = paramResult["Key"];
+  if (clientsMap.find(key) == clientsMap.end()) return -1;
+
+  bool b = clientsMap[key].client->SenChunk(param);
+  if (!b) {
+    Error("http send msg to server fail! key:{}", key);
+    return -1;
+  }
+  clientsMap[key].md5.upgradeData(param);
+  Info("file send successfully!");
+  return 0;
+}
+
+int MqttClient::close(const std::string& param) {
+  std::string key;
+  std::map<std::string, std::string> paramResult;
+  int start_pos = 0;
+  int end_pos = 0;
+  while (end_pos != std::string::npos) {
+    end_pos = param.find("&", start_pos);
+    std::string tempStr = param.substr(start_pos, end_pos);
+    start_pos = end_pos + 1;
+    std::string name = tempStr.substr(0, tempStr.find("="));
+    std::string value = tempStr.substr(tempStr.find("=") + 1);
+    paramResult[name] = value;
+  }
+
+  if (paramResult.find("Key") == paramResult.end()) return -1;
+  key = paramResult["Key"];
+  if (clientsMap.find(key) != clientsMap.end()) {
+    clientsMap[key].client->close(clientsMap[key].md5.toStr());
+    clientsMap.erase(key);
+  }
+  return 0;
 }
 
 }  // namespace xboard
