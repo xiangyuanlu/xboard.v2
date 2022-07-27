@@ -14,6 +14,8 @@
 #include <iostream>
 #include <nlohmann/json.hpp>
 #include <string_view>
+
+#include "log/log.h"
 namespace drivers {
 namespace codec {
 
@@ -2172,10 +2174,18 @@ void codecmanager::Init() {
    */
   DecodeFuncMap["Bit"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-      uint64_t tmpVal;
+      uint64_t tmpVal = 0;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
-      if (param.bitcount > 0) {
-        valBuffer = PreOffset(param, buf, tmpVal);
+      if (param.count % 2 == 0) {
+        for (int i = 0; i < param.count; i++) {
+          tmpVal = (tmpVal << 8) | (uint64_t)valBuffer[i];
+        }
+        if (param.bitcount > 0) {
+          value = (int64_t)(tmpVal >> param.bitoffset) & 1;
+        } else {
+          value = (int64_t)tmpVal & 1;
+        }
+        return 0;
       }
       value = (int64_t)valBuffer[param.count - 1] & 1;
       return 0;
@@ -3343,7 +3353,7 @@ void codecmanager::Init() {
       } else {
         try {
           if (param.bitcount > 0) {
-            value = (int64_t)(val >> param.bitcount) & 0x01;
+            value = (int64_t)(val >> param.bitoffset) & 0x01;
           } else {
             value = (int64_t)(val >> firstarg) & 0x01;
           }
