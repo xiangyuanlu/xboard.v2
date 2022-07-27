@@ -112,6 +112,9 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
         }
 
         std::string lua_file = "/xbrother/app/xtemplate/protocol/" + lua_name;
+        if (access(luaFile.c_str(), F_OK) != 0) {
+          luaFile = "/opt/data/glusterfsdata/mount/xtemplate.v2/protocol/" + info.protocol;
+        }
         bool lua_f = ins.SetLuaFile(lua_file);
         if (false == lua_f) {
           continue;
