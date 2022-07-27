@@ -357,11 +357,20 @@ void MqttClient::DoRegister() {
   if (rc != MOSQ_ERR_SUCCESS) {
     Error("DoRegister mosquitto_username_pw_set error, info:{}, clientOption:{}", mosquitto_strerror(rc), m_option->ToString());
   }
-
-  rc = mosquitto_subscribe(m_mosq, NULL, m_topicPubReg.c_str(), 1);
-  if (rc != MOSQ_ERR_SUCCESS) {
-    Error("DoRegister mosquitto_subscribe error, info:{}, clientOption:{}", mosquitto_strerror(rc), m_option->ToString());
+  if (!m_option->isStandard) {
+    UnStandardStep();
+  } else {
+    rc = mosquitto_subscribe(m_mosq, NULL, m_topicPubReg.c_str(), 1);
+    if (rc != MOSQ_ERR_SUCCESS) {
+      Error("DoRegister mosquitto_subscribe error, info:{}, clientOption:{}", mosquitto_strerror(rc), m_option->ToString());
+    }
   }
+}
+void MqttClient::UnStandardStep() {
+  SetReg(true, m_option->sGuid.c_str());
+  MqttCenter::GetInstance().NotifyXwebPushResource(this);
+  //注册成功也加载一次缓存
+  LoadBreakCache();
 }
 
 void MqttClient::OnSubscribe(struct mosquitto* mosq, void* obj, int mid, int qos_count, const int* granted_qos) {

@@ -131,6 +131,7 @@ class MqttClient {
   bool IsConnect();
   void SetReg(bool reg, const std::string& token);
   void SetConnect(bool flag);
+  void UnStandardStep();
 
   public:
   //断开连接回调

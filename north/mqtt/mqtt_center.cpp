@@ -225,6 +225,7 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
   mqttOption->needTimingPush = option.timingpush();
   mqttOption->dMaxCache = option.continuetime();      //单位天
   mqttOption->iPushInterval = option.pushinterval();  //单位分钟
+  mqttOption->isStandard = option.isstandard();
   // Info("clientOption:{}", mqttOption->ToString());
   return mqttOption;
 }
