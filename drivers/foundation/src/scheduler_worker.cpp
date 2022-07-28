@@ -107,13 +107,14 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
           auto cmd = agent_.soe_commnds_[0];
           std::shared_ptr<Board> board = cmd->board_.lock();
           if (board != nullptr && board->board_info_->reserved_fields.find("lua_file") != board->board_info_->reserved_fields.end()) {
+            std::string lua_file = "/xbrother/app/xtemplate/protocol/" + lua_name;
             lua_name = board->board_info_->reserved_fields.at("lua_file");
           }
         }
 
         std::string lua_file = "/xbrother/app/xtemplate/protocol/" + lua_name;
-        if (access(luaFile.c_str(), F_OK) != 0) {
-          luaFile = "/opt/data/glusterfsdata/mount/xtemplate.v2/protocol/" + info.protocol;
+        if (access(lua_file.c_str(), F_OK) != 0) {
+          lua_file = "/opt/data/glusterfsdata/mount/xtemplate.v2/protocol/" + lua_name;
         }
         bool lua_f = ins.SetLuaFile(lua_file);
         if (false == lua_f) {
