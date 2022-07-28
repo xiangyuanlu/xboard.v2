@@ -1,10 +1,12 @@
 #include "santak_command.h"
 
-SantakCommand::SantakCommand(CommandType mode, const std::string& cmdId, const std::string& cmdTpl)
-    : cmdId_(cmdId), cmdTpl_(cmdTpl) {
+#include <absl/strings/str_split.h>
+SantakCommand::SantakCommand(CommandType mode, const std::string& cmdId, const std::string& cmdTpl) : cmdId_(cmdId), cmdTpl_(cmdTpl) {
   command_type_ = mode;
   request_ = std::make_shared<SantakRequestPacket>(mode, cmdId);
   response_ = std::make_shared<SantakResponcePacket>();
+  //确定测点数量和buff长度
+  bitSpotCount = std::count(cmdTpl.begin(), cmdTpl.end(), 'b');
 }
 
 bool SantakCommand::TryPushSpot(std::shared_ptr<Spot> spot, std::string cmdId) {
@@ -26,11 +28,18 @@ bool SantakCommand::TryPushSpot(std::shared_ptr<Spot> spot, std::string cmdId) {
     return false;
   }
 
+  bool isBitSpot = false;
   int endIdx = offset_;
   for (int i = offset_; i < length; i++) {
     if (std::isblank(cmdTpl_[i]) || std::isdigit(cmdTpl_[i])) {
       break;
     }
+    if (cmdTpl_[i] == 'b') {
+      isBitSpot = true;
+      endIdx = i + 1;
+      break;
+    }
+
     if (std::isalpha(cmdTpl_[i]) && (cmdTpl_[i] != cmdTpl_[offset_])) {
       break;
     }
@@ -43,7 +52,11 @@ bool SantakCommand::TryPushSpot(std::shared_ptr<Spot> spot, std::string cmdId) {
     pkgOffset++;
   }
   std::shared_ptr<BinarySpotParser> parser = std::dynamic_pointer_cast<BinarySpotParser>(spot->spot_parser_);
-  parser->RecaculateParam(pkgOffset * 8, endIdx - offset_);
+  if (isBitSpot) {
+    parser->RecaculateParam((1 + length - bitSpotCount) * 8, bitSpotCount);
+  } else {
+    parser->RecaculateParam(pkgOffset * 8, endIdx - offset_);
+  }
 
   offset_ = endIdx;
   spots_.push_back(spot);

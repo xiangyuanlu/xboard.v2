@@ -3957,13 +3957,21 @@ void codecmanager::Init() {
       int64_t res = 0;
       uint64_t tmpVal = 0;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
-
-      for (int i = start - 1; i < end; i++) {
-        res = res << 1;
-        if (valBuffer[i] == '1') {
-          res = res | 1;
+      for (int i = 0; i < param.count; i++) {
+        Error("valBuffer[{}]:{}", i, valBuffer[i]);
+      }
+      Error("param.count:{},param.bitoffset:{}", param.count, param.bitoffset);
+      if (param.bitoffset > 0) {
+        if (valBuffer[param.count - param.bitoffset - 1] == '1') res = res | 1;
+      } else {
+        for (int i = end - 1; i > start - 1; i--) {
+          res = res << 1;
+          if (valBuffer[i] == '1') {
+            res = res | 1;
+          }
         }
       }
+
       value = res;
 
       return 0;
