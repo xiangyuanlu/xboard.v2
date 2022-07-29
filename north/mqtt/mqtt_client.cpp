@@ -369,6 +369,7 @@ void MqttClient::DoRegister() {
 void MqttClient::UnStandardStep() {
   SetReg(true, m_option->sGuid.c_str());
   MqttCenter::GetInstance().NotifyXwebPushResource(this);
+  DoSubscribe();
   //注册成功也加载一次缓存
   LoadBreakCache();
 }
