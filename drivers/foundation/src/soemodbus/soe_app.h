@@ -18,7 +18,7 @@ class SoeAppImpl {
 
   public:
   static SoeAppImpl& GetInstance() {
-    static SoeAppImpl ins;
+    static thread_local SoeAppImpl ins;
     return ins;
   }
 
