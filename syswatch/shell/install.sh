@@ -46,7 +46,7 @@ installXweb(){
 	[ -d /xbrother/data/log ] || mkdir -p  /xbrother/data/log
 	if [ ! -e /usr/share/zoneinfo/posix/HongKong ]
 	then 
-	ln -sf /usr/share/zoneinfo/posix/HongKong /etc/localtime
+	ln -sf /usr/share/zoneinfo/posix/Hongkong /etc/localtime
 	fi
 }
 
