@@ -180,7 +180,7 @@ versionMsg(){
         then                                                                                                           
         hardware=rainbowC02                                                                                                 
         else                      
-        hardware=rainbowC02-rj45 
+        hardware=rainbowC02-PHX
     fi
 	au_version=`cat ${curPwd}/syswatch/config.ini |grep "environment"|awk -F "," 'NR==1{print $2}'|awk -F "=" '{print $2}'`
 	product=`cat ${curPwd}/syswatch/config.ini |grep "environment"|awk -F "," 'NR==2{print $3}'|awk -F "=" '{print $2}'`
