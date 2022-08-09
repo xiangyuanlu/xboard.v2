@@ -33,11 +33,8 @@ using internal::pkg::proto::collect::GetTaskCommandResp;
 using internal::pkg::proto::collect::GetTaskExportResp;
 using internal::pkg::proto::collect::GetValueResp;
 // using internal::pkg::proto::collect::PostDevicePrivateReq;
-using internal::pkg::proto::collect::VirtualResetReq;
-using internal::pkg::proto::collect::VirtualSetReq;
-using internal::pkg::proto::collect::VirtualStatuReq;
-using internal::pkg::proto::collect::VirtualTypeReq;
-
+using internal::pkg::proto::collect::GetConfigUiReq;
+using internal::pkg::proto::collect::GetConfigUiResp;
 using internal::pkg::proto::collect::PostDriverDebugReq;
 using internal::pkg::proto::collect::PostDriverSettingReq;
 using internal::pkg::proto::collect::PostDriverSettingResp;
@@ -47,6 +44,10 @@ using internal::pkg::proto::collect::PostValueResp;
 using internal::pkg::proto::collect::ResourceDebugID;
 using internal::pkg::proto::collect::TaskInfo;
 using internal::pkg::proto::collect::TestResp;
+using internal::pkg::proto::collect::VirtualResetReq;
+using internal::pkg::proto::collect::VirtualSetReq;
+using internal::pkg::proto::collect::VirtualStatuReq;
+using internal::pkg::proto::collect::VirtualTypeReq;
 using internal::pkg::proto::common::CommonMsg;
 using internal::pkg::proto::common::PostControlReq;
 using internal::pkg::proto::common::ResourceID;
@@ -139,7 +140,7 @@ int ApiApp::Start() {
     api_server_->onRequest("POST", "/updateTemplate", std::bind(&ApiApp::PostUpdateTemplate, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/device/private", std::bind(&ApiApp::PostDevicePrivate, this, std::placeholders::_1));
     api_server_->onGet("/configui", std::bind(&ApiApp::GetConfigUI, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/configui", std::bind(&ApiApp::PostConfigUI, this, std::placeholders::_1));
+    api_server_->onGet("/configui:list", std::bind(&ApiApp::GetConfigUIList, this, std::placeholders::_1));
     //增加北向服务HTTP接口及其回调函数
     api_server_->onGet("/api/v2/configs/xbroker/xnorth:list", std::bind(&ApiApp::GetXnorthList, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/api/v2/configs/xbroker/xnorth", std::bind(&ApiApp::PostXnorth, this, std::placeholders::_1));
@@ -1083,10 +1084,19 @@ void ApiApp::GetConfigUI(const handy::HttpConnPtr &conn) {
   }
 
   //构造业务接口参数
-  Empty request;
+  auto req = conn.getRequest();
+  auto it = req.args.find("protocol");
+  if (it == req.args.end()) {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+
+  //构造业务接口参数
+  GetConfigUiReq request;
+  request.set_protocol(it->second);
 
   //调用业务接口
-  CommonMsg response;
+  GetConfigUiResp response;
   int ret = app->GetConfigUI(&request, &response);
 
   //失败则回复失败
@@ -1094,11 +1104,15 @@ void ApiApp::GetConfigUI(const handy::HttpConnPtr &conn) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
-
   //成功则构造返回值
-  sendOK3(conn, response.data());
+  std::string json;
+  google::protobuf::util::JsonOptions jsop;
+  jsop.always_print_primitive_fields = true;
+  MessageToJsonString(response, &json, jsop);
+  sendOK4(conn, json);
 }
-void ApiApp::PostConfigUI(const handy::HttpConnPtr &conn) {  //检查业务服务是否正常起来
+void ApiApp::GetConfigUIList(const handy::HttpConnPtr &conn) {
+  //检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
@@ -1109,18 +1123,22 @@ void ApiApp::PostConfigUI(const handy::HttpConnPtr &conn) {  //检查业务服�
   Empty request;
 
   //调用业务接口
-  CommonMsg response;
-  int ret = app->PostConfigUI(&request, &response);
+  GetConfigUiResp response;
+  int ret = app->GetConfigUIList(&request, &response);
 
   //失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
-
   //成功则构造返回值
-  sendOK3(conn, response.data());
+  std::string json;
+  google::protobuf::util::JsonOptions jsop;
+  jsop.always_print_primitive_fields = true;
+  MessageToJsonString(response, &json, jsop);
+  sendOK4(conn, json);
 }
+
 void ApiApp::GetXnorthList(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
   auto app = getNorthApp();

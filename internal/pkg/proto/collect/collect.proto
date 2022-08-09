@@ -258,5 +258,12 @@ message PrivateSet{
 message PrivateReset {
 	string spot_id = 1 [json_name="spot_id"];
 }
+message GetConfigUiReq{
+	string protocol =1 [json_name="protocol"];
+}
+message GetConfigUiResp{
+	repeated string protocol =1 [json_name="protocol"];
+    repeated string transfer =2 [json_name="transfer"];
+}
 
 

@@ -1,6 +1,7 @@
 #include "internal/app/collect/collect_app.h"
 
 #include <algorithm>
+#include <nlohmann/json.hpp>
 
 #include "configs/config_json.h"
 #include "internal/app/collect/south_datatransit_impl.h"
@@ -127,6 +128,12 @@ int CollectApp::Init(IAppContext* context) {
     return PLUGIN_INIT_ERROR;
   }
   Info("agent plugin manager init succes");
+  //初始化渲染参数
+  ret = initUiToSchema();
+  if (ret != SUCCESS_X) {
+    Error("init Ui To Schema failed:{}", getErrMsg(ret));
+    return ret;
+  }
 
   //初始化失败队列
 #ifdef LIBGO
@@ -944,33 +951,52 @@ int CollectApp::PostUpdateTemplate(const TemplateIDs* request, Empty* response) 
   return SUCCESS_X;
 }
 
-int CollectApp::GetConfigUI(const Empty* request, CommonMsg* response) {
+int CollectApp::GetConfigUI(const GetConfigUiReq* request, GetConfigUiResp* response) {
+  std::string protocolName = request->protocol();
+  std::string protocolPath = cfg_->agent_manager.protocol_path + "/" + protocolName + ".json";
+
+  //文件存在？
+  if (access(protocolPath.c_str(), F_OK) != 0) {
+    Error("{} dosen't exist!", protocolPath);
+    return FILE_OPEN_ERROR;
+  }
+  std::ifstream ifs(protocolPath);
+  nlohmann::json jsProto;
+  try {
+    ifs >> jsProto;
+  } catch (const std::exception& e) {
+    std::cerr << e.what() << '\n';
+    Error("Serialize {} failed!", protocolPath);
+    return FILE_PARSE_ERROR;
+  }
+  //字段完整？
+  if (jsProto.find("transfer") == jsProto.end()) {
+    Error("{} dosen't contain \"protocol\" or \"transfer\"", protocolPath);
+    return FILE_PARSE_ERROR;
+  }
+  if (jsAlp.find(protocolName) == jsAlp.end()) {
+    Error(" jsAlp dosen't contain {}:", protocolName);
+    return FILE_GET_JSON_ERROR;
+  }
+  response->add_protocol(jsAlp[protocolName].dump());
+
+  for (auto js : jsProto["transfer"]) {
+    std::string transferStr = js;
+    response->add_transfer(jsTlp[transferStr].dump());
+  }
+
   return 0;
-
-  /*
-     int ret = 0;
-     std::string configUI;
-     std::string res;
-
-  //遍历Agent，调用接口获取ConfigUI
-  for (auto & na : nameToAgent_) {
-  ret = na.second->GetConfigUI(configUI);
-  if (ret != SUCCESS_X) {
-  Error("{} agent GetConfigUI failed:{}",
-  na.first, getErrMsg(ret));
-  return ret;
-  }
-
-  //构建ConfigUI结构，前后端协商后调整
-  res += configUI;
-  }
-
-  //返回结果
-  response->set_data(res);
-  return ret;
-  */
 }
 
+int CollectApp::GetConfigUIList(const Empty* request, GetConfigUiResp* response) {
+  for (nlohmann::json::iterator it = jsAlp.begin(); it != jsAlp.end(); it++) {
+    response->add_protocol(it.value().dump());
+  }
+  for (nlohmann::json::iterator it = jsTlp.begin(); it != jsTlp.end(); it++) {
+    response->add_transfer(it.value().dump());
+  }
+  return 0;
+}
 int CollectApp::PushValue(const PushValueReq* request, Empty* response) {
   int ret = 0;
 
@@ -1168,7 +1194,6 @@ int CollectApp::updateBoard(const std::string& resID, std::shared_ptr<Agent> age
     Error("QueryBoardByResourceID board:{} failed:{}", resID, getErrMsg(RESOURCE_GET_ERROR));
     return RESOURCE_GET_ERROR;
   }
-
   //删除调试设备
   resToAgentLock_.lock();
   std::list<std::string> delList;
@@ -1196,6 +1221,25 @@ int CollectApp::updateBoard(const std::string& resID, std::shared_ptr<Agent> age
       Info("findAgentByResourceID board:{} return null, try to addBoard", resID);
 
       //如果找不到Agent，说明此设备为新加载设备，调用addBoard接口
+      ret = addBoard(bi);
+      if (ret != SUCCESS_X) {
+        Error("addBoard board:{} failed:{}", resID, getErrMsg(ret));
+      }
+      return ret;
+    }
+    //判断是否更改了协议
+    std::string NewAgentName;
+    std::unordered_map<std::string, std::string> protocol_param;
+    util::SplitStringToMap(bi->GetProtocol(), ";", "=", protocol_param);
+    auto it = protocol_param.find("protocol");
+    pluginMgr_->GetAgentName(it->second, NewAgentName);
+    if (findNameByAgent(agent) != NewAgentName) {
+      //先删除
+      ret = deleteBoard(resID);
+      if (ret != SUCCESS_X) {
+        Error("deleteBoard board:{} failed:{}", resID, getErrMsg(ret));
+      }
+      //再添加
       ret = addBoard(bi);
       if (ret != SUCCESS_X) {
         Error("addBoard board:{} failed:{}", resID, getErrMsg(ret));
@@ -1480,13 +1524,112 @@ int CollectApp::getSpotValue(const std::vector<std::string>& ids, std::vector<Sp
   }
   return SUCCESS_X;
 }
-int CollectApp::InitRenderElements() {
-  //加载configUI到内存
 
-  std::string renderPath = "../config/renderElement.json";
-  // is exist?
-  std::ifstream irender(renderPath);
-  irender >> renderElement;
+int CollectApp::initUiToSchema() {
+  std::string alpPath = "";
+  std::string tlpPath = "";
+  if (isV3_) {
+    alpPath = "/opt/xbrother/xboard/config/alp_config_ui.json";
+    tlpPath = "/opt/xbrother/xboard/config/tlp_config_ui.json";
+  } else {
+    alpPath = "/xbrother/app/xboard.v2/config/alp_config_ui.json";
+    tlpPath = "/xbrother/app/xboard.v2/config/tlp_config_ui.json";
+  }
+
+  if (access(alpPath.c_str(), F_OK) != 0 || access(tlpPath.c_str(), F_OK) != 0) {
+    Error("can not find alp_config_ui.json or tlp_config_ui.json!");
+    return FILE_FIND_ERROR;
+  }
+  std::ifstream alpFs(alpPath);
+  std::ifstream tlpFs(tlpPath);
+  nlohmann::json jsAlpUi;
+  nlohmann::json jsTlpUi;
+  try {
+    alpFs >> jsAlpUi;
+    tlpFs >> jsTlpUi;
+    // parse jsAlpUi->jsAlp
+    for (const auto& js : jsAlpUi) {
+      nlohmann::json jsSchema;
+      jsSchema["type"] = "object";
+      jsSchema["title"] = js["title"];
+      for (const auto& param : js["params"]) {
+        if (param["value_type"] == "map") {
+          std::string value = param["value"];
+          std::string key = param["key"];
+          std::unordered_map<std::string, std::string> paramResult;
+          util::SplitStringToMap(value, ":", ",", paramResult);
+          for (const auto& res : paramResult) {
+            jsSchema["properties"][key]["enum"].push_back(res.first);
+            jsSchema["properties"][key]["enumNames"].push_back(res.second);
+          }
+        } else {
+          std::string key = param["key"];
+          jsSchema["properties"][key]["pattern"] = param["validate"];
+          jsSchema["properties"][key]["type"] = param["value"].type_name();
+          jsSchema["properties"][key]["title"] = param["title"];
+          jsSchema["properties"][key]["description"] = param["tip"];
+          jsSchema["properties"][key]["default"] = param["value"];
+          jsSchema["properties"][key]["pattern"] = param["validate_info"];
+        }
+      }
+      std::string name = js["id"];
+      jsAlp[name] = jsSchema;
+    }
+    // parse jsTlpUi->jsTlp
+
+    nlohmann::json jsComConfig;
+    std::string comConfigPath = "/opt/xbrother/xtemplates/config_sys_com.json";
+    if (!isV3_) {
+      comConfigPath = "/xbrother/app/xtemplate/config_sys_com.json";
+      std::ifstream fsCom(comConfigPath);
+      fsCom >> jsComConfig;
+      jsComConfig = jsComConfig["data"];
+    } else {
+      std::ifstream fsCom(comConfigPath);
+      fsCom >> jsComConfig;
+    }
+
+    for (const auto& js : jsTlpUi) {
+      nlohmann::json jsSchema;
+      jsSchema["type"] = "object";
+      jsSchema["title"] = js["title"];
+      for (const auto& param : js["params"]) {
+        if (param["value_type"] == "map") {
+          std::string value = param["value"];
+          std::string key = param["key"];
+          if (!value.empty()) {
+            std::unordered_map<std::string, std::string> paramResult;
+            util::SplitStringToMap(value, ":", ",", paramResult);
+
+            for (const auto& res : paramResult) {
+              jsSchema["properties"][key]["enum"].push_back(res.first);
+              jsSchema["properties"][key]["enumNames"].push_back(res.second);
+            }
+          }
+          if (key == "com") {
+            for (nlohmann::json::iterator it = jsComConfig.begin(); it != jsComConfig.end(); it++) {
+              jsSchema["properties"][key]["enum"].push_back(it.key());
+              jsSchema["properties"][key]["enumNames"].push_back(it.value());
+            }
+          }
+
+        } else {
+          std::string key = param["key"];
+          jsSchema["properties"][key]["pattern"] = param["validate"];
+          jsSchema["properties"][key]["type"] = param["value"].type_name();
+          jsSchema["properties"][key]["title"] = param["title"];
+          jsSchema["properties"][key]["description"] = param["tip"];
+          jsSchema["properties"][key]["default"] = param["value"];
+          jsSchema["properties"][key]["pattern"] = param["validate_info"];
+        }
+      }
+      std::string name = js["id"];
+      jsTlp[name] = jsSchema;
+    }
+  } catch (const std::exception& e) {
+    Error("err when init alp/tlp,err:{}", e.what());
+    return FILE_PARSE_ERROR;
+  }
 
   return SUCCESS_X;
 }
