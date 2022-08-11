@@ -7,8 +7,8 @@
 using namespace std;
 using namespace xbrother;
 
-int SpotBuilderHelper::BuildSpot(const Board &board, std::vector<std::string> &property,
-                                 std::unordered_map<std::string, int> &readH, std::shared_ptr<Spot> spot) {
+int SpotBuilderHelper::BuildSpot(const Board &board, std::vector<std::string> &property, std::unordered_map<std::string, int> &readH,
+                                 std::shared_ptr<Spot> spot) {
   auto getValue = [&](const string &labelName, string &value) {
     try {
       auto index = readH.at(labelName);
@@ -33,7 +33,7 @@ int SpotBuilderHelper::BuildSpot(const Board &board, std::vector<std::string> &p
   std::string resourceID;
   getValue(label::Label_StandardID, resourceID);
   getValue(label::Label_SPointName, spot->name);
-  spot->resource_id = board.board_info_->resource_id + "_" + idTxt;
+  spot->resource_id = board.board_info_->resource_id + "_" + resourceID;
 
   int spotType = atoi(resourceID.substr(0, 1).c_str());
   switch (spotType) {
