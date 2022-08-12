@@ -27,10 +27,13 @@ class SoeAppImpl {
   bool SetTransfer(ITransfer& transfer);
   bool IsInited();
 
+  int64_t GetLastSoeTime();
+  void SetLastSoeTime(int64_t t);
   private:
   std::string luaFile;
   RuntimeLua runtime;
   bool isInited;
+  std::mutex soe_t_mutex;
 };
 
 // class SoeAppImpl {

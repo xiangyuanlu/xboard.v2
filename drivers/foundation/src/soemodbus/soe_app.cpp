@@ -5,6 +5,8 @@
 #include <absl/strings/strip.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <fstream>
+#include <chrono>
 
 #include "board.h"
 #include "log/log.h"
@@ -42,6 +44,36 @@ bool SoeAppImpl::SetTransfer(ITransfer& transfer) {
 
 bool SoeAppImpl::IsInited() { return isInited; }
 
+int64_t SoeAppImpl::GetLastSoeTime(){
+  std::lock_guard<std::mutex> lock(soe_t_mutex);
+  std::ifstream fin("./.soe_time.txt");
+  int64_t t_soe_last = 0;
+  if(!fin){
+    auto tn = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now());
+    auto tm = std::chrono::duration_cast<std::chrono::milliseconds>(tn.time_since_epoch());
+    t_soe_last = tm.count();
+    std::ofstream fout("./.soe_time.txt");
+    if(fout){
+      fout << t_soe_last;
+      fout.close();
+    }
+  }else{
+    fin >> t_soe_last;
+    fin.close();
+  }
+  return t_soe_last;
+}
+
+void SoeAppImpl::SetLastSoeTime(int64_t t){
+  std::lock_guard<std::mutex> lock(soe_t_mutex);
+  std::ofstream fout("./.soe_time.txt");
+  if(fout){
+    fout.clear();
+    fout << t;
+    fout.close();
+  }
+}
+
 void SoeAppImpl::ProcessSoe(std::shared_ptr<ICommand> pcmd) {
   {
     std::shared_ptr<Board> board = pcmd->board_.lock();
@@ -53,6 +85,7 @@ void SoeAppImpl::ProcessSoe(std::shared_ptr<ICommand> pcmd) {
     }
   }
 
+  static int64_t t_soe_last = GetLastSoeTime();
   auto command = std::dynamic_pointer_cast<SoeCommand>(pcmd);
   std::vector<SpotValue> valList;
   auto& spotList = command->spots_;
@@ -87,9 +120,13 @@ void SoeAppImpl::ProcessSoe(std::shared_ptr<ICommand> pcmd) {
             uint64_t time_ms = strtoul(time_ms_str.c_str(), &pEnd, 10);
             time_ms += timestamp * 1000;
             uint16_t quality = atoi(quality_str.c_str());
-            Info("soe_app pushValue spot_info id:{}  value:{}  timestamp:{}  time_ms:{}  quality:{}", spot->resource_id.c_str(), val_str.c_str(), timestamp,
-                 time_ms, quality);
-            valList.emplace_back(spot->id, spot->resource_id, val_str, br_sts, timestamp, quality, time_ms);
+            Debug("soe_app pushValue spot_info id:{}  value:{}  timestamp:{}  time_ms:{}  quality:{} t_soe_last:{}", spot->resource_id.c_str(), val_str.c_str(), timestamp,
+                 time_ms, quality, t_soe_last);
+            if(time_ms > t_soe_last){
+              valList.emplace_back(spot->id, spot->resource_id, val_str, br_sts, timestamp, quality, time_ms);
+              t_soe_last = time_ms;
+              SetLastSoeTime(t_soe_last);
+            }
             // SOE数据已组装完毕，不再进行测点结果组装
           }
         }
