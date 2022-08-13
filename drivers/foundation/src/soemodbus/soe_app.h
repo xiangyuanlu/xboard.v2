@@ -27,8 +27,8 @@ class SoeAppImpl {
   bool SetTransfer(ITransfer& transfer);
   bool IsInited();
 
-  int64_t GetLastSoeTime();
-  void SetLastSoeTime(int64_t t);
+  uint64_t GetLastSoeTime(std::string board_id);
+  void SetLastSoeTime(std::string board_id,uint64_t t);
   private:
   std::string luaFile;
   RuntimeLua runtime;

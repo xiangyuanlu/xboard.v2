@@ -44,15 +44,16 @@ bool SoeAppImpl::SetTransfer(ITransfer& transfer) {
 
 bool SoeAppImpl::IsInited() { return isInited; }
 
-int64_t SoeAppImpl::GetLastSoeTime(){
+uint64_t SoeAppImpl::GetLastSoeTime(std::string board_id){
   std::lock_guard<std::mutex> lock(soe_t_mutex);
-  std::ifstream fin("./.soe_time.txt");
+  std::string soe_board_timefile = "./.soe_time_"+board_id+".txt";
+  std::ifstream fin(soe_board_timefile);
   int64_t t_soe_last = 0;
   if(!fin){
     auto tn = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now());
     auto tm = std::chrono::duration_cast<std::chrono::milliseconds>(tn.time_since_epoch());
     t_soe_last = tm.count();
-    std::ofstream fout("./.soe_time.txt");
+    std::ofstream fout(soe_board_timefile);
     if(fout){
       fout << t_soe_last;
       fout.close();
@@ -64,9 +65,10 @@ int64_t SoeAppImpl::GetLastSoeTime(){
   return t_soe_last;
 }
 
-void SoeAppImpl::SetLastSoeTime(int64_t t){
+void SoeAppImpl::SetLastSoeTime(std::string board_id,uint64_t t){
   std::lock_guard<std::mutex> lock(soe_t_mutex);
-  std::ofstream fout("./.soe_time.txt");
+  std::string soe_board_timefile = "./.soe_time_"+board_id+".txt";
+  std::ofstream fout(soe_board_timefile);
   if(fout){
     fout.clear();
     fout << t;
@@ -75,6 +77,7 @@ void SoeAppImpl::SetLastSoeTime(int64_t t){
 }
 
 void SoeAppImpl::ProcessSoe(std::shared_ptr<ICommand> pcmd) {
+  std::string board_id="";
   {
     std::shared_ptr<Board> board = pcmd->board_.lock();
     if(nullptr == board) {
@@ -83,13 +86,17 @@ void SoeAppImpl::ProcessSoe(std::shared_ptr<ICommand> pcmd) {
     if(XbrotherStatus::Normal != board->status_.Value()) {
       return;
     }
+    board_id = board->board_info_->resource_id;
   }
 
-  static int64_t t_soe_last = GetLastSoeTime();
   auto command = std::dynamic_pointer_cast<SoeCommand>(pcmd);
   std::vector<SpotValue> valList;
   auto& spotList = command->spots_;
   if (spotList.size() < 1) return;
+
+  uint64_t t_soe_next,t_soe_last;
+  t_soe_next = t_soe_last = GetLastSoeTime(board_id);
+
   XbrotherStatus br_sts = XbrotherStatus::Normal;
   auto& flows = command->Flows();
   for (auto& flow : flows) {
@@ -124,13 +131,18 @@ void SoeAppImpl::ProcessSoe(std::shared_ptr<ICommand> pcmd) {
                  time_ms, quality, t_soe_last);
             if(time_ms > t_soe_last){
               valList.emplace_back(spot->id, spot->resource_id, val_str, br_sts, timestamp, quality, time_ms);
-              t_soe_last = time_ms;
-              SetLastSoeTime(t_soe_last);
+              if( time_ms > t_soe_next) {
+                t_soe_next = time_ms;
+              }
             }
             // SOE数据已组装完毕，不再进行测点结果组装
           }
         }
       }
+      if(t_soe_next > t_soe_last){
+          t_soe_last = t_soe_next;
+          SetLastSoeTime(board_id,t_soe_last);
+     }
       if (valList.size() > 0) {
         auto brd = command->board_.lock();
         if (brd != nullptr) {
