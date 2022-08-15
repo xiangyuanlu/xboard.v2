@@ -72,7 +72,6 @@ class MqttClient {
   bool PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos, const uint& retained);
   //推送测点值
   void PushValue(const std::string& spotvalue);
-  // void PushValue(const std::string& spotvalue, std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
   // 预处理，定时推送过滤，预处理成功则推送，反之不推
   bool Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<std::vector<SpotValue>>& body);
   //推送测点信息
@@ -97,10 +96,6 @@ class MqttClient {
   void ReadBreakCache();
   //断点续传 清除过期缓存文件
   void CleanBreakCache();
-  //周期+变化传送 目前关注状态
-  bool NeedPushSpotValue(const std::string& spotvalue, const std::string& resource_id, int status, int time);
-  //周期+变化传送 状态+时间+值
-  bool NeedPushSpotValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
   //清空mqtt对端所有测点信息
   void ClearResource();
   //将要响应给mqtt的应答放入缓存

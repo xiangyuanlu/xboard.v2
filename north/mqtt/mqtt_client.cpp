@@ -238,12 +238,15 @@ void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
   if (reason_code == 0) {
     //正常重连成功
     mqtt->SetConnect(true);
-    if (!mqtt->IsReg()) {
-      mqtt->DoRegister();
-    } else {
-      //加载断点续传缓存文件 连接断开就加载一次
-      mqtt->LoadBreakCache();
-    }
+    mqtt->DoRegister();
+    mqtt->LoadBreakCache();
+    // mqtt->SetConnect(true);
+    // if (!mqtt->IsReg()) {
+    //   mqtt->DoRegister();
+    // } else {
+    //   //加载断点续传缓存文件 连接断开就加载一次
+    //   mqtt->LoadBreakCache();
+    // }
   } else if (reason_code == 4) {
     //重连失败，可能KE重启，需要重新发起注册
     if (mqtt->IsReg()) {
@@ -470,17 +473,6 @@ void MqttClient::PushValue(const std::string& spotvalue) {
   m_spotValueSize += spotvalue.size();
 }
 
-// void MqttClient::PushValue(const std::string& spotvalue, std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
-//   if (m_option->needTimingPush) {
-//     if (!NeedPushSpotValue(header, body)) return;
-//   }
-
-//   //待自测验证
-//   std::lock_guard<std::mutex> lock(m_muSpotValue);
-//   m_queueSpotValue.emplace(spotvalue);
-//   m_spotValueSize += spotvalue.size();
-// }
-
 bool MqttClient::Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<std::vector<SpotValue>>& body) {
   if (!m_option->needTimingPush) return true;
   if (body->empty()) {
@@ -529,59 +521,6 @@ bool MqttClient::Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<
   }
   if (body->empty()) return false;
   return true;
-}
-bool MqttClient::NeedPushSpotValue(const std::string& spotvalue, const std::string& resource_id, int status, int time) {
-  uint64 t = time;
-  std::string id = resource_id;
-  int s = status;
-  if (IsConnect() && IsReg()) {
-    s = s << 2 | 1;
-  } else {
-    s = s << 2 | 0;
-  }
-  auto rec = m_mapTimingpush.find(id);
-  if (rec == m_mapTimingpush.end()) {
-    m_mapTimingpush[id] = make_pair(t, s);
-    return true;
-  } else if (t - rec->second.first >= m_option->iPushInterval * 60 || s != rec->second.second) {
-    rec->second.first = t;
-    rec->second.second = s;
-    return true;
-  } else {
-    // Debugf("{} Time no need to push", __FUNCTION__);
-  }
-  return false;
-}
-
-bool MqttClient::NeedPushSpotValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
-  int changeCount = 0;
-  for (auto& spot : (*body)) {
-    int s = spot.status;
-    std::string v = spot.value;
-    if (IsConnect() && IsReg()) {
-      s = s << 2 | 1;
-    } else {
-      s = s << 2 | 0;
-    }
-    auto iter = m_mapTimingpush2.find(spot.resource_id);
-    if (iter == m_mapTimingpush2.end()) {
-      m_mapTimingpush2[spot.resource_id] = make_tuple(s, spot.value, spot.timestamp);
-      changeCount++;
-    } else if ((spot.timestamp - std::get<2>(iter->second) >= m_option->iPushInterval * 60) || (s != std::get<0>(iter->second)) ||
-               (spot.value != std::get<1>(iter->second))) {
-      //时间周期到了，状态变了，值变了都推送
-      std::get<0>(iter->second) = s;
-      std::get<1>(iter->second) = spot.value;
-      std::get<2>(iter->second) = spot.timestamp;
-      changeCount++;
-    } else {
-      // Debugf("{} Time no need to push", __FUNCTION__);
-    }
-  }
-  if (changeCount > 0)
-    return true;
-  else
-    return false;
 }
 
 void MqttClient::ProccessResource() {
