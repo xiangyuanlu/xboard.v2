@@ -3,6 +3,7 @@
 #include <absl/strings/numbers.h>
 #include <absl/strings/str_split.h>
 #include <board.h>
+#include <log/log.h>
 
 #include <iostream>
 #include <map>
@@ -70,11 +71,12 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         errNum_ = 0;
         for (auto& c : board->read_commands_) {
           Command& command = dynamic_cast<Command&>(*c);
-          if (command.xSts_ != CommandStatus::kStatusOK) {
+          int sts = command.cmdSts_ & 0xff;
+          if ((sts == CommandStatus::kStatusSendFail) || (sts == CommandStatus::kStatusNoResponse) || (sts == CommandStatus::kStatusResponseErr)) {
             errNum_ += command.spots_.size();
           }
         }
-        if (errNum_) {
+        if (errNum_ == 0) {
           auto prevSts = xSts_;
           xSts_ = XbrotherStatus::Normal;  //板卡要恢复通讯正常
           if (prevSts != xSts_) {
@@ -137,7 +139,8 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         errNum_ = 0;
         for (auto& c : board->read_commands_) {
           Command& command = dynamic_cast<Command&>(*c);
-          if (command.xSts_ != CommandStatus::kStatusOK) {
+          int sts = command.cmdSts_ & 0xff;
+          if ((sts == CommandStatus::kStatusSendFail) || (sts == CommandStatus::kStatusNoResponse) || (sts == CommandStatus::kStatusResponseErr)) {
             errNum_ += command.spots_.size();
           }
         }
