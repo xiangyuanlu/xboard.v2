@@ -2,6 +2,7 @@
 
 #include <absl/strings/numbers.h>
 #include <absl/strings/str_split.h>
+#include <board.h>
 
 #include <iostream>
 #include <map>
@@ -30,6 +31,8 @@ void BoardState::UpdateParam(const std::string& params) {
     CfgNum_ = num;
     if (CfgNum_ > 20) {
       CfgNum_ = 20;
+    } else if (CfgNum_ < 1) {
+      CfgNum_ = 1;
     }
   }
 }
@@ -60,6 +63,29 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
           brdVal.status = xSts_;
           std::vector<SpotValue> spotVal;
           SpotValueManager::Instance().AddValue(brdVal, spotVal);
+        }
+      } break;
+      case InterruptRule::IRTSpotError: {
+        auto board = cmd.board_.lock();
+        errNum_ = 0;
+        for (auto& c : board->read_commands_) {
+          Command& command = dynamic_cast<Command&>(*c);
+          if (command.xSts_ != CommandStatus::kStatusOK) {
+            errNum_ += command.spots_.size();
+          }
+        }
+        if (errNum_) {
+          auto prevSts = xSts_;
+          xSts_ = XbrotherStatus::Normal;  //板卡要恢复通讯正常
+          if (prevSts != xSts_) {
+            SpotValue brdVal;
+            brdVal.resource_id = resId;
+            brdVal.timestamp = std::time(nullptr);
+            brdVal.value = std::to_string((int)xSts_);
+            brdVal.status = xSts_;
+            std::vector<SpotValue> spotVal;
+            SpotValueManager::Instance().AddValue(brdVal, spotVal);
+          }
         }
       } break;
 
@@ -106,7 +132,30 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
           }
         }
         break;
-
+      case InterruptRule::IRTSpotError: {
+        auto board = cmd.board_.lock();
+        errNum_ = 0;
+        for (auto& c : board->read_commands_) {
+          Command& command = dynamic_cast<Command&>(*c);
+          if (command.xSts_ != CommandStatus::kStatusOK) {
+            errNum_ += command.spots_.size();
+          }
+        }
+        int precentage = board->spotByIdx_.size() * CfgNum_ / 100;
+        if (errNum_ >= precentage) {
+          auto prevSts = xSts_;
+          xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
+          if (prevSts != xSts_) {
+            SpotValue brdVal;
+            brdVal.resource_id = resId;
+            brdVal.timestamp = std::time(nullptr);
+            brdVal.value = std::to_string((int)xSts_);
+            brdVal.status = xSts_;
+            std::vector<SpotValue> spotVal;
+            SpotValueManager::Instance().AddValue(brdVal, spotVal);
+          }
+        }
+      }
       default:
         break;
     }
