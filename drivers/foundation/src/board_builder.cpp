@@ -10,6 +10,10 @@ std::shared_ptr<Board> BoardBuilder::Build(BoardInfo &info) {
 
   //判断是否模板设备，如果是模板设备
   std::shared_ptr<BoardTemplate> t = TemplateManager::Instance().GetTemplate(info.board_type);
+  if (t == nullptr) {
+    return nullptr;
+  }
+
   builder_->BuildSpotsCommands(t, board);
 
   return board;

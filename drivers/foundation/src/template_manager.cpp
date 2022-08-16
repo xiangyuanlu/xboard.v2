@@ -1,5 +1,7 @@
 #include "template_manager.h"
 
+#include "log/log.h"
+
 TemplateManager::TemplateManager() {}
 TemplateManager::~TemplateManager() {}
 TemplateManager& TemplateManager::Instance() {
@@ -18,7 +20,12 @@ std::shared_ptr<BoardTemplate> TemplateManager::GetTemplate(const std::string& b
 
   //没找到，去Excel加载
   std::shared_ptr<BoardTemplate> brdTempl = std::make_shared<BoardTemplate>();
-  LoadManager::Load(boardType, true, brdTempl);
+
+  auto res = LoadManager::Load(boardType, true, brdTempl);
+  if (res < 0) {
+    Error("Template:{} dosen't exist!", boardType);
+    return nullptr;
+  }
 
   for (auto& tpl : templArray) {
     if (tpl.templ == nullptr) {

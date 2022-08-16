@@ -16,6 +16,7 @@ int BoardManager::AddBoard(const BoardInfo &boardInfo) {
     return AGENT_ERROR;
   }
   auto board = boardbuilder_->Build(info);
+  if (board == nullptr) return -1;
   {
     std::lock_guard<std::mutex> lock(mtx_board_);
     boards_[boardInfo.resource_id] = board;
