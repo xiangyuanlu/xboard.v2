@@ -19,9 +19,9 @@ struct ApiConf {
 struct ApiResponse {
   std::string error_code;
   std::string error_msg;
-  std::string data;
+  // std::string data;
 
-  XPACK(O(error_code, error_msg, data));
+  XPACK(O(error_code, error_msg));
 };
 
 //北向兼容以前的逻辑

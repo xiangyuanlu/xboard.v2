@@ -1765,7 +1765,7 @@ TsdbApp *ApiApp::getTsdbApp() {
 void ApiApp::sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data) {
   try {
     //构造HTTP返回包
-    ApiResponse res = {"00", "success", resp_data};
+    ApiResponse res = {"00", "success"};
 
     //避免不必要的内存复制
     conn.getResponse().body = handy::Slice(xpack::json::encode(res));
@@ -1827,7 +1827,7 @@ void ApiApp::sendERROR(const handy::HttpConnPtr &conn, int ret, const std::strin
       conn.getResponse().setStatus(400, "TsdbEngine Search failed");
     } else {
       //构造HTTP返回包
-      ApiResponse res = {std::to_string(ret), err_msg, ""};
+      ApiResponse res = {std::to_string(ret), err_msg};
 
       //避免不必要的内存复制
       conn.getResponse().body = handy::Slice(xpack::json::encode(res));
