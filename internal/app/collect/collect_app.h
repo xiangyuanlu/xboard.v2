@@ -160,12 +160,12 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::shared_ptr<CollectConf> cfg_;  //服务配置
   bool isV3_;                         // KE版本号
 
-  std::shared_ptr<AgentPluginManager> pluginMgr_;                                   //采集插件管理器
-  std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;             //代理名与代理映射
-  std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;             //代理与代理名映射
-  std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;              //设备与代理映射
-  std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;  //测点缓存快照
-  std::unordered_map<std::string, std::unordered_set<std::string>> devToSpots_;     //设备与测点映射
+  std::shared_ptr<AgentPluginManager> pluginMgr_;                                                 //采集插件管理器
+  std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;                           //代理名与代理映射
+  std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;                           //代理与代理名映射
+  std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;                            //设备与代理映射
+  std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;                //测点缓存快照
+  std::unordered_map<std::string, std::shared_ptr<std::unordered_set<std::string>>> devToSpots_;  //设备与测点映射
 
   private:
   //初始化configUi转换json schema

@@ -373,7 +373,7 @@ int CollectApp::GetValue(const ResourceID* request, GetValueResp* response) {
 
 int CollectApp::GetValueKE(const ResourceID* request, GetValueKEResp* response) {
   const std::string& resID = request->resource_id();
-  std::unordered_set<std::string> spotList;
+  std::shared_ptr<std::unordered_set<std::string>> spotList;
   if (devToSpots_.find(resID) != devToSpots_.end()) {
     spotList = devToSpots_[resID];
   } else {
@@ -384,7 +384,7 @@ int CollectApp::GetValueKE(const ResourceID* request, GetValueKEResp* response) 
 
   //返回结果
 
-  for (auto& spotId : spotList) {
+  for (const auto& spotId : *spotList) {
     if (snapshotSpotValues_.find(spotId) == snapshotSpotValues_.end()) {
       Error("There is no value  for  {}", spotId);
 
@@ -1029,7 +1029,12 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
   for (auto& sv : svs) {
     {
       std::lock_guard<std::mutex> guard_(devToSpotsLock_);
-      devToSpots_[bv.resource_id].emplace(sv.resource_id);
+      if (devToSpots_.find(bv.resource_id) != devToSpots_.end()) {
+        devToSpots_[bv.resource_id]->emplace(sv.resource_id);
+      } else {
+        devToSpots_[bv.resource_id] = std::make_shared<std::unordered_set<std::string>>();
+        devToSpots_[bv.resource_id]->emplace(sv.resource_id);
+      }
     }
 
     if (checkSpotValueIsSend(sv)) {
