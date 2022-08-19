@@ -5,7 +5,6 @@
 
 #include <atomic>
 #include <chrono>
-#include <cinatra.hpp>
 #include <list>
 #include <map>
 #include <memory>
@@ -14,7 +13,6 @@
 #include <thread>
 #include <tuple>
 
-#include "c_http_client.h"
 #include "file_util.h"
 #include "internal/pkg/proto/north/north.pb.h"
 #include "mem_map_file.h"
@@ -24,11 +22,10 @@
 #include "os_file.h"
 #include "pkg/boarddef/spot_value.h"
 #include "pkg/util/log/log.h"
-#include "pkg/util/md5/md5.h"
 #include "system.h"
 
 typedef unsigned long long uint64;
-
+using namespace std;
 namespace xbrother {
 namespace xboard {
 
@@ -42,12 +39,6 @@ KE平台业务逻辑
 3 推送测点信息
 4 推送测点值
 */
-
-struct BlobClientInfo {
-  std::shared_ptr<c_http_client> client;
-  std::string resource_id;
-  MD5 md5;
-};
 
 class MqttClient {
   public:
@@ -80,12 +71,9 @@ class MqttClient {
   bool PushToServer(const std::string& payloadData, const std::string& topic, const uint& Qos, const uint& retained);
   bool PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos, const uint& retained);
   //推送测点值
-
   void PushValue(const std::string& spotvalue);
-  // void PushValue(const std::string& spotvalue, std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
   // 预处理，定时推送过滤，预处理成功则推送，反之不推
   bool Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<std::vector<SpotValue>>& body);
-
   //推送测点信息
   void PushResource(const std::string& resource);
   //订阅下行数据
@@ -108,10 +96,6 @@ class MqttClient {
   void ReadBreakCache();
   //断点续传 清除过期缓存文件
   void CleanBreakCache();
-  //周期+变化传送 目前关注状态
-  bool NeedPushSpotValue(const std::string& spotvalue, const std::string& resource_id, int status, int time);
-  //周期+变化传送 状态+时间+值
-  bool NeedPushSpotValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
   //清空mqtt对端所有测点信息
   void ClearResource();
   //将要响应给mqtt的应答放入缓存
@@ -142,6 +126,7 @@ class MqttClient {
   bool IsConnect();
   void SetReg(bool reg, const std::string& token);
   void SetConnect(bool flag);
+  void UnStandardStep();
 
   public:
   //断开连接回调
@@ -155,15 +140,7 @@ class MqttClient {
   //订阅到数据回调
   static void OnMessage(struct mosquitto* mosq, void* obj, const struct mosquitto_message* msg);
 
-  public:
-  //录波文件推送接口
-  int open(const std::string& param);
-  int write(const std::string& url, const std::string& param);
-  int close(const std::string& param);
-
   private:
-  std::unordered_map<std::string, BlobClientInfo> clientsMap;
-
   //配置
   std::shared_ptr<TNorthOption> m_option;
   //用于打印
@@ -229,8 +206,8 @@ class MqttClient {
   //优化测点值发送
   std::chrono::time_point<std::chrono::steady_clock> m_lastSpotValueProcTime;
   //定时推送功能：当前命令中的点上次被推送时的时间和状态
-  std::unordered_map<string, std::pair<uint64, int>> m_mapTimingpush;
-  std::unordered_map<string, std::tuple<int, std::string, uint64>> m_mapTimingpush2;
+  unordered_map<string, std::pair<uint64, int>> m_mapTimingpush;
+  unordered_map<string, std::tuple<int, std::string, uint64>> m_mapTimingpush2;
   //测点缓存是否已经满了
   bool m_queueSpotValueIsFull;
   //清除过期数据时间

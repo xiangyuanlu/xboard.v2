@@ -1,5 +1,6 @@
 #include "nats_center.h"
 
+#include "blob_file_mgr.h"
 namespace xbrother {
 namespace xboard {
 
@@ -197,6 +198,31 @@ int NatsCenter::StopOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
   return 0;
 }
+int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params, std::string& result) {
+  // Info("{} option:{}", __FUNCTION__, option.DebugString());
+  auto mqttOpt = TransterOption(option);
+  if (mqttOpt == nullptr) return 1;
 
+  int rc = 0;
+  std::string ip = "127.0.0.1";
+  if (url == "open") {
+    std::vector<std::string> sp;
+    int port = 6950;
+    util::SplitString(mqttOpt->sGuid, ":", sp);
+    try {
+      port = std::stoi(sp.back());
+    } catch (const std::exception& e) {
+      Error("Blob port format is wrong :{}  {}", mqttOpt->sGuid, sp.back());
+    }
+    Info("Blob-ip:{},Blob-port:{} ,params:{}", ip, port, params);
+    rc = BlobFlieMgr::Instance().open(ip, port, mqttOpt->sGuid, params);
+  } else if (url == "close") {
+    rc = BlobFlieMgr::Instance().close(params);
+  } else if (url.find("write") != string::npos) {
+    rc = BlobFlieMgr::Instance().write(url, params);
+  }
+
+  return rc;
+}
 }  // namespace xboard
 }  // namespace xbrother

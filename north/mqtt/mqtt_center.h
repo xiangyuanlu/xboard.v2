@@ -101,11 +101,8 @@ class MqttCenter {
   void StartThreads();
   //停止收取数据
   void StopThreads();
-
-    //配置转换
+  //配置转换
   std::shared_ptr<TNorthOption> TransterOption(const XnorthOption& option);
-
-  std::map<std::string, std::string> TestKeyMap;
 };
 
 }  // namespace xboard

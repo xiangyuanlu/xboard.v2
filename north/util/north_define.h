@@ -36,6 +36,7 @@ struct TNorthOption {
   double dMaxCache;
   int needTimingPush;
   int iPushInterval;
+  bool isStandard;
 
   TNorthOption() {
     sId = "";
@@ -47,6 +48,7 @@ struct TNorthOption {
     dMaxCache = 0;
     needTimingPush = 0;
     iPushInterval = 0;
+    isStandard = true;
   }
 
   std::string ToString() {

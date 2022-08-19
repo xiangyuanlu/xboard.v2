@@ -54,6 +54,7 @@ message XnorthOption {
 	}
 	int32 pushInterval = 8 [json_name="pushInterval"];
 	string protocol = 9 [json_name="protocol"];
+  bool isStandard = 10 [json_name="isStandard"];
 }
 
 //PostXnorthStatus 请求

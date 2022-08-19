@@ -2,6 +2,7 @@
 
 #include <cinatra.hpp>
 
+#include "blob_file_mgr.h"
 namespace xbrother {
 namespace xboard {
 
@@ -225,6 +226,7 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
   mqttOption->needTimingPush = option.timingpush();
   mqttOption->dMaxCache = option.continuetime();      //单位天
   mqttOption->iPushInterval = option.pushinterval();  //单位分钟
+  mqttOption->isStandard = option.isstandard();
   // Info("clientOption:{}", mqttOption->ToString());
   return mqttOption;
 }
@@ -371,12 +373,13 @@ void MqttCenter::PushResource(const std::string& resource, const std::string& id
 }
 
 void MqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
-  // std::string data = NorthUtil::EncodeByProtobuf(header, body);
   std::lock_guard<std::mutex> lock(m_mutex);
-
   for (auto client : m_clientMgr->GetAllClient()) {
-    if (client.second->Preprocess(header, body)) {
-      std::string data = NorthUtil::EncodeByProtobuf(header, body);
+    auto hSourceCopy = std::make_shared<SpotValue>(*header);
+    auto bSourceCopy = std::make_shared<std::vector<SpotValue>>(*body);
+
+    if (client.second->Preprocess(hSourceCopy, bSourceCopy)) {
+      std::string data = NorthUtil::EncodeByProtobuf(hSourceCopy, bSourceCopy);
       client.second->PushValue(data);
     }
   }
@@ -430,26 +433,21 @@ void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient, bool needclear) 
       Info("DoGetResource recv={}", content.c_str());
     }
   };
-  std::thread t(DoGetResource);
+  thread t(DoGetResource);
   t.detach();
 }
 int MqttCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params, std::string& result) {
   // Info("{} option:{}", __FUNCTION__, option.DebugString());
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
-  auto client = m_clientMgr->GetClient(mqttOpt);
-  if (client == nullptr) {
-    Error("RefreshOption error, client cannot find, clientOption:{}", mqttOpt->ToString());
-    return NORTH_REFRESH_ERROR;
-  }
 
   int rc = 0;
   if (url == "open") {
-    rc = client->open(params);
+    rc = BlobFlieMgr::Instance().open(mqttOpt->sIp, mqttOpt->port, mqttOpt->sGuid, params);
   } else if (url == "close") {
-    rc = client->close(params);
+    rc = BlobFlieMgr::Instance().close(params);
   } else if (url.find("write") != string::npos) {
-    rc = client->write(url, params);
+    rc = BlobFlieMgr::Instance().write(url, params);
   }
 
   return rc;
