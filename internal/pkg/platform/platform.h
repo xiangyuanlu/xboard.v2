@@ -7,6 +7,7 @@
 #include "pkg/boarddef/spot_value.h"
 
 #include "internal/pkg/queue/queue.h"
+#include "pkg/boarddef/blob_info.h"
 
 //北向平台提供给北向代理的回调接口
 class INorthPlatform {
@@ -49,4 +50,6 @@ class INorthPlatform {
 		//--value测点值
 		virtual int Control(const std::string &spot_id, const std::string &value) = 0;
 
+        virtual IBlobPusher* BlobPusherCreate() = 0;
+        virtual int BlobPusherDestory(IBlobPusher* bp) = 0;
 };

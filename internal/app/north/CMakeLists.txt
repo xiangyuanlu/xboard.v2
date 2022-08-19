@@ -29,6 +29,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "north_plugin_manager.cpp"
 "north_plugin_so.cpp"
 "north_option_db_file.cpp"
+"north_blob_pusher.cpp"
 )
 
 target_compile_definitions(${TARGET_NAME} PUBLIC "CMAKE_INCLUDE_NORTH")

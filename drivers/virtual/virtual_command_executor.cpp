@@ -35,6 +35,7 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       if (board->status_.Value() == XbrotherStatus::CommunicationError) {
         valList.emplace_back(spot->id, spot->resource_id, "-", XbrotherStatus::CommunicationError, timeNow);
         continue;
+
       } else if (board->status_.Value() == XbrotherStatus::StopCollect) {
         valList.emplace_back(spot->id, spot->resource_id, "-", XbrotherStatus::StopCollect, timeNow);
         continue;
@@ -77,7 +78,9 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   if (valList.size() > 0) {
     SpotValue brdVal;
     brdVal.resource_id = board->board_info_->resource_id;
+
     brdVal.status = (board->status_.Value() == XbrotherStatus::UnKown ? XbrotherStatus::Normal : board->status_.Value());
+
     brdVal.value = std::to_string((int)brdVal.status);
     brdVal.timestamp = std::time(nullptr);
     SpotValueManager::Instance().AddValue(brdVal, valList);

@@ -18,12 +18,11 @@ using namespace std;
 /******************************************************************************/
 // 初使化采集驱动，加载动态库时会调用一次
 HTTP_EXPORT int InitDrv(ISouthPlatform *pl) {
-  SpotValueManager::Instance().AddSpotChangedHandler(
-      [pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
-        if (pl != nullptr) {
-          pl->PushValue(brdVal, spots);
-        }
-      });
+  SpotValueManager::Instance().AddSpotChangedHandler([pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
+    if (pl != nullptr) {
+      pl->PushValue(brdVal, spots);
+    }
+  });
   BoardManager::Instance();
   AgentManager::Instance();
   shared_ptr<HttpCommandBuilder> spot_command_builder = make_shared<HttpCommandBuilder>();
@@ -80,8 +79,7 @@ HTTP_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<SpotVa
 
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
-HTTP_EXPORT int Control(const std::string &board_id, const std::string &spot_id,
-                        const std::variant<int64_t, double, std::string> &value) {
+HTTP_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
   if (brd == nullptr) return -1;
@@ -94,6 +92,8 @@ HTTP_EXPORT int StartBoardCollect(const std::vector<std::string> &board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
       board->status_.StartCollect();
+    } else {
+      return 201;
     }
   }
   return 0;
@@ -104,6 +104,8 @@ HTTP_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
       board->status_.StopCollet();
+    } else {
+      return 201;
     }
   }
   return 0;
@@ -136,8 +138,7 @@ HTTP_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &er
   return 0;
 }
 
-HTTP_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params,
-                            std::string &result) {
+HTTP_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) {
   auto board = BoardManager::Instance().GetBoard(board_id);
   if (board == nullptr) {
     return -1;

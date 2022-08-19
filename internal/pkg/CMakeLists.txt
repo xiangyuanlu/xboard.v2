@@ -74,8 +74,11 @@ protobuf::libprotobuf
 add_custom_target(clean_so
 ALL
 COMMAND "rm" "-rf" "libprotobuf-lite.so*"
+COMMAND "rm" "-rf" "libprotobuf-lited.so*"
 COMMAND "rm" "-rf" "libprotoc.so*"
+COMMAND "rm" "-rf" "libprotocd.so*"
 COMMAND "rm" "-rf" "libprotobuf.so"
+COMMAND "rm" "-rf" "libprotobufd.so"
 WORKING_DIRECTORY "${LIBRARY_OUTPUT_PATH}/"
 DEPENDS platform_pkg libprotoc protoc
 )

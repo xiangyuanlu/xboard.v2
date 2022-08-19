@@ -1,8 +1,9 @@
 #include <mntent.h>
 #include <stdio.h>
 #include <string.h>
+
 #ifdef CAKE_INCLUDE_UTILS
-#include "os/mount.h"
+#include "mount.h"
 #else
 #include "pkg/util/os/mount.h"
 #endif

@@ -16,6 +16,7 @@ set(CMAKE_C_VISIBILITY_PRESET hidden)
 add_subdirectory(foundation)
 add_subdirectory(snmp)
 
+
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../dist/plugins")
 add_subdirectory(modbus)
 add_subdirectory(lecs)

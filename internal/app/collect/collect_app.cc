@@ -5,14 +5,13 @@
 
 #include "configs/config_json.h"
 #include "internal/app/collect/south_datatransit_impl.h"
-#include "internal/appmgr/app_manager.h"
 #include "internal/pkg/env/env.h"
+#include "internal/pkg/platform/platform.h"
 #include "internal/pkg/util/valuetrans.h"
 #include "pkg/cmdbapi/resource_helper.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
-
 using internal::pkg::proto::collect::DriverDebug;
 using internal::pkg::proto::collect::TestOpItem;
 
@@ -69,7 +68,7 @@ struct DebugResp {
 
 CollectApp* CollectApp::g_pCollectApp = new CollectApp;
 
-CollectApp::CollectApp() : isStarted(false), isV3_(false), collect_main_thread_status_(false), processApp_(nullptr), debugMetricCount(0) {}
+CollectApp::CollectApp() : isStarted(false), isV3_(false), collect_main_thread_status_(false), processApp_(nullptr), debugMetricCount(0), appmgr_(nullptr) {}
 
 CollectApp::~CollectApp() {}
 
@@ -83,12 +82,12 @@ int CollectApp::Init(IAppContext* context) {
   }
 
   //根据环境配置组合生成collect服务配置
-  AppManager* appmgr = dynamic_cast<AppManager*>(context);
-  if (appmgr == nullptr) {
+  appmgr_ = dynamic_cast<AppManager*>(context);
+  if (appmgr_ == nullptr) {
     Error("dynamic_cast AppManager failed");
     return PARAMS_ERROR;
   }
-  AppConf* appConf = appmgr->GetAppConfByName("collect");
+  AppConf* appConf = appmgr_->GetAppConfByName("collect");
   if (!appConf) {
     Error("GetAppConfByName collect return null");
     return PARAMS_ERROR;
@@ -96,7 +95,7 @@ int CollectApp::Init(IAppContext* context) {
   xbrother::EnvVar::GetInstance()->CombineConf<CollectConf>(appConf->conf, collect_json, cfg_);
 
   //获取下游的处理器
-  auto app = appmgr->GetAppByName("process");
+  auto app = appmgr_->GetAppByName("process");
   if (app == nullptr) {
     Error("GetAppByName process failed:{}", getErrMsg(APP_START_ERROR));
     return APP_START_ERROR;
@@ -127,6 +126,7 @@ int CollectApp::Init(IAppContext* context) {
     Error("agent plugin manager init failed:{}", getErrMsg(ret));
     return PLUGIN_INIT_ERROR;
   }
+
   Info("agent plugin manager init succes");
   //初始化渲染参数
   ret = initUiToSchema();
@@ -150,7 +150,6 @@ int CollectApp::Init(IAppContext* context) {
 }
 
 int CollectApp::Start() {
-  int ret = 0;
   if (!isStarted) {
     //队列变更设备函数
     auto updateBoardFunc = [&] {
@@ -159,6 +158,12 @@ int CollectApp::Start() {
       int ret = 0;
       bool getAllBoards = false;
       Info("thread started succes for update board");
+
+      // testClass dt;
+      // SouthDataTransitLocal* pl = SouthDataTransitLocal::Instance();
+      // pl->Init(this, &(cfg_->datatransit));
+      // dt.Init(pl, cfg_->agent_manager.plugin_path);
+
       while (collect_main_thread_status_) {
         if (!getAllBoards) {
           //从CMDB获取所有设备
@@ -173,6 +178,27 @@ int CollectApp::Start() {
             continue;
           }
           getAllBoards = true;
+          // Test
+          // std::shared_ptr<resource::BoardItem> bb =
+          //     std::make_shared<resource::BoardItem>();
+          // bb->resource_id = "0_101";  //设备测点ID
+          // bb->name = "61850Test";     //设备名
+          // bb->board_type = "2.4.17.2022.1.2.15";
+          // bb->is_collect = 1;         //采集状态
+          // bb->limit_interval = 1000;  //命令间隔
+          // bb->protocol =
+          //     "protocol=iec61850;instance=01;version=1;community=public;"
+          //     "localpath=/"
+          //     "COMTRADE;remotepath=/COMTRADE/;comtrade_interval=5000;";
+          // //协议类型
+          // bb->transfer =
+          //     "ip1=192.168.33.236;ip2=192.168.33.236;port=102;timeout="
+          //     "4000";                                 // IO参数
+          // bb->status_rule = "status_rule=1;param=3";  //中断策略规则
+          // Info("addBoard board:{} start");
+          // ret = addBoard(bb);
+          // Info("addBoard board:{} success", bb->GetResourceID());
+          // continue;
           //转成设备列表
           std::vector<std::shared_ptr<resource::IBoardItem>> boards;
           bis->GetBoardItems(boards);
@@ -627,6 +653,10 @@ int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
     Error("groupResourceIDsByAgent failed:{}", getErrMsg(ret));
     return ret;
   }
+  if (agentToResIDs.empty()) {
+    Error(" maybe device:{} did not load or device do not exit! ", ids.empty() ? 0 : ids[0]);
+    return AGENT_BOARD_ERROR;
+  }
 
   //调用Agent接口
   const bool& is_collect = request->is_collect() != 0;
@@ -676,7 +706,6 @@ int CollectApp::Control(const std::string& spot_id, const std::string& value) {
 
 int CollectApp::PostDevice(const ResourceIDs* request, Empty* response) {
   int ret = 0;
-  bool flag = false;
   std::string resID;
   int size = request->resource_id_size();
 
@@ -684,6 +713,7 @@ int CollectApp::PostDevice(const ResourceIDs* request, Empty* response) {
     resID = request->resource_id(i);
 
 #ifdef LIBGO
+    bool flag = false;
     ret = updateBoard(resID);
     if (ret == RESOURCE_GET_ERROR) {  //获取CMDB信息失败，重试
       flag = updateFailQueue_->TryPush(resID);
@@ -833,7 +863,6 @@ int CollectApp::GetDriverDebug(const ResourceDebugID* request, CommonMsg* respon
   response->set_data(logs);
   return ret;
 }
-
 int CollectApp::VirtualType(const VirtualTypeReq* request, CommonMsg* response) {
   const std::string& resID = request->resource_id();
   auto agent = findAgentByResourceID(resID);
@@ -907,6 +936,7 @@ int CollectApp::VirtualReset(const VirtualResetReq* request, CommonMsg* response
   int ret = agent->AdvancedRPC(resID, request->operate(), request->data().spot_id(), res);
   if (ret != SUCCESS_X) {
     Error("{} agent AdvancedRPC resID:{} operate:{} params:{} failed:{}", findNameByAgent(agent), resID, request->data().spot_id(), getErrMsg(ret));
+
     return ret;
   }
 
@@ -1022,6 +1052,7 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
   int ret = 0;
 
   if (bv.status == XbrotherStatus::UnKown) {
+    Error("PublishValue failed:{} status is 255", bv.resource_id);
     return ret;
   }
   //循环svs对比，过滤无变化的测点值
@@ -1123,6 +1154,41 @@ int CollectApp::PullValue(const std::vector<std::string>& ids, std::vector<SpotV
   }
 
   return SUCCESS_X;
+}
+
+IBlobPusher* CollectApp::BlobPusherCreate() {
+  //获取下游的北向业务
+  if (appmgr_ == nullptr) return nullptr;
+  auto app = appmgr_->GetAppByName("north");
+  if (app == nullptr) {
+    Error("GetAppByName north failed:{}", getErrMsg(APP_START_ERROR));
+    return nullptr;
+  }
+  INorthPlatform* northPlatform = dynamic_cast<INorthPlatform*>(app.get());
+  if (northPlatform == nullptr) {
+    Error("dynamic_cast INorthPlatform failed:{}", getErrMsg(APP_START_ERROR));
+    return nullptr;
+  }
+  Info("CollectApp BlobPusherCreate");
+  return northPlatform->BlobPusherCreate();
+}
+
+int CollectApp::BlobPusherDestory(IBlobPusher* blobPusher) {
+  //获取下游的北向业务
+  if (appmgr_ == nullptr) return -1;
+  auto app = appmgr_->GetAppByName("north");
+  if (app == nullptr) {
+    Error("GetAppByName north failed:{}", getErrMsg(APP_START_ERROR));
+    return -1;
+  }
+  INorthPlatform* northPlatform = dynamic_cast<INorthPlatform*>(app.get());
+  if (northPlatform == nullptr) {
+    Error("dynamic_cast INorthPlatform failed:{}", getErrMsg(APP_START_ERROR));
+    return -1;
+  }
+  Info("CollectApp BlobPusherDestory");
+
+  return northPlatform->BlobPusherDestory(blobPusher);
 }
 
 int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
@@ -1500,10 +1566,14 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
   }
 
   auto svPtr = it->second;
-  if (sv.timestamp - svPtr->timestamp > cfg_->publish.pushInterval || sv.status != svPtr->status || sv.value.compare(svPtr->value) != 0) {
+  if (sv.timestamp - svPtr->timestamp > cfg_->publish.pushInterval || sv.status != svPtr->status || sv.value.compare(svPtr->value) != 0 ||
+      sv.time_ms != svPtr->time_ms || sv.quality != svPtr->quality || sv.labels != svPtr->labels) {
     svPtr->value = sv.value;
     svPtr->status = sv.status;
     svPtr->timestamp = sv.timestamp;
+    svPtr->time_ms = sv.time_ms;
+    svPtr->quality = sv.quality;
+    svPtr->labels = sv.labels;
     return true;
   }
   return false;

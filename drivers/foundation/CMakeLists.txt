@@ -25,7 +25,7 @@ add_subdirectory(src/util)
 add_subdirectory(src/check)
 add_subdirectory(src/codec)
 add_subdirectory(src/interp)
-
+add_subdirectory(src/soemodbus)
 
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
@@ -33,12 +33,15 @@ set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 include(XLib)
 include(abseil)
 include(nlohmann_json)
+include(lua5)
+include(sol2)
 # include(fmt)
 target_include_directories(${TARGET_NAME} PUBLIC "${CMAKE_CURRENT_LIST_DIR}/src")
 target_link_libraries(${TARGET_NAME} PUBLIC 
 drivers::check
 drivers::codec
 drivers::calc
+drivers::soemodbus
 xlib::drvinf
 xlib::error
 xlib::template
@@ -49,5 +52,6 @@ absl::time
 absl::flat_hash_map
 absl::str_format
 nlohmann_json
-
+lua-lib
+sol2::sol2
 )

@@ -10,14 +10,23 @@
 #include "agent.h"
 
 class SouthPlatform : public ISouthPlatform {
-  int PushValue(const SpotValue &boardInfo, const std::vector<SpotValue> &spotsValue) override {
-    // std::cout << boardInfo.resource_id << ": " << boardInfo.status << std::endl;
+  int PushValue(const SpotValue &boardInfo,
+                const std::vector<SpotValue> &spotsValue) override {
+    // std::cout << boardInfo.resource_id << ": " << boardInfo.status <<
+    // std::endl;
     return 0;
   }
 
-  int PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override { return 0; }
+  int PullValue(const std::vector<std::string> &ids,
+                std::vector<SpotValue> &values) override {
+    return 0;
+  }
 
-  int Control(const std::string &spot_id, const std::string &value) override { return 0; }
+  int Control(const std::string &spot_id, const std::string &value) override {
+    return 0;
+  }
+  IBlobPusher *BlobPusherCreate() { return nullptr; };
+  int BlobPusherDestory(IBlobPusher *bp) { return 0; };
 };
 int main() {
   void *handle = dlopen("../../all/libhttp_driver.so", RTLD_LAZY);

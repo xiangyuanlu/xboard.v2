@@ -4,7 +4,7 @@
 
 #include <string>
 #include <vector>
-using namespace std;
+using std::string;
 
 //�ж��ļ��л����ļ��Ƿ���Է���
 bool CanAccess(const string &dir);
@@ -19,6 +19,6 @@ bool WriteFile(const string &filepath, const string &content);
 
 void RemoveFile(const string &filepath);
 //�г�һ��Ŀ¼�µ������ļ�
-void ScanDir(const char *dirname, vector<string> &files);
+void ScanDir(const char *dirname, std::vector<string> &files);
 
 #endif

@@ -432,8 +432,29 @@ void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient, bool needclear) 
       Info("DoGetResource recv={}", content.c_str());
     }
   };
-  thread t(DoGetResource);
+  std::thread t(DoGetResource);
   t.detach();
+}
+int MqttCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params, std::string& result) {
+  // Info("{} option:{}", __FUNCTION__, option.DebugString());
+  auto mqttOpt = TransterOption(option);
+  if (mqttOpt == nullptr) return 1;
+  auto client = m_clientMgr->GetClient(mqttOpt);
+  if (client == nullptr) {
+    Error("RefreshOption error, client cannot find, clientOption:{}", mqttOpt->ToString());
+    return NORTH_REFRESH_ERROR;
+  }
+
+  int rc = 0;
+  if (url == "open") {
+    rc = client->open(params);
+  } else if (url == "close") {
+    rc = client->close(params);
+  } else if (url.find("write") != string::npos) {
+    rc = client->write(url, params);
+  }
+
+  return rc;
 }
 
 }  // namespace xboard

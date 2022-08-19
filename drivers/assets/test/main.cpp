@@ -10,7 +10,8 @@
 #include "agent.h"
 
 class SouthPlatform : public ISouthPlatform {
-  int PushValue(const SpotValue &boardInfo, const std::vector<SpotValue> &spotsValue) override {
+  int PushValue(const SpotValue &boardInfo,
+                const std::vector<SpotValue> &spotsValue) override {
     for (auto &sv : spotsValue) {
       std::cout << sv.resource_id << ": " << sv.value << std::endl;
     }
@@ -18,9 +19,16 @@ class SouthPlatform : public ISouthPlatform {
     return 0;
   }
 
-  int PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override { return 0; }
+  int PullValue(const std::vector<std::string> &ids,
+                std::vector<SpotValue> &values) override {
+    return 0;
+  }
 
-  int Control(const std::string &spot_id, const std::string &value) override { return 0; }
+  int Control(const std::string &spot_id, const std::string &value) override {
+    return 0;
+  }
+  IBlobPusher *BlobPusherCreate() { return nullptr; };
+  int BlobPusherDestory(IBlobPusher *bp) { return 0; };
 };
 int main() {
   void *handle = dlopen("../libassets.so", RTLD_NOW);

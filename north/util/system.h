@@ -3,7 +3,7 @@
  * description: 用于系统命令的交互，执行系统命令，获取系统结果
  * * */
 #include <string>
-using namespace std;
+using std::string;
 class System {
   public:
   static string GetMachineType();

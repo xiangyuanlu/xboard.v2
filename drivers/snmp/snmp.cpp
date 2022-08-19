@@ -89,6 +89,8 @@ SNMP_EXPORT int StartBoardCollect(const std::vector<std::string> &board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
       board->status_.StartCollect();
+    } else {
+      return 201;
     }
   }
   return 0;
@@ -99,6 +101,8 @@ SNMP_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
       board->status_.StopCollet();
+    } else {
+      return 201;
     }
   }
   return 0;

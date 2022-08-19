@@ -77,6 +77,7 @@ MODBUS_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<Spot
 
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
+
 MODBUS_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
@@ -90,6 +91,8 @@ MODBUS_EXPORT int StartBoardCollect(const std::vector<std::string> &board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
       board->status_.StartCollect();
+    } else {
+      return 201;
     }
   }
   return 0;
@@ -100,8 +103,11 @@ MODBUS_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
       board->status_.StopCollet();
+    } else {
+      return 201;
     }
   }
+
   return 0;
 }
 

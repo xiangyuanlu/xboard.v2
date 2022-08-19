@@ -4,8 +4,10 @@
 
 #ifdef CAKE_INCLUDE_BOARD_INFO
 #include "spot_value.h"
+#include "blob_info.h"
 #else
 #include "pkg/boarddef/spot_value.h"
+#include "pkg/boarddef/blob_info.h"
 #endif
 
 //采集平台提供给Agent的回调接口
@@ -24,4 +26,7 @@ class ISouthPlatform {
   //--spot_id反向控制的测点ID
   //--value反向控制的测点值
   virtual int Control(const std::string &spot_id, const std::string &value) = 0;
+
+  virtual IBlobPusher* BlobPusherCreate() = 0;
+  virtual int BlobPusherDestory(IBlobPusher* bp) = 0;
 };

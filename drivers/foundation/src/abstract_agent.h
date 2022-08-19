@@ -53,7 +53,7 @@ class AbstractAgent : public IAgent, public std::enable_shared_from_this<Abstrac
 
   std::list<std::shared_ptr<ICommand>> commandsCtl;  //控制指令(写命令)的列表
   std::vector<std::shared_ptr<ICommand>> commnds_;   //所有Board读命令的集合
-
+  std::vector<std::shared_ptr<ICommand>> soe_commnds_;   //所有Board读命令的集合
   bool flag_;  // board 队列有无变化,有变化重新添加采集
 
   std::shared_ptr<CommandExecutor> executor_;  //命令执行器

@@ -4,7 +4,7 @@
 
 namespace xbrother {
 class label {
- public:
+  public:
   constexpr static const char *Label_SHEET_DEVICE_INFO = "设备信息表";
   constexpr static const char *Label_SHEET_READ_SPOT = "测点表_读";
   constexpr static const char *Label_SHEET_WRITE_SPOT = "测点表_写";
@@ -43,5 +43,7 @@ class label {
   constexpr static const char *Label_Field3 = "字段3";
   constexpr static const char *Label_Field4 = "字段4";
   constexpr static const char *Label_Boundary = "数值边界";
+  constexpr static const char *Label_SHEET_SOE_READ_SPOT = "测点表_读-SOE";
+  constexpr static const char *Label_SHEET_SOE_COMMAND = "命令表-SOE";
 };
 }  // namespace xbrother

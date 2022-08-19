@@ -24,6 +24,7 @@ class TsdbEngineLeveldb : public ITsdbEngine {
   int Insert(const std::vector<SpotValue> &spotValues) override;
 
   int UpdateTsdbConfig(const StorageDynamicConf *dynamicConf) override;
+
   int GetSpaceUsage(double &usage) override;
 
   private:
@@ -57,6 +58,8 @@ class TsdbEngineLeveldb : public ITsdbEngine {
                       leveldb::DB *>> openDbAndDirs_;  //打开的数据库及目录
   std::shared_mutex openDbAndDirsLock_;                //读写锁
   std::thread diskCleanThread_;                        //磁盘清理线程
+
+  bool aliveSign;  //线程存活标志
 };
 
 }  // namespace xboard
