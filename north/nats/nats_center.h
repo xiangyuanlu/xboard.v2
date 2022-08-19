@@ -75,6 +75,7 @@ class NatsCenter {
   int DeleteOption(const XnorthOption& option);
   int StartOption(const XnorthOption& option);
   int StopOption(const XnorthOption& option);
+  int AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params, std::string& result);
 };
 
 }  // namespace xboard

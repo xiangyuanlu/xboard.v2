@@ -2,6 +2,7 @@
 
 #include <cinatra.hpp>
 
+#include "blob_file_mgr.h"
 namespace xbrother {
 namespace xboard {
 
@@ -432,26 +433,21 @@ void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient, bool needclear) 
       Info("DoGetResource recv={}", content.c_str());
     }
   };
-  std::thread t(DoGetResource);
+  thread t(DoGetResource);
   t.detach();
 }
 int MqttCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params, std::string& result) {
   // Info("{} option:{}", __FUNCTION__, option.DebugString());
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
-  auto client = m_clientMgr->GetClient(mqttOpt);
-  if (client == nullptr) {
-    Error("RefreshOption error, client cannot find, clientOption:{}", mqttOpt->ToString());
-    return NORTH_REFRESH_ERROR;
-  }
 
   int rc = 0;
   if (url == "open") {
-    rc = client->open(params);
+    rc = BlobFlieMgr::Instance().open(mqttOpt->sIp, mqttOpt->port, mqttOpt->sGuid, params);
   } else if (url == "close") {
-    rc = client->close(params);
+    rc = BlobFlieMgr::Instance().close(params);
   } else if (url.find("write") != string::npos) {
-    rc = client->write(url, params);
+    rc = BlobFlieMgr::Instance().write(url, params);
   }
 
   return rc;

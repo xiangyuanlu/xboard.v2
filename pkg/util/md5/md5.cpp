@@ -9,11 +9,10 @@
  */
 
 #include "md5.h"
-
+namespace xbrother {
 /* Define the static member of MD5. */
 const byte MD5::PADDING[64] = {0x80};
-const char MD5::HEX_NUMBERS[16] = {'0', '1', '2', '3', '4', '5', '6', '7',
-                                   '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'};
+const char MD5::HEX_NUMBERS[16] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'};
 
 /**
  * @Construct a MD5 object.
@@ -52,9 +51,7 @@ MD5::MD5(const string& message) {
   init((const byte*)message.c_str(), message.length());
 }
 
-void MD5::upgradeData(const string& message) {
-  init((const byte*)message.c_str(), message.length());
-}
+void MD5::upgradeData(const string& message) { init((const byte*)message.c_str(), message.length()); }
 
 /**
  * @Generate md5 digest.
@@ -258,8 +255,7 @@ void MD5::encode(const bit32* input, byte* output, size_t length) {
  */
 void MD5::decode(const byte* input, bit32* output, size_t length) {
   for (size_t i = 0, j = 0; j < length; ++i, j += 4) {
-    output[i] = ((bit32)input[j]) | (((bit32)input[j + 1]) << 8) |
-                (((bit32)input[j + 2]) << 16) | (((bit32)input[j + 3]) << 24);
+    output[i] = ((bit32)input[j]) | (((bit32)input[j + 1]) << 8) | (((bit32)input[j + 2]) << 16) | (((bit32)input[j + 3]) << 24);
   }
 }
 
@@ -282,3 +278,4 @@ string MD5::toStr() {
   }
   return str;
 }
+}  // namespace xbrother
