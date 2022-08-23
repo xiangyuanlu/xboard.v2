@@ -114,6 +114,18 @@
 			],
 			"path": "local",
 			"builtin": 1
+		},
+		{
+			"name": "IEC61850Agent",
+			"desc": "iec61850协议采集代理组件",
+			"plugin": "libiec61850_driver.so",
+			"version": "@TESTVER@",
+			"updated_at": @TIMESTAMP@,
+			"protocols": [
+				"iec61850"
+			],
+			"path": "local",
+			"builtin": 1
 		}
 	]
 }

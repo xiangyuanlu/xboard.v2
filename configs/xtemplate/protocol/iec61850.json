@@ -1,0 +1,9 @@
+{
+  "protocol": "iec61850",
+  "description": "iec61850",
+  "version": "1.0",
+  "agent": "IEC61850Agent",
+  "transfer": [
+    "DoubleTcpTransfer"
+  ]
+}

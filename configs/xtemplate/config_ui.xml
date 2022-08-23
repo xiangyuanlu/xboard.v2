@@ -57,6 +57,13 @@
             <param key="port" value="" default="161" title="采集端口" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
             <param key="concurrency" value="" default="1" title="并发数" value_type="edit" validate="^([1-9]$|^[1-5][0-9]$|^6[0-4])$" validate_info="必须为一个整数，且在1~64之间" encrypt="false" mandatory="true" tip="并发采集线程数" public="true"/>
         </dialog>
+        <dialog id="iec61850" title="iec61850" group="">
+            <param key="protocol" value="iec61850:iec61850,virtual:虚拟设备" default="iec61850" title="协议类型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
+            <param key="instance" value="" title="实例号" default="" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="true" tip="设备允许采集的报告实例号，禁止冲突" public="true"></param>
+            <param key="localpath" value="" default="" title="录播存储路径" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="录播文件本地存储路径" public="true"></param>
+            <param key="remotepath" value="" default="/COMTRADE/" title="设备录播路径" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="设备录播文件路径" public="true"></param>
+            <param key="comtrade_interval" value="" default="5000" title="录播扫描周期(毫秒)" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="录播文件扫描周期(毫秒)" public="true"></param>
+        </dialog>
         <dialog id="asset" title="asset" group="">
             <param key="protocol" value="asset:asset,virtual:虚拟设备" default="asset" title="协议类型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
             <param key="addr" value="1" default="1" title="设备地址" value_type="edit" validate="^[0-9]{1,}$" validate_info="设备地址必须为10进制格式的数" encrypt="false" mandatory="true" tip="设备地址" public="false"></param>
@@ -121,6 +128,13 @@
             <param key="transfer" value="TcpTransfer" default="TcpTransfer" title="通信器" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
             <param key="ip" value="" title="IP地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="true" tip="设备IP地址" public="true"></param>
             <param key="port" value="" default="" title="端口" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
+            <param key="timeout" value="1000" default="5000" title="超时时间(ms)" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="超时时间，单位毫秒" public="true"></param>
+        </dialog>
+        <dialog id="DoubleTcpTransfer" title="双网TCP客户端" group="ip,port">
+            <param key="transfer" value="doubleipTcpTransfer" default="doubleipTcpTransfer" title="通信器" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
+            <param key="ip1" value="" title="IPA地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="true" tip="设备IP地址" public="true"></param>
+            <param key="ip2" value="" title="IPB地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="false" tip="设备IP地址" public="true"></param>
+            <param key="port" value="" default="102" title="端口" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
             <param key="timeout" value="1000" default="5000" title="超时时间(ms)" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="超时时间，单位毫秒" public="true"></param>
         </dialog>
         <dialog id="VirtualTransfer" title="虚拟客户端" group="transfer">
