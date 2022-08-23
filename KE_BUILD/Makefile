@@ -236,6 +236,8 @@ upgrade:
 	$(MAKE) --file etc/upgrade/$$item/Makefile -e BACKUP_MODE=$(BACKUP_MODE); \
 	fi; \
 	done
+	rm /etc/xnomd/shell/xboard.sh
+	monit restart xnomd-agent
 
 clean:
 	-rm -rf ../build
