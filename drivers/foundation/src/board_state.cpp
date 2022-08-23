@@ -164,7 +164,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
             SpotValueManager::Instance().AddValue(brdVal, spotVal);
           }
         }
-      }
+      } break;
       default:
         break;
     }
