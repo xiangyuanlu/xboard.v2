@@ -24,10 +24,16 @@ int main(int argc, char *argv[]) {
   p.add<std::string>("cfg", 'f', "config file path", false, "xboard.json");
   p.add<std::string>("env", 'e', "env file path", false, "env.json");
   p.add("version", 'v', "show version");
+  p.add("gitinfo", 'g', "show gitinfo");
   p.parse_check(argc, argv);
   if (p.exist("version")) {
-    std::cout << xbrother::xboard::kVersion << std::endl;
+    std::cout << "version :" << xbrother::xboard::Version::kVersion << std::endl;
     return 0;
+  } else if (p.exist("gitinfo")) {
+    std::cout << "CommitHash    :" << xbrother::xboard::Version::KGitCommitHash << std::endl;
+    std::cout << "GitDate       :" << xbrother::xboard::Version::kGitDate << std::endl;
+    std::cout << "GitBranch     :" << xbrother::xboard::Version::kGitBranch << std::endl;
+    std::cout << "CommitSubject :" << xbrother::xboard::Version::KGitCommitSubject << std::endl;
   }
 
   //初始化环境配置
@@ -46,34 +52,34 @@ int main(int argc, char *argv[]) {
   //初始化日志
   logLevel = cfg->logger.level;
   xbrother::log::getLog().installLog(cfg->logger.dir, cfg->logger.run, cfg->logger.debug, cfg->logger.count, cfg->logger.size, cfg->logger.unit,
-                                     cfg->logger.level, cfg->logger.flushInterval, xbrother::xboard::kName);
+                                     cfg->logger.level, cfg->logger.flushInterval, xbrother::xboard::Version::kName);
 
-  Info("{} : begin", xbrother::xboard::kName);
+  Info("{} : begin", xbrother::xboard::Version::kName);
 
   // App初始化
   kAppMgr = std::make_shared<xbrother::xboard::AppManager>();
   int ret = kAppMgr->Init(cfg);
   if (ret != SUCCESS_X) {
-    Error("{} : app manager init failed:{}", xbrother::xboard::kName, getErrMsg(ret));
+    Error("{} : app manager init failed:{}", xbrother::xboard::Version::kName, getErrMsg(ret));
     return -1;
   }
 
   //注册信号，通过kill -TERM结束程序
   signal(SIGTERM, [](int sig) {
-    Warn("{} : receive SIGTERM to stop", xbrother::xboard::kName);
+    Warn("{} : receive SIGTERM to stop", xbrother::xboard::Version::kName);
     int ret = kAppMgr->Stop();
     if (ret != SUCCESS_X) {
-      Error("{} : app manager stop failed:{}", xbrother::xboard::kName, getErrMsg(ret));
+      Error("{} : app manager stop failed:{}", xbrother::xboard::Version::kName, getErrMsg(ret));
     }
   });
 
   //注册信号，通过kill -USR1调低日志等级，通过kill -USR2恢复日志等级
   signal(SIGUSR1, [](int sig) {
-    Warn("{} : receive SIGUSR1 to reduce log level", xbrother::xboard::kName);
+    Warn("{} : receive SIGUSR1 to reduce log level", xbrother::xboard::Version::kName);
     xbrother::log::getLog().setLogLevel("debug");
   });
   signal(SIGUSR2, [](int sig) {
-    Warn("{} : receive SIGUSR2 to recover log level", xbrother::xboard::kName);
+    Warn("{} : receive SIGUSR2 to recover log level", xbrother::xboard::Version::kName);
     xbrother::log::getLog().setLogLevel(logLevel);
   });
 
@@ -82,13 +88,13 @@ int main(int argc, char *argv[]) {
   // App启动
   ret = kAppMgr->Start();
   if (ret != SUCCESS_X) {
-    Error("{} : app manager start failed:{}", xbrother::xboard::kName, getErrMsg(ret));
+    Error("{} : app manager start failed:{}", xbrother::xboard::Version::kName, getErrMsg(ret));
     return -1;
   }
 
   // ProfilerStop();
 
-  Info("{} : end", xbrother::xboard::kName);
+  Info("{} : end", xbrother::xboard::Version::kName);
   sleep(5);
   return 0;
 }

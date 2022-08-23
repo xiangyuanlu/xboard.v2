@@ -59,3 +59,4 @@ KE_BUILD/build_embedded/*
 KE_BUILD/*.tgz
 KE_BUILD/*.md5
 X86_DEBUG
+cmd/xboard/version.cc

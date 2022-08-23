@@ -3,11 +3,16 @@
 #include <string>
 
 namespace xbrother {
-	namespace xboard {
+namespace xboard {
 
-		const std::string kName = "xboard";
-		const std::string kVersion = "0.0.1";
+struct Version {
+  static const std::string kName;
+  static const std::string kVersion;
+  static const std::string KGitCommitHash;
+  static const std::string kGitDate;
+  static const std::string kGitBranch;
+  static const std::string KGitCommitSubject;
+};
 
-	} // namespace xboard
-} //namespace xbrother
-
+}  // namespace xboard
+}  // namespace xbrother

@@ -3,8 +3,41 @@ set(TARGET_NAME xboard.v2)
 add_compile_options(-fPIC)
 set(CMAKE_CXX_STANDARD 17)
 
+set(GIT_EXECUTABLE /usr/bin/git)
 
-add_executable(${TARGET_NAME} xboard/main.cpp)
+# 执行git rev-parse HEAD, 生成commitid, 将结果保存于变量GIT_SHA1
+execute_process(COMMAND
+  "${GIT_EXECUTABLE}" rev-parse HEAD
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+  OUTPUT_VARIABLE GIT_SHA1
+  ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
+ 
+# 执行git rev-parse --abbrev-ref HEAD, 生成branch name, 将结果保存于变量GIT_BRANCH
+execute_process(COMMAND
+  "${GIT_EXECUTABLE}" rev-parse --abbrev-ref HEAD
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+  OUTPUT_VARIABLE GIT_BRANCH
+  ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
+ 
+ 
+# 执行git log -1 --format=%ad --date=local, 生成提交日期, 将结果保存于变量GIT_DATE
+execute_process(COMMAND
+  "${GIT_EXECUTABLE}" log -1 --format=%ad --date=local
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+  OUTPUT_VARIABLE GIT_DATE
+  ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
+ 
+# 执行git log -1 --format=%s, 生成提交日志, 将结果保存于变量GIT_COMMIT_SUBJECT
+execute_process(COMMAND
+  "${GIT_EXECUTABLE}" log -1 --format=%s
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+  OUTPUT_VARIABLE GIT_COMMIT_SUBJECT
+  ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
+ 
+# 上述变量初始化后，将其注入到模板文件version.cc.in中，生成version.cc
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/xboard/version.cc.in" "${CMAKE_CURRENT_SOURCE_DIR}/xboard/version.cc" @ONLY)
+
+add_executable(${TARGET_NAME} xboard/main.cpp xboard/version.cc)
 
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../cmake;${CMAKE_MODULE_PATH}")
 
@@ -39,3 +72,11 @@ dl
 
 
 set(EXECUTABLE_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../dist/bin")
+
+
+
+
+
+
+
+

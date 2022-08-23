@@ -1,0 +1,12 @@
+#include "version.h"
+
+using namespace xbrother;
+
+using namespace xboard;
+
+const std::string Version::kName = "xboard";
+const std::string Version::kVersion = "@GIT_VER@";
+const std::string Version::KGitCommitHash = "@GIT_SHA1@";
+const std::string Version::kGitDate = "@GIT_DATE@";
+const std::string Version::kGitBranch = "@GIT_BRANCH@";
+const std::string Version::KGitCommitSubject = "@GIT_COMMIT_SUBJECT@";
