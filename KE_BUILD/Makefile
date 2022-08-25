@@ -188,6 +188,7 @@ install: deploy_env
 	cp -rf  ./config/ctl_$(SERVICE).yaml /etc/xnomd/pod/ctl_$(SERVICE).yaml
 	$(call env_exchange,/etc/monit.d/$(SERVICE).xbrother)
 	
+	if [ -e /etc/xnomd/shell/xboard.sh ]; then echo 'ps aux|grep "^.*xboard.v2.*env.json$$"|grep -v grep|wc -l' > /etc/xnomd/shell/xboard.sh; fi
 
 	##模板文件
 	mkdir -p /etc/confd/conf.d
@@ -238,8 +239,7 @@ upgrade:
 	$(MAKE) --file etc/upgrade/$$item/Makefile -e BACKUP_MODE=$(BACKUP_MODE); \
 	fi; \
 	done
-	rm -rf /etc/xnomd/shell/xboard.sh
-	monit restart xnomd-agent
+	
 
 
 clean:
