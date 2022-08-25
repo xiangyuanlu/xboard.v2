@@ -1,0 +1,178 @@
+//
+// Created by QT-20210609 on 2022/4/18.
+//
+
+#include "iec61850connection.h"
+
+#include <thread>
+
+iec61850connection::iec61850connection() {
+  this->terminalflag = true;
+  ConnA = IedConnection_create();
+  ConnB = IedConnection_create();
+}
+
+iec61850connection::~iec61850connection() {}
+
+bool iec61850connection::exit() {
+  IedConnection_close(ConnA);
+  IedConnection_close(ConnB);
+  std::cout << "iec61850 connection exit" << std::endl;
+  setTerminalFlag(false);
+  // 等待结束
+  if (TcpAliveKeeper.joinable()) TcpAliveKeeper.join();
+  if (TcpRecoverer.joinable()) TcpRecoverer.join();
+  IedConnection_destroy(ConnA);
+  IedConnection_destroy(ConnB);
+}
+
+// TODO: 负责重新连接
+void ConnectionRecoverer(iec61850connection *c, const char *ip1, const char *ip2, int port) {
+  IedClientError err;
+  while (1) {
+    {
+      std::unique_lock<std::mutex> lock(c->mu_cv);
+      c->cv.wait_for(lock, std::chrono::seconds(1));
+      if (c->getTerminalFlag() == 0) {
+        std::cout << "ConnectionRecoverer exit" << std::endl;
+        return;
+      }
+    }
+    if (c->is_close == 1) return;
+    // IedConnection_close
+    if (IedConnection_getState(c->ConnA) != IED_STATE_CONNECTED) {
+      IedConnection_connect(c->ConnA, &err, ip1, port);
+    }
+    if (IedConnection_getState(c->ConnB) != IED_STATE_CONNECTED) {
+      IedConnection_connect(c->ConnB, &err, ip2, port);
+    }
+  }
+}
+
+void ConnectionListen(iec61850connection *c, const char *ip1, const char *ip2, int port) {
+  bool flag;
+  while (1) {
+    // 1. 隔1秒检查一次state
+    while (IedConnection_getState(c->GetConnection()) == IED_STATE_CONNECTED) {
+      std::unique_lock<std::mutex> lock(c->mu_cv);
+      c->cv.wait_for(lock, std::chrono::milliseconds(1000));  // 这种做法是在退出时及时响应
+      if (c->getTerminalFlag() == false) {
+        std::cout << "connection exit" << std::endl;
+        return;
+      }
+    }
+    if (c->is_close == 1) return;
+
+    // 此时已经出现原网络不可用的情况
+    // 2.查看哪个网络是可用的
+    {
+      std::unique_lock<std::mutex> lock(c->mu);
+      while (1) {
+        std::unique_lock<std::mutex> cv_lock(c->mu_cv);
+        c->cv.wait_for(cv_lock, std::chrono::milliseconds(300));
+        if (c->terminalflag == 0) {
+          std::cout << "connection exit" << std::endl;
+          return;
+        }
+        // 此时有一个恢复线程在狂跑，这个线程等待他重连就行
+        if (IedConnection_getState(c->ConnA) == IED_STATE_CONNECTED) {
+          flag = 0;
+          break;
+        }
+        if (IedConnection_getState(c->ConnB) == IED_STATE_CONNECTED) {
+          flag = 1;
+          break;
+        }
+      }
+
+      // 设置running的网络
+      if (flag == 0) {
+        c->RunningConn = c->ConnA;
+        c->RunningIP = c->IPA;
+        c->RunningNetwork = NetworkIndex::A;
+        std::cout << "change to ethernet A" << std::endl;
+      } else {
+        c->RunningConn = c->ConnB;
+        c->RunningIP = c->IPB;
+        c->RunningNetwork = NetworkIndex::B;
+        std::cout << "change to ethernet B" << std::endl;
+      }
+    }
+
+    // 3.换网完成，通知变量(重连和换网都会触发)
+    {
+      std::unique_lock<std::mutex> cv_lock(c->mu_cv);
+      c->cv.notify_all();
+    }
+  }
+}
+
+IedClientError iec61850connection::Connect(std::string ip1, std::string ip2, int port) {
+  IedClientError err;
+  IPA = ip1;
+  this->port = port;
+  std::cout << "ip1:" << IPA.c_str() << " " << port << std::endl;
+  IedConnection_connect(ConnA, &err, IPA.c_str(), port);
+  if (err != IED_ERROR_OK) {
+    return err;
+  }
+  IPB = ip2;
+  std::cout << "ip2:" << IPA.c_str() << " " << port << std::endl;
+  IedConnection_connect(ConnB, &err, IPB.c_str(), port);
+  if (err != IED_ERROR_OK) {
+    return err;
+  }
+
+  RunningConn = ConnA;
+  RunningIP = ip1;
+  RunningNetwork = NetworkIndex::A;
+
+  TcpAliveKeeper = std::thread(ConnectionListen, this, IPA.c_str(), IPB.c_str(), port);
+  TcpRecoverer = std::thread(ConnectionRecoverer, this, IPA.c_str(), IPB.c_str(), port);
+
+  return IED_ERROR_OK;
+}
+
+void iec61850connection::Close() {
+  is_close = 1;
+  if (TcpAliveKeeper.joinable()) TcpAliveKeeper.join();
+  if (TcpRecoverer.joinable()) TcpRecoverer.join();
+  IedConnection_close(ConnA);
+  IedConnection_close(ConnB);
+}
+
+IedConnection iec61850connection::GetConnection() {
+  std::lock_guard<std::mutex> lg(mu);
+  return RunningConn;
+}
+
+IedConnection iec61850connection::GetRunningConn() {
+  std::lock_guard<std::mutex> lg(mu);
+  return RunningConn;
+}
+
+std::string iec61850connection::GetRunningIP() {
+  std::lock_guard<std::mutex> lg(mu);
+  return RunningIP;
+}
+
+NetworkIndex iec61850connection::GetNetworkIndex() {
+  std::lock_guard<std::mutex> lg(mu);
+  return this->RunningNetwork;
+}
+
+void iec61850connection::setTerminalFlag(bool i) {
+  {
+    std::lock_guard<std::mutex> guard(mu_terminalflag);
+    terminalflag = i;
+  }
+  {
+    std::lock_guard<std::mutex> guard_mu(mu_cv);
+    cv.notify_all();
+  }
+}
+
+bool iec61850connection::getTerminalFlag() {
+  std::lock_guard<std::mutex> guard(mu_terminalflag);
+  return terminalflag;
+}

@@ -1,0 +1,40 @@
+#pragma once
+#include <condition_variable>
+
+#include "libiec61850/iec61850_client.h"
+
+enum NetworkIndex
+{
+  A = 0,
+  B = 1
+};
+
+namespace iec61850 {
+class IBusiness {
+  public:
+  virtual bool start() = 0;
+  virtual bool stop() = 0;
+  virtual bool restart() = 0;
+  virtual bool exit() = 0;  // 调用exit后，整个business应该是一具待析构的尸体
+};
+
+class IConnection {
+  public:
+  virtual IedConnection GetRunningConn() = 0;
+  virtual std::string GetRunningIP() = 0;
+  virtual NetworkIndex GetNetworkIndex() = 0;
+  virtual bool getTerminalFlag() = 0;
+  virtual void Close() = 0;
+  virtual bool exit() = 0;
+  virtual bool available() = 0;
+  virtual IedClientError Connect(std::string ip1, std::string ip2, int port) = 0;
+
+  std::mutex mu_cv;            //保护 cv
+  std::condition_variable cv;  // 换网时触发/退出时触发
+  std::string IPA;
+  std::string IPB;
+  int port;
+  volatile bool is_close = 0;
+};
+
+}  // namespace iec61850
