@@ -188,7 +188,7 @@ install: deploy_env
 	cp -rf  ./config/ctl_$(SERVICE).yaml /etc/xnomd/pod/ctl_$(SERVICE).yaml
 	$(call env_exchange,/etc/monit.d/$(SERVICE).xbrother)
 	
-	if [ -e /etc/xnomd/shell/xboard.sh ]; then echo 'ps aux|grep "^.*xboard.v2.*env.json$$"|grep -v grep|wc -l' > /etc/xnomd/shell/xboard.sh; fi
+	
 
 	##模板文件
 	mkdir -p /etc/confd/conf.d
@@ -199,6 +199,7 @@ install: deploy_env
 	@-/usr/bin/monit > /dev/null 2>&1
 	@while [ `monit summary | grep -w $(SERVICE) | wc -l` -eq 0 ]; do /usr/bin/monit > /dev/null 2>&1; /usr/bin/monit reload > /dev/null 2>&1; sleep 0.2; done
 	-/usr/bin/monit restart $(SERVICE)
+	if [ -e /etc/xnomd/shell/xboard.sh ]; then rm -rf /etc/xnomd/shell/xboard.sh;/usr/bin/monit restart xnomd-agent > /dev/null 2>&1; fi
 
 
 uninstall: deploy_env
@@ -240,7 +241,6 @@ upgrade:
 	fi; \
 	done
 	
-
 
 clean:
 	-rm -rf ../build
