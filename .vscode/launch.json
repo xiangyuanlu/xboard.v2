@@ -8,15 +8,15 @@
             "name": "(gdb) 启动",
             "type": "cppdbg",
             "request": "launch",
-            "program": "/home/xbrother/xboard.V2/xboard.v2/X86_DEBUG/bin/xboard.v2",
+            "program": "${workspaceFolder}/dist/bin/xboard.v2",
             "args": [
                 "-f",
-                "/home/xbrother/xboard.V2/xboard.v2/X86_DEBUG/config/xboard.json",
+                "${workspaceFolder}/X86_DEBUG/config/xboard.json",
                 "-e",
-                "/home/xbrother/xboard.V2/xboard.v2/X86_DEBUG/config/env.json"
+                "${workspaceFolder}/X86_DEBUG/config/env.json"
             ],
             "stopAtEntry": false,
-            "cwd": "/home/xbrother/xboard.V2/xboard.v2/X86_DEBUG/bin",
+            "cwd": "${fileDirname}",
             "environment": [
                 {
                     "name": "LD_LIBRARY_PATH",
@@ -31,7 +31,8 @@
                     "text": "-enable-pretty-printing",
                     "ignoreFailures": true
                 }
-            ]
+            ],
+            "preLaunchTask": "CMake: build"
         }
     ]
 }
