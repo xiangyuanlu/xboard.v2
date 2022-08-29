@@ -1,0 +1,614 @@
+{
+  "protocol": "asset",
+  "description": "asset",
+  "version": "1.0",
+  "agent": "AssetAgent",
+  "transfer": [
+    "ComTransfer",
+    "TcpTransfer"
+  ],
+  "params": [
+    "addr=addr"
+  ],
+  "private": "",
+  "fields": [
+    {
+      "name": "addr",
+      "desc": "地址位",
+      "length": 1,
+      "value_source": 3,
+      "default": "1",
+      "parse_function": "UBInt8",
+      "padding_mode": 0,
+      "padding_value": "",
+      "convert_function": ""
+    },
+    {
+      "name": "func",
+      "desc": "功能码",
+      "length": 1,
+      "value_source": 4,
+      "default": "3",
+      "parse_function": "HB",
+      "padding_mode": 0,
+      "padding_value": "",
+      "convert_function": ""
+    },
+    {
+      "name": "check",
+      "desc": "校验位",
+      "length": 2,
+      "value_source": 5,
+      "default": "0000",
+      "parse_function": "",
+      "padding_mode": 0,
+      "padding_value": "",
+      "convert_function": ""
+    },
+    {
+      "name": "register",
+      "desc": "起始寄存器",
+      "length": 2,
+      "value_source": 4,
+      "default": "0000",
+      "parse_function": "UBInt16",
+      "padding_mode": 0,
+      "padding_value": "",
+      "convert_function": ""
+    },
+    {
+      "name": "count",
+      "desc": "寄存器个数",
+      "length": 2,
+      "value_source": 4,
+      "default": "0000",
+      "parse_function": "UBInt16",
+      "padding_mode": 0,
+      "padding_value": "",
+      "convert_function": ""
+    },
+    {
+      "name": "len",
+      "desc": "长度",
+      "length": 1,
+      "value_source": 4,
+      "default": "0000",
+      "parse_function": "UBInt8",
+      "padding_mode": 0,
+      "padding_value": "",
+      "convert_function": ""
+    },
+    {
+      "name": "len_s",
+      "desc": "发包中的长度",
+      "length": 1,
+      "value_source": 5,
+      "default": "0",
+      "parse_function": "UBInt8",
+      "padding_mode": 0,
+      "padding_value": "",
+      "convert_function": ""
+    },
+    {
+      "name": "data",
+      "desc": "数据",
+      "length": -1,
+      "value_source": 0,
+      "default": "",
+      "parse_function": "",
+      "padding_mode": 0,
+      "padding_value": "",
+      "convert_function": ""
+    },
+    {
+      "name": "value",
+      "desc": "寄存器值",
+      "length": 0,
+      "value_source": 4,
+      "default": "0000",
+      "parse_function": "",
+      "padding_mode": 0,
+      "padding_value": "",
+      "convert_function": ""
+    },
+    {
+      "name": "u_data_len",
+      "desc": "u data length",
+      "length": 1,
+      "value_source": 4,
+      "default": "09",
+      "parse_function": "UBInt8",
+      "padding_mode": 0,
+      "padding_value": "",
+      "convert_function": ""
+    },
+    {
+      "name": "u_sub_func_code",
+      "desc": "sub_func_code",
+      "length": 1,
+      "value_source": 4,
+      "default": "09",
+      "parse_function": "UBInt8",
+      "padding_mode": 0,
+      "padding_value": "",
+      "convert_function": ""
+    },
+    {
+      "name": "u_tag_position",
+      "desc": "u_tag_position",
+      "length": 1,
+      "value_source": 4,
+      "default": "01",
+      "parse_function": "UBInt8",
+      "padding_mode": 0,
+      "padding_value": "",
+      "convert_function": ""
+    },
+    {
+      "name": "u_data_offset_high",
+      "desc": "u_data_offset_high",
+      "length": 1,
+      "value_source": 4,
+      "default": "12",
+      "parse_function": "UBInt8",
+      "padding_mode": 0,
+      "padding_value": "",
+      "convert_function": ""
+    },
+    {
+      "name": "u_data_offset_low",
+      "desc": "u_data_offset_low",
+      "length": 1,
+      "value_source": 4,
+      "default": "C0",
+      "parse_function": "UBInt8",
+      "padding_mode": 0,
+      "padding_value": "",
+      "convert_function": ""
+    },
+    {
+      "name": "u_total_len_high",
+      "desc": "u_total_len_high",
+      "length": 1,
+      "value_source": 4,
+      "default": "00",
+      "parse_function": "UBInt8",
+      "padding_mode": 0,
+      "padding_value": "",
+      "convert_function": ""
+    },
+    {
+      "name": "u_total_len_low",
+      "desc": "u_total_len_low",
+      "length": 1,
+      "value_source": 4,
+      "default": "01",
+      "parse_function": "UBInt8",
+      "padding_mode": 0,
+      "padding_value": "",
+      "convert_function": ""
+    },
+    {
+      "name": "u_tag_data_len_high",
+      "desc": "u_tag_data_len_high",
+      "length": 1,
+      "value_source": 4,
+      "default": "00",
+      "parse_function": "UBInt8",
+      "padding_mode": 0,
+      "padding_value": "",
+      "convert_function": ""
+    },
+    {
+      "name": "u_tag_data_len_low",
+      "desc": "u_tag_data_len_low",
+      "length": 1,
+      "value_source": 4,
+      "default": "01",
+      "parse_function": "UBInt8",
+      "padding_mode": 0,
+      "padding_value": "",
+      "convert_function": ""
+    }
+  ],
+  "packets": [
+    {
+      "id": 1,
+      "desc": "读发送",
+      "actions": [
+        {
+          "name": "CheckAction",
+          "params": [
+            "mode=calc",
+            "data=field;start=addr;end=count",
+            "field=check",
+            "func=crc"
+          ]
+        }
+      ],
+      "fields": [
+        "addr",
+        "func",
+        "register",
+        "count",
+        "check"
+      ]
+    },
+    {
+      "id": 2,
+      "desc": "读接收",
+      "actions": [
+        {
+          "name": "UpdateFieldAction",
+          "params": [
+            "type=len;field=len;relation_field=data;func_source=decode;func=UBInt8"
+          ]
+        },
+        {
+          "name": "CheckAction",
+          "params": [
+            "mode=check",
+            "data=value;start=0;end=-3",
+            "field=check",
+            "func=crc"
+          ]
+        },
+        {
+          "name": "ValidateAction",
+          "params": ["fields=addr,func"]
+        }
+      ],
+      "fields": [
+        "addr",
+        "func",
+        "len",
+        "data",
+        "check"
+      ]
+    },
+    {
+      "id": 3,
+      "desc": "写发送",
+      "actions": [
+        {
+          "name": "CheckAction",
+          "params": [
+            "mode=calc",
+            "data=field;start=addr;end=value",
+            "field=check",
+            "func=crc"
+          ]
+        }
+      ],
+      "fields": [
+        "addr",
+        "func",
+        "register",
+        "value",
+        "check"
+      ]
+    },
+    {
+      "id": 4,
+      "desc": "状态量写发送",
+      "actions": [
+        {
+          "name": "LenAction",
+          "params": [
+            "field=len_s",
+            "relation_field=value"
+          ]
+        },
+        {
+          "name": "CheckAction",
+          "params": [
+            "mode=calc",
+            "data=field;start=addr;end=value",
+            "field=check",
+            "func=crc"
+          ]
+        }
+      ],
+      "fields": [
+        "addr",
+        "func",
+        "register",
+        "count",
+        "len_s",
+        "value",
+        "check"
+      ]
+    },
+    {
+      "id": 5,
+      "desc": "写接收",
+      "actions": [
+        {
+          "name": "UpdateFieldAction",
+          "params": [""]
+        },
+        {
+          "name": "CheckAction",
+          "params": [
+            "mode=check",
+            "data=value;start=0;end=-3",
+            "field=check",
+            "func=crc"
+          ]
+        },
+        {
+          "name": "ValidateAction",
+          "params": ["fields=addr,func,register,value"]
+        }
+      ],
+      "fields": [
+        "addr",
+        "func",
+        "register",
+        "value",
+        "check"
+      ]
+    },
+    {
+      "id": 6,
+      "desc": "状态量写接收",
+      "actions": [
+        {
+          "name": "UpdateFieldAction",
+          "params": [""]
+        },
+        {
+          "name": "CheckAction",
+          "params": [
+            "mode=check",
+            "data=value;start=0;end=-3",
+            "field=check",
+            "func=crc"
+          ]
+        },
+        {
+          "name": "ValidateAction",
+          "params": ["fields=addr,func,register"]
+        }
+      ],
+      "fields": [
+        "addr",
+        "func",
+        "register",
+        "count",
+        "check"
+      ]
+    },
+    {
+      "id": 7,
+      "desc": "U位标签写发送",
+      "actions": [
+        {
+          "name": "CheckAction",
+          "params": [
+            "mode=calc",
+            "data=field;start=addr;end=value",
+            "field=check",
+            "func=crc"
+          ]
+        }
+      ],
+      "fields": [
+        "addr",
+        "func",
+        "u_data_len",
+        "u_sub_func_code",
+        "u_tag_position",
+        "u_data_offset_high",
+        "u_data_offset_low",
+        "u_total_len_high",
+        "u_total_len_low",
+        "u_tag_data_len_high",
+        "u_tag_data_len_low",
+        "value",
+        "check"
+      ]
+    },
+    {
+      "id": 8,
+      "desc": "U位标签写接收",
+      "actions": [
+        {
+          "name": "UpdateFieldAction",
+          "params": [""]
+        }
+      ],
+      "fields": [
+        "addr",
+        "func",
+        "u_data_len",
+        "u_sub_func_code",
+        "u_tag_position",
+        "u_data_offset_high",
+        "u_data_offset_low",
+        "u_total_len_high",
+        "u_total_len_low",
+        "u_tag_data_len_high",
+        "u_tag_data_len_low"
+      ]
+    },
+    {
+      "id": 9,
+      "desc": "U位标签读发送",
+      "actions": [
+        {
+          "name": "UpdateFieldAction",
+          "params": [""]
+        }
+      ],
+      "fields": [
+        "addr",
+        "func",
+        "u_data_len",
+        "u_sub_func_code",
+        "u_tag_position",
+        "u_data_offset_high",
+        "u_data_offset_low",
+        "check"
+      ]
+    },
+    {
+      "id": 10,
+      "desc": "U位标签读接收",
+      "actions": [
+        {
+          "name": "UpdateFieldAction",
+          "params": [""]
+        }
+      ],
+      "fields": [
+        "addr",
+        "func",
+        "u_data_len",
+        "u_sub_func_code",
+        "u_tag_position",
+        "u_data_offset_high",
+        "u_data_offset_low",
+        "u_total_len_high",
+        "u_total_len_low",
+        "u_tag_data_len_high",
+        "u_tag_data_len_low",
+        "data"
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "01,02,03,04",
+      "flow_control": [
+        {
+          "id": 1,
+          "type": 1,
+          "actions": [
+            {
+              "name": "SendAction",
+              "params": [
+                ""
+              ]
+            }
+          ],
+          "packet_id": 1,
+          "params": ""
+        },
+        {
+          "id": 2,
+          "type": 2,
+          "actions": [
+            {
+              "name": "RecvAction",
+              "params": [
+                ""
+              ]
+            }
+          ],
+          "packet_id": 2,
+          "params": ""
+        }
+      ]
+    },
+    {
+      "id": "05,06",
+      "flow_control": [
+        {
+          "id": 1,
+          "type": 1,
+          "actions": [
+            {
+              "name": "SendAction",
+              "params": [
+                ""
+              ]
+            }
+          ],
+          "packet_id": 3,
+          "params": ""
+        },
+        {
+          "id": 2,
+          "type": 2,
+          "actions": [
+            {
+              "name": "RecvAction",
+              "params": [
+                ""
+              ]
+            }
+          ],
+          "packet_id": 5,
+          "params": ""
+        }
+      ]
+    },
+    {
+      "id": "0F,10",
+      "flow_control": [
+        {
+          "id": 1,
+          "type": 1,
+          "actions": [
+            {
+              "name": "SendAction",
+              "params": [
+                ""
+              ]
+            }
+          ],
+          "packet_id": 4,
+          "params": ""
+        },
+        {
+          "id": 2,
+          "type": 2,
+          "actions": [
+            {
+              "name": "RecvAction",
+              "params": [
+                ""
+              ]
+            }
+          ],
+          "packet_id": 6,
+          "params": ""
+        }
+      ]
+    },
+    {
+      "id": "43",
+      "flow_control": [
+        {
+          "id": 1,
+          "type": 1,
+          "actions": [
+            {
+              "name": "SendAction",
+              "params": [
+                ""
+              ]
+            }
+          ],
+          "packet_id": 7,
+          "params": ""
+        },
+        {
+          "id": 2,
+          "type": 2,
+          "actions": [
+            {
+              "name": "RecvAction",
+              "params": [
+                ""
+              ]
+            }
+          ],
+          "packet_id": 8,
+          "params": ""
+        }
+      ]
+    }
+  ]
+}

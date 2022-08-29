@@ -1,0 +1,424 @@
+[
+  {
+    "group": "",
+    "id": "modbus",
+    "params": [
+      {
+        "default": "modbus",
+        "encrypt": "false",
+        "key": "protocol",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "",
+        "title": "\u534f\u8bae\u7c7b\u578b",
+        "validate": "",
+        "validate_info": "",
+        "value": "modbus:modbus,virtual:\u865a\u62df\u8bbe\u5907",
+        "value_type": "map"
+      },
+      {
+        "default": "1",
+        "encrypt": "false",
+        "key": "addr",
+        "mandatory": "true",
+        "public": "false",
+        "tip": "\u8bbe\u5907\u5730\u5740",
+        "title": "\u8bbe\u5907\u5730\u5740",
+        "validate": "^[0-9]{1,}$",
+        "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
+        "value": "1",
+        "value_type": "edit"
+      }
+    ],
+    "title": "modbus"
+  },
+  {
+    "group": "",
+    "id": "modbusRTU",
+    "params": [
+      {
+        "default": "modbusRTU",
+        "encrypt": "false",
+        "key": "protocol",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "",
+        "title": "\u534f\u8bae\u7c7b\u578b",
+        "validate": "",
+        "validate_info": "",
+        "value": "modbusRTU:modbusRTU,virtual:\u865a\u62df\u8bbe\u5907",
+        "value_type": "map"
+      },
+      {
+        "default": "1",
+        "encrypt": "false",
+        "key": "addr",
+        "mandatory": "true",
+        "public": "false",
+        "tip": "\u8bbe\u5907\u5730\u5740",
+        "title": "\u8bbe\u5907\u5730\u5740",
+        "validate": "^[0-9]{1,}$",
+        "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
+        "value": "1",
+        "value_type": "edit"
+      }
+    ],
+    "title": "modbus RTU"
+  },
+  {
+    "group": "",
+    "id": "modbusTCP",
+    "params": [
+      {
+        "default": "modbusTCP",
+        "encrypt": "false",
+        "key": "protocol",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "",
+        "title": "\u534f\u8bae\u7c7b\u578b",
+        "validate": "",
+        "validate_info": "",
+        "value": "modbusTCP:modbusTCP,virtual:\u865a\u62df\u8bbe\u5907",
+        "value_type": "map"
+      },
+      {
+        "default": "1",
+        "encrypt": "false",
+        "key": "addr",
+        "mandatory": "true",
+        "public": "false",
+        "tip": "\u8bbe\u5907\u5730\u5740",
+        "title": "\u8bbe\u5907\u5730\u5740",
+        "validate": "^[0-9]{1,}$",
+        "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
+        "value": "1",
+        "value_type": "edit"
+      }
+    ],
+    "title": "modbus TCP"
+  },
+  {
+    "group": "",
+    "id": "modbusASCII",
+    "params": [
+      {
+        "default": "modbusTCP",
+        "encrypt": "false",
+        "key": "protocol",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "",
+        "title": "\u534f\u8bae\u7c7b\u578b",
+        "validate": "",
+        "validate_info": "",
+        "value": "modbusASCII:modbusASCII,virtual:\u865a\u62df\u8bbe\u5907",
+        "value_type": "map"
+      },
+      {
+        "default": "1",
+        "encrypt": "false",
+        "key": "addr",
+        "mandatory": "true",
+        "public": "false",
+        "tip": "\u8bbe\u5907\u5730\u5740",
+        "title": "\u8bbe\u5907\u5730\u5740",
+        "validate": "^[0-9]{1,}$",
+        "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
+        "value": "1",
+        "value_type": "edit"
+      }
+    ],
+    "title": "modbus ASCII"
+  },
+  {
+    "group": "",
+    "id": "lecs",
+    "params": [
+      {
+        "default": "lecs",
+        "encrypt": "false",
+        "key": "protocol",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "",
+        "title": "\u534f\u8bae\u7c7b\u578b",
+        "validate": "",
+        "validate_info": "",
+        "value": "lecs:lecs,virtual:\u865a\u62df\u8bbe\u5907",
+        "value_type": "map"
+      },
+      {
+        "default": "1",
+        "encrypt": "false",
+        "key": "addr",
+        "mandatory": "true",
+        "public": "false",
+        "tip": "\u8bbe\u5907\u5730\u5740",
+        "title": "\u8bbe\u5907\u5730\u5740",
+        "validate": "^[0-9]{1,}$",
+        "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
+        "value": "1",
+        "value_type": "edit"
+      }
+    ],
+    "title": "\u7535\u603b\u534f\u8bae"
+  },
+  {
+    "group": "",
+    "id": "lecsExtend",
+    "params": [
+      {
+        "default": "lecsExtend",
+        "encrypt": "false",
+        "key": "protocol",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "",
+        "title": "\u534f\u8bae\u7c7b\u578b",
+        "validate": "",
+        "validate_info": "",
+        "value": "lecsExtend:lecsExtend,virtual:\u865a\u62df\u8bbe\u5907",
+        "value_type": "map"
+      },
+      {
+        "default": "1",
+        "encrypt": "false",
+        "key": "addr",
+        "mandatory": "true",
+        "public": "false",
+        "tip": "\u8bbe\u5907\u5730\u5740",
+        "title": "\u8bbe\u5907\u5730\u5740",
+        "validate": "^[0-9]{1,}$",
+        "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
+        "value": "1",
+        "value_type": "edit"
+      }
+    ],
+    "title": "\u7535\u603b\u534f\u8bae\u6269\u5c55"
+  },
+  {
+    "group": "",
+    "id": "lecshex",
+    "params": [
+      {
+        "default": "lecshex",
+        "encrypt": "false",
+        "key": "protocol",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "",
+        "title": "\u534f\u8bae\u7c7b\u578b",
+        "validate": "",
+        "validate_info": "",
+        "value": "lecshex:lecshex,virtual:\u865a\u62df\u8bbe\u5907",
+        "value_type": "map"
+      },
+      {
+        "default": "1",
+        "encrypt": "false",
+        "key": "addr",
+        "mandatory": "true",
+        "public": "false",
+        "tip": "\u8bbe\u5907\u5730\u5740",
+        "title": "\u8bbe\u5907\u5730\u5740",
+        "validate": "^[0-9]{1,}$",
+        "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
+        "value": "1",
+        "value_type": "edit"
+      }
+    ],
+    "title": "\u7535\u603b\u534f\u8baeHEX"
+  },
+  {
+    "group": "",
+    "id": "haiya",
+    "params": [
+      {
+        "default": "haiya",
+        "encrypt": "false",
+        "key": "protocol",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "",
+        "title": "\u534f\u8bae\u7c7b\u578b",
+        "validate": "",
+        "validate_info": "",
+        "value": "haiya:haiya,virtual:\u865a\u62df\u8bbe\u5907",
+        "value_type": "map"
+      },
+      {
+        "default": "1",
+        "encrypt": "false",
+        "key": "addr",
+        "mandatory": "true",
+        "public": "false",
+        "tip": "\u8bbe\u5907\u5730\u5740",
+        "title": "\u8bbe\u5907\u5730\u5740",
+        "validate": "^[0-9]{1,}$",
+        "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
+        "value": "1",
+        "value_type": "edit"
+      }
+    ],
+    "title": "\u6d77\u4e9a\u4e8c\u671f"
+  },
+  {
+    "group": "",
+    "id": "JKQ011",
+    "params": [
+      {
+        "default": "JKQ011",
+        "encrypt": "false",
+        "key": "protocol",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "",
+        "title": "\u534f\u8bae\u7c7b\u578b",
+        "validate": "",
+        "validate_info": "",
+        "value": "JKQ011:JKQ011,virtual:\u865a\u62df\u8bbe\u5907",
+        "value_type": "map"
+      },
+      {
+        "default": "1",
+        "encrypt": "false",
+        "key": "addr",
+        "mandatory": "true",
+        "public": "false",
+        "tip": "\u8bbe\u5907\u5730\u5740",
+        "title": "\u8bbe\u5907\u5730\u5740",
+        "validate": "^[0-9]{1,}$",
+        "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
+        "value": "1",
+        "value_type": "edit"
+      }
+    ],
+    "title": "\u6df1\u5733\u5965\u7279\u8fc5\u76f4\u6d41\u7535\u6e90"
+  },
+  {
+    "group": "",
+    "id": "S3P",
+    "params": [
+      {
+        "default": "S3P",
+        "encrypt": "false",
+        "key": "protocol",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "",
+        "title": "\u534f\u8bae\u7c7b\u578b",
+        "validate": "",
+        "validate_info": "",
+        "value": "S3P:S3P,virtual:\u865a\u62df\u8bbe\u5907",
+        "value_type": "map"
+      },
+      {
+        "default": "1",
+        "encrypt": "false",
+        "key": "addr",
+        "mandatory": "true",
+        "public": "false",
+        "tip": "\u8bbe\u5907\u5730\u5740",
+        "title": "\u8bbe\u5907\u5730\u5740",
+        "validate": "^[0-9]{1,}$",
+        "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
+        "value": "1",
+        "value_type": "edit"
+      },
+      {
+        "default": "1",
+        "encrypt": "false",
+        "key": "param",
+        "mandatory": "true",
+        "public": "false",
+        "tip": "\u6a21\u5757\u7f16\u53f7",
+        "title": "\u6a21\u5757\u7f16\u53f7",
+        "validate": "^[0-9]{1,}$",
+        "validate_info": "\u6a21\u5757\u7f16\u53f7\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
+        "value": "1",
+        "value_type": "edit"
+      }
+    ],
+    "title": "SM40/SM60"
+  },
+  {
+    "group": "",
+    "id": "JinDa",
+    "params": [
+      {
+        "default": "JinDa",
+        "encrypt": "false",
+        "key": "protocol",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "",
+        "title": "\u534f\u8bae\u7c7b\u578b",
+        "validate": "",
+        "validate_info": "",
+        "value": "JinDa:JinDa,virtual:\u865a\u62df\u8bbe\u5907",
+        "value_type": "map"
+      },
+      {
+        "default": "1",
+        "encrypt": "false",
+        "key": "addr",
+        "mandatory": "true",
+        "public": "false",
+        "tip": "\u8bbe\u5907\u5730\u5740",
+        "title": "\u8bbe\u5907\u5730\u5740",
+        "validate": "^[0-9]{1,}$",
+        "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
+        "value": "1",
+        "value_type": "edit"
+      }
+    ],
+    "title": "\u626c\u5dde\u91d1\u8fbe\u7535\u6e90"
+  },
+  {
+    "group": "",
+    "id": "snmp",
+    "params": [
+      {
+        "default": "snmp",
+        "encrypt": "false",
+        "key": "protocol",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "",
+        "title": "\u534f\u8bae\u7c7b\u578b",
+        "validate": "",
+        "validate_info": "",
+        "value": "snmp:snmp,virtual:\u865a\u62df\u8bbe\u5907",
+        "value_type": "map"
+      },
+      {
+        "default": "1",
+        "encrypt": "false",
+        "key": "version",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "\u7248\u672c\u53f7",
+        "title": "\u7248\u672c\u53f7",
+        "validate": "",
+        "validate_info": "",
+        "value": "0:V1,1:V2C,3:V3",
+        "value_type": "map"
+      },
+      {
+        "default": "public",
+        "encrypt": "false",
+        "key": "community",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "\u56e2\u4f53\u540d",
+        "title": "\u56e2\u4f53\u540d",
+        "validate": "",
+        "validate_info": "",
+        "value": "public",
+        "value_type": "edit"
+      }
+    ],
+    "title": "snmp"
+  }
+]

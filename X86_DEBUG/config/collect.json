@@ -1,0 +1,52 @@
+{
+    "common": {
+        "version": "",
+        "product": ""
+    },
+    "resource": {
+        "mode": "http",
+        "path": "@RUNPATH@/config/resources.json",
+        "ip": "192.168.2.203",
+        "port": 6500,
+        "retry_times": 3,
+        "timeout": 3000,
+        "per_count": 1000,
+        "list_uri": "/api/v3/xboard/device/list",
+        "info_uri": "/api/v3/xboard/device/info"
+    },
+    "agent_manager": {
+        "agents": "@RUNPATH@/config/agents.json",
+        "template_path": "@RUNPATH@/metric",
+        "protocol_path": "@RUNPATH@/protocol",
+        "plugin_path": "../../dist/plugins",
+        "virtual_path": "../../dist/plugins",
+        "failQueue": {
+            "capacity": 100,
+            "sleepInterval": 1000
+        },
+        "coroutine": {
+            "minThreadNumber": 0,
+            "maxThreadNumber": 0
+        }
+    },
+    "datatransit": {
+        "local": {
+            "capacity": 1000
+        },
+        "remote": {
+            "ip": "127.0.0.1",
+            "port": 6101,
+            "maxConnection": 100,
+            "maxIdleConnection": 10,
+            "reserveConnection": 5,
+            "getConnectionTimeout": 100,
+            "checkAliveOnGet": false,
+            "checkAliveOnPut": false
+        }
+    },
+    "publish": {
+        "valueTopic": "value",
+        "eventTopic": "event",
+        "pushInterval": 60
+    }
+}
