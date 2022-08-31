@@ -107,6 +107,8 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
       case InterruptRule::IRTCommandError:  //通信异常(1:发送失败 ,2:返回数据格式不正确 3:无回数据)
         if ((sts == CommandStatus::kStatusSendFail) || (sts == CommandStatus::kStatusNoResponse) || (sts == CommandStatus::kStatusResponseErr)) {
           errNum_++;
+          Error("board:{} -> cmd:{} collect failed,failed count:{} ? maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
+
           if (errNum_ >= CfgNum_) {
             auto prevSts = xSts_;
             xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
@@ -125,6 +127,8 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
       case InterruptRule::IRTCommandFailed:  //命令不回报(1:发送失败 ,2:无回数据)
         if ((sts == CommandStatus::kStatusSendFail) || (sts == CommandStatus::kStatusNoResponse)) {
           errNum_++;
+          Error("board:{} -> cmd:{} collect failed,failed count:{} ? maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
+
           if (errNum_ >= CfgNum_) {
             auto prevSts = xSts_;
             xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
@@ -143,6 +147,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
       case InterruptRule::IRTSpotError: {
         auto board = cmd.board_.lock();
         errNum_ = 0;
+        int precentage = board->spotByIdx_.size() * CfgNum_ / 100;
         for (auto& c : board->read_commands_) {
           Command& command = dynamic_cast<Command&>(*c);
           int sts = command.cmdSts_ & 0xff;
@@ -150,8 +155,9 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
             errNum_ += command.spots_.size();
           }
         }
-        int precentage = board->spotByIdx_.size() * CfgNum_ / 100;
+
         if (errNum_ >= precentage) {
+          Error("board:{}  collect failed,failed spots count:{} > maxCount:{}", resId, errNum_, precentage);
           auto prevSts = xSts_;
           xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
           if (prevSts != xSts_) {

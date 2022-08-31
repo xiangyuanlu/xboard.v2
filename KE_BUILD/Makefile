@@ -188,6 +188,8 @@ install: deploy_env
 	cp -rf  ./config/ctl_$(SERVICE).yaml /etc/xnomd/pod/ctl_$(SERVICE).yaml
 	$(call env_exchange,/etc/monit.d/$(SERVICE).xbrother)
 	
+	
+
 	##模板文件
 	mkdir -p /etc/confd/conf.d
 	mkdir -p /etc/confd/templates
@@ -196,7 +198,8 @@ install: deploy_env
 	##启动相关服务进程
 	@-/usr/bin/monit > /dev/null 2>&1
 	@while [ `monit summary | grep -w $(SERVICE) | wc -l` -eq 0 ]; do /usr/bin/monit > /dev/null 2>&1; /usr/bin/monit reload > /dev/null 2>&1; sleep 0.2; done
-	-/usr/bin/monit restart $(SERVICE)
+	if [ -e /etc/xnomd/shell/xboard.sh ]; then rm -rf /etc/xnomd/shell/xboard.sh;/usr/bin/monit restart xnomd-agent > /dev/null 2>&1; fi
+	-/usr/bin/monit KILL $(SERVICE)
 
 uninstall: deploy_env
 	##停止相关服务进程
@@ -236,8 +239,7 @@ upgrade:
 	$(MAKE) --file etc/upgrade/$$item/Makefile -e BACKUP_MODE=$(BACKUP_MODE); \
 	fi; \
 	done
-	rm /etc/xnomd/shell/xboard.sh
-	monit restart xnomd-agent
+	
 
 clean:
 	-rm -rf ../build
