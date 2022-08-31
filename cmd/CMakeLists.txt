@@ -47,7 +47,7 @@ if(output_var MATCHES "armv5")
     message( "-- this is armv5")
 elseif(output_var MATCHES "x86_64")
     message( "-- this is x86")
-    target_link_options(${TARGET_NAME} PUBLIC "LINKER:-disable-new-dtags,--no-as-needed,--dynamic-linker=/opt/data/glusterfsdata/mount/xboard/libsystem_centos/ld-linux-x86-64.so.2,-rpath=/opt/data/glusterfsdata/mount/xboard/libsystem_centos")
+    # target_link_options(${TARGET_NAME} PUBLIC "LINKER:-disable-new-dtags,--no-as-needed,--dynamic-linker=/opt/data/glusterfsdata/mount/xboard/libsystem_centos/ld-linux-x86-64.so.2,-rpath=/opt/data/glusterfsdata/mount/xboard/libsystem_centos")
     ##--no-as-needed不忽略没有用到的链接库，用高版本的GCC默认是as-needed的
 elseif(output_var MATCHES "armv7")
     message( "-- this is armv7")
