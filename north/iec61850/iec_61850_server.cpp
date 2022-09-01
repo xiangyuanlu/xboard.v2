@@ -22,7 +22,7 @@ void msleep(int ms) {
 IecServer::IecServer(){
   m_run = false;
   xlsx_path="/home/xbrother/data/datamap-simple-ycyxykyt.xlsx";
-  cfg_path="/home/xbrother/data/simple-ycyxykyt.cfg";
+  cfg_path="/home/xbrother/data/xbrother.cfg";
   log_path="/home/xbrother/data/log/";
   tcpPort=102;
   m_pubCount = 0;
@@ -59,7 +59,7 @@ bool IecServer::Init() {
 			  //std::cout<<"设置回调函数"<<std::endl;
 		  }
 		  else {
-				printf("%s找不到数据\n",par.first);
+				std::cout<<"找不到数据   "<<par.first<<std::endl;
 		  }
 	  }
 	}
@@ -75,7 +75,7 @@ bool IecServer::Init() {
 			  std::cout<<"设置遥调回调函数"<<std::endl;
 		  }
 		  else {
-				printf("%s找不到数据\n",par.first);
+				std::cout<<"找不到数据   "<<par.first<<std::endl;
 		  }
 	  }
 	}
@@ -361,39 +361,36 @@ std::string IecServer::MakeString(std::string str) {
 	if (parameter != NULL) {
 		std::string val_str="";
 		if(MmsValue_getType(value)==MMS_BOOLEAN){
-			if(MmsValue_getBoolean(value)==false){
-				val_str+="0";
+			if(MmsValue_getBoolean(value)==true){
+			val_str="1";
+			std::cout<<val_str<<std::endl;
 			}
 			else{
-				val_str+="1";
-			}
-			DataAttribute* dataAttribute = (DataAttribute*)ModelNode_getChild((ModelNode*)parameter, "stVal");
-			ModelNode* modelNode=ModelNode_getChild(ModelNode_getChild((ModelNode*)parameter, "Oper"),"ctlVal");
-
-			std::cout<<ModelNode_getObjectReference(ModelNode_getChild((ModelNode*)parameter, "stVal"),NULL)<<std::endl;
-			auto rid=IecServer::GetInstance().ref_resource_map[2].find(ModelNode_getObjectReference(modelNode,NULL));
-			if(rid!=IecServer::GetInstance().ref_resource_map[2].end()){
-				int res=IecCenter::GetInstance().Control(rid->second,val_str);
-				IedServer_updateAttributeValue(IecServer::GetInstance().iserver,dataAttribute,value);
-				std::cout<<"控制命令参数"<<rid->second<<val_str<<std::endl;
-				std::cout<<"控制结果代码"<<res<<std::endl;
+				val_str="0";
 			}
 		}
-		else if (MmsValue_getType(value)==MMS_FLOAT)
-		{
-			val_str+=std::to_string(MmsValue_toFloat(value));
-			DataAttribute* dataAttribute = (DataAttribute*)ModelNode_getChild(ModelNode_getChild((ModelNode*)parameter, "setMag"),"f");
-			ModelNode* modelNode=ModelNode_getChild(ModelNode_getChild((ModelNode*)parameter, "setMag"),"f");
-			auto rid=IecServer::GetInstance().ref_resource_map[3].find(ModelNode_getObjectReference(modelNode,NULL));
-			if(rid!=IecServer::GetInstance().ref_resource_map[3].end()){
-				int res=IecCenter::GetInstance().Control(rid->first,val_str);
-				IedServer_updateAttributeValue(IecServer::GetInstance().iserver,dataAttribute,value);
-				std::cout<<"控制结果代码"<<res<<std::endl;
-			}
+		else if(MmsValue_getType(value)==MMS_INTEGER){
+			val_str=std::to_string(MmsValue_toInt32(value));
+			std::cout<<val_str<<std::endl;
+		}
+		DataAttribute* dataAttribute = (DataAttribute*)ModelNode_getChild((ModelNode*)parameter, "stVal");
+		//DataAttribute* dataAttribute1=(DataAttribute*)ModelNode_getChild((ModelNode*)parameter, "t");
+		ModelNode* modelNode=ModelNode_getChild(ModelNode_getChild((ModelNode*)parameter, "Oper"),"ctlVal");
+
+		std::cout<<ModelNode_getObjectReference(ModelNode_getChild((ModelNode*)parameter, "stVal"),NULL)<<std::endl;
+		auto rid=IecServer::GetInstance().ref_resource_map[2].find(ModelNode_getObjectReference(modelNode,NULL));
+		if(rid!=IecServer::GetInstance().ref_resource_map[2].end()){
+			IedServer_updateAttributeValue(IecServer::GetInstance().iserver,dataAttribute,value);
+			//IedServer_updateUTCTimeAttributeValue(IecServer::GetInstance().iserver,dataAttribute1,timestamp);
+			int res=IecCenter::GetInstance().Control(rid->second,val_str);
+			std::cout<<"控制命令参数"<<rid->second<<val_str<<std::endl;
+			std::cout<<"控制结果代码"<<res<<std::endl;
+			return CONTROL_RESULT_OK;
 		}
 	}
-	else
+	else{
 		return CONTROL_RESULT_FAILED;
+	}
 
 	return CONTROL_RESULT_OK;
 }
