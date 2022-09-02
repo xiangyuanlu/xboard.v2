@@ -7,8 +7,9 @@ namespace xbrother {
 namespace xboard {
 IecCenter::IecCenter() { 
   std::cout<<"构造北向代理"<<std::endl;
-  //m_server = &IecServer::GetInstance(); 
-  m_serverMgr = std::make_shared<IecServerMgr>(); 
+  //m_server = &IecServer::GetInstance();
+  IecServer::GetInstance().Init();
+  //m_serverMgr = std::make_shared<IecServerMgr>(); 
   }
 IecCenter::~IecCenter() { FreeNorth(); }
 
@@ -135,8 +136,8 @@ int IecCenter::Control(const std::string& spot_id, const std::string& value) {
 void IecCenter::PushValue(std::shared_ptr<SpotValue> header,
                           std::shared_ptr<std::vector<SpotValue>> body) {
   auto s_list=std::list<SpotValue>();
-  for(int i=0;i< body->size();i++){
-    //std::cout<<"spotvalue:"<<body->at(i).resource_id<<"  "<<body->at(i).value<<std::endl;
+  for(uint i=0;i< body->size();i++){
+    std::cout<<"spotvalue:"<<body->at(i).resource_id<<"  "<<body->at(i).value<<std::endl;
 		s_list.emplace_back(body->at(i));
 	}
   IecServer::GetInstance().PushValue(s_list);

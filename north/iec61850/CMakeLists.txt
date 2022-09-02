@@ -4,7 +4,6 @@ add_library(${TARGET_NAME} MODULE)
 include(openxlsx)
 target_sources(${TARGET_NAME} PRIVATE 
                              ./iec_61850_server.cpp 
-                             ./iec_61850_server_mgr.cpp 
                              ./iec_61850_center.cpp
                              ./interface.cpp
                              ../util/north_util.cpp

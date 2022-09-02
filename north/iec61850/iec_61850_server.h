@@ -19,12 +19,21 @@
 #include "libiec61850/mms_value.h"
 #include "north_define.h"
 #include "internal/pkg/util/valuetrans.h"
+#include "internal/pkg/config/envconf.h"
 #include "signal.h"
 #include "pkg/util/log/log.h"
 #include "iec_61850_center.h"
 
 namespace xbrother {
 namespace xboard {
+  struct Iecconfig {
+		std::string xlsx_path;
+		std::string cfg_path;
+		std::string log_path;
+		std::string TCPport;
+
+		XPACK(O(xlsx_path,cfg_path,log_path,TCPport));
+	};
 
 class IecServer {
   private:
@@ -65,24 +74,27 @@ class IecServer {
   std::string GetConnectStatus();
 
   private:
+  //加载路径配置文件
+  bool Loadconfig(const std::string config_file);
   //信号处理
-  void sigint_handler(int signalld);
+  //static void sigint_handler(int signalld);
   //解析映射表格文件
-  bool ParseXlsx(const std::string);
+  bool ParseXlsx(const std::string filepath);
   //字符串替换
-  std::string MakeString(const std::string);
+  std::string MakeString(const std::string str);
   //遥控回调函数
   static ControlHandlerResult controlHandlerForBinaryOutput(ControlAction action, void* parameter, MmsValue* value, bool test);
   //遥调回调函数
   static MmsDataAccessError writeAccessHandler(DataAttribute* dataAttribute,MmsValue* value,ClientConnection connection,void* parameter);
-  //static ControlHandlerResult YTcontrolHandlerForBinaryOutput(ControlAction action, void* parameter, MmsValue* value, bool test);
   //文件服务连接
   static void connectionHandler(IedServer self, ClientConnection connection, bool connected, void* parameter);
   //文件处理
   static MmsError fileAccessHandler(void* parameter, MmsServerConnection connection, MmsFileServiceType service, const char* localFilename, const char* otherFilename);
 
  private:
+  std::shared_ptr<Iecconfig> cfg;
   std::string m_url;
+  //列表存放推送上来的测点数据
   std::list<SpotValue> spotlist;
   //映射表地址
   std::string xlsx_path;
@@ -93,13 +105,11 @@ class IecServer {
   //映射表
   std::vector<std::unordered_map<std::string,std::string>> ref_resource_map;
   std::vector<std::unordered_map<std::string,std::string>> resource_ref_map;
-  int m_pubCount;
+  //int m_pubCount;
 
  private:
   //配置
   std::shared_ptr<TNorthOption> m_option;
-  // Ied配置
-
   // ied服务器
   IedServer iserver;
   //ied模型
@@ -117,8 +127,3 @@ class IecServer {
 }  // namespace xboard
 
 }  // namespace xbrother
-
-//文件服务连接
-//static void connectionHandler(IedServer self, ClientConnection connection, bool connected, void* parameter);
-//文件处理
-//static MmsError fileAccessHandler(void* parameter, MmsServerConnection connection, MmsFileServiceType service, const char* localFilename, const char* otherFilename);
