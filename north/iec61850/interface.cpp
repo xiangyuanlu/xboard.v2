@@ -2,7 +2,6 @@
 
 #include "iec_61850_center.h"
 #include "internal/pkg/platform/platform.h"
-#include "internal/pkg/proto/north/north.pb.h"
 
 using internal::pkg::proto::north::XnorthOption;
 using xbrother::xboard::IecCenter;

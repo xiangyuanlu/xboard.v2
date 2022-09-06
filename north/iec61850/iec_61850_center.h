@@ -6,8 +6,8 @@
 
 #include "iec_61850_server.h"
 #include "internal/pkg/platform/platform.h"
-#include "internal/pkg/proto/common/common.pb.h"
-#include "internal/pkg/proto/north/north.pb.h"
+//#include "internal/pkg/proto/common/common.pb.h"
+//#include "internal/pkg/proto/north/north.pb.h"
 #include "internal/pkg/queue/queue.h"
 #include "internal/pkg/util/valuetrans.h"
 #include "north_define.h"
@@ -26,7 +26,7 @@ class IecServerMgr;
 //负责调度
 class IecCenter {
  private:
-  static IecCenter* m_instance;
+
   IecCenter(/* args */);
 
  public:
@@ -42,8 +42,6 @@ class IecCenter {
  private:
   //框架回调指针
   INorthPlatform* m_pl;
-  //控制器
-  //std::shared_ptr<IecServerMgr> m_serverMgr;
   //控制锁
   std::mutex m_mutex;
   //测点值线程控制

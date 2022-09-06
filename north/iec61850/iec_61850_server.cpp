@@ -30,8 +30,7 @@ IecServer::IecServer(){
   //m_pubCount = 0;
   ref_resource_map = std::vector<std::unordered_map<std::string,std::string>>();
   resource_ref_map = std::vector<std::unordered_map<std::string,std::string>>();
-  Info("server设置成功");
-  printf("server设置成功\n");
+  Info("loading server config file success");
 }
 
 IecServer::~IecServer() { Stop(); }
@@ -87,42 +86,26 @@ bool IecServer::Init() {
   return true;
 }
 
-bool IecServer::Connect(){
-	return true;
-}
-bool IecServer::DisConnect(){
-	return true;
-}
-
 void IecServer::Start() {
-  //IedServer_start(iserver,tcpPort);
   if (!m_run) {
     std::lock_guard<std::mutex> lock(m_mutex);
     m_run = true;
     //运行
-	//signal(SIGINT,sigint_handler);
 	IedServer_start(iserver,tcpPort);
 	if(!IedServer_isRunning(iserver)){
 		Error("Starting server failed!");
 		return;
 	}
-	Info("服务器启动");
-	printf("服务器启动\n");
-	//signal(SIGINT,sigint_handler);
+	Info("start server success");
     m_threadRun = thread(&IecServer::Run, this);
     m_threadRun.detach();
   }
 }
 
 void IecServer::Stop() {
-  //   Info("{}, ip: {}", __FUNCTION__, m_option->sIp);
   std::lock_guard<std::mutex> lock(m_mutex);
   if (!m_run) {
     m_run = false;
-	// if(m_threadRun.joinable()){
-	// 	m_threadRun.join();
-	// }
-	
 	IedServer_stop(iserver);
 	IedServer_destroy(iserver);
 	IedModel_destroy(imodel);
@@ -130,14 +113,12 @@ void IecServer::Stop() {
 }
 
 void IecServer::Run() {
-  // Info("{}, ip: {}", __FUNCTION__, m_option->sIp)
   Info("start thread {}",m_run);
   while (m_run) {
-    while (spotlist.size() > 0) {
+	msleep(100);
+    if(spotlist.size() > 0) {
 		ProccessSpotValue();
-		msleep(1000);
     }
-    msleep(100);
   }
 }
 
@@ -159,9 +140,8 @@ void IecServer::ProccessSpotValue() {
 	}
     lock_guard<std::mutex> lock(m_mutex);
 	for(SpotValue data:spotlist){
-		std::string m_resource_id=data.resource_id.erase(0,4);
+		std::string m_resource_id=data.resource_id;
 		std::string m_value=data.value;
-		//std::cout<<"收到数据:"<<m_resource_id<<"  "<<m_value<<std::endl;
 		//遥测map中查找
 		std::string m_reference;
 		auto ref=resource_ref_map[0].find(m_resource_id);
@@ -179,11 +159,9 @@ void IecServer::ProccessSpotValue() {
 				ModelNode* modelNode =IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str());
 				DataAttribute* dataAttribute_t=(DataAttribute*)ModelNode_getChild(ModelNode_getParent(ModelNode_getParent(modelNode)),"t");
 				IedServer_lockDataModel(iserver);
-				MmsValue_setUtcTimeMs(dataAttribute_t->mmsValue,data.timestamp);
+				IedServer_updateUTCTimeAttributeValue(iserver,dataAttribute_t,Hal_getTimeInMs());
 				IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, float_value);
 				IedServer_unlockDataModel(iserver);
-				//Info("{} updata{}:",m_reference,val_f);
-				//std::cout<<"成功更新:"<<m_resource_id<<"  "<<val_f<<std::endl;
 			}
 		}
 		else{
@@ -207,31 +185,19 @@ void IecServer::ProccessSpotValue() {
 					ModelNode* modelNode=IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str());
 					DataAttribute* dataAttribute_t=(DataAttribute*)ModelNode_getChild(ModelNode_getParent(modelNode),"t");
 					IedServer_lockDataModel(iserver);
-					MmsValue_setUtcTimeMs(dataAttribute_t->mmsValue,data.timestamp);
+					IedServer_updateUTCTimeAttributeValue(iserver,dataAttribute_t,Hal_getTimeInMs());
 					IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, bool_value);
 					IedServer_unlockDataModel(iserver);
-					//Info("{} updata{}:",m_reference,val_bool);
-					//std::cout<<"成功更新:"<<m_resource_id<<"  "<<val_bool<<std::endl;
 				}
 			}
 		}
 	}
+	spotlist.clear();
 }
 
 std::string IecServer::GetConnectStatus() {
-  //   if (m_run) {
-  //     if ((natsConnection_Status(m_natsConnect) ==
-  //     NATS_CONN_STATUS_CONNECTED) ||
-  //     natsConnection_IsDraining(m_natsConnect)) {
-  //       return "SERVING";
-  //     }
-  //   }
   return "NOT_SERVING";
 }
-// void IecServer::sigint_handler(int signalld){
-// 	IecServer::GetInstance().m_run=false;
-// }
-
 bool IecServer::Loadconfig(const std::string config_file){
 	cfg = std::make_shared<Iecconfig>();
 	xpack::json::decode_file(config_file,*cfg);
@@ -344,7 +310,6 @@ std::string IecServer::MakeString(std::string str) {
 
 
  ControlHandlerResult IecServer::controlHandlerForBinaryOutput(ControlAction action, void* parameter, MmsValue* value, bool test){
-	//std::uint64_t timestamp = Hal_getTimeInMs();
 
 	Info("control handler called");
 	Info("  ctlNum: {}", ControlAction_getCtlNum(action));
@@ -374,14 +339,12 @@ std::string IecServer::MakeString(std::string str) {
 			std::cout<<val_str<<std::endl;
 		}
 		DataAttribute* dataAttribute = (DataAttribute*)ModelNode_getChild((ModelNode*)parameter, "stVal");
-		//DataAttribute* dataAttribute1=(DataAttribute*)ModelNode_getChild((ModelNode*)parameter, "t");
+		//DataAttribute* dataAttribute1=(DataAttribute*)ModelNode_getChild((ModelNode*)parameter, "T");
 		ModelNode* modelNode=ModelNode_getChild(ModelNode_getChild((ModelNode*)parameter, "Oper"),"ctlVal");
-
-		std::cout<<ModelNode_getObjectReference(ModelNode_getChild((ModelNode*)parameter, "stVal"),NULL)<<std::endl;
 		auto rid=IecServer::GetInstance().ref_resource_map[2].find(ModelNode_getObjectReference(modelNode,NULL));
 		if(rid!=IecServer::GetInstance().ref_resource_map[2].end()){
 			IedServer_updateAttributeValue(IecServer::GetInstance().iserver,dataAttribute,value);
-			//IedServer_updateUTCTimeAttributeValue(IecServer::GetInstance().iserver,dataAttribute1,timestamp);
+			//IedServer_updateUTCTimeAttributeValue(IecServer::GetInstance().iserver,dataAttribute1,Hal_getTimeInMs());
 			int res=IecCenter::GetInstance().Control(rid->second,val_str);
 			Info("Control {}  {}result {}",rid->second,val_str,res);
 			return CONTROL_RESULT_OK;
@@ -406,8 +369,6 @@ MmsDataAccessError IecServer::writeAccessHandler(DataAttribute* dataAttribute,Mm
 		if(rid!=IecServer::GetInstance().ref_resource_map[3].end()){
 			int res=IecCenter::GetInstance().Control(rid->second,val_str);
 			//IedServer_updateAttributeValue(IecServer::GetInstance().iserver,dataAttribute,value);
-			// std::cout<<"控制命令参数"<<rid->second<<val_str<<std::endl;
-			// std::cout<<"控制结果代码"<<res<<std::endl;
 			Info("Control {}  {}result {}",rid->second,val_str,res);
 			return DATA_ACCESS_ERROR_SUCCESS;
 		}

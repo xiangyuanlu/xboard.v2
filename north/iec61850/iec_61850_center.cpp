@@ -6,10 +6,7 @@
 namespace xbrother {
 namespace xboard {
 IecCenter::IecCenter() { 
-  std::cout<<"构造北向代理"<<std::endl;
-  //m_server = &IecServer::GetInstance();
   IecServer::GetInstance().Init();
-  //m_serverMgr = std::make_shared<IecServerMgr>(); 
   }
 IecCenter::~IecCenter() { FreeNorth(); }
 
@@ -124,6 +121,7 @@ void IecCenter::RecvSpotValue() {
       if (!hasValue) {
         std::this_thread::sleep_for(std::chrono::milliseconds(1000));
       }
+      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }
     //退订
     m_pl->UnSubscribeValue(m_valueQueue);
@@ -137,7 +135,6 @@ void IecCenter::PushValue(std::shared_ptr<SpotValue> header,
                           std::shared_ptr<std::vector<SpotValue>> body) {
   auto s_list=std::list<SpotValue>();
   for(uint i=0;i< body->size();i++){
-    std::cout<<"spotvalue:"<<body->at(i).resource_id<<"  "<<body->at(i).value<<std::endl;
 		s_list.emplace_back(body->at(i));
 	}
   IecServer::GetInstance().PushValue(s_list);
@@ -164,48 +161,14 @@ std::shared_ptr<TNorthOption> IecCenter::TransterOption(
 }
 
 int IecCenter::AddOption(const XnorthOption& option) {
-  //Info("{} option:{}", __FUNCTION__, option.DebugString());
-  // auto mqttOpt = TransterOption(option);
-  // auto server = m_serverMgr->GetServer(mqttOpt);
-  // if (server == nullptr) {
-  //   if (m_serverMgr->AddServer(mqttOpt)) {
-  //     Info("AddServer success, client id:{}", mqttOpt->sId);
-  //     return 0;
-  //   }
-  // } else {
-  //   Error("AddServer error, this client is not exist, clientOption:{}", mqttOpt->ToString());
-  // }
   return 1;
 }
 
 int IecCenter::UpdateOption(const XnorthOption& option) {
-  // //Info("{} option:{}", __FUNCTION__, option.DebugString());
-  // auto mqttOpt = TransterOption(option);
-  // if (mqttOpt == nullptr) return 1;
-  // auto server = m_serverMgr->GetServer(mqttOpt);
-  // if (server == nullptr) {
-  //   return AddOption(option);
-  // } else {
-  //   Error("UpdateOption error, this client is not exist, clientOption:{}",
-  //         mqttOpt->ToString());
-  // }
   return 1;
 }
 
 int IecCenter::DeleteOption(const XnorthOption& option) {
-  // Info("{} option:{}", __FUNCTION__, option.DebugString());
-  // auto mqttOpt = TransterOption(option);
-  // if (mqttOpt == nullptr) return 1;
-  // auto server = m_serverMgr->GetServer(mqttOpt);
-  // if (server != nullptr) {
-  //   if (m_serverMgr->DeServer(mqttOpt)) {
-  //     Info("DeleteOption success, client id:{}", mqttOpt->sId);
-  //     return 0;
-  //   }
-  // } else {
-  //   Error("DeleteOption error, this client is not exist, clientOption:{}",
-  //         mqttOpt->ToString());
-  // }
   return 1;
 }
 
