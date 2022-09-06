@@ -97,7 +97,8 @@ int MqttCenter::UpdateOption(const XnorthOption& option) {
     return AddOption(option);
   } else {
     auto northOption = client->GetOption();
-    if (northOption->sIp != mqttOpt->sIp || northOption->port != mqttOpt->port || northOption->sGuid != mqttOpt->sGuid) {
+    if (northOption->sIp != mqttOpt->sIp || northOption->port != mqttOpt->port || northOption->sGuid != mqttOpt->sGuid ||
+        northOption->isStandard != mqttOpt->isStandard) {
       DeleteOption(option);
       return AddOption(option);
     }
