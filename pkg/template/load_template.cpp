@@ -31,16 +31,17 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt,
   string filePath = "";
   std::string board_type = absl::StrReplaceAll(brdTypeTxt, {{".", "_"}});
   if (templateDir_ == "") {
-    // templateDir_ = "/xbrother/app/xtemplate/drivers/";
-    templateDir_ = "/home/xbrother/projects/xboard.v2/X86_DEBUG/drivers/";
+    templateDir_ = "/xbrother/app/xtemplate/drivers/";
     filePath = templateDir_ + board_type + ".xlsx";
-
     if (access(filePath.c_str(), F_OK) != 0) {
       templateDir_ = "/opt/data/glusterfsdata/mount/xtemplate.v2/drivers/";
       filePath = templateDir_ + board_type + ".xlsx";
       if (access(filePath.c_str(), F_OK) != 0) {
-        templateDir_ = "";
-        return -1;
+        templateDir_ = "/home/xbrother/projects/xboard.v2/X86_DEBUG/drivers/";
+        filePath = templateDir_ + board_type + ".xlsx";
+        if (access(filePath.c_str(), F_OK) != 0) {
+          return -1;
+        }
       }
     }
   } else {
