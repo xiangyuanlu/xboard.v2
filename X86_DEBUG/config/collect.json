@@ -18,8 +18,8 @@
         "agents": "@RUNPATH@/config/agents.json",
         "template_path": "@RUNPATH@/metric",
         "protocol_path": "@RUNPATH@/protocol",
-        "plugin_path": "../../dist/plugins",
-        "virtual_path": "../../dist/plugins",
+        "plugin_path": "@source_path@/plugins",
+        "virtual_path": "@source_path@/plugins",
         "failQueue": {
             "capacity": 100,
             "sleepInterval": 1000

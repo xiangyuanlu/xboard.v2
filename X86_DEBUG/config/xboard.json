@@ -11,6 +11,6 @@
     },
     "app_manager": {
         "apps": "@RUNPATH@/config/apps.json",
-        "plugin_path": "../../dist/libs/"
+        "plugin_path": "@source_path@/libs/"
     }
 }
