@@ -145,6 +145,8 @@ void IecServer::ProccessSpotValue() {
 		//遥测map中查找
 		std::string m_reference;
 		auto ref=resource_ref_map[0].find(m_resource_id);
+		auto ref_1=resource_ref_map[1].find(m_resource_id);
+		auto ref_2=resource_ref_map[2].find(m_resource_id);
 		if(ref!=resource_ref_map[0].end()){
 			float val_f;
 			if(m_value=="-"){
@@ -162,33 +164,61 @@ void IecServer::ProccessSpotValue() {
 				IedServer_updateUTCTimeAttributeValue(iserver,dataAttribute_t,Hal_getTimeInMs());
 				IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, float_value);
 				IedServer_unlockDataModel(iserver);
+			}else{
+				Info("模型中没有{}",m_reference);
 			}
 		}
-		else{
+		else if(ref_1!=resource_ref_map[1].end()){
 			//遥信map中查找
 			m_reference.clear();
-			auto ref_1=resource_ref_map[1].find(m_resource_id);
-			if(ref_1!=resource_ref_map[1].end()){
-				bool val_bool;
-				if(m_value=="-"){
-				val_bool=false;
+			bool val_bool;
+			if(m_value=="-"){
+			val_bool=false;
+			}
+			else{
+				if(std::stoi(m_value)>0){
+					val_bool=true;
 				}
-				else{
-					if(std::stoi(m_value)>0){
-						val_bool=true;
-					}
-					else	val_bool=false;
+				else	val_bool=false;
+			}
+			m_reference=ref_1->second;
+			MmsValue *bool_value=MmsValue_newBoolean(val_bool);
+			if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str()) != NULL){
+				ModelNode* modelNode=IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str());
+				DataAttribute* dataAttribute_t=(DataAttribute*)ModelNode_getChild(ModelNode_getParent(modelNode),"t");
+				IedServer_lockDataModel(iserver);
+				IedServer_updateUTCTimeAttributeValue(iserver,dataAttribute_t,Hal_getTimeInMs());
+				IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, bool_value);
+				IedServer_unlockDataModel(iserver);
+			}else{
+				Info("模型中没有{}",m_reference);
+			}
+		}
+		else if(ref_2!=resource_ref_map[2].end()){
+			//遥控map中查找
+			m_reference.clear();
+			bool val_bool;
+			if(m_value=="-"){
+			val_bool=false;
+			}
+			else{
+				if(std::stoi(m_value)>0){
+					val_bool=true;
 				}
-				m_reference=ref_1->second;
-				MmsValue *bool_value=MmsValue_newBoolean(val_bool);
-				if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str()) != NULL){
-					ModelNode* modelNode=IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str());
-					DataAttribute* dataAttribute_t=(DataAttribute*)ModelNode_getChild(ModelNode_getParent(modelNode),"t");
-					IedServer_lockDataModel(iserver);
-					IedServer_updateUTCTimeAttributeValue(iserver,dataAttribute_t,Hal_getTimeInMs());
-					IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, bool_value);
-					IedServer_unlockDataModel(iserver);
-				}
+				else	val_bool=false;
+			}
+			m_reference=ref_2->second;
+			MmsValue *bool_value=MmsValue_newBoolean(val_bool);
+			if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str()) != NULL){
+				ModelNode* modelNode=IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str());
+				DataAttribute* dataAttribute_stval=(DataAttribute*)ModelNode_getChild(ModelNode_getParent(ModelNode_getParent(modelNode)),"stVal");
+				//DataAttribute* dataAttribute_t=(DataAttribute*)ModelNode_getChild(ModelNode_getParent(modelNode),"t");
+				IedServer_lockDataModel(iserver);
+				//IedServer_updateUTCTimeAttributeValue(iserver,dataAttribute_t,Hal_getTimeInMs());
+				IedServer_updateAttributeValue(iserver, dataAttribute_stval, bool_value);
+				IedServer_unlockDataModel(iserver);
+			}else{
+				Info("模型中没有{}",m_reference);
 			}
 		}
 	}
@@ -343,7 +373,7 @@ std::string IecServer::MakeString(std::string str) {
 		ModelNode* modelNode=ModelNode_getChild(ModelNode_getChild((ModelNode*)parameter, "Oper"),"ctlVal");
 		auto rid=IecServer::GetInstance().ref_resource_map[2].find(ModelNode_getObjectReference(modelNode,NULL));
 		if(rid!=IecServer::GetInstance().ref_resource_map[2].end()){
-			IedServer_updateAttributeValue(IecServer::GetInstance().iserver,dataAttribute,value);
+			//IedServer_updateAttributeValue(IecServer::GetInstance().iserver,dataAttribute,value);
 			//IedServer_updateUTCTimeAttributeValue(IecServer::GetInstance().iserver,dataAttribute1,Hal_getTimeInMs());
 			int res=IecCenter::GetInstance().Control(rid->second,val_str);
 			Info("Control {}  {}result {}",rid->second,val_str,res);
