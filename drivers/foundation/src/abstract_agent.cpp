@@ -34,15 +34,16 @@ int AbstractAgent::AddBoard(shared_ptr<Board> board) {
 }
 
 int AbstractAgent::DelBoard(string resource_id) {
+  auto brd = boards_by_id_.find(resource_id);
+
+  if (brd == boards_by_id_.end()) return 0;
+  //及时释放
   {
     std::lock_guard<std::mutex> lock(mtx_boards_);
-
-    if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
-      brd->second->Deleted = true;
-      brd->second->agent_.reset();
-      boards_.remove(brd->second);
-      boards_by_id_.erase(brd);
-    }
+    brd->second->Deleted = true;
+    brd->second->agent_.reset();
+    boards_.remove(brd->second);
+    boards_by_id_.erase(brd);
   }
 
   Reset();
@@ -72,9 +73,7 @@ std::shared_ptr<ICommand> AbstractAgent::GetControlCommand() {
   return cmdWr;
 }
 
-void AbstractAgent::SetCommandExecutor( std::shared_ptr<CommandExecutor> cmdExe) {
-    executor_ = cmdExe;
-}
+void AbstractAgent::SetCommandExecutor(std::shared_ptr<CommandExecutor> cmdExe) { executor_ = cmdExe; }
 // TODO: 这个地方需要优化
 int AbstractAgent::UpdateBoard(shared_ptr<Board> board) {
   {
