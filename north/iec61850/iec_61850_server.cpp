@@ -147,6 +147,7 @@ void IecServer::ProccessSpotValue() {
 		auto ref=resource_ref_map[0].find(m_resource_id);
 		auto ref_1=resource_ref_map[1].find(m_resource_id);
 		auto ref_2=resource_ref_map[2].find(m_resource_id);
+		auto ref_3=resource_ref_map[3].find(m_resource_id);
 		if(ref!=resource_ref_map[0].end()){
 			float val_f;
 			if(m_value=="-"){
@@ -194,7 +195,7 @@ void IecServer::ProccessSpotValue() {
 				Info("模型中没有{}",m_reference);
 			}
 		}
-		else if(ref_2!=resource_ref_map[2].end()){
+		if(ref_2!=resource_ref_map[2].end()){
 			//遥控map中查找
 			m_reference.clear();
 			bool val_bool;
@@ -214,8 +215,37 @@ void IecServer::ProccessSpotValue() {
 				DataAttribute* dataAttribute_stval=(DataAttribute*)ModelNode_getChild(ModelNode_getParent(ModelNode_getParent(modelNode)),"stVal");
 				//DataAttribute* dataAttribute_t=(DataAttribute*)ModelNode_getChild(ModelNode_getParent(modelNode),"t");
 				IedServer_lockDataModel(iserver);
-				//IedServer_updateUTCTimeAttributeValue(iserver,dataAttribute_t,Hal_getTimeInMs());
 				IedServer_updateAttributeValue(iserver, dataAttribute_stval, bool_value);
+				IedServer_unlockDataModel(iserver);
+			}else{
+				Info("模型中没有{}",m_reference);
+			}
+		}
+		else if(ref_3!=resource_ref_map[3].end()){
+			//遥调map中查找
+			m_reference.clear();
+			float val_f;
+			int64_t val_i;
+			if(m_value=="-"){
+				val_f=0.0;
+				val_i=0;
+			}
+			else{
+				val_f=std::stof(m_value);
+				val_i=std::stoi(m_value);
+			}
+			m_reference=ref_3->second;
+			MmsValue *mms_value;
+			if(m_reference.back()=='i'){
+				mms_value=MmsValue_newIntegerFromInt64(val_i);
+			}
+			else{
+				mms_value=MmsValue_newFloat(val_f);
+			}
+			if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str()) != NULL){
+				ModelNode* modelNode=IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str());
+				IedServer_lockDataModel(iserver);
+				IedServer_updateAttributeValue(iserver, (DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str()), mms_value);
 				IedServer_unlockDataModel(iserver);
 			}else{
 				Info("模型中没有{}",m_reference);
@@ -369,14 +399,18 @@ std::string IecServer::MakeString(std::string str) {
 			std::cout<<val_str<<std::endl;
 		}
 		DataAttribute* dataAttribute = (DataAttribute*)ModelNode_getChild((ModelNode*)parameter, "stVal");
-		//DataAttribute* dataAttribute1=(DataAttribute*)ModelNode_getChild((ModelNode*)parameter, "T");
 		ModelNode* modelNode=ModelNode_getChild(ModelNode_getChild((ModelNode*)parameter, "Oper"),"ctlVal");
 		auto rid=IecServer::GetInstance().ref_resource_map[2].find(ModelNode_getObjectReference(modelNode,NULL));
 		if(rid!=IecServer::GetInstance().ref_resource_map[2].end()){
-			//IedServer_updateAttributeValue(IecServer::GetInstance().iserver,dataAttribute,value);
-			//IedServer_updateUTCTimeAttributeValue(IecServer::GetInstance().iserver,dataAttribute1,Hal_getTimeInMs());
 			int res=IecCenter::GetInstance().Control(rid->second,val_str);
 			Info("Control {}  {}result {}",rid->second,val_str,res);
+			if(res==0){
+				return CONTROL_RESULT_OK;
+			}
+			else{
+				Info("Control {} failed",rid->second);
+				return CONTROL_RESULT_FAILED;
+			}
 			return CONTROL_RESULT_OK;
 		}
 	}
@@ -388,7 +422,7 @@ std::string IecServer::MakeString(std::string str) {
 }
 
 MmsDataAccessError IecServer::writeAccessHandler(DataAttribute* dataAttribute,MmsValue* value,ClientConnection connection,void* parameter){
-	Info("control handler called");
+	Info("write handler called");
 	float val_f=MmsValue_toFloat(value);
 	if((val_f>=0.f)&&(val_f<=1000.1f)){
 		std::string val_str=std::to_string(val_f);
@@ -398,9 +432,14 @@ MmsDataAccessError IecServer::writeAccessHandler(DataAttribute* dataAttribute,Mm
 		auto rid=IecServer::GetInstance().ref_resource_map[3].find(ref_str);
 		if(rid!=IecServer::GetInstance().ref_resource_map[3].end()){
 			int res=IecCenter::GetInstance().Control(rid->second,val_str);
-			//IedServer_updateAttributeValue(IecServer::GetInstance().iserver,dataAttribute,value);
 			Info("Control {}  {}result {}",rid->second,val_str,res);
-			return DATA_ACCESS_ERROR_SUCCESS;
+			if(res==0){
+				return DATA_ACCESS_ERROR_SUCCESS;
+			}
+			else{
+				Info("Control {} failed",rid->second);
+				return DATA_ACCESS_ERROR_OBJECT_VALUE_INVALID;
+			}
 		}
 		else{
 			return DATA_ACCESS_ERROR_OBJECT_VALUE_INVALID;
