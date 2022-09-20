@@ -113,8 +113,21 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
         result = spot->lastValue_;
       }
+      std::string valTxt;
+      switch (result.index()) {
+        case 0:
+          valTxt = std::to_string(std::get<0>(result));
+          break;
+        case 1:
+          valTxt = fmt::format("{:.8G}", std::get<1>(result));
+          break;
+        case 2:
+          valTxt = std::get<2>(result);
+          break;
+      }
+
       // std::cout << "---> spot id:" << spot->resource_id << "    val:" << val_str << std::endl;
-      valList.emplace_back(spot->id, spot->resource_id, val_str, sts, std::time(nullptr));
+      valList.emplace_back(spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
     }
   }
 
