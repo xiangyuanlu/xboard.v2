@@ -39,7 +39,7 @@ bool IecServer::Init() {
   //解析xlsx映射表
   if(!ParseXlsx(xlsx_path)){
 	  Error("parse xlsx error\n");
-	  return false;
+	  //return false;
   }
   //读取cfg文件
   imodel=ConfigFileParser_createModelFromConfigFileEx(cfg_path.c_str());

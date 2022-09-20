@@ -59,7 +59,7 @@ void IecCenter::RecvSpotValue() {
     bool hasValue = false;
     int recvCount = 0;
     int listsize = 0;
-  #ifdef PUSHDIRECT/home/xbrother/app/xboard.v2/libs
+  #ifdef PUSHDIRECT
     // uintptr_t bvPtr;
     // uintptr_t svsPtr;
     std::shared_ptr<SpotValueWrapper> wrapper;
@@ -109,7 +109,7 @@ void IecCenter::RecvSpotValue() {
 
         PushValue(wrapper->boardinfo, wrapper->spotvalues);
   #else
-        PushValue(boardInfo, spotValues);
+        PushValue(wrapper->boardinfo, wrapper->spotvalues);
   #endif
       }
 
