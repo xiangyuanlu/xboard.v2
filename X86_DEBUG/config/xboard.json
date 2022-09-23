@@ -1,0 +1,16 @@
+{
+    "logger": {
+        "dir": "@LOGPATH@",
+        "run": "xboardRun.log",
+        "debug": "xboardDebug.log",
+        "count": 3,
+        "size": 5,
+        "unit": "MB",
+        "level": "info",
+        "flushInterval": 1
+    },
+    "app_manager": {
+        "apps": "@RUNPATH@/config/apps.json",
+        "plugin_path": "@source_path@/libs/"
+    }
+}

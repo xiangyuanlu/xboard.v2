@@ -146,8 +146,8 @@ if(UNIX)
   set(NATS_LIBDIR ${CMAKE_INSTALL_LIBDIR})
   set(NATS_INCLUDE_DIR ${CMAKE_INSTALL_INCLUDEDIR})
 
-  set(NATS_BUILD_TYPE Release CACHE STRING "Build type: Release, Debug, RelWithDebInfo, MinRelSize")
-  set(CMAKE_BUILD_TYPE ${NATS_BUILD_TYPE} CACHE INTERNAL "")
+  # set(NATS_BUILD_TYPE Release CACHE STRING "Build type: Release, Debug, RelWithDebInfo, MinRelSize")
+  # set(CMAKE_BUILD_TYPE ${NATS_BUILD_TYPE} CACHE INTERNAL "")
 
   set(NATS_BUILD_ARCH "64" CACHE STRING "32 for 32bits builds")
 

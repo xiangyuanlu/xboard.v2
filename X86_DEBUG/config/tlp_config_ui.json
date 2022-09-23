@@ -1,0 +1,251 @@
+[
+  {
+    "group": "",
+    "id": "DefaultTransfer",
+    "params": [
+      {
+        "default": "DefaultTransfer",
+        "encrypt": "false",
+        "key": "transfer",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "",
+        "title": "\u901a\u4fe1\u5668",
+        "validate": "",
+        "validate_info": "",
+        "value": "DefaultTransfer",
+        "value_type": "const"
+      }
+    ],
+    "title": "\u5185\u7f6e"
+  },
+  {
+    "group": "com",
+    "id": "ComTransfer",
+    "params": [
+      {
+        "default": "ComTransfer",
+        "encrypt": "false",
+        "key": "transfer",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "",
+        "title": "\u901a\u4fe1\u5668",
+        "validate": "",
+        "validate_info": "",
+        "value": "ComTransfer",
+        "value_type": "const"
+      },
+      {
+        "default": "",
+        "encrypt": "false",
+        "key": "com",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "\u4e32\u53e3\u5730\u5740",
+        "title": "\u4e32\u53e3\u5730\u5740",
+        "validate": "^(/dev/(tty[A-Za-z]+[0-9]+|pts/\\d+)|COM[0-9]+)$",
+        "validate_info": "\u4e32\u53e3\u5730\u5740\u683c\u5f0f\u4e0d\u6b63\u786e",
+        "value": "callback=/deviceroot/config_sys_com.json",
+        "value_type": "map,edit"
+      },
+      {
+        "default": "9600",
+        "encrypt": "false",
+        "key": "baudrate",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "\u6ce2\u7279\u7387",
+        "title": "\u6ce2\u7279\u7387",
+        "validate": "^[1-9][0-9]{3,}$",
+        "validate_info": "\u6ce2\u7279\u7387\u6700\u5c0f\u4e3a1000",
+        "value": "1200,2400,4800,9600,19200,38400,57600,115200",
+        "value_type": "list,edit"
+      },
+      {
+        "default": "None",
+        "encrypt": "false",
+        "key": "parity",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "\u6821\u9a8c\u65b9\u5f0f",
+        "title": "\u6821\u9a8c\u65b9\u5f0f",
+        "validate": "",
+        "validate_info": "",
+        "value": "None:\u65e0\u6821\u9a8c,Even:\u5076\u6821\u9a8c,Odd:\u5947\u6821\u9a8c,Mark:1\u68c0\u9a8c,Space:0\u68c0\u9a8c",
+        "value_type": "map"
+      },
+      {
+        "default": "8",
+        "encrypt": "false",
+        "key": "databits",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "\u6570\u636e\u4f4d",
+        "title": "\u6570\u636e\u4f4d",
+        "validate": "",
+        "validate_info": "",
+        "value": "5,6,7,8",
+        "value_type": "list"
+      },
+      {
+        "default": "1",
+        "encrypt": "false",
+        "key": "stopbits",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "\u505c\u6b62\u4f4d",
+        "title": "\u505c\u6b62\u4f4d",
+        "validate": "",
+        "validate_info": "",
+        "value": "1,1.5,2",
+        "value_type": "list"
+      },
+      {
+        "default": "None",
+        "encrypt": "false",
+        "key": "flow_control",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "\u6d41\u7a0b\u63a7\u5236",
+        "title": "\u6d41\u63a7",
+        "validate": "",
+        "validate_info": "",
+        "value": "None,RTS/CTS,XON/XOFF,DTR/DSR",
+        "value_type": "list"
+      },
+      {
+        "default": "1000",
+        "encrypt": "false",
+        "key": "timeout",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "\u8d85\u65f6\u65f6\u95f4\uff0c\u5355\u4f4d\u6beb\u79d2",
+        "title": "\u8d85\u65f6\u65f6\u95f4(ms)",
+        "validate": "^[1-9][0-9]{3,}$",
+        "validate_info": "\u8d85\u65f6\u65f6\u95f4\u6700\u5c0f\u4e3a1000",
+        "value": "1000",
+        "value_type": "edit"
+      }
+    ],
+    "title": "\u4e32\u53e3"
+  },
+  {
+    "group": "ip,port",
+    "id": "TcpTransfer",
+    "params": [
+      {
+        "default": "TcpTransfer",
+        "encrypt": "false",
+        "key": "transfer",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "",
+        "title": "\u901a\u4fe1\u5668",
+        "validate": "",
+        "validate_info": "",
+        "value": "TcpTransfer",
+        "value_type": "const"
+      },
+      {
+        "default": "",
+        "encrypt": "false",
+        "key": "ip",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "\u8bbe\u5907IP\u5730\u5740",
+        "title": "IP\u5730\u5740",
+        "validate": "^((2[0-4]\\d|25[0-5]|[01]?\\d\\d?)\\.){3}(2[0-4]\\d|25[0-5]|[01]?\\d\\d?)$",
+        "validate_info": "\u975e\u6cd5\u7684IP\u5730\u5740",
+        "value": "",
+        "value_type": "edit"
+      },
+      {
+        "default": "",
+        "encrypt": "false",
+        "key": "port",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "\u8bbe\u5907\u7aef\u53e3",
+        "title": "\u7aef\u53e3",
+        "validate": "^([1-5]\\d{0,4}|[7-9]\\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$",
+        "validate_info": "\u5fc5\u987b\u4e3a1\u523065535\u4e4b\u95f4\u7684\u6570\u5b57",
+        "value": "",
+        "value_type": "edit"
+      },
+      {
+        "default": "5000",
+        "encrypt": "false",
+        "key": "timeout",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "\u8d85\u65f6\u65f6\u95f4\uff0c\u5355\u4f4d\u6beb\u79d2",
+        "title": "\u8d85\u65f6\u65f6\u95f4(ms)",
+        "validate": "^[1-9][0-9]{3,}$",
+        "validate_info": "\u8d85\u65f6\u65f6\u95f4\u6700\u5c0f\u4e3a1000",
+        "value": "1000",
+        "value_type": "edit"
+      }
+    ],
+    "title": "TCP\u5ba2\u6237\u7aef"
+  },
+  {
+    "group": "ip,port",
+    "id": "UdpTransfer",
+    "params": [
+      {
+        "default": "UdpTransfer",
+        "encrypt": "false",
+        "key": "transfer",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "",
+        "title": "\u901a\u4fe1\u5668",
+        "validate": "",
+        "validate_info": "",
+        "value": "UdpTransfer",
+        "value_type": "const"
+      },
+      {
+        "default": "",
+        "encrypt": "false",
+        "key": "ip",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "\u8bbe\u5907IP\u5730\u5740",
+        "title": "IP\u5730\u5740",
+        "validate": "^((2[0-4]\\d|25[0-5]|[01]?\\d\\d?)\\.){3}(2[0-4]\\d|25[0-5]|[01]?\\d\\d?)$",
+        "validate_info": "\u975e\u6cd5\u7684IP\u5730\u5740",
+        "value": "",
+        "value_type": "edit"
+      },
+      {
+        "default": "",
+        "encrypt": "false",
+        "key": "port",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "\u8bbe\u5907\u7aef\u53e3",
+        "title": "\u7aef\u53e3",
+        "validate": "^([1-5]\\d{0,4}|[7-9]\\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$",
+        "validate_info": "\u5fc5\u987b\u4e3a1\u523065535\u4e4b\u95f4\u7684\u6570\u5b57",
+        "value": "",
+        "value_type": "edit"
+      },
+      {
+        "default": "5000",
+        "encrypt": "false",
+        "key": "timeout",
+        "mandatory": "true",
+        "public": "true",
+        "tip": "\u8d85\u65f6\u65f6\u95f4\uff0c\u5355\u4f4d\u6beb\u79d2",
+        "title": "\u8d85\u65f6\u65f6\u95f4(ms)",
+        "validate": "^[1-9][0-9]{3,}$",
+        "validate_info": "\u8d85\u65f6\u65f6\u95f4\u6700\u5c0f\u4e3a1000",
+        "value": "1000",
+        "value_type": "edit"
+      }
+    ],
+    "title": "UDP\u5ba2\u6237\u7aef"
+  }
+]

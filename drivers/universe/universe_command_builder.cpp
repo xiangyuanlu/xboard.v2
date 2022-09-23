@@ -16,8 +16,9 @@
 using namespace xbrother;
 
 //解析命令sheet页数据
-bool UniverseCommandBuilder::parseCommand(std::shared_ptr<Board> board, std::shared_ptr<BoardTemplate> boardTpl) {
-  std::string protocol = board->board_info_->protocol;
+bool UniverseCommandBuilder::parseCommand(
+    std::shared_ptr<Board> board, std::shared_ptr<BoardTemplate> boardTpl) {
+  // std::string protocol = board->board_info_->protocol;
   std::vector<std::shared_ptr<ICommand>> &commands = board->read_commands_;
   const std::vector<std::vector<std::string>> &cmds = boardTpl->command_;
 
@@ -27,37 +28,40 @@ bool UniverseCommandBuilder::parseCommand(std::shared_ptr<Board> board, std::sha
     if (cmdArgs[0].empty() || cmdArgs[1].empty()) continue;
 
     if (cmdManual == nullptr) {
-      cmdManual = std::make_shared<UniverseCommand>(cmdArgs[0], board->board_info_->protocol_param);
+      cmdManual = std::make_shared<UniverseCommand>(
+          cmdArgs[0], board->board_info_->protocol_param);
       cmdManual->board_ = board;
     }
     if (cmdManual->ID() == cmdArgs[0]) {
       cmdManual->AddFlow(cmdArgs);
     } else {
-      commands.push_back(cmdManual);
-      cmdManual = std::make_shared<UniverseCommand>(cmdArgs[0], board->board_info_->protocol_param);
+      // commands.push_back(cmdManual);
+      cmdManual = std::make_shared<UniverseCommand>(
+          cmdArgs[0], board->board_info_->protocol_param);
       cmdManual->board_ = board;
       cmdManual->AddFlow(cmdArgs);
     }
-  }
-
-  if (cmdManual != nullptr) {
-    if (cmdManual->Writable()) {
-      controlCmds_[cmdManual->ID()] = cmdManual;
-    } else {
-      commands.push_back(cmdManual);
+    if (cmdManual != nullptr) {
+      if (cmdManual->Writable()) {
+        controlCmds_[cmdManual->ID()] = cmdManual;
+      } else {
+        commands.push_back(cmdManual);
+      }
     }
   }
+
   return true;
 }
 
-bool UniverseCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templateinfo,
-                                                std::shared_ptr<Board> board) {
+bool UniverseCommandBuilder::buildBoardBaseInfo(
+    std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   board->retry_times_ = 1;
   board->is_capture_packet_ = false;
   // 读取基本信息，根据 协议名称使用不同的构建方式，构建测点和命令
 
   //最大支持10次重试
-  if (auto kv = templateinfo->baseInfo_.find("retry_times"); kv != templateinfo->baseInfo_.end()) {
+  if (auto kv = templateinfo->baseInfo_.find("retry_times");
+      kv != templateinfo->baseInfo_.end()) {
     int retryCnt = 1;
     absl::SimpleAtoi(kv->second, &retryCnt);
     if (retryCnt < 0) {
@@ -70,7 +74,8 @@ bool UniverseCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> t
 
   // check protocol
   if (board->board_info_->protocol == "") {
-    if (templateinfo->baseInfo_.find("protocol") == templateinfo->baseInfo_.end()) {
+    if (templateinfo->baseInfo_.find("protocol") ==
+        templateinfo->baseInfo_.end()) {
       return false;
     }
     board->board_info_->protocol = templateinfo->baseInfo_.at("protocol");
@@ -78,8 +83,8 @@ bool UniverseCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> t
   return true;
 }
 
-int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo,
-                                               std::shared_ptr<Board> board) {
+int UniverseCommandBuilder::BuildSpotsCommands(
+    std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
 
   std::map<std::string_view, std::string_view> params =
@@ -92,20 +97,26 @@ int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
     auto spot = std::make_shared<Spot>();
     // build base spot info
-    SpotBuilderHelper::BuildSpot(*board, templateinfo->readSpot_[i], templateinfo->readH_, spot);
+    SpotBuilderHelper::BuildSpot(*board, templateinfo->readSpot_[i],
+                                 templateinfo->readH_, spot);
 
-    std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
-    std::string transform = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);  // 变比
+    std::string parseFunc = templateinfo->GetReadSpotPropertyValue(
+        i, label::Label_ParseFunc);  // 解析函数
+    std::string transform = templateinfo->GetReadSpotPropertyValue(
+        i, label::Label_Transform);  // 变比
     double rate = 1;
     if (absl::SimpleAtod(transform, &rate) == false) {
       rate = 1;
     }
-    std::string transformFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
+    std::string transformFunc = templateinfo->GetReadSpotPropertyValue(
+        i, label::Label_TransformFunc);  // 转换函数
 
     auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
 
-    std::string bitFiledTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Bit_Place);
-    std::vector<std::string_view> bitFiled = absl::StrSplit(bitFiledTxt, absl::ByAnyChar("-"), absl::SkipEmpty());
+    std::string bitFiledTxt =
+        templateinfo->GetReadSpotPropertyValue(i, label::Label_Bit_Place);
+    std::vector<std::string_view> bitFiled =
+        absl::StrSplit(bitFiledTxt, absl::ByAnyChar("-"), absl::SkipEmpty());
     int bitOffset = 0;
     int bitSize = 0;
     if (bitFiled.size() >= 1) {
@@ -117,12 +128,13 @@ int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
       bitSize = bitSize - bitOffset + 1;
     }
 
-    spot->spot_parser_ =
-        std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
+    spot->spot_parser_ = std::make_shared<BinarySpotParser>(
+        board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
 
-    //根据测点的code值，判断是否已经有命令，如果没有，则新建命令信息
+    //根据测点的code值，判断是否已经有命令，如果没有，则新建命令信息(TODO)
 
-    std::string cmdId = templateinfo->GetReadSpotPropertyValue(i, "命令序号");  //读取命令序号
+    std::string cmdId =
+        templateinfo->GetReadSpotPropertyValue(i, "命令序号");  //读取命令序号
 
     std::string offsetTxt = templateinfo->GetReadSpotPropertyValue(i, "偏移量");
 
@@ -147,20 +159,26 @@ int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
   for (int i = 0; i < templateinfo->writeSpot_.size(); i++) {
     auto spot = std::make_shared<Spot>();
     // build base spot info
-    SpotBuilderHelper::BuildSpot(*board, templateinfo->writeSpot_[i], templateinfo->writeH_, spot);
+    SpotBuilderHelper::BuildSpot(*board, templateinfo->writeSpot_[i],
+                                 templateinfo->writeH_, spot);
 
-    std::string parseFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
-    std::string transform = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Transform);  // 变比
+    std::string parseFunc = templateinfo->GetWriteSpotPropertyValue(
+        i, label::Label_ParseFunc);  // 解析函数
+    std::string transform = templateinfo->GetWriteSpotPropertyValue(
+        i, label::Label_Transform);  // 变比
     double rate = 1;
     if (absl::SimpleAtod(transform, &rate) == false) {
       rate = 1;
     }
-    std::string transformFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
+    std::string transformFunc = templateinfo->GetWriteSpotPropertyValue(
+        i, label::Label_TransformFunc);  // 转换函数
 
     auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
 
-    std::string bitFiledTxt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Bit_Place);
-    std::vector<std::string_view> bitFiled = absl::StrSplit(bitFiledTxt, absl::ByAnyChar("-"), absl::SkipEmpty());
+    std::string bitFiledTxt =
+        templateinfo->GetWriteSpotPropertyValue(i, label::Label_Bit_Place);
+    std::vector<std::string_view> bitFiled =
+        absl::StrSplit(bitFiledTxt, absl::ByAnyChar("-"), absl::SkipEmpty());
     int bitOffset = 0;
     int bitSize = 0;
     if (bitFiled.size() >= 1) {
@@ -172,11 +190,13 @@ int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
       bitSize = bitSize - bitOffset + 1;
     }
 
-    spot->spot_parser_ =
-        std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize, false);
+    spot->spot_parser_ = std::make_shared<BinarySpotParser>(
+        board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize, false);
 
-    std::string mapTxt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_StateMapp);  //状态映射
-    std::vector<std::string_view> mapTxtList = absl::StrSplit(mapTxt, absl::ByAnyChar(";="), absl::SkipEmpty());
+    std::string mapTxt = templateinfo->GetWriteSpotPropertyValue(
+        i, label::Label_StateMapp);  //状态映射
+    std::vector<std::string_view> mapTxtList =
+        absl::StrSplit(mapTxt, absl::ByAnyChar(";="), absl::SkipEmpty());
 
     int itmPairCnt = mapTxtList.size() / 2;
 
@@ -189,9 +209,11 @@ int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
       }
     }
 
-    std::string cmdId = templateinfo->GetWriteSpotPropertyValue(i, "命令序号");  //读取命令序号
+    std::string cmdId =
+        templateinfo->GetWriteSpotPropertyValue(i, "命令序号");  //读取命令序号
 
-    std::string sizeTxt = templateinfo->GetWriteSpotPropertyValue(i, "字节长度");
+    std::string sizeTxt =
+        templateinfo->GetWriteSpotPropertyValue(i, "字节长度");
 
     int size = -1;
     absl::SimpleAtoi(sizeTxt, &size);
