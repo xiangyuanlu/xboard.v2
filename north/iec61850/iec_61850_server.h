@@ -8,6 +8,7 @@
 #include <thread>
 #include <vector>
 #include <unordered_map>
+#include<map>
 
 #include "OpenXLSX.hpp"
 #include "libiec61850/hal_thread.h"
@@ -52,10 +53,6 @@ class IecServer {
  public:
   //初始化
   bool Init();
-  //连接
-  bool Connect();
-  //断开连接，断开之后 client无法在连，待查看
-  bool DisConnect();
   //启动
   void Start();
   //停止
@@ -74,12 +71,18 @@ class IecServer {
   std::string GetConnectStatus();
 
   private:
+  //工具函数
+
+
   //加载路径配置文件
   bool Loadconfig(const std::string config_file);
-  //信号处理
-  //static void sigint_handler(int signalld);
+  //遥测更新函数
+  bool updataYC(const std::string ref,float val_float);
+  //遥信更新函数
+  bool updataYX(const std::string ref,bool val_bool);
   //解析映射表格文件
   bool ParseXlsx(const std::string filepath);
+  bool readSheet(OpenXLSX::XLWorksheet &sheet);
   //字符串替换
   std::string MakeString(const std::string str);
   //遥控回调函数
@@ -103,9 +106,11 @@ class IecServer {
   std::string log_path;
   int tcpPort;
   //映射表
-  std::vector<std::unordered_map<std::string,std::string>> ref_resource_map;
-  std::vector<std::unordered_map<std::string,std::string>> resource_ref_map;
-  //int m_pubCount;
+  std::vector<std::unordered_map<std::string,std::string>> ref_resource_map;    //数据引用对应resourceID，数据引用唯一
+  std::vector<std::map<std::string,std::vector<std::string>>> resource_ref_map; //resourceID对应数据引用，多个数据引用数据来源可能是同一个测点
+  std::unordered_map<std::string,bool> ref_symbol_map;          //遥信量符号是否取反，AU02南向设备正常为1，61850里告警为1
+  std::unordered_map<std::string,std::string> ref_link_map;            //监控单元告警与总告警关联map
+  std::unordered_map<std::string,std::string> link_model_map;          //关联模式map
 
  private:
   //配置

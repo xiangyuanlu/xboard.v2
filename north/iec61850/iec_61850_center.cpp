@@ -137,7 +137,10 @@ void IecCenter::PushValue(std::shared_ptr<SpotValue> header,
   for(uint i=0;i< body->size();i++){
 		s_list.emplace_back(body->at(i));
 	}
+  s_list.emplace_back(SpotValue(header->id,header->resource_id,header->value,header->status,header->timestamp));
   IecServer::GetInstance().PushValue(s_list);
+  std::cout<<header.get()->resource_id<<std::endl;
+  std::cout<<header.get()->value<<std::endl;
 }
 
 std::shared_ptr<TNorthOption> IecCenter::TransterOption(
