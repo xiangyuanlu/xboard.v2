@@ -141,11 +141,11 @@ int CollectApp::Init(IAppContext* context) {
 
   Info("agent plugin manager init succes");
   //初始化渲染参数
-  // ret = initUiToSchema();
-  // if (ret != SUCCESS_X) {
-  //   Error("init Ui To Schema failed:{}", getErrMsg(ret));
-  //   return ret;
-  // }
+  ret = initUiToSchema();
+  if (ret != SUCCESS_X) {
+    Error("init Ui To Schema failed:{}", getErrMsg(ret));
+    return ret;
+  }
 
   //初始化失败队列
 #ifdef LIBGO

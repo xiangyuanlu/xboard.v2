@@ -6,6 +6,7 @@
 #include <functional>
 
 #include "command_log.h"
+#include "log/log.h"
 #include "spot_value_manager.h"
 using defer = std::shared_ptr<void>;
 
@@ -152,6 +153,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   int rc = transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
   command.request_->timestamp = std::chrono::system_clock::now();
   if (rc <= 0) {
+    Error("{} cmd:{} send failed", board->board_info_->resource_id, command.id_);
     return CommandStatus::kStatusSendFail;
   }
   bool firstRcv = true;
