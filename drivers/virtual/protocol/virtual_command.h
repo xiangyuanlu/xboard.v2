@@ -7,17 +7,13 @@
 class VirtualCommand : public Command {
   friend class VirtualCommandExecutor;
 
- public:
+  public:
   //手动构建的命令
-  VirtualCommand(CommandType mode, int maxSpot, float lower, float upper);
-  bool TryPushSpot(std::shared_ptr<Spot> spot, std::string& args);
+  VirtualCommand(CommandType mode, int maxSpot);
+  bool TryPushSpot(std::shared_ptr<virtual_spot> spot, float lower, float upper);
 
   std::shared_ptr<ICommand> Clone(std::variant<int64_t, double, std::string>& args) override;
 
- private:
+  private:
   int maxSpot_ = 100;
-  float upper_ = 100;
-  float lower_ = 0;
-
-  std::unordered_map<std::string, std::vector<std::string>> spotArgs_;
 };

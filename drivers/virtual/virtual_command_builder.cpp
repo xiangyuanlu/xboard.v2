@@ -6,8 +6,11 @@
 #include <absl/strings/str_split.h>
 #include <absl/strings/strip.h>
 
+#include <fstream>
+#include <nlohmann/json.hpp>
 #include <string_view>
 
+#include "log/log.h"
 #include "protocol/virtual_command.h"
 #include "spot_build.h"
 #include "util/util.h"
@@ -35,36 +38,63 @@ bool VirtualCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> te
 
 int VirtualCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
-
-  std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
-
-  float lower;
-  if (absl::SimpleAtof(params["lower_limit"], &lower) == false) {
-    lower = 0;
+  nlohmann::json jsLimit;
+  std::string limit_path = "/xbrother/data/limit/" + board->board_info_->resource_id + ".json";
+  bool is_exist = false;
+  if (access(limit_path.c_str(), F_OK) == 0) {
+    is_exist = true;
+  } else {
+    limit_path = "/opt/data/glusterfsdata/mount/xtemplate.v2/limit/" + board->board_info_->resource_id + ".json";
+    if (access(limit_path.c_str(), F_OK) == 0) is_exist = true;
   }
-  float upper;
-  if (absl::SimpleAtof(params["upper_limit"], &upper) == false) {
-    upper = 100;
+  if (is_exist) {
+    try {
+      std::ifstream(limit_path) >> jsLimit;
+    } catch (const std::exception& e) {
+      is_exist = false;
+      Error("parse limit file failed! path:{} ", limit_path);
+    }
   }
+
   int spotLimit = 50;
-  if (absl::SimpleAtoi(params["spot_num_limit"], &spotLimit) == false) {
-    spotLimit = 50;
-  }
-
-  auto cmdVirtual = std::make_shared<VirtualCommand>(CommandType::ReadCommand, spotLimit, lower, upper);
+  int cmdID = 0;
+  auto cmdVirtual = std::make_shared<VirtualCommand>(CommandType::ReadCommand, spotLimit);
   cmdVirtual->board_ = board;
+  cmdVirtual->id_ = cmdID++;
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
+    float lower = 0;
+    float upper = 100;
     auto spot = std::make_shared<virtual_spot>();
     // build base spot info
     SpotBuilderHelper::BuildSpot(*board, templateinfo->readSpot_[i], templateinfo->readH_, spot);
     board->spotByIdx_[spot->id] = spot;
-    std::string boundTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Boundary);  // 数值边界
-
-    if (cmdVirtual->TryPushSpot(spot, boundTxt) == false) {
+    if (is_exist) {
+      try {
+        upper = jsLimit[spot->resource_id]["upperlimit"];
+        lower = jsLimit[spot->resource_id]["lowerlimit"];
+      } catch (const std::exception& e) {
+        is_exist = false;
+        lower = 0;
+        upper = 100;
+        Error("no such resourceid in limit file:{} ", board->board_info_->resource_id + "_" + spot->resource_id);
+      }
+    } else {
+      jsLimit[spot->resource_id]["upperlimit"] = upper;
+      jsLimit[spot->resource_id]["lowerlimit"] = lower;
+    }
+    if (cmdVirtual->TryPushSpot(spot, lower, upper) == false) {
       board->read_commands_.push_back(cmdVirtual);
-      cmdVirtual = std::make_shared<VirtualCommand>(CommandType::ReadCommand, spotLimit, lower, upper);
+      cmdVirtual = std::make_shared<VirtualCommand>(CommandType::ReadCommand, spotLimit);
       cmdVirtual->board_ = board;
-      cmdVirtual->TryPushSpot(spot, boundTxt);
+      cmdVirtual->id_ = cmdID++;
+      cmdVirtual->TryPushSpot(spot, lower, upper);
+    }
+  }
+  if (!is_exist) {
+    if (access("/xbrother/data/oplog.db", F_OK) == 0) {
+      std::ofstream("/xbrother/data/limit/" + board->board_info_->resource_id + ".json") << jsLimit;
+    } else {
+      std::ofstream("opt/data/glusterfsdata/mount/xtemplate.v2/limit/" + board->board_info_->resource_id + ".json") << jsLimit;
     }
   }
 
