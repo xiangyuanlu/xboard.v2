@@ -4,62 +4,90 @@
 #include "internal/pkg/util/valuetrans.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
+#include "rapidjson/document.h"
+#include "rapidjson/prettywriter.h"
 namespace xbrother {
 namespace xboard {
 
+SnmpCenter::SnmpCenter() {
+  m_runSpotValue = false;
+  m_pl = nullptr;
+  // m_valueQueue会在订阅消息队列时创建
+  m_valueQueue = nullptr;
+}
+
 int SnmpCenter::InitNorth(INorthPlatform* pl) {
-  Info("{} begin", __FUNCTION__);
   if (pl != nullptr) {
     m_pl = pl;
   } else {
-    return -1;
+    return NOT_EXIST_ERROR;
   }
-
-  StartSnmp("param");
-  return 0;
+  //初始化资源
+  MibManager::GetInstance()->Init();
+  //订阅spotvalue队列，之后会开始收到value
+  m_pl->SubscribeValue(m_valueQueue);
+  //守护线程消费数据，结束后自动退订
+  StartValueThread();
+  return SUCCESS_X;
 }
 
 int SnmpCenter::FreeNorth() {
-  Info("{} begin", __FUNCTION__);
-  return 0;
-}
-
-// srevice start
-bool SnmpCenter::StartSnmp(std::string param) {
-  MibManager::GetInstance()->init();
-  //订阅spotvalue队列，之后会开始收到alue
-  m_pl->SubscribeValue(m_valueQueue);
-
-  SnmpService::GetInstance().Init(param);
-  SnmpService::GetInstance().Start();
-  return true;
-}
-
-bool SnmpCenter::StopSnmp() { SnmpService::GetInstance().Stop(); }
-
-// snmp的北向只有开关，没有add
-int SnmpCenter::AddOption(const XnorthOption& option) { return SUCCESS_X; }
-
-// update snmp service, restart service
-int SnmpCenter::UpdateOption(const XnorthOption& option) {
-  std::string param = "port=161;version=1";  // trans option -> param
-  SnmpService::GetInstance().Update(param);
+  StopValueThread();
   return SUCCESS_X;
+}
+
+//只会将状态改为启动
+int SnmpCenter::StartOption(const XnorthOption& option) {
+  return SnmpService::GetInstance().Start() ? SUCCESS_X : UNKNOW_ERROR;
+}
+
+// Update snmp service, restart service
+int SnmpCenter::UpdateOption(const XnorthOption& option) {
+  rapidjson::Document optionJson;
+  try {
+    optionJson.Parse(option.option().c_str());
+    bool defaultOID = optionJson["oidRule"].GetInt() == 1;
+    MibManager::GetInstance()->Update(defaultOID);
+
+    int port = optionJson["port"].GetInt();
+    //例如snmpV1，最后一位标志了版本
+    auto version = option.protocol().back();
+    switch (version) {
+      case '1':
+      case '2': {
+        std::unique_ptr<SnmpOptionV12> opt12(
+            new SnmpOptionV12(port, optionJson["readCommunityKey"].GetString(),
+                              optionJson["writeCommunityKey"].GetString()));
+        SnmpService::GetInstance().Load(version, std::move(opt12));
+      } break;
+      default:
+        //暂时不支持V3
+        return PARAMS_ERROR;
+    }
+  } catch (const std::exception& e) {
+    Error("parse snmp option error:{}", e.what());
+    return PARAMS_ERROR;
+  };
+  return SUCCESS_X;
+}
+
+int SnmpCenter::StopOption(const XnorthOption& option) {
+  return SnmpService::GetInstance().Stop() ? SUCCESS_X : UNKNOW_ERROR;
 }
 
 // as stop snmp service
 int SnmpCenter::DeleteOption(const XnorthOption& option) { return SUCCESS_X; }
 
-int SnmpCenter::StartOption(const XnorthOption& option) {
-  std::string param = "port=161;version=1";  // trans option -> param
-  return StartSnmp(param);
+void SnmpCenter::StartValueThread() {
+  Info("{}", __FUNCTION__);
+  m_runSpotValue = true;
+  std::thread thread_recv_value(&SnmpCenter::RecvSpotValue, this);
+  thread_recv_value.detach();
 }
 
-int SnmpCenter::StopOption(const XnorthOption& option) { return SUCCESS_X; }
-
-std::string SnmpCenter::TransterOption(const XnorthOption& option) {
-  // TODO:组装成snmp所需要的param,such as: port=162;comminuty=public;version=1
-  return option.guid() + option.target() + option.name();
+void SnmpCenter::StopValueThread() {
+  Info("{}", __FUNCTION__);
+  m_runSpotValue = false;
 }
 
 void SnmpCenter::RecvSpotValue() {
@@ -85,7 +113,7 @@ void SnmpCenter::RecvSpotValue() {
 #ifdef PUSHDIRECT
     hasValue = m_valueQueue->Pop(wrapper);
     if (hasValue) {
-      updateValue(wrapper->boardinfo, wrapper->spotvalues);
+      UpdateValue(wrapper->boardinfo, wrapper->spotvalues);
     }
 #else
     hasValue = m_valueQueue->Pop(data);
@@ -102,7 +130,7 @@ void SnmpCenter::RecvSpotValue() {
       for (int i = 0; i < spotSize; ++i) {
         SpotValue_Proto2Agent(request.spots(i), &spotValues->at(i));
       }
-      updateValue(boardInfo, spotValues);
+      UpdateValue(boardInfo, spotValues);
     }
 #endif
     else {
@@ -116,10 +144,10 @@ void SnmpCenter::RecvSpotValue() {
 }
 
 //交由MibManager更新测点值，boardInfo暂时没有使用到
-void SnmpCenter::updateValue(
+void SnmpCenter::UpdateValue(
     std::shared_ptr<SpotValue> boardInfo,
     std::shared_ptr<std::vector<SpotValue>> spotValues) {
-  return MibManager::GetInstance()->processSpotValue(spotValues);
+  return MibManager::GetInstance()->ProcessSpotValue(spotValues);
 }
 
 }  // namespace xboard

@@ -16,25 +16,25 @@ SharedResourceManager::~SharedResourceManager() {}
 
 void SharedResourceManager::UpdateResource() {
   std::lock_guard<std::mutex> lock(m_mutex);
-  notifyPushResource();
+  NotifyPushResource();
 }
 
-void SharedResourceManager::attach(
+void SharedResourceManager::Attach(
     std::shared_ptr<IResourceObserver> observer) {
   m_observers.emplace_back(observer);
 }
-void SharedResourceManager::detach(
+void SharedResourceManager::Detach(
     std::shared_ptr<IResourceObserver> observer) {
   m_observers.remove(observer);
 }
 
-void SharedResourceManager::notify() {
+void SharedResourceManager::Notify() {
   for (auto observer : m_observers) {
-    observer->onUpdate(m_resource);
+    observer->OnUpdate(m_resource);
   }
 }
 
-void SharedResourceManager::notifyPushResource() {
+void SharedResourceManager::NotifyPushResource() {
   auto postResourceRequest = [=]() {
     rapidjson::Document objReq;
     objReq.SetObject();
@@ -42,14 +42,14 @@ void SharedResourceManager::notifyPushResource() {
     objReq.AddMember("version", 0, allocator);
     //同步方式获取resource，则通过接口返回/异步则会写入共享内存
     objReq.AddMember("type", "sync", allocator);
-    objReq.AddMember("token", "snmp_token", allocator);
+    objReq.AddMember("token", "SharedResource", allocator);
 
     rapidjson::StringBuffer sb;
     rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(sb);
     objReq.Accept(writer);
     std::string objReqStr = sb.GetString();
 
-    Info("notifyPushResource request:{}", objReqStr.c_str());
+    Info("NotifyPushResource request:{}", objReqStr.c_str());
     auto cli = cinatra::client_factory::instance().new_client();
     cinatra::response_data resp =
         cli->post(SharedResourceConfig::cmdb_resource_url, objReqStr);
@@ -59,8 +59,8 @@ void SharedResourceManager::notifyPushResource() {
     } else {
       //成功更新resource后，通知观察者更新
       m_resource = resp.resp_body.data();
-      notify();
-      Info("notifyPushResource success recv:{}", m_resource.c_str());
+      Notify();
+      // Info("NotifyPushResource success recv:{}", m_resource.c_str());
     }
   };
   std::thread update_thread(postResourceRequest);

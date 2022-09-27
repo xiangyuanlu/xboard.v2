@@ -1,40 +1,43 @@
 #pragma once
 
 #include <memory>
-#include <string>
+#include <mutex>
 #include <thread>
+
+#include "snmpdef/snmp_option.h"
 
 namespace xbrother {
 namespace xboard {
-typedef unsigned char cbyte;
 
 class SnmpService {
-public:
-    static SnmpService& GetInstance() {
-        static SnmpService instance;
-        return instance;
-    }
-    SnmpService(const SnmpService&) = delete;
-    SnmpService& operator=(const SnmpService&) = delete;
+ public:
+  static SnmpService& GetInstance() {
+    static SnmpService instance;
+    return instance;
+  }
+  SnmpService(const SnmpService&) = delete;
+  SnmpService& operator=(const SnmpService&) = delete;
 
-    // params: port:161;version:v1, chen spllit strings to map and get per param
-    void Init(std::string params);
-    int Update(std::string params);
-    bool Start();
-    int Stop();
+  bool Load(char version, std::unique_ptr<ISnmpOption> option);
+  bool Start();
+  bool Stop();
 
-private:
-    bool startServer();
-    void stopServer();
-    void CheckAndProcess();
-    void handleReq();
+ private:
+  bool StartServer();
+  void StopServer();
+  void CheckAndProcess();
+  void HandleReq();
 
-private:
-    SnmpService();
-    bool m_bRunFlag;
-    int m_fdUdpSocket;
-    std::thread m_threadCheckAndProcess;
-    uint32_t lastNorthTime;
+ private:
+  SnmpService();
+  std::thread m_threadCheckAndProcess;    //处理线程
+  std::unique_ptr<ISnmpOption> m_option;  //配置
+  bool m_bRunFlag;
+  char m_version;     // snmp版本
+  int m_fdUdpSocket;  // socket文件描述符
+  uint32_t lastNorthTime;
+  //控制更新配置
+  std::mutex m_mutex;
 };
 
 }  // namespace xboard

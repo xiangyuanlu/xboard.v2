@@ -21,17 +21,17 @@ class SharedResourceManager {
   //启动线程更新资源
   void UpdateResource();
   //一般不允许主动获取resource
-  inline std::string getResource() { return m_resource; }
-  void attach(std::shared_ptr<IResourceObserver> observer);
-  void detach(std::shared_ptr<IResourceObserver> observer);
+  inline std::string GetResource() { return m_resource; }
+  void Attach(std::shared_ptr<IResourceObserver> observer);
+  void Detach(std::shared_ptr<IResourceObserver> observer);
   ~SharedResourceManager();
 
  private:
   SharedResourceManager();
   //通过cmdb更新数据（TODO更新到共享内存
-  void notifyPushResource();
+  void NotifyPushResource();
   //通知观察者更新
-  void notify();
+  void Notify();
 
   std::mutex m_mutex;  //控制更新resource的请求
   std::list<std::shared_ptr<IResourceObserver>> m_observers;  //观察者列表

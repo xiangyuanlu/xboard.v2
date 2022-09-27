@@ -1,17 +1,18 @@
 
 set(TARGET_NAME snmp_northor)
-add_library(${TARGET_NAME})
-# add_library(${TARGET_NAME} MODULE)
+# add_library(${TARGET_NAME})
+add_library(${TARGET_NAME} MODULE)
 
 target_sources(${TARGET_NAME} PRIVATE
-# "snmp_center.cpp"
-# "snmp_service.cpp"
+"snmpdef/mib_resource.cpp"
 "mib_manager.cpp"
-"mib_resource.cpp"
-# "interface.cpp"
+"snmp_service.cpp"
+"snmp_center.cpp"
+"interface.cpp"
 )
 
-# set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 include(openxlsx)
 include(asio)
 include(snmp++)
@@ -43,5 +44,6 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     absl::flat_hash_map
     absl::str_format
 )
-# set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")
+
+set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")
 

@@ -29,24 +29,21 @@ class SnmpCenter {
   //框架接口 查看interface.cpp文件
   int InitNorth(INorthPlatform* pl);
   int FreeNorth();
-  int AddOption(const XnorthOption& option);
-  int UpdateOption(const XnorthOption& option);
-  int DeleteOption(const XnorthOption& option);
   int StartOption(const XnorthOption& option);
+  int UpdateOption(const XnorthOption& option);
   int StopOption(const XnorthOption& option);
-
-  bool StartSnmp(std::string params);
-  bool StopSnmp();
-
-  std::string TransterOption(const XnorthOption& option);
+  int DeleteOption(const XnorthOption& option);
 
  private:
   SnmpCenter();
+  void StartValueThread();
+  void StopValueThread();
   //从平台收取测点值 单独线程
   void RecvSpotValue();
   //交由mibmanager更新测点值
-  void updateValue(std::shared_ptr<SpotValue> boardInfo,
+  void UpdateValue(std::shared_ptr<SpotValue> boardInfo,
                    std::shared_ptr<std::vector<SpotValue>> spotValues);
+
   //框架回调指针
   INorthPlatform* m_pl;
   // spotvalue缓存

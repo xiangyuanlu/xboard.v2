@@ -11,29 +11,23 @@ namespace xboard {
 
 MibManager::MibManager() { defaultOID = true; }
 
-// void MibManager::Start() {
-//   UpdateOid();
-//   std::thread tm(&MibManager::UpdateSpotValue, this);
-//   m_threadUpdateMetric.swap(tm);
-// }
-
-// void MibManager::Stop() { m_threadUpdateMetric.join(); }
-
-void MibManager::init() {
-  SharedResourceManager::GetInstance().attach(GetInstance());
+void MibManager::Init() {
+  SharedResourceManager::GetInstance().Attach(GetInstance());
   SharedResourceManager::GetInstance().UpdateResource();
 }
 
+void MibManager::Update(bool defaultRule) {}
+
 // cmdb中resource有更新
-void MibManager::onUpdate(const std::string& str) {
-  auto resVector = buildResource(str);
-  if (parseResource(resVector)) {
-    saveResource(resVector);
+void MibManager::OnUpdate(const std::string& str) {
+  auto resVector = BuildResource(str);
+  if (ParseResource(resVector)) {
+    SaveResource(resVector);
   }
 }
 
 //查找m_ridOidSnap,有该测点才更新
-void MibManager::processSpotValue(
+void MibManager::ProcessSpotValue(
     std::shared_ptr<std::vector<SpotValue>> spotValues) {
   std::string RID, OID;
   for (int i = 0, n = spotValues->size(); i < n; ++i) {
@@ -46,7 +40,7 @@ void MibManager::processSpotValue(
 }
 
 //从cmdb获取resource,格式/r/n{}/r/n{}，不生成OID，需要经过解析
-std::vector<MibResource> MibManager::buildResource(const std::string& str) {
+std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
   // PS：返回的resource以RID排序，一个设备后面跟着他的测点
   std::size_t beg = 2;
   std::size_t end = 2;
@@ -96,7 +90,7 @@ std::vector<MibResource> MibManager::buildResource(const std::string& str) {
 }
 
 //保存resource到默认点表
-void MibManager::saveResource(std::vector<MibResource>& resVector) {
+void MibManager::SaveResource(std::vector<MibResource>& resVector) {
   OpenXLSX::XLDocument doc;
   doc.open(
       "/home/xbrother/projects/xboard.v2/X86_DEBUG/drivers/snmp_default.xlsx");
@@ -116,7 +110,7 @@ void MibManager::saveResource(std::vector<MibResource>& resVector) {
 }
 
 //从cmdb解析resource
-bool MibManager::parseResource(std::vector<MibResource>& resVector) {
+bool MibManager::ParseResource(std::vector<MibResource>& resVector) {
   //完全信任从cmdb解析出的资源
   m_oidValueSnap.clear();
   auto ro_snap = m_ridOidSnap;
@@ -141,12 +135,12 @@ bool MibManager::parseResource(std::vector<MibResource>& resVector) {
         resVector[i].OID = OidNode(resVector[i].deviceType, index).getOID();
       } else {
         index = deviceIndexMap[resVector[i].deviceName];
-        std::string SID = convertIDStyle(resVector[i].spotID, '.');
+        std::string SID = ConvertIDStyle(resVector[i].spotID, '.');
         resVector[i].OID =
             OidNode(resVector[i].deviceType, index, SID).getOID();
       }
     }
-    m_ridOidSnap[RID] = m_ridOidSnap[resVector[i].OID];
+    m_ridOidSnap[RID] = resVector[i].OID;
   }
   return true;
 }
@@ -156,7 +150,7 @@ bool MibManager::parseResource(std::vector<MibResource>& resVector) {
 A         B       D       F       J
 设备名称  设备ID  信号点OID 测点ID  设备类型
  */
-bool MibManager::parseResource() {
+bool MibManager::ParseResource() {
   OpenXLSX::XLDocument doc;
   auto ro_snap = m_ridOidSnap;
   try {
@@ -184,7 +178,7 @@ bool MibManager::parseResource() {
         m_ridOidSnap[RID] = OID;
         //解析设备序号
         std::string deviceName = colValues[0];
-        SID = convertIDStyle(SID, '.');
+        SID = ConvertIDStyle(SID, '.');
         int index = OidNode(OID, SID).getIndex();
         if (deviceIndexMap.find(deviceName) == deviceIndexMap.end() ||
             deviceIndexMap[deviceName] < index) {
@@ -239,7 +233,7 @@ bool MibManager::parseResource() {
  * @param formatChar 分割符字符, _ 或 .
  * @return ** void
  */
-std::string MibManager::convertIDStyle(std::string str, const char formatChar) {
+std::string MibManager::ConvertIDStyle(std::string str, const char formatChar) {
   switch (formatChar) {
     case '.':
       for (auto& s : str) {

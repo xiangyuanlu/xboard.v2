@@ -20,27 +20,26 @@ int InitNorth(INorthPlatform *pl) {
 int FreeNorth() { return SnmpCenter::GetInstance().FreeNorth(); }
 
 //更新北向代理选项，自动建立连接、启动推送
-//--option北向代理选项
+//在首次创建和重启时均会调用
 int UpdateOption(const XnorthOption &option) {
   return SnmpCenter::GetInstance().UpdateOption(option);
 }
 
-//删除北向代理选项，自动释放连接、停止推送
-//--option北向代理选项
-int DeleteOption(const XnorthOption &option) {
-  return SnmpCenter::GetInstance().DeleteOption(option);
-}
-
-//启用北向推送，只修改北向连接的状态
-//--option北向代理选项
+//启用北向，只修改北向连接的状态
 int StartOption(const XnorthOption &option) {
   return SnmpCenter::GetInstance().StartOption(option);
 }
 
-//暂停北向推送，只修改北向连接的状态
+//暂停北向，只修改北向连接的状态
 //--option北向代理选项
 int StopOption(const XnorthOption &option) {
   return SnmpCenter::GetInstance().StopOption(option);
+}
+
+//删除北向代理选项，应该释放资源
+//--option北向代理选项
+int DeleteOption(const XnorthOption &option) {
+  return SnmpCenter::GetInstance().DeleteOption(option);
 }
 
 // web更新北向点表时，平台调用该接口，通知北向代理刷新点表信息
@@ -63,25 +62,19 @@ int TestConnectionNorth(const XnorthOption &option,
 //--logs日志信息（json格式、调试信息）
 int DebugConnectionNorth(const XnorthOption &option, std::string &logs);
 
-//高级操作，调试类接口及动态库私有配置接口，调用不频繁，模拟RPC方式实现，比如数据抓包
-//--option北向代理选项
-//--url新增功能就在此描述接口功能：
-//		capture/status	抓包状态
-//		capture/start	启动抓包
-//		capture/stop	停止抓包
-//--params不同功能不同格式的字符串参数
-//--result不同功能不同格式的字符串返回结果
 int AdvanceRPCNorth(const XnorthOption &option, const std::string &url,
                     const std::string &params, std::string &result);
 
 //获取北向连接状态
 int GetOptionStatus(const XnorthOption &option, std::string &status) {
-  return SnmpCenter::GetInstance().GetOptionStatus(option, status);
+  // return SnmpCenter::GetInstance().GetOptionStatus(option, status);
+  return 0;
 }
 
 //刷新北向
 int RefreshOption(const XnorthOption &option) {
-  return SnmpCenter::GetInstance().RefreshOption(option);
+  // return SnmpCenter::GetInstance().RefreshOption(option);
+  return 0;
 }
 
 #ifdef __cplusplus

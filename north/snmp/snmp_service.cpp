@@ -1,43 +1,41 @@
 #include "snmp_service.h"
 
-#include <absl/strings/numbers.h>
-#include <absl/strings/str_split.h>
-#include <absl/strings/strip.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
 
-#include <string>
+#include <vector>
 
 using namespace std;
 
 namespace xbrother {
 namespace xboard {
-void SnmpService::Init(std::string params) {
-  std::map<std::string_view, std::string_view> paramKV =
-      absl::StrSplit(params, absl::ByAnyChar(";="));
-  // "port:162;community:public"
-  auto port_str_view = paramKV["port"];
-  auto comminuty = paramKV["comminuty"];
-  std::string port_str = {port_str_view.begin(), port_str_view.end()};
-  int port = std::stoi(port_str);
+
+SnmpService::SnmpService() {
+  m_bRunFlag = false;
   lastNorthTime = 0;
-  // TODO
+  m_option = nullptr;
 }
 
-int SnmpService::Update(std::string params) {
-  Stop();
-  Init(params);
-  Start();
+bool SnmpService::Load(char version, std::unique_ptr<ISnmpOption> option) {
+  std::lock_guard<std::mutex> lock(m_mutex);
+  m_version = version;
+  m_option = std::move(option);
+  return Start();
 }
+// int SnmpService::Update(std::string params) {
+//   Stop();
+//   Init(params);
+//   Start();
+// }
 
 bool SnmpService::Start() {
   if (m_bRunFlag) {
     return true;
   }
   m_bRunFlag = true;
-  if (!startServer()) {
+  if (!StartServer()) {
     m_bRunFlag = false;
     return false;
   }
@@ -47,15 +45,15 @@ bool SnmpService::Start() {
   return true;
 }
 
-int SnmpService::Stop() {
+bool SnmpService::Stop() {
   if (!m_bRunFlag) {
-    return 0;
+    return true;
   }
   m_bRunFlag = false;
-  stopServer();
+  StopServer();
   m_threadCheckAndProcess.join();
 
-  return 0;
+  return true;
 }
 
 void SnmpService::CheckAndProcess() {
@@ -77,24 +75,24 @@ void SnmpService::CheckAndProcess() {
       exit(2);
     }
     if (FD_ISSET(m_fdUdpSocket, &rfds)) {
-      handleReq();
+      HandleReq();
     }
   }
 }
 
-void SnmpService::handleReq() {
+void SnmpService::HandleReq() {
   ssize_t rv;
   struct sockaddr_in client_addr;
   socklen_t socklen;
-  std::vector<cbyte> recv_buf;
-  std::vector<cbyte> send_buf;
+  std::vector<char> recv_buf;
+  std::vector<char> send_buf;
   recv_buf.resize(64 * 1024);
   socklen = sizeof(client_addr);
 
   rv = recvfrom(m_fdUdpSocket, recv_buf.data(), recv_buf.size(), 0,
                 (struct sockaddr *)&client_addr, &socklen);
   if (rv < 1) {
-    //        SPDLOG_ERROR("snmp recv error");
+    //直接忽略错误的包
     return;
   }
 
@@ -123,7 +121,7 @@ void SnmpService::handleReq() {
   //   sendto();
 }
 
-bool SnmpService::startServer() {
+bool SnmpService::StartServer() {
   //初始化socket
   struct sockaddr_in server_addr;
   m_fdUdpSocket = socket(AF_INET, SOCK_DGRAM, 0);
@@ -132,7 +130,7 @@ bool SnmpService::startServer() {
   }
   server_addr.sin_family = AF_INET;
   server_addr.sin_addr.s_addr = htonl(INADDR_ANY);
-  server_addr.sin_port = htons(161);
+  server_addr.sin_port = htons(1610);
   if (bind(m_fdUdpSocket, (struct sockaddr *)&server_addr,
            sizeof(server_addr)) == -1) {
     return false;
@@ -141,7 +139,7 @@ bool SnmpService::startServer() {
   return true;
 }
 
-void SnmpService::stopServer() {
+void SnmpService::StopServer() {
   if (m_fdUdpSocket != -1) {
     close(m_fdUdpSocket);
     m_fdUdpSocket = -1;
