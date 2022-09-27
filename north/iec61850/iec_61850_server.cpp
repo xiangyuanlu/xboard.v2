@@ -44,8 +44,7 @@ bool IecServer::Init() {
   //解析xlsx映射表
   if(!ParseXlsx(xlsx_path)){
 	  Error("parse xlsx error\n");
-	   std::cout<<"parse xlsx error"<<std::endl;
-	  //return false;
+	  std::cout<<"parse xlsx error"<<std::endl;
   }else{
 	  std::cout<<"parse xlsx success"<<std::endl;
   }
@@ -60,10 +59,6 @@ bool IecServer::Init() {
   iserver=IedServer_create(imodel);
   std::cout<<"create server"<<std::endl;
 
-//   std::cout<<"-=----------------------------------------------------------------"<<std::endl;
-//    for(auto par:link_model_map){
-// 	  std::cout<<par.first<<" "<<par.second<<endl;
-//   }
 
   //初始化遥控
   if (!ref_resource_map[2].empty()) {
@@ -156,14 +151,11 @@ void IecServer::ProccessSpotValue() {
 		return;
 	}
 
-	std::cout<<"ProccessSpotValue spotlist size="<<spotlist.size()<<std::endl;
-
     lock_guard<std::mutex> lock(m_mutex);
 
 	for(SpotValue data:spotlist){
 		std::string m_resource_id=data.resource_id;
 		std::string m_value=data.value;
-
 
 		//遥测map中查找
 		std::vector<std::string> m_vec;
@@ -190,19 +182,15 @@ void IecServer::ProccessSpotValue() {
 				else	val_bool=false;
 
 				m_vec=ref_1->second;
-				std::cout<<"yx resourceid="<<m_resource_id<<",ref size="<<m_vec.size()<<std::endl;
 				for(auto &m_reference:m_vec){
-					std::cout<<" m_reference=" << m_reference <<std::endl;
 					auto val_symbol=ref_symbol_map.find(m_reference);
 
 					if(val_symbol!=ref_symbol_map.end()){
 						bool tem_bool=val_bool;
 						if(val_symbol->second==true){
 							tem_bool=!tem_bool;
-							std::cout<<"reverse value:"<<std::endl;
 						}
 						updataYX(m_reference,tem_bool);
-						std::cout<<m_reference<<"   "<<ref_1->first<<std::endl;
 
 						//更新关联量
 						auto linked_ref=ref_link_map.find(m_reference);
@@ -221,7 +209,6 @@ void IecServer::ProccessSpotValue() {
 									updataYX(linked_ref->second,tem_bool);
 								}
 							}
-							std::cout<<"这是总告警"<<linked_ref->second<<"   "<<tem_bool<<std::endl;
 						}
 					}
 				}
@@ -287,20 +274,16 @@ bool IecServer::ParseXlsx(const std::string filepath){
 			//读取遥测表
 			if(readSheet(sheet)){
 				Info("read sheet YC successed");
-				std::cout<<"read sheet YC successed"<<endl;
 			}else{
 				Info("read sheet YC failed");
-				std::cout<<"read sheet YC failed"<<endl;
 			}
 		}
 		if (doc.workbook().sheetExists("YX")) {
 			auto sheet = doc.workbook().worksheet("YX");
 			if(readSheet(sheet)){
 				Info("read sheet YX successed");
-				std::cout<<"read sheet YX successed"<<endl;
 			}else{
 				Info("read sheet YX failed");
-				std::cout<<"read sheet YX failed"<<endl;
 			}
 
 			for(auto iter = (++sheet.rows().begin());iter!=sheet.rows().end();iter++){
@@ -315,20 +298,16 @@ bool IecServer::ParseXlsx(const std::string filepath){
 			//读取遥信表
 			if(readSheet(sheet)){
 				Info("read sheet YK successed");
-				std::cout<<"read sheet YK successed"<<endl;
 			}else{
 				Info("read sheet YK failed");
-				std::cout<<"read sheet YK failed"<<endl;
 			}
 		}
 		if (doc.workbook().sheetExists("YT")) {
 			auto sheet = doc.workbook().worksheet("YT");
 			if(readSheet(sheet)){
 				Info("read sheet YT successed");
-				std::cout<<"read sheet YT successed"<<endl;
 			}else{
 				Info("read sheet YT failed");
-				std::cout<<"read sheet YT failed"<<endl;
 			}
 		}
 		doc.close();
@@ -362,9 +341,7 @@ bool IecServer::readSheet(OpenXLSX::XLWorksheet &sheet){
 				spot_to_ref.emplace(valList[6],tem);
 			}
 		}
-		for(auto& par:ref_to_spot){
-			std::cout<<par.first<<" "<<par.second<<endl;
-		}
+
 		ref_resource_map.emplace_back(ref_to_spot);
 		resource_ref_map.emplace_back(spot_to_ref);
 	}catch(const std::exception ex) {
@@ -463,30 +440,33 @@ std::string IecServer::MakeString(std::string str) {
 
 MmsDataAccessError IecServer::writeAccessHandler(DataAttribute* dataAttribute,MmsValue* value,ClientConnection connection,void* parameter){
 	Info("write handler called");
-	float val_f=MmsValue_toFloat(value);
-	if((val_f>=0.f)&&(val_f<=1000.1f)){
-		std::string val_str=std::to_string(val_f);
-		ModelNode* modelNode=(ModelNode*)dataAttribute;
-		std::string ref_str=ModelNode_getObjectReference(modelNode,NULL);
-		std::cout<<ref_str<<std::endl;
-		auto rid=IecServer::GetInstance().ref_resource_map[3].find(ref_str);
-		if(rid!=IecServer::GetInstance().ref_resource_map[3].end()){
-			int res=IecCenter::GetInstance().Control(rid->second,val_str);
-			Info("Control {}  {}result {}",rid->second,val_str,res);
-			if(res==0){
-				return DATA_ACCESS_ERROR_SUCCESS;
-			}
-			else{
-				Info("Control {} failed",rid->second);
-				return DATA_ACCESS_ERROR_OBJECT_VALUE_INVALID;
-			}
+	std::string val_str="";
+	if(MmsValue_getType(value)==MMS_FLOAT){
+		float val_f=MmsValue_toFloat(value);
+		val_str=std::to_string(val_f);
+	}else if(MmsValue_getType(value)==MMS_STRING){
+		 val_str=MmsValue_toString(value);
+	}else if(MmsValue_getType(value)==MMS_INTEGER){
+		int64_t val_i=MmsValue_toInt64(value);
+		 val_str=std::to_string(val_i);
+	}
+	ModelNode* modelNode=(ModelNode*)dataAttribute;
+	std::string ref_str=ModelNode_getObjectReference(modelNode,NULL);
+	std::cout<<ref_str<<std::endl;
+	auto rid=IecServer::GetInstance().ref_resource_map[3].find(ref_str);
+	if(rid!=IecServer::GetInstance().ref_resource_map[3].end()){
+		int res=IecCenter::GetInstance().Control(rid->second,val_str);
+		Info("Control {}  {}result {}",rid->second,val_str,res);
+		if(res==0){
+			return DATA_ACCESS_ERROR_SUCCESS;
 		}
 		else{
+			Info("Control {} failed",rid->second);
 			return DATA_ACCESS_ERROR_OBJECT_VALUE_INVALID;
 		}
 	}
 	else{
-		return DATA_ACCESS_ERROR_OBJECT_ACCESS_DENIED;
+		return DATA_ACCESS_ERROR_OBJECT_VALUE_INVALID;
 	}
 }
 
