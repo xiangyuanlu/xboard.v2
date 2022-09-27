@@ -32,6 +32,8 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
   std::variant<int64_t, double, std::string> result;
   unsigned char* buffer = command.response_->buf.data();
   int size = command.response_->buf.size();
+  //偏移量key "all"的value为该条命令下所有测点的默认值
+  auto defaultLuaVal = command.retArgs->get<sol::optional<std::string>>("all");
 
   for (auto& spot : spotList) {
     bool pushSpot = true;
@@ -79,7 +81,11 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
               if (strLuaVal.has_value()) {
                 result = strLuaVal.value();
               } else {
-                pushSpot = false;
+                if(defaultLuaVal.has_value()){
+                  result = defaultLuaVal.value();
+                }else{
+                  pushSpot = false;
+                }
               }
             }
           }
