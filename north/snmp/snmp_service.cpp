@@ -5,30 +5,34 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-#include <vector>
-
-using namespace std;
-
+using namespace Snmp_pp;
 namespace xbrother {
 namespace xboard {
 
 SnmpService::SnmpService() {
   m_bRunFlag = false;
   lastNorthTime = 0;
-  m_option = nullptr;
 }
 
-bool SnmpService::Load(char version, std::unique_ptr<ISnmpOption> option) {
+bool SnmpService::Load(char version, const SnmpOptionV12 &option) {
   std::lock_guard<std::mutex> lock(m_mutex);
-  m_version = version;
-  m_option = std::move(option);
+  switch (version) {
+    case '1':
+      m_version = version1;
+      break;
+    case '2':
+      m_version = version2c;
+      break;
+      //暂不支持V3
+    // case '3':
+    //   m_version = version3;
+    //   break;
+    default:
+      return false;
+  }
+  m_option = option;
   return Start();
 }
-// int SnmpService::Update(std::string params) {
-//   Stop();
-//   Init(params);
-//   Start();
-// }
 
 bool SnmpService::Start() {
   if (m_bRunFlag) {
@@ -40,7 +44,7 @@ bool SnmpService::Start() {
     return false;
   }
   // oid_manager::GetInstance();
-  thread tm(&SnmpService::CheckAndProcess, this);
+  std::thread tm(&SnmpService::CheckAndProcess, this);
   m_threadCheckAndProcess.swap(tm);
   return true;
 }
@@ -54,6 +58,31 @@ bool SnmpService::Stop() {
   m_threadCheckAndProcess.join();
 
   return true;
+}
+
+bool SnmpService::StartServer() {
+  //初始化socket
+  struct sockaddr_in server_addr;
+  m_fdUdpSocket = socket(AF_INET, SOCK_DGRAM, 0);
+  if (m_fdUdpSocket == -1) {
+    return false;
+  }
+  server_addr.sin_family = AF_INET;
+  server_addr.sin_addr.s_addr = htonl(INADDR_ANY);
+  server_addr.sin_port = htons(1610);
+  if (bind(m_fdUdpSocket, (struct sockaddr *)&server_addr,
+           sizeof(server_addr)) == -1) {
+    return false;
+  }
+
+  return true;
+}
+
+void SnmpService::StopServer() {
+  if (m_fdUdpSocket != -1) {
+    close(m_fdUdpSocket);
+    m_fdUdpSocket = -1;
+  }
 }
 
 void SnmpService::CheckAndProcess() {
@@ -80,23 +109,40 @@ void SnmpService::CheckAndProcess() {
   }
 }
 
+//处理收到的包
 void SnmpService::HandleReq() {
   ssize_t rv;
   struct sockaddr_in client_addr;
-  socklen_t socklen;
-  std::vector<char> recv_buf;
-  std::vector<char> send_buf;
+  socklen_t socklen = sizeof(client_addr);
+  std::vector<unsigned char> recv_buf;
+  std::vector<unsigned char> send_buf;
   recv_buf.resize(64 * 1024);
-  socklen = sizeof(client_addr);
 
   rv = recvfrom(m_fdUdpSocket, recv_buf.data(), recv_buf.size(), 0,
                 (struct sockaddr *)&client_addr, &socklen);
-  if (rv < 1) {
-    //直接忽略错误的包
-    return;
+  if (rv < 1) return;  //收包错误
+  //解析收包
+  SnmpMessage snmpmsg;
+  if (snmpmsg.load(recv_buf.data(), rv) != SNMP_CLASS_SUCCESS)
+    return;  //加载数据包错误
+  Pdu pdu;
+  snmp_version version;
+  OctetStr community;
+  if (snmpmsg.unload(pdu, community, version) != SNMP_CLASS_SUCCESS ||
+      version != m_version)
+    return;  //解包错误和版本错误
+  if (sNMP_PDU_SET == pdu.get_type()) {
+    if (0 != strcmp((char *)community.data(), m_option.writeCommunityKey))
+      return;
+  } else {
+    if (0 != strcmp((char *)community.data(), m_option.readCommunityKey))
+      return;
+  }  // 团体字错误
+  if (pdu.get_vb_count() > 0) {
+    BuildResponse(pdu);
   }
-
-  lastNorthTime = std::time(nullptr);
+  // lastNorthTime = std::time(nullptr);
+  // if(version!=m_version || )
   //***********如下代码描述了解析流程,具体
   // snmp 的库来解析buffer.
   //   SnmpMessage snmpmsg;
@@ -121,28 +167,16 @@ void SnmpService::HandleReq() {
   //   sendto();
 }
 
-bool SnmpService::StartServer() {
-  //初始化socket
-  struct sockaddr_in server_addr;
-  m_fdUdpSocket = socket(AF_INET, SOCK_DGRAM, 0);
-  if (m_fdUdpSocket == -1) {
-    return false;
-  }
-  server_addr.sin_family = AF_INET;
-  server_addr.sin_addr.s_addr = htonl(INADDR_ANY);
-  server_addr.sin_port = htons(1610);
-  if (bind(m_fdUdpSocket, (struct sockaddr *)&server_addr,
-           sizeof(server_addr)) == -1) {
-    return false;
-  }
+SnmpMessage SnmpService::ParseMessage(std::vector<unsigned char> &buff) {}
 
-  return true;
-}
-
-void SnmpService::StopServer() {
-  if (m_fdUdpSocket != -1) {
-    close(m_fdUdpSocket);
-    m_fdUdpSocket = -1;
+SnmpMessage SnmpService::BuildResponse(Pdu &pdu) {
+  Vb vb;
+  for (int i = 0, n = pdu.get_vb_count(); i < n; ++i) {
+    pdu.get_vb(vb, i);
+    auto val_str = vb.get_printable_value();  // value
+    Oid oid_rsp;
+    vb.get_oid(oid_rsp);
+    auto oid = oid_rsp.get_printable();  // key
   }
 }
 

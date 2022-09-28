@@ -41,7 +41,6 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
   return SnmpService::GetInstance().Start() ? SUCCESS_X : UNKNOW_ERROR;
 }
 
-// Update snmp service, restart service
 int SnmpCenter::UpdateOption(const XnorthOption& option) {
   rapidjson::Document optionJson;
   try {
@@ -55,10 +54,14 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
     switch (version) {
       case '1':
       case '2': {
-        std::unique_ptr<SnmpOptionV12> opt12(
-            new SnmpOptionV12(port, optionJson["readCommunityKey"].GetString(),
-                              optionJson["writeCommunityKey"].GetString()));
-        SnmpService::GetInstance().Load(version, std::move(opt12));
+        SnmpOptionV12 opt12(port, optionJson["readCommunityKey"].GetString(),
+                            optionJson["writeCommunityKey"].GetString());
+        SnmpService::GetInstance().Load(version, opt12);
+        // std::unique_ptr<SnmpOptionV12> opt12(
+        //     new SnmpOptionV12(port,
+        //     optionJson["readCommunityKey"].GetString(),
+        //                       optionJson["writeCommunityKey"].GetString()));
+        // SnmpService::GetInstance().Load(version, std::move(opt12));
       } break;
       default:
         //暂时不支持V3

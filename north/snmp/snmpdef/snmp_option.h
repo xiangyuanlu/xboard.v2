@@ -5,10 +5,15 @@ struct ISnmpOption {
 };
 
 struct SnmpOptionV12 : public ISnmpOption {
-  SnmpOptionV12(int p, std::string r, std::string w)
+  SnmpOptionV12() {
+    port = 161;
+    readCommunityKey = "public";
+    writeCommunityKey = "public";
+  }
+  SnmpOptionV12(int p, const char* r, const char* w)
       : readCommunityKey(r), writeCommunityKey(w) {
     port = p;
   }
-  std::string readCommunityKey;
-  std::string writeCommunityKey;
+  const char* readCommunityKey;
+  const char* writeCommunityKey;
 };
