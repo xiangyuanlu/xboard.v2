@@ -7,7 +7,7 @@
 #include "spot_value.h"
 
 class Spot {
- public:
+  public:
   uint32_t id;  //  测点序号
   std::string resource_id;
   std::string name;
@@ -27,7 +27,7 @@ class Spot {
 };
 
 class virtual_spot : public Spot {
- public:
-  int lower = 0;
-  int upper = 100;
+  public:
+  float lower = 0.000000;
+  float upper = 100.000000;
 };

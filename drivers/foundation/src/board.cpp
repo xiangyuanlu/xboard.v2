@@ -4,12 +4,14 @@
 #include <absl/strings/str_replace.h>
 #include <absl/strings/str_split.h>
 
+#include <fstream>
 #include <nlohmann/json.hpp>
 #include <set>
 #include <string_view>
 #include <vector>
 
 #include "calc/calc_engine.h"
+#include "log/log.h"
 
 /*
 ///funcTxt :转换函数的表达式
@@ -452,21 +454,53 @@ int Board::GetCommands(std::string& param) {
   return 0;
 }
 void Board::setRange(const std::string& params, std::string& result) {
-  std::map<std::string, std::string> paramResult = absl::StrSplit(params, absl::ByAnyChar(";="));
-  if (paramResult.find("lower_limit") != paramResult.end() && paramResult.find("upper_limit") != paramResult.end() &&
-      paramResult.find("spot_id") != paramResult.end()) {
-    int lower, upper;
-    absl::SimpleAtoi(paramResult["lower_limit"], &lower);
-    absl::SimpleAtoi(paramResult["upper_limit"], &upper);
-    for (auto& spot : this->spotByIdx_) {
-      if (spot.second->resource_id == paramResult["spot_id"]) {
-        auto Vspot = std::dynamic_pointer_cast<virtual_spot>(spot.second);
-        Vspot->lower = lower;
-        Vspot->upper = upper;
+  std::string limit_path = "/xbrother/data/limit/" + this->board_info_->resource_id + ".json";
+  bool is_exist = false;
+  std::string lower_limit;
+  std::string upper_limit;
+  std::string spot_id;
+  nlohmann::json resp;
+  float lower, upper;
+  try {
+    auto js = nlohmann::json::parse(params);
+    lower = js["lower_limit"];
+    upper = js["upper_limit"];
+    spot_id = js["spot_id"];
+
+  } catch (const std::exception& e) {
+    resp["error_code"] = "-99";
+    resp["error_msg"] = "json parse failed!";
+    Error("json parse failed! {}", params);
+    return;
+  }
+
+  if (access(limit_path.c_str(), F_OK) == 0) {
+    is_exist = true;
+  } else {
+    limit_path = "/opt/data/glusterfsdata/mount/xtemplate.v2/limit/" + this->board_info_->resource_id + ".json";
+    if (access(limit_path.c_str(), F_OK) == 0) is_exist = true;
+  }
+
+  for (auto& spot : this->spotByIdx_) {
+    if (spot.second->resource_id == spot_id) {
+      if (is_exist) {
+        try {
+          nlohmann::json js;
+          std::ifstream(limit_path) >> js;
+          js[spot_id]["upperlimit"] = upper;
+          js[spot_id]["lowerlimit"] = lower;
+          std::ofstream(limit_path) << js;
+        } catch (const std::exception& e) {
+          Error("write to limit file failed! path:{} ", limit_path);
+        }
       }
+
+      auto Vspot = std::dynamic_pointer_cast<virtual_spot>(spot.second);
+      Vspot->lower = lower;
+      Vspot->upper = upper;
     }
   }
-  nlohmann::json resp;
+
   resp["error_code"] = "00";
   resp["error_msg"] = "success";
   result = resp.dump();
@@ -497,28 +531,72 @@ void Board::getRange(std::string& result) {
   resp["error_msg"] = "success";
   result = resp.dump();
 }
-void Board::resetRange(const std::string& resouce_id, std::string& result) {
+void Board::resetRange(const std::string& params, std::string& result) {
+  std::string resource_id;
+  std::string limit_path = "/xbrother/data/limit/" + this->board_info_->resource_id + ".json";
+  bool is_exist = false;
+  nlohmann::json resp;
+  try {
+    auto js = nlohmann::json::parse(params);
+    resource_id = js["spot_id"];
+  } catch (const std::exception& e) {
+    resp["error_code"] = "-99";
+    resp["error_msg"] = "json parse failed!";
+    Error("json parse failed! {}", params);
+    return;
+  }
+  if (access(limit_path.c_str(), F_OK) == 0) {
+    is_exist = true;
+  } else {
+    limit_path = "/opt/data/glusterfsdata/mount/xtemplate.v2/limit/" + this->board_info_->resource_id + ".json";
+    if (access(limit_path.c_str(), F_OK) == 0) is_exist = true;
+  }
+
   for (auto& spot : this->spotByIdx_) {
-    if (spot.second->resource_id == resouce_id) {
+    if (spot.second->resource_id == resource_id) {
+      if (is_exist) {
+        try {
+          nlohmann::json js;
+          std::ifstream(limit_path) >> js;
+          js[resource_id]["lowerlimit"] = 0.000000;
+          js[resource_id]["upperlimit"] = 100.000000;
+          std::ofstream(limit_path) << js;
+        } catch (const std::exception& e) {
+          Error("write to limit file failed! path:{} ", limit_path);
+        }
+      }
+
       auto Vspot = std::dynamic_pointer_cast<virtual_spot>(spot.second);
-      Vspot->lower = 0;
-      Vspot->upper = 100;
+      Vspot->lower = 0.000000;
+      Vspot->upper = 100.000000;
     }
   }
-  nlohmann::json resp;
+
   resp["error_code"] = "00";
   resp["error_msg"] = "success";
   result = resp.dump();
 }
-void Board::setStatu(const std::string& statu, std::string& result) {
+void Board::setStatu(const std::string& params, std::string& result) {
+  std::string status;
+  nlohmann::json resp;
+  try {
+    auto js = nlohmann::json::parse(params);
+    status = js["status"];
+  } catch (const std::exception& e) {
+    resp["error_code"] = "-99";
+    resp["error_msg"] = "json parse failed!";
+    Error("json parse failed! {}", params);
+    return;
+  }
+
   if (virtualEnable && status_.Value() != XbrotherStatus::StopCollect) {
-    if (statu == "0") {
+    if (status == "0") {
       this->status_.virDevInterrupt();
     } else {
       this->status_.virDevNormal();
     }
   }
-  nlohmann::json resp;
+
   resp["error_code"] = "00";
   resp["error_msg"] = "success";
   result = resp.dump();

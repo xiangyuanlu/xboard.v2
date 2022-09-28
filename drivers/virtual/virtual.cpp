@@ -124,8 +124,11 @@ SANTAK_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &ur
     std::list<std::shared_ptr<CommandLog>> logs;
     board->GetDebugLog(params, result);
   } else if (url == "capture/start") {
+    result = board->StartTrace(params);
   } else if (url == "capture/stop") {
+    result = board->StopTrace(params);
   } else if (url == "capture/status") {
+    result = board->capture_.Status();
   } else if (url == "set_error") {
     board->setStatu(params, result);
   } else if (url == "get_range") {

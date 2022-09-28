@@ -3,6 +3,7 @@
 #include <zlib.h>
 
 #include <fstream>
+#include <nlohmann/json.hpp>
 #include <streambuf>
 
 #include "configs/config_json.h"
@@ -44,10 +45,7 @@ using internal::pkg::proto::collect::PostValueResp;
 using internal::pkg::proto::collect::ResourceDebugID;
 using internal::pkg::proto::collect::TaskInfo;
 using internal::pkg::proto::collect::TestResp;
-using internal::pkg::proto::collect::VirtualResetReq;
-using internal::pkg::proto::collect::VirtualSetReq;
-using internal::pkg::proto::collect::VirtualStatuReq;
-using internal::pkg::proto::collect::VirtualTypeReq;
+using internal::pkg::proto::collect::VirtualReq;
 using internal::pkg::proto::common::CommonMsg;
 using internal::pkg::proto::common::PostControlReq;
 using internal::pkg::proto::common::ResourceID;
@@ -1100,41 +1098,29 @@ void ApiApp::PostDevicePrivate(const handy::HttpConnPtr &conn) {
   CommonMsg response;
   auto body = conn.getRequest().getBody();
   //检查HTTP请求合法性
-  if (body.toString().find("statu") != std::string ::npos) {
-    VirtualStatuReq request;
-    JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
-    if (request.resource_id().empty()) {
-      sendERROR(conn, PARAMS_ERROR, "");
-      return;
+  VirtualReq request;
+  try {
+    auto bodyJs = nlohmann::json::parse(body.toString());
+    request.set_resource_id(bodyJs["resource_id"]);
+    request.set_operate(bodyJs["operate"]);
+    if (bodyJs["data"].is_string()) {
+      request.set_data(bodyJs["data"]);
+    } else {
+      request.set_data(bodyJs["data"].dump());
     }
 
-    ret = app->VirtualStatu(&request, &response);
-  } else if (body.toString().find("type") != std::string ::npos) {
-    VirtualTypeReq request;
-    JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
-    if (request.resource_id().empty()) {
-      sendERROR(conn, PARAMS_ERROR, "");
-      return;
-    }
-
-    ret = app->VirtualType(&request, &response);
-  } else if (body.toString().find("enable") != std::string ::npos) {
-    VirtualSetReq request;
-    JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
-    if (request.resource_id().empty()) {
-      sendERROR(conn, PARAMS_ERROR, "");
-      return;
-    }
-    ret = app->VirtualSet(&request, &response);
-  } else {
-    VirtualResetReq request;
-    JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
-    if (request.resource_id().empty()) {
-      sendERROR(conn, PARAMS_ERROR, "");
-      return;
-    }
-    ret = app->VirtualReset(&request, &response);
+  } catch (const std::exception &e) {
+    Error("parse json failed!");
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
   }
+
+  if (request.resource_id().empty()) {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+
+  ret = app->VirtualOperate(&request, &response);
 
   //调用业务接口
 
