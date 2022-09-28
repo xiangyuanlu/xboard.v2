@@ -16,24 +16,28 @@
 #include "protocol/universe_command.h"
 #include "spot_value_manager.h"
 using defer = std::shared_ptr<void>;
-UniverseCommandExecutor::UniverseCommandExecutor(const std::string& luaFile) { int r = runtime.LoadFile(luaFile); }
+UniverseCommandExecutor::UniverseCommandExecutor(const std::string& luaFile) {
+  int r = runtime.LoadFile(luaFile);
+}
 
 int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
   UniverseCommand& command = dynamic_cast<UniverseCommand&>(cmd);
   std::vector<SpotValue> valList;
   auto& spotList = command.spots_;
-  if (spotList.size() < 1) return 0;                                 //此命令无测点数据
-  if (command.command_type_ == CommandType::WriteCommand) return 0;  //写命令不推送测点
+  if (spotList.size() < 1) return 0;  //此命令无测点数据
+  if (command.command_type_ == CommandType::WriteCommand)
+    return 0;  //写命令不推送测点
   int luaSts = -1;
-  if(true == command.retArgs.has_value()){
+  std::string defaultLuaVal = "";
+  if (true == command.retArgs.has_value()) {
     luaSts = command.retArgs->get_or("sts", -1);
+    //偏移量key "all"的value为该条命令下所有测点的默认值
+    defaultLuaVal = command.retArgs->get_or<std::string>("all", "");
   }
   if (luaSts == 0) return 0;  // LUA没接受到数据
   std::variant<int64_t, double, std::string> result;
   unsigned char* buffer = command.response_->buf.data();
   int size = command.response_->buf.size();
-  //偏移量key "all"的value为该条命令下所有测点的默认值
-  auto defaultLuaVal = command.retArgs->get_or<std::string>("all", "");
 
   for (auto& spot : spotList) {
     bool pushSpot = true;
@@ -49,54 +53,71 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
         if (4 != spot->spot_type) {
           switch (spot->value_type) {
             case XbrotherValueType::VInt: {
-              auto intLuaVal = command.retArgs->get<sol::optional<int>>(spotMapID);
+              auto intLuaVal =
+                  command.retArgs->get<sol::optional<int>>(spotMapID);
               if (intLuaVal.has_value()) {
                 result = (int64_t)intLuaVal.value();
               } else {
-                auto strLuaVal = command.retArgs->get<sol::optional<std::string>>(spotMapID);
+                auto strLuaVal =
+                    command.retArgs->get<sol::optional<std::string>>(spotMapID);
                 if (strLuaVal.has_value()) {
-                  spot->spot_parser_->Parse((unsigned char*)strLuaVal.value().data(), size, result);
+                  spot->spot_parser_->Parse(
+                      (unsigned char*)strLuaVal.value().data(), size, result);
                 } else {
-                  pushSpot = false;
+                  if (defaultLuaVal.empty()) {
+                    pushSpot = false;
+                  } else {
+                    result = (int64_t)std::stoi(defaultLuaVal);
+                  }
                 }
               }
               break;
             }
             case XbrotherValueType::VFloat: {
-              auto floatLuaVal = command.retArgs->get<sol::optional<float>>(spotMapID);
+              auto floatLuaVal =
+                  command.retArgs->get<sol::optional<float>>(spotMapID);
               if (floatLuaVal.has_value()) {
                 result = (double)floatLuaVal.value();
               } else {
-                auto strLuaVal = command.retArgs->get<sol::optional<std::string>>(spotMapID);
+                auto strLuaVal =
+                    command.retArgs->get<sol::optional<std::string>>(spotMapID);
                 if (strLuaVal.has_value()) {
-                  spot->spot_parser_->Parse((unsigned char*)strLuaVal.value().data(), size, result);
+                  spot->spot_parser_->Parse(
+                      (unsigned char*)strLuaVal.value().data(), size, result);
                 } else {
-                  pushSpot = false;
+                  if (defaultLuaVal.empty()) {
+                    pushSpot = false;
+                  } else {
+                    result = std::stod(defaultLuaVal);
+                  }
                 }
               }
               break;
             }
             default: {
-              auto strLuaVal = command.retArgs->get<sol::optional<std::string>>(spotMapID);
+              auto strLuaVal =
+                  command.retArgs->get<sol::optional<std::string>>(spotMapID);
               if (strLuaVal.has_value()) {
                 result = strLuaVal.value();
               } else {
-                if(defaultLuaVal.empty()){
+                if (defaultLuaVal.empty()) {
                   pushSpot = false;
-                }else{
+                } else {
                   result = defaultLuaVal;
                 }
               }
             }
           }
         } else {
-          auto TableluaVal = command.retArgs->get<sol::optional<sol::table>>(spotMapID);
+          auto TableluaVal =
+              command.retArgs->get<sol::optional<sol::table>>(spotMapID);
           bool get_val = TableluaVal.has_value();
           if (TableluaVal.has_value()) {
             for (int i = 1; i <= TableluaVal->size(); i++) {
               auto valGet = TableluaVal->get<sol::optional<std::string>>(i);
               std::string valTxt = valGet.value();
-              std::map<std::string_view, std::string_view> params = absl::StrSplit(valTxt, absl::ByAnyChar(";="));
+              std::map<std::string_view, std::string_view> params =
+                  absl::StrSplit(valTxt, absl::ByAnyChar(";="));
               std::string quality_str = std::string(params["quality"]);
               std::string time_str = std::string(params["timestamp"]);
               std::string time_ms_str = std::string(params["time_ms"]);
@@ -107,9 +128,13 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
               uint64_t time_ms = strtoul(time_ms_str.c_str(), &pEnd, 10);
               time_ms += timestamp * 1000;
               uint16_t quality = atoi(quality_str.c_str());
-              Info("universe pushValue spot_info id:{}  value:{}  timestamp:{}  time_ms:{}  quality:{}", spot->resource_id.c_str(), val_str.c_str(), timestamp,
-                   time_ms, quality);
-              valList.emplace_back(spot->id, spot->resource_id, val_str, sts, timestamp, quality, time_ms);
+              Info(
+                  "universe pushValue spot_info id:{}  value:{}  timestamp:{}  "
+                  "time_ms:{}  quality:{}",
+                  spot->resource_id.c_str(), val_str.c_str(), timestamp,
+                  time_ms, quality);
+              valList.emplace_back(spot->id, spot->resource_id, val_str, sts,
+                                   timestamp, quality, time_ms);
               // SOE数据已组装完毕，不再进行测点结果组装
               pushSpot = false;
             }
@@ -120,11 +145,12 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
       }
 
     } else {
-      if(4 == spot->spot_type){
-          valList.emplace_back(spot->id, spot->resource_id, "-", sts, std::time(nullptr), 0, 0);
-          Info("------ not normal spot_info id:{}", spot->resource_id.c_str());
-          // SOE数据已组装完毕，不再进行测点结果组装
-          pushSpot = false;
+      if (4 == spot->spot_type) {
+        valList.emplace_back(spot->id, spot->resource_id, "-", sts,
+                             std::time(nullptr), 0, 0);
+        Info("------ not normal spot_info id:{}", spot->resource_id.c_str());
+        // SOE数据已组装完毕，不再进行测点结果组装
+        pushSpot = false;
       }
       std::lock_guard<std::mutex> lock(spot->mtxVal_);
       result = "-";
@@ -143,7 +169,8 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
           valTxt = std::get<2>(result);
           break;
       }
-      valList.emplace_back(spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
+      valList.emplace_back(spot->id, spot->resource_id, valTxt, sts,
+                           std::time(nullptr));
     }
   }
   if (valList.size() > 0) {
@@ -168,19 +195,23 @@ int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   if (command.retryNum_ >= Board::MaxTryNum && ((cmdSts & 0xf0) == 0x10)) {
     cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
   }
-  if (auto brd = command.board_.lock(); brd->status_.Value() != XbrotherStatus::StopCollect) {
+  if (auto brd = command.board_.lock();
+      brd->status_.Value() != XbrotherStatus::StopCollect) {
     if (cmdSts == CommandStatus::kStatusOK) {
-      PushValue(command, XbrotherStatus::Normal);                      //正常数据
-    } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
+      PushValue(command, XbrotherStatus::Normal);  //正常数据
+    } else if ((cmdSts & 0xff00) ==
+               CommandStatus::kStatusLimitOut) {  //重试超限
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
         PushValue(command, XbrotherStatus::ErrorData);  //回包错误
       } else {
-        PushValue(command, XbrotherStatus::CommunicationError);  //无回包或者发送失败
+        PushValue(command,
+                  XbrotherStatus::CommunicationError);  //无回包或者发送失败
       }
     }
   }
   command.Notify(cmdSts);
-  command.DO(cmdSts);  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
+  command.DO(
+      cmdSts);  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
 
   if ((cmdSts & 0xff) == 0) {
     command.xSts_ = XbrotherStatus::Normal;
@@ -191,14 +222,16 @@ int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   }
   if (command.xSts_ != command.xStsPrev_) {
     command.xStsPrev_ = command.xSts_;
-    if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+    if ((command.xSts_ == XbrotherStatus::StopCollect) ||
+        (command.xSts_ == XbrotherStatus::CommunicationError)) {
       PushValue(command, command.xSts_);
     }
   }
 
   if (auto brd = command.board_.lock(); brd != nullptr) {
     if (command.inDebug && CommandRealDO(cmdSts)) {
-      std::shared_ptr<CommandLog> cmdLog = std::make_shared<CommandLog>(command);
+      std::shared_ptr<CommandLog> cmdLog =
+          std::make_shared<CommandLog>(command);
       brd->AddDebugLog(cmdLog);
     }
     brd->capture_.Capture(command);
@@ -221,7 +254,8 @@ CommandStatus UniverseCommandExecutor::WaitPrevCmd(Board& board) {
   while (waitTime > 50) {
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
     waitTime -= 50;
-    if (auto agent = board.agent_.lock(); (agent != nullptr && agent->HasControlCommand())) {
+    if (auto agent = board.agent_.lock();
+        (agent != nullptr && agent->HasControlCommand())) {
       std::lock_guard<std::mutex> lock(mtxWaits_);
       waitQ_.push(waitTime);
       return CommandStatus::kStatusSchedOut;
@@ -241,7 +275,8 @@ int UniverseCommandExecutor::WaitThisCmd(Board& board, Command& command) {
     while (cmdInterval > 50) {
       std::this_thread::sleep_for(std::chrono::milliseconds(50));
       cmdInterval -= 50;
-      if (auto agent = board.agent_.lock(); (agent != nullptr && agent->HasControlCommand())) {
+      if (auto agent = board.agent_.lock();
+          (agent != nullptr && agent->HasControlCommand())) {
         std::lock_guard<std::mutex> lock(mtxWaits_);
 
         waitQ_.push(cmdInterval);
@@ -275,7 +310,8 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     if (ret != CommandStatus::kStatusOK) return ret;
 
     // board 停止采集
-    if ((boardSts == XbrotherStatus::StopCollect) && (command.forceExec_ == false)) {
+    if ((boardSts == XbrotherStatus::StopCollect) &&
+        (command.forceExec_ == false)) {
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
       return CommandStatus::kStatusStop;
     }
@@ -319,7 +355,8 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     break;
   }
   if (msgLen <= 0) {
-    if (command.retryNum_ >= Board::MaxTryNum) {  //重试次数超限,推送这批数据的状态
+    if (command.retryNum_ >=
+        Board::MaxTryNum) {  //重试次数超限,推送这批数据的状态
       if (command.response_->buf.size() <= 0) {
         PushValue(command, XbrotherStatus::CommunicationError);
       } else {
