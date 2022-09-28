@@ -43,3 +43,16 @@ class MibResource {
   std::string valueEnum;   //值列举
   std::string deviceType;  //设备类型
 };
+
+struct MIbArguments {
+  MIbArguments() {
+    defaultValue = "-99999";
+    disconnectValue = "-99998";
+    unsupportOidValue = "-99997";
+    unknownErrorValue = "-9999";
+  }
+  std::string defaultValue;       //初始值
+  std::string disconnectValue;    //丢失连接的值
+  std::string unsupportOidValue;  //未定义的oid值
+  std::string unknownErrorValue;  //有定义但没获取到的值
+};

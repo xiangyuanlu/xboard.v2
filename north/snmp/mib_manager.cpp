@@ -39,6 +39,26 @@ void MibManager::ProcessSpotValue(
   }
 }
 
+std::string MibManager::GetValue(const std::string& oid) {
+  if (m_oidValueSnap.find(oid) != m_oidValueSnap.end()) {
+    return m_oidValueSnap[oid]->value;
+  }
+  return "-99997";
+}
+
+std::string MibManager::GetNextOID(const std::string& oid) {
+  auto it = m_oidValueSnap.find(oid);
+  if (it != m_oidValueSnap.end()) {
+    ++it;
+    if (it != m_oidValueSnap.end()) {
+      return it->first;
+    } else {
+      return "1";  //遍历到最后一个oid
+    }
+  }
+  return "-1";  //不存在的oid
+}
+
 //从cmdb获取resource,格式/r/n{}/r/n{}，不生成OID，需要经过解析
 std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
   // PS：返回的resource以RID排序，一个设备后面跟着他的测点

@@ -36,8 +36,7 @@ class SnmpService {
 
  private:
   SnmpService();
-  Snmp_pp::SnmpMessage ParseMessage(std::vector<unsigned char>& buff);
-  Snmp_pp::SnmpMessage BuildResponse(Snmp_pp::Pdu& pdu);
+  void BuildResponse(Snmp_pp::Pdu& pdu, unsigned short _mode);
   std::thread m_threadCheckAndProcess;  //处理线程
   SnmpOptionV12 m_option;               //配置
   // std::unique_ptr<ISnmpOption> m_option;  //配置

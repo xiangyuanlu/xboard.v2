@@ -5,6 +5,9 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include <iostream>  //记得删除log
+
+#include "mib_manager.h"
 using namespace Snmp_pp;
 namespace xbrother {
 namespace xboard {
@@ -131,7 +134,8 @@ void SnmpService::HandleReq() {
   if (snmpmsg.unload(pdu, community, version) != SNMP_CLASS_SUCCESS ||
       version != m_version)
     return;  //解包错误和版本错误
-  if (sNMP_PDU_SET == pdu.get_type()) {
+  auto pduType = pdu.get_type();
+  if (sNMP_PDU_SET == pduType) {
     if (0 != strcmp((char *)community.data(), m_option.writeCommunityKey))
       return;
   } else {
@@ -139,44 +143,34 @@ void SnmpService::HandleReq() {
       return;
   }  // 团体字错误
   if (pdu.get_vb_count() > 0) {
-    BuildResponse(pdu);
+    BuildResponse(pdu, pduType);
   }
-  // lastNorthTime = std::time(nullptr);
-  // if(version!=m_version || )
-  //***********如下代码描述了解析流程,具体
-  // snmp 的库来解析buffer.
-  //   SnmpMessage snmpmsg;
-  //   int st_msg = snmpmsg.load(buffer, size);
-  //   Pdu pdu;  // construct a Pdu object
-  //   snmp_version version;
-  //   OctetStr community;
-  //   int st_pdu = snmpmsg.unload(pdu, community, version);
-  //   //如果收到的包解析错误
-  //   if (st_msg != SNMP_CLASS_SUCCESS || st_pdu != SNMP_CLASS_SUCCESS ||
-  //       0 >= pdu_count) {
-  //   } else {
-  //     for (int i = 0; i < pdu.get_vb_count(); i++) {
-  //       pdu.get_vb(vb, i);
-  //       Oid oid_rsp;
-  //       vb.get_oid(oid_rsp);
-  //       auto oid = oid_rsp.get_printable();
-  //     }
-  //   }
-  //   val = oid_manager.get_value(oid);
-  //   BuildResponse();
-  //   sendto();
+  // if (snmpmsg.load(pdu, community, version)) return;
+  sendto(m_fdUdpSocket, snmpmsg.data(), snmpmsg.len(), MSG_DONTWAIT,
+         (struct sockaddr *)&client_addr, socklen);
 }
 
-SnmpMessage SnmpService::ParseMessage(std::vector<unsigned char> &buff) {}
-
-SnmpMessage SnmpService::BuildResponse(Pdu &pdu) {
-  Vb vb;
-  for (int i = 0, n = pdu.get_vb_count(); i < n; ++i) {
-    pdu.get_vb(vb, i);
-    auto val_str = vb.get_printable_value();  // value
-    Oid oid_rsp;
-    vb.get_oid(oid_rsp);
-    auto oid = oid_rsp.get_printable();  // key
+void SnmpService::BuildResponse(Pdu &pdu, unsigned short _mode) {
+  switch (_mode) {
+    case sNMP_PDU_SET: {
+    } break;
+    case sNMP_PDU_GET: {
+      for (int i = 0, n = pdu.get_vb_count(); i < n; ++i) {
+        Vb vb;
+        pdu.get_vb(vb, i);
+        // auto val_str = vb.get_printable_value();  // value
+        Oid oid_rsp;
+        vb.get_oid(oid_rsp);
+        auto oid = oid_rsp.get_printable();  // key
+        auto val_str = MibManager::GetInstance()->GetValue(oid);
+        vb.set_value(val_str.c_str());
+        // pdu.set_vb(vb, i);
+      }
+    } break;
+    case sNMP_PDU_GETNEXT: {
+    } break;
+    default:
+      break;
   }
 }
 

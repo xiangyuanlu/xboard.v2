@@ -2,7 +2,8 @@
 #pragma once
 #include <queue>
 #include <unordered_map>
-// #include <variant>
+#include <variant>
+
 #include "pkg/boarddef/spot_value.h"
 #include "shared_resource/shared_resource_manager.h"
 #include "snmpdef/mib_resource.h"
@@ -19,6 +20,7 @@ class MibManager : public IResourceObserver {
         std::make_shared<MibManager>();
     return instance;
   }
+  inline static MIbArguments GetMIbArguments() { return mibArguments; }
   MibManager();
   void Init();
   void Update(bool defaultRule);
@@ -26,8 +28,9 @@ class MibManager : public IResourceObserver {
   void ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> spotValues);
   // void Clear();
 
-  // std::variant<int64_t, double, std::string> GetValue(const std::string&
-  // oid);
+  std::string GetValue(const std::string& oid);
+  std::string GetNextOID(const std::string& oid);
+
  protected:
   void OnUpdate(const std::string& str) final;
 
@@ -51,6 +54,7 @@ class MibManager : public IResourceObserver {
   bool defaultOID;
   //控制更新m_ridOidSnap
   std::mutex m_mutex;
+  static MIbArguments mibArguments;
   // int m_iOidCount;
   std::string ConvertIDStyle(std::string str, const char formatChar);
 };
