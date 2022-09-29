@@ -2176,7 +2176,20 @@ void codecmanager::Init() {
    * @param value 生成的值为int64整数
    */
   DecodeFuncMap["Bit"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
-    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+    int bitoffset = -1;
+
+    for (const auto &arg : args) {
+      if (arg == "pspot" || (arg == "Bit")) {
+        continue;
+      }
+      if (bitoffset < 0) {
+        absl::SimpleAtoi(arg, &bitoffset);
+      }
+    }
+    if (bitoffset < 0) {
+      bitoffset = 0;
+    }
+    auto bf = [bitoffset](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal = 0;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
       if (param.count % 2 == 0) {
@@ -2190,7 +2203,11 @@ void codecmanager::Init() {
         }
         return 0;
       }
-      value = (int64_t)valBuffer[param.count - 1] & 1;
+      if (param.bitoffset > 0) {
+        value = (((int64_t)valBuffer[param.count - 1]) >> param.bitoffset) & 1;
+        return 0;
+      }
+      value = value = (((int64_t)valBuffer[param.count - 1]) >> bitoffset) & 1;
       return 0;
     };
 

@@ -7,6 +7,7 @@
 #include <absl/strings/strip.h>
 
 #include <fstream>
+#include <iomanip>
 #include <nlohmann/json.hpp>
 #include <string_view>
 
@@ -76,7 +77,9 @@ int VirtualCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> tem
         is_exist = false;
         lower = 0;
         upper = 100;
-        Error("no such resourceid in limit file:{} ", board->board_info_->resource_id + "_" + spot->resource_id);
+        jsLimit[spot->resource_id]["upperlimit"] = upper;
+        jsLimit[spot->resource_id]["lowerlimit"] = lower;
+        Error("no such resourceid in limit file:{} ", spot->resource_id);
       }
     } else {
       jsLimit[spot->resource_id]["upperlimit"] = upper;
@@ -92,9 +95,11 @@ int VirtualCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> tem
   }
   if (!is_exist) {
     if (access("/xbrother/data/oplog.db", F_OK) == 0) {
-      std::ofstream("/xbrother/data/limit/" + board->board_info_->resource_id + ".json") << jsLimit;
+      if (access("/xbrother/data/limit", F_OK) != 0) system("mkdir -p /xbrother/data/limit");
+      std::ofstream("/xbrother/data/limit/" + board->board_info_->resource_id + ".json") << std::setw(4) << jsLimit;
     } else {
-      std::ofstream("opt/data/glusterfsdata/mount/xtemplate.v2/limit/" + board->board_info_->resource_id + ".json") << jsLimit;
+      if (access("/opt/data/glusterfsdata/mount/xtemplate.v2/limit", F_OK) != 0) system("mkdir -p /xbrother/data/limit");
+      std::ofstream("/opt/data/glusterfsdata/mount/xtemplate.v2/limit/" + board->board_info_->resource_id + ".json") << std::setw(4) << jsLimit;
     }
   }
 
