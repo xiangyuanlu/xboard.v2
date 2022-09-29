@@ -43,7 +43,7 @@ MODBUS_EXPORT int FreeDrv() {
 
 /*************************************************************************/
 MODBUS_EXPORT int AddBoard(const BoardInfo &boardInfo) {
-  Infof("Add board:%s", boardInfo.resource_id.c_str());
+  Infof("Add board:{}", boardInfo.resource_id);
   return BoardManager::Instance().AddBoard(boardInfo);
 }
 
