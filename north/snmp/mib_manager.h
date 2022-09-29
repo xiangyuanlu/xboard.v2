@@ -1,18 +1,15 @@
-//管理RID、OID映射关系和Value
+//管理RID-OID~Value映射关系
 #pragma once
 #include <queue>
 #include <unordered_map>
 #include <variant>
 
-#include "pkg/boarddef/spot_value.h"
 #include "shared_resource/shared_resource_manager.h"
-#include "snmpdef/mib_resource.h"
+#include "snmpdef/mib_define.h"
 
 namespace xbrother {
 namespace xboard {
 
-// MibResource
-// 设备名、设备编码、测点名，OID，值类型，测点ID，读写权限，单位，值列举，设备类型
 class MibManager : public IResourceObserver {
  public:
   static std::shared_ptr<MibManager> GetInstance() {
@@ -20,16 +17,21 @@ class MibManager : public IResourceObserver {
         std::make_shared<MibManager>();
     return instance;
   }
-  inline static MIbArguments GetMIbArguments() { return mibArguments; }
+  inline const MIbArguments& GetMIbArguments() { return mibArguments; }
   MibManager();
   void Init();
   void Update(bool defaultRule);
+  inline bool Empty() { return m_oidValueSnap.empty(); }
+
   //处理Spotalue，来源于process,直接来源于SnmpCenter
   void ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> spotValues);
-  // void Clear();
 
-  std::string GetValue(const std::string& oid);
+  bool ExistOID(const std::string& oid);
+  std::string GetWriteRID(const std::string& oid);
+  //环形next
   std::string GetNextOID(const std::string& oid);
+  //获取oid对应的value,需要在调用处保证存在oid
+  std::variant<int, const char*> GetValue(const std::string& oid);
 
  protected:
   void OnUpdate(const std::string& str) final;
@@ -39,22 +41,25 @@ class MibManager : public IResourceObserver {
   std::vector<MibResource> BuildResource(const std::string& str);
   //保存resource到默认点表
   void SaveResource(std::vector<MibResource>& resource);
-  //从cmdb解析resource得到R-O
+  //从cmdb解析resource得到R~O-V
   bool ParseResource(std::vector<MibResource>& resource);
-  //从点表解析resource得到R-O
+  //从点表解析resource得到R~O-V
   bool ParseResource();
 
   // rid-oid映射关系，其中rid为设备编码+测点ID
-  std::unordered_map<std::string, std::string> m_ridOidSnap;
+  std::unordered_map<std::string, std::string> m_ridOid;
   // deviceName-index映射关系，用于确定某个设备的index
   std::unordered_map<std::string, int> deviceIndexMap;
-  // oid-value快照用于查找spotvalue
-  std::unordered_map<std::string, std::shared_ptr<SpotValue>> m_oidValueSnap;
+  // oid-value快照,只写value设置为unknownErrorValue
+  std::unordered_map<std::string, std::unique_ptr<MibValue>> m_oidValueSnap;
+  // 可写OID-RID
+  std::unordered_map<std::string, std::string> m_writeOidRid;
   //使用默认R-O规则
   bool defaultOID;
-  //控制更新m_ridOidSnap
+  //控制更新m_ridOid
   std::mutex m_mutex;
-  static MIbArguments mibArguments;
+  // mib参数
+  MIbArguments mibArguments;
   // int m_iOidCount;
   std::string ConvertIDStyle(std::string str, const char formatChar);
 };

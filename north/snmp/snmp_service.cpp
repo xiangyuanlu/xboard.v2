@@ -8,14 +8,19 @@
 #include <iostream>  //记得删除log
 
 #include "mib_manager.h"
+
 using namespace Snmp_pp;
 namespace xbrother {
 namespace xboard {
 
 SnmpService::SnmpService() {
+  controlFunc = nullptr;
   m_bRunFlag = false;
+  m_fdUdpSocket = 0;
   lastNorthTime = 0;
 }
+
+bool SnmpService::Init(ControlCallFunc callfunc) { controlFunc = callfunc; }
 
 bool SnmpService::Load(char version, const SnmpOptionV12 &option) {
   std::lock_guard<std::mutex> lock(m_mutex);
@@ -114,24 +119,25 @@ void SnmpService::CheckAndProcess() {
 
 //处理收到的包
 void SnmpService::HandleReq() {
+  //无法处理任何请求
+  if (MibManager::GetInstance()->Empty()) return;
   ssize_t rv;
   struct sockaddr_in client_addr;
   socklen_t socklen = sizeof(client_addr);
   std::vector<unsigned char> recv_buf;
-  std::vector<unsigned char> send_buf;
   recv_buf.resize(64 * 1024);
 
   rv = recvfrom(m_fdUdpSocket, recv_buf.data(), recv_buf.size(), 0,
                 (struct sockaddr *)&client_addr, &socklen);
   if (rv < 1) return;  //收包错误
   //解析收包
-  SnmpMessage snmpmsg;
-  if (snmpmsg.load(recv_buf.data(), rv) != SNMP_CLASS_SUCCESS)
+  SnmpMessage snmpReqMsg;
+  if (snmpReqMsg.load(recv_buf.data(), rv) != SNMP_CLASS_SUCCESS)
     return;  //加载数据包错误
   Pdu pdu;
   snmp_version version;
   OctetStr community;
-  if (snmpmsg.unload(pdu, community, version) != SNMP_CLASS_SUCCESS ||
+  if (snmpReqMsg.unload(pdu, community, version) != SNMP_CLASS_SUCCESS ||
       version != m_version)
     return;  //解包错误和版本错误
   auto pduType = pdu.get_type();
@@ -145,33 +151,112 @@ void SnmpService::HandleReq() {
   if (pdu.get_vb_count() > 0) {
     BuildResponse(pdu, pduType);
   }
-  // if (snmpmsg.load(pdu, community, version)) return;
-  sendto(m_fdUdpSocket, snmpmsg.data(), snmpmsg.len(), MSG_DONTWAIT,
+  SnmpMessage snmpRspMsg;
+  if (snmpRspMsg.load(pdu, community, version) != SNMP_CLASS_SUCCESS) return;
+  sendto(m_fdUdpSocket, snmpRspMsg.data(), snmpRspMsg.len(), MSG_DONTWAIT,
          (struct sockaddr *)&client_addr, socklen);
 }
 
 void SnmpService::BuildResponse(Pdu &pdu, unsigned short _mode) {
+  pdu.set_type(sNMP_PDU_RESPONSE);
   switch (_mode) {
     case sNMP_PDU_SET: {
+      for (int i = 0, n = pdu.get_vb_count(); i < n; ++i) {
+        Vb vb;
+        if (!pdu.get_vb(vb, i)) continue;
+        Oid oid_req;
+        vb.get_oid(oid_req);
+        auto oid = oid_req.get_printable();
+        //检查是否存在rid
+        auto rid = MibManager::GetInstance()->GetWriteRID(oid);
+        if (rid == MibManager::GetInstance()->GetMIbArguments().unknownRid) {
+          pdu.set_error_index(i);
+          pdu.set_error_status(SNMP_ERROR_NO_SUCH_NAME);
+          return;
+        }
+        auto val = vb.get_printable_value();
+        // TODO对失败原因分类
+        if (controlFunc(rid, val) != 0) {
+          //控制命令失败
+          pdu.set_error_index(i);
+          pdu.set_error_status(SNMP_ERROR_GENERAL_VB_ERR);
+          return;
+        }
+        //读写变量的更新交由系统处理
+        pdu.set_vb(vb, i);
+      }
     } break;
     case sNMP_PDU_GET: {
       for (int i = 0, n = pdu.get_vb_count(); i < n; ++i) {
         Vb vb;
-        pdu.get_vb(vb, i);
-        // auto val_str = vb.get_printable_value();  // value
-        Oid oid_rsp;
-        vb.get_oid(oid_rsp);
-        auto oid = oid_rsp.get_printable();  // key
-        auto val_str = MibManager::GetInstance()->GetValue(oid);
-        vb.set_value(val_str.c_str());
-        // pdu.set_vb(vb, i);
+        if (!pdu.get_vb(vb, i)) continue;
+        Oid oid_req;
+        vb.get_oid(oid_req);
+        auto oid = oid_req.get_printable();
+        //检查是否存在oid
+        if (!MibManager::GetInstance()->ExistOID(oid)) {
+          pdu.set_error_index(i);
+          pdu.set_error_status(SNMP_ERROR_NO_SUCH_NAME);
+          return;
+        }
+        auto _variant = MibManager::GetInstance()->GetValue(oid);
+        if (0 == _variant.index()) {
+          //类型为int时一定是正常值
+          auto val = std::get<int>(_variant);
+          vb.set_value(val);
+        } else {
+          auto val = std::get<const char *>(_variant);
+          //值错误,可能是读取了一个只写的值
+          if (0 == strcmp(val, MibManager::GetInstance()
+                                   ->GetMIbArguments()
+                                   .unknownErrorValue)) {
+            pdu.set_error_index(i);
+            pdu.set_error_status(SNMP_ERROR_GENERAL_VB_ERR);
+            return;
+          }
+          vb.set_value(val);
+        }
+        // vb.set_value(val_str);
+        pdu.set_vb(vb, i);
       }
     } break;
     case sNMP_PDU_GETNEXT: {
+      for (int i = 0, n = pdu.get_vb_count(); i < n; ++i) {
+        Vb vb;
+        if (!pdu.get_vb(vb, i)) continue;
+        Oid oid_req;
+        vb.get_oid(oid_req);
+        auto oid = oid_req.get_printable();
+        // get next 不需要检查oid
+        auto oidNext = MibManager::GetInstance()->GetNextOID(oid);
+        auto _variant = MibManager::GetInstance()->GetValue(oidNext);
+        if (0 == _variant.index()) {
+          //类型为int时一定是正常值
+          auto val = std::get<int>(_variant);
+          vb.set_value(val);
+        } else {
+          auto val = std::get<const char *>(_variant);
+          //值错误,可能是读取了一个只写的值
+          if (0 == strcmp(val, MibManager::GetInstance()
+                                   ->GetMIbArguments()
+                                   .unknownErrorValue)) {
+            pdu.set_error_index(i);
+            pdu.set_error_status(SNMP_ERROR_GENERAL_VB_ERR);
+            return;
+          }
+          vb.set_oid(Oid(oidNext.c_str()));
+          vb.set_value(val);
+        }
+        // vb.set_value(val_str);
+        pdu.set_vb(vb, i);
+      }
     } break;
     default:
       break;
   }
+
+  pdu.set_error_index(0);
+  pdu.set_error_status(SNMP_ERROR_SUCCESS);
 }
 
 }  // namespace xboard

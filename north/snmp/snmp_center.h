@@ -28,11 +28,12 @@ class SnmpCenter {
  public:
   //框架接口 查看interface.cpp文件
   int InitNorth(INorthPlatform* pl);
-  int FreeNorth();
   int StartOption(const XnorthOption& option);
   int UpdateOption(const XnorthOption& option);
   int StopOption(const XnorthOption& option);
+  //实际上不支持删除和释放
   int DeleteOption(const XnorthOption& option);
+  int FreeNorth();
 
  private:
   SnmpCenter();

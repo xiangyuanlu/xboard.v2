@@ -24,15 +24,15 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
   }
   //初始化资源
   MibManager::GetInstance()->Init();
+  //添加控制回调
+  SnmpService::GetInstance().Init(
+      [pl](const std::string& spot_id, const std::string& value) {
+        return pl->Control(spot_id, value);
+      });
   //订阅spotvalue队列，之后会开始收到value
   m_pl->SubscribeValue(m_valueQueue);
   //守护线程消费数据，结束后自动退订
   StartValueThread();
-  return SUCCESS_X;
-}
-
-int SnmpCenter::FreeNorth() {
-  StopValueThread();
   return SUCCESS_X;
 }
 
@@ -80,6 +80,11 @@ int SnmpCenter::StopOption(const XnorthOption& option) {
 
 // as stop snmp service
 int SnmpCenter::DeleteOption(const XnorthOption& option) { return SUCCESS_X; }
+
+int SnmpCenter::FreeNorth() {
+  StopValueThread();
+  return SUCCESS_X;
+}
 
 void SnmpCenter::StartValueThread() {
   Info("{}", __FUNCTION__);

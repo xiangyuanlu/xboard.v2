@@ -4,7 +4,7 @@ set(TARGET_NAME snmp_northor)
 add_library(${TARGET_NAME} MODULE)
 
 target_sources(${TARGET_NAME} PRIVATE
-"snmpdef/mib_resource.cpp"
+"snmpdef/mib_define.cpp"
 "mib_manager.cpp"
 "snmp_service.cpp"
 "snmp_center.cpp"

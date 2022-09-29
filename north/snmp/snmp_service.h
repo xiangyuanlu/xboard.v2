@@ -1,9 +1,9 @@
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <thread>
-#include <vector>
 
 #include "snmp_pp/auth_priv.h"
 #include "snmp_pp/collect.h"
@@ -14,6 +14,10 @@
 
 namespace xbrother {
 namespace xboard {
+//写测点，rid，value
+
+using ControlCallFunc =
+    std::function<int(const std::string&, const std::string&)>;
 
 class SnmpService {
  public:
@@ -24,6 +28,7 @@ class SnmpService {
   SnmpService(const SnmpService&) = delete;
   SnmpService& operator=(const SnmpService&) = delete;
 
+  bool Init(ControlCallFunc callfunc);
   bool Load(char version, const SnmpOptionV12& option);
   bool Start();
   bool Stop();
@@ -37,6 +42,7 @@ class SnmpService {
  private:
   SnmpService();
   void BuildResponse(Snmp_pp::Pdu& pdu, unsigned short _mode);
+  ControlCallFunc controlFunc;
   std::thread m_threadCheckAndProcess;  //处理线程
   SnmpOptionV12 m_option;               //配置
   // std::unique_ptr<ISnmpOption> m_option;  //配置

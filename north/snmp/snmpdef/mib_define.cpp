@@ -1,4 +1,4 @@
-#include "mib_resource.h"
+#include "mib_define.h"
 
 /*** OidNode ***/
 
@@ -37,16 +37,16 @@ std::string OidNode::getOIDFromExist(std::string OID, std::string SID) {
 }
 
 MibResource::MibResource() {
-  deviceName = "";       //设备名
-  deviceID = "";         //设备编码
-  spotName = "";         //测点名称
-  OID = "";              //信号点OID，全局唯一
-  valueType = "string";  //值类型
-  spotID = "";           //测点标准化ID，对设备唯一
-  access = "r";          //读写权限
-  _unit = "";            //单位
-  valueEnum = "";        //值列举
-  deviceType = "";       //设备类型
+  deviceName = "";              //设备名
+  deviceID = "";                //设备编码
+  spotName = "";                //测点名称
+  OID = "";                     //信号点OID，全局唯一
+  valueType = "DisplayString";  //值类型
+  spotID = "";                  //测点标准化ID，对设备唯一
+  access = "r";                 //读写权限
+  _unit = "";                   //单位
+  valueEnum = "";               //值列举
+  deviceType = "";              //设备类型
 }
 
 std::vector<std::string> MibResource::toVector() {
