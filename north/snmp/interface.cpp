@@ -67,8 +67,7 @@ int AdvanceRPCNorth(const XnorthOption &option, const std::string &url,
 
 //获取北向连接状态
 int GetOptionStatus(const XnorthOption &option, std::string &status) {
-  // return SnmpCenter::GetInstance().GetOptionStatus(option, status);
-  return 0;
+  return SnmpCenter::GetInstance().GetOptionStatus(option, status);
 }
 
 //刷新北向

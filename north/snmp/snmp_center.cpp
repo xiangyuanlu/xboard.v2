@@ -10,7 +10,7 @@ namespace xbrother {
 namespace xboard {
 
 SnmpCenter::SnmpCenter() {
-  m_runSpotValue = false;
+  m_runFlag = false;
   m_pl = nullptr;
   // m_valueQueue会在订阅消息队列时创建
   m_valueQueue = nullptr;
@@ -36,6 +36,7 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
 
 //只会将状态改为启动
 int SnmpCenter::StartOption(const XnorthOption& option) {
+  StartValueThread();
   return SnmpService::GetInstance().Start() ? SUCCESS_X : UNKNOW_ERROR;
 }
 
@@ -73,7 +74,14 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
 }
 
 int SnmpCenter::StopOption(const XnorthOption& option) {
+  StopValueThread();
   return SnmpService::GetInstance().Stop() ? SUCCESS_X : UNKNOW_ERROR;
+}
+
+int SnmpCenter::GetOptionStatus(const XnorthOption& option,
+                                std::string& status) {
+  status = m_runFlag ? "SERVING" : "NOT_SERVING";
+  return SUCCESS_X;
 }
 
 // as stop snmp service
@@ -85,8 +93,8 @@ int SnmpCenter::FreeNorth() {
 }
 
 void SnmpCenter::StartValueThread() {
-  if (m_runSpotValue) return;
-  m_runSpotValue = true;
+  if (m_runFlag) return;
+  m_runFlag = true;
   //订阅spotvalue队列，之后会开始收到value
   m_pl->SubscribeValue(m_valueQueue);
   std::thread thread_recv_value(&SnmpCenter::RecvSpotValue, this);
@@ -94,7 +102,7 @@ void SnmpCenter::StartValueThread() {
 }
 
 void SnmpCenter::StopValueThread() {
-  m_runSpotValue = false;
+  m_runFlag = false;
   m_pl->UnSubscribeValue(m_valueQueue);
 }
 
@@ -116,7 +124,7 @@ void SnmpCenter::RecvSpotValue() {
   PushValueReq request;
 #endif
 
-  while (m_runSpotValue) {
+  while (m_runFlag) {
 #ifdef PUSHDIRECT
     hasValue = m_valueQueue->Pop(wrapper);
     if (hasValue) {

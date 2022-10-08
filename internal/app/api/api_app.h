@@ -15,7 +15,7 @@ namespace xbrother {
 namespace xboard {
 
 class ApiApp : public IApp {
-  public:
+ public:
   ApiApp();
 
   ~ApiApp() override;
@@ -32,7 +32,7 @@ class ApiApp : public IApp {
 
   std::string GetVersion() override;
 
-  public:
+ public:
   //采集服务接口
   void GetTest(const handy::HttpConnPtr &conn);
   void GetValue(const handy::HttpConnPtr &conn);
@@ -65,6 +65,7 @@ class ApiApp : public IApp {
   void PostXnorthRefresh(const handy::HttpConnPtr &conn);
   void DeleteXnorth(const handy::HttpConnPtr &conn);
   void PostXnorthUpdate(const handy::HttpConnPtr &conn);
+  void PostXnorthStatus(const handy::HttpConnPtr &conn);
 
   //策略服务接口
   void GetStrategyList(const handy::HttpConnPtr &conn);
@@ -79,7 +80,7 @@ class ApiApp : public IApp {
   void GetTsdbConfig(const handy::HttpConnPtr &conn);
   void PostTsdbConfig(const handy::HttpConnPtr &conn);
 
-  private:
+ private:
   static ApiApp *g_pApiApp;                        // API服务单例
   AppManager *appmgr;                              //服务总管
   std::atomic<bool> isStarted;                     // api启动标志
@@ -88,19 +89,21 @@ class ApiApp : public IApp {
   std::unique_ptr<handy::HttpServer> api_server_;  // api服务实例
   std::thread api_main_thread_;                    // api服务主线程
 
-  private:
+ private:
   CollectApp *getCollectApp();    //获取采集应用
   NorthApp *getNorthApp();        //获取北向应用
   StrategyApp *getStrategyApp();  //获取策略应用
   TsdbApp *getTsdbApp();          //获取TSDB应用
 
-  private:
+ private:
   void sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data);
   void sendOK2(const handy::HttpConnPtr &conn, const std::string &resp_data);
   void sendOK3(const handy::HttpConnPtr &conn, const std::string &resp_data);
   void sendOK4(const handy::HttpConnPtr &conn, const std::string &resp_data);
-  void sendERROR(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg);
-  void sendERROR1(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg);
+  void sendERROR(const handy::HttpConnPtr &conn, int ret,
+                 const std::string &err_msg);
+  void sendERROR1(const handy::HttpConnPtr &conn, int ret,
+                  const std::string &err_msg);
 };
 
 #ifdef __cplusplus

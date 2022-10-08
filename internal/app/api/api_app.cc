@@ -51,9 +51,11 @@ using internal::pkg::proto::common::PostControlReq;
 using internal::pkg::proto::common::ResourceID;
 using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::common::TemplateIDs;
+using internal::pkg::proto::north::PostXnorthStatusReq;
 using internal::pkg::proto::north::XnorthConfig;
 using internal::pkg::proto::north::XnorthConfigList;
 using internal::pkg::proto::north::XnorthOption;
+using internal::pkg::proto::north::XnorthProtocol;
 using internal::pkg::proto::north::XnorthStatus;
 using internal::pkg::proto::strategy::GetStrategyListReq;
 using internal::pkg::proto::strategy::GetStrategyListResp;
@@ -198,6 +200,9 @@ int ApiApp::Start() {
     api_server_->onRequest(
         "POST", "/api/v2/configs/xbroker/xnorth/update",
         std::bind(&ApiApp::PostXnorthUpdate, this, std::placeholders::_1));
+    api_server_->onRequest(
+        "POST", "/api/v2/configs/xbroker/xnorth/status",
+        std::bind(&ApiApp::PostXnorthStatus, this, std::placeholders::_1));
 
     //增加策略服务HTTP接口及其回调函数
     api_server_->onGet(
@@ -1429,6 +1434,40 @@ void ApiApp::PostXnorthUpdate(const handy::HttpConnPtr &conn) {
   //调用业务接口
   XnorthConfig response;
   int ret = app->PostXnorth(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR1(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
+
+void ApiApp::PostXnorthStatus(const handy::HttpConnPtr &conn) {
+  //检查业务服务是否正常起来
+  auto app = getNorthApp();
+  if (app == nullptr) {
+    sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  //检查HTTP请求合法性
+  PostXnorthStatusReq request;
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+  if (request.payload().guid().empty() &&
+      request.payload().protocol().empty()) {
+    sendERROR1(conn, PARAMS_ERROR, "");
+    return;
+  }
+
+  //调用业务接口
+  Empty response;
+  int ret = app->PostXnorthStatus(&request, &response);
 
   //失败则回复失败
   if (ret != SUCCESS_X) {

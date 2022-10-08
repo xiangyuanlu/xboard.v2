@@ -27,6 +27,8 @@ class SnmpCenter {
   int StartOption(const XnorthOption& option);
   int UpdateOption(const XnorthOption& option);
   int StopOption(const XnorthOption& option);
+
+  int GetOptionStatus(const XnorthOption& option, std::string& status);
   //实际上不支持删除和释放
   int DeleteOption(const XnorthOption& option);
   int FreeNorth();
@@ -45,8 +47,8 @@ class SnmpCenter {
   INorthPlatform* m_pl;
   // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_valueQueue;
-  //控制获取spotvalue
-  bool m_runSpotValue;
+  //整个snmp北向的运行状态
+  bool m_runFlag;
 };
 
 }  // namespace xboard
