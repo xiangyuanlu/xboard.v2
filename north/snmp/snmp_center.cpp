@@ -29,8 +29,6 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
       [pl](const std::string& spot_id, const std::string& value) {
         return pl->Control(spot_id, value);
       });
-  //订阅spotvalue队列，之后会开始收到value
-  m_pl->SubscribeValue(m_valueQueue);
   //守护线程消费数据，结束后自动退订
   StartValueThread();
   return SUCCESS_X;
@@ -87,22 +85,23 @@ int SnmpCenter::FreeNorth() {
 }
 
 void SnmpCenter::StartValueThread() {
-  Info("{}", __FUNCTION__);
+  if (m_runSpotValue) return;
   m_runSpotValue = true;
+  //订阅spotvalue队列，之后会开始收到value
+  m_pl->SubscribeValue(m_valueQueue);
   std::thread thread_recv_value(&SnmpCenter::RecvSpotValue, this);
   thread_recv_value.detach();
 }
 
 void SnmpCenter::StopValueThread() {
-  Info("{}", __FUNCTION__);
   m_runSpotValue = false;
+  m_pl->UnSubscribeValue(m_valueQueue);
 }
 
 void SnmpCenter::RecvSpotValue() {
   //等先拉设备信息
   std::this_thread::sleep_for(std::chrono::milliseconds(5000));
 
-  Info("running {}", __FUNCTION__);
   bool hasValue = false;
 #ifdef PUSHDIRECT
   //使用SpotValueWrapper直接解析,实际是走这里的
@@ -145,10 +144,6 @@ void SnmpCenter::RecvSpotValue() {
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }
   }
-  //退订，防止m_valueQueue膨胀
-  m_pl->UnSubscribeValue(m_valueQueue);
-
-  Info("==========>Stop RecvSpotValue success");
 }
 
 //交由MibManager更新测点值，boardInfo暂时没有使用到

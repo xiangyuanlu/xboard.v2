@@ -11,18 +11,30 @@ namespace xboard {
 
 MibManager::MibManager() { defaultOID = true; }
 
+// TODO:将初始化R-O-V分离
 void MibManager::Init() {
   SharedResourceManager::GetInstance().Attach(GetInstance());
-  SharedResourceManager::GetInstance().UpdateResource();
+  // 默认OID规则时需要从点表先初始化
+  ParseResource();
 }
-
-void MibManager::Update(bool defaultRule) {}
+//主动更新资源,同步更新
+void MibManager::Update(bool defaultRule) {
+  defaultOID = defaultRule;
+  if (defaultOID) {
+    SharedResourceManager::GetInstance().UpdateResource(false);
+  } else {
+    //从自定义点表更新
+    ParseResource();
+  }
+}
 
 // cmdb中resource有更新
 void MibManager::OnUpdate(const std::string& str) {
-  auto resVector = BuildResource(str);
-  if (ParseResource(resVector)) {
-    SaveResource(resVector);
+  if (defaultOID) {
+    auto resVector = BuildResource(str);
+    if (ParseResource(resVector)) {
+      SaveResource(resVector);
+    }
   }
 }
 
@@ -33,8 +45,8 @@ void MibManager::ProcessSpotValue(
     auto& spotValue = spotValues->at(i);
     if (m_ridOid.find(spotValue.resource_id) != m_ridOid.end()) {
       auto& OID = m_ridOid[spotValue.resource_id];
-      m_oidValueSnap[OID]->value = spotValue.value;
-      m_oidValueSnap[OID]->status = spotValue.status;
+      m_oidValueSnap[OID].value = spotValue.value;
+      m_oidValueSnap[OID].status = spotValue.status;
     }
   }
 }
@@ -60,16 +72,16 @@ std::string MibManager::GetNextOID(const std::string& oid) {
 
 //获取oid对应的value,需要在调用处保证存在oid
 std::variant<int, const char*> MibManager::GetValue(const std::string& oid) {
-  if (m_oidValueSnap[oid]->status == XbrotherStatus::CommunicationError) {
+  if (m_oidValueSnap[oid].status == XbrotherStatus::CommunicationError) {
     return mibArguments.disconnectValue;
-  } else if (m_oidValueSnap[oid]->status != XbrotherStatus::Normal) {
+  } else if (m_oidValueSnap[oid].status != XbrotherStatus::Normal) {
     return mibArguments.unknownErrorValue;
   }
-  auto _type = m_oidValueSnap[oid]->valueType;
+  auto _type = m_oidValueSnap[oid].valueType;
   if (SnmpValueType::DisplayString == _type) {
-    return m_oidValueSnap[oid]->value.c_str();
+    return m_oidValueSnap[oid].value.c_str();
   }
-  return std::stoi(m_oidValueSnap[oid]->value);
+  return std::stoi(m_oidValueSnap[oid].value);
 }
 
 //从cmdb获取resource,格式/r/n{}/r/n{}，不生成OID，需要经过解析
@@ -102,6 +114,7 @@ std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
         resource.deviceName = resource.spotName = attrJson["name"].GetString();
         resource.deviceID = tokenJson["resource_id"].GetString();
         resource.deviceType = attrJson["device_type"].GetString();
+        resource.transferParams = attrJson["transfer"].GetString();
       } else {
         //否则是一个测点，从父节点查找设备信息,并且父节点设备一定在尾部
         resource = resVector[resVector.size() - 1];
@@ -125,7 +138,7 @@ std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
   return resVector;
 }
 
-//保存resource到默认点表
+//保存resource到默认点表,TODO：清除原来的数据
 void MibManager::SaveResource(std::vector<MibResource>& resVector) {
   OpenXLSX::XLDocument doc;
   doc.open(
@@ -194,76 +207,118 @@ bool MibManager::ParseResource(std::vector<MibResource>& resVector) {
       //可写测点
       m_writeOidRid[mibResource.OID] = RID;
     }
-    m_oidValueSnap[mibResource.OID] = std::make_unique<MibValue>(mibValue);
+    m_oidValueSnap[mibResource.OID] = mibValue;
   }
   return true;
 }
 
-/*从点表解析resource
-0         1       3       5       9
-A         B       D       F       J
-设备名称  设备ID  信号点OID 测点ID  设备类型
- */
-// TODO解析O-V关系
+//从点表解析resource
+// 0         1       3       4       5       6       9       10
+// A         B       D       E       F       G       J       K
+//设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
 bool MibManager::ParseResource() {
   OpenXLSX::XLDocument doc;
-  auto ro_snap = m_ridOid;
-  try {
-    //不信任用户上传的点表
+  if (defaultOID) {
     doc.open(
         "/home/xbrother/projects/xboard.v2/X86_DEBUG/drivers/"
-        "snmp_div.xlsx");
+        "snmp_default.xlsx");
     auto rows = doc.workbook().worksheet("sheet1").rows();
-    if (defaultOID) {
-      //重启时
-      for (auto row = ++rows.begin(); row != rows.end(); ++row) {
-        //解析RID与OID映射关系
+    m_ridOid.clear();
+    m_oidValueSnap.clear();
+    m_writeOidRid.clear();
+    //重启时
+    for (auto row = ++rows.begin(); row != rows.end(); ++row) {
+      //解析R-O-V
+      auto colValues = std::vector<OpenXLSX::XLCellValue>(row->values());
+      std::string deviceName = colValues[0];
+      std::string deviceID = colValues[1];
+      std::string OID = colValues[3];
+      std::string valueType = colValues[4];
+      std::string SID = colValues[5];
+      std::string valueAccess = colValues[6];
+      std::string RID;
 
-        auto colValues = std::vector<OpenXLSX::XLCellValue>(row->values());
-        std::string deviceID = colValues[1];
-        std::string OID = colValues[3];
-        std::string SID = colValues[5];
-        std::string RID;
-        if (SID == "") {
-          RID = deviceID;
-          SID = "0";
-        } else {
-          RID = deviceID + '_' + SID;
-        }
-        m_ridOid[RID] = OID;
-        //解析设备序号
-        std::string deviceName = colValues[0];
-        SID = ConvertIDStyle(SID, '.');
-        int index = OidNode(OID, SID).getIndex();
-        if (deviceIndexMap.find(deviceName) == deviceIndexMap.end() ||
-            deviceIndexMap[deviceName] < index) {
-          deviceIndexMap[deviceName] = index;
-        }
+      MibValue mibValue(valueType, valueAccess);
+      if (SID == "") {
+        //是一个设备
+        RID = deviceID;
+        SID = "0";
+        mibValue.value = deviceName;
+        mibValue.status = XbrotherStatus::Normal;
+      } else {
+        RID = deviceID + '_' + SID;
+        mibValue.value = valueAccess == "w"
+                             ? mibArguments.unknownErrorValue  //只写测点
+                             : mibArguments.defaultValue;      //可读测点
       }
-    } else {
-      //自定义点表
-      for (auto row = ++rows.begin(); row != rows.end(); ++row) {
-        //解析RID与OID映射关系
-
-        auto colValues = std::vector<OpenXLSX::XLCellValue>(row->values());
-        std::string deviceID = colValues[1];
-        std::string OID = colValues[3];
-        std::string SID = colValues[5];
-        std::string RID;
-        if (SID == "") {
-          RID = deviceID;
-          SID = "0";
-        } else {
-          RID = deviceID + '_' + SID;
-        }
-        m_ridOid[RID] = OID;
+      m_ridOid[RID] = OID;
+      if (mibValue.valueAccess != ValueAccess::VRead) {
+        //可写测点
+        m_writeOidRid[OID] = RID;
+      }
+      m_oidValueSnap[OID] = mibValue;
+      //解析设备序号
+      SID = ConvertIDStyle(SID, '.');
+      int index = OidNode(OID, SID).getIndex();
+      if (deviceIndexMap.find(deviceName) == deviceIndexMap.end() ||
+          deviceIndexMap[deviceName] < index) {
+        deviceIndexMap[deviceName] = index;
       }
     }
-  } catch (const std::exception& e) {
-    //解析失败，保留原来的R-O映射关系
-    m_ridOid = ro_snap;
-    Error("parse resource from diy error:{}", e.what());
-  };
+  } else {
+    //不信任用户上传的点表
+    auto ro_snap = m_ridOid;
+    auto ov_snap = m_oidValueSnap;
+    auto or_snap = m_writeOidRid;
+    m_ridOid.clear();
+    m_oidValueSnap.clear();
+    m_writeOidRid.clear();
+    try {
+      doc.open(
+          "/home/xbrother/projects/xboard.v2/X86_DEBUG/drivers/"
+          "snmp_div.xlsx");
+      auto rows = doc.workbook().worksheet("sheet1").rows();
+      for (auto row = ++rows.begin(); row != rows.end(); ++row) {
+        //解析R-O-V
+        auto colValues = std::vector<OpenXLSX::XLCellValue>(row->values());
+        std::string deviceName = colValues[0];
+        std::string deviceID = colValues[1];
+        std::string OID = colValues[3];
+        std::string valueType = colValues[4];
+        std::string SID = colValues[5];
+        std::string valueAccess = colValues[6];
+        std::string RID;
+
+        MibValue mibValue(valueType, valueAccess);
+        if (SID == "") {
+          //是一个设备
+          RID = deviceID;
+          SID = "0";
+          mibValue.value = deviceName;
+          mibValue.status = XbrotherStatus::Normal;
+        } else {
+          RID = deviceID + '_' + SID;
+          mibValue.value = valueAccess == "w"
+                               ? mibArguments.unknownErrorValue  //只写测点
+                               : mibArguments.defaultValue;      //可读测点
+        }
+        m_ridOid[RID] = OID;
+        if (mibValue.valueAccess != ValueAccess::VRead) {
+          //可写测点
+          m_writeOidRid[OID] = RID;
+        }
+        m_oidValueSnap[OID] = mibValue;
+      }
+    } catch (const std::exception& e) {
+      //解析失败，保留原来的资源
+      m_ridOid = ro_snap;
+      m_oidValueSnap = ov_snap;
+      m_writeOidRid = or_snap;
+      Error("parse resource from diy error:{}", e.what());
+      return false;
+    };
+  }
+  return true;
 }
 
 /**

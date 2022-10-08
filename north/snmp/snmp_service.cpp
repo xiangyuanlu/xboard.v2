@@ -5,9 +5,8 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-#include <iostream>  //记得删除log
-
 #include "mib_manager.h"
+#include "pkg/util/log/log.h"
 
 using namespace Snmp_pp;
 namespace xbrother {
@@ -36,6 +35,7 @@ bool SnmpService::Load(char version, const SnmpOptionV12 &option) {
     //   m_version = version3;
     //   break;
     default:
+
       return false;
   }
   m_option = option;
@@ -77,12 +77,14 @@ bool SnmpService::StartServer() {
   }
   server_addr.sin_family = AF_INET;
   server_addr.sin_addr.s_addr = htonl(INADDR_ANY);
-  server_addr.sin_port = htons(1610);
+  server_addr.sin_port = htons(m_option.port);
   if (bind(m_fdUdpSocket, (struct sockaddr *)&server_addr,
            sizeof(server_addr)) == -1) {
+    Error("snmp server fd {} listening at port: {} error", m_fdUdpSocket,
+          m_option.port);
     return false;
   }
-
+  Info("snmp server fd {} listening at port: {}", m_fdUdpSocket, m_option.port);
   return true;
 }
 

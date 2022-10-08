@@ -18,8 +18,8 @@ class SharedResourceManager {
   }
   SharedResourceManager(const SharedResourceManager&) = delete;
   SharedResourceManager& operator=(const SharedResourceManager&) = delete;
-  //启动线程更新资源
-  void UpdateResource();
+  //更新资源,async时开启线程去更新
+  void UpdateResource(bool async = true);
   //一般不允许主动获取resource
   inline std::string GetResource() { return m_resource; }
   void Attach(std::shared_ptr<IResourceObserver> observer);

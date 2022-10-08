@@ -19,7 +19,7 @@ OidNode::OidNode(std::string OID, std::string SID) : OID(OID), SID(SID) {
   }
   deviceType = OID.substr(rootPos, devicePos);
   SIDPos = OID.find_last_of('.');
-  index = std::stoi(OID.substr(SIDPos));
+  index = std::stoi(OID.substr(SIDPos + 1));
 }
 
 // OID结构x.x.x.x.x.x.x-rootPos-x.x.x.x.x.x.x-devicePos-xxx-SIDPos-x
@@ -47,11 +47,12 @@ MibResource::MibResource() {
   _unit = "";                   //单位
   valueEnum = "";               //值列举
   deviceType = "";              //设备类型
+  transferParams = "";
 }
 
 std::vector<std::string> MibResource::toVector() {
-  std::vector<std::string> res = {deviceName, deviceID,  spotName, OID,
-                                  valueType,  spotID,    access,   _unit,
-                                  valueEnum,  deviceType};
+  std::vector<std::string> res = {deviceName, deviceID,   spotName,      OID,
+                                  valueType,  spotID,     access,        _unit,
+                                  valueEnum,  deviceType, transferParams};
   return res;
 }

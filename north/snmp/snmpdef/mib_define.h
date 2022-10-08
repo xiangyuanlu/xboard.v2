@@ -38,16 +38,17 @@ class MibResource {
  public:
   MibResource();
   std::vector<std::string> toVector();
-  std::string deviceName;  //设备名
-  std::string deviceID;    //设备编码
-  std::string spotName;    //测点名称
-  std::string OID;         //信号点OID，全局唯一
-  std::string valueType;   //值类型
-  std::string spotID;      //测点标准化ID，对设备唯一
-  std::string access;      //读写权限
-  std::string _unit;       //单位
-  std::string valueEnum;   //值列举
-  std::string deviceType;  //设备类型
+  std::string deviceName;      //设备名
+  std::string deviceID;        //设备编码
+  std::string spotName;        //测点名称
+  std::string OID;             //信号点OID，全局唯一
+  std::string valueType;       //值类型
+  std::string spotID;          //测点标准化ID，对设备唯一
+  std::string access;          //读写权限
+  std::string _unit;           //单位
+  std::string valueEnum;       //值列举
+  std::string deviceType;      //设备类型
+  std::string transferParams;  //通信参数
 };
 
 //基于SpotValue
@@ -90,8 +91,8 @@ struct MIbArguments {
   // rid:
   const char* unknownRid;  //没有rid与之对应
   // value:
-  char* defaultValue;       //初始值
-  char* disconnectValue;    //丢失连接的值
-  char* unknownOidValue;    //未定义的oid值
-  char* unknownErrorValue;  //有定义但没获取到的值
+  const char* defaultValue;       //初始值
+  const char* disconnectValue;    //丢失连接的值
+  const char* unknownOidValue;    //未定义的oid值
+  const char* unknownErrorValue;  //有定义但没获取到的值
 };

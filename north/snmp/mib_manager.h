@@ -20,6 +20,7 @@ class MibManager : public IResourceObserver {
   inline const MIbArguments& GetMIbArguments() { return mibArguments; }
   MibManager();
   void Init();
+  //主动更新资源,同步更新
   void Update(bool defaultRule);
   inline bool Empty() { return m_oidValueSnap.empty(); }
 
@@ -51,7 +52,7 @@ class MibManager : public IResourceObserver {
   // deviceName-index映射关系，用于确定某个设备的index
   std::unordered_map<std::string, int> deviceIndexMap;
   // oid-value快照,只写value设置为unknownErrorValue
-  std::unordered_map<std::string, std::unique_ptr<MibValue>> m_oidValueSnap;
+  std::unordered_map<std::string, MibValue> m_oidValueSnap;
   // 可写OID-RID
   std::unordered_map<std::string, std::string> m_writeOidRid;
   //使用默认R-O规则

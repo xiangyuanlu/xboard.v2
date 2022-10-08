@@ -25,12 +25,12 @@ int UpdateOption(const XnorthOption &option) {
   return SnmpCenter::GetInstance().UpdateOption(option);
 }
 
-//启用北向，只修改北向连接的状态
+//启用北向，参数中只修改北向的状态
 int StartOption(const XnorthOption &option) {
   return SnmpCenter::GetInstance().StartOption(option);
 }
 
-//暂停北向，只修改北向连接的状态
+//暂停北向，参数中只修改北向的状态
 //--option北向代理选项
 int StopOption(const XnorthOption &option) {
   return SnmpCenter::GetInstance().StopOption(option);
