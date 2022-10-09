@@ -1478,7 +1478,7 @@ void ApiApp::PostXnorthStatus(const handy::HttpConnPtr &conn) {
   //成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
-  sendOK2(conn, json);
+  sendOK4(conn, json);
 }
 
 void ApiApp::GetStrategyList(const handy::HttpConnPtr &conn) {
