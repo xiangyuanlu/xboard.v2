@@ -179,7 +179,7 @@ versionMsg(){
 	echo "************************************VERSION****************************************"
 	if [ ! -e /dev/i2c-2 ]                                                                           
         then                                                                                                           
-        hardware=rainbowC02                                                                                                 
+        hardware=rainbowC02-RJ45                                                                                                 
         else                      
         hardware=rainbowC02-PHX
     fi

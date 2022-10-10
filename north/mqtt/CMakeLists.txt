@@ -33,7 +33,7 @@ target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}/../../third_party" 
 "${CMAKE_CURRENT_LIST_DIR}/../../third_party/mosquitto-2.0.14/include/"
 "${CMAKE_CURRENT_LIST_DIR}/../util"
-"${CMAKE_CURRENT_LIST_DIR}/../public"
+"${CMAKE_CURRENT_LIST_DIR}/../commom"
 )
 
 target_link_directories(${TARGET_NAME} PRIVATE
@@ -47,7 +47,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     asio
     cinatra
     xlib::utils
-    public
+    commom
 )
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")
 
