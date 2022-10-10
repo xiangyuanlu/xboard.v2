@@ -1,5 +1,7 @@
 #include "mib_manager.h"
 
+#include <unistd.h>
+
 #include <OpenXLSX.hpp>
 #include <iostream>
 
@@ -160,9 +162,9 @@ std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
 //保存resource到默认点表,TODO：清除原来的数据
 void MibManager::SaveResource(std::vector<MibResource>& resVector) {
   OpenXLSX::XLDocument doc;
-  doc.open(
-      "/home/xbrother/projects/xboard.v2/X86_DEBUG/drivers/snmp_default.xlsx");
-  auto sheet = doc.workbook().worksheet("sheet1");
+  doc.open(GetTableFilePath());
+  //第一张表格
+  auto sheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[0]);
   for (int row = 0, rowSize = resVector.size(); row < rowSize; ++row) {
     //写行
     auto res = resVector[row].toVector();
@@ -237,11 +239,11 @@ bool MibManager::ParseResource(std::vector<MibResource>& resVector) {
 //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
 bool MibManager::ParseResource() {
   OpenXLSX::XLDocument doc;
+  std::string tablePath;
   if (defaultOID) {
-    doc.open(
-        "/home/xbrother/projects/xboard.v2/X86_DEBUG/drivers/"
-        "snmp_default.xlsx");
-    auto rows = doc.workbook().worksheet("sheet1").rows();
+    doc.open(GetTableFilePath());
+    auto rows =
+        doc.workbook().worksheet(doc.workbook().worksheetNames()[0]).rows();
     m_ridOid.clear();
     m_oidValueSnap.clear();
     m_writeOidRid.clear();
@@ -293,10 +295,9 @@ bool MibManager::ParseResource() {
     m_oidValueSnap.clear();
     m_writeOidRid.clear();
     try {
-      doc.open(
-          "/home/xbrother/projects/xboard.v2/X86_DEBUG/drivers/"
-          "snmp_div.xlsx");
-      auto rows = doc.workbook().worksheet("sheet1").rows();
+      doc.open(GetTableFilePath());
+      auto rows =
+          doc.workbook().worksheet(doc.workbook().worksheetNames()[0]).rows();
       for (auto row = ++rows.begin(); row != rows.end(); ++row) {
         //解析R-O-V
         auto colValues = std::vector<OpenXLSX::XLCellValue>(row->values());
@@ -340,6 +341,39 @@ bool MibManager::ParseResource() {
     deviceIndexMap.clear();
   }
   return true;
+}
+
+//先这么用吧
+std::string MibManager::GetTableFilePath() {
+  std::string filePath;
+  if (defaultOID) {
+    filePath =
+        "/home/xbrother/projects/xboard.v2/X86_DEBUG/drivers/"
+        "snmp_default.xlsx";
+    if (access(filePath.c_str(), F_OK) == 0) return filePath;
+    filePath =
+        "/xbrother/app/xtemplate/drivers/"
+        "snmp_default.xlsx";
+    if (access(filePath.c_str(), F_OK) == 0) return filePath;
+    filePath =
+        "/opt/data/glusterfsdata/mount/xtemplate.v2/drivers/"
+        "snmp_default.xlsx";
+    if (access(filePath.c_str(), F_OK) == 0) return filePath;
+  } else {
+    filePath =
+        "/home/xbrother/projects/xboard.v2/X86_DEBUG/drivers/"
+        "snmp_diy.xlsx";
+    if (access(filePath.c_str(), F_OK) == 0) return filePath;
+    filePath =
+        "/xbrother/app/xtemplate/drivers/"
+        "snmp_diy.xlsx";
+    if (access(filePath.c_str(), F_OK) == 0) return filePath;
+    filePath =
+        "/opt/data/glusterfsdata/mount/xtemplate.v2/drivers/"
+        "snmp_diy.xlsx";
+    if (access(filePath.c_str(), F_OK) == 0) return filePath;
+  }
+  return "";
 }
 
 /**

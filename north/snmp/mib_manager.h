@@ -50,7 +50,6 @@ class MibManager : public IResourceObserver {
   bool ParseResource(std::vector<MibResource>& resource);
   //从点表解析resource得到R~O-V
   bool ParseResource();
-
   // rid-oid映射关系，其中rid为设备编码+测点ID
   std::unordered_map<std::string, std::string> m_ridOid;
   // deviceName-index映射关系，用于确定某个设备的index
@@ -65,7 +64,9 @@ class MibManager : public IResourceObserver {
   std::mutex m_mutex;
   // mib参数
   MIbArguments mibArguments;
-  // int m_iOidCount;
+  //点表文件路径
+  std::string GetTableFilePath();
+  // 转换id格式;
   std::string ConvertIDStyle(std::string str, const char formatChar);
 };
 
