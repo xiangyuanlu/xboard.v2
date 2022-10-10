@@ -28,11 +28,6 @@ using internal::pkg::proto::collect::GetTaskExportReq;
 using internal::pkg::proto::collect::GetTaskExportResp;
 using internal::pkg::proto::collect::GetValueKEResp;
 using internal::pkg::proto::collect::GetValueResp;
-// using internal::pkg::proto::collect::PostDevicePrivateReq;
-using internal::pkg::proto::collect::VirtualResetReq;
-using internal::pkg::proto::collect::VirtualSetReq;
-using internal::pkg::proto::collect::VirtualStatuReq;
-using internal::pkg::proto::collect::VirtualTypeReq;
 
 using internal::pkg::proto::collect::GetConfigUiReq;
 using internal::pkg::proto::collect::GetConfigUiResp;
@@ -46,10 +41,8 @@ using internal::pkg::proto::collect::PostValueResp;
 using internal::pkg::proto::collect::ResourceDebugID;
 using internal::pkg::proto::collect::TaskInfo;
 using internal::pkg::proto::collect::TestResp;
-using internal::pkg::proto::collect::VirtualResetReq;
-using internal::pkg::proto::collect::VirtualSetReq;
-using internal::pkg::proto::collect::VirtualStatuReq;
-using internal::pkg::proto::collect::VirtualTypeReq;
+using internal::pkg::proto::collect::VirtualReq;
+
 using internal::pkg::proto::common::CommonMsg;
 using internal::pkg::proto::common::PostControlReq;
 using internal::pkg::proto::common::PullValueResp;
@@ -122,10 +115,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   int GetConfigUIList(const Empty* request, GetConfigUiResp* response);
   int PushValue(const PushValueReq* request, Empty* response);
   int PullValue(const ResourceIDs* request, PullValueResp* response);
-  int VirtualType(const VirtualTypeReq* request, CommonMsg* response);
-  int VirtualStatu(const VirtualStatuReq* request, CommonMsg* response);
-  int VirtualSet(const VirtualSetReq* request, CommonMsg* response);
-  int VirtualReset(const VirtualResetReq* request, CommonMsg* response);
+  int VirtualOperate(const VirtualReq* request, CommonMsg* response);
 
   int PostConfigUI(const Empty* request, CommonMsg* response);
 

@@ -25,8 +25,10 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
   if (spotList.size() < 1) return 0;                                 //此命令无测点数据
   if (command.command_type_ == CommandType::WriteCommand) return 0;  //写命令不推送测点
   int luaSts = -1;
-  if(true == command.retArgs.has_value()){
+  std::string defaultLuaVal = "";
+  if (true == command.retArgs.has_value()) {
     luaSts = command.retArgs->get_or("sts", -1);
+    defaultLuaVal = command.retArgs->get_or<std::string>("all", "");
   }
   if (luaSts == 0) return 0;  // LUA没接受到数据
   std::variant<int64_t, double, std::string> result;
@@ -55,7 +57,11 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
                 if (strLuaVal.has_value()) {
                   spot->spot_parser_->Parse((unsigned char*)strLuaVal.value().data(), size, result);
                 } else {
-                  pushSpot = false;
+                  if (defaultLuaVal.empty()) {
+                    pushSpot = false;
+                  } else {
+                    result = (int64_t)std::stoi(defaultLuaVal);
+                  }
                 }
               }
               break;
@@ -69,7 +75,11 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
                 if (strLuaVal.has_value()) {
                   spot->spot_parser_->Parse((unsigned char*)strLuaVal.value().data(), size, result);
                 } else {
-                  pushSpot = false;
+                  if (defaultLuaVal.empty()) {
+                    pushSpot = false;
+                  } else {
+                    result = std::stod(defaultLuaVal);
+                  }
                 }
               }
               break;
@@ -79,7 +89,11 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
               if (strLuaVal.has_value()) {
                 result = strLuaVal.value();
               } else {
-                pushSpot = false;
+                if (defaultLuaVal.empty()) {
+                  pushSpot = false;
+                } else {
+                  result = defaultLuaVal;
+                }
               }
             }
           }
@@ -101,8 +115,10 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
               uint64_t time_ms = strtoul(time_ms_str.c_str(), &pEnd, 10);
               time_ms += timestamp * 1000;
               uint16_t quality = atoi(quality_str.c_str());
-              Info("universe pushValue spot_info id:{}  value:{}  timestamp:{}  time_ms:{}  quality:{}", spot->resource_id.c_str(), val_str.c_str(), timestamp,
-                   time_ms, quality);
+              Info(
+                  "universe pushValue spot_info id:{}  value:{}  timestamp:{}  "
+                  "time_ms:{}  quality:{}",
+                  spot->resource_id.c_str(), val_str.c_str(), timestamp, time_ms, quality);
               valList.emplace_back(spot->id, spot->resource_id, val_str, sts, timestamp, quality, time_ms);
               // SOE数据已组装完毕，不再进行测点结果组装
               pushSpot = false;
@@ -114,17 +130,18 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
       }
 
     } else {
-      if(4 == spot->spot_type){
-          valList.emplace_back(spot->id, spot->resource_id, "-", sts, std::time(nullptr), 0, 0);
-          Info("------ not normal spot_info id:{}", spot->resource_id.c_str());
-          // SOE数据已组装完毕，不再进行测点结果组装
-          pushSpot = false;
+      if (4 == spot->spot_type) {
+        valList.emplace_back(spot->id, spot->resource_id, "-", sts, std::time(nullptr), 0, 0);
+        Info("------ not normal spot_info id:{}", spot->resource_id.c_str());
+        // SOE数据已组装完毕，不再进行测点结果组装
+        pushSpot = false;
       }
       std::lock_guard<std::mutex> lock(spot->mtxVal_);
       result = "-";
     }
 
     if (pushSpot) {
+      spot->lastValue_ = result;
       std::string valTxt;
       switch (result.index()) {
         case 0:
@@ -169,7 +186,8 @@ int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
         PushValue(command, XbrotherStatus::ErrorData);  //回包错误
       } else {
-        PushValue(command, XbrotherStatus::CommunicationError);  //无回包或者发送失败
+        PushValue(command,
+                  XbrotherStatus::CommunicationError);  //无回包或者发送失败
       }
     }
   }

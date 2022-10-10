@@ -1,5 +1,5 @@
 
-set(TARGET_NAME public)
+set(TARGET_NAME commom)
 add_library(${TARGET_NAME})
 target_sources(${TARGET_NAME} PRIVATE
 "blob_file_mgr.cpp"

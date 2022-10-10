@@ -2,17 +2,12 @@
 
 #include <absl/strings/str_split.h>
 
-VirtualCommand::VirtualCommand(CommandType mode, int maxSpot, float lower, float upper) : maxSpot_(maxSpot), lower_(lower), upper_(upper) {
-  command_type_ = mode;
-}
+VirtualCommand::VirtualCommand(CommandType mode, int maxSpot) : maxSpot_(maxSpot) { command_type_ = mode; }
 
-bool VirtualCommand::TryPushSpot(std::shared_ptr<Spot> spot, std::string& args) {
+bool VirtualCommand::TryPushSpot(std::shared_ptr<virtual_spot> spot, float lower, float upper) {
   if (spots_.size() > maxSpot_) return false;
-
-  std::vector<std::string> argList = absl::StrSplit(args, absl::ByChar(','), absl::SkipEmpty());
-
-  spotArgs_[spot->resource_id] = argList;
-
+  spot->upper = upper;
+  spot->lower = lower;
   spots_.push_back(spot);
   return true;
 }

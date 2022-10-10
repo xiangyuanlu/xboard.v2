@@ -222,42 +222,13 @@ message DriverDebug {
 }
 
 //PostDevicePrivate 请求
-message VirtualStatuReq {
+message VirtualReq {
 	string resource_id = 1 [json_name="resource_id"];
 	string operate = 2 [json_name="operate"];
-	PrivateStatu data = 3 [json_name="data"];
+	string data = 3 [json_name="data"];
 }
-message VirtualTypeReq {
-	string resource_id = 1 [json_name="resource_id"];
-	string operate = 2 [json_name="operate"];
-	PrivateType data = 3 [json_name="data"];
-}
-message VirtualSetReq {
-	string resource_id = 1 [json_name="resource_id"];
-	string operate = 2 [json_name="operate"];
-	PrivateSet data = 3 [json_name="data"];
-}
-message VirtualResetReq {
-	string resource_id = 1 [json_name="resource_id"];
-	string operate = 2 [json_name="operate"];
-	PrivateReset data = 3 [json_name="data"];
-}
-message PrivateType {
-	int32 type = 1 [json_name="type"];
-}
-message PrivateStatu {
-	int32 status = 1 [json_name="status"];
-}
-message PrivateSet{
-	bool enable = 1 [json_name="enable"];
-	int32 lower_limit = 2 [json_name="lower_limit"];
-	int32 upper_limit = 3 [json_name="upper_limit"];
-	string spot_id = 4 [json_name="spot_id"];
 
-}
-message PrivateReset {
-	string spot_id = 1 [json_name="spot_id"];
-}
+
 message GetConfigUiReq{
 	string protocol =1 [json_name="protocol"];
 }
