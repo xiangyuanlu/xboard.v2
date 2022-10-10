@@ -37,12 +37,12 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     public
     pthread
     snmp++_static
-    fmt::fmt
+    # fmt::fmt
     OpenXLSX::OpenXLSX
-    absl::strings
-    absl::time
-    absl::flat_hash_map
-    absl::str_format
+    # absl::strings
+    # absl::time
+    # absl::flat_hash_map
+    # absl::str_format
 )
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")

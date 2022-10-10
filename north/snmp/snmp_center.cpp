@@ -23,7 +23,11 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
     return NOT_EXIST_ERROR;
   }
   //初始化资源
-  MibManager::GetInstance()->Init();
+  if (!MibManager::GetInstance()->Init()) {
+    Error("snmp load resource error");
+    // TODO：这里应该是resource error
+    return NORTH_ADD_ERROR;
+  }
   //添加控制回调
   SnmpService::GetInstance().Init(
       [pl](const std::string& spot_id, const std::string& value) {
@@ -36,8 +40,20 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
 
 //只会将状态改为启动
 int SnmpCenter::StartOption(const XnorthOption& option) {
-  StartValueThread();
-  return SnmpService::GetInstance().Start() ? SUCCESS_X : UNKNOW_ERROR;
+  int ret = StartValueThread();
+  if (SUCCESS_X != ret) {
+    Error("snmp start start value thread error");
+    return ret;
+  }
+  if (!MibManager::GetInstance()->Update()) {
+    Error("snmp update resource error");
+    return NORTH_REFRESH_ERROR;
+  }
+  if (!SnmpService::GetInstance().Start()) {
+    Error("snmp start server error");
+    return NORTH_REFRESH_ERROR;
+  }
+  return ret;
 }
 
 int SnmpCenter::UpdateOption(const XnorthOption& option) {
@@ -45,7 +61,7 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
   try {
     optionJson.Parse(option.option().c_str());
     bool defaultOID = optionJson["oidRule"].GetInt() == 1;
-    MibManager::GetInstance()->Update(defaultOID);
+    MibManager::GetInstance()->UpdateRule(defaultOID);
 
     int port = optionJson["port"].GetInt();
     //例如snmpV1，最后一位标志了版本
@@ -75,6 +91,7 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
 
 int SnmpCenter::StopOption(const XnorthOption& option) {
   StopValueThread();
+  MibManager::GetInstance()->FreeResource();
   return SnmpService::GetInstance().Stop() ? SUCCESS_X : UNKNOW_ERROR;
 }
 
@@ -92,13 +109,16 @@ int SnmpCenter::FreeNorth() {
   return SUCCESS_X;
 }
 
-void SnmpCenter::StartValueThread() {
-  if (m_runFlag) return;
-  m_runFlag = true;
+int SnmpCenter::StartValueThread() {
+  if (m_runFlag) return SUCCESS_X;
   //订阅spotvalue队列，之后会开始收到value
-  m_pl->SubscribeValue(m_valueQueue);
-  std::thread thread_recv_value(&SnmpCenter::RecvSpotValue, this);
-  thread_recv_value.detach();
+  int ret = m_pl->SubscribeValue(m_valueQueue);
+  if (SUCCESS_X == ret) {
+    std::thread thread_recv_value(&SnmpCenter::RecvSpotValue, this);
+    m_runFlag = true;
+    thread_recv_value.detach();
+  }
+  return ret;
 }
 
 void SnmpCenter::StopValueThread() {

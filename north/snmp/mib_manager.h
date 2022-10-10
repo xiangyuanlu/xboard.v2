@@ -12,18 +12,21 @@ namespace xboard {
 
 class MibManager : public IResourceObserver {
  public:
+  MibManager();
   static std::shared_ptr<MibManager> GetInstance() {
     static std::shared_ptr<MibManager> instance =
         std::make_shared<MibManager>();
     return instance;
   }
-  inline const MIbArguments& GetMIbArguments() { return mibArguments; }
-  MibManager();
-  void Init();
+  //初始化，观察资源
+  bool Init();
+  bool UpdateRule(bool defaultRule);
   //主动更新资源,同步更新
-  void Update(bool defaultRule);
-  inline bool Empty() { return m_oidValueSnap.empty(); }
+  bool Update();
+  //释放R-O-V
+  void FreeResource();
 
+  inline bool Empty() { return m_oidValueSnap.empty(); }
   //处理Spotalue，来源于process,直接来源于SnmpCenter
   void ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> spotValues);
 
@@ -33,6 +36,7 @@ class MibManager : public IResourceObserver {
   std::string GetNextOID(const std::string& oid);
   //获取oid对应的value,需要在调用处保证存在oid
   std::variant<int, const char*> GetValue(const std::string& oid);
+  inline const MIbArguments& GetMIbArguments() { return mibArguments; }
 
  protected:
   void OnUpdate(const std::string& str) final;

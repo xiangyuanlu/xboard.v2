@@ -35,7 +35,7 @@ class SnmpCenter {
 
  private:
   SnmpCenter();
-  void StartValueThread();
+  int StartValueThread();
   void StopValueThread();
   //从平台收取测点值 单独线程
   void RecvSpotValue();

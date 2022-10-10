@@ -26,8 +26,15 @@ void SharedResourceManager::UpdateResource(bool async) {
 
 void SharedResourceManager::Attach(
     std::shared_ptr<IResourceObserver> observer) {
+  //避免重复添加
+  for (auto m_observer : m_observers) {
+    if (m_observer == observer) {
+      return;
+    }
+  }
   m_observers.emplace_back(observer);
 }
+
 void SharedResourceManager::Detach(
     std::shared_ptr<IResourceObserver> observer) {
   m_observers.remove(observer);

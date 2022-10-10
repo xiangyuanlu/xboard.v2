@@ -12,20 +12,39 @@ namespace xboard {
 MibManager::MibManager() { defaultOID = true; }
 
 // TODO:将初始化R-O-V分离
-void MibManager::Init() {
+bool MibManager::Init() {
   SharedResourceManager::GetInstance().Attach(GetInstance());
   // 默认OID规则时需要从点表先初始化
-  ParseResource();
+  return ParseResource();
+}
+//更新北向配置时调用
+bool MibManager::UpdateRule(bool defaultRule) {
+  defaultOID = defaultRule;
+  return Update();
 }
 //主动更新资源,同步更新
-void MibManager::Update(bool defaultRule) {
-  defaultOID = defaultRule;
+bool MibManager::Update() {
+  //自定义OID固定读点表，默认OID读CMDB，如果资源被清空，需要先读点表
+  bool ret = true;
   if (defaultOID) {
+    if (Empty()) {
+      ret = ParseResource();
+      if (!ret) return ret;
+    }
+    //完全信任从cmdb更新的资源
     SharedResourceManager::GetInstance().UpdateResource(false);
   } else {
-    //从自定义点表更新
-    ParseResource();
+    ret = ParseResource();
   }
+  return ret;
+}
+
+//应该避免频繁地加载、释放资源
+void MibManager::FreeResource() {
+  deviceIndexMap.clear();
+  m_ridOid.clear();
+  m_oidValueSnap.clear();
+  m_writeOidRid.clear();
 }
 
 // cmdb中resource有更新
@@ -317,6 +336,8 @@ bool MibManager::ParseResource() {
       Error("parse resource from diy error:{}", e.what());
       return false;
     };
+    //解析成功，清空用于默认OID的序号资源
+    deviceIndexMap.clear();
   }
   return true;
 }
