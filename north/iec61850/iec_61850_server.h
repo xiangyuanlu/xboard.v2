@@ -8,7 +8,8 @@
 #include <thread>
 #include <vector>
 #include <unordered_map>
-#include<map>
+#include <map>
+#include <time.h>
 
 #include "OpenXLSX.hpp"
 #include "libiec61850/hal_thread.h"
@@ -75,16 +76,16 @@ class IecServer {
 
 
   //加载路径配置文件
-  bool Loadconfig(const std::string config_file);
+  bool Loadconfig(const std::string& config_file);
   //遥测更新函数
-  bool updataYC(const std::string ref,float val_float);
+  bool updataYC(const std::string& ref,const std::string& value);
   //遥信更新函数
-  bool updataYX(const std::string ref,bool val_bool);
+  bool updataYX(const std::string& ref,bool val_bool);
   //解析映射表格文件
-  bool ParseXlsx(const std::string filepath);
+  bool ParseXlsx(const std::string& filepath);
   bool readSheet(OpenXLSX::XLWorksheet &sheet);
   //字符串替换
-  std::string MakeString(const std::string str);
+  std::string MakeString(const std::string& str);
   //遥控回调函数
   static ControlHandlerResult controlHandlerForBinaryOutput(ControlAction action, void* parameter, MmsValue* value, bool test);
   //遥调回调函数
