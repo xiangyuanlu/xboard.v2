@@ -117,7 +117,22 @@ int IIOCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   if (spotList.size() < 1) return 0;                                 //此命令无测点数据
   if (command.command_type_ == CommandType::WriteCommand) return 0;  //写命令不推送测点
 
-  if (sts == XbrotherStatus::Normal) {
+  for (auto& spot : spotList) {
+    std::string valTxt;
+    switch (spot->lastValue_.index()) {
+      case 0:
+        valTxt = std::to_string(std::get<0>(spot->lastValue_));
+        break;
+      case 1:
+        valTxt = fmt::format("{:.8G}", std::get<1>(spot->lastValue_));
+        break;
+      case 2:
+        valTxt = std::get<2>(spot->lastValue_);
+        break;
+    }
+    valList.emplace_back(spot->id, spot->resource_id, (sts == XbrotherStatus::Normal) ? valTxt : "-", sts, std::time(nullptr));
+  }
+  if (valList.size() > 0) {
     auto brd = command.board_.lock();
     if (brd != nullptr) {
       SpotValue brdVal;
@@ -126,22 +141,6 @@ int IIOCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
       SpotValueManager::Instance().AddValue(brdVal, valList);
-    }
-
-  } else {
-    for (auto& spot : spotList) {
-      valList.emplace_back(spot->id, spot->resource_id, "-", sts, std::time(nullptr));
-    }
-    if (valList.size() > 0) {
-      auto brd = command.board_.lock();
-      if (brd != nullptr) {
-        SpotValue brdVal;
-        brdVal.resource_id = brd->board_info_->resource_id;
-        brdVal.status = brd->status_.Value();
-        brdVal.value = std::to_string((int)brdVal.status);
-        brdVal.timestamp = std::time(nullptr);
-        SpotValueManager::Instance().AddValue(brdVal, valList);
-      }
     }
   }
 
@@ -189,7 +188,7 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   command.request_->timestamp = std::chrono::system_clock::now();
   if (command.command_type_ == CommandType::ReadCommand) {
     //开始做采集动作
-    std::vector<SpotValue> valList;
+    //   std::vector<SpotValue> valList;
     for (auto&& param : command.iioParams_) {
       int id = std::get<0>(param);
       if (auto kv = board->spotByIdx_.find(id); kv != board->spotByIdx_.end()) {
@@ -211,8 +210,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
                 spot->lastValue_ = value;
               }
 
-              valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
-                                   std::time(nullptr));
+              //   valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
+              //                      std::time(nullptr));
             } break;
 
             case IIOType::kIIORBB: {
@@ -227,8 +226,9 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               } else {
                 spot->lastValue_ = value;
               }
-              valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
-                                   std::time(nullptr));
+              //    valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value), rc == 0 ? XbrotherStatus::Normal :
+              //    XbrotherStatus::ErrorData,
+              //                      std::time(nullptr));
             } break;
             case IIOType::kIIORBC: {
               auto [rc, value] = IOUtils::GetRBCAV(std::get<2>(param), std::get<3>(param), std::get<4>(param));
@@ -242,8 +242,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               } else {
                 spot->lastValue_ = value;
               }
-              valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
-                                   std::time(nullptr));
+              //  valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
+              //                      std::time(nullptr));
             } break;
             default:
               break;
@@ -260,13 +260,13 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
           } else {
             spot->lastValue_ = value;
           }
-          if (spot->value_type == XbrotherValueType::VInt) {  //用电压的ADC采集数值 来判断是否是 高电平 还是低电平
-            valList.emplace_back(spot->id, spot->resource_id, std::to_string((value * 720 > 1) ? 1 : 0),
-                                 rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
-          } else {
-            valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
-                                 std::time(nullptr));
-          }
+          // if (spot->value_type == XbrotherValueType::VInt) {  //用电压的ADC采集数值 来判断是否是 高电平 还是低电平
+          //   valList.emplace_back(spot->id, spot->resource_id, std::to_string((value * 720 > 1) ? 1 : 0),
+          //                        rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
+          // } else {
+          //   valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
+          //                        std::time(nullptr));
+          // }
 
         } else if (arg1 == "bat") {
           auto [rc, value] = IOUtils::GetBattery(std::get<2>(param), std::get<3>(param), std::get<4>(param));
@@ -280,8 +280,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
           } else {
             spot->lastValue_ = value;
           }
-          valList.emplace_back(spot->id, spot->resource_id, std::to_string(value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
-                               std::time(nullptr));
+          // valList.emplace_back(spot->id, spot->resource_id, std::to_string(value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
+          //                         std::time(nullptr));
         } else if ((arg1 == "di") || (arg1 == "do")) {
           switch (command.type_) {
             case IIOType::kIIORBC02:
@@ -303,8 +303,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               } else {
                 spot->lastValue_ = (int64_t)value;
               }
-              valList.emplace_back(spot->id, spot->resource_id, std::to_string(value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
-                                   std::time(nullptr));
+              // valList.emplace_back(spot->id, spot->resource_id, std::to_string(value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
+              //                      std::time(nullptr));
             } break;
 
             case IIOType::kIIOLightingA:
@@ -320,8 +320,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               } else {
                 spot->lastValue_ = (int64_t)value;
               }
-              valList.emplace_back(spot->id, spot->resource_id, std::to_string(value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
-                                   std::time(nullptr));
+              // valList.emplace_back(spot->id, spot->resource_id, std::to_string(value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
+              //                      std::time(nullptr));
             } break;
 
             default:
@@ -331,14 +331,14 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       }
     }
     command.response_->timestamp = std::chrono::system_clock::now();
-    if (valList.size() > 0) {
-      SpotValue brdVal;
-      brdVal.resource_id = board->board_info_->resource_id;
-      brdVal.status = board->status_.Value();
-      brdVal.value = std::to_string((int)brdVal.status);
-      brdVal.timestamp = std::time(nullptr);
-      SpotValueManager::Instance().AddValue(brdVal, valList);
-    }
+    // if (valList.size() > 0) {
+    //   SpotValue brdVal;
+    //   brdVal.resource_id = board->board_info_->resource_id;
+    //   brdVal.status = board->status_.Value();
+    //   brdVal.value = std::to_string((int)brdVal.status);
+    //   brdVal.timestamp = std::time(nullptr);
+    //   SpotValueManager::Instance().AddValue(brdVal, valList);
+    // }
   } else {
     for (auto&& param : command.iioParams_) {
       std::string& arg1 = std::get<1>(param);
@@ -368,6 +368,15 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         switch (command.type_) {
           case IIOType::kIIORBC02: {
             IOUtils::SetIO("/sys/class/gpio/gpio173/value", 0);  // LE->0 lock io
+          }
+
+          break;
+        }
+
+        switch (command.type_) {
+          case IIOType::kIIOLightingA: {
+            std::string& channel = std::get<3>(param);
+            IOUtils::SetThunderAIO(ioPath, channel, ioValue);
           }
 
           break;

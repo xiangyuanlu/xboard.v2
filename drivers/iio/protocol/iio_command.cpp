@@ -27,9 +27,9 @@ IIOCommand::IIOCommand(std::string protocol, CommandType mode) {
     type_ = IIOType::kIIORBB;
   } else if (protocol_ == "rainbowa") {
     type_ = IIOType::kIIORBA;
-  } else if (protocol_ == "lightinga") {
+  } else if (protocol_ == "lightninga") {
     type_ = IIOType::kIIOLightingA;
-  } else if (protocol_ == "lightingb") {
+  } else if (protocol_ == "lightningb") {
     type_ = IIOType::kIIOLightingB;
   }
 }
