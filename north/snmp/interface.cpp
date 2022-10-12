@@ -62,8 +62,18 @@ int TestConnectionNorth(const XnorthOption &option,
 //--logs日志信息（json格式、调试信息）
 int DebugConnectionNorth(const XnorthOption &option, std::string &logs);
 
+//高级操作，调试类接口及动态库私有配置接口，调用不频繁，模拟RPC方式实现，比如数据抓包
+//--option北向代理选项
+//--url新增功能就在此描述接口功能：
+//		export	导出文件位置
+//		import	导入临时文件位置
+//    load/check 校验临时文件并移动到指定位置,成功时返回文件位置
+//--params不同功能不同格式的字符串参数
+//--result不同功能不同格式的字符串返回结果
 int AdvanceRPCNorth(const XnorthOption &option, const std::string &url,
-                    const std::string &params, std::string &result);
+                    const std::string &params, std::string &result) {
+  return SnmpCenter::GetInstance().AdvanceRPCNorth(option, url, params, result);
+}
 
 //获取北向连接状态
 int GetOptionStatus(const XnorthOption &option, std::string &status) {

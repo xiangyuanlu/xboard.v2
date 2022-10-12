@@ -49,6 +49,7 @@ class MibResource {
   std::string valueEnum;       //值列举
   std::string deviceType;      //设备类型
   std::string transferParams;  //通信参数
+  // int deviceIndex;             //设备序号，不保存在点表中
 };
 
 //基于SpotValue
@@ -61,11 +62,13 @@ struct MibValue {
   }
   //对于设备，value保持为设备名status保持为normal
   //对于测点，只写测点value保持为unknownErrorValue
+  //错误的值类型，一律视为DisplayString
   MibValue(std::string _type, std::string _access, std::string _value = "",
            XbrotherStatus _status = XbrotherStatus::CommunicationError)
       : value(_value), status(_status) {
-    valueType =
-        _type[0] == 'i' ? SnmpValueType::Integer : SnmpValueType::DisplayString;
+    valueType = _type[0] == 'i' || _type[0] == 'I'
+                    ? SnmpValueType::Integer
+                    : SnmpValueType::DisplayString;
     if (_access == "r") {
       valueAccess = ValueAccess::VRead;
     } else if (_access == "w") {
@@ -78,21 +81,4 @@ struct MibValue {
   XbrotherStatus status;    //值状态，关系到系统
   SnmpValueType valueType;  // DisplayString, Integer
   ValueAccess valueAccess;  //读写权限
-};
-
-struct MIbArguments {
-  MIbArguments() {
-    unknownRid = "-1";
-    defaultValue = "-99999";
-    disconnectValue = "-99998";
-    unknownOidValue = "-99997";
-    unknownErrorValue = "-9999";
-  }
-  // rid:
-  const char* unknownRid;  //没有rid与之对应
-  // value:
-  const char* defaultValue;       //初始值
-  const char* disconnectValue;    //丢失连接的值
-  const char* unknownOidValue;    //未定义的oid值
-  const char* unknownErrorValue;  //有定义但没获取到的值
 };

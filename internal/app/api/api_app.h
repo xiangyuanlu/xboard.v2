@@ -80,6 +80,10 @@ class ApiApp : public IApp {
   void GetTsdbConfig(const handy::HttpConnPtr &conn);
   void PostTsdbConfig(const handy::HttpConnPtr &conn);
 
+  //文件服务
+  void FileImport(const handy::HttpConnPtr &conn);
+  void FileExport(const handy::HttpConnPtr &conn);
+
  private:
   static ApiApp *g_pApiApp;                        // API服务单例
   AppManager *appmgr;                              //服务总管

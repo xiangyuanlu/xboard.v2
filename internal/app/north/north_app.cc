@@ -246,6 +246,27 @@ int NorthApp::Control(const std::string& spot_id, const std::string& value) {
   return collectApp_->Control(spot_id, value);
 }
 
+int NorthApp::FileService(const FileReqMsg* request, CommonMsg* response) {
+  //根据协议类型找到北向代理配置
+  NorthorConf* conf =
+      pluginMgr_->GetNorthorConfByProtocolName(request->protocol());
+  if (conf == nullptr) {
+    Error("GetNorthorConfByProtocolName protocol:{} failed",
+          request->protocol());
+    return PARAMS_ERROR;
+  }
+  std::shared_ptr<Northor> northor = findNorthByName(conf->name);
+  std::string result;
+  int ret = northor->AdvanceRPCNorth(XnorthOption(), request->action(),
+                                     request->option(), result);
+  if (SUCCESS_X != ret) {
+    Error("North FileService failed:{}", getErrMsg(ret));
+    return ret;
+  }
+  response->set_data(result);
+  return SUCCESS_X;
+}
+
 IBlobPusher* NorthApp::BlobPusherCreate() {
   std::shared_lock<std::shared_mutex> lock(blobPusherLock_);
   auto bp = new NorthBlobPusher(this);
@@ -382,9 +403,12 @@ int NorthApp::Close(BlobInfo& info) {
 int NorthApp::GetXnorthList(const XnorthProtocol* request,
                             XnorthConfigList* response) {
   std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
+  auto protocolName = request->protocol();
+  auto protocolStrLen = protocolName.size();
   // TODO 添加按协议分组的数据结构
+  //不需要带版本查询，例如snmpV1使用snmp来查询
   for (auto& it : idToNorthOption_) {
-    if (it.second.protocol() == request->protocol()) {
+    if (it.second.protocol().substr(0, protocolStrLen) == protocolName) {
       XnorthConfig* config = response->add_configs();
       config->set_id(it.first);
       config->set_name("-");

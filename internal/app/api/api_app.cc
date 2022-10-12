@@ -1,5 +1,6 @@
 #include "internal/app/api/api_app.h"
 
+#include <unistd.h>
 #include <zlib.h>
 
 #include <fstream>
@@ -47,6 +48,7 @@ using internal::pkg::proto::collect::TaskInfo;
 using internal::pkg::proto::collect::TestResp;
 using internal::pkg::proto::collect::VirtualReq;
 using internal::pkg::proto::common::CommonMsg;
+using internal::pkg::proto::common::FileReqMsg;
 using internal::pkg::proto::common::PostControlReq;
 using internal::pkg::proto::common::ResourceID;
 using internal::pkg::proto::common::ResourceIDs;
@@ -235,6 +237,12 @@ int ApiApp::Start() {
     api_server_->onRequest(
         "POST", "/xtsdb/set",
         std::bind(&ApiApp::PostTsdbConfig, this, std::placeholders::_1));
+    //文件服务接口
+    api_server_->onRequest(
+        "POST", "/import",
+        std::bind(&ApiApp::FileImport, this, std::placeholders::_1));
+    api_server_->onGet(
+        "/export", std::bind(&ApiApp::FileExport, this, std::placeholders::_1));
 
     //以独立的线程运行
     Info("api app started success ip:{} port:{}", cfg_->ip, cfg_->port);
@@ -1840,6 +1848,95 @@ void ApiApp::PostTsdbConfig(const handy::HttpConnPtr &conn) {
   std::string json;
   MessageToJsonString(response, &json);
   sendOK(conn, json);
+}
+
+//上传文件 post query参数app=xxx,protocol=xxx
+//其他参数由相应需求决定
+void ApiApp::FileImport(const handy::HttpConnPtr &conn) {
+  //如果需要校验，对应app先给一个文件保存，再校验后app自行移动文件
+  //检查HTTP请求合法性
+  auto req = conn.getRequest();
+  auto appName = req.args.find("app");
+  auto protocolName = req.args.find("protocol");
+  if (appName == req.args.end() || protocolName == req.args.end()) {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+  //构造业务接口请求参数
+  FileReqMsg fileReq;
+  fileReq.set_action("import");
+  fileReq.set_protocol(protocolName->second);
+
+  CommonMsg commonMsg;
+  int ret = 0;
+  //对应app给出文件位置
+  if (appName->second == "xnorth") {
+    auto app = getNorthApp();
+    ret = app->FileService(&fileReq, &commonMsg);
+    if (ret != SUCCESS_X) {
+      sendERROR(conn, ret, getErrMsg(ret));
+      return;
+    }
+    handy::file::writeContent(commonMsg.data(),
+                              conn.getRequest().getBody().toString());
+    //文件校验（如果不需要校验，在这之前在分支处结束接口）
+    //校验成功后，对应业务自行后续操作，例如移动文件
+    fileReq.set_action("load/check");
+    ret = app->FileService(&fileReq, &commonMsg);
+    if (ret != SUCCESS_X) {
+      sendERROR(conn, ret, getErrMsg(ret));
+      return;
+    }
+  } else {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+
+  sendOK(conn, "");
+}
+//下载文件 get query参数app=xxx,protocol=xxx
+//其他参数由相应需求决定
+void ApiApp::FileExport(const handy::HttpConnPtr &conn) {
+  //检查HTTP请求合法性
+  auto req = conn.getRequest();
+  auto appName = req.args.find("app");
+  auto protocolName = req.args.find("protocol");
+  if (appName == req.args.end() || protocolName == req.args.end()) {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+  //构造业务接口请求参数
+  FileReqMsg fileReq;
+  fileReq.set_action("export");
+  fileReq.set_protocol(protocolName->second);
+
+  CommonMsg commonMsg;
+  int ret = 0;
+  //对应app给出文件位置
+  if (appName->second == "xnorth") {
+    auto tableOption = req.args.find("table");
+    if (tableOption == req.args.end()) {
+      sendERROR(conn, PARAMS_ERROR, "");
+      return;
+    }
+    fileReq.set_option(tableOption->second);
+
+    auto app = getNorthApp();
+    ret = app->FileService(&fileReq, &commonMsg);
+  } else {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
+  }
+  if (access(commonMsg.data().c_str(), F_OK) != 0) {
+    sendERROR(conn, NOT_EXIST_ERROR, commonMsg.data() + ": file not exist!");
+    return;
+  };
+  conn.sendFile(commonMsg.data());
 }
 
 CollectApp *ApiApp::getCollectApp() {

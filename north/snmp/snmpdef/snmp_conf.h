@@ -2,7 +2,8 @@
 
 #include "third_party/xpack/json.h"
 
-struct DIYValueConf {
+struct ArgumentsConf {
+  std::string unknownRid;         //不存在的rid
   std::string defaultValue;       //初始值
   std::string disconnectValue;    //丢失连接的值
   std::string unknownOidValue;    //未定义的oid值
@@ -10,9 +11,15 @@ struct DIYValueConf {
   XPACK(O(defaultValue, disconnectValue, unknownOidValue, unknownErrorValue));
 };
 
-struct SnmpConf {
+struct SnmpTableConf {
   std::string defaultTablePath;  //默认点表位置
   std::string diyTablePath;      //自定义点表位置
-  DIYValueConf diyValue;         //自定义特殊值
-  XPACK(O(defaultTablePath, diyTablePath, diyValue));
+  std::string tempTablePath;     //临时点表位置
+  XPACK(O(defaultTablePath, diyTablePath, tempTablePath));
+};
+
+struct SnmpConf {
+  ArgumentsConf argumentsConf;  //自定义特殊值
+  SnmpTableConf tableConf;      //资源表路径
+  XPACK(O(argumentsConf, tableConf));
 };

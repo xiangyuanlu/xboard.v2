@@ -33,6 +33,9 @@ class SnmpCenter {
   int DeleteOption(const XnorthOption& option);
   int FreeNorth();
 
+  int AdvanceRPCNorth(const XnorthOption& option, const std::string& url,
+                      const std::string& params, std::string& result);
+
  private:
   SnmpCenter();
   int StartValueThread();

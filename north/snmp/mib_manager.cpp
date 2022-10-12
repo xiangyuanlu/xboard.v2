@@ -1,10 +1,13 @@
+//已知缺陷：使用rapidjson，如果数据格式错误将直接导致断言失败崩溃
+// TODO:考虑使用<nlohmann/json.hpp>库替换
+// sheet.row(i).values().clear()实际上并不会真正删除行，重新读点表会读到空行
 #include "mib_manager.h"
 
 #include <unistd.h>
 
 #include <OpenXLSX.hpp>
-#include <iostream>
 
+#include "mib_file.h"
 #include "pkg/util/log/log.h"
 #include "rapidjson/document.h"
 #include "rapidjson/prettywriter.h"
@@ -15,7 +18,14 @@ MibManager::MibManager() { defaultOID = true; }
 
 // TODO:将初始化R-O-V分离
 bool MibManager::Init() {
+  std::string cfgFilePath =
+      "/home/xbrother/projects/xboard.v2/X86_DEBUG/config/north_snmp.json";
+  if (access(cfgFilePath.c_str(), F_OK) != 0)
+    cfgFilePath = "/home/xbrother/app/xboard.v2/config/north_snmp.json";
+  if (access(cfgFilePath.c_str(), F_OK) != 0) return false;
   SharedResourceManager::GetInstance().Attach(GetInstance());
+  cfg = std::make_unique<SnmpConf>();
+  xpack::json::decode_file(cfgFilePath, *cfg);
   // 默认OID规则时需要从点表先初始化
   return ParseResource();
 }
@@ -49,6 +59,26 @@ void MibManager::FreeResource() {
   m_writeOidRid.clear();
 }
 
+bool MibManager::CheckFileAndLoad() {
+  if (!MibFile::Valid(cfg->tableConf.tempTablePath)) return false;
+  std::string mvCmd =
+      "mv " + cfg->tableConf.tempTablePath + " " + cfg->tableConf.diyTablePath;
+  system(mvCmd.c_str());
+  if (defaultOID) return true;
+  //校验成功后，如果是自定义OID，立即应用
+  return ParseResource();
+}
+
+std::string MibManager::GetExportFilePath(const std::string& params) {
+  if (params == "default") {
+    //获取默认OID点表，触发更新
+    Update();
+    return GetTableFilePath(true);
+  } else {
+    return GetTableFilePath(false);
+  }
+}
+
 // cmdb中resource有更新
 void MibManager::OnUpdate(const std::string& str) {
   if (defaultOID) {
@@ -78,7 +108,7 @@ bool MibManager::ExistOID(const std::string& oid) {
 
 std::string MibManager::GetWriteRID(const std::string& oid) {
   return m_writeOidRid.find(oid) == m_writeOidRid.end()
-             ? mibArguments.unknownRid
+             ? cfg->argumentsConf.unknownRid
              : m_writeOidRid[oid];
 }
 
@@ -94,15 +124,15 @@ std::string MibManager::GetNextOID(const std::string& oid) {
 //获取oid对应的value,需要在调用处保证存在oid
 std::variant<int, const char*> MibManager::GetValue(const std::string& oid) {
   if (m_oidValueSnap[oid].status == XbrotherStatus::CommunicationError) {
-    return mibArguments.disconnectValue;
+    return cfg->argumentsConf.disconnectValue.c_str();
   } else if (m_oidValueSnap[oid].status != XbrotherStatus::Normal) {
-    return mibArguments.unknownErrorValue;
+    return cfg->argumentsConf.unknownErrorValue.c_str();
   }
   auto _type = m_oidValueSnap[oid].valueType;
-  if (SnmpValueType::DisplayString == _type) {
-    return m_oidValueSnap[oid].value.c_str();
+  if (SnmpValueType::Integer == _type) {
+    return std::stoi(m_oidValueSnap[oid].value);
   }
-  return std::stoi(m_oidValueSnap[oid].value);
+  return m_oidValueSnap[oid].value.c_str();
 }
 
 //从cmdb获取resource,格式/r/n{}/r/n{}，不生成OID，需要经过解析
@@ -159,18 +189,22 @@ std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
   return resVector;
 }
 
-//保存resource到默认点表,TODO：清除原来的数据
+//保存resource到默认点表 TODO:当表格不存在时，创建一张带有表头的空表
 void MibManager::SaveResource(std::vector<MibResource>& resVector) {
   OpenXLSX::XLDocument doc;
-  doc.open(GetTableFilePath());
+  doc.open(cfg->tableConf.defaultTablePath);
   //第一张表格
   auto sheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[0]);
+  //删除旧的数据ps:rowCount返回size，row用行号作为索引
+  for (int i = 2, n = sheet.rowCount() + 1; i < n; i++) {
+    sheet.row(i).values().clear();
+  }
   for (int row = 0, rowSize = resVector.size(); row < rowSize; ++row) {
     //写行
     auto res = resVector[row].toVector();
     char colPrefix = 'A';
     std::string colSuffix = std::to_string(row + 2);
-    for (int col = 0, valSize = res.size(); col < valSize; ++col) {
+    for (int col = 0, columSize = res.size(); col < columSize; ++col) {
       //写单元格
       sheet.cell(colPrefix + colSuffix).value() = res[col];
       colPrefix++;
@@ -200,8 +234,8 @@ bool MibManager::ParseResource(std::vector<MibResource>& resVector) {
     } else {
       RID = mibResource.deviceID + '_' + mibResource.spotID;
       mibValue.value = mibResource.access == "w"
-                           ? mibArguments.unknownErrorValue  //只写测点
-                           : mibArguments.defaultValue;      //可读测点
+                           ? cfg->argumentsConf.unknownErrorValue  //只写测点
+                           : cfg->argumentsConf.defaultValue;  //可读测点
     }
     //解析OID
     if (ro_snap.find(RID) != ro_snap.end()) {
@@ -241,7 +275,7 @@ bool MibManager::ParseResource() {
   OpenXLSX::XLDocument doc;
   std::string tablePath;
   if (defaultOID) {
-    doc.open(GetTableFilePath());
+    doc.open(GetTableFilePath(defaultOID));
     auto rows =
         doc.workbook().worksheet(doc.workbook().worksheetNames()[0]).rows();
     m_ridOid.clear();
@@ -251,6 +285,9 @@ bool MibManager::ParseResource() {
     for (auto row = ++rows.begin(); row != rows.end(); ++row) {
       //解析R-O-V
       auto colValues = std::vector<OpenXLSX::XLCellValue>(row->values());
+      if (colValues.empty()) {
+        continue;
+      }
       std::string deviceName = colValues[0];
       std::string deviceID = colValues[1];
       std::string OID = colValues[3];
@@ -269,8 +306,8 @@ bool MibManager::ParseResource() {
       } else {
         RID = deviceID + '_' + SID;
         mibValue.value = valueAccess == "w"
-                             ? mibArguments.unknownErrorValue  //只写测点
-                             : mibArguments.defaultValue;      //可读测点
+                             ? cfg->argumentsConf.unknownErrorValue  //只写测点
+                             : cfg->argumentsConf.defaultValue;  //可读测点
       }
       m_ridOid[RID] = OID;
       if (mibValue.valueAccess != ValueAccess::VRead) {
@@ -295,12 +332,15 @@ bool MibManager::ParseResource() {
     m_oidValueSnap.clear();
     m_writeOidRid.clear();
     try {
-      doc.open(GetTableFilePath());
+      doc.open(GetTableFilePath(defaultOID));
       auto rows =
           doc.workbook().worksheet(doc.workbook().worksheetNames()[0]).rows();
       for (auto row = ++rows.begin(); row != rows.end(); ++row) {
         //解析R-O-V
         auto colValues = std::vector<OpenXLSX::XLCellValue>(row->values());
+        if (colValues.empty()) {
+          continue;
+        }
         std::string deviceName = colValues[0];
         std::string deviceID = colValues[1];
         std::string OID = colValues[3];
@@ -318,9 +358,10 @@ bool MibManager::ParseResource() {
           mibValue.status = XbrotherStatus::Normal;
         } else {
           RID = deviceID + '_' + SID;
-          mibValue.value = valueAccess == "w"
-                               ? mibArguments.unknownErrorValue  //只写测点
-                               : mibArguments.defaultValue;      //可读测点
+          mibValue.value =
+              valueAccess == "w"
+                  ? cfg->argumentsConf.unknownErrorValue  //只写测点
+                  : cfg->argumentsConf.defaultValue;      //可读测点
         }
         m_ridOid[RID] = OID;
         if (mibValue.valueAccess != ValueAccess::VRead) {
@@ -343,37 +384,9 @@ bool MibManager::ParseResource() {
   return true;
 }
 
-//先这么用吧
-std::string MibManager::GetTableFilePath() {
-  std::string filePath;
-  if (defaultOID) {
-    filePath =
-        "/home/xbrother/projects/xboard.v2/X86_DEBUG/drivers/"
-        "snmp_default.xlsx";
-    if (access(filePath.c_str(), F_OK) == 0) return filePath;
-    filePath =
-        "/xbrother/app/xtemplate/drivers/"
-        "snmp_default.xlsx";
-    if (access(filePath.c_str(), F_OK) == 0) return filePath;
-    filePath =
-        "/opt/data/glusterfsdata/mount/xtemplate.v2/drivers/"
-        "snmp_default.xlsx";
-    if (access(filePath.c_str(), F_OK) == 0) return filePath;
-  } else {
-    filePath =
-        "/home/xbrother/projects/xboard.v2/X86_DEBUG/drivers/"
-        "snmp_diy.xlsx";
-    if (access(filePath.c_str(), F_OK) == 0) return filePath;
-    filePath =
-        "/xbrother/app/xtemplate/drivers/"
-        "snmp_diy.xlsx";
-    if (access(filePath.c_str(), F_OK) == 0) return filePath;
-    filePath =
-        "/opt/data/glusterfsdata/mount/xtemplate.v2/drivers/"
-        "snmp_diy.xlsx";
-    if (access(filePath.c_str(), F_OK) == 0) return filePath;
-  }
-  return "";
+std::string MibManager::GetTableFilePath(bool defauleRule) {
+  return defauleRule ? cfg->tableConf.defaultTablePath
+                     : cfg->tableConf.diyTablePath;
 }
 
 /**

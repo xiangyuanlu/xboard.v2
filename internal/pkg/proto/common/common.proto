@@ -57,6 +57,13 @@ message CommonMsg1 {
 	string error_msg =3 [json_name="error_msg"];
 }
 
+//文件请求
+message FileReqMsg {
+	string protocol = 1 [json_name="protocol"];
+	string action = 2 [json_name="action"];	//import, export之类
+	string option = 3 [json_name="option"];	//其他参数
+}
+
 message DebugIdMsg {
 
 	string debug_id = 1 [json_name="debug_id"];

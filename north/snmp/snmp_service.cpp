@@ -19,7 +19,10 @@ SnmpService::SnmpService() {
   lastNorthTime = 0;
 }
 
-bool SnmpService::Init(ControlCallFunc callfunc) { controlFunc = callfunc; }
+bool SnmpService::Init(ControlCallFunc callfunc) {
+  controlFunc = callfunc;
+  return true;
+}
 
 bool SnmpService::Load(char version, const SnmpOptionV12 &option) {
   std::lock_guard<std::mutex> lock(m_mutex);
@@ -110,7 +113,7 @@ void SnmpService::CheckAndProcess() {
       if (!m_bRunFlag) {
         break;
       }
-      //            SPDLOG_ERROR("snmp udp socket error");
+      Error("snmp udp socket error");
       exit(2);
     }
     if (FD_ISSET(m_fdUdpSocket, &rfds)) {
@@ -209,9 +212,8 @@ void SnmpService::BuildResponse(Pdu &pdu, unsigned short _mode) {
         } else {
           auto val = std::get<const char *>(_variant);
           //值错误,可能是读取了一个只写的值
-          if (0 == strcmp(val, MibManager::GetInstance()
-                                   ->GetMIbArguments()
-                                   .unknownErrorValue)) {
+          if (MibManager::GetInstance()->GetMIbArguments().unknownErrorValue ==
+              val) {
             pdu.set_error_index(i);
             pdu.set_error_status(SNMP_ERROR_GENERAL_VB_ERR);
             return;
@@ -239,9 +241,8 @@ void SnmpService::BuildResponse(Pdu &pdu, unsigned short _mode) {
         } else {
           auto val = std::get<const char *>(_variant);
           //值错误,可能是读取了一个只写的值
-          if (0 == strcmp(val, MibManager::GetInstance()
-                                   ->GetMIbArguments()
-                                   .unknownErrorValue)) {
+          if (MibManager::GetInstance()->GetMIbArguments().unknownErrorValue ==
+              val) {
             pdu.set_error_index(i);
             pdu.set_error_status(SNMP_ERROR_GENERAL_VB_ERR);
             return;

@@ -57,6 +57,7 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
 }
 
 int SnmpCenter::UpdateOption(const XnorthOption& option) {
+  Info("snmp update option:{}", option.DebugString());
   rapidjson::Document optionJson;
   try {
     optionJson.Parse(option.option().c_str());
@@ -107,6 +108,25 @@ int SnmpCenter::DeleteOption(const XnorthOption& option) { return SUCCESS_X; }
 int SnmpCenter::FreeNorth() {
   StopValueThread();
   return SUCCESS_X;
+}
+
+int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
+                                const std::string& url,
+                                const std::string& params,
+                                std::string& result) {
+  int ret = UNKNOW_ERROR;
+  if (url == "export") {
+    result = MibManager::GetInstance()->GetExportFilePath(params);
+    return SUCCESS_X;
+  } else if (url == "import") {
+    result = MibManager::GetInstance()->GetImportFilePath();
+    return SUCCESS_X;
+  } else if (url == "load/check") {
+    return MibManager::GetInstance()->CheckFileAndLoad() ? SUCCESS_X
+                                                         : FORMAT_ERROR;
+  }
+
+  return ret;
 }
 
 int SnmpCenter::StartValueThread() {

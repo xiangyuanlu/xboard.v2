@@ -6,7 +6,7 @@
 
 #include "shared_resource/shared_resource_manager.h"
 #include "snmpdef/mib_define.h"
-
+#include "snmpdef/snmp_conf.h"
 namespace xbrother {
 namespace xboard {
 
@@ -25,6 +25,14 @@ class MibManager : public IResourceObserver {
   bool Update();
   //释放R-O-V
   void FreeResource();
+  //自定义点表临时路径
+  inline std::string GetImportFilePath() {
+    return cfg->tableConf.tempTablePath;
+  }
+  //校验自定义点表并更新
+  bool CheckFileAndLoad();
+  //导出资源点表路径
+  std::string GetExportFilePath(const std::string& params);
 
   inline bool Empty() { return m_oidValueSnap.empty(); }
   //处理Spotalue，来源于process,直接来源于SnmpCenter
@@ -36,7 +44,7 @@ class MibManager : public IResourceObserver {
   std::string GetNextOID(const std::string& oid);
   //获取oid对应的value,需要在调用处保证存在oid
   std::variant<int, const char*> GetValue(const std::string& oid);
-  inline const MIbArguments& GetMIbArguments() { return mibArguments; }
+  inline const ArgumentsConf& GetMIbArguments() { return cfg->argumentsConf; }
 
  protected:
   void OnUpdate(const std::string& str) final;
@@ -62,10 +70,10 @@ class MibManager : public IResourceObserver {
   bool defaultOID;
   //控制更新m_ridOid
   std::mutex m_mutex;
-  // mib参数
-  MIbArguments mibArguments;
-  //点表文件路径
-  std::string GetTableFilePath();
+  //配置参数
+  std::unique_ptr<SnmpConf> cfg;
+  //点表文件路径，允许获取未使用的点表文件
+  std::string GetTableFilePath(bool defauleRule);
   // 转换id格式;
   std::string ConvertIDStyle(std::string str, const char formatChar);
 };

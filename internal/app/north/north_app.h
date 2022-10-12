@@ -12,6 +12,8 @@
 #include "pkg/boarddef/platform.h"
 
 using google::protobuf::Empty;
+using internal::pkg::proto::common::CommonMsg;
+using internal::pkg::proto::common::FileReqMsg;
 using internal::pkg::proto::common::PostControlReq;
 using internal::pkg::proto::common::PullValueResp;
 using internal::pkg::proto::common::ResourceIDs;
@@ -85,6 +87,8 @@ class NorthApp : public IApp, public INorthPlatform {
   int GetHistoryValue(const GetHistoryValueReq* request,
                       GetHistoryValueResp* response);
   int Control(const PostControlReq* request, Empty* response);
+
+  int FileService(const FileReqMsg* request, CommonMsg* response);
 
  private:
   //创建所有的北向代理

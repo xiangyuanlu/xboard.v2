@@ -5,6 +5,7 @@ add_library(${TARGET_NAME} MODULE)
 
 target_sources(${TARGET_NAME} PRIVATE
 "snmpdef/mib_define.cpp"
+"mib_file.cpp"
 "mib_manager.cpp"
 "snmp_service.cpp"
 "snmp_center.cpp"
