@@ -14,8 +14,9 @@ bool MibFile::Valid(const std::string& filePath) {
   auto resourceSheet =
       doc.workbook().worksheet(doc.workbook().worksheetNames()[0]);
   //************校验表头
-  auto row = resourceSheet.row(0);
+  auto row = resourceSheet.row(1);
   auto colValues = std::vector<OpenXLSX::XLCellValue>(row.values());
+  if (colValues.empty()) return false;
   std::vector<std::string> headers;
   GetResourceHeader(headers);
   for (int i = 0, n = headers.size(); i < n; ++i) {

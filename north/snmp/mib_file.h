@@ -18,8 +18,8 @@ class MibFile {
 
 class TableLabel {
  public:
-  constexpr static const char *Label_Device_Name = "设备名";        // A
-  constexpr static const char *Label_Device_ID = "设备编号";        // B
+  constexpr static const char *Label_Device_Name = "设备名称";      // A
+  constexpr static const char *Label_Device_ID = "设备编码";        // B
   constexpr static const char *Label_Spot_Name = "信号点名称";      // C
   constexpr static const char *Label_Spot_OID = "信号点OID";        // D
   constexpr static const char *Label_Value_Type = "值类型";         // E

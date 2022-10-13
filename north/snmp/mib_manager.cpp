@@ -18,14 +18,16 @@ MibManager::MibManager() { defaultOID = true; }
 
 // TODO:将初始化R-O-V分离
 bool MibManager::Init() {
+  //加载配置
   std::string cfgFilePath =
       "/home/xbrother/projects/xboard.v2/X86_DEBUG/config/north_snmp.json";
   if (access(cfgFilePath.c_str(), F_OK) != 0)
     cfgFilePath = "/home/xbrother/app/xboard.v2/config/north_snmp.json";
   if (access(cfgFilePath.c_str(), F_OK) != 0) return false;
-  SharedResourceManager::GetInstance().Attach(GetInstance());
   cfg = std::make_unique<SnmpConf>();
   xpack::json::decode_file(cfgFilePath, *cfg);
+  //观察资源
+  SharedResourceManager::GetInstance().Attach(GetInstance());
   // 默认OID规则时需要从点表先初始化
   return ParseResource();
 }
