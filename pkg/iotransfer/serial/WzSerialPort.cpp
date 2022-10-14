@@ -48,6 +48,17 @@ RTS pin after sent*/
    are a royal PITA .. */
 };
 #endif
+int WzSerialPort::openOnly() {
+  string portName = commName_;
+  pHandle = -1;
+  //已无阻塞方式打開
+  pHandle = ::open(portName.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
+  if (pHandle == -1) {
+    Error("{} open failed , may be you need 'sudo' permission.", portName);
+    return pHandle;
+  }
+  return pHandle;
+}
 int WzSerialPort::open(char synchronizeflag) {
   string portName = commName_;
   pHandle = -1;
@@ -550,8 +561,7 @@ int WzSerialPort::send(const void *buf, int len) {
   return sendCount;
 }
 
-void WzSerialPort::reset(std::string commName, int baudrate, int parity, std::string addr, int databit, int stopbit,
-                         int flow_control, int timeout) {
+void WzSerialPort::reset(std::string commName, int baudrate, int parity, std::string addr, int databit, int stopbit, int flow_control, int timeout) {
   timeout_ = timeout;
   commName_ = commName;
   baudrate_ = baudrate;

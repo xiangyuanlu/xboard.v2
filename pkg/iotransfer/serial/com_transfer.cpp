@@ -24,8 +24,14 @@ ComTransfer::ComTransfer(const std::string &commName, int baudrate, int parity, 
       "databit:{}, stopbit:{}, flow_control:{},timeout:{}",
       commName, baudrate, parity, addr, databit, stopbit, flow_control, timeout);
 }
+ComTransfer::ComTransfer(const std::string &commName, int timeout) : port_(timeout, commName, 9600, 0, 0, 8, 1, 0), is_params_complete(false) {}
 ComTransfer::~ComTransfer() { Close(); }
-int ComTransfer::Connect() { return port_.open(); }
+int ComTransfer::Connect() {
+  if (is_params_complete)
+    return port_.open();
+  else
+    return port_.openOnly();
+}
 int ComTransfer::Close() {
   port_.close();
   return 0;
@@ -45,6 +51,7 @@ void ComTransfer::Reset(const std::string &param) {
     Error("reset param is error info:{}", param);
     return;
   }
+  if (maps.find("stopbits") == maps.end()) return;
 
   std::string stopBit = maps["stopbits"];
   if (stopBit == "1.5") {

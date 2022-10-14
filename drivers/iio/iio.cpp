@@ -39,10 +39,7 @@ IIO_EXPORT int FreeDrv() {
 }
 
 /*************************************************************************/
-IIO_EXPORT int AddBoard(const BoardInfo &boardInfo) {
-  BoardManager::Instance().AddBoard(boardInfo);
-  return 0;
-}
+IIO_EXPORT int AddBoard(const BoardInfo &boardInfo) { return BoardManager::Instance().AddBoard(boardInfo); }
 
 IIO_EXPORT int UpdateBoard(const BoardInfo &board_info) {
   DeleteBoard(board_info.resource_id);
@@ -51,10 +48,7 @@ IIO_EXPORT int UpdateBoard(const BoardInfo &board_info) {
   return 0;
 }
 
-IIO_EXPORT int DeleteBoard(const std::string &board_id) {
-  BoardManager::Instance().DeleteBoard(board_id);
-  return 0;
-}
+IIO_EXPORT int DeleteBoard(const std::string &board_id) { return BoardManager::Instance().DeleteBoard(board_id); }
 
 IIO_EXPORT int UpdateTemplate(const std::string &board_type) {
   BoardManager::Instance().UpdateTemplate(board_type);

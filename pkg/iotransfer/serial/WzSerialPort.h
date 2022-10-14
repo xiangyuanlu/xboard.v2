@@ -34,7 +34,7 @@ class WzSerialPort {
   // stopbit(停止位): 1为1位停止位，2为2位停止位,3为1.5位停止位
   // synchronizeflag(同步、异步,仅适用与windows): 0为异步，1为同步
   int open(char synchronizeflag = 1);
-
+  int openOnly();
   //关闭串口，参数待定
   void close();
 

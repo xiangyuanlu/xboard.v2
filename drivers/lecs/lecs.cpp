@@ -39,14 +39,7 @@ LECS_EXPORT int FreeDrv() {
 }
 
 /*************************************************************************/
-LECS_EXPORT int AddBoard(const BoardInfo &boardInfo) {
-  BoardManager::Instance().AddBoard(boardInfo);
-  auto board = BoardManager::Instance().GetBoard(boardInfo.resource_id);
-
-  AgentManager::Instance().AddBoard(board);
-
-  return 0;
-}
+LECS_EXPORT int AddBoard(const BoardInfo &boardInfo) { return BoardManager::Instance().AddBoard(boardInfo); }
 
 LECS_EXPORT int UpdateBoard(const BoardInfo &board_info) {
   DeleteBoard(board_info.resource_id);
@@ -55,11 +48,7 @@ LECS_EXPORT int UpdateBoard(const BoardInfo &board_info) {
   return 0;
 }
 
-LECS_EXPORT int DeleteBoard(const std::string &board_id) {
-  BoardManager::Instance().DeleteBoard(board_id);
-  AgentManager::Instance().DeleteBoard(board_id);
-  return 0;
-}
+LECS_EXPORT int DeleteBoard(const std::string &board_id) { return BoardManager::Instance().DeleteBoard(board_id); }
 
 LECS_EXPORT int UpdateTemplate(const std::string &board_type) {
   BoardManager::Instance().UpdateTemplate(board_type);

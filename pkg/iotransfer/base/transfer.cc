@@ -61,44 +61,51 @@ ITransfer* CreateTransfer(const char* params) {
       // addr=01;parity=None;databits=8;stopbits=1;flow_control=None;timeout=1000"
       Debug("create com transfer");
       //
-      std::string dataBit = maps["databits"];
-      if (dataBit.empty()) {
-        maps["databits"] = "8";
-      }
-      std::string stopBit = maps["stopbits"];
-      // stopbits" value="1,1.5,2"
-      if (stopBit == "1.5") {
-        maps["stopbits"] = "3";
-      } else if (stopBit.empty()) {
-        maps["stopbits"] = "1";
-      }
 
-      //"parity" value="None:无校验,Even:偶校验,Odd:奇校验,Mark:1检验,Space:0检验"
-      if (maps["parity"] == "None") {
-        maps["parity"] = "0";
-      } else if (maps["parity"] == "Even") {
-        maps["parity"] = "2";
-      } else if (maps["parity"] == "Odd") {
-        maps["parity"] = "1";
-      } else if (maps["parity"] == "Mark") {
-        maps["parity"] = "3";
-      } else if (maps["parity"] == "Space") {
-        maps["parity"] = "4";
+      if (maps.find("baudrate") != maps.end()) {
+        std::string dataBit = maps["databits"];
+        if (dataBit.empty()) {
+          maps["databits"] = "8";
+        }
+        std::string stopBit = maps["stopbits"];
+        // stopbits" value="1,1.5,2"
+        if (stopBit == "1.5") {
+          maps["stopbits"] = "3";
+        } else if (stopBit.empty()) {
+          maps["stopbits"] = "1";
+        }
+
+        //"parity" value="None:无校验,Even:偶校验,Odd:奇校验,Mark:1检验,Space:0检验"
+        if (maps["parity"] == "None") {
+          maps["parity"] = "0";
+        } else if (maps["parity"] == "Even") {
+          maps["parity"] = "2";
+        } else if (maps["parity"] == "Odd") {
+          maps["parity"] = "1";
+        } else if (maps["parity"] == "Mark") {
+          maps["parity"] = "3";
+        } else if (maps["parity"] == "Space") {
+          maps["parity"] = "4";
+        } else {
+          maps["parity"] = "0";
+        }
+
+        //"flow_control" value="None,RTS/CTS,XON/XOFF,DTR/DSR"
+        std::string flow_con = maps["flow_control"];
+        if ((flow_con == "None") || (flow_con.empty()) || (flow_con == "DTR/DSR")) {
+          maps["flow_control"] = "0";
+        } else if (flow_con == "RTS/CTS") {
+          maps["flow_control"] = "2";
+        } else if (flow_con == "XON/XOFF") {
+          maps["flow_control"] = "1";
+        }
+        ptr = new ComTransfer(maps["com"], stoi(maps["baudrate"]), stoi(maps["parity"]), maps["addr"], stoi(maps["databits"]), stoi(maps["stopbits"]),
+                              stoi(maps["flow_control"]), stoi(maps["timeout"]));
       } else {
-        maps["parity"] = "0";
+        //采集不设置串口参数
+        ptr = new ComTransfer(maps["com"], stoi(maps["timeout"]));
       }
 
-      //"flow_control" value="None,RTS/CTS,XON/XOFF,DTR/DSR"
-      std::string flow_con = maps["flow_control"];
-      if ((flow_con == "None") || (flow_con.empty()) || (flow_con == "DTR/DSR")) {
-        maps["flow_control"] = "0";
-      } else if (flow_con == "RTS/CTS") {
-        maps["flow_control"] = "2";
-      } else if (flow_con == "XON/XOFF") {
-        maps["flow_control"] = "1";
-      }
-      ptr = new ComTransfer(maps["com"], stoi(maps["baudrate"]), stoi(maps["parity"]), maps["addr"], stoi(maps["databits"]), stoi(maps["stopbits"]),
-                            stoi(maps["flow_control"]), stoi(maps["timeout"]));
     } else if (pos_transfer->second == "UdpTransfer") {
       Debug("create com udp transfer");
       ptr = new UdpTransfer(maps["ip"].c_str(), atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
