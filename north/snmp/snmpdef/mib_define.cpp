@@ -36,23 +36,75 @@ std::string OidNode::getOIDFromExist(std::string OID, std::string SID) {
   return OID;
 }
 
+IDResource::IDResource() {
+  deviceID = "";
+  OID = "";
+  spotID = "";
+};
+
+bool IDResource::Equal(const IDResource& other) {
+  return (deviceID == other.deviceID && spotID == other.spotID);
+}
+
 MibResource::MibResource() {
   deviceName = "";              //设备名
-  deviceID = "";                //设备编码
   spotName = "";                //测点名称
-  OID = "";                     //信号点OID，全局唯一
   valueType = "DisplayString";  //值类型
-  spotID = "";                  //测点标准化ID，对设备唯一
   access = "r";                 //读写权限
   _unit = "";                   //单位
   valueEnum = "";               //值列举
   deviceType = "";              //设备类型
-  transferParams = "";
+  transferParams = "";          //通信参数
+  resourceID = "";              //资源ID
+  isDevice = false;             //是设备
+  deviceIndex = 1;              //设备序号
+}
+
+MibResource::MibResource(const IDResource& idResource) {
+  MIB_ID = idResource;
+  deviceName = "";              //设备名
+  spotName = "";                //测点名称
+  valueType = "DisplayString";  //值类型
+  access = "r";                 //读写权限
+  _unit = "";                   //单位
+  valueEnum = "";               //值列举
+  deviceType = "";              //设备类型
+  transferParams = "";          //通信参数
+  resourceID = "";              //资源ID
+  isDevice = false;             //是设备
+  deviceIndex = 1;              //设备序号
 }
 
 std::vector<std::string> MibResource::toVector() {
-  std::vector<std::string> res = {deviceName, deviceID,   spotName,      OID,
-                                  valueType,  spotID,     access,        _unit,
-                                  valueEnum,  deviceType, transferParams};
+  std::vector<std::string> res = {deviceName, MIB_ID.deviceID, spotName,
+                                  MIB_ID.OID, valueType,       MIB_ID.spotID,
+                                  access,     _unit,           valueEnum,
+                                  deviceType, transferParams};
   return res;
+}
+
+MibValue::MibValue() {
+  resourceID = "-1";
+  value = "";
+  status = XbrotherStatus::CommunicationError;
+  valueType = SnmpValueType::DisplayString;
+  valueAccess = ValueAccess::VRead;
+}
+//对于设备，value保持为设备名status保持为normal
+//对于测点，只写测点value保持为unknownErrorValue
+//错误的值类型，一律视为DisplayString
+MibValue::MibValue(std::string _resourceID, std::string _type,
+                   std::string _access, std::string _value,
+                   XbrotherStatus _status)
+    : resourceID(_resourceID), value(_value), status(_status) {
+  valueType = _type[0] == 'i' || _type[0] == 'I' ? SnmpValueType::Integer
+                                                 : SnmpValueType::DisplayString;
+  //_access直接来源于cmdb
+  if (_access == "r") {
+    valueAccess = ValueAccess::VRead;
+  } else if (_access == "w") {
+    valueAccess = ValueAccess::VWrite;
+  } else {
+    valueAccess = ValueAccess::VReadWrite;
+  }
 }

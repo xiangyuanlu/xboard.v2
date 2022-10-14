@@ -12,9 +12,9 @@ struct ArgumentsConf {
 };
 
 struct SnmpTableConf {
-  std::string defaultTablePath;  //默认点表位置
+  std::string defaultTablePath;  //总表位置
   std::string diyTablePath;      //自定义点表位置
-  std::string tempTablePath;     //临时点表位置
+  std::string tempTablePath;  //临时点表位置，用于导出和导入时临时保存
   XPACK(O(defaultTablePath, diyTablePath, tempTablePath));
 };
 

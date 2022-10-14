@@ -8,7 +8,7 @@
 // #define IntegerStr "Integer"
 enum SnmpValueType : unsigned char { DisplayString = 1, Integer };
 //读写权限
-enum ValueAccess : char { VRead = 'r', VWrite = 'w', VReadWrite };
+enum ValueAccess : char { VRead = 'r', VWrite = 'w', VReadWrite = 'x' };
 
 // 只适用于规整OID：根ID（1.3.6.1.4.1.59326）+设备七层结构编号+SID+设备编号
 class OidNode {
@@ -34,49 +34,44 @@ class OidNode {
   int index;
 };
 
+//如果是自定义OID，即使没有找到rid也要存储该资源，在添加了该设备时再匹配rid
+class IDResource {
+ public:
+  IDResource();
+  //设备编码和测点id相同
+  bool Equal(const IDResource& other);
+  std::string deviceID;  //设备编码
+  std::string OID;       //信号点OID，全局唯一
+  std::string spotID;    //测点标准化ID，对设备唯一
+};
+
 class MibResource {
  public:
   MibResource();
+  MibResource(const IDResource& idResource);
   std::vector<std::string> toVector();
+  IDResource MIB_ID;           //映射ID
   std::string deviceName;      //设备名
-  std::string deviceID;        //设备编码
   std::string spotName;        //测点名称
-  std::string OID;             //信号点OID，全局唯一
   std::string valueType;       //值类型
-  std::string spotID;          //测点标准化ID，对设备唯一
   std::string access;          //读写权限
   std::string _unit;           //单位
   std::string valueEnum;       //值列举
   std::string deviceType;      //设备类型
   std::string transferParams;  //通信参数
-  // int deviceIndex;             //设备序号，不保存在点表中
+                               //****以下不保存在点表中
+  std::string resourceID;      //资源ID
+  bool isDevice;               //是设备
+  int deviceIndex;             //设备序号
 };
 
 //基于SpotValue
 struct MibValue {
-  MibValue() {
-    value = "";
-    status = XbrotherStatus::CommunicationError;
-    valueType = SnmpValueType::DisplayString;
-    valueAccess = ValueAccess::VRead;
-  }
-  //对于设备，value保持为设备名status保持为normal
-  //对于测点，只写测点value保持为unknownErrorValue
-  //错误的值类型，一律视为DisplayString
-  MibValue(std::string _type, std::string _access, std::string _value = "",
-           XbrotherStatus _status = XbrotherStatus::CommunicationError)
-      : value(_value), status(_status) {
-    valueType = _type[0] == 'i' || _type[0] == 'I'
-                    ? SnmpValueType::Integer
-                    : SnmpValueType::DisplayString;
-    if (_access == "r") {
-      valueAccess = ValueAccess::VRead;
-    } else if (_access == "w") {
-      valueAccess = ValueAccess::VWrite;
-    } else {
-      valueAccess = ValueAccess::VReadWrite;
-    }
-  }
+  MibValue();
+  MibValue(std::string _resourceID, std::string _type, std::string _access,
+           std::string _value = "",
+           XbrotherStatus _status = XbrotherStatus::CommunicationError);
+  std::string resourceID;  //资源ID
   std::string value;
   XbrotherStatus status;    //值状态，关系到系统
   SnmpValueType valueType;  // DisplayString, Integer

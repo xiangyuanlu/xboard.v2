@@ -18,6 +18,7 @@ class MibManager : public IResourceObserver {
         std::make_shared<MibManager>();
     return instance;
   }
+  /************************************************管理******************/
   //初始化，观察资源
   bool Init();
   bool UpdateRule(bool defaultRule);
@@ -25,19 +26,19 @@ class MibManager : public IResourceObserver {
   bool Update();
   //释放R-O-V
   void FreeResource();
+  /*************************************************资源******************/
   //自定义点表临时路径
   inline std::string GetImportFilePath() {
     return cfg->tableConf.tempTablePath;
   }
-  //校验自定义点表并更新
-  bool CheckFileAndLoad();
   //导出资源点表路径
   std::string GetExportFilePath(const std::string& params);
-
-  inline bool Empty() { return m_oidValueSnap.empty(); }
+  //校验自定义点表并更新
+  bool CheckFileAndLoad();
+  /**************************************************值******************/
   //处理Spotalue，来源于process,直接来源于SnmpCenter
   void ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> spotValues);
-
+  inline bool Empty() { return m_oidValueSnap.empty(); }
   bool ExistOID(const std::string& oid);
   std::string GetWriteRID(const std::string& oid);
   //环形next
@@ -52,28 +53,23 @@ class MibManager : public IResourceObserver {
  private:
   //从cmdb更新构建resource
   std::vector<MibResource> BuildResource(const std::string& str);
-  //保存resource到默认点表
-  void SaveResource(std::vector<MibResource>& resource);
-  //从cmdb解析resource得到R~O-V
-  bool ParseResource(std::vector<MibResource>& resource);
-  //从点表解析resource得到R~O-V
-  bool ParseResource();
-  // rid-oid映射关系，其中rid为设备编码+测点ID
+  std::vector<MibResource> MergeDefaultResource(
+      std::vector<MibResource>& mibResources,
+      std::vector<IDResource>& idResources);
+  std::vector<MibResource> MergeDIYResource(
+      std::vector<MibResource>& mibResources,
+      std::vector<IDResource>& idResources);
+  void ParseResource(std::vector<MibResource>& resource);
+  // rid-oid映射关系，用于更新值
   std::unordered_map<std::string, std::string> m_ridOid;
-  // deviceName-index映射关系，用于确定某个设备的index
-  std::unordered_map<std::string, int> deviceIndexMap;
   // oid-value快照,只写value设置为unknownErrorValue
   std::unordered_map<std::string, MibValue> m_oidValueSnap;
-  // 可写OID-RID
-  std::unordered_map<std::string, std::string> m_writeOidRid;
   //使用默认R-O规则
   bool defaultOID;
   //控制更新m_ridOid
   std::mutex m_mutex;
   //配置参数
   std::unique_ptr<SnmpConf> cfg;
-  //点表文件路径，允许获取未使用的点表文件
-  std::string GetTableFilePath(bool defauleRule);
   // 转换id格式;
   std::string ConvertIDStyle(std::string str, const char formatChar);
 };

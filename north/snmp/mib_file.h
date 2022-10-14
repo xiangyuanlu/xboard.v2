@@ -10,25 +10,47 @@ namespace xboard {
 
 class MibFile {
  public:
+  static bool Exist(const std::string &filePath);
   //校验点表
   static bool Valid(const std::string &filePath);
   //获取资源表表头
   static void GetResourceHeader(std::vector<std::string> &headers);
+  //获取静态配置表表头
+  static void GetStaticHeader(std::vector<std::string> &headers);
+  //创建带有表头的空表
+  static void WriteEmptyExcel(const std::string &savePath);
+  //生成完整的资源表
+  static void SaveResource(const std::string &savePath,
+                           std::vector<MibResource> &resources);
+  //向资源表尾部追加
+  static bool AppendResource(const std::string &filePath,
+                             std::vector<MibResource> &resources);
+  //解析资源
+  static bool BuildResource(const std::string &filePath,
+                            std::vector<IDResource> &resources);
+  //*********小工具
+
+  // string去除首位空白
+  static std::string Trim(const std::string &str);
 };
 
-class TableLabel {
+class ExcelLabel {
  public:
+  constexpr static const char *Sheet_Resource = "OID与测点ID表";
+  constexpr static const char *Sheet_Static = "静态配置点表";
   constexpr static const char *Label_Device_Name = "设备名称";      // A
   constexpr static const char *Label_Device_ID = "设备编码";        // B
-  constexpr static const char *Label_Spot_Name = "信号点名称";      // C
-  constexpr static const char *Label_Spot_OID = "信号点OID";        // D
-  constexpr static const char *Label_Value_Type = "值类型";         // E
-  constexpr static const char *Label_Spot_ID = "测点ID";            // F
-  constexpr static const char *Label_Access = "读写权限";           // G
+  constexpr static const char *Label_Spot_Name = "信号点名称";      // C B
+  constexpr static const char *Label_Spot_OID = "信号点OID";        // D C
+  constexpr static const char *Label_Value_Type = "值类型";         // E D
+  constexpr static const char *Label_Spot_ID = "测点ID";            // F E
+  constexpr static const char *Label_Access = "读写权限";           // G G
   constexpr static const char *Label_Unit = "单位";                 // H
   constexpr static const char *Label_Value_Enum = "值列举";         // I
   constexpr static const char *Label_Device_Type = "设备类型";      // J
   constexpr static const char *Label_Transfer_Params = "通信参数";  // K
+  constexpr static const char *Label_Static_Value = "固定点值";     // F
+  constexpr static const char *Label_Description = "描述";          //   K
 };
 
 }  // namespace xboard
