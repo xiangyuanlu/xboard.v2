@@ -56,6 +56,10 @@ message CommonMsg1 {
 	string error_code=2 [json_name="error_code"];
 	string error_msg =3 [json_name="error_msg"];
 }
+message CommonMsg2 {
+	string error_code= 1 [json_name="error_code"];
+	string error_msg = 2 [json_name="error_msg"];
+}
 
 message DebugIdMsg {
 

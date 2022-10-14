@@ -28,7 +28,9 @@ using internal::pkg::proto::collect::GetTaskExportReq;
 using internal::pkg::proto::collect::GetTaskExportResp;
 using internal::pkg::proto::collect::GetValueKEResp;
 using internal::pkg::proto::collect::GetValueResp;
+using internal::pkg::proto::collect::SynPostDeviceResp;
 
+using internal::pkg::proto::collect::BoardList;
 using internal::pkg::proto::collect::GetConfigUiReq;
 using internal::pkg::proto::collect::GetConfigUiResp;
 using internal::pkg::proto::collect::PostDriverDebugReq;
@@ -44,6 +46,8 @@ using internal::pkg::proto::collect::TestResp;
 using internal::pkg::proto::collect::VirtualReq;
 
 using internal::pkg::proto::common::CommonMsg;
+using internal::pkg::proto::common::CommonMsg2;
+
 using internal::pkg::proto::common::PostControlReq;
 using internal::pkg::proto::common::PullValueResp;
 using internal::pkg::proto::common::PushValueReq;
@@ -103,6 +107,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   int PostStatus(const PostStatusReq* request, Empty* response);
   int PostControl(const PostControlReq* request, Empty* response);
   int PostDevice(const ResourceIDs* request, Empty* response);
+  int SynPostDevice(const BoardList* request, CommonMsg2* response);
   int PostTask(const TaskInfo* request, Empty* response);
   int PostDriverSetting(const PostDriverSettingReq* request, CommonMsg* response);
   int PostDriverDebug(const PostDriverDebugReq* request, CommonMsg* response);
@@ -125,7 +130,7 @@ class CollectApp : public IApp, public ISouthPlatform {
 
   //更新设备的具体实现
   int updateBoard(const std::string& resID, std::shared_ptr<Agent> agent = nullptr);
-
+  int synUpdateBoard(const std::shared_ptr<resource::IBoardItem>& bi);
   //删除设备的具体实现
   int deleteBoard(const std::string& resID);
 

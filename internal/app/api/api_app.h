@@ -49,6 +49,7 @@ class ApiApp : public IApp {
   void PostStatus(const handy::HttpConnPtr &conn);
   void PostControl(const handy::HttpConnPtr &conn);
   void PostDevice(const handy::HttpConnPtr &conn);
+  void SynPostDevice(const handy::HttpConnPtr &conn);
   void PostTask(const handy::HttpConnPtr &conn);
   void PostDriverSetting(const handy::HttpConnPtr &conn);
   void PostDriverDebug(const handy::HttpConnPtr &conn);

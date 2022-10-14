@@ -26,6 +26,9 @@ using google::protobuf::Empty;
 using google::protobuf::stringpiece_internal::StringPiece;
 using google::protobuf::util::JsonStringToMessage;
 using google::protobuf::util::MessageToJsonString;
+using internal::pkg::proto::collect::BoardList;
+using internal::pkg::proto::collect::GetConfigUiReq;
+using internal::pkg::proto::collect::GetConfigUiResp;
 using internal::pkg::proto::collect::GetDebugResp;
 using internal::pkg::proto::collect::GetDriverDebugResp;
 using internal::pkg::proto::collect::GetSpotResp;
@@ -33,9 +36,6 @@ using internal::pkg::proto::collect::GetStatusResp;
 using internal::pkg::proto::collect::GetTaskCommandResp;
 using internal::pkg::proto::collect::GetTaskExportResp;
 using internal::pkg::proto::collect::GetValueResp;
-// using internal::pkg::proto::collect::PostDevicePrivateReq;
-using internal::pkg::proto::collect::GetConfigUiReq;
-using internal::pkg::proto::collect::GetConfigUiResp;
 using internal::pkg::proto::collect::PostDriverDebugReq;
 using internal::pkg::proto::collect::PostDriverSettingReq;
 using internal::pkg::proto::collect::PostDriverSettingResp;
@@ -43,10 +43,12 @@ using internal::pkg::proto::collect::PostStatusReq;
 using internal::pkg::proto::collect::PostValueReq;
 using internal::pkg::proto::collect::PostValueResp;
 using internal::pkg::proto::collect::ResourceDebugID;
+using internal::pkg::proto::collect::SynPostDeviceResp;
 using internal::pkg::proto::collect::TaskInfo;
 using internal::pkg::proto::collect::TestResp;
 using internal::pkg::proto::collect::VirtualReq;
 using internal::pkg::proto::common::CommonMsg;
+using internal::pkg::proto::common::CommonMsg2;
 using internal::pkg::proto::common::PostControlReq;
 using internal::pkg::proto::common::ResourceID;
 using internal::pkg::proto::common::ResourceIDs;
@@ -131,6 +133,7 @@ int ApiApp::Start() {
     api_server_->onRequest("POST", "/status", std::bind(&ApiApp::PostStatus, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/control", std::bind(&ApiApp::PostControl, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/update", std::bind(&ApiApp::PostDevice, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/syn_update", std::bind(&ApiApp::SynPostDevice, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/task", std::bind(&ApiApp::PostTask, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/driver/setting", std::bind(&ApiApp::PostDriverSetting, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/driver/debug", std::bind(&ApiApp::PostDriverDebug, this, std::placeholders::_1));
@@ -827,6 +830,40 @@ void ApiApp::PostDevice(const handy::HttpConnPtr &conn) {
   //成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
+  sendOK(conn, json);
+}
+
+void ApiApp::SynPostDevice(const handy::HttpConnPtr &conn) {
+  //检查业务服务是否正常起来
+  auto app = getCollectApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  //检查HTTP请求合法性
+  BoardList request;
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+  if (request.board_list_size() == 0) {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+
+  //调用业务接口
+  CommonMsg2 response;
+  int ret = app->SynPostDevice(&request, &response);
+
+  //失败则回复失败
+  if (std::stoi(response.error_code()) != SUCCESS_X) {
+    response.set_error_msg(getErrMsg(ret));
+  }
+
+  //成功则构造返回值
+  std::string json;
+  google::protobuf::util::JsonOptions jsop;
+  jsop.always_print_primitive_fields = true;
+  MessageToJsonString(response, &json, jsop);
   sendOK(conn, json);
 }
 

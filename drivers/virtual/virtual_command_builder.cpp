@@ -69,6 +69,22 @@ int VirtualCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> tem
     // build base spot info
     SpotBuilderHelper::BuildSpot(*board, templateinfo->readSpot_[i], templateinfo->readH_, spot);
     board->spotByIdx_[spot->id] = spot;
+    if (spot->spot_type == XbrotherSpotType::SControl) {
+      switch (spot->value_type) {
+        case XbrotherValueType::VInt:
+          spot->lastValue_ = int64_t(0);
+          break;
+        case XbrotherValueType::VFloat:
+          spot->lastValue_ = double(0);
+          break;
+        case XbrotherValueType::VString:
+          spot->lastValue_ = "0";
+          break;
+        default:
+          break;
+      }
+    }
+
     if (is_exist) {
       try {
         upper = jsLimit[spot->resource_id]["upperlimit"];
@@ -93,17 +109,29 @@ int VirtualCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> tem
       cmdVirtual->TryPushSpot(spot, lower, upper);
     }
   }
+  board->read_commands_.push_back(cmdVirtual);
+  for (int i = 0; i < templateinfo->writeSpot_.size(); i++) {
+    float lower = 0;
+    float upper = 100;
+    auto spot = std::make_shared<virtual_spot>();
+    // build base spot info
+    SpotBuilderHelper::BuildSpot(*board, templateinfo->writeSpot_[i], templateinfo->writeH_, spot);
+    board->spotByIdx_[spot->id] = spot;
+    cmdVirtual = std::make_shared<VirtualCommand>(CommandType::WriteCommand, 1);
+    cmdVirtual->board_ = board;
+    cmdVirtual->id_ = cmdID++;
+    cmdVirtual->TryPushSpot(spot, lower, upper);
+    board->cmdById_[spot->resource_id] = cmdVirtual;
+  }
   if (!is_exist) {
     if (access("/xbrother/data/oplog.db", F_OK) == 0) {
       if (access("/xbrother/data/limit", F_OK) != 0) system("mkdir -p /xbrother/data/limit");
       std::ofstream("/xbrother/data/limit/" + board->board_info_->resource_id + ".json") << std::setw(4) << jsLimit;
     } else {
-      if (access("/opt/data/glusterfsdata/mount/xtemplate.v2/limit", F_OK) != 0) system("mkdir -p /xbrother/data/limit");
+      if (access("/opt/data/glusterfsdata/mount/xtemplate.v2/limit", F_OK) != 0) system("mkdir -p /opt/data/glusterfsdata/mount/xtemplate.v2/limit");
       std::ofstream("/opt/data/glusterfsdata/mount/xtemplate.v2/limit/" + board->board_info_->resource_id + ".json") << std::setw(4) << jsLimit;
     }
   }
-
-  board->read_commands_.push_back(cmdVirtual);
 
   return 0;
 }

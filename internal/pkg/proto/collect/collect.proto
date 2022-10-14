@@ -114,6 +114,20 @@ message BoardInfo {
 	}
 }
 
+message Board {
+	string resource_id = 1 [json_name="resource_id"];
+	string name = 2 [json_name="name"];
+	string device_type = 3 [json_name="device_type"];
+	string protocol = 4 [json_name="protocol"];
+	int32 limit_interval = 5 [json_name="limit_interval"];
+	string transfer = 6 [json_name="transfer"];
+	string status_rule = 7 [json_name="status_rule"];
+	int32 is_collect = 8 [json_name="is_collect"];
+}
+
+message BoardList {
+	repeated Board board_list = 1 [json_name="board_list"];
+}
 //TaskInfo 任务信息
 message TaskInfo {
 	string resource_id = 1 [json_name="resource_id"];
@@ -235,6 +249,18 @@ message GetConfigUiReq{
 message GetConfigUiResp{
 	repeated string protocol =1 [json_name="protocol"];
     repeated string transfer =2 [json_name="transfer"];
+}
+
+//添加失败错误信息 
+message AddBoardErrMsg {
+
+	string resource_id = 1 [json_name="resource_id"];
+	string err_msg = 2 [json_name="err_msg"];
+	
+}
+
+message SynPostDeviceResp {
+	repeated AddBoardErrMsg err_list = 1 [json_name="err_list"];
 }
 
 

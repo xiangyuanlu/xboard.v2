@@ -737,6 +737,34 @@ int CollectApp::PostDevice(const ResourceIDs* request, Empty* response) {
   return ret;
 }
 
+int CollectApp::SynPostDevice(const BoardList* request, CommonMsg2* response) {
+  //同步添加设备接口
+  int ret = 0;
+  int size = request->board_list_size();
+  for (int i = 0; i < size; ++i) {
+    auto bi = std::make_shared<resource::BoardItem4KE>();
+    auto brd = request->board_list(i);
+    bi->resource_id = brd.resource_id();
+    bi->name = brd.name();
+    bi->protocol = brd.protocol();
+    bi->limit_interval = brd.limit_interval();
+    bi->is_collect = brd.is_collect();
+    bi->transfer = brd.transfer();
+    bi->status_rule = brd.status_rule();
+    bi->board_type = brd.device_type();
+    ret = synUpdateBoard(bi);
+    if (ret != SUCCESS_X) {
+      response->set_error_code(std::to_string(ret));
+      return ret;
+    }
+  }
+
+  response->set_error_code(std::to_string(ret));
+  response->set_error_msg("success");
+
+  return SUCCESS_X;
+}
+
 int CollectApp::PostTask(const TaskInfo* request, Empty* response) {
   //定位Agent
   const std::string& resID = request->resource_id();
@@ -1237,6 +1265,85 @@ int CollectApp::updateBoard(const std::string& resID, std::shared_ptr<Agent> age
       }
       return ret;
     }
+  }
+
+  //构建BoardInfo
+  BoardInfo boardInfo;
+  AgentConf* conf;
+  ret = constructBoardInfo(bi, boardInfo, conf);
+  if (ret != SUCCESS_X) {
+    Error("constructBoardInfo failed");
+    return ret;
+  }
+
+  //调用Agent的更新设备接口
+  ret = agent->UpdateBoard(boardInfo);
+  if (ret != SUCCESS_X) {
+    Error("{} agent UpdateBoard board:{} failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+  } else {
+    Info("{} agent UpdateBoard board:{} success", findNameByAgent(agent), resID);
+  }
+  return ret;
+}
+
+int CollectApp::synUpdateBoard(const std::shared_ptr<resource::IBoardItem>& bi) {
+  //获取CMDB信息
+
+  if (bi == nullptr) {
+    Error("synUpdateBoard board is NULL");
+    return RESOURCE_GET_ERROR;
+  }
+  //删除调试设备
+  resToAgentLock_.lock();
+  std::list<std::string> delList;
+  for (auto& res : resToAgent_) {
+    if (res.first[0] == 'd') {
+      int ret = res.second->DeleteBoard(res.first);
+      if (ret == SUCCESS_X) {
+        Info("{} agent DeleteBoard resID:{} success", findNameByAgent(res.second), res.first);
+        delList.push_back(res.first);
+      } else {
+        Error("{} agent DeleteBoard resID:{} failed:{}", findNameByAgent(res.second), res.first, getErrMsg(ret));
+      }
+    }
+  }
+  for (auto& d : delList) {
+    resToAgent_.erase(d);
+  }
+  resToAgentLock_.unlock();
+
+  //如果参数传入Agent则直接用之，否则根据设备ID找相应的Agent
+  int ret = 0;
+  auto resID = bi->GetResourceID();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    Info("findAgentByResourceID board:{} return null, try to addBoard", resID);
+
+    //如果找不到Agent，说明此设备为新加载设备，调用addBoard接口
+    ret = addBoard(bi);
+    if (ret != SUCCESS_X) {
+      Error("addBoard board:{} failed:{}", resID, getErrMsg(ret));
+    }
+    return ret;
+  }
+  //判断是否更改了协议
+  std::string NewAgentName;
+  std::unordered_map<std::string, std::string> protocol_param;
+  util::SplitStringToMap(bi->GetProtocol(), ";", "=", protocol_param);
+  auto it = protocol_param.find("protocol");
+  pluginMgr_->GetAgentName(it->second, NewAgentName);
+  if (findNameByAgent(agent) != NewAgentName) {
+    //先删除
+    ret = deleteBoard(resID);
+    if (ret != SUCCESS_X) {
+      Error("deleteBoard board:{} failed:{}", resID, getErrMsg(ret));
+    }
+    //再添加
+    ret = addBoard(bi);
+    if (ret != SUCCESS_X) {
+      Error("addBoard board:{} failed:{}", resID, getErrMsg(ret));
+    }
+    return ret;
   }
 
   //构建BoardInfo
