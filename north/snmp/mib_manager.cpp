@@ -28,6 +28,9 @@ bool MibManager::Init() {
   xpack::json::decode_file(cfgFilePath, *cfg);
   //观察资源
   SharedResourceManager::GetInstance().Attach(GetInstance());
+  if (MibFile::Exist(cfg->tableConf.defaultTablePath)) {
+    MibFile::WriteEmptyExcel(cfg->tableConf.defaultTablePath);
+  }
   return true;
 }
 //初始化和更新时均会调用
@@ -147,9 +150,10 @@ std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
       //解析到最后一个resource，找不到下一个/r/n
       token = str.substr(beg);
     }
-    MibResource resource;
+
     //解析token，即一个resource的json
     try {
+      MibResource resource;
       rapidjson::Document tokenJson;
       tokenJson.Parse(token.c_str());
       // parentID = tokenJson["parent_id"].GetString();
@@ -181,11 +185,12 @@ std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
         resource._unit = attrJson["unit"].GetString();
         resource.valueEnum = attrJson["mapper"].GetString();
       }
+      resVector.emplace_back(resource);
     } catch (const std::exception& e) {
       Error("parse resource: {} from cmdb error:{}", token, e.what());
       continue;
     };
-    resVector.emplace_back(resource);
+
     if (beg < end) break;
   }
   return resVector;
