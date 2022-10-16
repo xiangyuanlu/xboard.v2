@@ -5,6 +5,7 @@
 #include <mutex>
 #include <thread>
 
+#include "ThreadPool/ThreadPool.h"
 #include "snmp_pp/auth_priv.h"
 #include "snmp_pp/collect.h"
 #include "snmp_pp/notifyqueue.h"
@@ -43,8 +44,9 @@ class SnmpService {
   SnmpService();
   void BuildResponse(Snmp_pp::Pdu& pdu, unsigned short _mode);
   ControlCallFunc controlFunc;
-  std::thread m_threadCheckAndProcess;  //处理线程
-  SnmpOptionV12 m_option;               //配置
+  std::thread m_pollThread;                         // socket轮询线程
+  std::unique_ptr<ThreadPool> m_processThreadPool;  //处理线程池
+  SnmpOptionV12 m_option;                           //配置
   // std::unique_ptr<ISnmpOption> m_option;  //配置
   bool m_bRunFlag;
   Snmp_pp::snmp_version m_version;  // snmp版本

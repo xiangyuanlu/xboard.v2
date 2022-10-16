@@ -21,6 +21,7 @@ SnmpService::SnmpService() {
 
 bool SnmpService::Init(ControlCallFunc callfunc) {
   controlFunc = callfunc;
+  m_processThreadPool = std::make_unique<ThreadPool>(4);
   return true;
 }
 
@@ -56,7 +57,7 @@ bool SnmpService::Start() {
   }
   // oid_manager::GetInstance();
   std::thread tm(&SnmpService::CheckAndProcess, this);
-  m_threadCheckAndProcess.swap(tm);
+  m_pollThread.swap(tm);
   return true;
 }
 
@@ -66,7 +67,7 @@ bool SnmpService::Stop() {
   }
   m_bRunFlag = false;
   StopServer();
-  m_threadCheckAndProcess.join();
+  m_pollThread.join();
 
   return true;
 }
@@ -117,7 +118,7 @@ void SnmpService::CheckAndProcess() {
       exit(2);
     }
     if (FD_ISSET(m_fdUdpSocket, &rfds)) {
-      HandleReq();
+      m_processThreadPool->enqueue(&SnmpService::HandleReq, this);
     }
   }
 }
