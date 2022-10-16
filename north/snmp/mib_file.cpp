@@ -16,47 +16,52 @@ bool MibFile::Exist(const std::string& filePath) {
 //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
 bool MibFile::Valid(const std::string& filePath) {
   if (!Exist(filePath)) return false;
-  OpenXLSX::XLDocument doc;
-  doc.open(filePath);
-  if (doc.workbook().sheetCount() < 1) return false;
-  auto resourceSheet =
-      doc.workbook().worksheet(doc.workbook().worksheetNames()[0]);
-  //************校验表头
-  auto row = resourceSheet.row(1);
-  auto colValues = std::vector<OpenXLSX::XLCellValue>(row.values());
-  if (colValues.empty()) return false;
-  std::vector<std::string> headers;
-  GetResourceHeader(headers);
-  for (int i = 0, n = headers.size(); i < n; ++i) {
-    if (headers[i] != (std::string)colValues[i]) {
-      return false;
+  try {
+    OpenXLSX::XLDocument doc;
+    doc.open(filePath);
+    if (doc.workbook().sheetCount() < 1) return false;
+    auto resourceSheet =
+        doc.workbook().worksheet(doc.workbook().worksheetNames()[0]);
+    //************校验表头
+    auto row = resourceSheet.row(1);
+    auto colValues = std::vector<OpenXLSX::XLCellValue>(row.values());
+    if (colValues.empty()) return false;
+    std::vector<std::string> headers;
+    GetResourceHeader(headers);
+    for (int i = 0, n = headers.size(); i < n; ++i) {
+      if (headers[i] != (std::string)colValues[i]) {
+        return false;
+      }
     }
-  }
-  //************校验表格内容
-  auto rows = resourceSheet.rows();
-  // oid：数字和点组合
-  auto oidRegex = std::regex("(\\s|.?\\d+)(.(\\d+))+");
-  //以下内容本来不允许修改，但会使用到，做一些基础格式校验
-  //设备编码：-_#$,.() 数字 字母 汉字
-  auto deviceIDRegex = std::regex("([-_#$,.\\(\\)\\*\\s\\w\u4e00-\u9fa5]*)+");
-  // sid：数字_数字。。。
-  auto sidRegex = std::regex("(\\d+_)*\\d+");
-  // 读写权限：r w rw
-  // auto accessRegex = std::regex("r|w|rw");
-  //值类型暂不做校验，错误类型一律视为DisplayString
-  for (auto rowIt = ++rows.begin(); rowIt != rows.end(); ++rowIt) {
-    colValues = std::vector<OpenXLSX::XLCellValue>(rowIt->values());
-    //只允许出现整行空行
-    if (colValues.empty()) continue;
-    std::string deviceID = colValues[1];
-    std::string OID = colValues[3];
-    if (OID.empty() || deviceID.empty()) return false;
-    if (!std::regex_match(OID, oidRegex) ||
-        !std::regex_match(deviceID, deviceIDRegex))
-      return false;
-    //设备的sid为空
-    std::string SID = colValues[5];
-    if (!SID.empty() && !std::regex_match(SID, sidRegex)) return false;
+    //************校验表格内容
+    auto rows = resourceSheet.rows();
+    // oid：数字和点组合
+    auto oidRegex = std::regex("(\\s|.?\\d+)(.(\\d+))+");
+    //以下内容本来不允许修改，但会使用到，做一些基础格式校验
+    //设备编码：-_#$,.() 数字 字母 汉字
+    auto deviceIDRegex = std::regex("([-_#$,.\\(\\)\\*\\s\\w\u4e00-\u9fa5]*)+");
+    // sid：数字_数字。。。
+    auto sidRegex = std::regex("(\\d+_)*\\d+");
+    // 读写权限：r w rw
+    // auto accessRegex = std::regex("r|w|rw");
+    //值类型暂不做校验，错误类型一律视为DisplayString
+    for (auto rowIt = ++rows.begin(); rowIt != rows.end(); ++rowIt) {
+      colValues = std::vector<OpenXLSX::XLCellValue>(rowIt->values());
+      //只允许出现整行空行
+      if (colValues.empty()) continue;
+      std::string deviceID = colValues[1];
+      std::string OID = colValues[3];
+      if (OID.empty() || deviceID.empty()) return false;
+      if (!std::regex_match(OID, oidRegex) ||
+          !std::regex_match(deviceID, deviceIDRegex))
+        return false;
+      //设备的sid为空
+      std::string SID = colValues[5];
+      if (!SID.empty() && !std::regex_match(SID, sidRegex)) return false;
+    }
+  } catch (const std::exception& e) {
+    //文件格式或者内容问题，很有可能导致崩溃
+    return false;
   }
   return true;
 }
@@ -79,9 +84,10 @@ void MibFile::GetStaticHeader(std::vector<std::string>& headers) {
 
 void MibFile::WriteEmptyExcel(const std::string& savePath) {
   OpenXLSX::XLDocument doc;
-  doc.workbook().addWorksheet(ExcelLabel::Sheet_Resource);
+  doc.create(savePath);
+  auto workSheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[0]);
+  workSheet.setName(ExcelLabel::Sheet_Resource);
   doc.workbook().addWorksheet(ExcelLabel::Sheet_Static);
-  auto workSheet = doc.workbook().worksheet(ExcelLabel::Sheet_Resource);
   std::vector<std::string> headers;
   //写资源表
   GetResourceHeader(headers);
@@ -108,11 +114,13 @@ void MibFile::SaveResource(const std::string& savePath,
   OpenXLSX::XLDocument doc;
   doc.open(savePath);
   auto sheet = doc.workbook().worksheet(ExcelLabel::Sheet_Resource);
+  int rowIndex = 1;
   for (int row = 0, rowSize = resources.size(); row < rowSize; ++row) {
+    ++rowIndex;
     //写行
     auto res = resources[row].toVector();
     char colPrefix = 'A';
-    std::string colSuffix = std::to_string(row + 2);
+    std::string colSuffix = std::to_string(rowIndex);
     for (int col = 0, columSize = res.size(); col < columSize; ++col) {
       //写单元格
       sheet.cell(colPrefix + colSuffix).value() = res[col];
@@ -128,13 +136,13 @@ bool MibFile::AppendResource(const std::string& filePath,
   OpenXLSX::XLDocument doc;
   doc.open(filePath);
   auto sheet = doc.workbook().worksheet(ExcelLabel::Sheet_Resource);
-  auto rowCount = sheet.rowCount();
-  for (int row = rowCount, rowSize = rowCount + resources.size(); row < rowSize;
-       ++row) {
+  auto rowIndex = sheet.rowCount();
+  for (int row = 0, n = resources.size(); row < n; ++row) {
+    ++rowIndex;
     //写行
     auto res = resources[row].toVector();
     char colPrefix = 'A';
-    std::string colSuffix = std::to_string(row + 2);
+    std::string colSuffix = std::to_string(rowIndex);
     for (int col = 0, columSize = res.size(); col < columSize; ++col) {
       //写单元格
       sheet.cell(colPrefix + colSuffix).value() = res[col];
@@ -142,6 +150,7 @@ bool MibFile::AppendResource(const std::string& filePath,
     }
   }
   doc.save();
+  return true;
 }
 
 // 0         1       3       4       5       6       9
@@ -153,23 +162,26 @@ bool MibFile::BuildResource(const std::string& filePath,
                             std::vector<IDResource>& resources) {
   if (!Exist(filePath)) return false;
   OpenXLSX::XLDocument doc;
-  doc.open(filePath);
-  auto rows = doc.workbook().worksheet(ExcelLabel::Sheet_Resource).rows();
-  for (auto row = ++rows.begin(); row != rows.end(); ++row) {
-    auto colValues = std::vector<OpenXLSX::XLCellValue>(row->values());
-    if (colValues.empty()) {
-      continue;
+  // try-catch防止点表在服务运行中被随意修改
+  try {
+    doc.open(filePath);
+    auto rows = doc.workbook().worksheet(ExcelLabel::Sheet_Resource).rows();
+    for (auto row = ++rows.begin(); row != rows.end(); ++row) {
+      auto colValues = std::vector<OpenXLSX::XLCellValue>(row->values());
+      if (colValues.empty()) {
+        continue;
+      }
+      std::string DID = colValues[1];
+      std::string OID = colValues[3];
+      std::string SID = colValues[5];
+      DID = Trim(DID);
+      OID = Trim(OID);
+      SID = Trim(SID);
+      if (DID == "" || OID == "" || SID == "") continue;
+      resources.emplace_back(IDResource(DID, OID, SID));
     }
-    IDResource resource;
-    std::string DID = colValues[1];
-    std::string OID = colValues[3];
-    std::string SID = colValues[5];
-    resource.deviceID = Trim(DID);
-    resource.OID = Trim(OID);
-    resource.spotID = Trim(SID);
-    if (resource.deviceID == "" || resource.OID == "" || resource.spotID == "")
-      continue;
-    resources.emplace_back(resource);
+  } catch (...) {
+    return false;
   }
   return true;
 }

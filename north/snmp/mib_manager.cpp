@@ -28,13 +28,20 @@ bool MibManager::Init() {
   xpack::json::decode_file(cfgFilePath, *cfg);
   //观察资源
   SharedResourceManager::GetInstance().Attach(GetInstance());
-  if (MibFile::Exist(cfg->tableConf.defaultTablePath)) {
+  //防止总表被人更改
+  if (!MibFile::Valid(cfg->tableConf.defaultTablePath)) {
+    Info(
+        "snmp north rebuild default table because the previous in:{} "
+        "invalid, you should never edit it!",
+        cfg->tableConf.defaultTablePath);
     MibFile::WriteEmptyExcel(cfg->tableConf.defaultTablePath);
   }
   return true;
 }
 //初始化和更新时均会调用
 bool MibManager::UpdateRule(bool defaultRule) {
+  if (!defaultRule && !MibFile::Exist(cfg->tableConf.diyTablePath))
+    return false;
   defaultOID = defaultRule;
   return Update();
 }
@@ -67,6 +74,24 @@ bool MibManager::CheckFileAndLoad() {
   if (defaultOID) return true;
   //校验成功后，如果是自定义OID，立即应用
   return Update();
+}
+
+void MibManager::OnDeviceAdded(std::string params) {}
+void MibManager::OnDeviceDeleted(const std::string& rid) {
+  std::size_t matchLen = rid.size();
+  std::list<std::string> rids;
+  //连带删除设备的测点
+  for (auto it = m_ridOid.begin(); it != m_ridOid.end(); ++it) {
+    if (it->first.substr(0, matchLen) == rid) rids.push_back(it->first);
+  }
+  if (rids.empty()) return;
+  for (auto todeleteRID : rids) {
+    if (!m_oidValueSnap.erase(m_ridOid[todeleteRID])) {
+      //不应该出现
+      Error("snmp north remove OID:{} error", m_ridOid[todeleteRID]);
+    }
+    m_ridOid.erase(todeleteRID);
+  }
 }
 
 //查找m_ridOid,有该测点才更新
@@ -121,21 +146,30 @@ std::variant<int, const char*> MibManager::GetValue(const std::string& oid) {
 // cmdb中resource有更新
 void MibManager::OnUpdate(const std::string& str) {
   auto resources = BuildResource(str);
-  std::vector<IDResource> idResources;
-  std::string filePath = defaultOID ? cfg->tableConf.defaultTablePath
-                                    : cfg->tableConf.diyTablePath;
-  MibFile::BuildResource(filePath, idResources);
-  resources = defaultOID ? MergeDefaultResource(resources, idResources)
-                         : MergeDIYResource(resources, idResources);
-  FreeResource();
-  ParseResource(resources);
-  if (defaultOID) {
-    MibFile::SaveResource(cfg->tableConf.tempTablePath, resources);
+  if (!resources.empty()) {
+    std::vector<IDResource> idResources;
+    std::string filePath = defaultOID ? cfg->tableConf.defaultTablePath
+                                      : cfg->tableConf.diyTablePath;
+    if (MibFile::BuildResource(filePath, idResources)) {
+      resources = defaultOID ? MergeDefaultResource(resources, idResources)
+                             : MergeDIYResource(resources, idResources);
+      FreeResource();
+      ParseResource(resources);
+      if (defaultOID) {
+        MibFile::SaveResource(cfg->tableConf.tempTablePath, resources);
+      }
+    } else {
+      Error("parse resource from {} error", filePath);
+    }
   }
 }
 
 //从cmdb获取resource,格式/r/n{}/r/n{}，不生成OID，需要经过解析
 std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
+  if (str.size() < 10) {
+    Error("parse resource from cmdb error: is empty!");
+    return std::vector<MibResource>();
+  }
   // PS：返回的resource以RID排序，一个设备后面跟着他的测点
   std::size_t beg = 2;
   std::size_t end = 2;
@@ -196,6 +230,8 @@ std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
   return resVector;
 }
 
+// TODO 优化合并算法
+
 std::vector<MibResource> MibManager::MergeDefaultResource(
     std::vector<MibResource>& mibResources,
     std::vector<IDResource>& idResources) {
@@ -209,22 +245,21 @@ std::vector<MibResource> MibManager::MergeDefaultResource(
   std::vector<MibResource> newResource;
   //设备类型-设备序号
   std::unordered_map<std::string, int> deviceIndexMap;
-  int idResourceIndex;
-  for (int i = mibResources.size() - 1; i > 0; --i) {
+  int idResourceSize = idResources.size() - 1;
+  for (int i = 0, n = mibResources.size(); i < n; ++i) {
     auto resource = mibResources[i];
-    idResourceIndex = idResources.size() - 1;
+    int j = 0;
     bool flag = false;
-    while (idResourceIndex >= 0) {
-      if (resource.MIB_ID.Equal(idResources[idResourceIndex])) {
-        resource.MIB_ID = idResources[idResourceIndex];
-        OidNode oidNode(resource.MIB_ID.OID, resource.MIB_ID.spotID);
+    while (j < idResourceSize) {
+      if (resource.MIB_ID.Equal(idResources[j])) {
+        resource.MIB_ID = idResources[j];
+        OidNode oidNode(resource.MIB_ID.OID,
+                        OidNode::ConvertIDStyle(resource.MIB_ID.spotID, '.'));
         deviceIndexMap[oidNode.getDeviceType()] = oidNode.getIndex();
-        //可加下面这一行可不加，分场景效率不同
-        idResources.erase(idResources.begin() + idResourceIndex);
         flag = true;
         break;
       }
-      --idResourceIndex;
+      ++j;
     }
     if (flag) {
       baseResources.emplace_back(resource);
@@ -235,14 +270,17 @@ std::vector<MibResource> MibManager::MergeDefaultResource(
   // 解析新的resource并存入点表
   for (int i = 0, n = newResource.size(); i < n; i++) {
     auto deviceType = newResource[i].deviceType;
-    if (deviceIndexMap.find(deviceType) == deviceIndexMap.end()) {
-      deviceIndexMap[deviceType] = newResource[i].deviceIndex = 1;
-    } else {
-      newResource[i].deviceIndex = deviceIndexMap[deviceType];
+    if (newResource[i].isDevice) {
+      if (deviceIndexMap.find(deviceType) == deviceIndexMap.end()) {
+        deviceIndexMap[deviceType] = 1;
+      } else {
+        deviceIndexMap[deviceType]++;
+      }
     }
-    newResource[i].MIB_ID.OID = OidNode(deviceType, newResource[i].deviceIndex,
-                                        newResource[i].MIB_ID.spotID)
-                                    .getOID();
+    newResource[i].deviceIndex = deviceIndexMap[deviceType];
+    auto p_sid = OidNode::ConvertIDStyle(newResource[i].MIB_ID.spotID, '.');
+    newResource[i].MIB_ID.OID =
+        OidNode(deviceType, newResource[i].deviceIndex, p_sid).getOID();
   }
   MibFile::AppendResource(cfg->tableConf.defaultTablePath, newResource);
   baseResources.insert(baseResources.end(), newResource.begin(),
@@ -291,31 +329,6 @@ void MibManager::ParseResource(std::vector<MibResource>& resources) {
     }
     m_oidValueSnap[mibResource.MIB_ID.OID] = mibValue;
   }
-}
-
-/**
- * @brief 切换id分割符的格式
- *
- * @param str id
- * @param formatChar 分割符字符, _ 或 .
- * @return ** void
- */
-std::string MibManager::ConvertIDStyle(std::string str, const char formatChar) {
-  switch (formatChar) {
-    case '.':
-      for (auto& s : str) {
-        if (s == '_') s = formatChar;
-      }
-      break;
-    case '_':
-      for (auto& s : str) {
-        if (s == '.') s = formatChar;
-      }
-      break;
-    default:
-      break;
-  }
-  return str;
 }
 
 }  // namespace xboard

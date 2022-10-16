@@ -36,11 +36,40 @@ std::string OidNode::getOIDFromExist(std::string OID, std::string SID) {
   return OID;
 }
 
+/**
+ * @brief 切换id分割符的格式
+ *
+ * @param str id
+ * @param formatChar 需要使用的分割符字符: _ 或 .
+ * @return ** void
+ */
+std::string OidNode::ConvertIDStyle(std::string str, const char formatChar) {
+  switch (formatChar) {
+    case '.':
+      for (auto& s : str) {
+        if (s == '_') s = formatChar;
+      }
+      break;
+    case '_':
+      for (auto& s : str) {
+        if (s == '.') s = formatChar;
+      }
+      break;
+    default:
+      break;
+  }
+  return str;
+}
+
 IDResource::IDResource() {
   deviceID = "";
   OID = "";
   spotID = "";
 };
+
+IDResource::IDResource(std::string deviceID, std::string OID,
+                       std::string spotID)
+    : deviceID(deviceID), OID(OID), spotID(spotID){};
 
 bool IDResource::Equal(const IDResource& other) {
   return (deviceID == other.deviceID && spotID == other.spotID);

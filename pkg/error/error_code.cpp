@@ -10,6 +10,7 @@ const std::unordered_map<int, std::string> kErrorMessage = {
     {SUCCESS_X, "success"},
     {UNKNOW_ERROR, "unknown error"},
     {PARAMS_ERROR, "params error"},
+    {NOT_EXIST_ERROR, "not exist error"},
     {FORMAT_ERROR, "formt error"},
     {MEMORY_FULL_ERROR, "memory is full"},
     {PROTOBUF_SERIAL_ERROR, "protobuf serialize error"},

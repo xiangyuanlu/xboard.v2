@@ -62,7 +62,8 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
   try {
     optionJson.Parse(option.option().c_str());
     bool defaultOID = optionJson["oidRule"].GetInt() == 1;
-    MibManager::GetInstance()->UpdateRule(defaultOID);
+    if (!MibManager::GetInstance()->UpdateRule(defaultOID))
+      return NOT_EXIST_ERROR;
 
     int port = optionJson["port"].GetInt();
     //例如snmpV1，最后一位标志了版本
@@ -124,6 +125,14 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
   } else if (url == "load/check") {
     return MibManager::GetInstance()->CheckFileAndLoad() ? SUCCESS_X
                                                          : FORMAT_ERROR;
+  } else if (url == "device/deleted") {
+    //删除设备，传入resource_id
+    MibManager::GetInstance()->OnDeviceDeleted(params);
+    return SUCCESS_X;
+  } else if (url == "device/deleted") {
+    //创建设备，传入device info
+    MibManager::GetInstance()->OnDeviceAdded(params);
+    return SUCCESS_X;
   }
 
   return ret;

@@ -553,6 +553,12 @@ void ApiApp::DelDevice(const handy::HttpConnPtr &conn) {
   Empty response;
   int ret = app->DelDevice(&request, &response);
 
+  //北向app根据需要处理设备删除事件,不需要返回结果
+  auto northApp = getNorthApp();
+  if (northApp != nullptr) {
+    northApp->OnDevicesDeleted(&request, &response);
+  }
+
   //失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
@@ -1852,6 +1858,7 @@ void ApiApp::PostTsdbConfig(const handy::HttpConnPtr &conn) {
 
 //上传文件 post query参数app=xxx,protocol=xxx
 //其他参数由相应需求决定
+//前端最好上传一个文件二进制流，因为这里读不到header(xweb库原因，22-10-16)
 void ApiApp::FileImport(const handy::HttpConnPtr &conn) {
   //如果需要校验，对应app先给一个文件保存，再校验后app自行移动文件
   //检查HTTP请求合法性
@@ -1877,6 +1884,7 @@ void ApiApp::FileImport(const handy::HttpConnPtr &conn) {
       sendERROR(conn, ret, getErrMsg(ret));
       return;
     }
+    //直接将二进制流写入文件
     handy::file::writeContent(commonMsg.data(),
                               conn.getRequest().getBody().toString());
     //文件校验（如果不需要校验，在这之前在分支处结束接口）

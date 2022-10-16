@@ -35,13 +35,15 @@ class MibManager : public IResourceObserver {
   std::string GetExportFilePath(const std::string& params);
   //校验自定义点表并更新
   bool CheckFileAndLoad();
+  void OnDeviceAdded(std::string params);
+  void OnDeviceDeleted(const std::string& rid);
   /**************************************************值******************/
   //处理Spotalue，来源于process,直接来源于SnmpCenter
   void ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> spotValues);
+
   inline bool Empty() { return m_oidValueSnap.empty(); }
   bool ExistOID(const std::string& oid);
   std::string GetWriteRID(const std::string& oid);
-  //环形next
   std::string GetNextOID(const std::string& oid);
   //获取oid对应的value,需要在调用处保证存在oid
   std::variant<int, const char*> GetValue(const std::string& oid);
@@ -70,8 +72,6 @@ class MibManager : public IResourceObserver {
   std::mutex m_mutex;
   //配置参数
   std::unique_ptr<SnmpConf> cfg;
-  // 转换id格式;
-  std::string ConvertIDStyle(std::string str, const char formatChar);
 };
 
 }  // namespace xboard

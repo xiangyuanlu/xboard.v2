@@ -245,6 +245,18 @@ int NorthApp::Control(const PostControlReq* request, Empty* response) {
 int NorthApp::Control(const std::string& spot_id, const std::string& value) {
   return collectApp_->Control(spot_id, value);
 }
+//若需要订阅设备更改的信息，添加对应north的处理逻辑
+int NorthApp::OnDevicesDeleted(const ResourceIDs* request, Empty* response) {
+  //暂时好像只能这么写
+  std::shared_ptr<Northor> northor = findNorthByName("SnmpNorth");
+  if (northor == nullptr) return SUCCESS_X;
+  std::string result;
+  for (int i = 0, size = request->resource_id_size(); i < size; ++i) {
+    northor->AdvanceRPCNorth(XnorthOption(), "device/deleted",
+                             request->resource_id(i), result);
+  }
+  return SUCCESS_X;
+}
 
 int NorthApp::FileService(const FileReqMsg* request, CommonMsg* response) {
   //根据协议类型找到北向代理配置

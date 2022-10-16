@@ -11,6 +11,7 @@ enum SnmpValueType : unsigned char { DisplayString = 1, Integer };
 enum ValueAccess : char { VRead = 'r', VWrite = 'w', VReadWrite = 'x' };
 
 // 只适用于规整OID：根ID（1.3.6.1.4.1.59326）+设备七层结构编号+SID+设备编号
+//确保传入的ID分割符为.
 class OidNode {
  public:
   //从四段规则构建
@@ -19,6 +20,8 @@ class OidNode {
   OidNode(std::string OID, std::string SID);
   //从类似的OID和自身SID生成
   static std::string getOIDFromExist(std::string OID, std::string SID);
+  // 转换id格式
+  static std::string ConvertIDStyle(std::string str, const char formatChar);
 
   inline std::string getOID() { return OID; }
   inline std::string getRootID() { return rootID; }
@@ -38,6 +41,7 @@ class OidNode {
 class IDResource {
  public:
   IDResource();
+  IDResource(std::string deviceID, std::string OID, std::string spotID);
   //设备编码和测点id相同
   bool Equal(const IDResource& other);
   std::string deviceID;  //设备编码
