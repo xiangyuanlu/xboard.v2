@@ -1,0 +1,17 @@
+{
+    "argumentsConf": {
+        "unknownRid": "-1",
+        "defaultValue": "-99999",
+        "disconnectValue": "-99998",
+        "unknownOidValue": "-99997",
+        "unknownErrorValue": "-9999"
+    },
+    "tableConf": {
+        "defaultTablePath": "/home/xbrother/app/xtemplate/drivers/snmp_default.xlsx",
+        "diyTablePath": "/home/xbrother/app/xtemplate/drivers/snmp_diy.xlsx",
+        "tempTablePath": "/home/xbrother/app/xtemplate/drivers/snmp_temp.xlsx"
+    },
+    "serviceConf": {
+        "processThreadNum": 4
+    }
+}

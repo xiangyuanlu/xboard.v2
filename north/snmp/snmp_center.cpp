@@ -22,17 +22,27 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
   } else {
     return NOT_EXIST_ERROR;
   }
+  //加载配置
+  std::string cfgFilePath =
+      "/home/xbrother/projects/xboard.v2/X86_DEBUG/config/north_snmp.json";
+  if (access(cfgFilePath.c_str(), F_OK) != 0) {
+    cfgFilePath = "/home/xbrother/app/xboard.v2/config/north_snmp.json";
+    if (access(cfgFilePath.c_str(), F_OK) != 0) return NOT_EXIST_ERROR;
+  }
+  SnmpConf cfg;
+  xpack::json::decode_file(cfgFilePath, cfg);
   //初始化资源
-  if (!MibManager::GetInstance()->Init()) {
+  if (!MibManager::GetInstance()->Init(cfg.tableConf, cfg.argumentsConf)) {
     Error("snmp load resource error");
     // TODO：这里应该是resource error
     return NORTH_ADD_ERROR;
   }
-  //添加控制回调
+  //初始化服务
   SnmpService::GetInstance().Init(
       [pl](const std::string& spot_id, const std::string& value) {
         return pl->Control(spot_id, value);
-      });
+      },
+      cfg.serviceConf.processThreadNum);
   //守护线程消费数据，结束后自动退订
   StartValueThread();
   return SUCCESS_X;

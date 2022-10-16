@@ -17,31 +17,25 @@ namespace xboard {
 MibManager::MibManager() { defaultOID = true; }
 
 // TODO:将初始化R-O-V分离
-bool MibManager::Init() {
-  //加载配置
-  std::string cfgFilePath =
-      "/home/xbrother/projects/xboard.v2/X86_DEBUG/config/north_snmp.json";
-  if (access(cfgFilePath.c_str(), F_OK) != 0)
-    cfgFilePath = "/home/xbrother/app/xboard.v2/config/north_snmp.json";
-  if (access(cfgFilePath.c_str(), F_OK) != 0) return false;
-  cfg = std::make_unique<SnmpConf>();
-  xpack::json::decode_file(cfgFilePath, *cfg);
-  //观察资源
-  SharedResourceManager::GetInstance().Attach(GetInstance());
+bool MibManager::Init(SnmpTableConf paths, ArgumentsConf arguments) {
   //防止总表被人更改
-  if (!MibFile::Valid(cfg->tableConf.defaultTablePath)) {
+  if (!MibFile::Valid(paths.defaultTablePath)) {
     Info(
         "snmp north rebuild default table because the previous in:{} "
         "invalid, you should never edit it!",
-        cfg->tableConf.defaultTablePath);
-    MibFile::WriteEmptyExcel(cfg->tableConf.defaultTablePath);
+        paths.defaultTablePath);
+    MibFile::WriteEmptyExcel(paths.defaultTablePath);
   }
+  //观察资源
+  SharedResourceManager::GetInstance().Attach(GetInstance());
+  tablePaths = paths;
+  mibArguments = arguments;
+
   return true;
 }
 //初始化和更新时均会调用
 bool MibManager::UpdateRule(bool defaultRule) {
-  if (!defaultRule && !MibFile::Exist(cfg->tableConf.diyTablePath))
-    return false;
+  if (!defaultRule && !MibFile::Exist(tablePaths.diyTablePath)) return false;
   defaultOID = defaultRule;
   return Update();
 }
@@ -61,15 +55,15 @@ std::string MibManager::GetExportFilePath(const std::string& params) {
   bool defaultOIDRule = params == "default";
   if (defaultOIDRule) {
     Update();
-    return cfg->tableConf.tempTablePath;
+    return tablePaths.tempTablePath;
   }
-  return cfg->tableConf.diyTablePath;
+  return tablePaths.diyTablePath;
 }
 
 bool MibManager::CheckFileAndLoad() {
-  if (!MibFile::Valid(cfg->tableConf.tempTablePath)) return false;
+  if (!MibFile::Valid(tablePaths.tempTablePath)) return false;
   std::string mvCmd =
-      "mv " + cfg->tableConf.tempTablePath + " " + cfg->tableConf.diyTablePath;
+      "mv " + tablePaths.tempTablePath + " " + tablePaths.diyTablePath;
   system(mvCmd.c_str());
   if (defaultOID) return true;
   //校验成功后，如果是自定义OID，立即应用
@@ -117,7 +111,7 @@ std::string MibManager::GetWriteRID(const std::string& oid) {
       return m_oidValueSnap[oid].resourceID;
     }
   }
-  return cfg->argumentsConf.unknownRid;
+  return mibArguments.unknownRid;
 }
 
 std::string MibManager::GetNextOID(const std::string& oid) {
@@ -132,9 +126,9 @@ std::string MibManager::GetNextOID(const std::string& oid) {
 //获取oid对应的value,需要在调用处保证存在oid
 std::variant<int, const char*> MibManager::GetValue(const std::string& oid) {
   if (m_oidValueSnap[oid].status == XbrotherStatus::CommunicationError) {
-    return cfg->argumentsConf.disconnectValue.c_str();
+    return mibArguments.disconnectValue.c_str();
   } else if (m_oidValueSnap[oid].status != XbrotherStatus::Normal) {
-    return cfg->argumentsConf.unknownErrorValue.c_str();
+    return mibArguments.unknownErrorValue.c_str();
   }
   auto _type = m_oidValueSnap[oid].valueType;
   if (SnmpValueType::Integer == _type) {
@@ -148,15 +142,15 @@ void MibManager::OnUpdate(const std::string& str) {
   auto resources = BuildResource(str);
   if (!resources.empty()) {
     std::vector<IDResource> idResources;
-    std::string filePath = defaultOID ? cfg->tableConf.defaultTablePath
-                                      : cfg->tableConf.diyTablePath;
+    std::string filePath =
+        defaultOID ? tablePaths.defaultTablePath : tablePaths.diyTablePath;
     if (MibFile::BuildResource(filePath, idResources)) {
       resources = defaultOID ? MergeDefaultResource(resources, idResources)
                              : MergeDIYResource(resources, idResources);
       FreeResource();
       ParseResource(resources);
       if (defaultOID) {
-        MibFile::SaveResource(cfg->tableConf.tempTablePath, resources);
+        MibFile::SaveResource(tablePaths.tempTablePath, resources);
       }
     } else {
       Error("parse resource from {} error", filePath);
@@ -282,7 +276,7 @@ std::vector<MibResource> MibManager::MergeDefaultResource(
     newResource[i].MIB_ID.OID =
         OidNode(deviceType, newResource[i].deviceIndex, p_sid).getOID();
   }
-  MibFile::AppendResource(cfg->tableConf.defaultTablePath, newResource);
+  MibFile::AppendResource(tablePaths.defaultTablePath, newResource);
   baseResources.insert(baseResources.end(), newResource.begin(),
                        newResource.end());
   return baseResources;
@@ -324,8 +318,8 @@ void MibManager::ParseResource(std::vector<MibResource>& resources) {
       mibValue.value = mibResource.deviceName;
     } else {
       mibValue.value = mibResource.access == "w"
-                           ? cfg->argumentsConf.unknownErrorValue  //只写测点
-                           : cfg->argumentsConf.defaultValue;  //可读测点
+                           ? mibArguments.unknownErrorValue  //只写测点
+                           : mibArguments.defaultValue;      //可读测点
     }
     m_oidValueSnap[mibResource.MIB_ID.OID] = mibValue;
   }

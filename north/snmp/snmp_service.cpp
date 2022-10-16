@@ -19,9 +19,9 @@ SnmpService::SnmpService() {
   lastNorthTime = 0;
 }
 
-bool SnmpService::Init(ControlCallFunc callfunc) {
+bool SnmpService::Init(ControlCallFunc callfunc, int processThreadNum) {
   controlFunc = callfunc;
-  m_processThreadPool = std::make_unique<ThreadPool>(4);
+  m_processThreadPool = std::make_unique<ThreadPool>(processThreadNum);
   return true;
 }
 

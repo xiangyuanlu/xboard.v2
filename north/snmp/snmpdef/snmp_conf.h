@@ -18,8 +18,13 @@ struct SnmpTableConf {
   XPACK(O(defaultTablePath, diyTablePath, tempTablePath));
 };
 
+struct SnmpServiceConf {
+  int processThreadNum;  //处理请求的并发线程数量
+};
+
 struct SnmpConf {
   ArgumentsConf argumentsConf;  //自定义特殊值
   SnmpTableConf tableConf;      //资源表路径
+  SnmpServiceConf serviceConf;  //服务配置，需要根据实际设备调整
   XPACK(O(argumentsConf, tableConf));
 };

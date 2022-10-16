@@ -29,7 +29,7 @@ class SnmpService {
   SnmpService(const SnmpService&) = delete;
   SnmpService& operator=(const SnmpService&) = delete;
 
-  bool Init(ControlCallFunc callfunc);
+  bool Init(ControlCallFunc callfunc, int processThreadNum);
   bool Load(char version, const SnmpOptionV12& option);
   bool Start();
   bool Stop();

@@ -20,7 +20,7 @@ class MibManager : public IResourceObserver {
   }
   /************************************************管理******************/
   //初始化，观察资源
-  bool Init();
+  bool Init(SnmpTableConf paths, ArgumentsConf arguments);
   bool UpdateRule(bool defaultRule);
   //主动更新资源,同步更新
   bool Update();
@@ -28,9 +28,7 @@ class MibManager : public IResourceObserver {
   void FreeResource();
   /*************************************************资源******************/
   //自定义点表临时路径
-  inline std::string GetImportFilePath() {
-    return cfg->tableConf.tempTablePath;
-  }
+  inline std::string GetImportFilePath() { return tablePaths.tempTablePath; }
   //导出资源点表路径
   std::string GetExportFilePath(const std::string& params);
   //校验自定义点表并更新
@@ -47,7 +45,7 @@ class MibManager : public IResourceObserver {
   std::string GetNextOID(const std::string& oid);
   //获取oid对应的value,需要在调用处保证存在oid
   std::variant<int, const char*> GetValue(const std::string& oid);
-  inline const ArgumentsConf& GetMIbArguments() { return cfg->argumentsConf; }
+  inline const ArgumentsConf& GetMIbArguments() { return mibArguments; }
 
  protected:
   void OnUpdate(const std::string& str) final;
@@ -70,8 +68,8 @@ class MibManager : public IResourceObserver {
   bool defaultOID;
   //控制更新m_ridOid
   std::mutex m_mutex;
-  //配置参数
-  std::unique_ptr<SnmpConf> cfg;
+  SnmpTableConf tablePaths;
+  ArgumentsConf mibArguments;
 };
 
 }  // namespace xboard
