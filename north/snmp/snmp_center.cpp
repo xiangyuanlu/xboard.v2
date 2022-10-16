@@ -115,7 +115,7 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
                                 const std::string& url,
                                 const std::string& params,
                                 std::string& result) {
-  int ret = UNKNOW_ERROR;
+  if (!m_runFlag) return NOT_SUPPORT_ERROR;
   if (url == "export") {
     result = MibManager::GetInstance()->GetExportFilePath(params);
     return SUCCESS_X;
@@ -129,13 +129,13 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
     //删除设备，传入resource_id
     MibManager::GetInstance()->OnDeviceDeleted(params);
     return SUCCESS_X;
-  } else if (url == "device/deleted") {
+  } else if (url == "device/added") {
     //创建设备，传入device info
     MibManager::GetInstance()->OnDeviceAdded(params);
     return SUCCESS_X;
   }
 
-  return ret;
+  return NOT_SUPPORT_ERROR;
 }
 
 int SnmpCenter::StartValueThread() {
