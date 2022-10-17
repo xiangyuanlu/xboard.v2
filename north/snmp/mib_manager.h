@@ -30,7 +30,7 @@ class MibManager : public IResourceObserver {
   //自定义点表临时路径
   inline std::string GetImportFilePath() { return tablePaths.tempTablePath; }
   //导出资源点表路径
-  std::string GetExportFilePath(const std::string& params);
+  bool GetExportFilePath(const std::string& params, std::string& result);
   //校验自定义点表并更新
   bool CheckFileAndLoad();
   void OnDeviceAdded(std::string params);

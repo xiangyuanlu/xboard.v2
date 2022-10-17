@@ -51,13 +51,17 @@ void MibManager::FreeResource() {
   m_oidValueSnap.clear();
 }
 
-std::string MibManager::GetExportFilePath(const std::string& params) {
+bool MibManager::GetExportFilePath(const std::string& params,
+                                   std::string& result) {
   bool defaultOIDRule = params == "default";
   if (defaultOIDRule) {
     Update();
-    return tablePaths.tempTablePath;
+    result = tablePaths.tempTablePath;
+    return true;
   }
-  return tablePaths.diyTablePath;
+  if (!MibFile::Exist(tablePaths.diyTablePath)) return false;
+  result = tablePaths.diyTablePath;
+  return true;
 }
 
 bool MibManager::CheckFileAndLoad() {
