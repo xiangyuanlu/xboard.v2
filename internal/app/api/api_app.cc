@@ -1097,7 +1097,8 @@ void ApiApp::PostUpdateTemplate(const handy::HttpConnPtr &conn) {
   if (northApp != nullptr) {
     //调用业务接口
     Empty response;
-    int ret = northApp->PostXnorthRefresh(NULL, &response);
+    // int ret = northApp->PostXnorthRefresh(NULL, &response);
+    northApp->PostXnorthRefresh(NULL, &response);
   }
 
   //成功则构造返回值

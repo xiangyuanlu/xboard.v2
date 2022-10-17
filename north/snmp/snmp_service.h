@@ -5,12 +5,8 @@
 #include <mutex>
 #include <thread>
 
-#include "ThreadPool/ThreadPool.h"
-#include "snmp_pp/auth_priv.h"
-#include "snmp_pp/collect.h"
-#include "snmp_pp/notifyqueue.h"
+// #include "ThreadPool/ThreadPool.h"
 #include "snmp_pp/snmp_pp.h"
-#include "snmp_pp/snmpmsg.h"
 #include "snmpdef/snmp_option.h"
 
 namespace xbrother {
@@ -29,7 +25,7 @@ class SnmpService {
   SnmpService(const SnmpService&) = delete;
   SnmpService& operator=(const SnmpService&) = delete;
 
-  bool Init(ControlCallFunc callfunc, int processThreadNum);
+  bool Init(ControlCallFunc callfunc, int processThreadNum = 1);
   bool Load(char version, const SnmpOptionV12& option);
   bool Start();
   bool Stop();
@@ -44,9 +40,9 @@ class SnmpService {
   SnmpService();
   void BuildResponse(Snmp_pp::Pdu& pdu, unsigned short _mode);
   ControlCallFunc controlFunc;
-  std::thread m_pollThread;                         // socket轮询线程
-  std::unique_ptr<ThreadPool> m_processThreadPool;  //处理线程池
-  SnmpOptionV12 m_option;                           //配置
+  std::thread m_pollThread;  // socket轮询线程
+  // std::unique_ptr<ThreadPool> m_processThreadPool;  //处理线程池
+  SnmpOptionV12 m_option;  //配置
   // std::unique_ptr<ISnmpOption> m_option;  //配置
   bool m_bRunFlag;
   Snmp_pp::snmp_version m_version;  // snmp版本

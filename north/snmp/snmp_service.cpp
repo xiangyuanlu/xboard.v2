@@ -7,6 +7,7 @@
 
 #include "mib_manager.h"
 #include "pkg/util/log/log.h"
+#include "snmp_pp/snmpmsg.h"
 
 using namespace Snmp_pp;
 namespace xbrother {
@@ -21,7 +22,8 @@ SnmpService::SnmpService() {
 
 bool SnmpService::Init(ControlCallFunc callfunc, int processThreadNum) {
   controlFunc = callfunc;
-  m_processThreadPool = std::make_unique<ThreadPool>(processThreadNum);
+  //采集器不支持多线程并发
+  // m_processThreadPool = std::make_unique<ThreadPool>(processThreadNum);
   return true;
 }
 
@@ -118,7 +120,8 @@ void SnmpService::CheckAndProcess() {
       exit(2);
     }
     if (FD_ISSET(m_fdUdpSocket, &rfds)) {
-      m_processThreadPool->enqueue(&SnmpService::HandleReq, this);
+      // m_processThreadPool->enqueue(&SnmpService::HandleReq, this);
+      HandleReq();
     }
   }
 }
