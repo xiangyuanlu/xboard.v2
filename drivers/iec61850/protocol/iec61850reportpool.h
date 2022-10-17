@@ -1,0 +1,52 @@
+//
+// Created by QT-20210609 on 2022/4/19.
+//
+#pragma once
+#ifndef LIBIEC61850_IEC61850REPORTPOOL_H
+#define LIBIEC61850_IEC61850REPORTPOOL_H
+
+#include <memory>
+#include <string>
+#include <thread>
+#include <unordered_map>
+
+#include "board.h"
+#include "iec61850Interface.h"
+#include "iec61850basebusiness.h"
+#include "iec61850report.h"
+#include "pkg/util/log/log.h"
+class IEC61850Agent;
+class IEC61850Board;
+class iec61850model;
+
+class iec61850reportpool : public iec61850baseBusiness {
+ private:
+  bool run;
+
+ public:
+  uint32_t interval_ms = 10000;
+  std::unordered_map<std::string, std::shared_ptr<ReportController>> Pool;
+  std::string instance;
+  // std::thread ReportProtector;
+  // std::thread ReportCollector;
+
+  iec61850reportpool(iec61850model* model);
+  ~iec61850reportpool();
+
+  IedClientError AddReportFromRef(std::string& ref);
+  IedClientError EnableAll();
+  IedClientError GIALL();
+  IedClientError InstallAll(ReportCallbackFunction Func, void* parameter);
+  // 监听model->conn的状态量，及时使能B网
+  // void Protect();
+
+  bool start() override;
+  bool exit() override;
+  bool restart() override;
+  bool collect() override;
+
+  static std::pair<std::string, iec61850::IBusiness*> build(
+      IEC61850Board* board);
+};
+
+#endif  // LIBIEC61850_IEC61850REPORTPOOL_H
