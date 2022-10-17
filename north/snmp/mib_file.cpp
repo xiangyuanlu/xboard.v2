@@ -14,23 +14,23 @@ bool MibFile::Exist(const std::string& filePath) {
 // 0         1       3       4       5       6       9       10
 // A         B       D       E       F       G       J       K
 //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
-bool MibFile::Valid(const std::string& filePath) {
-  if (!Exist(filePath)) return false;
+int MibFile::Valid(const std::string& filePath) {
+  if (!Exist(filePath)) return FileCode::Not_Exist;
   try {
     OpenXLSX::XLDocument doc;
     doc.open(filePath);
-    if (doc.workbook().sheetCount() < 1) return false;
+    if (doc.workbook().sheetCount() < 1) return FileCode::Invalid_Sheet;
     auto resourceSheet =
         doc.workbook().worksheet(doc.workbook().worksheetNames()[0]);
     //************校验表头
     auto row = resourceSheet.row(1);
     auto colValues = std::vector<OpenXLSX::XLCellValue>(row.values());
-    if (colValues.empty()) return false;
+    if (colValues.empty()) return FileCode::Invalid_Header;
     std::vector<std::string> headers;
     GetResourceHeader(headers);
     for (int i = 0, n = headers.size(); i < n; ++i) {
       if (headers[i] != (std::string)colValues[i]) {
-        return false;
+        return FileCode::Invalid_Header;
       }
     }
     //************校验表格内容
@@ -51,19 +51,21 @@ bool MibFile::Valid(const std::string& filePath) {
       if (colValues.empty()) continue;
       std::string deviceID = colValues[1];
       std::string OID = colValues[3];
-      if (OID.empty() || deviceID.empty()) return false;
+      if (OID.empty() || deviceID.empty()) return rowIt->rowNumber();
       if (!std::regex_match(OID, oidRegex) ||
           !std::regex_match(deviceID, deviceIDRegex))
-        return false;
+        return rowIt->rowNumber();
       //设备的sid为空
       std::string SID = colValues[5];
-      if (!SID.empty() && !std::regex_match(SID, sidRegex)) return false;
+      if (!SID.empty() && !std::regex_match(SID, sidRegex))
+        return rowIt->rowNumber();
+      ;
     }
   } catch (const std::exception& e) {
     //文件格式或者内容问题，很有可能导致崩溃
-    return false;
+    return FileCode::Not_File;
   }
-  return true;
+  return FileCode::Valid;
 }
 
 void MibFile::GetResourceHeader(std::vector<std::string>& headers) {
@@ -184,6 +186,23 @@ bool MibFile::BuildResource(const std::string& filePath,
     return false;
   }
   return true;
+}
+
+const std::unordered_map<int, std::string> kFileCodeMessage = {
+    {FileCode::Valid, "校验通过"},
+    {FileCode::Not_Exist, "文件不存在"},
+    {FileCode::Not_File, "无法解析的文件"},
+    {FileCode::Invalid_Sheet, "无效的工作表"},
+    {FileCode::Invalid_Header, "无效的表头"}};
+
+std::string MibFile::GetCodeMsg(int fileCode) {
+  auto it = kFileCodeMessage.find(fileCode);
+  if (it == kFileCodeMessage.end()) {
+    if (fileCode)
+      return fileCode > 0 ? "第" + std::to_string(fileCode) + "行校验失败"
+                          : "未能理解的错误";
+  }
+  return it->second;
 }
 
 std::string MibFile::Trim(const std::string& str) {

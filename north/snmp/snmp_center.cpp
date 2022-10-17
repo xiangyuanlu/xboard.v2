@@ -127,14 +127,15 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
                                 std::string& result) {
   if (!m_runFlag) return NOT_SUPPORT_ERROR;
   if (url == "export") {
-    result = MibManager::GetInstance()->GetExportFilePath(params);
-    return SUCCESS_X;
+    return MibManager::GetInstance()->GetExportFilePath(params, result)
+               ? SUCCESS_X
+               : NOT_EXIST_ERROR;
   } else if (url == "import") {
     result = MibManager::GetInstance()->GetImportFilePath();
     return SUCCESS_X;
   } else if (url == "load/check") {
-    return MibManager::GetInstance()->CheckFileAndLoad() ? SUCCESS_X
-                                                         : FORMAT_ERROR;
+    return MibManager::GetInstance()->CheckFileAndLoad(result) ? SUCCESS_X
+                                                               : FORMAT_ERROR;
   } else if (url == "device/deleted") {
     //删除设备，传入resource_id
     MibManager::GetInstance()->OnDeviceDeleted(params);

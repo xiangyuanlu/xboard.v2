@@ -32,7 +32,7 @@ class MibManager : public IResourceObserver {
   //导出资源点表路径
   bool GetExportFilePath(const std::string& params, std::string& result);
   //校验自定义点表并更新
-  bool CheckFileAndLoad();
+  bool CheckFileAndLoad(std::string& result);
   void OnDeviceAdded(std::string params);
   void OnDeviceDeleted(const std::string& rid);
   /**************************************************值******************/

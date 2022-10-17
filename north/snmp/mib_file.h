@@ -8,11 +8,21 @@
 namespace xbrother {
 namespace xboard {
 
+//文件错误类型
+enum FileCode : int {
+  Valid = 0,            //合法的
+  Not_Exist = -1,       //不存在
+  Not_File = -2,        //不是合法文件，编码或文件解码错误
+  Invalid_Sheet = -3,   //无效工作表
+  Invalid_Header = -4,  //无效表头
+  //********具体行错误，返回大于0的行号
+};
+
 class MibFile {
  public:
   static bool Exist(const std::string &filePath);
   //校验点表
-  static bool Valid(const std::string &filePath);
+  static int Valid(const std::string &filePath);
   //获取资源表表头
   static void GetResourceHeader(std::vector<std::string> &headers);
   //获取静态配置表表头
@@ -29,6 +39,8 @@ class MibFile {
   static bool BuildResource(const std::string &filePath,
                             std::vector<IDResource> &resources);
   //*********小工具
+
+  static std::string GetCodeMsg(int fileCode);
 
   // string去除首位空白
   static std::string Trim(const std::string &str);

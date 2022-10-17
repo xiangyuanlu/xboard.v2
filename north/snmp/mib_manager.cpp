@@ -64,8 +64,12 @@ bool MibManager::GetExportFilePath(const std::string& params,
   return true;
 }
 
-bool MibManager::CheckFileAndLoad() {
-  if (!MibFile::Valid(tablePaths.tempTablePath)) return false;
+bool MibManager::CheckFileAndLoad(std::string& result) {
+  int vaildRes = MibFile::Valid(tablePaths.tempTablePath);
+  if (vaildRes != FileCode::Valid) {
+    result = MibFile::GetCodeMsg(vaildRes);
+    return false;
+  }
   std::string mvCmd =
       "mv " + tablePaths.tempTablePath + " " + tablePaths.diyTablePath;
   system(mvCmd.c_str());

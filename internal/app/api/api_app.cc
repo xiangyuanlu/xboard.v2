@@ -1893,7 +1893,7 @@ void ApiApp::FileImport(const handy::HttpConnPtr &conn) {
     fileReq.set_action("load/check");
     ret = app->FileService(&fileReq, &commonMsg);
     if (ret != SUCCESS_X) {
-      sendERROR(conn, ret, getErrMsg(ret));
+      sendERROR(conn, ret, commonMsg.data());
       return;
     }
   } else {
