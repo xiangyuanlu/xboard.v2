@@ -4,6 +4,7 @@
 
 #include <OpenXLSX.hpp>
 #include <regex>
+#include <unordered_map>
 namespace xbrother {
 namespace xboard {
 
