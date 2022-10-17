@@ -257,7 +257,10 @@ int NorthApp::OnDevicesDeleted(const ResourceIDs* request, Empty* response) {
   }
   return SUCCESS_X;
 }
-
+//文件服务
+// import导入：给出(临时)文件位置
+// load/check:给出校验结果
+// export导出:给出文件位置
 int NorthApp::FileService(const FileReqMsg* request, CommonMsg* response) {
   //根据协议类型找到北向代理配置
   NorthorConf* conf =
@@ -271,12 +274,8 @@ int NorthApp::FileService(const FileReqMsg* request, CommonMsg* response) {
   std::string result;
   int ret = northor->AdvanceRPCNorth(XnorthOption(), request->action(),
                                      request->option(), result);
-  if (SUCCESS_X != ret) {
-    Error("North FileService failed:{}", getErrMsg(ret));
-    return ret;
-  }
   response->set_data(result);
-  return SUCCESS_X;
+  return ret;
 }
 
 IBlobPusher* NorthApp::BlobPusherCreate() {
