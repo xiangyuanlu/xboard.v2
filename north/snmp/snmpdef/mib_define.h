@@ -14,12 +14,13 @@ enum ValueAccess : char { VRead = 'r', VWrite = 'w', VReadWrite = 'x' };
 //确保传入的ID分割符为.
 class OidNode {
  public:
-  //从四段规则构建
-  OidNode(std::string deviceType, int index, std::string SID = "0");
+  //从四段规则构建,对设备暂时使用SID="0"
+  OidNode(std::string deviceType, std::string SID, int index);
   //从OID和SID构建
   OidNode(std::string OID, std::string SID);
-  //从类似的OID和自身SID生成
+  //从类似的OID和自身SID生成,对设备暂时使用SID="0"
   static std::string getOIDFromExist(std::string OID, std::string SID);
+  static int getIndexFromExist(const std::string& OID);
   // 转换id格式
   static std::string ConvertIDStyle(std::string str, const char formatChar);
 

@@ -140,9 +140,9 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
     //删除设备，传入resource_id
     MibManager::GetInstance()->OnDeviceDeleted(params);
     return SUCCESS_X;
-  } else if (url == "device/added") {
+  } else if (url == "resource/added") {
     //创建设备，传入device info
-    MibManager::GetInstance()->OnDeviceAdded(params);
+    MibManager::GetInstance()->OnResourceAdded(params);
     return SUCCESS_X;
   }
 

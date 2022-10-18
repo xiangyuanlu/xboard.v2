@@ -180,7 +180,7 @@ bool MibFile::BuildResource(const std::string& filePath,
       DID = Trim(DID);
       OID = Trim(OID);
       SID = Trim(SID);
-      if (DID == "" || OID == "" || SID == "") continue;
+      if (DID == "" || OID == "") continue;  //设备SID为空
       resources.emplace_back(IDResource(DID, OID, SID));
     }
   } catch (...) {

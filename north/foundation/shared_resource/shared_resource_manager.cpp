@@ -42,7 +42,7 @@ void SharedResourceManager::Detach(
 
 void SharedResourceManager::Notify() {
   for (auto observer : m_observers) {
-    observer->OnUpdate(m_resource);
+    if (observer != nullptr) observer->OnUpdate(m_resource);
   }
 }
 

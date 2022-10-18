@@ -2,10 +2,13 @@
 
 /*** OidNode ***/
 
-OidNode::OidNode(std::string deviceType, int index, std::string SID)
-    : deviceType(deviceType), index(index), SID(SID) {
+OidNode::OidNode(std::string _deviceType, std::string _SID, int _index)
+    : deviceType(_deviceType), SID(_SID), index(_index) {
   rootID = "1.3.6.1.4.1.59326";
-  OID = rootID + '.' + deviceType + '.' + SID + '.' + std::to_string(index);
+  OID = SID.empty()
+            ? rootID + '.' + _deviceType + ".0." + std::to_string(_index)
+            : rootID + '.' + _deviceType + '.' + _SID + '.' +
+                  std::to_string(_index);
 }
 
 OidNode::OidNode(std::string OID, std::string SID) : OID(OID), SID(SID) {
@@ -17,7 +20,7 @@ OidNode::OidNode(std::string OID, std::string SID) : OID(OID), SID(SID) {
   for (devicePos = rootPos + 1; i < 14; ++i) {
     devicePos = OID.find_first_of('.', devicePos + 1);
   }
-  deviceType = OID.substr(rootPos, devicePos);
+  deviceType = OID.substr(rootPos + 1, devicePos - rootPos - 1);
   SIDPos = OID.find_last_of('.');
   index = std::stoi(OID.substr(SIDPos + 1));
 }
@@ -34,6 +37,12 @@ std::string OidNode::getOIDFromExist(std::string OID, std::string SID) {
   OID.erase(devicePos, SIDPos - devicePos);
   OID.insert(devicePos, SID);
   return OID;
+}
+
+int OidNode::getIndexFromExist(const std::string& OID) {
+  std::size_t SIDPos = OID.find_last_of('.');
+  auto indexStr = OID.substr(SIDPos + 1);
+  return std::stoi(indexStr);
 }
 
 /**

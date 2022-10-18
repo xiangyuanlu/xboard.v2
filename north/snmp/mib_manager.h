@@ -33,7 +33,7 @@ class MibManager : public IResourceObserver {
   bool GetExportFilePath(const std::string& params, std::string& result);
   //校验自定义点表并更新
   bool CheckFileAndLoad(std::string& result);
-  void OnDeviceAdded(std::string params);
+  void OnResourceAdded(const std::string& rids);
   void OnDeviceDeleted(const std::string& rid);
   /**************************************************值******************/
   //处理Spotalue，来源于process,直接来源于SnmpCenter
@@ -49,6 +49,8 @@ class MibManager : public IResourceObserver {
 
  protected:
   void OnUpdate(const std::string& str) final;
+  //计时通知更新
+  void TimingUpdate(unsigned int milliseconds = 0);
 
  private:
   //从cmdb更新构建resource
@@ -66,7 +68,7 @@ class MibManager : public IResourceObserver {
   std::unordered_map<std::string, MibValue> m_oidValueSnap;
   //使用默认R-O规则
   bool defaultOID;
-  //控制更新m_ridOid
+  //控制更新R-O-V
   std::mutex m_mutex;
   SnmpTableConf tablePaths;
   ArgumentsConf mibArguments;

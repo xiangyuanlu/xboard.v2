@@ -544,6 +544,7 @@ void ApiApp::DelDevice(const handy::HttpConnPtr &conn) {
   //构造业务接口参数
   std::vector<std::string> resource_list;
   util::SplitString(it->second, ",", resource_list);
+  // ps:request只有设备resource_id in 22-10-17
   ResourceIDs request;
   for (auto &v : resource_list) {
     request.add_resource_id(v);
@@ -898,6 +899,7 @@ void ApiApp::PostDevice(const handy::HttpConnPtr &conn) {
 
   //检查HTTP请求合法性
   ResourceIDs request;
+  // ps:request包含设备和测点resource_id in 22-10-17
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
   if (request.resource_id_size() == 0) {
@@ -908,6 +910,12 @@ void ApiApp::PostDevice(const handy::HttpConnPtr &conn) {
   //调用业务接口
   Empty response;
   int ret = app->PostDevice(&request, &response);
+  //北向app根据需要处理新增设备事件,不需要返回结果
+  // TODO 使用编译时宏
+  auto northApp = getNorthApp();
+  if (northApp != nullptr) {
+    northApp->OnResourceAdded(&request, &response);
+  }
 
   //失败则回复失败
   if (ret != SUCCESS_X) {
