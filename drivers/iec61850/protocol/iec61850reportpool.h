@@ -24,7 +24,7 @@ class iec61850reportpool : public iec61850baseBusiness {
   bool run;
 
  public:
-  uint32_t interval_ms = 10000;
+  uint32_t interval_ms = 1000;
   std::unordered_map<std::string, std::shared_ptr<ReportController>> Pool;
   std::string instance;
   // std::thread ReportProtector;

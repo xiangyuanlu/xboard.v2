@@ -118,33 +118,33 @@ void iec61850connection::ConnectionListen() {
 
 IedClientError iec61850connection::Connect(std::string ip1, std::string ip2,
                                            int port) {
-  IedClientError err;
+  IedClientError err1;
+  IedClientError err2;
   IPA = ip1;
   this->port = port;
   std::cout << "ip1:" << IPA.c_str() << " " << port << std::endl;
-  IedConnection_connect(ConnA, &err, IPA.c_str(), port);
-  if (err != IED_ERROR_OK) {
-    return err;
-  }
+  IedConnection_connect(ConnA, &err1, IPA.c_str(), port);
+
   IPB = ip2;
   std::cout << "ip2:" << IPA.c_str() << " " << port << std::endl;
-  IedConnection_connect(ConnB, &err, IPB.c_str(), port);
-  if (err != IED_ERROR_OK) {
-    return err;
-  }
-  std::cout << "connect A status: " << IedConnection_getState(ConnA)
-            << std::endl;
-  std::cout << "connect status B: " << IedConnection_getState(ConnB)
-            << std::endl;
+  IedConnection_connect(ConnB, &err2, IPB.c_str(), port);
+
+  // std::cout << "connect A status: " << IedConnection_getState(ConnA)
+  //           << std::endl;
+  // std::cout << "connect status B: " << IedConnection_getState(ConnB)
+  //           << std::endl;
   RunningConn = ConnA;
   RunningIP = ip1;
   RunningNetwork = NetworkIndex::A;
 
   std::cout << "connect status: "
             << IedConnection_getState(this->GetRunningConn()) << std::endl;
-
   TcpAliveKeeper = std::thread(&iec61850connection::ConnectionListen, this);
   TcpRecoverer = std::thread(&iec61850connection::ConnectionRecoverer, this);
+  if (err1 != IED_ERROR_OK && err2 != IED_ERROR_OK) {
+    RunningConn = nullptr;
+    return err1;
+  }
 
   return IED_ERROR_OK;
 }
@@ -163,7 +163,7 @@ IedConnection iec61850connection::GetConnection() {
 }
 
 IedConnection iec61850connection::GetRunningConn() {
-  std::lock_guard<std::mutex> lg(mu);
+  // std::lock_guard<std::mutex> lg(mu);
   return RunningConn;
 }
 

@@ -119,8 +119,8 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   if (!dataSetValues) {
     return;
   }
-  int i;
-  for (i = 0; i < spot_list.size(); i++) {
+
+  for (uint i = 0; i < spot_list.size(); i++) {
     auto& spotinfo = spot_list[i];
     auto datasetIndex = std::stoi(spotinfo->valueIndex[0]);
 
@@ -208,6 +208,15 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
 }
 
 bool iec61850reportpool::restart() {
+  if (this->Pool.empty()) {
+    IEC61850Board* iec61850board = static_cast<IEC61850Board*>(model->board);
+
+    for (auto& reportItem : iec61850board->reportMap_) {
+      auto reportref = reportItem.first;
+      // std::cout << reportref << std::endl;
+      AddReportFromRef(reportref);
+    }
+  }
   for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
     auto& report = iter->second;
     IedClientError error;
@@ -218,6 +227,10 @@ bool iec61850reportpool::restart() {
               << std::endl;
     std::cout << this->model->conn->GetRunningIP() << std::endl;
     error = report->connect();
+    if (error != IED_ERROR_OK) {
+      Error("report connect error: {}", error);
+      return false;
+    }
 
     report->SetTrgOps(TRG_OPT_ALL);
     report->SetOptFlds(2047);
@@ -263,7 +276,9 @@ bool iec61850reportpool::collect() {
 std::pair<std::string, iec61850::IBusiness*> iec61850reportpool::build(
     IEC61850Board* board) {
   auto reportpool = new iec61850reportpool(board->model.get());
+
   if (board->model->GetConnection() == nullptr) {
+    reportpool->interval_ms = board->board_info_->limit_interval;
     return std::pair<std::string, iec61850::IBusiness*>("reportPool",
                                                         reportpool);
   }

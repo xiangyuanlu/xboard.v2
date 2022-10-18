@@ -81,16 +81,15 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   auto err = conn->Connect(a_ip, b_ip, std::atoi(port.c_str()));
   if (err != IED_ERROR_OK) {
     std::cout << "connect err = " << err << std::endl;
-  } else {
-    /* 3. 注册业务的builder */
-    model->withBusinesses(iec61850reportpool::build);
-    model->withBusinesses(iec61850filecontrollor::build);
-    model->withBusinesses(iec61850controller::build);
-    model->withBusinesses(iec61850writecontroller::build);
-    std::cout << "创建写业务" << std::endl;
-    model->withBusinesses(iec61850reader::build);
-    std::cout << "创建读业务" << std::endl;
   }
+  /* 3. 注册业务的builder */
+  model->withBusinesses(iec61850reportpool::build);
+  model->withBusinesses(iec61850filecontrollor::build);
+  model->withBusinesses(iec61850controller::build);
+  model->withBusinesses(iec61850writecontroller::build);
+  std::cout << "创建写业务" << std::endl;
+  model->withBusinesses(iec61850reader::build);
+  std::cout << "创建读业务" << std::endl;
 
   auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
   iec61850_board->model = std::shared_ptr<iec61850model>(model);
