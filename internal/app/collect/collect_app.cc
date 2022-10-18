@@ -742,6 +742,7 @@ int CollectApp::SynPostDevice(const BoardList* request, CommonMsg2* response) {
   int ret = 0;
   int size = request->board_list_size();
   for (int i = 0; i < size; ++i) {
+    Error("add_board_{}", i + 1);
     auto bi = std::make_shared<resource::BoardItem4KE>();
     auto brd = request->board_list(i);
     bi->resource_id = brd.resource_id();
@@ -752,7 +753,9 @@ int CollectApp::SynPostDevice(const BoardList* request, CommonMsg2* response) {
     bi->transfer = brd.transfer();
     bi->status_rule = brd.status_rule();
     bi->board_type = brd.device_type();
+    Error("before synUpdateBoard:{}", i + 1);
     ret = synUpdateBoard(bi);
+    Error("after synUpdateBoard:{}", i + 1);
     if (ret != SUCCESS_X) {
       response->set_error_code(std::to_string(ret));
       return ret;
@@ -1143,7 +1146,7 @@ int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
   //构建设备信息BoardInfo
   BoardInfo boardInfo;
   AgentConf* conf;
-  Info("ResourceID:{}", board->GetResourceID(), board->GetBoardType());
+  Info("ResourceID:{}", board->GetResourceID());
   Info("BoardType:{}", board->GetBoardType());
   Info("IsCollect:{}", board->GetIsCollect());
   Info("LimitInterval:{}", board->GetLimitInterval());
@@ -1151,6 +1154,8 @@ int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
   Info("Protocol:{}", board->GetProtocol());
   Info("StatusRule:{}", board->GetStatusRule());
   Info("Transfer:{}", board->GetTransfer());
+  Info("IsVirtual:{}", board->GetVirtual());
+
   int ret = constructBoardInfo(board, boardInfo, conf);
   if (ret != SUCCESS_X) {
     Error("constructBoardInfo failed");
@@ -1252,6 +1257,11 @@ int CollectApp::updateBoard(const std::string& resID, std::shared_ptr<Agent> age
     util::SplitStringToMap(bi->GetProtocol(), ";", "=", protocol_param);
     auto it = protocol_param.find("protocol");
     pluginMgr_->GetAgentName(it->second, NewAgentName);
+    //判断是否虚拟设备
+    if (bi->GetVirtual()) {
+      pluginMgr_->GetAgentName("virtual", NewAgentName);
+    }
+
     if (findNameByAgent(agent) != NewAgentName) {
       //先删除
       ret = deleteBoard(resID);
@@ -1320,10 +1330,12 @@ int CollectApp::synUpdateBoard(const std::shared_ptr<resource::IBoardItem>& bi) 
     Info("findAgentByResourceID board:{} return null, try to addBoard", resID);
 
     //如果找不到Agent，说明此设备为新加载设备，调用addBoard接口
+    Error("before driver addBoard:{}");
     ret = addBoard(bi);
     if (ret != SUCCESS_X) {
       Error("addBoard board:{} failed:{}", resID, getErrMsg(ret));
     }
+    Error("after driver addBoard:{}");
     return ret;
   }
   //判断是否更改了协议
@@ -1332,6 +1344,10 @@ int CollectApp::synUpdateBoard(const std::shared_ptr<resource::IBoardItem>& bi) 
   util::SplitStringToMap(bi->GetProtocol(), ";", "=", protocol_param);
   auto it = protocol_param.find("protocol");
   pluginMgr_->GetAgentName(it->second, NewAgentName);
+  //判断是否虚拟设备
+  if (bi->GetVirtual()) {
+    pluginMgr_->GetAgentName("virtual", NewAgentName);
+  }
   if (findNameByAgent(agent) != NewAgentName) {
     //先删除
     ret = deleteBoard(resID);
