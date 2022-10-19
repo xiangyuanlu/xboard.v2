@@ -216,17 +216,25 @@ std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
       //解析到最后一个resource，找不到下一个/r/n
       token = str.substr(beg);
     }
-
-    //解析token，即一个resource的json
+    MibResource resource;
+    rapidjson::Document tokenJson;
     try {
-      MibResource resource;
-      rapidjson::Document tokenJson;
       tokenJson.Parse(token.c_str());
-      // parentID = tokenJson["parent_id"].GetString();
-      // attributes字段是一个json的字符串
-      rapidjson::Document attrJson;
+    } catch (const std::exception& e) {
+      Error("parse resource: {} from cmdb error:{}", token, e.what());
+      continue;
+    }
+    // parentID = tokenJson["parent_id"].GetString();
+    // attributes字段是一个json的字符串
+    rapidjson::Document attrJson;
+    try {
       attrJson.Parse(tokenJson["attributes"].GetString());
-      if (attrJson.HasMember("device_type")) {
+    } catch (const std::exception& e) {
+      Error("parse resource: {} from cmdb error:{}", token, e.what());
+      continue;
+    }
+    if (attrJson.HasMember("device_type")) {
+      try {
         //是一个设备,默认是测点
         resource.isDevice = true;
         resource.resourceID = tokenJson["resource_id"].GetString();
@@ -235,7 +243,12 @@ std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
         resource.deviceType = attrJson["device_type"].GetString();
         // TODO过滤不需要的通信参数
         resource.transferParams = attrJson["transfer"].GetString();
-      } else {
+      } catch (const std::exception& e) {
+        Error("parse resource: {} from cmdb error:{}", token, e.what());
+        continue;
+      }
+    } else {
+      try {
         //否则是一个测点，从父节点查找设备信息,并且父节点设备一定在尾部
         resource = resVector[resVector.size() - 1];
         resource.isDevice = false;
@@ -249,12 +262,51 @@ std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
         resource.access = attrJson["access"].GetString();
         resource._unit = attrJson["unit"].GetString();
         resource.valueEnum = attrJson["mapper"].GetString();
+      } catch (const std::exception& e) {
+        Error("parse resource: {} from cmdb error:{}", token, e.what());
+        continue;
       }
-      resVector.emplace_back(resource);
-    } catch (const std::exception& e) {
-      Error("parse resource: {} from cmdb error:{}", token, e.what());
-      continue;
-    };
+    }
+    resVector.emplace_back(resource);
+    //解析token，即一个resource的json
+    // try {
+    //   MibResource resource;
+    //   rapidjson::Document tokenJson;
+    //   tokenJson.Parse(token.c_str());
+    //   // parentID = tokenJson["parent_id"].GetString();
+    //   // attributes字段是一个json的字符串
+    //   rapidjson::Document attrJson;
+    //   attrJson.Parse(tokenJson["attributes"].GetString());
+    //   if (attrJson.HasMember("device_type")) {
+    //     //是一个设备,默认是测点
+    //     resource.isDevice = true;
+    //     resource.resourceID = tokenJson["resource_id"].GetString();
+    //     resource.deviceName = resource.spotName =
+    //     attrJson["name"].GetString(); resource.MIB_ID.deviceID =
+    //     tokenJson["device_id"].GetString(); resource.deviceType =
+    //     attrJson["device_type"].GetString();
+    //     // TODO过滤不需要的通信参数
+    //     resource.transferParams = attrJson["transfer"].GetString();
+    //   } else {
+    //     //否则是一个测点，从父节点查找设备信息,并且父节点设备一定在尾部
+    //     resource = resVector[resVector.size() - 1];
+    //     resource.isDevice = false;
+    //     resource.resourceID = tokenJson["resource_id"].GetString();
+    //     resource.spotName = attrJson["name"].GetString();
+    //     //只有int系列类型被视为INTEGER，其余为DisplayString
+    //     resource.valueType = attrJson["value_type"].GetString()[0] == 'i'
+    //                              ? "INTEGER"
+    //                              : "DisplayString";
+    //     resource.MIB_ID.spotID = attrJson["map_ids"].GetString();
+    //     resource.access = attrJson["access"].GetString();
+    //     resource._unit = attrJson["unit"].GetString();
+    //     resource.valueEnum = attrJson["mapper"].GetString();
+    //   }
+    //   resVector.emplace_back(resource);
+    // } catch (const std::exception& e) {
+    //   Error("parse resource: {} from cmdb error:{}", token, e.what());
+    //   continue;
+    // };
 
     if (beg < end) break;
   }
