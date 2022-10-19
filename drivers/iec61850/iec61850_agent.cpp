@@ -100,7 +100,8 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
     business.second->start();
   }
 
-  iec61850_board->iec61850status_ = XbrotherStatus::Normal;
+  // iec61850_board->iec61850status_ = XbrotherStatus::Normal;
+  iec61850_board->iec61850status_ = board->status_.Value();
 
   boards_.push_back(board);
   boards_by_id_[board->board_info_->resource_id] =

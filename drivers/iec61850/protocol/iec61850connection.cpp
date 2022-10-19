@@ -21,6 +21,7 @@ bool iec61850connection::exit() {
   IedConnection_close(ConnB);
   std::cout << "iec61850 connection exit" << std::endl;
   setTerminalFlag(false);
+  RunningConn = nullptr;
   // 等待结束
   if (TcpAliveKeeper.joinable()) TcpAliveKeeper.join();
   if (TcpRecoverer.joinable()) TcpRecoverer.join();
@@ -64,11 +65,15 @@ void iec61850connection::ConnectionListen() {
         std::cout << "connection exit" << std::endl;
         return;
       }
+
+      //判断连接是否被关闭
+      if (this->is_close == 1) return;
     }
     if (this->is_close == 1) return;
 
     // 此时已经出现原网络不可用的情况
     // 2.查看哪个网络是可用的
+    this->RunningConn = nullptr;
     {
       std::unique_lock<std::mutex> lock(this->mu);
       while (1) {
@@ -129,18 +134,16 @@ IedClientError iec61850connection::Connect(std::string ip1, std::string ip2,
   std::cout << "ip2:" << IPA.c_str() << " " << port << std::endl;
   IedConnection_connect(ConnB, &err2, IPB.c_str(), port);
 
-  // std::cout << "connect A status: " << IedConnection_getState(ConnA)
-  //           << std::endl;
-  // std::cout << "connect status B: " << IedConnection_getState(ConnB)
-  //           << std::endl;
-  RunningConn = ConnA;
   RunningIP = ip1;
   RunningNetwork = NetworkIndex::A;
+  RunningConn = ConnA;
 
   std::cout << "connect status: "
             << IedConnection_getState(this->GetRunningConn()) << std::endl;
+
   TcpAliveKeeper = std::thread(&iec61850connection::ConnectionListen, this);
   TcpRecoverer = std::thread(&iec61850connection::ConnectionRecoverer, this);
+
   if (err1 != IED_ERROR_OK && err2 != IED_ERROR_OK) {
     RunningConn = nullptr;
     return err1;
@@ -153,6 +156,7 @@ void iec61850connection::Close() {
   is_close = 1;
   if (TcpAliveKeeper.joinable()) TcpAliveKeeper.join();
   if (TcpRecoverer.joinable()) TcpRecoverer.join();
+  RunningConn = nullptr;
   IedConnection_close(ConnA);
   IedConnection_close(ConnB);
 }

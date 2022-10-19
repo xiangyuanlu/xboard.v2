@@ -23,9 +23,6 @@ iec61850reportpool::iec61850reportpool(iec61850model* model) {
 
 bool iec61850reportpool::start() {
   if (model->conn->available()) restart();
-  // ReportProtector = std::thread(&iec61850reportpool::Protect, this);
-  //  业务逻辑
-  // ReportCollector = std::thread(&iec61850reportpool::Collect, this);
   return true;
 }
 
@@ -33,8 +30,6 @@ bool iec61850reportpool::exit() {
   std::cout << "exit report pool" << std::endl;
   Pool.clear();
   run = false;
-  // if (ReportCollector.joinable()) ReportCollector.join();
-  //  if (ReportProtector.joinable()) ReportProtector.join();
   return true;
 }
 
@@ -63,7 +58,6 @@ IedClientError iec61850reportpool::EnableAll() {
 IedClientError iec61850reportpool::GIALL() {
   IedClientError error;
   for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
-    // std::this_thread::sleep_for(std::chrono::milliseconds(100));
     error = iter->second->GI();
     if (error != IED_ERROR_OK) {
       std::cout << "gi err = " << error << std::endl;
@@ -97,10 +91,20 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
       iec61850_board->reportMap_.at(reportcontroller->refwithoutinstance);
 
   MmsValue* dataSetValues = ClientReport_getDataSetValues(report);
-  MmsValue* entryId = ClientReport_getEntryId(report);
-  // int Optfilds = ClientReportControlBlock_getOptFlds(reportcontroller->rcb);
 
-  if (entryId != nullptr) {
+  // char buffer[500];
+  // uint32_t bufferSize = 500;
+
+  // MmsValue_printToBuffer(dataSetValues, buffer, 500);
+  // auto val_str = std::string(buffer);
+  // std::cout << val_str << std::endl;
+
+  MmsValue* entryId = ClientReport_getEntryId(report);
+  int Optfilds = ClientReportControlBlock_getOptFlds(reportcontroller->rcb);
+
+  //打印entryid
+  std::cout << "entryID :  ";
+  if (entryId != NULL) {
     for (int i = 0; i < 8; i++) {
       reportcontroller->mms_entryid[i] =
           MmsValue_getOctetStringOctet(entryId, i);
@@ -122,18 +126,20 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
 
   for (uint i = 0; i < spot_list.size(); i++) {
     auto& spotinfo = spot_list[i];
+    // std::cout << spotinfo->resource_id << std::endl;
     auto datasetIndex = std::stoi(spotinfo->valueIndex[0]);
 
     // if (ClientReport_getReasonForInclusion(report, datasetIndex) ==
     // IEC61850_REASON_NOT_INCLUDED) {
     //   continue;
     // }
+
     char valBuffer[500];
     sprintf(valBuffer, "no value");
     MmsValue* rawValue = MmsValue_getElement(dataSetValues, datasetIndex);
     if (rawValue) {
       std::string val_str = "";
-      auto value = rawValue;
+      MmsValue* value = rawValue;
       // 解层次
       if (spotinfo->valueType != "unknown") {
         auto& index = spotinfo->valueIndex;
@@ -189,11 +195,12 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
           break;
       }
 
+      // std::cout << "recieve value: " << spotinfo->resource_id << "    "
+      //           << val_str << std::endl;
       valList.emplace_back(spotinfo->id, spotinfo->resource_id, val_str,
                            XbrotherStatus::Normal, unixTime / 1000,
                            ClientReport_getReasonForInclusion(report, i),
                            unixTime);
-      // MmsValue_delete(rawValue);
     }
   }
   SpotValue brdVal;
@@ -237,11 +244,6 @@ bool iec61850reportpool::restart() {
     if (report->mms_entryid == nullptr) {
       report->SetEntryId("00000001");
     } else {
-      std::cout << "entryID<<<<";
-      for (int i = 0; i < 8; i++) {
-        std::cout << std::to_string(report->mms_entryid[i]);
-      }
-      std::cout << std::endl;
       report->SetCurrentEntryId(report->mms_entryid);
     }
 
@@ -249,6 +251,7 @@ bool iec61850reportpool::restart() {
     report->Install(reportCallbackFunction, report.get());
     report->Send(RCB_ELEMENT_RPT_ENA);
   }
+  run = true;
   return true;
 }
 
