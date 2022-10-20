@@ -73,6 +73,7 @@ class MibResource {
 //基于SpotValue
 struct MibValue {
   MibValue();
+  MibValue(std::string _value);
   MibValue(std::string _resourceID, std::string _type, std::string _access,
            std::string _value = "",
            XbrotherStatus _status = XbrotherStatus::CommunicationError);

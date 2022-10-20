@@ -128,6 +128,16 @@ MibValue::MibValue() {
   valueType = SnmpValueType::DisplayString;
   valueAccess = ValueAccess::VRead;
 }
+
+//静态资源的值
+MibValue::MibValue(std::string _value) {
+  resourceID = "-1";
+  value = _value;
+  status = XbrotherStatus::Normal;
+  valueType = SnmpValueType::DisplayString;
+  valueAccess = ValueAccess::VRead;
+}
+
 //对于设备，value保持为设备名status保持为normal
 //对于测点，只写测点value保持为unknownErrorValue
 //错误的值类型，一律视为DisplayString

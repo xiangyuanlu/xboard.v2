@@ -434,6 +434,9 @@ void MibManager::ParseResource(std::vector<MibResource>& resources) {
     }
     m_oidValueSnap[mibResource.MIB_ID.OID] = mibValue;
   }
+  //静态资源
+  MibValue sysValue(systemResource.second);
+  m_oidValueSnap[systemResource.first] = sysValue;
 }
 
 }  // namespace xboard
