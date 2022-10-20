@@ -6,9 +6,9 @@
 #include "internal/app/collect/agent_plugin_so.h"
 #include "internal/pkg/config/protocolconf.h"
 #include "internal/pkg/env/env.h"
+#include "log/log.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
-
 namespace xbrother {
 namespace xboard {
 
@@ -16,12 +16,9 @@ AgentPluginManager::AgentPluginManager() {}
 
 AgentPluginManager::~AgentPluginManager() {}
 
-int AgentPluginManager::Init(const std::string &agentsConfFile,
-                             const std::string &protocolPath,
-                             const std::string &pluginPath) {
+int AgentPluginManager::Init(const std::string &agentsConfFile, const std::string &protocolPath, const std::string &pluginPath) {
   //根据环境配置组合生成agents配置
-  xbrother::EnvVar::GetInstance()->CombineConf<AgentsConf>(agentsConfFile,
-                                                           agents_json, cfg_);
+  xbrother::EnvVar::GetInstance()->CombineConf<AgentsConf>(agentsConfFile, agents_json, cfg_);
 
   //从agents配置文件构建协议与采集代理名映射
   int index = 0;
@@ -40,8 +37,7 @@ int AgentPluginManager::Init(const std::string &agentsConfFile,
   return SUCCESS_X;
 }
 
-int AgentPluginManager::CreateAgent(const std::string &agentName,
-                                    std::shared_ptr<Agent> &agent) {
+int AgentPluginManager::CreateAgent(const std::string &agentName, std::shared_ptr<Agent> &agent) {
   //根据采集代理名查找采集插件
   bool findPlugin = false;
   std::shared_ptr<IAgentPlugin> plugin;
@@ -77,8 +73,7 @@ int AgentPluginManager::CreateAgent(const std::string &agentName,
   return plugin->CreateAgent(agent);
 }
 
-int AgentPluginManager::GetAgentName(const std::string &protocolName,
-                                     std::string &agentName) {
+int AgentPluginManager::GetAgentName(const std::string &protocolName, std::string &agentName) {
   //查找协议与采集代理名映射，找到则返回
   {
 #ifdef LIBGO
@@ -96,7 +91,11 @@ int AgentPluginManager::GetAgentName(const std::string &protocolName,
   //如果没找到，则解析对应的协议文件，找到采集代理名
   std::string protocolFile = protocol_path_ + "/" + protocolName + ".json";
   auto cfg = std::make_shared<xbrother::ProtocolConf>();
-  xpack::json::decode_file(protocolFile, *cfg);
+  try {
+    xpack::json::decode_file(protocolFile, *cfg);
+  } catch (const std::exception &e) {
+    Error("protocol:{} json file does not exist or  json format is wrong!", protocolName);
+  }
 
   //返回采集代理名
   if (cfg->agent.empty()) return FORMAT_ERROR;
@@ -120,8 +119,7 @@ AgentConf *AgentPluginManager::GetAgentConf(const std::string &agentName) {
   return &(cfg_->agents[it->second]);
 }
 
-int AgentPluginManager::initPlugin(const std::string &agentName,
-                                   std::shared_ptr<IAgentPlugin> &plugin) {
+int AgentPluginManager::initPlugin(const std::string &agentName, std::shared_ptr<IAgentPlugin> &plugin) {
   //定位采集代理配置
   AgentConf *conf = GetAgentConf(agentName);
   if (conf == nullptr) {
@@ -143,8 +141,7 @@ int AgentPluginManager::initPlugin(const std::string &agentName,
   //加载采集代理插件
   ret = plugin->Load();
   if (ret != SUCCESS_X) {
-    Error("Load plugin pluginPath:{} agentName:{} failed:{}", plugin_path_,
-          agentName, getErrMsg(ret));
+    Error("Load plugin pluginPath:{} agentName:{} failed:{}", plugin_path_, agentName, getErrMsg(ret));
     return ret;
   }
 
@@ -152,7 +149,7 @@ int AgentPluginManager::initPlugin(const std::string &agentName,
   // if (plugin->getVersion() != cfg_->agents[it->second].version) {
   //	Warn("plugin({}) version is inconisitent(given {} read {})",
   //			cfg_->agents[it->second].plugin,
-  //cfg_->agents[it->second].version, plugin->getVersion());
+  // cfg_->agents[it->second].version, plugin->getVersion());
   //}
 
   return SUCCESS_X;
