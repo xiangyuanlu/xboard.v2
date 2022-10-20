@@ -15,11 +15,11 @@
         "info_uri": "/api/v3/xboard/device/info"
     },
     "agent_manager": {
-        "agents": "@RUNPATH@/config/agents.json",
-        "template_path": "@RUNPATH@/metric",
-        "protocol_path": "@RUNPATH@/protocol",
-        "plugin_path": "@source_path@/plugins",
-        "virtual_path": "@source_path@/plugins",
+        "agents": "/home/xbrother/Rebuild_program/au02/xboard.v2/X86_DEBUG/config/agents.json",
+        "template_path": "/home/xbrother/Rebuild_program/au02/xboard.v2/X86_DEBUG/drivers",
+        "protocol_path": "/home/xbrother/Rebuild_program/au02/xboard.v2/X86_DEBUG/protocol",
+        "plugin_path": "/home/xbrother/Rebuild_program/au02/xboard.v2/dist/plugins",
+        "virtual_path": "/home/xbrother/Rebuild_program/au02/xboard.v2/X86_DEBUG/limit",
         "failQueue": {
             "capacity": 100,
             "sleepInterval": 1000

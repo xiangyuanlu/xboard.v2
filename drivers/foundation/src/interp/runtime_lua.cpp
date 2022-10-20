@@ -7,13 +7,11 @@
 RuntimeLua::RuntimeLua() {}
 RuntimeLua::~RuntimeLua() { lua.stack_clear(); }
 int RuntimeLua::LoadFile(std::string file) {
-  lua.open_libraries(sol::lib::base, sol::lib::string, sol::lib::table, sol::lib::math);
+  lua.open_libraries(sol::lib::base, sol::lib::string, sol::lib::table, sol::lib::math, sol::lib::os);
 
   lua.set_function("Xread", [&]() -> std::tuple<int, std::string> { return this->Read(); });
   lua.set_function("Xwrite", [&](std::string buffer) -> int { return this->Write(buffer); });
-  lua.set_function("Xcheck", [&](std::string name, std::string buffer, int start, int end) -> std::string {
-    return this->Check(name, buffer, start, end);
-  });
+  lua.set_function("Xcheck", [&](std::string name, std::string buffer, int start, int end) -> std::string { return this->Check(name, buffer, start, end); });
 
   auto resl = lua.script_file(file);
   if (!resl.valid()) {
