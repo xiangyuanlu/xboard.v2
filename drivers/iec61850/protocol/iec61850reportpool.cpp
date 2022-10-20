@@ -81,7 +81,6 @@ IedClientError iec61850reportpool::InstallAll(ReportCallbackFunction Func,
 void reportCallbackFunction(void* parameter, ClientReport report) {
   auto reportcontroller = (ReportController*)parameter;
   auto board = reportcontroller->model->board;
-
   auto iec61850_board = static_cast<IEC61850Board*>(board);
   // std::shared_ptr<IEC61850Command> cmd =
   // std::dynamic_pointer_cast<IEC61850Command>(board->read_commands_[0]);
@@ -102,9 +101,9 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   MmsValue* entryId = ClientReport_getEntryId(report);
   int Optfilds = ClientReportControlBlock_getOptFlds(reportcontroller->rcb);
 
-  //打印entryid
-  std::cout << "entryID :  ";
+  //如果是缓存报告则拥有entryid，打印entryid
   if (entryId != NULL) {
+    std::cout << "entryID :  ";
     for (int i = 0; i < 8; i++) {
       reportcontroller->mms_entryid[i] =
           MmsValue_getOctetStringOctet(entryId, i);
@@ -214,6 +213,30 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   // MmsValue_delete(entryId);
 }
 
+void iec61850reportpool::PushCommunicationError() {
+  SpotValue brdVal;
+  auto board = this->model->board;
+  auto iec61850_board = static_cast<IEC61850Board*>(board);
+
+  time_t now = time(NULL);
+  tm* tm_t = localtime(&now);
+
+  std::vector<SpotValue> val_vector;
+  for (auto& par : iec61850_board->reportMap_) {
+    for (auto& spot : par.second) {
+      val_vector.emplace_back(spot->id, spot->resource_id, "-",
+                              XbrotherStatus::CommunicationError, tm_t->tm_sec,
+                              0, tm_t->tm_sec * 1000);
+    }
+  }
+
+  brdVal.resource_id = board->board_info_->resource_id;
+  brdVal.status = XbrotherStatus::CommunicationError;
+  brdVal.value = std::to_string((int)brdVal.status);
+  brdVal.timestamp = tm_t->tm_sec;
+  SpotValueManager::Instance().AddValue(brdVal, val_vector);
+}
+
 bool iec61850reportpool::restart() {
   if (this->Pool.empty()) {
     IEC61850Board* iec61850board = static_cast<IEC61850Board*>(model->board);
@@ -270,6 +293,10 @@ bool iec61850reportpool::collect() {
   }
 
   if (this->getBoardStatus() == XbrotherStatus::StopCollect) return false;
+  if (this->getBoardStatus() == XbrotherStatus::CommunicationError) {
+    PushCommunicationError();
+    return false;
+  }
   if (!this->model->conn->available()) return false;
   // 2. 总召
   this->GIALL();
@@ -280,7 +307,7 @@ std::pair<std::string, iec61850::IBusiness*> iec61850reportpool::build(
     IEC61850Board* board) {
   auto reportpool = new iec61850reportpool(board->model.get());
 
-  if (board->model->GetConnection() == nullptr) {
+  if (board->model->conn->available() == false) {
     reportpool->interval_ms = board->board_info_->limit_interval;
     return std::pair<std::string, iec61850::IBusiness*>("reportPool",
                                                         reportpool);

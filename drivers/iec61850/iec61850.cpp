@@ -137,9 +137,10 @@ IEC61850_EXPORT int StartBoardCollect(
                                              iec61850_board->model->conn->IPB,
                                              iec61850_board->model->conn->port);
       }
-
-      for (auto &par : iec61850_board->model->businessPool) {
-        par.second->restart();
+      if (iec61850_board->model->conn->available() == true) {
+        for (auto &par : iec61850_board->model->businessPool) {
+          par.second->restart();
+        }
       }
     }
   }

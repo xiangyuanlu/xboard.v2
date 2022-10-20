@@ -34,12 +34,12 @@ class IEC61850Agent : public AbstractAgent {
   IBlobPusher *iblobpusher;
   std::function<int(IBlobPusher *)> blobDestroy;
 
-  std::vector<std::shared_ptr<iec61850::IBusiness>>
-      reportpool;  //所有设备的报告业务集合；
+  //   std::vector<std::shared_ptr<iec61850::IBusiness>>
+  //       reportpool;  //所有设备的报告业务集合；
   std::vector<std::shared_ptr<iec61850::IBusiness>>
       file_control_pool;  //所有设备的文件业务集合；
   std::vector<std::shared_ptr<iec61850::IBusiness>>
-      read_pool;  //所有设备的读取业务集合；
+      collect_pool;  //所有设备的读取业务集合；
 
   std::shared_ptr<iec61850CommandExecutor> iec61850_executor_;  //执行器
   std::shared_ptr<threadscheduler> iec61850_scheduler_;         //调度器

@@ -103,6 +103,28 @@ bool iec61850reader::readoperate() {
   SpotValueManager::Instance().AddValue(brdVal, valList);
 }
 
+void iec61850reader::PushCommunicationError() {
+  SpotValue brdVal;
+  auto board = this->model->board;
+  auto iec61850_board = static_cast<IEC61850Board *>(board);
+
+  time_t now = time(NULL);
+  tm *tm_t = localtime(&now);
+
+  std::vector<SpotValue> val_vector;
+  for (auto &par : iec61850_board->resouceid_spot_map) {
+    val_vector.emplace_back(par.second->id, par.second->resource_id, "-",
+                            XbrotherStatus::CommunicationError, tm_t->tm_sec, 0,
+                            tm_t->tm_sec * 1000);
+  }
+
+  brdVal.resource_id = board->board_info_->resource_id;
+  brdVal.status = XbrotherStatus::CommunicationError;
+  brdVal.value = std::to_string((int)brdVal.status);
+  brdVal.timestamp = tm_t->tm_sec;
+  SpotValueManager::Instance().AddValue(brdVal, val_vector);
+}
+
 bool iec61850reader::collect() {
   {
     // 1. 等待internal，如果模型死亡，会立即退出
@@ -117,6 +139,10 @@ bool iec61850reader::collect() {
     }
   }
   if (this->getBoardStatus() == XbrotherStatus::StopCollect) return false;
+  if (this->getBoardStatus() == XbrotherStatus::CommunicationError) {
+    PushCommunicationError();
+    return false;
+  }
   if (!this->model->conn->available()) return false;
   // 2.读取
   // std::cout << "read collect start.." << std::endl;

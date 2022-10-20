@@ -31,6 +31,7 @@ class iec61850reader : public iec61850baseBusiness {
   ~iec61850reader();
 
   bool readoperate();
+  void PushCommunicationError();
 
   bool start() override;
   bool exit() override;

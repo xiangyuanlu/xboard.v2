@@ -6,6 +6,7 @@
 
 #include <thread>
 
+#include "../iec61850_board.h"
 #include "iec61850model.h"
 
 iec61850connection::iec61850connection() {
@@ -56,8 +57,9 @@ void iec61850connection::ConnectionListen() {
   bool flag;
   while (1) {
     // 1. 隔1秒检查一次state
-    while (IedConnection_getState(this->GetConnection()) ==
-           IED_STATE_CONNECTED) {
+    while (available() == true &&
+           IedConnection_getState(this->GetConnection()) ==
+               IED_STATE_CONNECTED) {
       std::unique_lock<std::mutex> lock(this->mu_cv);
       this->cv.wait_for(
           lock, std::chrono::milliseconds(1000));  // 这种做法是在退出时及时响应
@@ -72,17 +74,28 @@ void iec61850connection::ConnectionListen() {
     if (this->is_close == 1) return;
 
     // 此时已经出现原网络不可用的情况
+    // 更改设备状态为通信中断
+    this->model_.lock().get()->board->status_.virDevInterrupt();
+    auto iec61850_board =
+        static_cast<IEC61850Board *>(this->model_.lock().get()->board);
+    iec61850_board->iec61850status_ = XbrotherStatus::CommunicationError;
     // 2.查看哪个网络是可用的
-    this->RunningConn = nullptr;
+
     {
       std::unique_lock<std::mutex> lock(this->mu);
       while (1) {
+        std::cout << "设备状态：  "
+                  << this->model_.lock().get()->board->status_.Value()
+                  << std::endl;
         std::unique_lock<std::mutex> cv_lock(this->mu_cv);
         this->cv.wait_for(cv_lock, std::chrono::milliseconds(300));
         if (this->terminalflag == 0) {
           std::cout << "connection exit" << std::endl;
           return;
         }
+        //处于恢复过程也要判断是否被主动关闭
+        if (this->is_close == 1) return;
+
         // 此时有一个恢复线程在狂跑，这个线程等待他重连就行
         if (IedConnection_getState(this->ConnA) == IED_STATE_CONNECTED) {
           flag = 0;
@@ -107,6 +120,9 @@ void iec61850connection::ConnectionListen() {
         std::cout << "change to ethernet B" << std::endl;
       }
     }
+
+    //通信状态切为正常
+    iec61850_board->iec61850status_ = XbrotherStatus::Normal;
 
     // 3.换网完成，通知变量(重连和换网都会触发)
     {
@@ -145,7 +161,7 @@ IedClientError iec61850connection::Connect(std::string ip1, std::string ip2,
   TcpRecoverer = std::thread(&iec61850connection::ConnectionRecoverer, this);
 
   if (err1 != IED_ERROR_OK && err2 != IED_ERROR_OK) {
-    RunningConn = nullptr;
+    // RunningConn = nullptr;
     return err1;
   }
 

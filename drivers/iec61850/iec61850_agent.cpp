@@ -78,6 +78,18 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   }
 
   auto model = new iec61850model(b_instance, board.get(), conn);
+
+  //加载设备
+  auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
+  iec61850_board->model = std::shared_ptr<iec61850model>(model);
+  boards_.push_back(board);
+  boards_by_id_[board->board_info_->resource_id] =
+      board;  // 设置从 boardid 找到 board
+  board->agent_ = weak_from_this();
+  model->board = board.get();
+
+  conn->model_ = iec61850_board->model;
+
   auto err = conn->Connect(a_ip, b_ip, std::atoi(port.c_str()));
   if (err != IED_ERROR_OK) {
     std::cout << "connect err = " << err << std::endl;
@@ -91,8 +103,8 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   model->withBusinesses(iec61850reader::build);
   std::cout << "创建读业务" << std::endl;
 
-  auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
-  iec61850_board->model = std::shared_ptr<iec61850model>(model);
+  // auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
+  // iec61850_board->model = std::shared_ptr<iec61850model>(model);
 
   model->buildBusinesses();
 
@@ -100,16 +112,18 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
     business.second->start();
   }
 
-  // iec61850_board->iec61850status_ = XbrotherStatus::Normal;
-  iec61850_board->iec61850status_ = board->status_.Value();
+  if (board->status_.Value() == 255)
+    iec61850_board->iec61850status_ = XbrotherStatus::Normal;
+  else
+    iec61850_board->iec61850status_ = board->status_.Value();
 
-  boards_.push_back(board);
-  boards_by_id_[board->board_info_->resource_id] =
-      board;  // 设置从 boardid 找到 board
-  board->agent_ = weak_from_this();
-  model->board = board.get();
+  // boards_.push_back(board);
+  // boards_by_id_[board->board_info_->resource_id] =
+  //     board;  // 设置从 boardid 找到 board
+  // board->agent_ = weak_from_this();
+  // model->board = board.get();
 
-  conn->model_ = iec61850_board->model;
+  // conn->model_ = iec61850_board->model;
 
   ResetAgent();
   return 0;
@@ -142,13 +156,13 @@ int IEC61850Agent ::ResetAgent() {
   }
   iec61850_scheduler_->Concurrency(0);  //停止所有采集线程
   //重新排列业务池
-  read_pool.clear();
+  collect_pool.clear();
   for (auto brd : boards_) {
     brd->Deleted = false;
     auto iec61850board = std::static_pointer_cast<IEC61850Board>(brd);
     for (auto& par : iec61850board->model->businessPool) {
       if (par.first == "reader" || par.first == "reportPool") {
-        read_pool.push_back(par.second);
+        collect_pool.push_back(par.second);
       }
     }
   }
