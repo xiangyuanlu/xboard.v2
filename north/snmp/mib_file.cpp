@@ -114,8 +114,9 @@ void MibFile::WriteEmptyExcel(const std::string& savePath) {
 void MibFile::SaveResource(
     const std::string& savePath, std::vector<MibResource>& resources,
     const std::pair<std::string, std::string>& systemResource) {
-  //当临时文件被人改动时可能造成静态资源页丢失表头，关系不大
-  if (FileCode::Valid != Valid(savePath, false)) WriteEmptyExcel(savePath);
+  //必须清空原来的临时文件，否则删除的设备信息还会显示
+  //假设有导出文件高并发，可能会有冲突
+  WriteEmptyExcel(savePath);
   OpenXLSX::XLDocument doc;
   doc.open(savePath);
   auto sheet = doc.workbook().worksheet(ExcelLabel::Sheet_Resource);
