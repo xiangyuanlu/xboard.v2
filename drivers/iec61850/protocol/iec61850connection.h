@@ -47,6 +47,8 @@ class iec61850connection : public iec61850::IConnection {
   NetworkIndex GetNetworkIndex() override;
   bool available() {
     if (this->GetRunningConn() == nullptr) return false;
+    if (IedConnection_getState(this->GetRunningConn()) != IED_STATE_CONNECTED)
+      return false;
     return true;
     // return (IedConnection_getState(this->GetRunningConn()) ==
     // IED_STATE_CONNECTED);
