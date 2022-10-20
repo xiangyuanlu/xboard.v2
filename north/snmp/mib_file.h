@@ -2,6 +2,7 @@
 // TODO将点表解析转移到该模块
 #pragma once
 #include <string>
+#include <unordered_map>
 
 #include "snmpdef/mib_define.h"
 
@@ -22,7 +23,7 @@ class MibFile {
  public:
   static bool Exist(const std::string &filePath);
   //校验点表
-  static int Valid(const std::string &filePath);
+  static int Valid(const std::string &filePath, bool deepCheck = true);
   //获取资源表表头
   static void GetResourceHeader(std::vector<std::string> &headers);
   //获取静态配置表表头
@@ -30,8 +31,9 @@ class MibFile {
   //创建带有表头的空表
   static void WriteEmptyExcel(const std::string &savePath);
   //生成完整的资源表
-  static void SaveResource(const std::string &savePath,
-                           std::vector<MibResource> &resources);
+  static void SaveResource(
+      const std::string &savePath, std::vector<MibResource> &resources,
+      const std::pair<std::string, std::string> &systemResource);
   //向资源表尾部追加
   static bool AppendResource(const std::string &filePath,
                              std::vector<MibResource> &resources);

@@ -6,6 +6,9 @@
         "unknownOidValue": "-99997",
         "unknownErrorValue": "-9999"
     },
+    "staticOIDConf": {
+        "systemName": "1.3.6.1.2.1.1.5.0"
+    },
     "tableConf": {
         "defaultTablePath": "/home/xbrother/app/xtemplate/drivers/snmp_default.xlsx",
         "diyTablePath": "/home/xbrother/app/xtemplate/drivers/snmp_diy.xlsx",

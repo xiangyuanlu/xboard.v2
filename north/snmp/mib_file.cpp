@@ -4,7 +4,6 @@
 
 #include <OpenXLSX.hpp>
 #include <regex>
-#include <unordered_map>
 namespace xbrother {
 namespace xboard {
 
@@ -15,7 +14,7 @@ bool MibFile::Exist(const std::string& filePath) {
 // 0         1       3       4       5       6       9       10
 // A         B       D       E       F       G       J       K
 //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
-int MibFile::Valid(const std::string& filePath) {
+int MibFile::Valid(const std::string& filePath, bool deepCheck) {
   if (!Exist(filePath)) return FileCode::Not_Exist;
   try {
     OpenXLSX::XLDocument doc;
@@ -34,6 +33,7 @@ int MibFile::Valid(const std::string& filePath) {
         return FileCode::Invalid_Header;
       }
     }
+    if (!deepCheck) return FileCode::Valid;
     //************校验表格内容
     auto rows = resourceSheet.rows();
     // oid：数字和点组合
@@ -111,9 +111,11 @@ void MibFile::WriteEmptyExcel(const std::string& savePath) {
   doc.saveAs(savePath);
 }
 
-void MibFile::SaveResource(const std::string& savePath,
-                           std::vector<MibResource>& resources) {
-  WriteEmptyExcel(savePath);
+void MibFile::SaveResource(
+    const std::string& savePath, std::vector<MibResource>& resources,
+    const std::pair<std::string, std::string>& systemResource) {
+  //当临时文件被人改动时可能造成静态资源页丢失表头，关系不大
+  if (FileCode::Valid != Valid(savePath, false)) WriteEmptyExcel(savePath);
   OpenXLSX::XLDocument doc;
   doc.open(savePath);
   auto sheet = doc.workbook().worksheet(ExcelLabel::Sheet_Resource);
@@ -130,6 +132,19 @@ void MibFile::SaveResource(const std::string& savePath,
       colPrefix++;
     }
   }
+  //静态资源表写死(TODO：写活
+  if (doc.workbook().sheetCount() < 2)
+    //可以不管表头，但是工作表必须存在
+    doc.workbook().addWorksheet(ExcelLabel::Sheet_Static);
+  sheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[1]);
+  //信号点名称  信号点OID 值类型  测点ID  固定点值  读写权限  描述
+  // A          |B|       C     D     |E|         F     G
+  sheet.cell("A2").value() = "systemName";
+  sheet.cell("B2").value() = systemResource.first;
+  sheet.cell("C2").value() = "DisplayString";
+  sheet.cell("E2").value() = systemResource.second;
+  sheet.cell("F2").value() = "r";
+  sheet.cell("G2").value() = "系统名称";
   doc.save();
 }
 

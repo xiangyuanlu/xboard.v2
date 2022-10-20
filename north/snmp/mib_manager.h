@@ -1,6 +1,7 @@
 //管理RID-OID~Value映射关系
 #pragma once
 #include <queue>
+#include <shared_mutex>
 #include <unordered_map>
 #include <variant>
 
@@ -20,8 +21,9 @@ class MibManager : public IResourceObserver {
   }
   /************************************************管理******************/
   //初始化，观察资源
-  bool Init(SnmpTableConf paths, ArgumentsConf arguments);
-  bool UpdateRule(bool defaultRule);
+  bool Init(SnmpTableConf paths, ArgumentsConf arguments,
+            std::string systemOID);
+  bool UpdateOption(bool defaultRule, std::string systemName);
   //主动更新资源,同步更新
   bool Update();
   //释放R-O-V
@@ -68,10 +70,14 @@ class MibManager : public IResourceObserver {
   std::unordered_map<std::string, MibValue> m_oidValueSnap;
   //使用默认R-O规则
   bool defaultOID;
-  //控制更新R-O-V
-  std::mutex m_mutex;
+  //控制仅当导出时导出文件,(不使用，导出文件时间长，防止并发错误，默认每次都导出
+  // bool exportTable;
+  //控制读写R-O-V
+  std::shared_mutex m_mtxResource;
   SnmpTableConf tablePaths;
   ArgumentsConf mibArguments;
+  //静态资源麻烦，先暂时用pair，有其他需要保存的再改成map
+  std::pair<std::string, std::string> systemResource;
 };
 
 }  // namespace xboard

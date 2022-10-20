@@ -20,7 +20,8 @@ using internal::pkg::proto::common::ResourceIDs;
 MibManager::MibManager() { defaultOID = true; }
 
 // TODO:将初始化R-O-V分离
-bool MibManager::Init(SnmpTableConf paths, ArgumentsConf arguments) {
+bool MibManager::Init(SnmpTableConf paths, ArgumentsConf arguments,
+                      std::string systemOID) {
   //防止总表被人更改
   int fileCode = MibFile::Valid(paths.defaultTablePath);
   if (fileCode != FileCode::Valid) {
@@ -34,13 +35,15 @@ bool MibManager::Init(SnmpTableConf paths, ArgumentsConf arguments) {
   SharedResourceManager::GetInstance().Attach(GetInstance());
   tablePaths = paths;
   mibArguments = arguments;
-
+  systemResource.first = systemOID;
   return true;
 }
 //初始化和更新时均会调用
-bool MibManager::UpdateRule(bool defaultRule) {
+bool MibManager::UpdateOption(bool defaultRule, std::string systemName) {
+  //尚未上传自定义点表，不允许更新
   if (!defaultRule && !MibFile::Exist(tablePaths.diyTablePath)) return false;
   defaultOID = defaultRule;
+  systemResource.second = systemName;
   return Update();
 }
 //主动更新资源,同步更新
@@ -51,6 +54,7 @@ bool MibManager::Update() {
 
 //应该避免频繁地加载、释放资源
 void MibManager::FreeResource() {
+  std::lock_guard<std::shared_mutex> lock(m_mtxResource);
   m_ridOid.clear();
   m_oidValueSnap.clear();
 }
@@ -59,7 +63,8 @@ bool MibManager::GetExportFilePath(const std::string& params,
                                    std::string& result) {
   bool defaultOIDRule = params == "default";
   if (defaultOIDRule) {
-    Update();
+    bool res = Update();
+    if (!res) return res;
     result = tablePaths.tempTablePath;
     return true;
   }
@@ -107,6 +112,7 @@ void MibManager::OnDeviceDeleted(const std::string& rid) {
       rids.push_back(it->first);
   }
   if (rids.empty()) return;
+  std::lock_guard<std::shared_mutex> lock(m_mtxResource);
   for (auto todeleteRID : rids) {
     //删除O-V
     if (!m_oidValueSnap.erase(m_ridOid[todeleteRID])) {
@@ -180,7 +186,8 @@ void MibManager::OnUpdate(const std::string& str) {
       FreeResource();
       ParseResource(resources);
       if (defaultOID) {
-        MibFile::SaveResource(tablePaths.tempTablePath, resources);
+        MibFile::SaveResource(tablePaths.tempTablePath, resources,
+                              systemResource);
       }
     } else {
       Error("parse resource from {} error", filePath);
@@ -241,8 +248,17 @@ std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
         resource.deviceName = resource.spotName = attrJson["name"].GetString();
         resource.MIB_ID.deviceID = tokenJson["device_id"].GetString();
         resource.deviceType = attrJson["device_type"].GetString();
-        // TODO过滤不需要的通信参数
-        resource.transferParams = attrJson["transfer"].GetString();
+        std::string transfer = attrJson["transfer"].GetString();
+        //提取需要的transfer参数(查找两次';')
+        int pEnd, pLen;
+        int pTagTime = 0;
+        for (pEnd = 1, pLen = transfer.size(); pEnd < pLen; ++pEnd) {
+          if (transfer[pEnd] == ';') {
+            pTagTime++;
+            if (pTagTime > 1) break;
+          }
+        }
+        resource.transferParams = transfer.substr(0, pEnd);
       } catch (const std::exception& e) {
         Error("parse resource: {} from cmdb error:{}", token, e.what());
         continue;
@@ -351,6 +367,7 @@ std::vector<MibResource> MibManager::MergeDefaultResource(
       newResource.emplace_back(resource);
     }
   }
+  if (newResource.empty()) return baseResources;
   // 解析新的resource并存入点表
   for (int i = 0, n = newResource.size(); i < n; i++) {
     auto deviceType = newResource[i].deviceType;
@@ -400,7 +417,7 @@ std::vector<MibResource> MibManager::MergeDIYResource(
 
 //解析R-O-V
 void MibManager::ParseResource(std::vector<MibResource>& resources) {
-  std::lock_guard<std::mutex> lock(m_mutex);
+  std::lock_guard<std::shared_mutex> lock(m_mtxResource);
   for (int i = 0, n = resources.size(); i < n; i++) {
     //解析一个resource
     auto& mibResource = resources[i];

@@ -11,6 +11,11 @@ struct ArgumentsConf {
   XPACK(O(defaultValue, disconnectValue, unknownOidValue, unknownErrorValue));
 };
 
+struct StaticOIDConf {
+  std::string systemName;  //系统名称OID
+  XPACK(O(systemName));
+};
+
 struct SnmpTableConf {
   std::string defaultTablePath;  //总表位置
   std::string diyTablePath;      //自定义点表位置
@@ -19,12 +24,14 @@ struct SnmpTableConf {
 };
 
 struct SnmpServiceConf {
-  int processThreadNum;  //处理请求的并发线程数量
+  int processThreadNum;  //处理请求的并发线程数量,暂使用单线程并发，未实现线程池22-10-19
+  XPACK(O(processThreadNum));
 };
 
 struct SnmpConf {
   ArgumentsConf argumentsConf;  //自定义特殊值
+  StaticOIDConf staticOIDConf;  //静态OID配置
   SnmpTableConf tableConf;      //资源表路径
   SnmpServiceConf serviceConf;  //服务配置，需要根据实际设备调整
-  XPACK(O(argumentsConf, tableConf));
+  XPACK(O(argumentsConf, staticOIDConf, tableConf, serviceConf));
 };

@@ -32,7 +32,8 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
   SnmpConf cfg;
   xpack::json::decode_file(cfgFilePath, cfg);
   //初始化资源
-  if (!MibManager::GetInstance()->Init(cfg.tableConf, cfg.argumentsConf)) {
+  if (!MibManager::GetInstance()->Init(cfg.tableConf, cfg.argumentsConf,
+                                       cfg.staticOIDConf.systemName)) {
     Error("snmp load resource error");
     // TODO：这里应该是resource error
     return NORTH_ADD_ERROR;
@@ -72,7 +73,7 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
   try {
     optionJson.Parse(option.option().c_str());
     bool defaultOID = optionJson["oidRule"].GetInt() == 1;
-    if (!MibManager::GetInstance()->UpdateRule(defaultOID))
+    if (!MibManager::GetInstance()->UpdateOption(defaultOID, option.name()))
       return NOT_EXIST_ERROR;
 
     int port = optionJson["port"].GetInt();
@@ -154,9 +155,9 @@ int SnmpCenter::StartValueThread() {
   //订阅spotvalue队列，之后会开始收到value
   int ret = m_pl->SubscribeValue(m_valueQueue);
   if (SUCCESS_X == ret) {
-    std::thread thread_recv_value(&SnmpCenter::RecvSpotValue, this);
     m_runFlag = true;
-    thread_recv_value.detach();
+    std::thread thread_recv_value(&SnmpCenter::RecvSpotValue, this);
+    m_valueThread.swap(thread_recv_value);
   }
   return ret;
 }
@@ -164,6 +165,7 @@ int SnmpCenter::StartValueThread() {
 void SnmpCenter::StopValueThread() {
   m_runFlag = false;
   m_pl->UnSubscribeValue(m_valueQueue);
+  m_valueThread.join();
 }
 
 void SnmpCenter::RecvSpotValue() {

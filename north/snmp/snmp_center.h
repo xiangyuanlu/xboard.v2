@@ -50,6 +50,8 @@ class SnmpCenter {
   INorthPlatform* m_pl;
   // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_valueQueue;
+  //接收值线程
+  std::thread m_valueThread;
   //整个snmp北向的运行状态
   bool m_runFlag;
 };
