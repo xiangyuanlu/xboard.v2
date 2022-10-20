@@ -172,22 +172,20 @@ std::variant<int, const char*> MibManager::GetValue(const std::string& oid) {
 // cmdb中resource有更新
 void MibManager::OnUpdate(const std::string& str) {
   auto resources = BuildResource(str);
-  if (!resources.empty()) {
-    std::vector<IDResource> idResources;
-    std::string filePath =
-        defaultOID ? tablePaths.defaultTablePath : tablePaths.diyTablePath;
-    if (MibFile::BuildResource(filePath, idResources)) {
-      resources = defaultOID ? MergeDefaultResource(resources, idResources)
-                             : MergeDIYResource(resources, idResources);
-      FreeResource();
-      ParseResource(resources);
-      if (defaultOID) {
-        MibFile::SaveResource(tablePaths.tempTablePath, resources,
-                              systemResource);
-      }
-    } else {
-      Error("parse resource from {} error", filePath);
+  std::vector<IDResource> idResources;
+  std::string filePath =
+      defaultOID ? tablePaths.defaultTablePath : tablePaths.diyTablePath;
+  if (MibFile::BuildResource(filePath, idResources)) {
+    resources = defaultOID ? MergeDefaultResource(resources, idResources)
+                           : MergeDIYResource(resources, idResources);
+    FreeResource();
+    ParseResource(resources);
+    if (defaultOID) {
+      MibFile::SaveResource(tablePaths.tempTablePath, resources,
+                            systemResource);
     }
+  } else {
+    Error("parse resource from {} error", filePath);
   }
 }
 
@@ -202,7 +200,7 @@ void MibManager::TimingUpdate(unsigned int milliseconds) {
 //从cmdb获取resource,格式/r/n{}/r/n{}，不生成OID，需要经过解析
 std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
   if (str.size() < 10) {
-    Error("parse resource from cmdb error: is empty!");
+    Info("get empty resource from cmdb : is it really what you want?");
     return std::vector<MibResource>();
   }
   // PS：返回的resource以RID排序，一个设备后面跟着他的测点
