@@ -17,8 +17,9 @@ set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 include(openxlsx)
 include(asio)
 include(snmp++)
-include(fmt)
-include(abseil)
+# include(fmt)
+include(nlohmann_json)
+# include(abseil)
 
 target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}/../../"
@@ -32,18 +33,13 @@ target_include_directories(${TARGET_NAME} PUBLIC
 target_link_libraries(${TARGET_NAME} PRIVATE
     north::shared_resource
     platform_pkg
+    nlohmann_json
     atomic
-    # handy_s
     asio
     public
     pthread
     snmp++_static
-    # fmt::fmt
     OpenXLSX::OpenXLSX
-    # absl::strings
-    # absl::time
-    # absl::flat_hash_map
-    # absl::str_format
 )
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")
