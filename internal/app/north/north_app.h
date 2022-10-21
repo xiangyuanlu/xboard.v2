@@ -88,7 +88,7 @@ class NorthApp : public IApp, public INorthPlatform {
                       GetHistoryValueResp* response);
   int Control(const PostControlReq* request, Empty* response);
 
-  int OnResourceAdded(const ResourceIDs* request, Empty* response);
+  int OnPostResource(const CommonMsg* request, Empty* response);
 
   int OnDevicesDeleted(const ResourceIDs* request, Empty* response);
 

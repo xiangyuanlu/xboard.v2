@@ -180,6 +180,10 @@ int ApiApp::Start() {
     api_server_->onGet(
         "/configui:list",
         std::bind(&ApiApp::GetConfigUIList, this, std::placeholders::_1));
+    // cmdb资源
+    api_server_->onRequest(
+        "POST", "/resource",
+        std::bind(&ApiApp::PostResource, this, std::placeholders::_1));
     //增加北向服务HTTP接口及其回调函数
     api_server_->onGet(
         "/api/v2/configs/xbroker/xnorth:list",
@@ -899,7 +903,7 @@ void ApiApp::PostDevice(const handy::HttpConnPtr &conn) {
 
   //检查HTTP请求合法性
   ResourceIDs request;
-  // ps:request包含设备和测点resource_id in 22-10-17
+  // ps:request只含有设备resource_id in 22-10-21
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
   if (request.resource_id_size() == 0) {
@@ -910,12 +914,6 @@ void ApiApp::PostDevice(const handy::HttpConnPtr &conn) {
   //调用业务接口
   Empty response;
   int ret = app->PostDevice(&request, &response);
-  //北向app根据需要处理新增设备事件,不需要返回结果
-  // TODO 使用编译时宏
-  auto northApp = getNorthApp();
-  if (northApp != nullptr) {
-    northApp->OnResourceAdded(&request, &response);
-  }
 
   //失败则回复失败
   if (ret != SUCCESS_X) {
@@ -1224,6 +1222,21 @@ void ApiApp::GetConfigUIList(const handy::HttpConnPtr &conn) {
   jsop.always_print_primitive_fields = true;
   MessageToJsonString(response, &json, jsop);
   sendOK4(conn, json);
+}
+
+//资源：设备+测点 json数组形式的字符串，被动调用，各应用在此订阅
+//可以返回错误信息，不允许阻塞分流
+void ApiApp::PostResource(const handy::HttpConnPtr &conn) {
+  CommonMsg request;
+  Empty response;
+  auto body = conn.getRequest().getBody();
+  request.set_data(body.data());
+  // TODO 使用编译时宏
+  auto northApp = getNorthApp();
+  if (northApp != nullptr) {
+    northApp->OnPostResource(&request, &response);
+  }
+  sendOK(conn, "");
 }
 
 void ApiApp::GetXnorthList(const handy::HttpConnPtr &conn) {

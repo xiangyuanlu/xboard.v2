@@ -103,9 +103,12 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
 }
 
 int SnmpCenter::StopOption(const XnorthOption& option) {
+  //先停止服务，防止资源已经释放了服务还在请求
+  bool stoped = SnmpService::GetInstance().Stop();
+  if (!stoped) return UNKNOW_ERROR;  //一般不会发生
   StopValueThread();
   MibManager::GetInstance()->FreeResource();
-  return SnmpService::GetInstance().Stop() ? SUCCESS_X : UNKNOW_ERROR;
+  return SUCCESS_X;
 }
 
 int SnmpCenter::GetOptionStatus(const XnorthOption& option,
@@ -141,9 +144,9 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
     //删除设备，传入resource_id
     MibManager::GetInstance()->OnDeviceDeleted(params);
     return SUCCESS_X;
-  } else if (url == "resource/added") {
-    //创建设备，传入device info
-    MibManager::GetInstance()->OnResourceAdded(params);
+  } else if (url == "resource/post") {
+    //添加和更新资源
+    MibManager::GetInstance()->OnPostResource(params);
     return SUCCESS_X;
   }
 

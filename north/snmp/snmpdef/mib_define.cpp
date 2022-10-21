@@ -11,7 +11,9 @@ OidNode::OidNode(std::string _deviceType, std::string _SID, int _index)
                   std::to_string(_index);
 }
 
-OidNode::OidNode(std::string OID, std::string SID) : OID(OID), SID(SID) {
+OidNode::OidNode(std::string _OID, std::string _SID) {
+  OID = _OID;
+  SID = _SID.empty() ? "0" : SID;
   std::size_t i, rootPos, devicePos, SIDPos;
   for (i = rootPos = 0; i < 7; ++i) {
     rootPos = OID.find_first_of('.', rootPos + 1);

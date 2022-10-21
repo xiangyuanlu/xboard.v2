@@ -17,10 +17,11 @@ struct StaticOIDConf {
 };
 
 struct SnmpTableConf {
-  std::string defaultTablePath;  //总表位置
+  std::string allTablePath;      //总表位置
+  std::string defaultTablePath;  //导出默认表临时位置
   std::string diyTablePath;      //自定义点表位置
-  std::string tempTablePath;  //临时点表位置，用于导出和导入时临时保存
-  XPACK(O(defaultTablePath, diyTablePath, tempTablePath));
+  std::string tempTablePath;     //导入表临时位置
+  XPACK(O(allTablePath, defaultTablePath, diyTablePath, tempTablePath));
 };
 
 struct SnmpServiceConf {

@@ -246,19 +246,17 @@ int NorthApp::Control(const std::string& spot_id, const std::string& value) {
   return collectApp_->Control(spot_id, value);
 }
 
-//若需要订阅设备更改的信息，添加对应north的处理逻辑
-int NorthApp::OnResourceAdded(const ResourceIDs* request, Empty* response) {
-  //可能有些消耗性能，待优化
+//若需要订阅设备更改的信息，添加对应northor的处理逻辑
+int NorthApp::OnPostResource(const CommonMsg* request, Empty* response) {
   std::shared_ptr<Northor> northor = findNorthByName("SnmpNorth");
   if (northor == nullptr) return SUCCESS_X;
-  std::string params;
-  if (!request->SerializeToString(&params)) return UNKNOW_ERROR;
   std::string result;
-  northor->AdvanceRPCNorth(XnorthOption(), "resource/added", params, result);
+  northor->AdvanceRPCNorth(XnorthOption(), "resource/post", request->data(),
+                           result);
   return SUCCESS_X;
 }
 
-//若需要订阅设备更改的信息，添加对应north的处理逻辑
+//若需要订阅设备更改的信息，添加对应northor的处理逻辑
 int NorthApp::OnDevicesDeleted(const ResourceIDs* request, Empty* response) {
   //暂时好像只能这么写
   std::shared_ptr<Northor> northor = findNorthByName("SnmpNorth");

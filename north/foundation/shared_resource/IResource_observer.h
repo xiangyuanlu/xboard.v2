@@ -7,7 +7,7 @@ class IResourceObserver {
   friend class SharedResourceManager;
 
  protected:
-  virtual void OnUpdate(const std::string& str) = 0;
+  virtual void OnUpdate(const std::string& str, const std::string& flag) = 0;
 };
 }  // namespace xboard
 }  // namespace xbrother

@@ -57,6 +57,8 @@ class ApiApp : public IApp {
   void PostUpdateTemplate(const handy::HttpConnPtr &conn);
   void GetConfigUI(const handy::HttpConnPtr &conn);
   void GetConfigUIList(const handy::HttpConnPtr &conn);
+  // cmdb资源
+  void PostResource(const handy::HttpConnPtr &conn);
   //北向服务接口
   void GetXnorthList(const handy::HttpConnPtr &conn);
   void PostXnorth(const handy::HttpConnPtr &conn);

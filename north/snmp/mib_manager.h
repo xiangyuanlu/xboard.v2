@@ -25,7 +25,7 @@ class MibManager : public IResourceObserver {
             std::string systemOID);
   bool UpdateOption(bool defaultRule, std::string systemName);
   //主动更新资源,同步更新
-  bool Update();
+  bool Update(std::string flag = "");
   //释放R-O-V
   void FreeResource();
   /*************************************************资源******************/
@@ -35,7 +35,7 @@ class MibManager : public IResourceObserver {
   bool GetExportFilePath(const std::string& params, std::string& result);
   //校验自定义点表并更新
   bool CheckFileAndLoad(std::string& result);
-  void OnResourceAdded(const std::string& rids);
+  void OnPostResource(const std::string& str);
   void OnDeviceDeleted(const std::string& rid);
   /**************************************************值******************/
   //处理Spotalue，来源于process,直接来源于SnmpCenter
@@ -50,20 +50,20 @@ class MibManager : public IResourceObserver {
   inline const ArgumentsConf& GetMIbArguments() { return mibArguments; }
 
  protected:
-  void OnUpdate(const std::string& str) final;
-  //计时通知更新
-  void TimingUpdate(unsigned int milliseconds = 0);
+  void OnUpdate(const std::string& str, const std::string& flag) final;
 
  private:
   //从cmdb更新构建resource
   std::vector<MibResource> BuildResource(const std::string& str);
   std::vector<MibResource> MergeDefaultResource(
       std::vector<MibResource>& mibResources,
-      std::vector<IDResource>& idResources);
+      std::vector<IDResource>& idResources,
+      std::vector<MibResource>& newResource);
   std::vector<MibResource> MergeDIYResource(
       std::vector<MibResource>& mibResources,
       std::vector<IDResource>& idResources);
   void ParseResource(std::vector<MibResource>& resource);
+  void ResetResource();
   // rid-oid映射关系，用于更新值
   std::unordered_map<std::string, std::string> m_ridOid;
   // oid-value快照,只写value设置为unknownErrorValue

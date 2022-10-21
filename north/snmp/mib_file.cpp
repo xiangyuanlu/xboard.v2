@@ -196,7 +196,7 @@ bool MibFile::BuildResource(const std::string& filePath,
       DID = Trim(DID);
       OID = Trim(OID);
       SID = Trim(SID);
-      if (DID == "" || OID == "") continue;  //设备SID为空
+      if (DID == "" || OID == "") continue;  //允许SID为空（当它是一个设备时
       resources.emplace_back(IDResource(DID, OID, SID));
     }
   } catch (...) {
