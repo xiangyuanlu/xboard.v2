@@ -333,6 +333,7 @@ int EventApp::RecvSpotValue() {
   }
   //退订
   processApp_->UnSubscribe(m_valueQueue);
+
   return SUCCESS_X;
 }
 

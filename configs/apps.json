@@ -1,81 +1,91 @@
 {
-	"apps": [
-		{
-			"name": "strategy",
-			"desc": "策略平台",
-			"plugin": "libstrategy_app.so",
-			"version": "@STRATEGYVER@",
-			"updated_at": @TIMESTAMP@,
-			"enable": true,
-			"path": "local",
-			"deps": "process,collect",
-			"conf": "@RUNPATH@/config/strategy.json"
-		},
-		{
-			"name": "tsdb",
-			"desc": "存储平台",
-			"plugin": "libtsdb_app.so",
-			"version": "@TSDBVER@",
-			"updated_at": @TIMESTAMP@,
-			"enable": true,
-			"path": "local",
-			"deps": "process",
-			"conf": "@RUNPATH@/config/tsdb.json"
-		},
-		{
-			"name": "north",
-			"desc": "北向平台",
-			"plugin": "libnorth_app.so",
-			"version": "@NORTHVER@",
-			"updated_at": @TIMESTAMP@,
-			"enable": true,
-			"path": "local",
-			"deps": "process,collect",
-			"conf": "@RUNPATH@/config/north.json"
-		},
-		{
-			"name": "process",
-			"desc": "处理平台",
-			"plugin": "libprocess_app.so",
-			"version": "@PROCESSVER@",
-			"updated_at": @TIMESTAMP@,
-			"enable": true,
-			"path": "local",
-			"deps": "",
-			"conf": "@RUNPATH@/config/process.json"
-		},
-		{
-			"name": "collect",
-			"desc": "南向平台",
-			"plugin": "libcollect_app.so",
-			"version": "@COLLECTVER@",
-			"updated_at": @TIMESTAMP@,
-			"enable": true,
-			"path": "local",
-			"deps": "process",
-			"conf": "@RUNPATH@/config/collect.json"
-		},
-		{
-			"name": "grpc",
-			"desc": "RPC网关",
-			"plugin": "libgrpc_app.so",
-			"version": "@GRPCVER@",
-			"updated_at": @TIMESTAMP@,
-			"enable": false,
-			"path": "local",
-			"deps": "strategy,tsdb,north,collect",
-			"conf": "@RUNPATH@/config/grpc.json"
-		},
-		{
-			"name": "api",
-			"desc": "API网关",
-			"plugin": "libapi_app.so",
-			"version": "@APIVER@",
-			"updated_at": @TIMESTAMP@,
-			"enable": true,
-			"path": "local",
-			"deps": "strategy,tsdb,north,collect",
-			"conf": "@RUNPATH@/config/api.json"
-		}
-	]
+    "apps": [{
+            "name": "strategy",
+            "desc": "策略平台",
+            "plugin": "libstrategy_app.so",
+            "version": "@STRATEGYVER@",
+            "updated_at": @TIMESTAMP @,
+            "enable": true,
+            "path": "local",
+            "deps": "process,collect",
+            "conf": "@RUNPATH@/config/strategy.json"
+        },
+        {
+            "name": "tsdb",
+            "desc": "存储平台",
+            "plugin": "libtsdb_app.so",
+            "version": "@TSDBVER@",
+            "updated_at": @TIMESTAMP @,
+            "enable": true,
+            "path": "local",
+            "deps": "process",
+            "conf": "@RUNPATH@/config/tsdb.json"
+        },
+        {
+            "name": "north",
+            "desc": "北向平台",
+            "plugin": "libnorth_app.so",
+            "version": "@NORTHVER@",
+            "updated_at": @TIMESTAMP @,
+            "enable": true,
+            "path": "local",
+            "deps": "process,collect",
+            "conf": "@RUNPATH@/config/north.json"
+        },
+        {
+            "name": "process",
+            "desc": "处理平台",
+            "plugin": "libprocess_app.so",
+            "version": "@PROCESSVER@",
+            "updated_at": @TIMESTAMP @,
+            "enable": true,
+            "path": "local",
+            "deps": "",
+            "conf": "@RUNPATH@/config/process.json"
+        },
+        {
+            "name": "collect",
+            "desc": "南向平台",
+            "plugin": "libcollect_app.so",
+            "version": "@COLLECTVER@",
+            "updated_at": @TIMESTAMP @,
+            "enable": true,
+            "path": "local",
+            "deps": "process",
+            "conf": "@RUNPATH@/config/collect.json"
+        },
+        {
+            "name": "event",
+            "desc": "事件平台",
+            "plugin": "libevent_app.so",
+            "version": "@EVENTVER@",
+            "updated_at": @TIMESTAMP @,
+            "enable": true,
+            "path": "local",
+            "deps": "process",
+            "conf": "@RUNPATH@/config/event.json"
+        },
+        {
+            "name": "grpc",
+            "desc": "RPC网关",
+            "plugin": "libgrpc_app.so",
+            "version": "@GRPCVER@",
+            "updated_at": @TIMESTAMP @,
+            "enable": false,
+            "path": "local",
+            "deps": "strategy,tsdb,north,collect",
+            "conf": "@RUNPATH@/config/grpc.json"
+        },
+        {
+            "name": "api",
+            "desc": "API网关",
+            "plugin": "libapi_app.so",
+            "version": "@APIVER@",
+            "updated_at": @TIMESTAMP @,
+            "enable": true,
+            "path": "local",
+            "deps": "strategy,tsdb,north,collect",
+            "conf": "@RUNPATH@/config/api.json"
+        }
+    ]
 }

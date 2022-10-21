@@ -86,7 +86,6 @@ class EventApp : public IApp {
   IBroker* processApp_{nullptr};             // 上游的数据处理服务
   std::map<std::string, std::vector<std::pair<Rules, IProcessor*>>>
       m_prcChain;  //测点处理链
-  std::map<std::string, std::vector<Rules>> m_rules;
 };
 
 #ifdef __cplusplus

@@ -1,0 +1,46 @@
+{
+    "plugin_manager": {
+        "norths": "@RUNPATH@/config/event.json",
+        "protocol_path": "@RUNPATH@/protocol",
+        "plugin_path": "@RUNPATH@/libs"
+    },
+    "optionDB": {
+        "name": "sqlite",
+        "conf": "@RUNPATH@/config/sqlite.json"
+    },
+    "datatransit": {
+        "local": {
+            "capacity": 1000
+        },
+        "remote": {
+            "ip": "127.0.0.1",
+            "port": 6101,
+            "maxConnection": 100,
+            "maxIdleConnection": 10,
+            "reserveConnection": 5,
+            "getConnectionTimeout": 100,
+            "checkAliveOnGet": false,
+            "checkAliveOnPut": false
+        }
+    },
+    "subscribe": {
+        "valueQueue": {
+            "topic": "value",
+            "queue": "event.value",
+            "type": "chan",
+            "capacity": 10000,
+            "processors": []
+        },
+        "eventQueue": {
+            "topic": "event",
+            "queue": "event.event",
+            "type": "chan",
+            "capacity": 1000,
+            "processors": []
+        },
+        "sleepInterval": 1000
+    },
+    "rule": {
+        "rule_path": "/home/work/xxx"
+    }
+}
