@@ -37,7 +37,7 @@ void iec61850connection::ConnectionRecoverer() {
     {
       std::unique_lock<std::mutex> lock(this->mu_cv);
       this->cv.wait_for(lock, std::chrono::seconds(1));
-      if (this->getTerminalFlag() == 0) {
+      if (this->getTerminalFlag() == false) {
         std::cout << "ConnectionRecoverer exit" << std::endl;
         return;
       }
@@ -77,7 +77,7 @@ void iec61850connection::ConnectionListen() {
     // 更改设备状态为通信中断
     this->model_.lock().get()->board->status_.virDevInterrupt();
     auto iec61850_board =
-        static_cast<IEC61850Board *>(this->model_.lock().get()->board);
+        static_cast<IEC61850Board*>(this->model_.lock().get()->board);
     iec61850_board->iec61850status_ = XbrotherStatus::CommunicationError;
     // 2.查看哪个网络是可用的
 
@@ -124,21 +124,21 @@ void iec61850connection::ConnectionListen() {
     //通信状态切为正常
     iec61850_board->iec61850status_ = XbrotherStatus::Normal;
 
+    //重启业务
+    for (auto& par : this->model_.lock().get()->businessPool) {
+      par.second->restart();
+    }
+
     // 3.换网完成，通知变量(重连和换网都会触发)
     {
       std::unique_lock<std::mutex> cv_lock(this->mu_cv);
-      //重启业务
-      for (auto &par : this->model_.lock().get()->businessPool) {
-        par.second->restart();
-      }
-
       this->cv.notify_all();
     }
   }
 }
 
-IedClientError iec61850connection::Connect(std::string ip1, std::string ip2,
-                                           int port) {
+IedClientError iec61850connection::Connect(const std::string& ip1,
+                                           const std::string& ip2, int port) {
   IedClientError err1;
   IedClientError err2;
   IPA = ip1;

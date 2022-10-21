@@ -58,24 +58,26 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   /* 1. 读board的信息*/
   std::lock_guard<std::mutex> lock(mtx_boards_);
 
-  std::map<std::string_view, std::string_view> params =
+  std::map<std::string_view, std::string_view> t_params =
       absl::StrSplit(board->board_info_->transfer_param, absl::ByAnyChar(";="));
   std::map<std::string_view, std::string_view> p_params =
       absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
 
-  std::string a_ip = std::string(params["ip1"]);
-  std::string b_ip = std::string(params["ip2"]);
-  std::string port = std::string(params["port"]);
-  std::string b_instance = std::string(p_params["instance"]);
-
   /* 2. 建立模型和连接 */
   std::shared_ptr<iec61850::IConnection> conn;
-  if (b_ip.empty()) {
-    std::cout << "single network" << std::endl;
+  std::string a_ip, b_ip, port;
+  if (std::string(t_params["transfer"]) == "TcpTransfer") {
+    a_ip = std::string(t_params["ip"]);
+    port = std::string(t_params["port"]);
     conn = std::make_shared<iec61850Singleconnection>();
   } else {
+    a_ip = std::string(t_params["ip1"]);
+    b_ip = std::string(t_params["ip2"]);
+    port = std::string(t_params["port"]);
     conn = std::make_shared<iec61850connection>();
   }
+
+  std::string b_instance = std::string(p_params["instance"]);
 
   auto model = new iec61850model(b_instance, board.get(), conn);
 

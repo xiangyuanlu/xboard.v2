@@ -40,7 +40,8 @@ class iec61850connection : public iec61850::IConnection {
   iec61850connection();
   ~iec61850connection();
 
-  IedClientError Connect(std::string ip1, std::string ip2, int port) override;
+  IedClientError Connect(const std::string& ip1, const std::string& ip2,
+                         int port) override;
 
   IedConnection GetRunningConn() override;
   std::string GetRunningIP() override;

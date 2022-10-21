@@ -12,12 +12,12 @@
 #include <string>
 #include <thread>
 
-#include "libiec61850/hal_thread.h"
 #include "iec61850Interface.h"
+#include "libiec61850/hal_thread.h"
 #include "libiec61850/iec61850_client.h"
 
 class iec61850Singleconnection : public iec61850::IConnection {
-  public:
+ public:
   std::mutex mu;                        //保护 running conn
   IedConnection RunningConn = nullptr;  // 这个其实是指针
   std::string RunningIP;
@@ -38,16 +38,23 @@ class iec61850Singleconnection : public iec61850::IConnection {
 
   void ConnectionRecoverer();
 
-  IedClientError Connect(std::string ip1, std::string ip2, int port);
+  IedClientError Connect(const std::string& ip1, const std::string& ip2,
+                         int port) override;
 
   IedConnection GetRunningConn() override;
   std::string GetRunningIP() override;
   NetworkIndex GetNetworkIndex() override;
-  bool available() { return (IedConnection_getState(this->GetRunningConn()) == IED_STATE_CONNECTED); }
+  bool available() {
+    if (this->GetRunningConn() == nullptr) return false;
+    if (IedConnection_getState(this->GetRunningConn()) != IED_STATE_CONNECTED)
+      return false;
+    return true;
+  }
 
   void Close() override;
 
   IedConnection GetConnection();
+  void SingleConnectionRecoverer();
 
   bool exit() override;
 };

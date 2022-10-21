@@ -23,7 +23,7 @@ class IConnection {
   virtual void Close() = 0;
   virtual bool exit() = 0;
   virtual bool available() = 0;
-  virtual IedClientError Connect(std::string ip1, std::string ip2,
+  virtual IedClientError Connect(const std::string& ip1, const std::string& ip2,
                                  int port) = 0;
 
   std::mutex mu_cv;            //保护 cv
