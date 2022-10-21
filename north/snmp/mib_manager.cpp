@@ -38,9 +38,11 @@ bool MibManager::Init(SnmpTableConf paths, ArgumentsConf arguments,
 bool MibManager::UpdateOption(bool defaultRule, std::string systemName) {
   //尚未上传自定义点表，不允许更新
   if (!defaultRule && !MibFile::Exist(tablePaths.diyTablePath)) return false;
+  bool updateFlag = systemResource.second.empty() || defaultOID != defaultRule;
   defaultOID = defaultRule;
   systemResource.second = systemName;
-  return Update();
+  //初次调用或切换oid规则时才更新资源
+  return updateFlag ? Update() : true;
 }
 
 //主动更新资源,同步更新
@@ -149,7 +151,11 @@ void MibManager::ProcessSpotValue(
     auto& spotValue = spotValues->at(i);
     if (m_ridOid.find(spotValue.resource_id) != m_ridOid.end()) {
       auto& OID = m_ridOid[spotValue.resource_id];
-      m_oidValueSnap[OID].value = spotValue.value;
+      if (0 == m_oidValueSnap[OID].value.index()) {
+        m_oidValueSnap[OID].value = std::stoi(spotValue.value);
+      } else {
+        m_oidValueSnap[OID].value = spotValue.value.c_str();
+      }
       m_oidValueSnap[OID].status = spotValue.status;
     }
   }
@@ -184,11 +190,7 @@ std::variant<int, const char*> MibManager::GetValue(const std::string& oid) {
   } else if (m_oidValueSnap[oid].status != XbrotherStatus::Normal) {
     return mibArguments.unknownErrorValue.c_str();
   }
-  auto _type = m_oidValueSnap[oid].valueType;
-  if (SnmpValueType::Integer == _type) {
-    return std::stoi(m_oidValueSnap[oid].value);
-  }
-  return m_oidValueSnap[oid].value.c_str();
+  return m_oidValueSnap[oid].value;
 }
 
 // cmdb中resource全量更新
@@ -408,11 +410,11 @@ void MibManager::ParseResource(std::vector<MibResource>& resources) {
                       mibResource.access);
     if (mibResource.isDevice) {
       mibValue.status = XbrotherStatus::Normal;
-      mibValue.value = mibResource.deviceName;
+      mibValue.value = mibResource.deviceName.c_str();
     } else {
       mibValue.value = mibResource.access == "w"
-                           ? mibArguments.unknownErrorValue  //只写测点
-                           : mibArguments.defaultValue;      //可读测点
+                           ? mibArguments.unknownErrorValue.c_str()  //只写测点
+                           : mibArguments.defaultValue.c_str();  //可读测点
     }
     m_oidValueSnap[mibResource.MIB_ID.OID] = mibValue;
   }
@@ -421,7 +423,7 @@ void MibManager::ParseResource(std::vector<MibResource>& resources) {
 void MibManager::ResetResource() {
   FreeResource();
   // 更新静态资源
-  MibValue sysValue(systemResource.second);
+  MibValue sysValue(systemResource.second.c_str());
   m_oidValueSnap[systemResource.first] = sysValue;
 }
 

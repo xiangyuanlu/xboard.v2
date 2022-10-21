@@ -125,18 +125,15 @@ std::vector<std::string> MibResource::toVector() {
 
 MibValue::MibValue() {
   resourceID = "-1";
-  value = "";
   status = XbrotherStatus::CommunicationError;
-  valueType = SnmpValueType::DisplayString;
   valueAccess = ValueAccess::VRead;
 }
 
 //静态资源的值
-MibValue::MibValue(std::string _value) {
+MibValue::MibValue(const char* _value) {
   resourceID = "-1";
   value = _value;
   status = XbrotherStatus::Normal;
-  valueType = SnmpValueType::DisplayString;
   valueAccess = ValueAccess::VRead;
 }
 
@@ -144,11 +141,8 @@ MibValue::MibValue(std::string _value) {
 //对于测点，只写测点value保持为unknownErrorValue
 //错误的值类型，一律视为DisplayString
 MibValue::MibValue(std::string _resourceID, std::string _type,
-                   std::string _access, std::string _value,
-                   XbrotherStatus _status)
+                   std::string _access, int _value, XbrotherStatus _status)
     : resourceID(_resourceID), value(_value), status(_status) {
-  valueType = _type[0] == 'i' || _type[0] == 'I' ? SnmpValueType::Integer
-                                                 : SnmpValueType::DisplayString;
   //_access直接来源于cmdb
   if (_access == "r") {
     valueAccess = ValueAccess::VRead;

@@ -25,7 +25,7 @@ class MibManager : public IResourceObserver {
             std::string systemOID);
   bool UpdateOption(bool defaultRule, std::string systemName);
   //主动更新资源,同步更新
-  bool Update(std::string flag = "");
+  bool Update(std::string flag = "snmp_north");
   //释放R-O-V
   void FreeResource();
   /*************************************************资源******************/

@@ -1,12 +1,9 @@
 
 //不需要存储Resource，只需在导入导出时使用
 #pragma once
+#include <variant>
 
 #include "pkg/boarddef/spot_value.h"
-// snmp值类型
-// #define DisplayStringStr "DisplayString"
-// #define IntegerStr "Integer"
-enum SnmpValueType : unsigned char { DisplayString = 1, Integer };
 //读写权限
 enum ValueAccess : char { VRead = 'r', VWrite = 'w', VReadWrite = 'x' };
 
@@ -73,13 +70,12 @@ class MibResource {
 //基于SpotValue
 struct MibValue {
   MibValue();
-  MibValue(std::string _value);
+  MibValue(const char* _value);
   MibValue(std::string _resourceID, std::string _type, std::string _access,
-           std::string _value = "",
+           int _value = 0,
            XbrotherStatus _status = XbrotherStatus::CommunicationError);
   std::string resourceID;  //资源ID
-  std::string value;
+  std::variant<int, const char*> value;
   XbrotherStatus status;    //值状态，关系到系统
-  SnmpValueType valueType;  // DisplayString, Integer
   ValueAccess valueAccess;  //读写权限
 };
