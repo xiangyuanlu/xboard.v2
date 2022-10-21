@@ -15,9 +15,9 @@
 #include <unordered_map>
 
 #include "iec61850Interface.h"
-#include "libiec61850/iec61850_client.h"
 #include "iec61850basebusiness.h"
 #include "iec61850controllor.h"
+#include "libiec61850/iec61850_client.h"
 #include "tarball.h"
 
 class IEC61850Agent;
@@ -25,20 +25,21 @@ class IEC61850Board;
 class iec61850model;
 
 class iec61850comtrade {
-  public:
-  std::unordered_map<std::string, std::string> key_path;
+ public:
+  std::unordered_map<std::string, std::string>
+      key_path;  // key:后缀 value:文件名
   int count = 0;
 };
 
 class iec61850filecontrollor : public iec61850baseBusiness {
-  public:
-  std::string localDirectoryPath;
-  std::string destiDirectoryPath;
+ public:
+  std::string localDirectoryPath;  //录播文件本地存储地址
+  std::string destiDirectoryPath;  //录播文件获取地址
   uint32_t limit_interval = 5000;
   long long maxTimestamp;
   std::unordered_map<std::string, iec61850comtrade> comtradePool;
 
-  std::thread fileCollector;
+  // std::thread fileCollector;
 
   iec61850filecontrollor(iec61850model* model);
   ~iec61850filecontrollor();
@@ -47,8 +48,10 @@ class iec61850filecontrollor : public iec61850baseBusiness {
 
   bool start() override;
   bool exit() override;
+  bool collect() override;
 
-  static std::pair<std::string, iec61850::IBusiness*> build(IEC61850Board* board);
+  static std::pair<std::string, iec61850::IBusiness*> build(
+      IEC61850Board* board);
 };
 
 #endif  // LIBIEC61850_IEC61850FILECONTROLLOR_H

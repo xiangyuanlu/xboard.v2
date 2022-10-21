@@ -47,6 +47,8 @@ void iec61850Singleconnection::ConnectionRecoverer() {
 
     // IedConnection_close
     while (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
+      std::cout << "single connection  status:"
+                << IedConnection_getState(this->ConnA) << std::endl;
       //处于恢复过程也要判断是否被主动关闭
       if (this->is_close == 1) return;
       //连接断开，尝试重连

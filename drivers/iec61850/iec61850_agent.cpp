@@ -163,7 +163,8 @@ int IEC61850Agent ::ResetAgent() {
     brd->Deleted = false;
     auto iec61850board = std::static_pointer_cast<IEC61850Board>(brd);
     for (auto& par : iec61850board->model->businessPool) {
-      if (par.first == "reader" || par.first == "reportPool") {
+      if (par.first == "reader" || par.first == "reportPool" ||
+          par.first == "filecontrollor") {
         collect_pool.push_back(par.second);
       }
     }
