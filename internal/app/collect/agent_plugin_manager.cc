@@ -110,9 +110,7 @@ int AgentPluginManager::GetAgentName(const std::string &protocolName, std::strin
 
 AgentConf *AgentPluginManager::GetAgentConf(const std::string &agentName) {
   auto it = agentToAgentsConfIndex.find(agentName);
-  for (auto ii : agentToAgentsConfIndex) {
-    Info("GetAgentConf:{}", ii.first);
-  }
+
   if (it == agentToAgentsConfIndex.end()) {
     return nullptr;
   }
