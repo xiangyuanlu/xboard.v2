@@ -32,22 +32,26 @@ ReportController::~ReportController() {
 }
 
 IedClientError ReportController::Enable() {
+  if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
   ClientReportControlBlock_setRptEna(rcb, true);
   return Send(RCB_ELEMENT_RPT_ENA | RCB_ELEMENT_TRG_OPS);
 }
 
 IedClientError ReportController::Disable() {
+  if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
   ClientReportControlBlock_setRptEna(rcb, false);
   return Send(RCB_ELEMENT_RPT_ENA);
 }
 
 IedClientError ReportController::GI() {
+  if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
   ClientReportControlBlock_setGI(rcb, true);
   return Send(RCB_ELEMENT_GI);
 }
 
 IedClientError ReportController::Install(ReportCallbackFunction Func,
                                          void* parameter) {
+  if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
   IedConnection_installReportHandler(
       model->conn->GetRunningConn(), refwithoutinstance.c_str(),
       ClientReportControlBlock_getRptId(rcb), Func, (void*)this);
@@ -64,16 +68,19 @@ IedClientError ReportController::Send(uint32_t mask) {
 }
 
 void ReportController::SetTrgOps(uint32_t ops) {
+  if (rcb == nullptr) return;
   ClientReportControlBlock_setTrgOps(rcb, ops);
   Send(RCB_ELEMENT_TRG_OPS);
 }
 
 void ReportController::SetOptFlds(int optflds) {
+  if (rcb == nullptr) return;
   ClientReportControlBlock_setOptFlds(rcb, optflds);
   Send(RCB_ELEMENT_OPT_FLDS);
 }
 
 IedClientError ReportController::SetEntryId(const char* id) {
+  if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
   MmsValue* entryid = MmsValue_newOctetString(8, 8);
   MmsValue_setOctetString(entryid, (uint8_t*)id, 8);
   ClientReportControlBlock_setEntryId(rcb, entryid);
@@ -82,6 +89,7 @@ IedClientError ReportController::SetEntryId(const char* id) {
 }
 
 IedClientError ReportController::SetDataset() {
+  if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
   datasetRef = ClientReportControlBlock_getDataSetReference(this->rcb);
   std::cout << "dataset reference = " << datasetRef << std::endl;
   IedClientError error;
@@ -92,6 +100,7 @@ IedClientError ReportController::SetDataset() {
 }
 
 void ReportController::SetCurrentEntryId(uint8_t id[8]) {
+  if (rcb == nullptr) return;
   MmsValue* entryid = MmsValue_newOctetString(8, 8);
   MmsValue_setOctetString(entryid, id, 8);
   ClientReportControlBlock_setEntryId(rcb, entryid);
