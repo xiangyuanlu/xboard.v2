@@ -214,7 +214,7 @@ void SnmpService::BuildResponse(Pdu &pdu, unsigned short _mode) {
           auto val = std::get<int>(_variant);
           vb.set_value(val);
         } else {
-          auto val = std::get<const char *>(_variant);
+          auto val = std::get<std::string>(_variant);
           //值错误,可能是读取了一个只写的值
           if (MibManager::GetInstance()->GetMIbArguments().unknownErrorValue ==
               val) {
@@ -222,7 +222,8 @@ void SnmpService::BuildResponse(Pdu &pdu, unsigned short _mode) {
             pdu.set_error_status(SNMP_ERROR_GENERAL_VB_ERR);
             return;
           }
-          vb.set_value(val);
+          auto cstr = val.c_str();
+          vb.set_value(cstr);
         }
         // vb.set_value(val_str);
         pdu.set_vb(vb, i);
@@ -243,7 +244,7 @@ void SnmpService::BuildResponse(Pdu &pdu, unsigned short _mode) {
           auto val = std::get<int>(_variant);
           vb.set_value(val);
         } else {
-          auto val = std::get<const char *>(_variant);
+          auto val = std::get<std::string>(_variant);
           //值错误,可能是读取了一个只写的值
           if (MibManager::GetInstance()->GetMIbArguments().unknownErrorValue ==
               val) {
@@ -252,7 +253,7 @@ void SnmpService::BuildResponse(Pdu &pdu, unsigned short _mode) {
             return;
           }
           vb.set_oid(Oid(oidNext.c_str()));
-          vb.set_value(val);
+          vb.set_value(val.c_str());
         }
         // vb.set_value(val_str);
         pdu.set_vb(vb, i);

@@ -154,7 +154,7 @@ void MibManager::ProcessSpotValue(
       if (0 == m_oidValueSnap[OID].value.index()) {
         m_oidValueSnap[OID].value = std::stoi(spotValue.value);
       } else {
-        m_oidValueSnap[OID].value = spotValue.value.c_str();
+        m_oidValueSnap[OID].value = spotValue.value;
       }
       m_oidValueSnap[OID].status = spotValue.status;
     }
@@ -184,11 +184,11 @@ std::string MibManager::GetNextOID(const std::string& oid) {
 }
 
 //获取oid对应的value,需要在调用处保证存在oid
-std::variant<int, const char*> MibManager::GetValue(const std::string& oid) {
+std::variant<int, std::string> MibManager::GetValue(const std::string& oid) {
   if (m_oidValueSnap[oid].status == XbrotherStatus::CommunicationError) {
-    return mibArguments.disconnectValue.c_str();
+    return mibArguments.disconnectValue;
   } else if (m_oidValueSnap[oid].status != XbrotherStatus::Normal) {
-    return mibArguments.unknownErrorValue.c_str();
+    return mibArguments.unknownErrorValue;
   }
   return m_oidValueSnap[oid].value;
 }
@@ -410,11 +410,11 @@ void MibManager::ParseResource(std::vector<MibResource>& resources) {
                       mibResource.access);
     if (mibResource.isDevice) {
       mibValue.status = XbrotherStatus::Normal;
-      mibValue.value = mibResource.deviceName.c_str();
+      mibValue.value = mibResource.deviceName;
     } else {
       mibValue.value = mibResource.access == "w"
-                           ? mibArguments.unknownErrorValue.c_str()  //只写测点
-                           : mibArguments.defaultValue.c_str();  //可读测点
+                           ? mibArguments.unknownErrorValue  //只写测点
+                           : mibArguments.defaultValue;      //可读测点
     }
     m_oidValueSnap[mibResource.MIB_ID.OID] = mibValue;
   }
@@ -423,7 +423,7 @@ void MibManager::ParseResource(std::vector<MibResource>& resources) {
 void MibManager::ResetResource() {
   FreeResource();
   // 更新静态资源
-  MibValue sysValue(systemResource.second.c_str());
+  MibValue sysValue(systemResource.second);
   m_oidValueSnap[systemResource.first] = sysValue;
 }
 

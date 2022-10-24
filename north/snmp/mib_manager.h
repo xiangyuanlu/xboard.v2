@@ -46,7 +46,7 @@ class MibManager : public IResourceObserver {
   std::string GetWriteRID(const std::string& oid);
   std::string GetNextOID(const std::string& oid);
   //获取oid对应的value,需要在调用处保证存在oid
-  std::variant<int, const char*> GetValue(const std::string& oid);
+  std::variant<int, std::string> GetValue(const std::string& oid);
   inline const ArgumentsConf& GetMIbArguments() { return mibArguments; }
 
  protected:
@@ -70,8 +70,6 @@ class MibManager : public IResourceObserver {
   std::unordered_map<std::string, MibValue> m_oidValueSnap;
   //使用默认R-O规则
   bool defaultOID;
-  //控制仅当导出时导出文件,(不使用，导出文件时间长，防止并发错误，默认每次都导出
-  // bool exportTable;
   //控制读写R-O-V
   std::shared_mutex m_mtxResource;
   SnmpTableConf tablePaths;

@@ -130,7 +130,7 @@ MibValue::MibValue() {
 }
 
 //静态资源的值
-MibValue::MibValue(const char* _value) {
+MibValue::MibValue(std::string _value) {
   resourceID = "-1";
   value = _value;
   status = XbrotherStatus::Normal;

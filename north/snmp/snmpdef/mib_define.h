@@ -70,12 +70,12 @@ class MibResource {
 //基于SpotValue
 struct MibValue {
   MibValue();
-  MibValue(const char* _value);
+  MibValue(std::string _value);
   MibValue(std::string _resourceID, std::string _type, std::string _access,
            int _value = 0,
            XbrotherStatus _status = XbrotherStatus::CommunicationError);
   std::string resourceID;  //资源ID
-  std::variant<int, const char*> value;
+  std::variant<int, std::string> value;
   XbrotherStatus status;    //值状态，关系到系统
   ValueAccess valueAccess;  //读写权限
 };
