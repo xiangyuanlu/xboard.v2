@@ -99,18 +99,18 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   // std::cout << val_str << std::endl;
 
   MmsValue* entryId = ClientReport_getEntryId(report);
-  int Optfilds = ClientReportControlBlock_getOptFlds(reportcontroller->rcb);
+  // int Optfilds = ClientReportControlBlock_getOptFlds(reportcontroller->rcb);
 
   //如果是缓存报告则拥有entryid，打印entryid
-  if (entryId != NULL) {
-    std::cout << "entryID :  ";
-    for (int i = 0; i < 8; i++) {
-      reportcontroller->mms_entryid[i] =
-          MmsValue_getOctetStringOctet(entryId, i);
-      std::cout << std::to_string(reportcontroller->mms_entryid[i]);
-    }
-    std::cout << std::endl;
-  }
+  // if (entryId != NULL) {
+  //   std::cout << "entryID :  ";
+  //   for (int i = 0; i < 8; i++) {
+  //     reportcontroller->mms_entryid[i] =
+  //         MmsValue_getOctetStringOctet(entryId, i);
+  //     std::cout << std::to_string(reportcontroller->mms_entryid[i]);
+  //   }
+  //   std::cout << std::endl;
+  // }
 
   int64_t unixTime;  // ms
   if (ClientReport_hasTimestamp(report)) {

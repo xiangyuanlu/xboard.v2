@@ -31,7 +31,7 @@ class iec61850Singleconnection : public iec61850::IConnection {
   bool terminalflag = 1;
 
   void setTerminalFlag(bool i);
-  bool getTerminalFlag();
+  bool getTerminalFlag() override;
 
   iec61850Singleconnection();
   ~iec61850Singleconnection();
