@@ -43,9 +43,13 @@ int BoardManager::AddBoard(const BoardInfo &boardInfo) {
   if (boardbuilder_ == nullptr) {
     return AGENT_ERROR;
   }
+
   auto board = boardbuilder_->Build(info);
-  std::lock_guard<std::mutex> lock(mtx_board_);
-  boards_[boardInfo.resource_id] = board;
+  if (board == nullptr) return -1;
+  {
+    std::lock_guard<std::mutex> lock(mtx_board_);
+    boards_[boardInfo.resource_id] = board;
+  }
   if (boardInfo.is_collect) {
     board->status_.StartCollect();
   } else {

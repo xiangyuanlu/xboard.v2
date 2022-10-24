@@ -198,6 +198,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
   int cmdSts = Do(cmd, transfer);
   if (command.retryNum_ >= Board::MaxTryNum && ((cmdSts & 0xf0) == 0x10)) {
+    Error("command.retryNum_ :{}", command.retryNum_);
     cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
   }
 
@@ -205,6 +206,8 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     if (cmdSts == CommandStatus::kStatusOK) {
       PushValue(command, XbrotherStatus::Normal);                      //正常数据
     } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
+      Error("{} Cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}", brd->board_info_->resource_id, command.id_, command.retryNum_,
+            Board::MaxTryNum);
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
         PushValue(command, XbrotherStatus::ErrorData);  //回包错误
       } else {
