@@ -46,9 +46,9 @@ int IEC61850Agent::DelBoard(std::string resource_id) {
     }
     brd->second->Deleted = true;
 
-    this->ResetAgent();
     boards_.remove(brd->second);
     boards_by_id_.erase(brd);
+    this->ResetAgent();
   }
 
   return 0;
@@ -172,11 +172,11 @@ int IEC61850Agent ::ResetAgent() {
 
   if (boards_.size() <= 0) return 0;
   int threadnum = 1;
-  //每个5个业务分配1个线程，最后不足5个的再分配一个
-  if (boards_.size() % 5 > 0) {
-    threadnum = boards_.size() / 5 + 1;
+  //每10个业务分配1个线程，最后不足10个的再分配一个
+  if (collect_pool.size() % 5 > 0) {
+    threadnum = collect_pool.size() / 5 + 1;
   } else {
-    threadnum = boards_.size() / 5;
+    threadnum = collect_pool.size() / 5;
   }
   if (threadnum < 1 || threadnum > 64) {
     threadnum = 1;
