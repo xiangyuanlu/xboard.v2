@@ -84,9 +84,9 @@ void iec61850connection::ConnectionListen() {
     {
       std::unique_lock<std::mutex> lock(this->mu);
       while (1) {
-        std::cout << "设备状态：  "
-                  << this->model_.lock().get()->board->status_.Value()
-                  << std::endl;
+        // std::cout << "设备状态：  "
+        //           << this->model_.lock().get()->board->status_.Value()
+        //           << std::endl;
         std::unique_lock<std::mutex> cv_lock(this->mu_cv);
         this->cv.wait_for(cv_lock, std::chrono::milliseconds(300));
         if (this->terminalflag == 0) {

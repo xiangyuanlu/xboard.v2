@@ -79,13 +79,15 @@ static bool tarHandler(void* parameter, uint8_t* buffer, uint32_t bytesRead) {
 }
 
 void iec61850filecontrollor::trap() {
+  if (!run) return;
   IedClientError error;
   // 1.sleep
   {
     std::unique_lock<std::mutex> lock(this->model->conn->mu_cv);
     this->model->conn->cv.wait_for(
         lock, std::chrono::milliseconds(this->limit_interval));
-    if (this->model->conn->getTerminalFlag() == false) {
+    if (this->model->conn == NULL ||
+        this->model->conn->getTerminalFlag() == false) {
       std::cout << "file controller exit" << std::endl;
       return;
     }
@@ -194,6 +196,7 @@ void iec61850filecontrollor::trap() {
 }
 
 bool iec61850filecontrollor::start() {
+  run = true;
   // fileCollector = std::thread(&iec61850filecontrollor::trap, this);
   return true;
 }
@@ -202,8 +205,11 @@ bool iec61850filecontrollor::exit() {
   // if (fileCollector.joinable()) {
   //   fileCollector.join();
   // }
+  run = false;
   return true;
 }
+
+bool iec61850filecontrollor::restart() { run = true; }
 
 bool iec61850filecontrollor::collect() {
   // if (this->getBoardStatus() == XbrotherStatus::StopCollect) return false;

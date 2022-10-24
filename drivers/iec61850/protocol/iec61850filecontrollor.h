@@ -39,6 +39,8 @@ class iec61850filecontrollor : public iec61850baseBusiness {
   long long maxTimestamp;
   std::unordered_map<std::string, iec61850comtrade> comtradePool;
 
+  bool run;
+
   // std::thread fileCollector;
 
   iec61850filecontrollor(iec61850model* model);
@@ -49,6 +51,7 @@ class iec61850filecontrollor : public iec61850baseBusiness {
   bool start() override;
   bool exit() override;
   bool collect() override;
+  bool restart() override;
 
   static std::pair<std::string, iec61850::IBusiness*> build(
       IEC61850Board* board);
