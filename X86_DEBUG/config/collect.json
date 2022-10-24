@@ -6,7 +6,7 @@
     "resource": {
         "mode": "http",
         "path": "@RUNPATH@/config/resources.json",
-        "ip": "192.168.2.203",
+        "ip": "192.168.55.250",
         "port": 6500,
         "retry_times": 3,
         "timeout": 3000,

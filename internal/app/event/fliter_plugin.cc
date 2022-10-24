@@ -14,11 +14,19 @@ int FilterPlugin::Process(const SpotValue &spot, const Rules &rules) {
   return Filter(spot, rules);
 }
 
-bool FilterPlugin::Filter(const SpotValue &spot, const Rules &rules) {
-  bool nextStep{false};
+int FilterPlugin::Filter(const SpotValue &spot, const Rules &rules) {
+  // IProcessor *proc = ProcessorFactory1<StatusEventPlaugin>::CreateProcess();
+
+  auto valueType =
+      EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
+  // 1.	非val类型（string）的直接过；在事件过滤器里面过滤会比较方便
+  if (valueType == "string") return 0;
+
+  int nextStep{-1};
   int iValue = atoi(spot.value.c_str());
   //过滤正常值
   if (iValue >= rules.filter.min && iValue <= rules.filter.max) {
+    //重置定时器
     if (rules.filter.type == "interval") {
       auto it = m_mapInterval.find(spot.resource_id);
       if (it != m_mapInterval.end()) {
@@ -26,7 +34,20 @@ bool FilterPlugin::Filter(const SpotValue &spot, const Rules &rules) {
         m_mapInterval.erase(it);
       }
     }
-    return false;
+
+    //如果已经产生了一个错误状态事件则，恢复事件。
+    auto it = m_mapLastVaule.find(spot.resource_id);
+    if (it != m_mapLastVaule.end()) {
+      SpotValue retSpotVaule = spot;
+      retSpotVaule.reserve1 = StatusEvenState::ResourceStatus_recover;
+      ProcessorRegister<IProcessor, StatusEventPlaugin> StatusEventPlaugin(
+          STATEEVENT);
+      IProcessor *proc =
+          ProcessorFactory<IProcessor>::Instance().GetProcessor(STATEEVENT);
+      proc->Process(retSpotVaule, rules);
+    }
+
+    return -1;
   }
 
   if (rules.filter.fliterType == "times") {
@@ -39,11 +60,13 @@ bool FilterPlugin::Filter(const SpotValue &spot, const Rules &rules) {
     }
     // to do 按次数过滤
     if (times >= rules.filter.threshold) {
+      SpotValue retSpotVaule = spot;
+      retSpotVaule.reserve1 = StatusEvenState::ResourceStatus_error;
       ProcessorRegister<IProcessor, StatusEventPlaugin> StatusEventPlaugin(
           STATEEVENT);
       IProcessor *proc =
           ProcessorFactory<IProcessor>::Instance().GetProcessor(STATEEVENT);
-      proc->Process(spot, rules);
+      proc->Process(retSpotVaule, rules);
       nextStep = true;
     }
   } else if (rules.filter.fliterType == "interval") {

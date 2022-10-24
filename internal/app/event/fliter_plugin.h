@@ -28,12 +28,12 @@ class FilterPlugin : public IProcessor {
   static void TimeOutFun(void *param);
 
  private:
-  bool Filter(const SpotValue &spot, const Rules &rules);
+  int Filter(const SpotValue &spot, const Rules &rules);
 
  private:
   std::unordered_map<std::string, int> m_mapTimes;
   std::unordered_map<std::string, STimerNode *> m_mapInterval;
-  std::chrono::system_clock::time_point m_lastTime;
+  std::unordered_map<std::string, SpotValue> m_mapLastVaule;
 };
 
 }  // namespace xboard

@@ -17,6 +17,8 @@ using namespace std;
 #define THRESHOLDEVENT "thresholdevent"
 #define CHANGEEVENT "changeevent"
 
+enum StatusEvenState { ResourceStatus_error = 0, ResourceStatus_recover };
+
 struct FilterRule {
   bool enable;
   int id;             //规则ID
@@ -44,7 +46,7 @@ struct VauleRlue {
   string alarmType;    //报警类型
   string level;        //等级
   string op;           //操作规则
-  float value;         //阈值
+  float alrmvalue;     //阈值
   string recoverop;    //操作规则
   float recovervalue;  //阈值
   string content;      //操作规则

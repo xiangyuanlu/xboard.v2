@@ -21,12 +21,12 @@ class CompressPlugin : public IProcessor {
   int Process(const SpotValue& spot, const Rules& rules) override;
 
  private:
-  bool Compress(const SpotValue& spot, const CompressRule& rule);
+  int Compress(const SpotValue& spot, const CompressRule& rule);
 
  private:
-  CompressRule m_compressRule{};
-  std::string m_lastVaule{""};
-  std::chrono::system_clock::time_point m_lastTime;
+  std::unordered_map<std::string, SpotValue> m_mapLastVaule;
+  std::unordered_map<std::string, std::chrono::system_clock::time_point>
+      m_mapLastTime;
 };
 
 }  // namespace xboard

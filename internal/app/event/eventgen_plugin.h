@@ -10,6 +10,8 @@ namespace xboard {
 
 //静态阈值算法事件生成器
 class ThresholdEventPlugin : public IProcessor {
+  enum ThresholdState { Ready = 0, PreAlarm, Alarm, PreRecover };
+
  public:
   ThresholdEventPlugin() {}
   ~ThresholdEventPlugin() {}
@@ -20,6 +22,15 @@ class ThresholdEventPlugin : public IProcessor {
   int Unmarshal(std::string& name) override { return 0; }
   //处理
   int Process(const SpotValue& spot, const Rules& rules) override;
+
+ public:
+  static void AlarmTimeOut(void* param);
+  static void RecoverTimeOut(void* param);
+
+ private:
+  unordered_map<std::string, ThresholdState> m_mapState;
+  unordered_map<std::string, STimerNode*> m_mapAlrmTimer;
+  unordered_map<std::string, STimerNode*> m_mapRecoverTimer;
 };
 
 //变化算法事件生成器
@@ -34,6 +45,9 @@ class ChangeEventPlugin : public IProcessor {
   int Unmarshal(std::string& name) override { return 0; }
   //处理
   int Process(const SpotValue& spot, const Rules& rules) override;
+
+ private:
+  std::unordered_map<std::string, SpotValue> m_mapLastValue;
 };
 
 //状态事件生成器

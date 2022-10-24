@@ -18,6 +18,8 @@ class EventOptionDBSqlite : public IEventOptionDB {
 
   int Init(const std::string &conf) override;
 
+  int AddEvent(const EventInfo &event) override;
+
   int GetAllEvent(std::vector<EventInfo> &events) override;
 
   int UpdateEvent(const std::string &id, const EventInfo &event) override;
@@ -29,6 +31,7 @@ class EventOptionDBSqlite : public IEventOptionDB {
   sqlite3_stmt *stmt_get_;
   sqlite3_stmt *stmt_update_;
   sqlite3_stmt *stmt_del_;
+  sqlite3_stmt *stmt_insert_;
 };
 
 }  // namespace xboard
