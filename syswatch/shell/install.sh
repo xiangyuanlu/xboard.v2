@@ -11,9 +11,6 @@ case "$1" in
 -i|--intall)
 INSTALL="1"
 ;;
--f|--sortPort)
-FIX="1"
-;;
 -h|--help)
 HELP="1"
 ;;
@@ -123,7 +120,6 @@ install(){
 	echo "安装开始......."
 	installSyswatchAndXboard
 	installXweb
-	sortPort
 	echo "安装完成开机重启倒计时5秒......"
     i=5
     while [ $i -ge 0 ]
@@ -196,23 +192,12 @@ versionMsg(){
 	echo "***********************************************************************************"
 }
 
-sortPort(){
-	if [ -e /etc/udev/rules.d/90-usbserial.rules ]
-	then
-	n=`grep -n "1-1.3:1.0" /etc/udev/rules.d/90-usbserial.rules | awk -F':' '{print $1}'`
-	sed -i "$[n]s/8+19/8+27/g"  /etc/udev/rules.d/90-usbserial.rules
-	m=`grep -n "1-1.1:1.0" /etc/udev/rules.d/90-usbserial.rules | awk -F':' '{print $1}'`
-	sed -i "$[m]s/8+27/8+19/g"  /etc/udev/rules.d/90-usbserial.rules
-fi
-}
-
 main(){
 [[ "$INSTALL" == "1" ]] && install && return
 [[ "$START" == "1" ]] && start && return
 [[ "$UNINSTALL" == "1" ]] && uninstall && return
 [[ "$HELP" == "1" ]] && helpMess && return
 [[ "$VERSION" == "1" ]] && versionMsg && return
-[[ "$FIX" == "1" ]] && sortPort && return
 helpMess
 }
 

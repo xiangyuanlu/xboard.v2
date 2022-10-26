@@ -5,6 +5,7 @@
 #include <absl/strings/str_split.h>
 
 #include <fstream>
+#include <iomanip>
 #include <nlohmann/json.hpp>
 #include <set>
 #include <string_view>
@@ -489,7 +490,7 @@ void Board::setRange(const std::string& params, std::string& result) {
           std::ifstream(limit_path) >> js;
           js[spot_id]["upperlimit"] = upper;
           js[spot_id]["lowerlimit"] = lower;
-          std::ofstream(limit_path) << js;
+          std::ofstream(limit_path) << std::setw(4) << js;
         } catch (const std::exception& e) {
           Error("write to limit file failed! path:{} ", limit_path);
         }
@@ -508,7 +509,12 @@ void Board::setRange(const std::string& params, std::string& result) {
 void Board::getRange(std::string& result) {
   nlohmann::json resp;
   nlohmann::json data = nlohmann::json::array();
-  for (auto& spot : this->spotByIdx_) {
+  std::map<int, std::shared_ptr<Spot>> spotByIdx_sorted;
+  for (const auto& spot : this->spotByIdx_) {
+    spotByIdx_sorted.emplace(spot);
+  }
+
+  for (auto& spot : spotByIdx_sorted) {
     nlohmann::json sp;
     auto Vspot = std::dynamic_pointer_cast<virtual_spot>(spot.second);
     bool resEnable = true;
@@ -560,7 +566,7 @@ void Board::resetRange(const std::string& params, std::string& result) {
           std::ifstream(limit_path) >> js;
           js[resource_id]["lowerlimit"] = 0.000000;
           js[resource_id]["upperlimit"] = 100.000000;
-          std::ofstream(limit_path) << js;
+          std::ofstream(limit_path) << std::setw(4) << js;
         } catch (const std::exception& e) {
           Error("write to limit file failed! path:{} ", limit_path);
         }
@@ -577,7 +583,7 @@ void Board::resetRange(const std::string& params, std::string& result) {
   result = resp.dump();
 }
 void Board::setStatu(const std::string& params, std::string& result) {
-  std::string status;
+  int status;
   nlohmann::json resp;
   try {
     auto js = nlohmann::json::parse(params);
@@ -590,7 +596,7 @@ void Board::setStatu(const std::string& params, std::string& result) {
   }
 
   if (virtualEnable && status_.Value() != XbrotherStatus::StopCollect) {
-    if (status == "0") {
+    if (status == 0) {
       this->status_.virDevInterrupt();
     } else {
       this->status_.virDevNormal();
