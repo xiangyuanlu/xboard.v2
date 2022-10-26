@@ -129,7 +129,10 @@ void SnmpService::CheckAndProcess() {
 //处理收到的包
 void SnmpService::HandleReq() {
   //无法处理任何请求
-  if (MibManager::GetInstance()->Empty()) return;
+  if (MibManager::GetInstance()->Empty()) {
+    Error("mib resource empty!");
+    return;
+  }
   ssize_t rv;
   struct sockaddr_in client_addr;
   socklen_t socklen = sizeof(client_addr);
@@ -138,24 +141,37 @@ void SnmpService::HandleReq() {
 
   rv = recvfrom(m_fdUdpSocket, recv_buf.data(), recv_buf.size(), 0,
                 (struct sockaddr *)&client_addr, &socklen);
-  if (rv < 1) return;  //收包错误
+  if (rv < 1) {
+    Error("receive data error!");
+    return;
+  }  //收包错误
   //解析收包
   SnmpMessage snmpReqMsg;
-  if (snmpReqMsg.load(recv_buf.data(), rv) != SNMP_CLASS_SUCCESS)
-    return;  //加载数据包错误
+  if (snmpReqMsg.load(recv_buf.data(), rv) != SNMP_CLASS_SUCCESS) {
+    Error("parse data error!");
+    return;
+  }  //加载数据包错误
   Pdu pdu;
   snmp_version version;
   OctetStr community;
   if (snmpReqMsg.unload(pdu, community, version) != SNMP_CLASS_SUCCESS ||
-      version != m_version)
-    return;  //解包错误和版本错误
+      version != m_version) {
+    Error("load data error!");
+    return;
+  }  //解包错误和版本错误
   auto pduType = pdu.get_type();
   if (sNMP_PDU_SET == pduType) {
-    if (0 != strcmp((char *)community.data(), m_option.writeCommunityKey))
+    if (0 != strcmp((char *)community.data(), m_option.writeCommunityKey)) {
+      Error("write community error! we use:{} while yours:{}",
+            m_option.writeCommunityKey, community.data());
       return;
+    }
   } else {
-    if (0 != strcmp((char *)community.data(), m_option.readCommunityKey))
+    if (0 != strcmp((char *)community.data(), m_option.readCommunityKey)) {
+      Error("read community error! we use:{} while yours:{}",
+            m_option.readCommunityKey, community.data());
       return;
+    }
   }  // 团体字错误
   if (pdu.get_vb_count() > 0) {
     BuildResponse(pdu, pduType);
