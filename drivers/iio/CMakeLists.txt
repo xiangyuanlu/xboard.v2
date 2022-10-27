@@ -7,8 +7,6 @@ add_library(${TARGET_NAME} MODULE)
 target_compile_features(${TARGET_NAME} PUBLIC cxx_std_17)
 
 target_sources(${TARGET_NAME} PRIVATE
-        "iio_agent_builder.cpp"
-        "iio_agent.cpp"
         "iio_command_builder.cpp"
         "iio.cpp"
         "protocol/iio_packet.cpp"

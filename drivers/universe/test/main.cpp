@@ -10,22 +10,17 @@
 #include "agent.h"
 
 class SouthPlatform : public ISouthPlatform {
-  int PushValue(const SpotValue &boardInfo,
-                const std::vector<SpotValue> &spotsValue) override {
+  int PushValue(const SpotValue &boardInfo, const std::vector<SpotValue> &spotsValue) override {
     std::cout << boardInfo.resource_id << ": " << boardInfo.status << std::endl;
     return 0;
   }
 
-  int PullValue(const std::vector<std::string> &ids,
-                std::vector<SpotValue> &values) override {
-    return 0;
-  }
+  int PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override { return 0; }
 
-  int Control(const std::string &spot_id, const std::string &value) override {
-    return 0;
-  }
+  int Control(const std::string &spot_id, const std::string &value) override { return 0; }
   IBlobPusher *BlobPusherCreate() { return nullptr; };
   int BlobPusherDestory(IBlobPusher *bp) { return 0; };
+  int GetCollectConfig(std::unordered_map<std::string, std::string> &config) { return 0; };
 };
 int main() {
   void *handle = dlopen("../../all/libuniverse_driver.so", RTLD_NOW);
@@ -61,31 +56,26 @@ int main() {
     std::cout << "add board OK!!" << std::endl;
   }
 
-  auto GetAgentValue =
-      reinterpret_cast<int (*)(const std::vector<std::string> &, std::vector<SpotValue> &)>(dlsym(handle, "GetValue"));
+  auto GetAgentValue = reinterpret_cast<int (*)(const std::vector<std::string> &, std::vector<SpotValue> &)>(dlsym(handle, "GetValue"));
 
   std::vector<std::string> ids = {"0_1_1_600_0"};
   std::vector<SpotValue> valList;
 
   auto Control =
-      reinterpret_cast<int (*)(const std::string &, const std::string &,
-                               const std::variant<int64_t, double, std::string> &)>(dlsym(handle, "Control"));
+      reinterpret_cast<int (*)(const std::string &, const std::string &, const std::variant<int64_t, double, std::string> &)>(dlsym(handle, "Control"));
 
   //  AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params,
   //                               std::string &result)
 
-  auto ARPC = reinterpret_cast<int (*)(const std::string &, const std::string &, const std::string &, std::string &)>(
-      dlsym(handle, "AdvancedRPC"));
+  auto ARPC = reinterpret_cast<int (*)(const std::string &, const std::string &, const std::string &, std::string &)>(dlsym(handle, "AdvancedRPC"));
 
   std::this_thread::sleep_for(std::chrono::seconds(5));
   std::string log;
-  ARPC("0_1", "capture/start",
-       R"({"resource_id":"0_1","ip":"192.168.4.158","port":3333,"duration":2,"commands":"1,2","status":1})", log);
+  ARPC("0_1", "capture/start", R"({"resource_id":"0_1","ip":"192.168.4.158","port":3333,"duration":2,"commands":"1,2","status":1})", log);
 
   // int TestConnection(const std::string &board_id, std::vector<int> &error_codes)
 
-  auto TestConnect =
-      reinterpret_cast<int (*)(const std::string &, std::vector<int> &)>(dlsym(handle, "TestConnection"));
+  auto TestConnect = reinterpret_cast<int (*)(const std::string &, std::vector<int> &)>(dlsym(handle, "TestConnection"));
 
   for (;;) {
     std::this_thread::sleep_for(std::chrono::milliseconds(5000));

@@ -2,14 +2,14 @@
 #include <nlohmann/json.hpp>
 
 #include "agent.h"
+#include "agent_manager.cpp"
 #include "agent_manager.h"
 #include "board.h"
+#include "board_manager.cpp"
 #include "board_manager.h"
 #include "log/log.h"
-#include "modbus_agent_builder.h"
 #include "modbus_command_builder.h"
 #include "spot_value_manager.h"
-
 using namespace std;
 
 #define MODBUS_EXPORT __attribute__((visibility("default")))
@@ -23,14 +23,6 @@ MODBUS_EXPORT int InitDrv(ISouthPlatform *pl) {
       pl->PushValue(brdVal, spots);
     }
   });
-  BoardManager::Instance();
-  AgentManager::Instance();
-  shared_ptr<ModbusCommandBuilder> spot_command_builder = make_shared<ModbusCommandBuilder>();
-  shared_ptr<ModbusAgentBuilder> agent_builder = make_shared<ModbusAgentBuilder>();
-  BoardManager::Instance().SetSpotsCommandsBuilder(spot_command_builder);
-  AgentManager::Instance().SetAgentBuilder(agent_builder);
-
-  // SpotValueManager::Instance().
   return 0;
 }
 
@@ -43,24 +35,29 @@ MODBUS_EXPORT int FreeDrv() {
 
 /*************************************************************************/
 MODBUS_EXPORT int AddBoard(const BoardInfo &boardInfo) {
-  Infof("Add board:{}", boardInfo.resource_id);
-  return BoardManager::Instance().AddBoard(boardInfo);
+  Info("Add board:{}", boardInfo.resource_id);
+  std::shared_ptr<Board> board;
+  auto res = BoardManager::Instance().AddBoard<ModbusCommandBuilder>(boardInfo, board);
+  std::cout << &BoardManager::Instance() << std::endl;
+  if (res < 0) return res;
+  return AgentManager::Instance().AddBoard<AbstractAgent, PingpongCommandExecutor>(board);
 }
 
 MODBUS_EXPORT int UpdateBoard(const BoardInfo &board_info) {
-  DeleteBoard(board_info.resource_id);
-  AddBoard(board_info);
-  Debugf("AddBoard");
+  Info("UpdateBoard:{}", board_info.resource_id);
+  BoardManager::Instance().UpdateBoard<ModbusCommandBuilder>(board_info);
+
   return 0;
 }
 
 MODBUS_EXPORT int DeleteBoard(const std::string &board_id) {
+  Info("DeleteBoard:{}", board_id);
   BoardManager::Instance().DeleteBoard(board_id);
   return 0;
 }
 
 MODBUS_EXPORT int UpdateTemplate(const std::string &board_type) {
-  BoardManager::Instance().UpdateTemplate(board_type);
+  BoardManager::Instance().UpdateTemplate<ModbusCommandBuilder>(board_type);
   return 0;
 }
 

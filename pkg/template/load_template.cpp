@@ -48,7 +48,7 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt, std::shared_ptr<Bo
     doc.open(filePath);
     if (doc.workbook().sheetExists(label::Label_SHEET_DEVICE_INFO)) {  // 读取模板表基本信息
       auto sheet = doc.workbook().worksheet(label::Label_SHEET_DEVICE_INFO);
-
+      std::cout << sheet.rows().rowCount() << std::endl;
       for (auto &row : sheet.rows()) {
         auto valList = std::vector<OpenXLSX::XLCellValue>(row.values());
         if (valList.empty()) continue;

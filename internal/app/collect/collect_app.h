@@ -90,6 +90,7 @@ class CollectApp : public IApp, public ISouthPlatform {
 
   IBlobPusher* BlobPusherCreate() override;
   int BlobPusherDestory(IBlobPusher* blobPusher) override;
+  int GetCollectConfig(std::unordered_map<std::string, std::string>& config) override;
 
   public:
   //采集服务接口实现

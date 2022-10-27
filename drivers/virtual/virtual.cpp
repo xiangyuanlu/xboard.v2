@@ -1,13 +1,15 @@
 #include <iostream>
 
 #include "agent.h"
+#include "agent_manager.cpp"
 #include "agent_manager.h"
 #include "board.h"
+#include "board_manager.cpp"
 #include "board_manager.h"
 #include "log/log.h"
 #include "spot_value_manager.h"
-#include "virtual_agent_builder.h"
 #include "virtual_command_builder.h"
+#include "virtual_command_executor.h"
 using namespace std;
 
 #define SANTAK_EXPORT __attribute__((visibility("default")))
@@ -21,12 +23,6 @@ SANTAK_EXPORT int InitDrv(ISouthPlatform *pl) {
       pl->PushValue(brdVal, spots);
     }
   });
-  BoardManager::Instance();
-  AgentManager::Instance();
-  shared_ptr<VirtualCommandBuilder> spot_command_builder = std::make_shared<VirtualCommandBuilder>();
-  shared_ptr<VirtualAgentBuilder> agent_builder = std::make_shared<VirtualAgentBuilder>();
-  BoardManager::Instance().SetSpotsCommandsBuilder(spot_command_builder);
-  AgentManager::Instance().SetAgentBuilder(agent_builder);
   return 0;
 }
 
@@ -39,29 +35,28 @@ SANTAK_EXPORT int FreeDrv() {
 
 /*************************************************************************/
 SANTAK_EXPORT int AddBoard(const BoardInfo &boardInfo) {
-  BoardManager::Instance().AddBoard(boardInfo);
-  auto board = BoardManager::Instance().GetBoard(boardInfo.resource_id);
-
-  AgentManager::Instance().AddBoard(board);
-
-  return 0;
+  Info("Add board:{}", boardInfo.resource_id);
+  std::shared_ptr<Board> board;
+  auto res = BoardManager::Instance().AddBoard<VirtualCommandBuilder>(boardInfo, board);
+  if (res < 0) return res;
+  return AgentManager::Instance().AddBoard<AbstractAgent, VirtualCommandExecutor>(board);
 }
 
 SANTAK_EXPORT int UpdateBoard(const BoardInfo &board_info) {
-  DeleteBoard(board_info.resource_id);
-  AddBoard(board_info);
-  Debugf("AddBoard");
+  Info("UpdateBoard:{}", board_info.resource_id);
+  BoardManager::Instance().UpdateBoard<VirtualCommandBuilder>(board_info);
+
   return 0;
 }
 
 SANTAK_EXPORT int DeleteBoard(const std::string &board_id) {
+  Info("DeleteBoard:{}", board_id);
   BoardManager::Instance().DeleteBoard(board_id);
-  AgentManager::Instance().DeleteBoard(board_id);
   return 0;
 }
 
 SANTAK_EXPORT int UpdateTemplate(const std::string &board_type) {
-  BoardManager::Instance().UpdateTemplate(board_type);
+  BoardManager::Instance().UpdateTemplate<VirtualCommandBuilder>(board_type);
   return 0;
 }
 
@@ -78,6 +73,7 @@ SANTAK_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<Spot
 
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
+
 SANTAK_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
@@ -91,7 +87,8 @@ SANTAK_EXPORT int StartBoardCollect(const std::vector<std::string> &board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
       board->status_.StartCollect();
-      board->virtualEnable = true;
+    } else {
+      return 201;
     }
   }
   return 0;
@@ -102,14 +99,40 @@ SANTAK_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
       board->status_.StopCollet();
-      board->virtualEnable = false;
+    } else {
+      return 201;
     }
   }
+
   return 0;
 }
 
 /**************************************调试辅助接口********************************/
-SANTAK_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &error_codes) { return 0; }
+SANTAK_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &error_codes) {
+  auto brd = BoardManager::Instance().GetBoard(board_id);
+
+  if (brd == nullptr) {
+    error_codes.push_back(99);  //参数错误
+    return 0;
+  }
+  int sts = brd->TestConnect();
+  if (sts < 0) {
+    error_codes.push_back(98);  //超时
+  }
+  sts &= 0xff;
+  if (sts == CommandStatus::kStatusSendFail) {
+    error_codes.push_back(sts);  //发送失败
+  } else if (sts == CommandStatus::kStatusOK) {
+    error_codes.push_back(0);  //收发成功
+    error_codes.push_back(0);
+  } else if (sts == CommandStatus::kStatusNoResponse || sts == CommandStatus::kStatusResponseErr) {
+    error_codes.push_back(0);  //发送成功
+    error_codes.push_back(sts);
+  } else {
+    error_codes.push_back(sts);
+  }
+  return 0;
+}
 
 SANTAK_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) {
   auto board = BoardManager::Instance().GetBoard(board_id);
@@ -121,25 +144,18 @@ SANTAK_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &ur
   } else if (url == "debug/stop") {
     board->SetDebug(params);
   } else if (url == "debug/info") {
-    std::list<std::shared_ptr<CommandLog>> logs;
+    //前端页面只会调用这个获取调试信息的接口，每次调用这个接口，要去检查设备是否处于调试状态，否则要开启调试。每次调用这个接口默认
     board->GetDebugLog(params, result);
+    //组成json数据包
+
   } else if (url == "capture/start") {
     result = board->StartTrace(params);
   } else if (url == "capture/stop") {
     result = board->StopTrace(params);
   } else if (url == "capture/status") {
     result = board->capture_.Status();
-  } else if (url == "set_error") {
-    board->setStatu(params, result);
-  } else if (url == "get_range") {
-    board->getRange(result);
-  } else if (url == "set_range") {
-    board->setRange(params, result);
-  } else if (url == "reset_spot") {
-    board->resetRange(params, result);
   } else if (url == "board/commands") {  //获取板卡的命令参数
     board->GetCommands(result);
   }
-
   return 0;
 }

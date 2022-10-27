@@ -1140,6 +1140,13 @@ int CollectApp::BlobPusherDestory(IBlobPusher* blobPusher) {
 
   return northPlatform->BlobPusherDestory(blobPusher);
 }
+int CollectApp::GetCollectConfig(std::unordered_map<std::string, std::string>& config) {
+  config.emplace(std::pair<std::string, std::string>("template_path", cfg_->agent_manager.template_path));
+  config.emplace(std::pair<std::string, std::string>("protocol_path", cfg_->agent_manager.protocol_path));
+  config.emplace(std::pair<std::string, std::string>("plugin_path", cfg_->agent_manager.plugin_path));
+  config.emplace(std::pair<std::string, std::string>("virtual_path", cfg_->agent_manager.virtual_path));
+  return 0;
+}
 
 int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
   //构建设备信息BoardInfo

@@ -1,7 +1,0 @@
-#pragma once
-#include "agent_builder.h"
-
-class LecsAgentBuilder : public IAgentBuilder {
- public:
-  std::shared_ptr<IAgent> BuildAgent(BoardInfo& info) override;
-};

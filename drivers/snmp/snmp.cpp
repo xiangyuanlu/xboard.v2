@@ -1,14 +1,15 @@
 #include <iostream>
 
 #include "agent.h"
+#include "agent_manager.cpp"
 #include "agent_manager.h"
 #include "board.h"
+#include "board_manager.cpp"
 #include "board_manager.h"
 #include "log/log.h"
-#include "snmp_agent_builder.h"
+#include "snmp_agent.h"
 #include "snmp_command_builder.h"
 #include "spot_value_manager.h"
-
 using namespace std;
 
 #define SNMP_EXPORT __attribute__((visibility("default")))
@@ -22,12 +23,6 @@ SNMP_EXPORT int InitDrv(ISouthPlatform *pl) {
       pl->PushValue(brdVal, spots);
     }
   });
-  BoardManager::Instance();
-  AgentManager::Instance();
-  shared_ptr<SnmpCommandBuilder> spot_command_builder = std::make_shared<SnmpCommandBuilder>();
-  shared_ptr<SnmpAgentBuilder> agent_builder = std::make_shared<SnmpAgentBuilder>();
-  BoardManager::Instance().SetSpotsCommandsBuilder(spot_command_builder);
-  AgentManager::Instance().SetAgentBuilder(agent_builder);
   return 0;
 }
 
@@ -40,26 +35,28 @@ SNMP_EXPORT int FreeDrv() {
 
 /*************************************************************************/
 SNMP_EXPORT int AddBoard(const BoardInfo &boardInfo) {
-  Infof("Add board:%s", boardInfo.resource_id.c_str());
-  BoardManager::Instance().AddBoard(boardInfo);
-
-  return 0;
+  Info("Add board:{}", boardInfo.resource_id);
+  std::shared_ptr<Board> board;
+  auto res = BoardManager::Instance().AddBoard<SnmpCommandBuilder>(boardInfo, board);
+  if (res < 0) return res;
+  return AgentManager::Instance().AddBoard<SnmpAgent>(board);
 }
 
 SNMP_EXPORT int UpdateBoard(const BoardInfo &board_info) {
-  DeleteBoard(board_info.resource_id);
-  AddBoard(board_info);
-  Debugf("AddBoard");
+  Info("UpdateBoard:{}", board_info.resource_id);
+  BoardManager::Instance().UpdateBoard<SnmpCommandBuilder>(board_info);
+
   return 0;
 }
 
 SNMP_EXPORT int DeleteBoard(const std::string &board_id) {
+  Info("DeleteBoard:{}", board_id);
   BoardManager::Instance().DeleteBoard(board_id);
   return 0;
 }
 
 SNMP_EXPORT int UpdateTemplate(const std::string &board_type) {
-  BoardManager::Instance().UpdateTemplate(board_type);
+  BoardManager::Instance().UpdateTemplate<SnmpCommandBuilder>(board_type);
   return 0;
 }
 
@@ -76,6 +73,7 @@ SNMP_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<SpotVa
 
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
+
 SNMP_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
@@ -105,6 +103,7 @@ SNMP_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
       return 201;
     }
   }
+
   return 0;
 }
 
