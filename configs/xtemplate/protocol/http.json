@@ -1,0 +1,9 @@
+{
+    "protocol": "http",
+    "description": "http",
+    "version": "1.0",
+    "agent": "HttpAgent",
+    "transfer": [
+        "TcpTransfer"
+    ]
+}
