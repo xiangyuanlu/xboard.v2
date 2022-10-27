@@ -6,13 +6,12 @@
 #include <thread>
 
 // #include "ThreadPool/ThreadPool.h"
-#include "snmp_pp/snmp_pp.h"
 #include "snmpdef/snmp_option.h"
 
 namespace xbrother {
 namespace xboard {
-//写测点，rid，value
 
+//写测点，rid，value
 using ControlCallFunc =
     std::function<int(const std::string&, const std::string&)>;
 
@@ -26,7 +25,7 @@ class SnmpService {
   SnmpService& operator=(const SnmpService&) = delete;
 
   bool Init(ControlCallFunc callfunc, int processThreadNum = 1);
-  bool Load(char version, const SnmpOptionV12& option);
+  bool Load(const SnmpOptionV12& option);
   bool Start();
   bool Stop();
 
@@ -45,8 +44,7 @@ class SnmpService {
   SnmpOptionV12 m_option;  //配置
   // std::unique_ptr<ISnmpOption> m_option;  //配置
   bool m_bRunFlag;
-  Snmp_pp::snmp_version m_version;  // snmp版本
-  int m_fdUdpSocket;                // socket文件描述符
+  int m_fdUdpSocket;  // socket文件描述符
   uint32_t lastNorthTime;
   //控制更新配置
   std::mutex m_mutex;

@@ -79,22 +79,11 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
     int port = optionJson["port"].GetInt();
     //例如snmpV1，最后一位标志了版本
     auto version = option.protocol().back();
-    switch (version) {
-      case '1':
-      case '2': {
-        SnmpOptionV12 opt12(port, optionJson["readCommunityKey"].GetString(),
-                            optionJson["writeCommunityKey"].GetString());
-        SnmpService::GetInstance().Load(version, opt12);
-        // std::unique_ptr<SnmpOptionV12> opt12(
-        //     new SnmpOptionV12(port,
-        //     optionJson["readCommunityKey"].GetString(),
-        //                       optionJson["writeCommunityKey"].GetString()));
-        // SnmpService::GetInstance().Load(version, std::move(opt12));
-      } break;
-      default:
-        //暂时不支持V3
-        return PARAMS_ERROR;
-    }
+    if (version != '1' && version != '2') return PARAMS_ERROR;
+    SnmpOptionV12 opt12(port, version,
+                        optionJson["readCommunityKey"].GetString(),
+                        optionJson["writeCommunityKey"].GetString());
+    SnmpService::GetInstance().Load(opt12);
   } catch (const std::exception& e) {
     Error("parse snmp option error:{}", e.what());
     return PARAMS_ERROR;

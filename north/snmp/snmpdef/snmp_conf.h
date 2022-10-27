@@ -1,3 +1,4 @@
+#pragma once
 #include <string>
 
 #include "third_party/xpack/json.h"
