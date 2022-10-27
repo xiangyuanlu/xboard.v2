@@ -67,7 +67,6 @@ void CTimerManager::DoTimeOutCallBack() {
   while (link != &readynodes_) {
     STimerNode *node = (STimerNode *)link;
     // node->timer->Callback();
-    printf("---callback param:%s\n", (char *)node->param);
     node->proc(node->param);
     link = node->link.next;
     delete node;
@@ -117,7 +116,7 @@ STimerNode *CTimerManager::AddTimer(uint32_t milseconds, HandleProc handle_proc,
                                     void *param) {
   uint64_t dead_time = GetCurrentMillisec() + milseconds;
   STimerNode *node = new STimerNode(dead_time, handle_proc, param);
-  printf("---add param:%s\n", (char *)param);
+  // printf("---add param:%s\n", (char *)param);
   AddTimerNode(milseconds, node);
   return node;
 }

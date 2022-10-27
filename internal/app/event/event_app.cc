@@ -1,7 +1,12 @@
 #include "internal/app/event/event_app.h"
 
+#include <nlohmann/json.hpp>
+#include <sstream>
+
 #include "configs/config_json.h"
+#include "internal/app/event/compress_plugin.h"
 #include "internal/app/event/event_option_db_helper.h"
+#include "internal/app/event/eventgen_plugin.h"
 #include "internal/app/event/fliter_plugin.h"
 #include "internal/appmgr/app_manager.h"
 #include "internal/pkg/env/env.h"
@@ -93,8 +98,6 @@ int EventApp::Init(IAppContext* context) {
 
   //创建定时器管理器
   m_timerMgr = std::make_shared<CTimerManager>();
-  string a = "CheckEvent";
-  m_timerMgr->AddTimer(1000 * 20, CheckEvent, (char*)a.c_str());
   Error("Init EventApp Success");
   std::cout << "Init EventApp Success" << std::endl;
   return SUCCESS_X;
@@ -103,13 +106,29 @@ int EventApp::Init(IAppContext* context) {
 int EventApp::Start() {
   if (!isStarted) {
     isStarted = true;
-    std::thread timer_tm(&EventApp::TimerLoop, this);
+    std::thread timer_tm([&] {
+      while (isStarted) {
+        m_timerMgr->DetectTimerList();
+        usleep(1000);
+      }
+      return SUCCESS_X;
+    });
     std::thread recv_tm(&EventApp::RecvSpotValue, this);
     timer_thread.swap(timer_tm);
     recv_value_thread.swap(recv_tm);
+
+    m_timerMgr->AddTimer(5000, CheckEvent, this);
     std::cout << "Start EventApp Success" << std::endl;
   }
   return SUCCESS_X;
+}
+
+void EventApp::CheckEvent(void* param) {
+  EventApp* app = (EventApp*)param;
+  // event_app_test stuParam = *(event_app_test*)(param);
+  // std::cout << "param aa:" << app->m_test.aa << std::endl;
+  // std::cout << "param bb:" << app->m_test.bb << std::endl;
+  // EventApp::GetInstance()->GetTimerMgr()->AddTimer(5000, CheckEvent, app);
 }
 
 int EventApp::Stop() {
@@ -124,152 +143,224 @@ int EventApp::Stop() {
 }
 
 int EventApp::OpenZipFile(const std::string& path) {
-  // if (!m_zipReader->opon(path)) {
-  //   return PARAMS_ERROR;
-  // }
-  ParseRuleFile("ruleMap.json");
-  ParseGroupFile("groups.json");
-  ParsePlanFile("plans.json");
+  if (path.empty()) return -1;
+  std::string strOutPath = path.substr(0, path.find_last_of('/'));
+  std::string strCmd =
+      std::string("tar -xvf ") + path + std::string(" -C ") + strOutPath;
+  system(strCmd.c_str());
+  std::cout << "strCmd:" << strCmd << std::endl;
+  std::string strGroupFile = strOutPath + "/response/groups.json";
+  std::string strRuleMap = strOutPath + "/response/ruleMap.json";
+  std::string strPlanFile = strOutPath + "/response/plans.json";
+  ParseRuleMapFile(strRuleMap);
+  ParseGroupFile(strGroupFile);
+  ParsePlanFile(strPlanFile);
 
   return SUCCESS_X;
 }
 
-int EventApp::ParseRuleFile(const std::string& fileName) {
-  /*unsigned char* buf = nullptr;
-  unsigned long buf_size = 0;
+int EventApp::ParseRuleMapFile(const std::string& fileName) {
+  if (fileName.empty()) return -1;
 
-  //读取文件
-  if (!m_zipReader.FileExist(fileName)) {
-    return false;
-  }
-  buf_size = m_zipReader.FileSize(filename);
-  if (buf_size == 0) {
-    return false;
-  }
+  nlohmann::json jsRuleMap;
+  // std::map<std::string, std::vector<std::string>> ruleMap;
 
-  buf_size += 2;
-  buf = new unsigned char[buf_size];
-  if (!m_zipReader.GetFileData(filename, buf, buf_size)) {
-    delete[](buf);
-    return PARAMS_ERROR;
+  std::ifstream file(fileName);
+  if (!file.is_open()) {
+    std::cout << "open plan file error" << std::endl;
+    return -1;
   }
 
-  // json to rule
-  std::map<std::string, std::vector<std::string>> ruleMap;
-  // for()
-  delete[](buf);*/
+  try {
+    file >> jsRuleMap;
+    if (jsRuleMap.is_discarded()) {
+      std::cout << "parse json error" << std::endl;
+      return -1;
+    }
+
+    m_mapRuleMap = jsRuleMap["ruleMap"]
+                       .get<std::map<std::string, std::vector<std::string>>>();
+  } catch (const std::exception& e) {
+    Error("parse plan rule error:{}", e.what());
+    return -1;
+  }
 
   return SUCCESS_X;
 }
 
 int EventApp::ParseGroupFile(const std::string& fileName) {
-  /*unsigned char* buf = nullptr;
-  unsigned long buf_size = 0;
+  if (fileName.empty()) return -1;
 
-  //读取文件
-  if (!m_zipReader.FileExist(fileName)) {
-    return false;
-  }
-  buf_size = m_zipReader.FileSize(filename);
-  if (buf_size == 0) {
-    return false;
-  }
+  nlohmann::json jsGroup;
+  // std::vector<Group> vecGroup;
 
-  buf_size += 2;
-  buf = new unsigned char[buf_size];
-  if (!m_zipReader.GetFileData(filename, buf, buf_size)) {
-    delete[](buf);
-    return PARAMS_ERROR;
+  std::ifstream file(fileName);
+  if (!file.is_open()) {
+    std::cout << "open plan file error" << std::endl;
+    return -1;
   }
 
-  // json to rule
-  std::map<std::string, std::vector<std::string>> ruleMap;
-  // for()
-  delete[](buf);*/
+  try {
+    file >> jsGroup;
+    if (jsGroup.is_discarded()) {
+      std::cout << "parse json error" << std::endl;
+      return -1;
+    }
+
+    for (const auto& groupItem : jsGroup) {
+      JSGroup group;
+      group.parent = groupItem["parent"].get<std::string>();
+      group.name = groupItem["name"].get<std::string>();
+      group.display_name = groupItem["display_name"].get<std::string>();
+      group.description = groupItem["description"].get<std::string>();
+      for (const auto& ruleItem : groupItem["rules"]) {
+        JSRule rule;
+        rule.name = ruleItem["name"].get<std::string>();
+        rule.template_name = ruleItem["template_name"].get<std::string>();
+        rule.payload = ruleItem["payload"].get<std::string>();
+        rule.display_name = ruleItem["display_name"].get<std::string>();
+        rule.description = ruleItem["description"].get<std::string>();
+        rule.update_time = ruleItem["update_time"].get<int64_t>();
+        rule.create_time = ruleItem["create_time"].get<int64_t>();
+        rule.delete_time = ruleItem["delete_time"].get<int64_t>();
+        rule.deleted = ruleItem["deleted"].get<bool>();
+        rule.labels =
+            ruleItem["labels"].get<std::map<std::string, std::string>>();
+        group.rules.emplace_back(rule);
+      }
+      m_vecGoups.emplace_back(group);
+    }
+  } catch (const std::exception& e) {
+    Error("parse plan rule error:{}", e.what());
+    return -1;
+  }
+
   return SUCCESS_X;
 }
 
 int EventApp::ParsePlanFile(const std::string& fileName) {
-  /*unsigned char* buf = nullptr;
-  unsigned long buf_size = 0;
+  if (fileName.empty()) return -1;
 
-  //读取文件
-  if (!m_zipReader.FileExist(fileName)) {
-    return false;
-  }
-  buf_size = m_zipReader.FileSize(filename);
-  if (buf_size == 0) {
-    return false;
-  }
+  // std::vector<Plan> vecPlan;
+  nlohmann::json jsPlan;
 
-  buf_size += 2;
-  buf = new unsigned char[buf_size];
-  if (!m_zipReader.GetFileData(filename, buf, buf_size)) {
-    delete[](buf);
-    return PARAMS_ERROR;
+  std::ifstream file(fileName);
+  if (!file.is_open()) {
+    std::cout << "open plan file error" << std::endl;
+    return -1;
   }
 
-  // json to rule
-  std::map<std::string, std::vector<std::string>> ruleMap;
-  delete[](buf);*/
+  try {
+    file >> jsPlan;
+    if (jsPlan.is_discarded()) {
+      std::cout << "parse json error" << std::endl;
+      return -1;
+    }
+
+    for (const auto& planItem : jsPlan) {
+      JSPlan plan;
+      plan.name = planItem["name"];
+      plan.display_name = planItem["display_name"].get<std::string>();
+      plan.description = planItem["display_name"].get<std::string>();
+      plan.update_time = planItem["update_time"].get<int64_t>();
+      plan.create_time = planItem["create_time"].get<int64_t>();
+      plan.delete_time = planItem["delete_time"].get<int64_t>();
+      plan.disable = planItem["disable"].get<bool>();
+      plan.readonly = planItem["readonly"].get<bool>();
+      plan.priority = planItem["priority"].get<int>();
+      plan.filter =
+          planItem["filters"].get<std::map<std::string, std::string>>();
+      m_vecPlan.emplace_back(plan);
+    }
+  } catch (const std::exception& e) {
+    Error("parse plan rule error:{}", e.what());
+    return -1;
+  }
+
   return SUCCESS_X;
 }
 
 int EventApp::CreateProcessChain() {
   /***********test************/
-  ProcessorRegister<IProcessor, FilterPlugin> fiter(FILTER);
-  IProcessor* filter =
-      ProcessorFactory<IProcessor>::Instance().GetProcessor(FILTER);
-  std::vector<std::pair<Rules, IProcessor*>> vec;
-  Rules rules;
+  std::vector<std::vector<IProcessor*>> vecProcChain;
+  std::vector<IProcessor*> procChain;
+  AllRule rules;
   rules.filter.enable = true;
-  // rules.filter.fliterType = "interval";
-  rules.filter.fliterType = "times";
+  rules.filter.fliterType = "interval";
+  // rules.filter.fliterType = "times";
   rules.filter.id = 1;
   rules.filter.min = 100;
   rules.filter.max = 99999;
   rules.filter.type = "xxx";
   rules.filter.threshold = 5;
-  vec.push_back(std::pair<Rules, IProcessor*>(rules, filter));
-  m_prcChain["0_22_1_1_0"] = vec;
+  IProcessor* proc = ProcessorFactory<FilterPlugin>::CreateProcess();
+  FilterPlugin* filter = dynamic_cast<FilterPlugin*>(proc);
+  filter->SetRule(rules.filter);
+  procChain.emplace_back(proc);
+  vecProcChain.emplace_back(procChain);
+  m_rePrcChain["0_22_1_1_0"] = vecProcChain;
   /***********test************/
 
-  /*for (const auto& ruleMap : m_rules) {
-    auto rules = ruleMap.second;
-    std::vector<std::pair<Rules, IProcessor*>> vec;
-    for (const auto& rule : rules) {
-      IProcessor* proc{nullptr};
-      if (rule.filter.enable && rule.compress.enable) {
-        ProcessorRegister<IProcessor, FilterAndCompress> targetProsses(
-            FILTERANDCOMPRESS);
-        proc = ProcessorFactory<IProcessor>::Instance().GetProcessor(
-            FILTERANDCOMPRESS);
-      } else if (rule.filter.enable) {
-        ProcessorRegister<IProcessor, OnlyFilter> targetProsses(ONLYFILTER);
-        proc =
-            ProcessorFactory<IProcessor>::Instance().GetProcessor(ONLYFILTER);
-      } else if (rule.compress.enable) {
-        ProcessorRegister<IProcessor, Onlyompress> targetProsses(ONLYCOMPRESS);
-        proc =
-            ProcessorFactory<IProcessor>::Instance().GetProcessor(ONLYCOMPRESS);
-      } else {
-        ProcessorRegister<IProcessor, FilterAndCompress> targetProsses(
-            EVENTGEN);
-        proc = ProcessorFactory<IProcessor>::Instance().GetProcessor(EVENTGEN);
-      }
-      vec.push_back(std::pair<Rules, IProcessor*>(rule, proc));
-    }
-    m_prcChain[ruleMap.first] = vec;
-  }*/
-  return SUCCESS_X;
-}
+  for (const auto& ruleMap : m_mapRuleMap) {
+    std::string reID = ruleMap.first;
+    std::vector<AllRule> vecAllRule;
+    std::vector<std::vector<IProcessor*>> vecProcChain;
+    for (const auto& groupName : ruleMap.second) {
+      for (const auto& group : m_vecGoups) {
+        if (groupName == group.name) {
+          AllRule allRule;
+          std::vector<IProcessor*> procChin;
+          IProcessor* fileProc = nullptr;
+          IProcessor* compressProc = nullptr;
+          IProcessor* eventProc = nullptr;
+          procChin.emplace_back(fileProc);
+          procChin.emplace_back(compressProc);
+          procChin.emplace_back(eventProc);
+          for (const auto& rule : group.rules) {
+            //规则转化,转换成处理器规则
+            if (rule.name == "filter") {
+              allRule.filter.enable = true;
+              // todo
+              fileProc = ProcessorFactory<FilterPlugin>::CreateProcess();
+              FilterPlugin* filter = dynamic_cast<FilterPlugin*>(fileProc);
+              filter->SetRule(rules.filter);
+              procChin[0] = fileProc;
 
-void EventApp::CheckEvent(void* param) {
-  string a = "CheckEvent";
-  EventApp::GetInstance()->GetTimerMgr()->AddTimer(
-      10 * 1000, EventApp::CheckEvent, (char*)a.c_str());
-  printf("---CheckEvent:%s-----\n", (char*)param);
-  // std::cout << "----CheckEvent param:" << (char*)param << std::endl;
+            } else if (rule.name == "comprecss") {
+              allRule.compress.enable = true;
+              // todo
+              compressProc = ProcessorFactory<CompressPlugin>::CreateProcess();
+              CompressPlugin* comp =
+                  dynamic_cast<CompressPlugin*>(compressProc);
+              comp->SetRule(rules.compress);
+              procChin[1] = compressProc;
+            } else if (rule.name == "value") {
+              allRule.value.enable = true;
+              // todo
+              eventProc =
+                  ProcessorFactory<ThresholdEventPlugin>::CreateProcess();
+              ThresholdEventPlugin* thre =
+                  dynamic_cast<ThresholdEventPlugin*>(eventProc);
+              thre->SetRule(rules.value);
+              procChin[2] = eventProc;
+            } else if (rule.name == "change") {
+              allRule.change.enable = true;
+              // todo
+              eventProc = ProcessorFactory<ChangeEventPlugin>::CreateProcess();
+              ChangeEventPlugin* change =
+                  dynamic_cast<ChangeEventPlugin*>(eventProc);
+              change->SetRule(rules.change);
+              procChin[2] = eventProc;
+            }
+          }
+          vecAllRule.emplace_back(allRule);
+          vecProcChain.emplace_back(procChin);
+        }
+      }
+    }
+    m_rePrcChain[reID] = vecProcChain;
+  }
+  return SUCCESS_X;
 }
 
 int EventApp::TimerLoop() {
@@ -281,7 +372,6 @@ int EventApp::TimerLoop() {
 }
 
 int EventApp::RecvSpotValue() {
-  int recvCount = 0;
   bool hasValue = false;
 #ifdef PUSHDIRECT
   std::shared_ptr<SpotValueWrapper> wrapper;
@@ -301,7 +391,6 @@ int EventApp::RecvSpotValue() {
 #endif
 
     if (hasValue) {
-      recvCount++;
 #ifndef PUSHDIRECT
       //解包队列数据，如果失败丢弃数据
       if (!request.ParseFromString(data)) {
@@ -341,11 +430,17 @@ int EventApp::ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values) {
   for (int i = 0; i < int(values->size()); i++) {
     std::cout << "RecvSpotValue ID:" << values->at(i).resource_id << std::endl;
     std::cout << "RecvSpotValue Value:" << values->at(i).value << std::endl;
-    auto it = m_prcChain.find(values->at(i).resource_id);
-    if (it != m_prcChain.end()) {
-      auto ruleAndProcs = it->second;
-      for (auto proc : ruleAndProcs) {
-        proc.second->Process(values->at(i), proc.first);
+    auto it = m_rePrcChain.find(values->at(i).resource_id);
+    if (it != m_rePrcChain.end()) {
+      auto vecProcChain = it->second;
+      for (const auto& procChain : vecProcChain) {
+        //顺序fiter->compress->event
+        for (const auto& proc : procChain) {
+          if (proc == nullptr) continue;
+          if (proc->Process(values->at(i)) == RETURN_PASS) {
+            break;
+          }
+        }
       }
     }
   }
@@ -356,11 +451,16 @@ int EventApp::ProcessSpotValue(vector<SpotValue> values) {
   for (int i = 0; i < int(values.size()); i++) {
     std::cout << "RecvSpotValue ID:" << values[i].resource_id << std::endl;
     std::cout << "RecvSpotValue Value:" << values[i].value << std::endl;
-    auto it = m_prcChain.find(values[i].resource_id);
-    if (it != m_prcChain.end()) {
-      auto ruleAndProcs = it->second;
-      for (auto proc : ruleAndProcs) {
-        proc.second->Process(values[i], proc.first);
+    auto it = m_rePrcChain.find(values[i].resource_id);
+    if (it != m_rePrcChain.end()) {
+      auto vecProcChain = it->second;
+      for (const auto& procChain : vecProcChain) {
+        //顺序fiter->compress->event
+        for (const auto& proc : procChain) {
+          if (proc->Process(values[i]) == RETURN_PASS) {
+            break;
+          }
+        }
       }
     }
   }

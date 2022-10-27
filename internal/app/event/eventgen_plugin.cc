@@ -1,93 +1,88 @@
 #include "internal/app/event/eventgen_plugin.h"
 
+#include <algorithm>
+
 #include "internal/app/event/event_option_db_helper.h"
-#include "internal/app/event/guid.h"
+#include "internal/app/event/sole.hpp"
 
 namespace xbrother {
 namespace xboard {
 
 //静态阈值算法判断
-int ThresholdEventPlugin::Process(const SpotValue& spot, const Rules& rules) {
+int ThresholdEventPlugin::Process(const SpotValue& spot) {
   //非val类型（string）的直接过；
   auto valueType =
       EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
   if (valueType == "string") return -1;
 
-  if (!rules.value.enable) return -1;
+  if (!m_valueRule.enable) return -1;
 
   bool hasAlarm{false};
   bool hasRecover{false};
   float value = atof(spot.value.c_str());
-  float alarmValue = rules.value.alrmvalue;
-  float recoverValue = rules.value.recovervalue;
-  if (rules.filter.enable) {
-    if (value < rules.filter.min || value > rules.filter.max) return -1;
-  }
+  float alarmValue = m_valueRule.alrmvalue;
+  float recoverValue = m_valueRule.recovervalue;
 
-  bool hastwinkle = rules.value.twinkleTime > 0;
-  bool hasContinuous = rules.value.continuousTime > 0;
+  bool hastwinkle = m_valueRule.twinkleTime > 0;
+  bool hasContinuous = m_valueRule.continuousTime > 0;
 
-  ThresholdState spotState = ThresholdState::Ready;
-  auto it = m_mapState.find(spot.resource_id);
-  if (it != m_mapState.end()) {
-    spotState = it->second;
-  }
+  ThresholdState spotState = m_curState;
 
   if (spotState == ThresholdState::Ready) {
-    if (rules.value.op == ">=" && value >= alarmValue) {
-      if (hastwinkle) {
+    if (m_valueRule.op == ">=" && value >= alarmValue) {
+      if (hastwinkle && m_alrmTimer == nullptr) {
         //启动定时器
         auto node = EventApp::GetInstance()->GetTimerMgr()->AddTimer(
-            rules.value.twinkleTime * 1000, AlarmTimeOut, nullptr);
-        m_mapState[spot.resource_id] = ThresholdState::PreAlarm;
-        m_mapAlrmTimer[spot.resource_id] = node;
+            m_valueRule.twinkleTime * 1000, AlarmTimeOut, this);
+        m_curState = ThresholdState::PreAlarm;
+        m_alrmTimer = node;
       } else {
         hasAlarm = true;
-        m_mapState[spot.resource_id] = ThresholdState::Ready;
+        m_curState = ThresholdState::Ready;
       }
     }
   } else if (spotState == ThresholdState::PreAlarm) {
     //正常值则重置状态和定时器
-    if (rules.value.op == ">=" && value < alarmValue) {
-      auto it = m_mapAlrmTimer.find(spot.resource_id);
-      if (it != m_mapAlrmTimer.end()) {
-        EventApp::GetInstance()->GetTimerMgr()->RemoveTimer(it->second);
-        m_mapAlrmTimer.erase(it);
-        m_mapState[spot.resource_id] = ThresholdState::Ready;
-      }
+    if (m_valueRule.op == ">=" && value < alarmValue) {
+      if (m_alrmTimer != NULL)
+        EventApp::GetInstance()->GetTimerMgr()->RemoveTimer(m_alrmTimer);
+      m_curState = ThresholdState::Ready;
     }
   } else if (spotState == ThresholdState::Alarm) {
-    if (rules.value.recoverop == ">=" && value >= recoverValue) {
-      if (hasContinuous) {
+    if (m_valueRule.recoverop == ">=" && value >= recoverValue) {
+      if (hasContinuous && m_recoverTimer == nullptr) {
         //启动定时器
         auto node = EventApp::GetInstance()->GetTimerMgr()->AddTimer(
-            rules.value.twinkleTime * 1000, RecoverTimeOut, nullptr);
-        m_mapState[spot.resource_id] = ThresholdState::PreRecover;
-        m_mapRecoverTimer[spot.resource_id] = node;
+            m_valueRule.twinkleTime * 1000, RecoverTimeOut, this);
+        m_curState = ThresholdState::PreRecover;
+        m_recoverTimer = node;
       } else {
         hasRecover = true;
-        m_mapState[spot.resource_id] = ThresholdState::Ready;
+        m_curState = ThresholdState::Ready;
       }
     }
   } else if (spotState == ThresholdState::PreRecover) {
-    if (rules.value.recoverop == ">=" && value < recoverValue) {
-      auto it = m_mapRecoverTimer.find(spot.resource_id);
-      if (it != m_mapRecoverTimer.end()) {
-        EventApp::GetInstance()->GetTimerMgr()->RemoveTimer(it->second);
-        m_mapRecoverTimer.erase(it);
-        m_mapState[spot.resource_id] = ThresholdState::Ready;
-      }
+    if (m_valueRule.recoverop == ">=" && value < recoverValue) {
+      if (m_recoverTimer != NULL)
+        EventApp::GetInstance()->GetTimerMgr()->RemoveTimer(m_recoverTimer);
+      m_curState = ThresholdState::Ready;
     }
   }
 
+  m_lastValue = spot;
   if (!hasAlarm && !hasRecover) {
-    return 0;
+    return RETURN_PASS;
   }
 
+  MakeEvent(hasAlarm);
+  return RETURN_NEXT;
+}
+
+int ThresholdEventPlugin::MakeEvent(bool alarm) {
   State state;
   ResourceInfo resInfo;
   EventInfo eventInfo;
-  if (hasAlarm) {
+  if (alarm) {
     state.source_display_name = "ResourceStatus_Error";
     state.description = "ResourceStatus_Error";
     state.status = Status::Born;
@@ -98,8 +93,8 @@ int ThresholdEventPlugin::Process(const SpotValue& spot, const Rules& rules) {
   }
 
   state.timestamp = std::time(nullptr);
-  state.source = rules.filter.id;
-  state.snapshot = spot.value;
+  state.source = m_valueRule.id;
+  state.snapshot = m_lastValue.value;
 
   // state.extends;
   resInfo.location = "";
@@ -107,8 +102,12 @@ int ThresholdEventPlugin::Process(const SpotValue& spot, const Rules& rules) {
   resInfo.device_type = "";
   resInfo.name = "状态事件";
 
-  eventInfo.guid = Guid::MakeGuid();
-  eventInfo.resource_id = spot.resource_id;
+  sole::uuid uid = sole::uuid4();
+  std::string strUuid = uid.str();
+  strUuid.erase(std::remove(strUuid.begin(), strUuid.end(), '-'),
+                strUuid.end());
+  eventInfo.guid = strUuid;
+  eventInfo.resource_id = m_lastValue.resource_id;
   eventInfo.round_cycle.push_back(state);
   eventInfo.life_cycle.push_back(state);
   eventInfo.system_type = "au02";
@@ -121,24 +120,37 @@ int ThresholdEventPlugin::Process(const SpotValue& spot, const Rules& rules) {
   eventInfo.labels = "";
   eventInfo.processor = "";
   // eventInfo.extends;
-  std::cout << "make a threshold event:" << spot.resource_id << std::endl;
+  std::cout << "make a threshold event:" << m_lastValue.resource_id
+            << std::endl;
 
-  if (hasAlarm) {
+  if (alarm) {
     // todo
     // SaveToDB();
-  } else if (hasRecover) {
+    m_AlarmeventID = strUuid;
+    EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
+  } else {
     // todo
     // remove old and save new
+    EventOptionDBHelper::GetInstance()->GetOptionDB()->DeleteEvent(
+        m_AlarmeventID);
+    EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
   }
-  return 0;
 }
 
-void ThresholdEventPlugin::AlarmTimeOut(void* param) {}
+void ThresholdEventPlugin::AlarmTimeOut(void* param) {
+  ThresholdEventPlugin* thre = (ThresholdEventPlugin*)param;
+  thre->m_alrmTimer = nullptr;
+  thre->MakeEvent(true);
+}
 
-void ThresholdEventPlugin::RecoverTimeOut(void* param) {}
+void ThresholdEventPlugin::RecoverTimeOut(void* param) {
+  ThresholdEventPlugin* thre = (ThresholdEventPlugin*)param;
+  thre->m_recoverTimer = nullptr;
+  thre->MakeEvent(false);
+}
 
 //状态事件判断
-int StatusEventPlaugin::Process(const SpotValue& spot, const Rules& rules) {
+int StatusEventPlaugin::Process(const SpotValue& spot) {
   //  1.	非val类型（string）的直接过；在事件过滤器里面过滤会比较方便
   // auto valueType =
   //     EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
@@ -166,7 +178,7 @@ int StatusEventPlaugin::Process(const SpotValue& spot, const Rules& rules) {
   }
 
   state.timestamp = std::time(nullptr);
-  state.source = rules.filter.id;
+  state.source = m_filterRule.id;
   state.snapshot = spot.value;
 
   // state.extends;
@@ -175,7 +187,11 @@ int StatusEventPlaugin::Process(const SpotValue& spot, const Rules& rules) {
   resInfo.device_type = "";
   resInfo.name = "状态事件";
 
-  eventInfo.guid = Guid::MakeGuid();
+  sole::uuid uid = sole::uuid4();
+  std::string strUuid = uid.str();
+  strUuid.erase(std::remove(strUuid.begin(), strUuid.end(), '-'),
+                strUuid.end());
+  eventInfo.guid = strUuid;
   eventInfo.resource_id = spot.resource_id;
   eventInfo.round_cycle.push_back(state);
   eventInfo.life_cycle.push_back(state);
@@ -189,28 +205,28 @@ int StatusEventPlaugin::Process(const SpotValue& spot, const Rules& rules) {
   eventInfo.labels = "";
   eventInfo.processor = "";
   // eventInfo.extends;
-  std::cout << "make a status event:" << spot.resource_id << std::endl;
-  m_mapLastValue[spot.resource_id] = spot;
+  std::cout << "make a status event:" << strUuid << std::endl;
+  m_mapLastValue = spot;
 
   if (errorEvent) {
     // todo
     // SaveToDB();
+    m_eventID = strUuid;
     EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
 
   } else if (reCover) {
     // todo
     // remove old and save new
+    EventOptionDBHelper::GetInstance()->GetOptionDB()->DeleteEvent(m_eventID);
+    EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
   }
 
   return 0;
 }
 
-int LostEventPlugin::Process(const SpotValue& spot, const Rules& rules) {
-  auto it = m_mapLastValue.find(spot.resource_id);
-  SpotValue lastVaule;
-  if (it != m_mapLastValue.end()) {
-    lastVaule = it->second;
-  }
+int LostEventPlugin::Process(const SpotValue& spot) {
+  SpotValue lastVaule = m_lastValue;
+
   if (lastVaule.status == spot.status) return 0;
 
   bool errorEvent{false};
@@ -241,7 +257,7 @@ int LostEventPlugin::Process(const SpotValue& spot, const Rules& rules) {
   if (errorEvent && reCover) return 0;
 
   state.timestamp = std::time(nullptr);
-  state.source = rules.change.id;  //哪个ID
+  state.source = 1;  //哪个ID
   state.snapshot = spot.value;
   // state.extends;
 
@@ -250,7 +266,11 @@ int LostEventPlugin::Process(const SpotValue& spot, const Rules& rules) {
   resInfo.device_type = "";
   resInfo.name = "状态事件";
 
-  eventInfo.guid = Guid::MakeGuid();
+  sole::uuid uid = sole::uuid4();
+  std::string strUuid = uid.str();
+  strUuid.erase(std::remove(strUuid.begin(), strUuid.end(), '-'),
+                strUuid.end());
+  eventInfo.guid = strUuid;
   eventInfo.resource_id = spot.resource_id;
   eventInfo.round_cycle.push_back(state);
   eventInfo.life_cycle.push_back(state);
@@ -265,29 +285,29 @@ int LostEventPlugin::Process(const SpotValue& spot, const Rules& rules) {
   eventInfo.processor = "";
   // eventInfo.extends;
   std::cout << "make a lost event:" << spot.resource_id << std::endl;
-  m_mapLastValue[spot.resource_id] = spot;
+  m_lastValue = spot;
 
   if (errorEvent) {
     // todo
     // SaveToDB();
+    m_eventID = strUuid;
+    EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
+
   } else if (reCover) {
     // todo
     // remove old and save new
+    EventOptionDBHelper::GetInstance()->GetOptionDB()->DeleteEvent(m_eventID);
+    EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
   }
   return 0;
 }
 
-int ChangeEventPlugin::Process(const SpotValue& spot, const Rules& rules) {
+int ChangeEventPlugin::Process(const SpotValue& spot) {
   auto valueType =
       EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
   // 1.	非val类型（string）的直接过；在事件过滤器里面过滤会比较方便
   if (valueType == "string") return 0;
-  SpotValue lastVaule;
-  auto it = m_mapLastValue.find(spot.resource_id);
-
-  if (it != m_mapLastValue.end()) {
-    lastVaule = it->second;
-  }
+  SpotValue lastVaule = m_lastValue;
   if (lastVaule.value == spot.value) {
     return -1;
   }
@@ -300,7 +320,7 @@ int ChangeEventPlugin::Process(const SpotValue& spot, const Rules& rules) {
   state.source_display_name = "change";
   state.description = "change";
   state.timestamp = std::time(nullptr);
-  state.source = rules.change.id;  //哪个ID
+  state.source = m_changeRule.id;  //哪个ID
   state.snapshot = spot.value;
   // state.extends;
 
@@ -309,7 +329,11 @@ int ChangeEventPlugin::Process(const SpotValue& spot, const Rules& rules) {
   resInfo.device_type = "";
   resInfo.name = "变化算法";
 
-  eventInfo.guid = Guid::MakeGuid();
+  sole::uuid uid = sole::uuid4();
+  std::string strUuid = uid.str();
+  strUuid.erase(std::remove(strUuid.begin(), strUuid.end(), '-'),
+                strUuid.end());
+  eventInfo.guid = strUuid;
   eventInfo.resource_id = spot.resource_id;
   eventInfo.round_cycle.push_back(state);
   eventInfo.life_cycle.push_back(state);
@@ -324,12 +348,11 @@ int ChangeEventPlugin::Process(const SpotValue& spot, const Rules& rules) {
   eventInfo.processor = "";
   // eventInfo.extends;
   std::cout << "make a change event:" << spot.resource_id << std::endl;
-  m_mapLastValue[spot.resource_id] = spot;
+  m_lastValue = spot;
+  EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
   return 0;
 }
-int SOEEventPlugin::Process(const SpotValue& spot, const Rules& rules) {
-  return 0;
-}
+int SOEEventPlugin::Process(const SpotValue& spot) { return 0; }
 
 }  // namespace xboard
 }  // namespace xbrother

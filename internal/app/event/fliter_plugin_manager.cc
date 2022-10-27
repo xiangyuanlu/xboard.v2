@@ -14,16 +14,16 @@ FilterPluginManager::~FilterPluginManager() {}
 int FilterPluginManager::Init() { return SUCCESS_X; }
 
 int FilterPluginManager::CreateInstance(std::string name) {
-  ProcessorRegister<IProcessor, FilterPlugin> filter(name);
-  // IProcessor *proc =
-  ProcessorFactory<IProcessor>::Instance().GetProcessor(name);
+  // ProcessorRegister<IProcessor, FilterPlugin> filter(name);
+  //  IProcessor *proc =
+  // ProcessorFactory<IProcessor>::Instance().GetProcessor(name);
   return SUCCESS_X;
 }
 
 int FilterPluginManager::GetFilerByName(const std::string &filterName,
                                         std::shared_ptr<IProcessor> &filter) {
   // IProcessor *proc =
-  ProcessorFactory<IProcessor>::Instance().GetProcessor(filterName);
+  // ProcessorFactory<IProcessor>::Instance().GetProcessor(filterName);
   return SUCCESS_X;
 }
 

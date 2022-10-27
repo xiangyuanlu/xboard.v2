@@ -10,14 +10,14 @@ namespace xboard {
 int EventGenPluginManager::Init() { return SUCCESS_X; }
 
 int EventGenPluginManager::CreateInstance(std::string name) {
-  ProcessorRegister<IProcessor, ThresholdEventPlugin> evengen(name);
+  // ProcessorRegister<IProcessor, ThresholdEventPlugin> evengen(name);
   return SUCCESS_X;
 }
 
 int EventGenPluginManager::GetEventGenByName(
     const std::string &eventGenName, std::shared_ptr<IProcessor> &eventGen) {
   // IProcessor *proc =
-  ProcessorFactory<IProcessor>::Instance().GetProcessor(eventGenName);
+  // ProcessorFactory<IProcessor>::Instance().GetProcessor(eventGenName);
   return SUCCESS_X;
 }
 

@@ -18,15 +18,17 @@ class CompressPlugin : public IProcessor {
   //反初始化
   int Unmarshal(std::string& name) override;
   //处理
-  int Process(const SpotValue& spot, const Rules& rules) override;
+  int Process(const SpotValue& spot) override;
+
+  void SetRule(const CompressRule& rule);
 
  private:
-  int Compress(const SpotValue& spot, const CompressRule& rule);
+  int Compress(const SpotValue& spot);
 
  private:
-  std::unordered_map<std::string, SpotValue> m_mapLastVaule;
-  std::unordered_map<std::string, std::chrono::system_clock::time_point>
-      m_mapLastTime;
+  CompressRule m_compressRule;
+  SpotValue m_lastVaule;
+  std::chrono::system_clock::time_point m_lastTime;
 };
 
 }  // namespace xboard

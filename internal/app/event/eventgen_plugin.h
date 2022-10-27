@@ -21,16 +21,22 @@ class ThresholdEventPlugin : public IProcessor {
   //反初始化
   int Unmarshal(std::string& name) override { return 0; }
   //处理
-  int Process(const SpotValue& spot, const Rules& rules) override;
+  int Process(const SpotValue& spot) override;
 
  public:
   static void AlarmTimeOut(void* param);
   static void RecoverTimeOut(void* param);
 
- private:
-  unordered_map<std::string, ThresholdState> m_mapState;
-  unordered_map<std::string, STimerNode*> m_mapAlrmTimer;
-  unordered_map<std::string, STimerNode*> m_mapRecoverTimer;
+  void SetRule(const VauleRlue& rule) { m_valueRule = rule; }
+  int MakeEvent(bool alarm);
+
+ public:
+  VauleRlue m_valueRule{};
+  ThresholdState m_curState{};
+  SpotValue m_lastValue{};
+  STimerNode* m_alrmTimer{nullptr};
+  STimerNode* m_recoverTimer{nullptr};
+  std::string m_AlarmeventID{""};
 };
 
 //变化算法事件生成器
@@ -44,10 +50,12 @@ class ChangeEventPlugin : public IProcessor {
   //反初始化
   int Unmarshal(std::string& name) override { return 0; }
   //处理
-  int Process(const SpotValue& spot, const Rules& rules) override;
+  int Process(const SpotValue& spot) override;
+  void SetRule(const ChangeRule& rule) { m_changeRule = rule; }
 
  private:
-  std::unordered_map<std::string, SpotValue> m_mapLastValue;
+  ChangeRule m_changeRule{};
+  SpotValue m_lastValue{};
 };
 
 //状态事件生成器
@@ -61,10 +69,15 @@ class StatusEventPlaugin : public IProcessor {
   //反初始化
   int Unmarshal(std::string& name) override { return 0; }
   //处理
-  int Process(const SpotValue& spot, const Rules& rules) override;
+  int Process(const SpotValue& spot) override;
+
+ public:
+  void SetRule(const FilterRule& rule) { m_filterRule = rule; }
 
  private:
-  std::unordered_map<std::string, SpotValue> m_mapLastValue;
+  FilterRule m_filterRule{};
+  SpotValue m_mapLastValue{};
+  std::string m_eventID{""};
 };
 
 // SOE事件生成器
@@ -78,7 +91,7 @@ class SOEEventPlugin : public IProcessor {
   //反初始化
   int Unmarshal(std::string& name) override { return 0; }
   //处理
-  int Process(const SpotValue& spot, const Rules& rules) override;
+  int Process(const SpotValue& spot) override;
 };
 
 //丢失事件生成器
@@ -92,10 +105,11 @@ class LostEventPlugin : public IProcessor {
   //反初始化
   int Unmarshal(std::string& name) override { return 0; }
   //处理
-  int Process(const SpotValue& spot, const Rules& rules) override;
+  int Process(const SpotValue& spot) override;
 
  private:
-  std::unordered_map<std::string, SpotValue> m_mapLastValue;
+  SpotValue m_lastValue{};
+  std::string m_eventID{""};
 };
 
 }  // namespace xboard

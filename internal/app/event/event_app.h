@@ -55,15 +55,15 @@ class EventApp : public IApp {
   const EventApp& operator=(const EventApp&) = delete;
 
   //规则解析相关
-  int OpenZipFile(const std::string& path);         //打开压缩文件
-  int ParseRuleFile(const std::string& fileName);   //解析规则文件
-  int ParseGroupFile(const std::string& fileName);  //解析规则文件
-  int ParsePlanFile(const std::string& fileName);   //解析规则文件
-  int CreateProcessChain();                         //创建处理链
+  int OpenZipFile(const std::string& path);           //打开压缩文件
+  int ParseRuleMapFile(const std::string& fileName);  //解析规则文件
+  int ParseGroupFile(const std::string& fileName);    //解析规则文件
+  int ParsePlanFile(const std::string& fileName);     //解析规则文件
+  int CreateProcessChain();                           //创建处理链
   int ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values);
   int ProcessSpotValue(std::vector<SpotValue> values);
 
-  //线程
+  //线程相关
   int TimerLoop();                      //定时器循环检测
   int RecvSpotValue();                  //接收测点数据
   static void CheckEvent(void* param);  //检测过期事件
@@ -76,16 +76,21 @@ class EventApp : public IApp {
   std::thread recv_value_thread;       // 接收测定线程
   static EventApp* g_pEventApp;        // App单实例
 
-  std::shared_ptr<CTimerManager> m_timerMgr{nullptr};  //定时器管理器
-  std::shared_ptr<IPluginManager> m_filterMgr{nullptr};
-  std::shared_ptr<IPluginManager> m_compressMgr{nullptr};  //事件生成器管理器
+  std::shared_ptr<CTimerManager> m_timerMgr{nullptr};      //定时器管理器
+  std::shared_ptr<IPluginManager> m_filterMgr{nullptr};    //过滤器管理器
+  std::shared_ptr<IPluginManager> m_compressMgr{nullptr};  //压缩器管理器
   std::shared_ptr<IPluginManager> m_eventGenMgr{nullptr};  //事件生成器管理器
   std::shared_ptr<SoptManager> m_spotMgr{nullptr};
   // std::shared_ptr<xbrother::excel::ZipReader> m_zipReader{nullptr};  //解压器
   std::shared_ptr<EventConf> cfg_{nullptr};  // 服务配置
   IBroker* processApp_{nullptr};             // 上游的数据处理服务
-  std::map<std::string, std::vector<std::pair<Rules, IProcessor*>>>
-      m_prcChain;  //测点处理链
+
+  //规则相关
+  std::map<std::string, std::vector<std::string>> m_mapRuleMap;
+  std::vector<JSGroup> m_vecGoups;
+  std::vector<JSPlan> m_vecPlan;
+  //测点处理链
+  std::map<std::string, std::vector<std::vector<IProcessor*>>> m_rePrcChain;
 };
 
 #ifdef __cplusplus

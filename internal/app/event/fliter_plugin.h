@@ -4,6 +4,7 @@
 #include <unordered_map>
 
 #include "internal/app/event/event_struct.h"
+#include "internal/app/event/eventgen_plugin.h"
 #include "internal/app/event/processor.h"
 #include "internal/app/event/timer.h"
 #include "pkg/boarddef/spot_value.h"
@@ -17,23 +18,28 @@ class FilterPlugin : public IProcessor {
   ~FilterPlugin();
 
   //初始化
-  int Init() override { return 0; }
+  int Init() override;
   //反初始化
   int Unmarshal(std::string &name) override { return 0; }
   //处理
-  int Process(const SpotValue &spot, const Rules &rules) override;
+  int Process(const SpotValue &spot) override;
 
  public:
   //定时器回调
   static void TimeOutFun(void *param);
+  void SetRule(const FilterRule &rule);
 
  private:
-  int Filter(const SpotValue &spot, const Rules &rules);
+  int Filter(const SpotValue &spot);
+
+ public:
+  std::shared_ptr<StatusEventPlaugin> m_statueEvent;
+  SpotValue m_lastValue{};
+  FilterRule m_fliterRule{};
 
  private:
-  std::unordered_map<std::string, int> m_mapTimes;
-  std::unordered_map<std::string, STimerNode *> m_mapInterval;
-  std::unordered_map<std::string, SpotValue> m_mapLastVaule;
+  int m_times{0};
+  STimerNode *m_timerNode{NULL};
 };
 
 }  // namespace xboard

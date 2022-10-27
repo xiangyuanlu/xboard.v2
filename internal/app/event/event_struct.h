@@ -5,17 +5,9 @@
 #include <vector>
 using namespace std;
 
-#define FILTER "filter"
-#define COMPRESS "compress"
-#define EVENTGEN "eventgen"
-#define ONLYFILTER "onlyfliter"
-#define ONLYCOMPRESS "onlycompress"
-#define FILTERANDCOMPRESS "fliterandcompress"
-#define STATEEVENT "stateevent"
-#define SOEEVNET "SOEevnet"
-#define LOSTEVENT "lostevent"
-#define THRESHOLDEVENT "thresholdevent"
-#define CHANGEEVENT "changeevent"
+// process返回值定义
+#define RETURN_PASS -1
+#define RETURN_NEXT 0
 
 enum StatusEvenState { ResourceStatus_error = 0, ResourceStatus_recover };
 
@@ -27,6 +19,16 @@ struct FilterRule {
   int min;            //最小值
   string fliterType;  //过滤类型（次数或时间）
   int threshold;      //次数或时间
+
+  FilterRule() {
+    enable = false;
+    id = 0;
+    type = "";
+    max = -1;
+    min = -1;
+    fliterType = "";
+    threshold = 0;
+  }
 };
 
 struct CompressRule {
@@ -64,7 +66,7 @@ struct ChangeRule {
   string content;  //温度过高报警
 };
 
-struct Rules {
+struct AllRule {
   FilterRule filter;      //过滤规则
   CompressRule compress;  //压缩规则
   VauleRlue value;        //事件生成器规则阈值算法
@@ -168,4 +170,39 @@ struct EventInfo {
   string
       processor;  //增加类似处理者字段，以供南北向路由，表示哪个节点处理后续生命周期
   map<string, string> extends;  //事件额外属性
+};
+
+//规则文件
+struct JSPlan {
+  string name;
+  string display_name;
+  string description;
+  int64_t create_time;
+  int64_t update_time;
+  int64_t delete_time;
+  bool disable;
+  bool readonly;
+  int priority;
+  std::map<string, string> filter;
+};
+
+struct JSRule {
+  string name;
+  string template_name;
+  string payload;
+  string display_name;
+  string description;
+  int64_t create_time;
+  int64_t update_time;
+  int64_t delete_time;
+  bool deleted;
+  std::map<string, string> labels;
+};
+
+struct JSGroup {
+  string parent;
+  string name;
+  string display_name;
+  string description;
+  vector<JSRule> rules;
 };

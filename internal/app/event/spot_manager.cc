@@ -30,69 +30,6 @@ void SoptManager::OnUpdate(const std::string& str) {
 
 //从cmdb获取resource,格式/r/n{}/r/n{}，不生成OID，需要经过解析
 std::vector<SpotResource> SoptManager::BuildResource(const std::string& str) {
-  /*if (str.size() < 10) {
-    Error("parse resource from cmdb error: is empty!");
-    return {};
-  }
-  m_mapSpotVauleType.clear();
-  // PS：返回的resource以RID排序，一个设备后面跟着他的测点
-  std::size_t beg = 2;
-  std::size_t end = 2;
-  std::vector<SpotResource> resVector;
-  while (true) {
-    end = str.find_first_of("\r\n", beg);
-    std::string token;
-    if (end != std::string::npos) {
-      token = str.substr(beg, end - beg);
-      beg = end + 2;
-    } else {
-      //解析到最后一个resource，找不到下一个/r/n
-      token = str.substr(beg);
-    }
-
-    //解析token，即一个resource的json
-    try {
-      SpotResource resource;
-      rapidjson::Document tokenJson;
-      tokenJson.Parse(token.c_str());
-      // parentID = tokenJson["parent_id"].GetString();
-      // attributes字段是一个json的字符串
-      rapidjson::Document attrJson;
-      attrJson.Parse(tokenJson["attributes"].GetString());
-      if (attrJson.HasMember("device_type")) {
-        //是一个设备,默认是测点
-        resource.isDevice = true;
-        resource.resourceID = tokenJson["resource_id"].GetString();
-        resource.deviceName = resource.spotName = attrJson["name"].GetString();
-        // resource.deviceID = tokenJson["device_id"].GetString();
-        resource.deviceType = attrJson["device_type"].GetString();
-        // TODO过滤不需要的通信参数
-        resource.transferParams = attrJson["transfer"].GetString();
-
-      } else {
-        //否则是一个测点，从父节点查找设备信息,并且父节点设备一定在尾部
-        resource = resVector[resVector.size() - 1];
-        resource.isDevice = false;
-        resource.resourceID = tokenJson["resource_id"].GetString();
-        resource.spotName = attrJson["name"].GetString();
-        //只有int系列类型被视为INTEGER，其余为DisplayString
-        resource.valueType = attrJson["value_type"].GetString();
-        resource.spotID = attrJson["map_ids"].GetString();
-        resource.access = attrJson["access"].GetString();
-        resource._unit = attrJson["unit"].GetString();
-        resource.valueEnum = attrJson["mapper"].GetString();
-        m_mapSpotVauleType[resource.resourceID] = resource.valueType;
-      }
-      resVector.emplace_back(resource);
-    } catch (const std::exception& e) {
-      Error("parse resource: {} from cmdb error:{}", token, e.what());
-      continue;
-    };
-
-    if (beg < end) break;
-  }
-  return resVector;*/
-
   if (str.size() < 10) {
     Info("get empty resource from cmdb : is it really what you want?");
     return {};
