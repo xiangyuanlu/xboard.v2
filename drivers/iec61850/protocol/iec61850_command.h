@@ -16,6 +16,8 @@ class iec61850ReadSpot : public Spot {
   std::string valueType;  //值类型
   std::string ref;
   std::vector<std::string> valueIndex;  //值在数据对象中的索引,解析层次
+  std::vector<std::string> timestampIndex;  //值的时间属性在报告中的解析层次
+  std::vector<std::string> qualityIndex;  //值的品质属性在报告中的解析层次
   std::string fc_str = "";
 };
 
