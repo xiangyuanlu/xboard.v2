@@ -31,7 +31,7 @@ void iec61850Singleconnection::ConnectionRecoverer() {
     {
       std::unique_lock<std::mutex> lock(this->mu_cv);
       this->cv.wait_for(lock, std::chrono::seconds(1));
-      if (this->getTerminalFlag() == 0) {
+      if (this->getTerminalFlag() == false) {
         std::cout << "ConnectionRecoverer exit" << std::endl;
         return;
       }
@@ -52,6 +52,10 @@ void iec61850Singleconnection::ConnectionRecoverer() {
                 << IedConnection_getState(this->ConnA) << std::endl;
       //处于恢复过程也要判断是否被主动关闭
       if (this->is_close == 1) return;
+      if (this->getTerminalFlag() == false) {
+        std::cout << "ConnectionRecoverer exit" << std::endl;
+        return;
+      }
       //连接断开，尝试重连
       IedConnection_connect(this->ConnA, &err, IPA.c_str(), port);
       reconnected = true;

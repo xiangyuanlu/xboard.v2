@@ -27,6 +27,7 @@ class iec61850reportpool : public iec61850baseBusiness {
   uint32_t interval_ms = 1000;
   std::unordered_map<std::string, std::shared_ptr<ReportController>> Pool;
   std::string instance;
+  std::string timezone;
   // std::thread ReportProtector;
   // std::thread ReportCollector;
 

@@ -19,6 +19,11 @@ iec61850reader::~iec61850reader() {}
 bool iec61850reader::readoperate() {
   auto board = model->board;
   auto iec61850_board = static_cast<IEC61850Board *>(board);
+  if (iec61850_board->resouceid_spot_map.empty()) {
+    Info("device have no read spot except report");
+    std::cout << "device have no read spot except report" << std::endl;
+    return false;
+  }
   std::vector<SpotValue> valList;
   std::string val_str = "";
   IedClientError err;
@@ -132,6 +137,7 @@ bool iec61850reader::collect() {
     std::unique_lock<std::mutex> lock(this->model->conn->mu_cv);
     this->model->conn->cv.wait_for(
         lock, std::chrono::milliseconds(this->interval_ms));
+
     if (this->model->conn == nullptr ||
         this->model->conn->getTerminalFlag() == false) {
       std::cout << "read collect exit" << std::endl;
@@ -161,6 +167,11 @@ bool iec61850reader::exit() {
   // if (readCollector.joinable()) readCollector.join();
   run = false;
   std::cout << "read exit" << std::endl;
+  return true;
+}
+
+bool iec61850reader::restart() {
+  run = true;
   return true;
 }
 

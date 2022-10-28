@@ -36,6 +36,7 @@ class iec61850reader : public iec61850baseBusiness {
   bool start() override;
   bool exit() override;
   bool collect() override;
+  bool restart() override;
 
   static std::pair<std::string, iec61850::IBusiness*> build(
       IEC61850Board* board);
