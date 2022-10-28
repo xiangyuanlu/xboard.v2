@@ -161,6 +161,48 @@ IEC61850_EXPORT int StopBoardCollect(
   return 0;
 }
 
+/***********************************新增定值功能接口*************************************/
+
+//选择SG，选择后变成激活SG
+IEC61850_EXPORT int SelectActiveSG(
+    const std::string &board_id, const std::string &spot_id,
+    const std::variant<int64_t, double, std::string> &value) {
+  return 0;
+}
+
+//选择此SG，此SG变成编辑的SG
+IEC61850_EXPORT
+int SelectEditSG(const std::string &board_id, const std::string &spot_id,
+                 const std::variant<int64_t, double, std::string> &value) {
+  return 0;
+}
+
+//设置定值接口，只能设置已被选择，正在编辑的定值
+IEC61850_EXPORT
+int SetEditSG(const std::string &board_id, const std::string &spot_id,
+              const std::variant<int64_t, double, std::string> &value) {
+  return 0;
+}
+
+//确认SG新值，该值（FC==SE）已被选择并编辑，或者为激活的SG（FC==SG）
+IEC61850_EXPORT int ConfirmEditSGValues(
+    const std::string &board_id, const std::string &spot_id,
+    const std::variant<int64_t, double, std::string> &value) {
+  return 0;
+}
+
+//从SG读值，该SG(FC==GE)已被选择并编辑，或者为激活的SG(FC==SG)
+IEC61850_EXPORT int GetSGValues(const std::string &board_id,
+                                const std::string &spot_id) {
+  return 0;
+}
+
+//读取SGCB全部属性值
+IEC61850_EXPORT int GetSGCBValues(const std::string &board_id,
+                                  const std::string &spot_id) {
+  return 0;
+}
+
 /**************************************调试辅助接口********************************/
 IEC61850_EXPORT int TestConnection(const std::string &board_id,
                                    std::vector<int> &error_codes) {
@@ -205,7 +247,6 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
   } else if (url == "debug/info") {
     //前端页面只会调用这个获取调试信息的接口，每次调用这个接口，要去检查设备是否处于调试状态，否则要开启调试。每次调用这个接口默认
     board->GetDebugLog(params, result);
-    //组成json数据包
 
   } else if (url == "capture/start") {
     result = board->StartTrace(params);
