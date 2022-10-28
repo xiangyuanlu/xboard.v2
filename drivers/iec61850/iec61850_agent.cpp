@@ -78,8 +78,9 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   }
 
   std::string b_instance = std::string(p_params["instance"]);
+  std::string b_timezone = std::string(p_params["timezone"]);
 
-  auto model = new iec61850model(b_instance, board.get(), conn);
+  auto model = new iec61850model(b_timezone, b_instance, board.get(), conn);
 
   //加载设备
   auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
@@ -162,6 +163,7 @@ int IEC61850Agent ::ResetAgent() {
   for (auto brd : boards_) {
     brd->Deleted = false;
     auto iec61850board = std::static_pointer_cast<IEC61850Board>(brd);
+    // par.first == "reader" ||
     for (auto& par : iec61850board->model->businessPool) {
       if (par.first == "reader" || par.first == "reportPool" ||
           par.first == "filecontrollor") {

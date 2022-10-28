@@ -11,14 +11,18 @@
 #include "stdio.h"
 
 // 模型相关
-iec61850model::iec61850model(std::string& id, Board* board, std::shared_ptr<iec61850::IConnection> connection)
+iec61850model::iec61850model(const std::string& timezone, const std::string& id,
+                             Board* board,
+                             std::shared_ptr<iec61850::IConnection> connection)
     : board(board) {
   this->conn = connection;
   this->instance = id;
+  this->timezone_ = timezone;
 }
 
 // 连接相关
-IedClientError iec61850model::Connect(std::string& ip1, std::string& ip2, int port) {
+IedClientError iec61850model::Connect(std::string& ip1, std::string& ip2,
+                                      int port) {
   return conn->Connect(ip1, ip2, port);
 }
 
@@ -27,7 +31,8 @@ IedConnection iec61850model::GetConnection() { return conn->GetRunningConn(); }
 void iec61850model::Close() { conn->Close(); }
 
 void iec61850model::withBusinesses(
-    std::function<std::pair<std::string, iec61850::IBusiness*>(IEC61850Board*)> builderFunc) {
+    std::function<std::pair<std::string, iec61850::IBusiness*>(IEC61850Board*)>
+        builderFunc) {
   this->businessBuilder.push_back(builderFunc);
   return;
 }

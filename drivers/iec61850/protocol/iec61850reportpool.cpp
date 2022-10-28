@@ -18,6 +18,7 @@
 iec61850reportpool::iec61850reportpool(iec61850model* model) {
   this->model = model;
   this->instance = model->instance;
+  this->timezone = model->timezone_;
   run = true;
 }
 
@@ -113,9 +114,11 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   // }
 
   int64_t unixTime;  // ms
+  int64_t unixTime_report;
   if (ClientReport_hasTimestamp(report)) {
-    unixTime = ClientReport_getTimestamp(report);
-    unixTime += 8 * 60 * 60 * 1000;
+    unixTime_report = ClientReport_getTimestamp(report);
+    if (reportcontroller->model->timezone_ == "CSTtime")
+      unixTime_report -= 8 * 60 * 60 * 1000;
   }
 
   std::vector<SpotValue> valList;
@@ -139,78 +142,107 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
     if (rawValue) {
       std::string val_str = "";
       MmsValue* value = rawValue;
+      MmsValue* val_t = nullptr;
       // 解层次
       if (spotinfo->valueType != "unknown") {
-        auto& index = spotinfo->valueIndex;
-        auto iter = index.begin();
-        for (iter++; iter != index.end(); iter++) {
-          value = MmsValue_getElement(value, std::atoi(iter->c_str()));
+        // auto& index = spotinfo->valueIndex;
+        //  auto iter = index.begin();
+        //  for (iter++; iter != index.end(); iter++) {
+        //    value = MmsValue_getElement(value, std::atoi(iter->c_str()));
+        //    if (value == NULL) break;
+        //    if (iter++ == index.end()) {
+        //      val_t = MmsValue_getElement(value, std::atoi(iter->c_str()) +
+        //      2);
+        //    }
+        //  }
+        for (int i = 1; i < spotinfo->valueIndex.size(); i++) {
+          if (i == spotinfo->valueIndex.size() - 1) {
+            val_t = MmsValue_getElement(
+                value, std::atoi(spotinfo->valueIndex[i].c_str()) + 2);
+          }
+          value = MmsValue_getElement(
+              value, std::atoi(spotinfo->valueIndex[i].c_str()));
           if (value == NULL) break;
         }
-      }
 
-      if (value == NULL) {
-        Fatal("failed to deal with level");
-        continue;
-      }
+        if (value == NULL) {
+          Fatal("failed to deal with level");
+          continue;
+        }
 
-      char buffer[500];
-      uint32_t bufferSize = 500;
-      switch (MmsValue_getType(value)) {
-        case MMS_STRUCTURE:
-        case MMS_ARRAY: {
-          MmsValue_printToBuffer(value, valBuffer, 500);
-          val_str = std::string(
-              valBuffer);  //这里直接把所有信息扔上来，不仅仅取数据信息
-        } break;
-        case MMS_BIT_STRING: {
-          int size = MmsValue_getBitStringSize(value);
-          if (size > bufferSize) {
-            memset(buffer, 0, bufferSize);
+        //设置时间
+        if (val_t != NULL) {
+          if (MmsValue_getType(val_t) == MMS_UTC_TIME) {
+            unixTime = MmsValue_getUtcTimeInMs(val_t);
+            if (unixTime == 0)
+              unixTime = unixTime_report;
+            else if (unixTime != 0 &&
+                     reportcontroller->model->timezone_ == "CSTtime")
+              unixTime -= 8 * 60 * 60 * 1000;
+            std::cout << unixTime << std::endl;
+          }
+        } else {
+          unixTime = unixTime_report;
+        }
+
+        char buffer[500];
+        uint32_t bufferSize = 500;
+        switch (MmsValue_getType(value)) {
+          case MMS_STRUCTURE:
+          case MMS_ARRAY: {
+            MmsValue_printToBuffer(value, valBuffer, 500);
+            val_str = std::string(
+                valBuffer);  //这里直接把所有信息扔上来，不仅仅取数据信息
+          } break;
+          case MMS_BIT_STRING: {
+            int size = MmsValue_getBitStringSize(value);
+            if (size > bufferSize) {
+              memset(buffer, 0, bufferSize);
+              break;
+            }
+            uint64_t bufint = 0;
+            for (int ii = 0; ii < size; ii++) {
+              bufint = bufint * 2;
+              if (MmsValue_getBitStringBit(value, ii)) bufint += 1;
+            }
+            val_str = std::to_string(bufint);
+          } break;
+
+          case MMS_BOOLEAN:
+            val_str = std::string(std::to_string(MmsValue_getBoolean(value)));
             break;
-          }
-          uint64_t bufint = 0;
-          for (int ii = 0; ii < size; ii++) {
-            bufint = bufint * 2;
-            if (MmsValue_getBitStringBit(value, ii)) bufint += 1;
-          }
-          val_str = std::to_string(bufint);
-        } break;
 
-        case MMS_BOOLEAN:
-          val_str = std::string(std::to_string(MmsValue_getBoolean(value)));
-          break;
+          case MMS_FLOAT:
+            val_str = std::string(std::to_string(MmsValue_toFloat(value)));
+            break;
 
-        case MMS_FLOAT:
-          val_str = std::string(std::to_string(MmsValue_toFloat(value)));
-          break;
+          case MMS_INTEGER:
+            val_str = std::string(std::to_string(MmsValue_toInt64(value)));
+            break;
 
-        case MMS_INTEGER:
-          val_str = std::string(std::to_string(MmsValue_toInt64(value)));
-          break;
+          case MMS_UNSIGNED:
+            val_str = std::string(std::to_string(MmsValue_toUint32(value)));
+            break;
+        }
 
-        case MMS_UNSIGNED:
-          val_str = std::string(std::to_string(MmsValue_toUint32(value)));
-          break;
+        // std::cout << "recieve value: " << spotinfo->resource_id << "    "
+        //           << val_str << std::endl;
+        valList.emplace_back(spotinfo->id, spotinfo->resource_id, val_str,
+                             XbrotherStatus::Normal, unixTime / 1000,
+                             ClientReport_getReasonForInclusion(report, i),
+                             unixTime);
       }
-
-      // std::cout << "recieve value: " << spotinfo->resource_id << "    "
-      //           << val_str << std::endl;
-      valList.emplace_back(spotinfo->id, spotinfo->resource_id, val_str,
-                           XbrotherStatus::Normal, unixTime / 1000,
-                           ClientReport_getReasonForInclusion(report, i),
-                           unixTime);
     }
-  }
-  SpotValue brdVal;
-  brdVal.resource_id = board->board_info_->resource_id;
-  brdVal.status = iec61850_board->iec61850status_;
-  brdVal.value = std::to_string((int)brdVal.status);
-  brdVal.timestamp = unixTime / 1000;
-  SpotValueManager::Instance().AddValue(brdVal, valList);
+    SpotValue brdVal;
+    brdVal.resource_id = board->board_info_->resource_id;
+    brdVal.status = iec61850_board->iec61850status_;
+    brdVal.value = std::to_string((int)brdVal.status);
+    brdVal.timestamp = unixTime_report / 1000;
+    SpotValueManager::Instance().AddValue(brdVal, valList);
 
-  // MmsValue_delete(dataSetValues);
-  // MmsValue_delete(entryId);
+    // MmsValue_delete(dataSetValues);
+    // MmsValue_delete(entryId);
+  }
 }
 
 void iec61850reportpool::PushCommunicationError() {
@@ -300,6 +332,7 @@ bool iec61850reportpool::collect() {
   if (!this->model->conn->available()) return false;
   // 2. 总召
   this->GIALL();
+
   return true;
 }
 
