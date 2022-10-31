@@ -39,8 +39,8 @@ class IEC61850Agent : public AbstractAgent {
   std::vector<std::shared_ptr<iec61850::IBusiness>>
       file_control_pool;  //所有设备的文件业务集合；
   std::vector<std::shared_ptr<iec61850::IBusiness>>
-      collect_pool;  //所有设备的读取业务集合；
+      collectPool;  //所有设备的读取业务集合；
 
-  std::shared_ptr<iec61850CommandExecutor> iec61850_executor_;  //执行器
-  std::shared_ptr<threadscheduler> iec61850_scheduler_;         //调度器
+  // std::shared_ptr<iec61850CommandExecutor> iec61850_executor;  //执行器
+  std::shared_ptr<Threadscheduler> iec61850Scheduler;  //调度器
 };

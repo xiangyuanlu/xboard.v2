@@ -19,7 +19,7 @@
 #include "libiec61850/hal_thread.h"
 #include "libiec61850/iec61850_client.h"
 
-class iec61850connection : public iec61850::IConnection {
+class IEC61850connection : public iec61850::IConnection {
  public:
   std::mutex mu;                        //保护 running conn
   IedConnection RunningConn = nullptr;  // 这个其实是指针
@@ -30,15 +30,15 @@ class iec61850connection : public iec61850::IConnection {
   NetworkIndex RunningNetwork;  // network A: 0 ; network B: 1
 
   std::thread TcpAliveKeeper;
-  std::thread TcpRecoverer;
+  // std::thread TcpRecoverer;
 
   std::mutex mu_terminalflag;
   bool terminalflag = 1;
   void setTerminalFlag(bool i);
   bool getTerminalFlag();
 
-  iec61850connection();
-  ~iec61850connection();
+  IEC61850connection();
+  ~IEC61850connection();
 
   IedClientError Connect(const std::string& ip1, const std::string& ip2,
                          int port) override;

@@ -6,7 +6,7 @@
 
 #include "iec61850model.h"
 
-ReportController::ReportController(std::string& inref, iec61850model* model) {
+ReportController::ReportController(std::string& inref, IEC61850model* model) {
   this->model = model;
   this->ref = inref + model->instance;
   this->refwithoutinstance = inref;
@@ -44,8 +44,10 @@ IedClientError ReportController::Disable() {
 }
 
 IedClientError ReportController::GI() {
+  // std::cout << "reportcontroller GI" << std::endl;
   if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
   ClientReportControlBlock_setGI(rcb, true);
+  // std::cout << "reportcontroller GI over" << std::endl;
   return Send(RCB_ELEMENT_GI);
 }
 

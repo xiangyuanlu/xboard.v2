@@ -8,13 +8,13 @@
 #include "../iec61850_board.h"
 #include "iec61850model.h"
 
-iec61850writecontroller::iec61850writecontroller(iec61850model *model) {
+IEC61850writecontroller::IEC61850writecontroller(IEC61850model *model) {
   this->model = model;
 }
 
-iec61850writecontroller::~iec61850writecontroller() {}
+IEC61850writecontroller::~IEC61850writecontroller() {}
 
-bool iec61850writecontroller::writeoperate(std::string &ref, float inVal) {
+bool IEC61850writecontroller::writeoperate(std::string &ref, float inVal) {
   IedClientError err;
   // 设置值
   MmsValue *setVal = MmsValue_newFloat(inVal);
@@ -32,7 +32,7 @@ bool iec61850writecontroller::writeoperate(std::string &ref, float inVal) {
   return true;
 }
 
-bool iec61850writecontroller::writeoperate(std::string &ref, sMmsValue *inVal) {
+bool IEC61850writecontroller::writeoperate(std::string &ref, sMmsValue *inVal) {
   //判断连接是否可用
   if (model->conn->available() == false) {
     return false;
@@ -46,10 +46,10 @@ bool iec61850writecontroller::writeoperate(std::string &ref, sMmsValue *inVal) {
   auto board = model->board;
   auto iec61850_board = static_cast<IEC61850Board *>(board);
 
-  if (iec61850_board->ref_writespot_map[ref]->fc_str == "FC_DC") {
+  if (iec61850_board->refWriteSpotMap[ref]->fc_str == "FC_DC") {
     IedConnection_writeObject(model->conn->GetRunningConn(), &err, ref.c_str(),
                               IEC61850_FC_DC, setVal);
-  } else if (iec61850_board->ref_writespot_map[ref]->fc_str == "FC_SP") {
+  } else if (iec61850_board->refWriteSpotMap[ref]->fc_str == "FC_SP") {
     IedConnection_writeObject(model->conn->GetRunningConn(), &err, ref.c_str(),
                               IEC61850_FC_SP, setVal);
   }
@@ -70,31 +70,31 @@ bool iec61850writecontroller::writeoperate(std::string &ref, sMmsValue *inVal) {
   //   auto board = model->board;
   //   auto iec61850_board = static_cast<IEC61850Board *>(board);
   //   setVal = inVal;
-  //   if (iec61850_board->ref_writespot_map[ref]->fc_str == "FC_DC") {
+  //   if (iec61850_board->refWriteSpotMap[ref]->fc_str == "FC_DC") {
   //     IedConnection_writeObject(model->conn->GetRunningConn(), &err,
   //                               ref.c_str(), IEC61850_FC_DC, setVal);
-  //   } else if (iec61850_board->ref_writespot_map[ref]->fc_str == "FC_SP") {
+  //   } else if (iec61850_board->refWriteSpotMap[ref]->fc_str == "FC_SP") {
   //     IedConnection_writeObject(model->conn->GetRunningConn(), &err,
   //                               ref.c_str(), IEC61850_FC_SP, setVal);
   //   }
   //   std::cout << "set ref:  " << ref
   //             << "  value: " << MmsValue_toString(inVal)
-  //             << " FC: " << iec61850_board->ref_writespot_map[ref]->fc_str
+  //             << " FC: " << iec61850_board->refWriteSpotMap[ref]->fc_str
   //             << std::endl;
   // } else if (MmsValue_getType(inVal) == MMS_VISIBLE_STRING) {
   //   auto board = model->board;
   //   auto iec61850_board = static_cast<IEC61850Board *>(board);
   //   setVal = inVal;
-  //   if (iec61850_board->ref_writespot_map[ref]->fc_str == "FC_DC") {
+  //   if (iec61850_board->refWriteSpotMap[ref]->fc_str == "FC_DC") {
   //     IedConnection_writeObject(model->conn->GetRunningConn(), &err,
   //                               ref.c_str(), IEC61850_FC_DC, setVal);
-  //   } else if (iec61850_board->ref_writespot_map[ref]->fc_str == "FC_SP") {
+  //   } else if (iec61850_board->refWriteSpotMap[ref]->fc_str == "FC_SP") {
   //     IedConnection_writeObject(model->conn->GetRunningConn(), &err,
   //                               ref.c_str(), IEC61850_FC_SP, setVal);
   //   }
   //   std::cout << "set ref:  " << ref
   //             << "  value: " << MmsValue_toString(inVal)
-  //             << " FC: " << iec61850_board->ref_writespot_map[ref]->fc_str
+  //             << " FC: " << iec61850_board->refWriteSpotMap[ref]->fc_str
   //             << std::endl;
   // }
   char valbuf[100];
@@ -110,13 +110,13 @@ bool iec61850writecontroller::writeoperate(std::string &ref, sMmsValue *inVal) {
   return true;
 }
 
-bool iec61850writecontroller::start() { return true; }
+bool IEC61850writecontroller::start() { return true; }
 
-bool iec61850writecontroller::exit() { return true; }
+bool IEC61850writecontroller::exit() { return true; }
 
-std::pair<std::string, iec61850::IBusiness *> iec61850writecontroller::build(
+std::pair<std::string, iec61850::IBusiness *> IEC61850writecontroller::build(
     IEC61850Board *board) {
-  auto writecontroller = new iec61850writecontroller(board->model.get());
+  auto writecontroller = new IEC61850writecontroller(board->model.get());
   return std::pair<std::string, iec61850::IBusiness *>("writecontroller",
                                                        writecontroller);
 }

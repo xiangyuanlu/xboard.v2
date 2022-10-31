@@ -22,11 +22,12 @@
 
 class IEC61850Board;
 
-class iec61850model {
+class IEC61850model {
  public:
   Board* board;
   std::string instance;  // 报告实例号
-  std::string timezone_;
+  std::string timezone_ = "0";
+  std::string blobOption = "No";
   std::unordered_map<std::string, std::shared_ptr<iec61850::IBusiness>>
       businessPool;  // 业务池
   std::shared_ptr<iec61850::IConnection>
@@ -43,8 +44,8 @@ class iec61850model {
   void buildBusinesses();
 
   // 模型构建，conn为依赖注入
-  iec61850model(const std::string& timezone, const std::string& id,
-                Board* board,
+  IEC61850model(const std::string& timezone, const std::string& bloboption,
+                const std::string& id, Board* board,
                 std::shared_ptr<iec61850::IConnection> connection);
 
   // 连接

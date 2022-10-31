@@ -2,9 +2,9 @@
 
 #include "iec61850_agent.h"
 
-threadscheduler::threadscheduler(IEC61850Agent& agent) : agent_(agent) {}
+Threadscheduler::Threadscheduler(IEC61850Agent& agent) : agent_(agent) {}
 
-int threadscheduler ::Concurrency(int num) {
+int Threadscheduler ::Concurrency(int num) {
   if (num < 0 || num > threads_.size()) return -1;
 
   std::lock_guard<std::mutex> lock(mtx_thread_);
@@ -13,7 +13,7 @@ int threadscheduler ::Concurrency(int num) {
   if (num > index) {  //扩大线程数量
     concurrency_ = num;
     int readTrdNum =
-        agent_.collect_pool.size() / concurrency_;  //一个采集线程执行的命令数
+        agent_.collectPool.size() / concurrency_;  //一个采集线程执行的命令数
 
     for (; index < num; ++index) {
       if (threads_[index].joinable()) {
@@ -24,7 +24,7 @@ int threadscheduler ::Concurrency(int num) {
       int cmdNum = readTrdNum;
       //如果只增加了一个线程，这个线程执行命令数为总数减去开始处
       if (index == num - 1) {
-        cmdNum = agent_.collect_pool.size() - cmdIdx;
+        cmdNum = agent_.collectPool.size() - cmdIdx;
       }
 
       std::thread trd = std::thread([this, id = index, cmdIdx, cmdNum]() {
@@ -43,7 +43,9 @@ int threadscheduler ::Concurrency(int num) {
   return 0;
 }
 
-int threadscheduler::Work(int id, int cmdIdx, int cmdNum) {
+int Threadscheduler::Work(int id, int cmdIdx, int cmdNum) {
+  std::cout << "我是  " << id << " 号线程, 我执行从第 " << cmdIdx
+            << " 个开始的 " << cmdNum << " 个业务" << std::endl;
   if (cmdNum < 1) return -1;  //分配的命令数量还不够1 直接退出
   for (;;) {
     if (disposed_) return 0;  //整个Scheduler要销毁
@@ -52,10 +54,10 @@ int threadscheduler::Work(int id, int cmdIdx, int cmdNum) {
 
     for (int i = 0; i < cmdNum; i++) {
       if (disposed_) return 0;
-      auto business = agent_.collect_pool[cmdIdx + i];
+      auto business = agent_.collectPool[cmdIdx + i];
       //向下转型，判断连接是否断开，调用读取函数
       auto basebuniss =
-          std::dynamic_pointer_cast<iec61850baseBusiness>(business);
+          std::dynamic_pointer_cast<IEC61850baseBusiness>(business);
 
       if (basebuniss.get()->model->board != nullptr) {
         if (basebuniss.get()->model->board->Deleted) return 0;
@@ -66,6 +68,6 @@ int threadscheduler::Work(int id, int cmdIdx, int cmdNum) {
         return 0;
       }
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    std::this_thread::sleep_for(std::chrono::milliseconds(2));
   }
 }

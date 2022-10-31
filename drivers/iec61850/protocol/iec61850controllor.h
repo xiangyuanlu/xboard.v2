@@ -16,17 +16,17 @@
 
 class IEC61850Agent;
 class IEC61850Board;
-class iec61850model;
+class IEC61850model;
 
-class iec61850controller : public iec61850baseBusiness {
+class IEC61850controller : public IEC61850baseBusiness {
   std::mutex controlPool_mu;  // protect following
   std::unordered_map<std::string, sControlObjectClient*> controlPool;
 
   ControlObjectClient getControlObject(std::string& ref);
 
  public:
-  iec61850controller(iec61850model* model);
-  ~iec61850controller();
+  IEC61850controller(IEC61850model* model);
+  ~IEC61850controller();
 
   bool select(std::string& ref, bool inVal);
   bool select(std::string& ref, sMmsValue* inVal);

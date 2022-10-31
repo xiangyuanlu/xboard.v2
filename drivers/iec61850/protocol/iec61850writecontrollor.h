@@ -15,12 +15,12 @@
 
 class IEC61850Agent;
 class IEC61850Board;
-class iec61850model;
+class IEC61850model;
 
-class iec61850writecontroller : public iec61850baseBusiness {
+class IEC61850writecontroller : public IEC61850baseBusiness {
  public:
-  iec61850writecontroller(iec61850model* model);
-  ~iec61850writecontroller();
+  IEC61850writecontroller(IEC61850model* model);
+  ~IEC61850writecontroller();
 
   bool writeoperate(std::string& ref, float inVal);
   bool writeoperate(std::string& ref, sMmsValue* inVal);

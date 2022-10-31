@@ -8,18 +8,18 @@
 class IEC61850Board : public Board {
  public:
   XbrotherStatus iec61850status_{XbrotherStatus::UnKown};
-  std::shared_ptr<iec61850model> model;
+  std::shared_ptr<IEC61850model> model;
 
   // report -> Iec61850 spot
   std::mutex reportMap_mu;
   std::mutex readDA_mu;
   std::unordered_map<std::string,
                      std::vector<std::shared_ptr<iec61850ReadSpot>>>
-      reportMap_;
+      reportMap;  //报告测点map
   std::unordered_map<std::string, std::shared_ptr<iec61850ReadSpot>>
-      resouceid_spot_map;  //非报告读测点
+      resouceidSpotMap;  //非报告读测点
   std::unordered_map<std::string, std::shared_ptr<iec61850WriteSpot>>
-      ref_writespot_map;
+      refWriteSpotMap;
   // resourceid -> Iec61850 spot
   // std::mutex spotInfo_mu;
   // std::unordered_map<std::string, std::shared_ptr<iec61850ReadSpot>>
@@ -27,9 +27,9 @@ class IEC61850Board : public Board {
 
   bool installReportMap(std::string report,
                         std::shared_ptr<iec61850ReadSpot> spotinfo);
-  bool installreadDAvector(std::shared_ptr<iec61850ReadSpot> spotinfo,
-                           std::string fc_str);
-  bool installwritecontrol(std::string ref,
+  bool installReadSpotMap(std::shared_ptr<iec61850ReadSpot> spotinfo,
+                          std::string fc_str);
+  bool installWriteSpotMap(std::string ref,
                            std::shared_ptr<iec61850WriteSpot> spotinfo);
 
   int GetDebugInfo(const std::string& debugId, std::string& result);

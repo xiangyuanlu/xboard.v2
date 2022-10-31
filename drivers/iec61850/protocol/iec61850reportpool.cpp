@@ -15,26 +15,26 @@
 #include "libiec61850/iec61850_client.h"
 #include "spot_value_manager.h"
 
-iec61850reportpool::iec61850reportpool(iec61850model* model) {
+IEC61850reportpool::IEC61850reportpool(IEC61850model* model) {
   this->model = model;
   this->instance = model->instance;
   this->timezone = model->timezone_;
   run = true;
 }
 
-bool iec61850reportpool::start() {
+bool IEC61850reportpool::start() {
   if (model->conn->available()) restart();
   return true;
 }
 
-bool iec61850reportpool::exit() {
+bool IEC61850reportpool::exit() {
   std::cout << "exit report pool" << std::endl;
   Pool.clear();
   run = false;
   return true;
 }
 
-IedClientError iec61850reportpool::AddReportFromRef(std::string& ref) {
+IedClientError IEC61850reportpool::AddReportFromRef(std::string& ref) {
   if (Pool.find(ref) != Pool.end()) {  //找到已有
     return IED_ERROR_OK;
   }
@@ -43,9 +43,9 @@ IedClientError iec61850reportpool::AddReportFromRef(std::string& ref) {
   return IED_ERROR_OK;
 }
 
-iec61850reportpool::~iec61850reportpool() {}
+IEC61850reportpool::~IEC61850reportpool() {}
 
-IedClientError iec61850reportpool::EnableAll() {
+IedClientError IEC61850reportpool::EnableAll() {
   IedClientError error;
   for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
     error = iter->second->Enable();
@@ -56,18 +56,20 @@ IedClientError iec61850reportpool::EnableAll() {
   return IED_ERROR_OK;
 }
 
-IedClientError iec61850reportpool::GIALL() {
+IedClientError IEC61850reportpool::GIALL() {
   IedClientError error;
+  // std::cout << "GIALL start" << std::endl;
   for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
     error = iter->second->GI();
     if (error != IED_ERROR_OK) {
       std::cout << "gi err = " << error << std::endl;
     }
   }
+  // std::cout << "GIALL over" << std::endl;
   return IED_ERROR_OK;
 }
 
-IedClientError iec61850reportpool::InstallAll(ReportCallbackFunction Func,
+IedClientError IEC61850reportpool::InstallAll(ReportCallbackFunction Func,
                                               void* parameter) {
   IedClientError error;
   for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
@@ -88,16 +90,9 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
 
   std::lock_guard<std::mutex> lg(iec61850_board->reportMap_mu);
   auto spot_list =
-      iec61850_board->reportMap_.at(reportcontroller->refwithoutinstance);
+      iec61850_board->reportMap.at(reportcontroller->refwithoutinstance);
 
   MmsValue* dataSetValues = ClientReport_getDataSetValues(report);
-
-  // char buffer[500];
-  // uint32_t bufferSize = 500;
-
-  // MmsValue_printToBuffer(dataSetValues, buffer, 500);
-  // auto val_str = std::string(buffer);
-  // std::cout << val_str << std::endl;
 
   MmsValue* entryId = ClientReport_getEntryId(report);
   // int Optfilds = ClientReportControlBlock_getOptFlds(reportcontroller->rcb);
@@ -117,8 +112,8 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   int64_t unixTime_report;
   if (ClientReport_hasTimestamp(report)) {
     unixTime_report = ClientReport_getTimestamp(report);
-    if (reportcontroller->model->timezone_ == "CSTtime")
-      unixTime_report -= 8 * 60 * 60 * 1000;
+    if (reportcontroller->model->timezone_ == "UTCtime")
+      unixTime_report += 8 * 60 * 60 * 1000;
   }
 
   std::vector<SpotValue> valList;
@@ -142,8 +137,9 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
     if (rawValue) {
       std::string val_str = "";
       MmsValue* value = rawValue;
-      MmsValue* val_t = nullptr;
-      // 解层次
+      MmsValue* val_t = rawValue;
+      MmsValue* val_quality = rawValue;
+
       if (spotinfo->valueType != "unknown") {
         // auto& index = spotinfo->valueIndex;
         //  auto iter = index.begin();
@@ -155,6 +151,8 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
         //      2);
         //    }
         //  }
+
+        // 解值层次
         for (int i = 1; i < spotinfo->valueIndex.size(); i++) {
           if (i == spotinfo->valueIndex.size() - 1) {
             val_t = MmsValue_getElement(
@@ -170,20 +168,32 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
           continue;
         }
 
+        //解时间层次
+        for (int i = 1; i < spotinfo->timestampIndex.size(); i++) {
+          val_t = MmsValue_getElement(
+              val_t, std::atoi(spotinfo->timestampIndex[i].c_str()));
+          if (val_t == NULL) break;
+        }
+
+        //解品质层次
+        for (int i = 1; i < spotinfo->qualityIndex.size(); i++) {
+          val_quality = MmsValue_getElement(
+              val_quality, std::atoi(spotinfo->qualityIndex[i].c_str()));
+          if (val_quality == NULL) break;
+        }
+
         //设置时间
-        if (val_t != NULL) {
-          if (MmsValue_getType(val_t) == MMS_UTC_TIME) {
-            unixTime = MmsValue_getUtcTimeInMs(val_t);
-            if (unixTime == 0)
-              unixTime = unixTime_report;
-            else if (unixTime != 0 &&
-                     reportcontroller->model->timezone_ == "CSTtime")
-              unixTime -= 8 * 60 * 60 * 1000;
-            std::cout << unixTime << std::endl;
-          }
+        if (val_t != NULL && MmsValue_getType(val_t) == MMS_UTC_TIME) {
+          unixTime = MmsValue_getUtcTimeInMs(val_t);
+          if (unixTime == 0)
+            unixTime = unixTime_report;
+          else if (unixTime != 0 &&
+                   reportcontroller->model->timezone_ == "CSTtime")
+            unixTime -= 8 * 60 * 60 * 1000;
         } else {
           unixTime = unixTime_report;
         }
+        // std::cout << unixTime << std::endl;
 
         char buffer[500];
         uint32_t bufferSize = 500;
@@ -245,7 +255,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   }
 }
 
-void iec61850reportpool::PushCommunicationError() {
+void IEC61850reportpool::PushCommunicationError() {
   SpotValue brdVal;
   auto board = this->model->board;
   auto iec61850_board = static_cast<IEC61850Board*>(board);
@@ -254,7 +264,7 @@ void iec61850reportpool::PushCommunicationError() {
   tm* tm_t = localtime(&now);
 
   std::vector<SpotValue> val_vector;
-  for (auto& par : iec61850_board->reportMap_) {
+  for (auto& par : iec61850_board->reportMap) {
     for (auto& spot : par.second) {
       val_vector.emplace_back(spot->id, spot->resource_id, "-",
                               XbrotherStatus::CommunicationError, tm_t->tm_sec,
@@ -269,11 +279,11 @@ void iec61850reportpool::PushCommunicationError() {
   SpotValueManager::Instance().AddValue(brdVal, val_vector);
 }
 
-bool iec61850reportpool::restart() {
+bool IEC61850reportpool::restart() {
   if (this->Pool.empty()) {
     IEC61850Board* iec61850board = static_cast<IEC61850Board*>(model->board);
 
-    for (auto& reportItem : iec61850board->reportMap_) {
+    for (auto& reportItem : iec61850board->reportMap) {
       auto reportref = reportItem.first;
       // std::cout << reportref << std::endl;
       AddReportFromRef(reportref);
@@ -310,42 +320,48 @@ bool iec61850reportpool::restart() {
   return true;
 }
 
-bool iec61850reportpool::collect() {
+bool IEC61850reportpool::collect() {
   {
     // 1. 等待internal，如果模型死亡，会立即退出
+    // std::cout << "report collect start" << std::endl;
     if (!run) return false;
+    // std::cout << "lock" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(this->interval_ms));
     std::unique_lock<std::mutex> lock(this->model->conn->mu_cv);
-    this->model->conn->cv.wait_for(
-        lock, std::chrono::milliseconds(this->interval_ms));
+    // this->model->conn->cv.wait_for(
+    //     lock, std::chrono::milliseconds(this->interval_ms));
+    // std::cout << "wait_for" << std::endl;
     if (this->model->conn == nullptr ||
         this->model->conn->getTerminalFlag() == false) {
       std::cout << "report GI collect exit" << std::endl;
       return false;
     }
   }
-
+  // std::cout << "board status" << std::endl;
   if (this->getBoardStatus() == XbrotherStatus::StopCollect) return false;
   if (this->getBoardStatus() == XbrotherStatus::CommunicationError) {
     PushCommunicationError();
     return false;
   }
   if (!this->model->conn->available()) return false;
-  // 2. 总召
+  // std::cout << "GI start" << std::endl;
+  //  2. 总召
   this->GIALL();
+  // std::cout << "report collect over" << std::endl;
 
   return true;
 }
 
-std::pair<std::string, iec61850::IBusiness*> iec61850reportpool::build(
+std::pair<std::string, iec61850::IBusiness*> IEC61850reportpool::build(
     IEC61850Board* board) {
-  auto reportpool = new iec61850reportpool(board->model.get());
+  auto reportpool = new IEC61850reportpool(board->model.get());
 
   if (board->model->conn->available() == false) {
     reportpool->interval_ms = board->board_info_->limit_interval;
     return std::pair<std::string, iec61850::IBusiness*>("reportPool",
                                                         reportpool);
   }
-  for (auto& reportItem : board->reportMap_) {
+  for (auto& reportItem : board->reportMap) {
     auto reportref = reportItem.first;
     // std::cout << reportref << std::endl;
     reportpool->AddReportFromRef(reportref);

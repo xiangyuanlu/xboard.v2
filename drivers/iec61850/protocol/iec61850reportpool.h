@@ -17,9 +17,9 @@
 #include "pkg/util/log/log.h"
 class IEC61850Agent;
 class IEC61850Board;
-class iec61850model;
+class IEC61850model;
 
-class iec61850reportpool : public iec61850baseBusiness {
+class IEC61850reportpool : public IEC61850baseBusiness {
  private:
   bool run;
 
@@ -31,8 +31,8 @@ class iec61850reportpool : public iec61850baseBusiness {
   // std::thread ReportProtector;
   // std::thread ReportCollector;
 
-  iec61850reportpool(iec61850model* model);
-  ~iec61850reportpool();
+  IEC61850reportpool(IEC61850model* model);
+  ~IEC61850reportpool();
 
   IedClientError AddReportFromRef(std::string& ref);
   IedClientError EnableAll();

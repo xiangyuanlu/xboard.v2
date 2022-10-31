@@ -5,5 +5,6 @@ class IEC61850BoardBuilder : public IBoardBuilder {
  public:
   std::shared_ptr<Board> Build(BoardInfo &info) override;
 
-  void SetSpotsCommandsBuilder(std::shared_ptr<ISpotsCommandsBuilder> builder) override;
+  void SetSpotsCommandsBuilder(
+      std::shared_ptr<ISpotsCommandsBuilder> builder) override;
 };

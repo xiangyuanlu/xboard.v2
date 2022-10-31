@@ -4,7 +4,7 @@
 #include "libiec61850/iec61850_client.h"
 
 enum NetworkIndex { A = 0, B = 1 };
-class iec61850model;
+class IEC61850model;
 namespace iec61850 {
 class IBusiness {
  public:
@@ -26,13 +26,13 @@ class IConnection {
   virtual IedClientError Connect(const std::string& ip1, const std::string& ip2,
                                  int port) = 0;
 
-  std::mutex mu_cv;            //保护 cv
-  std::condition_variable cv;  // 换网时触发/退出时触发
+  std::mutex mu_cv;  //保护 cv
+  // std::condition_variable cv;  // 换网时触发/退出时触发
   std::string IPA;
   std::string IPB;
   int port;
   volatile bool is_close = 0;
-  std::weak_ptr<iec61850model> model_;
+  std::weak_ptr<IEC61850model> model_;
 };
 
 }  // namespace iec61850

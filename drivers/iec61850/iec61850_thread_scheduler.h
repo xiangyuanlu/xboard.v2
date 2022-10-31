@@ -10,7 +10,7 @@
 //#include "board.h"
 #include "iec61850_board.h"
 
-class threadscheduler {
+class Threadscheduler {
  private:
   std::thread recover;  //重连线程
 
@@ -21,8 +21,8 @@ class threadscheduler {
   IEC61850Agent& agent_;
 
  public:
-  threadscheduler(IEC61850Agent& agent);
-  ~threadscheduler();
+  Threadscheduler(IEC61850Agent& agent);
+  ~Threadscheduler();
 
   int Concurrency(int num);  //设置并发的线程数量
   int Work(int id, int cmdIdx,

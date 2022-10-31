@@ -4,14 +4,14 @@
 
 #include "../iec61850_board.h"
 
-iec61850Singleconnection::iec61850Singleconnection() {
+IEC61850Singleconnection::IEC61850Singleconnection() {
   this->terminalflag = true;
   ConnA = IedConnection_create();
 }
 
-iec61850Singleconnection::~iec61850Singleconnection() {}
+IEC61850Singleconnection::~IEC61850Singleconnection() {}
 
-bool iec61850Singleconnection::exit() {
+bool IEC61850Singleconnection::exit() {
   IedConnection_close(ConnA);
   std::cout << "iec61850 connection exit" << std::endl;
   setTerminalFlag(false);
@@ -23,14 +23,15 @@ bool iec61850Singleconnection::exit() {
 }
 
 // TODO: 负责重新连接
-void iec61850Singleconnection::ConnectionRecoverer() {
+void IEC61850Singleconnection::ConnectionRecoverer() {
   IedClientError err;
   bool reconnected;
   while (1) {
     reconnected = false;
     {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
       std::unique_lock<std::mutex> lock(this->mu_cv);
-      this->cv.wait_for(lock, std::chrono::seconds(1));
+      // this->cv.wait_for(lock, std::chrono::seconds(1));
       if (this->getTerminalFlag() == false) {
         std::cout << "ConnectionRecoverer exit" << std::endl;
         return;
@@ -46,7 +47,30 @@ void iec61850Singleconnection::ConnectionRecoverer() {
       iec61850_board->iec61850status_ = XbrotherStatus::CommunicationError;
     }
 
-    // IedConnection_close
+    // 尝试重联
+    if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
+      while (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        std::cout << "single connection  status:"
+                  << IedConnection_getState(this->ConnA) << std::endl;
+        //处于恢复过程也要判断是否被主动关闭
+        if (this->is_close == 1) return;
+        if (this->getTerminalFlag() == false) {
+          std::cout << "ConnectionRecoverer exit" << std::endl;
+          return;
+        }
+        IedConnection_connect(this->ConnA, &err, IPA.c_str(), port);
+      }
+      reconnected = true;
+
+      //通信状态切为正常
+      iec61850_board->iec61850status_ = XbrotherStatus::Normal;
+
+      //重启业务
+      for (auto& par : this->model_.lock().get()->businessPool) {
+        par.second->restart();
+      }
+    }
     while (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
       std::cout << "single connection  status:"
                 << IedConnection_getState(this->ConnA) << std::endl;
@@ -70,15 +94,15 @@ void iec61850Singleconnection::ConnectionRecoverer() {
         par.second->restart();
       }
 
-      {
-        std::unique_lock<std::mutex> cv_lock(this->mu_cv);
-        this->cv.notify_all();
-      }
+      // {
+      //   std::unique_lock<std::mutex> cv_lock(this->mu_cv);
+      //   this->cv.notify_all();
+      // }
     }
   }
 }
 
-IedClientError iec61850Singleconnection::Connect(const std::string& ip1,
+IedClientError IEC61850Singleconnection::Connect(const std::string& ip1,
                                                  const std::string& ip2,
                                                  int port) {
   IedClientError err;
@@ -92,7 +116,7 @@ IedClientError iec61850Singleconnection::Connect(const std::string& ip1,
   }
 
   this->TcpRecoverer =
-      std::thread(&iec61850Singleconnection::ConnectionRecoverer, this);
+      std::thread(&IEC61850Singleconnection::ConnectionRecoverer, this);
   RunningConn = ConnA;
   RunningIP = IPA;
   RunningNetwork = NetworkIndex::A;
@@ -103,44 +127,44 @@ IedClientError iec61850Singleconnection::Connect(const std::string& ip1,
   return IED_ERROR_OK;
 }
 
-void iec61850Singleconnection::Close() {
+void IEC61850Singleconnection::Close() {
   is_close = 1;
   if (TcpRecoverer.joinable()) TcpRecoverer.join();
   IedConnection_close(ConnA);
 }
 
-IedConnection iec61850Singleconnection::GetConnection() {
+IedConnection IEC61850Singleconnection::GetConnection() {
   std::lock_guard<std::mutex> lg(mu);
   return this->RunningConn;
 }
 
-IedConnection iec61850Singleconnection::GetRunningConn() {
+IedConnection IEC61850Singleconnection::GetRunningConn() {
   std::lock_guard<std::mutex> lg(mu);
   return this->RunningConn;
 }
 
-std::string iec61850Singleconnection::GetRunningIP() {
+std::string IEC61850Singleconnection::GetRunningIP() {
   std::lock_guard<std::mutex> lg(mu);
   return this->RunningIP;
 }
 
-NetworkIndex iec61850Singleconnection::GetNetworkIndex() {
+NetworkIndex IEC61850Singleconnection::GetNetworkIndex() {
   std::lock_guard<std::mutex> lg(mu);
   return RunningNetwork;
 }
 
-void iec61850Singleconnection::setTerminalFlag(bool i) {
+void IEC61850Singleconnection::setTerminalFlag(bool i) {
   {
     std::lock_guard<std::mutex> guard(mu_terminalflag);
     terminalflag = i;
   }
-  {
-    std::lock_guard<std::mutex> guard_mu(mu_cv);
-    cv.notify_all();
-  }
+  // {
+  //   std::lock_guard<std::mutex> guard_mu(mu_cv);
+  //   cv.notify_all();
+  // }
 }
 
-bool iec61850Singleconnection::getTerminalFlag() {
+bool IEC61850Singleconnection::getTerminalFlag() {
   std::lock_guard<std::mutex> guard(mu_terminalflag);
   return terminalflag;
 }

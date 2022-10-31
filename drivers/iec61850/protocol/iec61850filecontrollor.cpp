@@ -15,7 +15,7 @@
 #include "../iec61850_board.h"
 #include "iec61850model.h"
 
-iec61850filecontrollor::iec61850filecontrollor(iec61850model* model) {
+iec61850filecontrollor::iec61850filecontrollor(IEC61850model* model) {
   this->model = model;
   this->maxTimestamp = 0;
 }
@@ -83,9 +83,11 @@ void iec61850filecontrollor::trap() {
   IedClientError error;
   // 1.sleep
   {
+    std::this_thread::sleep_for(
+        std::chrono::milliseconds(this->limit_interval));
     std::unique_lock<std::mutex> lock(this->model->conn->mu_cv);
-    this->model->conn->cv.wait_for(
-        lock, std::chrono::milliseconds(this->limit_interval));
+    // this->model->conn->cv.wait_for(
+    //     lock, std::chrono::milliseconds(this->limit_interval));
     if (this->model->conn == NULL ||
         this->model->conn->getTerminalFlag() == false) {
       std::cout << "file controller exit" << std::endl;

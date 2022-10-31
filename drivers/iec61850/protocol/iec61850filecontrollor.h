@@ -22,7 +22,7 @@
 
 class IEC61850Agent;
 class IEC61850Board;
-class iec61850model;
+class IEC61850model;
 
 class iec61850comtrade {
  public:
@@ -31,7 +31,7 @@ class iec61850comtrade {
   int count = 0;
 };
 
-class iec61850filecontrollor : public iec61850baseBusiness {
+class iec61850filecontrollor : public IEC61850baseBusiness {
  public:
   std::string localDirectoryPath;  //录播文件本地存储地址
   std::string destiDirectoryPath;  //录播文件获取地址
@@ -43,7 +43,7 @@ class iec61850filecontrollor : public iec61850baseBusiness {
 
   // std::thread fileCollector;
 
-  iec61850filecontrollor(iec61850model* model);
+  iec61850filecontrollor(IEC61850model* model);
   ~iec61850filecontrollor();
 
   void trap();

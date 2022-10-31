@@ -17,9 +17,9 @@
 
 class IEC61850Agent;
 class IEC61850Board;
-class iec61850model;
+class IEC61850model;
 
-class iec61850reader : public iec61850baseBusiness {
+class IEC61850reader : public IEC61850baseBusiness {
  private:
   // std::shared_ptr<std::vector<std::string>> refs;     //遥测量ref
   std::thread readCollector;
@@ -27,8 +27,8 @@ class iec61850reader : public iec61850baseBusiness {
   bool run;
 
  public:
-  iec61850reader(iec61850model* model);
-  ~iec61850reader();
+  IEC61850reader(IEC61850model* model);
+  ~IEC61850reader();
 
   bool readoperate();
   void PushCommunicationError();

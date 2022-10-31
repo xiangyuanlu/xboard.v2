@@ -9,17 +9,17 @@
 #include "iec61850model.h"
 #include "spot_value_manager.h"
 
-iec61850reader::iec61850reader(iec61850model *model) {
+IEC61850reader::IEC61850reader(IEC61850model *model) {
   this->model = model;
   run = true;
 }
 
-iec61850reader::~iec61850reader() {}
+IEC61850reader::~IEC61850reader() {}
 
-bool iec61850reader::readoperate() {
+bool IEC61850reader::readoperate() {
   auto board = model->board;
   auto iec61850_board = static_cast<IEC61850Board *>(board);
-  if (iec61850_board->resouceid_spot_map.empty()) {
+  if (iec61850_board->resouceidSpotMap.empty()) {
     Info("device have no read spot except report");
     std::cout << "device have no read spot except report" << std::endl;
     return false;
@@ -31,7 +31,7 @@ bool iec61850reader::readoperate() {
 
   time_t now = time(NULL);
   tm *tm_t = localtime(&now);
-  for (auto par : iec61850_board->resouceid_spot_map) {
+  for (auto par : iec61850_board->resouceidSpotMap) {
     val_str = "";
     // std::cout << "fc :" << par.second->fc_str << std::endl;
     if (!par.second->fc_str.empty() && par.second->fc_str == "FC_MX") {
@@ -108,7 +108,7 @@ bool iec61850reader::readoperate() {
   SpotValueManager::Instance().AddValue(brdVal, valList);
 }
 
-void iec61850reader::PushCommunicationError() {
+void IEC61850reader::PushCommunicationError() {
   SpotValue brdVal;
   auto board = this->model->board;
   auto iec61850_board = static_cast<IEC61850Board *>(board);
@@ -117,7 +117,7 @@ void iec61850reader::PushCommunicationError() {
   tm *tm_t = localtime(&now);
 
   std::vector<SpotValue> val_vector;
-  for (auto &par : iec61850_board->resouceid_spot_map) {
+  for (auto &par : iec61850_board->resouceidSpotMap) {
     val_vector.emplace_back(par.second->id, par.second->resource_id, "-",
                             XbrotherStatus::CommunicationError, tm_t->tm_sec, 0,
                             tm_t->tm_sec * 1000);
@@ -130,13 +130,15 @@ void iec61850reader::PushCommunicationError() {
   SpotValueManager::Instance().AddValue(brdVal, val_vector);
 }
 
-bool iec61850reader::collect() {
+bool IEC61850reader::collect() {
   {
+    std::cout << "read  collect start" << std::endl;
     // 1. 等待internal，如果模型死亡，会立即退出
     if (!run) return false;
+    std::this_thread::sleep_for(std::chrono::milliseconds(this->interval_ms));
     std::unique_lock<std::mutex> lock(this->model->conn->mu_cv);
-    this->model->conn->cv.wait_for(
-        lock, std::chrono::milliseconds(this->interval_ms));
+    // this->model->conn->cv.wait_for(
+    //     lock, std::chrono::milliseconds(this->interval_ms));
 
     if (this->model->conn == nullptr ||
         this->model->conn->getTerminalFlag() == false) {
@@ -151,32 +153,32 @@ bool iec61850reader::collect() {
   }
   if (!this->model->conn->available()) return false;
   // 2.读取
-  // std::cout << "read collect start.." << std::endl;
+  std::cout << "read collect start.." << std::endl;
   this->readoperate();
   return true;
 }
 
-bool iec61850reader::start() {
+bool IEC61850reader::start() {
   // std::cout << "read start.." << std::endl;
   //  业务逻辑
-  //  readCollector = std::thread(&iec61850reader::collect, this);
+  //  readCollector = std::thread(&IEC61850reader::collect, this);
   return true;
 }
 
-bool iec61850reader::exit() {
+bool IEC61850reader::exit() {
   // if (readCollector.joinable()) readCollector.join();
   run = false;
   std::cout << "read exit" << std::endl;
   return true;
 }
 
-bool iec61850reader::restart() {
+bool IEC61850reader::restart() {
   run = true;
   return true;
 }
 
-std::pair<std::string, iec61850::IBusiness *> iec61850reader::build(
+std::pair<std::string, iec61850::IBusiness *> IEC61850reader::build(
     IEC61850Board *board) {
-  auto reader = new iec61850reader(board->model.get());
+  auto reader = new IEC61850reader(board->model.get());
   return std::pair<std::string, iec61850::IBusiness *>("reader", reader);
 }

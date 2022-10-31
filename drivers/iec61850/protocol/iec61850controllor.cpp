@@ -8,13 +8,13 @@
 #include "../iec61850_board.h"
 #include "iec61850model.h"
 
-iec61850controller::iec61850controller(iec61850model *model) {
+IEC61850controller::IEC61850controller(IEC61850model *model) {
   this->model = model;
 }
 
-iec61850controller::~iec61850controller() {}
+IEC61850controller::~IEC61850controller() {}
 
-bool iec61850controller::select(std::string &ref, bool inVal) {
+bool IEC61850controller::select(std::string &ref, bool inVal) {
   ControlObjectClient control = getControlObject(ref);
   // 设置值
   MmsValue *ctlVal = MmsValue_newBoolean(inVal);
@@ -23,7 +23,7 @@ bool iec61850controller::select(std::string &ref, bool inVal) {
   return out;
 }
 
-bool iec61850controller::select(std::string &ref, sMmsValue *inVal) {
+bool IEC61850controller::select(std::string &ref, sMmsValue *inVal) {
   ControlObjectClient control = getControlObject(ref);
   // 设置值
   if (control == NULL) {
@@ -32,7 +32,7 @@ bool iec61850controller::select(std::string &ref, sMmsValue *inVal) {
   return ControlObjectClient_selectWithValue(control, inVal);
 }
 
-bool iec61850controller::select(std::string &ref) {
+bool IEC61850controller::select(std::string &ref) {
   ControlObjectClient control = getControlObject(ref);
   // 设置值
   if (control == NULL) {
@@ -41,7 +41,7 @@ bool iec61850controller::select(std::string &ref) {
   return ControlObjectClient_select(control);
 }
 
-bool iec61850controller::operate(std::string &ref, bool inVal) {
+bool IEC61850controller::operate(std::string &ref, bool inVal) {
   ControlObjectClient control = getControlObject(ref);
   // 设置值
   if (control == NULL) {
@@ -53,7 +53,7 @@ bool iec61850controller::operate(std::string &ref, bool inVal) {
   return out;
 }
 
-bool iec61850controller::operate(std::string &ref, sMmsValue *inVal) {
+bool IEC61850controller::operate(std::string &ref, sMmsValue *inVal) {
   ControlObjectClient control = getControlObject(ref);
   // 设置值
   if (control == NULL) {
@@ -62,7 +62,7 @@ bool iec61850controller::operate(std::string &ref, sMmsValue *inVal) {
   return ControlObjectClient_operate(control, inVal, 0);
 }
 
-bool iec61850controller::cancel(std::string &ref) {
+bool IEC61850controller::cancel(std::string &ref) {
   ControlObjectClient control =
       ControlObjectClient_create(ref.c_str(), model->GetConnection());
   if (control == NULL) {
@@ -72,15 +72,15 @@ bool iec61850controller::cancel(std::string &ref) {
   return true;
 }
 
-bool iec61850controller::start() { return true; }
+bool IEC61850controller::start() { return true; }
 
-bool iec61850controller::exit() { return true; }
-bool iec61850controller::restart() {
+bool IEC61850controller::exit() { return true; }
+bool IEC61850controller::restart() {
   controlPool.clear();
   return true;
 }
 
-ControlObjectClient iec61850controller::getControlObject(std::string &ref) {
+ControlObjectClient IEC61850controller::getControlObject(std::string &ref) {
   ControlObjectClient control;
   std::lock_guard<std::mutex> mu(controlPool_mu);
   auto iter = controlPool.find(ref);
@@ -93,9 +93,9 @@ ControlObjectClient iec61850controller::getControlObject(std::string &ref) {
   return control;
 }
 
-std::pair<std::string, iec61850::IBusiness *> iec61850controller::build(
+std::pair<std::string, iec61850::IBusiness *> IEC61850controller::build(
     IEC61850Board *board) {
-  auto controller = new iec61850controller(board->model.get());
+  auto controller = new IEC61850controller(board->model.get());
   return std::pair<std::string, iec61850::IBusiness *>("controller",
                                                        controller);
 }

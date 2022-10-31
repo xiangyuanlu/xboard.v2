@@ -13,7 +13,7 @@
 #include "libiec61850/iec61850_client.h"
 #include "libiec61850/mms_value.h"
 
-class iec61850model;
+class IEC61850model;
 
 typedef void (*ClientReportControlBlock_set)(ClientReportControlBlock, bool);
 typedef void (*ClientReportControlBlock_send)(IedConnection, IedClientError*,
@@ -38,7 +38,7 @@ class ReportController {
   sClientReportControlBlock* rcb;
   std::string ref;
   std::string refwithoutinstance;
-  iec61850model* model;  // 向上指的裸指针
+  IEC61850model* model;  // 向上指的裸指针
   std::string datasetRef;
   LinkedList datasetDirectory;
   uint8_t mms_entryid[8];  //条目标识符，断开连接后换网使用最后接收的entryID
@@ -46,7 +46,7 @@ class ReportController {
   void InheritHandlers();
   ReportController() {}
   IedClientError connect();
-  ReportController(std::string& ref, iec61850model* model);
+  ReportController(std::string& ref, IEC61850model* model);
   ~ReportController();
 
   IedClientError SetDataset();

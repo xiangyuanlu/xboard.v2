@@ -16,7 +16,7 @@
 #include "libiec61850/hal_thread.h"
 #include "libiec61850/iec61850_client.h"
 
-class iec61850Singleconnection : public iec61850::IConnection {
+class IEC61850Singleconnection : public iec61850::IConnection {
  public:
   std::mutex mu;                        //保护 running conn
   IedConnection RunningConn = nullptr;  // 这个其实是指针
@@ -33,8 +33,8 @@ class iec61850Singleconnection : public iec61850::IConnection {
   void setTerminalFlag(bool i);
   bool getTerminalFlag() override;
 
-  iec61850Singleconnection();
-  ~iec61850Singleconnection();
+  IEC61850Singleconnection();
+  ~IEC61850Singleconnection();
 
   void ConnectionRecoverer();
 
