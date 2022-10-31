@@ -110,7 +110,10 @@ int SnmpCenter::GetOptionStatus(const XnorthOption& option,
 int SnmpCenter::DeleteOption(const XnorthOption& option) { return SUCCESS_X; }
 
 int SnmpCenter::FreeNorth() {
+  bool stoped = SnmpService::GetInstance().Stop();
+  if (!stoped) return UNKNOW_ERROR;  //一般不会发生
   StopValueThread();
+  MibManager::GetInstance()->FreeResource();
   return SUCCESS_X;
 }
 

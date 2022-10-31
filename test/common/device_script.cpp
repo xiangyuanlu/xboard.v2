@@ -5,11 +5,12 @@
 using namespace std;
 
 //创建设备接口，需要在xweb注释掉身份认证
-void createDevice(int batch, int& index, string newDeviceApi) {
+void createDevice(string device_type, int batchSize, int batch, int& index,
+                  string newDeviceApi) {
   nlohmann::json deviceList = nlohmann::json::array();
-  for (int i = 1; i < 6; i++) {
+  for (int i = 1; i < batchSize; i++) {
     nlohmann::json device;
-    device["device_type"] = "2.5.14.1.1.1.3";
+    device["device_type"] = device_type;
     device["name"] = to_string(index) + "号设备";
     device["protocol"] = "protocol=modbusRTU;addr=" + to_string(i);
     device["transfer"] = "transfer=TcpTransfer;ip=192.168.33.207;port=2100" +
@@ -29,14 +30,19 @@ void createDevice(int batch, int& index, string newDeviceApi) {
 }
 
 int main() {
-  int batchSize = 0;
+  string deviceType;
+  int batchSize, batchNum;
   int index = 1;
   string newDeviceApi = "http://192.168.55.242/api/v3/project/device/new";
+  cout << "请输入设备类型" << endl;
+  cin >> deviceType;
   cout << "请输入设备起始编号" << endl;
   cin >> index;
-  cout << "请输入端口数量(每个端口5个设备)" << endl;
+  cout << "请输入每次创建的设备数量" << endl;
   cin >> batchSize;
-  for (int i = 0; i < batchSize; i++) {
-    createDevice(i, index, newDeviceApi);
+  cout << "请输入创建设备的总批次" << endl;
+  cin >> batchNum;
+  for (int i = 0; i < batchNum; i++) {
+    createDevice(deviceType, batchSize, i, index, newDeviceApi);
   }
 }

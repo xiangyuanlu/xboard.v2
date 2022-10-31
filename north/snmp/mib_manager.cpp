@@ -241,7 +241,7 @@ std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
     Error("parse resource from cmdb error:{}", e.what());
     return std::vector<MibResource>();
   }
-  // ps:resourceJson为一个类二维数组,以设备类型分组,
+  // ps:resourceJson为一个类二维数组,以设备类型分组,组内按照resource_id排序
   //每组第一个元素为spot list,第二个以后为device list
   std::vector<MibResource> resVector;
   for (std::size_t i = 0, groupSize = resourceJson.size(); i < groupSize; i++) {

@@ -68,7 +68,8 @@ void SharedResourceManager::NotifyPushResource(const std::string& flag) {
   objReq.Accept(writer);
   std::string objReqStr = sb.GetString();
 
-  Info("NotifyPushResource request:{}", objReqStr.c_str());
+  Info("SharedResourceManager NotifyPushResource request:{}",
+       objReqStr.c_str());
   auto cli = cinatra::client_factory::instance().new_client();
   cinatra::response_data resp =
       cli->post(SharedResourceConfig::cmdb_resource_url, objReqStr);
@@ -76,6 +77,7 @@ void SharedResourceManager::NotifyPushResource(const std::string& flag) {
   if (resp.status != 200) {
     Error("client.POST failed, status:{}", resp.status);
   } else {
+    Info("SharedResourceManager NotifyPushResource success");
     //成功更新resource后，通知观察者更新
     std::lock_guard<std::mutex> lock(m_mutex);
     m_resource = resp.resp_body.data();
