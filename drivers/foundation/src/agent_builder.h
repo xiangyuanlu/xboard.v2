@@ -23,7 +23,7 @@ class AgentBuilder {
 
   template <typename agentType>
   std::shared_ptr<AbstractAgent> BuildAgent(BoardInfo &info) {
-    return std::make_shared<agentType>(info.transfer_param);
+    return std::make_shared<agentType>(info);
   }
 };
 AgentBuilder::AgentBuilder() {}

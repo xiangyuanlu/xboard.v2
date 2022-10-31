@@ -38,7 +38,6 @@ MODBUS_EXPORT int AddBoard(const BoardInfo &boardInfo) {
   Info("Add board:{}", boardInfo.resource_id);
   std::shared_ptr<Board> board;
   auto res = BoardManager::Instance().AddBoard<ModbusCommandBuilder>(boardInfo, board);
-  std::cout << &BoardManager::Instance() << std::endl;
   if (res < 0) return res;
   return AgentManager::Instance().AddBoard<AbstractAgent, PingpongCommandExecutor>(board);
 }

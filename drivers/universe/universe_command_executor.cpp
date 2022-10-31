@@ -16,7 +16,7 @@
 #include "protocol/universe_command.h"
 #include "spot_value_manager.h"
 using defer = std::shared_ptr<void>;
-UniverseCommandExecutor::UniverseCommandExecutor(const std::string& luaFile) { int r = runtime.LoadFile(luaFile); }
+UniverseCommandExecutor::UniverseCommandExecutor(const std::string& luaFile) { runtime.LoadFile(luaFile); }
 
 int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
   UniverseCommand& command = dynamic_cast<UniverseCommand&>(cmd);
@@ -317,20 +317,26 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   });
   auto& flows = command.Flows();
   int msgLen = 0;
-  for (auto& flow : flows) {
-    command.retArgs = flow->DO(runtime);
+  //避免运行lua函数时程序aborted
+  try {
+    for (auto& flow : flows) {
+      command.retArgs = flow->DO(runtime);
 
-    if (command.retArgs.has_value()) {
-      int sts = command.retArgs->get_or("sts", -1);
+      if (command.retArgs.has_value()) {
+        int sts = command.retArgs->get_or("sts", -1);
 
-      if (sts == 0) continue;
-      msgLen = sts;
-      std::string rsp = command.retArgs->get_or<std::string>("rsp", "");
-      command.response_->buf.resize(rsp.size());
-      std::memcpy(&command.response_->buf[0], rsp.data(), rsp.size());
+        if (sts == 0) continue;
+        msgLen = sts;
+        std::string rsp = command.retArgs->get_or<std::string>("rsp", "");
+        command.response_->buf.resize(rsp.size());
+        std::memcpy(&command.response_->buf[0], rsp.data(), rsp.size());
+      }
+      break;
     }
-    break;
+  } catch (const std::exception& e) {
+    std::cerr << e.what() << '\n';
   }
+
   if (msgLen <= 0) {
     if (command.retryNum_ >= Board::MaxTryNum) {  //重试次数超限,推送这批数据的状态
       if (command.response_->buf.size() <= 0) {

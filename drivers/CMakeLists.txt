@@ -8,18 +8,19 @@ set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../cmake;${CMAKE_MODULE_PATH}")
 
 set(CMAKE_CXX_STANDARD 17)
 
-
-# set(CMAKE_CXX_VISIBILITY_PRESET hidden)
-
-# set(CMAKE_C_VISIBILITY_PRESET hidden)
-
 add_subdirectory(foundation)
+
+set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+
+set(CMAKE_C_VISIBILITY_PRESET hidden)
+
+
 add_subdirectory(snmp)
 
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../dist/plugins")
-add_subdirectory(modbus)
 
+add_subdirectory(modbus)
 add_subdirectory(lecs)
 add_subdirectory(iio)
 add_subdirectory(santak)

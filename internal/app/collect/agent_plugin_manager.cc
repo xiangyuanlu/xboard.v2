@@ -90,6 +90,10 @@ int AgentPluginManager::GetAgentName(const std::string &protocolName, std::strin
 
   //如果没找到，则解析对应的协议文件，找到采集代理名
   std::string protocolFile = protocol_path_ + "/" + protocolName + ".json";
+  if (access(protocolFile.c_str(), F_OK) != 0) {
+    protocolFile = protocol_path_ + "/" + protocolName + ".lua.json";
+  }
+
   auto cfg = std::make_shared<xbrother::ProtocolConf>();
   try {
     xpack::json::decode_file(protocolFile, *cfg);

@@ -14,10 +14,6 @@ class CollectConfig {
     return collect_config;
   }
 
-  int ConfigSet(std::unordered_map<std::string, std::string> config) { config_ = config; }
-  int ConfigGet(std::string key, std::string &val) {
-    if (config_.find(key) == config_.end()) return -1;
-    val = config_.at(key);
-    return 0;
-  }
+  int ConfigSet(std::unordered_map<std::string, std::string> config);
+  int ConfigGet(std::string key, std::string &val);
 };

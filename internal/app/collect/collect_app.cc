@@ -159,11 +159,6 @@ int CollectApp::Start() {
       bool getAllBoards = false;
       Info("thread started succes for update board");
 
-      // testClass dt;
-      // SouthDataTransitLocal* pl = SouthDataTransitLocal::Instance();
-      // pl->Init(this, &(cfg_->datatransit));
-      // dt.Init(pl, cfg_->agent_manager.plugin_path);
-
       while (collect_main_thread_status_) {
         if (!getAllBoards) {
           //从CMDB获取所有设备
@@ -178,27 +173,7 @@ int CollectApp::Start() {
             continue;
           }
           getAllBoards = true;
-          // Test
-          // std::shared_ptr<resource::BoardItem> bb =
-          //     std::make_shared<resource::BoardItem>();
-          // bb->resource_id = "0_101";  //设备测点ID
-          // bb->name = "61850Test";     //设备名
-          // bb->board_type = "2.4.17.2022.1.2.15";
-          // bb->is_collect = 1;         //采集状态
-          // bb->limit_interval = 1000;  //命令间隔
-          // bb->protocol =
-          //     "protocol=iec61850;instance=01;version=1;community=public;"
-          //     "localpath=/"
-          //     "COMTRADE;remotepath=/COMTRADE/;comtrade_interval=5000;";
-          // //协议类型
-          // bb->transfer =
-          //     "ip1=192.168.33.236;ip2=192.168.33.236;port=102;timeout="
-          //     "4000";                                 // IO参数
-          // bb->status_rule = "status_rule=1;param=3";  //中断策略规则
-          // Info("addBoard board:{} start");
-          // ret = addBoard(bb);
-          // Info("addBoard board:{} success", bb->GetResourceID());
-          // continue;
+
           //转成设备列表
           std::vector<std::shared_ptr<resource::IBoardItem>> boards;
           bis->GetBoardItems(boards);

@@ -3,7 +3,7 @@ set(TARGET_NAME foundation)
 
 add_compile_options(-fPIC)
 
-add_library(${TARGET_NAME} SHARED)
+add_library(${TARGET_NAME} )
 
 add_library(drivers::foundation ALIAS foundation)
 
@@ -11,7 +11,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/board.cpp"
 "src/board_state.cpp"
 "src/command.cpp"
-
+"src/collect_config.cpp"
 "src/board_manager.cpp"
 "src/agent_manager.cpp"
 
@@ -36,8 +36,7 @@ add_subdirectory(src/codec)
 add_subdirectory(src/interp)
 #add_subdirectory(src/soemodbus)
 
-#set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
-set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/plugins")
+set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 include(XLib)
 include(abseil)
