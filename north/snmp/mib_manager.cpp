@@ -228,75 +228,69 @@ void MibManager::OnUpdate(const std::string& str, const std::string& flag) {
   }
 }
 
-//从cmdb获取resource,格式/r/n{}/r/n{}，不生成OID，需要经过解析
+//从cmdb获取resource,保留了树形结构，不生成OID，需要经过解析
 std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
   if (str.size() < 10) {
     Info("get empty resource from cmdb : is it really what you want?");
     return std::vector<MibResource>();
   }
-  // PS：返回的resource以RID排序，一个设备后面跟着他的测点
-  std::size_t beg = 2;
-  std::size_t end = 2;
+  nlohmann::json resourceJson;
+  try {
+    resourceJson = nlohmann::json::parse(str);
+  } catch (const std::exception& e) {
+    Error("parse resource from cmdb error:{}", e.what());
+    return std::vector<MibResource>();
+  }
+  // ps:resourceJson为一个类二维数组,以设备类型分组,
+  //每组第一个元素为spot list,第二个以后为device list
   std::vector<MibResource> resVector;
-  while (beg >= end) {
-    end = str.find_first_of("\r\n", beg);
-    std::string token;
-    if (end != std::string::npos) {
-      token = str.substr(beg, end - beg);
-      beg = end + 2;
-    } else {
-      //解析到最后一个resource，找不到下一个/r/n
-      token = str.substr(beg);
-    }
-    try {
-      MibResource resource;
-      nlohmann::json tokenJson;
-      tokenJson = nlohmann::json::parse(token);
-      // attributes字段是一个json的字符串(已知bug：采集器上有时会被解析成object)
-      nlohmann::json attrJson;
-      if (tokenJson["attributes"].is_string()) {
-        std::string attr = tokenJson["attributes"];
-        attrJson = nlohmann::json::parse(attr);
-      } else {
-        attrJson = tokenJson["attributes"];
-      }
-      if (attrJson["device_type"].empty()) {
-        //是一个测点，从父节点查找设备信息,并且父节点设备一定在resVector尾部
-        resource = resVector[resVector.size() - 1];
-        resource.isDevice = false;
-        resource.resourceID = tokenJson["resource_id"];
-        resource.spotName = attrJson["name"];
-        //只有int系列类型被视为INTEGER，其余为DisplayString
-        std::string value_type = attrJson["value_type"];
-        resource.valueType = value_type[0] == 'i' ? "INTEGER" : "DisplayString";
-        resource.MIB_ID.spotID = attrJson["map_ids"];
-        resource.access = attrJson["access"];
-        resource._unit = attrJson["unit"];
-        resource.valueEnum = attrJson["mapper"];
-      } else {
-        //是一个设备
-        resource.isDevice = true;
-        resource.resourceID = tokenJson["resource_id"];
-        resource.deviceName = resource.spotName = attrJson["name"];
-        resource.MIB_ID.deviceID = tokenJson["device_id"];
-        resource.deviceType = attrJson["device_type"];
-        std::string transfer = attrJson["transfer"];
-        //提取需要的transfer参数(至多查找三次';')
-        int pEnd, pLen;
-        int pTagTime = 0;
-        for (pEnd = 1, pLen = transfer.size(); pEnd < pLen; ++pEnd) {
-          if (transfer[pEnd] == ';') {
-            pTagTime++;
-            if (pTagTime > 2) break;
-          }
+  for (std::size_t i = 0, groupSize = resourceJson.size(); i < groupSize; i++) {
+    //如果有该设备类型,至少有一组测点和一个设备
+    auto& resourceGroup = resourceJson[i];
+    for (std::size_t j = 1, count = resourceGroup.size(); j < count; j++) {
+      //解析设备
+      MibResource deviceResource;
+      deviceResource.isDevice = true;
+      auto& deviceBaseInfo = resourceGroup[j];
+      auto& deviceAttrInfo = deviceBaseInfo["attributes"];
+      deviceResource.resourceID = deviceBaseInfo["resource_id"];
+      deviceResource.MIB_ID.deviceID = deviceBaseInfo["device_id"];
+      deviceResource.deviceName = deviceResource.spotName =
+          deviceAttrInfo["name"];
+      deviceResource.deviceType = deviceAttrInfo["device_type"];
+      std::string transfer = deviceAttrInfo["transfer"];
+      //提取需要的transfer参数(至多查找三次';')
+      int pEnd, pLen;
+      int pTagTime = 0;
+      for (pEnd = 1, pLen = transfer.size(); pEnd < pLen; ++pEnd) {
+        if (transfer[pEnd] == ';') {
+          pTagTime++;
+          if (pTagTime > 2) break;
         }
-        resource.transferParams = transfer.substr(0, pEnd);
       }
-      resVector.emplace_back(resource);
-    } catch (const std::exception& e) {
-      Error("parse resource: {} from cmdb error:{}", token, e.what());
-      continue;
-    };
+      deviceResource.transferParams = transfer.substr(0, pEnd);
+      resVector.emplace_back(deviceResource);
+      //解析该设备的一组测点
+      auto& spotArrayJson = resourceGroup[0]["data"];
+      for (std::size_t si = 0, sn = spotArrayJson.size(); si < sn; si++) {
+        //基本信息与设备相同
+        MibResource spotResource = deviceResource;
+        spotResource.isDevice = false;
+        auto& spotInfo = spotArrayJson[si];
+        std::string mapID = spotInfo["map_ids"];
+        spotResource.resourceID = deviceResource.resourceID + '_' + mapID;
+        spotResource.spotName = spotInfo["name"];
+        //只有int系列类型被视为INTEGER，其余为DisplayString
+        std::string value_type = spotInfo["value_type"];
+        spotResource.valueType =
+            value_type[0] == 'i' ? "INTEGER" : "DisplayString";
+        spotResource.MIB_ID.spotID = mapID;
+        spotResource.access = spotInfo["access"];
+        spotResource._unit = spotInfo["unit"];
+        spotResource.valueEnum = spotInfo["mapper"];
+        resVector.emplace_back(spotResource);
+      }
+    }
   }
   return resVector;
 }
