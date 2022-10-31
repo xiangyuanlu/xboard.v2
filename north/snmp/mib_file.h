@@ -52,19 +52,20 @@ class ExcelLabel {
  public:
   constexpr static const char *Sheet_Resource = "OID与测点ID表";
   constexpr static const char *Sheet_Static = "静态配置点表";
-  constexpr static const char *Label_Device_Name = "设备名称";      // A
-  constexpr static const char *Label_Device_ID = "设备编码";        // B
-  constexpr static const char *Label_Spot_Name = "信号点名称";      // C B
-  constexpr static const char *Label_Spot_OID = "信号点OID";        // D C
-  constexpr static const char *Label_Value_Type = "值类型";         // E D
-  constexpr static const char *Label_Spot_ID = "测点ID";            // F E
-  constexpr static const char *Label_Access = "读写权限";           // G G
-  constexpr static const char *Label_Unit = "单位";                 // H
-  constexpr static const char *Label_Value_Enum = "值列举";         // I
-  constexpr static const char *Label_Device_Type = "设备类型";      // J
-  constexpr static const char *Label_Transfer_Params = "通信参数";  // K
-  constexpr static const char *Label_Static_Value = "固定点值";     // F
-  constexpr static const char *Label_Description = "描述";          //   K
+  constexpr static const char *Label_Device_Name = "设备名称(只读)";      // A
+  constexpr static const char *Label_Device_ID = "设备编码(只读)";        // B
+  constexpr static const char *Label_Spot_Name = "信号点名称(只读)";      // C B
+  constexpr static const char *Label_Spot_OID = "信号点OID";              // D C
+  constexpr static const char *Label_Spot_OID_Read = "信号点OID(只读)";   // D C
+  constexpr static const char *Label_Value_Type = "值类型(只读)";         // E D
+  constexpr static const char *Label_Spot_ID = "测点ID(只读)";            // F E
+  constexpr static const char *Label_Access = "读写权限(只读)";           // G G
+  constexpr static const char *Label_Unit = "单位(只读)";                 // H
+  constexpr static const char *Label_Value_Enum = "值列举(只读)";         // I
+  constexpr static const char *Label_Device_Type = "设备类型(只读)";      // J
+  constexpr static const char *Label_Transfer_Params = "通信参数(只读)";  // K
+  constexpr static const char *Label_Static_Value = "固定点值(只读)";     // F
+  constexpr static const char *Label_Description = "描述(只读)";          //   K
 };
 
 }  // namespace xboard

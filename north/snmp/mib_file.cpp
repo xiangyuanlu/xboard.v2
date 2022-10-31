@@ -79,7 +79,7 @@ void MibFile::GetResourceHeader(std::vector<std::string>& headers) {
 }
 
 void MibFile::GetStaticHeader(std::vector<std::string>& headers) {
-  headers = {ExcelLabel::Label_Spot_Name,    ExcelLabel::Label_Spot_OID,
+  headers = {ExcelLabel::Label_Spot_Name,    ExcelLabel::Label_Spot_OID_Read,
              ExcelLabel::Label_Value_Type,   ExcelLabel::Label_Spot_ID,
              ExcelLabel::Label_Static_Value, ExcelLabel::Label_Access,
              ExcelLabel::Label_Description};
