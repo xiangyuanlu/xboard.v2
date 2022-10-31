@@ -21,6 +21,8 @@ class IEventOptionDB {
   virtual int UpdateEvent(const std::string &id, const EventInfo &event) = 0;
 
   virtual int DeleteEvent(const std::string &id) = 0;
+
+  virtual int ExpirationCleanup() = 0;
 };
 
 }  // namespace xboard

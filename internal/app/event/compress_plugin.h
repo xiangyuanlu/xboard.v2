@@ -26,8 +26,8 @@ class CompressPlugin : public IProcessor {
   int Compress(const SpotValue& spot);
 
  private:
-  CompressRule m_compressRule;
-  SpotValue m_lastVaule;
+  CompressRule m_compressRule{};
+  SpotValue m_lastVaule{};
   std::chrono::system_clock::time_point m_lastTime;
 };
 

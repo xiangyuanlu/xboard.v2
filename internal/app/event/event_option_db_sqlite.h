@@ -26,12 +26,19 @@ class EventOptionDBSqlite : public IEventOptionDB {
 
   int DeleteEvent(const std::string &id) override;
 
+  int ExpirationCleanup() override;
+
  private:
-  sqlite3 *db_;  // Sqlite数据库
-  sqlite3_stmt *stmt_get_;
-  sqlite3_stmt *stmt_update_;
-  sqlite3_stmt *stmt_del_;
-  sqlite3_stmt *stmt_insert_;
+  int CacheToDatabase();
+  int DatabaseToCache();
+  int CleanData();
+
+ private:
+  sqlite3 *m_db{NULL};  // Sqlite数据库
+  sqlite3_stmt *m_stmtGet{NULL};
+  sqlite3_stmt *m_stmtUpdate{NULL};
+  sqlite3_stmt *m_stmtDel{NULL};
+  sqlite3_stmt *m_stmtInsert{NULL};
 };
 
 }  // namespace xboard

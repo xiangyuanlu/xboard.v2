@@ -60,6 +60,7 @@ int FilterPlugin::Filter(const SpotValue &spot) {
 void FilterPlugin::TimeOutFun(void *param) {
   FilterPlugin *plugin = (FilterPlugin *)param;
   plugin->m_statueEvent->Process(plugin->m_lastValue);
+  plugin->m_timerNode = nullptr;
 }
 
 }  // namespace xboard

@@ -17,7 +17,7 @@ class EventOptionDBHelper {
   static EventOptionDBHelper *GetInstance() { return g_pEventOptionDBHelper; }
 
   //根据参数初始化数据库
-  int Init(const OptionDBConf *dbConf);
+  int Init(const EventDBConf *dbConf);
 
   //获取数据库实例
   const std::shared_ptr<IEventOptionDB> &GetOptionDB() const {

@@ -39,7 +39,7 @@ class FilterPlugin : public IProcessor {
 
  private:
   int m_times{0};
-  STimerNode *m_timerNode{NULL};
+  STimerNode *m_timerNode{nullptr};
 };
 
 }  // namespace xboard

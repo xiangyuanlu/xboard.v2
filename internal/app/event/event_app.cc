@@ -72,7 +72,7 @@ int EventApp::Init(IAppContext* context) {
 
   //初始化数据库管理器
   if (SUCCESS_X !=
-      (ret = EventOptionDBHelper::GetInstance()->Init(&cfg_->optionDB))) {
+      (ret = EventOptionDBHelper::GetInstance()->Init(&cfg_->eventDB))) {
     Error("event db helper init failed:{}", getErrMsg(ret));
     return ret;
   }
@@ -98,6 +98,12 @@ int EventApp::Init(IAppContext* context) {
 
   //创建定时器管理器
   m_timerMgr = std::make_shared<CTimerManager>();
+
+  //处理器顺序
+  if (!cfg_->order.first.empty()) m_procOrder[cfg_->order.first] = 0;
+  if (!cfg_->order.second.empty()) m_procOrder[cfg_->order.second] = 1;
+  if (!cfg_->order.third.empty()) m_procOrder[cfg_->order.third] = 2;
+
   Error("Init EventApp Success");
   std::cout << "Init EventApp Success" << std::endl;
   return SUCCESS_X;
@@ -117,18 +123,10 @@ int EventApp::Start() {
     timer_thread.swap(timer_tm);
     recv_value_thread.swap(recv_tm);
 
-    m_timerMgr->AddTimer(5000, CheckEvent, this);
+    m_timerMgr->AddTimer(20000, CheckEvent, nullptr);
     std::cout << "Start EventApp Success" << std::endl;
   }
   return SUCCESS_X;
-}
-
-void EventApp::CheckEvent(void* param) {
-  EventApp* app = (EventApp*)param;
-  // event_app_test stuParam = *(event_app_test*)(param);
-  // std::cout << "param aa:" << app->m_test.aa << std::endl;
-  // std::cout << "param bb:" << app->m_test.bb << std::endl;
-  // EventApp::GetInstance()->GetTimerMgr()->AddTimer(5000, CheckEvent, app);
 }
 
 int EventApp::Stop() {
@@ -313,9 +311,8 @@ int EventApp::CreateProcessChain() {
           IProcessor* fileProc = nullptr;
           IProcessor* compressProc = nullptr;
           IProcessor* eventProc = nullptr;
-          procChin.emplace_back(fileProc);
-          procChin.emplace_back(compressProc);
-          procChin.emplace_back(eventProc);
+          for (int i = 0; i < int(m_procOrder.size()); i++)
+            procChin.emplace_back(nullptr);
           for (const auto& rule : group.rules) {
             //规则转化,转换成处理器规则
             if (rule.name == "filter") {
@@ -324,16 +321,16 @@ int EventApp::CreateProcessChain() {
               fileProc = ProcessorFactory<FilterPlugin>::CreateProcess();
               FilterPlugin* filter = dynamic_cast<FilterPlugin*>(fileProc);
               filter->SetRule(rules.filter);
-              procChin[0] = fileProc;
+              procChin[m_procOrder["filter"]] = fileProc;
 
-            } else if (rule.name == "comprecss") {
+            } else if (rule.name == "compress") {
               allRule.compress.enable = true;
               // todo
               compressProc = ProcessorFactory<CompressPlugin>::CreateProcess();
               CompressPlugin* comp =
                   dynamic_cast<CompressPlugin*>(compressProc);
               comp->SetRule(rules.compress);
-              procChin[1] = compressProc;
+              procChin[m_procOrder["compress"]] = compressProc;
             } else if (rule.name == "value") {
               allRule.value.enable = true;
               // todo
@@ -342,7 +339,7 @@ int EventApp::CreateProcessChain() {
               ThresholdEventPlugin* thre =
                   dynamic_cast<ThresholdEventPlugin*>(eventProc);
               thre->SetRule(rules.value);
-              procChin[2] = eventProc;
+              procChin[m_procOrder["event"]] = eventProc;
             } else if (rule.name == "change") {
               allRule.change.enable = true;
               // todo
@@ -350,7 +347,7 @@ int EventApp::CreateProcessChain() {
               ChangeEventPlugin* change =
                   dynamic_cast<ChangeEventPlugin*>(eventProc);
               change->SetRule(rules.change);
-              procChin[2] = eventProc;
+              procChin[m_procOrder["event"]] = eventProc;
             }
           }
           vecAllRule.emplace_back(allRule);
@@ -467,5 +464,84 @@ int EventApp::ProcessSpotValue(vector<SpotValue> values) {
   return SUCCESS_X;
 }
 
+int EventApp::GetEventInfo(const EventInfoReq* request,
+                           EventInfoResp* response) {
+  //
+  std::string selectLocal = request->select_local();
+  double selectTime = request->select_time();
+  int selectLevel = request->select_level();
+  std::string selectType = request->select_type();
+
+  auto TypeenumToString = [](Type type) -> std::string {
+    if (type == Type::Abnormal) return "Abnormal";
+    if (type == Type::Default) return "Default";
+    if (type == Type::Error) return "Error";
+    if (type == Type::Fault) return "Fault";
+    if (type == Type::Lost) return "Lost";
+    if (type == Type::Lower1) return "Lower";
+    if (type == Type::Pause) return "Pause";
+    if (type == Type::Upper) return "Upper";
+    return "Default";
+  };
+
+  for (const auto& eventInfo : m_AllEvent) {
+    if (!selectLocal.empty() &&
+        selectLocal != eventInfo.second.resource_info.location)
+      continue;
+    if (selectTime > 0 &&
+        selectTime != eventInfo.second.life_cycle.at(0).timestamp)
+      continue;
+    if (selectLevel > 0 && selectLevel != eventInfo.second.level) continue;
+    if (!selectType.empty() &&
+        selectType != TypeenumToString(eventInfo.second.type))
+      continue;
+
+    auto eventDes = response->add_evnets();
+    eventDes->set_event_id(eventInfo.second.guid);
+    eventDes->set_event_content(eventInfo.second.life_cycle.at(0).description);
+    eventDes->set_monitor_object(eventInfo.second.resource_info.name);
+    eventDes->set_create_time(eventInfo.second.life_cycle.at(0).timestamp);
+    eventDes->set_recove_time(0);  //需要增加
+    eventDes->set_event_type(TypeenumToString(eventInfo.second.type));
+    eventDes->set_event_threshold("");  //需要增加
+    eventDes->set_event_value(eventInfo.second.life_cycle.at(0).snapshot);
+    eventDes->set_confirm_status("");    //需要增加
+    eventDes->set_confirm_person("");    //需要增加
+    eventDes->set_confirm_describe("");  //需要增加
+  }
+
+  return SUCCESS_X;
+}
+
+int EventApp::AddEvent(const EventInfo& eventInfo) {
+  if (eventInfo.guid.empty()) return -1;
+  m_AllEvent[eventInfo.guid] = eventInfo;
+  m_nextSaveEvent[eventInfo.guid] = eventInfo;
+  return SUCCESS_X;
+}
+
+int EventApp::DelEvent(const std::string& eventID) {
+  auto it = m_AllEvent.find(eventID);
+  if (it != m_AllEvent.end()) {
+    m_AllEvent.erase(it);
+  }
+  it = m_nextSaveEvent.find(eventID);
+  if (it != m_nextSaveEvent.end()) {
+    m_nextSaveEvent.erase(it);
+  }
+  return SUCCESS_X;
+}
+int EventApp::UpdateEvent(const std::string& eventID,
+                          const EventInfo& eventInfo) {
+  if (eventID.empty()) return -1;
+  m_AllEvent[eventInfo.guid] = eventInfo;
+  m_nextSaveEvent[eventInfo.guid] = eventInfo;
+  return SUCCESS_X;
+}
+
+void EventApp::CheckEvent(void* param) {
+  EventOptionDBHelper::GetInstance()->GetOptionDB()->ExpirationCleanup();
+  EventApp::GetInstance()->GetTimerMgr()->AddTimer(20000, CheckEvent, nullptr);
+}
 }  // namespace xboard
 }  // namespace xbrother

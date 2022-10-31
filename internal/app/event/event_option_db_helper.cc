@@ -9,7 +9,7 @@ namespace xboard {
 EventOptionDBHelper *EventOptionDBHelper::g_pEventOptionDBHelper =
     new EventOptionDBHelper;
 
-int EventOptionDBHelper::Init(const OptionDBConf *dbConf) {
+int EventOptionDBHelper::Init(const EventDBConf *dbConf) {
   //目前只支持sqlite
   if (dbConf->name == "sqlite") {
     optionDB_ = std::make_shared<EventOptionDBSqlite>();

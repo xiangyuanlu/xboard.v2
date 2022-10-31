@@ -5,7 +5,7 @@
 namespace xbrother {
 
 //插件管理器配置
-struct PluginMgrConf {
+struct EventPluginConf {
   std::string event;          //事件配置
   std::string protocol_path;  //协议目录
   std::string plugin_path;    //插件目录
@@ -14,7 +14,7 @@ struct PluginMgrConf {
 };
 
 //选项数据库配置
-struct OptionDBConf {
+struct EventDBConf {
   std::string name;  //数据库名称
   std::string conf;  //数据库配置文件
 
@@ -27,14 +27,22 @@ struct RuleConf {
   XPACK(O(rule_path));
 };
 
+//执行顺序
+struct ExecOrder {
+  std::string first;
+  std::string second;
+  std::string third;
+  XPACK(O(first, second, third));
+};
+
 //事件配置，对应event.json
 struct EventConf {
-  PluginMgrConf plugin_manager;
-  OptionDBConf optionDB;
+  EventPluginConf eventPlugin;
+  EventDBConf eventDB;
   SubscribeConf subscribe;
   RuleConf rule;
-
-  XPACK(O(plugin_manager, optionDB, subscribe, rule));
+  ExecOrder order;
+  XPACK(O(eventPlugin, eventDB, subscribe, rule, order));
 };
 
 }  // namespace xbrother

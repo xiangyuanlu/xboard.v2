@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <memory>
+#include <queue>
 #include <thread>
 
 #include "internal/app/app.h"
@@ -13,7 +14,11 @@
 #include "internal/app/event/timer.h"
 #include "internal/pkg/broker/broker.h"
 #include "internal/pkg/config/eventconf.h"
+#include "internal/pkg/proto/event/event.pb.h"
 //#include "pkg/util/encoding/excel/zip_reader.h"
+
+using internal::pkg::proto::event::EventInfoReq;
+using internal::pkg::proto::event::EventInfoResp;
 
 namespace xbrother {
 namespace xboard {
@@ -34,19 +39,15 @@ class EventApp : public IApp {
 
  public:
   //对外接口
-  // int addRule(const AddRuleReq * request, AddRuleResp* response);//增加规则
-  // int delRule(const DelRuleReq * request, DelRuleResp* response);//删除规则
-  // int updateRule(const UpdateRuleReq * request,UpdateRuleResp*
-  // response);//更改规则 int	getRule(const OneRuleReq * request, OneRuleResp*
-  // response);//获取某规则 int getRuleList(const AllRuleReq *
-  // request,RuleListResp* response);//获取规则列表 int alarmConfirmation (const
-  // ConfirmReq * request，Empty* response); int getEvent(const EventReq *
-  // request, EventResp* response);//获取某事件 int getEventList(const
-  // EventListReq * request,EventListResp* response);//获取事件列表,分批
+  int GetEventInfo(const EventInfoReq* request, EventInfoResp* response);
 
  public:
   std::shared_ptr<CTimerManager> GetTimerMgr() { return m_timerMgr; }
   std::shared_ptr<SoptManager> GetSpotManager() { return m_spotMgr; }
+  //事件crud
+  int AddEvent(const EventInfo& evetInfo);
+  int DelEvent(const std::string& eventID);
+  int UpdateEvent(const std::string& eventID, const EventInfo& evetInfo);
 
  private:
   EventApp() {}
@@ -60,6 +61,8 @@ class EventApp : public IApp {
   int ParseGroupFile(const std::string& fileName);    //解析规则文件
   int ParsePlanFile(const std::string& fileName);     //解析规则文件
   int CreateProcessChain();                           //创建处理链
+
+  //测点数据处理
   int ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values);
   int ProcessSpotValue(std::vector<SpotValue> values);
 
@@ -68,9 +71,13 @@ class EventApp : public IApp {
   int RecvSpotValue();                  //接收测点数据
   static void CheckEvent(void* param);  //检测过期事件
 
- private:
-  std::shared_ptr<xbrother::IQueue> m_valueQueue{nullptr};  // spotvalue缓存
+ public:
+  //事件数据缓存
+  std::shared_mutex m_mutexEvent;
+  std::map<std::string, EventInfo> m_AllEvent{};  //所有事件，与数据库同步
+  std::map<std::string, EventInfo> m_nextSaveEvent{};  //下一次需要入库的事件
 
+ private:
   std::atomic<bool> isStarted{false};  // app启停状态
   std::thread timer_thread;            // 定时器线程
   std::thread recv_value_thread;       // 接收测定线程
@@ -86,11 +93,14 @@ class EventApp : public IApp {
   IBroker* processApp_{nullptr};             // 上游的数据处理服务
 
   //规则相关
-  std::map<std::string, std::vector<std::string>> m_mapRuleMap;
-  std::vector<JSGroup> m_vecGoups;
-  std::vector<JSPlan> m_vecPlan;
-  //测点处理链
-  std::map<std::string, std::vector<std::vector<IProcessor*>>> m_rePrcChain;
+  std::map<std::string, std::vector<std::string>> m_mapRuleMap{};
+  std::vector<JSGroup> m_vecGoups{};
+  std::vector<JSPlan> m_vecPlan{};
+
+  std::shared_ptr<xbrother::IQueue> m_valueQueue{nullptr};  // spotvalue缓存
+  std::map<std::string, int> m_procOrder{};                 //处理顺序
+  std::map<std::string, std::vector<std::vector<IProcessor*>>>
+      m_rePrcChain{};  //测点处理链
 };
 
 #ifdef __cplusplus

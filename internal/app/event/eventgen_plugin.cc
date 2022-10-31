@@ -127,13 +127,16 @@ int ThresholdEventPlugin::MakeEvent(bool alarm) {
     // todo
     // SaveToDB();
     m_AlarmeventID = strUuid;
-    EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
+    // EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
+    EventApp::GetInstance()->AddEvent(eventInfo);
   } else {
     // todo
     // remove old and save new
-    EventOptionDBHelper::GetInstance()->GetOptionDB()->DeleteEvent(
-        m_AlarmeventID);
-    EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
+    // EventOptionDBHelper::GetInstance()->GetOptionDB()->DeleteEvent(
+    //    m_AlarmeventID);
+    // EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
+    EventApp::GetInstance()->AddEvent(eventInfo);
+    EventApp::GetInstance()->DelEvent(m_AlarmeventID);
   }
 }
 
@@ -212,13 +215,16 @@ int StatusEventPlaugin::Process(const SpotValue& spot) {
     // todo
     // SaveToDB();
     m_eventID = strUuid;
-    EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
+    // EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
+    EventApp::GetInstance()->AddEvent(eventInfo);
 
   } else if (reCover) {
     // todo
     // remove old and save new
-    EventOptionDBHelper::GetInstance()->GetOptionDB()->DeleteEvent(m_eventID);
-    EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
+    // EventOptionDBHelper::GetInstance()->GetOptionDB()->DeleteEvent(m_eventID);
+    // EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
+    EventApp::GetInstance()->DelEvent(m_eventID);
+    EventApp::GetInstance()->AddEvent(eventInfo);
   }
 
   return 0;
@@ -291,13 +297,16 @@ int LostEventPlugin::Process(const SpotValue& spot) {
     // todo
     // SaveToDB();
     m_eventID = strUuid;
-    EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
+    // EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
+    EventApp::GetInstance()->AddEvent(eventInfo);
 
   } else if (reCover) {
     // todo
     // remove old and save new
-    EventOptionDBHelper::GetInstance()->GetOptionDB()->DeleteEvent(m_eventID);
-    EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
+    // EventOptionDBHelper::GetInstance()->GetOptionDB()->DeleteEvent(m_eventID);
+    // EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
+    EventApp::GetInstance()->DelEvent(m_eventID);
+    EventApp::GetInstance()->AddEvent(eventInfo);
   }
   return 0;
 }
@@ -349,7 +358,8 @@ int ChangeEventPlugin::Process(const SpotValue& spot) {
   // eventInfo.extends;
   std::cout << "make a change event:" << spot.resource_id << std::endl;
   m_lastValue = spot;
-  EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
+  // EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
+  EventApp::GetInstance()->AddEvent(eventInfo);
   return 0;
 }
 int SOEEventPlugin::Process(const SpotValue& spot) { return 0; }
