@@ -89,16 +89,16 @@ void SnmpService::StopServer() {
 
 void SnmpService::CheckAndProcess() {
   fd_set rfds, wfds;
-  struct timeval tv_sleep;
-  tv_sleep.tv_sec = 3;
-  tv_sleep.tv_usec = 0;
+  // fd_set rfds;
+  // struct timeval tv_sleep;
+  // tv_sleep.tv_sec = 3;
+  // tv_sleep.tv_usec = 0;
   while (m_bRunFlag) {
     FD_ZERO(&rfds);
     FD_ZERO(&wfds);
     FD_SET(m_fdUdpSocket, &rfds);
     // tv_sleep.tv_sec = m_argSnmp.Timeout;
-    tv_sleep.tv_usec = 0;
-    if (select(m_fdUdpSocket + 1, &rfds, &wfds, nullptr, &tv_sleep) == -1) {
+    if (select(m_fdUdpSocket + 1, &rfds, &wfds, nullptr, nullptr) == -1) {
       if (!m_bRunFlag) {
         break;
       }
