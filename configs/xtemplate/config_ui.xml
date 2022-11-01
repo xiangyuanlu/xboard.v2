@@ -59,7 +59,6 @@
         <dialog id="iec61850" title="iec61850" group="">
             <param key="protocol" value="iec61850:iec61850" default="iec61850" title="协议类型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
             <param key="instance" value="" title="实例号" default="" value_type="edit" validate="^(0[0-9]$|^1[0-6])$" validate_info="必须为0到16之间的两位整数" encrypt="false" mandatory="true" tip="设备允许采集的报告实例号，禁止冲突" public="true"></param>
-            <param key="blobOption" value="Yes:是,No:否" default="No" title="是否开启录波" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
             <param key="localpath" value="" default="/" title="录播存储路径" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="录播文件本地存储路径" public="true"></param>
             <param key="remotepath" value="" default="/COMTRADE/" title="设备录播路径" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="设备录播文件路径" public="true"></param>
             <param key="timezone" value="" default="" title="时间补偿" value_type="edit" validate="^(\-[1-9]$|^\-1[0-1]$|^[0-9]$|^1[0-1])$" validate_info="必须为-11到11的数字" encrypt="false" mandatory="true" tip="" public="true"></param>
@@ -131,10 +130,10 @@
             <param key="port" value="" default="" title="端口" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
             <param key="timeout" value="1000" default="5000" title="超时时间(ms)" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="超时时间，单位毫秒" public="true"></param>
         </dialog>
-        <dialog id="doubleTcpTransfer" title="双网TCP客户端" group="ip,port">
+        <dialog id="DoubleTcpTransfer" title="双网TCP客户端" group="ip,port">
             <param key="transfer" value="TcpTransfer" default="TcpTransfer" title="通信器" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
             <param key="ip1" value="" title="IPA地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="true" tip="设备IP地址" public="true"></param>
-            <param key="ip2" value="" title="IPB地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="true" tip="设备IP地址" public="true"></param>
+            <param key="ip2" value="" title="IPB地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="false" tip="设备IP地址" public="true"></param>
             <param key="port" value="" default="102" title="端口" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
             <param key="timeout" value="1000" default="5000" title="超时时间(ms)" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="超时时间，单位毫秒" public="true"></param>
         </dialog>
