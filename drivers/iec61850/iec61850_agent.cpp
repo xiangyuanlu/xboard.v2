@@ -66,22 +66,22 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
 
   /* 2. 建立模型和连接 */
   std::shared_ptr<iec61850::IConnection> conn;
-  std::string a_ip, b_ip, port;
-  if (std::string(transferParams["transfer"]) == "TcpTransfer") {
-    a_ip = std::string(transferParams["ip"]);
-    port = std::string(transferParams["port"]);
-    conn = std::make_shared<IEC61850Singleconnection>();
-  } else {
-    a_ip = std::string(transferParams["ip1"]);
-    b_ip = std::string(transferParams["ip2"]);
-    port = std::string(transferParams["port"]);
-    conn = std::make_shared<IEC61850connection>();
-  }
+  std::string a_ip, b_ip, port, savePath;
+  //是否开启录波的flag
+  std::string blobOption = "Yes";
 
+  a_ip = std::string(transferParams["ip1"]);
+  b_ip = std::string(transferParams["ip2"]);
+  port = std::string(transferParams["port"]);
+  conn = std::make_shared<IEC61850connection>();
+
+  savePath = std::string(protocolParams["localpath"]);
   std::string instance = std::string(protocolParams["instance"]);
   std::string timezone = std::string(protocolParams["timezone"]);
-  std::string blobOption = std::string(protocolParams["blobOption"]);
-  if (blobOption.empty()) blobOption = "Yes";
+  if (timezone.empty()) {
+    timezone = std::string(transferParams["timezone"]);
+  }
+  if (savePath.empty()) blobOption = "No";
   if (timezone.empty()) timezone = "0";
 
   auto model =
