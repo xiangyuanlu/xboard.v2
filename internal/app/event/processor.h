@@ -2,10 +2,6 @@
 
 #include <string>
 
-#include "internal/app/event/event_app.h"
-#include "internal/app/event/event_struct.h"
-#include "internal/app/event/processor.h"
-#include "internal/app/event/register.h"
 #include "pkg/boarddef/spot_value.h"
 namespace xbrother {
 namespace xboard {

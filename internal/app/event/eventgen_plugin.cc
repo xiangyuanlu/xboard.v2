@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "internal/app/event/event_app.h"
 #include "internal/app/event/event_option_db_helper.h"
 #include "internal/app/event/sole.hpp"
 

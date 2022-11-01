@@ -5,7 +5,7 @@
 #include <memory>
 #include <mutex>
 
-#include "internal/app/event/IResource_observer.h"
+#include "internal/app/event/resource_observer.h"
 // #include "xshm.h"
 
 namespace xbrother {

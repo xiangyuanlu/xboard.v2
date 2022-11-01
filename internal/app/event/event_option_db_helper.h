@@ -21,12 +21,12 @@ class EventOptionDBHelper {
 
   //获取数据库实例
   const std::shared_ptr<IEventOptionDB> &GetOptionDB() const {
-    return optionDB_;
+    return m_optionDB;
   }
 
  private:
   static EventOptionDBHelper *g_pEventOptionDBHelper;  // helper单例
-  std::shared_ptr<IEventOptionDB> optionDB_;           //选项数据库
+  std::shared_ptr<IEventOptionDB> m_optionDB;          //选项数据库
 };
 
 }  // namespace xboard

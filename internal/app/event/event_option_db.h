@@ -22,7 +22,7 @@ class IEventOptionDB {
 
   virtual int DeleteEvent(const std::string &id) = 0;
 
-  virtual int ExpirationCleanup() = 0;
+  virtual int BatchOperation() = 0;
 };
 
 }  // namespace xboard

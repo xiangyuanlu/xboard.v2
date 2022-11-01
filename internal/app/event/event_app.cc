@@ -8,6 +8,9 @@
 #include "internal/app/event/event_option_db_helper.h"
 #include "internal/app/event/eventgen_plugin.h"
 #include "internal/app/event/fliter_plugin.h"
+#include "internal/app/event/output_db.h"
+#include "internal/app/event/output_mq.h"
+#include "internal/app/event/register.h"
 #include "internal/appmgr/app_manager.h"
 #include "internal/pkg/env/env.h"
 #include "internal/pkg/proto/common/common.pb.h"
@@ -47,7 +50,7 @@ int EventApp::Init(IAppContext* context) {
     return PARAMS_ERROR;
   }
   xbrother::EnvVar::GetInstance()->CombineConf<EventConf>(appConf->conf,
-                                                          event_json, cfg_);
+                                                          event_json, m_cfg);
 
   //获取上游的处理器
   auto app = appmgr->GetAppByName("process");
@@ -55,43 +58,58 @@ int EventApp::Init(IAppContext* context) {
     Error("GetAppByName process failed:{}", getErrMsg(APP_START_ERROR));
     return APP_START_ERROR;
   }
-  processApp_ = dynamic_cast<IBroker*>(app.get());
-  if (processApp_ == nullptr) {
+  m_processApp = dynamic_cast<IBroker*>(app.get());
+  if (m_processApp == nullptr) {
     Error("dynamic_cast IBroker failed:{}", getErrMsg(APP_START_ERROR));
     return APP_START_ERROR;
   }
 
   //订阅上游处理器的测点队列
-  QueueConf conf = cfg_->subscribe.valueQueue;
+  QueueConf conf = m_cfg->subscribe.valueQueue;
   conf.queue = conf.queue;
-  ret = processApp_->Subscribe(&conf, m_valueQueue);
+  ret = m_processApp->Subscribe(&conf, m_valueQueue);
   if (ret != SUCCESS_X) {
     Error("Subscribe queue:{} failed:{}", conf.queue, getErrMsg(ret));
     return APP_START_ERROR;
   }
 
-  //初始化数据库管理器
-  if (SUCCESS_X !=
-      (ret = EventOptionDBHelper::GetInstance()->Init(&cfg_->eventDB))) {
-    Error("event db helper init failed:{}", getErrMsg(ret));
+  //订阅上游处理器的事件
+  QueueConf confevent = m_cfg->subscribe.eventQueue;
+  confevent.queue = conf.queue;
+  ret = m_processApp->Subscribe(&confevent, m_eventQueue);
+  if (ret != SUCCESS_X) {
+    Error("Subscribe queue:{} failed:{}", confevent.queue, getErrMsg(ret));
+    return APP_START_ERROR;
+  }
+
+  //初始化数据库输出器
+  if (SUCCESS_X != (ret = OutputDB::GetInstance()->Connect(context))) {
+    Error("OutputDB Connect failed:{}", getErrMsg(ret));
     return ret;
   }
-  Info("event db helper init success");
+  Info("OutputDB Connect success");
+
+  //初始化数据库输出器
+  if (SUCCESS_X != (ret = OutputMQ::GetInstance()->Connect(context))) {
+    Error("OutputMQ Connect failed:{}", getErrMsg(ret));
+    return ret;
+  }
+  Info("OutputMQ Connect success");
 
   //解析规则
   // m_zipReader = std::make_shared<ZipReader>();
-  OpenZipFile(cfg_->rule.rule_path);
+  OpenZipFile(m_cfg->rule.rule_path);
 
   //创建处理链
   CreateProcessChain();
 
   //创建处理器管理器
-  m_filterMgr = std::make_shared<FilterPluginManager>();
-  m_filterMgr->Init();
-  m_compressMgr = std::make_shared<CompressPluginManager>();
-  m_compressMgr->Init();
-  m_eventGenMgr = std::make_shared<EventGenPluginManager>();
-  m_eventGenMgr->Init();
+  // m_filterMgr = std::make_shared<FilterPluginManager>();
+  // m_filterMgr->Init();
+  // m_compressMgr = std::make_shared<CompressPluginManager>();
+  // m_compressMgr->Init();
+  // m_eventGenMgr = std::make_shared<EventGenPluginManager>();
+  // m_eventGenMgr->Init();
 
   m_spotMgr = std::make_shared<SoptManager>();
   m_spotMgr->Init();
@@ -100,9 +118,9 @@ int EventApp::Init(IAppContext* context) {
   m_timerMgr = std::make_shared<CTimerManager>();
 
   //处理器顺序
-  if (!cfg_->order.first.empty()) m_procOrder[cfg_->order.first] = 0;
-  if (!cfg_->order.second.empty()) m_procOrder[cfg_->order.second] = 1;
-  if (!cfg_->order.third.empty()) m_procOrder[cfg_->order.third] = 2;
+  if (!m_cfg->order.first.empty()) m_procOrder[m_cfg->order.first] = 0;
+  if (!m_cfg->order.second.empty()) m_procOrder[m_cfg->order.second] = 1;
+  if (!m_cfg->order.third.empty()) m_procOrder[m_cfg->order.third] = 2;
 
   Error("Init EventApp Success");
   std::cout << "Init EventApp Success" << std::endl;
@@ -110,18 +128,20 @@ int EventApp::Init(IAppContext* context) {
 }
 
 int EventApp::Start() {
-  if (!isStarted) {
-    isStarted = true;
+  if (!m_started) {
+    m_started = true;
     std::thread timer_tm([&] {
-      while (isStarted) {
+      while (m_started) {
         m_timerMgr->DetectTimerList();
         usleep(1000);
       }
       return SUCCESS_X;
     });
     std::thread recv_tm(&EventApp::RecvSpotValue, this);
-    timer_thread.swap(timer_tm);
-    recv_value_thread.swap(recv_tm);
+    std::thread recv_event(&EventApp::RecvEvent, this);
+    m_timerThread.swap(timer_tm);
+    m_recvSpotThread.swap(recv_tm);
+    m_recvEventThread.swap(recv_event);
 
     m_timerMgr->AddTimer(20000, CheckEvent, nullptr);
     std::cout << "Start EventApp Success" << std::endl;
@@ -130,10 +150,11 @@ int EventApp::Start() {
 }
 
 int EventApp::Stop() {
-  if (isStarted) {
-    isStarted = false;
-    timer_thread.join();
-    recv_value_thread.join();
+  if (m_started) {
+    m_started = false;
+    m_timerThread.join();
+    m_recvSpotThread.join();
+    m_recvEventThread.join();
     Info("event app stopped success");
     std::cout << "Stop EventApp Success" << std::endl;
   }
@@ -361,7 +382,7 @@ int EventApp::CreateProcessChain() {
 }
 
 int EventApp::TimerLoop() {
-  while (isStarted) {
+  while (m_started) {
     m_timerMgr->DetectTimerList();
     usleep(1000);
   }
@@ -380,7 +401,7 @@ int EventApp::RecvSpotValue() {
   PushValueReq request;
 #endif
 
-  while (isStarted) {
+  while (m_started) {
 #ifdef PUSHDIRECT
     hasValue = m_valueQueue->Pop(wrapper);
 #else
@@ -418,8 +439,25 @@ int EventApp::RecvSpotValue() {
     }
   }
   //退订
-  processApp_->UnSubscribe(m_valueQueue);
+  m_processApp->UnSubscribe(m_valueQueue);
 
+  return SUCCESS_X;
+}
+
+int EventApp::RecvEvent() {
+  bool hasValue = false;
+  std::shared_ptr<SpotValueWrapper> wrapper;
+  while (m_started) {
+    hasValue = m_eventQueue->Pop(wrapper);
+    if (hasValue) {
+      std::cout << "recv a event:" << std::endl;
+    }
+    if (!hasValue) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    }
+  }
+  //退订
+  m_processApp->UnSubscribe(m_eventQueue);
   return SUCCESS_X;
 }
 
@@ -517,6 +555,7 @@ int EventApp::AddEvent(const EventInfo& eventInfo) {
   if (eventInfo.guid.empty()) return -1;
   m_AllEvent[eventInfo.guid] = eventInfo;
   m_nextSaveEvent[eventInfo.guid] = eventInfo;
+  OutputMQ::GetInstance()->Write({});
   return SUCCESS_X;
 }
 
@@ -540,7 +579,8 @@ int EventApp::UpdateEvent(const std::string& eventID,
 }
 
 void EventApp::CheckEvent(void* param) {
-  EventOptionDBHelper::GetInstance()->GetOptionDB()->ExpirationCleanup();
+  // EventOptionDBHelper::GetInstance()->GetOptionDB()->ExpirationCleanup();
+  OutputDB::GetInstance()->Write({});
   EventApp::GetInstance()->GetTimerMgr()->AddTimer(20000, CheckEvent, nullptr);
 }
 }  // namespace xboard

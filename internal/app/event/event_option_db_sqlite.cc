@@ -320,9 +320,10 @@ int EventOptionDBSqlite::CacheToDatabase() {
   sqlite3_exec(m_db, "begin;", 0, 0, 0);
   for (const auto &event : eventMap) {
     if (AddEvent(event.second) != SUCCESS_X) {
-      Error("CacheToDatabase error");
-      // return SQLITE_EXEC_ERROR;
-    };
+      Error("EventOptionDBSqlite->AddEvent error");
+      sqlite3_exec(m_db, "rollback", 0, 0, 0);
+      return SQLITE_EXEC_ERROR;
+    }
   }
   sqlite3_exec(m_db, "commit", 0, 0, 0);
   eventMap.clear();
@@ -368,7 +369,7 @@ int EventOptionDBSqlite::DatabaseToCache() {
   }
   return SUCCESS_X;
 }
-int EventOptionDBSqlite::CleanData() {
+int EventOptionDBSqlite::ExpirationCleanup() {
   sqlite3_stmt *stmtExpCleanup{NULL};
   std::string strCleanup =
       "DELETE FROM event WHERE (SELECT count(id) FROM event) > ? AND id IN "
@@ -385,7 +386,7 @@ int EventOptionDBSqlite::CleanData() {
   }
 
   sqlite3_reset(stmtExpCleanup);
-  if (sqlite3_bind_int(stmtExpCleanup, 1, 10000) != SQLITE_OK) {
+  if (sqlite3_bind_int(stmtExpCleanup, 1, 200) != SQLITE_OK) {
     Error("sqlite3_bind_int run enable failed");
     if (stmtExpCleanup != NULL) {
       sqlite3_finalize(stmtExpCleanup);
@@ -394,7 +395,7 @@ int EventOptionDBSqlite::CleanData() {
     return SQLITE_EXEC_ERROR;
   }
 
-  if (sqlite3_bind_int(stmtExpCleanup, 2, 10000) != SQLITE_OK) {
+  if (sqlite3_bind_int(stmtExpCleanup, 2, 200) != SQLITE_OK) {
     Error("sqlite3_bind_int run enable failed");
     if (stmtExpCleanup != NULL) {
       sqlite3_finalize(stmtExpCleanup);
@@ -415,14 +416,14 @@ int EventOptionDBSqlite::CleanData() {
   return SUCCESS_X;
 }
 
-int EventOptionDBSqlite::ExpirationCleanup() {
+int EventOptionDBSqlite::BatchOperation() {
   // step1.把缓存数据添加到数据库
   CacheToDatabase();
   // step2.把过期的数据清理掉
-  CleanData();
+  ExpirationCleanup();
   // step3. 把数据的数据存一份都内存
   DatabaseToCache();
-  Info("Cleanup success");
+  Info("BatchOperation");
   return SUCCESS_X;
 }
 

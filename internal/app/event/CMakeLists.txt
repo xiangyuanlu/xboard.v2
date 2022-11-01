@@ -26,19 +26,17 @@ target_include_directories(${TARGET_NAME} PUBLIC
 )
 
 target_sources(${TARGET_NAME} PRIVATE 
-"compress_plugin_manager.cc"
 "compress_plugin.cc"
 "event_app.cc"
 "event_option_db_helper.cc"
 "event_option_db_sqlite.cc"
-"eventgen_plugin_manager.cc"
 "eventgen_plugin.cc"
-"fliter_plugin_manager.cc"
 "fliter_plugin.cc"
 "timer.cc"
 "spot_manager.cc"
 "shared_resource_manager.cc"
-)
+"output_db.cc"
+"output_mq.cc")
 
 target_compile_definitions(${TARGET_NAME} PUBLIC "CMAKE_INCLUDE_NORTH")
 target_link_libraries(${TARGET_NAME} 

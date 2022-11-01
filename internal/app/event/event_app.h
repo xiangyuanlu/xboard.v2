@@ -3,13 +3,12 @@
 #include <atomic>
 #include <memory>
 #include <queue>
+#include <shared_mutex>
 #include <thread>
 
 #include "internal/app/app.h"
-#include "internal/app/event/compress_plugin_manager.h"
 #include "internal/app/event/event_struct.h"
-#include "internal/app/event/eventgen_plugin_manager.h"
-#include "internal/app/event/fliter_plugin_manager.h"
+#include "internal/app/event/processor.h"
 #include "internal/app/event/spot_manager.h"
 #include "internal/app/event/timer.h"
 #include "internal/pkg/broker/broker.h"
@@ -44,16 +43,17 @@ class EventApp : public IApp {
  public:
   std::shared_ptr<CTimerManager> GetTimerMgr() { return m_timerMgr; }
   std::shared_ptr<SoptManager> GetSpotManager() { return m_spotMgr; }
+
   //事件crud
   int AddEvent(const EventInfo& evetInfo);
   int DelEvent(const std::string& eventID);
   int UpdateEvent(const std::string& eventID, const EventInfo& evetInfo);
 
  private:
-  EventApp() {}
-  ~EventApp() {}
+  EventApp() = default;
+  ~EventApp() = default;
   EventApp(const EventApp&) = delete;
-  const EventApp& operator=(const EventApp&) = delete;
+  EventApp& operator=(const EventApp&) = delete;
 
   //规则解析相关
   int OpenZipFile(const std::string& path);           //打开压缩文件
@@ -67,8 +67,9 @@ class EventApp : public IApp {
   int ProcessSpotValue(std::vector<SpotValue> values);
 
   //线程相关
-  int TimerLoop();                      //定时器循环检测
-  int RecvSpotValue();                  //接收测点数据
+  int TimerLoop();      //定时器循环检测
+  int RecvSpotValue();  //接收测点数据
+  int RecvEvent();
   static void CheckEvent(void* param);  //检测过期事件
 
  public:
@@ -78,19 +79,21 @@ class EventApp : public IApp {
   std::map<std::string, EventInfo> m_nextSaveEvent{};  //下一次需要入库的事件
 
  private:
-  std::atomic<bool> isStarted{false};  // app启停状态
-  std::thread timer_thread;            // 定时器线程
-  std::thread recv_value_thread;       // 接收测定线程
+  std::atomic<bool> m_started{false};  // app启停状态
+  std::thread m_timerThread;           // 定时器线程
+  std::thread m_recvSpotThread;        // 接收测点数据线程
+  std::thread m_recvEventThread;       // 接收事件数据线程测试
   static EventApp* g_pEventApp;        // App单实例
 
-  std::shared_ptr<CTimerManager> m_timerMgr{nullptr};      //定时器管理器
-  std::shared_ptr<IPluginManager> m_filterMgr{nullptr};    //过滤器管理器
-  std::shared_ptr<IPluginManager> m_compressMgr{nullptr};  //压缩器管理器
-  std::shared_ptr<IPluginManager> m_eventGenMgr{nullptr};  //事件生成器管理器
+  std::shared_ptr<CTimerManager> m_timerMgr{nullptr};  //定时器管理器
+  // std::shared_ptr<IPluginManager> m_filterMgr{nullptr};    //过滤器管理器
+  // std::shared_ptr<IPluginManager> m_compressMgr{nullptr};  //压缩器管理器
+  // std::shared_ptr<IPluginManager> m_eventGenMgr{nullptr};  //事件生成器管理器
+  //  std::shared_ptr<xbrother::excel::ZipReader> m_zipReader{nullptr}; //解压器
   std::shared_ptr<SoptManager> m_spotMgr{nullptr};
-  // std::shared_ptr<xbrother::excel::ZipReader> m_zipReader{nullptr};  //解压器
-  std::shared_ptr<EventConf> cfg_{nullptr};  // 服务配置
-  IBroker* processApp_{nullptr};             // 上游的数据处理服务
+
+  std::shared_ptr<EventConf> m_cfg{nullptr};  // 服务配置
+  IBroker* m_processApp{nullptr};             // 上游的数据处理服务
 
   //规则相关
   std::map<std::string, std::vector<std::string>> m_mapRuleMap{};
@@ -98,6 +101,7 @@ class EventApp : public IApp {
   std::vector<JSPlan> m_vecPlan{};
 
   std::shared_ptr<xbrother::IQueue> m_valueQueue{nullptr};  // spotvalue缓存
+  std::shared_ptr<xbrother::IQueue> m_eventQueue{nullptr};  // 事件缓存
   std::map<std::string, int> m_procOrder{};                 //处理顺序
   std::map<std::string, std::vector<std::vector<IProcessor*>>>
       m_rePrcChain{};  //测点处理链

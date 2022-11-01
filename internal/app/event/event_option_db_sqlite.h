@@ -26,12 +26,12 @@ class EventOptionDBSqlite : public IEventOptionDB {
 
   int DeleteEvent(const std::string &id) override;
 
-  int ExpirationCleanup() override;
+  int BatchOperation() override;
 
  private:
   int CacheToDatabase();
   int DatabaseToCache();
-  int CleanData();
+  int ExpirationCleanup();
 
  private:
   sqlite3 *m_db{NULL};  // Sqlite数据库

@@ -1,0 +1,26 @@
+#pragma once
+
+#include "internal/app/event/output.h"
+#include "internal/pkg/config/eventconf.h"
+
+namespace xbrother {
+namespace xboard {
+
+class OutputDB : public IOutput {
+ public:
+  OutputDB() {}
+  ~OutputDB() {}
+
+  int Connect(IAppContext* context) override;
+  int Write(const EventInfo& eventInfo) override;
+  int Close() override;
+
+ public:
+  static OutputDB* GetInstance();
+
+ private:
+  static OutputDB* g_pOutputDB;  // 单实例
+};
+
+}  // namespace xboard
+}  // namespace xbrother

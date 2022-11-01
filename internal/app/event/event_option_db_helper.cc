@@ -12,12 +12,12 @@ EventOptionDBHelper *EventOptionDBHelper::g_pEventOptionDBHelper =
 int EventOptionDBHelper::Init(const EventDBConf *dbConf) {
   //目前只支持sqlite
   if (dbConf->name == "sqlite") {
-    optionDB_ = std::make_shared<EventOptionDBSqlite>();
+    m_optionDB = std::make_shared<EventOptionDBSqlite>();
   } else {
     return PARAMS_ERROR;
   }
 
-  return optionDB_->Init(dbConf->conf);
+  return m_optionDB->Init(dbConf->conf);
 }
 
 }  // namespace xboard
