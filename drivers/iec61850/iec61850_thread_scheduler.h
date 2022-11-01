@@ -24,7 +24,8 @@ class Threadscheduler {
   Threadscheduler(IEC61850Agent& agent);
   ~Threadscheduler();
 
-  int Concurrency(int num);  //设置并发的线程数量
-  int Work(int id, int cmdIdx,
-           int cmdNum);  //执行函数(线程id，命令起始位置，命令条数)
+  int Concurrency(int num, const std::string& flag);  //设置并发的线程数量
+  //执行函数(线程id，命令起始位置，命令条数)
+
+  int Work(int id, int cmdIdx, int cmdNum, std::string flag);
 };
