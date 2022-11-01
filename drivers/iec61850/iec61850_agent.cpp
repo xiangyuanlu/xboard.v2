@@ -73,7 +73,10 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   a_ip = std::string(transferParams["ip1"]);
   b_ip = std::string(transferParams["ip2"]);
   port = std::string(transferParams["port"]);
-  conn = std::make_shared<IEC61850connection>();
+  if (b_ip.empty())
+    conn = std::make_shared<IEC61850Singleconnection>();
+  else
+    conn = std::make_shared<IEC61850connection>();
 
   savePath = std::string(protocolParams["localpath"]);
   std::string instance = std::string(protocolParams["instance"]);
