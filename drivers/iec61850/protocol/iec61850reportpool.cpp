@@ -109,11 +109,12 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   // }
 
   int64_t unixTime;  // ms
-  int64_t unixTime_report;
+  int64_t unixTime_report = 0;
   if (ClientReport_hasTimestamp(report)) {
     unixTime_report = ClientReport_getTimestamp(report);
-    if (reportcontroller->model->timezone_ == "UTCtime")
-      unixTime_report += 8 * 60 * 60 * 1000;
+    if (!reportcontroller->model->timezone_.empty())
+      unixTime_report +=
+          std::stoi(reportcontroller->model->timezone_) * 60 * 60 * 1000;
   }
 
   std::vector<SpotValue> valList;
@@ -187,9 +188,9 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
           unixTime = MmsValue_getUtcTimeInMs(val_t);
           if (unixTime == 0)
             unixTime = unixTime_report;
-          else if (unixTime != 0 &&
-                   reportcontroller->model->timezone_ == "CSTtime")
-            unixTime -= 8 * 60 * 60 * 1000;
+          else if (unixTime != 0 && !reportcontroller->model->timezone_.empty())
+            unixTime -=
+                std::stoi(reportcontroller->model->timezone_) * 60 * 60 * 1000;
         } else {
           unixTime = unixTime_report;
         }
