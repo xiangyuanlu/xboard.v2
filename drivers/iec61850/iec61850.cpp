@@ -93,7 +93,9 @@ IEC61850_EXPORT int GetConfigUI(const std::string &protocol,
 // 实时测点，支持获取一批测点的实时采集值
 IEC61850_EXPORT int GetValue(const std::vector<std::string> &ids,
                              std::vector<SpotValue> &values) {
+  // std::cout << "Function GetValue start " << std::endl;
   SpotValueManager::Instance().GetValue(ids, values);
+  // std::cout << "Function GetValue" << std::endl;
   return 0;
 }
 

@@ -29,6 +29,7 @@ class IEC61850Agent : public AbstractAgent {
   int UpdateBoard(std::shared_ptr<Board> board) override;
   int Match(std::string params) override;
   int ResetAgent();
+  int UpdateScheduler(std::shared_ptr<IEC61850Board> iec61850board);
 
   std::mutex mu_blobpusher;  // protecting follows
   IBlobPusher *iblobpusher;
@@ -37,10 +38,11 @@ class IEC61850Agent : public AbstractAgent {
   //   std::vector<std::shared_ptr<iec61850::IBusiness>>
   //       reportpool;  //所有设备的报告业务集合；
   std::vector<std::shared_ptr<iec61850::IBusiness>>
-      file_control_pool;  //所有设备的文件业务集合；
+      blobPool;  //所有设备的文件业务集合；
   std::vector<std::shared_ptr<iec61850::IBusiness>>
       collectPool;  //所有设备的读取业务集合；
 
   // std::shared_ptr<iec61850CommandExecutor> iec61850_executor;  //执行器
-  std::shared_ptr<Threadscheduler> iec61850Scheduler;  //调度器
+  std::shared_ptr<Threadscheduler> collectScheduler;  //采集调度器
+  std::shared_ptr<Threadscheduler> blobScheduler;     //录波调度器
 };

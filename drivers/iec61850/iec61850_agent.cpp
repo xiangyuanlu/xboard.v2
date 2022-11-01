@@ -25,7 +25,8 @@ IEC61850Agent::IEC61850Agent(const std::string& params,
     : AbstractAgent(params),
       iblobpusher(iblobpusher),
       blobDestroy(blobDestroy) {
-  iec61850Scheduler = std::make_shared<Threadscheduler>(*this);
+  collectScheduler = std::make_shared<Threadscheduler>(*this);
+  blobScheduler = std::make_shared<Threadscheduler>(*this);
 }
 
 IEC61850Agent::~IEC61850Agent() { blobDestroy(iblobpusher); }
@@ -80,7 +81,7 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   std::string instance = std::string(protocolParams["instance"]);
   std::string timezone = std::string(protocolParams["timezone"]);
   std::string blobOption = std::string(protocolParams["blobOption"]);
-  if (blobOption.empty()) blobOption = "No";
+  if (blobOption.empty()) blobOption = "Yes";
   if (timezone.empty()) timezone = "0";
 
   auto model =
@@ -123,14 +124,6 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   else
     iec61850_board->iec61850status_ = board->status_.Value();
 
-  // boards_.push_back(board);
-  // boards_by_id_[board->board_info_->resource_id] =
-  //     board;  // 设置从 boardid 找到 board
-  // board->agent_ = weak_from_this();
-  // model->board = board.get();
-
-  // conn->model_ = iec61850_board->model;
-
   ResetAgent();
   return 0;
 }
@@ -160,33 +153,97 @@ int IEC61850Agent ::ResetAgent() {
   for (auto& brd : boards_) {
     brd->Deleted = true;
   }
-  iec61850Scheduler->Concurrency(0);  //停止所有采集线程
+  collectScheduler->Concurrency(0, "collect");  //停止所有采集线程
+  blobScheduler->Concurrency(0, "blob");
   //重新排列业务池
   collectPool.clear();
+  blobPool.clear();
   for (auto brd : boards_) {
     brd->Deleted = false;
     auto iec61850board = std::static_pointer_cast<IEC61850Board>(brd);
     // par.first == "reader" ||
     for (auto& par : iec61850board->model->businessPool) {
-      if (par.first == "reader" || par.first == "reportPool" ||
-          par.first == "filecontrollor") {
+      if (par.first == "reader" || par.first == "reportPool") {
         collectPool.push_back(par.second);
       }
+      if (par.first == "filecontrollor") blobPool.push_back(par.second);
     }
   }
 
   if (boards_.size() <= 0) return 0;
-  int threadnum = 1;
-  //每10个业务分配1个线程，最后不足10个的再分配一个
+  int collectThreadnum = 1;
+  int blobThreadnum = 1;
+  //给采集线程分配业务数量
   if (collectPool.size() % 5 > 0) {
-    threadnum = collectPool.size() / 5 + 1;
+    collectThreadnum = collectPool.size() / 5 + 1;
   } else {
-    threadnum = collectPool.size() / 5;
+    collectThreadnum = collectPool.size() / 5;
   }
-  if (threadnum < 1 || threadnum > 64) {
-    threadnum = 1;
+  if (collectThreadnum < 1 || collectThreadnum > 64) {
+    collectThreadnum = 1;
   }
-  iec61850Scheduler->Concurrency(threadnum);
+  collectScheduler->Concurrency(collectThreadnum, "collect");
+
+  //给录波线程分配录波业务数量
+  if (blobPool.size() % 5 > 0) {
+    blobThreadnum = blobPool.size() / 5 + 1;
+  } else {
+    blobThreadnum = blobPool.size() / 5;
+  }
+  if (blobThreadnum < 1 || blobThreadnum > 64) {
+    blobThreadnum = 1;
+  }
+  blobScheduler->Concurrency(blobThreadnum, "blob");
+
+  return 0;
+}
+
+int IEC61850Agent ::UpdateScheduler(
+    std::shared_ptr<IEC61850Board> iec61850board) {
+  // for (auto& brd : boards_) {
+  //   brd->Deleted = true;
+  // }
+  // collectScheduler->Concurrency(0);  //停止所有采集线程
+  // blobScheduler->Concurrency(0);
+  // //重新排列业务池
+  // collectPool.clear();
+  // blobPool.clear();
+  // for (auto brd : boards_) {
+  //   brd->Deleted = false;
+  //   auto iec61850board = std::static_pointer_cast<IEC61850Board>(brd);
+  //   // par.first == "reader" ||
+  //   for (auto& par : iec61850board->model->businessPool) {
+  //     if (par.first == "reader" || par.first == "reportPool") {
+  //       collectPool.push_back(par.second);
+  //     }
+  //     if (par.first == "filecontrollor") blobPool.push_back(par.second);
+  //   }
+  // }
+
+  // if (boards_.size() <= 0) return 0;
+  // int collectThreadnum = 1;
+  // int blobThreadnum = 1;
+  // //给采集线程分配业务数量
+  // if (collectPool.size() % 5 > 0) {
+  //   collectThreadnum = collectPool.size() / 5 + 1;
+  // } else {
+  //   collectThreadnum = collectPool.size() / 5;
+  // }
+  // if (collectThreadnum < 1 || collectThreadnum > 64) {
+  //   collectThreadnum = 1;
+  // }
+  // collectScheduler->Concurrency(collectThreadnum);
+
+  // //给录波线程分配录波业务数量
+  // if (blobPool.size() % 5 > 0) {
+  //   blobThreadnum = blobPool.size() / 5 + 1;
+  // } else {
+  //   blobThreadnum = blobPool.size() / 5;
+  // }
+  // if (blobThreadnum < 1 || blobThreadnum > 64) {
+  //   blobThreadnum = 1;
+  // }
+  // blobScheduler->Concurrency(blobThreadnum);
 
   return 0;
 }
