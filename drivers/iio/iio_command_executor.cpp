@@ -73,6 +73,7 @@ int IIOCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   }
   if (auto brd = command.board_.lock(); brd->status_.Value() != XbrotherStatus::StopCollect) {
     if (cmdSts == CommandStatus::kStatusOK) {
+      command.retryNum_ = 0;
       PushValue(command, XbrotherStatus::Normal);                      //正常数据
     } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
