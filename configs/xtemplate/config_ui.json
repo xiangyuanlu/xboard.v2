@@ -490,7 +490,7 @@
        "title": "\u534f\u8bae\u7c7b\u578b",
        "validate": "",
        "validate_info": "",
-       "value": "iec61850:iec61850,virtual:\u865a\u62df\u8bbe\u5907",
+       "value": "iec61850:iec61850",
        "value_type": "map"
       },
       {
@@ -501,13 +501,26 @@
        "public": "true",
        "tip": "\u8bbe\u5907\u5141\u8bb8\u91c7\u96c6\u7684\u62a5\u544a\u5b9e\u4f8b\u53f7\uff0c\u7981\u6b62\u51b2\u7a81",
        "title": "\u5b9e\u4f8b\u53f7",
-       "validate": "",
-       "validate_info": "",
+       "validate": "^(0[0-9]$|^1[0-6])$",
+       "validate_info": "\u5fc5\u987b\u4e3a0\u523016\u4e4b\u95f4\u7684\u4e24\u4f4d\u6574\u6570",
        "value": "",
        "value_type": "edit"
       },
       {
-       "default": "",
+       "default": "No",
+       "encrypt": "false",
+       "key": "blobOption",
+       "mandatory": "true",
+       "public": "true",
+       "tip": "",
+       "title": "\u662f\u5426\u5f00\u542f\u5f55\u6ce2",
+       "validate": "",
+       "validate_info": "",
+       "value": "Yes:\u662f,No:\u5426",
+       "value_type": "map"
+      },
+      {
+       "default": "/",
        "encrypt": "false",
        "key": "localpath",
        "mandatory": "false",
@@ -533,17 +546,17 @@
        "value_type": "edit"
       },
       {
-       "default": "UTCtime",
+       "default": "",
        "encrypt": "false",
        "key": "timezone",
        "mandatory": "true",
        "public": "true",
        "tip": "",
-       "title": "\u8bbe\u5907\u65f6\u533a",
-       "validate": "",
-       "validate_info": "",
-       "value": "UTCtime:UTC\u6807\u51c6\u65f6\u95f4,CSTtime:\u4e1c\u516b\u533a\u65f6\u95f4",
-       "value_type": "map"
+       "title": "\u65f6\u95f4\u8865\u507f",
+       "validate": "^(\\-[1-9]$|^\\-1[0-1]$|^[0-9]$|^1[0-1])$",
+       "validate_info": "\u5fc5\u987b\u4e3a-11\u523011\u7684\u6570\u5b57",
+       "value": "",
+       "value_type": "edit"
       },
       {
        "default": "5000",
