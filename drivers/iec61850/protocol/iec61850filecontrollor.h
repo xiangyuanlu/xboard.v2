@@ -36,6 +36,7 @@ class iec61850filecontrollor : public IEC61850baseBusiness {
   std::string localDirectoryPath;  //录播文件本地存储地址
   std::string destiDirectoryPath;  //录播文件获取地址
   uint32_t limit_interval = 5000;
+  time_t lastTime = 0;  //上次录波的时间
   long long maxTimestamp;
   std::unordered_map<std::string, iec61850comtrade> comtradePool;
 
@@ -45,8 +46,6 @@ class iec61850filecontrollor : public IEC61850baseBusiness {
 
   iec61850filecontrollor(IEC61850model* model);
   ~iec61850filecontrollor();
-
-  void trap();
 
   bool start() override;
   bool exit() override;

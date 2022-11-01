@@ -327,11 +327,13 @@ bool IEC61850reportpool::collect() {
     // std::cout << "report collect start" << std::endl;
     if (!run) return false;
     // std::cout << "lock" << std::endl;
-    std::this_thread::sleep_for(std::chrono::milliseconds(this->interval_ms));
+    // std::this_thread::sleep_for(std::chrono::milliseconds(this->interval_ms));
+    auto now = std::chrono::system_clock::now();
+    time_t timeNow = std::chrono::system_clock::to_time_t(now);
+    if (timeNow - lastTime < (interval_ms / 1000)) return false;
+    lastTime = timeNow;
+
     std::unique_lock<std::mutex> lock(this->model->conn->mu_cv);
-    // this->model->conn->cv.wait_for(
-    //     lock, std::chrono::milliseconds(this->interval_ms));
-    // std::cout << "wait_for" << std::endl;
     if (this->model->conn == nullptr ||
         this->model->conn->getTerminalFlag() == false) {
       std::cout << "report GI collect exit" << std::endl;

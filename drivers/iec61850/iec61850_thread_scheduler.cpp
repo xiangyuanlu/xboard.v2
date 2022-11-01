@@ -79,6 +79,6 @@ int Threadscheduler::Work(int id, int cmdIdx, int cmdNum, std::string flag) {
         return 0;
       }
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
   }
 }

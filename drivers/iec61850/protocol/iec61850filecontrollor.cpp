@@ -78,29 +78,34 @@ static bool tarHandler(void* parameter, uint8_t* buffer, uint32_t bytesRead) {
   return true;
 }
 
-void iec61850filecontrollor::trap() {
+bool iec61850filecontrollor::collect() {
   std::cout << "start blob..." << std::endl;
-  if (!run) return;
+  if (!run) return false;
   IedClientError error;
+
+  auto now = std::chrono::system_clock::now();
+  time_t timeNow = std::chrono::system_clock::to_time_t(now);
+  if (timeNow - lastTime < (limit_interval / 1000)) return false;
+  lastTime = timeNow;
   // 1.sleep
   {
-    std::this_thread::sleep_for(
-        std::chrono::milliseconds(this->limit_interval));
+    // std::this_thread::sleep_for(
+    //     std::chrono::milliseconds(this->limit_interval));
     std::unique_lock<std::mutex> lock(this->model->conn->mu_cv);
     // this->model->conn->cv.wait_for(
     //     lock, std::chrono::milliseconds(this->limit_interval));
     if (this->model->conn == NULL ||
         this->model->conn->getTerminalFlag() == false) {
       std::cout << "file controller exit" << std::endl;
-      return;
+      return false;
     }
   }
 
-  if (this->getBoardStatus() == XbrotherStatus::StopCollect) return;
+  if (this->getBoardStatus() == XbrotherStatus::StopCollect) return false;
   if (this->getBoardStatus() == XbrotherStatus::CommunicationError) {
-    return;
+    return false;
   }
-  if (!this->model->conn->available()) return;
+  if (!this->model->conn->available()) return false;
 
   // 3.设定变量
   long long roundMaxtimestamp = 0;  //这一轮最大的时间戳
@@ -110,7 +115,7 @@ void iec61850filecontrollor::trap() {
       this->model->conn->GetRunningConn(), &error, destiDirectoryPath.c_str());
   if (error != IED_ERROR_OK) {
     printf("Error retrieving file directory\n");
-    return;
+    return false;
   }
 
   // 5.进入目录中处理文件
@@ -196,6 +201,7 @@ void iec61850filecontrollor::trap() {
       (LinkedListValueDeleteFunction)FileDirectoryEntry_destroy);
   if (roundMaxtimestamp > this->maxTimestamp)
     this->maxTimestamp = roundMaxtimestamp;
+  return true;
 }
 
 bool iec61850filecontrollor::start() {
@@ -213,15 +219,6 @@ bool iec61850filecontrollor::exit() {
 }
 
 bool iec61850filecontrollor::restart() { run = true; }
-
-bool iec61850filecontrollor::collect() {
-  // if (this->getBoardStatus() == XbrotherStatus::StopCollect) return false;
-  // if (this->getBoardStatus() == XbrotherStatus::CommunicationError)
-  // return false;
-
-  trap();
-  return true;
-}
 
 std::pair<std::string, iec61850::IBusiness*> iec61850filecontrollor::build(
     IEC61850Board* board) {

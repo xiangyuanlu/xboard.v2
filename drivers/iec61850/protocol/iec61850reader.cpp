@@ -135,7 +135,13 @@ bool IEC61850reader::collect() {
     std::cout << "read  collect start" << std::endl;
     // 1. 等待internal，如果模型死亡，会立即退出
     if (!run) return false;
-    std::this_thread::sleep_for(std::chrono::milliseconds(this->interval_ms));
+    // std::this_thread::sleep_for(std::chrono::milliseconds(this->interval_ms));
+
+    auto now = std::chrono::system_clock::now();
+    time_t timeNow = std::chrono::system_clock::to_time_t(now);
+    if (timeNow - lastTime < (interval_ms / 1000)) return false;
+    lastTime = timeNow;
+
     std::unique_lock<std::mutex> lock(this->model->conn->mu_cv);
     // this->model->conn->cv.wait_for(
     //     lock, std::chrono::milliseconds(this->interval_ms));
