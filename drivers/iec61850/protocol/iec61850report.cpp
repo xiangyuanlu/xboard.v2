@@ -28,7 +28,7 @@ IedClientError ReportController::connect() {
 }
 
 ReportController::~ReportController() {
-  ClientReportControlBlock_destroy(this->rcb);
+  // ClientReportControlBlock_destroy(this->rcb);
 }
 
 IedClientError ReportController::Enable() {

@@ -79,7 +79,6 @@ static bool tarHandler(void* parameter, uint8_t* buffer, uint32_t bytesRead) {
 }
 
 bool iec61850filecontrollor::collect() {
-  std::cout << "start blob..." << std::endl;
   if (!run) return false;
   IedClientError error;
 
