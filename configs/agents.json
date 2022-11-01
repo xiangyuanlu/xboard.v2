@@ -126,6 +126,18 @@
 			],
 			"path": "local",
 			"builtin": 1
+		},
+		{
+			"name": "HttpAgent",
+			"desc": "http协议采集代理组件",
+			"plugin": "libhttp_driver.so",
+			"version": "@TESTVER@",
+			"updated_at": @TIMESTAMP@,
+			"protocols": [
+				"http"
+			],
+			"path": "local",
+			"builtin": 1
 		}
 	]
 }

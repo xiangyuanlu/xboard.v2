@@ -53,7 +53,7 @@ ITransfer* CreateTransfer(const char* params) {
   try {
     Debug("create transfer params:{}", params);
     if (pos_transfer->second == "TcpTransfer") {
-      Debug("create com tcp transfer");
+      Debug("create  tcp transfer");
       ptr = new TcpTransfer(maps["ip"].c_str(), atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
     } else if (pos_transfer->second == "ComTransfer") {
       // com端口通信的参数字符串
@@ -107,7 +107,7 @@ ITransfer* CreateTransfer(const char* params) {
       }
 
     } else if (pos_transfer->second == "UdpTransfer") {
-      Debug("create com udp transfer");
+      Debug("create  udp transfer");
       ptr = new UdpTransfer(maps["ip"].c_str(), atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
     } else if (pos_transfer->second == "UdpServerTransfer") {
       Debug("create udp server transfer");
@@ -118,8 +118,8 @@ ITransfer* CreateTransfer(const char* params) {
       Error("creat transfer failed!");
     }
     return ptr;
-  } catch (...) {
-    Error("creat transfer failed!");
+  } catch (const std::exception& e) {
+    Error("creat transfer failed! {}", e.what());
     return nullptr;
   }
 }

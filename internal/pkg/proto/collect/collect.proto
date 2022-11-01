@@ -123,6 +123,7 @@ message Board {
 	string transfer = 6 [json_name="transfer"];
 	string status_rule = 7 [json_name="status_rule"];
 	int32 is_collect = 8 [json_name="is_collect"];
+	bool is_virtual = 9 [json_name="is_simulated"];
 }
 
 message BoardList {

@@ -28,7 +28,7 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
   std::string defaultLuaVal = "";
   if (true == command.retArgs.has_value()) {
     luaSts = command.retArgs->get_or("sts", -1);
-    defaultLuaVal = command.retArgs->get_or<std::string>("all", "");
+    defaultLuaVal = command.retArgs->get_or<std::string>("all", "");  //全量测点赋初值
   }
   if (luaSts == 0) return 0;  // LUA没接受到数据
   std::variant<int64_t, double, std::string> result;
@@ -40,7 +40,8 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
     if (sts == XbrotherStatus::Normal) {
       auto spotMapID = command.spotCmdMap_[spot->resource_id];
 
-      if (spotMapID.empty()) {  //按偏移量进行计算
+      if (spotMapID.empty()) {
+        //按偏移量进行计算
         if (spot->spot_parser_->Parse(buffer, size, result)) {
           std::lock_guard<std::mutex> lock(spot->mtxVal_);
           spot->lastValue_ = result;

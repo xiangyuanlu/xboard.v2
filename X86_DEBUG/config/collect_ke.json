@@ -5,7 +5,7 @@
 	},
 	"resource": {
 		"mode": "http_ke",
-		"ip": "127.0.0.1",
+		"ip": "192.168.2.16",
 		"port": 6211,
 		"retry_times": 3,
 		"timeout": 30000,
@@ -15,11 +15,11 @@
 		"count_uri": "/api/v3/link/board/count"
 	},
 	"agent_manager": {
-		"agents": "/opt/data/glusterfsdata/mount/xboard/plugins/agents.json",
-		"template_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/drivers",
-		"protocol_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/protocol",
-		"plugin_path": "/opt/data/glusterfsdata/mount/xboard/plugins",
-		"virtual_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/limit",
+		"agents": "/home/xbrother/Rebuild_program/au02/xboard.v2/X86_DEBUG/config/agents.json",
+		"template_path": "/home/xbrother/Rebuild_program/au02/xboard.v2/X86_DEBUG/drivers",
+		"protocol_path": "/home/xbrother/Rebuild_program/au02/xboard.v2/X86_DEBUG/protocol",
+		"plugin_path": "/home/xbrother/Rebuild_program/au02/xboard.v2/dist/plugins",
+		"virtual_path": "/home/xbrother/Rebuild_program/au02/xboard.v2/X86_DEBUG/limit",
 		"failQueue": {
 			"capacity": 100,
 			"sleepInterval": 1000

@@ -11,7 +11,7 @@ namespace transfer {
 class WzSerialPort {
   public:
   WzSerialPort(int timeout, const std::string &commName, int baudrate, int parity, const std::string &addr, int databit, int stopbit, int flow_control)
-      : pHandle(0),
+      : pHandle(-1),
         commName_(commName),
         baudrate_(baudrate),
         parity_(parity),

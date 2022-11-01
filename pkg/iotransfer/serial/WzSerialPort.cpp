@@ -50,6 +50,7 @@ RTS pin after sent*/
 #endif
 int WzSerialPort::openOnly() {
   string portName = commName_;
+  Debug("openOnly com:{} ", portName);
   pHandle = -1;
   //已无阻塞方式打開
   pHandle = ::open(portName.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
@@ -61,6 +62,7 @@ int WzSerialPort::openOnly() {
 }
 int WzSerialPort::open(char synchronizeflag) {
   string portName = commName_;
+  Debug("open com:{}", portName);
   pHandle = -1;
   //已无阻塞方式打開
   pHandle = ::open(portName.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);

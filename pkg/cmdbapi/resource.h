@@ -21,6 +21,7 @@ class IBoardItem {
   virtual std::string GetProtocol() = 0;
   virtual std::string GetTransfer() = 0;
   virtual std::string GetStatusRule() = 0;
+  virtual bool GetVirtual() = 0;
 };
 
 // BoardItem格式转换成BoardInfo格式
@@ -70,7 +71,7 @@ struct BoardItem : public IBoardItem {
   int GetLimitInterval() override;
   std::string GetTransfer() override;
   std::string GetStatusRule() override;
-
+  bool GetVirtual() override;
   std::string resource_id;  //设备测点ID
   std::string name;         //设备名
   std::string board_type;   //设备类型
@@ -79,7 +80,6 @@ struct BoardItem : public IBoardItem {
   std::string protocol;     //协议类型
   std::string transfer;     // IO参数
   std::string status_rule;  //中断策略规则
-
   XPACK(O(resource_id, name, board_type, is_collect, limit_interval, protocol, transfer, status_rule));
 };
 
@@ -105,7 +105,7 @@ struct BoardItem4KE : public IBoardItem {
   int GetLimitInterval() override;
   std::string GetTransfer() override;
   std::string GetStatusRule() override;
-
+  bool GetVirtual() override;
   std::string resource_id;  //设备测点ID
   std::string name;         //设备名
   std::string board_type;   //设备类型
@@ -114,8 +114,9 @@ struct BoardItem4KE : public IBoardItem {
   std::string protocol;     //协议类型
   std::string transfer;     // IO参数
   std::string status_rule;  //中断策略规则
-
-  XPACK(O(resource_id, name), A(board_type, "device_type"), O(is_collect, limit_interval, protocol, transfer, status_rule));  //兼容KE上CMDB返回格式
+  bool is_virtual = false;  //虚拟设备标志
+  XPACK(O(resource_id, name), A(board_type, "device_type"), O(is_collect, limit_interval, protocol, transfer, status_rule),
+        A(is_virtual, "is_simulated"));  //兼容KE上CMDB返回格式
 };
 
 struct BoardItems4KE : public IBoardItems {

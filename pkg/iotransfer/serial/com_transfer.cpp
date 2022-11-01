@@ -24,7 +24,9 @@ ComTransfer::ComTransfer(const std::string &commName, int baudrate, int parity, 
       "databit:{}, stopbit:{}, flow_control:{},timeout:{}",
       commName, baudrate, parity, addr, databit, stopbit, flow_control, timeout);
 }
-ComTransfer::ComTransfer(const std::string &commName, int timeout) : port_(timeout, commName, 9600, 0, 0, 8, 1, 0), is_params_complete(false) {}
+ComTransfer::ComTransfer(const std::string &commName, int timeout) : port_(timeout, commName, 9600, 0, "1", 8, 1, 0), is_params_complete(false) {
+  Debug("comm transfer params info commName:{},timeout:{},is_params_complete:{}", commName, timeout, is_params_complete);
+}
 ComTransfer::~ComTransfer() { Close(); }
 int ComTransfer::Connect() {
   if (is_params_complete)
@@ -36,7 +38,14 @@ int ComTransfer::Close() {
   port_.close();
   return 0;
 }
-int ComTransfer::Flush() { return port_.flushRreadBuffer(); }
+int ComTransfer::Flush() {
+  if (!IsConnected()) {
+    if (Connect() < 0) {
+      return -1;
+    }
+  }
+  return port_.flushRreadBuffer();
+}
 int ComTransfer::Send(const char *buf, size_t len) { return port_.send(buf, len); }
 int ComTransfer::Recv(char *buf, size_t len) { return port_.receive(buf, len); }
 int ComTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) { return port_.receive(buf, buf_len, tmo_ms); }
