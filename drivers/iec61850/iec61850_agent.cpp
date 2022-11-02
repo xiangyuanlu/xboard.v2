@@ -73,7 +73,7 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   a_ip = std::string(transferParams["ip1"]);
   b_ip = std::string(transferParams["ip2"]);
   port = std::string(transferParams["port"]);
-  if (b_ip.empty())
+  if (b_ip.empty() || b_ip == "0.0.0.0")
     conn = std::make_shared<IEC61850Singleconnection>();
   else
     conn = std::make_shared<IEC61850connection>();
@@ -108,8 +108,7 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   /* 3. 注册业务的builder */
   if (!iec61850_board->resouceidSpotMap.empty())
     model->withBusinesses(IEC61850reader::build);
-  // if (blobOption == "Yes")
-  model->withBusinesses(iec61850filecontrollor::build);
+  if (blobOption) model->withBusinesses(iec61850filecontrollor::build);
   model->withBusinesses(IEC61850reportpool::build);
   model->withBusinesses(IEC61850controller::build);
   model->withBusinesses(IEC61850writecontroller::build);
