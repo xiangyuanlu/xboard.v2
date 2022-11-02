@@ -12,11 +12,14 @@
 IEC61850reader::IEC61850reader(IEC61850model *model) {
   this->model = model;
   run = true;
+  // auto now = std::chrono::system_clock::now();
+  // lastTime = std::chrono::system_clock::to_time_t(now);
 }
 
 IEC61850reader::~IEC61850reader() {}
 
 bool IEC61850reader::readoperate() {
+  // std::cout << "读开始" << std::endl;
   auto board = model->board;
   auto iec61850_board = static_cast<IEC61850Board *>(board);
   if (iec61850_board->resouceidSpotMap.empty()) {
@@ -93,9 +96,8 @@ bool IEC61850reader::readoperate() {
         val_str = std::string(std::to_string(MmsValue_toInt64(read_result)));
         break;
     }
-    // std::cout << "read DA:  " << par.second->ref << "  value: " << val_str
-    //           << "  type: " << MmsValue_getTypeString(read_result) <<
-    //           std::endl;
+    std::cout << "read DA:  " << par.second->ref << "  value: " << val_str
+              << "  type: " << MmsValue_getTypeString(read_result) << std::endl;
     valList.emplace_back(par.second->id, par.second->resource_id, val_str,
                          XbrotherStatus::Normal, tm_t->tm_sec, 0,
                          tm_t->tm_sec * 1000);
@@ -106,6 +108,8 @@ bool IEC61850reader::readoperate() {
   brdVal.value = std::to_string((int)brdVal.status);
   brdVal.timestamp = tm_t->tm_sec;
   SpotValueManager::Instance().AddValue(brdVal, valList);
+  // std::cout << "读结束" << std::endl;
+  return true;
 }
 
 void IEC61850reader::PushCommunicationError() {
@@ -132,7 +136,6 @@ void IEC61850reader::PushCommunicationError() {
 
 bool IEC61850reader::collect() {
   {
-    std::cout << "read  collect start" << std::endl;
     // 1. 等待internal，如果模型死亡，会立即退出
     if (!run) return false;
     // std::this_thread::sleep_for(std::chrono::milliseconds(this->interval_ms));
@@ -142,6 +145,7 @@ bool IEC61850reader::collect() {
     if (timeNow - lastTime < (interval_ms / 1000)) return false;
     lastTime = timeNow;
 
+    std::cout << "read  collect start" << std::endl;
     std::unique_lock<std::mutex> lock(this->model->conn->mu_cv);
     // this->model->conn->cv.wait_for(
     //     lock, std::chrono::milliseconds(this->interval_ms));
@@ -161,6 +165,7 @@ bool IEC61850reader::collect() {
   // 2.读取
   std::cout << "read collect start.." << std::endl;
   this->readoperate();
+  std::cout << "read collect over.." << std::endl;
   return true;
 }
 
@@ -186,5 +191,6 @@ bool IEC61850reader::restart() {
 std::pair<std::string, iec61850::IBusiness *> IEC61850reader::build(
     IEC61850Board *board) {
   auto reader = new IEC61850reader(board->model.get());
+  reader->interval_ms = board->board_info_->limit_interval;
   return std::pair<std::string, iec61850::IBusiness *>("reader", reader);
 }

@@ -22,7 +22,7 @@ class IEC61850model;
 class IEC61850reader : public IEC61850baseBusiness {
  private:
   // std::shared_ptr<std::vector<std::string>> refs;     //遥测量ref
-  std::thread readCollector;
+  // std::thread readCollector;
   uint32_t interval_ms = 1000;
   time_t lastTime = 0;  //上一次执行读的时间；
   bool run;
