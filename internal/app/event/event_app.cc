@@ -135,7 +135,6 @@ int EventApp::Start() {
         m_timerMgr->DetectTimerList();
         usleep(1000);
       }
-      return SUCCESS_X;
     });
     std::thread recv_tm(&EventApp::RecvSpotValue, this);
     std::thread recv_event(&EventApp::RecvEvent, this);
@@ -446,11 +445,11 @@ int EventApp::RecvSpotValue() {
 
 int EventApp::RecvEvent() {
   bool hasValue = false;
-  std::shared_ptr<SpotValueWrapper> wrapper;
+  std::shared_ptr<EventInfo> eventPtr;
   while (m_started) {
-    hasValue = m_eventQueue->Pop(wrapper);
+    hasValue = m_eventQueue->PopEvent(eventPtr);
     if (hasValue) {
-      std::cout << "recv a event:" << std::endl;
+      std::cout << "recv a event:" << eventPtr->guid << std::endl;
     }
     if (!hasValue) {
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
@@ -555,7 +554,7 @@ int EventApp::AddEvent(const EventInfo& eventInfo) {
   if (eventInfo.guid.empty()) return -1;
   m_AllEvent[eventInfo.guid] = eventInfo;
   m_nextSaveEvent[eventInfo.guid] = eventInfo;
-  OutputMQ::GetInstance()->Write({});
+  OutputMQ::GetInstance()->Write(eventInfo);
   return SUCCESS_X;
 }
 

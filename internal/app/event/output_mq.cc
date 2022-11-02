@@ -40,7 +40,7 @@ int OutputMQ::Connect(IAppContext* context) {
   return SUCCESS_X;
 }
 int OutputMQ::Write(const EventInfo& eventInfo) {
-  m_processApp->Publish(m_cfg->subscribe.eventQueue.topic, spot, {});
+  m_processApp->PushEvent(m_cfg->subscribe.eventQueue.topic, eventInfo);
   return SUCCESS_X;
 }
 

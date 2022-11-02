@@ -40,7 +40,7 @@ int OutputDB::Connect(IAppContext* context) {
   return SUCCESS_X;
 }
 
-int OutputDB::Write(const SpotValue& spot) {
+int OutputDB::Write(const EventInfo& eventInfo) {
   EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchOperation();
   return SUCCESS_X;
 }

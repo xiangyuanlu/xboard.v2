@@ -39,11 +39,14 @@ int ProcessApp::Init(IAppContext *context) {
     Error("GetAppConfByName process return null");
     return PARAMS_ERROR;
   }
-  xbrother::EnvVar::GetInstance()->CombineConf<ProcessConf>(appConf->conf, process_json, cfg_);
+  xbrother::EnvVar::GetInstance()->CombineConf<ProcessConf>(appConf->conf,
+                                                            process_json, cfg_);
 
   //初始化处理器插件管理器
   pluginMgr_ = std::make_shared<ProcessPluginManager>();
-  if (!pluginMgr_ || SUCCESS_X != (ret = pluginMgr_->Init(cfg_->processor_manager.processors, cfg_->processor_manager.plugin_path))) {
+  if (!pluginMgr_ || SUCCESS_X != (ret = pluginMgr_->Init(
+                                       cfg_->processor_manager.processors,
+                                       cfg_->processor_manager.plugin_path))) {
     Error("process plugin manager init failed:{}", getErrMsg(ret));
     return PLUGIN_INIT_ERROR;
   }
@@ -65,7 +68,8 @@ int ProcessApp::Init(IAppContext *context) {
     return THREAD_CREATE_ERROR;
   }
   pool_->InitCoroutinePool(cfg_->threadPool.maxCoroutineCount);
-  pool_->Start(cfg_->threadPool.minThreadNumber, cfg_->threadPool.maxThreadNumber);
+  pool_->Start(cfg_->threadPool.minThreadNumber,
+               cfg_->threadPool.maxThreadNumber);
 #else
   //创建并启动线程池，设置最大线程数
   pool_ = new ThreadPool(cfg_->threadPool.maxThreadNumber);
@@ -115,13 +119,16 @@ std::string ProcessApp::GetName() { return "process"; }
 
 std::string ProcessApp::GetVersion() { return "0.0.1"; }
 
-int ProcessApp::Subscribe(const QueueConf *conf, std::shared_ptr<IQueue> &queue) {
+int ProcessApp::Subscribe(const QueueConf *conf,
+                          std::shared_ptr<IQueue> &queue) {
   //队列已创建直接返回，未创建则创建队列
   queueMgr_->FindQueueByName(conf->topic, conf->queue, queue);
   if (queue == nullptr) {
     int ret = queueMgr_->CreateQueue(conf, queue);
     if (ret != SUCCESS_X) {
-      Error("CreateQueue topic:{} queue:{} type:{} capacity:{} failed:{}", conf->topic, conf->queue, conf->type, conf->capacity, getErrMsg(ret));
+      Error("CreateQueue topic:{} queue:{} type:{} capacity:{} failed:{}",
+            conf->topic, conf->queue, conf->type, conf->capacity,
+            getErrMsg(ret));
       return ret;
     }
   }
@@ -137,7 +144,8 @@ void ProcessApp::UnSubscribe(const std::shared_ptr<IQueue> &queue) {
 }
 
 #ifdef PUSHDIRECT
-int ProcessApp::Publish(const std::string &topicName, const SpotValue &bv, const std::vector<SpotValue> &svs) {
+int ProcessApp::Publish(const std::string &topicName, const SpotValue &bv,
+                        const std::vector<SpotValue> &svs) {
 #ifdef LIBGO
   //向协程池投递任务
   pool_->Post(processTask, nullptr);
@@ -160,6 +168,31 @@ int ProcessApp::Publish(const std::string &topicName, const std::string &data) {
 }
 #endif
 
+#ifdef PUSHDIRECT
+int ProcessApp::PushEvent(const std::string &topicName,
+                          const EventInfo &eventInfo) {
+#ifdef LIBGO
+  //向协程池投递任务
+  pool_->Post(processTask, nullptr);
+#else
+  //向线程池投递任务
+  pool_->enqueue(&ProcessApp::processEventFunc, this, topicName, eventInfo);
+#endif
+  return SUCCESS_X;
+}
+#else
+int ProcessApp::Publish(const std::string &topicName, const std::string &data) {
+#ifdef LIBGO
+  //向协程池投递任务
+  pool_->Post(processTask, nullptr);
+#else
+  //向线程池投递任务
+  pool_->enqueue(&ProcessApp::processEventFunc, this, topicName, data);
+#endif
+  return SUCCESS_X;
+}
+#endif
+
 int ProcessApp::createProcessors() {
   int ret = 0;
   auto processorsConf = pluginMgr_->GetProcessorsConf();
@@ -168,7 +201,8 @@ int ProcessApp::createProcessors() {
     std::shared_ptr<Processor> processor = std::make_shared<Processor>();
     ret = pluginMgr_->CreateProcessor(conf.name, processor);
     if (ret != SUCCESS_X) {
-      Error("CreateProcessor processorName:{} failed:{}", conf.name, getErrMsg(ret));
+      Error("CreateProcessor processorName:{} failed:{}", conf.name,
+            getErrMsg(ret));
       return ret;
     }
     Info("CreateProcessor processorName:{} success", conf.name);
@@ -176,7 +210,8 @@ int ProcessApp::createProcessors() {
     //初始化处理器
     ret = processor->InitProcessor();
     if (ret != SUCCESS_X) {
-      Error("InitProcessor processorName:{} failed:{}", conf.name, getErrMsg(ret));
+      Error("InitProcessor processorName:{} failed:{}", conf.name,
+            getErrMsg(ret));
       return ret;
     }
     Info("InitProcessor processorName:{} success", conf.name);
@@ -201,7 +236,8 @@ int ProcessApp::destroyProcessors() {
     ret2 = np.second->FreeProcessor();  //释放掉处理器
     if (ret2 != SUCCESS_X) {
       ret1 = ret2;
-      Error("FreeProcessor processorName:{} failed:{}", np.first, getErrMsg(ret2));
+      Error("FreeProcessor processorName:{} failed:{}", np.first,
+            getErrMsg(ret2));
     } else {
       Info("FreeProcessor processorName:{} success", np.first);
     }
@@ -211,19 +247,22 @@ int ProcessApp::destroyProcessors() {
 }
 
 #ifdef PUSHDIRECT
-int ProcessApp::processFunc(const std::string &topicName, const SpotValue &bv, const std::vector<SpotValue> &svs) {
+int ProcessApp::processFunc(const std::string &topicName, const SpotValue &bv,
+                            const std::vector<SpotValue> &svs) {
   //根据topic名查找对应的队列，如果没有则丢弃数据
   std::vector<std::shared_ptr<IQueue>> queues;
   queueMgr_->FindQueuesByTopic(topicName, queues);
   if (queues.empty()) {
-    Error("cannot find queues by topic:{} failed:{}", topicName, getErrMsg(QUEUE_NOT_EXIST));
+    Error("cannot find queues by topic:{} failed:{}", topicName,
+          getErrMsg(QUEUE_NOT_EXIST));
     return QUEUE_NOT_EXIST;
   }
 
   //判断队列是否满
   for (auto &queue : queues) {
     if (!queue || queue->IsFull()) {
-      Error("publish to queue:{} failed:{}", queueMgr_->GetQueueName(queue), getErrMsg(QUEUE_FULL_ERROR));
+      Error("publish to queue:{} failed:{}", queueMgr_->GetQueueName(queue),
+            getErrMsg(QUEUE_FULL_ERROR));
       return QUEUE_FULL_ERROR;
     }
   }
@@ -244,7 +283,8 @@ int ProcessApp::processFunc(const std::string &topicName, const SpotValue &bv, c
     // std::vector<SpotValue> *tmpSVS = new std::vector<SpotValue>(svs);
 
     std::shared_ptr<SpotValue> tmpBV = std::make_shared<SpotValue>(bv);
-    std::shared_ptr<std::vector<SpotValue>> tmpSVS = std::make_shared<std::vector<SpotValue>>(svs);
+    std::shared_ptr<std::vector<SpotValue>> tmpSVS =
+        std::make_shared<std::vector<SpotValue>>(svs);
     if (!processorNames.empty()) {
       //根据处理器名获取处理器并执行处理
       getProcessorByName(processorNames, processors);
@@ -253,7 +293,8 @@ int ProcessApp::processFunc(const std::string &topicName, const SpotValue &bv, c
         // Process根据需要产生新数据，通过this转发到下游处理
         ret = processor->Process(tmpBV.get(), tmpSVS.get(), this);
         if (ret != SUCCESS_X) {
-          Error("process queue:{} failed:{}", queueMgr_->GetQueueName(queue), getErrMsg(ret));
+          Error("process queue:{} failed:{}", queueMgr_->GetQueueName(queue),
+                getErrMsg(ret));
           // delete tmpBV;
           // delete tmpSVS;
           return ret;
@@ -265,14 +306,16 @@ int ProcessApp::processFunc(const std::string &topicName, const SpotValue &bv, c
     if (queueMgr_->IsQueueExist(queue)) {
       std::lock_guard<std::mutex> lock(pushLock_);
       if (queue->FreeSize() < 2) {
-        Error("Push to queue:{} failed:{}", queueMgr_->GetQueueName(queue), getErrMsg(QUEUE_FULL_ERROR));
+        Error("Push to queue:{} failed:{}", queueMgr_->GetQueueName(queue),
+              getErrMsg(QUEUE_FULL_ERROR));
         // delete tmpBV;
         // delete tmpSVS;
         return QUEUE_FULL_ERROR;
       }
       // queue->Push((std::uintptr_t)tmpBV);
       // queue->Push((std::uintptr_t)tmpSVS);
-      std::shared_ptr<SpotValueWrapper> wrapper = std::make_shared<SpotValueWrapper>(tmpBV, tmpSVS);
+      std::shared_ptr<SpotValueWrapper> wrapper =
+          std::make_shared<SpotValueWrapper>(tmpBV, tmpSVS);
       queue->Push(wrapper);
     }
   }
@@ -280,19 +323,22 @@ int ProcessApp::processFunc(const std::string &topicName, const SpotValue &bv, c
   return SUCCESS_X;
 }
 #else
-int ProcessApp::processFunc(const std::string &topicName, const std::string &data) {
+int ProcessApp::processFunc(const std::string &topicName,
+                            const std::string &data) {
   //根据topic名查找对应的队列，如果没有则丢弃数据
   std::vector<std::shared_ptr<IQueue>> queues;
   queueMgr_->FindQueuesByTopic(topicName, queues);
   if (queues.empty()) {
-    Error("cannot find queues by topic:{} failed:{}", topicName, getErrMsg(QUEUE_NOT_EXIST));
+    Error("cannot find queues by topic:{} failed:{}", topicName,
+          getErrMsg(QUEUE_NOT_EXIST));
     return QUEUE_NOT_EXIST;
   }
 
   //判断队列是否满
   for (auto &queue : queues) {
     if (!queue || queue->IsFull()) {
-      Error("publish to queue:{} failed:{}", queueMgr_->GetQueueName(queue), getErrMsg(QUEUE_FULL_ERROR));
+      Error("publish to queue:{} failed:{}", queueMgr_->GetQueueName(queue),
+            getErrMsg(QUEUE_FULL_ERROR));
       return QUEUE_FULL_ERROR;
     }
   }
@@ -319,7 +365,8 @@ int ProcessApp::processFunc(const std::string &topicName, const std::string &dat
         // Process根据需要产生新数据，通过this转发到下游处理
         ret = processor->Process(tmpData, this);
         if (ret != SUCCESS_X) {
-          Error("process queue:{} failed:{}", queueMgr_->GetQueueName(queue), getErrMsg(ret));
+          Error("process queue:{} failed:{}", queueMgr_->GetQueueName(queue),
+                getErrMsg(ret));
           return ret;
         }
       }
@@ -328,7 +375,8 @@ int ProcessApp::processFunc(const std::string &topicName, const std::string &dat
     //队列满，写入失败，数据丢弃
     if (queueMgr_->IsQueueExist(queue)) {
       if (!queue->Push(tmpData)) {
-        Error("Push to queue:{} failed:{}", queueMgr_->GetQueueName(queue), getErrMsg(QUEUE_FULL_ERROR));
+        Error("Push to queue:{} failed:{}", queueMgr_->GetQueueName(queue),
+              getErrMsg(QUEUE_FULL_ERROR));
         return QUEUE_FULL_ERROR;
       }
     }
@@ -338,14 +386,114 @@ int ProcessApp::processFunc(const std::string &topicName, const std::string &dat
 }
 #endif
 
-void ProcessApp::setProcessorByName(const std::string &name, const std::shared_ptr<Processor> &processor) {
+#ifdef PUSHDIRECT
+int ProcessApp::processEventFunc(const std::string &topicName,
+                                 const EventInfo &eventInfo) {
+  //根据topic名查找对应的队列，如果没有则丢弃数据
+  std::vector<std::shared_ptr<IQueue>> queues;
+  queueMgr_->FindQueuesByTopic(topicName, queues);
+  if (queues.empty()) {
+    Error("cannot find queues by topic:{} failed:{}", topicName,
+          getErrMsg(QUEUE_NOT_EXIST));
+    return QUEUE_NOT_EXIST;
+  }
+
+  //判断队列是否满
+  for (auto &queue : queues) {
+    if (!queue || queue->IsEventFull()) {
+      Error("publish to queue:{} failed:{}", queueMgr_->GetQueueName(queue),
+            getErrMsg(QUEUE_FULL_ERROR));
+      return QUEUE_FULL_ERROR;
+    }
+  }
+
+  int ret = 0;
+  bool queueExist = false;
+  std::vector<std::string> processorNames;
+
+  //每个队列做数据处理并推送给下游
+  for (auto &queue : queues) {
+    //根据队列名获取处理器名
+    queueExist = getProcessorNameByQueue(queue, processorNames);
+    if (!queueExist) continue;
+
+    //队列满，写入失败，数据丢弃
+    if (queueMgr_->IsQueueExist(queue)) {
+      std::lock_guard<std::mutex> lock(pushLock_);
+      if (queue->FreeEventSize() < 2) {
+        Error("Push to queue:{} failed:{}", queueMgr_->GetQueueName(queue),
+              getErrMsg(QUEUE_FULL_ERROR));
+        return QUEUE_FULL_ERROR;
+      }
+      std::shared_ptr<EventInfo> eventPtr =
+          std::make_shared<EventInfo>(eventInfo);
+      queue->PushEvent(eventPtr);
+    }
+  }
+
+  return SUCCESS_X;
+}
+#else
+int ProcessApp::processEventFunc(const std::string &topicName,
+                                 const std::string &data) {
+  //根据topic名查找对应的队列，如果没有则丢弃数据
+  std::vector<std::shared_ptr<IQueue>> queues;
+  queueMgr_->FindQueuesByTopic(topicName, queues);
+  if (queues.empty()) {
+    Error("cannot find queues by topic:{} failed:{}", topicName,
+          getErrMsg(QUEUE_NOT_EXIST));
+    return QUEUE_NOT_EXIST;
+  }
+
+  //判断队列是否满
+  for (auto &queue : queues) {
+    if (!queue || queue->IsEventFull()) {
+      Error("publish to queue:{} failed:{}", queueMgr_->GetQueueName(queue),
+            getErrMsg(QUEUE_FULL_ERROR));
+      return QUEUE_FULL_ERROR;
+    }
+  }
+
+  int ret = 0;
+  std::string tmpData;
+  bool queueExist = false;
+  std::vector<std::string> processorNames;
+  std::vector<std::shared_ptr<Processor>> processors;
+
+  //每个队列做数据处理并推送给下游
+  for (auto &queue : queues) {
+    //根据队列名获取处理器名
+    queueExist = getProcessorNameByQueue(queue, processorNames);
+    if (!queueExist) continue;
+
+    //如果队列配置处理器，则将数据应用于各个处理器并写入队列
+    tmpData = data;
+
+    //队列满，写入失败，数据丢弃
+    if (queueMgr_->IsQueueExist(queue)) {
+      if (!queue->PushEvent(tmpData)) {
+        Error("Push to queue:{} failed:{}", queueMgr_->GetQueueName(queue),
+              getErrMsg(QUEUE_FULL_ERROR));
+        return QUEUE_FULL_ERROR;
+      }
+    }
+  }
+
+  return SUCCESS_X;
+}
+#endif
+
+void ProcessApp::setProcessorByName(
+    const std::string &name, const std::shared_ptr<Processor> &processor) {
   // nameToProcessor_启动时加载，服务运行过程中不做修改，故不加锁
   // nameToProcessorLock_.lock();
   nameToProcessor_[name] = processor;
   // nameToProcessorLock_.unlock();
 }
 
-void ProcessApp::getProcessorByName(const std::vector<std::string> &names, std::vector<std::shared_ptr<Processor>> &processors) {
+void ProcessApp::getProcessorByName(
+    const std::vector<std::string> &names,
+    std::vector<std::shared_ptr<Processor>> &processors) {
   // nameToProcessor_启动时加载，服务运行过程中不做修改，故不加锁
   int i = 0;
   processors.resize(names.size());
@@ -356,7 +504,9 @@ void ProcessApp::getProcessorByName(const std::vector<std::string> &names, std::
   // nameToProcessorLock_.unlock();
 }
 
-void ProcessApp::setProcessorNameByQueue(const std::shared_ptr<IQueue> &queue, const std::vector<std::string> &names) {
+void ProcessApp::setProcessorNameByQueue(
+    const std::shared_ptr<IQueue> &queue,
+    const std::vector<std::string> &names) {
   // queueToProcessorNames_在下游订阅时修改，一般在下游服务启动时执行一次订阅，故设置读写锁
 #ifdef LIBGO
   queueToProcessorNamesLock_.writer().lock();
@@ -380,7 +530,8 @@ void ProcessApp::setProcessorNameByQueue(const std::shared_ptr<IQueue> &queue, c
 #endif
 }
 
-bool ProcessApp::getProcessorNameByQueue(const std::shared_ptr<IQueue> &queue, std::vector<std::string> &names) {
+bool ProcessApp::getProcessorNameByQueue(const std::shared_ptr<IQueue> &queue,
+                                         std::vector<std::string> &names) {
   names.clear();
 
   // queueToProcessorNames_在下游订阅时修改，一般在下游服务启动时执行一次订阅，故设置读写锁
