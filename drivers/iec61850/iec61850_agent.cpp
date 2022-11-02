@@ -68,7 +68,7 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   std::shared_ptr<iec61850::IConnection> conn;
   std::string a_ip, b_ip, port, savePath;
   //是否开启录波的flag
-  std::string blobOption = "Yes";
+  bool blobOption = true;
 
   a_ip = std::string(transferParams["ip1"]);
   b_ip = std::string(transferParams["ip2"]);
@@ -84,7 +84,7 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   if (timezone.empty()) {
     timezone = std::string(transferParams["timezone"]);
   }
-  if (savePath.empty()) blobOption = "No";
+  if (savePath.empty()) blobOption = false;
   if (timezone.empty()) timezone = "0";
 
   auto model =
@@ -108,7 +108,8 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   /* 3. 注册业务的builder */
   if (!iec61850_board->resouceidSpotMap.empty())
     model->withBusinesses(IEC61850reader::build);
-  if (blobOption == "Yes") model->withBusinesses(iec61850filecontrollor::build);
+  // if (blobOption == "Yes")
+  model->withBusinesses(iec61850filecontrollor::build);
   model->withBusinesses(IEC61850reportpool::build);
   model->withBusinesses(IEC61850controller::build);
   model->withBusinesses(IEC61850writecontroller::build);

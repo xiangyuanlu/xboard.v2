@@ -5,7 +5,6 @@
 #include "abstract_agent.h"
 #include "blob_info.h"
 #include "iec61850_board.h"
-#include "iec61850_command_executor.h"
 #include "iec61850_thread_scheduler.h"
 #include "iostream"
 #include "protocol/iec61850_command.h"
@@ -42,7 +41,6 @@ class IEC61850Agent : public AbstractAgent {
   std::vector<std::shared_ptr<iec61850::IBusiness>>
       collectPool;  //所有设备的读取业务集合；
 
-  // std::shared_ptr<iec61850CommandExecutor> iec61850_executor;  //执行器
-  std::shared_ptr<Threadscheduler> collectScheduler;  //采集调度器
+    std::shared_ptr<Threadscheduler> collectScheduler;  //采集调度器
   std::shared_ptr<Threadscheduler> blobScheduler;     //录波调度器
 };
