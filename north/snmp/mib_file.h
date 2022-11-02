@@ -40,10 +40,14 @@ class MibFile {
   //解析资源
   static bool BuildResource(const std::string &filePath,
                             std::vector<IDResource> &resources);
+  //解析成rid-oid的映射表
+  static bool BuildMapper(
+      const std::string &filePath,
+      std::unordered_map<std::pair<std::string, std::string>, std::string,
+                         hash_pair> &mapper);
   //*********小工具
 
   static std::string GetCodeMsg(int fileCode);
-
   // string去除首位空白
   static std::string Trim(const std::string &str);
 };

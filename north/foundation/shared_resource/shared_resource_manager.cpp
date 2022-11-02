@@ -79,8 +79,9 @@ void SharedResourceManager::NotifyPushResource(const std::string& flag) {
   } else {
     Info("SharedResourceManager NotifyPushResource success");
     //成功更新resource后，通知观察者更新
-    std::lock_guard<std::mutex> lock(m_mutex);
-    m_resource = resp.resp_body.data();
+    m_mutex.lock();
+    m_resource = std::string(resp.resp_body.data(), resp.resp_body.size());
+    m_mutex.unlock();
     Notify(flag);
     // Info("NotifyPushResource success recv:{}", m_resource.c_str());
   }

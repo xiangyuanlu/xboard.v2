@@ -27,6 +27,12 @@ OidNode::OidNode(std::string _OID, std::string _SID) {
   index = std::stoi(OID.substr(SIDPos + 1));
 }
 
+std::string OidNode::getOIDFromDefault(std::string deviceType, std::string SID,
+                                       int index) {
+  return "1.3.6.1.4.1.59326." + deviceType + '.' + ConvertIDStyle(SID, '.') +
+         '.' + std::to_string(index);
+}
+
 // OID结构x.x.x.x.x.x.x-rootPos-x.x.x.x.x.x.x-devicePos-xxx-SIDPos-x
 std::string OidNode::getOIDFromExist(std::string OID, std::string SID) {
   std::size_t devicePos = 0;
@@ -87,6 +93,7 @@ bool IDResource::Equal(const IDResource& other) {
 }
 
 MibResource::MibResource() {
+  OID = "";                     //信号点OID
   deviceName = "";              //设备名
   spotName = "";                //测点名称
   valueType = "DisplayString";  //值类型
@@ -100,8 +107,9 @@ MibResource::MibResource() {
   deviceIndex = 1;              //设备序号
 }
 
-MibResource::MibResource(const IDResource& idResource) {
-  MIB_ID = idResource;
+MibResource::MibResource(std::pair<std::string, std::string> _ridDelegate) {
+  ridDelegate = _ridDelegate;
+  OID = "";                     //信号点OID
   deviceName = "";              //设备名
   spotName = "";                //测点名称
   valueType = "DisplayString";  //值类型
@@ -116,10 +124,10 @@ MibResource::MibResource(const IDResource& idResource) {
 }
 
 std::vector<std::string> MibResource::toVector() {
-  std::vector<std::string> res = {deviceName, MIB_ID.deviceID, spotName,
-                                  MIB_ID.OID, valueType,       MIB_ID.spotID,
-                                  access,     _unit,           valueEnum,
-                                  deviceType, transferParams};
+  std::vector<std::string> res = {
+      deviceName, ridDelegate.first,  spotName,      OID,
+      valueType,  ridDelegate.second, access,        _unit,
+      valueEnum,  deviceType,         transferParams};
   return res;
 }
 
@@ -127,6 +135,7 @@ MibValue::MibValue() {
   resourceID = "-1";
   status = XbrotherStatus::CommunicationError;
   valueAccess = ValueAccess::VRead;
+  isInteger = false;
 }
 
 //静态资源的值
@@ -135,14 +144,18 @@ MibValue::MibValue(std::string _value) {
   value = _value;
   status = XbrotherStatus::Normal;
   valueAccess = ValueAccess::VRead;
+  isInteger = false;
 }
 
 //对于设备，value保持为设备名status保持为normal
 //对于测点，只写测点value保持为unknownErrorValue
 //错误的值类型，一律视为DisplayString
-MibValue::MibValue(std::string _resourceID, std::string _type,
-                   std::string _access, int _value, XbrotherStatus _status)
-    : resourceID(_resourceID), value(_value), status(_status) {
+MibValue::MibValue(std::string _resourceID, std::string _access, int _value,
+                   bool _integer, XbrotherStatus _status)
+    : resourceID(_resourceID),
+      value(_value),
+      isInteger(_integer),
+      status(_status) {
   //_access直接来源于cmdb
   if (_access == "r") {
     valueAccess = ValueAccess::VRead;

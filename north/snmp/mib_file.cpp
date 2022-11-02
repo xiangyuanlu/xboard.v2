@@ -14,6 +14,7 @@ bool MibFile::Exist(const std::string& filePath) {
 // 0         1       3       4       5       6       9       10
 // A         B       D       E       F       G       J       K
 //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
+// TODO:校验后去除前后空格
 int MibFile::Valid(const std::string& filePath, bool deepCheck) {
   if (!Exist(filePath)) return FileCode::Not_Exist;
   try {
@@ -198,6 +199,35 @@ bool MibFile::BuildResource(const std::string& filePath,
       SID = Trim(SID);
       if (DID == "" || OID == "") continue;  //允许SID为空（当它是一个设备时
       resources.emplace_back(IDResource(DID, OID, SID));
+    }
+  } catch (...) {
+    return false;
+  }
+  return true;
+}
+
+bool MibFile::BuildMapper(
+    const std::string& filePath,
+    std::unordered_map<std::pair<std::string, std::string>, std::string,
+                       hash_pair>& mapper) {
+  if (!Exist(filePath)) return false;
+  OpenXLSX::XLDocument doc;
+  // try-catch防止点表在服务运行中被随意修改
+  try {
+    doc.open(filePath);
+    auto rows = doc.workbook().worksheet(ExcelLabel::Sheet_Resource).rows();
+    std::string curDID;  //当前的设备ID
+    for (auto row = ++rows.begin(); row != rows.end(); ++row) {
+      auto colValues = std::vector<OpenXLSX::XLCellValue>(row->values());
+      if (colValues.empty()) {
+        continue;
+      }
+      std::string DID = colValues[1];
+      std::string OID = colValues[3];
+      std::string SID = colValues[5];
+      if (DID == "" || OID == "") continue;  //允许SID为空（当它是一个设备时
+      std::pair<std::string, std::string> ridDelegate = {DID, SID};
+      mapper[ridDelegate] = OID;
     }
   } catch (...) {
     return false;

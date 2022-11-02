@@ -1,5 +1,6 @@
 //管理RID-OID~Value映射关系
 #pragma once
+#include <nlohmann/json.hpp>
 #include <queue>
 #include <shared_mutex>
 #include <unordered_map>
@@ -53,8 +54,12 @@ class MibManager : public IResourceObserver {
   void OnUpdate(const std::string& str, const std::string& flag) final;
 
  private:
+  //设备的动态映射表,默认oid规则使用
+  nlohmann::json GetMapper();
+  bool SaveMapper(const nlohmann::json& mapper);
   //从cmdb更新构建resource
   std::vector<MibResource> BuildResource(const std::string& str);
+
   std::vector<MibResource> MergeDefaultResource(
       std::vector<MibResource>& mibResources,
       std::vector<IDResource>& idResources,
@@ -62,6 +67,12 @@ class MibManager : public IResourceObserver {
   std::vector<MibResource> MergeDIYResource(
       std::vector<MibResource>& mibResources,
       std::vector<IDResource>& idResources);
+  //直接解析成R-O-V
+  bool ParseResource(const std::string& str);
+  bool ParseResource(
+      const std::string& str,
+      const std::unordered_map<std::pair<std::string, std::string>, std::string,
+                               hash_pair>& mapper);
   void ParseResource(std::vector<MibResource>& resource);
   void ResetResource();
   // rid-oid映射关系，用于更新值
@@ -72,6 +83,8 @@ class MibManager : public IResourceObserver {
   bool defaultOID;
   //控制读写R-O-V
   std::shared_mutex m_mtxResource;
+  //映射表文件锁
+  std::mutex m_mtxDefaultFile, m_mtxDIYFile;
   SnmpTableConf tablePaths;
   ArgumentsConf mibArguments;
   //静态资源麻烦，先暂时用pair，有其他需要保存的再改成map
