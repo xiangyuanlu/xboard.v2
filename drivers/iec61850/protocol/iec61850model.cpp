@@ -11,8 +11,7 @@
 #include "stdio.h"
 
 // 模型相关
-IEC61850model::IEC61850model(const std::string& timezone,
-                             const std::string& bloboption,
+IEC61850model::IEC61850model(const std::string& timezone, bool bloboption,
                              const std::string& id, Board* board,
                              std::shared_ptr<iec61850::IConnection> connection)
     : board(board) {
