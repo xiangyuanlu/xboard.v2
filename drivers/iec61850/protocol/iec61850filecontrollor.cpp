@@ -222,7 +222,10 @@ bool iec61850filecontrollor::exit() {
   return true;
 }
 
-bool iec61850filecontrollor::restart() { run = true; }
+bool iec61850filecontrollor::restart() {
+  run = true;
+  return true;
+}
 
 std::pair<std::string, iec61850::IBusiness*> iec61850filecontrollor::build(
     IEC61850Board* board) {
