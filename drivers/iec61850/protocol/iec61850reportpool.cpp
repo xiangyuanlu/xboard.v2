@@ -256,25 +256,27 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   }
 }
 
-void IEC61850reportpool::PushCommunicationError() {
+void IEC61850reportpool::PushCommunicationError(int errType) {
   SpotValue brdVal;
   auto board = this->model->board;
   auto iec61850_board = static_cast<IEC61850Board*>(board);
 
   time_t now = time(NULL);
   tm* tm_t = localtime(&now);
+  XbrotherStatus iec61850boardState = XbrotherStatus::StopCollect;
+  if (errType == 2) iec61850boardState = XbrotherStatus::CommunicationError;
 
   std::vector<SpotValue> val_vector;
   for (auto& par : iec61850_board->reportMap) {
     for (auto& spot : par.second) {
       val_vector.emplace_back(spot->id, spot->resource_id, "-",
-                              XbrotherStatus::CommunicationError, tm_t->tm_sec,
-                              0, tm_t->tm_sec * 1000);
+                              iec61850boardState, tm_t->tm_sec, 0,
+                              tm_t->tm_sec * 1000);
     }
   }
 
   brdVal.resource_id = board->board_info_->resource_id;
-  brdVal.status = XbrotherStatus::CommunicationError;
+  brdVal.status = iec61850boardState;
   brdVal.value = std::to_string((int)brdVal.status);
   brdVal.timestamp = tm_t->tm_sec;
   SpotValueManager::Instance().AddValue(brdVal, val_vector);
@@ -341,9 +343,12 @@ bool IEC61850reportpool::collect() {
     }
   }
   // std::cout << "board status" << std::endl;
-  if (this->getBoardStatus() == XbrotherStatus::StopCollect) return false;
+  if (this->getBoardStatus() == XbrotherStatus::StopCollect) {
+    PushCommunicationError(1);
+    return false;
+  }
   if (this->getBoardStatus() == XbrotherStatus::CommunicationError) {
-    PushCommunicationError();
+    PushCommunicationError(2);
     return false;
   }
   if (!this->model->conn->available()) return false;

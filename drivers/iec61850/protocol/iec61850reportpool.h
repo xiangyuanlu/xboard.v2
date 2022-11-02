@@ -41,7 +41,7 @@ class IEC61850reportpool : public IEC61850baseBusiness {
   IedClientError InstallAll(ReportCallbackFunction Func, void* parameter);
 
   //当通信中断时发送中断测点数据
-  void PushCommunicationError();
+  void PushCommunicationError(int errType);
   // 监听model->conn的状态量，及时使能B网
   // void Protect();
 
