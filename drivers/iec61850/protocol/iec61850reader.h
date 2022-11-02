@@ -32,7 +32,7 @@ class IEC61850reader : public IEC61850baseBusiness {
   ~IEC61850reader();
 
   bool readoperate();
-  void PushCommunicationError(int errType);
+  void PushCommunicationError();
 
   bool start() override;
   bool exit() override;
