@@ -190,6 +190,10 @@ bool iec61850filecontrollor::collect() {
           iec61850_agent->iblobpusher->Write(&header, sizeof(PosixTarHeader));
           iec61850_agent->iblobpusher->Write(&header, sizeof(PosixTarHeader));
           iec61850_agent->iblobpusher->Close();
+
+          Info("IEC61850录波:  ResourceID: {}  filename : {}  rallfilename :{}",
+               this->model->board->board_info_->resource_id, filename,
+               rallfilename);
         }
 
         comtradePool.erase(key);
