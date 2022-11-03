@@ -112,7 +112,7 @@ bool IEC61850reader::readoperate() {
   return true;
 }
 
-void IEC61850reader::PushCommunicationError() {
+void IEC61850reader::PushCommunicationError(enum XbrotherStatus status) {
   SpotValue brdVal;
   auto board = this->model->board;
   auto iec61850_board = static_cast<IEC61850Board *>(board);
@@ -121,16 +121,18 @@ void IEC61850reader::PushCommunicationError() {
   tm *tm_t = localtime(&now);
 
   std::vector<SpotValue> val_vector;
-  for (auto &par : iec61850_board->resouceidSpotMap) {
-    val_vector.emplace_back(par.second->id, par.second->resource_id, "-",
-                            XbrotherStatus::CommunicationError, tm_t->tm_sec, 0,
-                            tm_t->tm_sec * 1000);
+  for (auto &par : iec61850_board->reportMap) {
+    for (auto &spot : par.second) {
+      val_vector.emplace_back(spot->id, spot->resource_id, "-", status,
+                              tm_t->tm_sec, 0, tm_t->tm_sec * 1000);
+    }
   }
 
   brdVal.resource_id = board->board_info_->resource_id;
-  brdVal.status = XbrotherStatus::CommunicationError;
+  brdVal.status = status;
   brdVal.value = std::to_string((int)brdVal.status);
   brdVal.timestamp = tm_t->tm_sec;
+
   SpotValueManager::Instance().AddValue(brdVal, val_vector);
 }
 
@@ -156,9 +158,12 @@ bool IEC61850reader::collect() {
       return false;
     }
   }
-  if (this->getBoardStatus() == XbrotherStatus::StopCollect) return false;
+  if (this->getBoardStatus() == XbrotherStatus::StopCollect) {
+    PushCommunicationError(XbrotherStatus::StopCollect);
+    return false;
+  }
   if (this->getBoardStatus() == XbrotherStatus::CommunicationError) {
-    PushCommunicationError();
+    PushCommunicationError(XbrotherStatus::CommunicationError);
     return false;
   }
   if (!this->model->conn->available()) return false;
