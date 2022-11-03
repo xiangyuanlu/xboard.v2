@@ -126,16 +126,16 @@ bool iec61850filecontrollor::collect() {
     //        FileDirectoryEntry_getLastModified(entry));
 
     std::string filename = FileDirectoryEntry_getFileName(entry);
-    std::cout << "录波222" << filename << std::endl;
+    // std::cout << "录波222" << filename << std::endl;
     std::string timestamp =
         filename.substr(filename.size() - 23, 19);  // filename包括了时间戳
-    std::cout << "录波333" << timestamp << std::endl;
+    // std::cout << "录波333" << timestamp << std::endl;
 
     auto rallfilename =
         filename.substr(filename.find_last_of("/") + 1, filename.size());
 
-    std::cout << "录波444" << rallfilename << std::endl;
-    std::cout << filename << std::endl;
+    // std::cout << "录波444" << rallfilename << std::endl;
+    // std::cout << filename << std::endl;
 
     timestamp = timestamp.erase(timestamp.find("_"), 1);
     timestamp = timestamp.erase(timestamp.find("_"), 1);
