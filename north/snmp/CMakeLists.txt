@@ -35,9 +35,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     platform_pkg
     nlohmann_json
     atomic
-    asio
-    public
-    pthread
+    # asio
     snmp++_static
     OpenXLSX::OpenXLSX
 )
