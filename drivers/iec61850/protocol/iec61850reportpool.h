@@ -26,7 +26,7 @@ class IEC61850reportpool : public IEC61850baseBusiness {
  public:
   uint32_t interval_ms = 1000;
   std::unordered_map<std::string, std::shared_ptr<ReportController>> Pool;
-  time_t lastTime = 0;  //上一次执行总召的时间；
+  int64_t lastTime = 0;  //上一次执行总召的时间；
   std::string instance;
   std::string timezone;
   // std::thread ReportProtector;
@@ -42,6 +42,7 @@ class IEC61850reportpool : public IEC61850baseBusiness {
 
   //当通信中断时发送中断测点数据
   void PushCommunicationError(enum XbrotherStatus status);
+  int64_t getMillisecondTimeNow();
   // 监听model->conn的状态量，及时使能B网
   // void Protect();
 

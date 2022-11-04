@@ -28,6 +28,7 @@ bool IEC61850connection::exit() {
   // if (TcpRecoverer.joinable()) TcpRecoverer.join();
   IedConnection_destroy(ConnA);
   IedConnection_destroy(ConnB);
+  return true;
 }
 
 // TODO: 负责重新连接
@@ -67,12 +68,15 @@ void IEC61850connection::ConnectionListen() {
       // 这种做法是在退出时及时响应
       if (this->getTerminalFlag() == false) {
         std::cout << "connection exit" << std::endl;
+        Info("board {} connection exit",
+             model_.lock().get()->board->board_info_->resource_id);
         return;
       }
 
       //判断连接是否被关闭
       if (this->is_close == 1) return;
     }
+
     if (this->is_close == 1) return;
 
     // 此时已经出现原网络不可用的情况
@@ -164,6 +168,7 @@ IedClientError IEC61850connection::Connect(const std::string& ip1,
   RunningIP = ip1;
   RunningNetwork = NetworkIndex::A;
   RunningConn = ConnA;
+  is_close = 0;
 
   std::cout << "connect status: "
             << IedConnection_getState(this->GetRunningConn()) << std::endl;
@@ -174,6 +179,8 @@ IedClientError IEC61850connection::Connect(const std::string& ip1,
   if (err1 != IED_ERROR_OK && err2 != IED_ERROR_OK) {
     // RunningConn = nullptr;
     return err1;
+    Error("board {} connect failed!",
+          model_.lock().get()->board->board_info_->resource_id);
   }
 
   return IED_ERROR_OK;

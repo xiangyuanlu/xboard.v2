@@ -118,6 +118,8 @@ IEC61850_EXPORT int Control(
     auto cmd = std::dynamic_pointer_cast<Command>(cmdNew);
     int result = cmd->DO(CommandStatus::kStatusOK);
     std::cout << "control result = " << result << std::endl;
+    Info("IEC61850:  control board {} spots {}  result = {}", board_id, spot_id,
+         result);
     return result;
   }
 

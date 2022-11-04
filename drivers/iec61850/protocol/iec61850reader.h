@@ -24,7 +24,7 @@ class IEC61850reader : public IEC61850baseBusiness {
   // std::shared_ptr<std::vector<std::string>> refs;     //遥测量ref
   // std::thread readCollector;
   uint32_t interval_ms = 1000;
-  time_t lastTime = 0;  //上一次执行读的时间；
+  int64_t lastTime = 0;  //上一次执行读的时间；
   bool run;
 
  public:
@@ -33,6 +33,7 @@ class IEC61850reader : public IEC61850baseBusiness {
 
   bool readoperate();
   void PushCommunicationError(enum XbrotherStatus status);
+  int64_t getMillisecondTimeNow();
 
   bool start() override;
   bool exit() override;

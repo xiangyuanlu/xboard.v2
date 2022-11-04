@@ -34,6 +34,8 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
       // this->cv.wait_for(lock, std::chrono::seconds(1));
       if (this->getTerminalFlag() == false) {
         std::cout << "ConnectionRecoverer exit" << std::endl;
+        Info("board {} connection exit",
+             model_.lock().get()->board->board_info_->resource_id);
         return;
       }
     }
@@ -120,8 +122,12 @@ IedClientError IEC61850Singleconnection::Connect(const std::string& ip1,
   RunningConn = ConnA;
   RunningIP = IPA;
   RunningNetwork = NetworkIndex::A;
+  is_close = 0;
+
   if (err != IED_ERROR_OK) {
     return err;
+    Error("board {} connect failed!",
+          model_.lock().get()->board->board_info_->resource_id);
   }
 
   return IED_ERROR_OK;

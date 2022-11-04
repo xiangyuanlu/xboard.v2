@@ -22,8 +22,8 @@ IEC61850model::IEC61850model(const std::string& timezone, bool bloboption,
 }
 
 // 连接相关
-IedClientError IEC61850model::Connect(std::string& ip1, std::string& ip2,
-                                      int port) {
+IedClientError IEC61850model::Connect(const std::string& ip1,
+                                      const std::string& ip2, int port) {
   return conn->Connect(ip1, ip2, port);
 }
 

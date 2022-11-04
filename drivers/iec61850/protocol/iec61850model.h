@@ -49,12 +49,10 @@ class IEC61850model {
                 std::shared_ptr<iec61850::IConnection> connection);
 
   // 连接
-  IedClientError Connect(std::string& ip1, std::string& ip2, int port);
+  IedClientError Connect(const std::string& ip1, const std::string& ip2,
+                         int port);
   IedConnection GetConnection();
   void Close();
-
-  // 在线召模型（被弃用！）
-  // std::vector<Spot*> CallModel();
 };
 
 #endif  // LIBIEC61850_IEC61850MODEL_H

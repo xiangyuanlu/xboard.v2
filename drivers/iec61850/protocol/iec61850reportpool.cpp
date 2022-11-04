@@ -63,6 +63,9 @@ IedClientError IEC61850reportpool::GIALL() {
     error = iter->second->GI();
     if (error != IED_ERROR_OK) {
       std::cout << "gi err = " << error << std::endl;
+      Error("IEC61850:Board {}   report {} GI err  {}",
+            this->model->board->board_info_->resource_id, iter->second->ref,
+            error);
     }
   }
   // std::cout << "GIALL over" << std::endl;
@@ -94,8 +97,8 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
 
   MmsValue* dataSetValues = ClientReport_getDataSetValues(report);
 
-  MmsValue* entryId = ClientReport_getEntryId(report);
-  // int Optfilds = ClientReportControlBlock_getOptFlds(reportcontroller->rcb);
+  // MmsValue* entryId = ClientReport_getEntryId(report);
+  //  int Optfilds = ClientReportControlBlock_getOptFlds(reportcontroller->rcb);
 
   //如果是缓存报告则拥有entryid，打印entryid
   // if (entryId != NULL) {
@@ -124,7 +127,6 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
 
   for (uint i = 0; i < spot_list.size(); i++) {
     auto& spotinfo = spot_list[i];
-    // std::cout << spotinfo->resource_id << std::endl;
     auto datasetIndex = std::stoi(spotinfo->valueIndex[0]);
 
     // if (ClientReport_getReasonForInclusion(report, datasetIndex) ==
@@ -154,7 +156,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
         //  }
 
         // 解值层次
-        for (int i = 1; i < spotinfo->valueIndex.size(); i++) {
+        for (uint i = 1; i < spotinfo->valueIndex.size(); i++) {
           if (i == spotinfo->valueIndex.size() - 1) {
             val_t = MmsValue_getElement(
                 value, std::atoi(spotinfo->valueIndex[i].c_str()) + 2);
@@ -170,14 +172,14 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
         }
 
         //解时间层次
-        for (int i = 1; i < spotinfo->timestampIndex.size(); i++) {
+        for (uint i = 1; i < spotinfo->timestampIndex.size(); i++) {
           val_t = MmsValue_getElement(
               val_t, std::atoi(spotinfo->timestampIndex[i].c_str()));
           if (val_t == NULL) break;
         }
 
         //解品质层次
-        for (int i = 1; i < spotinfo->qualityIndex.size(); i++) {
+        for (uint i = 1; i < spotinfo->qualityIndex.size(); i++) {
           val_quality = MmsValue_getElement(
               val_quality, std::atoi(spotinfo->qualityIndex[i].c_str()));
           if (val_quality == NULL) break;
@@ -207,7 +209,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
           } break;
           case MMS_BIT_STRING: {
             int size = MmsValue_getBitStringSize(value);
-            if (size > bufferSize) {
+            if (size > int(bufferSize)) {
               memset(buffer, 0, bufferSize);
               break;
             }
@@ -234,6 +236,8 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
           case MMS_UNSIGNED:
             val_str = std::string(std::to_string(MmsValue_toUint32(value)));
             break;
+          default:
+            break;
         }
 
         // std::cout << "recieve value: " << spotinfo->resource_id << "    "
@@ -243,6 +247,9 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
                              ClientReport_getReasonForInclusion(report, i),
                              unixTime);
       }
+      if (i != 0 && i % 100 == 0) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      }
     }
     SpotValue brdVal;
     brdVal.resource_id = board->board_info_->resource_id;
@@ -250,13 +257,11 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
     brdVal.value = std::to_string((int)brdVal.status);
     brdVal.timestamp = unixTime_report / 1000;
     SpotValueManager::Instance().AddValue(brdVal, valList);
-
-    // MmsValue_delete(dataSetValues);
-    // MmsValue_delete(entryId);
   }
 }
 
 void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
+  std::cout << "error push" << std::endl;
   SpotValue brdVal;
   auto board = this->model->board;
   auto iec61850_board = static_cast<IEC61850Board*>(board);
@@ -265,10 +270,15 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
   tm* tm_t = localtime(&now);
 
   std::vector<SpotValue> val_vector;
+  int i = 0;
   for (auto& par : iec61850_board->reportMap) {
     for (auto& spot : par.second) {
       val_vector.emplace_back(spot->id, spot->resource_id, "-", status,
                               tm_t->tm_sec, 0, tm_t->tm_sec * 1000);
+      if (i != 0 && i % 100 == 0) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+      }
+      i++;
     }
   }
 
@@ -280,7 +290,18 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
   SpotValueManager::Instance().AddValue(brdVal, val_vector);
 }
 
+int64_t IEC61850reportpool::getMillisecondTimeNow() {
+  std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds>
+      tp = std::chrono::time_point_cast<std::chrono::milliseconds>(
+          std::chrono::system_clock::now());
+  auto tmp = std::chrono::duration_cast<std::chrono::milliseconds>(
+      tp.time_since_epoch());
+  return tmp.count();
+}
+
 bool IEC61850reportpool::restart() {
+  Info("board {} restart GI ", model->board->board_info_->resource_id);
+  lastTime = 0;
   if (this->Pool.empty()) {
     IEC61850Board* iec61850board = static_cast<IEC61850Board*>(model->board);
 
@@ -305,6 +326,7 @@ bool IEC61850reportpool::restart() {
       return false;
     }
 
+    report->Enable();
     report->SetTrgOps(TRG_OPT_ALL);
     report->SetOptFlds(2047);
     if (report->mms_entryid == nullptr) {
@@ -312,8 +334,6 @@ bool IEC61850reportpool::restart() {
     } else {
       report->SetCurrentEntryId(report->mms_entryid);
     }
-
-    report->Enable();
     report->Install(reportCallbackFunction, report.get());
     report->Send(RCB_ELEMENT_RPT_ENA);
   }
@@ -322,25 +342,12 @@ bool IEC61850reportpool::restart() {
 }
 
 bool IEC61850reportpool::collect() {
-  {
-    // 1. 等待internal，如果模型死亡，会立即退出
-    // std::cout << "report collect start" << std::endl;
-    if (!run) return false;
-    // std::cout << "lock" << std::endl;
-    // std::this_thread::sleep_for(std::chrono::milliseconds(this->interval_ms));
-    auto now = std::chrono::system_clock::now();
-    time_t timeNow = std::chrono::system_clock::to_time_t(now);
-    if (timeNow - lastTime < (interval_ms / 1000)) return false;
-    lastTime = timeNow;
+  if (!run) return false;
 
-    std::unique_lock<std::mutex> lock(this->model->conn->mu_cv);
-    if (this->model->conn == nullptr ||
-        this->model->conn->getTerminalFlag() == false) {
-      std::cout << "report GI collect exit" << std::endl;
-      return false;
-    }
-  }
-  // std::cout << "board status" << std::endl;
+  int64_t timeNow = getMillisecondTimeNow();
+  if (timeNow - lastTime < interval_ms) return false;
+  lastTime = timeNow;
+
   if (this->getBoardStatus() == XbrotherStatus::StopCollect) {
     PushCommunicationError(XbrotherStatus::StopCollect);
     return false;
@@ -349,9 +356,16 @@ bool IEC61850reportpool::collect() {
     PushCommunicationError(XbrotherStatus::CommunicationError);
     return false;
   }
+
+  std::unique_lock<std::mutex> lock(this->model->conn->mu_cv);
+  if (this->model->conn == nullptr ||
+      this->model->conn->getTerminalFlag() == false) {
+    std::cout << "report GI collect exit" << std::endl;
+    return false;
+  }
   if (!this->model->conn->available()) return false;
   // std::cout << "GI start" << std::endl;
-  //  2. 总召
+  //    2. 总召
   this->GIALL();
   // std::cout << "report collect over" << std::endl;
 
@@ -367,6 +381,12 @@ std::pair<std::string, iec61850::IBusiness*> IEC61850reportpool::build(
     return std::pair<std::string, iec61850::IBusiness*>("reportPool",
                                                         reportpool);
   }
+
+  for (auto& report : reportpool->Pool) {
+    std::cout << report.first << std::endl;
+    std::cout << report.second->datasetRef << std::endl;
+    report.second->Enable();
+  }
   for (auto& reportItem : board->reportMap) {
     auto reportref = reportItem.first;
     // std::cout << reportref << std::endl;
@@ -375,12 +395,6 @@ std::pair<std::string, iec61850::IBusiness*> IEC61850reportpool::build(
     report->SetTrgOps(TRG_OPT_ALL);
     report->SetOptFlds(2047);
     report->SetEntryId("00000001");
-  }
-
-  for (auto& report : reportpool->Pool) {
-    std::cout << report.first << std::endl;
-    std::cout << report.second->datasetRef << std::endl;
-    report.second->Enable();
   }
 
   for (auto& report : reportpool->Pool) {
