@@ -43,7 +43,7 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
       [pl](const std::string& spot_id, const std::string& value) {
         return pl->Control(spot_id, value);
       },
-      cfg.serviceConf.processThreadNum);
+      cfg.serviceConf.restartInterval, cfg.serviceConf.processThreadNum);
   //守护线程消费数据，结束后自动退订
   StartValueThread();
   return SUCCESS_X;

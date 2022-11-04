@@ -16,11 +16,13 @@ SnmpService::SnmpService() {
   controlFunc = nullptr;
   m_bRunFlag = false;
   m_fdUdpSocket = 0;
-  lastNorthTime = 0;
+  restartInterval = 5000;
 }
 
-bool SnmpService::Init(ControlCallFunc callfunc, int processThreadNum) {
+bool SnmpService::Init(ControlCallFunc callfunc, int _restartInterval,
+                       int processThreadNum) {
   controlFunc = callfunc;
+  restartInterval = _restartInterval;
   //采集器不支持多线程并发
   // m_processThreadPool = std::make_unique<ThreadPool>(processThreadNum);
   return true;
@@ -105,6 +107,12 @@ void SnmpService::CheckAndProcess() {
       Error("snmp udp socket error");
       exit(2);
     }
+    if (MibManager::GetInstance()->Empty()) {
+      //无法处理任何请求
+      Error("mib resource empty! add some device and request latter");
+      std::this_thread::sleep_for(std::chrono::milliseconds(restartInterval));
+      continue;
+    }
     if (FD_ISSET(m_fdUdpSocket, &rfds)) {
       // m_processThreadPool->enqueue(&SnmpService::HandleReq, this);
       HandleReq();
@@ -114,12 +122,6 @@ void SnmpService::CheckAndProcess() {
 
 //处理收到的包
 void SnmpService::HandleReq() {
-  //无法处理任何请求
-  if (MibManager::GetInstance()->Empty()) {
-    //一旦为空造成循环打印，考虑在其他位置打印该日志
-    // Error("mib resource empty!");
-    return;
-  }
   ssize_t rv;
   struct sockaddr_in client_addr;
   socklen_t socklen = sizeof(client_addr);
@@ -135,31 +137,37 @@ void SnmpService::HandleReq() {
   }
   //解析收包
   SnmpMessage snmpReqMsg;
-  if (snmpReqMsg.load(recv_buf.data(), rv) != SNMP_CLASS_SUCCESS) {
+  int ret = snmpReqMsg.load(recv_buf.data(), rv);
+  if (ret != SNMP_CLASS_SUCCESS) {
     //加载数据包错误
-    Error("parse data error!");
+    Error("parse data error! err_code: {}", ret);
     return;
   }
   Pdu pdu;
   snmp_version version;
   OctetStr community;
-  if (snmpReqMsg.unload(pdu, community, version) != SNMP_CLASS_SUCCESS ||
-      version != m_option.version) {
+  ret = snmpReqMsg.unload(pdu, community, version);
+  if (ret != SNMP_CLASS_SUCCESS) {
     //解包错误和版本错误
-    Error("load data error!");
+    Error("load data error! err_code: {}", ret);
+    return;
+  }
+  if (version != m_option.version) {
+    Error("different version: we use: {}, but yours:{}", m_option.version,
+          version);
     return;
   }
   auto pduType = pdu.get_type();
   // 校验团体字
   if (sNMP_PDU_SET == pduType) {
     if (community != m_option.writeCommunityKey) {
-      Error("write community error! we use:{} while yours:{}",
+      Error("write community error! we use:{}, but yours:{}",
             m_option.writeCommunityKey.data(), community.data());
       return;
     }
   } else {
     if (community != m_option.readCommunityKey) {
-      Error("read community error! we use:{} while yours:{}",
+      Error("read community error! we use:{}, but yours:{}",
             m_option.readCommunityKey.data(), community.data());
       return;
     }

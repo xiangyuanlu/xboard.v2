@@ -24,7 +24,8 @@ class SnmpService {
   SnmpService(const SnmpService&) = delete;
   SnmpService& operator=(const SnmpService&) = delete;
 
-  bool Init(ControlCallFunc callfunc, int processThreadNum = 1);
+  bool Init(ControlCallFunc callfunc, int restartInterval,
+            int processThreadNum = 1);
   bool Load(const SnmpOptionV12& option);
   bool Start();
   bool Stop();
@@ -44,8 +45,8 @@ class SnmpService {
   SnmpOptionV12 m_option;  //配置
   // std::unique_ptr<ISnmpOption> m_option;  //配置
   bool m_bRunFlag;
-  int m_fdUdpSocket;  // socket文件描述符
-  uint32_t lastNorthTime;
+  int m_fdUdpSocket;    // socket文件描述符
+  int restartInterval;  //遇到致命错误时的重启间隔,毫秒
   //控制更新配置
   std::mutex m_mutex;
 };
