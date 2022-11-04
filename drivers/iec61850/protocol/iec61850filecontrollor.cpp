@@ -15,12 +15,15 @@
 #include "../iec61850_board.h"
 #include "iec61850model.h"
 
-iec61850filecontrollor::iec61850filecontrollor(IEC61850model* model) {
+IEC61850filecontrollor::IEC61850filecontrollor(IEC61850model* model) {
   this->model = model;
   this->maxTimestamp = 0;
+  run = true;
+  maxTimestamp = GetLastBlobTime(model->board->board_info_->resource_id);
+  // std::cout << "maxlastTime: >>>>>>>>>>>>" << maxTimestamp << std::endl;
 }
 
-iec61850filecontrollor::~iec61850filecontrollor() {}
+IEC61850filecontrollor::~IEC61850filecontrollor() {}
 
 struct dlparam {
   IEC61850Agent* agent;
@@ -78,21 +81,19 @@ static bool tarHandler(void* parameter, uint8_t* buffer, uint32_t bytesRead) {
   return true;
 }
 
-bool iec61850filecontrollor::collect() {
+bool IEC61850filecontrollor::collect() {
+  std::this_thread::sleep_for(std::chrono::milliseconds(20));
   if (!run) return false;
   IedClientError error;
 
-  auto now = std::chrono::system_clock::now();
-  time_t timeNow = std::chrono::system_clock::to_time_t(now);
-  if (timeNow - lastTime < (limit_interval / 1000)) return false;
+  int64_t timeNow = getMillisecondTimeNow();
+  if (timeNow - lastTime < limit_interval) return false;
   lastTime = timeNow;
   // 1.sleep
   {
     // std::this_thread::sleep_for(
     //     std::chrono::milliseconds(this->limit_interval));
     std::unique_lock<std::mutex> lock(this->model->conn->mu_cv);
-    // this->model->conn->cv.wait_for(
-    //     lock, std::chrono::milliseconds(this->limit_interval));
     if (this->model->conn == NULL ||
         this->model->conn->getTerminalFlag() == false) {
       std::cout << "file controller exit" << std::endl;
@@ -105,15 +106,19 @@ bool iec61850filecontrollor::collect() {
     return false;
   }
   if (!this->model->conn->available()) return false;
-
+  // Info("board {} start blob ", model->board->board_info_->resource_id);
+  std::cout << "board:  " << model->board->board_info_->resource_id
+            << "start blob" << std::endl;
   // 3.设定变量
-  long long roundMaxtimestamp = 0;  //这一轮最大的时间戳
+  int64_t roundMaxtimestamp = 0;  //这一轮最大的时间戳
 
   // 4.获取目录
   LinkedList remoteDirectory = IedConnection_getFileDirectory(
       this->model->conn->GetRunningConn(), &error, destiDirectoryPath.c_str());
   if (error != IED_ERROR_OK) {
     printf("Error retrieving file directory\n");
+    Error("board {}  Error retrieving file directory",
+          model->board->board_info_->resource_id);
     return false;
   }
 
@@ -126,24 +131,47 @@ bool iec61850filecontrollor::collect() {
     //        FileDirectoryEntry_getLastModified(entry));
 
     std::string filename = FileDirectoryEntry_getFileName(entry);
-    // std::cout << "录波222" << filename << std::endl;
     std::string timestamp =
         filename.substr(filename.size() - 23, 19);  // filename包括了时间戳
-    // std::cout << "录波333" << timestamp << std::endl;
 
     auto rallfilename =
         filename.substr(filename.find_last_of("/") + 1, filename.size());
 
-    // std::cout << "录波444" << rallfilename << std::endl;
+    // std::cout << "录波444" << rallfilename << "设备： "
+    //           << model->board->board_info_->resource_id << std::endl;
     // std::cout << filename << std::endl;
+    timestamp = timestamp.erase(timestamp.find("_"), 1);
+    timestamp = timestamp.erase(timestamp.find("_"), 1);
+    auto thisRoundTimestamp = std::atoll(timestamp.data());
 
-    timestamp = timestamp.erase(timestamp.find("_"), 1);
-    timestamp = timestamp.erase(timestamp.find("_"), 1);
-    auto lltimestamp = std::atoll(timestamp.data());
-    if (this->maxTimestamp < lltimestamp) {
-      if (roundMaxtimestamp < lltimestamp) {  //本轮采集的最大值
-        roundMaxtimestamp = lltimestamp;
+    // struct tm timeInfo;
+    // strptime(timestamp.c_str(), "%04Y%02m%02d%02H%02M%02S", &timeInfo);
+    // int64_t thisRoundTimestamp = mktime(&timeInfo);
+
+    std::cout << "本轮时间：" << thisRoundTimestamp << "设备： "
+              << model->board->board_info_->resource_id << std::endl;
+    if (thisRoundTimestamp < 0) return false;
+    // //取出毫秒
+    // int millisecondOfTimestamp =
+    //     std::stoi(timestamp.substr(timestamp.length() - 3, 3));
+    // thisRoundTimestamp = thisRoundTimestamp * 1000 + millisecondOfTimestamp;
+    // std::cout << "最后时间：" << maxTimestamp << "设备： "
+    //           << model->board->board_info_->resource_id << std::endl;
+    // std::cout << "本轮时间：" << thisRoundTimestamp << std::endl;
+    // std::cout << "本轮时间字符串：" << timestamp << "毫秒  "
+    //           << millisecondOfTimestamp << std::endl;
+    if (this->maxTimestamp < thisRoundTimestamp) {
+      if (roundMaxtimestamp < thisRoundTimestamp) {  //本轮采集的最大值
+        roundMaxtimestamp = thisRoundTimestamp;
       }
+      std::cout << "录波555" << rallfilename << "设备： "
+                << model->board->board_info_->resource_id << std::endl;
+      std::cout << "最后时间：" << maxTimestamp << std::endl;
+      std::cout << "本轮时间：" << thisRoundTimestamp << std::endl;
+      Info("IEC61850录波:  ResourceID: {}  filename : {} 时间：{}",
+           this->model->board->board_info_->resource_id, filename,
+           thisRoundTimestamp);
+
       auto abstract_agent = this->model->board->agent_.lock();
       auto iec61850_agent =
           std::dynamic_pointer_cast<IEC61850Agent>(abstract_agent);
@@ -188,12 +216,15 @@ bool iec61850filecontrollor::collect() {
           PosixTarHeader header;
           std::memset((void*)&header, 0, sizeof(PosixTarHeader));
           iec61850_agent->iblobpusher->Write(&header, sizeof(PosixTarHeader));
-          iec61850_agent->iblobpusher->Write(&header, sizeof(PosixTarHeader));
+          int ret = iec61850_agent->iblobpusher->Write(&header,
+                                                       sizeof(PosixTarHeader));
           iec61850_agent->iblobpusher->Close();
 
-          Info("IEC61850录波:  ResourceID: {}  filename : {}  rallfilename :{}",
-               this->model->board->board_info_->resource_id, filename,
-               rallfilename);
+          Info(
+              "IEC61850录波:  ResourceID: {}  filename : {}  rallfilename :{} "
+              "result :{}",
+              this->model->board->board_info_->resource_id, filename,
+              rallfilename, ret);
         }
 
         comtradePool.erase(key);
@@ -206,19 +237,22 @@ bool iec61850filecontrollor::collect() {
   LinkedList_destroyDeep(
       remoteDirectory,
       (LinkedListValueDeleteFunction)FileDirectoryEntry_destroy);
-  if (roundMaxtimestamp > this->maxTimestamp)
+  if (roundMaxtimestamp > this->maxTimestamp) {
     this->maxTimestamp = roundMaxtimestamp;
+    SetLastBlobTime(this->model->board->board_info_->resource_id,
+                    roundMaxtimestamp);
+  }
 
   return true;
 }
 
-bool iec61850filecontrollor::start() {
+bool IEC61850filecontrollor::start() {
   run = true;
   // fileCollector = std::thread(&iec61850filecontrollor::trap, this);
   return true;
 }
 
-bool iec61850filecontrollor::exit() {
+bool IEC61850filecontrollor::exit() {
   // if (fileCollector.joinable()) {
   //   fileCollector.join();
   // }
@@ -226,14 +260,62 @@ bool iec61850filecontrollor::exit() {
   return true;
 }
 
-bool iec61850filecontrollor::restart() {
+bool IEC61850filecontrollor::restart() {
+  Info("board {} restart blob ", model->board->board_info_->resource_id);
   run = true;
   return true;
 }
 
-std::pair<std::string, iec61850::IBusiness*> iec61850filecontrollor::build(
+long long IEC61850filecontrollor::GetLastBlobTime(std::string board_id) {
+  std::lock_guard<std::mutex> lock(blobtimeFileLock);
+  std::string blobBoardTimefile = ".iec61850BlobTime" + board_id + ".txt";
+  std::ifstream fin(blobBoardTimefile);
+  long long blobLast = 0;
+  if (!fin) {
+    time_t timep;
+    struct tm* tmNow;
+    time(&timep);
+    tmNow = localtime(&timep);
+    char timestamp[255] = "\0";
+    strftime(timestamp, sizeof(timestamp), "%Y%m%d%H%M%S", tmNow);
+    blobLast = std::atoll(timestamp);
+    blobLast = blobLast * 1000;
+    std::ofstream fout(blobBoardTimefile);
+    if (fout) {
+      fout << blobLast;
+      fout.close();
+    }
+  } else {
+    fin >> blobLast;
+    fin.close();
+  }
+  return blobLast;
+}
+
+void IEC61850filecontrollor::SetLastBlobTime(std::string board_id,
+                                             long long t) {
+  std::lock_guard<std::mutex> lock(blobtimeFileLock);
+  std::string blobBoardTimefile = ".iec61850BlobTime" + board_id + ".txt";
+  std::ofstream fout(blobBoardTimefile);
+  if (fout) {
+    fout.clear();
+    fout << t;
+    fout.close();
+  }
+}
+
+int64_t IEC61850filecontrollor::getMillisecondTimeNow() {
+  std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds>
+      tp = std::chrono::time_point_cast<std::chrono::milliseconds>(
+          std::chrono::system_clock::now());
+  auto tmp = std::chrono::duration_cast<std::chrono::milliseconds>(
+      tp.time_since_epoch());
+  return tmp.count();
+}
+
+std::pair<std::string, iec61850::IBusiness*> IEC61850filecontrollor::build(
     IEC61850Board* board) {
-  auto filecontrollor = new iec61850filecontrollor(board->model.get());
+  auto filecontrollor = new IEC61850filecontrollor(board->model.get());
   if (board->model->GetConnection() == nullptr) {
     return std::pair<std::string, iec61850::IBusiness*>("filecontrollor",
                                                         filecontrollor);

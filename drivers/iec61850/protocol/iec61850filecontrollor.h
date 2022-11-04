@@ -7,7 +7,9 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 
+#include <fstream>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -31,12 +33,15 @@ class iec61850comtrade {
   int count = 0;
 };
 
-class iec61850filecontrollor : public IEC61850baseBusiness {
+class IEC61850filecontrollor : public IEC61850baseBusiness {
+ private:
+  std::mutex blobtimeFileLock;
+
  public:
   std::string localDirectoryPath;  //录播文件本地存储地址
   std::string destiDirectoryPath;  //录播文件获取地址
   uint32_t limit_interval = 5000;
-  time_t lastTime = 0;  //上次录波的时间
+  long long lastTime = 0;  //上次录波的时间
   long long maxTimestamp;
   std::unordered_map<std::string, iec61850comtrade> comtradePool;
 
@@ -44,13 +49,19 @@ class iec61850filecontrollor : public IEC61850baseBusiness {
 
   // std::thread fileCollector;
 
-  iec61850filecontrollor(IEC61850model* model);
-  ~iec61850filecontrollor();
+  IEC61850filecontrollor(IEC61850model* model);
+  ~IEC61850filecontrollor();
 
   bool start() override;
   bool exit() override;
   bool collect() override;
   bool restart() override;
+
+  //读最新一次录波文件的时间
+  long long GetLastBlobTime(std::string board_id);
+  //设置最新一次录波文件时间
+  void SetLastBlobTime(std::string board_id, long long t);
+  int64_t getMillisecondTimeNow();
 
   static std::pair<std::string, iec61850::IBusiness*> build(
       IEC61850Board* board);
