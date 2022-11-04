@@ -27,14 +27,14 @@ OidNode::OidNode(std::string _OID, std::string _SID) {
   index = std::stoi(OID.substr(SIDPos + 1));
 }
 
-std::string OidNode::getOIDFromDefault(std::string deviceType, std::string SID,
+std::string OidNode::GetOIDFromDefault(std::string deviceType, std::string SID,
                                        int index) {
   return "1.3.6.1.4.1.59326." + deviceType + '.' + ConvertIDStyle(SID, '.') +
          '.' + std::to_string(index);
 }
 
 // OID结构x.x.x.x.x.x.x-rootPos-x.x.x.x.x.x.x-devicePos-xxx-SIDPos-x
-std::string OidNode::getOIDFromExist(std::string OID, std::string SID) {
+std::string OidNode::GetOIDFromExist(std::string OID, std::string SID) {
   std::size_t devicePos = 0;
   for (int i = 0; i < 14; ++i) {
     devicePos = OID.find_first_of('.', devicePos + 1);
@@ -43,11 +43,11 @@ std::string OidNode::getOIDFromExist(std::string OID, std::string SID) {
   std::size_t SIDPos = OID.find_last_of('.');
 
   OID.erase(devicePos, SIDPos - devicePos);
-  OID.insert(devicePos, SID);
+  OID.insert(devicePos, ConvertIDStyle(SID, '.'));
   return OID;
 }
 
-int OidNode::getIndexFromExist(const std::string& OID) {
+int OidNode::GetIndexFromExist(const std::string& OID) {
   std::size_t SIDPos = OID.find_last_of('.');
   auto indexStr = OID.substr(SIDPos + 1);
   return std::stoi(indexStr);
@@ -78,20 +78,6 @@ std::string OidNode::ConvertIDStyle(std::string str, const char formatChar) {
   return str;
 }
 
-IDResource::IDResource() {
-  deviceID = "";
-  OID = "";
-  spotID = "";
-};
-
-IDResource::IDResource(std::string deviceID, std::string OID,
-                       std::string spotID)
-    : deviceID(deviceID), OID(OID), spotID(spotID){};
-
-bool IDResource::Equal(const IDResource& other) {
-  return (deviceID == other.deviceID && spotID == other.spotID);
-}
-
 MibResource::MibResource() {
   OID = "";                     //信号点OID
   deviceName = "";              //设备名
@@ -103,7 +89,6 @@ MibResource::MibResource() {
   deviceType = "";              //设备类型
   transferParams = "";          //通信参数
   resourceID = "";              //资源ID
-  isDevice = false;             //是设备
   deviceIndex = 1;              //设备序号
 }
 
@@ -119,17 +104,16 @@ MibResource::MibResource(std::pair<std::string, std::string> _ridDelegate) {
   deviceType = "";              //设备类型
   transferParams = "";          //通信参数
   resourceID = "";              //资源ID
-  isDevice = false;             //是设备
   deviceIndex = 1;              //设备序号
 }
 
-std::vector<std::string> MibResource::toVector() {
-  std::vector<std::string> res = {
-      deviceName, ridDelegate.first,  spotName,      OID,
-      valueType,  ridDelegate.second, access,        _unit,
-      valueEnum,  deviceType,         transferParams};
-  return res;
-}
+// std::vector<std::string> MibResource::toVector() {
+//   std::vector<std::string> res = {
+//       deviceName, ridDelegate.first,  spotName,      OID,
+//       valueType,  ridDelegate.second, access,        _unit,
+//       valueEnum,  deviceType,         transferParams};
+//   return res;
+// }
 
 MibValue::MibValue() {
   resourceID = "-1";

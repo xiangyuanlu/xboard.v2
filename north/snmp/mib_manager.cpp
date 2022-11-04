@@ -68,7 +68,9 @@ bool MibManager::CheckFileAndLoad(std::string& result) {
   }
   std::string mvCmd =
       "mv " + tablePaths.tempTablePath + " " + tablePaths.diyTablePath;
+  m_mtxDIYFile.lock();
   system(mvCmd.c_str());
+  m_mtxDIYFile.unlock();
   if (defaultOID) return true;
   //校验成功后，如果是自定义OID，立即应用
   return Update();
@@ -76,38 +78,32 @@ bool MibManager::CheckFileAndLoad(std::string& result) {
 
 // cmdb中resource部分更新，可能是新增也可能是更新
 void MibManager::OnPostResource(const std::string& str) {
-  // 1解析cmdb中的资源
-  auto resources = BuildResource(str);
-  // 2解析点表中的资源
-  std::vector<IDResource> idResources;
-  std::string filePath =
-      defaultOID ? tablePaths.allTablePath : tablePaths.diyTablePath;
-  if (MibFile::BuildResource(filePath, idResources)) {
-    // 3合并资源
-    if (defaultOID) {
-      std::vector<MibResource> newResource;
-      resources = MergeDefaultResource(resources, idResources, newResource);
-      // 3.1默认OID，需要保存新资源
-      if (!newResource.empty())
-        MibFile::AppendResource(tablePaths.allTablePath, newResource);
-    } else {
-      resources = MergeDIYResource(resources, idResources);
+  nlohmann::json resJson;
+  if (!GetResource(str, resJson)) return;
+  auto ridVector = GetRIDFromResource(resJson);
+  if (ridVector.empty()) return;
+  //如果是更新设备编码，可能导致多个rid同时指向一个oid，将原来的r-o-v删除
+  std::lock_guard<std::shared_mutex> lock(m_mtxResource);
+  for (const auto rid : ridVector) {
+    //删除O-V
+    if (!m_oidValueSnap.erase(m_ridOid[rid])) {
+      //不应该出现
+      Error("snmp north remove OID:{} error", m_ridOid[rid]);
     }
-    //如果更新了设备编码，可能导致多个rid同时指向一个oid，将原来的r-o删除
-    std::lock_guard<std::shared_mutex> lock(m_mtxResource);
-    for (int i = 0, n = resources.size(); i < n; ++i) {
-      auto& todeleteRID = resources[i].resourceID;
-      //删除O-V
-      if (!m_oidValueSnap.erase(m_ridOid[todeleteRID])) {
-        //不应该出现
-        Error("snmp north remove OID:{} error", m_ridOid[todeleteRID]);
-      }
-      //删除R-O
-      m_ridOid.erase(todeleteRID);
-    }
-    ParseResource(resources);
+    //删除R-O
+    m_ridOid.erase(rid);
+  }
+  if (defaultOID) {
+    ParseResource(resJson);
   } else {
-    Error("parse resource from {} error", filePath);
+    std::unordered_map<std::pair<std::string, std::string>, std::string,
+                       hash_pair>
+        mapper;
+    if (!MibFile::BuildMapper(tablePaths.diyTablePath, mapper)) {
+      Error("get diy mapper from {} error", tablePaths.diyTablePath);
+      return;
+    }
+    ParseResource(resJson, mapper);
   }
 }
 
@@ -189,71 +185,31 @@ std::variant<int, std::string> MibManager::GetValue(const std::string& oid) {
 
 // cmdb中resource全量更新
 void MibManager::OnUpdate(const std::string& str, const std::string& flag) {
-  if (defaultOID && flag != "default") {
-    ParseResource(str);
-    return;
-  }
-  auto resources = BuildResource(str);
-  // 2解析点表中的资源
-  std::vector<IDResource> idResources;
-  bool targetRule = defaultOID || flag == "default";
-  std::string filePath =
-      targetRule ? tablePaths.allTablePath : tablePaths.diyTablePath;
-  if (MibFile::BuildResource(filePath, idResources)) {
-    // 3合并资源
-    if (targetRule) {
-      std::vector<MibResource> newResource;
-      resources = MergeDefaultResource(resources, idResources, newResource);
-      // 3.1默认OID，需要保存新资源
-      if (!newResource.empty())
-        MibFile::AppendResource(tablePaths.allTablePath, newResource);
-      if (flag == "default") {
-        //导出点表时的更新
-        MibFile::SaveResource(tablePaths.defaultTablePath, resources,
-                              systemResource);
-        return;
-      }
-    } else {
-      resources = MergeDIYResource(resources, idResources);
-    }
-    // 4刷新R-O-V
+  nlohmann::json resJson;
+  if (!GetResource(str, resJson)) return;
+  //导出默认资源表
+  if (flag == "default") {
+    auto res = BuildResource(resJson);
+    MibFile::SaveResource(tablePaths.defaultTablePath, res, systemResource);
+  } else {
     std::lock_guard<std::shared_mutex> lock(m_mtxResource);
     ResetResource();
-    ParseResource(resources);
-  } else {
-    Error("parse resource from {} error", filePath);
+    if (defaultOID) {
+      ParseResource(resJson);
+    } else {
+      std::unordered_map<std::pair<std::string, std::string>, std::string,
+                         hash_pair>
+          mapper;
+      m_mtxDIYFile.lock();
+      bool ret = MibFile::BuildMapper(tablePaths.diyTablePath, mapper);
+      m_mtxDIYFile.unlock();
+      if (!ret) {
+        Error("get diy mapper from {} error", tablePaths.diyTablePath);
+        return;
+      }
+      ParseResource(resJson, mapper);
+    }
   }
-  // 1解析cmdb中的资源
-  // auto resources = BuildResource(str);
-  // // 2解析点表中的资源
-  // std::vector<IDResource> idResources;
-  // bool targetRule = defaultOID || flag == "default";
-  // std::string filePath =
-  //     targetRule ? tablePaths.allTablePath : tablePaths.diyTablePath;
-  // if (MibFile::BuildResource(filePath, idResources)) {
-  //   // 3合并资源
-  //   if (targetRule) {
-  //     std::vector<MibResource> newResource;
-  //     resources = MergeDefaultResource(resources, idResources, newResource);
-  //     // 3.1默认OID，需要保存新资源
-  //     if (!newResource.empty())
-  //       MibFile::AppendResource(tablePaths.allTablePath, newResource);
-  //     if (flag == "default") {
-  //       //导出点表时的更新
-  //       MibFile::SaveResource(tablePaths.defaultTablePath, resources,
-  //                             systemResource);
-  //       return;
-  //     }
-  //   } else {
-  //     resources = MergeDIYResource(resources, idResources);
-  //   }
-  //   // 4刷新R-O-V
-  //   std::lock_guard<std::shared_mutex> lock(m_mtxResource);
-  //   ResetResource();
-  //   ParseResource(resources);
-  // } else {
-  //   Error("parse resource from {} error", filePath);
-  // }
 }
 
 /*example
@@ -292,36 +248,60 @@ bool MibManager::SaveMapper(const nlohmann::json& mapper) {
   return true;
 }
 
-std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
-  std::vector<MibResource> resVector;
+/**
+ * @brief 获取resource str解析成的json
+ *
+ * @param str resource str
+ * @param resJson
+ * 一个类二维数组,以设备类型分组,组内按照resource_id排序,每组第一个元素为spot
+ * list,第二个以后为device list
+ * @return true 没有出现解析异常就返回true,但resJson可能为空
+ */
+bool MibManager::GetResource(const std::string& str, nlohmann::json& resJson) {
   if (str.size() < 10) {
     Info("get empty resource from cmdb : is it really what you want?");
-    return resVector;
+    return true;
   }
-  nlohmann::json resourceJson;
   try {
-    resourceJson = nlohmann::json::parse(str);
+    resJson = nlohmann::json::parse(str);
   } catch (const std::exception& e) {
-    Error("parse resource from cmdb error:{}", e.what());
-    return resVector;
+    Error("format resource from cmdb error:{}", e.what());
+    return false;
   }
-  // auto mapper = GetMapper();
-  //  ps:resourceJson为一个类二维数组,以设备类型分组,组内按照resource_id排序
-  //每组第一个元素为spot list,第二个以后为device list
-  for (std::size_t i = 0, groupSize = resourceJson.size(); i < groupSize; i++) {
+  return true;
+}
+
+std::vector<MibResource> MibManager::BuildResource(
+    const nlohmann::json& resJson) {
+  std::vector<MibResource> resVector;
+  auto mapper = GetMapper();
+  //导出资源表时,所有资源一定已经被加载并记录了映射表,如果没有就忽略
+  for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
     //如果有该设备类型,至少有一组测点和一个设备
-    auto& resourceGroup = resourceJson[i];
+    auto& resourceGroup = resJson[i];
+
+    std::string deviceType = resourceGroup[0]["device_type"];
+    nlohmann::json deviceMapper;
+    if (mapper.find(deviceType) == mapper.end()) continue;
+    deviceMapper = mapper[deviceType];
+
     for (std::size_t j = 1, count = resourceGroup.size(); j < count; j++) {
-      //解析设备
-      MibResource deviceResource;
-      deviceResource.isDevice = true;
+      //解析oid
       auto& deviceBaseInfo = resourceGroup[j];
+      std::string device_id = deviceBaseInfo["device_id"];
+      if (deviceMapper.find(device_id) == deviceMapper.end()) continue;
+      std::string oid = deviceMapper[device_id];
+
+      //提取设备信息
+      MibResource deviceResource;
       auto& deviceAttrInfo = deviceBaseInfo["attributes"];
       deviceResource.resourceID = deviceBaseInfo["resource_id"];
-      deviceResource.ridDelegate.first = deviceBaseInfo["device_id"];
+      deviceResource.OID = oid;
+      deviceResource.ridDelegate.first = device_id;
       deviceResource.deviceName = deviceResource.spotName =
           deviceAttrInfo["name"];
-      deviceResource.deviceType = deviceAttrInfo["device_type"];
+      deviceResource.deviceType = deviceType;
+
       std::string transfer = deviceAttrInfo["transfer"];
       //提取需要的transfer参数(至多查找三次';')
       int pEnd, pLen;
@@ -333,16 +313,19 @@ std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
         }
       }
       deviceResource.transferParams = transfer.substr(0, pEnd);
+
       resVector.emplace_back(deviceResource);
+
       //解析该设备的一组测点
       auto& spotArrayJson = resourceGroup[0]["data"];
       for (std::size_t si = 0, sn = spotArrayJson.size(); si < sn; si++) {
         //基本信息与设备相同
         MibResource spotResource = deviceResource;
-        spotResource.isDevice = false;
         auto& spotInfo = spotArrayJson[si];
         std::string mapID = spotInfo["map_ids"];
         spotResource.resourceID = deviceResource.resourceID + '_' + mapID;
+        spotResource.OID = OidNode::GetOIDFromExist(oid, mapID);
+
         spotResource.spotName = spotInfo["name"];
         //只有int系列类型被视为INTEGER，其余为DisplayString
         std::string value_type = spotInfo["value_type"];
@@ -352,6 +335,7 @@ std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
         spotResource.access = spotInfo["access"];
         spotResource._unit = spotInfo["unit"];
         spotResource.valueEnum = spotInfo["mapper"];
+
         resVector.emplace_back(spotResource);
       }
     }
@@ -359,198 +343,14 @@ std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
   return resVector;
 }
 
-//从cmdb获取resource,保留了树形结构，不生成OID，需要经过解析
-// std::vector<MibResource> MibManager::BuildResource(const std::string& str) {
-//   if (str.size() < 10) {
-//     Info("get empty resource from cmdb : is it really what you want?");
-//     return std::vector<MibResource>();
-//   }
-//   nlohmann::json resourceJson;
-//   try {
-//     resourceJson = nlohmann::json::parse(str);
-//   } catch (const std::exception& e) {
-//     Error("parse resource from cmdb error:{}", e.what());
-//     return std::vector<MibResource>();
-//   }
-//   // ps:resourceJson为一个类二维数组,以设备类型分组,组内按照resource_id排序
-//   //每组第一个元素为spot list,第二个以后为device list
-//   std::vector<MibResource> resVector;
-//   for (std::size_t i = 0, groupSize = resourceJson.size(); i < groupSize;
-//   i++) {
-//     //如果有该设备类型,至少有一组测点和一个设备
-//     auto& resourceGroup = resourceJson[i];
-//     for (std::size_t j = 1, count = resourceGroup.size(); j < count; j++) {
-//       //解析设备
-//       MibResource deviceResource;
-//       deviceResource.isDevice = true;
-//       auto& deviceBaseInfo = resourceGroup[j];
-//       auto& deviceAttrInfo = deviceBaseInfo["attributes"];
-//       deviceResource.resourceID = deviceBaseInfo["resource_id"];
-//       deviceResource.MIB_ID.deviceID = deviceBaseInfo["device_id"];
-//       deviceResource.deviceName = deviceResource.spotName =
-//           deviceAttrInfo["name"];
-//       deviceResource.deviceType = deviceAttrInfo["device_type"];
-//       std::string transfer = deviceAttrInfo["transfer"];
-//       //提取需要的transfer参数(至多查找三次';')
-//       int pEnd, pLen;
-//       int pTagTime = 0;
-//       for (pEnd = 1, pLen = transfer.size(); pEnd < pLen; ++pEnd) {
-//         if (transfer[pEnd] == ';') {
-//           pTagTime++;
-//           if (pTagTime > 2) break;
-//         }
-//       }
-//       deviceResource.transferParams = transfer.substr(0, pEnd);
-//       resVector.emplace_back(deviceResource);
-//       //解析该设备的一组测点
-//       auto& spotArrayJson = resourceGroup[0]["data"];
-//       for (std::size_t si = 0, sn = spotArrayJson.size(); si < sn; si++) {
-//         //基本信息与设备相同
-//         MibResource spotResource = deviceResource;
-//         spotResource.isDevice = false;
-//         auto& spotInfo = spotArrayJson[si];
-//         std::string mapID = spotInfo["map_ids"];
-//         spotResource.resourceID = deviceResource.resourceID + '_' + mapID;
-//         spotResource.spotName = spotInfo["name"];
-//         //只有int系列类型被视为INTEGER，其余为DisplayString
-//         std::string value_type = spotInfo["value_type"];
-//         spotResource.valueType =
-//             value_type[0] == 'i' ? "INTEGER" : "DisplayString";
-//         spotResource.MIB_ID.spotID = mapID;
-//         spotResource.access = spotInfo["access"];
-//         spotResource._unit = spotInfo["unit"];
-//         spotResource.valueEnum = spotInfo["mapper"];
-//         resVector.emplace_back(spotResource);
-//       }
-//     }
-//   }
-//   return resVector;
-// }
-
-/**
- * @brief
- * 合并使用默认OID的资源，如果总表中有，就采用总表资源，否则根据待加载的资源生成新的资源
- *
- * @param mibResources 待加载的资源
- * @param idResources 总表资源 device_id+map_id<->OID
- * @param newResource 输出，待添加到总表的资源
- * @return std::vector<MibResource> 合并后的资源，必须更新R-O-V
- */
-std::vector<MibResource> MibManager::MergeDefaultResource(
-    std::vector<MibResource>& mibResources,
-    std::vector<IDResource>& idResources,
-    std::vector<MibResource>& newResource) {
-  // mibResources是rid排序,idResources是设备序号排序
-  //如果mibResources能在idResources中找到IDResource，那么一定已经按设备序号排序了
-
-  //已有映射
-  std::vector<MibResource> baseResources;
-  //设备类型-设备序号
-  std::unordered_map<std::string, int> deviceIndexMap;
-  // TODO优化确定最大设备序号的算法
-  for (int i = 0, n = idResources.size(); i < n; ++i) {
-    OidNode oidNode(idResources[i].OID, idResources[i].spotID);
-    deviceIndexMap[oidNode.getDeviceType()] = oidNode.getIndex();
-  }
-  int idResourceSize = idResources.size();
-  // TODO优化查询算法
-  for (int i = 0, n = mibResources.size(); i < n; ++i) {
-    auto resource = mibResources[i];
-    int j = 0;
-    bool flag = false;
-    while (j < idResourceSize) {
-      if (resource.MIB_ID.Equal(idResources[j])) {
-        resource.MIB_ID = idResources[j];
-        flag = true;
-        break;
-      }
-      ++j;
-    }
-    if (flag) {
-      baseResources.emplace_back(resource);
-    } else {
-      newResource.emplace_back(resource);
-    }
-  }
-  if (newResource.empty()) return baseResources;
-  // 解析新的resource，生成OID
-  for (int i = 0, n = newResource.size(); i < n; i++) {
-    auto deviceType = newResource[i].deviceType;
-    std::string p_sid;
-    if (newResource[i].isDevice) {
-      if (deviceIndexMap.find(deviceType) == deviceIndexMap.end()) {
-        deviceIndexMap[deviceType] = 1;
-      } else {
-        deviceIndexMap[deviceType]++;
-      }
-      p_sid = "0";
-    } else {
-      p_sid = OidNode::ConvertIDStyle(newResource[i].MIB_ID.spotID, '.');
-    }
-    newResource[i].deviceIndex = deviceIndexMap[deviceType];
-    newResource[i].MIB_ID.OID =
-        OidNode(deviceType, p_sid, newResource[i].deviceIndex).getOID();
-  }
-  baseResources.insert(baseResources.end(), newResource.begin(),
-                       newResource.end());
-  return baseResources;
-}
-
-/**
- * @brief 合并使用自定义OID的资源，只采用自定义点表的资源
- *
- * @param mibResources 待加载的资源
- * @param idResources 自定义表资源 device_id+map_id<->OID
- * @return std::vector<MibResource> 合并后的资源，必须更新R-O-V
- */
-std::vector<MibResource> MibManager::MergeDIYResource(
-    std::vector<MibResource>& mibResources,
-    std::vector<IDResource>& idResources) {
-  //自定义OID,向点表合并
-  int mibResourceIndex;
-  std::vector<MibResource> res;
-  for (int i = idResources.size() - 1; i >= 0; --i) {
-    mibResourceIndex = mibResources.size() - 1;
-    while (mibResourceIndex >= 0) {
-      if (idResources[i].Equal(mibResources[mibResourceIndex].MIB_ID)) {
-        mibResources[mibResourceIndex].MIB_ID.OID = idResources[i].OID;
-        res.emplace_back(mibResources[mibResourceIndex]);
-        //可加下面这一行可不加，分场景效率不同
-        mibResources.erase(mibResources.begin() + mibResourceIndex);
-        break;
-      } else {
-        --mibResourceIndex;
-      }
-    }
-  }
-  return res;
-}
-
-bool MibManager::ParseResource(const std::string& str) {
+bool MibManager::ParseResource(const nlohmann::json& resJson) {
   //考虑内存不足的问题,直接解析r-o-v
-  if (str.size() < 10) {
-    Info("get empty resource from cmdb : is it really what you want?");
-    ResetResource();
-    return true;
-  }
-  //一个类二维数组,以设备类型分组,组内按照resource_id排序
-  //每组第一个元素为spot list,第二个以后为device list
-  nlohmann::json resourceJson;
-  try {
-    resourceJson = nlohmann::json::parse(str);
-  } catch (const std::exception& e) {
-    Error("parse resource from cmdb error:{}", e.what());
-    return false;
-  }
   auto mapper = GetMapper();
   bool updateMapper = false;
-  //完全信任cmdb和映射表的资源
-  ResetResource();
   try {
-    for (std::size_t i = 0, groupSize = resourceJson.size(); i < groupSize;
-         i++) {
+    for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
       // cmdb中如果有该设备类型,至少有一组测点和一个设备
-      auto& resourceGroup = resourceJson[i];
+      auto& resourceGroup = resJson[i];
       std::string deviceType = resourceGroup[0]["device_type"];
       //该类型的设备映射表
       nlohmann::json deviceMapper;
@@ -573,7 +373,7 @@ bool MibManager::ParseResource(const std::string& str) {
           oid = deviceMapper[device_id];
         } else {
           deviceIndex++;
-          oid = OidNode::getOIDFromDefault(deviceType, "0", deviceIndex);
+          oid = OidNode::GetOIDFromDefault(deviceType, "0", deviceIndex);
           deviceMapper[device_id] = oid;
           addDeviceFlag = true;
         }
@@ -590,7 +390,7 @@ bool MibManager::ParseResource(const std::string& str) {
           auto& spotInfo = spotArrayJson[si];
 
           std::string sid = spotInfo["map_ids"];
-          oid = OidNode::getOIDFromDefault(deviceType, sid, deviceIndex);
+          oid = OidNode::GetOIDFromExist(oid, sid);
           std::string spotResource_id = deviceResource_id + '_' + sid;
           m_ridOid[spotResource_id] = oid;
 
@@ -623,62 +423,28 @@ bool MibManager::ParseResource(const std::string& str) {
 }
 
 bool MibManager::ParseResource(
-    const std::string& str,
-    const std::unordered_map<std::pair<std::string, std::string>, std::string,
-                             hash_pair>& mapper) {
-  //考虑内存不足的问题,直接解析r-o-v
-  if (str.size() < 10) {
-    Info("get empty resource from cmdb : is it really what you want?");
-    ResetResource();
-    return true;
-  }
-  //一个类二维数组,以设备类型分组,组内按照resource_id排序
-  //每组第一个元素为spot list,第二个以后为device list
-  nlohmann::json resourceJson;
+    const nlohmann::json& resJson,
+    std::unordered_map<std::pair<std::string, std::string>, std::string,
+                       hash_pair>& mapper) {
   try {
-    resourceJson = nlohmann::json::parse(str);
-  } catch (const std::exception& e) {
-    Error("parse resource from cmdb error:{}", e.what());
-    return false;
-  }
-  ResetResource();
-  try {
-    for (std::size_t i = 0, groupSize = resourceJson.size(); i < groupSize;
-         i++) {
+    for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
       // cmdb中如果有该设备类型,至少有一组测点和一个设备
-      auto& resourceGroup = resourceJson[i];
+      auto& resourceGroup = resJson[i];
       std::string deviceType = resourceGroup[0]["device_type"];
-      //该类型的设备映射表
-      nlohmann::json deviceMapper;
-      int deviceIndex;
-      if (mapper.find(deviceType) != mapper.end()) {
-        deviceMapper = mapper[deviceType];
-        deviceIndex = deviceMapper.size();
-      } else {
-        deviceIndex = 0;
-      }
-      //需要添加mapper
-      bool addDeviceFlag = false;
       for (std::size_t j = 1, count = resourceGroup.size(); j < count; j++) {
         //解析设备
         auto& deviceBaseInfo = resourceGroup[j];
-        //根据设备编码确定OID,总是沿用已有的
         std::string device_id = deviceBaseInfo["device_id"];
-        std::string oid;
-        if (deviceMapper.find(device_id) != deviceMapper.end()) {
-          oid = deviceMapper[device_id];
-        } else {
-          deviceIndex++;
-          oid = OidNode::getOIDFromDefault(deviceType, "0", deviceIndex);
-          deviceMapper[device_id] = oid;
-          addDeviceFlag = true;
-        }
-
         std::string deviceResource_id = deviceBaseInfo["resource_id"];
-        MibValue mibValue((std::string)deviceBaseInfo["attributes"]["name"]);
-        mibValue.resourceID = deviceResource_id;
-        m_ridOid[deviceResource_id] = oid;
-        m_oidValueSnap[oid] = mibValue;
+        std::pair<std::string, std::string> ridDelegate = {device_id, ""};
+        //也可以先查找再赋值,分场景效率不同
+        std::string oid = mapper[ridDelegate];
+        if (!oid.empty()) {
+          MibValue mibValue((std::string)deviceBaseInfo["attributes"]["name"]);
+          mibValue.resourceID = deviceResource_id;
+          m_ridOid[deviceResource_id] = oid;
+          m_oidValueSnap[oid] = mibValue;
+        }
 
         //解析该设备的一组测点
         auto& spotArrayJson = resourceGroup[0]["data"];
@@ -686,7 +452,10 @@ bool MibManager::ParseResource(
           auto& spotInfo = spotArrayJson[si];
 
           std::string sid = spotInfo["map_ids"];
-          oid = OidNode::getOIDFromDefault(deviceType, sid, deviceIndex);
+          ridDelegate.second = sid;
+          oid = mapper[ridDelegate];
+          if (oid.empty()) continue;
+
           std::string spotResource_id = deviceResource_id + '_' + sid;
           m_ridOid[spotResource_id] = oid;
 
@@ -700,33 +469,45 @@ bool MibManager::ParseResource(
     }
   } catch (const std::exception& e) {
     Error(
-        "beyond recovery error:{} happend when parse resource from cmdb !"
-        "remove the mapping file in:{} and try to restart snmp north",
-        e.what(), tablePaths.allTablePath);
+        "/r/n beyond recovery error:{} happend when parse resource from cmdb !"
+        "mapping with diy table in:{}, try to restart snmp north",
+        e.what(), tablePaths.diyTablePath);
     return false;
   }
   return true;
 }
-
-//解析R-O-V
-void MibManager::ParseResource(std::vector<MibResource>& resources) {
-  for (int i = 0, n = resources.size(); i < n; i++) {
-    //解析一个resource
-    auto& mibResource = resources[i];
-    m_ridOid[mibResource.resourceID] = mibResource.OID;
-    MibValue mibValue(mibResource.resourceID, mibResource.access);
-    if (mibResource.isDevice) {
-      mibValue.status = XbrotherStatus::Normal;
-      mibValue.value = mibResource.deviceName;
-    } else {
-      //必须显式确定值类型
-      mibValue.isInteger = mibResource.valueType[0] == 'i';
-      mibValue.value = mibResource.access == "w"
-                           ? mibArguments.unknownErrorValue  //只写测点
-                           : mibArguments.defaultValue;      //可读测点
+/**
+ * @brief 获取一批更新的资源的rid,只会在单个更新时调用
+ *
+ * @param resJson 资源json
+ * @return std::vector 资源RID数组
+ */
+std::vector<std::string> MibManager::GetRIDFromResource(
+    const nlohmann::json& resJson) {
+  std::vector<std::string> res;
+  try {
+    for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
+      //设备类型
+      auto& resourceGroup = resJson[i];
+      for (std::size_t j = 1, count = resourceGroup.size(); j < count; j++) {
+        //设备
+        auto& deviceBaseInfo = resourceGroup[j];
+        std::string deviceResource_id = deviceBaseInfo["resource_id"];
+        res.emplace_back(deviceResource_id);
+        //解析该设备的一组测点
+        auto& spotArrayJson = resourceGroup[0]["data"];
+        for (std::size_t si = 0, sn = spotArrayJson.size(); si < sn; si++) {
+          //测点
+          std::string sid = spotArrayJson[si]["map_ids"];
+          std::string spotResource_id = deviceResource_id + '_' + sid;
+          res.emplace_back(spotResource_id);
+        }
+      }
     }
-    m_oidValueSnap[mibResource.OID] = mibValue;
+  } catch (const std::exception& e) {
+    Error("get resource_id from resource error:", e.what());
   }
+  return res;
 }
 
 void MibManager::ResetResource() {

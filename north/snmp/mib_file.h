@@ -1,7 +1,7 @@
 //管理自定义点表的校验
 // TODO将点表解析转移到该模块
 #pragma once
-#include <string>
+#include <OpenXLSX.hpp>
 #include <unordered_map>
 
 #include "snmpdef/mib_define.h"
@@ -28,19 +28,17 @@ class MibFile {
   static void GetResourceHeader(std::vector<std::string> &headers);
   //获取静态配置表表头
   static void GetStaticHeader(std::vector<std::string> &headers);
-  //创建带有表头的空表
-  static void WriteEmptyExcel(const std::string &savePath);
+  //获取一个带有表头的空表
+  static void GetEmptyExcel(OpenXLSX::XLDocument &doc, const std::string &path);
   //生成完整的资源表
   static void SaveResource(
       const std::string &savePath, std::vector<MibResource> &resources,
       const std::pair<std::string, std::string> &systemResource);
   //向资源表尾部追加
-  static bool AppendResource(const std::string &filePath,
-                             std::vector<MibResource> &resources);
-  //解析资源
-  static bool BuildResource(const std::string &filePath,
-                            std::vector<IDResource> &resources);
-  //解析成rid-oid的映射表
+  // static bool AppendResource(const std::string &filePath,
+  //                            std::vector<MibResource> &resources);
+
+  //解析成rid(did+sid)-oid的映射表
   static bool BuildMapper(
       const std::string &filePath,
       std::unordered_map<std::pair<std::string, std::string>, std::string,

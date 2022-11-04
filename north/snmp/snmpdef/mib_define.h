@@ -26,19 +26,19 @@ class OidNode {
   //从OID和SID构建
   OidNode(std::string OID, std::string SID);
   //从四段规则生成
-  static std::string getOIDFromDefault(std::string deviceType, std::string SID,
+  static std::string GetOIDFromDefault(std::string deviceType, std::string SID,
                                        int index);
   //从类似的OID和自身SID生成,对设备暂时使用SID="0"
-  static std::string getOIDFromExist(std::string OID, std::string SID);
-  static int getIndexFromExist(const std::string& OID);
+  static std::string GetOIDFromExist(std::string OID, std::string SID);
+  static int GetIndexFromExist(const std::string& OID);
   // 转换id格式
   static std::string ConvertIDStyle(std::string str, const char formatChar);
 
-  inline std::string getOID() { return OID; }
-  inline std::string getRootID() { return rootID; }
-  inline std::string getDeviceType() { return deviceType; }
-  inline std::string getSID() { return SID; }
-  inline int getIndex() { return index; }
+  inline std::string GetOID() { return OID; }
+  inline std::string GetRootID() { return rootID; }
+  inline std::string GetDeviceType() { return deviceType; }
+  inline std::string GetSID() { return SID; }
+  inline int GetIndex() { return index; }
 
  private:
   std::string OID;
@@ -48,22 +48,10 @@ class OidNode {
   int index;
 };
 
-class IDResource {
- public:
-  IDResource();
-  IDResource(std::string deviceID, std::string OID, std::string spotID);
-  //设备编码和测点id相同
-  bool Equal(const IDResource& other);
-  std::string deviceID;  //设备编码
-  std::string OID;       //信号点OID，全局唯一
-  std::string spotID;    //测点标准化ID，对设备唯一
-};
-
 class MibResource {
  public:
   MibResource();
   MibResource(std::pair<std::string, std::string> ridDelegate);
-  std::vector<std::string> toVector();
 
   std::pair<std::string, std::string> ridDelegate;  //设备编码+测点ID
   std::string OID;                                  //信号点OID
@@ -77,7 +65,6 @@ class MibResource {
   std::string transferParams;                       //通信参数
   //****以下不保存在点表中
   std::string resourceID;  //资源ID
-  bool isDevice;           //是设备
   int deviceIndex;         //设备序号
 };
 

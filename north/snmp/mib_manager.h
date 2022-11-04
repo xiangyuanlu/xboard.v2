@@ -57,23 +57,16 @@ class MibManager : public IResourceObserver {
   //设备的动态映射表,默认oid规则使用
   nlohmann::json GetMapper();
   bool SaveMapper(const nlohmann::json& mapper);
-  //从cmdb更新构建resource
-  std::vector<MibResource> BuildResource(const std::string& str);
-
-  std::vector<MibResource> MergeDefaultResource(
-      std::vector<MibResource>& mibResources,
-      std::vector<IDResource>& idResources,
-      std::vector<MibResource>& newResource);
-  std::vector<MibResource> MergeDIYResource(
-      std::vector<MibResource>& mibResources,
-      std::vector<IDResource>& idResources);
-  //直接解析成R-O-V
-  bool ParseResource(const std::string& str);
-  bool ParseResource(
-      const std::string& str,
-      const std::unordered_map<std::pair<std::string, std::string>, std::string,
-                               hash_pair>& mapper);
-  void ParseResource(std::vector<MibResource>& resource);
+  bool GetResource(const std::string& str, nlohmann::json& resJson);
+  //从cmdb更新构建resource,供导出
+  std::vector<MibResource> BuildResource(const nlohmann::json& resJson);
+  //默认解析R-O-V
+  bool ParseResource(const nlohmann::json& resJson);
+  //自定义解析R-O-V
+  bool ParseResource(const nlohmann::json& resJson,
+                     std::unordered_map<std::pair<std::string, std::string>,
+                                        std::string, hash_pair>& mapper);
+  std::vector<std::string> GetRIDFromResource(const nlohmann::json& resJson);
   void ResetResource();
   // rid-oid映射关系，用于更新值
   std::unordered_map<std::string, std::string> m_ridOid;
