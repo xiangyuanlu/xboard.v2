@@ -33,7 +33,7 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
   auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
 
   //读测点
-  for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
+  for (uint i = 0; i < templateinfo->readSpot_.size(); i++) {
     const char* Label_da = "DA";
     std::string da_flag =
         templateinfo->GetReadSpotPropertyValue(i, Label_da);  // 取出da判断标志
@@ -101,7 +101,7 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
     }
   }
 
-  for (int i = 0; i < templateinfo->writeSpot_.size(); i++) {
+  for (uint i = 0; i < templateinfo->writeSpot_.size(); i++) {
     const char* control_spot_type = "控点类型";
     std::string controlSpotType =
         templateinfo->GetWriteSpotPropertyValue(i, control_spot_type);

@@ -34,6 +34,7 @@ int IEC61850Board::GetDebugInfo(const std::string& debugId,
   js["error_msg"] = "success";
 
   result = js.dump();
+  return 0;
 }
 // bool IEC61850Board::installSpotInfoMap(std::string resourceid,
 // std::shared_ptr<iec61850ReadSpot> spotinfo) {

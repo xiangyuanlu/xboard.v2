@@ -108,15 +108,12 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   /* 3. 注册业务的builder */
   if (!iec61850_board->resouceidSpotMap.empty())
     model->withBusinesses(IEC61850reader::build);
-  if (blobOption) model->withBusinesses(iec61850filecontrollor::build);
+  if (blobOption) model->withBusinesses(IEC61850filecontrollor::build);
   model->withBusinesses(IEC61850reportpool::build);
   model->withBusinesses(IEC61850controller::build);
   model->withBusinesses(IEC61850writecontroller::build);
 
-  // auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
-  // iec61850_board->model = std::shared_ptr<IEC61850model>(model);
-
-  model->buildBusinesses();
+    model->buildBusinesses();
 
   for (auto& business : model->businessPool) {
     business.second->start();
@@ -164,7 +161,7 @@ int IEC61850Agent ::ResetAgent() {
   for (auto brd : boards_) {
     brd->Deleted = false;
     auto iec61850board = std::static_pointer_cast<IEC61850Board>(brd);
-    // par.first == "reader" ||
+
     for (auto& par : iec61850board->model->businessPool) {
       if (par.first == "reader" || par.first == "reportPool") {
         collectPool.push_back(par.second);

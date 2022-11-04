@@ -5,7 +5,7 @@
 Threadscheduler::Threadscheduler(IEC61850Agent& agent) : agent_(agent) {}
 
 int Threadscheduler ::Concurrency(int num, const std::string& flag) {
-  if (num < 0 || num > threads_.size()) return -1;
+  if (num < 0 || num > int(threads_.size())) return -1;
   std::vector<std::shared_ptr<iec61850::IBusiness>>* businessPool;
 
   if (flag == "collect")
@@ -51,7 +51,8 @@ int Threadscheduler ::Concurrency(int num, const std::string& flag) {
 
 int Threadscheduler::Work(int id, int cmdIdx, int cmdNum, std::string flag) {
   std::cout << "我是  " << id << " 号线程, 我执行从第 " << cmdIdx
-            << " 个开始的 " << cmdNum << " 个业务" << std::endl;
+            << " 个开始的 " << cmdNum << " 个业务"
+            << "业务类型" << flag << std::endl;
   if (cmdNum < 1) return -1;  //分配的命令数量还不够1 直接退出
   std::vector<std::shared_ptr<iec61850::IBusiness>>* businessPool;
   if (flag == "collect")
@@ -74,11 +75,13 @@ int Threadscheduler::Work(int id, int cmdIdx, int cmdNum, std::string flag) {
         if (basebuniss.get()->model->board->Deleted) return 0;
         //采集
         basebuniss.get()->collect();
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+
       } else {
         //设备被删除后退出
         return 0;
       }
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
   }
 }
