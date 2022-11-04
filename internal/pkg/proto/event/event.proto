@@ -4,19 +4,20 @@ option optimize_for = SPEED;
 
 package internal.pkg.proto.event;
 
-import "google/protobuf/empty.proto";
 import "proto/common/common.proto";
+import "google/protobuf/empty.proto";
 
 service Event {
 	rpc GetEventInfo(EventInfoReq) returns (EventInfoResp){}
+	rpc UpdateRules(google.protobuf.Empty) returns (google.protobuf.Empty){}
 }
 
 //EventInfoReq 请求
 message EventInfoReq {
 	string select_local = 1 [json_name="local"];
 	double select_time  = 2 [json_name="time"];
-  int32  select_level = 3 [json_name="level"];
-  string select_type = 4 [json_name="select_type"];
+	int32  select_level = 3 [json_name="level"];
+	string select_type = 4 [json_name="select_type"];
 }
 
 //EventInfoResp 结果
@@ -31,14 +32,14 @@ message EventDesc {
 	string event_id = 1 [json_name="id"];
 	string event_content = 2 [json_name="event_content"];
 	string monitor_object = 3 [json_name="monitor_obj"];
-  double create_time = 4 [json_name="create_time"];
-  double recove_time = 5 [json_name="recove_time"];
-  string event_type = 6 [json_name="event_type"];
-  string event_threshold = 7 [json_name="event_threshold"];
-  string event_value = 8 [json_name="event_value"];
-  string confirm_status= 9 [json_name="confirm_status"];
-  string confirm_person= 10 [json_name="confirm_person"];
-  string confirm_describe= 11 [json_name="confirm_describe"];
+	double create_time = 4 [json_name="create_time"];
+	double recove_time = 5 [json_name="recove_time"];
+	string event_type = 6 [json_name="event_type"];
+	string event_threshold = 7 [json_name="event_threshold"];
+	string event_value = 8 [json_name="event_value"];
+	string confirm_status= 9 [json_name="confirm_status"];
+	string confirm_person= 10 [json_name="confirm_person"];
+	string confirm_describe= 11 [json_name="confirm_describe"];
 }
 
 //分页信息
@@ -48,4 +49,114 @@ message PageInfo {
 	oneof total_present {
 		int32 total = 3 [json_name="total"];
 	}
+}
+
+message  EventConfirmReq{
+	string event_id = 1 [json_name="id"];
+	string confirm_type = 2 [json_name="type"];
+}
+
+message DeviceInfoResp{
+	string device_info = 1[json_name="number"];//json字符串
+}
+
+
+
+//mqtt推送事件pb
+enum EventLevel {
+	Mask       = 0;
+	Emergency  = 1;//紧急
+	Critical   = 2;//严重
+	Major      = 3;//重要
+	Minor      = 4;//次要
+	Early      = 5;//预警
+}
+
+enum EventCategory {
+	CategoryUnknown = 0;//未知
+	Alarm   		= 1;//告警
+	Message         = 2;//消息
+}
+  
+enum EventSubCategory {
+	SubcategoryUnknown  = 0;//未知
+	RecoverableAlarm    = 100;//可恢复告警
+	BrokenAlarm         = 101;//无法恢复告警
+}
+  
+enum EventType {
+	Lost     = 0;   // 通讯中断（系统）
+	Pause    = 30;  // 停止采集（系统）
+	Upper    = 2;   // 过高报警
+	Abnormal = 3;   // 不正常值
+	Lower    = 4;   // 过低报警
+	Error    = 5;   // 错误数据
+	Fault    = 21;  // 故障
+	Default  = 255; // 无条件不存储
+}
+
+//屏蔽原因与确认原因平级
+enum EventProduceReason {
+	ProduceReasonUnknown    = 0;//未知
+	Failure 	            = 1;//损坏
+	Change  	            = 2;//变更
+	Real                    = 3;//其他真实
+	Test 		            = 4;//测试
+	Careless                = 5;//误触发
+}
+
+enum EventStatus {
+	StatusUnknown   = 0;//未知
+	Born            = 1;//产生
+	Recover         = 2;//恢复
+	Accept          = 3;//受理
+	Confirm         = 4;//确认
+	Masked          = 5;//屏蔽
+	Cep             = 6;//复杂收敛
+	AssignedOrder   = 7;//派单
+	CancelOrder     = 8;//撤销派单
+}
+message EventState {
+	EventStatus      status              = 1;//状态
+	int64       timestamp           = 2;//时间戳 单位ms
+	string      source              = 3;//来源(代码处理) 处理者 或者 产生状态的模块/产生状态的规则id
+	string      source_display_name = 4;//来源(用于展示)
+	string      snapshot            = 5;//触发值
+	string      description         = 6;//描述
+	map<string,string>      extends = 10;//状态额外属性
+}
+
+
+
+message EventResourceInfo {
+	string      location                    = 1;//告警位置(符号)
+	string      location_display_name       = 2;//告警位置(中文)
+	string      device_type                 = 3;//设备类型
+	string      name                        = 4;//告警对象(中文)
+	map<string,string>   extends            = 10;//资源额外属性
+}
+
+enum EventProcess {
+	UnProcess           = 0; //未处理
+	Processing          = 1; //处理中
+	Assigned            = 2; //已派单
+	Processed           = 3; //已处理
+}
+
+message EventContent {
+	string          guid                  = 1; //guid
+	string          resource_id           = 2; //测点id
+	repeated  EventState round_cycle           = 3; //状态流转列表（本轮状态）
+	repeated  EventState life_cycle            = 4; //状态流转列表（完整状态），储存模块合并之前为空，状态机（当前状态+之前状态）
+	string          system_type           = 5; //来源系统
+	EventLevel           level                 = 6; //等级
+	EventType            type                  = 7; //类型（表象原因）
+	EventCategory        category              = 8; //种类
+	EventSubCategory     sub_category          = 9; //子种类
+	EventProduceReason   produce_reason        = 10;//产生根本原因
+	string          suggest               = 11;//建议，关联知识库
+	string          labels                = 12;//标签
+	EventResourceInfo    resource_info         = 13;//测点相关数据
+	string          processor             = 14;//增加类似处理者字段，以供南北向路由，表示哪个节点处理后续生命周期
+	map<string,string>   extends          = 20;//事件额外属性
 }

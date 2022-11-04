@@ -43,14 +43,10 @@ class ProcessApp : public IApp, public IBroker {
 #ifdef PUSHDIRECT
   int Publish(const std::string &topicName, const SpotValue &bv,
               const std::vector<SpotValue> &svs) override;
-#else
-  int Publish(const std::string &topicName, const std::string &data) override;
-#endif
-
-#ifdef PUSHDIRECT
   int PushEvent(const std::string &topicName,
                 const EventInfo &eventInfo) override;
 #else
+  int Publish(const std::string &topicName, const std::string &data) override;
   int PushEvent(const std::string &topicName, const std::string &data) override;
 #endif
 

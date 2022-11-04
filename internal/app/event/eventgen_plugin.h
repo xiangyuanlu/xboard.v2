@@ -20,7 +20,7 @@ class ThresholdEventPlugin : public IProcessor {
   //初始化
   int Init() override { return 0; }
   //反初始化
-  int Unmarshal(std::string& name) override { return 0; }
+  int Unmarshal(const std::string& rule) override;
   //处理
   int Process(const SpotValue& spot) override;
 
@@ -30,6 +30,10 @@ class ThresholdEventPlugin : public IProcessor {
 
   void SetRule(const VauleRlue& rule) { m_valueRule = rule; }
   int MakeEvent(bool alarm);
+
+ private:
+  bool AlarmCompare(int value);
+  bool RecoveCompare(int value);
 
  public:
   VauleRlue m_valueRule{};
@@ -49,7 +53,7 @@ class ChangeEventPlugin : public IProcessor {
   //初始化
   int Init() override { return 0; }
   //反初始化
-  int Unmarshal(std::string& name) override { return 0; }
+  int Unmarshal(const std::string& rule) override;
   //处理
   int Process(const SpotValue& spot) override;
   void SetRule(const ChangeRule& rule) { m_changeRule = rule; }
@@ -68,7 +72,7 @@ class StatusEventPlaugin : public IProcessor {
   //初始化
   int Init() override { return 0; }
   //反初始化
-  int Unmarshal(std::string& name) override { return 0; }
+  int Unmarshal(const std::string& rule) override { return 0; };
   //处理
   int Process(const SpotValue& spot) override;
 
@@ -90,7 +94,7 @@ class SOEEventPlugin : public IProcessor {
   //初始化
   int Init() override { return 0; }
   //反初始化
-  int Unmarshal(std::string& name) override { return 0; }
+  int Unmarshal(const std::string& rule) override { return 0; };
   //处理
   int Process(const SpotValue& spot) override;
 };
@@ -104,7 +108,7 @@ class LostEventPlugin : public IProcessor {
   //初始化
   int Init() override { return 0; }
   //反初始化
-  int Unmarshal(std::string& name) override { return 0; }
+  int Unmarshal(const std::string& rule) override { return 0; };
   //处理
   int Process(const SpotValue& spot) override;
 

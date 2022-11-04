@@ -31,6 +31,7 @@ class SoptManager : public IResourceObserver,
   SoptManager();
   bool Init();
   std::string GetVualeType(const std::string& name);
+  std::string getDeviceInfo() { return m_info; };
 
  protected:
   void OnUpdate(const std::string& str) final;
@@ -39,6 +40,7 @@ class SoptManager : public IResourceObserver,
   //从cmdb更新构建resource
   std::vector<SpotResource> BuildResource(const std::string& str);
   std::map<std::string, std::string> m_mapSpotVauleType;
+  std::string m_info;
 };
 
 }  // namespace xboard

@@ -33,7 +33,7 @@ class MqttClient;
 class MqttClientMgr;
 //负责调度
 class MqttCenter {
-  private:
+ private:
   //连接管理器
   std::shared_ptr<MqttClientMgr> m_clientMgr;
   //框架回调指针
@@ -44,18 +44,25 @@ class MqttCenter {
   std::mutex m_mutex;
   //测点信息锁
   std::mutex m_muResource;
+  //测点信息锁
+  std::mutex m_muEvent;
   //测点值线程控制
   bool m_runSpotValue;
+  //测点值线程控制
+  bool m_runEvent;
   //测点信息线程控制
   bool m_runResource;
   // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_valueQueue;
 
-  private:
+  // 事件缓存
+  std::shared_ptr<xbrother::IQueue> m_eventQueue;
+
+ private:
   static MqttCenter* m_instance;
   MqttCenter(/* args */);
 
-  public:
+ public:
   //单例
   static MqttCenter& GetInstance() {
     static MqttCenter instance;
@@ -65,7 +72,7 @@ class MqttCenter {
   MqttCenter(const MqttCenter&) = delete;
   MqttCenter& operator=(const MqttCenter&) = delete;
 
-  public:
+ public:
   //框架接口 查看interface.cpp文件
   int InitNorth(INorthPlatform* pl);
   int FreeNorth();
@@ -76,25 +83,33 @@ class MqttCenter {
   int StopOption(const XnorthOption& option);
   int GetOptionStatus(const XnorthOption& option, std::string& status);
   int RefreshOption(const XnorthOption& option);
-  int AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params, std::string& result);
+  int AdvanceRPCNorth(const XnorthOption& option, const std::string& url,
+                      const std::string& params, std::string& result);
 
-  public:
+ public:
   //下行设置测点值
   int Control(const std::string& spot_id, const std::string& value);
 
-  public:
+ public:
   //初始化共享内存 主要获取测点信息
   bool InitShm();
   //初始化订阅测点信息，从平台接收测点信息
   bool InitSubSpotValue();
   //从平台收取测点值 单独线程
   void RecvSpotValue();
+  //初始化订阅事件信息，从平台接收事件信息
+  bool InitSubEvent();
+  //从平台收取测点值 单独线程
+  void RecvEvent();
   //共享内存收到了Xweb数据 单独线程
   void RevcResource();
   //推送测点配置信息
   void PushResource(const std::string& resource, const std::string& id = "");
   //推送测点数据
-  void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
+  void PushValue(std::shared_ptr<SpotValue> header,
+                 std::shared_ptr<std::vector<SpotValue>> body);
+
+  void PushEvent(std::shared_ptr<EventInfo> eventInfo);
   //通知web推送资源信息到共享内存中
   void NotifyXwebPushResource(MqttClient* client, bool needclear = true);
   //启动收取数据

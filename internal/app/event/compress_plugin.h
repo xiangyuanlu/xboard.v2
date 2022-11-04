@@ -16,14 +16,11 @@ class CompressPlugin : public IProcessor {
   //初始化
   int Init() override;
   //反初始化
-  int Unmarshal(std::string& name) override;
+  int Unmarshal(const std::string& rule) override;
   //处理
   int Process(const SpotValue& spot) override;
 
   void SetRule(const CompressRule& rule);
-
- private:
-  int Compress(const SpotValue& spot);
 
  private:
   CompressRule m_compressRule{};

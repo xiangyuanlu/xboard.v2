@@ -13,27 +13,21 @@ enum StatusEvenState { ResourceStatus_error = 0, ResourceStatus_recover };
 
 struct FilterRule {
   bool enable;
-  int id;             //规则ID
-  string type;        //按次数或时间过滤
-  int max;            //最大值
-  int min;            //最小值
-  string fliterType;  //过滤类型（次数或时间）
-  int threshold;      //次数或时间
-
-  FilterRule() {
-    enable = false;
-    id = 0;
-    type = "";
-    max = -1;
-    min = -1;
-    fliterType = "";
-    threshold = 0;
-  }
+  string name;         //规则ID
+  string displayName;  //显示名称
+  int level;           //等级
+  string content;      //操作规则
+  float max;             //最大值
+  float min;             //最小值
+  bool effectMax;      //最大值是否有效
+  bool effectMin;      //最小值是否有效
+  string fliterType;   //过滤类型（次数或时间）
+  int threshold;       //次数或时间
 };
 
 struct CompressRule {
   bool enable;
-  int id;        //规则ID
+  string id;     //规则ID
   string type;   //类型按变化率或变化大小
   float param;   //百分率
   int interval;  //事件间隔
@@ -41,12 +35,11 @@ struct CompressRule {
 
 struct VauleRlue {
   bool enable;
-  int id;              //规则ID
+  string name;         //规则ID
   string type;         //类型
-  string code;         //编码
-  string name;         //名称
+  string displayName;  //名称
   string alarmType;    //报警类型
-  string level;        //等级
+  int level;           //等级
   string op;           //操作规则
   float alrmvalue;     //阈值
   string recoverop;    //操作规则
@@ -54,16 +47,17 @@ struct VauleRlue {
   string content;      //操作规则
   int twinkleTime;     //超限时间
   int continuousTime;  //闪烁时间
+  string suggestion;   //建议
   string label;        // label
   bool onoff;          //开关
 };
 
 struct ChangeRule {
   bool enable;
-  int id;          //规则id
-  int type;        //类型
-  int level;       //等级
-  string content;  //温度过高报警
+  string name;         //规则id
+  string displayName;  //名称
+  int level;           //等级
+  string content;      //温度过高报警
 };
 
 struct AllRule {
@@ -155,6 +149,7 @@ struct ResourceInfo {
 //事件信息
 struct EventInfo {
   string guid;                   // guid
+  string rule_id;                // 规则id
   string resource_id;            //测点id
   vector<State> round_cycle;     //状态流转列表（本轮状态）
   vector<State> life_cycle;      //状态流转列表（完整状态）
@@ -188,15 +183,21 @@ struct JSPlan {
 
 struct JSRule {
   string name;
-  string template_name;
+  string type;
   string payload;
   string display_name;
   string description;
   int64_t create_time;
   int64_t update_time;
   int64_t delete_time;
-  bool deleted;
-  std::map<string, string> labels;
+};
+
+struct JSCompressor {
+  bool enable;
+  string mode;
+  float value;
+  int interval;
+  string payload;
 };
 
 struct JSGroup {
@@ -205,4 +206,5 @@ struct JSGroup {
   string display_name;
   string description;
   vector<JSRule> rules;
+  JSCompressor compressor;
 };

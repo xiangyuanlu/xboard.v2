@@ -187,7 +187,7 @@ int ProcessApp::Publish(const std::string &topicName, const std::string &data) {
   pool_->Post(processTask, nullptr);
 #else
   //向线程池投递任务
-  pool_->enqueue(&ProcessApp::processEventFunc, this, topicName, data);
+  pool_->enqueue(&ProcessApp::processFunc, this, topicName, data);
 #endif
   return SUCCESS_X;
 }

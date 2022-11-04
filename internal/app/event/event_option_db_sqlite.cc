@@ -49,6 +49,7 @@ int EventOptionDBSqlite::Init(const std::string &conf) {
   const char *sql =
       "CREATE TABLE IF NOT EXISTS event ("
       "id TEXT PRIMARY KEY  NOT NULL,"
+      "ruleId  	    TEXT    NOT NULL,"
       "eventType  	TEXT    NOT NULL,"
       "eventTime  	TEXT    NOT NULL,"
       "eventStatus  TEXT    NOT NULL,"
@@ -105,6 +106,7 @@ int EventOptionDBSqlite::AddEvent(const EventInfo &event) {
   int rc = 0;
   if (m_stmtInsert == NULL) {
     appendStr(event.guid);
+    appendStr(event.rule_id);
     appendNum(int(event.type));
     appendNum(int(event.round_cycle[0].timestamp));
     appendNum(int(event.round_cycle[0].status));
@@ -173,28 +175,30 @@ int EventOptionDBSqlite::GetAllEvent(std::vector<EventInfo> &events) {
   while (sqlite3_step(m_stmtGet) == SQLITE_ROW) {
     EventInfo event;
     char *id = (char *)sqlite3_column_text(m_stmtGet, 0);
-    char *eventType = (char *)sqlite3_column_text(m_stmtGet, 1);
-    char *eventTime = (char *)sqlite3_column_text(m_stmtGet, 2);
-    char *status = (char *)sqlite3_column_text(m_stmtGet, 3);
-    char *resourceID = (char *)sqlite3_column_text(m_stmtGet, 4);
-    char *systemType = (char *)sqlite3_column_text(m_stmtGet, 5);
-    char *eventLevel = (char *)sqlite3_column_text(m_stmtGet, 6);
-    char *category = (char *)sqlite3_column_text(m_stmtGet, 7);
-    char *subcategory = (char *)sqlite3_column_text(m_stmtGet, 8);
-    char *reason = (char *)sqlite3_column_text(m_stmtGet, 9);
-    char *suggest = (char *)sqlite3_column_text(m_stmtGet, 10);
-    char *labels = (char *)sqlite3_column_text(m_stmtGet, 11);
-    char *processor = (char *)sqlite3_column_text(m_stmtGet, 12);
-    char *location = (char *)sqlite3_column_text(m_stmtGet, 13);
-    char *locationName = (char *)sqlite3_column_text(m_stmtGet, 14);
-    char *deviceType = (char *)sqlite3_column_text(m_stmtGet, 15);
-    char *eventName = (char *)sqlite3_column_text(m_stmtGet, 16);
-    char *extends = (char *)sqlite3_column_text(m_stmtGet, 17);
+    char *ruleID = (char *)sqlite3_column_text(m_stmtGet, 1);
+    char *eventType = (char *)sqlite3_column_text(m_stmtGet, 2);
+    char *eventTime = (char *)sqlite3_column_text(m_stmtGet, 3);
+    char *status = (char *)sqlite3_column_text(m_stmtGet, 4);
+    char *resourceID = (char *)sqlite3_column_text(m_stmtGet, 5);
+    char *systemType = (char *)sqlite3_column_text(m_stmtGet, 6);
+    char *eventLevel = (char *)sqlite3_column_text(m_stmtGet, 7);
+    char *category = (char *)sqlite3_column_text(m_stmtGet, 8);
+    char *subcategory = (char *)sqlite3_column_text(m_stmtGet, 9);
+    char *reason = (char *)sqlite3_column_text(m_stmtGet, 10);
+    char *suggest = (char *)sqlite3_column_text(m_stmtGet, 11);
+    char *labels = (char *)sqlite3_column_text(m_stmtGet, 12);
+    char *processor = (char *)sqlite3_column_text(m_stmtGet, 13);
+    char *location = (char *)sqlite3_column_text(m_stmtGet, 14);
+    char *locationName = (char *)sqlite3_column_text(m_stmtGet, 15);
+    char *deviceType = (char *)sqlite3_column_text(m_stmtGet, 16);
+    char *eventName = (char *)sqlite3_column_text(m_stmtGet, 17);
+    char *extends = (char *)sqlite3_column_text(m_stmtGet, 18);
 
     if (event.round_cycle.size() <= 0) event.round_cycle.emplace({});
     if (event.life_cycle.size() <= 0) event.life_cycle.emplace({});
 
     if (id) event.guid = id;
+    if (id) event.rule_id = ruleID;
     if (eventType) event.type = Type(atoi(eventType));
     if (eventTime) event.round_cycle.back().timestamp = atof(eventTime);
     if (status) event.round_cycle.back().status = Status(atoi(status));
@@ -423,9 +427,57 @@ int EventOptionDBSqlite::BatchOperation() {
   ExpirationCleanup();
   // step3. 把数据的数据存一份都内存
   DatabaseToCache();
+
+  EventConfirm("1");
   Info("BatchOperation");
   return SUCCESS_X;
 }
 
+int EventOptionDBSqlite::EventConfirm(const std::string &ruleID) {
+  std::string strSql = "UPDATE event SET eventStatus = ? WHERE ruleID = ?";
+  sqlite3_stmt *stmtAuto{NULL};
+
+  int rc =
+      sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &stmtAuto, NULL);
+  if (rc != SQLITE_OK) {
+    Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
+    if (stmtAuto != NULL) {
+      sqlite3_finalize(stmtAuto);
+    }
+    return SQLITE_EXEC_ERROR;
+  }
+
+  sqlite3_reset(stmtAuto);
+  std::string strStatus = std::to_string(Status::Confirm1);
+  if (sqlite3_bind_text(stmtAuto, 1, strStatus.c_str(), strStatus.size(),
+                        NULL) != SQLITE_OK) {
+    Error("sqlite3_bind_text run enable failed");
+    if (stmtAuto != NULL) {
+      sqlite3_finalize(stmtAuto);
+    }
+    stmtAuto = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+
+  if (sqlite3_bind_text(stmtAuto, 2, ruleID.c_str(), ruleID.size(), NULL) !=
+      SQLITE_OK) {
+    Error("sqlite3_bind_text run enable failed");
+    if (stmtAuto != NULL) {
+      sqlite3_finalize(stmtAuto);
+    }
+    return SQLITE_EXEC_ERROR;
+  }
+
+  if (sqlite3_step(stmtAuto) != SQLITE_DONE) {
+    Error("sqlite3_step failed");
+    if (stmtAuto != NULL) {
+      sqlite3_finalize(stmtAuto);
+    }
+    return SQLITE_EXEC_ERROR;
+  }
+  stmtAuto = NULL;
+
+  return SUCCESS_X;
+}
 }  // namespace xboard
 }  // namespace xbrother

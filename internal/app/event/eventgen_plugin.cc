@@ -1,6 +1,7 @@
 #include "internal/app/event/eventgen_plugin.h"
 
 #include <algorithm>
+#include <nlohmann/json.hpp>
 
 #include "internal/app/event/event_app.h"
 #include "internal/app/event/event_option_db_helper.h"
@@ -8,6 +9,33 @@
 
 namespace xbrother {
 namespace xboard {
+
+int ThresholdEventPlugin::Unmarshal(const std::string& rule) {
+  if (rule.empty()) return -1;
+  nlohmann::json ruleJS;
+  ruleJS = nlohmann::json::parse(rule);
+  m_valueRule.enable = true;
+  m_valueRule.name = ruleJS["name"].get<string>();
+  m_valueRule.displayName = ruleJS["display_name"].get<string>();
+  m_valueRule.content = ruleJS["content_tpl"].get<string>();
+  m_valueRule.level = ruleJS["level"].get<int>();
+
+  m_valueRule.op = ruleJS["trigger_operator"].get<int>();
+  m_valueRule.alrmvalue = ruleJS["trigger_threshold"].get<float>();
+  m_valueRule.continuousTime = ruleJS["trigger_time"].get<int>();
+
+  m_valueRule.recoverop = ruleJS["recover_operator"].get<int>();
+  m_valueRule.recovervalue = ruleJS["recover_threshold"].get<float>();
+  m_valueRule.twinkleTime = ruleJS["recover_time"].get<int>();
+
+  // m_valueRule.suggestion = ruleJS["suggestion"].get<string>();
+  // m_valueRule.label = ruleJS["label"].get<string>();
+  // m_valueRule.type = ruleJS["type"].get<string>();
+  // m_valueRule.code = ruleJS["code"].get<string>();
+  // m_valueRule.alarmType = ruleJS["alarm_type"].get<string>();
+  // m_valueRule.onoff = ruleJS["onoff"].get<bool>();
+  return 0;
+}
 
 //静态阈值算法判断
 int ThresholdEventPlugin::Process(const SpotValue& spot) {
@@ -30,7 +58,7 @@ int ThresholdEventPlugin::Process(const SpotValue& spot) {
   ThresholdState spotState = m_curState;
 
   if (spotState == ThresholdState::Ready) {
-    if (m_valueRule.op == ">=" && value >= alarmValue) {
+    if (AlarmCompare(value)) {
       if (hastwinkle && m_alrmTimer == nullptr) {
         //启动定时器
         auto node = EventApp::GetInstance()->GetTimerMgr()->AddTimer(
@@ -44,13 +72,13 @@ int ThresholdEventPlugin::Process(const SpotValue& spot) {
     }
   } else if (spotState == ThresholdState::PreAlarm) {
     //正常值则重置状态和定时器
-    if (m_valueRule.op == ">=" && value < alarmValue) {
+    if (AlarmCompare(value)) {
       if (m_alrmTimer != NULL)
         EventApp::GetInstance()->GetTimerMgr()->RemoveTimer(m_alrmTimer);
       m_curState = ThresholdState::Ready;
     }
   } else if (spotState == ThresholdState::Alarm) {
-    if (m_valueRule.recoverop == ">=" && value >= recoverValue) {
+    if (RecoveCompare(value)) {
       if (hasContinuous && m_recoverTimer == nullptr) {
         //启动定时器
         auto node = EventApp::GetInstance()->GetTimerMgr()->AddTimer(
@@ -63,7 +91,7 @@ int ThresholdEventPlugin::Process(const SpotValue& spot) {
       }
     }
   } else if (spotState == ThresholdState::PreRecover) {
-    if (m_valueRule.recoverop == ">=" && value < recoverValue) {
+    if (RecoveCompare(value)) {
       if (m_recoverTimer != NULL)
         EventApp::GetInstance()->GetTimerMgr()->RemoveTimer(m_recoverTimer);
       m_curState = ThresholdState::Ready;
@@ -77,6 +105,46 @@ int ThresholdEventPlugin::Process(const SpotValue& spot) {
 
   MakeEvent(hasAlarm);
   return RETURN_NEXT;
+}
+
+bool ThresholdEventPlugin::AlarmCompare(int value) {
+  if (m_valueRule.op == ">=") {
+    if (value >= m_valueRule.alrmvalue)
+      return true;
+    else
+      return false;
+  } else if (m_valueRule.op == "<=") {
+    if (value <= m_valueRule.alrmvalue)
+      return true;
+    else
+      return false;
+  } else if (m_valueRule.op == "==") {
+    if (value == m_valueRule.alrmvalue)
+      return true;
+    else
+      return false;
+  }
+  return false;
+}
+
+bool ThresholdEventPlugin::RecoveCompare(int value) {
+  if (m_valueRule.recoverop == ">=") {
+    if (value >= m_valueRule.recovervalue)
+      return true;
+    else
+      return false;
+  } else if (m_valueRule.recoverop == "<=") {
+    if (value <= m_valueRule.recovervalue)
+      return true;
+    else
+      return false;
+  } else if (m_valueRule.recoverop == "==") {
+    if (value == m_valueRule.recovervalue)
+      return true;
+    else
+      return false;
+  }
+  return false;
 }
 
 int ThresholdEventPlugin::MakeEvent(bool alarm) {
@@ -94,7 +162,7 @@ int ThresholdEventPlugin::MakeEvent(bool alarm) {
   }
 
   state.timestamp = std::time(nullptr);
-  state.source = m_valueRule.id;
+  state.source = m_valueRule.name;
   state.snapshot = m_lastValue.value;
 
   // state.extends;
@@ -108,6 +176,7 @@ int ThresholdEventPlugin::MakeEvent(bool alarm) {
   strUuid.erase(std::remove(strUuid.begin(), strUuid.end(), '-'),
                 strUuid.end());
   eventInfo.guid = strUuid;
+  eventInfo.rule_id = m_valueRule.name;
   eventInfo.resource_id = m_lastValue.resource_id;
   eventInfo.round_cycle.push_back(state);
   eventInfo.life_cycle.push_back(state);
@@ -126,16 +195,9 @@ int ThresholdEventPlugin::MakeEvent(bool alarm) {
 
   if (alarm) {
     // todo
-    // SaveToDB();
     m_AlarmeventID = strUuid;
-    // EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
     EventApp::GetInstance()->AddEvent(eventInfo);
   } else {
-    // todo
-    // remove old and save new
-    // EventOptionDBHelper::GetInstance()->GetOptionDB()->DeleteEvent(
-    //    m_AlarmeventID);
-    // EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
     EventApp::GetInstance()->AddEvent(eventInfo);
     EventApp::GetInstance()->DelEvent(m_AlarmeventID);
   }
@@ -182,12 +244,12 @@ int StatusEventPlaugin::Process(const SpotValue& spot) {
   }
 
   state.timestamp = std::time(nullptr);
-  state.source = m_filterRule.id;
+  state.source = m_filterRule.name;
   state.snapshot = spot.value;
 
   // state.extends;
-  resInfo.location = "";
-  resInfo.location_display_name = "";
+  resInfo.location = "Status";
+  resInfo.location_display_name = "状态事件";
   resInfo.device_type = "";
   resInfo.name = "状态事件";
 
@@ -196,6 +258,7 @@ int StatusEventPlaugin::Process(const SpotValue& spot) {
   strUuid.erase(std::remove(strUuid.begin(), strUuid.end(), '-'),
                 strUuid.end());
   eventInfo.guid = strUuid;
+  eventInfo.rule_id = m_filterRule.name;
   eventInfo.resource_id = spot.resource_id;
   eventInfo.round_cycle.push_back(state);
   eventInfo.life_cycle.push_back(state);
@@ -214,16 +277,11 @@ int StatusEventPlaugin::Process(const SpotValue& spot) {
 
   if (errorEvent) {
     // todo
-    // SaveToDB();
     m_eventID = strUuid;
-    // EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
     EventApp::GetInstance()->AddEvent(eventInfo);
 
   } else if (reCover) {
     // todo
-    // remove old and save new
-    // EventOptionDBHelper::GetInstance()->GetOptionDB()->DeleteEvent(m_eventID);
-    // EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
     EventApp::GetInstance()->DelEvent(m_eventID);
     EventApp::GetInstance()->AddEvent(eventInfo);
   }
@@ -268,16 +326,17 @@ int LostEventPlugin::Process(const SpotValue& spot) {
   state.snapshot = spot.value;
   // state.extends;
 
-  resInfo.location = "";
-  resInfo.location_display_name = "";
+  resInfo.location = "Lose";
+  resInfo.location_display_name = "丢失事件";
   resInfo.device_type = "";
-  resInfo.name = "状态事件";
+  resInfo.name = "丢失事件";
 
   sole::uuid uid = sole::uuid4();
   std::string strUuid = uid.str();
   strUuid.erase(std::remove(strUuid.begin(), strUuid.end(), '-'),
                 strUuid.end());
   eventInfo.guid = strUuid;
+  eventInfo.rule_id = "0";
   eventInfo.resource_id = spot.resource_id;
   eventInfo.round_cycle.push_back(state);
   eventInfo.life_cycle.push_back(state);
@@ -330,12 +389,12 @@ int ChangeEventPlugin::Process(const SpotValue& spot) {
   state.source_display_name = "change";
   state.description = "change";
   state.timestamp = std::time(nullptr);
-  state.source = m_changeRule.id;  //哪个ID
+  state.source = m_changeRule.name;  //哪个ID
   state.snapshot = spot.value;
   // state.extends;
 
-  resInfo.location = "";
-  resInfo.location_display_name = "";
+  resInfo.location = "Change";
+  resInfo.location_display_name = "变化算法";
   resInfo.device_type = "";
   resInfo.name = "变化算法";
 
@@ -344,6 +403,7 @@ int ChangeEventPlugin::Process(const SpotValue& spot) {
   strUuid.erase(std::remove(strUuid.begin(), strUuid.end(), '-'),
                 strUuid.end());
   eventInfo.guid = strUuid;
+  eventInfo.rule_id = m_changeRule.name;
   eventInfo.resource_id = spot.resource_id;
   eventInfo.round_cycle.push_back(state);
   eventInfo.life_cycle.push_back(state);
@@ -362,6 +422,16 @@ int ChangeEventPlugin::Process(const SpotValue& spot) {
   // EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
   EventApp::GetInstance()->AddEvent(eventInfo);
   return 0;
+}
+int ChangeEventPlugin::Unmarshal(const std::string& rule) {
+  if (rule.empty()) return -1;
+  nlohmann::json ruleJS;
+  ruleJS = nlohmann::json::parse(rule);
+  m_changeRule.enable = true;
+  m_changeRule.name = ruleJS["name"].get<string>();
+  m_changeRule.displayName = ruleJS["display_name"].get<string>();
+  m_changeRule.content = ruleJS["content_tpl"].get<string>();
+  m_changeRule.level = ruleJS["level"].get<int>();
 }
 int SOEEventPlugin::Process(const SpotValue& spot) { return 0; }
 

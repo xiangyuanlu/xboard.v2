@@ -28,6 +28,8 @@ class EventOptionDBSqlite : public IEventOptionDB {
 
   int BatchOperation() override;
 
+  int EventConfirm(const std::string &ruleID) override;
+
  private:
   int CacheToDatabase();
   int DatabaseToCache();

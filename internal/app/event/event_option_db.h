@@ -23,6 +23,8 @@ class IEventOptionDB {
   virtual int DeleteEvent(const std::string &id) = 0;
 
   virtual int BatchOperation() = 0;
+
+  virtual int EventConfirm(const std::string &ruleID) = 0;
 };
 
 }  // namespace xboard

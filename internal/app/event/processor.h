@@ -14,7 +14,7 @@ class IProcessor {
   //初始化
   virtual int Init() = 0;
   //反初始化
-  virtual int Unmarshal(std::string& name) = 0;
+  virtual int Unmarshal(const std::string& rule) = 0;
   //处理
   virtual int Process(const SpotValue& spot) = 0;
 };

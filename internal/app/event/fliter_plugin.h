@@ -19,18 +19,14 @@ class FilterPlugin : public IProcessor {
 
   //初始化
   int Init() override;
-  //反初始化
-  int Unmarshal(std::string &name) override { return 0; }
+  //
+  int Unmarshal(const std::string &rule) override;
   //处理
   int Process(const SpotValue &spot) override;
 
  public:
   //定时器回调
   static void TimeOutFun(void *param);
-  void SetRule(const FilterRule &rule);
-
- private:
-  int Filter(const SpotValue &spot);
 
  public:
   std::shared_ptr<StatusEventPlaugin> m_statueEvent;

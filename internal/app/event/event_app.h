@@ -16,8 +16,12 @@
 #include "internal/pkg/proto/event/event.pb.h"
 //#include "pkg/util/encoding/excel/zip_reader.h"
 
+using google::protobuf::Empty;
 using internal::pkg::proto::event::EventInfoReq;
 using internal::pkg::proto::event::EventInfoResp;
+using internal::pkg::proto::event::EventConfirmReq;
+using internal::pkg::proto::event::DeviceInfoResp;
+
 
 namespace xbrother {
 namespace xboard {
@@ -38,7 +42,10 @@ class EventApp : public IApp {
 
  public:
   //对外接口
+  int UpdateRules(const Empty* request, Empty* response);
   int GetEventInfo(const EventInfoReq* request, EventInfoResp* response);
+  int EventConfirm(const EventConfirmReq* request, Empty* response);
+  int GetDeviceInfo(const Empty* request, DeviceInfoResp* response);
 
  public:
   std::shared_ptr<CTimerManager> GetTimerMgr() { return m_timerMgr; }
@@ -61,6 +68,8 @@ class EventApp : public IApp {
   int ParseGroupFile(const std::string& fileName);    //解析规则文件
   int ParsePlanFile(const std::string& fileName);     //解析规则文件
   int CreateProcessChain();                           //创建处理链
+  int AutoConfirm();  //删除规则产生的告警自动确认
+  int UpdateAutoConfirmToDB();
 
   //测点数据处理
   int ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values);
@@ -96,6 +105,9 @@ class EventApp : public IApp {
   IBroker* m_processApp{nullptr};             // 上游的数据处理服务
 
   //规则相关
+  std::shared_mutex m_mutexRule;
+  std::set<std::string> m_setOldRules{};  //上一次的规则名集合，，用于比较确认
+  std::set<std::string> m_setNewRules{};  //新的规则名集合，用于比较确认
   std::map<std::string, std::vector<std::string>> m_mapRuleMap{};
   std::vector<JSGroup> m_vecGoups{};
   std::vector<JSPlan> m_vecPlan{};

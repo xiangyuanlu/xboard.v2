@@ -29,7 +29,9 @@ ProcessQueueByChan::ProcessQueueByChan(int capacity)
 #endif
 #endif
       size_(0),
-      capacity_(static_cast<size_t>(capacity)) {
+      capacity_(static_cast<size_t>(capacity)),
+      eventSize_(0),
+      eventCapacity_(static_cast<size_t>(capacity)) {
 }
 
 #ifdef PUSHDIRECT

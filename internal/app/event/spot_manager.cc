@@ -24,6 +24,7 @@ bool SoptManager::Init() {
 
 // cmdb中resource有更新
 void SoptManager::OnUpdate(const std::string& str) {
+  m_info = str;
   auto resources = BuildResource(str);
   std::cout << "OnUpdate:" << str << std::endl;
 }
