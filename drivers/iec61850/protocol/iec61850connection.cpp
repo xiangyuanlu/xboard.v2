@@ -85,6 +85,12 @@ void IEC61850connection::ConnectionListen() {
     auto iec61850_board =
         static_cast<IEC61850Board*>(this->model_.lock().get()->board);
     iec61850_board->iec61850status_ = XbrotherStatus::CommunicationError;
+    // auto repotBusiness = std::dynamic_pointer_cast<IEC61850reportpool>(
+    //     model_.lock().get()->businessPool["reportPool"]);
+    // repotBusiness->PushCommunicationError(XbrotherStatus::CommunicationError);
+    // auto readBusiness = std::dynamic_pointer_cast<IEC61850reader>(
+    //     model_.lock().get()->businessPool["reader"]);
+    // readBusiness->PushCommunicationError(XbrotherStatus::CommunicationError);
     // 2.查看哪个网络是可用的
 
     {
@@ -193,6 +199,14 @@ void IEC61850connection::Close() {
   RunningConn = nullptr;
   IedConnection_close(ConnA);
   IedConnection_close(ConnB);
+  Info("board {} stop collect ,close connect",
+       model_.lock().get()->board->board_info_->resource_id);
+  // auto repotBusiness = std::dynamic_pointer_cast<IEC61850reportpool>(
+  //     model_.lock().get()->businessPool["reportPool"]);
+  // repotBusiness->PushCommunicationError(XbrotherStatus::CommunicationError);
+  // auto readBusiness = std::dynamic_pointer_cast<IEC61850reader>(
+  //     model_.lock().get()->businessPool["reader"]);
+  // readBusiness->PushCommunicationError(XbrotherStatus::CommunicationError);
 }
 
 IedConnection IEC61850connection::GetConnection() {
@@ -220,10 +234,6 @@ void IEC61850connection::setTerminalFlag(bool i) {
     std::lock_guard<std::mutex> guard(mu_terminalflag);
     terminalflag = i;
   }
-  // {
-  //   std::lock_guard<std::mutex> guard_mu(mu_cv);
-  //   cv.notify_all();
-  // }
 }
 
 bool IEC61850connection::getTerminalFlag() {

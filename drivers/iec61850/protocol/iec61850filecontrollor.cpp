@@ -20,7 +20,6 @@ IEC61850filecontrollor::IEC61850filecontrollor(IEC61850model* model) {
   this->maxTimestamp = 0;
   run = true;
   maxTimestamp = GetLastBlobTime(model->board->board_info_->resource_id);
-  // std::cout << "maxlastTime: >>>>>>>>>>>>" << maxTimestamp << std::endl;
 }
 
 IEC61850filecontrollor::~IEC61850filecontrollor() {}
@@ -97,6 +96,8 @@ bool IEC61850filecontrollor::collect() {
     if (this->model->conn == NULL ||
         this->model->conn->getTerminalFlag() == false) {
       std::cout << "file controller exit" << std::endl;
+      Info("board {} file controller exit",
+           model->board->board_info_->resource_id);
       return false;
     }
   }
@@ -107,8 +108,8 @@ bool IEC61850filecontrollor::collect() {
   }
   if (!this->model->conn->available()) return false;
   // Info("board {} start blob ", model->board->board_info_->resource_id);
-  std::cout << "board:  " << model->board->board_info_->resource_id
-            << "start blob" << std::endl;
+  // std::cout << "board:  " << model->board->board_info_->resource_id
+  //           << "start blob" << std::endl;
   // 3.设定变量
   int64_t roundMaxtimestamp = 0;  //这一轮最大的时间戳
 
@@ -136,38 +137,20 @@ bool IEC61850filecontrollor::collect() {
 
     auto rallfilename =
         filename.substr(filename.find_last_of("/") + 1, filename.size());
-
-    // std::cout << "录波444" << rallfilename << "设备： "
-    //           << model->board->board_info_->resource_id << std::endl;
-    // std::cout << filename << std::endl;
+    //重复的代码，但不能去掉
     timestamp = timestamp.erase(timestamp.find("_"), 1);
     timestamp = timestamp.erase(timestamp.find("_"), 1);
     auto thisRoundTimestamp = std::atoll(timestamp.data());
 
-    // struct tm timeInfo;
-    // strptime(timestamp.c_str(), "%04Y%02m%02d%02H%02M%02S", &timeInfo);
-    // int64_t thisRoundTimestamp = mktime(&timeInfo);
-
-    std::cout << "本轮时间：" << thisRoundTimestamp << "设备： "
-              << model->board->board_info_->resource_id << std::endl;
-    if (thisRoundTimestamp < 0) return false;
-    // //取出毫秒
-    // int millisecondOfTimestamp =
-    //     std::stoi(timestamp.substr(timestamp.length() - 3, 3));
-    // thisRoundTimestamp = thisRoundTimestamp * 1000 + millisecondOfTimestamp;
-    // std::cout << "最后时间：" << maxTimestamp << "设备： "
+    // std::cout << "本轮时间：" << thisRoundTimestamp << "设备： "
     //           << model->board->board_info_->resource_id << std::endl;
-    // std::cout << "本轮时间：" << thisRoundTimestamp << std::endl;
-    // std::cout << "本轮时间字符串：" << timestamp << "毫秒  "
-    //           << millisecondOfTimestamp << std::endl;
+    if (thisRoundTimestamp < 0) return false;
+
     if (this->maxTimestamp < thisRoundTimestamp) {
       if (roundMaxtimestamp < thisRoundTimestamp) {  //本轮采集的最大值
         roundMaxtimestamp = thisRoundTimestamp;
       }
-      std::cout << "录波555" << rallfilename << "设备： "
-                << model->board->board_info_->resource_id << std::endl;
-      std::cout << "最后时间：" << maxTimestamp << std::endl;
-      std::cout << "本轮时间：" << thisRoundTimestamp << std::endl;
+
       Info("IEC61850录波:  ResourceID: {}  filename : {} 时间：{}",
            this->model->board->board_info_->resource_id, filename,
            thisRoundTimestamp);
@@ -248,14 +231,10 @@ bool IEC61850filecontrollor::collect() {
 
 bool IEC61850filecontrollor::start() {
   run = true;
-  // fileCollector = std::thread(&iec61850filecontrollor::trap, this);
   return true;
 }
 
 bool IEC61850filecontrollor::exit() {
-  // if (fileCollector.joinable()) {
-  //   fileCollector.join();
-  // }
   run = false;
   return true;
 }

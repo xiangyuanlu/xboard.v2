@@ -95,11 +95,6 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
       for (auto& par : this->model_.lock().get()->businessPool) {
         par.second->restart();
       }
-
-      // {
-      //   std::unique_lock<std::mutex> cv_lock(this->mu_cv);
-      //   this->cv.notify_all();
-      // }
     }
   }
 }
