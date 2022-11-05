@@ -72,7 +72,10 @@ bool IEC61850controller::cancel(std::string &ref) {
   return true;
 }
 
-bool IEC61850controller::start() { return true; }
+bool IEC61850controller::start() {
+  Info("board {} controller start", model->board->board_info_->resource_id);
+  return true;
+}
 
 bool IEC61850controller::exit() { return true; }
 bool IEC61850controller::restart() {

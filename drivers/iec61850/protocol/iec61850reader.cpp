@@ -180,7 +180,10 @@ bool IEC61850reader::collect() {
   return true;
 }
 
-bool IEC61850reader::start() { return true; }
+bool IEC61850reader::start() {
+  Info("board {} read start", model->board->board_info_->resource_id);
+  return true;
+}
 
 bool IEC61850reader::exit() {
   run = false;

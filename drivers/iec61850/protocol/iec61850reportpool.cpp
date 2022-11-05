@@ -24,6 +24,7 @@ IEC61850reportpool::IEC61850reportpool(IEC61850model* model) {
 
 bool IEC61850reportpool::start() {
   if (model->conn->available()) restart();
+  Info("board {} reportpool start", model->board->board_info_->resource_id);
   return true;
 }
 
@@ -167,7 +168,9 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
         }
 
         if (value == NULL) {
-          Fatal("failed to deal with level");
+          Fatal("board  {} resourceid {}  ref {} :failed to deal with level",
+                iec61850_board->board_info_->resource_id, spotinfo->resource_id,
+                spotinfo->ref);
           continue;
         }
 
