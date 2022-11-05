@@ -17,7 +17,6 @@
 
 IEC61850filecontrollor::IEC61850filecontrollor(IEC61850model* model) {
   this->model = model;
-  this->maxTimestamp = 0;
   run = true;
   maxTimestamp = GetLastBlobTime(model->board->board_info_->resource_id);
 }
@@ -108,9 +107,9 @@ bool IEC61850filecontrollor::collect() {
   }
   if (!this->model->conn->available()) return false;
   // Info("board {} start blob ", model->board->board_info_->resource_id);
-  // std::cout << "board:  " << model->board->board_info_->resource_id
-  //           << "start blob" << std::endl;
-  // 3.设定变量
+  //  std::cout << "board:  " << model->board->board_info_->resource_id
+  //            << "start blob" << std::endl;
+  //  3.设定变量
   int64_t roundMaxtimestamp = 0;  //这一轮最大的时间戳
 
   // 4.获取目录
@@ -142,23 +141,16 @@ bool IEC61850filecontrollor::collect() {
     timestamp = timestamp.erase(timestamp.find("_"), 1);
     auto thisRoundTimestamp = std::atoll(timestamp.data());
 
-    // std::cout << "本轮时间：" << thisRoundTimestamp << "设备： "
-    //           << model->board->board_info_->resource_id << std::endl;
-    if (thisRoundTimestamp < 0) return false;
-
-    if (this->maxTimestamp < thisRoundTimestamp) {
+    if (this->maxTimestamp <= thisRoundTimestamp) {
       if (roundMaxtimestamp < thisRoundTimestamp) {  //本轮采集的最大值
         roundMaxtimestamp = thisRoundTimestamp;
       }
-
-      Info("IEC61850录波:  ResourceID: {}  filename : {} 时间：{}",
-           this->model->board->board_info_->resource_id, filename,
-           thisRoundTimestamp);
 
       auto abstract_agent = this->model->board->agent_.lock();
       auto iec61850_agent =
           std::dynamic_pointer_cast<IEC61850Agent>(abstract_agent);
 
+      //后缀
       std::string suffix =
           rallfilename.substr(rallfilename.find_last_of(".") + 1,
                               rallfilename.size());  //录播文件的拓展名，后缀
@@ -168,8 +160,11 @@ bool IEC61850filecontrollor::collect() {
       std::string key = this->model->board->board_info_->resource_id + "|" +
                         filename_without_suffix + "tar";
       auto& comtrade = this->comtradePool[key];
-      comtrade.key_path[suffix] = filename;
-      comtrade.count++;
+      auto iter = comtrade.key_path.find(suffix);
+      if (iter == comtrade.key_path.end()) {
+        comtrade.key_path[suffix] = filename;
+        comtrade.count++;
+      }
 
       if (comtrade.count == 4) {
         BlobInfo info;
@@ -198,6 +193,9 @@ bool IEC61850filecontrollor::collect() {
 
           PosixTarHeader header;
           std::memset((void*)&header, 0, sizeof(PosixTarHeader));
+          Info("录波打包完成 board :{}",
+               model->board->board_info_->resource_id);
+
           iec61850_agent->iblobpusher->Write(&header, sizeof(PosixTarHeader));
           int ret = iec61850_agent->iblobpusher->Write(&header,
                                                        sizeof(PosixTarHeader));
@@ -230,6 +228,7 @@ bool IEC61850filecontrollor::collect() {
 }
 
 bool IEC61850filecontrollor::start() {
+  Info("board {} blob start", model->board->board_info_->resource_id);
   run = true;
   return true;
 }
@@ -251,14 +250,14 @@ long long IEC61850filecontrollor::GetLastBlobTime(std::string board_id) {
   std::ifstream fin(blobBoardTimefile);
   long long blobLast = 0;
   if (!fin) {
-    time_t timep;
-    struct tm* tmNow;
-    time(&timep);
-    tmNow = localtime(&timep);
-    char timestamp[255] = "\0";
-    strftime(timestamp, sizeof(timestamp), "%Y%m%d%H%M%S", tmNow);
-    blobLast = std::atoll(timestamp);
-    blobLast = blobLast * 1000;
+    // time_t timep;
+    // struct tm* tmNow;
+    // time(&timep);
+    // tmNow = localtime(&timep);
+    // char timestamp[255] = "\0";
+    // strftime(timestamp, sizeof(timestamp), "%Y%m%d%H%M%S", tmNow);
+    // blobLast = std::atoll(timestamp);
+    // blobLast = blobLast * 1000;
     std::ofstream fout(blobBoardTimefile);
     if (fout) {
       fout << blobLast;
