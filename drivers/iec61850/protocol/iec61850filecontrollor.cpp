@@ -141,7 +141,7 @@ bool IEC61850filecontrollor::collect() {
     timestamp = timestamp.erase(timestamp.find("_"), 1);
     auto thisRoundTimestamp = std::atoll(timestamp.data());
 
-    if (this->maxTimestamp <= thisRoundTimestamp) {
+    if (this->maxTimestamp < thisRoundTimestamp) {
       if (roundMaxtimestamp < thisRoundTimestamp) {  //本轮采集的最大值
         roundMaxtimestamp = thisRoundTimestamp;
       }
@@ -207,7 +207,11 @@ bool IEC61850filecontrollor::collect() {
               this->model->board->board_info_->resource_id, filename,
               rallfilename, ret);
         }
-
+        if (roundMaxtimestamp > this->maxTimestamp) {
+          this->maxTimestamp = roundMaxtimestamp;
+          SetLastBlobTime(this->model->board->board_info_->resource_id,
+                          roundMaxtimestamp);
+        }
         comtradePool.erase(key);
       }
     }
@@ -218,11 +222,6 @@ bool IEC61850filecontrollor::collect() {
   LinkedList_destroyDeep(
       remoteDirectory,
       (LinkedListValueDeleteFunction)FileDirectoryEntry_destroy);
-  if (roundMaxtimestamp > this->maxTimestamp) {
-    this->maxTimestamp = roundMaxtimestamp;
-    SetLastBlobTime(this->model->board->board_info_->resource_id,
-                    roundMaxtimestamp);
-  }
 
   return true;
 }
