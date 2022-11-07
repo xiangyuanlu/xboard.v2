@@ -89,21 +89,32 @@ int AgentPluginManager::GetAgentName(const std::string &protocolName, std::strin
   }
 
   //如果没找到，则解析对应的协议文件，找到采集代理名
+  //旧协议文件路径
   std::string protocolFile = protocol_path_ + "/" + protocolName + ".json";
-  if (access(protocolFile.c_str(), F_OK) != 0) {
-    protocolFile = protocol_path_ + "/" + protocolName + ".lua.json";
-  }
 
-  auto cfg = std::make_shared<xbrother::ProtocolConf>();
-  try {
-    xpack::json::decode_file(protocolFile, *cfg);
-  } catch (const std::exception &e) {
-    Error("protocol:{} json file does not exist or  json format is wrong!", protocolName);
+  if (access(protocolFile.c_str(), F_OK) == 0) {
+    auto cfg = std::make_shared<xbrother::ProtocolConf>();
+    try {
+      xpack::json::decode_file(protocolFile, *cfg);
+      if (cfg->agent.empty()) return FORMAT_ERROR;
+      agentName = cfg->agent;
+    } catch (const std::exception &e) {
+      Error("protocol:{} json file does not exist or  json format is wrong:{}", protocolName, e.what());
+      return FORMAT_ERROR;
+    }
+  } else {
+    //新协议文件路径
+    std::string protocolFileAlp = protocol_path_ + "/" + protocolName + "/alp-driver.json";
+    auto cfg_alp = std::make_shared<xbrother::AlpProtocolConf>();
+    try {
+      xpack::json::decode_file(protocolFileAlp, *cfg_alp);
+      if (cfg_alp->tlp_driver_name.empty()) return FORMAT_ERROR;
+      agentName = cfg_alp->tlp_driver_name;
+    } catch (const std::exception &e) {
+      Error("protocol:{} json file does not exist or  json format is wrong:{}", protocolName, e.what());
+      return FORMAT_ERROR;
+    }
   }
-
-  //返回采集代理名
-  if (cfg->agent.empty()) return FORMAT_ERROR;
-  agentName = cfg->agent;
 
   //更新协议与采集代理名映射
   protoToAgentLock_.lock();
