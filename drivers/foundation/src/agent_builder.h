@@ -22,7 +22,7 @@ class AgentBuilder {
   }
 
   template <typename agentType>
-  std::shared_ptr<AbstractAgent> BuildAgent(BoardInfo &info) {
+  std::shared_ptr<IAgent> BuildAgent(BoardInfo &info) {
     return std::make_shared<agentType>(info);
   }
 };
