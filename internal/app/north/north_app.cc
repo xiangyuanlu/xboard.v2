@@ -268,11 +268,30 @@ int NorthApp::OnDevicesDeleted(const ResourceIDs* request, Empty* response) {
   }
   return SUCCESS_X;
 }
+
+int NorthApp::GetProgressMsg(const CommonReqMsg* request,
+                             ProgressMsg* response) {
+  NorthorConf* conf =
+      pluginMgr_->GetNorthorConfByProtocolName(request->protocol());
+  if (conf == nullptr) {
+    Error("GetNorthorConfByProtocolName protocol:{} failed",
+          request->protocol());
+    return PARAMS_ERROR;
+  }
+  std::shared_ptr<Northor> northor = findNorthByName(conf->name);
+  std::string result;
+  int ret = northor->AdvanceRPCNorth(XnorthOption(), request->action(),
+                                     request->option(), result);
+  if (ret != SUCCESS_X) return ret;
+  if (!response->ParseFromString(result)) return FORMAT_ERROR;
+  return SUCCESS_X;
+}
+
 //文件服务
 // import导入：给出(临时)文件位置
 // load/check:给出校验结果
 // export导出:给出文件位置
-int NorthApp::FileService(const FileReqMsg* request, CommonMsg* response) {
+int NorthApp::FileService(const CommonReqMsg* request, CommonMsg* response) {
   //根据协议类型找到北向代理配置
   NorthorConf* conf =
       pluginMgr_->GetNorthorConfByProtocolName(request->protocol());

@@ -57,10 +57,18 @@ message CommonMsg1 {
 	string error_msg =3 [json_name="error_msg"];
 }
 
-//文件请求
-message FileReqMsg {
+//进度信息
+message ProgressMsg{
+	int32 total = 1 [json_name="total"];
+	int32 current = 2 [json_name="current"];
+	int32 status = 3 [json_name="status"];//状态,0加载,1完成,2子加载,3实效...
+	string msg = 4 [json_name="msg"];//说明信息
+}
+
+//通用请求
+message CommonReqMsg {
 	string protocol = 1 [json_name="protocol"];
-	string action = 2 [json_name="action"];	//import, export之类
+	string action = 2 [json_name="action"];	//动作,可用uri最后一段
 	string option = 3 [json_name="option"];	//其他参数
 }
 

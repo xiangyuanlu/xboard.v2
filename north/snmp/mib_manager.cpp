@@ -2,15 +2,12 @@
 
 #include <unistd.h>
 
-#include <OpenXLSX.hpp>
 #include <thread>
 
-#include "internal/pkg/proto/common/common.pb.h"
 #include "mib_file.h"
 #include "pkg/util/log/log.h"
 namespace xbrother {
 namespace xboard {
-using internal::pkg::proto::common::ResourceIDs;
 
 MibManager::MibManager() { defaultOID = true; }
 
@@ -24,6 +21,7 @@ bool MibManager::Init(SnmpTableConf paths, ArgumentsConf arguments,
   systemResource.first = systemOID;
   return true;
 }
+
 //初始化和更新时均会调用
 bool MibManager::UpdateOption(bool defaultRule, std::string systemName) {
   //尚未上传自定义点表，不允许更新
@@ -35,10 +33,8 @@ bool MibManager::UpdateOption(bool defaultRule, std::string systemName) {
   return updateFlag ? Update() : true;
 }
 
-//主动更新资源,同步更新
-bool MibManager::Update(std::string flag) {
-  SharedResourceManager::GetInstance().UpdateResource(flag, false);
-  return true;
+bool MibManager::Update(std::string flag, bool async) {
+  return SharedResourceManager::GetInstance().UpdateResource(flag, async);
 }
 
 //应该避免频繁地加载、释放资源
@@ -51,7 +47,14 @@ void MibManager::FreeResource() {
 bool MibManager::GetExportFilePath(const std::string& params,
                                    std::string& result) {
   if (params == "default") {
-    if (!Update(params)) return false;
+    exportProgress.Clear();
+    //导出点表 1更新资源 2解析资源 3导出资源
+    ProgressMsg msg;
+    msg.set_total(4);
+    msg.set_current(1);
+    msg.set_msg("正在更新资源");
+    exportProgress.Push(msg);
+    if (!Update(params, false)) return false;
     result = tablePaths.defaultTablePath;
   } else {
     result = tablePaths.diyTablePath;
@@ -71,9 +74,20 @@ bool MibManager::CheckFileAndLoad(std::string& result) {
   m_mtxDIYFile.lock();
   system(mvCmd.c_str());
   m_mtxDIYFile.unlock();
-  if (defaultOID) return true;
-  //校验成功后，如果是自定义OID，立即应用
-  return Update();
+  if (!defaultOID) {
+    //校验成功后，如果当前是自定义OID，立即应用,异步
+    return Update();
+  }
+  return true;
+}
+
+bool MibManager::GetLoadProgress(const std::string& action, ProgressMsg& msg) {
+  if (action == "load") {
+    return loadProgress.Pop(msg);
+  } else if (action == "export") {
+    return exportProgress.Pop(msg);
+  }
+  return false;
 }
 
 // cmdb中resource部分更新，可能是新增也可能是更新
@@ -84,11 +98,13 @@ void MibManager::OnPostResource(const std::string& str) {
   if (ridVector.empty()) return;
   //如果是更新设备编码，可能导致多个rid同时指向一个oid，将原来的r-o-v删除
   std::lock_guard<std::shared_mutex> lock(m_mtxResource);
-  for (const auto rid : ridVector) {
-    //删除O-V
+  for (const auto& rid : ridVector) {
+    //新增,跳过
+    if (m_ridOid.find(rid) == m_ridOid.end()) continue;
+    //更新,删除原来的O-V
     if (!m_oidValueSnap.erase(m_ridOid[rid])) {
       //不应该出现
-      Error("snmp north remove OID:{} error", m_ridOid[rid]);
+      Error("snmp north remove original OID:{} error", m_ridOid[rid]);
     }
     //删除R-O
     m_ridOid.erase(rid);
@@ -189,8 +205,25 @@ void MibManager::OnUpdate(const std::string& str, const std::string& flag) {
   if (!GetResource(str, resJson)) return;
   //导出默认资源表
   if (flag == "default") {
+    ProgressMsg msg;
+    msg.set_total(4);
+    msg.set_current(2);
+    msg.set_msg("正在解析资源");
+    exportProgress.Push(msg);
+
     auto res = BuildResource(resJson);
-    MibFile::SaveResource(tablePaths.defaultTablePath, res, systemResource);
+
+    msg.set_total(4);
+    msg.set_current(3);
+    msg.set_msg("正在导出资源");
+    exportProgress.Push(msg);
+
+    SaveResource(res);
+
+    msg.set_total(4);
+    msg.set_current(4);
+    msg.set_msg("正在导出点表");
+    exportProgress.Push(msg);
   } else {
     std::lock_guard<std::shared_mutex> lock(m_mtxResource);
     ResetResource();
@@ -239,13 +272,12 @@ nlohmann::json MibManager::GetMapper() {
   return res;
 }
 
-bool MibManager::SaveMapper(const nlohmann::json& mapper) {
+void MibManager::SaveMapper(const nlohmann::json& mapper) {
   auto res = mapper.dump();
   std::lock_guard<std::mutex> lock(m_mtxDefaultFile);
   std::ofstream ofStream(tablePaths.allTablePath);
   ofStream.write(res.c_str(), res.size());
   ofStream.close();
-  return true;
 }
 
 /**
@@ -269,6 +301,43 @@ bool MibManager::GetResource(const std::string& str, nlohmann::json& resJson) {
     return false;
   }
   return true;
+}
+
+void MibManager::SaveResource(const std::vector<MibResource>& resources) {
+  OpenXLSX::XLDocument doc;
+  MibFile::GetEmptyExcel(doc, tablePaths.defaultTablePath);
+  auto sheet = doc.workbook().worksheet(ExcelLabel::Sheet_Resource);
+  int rowIndex = 1;
+  for (int row = 0, rowSize = resources.size(); row < rowSize; ++row) {
+    ++rowIndex;
+    //写行
+    std::string colSuffix = std::to_string(rowIndex);
+    sheet.cell('A' + colSuffix).value() = resources[row].deviceName;
+    sheet.cell('B' + colSuffix).value() = resources[row].ridDelegate.first;
+    sheet.cell('C' + colSuffix).value() = resources[row].spotName;
+    sheet.cell('D' + colSuffix).value() = resources[row].OID;
+    sheet.cell('E' + colSuffix).value() = resources[row].valueType;
+    sheet.cell('F' + colSuffix).value() = resources[row].ridDelegate.second;
+    sheet.cell('G' + colSuffix).value() = resources[row].access;
+    sheet.cell('H' + colSuffix).value() = resources[row]._unit;
+    sheet.cell('I' + colSuffix).value() = resources[row].valueEnum;
+    sheet.cell('J' + colSuffix).value() = resources[row].deviceType;
+    sheet.cell('K' + colSuffix).value() = resources[row].transferParams;
+  }
+  //静态资源表写死(TODO：写活
+  if (doc.workbook().sheetCount() < 2)
+    //可以不管表头，但是工作表必须存在
+    doc.workbook().addWorksheet(ExcelLabel::Sheet_Static);
+  sheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[1]);
+  //信号点名称  信号点OID 值类型  测点ID  固定点值  读写权限  描述
+  // A          |B|       C     D     |E|         F     G
+  sheet.cell("A2").value() = "systemName";
+  sheet.cell("B2").value() = systemResource.first;
+  sheet.cell("C2").value() = "DisplayString";
+  sheet.cell("E2").value() = systemResource.second;
+  sheet.cell("F2").value() = "r";
+  sheet.cell("G2").value() = "系统名称";
+  doc.save();
 }
 
 std::vector<MibResource> MibManager::BuildResource(

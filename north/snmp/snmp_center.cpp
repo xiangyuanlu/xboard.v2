@@ -1,11 +1,8 @@
 #include "snmp_center.h"
 
-#include "internal/pkg/proto/common/common.pb.h"
 #include "internal/pkg/util/valuetrans.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
-#include "rapidjson/document.h"
-#include "rapidjson/prettywriter.h"
 namespace xbrother {
 namespace xboard {
 
@@ -122,16 +119,26 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
                                 const std::string& params,
                                 std::string& result) {
   if (!m_runFlag) return NOT_SUPPORT_ERROR;
+  bool resFlag = false;
   if (url == "export") {
-    return MibManager::GetInstance()->GetExportFilePath(params, result)
-               ? SUCCESS_X
-               : NOT_EXIST_ERROR;
+    resFlag = MibManager::GetInstance()->GetExportFilePath(params, result);
+    if (!resFlag) return NOT_EXIST_ERROR;
   } else if (url == "import") {
     result = MibManager::GetInstance()->GetImportFilePath();
     return SUCCESS_X;
   } else if (url == "load/check") {
-    return MibManager::GetInstance()->CheckFileAndLoad(result) ? SUCCESS_X
-                                                               : FORMAT_ERROR;
+    resFlag = MibManager::GetInstance()->CheckFileAndLoad(result);
+    if (!resFlag) return FORMAT_ERROR;
+  } else if (url == "export:progress") {
+    ProgressMsg msg;
+    resFlag = MibManager::GetInstance()->GetLoadProgress("export", msg);
+    if (!resFlag) return NOT_EXIST_ERROR;
+    result = msg.SerializeAsString();
+  } else if (url == "xnorth:progress") {
+    ProgressMsg msg;
+    resFlag = MibManager::GetInstance()->GetLoadProgress("load", msg);
+    if (!resFlag) return NOT_EXIST_ERROR;
+    result = msg.SerializeAsString();
   } else if (url == "device/deleted") {
     //删除设备，传入resource_id
     MibManager::GetInstance()->OnDeviceDeleted(params);
@@ -142,7 +149,7 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
     return SUCCESS_X;
   }
 
-  return NOT_SUPPORT_ERROR;
+  return resFlag ? SUCCESS_X : NOT_SUPPORT_ERROR;
 }
 
 int SnmpCenter::StartValueThread() {

@@ -48,7 +48,7 @@ using internal::pkg::proto::collect::TaskInfo;
 using internal::pkg::proto::collect::TestResp;
 using internal::pkg::proto::collect::VirtualReq;
 using internal::pkg::proto::common::CommonMsg;
-using internal::pkg::proto::common::FileReqMsg;
+using internal::pkg::proto::common::CommonReqMsg;
 using internal::pkg::proto::common::PostControlReq;
 using internal::pkg::proto::common::ResourceID;
 using internal::pkg::proto::common::ResourceIDs;
@@ -192,6 +192,9 @@ int ApiApp::Start() {
         "POST", "/api/v2/configs/xbroker/xnorth",
         std::bind(&ApiApp::PostXnorth, this, std::placeholders::_1));
     api_server_->onGet(
+        "/api/v2/configs/xbroker/xnorth:progress",
+        std::bind(&ApiApp::GetXnorthProgress, this, std::placeholders::_1));
+    api_server_->onGet(
         "/api/v2/configs/xbroker/xnorth/info",
         std::bind(&ApiApp::GetXnorthInfo, this, std::placeholders::_1));
     api_server_->onGet(
@@ -247,6 +250,9 @@ int ApiApp::Start() {
         std::bind(&ApiApp::FileImport, this, std::placeholders::_1));
     api_server_->onGet(
         "/export", std::bind(&ApiApp::FileExport, this, std::placeholders::_1));
+    api_server_->onGet(
+        "/export:progress",
+        std::bind(&ApiApp::FileExportProgress, this, std::placeholders::_1));
 
     //以独立的线程运行
     Info("api app started success ip:{} port:{}", cfg_->ip, cfg_->port);
@@ -1309,6 +1315,47 @@ void ApiApp::PostXnorth(const handy::HttpConnPtr &conn) {
   sendOK2(conn, json);
 }
 
+//获取创建时的进度
+void ApiApp::GetXnorthProgress(const handy::HttpConnPtr &conn) {
+  //检查业务服务是否正常起来
+  auto app = getNorthApp();
+  if (app == nullptr) {
+    sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  //构造业务参数
+  CommonReqMsg request;
+  auto reqArgs = conn.getRequest().args;
+  auto it = reqArgs.find("protocol");
+  if (it == reqArgs.end()) {
+    sendERROR1(conn, PARAMS_ERROR, "参数错误");
+    return;
+  }
+  request.set_protocol(it->second);
+  request.set_action("xnorth:progress");
+  //可选参数
+  it = reqArgs.find("option");
+  if (it != reqArgs.end()) {
+    request.set_protocol(it->second);
+  }
+
+  //调用业务接口
+  ProgressMsg response;
+  int ret = app->GetProgressMsg(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR1(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
+
 void ApiApp::GetXnorthInfo(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
   auto app = getNorthApp();
@@ -1892,7 +1939,7 @@ void ApiApp::FileImport(const handy::HttpConnPtr &conn) {
     return;
   }
   //构造业务接口请求参数
-  FileReqMsg fileReq;
+  CommonReqMsg fileReq;
   fileReq.set_action("import");
   fileReq.set_protocol(protocolName->second);
 
@@ -1936,7 +1983,7 @@ void ApiApp::FileExport(const handy::HttpConnPtr &conn) {
     return;
   }
   //构造业务接口请求参数
-  FileReqMsg fileReq;
+  CommonReqMsg fileReq;
   fileReq.set_action("export");
   fileReq.set_protocol(protocolName->second);
 
@@ -1967,6 +2014,47 @@ void ApiApp::FileExport(const handy::HttpConnPtr &conn) {
     return;
   };
   conn.sendFile(commonMsg.data());
+}
+
+void ApiApp::FileExportProgress(const handy::HttpConnPtr &conn) {
+  //检查HTTP请求合法性
+  auto req = conn.getRequest();
+  auto appName = req.args.find("app");
+  auto protocolName = req.args.find("protocol");
+  if (appName == req.args.end() || protocolName == req.args.end()) {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+  //构造业务接口请求参数
+  CommonReqMsg request;
+  request.set_action("export:progress");
+  request.set_protocol(protocolName->second);
+
+  ProgressMsg responseMsg;
+  int ret = 0;
+  //对应app给出文件资源加载进度
+  if (appName->second == "xnorth") {
+    // table可忽略
+    auto tableOption = req.args.find("table");
+    if (tableOption != req.args.end()) {
+      request.set_option(tableOption->second);
+    }
+
+    auto app = getNorthApp();
+    ret = app->GetProgressMsg(&request, &responseMsg);
+  } else {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
+  }
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(responseMsg, &json);
+  sendOK2(conn, json);
 }
 
 CollectApp *ApiApp::getCollectApp() {

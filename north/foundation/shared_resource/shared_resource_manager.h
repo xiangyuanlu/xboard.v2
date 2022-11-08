@@ -18,7 +18,7 @@ class SharedResourceManager {
   }
   SharedResourceManager(const SharedResourceManager&) = delete;
   SharedResourceManager& operator=(const SharedResourceManager&) = delete;
-  void UpdateResource(const std::string& flag, bool async = true);
+  bool UpdateResource(const std::string& flag, bool async = true);
   //一般不允许主动获取resource
   inline std::string GetResource() { return m_resource; }
   void Attach(std::shared_ptr<IResourceObserver> observer);
@@ -28,7 +28,7 @@ class SharedResourceManager {
  private:
   SharedResourceManager();
   //通过cmdb更新数据（TODO更新到共享内存
-  void NotifyPushResource(const std::string& flag);
+  bool NotifyPushResource(const std::string& flag);
   //通知观察者更新
   void Notify(const std::string& flag);
 

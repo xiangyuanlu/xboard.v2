@@ -13,8 +13,9 @@
 
 using google::protobuf::Empty;
 using internal::pkg::proto::common::CommonMsg;
-using internal::pkg::proto::common::FileReqMsg;
+using internal::pkg::proto::common::CommonReqMsg;
 using internal::pkg::proto::common::PostControlReq;
+using internal::pkg::proto::common::ProgressMsg;
 using internal::pkg::proto::common::PullValueResp;
 using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::north::GetHistoryValueReq;
@@ -89,10 +90,11 @@ class NorthApp : public IApp, public INorthPlatform {
   int Control(const PostControlReq* request, Empty* response);
 
   int OnPostResource(const CommonMsg* request, Empty* response);
-
   int OnDevicesDeleted(const ResourceIDs* request, Empty* response);
 
-  int FileService(const FileReqMsg* request, CommonMsg* response);
+  int GetProgressMsg(const CommonReqMsg* request, ProgressMsg* response);
+
+  int FileService(const CommonReqMsg* request, CommonMsg* response);
 
  private:
   //创建所有的北向代理

@@ -8,8 +8,8 @@
 
 namespace xbrother {
 namespace xboard {
+using internal::pkg::proto::common::ProgressMsg;
 using internal::pkg::proto::north::XnorthOption;
-
 //负责调度
 class SnmpCenter {
  public:

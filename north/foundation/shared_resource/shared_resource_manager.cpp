@@ -18,15 +18,19 @@ SharedResourceManager::~SharedResourceManager() {}
  *
  * @param flag 标志位，调用者自行确定以对更新结果作不同处理
  * @param async 异步更新？true时开启线程去更新
+ * @return
+ * 异步时总是返回true;同步时将会阻塞,返回接口是否调用成功
+ * 应当认为只有false有意义
  */
-void SharedResourceManager::UpdateResource(const std::string& flag,
+bool SharedResourceManager::UpdateResource(const std::string& flag,
                                            bool async) {
   if (async) {
     std::thread update_thread(&SharedResourceManager::NotifyPushResource, this,
                               flag);
     update_thread.detach();
+    return true;
   } else {
-    NotifyPushResource(flag);
+    return NotifyPushResource(flag);
   }
 }
 
@@ -52,7 +56,7 @@ void SharedResourceManager::Notify(const std::string& flag) {
   }
 }
 
-void SharedResourceManager::NotifyPushResource(const std::string& flag) {
+bool SharedResourceManager::NotifyPushResource(const std::string& flag) {
   rapidjson::Document objReq;
   objReq.SetObject();
   rapidjson::Document::AllocatorType& allocator = objReq.GetAllocator();
@@ -76,15 +80,15 @@ void SharedResourceManager::NotifyPushResource(const std::string& flag) {
 
   if (resp.status != 200) {
     Error("client.POST failed, status:{}", resp.status);
-  } else {
-    Info("SharedResourceManager NotifyPushResource success");
-    //成功更新resource后，通知观察者更新
-    m_mutex.lock();
-    m_resource = std::string(resp.resp_body.data(), resp.resp_body.size());
-    m_mutex.unlock();
-    Notify(flag);
-    // Info("NotifyPushResource success recv:{}", m_resource.c_str());
+    return false;
   }
+  Info("SharedResourceManager NotifyPushResource success");
+  //成功更新resource后，通知观察者更新
+  m_mutex.lock();
+  m_resource = std::string(resp.resp_body.data(), resp.resp_body.size());
+  m_mutex.unlock();
+  Notify(flag);
+  return true;
 }
 }  // namespace xboard
 }  // namespace xbrother

@@ -62,6 +62,7 @@ class ApiApp : public IApp {
   //北向服务接口
   void GetXnorthList(const handy::HttpConnPtr &conn);
   void PostXnorth(const handy::HttpConnPtr &conn);
+  void GetXnorthProgress(const handy::HttpConnPtr &conn);
   void GetXnorthInfo(const handy::HttpConnPtr &conn);
   void GetXnorthStatus(const handy::HttpConnPtr &conn);
   void PostXnorthRefresh(const handy::HttpConnPtr &conn);
@@ -85,6 +86,7 @@ class ApiApp : public IApp {
   //文件服务
   void FileImport(const handy::HttpConnPtr &conn);
   void FileExport(const handy::HttpConnPtr &conn);
+  void FileExportProgress(const handy::HttpConnPtr &conn);
 
  private:
   static ApiApp *g_pApiApp;                        // API服务单例
