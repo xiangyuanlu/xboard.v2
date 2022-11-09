@@ -30,8 +30,7 @@ bool IEC61850reader::readoperate() {
   IedClientError err;
   MmsValue *read_result = NULL;
 
-  time_t now = time(NULL);
-  tm *tm_t = localtime(&now);
+  int64_t mTimestamp = this->getMillisecondTimeNow();
   for (auto par : iec61850_board->resouceidSpotMap) {
     val_str = "";
     if (!par.second->fc_str.empty() && par.second->fc_str == "FC_MX") {
@@ -102,8 +101,8 @@ bool IEC61850reader::readoperate() {
       //           << "  type: " << MmsValue_getTypeString(read_result)
       //           << std::endl;
       valList.emplace_back(par.second->id, par.second->resource_id, val_str,
-                           XbrotherStatus::Normal, tm_t->tm_sec, 0,
-                           tm_t->tm_sec * 1000);
+                           XbrotherStatus::Normal, mTimestamp / 1000, 0,
+                           mTimestamp);
     } else {
       Error("board {} read {}  {} failed",
             model->board->board_info_->resource_id, par.second->resource_id,
@@ -114,7 +113,7 @@ bool IEC61850reader::readoperate() {
   brdVal.resource_id = board->board_info_->resource_id;
   brdVal.status = iec61850_board->iec61850status_;
   brdVal.value = std::to_string((int)brdVal.status);
-  brdVal.timestamp = tm_t->tm_sec;
+  brdVal.timestamp = mTimestamp / 1000;
   SpotValueManager::Instance().AddValue(brdVal, valList);
   return true;
 }
