@@ -6,7 +6,7 @@
     "resource": {
         "mode": "http",
         "path": "@RUNPATH@/config/resources.json",
-        "ip": "192.168.2.203",
+        "ip": "192.168.55.242",
         "port": 6500,
         "retry_times": 3,
         "timeout": 3000,
@@ -15,11 +15,11 @@
         "info_uri": "/api/v3/xboard/device/info"
     },
     "agent_manager": {
-        "agents": "/home/xbrother/Rebuild_program/au02/xboard.v2/X86_DEBUG/config/agents.json",
-        "template_path": "/home/xbrother/Rebuild_program/au02/xboard.v2/X86_DEBUG/drivers",
-        "protocol_path": "/home/xbrother/Rebuild_program/au02/xboard.v2/X86_DEBUG/protocol",
-        "plugin_path": "/home/xbrother/Rebuild_program/au02/xboard.v2/dist/plugins",
-        "virtual_path": "/home/xbrother/Rebuild_program/au02/xboard.v2/X86_DEBUG/limit",
+        "agents": "/home/xbrother/projects/au02/xboard.v2/X86_DEBUG/config/agents.json",
+        "template_path": "/home/xbrother/projects/au02/xboard.v2/X86_DEBUG/drivers",
+        "protocol_path": "/home/xbrother/projects/au02/xboard.v2/X86_DEBUG/protocol",
+        "plugin_path": "/home/xbrother/projects/au02/xboard.v2/dist/plugins",
+        "virtual_path": "/home/xbrother/projects/au02/xboard.v2/X86_DEBUG/limit",
         "failQueue": {
             "capacity": 100,
             "sleepInterval": 1000
