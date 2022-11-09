@@ -131,12 +131,12 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
     if (!resFlag) return FORMAT_ERROR;
   } else if (url == "export:progress") {
     ProgressMsg msg;
-    resFlag = MibManager::GetInstance()->GetLoadProgress("export", msg);
+    resFlag = MibManager::GetInstance()->GetProgress("export", msg);
     if (!resFlag) return NOT_EXIST_ERROR;
     result = msg.SerializeAsString();
   } else if (url == "xnorth:progress") {
     ProgressMsg msg;
-    resFlag = MibManager::GetInstance()->GetLoadProgress("load", msg);
+    resFlag = MibManager::GetInstance()->GetProgress("load", msg);
     if (!resFlag) return NOT_EXIST_ERROR;
     result = msg.SerializeAsString();
   } else if (url == "device/deleted") {

@@ -31,7 +31,7 @@ class MibManager : public IResourceObserver {
             std::string systemOID);
   bool UpdateOption(bool defaultRule, std::string systemName);
   //主动更新资源
-  bool Update(std::string flag = "snmp_north", bool async = true);
+  bool Update(std::string flag = "snmp_north");
   //释放R-O-V
   void FreeResource();
   /*************************************************资源******************/
@@ -42,7 +42,7 @@ class MibManager : public IResourceObserver {
   //校验自定义点表并更新
   bool CheckFileAndLoad(std::string& result);
 
-  bool GetLoadProgress(const std::string& action, ProgressMsg& msg);
+  bool GetProgress(const std::string& action, ProgressMsg& msg);
 
   void OnPostResource(const std::string& str);
   void OnDeviceDeleted(const std::string& rid);

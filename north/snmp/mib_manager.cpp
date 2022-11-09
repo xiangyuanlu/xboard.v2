@@ -33,8 +33,15 @@ bool MibManager::UpdateOption(bool defaultRule, std::string systemName) {
   return updateFlag ? Update() : true;
 }
 
-bool MibManager::Update(std::string flag, bool async) {
-  return SharedResourceManager::GetInstance().UpdateResource(flag, async);
+bool MibManager::Update(std::string flag) {
+  loadProgress.Clear();
+  ProgressMsg msg;
+  msg.set_total(defaultOID ? 3 : 4);
+  msg.set_current(1);
+  msg.set_status(1);
+  msg.set_msg("正在更新资源");
+  loadProgress.Push(msg);
+  return SharedResourceManager::GetInstance().UpdateResource(flag);
 }
 
 //应该避免频繁地加载、释放资源
@@ -52,9 +59,11 @@ bool MibManager::GetExportFilePath(const std::string& params,
     ProgressMsg msg;
     msg.set_total(4);
     msg.set_current(1);
+    msg.set_status(1);
     msg.set_msg("正在更新资源");
     exportProgress.Push(msg);
-    if (!Update(params, false)) return false;
+    if (!SharedResourceManager::GetInstance().UpdateResource(params, false))
+      return false;
     result = tablePaths.defaultTablePath;
   } else {
     result = tablePaths.diyTablePath;
@@ -81,7 +90,7 @@ bool MibManager::CheckFileAndLoad(std::string& result) {
   return true;
 }
 
-bool MibManager::GetLoadProgress(const std::string& action, ProgressMsg& msg) {
+bool MibManager::GetProgress(const std::string& action, ProgressMsg& msg) {
   if (action == "load") {
     return loadProgress.Pop(msg);
   } else if (action == "export") {
@@ -203,9 +212,10 @@ std::variant<int, std::string> MibManager::GetValue(const std::string& oid) {
 void MibManager::OnUpdate(const std::string& str, const std::string& flag) {
   nlohmann::json resJson;
   if (!GetResource(str, resJson)) return;
+  ProgressMsg msg;
+  msg.set_status(1);
   //导出默认资源表
   if (flag == "default") {
-    ProgressMsg msg;
     msg.set_total(4);
     msg.set_current(2);
     msg.set_msg("正在解析资源");
@@ -213,34 +223,65 @@ void MibManager::OnUpdate(const std::string& str, const std::string& flag) {
 
     auto res = BuildResource(resJson);
 
-    msg.set_total(4);
     msg.set_current(3);
     msg.set_msg("正在导出资源");
     exportProgress.Push(msg);
 
     SaveResource(res);
 
-    msg.set_total(4);
+    msg.set_status(2);
     msg.set_current(4);
     msg.set_msg("正在导出点表");
     exportProgress.Push(msg);
   } else {
     std::lock_guard<std::shared_mutex> lock(m_mtxResource);
     ResetResource();
+
     if (defaultOID) {
-      ParseResource(resJson);
+      msg.set_total(3);
+      msg.set_current(2);
+      msg.set_msg("正在解析资源");
+      loadProgress.Push(msg);
+
+      msg.set_status(2);
+      msg.set_current(3);
+      if (ParseResource(resJson)) {
+        msg.set_msg("资源应用成功!");
+      } else {
+        msg.set_msg("资源解析失败,mib将被置空!");
+      }
+      loadProgress.Push(msg);
     } else {
       std::unordered_map<std::pair<std::string, std::string>, std::string,
                          hash_pair>
           mapper;
+      msg.set_total(4);
+      msg.set_current(2);
+      msg.set_msg("正在加载资源表");
+      loadProgress.Push(msg);
+
       m_mtxDIYFile.lock();
       bool ret = MibFile::BuildMapper(tablePaths.diyTablePath, mapper);
       m_mtxDIYFile.unlock();
+      msg.set_current(3);
       if (!ret) {
         Error("get diy mapper from {} error", tablePaths.diyTablePath);
+        msg.set_status(2);
+        msg.set_msg("加载资源表意外失败,mib将被置空!");
+        loadProgress.Push(msg);
         return;
       }
-      ParseResource(resJson, mapper);
+      msg.set_msg("正在应用资源");
+      loadProgress.Push(msg);
+      msg.set_status(2);
+      msg.set_current(4);
+
+      if (ParseResource(resJson, mapper)) {
+        msg.set_msg("资源应用成功!");
+      } else {
+        msg.set_msg("资源解析失败,mib将被置空!");
+      }
+      loadProgress.Push(msg);
     }
   }
 }

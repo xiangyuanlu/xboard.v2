@@ -1337,7 +1337,7 @@ void ApiApp::GetXnorthProgress(const handy::HttpConnPtr &conn) {
   //可选参数
   it = reqArgs.find("option");
   if (it != reqArgs.end()) {
-    request.set_protocol(it->second);
+    request.set_option(it->second);
   }
 
   //调用业务接口
