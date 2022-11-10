@@ -122,7 +122,8 @@ int CollectApp::Init(IAppContext* context) {
 
   //初始化Agent插件管理器
   pluginMgr_ = std::make_shared<AgentPluginManager>();
-  if (!pluginMgr_ || SUCCESS_X != (ret = pluginMgr_->Init(cfg_->agent_manager.agents, cfg_->agent_manager.protocol_path, cfg_->agent_manager.plugin_path))) {
+  if (!pluginMgr_ || SUCCESS_X != (ret = pluginMgr_->Init(cfg_->agent_manager.agents, cfg_->agent_manager.protocol_path, cfg_->agent_manager.alp_protocol_path,
+                                                          cfg_->agent_manager.plugin_path))) {
     Error("agent plugin manager init failed:{}", getErrMsg(ret));
     return PLUGIN_INIT_ERROR;
   }
@@ -1118,6 +1119,7 @@ int CollectApp::BlobPusherDestory(IBlobPusher* blobPusher) {
 int CollectApp::GetCollectConfig(std::unordered_map<std::string, std::string>& config) {
   config.emplace(std::pair<std::string, std::string>("template_path", cfg_->agent_manager.template_path));
   config.emplace(std::pair<std::string, std::string>("protocol_path", cfg_->agent_manager.protocol_path));
+  config.emplace(std::pair<std::string, std::string>("alp_protocol_path", cfg_->agent_manager.alp_protocol_path));
   config.emplace(std::pair<std::string, std::string>("plugin_path", cfg_->agent_manager.plugin_path));
   config.emplace(std::pair<std::string, std::string>("virtual_path", cfg_->agent_manager.virtual_path));
   return 0;

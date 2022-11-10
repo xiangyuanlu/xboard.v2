@@ -48,9 +48,6 @@
                     "enumNames": [
                         "虚拟设备"
                     ],
-                    "fieldAttrs": {
-                        "data-key": "protocol"
-                    },
                     "type": "string",
                     "title": "协议类型",
                     "default": ""
