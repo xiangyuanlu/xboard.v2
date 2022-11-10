@@ -15,8 +15,7 @@
 
 using namespace xbrother;
 
-bool SantakCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templateinfo,
-                                              std::shared_ptr<Board> board) {
+bool SantakCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   board->retry_times_ = 1;
   board->is_capture_packet_ = false;
   // 读取基本信息，根据 协议名称使用不同的构建方式，构建测点和命令
@@ -35,12 +34,10 @@ bool SantakCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> tem
   return true;
 }
 
-int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo,
-                                             std::shared_ptr<Board> board) {
+int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
 
-  std::map<std::string_view, std::string_view> params =
-      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
   int RcmdID = 0;
   for (auto& cmdArgs : templateinfo->command_) {
     if (cmdArgs.size() < 5) continue;
@@ -80,14 +77,15 @@ int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
       bitSize = bitSize - bitOffset + 1;
     }
 
-    spot->spot_parser_ =
-        std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
+    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
 
-    std::string cmdId = templateinfo->GetReadSpotPropertyValue(i, label::Label_CommandCode);  // 命令序号
-
+    std::string cmdId = templateinfo->GetReadSpotPropertyValue(i, label::Label_CommandCode);          // 命令序号
+    std::string spotIdInCmd = templateinfo->GetReadSpotPropertyValue(i, label::Label_TestPointCode);  // 命令序号
+    int spotIdInCmdInt = 0;
+    absl::SimpleAtoi(spotIdInCmd, &spotIdInCmdInt);
     for (auto& cmdR : board->read_commands_) {
       auto cmdSantak = std::dynamic_pointer_cast<SantakCommand>(cmdR);
-      if (cmdSantak->TryPushSpot(spot, cmdId)) {
+      if (cmdSantak->TryPushSpot(spot, cmdId, spotIdInCmdInt)) {
         board->spotByIdx_[spot->id] = spot;
         break;
       }

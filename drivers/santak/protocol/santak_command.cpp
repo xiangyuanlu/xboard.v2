@@ -6,59 +6,29 @@ SantakCommand::SantakCommand(CommandType mode, const std::string& cmdId, const s
   request_ = std::make_shared<SantakRequestPacket>(mode, cmdId);
   response_ = std::make_shared<SantakResponcePacket>();
   //确定测点数量和buff长度
-  bitSpotCount = std::count(cmdTpl.begin(), cmdTpl.end(), 'b');
 }
 
-bool SantakCommand::TryPushSpot(std::shared_ptr<Spot> spot, std::string cmdId) {
+bool SantakCommand::TryPushSpot(std::shared_ptr<Spot> spot, std::string cmdId, int spotId) {
   if (cmdId_ != cmdId) {
     return false;
   }
-
-  int length = cmdTpl_.size();
-
-  for (int i = offset_; i < length; i++) {
-    if (std::isalpha(cmdTpl_[i])) {
-      break;
-    }
-    offset_ = i + 1;
-  }
-
-  //测点全部匹配了，不能再添加新的测点了
-  if (offset_ >= length) {
+  std::vector<std::string> cmds = absl::StrSplit(cmdTpl_, " ");
+  if (spotId > cmds.size() || spotId <= 0) {
     return false;
   }
+  //单条命令对应的字节数
+  int length = cmds[spotId - 1].size();
+  //包头一个字节
+  int offset = 1;
 
-  bool isBitSpot = false;
-  int endIdx = offset_;
-  for (int i = offset_; i < length; i++) {
-    if (std::isblank(cmdTpl_[i]) || std::isdigit(cmdTpl_[i])) {
-      break;
-    }
-    if (cmdTpl_[i] == 'b') {
-      isBitSpot = true;
-      endIdx = i + 1;
-      break;
-    }
-
-    if (std::isalpha(cmdTpl_[i]) && (cmdTpl_[i] != cmdTpl_[offset_])) {
-      break;
-    }
-    endIdx = i + 1;
-  }
-
-  int pkgOffset = 1;  //包头为'(' 一个字节长度
-  for (int i = 0; i < offset_; i++) {
-    if (std::isdigit(cmdTpl_[i])) continue;
-    pkgOffset++;
+  for (int i = 0; i < spotId - 1; i++) {
+    offset += cmds[i].size();
+    //加上空格的一个字节偏移
+    ++offset;
   }
   std::shared_ptr<BinarySpotParser> parser = std::dynamic_pointer_cast<BinarySpotParser>(spot->spot_parser_);
-  if (isBitSpot) {
-    parser->RecaculateParam((1 + length - bitSpotCount) * 8, bitSpotCount);
-  } else {
-    parser->RecaculateParam(pkgOffset * 8, endIdx - offset_);
-  }
+  parser->RecaculateParam(offset * 8, length);
 
-  offset_ = endIdx;
   spots_.push_back(spot);
   return true;
 }

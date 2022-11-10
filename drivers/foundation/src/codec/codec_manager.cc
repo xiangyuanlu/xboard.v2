@@ -3962,10 +3962,7 @@ void codecmanager::Init() {
         absl::SimpleAtoi(arg, &end);
       }
     }
-    if (start <= 0) {
-      start = 1;
-      end = 1;
-    } else if (end < 0) {
+    if (end < 0) {
       end = start;
     }
 
@@ -3977,7 +3974,7 @@ void codecmanager::Init() {
       int64_t res = 0;
       uint64_t tmpVal = 0;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
-      if (param.bitoffset > 0) {
+      if (start < 0) {
         if (valBuffer[param.count - param.bitoffset - 1] == '1') res = res | 1;
       } else {
         for (int i = end - 1; i > start - 1; i--) {

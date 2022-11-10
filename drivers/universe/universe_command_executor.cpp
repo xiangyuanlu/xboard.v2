@@ -318,24 +318,26 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   });
   auto& flows = command.Flows();
   int msgLen = 0;
-  //避免运行lua函数时程序aborted
-  try {
-    for (auto& flow : flows) {
+
+  for (auto& flow : flows) {
+    //避免运行lua函数时程序aborted
+    try {
       command.retArgs = flow->DO(runtime);
-
-      if (command.retArgs.has_value()) {
-        int sts = command.retArgs->get_or("sts", -1);
-
-        if (sts == 0) continue;
-        msgLen = sts;
-        std::string rsp = command.retArgs->get_or<std::string>("rsp", "");
-        command.response_->buf.resize(rsp.size());
-        std::memcpy(&command.response_->buf[0], rsp.data(), rsp.size());
-      }
-      break;
+    } catch (const std::exception& e) {
+      Error("lua format wrong:{}", e.what());
+      continue;
     }
-  } catch (const std::exception& e) {
-    std::cerr << e.what() << '\n';
+
+    if (command.retArgs.has_value()) {
+      int sts = command.retArgs->get_or("sts", -1);
+
+      if (sts == 0) continue;
+      msgLen = sts;
+      std::string rsp = command.retArgs->get_or<std::string>("rsp", "");
+      command.response_->buf.resize(rsp.size());
+      std::memcpy(&command.response_->buf[0], rsp.data(), rsp.size());
+    }
+    break;
   }
 
   if (msgLen <= 0) {
