@@ -16,7 +16,8 @@ AgentPluginManager::AgentPluginManager() {}
 
 AgentPluginManager::~AgentPluginManager() {}
 
-int AgentPluginManager::Init(const std::string &agentsConfFile, const std::string &protocolPath, const std::string &pluginPath) {
+int AgentPluginManager::Init(const std::string &agentsConfFile, const std::string &protocolPath, const std::string &alpProtocolPath,
+                             const std::string &pluginPath) {
   //根据环境配置组合生成agents配置
   xbrother::EnvVar::GetInstance()->CombineConf<AgentsConf>(agentsConfFile, agents_json, cfg_);
 
@@ -33,6 +34,7 @@ int AgentPluginManager::Init(const std::string &agentsConfFile, const std::strin
   }
 
   protocol_path_ = protocolPath;
+  alpProtocol_path_ = alpProtocolPath;
   plugin_path_ = pluginPath;
   return SUCCESS_X;
 }
@@ -104,10 +106,10 @@ int AgentPluginManager::GetAgentName(const std::string &protocolName, std::strin
     }
   } else {
     //新协议文件路径
-    std::string protocolFileAlp = protocol_path_ + "/" + protocolName + "/alp-driver.json";
+    std::string alpProtocolFile = alpProtocol_path_ + "/" + protocolName + "/alp-driver.json";
     auto cfg_alp = std::make_shared<xbrother::AlpProtocolConf>();
     try {
-      xpack::json::decode_file(protocolFileAlp, *cfg_alp);
+      xpack::json::decode_file(alpProtocolFile, *cfg_alp);
       if (cfg_alp->tlp_driver_name.empty()) return FORMAT_ERROR;
       agentName = cfg_alp->tlp_driver_name;
     } catch (const std::exception &e) {

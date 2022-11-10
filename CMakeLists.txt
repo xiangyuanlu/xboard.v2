@@ -9,7 +9,6 @@ SET(CMAKE_CXX_FLAGS_RELEASE "$ENV{CXXFLAGS} -s -O3 -Wall")
 add_subdirectory(internal)
 add_subdirectory(cmd)
 add_subdirectory(drivers)
-#vscode编译debug版本需注释north，否则输出结果没有符号
 add_subdirectory(north)
 add_subdirectory(syswatch)
 

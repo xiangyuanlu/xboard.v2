@@ -294,7 +294,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
             case IIOType::kIIORBC:
             case IIOType::kIIORBCRJ45: {
               auto [rc, value] = IOUtils::GetIO(std::get<2>(param));
-              std::variant<int64_t, double, std::string> iioResult = (int64_t)value;
+
+              std::variant<int64_t, double, std::string> iioResult = (int64_t)(value == 0 ? 0 : 1);
               unsigned char dummyData[4];
               if (spot->spot_parser_->Parse(dummyData, 4, iioResult)) {
                 spot->lastValue_ = iioResult;
