@@ -10,25 +10,25 @@
 using xbrother::transfer::ITransfer;
 
 class RuntimeLua {
- public:
+  public:
   RuntimeLua();
   ~RuntimeLua();
   int LoadFile(std::string file);
   int LoadParam(std::map<std::string, std::string> &params);
-  void Call(const std::string &name, const std::string &arg);
+  int Call(const std::string &name, const std::string &arg);
 
   sol::optional<sol::table> Result();
 
   void SetTransfer(ITransfer *transfer);
   void SetWriteCallback(std::function<int(std::string)> func);
 
- private:
+  private:
   std::function<int(std::string)> callbackWr_;
-  sol::state lua;
 
+  sol::state lua;
   ITransfer *transfer_ = nullptr;
 
- private:
+  private:
   std::tuple<int, std::string> Read();
   int Write(std::string bufer);
   /**

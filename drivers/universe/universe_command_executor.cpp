@@ -320,12 +320,11 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   int msgLen = 0;
 
   for (auto& flow : flows) {
-    //避免运行lua函数时程序aborted
     try {
       command.retArgs = flow->DO(runtime);
-    } catch (const std::exception& e) {
-      Error("lua format wrong:{}", e.what());
-      continue;
+    } catch (const char* e) {
+      Error("board:{}:{}", command.board_.lock()->board_info_->resource_id, e);
+      break;
     }
 
     if (command.retArgs.has_value()) {
