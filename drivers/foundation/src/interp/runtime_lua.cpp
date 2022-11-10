@@ -3,6 +3,7 @@
 #include <tuple>
 
 #include "check.h"
+#include "log/log.h"
 
 RuntimeLua::RuntimeLua() {}
 RuntimeLua::~RuntimeLua() { lua.stack_clear(); }
@@ -19,6 +20,8 @@ int RuntimeLua::LoadFile(std::string file) {
                        int end) -> std::string {
                      return this->Check(name, buffer, start, end);
                    });
+  lua.set_function("Xlog",
+                   [&](std::string buffer) -> void { Info(buffer.c_str()); });
 
   auto resl = lua.script_file(file);
   if (!resl.valid()) {

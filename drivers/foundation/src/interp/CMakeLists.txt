@@ -8,18 +8,18 @@ add_library(drivers::interp ALIAS interp)
 include(XLib)
 include(lua5)
 include(sol2)
-target_sources(${TARGET_NAME} PRIVATE  
+target_sources(${TARGET_NAME} PRIVATE
 "runtime_lua.cpp"
 )
 
 target_compile_features(${TARGET_NAME} PRIVATE cxx_std_17)
-target_include_directories(${TARGET_NAME} PUBLIC 
+target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}"
 )
 
 target_link_libraries(${TARGET_NAME} PRIVATE
-lua-lib 
-
+lua-lib
+xlib::utils
 xlib::transfer
 drivers::check
 sol2::sol2

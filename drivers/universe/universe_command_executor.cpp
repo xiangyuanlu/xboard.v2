@@ -16,7 +16,10 @@
 #include "protocol/universe_command.h"
 #include "spot_value_manager.h"
 using defer = std::shared_ptr<void>;
-UniverseCommandExecutor::UniverseCommandExecutor(const std::string& luaFile) { int r = runtime.LoadFile(luaFile); }
+UniverseCommandExecutor::UniverseCommandExecutor(const std::string& luaFile) {
+  // int r = runtime.LoadFile(luaFile);
+  runtime.LoadFile(luaFile);
+}
 
 int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
   UniverseCommand& command = dynamic_cast<UniverseCommand&>(cmd);
@@ -28,7 +31,7 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
   std::string defaultLuaVal = "";
   if (true == command.retArgs.has_value()) {
     luaSts = command.retArgs->get_or("sts", -1);
-    defaultLuaVal = command.retArgs->get_or<std::string>("all", "");  //全量测点赋初值
+    defaultLuaVal = command.retArgs->get_or<std::string>("Xall", "");  //全量测点赋初值
   }
   if (luaSts == 0) return 0;  // LUA没接受到数据
   std::variant<int64_t, double, std::string> result;
@@ -100,9 +103,9 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
           }
         } else {
           auto TableluaVal = command.retArgs->get<sol::optional<sol::table>>(spotMapID);
-          bool get_val = TableluaVal.has_value();
+          // bool get_val = TableluaVal.has_value();
           if (TableluaVal.has_value()) {
-            for (int i = 1; i <= TableluaVal->size(); i++) {
+            for (int i = 1,n = TableluaVal->size(); i <= n; i++) {
               auto valGet = TableluaVal->get<sol::optional<std::string>>(i);
               std::string valTxt = valGet.value();
               std::map<std::string_view, std::string_view> params = absl::StrSplit(valTxt, absl::ByAnyChar(";="));
