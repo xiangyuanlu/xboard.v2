@@ -45,6 +45,7 @@ class SnmpCenter {
   //交由mibmanager更新测点值
   void UpdateValue(std::shared_ptr<SpotValue> boardInfo,
                    std::shared_ptr<std::vector<SpotValue>> spotValues);
+  bool GetCurrentMsg(const std::string& id, std::string& res);
 
   //框架回调指针
   INorthPlatform* m_pl;

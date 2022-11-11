@@ -59,10 +59,11 @@ message CommonMsg1 {
 
 //进度信息
 message ProgressMsg{
-	int32 total = 1 [json_name="total"];
-	int32 current = 2 [json_name="current"];
-	int32 status = 3 [json_name="status"];//状态,1加载,2完成,3子加载,4失效...
-	string msg = 4 [json_name="msg"];//说明信息
+	string id = 1 [json_name="id"];
+	int32 total = 2 [json_name="total"];
+	int32 current = 3 [json_name="current"];
+	int32 status = 4 [json_name="status"];//状态,1加载,2完成,3子加载,4失效...
+	string msg = 5 [json_name="msg"];//说明信息
 }
 
 //通用请求

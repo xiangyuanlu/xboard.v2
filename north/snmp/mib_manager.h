@@ -6,8 +6,8 @@
 #include <unordered_map>
 #include <variant>
 
-#include "c_block_queue.h"
 #include "internal/pkg/proto/common/common.pb.h"
+#include "msg_manager.h"
 #include "shared_resource/shared_resource_manager.h"
 #include "snmpdef/mib_define.h"
 #include "snmpdef/snmp_conf.h"
@@ -20,6 +20,7 @@ using internal::pkg::proto::common::ProgressMsg;
 class MibManager : public IResourceObserver {
  public:
   MibManager();
+  ~MibManager();
   static std::shared_ptr<MibManager> GetInstance() {
     static std::shared_ptr<MibManager> instance =
         std::make_shared<MibManager>();
@@ -41,8 +42,6 @@ class MibManager : public IResourceObserver {
   bool GetExportFilePath(const std::string& params, std::string& result);
   //校验自定义点表并更新
   bool CheckFileAndLoad(std::string& result);
-
-  bool GetProgress(const std::string& action, ProgressMsg& msg);
 
   void OnPostResource(const std::string& str);
   void OnDeviceDeleted(const std::string& rid);
@@ -89,9 +88,7 @@ class MibManager : public IResourceObserver {
 
   std::shared_mutex m_mtxResource;            //控制读写R-O-V
   std::mutex m_mtxDefaultFile, m_mtxDIYFile;  //控制映射表文件
-
-  CBlockQueue<ProgressMsg> loadProgress;    //加载资源
-  CBlockQueue<ProgressMsg> exportProgress;  //导出点表
+  std::thread fileThread;                     //写文件线程
 
   SnmpTableConf tablePaths;
   ArgumentsConf mibArguments;

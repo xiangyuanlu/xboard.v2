@@ -129,16 +129,15 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
   } else if (url == "load/check") {
     resFlag = MibManager::GetInstance()->CheckFileAndLoad(result);
     if (!resFlag) return FORMAT_ERROR;
+
   } else if (url == "export:progress") {
-    ProgressMsg msg;
-    resFlag = MibManager::GetInstance()->GetProgress("export", msg);
+    resFlag = GetCurrentMsg(params, result);
     if (!resFlag) return NOT_EXIST_ERROR;
-    result = msg.SerializeAsString();
+
   } else if (url == "xnorth:progress") {
-    ProgressMsg msg;
-    resFlag = MibManager::GetInstance()->GetProgress("load", msg);
+    resFlag = GetCurrentMsg("load", result);
     if (!resFlag) return NOT_EXIST_ERROR;
-    result = msg.SerializeAsString();
+
   } else if (url == "device/deleted") {
     //删除设备，传入resource_id
     MibManager::GetInstance()->OnDeviceDeleted(params);
@@ -223,6 +222,17 @@ void SnmpCenter::UpdateValue(
     std::shared_ptr<SpotValue> boardInfo,
     std::shared_ptr<std::vector<SpotValue>> spotValues) {
   return MibManager::GetInstance()->ProcessSpotValue(spotValues);
+}
+
+bool SnmpCenter::GetCurrentMsg(const std::string& id, std::string& res) {
+  std::shared_ptr<CBlockQueue<ProgressMsg>> ptrQueue;
+  if (!MsgManager<ProgressMsg>::GetInstance().GetQueue(id, ptrQueue))
+    return false;
+  while (ptrQueue->Size() > 1) {
+    ptrQueue->Pop();
+  }
+  auto msg = ptrQueue->Front();
+  res = msg.SerializeAsString();
 }
 
 }  // namespace xboard

@@ -11,6 +11,10 @@ namespace xboard {
 
 MibManager::MibManager() { defaultOID = true; }
 
+MibManager::~MibManager() {
+  if (fileThread.joinable()) fileThread.join();
+}
+
 // TODO:将初始化R-O-V分离
 bool MibManager::Init(SnmpTableConf paths, ArgumentsConf arguments,
                       std::string systemOID) {
@@ -34,13 +38,15 @@ bool MibManager::UpdateOption(bool defaultRule, std::string systemName) {
 }
 
 bool MibManager::Update(std::string flag) {
-  loadProgress.Clear();
+  auto ptrQueue = std::make_shared<CBlockQueue<ProgressMsg>>();
+  MsgManager<ProgressMsg>::GetInstance().AddQueue("load", ptrQueue);
   ProgressMsg msg;
+  msg.set_id("load");
   msg.set_total(defaultOID ? 3 : 4);
   msg.set_current(1);
   msg.set_status(1);
   msg.set_msg("正在更新资源");
-  loadProgress.Push(msg);
+  ptrQueue->Push(msg);
   return SharedResourceManager::GetInstance().UpdateResource(flag);
 }
 
@@ -54,16 +60,21 @@ void MibManager::FreeResource() {
 bool MibManager::GetExportFilePath(const std::string& params,
                                    std::string& result) {
   if (params == "default") {
-    exportProgress.Clear();
+    auto ptrQueue = std::make_shared<CBlockQueue<ProgressMsg>>();
+    auto exportID = "default" + std::time(nullptr);
+    MsgManager<ProgressMsg>::GetInstance().AddQueue(exportID, ptrQueue);
     //导出点表 1更新资源 2解析资源 3导出资源
     ProgressMsg msg;
+    msg.set_id(exportID);
     msg.set_total(4);
     msg.set_current(1);
     msg.set_status(1);
     msg.set_msg("正在更新资源");
-    exportProgress.Push(msg);
-    if (!SharedResourceManager::GetInstance().UpdateResource(params, false))
+    ptrQueue->Push(msg);
+    if (!SharedResourceManager::GetInstance().UpdateResource(exportID, false)) {
+      MsgManager<ProgressMsg>::GetInstance().Remove(exportID);
       return false;
+    }
     result = tablePaths.defaultTablePath;
   } else {
     result = tablePaths.diyTablePath;
@@ -88,15 +99,6 @@ bool MibManager::CheckFileAndLoad(std::string& result) {
     return Update();
   }
   return true;
-}
-
-bool MibManager::GetProgress(const std::string& action, ProgressMsg& msg) {
-  if (action == "load") {
-    return loadProgress.Pop(msg);
-  } else if (action == "export") {
-    return exportProgress.Pop(msg);
-  }
-  return false;
 }
 
 // cmdb中resource部分更新，可能是新增也可能是更新
@@ -212,27 +214,39 @@ std::variant<int, std::string> MibManager::GetValue(const std::string& oid) {
 void MibManager::OnUpdate(const std::string& str, const std::string& flag) {
   nlohmann::json resJson;
   if (!GetResource(str, resJson)) return;
+  std::shared_ptr<CBlockQueue<ProgressMsg>> ptrQueue;
   ProgressMsg msg;
   msg.set_status(1);
+
+  std::string updateID =
+      flag.find("default") == std::string::npos ? "load" : flag;
+  if (!MsgManager<ProgressMsg>::GetInstance().GetQueue(updateID, ptrQueue)) {
+    //队列不存在，一般不会出现
+    Error("unrecognizable update flag when get msg queue!");
+    return;
+  }
+  msg.set_id(updateID);
+
   //导出默认资源表
-  if (flag == "default") {
+  if (updateID != "load") {
     msg.set_total(4);
     msg.set_current(2);
     msg.set_msg("正在解析资源");
-    exportProgress.Push(msg);
+    ptrQueue->Push(msg);
 
     auto res = BuildResource(resJson);
 
     msg.set_current(3);
     msg.set_msg("正在导出资源");
-    exportProgress.Push(msg);
+    ptrQueue->Push(msg);
 
     SaveResource(res);
 
     msg.set_status(2);
     msg.set_current(4);
     msg.set_msg("正在导出点表");
-    exportProgress.Push(msg);
+    ptrQueue->Push(msg);
+
   } else {
     std::lock_guard<std::shared_mutex> lock(m_mtxResource);
     ResetResource();
@@ -241,7 +255,7 @@ void MibManager::OnUpdate(const std::string& str, const std::string& flag) {
       msg.set_total(3);
       msg.set_current(2);
       msg.set_msg("正在解析资源");
-      loadProgress.Push(msg);
+      ptrQueue->Push(msg);
 
       msg.set_status(2);
       msg.set_current(3);
@@ -250,7 +264,7 @@ void MibManager::OnUpdate(const std::string& str, const std::string& flag) {
       } else {
         msg.set_msg("资源解析失败,mib将被置空!");
       }
-      loadProgress.Push(msg);
+      ptrQueue->Push(msg);
     } else {
       std::unordered_map<std::pair<std::string, std::string>, std::string,
                          hash_pair>
@@ -258,7 +272,7 @@ void MibManager::OnUpdate(const std::string& str, const std::string& flag) {
       msg.set_total(4);
       msg.set_current(2);
       msg.set_msg("正在加载资源表");
-      loadProgress.Push(msg);
+      ptrQueue->Push(msg);
 
       m_mtxDIYFile.lock();
       bool ret = MibFile::BuildMapper(tablePaths.diyTablePath, mapper);
@@ -268,11 +282,12 @@ void MibManager::OnUpdate(const std::string& str, const std::string& flag) {
         Error("get diy mapper from {} error", tablePaths.diyTablePath);
         msg.set_status(2);
         msg.set_msg("加载资源表意外失败,mib将被置空!");
-        loadProgress.Push(msg);
+        ptrQueue->Push(msg);
+        MsgManager<ProgressMsg>::GetInstance().Remove(updateID, false);
         return;
       }
       msg.set_msg("正在应用资源");
-      loadProgress.Push(msg);
+      ptrQueue->Push(msg);
       msg.set_status(2);
       msg.set_current(4);
 
@@ -281,9 +296,11 @@ void MibManager::OnUpdate(const std::string& str, const std::string& flag) {
       } else {
         msg.set_msg("资源解析失败,mib将被置空!");
       }
-      loadProgress.Push(msg);
+      ptrQueue->Push(msg);
     }
   }
+  //加载完成，延时清除进度信息
+  MsgManager<ProgressMsg>::GetInstance().Remove(updateID, false);
 }
 
 /*example
@@ -520,7 +537,7 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
     //子线程去保存资源
     if (updateMapper) {
       std::thread save_thread(&MibManager::SaveMapper, this, mapper);
-      save_thread.detach();
+      fileThread.swap(save_thread);
     }
   } catch (const std::exception& e) {
     Error(
