@@ -122,7 +122,7 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
   bool resFlag = false;
   if (url == "export") {
     resFlag = MibManager::GetInstance()->GetExportFilePath(params, result);
-    if (!resFlag) return NOT_EXIST_ERROR;
+    if (!resFlag) return NOT_SUPPORT_ERROR;
   } else if (url == "import") {
     result = MibManager::GetInstance()->GetImportFilePath();
     return SUCCESS_X;
@@ -132,11 +132,11 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
 
   } else if (url == "export:progress") {
     resFlag = GetCurrentMsg(params, result);
-    if (!resFlag) return NOT_EXIST_ERROR;
+    if (!resFlag) return NOT_SUPPORT_ERROR;
 
   } else if (url == "xnorth:progress") {
     resFlag = GetCurrentMsg("load", result);
-    if (!resFlag) return NOT_EXIST_ERROR;
+    if (!resFlag) return NOT_SUPPORT_ERROR;
 
   } else if (url == "device/deleted") {
     //删除设备，传入resource_id
@@ -233,6 +233,7 @@ bool SnmpCenter::GetCurrentMsg(const std::string& id, std::string& res) {
   }
   auto msg = ptrQueue->Front();
   res = msg.SerializeAsString();
+  return true;
 }
 
 }  // namespace xboard

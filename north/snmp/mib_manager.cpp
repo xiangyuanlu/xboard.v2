@@ -61,7 +61,7 @@ bool MibManager::GetExportFilePath(const std::string& params,
                                    std::string& result) {
   if (params == "default") {
     auto ptrQueue = std::make_shared<CBlockQueue<ProgressMsg>>();
-    auto exportID = "default" + std::time(nullptr);
+    auto exportID = "default" + std::to_string(std::time(nullptr));
     MsgManager<ProgressMsg>::GetInstance().AddQueue(exportID, ptrQueue);
     //导出点表 1更新资源 2解析资源 3导出资源
     ProgressMsg msg;

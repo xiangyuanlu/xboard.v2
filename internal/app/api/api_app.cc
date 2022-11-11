@@ -2048,7 +2048,7 @@ void ApiApp::FileExportProgress(const handy::HttpConnPtr &conn) {
   }
   //失败则回复失败
   if (ret != SUCCESS_X) {
-    sendERROR(conn, ret, getErrMsg(ret));
+    sendERROR1(conn, ret, getErrMsg(ret));
     return;
   }
   //成功则构造返回值

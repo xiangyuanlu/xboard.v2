@@ -1,5 +1,7 @@
 
 #pragma once
+#include <sys/prctl.h>
+
 #include <map>
 #include <memory>
 #include <thread>
@@ -54,7 +56,7 @@ class MsgManager {
 };
 
 template <typename T>
-MsgManager<T>::MsgManager() : m_isClose(false), m_recycleInterval(1000) {
+MsgManager<T>::MsgManager() : m_isClose(false), m_recycleInterval(5000) {
   //构造时开启守护线程
   std::thread _recycle(&MsgManager::Recycle, this);
   m_recycleThread.swap(_recycle);
@@ -84,7 +86,10 @@ bool MsgManager<T>::AddMsg(const std::string& id, const T& msg) {
 template <typename T>
 void MsgManager<T>::AddLastMsg(const std::string& id, const T& msg) {
   if (!AddMsg(id, msg)) return;
-  m_dumpedIDs.push(id);
+  {
+    std::lock_guard<std::mutex> locker(m_mtxRecycle);
+    m_dumpedIDs.push(id);
+  }
   m_noEmptyDumped.notify_one();
 }
 
@@ -101,7 +106,10 @@ void MsgManager<T>::Remove(const std::string& id, bool _now) {
     m_idProgressQueue.erase(id);
     return;
   }
-  m_dumpedIDs.push(id);
+  {
+    std::lock_guard<std::mutex> locker(m_mtxRecycle);
+    m_dumpedIDs.push(id);
+  }
   m_noEmptyDumped.notify_one();
 }
 
@@ -161,6 +169,7 @@ bool MsgManager<T>::GetQueue(const std::string& id,
 //每隔recycleInterval清空一次dumpedIDs。如果dumpedIDs为空，阻塞直到下一次唤醒
 template <typename T>
 void MsgManager<T>::Recycle() {
+  pthread_setname_np(pthread_self(), "msg_recycle");
   while (!m_isClose) {
     std::unique_lock<std::mutex> locker(m_mtxRecycle);
     while (m_dumpedIDs.empty()) {
@@ -171,6 +180,7 @@ void MsgManager<T>::Recycle() {
     std::this_thread::sleep_for(std::chrono::milliseconds(m_recycleInterval));
     if (m_isClose) return;
     locker.lock();
+    std::lock_guard<std::mutex> queueLocker(m_mtxQueue);
     while (!m_dumpedIDs.empty()) {
       m_idProgressQueue.erase(m_dumpedIDs.front());
       m_dumpedIDs.pop();

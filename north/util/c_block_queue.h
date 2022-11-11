@@ -114,7 +114,6 @@ template <typename T>
 void CBlockQueue<T>::Close() {
   {
     std::lock_guard<std::mutex> locker(m_mutex);
-    Clear();
     m_isClose = true;
   }
   m_noEmptyVar.notify_all();
