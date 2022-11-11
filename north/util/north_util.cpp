@@ -108,19 +108,17 @@ std::string NorthUtil::EncodeEventToJS(std::shared_ptr<EventInfo> eventInfo) {
   writer.Key("guid");
   writer.String(eventInfo->guid.c_str());
   writer.Key("resource_id");
-  writer.String(eventInfo->resource_id.c_str());
+  writer.String(eventInfo->resourceId.c_str());
   writer.Key("round_cycle");
   writer.StartArray();
-  for (auto& state : eventInfo->round_cycle) {
+  for (auto& state : eventInfo->roundCycle) {
     writer.StartObject();
     writer.Key("status");
     writer.Int((int)state.status);
     writer.Key("timestamp");
-    writer.Int64((int)state.timestamp);
-    writer.Key("source");
-    writer.String(state.source.c_str());
-    writer.Key("source_display_name");
-    writer.String(state.source_display_name.c_str());
+    writer.Int64((int)state.createtime);
+    writer.Key("processor");
+    writer.String(state.processor.c_str());
     writer.Key("snapshot");
     writer.String(state.snapshot.c_str());
     writer.Key("description");
@@ -131,16 +129,14 @@ std::string NorthUtil::EncodeEventToJS(std::shared_ptr<EventInfo> eventInfo) {
   writer.EndArray();
   writer.Key("life_cycle");
   writer.StartArray();
-  for (auto& lifeState : eventInfo->life_cycle) {
+  for (auto& lifeState : eventInfo->lifeCycle) {
     writer.StartObject();
     writer.Key("status");
     writer.Int((int)lifeState.status);
     writer.Key("timestamp");
-    writer.Int64((int)lifeState.timestamp);
-    writer.Key("source");
-    writer.String(lifeState.source.c_str());
-    writer.Key("source_display_name");
-    writer.String(lifeState.source_display_name.c_str());
+    writer.Int64((int)lifeState.createtime);
+    writer.Key("processor");
+    writer.String(lifeState.processor.c_str());
     writer.Key("snapshot");
     writer.String(lifeState.snapshot.c_str());
     writer.Key("description");
@@ -150,7 +146,7 @@ std::string NorthUtil::EncodeEventToJS(std::shared_ptr<EventInfo> eventInfo) {
   }
   writer.EndArray();
   writer.Key("system_type");
-  writer.String(eventInfo->system_type.c_str());
+  writer.String(eventInfo->systemType.c_str());
   writer.Key("level");
   writer.Int((int)eventInfo->level);
   writer.Key("type");
@@ -158,9 +154,9 @@ std::string NorthUtil::EncodeEventToJS(std::shared_ptr<EventInfo> eventInfo) {
   writer.Key("category");
   writer.Int((int)eventInfo->category);
   writer.Key("sub_category");
-  writer.Int((int)eventInfo->sub_category);
+  writer.Int((int)eventInfo->subCategory);
   writer.Key("produce_reason");
-  writer.Int((int)eventInfo->produce_reason);
+  writer.Int((int)eventInfo->produceReason);
   writer.Key("suggest");
   writer.String(eventInfo->suggest.c_str());
   writer.Key("labels");
@@ -169,21 +165,17 @@ std::string NorthUtil::EncodeEventToJS(std::shared_ptr<EventInfo> eventInfo) {
   {
     writer.StartObject();
     writer.Key("location");
-    writer.String(eventInfo->resource_info.location.c_str());
+    writer.String(eventInfo->resourceInfo.location.c_str());
     writer.Key("location_display_name");
-    writer.String(eventInfo->resource_info.location_display_name.c_str());
+    writer.String(eventInfo->resourceInfo.locationDisplayName.c_str());
     writer.Key("device_type");
-    writer.String(eventInfo->resource_info.device_type.c_str());
+    writer.String(eventInfo->resourceInfo.deviceType.c_str());
     writer.Key("name");
-    writer.String(eventInfo->resource_info.name.c_str());
+    writer.String(eventInfo->resourceInfo.name.c_str());
     writer.Key("extends");
-    writer.String(eventInfo->resource_info.name.c_str());
+    writer.String(eventInfo->resourceInfo.name.c_str());
     writer.EndObject();
   }
-  writer.Key("processor");
-  writer.String(eventInfo->processor.c_str());
-  writer.Key("extends");
-  writer.String(eventInfo->labels.c_str());
   writer.EndObject();
   return sb.GetString();
 }
@@ -191,55 +183,55 @@ std::string NorthUtil::EncodeEventToJS(std::shared_ptr<EventInfo> eventInfo) {
 std::string NorthUtil::EncodeEventToPB(std::shared_ptr<EventInfo> eventInfo) {
   EventContent evDes;
   evDes.set_guid(eventInfo->guid);
-  evDes.set_resource_id(eventInfo->resource_id);
-  for (const auto& lifeState : eventInfo->life_cycle) {
+  evDes.set_resource_id(eventInfo->resourceId);
+  for (const auto& lifeState : eventInfo->lifeCycle) {
     auto lifeCycle = evDes.add_life_cycle();
     lifeCycle->set_status(EventStatus(lifeState.status));
-    lifeCycle->set_timestamp(lifeState.timestamp);
-    lifeCycle->set_source(lifeState.source);
-    lifeCycle->set_source_display_name(lifeState.source_display_name);
+    lifeCycle->set_timestamp(lifeState.createtime);
+    lifeCycle->set_source(lifeState.processor);
+    lifeCycle->set_source_display_name(lifeState.description);
     lifeCycle->set_snapshot(lifeState.snapshot);
     lifeCycle->set_description(lifeState.description);
     auto extenMap = lifeCycle->mutable_extends();
-    for (auto& ex : lifeState.extends) {
+    /*for (auto& ex : lifeState.extends) {
       (*extenMap)[ex.first] = ex.second;
-    }
+    }*/
   }
-  for (const auto& roundState : eventInfo->round_cycle) {
+  for (const auto& roundState : eventInfo->roundCycle) {
     auto roundCycle = evDes.add_round_cycle();
     roundCycle->set_status(EventStatus(roundState.status));
-    roundCycle->set_timestamp(roundState.timestamp);
-    roundCycle->set_source(roundState.source);
-    roundCycle->set_source_display_name(roundState.source_display_name);
+    roundCycle->set_timestamp(roundState.createtime);
+    roundCycle->set_source(roundState.processor);
+    roundCycle->set_source_display_name(roundState.description);
     roundCycle->set_snapshot(roundState.snapshot);
     roundCycle->set_description(roundState.description);
-    auto extenMap = roundCycle->mutable_extends();
+    /*auto extenMap = roundCycle->mutable_extends();
     for (auto& ex : roundState.extends) {
       (*extenMap)[ex.first] = ex.second;
-    }
+    }*/
   }
-  evDes.set_system_type(eventInfo->system_type);
+  evDes.set_system_type(eventInfo->systemType);
   evDes.set_level(EventLevel(eventInfo->level));
   evDes.set_type(EventType(eventInfo->type));
   evDes.set_category(EventCategory(eventInfo->category));
-  evDes.set_sub_category(EventSubCategory(eventInfo->sub_category));
-  evDes.set_produce_reason(EventProduceReason(eventInfo->produce_reason));
+  evDes.set_sub_category(EventSubCategory(eventInfo->subCategory));
+  evDes.set_produce_reason(EventProduceReason(eventInfo->produceReason));
   evDes.set_suggest(eventInfo->suggest);
   auto resourceInfo = evDes.mutable_resource_info();
-  resourceInfo->set_location(eventInfo->resource_info.location);
+  resourceInfo->set_location(eventInfo->resourceInfo.location);
   resourceInfo->set_location_display_name(
-      eventInfo->resource_info.location_display_name);
-  resourceInfo->set_device_type(eventInfo->resource_info.device_type);
-  resourceInfo->set_name(eventInfo->resource_info.name);
+      eventInfo->resourceInfo.locationDisplayName);
+  resourceInfo->set_device_type(eventInfo->resourceInfo.deviceType);
+  resourceInfo->set_name(eventInfo->resourceInfo.name);
   auto resMap = resourceInfo->mutable_extends();
-  for (auto& ex : eventInfo->resource_info.extends) {
+  /*for (auto& ex : eventInfo->resourceInfo.extends) {
     (*resMap)[ex.first] = ex.second;
   }
-  evDes.set_processor(eventInfo->processor);
+  evDes.set_processor(eventInfo->lifeCycle);
   auto exMap = evDes.mutable_extends();
   for (auto& ex : eventInfo->extends) {
     (*exMap)[ex.first] = ex.second;
-  }
+  }*/
   return evDes.SerializeAsString();
 }
 

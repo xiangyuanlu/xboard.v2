@@ -81,6 +81,10 @@ class ApiApp : public IApp {
 
   //告警服务接口
   void GetEventInfo(const handy::HttpConnPtr &conn);
+  void PostEventConfirm(const handy::HttpConnPtr &conn);
+  void GetDeviceInfo(const handy::HttpConnPtr &conn);
+  void PostUpdateRuleFile(const handy::HttpConnPtr &conn);
+  void GetRuleFile(const handy::HttpConnPtr &conn);
 
  private:
   static ApiApp *g_pApiApp;                        // API服务单例

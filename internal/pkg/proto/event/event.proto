@@ -18,6 +18,8 @@ message EventInfoReq {
 	double select_time  = 2 [json_name="time"];
 	int32  select_level = 3 [json_name="level"];
 	string select_type = 4 [json_name="select_type"];
+	string number = 5 [json_name="number"];
+	string size = 6 [json_name="size"];
 }
 
 //EventInfoResp 结果
@@ -30,16 +32,19 @@ message EventInfoResp {
 //事件描述
 message EventDesc {
 	string event_id = 1 [json_name="id"];
-	string event_content = 2 [json_name="event_content"];
-	string monitor_object = 3 [json_name="monitor_obj"];
-	double create_time = 4 [json_name="create_time"];
-	double recove_time = 5 [json_name="recove_time"];
-	string event_type = 6 [json_name="event_type"];
-	string event_threshold = 7 [json_name="event_threshold"];
-	string event_value = 8 [json_name="event_value"];
-	string confirm_status= 9 [json_name="confirm_status"];
-	string confirm_person= 10 [json_name="confirm_person"];
-	string confirm_describe= 11 [json_name="confirm_describe"];
+	string event_level = 2[json_name="event_level"];
+	string event_content = 3 [json_name="event_content"];
+	string event_location = 4 [json_name="event_location"];
+	string monitor_object = 5 [json_name="monitor_obj"];
+	double create_time = 6 [json_name="create_time"];
+	double recove_time = 7 [json_name="recove_time"];
+	double confirm_time= 8 [json_name="confirm_time"];
+	string event_type = 9 [json_name="event_type"];
+	string event_threshold = 10 [json_name="event_threshold"];
+	string event_value = 11 [json_name="event_value"];
+	string confirm_status = 12 [json_name="confirm_status"];
+	string confirm_person = 13 [json_name="confirm_person"];
+	string confirm_describe = 14 [json_name="confirm_describe"];
 }
 
 //分页信息
@@ -54,12 +59,24 @@ message PageInfo {
 message  EventConfirmReq{
 	string event_id = 1 [json_name="id"];
 	string confirm_type = 2 [json_name="type"];
+	string confirm_des = 3 [json_name="description"];
 }
 
 message DeviceInfoResp{
 	string device_info = 1[json_name="number"];//json字符串
 }
 
+
+//文件请求
+message FileReq {
+	string protocol = 1 [json_name="protocol"];
+	string action = 2 [json_name="action"];	//动作,可用uri最后一段
+	string option = 3 [json_name="option"];	//其他参数
+}
+//文件序列化后的结果
+message FileResp{
+	string data = 1 [json_name="data"];
+}
 
 
 //mqtt推送事件pb

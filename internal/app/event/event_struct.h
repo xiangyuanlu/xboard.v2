@@ -10,6 +10,14 @@ using namespace std;
 #define RETURN_NEXT 0
 
 enum StatusEvenState { ResourceStatus_error = 0, ResourceStatus_recover };
+enum ThresholdOperator {
+  Gt = 1,  //大于
+  Eq,      //等于
+  Lt,      //小于
+  Ge,      //大于等于
+  Le,      //小于等于
+  Ne       //不等于
+};
 
 struct FilterRule {
   bool enable;
@@ -17,11 +25,11 @@ struct FilterRule {
   string displayName;  //显示名称
   int level;           //等级
   string content;      //操作规则
-  float max;             //最大值
-  float min;             //最小值
+  float max;           //最大值
+  float min;           //最小值
   bool effectMax;      //最大值是否有效
   bool effectMin;      //最小值是否有效
-  string fliterType;   //过滤类型（次数或时间）
+  string filterType;   //过滤类型（次数或时间）
   int threshold;       //次数或时间
 };
 
@@ -35,21 +43,21 @@ struct CompressRule {
 
 struct VauleRlue {
   bool enable;
-  string name;         //规则ID
-  string type;         //类型
-  string displayName;  //名称
-  string alarmType;    //报警类型
-  int level;           //等级
-  string op;           //操作规则
-  float alrmvalue;     //阈值
-  string recoverop;    //操作规则
-  float recovervalue;  //阈值
-  string content;      //操作规则
-  int twinkleTime;     //超限时间
-  int continuousTime;  //闪烁时间
-  string suggestion;   //建议
-  string label;        // label
-  bool onoff;          //开关
+  string name;                  //规则ID
+  string type;                  //类型
+  string displayName;           //名称
+  string alarmType;             //报警类型
+  int level;                    //等级
+  ThresholdOperator op;         //操作规则
+  float alrmvalue;              //阈值
+  ThresholdOperator recoverop;  //操作规则
+  float recovervalue;           //阈值
+  string content;               //操作规则
+  int twinkleTime;              //超限时间
+  int continuousTime;           //闪烁时间
+  string suggestion;            //建议
+  string label;                 // label
+  bool onoff;                   //开关
 };
 
 struct ChangeRule {
@@ -129,67 +137,65 @@ enum Process {
 };
 
 struct State {
-  Status status;      //状态
-  int64_t timestamp;  //时间戳 单位ms
-  string source;  //来源(代码处理) 处理者 或者 产生状态的模块/产生状态的规则id
-  string source_display_name;   //来源(用于展示)
-  string snapshot;              //触发值
-  string description;           //描述
-  map<string, string> extends;  //状态额外属性
+  Status status;        //确认状态
+  int64_t createtime;   //产生时间
+  int64_t recovetime;   //恢复时间
+  int64_t confrimtime;  //确认时间
+  string snapshot;      //触发值
+  string description;   //确认描述
+  string threshold;     //告警阈值
+  string processor;     //处理人
 };
 
 struct ResourceInfo {
-  string location;               //告警位置(符号)
-  string location_display_name;  //告警位置(中文)
-  string device_type;            //设备类型
-  string name;                   //告警对象(中文)
-  map<string, string> extends;   //资源额外属性
+  string location;             //告警位置(符号)
+  string locationDisplayName;  //告警位置(中文)
+  string deviceType;           //设备类型
+  string name;                 //告警对象(中文)
+  string monitor;              //监控对象
 };
 
 //事件信息
 struct EventInfo {
-  string guid;                   // guid
-  string rule_id;                // 规则id
-  string resource_id;            //测点id
-  vector<State> round_cycle;     //状态流转列表（本轮状态）
-  vector<State> life_cycle;      //状态流转列表（完整状态）
-  string system_type;            //来源系统
-  Level level;                   //等级
-  Type type;                     //类型（表象原因）
-  Category category;             //种类
-  SubCategory sub_category;      //子种类
-  ProduceReason produce_reason;  //产生根本原因
-  string suggest;                //建议，关联知识库
-  string labels;                 //标签
-  ResourceInfo resource_info;    //测点相关数据
-  string
-      processor;  //增加类似处理者字段，以供南北向路由，表示哪个节点处理后续生命周期
-  map<string, string> extends;  //事件额外属性
+  string guid;                  // guid
+  string ruleId;                // 规则id
+  string resourceId;            //测点id
+  vector<State> roundCycle;     //状态流转列表（本轮状态）
+  vector<State> lifeCycle;      //状态流转列表（完整状态）
+  string systemType;            //来源系统
+  Level level;                  //等级
+  Type type;                    //类型（表象原因）
+  Category category;            //种类
+  SubCategory subCategory;      //子种类
+  ProduceReason produceReason;  //产生根本原因
+  string suggest;               //建议，关联知识库
+  string labels;                //标签
+  ResourceInfo resourceInfo;    //测点相关数据
+  string extends;               //额外
 };
 
 //规则文件
 struct JSPlan {
   string name;
-  string display_name;
+  string displayName;
   string description;
-  int64_t create_time;
-  int64_t update_time;
-  int64_t delete_time;
+  int64_t createTime;
+  int64_t updateTime;
+  int64_t deleteTime;
   bool disable;
   bool readonly;
   int priority;
-  std::map<string, string> filter;
 };
 
 struct JSRule {
   string name;
   string type;
   string payload;
-  string display_name;
+  string displayName;
   string description;
-  int64_t create_time;
-  int64_t update_time;
-  int64_t delete_time;
+  int64_t createTime;
+  int64_t updateTime;
+  int64_t deleteTime;
 };
 
 struct JSCompressor {
@@ -203,7 +209,7 @@ struct JSCompressor {
 struct JSGroup {
   string parent;
   string name;
-  string display_name;
+  string displayName;
   string description;
   vector<JSRule> rules;
   JSCompressor compressor;

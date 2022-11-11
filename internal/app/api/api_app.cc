@@ -54,6 +54,8 @@ using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::common::TemplateIDs;
 using internal::pkg::proto::event::EventInfoReq;
 using internal::pkg::proto::event::EventInfoResp;
+using internal::pkg::proto::event::FileReq;
+using internal::pkg::proto::event::FileResp;
 using internal::pkg::proto::north::XnorthConfig;
 using internal::pkg::proto::north::XnorthConfigList;
 using internal::pkg::proto::north::XnorthOption;
@@ -236,8 +238,15 @@ int ApiApp::Start() {
         std::bind(&ApiApp::PostTsdbConfig, this, std::placeholders::_1));
 
     //增加告警服务HTTP接口及其回调函数
-    api_server_->onGet("/event/info", std::bind(&ApiApp::GetEventInfo, this,
-                                                std::placeholders::_1));
+    api_server_->onGet(
+        "/event/eventInfo",
+        std::bind(&ApiApp::GetEventInfo, this, std::placeholders::_1));
+    api_server_->onRequest(
+        "POST", "/event/UpdateRuleFile",
+        std::bind(&ApiApp::PostUpdateRuleFile, this, std::placeholders::_1));
+    api_server_->onGet(
+        "/event/GetRuleFile",
+        std::bind(&ApiApp::GetRuleFile, this, std::placeholders::_1));
 
     //以独立的线程运行
     Info("api app started success ip:{} port:{}", cfg_->ip, cfg_->port);
@@ -1343,6 +1352,23 @@ void ApiApp::GetEventInfo(const handy::HttpConnPtr &conn) {
   }
   request.set_select_type(it->second);
 
+  it = req.args.find("number");
+
+  if (it == req.args.end()) {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+  request.set_number(it->second);
+  int number = atoi(it->second.c_str());
+
+  it = req.args.find("size");
+  if (it == req.args.end()) {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+  request.set_size(it->second);
+  int size = atoi(it->second.c_str());
+
   //调用业务接口
   EventInfoResp response;
   int ret = app->GetEventInfo(&request, &response);
@@ -1352,11 +1378,20 @@ void ApiApp::GetEventInfo(const handy::HttpConnPtr &conn) {
     return;
   }
 
+  auto page = response.mutable_page();
+  page->set_number(std::to_string(number));
+  page->set_size(std::to_string(size));
+  // page->set_total(total);
+  page->set_total(response.total());
+
   //成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK2(conn, json);
 }
+
+void ApiApp::PostEventConfirm(const handy::HttpConnPtr &conn) {}
+void ApiApp::GetDeviceInfo(const handy::HttpConnPtr &conn) {}
 
 void ApiApp::GetXnorthStatus(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
@@ -1895,7 +1930,6 @@ EventApp *ApiApp::getEventApp() {
   if (app == nullptr) {
     return nullptr;
   }
-  // return nullptr;
   return dynamic_cast<EventApp *>(app.get());
 }
 
@@ -2023,6 +2057,104 @@ void ApiApp::sendERROR1(const handy::HttpConnPtr &conn, int ret,
   } catch (...) {
     Error("sendERROR1 api send response err:{}", uri);
   }
+}
+
+//文件导入，规则更新
+void ApiApp::PostUpdateRuleFile(const handy::HttpConnPtr &conn) {
+  auto req = conn.getRequest();
+  auto option = req.args.find("option");
+  if (option == req.args.end()) {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+
+  //检查业务服务是否正常起来
+  auto app = getEventApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+  auto path = app->GetRulePath();
+
+  //构造业务接口请求参数
+  FileReq fileReq;
+  Empty fileResp;
+  fileReq.set_action("import");
+  fileReq.set_option(option->second);
+
+  if (option->second == "alarm") {
+    path += "/alarm.tar";
+  } else if (option->second == "compress") {
+    path += "/compress.tar";
+  } else {
+    sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
+    return;
+  }
+
+  if (conn.getRequest().getBody().toString().empty()) {
+    sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
+    return;
+  }
+
+  int ret = -1;
+  //直接将二进制流写入文件
+  handy::file::writeContent(path, conn.getRequest().getBody().toString());
+  //通知App更新
+  if (option->second == "alarm") {
+    ret = app->PostUpdateRules(&fileReq, &fileResp);
+  } else if (option->second == "compress") {
+    ret = app->PostUpdateCompress(&fileReq, &fileResp);
+  }
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(fileResp, &json);
+  sendOK(conn, json);
+}
+//文件导出，获取规则文件
+void ApiApp::GetRuleFile(const handy::HttpConnPtr &conn) {
+  //检查HTTP请求合法性
+  auto req = conn.getRequest();
+  auto option = req.args.find("option");
+  if (option == req.args.end()) {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+
+  //构造业务接口请求参数
+  FileReq fileReq;
+  fileReq.set_action("export");
+  fileReq.set_option(option->second);
+
+  FileResp fileResp;
+  //检查业务服务是否正常起来
+  auto app = getEventApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+  auto path = app->GetRulePath();
+  if (option->second == "alarm") {
+    path += "/alarm.tar";
+    fileResp.set_data(path);
+  } else if (option->second == "compress") {
+    path += "/compress.tar";
+    fileResp.set_data(path);
+  } else {
+    sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
+    return;
+  }
+  conn.sendFile(path);
+
+  std::string json;
+  MessageToJsonString(fileResp, &json);
+  sendOK(conn, json);
 }
 
 IApp *CreateApp() { return ApiApp::GetInstance(); }

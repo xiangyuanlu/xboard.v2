@@ -266,6 +266,12 @@ int NorthApp::Control(const std::string& spot_id, const std::string& value) {
   return collectApp_->Control(spot_id, value);
 }
 
+int NorthApp::EventConfir(const std::string& eventID, const string& type) {
+  Info("NorthApp::EventConfir:{},{}", eventID, type);
+  // TODO
+  return SUCCESS_X;
+}
+
 IBlobPusher* NorthApp::BlobPusherCreate() {
   std::shared_lock<std::shared_mutex> lock(blobPusherLock_);
   auto bp = new NorthBlobPusher(this);

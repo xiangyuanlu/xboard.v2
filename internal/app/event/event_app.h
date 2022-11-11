@@ -17,11 +17,11 @@
 //#include "pkg/util/encoding/excel/zip_reader.h"
 
 using google::protobuf::Empty;
+using internal::pkg::proto::event::DeviceInfoResp;
+using internal::pkg::proto::event::EventConfirmReq;
 using internal::pkg::proto::event::EventInfoReq;
 using internal::pkg::proto::event::EventInfoResp;
-using internal::pkg::proto::event::EventConfirmReq;
-using internal::pkg::proto::event::DeviceInfoResp;
-
+using internal::pkg::proto::event::FileReq;
 
 namespace xbrother {
 namespace xboard {
@@ -42,9 +42,10 @@ class EventApp : public IApp {
 
  public:
   //对外接口
-  int UpdateRules(const Empty* request, Empty* response);
+  int PostUpdateRules(const FileReq* request, Empty* response);
+  int PostUpdateCompress(const FileReq* request, Empty* response);
   int GetEventInfo(const EventInfoReq* request, EventInfoResp* response);
-  int EventConfirm(const EventConfirmReq* request, Empty* response);
+  int PostEventConfirm(const EventConfirmReq* request, Empty* response);
   int GetDeviceInfo(const Empty* request, DeviceInfoResp* response);
 
  public:
@@ -55,6 +56,7 @@ class EventApp : public IApp {
   int AddEvent(const EventInfo& evetInfo);
   int DelEvent(const std::string& eventID);
   int UpdateEvent(const std::string& eventID, const EventInfo& evetInfo);
+  std::string GetRulePath() { return m_cfg->rule.rule_path; };
 
  private:
   EventApp() = default;
@@ -63,12 +65,14 @@ class EventApp : public IApp {
   EventApp& operator=(const EventApp&) = delete;
 
   //规则解析相关
-  int OpenZipFile(const std::string& path);           //打开压缩文件
-  int ParseRuleMapFile(const std::string& fileName);  //解析规则文件
+  int OpenRuleFile(const std::string& path);          //打开规则文件
+  int OpencompressFile(const std::string& path);      //打开压缩文件
+  int ParseRuleMapFile(const std::string& fileName);  //解析事件规则文件
   int ParseGroupFile(const std::string& fileName);    //解析规则文件
-  int ParsePlanFile(const std::string& fileName);     //解析规则文件
-  int CreateProcessChain();                           //创建处理链
-  int AutoConfirm();  //删除规则产生的告警自动确认
+  int ParseCompressFile(const std::string& fileName);  //解析压缩规则文件
+  int CreateProcessChain();                            //创建处理链
+  int UpdateProcessChain();  //更新处理链，压缩规则应用的时候
+  int AutoConfirm();         //删除规则产生的告警自动确认
   int UpdateAutoConfirmToDB();
 
   //测点数据处理
@@ -78,7 +82,12 @@ class EventApp : public IApp {
   //线程相关
   int TimerLoop();      //定时器循环检测
   int RecvSpotValue();  //接收测点数据
-  int RecvEvent();
+  /********test*******/
+  int TestRecvSpotValue();  //测试的接收测点数据
+  int RecvEvent();          //测试事件获取
+  /********test*******/
+  int64_t m_count{0};
+
   static void CheckEvent(void* param);  //检测过期事件
 
  public:
@@ -95,10 +104,6 @@ class EventApp : public IApp {
   static EventApp* g_pEventApp;        // App单实例
 
   std::shared_ptr<CTimerManager> m_timerMgr{nullptr};  //定时器管理器
-  // std::shared_ptr<IPluginManager> m_filterMgr{nullptr};    //过滤器管理器
-  // std::shared_ptr<IPluginManager> m_compressMgr{nullptr};  //压缩器管理器
-  // std::shared_ptr<IPluginManager> m_eventGenMgr{nullptr};  //事件生成器管理器
-  //  std::shared_ptr<xbrother::excel::ZipReader> m_zipReader{nullptr}; //解压器
   std::shared_ptr<SoptManager> m_spotMgr{nullptr};
 
   std::shared_ptr<EventConf> m_cfg{nullptr};  // 服务配置
@@ -108,15 +113,16 @@ class EventApp : public IApp {
   std::shared_mutex m_mutexRule;
   std::set<std::string> m_setOldRules{};  //上一次的规则名集合，，用于比较确认
   std::set<std::string> m_setNewRules{};  //新的规则名集合，用于比较确认
-  std::map<std::string, std::vector<std::string>> m_mapRuleMap{};
-  std::vector<JSGroup> m_vecGoups{};
-  std::vector<JSPlan> m_vecPlan{};
+  std::map<std::string, std::vector<JSRule>> m_mapRuleMap{};
+  std::map<std::string, JSCompressor> m_mapComMap{};
 
   std::shared_ptr<xbrother::IQueue> m_valueQueue{nullptr};  // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_eventQueue{nullptr};  // 事件缓存
   std::map<std::string, int> m_procOrder{};                 //处理顺序
   std::map<std::string, std::vector<std::vector<IProcessor*>>>
-      m_rePrcChain{};  //测点处理链
+      m_procChain{};  //测点处理链：过滤、压缩、静态阈值算法和变化算法
+  std::map<std::string, std::vector<IProcessor*>>
+      m_procOther;  //丢失事件和SOE事件
 };
 
 #ifdef __cplusplus

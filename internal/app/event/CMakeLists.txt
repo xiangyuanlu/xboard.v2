@@ -26,12 +26,16 @@ target_include_directories(${TARGET_NAME} PUBLIC
 )
 
 target_sources(${TARGET_NAME} PRIVATE 
-"compress_plugin.cc"
+"compress_process.cc"
 "event_app.cc"
 "event_option_db_helper.cc"
 "event_option_db_sqlite.cc"
-"eventgen_plugin.cc"
-"fliter_plugin.cc"
+"status_event_plugin.cc"
+"threshold_event_plugin.cc"
+"change_event_plugin.cc"
+"lose_event_plugin.cc"
+"soe_event_plugin.cc"
+"fliter_process.cc"
 "timer.cc"
 "spot_manager.cc"
 "shared_resource_manager.cc"

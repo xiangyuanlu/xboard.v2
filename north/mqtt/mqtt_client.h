@@ -14,6 +14,7 @@
 #include <tuple>
 
 #include "file_util.h"
+#include "internal/pkg/proto/event/event.pb.h"
 #include "internal/pkg/proto/north/north.pb.h"
 #include "mem_map_file.h"
 #include "mqtt_center.h"
@@ -183,6 +184,8 @@ class MqttClient {
   std::string m_topicPubSetSpotValue;
   std::string m_topicSubGetResource;
   std::string m_topicPubGetResource;
+  std::string m_topicSubSetEvent;
+  std::string m_topicPubSetEvent;
   std::string m_topicPubHistory;
 
  private:

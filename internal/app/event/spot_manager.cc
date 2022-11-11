@@ -72,7 +72,7 @@ std::vector<SpotResource> SoptManager::BuildResource(const std::string& str) {
         ;
         resource.spotID = attrJson["map_ids"];
         resource.access = attrJson["access"];
-        resource._unit = attrJson["unit"];
+        resource.unit = attrJson["unit"];
         resource.valueEnum = attrJson["mapper"];
       } else {
         //是一个设备

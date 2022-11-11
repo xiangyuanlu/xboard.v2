@@ -1,0 +1,31 @@
+#pragma once
+#include <shared_mutex>
+#include <string>
+
+#include "internal/app/event/event_struct.h"
+#include "internal/app/event/processor.h"
+#include "internal/app/event/timer.h"
+
+namespace xbrother {
+namespace xboard {
+//丢失事件生成器
+class LostEventPlugin : public IProcessor {
+ public:
+  LostEventPlugin() {}
+  ~LostEventPlugin() {}
+
+  //初始化
+  int Init() override { return 0; }
+  //反初始化
+  int Unmarshal(const std::string& rule) override { return 0; }
+  //处理
+  int Process(const SpotValue& spot) override;
+
+ private:
+  SpotValue m_lastValue{};
+  std::string m_eventID{""};
+  bool m_alarm{false};
+};
+
+}  // namespace xboard
+}  // namespace xbrother

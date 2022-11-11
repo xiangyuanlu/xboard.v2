@@ -15,7 +15,7 @@ struct SpotResource {
   std::string spotName;        //测点名称
   std::string valueType;       //值类型
   std::string access;          //读写权限
-  std::string _unit;           //单位
+  std::string unit;            //单位
   std::string valueEnum;       //值列举
   std::string deviceType;      //设备类型
   std::string transferParams;  //通信参数

@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include <list>
+#include <mutex>
 
 class CThreadTimer;
 //#define GRANULARITY 10 //10ms 最低频度
@@ -72,5 +73,7 @@ class CTimerManager {
   SWheel *wheels_[WHEEL_NUM];
   uint64_t checktime_;
   SNodeLink readynodes_;
+  std::mutex nodemutex_;
+  std::mutex readymutex_;
 };
 #endif

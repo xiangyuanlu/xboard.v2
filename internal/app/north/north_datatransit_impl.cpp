@@ -55,6 +55,12 @@ int NorthDataTransitLocal::Control(const std::string &spot_id,
   return north_->Control(spot_id, value);
 }
 
+int NorthDataTransitLocal::EventConfir(const std::string &eventID,
+                                       const string &type) {
+  //回调平台接口
+  return north_->EventConfir(eventID, type);
+}
+
 IBlobPusher *NorthDataTransitLocal::BlobPusherCreate() {
   return north_->BlobPusherCreate();
 }
@@ -133,6 +139,12 @@ int NorthDataTransitRemote::Control(const std::string &spot_id,
     Error("Control failed:{}", getErrMsg(ret));
   }
   return ret;
+}
+
+int NorthDataTransitRemote::EventConfir(const std::string &eventID,
+                                        const string &type) {
+  //回调平台接口
+  return SUCCESS_X;
 }
 
 bool NorthDataTransitRemote::checkAlive(NorthGrpcCli *c) {

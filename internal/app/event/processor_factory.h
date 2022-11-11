@@ -1,7 +1,4 @@
 #pragma once
-#include <iostream>
-#include <map>
-
 #include "internal/app/event/processor.h"
 
 namespace xbrother {

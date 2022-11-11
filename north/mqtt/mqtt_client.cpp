@@ -11,6 +11,7 @@
 #include <thread>
 
 using namespace internal::pkg::proto::north;
+using namespace internal::pkg::proto::event;
 
 namespace xbrother {
 namespace xboard {
@@ -233,7 +234,7 @@ void MqttClient::InitTopic(const std::string& SN) {
   m_topicPubReg = "mrpc/response/" + SN + "/xbt.v2.SouthCtrl/Register";
   //上行推送测点值
   m_topicPubSpotValue = "xlink/v1/" + SN + "/bizmod.UpSide/PushValue";
-  //上行推送测点值
+  //上行推送事件
   m_topicPubEvent = "xlink/v1/" + SN + "/bizmod.UpSide/PushEvent";
   //上行推送测点信息
   m_topicPubResource = "xlink/v1/" + SN + "/bizmod.UpSide/PushResource";
@@ -247,6 +248,9 @@ void MqttClient::InitTopic(const std::string& SN) {
   //下行获取测点信息 回调
   m_topicPubGetResource =
       "mrpc/response/" + SN + "/bizmod.DownSide/GetResource/";
+  m_topicSubSetEvent = "mrpc/request/" + SN + "/bizmod.DownSide/SetEvent/";
+  //下行获取测点信息 回调
+  m_topicPubSetEvent = "mrpc/response/" + SN + "/bizmod.DownSide/SetEvent/";
   //断点续传
   m_topicPubHistory = "xlink/v1/" + SN + "/bizmod.UpSide/PushHistoryValue";
 }
@@ -380,6 +384,13 @@ void MqttClient::DoSubscribe() {
     Error("DoSubscribe mosquitto_subscribe error, info:{}",
           mosquitto_strerror(rc));
   }
+
+  //订阅下行事件确认
+  rc = mosquitto_subscribe(m_mosq, NULL, (m_topicSubSetEvent + "#").c_str(), 1);
+  if (rc != MOSQ_ERR_SUCCESS) {
+    Error("DoSubscribe mosquitto_subscribe error, info:{}",
+          mosquitto_strerror(rc));
+  }
 }
 
 void MqttClient::RemoveBreakCacheDir() {
@@ -502,6 +513,30 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj,
     //回调
     // mqtt->PushRespTopic(topGetResource);
     mqtt->PushToServer("", topGetResource, 0, 0);
+  }
+  //下行事件确认
+  else if (strncmp(msg->topic, mqtt->m_topicSubSetEvent.c_str(),
+                   mqtt->m_topicSubSetEvent.size()) == 0) {
+    EventConfirmReq confir;
+
+    confir.ParseFromArray(msg->payload, msg->payloadlen);
+    auto eventID = confir.event_id();
+    auto type = confir.confirm_type();
+    auto msgID = std::string(msg->topic + mqtt->m_topicSubSetEvent.size());
+
+    Info("OnMessage eventID:{}, type:{}, client id:{}", eventID, type,
+         mqtt->m_option->sId);
+    std::string pubTopic = "";
+    //设置值
+    int rc = MqttCenter::GetInstance().EventConfir(eventID, type);
+    if (rc == 0) {
+      pubTopic = mqtt->m_topicPubSetEvent + msgID + "/OK";
+    } else {
+      Error("OnMessage Control failed, evenID:{}, clientOption:{}", eventID,
+            mqtt->m_option->ToString());
+      pubTopic = mqtt->m_topicPubSetEvent + msgID + "/FAIL";
+    }
+    mqtt->PushToServer("", pubTopic, 0, 0);
   } else {
     Error("{} unknow topic:{}", __FUNCTION__, msg->topic);
   }

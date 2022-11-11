@@ -205,6 +205,12 @@ int MqttCenter::Control(const std::string& spot_id, const std::string& value) {
   return m_pl->Control(spot_id, value);
 }
 
+int MqttCenter::EventConfir(const std::string& eventID,
+                            const std::string& type) {
+  Info("{} eventID:{} type:{}", __FUNCTION__, eventID, type);
+  return m_pl->EventConfir(eventID, type);
+}
+
 void MqttCenter::StartThreads() {
   Info("{}", __FUNCTION__);
   m_runResource = true;

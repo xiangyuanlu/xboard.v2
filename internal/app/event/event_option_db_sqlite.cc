@@ -51,7 +51,10 @@ int EventOptionDBSqlite::Init(const std::string &conf) {
       "id TEXT PRIMARY KEY  NOT NULL,"
       "ruleId  	    TEXT    NOT NULL,"
       "eventType  	TEXT    NOT NULL,"
-      "eventTime  	TEXT    NOT NULL,"
+      "eventName	  TEXT		NOT NULL,"
+      "createTime  	TEXT    NOT NULL,"
+      "recoverTime  TEXT    NOT NULL,"
+      "confrimTime  TEXT    NOT NULL,"
       "eventStatus  TEXT    NOT NULL,"
       "resourceID  	TEXT 		NOT NULL,"
       "systemType  	TEXT		NOT NULL,"
@@ -65,7 +68,10 @@ int EventOptionDBSqlite::Init(const std::string &conf) {
       "location		  TEXT		NOT NULL,"
       "locationName TEXT		NOT NULL,"
       "deviceType	  TEXT    NOT NULL,"
-      "eventName	  TEXT		NOT NULL,"
+      "monitor      TEXT		NOT NULL,"
+      "snapshot     TEXT		NOT NULL,"
+      "threshold    TEXT		NOT NULL,"
+      "description  TEXT		NOT NULL,"
       "extends		  TEXT    NOT NULL"
       ");";
   //创建数据表
@@ -106,23 +112,30 @@ int EventOptionDBSqlite::AddEvent(const EventInfo &event) {
   int rc = 0;
   if (m_stmtInsert == NULL) {
     appendStr(event.guid);
-    appendStr(event.rule_id);
+    appendStr(event.ruleId);
     appendNum(int(event.type));
-    appendNum(int(event.round_cycle[0].timestamp));
-    appendNum(int(event.round_cycle[0].status));
-    appendStr(event.resource_id);
-    appendStr(event.system_type);
+    appendStr(event.resourceInfo.name);
+    appendNum(int(event.roundCycle[0].createtime));
+    appendNum(int(event.roundCycle[0].recovetime));
+    appendNum(int(event.roundCycle[0].confrimtime));
+    appendNum(int(event.roundCycle[0].status));
+    appendStr(event.resourceId);
+    appendStr(event.systemType);
     appendNum(int(event.level));
     appendNum(int(event.category));
-    appendNum(int(event.sub_category));
-    appendNum(int(event.produce_reason));
+    appendNum(int(event.subCategory));
+    appendNum(int(event.produceReason));
     appendStr(event.suggest);
     appendStr(event.labels);
-    appendStr(event.processor);
-    appendStr(event.resource_info.location);
-    appendStr(event.resource_info.location_display_name);
-    appendStr(event.resource_info.device_type);
-    appendStr(event.resource_info.name);
+    appendStr(event.roundCycle[0].processor);
+    appendStr(event.resourceInfo.location);
+    appendStr(event.resourceInfo.locationDisplayName);
+    appendStr(event.resourceInfo.deviceType);
+    appendStr(event.resourceInfo.monitor);
+    appendStr(event.roundCycle[0].snapshot);
+    appendStr(event.roundCycle[0].threshold);
+    appendStr(event.roundCycle[0].description);
+
     appendStr("xxx");
     strSql.pop_back();
 
@@ -177,46 +190,59 @@ int EventOptionDBSqlite::GetAllEvent(std::vector<EventInfo> &events) {
     char *id = (char *)sqlite3_column_text(m_stmtGet, 0);
     char *ruleID = (char *)sqlite3_column_text(m_stmtGet, 1);
     char *eventType = (char *)sqlite3_column_text(m_stmtGet, 2);
-    char *eventTime = (char *)sqlite3_column_text(m_stmtGet, 3);
-    char *status = (char *)sqlite3_column_text(m_stmtGet, 4);
-    char *resourceID = (char *)sqlite3_column_text(m_stmtGet, 5);
-    char *systemType = (char *)sqlite3_column_text(m_stmtGet, 6);
-    char *eventLevel = (char *)sqlite3_column_text(m_stmtGet, 7);
-    char *category = (char *)sqlite3_column_text(m_stmtGet, 8);
-    char *subcategory = (char *)sqlite3_column_text(m_stmtGet, 9);
-    char *reason = (char *)sqlite3_column_text(m_stmtGet, 10);
-    char *suggest = (char *)sqlite3_column_text(m_stmtGet, 11);
-    char *labels = (char *)sqlite3_column_text(m_stmtGet, 12);
-    char *processor = (char *)sqlite3_column_text(m_stmtGet, 13);
-    char *location = (char *)sqlite3_column_text(m_stmtGet, 14);
-    char *locationName = (char *)sqlite3_column_text(m_stmtGet, 15);
-    char *deviceType = (char *)sqlite3_column_text(m_stmtGet, 16);
-    char *eventName = (char *)sqlite3_column_text(m_stmtGet, 17);
-    char *extends = (char *)sqlite3_column_text(m_stmtGet, 18);
+    char *eventName = (char *)sqlite3_column_text(m_stmtGet, 3);
+    char *createTime = (char *)sqlite3_column_text(m_stmtGet, 4);
+    char *recoveTime = (char *)sqlite3_column_text(m_stmtGet, 5);
+    char *confrimTime = (char *)sqlite3_column_text(m_stmtGet, 6);
+    char *status = (char *)sqlite3_column_text(m_stmtGet, 7);
+    char *resourceID = (char *)sqlite3_column_text(m_stmtGet, 8);
+    char *systemType = (char *)sqlite3_column_text(m_stmtGet, 9);
+    char *eventLevel = (char *)sqlite3_column_text(m_stmtGet, 10);
+    char *category = (char *)sqlite3_column_text(m_stmtGet, 11);
+    char *subcategory = (char *)sqlite3_column_text(m_stmtGet, 12);
+    char *reason = (char *)sqlite3_column_text(m_stmtGet, 13);
+    char *suggest = (char *)sqlite3_column_text(m_stmtGet, 14);
+    char *labels = (char *)sqlite3_column_text(m_stmtGet, 15);
+    char *processor = (char *)sqlite3_column_text(m_stmtGet, 16);
+    char *location = (char *)sqlite3_column_text(m_stmtGet, 17);
+    char *locationName = (char *)sqlite3_column_text(m_stmtGet, 18);
+    char *deviceType = (char *)sqlite3_column_text(m_stmtGet, 19);
+    char *monitor = (char *)sqlite3_column_text(m_stmtGet, 20);
+    char *snapshot = (char *)sqlite3_column_text(m_stmtGet, 21);
+    char *threshold = (char *)sqlite3_column_text(m_stmtGet, 22);
+    char *description = (char *)sqlite3_column_text(m_stmtGet, 23);
+    char *extends = (char *)sqlite3_column_text(m_stmtGet, 24);
 
-    if (event.round_cycle.size() <= 0) event.round_cycle.emplace({});
-    if (event.life_cycle.size() <= 0) event.life_cycle.emplace({});
+    if (event.roundCycle.size() <= 0) event.roundCycle.emplace({});
+    if (event.lifeCycle.size() <= 0) event.lifeCycle.emplace({});
 
     if (id) event.guid = id;
-    if (id) event.rule_id = ruleID;
+    if (ruleID) event.ruleId = ruleID;
     if (eventType) event.type = Type(atoi(eventType));
-    if (eventTime) event.round_cycle.back().timestamp = atof(eventTime);
-    if (status) event.round_cycle.back().status = Status(atoi(status));
-    if (resourceID) event.resource_id = resourceID;
-    if (systemType) event.system_type = systemType;
+    if (eventName) event.resourceInfo.name = eventName;
+    if (createTime) event.roundCycle.back().createtime = atof(createTime);
+    if (recoveTime) event.roundCycle.back().recovetime = atof(recoveTime);
+    if (confrimTime) event.roundCycle.back().confrimtime = atof(confrimTime);
+    if (status) event.roundCycle.back().status = Status(atoi(status));
+    if (processor) event.roundCycle.back().processor = processor;
+    if (snapshot) event.roundCycle.back().snapshot = snapshot;
+    if (threshold) event.roundCycle.back().threshold = threshold;
+    if (resourceID) event.resourceId = resourceID;
+    if (systemType) event.systemType = systemType;
     if (eventLevel) event.level = Level(atoi(eventLevel));
     if (category) event.category = Category(atoi(category));
-    if (subcategory) event.sub_category = SubCategory(atoi(subcategory));
-    if (reason) event.produce_reason = ProduceReason(atoi(reason));
+    if (subcategory) event.subCategory = SubCategory(atoi(subcategory));
+    if (reason) event.produceReason = ProduceReason(atoi(reason));
     if (suggest) event.suggest = suggest;
     if (labels) event.labels = labels;
-    if (processor) event.processor = processor;
-    if (location) event.resource_info.location = location;
-    if (locationName) event.resource_info.location_display_name = locationName;
-    if (deviceType) event.resource_info.device_type = deviceType;
-    if (eventName) event.resource_info.name = eventName;
+    if (location) event.resourceInfo.location = location;
+    if (locationName) event.resourceInfo.locationDisplayName = locationName;
+    if (deviceType) event.resourceInfo.deviceType = deviceType;
+    if (monitor) event.resourceInfo.monitor = monitor;
+    if (description) event.roundCycle.back().description = description;
+    if (eventName) event.resourceInfo.name = eventName;
     if (extends) event.extends = {};
-    event.life_cycle.back() = event.round_cycle.back();
+    event.lifeCycle.back() = event.roundCycle.back();
 
     events.emplace_back(event);
   }

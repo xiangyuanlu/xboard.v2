@@ -2,91 +2,99 @@
 
 #include <mutex>
 
-#include "internal/pkg/platform/platform.h"
-
 #include "internal/pkg/config/datatransitconf.h"
+#include "internal/pkg/platform/platform.h"
 
 #ifdef GRPC
 #include "internal/app/north/cli/grpc_cli.h"
 #endif
 
 namespace xbrother {
-	namespace xboard {
+namespace xboard {
 
-		//接收北向代理数据的中转站，采用回调方式
-		class NorthDataTransitLocal : public INorthPlatform {
-			public:
-				NorthDataTransitLocal();
-				~NorthDataTransitLocal();
+//接收北向代理数据的中转站，采用回调方式
+class NorthDataTransitLocal : public INorthPlatform {
+ public:
+  NorthDataTransitLocal();
+  ~NorthDataTransitLocal();
 
-				static NorthDataTransitLocal * Instance() {
-					static NorthDataTransitLocal dt;
-					return &dt;
-				}
+  static NorthDataTransitLocal *Instance() {
+    static NorthDataTransitLocal dt;
+    return &dt;
+  }
 
-				void Init(INorthPlatform * pl, DataTransitConf * dtConf);
+  void Init(INorthPlatform *pl, DataTransitConf *dtConf);
 
-				int SubscribeValue(std::shared_ptr<IQueue> &queue) override;
+  int SubscribeValue(std::shared_ptr<IQueue> &queue) override;
 
-				void UnSubscribeValue(const std::shared_ptr<IQueue> &queue) override;
+  void UnSubscribeValue(const std::shared_ptr<IQueue> &queue) override;
 
-				int SubscribeEvent(std::shared_ptr<IQueue> &queue) override;
+  int SubscribeEvent(std::shared_ptr<IQueue> &queue) override;
 
-				void UnSubscribeEvent(const std::shared_ptr<IQueue> &queue) override;
+  void UnSubscribeEvent(const std::shared_ptr<IQueue> &queue) override;
 
-				int GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override;
+  int GetSnapValue(const std::vector<std::string> &ids,
+                   std::vector<SpotValue> &values) override;
 
-				int GetHistoryValue(std::vector<std::string> &ids, uint64_t begin, uint64_t end,
-						std::unordered_map<std::string, std::vector<SpotValue>> &res2values) override;
+  int GetHistoryValue(std::vector<std::string> &ids, uint64_t begin,
+                      uint64_t end,
+                      std::unordered_map<std::string, std::vector<SpotValue>>
+                          &res2values) override;
 
-				int Control(const std::string &spot_id, const std::string &value) override;
+  int Control(const std::string &spot_id, const std::string &value) override;
+  int EventConfir(const std::string &eventID, const string &type) override;
 
-            IBlobPusher* BlobPusherCreate() override;
-            int BlobPusherDestory(IBlobPusher* bp) override;
-			private:
-				std::once_flag runOnce_;									//初始化标志
-				INorthPlatform * north_;									//北向APP，用以回调
-		};
+  IBlobPusher *BlobPusherCreate() override;
+  int BlobPusherDestory(IBlobPusher *bp) override;
+
+ private:
+  std::once_flag runOnce_;  //初始化标志
+  INorthPlatform *north_;   //北向APP，用以回调
+};
 
 #ifdef GRPC
-		//接收北向代理数据的中转站，采用RPC方式
-		class NorthDataTransitRemote : public INorthPlatform {
-			public:
-				NorthDataTransitRemote();
-				~NorthDataTransitRemote();
+//接收北向代理数据的中转站，采用RPC方式
+class NorthDataTransitRemote : public INorthPlatform {
+ public:
+  NorthDataTransitRemote();
+  ~NorthDataTransitRemote();
 
-				static NorthDataTransitRemote * Instance() {
-					static NorthDataTransitRemote dt;
-					return &dt;
-				}
+  static NorthDataTransitRemote *Instance() {
+    static NorthDataTransitRemote dt;
+    return &dt;
+  }
 
-				void Init(INorthPlatform * pl, DataTransitConf * dtConf);
+  void Init(INorthPlatform *pl, DataTransitConf *dtConf);
 
-				int SubscribeValue(std::shared_ptr<IQueue> &queue) override;
+  int SubscribeValue(std::shared_ptr<IQueue> &queue) override;
 
-				void UnSubscribeValue(const std::shared_ptr<IQueue> &queue) override;
+  void UnSubscribeValue(const std::shared_ptr<IQueue> &queue) override;
 
-				int SubscribeEvent(std::shared_ptr<IQueue> &queue) override;
+  int SubscribeEvent(std::shared_ptr<IQueue> &queue) override;
 
-				void UnSubscribeEvent(const std::shared_ptr<IQueue> &queue) override;
+  void UnSubscribeEvent(const std::shared_ptr<IQueue> &queue) override;
 
-				int GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override;
+  int GetSnapValue(const std::vector<std::string> &ids,
+                   std::vector<SpotValue> &values) override;
 
-				int GetHistoryValue(std::vector<std::string> &ids, uint64_t begin, uint64_t end,
-						std::unordered_map<std::string, std::vector<SpotValue>> &res2values) override;
+  int GetHistoryValue(std::vector<std::string> &ids, uint64_t begin,
+                      uint64_t end,
+                      std::unordered_map<std::string, std::vector<SpotValue>>
+                          &res2values) override;
 
-				int Control(const std::string &spot_id, const std::string &value) override;
+  int Control(const std::string &spot_id, const std::string &value) override;
+   int EventConfir(const std::string &eventID, const string &type) override;
 
-			private:
-				//检查连接状态
-				bool checkAlive(NorthGrpcCli * c);
+ private:
+  //检查连接状态
+  bool checkAlive(NorthGrpcCli *c);
 
-			private:
-				std::once_flag runOnce_;									//初始化标志
-				DataTransitConf * cfg_;										//中转站配置
-				std::shared_ptr<NorthGrpcCli> grpcCli_;						//rpc连接
-		};
+ private:
+  std::once_flag runOnce_;                 //初始化标志
+  DataTransitConf *cfg_;                   //中转站配置
+  std::shared_ptr<NorthGrpcCli> grpcCli_;  // rpc连接
+};
 #endif
 
-	} // namespace xboard
-} // namespace xbrother
+}  // namespace xboard
+}  // namespace xbrother

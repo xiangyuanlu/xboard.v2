@@ -60,6 +60,8 @@ class INorthPlatform {
   //--value测点值
   virtual int Control(const std::string &spot_id, const std::string &value) = 0;
 
+  virtual int EventConfir(const std::string &eventID, const string &type) = 0;
+
   virtual IBlobPusher *BlobPusherCreate() = 0;
   virtual int BlobPusherDestory(IBlobPusher *bp) = 0;
 };

@@ -63,6 +63,9 @@ class NorthApp : public IApp, public INorthPlatform {
 
   int Control(const std::string& spot_id, const std::string& value) override;
 
+
+  int EventConfir(const std::string &eventID, const string &type) override;
+
   IBlobPusher* BlobPusherCreate() override;
   int BlobPusherDestory(IBlobPusher* bp) override;
 

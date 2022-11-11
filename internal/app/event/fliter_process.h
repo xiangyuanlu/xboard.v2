@@ -4,18 +4,18 @@
 #include <unordered_map>
 
 #include "internal/app/event/event_struct.h"
-#include "internal/app/event/eventgen_plugin.h"
 #include "internal/app/event/processor.h"
+#include "internal/app/event/status_event_plugin.h"
 #include "internal/app/event/timer.h"
 #include "pkg/boarddef/spot_value.h"
 
 namespace xbrother {
 namespace xboard {
 
-class FilterPlugin : public IProcessor {
+class FilterProcess : public IProcessor {
  public:
-  FilterPlugin();
-  ~FilterPlugin();
+  FilterProcess();
+  ~FilterProcess();
 
   //初始化
   int Init() override;
@@ -29,9 +29,10 @@ class FilterPlugin : public IProcessor {
   static void TimeOutFun(void *param);
 
  public:
-  std::shared_ptr<StatusEventPlaugin> m_statueEvent;
+  bool m_alarm{false};
+  std::shared_ptr<StatusEventPlugin> m_statueEvent{nullptr};
   SpotValue m_lastValue{};
-  FilterRule m_fliterRule{};
+  FilterRule m_filterRule{};
 
  private:
   int m_times{0};
