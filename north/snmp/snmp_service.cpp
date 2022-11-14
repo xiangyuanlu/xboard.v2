@@ -77,14 +77,16 @@ bool SnmpService::StartServer() {
           m_option.port);
     return false;
   }
-  OpDebug("snmp server fd {} listening at port: {}", m_fdUdpSocket,
-          m_option.port);
+  Info("snmp server fd {} listening at port: {}", m_fdUdpSocket, m_option.port);
   return true;
 }
 
 void SnmpService::StopServer() {
   if (m_fdUdpSocket != -1) {
+    //关闭文件读写
     shutdown(m_fdUdpSocket, SHUT_RDWR);
+    //关闭文件
+    close(m_fdUdpSocket);
     m_fdUdpSocket = -1;
   }
 }
