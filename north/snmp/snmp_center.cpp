@@ -231,7 +231,8 @@ bool SnmpCenter::GetCurrentMsg(const std::string& id, std::string& res) {
   while (ptrQueue->Size() > 1) {
     ptrQueue->Pop();
   }
-  auto msg = ptrQueue->Front();
+  ProgressMsg msg;
+  if (!ptrQueue->Pop(msg)) return false;
   res = msg.SerializeAsString();
   return true;
 }

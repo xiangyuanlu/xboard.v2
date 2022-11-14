@@ -47,6 +47,7 @@ class MsgManager {
   uint32_t m_recycleInterval;  //回收间隔，毫秒
 
   std::thread m_recycleThread;              //回收过期的进度信息
+  std::condition_variable m_noEmptyQueue;   //队列非空
   std::condition_variable m_noEmptyDumped;  //垃圾队列非空
   std::mutex m_mtxQueue, m_mtxRecycle;
 
@@ -153,8 +154,12 @@ void MsgManager<T>::AddQueue(const std::string& id,
 template <typename T>
 bool MsgManager<T>::GetQueue(const std::string& id,
                              std::shared_ptr<CBlockQueue<T>>& ptrQueue) {
-  std::lock_guard<std::mutex> locker(m_mtxQueue);
-  if (m_idProgressQueue.empty()) return false;
+  std::unique_lock<std::mutex> locker(m_mtxQueue);
+  if (m_idProgressQueue.empty()) {
+    m_noEmptyQueue.wait_for(locker,
+                            std::chrono::milliseconds(m_recycleInterval));
+    if (m_idProgressQueue.empty() || m_isClose) return false;
+  }
   auto it = m_idProgressQueue.find(id);
   if (it == m_idProgressQueue.end()) {
     --it;

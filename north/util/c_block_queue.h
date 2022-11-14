@@ -6,7 +6,7 @@
 template <typename T>
 class CBlockQueue {
  public:
-  CBlockQueue(int64_t delay = 5000);
+  CBlockQueue(int64_t delay = 10000);
   ~CBlockQueue();
 
   bool Empty();
@@ -76,10 +76,11 @@ void CBlockQueue<T>::Push(const T &item) {
 //尝试pop并给一个队头元素,等待
 template <typename T>
 bool CBlockQueue<T>::Pop(T &item) {
-  std::lock_guard<std::mutex> locker(m_mutex);
-  m_noEmptyVar.wait_for(locker, std::chrono::milliseconds(delay),
-                        !m_queue.empty());
-  if (m_isClose) return false;
+  std::unique_lock<std::mutex> locker(m_mutex);
+  if (m_queue.empty()) {
+    m_noEmptyVar.wait_for(locker, std::chrono::milliseconds(delay));
+  }
+  if (m_queue.empty() || m_isClose) return false;
   item = m_queue.front();
   m_queue.pop();
   return true;
