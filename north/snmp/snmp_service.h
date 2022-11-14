@@ -39,11 +39,16 @@ class SnmpService {
  private:
   SnmpService();
   void BuildResponse(Snmp_pp::Pdu& pdu, unsigned short _mode);
+
   ControlCallFunc controlFunc;
+
   std::thread m_pollThread;  // socket轮询线程
   // std::unique_ptr<ThreadPool> m_processThreadPool;  //处理线程池
+
   SnmpOptionV12 m_option;  //配置
+
   // std::unique_ptr<ISnmpOption> m_option;  //配置
+
   bool m_bRunFlag;
   int m_fdUdpSocket;    // socket文件描述符
   int restartInterval;  //遇到致命错误时的重启间隔,毫秒

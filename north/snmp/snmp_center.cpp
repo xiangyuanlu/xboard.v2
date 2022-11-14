@@ -90,10 +90,14 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
 
 int SnmpCenter::StopOption(const XnorthOption& option) {
   //先停止服务，防止资源已经释放了服务还在请求
-  bool stoped = SnmpService::GetInstance().Stop();
-  if (!stoped) return UNKNOW_ERROR;  //一般不会发生
+  bool stopped = SnmpService::GetInstance().Stop();
+  if (!stopped) {
+    Error("snmp stop socket server error");
+    return UNKNOW_ERROR;  //一般不会发生
+  }
   StopValueThread();
   MibManager::GetInstance()->FreeResource();
+  Info("snmp stop server success");
   return SUCCESS_X;
 }
 
@@ -107,10 +111,15 @@ int SnmpCenter::GetOptionStatus(const XnorthOption& option,
 int SnmpCenter::DeleteOption(const XnorthOption& option) { return SUCCESS_X; }
 
 int SnmpCenter::FreeNorth() {
-  bool stoped = SnmpService::GetInstance().Stop();
-  if (!stoped) return UNKNOW_ERROR;  //一般不会发生
+  //先停止服务，防止资源已经释放了服务还在请求
+  bool stopped = SnmpService::GetInstance().Stop();
+  if (!stopped) {
+    Error("snmp stop socket server error");
+    return UNKNOW_ERROR;  //一般不会发生
+  }
   StopValueThread();
   MibManager::GetInstance()->FreeResource();
+  Info("free snmp north success");
   return SUCCESS_X;
 }
 

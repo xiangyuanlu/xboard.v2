@@ -45,7 +45,6 @@ bool SnmpService::Start() {
     m_bRunFlag = false;
     return false;
   }
-  // oid_manager::GetInstance();
   std::thread tm(&SnmpService::CheckAndProcess, this);
   m_pollThread.swap(tm);
   return true;
@@ -78,38 +77,41 @@ bool SnmpService::StartServer() {
           m_option.port);
     return false;
   }
-  Info("snmp server fd {} listening at port: {}", m_fdUdpSocket, m_option.port);
+  OpDebug("snmp server fd {} listening at port: {}", m_fdUdpSocket,
+          m_option.port);
   return true;
 }
 
 void SnmpService::StopServer() {
   if (m_fdUdpSocket != -1) {
-    close(m_fdUdpSocket);
+    shutdown(m_fdUdpSocket, SHUT_RDWR);
     m_fdUdpSocket = -1;
   }
 }
 
 void SnmpService::CheckAndProcess() {
+  pthread_setname_np(pthread_self(), "snmp_socket");
   fd_set rfds, wfds;
-  // fd_set rfds;
-  // struct timeval tv_sleep;
-  // tv_sleep.tv_sec = 3;
-  // tv_sleep.tv_usec = 0;
   while (m_bRunFlag) {
     FD_ZERO(&rfds);
     FD_ZERO(&wfds);
     FD_SET(m_fdUdpSocket, &rfds);
-    // tv_sleep.tv_sec = m_argSnmp.Timeout;
     if (select(m_fdUdpSocket + 1, &rfds, &wfds, nullptr, nullptr) == -1) {
       if (!m_bRunFlag) {
+        Info("snmp stop server, close udp socket");
         break;
       }
-      Error("snmp udp socket error");
+      Error("snmp udp socket close unexpectedly!");
       exit(2);
+    }
+    if (!m_bRunFlag) {
+      //手动关闭socket
+      Info("snmp stop server, close udp socket");
+      break;
     }
     if (MibManager::GetInstance()->Empty()) {
       //无法处理任何请求
-      Error("mib resource empty! add some device and request latter");
+      Info("mib resource empty! add some device and request latter");
       std::this_thread::sleep_for(std::chrono::milliseconds(restartInterval));
       continue;
     }
@@ -132,7 +134,7 @@ void SnmpService::HandleReq() {
                 (struct sockaddr *)&client_addr, &socklen);
   if (rv < 1) {
     //收包错误
-    Error("receive data error!");
+    Error("snmp receive data error!");
     return;
   }
   //解析收包
@@ -140,7 +142,7 @@ void SnmpService::HandleReq() {
   int ret = snmpReqMsg.load(recv_buf.data(), rv);
   if (ret != SNMP_CLASS_SUCCESS) {
     //加载数据包错误
-    Error("parse data error! err_code: {}", ret);
+    Info("snmp parse data error! err_code: {}", ret);
     return;
   }
   Pdu pdu;
@@ -149,39 +151,45 @@ void SnmpService::HandleReq() {
   ret = snmpReqMsg.unload(pdu, community, version);
   if (ret != SNMP_CLASS_SUCCESS) {
     //解包错误和版本错误
-    Error("load data error! err_code: {}", ret);
+    Info("snmp load data error! err_code: {}", ret);
     return;
   }
   if (version != m_option.version) {
-    Error("different version: we use: {}, but yours:{}", m_option.version,
-          version);
+    OpDebug("snmp get different version: we use: {}, but yours:{}",
+            m_option.version, version);
     return;
   }
   auto pduType = pdu.get_type();
-  // 校验团体字
+  //校验团体名
   if (sNMP_PDU_SET == pduType) {
     if (community != m_option.writeCommunityKey) {
-      Error("write community error! we use:{}, but yours:{}",
-            m_option.writeCommunityKey.data(), community.data());
+      OpDebug("snmp write community error! we use:{}, but yours:{}",
+              m_option.writeCommunityKey.data(), community.data());
       return;
     }
   } else {
     if (community != m_option.readCommunityKey) {
-      Error("read community error! we use:{}, but yours:{}",
-            m_option.readCommunityKey.data(), community.data());
+      OpDebug("snmp read community error! we use:{}, but yours:{}",
+              m_option.readCommunityKey.data(), community.data());
       return;
     }
   }
-  if (pdu.get_vb_count() > 0) {
-    BuildResponse(pdu, pduType);
-  }
-  SnmpMessage snmpRspMsg;
-  if (snmpRspMsg.load(pdu, community, version) != SNMP_CLASS_SUCCESS) {
-    Error("build response data error!");
+  if (pdu.get_vb_count() <= 0) {
+    OpDebug("snmp get empty pdu!");
     return;
   }
-  sendto(m_fdUdpSocket, snmpRspMsg.data(), snmpRspMsg.len(), MSG_DONTWAIT,
-         (struct sockaddr *)&client_addr, socklen);
+  BuildResponse(pdu, pduType);
+  SnmpMessage snmpRspMsg;
+  // 组包返回
+  ret = snmpRspMsg.load(pdu, community, version);
+  if (ret != SNMP_CLASS_SUCCESS) {
+    Error("snmp build response data error! err_code: {}", ret);
+    return;
+  }
+  if (sendto(m_fdUdpSocket, snmpRspMsg.data(), snmpRspMsg.len(), MSG_DONTWAIT,
+             (struct sockaddr *)&client_addr, socklen) == -1) {
+    Error("snmp sendto socket fd: {} error!", m_fdUdpSocket);
+  }
 }
 
 void SnmpService::BuildResponse(Pdu &pdu, unsigned short _mode) {
