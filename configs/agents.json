@@ -104,30 +104,6 @@
 			"builtin": 1
 		},
 		{
-			"name": "TestAgent",
-			"desc": "测试采集代理组件",
-			"plugin": "libtest_driver.so",
-			"version": "@TESTVER@",
-			"updated_at": @TIMESTAMP@,
-			"protocols": [
-				"test"
-			],
-			"path": "local",
-			"builtin": 1
-		},
-		{
-			"name": "IEC61850Agent",
-			"desc": "iec61850协议采集代理组件",
-			"plugin": "libiec61850_driver.so",
-			"version": "@TESTVER@",
-			"updated_at": @TIMESTAMP@,
-			"protocols": [
-				"iec61850"
-			],
-			"path": "local",
-			"builtin": 1
-		},
-		{
 			"name": "HttpAgent",
 			"desc": "http协议采集代理组件",
 			"plugin": "libhttp_driver.so",

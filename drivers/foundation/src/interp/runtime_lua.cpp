@@ -13,7 +13,7 @@ int RuntimeLua::LoadFile(std::string file) {
   lua.set_function("Xread", [&]() -> std::tuple<int, std::string> { return this->Read(); });
   lua.set_function("Xwrite", [&](std::string buffer) -> int { return this->Write(buffer); });
   lua.set_function("Xcheck", [&](std::string name, std::string buffer, int start, int end) -> std::string { return this->Check(name, buffer, start, end); });
-  lua.set_function("Xlog", [&](std::string buffer) -> void { Debug("lua debug log:{}", buffer); });
+  lua.set_function("Xlog", [&](std::string buffer) -> void { OpDebug("lua debug log:{}", buffer); });
 
   auto resl = lua.script_file(file);
   if (!resl.valid()) {

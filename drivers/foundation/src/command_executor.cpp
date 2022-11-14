@@ -198,7 +198,6 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
   int cmdSts = Do(cmd, transfer);
   if (command.retryNum_ >= Board::MaxTryNum && ((cmdSts & 0xf0) == 0x10)) {
-    Error("command.retryNum_ :{}", command.retryNum_);
     cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
   }
 
