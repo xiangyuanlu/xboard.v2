@@ -1,24 +1,20 @@
 #pragma once
 #include "snmp_pp/snmp_pp.h"
-struct ISnmpOption {
-  int port;                       //监听端口号
-  Snmp_pp::snmp_version version;  // snmp版本
-};
 
-struct SnmpOptionV12 : public ISnmpOption {
-  SnmpOptionV12() {
+struct SnmpOption {
+  SnmpOption() {
     port = 161;
     version = Snmp_pp::version2c;
     readCommunityKey = "public";
     writeCommunityKey = "public";
   }
-  SnmpOptionV12(int p, Snmp_pp::snmp_version _version, const char* r,
-                const char* w)
+  SnmpOption(int p, Snmp_pp::snmp_version _version, const char* r,
+             const char* w)
       : readCommunityKey(r), writeCommunityKey(w) {
     port = p;
     version = _version;
   }
-  SnmpOptionV12(int p, char _version, const char* r, const char* w)
+  SnmpOption(int p, char _version, const char* r, const char* w)
       : readCommunityKey(r), writeCommunityKey(w) {
     port = p;
     switch (_version) {
@@ -33,6 +29,8 @@ struct SnmpOptionV12 : public ISnmpOption {
         break;
     }
   }
+  int port;                       //监听端口号
+  Snmp_pp::snmp_version version;  // snmp版本
   Snmp_pp::OctetStr readCommunityKey;
   Snmp_pp::OctetStr writeCommunityKey;
 };

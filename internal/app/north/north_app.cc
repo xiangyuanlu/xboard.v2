@@ -623,30 +623,50 @@ int NorthApp::PostXnorthStatus(const PostXnorthStatusReq* request,
   }
 
   std::shared_ptr<Northor> northor = findNorthByName(conf->name);
-  if (northor) {
-    if (request->enable()) {
-      //启用北向连接
-      ret = northor->StartOption(request->payload());
-      if (ret != SUCCESS_X) {
-        Error("start north option id:{} of northor:{} failed:{}",
-              request->payload().id(), conf->name, getErrMsg(ret));
-        return ret;
-      }
-      Info("start north option id:{} of northor:{} success",
-           request->payload().id(), conf->name);
-    } else {
-      //暂停北向连接
-      ret = northor->StopOption(request->payload());
-      if (ret != SUCCESS_X) {
-        Error("stop north option id:{} of northor:{} failed:{}",
-              request->payload().id(), conf->name, getErrMsg(ret));
-        return ret;
-      }
-      Info("stop north option id:{} of northor:{} success",
-           request->payload().id(), conf->name);
-    }
+  // payload中可能没有完整信息
+  const auto& itOption = idToNorthOption_.find(request->payload().id());
+  if (!northor || itOption == idToNorthOption_.end()) {
+    Error("PostXnorthStatus can not found north option with id:{} !",
+          request->payload().id());
+    return PARAMS_ERROR;
   }
 
+  auto& _northOption = itOption->second;
+  if (request->enable()) {
+    //启用北向连接
+    ret = northor->StartOption(_northOption);
+    if (ret != SUCCESS_X) {
+      Error("start north option id:{} of northor:{} failed:{}",
+            request->payload().id(), conf->name, getErrMsg(ret));
+      return ret;
+    }
+    Info("start north option id:{} of northor:{} success",
+         request->payload().id(), conf->name);
+  } else {
+    //暂停北向连接
+    ret = northor->StopOption(_northOption);
+    if (ret != SUCCESS_X) {
+      Error("stop north option id:{} of northor:{} failed:{}",
+            request->payload().id(), conf->name, getErrMsg(ret));
+      return ret;
+    }
+    Info("stop north option id:{} of northor:{} success",
+         request->payload().id(), conf->name);
+  }
+  _northOption.set_enable(request->enable());
+  //客户端类型的北向，如mqtt，原本配置中没有enable选项，理论上不影响22-11-15
+  //成功后，存储北向状态
+  ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(
+      request->payload().id(), _northOption);
+  {
+    std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
+    idToNorthOption_[request->payload().id()] = _northOption;
+  }
+  if (ret != SUCCESS_X) {
+    Error("update north option id:{} to optionDB failed:{}",
+          request->payload().id(), getErrMsg(ret));
+    return ret;
+  }
   return SUCCESS_X;
 }
 
@@ -682,6 +702,7 @@ int NorthApp::GetXnorthInfo(const XnorthConfig* request,
 
 int NorthApp::GetXnorthStatus(const XnorthConfig* request,
                               XnorthStatus* response) {
+  //对服务端类型的也可以直接使用XnorthOption中的enable字段，保持与其他北向的一致性，暂时不使用
   XnorthOption xnorthOption;
   //返回结果
   bool isFind = false;

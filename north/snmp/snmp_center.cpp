@@ -48,11 +48,6 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
 
 //只会将状态改为启动
 int SnmpCenter::StartOption(const XnorthOption& option) {
-  int ret = StartValueThread();
-  if (SUCCESS_X != ret) {
-    Error("snmp start start value thread error");
-    return ret;
-  }
   if (!MibManager::GetInstance()->Update()) {
     Error("snmp update resource error");
     return NORTH_REFRESH_ERROR;
@@ -61,30 +56,43 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
     Error("snmp start server error");
     return NORTH_REFRESH_ERROR;
   }
+  int ret = StartValueThread();
+  if (SUCCESS_X != ret) Error("snmp start start value thread error");
   return ret;
 }
 
 int SnmpCenter::UpdateOption(const XnorthOption& option) {
   Info("snmp update option:{}", option.DebugString());
+  // m_runFlag = option.enable();
+  bool startFlag = option.enable();
   rapidjson::Document optionJson;
   try {
     optionJson.Parse(option.option().c_str());
     bool defaultOID = optionJson["oidRule"].GetInt() == 1;
+    bool needUpdate = MibManager::GetInstance()->NeedUpdate(defaultOID);
     if (!MibManager::GetInstance()->UpdateOption(defaultOID, option.name()))
-      return NOT_EXIST_ERROR;
-
+      return NOT_SUPPORT_ERROR;
+    //只有当开启、需要更新时才全量更新
+    if (startFlag && needUpdate && !MibManager::GetInstance()->Update()) {
+      Error("snmp update resource error! please restart snmp north");
+      return NORTH_REFRESH_ERROR;
+    }
     int port = optionJson["port"].GetInt();
     //例如snmpV1，最后一位标志了版本
     auto version = option.protocol().back();
     if (version != '1' && version != '2') return PARAMS_ERROR;
-    SnmpOptionV12 opt12(port, version,
-                        optionJson["readCommunityKey"].GetString(),
-                        optionJson["writeCommunityKey"].GetString());
-    SnmpService::GetInstance().Load(opt12);
+    SnmpOption opt12(port, version, optionJson["readCommunityKey"].GetString(),
+                     optionJson["writeCommunityKey"].GetString());
+    SnmpService::GetInstance().UpdateOption(opt12);
+    if (startFlag && !SnmpService::GetInstance().Start()) {
+      Error("snmp create server error!");
+      return NORTH_CREATE_ERROR;
+    }
   } catch (const std::exception& e) {
     Error("parse snmp option error:{}", e.what());
     return PARAMS_ERROR;
   };
+  m_runFlag = startFlag;
   return SUCCESS_X;
 }
 

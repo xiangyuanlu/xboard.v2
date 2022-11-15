@@ -23,17 +23,15 @@ bool SnmpService::Init(ControlCallFunc callfunc, int _restartInterval,
                        int processThreadNum) {
   controlFunc = callfunc;
   restartInterval = _restartInterval;
-  //采集器不支持多线程并发
-  // m_processThreadPool = std::make_unique<ThreadPool>(processThreadNum);
   return true;
 }
 
-bool SnmpService::Load(const SnmpOptionV12 &option) {
+bool SnmpService::UpdateOption(const SnmpOption &option) {
   std::lock_guard<std::mutex> lock(m_mutex);
   //暂不支持v3版本
   if (option.version == Snmp_pp::version3) return false;
   m_option = option;
-  return Start();
+  return true;
 }
 
 bool SnmpService::Start() {
@@ -98,6 +96,7 @@ void SnmpService::CheckAndProcess() {
     FD_ZERO(&rfds);
     FD_ZERO(&wfds);
     FD_SET(m_fdUdpSocket, &rfds);
+    //阻塞型
     if (select(m_fdUdpSocket + 1, &rfds, &wfds, nullptr, nullptr) == -1) {
       if (!m_bRunFlag) {
         Info("snmp stop server, close udp socket");

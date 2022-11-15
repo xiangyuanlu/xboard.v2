@@ -26,15 +26,22 @@ bool MibManager::Init(SnmpTableConf paths, ArgumentsConf arguments,
   return true;
 }
 
+bool MibManager::NeedUpdate(bool defaultRule) {
+  //初次调用或切换oid规则时才更新资源
+  return systemResource.second.empty() || defaultOID != defaultRule;
+}
+
 //初始化和更新时均会调用
 bool MibManager::UpdateOption(bool defaultRule, std::string systemName) {
   //尚未上传自定义点表，不允许更新
-  if (!defaultRule && !MibFile::Exist(tablePaths.diyTablePath)) return false;
-  bool updateFlag = systemResource.second.empty() || defaultOID != defaultRule;
+  if (!defaultRule && !MibFile::Exist(tablePaths.diyTablePath)) {
+    Error("snmp try to switch to diy oid rule,but table: {} not found!",
+          tablePaths.diyTablePath);
+    return false;
+  }
   defaultOID = defaultRule;
   systemResource.second = systemName;
-  //初次调用或切换oid规则时才更新资源
-  return updateFlag ? Update() : true;
+  return true;
 }
 
 bool MibManager::Update(std::string flag) {

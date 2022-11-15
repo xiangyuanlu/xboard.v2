@@ -30,8 +30,10 @@ class MibManager : public IResourceObserver {
   //初始化，观察资源
   bool Init(SnmpTableConf paths, ArgumentsConf arguments,
             std::string systemOID);
+  //是否需要全量更新
+  bool NeedUpdate(bool defaultRule);
   bool UpdateOption(bool defaultRule, std::string systemName);
-  //主动更新资源
+  //主动更新资源，不等待返回
   bool Update(std::string flag = "snmp_north");
   //释放R-O-V
   void FreeResource();
