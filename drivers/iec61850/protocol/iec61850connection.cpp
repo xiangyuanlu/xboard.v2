@@ -181,7 +181,7 @@ void IEC61850connection::ConnectionListen() {
       for (auto& par : this->model_.lock().get()->businessPool) {
         if (!par.second->restart()) businessStatus = false;
       }
-      std::this_thread::sleep_for(std::chrono::milliseconds(500));
+      std::this_thread::sleep_for(std::chrono::milliseconds(3000));
     }
 
     // 3.换网完成，通知变量(重连和换网都会触发)

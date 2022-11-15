@@ -36,7 +36,7 @@ typedef void (*ClientReportControlBlock_send)(IedConnection, IedClientError*,
 class ReportController {
  public:
   sClientReportControlBlock* rcb;
-  MmsValue* entryID = nullptr;
+  MmsValue* entryID;
   std::string ref;
   std::string refwithoutinstance;
   IEC61850model* model;  // 向上指的裸指针

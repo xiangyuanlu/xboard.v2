@@ -98,8 +98,19 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
 
   MmsValue* dataSetValues = ClientReport_getDataSetValues(report);
   MmsValue* entryid = ClientReport_getEntryId(report);
-  if (entryid != NULL)
-    reportcontroller->entryID = ClientReport_getDataSetValues(report);
+  if (entryid != NULL) {
+    reportcontroller->entryID = entryid;
+  }
+  if (entryid != NULL) {
+    // std::cout << "entryID :  ";
+    for (int i = 0; i < 8; i++) {
+      reportcontroller->mms_entryid[i] =
+          MmsValue_getOctetStringOctet(entryid, i);
+      // std::cout << std::to_string(reportcontroller->mms_entryid[i]);
+    }
+    // std::cout << std::endl;
+  }
+
   int64_t unixTime;  // ms
   int64_t unixTime_report;
 
