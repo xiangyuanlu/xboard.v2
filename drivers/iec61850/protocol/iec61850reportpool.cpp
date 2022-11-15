@@ -19,13 +19,13 @@ IEC61850reportpool::IEC61850reportpool(IEC61850model* model) {
   this->model = model;
   this->instance = model->instance;
   this->timezone = model->timezone_;
-  run = true;
 }
 
 bool IEC61850reportpool::start() {
-  if (model->conn->available()) restart();
+  if (model->conn->available()) {
+  }
   Info("board {} reportpool start", model->board->board_info_->resource_id);
-  return true;
+  return restart();
 }
 
 bool IEC61850reportpool::exit() {
@@ -97,21 +97,9 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
       iec61850_board->reportMap.at(reportcontroller->refwithoutinstance);
 
   MmsValue* dataSetValues = ClientReport_getDataSetValues(report);
-
-  // MmsValue* entryId = ClientReport_getEntryId(report);
-  //  int Optfilds = ClientReportControlBlock_getOptFlds(reportcontroller->rcb);
-
-  //如果是缓存报告则拥有entryid，打印entryid
-  // if (entryId != NULL) {
-  //   std::cout << "entryID :  ";
-  //   for (int i = 0; i < 8; i++) {
-  //     reportcontroller->mms_entryid[i] =
-  //         MmsValue_getOctetStringOctet(entryId, i);
-  //     std::cout << std::to_string(reportcontroller->mms_entryid[i]);
-  //   }
-  //   std::cout << std::endl;
-  // }
-
+  MmsValue* entryid = ClientReport_getEntryId(report);
+  if (entryid != NULL)
+    reportcontroller->entryID = ClientReport_getDataSetValues(report);
   int64_t unixTime;  // ms
   int64_t unixTime_report;
 
@@ -269,20 +257,16 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
 }
 
 void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
-  std::cout << "error push" << std::endl;
   SpotValue brdVal;
   auto board = this->model->board;
   auto iec61850_board = static_cast<IEC61850Board*>(board);
-
-  time_t now = time(NULL);
-  tm* tm_t = localtime(&now);
 
   std::vector<SpotValue> val_vector;
   int i = 0;
   for (auto& par : iec61850_board->reportMap) {
     for (auto& spot : par.second) {
       val_vector.emplace_back(spot->id, spot->resource_id, "-", status,
-                              tm_t->tm_sec, 0, tm_t->tm_sec * 1000);
+                              lastTime / 1000, 0, lastTime);
       if (i != 0 && i % 100 == 0) {
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
       }
@@ -293,7 +277,7 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
   brdVal.resource_id = board->board_info_->resource_id;
   brdVal.status = status;
   brdVal.value = std::to_string((int)brdVal.status);
-  brdVal.timestamp = tm_t->tm_sec;
+  brdVal.timestamp = lastTime / 1000;
 
   SpotValueManager::Instance().AddValue(brdVal, val_vector);
 }
@@ -319,8 +303,11 @@ bool IEC61850reportpool::restart() {
       AddReportFromRef(reportref);
     }
   }
+  bool flag = true;
   for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
     auto& report = iter->second;
+    //已被使能的则跳过
+    if (report->enableStatus) continue;
     IedClientError error;
 
     std::cout << "usable = "
@@ -328,42 +315,41 @@ bool IEC61850reportpool::restart() {
                   IED_STATE_CONNECTED)
               << std::endl;
     std::cout << this->model->conn->GetRunningIP() << std::endl;
-    error = report->connect();
-    if (error != IED_ERROR_OK) {
-      Error("report connect error: {}", error);
-      return false;
-    }
 
-    report->Enable();
-    report->SetTrgOps(TRG_OPT_ALL);
-    report->SetOptFlds(2047);
-    if (report->mms_entryid == nullptr) {
-      report->SetEntryId("00000001");
-    } else {
-      report->SetCurrentEntryId(report->mms_entryid);
-    }
+    // if (error != IED_ERROR_OK) {
+    //   Error("report connect error: {}", error);
+    //   return false;
+    // }
+
+    error = report->StartRCB();
+    if (error != IED_ERROR_OK) flag = false;
     report->Install(reportCallbackFunction, report.get());
-    report->Send(RCB_ELEMENT_RPT_ENA);
   }
-  run = true;
-  return true;
+  run = flag;
+  return flag;
 }
 
 bool IEC61850reportpool::collect() {
   if (!run) return false;
 
-  int64_t timeNow = getMillisecondTimeNow();
-  if (timeNow - lastTime < interval_ms) return false;
-  lastTime = timeNow;
-
   if (this->getBoardStatus() == XbrotherStatus::StopCollect) {
     PushCommunicationError(XbrotherStatus::StopCollect);
+    for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
+      iter->second->enableStatus = false;
+    }
     return false;
   }
   if (this->getBoardStatus() == XbrotherStatus::CommunicationError) {
     PushCommunicationError(XbrotherStatus::CommunicationError);
+    for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
+      iter->second->enableStatus = false;
+    }
     return false;
   }
+
+  int64_t timeNow = getMillisecondTimeNow();
+  if (timeNow - lastTime < interval_ms) return false;
+  lastTime = timeNow;
 
   std::unique_lock<std::mutex> lock(this->model->conn->mu_cv);
   if (this->model->conn == nullptr ||
@@ -399,15 +385,15 @@ std::pair<std::string, iec61850::IBusiness*> IEC61850reportpool::build(
     auto reportref = reportItem.first;
     // std::cout << reportref << std::endl;
     reportpool->AddReportFromRef(reportref);
-    auto& report = reportpool->Pool[reportref];
-    report->SetTrgOps(TRG_OPT_ALL);
-    report->SetOptFlds(2047);
-    report->SetEntryId("00000001");
+    // auto& report = reportpool->Pool[reportref];
+    // report->SetTrgOps(TRG_OPT_ALL);
+    // report->SetOptFlds(2047);
+    // report->SetEntryId("00000001");
   }
 
-  for (auto& report : reportpool->Pool) {
-    report.second->Install(reportCallbackFunction, report.second.get());
-  }
+  // for (auto& report : reportpool->Pool) {
+  //   report.second->Install(reportCallbackFunction, report.second.get());
+  // }
 
   reportpool->interval_ms = board->board_info_->limit_interval;
   return std::pair<std::string, iec61850::IBusiness*>("reportPool", reportpool);

@@ -20,10 +20,8 @@ class IEC61850Board;
 class IEC61850model;
 
 class IEC61850reportpool : public IEC61850baseBusiness {
- private:
-  bool run;
-
  public:
+  bool run = false;
   uint32_t interval_ms = 1000;
   std::unordered_map<std::string, std::shared_ptr<ReportController>> Pool;
   int64_t lastTime = 0;  //上一次执行总召的时间；

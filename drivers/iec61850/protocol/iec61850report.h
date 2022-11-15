@@ -23,9 +23,9 @@ typedef void (*ClientReportControlBlock_send)(IedConnection, IedClientError*,
 #define RCB_MASK_ALL                                               \
   RCB_ELEMENT_DATSET | RCB_ELEMENT_TRG_OPS | RCB_ELEMENT_RPT_ENA | \
       RCB_ELEMENT_GI  //对每个都不mask
-#define TRG_OPT_ALL                                \
-  TRG_OPT_DATA_CHANGED | TRG_OPT_QUALITY_CHANGED | \
-      TRG_OPT_GI  //全部变化都拉上来
+#define TRG_OPT_ALL                                       \
+  TRG_OPT_DATA_CHANGED | TRG_OPT_GI | TRG_OPT_INTEGRITY | \
+      TRG_OPT_DATA_UPDATE  //全部变化都拉上来
 
 // TODO: 提供功能
 //  1.从 ref 生成 rcb
@@ -36,12 +36,15 @@ typedef void (*ClientReportControlBlock_send)(IedConnection, IedClientError*,
 class ReportController {
  public:
   sClientReportControlBlock* rcb;
+  MmsValue* entryID = nullptr;
   std::string ref;
   std::string refwithoutinstance;
   IEC61850model* model;  // 向上指的裸指针
   std::string datasetRef;
   LinkedList datasetDirectory;
   uint8_t mms_entryid[8];  //条目标识符，断开连接后换网使用最后接收的entryID
+  bool bufferd = false;       //是否缓存报告
+  bool enableStatus = false;  //使能状态
 
   void InheritHandlers();
   ReportController() {}
@@ -55,10 +58,13 @@ class ReportController {
   IedClientError Disable();
   IedClientError GI();
   IedClientError Install(ReportCallbackFunction Func, void* parameter);
-  IedClientError SetEntryId(const char* id);
-  void SetCurrentEntryId(uint8_t id[8]);
-  void SetTrgOps(uint32_t ops);
-  void SetOptFlds(int optflds);
+  IedClientError SetEntryId();
+  IedClientError SetCurrentEntryId();
+  IedClientError SetTrgOps();
+  IedClientError SetOptFlds();
+  IedClientError StartRCB();
+
+  bool IsBufferd();
 
   IedClientError Send(uint32_t mask);
 };

@@ -12,6 +12,10 @@ ReportController::ReportController(std::string& inref, IEC61850model* model) {
   this->refwithoutinstance = inref;
   this->rcb = NULL;
   this->connect();
+  this->entryID = ClientReportControlBlock_getEntryId(rcb);
+  if (refwithoutinstance.find(".BR.") != std::string::npos) {
+    this->bufferd = true;
+  }
   //   this->SetDataset();
 }
 
@@ -28,16 +32,20 @@ IedClientError ReportController::connect() {
 }
 
 ReportController::~ReportController() {
-  // ClientReportControlBlock_destroy(this->rcb);
+  Disable();
+  ClientReportControlBlock_destroy(this->rcb);
 }
 
 IedClientError ReportController::Enable() {
+  enableStatus = true;
   if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
+  // Disable();
   ClientReportControlBlock_setRptEna(rcb, true);
-  return Send(RCB_ELEMENT_RPT_ENA | RCB_ELEMENT_TRG_OPS);
+  return Send(RCB_ELEMENT_RPT_ENA);
 }
 
 IedClientError ReportController::Disable() {
+  enableStatus = false;
   if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
   ClientReportControlBlock_setRptEna(rcb, false);
   return Send(RCB_ELEMENT_RPT_ENA);
@@ -69,25 +77,29 @@ IedClientError ReportController::Send(uint32_t mask) {
   return err;
 }
 
-void ReportController::SetTrgOps(uint32_t ops) {
-  if (rcb == nullptr) return;
-  ClientReportControlBlock_setTrgOps(rcb, ops);
-  Send(RCB_ELEMENT_TRG_OPS);
-}
-
-void ReportController::SetOptFlds(int optflds) {
-  if (rcb == nullptr) return;
-  ClientReportControlBlock_setOptFlds(rcb, optflds);
-  Send(RCB_ELEMENT_OPT_FLDS);
-}
-
-IedClientError ReportController::SetEntryId(const char* id) {
+IedClientError ReportController::SetTrgOps() {
   if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
-  MmsValue* entryid = MmsValue_newOctetString(8, 8);
-  MmsValue_setOctetString(entryid, (uint8_t*)id, 8);
-  ClientReportControlBlock_setEntryId(rcb, entryid);
-  MmsValue_delete(entryid);
-  return Send(RCB_MASK_ALL);
+  int trg = ClientReportControlBlock_getTrgOps(rcb);
+  ClientReportControlBlock_setTrgOps(rcb, trg);
+  return Send(RCB_ELEMENT_TRG_OPS);
+}
+
+IedClientError ReportController::SetOptFlds() {
+  if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
+  int flds = ClientReportControlBlock_getOptFlds(rcb);
+  ClientReportControlBlock_setOptFlds(rcb, flds);
+  return Send(RCB_ELEMENT_OPT_FLDS);
+}
+
+IedClientError ReportController::SetEntryId() {
+  if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
+  // MmsValue* entryid = MmsValue_newOctetString(8, 8);
+  // MmsValue_setOctetString(entryid, (uint8_t*)id, 8);
+  ClientReportControlBlock_setEntryId(rcb, entryID);
+  // entryID = entryid;
+  Info("rcb  reset:  {}  entryID:  {}", ref,
+       MmsValue_getOctetStringOctet(entryID, 0));
+  return Send(RCB_ELEMENT_ENTRY_ID);
 }
 
 IedClientError ReportController::SetDataset() {
@@ -101,11 +113,38 @@ IedClientError ReportController::SetDataset() {
   return error;
 }
 
-void ReportController::SetCurrentEntryId(uint8_t id[8]) {
-  if (rcb == nullptr) return;
-  MmsValue* entryid = MmsValue_newOctetString(8, 8);
-  MmsValue_setOctetString(entryid, id, 8);
-  ClientReportControlBlock_setEntryId(rcb, entryid);
-  MmsValue_delete(entryid);
-  Send(RCB_MASK_ALL);
+IedClientError ReportController::SetCurrentEntryId() {
+  if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
+  ClientReportControlBlock_setEntryId(rcb, entryID);
+  Info("rcb:  {}  entryID:  {}", ref, MmsValue_getOctetStringOctet(entryID, 0));
+  return Send(RCB_ELEMENT_ENTRY_ID);
 }
+
+IedClientError ReportController::StartRCB() {
+  connect();
+  IedClientError error;
+  error = Disable();
+  if (error != IED_ERROR_OK) return error;
+  error = SetTrgOps();
+  if (error != IED_ERROR_OK) return error;
+  error = SetOptFlds();
+  if (error != IED_ERROR_OK) return error;
+  if (bufferd) {
+    if (entryID == NULL) {
+      error = SetEntryId();
+      Info("rcb  reset:  {}  entryID:  {}", ref,
+           MmsValue_getOctetStringOctet(entryID, 0));
+    } else {
+      error = SetCurrentEntryId();
+      Info("rcb:  {}  entryID:  {}", ref,
+           MmsValue_getOctetStringOctet(entryID, 0));
+    }
+    Info("rcb:  {}  entryID:  {}", ref,
+         MmsValue_getOctetStringOctet(entryID, 0));
+  }
+  error = Enable();
+  if (error == IED_ERROR_OK) enableStatus = true;
+  return error;
+}
+
+bool ReportController::IsBufferd() { return bufferd; }

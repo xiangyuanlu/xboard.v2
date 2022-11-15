@@ -171,7 +171,7 @@ bool IEC61850filecontrollor::collect() {
         info.Key = key;
         info.Mime = "application/x-tar";
         info.prvParam = "/buckets/comtrade/objects/";
-
+        int ret = -1;
         {
           std::lock_guard<std::mutex> mu(iec61850_agent->mu_blobpusher);
           iec61850_agent->iblobpusher->Open(info);
@@ -197,8 +197,8 @@ bool IEC61850filecontrollor::collect() {
                model->board->board_info_->resource_id);
 
           iec61850_agent->iblobpusher->Write(&header, sizeof(PosixTarHeader));
-          int ret = iec61850_agent->iblobpusher->Write(&header,
-                                                       sizeof(PosixTarHeader));
+          ret = iec61850_agent->iblobpusher->Write(&header,
+                                                   sizeof(PosixTarHeader));
           iec61850_agent->iblobpusher->Close();
 
           Info(
@@ -207,10 +207,13 @@ bool IEC61850filecontrollor::collect() {
               this->model->board->board_info_->resource_id, filename,
               rallfilename, ret);
         }
-        if (roundMaxtimestamp > this->maxTimestamp) {
-          this->maxTimestamp = roundMaxtimestamp;
-          SetLastBlobTime(this->model->board->board_info_->resource_id,
-                          roundMaxtimestamp);
+        //录波推送失败上次录波时间还不能刷新
+        if (ret == 0) {
+          if (roundMaxtimestamp > this->maxTimestamp) {
+            this->maxTimestamp = roundMaxtimestamp;
+            SetLastBlobTime(this->model->board->board_info_->resource_id,
+                            roundMaxtimestamp);
+          }
         }
         comtradePool.erase(key);
       }
