@@ -27,6 +27,20 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
   IedClientError err;
   bool reconnected;
   while (1) {
+    for (uint i = 0; i < 1; i++) {
+      auto iter = this->model_.lock().get()->businessPool.find("reportPool");
+      if (iter != this->model_.lock().get()->businessPool.end()) {
+        auto reportpool =
+            std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
+        if (reportpool->run)
+          break;
+        else {
+          reportpool->restart();
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(2000));
+      }
+    }
+
     reconnected = false;
     {
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
@@ -50,30 +64,8 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
     }
 
     // 尝试重联
-    if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
-      while (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(300));
-        std::cout << "single connection  status:"
-                  << IedConnection_getState(this->ConnA) << std::endl;
-        //处于恢复过程也要判断是否被主动关闭
-        if (this->is_close == 1) return;
-        if (this->getTerminalFlag() == false) {
-          std::cout << "ConnectionRecoverer exit" << std::endl;
-          return;
-        }
-        IedConnection_connect(this->ConnA, &err, IPA.c_str(), port);
-      }
-      reconnected = true;
-
-      //通信状态切为正常
-      iec61850_board->iec61850status_ = XbrotherStatus::Normal;
-
-      //重启业务
-      for (auto& par : this->model_.lock().get()->businessPool) {
-        par.second->restart();
-      }
-    }
     while (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(300));
       std::cout << "single connection  status:"
                 << IedConnection_getState(this->ConnA) << std::endl;
       //处于恢复过程也要判断是否被主动关闭
@@ -91,9 +83,12 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
       //通信状态切为正常
       iec61850_board->iec61850status_ = XbrotherStatus::Normal;
 
-      //重启业务
-      for (auto& par : this->model_.lock().get()->businessPool) {
-        par.second->restart();
+      bool businessStatus = false;
+      for (uint i = 0; i < 1; i++) {
+        for (auto& par : this->model_.lock().get()->businessPool) {
+          if (!par.second->restart()) businessStatus = false;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
       }
     }
   }

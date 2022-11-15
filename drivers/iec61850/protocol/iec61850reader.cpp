@@ -123,18 +123,16 @@ void IEC61850reader::PushCommunicationError(enum XbrotherStatus status) {
   auto board = this->model->board;
   auto iec61850_board = static_cast<IEC61850Board *>(board);
 
-  time_t now = time(NULL);
-  tm *tm_t = localtime(&now);
   std::vector<SpotValue> val_vector;
   for (auto &par : iec61850_board->resouceidSpotMap) {
     val_vector.emplace_back(par.second->id, par.second->resource_id, "-",
-                            status, tm_t->tm_sec, 0, tm_t->tm_sec * 1000);
+                            status, lastTime / 1000, 0, lastTime);
   }
 
   brdVal.resource_id = board->board_info_->resource_id;
   brdVal.status = status;
   brdVal.value = std::to_string((int)brdVal.status);
-  brdVal.timestamp = tm_t->tm_sec;
+  brdVal.timestamp = lastTime / 1000;
 
   SpotValueManager::Instance().AddValue(brdVal, val_vector);
 }
@@ -153,10 +151,6 @@ bool IEC61850reader::collect() {
 
   if (!run) return false;
 
-  int64_t timeNow = getMillisecondTimeNow();
-  if (timeNow - lastTime < interval_ms) return false;
-  lastTime = timeNow;
-
   if (this->getBoardStatus() == XbrotherStatus::StopCollect) {
     PushCommunicationError(XbrotherStatus::StopCollect);
     return false;
@@ -165,6 +159,9 @@ bool IEC61850reader::collect() {
     PushCommunicationError(XbrotherStatus::CommunicationError);
     return false;
   }
+  int64_t timeNow = getMillisecondTimeNow();
+  if (timeNow - lastTime < interval_ms) return false;
+  lastTime = timeNow;
 
   std::unique_lock<std::mutex> lock(this->model->conn->mu_cv);
   if (this->model->conn == nullptr ||
