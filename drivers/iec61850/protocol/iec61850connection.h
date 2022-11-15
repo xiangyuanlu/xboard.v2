@@ -23,6 +23,7 @@ class IEC61850connection : public iec61850::IConnection {
  public:
   std::mutex mu;                        //保护 running conn
   IedConnection RunningConn = nullptr;  // 这个其实是指针
+  int64_t lastTime = 0;                 //上一次执行读的时间；
 
   IedConnection ConnA;
   IedConnection ConnB;
@@ -39,6 +40,7 @@ class IEC61850connection : public iec61850::IConnection {
 
   IEC61850connection();
   ~IEC61850connection();
+  int64_t getMillisecondTimeNow();
 
   IedClientError Connect(const std::string& ip1, const std::string& ip2,
                          int port) override;

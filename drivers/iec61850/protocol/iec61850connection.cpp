@@ -46,10 +46,14 @@ void IEC61850connection::ConnectionRecoverer() {
     }
     if (this->is_close == 1) return;
     // IedConnection_close
-    if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
+    IedConnection_getFileDirectoryEx(ConnA, &err, NULL, NULL, NULL);
+    if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED ||
+        err != IED_ERROR_OK) {
       IedConnection_connect(this->ConnA, &err, IPA.c_str(), port);
     }
-    if (IedConnection_getState(this->ConnB) != IED_STATE_CONNECTED) {
+    IedConnection_getFileDirectoryEx(ConnB, &err, NULL, NULL, NULL);
+    if (IedConnection_getState(this->ConnB) != IED_STATE_CONNECTED ||
+        err != IED_ERROR_OK) {
       IedConnection_connect(this->ConnB, &err, IPB.c_str(), port);
     }
   }
@@ -57,14 +61,41 @@ void IEC61850connection::ConnectionRecoverer() {
 
 void IEC61850connection::ConnectionListen() {
   bool flag;
+  IedClientError err;
   while (1) {
     // 1. 隔1秒检查一次state
     while (available() == true &&
            IedConnection_getState(this->GetConnection()) ==
                IED_STATE_CONNECTED) {
+      auto iter = this->model_.lock().get()->businessPool.find("reportPool");
+      if (iter != this->model_.lock().get()->businessPool.end()) {
+        auto reportpool =
+            std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
+        if (!reportpool->run) reportpool->restart();
+        std::this_thread::sleep_for(std::chrono::milliseconds(2000));
+      }
+
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
       std::unique_lock<std::mutex> lock(this->mu_cv);
-      // this->cv.wait_for(lock, std::chrono::milliseconds(1000));  //
+      int64_t timeNow = getMillisecondTimeNow();
+
+      MmsError mmsError;
+      if (timeNow - lastTime > 50000) {
+        MmsConnection_getDomainNames(IedConnection_getMmsConnection(ConnA),
+                                     &mmsError);
+        if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED ||
+            mmsError != MMS_ERROR_NONE) {
+          IedConnection_connect(this->ConnA, &err, IPA.c_str(), port);
+        }
+        MmsConnection_getDomainNames(IedConnection_getMmsConnection(ConnB),
+                                     &mmsError);
+        if (IedConnection_getState(this->ConnB) != IED_STATE_CONNECTED ||
+            mmsError != MMS_ERROR_NONE) {
+          IedConnection_connect(this->ConnB, &err, IPB.c_str(), port);
+        }
+        lastTime = timeNow;
+      }
+
       // 这种做法是在退出时及时响应
       if (this->getTerminalFlag() == false) {
         std::cout << "connection exit" << std::endl;
@@ -109,7 +140,6 @@ void IEC61850connection::ConnectionListen() {
         //处于恢复过程也要判断是否被主动关闭
         if (this->is_close == 1) return;
 
-        IedClientError err;
         if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
           IedConnection_connect(this->ConnA, &err, IPA.c_str(), port);
         }
@@ -134,20 +164,24 @@ void IEC61850connection::ConnectionListen() {
         this->RunningIP = this->IPA;
         this->RunningNetwork = NetworkIndex::A;
         std::cout << "change to ethernet A" << std::endl;
+        Info("net change to ethernet A");
       } else {
         this->RunningConn = this->ConnB;
         this->RunningIP = this->IPB;
         this->RunningNetwork = NetworkIndex::B;
         std::cout << "change to ethernet B" << std::endl;
+        Info("net change to ethernet B ");
       }
     }
 
     //通信状态切为正常
     iec61850_board->iec61850status_ = XbrotherStatus::Normal;
-
-    //重启业务
-    for (auto& par : this->model_.lock().get()->businessPool) {
-      par.second->restart();
+    bool businessStatus = false;
+    for (uint i = 0; i < 1; i++) {
+      for (auto& par : this->model_.lock().get()->businessPool) {
+        if (!par.second->restart()) businessStatus = false;
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(500));
     }
 
     // 3.换网完成，通知变量(重连和换网都会触发)
@@ -168,7 +202,7 @@ IedClientError IEC61850connection::Connect(const std::string& ip1,
   IedConnection_connect(ConnA, &err1, IPA.c_str(), port);
 
   IPB = ip2;
-  std::cout << "ip2:" << IPA.c_str() << " " << port << std::endl;
+  std::cout << "ip2:" << IPB.c_str() << " " << port << std::endl;
   IedConnection_connect(ConnB, &err2, IPB.c_str(), port);
 
   RunningIP = ip1;
@@ -239,4 +273,13 @@ void IEC61850connection::setTerminalFlag(bool i) {
 bool IEC61850connection::getTerminalFlag() {
   std::lock_guard<std::mutex> guard(mu_terminalflag);
   return terminalflag;
+}
+
+int64_t IEC61850connection::getMillisecondTimeNow() {
+  std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds>
+      tp = std::chrono::time_point_cast<std::chrono::milliseconds>(
+          std::chrono::system_clock::now());
+  auto tmp = std::chrono::duration_cast<std::chrono::milliseconds>(
+      tp.time_since_epoch());
+  return tmp.count();
 }

@@ -41,10 +41,10 @@ int IEC61850Agent::DelBoard(std::string resource_id) {
   if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
     auto iec61850_board = std::static_pointer_cast<IEC61850Board>(brd->second);
     // iec61850_board->model->conn->Close();
-    iec61850_board->model->conn->exit();
     for (auto& bus : iec61850_board->model->businessPool) {
       bus.second->exit();
     }
+    iec61850_board->model->conn->exit();
     brd->second->Deleted = true;
 
     boards_.remove(brd->second);
@@ -73,7 +73,7 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   a_ip = std::string(transferParams["ip1"]);
   b_ip = std::string(transferParams["ip2"]);
   port = std::string(transferParams["port"]);
-  if (b_ip.empty() || b_ip == "0.0.0.0")
+  if (b_ip.empty() || b_ip == "0.0.0.0" || b_ip == a_ip)
     conn = std::make_shared<IEC61850Singleconnection>();
   else
     conn = std::make_shared<IEC61850connection>();
@@ -113,7 +113,7 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   model->withBusinesses(IEC61850controller::build);
   model->withBusinesses(IEC61850writecontroller::build);
 
-    model->buildBusinesses();
+  model->buildBusinesses();
 
   for (auto& business : model->businessPool) {
     business.second->start();
