@@ -22,10 +22,14 @@ IEC61850reportpool::IEC61850reportpool(IEC61850model* model) {
 }
 
 bool IEC61850reportpool::start() {
+  bool flag = false;
   if (model->conn->available()) {
+    flag = restart();
+    Info("board {} reportpool start {} ",
+         model->board->board_info_->resource_id, flag);
   }
-  Info("board {} reportpool start", model->board->board_info_->resource_id);
-  return restart();
+
+  return flag;
 }
 
 bool IEC61850reportpool::exit() {
