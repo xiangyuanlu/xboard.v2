@@ -12,8 +12,8 @@ ReportController::ReportController(std::string& inref, IEC61850model* model) {
   this->refwithoutinstance = inref;
   this->rcb = NULL;
   this->connect();
-  this->entryID = ClientReportControlBlock_getEntryId(rcb);
   if (refwithoutinstance.find(".BR.") != std::string::npos) {
+    if (rcb != NULL) this->entryID = ClientReportControlBlock_getEntryId(rcb);
     this->bufferd = true;
   }
   //   this->SetDataset();
