@@ -84,7 +84,8 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   if (timezone.empty()) {
     timezone = std::string(transferParams["timezone"]);
   }
-  if (savePath.empty()) blobOption = false;
+  if (savePath.empty() || savePath == "\"\"") blobOption = false;
+  std::cout << savePath << blobOption << std::endl;
   if (timezone.empty()) timezone = "0";
 
   auto model =
