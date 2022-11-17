@@ -171,44 +171,47 @@ bool IEC61850filecontrollor::collect() {
         info.Key = key;
         info.Mime = "application/x-tar";
         info.prvParam = "/buckets/comtrade/objects/";
-        int ret = -1;
+        int retOpen = -1, retWrite = -1, retClose = -1;
         {
           std::lock_guard<std::mutex> mu(iec61850_agent->mu_blobpusher);
-          iec61850_agent->iblobpusher->Open(info);
-          struct dlparam param;
-          for (auto& iter : comtrade.key_path) {
-            param.agent = iec61850_agent.get();
-            param.path = iter.second;
+          retOpen = iec61850_agent->iblobpusher->Open(info);
+          if (retClose == 0) {
+            struct dlparam param;
+            for (auto& iter : comtrade.key_path) {
+              param.agent = iec61850_agent.get();
+              param.path = iter.second;
 
-            dlbuffer* dlbuf = new dlbuffer;
-            IedConnection_getFile(this->model->conn->GetRunningConn(), &error,
-                                  param.path.c_str(), downloadRecallback,
-                                  dlbuf);
+              dlbuffer* dlbuf = new dlbuffer;
+              IedConnection_getFile(this->model->conn->GetRunningConn(), &error,
+                                    param.path.c_str(), downloadRecallback,
+                                    dlbuf);
 
-            tarHandler(&param, &(dlbuf->buffer[0]), dlbuf->len);
-            delete dlbuf;
-            // IedConnection_getFile(this->model->conn->GetRunningConn(),
-            // &error, param.path.c_str(), downloadHandler, &param);
+              tarHandler(&param, &(dlbuf->buffer[0]), dlbuf->len);
+              delete dlbuf;
+              // IedConnection_getFile(this->model->conn->GetRunningConn(),
+              // &error, param.path.c_str(), downloadHandler, &param);
+            }
+
+            PosixTarHeader header;
+            std::memset((void*)&header, 0, sizeof(PosixTarHeader));
+            Info("录波打包完成 board :{}",
+                 model->board->board_info_->resource_id);
+
+            iec61850_agent->iblobpusher->Write(&header, sizeof(PosixTarHeader));
+            retWrite = iec61850_agent->iblobpusher->Write(
+                &header, sizeof(PosixTarHeader));
+            retClose = iec61850_agent->iblobpusher->Close();
+
+            Info(
+                "IEC61850录波:  ResourceID: {}  filename : {}  rallfilename "
+                ":{} "
+                "result :{}",
+                this->model->board->board_info_->resource_id, filename,
+                rallfilename, retWrite);
           }
-
-          PosixTarHeader header;
-          std::memset((void*)&header, 0, sizeof(PosixTarHeader));
-          Info("录波打包完成 board :{}",
-               model->board->board_info_->resource_id);
-
-          iec61850_agent->iblobpusher->Write(&header, sizeof(PosixTarHeader));
-          ret = iec61850_agent->iblobpusher->Write(&header,
-                                                   sizeof(PosixTarHeader));
-          iec61850_agent->iblobpusher->Close();
-
-          Info(
-              "IEC61850录波:  ResourceID: {}  filename : {}  rallfilename :{} "
-              "result :{}",
-              this->model->board->board_info_->resource_id, filename,
-              rallfilename, ret);
         }
         //录波推送失败上次录波时间还不能刷新
-        if (ret == 0) {
+        if (retOpen == 0 && retWrite == 0 && retClose == 0) {
           if (roundMaxtimestamp > this->maxTimestamp) {
             this->maxTimestamp = roundMaxtimestamp;
             SetLastBlobTime(this->model->board->board_info_->resource_id,
