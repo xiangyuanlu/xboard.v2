@@ -570,6 +570,7 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
     return false;
   }
   m_noEmptyResource.notify_all();
+  Info("snmp update all resorce of diy OID rule success!");
   return true;
 }
 
@@ -626,6 +627,7 @@ bool MibManager::ParseResource(
     return false;
   }
   m_noEmptyResource.notify_all();
+  Info("snmp update all resorce of default OID rule success!");
   return true;
 }
 /**
