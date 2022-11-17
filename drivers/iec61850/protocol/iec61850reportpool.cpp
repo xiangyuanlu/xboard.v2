@@ -120,9 +120,9 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
 
   if (ClientReport_hasTimestamp(report)) {
     unixTime_report = ClientReport_getTimestamp(report);
-    unixTime_report += 8 * 60 * 60 * 1000;
+    unixTime_report -= 8 * 60 * 60 * 1000;
     if (!reportcontroller->model->timezone_.empty())
-      unixTime_report -=
+      unixTime_report +=
           std::stoi(reportcontroller->model->timezone_) * 60 * 60 * 1000;
   }
 
@@ -200,8 +200,8 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
             unixTime = unixTime_report;
           else if (unixTime != 0 &&
                    !reportcontroller->model->timezone_.empty()) {
-            unixTime += 8 * 60 * 60 * 1000;
-            unixTime -=
+            unixTime -= 8 * 60 * 60 * 1000;
+            unixTime +=
                 std::stoi(reportcontroller->model->timezone_) * 60 * 60 * 1000;
           }
         } else {
