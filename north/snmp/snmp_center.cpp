@@ -40,9 +40,7 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
       [pl](const std::string& spot_id, const std::string& value) {
         return pl->Control(spot_id, value);
       },
-      cfg.serviceConf.restartInterval, cfg.serviceConf.processThreadNum);
-  //守护线程消费数据，结束后自动退订
-  StartValueThread();
+      cfg.serviceConf.expiredTime, cfg.serviceConf.processThreadNum);
   return SUCCESS_X;
 }
 
@@ -63,7 +61,6 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
 
 int SnmpCenter::UpdateOption(const XnorthOption& option) {
   Info("snmp update option:{}", option.DebugString());
-  // m_runFlag = option.enable();
   bool startFlag = option.enable();
   rapidjson::Document optionJson;
   try {
@@ -72,11 +69,13 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
     bool needUpdate = MibManager::GetInstance()->NeedUpdate(defaultOID);
     if (!MibManager::GetInstance()->UpdateOption(defaultOID, option.name()))
       return NOT_SUPPORT_ERROR;
+
     //只有当开启、需要更新时才全量更新
     if (startFlag && needUpdate && !MibManager::GetInstance()->Update()) {
       Error("snmp update resource error! please restart snmp north");
       return NORTH_REFRESH_ERROR;
     }
+
     int port = optionJson["port"].GetInt();
     //例如snmpV1，最后一位标志了版本
     auto version = option.protocol().back();
@@ -84,6 +83,7 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
     SnmpOption opt12(port, version, optionJson["readCommunityKey"].GetString(),
                      optionJson["writeCommunityKey"].GetString());
     SnmpService::GetInstance().UpdateOption(opt12);
+
     if (startFlag && !SnmpService::GetInstance().Start()) {
       Error("snmp create server error!");
       return NORTH_CREATE_ERROR;
@@ -92,20 +92,17 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
     Error("parse snmp option error:{}", e.what());
     return PARAMS_ERROR;
   };
-  m_runFlag = startFlag;
+  if (startFlag && StartValueThread() != SUCCESS_X) {
+    Error("snmp start value thread error!");
+    return NORTH_CREATE_ERROR;
+  }
   return SUCCESS_X;
 }
 
 int SnmpCenter::StopOption(const XnorthOption& option) {
-  //先停止服务，防止资源已经释放了服务还在请求
-  bool stopped = SnmpService::GetInstance().Stop();
-  if (!stopped) {
-    Error("snmp stop socket server error");
-    return UNKNOW_ERROR;  //一般不会发生
-  }
-  StopValueThread();
-  MibManager::GetInstance()->FreeResource();
-  Info("snmp stop server success");
+  int ret = Stop();
+  if (ret != SUCCESS_X) return ret;
+  Info("stop snmp north success");
   return SUCCESS_X;
 }
 
@@ -116,17 +113,16 @@ int SnmpCenter::GetOptionStatus(const XnorthOption& option,
 }
 
 // as stop snmp service
-int SnmpCenter::DeleteOption(const XnorthOption& option) { return SUCCESS_X; }
+int SnmpCenter::DeleteOption(const XnorthOption& option) {
+  int ret = Stop();
+  if (ret != SUCCESS_X) return ret;
+  Info("delete snmp north success");
+  return SUCCESS_X;
+}
 
 int SnmpCenter::FreeNorth() {
-  //先停止服务，防止资源已经释放了服务还在请求
-  bool stopped = SnmpService::GetInstance().Stop();
-  if (!stopped) {
-    Error("snmp stop socket server error");
-    return UNKNOW_ERROR;  //一般不会发生
-  }
-  StopValueThread();
-  MibManager::GetInstance()->FreeResource();
+  int ret = Stop();
+  if (ret != SUCCESS_X) return ret;
   Info("free snmp north success");
   return SUCCESS_X;
 }
@@ -139,7 +135,7 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
   bool resFlag = false;
   if (url == "export") {
     resFlag = MibManager::GetInstance()->GetExportFilePath(params, result);
-    if (!resFlag) return NOT_SUPPORT_ERROR;
+    if (!resFlag) return NOT_EXIST_ERROR;
   } else if (url == "import") {
     result = MibManager::GetInstance()->GetImportFilePath();
     return SUCCESS_X;
@@ -165,7 +161,19 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
     return SUCCESS_X;
   }
 
-  return resFlag ? SUCCESS_X : NOT_SUPPORT_ERROR;
+  return resFlag ? SUCCESS_X : UNKNOW_ERROR;
+}
+
+int SnmpCenter::Stop() {
+  //先停止服务，防止资源已经释放了服务还在请求
+  bool stopped = SnmpService::GetInstance().Stop();
+  if (!stopped) {
+    Error("snmp stop socket server error");
+    return UNKNOW_ERROR;  //一般不会发生
+  }
+  StopValueThread();
+  MibManager::GetInstance()->FreeResource();
+  return SUCCESS_X;
 }
 
 int SnmpCenter::StartValueThread() {

@@ -35,6 +35,8 @@ class MibManager : public IResourceObserver {
   bool UpdateOption(bool defaultRule, std::string systemName);
   //主动更新资源，不等待返回
   bool Update(std::string flag = "snmp_north");
+
+  void WaitResource();
   //释放R-O-V
   void FreeResource();
   /*************************************************资源******************/
@@ -52,12 +54,13 @@ class MibManager : public IResourceObserver {
   //处理Spotalue，来源于process,直接来源于SnmpCenter
   void ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> spotValues);
 
-  inline bool Empty() { return m_oidValueSnap.empty(); }
+  bool Empty();
   bool ExistOID(const std::string& oid);
   std::string GetWriteRID(const std::string& oid);
   std::string GetNextOID(const std::string& oid);
   //获取oid对应的value,需要在调用处保证存在oid
   std::variant<int, std::string> GetValue(const std::string& oid);
+
   inline const ArgumentsConf& GetMIbArguments() { return mibArguments; }
 
  protected:
@@ -88,8 +91,10 @@ class MibManager : public IResourceObserver {
   //使用默认R-O规则
   bool defaultOID;
 
-  std::shared_mutex m_mtxResource;            //控制读写R-O-V
-  std::mutex m_mtxDefaultFile, m_mtxDIYFile;  //控制映射表文件
+  std::shared_mutex m_mtxResource;            //读写R-O-V互斥量
+  std::mutex m_mtxDefaultFile, m_mtxDIYFile;  //映射表文件互斥量
+  std::mutex m_mtxNoEmptyResource;            // R-O-V非空互斥量
+  std::condition_variable m_noEmptyResource;  // R-O-V非空条件变量
   std::thread fileThread;                     //写文件线程
 
   SnmpTableConf tablePaths;

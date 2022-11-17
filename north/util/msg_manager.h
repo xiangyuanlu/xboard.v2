@@ -57,7 +57,7 @@ class MsgManager {
 };
 
 template <typename T>
-MsgManager<T>::MsgManager() : m_isClose(false), m_recycleInterval(5000) {
+MsgManager<T>::MsgManager() : m_isClose(false), m_recycleInterval(1000) {
   //构造时开启守护线程
   std::thread _recycle(&MsgManager::Recycle, this);
   m_recycleThread.swap(_recycle);

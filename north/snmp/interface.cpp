@@ -1,5 +1,3 @@
-#include <iostream>
-
 #include "internal/pkg/platform/platform.h"
 #include "internal/pkg/proto/north/north.pb.h"
 #include "snmp_center.h"

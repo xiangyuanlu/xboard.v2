@@ -481,12 +481,11 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
     return PARAMS_ERROR;
   }
 
-  if (request->payload().id() == "") {
-    std::string md5Str = request->payload().id() + request->payload().name() +
-                         request->payload().target();
-    response->set_id(MD5(md5Str).toStr());
-  } else {
+  if (!request->payload().id().empty()) {
     response->set_id(request->payload().id());
+  } else {
+    auto md5Str = request->payload().name() + request->payload().target();
+    response->set_id(MD5(md5Str).toStr());
   }
 
   response->set_name(request->name());

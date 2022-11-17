@@ -17,6 +17,6 @@
     },
     "serviceConf": {
         "processThreadNum": 4,
-        "restartInterval": 5000
+        "expiredTime": 3
     }
 }

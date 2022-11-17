@@ -16,13 +16,18 @@ SnmpService::SnmpService() {
   controlFunc = nullptr;
   m_bRunFlag = false;
   m_fdUdpSocket = 0;
-  restartInterval = 5000;
+  expiredTime = 3;
 }
 
-bool SnmpService::Init(ControlCallFunc callfunc, int _restartInterval,
+bool SnmpService::Init(ControlCallFunc callfunc, int _expiredTime,
                        int processThreadNum) {
   controlFunc = callfunc;
-  restartInterval = _restartInterval;
+  expiredTime = _expiredTime;
+  if (_expiredTime <= 0)
+    Info(
+        "snmp init expiredTime with:{}, which make origin oid info when "
+        "receive get_next pdu never be destroyed",
+        expiredTime);
   return true;
 }
 
@@ -55,7 +60,6 @@ bool SnmpService::Stop() {
   m_bRunFlag = false;
   StopServer();
   m_pollThread.join();
-
   return true;
 }
 
@@ -112,14 +116,33 @@ void SnmpService::CheckAndProcess() {
     }
     if (MibManager::GetInstance()->Empty()) {
       //无法处理任何请求
-      Info("mib resource empty! add some device and request latter");
-      std::this_thread::sleep_for(std::chrono::milliseconds(restartInterval));
-      continue;
+      Info("mib resource empty! waiting resource...");
+      MibManager::GetInstance()->WaitResource();
+      //仍然为空，一般提前关闭
+      if (MibManager::GetInstance()->Empty()) {
+        Error("snmp udp socket close because no mib resource!");
+        m_bRunFlag = false;
+        StopServer();
+        break;
+      }
     }
+    CheckExpired();
     if (FD_ISSET(m_fdUdpSocket, &rfds)) {
       // m_processThreadPool->enqueue(&SnmpService::HandleReq, this);
       HandleReq();
     }
+  }
+}
+
+void SnmpService::CheckExpired() {
+  //单线程，不需要考虑同步问题
+  if (clientOIDInfo.empty() || expiredTime <= 0) return;
+  //考虑到客户端有采集间隔，调用频率不高(每秒一次)
+  auto currentTime = std::time(nullptr);
+  for (const auto &oidInfo : clientOIDInfo) {
+    if (oidInfo.second.lastNextTime + expiredTime > currentTime) continue;
+    //超时，直接删除
+    clientOIDInfo.erase(oidInfo.first);
   }
 }
 
@@ -179,7 +202,7 @@ void SnmpService::HandleReq() {
     OpDebug("snmp get empty pdu!");
     return;
   }
-  BuildResponse(pdu, pduType);
+  BuildResponse(pdu, pduType, client_addr.sin_addr.s_addr);
   SnmpMessage snmpRspMsg;
   // 组包返回
   ret = snmpRspMsg.load(pdu, community, version);
@@ -193,7 +216,7 @@ void SnmpService::HandleReq() {
   }
 }
 
-void SnmpService::BuildResponse(Pdu &pdu, unsigned short _mode) {
+void SnmpService::BuildResponse(Pdu &pdu, unsigned short _mode, uint32_t addr) {
   pdu.set_type(sNMP_PDU_RESPONSE);
   switch (_mode) {
     case sNMP_PDU_SET: {
@@ -204,7 +227,7 @@ void SnmpService::BuildResponse(Pdu &pdu, unsigned short _mode) {
         vb.get_oid(oid_req);
         auto oid = oid_req.get_printable();
         //检查是否存在rid
-        auto rid = MibManager::GetInstance()->GetWriteRID(oid);
+        const auto &rid = MibManager::GetInstance()->GetWriteRID(oid);
         if (rid == MibManager::GetInstance()->GetMIbArguments().unknownRid) {
           pdu.set_error_index(i);
           pdu.set_error_status(SNMP_ERROR_NO_SUCH_NAME);
@@ -257,14 +280,37 @@ void SnmpService::BuildResponse(Pdu &pdu, unsigned short _mode) {
       }
     } break;
     case sNMP_PDU_GETNEXT: {
+      //控制只更新一次next标识
+      bool resetNextInfo = true;
       for (int i = 0, n = pdu.get_vb_count(); i < n; ++i) {
         Vb vb;
         if (!pdu.get_vb(vb, i)) continue;
         Oid oid_req;
         vb.get_oid(oid_req);
         auto oid = oid_req.get_printable();
+        //更新标识时间
+        if (resetNextInfo && expiredTime > 0)
+          clientOIDInfo[addr].lastNextTime = std::time(nullptr);
+        //到起点，直接返回
+        if (clientOIDInfo[addr].originOID == oid) {
+          vb.set_syntax(sNMP_SYNTAX_ENDOFMIBVIEW);
+          pdu.set_vb(vb, i);
+          continue;
+        }
+        //第一次next、不是连续的next，重置origin
+        if (resetNextInfo && expiredTime > 0 &&
+            oid != clientOIDInfo[addr].lastOID) {
+          clientOIDInfo[addr].originOID = oid;
+        }
         // get next 不需要检查oid
         auto oidNext = MibManager::GetInstance()->GetNextOID(oid);
+
+        if (resetNextInfo && expiredTime > 0) {
+          clientOIDInfo[addr].lastOID = oidNext;
+          resetNextInfo = false;
+        }
+
+        vb.set_oid(Oid(oidNext.c_str()));
         auto _variant = MibManager::GetInstance()->GetValue(oidNext);
         if (0 == _variant.index()) {
           //类型为int时一定是正常值
@@ -279,10 +325,8 @@ void SnmpService::BuildResponse(Pdu &pdu, unsigned short _mode) {
             pdu.set_error_status(SNMP_ERROR_GENERAL_VB_ERR);
             return;
           }
-          vb.set_oid(Oid(oidNext.c_str()));
           vb.set_value(val.c_str());
         }
-        // vb.set_value(val_str);
         pdu.set_vb(vb, i);
       }
     } break;

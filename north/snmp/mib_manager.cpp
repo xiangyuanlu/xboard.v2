@@ -12,6 +12,7 @@ namespace xboard {
 MibManager::MibManager() { defaultOID = true; }
 
 MibManager::~MibManager() {
+  m_noEmptyResource.notify_all();
   if (fileThread.joinable()) fileThread.join();
 }
 
@@ -55,6 +56,12 @@ bool MibManager::Update(std::string flag) {
   msg.set_msg("正在更新资源");
   ptrQueue->Push(msg);
   return SharedResourceManager::GetInstance().UpdateResource(flag);
+}
+
+//让调用线程等待资源
+void MibManager::WaitResource() {
+  std::unique_lock<std::mutex> lock(m_mtxNoEmptyResource);
+  m_noEmptyResource.wait(lock);
 }
 
 //应该避免频繁地加载、释放资源
@@ -185,11 +192,18 @@ void MibManager::ProcessSpotValue(
   }
 }
 
+bool MibManager::Empty() {
+  std::shared_lock<std::shared_mutex> lock(m_mtxResource);
+  return m_oidValueSnap.empty();
+}
+
 bool MibManager::ExistOID(const std::string& oid) {
+  std::shared_lock<std::shared_mutex> lock(m_mtxResource);
   return m_oidValueSnap.find(oid) != m_oidValueSnap.end();
 }
 
 std::string MibManager::GetWriteRID(const std::string& oid) {
+  std::shared_lock<std::shared_mutex> lock(m_mtxResource);
   if (m_oidValueSnap.find(oid) != m_oidValueSnap.end()) {
     if (m_oidValueSnap[oid].valueAccess != ValueAccess::VRead) {
       return m_oidValueSnap[oid].resourceID;
@@ -199,6 +213,7 @@ std::string MibManager::GetWriteRID(const std::string& oid) {
 }
 
 std::string MibManager::GetNextOID(const std::string& oid) {
+  std::shared_lock<std::shared_mutex> lock(m_mtxResource);
   auto it = m_oidValueSnap.find(oid);
   if (it != m_oidValueSnap.end() && (++it) != m_oidValueSnap.end()) {
     return it->first;
@@ -209,6 +224,7 @@ std::string MibManager::GetNextOID(const std::string& oid) {
 
 //获取oid对应的value,需要在调用处保证存在oid
 std::variant<int, std::string> MibManager::GetValue(const std::string& oid) {
+  std::shared_lock<std::shared_mutex> lock(m_mtxResource);
   if (m_oidValueSnap[oid].status == XbrotherStatus::CommunicationError) {
     return mibArguments.disconnectValue;
   } else if (m_oidValueSnap[oid].status != XbrotherStatus::Normal) {
@@ -553,6 +569,7 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
         e.what(), tablePaths.allTablePath);
     return false;
   }
+  m_noEmptyResource.notify_all();
   return true;
 }
 
@@ -608,6 +625,7 @@ bool MibManager::ParseResource(
         e.what(), tablePaths.diyTablePath);
     return false;
   }
+  m_noEmptyResource.notify_all();
   return true;
 }
 /**
