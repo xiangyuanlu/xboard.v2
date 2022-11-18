@@ -388,6 +388,15 @@ void MibManager::SaveResource(const nlohmann::json& resJson,
   int rowIndex = 1;
 
   auto mapper = GetMapper();
+
+  ProgressMsg msg;
+  msg.set_status(1);
+  msg.set_id(flag);
+  msg.set_total(4);
+  msg.set_current(3);
+  msg.set_msg("正在导出资源");
+  MsgManager<ProgressMsg>::GetInstance().AddMsg(flag, msg);
+
   // 0         1       3       4       5       6       9       10
   // A         B       D       E       F       G       J       K
   //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
@@ -495,34 +504,28 @@ void MibManager::SaveResource(const nlohmann::json& resJson,
     }
   }
 
-  //静态资源表写死(TODO：写活
-  if (doc.workbook().sheetCount() < 2)
-    //可以不管表头，但是工作表必须存在
-    doc.workbook().addWorksheet(ExcelLabel::Sheet_Static);
-  sheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[1]);
-  //信号点名称  信号点OID 值类型  测点ID  固定点值  读写权限  描述
-  // A          |B|       C     D     |E|         F     G
-  sheet.cell("A2").value() = "systemName";
-  sheet.cell("B2").value() = systemResource.first;
-  sheet.cell("C2").value() = "DisplayString";
-  sheet.cell("E2").value() = systemResource.second;
-  sheet.cell("F2").value() = "r";
-  sheet.cell("G2").value() = "系统名称";
-
-  ProgressMsg msg;
-  msg.set_status(1);
-  msg.set_id(flag);
-  msg.set_total(4);
-  msg.set_current(3);
-  msg.set_msg("正在导出资源");
-  MsgManager<ProgressMsg>::GetInstance().AddMsg(flag, msg);
-
-  doc.save();
+  {
+    //静态资源表写死(TODO：写活
+    if (doc.workbook().sheetCount() < 2)
+      //可以不管表头，但是工作表必须存在
+      doc.workbook().addWorksheet(ExcelLabel::Sheet_Static);
+    sheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[1]);
+    //信号点名称  信号点OID 值类型  测点ID  固定点值  读写权限  描述
+    // A          |B|       C     D     |E|         F     G
+    sheet.cell("A2").value() = "systemName";
+    sheet.cell("B2").value() = systemResource.first;
+    sheet.cell("C2").value() = "DisplayString";
+    sheet.cell("E2").value() = systemResource.second;
+    sheet.cell("F2").value() = "r";
+    sheet.cell("G2").value() = "系统名称";
+  }
 
   msg.set_status(2);
   msg.set_current(4);
   msg.set_msg("正在导出点表");
   MsgManager<ProgressMsg>::GetInstance().AddLastMsg(flag, msg);
+
+  doc.save();
 }
 
 bool MibManager::ParseResource(const nlohmann::json& resJson) {
