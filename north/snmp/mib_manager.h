@@ -71,9 +71,8 @@ class MibManager : public IResourceObserver {
   void SaveMapper(const nlohmann::json& mapper);
 
   bool GetResource(const std::string& str, nlohmann::json& resJson);
-  void SaveResource(const std::vector<MibResource>& resources);
-  //从cmdb更新构建resource,供导出
-  std::vector<MibResource> BuildResource(const nlohmann::json& resJson);
+  void SaveResource(const nlohmann::json& resJson, const std::string& flag);
+
   //默认解析R-O-V
   bool ParseResource(const nlohmann::json& resJson);
   //自定义解析R-O-V

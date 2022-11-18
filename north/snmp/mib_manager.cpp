@@ -265,19 +265,7 @@ void MibManager::OnUpdate(const nlohmann::json& resJson,
     msg.set_msg("正在解析资源");
     ptrQueue->Push(msg);
 
-    auto res = BuildResource(resJson);
-
-    msg.set_current(3);
-    msg.set_msg("正在导出资源");
-    ptrQueue->Push(msg);
-
-    SaveResource(res);
-
-    msg.set_status(2);
-    msg.set_current(4);
-    msg.set_msg("正在导出点表");
-    ptrQueue->Push(msg);
-
+    SaveResource(resJson, updateID);
   } else {
     std::lock_guard<std::shared_mutex> lock(m_mtxResource);
     ResetResource();
@@ -392,47 +380,18 @@ bool MibManager::GetResource(const std::string& str, nlohmann::json& resJson) {
   return true;
 }
 
-void MibManager::SaveResource(const std::vector<MibResource>& resources) {
+void MibManager::SaveResource(const nlohmann::json& resJson,
+                              const std::string& flag) {
   OpenXLSX::XLDocument doc;
   MibFile::GetEmptyExcel(doc, tablePaths.defaultTablePath);
   auto sheet = doc.workbook().worksheet(ExcelLabel::Sheet_Resource);
   int rowIndex = 1;
-  for (int row = 0, rowSize = resources.size(); row < rowSize; ++row) {
-    ++rowIndex;
-    //写行
-    std::string colSuffix = std::to_string(rowIndex);
-    sheet.cell('A' + colSuffix).value() = resources[row].deviceName;
-    sheet.cell('B' + colSuffix).value() = resources[row].ridDelegate.first;
-    sheet.cell('C' + colSuffix).value() = resources[row].spotName;
-    sheet.cell('D' + colSuffix).value() = resources[row].OID;
-    sheet.cell('E' + colSuffix).value() = resources[row].valueType;
-    sheet.cell('F' + colSuffix).value() = resources[row].ridDelegate.second;
-    sheet.cell('G' + colSuffix).value() = resources[row].access;
-    sheet.cell('H' + colSuffix).value() = resources[row]._unit;
-    sheet.cell('I' + colSuffix).value() = resources[row].valueEnum;
-    sheet.cell('J' + colSuffix).value() = resources[row].deviceType;
-    sheet.cell('K' + colSuffix).value() = resources[row].transferParams;
-  }
-  //静态资源表写死(TODO：写活
-  if (doc.workbook().sheetCount() < 2)
-    //可以不管表头，但是工作表必须存在
-    doc.workbook().addWorksheet(ExcelLabel::Sheet_Static);
-  sheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[1]);
-  //信号点名称  信号点OID 值类型  测点ID  固定点值  读写权限  描述
-  // A          |B|       C     D     |E|         F     G
-  sheet.cell("A2").value() = "systemName";
-  sheet.cell("B2").value() = systemResource.first;
-  sheet.cell("C2").value() = "DisplayString";
-  sheet.cell("E2").value() = systemResource.second;
-  sheet.cell("F2").value() = "r";
-  sheet.cell("G2").value() = "系统名称";
-  doc.save();
-}
 
-std::vector<MibResource> MibManager::BuildResource(
-    const nlohmann::json& resJson) {
-  std::vector<MibResource> resVector;
   auto mapper = GetMapper();
+  // 0         1       3       4       5       6       9       10
+  // A         B       D       E       F       G       J       K
+  //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
+
   //导出资源表时,所有资源一定已经被加载并记录了映射表,如果没有就忽略
   for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
     //如果有该设备类型,至少有一组测点和一个设备
@@ -462,22 +421,40 @@ std::vector<MibResource> MibManager::BuildResource(
 
       std::string transfer = deviceAttrInfo["transfer"];
       //提取需要的transfer参数(至多查找三次';')
-      auto pPos = transfer.find("/dev/ttyS", 20);
-      if (pPos != std::string::npos) {
-        transfer.replace(pPos, 9, "com");
-      }
-      size_t pEnd, pLen;
-      int pTagTime = 0;
-      for (pEnd = 18, pLen = transfer.size(); pEnd < pLen; ++pEnd) {
-        if (transfer[pEnd] == ';') {
-          pTagTime++;
-          if (pTagTime > 2) break;
+      //如果是com,如com=/dev/ttyS1,替换为com=com1
+      size_t pEnd;
+      {
+        auto pPos = transfer.find("/dev/ttyS", 20);
+        if (pPos != std::string::npos) {
+          transfer.replace(pPos, 9, "com");
         }
-        //如果是com,如com=/dev/ttyS1,替换为com=com1
+        size_t pLen;
+        int pTagTime = 0;
+        for (pEnd = 18, pLen = transfer.size(); pEnd < pLen; ++pEnd) {
+          if (transfer[pEnd] == ';') {
+            pTagTime++;
+            if (pTagTime > 2) break;
+          }
+        }
       }
+
       deviceResource.transferParams = transfer.substr(0, pEnd);
 
-      resVector.emplace_back(deviceResource);
+      {
+        rowIndex++;
+        std::string colSuffix = std::to_string(rowIndex);
+        sheet.cell('A' + colSuffix).value() = deviceResource.deviceName;
+        sheet.cell('B' + colSuffix).value() = deviceResource.ridDelegate.first;
+        sheet.cell('C' + colSuffix).value() = deviceResource.spotName;
+        sheet.cell('D' + colSuffix).value() = deviceResource.OID;
+        sheet.cell('E' + colSuffix).value() = deviceResource.valueType;
+        sheet.cell('F' + colSuffix).value() = deviceResource.ridDelegate.second;
+        sheet.cell('G' + colSuffix).value() = deviceResource.access;
+        sheet.cell('H' + colSuffix).value() = deviceResource._unit;
+        sheet.cell('I' + colSuffix).value() = deviceResource.valueEnum;
+        sheet.cell('J' + colSuffix).value() = deviceResource.deviceType;
+        sheet.cell('K' + colSuffix).value() = deviceResource.transferParams;
+      }
 
       //解析该设备的一组测点
       auto& spotArrayJson = resourceGroup[0]["data"];
@@ -499,11 +476,53 @@ std::vector<MibResource> MibManager::BuildResource(
         spotResource._unit = spotInfo["unit"];
         spotResource.valueEnum = spotInfo["mapper"];
 
-        resVector.emplace_back(spotResource);
+        {
+          rowIndex++;
+          std::string colSuffix = std::to_string(rowIndex);
+          sheet.cell('A' + colSuffix).value() = spotResource.deviceName;
+          sheet.cell('B' + colSuffix).value() = spotResource.ridDelegate.first;
+          sheet.cell('C' + colSuffix).value() = spotResource.spotName;
+          sheet.cell('D' + colSuffix).value() = spotResource.OID;
+          sheet.cell('E' + colSuffix).value() = spotResource.valueType;
+          sheet.cell('F' + colSuffix).value() = spotResource.ridDelegate.second;
+          sheet.cell('G' + colSuffix).value() = spotResource.access;
+          sheet.cell('H' + colSuffix).value() = spotResource._unit;
+          sheet.cell('I' + colSuffix).value() = spotResource.valueEnum;
+          sheet.cell('J' + colSuffix).value() = spotResource.deviceType;
+          sheet.cell('K' + colSuffix).value() = spotResource.transferParams;
+        }
       }
     }
   }
-  return resVector;
+
+  //静态资源表写死(TODO：写活
+  if (doc.workbook().sheetCount() < 2)
+    //可以不管表头，但是工作表必须存在
+    doc.workbook().addWorksheet(ExcelLabel::Sheet_Static);
+  sheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[1]);
+  //信号点名称  信号点OID 值类型  测点ID  固定点值  读写权限  描述
+  // A          |B|       C     D     |E|         F     G
+  sheet.cell("A2").value() = "systemName";
+  sheet.cell("B2").value() = systemResource.first;
+  sheet.cell("C2").value() = "DisplayString";
+  sheet.cell("E2").value() = systemResource.second;
+  sheet.cell("F2").value() = "r";
+  sheet.cell("G2").value() = "系统名称";
+
+  ProgressMsg msg;
+  msg.set_status(1);
+  msg.set_id(flag);
+  msg.set_total(4);
+  msg.set_current(3);
+  msg.set_msg("正在导出资源");
+  MsgManager<ProgressMsg>::GetInstance().AddMsg(flag, msg);
+
+  doc.save();
+
+  msg.set_status(2);
+  msg.set_current(4);
+  msg.set_msg("正在导出点表");
+  MsgManager<ProgressMsg>::GetInstance().AddMsg(flag, msg);
 }
 
 bool MibManager::ParseResource(const nlohmann::json& resJson) {
