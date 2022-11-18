@@ -429,29 +429,31 @@ void MibManager::SaveResource(const nlohmann::json& resJson,
       deviceResource.deviceType = deviceType;
 
       std::string transfer = deviceAttrInfo["transfer"];
-      //提取需要的transfer参数(至多查找三次';')
-      //如果是com,如com=/dev/ttyS1,替换为com=com1
-      size_t pEnd;
+
       {
-        auto pPos = transfer.find("/dev/ttyS", 20);
-        if (pPos != std::string::npos) {
-          transfer.replace(pPos, 9, "com");
-        }
-        size_t pLen;
-        int pTagTime = 0;
-        for (pEnd = 18, pLen = transfer.size(); pEnd < pLen; ++pEnd) {
-          if (transfer[pEnd] == ';') {
-            pTagTime++;
-            if (pTagTime > 2) break;
+        if (transfer[9] == 'C') {
+          // transfer=ComTransfer;com=/dev/ttyS1时，替换为transfer=ComTransfer;com=com1
+          transfer = "transfer=ComTransfer;com=com" + transfer[34];
+          if (transfer[35] != ';') transfer = transfer + transfer[35];
+
+        } else {
+          //提取需要的transfer参数(至多查找三次';')
+          size_t pEnd, pLen;
+          int pTagTime = 0;
+          for (pEnd = 18, pLen = transfer.size(); pEnd < pLen; ++pEnd) {
+            if (transfer[pEnd] == ';') {
+              pTagTime++;
+              if (pTagTime > 2) break;
+            }
           }
+          transfer = transfer.substr(0, pEnd);
         }
       }
-
-      deviceResource.transferParams = transfer.substr(0, pEnd);
 
       {
         rowIndex++;
         std::string colSuffix = std::to_string(rowIndex);
+
         sheet.cell('A' + colSuffix).value() = deviceResource.deviceName;
         sheet.cell('B' + colSuffix).value() = deviceResource.ridDelegate.first;
         sheet.cell('C' + colSuffix).value() = deviceResource.spotName;
