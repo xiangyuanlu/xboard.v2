@@ -522,7 +522,7 @@ void MibManager::SaveResource(const nlohmann::json& resJson,
   msg.set_status(2);
   msg.set_current(4);
   msg.set_msg("正在导出点表");
-  MsgManager<ProgressMsg>::GetInstance().AddMsg(flag, msg);
+  MsgManager<ProgressMsg>::GetInstance().AddLastMsg(flag, msg);
 }
 
 bool MibManager::ParseResource(const nlohmann::json& resJson) {
