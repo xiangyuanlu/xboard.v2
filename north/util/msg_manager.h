@@ -182,9 +182,12 @@ void MsgManager<T>::Recycle() {
       if (m_isClose) return;
     }
     locker.unlock();
+    auto dumpedNum = m_dumpedIDs.size();
     std::this_thread::sleep_for(std::chrono::milliseconds(m_recycleInterval));
     if (m_isClose) return;
     locker.lock();
+    //如果在删除前有新增，等待下一轮清除
+    if (dumpedNum < m_dumpedIDs.size()) continue;
     std::lock_guard<std::mutex> queueLocker(m_mtxQueue);
     while (!m_dumpedIDs.empty()) {
       m_idProgressQueue.erase(m_dumpedIDs.front());
