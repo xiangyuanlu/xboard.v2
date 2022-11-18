@@ -7,8 +7,8 @@
 namespace xbrother {
 namespace xboard {
 
-SharedResourceManager::SharedResourceManager() {}
-SharedResourceManager::~SharedResourceManager() {}
+SharedResourceManager::SharedResourceManager() { m_close = false; }
+SharedResourceManager::~SharedResourceManager() { m_close = true; }
 
 /**
  * @brief 主动通知目标更新资源
@@ -64,23 +64,31 @@ bool SharedResourceManager::NotifyCMDB(const std::string& flag) {
 
   Info("SharedResourceManager NotifyPushResource request:{}", reqStr);
   auto cli = cinatra::client_factory::instance().new_client();
-  cinatra::response_data resp =
-      cli->post(SharedResourceConfig::cmdb_resource_url, reqStr);
+  int retry = 0;
+  while (!m_close && retry < 3) {
+    cinatra::response_data resp =
+        cli->post(SharedResourceConfig::cmdb_resource_url, reqStr);
 
-  if (resp.status != 200) {
-    Error("SharedResourceManager client.POST failed, status:{}", resp.status);
-    return false;
+    if (resp.status == 200) {
+      Info("SharedResourceManager NotifyPushResource success, token: {}", flag);
+      //成功更新resource后，通知观察者更新
+      std::lock_guard<std::mutex> lock(m_mutex);
+      try {
+        m_resource = nlohmann::json::parse(resp.resp_body);
+      } catch (const std::exception& e) {
+        Error("SharedResourceManager parse resource result error:{}", e.what());
+        return false;
+      }
+      return true;
+    }
+    retry++;
+    Error(
+        "SharedResourceManager get resource from cmdb post failed, status:{}, "
+        "retry {}/3",
+        resp.status, retry);
   }
-  Info("SharedResourceManager NotifyPushResource success, token: {}", flag);
-  //成功更新resource后，通知观察者更新
-  std::lock_guard<std::mutex> lock(m_mutex);
-  try {
-    m_resource = nlohmann::json::parse(resp.resp_body);
-  } catch (const std::exception& e) {
-    Error("SharedResourceManager parse resource result error:{}", e.what());
-    return false;
-  }
-  return true;
+  Error("SharedResourceManager give up get resource after 3 failure");
+  return false;
 }
 
 //通知观察者更新

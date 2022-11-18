@@ -34,6 +34,7 @@ class SharedResourceManager {
   bool NotifyCMDB(const std::string& flag);
   void NotifyObserver(const std::string& flag);
 
+  bool m_close;
   std::mutex m_mutex;  //控制更新resource的请求
   std::list<std::shared_ptr<IResourceObserver>> m_observers;  //观察者列表
   nlohmann::json m_resource;  //设备测点资源缓存
