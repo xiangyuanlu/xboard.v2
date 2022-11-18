@@ -260,6 +260,8 @@ bool SnmpCenter::GetCurrentMsg(const std::string& id, std::string& res) {
   }
   ProgressMsg msg;
   if (!ptrQueue->Pop(msg)) return false;
+  if (msg.total() == msg.current())
+    MsgManager<ProgressMsg>::GetInstance().Remove(id);
   res = msg.SerializeAsString();
   return true;
 }

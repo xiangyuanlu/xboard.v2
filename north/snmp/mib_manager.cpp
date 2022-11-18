@@ -462,13 +462,18 @@ std::vector<MibResource> MibManager::BuildResource(
 
       std::string transfer = deviceAttrInfo["transfer"];
       //提取需要的transfer参数(至多查找三次';')
-      int pEnd, pLen;
+      auto pPos = transfer.find("/dev/ttyS", 20);
+      if (pPos != std::string::npos) {
+        transfer.replace(pPos, 9, "com");
+      }
+      size_t pEnd, pLen;
       int pTagTime = 0;
-      for (pEnd = 1, pLen = transfer.size(); pEnd < pLen; ++pEnd) {
+      for (pEnd = 18, pLen = transfer.size(); pEnd < pLen; ++pEnd) {
         if (transfer[pEnd] == ';') {
           pTagTime++;
           if (pTagTime > 2) break;
         }
+        //如果是com,如com=/dev/ttyS1,替换为com=com1
       }
       deviceResource.transferParams = transfer.substr(0, pEnd);
 
