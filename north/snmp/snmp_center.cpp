@@ -56,6 +56,7 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
   }
   int ret = StartValueThread();
   if (SUCCESS_X != ret) Error("snmp start start value thread error");
+  Info("snmp start success");
   return ret;
 }
 
@@ -165,6 +166,7 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
 }
 
 int SnmpCenter::Stop() {
+  MibManager::GetInstance()->IgnoreResource();
   //先停止服务，防止资源已经释放了服务还在请求
   bool stopped = SnmpService::GetInstance().Stop();
   if (!stopped) {

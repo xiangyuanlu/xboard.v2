@@ -16,7 +16,7 @@ MibManager::~MibManager() {
   if (fileThread.joinable()) fileThread.join();
 }
 
-// TODO:将初始化R-O-V分离
+//初始化，观察资源
 bool MibManager::Init(SnmpTableConf paths, ArgumentsConf arguments,
                       std::string systemOID) {
   //观察资源
@@ -27,6 +27,7 @@ bool MibManager::Init(SnmpTableConf paths, ArgumentsConf arguments,
   return true;
 }
 
+//是否需要全量更新
 bool MibManager::NeedUpdate(bool defaultRule) {
   //初次调用或切换oid规则时才更新资源
   return systemResource.second.empty() || defaultOID != defaultRule;
@@ -45,6 +46,7 @@ bool MibManager::UpdateOption(bool defaultRule, std::string systemName) {
   return true;
 }
 
+//主动更新资源，不等待返回
 bool MibManager::Update(std::string flag) {
   auto ptrQueue = std::make_shared<CBlockQueue<ProgressMsg>>();
   MsgManager<ProgressMsg>::GetInstance().AddQueue("load", ptrQueue);
@@ -64,6 +66,9 @@ void MibManager::WaitResource() {
   m_noEmptyResource.wait(lock);
 }
 
+//让所有等待线程放弃等待资源
+void MibManager::IgnoreResource() { m_noEmptyResource.notify_all(); }
+
 //应该避免频繁地加载、释放资源
 // ps:外部主动调用时将会停止snmp服务端,不再有资源和值访问
 void MibManager::FreeResource() {
@@ -71,6 +76,7 @@ void MibManager::FreeResource() {
   m_oidValueSnap.clear();
 }
 
+//导出资源点表路径，如果是默认点表，重新加载资源
 bool MibManager::GetExportFilePath(const std::string& params,
                                    std::string& result) {
   if (params == "default") {
@@ -97,6 +103,7 @@ bool MibManager::GetExportFilePath(const std::string& params,
   return true;
 }
 
+//校验自定义点表并更新
 bool MibManager::CheckFileAndLoad(std::string& result) {
   int vaildRes = MibFile::Valid(tablePaths.tempTablePath);
   if (vaildRes != FileCode::Valid) {
@@ -105,9 +112,10 @@ bool MibManager::CheckFileAndLoad(std::string& result) {
   }
   std::string mvCmd =
       "mv " + tablePaths.tempTablePath + " " + tablePaths.diyTablePath;
-  m_mtxDIYFile.lock();
-  system(mvCmd.c_str());
-  m_mtxDIYFile.unlock();
+  {
+    std::lock_guard<std::mutex> lock(m_mtxDIYFile);
+    system(mvCmd.c_str());
+  }
   if (!defaultOID) {
     //校验成功后，如果当前是自定义OID，立即应用,异步
     return Update();
@@ -171,6 +179,7 @@ void MibManager::OnDeviceDeleted(const std::string& rid) {
   }
 }
 
+//处理Spotalue，来源于process,直接来源于SnmpCenter
 //查找m_ridOid,有该测点才更新
 void MibManager::ProcessSpotValue(
     std::shared_ptr<std::vector<SpotValue>> spotValues) {
@@ -234,9 +243,8 @@ std::variant<int, std::string> MibManager::GetValue(const std::string& oid) {
 }
 
 // cmdb中resource全量更新
-void MibManager::OnUpdate(const std::string& str, const std::string& flag) {
-  nlohmann::json resJson;
-  if (!GetResource(str, resJson)) return;
+void MibManager::OnUpdate(const nlohmann::json& resJson,
+                          const std::string& flag) {
   std::shared_ptr<CBlockQueue<ProgressMsg>> ptrQueue;
   ProgressMsg msg;
   msg.set_status(1);
@@ -497,6 +505,7 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
   //考虑内存不足的问题,直接解析r-o-v
   auto mapper = GetMapper();
   bool updateMapper = false;
+  int oidCount = 0;
   try {
     for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
       // cmdb中如果有该设备类型,至少有一组测点和一个设备
@@ -534,6 +543,8 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
         m_ridOid[deviceResource_id] = oid;
         m_oidValueSnap[oid] = mibValue;
 
+        oidCount++;
+
         //解析该设备的一组测点
         auto& spotArrayJson = resourceGroup[0]["data"];
         for (std::size_t si = 0, sn = spotArrayJson.size(); si < sn; si++) {
@@ -549,6 +560,8 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
           MibValue spotMibValue(spotResource_id, spotInfo["access"]);
           spotMibValue.isInteger = isInteger;
           m_oidValueSnap[oid] = spotMibValue;
+
+          oidCount++;
         }
       }
       //该类型的资源解析结束,检查是否需要更新映射表
@@ -570,7 +583,7 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
     return false;
   }
   m_noEmptyResource.notify_all();
-  Info("snmp update all resorce of diy OID rule success!");
+  Info("snmp update {} resource with default oid rule", oidCount);
   return true;
 }
 
@@ -578,6 +591,7 @@ bool MibManager::ParseResource(
     const nlohmann::json& resJson,
     std::unordered_map<std::pair<std::string, std::string>, std::string,
                        hash_pair>& mapper) {
+  int oidCount = 0;
   try {
     for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
       // cmdb中如果有该设备类型,至少有一组测点和一个设备
@@ -596,6 +610,7 @@ bool MibManager::ParseResource(
           mibValue.resourceID = deviceResource_id;
           m_ridOid[deviceResource_id] = oid;
           m_oidValueSnap[oid] = mibValue;
+          oidCount++;
         }
 
         //解析该设备的一组测点
@@ -616,6 +631,7 @@ bool MibManager::ParseResource(
           MibValue spotMibValue(spotResource_id, spotInfo["access"]);
           spotMibValue.isInteger = isInteger;
           m_oidValueSnap[oid] = spotMibValue;
+          oidCount++;
         }
       }
     }
@@ -627,7 +643,7 @@ bool MibManager::ParseResource(
     return false;
   }
   m_noEmptyResource.notify_all();
-  Info("snmp update all resorce of default OID rule success!");
+  Info("snmp update {} resource with default oid rule", oidCount);
   return true;
 }
 /**

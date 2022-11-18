@@ -1,6 +1,5 @@
 //管理RID-OID~Value映射关系
 #pragma once
-#include <nlohmann/json.hpp>
 #include <queue>
 #include <shared_mutex>
 #include <unordered_map>
@@ -27,44 +26,44 @@ class MibManager : public IResourceObserver {
     return instance;
   }
   /************************************************管理******************/
-  //初始化，观察资源
+
   bool Init(SnmpTableConf paths, ArgumentsConf arguments,
             std::string systemOID);
-  //是否需要全量更新
+
   bool NeedUpdate(bool defaultRule);
   bool UpdateOption(bool defaultRule, std::string systemName);
-  //主动更新资源，不等待返回
   bool Update(std::string flag = "snmp_north");
 
   void WaitResource();
-  //释放R-O-V
+  void IgnoreResource();
+
   void FreeResource();
   /*************************************************资源******************/
   //自定义点表临时路径
   inline std::string GetImportFilePath() { return tablePaths.tempTablePath; }
-  //导出资源点表路径
+
   bool GetExportFilePath(const std::string& params, std::string& result);
-  //校验自定义点表并更新
+
   bool CheckFileAndLoad(std::string& result);
 
   void OnPostResource(const std::string& str);
   void OnDeviceDeleted(const std::string& rid);
 
   /**************************************************值******************/
-  //处理Spotalue，来源于process,直接来源于SnmpCenter
+
   void ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> spotValues);
 
   bool Empty();
   bool ExistOID(const std::string& oid);
   std::string GetWriteRID(const std::string& oid);
   std::string GetNextOID(const std::string& oid);
-  //获取oid对应的value,需要在调用处保证存在oid
+
   std::variant<int, std::string> GetValue(const std::string& oid);
 
   inline const ArgumentsConf& GetMIbArguments() { return mibArguments; }
 
  protected:
-  void OnUpdate(const std::string& str, const std::string& flag) final;
+  void OnUpdate(const nlohmann::json& resource, const std::string& flag) final;
 
  private:
   //设备的动态映射表,默认oid规则使用
@@ -81,7 +80,9 @@ class MibManager : public IResourceObserver {
   bool ParseResource(const nlohmann::json& resJson,
                      std::unordered_map<std::pair<std::string, std::string>,
                                         std::string, hash_pair>& mapper);
+
   std::vector<std::string> GetRIDFromResource(const nlohmann::json& resJson);
+
   void ResetResource();
 
   // rid-oid映射关系，用于更新值

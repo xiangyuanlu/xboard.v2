@@ -54,12 +54,10 @@ bool SnmpService::Start() {
 }
 
 bool SnmpService::Stop() {
-  if (!m_bRunFlag) {
-    return true;
-  }
   m_bRunFlag = false;
   StopServer();
-  m_pollThread.join();
+  clientOIDInfo.clear();
+  if (m_pollThread.joinable()) m_pollThread.join();
   return true;
 }
 
@@ -118,9 +116,9 @@ void SnmpService::CheckAndProcess() {
       //无法处理任何请求
       Info("mib resource empty! waiting resource...");
       MibManager::GetInstance()->WaitResource();
-      //仍然为空，一般提前关闭
+      //仍然为空或提前退出
       if (MibManager::GetInstance()->Empty()) {
-        Error("snmp udp socket close because no mib resource!");
+        Error("no mib resource until snmp server exit!");
         m_bRunFlag = false;
         StopServer();
         break;

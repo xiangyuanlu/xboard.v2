@@ -9,15 +9,16 @@ target_sources(${TARGET_NAME} PUBLIC
 include(XLib)
 include(cinatra)
 include(asio)
+include(nlohmann_json)
 
 target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}/../../util"
 "${CMAKE_CURRENT_LIST_DIR}/../../../"#项目根目录
-"${CMAKE_CURRENT_LIST_DIR}/../../../third_party/rapidjson-1.1.0/include"#rapidjson库，只需引入头文件
 )
 
 target_link_libraries(${TARGET_NAME} PUBLIC
 xlib::utils
+nlohmann_json
 cinatra
 asio
 )
