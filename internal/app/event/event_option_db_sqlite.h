@@ -20,7 +20,7 @@ class EventOptionDBSqlite : public IEventOptionDB {
 
   int AddEvent(const EventInfo &event) override;
 
-  int GetAllEvent(std::vector<EventInfo> &events) override;
+  int GetAllEvent(std::map<std::string, EventInfo> &events) override;
 
   int UpdateEvent(const std::string &id, const EventInfo &event) override;
 

@@ -8,22 +8,23 @@
 
 namespace xbrother {
 namespace xboard {
-//变化算法事件生成器
-class ChangeEventPlugin : public IProcessor {
+//丢失事件生成器
+class LostEventProcess : public IProcessor {
  public:
-  ChangeEventPlugin() {}
-  ~ChangeEventPlugin() {}
+  LostEventProcess() {}
+  ~LostEventProcess() {}
 
   //初始化
   int Init() override { return 0; }
   //反初始化
-  int Unmarshal(const std::string& rule) override;
+  int Unmarshal(const std::string& rule) override { return 0; }
   //处理
   int Process(const SpotValue& spot) override;
 
  private:
-  ChangeRule m_changeRule{};
   SpotValue m_lastValue{};
+  std::string m_eventID{""};
+  bool m_alarm{false};
 };
 
 }  // namespace xboard

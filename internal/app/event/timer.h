@@ -74,6 +74,5 @@ class CTimerManager {
   uint64_t checktime_;
   SNodeLink readynodes_;
   std::mutex nodemutex_;
-  std::mutex readymutex_;
 };
 #endif

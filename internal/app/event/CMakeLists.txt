@@ -30,17 +30,18 @@ target_sources(${TARGET_NAME} PRIVATE
 "event_app.cc"
 "event_option_db_helper.cc"
 "event_option_db_sqlite.cc"
-"status_event_plugin.cc"
-"threshold_event_plugin.cc"
-"change_event_plugin.cc"
-"lose_event_plugin.cc"
-"soe_event_plugin.cc"
+"status_event_process.cc"
+"threshold_event_process.cc"
+"change_event_process.cc"
+"lose_event_process.cc"
+"soe_event_process.cc"
 "fliter_process.cc"
 "timer.cc"
 "spot_manager.cc"
 "shared_resource_manager.cc"
 "output_db.cc"
-"output_mq.cc")
+"output_mq.cc"
+"assembly_info.cc")
 
 target_compile_definitions(${TARGET_NAME} PUBLIC "CMAKE_INCLUDE_NORTH")
 target_link_libraries(${TARGET_NAME} 

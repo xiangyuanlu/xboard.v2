@@ -10,12 +10,13 @@ namespace xbrother {
 namespace xboard {
 
 //静态阈值算法事件生成器
-class ThresholdEventPlugin : public IProcessor {
+class ThresholdEventProcesss : public IProcessor {
   enum ThresholdState { Ready = 0, PreAlarm, Alarm, PreRecover };
+  enum CompareType { AlarmCompare = 0, RecoveCompare };
 
  public:
-  ThresholdEventPlugin() {}
-  ~ThresholdEventPlugin() {}
+  ThresholdEventProcesss() {}
+  ~ThresholdEventProcesss() {}
 
   //初始化
   int Init() override { return 0; }
@@ -31,11 +32,14 @@ class ThresholdEventPlugin : public IProcessor {
   int MakeEvent(bool alarm);
 
  private:
-  bool AlarmCompare(float value);
-  bool RecoveCompare(float value);
+  bool Compare(const CompareType& type, float value);
+  void ReadyStatus(float value, bool& alarm);
+  void PreAlarmStatus(float value);
+  void Alarmstatus(float value, bool& recove);
+  void PreRecoverStatus(float value);
 
  public:
-  VauleRlue m_valueRule{};
+  ThresholdRule m_valueRule{};
   ThresholdState m_curState{};
   SpotValue m_lastValue{};
   STimerNode* m_alrmTimer{nullptr};

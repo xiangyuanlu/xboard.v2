@@ -10,10 +10,10 @@ namespace xbrother {
 namespace xboard {
 
 //状态事件生成器
-class StatusEventPlugin : public IProcessor {
+class StatusEventProcess : public IProcessor {
  public:
-  StatusEventPlugin() {}
-  ~StatusEventPlugin() {}
+  StatusEventProcess() {}
+  ~StatusEventProcess() {}
 
   //初始化
   int Init() override { return 0; }

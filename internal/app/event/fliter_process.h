@@ -5,7 +5,7 @@
 
 #include "internal/app/event/event_struct.h"
 #include "internal/app/event/processor.h"
-#include "internal/app/event/status_event_plugin.h"
+#include "internal/app/event/status_event_process.h"
 #include "internal/app/event/timer.h"
 #include "pkg/boarddef/spot_value.h"
 
@@ -28,14 +28,21 @@ class FilterProcess : public IProcessor {
   //定时器回调
   static void TimeOutFun(void *param);
 
+ private:
+  bool IsNormalValue(const std::string &value);
+  int NormalProcess(const SpotValue &spot);
+  int FilterByTimes(const SpotValue &spot);
+  int FilterByInterval(const SpotValue &spot);
+
  public:
   bool m_alarm{false};
-  std::shared_ptr<StatusEventPlugin> m_statueEvent{nullptr};
+  std::shared_ptr<StatusEventProcess> m_statueEvent{nullptr};
   SpotValue m_lastValue{};
   FilterRule m_filterRule{};
 
  private:
-  int m_times{0};
+  int64_t m_times{0};
+  int64_t m_testCount{0};
   STimerNode *m_timerNode{nullptr};
 };
 

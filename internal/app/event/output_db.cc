@@ -11,8 +11,6 @@
 
 namespace xbrother {
 namespace xboard {
-OutputDB* OutputDB::g_pOutputDB = new OutputDB;
-OutputDB* OutputDB::GetInstance() { return g_pOutputDB; }
 
 int OutputDB::Connect(IAppContext* context) {
   //获取EventApp配置
@@ -29,6 +27,9 @@ int OutputDB::Connect(IAppContext* context) {
   std::shared_ptr<EventConf> cfg{nullptr};
   xbrother::EnvVar::GetInstance()->CombineConf<EventConf>(appConf->conf,
                                                           event_json, cfg);
+
+  Error("OutputDB Connect: dbName:{},rule path:{}", cfg->eventDB.name,
+        cfg->rule.rule_path);
   //初始化数据库管理器
   int ret = -1;
   if (SUCCESS_X !=
@@ -41,7 +42,8 @@ int OutputDB::Connect(IAppContext* context) {
 }
 
 int OutputDB::Write(const EventInfo& eventInfo) {
-  EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchOperation();
+  // EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchOperation();
+  EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
   return SUCCESS_X;
 }
 

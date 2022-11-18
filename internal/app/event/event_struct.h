@@ -41,7 +41,7 @@ struct CompressRule {
   int interval;  //事件间隔
 };
 
-struct VauleRlue {
+struct ThresholdRule {
   bool enable;
   string name;                  //规则ID
   string type;                  //类型
@@ -71,7 +71,7 @@ struct ChangeRule {
 struct AllRule {
   FilterRule filter;      //过滤规则
   CompressRule compress;  //压缩规则
-  VauleRlue value;        //事件生成器规则阈值算法
+  ThresholdRule value;    //事件生成器规则阈值算法
   ChangeRule change;      //事件生成器规则变化算法
 };
 

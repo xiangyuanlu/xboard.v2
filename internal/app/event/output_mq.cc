@@ -9,8 +9,6 @@
 
 namespace xbrother {
 namespace xboard {
-OutputMQ* OutputMQ::g_pOutputMQ = new OutputMQ;
-OutputMQ* OutputMQ::GetInstance() { return g_pOutputMQ; }
 int OutputMQ::Connect(IAppContext* context) {
   //获取EventApp配置
   AppManager* appmgr = dynamic_cast<AppManager*>(context);

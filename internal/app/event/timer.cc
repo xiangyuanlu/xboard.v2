@@ -38,12 +38,11 @@ void CTimerManager::DetectTimerList() {
     SNodeLink *spoke = wheel->spokes + wheel->spokeindex;
     SNodeLink *link = spoke->next;
     while (link != spoke) {
-      nodemutex_.lock();
+      std::lock_guard<std::mutex> nodelock(nodemutex_);
       STimerNode *node = (STimerNode *)link;
       link->prev->next = link->next;
       link->next->prev = link->prev;
       link = node->link.next;
-      nodemutex_.unlock();
       AddToReadyNode(node);
     }
     if (++(wheel->spokeindex) >= wheel->size) {
@@ -56,13 +55,11 @@ void CTimerManager::DetectTimerList() {
 }
 
 void CTimerManager::AddToReadyNode(STimerNode *node) {
-  readymutex_.lock();
   SNodeLink *nodelink = &(node->link);
   nodelink->prev = readynodes_.prev;
   readynodes_.prev->next = nodelink;
   nodelink->next = &readynodes_;
   readynodes_.prev = nodelink;
-  readymutex_.unlock();
 }
 
 void CTimerManager::DoTimeOutCallBack() {
@@ -161,19 +158,18 @@ void CTimerManager::AddTimerNode(uint32_t milseconds, STimerNode *node) {
         WHEEL_MASK2;
     spoke = wheels_[4]->spokes + index;
   }
-  nodemutex_.lock();
+  std::lock_guard<std::mutex> nodelock(nodemutex_);
   SNodeLink *nodelink = &(node->link);
   nodelink->prev = spoke->prev;
   spoke->prev->next = nodelink;
   nodelink->next = spoke;
   spoke->prev = nodelink;
-  nodemutex_.unlock();
 }
 
 void CTimerManager::RemoveTimer(STimerNode *node) {
   // BS_XLOG(XLOG_DEBUG, "CTimerManager::%s, node[%p], dead_time[%lld]\n",
   // __FUNCTION__, node, node->dead_time);
-  nodemutex_.lock();
+  std::lock_guard<std::mutex> nodelock(nodemutex_);
   SNodeLink *nodelink = &(node->link);
   if (nodelink->prev) {
     nodelink->prev->next = nodelink->next;
@@ -184,7 +180,6 @@ void CTimerManager::RemoveTimer(STimerNode *node) {
   nodelink->prev = nodelink->next = NULL;
 
   delete node;
-  nodemutex_.unlock();
 }
 
 void CTimerManager::Dump() {

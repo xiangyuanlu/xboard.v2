@@ -8,6 +8,7 @@
 
 #include "internal/app/app.h"
 #include "internal/app/event/event_struct.h"
+#include "internal/app/event/output.h"
 #include "internal/app/event/processor.h"
 #include "internal/app/event/spot_manager.h"
 #include "internal/app/event/timer.h"
@@ -57,6 +58,10 @@ class EventApp : public IApp {
   int DelEvent(const std::string& eventID);
   int UpdateEvent(const std::string& eventID, const EventInfo& evetInfo);
   std::string GetRulePath() { return m_cfg->rule.rule_path; };
+  std::map<std::string, EventInfo>& GetAllEvent() { return m_AllEvent; }
+  std::map<std::string, EventInfo>& GetSaveEvent() { return m_saveEvent; }
+  void ClearAllEvent();
+  void ClearSaveEvent();
 
  private:
   EventApp() = default;
@@ -68,7 +73,6 @@ class EventApp : public IApp {
   int OpenRuleFile(const std::string& path);          //打开规则文件
   int OpencompressFile(const std::string& path);      //打开压缩文件
   int ParseRuleMapFile(const std::string& fileName);  //解析事件规则文件
-  int ParseGroupFile(const std::string& fileName);    //解析规则文件
   int ParseCompressFile(const std::string& fileName);  //解析压缩规则文件
   int CreateProcessChain();                            //创建处理链
   int UpdateProcessChain();  //更新处理链，压缩规则应用的时候
@@ -82,19 +86,14 @@ class EventApp : public IApp {
   //线程相关
   int TimerLoop();      //定时器循环检测
   int RecvSpotValue();  //接收测点数据
+
   /********test*******/
   int TestRecvSpotValue();  //测试的接收测点数据
   int RecvEvent();          //测试事件获取
-  /********test*******/
   int64_t m_count{0};
+  /********test*******/
 
   static void CheckEvent(void* param);  //检测过期事件
-
- public:
-  //事件数据缓存
-  std::shared_mutex m_mutexEvent;
-  std::map<std::string, EventInfo> m_AllEvent{};  //所有事件，与数据库同步
-  std::map<std::string, EventInfo> m_nextSaveEvent{};  //下一次需要入库的事件
 
  private:
   std::atomic<bool> m_started{false};  // app启停状态
@@ -108,9 +107,11 @@ class EventApp : public IApp {
 
   std::shared_ptr<EventConf> m_cfg{nullptr};  // 服务配置
   IBroker* m_processApp{nullptr};             // 上游的数据处理服务
+  shared_ptr<IOutput> m_mqOutput{nullptr};
+  shared_ptr<IOutput> m_dbOutput{nullptr};
 
   //规则相关
-  std::shared_mutex m_mutexRule;
+  std::mutex m_mutexRule;
   std::set<std::string> m_setOldRules{};  //上一次的规则名集合，，用于比较确认
   std::set<std::string> m_setNewRules{};  //新的规则名集合，用于比较确认
   std::map<std::string, std::vector<JSRule>> m_mapRuleMap{};
@@ -123,6 +124,11 @@ class EventApp : public IApp {
       m_procChain{};  //测点处理链：过滤、压缩、静态阈值算法和变化算法
   std::map<std::string, std::vector<IProcessor*>>
       m_procOther;  //丢失事件和SOE事件
+
+  //事件数据缓存
+  std::mutex m_mutexEvent;
+  std::map<std::string, EventInfo> m_AllEvent{};  //所有事件，与数据库同步
+  std::map<std::string, EventInfo> m_saveEvent{};  //下一次需要入库的事件
 };
 
 #ifdef __cplusplus

@@ -16,7 +16,7 @@ class IEventOptionDB {
 
   virtual int AddEvent(const EventInfo &event) = 0;
 
-  virtual int GetAllEvent(std::vector<EventInfo> &events) = 0;
+  virtual int GetAllEvent(std::map<std::string, EventInfo> &events) = 0;
 
   virtual int UpdateEvent(const std::string &id, const EventInfo &event) = 0;
 

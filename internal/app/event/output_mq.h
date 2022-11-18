@@ -17,11 +17,7 @@ class OutputMQ : public IOutput {
   int Write(const EventInfo& eventInfo) override;
   int Close() override;
 
- public:
-  static OutputMQ* GetInstance();
-
  private:
-  static OutputMQ* g_pOutputMQ;               // 单实例
   IBroker* m_processApp{nullptr};             // 上游的数据处理服务
   std::shared_ptr<EventConf> m_cfg{nullptr};  // 服务配
 };

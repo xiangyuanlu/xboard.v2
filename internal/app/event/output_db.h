@@ -14,12 +14,6 @@ class OutputDB : public IOutput {
   int Connect(IAppContext* context) override;
   int Write(const EventInfo& eventInfo) override;
   int Close() override;
-
- public:
-  static OutputDB* GetInstance();
-
- private:
-  static OutputDB* g_pOutputDB;  // 单实例
 };
 
 }  // namespace xboard
