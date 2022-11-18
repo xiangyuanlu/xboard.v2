@@ -73,11 +73,17 @@ bool SharedResourceManager::NotifyCMDB(const std::string& flag) {
       Info("SharedResourceManager NotifyPushResource success, token: {}", flag);
       //成功更新resource后，通知观察者更新
       std::lock_guard<std::mutex> lock(m_mutex);
-      try {
-        m_resource = nlohmann::json::parse(resp.resp_body);
-      } catch (const std::exception& e) {
-        Error("SharedResourceManager parse resource result error:{}", e.what());
-        return false;
+      if (resp.resp_body.size() < 10) {
+        Info("SharedResourceManager get empty resource!");
+        m_resource.clear();
+      } else {
+        try {
+          m_resource = nlohmann::json::parse(resp.resp_body);
+        } catch (const std::exception& e) {
+          Error("SharedResourceManager parse resource result error:{}",
+                e.what());
+          return false;
+        }
       }
       return true;
     }

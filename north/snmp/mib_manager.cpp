@@ -433,8 +433,10 @@ void MibManager::SaveResource(const nlohmann::json& resJson,
       {
         if (transfer[9] == 'C') {
           // transfer=ComTransfer;com=/dev/ttyS1时，替换为transfer=ComTransfer;com=com1
-          transfer = "transfer=ComTransfer;com=com" + transfer[34];
-          if (transfer[35] != ';') transfer = transfer + transfer[35];
+          std::string baseTrans = "transfer=ComTransfer;com=Com";
+          transfer = transfer[35] == ';'
+                         ? baseTrans + transfer[34]
+                         : baseTrans + transfer[34] + transfer[35];
 
         } else {
           //提取需要的transfer参数(至多查找三次';')
@@ -449,6 +451,8 @@ void MibManager::SaveResource(const nlohmann::json& resJson,
           transfer = transfer.substr(0, pEnd);
         }
       }
+
+      deviceResource.transferParams = transfer;
 
       {
         rowIndex++;
