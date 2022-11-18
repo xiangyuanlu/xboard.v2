@@ -3,10 +3,10 @@
 
 struct SnmpOption {
   SnmpOption() {
-    port = 161;
+    port = -1;
     version = Snmp_pp::version2c;
     readCommunityKey = "public";
-    writeCommunityKey = "public";
+    writeCommunityKey = "private";
   }
   SnmpOption(int p, Snmp_pp::snmp_version _version, const char* r,
              const char* w)

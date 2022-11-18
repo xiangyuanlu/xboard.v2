@@ -40,6 +40,8 @@ class SnmpService {
   bool Start();
   bool Stop();
 
+  bool NeedRestart(const SnmpOption& option);
+
  private:
   SnmpService();
 

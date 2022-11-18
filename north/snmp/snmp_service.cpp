@@ -15,7 +15,7 @@ namespace xboard {
 SnmpService::SnmpService() {
   controlFunc = nullptr;
   m_bRunFlag = false;
-  m_fdUdpSocket = 0;
+  m_fdUdpSocket = -1;
   expiredTime = 3;
 }
 
@@ -40,14 +40,12 @@ bool SnmpService::UpdateOption(const SnmpOption &option) {
 }
 
 bool SnmpService::Start() {
-  if (m_bRunFlag) {
-    return true;
-  }
-  m_bRunFlag = true;
+  if (m_bRunFlag) Stop();
   if (!StartServer()) {
     m_bRunFlag = false;
     return false;
   }
+  m_bRunFlag = true;
   std::thread tm(&SnmpService::CheckAndProcess, this);
   m_pollThread.swap(tm);
   return true;
@@ -59,6 +57,10 @@ bool SnmpService::Stop() {
   clientOIDInfo.clear();
   if (m_pollThread.joinable()) m_pollThread.join();
   return true;
+}
+
+bool SnmpService::NeedRestart(const SnmpOption &option) {
+  return option.port != m_option.port;
 }
 
 bool SnmpService::StartServer() {
