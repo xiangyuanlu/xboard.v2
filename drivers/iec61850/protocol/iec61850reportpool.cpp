@@ -124,6 +124,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
     if (!reportcontroller->model->timezone_.empty())
       unixTime_report +=
           std::stoi(reportcontroller->model->timezone_) * 60 * 60 * 1000;
+    reportcontroller->lastRecieve = unixTime_report;
   }
 
   std::vector<SpotValue> valList;
@@ -203,6 +204,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
             unixTime -= 8 * 60 * 60 * 1000;
             unixTime +=
                 std::stoi(reportcontroller->model->timezone_) * 60 * 60 * 1000;
+            reportcontroller->lastRecieve = unixTime;
           }
         } else {
           unixTime = unixTime_report;
@@ -278,10 +280,15 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
 
   std::vector<SpotValue> val_vector;
   int i = 0;
+  int64_t lastTimeRev = 0;
   for (auto& par : iec61850_board->reportMap) {
+    auto report = Pool.find(par.first);
+    if (report != Pool.end()) {
+      lastTimeRev = report->second->lastRecieve;
+    }
     for (auto& spot : par.second) {
       val_vector.emplace_back(spot->id, spot->resource_id, "-", status,
-                              lastTime / 1000, 0, lastTime);
+                              lastTimeRev / 1000, 0, lastTimeRev);
       if (i != 0 && i % 100 == 0) {
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
       }
@@ -292,7 +299,7 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
   brdVal.resource_id = board->board_info_->resource_id;
   brdVal.status = status;
   brdVal.value = std::to_string((int)brdVal.status);
-  brdVal.timestamp = lastTime / 1000;
+  brdVal.timestamp = lastTimeRev / 1000;
 
   SpotValueManager::Instance().AddValue(brdVal, val_vector);
 }
@@ -331,11 +338,6 @@ bool IEC61850reportpool::restart() {
               << std::endl;
     std::cout << this->model->conn->GetRunningIP() << std::endl;
 
-    // if (error != IED_ERROR_OK) {
-    //   Error("report connect error: {}", error);
-    //   return false;
-    // }
-
     error = report->StartRCB();
     if (error != IED_ERROR_OK) flag = false;
     report->Install(reportCallbackFunction, report.get());
@@ -345,8 +347,6 @@ bool IEC61850reportpool::restart() {
 }
 
 bool IEC61850reportpool::collect() {
-  if (!run) return false;
-
   if (this->getBoardStatus() == XbrotherStatus::StopCollect) {
     PushCommunicationError(XbrotherStatus::StopCollect);
     for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
@@ -362,6 +362,8 @@ bool IEC61850reportpool::collect() {
     return false;
   }
 
+  if (!run) return false;
+
   int64_t timeNow = getMillisecondTimeNow();
   if (timeNow - lastTime < interval_ms) return false;
   lastTime = timeNow;
@@ -373,10 +375,8 @@ bool IEC61850reportpool::collect() {
     return false;
   }
   if (!this->model->conn->available()) return false;
-  // std::cout << "GI start" << std::endl;
   //    2. 总召
   this->GIALL();
-  // std::cout << "report collect over" << std::endl;
 
   return true;
 }

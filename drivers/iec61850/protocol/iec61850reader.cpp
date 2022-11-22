@@ -149,8 +149,6 @@ int64_t IEC61850reader::getMillisecondTimeNow() {
 bool IEC61850reader::collect() {
   std::this_thread::sleep_for(std::chrono::milliseconds(20));
 
-  if (!run) return false;
-
   if (this->getBoardStatus() == XbrotherStatus::StopCollect) {
     PushCommunicationError(XbrotherStatus::StopCollect);
     return false;
@@ -159,6 +157,9 @@ bool IEC61850reader::collect() {
     PushCommunicationError(XbrotherStatus::CommunicationError);
     return false;
   }
+
+  if (!run) return false;
+
   int64_t timeNow = getMillisecondTimeNow();
   if (timeNow - lastTime < interval_ms) return false;
   lastTime = timeNow;

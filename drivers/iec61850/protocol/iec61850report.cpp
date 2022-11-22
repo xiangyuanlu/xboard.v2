@@ -97,8 +97,6 @@ IedClientError ReportController::SetEntryId() {
   // MmsValue_setOctetString(entryid, (uint8_t*)id, 8);
   ClientReportControlBlock_setEntryId(rcb, entryID);
   // entryID = entryid;
-  Info("rcb  reset:  {}  entryID:  {}", ref,
-       MmsValue_getOctetStringOctet(entryID, 0));
   return Send(RCB_ELEMENT_ENTRY_ID);
 }
 
@@ -116,12 +114,11 @@ IedClientError ReportController::SetDataset() {
 IedClientError ReportController::SetCurrentEntryId() {
   if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
   ClientReportControlBlock_setEntryId(rcb, entryID);
-  Info(" rcb:  {}  set current entryID:  {}", ref, mms_entryid);
   return Send(RCB_ELEMENT_ENTRY_ID);
 }
 
 IedClientError ReportController::StartRCB() {
-  // connect();
+  connect();
   IedClientError error;
   error = Disable();
   if (error != IED_ERROR_OK) return error;
@@ -132,15 +129,9 @@ IedClientError ReportController::StartRCB() {
   if (bufferd) {
     if (entryID == NULL) {
       error = SetEntryId();
-      Info("rcb  reset:  {}  entryID:  {}", ref,
-           MmsValue_getOctetStringOctet(entryID, 0));
     } else {
       error = SetCurrentEntryId();
-      Info("rcb:  {}  entryID:  {}", ref,
-           MmsValue_getOctetStringOctet(entryID, 0));
     }
-    Info("rcb:  {}  entryID:  {}", ref,
-         MmsValue_getOctetStringOctet(entryID, 0));
   }
   error = Enable();
   if (error == IED_ERROR_OK) enableStatus = true;
