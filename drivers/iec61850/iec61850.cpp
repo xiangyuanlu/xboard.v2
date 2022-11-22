@@ -134,7 +134,7 @@ IEC61850_EXPORT int StartBoardCollect(
     if (board != nullptr) {
       board->status_.StartCollect();
       auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
-      iec61850_board->iec61850status_ = XbrotherStatus::Normal;
+      // iec61850_board->iec61850status_ = XbrotherStatus::Normal;
 
       if (iec61850_board->model->conn->available() == false) {
         iec61850_board->model->conn->Connect(iec61850_board->model->conn->IPA,
@@ -142,6 +142,7 @@ IEC61850_EXPORT int StartBoardCollect(
                                              iec61850_board->model->conn->port);
       }
       if (iec61850_board->model->conn->available() == true) {
+        iec61850_board->iec61850status_ = XbrotherStatus::Normal;
         for (auto &par : iec61850_board->model->businessPool) {
           par.second->restart();
         }
@@ -216,22 +217,22 @@ IEC61850_EXPORT int TestConnection(const std::string &board_id,
     error_codes.push_back(99);  //参数错误
     return 0;
   }
-  int sts = brd->TestConnect();
-  if (sts < 0) {
+
+  auto iec61850Board = std::static_pointer_cast<IEC61850Board>(brd);
+
+  int sts = iec61850Board->testIedConnect();
+  if (sts == IedClientError::IED_ERROR_TIMEOUT) {
     error_codes.push_back(98);  //超时
   }
-  sts &= 0xff;
-  if (sts == CommandStatus::kStatusSendFail) {
-    error_codes.push_back(sts);  //发送失败
-  } else if (sts == CommandStatus::kStatusOK) {
+
+  if (sts >= 10 && sts <= 13) {
+    error_codes.push_back(16);  //发送失败
+  } else if (sts == IedClientError::IED_ERROR_OK) {
     error_codes.push_back(0);  //收发成功
     error_codes.push_back(0);
-  } else if (sts == CommandStatus::kStatusNoResponse ||
-             sts == CommandStatus::kStatusResponseErr) {
-    error_codes.push_back(0);  //发送成功
-    error_codes.push_back(sts);
   } else {
-    error_codes.push_back(sts);
+    error_codes.push_back(0);  //发送成功
+    error_codes.push_back(17);
   }
   return 0;
 }
