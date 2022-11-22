@@ -116,12 +116,7 @@ void IEC61850connection::ConnectionListen() {
     auto iec61850_board =
         static_cast<IEC61850Board*>(this->model_.lock().get()->board);
     iec61850_board->iec61850status_ = XbrotherStatus::CommunicationError;
-    // auto repotBusiness = std::dynamic_pointer_cast<IEC61850reportpool>(
-    //     model_.lock().get()->businessPool["reportPool"]);
-    // repotBusiness->PushCommunicationError(XbrotherStatus::CommunicationError);
-    // auto readBusiness = std::dynamic_pointer_cast<IEC61850reader>(
-    //     model_.lock().get()->businessPool["reader"]);
-    // readBusiness->PushCommunicationError(XbrotherStatus::CommunicationError);
+
     // 2.查看哪个网络是可用的
 
     {
@@ -176,12 +171,9 @@ void IEC61850connection::ConnectionListen() {
 
     //通信状态切为正常
     iec61850_board->iec61850status_ = XbrotherStatus::Normal;
-    bool businessStatus = false;
-    for (uint i = 0; i < 1; i++) {
-      for (auto& par : this->model_.lock().get()->businessPool) {
-        if (!par.second->restart()) businessStatus = false;
-      }
-      std::this_thread::sleep_for(std::chrono::milliseconds(3000));
+
+    for (auto& par : this->model_.lock().get()->businessPool) {
+      par.second->restart();
     }
 
     // 3.换网完成，通知变量(重连和换网都会触发)

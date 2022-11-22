@@ -83,12 +83,8 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
       //通信状态切为正常
       iec61850_board->iec61850status_ = XbrotherStatus::Normal;
 
-      bool businessStatus = false;
-      for (uint i = 0; i < 1; i++) {
-        for (auto& par : this->model_.lock().get()->businessPool) {
-          if (!par.second->restart()) businessStatus = false;
-        }
-        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+      for (auto& par : this->model_.lock().get()->businessPool) {
+        par.second->restart();
       }
     }
   }
