@@ -144,16 +144,22 @@ SANTAK_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &ur
   } else if (url == "debug/stop") {
     board->SetDebug(params);
   } else if (url == "debug/info") {
-    //前端页面只会调用这个获取调试信息的接口，每次调用这个接口，要去检查设备是否处于调试状态，否则要开启调试。每次调用这个接口默认
+    std::list<std::shared_ptr<CommandLog>> logs;
     board->GetDebugLog(params, result);
-    //组成json数据包
-
   } else if (url == "capture/start") {
     result = board->StartTrace(params);
   } else if (url == "capture/stop") {
     result = board->StopTrace(params);
   } else if (url == "capture/status") {
     result = board->capture_.Status();
+  } else if (url == "set_error") {
+    board->setStatu(params, result);
+  } else if (url == "get_range") {
+    board->getRange(result);
+  } else if (url == "set_range") {
+    board->setRange(params, result);
+  } else if (url == "reset_spot") {
+    board->resetRange(params, result);
   } else if (url == "board/commands") {  //获取板卡的命令参数
     board->GetCommands(result);
   }
