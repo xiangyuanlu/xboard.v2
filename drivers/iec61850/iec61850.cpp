@@ -225,7 +225,7 @@ IEC61850_EXPORT int TestConnection(const std::string &board_id,
     error_codes.push_back(98);  //超时
   }
 
-  if (sts >= 10 && sts <= 13) {
+  if (sts >= 10 && sts <= 13 || sts == 5) {
     error_codes.push_back(16);  //发送失败
   } else if (sts == IedClientError::IED_ERROR_OK) {
     error_codes.push_back(0);  //收发成功
