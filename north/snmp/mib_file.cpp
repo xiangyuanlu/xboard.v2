@@ -110,46 +110,46 @@ void MibFile::GetEmptyExcel(OpenXLSX::XLDocument& doc,
   }
 }
 
-void MibFile::SaveResource(
-    const std::string& savePath, std::vector<MibResource>& resources,
-    const std::pair<std::string, std::string>& systemResource) {
-  //必须清空原来的临时文件，否则删除的设备信息还会显示
-  //假设有导出文件高并发，可能会有冲突
-  OpenXLSX::XLDocument doc;
-  GetEmptyExcel(doc, savePath);
-  auto sheet = doc.workbook().worksheet(ExcelLabel::Sheet_Resource);
-  int rowIndex = 1;
-  for (int row = 0, rowSize = resources.size(); row < rowSize; ++row) {
-    ++rowIndex;
-    //写行
-    std::string colSuffix = std::to_string(rowIndex);
-    sheet.cell('A' + colSuffix).value() = resources[row].deviceName;
-    sheet.cell('B' + colSuffix).value() = resources[row].ridDelegate.first;
-    sheet.cell('C' + colSuffix).value() = resources[row].spotName;
-    sheet.cell('D' + colSuffix).value() = resources[row].OID;
-    sheet.cell('E' + colSuffix).value() = resources[row].valueType;
-    sheet.cell('F' + colSuffix).value() = resources[row].ridDelegate.second;
-    sheet.cell('G' + colSuffix).value() = resources[row].access;
-    sheet.cell('H' + colSuffix).value() = resources[row]._unit;
-    sheet.cell('I' + colSuffix).value() = resources[row].valueEnum;
-    sheet.cell('J' + colSuffix).value() = resources[row].deviceType;
-    sheet.cell('K' + colSuffix).value() = resources[row].transferParams;
-  }
-  //静态资源表写死(TODO：写活
-  if (doc.workbook().sheetCount() < 2)
-    //可以不管表头，但是工作表必须存在
-    doc.workbook().addWorksheet(ExcelLabel::Sheet_Static);
-  sheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[1]);
-  //信号点名称  信号点OID 值类型  测点ID  固定点值  读写权限  描述
-  // A          |B|       C     D     |E|         F     G
-  sheet.cell("A2").value() = "systemName";
-  sheet.cell("B2").value() = systemResource.first;
-  sheet.cell("C2").value() = "DisplayString";
-  sheet.cell("E2").value() = systemResource.second;
-  sheet.cell("F2").value() = "r";
-  sheet.cell("G2").value() = "系统名称";
-  doc.save();
-}
+// void MibFile::SaveResource(
+//     const std::string& savePath, std::vector<MibResource>& resources,
+//     const std::pair<std::string, std::string>& systemResource) {
+//   //必须清空原来的临时文件，否则删除的设备信息还会显示
+//   //假设有导出文件高并发，可能会有冲突
+//   OpenXLSX::XLDocument doc;
+//   GetEmptyExcel(doc, savePath);
+//   auto sheet = doc.workbook().worksheet(ExcelLabel::Sheet_Resource);
+//   int rowIndex = 1;
+//   for (int row = 0, rowSize = resources.size(); row < rowSize; ++row) {
+//     ++rowIndex;
+//     //写行
+//     std::string colSuffix = std::to_string(rowIndex);
+//     sheet.cell('A' + colSuffix).value() = resources[row].deviceName;
+//     sheet.cell('B' + colSuffix).value() = resources[row].ridDelegate.first;
+//     sheet.cell('C' + colSuffix).value() = resources[row].spotName;
+//     sheet.cell('D' + colSuffix).value() = resources[row].OID;
+//     sheet.cell('E' + colSuffix).value() = resources[row].valueType;
+//     sheet.cell('F' + colSuffix).value() = resources[row].ridDelegate.second;
+//     sheet.cell('G' + colSuffix).value() = resources[row].access;
+//     sheet.cell('H' + colSuffix).value() = resources[row]._unit;
+//     sheet.cell('I' + colSuffix).value() = resources[row].valueEnum;
+//     sheet.cell('J' + colSuffix).value() = resources[row].deviceType;
+//     sheet.cell('K' + colSuffix).value() = resources[row].transferParams;
+//   }
+//   //静态资源表写死(TODO：写活
+//   if (doc.workbook().sheetCount() < 2)
+//     //可以不管表头，但是工作表必须存在
+//     doc.workbook().addWorksheet(ExcelLabel::Sheet_Static);
+//   sheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[1]);
+//   //信号点名称  信号点OID 值类型  测点ID  固定点值  读写权限  描述
+//   // A          |B|       C     D     |E|         F     G
+//   sheet.cell("A2").value() = "systemName";
+//   sheet.cell("B2").value() = systemResource.first;
+//   sheet.cell("C2").value() = "DisplayString";
+//   sheet.cell("E2").value() = systemResource.second;
+//   sheet.cell("F2").value() = "r";
+//   sheet.cell("G2").value() = "系统名称";
+//   doc.save();
+// }
 
 // bool MibFile::AppendResource(const std::string& filePath,
 //                              std::vector<MibResource>& resources) {

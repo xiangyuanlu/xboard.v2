@@ -70,7 +70,7 @@ MsgManager<T>::~MsgManager() {
 }
 
 /**
- * @brief 添加消息，如果有已有进度消息，先弹出
+ * @brief 添加消息
  *
  * @param id 队列id
  * @param msg 消息

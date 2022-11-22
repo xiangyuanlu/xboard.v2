@@ -31,9 +31,9 @@ class MibFile {
   //获取一个带有表头的空表
   static void GetEmptyExcel(OpenXLSX::XLDocument &doc, const std::string &path);
   //生成完整的资源表
-  static void SaveResource(
-      const std::string &savePath, std::vector<MibResource> &resources,
-      const std::pair<std::string, std::string> &systemResource);
+  // static void SaveResource(
+  //     const std::string &savePath, std::vector<MibResource> &resources,
+  //     const std::pair<std::string, std::string> &systemResource);
   //向资源表尾部追加
   // static bool AppendResource(const std::string &filePath,
   //                            std::vector<MibResource> &resources);

@@ -1,5 +1,6 @@
 #include "mib_manager.h"
 
+// #include <malloc.h>
 #include <unistd.h>
 
 #include <thread>
@@ -17,8 +18,9 @@ MibManager::~MibManager() {
 }
 
 //初始化，观察资源
-bool MibManager::Init(SnmpTableConf paths, ArgumentsConf arguments,
-                      std::string systemOID) {
+bool MibManager::Init(const SnmpTableConf& paths,
+                      const ArgumentsConf& arguments,
+                      const std::string& systemOID) {
   //观察资源
   SharedResourceManager::GetInstance().Attach(GetInstance());
   tablePaths = paths;
@@ -34,7 +36,7 @@ bool MibManager::NeedUpdate(bool defaultRule) {
 }
 
 //初始化和更新时均会调用
-bool MibManager::UpdateOption(bool defaultRule, std::string systemName) {
+bool MibManager::UpdateOption(bool defaultRule, const std::string& systemName) {
   //尚未上传自定义点表，不允许更新
   if (!defaultRule && !MibFile::Exist(tablePaths.diyTablePath)) {
     Error("snmp try to switch to diy oid rule,but table: {} not found!",
@@ -43,6 +45,10 @@ bool MibManager::UpdateOption(bool defaultRule, std::string systemName) {
   }
   defaultOID = defaultRule;
   systemResource.second = systemName;
+
+  MibValue sysValue(systemName);
+  m_oidValueSnap[systemResource.first] = sysValue;
+
   return true;
 }
 
@@ -154,6 +160,7 @@ void MibManager::OnPostResource(const std::string& str) {
     }
     ParseResource(resJson, mapper);
   }
+  // malloc_trim(0);
 }
 
 void MibManager::OnDeviceDeleted(const std::string& rid) {
@@ -182,7 +189,7 @@ void MibManager::OnDeviceDeleted(const std::string& rid) {
 //处理Spotalue，来源于process,直接来源于SnmpCenter
 //查找m_ridOid,有该测点才更新
 void MibManager::ProcessSpotValue(
-    std::shared_ptr<std::vector<SpotValue>> spotValues) {
+    const std::shared_ptr<std::vector<SpotValue>>& spotValues) {
   for (int i = 0, n = spotValues->size(); i < n; ++i) {
     auto& spotValue = spotValues->at(i);
     if (m_ridOid.find(spotValue.resource_id) != m_ridOid.end()) {
@@ -320,6 +327,7 @@ void MibManager::OnUpdate(const nlohmann::json& resJson,
   }
   //加载完成，延时清除进度信息
   MsgManager<ProgressMsg>::GetInstance().Remove(updateID, false);
+  // malloc_trim(0);
 }
 
 /*example
@@ -334,6 +342,7 @@ void MibManager::OnUpdate(const nlohmann::json& resJson,
     }
 }
 */
+//设备的动态映射表,默认oid规则使用
 nlohmann::json MibManager::GetMapper() {
   nlohmann::json res;
   if (MibFile::Exist(tablePaths.allTablePath)) {
@@ -456,19 +465,13 @@ void MibManager::SaveResource(const nlohmann::json& resJson,
 
       {
         rowIndex++;
-        std::string colSuffix = std::to_string(rowIndex);
-
-        sheet.cell('A' + colSuffix).value() = deviceResource.deviceName;
-        sheet.cell('B' + colSuffix).value() = deviceResource.ridDelegate.first;
-        sheet.cell('C' + colSuffix).value() = deviceResource.spotName;
-        sheet.cell('D' + colSuffix).value() = deviceResource.OID;
-        sheet.cell('E' + colSuffix).value() = deviceResource.valueType;
-        sheet.cell('F' + colSuffix).value() = deviceResource.ridDelegate.second;
-        sheet.cell('G' + colSuffix).value() = deviceResource.access;
-        sheet.cell('H' + colSuffix).value() = deviceResource._unit;
-        sheet.cell('I' + colSuffix).value() = deviceResource.valueEnum;
-        sheet.cell('J' + colSuffix).value() = deviceResource.deviceType;
-        sheet.cell('K' + colSuffix).value() = deviceResource.transferParams;
+        sheet.row(rowIndex).values() = std::vector<std::string>{
+            deviceResource.deviceName,    deviceResource.ridDelegate.first,
+            deviceResource.spotName,      deviceResource.OID,
+            deviceResource.valueType,     deviceResource.ridDelegate.second,
+            deviceResource.access,        deviceResource._unit,
+            deviceResource.valueEnum,     deviceResource.deviceType,
+            deviceResource.transferParams};
       }
 
       //解析该设备的一组测点
@@ -493,18 +496,13 @@ void MibManager::SaveResource(const nlohmann::json& resJson,
 
         {
           rowIndex++;
-          std::string colSuffix = std::to_string(rowIndex);
-          sheet.cell('A' + colSuffix).value() = spotResource.deviceName;
-          sheet.cell('B' + colSuffix).value() = spotResource.ridDelegate.first;
-          sheet.cell('C' + colSuffix).value() = spotResource.spotName;
-          sheet.cell('D' + colSuffix).value() = spotResource.OID;
-          sheet.cell('E' + colSuffix).value() = spotResource.valueType;
-          sheet.cell('F' + colSuffix).value() = spotResource.ridDelegate.second;
-          sheet.cell('G' + colSuffix).value() = spotResource.access;
-          sheet.cell('H' + colSuffix).value() = spotResource._unit;
-          sheet.cell('I' + colSuffix).value() = spotResource.valueEnum;
-          sheet.cell('J' + colSuffix).value() = spotResource.deviceType;
-          sheet.cell('K' + colSuffix).value() = spotResource.transferParams;
+          sheet.row(rowIndex).values() = std::vector<std::string>{
+              spotResource.deviceName,    spotResource.ridDelegate.first,
+              spotResource.spotName,      spotResource.OID,
+              spotResource.valueType,     spotResource.ridDelegate.second,
+              spotResource.access,        spotResource._unit,
+              spotResource.valueEnum,     spotResource.deviceType,
+              spotResource.transferParams};
         }
       }
     }

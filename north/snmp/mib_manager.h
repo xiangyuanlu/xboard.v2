@@ -27,11 +27,11 @@ class MibManager : public IResourceObserver {
   }
   /************************************************管理******************/
 
-  bool Init(SnmpTableConf paths, ArgumentsConf arguments,
-            std::string systemOID);
+  bool Init(const SnmpTableConf& paths, const ArgumentsConf& arguments,
+            const std::string& systemOID);
 
   bool NeedUpdate(bool defaultRule);
-  bool UpdateOption(bool defaultRule, std::string systemName);
+  bool UpdateOption(bool defaultRule, const std::string& systemName);
   bool Update(std::string flag = "snmp_north");
 
   void WaitResource();
@@ -39,7 +39,7 @@ class MibManager : public IResourceObserver {
 
   void FreeResource();
   /*************************************************资源******************/
-  //自定义点表临时路径
+
   inline std::string GetImportFilePath() { return tablePaths.tempTablePath; }
 
   bool GetExportFilePath(const std::string& params, std::string& result);
@@ -51,7 +51,8 @@ class MibManager : public IResourceObserver {
 
   /**************************************************值******************/
 
-  void ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> spotValues);
+  void ProcessSpotValue(
+      const std::shared_ptr<std::vector<SpotValue>>& spotValues);
 
   bool Empty();
   bool ExistOID(const std::string& oid);
@@ -66,16 +67,14 @@ class MibManager : public IResourceObserver {
   void OnUpdate(const nlohmann::json& resource, const std::string& flag) final;
 
  private:
-  //设备的动态映射表,默认oid规则使用
   nlohmann::json GetMapper();
   void SaveMapper(const nlohmann::json& mapper);
 
   bool GetResource(const std::string& str, nlohmann::json& resJson);
   void SaveResource(const nlohmann::json& resJson, const std::string& flag);
 
-  //默认解析R-O-V
   bool ParseResource(const nlohmann::json& resJson);
-  //自定义解析R-O-V
+
   bool ParseResource(const nlohmann::json& resJson,
                      std::unordered_map<std::pair<std::string, std::string>,
                                         std::string, hash_pair>& mapper);
@@ -84,6 +83,7 @@ class MibManager : public IResourceObserver {
 
   void ResetResource();
 
+ private:
   // rid-oid映射关系，用于更新值
   std::unordered_map<std::string, std::string> m_ridOid;
   // oid-value快照,只写value设置为unknownErrorValue
