@@ -518,7 +518,7 @@
                             "value_type": "edit"
                         },
                         {
-                            "default": "",
+                            "default": "8",
                             "encrypt": "false",
                             "key": "timezone",
                             "mandatory": "true",
@@ -526,7 +526,7 @@
                             "tip": "",
                             "title": "\u65f6\u95f4\u8865\u507f",
                             "validate": "^(\\-[1-9]$|^\\-1[0-2]$|^[0-9]$|^1[0-2])$",
-                            "validate_info": "\u5fc5\u987b\u4e3a-11\u523011\u7684\u6570\u5b57",
+                            "validate_info": "\u5fc5\u987b\u4e3a-12\u523012\u7684\u6570\u5b57",
                             "value": "",
                             "value_type": "edit"
                         },
