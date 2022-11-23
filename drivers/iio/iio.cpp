@@ -44,8 +44,8 @@ IIO_EXPORT int AddBoard(const BoardInfo &boardInfo) {
 
 IIO_EXPORT int UpdateBoard(const BoardInfo &board_info) {
   Info("UpdateBoard:{}", board_info.resource_id);
-  BoardManager::Instance().UpdateBoard<IIOCommandBuilder>(board_info);
-
+  DeleteBoard(board_info.resource_id);
+  AddBoard(board_info);
   return 0;
 }
 
