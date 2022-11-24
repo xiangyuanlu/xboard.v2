@@ -124,8 +124,8 @@ build:
 	cp -f ./collect_ke.json.tmpl ./build_centos/config
 	
 	##删除不需要的插件
-	rm $(ROOT_PATH)/build_embedded/libs/libmqtt_northor.so
-	rm $(ROOT_PATH)/build_centos/libs/libmqtt_northor.so
+	rm -rf $(ROOT_PATH)/build_embedded/libs/libmqtt_northor.so
+	rm -rf $(ROOT_PATH)/build_centos/libs/libmqtt_northor.so
 
 	##打包模块
 	rm -f $(PACKAGE_NAME).tgz $(PACKAGE_NAME).md5
