@@ -107,7 +107,7 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
     std::cout << "connect err = " << err << std::endl;
   }
   /* 3. 注册业务的builder */
-  if (!iec61850_board->resouceidSpotMap.empty())
+  if (!iec61850_board->readSpotMap.empty())
     model->withBusinesses(IEC61850reader::build);
   if (blobOption) model->withBusinesses(IEC61850filecontrollor::build);
   model->withBusinesses(IEC61850reportpool::build);

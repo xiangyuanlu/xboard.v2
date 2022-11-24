@@ -175,7 +175,8 @@ bool IEC61850filecontrollor::collect() {
         {
           std::lock_guard<std::mutex> mu(iec61850_agent->mu_blobpusher);
           retOpen = iec61850_agent->iblobpusher->Open(info);
-          if (retClose == 0) {
+          Info("open blob  {} ", retOpen);
+          if (retOpen == 0) {
             struct dlparam param;
             for (auto& iter : comtrade.key_path) {
               param.agent = iec61850_agent.get();

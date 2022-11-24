@@ -21,7 +21,7 @@ IEC61850reader::~IEC61850reader() {}
 bool IEC61850reader::readoperate() {
   auto board = model->board;
   auto iec61850_board = static_cast<IEC61850Board *>(board);
-  if (iec61850_board->resouceidSpotMap.empty()) {
+  if (iec61850_board->readSpotMap.empty()) {
     Info("device have no read spot except report");
     return false;
   }
@@ -31,7 +31,8 @@ bool IEC61850reader::readoperate() {
   MmsValue *read_result = NULL;
 
   int64_t mTimestamp = this->getMillisecondTimeNow();
-  for (auto par : iec61850_board->resouceidSpotMap) {
+  int i = 0;
+  for (auto par : iec61850_board->readSpotMap) {
     val_str = "";
     if (!par.second->fc_str.empty() && par.second->fc_str == "FC_MX") {
       read_result =
@@ -103,11 +104,17 @@ bool IEC61850reader::readoperate() {
       valList.emplace_back(par.second->id, par.second->resource_id, val_str,
                            XbrotherStatus::Normal, mTimestamp / 1000, 0,
                            mTimestamp);
+
+      iec61850_board->readSpotValues[i]->value = val_str;
+      iec61850_board->readSpotValues[i]->status = XbrotherStatus::Normal;
+      iec61850_board->readSpotValues[i]->timestamp = mTimestamp / 1000;
+      iec61850_board->readSpotValues[i]->time_ms = mTimestamp;
     } else {
       Error("board {} read {}  {} failed",
             model->board->board_info_->resource_id, par.second->resource_id,
             par.second->ref);
     }
+    i++;
   }
   SpotValue brdVal;
   brdVal.resource_id = board->board_info_->resource_id;
@@ -124,9 +131,9 @@ void IEC61850reader::PushCommunicationError(enum XbrotherStatus status) {
   auto iec61850_board = static_cast<IEC61850Board *>(board);
 
   std::vector<SpotValue> val_vector;
-  for (auto &par : iec61850_board->resouceidSpotMap) {
-    val_vector.emplace_back(par.second->id, par.second->resource_id, "-",
-                            status, lastTime / 1000, 0, lastTime);
+  for (auto &spot : iec61850_board->readSpotValues) {
+    val_vector.emplace_back(spot->id, spot->resource_id, "-", status,
+                            spot->timestamp, 0, spot->time_ms);
   }
 
   brdVal.resource_id = board->board_info_->resource_id;

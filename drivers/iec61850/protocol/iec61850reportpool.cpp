@@ -99,6 +99,8 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   std::lock_guard<std::mutex> lg(iec61850_board->reportMap_mu);
   auto spot_list =
       iec61850_board->reportMap.at(reportcontroller->refwithoutinstance);
+  auto& spotValue_list =
+      iec61850_board->reportValueMap.at(reportcontroller->refwithoutinstance);
 
   MmsValue* dataSetValues = ClientReport_getDataSetValues(report);
   MmsValue* entryid = ClientReport_getEntryId(report);
@@ -116,7 +118,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   }
 
   int64_t unixTime;  // ms
-  int64_t unixTime_report;
+  int64_t unixTime_report = 0;
 
   if (ClientReport_hasTimestamp(report)) {
     unixTime_report = ClientReport_getTimestamp(report);
@@ -259,6 +261,11 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
                              XbrotherStatus::Normal, unixTime / 1000,
                              ClientReport_getReasonForInclusion(report, i),
                              unixTime);
+        spotinfo->lastValue_ = val_str;
+        spotValue_list[i]->value = val_str;
+        spotValue_list[i]->status = XbrotherStatus::Normal;
+        spotValue_list[i]->timestamp = unixTime / 1000;
+        spotValue_list[i]->time_ms = unixTime;
       }
       if (i != 0 && i % 100 == 0) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -279,20 +286,30 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
   auto iec61850_board = static_cast<IEC61850Board*>(board);
 
   std::vector<SpotValue> val_vector;
-  int i = 0;
+  // int i = 0;
   int64_t lastTimeRev = 0;
-  for (auto& par : iec61850_board->reportMap) {
+  // for (auto& par : iec61850_board->reportMap) {
+  //   auto report = Pool.find(par.first);
+  //   if (report != Pool.end()) {
+  //     lastTimeRev = report->second->lastRecieve;
+  //   }
+  //   for (auto& spot : par.second) {
+  //     val_vector.emplace_back(spot->id, spot->resource_id, "-", status,
+  //                             lastTimeRev / 1000, 0, lastTimeRev);
+  //     if (i != 0 && i % 100 == 0) {
+  //       std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  //     }
+  //     i++;
+  //   }
+  // }
+  for (auto& par : iec61850_board->reportValueMap) {
     auto report = Pool.find(par.first);
     if (report != Pool.end()) {
       lastTimeRev = report->second->lastRecieve;
     }
     for (auto& spot : par.second) {
       val_vector.emplace_back(spot->id, spot->resource_id, "-", status,
-                              lastTimeRev / 1000, 0, lastTimeRev);
-      if (i != 0 && i % 100 == 0) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(50));
-      }
-      i++;
+                              spot->timestamp, 0, spot->time_ms);
     }
   }
 

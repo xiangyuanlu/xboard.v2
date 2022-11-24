@@ -16,8 +16,14 @@ class IEC61850Board : public Board {
   std::unordered_map<std::string,
                      std::vector<std::shared_ptr<iec61850ReadSpot>>>
       reportMap;  //报告测点map
+  std::unordered_map<std::string,
+                     std::vector<std::shared_ptr<SpotValue>>>
+      reportValueMap;  //报告测点值map
+
   std::unordered_map<std::string, std::shared_ptr<iec61850ReadSpot>>
-      resouceidSpotMap;  //非报告读测点
+      readSpotMap;                                         //非报告读测点
+  std::vector<std::shared_ptr<SpotValue>> readSpotValues;  //非报告读测点值
+
   std::unordered_map<std::string, std::shared_ptr<iec61850WriteSpot>>
       refWriteSpotMap;
   // resourceid -> Iec61850 spot
@@ -34,5 +40,5 @@ class IEC61850Board : public Board {
   bool installWriteSpotMap(std::string ref,
                            std::shared_ptr<iec61850WriteSpot> spotinfo);
 
-  int GetDebugInfo(const std::string& debugId, std::string& result);
+  int getDebugInfo(const std::string& debugId, std::string& result);
 };

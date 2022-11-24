@@ -56,6 +56,11 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
         continue;
       }
 
+      //取出name
+      const char* Label_NAME = "标准测点名称";  //
+      std::string spotName =
+          templateinfo->GetReadSpotPropertyValue(i, Label_NAME);  // 取出ref
+
       constexpr static const char* Label_VALUE_INDEX = "解析层次";
       std::string value_index_str = templateinfo->GetReadSpotPropertyValue(
           i, Label_VALUE_INDEX);  // 取出ref
@@ -93,6 +98,7 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
                                     value_quality_index.end());
 
       spotinfo->ref = ref;
+      spotinfo->name = spotName;
 
       iec61850_board->installReportMap(ref, spotinfo);
       // iec61850_board->installSpotInfoMap(spot->resource_id, spotinfo);
@@ -202,10 +208,16 @@ bool IEC61850CommandBuilder::loadDA(
   const char* Label_FC = "FC";
   std::string fc_str = templateinfo->GetReadSpotPropertyValue(i, Label_FC);
 
+  //取出name
+  const char* Label_NAME = "标准测点名称";  //
+  std::string spotName =
+      templateinfo->GetReadSpotPropertyValue(i, Label_NAME);  // 取出ref
+
   auto spotinfo = std::static_pointer_cast<iec61850ReadSpot>(spot);
   spotinfo->valueType = valueType;
 
   spotinfo->ref = ref;
+  spotinfo->name = spotName;
 
   iec61850_board->installReadSpotMap(spotinfo, fc_str);
   // iec61850_board->installSpotInfoMap(spot->resource_id, spotinfo);

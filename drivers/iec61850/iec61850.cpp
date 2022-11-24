@@ -247,19 +247,28 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
   }
   if (url == "debug/start") {
     board->SetDebug(params);
+    Info("debug/start");
   } else if (url == "debug/stop") {
+    Info("debug/stop");
     board->SetDebug(params);
   } else if (url == "debug/info") {
+    Info("debug/info");
     //前端页面只会调用这个获取调试信息的接口，每次调用这个接口，要去检查设备是否处于调试状态，否则要开启调试。每次调用这个接口默认
-    board->GetDebugLog(params, result);
+    // board->GetDebugLog(params, result);
+    auto iec61850Board = std::static_pointer_cast<IEC61850Board>(board);
+    // iec61850Board->getDebugInfo(params, result);
 
   } else if (url == "capture/start") {
+    Info("capture/start");
     result = board->StartTrace(params);
   } else if (url == "capture/stop") {
+    Info("capture/stop");
     result = board->StopTrace(params);
   } else if (url == "capture/status") {
+    Info("capture/status");
     result = board->capture_.Status();
   } else if (url == "board/commands") {  //获取板卡的命令参数
+    Info("board/commands");
     board->GetCommands(result);
   }
   return 0;
