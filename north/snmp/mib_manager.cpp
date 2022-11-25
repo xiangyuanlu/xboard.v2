@@ -87,39 +87,21 @@ void MibManager::FreeResource() {
 bool MibManager::GetExportFilePath(const std::string& params,
                                    std::string& result) {
   if (params == "default") {
-    auto exportID = "default" + std::to_string(std::time(nullptr));
-    //导出点表 1更新资源 2解析资源 3导出资源
-    auto ptrQueue = std::make_shared<CBlockQueue<ProgressMsg>>();
-    MsgManager<ProgressMsg>::GetInstance().AddQueue(exportID, ptrQueue);
-    ProgressMsg msg;
-    msg.set_id(exportID);
-    msg.set_total(3);
-
-    if (!m_latestFile) {
-      msg.set_current(1);
-      msg.set_status(1);
-      msg.set_msg("正在更新资源");
-      ptrQueue->Push(msg);
-      if (m_mibFile->IsSaving()) {
-        m_mibFile->WaitSaving();
-      } else {
-        auto fut = std::async(&MibManager::SaveResource, this, exportID);
-        fut.wait();
-        m_latestFile = true;
-      }
-    }
-
-    msg.set_status(2);
-    msg.set_current(3);
-    msg.set_msg("正在导出点表");
-    MsgManager<ProgressMsg>::GetInstance().AddLastMsg(exportID, msg);
-
     result = tablePaths.defaultTablePath;
   } else {
     result = tablePaths.diyTablePath;
   }
   if (!MibFile::Exist(result)) return false;
   return true;
+}
+
+//检查是否需要重新导出点表
+bool MibManager::CheckUpdateFile(const std::string& params) {
+  if (params == "default" && !m_latestFile && !m_mibFile->IsSaving()) {
+    auto fut = std::async(&MibManager::ExportResource, this, "default");
+    return true;
+  }
+  return false;
 }
 
 //校验自定义点表并更新
@@ -388,11 +370,19 @@ void MibManager::SaveMapper(const nlohmann::json& mapper) {
   ofStream.close();
 }
 
-void MibManager::SaveResource(const std::string& flag) {
-  return m_mibFile->SaveResource(
-      tablePaths.defaultTablePath, flag,
-      SharedResourceManager::GetInstance().GetResource(), GetMapper(),
-      systemResource);
+void MibManager::ExportResource(const std::string& flag) {
+  auto ptrQueue = std::make_shared<CBlockQueue<ProgressMsg>>();
+  MsgManager<ProgressMsg>::GetInstance().AddQueue(flag, ptrQueue);
+  ProgressMsg msg;
+  msg.set_total(3);
+  msg.set_current(1);
+  msg.set_status(1);
+  msg.set_msg("正在更新资源");
+  ptrQueue->Push(msg);
+  m_mibFile->SaveResource(tablePaths.defaultTablePath, flag,
+                          SharedResourceManager::GetInstance().GetResource(),
+                          GetMapper(), systemResource);
+  m_latestFile = true;
 }
 
 bool MibManager::BuildMapper(

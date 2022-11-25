@@ -44,15 +44,15 @@ class MibManager : public IResourceObserver {
 
   bool GetExportFilePath(const std::string& params, std::string& result);
 
+  bool CheckUpdateFile(const std::string& params);
+
   bool CheckFileAndLoad(std::string& result);
 
   void OnPostResource(const std::string& str);
   void OnDeviceDeleted(const std::string& rid);
 
-  void SaveResource(const std::string& flag);
-
   bool BuildMapper(std::unordered_map<std::pair<std::string, std::string>,
-                                      std::string, hash_pair> &mapper);
+                                      std::string, hash_pair>& mapper);
 
   /**************************************************值******************/
 
@@ -74,6 +74,8 @@ class MibManager : public IResourceObserver {
  private:
   nlohmann::json GetMapper();
   void SaveMapper(const nlohmann::json& mapper);
+
+  void ExportResource(const std::string& flag);
 
   bool ParseResource(const nlohmann::json& resJson);
 

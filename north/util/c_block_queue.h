@@ -6,7 +6,7 @@
 template <typename T>
 class CBlockQueue {
  public:
-  CBlockQueue(int64_t delay = 15000);
+  CBlockQueue(int64_t delay = 6000);
   ~CBlockQueue();
 
   bool Empty();

@@ -145,6 +145,15 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
     if (!resFlag) return FORMAT_ERROR;
 
   } else if (url == "export:progress") {
+    if (!MibManager::GetInstance()->CheckUpdateFile(params)) {
+      ProgressMsg msg;
+      msg.set_total(1);
+      msg.set_current(1);
+      msg.set_status(2);
+      msg.set_msg("正在导出点表");
+      result = msg.SerializeAsString();
+      return SUCCESS_X;
+    }
     resFlag = GetCurrentMsg(params, result);
     if (!resFlag) return NOT_SUPPORT_ERROR;
 
@@ -259,9 +268,13 @@ bool SnmpCenter::GetCurrentMsg(const std::string& id, std::string& res) {
     ptrQueue->Pop();
   }
   ProgressMsg msg;
-  if (!ptrQueue->Pop(msg)) return false;
-  if (msg.total() == msg.current())
-    MsgManager<ProgressMsg>::GetInstance().Remove(id);
+  if (!ptrQueue->Pop(msg)) {
+    msg.set_status(3);
+  } else {
+    if (msg.total() == msg.current())
+      MsgManager<ProgressMsg>::GetInstance().Remove(id);
+  }
+
   res = msg.SerializeAsString();
   return true;
 }
