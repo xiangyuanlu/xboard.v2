@@ -83,9 +83,10 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
     if (version != '1' && version != '2') return PARAMS_ERROR;
     SnmpOption opt12(port, version, optionJson["readCommunityKey"].GetString(),
                      optionJson["writeCommunityKey"].GetString());
-    SnmpService::GetInstance().UpdateOption(opt12);
 
-    if (startFlag && !SnmpService::GetInstance().Start()) {
+    needUpdate = SnmpService::GetInstance().UpdateOption(opt12);
+
+    if (startFlag && needUpdate && !SnmpService::GetInstance().Start()) {
       Error("snmp create server error!");
       return NORTH_CREATE_ERROR;
     }
@@ -183,7 +184,6 @@ int SnmpCenter::Stop() {
     return UNKNOW_ERROR;  //一般不会发生
   }
   StopValueThread();
-  MibManager::GetInstance()->FreeResource();
   return SUCCESS_X;
 }
 
@@ -206,6 +206,7 @@ void SnmpCenter::StopValueThread() {
 }
 
 void SnmpCenter::RecvSpotValue() {
+  Info("snmp start receive spot value...");
   //等先拉设备信息
   std::this_thread::sleep_for(std::chrono::milliseconds(5000));
 
@@ -251,6 +252,9 @@ void SnmpCenter::RecvSpotValue() {
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }
   }
+  Info("snmp stop receive spot value, clear mib resource");
+  //在此处释放而不是接口处，能够及时回收物理内存
+  MibManager::GetInstance()->FreeResource();
 }
 
 //交由MibManager更新测点值，boardInfo暂时没有使用到

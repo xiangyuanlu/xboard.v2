@@ -83,7 +83,7 @@ void MibManager::FreeResource() {
   m_oidValueSnap.clear();
 }
 
-//导出资源点表路径，如果是默认点表，重新加载资源
+//导出资源点表路径
 bool MibManager::GetExportFilePath(const std::string& params,
                                    std::string& result) {
   if (params == "default") {

@@ -31,12 +31,14 @@ bool SnmpService::Init(ControlCallFunc callfunc, int _expiredTime,
   return true;
 }
 
+//更新配置，配置正确性在外部保证；返回是否需要重启服务
 bool SnmpService::UpdateOption(const SnmpOption &option) {
   std::lock_guard<std::mutex> lock(m_mutex);
   //暂不支持v3版本
-  if (option.version == Snmp_pp::version3) return false;
+  // if (option.version == Snmp_pp::version3) return false;
+  bool res = m_option.port != option.port;
   m_option = option;
-  return true;
+  return res;
 }
 
 bool SnmpService::Start() {
