@@ -2034,14 +2034,14 @@ void ApiApp::FileExportProgress(const handy::HttpConnPtr &conn) {
   int ret = 0;
   //对应app给出文件资源加载进度
   if (appName->second == "xnorth") {
-    // option可忽略
-    auto _option = req.args.find("option");
+    auto app = getNorthApp();
+
+    auto _option = req.args.find("table");
     if (_option != req.args.end()) {
       request.set_option(_option->second);
+      ret = app->GetProgressMsg(&request, &responseMsg);
     }
 
-    auto app = getNorthApp();
-    ret = app->GetProgressMsg(&request, &responseMsg);
   } else {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
