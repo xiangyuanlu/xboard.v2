@@ -1,59 +1,114 @@
 
+#include <OpenXLSX.hpp>
 #include <iostream>
 #include <thread>
 
-#include "rapidjson/document.h"
-#include "rapidjson/prettywriter.h"
 #include "shared_resource/shared_resource_manager.h"
 using namespace std;
 using namespace xbrother::xboard;
-class ObserverTest : public ResourceObserver {
+class ObserverTest : public IResourceObserver {
  public:
   ObserverTest();
-  void onUpdate(const std::string& str) override;
+  void OnUpdate(const nlohmann::json& resource, const std::string& flag) final;
 };
 ObserverTest::ObserverTest() {}
-void ObserverTest::onUpdate(const std::string& str) {
-  cout << str << "lens:" << str.size() << endl;
-  // resource格式/r/n{}/r/n{}
-  std::size_t beg = 2;
-  std::size_t end;
-  while (true) {
-    end = str.find_first_of("\r\n", beg);
-    std::string token;
-    if (end != std::string::npos) {
-      token = str.substr(beg, end - beg);
-      beg = end + 2;
-    } else {
-      //解析到最后一个resource，找不到下一个/r/n
-      token = str.substr(beg);
-    }
-    //解析token，即一个resource的json
-    try {
-      rapidjson::Document tokenJson;
-      tokenJson.Parse(token.c_str());
-      auto rid = tokenJson["resource_id"].GetString();
-      auto attr = tokenJson["attributes"].GetString();
-      rapidjson::Document attJson;
-      attJson.Parse(attr);
-      string deviceType;
-      if (attJson.HasMember("device_type")) {
-        deviceType = attJson["device_type"].GetString();
-      } else {
-        deviceType = "spot";
+void ObserverTest::OnUpdate(const nlohmann::json& resJson,
+                            const std::string& flag) {
+  OpenXLSX::XLDocument doc;
+  doc.create("/home/xbrother/public/test.xlsx");
+  auto sheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[0]);
+  int rowIndex = 1;
+
+  // 0         1       3       4       5       6       9       10
+  // A         B       D       E       F       G       J       K
+  //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
+
+  //导出资源表时,所有资源一定已经被加载并记录了映射表,如果没有就忽略
+  for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
+    //如果有该设备类型,至少有一组测点和一个设备
+    auto& resourceGroup = resJson[i];
+
+    std::string deviceType = resourceGroup[0]["device_type"];
+
+    for (std::size_t j = 1, count = resourceGroup.size(); j < count; j++) {
+      //解析oid
+      auto& deviceBaseInfo = resourceGroup[j];
+      std::string device_id = deviceBaseInfo["device_id"];
+
+      auto& deviceAttrInfo = deviceBaseInfo["attributes"];
+      std::string rid = deviceBaseInfo["resource_id"];
+      std::string deviceName = deviceAttrInfo["name"];
+
+      std::string transfer = deviceAttrInfo["transfer"];
+
+      {
+        if (transfer[9] == 'C') {
+          // transfer=ComTransfer;com=/dev/ttyS1时，替换为transfer=ComTransfer;com=com1
+          std::string baseTrans = "transfer=ComTransfer;com=Com";
+          transfer = transfer[35] == ';'
+                         ? baseTrans + transfer[34]
+                         : baseTrans + transfer[34] + transfer[35];
+
+        } else {
+          //提取需要的transfer参数(至多查找三次';')
+          size_t pEnd, pLen;
+          int pTagTime = 0;
+          for (pEnd = 18, pLen = transfer.size(); pEnd < pLen; ++pEnd) {
+            if (transfer[pEnd] == ';') {
+              pTagTime++;
+              if (pTagTime > 2) break;
+            }
+          }
+          transfer = transfer.substr(0, pEnd);
+        }
       }
 
-      cout << rid << deviceType << endl;
-      // OID规则：根ID（1.3.6.1.4.1.59326）+设备类型编号+测点ID+设备编号（自定义）
-    } catch (const std::exception& e) {
-      cout << "parse error:" << e.what() << endl;
+      {
+        rowIndex++;
+        sheet.row(rowIndex).values() = {device_id, rid, deviceName, transfer};
+      }
+
+      //解析该设备的一组测点
+      auto& spotArrayJson = resourceGroup[0]["data"];
+      for (std::size_t si = 0, sn = spotArrayJson.size(); si < sn; si++) {
+        //基本信息与设备相同
+        auto& spotInfo = spotArrayJson[si];
+        std::string mapID = spotInfo["map_ids"];
+
+        std::string spotName = spotInfo["name"];
+        //只有int系列类型被视为INTEGER，其余为DisplayString
+        std::string value_type = spotInfo["value_type"];
+        std::string access = spotInfo["access"];
+        std::string _unit = spotInfo["unit"];
+        std::string valueEnum = spotInfo["mapper"];
+
+        {
+          rowIndex++;
+          sheet.row(rowIndex).values() = {mapID,  spotName, value_type,
+                                          access, _unit,    valueEnum};
+        }
+      }
     }
-    if (beg < end) break;
   }
+
+  doc.save();
+  doc.close();
+  cout << flag << "success" << endl;
 }
 
 int main() {
-  SharedResourceManager::GetInstance().attach(std::make_shared<ObserverTest>());
-  SharedResourceManager::GetInstance().UpdateResource();
-  std::this_thread::sleep_for(std::chrono::seconds(300));
+  SharedResourceManager::GetInstance().Attach(std::make_shared<ObserverTest>());
+  std::string _time;
+  // std::thread loopthread;
+  while (true) {
+    cin >> _time;
+    cout << "saving" << std::to_string(std::time(nullptr)) << endl;
+    // SharedResourceManager::GetInstance().UpdateResource("test", false);
+    auto fn = []() {
+      SharedResourceManager::GetInstance().UpdateResource("test", false);
+    };
+    // if (loopthread.joinable()) loopthread.join();
+    std::thread update_thread(fn);
+    update_thread.join();
+  }
 }
