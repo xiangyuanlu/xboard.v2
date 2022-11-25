@@ -283,7 +283,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
           }
           // valList.emplace_back(spot->id, spot->resource_id, std::to_string(value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
           //                         std::time(nullptr));
-        } else if ((arg1 == "di") || (arg1 == "do")) {
+        } else if ((arg1 == "di") || (arg1 == "do") || (arg1 == "pi")) {
+          // pi means power in
           switch (command.type_) {
             case IIOType::kIIORBC02:
             case IIOType::kIIORBC02Obsolete:
