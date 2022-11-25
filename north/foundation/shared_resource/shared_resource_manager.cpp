@@ -7,8 +7,15 @@
 namespace xbrother {
 namespace xboard {
 
-SharedResourceManager::SharedResourceManager() { m_close = false; }
-SharedResourceManager::~SharedResourceManager() { m_close = true; }
+SharedResourceManager::SharedResourceManager() {
+  m_close = false;
+  m_upToDate = false;
+}
+
+SharedResourceManager::~SharedResourceManager() {
+  m_close = true;
+  m_observers.clear();
+}
 
 /**
  * @brief 主动通知目标更新资源
@@ -30,6 +37,14 @@ bool SharedResourceManager::UpdateResource(const std::string& flag,
   }
 }
 
+//主动获取最新的资源。如果不是最新的，调cmdb接口更新
+// PS:如果更新失败，最后结果可能仍然不是最新的,可以根据m_upToDate判断
+const nlohmann::json& SharedResourceManager::GetResource() {
+  if (!m_upToDate) m_upToDate = NotifyCMDB("SharedResourceManager");
+  const nlohmann::json& res = m_resource;
+  return res;
+}
+
 void SharedResourceManager::Attach(
     std::shared_ptr<IResourceObserver> observer) {
   //避免重复添加
@@ -46,12 +61,11 @@ void SharedResourceManager::Detach(
   m_observers.remove(observer);
 }
 
+//主动全量更新并通知观察者
 bool SharedResourceManager::UpdateAll(const std::string& flag) {
-  if (NotifyCMDB(flag)) {
-    NotifyObserver(flag);
-    return true;
-  }
-  return false;
+  m_upToDate = NotifyCMDB(flag);
+  if (m_upToDate) NotifyObserver(flag);
+  return m_upToDate;
 }
 
 //通过cmdb更新全量资源
@@ -67,7 +81,8 @@ bool SharedResourceManager::NotifyCMDB(const std::string& flag) {
   int retry = 0;
   while (!m_close && retry < 3) {
     cinatra::response_data resp =
-        cli->post(SharedResourceConfig::cmdb_resource_url, reqStr);
+        cli->post(SharedResourceConfig::cmdb_resource_url, reqStr,
+                  SharedResourceConfig::time_out);
 
     if (resp.status == 200) {
       Info("SharedResourceManager NotifyPushResource success, token: {}", flag);
@@ -99,8 +114,12 @@ bool SharedResourceManager::NotifyCMDB(const std::string& flag) {
 
 //通知观察者更新
 void SharedResourceManager::NotifyObserver(const std::string& flag) {
-  for (auto observer : m_observers) {
-    if (observer != nullptr) observer->OnUpdate(m_resource, flag);
+  for (const auto& observer : m_observers) {
+    if (observer != nullptr)
+      observer->OnUpdate(m_resource, flag);
+    else
+      //不应该出现
+      m_observers.remove(observer);
   }
 }
 

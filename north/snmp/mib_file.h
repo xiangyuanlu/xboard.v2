@@ -1,9 +1,12 @@
-//管理自定义点表的校验
-// TODO将点表解析转移到该模块
+//管理点表的校验、读写
+//对于所有点表操作，要求在一个线程里执行。不会有同时读写文件的场景
 #pragma once
 #include <OpenXLSX.hpp>
+#include <atomic>
+#include <nlohmann/json.hpp>
 #include <unordered_map>
 
+#include "msg_manager.h"
 #include "snmpdef/mib_define.h"
 
 namespace xbrother {
@@ -19,6 +22,7 @@ enum FileCode : int {
   //********具体行错误，返回大于0的行号
 };
 
+//点表文件
 class MibFile {
  public:
   static bool Exist(const std::string &filePath);
@@ -28,26 +32,33 @@ class MibFile {
   static void GetResourceHeader(std::vector<std::string> &headers);
   //获取静态配置表表头
   static void GetStaticHeader(std::vector<std::string> &headers);
-  //获取一个带有表头的空表
-  static void GetEmptyExcel(OpenXLSX::XLDocument &doc, const std::string &path);
-  //生成完整的资源表
-  // static void SaveResource(
-  //     const std::string &savePath, std::vector<MibResource> &resources,
-  //     const std::pair<std::string, std::string> &systemResource);
-  //向资源表尾部追加
-  // static bool AppendResource(const std::string &filePath,
-  //                            std::vector<MibResource> &resources);
-
-  //解析成rid(did+sid)-oid的映射表
-  static bool BuildMapper(
-      const std::string &filePath,
-      std::unordered_map<std::pair<std::string, std::string>, std::string,
-                         hash_pair> &mapper);
   //*********小工具
-
   static std::string GetCodeMsg(int fileCode);
   // string去除首位空白
   static std::string Trim(const std::string &str);
+
+ public:
+  MibFile();
+  ~MibFile();
+  //生成完整的资源表
+  void SaveResource(const std::string &path, const std::string &flag,
+                    const nlohmann::json &resJson, const nlohmann::json &mapper,
+                    const std::pair<std::string, std::string> &systemResource);
+  //解析成rid(did+sid)-oid的映射表
+  bool BuildMapper(const std::string &filePath,
+                   std::unordered_map<std::pair<std::string, std::string>,
+                                      std::string, hash_pair> &mapper);
+  void WaitSaving();
+  inline bool IsSaving() { return m_saving; }
+
+ private:
+  //获取一个带有表头的空表
+  void GetEmptyExcel(OpenXLSX::XLDocument &doc, const std::string &path);
+
+ private:
+  std::atomic<bool> m_saving;              //正在写表
+  std::mutex m_mtxSaved;                   //写表完成互斥量
+  std::condition_variable m_tableUpdated;  // 写表完成条件变量
 };
 
 class ExcelLabel {

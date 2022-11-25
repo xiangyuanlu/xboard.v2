@@ -12,13 +12,15 @@ namespace xbrother {
 namespace xboard {
 
 struct KeptOIDInfo {
-  KeptOIDInfo() { originOID = "", lastOID = "", lastNextTime = 0; }
+  KeptOIDInfo() { originOID = "", lastOID = "", nextExpiredTime = 0; }
   KeptOIDInfo(const char* _originOID, const char* _lastOID,
-              time_t _lastNextTime)
-      : originOID(_originOID), lastOID(_lastOID), lastNextTime(_lastNextTime) {}
+              time_t _nextExpiredTime)
+      : originOID(_originOID),
+        lastOID(_lastOID),
+        nextExpiredTime(_nextExpiredTime) {}
   std::string originOID;
   std::string lastOID;
-  time_t lastNextTime;
+  time_t nextExpiredTime;
 };
 
 //写测点，rid，value
@@ -51,7 +53,10 @@ class SnmpService {
   void CheckAndProcess();
   void CheckExpired();
   void HandleReq();
-  void BuildResponse(Snmp_pp::Pdu& pdu, unsigned short _mode, uint32_t addr);
+
+  void BuildSet(Snmp_pp::Pdu& pdu);
+  void BuildGet(Snmp_pp::Pdu& pdu);
+  void BuildGetNext(Snmp_pp::Pdu& pdu, uint32_t addr);
 
   ControlCallFunc controlFunc;
   std::thread m_pollThread;  // socket轮询线程

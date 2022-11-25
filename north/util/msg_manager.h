@@ -163,10 +163,8 @@ bool MsgManager<T>::GetQueue(const std::string& id,
   auto it = m_idProgressQueue.find(id);
   if (it == m_idProgressQueue.end()) {
     --it;
-    ptrQueue = it->second;
-    return true;
   }
-  ptrQueue = m_idProgressQueue[id];
+  ptrQueue = it->second;
   return true;
 }
 

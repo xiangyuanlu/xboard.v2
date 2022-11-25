@@ -3,12 +3,62 @@
 #include <unistd.h>
 
 #include <regex>
+
+#include "internal/pkg/proto/common/common.pb.h"
+
 namespace xbrother {
 namespace xboard {
+
+using internal::pkg::proto::common::ProgressMsg;
 
 bool MibFile::Exist(const std::string& filePath) {
   return access(filePath.c_str(), F_OK) == 0;
 }
+
+void MibFile::GetResourceHeader(std::vector<std::string>& headers) {
+  headers = {ExcelLabel::Label_Device_Name,    ExcelLabel::Label_Device_ID,
+             ExcelLabel::Label_Spot_Name,      ExcelLabel::Label_Spot_OID,
+             ExcelLabel::Label_Value_Type,     ExcelLabel::Label_Spot_ID,
+             ExcelLabel::Label_Access,         ExcelLabel::Label_Unit,
+             ExcelLabel::Label_Value_Enum,     ExcelLabel::Label_Device_Type,
+             ExcelLabel::Label_Transfer_Params};
+}
+
+void MibFile::GetStaticHeader(std::vector<std::string>& headers) {
+  headers = {ExcelLabel::Label_Spot_Name,    ExcelLabel::Label_Spot_OID_Read,
+             ExcelLabel::Label_Value_Type,   ExcelLabel::Label_Spot_ID,
+             ExcelLabel::Label_Static_Value, ExcelLabel::Label_Access,
+             ExcelLabel::Label_Description};
+}
+
+const std::unordered_map<int, std::string> kFileCodeMessage = {
+    {FileCode::Valid, "校验通过"},
+    {FileCode::Not_Exist, "文件不存在"},
+    {FileCode::Not_File, "无法解析的文件"},
+    {FileCode::Invalid_Sheet, "无效的工作表"},
+    {FileCode::Invalid_Header, "无效的表头"}};
+
+std::string MibFile::GetCodeMsg(int fileCode) {
+  auto it = kFileCodeMessage.find(fileCode);
+  if (it == kFileCodeMessage.end()) {
+    if (fileCode)
+      return fileCode > 0 ? "第" + std::to_string(fileCode) + "行校验失败"
+                          : "未能理解的错误";
+  }
+  return it->second;
+}
+
+std::string MibFile::Trim(const std::string& str) {
+  std::size_t first = 0;
+  std::size_t last = str.size() - 1;
+  while (first <= last && str[first] == ' ') ++first;
+  while (last >= first && str[last] == ' ') --last;
+  return str.substr(first, last - first + 1);
+}
+
+MibFile::MibFile() : m_saving(false) {}
+
+MibFile ::~MibFile() { m_tableUpdated.notify_all(); }
 
 // 0         1       3       4       5       6       9       10
 // A         B       D       E       F       G       J       K
@@ -69,110 +119,154 @@ int MibFile::Valid(const std::string& filePath, bool deepCheck) {
   return FileCode::Valid;
 }
 
-void MibFile::GetResourceHeader(std::vector<std::string>& headers) {
-  headers = {ExcelLabel::Label_Device_Name,    ExcelLabel::Label_Device_ID,
-             ExcelLabel::Label_Spot_Name,      ExcelLabel::Label_Spot_OID,
-             ExcelLabel::Label_Value_Type,     ExcelLabel::Label_Spot_ID,
-             ExcelLabel::Label_Access,         ExcelLabel::Label_Unit,
-             ExcelLabel::Label_Value_Enum,     ExcelLabel::Label_Device_Type,
-             ExcelLabel::Label_Transfer_Params};
-}
+void MibFile::SaveResource(
+    const std::string& path, const std::string& flag,
+    const nlohmann::json& resJson, const nlohmann::json& mapper,
+    const std::pair<std::string, std::string>& systemResource) {
+  m_saving = true;
 
-void MibFile::GetStaticHeader(std::vector<std::string>& headers) {
-  headers = {ExcelLabel::Label_Spot_Name,    ExcelLabel::Label_Spot_OID_Read,
-             ExcelLabel::Label_Value_Type,   ExcelLabel::Label_Spot_ID,
-             ExcelLabel::Label_Static_Value, ExcelLabel::Label_Access,
-             ExcelLabel::Label_Description};
-}
+  OpenXLSX::XLDocument doc;
+  GetEmptyExcel(doc, path);
 
-void MibFile::GetEmptyExcel(OpenXLSX::XLDocument& doc,
-                            const std::string& path) {
-  doc.create(path);
-  auto workSheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[0]);
-  workSheet.setName(ExcelLabel::Sheet_Resource);
-  doc.workbook().addWorksheet(ExcelLabel::Sheet_Static);
-  std::vector<std::string> headers;
-  //写资源表
-  GetResourceHeader(headers);
-  char colPrefix = 'A';
-  std::string colSuffix = "1";
-  for (int col = 0, columSize = headers.size(); col < columSize; ++col) {
-    workSheet.cell(colPrefix + colSuffix).value() = headers[col];
-    colPrefix++;
+  auto sheet = doc.workbook().worksheet(ExcelLabel::Sheet_Resource);
+  int rowIndex = 1;
+  // 0         1       3       4       5       6       9       10
+  // A         B       D       E       F       G       J       K
+  //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
+  int groupSize = resJson.size();
+
+  ProgressMsg msg;
+  msg.set_status(1);
+  msg.set_total(3 * groupSize);
+  msg.set_id(flag);
+
+  //导出资源表时,所有资源一定已经被加载并记录了映射表,如果没有就忽略
+  for (int i = 0; i < groupSize; i++) {
+    //如果有该设备类型,至少有一组测点和一个设备
+    auto& resourceGroup = resJson[i];
+
+    std::string deviceType = resourceGroup[0]["device_type"];
+    nlohmann::json deviceMapper;
+    if (mapper.find(deviceType) == mapper.end()) continue;
+    deviceMapper = mapper[deviceType];
+
+    {
+      msg.set_current(groupSize + i + 1);
+      char buffer[20];
+      sprintf(buffer, "导出资源 %d/%d", i + 1, groupSize);
+      msg.set_msg(buffer);
+      MsgManager<ProgressMsg>::GetInstance().AddMsg(flag, msg);
+    }
+
+    for (std::size_t j = 1, count = resourceGroup.size(); j < count; j++) {
+      //解析oid
+      auto& deviceBaseInfo = resourceGroup[j];
+      std::string device_id = deviceBaseInfo["device_id"];
+      if (deviceMapper.find(device_id) == deviceMapper.end()) continue;
+      std::string oid = deviceMapper[device_id];
+
+      //提取设备信息
+      MibResource deviceResource;
+      auto& deviceAttrInfo = deviceBaseInfo["attributes"];
+      deviceResource.resourceID = deviceBaseInfo["resource_id"];
+      deviceResource.OID = oid;
+      deviceResource.ridDelegate.first = device_id;
+      deviceResource.deviceName = deviceResource.spotName =
+          deviceAttrInfo["name"];
+      deviceResource.deviceType = deviceType;
+
+      std::string transfer = deviceAttrInfo["transfer"];
+
+      {
+        if (transfer[9] == 'C') {
+          // transfer=ComTransfer;com=/dev/ttyS1时，替换为transfer=ComTransfer;com=Com1
+          std::string baseTrans = "transfer=ComTransfer;com=Com";
+          transfer = transfer[35] == ';'
+                         ? baseTrans + transfer[34]
+                         : baseTrans + transfer[34] + transfer[35];
+
+        } else {
+          //提取需要的transfer参数(至多查找三次';')
+          size_t pEnd, pLen;
+          int pTagTime = 0;
+          for (pEnd = 18, pLen = transfer.size(); pEnd < pLen; ++pEnd) {
+            if (transfer[pEnd] == ';') {
+              pTagTime++;
+              if (pTagTime > 2) break;
+            }
+          }
+          transfer = transfer.substr(0, pEnd);
+        }
+      }
+
+      deviceResource.transferParams = transfer;
+
+      {
+        rowIndex++;
+        sheet.row(rowIndex).values() = {
+            deviceResource.deviceName,    deviceResource.ridDelegate.first,
+            deviceResource.spotName,      deviceResource.OID,
+            deviceResource.valueType,     deviceResource.ridDelegate.second,
+            deviceResource.access,        deviceResource._unit,
+            deviceResource.valueEnum,     deviceResource.deviceType,
+            deviceResource.transferParams};
+      }
+
+      //解析该设备的一组测点
+      auto& spotArrayJson = resourceGroup[0]["data"];
+      for (std::size_t si = 0, sn = spotArrayJson.size(); si < sn; si++) {
+        //基本信息与设备相同
+        MibResource spotResource = deviceResource;
+        auto& spotInfo = spotArrayJson[si];
+        std::string mapID = spotInfo["map_ids"];
+        spotResource.resourceID = deviceResource.resourceID + '_' + mapID;
+        spotResource.OID = OidNode::GetOIDFromExist(oid, mapID);
+
+        spotResource.spotName = spotInfo["name"];
+        //只有int系列类型被视为INTEGER，其余为DisplayString
+        std::string value_type = spotInfo["value_type"];
+        spotResource.valueType =
+            value_type[0] == 'i' ? "INTEGER" : "DisplayString";
+        spotResource.ridDelegate.second = mapID;
+        spotResource.access = spotInfo["access"];
+        spotResource._unit = spotInfo["unit"];
+        spotResource.valueEnum = spotInfo["mapper"];
+
+        {
+          rowIndex++;
+          sheet.row(rowIndex).values() = {
+              spotResource.deviceName,    spotResource.ridDelegate.first,
+              spotResource.spotName,      spotResource.OID,
+              spotResource.valueType,     spotResource.ridDelegate.second,
+              spotResource.access,        spotResource._unit,
+              spotResource.valueEnum,     spotResource.deviceType,
+              spotResource.transferParams};
+        }
+      }
+    }
   }
-  //写静态配置表
-  GetStaticHeader(headers);
-  colPrefix = 'A';
-  workSheet = doc.workbook().worksheet(ExcelLabel::Sheet_Static);
-  for (int col = 0, columSize = headers.size(); col < columSize; ++col) {
-    workSheet.cell(colPrefix + colSuffix).value() = headers[col];
-    colPrefix++;
+
+  {
+    //静态资源表写死(TODO：写活
+    if (doc.workbook().sheetCount() < 2)
+      //可以不管表头，但是工作表必须存在
+      doc.workbook().addWorksheet(ExcelLabel::Sheet_Static);
+    sheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[1]);
+    //信号点名称  信号点OID 值类型  测点ID  固定点值  读写权限  描述
+    // A          |B|       C     D     |E|         F     G
+    sheet.cell("A2").value() = "systemName";
+    sheet.cell("B2").value() = systemResource.first;
+    sheet.cell("C2").value() = "DisplayString";
+    sheet.cell("E2").value() = systemResource.second;
+    sheet.cell("F2").value() = "r";
+    sheet.cell("G2").value() = "系统名称";
   }
+
+  doc.save();
+  doc.close();
+  m_saving = false;
+  m_tableUpdated.notify_all();
 }
-
-// void MibFile::SaveResource(
-//     const std::string& savePath, std::vector<MibResource>& resources,
-//     const std::pair<std::string, std::string>& systemResource) {
-//   //必须清空原来的临时文件，否则删除的设备信息还会显示
-//   //假设有导出文件高并发，可能会有冲突
-//   OpenXLSX::XLDocument doc;
-//   GetEmptyExcel(doc, savePath);
-//   auto sheet = doc.workbook().worksheet(ExcelLabel::Sheet_Resource);
-//   int rowIndex = 1;
-//   for (int row = 0, rowSize = resources.size(); row < rowSize; ++row) {
-//     ++rowIndex;
-//     //写行
-//     std::string colSuffix = std::to_string(rowIndex);
-//     sheet.cell('A' + colSuffix).value() = resources[row].deviceName;
-//     sheet.cell('B' + colSuffix).value() = resources[row].ridDelegate.first;
-//     sheet.cell('C' + colSuffix).value() = resources[row].spotName;
-//     sheet.cell('D' + colSuffix).value() = resources[row].OID;
-//     sheet.cell('E' + colSuffix).value() = resources[row].valueType;
-//     sheet.cell('F' + colSuffix).value() = resources[row].ridDelegate.second;
-//     sheet.cell('G' + colSuffix).value() = resources[row].access;
-//     sheet.cell('H' + colSuffix).value() = resources[row]._unit;
-//     sheet.cell('I' + colSuffix).value() = resources[row].valueEnum;
-//     sheet.cell('J' + colSuffix).value() = resources[row].deviceType;
-//     sheet.cell('K' + colSuffix).value() = resources[row].transferParams;
-//   }
-//   //静态资源表写死(TODO：写活
-//   if (doc.workbook().sheetCount() < 2)
-//     //可以不管表头，但是工作表必须存在
-//     doc.workbook().addWorksheet(ExcelLabel::Sheet_Static);
-//   sheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[1]);
-//   //信号点名称  信号点OID 值类型  测点ID  固定点值  读写权限  描述
-//   // A          |B|       C     D     |E|         F     G
-//   sheet.cell("A2").value() = "systemName";
-//   sheet.cell("B2").value() = systemResource.first;
-//   sheet.cell("C2").value() = "DisplayString";
-//   sheet.cell("E2").value() = systemResource.second;
-//   sheet.cell("F2").value() = "r";
-//   sheet.cell("G2").value() = "系统名称";
-//   doc.save();
-// }
-
-// bool MibFile::AppendResource(const std::string& filePath,
-//                              std::vector<MibResource>& resources) {
-//   if (!Exist(filePath)) WriteEmptyExcel(filePath);
-//   OpenXLSX::XLDocument doc;
-//   doc.open(filePath);
-//   auto sheet = doc.workbook().worksheet(ExcelLabel::Sheet_Resource);
-//   auto rowIndex = sheet.rowCount();
-//   for (int row = 0, n = resources.size(); row < n; ++row) {
-//     ++rowIndex;
-//     //写行
-//     auto res = resources[row].toVector();
-//     char colPrefix = 'A';
-//     std::string colSuffix = std::to_string(rowIndex);
-//     for (int col = 0, columSize = res.size(); col < columSize; ++col) {
-//       //写单元格
-//       sheet.cell(colPrefix + colSuffix).value() = res[col];
-//       colPrefix++;
-//     }
-//   }
-//   doc.save();
-//   return true;
-// }
 
 // 0         1       3       4       5       6       9
 // A         B       D       E       F       G       J
@@ -207,29 +301,34 @@ bool MibFile::BuildMapper(
   return true;
 }
 
-const std::unordered_map<int, std::string> kFileCodeMessage = {
-    {FileCode::Valid, "校验通过"},
-    {FileCode::Not_Exist, "文件不存在"},
-    {FileCode::Not_File, "无法解析的文件"},
-    {FileCode::Invalid_Sheet, "无效的工作表"},
-    {FileCode::Invalid_Header, "无效的表头"}};
-
-std::string MibFile::GetCodeMsg(int fileCode) {
-  auto it = kFileCodeMessage.find(fileCode);
-  if (it == kFileCodeMessage.end()) {
-    if (fileCode)
-      return fileCode > 0 ? "第" + std::to_string(fileCode) + "行校验失败"
-                          : "未能理解的错误";
-  }
-  return it->second;
+void MibFile::WaitSaving() {
+  std::unique_lock<std::mutex> lock(m_mtxSaved);
+  m_tableUpdated.wait(lock);
 }
 
-std::string MibFile::Trim(const std::string& str) {
-  std::size_t first = 0;
-  std::size_t last = str.size() - 1;
-  while (first <= last && str[first] == ' ') ++first;
-  while (last >= first && str[last] == ' ') --last;
-  return str.substr(first, last - first + 1);
+void MibFile::GetEmptyExcel(OpenXLSX::XLDocument& doc,
+                            const std::string& path) {
+  doc.create(path);
+  auto workSheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[0]);
+  workSheet.setName(ExcelLabel::Sheet_Resource);
+  doc.workbook().addWorksheet(ExcelLabel::Sheet_Static);
+  std::vector<std::string> headers;
+  //写资源表
+  GetResourceHeader(headers);
+  char colPrefix = 'A';
+  std::string colSuffix = "1";
+  for (int col = 0, columSize = headers.size(); col < columSize; ++col) {
+    workSheet.cell(colPrefix + colSuffix).value() = headers[col];
+    colPrefix++;
+  }
+  //写静态配置表
+  GetStaticHeader(headers);
+  colPrefix = 'A';
+  workSheet = doc.workbook().worksheet(ExcelLabel::Sheet_Static);
+  for (int col = 0, columSize = headers.size(); col < columSize; ++col) {
+    workSheet.cell(colPrefix + colSuffix).value() = headers[col];
+    colPrefix++;
+  }
 }
 
 }  // namespace xboard

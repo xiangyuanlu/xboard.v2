@@ -1,12 +1,12 @@
 //管理RID-OID~Value映射关系
 #pragma once
-#include <queue>
+
 #include <shared_mutex>
 #include <unordered_map>
 #include <variant>
 
 #include "internal/pkg/proto/common/common.pb.h"
-#include "msg_manager.h"
+#include "mib_file.h"
 #include "shared_resource/shared_resource_manager.h"
 #include "snmpdef/mib_define.h"
 #include "snmpdef/snmp_conf.h"
@@ -49,6 +49,11 @@ class MibManager : public IResourceObserver {
   void OnPostResource(const std::string& str);
   void OnDeviceDeleted(const std::string& rid);
 
+  void SaveResource(const std::string& flag);
+
+  bool BuildMapper(std::unordered_map<std::pair<std::string, std::string>,
+                                      std::string, hash_pair> &mapper);
+
   /**************************************************值******************/
 
   void ProcessSpotValue(
@@ -70,9 +75,6 @@ class MibManager : public IResourceObserver {
   nlohmann::json GetMapper();
   void SaveMapper(const nlohmann::json& mapper);
 
-  bool GetResource(const std::string& str, nlohmann::json& resJson);
-  void SaveResource(const nlohmann::json& resJson, const std::string& flag);
-
   bool ParseResource(const nlohmann::json& resJson);
 
   bool ParseResource(const nlohmann::json& resJson,
@@ -88,14 +90,17 @@ class MibManager : public IResourceObserver {
   std::unordered_map<std::string, std::string> m_ridOid;
   // oid-value快照,只写value设置为unknownErrorValue
   std::unordered_map<std::string, MibValue> m_oidValueSnap;
-  //使用默认R-O规则
-  bool defaultOID;
+
+  bool m_defaultOID;  //使用默认R-O规则
+
+  std::atomic<bool> m_latestFile;  //保存了最新的点表
 
   std::shared_mutex m_mtxResource;            //读写R-O-V互斥量
   std::mutex m_mtxDefaultFile, m_mtxDIYFile;  //映射表文件互斥量
   std::mutex m_mtxNoEmptyResource;            // R-O-V非空互斥量
   std::condition_variable m_noEmptyResource;  // R-O-V非空条件变量
-  std::thread fileThread;                     //写文件线程
+
+  std::shared_ptr<MibFile> m_mibFile;  //点表文件控制器
 
   SnmpTableConf tablePaths;
   ArgumentsConf mibArguments;

@@ -1,20 +1,21 @@
 #include "mib_manager.h"
 
-// #include <malloc.h>
 #include <unistd.h>
 
-#include <thread>
+#include <future>
 
-#include "mib_file.h"
 #include "pkg/util/log/log.h"
 namespace xbrother {
 namespace xboard {
 
-MibManager::MibManager() { defaultOID = true; }
+MibManager::MibManager() : m_defaultOID(true), m_latestFile(false) {
+  m_mibFile = std::make_shared<MibFile>();
+}
 
 MibManager::~MibManager() {
   m_noEmptyResource.notify_all();
-  if (fileThread.joinable()) fileThread.join();
+  m_mibFile->~MibFile();
+  SharedResourceManager::GetInstance().Detach(GetInstance());
 }
 
 //初始化，观察资源
@@ -32,7 +33,7 @@ bool MibManager::Init(const SnmpTableConf& paths,
 //是否需要全量更新
 bool MibManager::NeedUpdate(bool defaultRule) {
   //初次调用或切换oid规则时才更新资源
-  return systemResource.second.empty() || defaultOID != defaultRule;
+  return systemResource.second.empty() || m_defaultOID != defaultRule;
 }
 
 //初始化和更新时均会调用
@@ -43,7 +44,7 @@ bool MibManager::UpdateOption(bool defaultRule, const std::string& systemName) {
           tablePaths.diyTablePath);
     return false;
   }
-  defaultOID = defaultRule;
+  m_defaultOID = defaultRule;
   systemResource.second = systemName;
 
   MibValue sysValue(systemName);
@@ -58,7 +59,7 @@ bool MibManager::Update(std::string flag) {
   MsgManager<ProgressMsg>::GetInstance().AddQueue("load", ptrQueue);
   ProgressMsg msg;
   msg.set_id("load");
-  msg.set_total(defaultOID ? 3 : 4);
+  msg.set_total(m_defaultOID ? 3 : 4);
   msg.set_current(1);
   msg.set_status(1);
   msg.set_msg("正在更新资源");
@@ -86,21 +87,33 @@ void MibManager::FreeResource() {
 bool MibManager::GetExportFilePath(const std::string& params,
                                    std::string& result) {
   if (params == "default") {
-    auto ptrQueue = std::make_shared<CBlockQueue<ProgressMsg>>();
     auto exportID = "default" + std::to_string(std::time(nullptr));
-    MsgManager<ProgressMsg>::GetInstance().AddQueue(exportID, ptrQueue);
     //导出点表 1更新资源 2解析资源 3导出资源
+    auto ptrQueue = std::make_shared<CBlockQueue<ProgressMsg>>();
+    MsgManager<ProgressMsg>::GetInstance().AddQueue(exportID, ptrQueue);
     ProgressMsg msg;
     msg.set_id(exportID);
-    msg.set_total(4);
-    msg.set_current(1);
-    msg.set_status(1);
-    msg.set_msg("正在更新资源");
-    ptrQueue->Push(msg);
-    if (!SharedResourceManager::GetInstance().UpdateResource(exportID, false)) {
-      MsgManager<ProgressMsg>::GetInstance().Remove(exportID);
-      return false;
+    msg.set_total(3);
+
+    if (!m_latestFile) {
+      msg.set_current(1);
+      msg.set_status(1);
+      msg.set_msg("正在更新资源");
+      ptrQueue->Push(msg);
+      if (m_mibFile->IsSaving()) {
+        m_mibFile->WaitSaving();
+      } else {
+        auto fut = std::async(&MibManager::SaveResource, this, exportID);
+        fut.wait();
+        m_latestFile = true;
+      }
     }
+
+    msg.set_status(2);
+    msg.set_current(3);
+    msg.set_msg("正在导出点表");
+    MsgManager<ProgressMsg>::GetInstance().AddLastMsg(exportID, msg);
+
     result = tablePaths.defaultTablePath;
   } else {
     result = tablePaths.diyTablePath;
@@ -122,7 +135,7 @@ bool MibManager::CheckFileAndLoad(std::string& result) {
     std::lock_guard<std::mutex> lock(m_mtxDIYFile);
     system(mvCmd.c_str());
   }
-  if (!defaultOID) {
+  if (!m_defaultOID) {
     //校验成功后，如果当前是自定义OID，立即应用,异步
     return Update();
   }
@@ -131,39 +144,52 @@ bool MibManager::CheckFileAndLoad(std::string& result) {
 
 // cmdb中resource部分更新，可能是新增也可能是更新
 void MibManager::OnPostResource(const std::string& str) {
+  SharedResourceManager::GetInstance().SetOverDue();
+  m_latestFile = false;
+
   nlohmann::json resJson;
-  if (!GetResource(str, resJson)) return;
+  try {
+    resJson = nlohmann::json::parse(str);
+  } catch (const std::exception& e) {
+    Error("format resource when device changed error:{}", e.what());
+    return;
+  }
+
   auto ridVector = GetRIDFromResource(resJson);
   if (ridVector.empty()) return;
   //如果是更新设备编码，可能导致多个rid同时指向一个oid，将原来的r-o-v删除
-  std::lock_guard<std::shared_mutex> lock(m_mtxResource);
-  for (const auto& rid : ridVector) {
-    //新增,跳过
-    if (m_ridOid.find(rid) == m_ridOid.end()) continue;
-    //更新,删除原来的O-V
-    if (!m_oidValueSnap.erase(m_ridOid[rid])) {
-      //不应该出现
-      Error("snmp north remove original OID:{} error", m_ridOid[rid]);
+  {
+    std::lock_guard<std::shared_mutex> lock(m_mtxResource);
+    for (const auto& rid : ridVector) {
+      //新增,跳过
+      if (m_ridOid.find(rid) == m_ridOid.end()) continue;
+      //更新,删除原来的O-V
+      if (!m_oidValueSnap.erase(m_ridOid[rid])) {
+        //不应该出现
+        Error("snmp north remove original OID:{} error", m_ridOid[rid]);
+      }
+      //删除R-O
+      m_ridOid.erase(rid);
     }
-    //删除R-O
-    m_ridOid.erase(rid);
   }
-  if (defaultOID) {
+  if (m_defaultOID) {
     ParseResource(resJson);
   } else {
     std::unordered_map<std::pair<std::string, std::string>, std::string,
                        hash_pair>
         mapper;
-    if (!MibFile::BuildMapper(tablePaths.diyTablePath, mapper)) {
+    if (!BuildMapper(mapper)) {
       Error("get diy mapper from {} error", tablePaths.diyTablePath);
       return;
     }
     ParseResource(resJson, mapper);
   }
-  // malloc_trim(0);
 }
 
 void MibManager::OnDeviceDeleted(const std::string& rid) {
+  SharedResourceManager::GetInstance().SetOverDue();
+  m_latestFile = false;
+
   //设备RID_XXX 一定是测点RID
   auto sidParten = rid + '_';
   std::size_t matchLen = sidParten.size();
@@ -241,12 +267,18 @@ std::string MibManager::GetNextOID(const std::string& oid) {
 //获取oid对应的value,需要在调用处保证存在oid
 std::variant<int, std::string> MibManager::GetValue(const std::string& oid) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
-  if (m_oidValueSnap[oid].status == XbrotherStatus::CommunicationError) {
-    return mibArguments.disconnectValue;
-  } else if (m_oidValueSnap[oid].status != XbrotherStatus::Normal) {
-    return mibArguments.unknownErrorValue;
+
+  switch (m_oidValueSnap[oid].status) {
+    case XbrotherStatus::Normal:
+      return m_oidValueSnap[oid].value;
+
+    case XbrotherStatus::CommunicationError:
+    case XbrotherStatus::StopCollect:
+      return mibArguments.disconnectValue;
+
+    default:
+      return mibArguments.unknownErrorValue;
   }
-  return m_oidValueSnap[oid].value;
 }
 
 // cmdb中resource全量更新
@@ -256,8 +288,7 @@ void MibManager::OnUpdate(const nlohmann::json& resJson,
   ProgressMsg msg;
   msg.set_status(1);
 
-  std::string updateID =
-      flag.find("default") == std::string::npos ? "load" : flag;
+  std::string updateID = "load";
   if (!MsgManager<ProgressMsg>::GetInstance().GetQueue(updateID, ptrQueue)) {
     //队列不存在，一般不会出现
     Error("unrecognizable update flag when get msg queue!");
@@ -265,69 +296,60 @@ void MibManager::OnUpdate(const nlohmann::json& resJson,
   }
   msg.set_id(updateID);
 
-  //导出默认资源表
-  if (updateID != "load") {
-    msg.set_total(4);
+  ResetResource();
+
+  if (m_defaultOID) {
+    msg.set_total(3);
     msg.set_current(2);
     msg.set_msg("正在解析资源");
     ptrQueue->Push(msg);
 
-    SaveResource(resJson, updateID);
-  } else {
-    std::lock_guard<std::shared_mutex> lock(m_mtxResource);
-    ResetResource();
-
-    if (defaultOID) {
-      msg.set_total(3);
-      msg.set_current(2);
-      msg.set_msg("正在解析资源");
-      ptrQueue->Push(msg);
-
-      msg.set_status(2);
-      msg.set_current(3);
-      if (ParseResource(resJson)) {
-        msg.set_msg("资源应用成功!");
-      } else {
-        msg.set_msg("资源解析失败,mib将被置空!");
-      }
-      ptrQueue->Push(msg);
+    msg.set_status(2);
+    msg.set_current(3);
+    if (ParseResource(resJson)) {
+      msg.set_msg("资源应用成功!");
     } else {
-      std::unordered_map<std::pair<std::string, std::string>, std::string,
-                         hash_pair>
-          mapper;
-      msg.set_total(4);
-      msg.set_current(2);
-      msg.set_msg("正在加载资源表");
-      ptrQueue->Push(msg);
-
-      m_mtxDIYFile.lock();
-      bool ret = MibFile::BuildMapper(tablePaths.diyTablePath, mapper);
-      m_mtxDIYFile.unlock();
-      msg.set_current(3);
-      if (!ret) {
-        Error("get diy mapper from {} error", tablePaths.diyTablePath);
-        msg.set_status(2);
-        msg.set_msg("加载资源表意外失败,mib将被置空!");
-        ptrQueue->Push(msg);
-        MsgManager<ProgressMsg>::GetInstance().Remove(updateID, false);
-        return;
-      }
-      msg.set_msg("正在应用资源");
-      ptrQueue->Push(msg);
-      msg.set_status(2);
-      msg.set_current(4);
-
-      if (ParseResource(resJson, mapper)) {
-        msg.set_msg("资源应用成功!");
-      } else {
-        msg.set_msg("资源解析失败,mib将被置空!");
-      }
-      ptrQueue->Push(msg);
+      msg.set_msg("资源解析失败,mib将被置空!");
     }
+    ptrQueue->Push(msg);
+  } else {
+    std::unordered_map<std::pair<std::string, std::string>, std::string,
+                       hash_pair>
+        mapper;
+    msg.set_total(4);
+    msg.set_current(2);
+    msg.set_msg("正在加载资源表");
+    ptrQueue->Push(msg);
+
+    bool ret;
+    {
+      std::lock_guard<std::mutex> locker(m_mtxDIYFile);
+      ret = BuildMapper(mapper);
+    }
+
+    msg.set_current(3);
+    if (!ret) {
+      Error("get diy mapper from {} error", tablePaths.diyTablePath);
+      msg.set_status(2);
+      msg.set_msg("加载资源表意外失败,mib将被置空!");
+      ptrQueue->Push(msg);
+      MsgManager<ProgressMsg>::GetInstance().Remove(updateID, false);
+      return;
+    }
+    msg.set_msg("正在应用资源");
+    ptrQueue->Push(msg);
+    msg.set_status(2);
+    msg.set_current(4);
+
+    if (ParseResource(resJson, mapper)) {
+      msg.set_msg("资源应用成功!");
+    } else {
+      msg.set_msg("资源解析失败,mib将被置空!");
+    }
+    ptrQueue->Push(msg);
   }
   //加载完成，延时清除进度信息
   MsgManager<ProgressMsg>::GetInstance().Remove(updateID, false);
-  // malloc_trim(0);
 }
 
 /*example
@@ -366,173 +388,21 @@ void MibManager::SaveMapper(const nlohmann::json& mapper) {
   ofStream.close();
 }
 
-/**
- * @brief 获取resource str解析成的json
- *
- * @param str resource str
- * @param resJson
- * 一个类二维数组,以设备类型分组,组内按照resource_id排序,每组第一个元素为spot
- * list,第二个以后为device list
- * @return true 没有出现解析异常就返回true,但resJson可能为空
- */
-bool MibManager::GetResource(const std::string& str, nlohmann::json& resJson) {
-  if (str.size() < 10) {
-    Info("get empty resource from cmdb : is it really what you want?");
-    return true;
-  }
-  try {
-    resJson = nlohmann::json::parse(str);
-  } catch (const std::exception& e) {
-    Error("format resource from cmdb error:{}", e.what());
-    return false;
-  }
-  return true;
+void MibManager::SaveResource(const std::string& flag) {
+  return m_mibFile->SaveResource(
+      tablePaths.defaultTablePath, flag,
+      SharedResourceManager::GetInstance().GetResource(), GetMapper(),
+      systemResource);
 }
 
-void MibManager::SaveResource(const nlohmann::json& resJson,
-                              const std::string& flag) {
-  OpenXLSX::XLDocument doc;
-  MibFile::GetEmptyExcel(doc, tablePaths.defaultTablePath);
-  auto sheet = doc.workbook().worksheet(ExcelLabel::Sheet_Resource);
-  int rowIndex = 1;
-
-  auto mapper = GetMapper();
-
-  ProgressMsg msg;
-  msg.set_status(1);
-  msg.set_id(flag);
-  msg.set_total(4);
-  msg.set_current(3);
-  msg.set_msg("正在导出资源");
-  MsgManager<ProgressMsg>::GetInstance().AddMsg(flag, msg);
-
-  // 0         1       3       4       5       6       9       10
-  // A         B       D       E       F       G       J       K
-  //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
-
-  //导出资源表时,所有资源一定已经被加载并记录了映射表,如果没有就忽略
-  for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
-    //如果有该设备类型,至少有一组测点和一个设备
-    auto& resourceGroup = resJson[i];
-
-    std::string deviceType = resourceGroup[0]["device_type"];
-    nlohmann::json deviceMapper;
-    if (mapper.find(deviceType) == mapper.end()) continue;
-    deviceMapper = mapper[deviceType];
-
-    for (std::size_t j = 1, count = resourceGroup.size(); j < count; j++) {
-      //解析oid
-      auto& deviceBaseInfo = resourceGroup[j];
-      std::string device_id = deviceBaseInfo["device_id"];
-      if (deviceMapper.find(device_id) == deviceMapper.end()) continue;
-      std::string oid = deviceMapper[device_id];
-
-      //提取设备信息
-      MibResource deviceResource;
-      auto& deviceAttrInfo = deviceBaseInfo["attributes"];
-      deviceResource.resourceID = deviceBaseInfo["resource_id"];
-      deviceResource.OID = oid;
-      deviceResource.ridDelegate.first = device_id;
-      deviceResource.deviceName = deviceResource.spotName =
-          deviceAttrInfo["name"];
-      deviceResource.deviceType = deviceType;
-
-      std::string transfer = deviceAttrInfo["transfer"];
-
-      {
-        if (transfer[9] == 'C') {
-          // transfer=ComTransfer;com=/dev/ttyS1时，替换为transfer=ComTransfer;com=com1
-          std::string baseTrans = "transfer=ComTransfer;com=Com";
-          transfer = transfer[35] == ';'
-                         ? baseTrans + transfer[34]
-                         : baseTrans + transfer[34] + transfer[35];
-
-        } else {
-          //提取需要的transfer参数(至多查找三次';')
-          size_t pEnd, pLen;
-          int pTagTime = 0;
-          for (pEnd = 18, pLen = transfer.size(); pEnd < pLen; ++pEnd) {
-            if (transfer[pEnd] == ';') {
-              pTagTime++;
-              if (pTagTime > 2) break;
-            }
-          }
-          transfer = transfer.substr(0, pEnd);
-        }
-      }
-
-      deviceResource.transferParams = transfer;
-
-      {
-        rowIndex++;
-        sheet.row(rowIndex).values() = std::vector<std::string>{
-            deviceResource.deviceName,    deviceResource.ridDelegate.first,
-            deviceResource.spotName,      deviceResource.OID,
-            deviceResource.valueType,     deviceResource.ridDelegate.second,
-            deviceResource.access,        deviceResource._unit,
-            deviceResource.valueEnum,     deviceResource.deviceType,
-            deviceResource.transferParams};
-      }
-
-      //解析该设备的一组测点
-      auto& spotArrayJson = resourceGroup[0]["data"];
-      for (std::size_t si = 0, sn = spotArrayJson.size(); si < sn; si++) {
-        //基本信息与设备相同
-        MibResource spotResource = deviceResource;
-        auto& spotInfo = spotArrayJson[si];
-        std::string mapID = spotInfo["map_ids"];
-        spotResource.resourceID = deviceResource.resourceID + '_' + mapID;
-        spotResource.OID = OidNode::GetOIDFromExist(oid, mapID);
-
-        spotResource.spotName = spotInfo["name"];
-        //只有int系列类型被视为INTEGER，其余为DisplayString
-        std::string value_type = spotInfo["value_type"];
-        spotResource.valueType =
-            value_type[0] == 'i' ? "INTEGER" : "DisplayString";
-        spotResource.ridDelegate.second = mapID;
-        spotResource.access = spotInfo["access"];
-        spotResource._unit = spotInfo["unit"];
-        spotResource.valueEnum = spotInfo["mapper"];
-
-        {
-          rowIndex++;
-          sheet.row(rowIndex).values() = std::vector<std::string>{
-              spotResource.deviceName,    spotResource.ridDelegate.first,
-              spotResource.spotName,      spotResource.OID,
-              spotResource.valueType,     spotResource.ridDelegate.second,
-              spotResource.access,        spotResource._unit,
-              spotResource.valueEnum,     spotResource.deviceType,
-              spotResource.transferParams};
-        }
-      }
-    }
-  }
-
-  {
-    //静态资源表写死(TODO：写活
-    if (doc.workbook().sheetCount() < 2)
-      //可以不管表头，但是工作表必须存在
-      doc.workbook().addWorksheet(ExcelLabel::Sheet_Static);
-    sheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[1]);
-    //信号点名称  信号点OID 值类型  测点ID  固定点值  读写权限  描述
-    // A          |B|       C     D     |E|         F     G
-    sheet.cell("A2").value() = "systemName";
-    sheet.cell("B2").value() = systemResource.first;
-    sheet.cell("C2").value() = "DisplayString";
-    sheet.cell("E2").value() = systemResource.second;
-    sheet.cell("F2").value() = "r";
-    sheet.cell("G2").value() = "系统名称";
-  }
-
-  msg.set_status(2);
-  msg.set_current(4);
-  msg.set_msg("正在导出点表");
-  MsgManager<ProgressMsg>::GetInstance().AddLastMsg(flag, msg);
-
-  doc.save();
+bool MibManager::BuildMapper(
+    std::unordered_map<std::pair<std::string, std::string>, std::string,
+                       hash_pair>& mapper) {
+  return m_mibFile->BuildMapper(tablePaths.diyTablePath, mapper);
 }
 
 bool MibManager::ParseResource(const nlohmann::json& resJson) {
+  std::lock_guard<std::shared_mutex> lock(m_mtxResource);
   //考虑内存不足的问题,直接解析r-o-v
   auto mapper = GetMapper();
   bool updateMapper = false;
@@ -604,7 +474,8 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
     //子线程去保存资源
     if (updateMapper) {
       std::thread save_thread(&MibManager::SaveMapper, this, mapper);
-      fileThread.swap(save_thread);
+      //最好是detach的，否则难以回收线程资源
+      save_thread.detach();
     }
   } catch (const std::exception& e) {
     Error(
@@ -622,6 +493,7 @@ bool MibManager::ParseResource(
     const nlohmann::json& resJson,
     std::unordered_map<std::pair<std::string, std::string>, std::string,
                        hash_pair>& mapper) {
+  std::lock_guard<std::shared_mutex> lock(m_mtxResource);
   int oidCount = 0;
   try {
     for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
@@ -712,6 +584,7 @@ std::vector<std::string> MibManager::GetRIDFromResource(
 }
 
 void MibManager::ResetResource() {
+  std::lock_guard<std::shared_mutex> lock(m_mtxResource);
   FreeResource();
   // 更新静态资源
   MibValue sysValue(systemResource.second);
