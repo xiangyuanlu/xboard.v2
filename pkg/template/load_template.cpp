@@ -48,7 +48,7 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt, std::shared_ptr<Bo
     doc.open(filePath);
     if (doc.workbook().sheetExists(label::Label_SHEET_DEVICE_INFO)) {  // 读取模板表基本信息
       auto sheet = doc.workbook().worksheet(label::Label_SHEET_DEVICE_INFO);
-      std::cout << sheet.rows().rowCount() << std::endl;
+      std::cout << "sheet " << board_type << " rows:" << sheet.rows().rowCount() << std::endl;
       for (auto &row : sheet.rows()) {
         auto valList = std::vector<OpenXLSX::XLCellValue>(row.values());
         if (valList.empty()) continue;
@@ -68,7 +68,7 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt, std::shared_ptr<Bo
     }
     if (doc.workbook().sheetExists(label::Label_SHEET_READ_SPOT)) {  // 读取 读测点 信息表
       auto sheet = doc.workbook().worksheet(label::Label_SHEET_READ_SPOT);
-
+      std::cout << "sheet:" << board_type << "readspot rows:" << sheet.rows().rowCount() << std::endl;
       {
         auto valList = std::vector<OpenXLSX::XLCellValue>(sheet.row(1).values());
 
@@ -101,6 +101,7 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt, std::shared_ptr<Bo
 
     if (doc.workbook().sheetExists(label::Label_SHEET_WRITE_SPOT)) {  // 读取 写测点 信息表
       auto sheet = doc.workbook().worksheet(label::Label_SHEET_WRITE_SPOT);
+      std::cout << "sheet:" << board_type << "writespot rows:" << sheet.rows().rowCount() << std::endl;
       {
         auto valList = std::vector<OpenXLSX::XLCellValue>(sheet.row(1).values());
 
@@ -133,6 +134,7 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt, std::shared_ptr<Bo
 
     if (doc.workbook().sheetExists(label::Label_SHEET_COMMAND)) {  // 读取命令表信息
       auto sheet = doc.workbook().worksheet(label::Label_SHEET_COMMAND);
+      std::cout << "sheet:" << board_type << "cmd rows:" << sheet.rows().rowCount() << std::endl;
       {
         auto valList = std::vector<OpenXLSX::XLCellValue>(sheet.row(1).values());
 
