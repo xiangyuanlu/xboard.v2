@@ -146,15 +146,31 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
     if (!resFlag) return FORMAT_ERROR;
 
   } else if (url == "export:progress") {
-    if (!MibManager::GetInstance()->CheckUpdateFile(params)) {
-      ProgressMsg msg;
-      msg.set_total(1);
-      msg.set_current(1);
-      msg.set_status(2);
-      msg.set_msg("正在导出点表");
-      result = msg.SerializeAsString();
-      return SUCCESS_X;
+    if (params == "default") {
+      if (!MibManager::GetInstance()->CheckUpdateFile()) {
+        ProgressMsg msg;
+        msg.set_total(1);
+        msg.set_current(1);
+        msg.set_status(2);
+        msg.set_msg("正在导出点表");
+        result = msg.SerializeAsString();
+        return SUCCESS_X;
+      }
+    } else if (params == "diy") {
+      if (MibManager::GetInstance()->CheckExistFile("diy")) {
+        ProgressMsg msg;
+        msg.set_total(1);
+        msg.set_current(1);
+        msg.set_status(2);
+        msg.set_msg("正在导出点表");
+        result = msg.SerializeAsString();
+        return SUCCESS_X;
+      }
+      return NOT_EXIST_ERROR;
+    } else {
+      return NOT_SUPPORT_ERROR;
     }
+
     resFlag = GetCurrentMsg(params, result);
     if (!resFlag) return NOT_SUPPORT_ERROR;
 

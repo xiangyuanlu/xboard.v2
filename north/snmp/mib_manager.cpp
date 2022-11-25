@@ -96,10 +96,19 @@ bool MibManager::GetExportFilePath(const std::string& params,
 }
 
 //检查是否需要重新导出点表
-bool MibManager::CheckUpdateFile(const std::string& params) {
-  if (params == "default" && !m_latestFile && !m_mibFile->IsSaving()) {
+bool MibManager::CheckUpdateFile() {
+  if (!m_latestFile && !m_mibFile->IsSaving()) {
     auto fut = std::async(&MibManager::ExportResource, this, "default");
     return true;
+  }
+  return false;
+}
+
+bool MibManager::CheckExistFile(const std::string& params) {
+  if (params == "default") {
+    return (MibFile::Exist(tablePaths.defaultTablePath));
+  } else if (params == "diy") {
+    return (MibFile::Exist(tablePaths.diyTablePath));
   }
   return false;
 }

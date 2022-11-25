@@ -44,7 +44,9 @@ class MibManager : public IResourceObserver {
 
   bool GetExportFilePath(const std::string& params, std::string& result);
 
-  bool CheckUpdateFile(const std::string& params);
+  bool CheckUpdateFile();
+
+  bool CheckExistFile(const std::string& params);
 
   bool CheckFileAndLoad(std::string& result);
 
