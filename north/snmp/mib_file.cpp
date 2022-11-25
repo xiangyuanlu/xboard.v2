@@ -133,15 +133,13 @@ void MibFile::SaveResource(
   // 0         1       3       4       5       6       9       10
   // A         B       D       E       F       G       J       K
   //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
-  int groupSize = resJson.size();
 
   ProgressMsg msg;
   msg.set_status(1);
-  msg.set_total(3 * groupSize);
   msg.set_id(flag);
 
   //导出资源表时,所有资源一定已经被加载并记录了映射表,如果没有就忽略
-  for (int i = 0; i < groupSize; i++) {
+  for (int i = 0, groupSize = resJson.size(); i < groupSize; i++) {
     //如果有该设备类型,至少有一组测点和一个设备
     auto& resourceGroup = resJson[i];
 
@@ -150,15 +148,12 @@ void MibFile::SaveResource(
     if (mapper.find(deviceType) == mapper.end()) continue;
     deviceMapper = mapper[deviceType];
 
-    {
-      msg.set_current(groupSize + i + 1);
-      char buffer[20];
-      sprintf(buffer, "导出资源 %d/%d", i + 1, groupSize);
-      msg.set_msg(buffer);
-      MsgManager<ProgressMsg>::GetInstance().AddMsg(flag, msg);
-    }
+    int j = 1, count = resourceGroup.size();
+    // xi*yi,用来确定当前加载的设备在总量的位置
+    int span = groupSize * (count - 1);
+    msg.set_total(3 * span);
 
-    for (std::size_t j = 1, count = resourceGroup.size(); j < count; j++) {
+    for (; j < count; j++) {
       //解析oid
       auto& deviceBaseInfo = resourceGroup[j];
       std::string device_id = deviceBaseInfo["device_id"];
@@ -174,6 +169,15 @@ void MibFile::SaveResource(
       deviceResource.deviceName = deviceResource.spotName =
           deviceAttrInfo["name"];
       deviceResource.deviceType = deviceType;
+
+      {
+        msg.set_current(span + i * (count - 1) + j);
+        char buffer[50];
+        sprintf(buffer, "正在加载类型%s %d/%d", deviceType.c_str(), j,
+                count - 1);
+        msg.set_msg(buffer);
+        MsgManager<ProgressMsg>::GetInstance().AddMsg(flag, msg);
+      }
 
       std::string transfer = deviceAttrInfo["transfer"];
 
