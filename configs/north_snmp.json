@@ -16,7 +16,7 @@
         "tempTablePath": "/home/xbrother/app/xtemplate/drivers/snmp_temp.xlsx"
     },
     "serviceConf": {
-        "processThreadNum": 4,
-        "expiredTime": 3
+        "processThreadNum": 1,
+        "expiredTime": 2
     }
 }

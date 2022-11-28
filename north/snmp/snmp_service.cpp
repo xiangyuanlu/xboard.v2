@@ -23,7 +23,8 @@ bool SnmpService::Init(ControlCallFunc callfunc,
                        const std::shared_ptr<SnmpConf> &cfg) {
   controlFunc = callfunc;
   m_cfg = cfg;
-  m_checkExpired = m_cfg->serviceConf.expiredTime > 0;
+  // expiredTime小于等于1时，客户端标识将永远不会过期
+  m_checkExpired = m_cfg->serviceConf.expiredTime > 1;
   if (!m_checkExpired)
     Info(
         "snmp init m_expiredTime with:{}, which make origin oid info when "
@@ -143,10 +144,14 @@ void SnmpService::CheckExpired() {
   if (clientOIDInfo.empty() || !m_checkExpired) return;
   //考虑到客户端有采集间隔，调用频率不高(例如每秒一次)
   auto currentTime = std::time(nullptr);
-  for (const auto &oidInfo : clientOIDInfo) {
-    if (oidInfo.second.nextExpiredTime > currentTime) continue;
+  auto oidInfo = clientOIDInfo.begin();
+  while (oidInfo != clientOIDInfo.end()) {
+    if (oidInfo->second.nextExpiredTime > currentTime) {
+      ++oidInfo;
+      continue;
+    }
     //超时，直接删除
-    clientOIDInfo.erase(oidInfo.first);
+    oidInfo = clientOIDInfo.erase(oidInfo);
   }
 }
 
