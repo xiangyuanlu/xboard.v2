@@ -99,8 +99,6 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   std::lock_guard<std::mutex> lg(iec61850_board->reportMap_mu);
   auto spot_list =
       iec61850_board->reportMap.at(reportcontroller->refwithoutinstance);
-  auto& spotValue_list =
-      iec61850_board->reportValueMap.at(reportcontroller->refwithoutinstance);
 
   MmsValue* dataSetValues = ClientReport_getDataSetValues(report);
   MmsValue* entryid = ClientReport_getEntryId(report);
@@ -261,11 +259,13 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
                              XbrotherStatus::Normal, unixTime / 1000,
                              ClientReport_getReasonForInclusion(report, i),
                              unixTime);
-        spotinfo->lastValue_ = val_str;
-        spotValue_list[i]->value = val_str;
-        spotValue_list[i]->status = XbrotherStatus::Normal;
-        spotValue_list[i]->timestamp = unixTime / 1000;
-        spotValue_list[i]->time_ms = unixTime;
+        int id = spotinfo->id - 1;
+        if (id < iec61850_board->reportValues.size()) {
+          iec61850_board->reportValues[id]->value = val_str;
+          iec61850_board->reportValues[id]->status = XbrotherStatus::Normal;
+          iec61850_board->reportValues[id]->timestamp = unixTime / 1000;
+          iec61850_board->reportValues[id]->time_ms = unixTime;
+        }
       }
       if (i != 0 && i % 100 == 0) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -287,7 +287,7 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
 
   std::vector<SpotValue> val_vector;
   // int i = 0;
-  int64_t lastTimeRev = 0;
+  int64_t lastTimeRev = lastTime;
   // for (auto& par : iec61850_board->reportMap) {
   //   auto report = Pool.find(par.first);
   //   if (report != Pool.end()) {
@@ -302,15 +302,11 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
   //     i++;
   //   }
   // }
-  for (auto& par : iec61850_board->reportValueMap) {
-    auto report = Pool.find(par.first);
-    if (report != Pool.end()) {
-      lastTimeRev = report->second->lastRecieve;
-    }
-    for (auto& spot : par.second) {
-      val_vector.emplace_back(spot->id, spot->resource_id, "-", status,
-                              spot->timestamp, 0, spot->time_ms);
-    }
+  for (auto& spot : iec61850_board->reportValues) {
+    spot->value = "-";
+    spot->status = status;
+    val_vector.emplace_back(spot->id, spot->resource_id, "-", status,
+                            spot->timestamp, 0, spot->time_ms);
   }
 
   brdVal.resource_id = board->board_info_->resource_id;

@@ -12,7 +12,7 @@ bool IEC61850Board::installReportMap(
   std::shared_ptr<SpotValue> spotValue(
       new SpotValue(spotinfo->id, spotinfo->resource_id, "-",
                     XbrotherStatus::CommunicationError, 0, 0, 0));
-  reportValueMap[report].push_back(spotValue);
+  reportValues.push_back(spotValue);
   return true;
 }
 
@@ -37,7 +37,6 @@ bool IEC61850Board::installWriteSpotMap(
 
 int IEC61850Board::getDebugInfo(const std::string& debugId,
                                 std::string& result) {
-  Info("result1 :{}", result);
   std::lock_guard<std::mutex> lock(mtxDebug_);
   std::list<std::shared_ptr<CommandLog>> logs;
   if (board_info_->resource_id[0] == 'd') {  //此板卡是特殊模板调试设备
@@ -119,118 +118,66 @@ int IEC61850Board::getDebugInfo(const std::string& debugId,
     nlohmann::json jsCmdList = nlohmann::json::array();
 
     int i = 0;
-    for (auto& log : logs) {
-      Info("log>>>");
-      nlohmann::json jsCmd;
-
-      jsCmd["command_id"] = log->CmdId();
-      jsCmd["error_code"] = log->ErrCode();
-      jsCmd["error_msg"] = log->ErrMsg();
-
-      nlohmann::json jsInteract = nlohmann::json::array();
-
-      auto& pkgList = log->PackageList();
-      for (auto& pkg : pkgList) {
-        nlohmann::json jsPkg;
-        jsPkg["packet"] = pkg;
-        jsInteract.push_back(jsPkg);
-      }
-
-      jsCmd["interact"] = jsInteract;
-
-      nlohmann::json jsSpotList = nlohmann::json::array();
-
-      auto& spotList = log->SpotList();
-
-      for (auto& spot : spotList) {
-        nlohmann::json jsSpot;
-        int statu;
-        jsSpot["name"] = spot[0];
-        jsSpot["resource_id"] = spot[1];
-        // absl::SimpleAtoi(spot[2], &statu);
-        // jsSpot["status"] = statu;
-
-        jsSpot["value"] = spot[3];
-        jsSpot["id"] = spot[4];
-        jsSpotList.push_back(jsSpot);
-      }
-
-      if (i == 0) {
-        for (auto& par : reportMap) {
-          auto& reportSpotList = reportValueMap.at(par.first);
-          for (uint i = 0; i < par.second.size(); i++) {
-            nlohmann::json jsSpot;
-            jsSpot["name"] = par.second[i]->name;
-            jsSpot["resource_id"] = reportSpotList[i]->resource_id;
-            jsSpot["status"] = "1";
-            jsSpot["value"] = reportSpotList[i]->value;
-            jsSpot["id"] = reportSpotList[i]->id;
-            jsSpotList.push_back(jsSpot);
-          }
-        }
-        for (uint i = 0; i < readSpotValues.size(); i++) {
-          auto& spot = readSpotMap.at(readSpotValues[i]->resource_id);
-          nlohmann::json jsSpot;
-          jsSpot["name"] = spot->name;
-          jsSpot["resource_id"] = readSpotValues[i]->resource_id;
-          jsSpot["status"] = "1";
-          jsSpot["value"] = readSpotValues[i]->value;
-          jsSpot["id"] = readSpotValues[i]->id;
-          jsSpotList.push_back(jsSpot);
-        }
-      }
-      jsCmd["spots"] = jsSpotList;
-
-      jsCmdList.push_back(jsCmd);
-      i++;
-    }
     nlohmann::json jsCmd;
     nlohmann::json jsSpotList = nlohmann::json::array();
+    jsCmd["command_id"] = 0;
+    jsCmd["error_code"] = 0;
+    jsCmd["error_msg"] = "success";
 
-    for (auto& log : logs) {
-      jsCmd["command_id"] = log->CmdId();
-      jsCmd["error_code"] = log->ErrCode();
-      jsCmd["error_msg"] = log->ErrMsg();
+    //填充jsInteract
+    nlohmann::json jsInteract = nlohmann::json::array();
+    nlohmann::json jsPkg1;
+    nlohmann::json jsPkg2;
+    jsPkg1["packet"] = "10:48:48.451 snd: 01 04 00 00 00 02 71 CB";
+    jsInteract.push_back(jsPkg1);
+    jsPkg2["packet"] = "10:48:48.451 rcv: 01 04 04 00 13 00 11 CA 4D";
+    jsInteract.push_back(jsPkg2);
 
-      nlohmann::json jsInteract = nlohmann::json::array();
-
-      auto& pkgList = log->PackageList();
-      for (auto& pkg : pkgList) {
-        nlohmann::json jsPkg;
-        jsPkg["packet"] = pkg;
-        jsInteract.push_back(jsPkg);
-      }
-
-      jsCmd["interact"] = jsInteract;
-    }
-
+    //填充spot
+    std::unordered_map<int, std ::string> idNameMap;
     for (auto& par : reportMap) {
-      auto& reportSpotList = reportValueMap.at(par.first);
       for (uint i = 0; i < par.second.size(); i++) {
-        nlohmann::json jsSpot;
-        jsSpot["name"] = par.second[i]->name;
-        jsSpot["resource_id"] = reportSpotList[i]->resource_id;
-        jsSpot["status"] = "1";
-        jsSpot["value"] = reportSpotList[i]->value;
-        jsSpot["id"] = reportSpotList[i]->id;
-        jsSpotList.push_back(jsSpot);
+        idNameMap[par.second[i]->id] = par.second[i]->name;
+        // int num = par.second[i]->id - 1;
+        // nlohmann::json jsSpot;
+        // jsSpot["name"] = par.second[i]->name;
+        // jsSpot["resource_id"] = par.second[i]->resource_id;
+        // jsSpot["status"] = 1;
+        // jsSpot["value"] = reportValues[num]->value;
+        // jsSpot["id"] = std::to_string(par.second[i]->id);
+        // jsSpotList.push_back(jsSpot);
       }
     }
+    for (auto& spot : reportValues) {
+      int id = spot->id;
+      std::string name = idNameMap.at(id);
+      nlohmann::json jsSpot;
+      jsSpot["name"] = name;
+      jsSpot["resource_id"] = spot->resource_id;
+      jsSpot["status"] = 1;
+      jsSpot["value"] = spot->value;
+      jsSpot["id"] = std::to_string(id);
+      jsSpotList.push_back(jsSpot);
+    }
+
     for (uint i = 0; i < readSpotValues.size(); i++) {
       auto& spot = readSpotMap.at(readSpotValues[i]->resource_id);
       nlohmann::json jsSpot;
       jsSpot["name"] = spot->name;
       jsSpot["resource_id"] = readSpotValues[i]->resource_id;
-      jsSpot["status"] = "1";
+      jsSpot["status"] = 1;
       jsSpot["value"] = readSpotValues[i]->value;
-      jsSpot["id"] = readSpotValues[i]->id;
+      jsSpot["id"] = std::to_string(readSpotValues[i]->id);
       jsSpotList.push_back(jsSpot);
     }
+
+    //填充cmd
     jsCmd["spots"] = jsSpotList;
+    jsCmd["interact"] = jsInteract;
     jsCmdList.push_back(jsCmd);
 
     nlohmann::json jsData;
-    Info("commands : {}", jsCmdList);
+
     jsData["commands"] = jsCmdList;
     jsData["debug_id"] = std::to_string(debugBeginTime_);
     jsData["resource_id"] = this->board_info_->resource_id;
@@ -239,74 +186,9 @@ int IEC61850Board::getDebugInfo(const std::string& debugId,
     nlohmann::json js;
     js["data"] = jsData;
     js["error_code"] = "00";
-    js["error_msg"] = "success111";
+    js["error_msg"] = "success";
     result = js.dump();
   }
-
-  // if (iec61850status_ == XbrotherStatus::Normal) {
-  //   std::list<std::shared_ptr<CommandLog>> logs;
-  //   logs.swap(debugLogs_);
-  //   nlohmann::json jsDebugInfo = nlohmann::json::array();
-
-  //   nlohmann::json jsCmdList = nlohmann::json::array();
-  //   nlohmann::json jsCmd;
-  //   nlohmann::json jsSpotList = nlohmann::json::array();
-
-  //   for (auto& log : logs) {
-  //     jsCmd["command_id"] = log->CmdId();
-  //     jsCmd["error_code"] = log->ErrCode();
-  //     jsCmd["error_msg"] = log->ErrMsg();
-
-  //     nlohmann::json jsInteract = nlohmann::json::array();
-
-  //     auto& pkgList = log->PackageList();
-  //     for (auto& pkg : pkgList) {
-  //       nlohmann::json jsPkg;
-  //       jsPkg["packet"] = pkg;
-  //       jsInteract.push_back(jsPkg);
-  //     }
-
-  //     jsCmd["interact"] = jsInteract;
-  //   }
-
-  //   for (auto& par : reportMap) {
-  //     auto& reportSpotList = reportValueMap.at(par.first);
-  //     for (uint i = 0; i < par.second.size(); i++) {
-  //       nlohmann::json jsSpot;
-  //       jsSpot["name"] = par.second[i]->name;
-  //       jsSpot["resource_id"] = reportSpotList[i]->resource_id;
-  //       jsSpot["status"] = "1";
-  //       jsSpot["value"] = reportSpotList[i]->value;
-  //       jsSpot["id"] = reportSpotList[i]->id;
-  //       jsSpotList.push_back(jsSpot);
-  //     }
-  //   }
-  //   for (uint i = 0; i < readSpotValues.size(); i++) {
-  //     auto& spot = readSpotMap.at(readSpotValues[i]->resource_id);
-  //     nlohmann::json jsSpot;
-  //     jsSpot["name"] = spot->name;
-  //     jsSpot["resource_id"] = readSpotValues[i]->resource_id;
-  //     jsSpot["status"] = "1";
-  //     jsSpot["value"] = readSpotValues[i]->value;
-  //     jsSpot["id"] = readSpotValues[i]->id;
-  //     jsSpotList.push_back(jsSpot);
-  //   }
-  //   jsCmd["spots"] = jsSpotList;
-  //   jsCmdList.push_back(jsCmd);
-
-  //   nlohmann::json jsData;
-  //   jsData["commands"] = jsCmdList;
-  //   jsData["debug_id"] = std::to_string(debugBeginTime_);
-  //   jsData["resource_id"] = this->board_info_->resource_id;
-  //   jsData["version"] = "2.0";
-
-  //   nlohmann::json js;
-  //   js["data"] = jsData;
-  //   js["error_code"] = "00";
-  //   js["error_msg"] = "success";
-  //   result = js.dump();
-  // }
-  Info("result1 :{}", result);
   return 0;
 }
 

@@ -50,9 +50,9 @@ int Threadscheduler ::Concurrency(int num, const std::string& flag) {
 }
 
 int Threadscheduler::Work(int id, int cmdIdx, int cmdNum, std::string flag) {
-  std::cout << "我是  " << id << " 号线程, 我执行从第 " << cmdIdx
-            << " 个开始的 " << cmdNum << " 个业务"
-            << "业务类型" << flag << std::endl;
+  // std::cout << "我是  " << id << " 号线程, 我执行从第 " << cmdIdx
+  //           << " 个开始的 " << cmdNum << " 个业务"
+  //           << "业务类型" << flag << std::endl;
   if (cmdNum < 1) return -1;  //分配的命令数量还不够1 直接退出
   std::vector<std::shared_ptr<iec61850::IBusiness>>* businessPool;
   if (flag == "collect")

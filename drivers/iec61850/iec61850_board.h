@@ -16,9 +16,8 @@ class IEC61850Board : public Board {
   std::unordered_map<std::string,
                      std::vector<std::shared_ptr<iec61850ReadSpot>>>
       reportMap;  //报告测点map
-  std::unordered_map<std::string,
-                     std::vector<std::shared_ptr<SpotValue>>>
-      reportValueMap;  //报告测点值map
+
+  std::vector<std::shared_ptr<SpotValue>> reportValues;  //报告测点值map
 
   std::unordered_map<std::string, std::shared_ptr<iec61850ReadSpot>>
       readSpotMap;                                         //非报告读测点
