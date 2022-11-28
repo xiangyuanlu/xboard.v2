@@ -12,43 +12,32 @@ MibManager::MibManager() : m_defaultOID(true), m_latestFile(false) {
   m_mibFile = std::make_shared<MibFile>();
 }
 
-MibManager::~MibManager() {
-  m_noEmptyResource.notify_all();
-  m_mibFile->~MibFile();
-  SharedResourceManager::GetInstance().Detach(GetInstance());
-}
+MibManager::~MibManager() { m_noEmptyResource.notify_all(); }
 
-//初始化，观察资源
-bool MibManager::Init(const SnmpTableConf& paths,
-                      const ArgumentsConf& arguments,
-                      const std::string& systemOID) {
-  //观察资源
-  SharedResourceManager::GetInstance().Attach(GetInstance());
-  tablePaths = paths;
-  mibArguments = arguments;
-  systemResource.first = systemOID;
+//初始化参数
+bool MibManager::Init(const std::shared_ptr<SnmpConf>& cfg) {
+  m_cfg = cfg;
   return true;
 }
 
 //是否需要全量更新
+//外部可能经常调用updateOption,但只有初次调用或切换oid规则时才更新资源
 bool MibManager::NeedUpdate(bool defaultRule) {
-  //初次调用或切换oid规则时才更新资源
-  return systemResource.second.empty() || m_defaultOID != defaultRule;
+  return m_oidValueSnap.size() < 2 || m_defaultOID != defaultRule;
 }
 
 //初始化和更新时均会调用
 bool MibManager::UpdateOption(bool defaultRule, const std::string& systemName) {
   //尚未上传自定义点表，不允许更新
-  if (!defaultRule && !MibFile::Exist(tablePaths.diyTablePath)) {
+  if (!defaultRule && !MibFile::Exist(m_cfg->tableConf.diyTablePath)) {
     Error("snmp try to switch to diy oid rule,but table: {} not found!",
-          tablePaths.diyTablePath);
+          m_cfg->tableConf.diyTablePath);
     return false;
   }
   m_defaultOID = defaultRule;
-  systemResource.second = systemName;
 
   MibValue sysValue(systemName);
-  m_oidValueSnap[systemResource.first] = sysValue;
+  m_oidValueSnap[m_cfg->staticOIDConf.systemName] = sysValue;
 
   return true;
 }
@@ -76,25 +65,6 @@ void MibManager::WaitResource() {
 //让所有等待线程放弃等待资源
 void MibManager::IgnoreResource() { m_noEmptyResource.notify_all(); }
 
-//应该避免频繁地加载、释放资源
-// ps:外部主动调用时将会停止snmp服务端,不再有资源和值访问
-void MibManager::FreeResource() {
-  m_ridOid.clear();
-  m_oidValueSnap.clear();
-}
-
-//导出资源点表路径
-bool MibManager::GetExportFilePath(const std::string& params,
-                                   std::string& result) {
-  if (params == "default") {
-    result = tablePaths.defaultTablePath;
-  } else {
-    result = tablePaths.diyTablePath;
-  }
-  if (!MibFile::Exist(result)) return false;
-  return true;
-}
-
 //检查是否需要重新导出点表
 bool MibManager::CheckUpdateFile() {
   if (!m_latestFile && !m_mibFile->IsSaving()) {
@@ -104,24 +74,15 @@ bool MibManager::CheckUpdateFile() {
   return false;
 }
 
-bool MibManager::CheckExistFile(const std::string& params) {
-  if (params == "default") {
-    return (MibFile::Exist(tablePaths.defaultTablePath));
-  } else if (params == "diy") {
-    return (MibFile::Exist(tablePaths.diyTablePath));
-  }
-  return false;
-}
-
 //校验自定义点表并更新
 bool MibManager::CheckFileAndLoad(std::string& result) {
-  int vaildRes = MibFile::Valid(tablePaths.tempTablePath);
+  int vaildRes = MibFile::Valid(m_cfg->tableConf.tempTablePath);
   if (vaildRes != FileCode::Valid) {
     result = MibFile::GetCodeMsg(vaildRes);
     return false;
   }
-  std::string mvCmd =
-      "mv " + tablePaths.tempTablePath + " " + tablePaths.diyTablePath;
+  std::string mvCmd = "mv " + m_cfg->tableConf.tempTablePath + " " +
+                      m_cfg->tableConf.diyTablePath;
   {
     std::lock_guard<std::mutex> lock(m_mtxDIYFile);
     system(mvCmd.c_str());
@@ -170,7 +131,7 @@ void MibManager::OnPostResource(const std::string& str) {
                        hash_pair>
         mapper;
     if (!BuildMapper(mapper)) {
-      Error("get diy mapper from {} error", tablePaths.diyTablePath);
+      Error("get diy mapper from {} error", m_cfg->tableConf.diyTablePath);
       return;
     }
     ParseResource(resJson, mapper);
@@ -242,7 +203,7 @@ std::string MibManager::GetWriteRID(const std::string& oid) {
       return m_oidValueSnap[oid].resourceID;
     }
   }
-  return mibArguments.unknownRid;
+  return m_cfg->argumentsConf.unknownRid;
 }
 
 std::string MibManager::GetNextOID(const std::string& oid) {
@@ -265,10 +226,10 @@ std::variant<int, std::string> MibManager::GetValue(const std::string& oid) {
 
     case XbrotherStatus::CommunicationError:
     case XbrotherStatus::StopCollect:
-      return mibArguments.disconnectValue;
+      return m_cfg->argumentsConf.disconnectValue;
 
     default:
-      return mibArguments.unknownErrorValue;
+      return m_cfg->argumentsConf.unknownErrorValue;
   }
 }
 
@@ -320,7 +281,7 @@ void MibManager::OnUpdate(const nlohmann::json& resJson,
 
     msg.set_current(3);
     if (!ret) {
-      Error("get diy mapper from {} error", tablePaths.diyTablePath);
+      Error("get diy mapper from {} error", m_cfg->tableConf.diyTablePath);
       msg.set_status(2);
       msg.set_msg("加载资源表意外失败,mib将被置空!");
       ptrQueue->Push(msg);
@@ -358,9 +319,9 @@ void MibManager::OnUpdate(const nlohmann::json& resJson,
 //设备的动态映射表,默认oid规则使用
 nlohmann::json MibManager::GetMapper() {
   nlohmann::json res;
-  if (MibFile::Exist(tablePaths.allTablePath)) {
+  if (MibFile::Exist(m_cfg->tableConf.allTablePath)) {
     std::lock_guard<std::mutex> lock(m_mtxDefaultFile);
-    std::ifstream ifStream(tablePaths.allTablePath);
+    std::ifstream ifStream(m_cfg->tableConf.allTablePath);
     try {
       res = nlohmann::json::parse(ifStream);
     } catch (const std::exception& e) {
@@ -374,7 +335,7 @@ nlohmann::json MibManager::GetMapper() {
 void MibManager::SaveMapper(const nlohmann::json& mapper) {
   auto res = mapper.dump();
   std::lock_guard<std::mutex> lock(m_mtxDefaultFile);
-  std::ofstream ofStream(tablePaths.allTablePath);
+  std::ofstream ofStream(m_cfg->tableConf.allTablePath);
   ofStream.write(res.c_str(), res.size());
   ofStream.close();
 }
@@ -388,16 +349,21 @@ void MibManager::ExportResource(const std::string& flag) {
   msg.set_status(1);
   msg.set_msg("正在更新资源");
   ptrQueue->Push(msg);
-  m_mibFile->SaveResource(tablePaths.defaultTablePath, flag,
-                          SharedResourceManager::GetInstance().GetResource(),
-                          GetMapper(), systemResource);
+
+  m_mibFile->SaveResource(
+      m_cfg->tableConf.defaultTablePath, flag,
+      SharedResourceManager::GetInstance().GetResource(), GetMapper(),
+      {m_cfg->staticOIDConf.systemName,
+       std::get<std::string>(
+           m_oidValueSnap[m_cfg->staticOIDConf.systemName].value)});
+
   m_latestFile = true;
 }
 
 bool MibManager::BuildMapper(
     std::unordered_map<std::pair<std::string, std::string>, std::string,
                        hash_pair>& mapper) {
-  return m_mibFile->BuildMapper(tablePaths.diyTablePath, mapper);
+  return m_mibFile->BuildMapper(m_cfg->tableConf.diyTablePath, mapper);
 }
 
 bool MibManager::ParseResource(const nlohmann::json& resJson) {
@@ -480,7 +446,7 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
     Error(
         "beyond recovery error:{} happend when parse resource from cmdb !"
         "remove the mapping file in:{} and try to restart snmp north",
-        e.what(), tablePaths.allTablePath);
+        e.what(), m_cfg->tableConf.allTablePath);
     return false;
   }
   m_noEmptyResource.notify_all();
@@ -541,7 +507,7 @@ bool MibManager::ParseResource(
     Error(
         "/r/n beyond recovery error:{} happend when parse resource from cmdb !"
         "mapping with diy table in:{}, try to restart snmp north",
-        e.what(), tablePaths.diyTablePath);
+        e.what(), m_cfg->tableConf.diyTablePath);
     return false;
   }
   m_noEmptyResource.notify_all();
@@ -582,12 +548,16 @@ std::vector<std::string> MibManager::GetRIDFromResource(
   return res;
 }
 
+//重置资源，不清除静态资源
 void MibManager::ResetResource() {
   std::lock_guard<std::shared_mutex> lock(m_mtxResource);
-  FreeResource();
-  // 更新静态资源
-  MibValue sysValue(systemResource.second);
-  m_oidValueSnap[systemResource.first] = sysValue;
+  // 备份静态资源
+  auto sysValue = m_oidValueSnap[m_cfg->staticOIDConf.systemName];
+  //重置所有资源
+  m_ridOid.clear();
+  m_oidValueSnap.clear();
+
+  m_oidValueSnap[m_cfg->staticOIDConf.systemName] = sysValue;
 }
 
 }  // namespace xboard

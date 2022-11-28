@@ -20,15 +20,9 @@ class MibManager : public IResourceObserver {
  public:
   MibManager();
   ~MibManager();
-  static std::shared_ptr<MibManager> GetInstance() {
-    static std::shared_ptr<MibManager> instance =
-        std::make_shared<MibManager>();
-    return instance;
-  }
   /************************************************管理******************/
 
-  bool Init(const SnmpTableConf& paths, const ArgumentsConf& arguments,
-            const std::string& systemOID);
+  bool Init(const std::shared_ptr<SnmpConf>& cfg);
 
   bool NeedUpdate(bool defaultRule);
   bool UpdateOption(bool defaultRule, const std::string& systemName);
@@ -37,16 +31,9 @@ class MibManager : public IResourceObserver {
   void WaitResource();
   void IgnoreResource();
 
-  void FreeResource();
   /*************************************************资源******************/
 
-  inline std::string GetImportFilePath() { return tablePaths.tempTablePath; }
-
-  bool GetExportFilePath(const std::string& params, std::string& result);
-
   bool CheckUpdateFile();
-
-  bool CheckExistFile(const std::string& params);
 
   bool CheckFileAndLoad(std::string& result);
 
@@ -67,8 +54,6 @@ class MibManager : public IResourceObserver {
   std::string GetNextOID(const std::string& oid);
 
   std::variant<int, std::string> GetValue(const std::string& oid);
-
-  inline const ArgumentsConf& GetMIbArguments() { return mibArguments; }
 
  protected:
   void OnUpdate(const nlohmann::json& resource, const std::string& flag) final;
@@ -95,8 +80,7 @@ class MibManager : public IResourceObserver {
   // oid-value快照,只写value设置为unknownErrorValue
   std::unordered_map<std::string, MibValue> m_oidValueSnap;
 
-  bool m_defaultOID;  //使用默认R-O规则
-
+  bool m_defaultOID;               //使用默认R-O规则
   std::atomic<bool> m_latestFile;  //保存了最新的点表
 
   std::shared_mutex m_mtxResource;            //读写R-O-V互斥量
@@ -105,11 +89,8 @@ class MibManager : public IResourceObserver {
   std::condition_variable m_noEmptyResource;  // R-O-V非空条件变量
 
   std::shared_ptr<MibFile> m_mibFile;  //点表文件控制器
-
-  SnmpTableConf tablePaths;
-  ArgumentsConf mibArguments;
-  //静态资源麻烦，先暂时用pair，有其他需要保存的再改成map
-  std::pair<std::string, std::string> systemResource;
+  //配置,注意只读,只允许并且必须在外部变化时在init中改变指向的值
+  std::shared_ptr<SnmpConf> m_cfg;
 };
 
 }  // namespace xboard

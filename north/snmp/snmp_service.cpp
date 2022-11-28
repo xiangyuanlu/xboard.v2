@@ -16,18 +16,19 @@ SnmpService::SnmpService() {
   controlFunc = nullptr;
   m_bRunFlag = false;
   m_fdUdpSocket = -1;
-  expiredTime = 3;
+  m_checkExpired = false;
 }
 
-bool SnmpService::Init(ControlCallFunc callfunc, int _expiredTime,
-                       int processThreadNum) {
+bool SnmpService::Init(ControlCallFunc callfunc,
+                       const std::shared_ptr<SnmpConf> &cfg) {
   controlFunc = callfunc;
-  expiredTime = _expiredTime;
-  if (_expiredTime <= 0)
+  m_cfg = cfg;
+  m_checkExpired = m_cfg->serviceConf.expiredTime > 0;
+  if (!m_checkExpired)
     Info(
-        "snmp init expiredTime with:{}, which make origin oid info when "
+        "snmp init m_expiredTime with:{}, which make origin oid info when "
         "receive get_next pdu never be destroyed",
-        expiredTime);
+        m_cfg->serviceConf.expiredTime);
   return true;
 }
 
@@ -41,7 +42,8 @@ bool SnmpService::UpdateOption(const SnmpOption &option) {
   return res;
 }
 
-bool SnmpService::Start() {
+bool SnmpService::Start(const std::shared_ptr<MibManager> &mibManager) {
+  m_mibManager = mibManager;
   if (m_bRunFlag) Stop();
   if (!StartServer()) {
     m_bRunFlag = false;
@@ -116,12 +118,12 @@ void SnmpService::CheckAndProcess() {
       Info("snmp stop server, close udp socket");
       break;
     }
-    if (MibManager::GetInstance()->Empty()) {
+    if (m_mibManager->Empty()) {
       //无法处理任何请求
       Info("mib resource empty! waiting resource...");
-      MibManager::GetInstance()->WaitResource();
+      m_mibManager->WaitResource();
       //仍然为空或提前退出
-      if (MibManager::GetInstance()->Empty()) {
+      if (m_mibManager->Empty()) {
         Error("no mib resource until snmp server exit!");
         m_bRunFlag = false;
         StopServer();
@@ -138,7 +140,7 @@ void SnmpService::CheckAndProcess() {
 
 void SnmpService::CheckExpired() {
   //单线程，不需要考虑同步问题
-  if (clientOIDInfo.empty() || expiredTime <= 0) return;
+  if (clientOIDInfo.empty() || !m_checkExpired) return;
   //考虑到客户端有采集间隔，调用频率不高(例如每秒一次)
   auto currentTime = std::time(nullptr);
   for (const auto &oidInfo : clientOIDInfo) {
@@ -242,8 +244,8 @@ void SnmpService::BuildSet(Snmp_pp::Pdu &pdu) {
     vb.get_oid(oid_req);
     reqOID = oid_req.get_printable();
     //检查是否存在rid
-    const auto &rid = MibManager::GetInstance()->GetWriteRID(reqOID);
-    if (rid == MibManager::GetInstance()->GetMIbArguments().unknownRid) {
+    const auto &rid = m_mibManager->GetWriteRID(reqOID);
+    if (rid == m_cfg->argumentsConf.unknownRid) {
       pdu.set_error_index(i);
       pdu.set_error_status(SNMP_ERROR_NO_SUCH_NAME);
       return;
@@ -271,12 +273,12 @@ void SnmpService::BuildGet(Snmp_pp::Pdu &pdu) {
     vb.get_oid(oid_req);
     reqOID = oid_req.get_printable();
     //检查是否存在oid
-    if (!MibManager::GetInstance()->ExistOID(reqOID)) {
+    if (!m_mibManager->ExistOID(reqOID)) {
       pdu.set_error_index(i);
       pdu.set_error_status(SNMP_ERROR_NO_SUCH_NAME);
       return;
     }
-    auto _variant = MibManager::GetInstance()->GetValue(reqOID);
+    auto _variant = m_mibManager->GetValue(reqOID);
     if (0 == _variant.index()) {
       //类型为int时一定是正常值
       auto val = std::get<int>(_variant);
@@ -284,8 +286,7 @@ void SnmpService::BuildGet(Snmp_pp::Pdu &pdu) {
     } else {
       auto val = std::get<std::string>(_variant);
       //值错误,可能是读取了一个只写的值
-      if (MibManager::GetInstance()->GetMIbArguments().unknownErrorValue ==
-          val) {
+      if (m_cfg->argumentsConf.unknownErrorValue == val) {
         pdu.set_error_index(i);
         pdu.set_error_status(SNMP_ERROR_GENERAL_VB_ERR);
         return;
@@ -301,9 +302,10 @@ void SnmpService::BuildGet(Snmp_pp::Pdu &pdu) {
 void SnmpService::BuildGetNext(Snmp_pp::Pdu &pdu, uint32_t addr) {
   //控制只更新一次next标识
   bool firstNextReq = true;
-  if (expiredTime > 0) {
+  if (m_checkExpired) {
     //更新标识过期时间
-    clientOIDInfo[addr].nextExpiredTime = expiredTime + std::time(nullptr);
+    clientOIDInfo[addr].nextExpiredTime =
+        m_cfg->serviceConf.expiredTime + std::time(nullptr);
   }
 
   Vb vb;
@@ -322,16 +324,16 @@ void SnmpService::BuildGetNext(Snmp_pp::Pdu &pdu, uint32_t addr) {
       continue;
     }
     //第一次next、第一个pdu、不是连续的next，重置origin
-    if (firstNextReq && expiredTime > 0 &&
+    if (firstNextReq && m_checkExpired &&
         reqOID != clientOIDInfo[addr].lastOID) {
       clientOIDInfo[addr].originOID = reqOID;
       firstNextReq = false;
     }
     // get next 不需要检查oid
-    oidNext = MibManager::GetInstance()->GetNextOID(reqOID);
+    oidNext = m_mibManager->GetNextOID(reqOID);
 
     vb.set_oid(Oid(oidNext.c_str()));
-    auto _variant = MibManager::GetInstance()->GetValue(oidNext);
+    auto _variant = m_mibManager->GetValue(oidNext);
     if (0 == _variant.index()) {
       //类型为int时一定是正常值
       auto val = std::get<int>(_variant);
@@ -339,8 +341,7 @@ void SnmpService::BuildGetNext(Snmp_pp::Pdu &pdu, uint32_t addr) {
     } else {
       auto val = std::get<std::string>(_variant);
       //值错误,可能是读取了一个只写的值
-      if (MibManager::GetInstance()->GetMIbArguments().unknownErrorValue ==
-          val) {
+      if (m_cfg->argumentsConf.unknownErrorValue == val) {
         pdu.set_error_index(i);
         pdu.set_error_status(SNMP_ERROR_GENERAL_VB_ERR);
         return;
@@ -350,8 +351,7 @@ void SnmpService::BuildGetNext(Snmp_pp::Pdu &pdu, uint32_t addr) {
     pdu.set_vb(vb, i);
   }
   // lastOID是最后一个vb返回的oid
-  if (expiredTime > 0 && !oidNext.empty())
-    clientOIDInfo[addr].lastOID = oidNext;
+  if (m_checkExpired && !oidNext.empty()) clientOIDInfo[addr].lastOID = oidNext;
   pdu.set_error_index(0);
   pdu.set_error_status(SNMP_ERROR_SUCCESS);
 }

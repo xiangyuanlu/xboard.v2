@@ -47,16 +47,16 @@ class SnmpCenter {
   //交由mibmanager更新测点值
   void UpdateValue(std::shared_ptr<SpotValue> boardInfo,
                    std::shared_ptr<std::vector<SpotValue>> spotValues);
+
+  bool LoadFile(std::string& resultMsg);
   bool GetCurrentMsg(const std::string& id, std::string& res);
 
-  //框架回调指针
-  INorthPlatform* m_pl;
-  // spotvalue缓存
-  std::shared_ptr<xbrother::IQueue> m_valueQueue;
-  //接收值线程
-  std::thread m_valueThread;
-  //整个snmp北向的运行状态
-  bool m_runFlag;
+  INorthPlatform* m_pl;                            //框架回调指针
+  std::shared_ptr<MibManager> m_mibManager;        // mib控制器
+  std::shared_ptr<xbrother::IQueue> m_valueQueue;  // spotvalue缓存
+  std::shared_ptr<SnmpConf> m_cfg;                 //配置
+  std::thread m_valueThread;                       // spotvalue处理线程
+  bool m_runFlag;  //整个snmp北向的运行状态
 };
 
 }  // namespace xboard

@@ -3,11 +3,11 @@
 #include <functional>
 #include <memory>
 #include <mutex>
-#include <thread>
 
 // #include "ThreadPool/ThreadPool.h"
+#include "mib_manager.h"
+#include "snmpdef/snmp_conf.h"
 #include "snmpdef/snmp_option.h"
-
 namespace xbrother {
 namespace xboard {
 
@@ -36,10 +36,9 @@ class SnmpService {
   SnmpService(const SnmpService&) = delete;
   SnmpService& operator=(const SnmpService&) = delete;
 
-  bool Init(ControlCallFunc callfunc, int expiredTime,
-            int processThreadNum = 1);
+  bool Init(ControlCallFunc callfunc, const std::shared_ptr<SnmpConf>& cfg);
   bool UpdateOption(const SnmpOption& option);
-  bool Start();
+  bool Start(const std::shared_ptr<MibManager>& mibManager);
   bool Stop();
 
   bool NeedRestart(const SnmpOption& option);
@@ -61,14 +60,16 @@ class SnmpService {
   ControlCallFunc controlFunc;
   std::thread m_pollThread;  // socket轮询线程
   // std::unique_ptr<ThreadPool> m_processThreadPool;  //处理线程池
-
-  SnmpOption m_option;  // snmp配置
+  std::shared_ptr<MibManager> m_mibManager;  // mib控制器
+  SnmpOption m_option;                       // snmp配置
+  //配置,注意只读,只允许并且必须在外部变化时在init中改变指向的值
+  std::shared_ptr<SnmpConf> m_cfg;
   //"客户端"的next起点 addr - <start,last,time>
   std::unordered_map<uint32_t, KeptOIDInfo> clientOIDInfo;
 
   bool m_bRunFlag;
-  int m_fdUdpSocket;  // socket文件描述符
-  int expiredTime;  // next OID起点标识缓存过期时间,秒,小于等于0时永久保存
+  bool m_checkExpired;  //是否需要检查过期，依据是expiredTime>0
+  int m_fdUdpSocket;    // socket文件描述符
   //控制更新配置
   std::mutex m_mutex;
 };
