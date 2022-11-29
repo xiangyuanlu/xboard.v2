@@ -86,11 +86,12 @@ int MibFile::Valid(const std::string& filePath, bool deepCheck) {
     if (!deepCheck) return FileCode::Valid;
     //************校验表格内容
     auto rows = resourceSheet.rows();
-    // oid：数字和点组合
-    auto oidRegex = std::regex("(\\s|.?\\d+)(.(\\d+))+");
+    // oid：空格或.开头      数字+. 重复      数字至少一次     空格结束
+    auto oidRegex = std::regex("\\s*\\.?(\\d+.)*\\d+\\s*");
     //以下内容本来不允许修改，但会使用到，做一些基础格式校验
     //设备编码：-_#$,.() 数字 字母 汉字
-    auto deviceIDRegex = std::regex("([-_#$,.\\(\\)\\*\\s\\w\u4e00-\u9fa5]*)+");
+    // auto deviceIDRegex =
+    // std::regex("([-_#$,.\\(\\)\\*\\s\\w\u4e00-\u9fa5]*)+");
     // sid：数字_数字。。。
     auto sidRegex = std::regex("(\\d+_)*\\d+");
     // 读写权限：r w rw
@@ -103,9 +104,7 @@ int MibFile::Valid(const std::string& filePath, bool deepCheck) {
       std::string deviceID = colValues[1];
       std::string OID = colValues[3];
       if (OID.empty() || deviceID.empty()) return rowIt->rowNumber();
-      if (!std::regex_match(OID, oidRegex) ||
-          !std::regex_match(deviceID, deviceIDRegex))
-        return rowIt->rowNumber();
+      if (!std::regex_match(OID, oidRegex)) return rowIt->rowNumber();
       //设备的sid为空
       std::string SID = colValues[5];
       if (!SID.empty() && !std::regex_match(SID, sidRegex))

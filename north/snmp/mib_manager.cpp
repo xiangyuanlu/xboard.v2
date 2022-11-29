@@ -522,7 +522,7 @@ bool MibManager::ParseResource(
     return false;
   }
   m_noEmptyResource.notify_all();
-  Info("snmp update {} resource with default oid rule", oidCount);
+  Info("snmp update {} resource with diy oid rule", oidCount);
   return true;
 }
 /**
