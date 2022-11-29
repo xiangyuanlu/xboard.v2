@@ -186,30 +186,8 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
     if (!resFlag) return FORMAT_ERROR;
 
   } else if (url == "export:progress") {
-    if (params == "default") {
-      if (!m_mibManager->CheckUpdateFile()) {
-        ProgressMsg msg;
-        msg.set_total(1);
-        msg.set_current(1);
-        msg.set_status(2);
-        msg.set_msg("正在导出点表");
-        result = msg.SerializeAsString();
-        return SUCCESS_X;
-      }
-    } else if (params == "diy") {
-      if (MibFile::Exist(m_cfg->tableConf.diyTablePath)) {
-        ProgressMsg msg;
-        msg.set_total(1);
-        msg.set_current(1);
-        msg.set_status(2);
-        msg.set_msg("正在导出点表");
-        result = msg.SerializeAsString();
-        return SUCCESS_X;
-      }
-      return NOT_EXIST_ERROR;
-    } else {
-      return NOT_SUPPORT_ERROR;
-    }
+    int ret;
+    if (GetFileStatus(params, result, ret)) return ret;
 
     resFlag = GetCurrentMsg(params, result);
     if (!resFlag) return NOT_SUPPORT_ERROR;
@@ -336,6 +314,42 @@ bool SnmpCenter::LoadFile(std::string& resultMsg) {
     return m_mibManager->CheckFileAndLoad(resultMsg);
   //生命周期结束
   resultMsg = "MIB管理已停止服务";
+  return false;
+}
+
+//检查文件状态，true时不需要再调currentmsg
+bool SnmpCenter::GetFileStatus(const std::string params, std::string& result,
+                               int& statusCode) {
+  if (params == "default") {
+    if (!m_mibManager->CheckUpdateFile()) {
+      ProgressMsg msg;
+      msg.set_total(1);
+      msg.set_current(1);
+      msg.set_status(2);
+      msg.set_msg("正在导出点表");
+      result = msg.SerializeAsString();
+      statusCode = SUCCESS_X;
+      return true;
+    }
+  } else if (params == "diy") {
+    ProgressMsg msg;
+    msg.set_total(1);
+    msg.set_current(1);
+
+    if (MibFile::Exist(m_cfg->tableConf.diyTablePath)) {
+      msg.set_status(2);
+      msg.set_msg("正在导出点表");
+    } else {
+      msg.set_status(4);
+      msg.set_msg("找不到文件!");
+    }
+    statusCode = SUCCESS_X;
+    result = msg.SerializeAsString();
+    return true;
+  } else {
+    statusCode = NOT_SUPPORT_ERROR;
+    return true;
+  }
   return false;
 }
 

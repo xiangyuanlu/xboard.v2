@@ -49,6 +49,8 @@ class SnmpCenter {
                    std::shared_ptr<std::vector<SpotValue>> spotValues);
 
   bool LoadFile(std::string& resultMsg);
+  bool GetFileStatus(const std::string params, std::string& result,
+                     int& statusCode);
   bool GetCurrentMsg(const std::string& id, std::string& res);
 
   INorthPlatform* m_pl;                            //框架回调指针
