@@ -346,12 +346,7 @@ void SnmpService::BuildGetNext(Snmp_pp::Pdu &pdu, uint32_t addr) {
       vb.set_value(val);
     } else {
       auto val = std::get<std::string>(_variant);
-      //值错误,可能是读取了一个只写的值
-      if (m_cfg->argumentsConf.unknownErrorValue == val) {
-        pdu.set_error_index(i);
-        pdu.set_error_status(SNMP_ERROR_GENERAL_VB_ERR);
-        return;
-      }
+      // get next 上报错误值
       vb.set_value(val.c_str());
     }
     pdu.set_vb(vb, i);
