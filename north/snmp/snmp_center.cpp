@@ -341,7 +341,7 @@ bool SnmpCenter::GetFileStatus(const std::string params, std::string& result,
       msg.set_msg("正在导出点表");
     } else {
       msg.set_status(4);
-      msg.set_msg("找不到文件!");
+      msg.set_msg("找不到文件，请先上传点表!");
     }
     statusCode = SUCCESS_X;
     result = msg.SerializeAsString();
