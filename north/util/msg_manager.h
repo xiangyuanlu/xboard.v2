@@ -57,7 +57,7 @@ class MsgManager {
 };
 
 template <typename T>
-MsgManager<T>::MsgManager() : m_isClose(false), m_recycleInterval(5000) {
+MsgManager<T>::MsgManager() : m_isClose(false), m_recycleInterval(2000) {
   //构造时开启守护线程
   std::thread _recycle(&MsgManager::Recycle, this);
   m_recycleThread.swap(_recycle);
@@ -141,6 +141,7 @@ template <typename T>
 void MsgManager<T>::AddQueue(const std::string& id) {
   std::lock_guard<std::mutex> locker(m_mtxQueue);
   m_idProgressQueue[id] = std::make_shared<CBlockQueue<T>>();
+  m_noEmptyQueue.notify_all();
 }
 
 template <typename T>
@@ -148,6 +149,7 @@ void MsgManager<T>::AddQueue(const std::string& id,
                              const std::shared_ptr<CBlockQueue<T>>& ptrQueue) {
   std::lock_guard<std::mutex> locker(m_mtxQueue);
   m_idProgressQueue[id] = ptrQueue;
+  m_noEmptyQueue.notify_all();
 }
 
 //尝试获取一个消息队列，当找不到id时：尝试获取最后的队列，否则才返回false

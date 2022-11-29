@@ -73,6 +73,7 @@ bool SnmpService::StartServer() {
   struct sockaddr_in server_addr;
   m_fdUdpSocket = socket(AF_INET, SOCK_DGRAM, 0);
   if (m_fdUdpSocket == -1) {
+    Error("snmp server create socket error");
     return false;
   }
   server_addr.sin_family = AF_INET;

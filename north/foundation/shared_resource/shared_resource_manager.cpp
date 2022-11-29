@@ -41,8 +41,7 @@ bool SharedResourceManager::UpdateResource(const std::string& flag,
 // PS:如果更新失败，最后结果可能仍然不是最新的,可以根据m_upToDate判断
 const nlohmann::json& SharedResourceManager::GetResource() {
   if (!m_upToDate) m_upToDate = NotifyCMDB("SharedResourceManager");
-  const nlohmann::json& res = m_resource;
-  return res;
+  return m_resource;
 }
 
 void SharedResourceManager::Attach(

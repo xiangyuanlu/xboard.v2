@@ -8,7 +8,8 @@
 namespace xbrother {
 namespace xboard {
 
-MibManager::MibManager() : m_defaultOID(true), m_latestFile(false) {
+MibManager::MibManager()
+    : m_defaultOID(true), m_latestFile(false), m_exporting(false) {
   m_mibFile = std::make_shared<MibFile>();
 }
 
@@ -67,8 +68,13 @@ void MibManager::IgnoreResource() { m_noEmptyResource.notify_all(); }
 
 //检查是否需要重新导出点表
 bool MibManager::CheckUpdateFile() {
-  if (!m_latestFile && !m_mibFile->IsSaving()) {
-    auto fut = std::async(&MibManager::ExportResource, this, "default");
+  if (!m_latestFile) {
+    if (!m_exporting) {
+      // auto fut = std::async(&MibManager::ExportResource, this, "default");
+      std::thread exportThread(&MibManager::ExportResource, this, "default");
+      //使线程资源得以最快回收
+      exportThread.detach();
+    }
     return true;
   }
   return false;
@@ -341,14 +347,18 @@ void MibManager::SaveMapper(const nlohmann::json& mapper) {
 }
 
 void MibManager::ExportResource(const std::string& flag) {
+  m_exporting = true;
   auto ptrQueue = std::make_shared<CBlockQueue<ProgressMsg>>();
-  MsgManager<ProgressMsg>::GetInstance().AddQueue(flag, ptrQueue);
+
   ProgressMsg msg;
-  msg.set_total(3);
+  // 1更新资源 2加载资源 3保存资源 4导出点表
+  msg.set_total(4);
   msg.set_current(1);
   msg.set_status(1);
   msg.set_msg("正在更新资源");
   ptrQueue->Push(msg);
+
+  MsgManager<ProgressMsg>::GetInstance().AddQueue(flag, ptrQueue);
 
   m_mibFile->SaveResource(
       m_cfg->tableConf.defaultTablePath, flag,
@@ -356,8 +366,9 @@ void MibManager::ExportResource(const std::string& flag) {
       {m_cfg->staticOIDConf.systemName,
        std::get<std::string>(
            m_oidValueSnap[m_cfg->staticOIDConf.systemName].value)});
-
+  MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
   m_latestFile = true;
+  m_exporting = false;
 }
 
 bool MibManager::BuildMapper(

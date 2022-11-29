@@ -81,7 +81,8 @@ class MibManager : public IResourceObserver {
   std::unordered_map<std::string, MibValue> m_oidValueSnap;
 
   bool m_defaultOID;               //使用默认R-O规则
-  std::atomic<bool> m_latestFile;  //保存了最新的点表
+  std::atomic<bool> m_latestFile;  //点表中存储了最新的资源
+  std::atomic<bool> m_exporting;   //正在导出资源到点表
 
   std::shared_mutex m_mtxResource;            //读写R-O-V互斥量
   std::mutex m_mtxDefaultFile, m_mtxDIYFile;  //映射表文件互斥量

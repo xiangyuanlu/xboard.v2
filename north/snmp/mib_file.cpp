@@ -137,6 +137,8 @@ void MibFile::SaveResource(
   ProgressMsg msg;
   msg.set_status(1);
   msg.set_id(flag);
+  std::shared_ptr<CBlockQueue<ProgressMsg>> msgQueue;
+  MsgManager<ProgressMsg>::GetInstance().GetQueue(flag, msgQueue);
 
   //导出资源表时,所有资源一定已经被加载并记录了映射表,如果没有就忽略
   for (int i = 0, groupSize = resJson.size(); i < groupSize; i++) {
@@ -151,7 +153,7 @@ void MibFile::SaveResource(
     int j = 1, count = resourceGroup.size();
     // xi*yi,用来确定当前加载的设备在总量的位置
     int span = groupSize * (count - 1);
-    msg.set_total(3 * span);
+    msg.set_total(4 * span);
 
     for (; j < count; j++) {
       //解析oid
@@ -173,10 +175,9 @@ void MibFile::SaveResource(
       {
         msg.set_current(span + i * (count - 1) + j);
         char buffer[50];
-        sprintf(buffer, "正在加载类型%s %d/%d", deviceType.c_str(), j,
-                count - 1);
+        sprintf(buffer, "加载类型%s %d/%d", deviceType.c_str(), j, count - 1);
         msg.set_msg(buffer);
-        MsgManager<ProgressMsg>::GetInstance().AddMsg(flag, msg);
+        msgQueue->Push(msg);
       }
 
       std::string transfer = deviceAttrInfo["transfer"];
@@ -251,6 +252,11 @@ void MibFile::SaveResource(
   }
 
   {
+    msg.set_total(4);
+    msg.set_current(3);
+    msg.set_msg("解析系统静态资源");
+    msgQueue->Push(msg);
+
     //静态资源表写死(TODO：写活
     if (doc.workbook().sheetCount() < 2)
       //可以不管表头，但是工作表必须存在
@@ -264,6 +270,13 @@ void MibFile::SaveResource(
     sheet.cell("E2").value() = systemResource.second;
     sheet.cell("F2").value() = "r";
     sheet.cell("G2").value() = "系统名称";
+  }
+
+  {
+    msg.set_total(8);
+    msg.set_current(7);
+    msg.set_msg("正在保存资源");
+    msgQueue->Push(msg);
   }
 
   doc.save();

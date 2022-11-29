@@ -63,6 +63,8 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
       // TODO：返回正确的error
       return NORTH_REFRESH_ERROR;
     }
+    //观察资源
+    SharedResourceManager::GetInstance().Attach(m_mibManager);
     nlohmann::json optionJson;
     try {
       optionJson = nlohmann::json::parse(option.option());
@@ -332,6 +334,7 @@ void SnmpCenter::UpdateValue(
 bool SnmpCenter::LoadFile(std::string& resultMsg) {
   if (m_mibManager.use_count() > 0)
     return m_mibManager->CheckFileAndLoad(resultMsg);
+  //生命周期结束
   resultMsg = "MIB管理已停止服务";
   return false;
 }
@@ -351,7 +354,6 @@ bool SnmpCenter::GetCurrentMsg(const std::string& id, std::string& res) {
     if (msg.total() == msg.current())
       MsgManager<ProgressMsg>::GetInstance().Remove(id);
   }
-
   res = msg.SerializeAsString();
   return true;
 }
