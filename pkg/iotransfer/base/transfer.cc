@@ -54,6 +54,11 @@ ITransfer* CreateTransfer(const char* params) {
     Debug("create transfer params:{}", params);
     if (pos_transfer->second == "TcpTransfer") {
       Debug("create  tcp transfer");
+      if (maps["ip"].empty() || maps["port"].empty() || maps["timeout"].empty()) {
+        Error("create transfer failed , transfer params are wrong :{}", params);
+        return nullptr;
+      }
+
       ptr = new TcpTransfer(maps["ip"].c_str(), atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
     } else if (pos_transfer->second == "ComTransfer") {
       // com端口通信的参数字符串
@@ -61,7 +66,10 @@ ITransfer* CreateTransfer(const char* params) {
       // addr=01;parity=None;databits=8;stopbits=1;flow_control=None;timeout=1000"
       Debug("create com transfer");
       //
-
+      if (maps["com"].empty() || maps["timeout"].empty()) {
+        Error("create transfer failed , transfer params are wrong :{}", params);
+        return nullptr;
+      }
       if (maps.find("baudrate") != maps.end()) {
         std::string dataBit = maps["databits"];
         if (dataBit.empty()) {
@@ -108,9 +116,17 @@ ITransfer* CreateTransfer(const char* params) {
 
     } else if (pos_transfer->second == "UdpTransfer") {
       Debug("create  udp transfer");
+      if (maps["ip"].empty() || maps["port"].empty() || maps["timeout"].empty()) {
+        Error("create transfer failed , transfer params are wrong :{}", params);
+        return nullptr;
+      }
       ptr = new UdpTransfer(maps["ip"].c_str(), atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
     } else if (pos_transfer->second == "UdpServerTransfer") {
       Debug("create udp server transfer");
+      if (maps["port"].empty() || maps["timeout"].empty()) {
+        Error("create transfer failed , transfer params are wrong :{}", params);
+        return nullptr;
+      }
       ptr = new UdpServerTransfer(atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
     } else if (pos_transfer->second == "DefaultTransfer") {
       ptr = new VirtualTransfer();

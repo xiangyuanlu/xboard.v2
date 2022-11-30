@@ -2412,7 +2412,7 @@ void codecmanager::Init() {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
       int16_t res = ((int64_t)valBuffer[0] << 8 | (int64_t)valBuffer[1]);
-      if ((buf[0] & 0x80) == 0x80) {
+      if ((valBuffer[0] & 0x80) == 0x80) {
         res = (res & 0x7FFF) * (-1);
       }
       value = (int64_t)res;

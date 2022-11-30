@@ -321,7 +321,9 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 
   for (auto& flow : flows) {
     try {
+      command.request_->timestamp = std::chrono::system_clock::now();
       command.retArgs = flow->DO(runtime);
+      command.response_->timestamp = std::chrono::system_clock::now();
     } catch (const char* e) {
       Error("board:{}:{}", command.board_.lock()->board_info_->resource_id, e);
       break;

@@ -1,9 +1,7 @@
 
 #include "board_manager.h"
 
-//#include "agent_manager.cpp"
 #include "agent_manager.h"
-//#include "board_builder.cpp"
 #include "board_builder.h"
 #include "spot_value_manager.h"
 #include "template_manager.h"
@@ -34,8 +32,6 @@ int BoardManager::AddBoard(const BoardInfo &boardInfo, std::shared_ptr<Board> &b
   boardVal.timestamp = std::time(nullptr);
   std::vector<SpotValue> valList;
   SpotValueManager::Instance().AddValue(boardVal, valList);
-
-  // AgentManager::Instance().AddBoard<AgentType, CmdExe>(board);  //这个地方是个很耗时的操作
   return SUCCESS_X;
 }
 
