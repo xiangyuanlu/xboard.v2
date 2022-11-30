@@ -327,8 +327,7 @@ void SnmpService::BuildGetNext(Snmp_pp::Pdu &pdu, uint32_t addr) {
       continue;
     }
     //第一次next、第一个pdu、不是连续的next，重置origin
-    if (firstNextReq && m_checkExpired &&
-        reqOID != clientOIDInfo[addr].lastOID) {
+    if (firstNextReq && reqOID != clientOIDInfo[addr].lastOID) {
       clientOIDInfo[addr].originOID = valueNextIt->first;
       firstNextReq = false;
     }
@@ -347,7 +346,7 @@ void SnmpService::BuildGetNext(Snmp_pp::Pdu &pdu, uint32_t addr) {
     pdu.set_vb(vb, i);
   }
   // lastOID是最后一个vb返回的oid
-  if (m_checkExpired) clientOIDInfo[addr].lastOID = valueNextIt->first;
+  clientOIDInfo[addr].lastOID = valueNextIt->first;
   pdu.set_error_index(0);
   pdu.set_error_status(SNMP_ERROR_SUCCESS);
 }
