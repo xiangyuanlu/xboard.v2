@@ -202,6 +202,15 @@ bool MibManager::ExistOID(const std::string& oid) {
   return m_oidValueSnap.find(oid) != m_oidValueSnap.end();
 }
 
+//检查是否存在OID，并返回一个迭代器
+bool MibManager::ExistOID(
+    const std::string& oid,
+    std::unordered_map<std::string, MibValue>::iterator& valueIt) {
+  std::shared_lock<std::shared_mutex> lock(m_mtxResource);
+  valueIt = m_oidValueSnap.find(oid);
+  return valueIt != m_oidValueSnap.end();
+}
+
 std::string MibManager::GetWriteRID(const std::string& oid) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
   if (m_oidValueSnap.find(oid) != m_oidValueSnap.end()) {
@@ -212,23 +221,29 @@ std::string MibManager::GetWriteRID(const std::string& oid) {
   return m_cfg->argumentsConf.unknownRid;
 }
 
-std::string MibManager::GetNextOID(const std::string& oid) {
+//获取某个OID在MIB中下一个位置的迭代器
+std::unordered_map<std::string, MibValue>::iterator MibManager::GetNextIt(
+    const std::string& oid) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
   auto it = m_oidValueSnap.find(oid);
   if (it != m_oidValueSnap.end() && (++it) != m_oidValueSnap.end()) {
-    return it->first;
+    return it;
   }
   //不存在的oid next也应该指向第一个oid
-  return m_oidValueSnap.begin()->first;
+  return m_oidValueSnap.begin();
 }
 
-//获取oid对应的value,需要在调用处保证存在oid
-std::variant<int, std::string> MibManager::GetValue(const std::string& oid) {
+//获取oid对应的value,需要在调用处保证存在oid(只写测点返回unknownErrorValue)
+std::variant<int, std::string> MibManager::GetValue(
+    const std::unordered_map<std::string, MibValue>::iterator& valueIt) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
 
-  switch (m_oidValueSnap[oid].status) {
-    case XbrotherStatus::Normal:
-      return m_oidValueSnap[oid].value;
+  switch (valueIt->second.status) {
+    case XbrotherStatus::Normal: {
+      return valueIt->second.valueAccess != ValueAccess::VWrite
+                 ? valueIt->second.value
+                 : m_cfg->argumentsConf.unknownErrorValue;
+    }
 
     case XbrotherStatus::CommunicationError:
     case XbrotherStatus::StopCollect:

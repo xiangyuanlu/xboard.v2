@@ -24,7 +24,7 @@ bool SnmpService::Init(ControlCallFunc callfunc,
   controlFunc = callfunc;
   m_cfg = cfg;
   // expiredTime小于等于1时，客户端标识将永远不会过期
-  m_checkExpired = m_cfg->serviceConf.expiredTime > 1;
+  m_checkExpired = m_cfg->serviceConf.expiredTime > 0;
   if (!m_checkExpired)
     Info(
         "snmp init m_expiredTime with:{}, which make origin oid info when "
@@ -273,30 +273,24 @@ void SnmpService::BuildSet(Snmp_pp::Pdu &pdu) {
 void SnmpService::BuildGet(Snmp_pp::Pdu &pdu) {
   Vb vb;
   Oid oid_req;
-  const char *reqOID;
+  std::unordered_map<std::string, MibValue>::iterator valueIt;
+
   for (int i = 0, n = pdu.get_vb_count(); i < n; ++i) {
     if (!pdu.get_vb(vb, i)) continue;
     vb.get_oid(oid_req);
-    reqOID = oid_req.get_printable();
     //检查是否存在oid
-    if (!m_mibManager->ExistOID(reqOID)) {
+    if (!m_mibManager->ExistOID(oid_req.get_printable(), valueIt)) {
       pdu.set_error_index(i);
       pdu.set_error_status(SNMP_ERROR_NO_SUCH_NAME);
       return;
     }
-    auto _variant = m_mibManager->GetValue(reqOID);
+    auto _variant = m_mibManager->GetValue(valueIt);
     if (0 == _variant.index()) {
       //类型为int时一定是正常值
       auto val = std::get<int>(_variant);
       vb.set_value(val);
     } else {
       auto val = std::get<std::string>(_variant);
-      //值错误,可能是读取了一个只写的值
-      if (m_cfg->argumentsConf.unknownErrorValue == val) {
-        pdu.set_error_index(i);
-        pdu.set_error_status(SNMP_ERROR_GENERAL_VB_ERR);
-        return;
-      }
       vb.set_value(val.c_str());
     }
     pdu.set_vb(vb, i);
@@ -317,14 +311,17 @@ void SnmpService::BuildGetNext(Snmp_pp::Pdu &pdu, uint32_t addr) {
   Vb vb;
   Oid oid_req;
   const char *reqOID;
-  std::string oidNext;
+  std::unordered_map<std::string, MibValue>::iterator valueNextIt;
 
   for (int i = 0, n = pdu.get_vb_count(); i < n; ++i) {
     if (!pdu.get_vb(vb, i)) continue;
     vb.get_oid(oid_req);
     reqOID = oid_req.get_printable();
+    // get next 不需要检查oid
+    valueNextIt = m_mibManager->GetNextIt(reqOID);
+    // next结束逻辑：next到了起点
     //到起点，直接返回
-    if (clientOIDInfo[addr].originOID == reqOID) {
+    if (clientOIDInfo[addr].originOID == valueNextIt->first) {
       vb.set_syntax(sNMP_SYNTAX_ENDOFMIBVIEW);
       pdu.set_vb(vb, i);
       continue;
@@ -332,14 +329,12 @@ void SnmpService::BuildGetNext(Snmp_pp::Pdu &pdu, uint32_t addr) {
     //第一次next、第一个pdu、不是连续的next，重置origin
     if (firstNextReq && m_checkExpired &&
         reqOID != clientOIDInfo[addr].lastOID) {
-      clientOIDInfo[addr].originOID = reqOID;
+      clientOIDInfo[addr].originOID = valueNextIt->first;
       firstNextReq = false;
     }
-    // get next 不需要检查oid
-    oidNext = m_mibManager->GetNextOID(reqOID);
 
-    vb.set_oid(Oid(oidNext.c_str()));
-    auto _variant = m_mibManager->GetValue(oidNext);
+    vb.set_oid(Oid(valueNextIt->first.c_str()));
+    auto _variant = m_mibManager->GetValue(valueNextIt);
     if (0 == _variant.index()) {
       //类型为int时一定是正常值
       auto val = std::get<int>(_variant);
@@ -352,7 +347,7 @@ void SnmpService::BuildGetNext(Snmp_pp::Pdu &pdu, uint32_t addr) {
     pdu.set_vb(vb, i);
   }
   // lastOID是最后一个vb返回的oid
-  if (m_checkExpired && !oidNext.empty()) clientOIDInfo[addr].lastOID = oidNext;
+  if (m_checkExpired) clientOIDInfo[addr].lastOID = valueNextIt->first;
   pdu.set_error_index(0);
   pdu.set_error_status(SNMP_ERROR_SUCCESS);
 }

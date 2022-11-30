@@ -49,11 +49,18 @@ class MibManager : public IResourceObserver {
       const std::shared_ptr<std::vector<SpotValue>>& spotValues);
 
   bool Empty();
-  bool ExistOID(const std::string& oid);
-  std::string GetWriteRID(const std::string& oid);
-  std::string GetNextOID(const std::string& oid);
 
-  std::variant<int, std::string> GetValue(const std::string& oid);
+  bool ExistOID(const std::string& oid);
+  bool ExistOID(const std::string& oid,
+                std::unordered_map<std::string, MibValue>::iterator& valueIt);
+
+  std::string GetWriteRID(const std::string& oid);
+
+  std::unordered_map<std::string, MibValue>::iterator GetNextIt(
+      const std::string& oid);
+
+  std::variant<int, std::string> GetValue(
+      const std::unordered_map<std::string, MibValue>::iterator& valueIt);
 
  protected:
   void OnUpdate(const nlohmann::json& resource, const std::string& flag) final;
