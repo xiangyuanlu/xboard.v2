@@ -309,7 +309,9 @@ bool MibFile::BuildMapper(
       std::string SID = colValues[5];
       if (DID == "" || OID == "") continue;  //允许SID为空（当它是一个设备时
       std::pair<std::string, std::string> ridDelegate = {DID, SID};
-      mapper[ridDelegate] = Trim(OID);
+      //简单除去多余空格和.  所有OID都只用xxx.xxx.xxx格式
+      OID = Trim(OID);
+      mapper[ridDelegate] = OID.front() == '.' ? OID.substr(1) : OID;
     }
   } catch (...) {
     return false;
