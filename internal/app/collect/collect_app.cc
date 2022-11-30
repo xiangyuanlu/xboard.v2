@@ -374,7 +374,6 @@ int CollectApp::GetValueKE(const ResourceID* request, GetValueKEResp* response) 
     spotList = devToSpots_[resID];
   } else {
     Error("device:{} is not exist!,size:{}", resID, devToSpots_.size());
-
     return AGENT_BOARD_ERROR;
   }
 
@@ -898,6 +897,43 @@ int CollectApp::PostUpdateTemplate(const TemplateIDs* request, Empty* response) 
       iter.first->UpdateTemplate(dType);
     }
   }
+  return SUCCESS_X;
+}
+
+int CollectApp::PostUpdateProtocols(const UpdateProtocolsReq* request, Empty* response) {
+  std::string AgentName = "";
+  for (const auto& protocol : request->protocols()) {
+    auto res = pluginMgr_->GetAgentName(protocol, AgentName);
+    if (res) {
+      Error("GetAgentName protocol:{} failed:{}", protocol, getErrMsg(res));
+      break;
+    }
+    if (nameToAgent_.find(AgentName) == nameToAgent_.end()) {
+      Error("could find the agent by protocol:{}", protocol);
+      continue;
+    }
+    auto agent = nameToAgent_[AgentName];
+    if (agent == nullptr) {
+      Error("Agent:{} is null", AgentName);
+      break;
+    }
+    std::vector<std::string> brds;
+    {
+      // incase of dead lock
+      std::lock_guard<std::mutex> lock(resToAgentLock_);
+      for (auto& k : resToAgent_) {
+        if (k.second = agent) brds.push_back(k.first);
+      }
+    }
+
+    for (const auto& brd : brds) {
+      res = updateBoard(brd);
+      if (res) {
+        Error("updateBoard board:{} failed:{}", brd, getErrMsg(res));
+      }
+    }
+  }
+
   return SUCCESS_X;
 }
 

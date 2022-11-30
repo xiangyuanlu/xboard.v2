@@ -82,3 +82,6 @@ message TemplateIDs {
 	repeated string device_type = 1 [json_name="device_type"];
 }
 
+message UpdateProtocolsReq {
+	repeated string protocols = 1 [json_name = "protocols"];
+}

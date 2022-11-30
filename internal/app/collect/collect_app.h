@@ -53,6 +53,7 @@ using internal::pkg::proto::common::PushValueReq;
 using internal::pkg::proto::common::ResourceID;
 using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::common::TemplateIDs;
+using internal::pkg::proto::common::UpdateProtocolsReq;
 
 namespace xbrother {
 namespace xboard {
@@ -116,6 +117,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   // int PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response);
 
   int PostUpdateTemplate(const TemplateIDs* request, Empty* response);
+  int PostUpdateProtocols(const UpdateProtocolsReq* request, Empty* response);
   int GetConfigUI(const GetConfigUiReq* request, GetConfigUiResp* response);
 
   int PushValue(const PushValueReq* request, Empty* response);
