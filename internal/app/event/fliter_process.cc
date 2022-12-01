@@ -35,16 +35,17 @@ int FilterProcess::Unmarshal(const std::string &rule) {
   unsigned seed;
   seed = time(0);
   srand(seed);
-  seed = seed % 5 + 5;
+  seed = seed % 10 + 5;
   m_filterRule.enable = true;
   // m_filterRule.filterType = "interval";
   m_filterRule.filterType = "times";
   m_filterRule.name = "1";
-  m_filterRule.min = 50;
+  m_filterRule.min = 70;
   m_filterRule.max = 999;
   m_filterRule.effectMax = true;
   m_filterRule.effectMin = true;
   m_filterRule.threshold = seed;
+  m_filterRule.level = Level::Emergency;
   /**************test********************/
 
   m_statueEvent = std::make_shared<StatusEventProcess>();

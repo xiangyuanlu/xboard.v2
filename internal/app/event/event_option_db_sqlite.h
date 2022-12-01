@@ -30,6 +30,8 @@ class EventOptionDBSqlite : public IEventOptionDB {
 
   int EventConfirm(const std::string &ruleID) override;
 
+  int SetMaxStorage(int maxCount) override;
+
  private:
   int CacheToDatabase();
   int DatabaseToCache();
@@ -41,6 +43,7 @@ class EventOptionDBSqlite : public IEventOptionDB {
   sqlite3_stmt *m_stmtUpdate{NULL};
   sqlite3_stmt *m_stmtDel{NULL};
   sqlite3_stmt *m_stmtInsert{NULL};
+  int m_maxCount{10000};
 };
 
 }  // namespace xboard

@@ -25,13 +25,17 @@ int ChangeEventProcess::Process(const SpotValue& spot) {
   }
 
   EventInfo eventInfo;
-  BaseRuleInfo ruleInfo;
-  ruleInfo.ruleID = m_changeRule.name;
-  ruleInfo.name = m_changeRule.displayName;
-  ruleInfo.level = m_changeRule.level;
-  ruleInfo.threshold = 0;
-  AssemblyInfo::AssemblyChangeEventInfo(spot, eventInfo, ruleInfo);
+  EventBaseInfo baseInfo;
+  baseInfo.ruleID = m_changeRule.name;
+  baseInfo.name = m_changeRule.displayName;
+  baseInfo.level = Level(m_changeRule.level);
+  baseInfo.threshold = 0;
+  baseInfo.type = Type::Event1;
+  baseInfo.status = Status::Born;
+  baseInfo.description = m_changeRule.content;
+  AssemblyInfo::AssemblyChangeEventInfo(spot, eventInfo, baseInfo);
   EventApp::GetInstance()->AddEvent(eventInfo);
+  m_lastValue = spot;
   return 0;
 }
 
@@ -44,6 +48,10 @@ int ChangeEventProcess::Unmarshal(const std::string& rule) {
   m_changeRule.displayName = ruleJS["display_name"].get<string>();
   m_changeRule.content = ruleJS["content_tpl"].get<string>();
   m_changeRule.level = ruleJS["level"].get<int>();
+  /*******test********/
+  m_changeRule.content = "变化算法/事件";
+  m_changeRule.type = Type::Event1;
+  /*******test********/
 }
 }  // namespace xboard
 }  // namespace xbrother

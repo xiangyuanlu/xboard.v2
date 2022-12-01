@@ -31,8 +31,11 @@ int LostEventProcess::Process(const SpotValue& spot) {
     reCover = true;
     m_alarm = false;
   }
-  BaseRuleInfo ruleInfo;
-  AssemblyInfo::AssemblyLoseEventInfo(spot, eventInfo, ruleInfo);
+  EventBaseInfo baseInfo;
+  baseInfo.level = Level::Emergency;
+  baseInfo.type = Type::Fault;
+  baseInfo.status = Status::Born;
+  AssemblyInfo::AssemblyLoseEventInfo(spot, eventInfo, baseInfo);
 
   //没有事件则直接返回
   if (errorEvent && reCover) return 0;

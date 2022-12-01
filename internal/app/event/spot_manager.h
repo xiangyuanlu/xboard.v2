@@ -19,19 +19,24 @@ struct SpotResource {
   std::string valueEnum;       //值列举
   std::string deviceType;      //设备类型
   std::string transferParams;  //通信参数
-                               //****以下不保存在点表中
+  std::string deviceParent;    //设备上一级目录
+  std::string local;           //位置（格式：deviceParent/deviceID）
   std::string resourceID;      //资源ID
+  std::string parentID;        //父节点ID
   bool isDevice;               //是设备
   int deviceIndex;             //设备序号
 };
 
-class SoptManager : public IResourceObserver,
-                    public std::enable_shared_from_this<SoptManager> {
+class SpotManager : public IResourceObserver,
+                    public std::enable_shared_from_this<SpotManager> {
  public:
-  SoptManager();
+  SpotManager();
   bool Init();
   std::string GetVualeType(const std::string& name);
   std::string getDeviceInfo() { return m_info; };
+  bool GetSpotResource(const std::string& resourceID, SpotResource& spot);
+  bool GetSpotByDevice(const std::string& deviceID,
+                       std::vector<std::string>& spots);
 
  protected:
   void OnUpdate(const std::string& str) final;
@@ -39,7 +44,8 @@ class SoptManager : public IResourceObserver,
  private:
   //从cmdb更新构建resource
   std::vector<SpotResource> BuildResource(const std::string& str);
-  std::map<std::string, std::string> m_mapSpotVauleType;
+  std::map<std::string, std::vector<std::string>> m_mapDeviceToSpot;
+  std::map<std::string, SpotResource> m_mapSpotToDeviceInfo;
   std::string m_info;
 };
 

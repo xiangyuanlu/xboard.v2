@@ -111,36 +111,35 @@ std::string NorthUtil::EncodeEventToJS(std::shared_ptr<EventInfo> eventInfo) {
   writer.String(eventInfo->resourceId.c_str());
   writer.Key("round_cycle");
   writer.StartArray();
-  for (auto& state : eventInfo->roundCycle) {
+  {
     writer.StartObject();
     writer.Key("status");
-    writer.Int((int)state.status);
+    writer.Int((int)eventInfo->state.status);
     writer.Key("timestamp");
-    writer.Int64((int)state.createtime);
+    writer.Int64((int)eventInfo->state.createtime);
     writer.Key("processor");
-    writer.String(state.processor.c_str());
+    writer.String(eventInfo->state.processor.c_str());
     writer.Key("snapshot");
-    writer.String(state.snapshot.c_str());
+    writer.String(eventInfo->state.snapshot.c_str());
     writer.Key("description");
-    writer.String(state.description.c_str());
-    // map
+    writer.String(eventInfo->state.description.c_str());
     writer.EndObject();
   }
   writer.EndArray();
   writer.Key("life_cycle");
   writer.StartArray();
-  for (auto& lifeState : eventInfo->lifeCycle) {
+  {
     writer.StartObject();
     writer.Key("status");
-    writer.Int((int)lifeState.status);
+    writer.Int((int)eventInfo->state.status);
     writer.Key("timestamp");
-    writer.Int64((int)lifeState.createtime);
+    writer.Int64((int)eventInfo->state.createtime);
     writer.Key("processor");
-    writer.String(lifeState.processor.c_str());
+    writer.String(eventInfo->state.processor.c_str());
     writer.Key("snapshot");
-    writer.String(lifeState.snapshot.c_str());
+    writer.String(eventInfo->state.snapshot.c_str());
     writer.Key("description");
-    writer.String(lifeState.description.c_str());
+    writer.String(eventInfo->state.description.c_str());
     // map
     writer.EndObject();
   }
@@ -168,8 +167,8 @@ std::string NorthUtil::EncodeEventToJS(std::shared_ptr<EventInfo> eventInfo) {
     writer.String(eventInfo->resourceInfo.location.c_str());
     writer.Key("location_display_name");
     writer.String(eventInfo->resourceInfo.locationDisplayName.c_str());
-    writer.Key("device_type");
-    writer.String(eventInfo->resourceInfo.deviceType.c_str());
+    writer.Key("device_id");
+    writer.String(eventInfo->resourceInfo.deviceID.c_str());
     writer.Key("name");
     writer.String(eventInfo->resourceInfo.name.c_str());
     writer.Key("extends");
@@ -184,32 +183,15 @@ std::string NorthUtil::EncodeEventToPB(std::shared_ptr<EventInfo> eventInfo) {
   EventContent evDes;
   evDes.set_guid(eventInfo->guid);
   evDes.set_resource_id(eventInfo->resourceId);
-  for (const auto& lifeState : eventInfo->lifeCycle) {
-    auto lifeCycle = evDes.add_life_cycle();
-    lifeCycle->set_status(EventStatus(lifeState.status));
-    lifeCycle->set_timestamp(lifeState.createtime);
-    lifeCycle->set_source(lifeState.processor);
-    lifeCycle->set_source_display_name(lifeState.description);
-    lifeCycle->set_snapshot(lifeState.snapshot);
-    lifeCycle->set_description(lifeState.description);
-    auto extenMap = lifeCycle->mutable_extends();
-    /*for (auto& ex : lifeState.extends) {
-      (*extenMap)[ex.first] = ex.second;
-    }*/
-  }
-  for (const auto& roundState : eventInfo->roundCycle) {
-    auto roundCycle = evDes.add_round_cycle();
-    roundCycle->set_status(EventStatus(roundState.status));
-    roundCycle->set_timestamp(roundState.createtime);
-    roundCycle->set_source(roundState.processor);
-    roundCycle->set_source_display_name(roundState.description);
-    roundCycle->set_snapshot(roundState.snapshot);
-    roundCycle->set_description(roundState.description);
-    /*auto extenMap = roundCycle->mutable_extends();
-    for (auto& ex : roundState.extends) {
-      (*extenMap)[ex.first] = ex.second;
-    }*/
-  }
+
+  auto lifeCycle = evDes.add_life_cycle();
+  lifeCycle->set_status(EventStatus(eventInfo->state.status));
+  lifeCycle->set_timestamp(eventInfo->state.createtime);
+  lifeCycle->set_source(eventInfo->state.processor);
+  lifeCycle->set_source_display_name(eventInfo->state.description);
+  lifeCycle->set_snapshot(eventInfo->state.snapshot);
+  lifeCycle->set_description(eventInfo->state.description);
+
   evDes.set_system_type(eventInfo->systemType);
   evDes.set_level(EventLevel(eventInfo->level));
   evDes.set_type(EventType(eventInfo->type));
@@ -221,17 +203,9 @@ std::string NorthUtil::EncodeEventToPB(std::shared_ptr<EventInfo> eventInfo) {
   resourceInfo->set_location(eventInfo->resourceInfo.location);
   resourceInfo->set_location_display_name(
       eventInfo->resourceInfo.locationDisplayName);
-  resourceInfo->set_device_type(eventInfo->resourceInfo.deviceType);
+  resourceInfo->set_device_type(eventInfo->resourceInfo.deviceID);
   resourceInfo->set_name(eventInfo->resourceInfo.name);
   auto resMap = resourceInfo->mutable_extends();
-  /*for (auto& ex : eventInfo->resourceInfo.extends) {
-    (*resMap)[ex.first] = ex.second;
-  }
-  evDes.set_processor(eventInfo->lifeCycle);
-  auto exMap = evDes.mutable_extends();
-  for (auto& ex : eventInfo->extends) {
-    (*exMap)[ex.first] = ex.second;
-  }*/
   return evDes.SerializeAsString();
 }
 

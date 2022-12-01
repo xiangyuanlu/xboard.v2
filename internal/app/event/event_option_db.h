@@ -25,6 +25,8 @@ class IEventOptionDB {
   virtual int BatchOperation() = 0;
 
   virtual int EventConfirm(const std::string &ruleID) = 0;
+
+  virtual int SetMaxStorage(int maxCount) = 0;
 };
 
 }  // namespace xboard

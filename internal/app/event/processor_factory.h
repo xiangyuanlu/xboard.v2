@@ -26,7 +26,7 @@ class ProcessorFactory {
       case ProcessType::CHANGE:
         return new ChangeEventProcess();
       case ProcessType::LOSE:
-        new LostEventProcess();
+        return new LostEventProcess();
       case ProcessType::STATUS:
         return new StatusEventProcess();
       case ProcessType::SOE:

@@ -1,5 +1,6 @@
 #include "internal/app/api/api_app.h"
 
+#include <unistd.h>
 #include <zlib.h>
 
 #include <fstream>
@@ -56,6 +57,7 @@ using internal::pkg::proto::event::EventInfoReq;
 using internal::pkg::proto::event::EventInfoResp;
 using internal::pkg::proto::event::FileReq;
 using internal::pkg::proto::event::FileResp;
+using internal::pkg::proto::event::StringData;
 using internal::pkg::proto::north::XnorthConfig;
 using internal::pkg::proto::north::XnorthConfigList;
 using internal::pkg::proto::north::XnorthOption;
@@ -238,15 +240,24 @@ int ApiApp::Start() {
         std::bind(&ApiApp::PostTsdbConfig, this, std::placeholders::_1));
 
     //增加告警服务HTTP接口及其回调函数
-    api_server_->onGet(
-        "/event/eventInfo",
-        std::bind(&ApiApp::GetEventInfo, this, std::placeholders::_1));
+    api_server_->onRequest(
+        "POST", "/event/eventInfo",
+        std::bind(&ApiApp::PostEventInfo, this, std::placeholders::_1));
     api_server_->onRequest(
         "POST", "/event/UpdateRuleFile",
         std::bind(&ApiApp::PostUpdateRuleFile, this, std::placeholders::_1));
     api_server_->onGet(
         "/event/GetRuleFile",
         std::bind(&ApiApp::GetRuleFile, this, std::placeholders::_1));
+    api_server_->onGet(
+        "/event/alarmType",
+        std::bind(&ApiApp::GetAlarmType, this, std::placeholders::_1));
+    api_server_->onGet(
+        "/event/alarmLevel",
+        std::bind(&ApiApp::GetAlarmLevel, this, std::placeholders::_1));
+    api_server_->onRequest(
+        "POST", "/event/eventExport",
+        std::bind(&ApiApp::PostEventExport, this, std::placeholders::_1));
 
     //以独立的线程运行
     Info("api app started success ip:{} port:{}", cfg_->ip, cfg_->port);
@@ -1313,7 +1324,7 @@ void ApiApp::GetXnorthInfo(const handy::HttpConnPtr &conn) {
   sendOK2(conn, json);
 }
 
-void ApiApp::GetEventInfo(const handy::HttpConnPtr &conn) {
+void ApiApp::PostEventInfo(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
   auto app = getEventApp();
   if (app == nullptr) {
@@ -1323,55 +1334,12 @@ void ApiApp::GetEventInfo(const handy::HttpConnPtr &conn) {
 
   //检查HTTP请求合法性
   EventInfoReq request;
-  auto req = conn.getRequest();
-  auto it = req.args.find("select_local");
-  if (it == req.args.end()) {
-    sendERROR(conn, PARAMS_ERROR, "");
-    return;
-  }
-  request.set_select_local(it->second);
-
-  it = req.args.find("select_time");
-  if (it == req.args.end()) {
-    sendERROR(conn, PARAMS_ERROR, "");
-    return;
-  }
-  request.set_select_time(atof(it->second.c_str()));
-
-  it = req.args.find("select_level");
-  if (it == req.args.end()) {
-    sendERROR(conn, PARAMS_ERROR, "");
-    return;
-  }
-  request.set_select_level(atoi(it->second.c_str()));
-
-  it = req.args.find("select_type");
-  if (it == req.args.end()) {
-    sendERROR(conn, PARAMS_ERROR, "");
-    return;
-  }
-  request.set_select_type(it->second);
-
-  it = req.args.find("number");
-
-  if (it == req.args.end()) {
-    sendERROR(conn, PARAMS_ERROR, "");
-    return;
-  }
-  request.set_number(it->second);
-  int number = atoi(it->second.c_str());
-
-  it = req.args.find("size");
-  if (it == req.args.end()) {
-    sendERROR(conn, PARAMS_ERROR, "");
-    return;
-  }
-  request.set_size(it->second);
-  int size = atoi(it->second.c_str());
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
 
   //调用业务接口
   EventInfoResp response;
-  int ret = app->GetEventInfo(&request, &response);
+  int ret = app->PostEventInfo(&request, &response);
   //失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
@@ -1379,10 +1347,9 @@ void ApiApp::GetEventInfo(const handy::HttpConnPtr &conn) {
   }
 
   auto page = response.mutable_page();
-  page->set_number(std::to_string(number));
-  page->set_size(std::to_string(size));
-  // page->set_total(total);
-  page->set_total(response.total());
+  page->set_number(request.number());
+  page->set_size(request.size());
+  page->set_total(response.events_size());
 
   //成功则构造返回值
   std::string json;
@@ -1391,7 +1358,6 @@ void ApiApp::GetEventInfo(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::PostEventConfirm(const handy::HttpConnPtr &conn) {}
-void ApiApp::GetDeviceInfo(const handy::HttpConnPtr &conn) {}
 
 void ApiApp::GetXnorthStatus(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
@@ -2074,7 +2040,11 @@ void ApiApp::PostUpdateRuleFile(const handy::HttpConnPtr &conn) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
+
   auto path = app->GetRulePath();
+  if (access(path.c_str(), F_OK) == -1) {
+    mkdir(path.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
+  }
 
   //构造业务接口请求参数
   FileReq fileReq;
@@ -2142,10 +2112,13 @@ void ApiApp::GetRuleFile(const handy::HttpConnPtr &conn) {
   auto path = app->GetRulePath();
   if (option->second == "alarm") {
     path += "/alarm.tar";
-    fileResp.set_data(path);
+    auto ruleData = fileResp.mutable_file_path();
+    ruleData->set_data(path);
   } else if (option->second == "compress") {
     path += "/compress.tar";
-    fileResp.set_data(path);
+    auto ruleData = fileResp.mutable_file_path();
+    ruleData->set_data(path);
+    // fileResp.set_data(path);
   } else {
     sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
     return;
@@ -2155,6 +2128,83 @@ void ApiApp::GetRuleFile(const handy::HttpConnPtr &conn) {
   std::string json;
   MessageToJsonString(fileResp, &json);
   sendOK(conn, json);
+}
+
+void ApiApp::GetAlarmType(const handy::HttpConnPtr &conn) {
+  //检查业务服务是否正常起来
+  auto app = getEventApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  Empty request;
+  AlarmTypeResp response;
+  int ret = app->GetAlarmType(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
+
+void ApiApp::GetAlarmLevel(const handy::HttpConnPtr &conn) {
+  //检查业务服务是否正常起来
+  auto app = getEventApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  Empty request;
+  AlarmLevelResp response;
+  int ret = app->GetAlarmLevel(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
+
+void ApiApp::PostEventExport(const handy::HttpConnPtr &conn) {
+  //检查HTTP请求合法性
+  EventExportReq request;
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+
+  auto app = getEventApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  //调用业务接口
+  EventExportResp response;
+  int ret = app->PostEventExport(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  conn.sendFile(response.file_name());
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
 }
 
 IApp *CreateApp() { return ApiApp::GetInstance(); }

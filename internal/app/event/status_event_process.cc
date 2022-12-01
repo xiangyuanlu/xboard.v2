@@ -30,14 +30,17 @@ int StatusEventProcess::Unmarshal(const std::string& rule) {
 
   /**************test********************/
   m_filterRule.enable = true;
-  m_filterRule.filterType = "interval";
-  // rules.filter.filterType = "times";
-  m_filterRule.name = "1";
-  m_filterRule.min = 0;
+  // m_filterRule.filterType = "interval";
+  m_filterRule.filterType = "times";
+  m_filterRule.name = "有效性算法";
+  m_filterRule.min = 70;
   m_filterRule.max = 999;
   m_filterRule.effectMax = true;
   m_filterRule.effectMin = true;
   m_filterRule.threshold = 5;
+  m_filterRule.level = Level::Emergency;
+  m_filterRule.type = Type::Error;
+  m_filterRule.content = "有效性算法/告警";
   /**************test********************/
   return 0;
 }
@@ -56,18 +59,21 @@ int StatusEventProcess::Process(const SpotValue& spot) {
   //生成告警恢复事件ResourceStatus_ready，并删除原告警事件；
 
   EventInfo eventInfo;
-  BaseRuleInfo ruleInfo;
-  ruleInfo.level = m_filterRule.level;
-  ruleInfo.name = m_filterRule.name;
-  ruleInfo.ruleID = m_filterRule.name;
-  ruleInfo.threshold = m_filterRule.threshold;
-  AssemblyInfo::AssemblyStatusEventInfo(spot, eventInfo, ruleInfo);
-
+  EventBaseInfo baseInfo;
+  baseInfo.level = Level(m_filterRule.level);
+  baseInfo.name = m_filterRule.name;
+  baseInfo.ruleID = m_filterRule.name;
+  baseInfo.threshold = m_filterRule.threshold;
   if (spot.reserve1 == StatusEvenState::ResourceStatus_error) {
+    baseInfo.status = Status::Born;
     errorEvent = true;
   } else {
+    baseInfo.status = Status::Recover;
     reCover = true;
   }
+  baseInfo.description = m_filterRule.content;
+  baseInfo.type = Type::Error;
+  AssemblyInfo::AssemblyStatusEventInfo(spot, eventInfo, baseInfo);
 
   m_mapLastValue = spot;
   if (errorEvent) {

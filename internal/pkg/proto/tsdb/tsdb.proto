@@ -43,6 +43,7 @@ message GetTsdbConfigResp {
 	oneof storage_switch_present {
 		int32 storage_switch = 5 [json_name="storage_switch"];
 	}
+	int32 max_event = 6 [json_name="max_event"];
 }
 
 //PostTsdbConfig 请求
@@ -50,5 +51,6 @@ message PostTsdbConfigReq {
 	int32 period = 1 [json_name="period"];
 	int32 storage_time = 2 [json_name="storage_time"];
 	int32 storage_switch = 3 [json_name="storage_switch"];
+	int32 max_event = 4 [json_name="max_event"];
 }
 

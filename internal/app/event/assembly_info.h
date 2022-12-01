@@ -8,29 +8,31 @@
 namespace xbrother {
 namespace xboard {
 
-struct BaseRuleInfo {
-  int level;
+struct EventBaseInfo {
+  Level level;
   float threshold;
   string ruleID;
   string name;
-  string type;
+  Type type;
+  string description;
+  Status status;
 };
 
 class AssemblyInfo {
  public:
   static void AssemblyBaseInfo(const SpotValue &spot, EventInfo &eventInfo,
-                               const BaseRuleInfo &base);
+                               const EventBaseInfo &base);
   static void AssemblyStatusEventInfo(const SpotValue &spot,
                                       EventInfo &eventInfo,
-                                      const BaseRuleInfo &base);
+                                      const EventBaseInfo &base);
   static void AssemblyLoseEventInfo(const SpotValue &spot, EventInfo &eventInfo,
-                                    const BaseRuleInfo &base);
+                                    const EventBaseInfo &base);
   static void AssemblyThresholdEventInfo(const SpotValue &spot,
                                          EventInfo &eventInfo,
-                                         const BaseRuleInfo &base);
+                                         const EventBaseInfo &base);
   static void AssemblyChangeEventInfo(const SpotValue &spot,
                                       EventInfo &eventInfo,
-                                      const BaseRuleInfo &base);
+                                      const EventBaseInfo &base);
 };
 
 }  // namespace xboard

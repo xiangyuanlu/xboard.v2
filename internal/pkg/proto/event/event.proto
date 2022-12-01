@@ -12,19 +12,24 @@ service Event {
 	rpc UpdateRules(google.protobuf.Empty) returns (google.protobuf.Empty){}
 }
 
+message SelectCondition{
+	repeated string select_local = 1 [json_name="select_local"];
+	repeated int32 select_level = 2 [json_name="select_level"];
+	repeated int32 select_type = 3 [json_name="select_type"];
+	double start_time  = 4 [json_name="start_time"];
+	double end_time  = 5 [json_name="end_time"];
+}
+
 //EventInfoReq 请求
 message EventInfoReq {
-	string select_local = 1 [json_name="local"];
-	double select_time  = 2 [json_name="time"];
-	int32  select_level = 3 [json_name="level"];
-	string select_type = 4 [json_name="select_type"];
-	string number = 5 [json_name="number"];
-	string size = 6 [json_name="size"];
+	SelectCondition select_condition = 1 [json_name="select_condition"];
+	int32 number = 2 [json_name="number"];
+	int32 size = 3 [json_name="size"];
 }
 
 //EventInfoResp 结果
 message EventInfoResp {
-	repeated EventDesc evnets = 1 [json_name="evnets"];
+	repeated EventDesc events = 1 [json_name="events"];
 	PageInfo page = 2 [json_name="page"];
 	double total = 3 [json_name="total"];
 }
@@ -49,8 +54,8 @@ message EventDesc {
 
 //分页信息
 message PageInfo {
-	string number = 1 [json_name="number"];
-	string size = 2 [json_name="size"];
+	int32 number = 1 [json_name="number"];
+	int32 size = 2 [json_name="size"];
 	oneof total_present {
 		int32 total = 3 [json_name="total"];
 	}
@@ -58,8 +63,9 @@ message PageInfo {
 
 message  EventConfirmReq{
 	string event_id = 1 [json_name="id"];
-	string confirm_type = 2 [json_name="type"];
-	string confirm_des = 3 [json_name="description"];
+	string confirm_status = 2 [json_name="confirm_status"];
+	string confirm_preson = 3 [json_name="confirm_preson"];
+	string confirm_des = 4 [json_name="description"];
 }
 
 message DeviceInfoResp{
@@ -67,15 +73,51 @@ message DeviceInfoResp{
 }
 
 
+
 //文件请求
 message FileReq {
-	string protocol = 1 [json_name="protocol"];
-	string action = 2 [json_name="action"];	//动作,可用uri最后一段
-	string option = 3 [json_name="option"];	//其他参数
+	string action = 1 [json_name="action"];	//动作,可用uri最后一段
+	string option = 2 [json_name="option"];	//其他参数
 }
-//文件序列化后的结果
-message FileResp{
+
+message StringData{
 	string data = 1 [json_name="data"];
+}
+
+message alarmTypeDes{
+	int32  type_id = 1 [json_name="type_id"];
+	string type_name = 2 [json_name="type_name"];
+}
+
+message alarmLevelDes{
+	int32  level_id = 1 [json_name="level_id"];
+	string level_name = 2 [json_name="level_name"];
+}
+
+//文件请求时
+message FileResp{
+	StringData file_path = 1 [json_name="file_path"];
+}
+
+//事件导出请求
+message EventExportReq{
+	repeated string id_list = 1 [json_name="id_list"];
+	SelectCondition select_condition = 2 [json_name="select_condition"];
+}
+
+//告警类型结果返回
+message AlarmTypeResp{
+	repeated alarmTypeDes type_list = 1 [json_name="type_list"];
+}
+
+//告警等级结果返回
+message AlarmLevelResp{
+	repeated alarmLevelDes level_list = 1 [json_name="level_list"];
+}
+
+//事件导出结果返回
+message EventExportResp{
+	string file_name = 1 [json_name="file_name"];
 }
 
 

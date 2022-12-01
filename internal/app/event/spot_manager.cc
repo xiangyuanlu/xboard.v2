@@ -13,24 +13,24 @@ namespace xbrother {
 namespace xboard {
 // using internal::pkg::proto::common::ResourceIDs;
 
-SoptManager::SoptManager() {}
+SpotManager::SpotManager() {}
 
 // TODO:将初始化R-O-V分离
-bool SoptManager::Init() {
+bool SpotManager::Init() {
   SharedResourceManager::GetInstance().Attach(shared_from_this());
   SharedResourceManager::GetInstance().UpdateResource(false);
   return true;
 }
 
 // cmdb中resource有更新
-void SoptManager::OnUpdate(const std::string& str) {
+void SpotManager::OnUpdate(const std::string& str) {
   m_info = str;
   auto resources = BuildResource(str);
   std::cout << "OnUpdate:" << str << std::endl;
 }
 
 //从cmdb获取resource,格式/r/n{}/r/n{}，不生成OID，需要经过解析
-std::vector<SpotResource> SoptManager::BuildResource(const std::string& str) {
+std::vector<SpotResource> SpotManager::BuildResource(const std::string& str) {
   if (str.size() < 10) {
     Info("get empty resource from cmdb : is it really what you want?");
     return {};
@@ -69,17 +69,26 @@ std::vector<SpotResource> SoptManager::BuildResource(const std::string& str) {
         resource.spotName = attrJson["name"];
         //只有int系列类型被视为INTEGER，其余为DisplayString
         resource.valueType = attrJson["value_type"];
-        ;
+        resource.parentID = attrJson["parent_id"];
         resource.spotID = attrJson["map_ids"];
         resource.access = attrJson["access"];
         resource.unit = attrJson["unit"];
         resource.valueEnum = attrJson["mapper"];
+
+        auto it = m_mapDeviceToSpot.find(resource.parentID);
+        if (it != m_mapDeviceToSpot.end()) {
+          // auto spots = it->second;
+          it->second.emplace_back(resource.resourceID);
+        } else {
+          m_mapDeviceToSpot[resource.parentID] = {resource.resourceID};
+        }
       } else {
         //是一个设备
         resource.isDevice = true;
         resource.resourceID = tokenJson["resource_id"];
         resource.deviceName = resource.spotName = attrJson["name"];
         // resource.deviceID = tokenJson["device_id"];
+        resource.parentID = attrJson["parent_id"];
         resource.deviceType = attrJson["device_type"];
         std::string transfer = attrJson["transfer"];
         //提取需要的transfer参数(至多查找三次';')
@@ -92,8 +101,30 @@ std::vector<SpotResource> SoptManager::BuildResource(const std::string& str) {
           }
         }
         resource.transferParams = transfer.substr(0, pEnd);
+        //参数解析
+        std::string strSrc = resource.transferParams;
+        if (strSrc.find("ip") != strSrc.npos) {
+          std::string strTemp =
+              strSrc.substr(strSrc.find("ip=") + sizeof("ip=") - 1);
+          std::string strTransfer = strTemp.substr(0, strTemp.find(";"));
+          resource.deviceParent = strTransfer;
+
+        } else if (strSrc.find("com") != strSrc.npos) {
+          std::string strTemp =
+              strSrc.substr(strSrc.find("com=") + sizeof("com=") - 1);
+          std::string strTransfer = strTemp.substr(0, strTemp.find(";"));
+          resource.deviceParent = strTransfer;
+        }
+        resource.local = resource.deviceParent + "/" + resource.resourceID;
+        // std::string strIP = strTemp.substr(0,strTemp.find(";"));
+        auto it = m_mapDeviceToSpot.find(resource.resourceID);
+        if (!resource.resourceID.empty() && it == m_mapDeviceToSpot.end()) {
+          m_mapDeviceToSpot[resource.resourceID] = {};
+        }
       }
       resVector.emplace_back(resource);
+      if (!resource.resourceID.empty())
+        m_mapSpotToDeviceInfo[resource.resourceID] = resource;
     } catch (const std::exception& e) {
       Error("parse resource: {} from cmdb error:{}", token, e.what());
       continue;
@@ -102,12 +133,32 @@ std::vector<SpotResource> SoptManager::BuildResource(const std::string& str) {
   return resVector;
 }
 
-std::string SoptManager::GetVualeType(const std::string& name) {
-  auto it = m_mapSpotVauleType.find(name);
-  if (it != m_mapSpotVauleType.end()) {
-    return it->second;
+std::string SpotManager::GetVualeType(const std::string& name) {
+  auto it = m_mapSpotToDeviceInfo.find(name);
+  if (it != m_mapSpotToDeviceInfo.end()) {
+    return it->second.valueType;
   }
   return "";
+}
+
+bool SpotManager::GetSpotResource(const std::string& resourceID,
+                                  SpotResource& spot) {
+  auto it = m_mapSpotToDeviceInfo.find(resourceID);
+  if (it != m_mapSpotToDeviceInfo.end()) {
+    spot = it->second;
+    return true;
+  }
+  return false;
+}
+
+bool SpotManager::GetSpotByDevice(const std::string& deviceID,
+                                  std::vector<std::string>& spots) {
+  auto it = m_mapDeviceToSpot.find(deviceID);
+  if (it != m_mapDeviceToSpot.end()) {
+    spots = it->second;
+    return true;
+  }
+  return false;
 }
 
 }  // namespace xboard

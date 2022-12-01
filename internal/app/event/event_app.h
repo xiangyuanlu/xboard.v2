@@ -18,11 +18,17 @@
 //#include "pkg/util/encoding/excel/zip_reader.h"
 
 using google::protobuf::Empty;
+using internal::pkg::proto::event::AlarmLevelResp;
+using internal::pkg::proto::event::AlarmTypeResp;
 using internal::pkg::proto::event::DeviceInfoResp;
 using internal::pkg::proto::event::EventConfirmReq;
+using internal::pkg::proto::event::EventDesc;
+using internal::pkg::proto::event::EventExportReq;
+using internal::pkg::proto::event::EventExportResp;
 using internal::pkg::proto::event::EventInfoReq;
 using internal::pkg::proto::event::EventInfoResp;
 using internal::pkg::proto::event::FileReq;
+using internal::pkg::proto::event::SelectCondition;
 
 namespace xbrother {
 namespace xboard {
@@ -45,23 +51,27 @@ class EventApp : public IApp {
   //对外接口
   int PostUpdateRules(const FileReq* request, Empty* response);
   int PostUpdateCompress(const FileReq* request, Empty* response);
-  int GetEventInfo(const EventInfoReq* request, EventInfoResp* response);
+  int PostEventInfo(const EventInfoReq* request, EventInfoResp* response);
   int PostEventConfirm(const EventConfirmReq* request, Empty* response);
   int GetDeviceInfo(const Empty* request, DeviceInfoResp* response);
+  int GetAlarmType(const Empty* request, AlarmTypeResp* response);
+  int GetAlarmLevel(const Empty* request, AlarmLevelResp* response);
+  int PostEventExport(const EventExportReq* request, EventExportResp* response);
 
  public:
   std::shared_ptr<CTimerManager> GetTimerMgr() { return m_timerMgr; }
-  std::shared_ptr<SoptManager> GetSpotManager() { return m_spotMgr; }
+  std::shared_ptr<SpotManager> GetSpotManager() { return m_spotMgr; }
 
   //事件crud
   int AddEvent(const EventInfo& evetInfo);
   int DelEvent(const std::string& eventID);
   int UpdateEvent(const std::string& eventID, const EventInfo& evetInfo);
   std::string GetRulePath() { return m_cfg->rule.rule_path; };
-  std::map<std::string, EventInfo>& GetAllEvent() { return m_AllEvent; }
-  std::map<std::string, EventInfo>& GetSaveEvent() { return m_saveEvent; }
+  std::map<std::string, EventInfo>& GetAllEvent() { return m_mapAllEvent; }
+  std::map<std::string, EventInfo>& GetSaveEvent() { return m_mapSaveEvent; }
   void ClearAllEvent();
   void ClearSaveEvent();
+  void SetEventStorage(int maxCount);
 
  private:
   EventApp() = default;
@@ -70,14 +80,20 @@ class EventApp : public IApp {
   EventApp& operator=(const EventApp&) = delete;
 
   //规则解析相关
-  int OpenRuleFile(const std::string& path);          //打开规则文件
-  int OpencompressFile(const std::string& path);      //打开压缩文件
+  int AnalyseRuleFile(const std::string& path);       //打开规则文件
+  int AnalyseCompressFile(const std::string& path);   //打开压缩文件
   int ParseRuleMapFile(const std::string& fileName);  //解析事件规则文件
   int ParseCompressFile(const std::string& fileName);  //解析压缩规则文件
   int CreateProcessChain();                            //创建处理链
-  int UpdateProcessChain();  //更新处理链，压缩规则应用的时候
-  int AutoConfirm();         //删除规则产生的告警自动确认
+  int UpdateCompressProcess();                         //压缩规则更新
+
+  int AutoConfirm();  //删除规则产生的告警自动确认
   int UpdateAutoConfirmToDB();
+  void EventInfoToPB(const EventInfo& eventInfo, EventDesc* desc);
+  bool MatchEvent(const SelectCondition& condition, const EventInfo& eventInfo);
+  void InitAlarmType();
+  void InitAlarmLevel();
+  void InitConfirmStatus();
 
   //测点数据处理
   int ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values);
@@ -103,7 +119,7 @@ class EventApp : public IApp {
   static EventApp* g_pEventApp;        // App单实例
 
   std::shared_ptr<CTimerManager> m_timerMgr{nullptr};  //定时器管理器
-  std::shared_ptr<SoptManager> m_spotMgr{nullptr};
+  std::shared_ptr<SpotManager> m_spotMgr{nullptr};
 
   std::shared_ptr<EventConf> m_cfg{nullptr};  // 服务配置
   IBroker* m_processApp{nullptr};             // 上游的数据处理服务
@@ -127,8 +143,11 @@ class EventApp : public IApp {
 
   //事件数据缓存
   std::mutex m_mutexEvent;
-  std::map<std::string, EventInfo> m_AllEvent{};  //所有事件，与数据库同步
-  std::map<std::string, EventInfo> m_saveEvent{};  //下一次需要入库的事件
+  std::map<std::string, EventInfo> m_mapAllEvent{};  //所有事件，与数据库同步
+  std::map<std::string, EventInfo> m_mapSaveEvent{};  //下一次需要入库的事件
+  std::map<int, std::string> m_mapAlarmType;
+  std::map<int, std::string> m_mapAlarmLevel;
+  std::map<int, std::string> m_mapConfirmStatus;
 };
 
 #ifdef __cplusplus

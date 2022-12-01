@@ -28,8 +28,13 @@ class ThresholdEventProcesss : public IProcessor {
  public:
   static void AlarmTimeOut(void* param);
   static void RecoverTimeOut(void* param);
-
   int MakeEvent(bool alarm);
+  void SetCurStatus(ThresholdState status);
+  void GetCurStatus(ThresholdState& status);
+  void SetAlarmTimerNode(STimerNode* alarmTimer);
+  STimerNode* GetAlarmTimerNode();
+  void SetRecoverTimerNode(STimerNode* recoverTimer);
+  STimerNode* GetRecoverTimerNode();
 
  private:
   bool Compare(const CompareType& type, float value);
@@ -38,13 +43,16 @@ class ThresholdEventProcesss : public IProcessor {
   void Alarmstatus(float value, bool& recove);
   void PreRecoverStatus(float value);
 
- public:
+ private:
   ThresholdRule m_valueRule{};
   ThresholdState m_curState{};
   SpotValue m_lastValue{};
-  STimerNode* m_alrmTimer{nullptr};
-  STimerNode* m_recoverTimer{nullptr};
+  STimerNode* m_alrmTimer{NULL};
+  STimerNode* m_recoverTimer{NULL};
   std::string m_AlarmeventID{""};
+  std::mutex m_mutexStatus;
+  std::mutex m_mutexAlarm;
+  std::mutex m_mutexRecover;
 };
 }  // namespace xboard
 }  // namespace xbrother

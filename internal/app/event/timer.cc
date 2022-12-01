@@ -2,6 +2,8 @@
 
 #include <sys/time.h>
 
+#include <iostream>
+
 #include "stdio.h"
 
 static uint64_t GetCurrentMillisec() {
@@ -28,6 +30,7 @@ CTimerManager::~CTimerManager() {
 }
 
 void CTimerManager::DetectTimerList() {
+  std::lock_guard<std::mutex> nodelock(nodemutex_);
   uint64_t now = GetCurrentMillisec();
   uint32_t loopnum = now > checktime_ ? (now - checktime_) / GRANULARITY : 0;
 
@@ -38,7 +41,6 @@ void CTimerManager::DetectTimerList() {
     SNodeLink *spoke = wheel->spokes + wheel->spokeindex;
     SNodeLink *link = spoke->next;
     while (link != spoke) {
-      std::lock_guard<std::mutex> nodelock(nodemutex_);
       STimerNode *node = (STimerNode *)link;
       link->prev->next = link->next;
       link->next->prev = link->prev;
@@ -67,10 +69,13 @@ void CTimerManager::DoTimeOutCallBack() {
   // if (link != &readynodes_) {Dump();}
   while (link != &readynodes_) {
     STimerNode *node = (STimerNode *)link;
-    // node->timer->Callback();
-    node->proc(node->param);
-    link = node->link.next;
-    delete node;
+    if (node) {
+      // node->timer->Callback();
+      node->proc(node->param);
+      link = node->link.next;
+      delete node;
+      node = NULL;
+    }
   }
   readynodes_.next = readynodes_.prev = &readynodes_;
 }
@@ -115,6 +120,7 @@ uint32_t CTimerManager::Cascade(uint32_t wheelindex) {
 
 STimerNode *CTimerManager::AddTimer(uint32_t milseconds, HandleProc handle_proc,
                                     void *param) {
+  std::lock_guard<std::mutex> nodelock(nodemutex_);
   uint64_t dead_time = GetCurrentMillisec() + milseconds;
   STimerNode *node = new STimerNode(dead_time, handle_proc, param);
   // printf("---add param:%s\n", (char *)param);
@@ -158,7 +164,7 @@ void CTimerManager::AddTimerNode(uint32_t milseconds, STimerNode *node) {
         WHEEL_MASK2;
     spoke = wheels_[4]->spokes + index;
   }
-  std::lock_guard<std::mutex> nodelock(nodemutex_);
+
   SNodeLink *nodelink = &(node->link);
   nodelink->prev = spoke->prev;
   spoke->prev->next = nodelink;
@@ -170,6 +176,7 @@ void CTimerManager::RemoveTimer(STimerNode *node) {
   // BS_XLOG(XLOG_DEBUG, "CTimerManager::%s, node[%p], dead_time[%lld]\n",
   // __FUNCTION__, node, node->dead_time);
   std::lock_guard<std::mutex> nodelock(nodemutex_);
+  if (!node) return;
   SNodeLink *nodelink = &(node->link);
   if (nodelink->prev) {
     nodelink->prev->next = nodelink->next;
@@ -180,6 +187,7 @@ void CTimerManager::RemoveTimer(STimerNode *node) {
   nodelink->prev = nodelink->next = NULL;
 
   delete node;
+  node = NULL;
 }
 
 void CTimerManager::Dump() {

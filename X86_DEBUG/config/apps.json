@@ -18,7 +18,7 @@
             "updated_at": 1659682964,
             "enable": true,
             "path": "local",
-            "deps": "process",
+            "deps": "process,event",
             "conf": "@RUNPATH@/config/tsdb.json"
         },
         {
@@ -84,7 +84,7 @@
             "updated_at": 1659682964,
             "enable": true,
             "path": "local",
-            "deps": "strategy,tsdb,north,collect",
+            "deps": "strategy,tsdb,north,collect,event",
             "conf": "@RUNPATH@/config/api.json"
         }
     ]

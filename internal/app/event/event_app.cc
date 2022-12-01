@@ -1,5 +1,7 @@
 #include "internal/app/event/event_app.h"
 
+#include <OpenXLSX.hpp>
+#include <ctime>
 #include <nlohmann/json.hpp>
 #include <sstream>
 
@@ -89,22 +91,15 @@ int EventApp::Init(IAppContext* context) {
   Error("event config.json: dbName:{},rule path:{}", m_cfg->eventDB.name,
         m_cfg->rule.rule_path);
 
-  m_mqOutput = make_shared<OutputMQ>();
-  m_mqOutput->Connect(context);
   //初始化数据库输出器
-  // if (SUCCESS_X != (ret = OutputDB::GetInstance()->Connect(context))) {
-  //   Error("OutputDB Connect failed:{}", getErrMsg(ret));
-  //   return ret;
-  // }
+  m_dbOutput = make_shared<OutputDB>();
+  m_dbOutput->Connect(context);
+
   Info("OutputDB Connect success");
 
   //初始化数据库输出器
-  // if (SUCCESS_X != (ret = OutputMQ::GetInstance()->Connect(context))) {
-  //   Error("OutputMQ Connect failed:{}", getErrMsg(ret));
-  //   return ret;
-  // }
-  m_dbOutput = make_shared<OutputDB>();
-  m_dbOutput->Connect(context);
+  m_mqOutput = make_shared<OutputMQ>();
+  m_mqOutput->Connect(context);
   Info("OutputMQ Connect success");
 
   //处理器顺序
@@ -113,17 +108,21 @@ int EventApp::Init(IAppContext* context) {
   if (!m_cfg->order.third.empty()) m_procOrder[m_cfg->order.third] = 2;
 
   //解析规则
-  OpenRuleFile(m_cfg->rule.rule_path);
+  AnalyseRuleFile(m_cfg->rule.rule_path);
+  AnalyseCompressFile(m_cfg->rule.rule_path);
 
   //创建处理链
   CreateProcessChain();
 
-  m_spotMgr = std::make_shared<SoptManager>();
+  m_spotMgr = std::make_shared<SpotManager>();
   m_spotMgr->Init();
 
   //创建定时器管理器
   m_timerMgr = std::make_shared<CTimerManager>();
 
+  InitAlarmLevel();
+  InitAlarmType();
+  InitConfirmStatus();
   Info("Init EventApp Success");
   return SUCCESS_X;
 }
@@ -131,18 +130,18 @@ int EventApp::Init(IAppContext* context) {
 int EventApp::Start() {
   if (!m_started) {
     m_started = true;
+    EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchOperation();
     std::thread timer_tm(&EventApp::TimerLoop, this);
     pthread_setname_np(timer_tm.native_handle(), "TimerLoop");
-    std::thread recv_tm(
-        &EventApp::RecvSpotValue /*&EventApp::TestRecvSpotValue*/, this);
+    std::thread recv_tm(&EventApp::RecvSpotValue, this);
     pthread_setname_np(recv_tm.native_handle(), "RecvSpotValue");
-    std::thread recv_event(&EventApp::RecvEvent, this);
-    pthread_setname_np(recv_event.native_handle(), "RecvEvent");
+    // std::thread recv_event(&EventApp::RecvEvent, this);
+    // pthread_setname_np(recv_event.native_handle(), "RecvEvent");
     m_timerThread.swap(timer_tm);
     m_recvSpotThread.swap(recv_tm);
-    m_recvEventThread.swap(recv_event);
+    // m_recvEventThread.swap(recv_event);
 
-    m_timerMgr->AddTimer(200000, CheckEvent, nullptr);
+    m_timerMgr->AddTimer(1 * 60 * 60 * 1000, CheckEvent, nullptr);
     Info("Start EventApp Success");
   }
   return SUCCESS_X;
@@ -159,7 +158,7 @@ int EventApp::Stop() {
   return SUCCESS_X;
 }
 
-int EventApp::OpenRuleFile(const std::string& path) {
+int EventApp::AnalyseRuleFile(const std::string& path) {
   if (path.empty()) return -1;
   std::string strPath = path + "/alarm.tar";
   std::string strCmd =
@@ -171,7 +170,7 @@ int EventApp::OpenRuleFile(const std::string& path) {
   return SUCCESS_X;
 }
 
-int EventApp::OpencompressFile(const std::string& path) {
+int EventApp::AnalyseCompressFile(const std::string& path) {
   if (path.empty()) return -1;
   std::string strPath = path + "/compress.tar";
   std::string strCmd =
@@ -261,6 +260,7 @@ int EventApp::ParseCompressFile(const std::string& fileName) {
       comPayload["value"] = ruleItem["value"].get<float>();
       comPayload["interval"] = ruleItem["interval"].get<int>();
       rule.payload = comPayload.dump();
+      std::cout << "comprocess payload:" << rule.payload << std::endl;
 
       m_mapComMap[relid] = rule;
     }
@@ -310,11 +310,11 @@ int EventApp::CreateProcessChain() {
     vecProcChain.emplace_back(procChin);
     m_procChain[reID] = vecProcChain;
   }
+  UpdateCompressProcess();
   return SUCCESS_X;
 }
 
-int EventApp::UpdateProcessChain() {
-  std::lock_guard<std::mutex> lock(m_mutexRule);
+int EventApp::UpdateCompressProcess() {
   for (const auto& comMap : m_mapComMap) {
     auto reID = comMap.first;
     auto comRule = comMap.second;
@@ -442,12 +442,10 @@ int EventApp::RecvEvent() {
 
 int EventApp::ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values) {
   for (int i = 0; i < int(values->size()); i++) {
-    // std::cout << "RecvSpotValue ID:" << values->at(i).resource_id <<
-    // std::endl; std::cout << "RecvSpotValue Value:" << values->at(i).value <<
-    // std::endl;
-    // Info("RecvSpotValue ID:{},RecvSpotValue Value:{}",
-    //     values->at(i).resource_id, values->at(i).value);
     auto reID = values->at(i).resource_id;
+    /*************test*************/
+    if (reID != "0_1_1_1_0") continue;
+    /*************test*************/
     auto it = m_procChain.find(reID);
     if (it != m_procChain.end()) {
       auto vecProcChain = it->second;
@@ -482,16 +480,25 @@ int EventApp::ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values) {
             eventProc->Unmarshal(rule.payload);
             procChin[m_procOrder["event"]] = eventProc;
           } else if (rule.type == "ChangeRule") {  //变化算法
-            eventProc = ProcessorFactory::CreateProcess(ProcessType::CHANGE);
-            eventProc->Unmarshal(rule.payload);
-            procChin[m_procOrder["event"]] = eventProc;
+            // eventProc = ProcessorFactory::CreateProcess(ProcessType::CHANGE);
+            // eventProc->Unmarshal(rule.payload);
+            // procChin[m_procOrder["event"]] = eventProc;
           }
         }
+        if (!m_mapComMap.empty()) {
+          IProcessor* compressProc =
+              ProcessorFactory::CreateProcess(ProcessType::COMPRESS);
+          compressProc->Unmarshal(
+              "{\"interval\":60,\"mode\":\"ratio\",\"value\":50.0}");
+          procChin[m_procOrder["compress"]] = compressProc;
+        }
+
         vecProcChain.emplace_back(procChin);
         m_procChain[reID] = vecProcChain;
       }
     }
     /****************test****************/
+
     // SOE和丢失事件
     auto itOther = m_procOther.find(reID);
     std::vector<IProcessor*> vecPrcOther{};
@@ -528,66 +535,242 @@ int EventApp::ProcessSpotValue(vector<SpotValue> values) {
   return SUCCESS_X;
 }
 
-int EventApp::GetEventInfo(const EventInfoReq* request,
-                           EventInfoResp* response) {
-  //
-  std::string selectLocal = request->select_local();
-  double selectTime = request->select_time();
-  int selectLevel = request->select_level();
-  std::string selectType = request->select_type();
-  int number = atoi(request->number().c_str());
-  int size = atoi(request->size().c_str());
+bool EventApp::MatchEvent(const SelectCondition& condition,
+                          const EventInfo& eventInfo) {
+  auto selectLocal = condition.select_local();
+  double startTime = condition.start_time();
+  double endTime = condition.end_time();
+  auto selectLevel = condition.select_level();
+  auto selectType = condition.select_type();
+  if (!selectLevel.empty()) {
+    bool find{false};
+    for (auto& level : selectLevel) {
+      if (level == eventInfo.level) {
+        find = true;
+        break;
+      }
+    }
+    if (!find) {
+      return false;
+    }
+  }
 
-  auto TypeenumToString = [](Type type) -> std::string {
-    if (type == Type::Abnormal) return "Abnormal";
-    if (type == Type::Default) return "Default";
-    if (type == Type::Error) return "Error";
-    if (type == Type::Fault) return "Fault";
-    if (type == Type::Lost) return "Lost";
-    if (type == Type::Lower1) return "Lower";
-    if (type == Type::Pause) return "Pause";
-    if (type == Type::Upper) return "Upper";
-    return "Default";
-  };
+  if (!selectType.empty()) {
+    bool find{false};
+    for (auto& type : selectType) {
+      if (type == eventInfo.type) {
+        find = true;
+        break;
+      }
+    }
+    if (!find) {
+      return false;
+    }
+  }
 
+  if (startTime != 0 && endTime != 0) {
+    if (eventInfo.state.createtime < startTime ||
+        eventInfo.state.createtime > endTime) {
+      return false;
+    }
+  }
+
+  if (!selectLocal.empty()) {
+    bool find{false};
+    for (auto& deId : selectLocal) {
+      std::vector<std::string> vecSpot;
+      GetSpotManager()->GetSpotByDevice(deId, vecSpot);
+      for (auto reID : vecSpot) {
+        if (reID == eventInfo.resourceId) {
+          find = true;
+          break;
+        }
+      }
+    }
+    if (!find) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+void EventApp::EventInfoToPB(const EventInfo& eventInfo, EventDesc* desc) {
+  desc->set_event_id(eventInfo.guid);
+  desc->set_event_level(m_mapAlarmLevel[eventInfo.level]);
+  desc->set_event_content(eventInfo.description);
+  desc->set_event_location(eventInfo.resourceInfo.location);
+  desc->set_monitor_object(eventInfo.resourceInfo.name);
+  desc->set_create_time(eventInfo.state.createtime);
+  desc->set_recove_time(eventInfo.state.recovetime);
+  desc->set_confirm_time(eventInfo.state.confrimtime);
+  desc->set_event_type(m_mapAlarmType[eventInfo.type]);
+  desc->set_event_threshold(eventInfo.state.threshold);
+  desc->set_event_value(eventInfo.state.snapshot);
+  desc->set_confirm_status(m_mapConfirmStatus[eventInfo.state.status]);
+  desc->set_confirm_person(eventInfo.state.processor);
+  desc->set_confirm_describe(eventInfo.state.description);
+}
+
+int EventApp::PostEventInfo(const EventInfoReq* request,
+                            EventInfoResp* response) {
+  int number = request->number();
+  int size = request->size();
   int index = 0;
   int total = 0;
-  int startIndex = number * size;
-  for (const auto& eventInfo : m_AllEvent) {
-    /*if (!selectLocal.empty() &&
-        selectLocal != eventInfo.second.resourceInfo.location)
-      continue;
-    if (selectTime > 0 &&
-        selectTime != eventInfo.second.lifeCycle.at(0).timestamp)
-      continue;
-    if (selectLevel > 0 && selectLevel != eventInfo.second.level) continue;
-    if (!selectType.empty() &&
-        selectType != TypeenumToString(eventInfo.second.type))
-      continue;*/
+  int count = 0;
+  int startIndex = (number - 1) * size;
+  std::cout << "m_mapAllEvent size:" << m_mapAllEvent.size() << std::endl;
+  for (const auto& eventInfo : m_mapAllEvent) {
+    if (!MatchEvent(request->select_condition(), eventInfo.second)) continue;
+    total++;
     if (startIndex > ++index) continue;
-    if (++total >= size) break;
-    auto eventDes = response->add_evnets();
-    eventDes->set_event_id(eventInfo.second.guid);
-    eventDes->set_event_content(eventInfo.second.lifeCycle.at(0).description);
-    eventDes->set_monitor_object(eventInfo.second.resourceInfo.name);
-    eventDes->set_create_time(eventInfo.second.lifeCycle.at(0).createtime);
-    eventDes->set_recove_time(eventInfo.second.lifeCycle.at(0).recovetime);
-    eventDes->set_event_type(TypeenumToString(eventInfo.second.type));
-    eventDes->set_event_threshold(eventInfo.second.lifeCycle.at(0).threshold);
-    eventDes->set_event_value(eventInfo.second.lifeCycle.at(0).snapshot);
-    eventDes->set_confirm_status(
-        std::to_string(eventInfo.second.lifeCycle.at(0).status));
-    eventDes->set_confirm_person(eventInfo.second.lifeCycle.at(0).processor);
-    eventDes->set_confirm_describe(
-        eventInfo.second.lifeCycle.at(0).description);
+    if (++count > size) continue;
+    auto eventDes = response->add_events();
+    EventInfoToPB(eventInfo.second, eventDes);
   }
   response->set_total(total);
   return SUCCESS_X;
 }
 
+void EventApp::InitAlarmLevel() {
+  m_mapAlarmLevel[Level::Emergency] = "紧急";
+  m_mapAlarmLevel[Level::Critical] = "严重";
+  m_mapAlarmLevel[Level::Major] = "重要";
+  m_mapAlarmLevel[Level::Minor] = "次要";
+  m_mapAlarmLevel[Level::Early] = "预警";
+}
+
+void EventApp::InitAlarmType() {
+  m_mapAlarmType[Type::Lost] = "通讯中断";
+  m_mapAlarmType[Type::Pause] = "停止采集";
+  m_mapAlarmType[Type::Upper] = "过高报警";
+  m_mapAlarmType[Type::Abnormal] = "不正常值";
+  m_mapAlarmType[Type::Lower1] = "过低报警";
+  m_mapAlarmType[Type::Error] = "错误数据";
+  m_mapAlarmType[Type::Fault] = "故障";
+  m_mapAlarmType[Type::Event1] = "事件";
+  m_mapAlarmType[Type::Default] = "无条件不存储";
+}
+void EventApp::InitConfirmStatus() {
+  m_mapConfirmStatus[Status::Born] = "产生";
+  m_mapConfirmStatus[Status::Recover] = "恢复";
+  m_mapConfirmStatus[Status::Accept] = "受理";
+  m_mapConfirmStatus[Status::Confirm1] = "确认";
+  m_mapConfirmStatus[Status::Masked] = "受理";
+  m_mapConfirmStatus[Status::Cep] = "复杂收敛";
+  m_mapConfirmStatus[Status::AssignedOrder] = "派单";
+  m_mapConfirmStatus[Status::CancelOrder] = "撤销派单";
+}
+
+int EventApp::GetAlarmType(const Empty* request, AlarmTypeResp* response) {
+  for (auto& type : m_mapAlarmType) {
+    auto typeDate = response->add_type_list();
+    typeDate->set_type_id(type.first);
+    typeDate->set_type_name(type.second);
+  }
+  return SUCCESS_X;
+}
+
+int EventApp::GetAlarmLevel(const Empty* request, AlarmLevelResp* response) {
+  for (auto& level : m_mapAlarmLevel) {
+    auto levelDate = response->add_level_list();
+    levelDate->set_level_id(level.first);
+    levelDate->set_level_name(level.second);
+  }
+  return SUCCESS_X;
+}
+
+int EventApp::PostEventExport(const EventExportReq* request,
+                              EventExportResp* response) {
+  struct tm* tmp;
+  char creatbuf[64], recoverbuf[64], comfrimbuf[64];
+  auto size = request->id_list().size();
+  int index = 1;
+  OpenXLSX::XLDocument doc;
+  string path = "/home/xbrother/event/";
+  string evnetFile = "event.xlsx";
+  if (access(path.c_str(), F_OK) == -1) {
+    mkdir(path.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
+  }
+  doc.create(path + evnetFile);
+  auto wks = doc.workbook().worksheet("Sheet1");
+  //写表头
+  wks.cell("A1").value() = "等级";
+  wks.cell("B1").value() = "告警内容";
+  wks.cell("C1").value() = "告警位置";
+  wks.cell("D1").value() = "监控对象";
+  wks.cell("E1").value() = "产生时间";
+  wks.cell("F1").value() = "恢复时间";
+  wks.cell("G1").value() = "告警类型";
+  wks.cell("H1").value() = "告警阈值";
+  wks.cell("I1").value() = "触发值";
+  wks.cell("J1").value() = "确认状态";
+  wks.cell("K1").value() = "确认人";
+  wks.cell("L1").value() = "确认时间";
+  wks.cell("M1").value() = "确认描述";
+
+  auto AddRow = [&](const EventInfo& eventInfo) -> void {
+    memset(creatbuf, 0, 64);
+    memset(recoverbuf, 0, 64);
+    memset(comfrimbuf, 0, 64);
+    time_t ct(eventInfo.state.createtime);
+    tmp = localtime(&ct);
+    strftime(creatbuf, 64, "%Y-%m-%d %H:%M:%S", tmp);
+    if (eventInfo.state.recovetime > 0) {
+      time_t rt(eventInfo.state.recovetime);
+      tmp = localtime(&rt);
+      strftime(recoverbuf, 64, "%Y-%m-%d %H:%M:%S", tmp);
+    } else {
+      memcpy(recoverbuf, "未恢复", 64);
+    }
+    if (eventInfo.state.confrimtime > 0) {
+      time_t ft(eventInfo.state.confrimtime);
+      tmp = localtime(&ft);
+      strftime(comfrimbuf, 64, "%Y-%m-%d %H:%M:%S", tmp);
+    } else {
+      memcpy(comfrimbuf, "未确认", 64);
+    }
+
+    std::string colSuffix = std::to_string(++index);
+    wks.cell("A" + colSuffix).value() = m_mapAlarmLevel[eventInfo.level];
+    wks.cell("B" + colSuffix).value() = eventInfo.state.description;
+    wks.cell("C" + colSuffix).value() = eventInfo.resourceInfo.location;
+    wks.cell("D" + colSuffix).value() = eventInfo.resourceInfo.name;
+    wks.cell("E" + colSuffix).value() = creatbuf;
+    wks.cell("F" + colSuffix).value() = recoverbuf;
+    wks.cell("G" + colSuffix).value() = m_mapAlarmType[eventInfo.type];
+    wks.cell("H" + colSuffix).value() = eventInfo.state.threshold;
+    wks.cell("I" + colSuffix).value() = eventInfo.state.snapshot;
+    wks.cell("J" + colSuffix).value() =
+        m_mapConfirmStatus[eventInfo.state.status];
+    wks.cell("K" + colSuffix).value() = eventInfo.state.processor;
+    wks.cell("L" + colSuffix).value() = comfrimbuf;
+    wks.cell("M" + colSuffix).value() = eventInfo.state.description;
+  };
+
+  if (size == 0) {  //全量导出
+    for (auto& eventInfo : m_mapAllEvent) {
+      if (!MatchEvent(request->select_condition(), eventInfo.second)) continue;
+      AddRow(eventInfo.second);
+    }
+  } else {  //条件导出
+    for (int i = 0; i < size; i++) {
+      auto id = request->id_list().at(i);
+      auto it = m_mapAllEvent.find(id);
+      if (it != m_mapAllEvent.end()) {
+        AddRow(it->second);
+      }
+    }
+  }
+  doc.save();
+  response->set_file_name(path + evnetFile);
+  return SUCCESS_X;
+}
+
 int EventApp::PostUpdateRules(const FileReq* request, Empty* response) {
   //重新解析规则，创建处理链
-  OpenRuleFile(m_cfg->rule.rule_path);
+  AnalyseRuleFile(m_cfg->rule.rule_path);
 
   //创建处理链
   CreateProcessChain();
@@ -602,8 +785,9 @@ int EventApp::PostUpdateRules(const FileReq* request, Empty* response) {
 }
 
 int EventApp::PostUpdateCompress(const FileReq* request, Empty* response) {
-  OpencompressFile(m_cfg->rule.rule_path);
-  UpdateProcessChain();
+  AnalyseCompressFile(m_cfg->rule.rule_path);
+  std::lock_guard<std::mutex> lock(m_mutexRule);
+  UpdateCompressProcess();
   return SUCCESS_X;
 }
 
@@ -614,28 +798,15 @@ int EventApp::PostEventConfirm(const EventConfirmReq* request,
   EventOptionDBHelper::GetInstance()->GetOptionDB()->EventConfirm(id);
   //修改缓存
   std::lock_guard<std::mutex> lock(m_mutexEvent);
-  for (auto& event : m_AllEvent) {
+  for (auto& event : m_mapAllEvent) {
     if (event.second.ruleId == id) {
-      for (int i = 0; i < int(event.second.lifeCycle.size()); i++) {
-        event.second.lifeCycle.at(i).status = Status::Confirm1;
-      }
-      for (int i = 0; i < int(event.second.roundCycle.size()); i++) {
-        event.second.roundCycle.at(i).status = Status::Confirm1;
-      }
+      event.second.state.status =
+          Status(atoi(request->confirm_status().c_str()));
+      event.second.state.description = request->confirm_des();
+      event.second.state.confrimtime = time(nullptr);
+      event.second.state.processor = request->confirm_preson();
     }
   }
-  //修改缓存
-  for (auto& event : m_saveEvent) {
-    if (event.second.ruleId == id) {
-      for (int i = 0; i < int(event.second.lifeCycle.size()); i++) {
-        event.second.lifeCycle.at(i).status = Status::Confirm1;
-      }
-      for (int i = 0; i < int(event.second.roundCycle.size()); i++) {
-        event.second.roundCycle.at(i).status = Status::Confirm1;
-      }
-    }
-  }
-
   return SUCCESS_X;
 }
 
@@ -646,25 +817,12 @@ int EventApp::AutoConfirm() {
       //修改DB
       EventOptionDBHelper::GetInstance()->GetOptionDB()->EventConfirm(id);
       //修改缓存
-      for (auto& event : m_AllEvent) {
+      for (auto& event : m_mapAllEvent) {
         if (event.second.ruleId == id) {
-          for (int i = 0; i < int(event.second.lifeCycle.size()); i++) {
-            event.second.lifeCycle.at(i).status = Status::Confirm1;
-          }
-          for (int i = 0; i < int(event.second.roundCycle.size()); i++) {
-            event.second.roundCycle.at(i).status = Status::Confirm1;
-          }
-        }
-      }
-      //修改修改缓存
-      for (auto& event : m_saveEvent) {
-        if (event.second.ruleId == id) {
-          for (int i = 0; i < int(event.second.lifeCycle.size()); i++) {
-            event.second.lifeCycle.at(i).status = Status::Confirm1;
-          }
-          for (int i = 0; i < int(event.second.roundCycle.size()); i++) {
-            event.second.roundCycle.at(i).status = Status::Confirm1;
-          }
+          event.second.state.status = Status::Confirm1;
+          event.second.state.description = "自动确认";
+          event.second.state.confrimtime = time(nullptr);
+          event.second.state.processor = "系统";
         }
       }
     }
@@ -691,45 +849,54 @@ int EventApp::GetDeviceInfo(const Empty* request, DeviceInfoResp* response) {
 int EventApp::AddEvent(const EventInfo& eventInfo) {
   if (eventInfo.guid.empty()) return -1;
   std::lock_guard<std::mutex> lock(m_mutexEvent);
-  m_AllEvent[eventInfo.guid] = eventInfo;
-  m_saveEvent[eventInfo.guid] = eventInfo;
-  m_mqOutput->Write(eventInfo);
+  m_mapAllEvent[eventInfo.guid] = eventInfo;
+  // m_mapSaveEvent[eventInfo.guid] = eventInfo;
+  m_dbOutput->Write(eventInfo);
+  // m_mqOutput->Write(eventInfo);
   return SUCCESS_X;
 }
 
 int EventApp::DelEvent(const std::string& eventID) {
   std::lock_guard<std::mutex> lock(m_mutexEvent);
-  auto it = m_AllEvent.find(eventID);
-  if (it != m_AllEvent.end()) {
-    m_AllEvent.erase(it);
+  auto it = m_mapAllEvent.find(eventID);
+  if (it != m_mapAllEvent.end()) {
+    m_mapAllEvent.erase(it);
   }
-  it = m_saveEvent.find(eventID);
-  if (it != m_saveEvent.end()) {
-    m_saveEvent.erase(it);
-  }
+  /*it = m_mapSaveEvent.find(eventID);
+  if (it != m_mapSaveEvent.end()) {
+    m_mapSaveEvent.erase(it);
+  }*/
   return SUCCESS_X;
 }
 int EventApp::UpdateEvent(const std::string& eventID,
                           const EventInfo& eventInfo) {
   if (eventID.empty()) return -1;
   std::lock_guard<std::mutex> lock(m_mutexEvent);
-  m_AllEvent[eventInfo.guid] = eventInfo;
-  m_saveEvent[eventInfo.guid] = eventInfo;
+  m_mapAllEvent[eventInfo.guid] = eventInfo;
+  // m_mapSaveEvent[eventInfo.guid] = eventInfo;
   return SUCCESS_X;
 }
 
 void EventApp::CheckEvent(void* param) {
   EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchOperation();
-  EventApp::GetInstance()->GetTimerMgr()->AddTimer(200000, CheckEvent, nullptr);
+  EventApp::GetInstance()->GetTimerMgr()->AddTimer(1 * 60 * 60 * 1000,
+                                                   CheckEvent, nullptr);
 }
 
 void EventApp::ClearAllEvent() {
   std::lock_guard<std::mutex> lock(m_mutexEvent);
-  m_AllEvent.clear();
+  m_mapAllEvent.clear();
 }
+
 void EventApp::ClearSaveEvent() {
   std::lock_guard<std::mutex> lock(m_mutexEvent);
-  m_saveEvent.clear();
+  m_mapSaveEvent.clear();
 }
+
+void EventApp::SetEventStorage(int maxCount) {
+  Info("set max event:{}", maxCount);
+  EventOptionDBHelper::GetInstance()->GetOptionDB()->SetMaxStorage(maxCount);
+}
+
 }  // namespace xboard
 }  // namespace xbrother

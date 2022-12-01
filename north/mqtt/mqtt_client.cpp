@@ -521,7 +521,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj,
 
     confir.ParseFromArray(msg->payload, msg->payloadlen);
     auto eventID = confir.event_id();
-    auto type = confir.confirm_type();
+    auto type = "1";
     auto msgID = std::string(msg->topic + mqtt->m_topicSubSetEvent.size());
 
     Info("OnMessage eventID:{}, type:{}, client id:{}", eventID, type,

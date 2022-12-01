@@ -31,6 +31,7 @@ struct FilterRule {
   bool effectMin;      //最小值是否有效
   string filterType;   //过滤类型（次数或时间）
   int threshold;       //次数或时间
+  int type;            //告警类型
 };
 
 struct CompressRule {
@@ -65,7 +66,8 @@ struct ChangeRule {
   string name;         //规则id
   string displayName;  //名称
   int level;           //等级
-  string content;      //温度过高报警
+  int type;            //告警类型
+  string content;      //告警描述
 };
 
 struct AllRule {
@@ -97,13 +99,14 @@ enum SubCategory {
 };
 
 enum Type {
-  Lost = 0,      // 通讯中断（系统）
+  Lost = 1,      // 通讯中断（系统）
   Pause = 30,    // 停止采集（系统）
   Upper = 2,     // 过高报警
   Abnormal = 3,  // 不正常值
   Lower1 = 4,    // 过低报警
   Error = 5,     // 错误数据
   Fault = 21,    // 故障
+  Event1 = 22,   // 事件
   Default = 255  // 无条件不存储
 };
 
@@ -150,8 +153,8 @@ struct State {
 struct ResourceInfo {
   string location;             //告警位置(符号)
   string locationDisplayName;  //告警位置(中文)
-  string deviceType;           //设备类型
-  string name;                 //告警对象(中文)
+  string deviceID;             //设备ID
+  string name;                 //设备名字
   string monitor;              //监控对象
 };
 
@@ -160,17 +163,17 @@ struct EventInfo {
   string guid;                  // guid
   string ruleId;                // 规则id
   string resourceId;            //测点id
-  vector<State> roundCycle;     //状态流转列表（本轮状态）
-  vector<State> lifeCycle;      //状态流转列表（完整状态）
-  string systemType;            //来源系统
   Level level;                  //等级
   Type type;                    //类型（表象原因）
+  State state;                  //状态
+  ResourceInfo resourceInfo;    //测点相关数据
+  string description;           //事件描述
+  string systemType;            //来源系统
   Category category;            //种类
   SubCategory subCategory;      //子种类
   ProduceReason produceReason;  //产生根本原因
   string suggest;               //建议，关联知识库
   string labels;                //标签
-  ResourceInfo resourceInfo;    //测点相关数据
   string extends;               //额外
 };
 

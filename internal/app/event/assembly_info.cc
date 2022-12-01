@@ -2,91 +2,80 @@
 
 #include <ctime>
 
+#include "internal/app/event/event_app.h"
 #include "internal/app/event/sole.hpp"
 
 namespace xbrother {
 namespace xboard {
 void AssemblyInfo::AssemblyBaseInfo(const SpotValue &spot, EventInfo &eventInfo,
-                                    const BaseRuleInfo &base) {
-  State state;
-  state.createtime = std::time(nullptr);
-  state.snapshot = spot.value;
-  state.threshold = std::to_string(base.threshold);
+                                    const EventBaseInfo &base) {
+  SpotResource spotRescoure;
+  EventApp::GetInstance()->GetSpotManager()->GetSpotResource(spot.resource_id,
+                                                             spotRescoure);
   sole::uuid uid = sole::uuid4();
   std::string strUuid = uid.str();
   strUuid.erase(std::remove(strUuid.begin(), strUuid.end(), '-'),
                 strUuid.end());
+
+  // State state;
+  eventInfo.state.createtime = std::time(nullptr);             //产生时间
+  eventInfo.state.confrimtime = 0;                             //确认时间
+  eventInfo.state.processor = "";                              //处理人
+  eventInfo.state.recovetime = 0;                              //恢复时间
+  eventInfo.state.description = "";                            //确认描述
+  eventInfo.state.snapshot = spot.value;                       //触发值
+  eventInfo.state.threshold = std::to_string(base.threshold);  //告警阈值
+  eventInfo.state.status = base.status;  //确认状态(产生或者覆盖)
+
+  // event
   eventInfo.resourceId = spot.resource_id;
-  eventInfo.level = Level(base.level);
+  eventInfo.level = base.level;  //告警等级
   eventInfo.guid = strUuid;
   eventInfo.ruleId = base.name;
-  eventInfo.roundCycle.push_back(state);
-  eventInfo.lifeCycle.push_back(state);
+  // eventInfo.state = state;
   eventInfo.systemType = "au02";
-  eventInfo.level = Level::Emergency;
-  eventInfo.type = Type::Error;
+  eventInfo.type = base.type;  //告警类型
   eventInfo.category = Category::Alarm;
   eventInfo.subCategory = SubCategory::RecoverableAlarm;
   eventInfo.produceReason = ProduceReason::ProduceReasonUnknown;
+  if (base.description.empty()) {  //告警描述 //{测点名称}{告警类型}
+    eventInfo.description = base.name;
+  } else {
+    eventInfo.description = base.description;
+  }
   eventInfo.suggest = "";
   eventInfo.labels = "";
+
+  // ResourceInfo
+  eventInfo.resourceInfo.location =
+      spotRescoure.local;  //告警位置（设备名字+上级名字）
+  eventInfo.resourceInfo.locationDisplayName = "";
+  eventInfo.resourceInfo.deviceID = spotRescoure.deviceID;
+  eventInfo.resourceInfo.name = spotRescoure.deviceName;  //监控对象（设备名字）
 }
 
 void AssemblyInfo::AssemblyStatusEventInfo(const SpotValue &spot,
                                            EventInfo &eventInfo,
-                                           const BaseRuleInfo &base) {
+                                           const EventBaseInfo &base) {
   AssemblyBaseInfo(spot, eventInfo, base);
-  ResourceInfo resInfo;
-  resInfo.location = "Status";
-  resInfo.locationDisplayName = "状态事件";
-  resInfo.deviceType = "";
-  resInfo.name = "状态事件";
-  eventInfo.resourceInfo = resInfo;
-  if (spot.reserve1 == StatusEvenState::ResourceStatus_error) {
-    eventInfo.lifeCycle.back().description = "ResourceStatus_Error";
-    eventInfo.lifeCycle.back().status = Status::Born;
-  } else {
-    eventInfo.lifeCycle.back().description = "ResourceStatus_Recover";
-    eventInfo.lifeCycle.back().status = Status::Recover;
-  }
 }
 
 void AssemblyInfo::AssemblyLoseEventInfo(const SpotValue &spot,
                                          EventInfo &eventInfo,
-                                         const BaseRuleInfo &base) {
+                                         const EventBaseInfo &base) {
   AssemblyBaseInfo(spot, eventInfo, base);
-  ResourceInfo resInfo;
-  resInfo.location = "Lose";
-  resInfo.locationDisplayName = "丢失事件";
-  resInfo.deviceType = "au02";
-  resInfo.name = "丢失事件";
-  eventInfo.resourceInfo = resInfo;
 }
 
 void AssemblyInfo::AssemblyThresholdEventInfo(const SpotValue &spot,
                                               EventInfo &eventInfo,
-                                              const BaseRuleInfo &base) {
+                                              const EventBaseInfo &base) {
   AssemblyBaseInfo(spot, eventInfo, base);
-  ResourceInfo resInfo;
-  // state.extends;
-  resInfo.location = "threshold";
-  resInfo.locationDisplayName = "threshold";
-  resInfo.deviceType = "threshold";
-  resInfo.name = "阈值事件";
-  eventInfo.resourceInfo = resInfo;
 }
 
 void AssemblyInfo::AssemblyChangeEventInfo(const SpotValue &spot,
                                            EventInfo &eventInfo,
-                                           const BaseRuleInfo &base) {
+                                           const EventBaseInfo &base) {
   AssemblyBaseInfo(spot, eventInfo, base);
-  ResourceInfo resInfo;
-  eventInfo.lifeCycle.back().description = "change";
-  resInfo.location = "Change";
-  resInfo.locationDisplayName = "变化算法";
-  resInfo.deviceType = "Change";
-  resInfo.name = "变化算法";
-  eventInfo.resourceInfo = resInfo;
 }
 
 }  // namespace xboard

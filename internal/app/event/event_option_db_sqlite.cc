@@ -17,7 +17,8 @@ EventOptionDBSqlite::EventOptionDBSqlite()
       m_stmtGet(NULL),
       m_stmtUpdate(NULL),
       m_stmtDel(NULL),
-      m_stmtInsert(NULL) {}
+      m_stmtInsert(NULL),
+      m_maxCount(10000) {}
 
 EventOptionDBSqlite::~EventOptionDBSqlite() {
   //关闭数据库
@@ -72,7 +73,7 @@ int EventOptionDBSqlite::Init(const std::string &conf) {
       "snapshot     TEXT		NOT NULL,"
       "threshold    TEXT		NOT NULL,"
       "description  TEXT		NOT NULL,"
-      "extends		  TEXT    NOT NULL"
+      "confrimDes		TEXT    NOT NULL"
       ");";
   //创建数据表
   ret = sqlite3_exec(m_db, sql, NULL, 0, &errMsg);
@@ -115,10 +116,10 @@ int EventOptionDBSqlite::AddEvent(const EventInfo &event) {
     appendStr(event.ruleId);
     appendNum(int(event.type));
     appendStr(event.resourceInfo.name);
-    appendNum(int(event.roundCycle[0].createtime));
-    appendNum(int(event.roundCycle[0].recovetime));
-    appendNum(int(event.roundCycle[0].confrimtime));
-    appendNum(int(event.roundCycle[0].status));
+    appendNum(int(event.state.createtime));
+    appendNum(int(event.state.recovetime));
+    appendNum(int(event.state.confrimtime));
+    appendNum(int(event.state.status));
     appendStr(event.resourceId);
     appendStr(event.systemType);
     appendNum(int(event.level));
@@ -127,16 +128,15 @@ int EventOptionDBSqlite::AddEvent(const EventInfo &event) {
     appendNum(int(event.produceReason));
     appendStr(event.suggest);
     appendStr(event.labels);
-    appendStr(event.roundCycle[0].processor);
+    appendStr(event.state.processor);
     appendStr(event.resourceInfo.location);
     appendStr(event.resourceInfo.locationDisplayName);
-    appendStr(event.resourceInfo.deviceType);
+    appendStr(event.resourceInfo.deviceID);
     appendStr(event.resourceInfo.monitor);
-    appendStr(event.roundCycle[0].snapshot);
-    appendStr(event.roundCycle[0].threshold);
-    appendStr(event.roundCycle[0].description);
-
-    appendStr("xxx");
+    appendStr(event.state.snapshot);
+    appendStr(event.state.threshold);
+    appendStr(event.description);
+    appendStr(event.state.description);
     strSql.pop_back();
 
     strSql.append(");");
@@ -210,22 +210,20 @@ int EventOptionDBSqlite::GetAllEvent(std::map<std::string, EventInfo> &events) {
     char *snapshot = (char *)sqlite3_column_text(m_stmtGet, 21);
     char *threshold = (char *)sqlite3_column_text(m_stmtGet, 22);
     char *description = (char *)sqlite3_column_text(m_stmtGet, 23);
-    char *extends = (char *)sqlite3_column_text(m_stmtGet, 24);
+    char *confrimDes = (char *)sqlite3_column_text(m_stmtGet, 24);
     if (!id) continue;
-    if (event.roundCycle.size() <= 0) event.roundCycle.emplace({});
-    if (event.lifeCycle.size() <= 0) event.lifeCycle.emplace({});
 
     if (id) event.guid = id;
     if (ruleID) event.ruleId = ruleID;
     if (eventType) event.type = Type(atoi(eventType));
     if (eventName) event.resourceInfo.name = eventName;
-    if (createTime) event.roundCycle.back().createtime = atof(createTime);
-    if (recoveTime) event.roundCycle.back().recovetime = atof(recoveTime);
-    if (confrimTime) event.roundCycle.back().confrimtime = atof(confrimTime);
-    if (status) event.roundCycle.back().status = Status(atoi(status));
-    if (processor) event.roundCycle.back().processor = processor;
-    if (snapshot) event.roundCycle.back().snapshot = snapshot;
-    if (threshold) event.roundCycle.back().threshold = threshold;
+    if (createTime) event.state.createtime = atof(createTime);
+    if (recoveTime) event.state.recovetime = atof(recoveTime);
+    if (confrimTime) event.state.confrimtime = atof(confrimTime);
+    if (status) event.state.status = Status(atoi(status));
+    if (processor) event.state.processor = processor;
+    if (snapshot) event.state.snapshot = snapshot;
+    if (threshold) event.state.threshold = threshold;
     if (resourceID) event.resourceId = resourceID;
     if (systemType) event.systemType = systemType;
     if (eventLevel) event.level = Level(atoi(eventLevel));
@@ -236,12 +234,11 @@ int EventOptionDBSqlite::GetAllEvent(std::map<std::string, EventInfo> &events) {
     if (labels) event.labels = labels;
     if (location) event.resourceInfo.location = location;
     if (locationName) event.resourceInfo.locationDisplayName = locationName;
-    if (deviceType) event.resourceInfo.deviceType = deviceType;
+    if (deviceType) event.resourceInfo.deviceID = deviceType;
     if (monitor) event.resourceInfo.monitor = monitor;
-    if (description) event.roundCycle.back().description = description;
     if (eventName) event.resourceInfo.name = eventName;
-    if (extends) event.extends = {};
-    event.lifeCycle.back() = event.roundCycle.back();
+    if (description) event.description = description;
+    if (confrimDes) event.state.description = confrimDes;
 
     events[id] = event;
   }
@@ -393,7 +390,7 @@ int EventOptionDBSqlite::ExpirationCleanup() {
   }
 
   sqlite3_reset(stmtExpCleanup);
-  if (sqlite3_bind_int(stmtExpCleanup, 1, 10000) != SQLITE_OK) {
+  if (sqlite3_bind_int(stmtExpCleanup, 1, m_maxCount) != SQLITE_OK) {
     Error("sqlite3_bind_int run enable failed");
     if (stmtExpCleanup != NULL) {
       sqlite3_finalize(stmtExpCleanup);
@@ -402,7 +399,7 @@ int EventOptionDBSqlite::ExpirationCleanup() {
     return SQLITE_EXEC_ERROR;
   }
 
-  if (sqlite3_bind_int(stmtExpCleanup, 2, 10000) != SQLITE_OK) {
+  if (sqlite3_bind_int(stmtExpCleanup, 2, m_maxCount) != SQLITE_OK) {
     Error("sqlite3_bind_int run enable failed");
     if (stmtExpCleanup != NULL) {
       sqlite3_finalize(stmtExpCleanup);
@@ -428,18 +425,14 @@ int EventOptionDBSqlite::ExpirationCleanup() {
 
 int EventOptionDBSqlite::BatchOperation() {
   // step1.把缓存数据添加到数据库
-  CacheToDatabase();
+  // CacheToDatabase();
   // step2.把过期的数据清理掉
   ExpirationCleanup();
   // step3. 把数据的数据存一份都内存
   DatabaseToCache();
 
-  Info("BatchOperation:all:{},save:{}",
-       EventApp::GetInstance()->GetAllEvent().size(),
-       EventApp::GetInstance()->GetSaveEvent().size());
-
-  EventApp::GetInstance()->ClearSaveEvent();
-  EventApp::GetInstance()->ClearAllEvent();
+  // EventApp::GetInstance()->ClearSaveEvent();
+  // EventApp::GetInstance()->ClearAllEvent();
 
   return SUCCESS_X;
 }
@@ -492,6 +485,10 @@ int EventOptionDBSqlite::EventConfirm(const std::string &ruleID) {
   sqlite3_finalize(stmtAuto);
   stmtAuto = NULL;
 
+  return SUCCESS_X;
+}
+int EventOptionDBSqlite::SetMaxStorage(int maxCount) {
+  m_maxCount = maxCount;
   return SUCCESS_X;
 }
 }  // namespace xboard
