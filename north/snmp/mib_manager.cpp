@@ -1,5 +1,6 @@
 #include "mib_manager.h"
 
+#include <malloc.h>
 #include <unistd.h>
 
 #include <future>
@@ -9,15 +10,25 @@ namespace xbrother {
 namespace xboard {
 
 MibManager::MibManager()
-    : m_defaultOID(true), m_latestFile(false), m_exporting(false) {
+    : m_defaultOID(true),
+      m_close(false),
+      m_latestFile(false),
+      m_validExport(false) {
   m_mibFile = std::make_shared<MibFile>();
 }
 
-MibManager::~MibManager() { m_noEmptyResource.notify_all(); }
+MibManager::~MibManager() {
+  m_close = true;
+  m_overDueFile.notify_all();
+  m_noEmptyResource.notify_all();
+  if (m_fileThread.joinable()) m_fileThread.join();
+}
 
 //初始化参数
 bool MibManager::Init(const std::shared_ptr<SnmpConf>& cfg) {
   m_cfg = cfg;
+  std::thread th(&MibManager::ReloadLoop, this);
+  m_fileThread.swap(th);
   return true;
 }
 
@@ -69,11 +80,9 @@ void MibManager::IgnoreResource() { m_noEmptyResource.notify_all(); }
 //检查是否需要重新导出点表
 bool MibManager::CheckUpdateFile() {
   if (!m_latestFile) {
-    if (!m_exporting) {
-      // auto fut = std::async(&MibManager::ExportResource, this, "default");
-      std::thread exportThread(&MibManager::ExportResource, this, "default");
-      //使线程资源得以最快回收
-      exportThread.detach();
+    if (!m_validExport) {
+      m_validExport = true;
+      m_overDueFile.notify_one();
     }
     return true;
   }
@@ -341,7 +350,7 @@ void MibManager::OnUpdate(const nlohmann::json& resJson,
 nlohmann::json MibManager::GetMapper() {
   nlohmann::json res;
   if (MibFile::Exist(m_cfg->tableConf.allTablePath)) {
-    std::lock_guard<std::mutex> lock(m_mtxDefaultFile);
+    std::lock_guard<std::mutex> lock(m_mtxAllFile);
     std::ifstream ifStream(m_cfg->tableConf.allTablePath);
     try {
       res = nlohmann::json::parse(ifStream);
@@ -355,14 +364,25 @@ nlohmann::json MibManager::GetMapper() {
 
 void MibManager::SaveMapper(const nlohmann::json& mapper) {
   auto res = mapper.dump();
-  std::lock_guard<std::mutex> lock(m_mtxDefaultFile);
+  std::lock_guard<std::mutex> lock(m_mtxAllFile);
   std::ofstream ofStream(m_cfg->tableConf.allTablePath);
   ofStream.write(res.c_str(), res.size());
   ofStream.close();
 }
 
+void MibManager::ReloadLoop() {
+  while (!m_close) {
+    {
+      std::unique_lock<std::mutex> locker(m_mtxDefaultFile);
+      m_overDueFile.wait(locker);
+    }
+    if (m_close) break;
+    if (m_validExport) ExportResource();
+    malloc_trim(0);
+  }
+}
+
 void MibManager::ExportResource(const std::string& flag) {
-  m_exporting = true;
   auto ptrQueue = std::make_shared<CBlockQueue<ProgressMsg>>();
 
   ProgressMsg msg;
@@ -382,8 +402,10 @@ void MibManager::ExportResource(const std::string& flag) {
        std::get<std::string>(
            m_oidValueSnap[m_cfg->staticOIDConf.systemName].value)});
   MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
+
+  //必须先置为最新文件再置导出为false
   m_latestFile = true;
-  m_exporting = false;
+  m_validExport = false;
 }
 
 bool MibManager::BuildMapper(
