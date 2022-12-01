@@ -81,7 +81,7 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
     };
   }
 
-  if (!SnmpService::GetInstance().Start(m_mibManager)) {
+  if (!SnmpService::GetInstance().Start()) {
     Error("snmp start server error");
     return NORTH_REFRESH_ERROR;
   }
@@ -123,8 +123,7 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
 
     needUpdate = SnmpService::GetInstance().UpdateOption(opt12);
 
-    if (startFlag && needUpdate &&
-        !SnmpService::GetInstance().Start(m_mibManager)) {
+    if (startFlag && needUpdate && !SnmpService::GetInstance().Start()) {
       Error("snmp create server error!");
       return NORTH_CREATE_ERROR;
     }

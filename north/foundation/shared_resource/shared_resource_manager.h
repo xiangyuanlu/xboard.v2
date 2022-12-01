@@ -25,8 +25,8 @@ class SharedResourceManager {
   inline bool IsUpToDate() { return m_upToDate; }
   inline void SetOverDue() { m_upToDate = false; }
 
-  void Attach(std::shared_ptr<IResourceObserver> observer);
-  void Detach(std::shared_ptr<IResourceObserver> observer);
+  void Attach(const std::shared_ptr<IResourceObserver>& observer);
+  void Detach(const std::shared_ptr<IResourceObserver>& observer);
   ~SharedResourceManager();
 
  private:

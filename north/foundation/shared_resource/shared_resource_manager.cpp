@@ -45,7 +45,7 @@ const nlohmann::json& SharedResourceManager::GetResource() {
 }
 
 void SharedResourceManager::Attach(
-    std::shared_ptr<IResourceObserver> observer) {
+    const std::shared_ptr<IResourceObserver>& observer) {
   //避免重复添加
   for (const auto& m_observer : m_observers) {
     if (m_observer == observer) {
@@ -56,7 +56,7 @@ void SharedResourceManager::Attach(
 }
 
 void SharedResourceManager::Detach(
-    std::shared_ptr<IResourceObserver> observer) {
+    const std::shared_ptr<IResourceObserver>& observer) {
   m_observers.remove(observer);
 }
 

@@ -38,7 +38,7 @@ class SnmpService {
 
   bool Init(ControlCallFunc callfunc, const std::shared_ptr<SnmpConf>& cfg);
   bool UpdateOption(const SnmpOption& option);
-  bool Start(const std::shared_ptr<MibManager>& mibManager);
+  bool Start();
   bool Stop();
 
   bool NeedRestart(const SnmpOption& option);
@@ -60,8 +60,7 @@ class SnmpService {
   ControlCallFunc controlFunc;
   std::thread m_pollThread;  // socket轮询线程
   // std::unique_ptr<ThreadPool> m_processThreadPool;  //处理线程池
-  std::shared_ptr<MibManager> m_mibManager;  // mib控制器
-  SnmpOption m_option;                       // snmp配置
+  SnmpOption m_option;  // snmp配置
   //配置,注意只读,只允许并且必须在外部变化时在init中改变指向的值
   std::shared_ptr<SnmpConf> m_cfg;
   //"客户端"的next起点 addr - <start,last,time>

@@ -12,6 +12,8 @@ using internal::pkg::proto::common::ProgressMsg;
 using internal::pkg::proto::north::XnorthOption;
 //负责调度
 class SnmpCenter {
+  friend class SnmpService;
+
  public:
   //单例
   static SnmpCenter& GetInstance() {
