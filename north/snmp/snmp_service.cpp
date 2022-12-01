@@ -23,7 +23,7 @@ bool SnmpService::Init(ControlCallFunc callfunc,
                        const std::shared_ptr<SnmpConf> &cfg) {
   controlFunc = callfunc;
   m_cfg = cfg;
-  // expiredTime小于等于1时，客户端标识将永远不会过期
+  // expiredTime小于等于0时，客户端标识将永远不会过期
   m_checkExpired = m_cfg->serviceConf.expiredTime > 0;
   if (!m_checkExpired)
     Info(
@@ -61,6 +61,8 @@ bool SnmpService::Stop() {
   StopServer();
   clientOIDInfo.clear();
   if (m_pollThread.joinable()) m_pollThread.join();
+  //准备析构mibManager
+  m_mibManager.reset();
   return true;
 }
 
@@ -287,11 +289,10 @@ void SnmpService::BuildGet(Snmp_pp::Pdu &pdu) {
     auto _variant = m_mibManager->GetValue(valueIt);
     if (0 == _variant.index()) {
       //类型为int时一定是正常值
-      auto val = std::get<int>(_variant);
-      vb.set_value(val);
+      vb.set_value(std::get<int>(_variant));
     } else {
-      auto val = std::get<std::string>(_variant);
-      vb.set_value(val.c_str());
+      // string可能是异常值，上报
+      vb.set_value(std::get<std::string>(_variant).c_str());
     }
     pdu.set_vb(vb, i);
   }
@@ -336,12 +337,10 @@ void SnmpService::BuildGetNext(Snmp_pp::Pdu &pdu, uint32_t addr) {
     auto _variant = m_mibManager->GetValue(valueNextIt);
     if (0 == _variant.index()) {
       //类型为int时一定是正常值
-      auto val = std::get<int>(_variant);
-      vb.set_value(val);
+      vb.set_value(std::get<int>(_variant));
     } else {
-      auto val = std::get<std::string>(_variant);
-      // get next 上报错误值
-      vb.set_value(val.c_str());
+      // string可能是异常值，上报
+      vb.set_value(std::get<std::string>(_variant).c_str());
     }
     pdu.set_vb(vb, i);
   }

@@ -56,19 +56,16 @@ std::string MibFile::Trim(const std::string& str) {
   return str.substr(first, last - first + 1);
 }
 
-MibFile::MibFile() : m_saving(false) {}
-
-MibFile ::~MibFile() { m_tableUpdated.notify_all(); }
-
 // 0         1       3       4       5       6       9       10
 // A         B       D       E       F       G       J       K
 //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
 // TODO:校验后去除前后空格
-int MibFile::Valid(const std::string& filePath, bool deepCheck) {
-  if (!Exist(filePath)) return FileCode::Not_Exist;
+int MibFile::Valid(const std::string& oriFilePath,
+                   const std::string& targetFilePath, bool deepCheck) {
+  if (!Exist(oriFilePath)) return FileCode::Not_Exist;
   try {
     OpenXLSX::XLDocument doc;
-    doc.open(filePath);
+    doc.open(oriFilePath);
     if (doc.workbook().sheetCount() < 1) return FileCode::Invalid_Sheet;
     auto resourceSheet =
         doc.workbook().worksheet(doc.workbook().worksheetNames()[0]);
@@ -109,8 +106,9 @@ int MibFile::Valid(const std::string& filePath, bool deepCheck) {
       std::string SID = colValues[5];
       if (!SID.empty() && !std::regex_match(SID, sidRegex))
         return rowIt->rowNumber();
-      ;
     }
+
+    doc.saveAs(targetFilePath);
   } catch (const std::exception& e) {
     //文件格式或者内容问题，很有可能导致崩溃
     return FileCode::Not_File;
@@ -122,8 +120,6 @@ void MibFile::SaveResource(
     const std::string& path, const std::string& flag,
     const nlohmann::json& resJson, const nlohmann::json& mapper,
     const std::pair<std::string, std::string>& systemResource) {
-  m_saving = true;
-
   OpenXLSX::XLDocument doc;
   GetEmptyExcel(doc, path);
 
@@ -280,8 +276,6 @@ void MibFile::SaveResource(
 
   doc.save();
   doc.close();
-  m_saving = false;
-  m_tableUpdated.notify_all();
 }
 
 // 0         1       3       4       5       6       9
@@ -317,11 +311,6 @@ bool MibFile::BuildMapper(
     return false;
   }
   return true;
-}
-
-void MibFile::WaitSaving() {
-  std::unique_lock<std::mutex> lock(m_mtxSaved);
-  m_tableUpdated.wait(lock);
 }
 
 void MibFile::GetEmptyExcel(OpenXLSX::XLDocument& doc,

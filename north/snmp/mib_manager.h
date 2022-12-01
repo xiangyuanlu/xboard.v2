@@ -40,9 +40,6 @@ class MibManager : public IResourceObserver {
   void OnPostResource(const std::string& str);
   void OnDeviceDeleted(const std::string& rid);
 
-  bool BuildMapper(std::unordered_map<std::pair<std::string, std::string>,
-                                      std::string, hash_pair>& mapper);
-
   /**************************************************值******************/
 
   void ProcessSpotValue(
@@ -103,9 +100,8 @@ class MibManager : public IResourceObserver {
   std::condition_variable m_noEmptyResource;  // R-O-V非空条件变量
   std::condition_variable m_overDueFile;  //默认点表文件过期条件变量
 
-  std::thread m_fileThread;  //文件读写线程
+  std::thread m_fileThread;  //文件资源线程
 
-  std::shared_ptr<MibFile> m_mibFile;  //点表文件控制器
   //配置,注意只读,只允许并且必须在外部变化时在init中改变指向的值
   std::shared_ptr<SnmpConf> m_cfg;
 };

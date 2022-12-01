@@ -26,39 +26,30 @@ enum FileCode : int {
 class MibFile {
  public:
   static bool Exist(const std::string &filePath);
-  //校验点表
-  static int Valid(const std::string &filePath, bool deepCheck = true);
+  //校验点表,成功时移动到targetFilePath
+  static int Valid(const std::string &oriFilePath,
+                   const std::string &targetFilePath, bool deepCheck = true);
   //获取资源表表头
   static void GetResourceHeader(std::vector<std::string> &headers);
   //获取静态配置表表头
   static void GetStaticHeader(std::vector<std::string> &headers);
+  //获取一个带有表头的空表
+  static void GetEmptyExcel(OpenXLSX::XLDocument &doc, const std::string &path);
+  //生成完整的资源表
+  static void SaveResource(
+      const std::string &path, const std::string &flag,
+      const nlohmann::json &resJson, const nlohmann::json &mapper,
+      const std::pair<std::string, std::string> &systemResource);
+  //解析成rid(did+sid)-oid的映射表
+  static bool BuildMapper(
+      const std::string &filePath,
+      std::unordered_map<std::pair<std::string, std::string>, std::string,
+                         hash_pair> &mapper);
+
   //*********小工具
   static std::string GetCodeMsg(int fileCode);
   // string去除首位空白
   static std::string Trim(const std::string &str);
-
- public:
-  MibFile();
-  ~MibFile();
-  //生成完整的资源表
-  void SaveResource(const std::string &path, const std::string &flag,
-                    const nlohmann::json &resJson, const nlohmann::json &mapper,
-                    const std::pair<std::string, std::string> &systemResource);
-  //解析成rid(did+sid)-oid的映射表
-  bool BuildMapper(const std::string &filePath,
-                   std::unordered_map<std::pair<std::string, std::string>,
-                                      std::string, hash_pair> &mapper);
-  void WaitSaving();
-  inline bool IsSaving() { return m_saving; }
-
- private:
-  //获取一个带有表头的空表
-  void GetEmptyExcel(OpenXLSX::XLDocument &doc, const std::string &path);
-
- private:
-  std::atomic<bool> m_saving;              //正在写表
-  std::mutex m_mtxSaved;                   //写表完成互斥量
-  std::condition_variable m_tableUpdated;  // 写表完成条件变量
 };
 
 class ExcelLabel {

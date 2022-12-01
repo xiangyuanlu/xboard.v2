@@ -13,9 +13,7 @@ MibManager::MibManager()
     : m_defaultOID(true),
       m_close(false),
       m_latestFile(false),
-      m_validExport(false) {
-  m_mibFile = std::make_shared<MibFile>();
-}
+      m_validExport(false) {}
 
 MibManager::~MibManager() {
   m_close = true;
@@ -91,16 +89,15 @@ bool MibManager::CheckUpdateFile() {
 
 //校验自定义点表并更新
 bool MibManager::CheckFileAndLoad(std::string& result) {
-  int vaildRes = MibFile::Valid(m_cfg->tableConf.tempTablePath);
+  int vaildRes = MibFile::Valid(m_cfg->tableConf.tempTablePath,
+                                m_cfg->tableConf.diyTablePath);
+  //将临时文件删除
+  unlink(m_cfg->tableConf.tempTablePath.c_str());
+  // std::string rmCmd = "rm " + m_cfg->tableConf.tempTablePath;
+  // system(rmCmd.c_str());
   if (vaildRes != FileCode::Valid) {
     result = MibFile::GetCodeMsg(vaildRes);
     return false;
-  }
-  std::string mvCmd = "mv " + m_cfg->tableConf.tempTablePath + " " +
-                      m_cfg->tableConf.diyTablePath;
-  {
-    std::lock_guard<std::mutex> lock(m_mtxDIYFile);
-    system(mvCmd.c_str());
   }
   if (!m_defaultOID) {
     //校验成功后，如果当前是自定义OID，立即应用,异步
@@ -129,9 +126,10 @@ void MibManager::OnPostResource(const std::string& str) {
     std::lock_guard<std::shared_mutex> lock(m_mtxResource);
     for (const auto& rid : ridVector) {
       //新增,跳过
-      if (m_ridOid.find(rid) == m_ridOid.end()) continue;
+      auto valueIt = m_ridOid.find(rid);
+      if (valueIt == m_ridOid.end()) continue;
       //更新,删除原来的O-V
-      if (!m_oidValueSnap.erase(m_ridOid[rid])) {
+      if (!m_oidValueSnap.erase(valueIt->second)) {
         //不应该出现
         Error("snmp north remove original OID:{} error", m_ridOid[rid]);
       }
@@ -145,7 +143,7 @@ void MibManager::OnPostResource(const std::string& str) {
     std::unordered_map<std::pair<std::string, std::string>, std::string,
                        hash_pair>
         mapper;
-    if (!BuildMapper(mapper)) {
+    if (!MibFile::BuildMapper(m_cfg->tableConf.diyTablePath, mapper)) {
       Error("get diy mapper from {} error", m_cfg->tableConf.diyTablePath);
       return;
     }
@@ -220,6 +218,7 @@ bool MibManager::ExistOID(
   return valueIt != m_oidValueSnap.end();
 }
 
+//获取可写测点的RID
 std::string MibManager::GetWriteRID(const std::string& oid) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
   if (m_oidValueSnap.find(oid) != m_oidValueSnap.end()) {
@@ -306,7 +305,7 @@ void MibManager::OnUpdate(const nlohmann::json& resJson,
     bool ret;
     {
       std::lock_guard<std::mutex> locker(m_mtxDIYFile);
-      ret = BuildMapper(mapper);
+      ret = MibFile::BuildMapper(m_cfg->tableConf.diyTablePath, mapper);
     }
 
     msg.set_current(3);
@@ -370,6 +369,7 @@ void MibManager::SaveMapper(const nlohmann::json& mapper) {
   ofStream.close();
 }
 
+//将导出文件的操作放在单独的循环线程中去操作，保证及时回收内存
 void MibManager::ReloadLoop() {
   while (!m_close) {
     {
@@ -378,6 +378,7 @@ void MibManager::ReloadLoop() {
     }
     if (m_close) break;
     if (m_validExport) ExportResource();
+    //在多线程环境下重新导表操作造成大量内存碎片，迫不得已使用
     malloc_trim(0);
   }
 }
@@ -395,7 +396,7 @@ void MibManager::ExportResource(const std::string& flag) {
 
   MsgManager<ProgressMsg>::GetInstance().AddQueue(flag, ptrQueue);
 
-  m_mibFile->SaveResource(
+  MibFile::SaveResource(
       m_cfg->tableConf.defaultTablePath, flag,
       SharedResourceManager::GetInstance().GetResource(), GetMapper(),
       {m_cfg->staticOIDConf.systemName,
@@ -406,12 +407,6 @@ void MibManager::ExportResource(const std::string& flag) {
   //必须先置为最新文件再置导出为false
   m_latestFile = true;
   m_validExport = false;
-}
-
-bool MibManager::BuildMapper(
-    std::unordered_map<std::pair<std::string, std::string>, std::string,
-                       hash_pair>& mapper) {
-  return m_mibFile->BuildMapper(m_cfg->tableConf.diyTablePath, mapper);
 }
 
 bool MibManager::ParseResource(const nlohmann::json& resJson) {
