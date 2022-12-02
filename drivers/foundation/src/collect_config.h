@@ -2,11 +2,13 @@
 
 class CollectConfig {
   private:
-  std::unordered_map<std::string, std::string> config_;
-  CollectConfig(/* args */);
+  CollectConfig();
   ~CollectConfig();
   CollectConfig(const CollectConfig &) = delete;
   CollectConfig &operator=(const CollectConfig &) = delete;
+
+  private:
+  std::unordered_map<std::string, std::string> config_;
 
   public:
   static CollectConfig &Instance() {
@@ -14,6 +16,6 @@ class CollectConfig {
     return collect_config;
   }
 
-  int ConfigSet(std::unordered_map<std::string, std::string> config);
-  int ConfigGet(std::string key, std::string &val);
+  void ConfigSet(const std::unordered_map<std::string, std::string> &config);
+  int ConfigGet(const std::string &key, std::string &val);
 };

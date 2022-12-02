@@ -14,6 +14,7 @@ PACKAGE_FILES = build_centos \
 				build_embedded \
 				libsystem_embedded \
 				xboard.xbrother \
+				xboard.xbrother.embedded \
 				VERSION \
 				module.yaml \
 				Makefile \
@@ -184,7 +185,12 @@ install: deploy_env
 	cp -rf ./libsystem_$(PLATFORM)/* /opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)
 
 	##安装服务monit配置
-	cp -rf $(SERVICE).xbrother /etc/monit.d/$(SERVICE).xbrother
+	if ([[ "$(PLATFORM)" = "embedded" ]]); then \
+		cp -rf $(SERVICE).xbrother.embedded /etc/monit.d/$(SERVICE).xbrother; \
+	else \
+		cp -rf $(SERVICE).xbrother /etc/monit.d/$(SERVICE).xbrother; \
+	fi;
+
 	cp -rf  ./config/ctl_$(SERVICE).yaml /etc/xnomd/pod/ctl_$(SERVICE).yaml
 	$(call env_exchange,/etc/monit.d/$(SERVICE).xbrother)
 	
