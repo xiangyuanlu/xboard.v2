@@ -60,8 +60,7 @@ std::string MibFile::Trim(const std::string& str) {
 // A         B       D       E       F       G       J       K
 //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
 // TODO:校验后去除前后空格
-int MibFile::Valid(const std::string& oriFilePath,
-                   const std::string& targetFilePath, bool deepCheck) {
+int MibFile::Valid(const std::string& oriFilePath, bool deepCheck) {
   if (!Exist(oriFilePath)) return FileCode::Not_Exist;
   try {
     OpenXLSX::XLDocument doc;
@@ -108,7 +107,7 @@ int MibFile::Valid(const std::string& oriFilePath,
         return rowIt->rowNumber();
     }
 
-    doc.saveAs(targetFilePath);
+    doc.save();
   } catch (const std::exception& e) {
     //文件格式或者内容问题，很有可能导致崩溃
     return FileCode::Not_File;
@@ -151,22 +150,11 @@ void MibFile::SaveResource(
     msg.set_total(4 * span);
 
     for (; j < count; j++) {
-      //解析oid
+      //查找映射表，解析oid
       auto& deviceBaseInfo = resourceGroup[j];
       std::string device_id = deviceBaseInfo["device_id"];
       if (deviceMapper.find(device_id) == deviceMapper.end()) continue;
-      std::string oid = deviceMapper[device_id];
-
-      //提取设备信息
-      MibResource deviceResource;
-      auto& deviceAttrInfo = deviceBaseInfo["attributes"];
-      deviceResource.resourceID = deviceBaseInfo["resource_id"];
-      deviceResource.OID = oid;
-      deviceResource.ridDelegate.first = device_id;
-      deviceResource.deviceName = deviceResource.spotName =
-          deviceAttrInfo["name"];
-      deviceResource.deviceType = deviceType;
-
+      //存在映射表中，为有效设备
       {
         msg.set_current(span + i * (count - 1) + j);
         char buffer[50];
@@ -175,12 +163,18 @@ void MibFile::SaveResource(
         msgQueue->Push(msg);
       }
 
+      std::string OID = deviceMapper[device_id];
+      std::string resourceID = deviceBaseInfo["resource_id"];
+
+      auto& deviceAttrInfo = deviceBaseInfo["attributes"];
+      std::string deviceName = deviceAttrInfo["name"];
       std::string transfer = deviceAttrInfo["transfer"];
 
+      //提取transfer参数
       {
         if (transfer[9] == 'C') {
-          // transfer=ComTransfer;com=/dev/ttyS1时，替换为transfer=ComTransfer;com=Com1
-          std::string baseTrans = "transfer=ComTransfer;com=Com";
+          // transfer=ComTransfer;com=/dev/ttyS1时，替换为transfer=ComTransfer;com=COM1
+          std::string baseTrans = "transfer=ComTransfer;com=COM";
           transfer = transfer[35] == ';'
                          ? baseTrans + transfer[34]
                          : baseTrans + transfer[34] + transfer[35];
@@ -198,49 +192,39 @@ void MibFile::SaveResource(
           transfer = transfer.substr(0, pEnd);
         }
       }
-
-      deviceResource.transferParams = transfer;
-
+      //默认值
+      std::string valueType = "DisplayString";
+      std::string spotID = "";
+      std::string access = "r";
+      std::string _unit = "";
+      std::string valueEnum = "";
       {
         rowIndex++;
         sheet.row(rowIndex).values() = {
-            deviceResource.deviceName,    deviceResource.ridDelegate.first,
-            deviceResource.spotName,      deviceResource.OID,
-            deviceResource.valueType,     deviceResource.ridDelegate.second,
-            deviceResource.access,        deviceResource._unit,
-            deviceResource.valueEnum,     deviceResource.deviceType,
-            deviceResource.transferParams};
+            deviceName, device_id, deviceName, OID,        valueType, spotID,
+            access,     _unit,     valueEnum,  deviceType, transfer};
       }
 
       //解析该设备的一组测点
       auto& spotArrayJson = resourceGroup[0]["data"];
       for (std::size_t si = 0, sn = spotArrayJson.size(); si < sn; si++) {
-        //基本信息与设备相同
-        MibResource spotResource = deviceResource;
         auto& spotInfo = spotArrayJson[si];
-        std::string mapID = spotInfo["map_ids"];
-        spotResource.resourceID = deviceResource.resourceID + '_' + mapID;
-        spotResource.OID = OidNode::GetOIDFromExist(oid, mapID);
-
-        spotResource.spotName = spotInfo["name"];
+        spotID = spotInfo["map_ids"];
+        std::string spotOID = OidNode::GetOIDFromExist(OID, spotID);
+        std::string spotName = spotInfo["name"];
         //只有int系列类型被视为INTEGER，其余为DisplayString
         std::string value_type = spotInfo["value_type"];
-        spotResource.valueType =
-            value_type[0] == 'i' ? "INTEGER" : "DisplayString";
-        spotResource.ridDelegate.second = mapID;
-        spotResource.access = spotInfo["access"];
-        spotResource._unit = spotInfo["unit"];
-        spotResource.valueEnum = spotInfo["mapper"];
+        valueType = value_type[0] == 'i' ? "INTEGER" : "DisplayString";
+
+        access = spotInfo["access"];
+        _unit = spotInfo["unit"];
+        valueEnum = spotInfo["mapper"];
 
         {
           rowIndex++;
           sheet.row(rowIndex).values() = {
-              spotResource.deviceName,    spotResource.ridDelegate.first,
-              spotResource.spotName,      spotResource.OID,
-              spotResource.valueType,     spotResource.ridDelegate.second,
-              spotResource.access,        spotResource._unit,
-              spotResource.valueEnum,     spotResource.deviceType,
-              spotResource.transferParams};
+              deviceName, device_id, spotName,  spotOID,    valueType, spotID,
+              access,     _unit,     valueEnum, deviceType, transfer};
         }
       }
     }

@@ -90,8 +90,6 @@ bool SnmpService::StartServer() {
 
 void SnmpService::StopServer() {
   if (m_fdUdpSocket != -1) {
-    //关闭文件读写
-    shutdown(m_fdUdpSocket, SHUT_RDWR);
     //关闭文件
     close(m_fdUdpSocket);
     m_fdUdpSocket = -1;
@@ -100,13 +98,16 @@ void SnmpService::StopServer() {
 
 void SnmpService::CheckAndProcess() {
   pthread_setname_np(pthread_self(), "snmp_socket");
-  fd_set rfds, wfds;
+  fd_set rfds;
+  struct timeval tv_sleep;
+
   while (m_bRunFlag) {
     FD_ZERO(&rfds);
-    FD_ZERO(&wfds);
     FD_SET(m_fdUdpSocket, &rfds);
-    //阻塞型
-    if (select(m_fdUdpSocket + 1, &rfds, &wfds, nullptr, nullptr) == -1) {
+    tv_sleep.tv_sec = 1;
+    tv_sleep.tv_usec = 0;
+    //非阻塞型,否则无法关闭socket
+    if (select(m_fdUdpSocket + 1, &rfds, nullptr, nullptr, &tv_sleep) == -1) {
       if (!m_bRunFlag) {
         Info("snmp stop server, close udp socket");
         break;

@@ -47,8 +47,8 @@ class SnmpCenter {
   //从平台收取测点值 单独线程
   void RecvSpotValue();
   //交由mibmanager更新测点值
-  void UpdateValue(std::shared_ptr<SpotValue> boardInfo,
-                   std::shared_ptr<std::vector<SpotValue>> spotValues);
+  void UpdateValue(const std::shared_ptr<SpotValue>& boardInfo,
+                   const std::shared_ptr<std::vector<SpotValue>>& spotValues);
 
   bool LoadFile(std::string& resultMsg);
   bool GetFileStatus(const std::string params, std::string& result,

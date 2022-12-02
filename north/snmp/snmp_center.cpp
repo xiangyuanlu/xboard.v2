@@ -303,8 +303,8 @@ void SnmpCenter::RecvSpotValue() {
 
 //交由MibManager更新测点值，boardInfo暂时没有使用到
 void SnmpCenter::UpdateValue(
-    std::shared_ptr<SpotValue> boardInfo,
-    std::shared_ptr<std::vector<SpotValue>> spotValues) {
+    const std::shared_ptr<SpotValue>& boardInfo,
+    const std::shared_ptr<std::vector<SpotValue>>& spotValues) {
   return m_mibManager->ProcessSpotValue(spotValues);
 }
 

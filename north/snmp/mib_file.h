@@ -26,9 +26,8 @@ enum FileCode : int {
 class MibFile {
  public:
   static bool Exist(const std::string &filePath);
-  //校验点表,成功时移动到targetFilePath
-  static int Valid(const std::string &oriFilePath,
-                   const std::string &targetFilePath, bool deepCheck = true);
+  //校验点表
+  static int Valid(const std::string &oriFilePath, bool deepCheck = true);
   //获取资源表表头
   static void GetResourceHeader(std::vector<std::string> &headers);
   //获取静态配置表表头

@@ -89,16 +89,19 @@ bool MibManager::CheckUpdateFile() {
 
 //校验自定义点表并更新
 bool MibManager::CheckFileAndLoad(std::string& result) {
-  int vaildRes = MibFile::Valid(m_cfg->tableConf.tempTablePath,
-                                m_cfg->tableConf.diyTablePath);
-  //将临时文件删除
-  unlink(m_cfg->tableConf.tempTablePath.c_str());
-  // std::string rmCmd = "rm " + m_cfg->tableConf.tempTablePath;
-  // system(rmCmd.c_str());
-  if (vaildRes != FileCode::Valid) {
+  int vaildRes = MibFile::Valid(m_cfg->tableConf.tempTablePath);
+  if (vaildRes == FileCode::Valid) {
+    //成功，迁移文件
+    std::string rmCmd = "mv " + m_cfg->tableConf.tempTablePath + " " +
+                        m_cfg->tableConf.diyTablePath;
+    system(rmCmd.c_str());
+  } else {
+    //失败，将临时文件删除
+    unlink(m_cfg->tableConf.tempTablePath.c_str());
     result = MibFile::GetCodeMsg(vaildRes);
     return false;
   }
+
   if (!m_defaultOID) {
     //校验成功后，如果当前是自定义OID，立即应用,异步
     return Update();
@@ -183,17 +186,17 @@ void MibManager::ProcessSpotValue(
     const std::shared_ptr<std::vector<SpotValue>>& spotValues) {
   for (int i = 0, n = spotValues->size(); i < n; ++i) {
     auto& spotValue = spotValues->at(i);
-    if (m_ridOid.find(spotValue.resource_id) != m_ridOid.end()) {
-      auto& OID = m_ridOid[spotValue.resource_id];
-      m_oidValueSnap[OID].status = spotValue.status;
-      if (m_oidValueSnap[OID].isInteger) {
+    auto it = m_ridOid.find(spotValue.resource_id);
+    if (it != m_ridOid.end()) {
+      m_oidValueSnap[it->second].status = spotValue.status;
+      if (m_oidValueSnap[it->second].isInteger) {
         try {
-          m_oidValueSnap[OID].value = std::stoi(spotValue.value);
+          m_oidValueSnap[it->second].value = std::stoi(spotValue.value);
         } catch (...) {
-          m_oidValueSnap[OID].value = spotValue.value;
+          m_oidValueSnap[it->second].value = spotValue.value;
         }
       } else {
-        m_oidValueSnap[OID].value = spotValue.value;
+        m_oidValueSnap[it->second].value = spotValue.value;
       }
     }
   }
@@ -371,6 +374,7 @@ void MibManager::SaveMapper(const nlohmann::json& mapper) {
 
 //将导出文件的操作放在单独的循环线程中去操作，保证及时回收内存
 void MibManager::ReloadLoop() {
+  pthread_setname_np(pthread_self(), "snmp_file");
   while (!m_close) {
     {
       std::unique_lock<std::mutex> locker(m_mtxDefaultFile);
