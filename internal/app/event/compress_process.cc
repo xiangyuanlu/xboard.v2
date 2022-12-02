@@ -19,11 +19,12 @@ int CompressProcess::Unmarshal(const std::string& rule) {
   m_compressRule.type = ruleJS["mode"].get<std::string>();
   m_compressRule.param = ruleJS["value"].get<float>();
   m_compressRule.interval = ruleJS["interval"].get<int>();
+
   /***********test************/
-  m_compressRule.type = "value";
+  /*m_compressRule.type = "value";
   m_compressRule.enable = true;
   m_compressRule.param = 1000.f;
-  m_compressRule.interval = 60;
+  m_compressRule.interval = 60;*/
   /***********test************/
   return 0;
 }

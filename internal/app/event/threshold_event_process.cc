@@ -31,7 +31,7 @@ int ThresholdEventProcesss::Unmarshal(const std::string& rule) {
   m_valueRule.twinkleTime = ruleJS["recover_time"].get<int>();
 
   /************test***************/
-  m_valueRule.enable = true;
+  /*m_valueRule.enable = true;
   m_valueRule.name = "1_1_0";
   m_valueRule.displayName = "threshold";
   m_valueRule.content = "温度过高";
@@ -43,7 +43,7 @@ int ThresholdEventProcesss::Unmarshal(const std::string& rule) {
   m_valueRule.recovervalue = 80.0f;
   m_valueRule.continuousTime = 10;
   m_valueRule.type = to_string(Type::Upper);
-  m_valueRule.alarmType = to_string(Type::Upper);
+  m_valueRule.alarmType = to_string(Type::Upper);*/
   /************test***************/
 
   return 0;
@@ -54,9 +54,9 @@ int ThresholdEventProcesss::Process(const SpotValue& spot) {
   //非val类型（string）的直接过；
   auto valueType =
       EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
-  if (valueType == "string") return -1;
+  if (valueType == "string") return RETURN_PASS;
 
-  if (!m_valueRule.enable) return -1;
+  if (!m_valueRule.enable) return RETURN_PASS;
   m_lastValue = spot;
   bool hasAlarm{false};
   bool hasRecover{false};
@@ -64,8 +64,8 @@ int ThresholdEventProcesss::Process(const SpotValue& spot) {
 
   ThresholdState spotState;
   GetCurStatus(spotState);
-  std::cout << "GetCurStatus:" << spot.resource_id << ",status:" << spotState
-            << ",value:" << value << std::endl;
+  // std::cout << "GetCurStatus:" << spot.resource_id << ",status:" << spotState
+  //           << ",value:" << value << std::endl;
   if (spotState == ThresholdState::Ready) {
     ReadyStatus(value, hasAlarm);
   } else if (spotState == ThresholdState::PreAlarm) {
@@ -91,8 +91,8 @@ void ThresholdEventProcesss::ReadyStatus(float value, bool& alarm) {
       if (GetAlarmTimerNode() == NULL) {
         SetCurStatus(ThresholdState::PreAlarm);
         //启动定时器
-        std::cout << "add alarm timer:" << m_lastValue.resource_id
-                  << ",status:" << m_curState << std::endl;
+        // std::cout << "add alarm timer:" << m_lastValue.resource_id
+        //          << ",status:" << m_curState << std::endl;
         auto alarmTimer = EventApp::GetInstance()->GetTimerMgr()->AddTimer(
             m_valueRule.twinkleTime * 1000, AlarmTimeOut, this);
         SetAlarmTimerNode(alarmTimer);
@@ -111,8 +111,8 @@ void ThresholdEventProcesss::PreAlarmStatus(float value) {
       ThresholdState curStatus;
       GetCurStatus(curStatus);
       if (curStatus == ThresholdState::PreAlarm) {
-        std::cout << "reset alarm timer:" << m_lastValue.resource_id
-                  << ",status:" << m_curState << std::endl;
+        // std::cout << "reset alarm timer:" << m_lastValue.resource_id
+        //           << ",status:" << m_curState << std::endl;
         EventApp::GetInstance()->GetTimerMgr()->RemoveTimer(
             GetAlarmTimerNode());
         SetAlarmTimerNode(NULL);
@@ -129,8 +129,8 @@ void ThresholdEventProcesss::Alarmstatus(float value, bool& recove) {
       if (GetRecoverTimerNode() == NULL) {
         SetCurStatus(ThresholdState::PreRecover);
         //启动定时器
-        std::cout << "add recover timer:" << m_lastValue.resource_id
-                  << ",status:" << m_curState << std::endl;
+        // std::cout << "add recover timer:" << m_lastValue.resource_id
+        //          << ",status:" << m_curState << std::endl;
         auto recoverTimer = EventApp::GetInstance()->GetTimerMgr()->AddTimer(
             m_valueRule.continuousTime * 1000, RecoverTimeOut, this);
         SetRecoverTimerNode(recoverTimer);
@@ -149,8 +149,8 @@ void ThresholdEventProcesss::PreRecoverStatus(float value) {
       ThresholdState curStatus;
       GetCurStatus(curStatus);
       if (curStatus == ThresholdState::PreRecover) {
-        std::cout << "reset recover timer:" << m_lastValue.resource_id
-                  << ",status:" << m_curState << std::endl;
+        // std::cout << "reset recover timer:" << m_lastValue.resource_id
+        //           << ",status:" << m_curState << std::endl;
         EventApp::GetInstance()->GetTimerMgr()->RemoveTimer(
             GetRecoverTimerNode());
         SetRecoverTimerNode(NULL);

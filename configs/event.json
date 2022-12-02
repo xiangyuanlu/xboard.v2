@@ -26,11 +26,102 @@
         "sleepInterval": 1000
     },
     "rule": {
-        "rule_path": "/home/xbrother/ruletar"
+        "rule_path": "/home/xbrother/rule"
     },
     "order": {
         "first": "fiter",
         "second": "compress",
         "third": "event"
-    }
+    },
+    "alarmType": [{
+        "id": 1,
+        "name": "通讯中断"
+        },
+        {
+            "id": 30,
+            "name": "停止采集"
+        },
+        {
+            "id": 2,
+            "name": "过高报警"
+        },
+        {
+            "id": 3,
+            "name": "不正常值"
+        },
+        {
+            "id": 4,
+            "name": "过低报警"
+        },
+        {
+            "id": 5,
+            "name": "错误数据"
+        },
+        {
+            "id": 21,
+            "name": "故障"
+        },
+        {
+            "id": 22,
+            "name": "事件"
+        }
+    ],
+    "alarmLevel": [{
+            "id": 1,
+            "name": "紧急"
+        },
+        {
+            "id": 2,
+            "name": "严重"
+        },
+        {
+            "id": 3,
+            "name": "重要"
+        },
+        {
+            "id": 4,
+            "name": "次要"
+        },
+        {
+            "id": 5,
+            "name": "预警"
+        }
+    ],
+    "confirmStatus": [{
+            "id": 0,
+            "name": "未知"
+        },
+        {
+            "id": 1,
+            "name": "产生"
+        },
+        {
+            "id": 2,
+            "name": "恢复"
+        },
+        {
+            "id": 3,
+            "name": "受理"
+        },
+        {
+            "id": 4,
+            "name": "确认"
+        },
+        {
+            "id": 5,
+            "name": "屏蔽"
+        },
+        {
+            "id": 6,
+            "name": "复杂收敛"
+        },
+        {
+            "id": 7,
+            "name": "派单"
+        },
+        {
+            "id": 8,
+            "name": "撤销派单"
+        }
+    ]
 }

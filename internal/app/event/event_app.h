@@ -91,9 +91,7 @@ class EventApp : public IApp {
   int UpdateAutoConfirmToDB();
   void EventInfoToPB(const EventInfo& eventInfo, EventDesc* desc);
   bool MatchEvent(const SelectCondition& condition, const EventInfo& eventInfo);
-  void InitAlarmType();
-  void InitAlarmLevel();
-  void InitConfirmStatus();
+  void EventConfigToMap();
 
   //测点数据处理
   int ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values);
@@ -104,9 +102,9 @@ class EventApp : public IApp {
   int RecvSpotValue();  //接收测点数据
 
   /********test*******/
-  int TestRecvSpotValue();  //测试的接收测点数据
-  int RecvEvent();          //测试事件获取
-  int64_t m_count{0};
+  // int TestRecvSpotValue();  //测试的接收测点数据
+  //int RecvEvent();  //测试事件获取
+  //int64_t m_count{0};
   /********test*******/
 
   static void CheckEvent(void* param);  //检测过期事件

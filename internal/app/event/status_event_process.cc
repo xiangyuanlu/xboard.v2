@@ -29,7 +29,7 @@ int StatusEventProcess::Unmarshal(const std::string& rule) {
   m_filterRule.threshold = ruleJS["filter_value"].get<int>();
 
   /**************test********************/
-  m_filterRule.enable = true;
+  /*m_filterRule.enable = true;
   // m_filterRule.filterType = "interval";
   m_filterRule.filterType = "times";
   m_filterRule.name = "有效性算法";
@@ -40,7 +40,7 @@ int StatusEventProcess::Unmarshal(const std::string& rule) {
   m_filterRule.threshold = 5;
   m_filterRule.level = Level::Emergency;
   m_filterRule.type = Type::Error;
-  m_filterRule.content = "有效性算法/告警";
+  m_filterRule.content = "有效性算法/告警";*/
   /**************test********************/
   return 0;
 }

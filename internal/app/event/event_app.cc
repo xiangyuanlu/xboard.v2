@@ -120,9 +120,7 @@ int EventApp::Init(IAppContext* context) {
   //创建定时器管理器
   m_timerMgr = std::make_shared<CTimerManager>();
 
-  InitAlarmLevel();
-  InitAlarmType();
-  InitConfirmStatus();
+  EventConfigToMap();
   Info("Init EventApp Success");
   return SUCCESS_X;
 }
@@ -279,15 +277,13 @@ int EventApp::CreateProcessChain() {
   m_setOldRules = m_setNewRules;
   for (const auto& ruleMap : m_mapRuleMap) {
     std::string reID = ruleMap.first;
-    /****test******/
-    reID = "0_57_1_1_0";
-    /****test******/
-    std::vector<std::vector<IProcessor*>> vecProcChain;
-    std::vector<IProcessor*> procChin;
+    std::vector<std::vector<IProcessor*>> vecProcChain;  //多组处理链
+    std::vector<IProcessor*> procChin;                   //一组处理链
+    std::vector<IProcessor*> vecEventGen;                //事件器生成集合
     IProcessor* fileProc = nullptr;
     IProcessor* eventProc = nullptr;
-    for (int i = 0; i < int(m_procOrder.size()); i++)
-      procChin.emplace_back(nullptr);
+    // for (int i = 0; i < int(m_procOrder.size()); i++)
+    //   procChin.emplace_back(nullptr);
 
     auto rules = ruleMap.second;
     //添加过滤和事件生成器
@@ -296,18 +292,28 @@ int EventApp::CreateProcessChain() {
       if (rule.type == "ValidateRule") {  //过滤器
         fileProc = ProcessorFactory::CreateProcess(ProcessType::FILTER);
         fileProc->Unmarshal(rule.payload);
-        procChin[m_procOrder["filter"]] = fileProc;
+        // procChin[m_procOrder["filter"]] = fileProc;
       } else if (rule.type == "ThresholdRule") {  //阈值算法
         eventProc = ProcessorFactory::CreateProcess(ProcessType::THRESHOLD);
         eventProc->Unmarshal(rule.payload);
-        procChin[m_procOrder["event"]] = eventProc;
+        vecEventGen.emplace_back(eventProc);
+        // procChin[m_procOrder["event"]] = eventProc;
       } else if (rule.type == "ChangeRule") {  //变化算法
         eventProc = ProcessorFactory::CreateProcess(ProcessType::CHANGE);
         eventProc->Unmarshal(rule.payload);
-        procChin[m_procOrder["event"]] = eventProc;
+        vecEventGen.emplace_back(eventProc);
+        // procChin[m_procOrder["event"]] = eventProc;
       }
     }
-    vecProcChain.emplace_back(procChin);
+
+    for (auto& eventGen : vecEventGen) {
+      for (int i = 0; i < int(m_procOrder.size()); i++)
+        procChin.emplace_back(nullptr);
+      procChin[m_procOrder["filter"]] = fileProc;
+      procChin[m_procOrder["event"]] = eventGen;
+      vecProcChain.emplace_back(procChin);
+    }
+    // vecProcChain.emplace_back(procChin);
     m_procChain[reID] = vecProcChain;
   }
   UpdateCompressProcess();
@@ -395,7 +401,7 @@ int EventApp::RecvSpotValue() {
   return SUCCESS_X;
 }
 
-int EventApp::TestRecvSpotValue() {
+/*int EventApp::TestRecvSpotValue() {
   Error("TestRecvSpotValue success");
   SpotValueWrapper wrapper;
   SpotValue spot;
@@ -421,9 +427,9 @@ int EventApp::TestRecvSpotValue() {
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
   }
   return 0;
-}
+}*/
 
-int EventApp::RecvEvent() {
+/*int EventApp::RecvEvent() {
   bool hasValue = false;
   std::shared_ptr<EventInfo> eventPtr;
   while (m_started) {
@@ -438,14 +444,11 @@ int EventApp::RecvEvent() {
   //退订
   m_processApp->UnSubscribe(m_eventQueue);
   return SUCCESS_X;
-}
+}*/
 
 int EventApp::ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values) {
   for (int i = 0; i < int(values->size()); i++) {
     auto reID = values->at(i).resource_id;
-    /*************test*************/
-    if (reID != "0_1_1_1_0") continue;
-    /*************test*************/
     auto it = m_procChain.find(reID);
     if (it != m_procChain.end()) {
       auto vecProcChain = it->second;
@@ -458,7 +461,7 @@ int EventApp::ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values) {
       }
     }
     /****************test****************/
-    else {
+    /*else {
       for (const auto& ruleMap : m_mapRuleMap) {
         std::vector<std::vector<IProcessor*>> vecProcChain;
         std::vector<IProcessor*> procChin;
@@ -496,7 +499,7 @@ int EventApp::ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values) {
         vecProcChain.emplace_back(procChin);
         m_procChain[reID] = vecProcChain;
       }
-    }
+    }*/
     /****************test****************/
 
     // SOE和丢失事件
@@ -633,34 +636,16 @@ int EventApp::PostEventInfo(const EventInfoReq* request,
   return SUCCESS_X;
 }
 
-void EventApp::InitAlarmLevel() {
-  m_mapAlarmLevel[Level::Emergency] = "紧急";
-  m_mapAlarmLevel[Level::Critical] = "严重";
-  m_mapAlarmLevel[Level::Major] = "重要";
-  m_mapAlarmLevel[Level::Minor] = "次要";
-  m_mapAlarmLevel[Level::Early] = "预警";
-}
-
-void EventApp::InitAlarmType() {
-  m_mapAlarmType[Type::Lost] = "通讯中断";
-  m_mapAlarmType[Type::Pause] = "停止采集";
-  m_mapAlarmType[Type::Upper] = "过高报警";
-  m_mapAlarmType[Type::Abnormal] = "不正常值";
-  m_mapAlarmType[Type::Lower1] = "过低报警";
-  m_mapAlarmType[Type::Error] = "错误数据";
-  m_mapAlarmType[Type::Fault] = "故障";
-  m_mapAlarmType[Type::Event1] = "事件";
-  m_mapAlarmType[Type::Default] = "无条件不存储";
-}
-void EventApp::InitConfirmStatus() {
-  m_mapConfirmStatus[Status::Born] = "产生";
-  m_mapConfirmStatus[Status::Recover] = "恢复";
-  m_mapConfirmStatus[Status::Accept] = "受理";
-  m_mapConfirmStatus[Status::Confirm1] = "确认";
-  m_mapConfirmStatus[Status::Masked] = "受理";
-  m_mapConfirmStatus[Status::Cep] = "复杂收敛";
-  m_mapConfirmStatus[Status::AssignedOrder] = "派单";
-  m_mapConfirmStatus[Status::CancelOrder] = "撤销派单";
+void EventApp::EventConfigToMap() {
+  for (const auto& type : m_cfg->alarmType) {
+    m_mapAlarmType[type.id] = type.name;
+  }
+  for (const auto& level : m_cfg->alarmLevel) {
+    m_mapAlarmLevel[level.id] = level.name;
+  }
+  for (const auto& status : m_cfg->confirmStatus) {
+    m_mapConfirmStatus[status.id] = status.name;
+  }
 }
 
 int EventApp::GetAlarmType(const Empty* request, AlarmTypeResp* response) {

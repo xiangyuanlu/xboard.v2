@@ -35,6 +35,12 @@ struct ExecOrder {
   XPACK(O(first, second, third));
 };
 
+struct ComIdToName {
+  int id;
+  std::string name;
+  XPACK(O(id, name));
+};
+
 //事件配置，对应event.json
 struct EventConf {
   EventPluginConf eventPlugin;
@@ -42,7 +48,11 @@ struct EventConf {
   SubscribeConf subscribe;
   RuleConf rule;
   ExecOrder order;
-  XPACK(O(eventPlugin, eventDB, subscribe, rule, order));
+  std::vector<ComIdToName> alarmType;
+  std::vector<ComIdToName> alarmLevel;
+  std::vector<ComIdToName> confirmStatus;
+  XPACK(O(eventPlugin, eventDB, subscribe, rule, order, alarmType, alarmLevel,
+          confirmStatus));
 };
 
 }  // namespace xbrother

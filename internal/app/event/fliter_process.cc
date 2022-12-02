@@ -32,20 +32,19 @@ int FilterProcess::Unmarshal(const std::string &rule) {
   m_filterRule.threshold = ruleJS["filter_value"].get<int>();
 
   /**************test********************/
-  unsigned seed;
+  /*unsigned seed;
   seed = time(0);
   srand(seed);
   seed = seed % 10 + 5;
   m_filterRule.enable = true;
   // m_filterRule.filterType = "interval";
   m_filterRule.filterType = "times";
-  m_filterRule.name = "1";
   m_filterRule.min = 70;
   m_filterRule.max = 999;
   m_filterRule.effectMax = true;
   m_filterRule.effectMin = true;
   m_filterRule.threshold = seed;
-  m_filterRule.level = Level::Emergency;
+  m_filterRule.level = Level::Emergency;*/
   /**************test********************/
 
   m_statueEvent = std::make_shared<StatusEventProcess>();
@@ -80,8 +79,9 @@ bool FilterProcess::IsNormalValue(const std::string &value) {
 }
 
 int FilterProcess::NormalProcess(const SpotValue &spot) {
-  if (m_filterRule.filterType == "interval" && m_timerNode != nullptr) {
+  if (m_filterRule.filterType == "interval" && m_timerNode != NULL) {
     EventApp::GetInstance()->GetTimerMgr()->RemoveTimer(m_timerNode);
+    m_timerNode = NULL;
   }
   //如果已经产生了一个错误状态事件,则恢复事件。
   if (m_alarm) {
@@ -105,26 +105,27 @@ int FilterProcess::FilterByTimes(const SpotValue &spot) {
     m_statueEvent->Process(retSpotVaule);
     m_times = 0;
     m_alarm = true;
-  } else {
-    /********test************/
+  }
+  /********test************/
+  /*else {
     m_testCount++;
     if (m_testCount >= 10) {
       // Info("reset alarm:{}", spot.resource_id);
       m_testCount = 0;
       m_alarm = false;
     }
-    /********test************/
-  }
+  }*/
+  /********test************/
   return RETURN_PASS;
 }
 
 int FilterProcess::FilterByInterval(const SpotValue &spot) {
   //按时间过滤
-  if (m_timerNode == nullptr && !m_alarm) {
-    m_lastValue = spot;
+  if (m_timerNode == NULL && !m_alarm) {
     auto node = EventApp::GetInstance()->GetTimerMgr()->AddTimer(
         m_filterRule.threshold * 1000, FilterProcess::TimeOutFun, this);
     m_timerNode = node;
+    m_lastValue = spot;
   }
   return RETURN_PASS;
 }
@@ -132,7 +133,7 @@ int FilterProcess::FilterByInterval(const SpotValue &spot) {
 void FilterProcess::TimeOutFun(void *param) {
   FilterProcess *plugin = (FilterProcess *)param;
   plugin->m_statueEvent->Process(plugin->m_lastValue);
-  plugin->m_timerNode = nullptr;
+  plugin->m_timerNode = NULL;
   plugin->m_alarm = true;
 }
 

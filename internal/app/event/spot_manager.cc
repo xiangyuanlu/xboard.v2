@@ -66,10 +66,11 @@ std::vector<SpotResource> SpotManager::BuildResource(const std::string& str) {
         resource = resVector[resVector.size() - 1];
         resource.isDevice = false;
         resource.resourceID = tokenJson["resource_id"];
+        resource.parentID = tokenJson["parent_id"];
         resource.spotName = attrJson["name"];
         //只有int系列类型被视为INTEGER，其余为DisplayString
         resource.valueType = attrJson["value_type"];
-        resource.parentID = attrJson["parent_id"];
+        // resource.parentID = attrJson["parent_id"];
         resource.spotID = attrJson["map_ids"];
         resource.access = attrJson["access"];
         resource.unit = attrJson["unit"];
@@ -86,9 +87,10 @@ std::vector<SpotResource> SpotManager::BuildResource(const std::string& str) {
         //是一个设备
         resource.isDevice = true;
         resource.resourceID = tokenJson["resource_id"];
+        resource.parentID = tokenJson["parent_id"];
         resource.deviceName = resource.spotName = attrJson["name"];
         // resource.deviceID = tokenJson["device_id"];
-        resource.parentID = attrJson["parent_id"];
+        // resource.parentID = attrJson["parent_id"];
         resource.deviceType = attrJson["device_type"];
         std::string transfer = attrJson["transfer"];
         //提取需要的transfer参数(至多查找三次';')
