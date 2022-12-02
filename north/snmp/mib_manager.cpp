@@ -90,6 +90,7 @@ bool MibManager::CheckUpdateFile() {
 //校验自定义点表并更新
 bool MibManager::CheckFileAndLoad(std::string& result) {
   int vaildRes = MibFile::Valid(m_cfg->tableConf.tempTablePath);
+  malloc_trim(0);
   if (vaildRes == FileCode::Valid) {
     //成功，迁移文件
     std::string rmCmd = "mv " + m_cfg->tableConf.tempTablePath + " " +
@@ -146,10 +147,13 @@ void MibManager::OnPostResource(const std::string& str) {
     std::unordered_map<std::pair<std::string, std::string>, std::string,
                        hash_pair>
         mapper;
-    if (!MibFile::BuildMapper(m_cfg->tableConf.diyTablePath, mapper)) {
+    auto res = MibFile::BuildMapper(m_cfg->tableConf.diyTablePath, mapper);
+    malloc_trim(0);
+    if (!res) {
       Error("get diy mapper from {} error", m_cfg->tableConf.diyTablePath);
       return;
     }
+
     ParseResource(resJson, mapper);
   }
 }
@@ -309,6 +313,7 @@ void MibManager::OnUpdate(const nlohmann::json& resJson,
     {
       std::lock_guard<std::mutex> locker(m_mtxDIYFile);
       ret = MibFile::BuildMapper(m_cfg->tableConf.diyTablePath, mapper);
+      malloc_trim(0);
     }
 
     msg.set_current(3);
