@@ -6,6 +6,7 @@
 #include "internal/app/event/assembly_info.h"
 #include "internal/app/event/event_app.h"
 #include "internal/app/event/event_option_db_helper.h"
+#include "pkg/util/log/log.h"
 
 namespace xbrother {
 namespace xboard {
@@ -79,9 +80,11 @@ int StatusEventProcess::Process(const SpotValue& spot) {
   if (errorEvent) {
     m_eventID = eventInfo.guid;
     EventApp::GetInstance()->AddEvent(eventInfo);
+    Info("make status event:{},{}", eventInfo.guid, spot.resource_id);
   } else if (reCover) {
     EventApp::GetInstance()->DelEvent(m_eventID);
     EventApp::GetInstance()->AddEvent(eventInfo);
+    Info("recover status event:{},{}", eventInfo.guid, spot.resource_id);
   }
   return 0;
 }

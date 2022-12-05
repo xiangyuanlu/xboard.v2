@@ -7,6 +7,7 @@
 #include "internal/app/event/event_app.h"
 #include "internal/app/event/event_option_db_helper.h"
 #include "internal/app/event/sole.hpp"
+#include "pkg/util/log/log.h"
 
 namespace xbrother {
 namespace xboard {
@@ -218,13 +219,17 @@ int ThresholdEventProcesss::MakeEvent(bool alarm) {
   if (alarm) {
     m_AlarmeventID = eventInfo.guid;
     EventApp::GetInstance()->AddEvent(eventInfo);
-    std::cout << "make threshold alarm event:" << m_lastValue.resource_id
-              << ",status:" << m_curState << std::endl;
+    // std::cout << "make threshold alarm event:" << m_lastValue.resource_id
+    //          << ",status:" << m_curState << std::endl;
+    Info("make threshold alarm event:{},{}", eventInfo.guid,
+         m_lastValue.resource_id);
   } else {
     EventApp::GetInstance()->AddEvent(eventInfo);
     EventApp::GetInstance()->DelEvent(m_AlarmeventID);
-    std::cout << "make threshold recove event:" << m_lastValue.resource_id
-              << ",status:" << m_curState << std::endl;
+    Info("make threshold recove event:{},{}", eventInfo.guid,
+         m_lastValue.resource_id);
+    // std::cout << "make threshold recove event:" << m_lastValue.resource_id
+    //           << ",status:" << m_curState << std::endl;
   }
   return 0;
 }
@@ -253,7 +258,6 @@ void ThresholdEventProcesss::AlarmTimeOut(void* param) {
   ThresholdEventProcesss* thre = (ThresholdEventProcesss*)param;
   ThresholdState curStatus;
   thre->GetCurStatus(curStatus);
-  std::cout << "timeoutAlarm:" << curStatus << std::endl;
   if (curStatus != ThresholdState::PreAlarm) return;
   thre->SetCurStatus(ThresholdState::Alarm);
   thre->SetAlarmTimerNode(NULL);
@@ -264,7 +268,6 @@ void ThresholdEventProcesss::RecoverTimeOut(void* param) {
   ThresholdEventProcesss* thre = (ThresholdEventProcesss*)param;
   ThresholdState curStatus;
   thre->GetCurStatus(curStatus);
-  std::cout << "timeoutRecover:" << curStatus << std::endl;
   if (curStatus != ThresholdState::PreRecover) return;
   thre->SetCurStatus(ThresholdState::Ready);
   thre->SetRecoverTimerNode(NULL);

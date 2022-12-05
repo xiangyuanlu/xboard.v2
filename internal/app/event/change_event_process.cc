@@ -6,6 +6,7 @@
 #include "internal/app/event/assembly_info.h"
 #include "internal/app/event/event_app.h"
 #include "internal/app/event/event_option_db_helper.h"
+#include "pkg/util/log/log.h"
 
 namespace xbrother {
 namespace xboard {
@@ -36,7 +37,8 @@ int ChangeEventProcess::Process(const SpotValue& spot) {
   AssemblyInfo::AssemblyChangeEventInfo(spot, eventInfo, baseInfo);
   EventApp::GetInstance()->AddEvent(eventInfo);
   m_lastValue = spot;
-  std::cout << "make change event:" << m_lastValue.resource_id << std::endl;
+  // std::cout << "make change event:" << m_lastValue.resource_id << std::endl;
+  Info("make change event:{},{}", eventInfo.guid, m_lastValue.resource_id);
   return RETURN_NEXT;
 }
 

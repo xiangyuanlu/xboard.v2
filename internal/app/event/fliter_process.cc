@@ -58,12 +58,14 @@ int FilterProcess::Process(const SpotValue &spot) {
       EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
   if (valueType == "string") return RETURN_PASS;
 
+  // std::cout << "last vaule:" << m_testValue.resource_id
+  //           << " ,now value:" << spot.resource_id << std::endl;
+  m_testValue = spot;
   //过滤正常值
   if (IsNormalValue(spot.value)) {
-    // Info("NormalValue :{}", spot.value);
     return NormalProcess(spot);
   }
-  // Info("----UnNormalValue :{}", spot.value);
+
   if (m_filterRule.filterType == "times") {
     FilterByTimes(spot);
   } else if (m_filterRule.filterType == "interval") {

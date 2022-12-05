@@ -3,6 +3,7 @@
 #include "internal/app/event/assembly_info.h"
 #include "internal/app/event/event_app.h"
 #include "internal/app/event/sole.hpp"
+#include "pkg/util/log/log.h"
 
 namespace xbrother {
 namespace xboard {
@@ -45,9 +46,11 @@ int LostEventProcess::Process(const SpotValue& spot) {
   if (errorEvent) {
     m_eventID = eventInfo.guid;
     EventApp::GetInstance()->AddEvent(eventInfo);
+    Info("make lose event:{},{}", eventInfo.guid, spot.resource_id);
   } else if (reCover) {
     EventApp::GetInstance()->DelEvent(m_eventID);
     EventApp::GetInstance()->AddEvent(eventInfo);
+    Info("recover lose event:{},{}", eventInfo.guid, spot.resource_id);
   }
   return 0;
 }

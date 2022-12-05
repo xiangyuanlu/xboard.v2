@@ -228,6 +228,7 @@ int EventApp::ParseRuleMapFile(const std::string& fileName) {
     return -1;
   }
 
+  Info("Parse ruleMap File success");
   return SUCCESS_X;
 }
 
@@ -267,7 +268,7 @@ int EventApp::ParseCompressFile(const std::string& fileName) {
     Error("parse plan json error:{}", e.what());
     return -1;
   }
-
+  Info("Parse CompressMap File success");
   return SUCCESS_X;
 }
 
@@ -335,6 +336,7 @@ int EventApp::UpdateCompressProcess() {
       }
     }
   }
+  Info("Update CompressMap File success");
   return SUCCESS_X;
 }
 
