@@ -210,6 +210,7 @@ int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
     int port = 6950;
     util::SplitString(mqttOpt->sGuid, ":", sp);
     try {
+      ip = sp.front();
       port = std::stoi(sp.back());
     } catch (const std::exception& e) {
       Error("Blob port format is wrong :{}  {}", mqttOpt->sGuid, sp.back());

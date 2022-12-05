@@ -1,14 +1,20 @@
 
 set(TARGET_NAME foundation)
-add_library(${TARGET_NAME})
+
+add_compile_options(-fPIC)
+
+add_library(${TARGET_NAME} )
+
 add_library(drivers::foundation ALIAS foundation)
+
 target_sources(${TARGET_NAME} PRIVATE
 "src/board.cpp"
 "src/board_state.cpp"
 "src/command.cpp"
-"src/board_builder.cpp"
+"src/collect_config.cpp"
 "src/board_manager.cpp"
 "src/agent_manager.cpp"
+
 "src/abstract_agent.cpp"
 "src/spot_build.cpp"
 "src/spot_parse.cpp"
@@ -18,6 +24,9 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/spot_value_manager.cpp"
 "src/package_capture.cpp"
 "src/template_manager.cpp"
+"src/soemodbus/soe_command.cpp"
+"src/soemodbus/soe_flow.cpp"
+"src/soemodbus/soe_app.cpp"
 )
 
 add_subdirectory(src/calc)
@@ -25,10 +34,9 @@ add_subdirectory(src/util)
 add_subdirectory(src/check)
 add_subdirectory(src/codec)
 add_subdirectory(src/interp)
-add_subdirectory(src/soemodbus)
+#add_subdirectory(src/soemodbus)
 
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
-
 
 include(XLib)
 include(abseil)
@@ -41,7 +49,8 @@ target_link_libraries(${TARGET_NAME} PUBLIC
 drivers::check
 drivers::codec
 drivers::calc
-drivers::soemodbus
+drivers::interp
+#drivers::soemodbus
 xlib::drvinf
 xlib::error
 xlib::template

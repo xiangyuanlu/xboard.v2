@@ -1,59 +1,59 @@
 {
-	"common": {
-		"version": "v3",
-		"product": "ke"
-	},
-	"resource": {
-		"mode": "http_ke",
-		"ip": "127.0.0.1",
-		"port": 6211,
-		"retry_times": 3,
-		"timeout": 30000,
-		"per_count": 10000,
-		"list_uri": "/api/v3/link/board/list",
-		"info_uri": "/api/v3/link/board",
-		"count_uri": "/api/v3/link/board/count"
-	},
-	"agent_manager": {
-		"agents": "/opt/data/glusterfsdata/mount/xboard/plugins/agents.json",
-		"template_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/drivers",
-		"protocol_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/protocol",
-		"plugin_path": "/opt/data/glusterfsdata/mount/xboard/plugins",
-		"virtual_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/limit",
-		"failQueue": {
-			"capacity": 100,
-			"sleepInterval": 1000
-		},
-		"coroutine": {
-			"minThreadNumber": 0,
-			"maxThreadNumber": 0
-		}
-	},
-	"datatransit": {
-		"local": {
-			"capacity": 1000
-		},
-		"remote": {
-			"ip": "127.0.0.1",
-			"port": 6101,
-			"maxConnection": 100,
-			"maxIdleConnection": 10,
-			"reserveConnection": 5,
-			"getConnectionTimeout": 100,
-			"checkAliveOnGet": false,
-			"checkAliveOnPut": false
-		}
-	},
-	"publish": {
-		"valueTopic": "value",
-		"eventTopic": "event",
-		"pushInterval": 60
-	},
-	"north_nats": {
-		"target": "nats://127.0.0.1:6882",
-		"guid": "nats-guid-conf",
-		"id": "nats-id-conf",
-		"name": "nats-name-conf",
-		"protocol": "nats"
-	}
+    "common": {
+        "version": "v3",
+        "product": "ke"
+    },
+    "resource": {
+        "mode": "http_ke",
+        "ip": "192.168.2.16",
+        "port": 6211,
+        "retry_times": 3,
+        "timeout": 30000,
+        "per_count": 10000,
+        "list_uri": "/api/v3/link/board/list",
+        "info_uri": "/api/v3/link/board",
+        "count_uri": "/api/v3/link/board/count"
+    },
+    "agent_manager": {
+        "agents": "/home/xbrother/projects/au02/xboard.v2/X86_DEBUG/config/agents.json",
+        "template_path": "/home/xbrother/projects/au02/xboard.v2/X86_DEBUG/drivers",
+        "protocol_path": "/home/xbrother/projects/au02/xboard.v2/X86_DEBUG/protocol",
+        "plugin_path": "/home/xbrother/projects/au02/xboard.v2/dist/plugins",
+        "virtual_path": "/home/xbrother/projects/au02/xboard.v2/X86_DEBUG/limit",
+        "failQueue": {
+            "capacity": 100,
+            "sleepInterval": 1000
+        },
+        "coroutine": {
+            "minThreadNumber": 0,
+            "maxThreadNumber": 0
+        }
+    },
+    "datatransit": {
+        "local": {
+            "capacity": 1000
+        },
+        "remote": {
+            "ip": "127.0.0.1",
+            "port": 6101,
+            "maxConnection": 100,
+            "maxIdleConnection": 10,
+            "reserveConnection": 5,
+            "getConnectionTimeout": 100,
+            "checkAliveOnGet": false,
+            "checkAliveOnPut": false
+        }
+    },
+    "publish": {
+        "valueTopic": "value",
+        "eventTopic": "event",
+        "pushInterval": 60
+    },
+    "north_nats": {
+        "target": "nats://127.0.0.1:6882",
+        "guid": "nats-guid-conf",
+        "id": "nats-id-conf",
+        "name": "nats-name-conf",
+        "protocol": "nats"
+    }
 }

@@ -10,6 +10,8 @@
 #include <iostream>
 #include <thread>
 
+#include "log/log.h"
+
 std::pair<int, int> IOUtils::GetIO(const std::string path) {
   int fd = ::open(path.c_str(), O_RDONLY);
   if (fd < 0) {
@@ -58,18 +60,17 @@ std::pair<int, int> IOUtils::GetThunderAIO(const std::string path, const std::st
       return {-1, 0};
     }
 
-    int fd = ::open(path.c_str(), O_RDONLY);
+    int fd = ::open(path.c_str(), O_RDWR);
     if (fd < 0) {
       return {-2, 0};
     }
 
     unsigned long IOReq[] = {
-        SET_ALARM_LED_STA, GET_DI1_STA, GET_DI2_STA, GET_DI3_STA, GET_DI4_STA, GET_DI5_STA,
-        GET_DI6_STA,       GET_DI7_STA, GET_DI8_STA, GET_DO1_STA, GET_DO2_STA,
+        SET_ALARM_LED_STA, GET_DI1_STA, GET_DI2_STA, GET_DI3_STA, GET_DI4_STA, GET_DI5_STA, GET_DI6_STA, GET_DI7_STA, GET_DI8_STA, GET_DO1_STA, GET_DO2_STA,
     };
 
     int value;
-    int rc = ::ioctl(fd, IOReq[channel], value);
+    int rc = ::ioctl(fd, IOReq[channel], &value);
     ::close(fd);
 
     if (rc != 0) {
@@ -100,23 +101,23 @@ std::pair<int, int> IOUtils::GetThunderAIO(const std::string path, const std::st
 int IOUtils::SetThunderAIO(const std::string path, const std::string channelName, int value) {
   int channel = 0;
   absl::SimpleAtoi(channelName, &channel);
-
+  Error("write failed");
   if (path == "/dev/thunderA-gpio") {
     if (channel < 9 || channel > 10) {  // channel 从 [9-10]
+      Error("write failed");
       return -1;
     }
 
-    int fd = ::open(path.c_str(), O_RDONLY);
+    int fd = ::open(path.c_str(), O_RDWR);
     if (fd < 0) {
       return -2;
     }
 
     unsigned long IOReq[] = {
-        SET_ALARM_LED_STA, GET_DI1_STA, GET_DI2_STA, GET_DI3_STA, GET_DI4_STA, GET_DI5_STA,
-        GET_DI6_STA,       GET_DI7_STA, GET_DI8_STA, SET_DO1_STA, SET_DO2_STA,
+        SET_ALARM_LED_STA, GET_DI1_STA, GET_DI2_STA, GET_DI3_STA, GET_DI4_STA, GET_DI5_STA, GET_DI6_STA, GET_DI7_STA, GET_DI8_STA, SET_DO1_STA, SET_DO2_STA,
     };
 
-    int rc = ::ioctl(fd, IOReq[channel], value);
+    int rc = ::ioctl(fd, IOReq[channel], &value);
     ::close(fd);
 
     if (rc != 0) {
@@ -128,7 +129,7 @@ int IOUtils::SetThunderAIO(const std::string path, const std::string channelName
       return -1;
     }
 
-    int fd = ::open(path.c_str(), O_RDONLY);
+    int fd = ::open(path.c_str(), O_RDWR);
     if (fd < 0) {
       return -2;
     }
@@ -177,8 +178,7 @@ std::pair<int, float> IOUtils::GetRBC02AV(const std::string& path, const std::st
         break;
     }
 
-    float rate =
-        (AVMode == 0) ? (1.0f / (1 << 12) * 3.3f / 0.6173f) : (1.0f / (1 << 12) * 3.3f / (0.6173f * 255) * 1000);
+    float rate = (AVMode == 0) ? (1.0f / (1 << 12) * 3.3f / 0.6173f) : (1.0f / (1 << 12) * 3.3f / (0.6173f * 255) * 1000);
 
     return {0, rate * AValue};
   }
@@ -186,8 +186,7 @@ std::pair<int, float> IOUtils::GetRBC02AV(const std::string& path, const std::st
   return {-1, 0};
 }
 
-std::pair<int, float> IOUtils::GetRBCAV(const std::string& path, const std::string& channelTxt,
-                                        const std::string& modePath) {
+std::pair<int, float> IOUtils::GetRBCAV(const std::string& path, const std::string& channelTxt, const std::string& modePath) {
   int channel = 0;
   absl::SimpleAtoi(channelTxt, &channel);
   if (channel < 2 || channel > 9) {
@@ -215,8 +214,7 @@ std::pair<int, float> IOUtils::GetRBCAV(const std::string& path, const std::stri
   return {0, 0};
 }
 
-std::pair<int, float> IOUtils::GetRBBAV(const std::string& path, const std::string& channelTxt,
-                                        const std::string& modePath) {
+std::pair<int, float> IOUtils::GetRBBAV(const std::string& path, const std::string& channelTxt, const std::string& modePath) {
   int channel = 0;
   absl::SimpleAtoi(channelTxt, &channel);
   if (channel < 2 || channel > 9) {
@@ -244,8 +242,7 @@ std::pair<int, float> IOUtils::GetRBBAV(const std::string& path, const std::stri
   return {0, 0};
 }
 
-std::pair<int, float> IOUtils::GetBattery(const std::string& path, const std::string& channelTxt,
-                                          const std::string& modePath) {
+std::pair<int, float> IOUtils::GetBattery(const std::string& path, const std::string& channelTxt, const std::string& modePath) {
   int channel = 0;
   absl::SimpleAtoi(channelTxt, &channel);
   SetIO(modePath, channel);

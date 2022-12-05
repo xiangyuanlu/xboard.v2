@@ -26,64 +26,78 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   int timeNow = time(nullptr);
   std::srand(timeNow);
   int cmdSts = 0;
-  for (auto spot : spotList) {
-    auto vSpot = std::dynamic_pointer_cast<virtual_spot>(spot);
-    if (spot->spot_type == XbrotherSpotType::SControl) continue;
-
-    if (board->status_.Value() == XbrotherStatus::CommunicationError) {
-      valList.emplace_back(spot->id, spot->resource_id, "-", XbrotherStatus::CommunicationError, timeNow);
-      cmdSts = XbrotherStatus::CommunicationError;
-      continue;
-
-    } else if (board->status_.Value() == XbrotherStatus::StopCollect) {
-      valList.emplace_back(spot->id, spot->resource_id, "-", XbrotherStatus::StopCollect, timeNow);
-      cmdSts = XbrotherStatus::StopCollect;
-      continue;
-    }
-    cmdSts = XbrotherStatus::Normal;
-    command.xSts_ = XbrotherStatus::Normal;
-    std::string valTxt;
-    if (spot->value_type < XbrotherValueType::VString) {
-      float upper = vSpot->upper;
-      float lower = vSpot->lower;
-
-      float randVal = lower + std::rand() * (upper - lower) / RAND_MAX;
-
-      if (spot->value_type == XbrotherValueType::VInt) {
-        valTxt = std::to_string(static_cast<int>(randVal));
-      } else {
-        valTxt = std::to_string(randVal);
-      }
-
-    } else {
-      int randLen = static_cast<int>(std::rand() * 16.0f / RAND_MAX + 1);
-
-      for (int i = 0; i < randLen; i++) {
-        valTxt.push_back(static_cast<char>(0x21 + (0x7e - 0x21) * 1.0f * std::rand() / RAND_MAX));
-      }
-    }
-    valList.emplace_back(spot->id, spot->resource_id, valTxt, XbrotherStatus::Normal, timeNow);
-  }
-  if (valList.size() > 0) {
-    SpotValue brdVal;
-    brdVal.resource_id = board->board_info_->resource_id;
-
-    brdVal.status = (board->status_.Value() == XbrotherStatus::UnKown ? XbrotherStatus::Normal : board->status_.Value());
-
-    brdVal.value = std::to_string((int)brdVal.status);
-    brdVal.timestamp = std::time(nullptr);
-    SpotValueManager::Instance().AddValue(brdVal, valList);
-  }
-  //  command.Notify(cmdSts);
-
-  if (cmdLog != nullptr) {
-    board->AddDebugLog(cmdLog);
-  }
-  // 命令采集间隔
-  int cmdInterval = board->board_info_->limit_interval;
-
-  //只有读命令才按命令间隔进行延时
   if (command.command_type_ == CommandType::ReadCommand) {
+    for (auto spot : spotList) {
+      auto vSpot = std::dynamic_pointer_cast<virtual_spot>(spot);
+      cmdSts = CommandStatus::kStatusOK;
+      command.xSts_ = XbrotherStatus::Normal;
+      std::string valTxt;
+      if (board->status_.Value() == XbrotherStatus::CommunicationError) {
+        valList.emplace_back(spot->id, spot->resource_id, "-", XbrotherStatus::CommunicationError, timeNow);
+        cmdSts = CommandStatus::kStatusResponseErr;
+        continue;
+
+      } else if (board->status_.Value() == XbrotherStatus::StopCollect) {
+        valList.emplace_back(spot->id, spot->resource_id, "-", XbrotherStatus::StopCollect, timeNow);
+        cmdSts = CommandStatus::kStatusStop;
+        continue;
+      }
+
+      if (spot->spot_type == XbrotherSpotType::SControl) {
+        switch (spot->lastValue_.index()) {
+          case 0:
+            valTxt = std::to_string(std::get<0>(spot->lastValue_));
+            break;
+          case 1:
+            valTxt = std::to_string(std::get<1>(spot->lastValue_));
+            break;
+          case 2:
+            valTxt = std::get<2>(spot->lastValue_);
+            break;
+        }
+
+        valList.emplace_back(spot->id, spot->resource_id, valTxt, XbrotherStatus::StopCollect, timeNow);
+        continue;
+      }
+
+      if (spot->value_type <= XbrotherValueType::VString) {
+        float upper = vSpot->upper;
+        float lower = vSpot->lower;
+
+        float randVal = lower + std::rand() * (upper - lower) / RAND_MAX;
+
+        if (spot->value_type == XbrotherValueType::VInt) {
+          spot->lastValue_ = randVal;
+          valTxt = std::to_string(static_cast<int>(randVal));
+        } else {
+          spot->lastValue_ = randVal;
+          valTxt = std::to_string(randVal);
+        }
+      }
+      // else {
+      //   int randLen = static_cast<int>(std::rand() * 16.0f / RAND_MAX + 1);
+
+      //   for (int i = 0; i < randLen; i++) {
+      //     valTxt.push_back(static_cast<char>(0x21 + (0x7e - 0x21) * 1.0f * std::rand() / RAND_MAX));
+      //   }
+      //   spot->lastValue_ = valTxt;
+      // }
+      valList.emplace_back(spot->id, spot->resource_id, valTxt, XbrotherStatus::Normal, timeNow);
+    }
+    if (valList.size() > 0) {
+      SpotValue brdVal;
+      brdVal.resource_id = board->board_info_->resource_id;
+
+      brdVal.status = (board->status_.Value() == XbrotherStatus::UnKown ? XbrotherStatus::Normal : board->status_.Value());
+
+      brdVal.value = std::to_string((int)brdVal.status);
+      brdVal.timestamp = std::time(nullptr);
+      SpotValueManager::Instance().AddValue(brdVal, valList);
+    }
+
+    // 命令采集间隔
+    //只有读命令才按命令间隔进行延时
+    int cmdInterval = board->board_info_->limit_interval;
     while (cmdInterval > 50) {
       std::this_thread::sleep_for(std::chrono::milliseconds(50));
       cmdInterval -= 50;
@@ -95,6 +109,12 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     if (cmdInterval > 0) {
       std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
     }
+  }
+
+  command.Notify(cmdSts);
+
+  if (cmdLog != nullptr) {
+    board->AddDebugLog(cmdLog);
   }
 
   board->capture_.Capture(command);

@@ -56,6 +56,10 @@ message CommonMsg1 {
 	string error_code=2 [json_name="error_code"];
 	string error_msg =3 [json_name="error_msg"];
 }
+message CommonMsg2 {
+	string error_code= 1 [json_name="error_code"];
+	string error_msg = 2 [json_name="error_msg"];
+}
 
 message DebugIdMsg {
 
@@ -78,3 +82,6 @@ message TemplateIDs {
 	repeated string device_type = 1 [json_name="device_type"];
 }
 
+message UpdateProtocolsReq {
+	repeated string protocols = 1 [json_name = "protocols"];
+}

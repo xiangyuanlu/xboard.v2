@@ -67,9 +67,9 @@ int ExprEngine::Compile() {
     }
   }
   int index = 0;
-
+  valArray.resize(varArray.size());
   for (auto&& var : varArray) {
-    symArray.push_back({var.c_str(), &valArray[index % 128]});
+    symArray.push_back({var.c_str(), &valArray[index]});
     index++;
   }
 
@@ -93,9 +93,10 @@ std::tuple<double, int> ExprEngine::Compute(const std::string& exprTxt, std::fun
 
       int inx = 0;
       for (auto id : idSet) {
-        valArray[(inx++) % 128] = func(id);
+        valArray[(inx++)] = func(id);
       }
-      return {te_eval(expr.get()), 0};
+      auto result = te_eval(expr.get());
+      return {result, 0};
     }
   } catch (...) {
   }
