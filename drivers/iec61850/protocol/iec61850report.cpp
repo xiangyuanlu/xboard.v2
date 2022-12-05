@@ -37,7 +37,7 @@ ReportController::~ReportController() {
 }
 
 IedClientError ReportController::Enable() {
-  enableStatus = true;
+  // enableStatus = true;
   if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
   // Disable();
   ClientReportControlBlock_setRptEna(rcb, true);

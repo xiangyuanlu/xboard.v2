@@ -93,8 +93,9 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   auto reportcontroller = (ReportController*)parameter;
   auto board = reportcontroller->model->board;
   auto iec61850_board = static_cast<IEC61850Board*>(board);
-  // std::shared_ptr<IEC61850Command> cmd =
-  // std::dynamic_pointer_cast<IEC61850Command>(board->read_commands_[0]);
+
+  //创建一个当前时间当作采集时间而非数据时间
+  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow();
 
   std::lock_guard<std::mutex> lg(iec61850_board->reportMap_mu);
   auto spot_list =
@@ -106,13 +107,10 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
     reportcontroller->entryID = entryid;
   }
   if (entryid != NULL) {
-    // std::cout << "entryID :  ";
     for (int i = 0; i < 8; i++) {
       reportcontroller->mms_entryid[i] =
           MmsValue_getOctetStringOctet(entryid, i);
-      // std::cout << std::to_string(reportcontroller->mms_entryid[i]);
     }
-    // std::cout << std::endl;
   }
 
   int64_t unixTime;  // ms
@@ -256,14 +254,14 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
         // std::cout << "recieve value: " << spotinfo->resource_id << "    "
         //           << val_str << std::endl;
         valList.emplace_back(spotinfo->id, spotinfo->resource_id, val_str,
-                             XbrotherStatus::Normal, unixTime / 1000,
+                             XbrotherStatus::Normal, timeNow / 1000,
                              ClientReport_getReasonForInclusion(report, i),
                              unixTime);
         int id = spotinfo->id - 1;
         if (id < iec61850_board->reportValues.size()) {
           iec61850_board->reportValues[id]->value = val_str;
           iec61850_board->reportValues[id]->status = XbrotherStatus::Normal;
-          iec61850_board->reportValues[id]->timestamp = unixTime / 1000;
+          iec61850_board->reportValues[id]->timestamp = timeNow / 1000;
           iec61850_board->reportValues[id]->time_ms = unixTime;
         }
       }
@@ -275,7 +273,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
     brdVal.resource_id = board->board_info_->resource_id;
     brdVal.status = iec61850_board->iec61850status_;
     brdVal.value = std::to_string((int)brdVal.status);
-    brdVal.timestamp = unixTime_report / 1000;
+    brdVal.timestamp = timeNow / 1000;
     SpotValueManager::Instance().AddValue(brdVal, valList);
   }
 }
@@ -285,34 +283,23 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
   auto board = this->model->board;
   auto iec61850_board = static_cast<IEC61850Board*>(board);
 
+  //创建一个当前时间当作采集时间
+  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow();
+
   std::vector<SpotValue> val_vector;
   // int i = 0;
   int64_t lastTimeRev = lastTime;
-  // for (auto& par : iec61850_board->reportMap) {
-  //   auto report = Pool.find(par.first);
-  //   if (report != Pool.end()) {
-  //     lastTimeRev = report->second->lastRecieve;
-  //   }
-  //   for (auto& spot : par.second) {
-  //     val_vector.emplace_back(spot->id, spot->resource_id, "-", status,
-  //                             lastTimeRev / 1000, 0, lastTimeRev);
-  //     if (i != 0 && i % 100 == 0) {
-  //       std::this_thread::sleep_for(std::chrono::milliseconds(50));
-  //     }
-  //     i++;
-  //   }
-  // }
   for (auto& spot : iec61850_board->reportValues) {
     spot->value = "-";
     spot->status = status;
-    val_vector.emplace_back(spot->id, spot->resource_id, "-", status,
+    val_vector.emplace_back(spot->id, spot->resource_id, spot->value, status,
                             spot->timestamp, 0, spot->time_ms);
   }
 
   brdVal.resource_id = board->board_info_->resource_id;
   brdVal.status = status;
   brdVal.value = std::to_string((int)brdVal.status);
-  brdVal.timestamp = lastTimeRev / 1000;
+  brdVal.timestamp = timeNow / 1000;
 
   SpotValueManager::Instance().AddValue(brdVal, val_vector);
 }
@@ -377,7 +364,7 @@ bool IEC61850reportpool::collect() {
 
   if (!run) return false;
 
-  int64_t timeNow = getMillisecondTimeNow();
+  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow();
   if (timeNow - lastTime < interval_ms) return false;
   lastTime = timeNow;
 
@@ -392,6 +379,12 @@ bool IEC61850reportpool::collect() {
   this->GIALL();
 
   return true;
+}
+
+void IEC61850reportpool::setEnableStatus(bool status) {
+  for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
+    iter->second->enableStatus = status;
+  }
 }
 
 std::pair<std::string, iec61850::IBusiness*> IEC61850reportpool::build(
@@ -422,7 +415,6 @@ std::pair<std::string, iec61850::IBusiness*> IEC61850reportpool::build(
   // for (auto& report : reportpool->Pool) {
   //   report.second->Install(reportCallbackFunction, report.second.get());
   // }
-
   reportpool->interval_ms = board->board_info_->limit_interval;
   return std::pair<std::string, iec61850::IBusiness*>("reportPool", reportpool);
 }

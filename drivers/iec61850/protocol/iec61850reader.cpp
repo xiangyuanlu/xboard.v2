@@ -132,7 +132,7 @@ void IEC61850reader::PushCommunicationError(enum XbrotherStatus status) {
 
   std::vector<SpotValue> val_vector;
   for (auto &spot : iec61850_board->readSpotValues) {
-    val_vector.emplace_back(spot->id, spot->resource_id, "-", status,
+    val_vector.emplace_back(spot->id, spot->resource_id, spot->value, status,
                             spot->timestamp, 0, spot->time_ms);
   }
 
