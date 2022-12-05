@@ -79,6 +79,8 @@ class ApiApp : public IApp {
   void GetHistoryData(const handy::HttpConnPtr &conn);
   void GetTsdbConfig(const handy::HttpConnPtr &conn);
   void PostTsdbConfig(const handy::HttpConnPtr &conn);
+  // monit检活接口
+  void GetKeepAlive(const handy::HttpConnPtr &conn);
 
   private:
   static ApiApp *g_pApiApp;                        // API服务单例

@@ -93,6 +93,7 @@ UNIVERSE_EXPORT int DeleteBoard(const std::string &board_id) {
 }
 
 UNIVERSE_EXPORT int UpdateTemplate(const std::string &board_type) {
+  Info("UpdateTemplate:{}", board_type);
   BoardManager::Instance().UpdateTemplate<UniverseCommandBuilder>(board_type);
   return 0;
 }
