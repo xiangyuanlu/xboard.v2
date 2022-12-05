@@ -13,12 +13,13 @@ IEC61850Singleconnection::~IEC61850Singleconnection() {}
 
 bool IEC61850Singleconnection::exit() {
   IedConnection_close(ConnA);
-  std::cout << "iec61850 connection exit" << std::endl;
   setTerminalFlag(false);
+  is_close = 1;
   RunningConn = nullptr;
   // 等待结束
   if (TcpRecoverer.joinable()) TcpRecoverer.join();
   IedConnection_destroy(ConnA);
+  Info("iec61850 connection exit");
   return true;
 }
 
@@ -66,8 +67,6 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
     // 尝试重联
     while (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
       std::this_thread::sleep_for(std::chrono::milliseconds(300));
-      std::cout << "single connection  status:"
-                << IedConnection_getState(this->ConnA) << std::endl;
       //处于恢复过程也要判断是否被主动关闭
       if (this->is_close == 1) return;
       if (this->getTerminalFlag() == false) {

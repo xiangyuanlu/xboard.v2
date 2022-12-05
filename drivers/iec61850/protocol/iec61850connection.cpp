@@ -20,7 +20,7 @@ IEC61850connection::~IEC61850connection() {}
 bool IEC61850connection::exit() {
   IedConnection_close(ConnA);
   IedConnection_close(ConnB);
-  std::cout << "iec61850 connection exit" << std::endl;
+  is_close = 1;
   setTerminalFlag(false);
   RunningConn = nullptr;
   // 等待结束
@@ -28,6 +28,7 @@ bool IEC61850connection::exit() {
   // if (TcpRecoverer.joinable()) TcpRecoverer.join();
   IedConnection_destroy(ConnA);
   IedConnection_destroy(ConnB);
+  Info("iec61850 connection exit");
   return true;
 }
 

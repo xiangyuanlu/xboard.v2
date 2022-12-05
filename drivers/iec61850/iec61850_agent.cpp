@@ -36,20 +36,20 @@ IEC61850Agent::~IEC61850Agent() { blobDestroy(iblobpusher); }
 int IEC61850Agent::Match(std::string params) { return 0; }
 
 int IEC61850Agent::DelBoard(std::string resource_id) {
-  std::lock_guard<std::mutex> lock(mtx_boards_);
-
   if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
     auto iec61850_board = std::static_pointer_cast<IEC61850Board>(brd->second);
     // iec61850_board->model->conn->Close();
-    for (auto& bus : iec61850_board->model->businessPool) {
-      bus.second->exit();
+    {
+      std::lock_guard<std::mutex> lock(mtx_boards_);
+      for (auto& bus : iec61850_board->model->businessPool) {
+        bus.second->exit();
+      }
+      iec61850_board->model->conn->exit();
+      brd->second->Deleted = true;
+      boards_.remove(brd->second);
+      boards_by_id_.erase(brd);
+      this->ResetAgent();
     }
-    iec61850_board->model->conn->exit();
-    brd->second->Deleted = true;
-
-    boards_.remove(brd->second);
-    boards_by_id_.erase(brd);
-    this->ResetAgent();
   }
 
   return 0;
