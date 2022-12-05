@@ -7,6 +7,7 @@
 #endif
 
 #include "internal/app/event/event_option_db.h"
+
 namespace xbrother {
 namespace xboard {
 
@@ -28,7 +29,9 @@ class EventOptionDBSqlite : public IEventOptionDB {
 
   int BatchOperation() override;
 
-  int EventConfirm(const std::string &ruleID) override;
+  int EventConfirm(const EventConfirmReq *request) override;
+
+  int AutoConfirm(const std::string &ruleId) override;
 
   int SetMaxStorage(int maxCount) override;
 

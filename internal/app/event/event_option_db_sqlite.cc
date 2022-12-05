@@ -437,8 +437,15 @@ int EventOptionDBSqlite::BatchOperation() {
   return SUCCESS_X;
 }
 
-int EventOptionDBSqlite::EventConfirm(const std::string &ruleID) {
-  std::string strSql = "UPDATE event SET eventStatus = ? WHERE ruleID = ?";
+int EventOptionDBSqlite::EventConfirm(const EventConfirmReq *request) {
+  std::string eventId = request->event_id();
+  std::string comStatus = request->confirm_status();
+  std::string comPreson = request->confirm_preson();
+  std::string comDes = request->confirm_des();
+  std::string comTime = std::to_string(time(0));
+  std::string strSql =
+      "UPDATE event SET confrimTime = ?,eventStatus = ?,processor = "
+      "?,confrimDes = ? WHERE eventId = ?";
   sqlite3_stmt *stmtAuto{NULL};
 
   int rc =
@@ -453,8 +460,17 @@ int EventOptionDBSqlite::EventConfirm(const std::string &ruleID) {
   }
 
   sqlite3_reset(stmtAuto);
-  std::string strStatus = std::to_string(Status::Confirm1);
-  if (sqlite3_bind_text(stmtAuto, 1, strStatus.c_str(), strStatus.size(),
+  if (sqlite3_bind_text(stmtAuto, 1, comTime.c_str(), comTime.size(), NULL) !=
+      SQLITE_OK) {
+    Error("sqlite3_bind_text run enable failed");
+    if (stmtAuto != NULL) {
+      sqlite3_finalize(stmtAuto);
+    }
+    stmtAuto = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+
+  if (sqlite3_bind_text(stmtAuto, 2, comStatus.c_str(), comStatus.size(),
                         NULL) != SQLITE_OK) {
     Error("sqlite3_bind_text run enable failed");
     if (stmtAuto != NULL) {
@@ -464,7 +480,113 @@ int EventOptionDBSqlite::EventConfirm(const std::string &ruleID) {
     return SQLITE_EXEC_ERROR;
   }
 
-  if (sqlite3_bind_text(stmtAuto, 2, ruleID.c_str(), ruleID.size(), NULL) !=
+  if (sqlite3_bind_text(stmtAuto, 3, comPreson.c_str(), comPreson.size(),
+                        NULL) != SQLITE_OK) {
+    Error("sqlite3_bind_text run enable failed");
+    if (stmtAuto != NULL) {
+      sqlite3_finalize(stmtAuto);
+    }
+    stmtAuto = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+
+  if (sqlite3_bind_text(stmtAuto, 4, comDes.c_str(), comDes.size(), NULL) !=
+      SQLITE_OK) {
+    Error("sqlite3_bind_text run enable failed");
+    if (stmtAuto != NULL) {
+      sqlite3_finalize(stmtAuto);
+    }
+    stmtAuto = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+
+  if (sqlite3_bind_text(stmtAuto, 5, eventId.c_str(), eventId.size(), NULL) !=
+      SQLITE_OK) {
+    Error("sqlite3_bind_text run enable failed");
+    if (stmtAuto != NULL) {
+      sqlite3_finalize(stmtAuto);
+    }
+    stmtAuto = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+
+  if (sqlite3_step(stmtAuto) != SQLITE_DONE) {
+    Error("sqlite3_step failed");
+    if (stmtAuto != NULL) {
+      sqlite3_finalize(stmtAuto);
+    }
+    stmtAuto = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+  sqlite3_finalize(stmtAuto);
+  stmtAuto = NULL;
+
+  return SUCCESS_X;
+}
+
+int EventOptionDBSqlite::AutoConfirm(const std::string &ruleId) {
+  std::string comStatus = std::to_string(Status::Confirm1);
+  std::string comPreson = "系统";
+  std::string comDes = "系统自动确认";
+  std::string comTime = std::to_string(time(0));
+  std::string strSql =
+      "UPDATE event SET confrimTime = ?,eventStatus = ?,processor = "
+      "?,confrimDes = ? WHERE ruleId = ?";
+  sqlite3_stmt *stmtAuto{NULL};
+
+  int rc =
+      sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &stmtAuto, NULL);
+  if (rc != SQLITE_OK) {
+    Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
+    if (stmtAuto != NULL) {
+      sqlite3_finalize(stmtAuto);
+    }
+    stmtAuto = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+
+  sqlite3_reset(stmtAuto);
+  if (sqlite3_bind_text(stmtAuto, 1, comTime.c_str(), comTime.size(), NULL) !=
+      SQLITE_OK) {
+    Error("sqlite3_bind_text run enable failed");
+    if (stmtAuto != NULL) {
+      sqlite3_finalize(stmtAuto);
+    }
+    stmtAuto = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+
+  if (sqlite3_bind_text(stmtAuto, 2, comStatus.c_str(), comStatus.size(),
+                        NULL) != SQLITE_OK) {
+    Error("sqlite3_bind_text run enable failed");
+    if (stmtAuto != NULL) {
+      sqlite3_finalize(stmtAuto);
+    }
+    stmtAuto = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+
+  if (sqlite3_bind_text(stmtAuto, 3, comPreson.c_str(), comPreson.size(),
+                        NULL) != SQLITE_OK) {
+    Error("sqlite3_bind_text run enable failed");
+    if (stmtAuto != NULL) {
+      sqlite3_finalize(stmtAuto);
+    }
+    stmtAuto = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+
+  if (sqlite3_bind_text(stmtAuto, 4, comDes.c_str(), comDes.size(), NULL) !=
+      SQLITE_OK) {
+    Error("sqlite3_bind_text run enable failed");
+    if (stmtAuto != NULL) {
+      sqlite3_finalize(stmtAuto);
+    }
+    stmtAuto = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+
+  if (sqlite3_bind_text(stmtAuto, 5, ruleId.c_str(), ruleId.size(), NULL) !=
       SQLITE_OK) {
     Error("sqlite3_bind_text run enable failed");
     if (stmtAuto != NULL) {

@@ -3,6 +3,8 @@
 #include <vector>
 
 #include "internal/app/event/event_struct.h"
+#include "internal/pkg/proto/event/event.pb.h"
+using internal::pkg::proto::event::EventConfirmReq;
 namespace xbrother {
 namespace xboard {
 
@@ -24,7 +26,9 @@ class IEventOptionDB {
 
   virtual int BatchOperation() = 0;
 
-  virtual int EventConfirm(const std::string &ruleID) = 0;
+  virtual int EventConfirm(const EventConfirmReq *request) = 0;
+
+  virtual int AutoConfirm(const std::string &ruleID) = 0;
 
   virtual int SetMaxStorage(int maxCount) = 0;
 };

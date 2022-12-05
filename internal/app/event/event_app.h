@@ -88,7 +88,6 @@ class EventApp : public IApp {
   int UpdateCompressProcess();                         //压缩规则更新
 
   int AutoConfirm();  //删除规则产生的告警自动确认
-  int UpdateAutoConfirmToDB();
   void EventInfoToPB(const EventInfo& eventInfo, EventDesc* desc);
   bool MatchEvent(const SelectCondition& condition, const EventInfo& eventInfo);
   void EventConfigToMap();
@@ -103,8 +102,8 @@ class EventApp : public IApp {
 
   /********test*******/
   // int TestRecvSpotValue();  //测试的接收测点数据
-  //int RecvEvent();  //测试事件获取
-  //int64_t m_count{0};
+  // int RecvEvent();  //测试事件获取
+  // int64_t m_count{0};
   /********test*******/
 
   static void CheckEvent(void* param);  //检测过期事件
@@ -126,8 +125,10 @@ class EventApp : public IApp {
 
   //规则相关
   std::mutex m_mutexRule;
-  std::set<std::string> m_setOldRules{};  //上一次的规则名集合，，用于比较确认
-  std::set<std::string> m_setNewRules{};  //新的规则名集合，用于比较确认
+  std::map<std::string, std::set<std::string>>
+      m_setOldRules{};  //上一次的规则名集合，，用于比较确认
+  std::map<std::string, std::set<std::string>>
+      m_setNewRules{};  //新的规则名集合，用于比较确认
   std::map<std::string, std::vector<JSRule>> m_mapRuleMap{};
   std::map<std::string, JSCompressor> m_mapComMap{};
 

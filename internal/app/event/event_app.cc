@@ -276,6 +276,7 @@ int EventApp::CreateProcessChain() {
   std::lock_guard<std::mutex> lock(m_mutexRule);
   m_procChain.clear();
   m_setOldRules = m_setNewRules;
+  m_setNewRules.clear();
   for (const auto& ruleMap : m_mapRuleMap) {
     std::string reID = ruleMap.first;
     std::vector<std::vector<IProcessor*>> vecProcChain;  //多组处理链
@@ -285,11 +286,11 @@ int EventApp::CreateProcessChain() {
     IProcessor* eventProc = nullptr;
     // for (int i = 0; i < int(m_procOrder.size()); i++)
     //   procChin.emplace_back(nullptr);
-
+    std::set<std::string> ruleSet;
     auto rules = ruleMap.second;
     //添加过滤和事件生成器
     for (const auto& rule : rules) {
-      m_setNewRules.insert(rule.name);
+      ruleSet.insert(rule.name);
       if (rule.type == "ValidateRule") {  //过滤器
         fileProc = ProcessorFactory::CreateProcess(ProcessType::FILTER);
         fileProc->Unmarshal(rule.payload);
@@ -316,6 +317,7 @@ int EventApp::CreateProcessChain() {
     }
     // vecProcChain.emplace_back(procChin);
     m_procChain[reID] = vecProcChain;
+    m_setNewRules[reID] = ruleSet;
   }
   UpdateCompressProcess();
   return SUCCESS_X;
@@ -765,9 +767,6 @@ int EventApp::PostUpdateRules(const FileReq* request, Empty* response) {
   //已删除的规则产生的事件需要自动确认
   AutoConfirm();
 
-  //更新数据库
-  UpdateAutoConfirmToDB();
-
   return SUCCESS_X;
 }
 
@@ -782,7 +781,7 @@ int EventApp::PostEventConfirm(const EventConfirmReq* request,
                                Empty* response) {
   std::string id = request->event_id();
   //修改DB
-  EventOptionDBHelper::GetInstance()->GetOptionDB()->EventConfirm(id);
+  EventOptionDBHelper::GetInstance()->GetOptionDB()->EventConfirm(request);
   //修改缓存
   std::lock_guard<std::mutex> lock(m_mutexEvent);
   for (auto& event : m_mapAllEvent) {
@@ -799,29 +798,26 @@ int EventApp::PostEventConfirm(const EventConfirmReq* request,
 
 int EventApp::AutoConfirm() {
   std::lock_guard<std::mutex> lock(m_mutexEvent);
-  for (const auto& id : m_setNewRules) {
-    if (m_setOldRules.find(id) == m_setOldRules.end()) {
-      //修改DB
-      EventOptionDBHelper::GetInstance()->GetOptionDB()->EventConfirm(id);
-      //修改缓存
-      for (auto& event : m_mapAllEvent) {
-        if (event.second.ruleId == id) {
-          event.second.state.status = Status::Confirm1;
-          event.second.state.description = "自动确认";
-          event.second.state.confrimtime = time(nullptr);
-          event.second.state.processor = "系统";
+  for (const auto& ruleSet : m_setNewRules) {
+    auto it = m_setOldRules.find(ruleSet.first);
+    if (it != m_setOldRules.end()) {
+      auto newRuleIds = ruleSet.second;
+      auto oldRuleIds = it->second;
+      for (const auto& id : oldRuleIds) {
+        if (newRuleIds.find(id) == newRuleIds.end()) {
+          //修改DB
+          EventOptionDBHelper::GetInstance()->GetOptionDB()->AutoConfirm(id);
+          //修改缓存
+          for (auto& event : m_mapAllEvent) {
+            if (event.second.ruleId == id) {
+              event.second.state.status = Status::Confirm1;
+              event.second.state.description = "自动确认";
+              event.second.state.confrimtime = time(nullptr);
+              event.second.state.processor = "系统";
+            }
+          }
         }
       }
-    }
-  }
-  return SUCCESS_X;
-}
-
-int EventApp::UpdateAutoConfirmToDB() {
-  for (const auto& id : m_setNewRules) {
-    if (m_setOldRules.find(id) == m_setOldRules.end()) {
-      //修改DB
-      EventOptionDBHelper::GetInstance()->GetOptionDB()->EventConfirm(id);
     }
   }
   return SUCCESS_X;
@@ -837,7 +833,6 @@ int EventApp::AddEvent(const EventInfo& eventInfo) {
   if (eventInfo.guid.empty()) return -1;
   std::lock_guard<std::mutex> lock(m_mutexEvent);
   m_mapAllEvent[eventInfo.guid] = eventInfo;
-  // m_mapSaveEvent[eventInfo.guid] = eventInfo;
   m_dbOutput->Write(eventInfo);
   // m_mqOutput->Write(eventInfo);
   return SUCCESS_X;
@@ -849,10 +844,6 @@ int EventApp::DelEvent(const std::string& eventID) {
   if (it != m_mapAllEvent.end()) {
     m_mapAllEvent.erase(it);
   }
-  /*it = m_mapSaveEvent.find(eventID);
-  if (it != m_mapSaveEvent.end()) {
-    m_mapSaveEvent.erase(it);
-  }*/
   return SUCCESS_X;
 }
 int EventApp::UpdateEvent(const std::string& eventID,
@@ -860,7 +851,6 @@ int EventApp::UpdateEvent(const std::string& eventID,
   if (eventID.empty()) return -1;
   std::lock_guard<std::mutex> lock(m_mutexEvent);
   m_mapAllEvent[eventInfo.guid] = eventInfo;
-  // m_mapSaveEvent[eventInfo.guid] = eventInfo;
   return SUCCESS_X;
 }
 
