@@ -99,7 +99,7 @@ bool MibManager::CheckFileAndLoad(std::string& result) {
     //失败，将临时文件删除
     unlink(m_cfg->tableConf.tempTablePath.c_str());
     result = MibFile::GetCodeMsg(vaildRes);
-    result += "/n将保留上次成功上传的点表";
+    result += " 该点表将不会生效";
     return false;
   }
 
