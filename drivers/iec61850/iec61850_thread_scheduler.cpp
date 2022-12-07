@@ -75,7 +75,7 @@ int Threadscheduler::Work(int id, int cmdIdx, int cmdNum, std::string flag) {
         if (basebuniss.get()->model->board->Deleted) return 0;
         //采集
         basebuniss.get()->collect();
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
       } else {
         //设备被删除后退出

@@ -39,17 +39,19 @@ int IEC61850Agent::DelBoard(std::string resource_id) {
   if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
     auto iec61850_board = std::static_pointer_cast<IEC61850Board>(brd->second);
     // iec61850_board->model->conn->Close();
-    {
-      std::lock_guard<std::mutex> lock(mtx_boards_);
+
       for (auto& bus : iec61850_board->model->businessPool) {
         bus.second->exit();
       }
-      iec61850_board->model->conn->exit();
-      brd->second->Deleted = true;
-      boards_.remove(brd->second);
-      boards_by_id_.erase(brd);
+      {
+        iec61850_board->model->conn->exit();
+        std::lock_guard<std::mutex> lock(mtx_boards_);
+        brd->second->Deleted = true;
+        brd->second->agent_.reset();
+        boards_.remove(brd->second);
+        boards_by_id_.erase(brd);
+      }
       this->ResetAgent();
-    }
   }
 
   return 0;
@@ -175,10 +177,10 @@ int IEC61850Agent ::ResetAgent() {
   int collectThreadnum = 1;
   int blobThreadnum = 1;
   //给采集线程分配业务数量
-  if (collectPool.size() % 5 > 0) {
-    collectThreadnum = collectPool.size() / 5 + 1;
+  if (collectPool.size() % 10 > 0) {
+    collectThreadnum = collectPool.size() / 10 + 1;
   } else {
-    collectThreadnum = collectPool.size() / 5;
+    collectThreadnum = collectPool.size() / 10;
   }
   if (collectThreadnum < 1 || collectThreadnum > 64) {
     collectThreadnum = 1;
@@ -186,10 +188,10 @@ int IEC61850Agent ::ResetAgent() {
   collectScheduler->Concurrency(collectThreadnum, "collect");
 
   //给录波线程分配录波业务数量
-  if (blobPool.size() % 5 > 0) {
-    blobThreadnum = blobPool.size() / 5 + 1;
+  if (blobPool.size() % 10 > 0) {
+    blobThreadnum = blobPool.size() / 10 + 1;
   } else {
-    blobThreadnum = blobPool.size() / 5;
+    blobThreadnum = blobPool.size() / 10;
   }
   if (blobThreadnum < 1 || blobThreadnum > 64) {
     blobThreadnum = 1;
