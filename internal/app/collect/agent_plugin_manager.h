@@ -35,6 +35,7 @@ class AgentPluginManager {
   //--agentName采集代理名称
   int GetAgentName(const std::string &protocolName, std::string &agentName);
 
+  int DeleteProtoToAgentCache(const std::string &protocolName);
   //根据采集代理名找到对应的采集代理配置
   //--agentName采集代理名称
   AgentConf *GetAgentConf(const std::string &agentName);

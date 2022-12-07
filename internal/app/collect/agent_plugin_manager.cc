@@ -170,5 +170,20 @@ int AgentPluginManager::initPlugin(const std::string &agentName, std::shared_ptr
   return SUCCESS_X;
 }
 
+int AgentPluginManager::DeleteProtoToAgentCache(const std::string &protocolName) {  //查找协议与采集代理名映射，找到则返回
+  {
+#ifdef LIBGO
+    std::lock_guard<co_mutex> lock(protoToAgentLock_);
+#else
+    std::lock_guard<std::mutex> lock(protoToAgentLock_);
+#endif
+    auto it = protoToAgent_.find(protocolName);
+    if (it != protoToAgent_.end()) {
+      protoToAgent_.erase(protocolName);
+    }
+  }
+  return SUCCESS_X;
+}
+
 }  // namespace xboard
 }  // namespace xbrother

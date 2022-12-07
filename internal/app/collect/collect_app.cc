@@ -1393,6 +1393,8 @@ int CollectApp::constructBoardInfo(const std::shared_ptr<resource::IBoardItem>& 
   //根据采集代理名称找到对应的采集代理配置
   conf = pluginMgr_->GetAgentConf(agentName);
   if (conf == nullptr) {
+    //清除protocol与agentname的缓存，避免更新协议文件后获取到错误的映射关系
+    pluginMgr_->DeleteProtoToAgentCache(boardOut.protocol);
     Error("GetAgentConf cannot find AgentConf of {}", agentName);
     return NOT_EXIST_ERROR;
   }
