@@ -472,22 +472,24 @@ void MibManager::AddExportTask() {
 
 void MibManager::ExportResource(const std::string& flag) {
   pthread_setname_np(pthread_self(), "snmp_export");
+  {
+    bool updateResourceRes = true;
+    const nlohmann::json& resJson =
+        ToughlyGetResource(flag, 4, updateResourceRes);
+    if (!updateResourceRes) {
+      return;
+    }
 
-  bool updateResourceRes = true;
-  const nlohmann::json& resJson =
-      ToughlyGetResource(flag, 4, updateResourceRes);
-  if (!updateResourceRes) {
-    return;
+    MibFile::SaveResource(
+        m_cfg->tableConf.defaultTablePath, m_cfg->tableConf.allTablePath, flag,
+        resJson,
+        {m_cfg->staticOIDConf.systemName,
+         std::get<std::string>(
+             m_oidValueSnap[m_cfg->staticOIDConf.systemName].value)});
+    MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
   }
 
-  MibFile::SaveResource(
-      m_cfg->tableConf.defaultTablePath, m_cfg->tableConf.allTablePath, flag,
-      resJson,
-      {m_cfg->staticOIDConf.systemName,
-       std::get<std::string>(
-           m_oidValueSnap[m_cfg->staticOIDConf.systemName].value)});
-  MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
-
+  malloc_trim(0);
   //必须先置为最新文件再置导出为false
   m_latestFile = true;
   m_validExport = false;
