@@ -199,8 +199,8 @@ int EventApp::ParseRuleMapFile(const std::string& fileName) {
       return -1;
     }
     auto ruleMap = jsRuleMap["ruleMap"];
-    std::vector<JSRule> vecRule;
     for (auto& ruleMapItem : ruleMap) {
+      std::vector<JSRule> vecRule;
       string relid = ruleMapItem["reid"].get<string>();
       auto ruleItems = ruleMapItem["rule"];
       for (auto& ruleItem : ruleItems) {
@@ -260,7 +260,6 @@ int EventApp::ParseCompressFile(const std::string& fileName) {
       comPayload["value"] = ruleItem["value"].get<float>();
       comPayload["interval"] = ruleItem["interval"].get<int>();
       rule.payload = comPayload.dump();
-      std::cout << "comprocess payload:" << rule.payload << std::endl;
 
       m_mapComMap[relid] = rule;
     }
@@ -321,6 +320,7 @@ int EventApp::CreateProcessChain() {
     m_setNewRules[reID] = ruleSet;
   }
   UpdateCompressProcess();
+  Info("Create process chain success");
   return SUCCESS_X;
 }
 
@@ -628,7 +628,7 @@ int EventApp::PostEventInfo(const EventInfoReq* request,
   int total = 0;
   int count = 0;
   int startIndex = (number - 1) * size;
-  std::cout << "m_mapAllEvent size:" << m_mapAllEvent.size() << std::endl;
+  // std::cout << "m_mapAllEvent size:" << m_mapAllEvent.size() << std::endl;
   for (const auto& eventInfo : m_mapAllEvent) {
     if (!MatchEvent(request->select_condition(), eventInfo.second)) continue;
     total++;
@@ -637,6 +637,7 @@ int EventApp::PostEventInfo(const EventInfoReq* request,
     auto eventDes = response->add_events();
     EventInfoToPB(eventInfo.second, eventDes);
   }
+  Info("all event count:{},match count:{}", m_mapAllEvent.size(), total);
   response->set_total(total);
   return SUCCESS_X;
 }
@@ -737,10 +738,12 @@ int EventApp::PostEventExport(const EventExportReq* request,
     wks.cell("M" + colSuffix).value() = eventInfo.state.description;
   };
 
+  int count = 0;
   if (size == 0) {  //全量导出
     for (auto& eventInfo : m_mapAllEvent) {
       if (!MatchEvent(request->select_condition(), eventInfo.second)) continue;
       AddRow(eventInfo.second);
+      count++;
     }
   } else {  //条件导出
     for (int i = 0; i < size; i++) {
@@ -748,11 +751,13 @@ int EventApp::PostEventExport(const EventExportReq* request,
       auto it = m_mapAllEvent.find(id);
       if (it != m_mapAllEvent.end()) {
         AddRow(it->second);
+        count++;
       }
     }
   }
   doc.save();
   response->set_file_name(path + evnetFile);
+  Info("Event export success:{}", count);
   return SUCCESS_X;
 }
 
@@ -854,7 +859,8 @@ int EventApp::UpdateEvent(const std::string& eventID,
 }
 
 void EventApp::CheckEvent(void* param) {
-  std::cout << "CheckEvent call" << std::endl;
+  // std::cout << "CheckEvent call" << std::endl;
+  Info("time to check for expired event!");
   EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchOperation();
   EventApp::GetInstance()->GetTimerMgr()->AddTimer(1 * 60 * 60 * 1000,
                                                    CheckEvent, nullptr);

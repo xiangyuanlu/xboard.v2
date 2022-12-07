@@ -431,9 +431,6 @@ int EventOptionDBSqlite::BatchOperation() {
   // step3. 把数据的数据存一份都内存
   DatabaseToCache();
 
-  // EventApp::GetInstance()->ClearSaveEvent();
-  // EventApp::GetInstance()->ClearAllEvent();
-
   return SUCCESS_X;
 }
 
@@ -443,6 +440,8 @@ int EventOptionDBSqlite::EventConfirm(const EventConfirmReq *request) {
   std::string comPreson = request->confirm_preson();
   std::string comDes = request->confirm_des();
   std::string comTime = std::to_string(time(0));
+  if (eventId.empty()) return PARAMS_ERROR;
+
   std::string strSql =
       "UPDATE event SET confrimTime = ?,eventStatus = ?,processor = "
       "?,confrimDes = ? WHERE eventId = ?";
@@ -520,7 +519,7 @@ int EventOptionDBSqlite::EventConfirm(const EventConfirmReq *request) {
   }
   sqlite3_finalize(stmtAuto);
   stmtAuto = NULL;
-
+  Info("EventConfirm:{} success", eventId);
   return SUCCESS_X;
 }
 
@@ -606,7 +605,7 @@ int EventOptionDBSqlite::AutoConfirm(const std::string &ruleId) {
   }
   sqlite3_finalize(stmtAuto);
   stmtAuto = NULL;
-
+  Info("AutoConfirm rule:{} success", ruleId);
   return SUCCESS_X;
 }
 int EventOptionDBSqlite::SetMaxStorage(int maxCount) {

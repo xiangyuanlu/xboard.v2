@@ -26,7 +26,8 @@ bool SpotManager::Init() {
 void SpotManager::OnUpdate(const std::string& str) {
   m_info = str;
   auto resources = BuildResource(str);
-  std::cout << "OnUpdate:" << str << std::endl;
+  // std::cout << "spot info:" << str << std::endl;
+  Info("spot info:{}", str);
 }
 
 //从cmdb获取resource,格式/r/n{}/r/n{}，不生成OID，需要经过解析
