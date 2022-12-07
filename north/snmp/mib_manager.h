@@ -26,7 +26,8 @@ class MibManager : public IResourceObserver {
 
   bool NeedUpdate(bool defaultRule);
   bool UpdateOption(bool defaultRule, const std::string& systemName);
-  bool Update(std::string flag = "snmp_north");
+
+  void AsyncUpdate(const std::string& flag = "load");
 
   void WaitResource();
   void IgnoreResource();
@@ -63,11 +64,15 @@ class MibManager : public IResourceObserver {
   void OnUpdate(const nlohmann::json& resource, const std::string& flag) final;
 
  private:
+  void Update(const std::string& flag);
+  const nlohmann::json& ToughlyGetResource(const std::string& flag, int total,
+                                           bool& result);
+  void UpdateResouce(const nlohmann::json& resource, const std::string& flag);
+
   nlohmann::json GetMapper();
   void SaveMapper(const nlohmann::json& mapper);
 
-  void ReloadLoop();
-
+  void AddExportTask();
   void ExportResource(const std::string& flag = "default");
 
   bool ParseResource(const nlohmann::json& resJson);
@@ -93,14 +98,14 @@ class MibManager : public IResourceObserver {
 
   std::shared_mutex m_mtxResource;  //读写R-O-V互斥量
   std::mutex m_mtxAllFile;          //映射表互斥量
-  std::mutex m_mtxDefaultFile;      //默认点表互斥量
+  std::mutex m_mtxDefaultFile;  //默认点表互斥量,总是和映射表一起使用
   std::mutex m_mtxDIYFile;          //自定义点表互斥量
   std::mutex m_mtxNoEmptyResource;  // R-O-V非空互斥量
 
   std::condition_variable m_noEmptyResource;  // R-O-V非空条件变量
   std::condition_variable m_overDueFile;  //默认点表文件过期条件变量
 
-  std::thread m_fileThread;  //文件资源线程
+  std::thread resourceThread;  //主动更新资源线程，包含加载和下载
 
   //配置,注意只读,只允许并且必须在外部变化时在init中改变指向的值
   std::shared_ptr<SnmpConf> m_cfg;

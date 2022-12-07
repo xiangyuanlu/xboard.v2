@@ -51,10 +51,8 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
   if (m_runFlag) return SUCCESS_X;
   if (m_mibManager.use_count() > 0) {
     //不应该走这个分支
-    if (!m_mibManager->Update()) {
-      Error("snmp update resource error");
-      return NORTH_REFRESH_ERROR;
-    }
+    m_mibManager->AsyncUpdate();
+    Info("warring: old mibManager was used when start snmp!");
   } else {
     //重新创建m_mibManager
     m_mibManager = std::make_shared<MibManager>();
@@ -70,11 +68,11 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
       optionJson = nlohmann::json::parse(option.option());
       bool defaultOID = optionJson["oidRule"] == 1;
 
-      if (!m_mibManager->UpdateOption(defaultOID, option.name()) ||
-          !m_mibManager->Update()) {
-        Error("snmp update resource error! please restart snmp north");
+      if (!m_mibManager->UpdateOption(defaultOID, option.name())) {
+        Error("snmp update resource error!");
         return NORTH_REFRESH_ERROR;
       }
+      m_mibManager->AsyncUpdate();
     } catch (const std::exception& e) {
       Error("parse snmp option error:{}", e.what());
       return PARAMS_ERROR;
@@ -104,9 +102,8 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
       return NOT_SUPPORT_ERROR;
 
     //只有当开启、需要更新时才全量更新
-    if (startFlag && needUpdate && !m_mibManager->Update()) {
-      Error("snmp update resource error! please restart snmp north");
-      return NORTH_REFRESH_ERROR;
+    if (startFlag && needUpdate) {
+      m_mibManager->AsyncUpdate();
     }
 
     int port = optionJson["port"];

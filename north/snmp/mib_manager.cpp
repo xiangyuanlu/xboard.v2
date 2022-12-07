@@ -19,14 +19,12 @@ MibManager::~MibManager() {
   m_close = true;
   m_overDueFile.notify_all();
   m_noEmptyResource.notify_all();
-  if (m_fileThread.joinable()) m_fileThread.join();
+  if (resourceThread.joinable()) resourceThread.join();
 }
 
 //初始化参数
 bool MibManager::Init(const std::shared_ptr<SnmpConf>& cfg) {
   m_cfg = cfg;
-  std::thread th(&MibManager::ReloadLoop, this);
-  m_fileThread.swap(th);
   return true;
 }
 
@@ -52,18 +50,18 @@ bool MibManager::UpdateOption(bool defaultRule, const std::string& systemName) {
   return true;
 }
 
-//主动更新资源，不等待返回
-bool MibManager::Update(std::string flag) {
-  auto ptrQueue = std::make_shared<CBlockQueue<ProgressMsg>>();
-  MsgManager<ProgressMsg>::GetInstance().AddQueue("load", ptrQueue);
+//主动异步更新资源
+void MibManager::AsyncUpdate(const std::string& flag) {
+  auto msgQueue = MsgManager<ProgressMsg>::GetInstance().AddQueue(flag);
   ProgressMsg msg;
-  msg.set_id("load");
-  msg.set_total(m_defaultOID ? 3 : 4);
-  msg.set_current(1);
-  msg.set_status(1);
-  msg.set_msg("正在更新资源");
-  ptrQueue->Push(msg);
-  return SharedResourceManager::GetInstance().UpdateResource(flag);
+  msg.set_current(0);
+  msg.set_total(1);
+  msg.set_status(MsgStatus::Loading);
+  msg.set_msg("正在清理缓存");
+  msgQueue->Push(msg);
+  if (resourceThread.joinable()) resourceThread.join();
+  std::thread th(&MibManager::Update, this, flag);
+  resourceThread.swap(th);
 }
 
 //让调用线程等待资源
@@ -80,8 +78,9 @@ bool MibManager::CheckUpdateFile() {
   if (!m_latestFile) {
     if (!m_validExport) {
       m_validExport = true;
-      m_overDueFile.notify_one();
+      AddExportTask();
     }
+    //正在导出资源表
     return true;
   }
   return false;
@@ -100,12 +99,13 @@ bool MibManager::CheckFileAndLoad(std::string& result) {
     //失败，将临时文件删除
     unlink(m_cfg->tableConf.tempTablePath.c_str());
     result = MibFile::GetCodeMsg(vaildRes);
+    result += "/n将保留上次成功上传的点表";
     return false;
   }
 
   if (!m_defaultOID) {
     //校验成功后，如果当前是自定义OID，立即应用,异步
-    return Update();
+    AsyncUpdate();
   }
   return true;
 }
@@ -117,7 +117,7 @@ void MibManager::OnPostResource(const std::string& str) {
 
   nlohmann::json resJson;
   try {
-    resJson = nlohmann::json::parse(str);
+    resJson = std::move(nlohmann::json::parse(str));
   } catch (const std::exception& e) {
     Error("format resource when device changed error:{}", e.what());
     return;
@@ -144,12 +144,9 @@ void MibManager::OnPostResource(const std::string& str) {
   if (m_defaultOID) {
     ParseResource(resJson);
   } else {
-    std::unordered_map<std::pair<std::string, std::string>, std::string,
-                       hash_pair>
-        mapper;
-    auto res = MibFile::BuildMapper(m_cfg->tableConf.diyTablePath, mapper);
+    auto mapper = MibFile::GetDIYMapper(m_cfg->tableConf.diyTablePath);
     malloc_trim(0);
-    if (!res) {
+    if (mapper.empty()) {
       Error("get diy mapper from {} error", m_cfg->tableConf.diyTablePath);
       return;
     }
@@ -269,76 +266,154 @@ std::variant<int, std::string> MibManager::GetValue(
   }
 }
 
-// cmdb中resource全量更新
+// cmdb中resource全量更新，由资源管理者调用
 void MibManager::OnUpdate(const nlohmann::json& resJson,
                           const std::string& flag) {
-  std::shared_ptr<CBlockQueue<ProgressMsg>> ptrQueue;
-  ProgressMsg msg;
-  msg.set_status(1);
+  return UpdateResouce(resJson, flag);
+}
 
-  std::string updateID = "load";
-  if (!MsgManager<ProgressMsg>::GetInstance().GetQueue(updateID, ptrQueue)) {
-    //队列不存在，一般不会出现
-    Error("unrecognizable update flag when get msg queue!");
-    return;
+//全量更新资源，总是异步完成
+void MibManager::Update(const std::string& flag) {
+  {
+    bool updateResourceRes = true;
+    const nlohmann::json& resJson =
+        ToughlyGetResource(flag, m_defaultOID ? 3 : 4, updateResourceRes);
+    if (!updateResourceRes) {
+      // TODO:通知北向关闭
+      return;
+    }
+    UpdateResouce(resJson, flag);
   }
-  msg.set_id(updateID);
+  malloc_trim(0);
+}
+
+//更新失败时重试，直到更新成功或超过最大尝试次数为止
+const nlohmann::json& MibManager::ToughlyGetResource(const std::string& flag,
+                                                     int total, bool& result) {
+  std::shared_ptr<CBlockQueue<ProgressMsg>> ptrQueue;
+  auto withMsg =
+      MsgManager<ProgressMsg>::GetInstance().GetQueue(flag, ptrQueue);
+  ProgressMsg msg;
+  if (withMsg) {
+    msg.set_status(MsgStatus::Loading);
+    msg.set_total(total);
+    msg.set_current(1);
+    msg.set_msg("正在更新资源");
+    ptrQueue->Push(msg);
+  }
+
+  const nlohmann::json& resJson =
+      SharedResourceManager::GetInstance().GetResource();
+
+  if (!SharedResourceManager::GetInstance().IsUpToDate()) {
+    //该分支不应该出现，但在xweb接口处理紧张时可能需要
+    int retry = 1;
+    while (retry <= m_cfg->serviceConf.maxRepostNum) {
+      if (withMsg) {
+        char buffer[50];
+        sprintf(buffer, "正在更新资源,重试次数 %d/%d", retry,
+                m_cfg->serviceConf.maxRepostNum);
+        msg.set_msg(buffer);
+        ptrQueue->Push(msg);
+      }
+
+      std::this_thread::sleep_for(
+          std::chrono::seconds(m_cfg->serviceConf.repostInterval));
+      SharedResourceManager::GetInstance().GetResource();
+      if (SharedResourceManager::GetInstance().IsUpToDate()) return resJson;
+      Error("snmp update resource from cmdb error, retry {}/{}", retry,
+            m_cfg->serviceConf.maxRepostNum);
+      retry++;
+    }
+    result = false;
+    //超过最大重试次数依然失败，日志和动画提示
+    if (withMsg) {
+      msg.set_status(MsgStatus::Disabled);
+      msg.set_total(1);
+      msg.set_current(1);
+      msg.set_msg("更新失败!重启SNMP或可能会解决问题");
+      ptrQueue->Push(msg);
+      MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
+    }
+
+    Error(
+        "snmp give up update resource after {} retry, you'd better restart it",
+        retry);
+  }
+
+  return resJson;
+}
+
+void MibManager::UpdateResouce(const nlohmann::json& resJson,
+                               const std::string& flag) {
+  std::shared_ptr<CBlockQueue<ProgressMsg>> ptrQueue;
+  auto withMsg =
+      MsgManager<ProgressMsg>::GetInstance().GetQueue(flag, ptrQueue);
+  ProgressMsg msg;
+  if (withMsg) {
+    msg.set_status(MsgStatus::Loading);
+  } else {
+    Info("snmp UpdateResouce without process msg");
+  }
 
   ResetResource();
 
   if (m_defaultOID) {
-    msg.set_total(3);
-    msg.set_current(2);
-    msg.set_msg("正在解析资源");
-    ptrQueue->Push(msg);
-
-    msg.set_status(2);
-    msg.set_current(3);
-    if (ParseResource(resJson)) {
-      msg.set_msg("资源应用成功!");
-    } else {
-      msg.set_msg("资源解析失败,mib将被置空!");
-    }
-    ptrQueue->Push(msg);
-  } else {
-    std::unordered_map<std::pair<std::string, std::string>, std::string,
-                       hash_pair>
-        mapper;
-    msg.set_total(4);
-    msg.set_current(2);
-    msg.set_msg("正在加载资源表");
-    ptrQueue->Push(msg);
-
-    bool ret;
-    {
-      std::lock_guard<std::mutex> locker(m_mtxDIYFile);
-      ret = MibFile::BuildMapper(m_cfg->tableConf.diyTablePath, mapper);
-      malloc_trim(0);
-    }
-
-    msg.set_current(3);
-    if (!ret) {
-      Error("get diy mapper from {} error", m_cfg->tableConf.diyTablePath);
-      msg.set_status(2);
-      msg.set_msg("加载资源表意外失败,mib将被置空!");
+    if (withMsg) {
+      msg.set_total(3);
+      msg.set_current(2);
+      msg.set_msg("正在解析资源");
       ptrQueue->Push(msg);
-      MsgManager<ProgressMsg>::GetInstance().Remove(updateID, false);
-      return;
-    }
-    msg.set_msg("正在应用资源");
-    ptrQueue->Push(msg);
-    msg.set_status(2);
-    msg.set_current(4);
 
-    if (ParseResource(resJson, mapper)) {
-      msg.set_msg("资源应用成功!");
-    } else {
-      msg.set_msg("资源解析失败,mib将被置空!");
+      msg.set_status(MsgStatus::Finished);
+      msg.set_current(3);
     }
-    ptrQueue->Push(msg);
+    bool parseRes = ParseResource(resJson);
+    if (withMsg) {
+      msg.set_msg(parseRes ? "资源应用成功!" : "资源解析失败,mib将被置空!");
+      ptrQueue->Push(msg);
+    }
+
+  } else {
+    if (withMsg) {
+      msg.set_total(4);
+      msg.set_current(2);
+      msg.set_msg("正在加载资源表");
+      ptrQueue->Push(msg);
+    }
+
+    auto mapper = MibFile::GetDIYMapper(m_cfg->tableConf.diyTablePath);
+    auto mapperEmpty = mapper.empty();
+    if (withMsg) {
+      msg.set_current(3);
+      if (mapperEmpty) {
+        msg.set_status(MsgStatus::Finished);
+        msg.set_msg("加载资源表意外失败,mib将被置空!");
+        ptrQueue->Push(msg);
+        MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
+        return;
+      }
+      msg.set_msg("正在应用资源");
+      ptrQueue->Push(msg);
+      msg.set_status(MsgStatus::Finished);
+      msg.set_current(4);
+    } else {
+      if (mapperEmpty) {
+        Error("get diy mapper from {} error", m_cfg->tableConf.diyTablePath);
+        return;
+      }
+    }
+
+    bool parseRes = ParseResource(resJson, mapper);
+    if (withMsg) {
+      msg.set_msg(parseRes ? "资源应用成功!" : "资源解析失败,mib将被置空!");
+      ptrQueue->Push(msg);
+    }
   }
-  //加载完成，延时清除进度信息
-  MsgManager<ProgressMsg>::GetInstance().Remove(updateID, false);
+  if (withMsg) {
+    //加载完成，延时清除进度信息
+    MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
+  }
 }
 
 /*example
@@ -355,59 +430,59 @@ void MibManager::OnUpdate(const nlohmann::json& resJson,
 */
 //设备的动态映射表,默认oid规则使用
 nlohmann::json MibManager::GetMapper() {
-  nlohmann::json res;
-  if (MibFile::Exist(m_cfg->tableConf.allTablePath)) {
-    std::lock_guard<std::mutex> lock(m_mtxAllFile);
-    std::ifstream ifStream(m_cfg->tableConf.allTablePath);
-    try {
-      res = nlohmann::json::parse(ifStream);
-    } catch (const std::exception& e) {
-      Error("GetMappingTable from exist error:{}", e.what());
-    }
-    ifStream.close();
-  }
-  return res;
+  std::lock_guard<std::mutex> lock(m_mtxAllFile);
+  return MibFile::GetDefaultMapper(m_cfg->tableConf.allTablePath);
 }
 
 void MibManager::SaveMapper(const nlohmann::json& mapper) {
-  auto res = mapper.dump();
   std::lock_guard<std::mutex> lock(m_mtxAllFile);
-  std::ofstream ofStream(m_cfg->tableConf.allTablePath);
-  ofStream.write(res.c_str(), res.size());
-  ofStream.close();
+  return MibFile::SaveMapper(m_cfg->tableConf.allTablePath, mapper);
 }
 
-//将导出文件的操作放在单独的循环线程中去操作，保证及时回收内存
-void MibManager::ReloadLoop() {
-  pthread_setname_np(pthread_self(), "snmp_file");
-  while (!m_close) {
-    {
-      std::unique_lock<std::mutex> locker(m_mtxDefaultFile);
-      m_overDueFile.wait(locker);
+//异步准备文件
+void MibManager::AddExportTask() {
+  if (!m_validExport) return;
+  auto msgQueue = MsgManager<ProgressMsg>::GetInstance().AddQueue("default");
+  ProgressMsg msg;
+  msg.set_total(1);
+
+  uint32_t totalMem, usedMem;
+  if (MibFile::GetSysMemStatus(totalMem, usedMem)) {
+    //大致估计导出文件需要占用的内存，防止内存不足崩溃
+    auto usedProp = (float)usedMem / totalMem;
+    if (usedProp > 0.7) {
+      Info("snmp check system memory: total-{}, used-{}", totalMem, usedMem);
+      msg.set_current(1);
+      msg.set_status(MsgStatus::Disabled);
+      msg.set_msg("系统可用内存不足！");
+      msgQueue->Push(msg);
+      MsgManager<ProgressMsg>::GetInstance().Remove("default", false);
+      return;
     }
-    if (m_close) break;
-    if (m_validExport) ExportResource();
-    //在多线程环境下重新导表操作造成大量内存碎片，迫不得已使用
-    malloc_trim(0);
   }
+
+  msg.set_current(0);
+  msg.set_status(MsgStatus::Loading);
+  msg.set_msg("等待清理缓存");
+  msgQueue->Push(msg);
+  if (resourceThread.joinable()) resourceThread.join();
+  std::thread th(&MibManager::ExportResource, this, "default");
+  resourceThread.swap(th);
 }
 
 void MibManager::ExportResource(const std::string& flag) {
-  auto ptrQueue = std::make_shared<CBlockQueue<ProgressMsg>>();
+  pthread_setname_np(pthread_self(), "snmp_export");
 
-  ProgressMsg msg;
-  // 1更新资源 2加载资源 3保存资源 4导出点表
-  msg.set_total(4);
-  msg.set_current(1);
-  msg.set_status(1);
-  msg.set_msg("正在更新资源");
-  ptrQueue->Push(msg);
-
-  MsgManager<ProgressMsg>::GetInstance().AddQueue(flag, ptrQueue);
+  bool updateResourceRes = true;
+  const nlohmann::json& resJson =
+      ToughlyGetResource(flag, 4, updateResourceRes);
+  if (!updateResourceRes) {
+    return;
+  }
 
   MibFile::SaveResource(
-      m_cfg->tableConf.defaultTablePath, flag,
-      SharedResourceManager::GetInstance().GetResource(), GetMapper(),
+      m_cfg->tableConf.defaultTablePath, m_cfg->tableConf.allTablePath, flag,
+      resJson,
       {m_cfg->staticOIDConf.systemName,
        std::get<std::string>(
            m_oidValueSnap[m_cfg->staticOIDConf.systemName].value)});

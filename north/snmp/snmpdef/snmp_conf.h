@@ -28,7 +28,9 @@ struct SnmpTableConf {
 struct SnmpServiceConf {
   int processThreadNum;  //处理请求的并发线程数量,暂使用单线程并发，未实现线程池22-10-19
   int expiredTime;  // OID起点标识缓存过期时间,秒,小于等于0时永久保存
-  XPACK(O(processThreadNum, expiredTime));
+  int repostInterval;  //调资源接口失败时重新调用的间隔
+  int maxRepostNum;  //调用资源接口失败时重新调用的最大重试次数
+  XPACK(O(processThreadNum, expiredTime, repostInterval, maxRepostNum));
 };
 
 struct SnmpConf {

@@ -5,6 +5,7 @@
 #include <regex>
 
 #include "internal/pkg/proto/common/common.pb.h"
+#include "pkg/util/log/log.h"
 
 namespace xbrother {
 namespace xboard {
@@ -13,47 +14,6 @@ using internal::pkg::proto::common::ProgressMsg;
 
 bool MibFile::Exist(const std::string& filePath) {
   return access(filePath.c_str(), F_OK) == 0;
-}
-
-void MibFile::GetResourceHeader(std::vector<std::string>& headers) {
-  headers = {ExcelLabel::Label_Device_Name,    ExcelLabel::Label_Device_ID,
-             ExcelLabel::Label_Spot_Name,      ExcelLabel::Label_Spot_OID,
-             ExcelLabel::Label_Value_Type,     ExcelLabel::Label_Spot_ID,
-             ExcelLabel::Label_Access,         ExcelLabel::Label_Unit,
-             ExcelLabel::Label_Value_Enum,     ExcelLabel::Label_Device_Type,
-             ExcelLabel::Label_Transfer_Params};
-}
-
-void MibFile::GetStaticHeader(std::vector<std::string>& headers) {
-  headers = {ExcelLabel::Label_Spot_Name,    ExcelLabel::Label_Spot_OID_Read,
-             ExcelLabel::Label_Value_Type,   ExcelLabel::Label_Spot_ID,
-             ExcelLabel::Label_Static_Value, ExcelLabel::Label_Access,
-             ExcelLabel::Label_Description};
-}
-
-const std::unordered_map<int, std::string> kFileCodeMessage = {
-    {FileCode::Valid, "校验通过"},
-    {FileCode::Not_Exist, "文件不存在"},
-    {FileCode::Not_File, "无法解析的文件"},
-    {FileCode::Invalid_Sheet, "无效的工作表"},
-    {FileCode::Invalid_Header, "无效的表头"}};
-
-std::string MibFile::GetCodeMsg(int fileCode) {
-  auto it = kFileCodeMessage.find(fileCode);
-  if (it == kFileCodeMessage.end()) {
-    if (fileCode)
-      return fileCode > 0 ? "第" + std::to_string(fileCode) + "行校验失败"
-                          : "未能理解的错误";
-  }
-  return it->second;
-}
-
-std::string MibFile::Trim(const std::string& str) {
-  std::size_t first = 0;
-  std::size_t last = str.size() - 1;
-  while (first <= last && str[first] == ' ') ++first;
-  while (last >= first && str[last] == ' ') --last;
-  return str.substr(first, last - first + 1);
 }
 
 // 0         1       3       4       5       6       9       10
@@ -107,7 +67,6 @@ int MibFile::Valid(const std::string& oriFilePath, bool deepCheck) {
         return rowIt->rowNumber();
     }
 
-    doc.save();
   } catch (const std::exception& e) {
     //文件格式或者内容问题，很有可能导致崩溃
     return FileCode::Not_File;
@@ -115,186 +74,20 @@ int MibFile::Valid(const std::string& oriFilePath, bool deepCheck) {
   return FileCode::Valid;
 }
 
-void MibFile::SaveResource(
-    const std::string& path, const std::string& flag,
-    const nlohmann::json& resJson, const nlohmann::json& mapper,
-    const std::pair<std::string, std::string>& systemResource) {
-  OpenXLSX::XLDocument doc;
-  GetEmptyExcel(doc, path);
-
-  auto sheet = doc.workbook().worksheet(ExcelLabel::Sheet_Resource);
-  int rowIndex = 1;
-  // 0         1       3       4       5       6       9       10
-  // A         B       D       E       F       G       J       K
-  //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
-
-  ProgressMsg msg;
-  msg.set_status(1);
-  msg.set_id(flag);
-  std::shared_ptr<CBlockQueue<ProgressMsg>> msgQueue;
-  MsgManager<ProgressMsg>::GetInstance().GetQueue(flag, msgQueue);
-
-  //导出资源表时,所有资源一定已经被加载并记录了映射表,如果没有就忽略
-  for (int i = 0, groupSize = resJson.size(); i < groupSize; i++) {
-    //如果有该设备类型,至少有一组测点和一个设备
-    auto& resourceGroup = resJson[i];
-
-    std::string deviceType = resourceGroup[0]["device_type"];
-    nlohmann::json deviceMapper;
-    if (mapper.find(deviceType) == mapper.end()) continue;
-    deviceMapper = mapper[deviceType];
-
-    int j = 1, count = resourceGroup.size();
-    // xi*yi,用来确定当前加载的设备在总量的位置
-    int span = groupSize * (count - 1);
-    msg.set_total(4 * span);
-
-    for (; j < count; j++) {
-      //查找映射表，解析oid
-      auto& deviceBaseInfo = resourceGroup[j];
-      std::string device_id = deviceBaseInfo["device_id"];
-      if (deviceMapper.find(device_id) == deviceMapper.end()) continue;
-      //存在映射表中，为有效设备
-      {
-        msg.set_current(span + i * (count - 1) + j);
-        char buffer[50];
-        sprintf(buffer, "加载类型%s %d/%d", deviceType.c_str(), j, count - 1);
-        msg.set_msg(buffer);
-        msgQueue->Push(msg);
-      }
-
-      std::string OID = deviceMapper[device_id];
-      std::string resourceID = deviceBaseInfo["resource_id"];
-
-      auto& deviceAttrInfo = deviceBaseInfo["attributes"];
-      std::string deviceName = deviceAttrInfo["name"];
-      std::string transfer = deviceAttrInfo["transfer"];
-
-      //提取transfer参数
-      {
-        if (transfer[9] == 'C') {
-          // transfer=ComTransfer;com=/dev/ttyS1时，替换为transfer=ComTransfer;com=COM1
-          std::string baseTrans = "transfer=ComTransfer;com=COM";
-          transfer = transfer[35] == ';'
-                         ? baseTrans + transfer[34]
-                         : baseTrans + transfer[34] + transfer[35];
-
-        } else {
-          //提取需要的transfer参数(至多查找三次';')
-          size_t pEnd, pLen;
-          int pTagTime = 0;
-          for (pEnd = 18, pLen = transfer.size(); pEnd < pLen; ++pEnd) {
-            if (transfer[pEnd] == ';') {
-              pTagTime++;
-              if (pTagTime > 2) break;
-            }
-          }
-          transfer = transfer.substr(0, pEnd);
-        }
-      }
-      //默认值
-      std::string valueType = "DisplayString";
-      std::string spotID = "";
-      std::string access = "r";
-      std::string _unit = "";
-      std::string valueEnum = "";
-      {
-        rowIndex++;
-        sheet.row(rowIndex).values() = {
-            deviceName, device_id, deviceName, OID,        valueType, spotID,
-            access,     _unit,     valueEnum,  deviceType, transfer};
-      }
-
-      //解析该设备的一组测点
-      auto& spotArrayJson = resourceGroup[0]["data"];
-      for (std::size_t si = 0, sn = spotArrayJson.size(); si < sn; si++) {
-        auto& spotInfo = spotArrayJson[si];
-        spotID = spotInfo["map_ids"];
-        std::string spotOID = OidNode::GetOIDFromExist(OID, spotID);
-        std::string spotName = spotInfo["name"];
-        //只有int系列类型被视为INTEGER，其余为DisplayString
-        std::string value_type = spotInfo["value_type"];
-        valueType = value_type[0] == 'i' ? "INTEGER" : "DisplayString";
-
-        access = spotInfo["access"];
-        _unit = spotInfo["unit"];
-        valueEnum = spotInfo["mapper"];
-
-        {
-          rowIndex++;
-          sheet.row(rowIndex).values() = {
-              deviceName, device_id, spotName,  spotOID,    valueType, spotID,
-              access,     _unit,     valueEnum, deviceType, transfer};
-        }
-      }
-    }
-  }
-
-  {
-    msg.set_total(4);
-    msg.set_current(3);
-    msg.set_msg("解析系统静态资源");
-    msgQueue->Push(msg);
-
-    //静态资源表写死(TODO：写活
-    if (doc.workbook().sheetCount() < 2)
-      //可以不管表头，但是工作表必须存在
-      doc.workbook().addWorksheet(ExcelLabel::Sheet_Static);
-    sheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[1]);
-    //信号点名称  信号点OID 值类型  测点ID  固定点值  读写权限  描述
-    // A          |B|       C     D     |E|         F     G
-    sheet.cell("A2").value() = "systemName";
-    sheet.cell("B2").value() = systemResource.first;
-    sheet.cell("C2").value() = "DisplayString";
-    sheet.cell("E2").value() = systemResource.second;
-    sheet.cell("F2").value() = "r";
-    sheet.cell("G2").value() = "系统名称";
-  }
-
-  {
-    msg.set_total(8);
-    msg.set_current(7);
-    msg.set_msg("正在保存资源");
-    msgQueue->Push(msg);
-  }
-
-  doc.save();
-  doc.close();
+void MibFile::GetResourceHeader(std::vector<std::string>& headers) {
+  headers = {ExcelLabel::Label_Device_Name,    ExcelLabel::Label_Device_ID,
+             ExcelLabel::Label_Spot_Name,      ExcelLabel::Label_Spot_OID,
+             ExcelLabel::Label_Value_Type,     ExcelLabel::Label_Spot_ID,
+             ExcelLabel::Label_Access,         ExcelLabel::Label_Unit,
+             ExcelLabel::Label_Value_Enum,     ExcelLabel::Label_Device_Type,
+             ExcelLabel::Label_Transfer_Params};
 }
 
-// 0         1       3       4       5       6       9
-// A         B       D       E       F       G       J
-//设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型
-
-bool MibFile::BuildMapper(
-    const std::string& filePath,
-    std::unordered_map<std::pair<std::string, std::string>, std::string,
-                       hash_pair>& mapper) {
-  if (!Exist(filePath)) return false;
-  OpenXLSX::XLDocument doc;
-  // try-catch防止点表在服务运行中被随意修改
-  try {
-    doc.open(filePath);
-    auto rows = doc.workbook().worksheet(ExcelLabel::Sheet_Resource).rows();
-    std::string curDID;  //当前的设备ID
-    for (auto row = ++rows.begin(); row != rows.end(); ++row) {
-      auto colValues = std::vector<OpenXLSX::XLCellValue>(row->values());
-      if (colValues.empty()) {
-        continue;
-      }
-      std::string DID = colValues[1];
-      std::string OID = colValues[3];
-      std::string SID = colValues[5];
-      if (DID == "" || OID == "") continue;  //允许SID为空（当它是一个设备时
-      std::pair<std::string, std::string> ridDelegate = {DID, SID};
-      //简单除去多余空格和.  所有OID都只用xxx.xxx.xxx格式
-      OID = Trim(OID);
-      mapper[ridDelegate] = OID.front() == '.' ? OID.substr(1) : OID;
-    }
-  } catch (...) {
-    return false;
-  }
-  return true;
+void MibFile::GetStaticHeader(std::vector<std::string>& headers) {
+  headers = {ExcelLabel::Label_Spot_Name,    ExcelLabel::Label_Spot_OID_Read,
+             ExcelLabel::Label_Value_Type,   ExcelLabel::Label_Spot_ID,
+             ExcelLabel::Label_Static_Value, ExcelLabel::Label_Access,
+             ExcelLabel::Label_Description};
 }
 
 void MibFile::GetEmptyExcel(OpenXLSX::XLDocument& doc,
@@ -320,6 +113,283 @@ void MibFile::GetEmptyExcel(OpenXLSX::XLDocument& doc,
     workSheet.cell(colPrefix + colSuffix).value() = headers[col];
     colPrefix++;
   }
+}
+
+void MibFile::SaveResource(
+    const std::string& targetPath, const std::string& mapperPath,
+    const std::string& flag, const nlohmann::json& resJson,
+    const std::pair<std::string, std::string>& systemResource) {
+  OpenXLSX::XLDocument doc;
+  GetEmptyExcel(doc, targetPath);
+
+  auto sheet = doc.workbook().worksheet(ExcelLabel::Sheet_Resource);
+  int rowIndex = 1;
+  // 0         1       3       4       5       6       9       10
+  // A         B       D       E       F       G       J       K
+  //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
+
+  std::shared_ptr<CBlockQueue<ProgressMsg>> msgQueue;
+  if (!MsgManager<ProgressMsg>::GetInstance().GetQueue(flag, msgQueue)) {
+    //不存在队列ID，一般不会出现
+    Error("unrecognizable update flag when get msg queue!");
+    return;
+  }
+  ProgressMsg msg;
+  msg.set_status(MsgStatus::Loading);
+
+  auto mapper = GetDefaultMapper(mapperPath);
+  bool updateMapper = false;
+
+  //进度1/4-1/2
+  //为满足导出默认点表时总是导出全量资源，映射表中可能尚未记录新增设备信息
+  for (int i = 0, groupSize = resJson.size(); i < groupSize; i++) {
+    //如果有该设备类型,至少有一组测点和一个设备
+    auto& resourceGroup = resJson[i];
+
+    std::string deviceType = resourceGroup[0]["device_type"];
+    nlohmann::json deviceMapper;
+    int deviceIndex;
+    if (mapper.find(deviceType) != mapper.end()) {
+      deviceMapper = mapper[deviceType];
+      deviceIndex = deviceMapper.size();
+    } else {
+      deviceIndex = 0;
+    }
+    //需要添加mapper
+    bool addDeviceFlag = false;
+
+    int j = 1, count = resourceGroup.size();
+    // xi*yi,用来确定当前加载的设备在总量的位置
+    int span = groupSize * (count - 1);
+    msg.set_total(4 * span);
+
+    for (; j < count; j++) {
+      {
+        msg.set_current(span + i * (count - 1) + j);
+        char buffer[50];
+        sprintf(buffer, "加载类型%s %d/%d", deviceType.c_str(), j, count - 1);
+        msg.set_msg(buffer);
+        msgQueue->Push(msg);
+      }
+      //查找映射表，解析oid
+      auto& deviceBaseInfo = resourceGroup[j];
+      std::string device_id = deviceBaseInfo["device_id"];
+      std::string OID;
+      if (deviceMapper.find(device_id) != deviceMapper.end()) {
+        OID = deviceMapper[device_id];
+      } else {
+        deviceIndex++;
+        OID = OidNode::GetOIDFromDefault(deviceType, "0", deviceIndex);
+        deviceMapper[device_id] = OID;
+        addDeviceFlag = true;
+      }
+
+      std::string resourceID = deviceBaseInfo["resource_id"];
+      auto& deviceAttrInfo = deviceBaseInfo["attributes"];
+      std::string deviceName = deviceAttrInfo["name"];
+      std::string transfer = deviceAttrInfo["transfer"];
+      //默认值
+      std::string valueType = "DisplayString";
+      std::string spotID = "";
+      std::string access = "r";
+      std::string _unit = "";
+      std::string valueEnum = "";
+      //提取transfer参数
+      {
+        if (transfer[9] == 'C') {
+          // transfer=ComTransfer;com=/dev/ttyS1时，替换为transfer=ComTransfer;com=COM1
+          std::string baseTrans = "transfer=ComTransfer;com=COM";
+          transfer = transfer[35] == ';'
+                         ? baseTrans + transfer[34]
+                         : baseTrans + transfer[34] + transfer[35];
+
+        } else {
+          //提取需要的transfer参数(至多查找三次';')
+          size_t pEnd, pLen;
+          int pTagTime = 0;
+          for (pEnd = 18, pLen = transfer.size(); pEnd < pLen; ++pEnd) {
+            if (transfer[pEnd] == ';') {
+              pTagTime++;
+              if (pTagTime > 2) break;
+            }
+          }
+          transfer = transfer.substr(0, pEnd);
+        }
+      }
+      //记录行
+      {
+        rowIndex++;
+        sheet.row(rowIndex).values() = {
+            deviceName, device_id, deviceName, OID,        valueType, spotID,
+            access,     _unit,     valueEnum,  deviceType, transfer};
+      }
+
+      //解析该设备的一组测点
+      auto& spotArrayJson = resourceGroup[0]["data"];
+      for (std::size_t si = 0, sn = spotArrayJson.size(); si < sn; si++) {
+        auto& spotInfo = spotArrayJson[si];
+        spotID = spotInfo["map_ids"];
+        std::string spotOID = OidNode::GetOIDFromExist(OID, spotID);
+        std::string spotName = spotInfo["name"];
+        //只有int系列类型被视为INTEGER，其余为DisplayString
+        std::string value_type = spotInfo["value_type"];
+        valueType = value_type[0] == 'i' ? "INTEGER" : "DisplayString";
+
+        access = spotInfo["access"];
+        _unit = spotInfo["unit"];
+        valueEnum = spotInfo["mapper"];
+        //记录行
+        {
+          rowIndex++;
+          sheet.row(rowIndex).values() = {
+              deviceName, device_id, spotName,  spotOID,    valueType, spotID,
+              access,     _unit,     valueEnum, deviceType, transfer};
+        }
+      }
+    }
+  }
+
+  if (updateMapper) {
+    msg.set_total(8);
+    msg.set_current(5);
+    msg.set_msg("保存映射关系");
+    msgQueue->Push(msg);
+
+    SaveMapper(mapperPath, mapper);
+  }
+
+  {
+    msg.set_total(4);
+    msg.set_current(3);
+    msg.set_msg("解析系统静态资源");
+    msgQueue->Push(msg);
+
+    //静态资源表写死(TODO：写活
+    if (doc.workbook().sheetCount() < 2)
+      //可以不管表头，但是工作表必须存在
+      doc.workbook().addWorksheet(ExcelLabel::Sheet_Static);
+    sheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[1]);
+    //信号点名称  信号点OID 值类型  测点ID  固定点值  读写权限  描述
+    // A          |B|       C     D     |E|         F     G
+    sheet.row(2).values() = {"systemName",
+                             systemResource.first,
+                             "DisplayString",
+                             systemResource.second,
+                             "r",
+                             "系统名称"};
+  }
+
+  {
+    msg.set_total(8);
+    msg.set_current(7);
+    msg.set_msg("正在保存资源");
+    msgQueue->Push(msg);
+  }
+
+  doc.save();
+  doc.close();
+}
+
+// 0         1       3       4       5       6       9
+// A         B       D       E       F       G       J
+//设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型
+
+delegateRID2OIDMap MibFile::GetDIYMapper(const std::string& filePath) {
+  delegateRID2OIDMap mapper;
+  if (!Exist(filePath)) return mapper;
+  OpenXLSX::XLDocument doc;
+  // try-catch防止点表在服务运行中被随意修改
+  try {
+    doc.open(filePath);
+    auto rows = doc.workbook().worksheet(ExcelLabel::Sheet_Resource).rows();
+    std::string curDID;  //当前的设备ID
+    for (auto row = ++rows.begin(); row != rows.end(); ++row) {
+      auto colValues = std::vector<OpenXLSX::XLCellValue>(row->values());
+      if (colValues.empty()) {
+        continue;
+      }
+      std::string DID = colValues[1];
+      std::string OID = colValues[3];
+      std::string SID = colValues[5];
+      if (DID == "" || OID == "") continue;  //允许SID为空（当它是一个设备时
+      std::pair<std::string, std::string> ridDelegate = {DID, SID};
+      //简单除去多余空格和.  所有OID都只用xxx.xxx.xxx格式
+      OID = Trim(OID);
+      mapper[ridDelegate] = OID.front() == '.' ? OID.substr(1) : OID;
+    }
+  } catch (...) {
+    mapper.clear();
+  }
+  return mapper;
+}
+
+nlohmann::json MibFile::GetDefaultMapper(const std::string& filePath) {
+  nlohmann::json res;
+  if (Exist(filePath)) {
+    std::ifstream ifStream(filePath);
+    try {
+      res = std::move(nlohmann::json::parse(ifStream));
+    } catch (const std::exception& e) {
+      Error("GetMappingTable from exist error:{}", e.what());
+    }
+    ifStream.close();
+  } else {
+    Info("Mapping Table not exist, return empty!");
+  }
+  return res;
+}
+
+void MibFile::SaveMapper(const std::string& filePath,
+                         const nlohmann::json& mapper) {
+  auto res = mapper.dump();
+  std::ofstream ofStream(filePath);
+  ofStream.write(res.c_str(), res.size());
+  ofStream.close();
+}
+
+std::string MibFile::GetCodeMsg(int fileCode) {
+  const std::unordered_map<int, std::string> kFileCodeMessage = {
+      {FileCode::Valid, "校验通过"},
+      {FileCode::Not_Exist, "文件不存在"},
+      {FileCode::Not_File, "无法解析的文件"},
+      {FileCode::Invalid_Sheet, "无效的工作表"},
+      {FileCode::Invalid_Header, "无效的表头"}};
+  // fileCode大于0时，为具体的行错误
+  auto it = kFileCodeMessage.find(fileCode);
+  if (it == kFileCodeMessage.end()) {
+    if (fileCode)
+      return fileCode > 0 ? "第" + std::to_string(fileCode) + "行校验失败"
+                          : "未能理解的错误";
+  }
+  return it->second;
+}
+
+std::string MibFile::Trim(const std::string& str) {
+  std::size_t first = 0;
+  std::size_t last = str.size() - 1;
+  while (first <= last && str[first] == ' ') ++first;
+  while (last >= first && str[last] == ' ') --last;
+  return str.substr(first, last - first + 1);
+}
+
+bool MibFile::GetSysMemStatus(uint32_t& totalMem, uint32_t& usedMem) {
+#if defined(__x86_64)
+  std::string cmd = "free |grep 内存";
+#else
+  std::string cmd = "free |grep Mem";
+#endif
+  FILE* stream = popen(cmd.c_str(), "r");
+  if (stream != NULL) {
+    char title[32] = {0};
+    char other_data[8] = {0};
+    if (fscanf(stream, "%31s%u%u%7s", title, &totalMem, &usedMem, other_data) ==
+        4) {
+      pclose(stream);
+      return true;
+    }
+  }
+  pclose(stream);
+  return false;
 }
 
 }  // namespace xboard

@@ -22,7 +22,11 @@ enum FileCode : int {
   //********具体行错误，返回大于0的行号
 };
 
-//点表文件
+typedef std::unordered_map<std::pair<std::string, std::string>, std::string,
+                           hash_pair>
+    delegateRID2OIDMap;
+
+//资源表文件，excel和json
 class MibFile {
  public:
   static bool Exist(const std::string &filePath);
@@ -36,19 +40,26 @@ class MibFile {
   static void GetEmptyExcel(OpenXLSX::XLDocument &doc, const std::string &path);
   //生成完整的资源表
   static void SaveResource(
-      const std::string &path, const std::string &flag,
-      const nlohmann::json &resJson, const nlohmann::json &mapper,
+      const std::string &targetPath, const std::string &mapperPath,
+      const std::string &flag, const nlohmann::json &resJson,
       const std::pair<std::string, std::string> &systemResource);
   //解析成rid(did+sid)-oid的映射表
-  static bool BuildMapper(
-      const std::string &filePath,
-      std::unordered_map<std::pair<std::string, std::string>, std::string,
-                         hash_pair> &mapper);
+  static delegateRID2OIDMap GetDIYMapper(const std::string &filePath);
+
+  //默认映射表 did-oid（json,只记录设备
+  static nlohmann::json GetDefaultMapper(const std::string &filePath);
+  //保存默认映射表
+  static void SaveMapper(const std::string &filePath,
+                         const nlohmann::json &mapper);
 
   //*********小工具
   static std::string GetCodeMsg(int fileCode);
   // string去除首位空白
   static std::string Trim(const std::string &str);
+
+  // TODO合并系统工具
+  //获取系统内存大小和可用内存
+  static bool GetSysMemStatus(uint32_t &totalMem, uint32_t &usedMem);
 };
 
 class ExcelLabel {

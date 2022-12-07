@@ -18,7 +18,7 @@ SharedResourceManager::~SharedResourceManager() {
 }
 
 /**
- * @brief 主动通知目标更新资源
+ * @brief 主动通知目标更新资源,订阅者不应主动调用，而是由发布者调用
  *
  * @param flag 标志位，调用者自行确定以对更新结果作不同处理
  * @param async 异步更新？true时开启线程去更新
@@ -37,7 +37,7 @@ bool SharedResourceManager::UpdateResource(const std::string& flag,
   }
 }
 
-//主动获取最新的资源。如果不是最新的，调cmdb接口更新
+//订阅者主动获取最新的资源。如果不是最新的，调cmdb接口更新
 // PS:如果更新失败，最后结果可能仍然不是最新的,可以根据m_upToDate判断
 const nlohmann::json& SharedResourceManager::GetResource() {
   if (!m_upToDate) m_upToDate = NotifyCMDB("SharedResourceManager");
@@ -77,37 +77,29 @@ bool SharedResourceManager::NotifyCMDB(const std::string& flag) {
 
   Info("SharedResourceManager NotifyPushResource request:{}", reqStr);
   auto cli = cinatra::client_factory::instance().new_client();
-  int retry = 0;
-  while (!m_close && retry < 3) {
-    cinatra::response_data resp =
-        cli->post(SharedResourceConfig::cmdb_resource_url, reqStr,
-                  SharedResourceConfig::time_out);
+  cinatra::response_data resp =
+      cli->post(SharedResourceConfig::cmdb_resource_url, reqStr,
+                SharedResourceConfig::time_out);
 
-    if (resp.status == 200) {
-      Info("SharedResourceManager NotifyPushResource success, token: {}", flag);
-      //成功更新resource后，通知观察者更新
-      std::lock_guard<std::mutex> lock(m_mutex);
-      if (resp.resp_body.size() < 10) {
-        Info("SharedResourceManager get empty resource!");
-        m_resource.clear();
-      } else {
-        try {
-          m_resource = nlohmann::json::parse(resp.resp_body);
-        } catch (const std::exception& e) {
-          Error("SharedResourceManager parse resource result error:{}",
-                e.what());
-          return false;
-        }
+  if (resp.status == 200) {
+    Info("SharedResourceManager NotifyPushResource success, token: {}", flag);
+    //成功更新resource后，通知观察者更新
+    std::lock_guard<std::mutex> lock(m_mutex);
+    if (resp.resp_body.size() < 10) {
+      Info("SharedResourceManager get empty resource!");
+      m_resource.clear();
+    } else {
+      try {
+        m_resource = std::move(nlohmann::json::parse(resp.resp_body));
+      } catch (const std::exception& e) {
+        Error("SharedResourceManager parse resource result error:{}", e.what());
+        return false;
       }
-      return true;
     }
-    retry++;
-    Error(
-        "SharedResourceManager get resource from cmdb post failed, status:{}, "
-        "retry {}/3",
-        resp.status, retry);
+    return true;
   }
-  Error("SharedResourceManager give up get resource after 3 failure");
+  Error("SharedResourceManager update resource failed, status: {}",
+        resp.status);
   return false;
 }
 

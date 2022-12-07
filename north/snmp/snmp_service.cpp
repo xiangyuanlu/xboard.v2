@@ -147,7 +147,7 @@ void SnmpService::CheckExpired() {
   auto currentTime = std::time(nullptr);
   auto oidInfo = clientOIDInfo.begin();
   while (oidInfo != clientOIDInfo.end()) {
-    if (oidInfo->second.nextExpiredTime > currentTime) {
+    if (oidInfo->second.nextExpiredTime >= currentTime) {
       ++oidInfo;
       continue;
     }

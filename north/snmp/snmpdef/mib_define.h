@@ -1,11 +1,17 @@
 
-//不需要存储Resource，只需在导入导出时使用
 #pragma once
 #include <variant>
 
 #include "pkg/boarddef/spot_value.h"
 //读写权限
 enum ValueAccess : char { VRead = 'r', VWrite = 'w', VReadWrite = 'x' };
+//进度信息状态
+enum MsgStatus{
+  Loading = 1,  //加载
+  Finished,     //完成
+  Waiting,      //等待
+  Disabled      //失效
+};
 
 //数对的哈希函数,用于绑定设备编码和测点ID作为测点的一个唯一标识
 struct hash_pair {

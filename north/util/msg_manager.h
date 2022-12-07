@@ -33,7 +33,7 @@ class MsgManager {
 
   void SetInterval(uint32_t m_recycleInterval);
 
-  void AddQueue(const std::string& id);
+  std::shared_ptr<CBlockQueue<T>>& AddQueue(const std::string& id);
   void AddQueue(const std::string& id,
                 const std::shared_ptr<CBlockQueue<T>>& ptrQueue);
   bool GetQueue(const std::string& id,
@@ -138,10 +138,12 @@ void MsgManager<T>::SetInterval(uint32_t _recycleInterval) {
 }
 
 template <typename T>
-void MsgManager<T>::AddQueue(const std::string& id) {
+std::shared_ptr<CBlockQueue<T>>& MsgManager<T>::AddQueue(
+    const std::string& id) {
   std::lock_guard<std::mutex> locker(m_mtxQueue);
   m_idProgressQueue[id] = std::make_shared<CBlockQueue<T>>();
   m_noEmptyQueue.notify_all();
+  return m_idProgressQueue[id];
 }
 
 template <typename T>
@@ -152,19 +154,18 @@ void MsgManager<T>::AddQueue(const std::string& id,
   m_noEmptyQueue.notify_all();
 }
 
-//尝试获取一个消息队列，当找不到id时：尝试获取最后的队列，否则才返回false
+//尝试获取一个消息队列，等待超时也找不到id时，返回false
 template <typename T>
 bool MsgManager<T>::GetQueue(const std::string& id,
                              std::shared_ptr<CBlockQueue<T>>& ptrQueue) {
   std::unique_lock<std::mutex> locker(m_mtxQueue);
-  if (m_idProgressQueue.empty()) {
-    m_noEmptyQueue.wait_for(locker,
-                            std::chrono::milliseconds(m_recycleInterval));
-    if (m_idProgressQueue.empty() || m_isClose) return false;
-  }
   auto it = m_idProgressQueue.find(id);
   if (it == m_idProgressQueue.end()) {
-    --it;
+    m_noEmptyQueue.wait_for(locker,
+                            std::chrono::milliseconds(m_recycleInterval));
+    if (m_isClose) return false;
+    it = m_idProgressQueue.find(id);
+    if (it == m_idProgressQueue.end()) return false;
   }
   ptrQueue = it->second;
   return true;
