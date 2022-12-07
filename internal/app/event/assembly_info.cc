@@ -3,7 +3,7 @@
 #include <ctime>
 
 #include "internal/app/event/event_app.h"
-#include "internal/app/event/sole.hpp"
+#include "pkg/util/uuid/sole.hpp"
 
 namespace xbrother {
 namespace xboard {

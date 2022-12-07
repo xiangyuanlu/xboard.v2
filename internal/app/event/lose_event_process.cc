@@ -2,7 +2,6 @@
 
 #include "internal/app/event/assembly_info.h"
 #include "internal/app/event/event_app.h"
-#include "internal/app/event/sole.hpp"
 #include "pkg/util/log/log.h"
 
 namespace xbrother {
