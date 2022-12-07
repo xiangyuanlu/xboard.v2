@@ -16,6 +16,7 @@
 #include "internal/pkg/proto/tsdb/tsdb.pb.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/archive/tar/microtar.h"
+#include "pkg/util/file/file.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/net/url/url.h"
 #include "pkg/util/os/dir.h"
@@ -2051,9 +2052,7 @@ void ApiApp::PostUpdateRuleFile(const handy::HttpConnPtr &conn) {
   }
 
   auto path = app->GetRulePath();
-  if (access(path.c_str(), F_OK) == -1) {
-    mkdir(path.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
-  }
+  xbrother::util::MakePath(path);
 
   //构造业务接口请求参数
   FileReq fileReq;
@@ -2210,6 +2209,10 @@ void ApiApp::PostEventExport(const handy::HttpConnPtr &conn) {
   }
 
   conn.sendFile(response.file_name());
+
+  std::string path =
+      response.file_name().substr(0, response.file_name().find_last_of("/"));
+  xbrother::util::RemovePath(path);
   //成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);

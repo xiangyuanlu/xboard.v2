@@ -21,6 +21,7 @@
 #include "internal/pkg/env/env.h"
 #include "internal/pkg/proto/common/common.pb.h"
 #include "pkg/error/error_code.h"
+#include "pkg/util/file/file.h"
 #include "pkg/util/log/log.h"
 using internal::pkg::proto::common::PushValueReq;
 
@@ -677,11 +678,9 @@ int EventApp::PostEventExport(const EventExportReq* request,
   auto size = request->id_list().size();
   int index = 1;
   OpenXLSX::XLDocument doc;
-  string path = "/home/xbrother/event/";
+  string path = "/home/xbrother/tmpevent/";
   string evnetFile = "event.xlsx";
-  if (access(path.c_str(), F_OK) == -1) {
-    mkdir(path.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
-  }
+  xbrother::util::MakePath(path);
   doc.create(path + evnetFile);
   auto wks = doc.workbook().worksheet("Sheet1");
   //写表头
@@ -855,6 +854,7 @@ int EventApp::UpdateEvent(const std::string& eventID,
 }
 
 void EventApp::CheckEvent(void* param) {
+  std::cout << "CheckEvent call" << std::endl;
   EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchOperation();
   EventApp::GetInstance()->GetTimerMgr()->AddTimer(1 * 60 * 60 * 1000,
                                                    CheckEvent, nullptr);

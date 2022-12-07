@@ -4,7 +4,8 @@
 
 #include <list>
 #include <mutex>
-
+namespace xbrother {
+namespace util {
 class CThreadTimer;
 //#define GRANULARITY 10 //10ms 最低频度
 #define GRANULARITY 1  // 1ms
@@ -75,4 +76,6 @@ class CTimerManager {
   SNodeLink readynodes_;
   std::mutex nodemutex_;
 };
+}  // namespace util
+}  // namespace xbrother
 #endif

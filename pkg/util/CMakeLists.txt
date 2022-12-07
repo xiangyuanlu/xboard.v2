@@ -13,6 +13,8 @@ target_sources(${TARGET_NAME} PRIVATE
 "strings/x_replace.cpp"
 "time/x_format.cpp"
 "md5/md5.cpp"
+"timer/timer.cc"
+"file/file.cc"
 )
 
 target_include_directories(${TARGET_NAME} PUBLIC 

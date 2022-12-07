@@ -5,7 +5,8 @@
 #include <iostream>
 
 #include "stdio.h"
-
+namespace xbrother {
+namespace util {
 static uint64_t GetCurrentMillisec() {
   struct timeval tp;
   gettimeofday(&tp, NULL);
@@ -30,7 +31,7 @@ CTimerManager::~CTimerManager() {
 }
 
 void CTimerManager::DetectTimerList() {
-  std::lock_guard<std::mutex> nodelock(nodemutex_);
+  // std::lock_guard<std::mutex> nodelock(nodemutex_);
   uint64_t now = GetCurrentMillisec();
   uint32_t loopnum = now > checktime_ ? (now - checktime_) / GRANULARITY : 0;
 
@@ -214,3 +215,5 @@ void CTimerManager::Dump() {
     }
   }
 }
+}  // namespace util
+}  // namespace xbrother

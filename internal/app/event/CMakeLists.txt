@@ -36,7 +36,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "lose_event_process.cc"
 "soe_event_process.cc"
 "fliter_process.cc"
-"timer.cc"
+#"timer.cc"
 "spot_manager.cc"
 "shared_resource_manager.cc"
 "output_db.cc"

@@ -29,13 +29,13 @@
         "rule_path": "/home/xbrother/rule"
     },
     "order": {
-        "first": "fiter",
+        "first": "filter",
         "second": "compress",
         "third": "event"
     },
     "alarmType": [{
-        "id": 1,
-        "name": "通讯中断"
+            "id": 1,
+            "name": "通讯中断"
         },
         {
             "id": 30,

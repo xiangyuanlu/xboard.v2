@@ -4,7 +4,6 @@
 
 #include "internal/app/event/event_struct.h"
 #include "internal/app/event/processor.h"
-#include "internal/app/event/timer.h"
 
 namespace xbrother {
 namespace xboard {
