@@ -445,22 +445,6 @@ void MibManager::AddExportTask() {
   auto msgQueue = MsgManager<ProgressMsg>::GetInstance().AddQueue("default");
   ProgressMsg msg;
   msg.set_total(1);
-
-  uint32_t totalMem, usedMem;
-  if (MibFile::GetSysMemStatus(totalMem, usedMem)) {
-    //大致估计导出文件需要占用的内存，防止内存不足崩溃
-    auto usedProp = (float)usedMem / totalMem;
-    if (usedProp > 0.7) {
-      Info("snmp check system memory: total-{}, used-{}", totalMem, usedMem);
-      msg.set_current(1);
-      msg.set_status(MsgStatus::Disabled);
-      msg.set_msg("系统可用内存不足！");
-      msgQueue->Push(msg);
-      MsgManager<ProgressMsg>::GetInstance().Remove("default", false);
-      return;
-    }
-  }
-
   msg.set_current(0);
   msg.set_status(MsgStatus::Loading);
   msg.set_msg("等待清理缓存");
@@ -478,6 +462,24 @@ void MibManager::ExportResource(const std::string& flag) {
         ToughlyGetResource(flag, 4, updateResourceRes);
     if (!updateResourceRes) {
       return;
+    }
+
+    uint32_t totalMem, usedMem;
+    if (MibFile::GetSysMemStatus(totalMem, usedMem)) {
+      //大致估计导出文件需要占用的内存，防止内存不足崩溃
+      // 1条记录约3k
+      uint32_t needMem = ResourceCount(resJson) * 3;
+      if (needMem > totalMem - usedMem) {
+        Error("snmp check system memory: total-{}, used-{}, need-{}", totalMem,
+              usedMem, needMem);
+        ProgressMsg msg;
+        msg.set_total(1);
+        msg.set_current(1);
+        msg.set_status(MsgStatus::Disabled);
+        msg.set_msg("系统可用内存不足！");
+        MsgManager<ProgressMsg>::GetInstance().AddLastMsg(flag, msg);
+        return;
+      }
     }
 
     MibFile::SaveResource(
@@ -673,6 +675,23 @@ std::vector<std::string> MibManager::GetRIDFromResource(
     }
   } catch (const std::exception& e) {
     Error("get resource_id from resource error:", e.what());
+  }
+  return res;
+}
+
+//获取资源（设备+测点）数量
+uint32_t MibManager::ResourceCount(const nlohmann::json& resJson) {
+  uint32_t res = 0;
+  try {
+    for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
+      //设备类型
+      auto& resourceGroup = resJson[i];
+      int spotCount = resourceGroup[0]["spot_count"];
+      //设备数+设备数*测点数
+      res += (spotCount + 1) * (resourceGroup.size() - 1);
+    }
+  } catch (const std::exception& e) {
+    Error("get ResourceCount from resource error:", e.what());
   }
   return res;
 }

@@ -83,6 +83,8 @@ class MibManager : public IResourceObserver {
 
   std::vector<std::string> GetRIDFromResource(const nlohmann::json& resJson);
 
+  uint32_t ResourceCount(const nlohmann::json& resJson);
+
   void ResetResource();
 
  private:
