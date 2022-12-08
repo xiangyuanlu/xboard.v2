@@ -31,6 +31,7 @@ bool MibManager::Init(const std::shared_ptr<SnmpConf>& cfg) {
 //是否需要全量更新
 //外部可能经常调用updateOption,但只有初次调用或切换oid规则时才更新资源
 bool MibManager::NeedUpdate(bool defaultRule) {
+  std::shared_lock<std::shared_mutex> lock(m_mtxResource);
   return m_oidValueSnap.size() < 2 || m_defaultOID != defaultRule;
 }
 
@@ -44,6 +45,7 @@ bool MibManager::UpdateOption(bool defaultRule, const std::string& systemName) {
   }
   m_defaultOID = defaultRule;
 
+  std::lock_guard<std::shared_mutex> lock(m_mtxResource);
   MibValue sysValue(systemName);
   m_oidValueSnap[m_cfg->staticOIDConf.systemName] = sysValue;
 
@@ -184,6 +186,7 @@ void MibManager::OnDeviceDeleted(const std::string& rid) {
 //查找m_ridOid,有该测点才更新
 void MibManager::ProcessSpotValue(
     const std::shared_ptr<std::vector<SpotValue>>& spotValues) {
+  std::lock_guard<std::shared_mutex> lock(m_mtxResource);
   for (int i = 0, n = spotValues->size(); i < n; ++i) {
     auto& spotValue = spotValues->at(i);
     auto it = m_ridOid.find(spotValue.resource_id);
@@ -485,13 +488,15 @@ void MibManager::ExportResource(const std::string& flag) {
         break;
       }
     }
-
-    MibFile::SaveResource(
-        m_cfg->tableConf.defaultTablePath, m_cfg->tableConf.allTablePath, flag,
-        resJson,
-        {m_cfg->staticOIDConf.systemName,
-         std::get<std::string>(
-             m_oidValueSnap[m_cfg->staticOIDConf.systemName].value)});
+    std::string sysNameValue;
+    {
+      std::lock_guard<std::shared_mutex> lock(m_mtxResource);
+      sysNameValue = std::get<std::string>(
+          m_oidValueSnap[m_cfg->staticOIDConf.systemName].value);
+    }
+    MibFile::SaveResource(m_cfg->tableConf.defaultTablePath,
+                          m_cfg->tableConf.allTablePath, flag, resJson,
+                          {m_cfg->staticOIDConf.systemName, sysNameValue});
     MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
     //必须先置为最新文件再置导出为false
     m_latestFile = true;
