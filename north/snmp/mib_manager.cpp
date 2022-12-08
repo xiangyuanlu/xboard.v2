@@ -308,7 +308,8 @@ const nlohmann::json& MibManager::ToughlyGetResource(const std::string& flag,
   if (!SharedResourceManager::GetInstance().IsUpToDate()) {
     //该分支不应该出现，但在xweb接口处理紧张时可能需要
     int retry = 1;
-    while (retry <= m_cfg->serviceConf.maxRepostNum) {
+    while (retry <= m_cfg->serviceConf.maxRepostNum ||
+           m_cfg->serviceConf.maxRepostNum < 1) {
       if (withMsg) {
         char buffer[50];
         sprintf(buffer, "正在更新资源,重试次数 %d/%d", retry,
@@ -467,11 +468,11 @@ void MibManager::ExportResource(const std::string& flag) {
     uint32_t totalMem, usedMem;
     if (MibFile::GetSysMemStatus(totalMem, usedMem)) {
       //大致估计导出文件需要占用的内存，防止内存不足崩溃
-      // 1条记录约3k
-      uint32_t needMem = ResourceCount(resJson) * 3;
+      // 1条记录约3k，预留2M
+      uint32_t needMem = ResourceCount(resJson) * 3 + 2048;
       if (needMem > totalMem - usedMem) {
-        Error("snmp check system memory: total-{}, used-{}, need-{}", totalMem,
-              usedMem, needMem);
+        Error("snmp check system memory: total-{}k, used-{}k, need-{}k",
+              totalMem, usedMem, needMem);
         ProgressMsg msg;
         msg.set_total(1);
         msg.set_current(1);
