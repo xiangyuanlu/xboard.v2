@@ -54,6 +54,10 @@ bool MibManager::UpdateOption(bool defaultRule, const std::string& systemName) {
 
 //主动异步更新资源
 void MibManager::AsyncUpdate(const std::string& flag) {
+  // TODO在处理中心设置过期
+  //强制要求SharedResourceManager更新，否则snmp关闭时接收不到过期消息
+  SharedResourceManager::GetInstance().SetOverDue();
+
   auto msgQueue = MsgManager<ProgressMsg>::GetInstance().AddQueue(flag);
   ProgressMsg msg;
   msg.set_current(0);
