@@ -92,6 +92,7 @@ bool MibManager::CheckFileAndLoad(std::string& result) {
   malloc_trim(0);
   if (vaildRes == FileCode::Valid) {
     //成功，迁移文件
+    std::lock_guard<std::mutex> locker(m_mtxDIYFile);
     std::string rmCmd = "mv " + m_cfg->tableConf.tempTablePath + " " +
                         m_cfg->tableConf.diyTablePath;
     system(rmCmd.c_str());
@@ -143,7 +144,7 @@ void MibManager::OnPostResource(const std::string& str) {
   if (m_defaultOID) {
     ParseResource(resJson);
   } else {
-    auto mapper = MibFile::GetDIYMapper(m_cfg->tableConf.diyTablePath);
+    auto mapper = GetDIYMapper();
     malloc_trim(0);
     if (mapper.empty()) {
       Error("get diy mapper from {} error", m_cfg->tableConf.diyTablePath);
@@ -381,7 +382,7 @@ void MibManager::UpdateResouce(const nlohmann::json& resJson,
       ptrQueue->Push(msg);
     }
 
-    auto mapper = MibFile::GetDIYMapper(m_cfg->tableConf.diyTablePath);
+    auto mapper = GetDIYMapper();
     auto mapperEmpty = mapper.empty();
     if (withMsg) {
       msg.set_current(3);
@@ -428,9 +429,15 @@ void MibManager::UpdateResouce(const nlohmann::json& resJson,
 }
 */
 //设备的动态映射表,默认oid规则使用
-nlohmann::json MibManager::GetMapper() {
+nlohmann::json MibManager::GetDefaultMapper() {
   std::lock_guard<std::mutex> lock(m_mtxAllFile);
   return MibFile::GetDefaultMapper(m_cfg->tableConf.allTablePath);
+}
+
+//自定义点表导出的映射关系
+delegateRID2OIDMap MibManager::GetDIYMapper() {
+  std::lock_guard<std::mutex> lock(m_mtxDIYFile);
+  return MibFile::GetDIYMapper(m_cfg->tableConf.diyTablePath);
 }
 
 void MibManager::SaveMapper(const nlohmann::json& mapper) {
@@ -455,14 +462,11 @@ void MibManager::AddExportTask() {
 
 void MibManager::ExportResource(const std::string& flag) {
   pthread_setname_np(pthread_self(), "snmp_export");
-  {
+  do {
     bool updateResourceRes = true;
     const nlohmann::json& resJson =
         ToughlyGetResource(flag, 4, updateResourceRes);
-    if (!updateResourceRes) {
-      m_validExport = false;
-      return;
-    }
+    if (!updateResourceRes) break;
 
     uint32_t totalMem, usedMem;
     if (MibFile::GetSysMemStatus(totalMem, usedMem)) {
@@ -478,8 +482,7 @@ void MibManager::ExportResource(const std::string& flag) {
         msg.set_status(MsgStatus::Disabled);
         msg.set_msg("系统可用内存不足！");
         MsgManager<ProgressMsg>::GetInstance().AddLastMsg(flag, msg);
-        m_validExport = false;
-        return;
+        break;
       }
     }
 
@@ -490,18 +493,18 @@ void MibManager::ExportResource(const std::string& flag) {
          std::get<std::string>(
              m_oidValueSnap[m_cfg->staticOIDConf.systemName].value)});
     MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
-  }
+    //必须先置为最新文件再置导出为false
+    m_latestFile = true;
+  } while (0);
 
   malloc_trim(0);
-  //必须先置为最新文件再置导出为false
-  m_latestFile = true;
   m_validExport = false;
 }
 
 bool MibManager::ParseResource(const nlohmann::json& resJson) {
   std::lock_guard<std::shared_mutex> lock(m_mtxResource);
   //考虑内存不足的问题,直接解析r-o-v
-  auto mapper = GetMapper();
+  auto mapper = GetDefaultMapper();
   bool updateMapper = false;
   int oidCount = 0;
   try {

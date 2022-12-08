@@ -69,7 +69,8 @@ class MibManager : public IResourceObserver {
                                            bool& result);
   void UpdateResouce(const nlohmann::json& resource, const std::string& flag);
 
-  nlohmann::json GetMapper();
+  nlohmann::json GetDefaultMapper();
+  delegateRID2OIDMap GetDIYMapper();
   void SaveMapper(const nlohmann::json& mapper);
 
   void AddExportTask();
@@ -99,8 +100,7 @@ class MibManager : public IResourceObserver {
   std::atomic<bool> m_validExport;  //需要重新导出点表
 
   std::shared_mutex m_mtxResource;  //读写R-O-V互斥量
-  std::mutex m_mtxAllFile;          //映射表互斥量
-  std::mutex m_mtxDefaultFile;  //默认点表互斥量,总是和映射表一起使用
+  std::mutex m_mtxAllFile;          //默认映射表互斥量
   std::mutex m_mtxDIYFile;          //自定义点表互斥量
   std::mutex m_mtxNoEmptyResource;  // R-O-V非空互斥量
 
