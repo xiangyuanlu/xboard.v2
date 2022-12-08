@@ -46,6 +46,8 @@ class SnmpCenter {
   void StopValueThread();
   //从平台收取测点值 单独线程
   void RecvSpotValue();
+
+ private:
   //交由mibmanager更新测点值
   void UpdateValue(const std::shared_ptr<SpotValue>& boardInfo,
                    const std::shared_ptr<std::vector<SpotValue>>& spotValues);
@@ -54,6 +56,9 @@ class SnmpCenter {
   bool GetFileStatus(const std::string params, std::string& result,
                      int& statusCode);
   bool GetCurrentMsg(const std::string& id, std::string& res);
+
+  void OnDeviceDeleted(const std::string& params);
+  void OnPostResource(const std::string& params);
 
   INorthPlatform* m_pl;                            //框架回调指针
   std::shared_ptr<MibManager> m_mibManager;        // mib控制器

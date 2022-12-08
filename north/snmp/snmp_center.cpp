@@ -194,11 +194,11 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
 
   } else if (url == "device/deleted") {
     //删除设备，传入resource_id
-    m_mibManager->OnDeviceDeleted(params);
+    OnDeviceDeleted(params);
     return SUCCESS_X;
   } else if (url == "resource/post") {
     //添加和更新资源
-    m_mibManager->OnPostResource(params);
+    OnPostResource(params);
     return SUCCESS_X;
   }
 
@@ -316,6 +316,11 @@ bool SnmpCenter::LoadFile(std::string& resultMsg) {
 //检查文件状态，true时不需要再调currentmsg
 bool SnmpCenter::GetFileStatus(const std::string params, std::string& result,
                                int& statusCode) {
+  if (m_mibManager.use_count() < 1) {
+    Error("snmp try GetFileStatus but m_mibManager has been destroyed!");
+    statusCode = NOT_SUPPORT_ERROR;
+    return true;
+  }
   if (params == "default") {
     if (!m_mibManager->CheckUpdateFile()) {
       ProgressMsg msg;
@@ -366,6 +371,22 @@ bool SnmpCenter::GetCurrentMsg(const std::string& id, std::string& res) {
   }
   res = msg.SerializeAsString();
   return true;
+}
+
+void SnmpCenter::OnDeviceDeleted(const std::string& params) {
+  if (m_mibManager.use_count() < 1) {
+    Error("snmp try deal DeviceDeleted but m_mibManager has been destroyed!");
+    return;
+  }
+  m_mibManager->OnDeviceDeleted(params);
+}
+
+void SnmpCenter::OnPostResource(const std::string& params) {
+  if (m_mibManager.use_count() < 1) {
+    Error("snmp try deal PostResource but m_mibManager has been destroyed!");
+    return;
+  }
+  m_mibManager->OnPostResource(params);
 }
 
 }  // namespace xboard

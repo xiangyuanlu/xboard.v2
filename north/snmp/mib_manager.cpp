@@ -567,11 +567,9 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
         updateMapper = true;
       }
     }
-    //子线程去保存资源
+    //保存新增资源
     if (updateMapper) {
-      std::thread save_thread(&MibManager::SaveMapper, this, mapper);
-      //最好是detach的，否则难以回收线程资源
-      save_thread.detach();
+      SaveMapper(mapper);
     }
   } catch (const std::exception& e) {
     Error(
