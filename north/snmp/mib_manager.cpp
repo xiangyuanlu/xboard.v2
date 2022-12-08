@@ -57,7 +57,7 @@ void MibManager::AsyncUpdate(const std::string& flag) {
   msg.set_current(0);
   msg.set_total(1);
   msg.set_status(MsgStatus::Loading);
-  msg.set_msg("正在清理缓存");
+  msg.set_msg("正在准备更新");
   msgQueue->Push(msg);
   if (resourceThread.joinable()) resourceThread.join();
   std::thread th(&MibManager::Update, this, flag);
@@ -112,7 +112,6 @@ bool MibManager::CheckFileAndLoad(std::string& result) {
 
 // cmdb中resource部分更新，可能是新增也可能是更新
 void MibManager::OnPostResource(const std::string& str) {
-  SharedResourceManager::GetInstance().SetOverDue();
   m_latestFile = false;
 
   nlohmann::json resJson;
@@ -156,7 +155,6 @@ void MibManager::OnPostResource(const std::string& str) {
 }
 
 void MibManager::OnDeviceDeleted(const std::string& rid) {
-  SharedResourceManager::GetInstance().SetOverDue();
   m_latestFile = false;
 
   //设备RID_XXX 一定是测点RID
@@ -448,7 +446,7 @@ void MibManager::AddExportTask() {
   msg.set_total(1);
   msg.set_current(0);
   msg.set_status(MsgStatus::Loading);
-  msg.set_msg("等待清理缓存");
+  msg.set_msg("等待更新文件");
   msgQueue->Push(msg);
   if (resourceThread.joinable()) resourceThread.join();
   std::thread th(&MibManager::ExportResource, this, "default");

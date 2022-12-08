@@ -374,6 +374,8 @@ bool SnmpCenter::GetCurrentMsg(const std::string& id, std::string& res) {
 }
 
 void SnmpCenter::OnDeviceDeleted(const std::string& params) {
+  // TODO在处理中心设置过期
+  SharedResourceManager::GetInstance().SetOverDue();
   if (m_mibManager.use_count() < 1) {
     Error("snmp try deal DeviceDeleted but m_mibManager has been destroyed!");
     return;
@@ -382,6 +384,8 @@ void SnmpCenter::OnDeviceDeleted(const std::string& params) {
 }
 
 void SnmpCenter::OnPostResource(const std::string& params) {
+  // TODO在处理中心设置过期
+  SharedResourceManager::GetInstance().SetOverDue();
   if (m_mibManager.use_count() < 1) {
     Error("snmp try deal PostResource but m_mibManager has been destroyed!");
     return;
