@@ -138,6 +138,7 @@ void MibFile::SaveResource(
   msg.set_status(MsgStatus::Loading);
 
   auto mapper = GetDefaultMapper(mapperPath);
+  //需要添加mapper
   bool updateMapper = false;
 
   //进度1/4-1/2
@@ -148,6 +149,8 @@ void MibFile::SaveResource(
 
     std::string deviceType = resourceGroup[0]["device_type"];
     nlohmann::json deviceMapper;
+    //需要添加mapper
+    bool addDeviceFlag = false;
     int deviceIndex;
     if (mapper.find(deviceType) != mapper.end()) {
       deviceMapper = mapper[deviceType];
@@ -155,8 +158,6 @@ void MibFile::SaveResource(
     } else {
       deviceIndex = 0;
     }
-    //需要添加mapper
-    bool addDeviceFlag = false;
 
     int j = 1, count = resourceGroup.size();
     // xi*yi,用来确定当前加载的设备在总量的位置
@@ -246,6 +247,11 @@ void MibFile::SaveResource(
               access,     _unit,     valueEnum, deviceType, transfer};
         }
       }
+    }
+    //该类型的资源解析结束,检查是否需要更新映射表
+    if (addDeviceFlag) {
+      mapper[deviceType] = deviceMapper;
+      updateMapper = true;
     }
   }
 
