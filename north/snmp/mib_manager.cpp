@@ -469,11 +469,11 @@ void MibManager::ExportResource(const std::string& flag) {
     uint32_t totalMem, usedMem;
     if (MibFile::GetSysMemStatus(totalMem, usedMem)) {
       //大致估计导出文件需要占用的内存，防止内存不足崩溃
-      // 1条记录约4k
-      uint32_t needMem = ResourceCount(resJson) * 4;
-      if (needMem > 0.8 * (totalMem - usedMem)) {
-        Error("snmp check system memory: total-{}k, used-{}k, need-{}k",
-              totalMem, usedMem, needMem);
+      double needMem = 3.5 * ResourceCount(resJson);
+      double available = 0.8 * (totalMem - usedMem);
+      if (needMem > available) {
+        Error("snmp check system memory: available~{}k, need~{}k", available,
+              needMem);
         ProgressMsg msg;
         msg.set_total(1);
         msg.set_current(1);
