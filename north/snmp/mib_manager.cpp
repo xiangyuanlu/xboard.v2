@@ -462,6 +462,7 @@ void MibManager::ExportResource(const std::string& flag) {
     const nlohmann::json& resJson =
         ToughlyGetResource(flag, 4, updateResourceRes);
     if (!updateResourceRes) {
+      m_validExport = false;
       return;
     }
 
@@ -479,6 +480,7 @@ void MibManager::ExportResource(const std::string& flag) {
         msg.set_status(MsgStatus::Disabled);
         msg.set_msg("系统可用内存不足！");
         MsgManager<ProgressMsg>::GetInstance().AddLastMsg(flag, msg);
+        m_validExport = false;
         return;
       }
     }
