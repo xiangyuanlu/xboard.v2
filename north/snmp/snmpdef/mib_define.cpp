@@ -78,34 +78,34 @@ std::string OidNode::ConvertIDStyle(std::string str, const char formatChar) {
   return str;
 }
 
-MibResource::MibResource() {
-  OID = "";                     //信号点OID
-  deviceName = "";              //设备名
-  spotName = "";                //测点名称
-  valueType = "DisplayString";  //值类型
-  access = "r";                 //读写权限
-  _unit = "";                   //单位
-  valueEnum = "";               //值列举
-  deviceType = "";              //设备类型
-  transferParams = "";          //通信参数
-  resourceID = "";              //资源ID
-  deviceIndex = 1;              //设备序号
-}
+// MibResource::MibResource() {
+//   OID = "";                     //信号点OID
+//   deviceName = "";              //设备名
+//   spotName = "";                //测点名称
+//   valueType = "DisplayString";  //值类型
+//   access = "r";                 //读写权限
+//   _unit = "";                   //单位
+//   valueEnum = "";               //值列举
+//   deviceType = "";              //设备类型
+//   transferParams = "";          //通信参数
+//   resourceID = "";              //资源ID
+//   deviceIndex = 1;              //设备序号
+// }
 
-MibResource::MibResource(std::pair<std::string, std::string> _ridDelegate) {
-  ridDelegate = _ridDelegate;
-  OID = "";                     //信号点OID
-  deviceName = "";              //设备名
-  spotName = "";                //测点名称
-  valueType = "DisplayString";  //值类型
-  access = "r";                 //读写权限
-  _unit = "";                   //单位
-  valueEnum = "";               //值列举
-  deviceType = "";              //设备类型
-  transferParams = "";          //通信参数
-  resourceID = "";              //资源ID
-  deviceIndex = 1;              //设备序号
-}
+// MibResource::MibResource(std::pair<std::string, std::string> _ridDelegate) {
+//   ridDelegate = _ridDelegate;
+//   OID = "";                     //信号点OID
+//   deviceName = "";              //设备名
+//   spotName = "";                //测点名称
+//   valueType = "DisplayString";  //值类型
+//   access = "r";                 //读写权限
+//   _unit = "";                   //单位
+//   valueEnum = "";               //值列举
+//   deviceType = "";              //设备类型
+//   transferParams = "";          //通信参数
+//   resourceID = "";              //资源ID
+//   deviceIndex = 1;              //设备序号
+// }
 
 // std::vector<std::string> MibResource::toVector() {
 //   std::vector<std::string> res = {

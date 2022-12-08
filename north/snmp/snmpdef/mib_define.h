@@ -6,7 +6,7 @@
 //读写权限
 enum ValueAccess : char { VRead = 'r', VWrite = 'w', VReadWrite = 'x' };
 //进度信息状态
-enum MsgStatus{
+enum MsgStatus {
   Loading = 1,  //加载
   Finished,     //完成
   Waiting,      //等待
@@ -54,25 +54,25 @@ class OidNode {
   int index;
 };
 
-class MibResource {
- public:
-  MibResource();
-  MibResource(std::pair<std::string, std::string> ridDelegate);
+// class MibResource {
+//  public:
+//   MibResource();
+//   MibResource(std::pair<std::string, std::string> ridDelegate);
 
-  std::pair<std::string, std::string> ridDelegate;  //设备编码+测点ID
-  std::string OID;                                  //信号点OID
-  std::string deviceName;                           //设备名
-  std::string spotName;                             //测点名称
-  std::string valueType;                            //值类型
-  std::string access;                               //读写权限
-  std::string _unit;                                //单位
-  std::string valueEnum;                            //值列举
-  std::string deviceType;                           //设备类型
-  std::string transferParams;                       //通信参数
-  //****以下不保存在点表中
-  std::string resourceID;  //资源ID
-  int deviceIndex;         //设备序号
-};
+//   std::pair<std::string, std::string> ridDelegate;  //设备编码+测点ID
+//   std::string OID;                                  //信号点OID
+//   std::string deviceName;                           //设备名
+//   std::string spotName;                             //测点名称
+//   std::string valueType;                            //值类型
+//   std::string access;                               //读写权限
+//   std::string _unit;                                //单位
+//   std::string valueEnum;                            //值列举
+//   std::string deviceType;                           //设备类型
+//   std::string transferParams;                       //通信参数
+//   //****以下不保存在点表中
+//   std::string resourceID;  //资源ID
+//   int deviceIndex;         //设备序号
+// };
 
 //基于SpotValue
 struct MibValue {

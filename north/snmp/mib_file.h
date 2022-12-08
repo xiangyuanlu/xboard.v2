@@ -2,7 +2,6 @@
 //对于所有点表操作，要求在一个线程里执行。不会有同时读写文件的场景
 #pragma once
 #include <OpenXLSX.hpp>
-#include <atomic>
 #include <nlohmann/json.hpp>
 #include <unordered_map>
 

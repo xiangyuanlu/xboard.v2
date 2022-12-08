@@ -17,7 +17,6 @@ MibManager::MibManager()
 
 MibManager::~MibManager() {
   m_close = true;
-  m_overDueFile.notify_all();
   m_noEmptyResource.notify_all();
   if (resourceThread.joinable()) resourceThread.join();
 }

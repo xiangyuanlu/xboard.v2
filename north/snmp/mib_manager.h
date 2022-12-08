@@ -105,7 +105,6 @@ class MibManager : public IResourceObserver {
   std::mutex m_mtxNoEmptyResource;  // R-O-V非空互斥量
 
   std::condition_variable m_noEmptyResource;  // R-O-V非空条件变量
-  std::condition_variable m_overDueFile;  //默认点表文件过期条件变量
 
   std::thread resourceThread;  //主动更新资源线程，包含加载和下载
 
