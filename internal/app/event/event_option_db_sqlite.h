@@ -21,7 +21,9 @@ class EventOptionDBSqlite : public IEventOptionDB {
 
   int AddEvent(const EventInfo &event) override;
 
-  int GetAllEvent(std::map<std::string, EventInfo> &events) override;
+  int GetAllEvent(
+      /*std::map<std::string, EventInfo> &events*/ std::deque<EventInfo>
+          &events) override;
 
   int UpdateEvent(const std::string &id, const EventInfo &event) override;
 
@@ -46,7 +48,7 @@ class EventOptionDBSqlite : public IEventOptionDB {
   sqlite3_stmt *m_stmtUpdate{NULL};
   sqlite3_stmt *m_stmtDel{NULL};
   sqlite3_stmt *m_stmtInsert{NULL};
-  int m_maxCount{10000};
+  int m_maxEvent{10000};
 };
 
 }  // namespace xboard

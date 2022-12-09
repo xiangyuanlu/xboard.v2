@@ -8,6 +8,7 @@
 #include "internal/pkg/proto/tsdb/tsdb.pb.h"
 #include "internal/pkg/config/tsdbconf.h"
 #include "internal/pkg/queue/queue.h"
+#include "internal/app/event/event_app.h"
 
 using google::protobuf::Empty;
 using internal::pkg::proto::tsdb::GetHistoryDataReq;
@@ -70,6 +71,7 @@ namespace xbrother {
 				uint64_t startTimeStamp_;										//服务启动时间
 				std::unordered_map<std::string, uint32_t> res2Time_;			//测点最近一次存储时间
 				std::mutex res2TimeLock_;										//互斥锁
+				EventApp * m_eventApp;
 #ifdef PUSHDIRECT
 				std::mutex pushLock_;
 #endif

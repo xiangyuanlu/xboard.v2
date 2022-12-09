@@ -140,7 +140,7 @@ int EventApp::Start() {
     m_recvSpotThread.swap(recv_tm);
     // m_recvEventThread.swap(recv_event);
 
-    m_timerMgr->AddTimer(1 * 60 * 60 * 1000, CheckEvent, nullptr);
+    // m_timerMgr->AddTimer(1 * 60 * 60 * 1000, CheckEvent, nullptr);
     Info("Start EventApp Success");
   }
   return SUCCESS_X;
@@ -158,46 +158,113 @@ int EventApp::Stop() {
 }
 
 int EventApp::AnalyseRuleFile(const std::string& path) {
-  if (path.empty()) return -1;
-  std::string strPath = path + "/alarm.tar";
-  std::string strCmd =
-      std::string("tar -xvf ") + strPath + std::string(" -C ") + path;
-  system(strCmd.c_str());
-  std::string strRuleMap = path + "/ruleMap.json";
-  ParseRuleMapFile(strRuleMap);
+  if (path.empty()) return TAR_FILE_ERROR;
+  std::string strPath = path + "/alarm.tar";    //规则压缩包
+  std::string strTmpRule = path + "/tmpalarm";  //临时解压文件夹
+  std::string strRuleMap = strTmpRule + "/ruleMap.json";  //规则文件
+  std::string strPlan = strTmpRule + "/rulePlans.json";   //规则文件
+  std::string strGroups = strTmpRule + "/groups.json";    //规则文件
+  xbrother::util::MakePath(strTmpRule);
+  //解压到临时文件夹
+  std::string strTar =
+      std::string("tar -xvf ") + strPath + std::string(" -C ") + strTmpRule;
 
+  //移除临时文件夹
+  auto RemoveTmpRule = [&]() {
+    std::string strRestore = "rm -rf " + strTmpRule;
+    system(strRestore.c_str());
+  };
+
+  //解压
+  system(strTar.c_str());
+
+  if (!FileExist(strRuleMap)) {
+    RemoveTmpRule();
+    return TAR_FILE_ERROR;
+  }
+  if (!FileExist(strPlan)) {
+    RemoveTmpRule();
+    return TAR_FILE_ERROR;
+  }
+  if (!FileExist(strGroups)) {
+    RemoveTmpRule();
+    return TAR_FILE_ERROR;
+  }
+
+  //解析规则，如果失败则还原
+  int ret = ParseRuleMapFile(strRuleMap);
+  if (ret != SUCCESS_X) {
+    RemoveTmpRule();
+    return ret;
+  }
+
+  RemoveTmpRule();
   return SUCCESS_X;
 }
 
 int EventApp::AnalyseCompressFile(const std::string& path) {
-  if (path.empty()) return -1;
-  std::string strPath = path + "/compress.tar";
-  std::string strCmd =
-      std::string("tar -xvf ") + strPath + std::string(" -C ") + path;
-  system(strCmd.c_str());
-  std::string strCompress = path + "/compressMap.json";
-  m_mapComMap.clear();
-  ParseCompressFile(strCompress);
+  if (path.empty()) return TAR_FILE_ERROR;
+  std::string strPath = path + "/compress.tar";    //规则压缩包
+  std::string strTmpRule = path + "/tmpcompress";  //临时解压文件夹
+  std::string strRuleMap = strTmpRule + "/compressMap.json";  //规则文件
+  std::string strPlan = strTmpRule + "/compressPlan.json";    //规则文件
+  std::string strGroups = strTmpRule + "/compressors.json";   //规则文件
+  xbrother::util::MakePath(strTmpRule);
+  //解压到临时文件夹
+  std::string strTar =
+      std::string("tar -xvf ") + strPath + std::string(" -C ") + strTmpRule;
+
+  //移除临时文件夹
+  auto RemoveTmpRule = [&]() {
+    std::string strRestore = "rm -rf " + strTmpRule;
+    system(strRestore.c_str());
+  };
+
+  //解压
+  system(strTar.c_str());
+
+  if (!FileExist(strRuleMap)) {
+    RemoveTmpRule();
+    return TAR_FILE_ERROR;
+  }
+  if (!FileExist(strPlan)) {
+    RemoveTmpRule();
+    return TAR_FILE_ERROR;
+  }
+  if (!FileExist(strGroups)) {
+    RemoveTmpRule();
+    return TAR_FILE_ERROR;
+  }
+
+  //解析规则，如果失败则还原
+  int ret = ParseCompressFile(strRuleMap);
+  if (ret != SUCCESS_X) {
+    RemoveTmpRule();
+    return ret;
+  }
+
+  RemoveTmpRule();
   return SUCCESS_X;
 }
 
 int EventApp::ParseRuleMapFile(const std::string& fileName) {
-  if (fileName.empty()) return -1;
+  if (fileName.empty()) return RULE_PARSE_ERROR;
 
   nlohmann::json jsRuleMap;
 
   std::ifstream file(fileName);
   if (!file.is_open()) {
     Error("open plan file error");
-    return -1;
+    return RULE_PARSE_ERROR;
   }
 
   try {
     file >> jsRuleMap;
     if (jsRuleMap.is_discarded()) {
       Error("parse json error");
-      return -1;
+      return RULE_PARSE_ERROR;
     }
+    m_mapRuleMap.clear();
     auto ruleMap = jsRuleMap["ruleMap"];
     for (auto& ruleMapItem : ruleMap) {
       std::vector<JSRule> vecRule;
@@ -226,7 +293,7 @@ int EventApp::ParseRuleMapFile(const std::string& fileName) {
 
   } catch (const std::exception& e) {
     Error("parse plan json error:{}", e.what());
-    return -1;
+    return RULE_PARSE_ERROR;
   }
 
   Info("Parse ruleMap File success");
@@ -234,22 +301,23 @@ int EventApp::ParseRuleMapFile(const std::string& fileName) {
 }
 
 int EventApp::ParseCompressFile(const std::string& fileName) {
-  if (fileName.empty()) return -1;
+  if (fileName.empty()) return RULE_PARSE_ERROR;
 
   nlohmann::json jsRuleMap;
 
   std::ifstream file(fileName);
   if (!file.is_open()) {
     Error("open plan file error");
-    return -1;
+    return RULE_PARSE_ERROR;
   }
 
   try {
     file >> jsRuleMap;
     if (jsRuleMap.is_discarded()) {
       Error("parse json error");
-      return -1;
+      return RULE_PARSE_ERROR;
     }
+    m_mapComMap.clear();
     auto rulreMap = jsRuleMap["ruleMap"];
     for (auto& ruleMapItem : rulreMap) {
       string relid = ruleMapItem["reid"].get<string>();
@@ -266,7 +334,7 @@ int EventApp::ParseCompressFile(const std::string& fileName) {
 
   } catch (const std::exception& e) {
     Error("parse plan json error:{}", e.what());
-    return -1;
+    return RULE_PARSE_ERROR;
   }
   Info("Parse CompressMap File success");
   return SUCCESS_X;
@@ -465,47 +533,6 @@ int EventApp::ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values) {
         }
       }
     }
-    /****************test****************/
-    /*else {
-      for (const auto& ruleMap : m_mapRuleMap) {
-        std::vector<std::vector<IProcessor*>> vecProcChain;
-        std::vector<IProcessor*> procChin;
-        IProcessor* fileProc = nullptr;
-        IProcessor* eventProc = nullptr;
-        for (int i = 0; i < int(m_procOrder.size()); i++)
-          procChin.emplace_back(nullptr);
-
-        auto rules = ruleMap.second;
-        //添加过滤和事件生成器
-        for (const auto& rule : rules) {
-          m_setNewRules.insert(rule.name);
-          if (rule.type == "ValidateRule") {  //过滤器
-            fileProc = ProcessorFactory::CreateProcess(ProcessType::FILTER);
-            fileProc->Unmarshal(rule.payload);
-            procChin[m_procOrder["filter"]] = fileProc;
-          } else if (rule.type == "ThresholdRule") {  //阈值算法
-            eventProc = ProcessorFactory::CreateProcess(ProcessType::THRESHOLD);
-            eventProc->Unmarshal(rule.payload);
-            procChin[m_procOrder["event"]] = eventProc;
-          } else if (rule.type == "ChangeRule") {  //变化算法
-            // eventProc = ProcessorFactory::CreateProcess(ProcessType::CHANGE);
-            // eventProc->Unmarshal(rule.payload);
-            // procChin[m_procOrder["event"]] = eventProc;
-          }
-        }
-        if (!m_mapComMap.empty()) {
-          IProcessor* compressProc =
-              ProcessorFactory::CreateProcess(ProcessType::COMPRESS);
-          compressProc->Unmarshal(
-              "{\"interval\":60,\"mode\":\"ratio\",\"value\":50.0}");
-          procChin[m_procOrder["compress"]] = compressProc;
-        }
-
-        vecProcChain.emplace_back(procChin);
-        m_procChain[reID] = vecProcChain;
-      }
-    }*/
-    /****************test****************/
 
     // SOE和丢失事件
     auto itOther = m_procOther.find(reID);
@@ -628,16 +655,24 @@ int EventApp::PostEventInfo(const EventInfoReq* request,
   int total = 0;
   int count = 0;
   int startIndex = (number - 1) * size;
-  // std::cout << "m_mapAllEvent size:" << m_mapAllEvent.size() << std::endl;
-  for (const auto& eventInfo : m_mapAllEvent) {
+  /*for (const auto& eventInfo : m_mapAllEvent) {
     if (!MatchEvent(request->select_condition(), eventInfo.second)) continue;
     total++;
     if (startIndex > ++index) continue;
     if (++count > size) continue;
     auto eventDes = response->add_events();
     EventInfoToPB(eventInfo.second, eventDes);
+  }*/
+  for (const auto& eventInfo : m_dequeEvent) {
+    if (!MatchEvent(request->select_condition(), eventInfo)) continue;
+    total++;
+    if (startIndex > ++index) continue;
+    if (++count > size) continue;
+    auto eventDes = response->add_events();
+    EventInfoToPB(eventInfo, eventDes);
   }
-  Info("all event count:{},match count:{}", m_mapAllEvent.size(), total);
+  Info("all event count:{},match count:{}",
+       m_dequeEvent.size() /*m_mapAllEvent.size()*/, total);
   response->set_total(total);
   return SUCCESS_X;
 }
@@ -740,18 +775,31 @@ int EventApp::PostEventExport(const EventExportReq* request,
 
   int count = 0;
   if (size == 0) {  //全量导出
-    for (auto& eventInfo : m_mapAllEvent) {
+    /*for (auto& eventInfo : m_mapAllEvent) {
       if (!MatchEvent(request->select_condition(), eventInfo.second)) continue;
       AddRow(eventInfo.second);
       count++;
+    }*/
+    for (auto& eventInfo : m_dequeEvent) {
+      if (!MatchEvent(request->select_condition(), eventInfo)) continue;
+      AddRow(eventInfo);
+      count++;
     }
+
   } else {  //条件导出
     for (int i = 0; i < size; i++) {
       auto id = request->id_list().at(i);
-      auto it = m_mapAllEvent.find(id);
+      /*auto it = m_mapAllEvent.find(id);
       if (it != m_mapAllEvent.end()) {
         AddRow(it->second);
         count++;
+      }*/
+      for (auto& event : m_dequeEvent) {
+        if (event.guid == id) {
+          AddRow(event);
+          count++;
+          break;
+        }
       }
     }
   }
@@ -763,7 +811,10 @@ int EventApp::PostEventExport(const EventExportReq* request,
 
 int EventApp::PostUpdateRules(const FileReq* request, Empty* response) {
   //重新解析规则，创建处理链
-  AnalyseRuleFile(m_cfg->rule.rule_path);
+  int ret = AnalyseRuleFile(m_cfg->rule.rule_path);
+  if (ret != SUCCESS_X) {
+    return ret;
+  }
 
   //创建处理链
   CreateProcessChain();
@@ -775,7 +826,10 @@ int EventApp::PostUpdateRules(const FileReq* request, Empty* response) {
 }
 
 int EventApp::PostUpdateCompress(const FileReq* request, Empty* response) {
-  AnalyseCompressFile(m_cfg->rule.rule_path);
+  int ret = AnalyseCompressFile(m_cfg->rule.rule_path);
+  if (ret != SUCCESS_X) {
+    return ret;
+  }
   std::lock_guard<std::mutex> lock(m_mutexRule);
   UpdateCompressProcess();
   return SUCCESS_X;
@@ -788,13 +842,24 @@ int EventApp::PostEventConfirm(const EventConfirmReq* request,
   EventOptionDBHelper::GetInstance()->GetOptionDB()->EventConfirm(request);
   //修改缓存
   std::lock_guard<std::mutex> lock(m_mutexEvent);
-  for (auto& event : m_mapAllEvent) {
+  /*for (auto& event : m_mapAllEvent) {
     if (event.second.ruleId == id) {
       event.second.state.status =
           Status(atoi(request->confirm_status().c_str()));
       event.second.state.description = request->confirm_des();
       event.second.state.confrimtime = time(nullptr);
       event.second.state.processor = request->confirm_preson();
+      break;
+    }
+  }*/
+
+  for (auto& event : m_dequeEvent) {
+    if (event.ruleId == id) {
+      event.state.status = Status(atoi(request->confirm_status().c_str()));
+      event.state.description = request->confirm_des();
+      event.state.confrimtime = time(nullptr);
+      event.state.processor = request->confirm_preson();
+      break;
     }
   }
   return SUCCESS_X;
@@ -812,12 +877,21 @@ int EventApp::AutoConfirm() {
           //修改DB
           EventOptionDBHelper::GetInstance()->GetOptionDB()->AutoConfirm(id);
           //修改缓存
-          for (auto& event : m_mapAllEvent) {
+          /*for (auto& event : m_mapAllEvent) {
             if (event.second.ruleId == id) {
               event.second.state.status = Status::Confirm1;
               event.second.state.description = "自动确认";
               event.second.state.confrimtime = time(nullptr);
               event.second.state.processor = "系统";
+            }
+          }*/
+
+          for (auto& event : m_dequeEvent) {
+            if (event.ruleId == id) {
+              event.state.status = Status::Confirm1;
+              event.state.description = "自动确认";
+              event.state.confrimtime = time(nullptr);
+              event.state.processor = "系统";
             }
           }
         }
@@ -835,50 +909,90 @@ int EventApp::GetDeviceInfo(const Empty* request, DeviceInfoResp* response) {
 
 int EventApp::AddEvent(const EventInfo& eventInfo) {
   if (eventInfo.guid.empty()) return -1;
-  std::lock_guard<std::mutex> lock(m_mutexEvent);
-  m_mapAllEvent[eventInfo.guid] = eventInfo;
-  m_dbOutput->Write(eventInfo);
-  // m_mqOutput->Write(eventInfo);
+  // m_mapAllEvent[eventInfo.guid] = eventInfo;
+  {
+    std::lock_guard<std::mutex> lock(m_mutexEvent);
+    if (m_maxEvent <= int(m_dequeEvent.size())) {
+      m_dequeEvent.pop_front();
+    }
+    m_dequeEvent.push_back(eventInfo);
+    m_dbOutput->Write(eventInfo);
+  }
+
+  if (m_eventCount <= 0) {
+    m_eventCount = m_dequeEvent.size();
+  } else {
+    m_eventCount++;
+  }
+
+  //超出最大值的20%则清理数据库
+  if (m_eventCount >= int(m_maxEvent + m_maxEvent * 0.2)) {
+    m_eventCount = m_maxEvent;
+    EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchOperation();
+  }
+
   return SUCCESS_X;
 }
 
 int EventApp::DelEvent(const std::string& eventID) {
-  std::lock_guard<std::mutex> lock(m_mutexEvent);
-  auto it = m_mapAllEvent.find(eventID);
+  if (eventID.empty()) return -1;
+  /*auto it = m_mapAllEvent.find(eventID);
   if (it != m_mapAllEvent.end()) {
     m_mapAllEvent.erase(it);
+  }*/
+  std::lock_guard<std::mutex> lock(m_mutexEvent);
+  for (auto it = m_dequeEvent.begin(); it != m_dequeEvent.end(); it++) {
+    if (it->guid == eventID) {
+      m_dequeEvent.erase(it);
+      break;
+    }
   }
+  m_dbOutput->Remove(eventID);
   return SUCCESS_X;
 }
 int EventApp::UpdateEvent(const std::string& eventID,
                           const EventInfo& eventInfo) {
   if (eventID.empty()) return -1;
   std::lock_guard<std::mutex> lock(m_mutexEvent);
-  m_mapAllEvent[eventInfo.guid] = eventInfo;
+  // m_mapAllEvent[eventInfo.guid] = eventInfo;
+  for (auto& event : m_dequeEvent) {
+    if (event.guid == eventID) {
+      event = eventInfo;
+    }
+  }
+  m_dbOutput->Update(eventID, eventInfo);
   return SUCCESS_X;
 }
 
 void EventApp::CheckEvent(void* param) {
-  // std::cout << "CheckEvent call" << std::endl;
   Info("time to check for expired event!");
   EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchOperation();
   EventApp::GetInstance()->GetTimerMgr()->AddTimer(1 * 60 * 60 * 1000,
                                                    CheckEvent, nullptr);
 }
 
+void EventApp::SetEventStorage(int maxEvent) {
+  Info("set max event:{}", maxEvent);
+  m_maxEvent = maxEvent;
+  RemoveExpireEvent();
+  EventOptionDBHelper::GetInstance()->GetOptionDB()->SetMaxStorage(maxEvent);
+}
+
+void EventApp::RemoveExpireEvent() {
+  std::lock_guard<std::mutex> lock(m_mutexEvent);
+  while (int(m_dequeEvent.size()) > m_maxEvent) {
+    m_dequeEvent.pop_front();
+  }
+}
+
 void EventApp::ClearAllEvent() {
   std::lock_guard<std::mutex> lock(m_mutexEvent);
-  m_mapAllEvent.clear();
+  m_dequeEvent.clear();
 }
 
-void EventApp::ClearSaveEvent() {
+void EventApp::SetAllEvent(const std::deque<EventInfo>& queue) {
   std::lock_guard<std::mutex> lock(m_mutexEvent);
-  m_mapSaveEvent.clear();
-}
-
-void EventApp::SetEventStorage(int maxCount) {
-  Info("set max event:{}", maxCount);
-  EventOptionDBHelper::GetInstance()->GetOptionDB()->SetMaxStorage(maxCount);
+  m_dequeEvent = queue;
 }
 
 }  // namespace xboard

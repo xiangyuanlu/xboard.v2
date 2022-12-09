@@ -43,11 +43,24 @@ int OutputDB::Connect(IAppContext* context) {
 
 int OutputDB::Write(const EventInfo& eventInfo) {
   // EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchOperation();
-  EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
-  return SUCCESS_X;
+  int ret =
+      EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
+  return ret;
 }
 
 int OutputDB::Close() { return SUCCESS_X; }
+
+int OutputDB::Remove(const std::string& eventID) {
+  int ret =
+      EventOptionDBHelper::GetInstance()->GetOptionDB()->DeleteEvent(eventID);
+  return ret;
+}
+
+int OutputDB::Update(const std::string& eventID, const EventInfo& eventInfo) {
+  int ret = EventOptionDBHelper::GetInstance()->GetOptionDB()->UpdateEvent(
+      eventID, eventInfo);
+  return ret;
+}
 
 }  // namespace xboard
 }  // namespace xbrother

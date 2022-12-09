@@ -1853,6 +1853,11 @@ void ApiApp::PostTsdbConfig(const handy::HttpConnPtr &conn) {
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
 
+  if (request.max_event() < 0) {
+    sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
+    return;
+  }
+
   //调用业务接口
   Empty response;
   int ret = app->PostTsdbConfig(&request, &response);
@@ -2051,6 +2056,8 @@ void ApiApp::PostUpdateRuleFile(const handy::HttpConnPtr &conn) {
     return;
   }
 
+  std::string strBak;
+  std::string strNew;
   auto path = app->GetRulePath();
   xbrother::util::MakePath(path);
 
@@ -2061,9 +2068,11 @@ void ApiApp::PostUpdateRuleFile(const handy::HttpConnPtr &conn) {
   fileReq.set_option(option->second);
 
   if (option->second == "alarm") {
-    path += "/alarm.tar";
+    strNew = path + "/alarm.tar";
+    strBak = path + "/alarm-bak.tar";
   } else if (option->second == "compress") {
-    path += "/compress.tar";
+    strNew = path + "/compress.tar";
+    strBak = path + "/compress-bak.tar";
   } else {
     sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
     return;
@@ -2074,9 +2083,15 @@ void ApiApp::PostUpdateRuleFile(const handy::HttpConnPtr &conn) {
     return;
   }
 
+  //先备份
+  if (xbrother::util::FileExist(strNew)) {
+    std::string strNewToBak = "mv " + strNew + " " + strBak;
+    system(strNewToBak.c_str());
+  }
+
   int ret = -1;
   //直接将二进制流写入文件
-  handy::file::writeContent(path, conn.getRequest().getBody().toString());
+  handy::file::writeContent(strNew, conn.getRequest().getBody().toString());
   //通知App更新
   if (option->second == "alarm") {
     ret = app->PostUpdateRules(&fileReq, &fileResp);
@@ -2084,10 +2099,18 @@ void ApiApp::PostUpdateRuleFile(const handy::HttpConnPtr &conn) {
     ret = app->PostUpdateCompress(&fileReq, &fileResp);
   }
 
-  //失败则回复失败
+  //失败则回复失败并且还原
   if (ret != SUCCESS_X) {
+    std::string strBakToNew = "mv " + strBak + " " + strNew;
+    system(strBakToNew.c_str());
     sendERROR(conn, ret, getErrMsg(ret));
     return;
+  }
+
+  //成功则删除备份
+  if (xbrother::util::FileExist(strBak)) {
+    std::string strRemove = "rm -f " + strBak;
+    system(strRemove.c_str());
   }
 
   //成功则构造返回值
@@ -2128,11 +2151,11 @@ void ApiApp::GetRuleFile(const handy::HttpConnPtr &conn) {
     ruleData->set_data(path);
     // fileResp.set_data(path);
   } else {
-    sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
+    sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
-  conn.sendFile(path);
 
+  conn.sendFile(path);
   std::string json;
   MessageToJsonString(fileResp, &json);
   sendOK(conn, json);

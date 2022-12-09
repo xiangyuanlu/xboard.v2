@@ -3,7 +3,6 @@
 #include <sys/vfs.h>
 
 #include "configs/config_json.h"
-#include "internal/app/event/event_app.h"
 #include "internal/app/tsdb/tsdb_conf_db_helper.h"
 #include "internal/app/tsdb/tsdb_engine_helper.h"
 #include "internal/appmgr/app_manager.h"
@@ -127,8 +126,8 @@ int TsdbApp::Init(IAppContext *context) {
   //设置最大存储数量
   app = appmgr->GetAppByName("event");
   if (app != nullptr) {
-    EventApp *eventApp = dynamic_cast<EventApp *>(app.get());
-    eventApp->SetEventStorage(dynamicConf.maxEvent);
+    m_eventApp = dynamic_cast<EventApp *>(app.get());
+    m_eventApp->SetEventStorage(dynamicConf.maxEvent);
     Info("Max event :{}", dynamicConf.maxEvent);
   }
 
@@ -340,7 +339,7 @@ int TsdbApp::PostTsdbConfig(const PostTsdbConfigReq *request, Empty *response) {
   }
   //通知数据存储线程更新TSDB配置
   setTsdbUpdateFlag(true);
-
+  m_eventApp->SetEventStorage(dynamicConf.maxEvent);
   return SUCCESS_X;
 }
 

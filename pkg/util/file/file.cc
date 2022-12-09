@@ -6,6 +6,10 @@
 namespace xbrother {
 namespace util {
 
+bool FileExist(const std::string &file) {
+  return access(file.c_str(), F_OK) != -1;
+}
+
 bool MakePath(const std::string &path) {
   //不存在则创建
   if (access(path.c_str(), F_OK) == -1) {

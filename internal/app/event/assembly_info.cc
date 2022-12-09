@@ -25,21 +25,21 @@ void AssemblyInfo::AssemblyBaseInfo(const SpotValue &spot, EventInfo &eventInfo,
   eventInfo.state.description = "";                            //确认描述
   eventInfo.state.snapshot = spot.value;                       //触发值
   eventInfo.state.threshold = std::to_string(base.threshold);  //告警阈值
-  eventInfo.state.status = base.status;  //确认状态(产生或者覆盖)
+  eventInfo.state.status = base.status;  //确认状态(产生或者恢复)
 
   // event
-  eventInfo.resourceId = spot.resource_id;
-  eventInfo.level = base.level;  //告警等级
-  eventInfo.guid = strUuid;
-  eventInfo.ruleId = base.name;
-  // eventInfo.state = state;
+  eventInfo.resourceId = spot.resource_id;  //测点id
+  eventInfo.level = base.level;             //告警等级
+  eventInfo.guid = strUuid;                 //事件uuid
+  eventInfo.ruleId = base.name;             //规则id
+  eventInfo.type = base.type;               //告警类型
+
   eventInfo.systemType = "au02";
-  eventInfo.type = base.type;  //告警类型
   eventInfo.category = Category::Alarm;
   eventInfo.subCategory = SubCategory::RecoverableAlarm;
   eventInfo.produceReason = ProduceReason::ProduceReasonUnknown;
   if (base.description.empty()) {  //告警描述 //{测点名称}{告警类型}
-    eventInfo.description = base.name;
+    eventInfo.description = spot.resource_id + ":";
   } else {
     eventInfo.description = base.description;
   }

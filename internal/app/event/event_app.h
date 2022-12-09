@@ -67,11 +67,13 @@ class EventApp : public IApp {
   int DelEvent(const std::string& eventID);
   int UpdateEvent(const std::string& eventID, const EventInfo& evetInfo);
   std::string GetRulePath() { return m_cfg->rule.rule_path; };
-  std::map<std::string, EventInfo>& GetAllEvent() { return m_mapAllEvent; }
-  std::map<std::string, EventInfo>& GetSaveEvent() { return m_mapSaveEvent; }
+  // std::map<std::string, EventInfo>& GetAllEvent() { return m_mapAllEvent; }
+  std::deque<EventInfo>& GetAllEvent() { return m_dequeEvent; }
+  void SetAllEvent(const std::deque<EventInfo>& queue);
+
   void ClearAllEvent();
-  void ClearSaveEvent();
-  void SetEventStorage(int maxCount);
+  void SetEventStorage(int maxEvent);
+  void RemoveExpireEvent();
 
  private:
   EventApp() = default;
@@ -97,16 +99,15 @@ class EventApp : public IApp {
   int ProcessSpotValue(std::vector<SpotValue> values);
 
   //线程相关
-  int TimerLoop();      //定时器循环检测
-  int RecvSpotValue();  //接收测点数据
+  int TimerLoop();                      //定时器循环检测
+  int RecvSpotValue();                  //接收测点数据
+  static void CheckEvent(void* param);  //检测过期事件
 
   /********test*******/
   // int TestRecvSpotValue();  //测试的接收测点数据
   // int RecvEvent();  //测试事件获取
   // int64_t m_count{0};
   /********test*******/
-
-  static void CheckEvent(void* param);  //检测过期事件
 
  private:
   std::atomic<bool> m_started{false};  // app启停状态
@@ -143,10 +144,12 @@ class EventApp : public IApp {
   //事件数据缓存
   std::mutex m_mutexEvent;
   std::map<std::string, EventInfo> m_mapAllEvent{};  //所有事件，与数据库同步
-  std::map<std::string, EventInfo> m_mapSaveEvent{};  //下一次需要入库的事件
+  std::deque<EventInfo> m_dequeEvent;                //事件队列
   std::map<int, std::string> m_mapAlarmType;
   std::map<int, std::string> m_mapAlarmLevel;
   std::map<int, std::string> m_mapConfirmStatus;
+  int m_maxEvent{10000};
+  int m_eventCount{0};
 };
 
 #ifdef __cplusplus

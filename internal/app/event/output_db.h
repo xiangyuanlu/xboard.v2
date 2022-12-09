@@ -13,6 +13,8 @@ class OutputDB : public IOutput {
 
   int Connect(IAppContext* context) override;
   int Write(const EventInfo& eventInfo) override;
+  int Remove(const std::string& eventID) override;
+  int Update(const std::string& eventID, const EventInfo& eventInfo) override;
   int Close() override;
 };
 

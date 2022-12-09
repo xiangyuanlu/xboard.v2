@@ -2,8 +2,8 @@
 
 #include <string>
 
-#include "internal/appcontext.h"
 #include "internal/app/event/event_struct.h"
+#include "internal/appcontext.h"
 namespace xbrother {
 namespace xboard {
 
@@ -15,6 +15,11 @@ class IOutput {
   virtual int Connect(IAppContext* context) = 0;
 
   virtual int Write(const EventInfo& eventInfo) = 0;
+
+  virtual int Remove(const std::string& eventID) = 0;
+
+  virtual int Update(const std::string& eventID,
+                     const EventInfo& eventInfo) = 0;
 
   virtual int Close() = 0;
 };
