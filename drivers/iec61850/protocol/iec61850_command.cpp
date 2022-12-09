@@ -18,7 +18,7 @@ std::shared_ptr<ICommand> IEC61850Command::Clone(
   command->val = val;
   command->board_ = this->board_.lock();
   command->streamFunc = this->streamFunc;
-  std::cout << command->val.index();
+  // std::cout << command->val.index();
   return command;
 }
 
@@ -39,7 +39,6 @@ int IEC61850Command::DO(int sts) {
   std::cout << "iec61850spot type = " << iec61850spot->valueType << std::endl;
 
   if (iec61850spot->valueType == "bool") {
-    std::cout << "val type = " << this->val.index() << std::endl;
     // val's type is always std::string
     if (this->val.index() == 2) {
       std::string val_string = std::get<2>(val);
@@ -50,47 +49,37 @@ int IEC61850Command::DO(int sts) {
       }
     }
   } else if (iec61850spot->valueType == "float") {
-    std::cout << "val type = " << iec61850spot->valueType << std::endl;
     if (this->val.index() == 2) {
       std::string val_string = std::get<2>(val);
       mmsVal = MmsValue_newFloat(std::stof(val_string));
     }
   } else if (iec61850spot->valueType == "float64") {
-    std::cout << "val type = " << iec61850spot->valueType << std::endl;
     if (this->val.index() == 2) {
       std::string val_string = std::get<2>(val);
       // mmsVal = MmsValue_newFloat(std::stof(val_string));
     }
   } else if (iec61850spot->valueType == "int") {
-    std::cout << "val type = " << iec61850spot->valueType << std::endl;
     if (this->val.index() == 2) {
       std::string val_string = std::get<2>(val);
       mmsVal = MmsValue_newInteger(std::stoi(val_string));
     }
   } else if (iec61850spot->valueType == "int64") {
-    std::cout << "val type = " << iec61850spot->valueType << std::endl;
     if (this->val.index() == 2) {
       std::string val_string = std::get<2>(val);
       mmsVal = MmsValue_newIntegerFromInt64(
           std::strtoll(val_string.c_str(), NULL, 10));
     }
   } else if (iec61850spot->valueType == "string") {
-    std::cout << "val type = " << iec61850spot->valueType
-              << "  val:" << std::get<2>(val) << std::endl;
     if (this->val.index() == 2) {
       std::string val_string = std::get<2>(val);
       mmsVal = MmsValue_newMmsString(val_string.c_str());
     }
   } else if (iec61850spot->valueType == "vstring") {
-    std::cout << "val type = " << iec61850spot->valueType
-              << "  val:" << std::get<2>(val) << std::endl;
     if (this->val.index() == 2) {
       std::string val_string = std::get<2>(val);
       mmsVal = MmsValue_newVisibleString(val_string.c_str());
     }
   } else if (iec61850spot->valueType == "bstring") {
-    std::cout << "val type = " << iec61850spot->valueType
-              << "  val:" << std::get<2>(val) << std::endl;
     if (this->val.index() == 2) {
       std::string val_string = std::get<2>(val);
       mmsVal = MmsValue_newBitString(std::stoi(val_string));
