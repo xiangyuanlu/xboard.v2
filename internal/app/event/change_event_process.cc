@@ -38,7 +38,7 @@ int ChangeEventProcess::Process(const SpotValue& spot) {
   EventApp::GetInstance()->AddEvent(eventInfo);
   m_lastValue = spot;
   // std::cout << "make change event:" << m_lastValue.resource_id << std::endl;
-  Info("make change event:{},{}", eventInfo.guid, m_lastValue.resource_id);
+  // Info("make change event:{},{}", eventInfo.guid, m_lastValue.resource_id);
   return RETURN_NEXT;
 }
 

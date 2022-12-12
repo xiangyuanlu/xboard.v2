@@ -343,7 +343,7 @@ int EventOptionDBSqlite::DeleteEvent(const std::string &id) {
   }
   sqlite3_finalize(m_stmtDel);
   m_stmtDel = NULL;
-  Info("Delete eventID:{} success", id);
+  // Info("Delete eventID:{} success", id);
   return SUCCESS_X;
 }
 

@@ -218,15 +218,15 @@ int ThresholdEventProcesss::MakeEvent(bool alarm) {
   if (alarm) {
     m_AlarmeventID = eventInfo.guid;
     EventApp::GetInstance()->AddEvent(eventInfo);
-    std::cout << "make threshold alarm event:" << m_lastValue.resource_id
-              << ",status:" << m_curState << std::endl;
-    Info("make threshold alarm event:{},{}", eventInfo.guid,
-         m_lastValue.resource_id);
+    // std::cout << "make threshold alarm event:" << m_lastValue.resource_id
+    //<< ",status:" << m_curState << std::endl;
+    // Info("make threshold alarm event:{},{}", eventInfo.guid,
+    //      m_lastValue.resource_id);
   } else {
     EventApp::GetInstance()->AddEvent(eventInfo);
     // EventApp::GetInstance()->DelEvent(m_AlarmeventID);
-    Info("make threshold recove event:{},{}", eventInfo.guid,
-         m_lastValue.resource_id);
+    // Info("make threshold recove event:{},{}", eventInfo.guid,
+    //     m_lastValue.resource_id);
     std::cout << "make threshold recove event:" << m_lastValue.resource_id
               << ",status:" << m_curState << std::endl;
   }

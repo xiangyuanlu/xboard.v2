@@ -80,11 +80,11 @@ int StatusEventProcess::Process(const SpotValue& spot) {
   if (errorEvent) {
     m_eventID = eventInfo.guid;
     EventApp::GetInstance()->AddEvent(eventInfo);
-    Info("make status event:{},{}", eventInfo.guid, spot.resource_id);
+    //Info("make status event:{},{}", eventInfo.guid, spot.resource_id);
   } else if (reCover) {
     EventApp::GetInstance()->DelEvent(m_eventID);
     EventApp::GetInstance()->AddEvent(eventInfo);
-    Info("recover status event:{},{}", eventInfo.guid, spot.resource_id);
+    //Info("recover status event:{},{}", eventInfo.guid, spot.resource_id);
   }
   return 0;
 }

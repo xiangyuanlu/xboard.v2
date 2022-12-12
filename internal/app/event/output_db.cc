@@ -28,8 +28,8 @@ int OutputDB::Connect(IAppContext* context) {
   xbrother::EnvVar::GetInstance()->CombineConf<EventConf>(appConf->conf,
                                                           event_json, cfg);
 
-  Error("OutputDB Connect: dbName:{},rule path:{}", cfg->eventDB.name,
-        cfg->rule.rule_path);
+  Info("OutputDB Connect: dbName:{},rule path:{}", cfg->eventDB.name,
+       cfg->rule.rule_path);
   //初始化数据库管理器
   int ret = -1;
   if (SUCCESS_X !=

@@ -89,8 +89,8 @@ int EventApp::Init(IAppContext* context) {
     return APP_START_ERROR;
   }
 
-  Error("event config.json: dbName:{},rule path:{}", m_cfg->eventDB.name,
-        m_cfg->rule.rule_path);
+  Info("event config.json: dbName:{},rule path:{}", m_cfg->eventDB.name,
+       m_cfg->rule.rule_path);
 
   //初始化数据库输出器
   m_dbOutput = make_shared<OutputDB>();
@@ -182,14 +182,14 @@ int EventApp::AnalyseRuleFile(const std::string& path) {
     RemoveTmpRule();
     return TAR_FILE_ERROR;
   }
-  if (!FileExist(strPlan)) {
+  /*if (!FileExist(strPlan)) {
     RemoveTmpRule();
     return TAR_FILE_ERROR;
   }
   if (!FileExist(strGroups)) {
     RemoveTmpRule();
     return TAR_FILE_ERROR;
-  }
+  }*/
 
   //解析规则，如果失败则还原
   int ret = ParseRuleMapFile(strRuleMap);
@@ -227,14 +227,14 @@ int EventApp::AnalyseCompressFile(const std::string& path) {
     RemoveTmpRule();
     return TAR_FILE_ERROR;
   }
-  if (!FileExist(strPlan)) {
+  /*if (!FileExist(strPlan)) {
     RemoveTmpRule();
     return TAR_FILE_ERROR;
   }
   if (!FileExist(strGroups)) {
     RemoveTmpRule();
     return TAR_FILE_ERROR;
-  }
+  }*/
 
   //解析规则，如果失败则还原
   int ret = ParseCompressFile(strRuleMap);
@@ -533,6 +533,49 @@ int EventApp::ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values) {
         }
       }
     }
+    /**************test*************/
+    /*else {
+      Info("add rule:{},size:{}", reID, m_procChain.size());
+      for (const auto& ruleMap : m_mapRuleMap) {
+        std::vector<std::vector<IProcessor*>> vecProcChain;  //多组处理链
+        std::vector<IProcessor*> procChin;                   //一组处理链
+        std::vector<IProcessor*> vecEventGen;  //事件器生成集合
+        IProcessor* fileProc = nullptr;
+        IProcessor* eventProc = nullptr;
+        // for (int i = 0; i < int(m_procOrder.size()); i++)
+        //   procChin.emplace_back(nullptr);
+        auto rules = ruleMap.second;
+        //添加过滤和事件生成器
+        for (const auto& rule : rules) {
+          if (rule.type == "ValidateRule") {  //过滤器
+            fileProc = ProcessorFactory::CreateProcess(ProcessType::FILTER);
+            fileProc->Unmarshal(rule.payload);
+            // procChin[m_procOrder["filter"]] = fileProc;
+          } else if (rule.type == "ThresholdRule") {  //阈值算法
+            eventProc = ProcessorFactory::CreateProcess(ProcessType::THRESHOLD);
+            eventProc->Unmarshal(rule.payload);
+            vecEventGen.emplace_back(eventProc);
+            // procChin[m_procOrder["event"]] = eventProc;
+          } else if (rule.type == "ChangeRule") {  //变化算法
+            eventProc = ProcessorFactory::CreateProcess(ProcessType::CHANGE);
+            eventProc->Unmarshal(rule.payload);
+            vecEventGen.emplace_back(eventProc);
+            // procChin[m_procOrder["event"]] = eventProc;
+          }
+        }
+
+        for (auto& eventGen : vecEventGen) {
+          for (int i = 0; i < int(m_procOrder.size()); i++)
+            procChin.emplace_back(nullptr);
+          procChin[m_procOrder["filter"]] = fileProc;
+          procChin[m_procOrder["event"]] = eventGen;
+          vecProcChain.emplace_back(procChin);
+        }
+        m_procChain[reID] = vecProcChain;
+        break;
+      }
+    }*/
+    /************test******************/
 
     // SOE和丢失事件
     auto itOther = m_procOther.find(reID);
