@@ -22,6 +22,7 @@ lua-lib
 xlib::utils
 xlib::transfer
 drivers::check
+drivers::config
 sol2::sol2
 )
 

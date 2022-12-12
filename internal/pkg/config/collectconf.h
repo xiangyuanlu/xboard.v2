@@ -37,10 +37,11 @@ struct AgentMgrConf {
   std::string alp_protocol_path;  //新协议文件目录
   std::string plugin_path;        //插件目录
   std::string virtual_path;       //虚拟设备目录
+  std::string lua_extra_library;  // lua额外库加载列表
   FailQueueConf failQueue;        //失败队列配置
   CoroutineConf coroutine;        //协程配置（线程数）
 
-  XPACK(O(agents, template_path, protocol_path, alp_protocol_path, plugin_path, virtual_path, failQueue, coroutine));
+  XPACK(O(agents, template_path, protocol_path, alp_protocol_path, plugin_path, virtual_path, lua_extra_library, failQueue, coroutine));
 };
 
 //下游处理器topic配置

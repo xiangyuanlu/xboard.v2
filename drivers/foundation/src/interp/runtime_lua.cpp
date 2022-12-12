@@ -1,14 +1,32 @@
 #include "runtime_lua.h"
 
+#include <absl/strings/str_split.h>
+#include <collect_config.h>
+
 #include <tuple>
 
 #include "check.h"
 #include "log/log.h"
-
-RuntimeLua::RuntimeLua() {}
+RuntimeLua::RuntimeLua() {
+  libMap = {{"package", sol::lib::package}, {"coroutine", sol::lib::coroutine},
+            {"debug", sol::lib::debug},     {"bit32", sol::lib::bit32},
+            {"io", sol::lib::io},           {"ffi", sol::lib::ffi},
+            {"jit", sol::lib::jit},         {"utf8", sol::lib::utf8},
+            {"count", sol::lib::count}};
+}
 RuntimeLua::~RuntimeLua() { lua.stack_clear(); }
 int RuntimeLua::LoadFile(std::string file) {
   lua.open_libraries(sol::lib::base, sol::lib::string, sol::lib::table, sol::lib::math, sol::lib::os);
+  std::string libs = "";
+  CollectConfig::Instance().ConfigGet("lua_extra_library", libs);
+  if (!libs.empty()) {
+    std::vector<std::string> libsVec = absl::StrSplit(absl::StripAsciiWhitespace(libs), ",", absl::SkipEmpty());
+    for (const auto &lib : libsVec) {
+      if (libMap.find(lib) != libMap.end()) {
+        lua.open_libraries(libMap[lib]);
+      }
+    }
+  }
 
   lua.set_function("Xread", [&]() -> std::tuple<int, std::string> { return this->Read(); });
   lua.set_function("Xwrite", [&](std::string buffer) -> int { return this->Write(buffer); });
