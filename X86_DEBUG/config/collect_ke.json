@@ -15,11 +15,13 @@
         "count_uri": "/api/v3/link/board/count"
     },
     "agent_manager": {
-        "agents": "/home/xbrother/projects/au02/xboard.v2/X86_DEBUG/config/agents.json",
-        "template_path": "/home/xbrother/projects/au02/xboard.v2/X86_DEBUG/drivers",
-        "protocol_path": "/home/xbrother/projects/au02/xboard.v2/X86_DEBUG/protocol",
-        "plugin_path": "/home/xbrother/projects/au02/xboard.v2/dist/plugins",
-        "virtual_path": "/home/xbrother/projects/au02/xboard.v2/X86_DEBUG/limit",
+        "agents": "/home/xbrother/Rebuild_program/au02/xboard.v2/X86_DEBUG/config/agents.json",
+        "template_path": "/home/xbrother/Rebuild_program/au02/xboard.v2/X86_DEBUG/drivers",
+        "protocol_path": "/home/xbrother/Rebuild_program/au02/xboard.v2/X86_DEBUG/protocol",
+        "alp_protocol_path": "/xbrother/app/xtemplate/protocol",
+        "plugin_path": "/home/xbrother/Rebuild_program/au02/xboard.v2/dist/plugins",
+        "virtual_path": "/home/xbrother/Rebuild_program/au02/xboard.v2/X86_DEBUG/limit",
+        "lua_extra_library": "",
         "failQueue": {
             "capacity": 100,
             "sleepInterval": 1000

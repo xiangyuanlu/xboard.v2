@@ -46,6 +46,7 @@ class AgentPluginManager {
   std::string protocol_path_;                                                     //协议路径
   std::string alpProtocol_path_;                                                  //新协议文件路径
   std::string plugin_path_;                                                       //插件路径
+  std::string agentsConf_path_;                                                   // agents路径
   std::unordered_map<std::string, std::string> protoToAgent_;                     //协议与采集代理名映射
   std::unordered_map<std::string, std::shared_ptr<IAgentPlugin>> agentToPlugin_;  //采集代理名与插件映射
 #ifdef LIBGO

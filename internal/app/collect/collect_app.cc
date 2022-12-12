@@ -1108,6 +1108,7 @@ int CollectApp::GetCollectConfig(std::unordered_map<std::string, std::string>& c
   config.emplace(std::pair<std::string, std::string>("alp_protocol_path", cfg_->agent_manager.alp_protocol_path));
   config.emplace(std::pair<std::string, std::string>("plugin_path", cfg_->agent_manager.plugin_path));
   config.emplace(std::pair<std::string, std::string>("virtual_path", cfg_->agent_manager.virtual_path));
+  config.emplace(std::pair<std::string, std::string>("lua_extra_library", cfg_->agent_manager.lua_extra_library));
   return 0;
 }
 
@@ -1155,6 +1156,7 @@ int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
 
   //采集代理添加设备并自动启动采集
   ret = agent->AddBoard(boardInfo);
+
   if (ret != SUCCESS_X) {
     Error("AddBoard agentName:{} board:{} failed:{}", conf->name, boardInfo.resource_id, getErrMsg(ret));
     return ret;
@@ -1249,6 +1251,15 @@ int CollectApp::updateBoard(const std::string& resID, std::shared_ptr<Agent> age
   //构建BoardInfo
   BoardInfo boardInfo;
   AgentConf* conf;
+  Info("ResourceID:{}", bi->GetResourceID());
+  Info("BoardType:{}", bi->GetBoardType());
+  Info("IsCollect:{}", bi->GetIsCollect());
+  Info("LimitInterval:{}", bi->GetLimitInterval());
+  Info("Name:{}", bi->GetName());
+  Info("Protocol:{}", bi->GetProtocol());
+  Info("StatusRule:{}", bi->GetStatusRule());
+  Info("Transfer:{}", bi->GetTransfer());
+  Info("IsVirtual:{}", bi->GetVirtual());
   ret = constructBoardInfo(bi, boardInfo, conf);
   if (ret != SUCCESS_X) {
     Error("constructBoardInfo failed");

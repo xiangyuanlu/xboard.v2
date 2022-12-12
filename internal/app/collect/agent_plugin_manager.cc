@@ -32,7 +32,7 @@ int AgentPluginManager::Init(const std::string &agentsConfFile, const std::strin
       protoToAgentLock_.unlock();
     }
   }
-
+  agentsConf_path_ = agentsConfFile;
   protocol_path_ = protocolPath;
   alpProtocol_path_ = alpProtocolPath;
   plugin_path_ = pluginPath;
@@ -129,7 +129,22 @@ AgentConf *AgentPluginManager::GetAgentConf(const std::string &agentName) {
   auto it = agentToAgentsConfIndex.find(agentName);
 
   if (it == agentToAgentsConfIndex.end()) {
-    return nullptr;
+    //更新缓存
+    cfg_ = nullptr;
+    xbrother::EnvVar::GetInstance()->CombineConf<AgentsConf>(agentsConf_path_, agents_json, cfg_);
+    //从agents配置文件构建协议与采集代理名映射
+    int index = 0;
+    for (auto i = cfg_->agents.begin(); i != cfg_->agents.end(); i++, index++) {
+      if (i->name.empty()) continue;
+      agentToAgentsConfIndex[i->name] = index;
+      for (auto j = i->protocols.begin(); j != i->protocols.end(); j++) {
+        protoToAgentLock_.lock();
+        protoToAgent_[*j] = i->name;
+        protoToAgentLock_.unlock();
+      }
+    }
+    it = agentToAgentsConfIndex.find(agentName);
+    if (it == agentToAgentsConfIndex.end()) return nullptr;
   }
   return &(cfg_->agents[it->second]);
 }
