@@ -23,6 +23,7 @@ class IEC61850reportpool : public IEC61850baseBusiness {
  public:
   bool run = false;
   uint32_t interval_ms = 1000;
+  int GiErrCount = 0;  //总召失败计数器，超过5次失败重新使能
   std::unordered_map<std::string, std::shared_ptr<ReportController>> Pool;
   int64_t lastTime = 0;  //上一次执行总召的时间；
   std::string instance;

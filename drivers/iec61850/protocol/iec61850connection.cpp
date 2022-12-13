@@ -120,8 +120,11 @@ void IEC61850connection::ConnectionListen() {
 
     //切换报告控制块的使能状态
     auto iter = this->model_.lock().get()->businessPool.find("reportPool");
-    auto business = std::static_pointer_cast<IEC61850reportpool>(iter->second);
-    business->setEnableStatus(false);
+    if (iter != this->model_.lock().get()->businessPool.end()) {
+      auto business =
+          std::static_pointer_cast<IEC61850reportpool>(iter->second);
+      business->setEnableStatus(false);
+    }
 
     // 2.查看哪个网络是可用的
 

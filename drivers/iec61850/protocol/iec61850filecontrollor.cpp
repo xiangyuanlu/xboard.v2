@@ -194,6 +194,7 @@ bool IEC61850filecontrollor::collect() {
             }
 
             PosixTarHeader header;
+            //初始化结构体header
             std::memset((void*)&header, 0, sizeof(PosixTarHeader));
             Info("录波打包完成 board :{}",
                  model->board->board_info_->resource_id);

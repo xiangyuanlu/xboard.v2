@@ -71,6 +71,11 @@ IedClientError IEC61850reportpool::GIALL() {
       Error("IEC61850:Board {}   report {} GI err  {}",
             this->model->board->board_info_->resource_id, iter->second->ref,
             error);
+      GiErrCount++;
+      if (GiErrCount >= 5) {
+        GiErrCount = 0;
+        setEnableStatus(false);
+      }
     }
   }
   // std::cout << "GIALL over" << std::endl;
