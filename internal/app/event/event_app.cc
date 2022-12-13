@@ -534,7 +534,7 @@ int EventApp::ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values) {
       }
     }
     /**************test*************/
-    /*else {
+    else {
       Info("add rule:{},size:{}", reID, m_procChain.size());
       for (const auto& ruleMap : m_mapRuleMap) {
         std::vector<std::vector<IProcessor*>> vecProcChain;  //多组处理链
@@ -574,7 +574,7 @@ int EventApp::ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values) {
         m_procChain[reID] = vecProcChain;
         break;
       }
-    }*/
+    }
     /************test******************/
 
     // SOE和丢失事件
@@ -718,6 +718,19 @@ int EventApp::PostEventInfo(const EventInfoReq* request,
        m_dequeEvent.size() /*m_mapAllEvent.size()*/, total);
   response->set_total(total);
   return SUCCESS_X;
+}
+
+int EventApp::PostAlarmRule(const AlarmRuleReq* request,
+                            AlarmRuleResp* response) {
+  auto it = m_mapRuleMap.find(request->re_id());
+  if (it != m_mapRuleMap.end()) {
+    response->set_re_id(it->first);
+    for (auto rule : it->second) {
+      response->add_rules(rule.payload);
+    }
+    return SUCCESS_X;
+  }
+  return ID_NOT_FOUND_ERROR;
 }
 
 void EventApp::EventConfigToMap() {

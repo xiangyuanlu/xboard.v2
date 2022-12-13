@@ -73,6 +73,7 @@ const std::unordered_map<int, std::string> kErrorMessage = {
     {FILE_GET_JSON_ERROR, "get data from file json error"},
     {TAR_FILE_ERROR, "tar file error"},
     {RULE_PARSE_ERROR, "parse rule file error"},
+    {ID_NOT_FOUND_ERROR, "not found the spot"},
 };
 
 std::string getErrMsg(int err) {

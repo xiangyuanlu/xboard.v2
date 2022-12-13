@@ -56,6 +56,8 @@ using internal::pkg::proto::common::PostControlReq;
 using internal::pkg::proto::common::ResourceID;
 using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::common::TemplateIDs;
+using internal::pkg::proto::event::AlarmRuleReq;
+using internal::pkg::proto::event::AlarmRuleResp;
 using internal::pkg::proto::event::EventInfoReq;
 using internal::pkg::proto::event::EventInfoResp;
 using internal::pkg::proto::event::FileReq;
@@ -261,6 +263,9 @@ int ApiApp::Start() {
     api_server_->onRequest(
         "POST", "/event/eventExport",
         std::bind(&ApiApp::PostEventExport, this, std::placeholders::_1));
+    api_server_->onRequest(
+        "POST", "/event/alarmRule",
+        std::bind(&ApiApp::PostAlarmRule, this, std::placeholders::_1));
 
     //以独立的线程运行
     Info("api app started success ip:{} port:{}", cfg_->ip, cfg_->port);
@@ -2236,6 +2241,34 @@ void ApiApp::PostEventExport(const handy::HttpConnPtr &conn) {
   std::string path =
       response.file_name().substr(0, response.file_name().find_last_of("/"));
   xbrother::util::RemovePath(path);
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
+
+void ApiApp::PostAlarmRule(const handy::HttpConnPtr &conn) {
+  //检查HTTP请求合法性
+  AlarmRuleReq request;
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+
+  auto app = getEventApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  //调用业务接口
+  AlarmRuleResp response;
+  int ret = app->PostAlarmRule(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
+  }
+
   //成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);

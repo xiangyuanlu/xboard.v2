@@ -88,6 +88,7 @@ class ApiApp : public IApp {
   void GetAlarmType(const handy::HttpConnPtr &conn);
   void GetAlarmLevel(const handy::HttpConnPtr &conn);
   void PostEventExport(const handy::HttpConnPtr &conn);
+  void PostAlarmRule(const handy::HttpConnPtr &conn);
 
  private:
   static ApiApp *g_pApiApp;                        // API服务单例

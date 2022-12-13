@@ -120,6 +120,15 @@ message EventExportResp{
 	string file_name = 1 [json_name="file_name"];
 }
 
+message AlarmRuleReq{
+	string re_id = 1 [json_name="re_id"];
+}
+
+message AlarmRuleResp{
+	string re_id = 1 [json_name="re_id"];
+	repeated string rules = 2 [json_name="rules"];
+}
+
 
 //mqtt推送事件pb
 enum EventLevel {
