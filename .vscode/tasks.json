@@ -11,6 +11,26 @@
             "group": "build",
             "problemMatcher": [],
             "detail": "CMake template build task"
+        },
+        {
+            "type": "shell",
+            "label": "Cpoy shared libraries",
+            "command": "cp ${workspaceFolder}/dist/libs/* /home/xbrother/projects/au02/X86_DEBUG/xboard.v2/libs/",
+            "detail": "复制运行动态库到X86_DEBUG目录"
+        },
+        {
+            "type": "shell",
+            "label": "Cpoy plugin libraries",
+            "command": "cp ${workspaceFolder}/dist/plugins/* /home/xbrother/projects/au02/X86_DEBUG/xtemplate/plugins/",
+            "detail": "复制插件动态库到X86_DEBUG目录"
+        },
+        {
+            "label": "Prepare libraries",
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "Cpoy shared libraries",
+                "Cpoy plugin libraries"
+            ]
         }
     ]
 }

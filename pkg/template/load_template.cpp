@@ -33,7 +33,8 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt, std::shared_ptr<Bo
       templateDir_ = "/opt/data/glusterfsdata/mount/xtemplate.v2/drivers/";
       filePath = templateDir_ + board_type + ".xlsx";
       if (access(filePath.c_str(), F_OK) != 0) {
-        templateDir_ = "/home/xbrother/projects/xboard.v2/X86_DEBUG/drivers/";
+        templateDir_ =
+            "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/drivers/";
         filePath = templateDir_ + board_type + ".xlsx";
         if (access(filePath.c_str(), F_OK) != 0) {
           return -1;
