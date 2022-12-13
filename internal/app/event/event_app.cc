@@ -534,7 +534,7 @@ int EventApp::ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values) {
       }
     }
     /**************test*************/
-    else {
+    /*else {
       Info("add rule:{},size:{}", reID, m_procChain.size());
       for (const auto& ruleMap : m_mapRuleMap) {
         std::vector<std::vector<IProcessor*>> vecProcChain;  //多组处理链
@@ -574,7 +574,7 @@ int EventApp::ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values) {
         m_procChain[reID] = vecProcChain;
         break;
       }
-    }
+    }*/
     /************test******************/
 
     // SOE和丢失事件
