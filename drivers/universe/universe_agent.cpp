@@ -12,8 +12,8 @@ UniverseAgent::UniverseAgent(BoardInfo &info)
         "/opt/data/glusterfsdata/mount/xtemplate.v2/protocol/" + info.protocol;
   }
   if (access(luaFile.c_str(), F_OK) != 0) {
-    luaFile =
-        "/home/xbrother/projects/xboard.v2/X86_DEBUG/protocol/" + info.protocol;
+    luaFile = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/protocol/" +
+              info.protocol;
   }
   executor_ = std::make_shared<UniverseCommandExecutor>(luaFile);
 }

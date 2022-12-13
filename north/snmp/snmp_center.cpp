@@ -21,7 +21,7 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
   }
   //加载配置
   std::string cfgFilePath =
-      "/home/xbrother/projects/xboard.v2/X86_DEBUG/config/north_snmp.json";
+      "/home/xbrother/projects/au02/X86_DEBUG/xboard.v2/config/north_snmp.json";
   if (access(cfgFilePath.c_str(), F_OK) != 0) {
     cfgFilePath = "/home/xbrother/app/xboard.v2/config/north_snmp.json";
     if (access(cfgFilePath.c_str(), F_OK) != 0) return NOT_EXIST_ERROR;
