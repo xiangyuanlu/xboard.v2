@@ -11,6 +11,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "os/mount.cpp"
 "strings/x_split.cc"
 "strings/x_replace.cpp"
+"sys_util/x_instruction.cpp"
 "time/x_format.cpp"
 "md5/md5.cpp"
 )
@@ -26,7 +27,7 @@ target_compile_definitions(${TARGET_NAME} PUBLIC "CAKE_INCLUDE_UTILS")
 
 include(spdlog)
 include(openssl)
-target_link_libraries(${TARGET_NAME} PUBLIC 
+target_link_libraries(${TARGET_NAME} PUBLIC
 spdlog::spdlog
 ssl
 )

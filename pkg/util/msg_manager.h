@@ -8,6 +8,9 @@
 
 #include "c_block_queue.h"
 
+namespace xbrother {
+namespace util {
+
 //消息管理,要求使用者在添加最后一个消息时使用AddLastMsg()或手动Remove消息队列
 //添加消息：先获取队列或直接凭ID添加
 //获取消息：获取队列，自行制定读取规则
@@ -24,10 +27,9 @@ class MsgManager {
 
   bool AddMsg(const std::string& id, const T& msg);
   void AddLastMsg(const std::string& id, const T& msg);
-  // bool GetMsg(T& msg);
 
   void Remove(const std::string& id, bool _now = true);
-  // void Refresh(const std::string& id);
+
   void Clear();
   void Close();
 
@@ -43,7 +45,7 @@ class MsgManager {
   MsgManager();
   void Recycle();
 
-  bool m_isClose;
+  std::atomic<bool> m_isClose;
   uint32_t m_recycleInterval;  //回收间隔，毫秒
 
   std::thread m_recycleThread;              //回收过期的进度信息
@@ -196,3 +198,5 @@ void MsgManager<T>::Recycle() {
     }
   }
 }
+}  // namespace util
+}  // namespace xbrother

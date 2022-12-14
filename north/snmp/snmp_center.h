@@ -65,7 +65,7 @@ class SnmpCenter {
   std::shared_ptr<xbrother::IQueue> m_valueQueue;  // spotvalue缓存
   std::shared_ptr<SnmpConf> m_cfg;                 //配置
   std::thread m_valueThread;                       // spotvalue处理线程
-  bool m_runFlag;  //整个snmp北向的运行状态
+  std::atomic<bool> m_runFlag;  //整个snmp北向的运行状态
 };
 
 }  // namespace xboard

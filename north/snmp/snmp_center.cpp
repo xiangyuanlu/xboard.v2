@@ -6,6 +6,8 @@
 namespace xbrother {
 namespace xboard {
 
+using namespace util;
+
 SnmpCenter::SnmpCenter() {
   m_runFlag = false;
   m_pl = nullptr;
@@ -24,7 +26,10 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
       "/home/xbrother/projects/au02/X86_DEBUG/xboard.v2/config/north_snmp.json";
   if (access(cfgFilePath.c_str(), F_OK) != 0) {
     cfgFilePath = "/home/xbrother/app/xboard.v2/config/north_snmp.json";
-    if (access(cfgFilePath.c_str(), F_OK) != 0) return NOT_EXIST_ERROR;
+    if (access(cfgFilePath.c_str(), F_OK) != 0) {
+      Error("snmp can not found config file: {}", cfgFilePath);
+      return NOT_EXIST_ERROR;
+    }
   }
   m_cfg = std::make_shared<SnmpConf>();
   xpack::json::decode_file(cfgFilePath, *m_cfg);
@@ -32,8 +37,7 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
   m_mibManager = std::make_shared<MibManager>();
   if (!m_mibManager->Init(m_cfg)) {
     Error("snmp init mib manager error");
-    // TODO：返回正确的error
-    return NORTH_ADD_ERROR;
+    return CONFIG_ERROR;
   }
   //观察资源
   SharedResourceManager::GetInstance().Attach(m_mibManager);
@@ -52,14 +56,13 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
   if (m_mibManager.use_count() > 0) {
     //不应该走这个分支
     m_mibManager->AsyncUpdate();
-    Info("warring: old mibManager was used when start snmp!");
+    Info("warring: the mibManager used is over due!");
   } else {
     //重新创建m_mibManager
     m_mibManager = std::make_shared<MibManager>();
     if (!m_mibManager->Init(m_cfg)) {
       Error("snmp init mib manager error");
-      // TODO：返回正确的error
-      return NORTH_REFRESH_ERROR;
+      return CONFIG_ERROR;
     }
     //观察资源
     SharedResourceManager::GetInstance().Attach(m_mibManager);
@@ -70,7 +73,7 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
 
       if (!m_mibManager->UpdateOption(defaultOID, option.name())) {
         Error("snmp update resource error!");
-        return NORTH_REFRESH_ERROR;
+        return TEMPLATE_NOT_FOUND;
       }
       m_mibManager->AsyncUpdate();
     } catch (const std::exception& e) {
@@ -78,15 +81,18 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
       return PARAMS_ERROR;
     };
   }
-
-  if (!SnmpService::GetInstance().Start()) {
+  int ret = SnmpService::GetInstance().Start();
+  if (ret != SUCCESS_X) {
     Error("snmp start server error");
-    return NORTH_REFRESH_ERROR;
+    return ret;
   }
-  int ret = StartValueThread();
-  if (SUCCESS_X != ret) Error("snmp start start value thread error");
+  ret = StartValueThread();
+  if (SUCCESS_X != ret) {
+    Error("snmp start start value thread error");
+    return ret;
+  }
   Info("snmp start success");
-  return ret;
+  return SUCCESS_X;
 }
 
 int SnmpCenter::UpdateOption(const XnorthOption& option) {
@@ -94,12 +100,13 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
   bool startFlag = option.enable();
 
   nlohmann::json optionJson;
+  int ret;
   try {
     optionJson = nlohmann::json::parse(option.option());
     bool defaultOID = optionJson["oidRule"] == 1;
     bool needUpdate = m_mibManager->NeedUpdate(defaultOID);
     if (!m_mibManager->UpdateOption(defaultOID, option.name()))
-      return NOT_SUPPORT_ERROR;
+      return TEMPLATE_NOT_FOUND;
 
     //只有当开启、需要更新时才全量更新
     if (startFlag && needUpdate) {
@@ -113,24 +120,30 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
     auto version = option.protocol().back();
     if (version != '1' && version != '2') {
       Error("snmp north get not support version: {}", version);
-      return PARAMS_ERROR;
+      return NOT_SUPPORT_VERSION;
     }
     SnmpOption opt12(port, version, readCommunityKey.c_str(),
                      writeCommunityKey.c_str());
 
     needUpdate = SnmpService::GetInstance().UpdateOption(opt12);
 
-    if (startFlag && needUpdate && !SnmpService::GetInstance().Start()) {
-      Error("snmp create server error!");
-      return NORTH_CREATE_ERROR;
+    if (startFlag && needUpdate) {
+      ret = SnmpService::GetInstance().Start();
+      if (ret != SUCCESS_X) {
+        Error("snmp create server error!");
+        return ret;
+      }
     }
   } catch (const std::exception& e) {
     Error("parse snmp option error:{}", e.what());
     return PARAMS_ERROR;
   };
-  if (startFlag && !m_runFlag && StartValueThread() != SUCCESS_X) {
-    Error("snmp start value thread error!");
-    return NORTH_CREATE_ERROR;
+  if (startFlag && !m_runFlag) {
+    ret = StartValueThread();
+    if (ret != SUCCESS_X) {
+      Error("snmp start value thread error!");
+      return ret;
+    }
   }
   return SUCCESS_X;
 }
@@ -186,11 +199,11 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
     if (GetFileStatus(params, result, ret)) return ret;
 
     resFlag = GetCurrentMsg(params, result);
-    if (!resFlag) return NOT_SUPPORT_ERROR;
+    if (!resFlag) return NOT_SUPPORT_OPERATION;
 
   } else if (url == "xnorth:progress") {
     resFlag = GetCurrentMsg("load", result);
-    if (!resFlag) return NOT_SUPPORT_ERROR;
+    if (!resFlag) return NOT_SUPPORT_OPERATION;
 
   } else if (url == "device/deleted") {
     //删除设备，传入resource_id
@@ -208,13 +221,11 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
 int SnmpCenter::Stop() {
   // m_runFlag将在所有服务停止之后被置为false
   if (!m_runFlag) return SUCCESS_X;
+  if (m_mibManager.use_count() < 1) return NOT_SUPPORT_OPERATION;
+
   m_mibManager->IgnoreResource();
   //先停止服务，防止资源已经释放了服务还在请求
-  bool stopped = SnmpService::GetInstance().Stop();
-  if (!stopped) {
-    Error("snmp stop socket server error");
-    return UNKNOW_ERROR;  //一般不会发生
-  }
+  SnmpService::GetInstance().Stop();
   StopValueThread();
   //停止观察资源
   SharedResourceManager::GetInstance().Detach(m_mibManager);
@@ -228,6 +239,7 @@ int SnmpCenter::StartValueThread() {
   int ret = m_pl->SubscribeValue(m_valueQueue);
   if (SUCCESS_X == ret) {
     m_runFlag = true;
+    if (m_valueThread.joinable()) m_valueThread.join();
     std::thread thread_recv_value(&SnmpCenter::RecvSpotValue, this);
     m_valueThread.swap(thread_recv_value);
   }
@@ -237,7 +249,7 @@ int SnmpCenter::StartValueThread() {
 void SnmpCenter::StopValueThread() {
   m_runFlag = false;
   m_pl->UnSubscribeValue(m_valueQueue);
-  m_valueThread.join();
+  if (m_valueThread.joinable()) m_valueThread.join();
 }
 
 void SnmpCenter::RecvSpotValue() {
@@ -348,7 +360,7 @@ bool SnmpCenter::GetFileStatus(const std::string params, std::string& result,
     result = msg.SerializeAsString();
     return true;
   } else {
-    statusCode = NOT_SUPPORT_ERROR;
+    statusCode = TEMPLATE_NOT_FOUND;
     return true;
   }
   return false;

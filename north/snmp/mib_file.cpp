@@ -10,6 +10,7 @@
 namespace xbrother {
 namespace xboard {
 
+using namespace util;
 using internal::pkg::proto::common::ProgressMsg;
 
 bool MibFile::Exist(const std::string& filePath) {
@@ -115,9 +116,10 @@ void MibFile::GetEmptyExcel(OpenXLSX::XLDocument& doc,
   }
 }
 
+//保存资源表(allowed:允许继续进行)
 void MibFile::SaveResource(
     const std::string& targetPath, const std::string& mapperPath,
-    const std::string& flag, const nlohmann::json& resJson,
+    const std::atomic<bool>& allowed, const nlohmann::json& resJson,
     const std::pair<std::string, std::string>& systemResource) {
   OpenXLSX::XLDocument doc;
   GetEmptyExcel(doc, targetPath);
@@ -129,7 +131,7 @@ void MibFile::SaveResource(
   //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
 
   std::shared_ptr<CBlockQueue<ProgressMsg>> msgQueue;
-  if (!MsgManager<ProgressMsg>::GetInstance().GetQueue(flag, msgQueue)) {
+  if (!MsgManager<ProgressMsg>::GetInstance().GetQueue("default", msgQueue)) {
     //不存在队列ID，一般不会出现
     Error("unrecognizable update flag when get msg queue!");
     return;
@@ -165,10 +167,22 @@ void MibFile::SaveResource(
     msg.set_total(4 * span);
 
     for (; j < count; j++) {
+      //每加载一次设备检查是否允许继续（是否被中断
+      // TODO:优化可能造成更慢的导出速度
+      if (!allowed) {
+        Error("the snmp export table action was interrupted!");
+        msg.set_current(1);
+        msg.set_total(1);
+        msg.set_status(MsgStatus::Disabled);
+        msg.set_msg("已中断！");
+        msgQueue->Push(msg);
+        return;
+      }
       {
         msg.set_current(span + i * (count - 1) + j);
-        char buffer[50];
-        sprintf(buffer, "加载类型%s %d/%d", deviceType.c_str(), j, count - 1);
+        char buffer[128];
+        sprintf(buffer, "加载类型%s %d/%d\n请勿关闭", deviceType.c_str(), j,
+                count - 1);
         msg.set_msg(buffer);
         msgQueue->Push(msg);
       }
@@ -258,7 +272,7 @@ void MibFile::SaveResource(
   if (updateMapper) {
     msg.set_total(8);
     msg.set_current(5);
-    msg.set_msg("保存映射关系");
+    msg.set_msg("保存映射关系\n请勿关闭");
     msgQueue->Push(msg);
 
     SaveMapper(mapperPath, mapper);
@@ -267,7 +281,7 @@ void MibFile::SaveResource(
   {
     msg.set_total(4);
     msg.set_current(3);
-    msg.set_msg("解析系统静态资源");
+    msg.set_msg("解析系统静态资源\n请勿关闭");
     msgQueue->Push(msg);
 
     //静态资源表写死(TODO：写活
@@ -288,7 +302,7 @@ void MibFile::SaveResource(
   {
     msg.set_total(8);
     msg.set_current(7);
-    msg.set_msg("正在保存资源");
+    msg.set_msg("正在保存资源\n请勿关闭");
     msgQueue->Push(msg);
   }
 
@@ -376,33 +390,6 @@ std::string MibFile::Trim(const std::string& str) {
   while (first <= last && str[first] == ' ') ++first;
   while (last >= first && str[last] == ' ') --last;
   return str.substr(first, last - first + 1);
-}
-
-bool MibFile::GetSysAvailableMem(uint32_t& availableMem) {
-#if defined(__x86_64)
-  FILE* stream = popen("free |grep 内存", "r");
-  if (stream != NULL) {
-    char title[32] = {0};
-    uint32_t totalMem, usedMem, idleMem, sharedMem, bufferMem;
-    if (fscanf(stream, "%31s%u%u%u%u%u%u", &title, &totalMem, &usedMem,
-               &idleMem, &sharedMem, &bufferMem, &availableMem) == 7) {
-      pclose(stream);
-      return true;
-    }
-  }
-#else
-  FILE* stream = popen("free |grep buffers/cache", "r");
-  if (stream != NULL) {
-    char title[32] = {0};
-    uint32_t usedMem;
-    if (fscanf(stream, "%31s%u%u", title, &usedMem, &availableMem) == 3) {
-      pclose(stream);
-      return true;
-    }
-  }
-#endif
-  pclose(stream);
-  return false;
 }
 
 }  // namespace xboard

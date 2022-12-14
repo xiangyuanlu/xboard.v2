@@ -6,8 +6,11 @@
 #include <future>
 
 #include "pkg/util/log/log.h"
+#include "pkg/util/sys_util/x_instruction.h"
 namespace xbrother {
 namespace xboard {
+
+using namespace util;
 
 MibManager::MibManager()
     : m_defaultOID(true),
@@ -75,13 +78,17 @@ void MibManager::WaitResource() {
   m_noEmptyResource.wait(lock);
 }
 
-//让所有等待线程放弃等待资源
-void MibManager::IgnoreResource() { m_noEmptyResource.notify_all(); }
+//销毁所有文件动作并让所有等待线程放弃等待资源
+void MibManager::IgnoreResource() {
+  m_close = true;
+  m_validExport = false;
+  m_noEmptyResource.notify_all();
+}
 
 //检查是否需要重新导出点表
 bool MibManager::CheckUpdateFile() {
   if (!m_latestFile) {
-    if (!m_validExport) {
+    if (!m_validExport && !m_close) {
       m_validExport = true;
       AddExportTask();
     }
@@ -453,7 +460,7 @@ void MibManager::SaveMapper(const nlohmann::json& mapper) {
 
 //异步准备文件
 void MibManager::AddExportTask() {
-  if (!m_validExport) return;
+  if (m_close || !m_validExport) return;
   auto msgQueue = MsgManager<ProgressMsg>::GetInstance().AddQueue("default");
   ProgressMsg msg;
   msg.set_total(1);
@@ -462,20 +469,21 @@ void MibManager::AddExportTask() {
   msg.set_msg("等待更新文件");
   msgQueue->Push(msg);
   if (resourceThread.joinable()) resourceThread.join();
-  std::thread th(&MibManager::ExportResource, this, "default");
+  std::thread th(&MibManager::ExportResource, this);
   resourceThread.swap(th);
 }
 
-void MibManager::ExportResource(const std::string& flag) {
+void MibManager::ExportResource() {
+  const std::string flag = "default";
   pthread_setname_np(pthread_self(), "snmp_export");
   do {
     bool updateResourceRes = true;
     const nlohmann::json& resJson =
         ToughlyGetResource(flag, 4, updateResourceRes);
-    if (!updateResourceRes) break;
+    if (m_close || !updateResourceRes) break;
 
     uint32_t availableMem;
-    if (MibFile::GetSysAvailableMem(availableMem)) {
+    if (util::GetSysAvailableMem(availableMem)) {
       //大致估计导出文件需要占用的内存，防止内存不足崩溃
       double needMem = 3.5 * ResourceCount(resJson);
       double available = 0.8 * availableMem;
@@ -490,6 +498,8 @@ void MibManager::ExportResource(const std::string& flag) {
         MsgManager<ProgressMsg>::GetInstance().AddLastMsg(flag, msg);
         break;
       }
+    } else {
+      Error("snmp check system memory failed, system may not support it");
     }
     std::string sysNameValue;
     {
@@ -498,11 +508,10 @@ void MibManager::ExportResource(const std::string& flag) {
           m_oidValueSnap[m_cfg->staticOIDConf.systemName].value);
     }
     MibFile::SaveResource(m_cfg->tableConf.defaultTablePath,
-                          m_cfg->tableConf.allTablePath, flag, resJson,
+                          m_cfg->tableConf.allTablePath, m_validExport, resJson,
                           {m_cfg->staticOIDConf.systemName, sysNameValue});
     MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
-    //必须先置为最新文件再置导出为false
-    m_latestFile = true;
+    if (m_validExport) m_latestFile = true;
   } while (0);
 
   malloc_trim(0);

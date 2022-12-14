@@ -12,11 +12,18 @@ const std::unordered_map<int, std::string> kErrorMessage = {
     {PARAMS_ERROR, "params error"},
     {NOT_EXIST_ERROR, "not exist error"},
     {FORMAT_ERROR, "formt error"},
-    {NOT_SUPPORT_ERROR, "not support error"},
+
     {MEMORY_FULL_ERROR, "memory is full"},
     {PROTOBUF_SERIAL_ERROR, "protobuf serialize error"},
     {PROTOBUF_PARSE_ERROR, "protobuf parse error"},
     {APP_START_ERROR, "app is not started normally"},
+
+    {NOT_SUPPORT_ERROR, "not support error"},
+    {NOT_SUPPORT_VERSION, "不支持的版本"},
+    {NOT_SUPPORT_OPERATION, "不支持的操作"},
+
+    {CONFIG_ERROR, "配置错误"},
+
     {AGENT_ERROR, "agent error"},
     {AGENT_BOARD_ERROR, "device not load or load failed"},
     {AGENT_CONTROL_ERROR, "control error"},
@@ -27,6 +34,9 @@ const std::unordered_map<int, std::string> kErrorMessage = {
     {TRANSFER_SEND_ERROR, "transfer send error"},
     {TRANSFER_RECV_ERROR, "transfer recv error"},
     {TRANSFER_RECV_TIMEOUT, "transfer recv timeout"},
+
+    {TEMPLATE_NOT_FOUND, "找不到点表"},
+
     {RESOURCE_GET_ERROR, "get info from cmdb error"},
     {RESOURCE_EMPTY_ERROR, "resource info is empty"},
     {ACTION_RECV_LEN_LESS, "unpack len less"},
@@ -54,6 +64,7 @@ const std::unordered_map<int, std::string> kErrorMessage = {
     {OPEN_DB_ERROR, "open db error"},
     {WRITE_DB_ERROR, "write db error"},
     {SCAN_DB_ERROR, "scan db error"},
+
     {NORTH_CREATE_ERROR, "create north error"},
     {NORTH_UPD_NO_TF_CARD_ERROR, "操作失败，未找到TF卡"},
     {NORTH_DEL_ERROR, "操作失败，未找到北向连接"},
@@ -61,6 +72,11 @@ const std::unordered_map<int, std::string> kErrorMessage = {
     {NORTH_REQUEST_ERROR, "操作失败，请求内容错误，请检查guid和id"},
     {NORTH_REFRESH_ERROR, "刷新失败，未找到连接"},
     {NORTH_GET_STATUS_ERROR, "获取状态失败，未找到连接"},
+
+    {NORTH_START_ERROR, "开启北向失败"},
+    {NORTH_CREATE_SOCKET_ERROR, "北向创建socket失败"},
+    {NORTH_BIND_PORT_ERROR, "北向绑定端口失败"},
+
     {CONDITION_NOT_SATISFIED, "strategy condition is not satisfied"},
     {CONDITION_WRONG_TYPE, "strategy condition type is not correct"},
     {CONDITION_WRONG_TIME, "strategy condition time format is not correct"},

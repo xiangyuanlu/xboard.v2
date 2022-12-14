@@ -74,7 +74,7 @@ class MibManager : public IResourceObserver {
   void SaveMapper(const nlohmann::json& mapper);
 
   void AddExportTask();
-  void ExportResource(const std::string& flag = "default");
+  void ExportResource();
 
   bool ParseResource(const nlohmann::json& resJson);
 

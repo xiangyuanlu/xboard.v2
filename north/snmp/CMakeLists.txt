@@ -25,7 +25,6 @@ target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}/../../"
 "${CMAKE_CURRENT_LIST_DIR}/../foundation"
 "${CMAKE_CURRENT_LIST_DIR}/../../third_party"
-"${CMAKE_CURRENT_LIST_DIR}/../util"
 )
 
 target_link_libraries(${TARGET_NAME} PRIVATE

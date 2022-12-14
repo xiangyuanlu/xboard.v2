@@ -5,6 +5,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "snmp_center.h"
 #include "snmp_pp/snmpmsg.h"
@@ -43,37 +44,33 @@ bool SnmpService::UpdateOption(const SnmpOption &option) {
   return res;
 }
 
-bool SnmpService::Start() {
+int SnmpService::Start() {
   if (m_bRunFlag) Stop();
-  if (!StartServer()) {
+  int ret = StartServer();
+  if (ret != SUCCESS_X) {
     m_bRunFlag = false;
-    return false;
+    return ret;
   }
   m_bRunFlag = true;
   std::thread tm(&SnmpService::CheckAndProcess, this);
   m_pollThread.swap(tm);
-  return true;
+  return SUCCESS_X;
 }
 
-bool SnmpService::Stop() {
+void SnmpService::Stop() {
   m_bRunFlag = false;
   StopServer();
   clientOIDInfo.clear();
   if (m_pollThread.joinable()) m_pollThread.join();
-  return true;
 }
 
-bool SnmpService::NeedRestart(const SnmpOption &option) {
-  return option.port != m_option.port;
-}
-
-bool SnmpService::StartServer() {
+int SnmpService::StartServer() {
   //初始化socket
   struct sockaddr_in server_addr;
   m_fdUdpSocket = socket(AF_INET, SOCK_DGRAM, 0);
   if (m_fdUdpSocket == -1) {
     Error("snmp server create socket error");
-    return false;
+    return NORTH_CREATE_SOCKET_ERROR;
   }
   server_addr.sin_family = AF_INET;
   server_addr.sin_addr.s_addr = htonl(INADDR_ANY);
@@ -82,10 +79,10 @@ bool SnmpService::StartServer() {
            sizeof(server_addr)) == -1) {
     Error("snmp server fd {} listening at port: {} error", m_fdUdpSocket,
           m_option.port);
-    return false;
+    return NORTH_BIND_PORT_ERROR;
   }
   Info("snmp server fd {} listening at port: {}", m_fdUdpSocket, m_option.port);
-  return true;
+  return SUCCESS_X;
 }
 
 void SnmpService::StopServer() {

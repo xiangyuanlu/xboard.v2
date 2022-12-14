@@ -38,15 +38,13 @@ class SnmpService {
 
   bool Init(ControlCallFunc callfunc, const std::shared_ptr<SnmpConf>& cfg);
   bool UpdateOption(const SnmpOption& option);
-  bool Start();
-  bool Stop();
-
-  bool NeedRestart(const SnmpOption& option);
+  int Start();
+  void Stop();
 
  private:
   SnmpService();
 
-  bool StartServer();
+  int StartServer();
   void StopServer();
 
   void CheckAndProcess();

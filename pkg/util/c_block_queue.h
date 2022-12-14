@@ -1,7 +1,12 @@
 #pragma once
+#include <atomic>
 #include <condition_variable>
 #include <mutex>
 #include <queue>
+
+namespace xbrother {
+namespace util {
+
 //消费阻塞队列(消费时阻塞,生产不阻塞->有资源时正常获取,无资源时等待
 template <typename T>
 class CBlockQueue {
@@ -22,7 +27,7 @@ class CBlockQueue {
   void Close();
 
  private:
-  bool m_isClose;
+  std::atomic<bool> m_isClose;
   int64_t delay;  // pop等待时间,毫秒
   std::queue<T> m_queue;
   std::mutex m_mutex;
@@ -119,3 +124,5 @@ void CBlockQueue<T>::Close() {
   }
   m_noEmptyVar.notify_all();
 }
+}  // namespace util
+}  // namespace xbrother

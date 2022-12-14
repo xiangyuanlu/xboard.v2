@@ -5,7 +5,7 @@
 #include <nlohmann/json.hpp>
 #include <unordered_map>
 
-#include "msg_manager.h"
+#include "pkg/util/msg_manager.h"
 #include "snmpdef/mib_define.h"
 
 namespace xbrother {
@@ -40,7 +40,7 @@ class MibFile {
   //生成完整的资源表
   static void SaveResource(
       const std::string &targetPath, const std::string &mapperPath,
-      const std::string &flag, const nlohmann::json &resJson,
+      const std::atomic<bool> &allowed, const nlohmann::json &resJson,
       const std::pair<std::string, std::string> &systemResource);
   //解析成rid(did+sid)-oid的映射表
   static delegateRID2OIDMap GetDIYMapper(const std::string &filePath);
@@ -55,10 +55,6 @@ class MibFile {
   static std::string GetCodeMsg(int fileCode);
   // string去除首位空白
   static std::string Trim(const std::string &str);
-
-  // TODO合并系统工具
-  //获取系统可用内存，依据free指令 单位为kb
-  static bool GetSysAvailableMem(uint32_t &availableMem);
 };
 
 class ExcelLabel {
