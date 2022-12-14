@@ -57,8 +57,8 @@ class MibFile {
   static std::string Trim(const std::string &str);
 
   // TODO合并系统工具
-  //获取系统内存大小和可用内存，依据free指令 单位为kb
-  static bool GetSysMemStatus(uint32_t &totalMem, uint32_t &usedMem);
+  //获取系统可用内存，依据free指令 单位为kb
+  static bool GetSysAvailableMem(uint32_t &availableMem);
 };
 
 class ExcelLabel {

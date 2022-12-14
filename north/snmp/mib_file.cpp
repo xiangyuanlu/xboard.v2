@@ -378,22 +378,29 @@ std::string MibFile::Trim(const std::string& str) {
   return str.substr(first, last - first + 1);
 }
 
-bool MibFile::GetSysMemStatus(uint32_t& totalMem, uint32_t& usedMem) {
+bool MibFile::GetSysAvailableMem(uint32_t& availableMem) {
 #if defined(__x86_64)
-  std::string cmd = "free |grep 内存";
-#else
-  std::string cmd = "free |grep Mem";
-#endif
-  FILE* stream = popen(cmd.c_str(), "r");
+  FILE* stream = popen("free |grep 内存", "r");
   if (stream != NULL) {
     char title[32] = {0};
-    char other_data[8] = {0};
-    if (fscanf(stream, "%31s%u%u%7s", title, &totalMem, &usedMem, other_data) ==
-        4) {
+    uint32_t totalMem, usedMem, idleMem, sharedMem, bufferMem;
+    if (fscanf(stream, "%31s%u%u%u%u%u%u", &title, &totalMem, &usedMem,
+               &idleMem, &sharedMem, &bufferMem, &availableMem) == 7) {
       pclose(stream);
       return true;
     }
   }
+#else
+  FILE* stream = popen("free |grep buffers/cache", "r");
+  if (stream != NULL) {
+    char title[32] = {0};
+    uint32_t usedMem;
+    if (fscanf(stream, "%31s%u%u", title, &usedMem, &availableMem) == 3) {
+      pclose(stream);
+      return true;
+    }
+  }
+#endif
   pclose(stream);
   return false;
 }
