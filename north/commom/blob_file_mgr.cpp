@@ -67,7 +67,7 @@ int BlobFlieMgr::write(const std::string& url, const std::string& param) {
     return -1;
   }
   clientsMap[key].md5.upgradeData(param);
-  Info("file send successfully!");
+  Info("file send successfully!url : {}", url);
   return 0;
 }
 int BlobFlieMgr::close(const std::string& param) {
