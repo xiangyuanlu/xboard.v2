@@ -112,7 +112,7 @@ int IEC61850Board::getDebugInfo(const std::string& debugId,
         }
       }
     }
-    Info("swap");
+
     logs.swap(debugLogs_);
 
     nlohmann::json jsCmdList = nlohmann::json::array();
@@ -155,6 +155,7 @@ int IEC61850Board::getDebugInfo(const std::string& debugId,
       jsSpot["name"] = name;
       jsSpot["resource_id"] = spot->resource_id;
       jsSpot["status"] = 1;
+      jsSpot["time"] = spot->time_ms / 1000;
       jsSpot["value"] = spot->value;
       jsSpot["id"] = std::to_string(id);
       jsSpotList.push_back(jsSpot);
@@ -166,6 +167,7 @@ int IEC61850Board::getDebugInfo(const std::string& debugId,
       jsSpot["name"] = spot->name;
       jsSpot["resource_id"] = readSpotValues[i]->resource_id;
       jsSpot["status"] = 1;
+      jsSpot["time"] = readSpotValues[i]->time_ms / 1000;
       jsSpot["value"] = readSpotValues[i]->value;
       jsSpot["id"] = std::to_string(readSpotValues[i]->id);
       jsSpotList.push_back(jsSpot);
