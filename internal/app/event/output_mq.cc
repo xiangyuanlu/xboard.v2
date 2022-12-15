@@ -49,6 +49,7 @@ int OutputMQ::Remove(const std::string& eventID) { return SUCCESS_X; }
 int OutputMQ::Update(const std::string& eventID, const EventInfo& eventInfo) {
   return SUCCESS_X;
 }
+int OutputMQ::Recover(const std::string& eventID) { return SUCCESS_X; }
 
 }  // namespace xboard
 }  // namespace xbrother

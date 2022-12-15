@@ -139,8 +139,6 @@ int EventApp::Start() {
     m_timerThread.swap(timer_tm);
     m_recvSpotThread.swap(recv_tm);
     // m_recvEventThread.swap(recv_event);
-
-    // m_timerMgr->AddTimer(1 * 60 * 60 * 1000, CheckEvent, nullptr);
     Info("Start EventApp Success");
   }
   return SUCCESS_X;
@@ -350,40 +348,42 @@ int EventApp::CreateProcessChain() {
     std::vector<std::vector<IProcessor*>> vecProcChain;  //多组处理链
     std::vector<IProcessor*> procChin;                   //一组处理链
     std::vector<IProcessor*> vecEventGen;                //事件器生成集合
+    std::set<std::string> ruleSet;
     IProcessor* fileProc = nullptr;
     IProcessor* eventProc = nullptr;
-    // for (int i = 0; i < int(m_procOrder.size()); i++)
-    //   procChin.emplace_back(nullptr);
-    std::set<std::string> ruleSet;
     auto rules = ruleMap.second;
+    bool hasValidateRule{false};
+    std::string valiPayload;
     //添加过滤和事件生成器
     for (const auto& rule : rules) {
       ruleSet.insert(rule.name);
       if (rule.type == "ValidateRule") {  //过滤器
-        fileProc = ProcessorFactory::CreateProcess(ProcessType::FILTER);
-        fileProc->Unmarshal(rule.payload);
-        // procChin[m_procOrder["filter"]] = fileProc;
+        hasValidateRule = true;
+        valiPayload = rule.payload;
+        // fileProc = ProcessorFactory::CreateProcess(ProcessType::FILTER);
+        // fileProc->Unmarshal(rule.payload);
       } else if (rule.type == "ThresholdRule") {  //阈值算法
         eventProc = ProcessorFactory::CreateProcess(ProcessType::THRESHOLD);
         eventProc->Unmarshal(rule.payload);
         vecEventGen.emplace_back(eventProc);
-        // procChin[m_procOrder["event"]] = eventProc;
       } else if (rule.type == "ChangeRule") {  //变化算法
         eventProc = ProcessorFactory::CreateProcess(ProcessType::CHANGE);
         eventProc->Unmarshal(rule.payload);
         vecEventGen.emplace_back(eventProc);
-        // procChin[m_procOrder["event"]] = eventProc;
       }
     }
 
     for (auto& eventGen : vecEventGen) {
       for (int i = 0; i < int(m_procOrder.size()); i++)
         procChin.emplace_back(nullptr);
+      if (hasValidateRule) {
+        fileProc = ProcessorFactory::CreateProcess(ProcessType::FILTER);
+        fileProc->Unmarshal(valiPayload);
+      }
       procChin[m_procOrder["filter"]] = fileProc;
       procChin[m_procOrder["event"]] = eventGen;
       vecProcChain.emplace_back(procChin);
     }
-    // vecProcChain.emplace_back(procChin);
     m_procChain[reID] = vecProcChain;
     m_setNewRules[reID] = ruleSet;
   }
@@ -473,51 +473,6 @@ int EventApp::RecvSpotValue() {
 
   return SUCCESS_X;
 }
-
-/*int EventApp::TestRecvSpotValue() {
-  Error("TestRecvSpotValue success");
-  SpotValueWrapper wrapper;
-  SpotValue spot;
-  spot.resource_id = "0_57_1_1_0";
-  spot.value = "40";
-  spot.status = XbrotherStatus::Normal;
-  std::vector<SpotValue> vecSpot;
-  vecSpot.push_back(spot);
-  wrapper.spotvalues = std::make_shared<std::vector<SpotValue>>(vecSpot);
-  wrapper.spotvalues->push_back(spot);
-  wrapper.boardinfo = nullptr;
-  std::shared_ptr<SpotValueWrapper> spotPtr =
-      std::make_shared<SpotValueWrapper>(wrapper);
-  while (m_started) {
-    if (++m_count % 30 == 0) {
-      spotPtr->spotvalues->at(0).value = "110";
-      // spotPtr->spotvalues->at(0).status = XbrotherStatus::CommunicationError;
-    } else {
-      // spotPtr->spotvalues->at(0).status = XbrotherStatus::Normal;
-      spotPtr->spotvalues->at(0).value = "60";
-    }
-    ProcessSpotValue(spotPtr->spotvalues);
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-  }
-  return 0;
-}*/
-
-/*int EventApp::RecvEvent() {
-  bool hasValue = false;
-  std::shared_ptr<EventInfo> eventPtr;
-  while (m_started) {
-    hasValue = m_eventQueue->PopEvent(eventPtr);
-    if (hasValue) {
-      // std::cout << "recv a event:" << eventPtr->guid << std::endl;
-    }
-    if (!hasValue) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-    }
-  }
-  //退订
-  m_processApp->UnSubscribe(m_eventQueue);
-  return SUCCESS_X;
-}*/
 
 int EventApp::ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values) {
   for (int i = 0; i < int(values->size()); i++) {
@@ -613,66 +568,6 @@ int EventApp::ProcessSpotValue(vector<SpotValue> values) {
   return SUCCESS_X;
 }
 
-bool EventApp::MatchEvent(const SelectCondition& condition,
-                          const EventInfo& eventInfo) {
-  auto selectLocal = condition.select_local();
-  double startTime = condition.start_time();
-  double endTime = condition.end_time();
-  auto selectLevel = condition.select_level();
-  auto selectType = condition.select_type();
-  if (!selectLevel.empty()) {
-    bool find{false};
-    for (auto& level : selectLevel) {
-      if (level == eventInfo.level) {
-        find = true;
-        break;
-      }
-    }
-    if (!find) {
-      return false;
-    }
-  }
-
-  if (!selectType.empty()) {
-    bool find{false};
-    for (auto& type : selectType) {
-      if (type == eventInfo.type) {
-        find = true;
-        break;
-      }
-    }
-    if (!find) {
-      return false;
-    }
-  }
-
-  if (startTime != 0 && endTime != 0) {
-    if (eventInfo.state.createtime < startTime ||
-        eventInfo.state.createtime > endTime) {
-      return false;
-    }
-  }
-
-  if (!selectLocal.empty()) {
-    bool find{false};
-    for (auto& deId : selectLocal) {
-      std::vector<std::string> vecSpot;
-      GetSpotManager()->GetSpotByDevice(deId, vecSpot);
-      for (auto reID : vecSpot) {
-        if (reID == eventInfo.resourceId) {
-          find = true;
-          break;
-        }
-      }
-    }
-    if (!find) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
 void EventApp::EventInfoToPB(const EventInfo& eventInfo, EventDesc* desc) {
   desc->set_event_id(eventInfo.guid);
   desc->set_event_level(m_mapAlarmLevel[eventInfo.level]);
@@ -692,31 +587,8 @@ void EventApp::EventInfoToPB(const EventInfo& eventInfo, EventDesc* desc) {
 
 int EventApp::PostEventInfo(const EventInfoReq* request,
                             EventInfoResp* response) {
-  int number = request->number();
-  int size = request->size();
-  int index = 0;
-  int total = 0;
-  int count = 0;
-  int startIndex = (number - 1) * size;
-  /*for (const auto& eventInfo : m_mapAllEvent) {
-    if (!MatchEvent(request->select_condition(), eventInfo.second)) continue;
-    total++;
-    if (startIndex > ++index) continue;
-    if (++count > size) continue;
-    auto eventDes = response->add_events();
-    EventInfoToPB(eventInfo.second, eventDes);
-  }*/
-  for (const auto& eventInfo : m_dequeEvent) {
-    if (!MatchEvent(request->select_condition(), eventInfo)) continue;
-    total++;
-    if (startIndex > ++index) continue;
-    if (++count > size) continue;
-    auto eventDes = response->add_events();
-    EventInfoToPB(eventInfo, eventDes);
-  }
-  Info("all event count:{},match count:{}",
-       m_dequeEvent.size() /*m_mapAllEvent.size()*/, total);
-  response->set_total(total);
+  EventOptionDBHelper::GetInstance()->GetOptionDB()->GetEvent(request,
+                                                              response);
   return SUCCESS_X;
 }
 
@@ -830,35 +702,14 @@ int EventApp::PostEventExport(const EventExportReq* request,
   };
 
   int count = 0;
-  if (size == 0) {  //全量导出
-    /*for (auto& eventInfo : m_mapAllEvent) {
-      if (!MatchEvent(request->select_condition(), eventInfo.second)) continue;
-      AddRow(eventInfo.second);
-      count++;
-    }*/
-    for (auto& eventInfo : m_dequeEvent) {
-      if (!MatchEvent(request->select_condition(), eventInfo)) continue;
-      AddRow(eventInfo);
-      count++;
-    }
-
-  } else {  //条件导出
-    for (int i = 0; i < size; i++) {
-      auto id = request->id_list().at(i);
-      /*auto it = m_mapAllEvent.find(id);
-      if (it != m_mapAllEvent.end()) {
-        AddRow(it->second);
-        count++;
-      }*/
-      for (auto& event : m_dequeEvent) {
-        if (event.guid == id) {
-          AddRow(event);
-          count++;
-          break;
-        }
-      }
-    }
+  std::vector<EventInfo> vecInfo;
+  EventOptionDBHelper::GetInstance()->GetOptionDB()->ExportEvent(request,
+                                                                 vecInfo);
+  for (auto& event : vecInfo) {
+    AddRow(event);
+    count++;
   }
+
   doc.save();
   response->set_file_name(path + evnetFile);
   Info("Event export success:{}", count);
@@ -895,29 +746,8 @@ int EventApp::PostEventConfirm(const EventConfirmReq* request,
                                Empty* response) {
   std::string id = request->event_id();
   //修改DB
-  EventOptionDBHelper::GetInstance()->GetOptionDB()->EventConfirm(request);
-  //修改缓存
   std::lock_guard<std::mutex> lock(m_mutexEvent);
-  /*for (auto& event : m_mapAllEvent) {
-    if (event.second.ruleId == id) {
-      event.second.state.status =
-          Status(atoi(request->confirm_status().c_str()));
-      event.second.state.description = request->confirm_des();
-      event.second.state.confrimtime = time(nullptr);
-      event.second.state.processor = request->confirm_preson();
-      break;
-    }
-  }*/
-
-  for (auto& event : m_dequeEvent) {
-    if (event.ruleId == id) {
-      event.state.status = Status(atoi(request->confirm_status().c_str()));
-      event.state.description = request->confirm_des();
-      event.state.confrimtime = time(nullptr);
-      event.state.processor = request->confirm_preson();
-      break;
-    }
-  }
+  EventOptionDBHelper::GetInstance()->GetOptionDB()->EventConfirm(request);
   return SUCCESS_X;
 }
 
@@ -930,26 +760,7 @@ int EventApp::AutoConfirm() {
       auto oldRuleIds = it->second;
       for (const auto& id : oldRuleIds) {
         if (newRuleIds.find(id) == newRuleIds.end()) {
-          //修改DB
           EventOptionDBHelper::GetInstance()->GetOptionDB()->AutoConfirm(id);
-          //修改缓存
-          /*for (auto& event : m_mapAllEvent) {
-            if (event.second.ruleId == id) {
-              event.second.state.status = Status::Confirm1;
-              event.second.state.description = "自动确认";
-              event.second.state.confrimtime = time(nullptr);
-              event.second.state.processor = "系统";
-            }
-          }*/
-
-          for (auto& event : m_dequeEvent) {
-            if (event.ruleId == id) {
-              event.state.status = Status::Confirm1;
-              event.state.description = "自动确认";
-              event.state.confrimtime = time(nullptr);
-              event.state.processor = "系统";
-            }
-          }
         }
       }
     }
@@ -965,44 +776,14 @@ int EventApp::GetDeviceInfo(const Empty* request, DeviceInfoResp* response) {
 
 int EventApp::AddEvent(const EventInfo& eventInfo) {
   if (eventInfo.guid.empty()) return -1;
-  // m_mapAllEvent[eventInfo.guid] = eventInfo;
-  {
-    std::lock_guard<std::mutex> lock(m_mutexEvent);
-    if (m_maxEvent <= int(m_dequeEvent.size())) {
-      m_dequeEvent.pop_front();
-    }
-    m_dequeEvent.push_back(eventInfo);
-    m_dbOutput->Write(eventInfo);
-  }
-
-  if (m_eventCount <= 0) {
-    m_eventCount = m_dequeEvent.size();
-  } else {
-    m_eventCount++;
-  }
-
-  //超出最大值的20%则清理数据库
-  if (m_eventCount >= int(m_maxEvent + m_maxEvent * 0.2)) {
-    m_eventCount = m_maxEvent;
-    EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchOperation();
-  }
-
+  std::lock_guard<std::mutex> lock(m_mutexEvent);
+  m_dbOutput->Write(eventInfo);
   return SUCCESS_X;
 }
 
 int EventApp::DelEvent(const std::string& eventID) {
   if (eventID.empty()) return -1;
-  /*auto it = m_mapAllEvent.find(eventID);
-  if (it != m_mapAllEvent.end()) {
-    m_mapAllEvent.erase(it);
-  }*/
   std::lock_guard<std::mutex> lock(m_mutexEvent);
-  for (auto it = m_dequeEvent.begin(); it != m_dequeEvent.end(); it++) {
-    if (it->guid == eventID) {
-      m_dequeEvent.erase(it);
-      break;
-    }
-  }
   m_dbOutput->Remove(eventID);
   return SUCCESS_X;
 }
@@ -1010,31 +791,25 @@ int EventApp::UpdateEvent(const std::string& eventID,
                           const EventInfo& eventInfo) {
   if (eventID.empty()) return -1;
   std::lock_guard<std::mutex> lock(m_mutexEvent);
-  // m_mapAllEvent[eventInfo.guid] = eventInfo;
-  for (auto& event : m_dequeEvent) {
-    if (event.guid == eventID) {
-      event = eventInfo;
-    }
-  }
   m_dbOutput->Update(eventID, eventInfo);
   return SUCCESS_X;
 }
 
-void EventApp::CheckEvent(void* param) {
-  Info("time to check for expired event!");
-  EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchOperation();
-  EventApp::GetInstance()->GetTimerMgr()->AddTimer(1 * 60 * 60 * 1000,
-                                                   CheckEvent, nullptr);
+int EventApp::RecoveEvent(const std::string& eventID) {
+  if (eventID.empty()) return -1;
+  std::lock_guard<std::mutex> lock(m_mutexEvent);
+  m_dbOutput->Recover(eventID);
+  return SUCCESS_X;
 }
 
 void EventApp::SetEventStorage(int maxEvent) {
   Info("set max event:{}", maxEvent);
   m_maxEvent = maxEvent;
-  RemoveExpireEvent();
+  // RemoveExpireEvent();
   EventOptionDBHelper::GetInstance()->GetOptionDB()->SetMaxStorage(maxEvent);
 }
 
-void EventApp::RemoveExpireEvent() {
+/*void EventApp::RemoveExpireEvent() {
   std::lock_guard<std::mutex> lock(m_mutexEvent);
   while (int(m_dequeEvent.size()) > m_maxEvent) {
     m_dequeEvent.pop_front();
@@ -1049,7 +824,7 @@ void EventApp::ClearAllEvent() {
 void EventApp::SetAllEvent(const std::deque<EventInfo>& queue) {
   std::lock_guard<std::mutex> lock(m_mutexEvent);
   m_dequeEvent = queue;
-}
+}*/
 
 }  // namespace xboard
 }  // namespace xbrother

@@ -26,7 +26,7 @@ bool SpotManager::Init() {
 void SpotManager::OnUpdate(const std::string& str) {
   m_info = str;
   auto resources = BuildResource(str);
-  // std::cout << "spot info:" << str << std::endl;
+  std::cout << "spot info:" << str << std::endl;
   Info("spot info:{}", str);
 }
 
@@ -66,7 +66,7 @@ std::vector<SpotResource> SpotManager::BuildResource(const std::string& str) {
         //是一个测点，从父节点查找设备信息,并且父节点设备一定在resVector尾部
         resource = resVector[resVector.size() - 1];
         resource.isDevice = false;
-        resource.resourceID = tokenJson["resource_id"];
+        // resource.resourceID = tokenJson["resource_id"];
         resource.parentID = tokenJson["parent_id"];
         resource.spotName = attrJson["name"];
         //只有int系列类型被视为INTEGER，其余为DisplayString
@@ -76,6 +76,10 @@ std::vector<SpotResource> SpotManager::BuildResource(const std::string& str) {
         resource.access = attrJson["access"];
         resource.unit = attrJson["unit"];
         resource.valueEnum = attrJson["mapper"];
+        resource.seriesID = attrJson["id"];
+
+        resource.resourceID = resource.parentID + "_" + resource.seriesID;
+        resource.deviceID = resource.parentID;
 
         auto it = m_mapDeviceToSpot.find(resource.parentID);
         if (it != m_mapDeviceToSpot.end()) {
@@ -90,6 +94,7 @@ std::vector<SpotResource> SpotManager::BuildResource(const std::string& str) {
         resource.resourceID = tokenJson["resource_id"];
         resource.parentID = tokenJson["parent_id"];
         resource.deviceName = resource.spotName = attrJson["name"];
+        resource.deviceID = resource.resourceID;
         // resource.deviceID = tokenJson["device_id"];
         // resource.parentID = attrJson["parent_id"];
         resource.deviceType = attrJson["device_type"];
@@ -119,7 +124,6 @@ std::vector<SpotResource> SpotManager::BuildResource(const std::string& str) {
           resource.deviceParent = strTransfer;
         }
         resource.local = resource.deviceParent + "/" + resource.resourceID;
-        // std::string strIP = strTemp.substr(0,strTemp.find(";"));
         auto it = m_mapDeviceToSpot.find(resource.resourceID);
         if (!resource.resourceID.empty() && it == m_mapDeviceToSpot.end()) {
           m_mapDeviceToSpot[resource.resourceID] = {};

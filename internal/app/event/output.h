@@ -21,6 +21,8 @@ class IOutput {
   virtual int Update(const std::string& eventID,
                      const EventInfo& eventInfo) = 0;
 
+  virtual int Recover(const std::string& eventID) = 0;
+
   virtual int Close() = 0;
 };
 }  // namespace xboard

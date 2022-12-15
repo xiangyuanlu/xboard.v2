@@ -68,7 +68,7 @@ int EventOptionDBSqlite::Init(const std::string &conf) {
       "processor    TEXT 	  NOT NULL,"
       "location		  TEXT		NOT NULL,"
       "locationName TEXT		NOT NULL,"
-      "deviceType	  TEXT    NOT NULL,"
+      "deviceID	  TEXT    NOT NULL,"
       "monitor      TEXT		NOT NULL,"
       "snapshot     TEXT		NOT NULL,"
       "threshold    TEXT		NOT NULL,"
@@ -87,14 +87,9 @@ int EventOptionDBSqlite::Init(const std::string &conf) {
 }
 
 int EventOptionDBSqlite::AddEvent(const EventInfo &event) {
+  if (m_maxEvent <= 0) return -1;
+
   //构造插入语句
-  /*std::string strSql =
-     "INSERT INTO event "
-     "(id,eventType,eventTime,eventStatus,resourceID,systemType,"
-     "eventLevel,"
-     "category,"
-     "subcategory,reason,suggest,labels,processor,location,locationName,"
-     "deviceType,eventName,extends) VALUES(";*/
   std::string strSql = "INSERT INTO event VALUES(";
   auto appendStr = [&strSql](const std::string &str) -> std::string {
     strSql.append("'");
@@ -165,95 +160,81 @@ int EventOptionDBSqlite::AddEvent(const EventInfo &event) {
   }
   sqlite3_finalize(m_stmtInsert);
   m_stmtInsert = NULL;
+  CheckMaxEvent();
   return SUCCESS_X;
 }
-int EventOptionDBSqlite::GetAllEvent(
-    /*std::map<std::string, EventInfo> &events*/ std::deque<EventInfo>
-        &events) {
-  //构造全量查询语句
-  int rc = 0;
-  if (m_stmtGet == NULL) {
-    std::string sql = "SELECT * FROM event";
-    rc = sqlite3_prepare_v2(m_db, sql.c_str(), sql.size(), &m_stmtGet, NULL);
-    if (rc != SQLITE_OK) {
-      if (m_stmtGet != NULL) {
-        sqlite3_finalize(m_stmtGet);
-        m_stmtGet = NULL;
-      }
-      Error("sqlite3_prepare_v2 sql:{} failed.", sql.c_str());
-      return SQLITE_EXEC_ERROR;
+
+int EventOptionDBSqlite::RecoverEvnet(const std::string &id) {
+  //构建更新语句
+  auto recoverTime = std::time(nullptr);
+  std::string strRecoverTime = std::to_string(recoverTime);
+  std::string strStatus = std::to_string(Status::Recover);
+  std::string strSql =
+      "UPDATE event SET recoverTime = ? , eventStatus = ? WHERE id = ?";
+  sqlite3_stmt *stmtRecove{NULL};
+  int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &stmtRecove,
+                              NULL);
+  if (rc != SQLITE_OK) {
+    Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
+    if (stmtRecove != NULL) {
+      sqlite3_finalize(stmtRecove);
     }
+    stmtRecove = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+  sqlite3_reset(stmtRecove);
+
+  if (sqlite3_bind_text(stmtRecove, 1, strRecoverTime.c_str(),
+                        strRecoverTime.size(), NULL) != SQLITE_OK) {
+    Error("sqlite3_bind_text id:{} failed", strRecoverTime.c_str());
+    if (stmtRecove != NULL) {
+      sqlite3_finalize(stmtRecove);
+    }
+    stmtRecove = NULL;
+    return SQLITE_EXEC_ERROR;
   }
 
-  //全量查询
-  while (sqlite3_step(m_stmtGet) == SQLITE_ROW) {
-    EventInfo event;
-    char *id = (char *)sqlite3_column_text(m_stmtGet, 0);
-    char *ruleID = (char *)sqlite3_column_text(m_stmtGet, 1);
-    char *eventType = (char *)sqlite3_column_text(m_stmtGet, 2);
-    char *eventName = (char *)sqlite3_column_text(m_stmtGet, 3);
-    char *createTime = (char *)sqlite3_column_text(m_stmtGet, 4);
-    char *recoveTime = (char *)sqlite3_column_text(m_stmtGet, 5);
-    char *confrimTime = (char *)sqlite3_column_text(m_stmtGet, 6);
-    char *status = (char *)sqlite3_column_text(m_stmtGet, 7);
-    char *resourceID = (char *)sqlite3_column_text(m_stmtGet, 8);
-    char *systemType = (char *)sqlite3_column_text(m_stmtGet, 9);
-    char *eventLevel = (char *)sqlite3_column_text(m_stmtGet, 10);
-    char *category = (char *)sqlite3_column_text(m_stmtGet, 11);
-    char *subcategory = (char *)sqlite3_column_text(m_stmtGet, 12);
-    char *reason = (char *)sqlite3_column_text(m_stmtGet, 13);
-    char *suggest = (char *)sqlite3_column_text(m_stmtGet, 14);
-    char *labels = (char *)sqlite3_column_text(m_stmtGet, 15);
-    char *processor = (char *)sqlite3_column_text(m_stmtGet, 16);
-    char *location = (char *)sqlite3_column_text(m_stmtGet, 17);
-    char *locationName = (char *)sqlite3_column_text(m_stmtGet, 18);
-    char *deviceType = (char *)sqlite3_column_text(m_stmtGet, 19);
-    char *monitor = (char *)sqlite3_column_text(m_stmtGet, 20);
-    char *snapshot = (char *)sqlite3_column_text(m_stmtGet, 21);
-    char *threshold = (char *)sqlite3_column_text(m_stmtGet, 22);
-    char *description = (char *)sqlite3_column_text(m_stmtGet, 23);
-    char *confrimDes = (char *)sqlite3_column_text(m_stmtGet, 24);
-    if (!id) continue;
-
-    if (id) event.guid = id;
-    if (ruleID) event.ruleId = ruleID;
-    if (eventType) event.type = Type(atoi(eventType));
-    if (eventName) event.resourceInfo.name = eventName;
-    if (createTime) event.state.createtime = atof(createTime);
-    if (recoveTime) event.state.recovetime = atof(recoveTime);
-    if (confrimTime) event.state.confrimtime = atof(confrimTime);
-    if (status) event.state.status = Status(atoi(status));
-    if (processor) event.state.processor = processor;
-    if (snapshot) event.state.snapshot = snapshot;
-    if (threshold) event.state.threshold = threshold;
-    if (resourceID) event.resourceId = resourceID;
-    if (systemType) event.systemType = systemType;
-    if (eventLevel) event.level = Level(atoi(eventLevel));
-    if (category) event.category = Category(atoi(category));
-    if (subcategory) event.subCategory = SubCategory(atoi(subcategory));
-    if (reason) event.produceReason = ProduceReason(atoi(reason));
-    if (suggest) event.suggest = suggest;
-    if (labels) event.labels = labels;
-    if (location) event.resourceInfo.location = location;
-    if (locationName) event.resourceInfo.locationDisplayName = locationName;
-    if (deviceType) event.resourceInfo.deviceID = deviceType;
-    if (monitor) event.resourceInfo.monitor = monitor;
-    if (eventName) event.resourceInfo.name = eventName;
-    if (description) event.description = description;
-    if (confrimDes) event.state.description = confrimDes;
-
-    // events[id] = event;
-    events.push_back(event);
+  if (sqlite3_bind_text(stmtRecove, 2, strStatus.c_str(), strStatus.size(),
+                        NULL) != SQLITE_OK) {
+    Error("sqlite3_bind_text optionData:{} failed", strStatus.c_str());
+    if (stmtRecove != NULL) {
+      sqlite3_finalize(stmtRecove);
+    }
+    stmtRecove = NULL;
+    return SQLITE_EXEC_ERROR;
   }
-  sqlite3_finalize(m_stmtGet);
-  m_stmtGet = NULL;
+
+  if (sqlite3_bind_text(stmtRecove, 3, id.c_str(), id.size(), NULL) !=
+      SQLITE_OK) {
+    Error("sqlite3_bind_text optionData:{} failed", id.c_str());
+    if (stmtRecove != NULL) {
+      sqlite3_finalize(stmtRecove);
+    }
+    stmtRecove = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+
+  //执行更新语句
+  rc = sqlite3_step(stmtRecove);
+  if (rc != SQLITE_DONE) {
+    Error("sqlite3_step failed, id:{} strRecoverTime:{} rc:{}", id.c_str(),
+          strRecoverTime.c_str(), rc);
+    if (stmtRecove != NULL) {
+      sqlite3_finalize(stmtRecove);
+    }
+    stmtRecove = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+
+  sqlite3_finalize(stmtRecove);
+  stmtRecove = NULL;
   return SUCCESS_X;
 }
 
 int EventOptionDBSqlite::UpdateEvent(const std::string &id,
                                      const EventInfo &event) {
   //构建更新语句
-  std::string strConfirm1 = std::to_string(Status::Confirm1);
+  std::string strConfirm1 = to_string(Status::Confirm1);
   std::string strSql = "UPDATE event SET eventStatus = ? WHERE id = ?";
   int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(),
                               &m_stmtUpdate, NULL);
@@ -366,7 +347,7 @@ int EventOptionDBSqlite::CacheToDatabase() {
 
 int EventOptionDBSqlite::DatabaseToCache() {
   //构造全量查询语句
-  std::cout << "bef DatabaseToCache :"
+  /*std::cout << "bef DatabaseToCache :"
             << EventApp::GetInstance()->GetAllEvent().size() << std::endl;
   Info("bef DatabaseToCache :{}",
        EventApp::GetInstance()->GetAllEvent().size());
@@ -379,7 +360,33 @@ int EventOptionDBSqlite::DatabaseToCache() {
   Info("aft DatabaseToCache :{}",
        EventApp::GetInstance()->GetAllEvent().size());
   std::cout << "aft DatabaseToCache :"
-            << EventApp::GetInstance()->GetAllEvent().size() << std::endl;
+            << EventApp::GetInstance()->GetAllEvent().size() << std::endl;*/
+  return SUCCESS_X;
+}
+
+int EventOptionDBSqlite::CheckMaxEvent() {
+  int count{0};
+  sqlite3_stmt *stmtSelect{NULL};
+  std::string strSelect = "SELECT count(id) FROM event";
+  int rc = sqlite3_prepare_v2(m_db, strSelect.c_str(), strSelect.size(),
+                              &stmtSelect, NULL);
+  if (rc != SQLITE_OK) {
+    Error("sqlite3_prepare_v2 sql:{} failed", strSelect.c_str());
+    if (stmtSelect != NULL) {
+      sqlite3_finalize(stmtSelect);
+      stmtSelect = NULL;
+    }
+    return SQLITE_EXEC_ERROR;
+  }
+  while (sqlite3_step(stmtSelect) == SQLITE_ROW) {
+    char *countChar = (char *)sqlite3_column_text(stmtSelect, 0);
+    if (countChar) count = std::atoi(countChar);
+  }
+
+  if (count > (m_maxEvent + m_maxEvent * 0.2)) {
+    ExpirationCleanup();
+  }
+  sqlite3_finalize(stmtSelect);
   return SUCCESS_X;
 }
 int EventOptionDBSqlite::ExpirationCleanup() {
@@ -394,6 +401,7 @@ int EventOptionDBSqlite::ExpirationCleanup() {
     Error("sqlite3_prepare_v2 sql:{} failed", strCleanup.c_str());
     if (stmtExpCleanup != NULL) {
       sqlite3_finalize(stmtExpCleanup);
+      stmtExpCleanup = NULL;
     }
     return SQLITE_EXEC_ERROR;
   }
@@ -436,9 +444,9 @@ int EventOptionDBSqlite::BatchOperation() {
   // step1.把缓存数据添加到数据库
   // CacheToDatabase();
   // step2.把过期的数据清理掉
-  ExpirationCleanup();
+  // ExpirationCleanup();
   // step3. 把数据的数据存一份都内存
-  DatabaseToCache();
+  // DatabaseToCache();
 
   return SUCCESS_X;
 }
@@ -617,8 +625,203 @@ int EventOptionDBSqlite::AutoConfirm(const std::string &ruleId) {
   Info("AutoConfirm rule:{} success", ruleId);
   return SUCCESS_X;
 }
+
+std::string EventOptionDBSqlite::GetConditionStr(
+    const SelectCondition &condition) {
+  std::string strCondition;
+  std::string strLevel, strType, strTime, strLocal;
+  auto selectLocal = condition.select_local();
+  double startTime = condition.start_time();
+  double endTime = condition.end_time();
+  auto selectLevel = condition.select_level();
+  auto selectType = condition.select_type();
+  strCondition.append("WHERE ");
+
+  if (!selectLevel.empty()) {
+    strLevel.append("(");
+    for (auto &level : selectLevel) {
+      strLevel.append("eventLevel = " + to_string(level) + " OR ");
+    }
+    strLevel = strLevel.substr(0, strLevel.size() - 4);
+    strLevel.append(")");
+    strCondition.append(strLevel);
+  }
+
+  if (!selectType.empty()) {
+    strType.append("(");
+    for (auto &type : selectType) {
+      strType.append("eventType = " + to_string(type) + " OR ");
+    }
+    strType = strType.substr(0, strType.size() - 4);
+    strType.append(")");
+    strCondition.append(" AND ");
+    strCondition.append(strType);
+  }
+
+  if (!selectLocal.empty()) {
+    strLocal.append("(");
+    for (auto &local : selectLocal) {
+      strLocal.append("deviceID = ");
+      strLocal.append("'");
+      strLocal.append(local);
+      strLocal.append("'");
+      strLocal.append(" OR ");
+    }
+    strLocal = strLocal.substr(0, strLocal.size() - 4);
+    strLocal.append(")");
+    strCondition.append(" AND ");
+    strCondition.append(strLocal);
+  }
+
+  if (startTime != 0 && endTime != 0) {
+    strTime.append("(");
+    strTime.append("createTime >= " + std::to_string(startTime));
+    strTime.append(" AND ");
+    strTime.append("createTime <= " + std::to_string(endTime));
+    strTime.append(")");
+    strCondition.append(" AND ");
+    strCondition.append(strTime);
+  }
+  return strCondition;
+}
+int EventOptionDBSqlite::GetEvent(const EventInfoReq *request,
+                                  EventInfoResp *response) {
+  int num = request->number();
+  int size = request->size();
+  int total = 0;
+  int count = 0;
+  int index = 0;
+  int startIndex = (num - 1) * size;
+  std::string strWhere = GetConditionStr(request->select_condition());
+  std::string strSql =
+      "SELECT * FROM event " + strWhere + "ORDER BY createTime";
+  sqlite3_stmt *stmtGet{NULL};
+  int rc =
+      sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &stmtGet, NULL);
+  if (rc != SQLITE_OK) {
+    Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
+    if (stmtGet != NULL) {
+      sqlite3_finalize(stmtGet);
+    }
+    return SQLITE_EXEC_ERROR;
+  }
+
+  while (sqlite3_step(stmtGet) == SQLITE_ROW) {
+    if (++total > m_maxEvent) break;
+    if (startIndex > ++index) continue;
+    if (++count > size) continue;
+    EventInfo eventInfo;
+    DBToEventInfo(stmtGet, eventInfo);
+    auto desc = response->add_events();
+    EventApp::GetInstance()->EventInfoToPB(eventInfo, desc);
+  }
+  total = std::min(total, m_maxEvent);
+  response->set_total(total);
+  sqlite3_finalize(stmtGet);
+  stmtGet = NULL;
+  return SUCCESS_X;
+}
+
+int EventOptionDBSqlite::DBToEventInfo(sqlite3_stmt *stmt, EventInfo &event) {
+  char *id = (char *)sqlite3_column_text(stmt, 0);
+  char *ruleID = (char *)sqlite3_column_text(stmt, 1);
+  char *eventType = (char *)sqlite3_column_text(stmt, 2);
+  char *eventName = (char *)sqlite3_column_text(stmt, 3);
+  char *createTime = (char *)sqlite3_column_text(stmt, 4);
+  char *recoveTime = (char *)sqlite3_column_text(stmt, 5);
+  char *confrimTime = (char *)sqlite3_column_text(stmt, 6);
+  char *status = (char *)sqlite3_column_text(stmt, 7);
+  char *resourceID = (char *)sqlite3_column_text(stmt, 8);
+  char *systemType = (char *)sqlite3_column_text(stmt, 9);
+  char *eventLevel = (char *)sqlite3_column_text(stmt, 10);
+  char *category = (char *)sqlite3_column_text(stmt, 11);
+  char *subcategory = (char *)sqlite3_column_text(stmt, 12);
+  char *reason = (char *)sqlite3_column_text(stmt, 13);
+  char *suggest = (char *)sqlite3_column_text(stmt, 14);
+  char *labels = (char *)sqlite3_column_text(stmt, 15);
+  char *processor = (char *)sqlite3_column_text(stmt, 16);
+  char *location = (char *)sqlite3_column_text(stmt, 17);
+  char *locationName = (char *)sqlite3_column_text(stmt, 18);
+  char *deviceType = (char *)sqlite3_column_text(stmt, 19);
+  char *monitor = (char *)sqlite3_column_text(stmt, 20);
+  char *snapshot = (char *)sqlite3_column_text(stmt, 21);
+  char *threshold = (char *)sqlite3_column_text(stmt, 22);
+  char *description = (char *)sqlite3_column_text(stmt, 23);
+  char *confrimDes = (char *)sqlite3_column_text(stmt, 24);
+
+  if (id) event.guid = id;
+  if (ruleID) event.ruleId = ruleID;
+  if (eventType) event.type = Type(atoi(eventType));
+  if (eventName) event.resourceInfo.name = eventName;
+  if (createTime) event.state.createtime = atof(createTime);
+  if (recoveTime) event.state.recovetime = atof(recoveTime);
+  if (confrimTime) event.state.confrimtime = atof(confrimTime);
+  if (status) event.state.status = Status(atoi(status));
+  if (processor) event.state.processor = processor;
+  if (snapshot) event.state.snapshot = snapshot;
+  if (threshold) event.state.threshold = threshold;
+  if (resourceID) event.resourceId = resourceID;
+  if (systemType) event.systemType = systemType;
+  if (eventLevel) event.level = Level(atoi(eventLevel));
+  if (category) event.category = Category(atoi(category));
+  if (subcategory) event.subCategory = SubCategory(atoi(subcategory));
+  if (reason) event.produceReason = ProduceReason(atoi(reason));
+  if (suggest) event.suggest = suggest;
+  if (labels) event.labels = labels;
+  if (location) event.resourceInfo.location = location;
+  if (locationName) event.resourceInfo.locationDisplayName = locationName;
+  if (deviceType) event.resourceInfo.deviceID = deviceType;
+  if (monitor) event.resourceInfo.monitor = monitor;
+  if (eventName) event.resourceInfo.name = eventName;
+  if (description) event.description = description;
+  if (confrimDes) event.state.description = confrimDes;
+  return SUCCESS_X;
+}
+
+int EventOptionDBSqlite::ExportEvent(const EventExportReq *request,
+                                     std::vector<EventInfo> &events) {
+  std::string strWhere;
+  std::string strSql = "SELECT * FROM event " + strWhere;
+  if (!request->id_list().empty()) {
+    strWhere.append("WHERE (");
+    for (auto id : request->id_list()) {
+      strWhere.append("id = ");
+      strWhere.append("'");
+      strWhere.append(id);
+      strWhere.append("'");
+      strWhere.append(" OR ");
+    }
+    strWhere = strWhere.substr(0, strWhere.size() - 4);
+    strWhere.append(")");
+  } else {
+    strWhere = GetConditionStr(request->select_condition());
+  }
+
+  sqlite3_stmt *stmtGet{NULL};
+  int rc =
+      sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &stmtGet, NULL);
+  if (rc != SQLITE_OK) {
+    Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
+    if (stmtGet != NULL) {
+      sqlite3_finalize(stmtGet);
+    }
+    return SQLITE_EXEC_ERROR;
+  }
+  //全量查询
+  while (sqlite3_step(stmtGet) == SQLITE_ROW) {
+    EventInfo event;
+    DBToEventInfo(stmtGet, event);
+
+    events.push_back(event);
+  }
+  sqlite3_finalize(stmtGet);
+  stmtGet = NULL;
+  return SUCCESS_X;
+}
+
 int EventOptionDBSqlite::SetMaxStorage(int maxEvent) {
   m_maxEvent = maxEvent;
+  CheckMaxEvent();
   return SUCCESS_X;
 }
 }  // namespace xboard

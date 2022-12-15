@@ -7,6 +7,7 @@
 #endif
 
 #include "internal/app/event/event_option_db.h"
+using internal::pkg::proto::event::SelectCondition;
 
 namespace xbrother {
 namespace xboard {
@@ -21,10 +22,8 @@ class EventOptionDBSqlite : public IEventOptionDB {
 
   int AddEvent(const EventInfo &event) override;
 
-  int GetAllEvent(
-      /*std::map<std::string, EventInfo> &events*/ std::deque<EventInfo>
-          &events) override;
-
+  int RecoverEvnet(const std::string &id) override;
+  
   int UpdateEvent(const std::string &id, const EventInfo &event) override;
 
   int DeleteEvent(const std::string &id) override;
@@ -37,10 +36,18 @@ class EventOptionDBSqlite : public IEventOptionDB {
 
   int SetMaxStorage(int maxCount) override;
 
+  int ExportEvent(const EventExportReq *request,
+                  std::vector<EventInfo> &events) override;
+
+  int GetEvent(const EventInfoReq *request, EventInfoResp *response) override;
+
  private:
   int CacheToDatabase();
   int DatabaseToCache();
   int ExpirationCleanup();
+  std::string GetConditionStr(const SelectCondition &condition);
+  int DBToEventInfo(sqlite3_stmt *stmt, EventInfo &eventInfo);
+  int CheckMaxEvent();
 
  private:
   sqlite3 *m_db{NULL};  // Sqlite数据库

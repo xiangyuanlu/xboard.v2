@@ -223,12 +223,12 @@ int ThresholdEventProcesss::MakeEvent(bool alarm) {
     // Info("make threshold alarm event:{},{}", eventInfo.guid,
     //      m_lastValue.resource_id);
   } else {
-    EventApp::GetInstance()->AddEvent(eventInfo);
+    EventApp::GetInstance()->RecoveEvent(m_AlarmeventID);
     // EventApp::GetInstance()->DelEvent(m_AlarmeventID);
     // Info("make threshold recove event:{},{}", eventInfo.guid,
     //     m_lastValue.resource_id);
-    std::cout << "make threshold recove event:" << m_lastValue.resource_id
-              << ",status:" << m_curState << std::endl;
+    // std::cout << "make threshold recove event:" << m_lastValue.resource_id
+    //          << ",status:" << m_curState << std::endl;
   }
   return 0;
 }

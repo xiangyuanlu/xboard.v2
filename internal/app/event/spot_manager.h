@@ -23,6 +23,7 @@ struct SpotResource {
   std::string local;           //位置（格式：deviceParent/deviceID）
   std::string resourceID;      //资源ID
   std::string parentID;        //父节点ID
+  std::string seriesID;        //测点系列号系列（唯一）
   bool isDevice;               //是设备
   int deviceIndex;             //设备序号
 };

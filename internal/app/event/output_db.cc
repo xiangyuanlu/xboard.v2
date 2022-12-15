@@ -61,6 +61,11 @@ int OutputDB::Update(const std::string& eventID, const EventInfo& eventInfo) {
       eventID, eventInfo);
   return ret;
 }
+int OutputDB::Recover(const std::string& eventID) {
+  int ret =
+      EventOptionDBHelper::GetInstance()->GetOptionDB()->RecoverEvnet(eventID);
+  return ret;
+}
 
 }  // namespace xboard
 }  // namespace xbrother

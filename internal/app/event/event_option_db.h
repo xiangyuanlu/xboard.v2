@@ -6,6 +6,9 @@
 #include "internal/app/event/event_struct.h"
 #include "internal/pkg/proto/event/event.pb.h"
 using internal::pkg::proto::event::EventConfirmReq;
+using internal::pkg::proto::event::EventExportReq;
+using internal::pkg::proto::event::EventInfoReq;
+using internal::pkg::proto::event::EventInfoResp;
 namespace xbrother {
 namespace xboard {
 
@@ -19,9 +22,7 @@ class IEventOptionDB {
 
   virtual int AddEvent(const EventInfo &event) = 0;
 
-  virtual int GetAllEvent(
-      /*std::map<std::string, EventInfo> &events*/ std::deque<EventInfo>
-          &events) = 0;
+  virtual int RecoverEvnet(const std::string &id) = 0;
 
   virtual int UpdateEvent(const std::string &id, const EventInfo &event) = 0;
 
@@ -34,6 +35,12 @@ class IEventOptionDB {
   virtual int AutoConfirm(const std::string &ruleID) = 0;
 
   virtual int SetMaxStorage(int maxCount) = 0;
+
+  virtual int ExportEvent(const EventExportReq *request,
+                          std::vector<EventInfo> &events) = 0;
+
+  virtual int GetEvent(const EventInfoReq *request,
+                       EventInfoResp *response) = 0;
 };
 
 }  // namespace xboard

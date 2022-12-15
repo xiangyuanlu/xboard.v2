@@ -18,6 +18,8 @@
 
 using google::protobuf::Empty;
 using internal::pkg::proto::event::AlarmLevelResp;
+using internal::pkg::proto::event::AlarmRuleReq;
+using internal::pkg::proto::event::AlarmRuleResp;
 using internal::pkg::proto::event::AlarmTypeResp;
 using internal::pkg::proto::event::DeviceInfoResp;
 using internal::pkg::proto::event::EventConfirmReq;
@@ -28,8 +30,6 @@ using internal::pkg::proto::event::EventInfoReq;
 using internal::pkg::proto::event::EventInfoResp;
 using internal::pkg::proto::event::FileReq;
 using internal::pkg::proto::event::SelectCondition;
-using internal::pkg::proto::event::AlarmRuleReq;
-using internal::pkg::proto::event::AlarmRuleResp;
 using namespace xbrother::util;
 
 namespace xbrother {
@@ -59,24 +59,26 @@ class EventApp : public IApp {
   int GetAlarmType(const Empty* request, AlarmTypeResp* response);
   int GetAlarmLevel(const Empty* request, AlarmLevelResp* response);
   int PostEventExport(const EventExportReq* request, EventExportResp* response);
-  int PostAlarmRule(const AlarmRuleReq *request,AlarmRuleResp* response);
+  int PostAlarmRule(const AlarmRuleReq* request, AlarmRuleResp* response);
 
  public:
   std::shared_ptr<CTimerManager> GetTimerMgr() { return m_timerMgr; }
   std::shared_ptr<SpotManager> GetSpotManager() { return m_spotMgr; }
 
   //事件crud
-  int AddEvent(const EventInfo& evetInfo);
-  int DelEvent(const std::string& eventID);
-  int UpdateEvent(const std::string& eventID, const EventInfo& evetInfo);
+  int AddEvent(const EventInfo& evetInfo);   //添加事件
+  int DelEvent(const std::string& eventID);  //删除事件
+  int UpdateEvent(const std::string& eventID,
+                  const EventInfo& evetInfo);   //更改事件
+  int RecoveEvent(const std::string& eventID);  //告警的事件恢复操作
   std::string GetRulePath() { return m_cfg->rule.rule_path; };
   // std::map<std::string, EventInfo>& GetAllEvent() { return m_mapAllEvent; }
-  std::deque<EventInfo>& GetAllEvent() { return m_dequeEvent; }
-  void SetAllEvent(const std::deque<EventInfo>& queue);
-
-  void ClearAllEvent();
+  // std::deque<EventInfo>& GetAllEvent() { return m_dequeEvent; }
+  // void SetAllEvent(const std::deque<EventInfo>& queue);
+  // void ClearAllEvent();
+  // void RemoveExpireEvent();
   void SetEventStorage(int maxEvent);
-  void RemoveExpireEvent();
+  void EventInfoToPB(const EventInfo& eventInfo, EventDesc* desc);
 
  private:
   EventApp() = default;
@@ -93,8 +95,6 @@ class EventApp : public IApp {
   int UpdateCompressProcess();                         //压缩规则更新
 
   int AutoConfirm();  //删除规则产生的告警自动确认
-  void EventInfoToPB(const EventInfo& eventInfo, EventDesc* desc);
-  bool MatchEvent(const SelectCondition& condition, const EventInfo& eventInfo);
   void EventConfigToMap();
 
   //测点数据处理
@@ -102,15 +102,8 @@ class EventApp : public IApp {
   int ProcessSpotValue(std::vector<SpotValue> values);
 
   //线程相关
-  int TimerLoop();                      //定时器循环检测
-  int RecvSpotValue();                  //接收测点数据
-  static void CheckEvent(void* param);  //检测过期事件
-
-  /********test*******/
-  // int TestRecvSpotValue();  //测试的接收测点数据
-  // int RecvEvent();  //测试事件获取
-  // int64_t m_count{0};
-  /********test*******/
+  int TimerLoop();      //定时器循环检测
+  int RecvSpotValue();  //接收测点数据
 
  private:
   std::atomic<bool> m_started{false};  // app启停状态
@@ -130,7 +123,7 @@ class EventApp : public IApp {
   //规则相关
   std::mutex m_mutexRule;
   std::map<std::string, std::set<std::string>>
-      m_setOldRules{};  //上一次的规则名集合，，用于比较确认
+      m_setOldRules{};  //上一次的规则名集合，用于比较确认
   std::map<std::string, std::set<std::string>>
       m_setNewRules{};  //新的规则名集合，用于比较确认
   std::map<std::string, std::vector<JSRule>> m_mapRuleMap{};
@@ -146,8 +139,8 @@ class EventApp : public IApp {
 
   //事件数据缓存
   std::mutex m_mutexEvent;
-  std::map<std::string, EventInfo> m_mapAllEvent{};  //所有事件，与数据库同步
-  std::deque<EventInfo> m_dequeEvent;                //事件队列
+  // std::map<std::string, EventInfo> m_mapAllEvent{};  //所有事件，与数据库同步
+  // std::deque<EventInfo> m_dequeEvent;                //事件队列
   std::map<int, std::string> m_mapAlarmType;
   std::map<int, std::string> m_mapAlarmLevel;
   std::map<int, std::string> m_mapConfirmStatus;

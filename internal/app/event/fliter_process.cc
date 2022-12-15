@@ -60,7 +60,7 @@ int FilterProcess::Process(const SpotValue &spot) {
 
   // std::cout << "last vaule:" << m_testValue.resource_id
   //           << " ,now value:" << spot.resource_id << std::endl;
-  m_testValue = spot;
+  // m_testValue = spot;
   //过滤正常值
   if (IsNormalValue(spot.value)) {
     return NormalProcess(spot);
@@ -98,8 +98,6 @@ int FilterProcess::NormalProcess(const SpotValue &spot) {
 
 int FilterProcess::FilterByTimes(const SpotValue &spot) {
   // 按次数过滤
-  // Info("rid:{},value:{},times:{},flag:{}", spot.resource_id, spot.value,
-  //     m_times, m_alarm);
   if (++m_times >= m_filterRule.threshold && !m_alarm) {
     // Info("make status event:{}", spot.resource_id);
     SpotValue retSpotVaule = spot;
@@ -108,16 +106,6 @@ int FilterProcess::FilterByTimes(const SpotValue &spot) {
     m_times = 0;
     m_alarm = true;
   }
-  /********test************/
-  /*else {
-    m_testCount++;
-    if (m_testCount >= 10) {
-      // Info("reset alarm:{}", spot.resource_id);
-      m_testCount = 0;
-      m_alarm = false;
-    }
-  }*/
-  /********test************/
   return RETURN_PASS;
 }
 

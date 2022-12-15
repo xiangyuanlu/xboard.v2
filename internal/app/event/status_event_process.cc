@@ -43,14 +43,14 @@ int StatusEventProcess::Unmarshal(const std::string& rule) {
   m_filterRule.type = Type::Error;
   m_filterRule.content = "有效性算法/告警";*/
   /**************test********************/
-  return 0;
+  return RETURN_NEXT;
 }
 //状态事件判断
 int StatusEventProcess::Process(const SpotValue& spot) {
   //  1.	非val类型（string）的直接过；在事件过滤器里面过滤会比较方便
   auto valueType =
       EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
-  if (valueType == "string") return 0;
+  if (valueType == "string") return RETURN_PASS;
 
   bool reCover{false};
   bool errorEvent{false};
@@ -80,13 +80,12 @@ int StatusEventProcess::Process(const SpotValue& spot) {
   if (errorEvent) {
     m_eventID = eventInfo.guid;
     EventApp::GetInstance()->AddEvent(eventInfo);
-    //Info("make status event:{},{}", eventInfo.guid, spot.resource_id);
   } else if (reCover) {
-    EventApp::GetInstance()->DelEvent(m_eventID);
-    EventApp::GetInstance()->AddEvent(eventInfo);
-    //Info("recover status event:{},{}", eventInfo.guid, spot.resource_id);
+    EventApp::GetInstance()->RecoveEvent(m_eventID);
+    // EventApp::GetInstance()->DelEvent(m_eventID);
+    // EventApp::GetInstance()->AddEvent(eventInfo);
   }
-  return 0;
+  return RETURN_NEXT;
 }
 }  // namespace xboard
 }  // namespace xbrother

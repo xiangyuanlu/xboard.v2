@@ -42,7 +42,7 @@ class SharedResourceManager {
 class SharedResourceConfig {
  public:
   constexpr static const char* cmdb_resource_url =
-      "http://127.0.0.1:80/xcmdb.Cmdb/ListGetLocalResources";
+      "http://192.168.2.61:80/xcmdb.Cmdb/ListGetLocalResources";
 };
 
 }  // namespace xboard
