@@ -33,12 +33,22 @@ int BlobFlieMgr::open(const std::string& ip, int port, const std::string& guid, 
   bInfo.client->AddHeader("Guid", guid);
   bInfo.client->AddHeader("ResourceID", resource_id);
   bInfo.client->AddHeader("Accept-Encoding", "gzip");
+  bInfo.ip = ip;
 
   if (!bInfo.client->Open(url)) {
     return -1;
   }
   bInfo.resource_id = resource_id;
-  clientsMap.emplace(key, bInfo);
+  auto iter = clientsMap.find(key);
+  if (iter == clientsMap.end()) {
+    std::vector<BlobClientInfo> tem = std::vector<BlobClientInfo>();
+    tem.push_back(bInfo);
+    clientsMap.emplace(key, tem);
+  } else {
+    auto tem = iter->second;
+    tem.push_back(bInfo);
+    clientsMap[key] = tem;
+  }
   return 0;
 }
 int BlobFlieMgr::write(const std::string& url, const std::string& param) {
@@ -59,15 +69,17 @@ int BlobFlieMgr::write(const std::string& url, const std::string& param) {
 
   if (paramResult.find("Key") == paramResult.end()) return -1;
   key = paramResult["Key"];
-  if (clientsMap.find(key) == clientsMap.end()) return -1;
 
-  bool b = clientsMap[key].client->SenChunk(param);
-  if (!b) {
-    Error("http send msg to server fail! key:{}", key);
-    return -1;
+  if (clientsMap.find(key) == clientsMap.end()) return -1;
+  for (auto clientInfo : clientsMap[key]) {
+    bool b = clientInfo.client->SenChunk(param);
+    if (!b) {
+      Error("http send msg to server fail! key:{}", key);
+      return -1;
+    }
+    clientInfo.md5.upgradeData(param);
+    Info("file send successfully!url : {}", url);
   }
-  clientsMap[key].md5.upgradeData(param);
-  Info("file send successfully!url : {}", url);
   return 0;
 }
 int BlobFlieMgr::close(const std::string& param) {
@@ -87,7 +99,9 @@ int BlobFlieMgr::close(const std::string& param) {
   if (paramResult.find("Key") == paramResult.end()) return -1;
   key = paramResult["Key"];
   if (clientsMap.find(key) != clientsMap.end()) {
-    clientsMap[key].client->close(clientsMap[key].md5.toStr());
+    for (auto clientInfo : clientsMap[key]) {
+      clientInfo.client->close(clientInfo.md5.toStr());
+    }
     clientsMap.erase(key);
   }
   return 0;
