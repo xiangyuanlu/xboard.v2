@@ -231,7 +231,7 @@ int NatsCenter::AdvanceRPCNorth(const XnorthOption& option,
   } else if (url == "close") {
     rc = BlobFlieMgr::Instance().close(params);
   } else if (url.find("write") != string::npos) {
-    rc = BlobFlieMgr::Instance().write(url, params);
+    rc = BlobFlieMgr::Instance().write(url, params, ip);
   }
 
   return rc;

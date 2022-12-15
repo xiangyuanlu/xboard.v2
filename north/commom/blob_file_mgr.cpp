@@ -51,7 +51,8 @@ int BlobFlieMgr::open(const std::string& ip, int port, const std::string& guid, 
   }
   return 0;
 }
-int BlobFlieMgr::write(const std::string& url, const std::string& param) {
+int BlobFlieMgr::write(const std::string& url, const std::string& param,
+                       const std::string& ip) {
   std::string key;
   std::map<std::string, std::string> paramResult;
   int start_pos = 0;
@@ -71,14 +72,16 @@ int BlobFlieMgr::write(const std::string& url, const std::string& param) {
   key = paramResult["Key"];
 
   if (clientsMap.find(key) == clientsMap.end()) return -1;
-  for (auto clientInfo : clientsMap[key]) {
-    bool b = clientInfo.client->SenChunk(param);
-    if (!b) {
-      Error("http send msg to server fail! key:{}", key);
-      return -1;
+  for (auto& clientInfo : clientsMap[key]) {
+    if (clientInfo.ip == ip) {
+      bool b = clientInfo.client->SenChunk(param);
+      if (!b) {
+        Error("http send msg to server fail! key:{}", key);
+        return -1;
+      }
+      clientInfo.md5.upgradeData(param);
+      Info("file send successfully!url : {}", url);
     }
-    clientInfo.md5.upgradeData(param);
-    Info("file send successfully!url : {}", url);
   }
   return 0;
 }

@@ -33,7 +33,8 @@ class BlobFlieMgr {
   public:
   //录波文件推送接口
   int open(const std::string& ip, int port, const std::string& guid, const std::string& param);
-  int write(const std::string& url, const std::string& param);
+  int write(const std::string& url, const std::string& param,
+            const std::string& ip);
   int close(const std::string& param);
 
   private:
