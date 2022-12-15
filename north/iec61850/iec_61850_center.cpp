@@ -203,9 +203,9 @@ int IecCenter::AdvanceRPCNorth(const XnorthOption& option,
     Info("Blob-ip:{},Blob-port:{} ,params:{}", ip, port, params);
     rc = BlobFlieMgr::Instance().open(ip, port, mqttOpt->sGuid, params);
   } else if (url == "close") {
-    rc = BlobFlieMgr::Instance().close(params);
+    rc = BlobFlieMgr::Instance().close(params, ip);
   } else if (url.find("write") != string::npos) {
-    rc = BlobFlieMgr::Instance().write(url, params);
+    rc = BlobFlieMgr::Instance().write(url, params, ip);
   }
 
   return rc;

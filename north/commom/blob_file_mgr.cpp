@@ -39,16 +39,8 @@ int BlobFlieMgr::open(const std::string& ip, int port, const std::string& guid, 
     return -1;
   }
   bInfo.resource_id = resource_id;
-  auto iter = clientsMap.find(key);
-  if (iter == clientsMap.end()) {
-    std::vector<BlobClientInfo> tem = std::vector<BlobClientInfo>();
-    tem.push_back(bInfo);
-    clientsMap.emplace(key, tem);
-  } else {
-    auto tem = iter->second;
-    tem.push_back(bInfo);
-    clientsMap[key] = tem;
-  }
+  key += ip;
+  clientsMap.emplace(key, bInfo);
   return 0;
 }
 int BlobFlieMgr::write(const std::string& url, const std::string& param,
@@ -71,21 +63,18 @@ int BlobFlieMgr::write(const std::string& url, const std::string& param,
   if (paramResult.find("Key") == paramResult.end()) return -1;
   key = paramResult["Key"];
 
+  key += ip;
   if (clientsMap.find(key) == clientsMap.end()) return -1;
-  for (auto& clientInfo : clientsMap[key]) {
-    if (clientInfo.ip == ip) {
-      bool b = clientInfo.client->SenChunk(param);
-      if (!b) {
-        Error("http send msg to server fail! key:{}", key);
-        return -1;
-      }
-      clientInfo.md5.upgradeData(param);
-      Info("file send successfully!");
-    }
+  bool b = clientsMap[key].client->SenChunk(param);
+  if (!b) {
+    Error("http send msg to server fail! key:{}", key);
+    return -1;
   }
+  clientsMap[key].md5.upgradeData(param);
+  Info("file send successfully!");
   return 0;
 }
-int BlobFlieMgr::close(const std::string& param) {
+int BlobFlieMgr::close(const std::string& param, const std::string& ip) {
   std::string key;
   std::map<std::string, std::string> paramResult;
   int start_pos = 0;
@@ -101,12 +90,13 @@ int BlobFlieMgr::close(const std::string& param) {
 
   if (paramResult.find("Key") == paramResult.end()) return -1;
   key = paramResult["Key"];
+
+  key += ip;
   if (clientsMap.find(key) != clientsMap.end()) {
-    for (auto clientInfo : clientsMap[key]) {
-      clientInfo.client->close(clientInfo.md5.toStr());
-    }
+    clientsMap[key].client->close(clientsMap[key].md5.toStr());
     clientsMap.erase(key);
   }
+
   return 0;
 }
 }  // namespace xboard

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <map>
+#include <unordered_map>
 #include <vector>
 
 #include "c_http_client.h"
@@ -35,10 +35,10 @@ class BlobFlieMgr {
   int open(const std::string& ip, int port, const std::string& guid, const std::string& param);
   int write(const std::string& url, const std::string& param,
             const std::string& ip);
-  int close(const std::string& param);
+  int close(const std::string& param, const std::string& ip);
 
-  private:
-   std::map<std::string, std::vector<BlobClientInfo>> clientsMap;
+ private:
+  std::unordered_map<std::string, BlobClientInfo> clientsMap;
 };
 }  // namespace xboard
 }  // namespace xbrother
