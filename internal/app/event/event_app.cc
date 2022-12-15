@@ -637,9 +637,19 @@ int EventApp::GetAlarmLevel(const Empty* request, AlarmLevelResp* response) {
 
 int EventApp::PostEventExport(const EventExportReq* request,
                               EventExportResp* response) {
+  std::vector<EventInfo> vecInfo;
+  uint32_t availableMem;
+  xbrother::util::GetSysAvailableMem(availableMem);
+  EventOptionDBHelper::GetInstance()->GetOptionDB()->ExportEvent(request,
+                                                                 vecInfo);
+
+  Info("free memory:{}k", availableMem);
+  if (vecInfo.size() * 3.5 > 0.8 * availableMem) {
+    return MEMORY_NOT_ENOUGH_ERROR;
+  }
+
   struct tm* tmp;
   char creatbuf[64], recoverbuf[64], comfrimbuf[64];
-  auto size = request->id_list().size();
   int index = 1;
   OpenXLSX::XLDocument doc;
   string path = "/home/xbrother/tmpevent/";
@@ -686,7 +696,7 @@ int EventApp::PostEventExport(const EventExportReq* request,
 
     std::string colSuffix = std::to_string(++index);
     wks.cell("A" + colSuffix).value() = m_mapAlarmLevel[eventInfo.level];
-    wks.cell("B" + colSuffix).value() = eventInfo.state.description;
+    wks.cell("B" + colSuffix).value() = eventInfo.description;
     wks.cell("C" + colSuffix).value() = eventInfo.resourceInfo.location;
     wks.cell("D" + colSuffix).value() = eventInfo.resourceInfo.name;
     wks.cell("E" + colSuffix).value() = creatbuf;
@@ -702,9 +712,6 @@ int EventApp::PostEventExport(const EventExportReq* request,
   };
 
   int count = 0;
-  std::vector<EventInfo> vecInfo;
-  EventOptionDBHelper::GetInstance()->GetOptionDB()->ExportEvent(request,
-                                                                 vecInfo);
   for (auto& event : vecInfo) {
     AddRow(event);
     count++;
