@@ -33,6 +33,7 @@ class SpotManager : public IResourceObserver,
  public:
   SpotManager();
   bool Init();
+  bool ProactiveUpdate();
   std::string GetVualeType(const std::string& name);
   std::string getDeviceInfo() { return m_info; };
   bool GetSpotResource(const std::string& resourceID, SpotResource& spot);

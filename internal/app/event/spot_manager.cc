@@ -18,6 +18,11 @@ SpotManager::SpotManager() {}
 // TODO:将初始化R-O-V分离
 bool SpotManager::Init() {
   SharedResourceManager::GetInstance().Attach(shared_from_this());
+  ProactiveUpdate();
+  return true;
+}
+
+bool SpotManager::ProactiveUpdate(){
   SharedResourceManager::GetInstance().UpdateResource(false);
   return true;
 }

@@ -564,6 +564,12 @@ void ApiApp::DelDevice(const handy::HttpConnPtr &conn) {
     return;
   }
 
+  //通知事件App更新资源
+  auto eventApp = getEventApp();
+   if (eventApp != nullptr) {
+    eventApp->UpdateDevice();
+  }
+
   //构造业务接口参数
   std::vector<std::string> resource_list;
   util::SplitString(it->second, ",", resource_list);
@@ -920,6 +926,12 @@ void ApiApp::PostDevice(const handy::HttpConnPtr &conn) {
   if (request.resource_id_size() == 0) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
+  }
+
+  //通知事件App更新资源
+  auto eventApp = getEventApp();
+  if (eventApp != nullptr) {
+    eventApp->UpdateDevice();
   }
 
   //调用业务接口

@@ -391,10 +391,15 @@ int EventOptionDBSqlite::CheckMaxEvent() {
 }
 int EventOptionDBSqlite::ExpirationCleanup() {
   sqlite3_stmt *stmtExpCleanup{NULL};
+  //保留旧的事件
+  // std::string strCleanup =
+  //     "DELETE FROM event WHERE (SELECT count(id) FROM event) > ? AND id IN "
+  //     "(SELECT id FROM event ORDER BY createTime LIMIT (SELECT count(id) FROM
+  //     " "event) OFFSET ?);";
+  //保留最新的事件
   std::string strCleanup =
-      "DELETE FROM event WHERE (SELECT count(id) FROM event) > ? AND id IN "
-      "(SELECT id FROM event ORDER BY createTime LIMIT (SELECT count(id) FROM "
-      "event) OFFSET ?);";
+      "DELETE FROM event WHERE id NOT IN (SELECT id FROM event ORDER BY "
+      "createTime DESC LIMIT ?)";
   int rc = sqlite3_prepare_v2(m_db, strCleanup.c_str(), strCleanup.size(),
                               &stmtExpCleanup, NULL);
   if (rc != SQLITE_OK) {
@@ -416,14 +421,14 @@ int EventOptionDBSqlite::ExpirationCleanup() {
     return SQLITE_EXEC_ERROR;
   }
 
-  if (sqlite3_bind_int(stmtExpCleanup, 2, m_maxEvent) != SQLITE_OK) {
+  /*if (sqlite3_bind_int(stmtExpCleanup, 2, m_maxEvent) != SQLITE_OK) {
     Error("sqlite3_bind_int run enable failed");
     if (stmtExpCleanup != NULL) {
       sqlite3_finalize(stmtExpCleanup);
     }
     stmtExpCleanup = NULL;
     return SQLITE_EXEC_ERROR;
-  }
+  }*/
 
   rc = sqlite3_step(stmtExpCleanup);
   if (rc != SQLITE_DONE) {
@@ -681,6 +686,9 @@ std::string EventOptionDBSqlite::GetConditionStr(
     strTime.append(")");
     strCondition.append(" AND ");
     strCondition.append(strTime);
+  }
+  if (strCondition.size() <= string("WHRER ").size()) {
+    strCondition.clear();
   }
   return strCondition;
 }

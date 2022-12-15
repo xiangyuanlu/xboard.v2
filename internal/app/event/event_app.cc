@@ -833,5 +833,10 @@ void EventApp::SetAllEvent(const std::deque<EventInfo>& queue) {
   m_dequeEvent = queue;
 }*/
 
+int EventApp::UpdateDevice(){
+  m_spotMgr->ProactiveUpdate();
+  return SUCCESS_X;
+}
+
 }  // namespace xboard
 }  // namespace xbrother

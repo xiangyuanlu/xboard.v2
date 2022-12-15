@@ -72,6 +72,7 @@ class EventApp : public IApp {
                   const EventInfo& evetInfo);   //更改事件
   int RecoveEvent(const std::string& eventID);  //告警的事件恢复操作
   std::string GetRulePath() { return m_cfg->rule.rule_path; };
+  int  UpdateDevice();
   // std::map<std::string, EventInfo>& GetAllEvent() { return m_mapAllEvent; }
   // std::deque<EventInfo>& GetAllEvent() { return m_dequeEvent; }
   // void SetAllEvent(const std::deque<EventInfo>& queue);
