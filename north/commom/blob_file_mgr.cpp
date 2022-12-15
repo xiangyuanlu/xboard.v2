@@ -80,7 +80,7 @@ int BlobFlieMgr::write(const std::string& url, const std::string& param,
         return -1;
       }
       clientInfo.md5.upgradeData(param);
-      Info("file send successfully!url : {}", url);
+      Info("file send successfully!");
     }
   }
   return 0;
