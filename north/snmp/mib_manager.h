@@ -1,6 +1,8 @@
 //管理RID-OID~Value映射关系
 #pragma once
 
+#include <robin_hood.h>
+
 #include <shared_mutex>
 #include <unordered_map>
 #include <variant>
@@ -49,16 +51,18 @@ class MibManager : public IResourceObserver {
   bool Empty();
 
   bool ExistOID(const std::string& oid);
-  bool ExistOID(const std::string& oid,
-                std::unordered_map<std::string, MibValue>::iterator& valueIt);
+  bool ExistOID(
+      const std::string& oid,
+      robin_hood::unordered_map<std::string, MibValue>::iterator& valueIt);
 
   std::string GetWriteRID(const std::string& oid);
 
-  std::unordered_map<std::string, MibValue>::iterator GetNextIt(
+  robin_hood::unordered_map<std::string, MibValue>::iterator GetNextIt(
       const std::string& oid);
 
   std::variant<int, std::string> GetValue(
-      const std::unordered_map<std::string, MibValue>::iterator& valueIt);
+      const robin_hood::unordered_map<std::string, MibValue>::iterator&
+          valueIt);
 
  protected:
   void OnUpdate(const nlohmann::json& resource, const std::string& flag) final;
@@ -90,9 +94,9 @@ class MibManager : public IResourceObserver {
 
  private:
   // rid-oid映射关系，用于更新值
-  std::unordered_map<std::string, std::string> m_ridOid;
+  robin_hood::unordered_map<std::string, std::string> m_ridOid;
   // oid-value快照,只写value设置为unknownErrorValue
-  std::unordered_map<std::string, MibValue> m_oidValueSnap;
+  robin_hood::unordered_map<std::string, MibValue> m_oidValueSnap;
 
   bool m_defaultOID;                //使用默认R-O规则
   std::atomic<bool> m_close;        //关闭，停止所有活动

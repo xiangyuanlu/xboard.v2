@@ -228,7 +228,7 @@ bool MibManager::ExistOID(const std::string& oid) {
 //检查是否存在OID，并返回一个迭代器
 bool MibManager::ExistOID(
     const std::string& oid,
-    std::unordered_map<std::string, MibValue>::iterator& valueIt) {
+    robin_hood::unordered_map<std::string, MibValue>::iterator& valueIt) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
   valueIt = m_oidValueSnap.find(oid);
   return valueIt != m_oidValueSnap.end();
@@ -246,8 +246,8 @@ std::string MibManager::GetWriteRID(const std::string& oid) {
 }
 
 //获取某个OID在MIB中下一个位置的迭代器
-std::unordered_map<std::string, MibValue>::iterator MibManager::GetNextIt(
-    const std::string& oid) {
+robin_hood::unordered_map<std::string, MibValue>::iterator
+MibManager::GetNextIt(const std::string& oid) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
   auto it = m_oidValueSnap.find(oid);
   if (it != m_oidValueSnap.end() && (++it) != m_oidValueSnap.end()) {
@@ -259,7 +259,7 @@ std::unordered_map<std::string, MibValue>::iterator MibManager::GetNextIt(
 
 //获取oid对应的value,需要在调用处保证存在oid(只写测点返回unknownErrorValue)
 std::variant<int, std::string> MibManager::GetValue(
-    const std::unordered_map<std::string, MibValue>::iterator& valueIt) {
+    const robin_hood::unordered_map<std::string, MibValue>::iterator& valueIt) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
 
   switch (valueIt->second.status) {

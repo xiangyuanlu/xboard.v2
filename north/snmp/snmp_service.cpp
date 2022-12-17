@@ -271,7 +271,7 @@ void SnmpService::BuildSet(Snmp_pp::Pdu &pdu) {
 void SnmpService::BuildGet(Snmp_pp::Pdu &pdu) {
   Vb vb;
   Oid oid_req;
-  std::unordered_map<std::string, MibValue>::iterator valueIt;
+  robin_hood::unordered_map<std::string, MibValue>::iterator valueIt;
 
   for (int i = 0, n = pdu.get_vb_count(); i < n; ++i) {
     if (!pdu.get_vb(vb, i)) continue;
@@ -309,7 +309,7 @@ void SnmpService::BuildGetNext(Snmp_pp::Pdu &pdu, uint32_t addr) {
   Vb vb;
   Oid oid_req;
   const char *reqOID;
-  std::unordered_map<std::string, MibValue>::iterator valueNextIt;
+  robin_hood::unordered_map<std::string, MibValue>::iterator valueNextIt;
 
   for (int i = 0, n = pdu.get_vb_count(); i < n; ++i) {
     if (!pdu.get_vb(vb, i)) continue;
