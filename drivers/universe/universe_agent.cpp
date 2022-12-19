@@ -1,20 +1,24 @@
 #include "universe_agent.h"
 
+#include <config/collect_config.h>
+
+#include "log/log.h"
 #include "universe_command_executor.h"
 #include "util/util.h"
+UniverseAgent::UniverseAgent(BoardInfo &info) : AbstractAgent(info) {
+  std::string luaFile, protocolPath;
 
-UniverseAgent::UniverseAgent(BoardInfo &info)
-    : AbstractAgent(info.transfer_param) {
-  std::string luaFile =
-      "/home/xbrother/app/xtemplate/protocol/" + info.protocol;
+  CollectConfig::Instance().ConfigGet("alp_protocol_path", protocolPath);
+  luaFile = protocolPath + "/" + info.protocol + "/main.gen.lua";
   if (access(luaFile.c_str(), F_OK) != 0) {
-    luaFile =
-        "/opt/data/glusterfsdata/mount/xtemplate.v2/protocol/" + info.protocol;
+    CollectConfig::Instance().ConfigGet("protocol_path", protocolPath);
+    //兼容初版定制驱动protocol字段带“.lua”后缀
+    if (info.protocol.find(".lua") != std::string::npos)
+      luaFile = protocolPath + "/" + info.protocol;
+    else
+      luaFile = protocolPath + "/" + info.protocol + ".lua";
   }
-  if (access(luaFile.c_str(), F_OK) != 0) {
-    luaFile =
-        "/home/xbrother/projects/xboard.v2/X86_DEBUG/protocol/" + info.protocol;
-  }
+
   executor_ = std::make_shared<UniverseCommandExecutor>(luaFile);
 }
 

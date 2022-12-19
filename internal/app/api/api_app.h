@@ -57,7 +57,7 @@ class ApiApp : public IApp {
   void PostDevicePrivate(const handy::HttpConnPtr &conn);
   void PostUpdateTemplate(const handy::HttpConnPtr &conn);
   void GetConfigUI(const handy::HttpConnPtr &conn);
-  void GetConfigUIList(const handy::HttpConnPtr &conn);
+
   //北向服务接口
   void GetXnorthList(const handy::HttpConnPtr &conn);
   void PostXnorth(const handy::HttpConnPtr &conn);
@@ -79,6 +79,8 @@ class ApiApp : public IApp {
   void GetHistoryData(const handy::HttpConnPtr &conn);
   void GetTsdbConfig(const handy::HttpConnPtr &conn);
   void PostTsdbConfig(const handy::HttpConnPtr &conn);
+  // monit检活接口
+  void GetKeepAlive(const handy::HttpConnPtr &conn);
 
   private:
   static ApiApp *g_pApiApp;                        // API服务单例

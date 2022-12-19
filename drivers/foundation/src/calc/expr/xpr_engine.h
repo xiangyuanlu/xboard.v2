@@ -35,7 +35,8 @@ class ExprEngine : public CalcEngine {
   std::vector<te_variable> symArray;
   int symLen = 0;
   std::vector<std::string> varArray;
-  double valArray[128];
+  std::vector<double> valArray;
+
   std::set<int> idSet;
   std::unordered_map<std::string, std::shared_ptr<te_expr>> exprsMap;
 };
