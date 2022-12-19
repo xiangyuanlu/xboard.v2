@@ -10,11 +10,12 @@ std::shared_ptr<Board> IEC61850BoardBuilder::Build(BoardInfo &info) {
 
   //判断是否模板设备，如果是模板设备
   std::shared_ptr<BoardTemplate> t = TemplateManager::Instance().GetTemplate(info.board_type);
-  builder_->BuildSpotsCommands(t, board);
+  // builder_->BuildSpotsCommands(t, board);
 
   return board;
 };
 
-void IEC61850BoardBuilder::SetSpotsCommandsBuilder(std::shared_ptr<ISpotsCommandsBuilder> builder) {
-  builder_ = builder;
+void IEC61850BoardBuilder::SetSpotsCommandsBuilder(
+    std::shared_ptr<ISpotsCommandsBuilder> builder){
+    // builder_ = builder;
 };

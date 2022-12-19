@@ -22,7 +22,7 @@ target_sources(${TARGET_NAME} PRIVATE
         "iec61850_agent.cpp"
         "iec61850_agent_builder.cpp"
         "iec61850_command_builder.cpp"
-        "iec61850_board_builder.cpp"
+        #"iec61850_board_builder.cpp"
         "iec61850_thread_scheduler.cpp"
         "protocol/iec61850_command.cpp"
         "protocol/iec61850basebusiness.cpp"
@@ -38,7 +38,7 @@ target_sources(${TARGET_NAME} PRIVATE
         "protocol/iec61850reader.cpp"
        )
 
-add_subdirectory(test)
+#add_subdirectory(test)
 
 target_include_directories(${TARGET_NAME} PUBLIC 
 "${CMAKE_CURRENT_LIST_DIR}/../../third_party/libiec61850-1.5" 

@@ -4,6 +4,7 @@
 
 #include "abstract_agent.h"
 #include "blob_info.h"
+#include "iec61850_agent_builder.h"
 #include "iec61850_board.h"
 #include "iec61850_thread_scheduler.h"
 #include "iostream"
@@ -20,8 +21,7 @@ class IEC61850Board;
 
 class IEC61850Agent : public AbstractAgent {
  public:
-  IEC61850Agent(const std::string &params, IBlobPusher *iblobpusher,
-                std::function<int(IBlobPusher *)> blobDestroy);
+  IEC61850Agent(const BoardInfo &Info);
   ~IEC61850Agent();
   int AddBoard(std::shared_ptr<Board> board) override;  //
   int DelBoard(std::string resource_id) override;

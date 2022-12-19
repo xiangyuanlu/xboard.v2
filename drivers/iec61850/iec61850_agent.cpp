@@ -19,12 +19,9 @@
 // #include "util/util.h"
 
 // transfer=UdpServerTransfer;port=162;timeout=4000
-IEC61850Agent::IEC61850Agent(const std::string& params,
-                             IBlobPusher* iblobpusher,
-                             std::function<int(IBlobPusher*)> blobDestroy)
-    : AbstractAgent(params),
-      iblobpusher(iblobpusher),
-      blobDestroy(blobDestroy) {
+IEC61850Agent::IEC61850Agent(const BoardInfo& info) : AbstractAgent(info) {
+  iblobpusher = IEC61850BlobManager::iblobpusher;
+  blobDestroy = IEC61850BlobManager::blobDestroy;
   collectScheduler = std::make_shared<Threadscheduler>(*this);
   blobScheduler = std::make_shared<Threadscheduler>(*this);
 }

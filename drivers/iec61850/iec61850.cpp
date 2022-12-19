@@ -7,7 +7,7 @@
 #include "board_manager.h"
 #include "iec61850_agent_builder.h"
 #include "iec61850_board.h"
-#include "iec61850_board_builder.h"
+//#include "iec61850_board_builder.h"
 #include "iec61850_command_builder.h"
 #include "log/log.h"
 #include "protocol/iec61850_command.h"
@@ -29,24 +29,14 @@ IEC61850_EXPORT int InitDrv(ISouthPlatform *pl) {
           pl->PushValue(brdVal, spots);
         }
       });
-  BoardManager::Instance();
-  AgentManager::Instance();
-  shared_ptr<IEC61850CommandBuilder> spot_command_builder =
-      std::make_shared<IEC61850CommandBuilder>();
-  shared_ptr<IEC61850AgentBuilder> agent_builder =
-      std::make_shared<IEC61850AgentBuilder>();
-  shared_ptr<IEC61850BoardBuilder> board_builder =
-      std::make_shared<IEC61850BoardBuilder>();
+
   if (pl != nullptr) {
-    agent_builder->iblobpusher = pl->BlobPusherCreate();
-    agent_builder->blobDestroy = [pl](IBlobPusher *bp) {
+    IEC61850BlobManager::iblobpusher = pl->BlobPusherCreate();
+    IEC61850BlobManager::blobDestroy = [pl](IBlobPusher *bp) {
       return pl->BlobPusherDestory(bp);
     };
   }
-  BoardManager::Instance().SetBoardBuilder(board_builder);
-  BoardManager::Instance().SetSpotsCommandsBuilder(
-      spot_command_builder);  // 这里设置spot的builder
-  AgentManager::Instance().SetAgentBuilder(agent_builder);
+
   return 0;
 }
 
@@ -59,16 +49,20 @@ IEC61850_EXPORT int FreeDrv() {
 
 /*************************************************************************/
 IEC61850_EXPORT int AddBoard(const BoardInfo &boardInfo) {
-  Infof("Add board:%s", boardInfo.resource_id.c_str());
-  BoardManager::Instance().AddBoard(boardInfo);
+  Info("Add board:{}", boardInfo.resource_id);
+  std::shared_ptr<Board> board;
+  auto res = BoardManager::Instance().AddBoard<IEC61850CommandBuilder>(
+      boardInfo, board);
+  if (res < 0) return res;
+  return AgentManager::Instance().AddBoard<IEC61850Agent>(board);
 
   return 0;
 }
 
 IEC61850_EXPORT int UpdateBoard(const BoardInfo &board_info) {
+  Info("Add board:{}", board_info.resource_id);
   DeleteBoard(board_info.resource_id);
   AddBoard(board_info);
-  Debugf("AddBoard");
   return 0;
 }
 
@@ -78,7 +72,7 @@ IEC61850_EXPORT int DeleteBoard(const std::string &board_id) {
 }
 
 IEC61850_EXPORT int UpdateTemplate(const std::string &board_type) {
-  BoardManager::Instance().UpdateTemplate(board_type);
+  BoardManager::Instance().UpdateTemplate<IEC61850CommandBuilder>(board_type);
   return 0;
 }
 
@@ -91,7 +85,9 @@ IEC61850_EXPORT int GetConfigUI(const std::string &protocol,
 // 实时测点，支持获取一批测点的实时采集值
 IEC61850_EXPORT int GetValue(const std::vector<std::string> &ids,
                              std::vector<SpotValue> &values) {
-   SpotValueManager::Instance().GetValue(ids, values);
+  // std::cout << "Function GetValue start " << std::endl;
+  SpotValueManager::Instance().GetValue(ids, values);
+  // std::cout << "Function GetValue" << std::endl;
   return 0;
 }
 
