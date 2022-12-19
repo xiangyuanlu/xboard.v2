@@ -18,10 +18,8 @@
 		"agents": "/xbrother/app/xtemplate/agents.json",
 		"template_path": "@RUNPATH@/metric",
 		"protocol_path": "/xbrother/app/xtemplate/protocol",
-		"alp_protocol_path": "/xbrother/app/xtemplate/protocol",
 		"plugin_path": "/xbrother/app/xtemplate/plugins",
 		"virtual_path": "/xbrother/data/limit",
-		"lua_extra_library": "",
 		"failQueue": {
 			"capacity": 100,
 			"sleepInterval": 1000

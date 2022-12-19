@@ -15,7 +15,7 @@ class BoarddPreInfo {
 
 class SnmpAgent : public AbstractAgent {
   public:
-  SnmpAgent(const BoardInfo& info);
+  SnmpAgent(const std::string& params);
   ~SnmpAgent();
   int AddBoard(std::shared_ptr<Board> board) override;  //
   int DelBoard(std::string resource_id) override;

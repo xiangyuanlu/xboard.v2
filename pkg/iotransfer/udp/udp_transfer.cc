@@ -29,9 +29,6 @@ UdpTransfer::UdpTransfer(const char *addr, uint16_t port, int timeout) {
 UdpTransfer::~UdpTransfer() { Close(); }
 
 int UdpTransfer::Flush() {
-  if (!IsConnected()) {
-    Connect();
-  }
   char buf[1024];
   int len;
   struct sockaddr_in client_addr;

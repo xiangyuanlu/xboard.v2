@@ -4,7 +4,8 @@
 
 #include <iostream>
 
-UniverseFlow::UniverseFlow(const std::map<std::string, std::string>& argsUsr, const std::string& flowId, const std::string& nodeId, const std::string& args)
+UniverseFlow::UniverseFlow(const std::map<std::string, std::string>& argsUsr, const std::string& flowId,
+                           const std::string& nodeId, const std::string& args)
     : flowId_(flowId), nodeId_(nodeId) {
   args_ = absl::StrSplit(args, absl::ByAnyChar(";；="), absl::SkipEmpty());
 
@@ -16,10 +17,7 @@ UniverseFlow::UniverseFlow(const std::map<std::string, std::string>& argsUsr, co
 sol::optional<sol::table> UniverseFlow::DO(RuntimeLua& runtime) {
   runtime.LoadParam(args_);
 
-  int res = runtime.Call(flowId_, nodeId_);
-  if (res < 0) {
-    throw "lua call failed!";
-  }
+  runtime.Call(flowId_, nodeId_);
 
   return runtime.Result();
 }

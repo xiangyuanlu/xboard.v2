@@ -11,16 +11,16 @@
             "program": "${workspaceFolder}/dist/bin/xboard.v2",
             "args": [
                 "-f",
-                "/home/xbrother/projects/au02/X86_DEBUG/xboard.v2/config/xboard.json",
+                "${workspaceFolder}/X86_DEBUG/config/xboard.json",
                 "-e",
-                "/home/xbrother/projects/au02/X86_DEBUG/xboard.v2/config/env.json"
+                "${workspaceFolder}/X86_DEBUG/config/env.json"
             ],
             "stopAtEntry": false,
             "cwd": "${fileDirname}",
             "environment": [
                 {
                     "name": "LD_LIBRARY_PATH",
-                    "value": "/sbin:/bin:/usr/lib:/usr/bin:/usr/local/bin:/snap/bin:/usr/local/sdk-xbm/bin:/usr/local/sdk-xbm/bin:/usr/local/sdk-xbm/bin:/home/xbrother/projects/au02/X86_DEBUG/xboard.v2/libs"
+                    "value": "/sbin:/bin:/usr/lib:/usr/bin:/usr/local/bin:/snap/bin:/usr/local/sdk-xbm/bin:/usr/local/sdk-xbm/bin:/usr/local/sdk-xbm/bin:/home/xbrother/xboard.V2/xboard.v2/X86_DEBUG/libs"
                 }
             ],
             "externalConsole": false,
@@ -32,7 +32,7 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "Prepare libraries"
+            // "preLaunchTask": "CMake: build"
         }
     ]
 }

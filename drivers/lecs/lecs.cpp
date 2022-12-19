@@ -1,17 +1,18 @@
 #include <iostream>
 
 #include "agent.h"
-#include "agent_manager.cpp"
 #include "agent_manager.h"
 #include "board.h"
-#include "board_manager.cpp"
 #include "board_manager.h"
+#include "lecs_agent_builder.h"
 #include "lecs_command_builder.h"
 #include "log/log.h"
 #include "spot_value_manager.h"
+
 using namespace std;
 
 #define LECS_EXPORT __attribute__((visibility("default")))
+
 // agent 需要实现的接口
 /******************************************************************************/
 // 初使化采集驱动，加载动态库时会调用一次
@@ -21,6 +22,12 @@ LECS_EXPORT int InitDrv(ISouthPlatform *pl) {
       pl->PushValue(brdVal, spots);
     }
   });
+  BoardManager::Instance();
+  AgentManager::Instance();
+  shared_ptr<LecsCommandBuilder> spot_command_builder = std::make_shared<LecsCommandBuilder>();
+  shared_ptr<LecsAgentBuilder> agent_builder = std::make_shared<LecsAgentBuilder>();
+  BoardManager::Instance().SetSpotsCommandsBuilder(spot_command_builder);
+  AgentManager::Instance().SetAgentBuilder(agent_builder);
   return 0;
 }
 
@@ -32,29 +39,19 @@ LECS_EXPORT int FreeDrv() {
 }
 
 /*************************************************************************/
-LECS_EXPORT int AddBoard(const BoardInfo &boardInfo) {
-  Info("Add board:{}", boardInfo.resource_id);
-  std::shared_ptr<Board> board;
-  auto res = BoardManager::Instance().AddBoard<LecsCommandBuilder>(boardInfo, board);
-  if (res < 0) return res;
-  return AgentManager::Instance().AddBoard<AbstractAgent, PingpongCommandExecutor>(board);
-}
+LECS_EXPORT int AddBoard(const BoardInfo &boardInfo) { return BoardManager::Instance().AddBoard(boardInfo); }
 
 LECS_EXPORT int UpdateBoard(const BoardInfo &board_info) {
-  Info("UpdateBoard:{}", board_info.resource_id);
   DeleteBoard(board_info.resource_id);
   AddBoard(board_info);
+  Debugf("AddBoard");
   return 0;
 }
 
-LECS_EXPORT int DeleteBoard(const std::string &board_id) {
-  Info("DeleteBoard:{}", board_id);
-  BoardManager::Instance().DeleteBoard(board_id);
-  return 0;
-}
+LECS_EXPORT int DeleteBoard(const std::string &board_id) { return BoardManager::Instance().DeleteBoard(board_id); }
 
 LECS_EXPORT int UpdateTemplate(const std::string &board_type) {
-  BoardManager::Instance().UpdateTemplate<LecsCommandBuilder>(board_type);
+  BoardManager::Instance().UpdateTemplate(board_type);
   return 0;
 }
 
@@ -71,7 +68,6 @@ LECS_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<SpotVa
 
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
-
 LECS_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
@@ -101,7 +97,6 @@ LECS_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
       return 201;
     }
   }
-
   return 0;
 }
 

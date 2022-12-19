@@ -14,16 +14,8 @@ add_definitions(-DPUSHDIRECT)
 #set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 #set(CMAKE_C_VISIBILITY_PRESET hidden)
 
-include(TargetArch)
-target_architecture(output_var)
-if(output_var MATCHES "armv5")   
 add_subdirectory(mqtt)
-else()
 add_subdirectory(nats)
-endif()
-
+add_subdirectory(iec61850)
 add_subdirectory(commom)
-
-#add_subdirectory(iec61850)
-
 

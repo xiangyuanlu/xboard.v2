@@ -60,7 +60,7 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
         continue;
       }
 
-      if (spot->value_type <= XbrotherValueType::VString) {
+      if (spot->value_type < XbrotherValueType::VString) {
         float upper = vSpot->upper;
         float lower = vSpot->lower;
 
@@ -73,15 +73,15 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
           spot->lastValue_ = randVal;
           valTxt = std::to_string(randVal);
         }
-      }
-      // else {
-      //   int randLen = static_cast<int>(std::rand() * 16.0f / RAND_MAX + 1);
 
-      //   for (int i = 0; i < randLen; i++) {
-      //     valTxt.push_back(static_cast<char>(0x21 + (0x7e - 0x21) * 1.0f * std::rand() / RAND_MAX));
-      //   }
-      //   spot->lastValue_ = valTxt;
-      // }
+      } else {
+        int randLen = static_cast<int>(std::rand() * 16.0f / RAND_MAX + 1);
+
+        for (int i = 0; i < randLen; i++) {
+          valTxt.push_back(static_cast<char>(0x21 + (0x7e - 0x21) * 1.0f * std::rand() / RAND_MAX));
+        }
+        spot->lastValue_ = valTxt;
+      }
       valList.emplace_back(spot->id, spot->resource_id, valTxt, XbrotherStatus::Normal, timeNow);
     }
     if (valList.size() > 0) {

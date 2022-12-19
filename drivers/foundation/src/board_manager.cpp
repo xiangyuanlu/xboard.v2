@@ -1,4 +1,3 @@
-
 #include "board_manager.h"
 
 #include "agent_manager.h"
@@ -7,14 +6,16 @@
 #include "template_manager.h"
 using namespace std;
 
-BoardManager::BoardManager() {}
+BoardManager::BoardManager() { boardbuilder_ = std::make_shared<BoardBuilder>(); }
 
 BoardManager::~BoardManager() {}
-template <typename CmdBuilder>
-int BoardManager::AddBoard(const BoardInfo &boardInfo, std::shared_ptr<Board> &board) {
-  BoardInfo info = boardInfo;
 
-  board = BoardBuilder::Instance().Build<CmdBuilder>(info);
+int BoardManager::AddBoard(const BoardInfo &boardInfo) {
+  BoardInfo info = boardInfo;
+  if (boardbuilder_ == nullptr) {
+    return AGENT_ERROR;
+  }
+  auto board = boardbuilder_->Build(info);
   if (board == nullptr) return -1;
   {
     std::lock_guard<std::mutex> lock(mtx_board_);
@@ -32,6 +33,36 @@ int BoardManager::AddBoard(const BoardInfo &boardInfo, std::shared_ptr<Board> &b
   boardVal.timestamp = std::time(nullptr);
   std::vector<SpotValue> valList;
   SpotValueManager::Instance().AddValue(boardVal, valList);
+  AgentManager::Instance().AddBoard(board);  //这个地方是个很耗时的操作
+  return SUCCESS_X;
+}
+
+template <typename CmdExe>
+int BoardManager::AddBoard(const BoardInfo &boardInfo) {
+  BoardInfo info = boardInfo;
+  if (boardbuilder_ == nullptr) {
+    return AGENT_ERROR;
+  }
+
+  auto board = boardbuilder_->Build(info);
+  if (board == nullptr) return -1;
+  {
+    std::lock_guard<std::mutex> lock(mtx_board_);
+    boards_[boardInfo.resource_id] = board;
+  }
+  if (boardInfo.is_collect) {
+    board->status_.StartCollect();
+  } else {
+    board->status_.StopCollet();
+  }
+  SpotValue boardVal;
+  boardVal.resource_id = boardInfo.resource_id;
+  boardVal.status = XbrotherStatus::UnKown;
+  boardVal.value = "";
+  boardVal.timestamp = std::time(nullptr);
+  std::vector<SpotValue> valList;
+  SpotValueManager::Instance().AddValue(boardVal, valList);
+  AgentManager::Instance().AddBoard<CmdExe>(board);  //这个地方是个很耗时的操作
   return SUCCESS_X;
 }
 
@@ -46,15 +77,13 @@ int BoardManager::DeleteBoard(string resource_id) {
   AgentManager::Instance().DeleteBoard(resource_id);  //这个地方是个很耗时的操作
   return SUCCESS_X;
 }
-template <typename CmdBuilder>
-int BoardManager::UpdateBoard(const BoardInfo &boardInfo) {
-  std::shared_ptr<Board> board;
+
+int BoardManager::UpdateBoard(BoardInfo &boardInfo) {
   DeleteBoard(boardInfo.resource_id);
-  AddBoard<CmdBuilder>(boardInfo, board);
-  AgentManager::Instance().UpdateBoard(board);
+  AddBoard(boardInfo);
   return SUCCESS_X;
 }
-template <typename CmdBuilder>
+
 int BoardManager::UpdateTemplate(const std::string &boardType) {
   std::vector<std::shared_ptr<BoardInfo>> brdInfos;
   {
@@ -68,7 +97,7 @@ int BoardManager::UpdateTemplate(const std::string &boardType) {
   }
   TemplateManager::Instance().RemoveTemmplate(boardType);
   for (auto &info : brdInfos) {
-    UpdateBoard<CmdBuilder>(*info);
+    UpdateBoard(*info);
   }
 
   return SUCCESS_X;

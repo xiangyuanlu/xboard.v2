@@ -16,8 +16,7 @@ AgentPluginManager::AgentPluginManager() {}
 
 AgentPluginManager::~AgentPluginManager() {}
 
-int AgentPluginManager::Init(const std::string &agentsConfFile, const std::string &protocolPath, const std::string &alpProtocolPath,
-                             const std::string &pluginPath) {
+int AgentPluginManager::Init(const std::string &agentsConfFile, const std::string &protocolPath, const std::string &pluginPath) {
   //根据环境配置组合生成agents配置
   xbrother::EnvVar::GetInstance()->CombineConf<AgentsConf>(agentsConfFile, agents_json, cfg_);
 
@@ -32,9 +31,8 @@ int AgentPluginManager::Init(const std::string &agentsConfFile, const std::strin
       protoToAgentLock_.unlock();
     }
   }
-  agentsConf_path_ = agentsConfFile;
+
   protocol_path_ = protocolPath;
-  alpProtocol_path_ = alpProtocolPath;
   plugin_path_ = pluginPath;
   return SUCCESS_X;
 }
@@ -91,32 +89,17 @@ int AgentPluginManager::GetAgentName(const std::string &protocolName, std::strin
   }
 
   //如果没找到，则解析对应的协议文件，找到采集代理名
-  //旧协议文件路径
   std::string protocolFile = protocol_path_ + "/" + protocolName + ".json";
-
-  if (access(protocolFile.c_str(), F_OK) == 0) {
-    auto cfg = std::make_shared<xbrother::ProtocolConf>();
-    try {
-      xpack::json::decode_file(protocolFile, *cfg);
-      if (cfg->agent.empty()) return FORMAT_ERROR;
-      agentName = cfg->agent;
-    } catch (const std::exception &e) {
-      Error("protocol:{} json file does not exist or  json format is wrong:{}", protocolName, e.what());
-      return FORMAT_ERROR;
-    }
-  } else {
-    //新协议文件路径
-    std::string alpProtocolFile = alpProtocol_path_ + "/" + protocolName + "/alp-driver.json";
-    auto cfg_alp = std::make_shared<xbrother::AlpProtocolConf>();
-    try {
-      xpack::json::decode_file(alpProtocolFile, *cfg_alp);
-      if (cfg_alp->tlp_driver_name.empty()) return FORMAT_ERROR;
-      agentName = cfg_alp->tlp_driver_name;
-    } catch (const std::exception &e) {
-      Error("protocol:{} json file does not exist or  json format is wrong:{}", protocolName, e.what());
-      return FORMAT_ERROR;
-    }
+  auto cfg = std::make_shared<xbrother::ProtocolConf>();
+  try {
+    xpack::json::decode_file(protocolFile, *cfg);
+  } catch (const std::exception &e) {
+    Error("protocol:{} json file does not exist or  json format is wrong!", protocolName);
   }
+
+  //返回采集代理名
+  if (cfg->agent.empty()) return FORMAT_ERROR;
+  agentName = cfg->agent;
 
   //更新协议与采集代理名映射
   protoToAgentLock_.lock();
@@ -129,22 +112,7 @@ AgentConf *AgentPluginManager::GetAgentConf(const std::string &agentName) {
   auto it = agentToAgentsConfIndex.find(agentName);
 
   if (it == agentToAgentsConfIndex.end()) {
-    //更新缓存
-    cfg_ = nullptr;
-    xbrother::EnvVar::GetInstance()->CombineConf<AgentsConf>(agentsConf_path_, agents_json, cfg_);
-    //从agents配置文件构建协议与采集代理名映射
-    int index = 0;
-    for (auto i = cfg_->agents.begin(); i != cfg_->agents.end(); i++, index++) {
-      if (i->name.empty()) continue;
-      agentToAgentsConfIndex[i->name] = index;
-      for (auto j = i->protocols.begin(); j != i->protocols.end(); j++) {
-        protoToAgentLock_.lock();
-        protoToAgent_[*j] = i->name;
-        protoToAgentLock_.unlock();
-      }
-    }
-    it = agentToAgentsConfIndex.find(agentName);
-    if (it == agentToAgentsConfIndex.end()) return nullptr;
+    return nullptr;
   }
   return &(cfg_->agents[it->second]);
 }
@@ -182,21 +150,6 @@ int AgentPluginManager::initPlugin(const std::string &agentName, std::shared_ptr
   // cfg_->agents[it->second].version, plugin->getVersion());
   //}
 
-  return SUCCESS_X;
-}
-
-int AgentPluginManager::DeleteProtoToAgentCache(const std::string &protocolName) {  //查找协议与采集代理名映射，找到则返回
-  {
-#ifdef LIBGO
-    std::lock_guard<co_mutex> lock(protoToAgentLock_);
-#else
-    std::lock_guard<std::mutex> lock(protoToAgentLock_);
-#endif
-    auto it = protoToAgent_.find(protocolName);
-    if (it != protoToAgent_.end()) {
-      protoToAgent_.erase(protocolName);
-    }
-  }
   return SUCCESS_X;
 }
 

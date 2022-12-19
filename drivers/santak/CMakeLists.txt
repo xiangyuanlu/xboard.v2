@@ -9,6 +9,8 @@ target_compile_features(${TARGET_NAME} PUBLIC cxx_std_17)
 target_sources(${TARGET_NAME} PRIVATE
         "protocol/santak_command.cpp"
         "protocol/santak_packet.cpp"
+        "santak_agent.cpp"
+        "santak_agent_builder.cpp"
         "santak_command_builder.cpp"
         "santak.cpp"
        )

@@ -10,14 +10,22 @@
 #include "agent.h"
 
 class SouthPlatform : public ISouthPlatform {
-  virtual int PushValue(const SpotValue &boardInfo, const std::vector<SpotValue> &spotsValue) override { return 0; }
+  virtual int PushValue(const SpotValue &boardInfo,
+                        const std::vector<SpotValue> &spotsValue) override {
+    return 0;
+  }
 
-  virtual int PullValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override { return 0; }
+  virtual int PullValue(const std::vector<std::string> &ids,
+                        std::vector<SpotValue> &values) override {
+    return 0;
+  }
 
-  virtual int Control(const std::string &spot_id, const std::string &value) override { return 0; }
+  virtual int Control(const std::string &spot_id,
+                      const std::string &value) override {
+    return 0;
+  }
   IBlobPusher *BlobPusherCreate() { return nullptr; };
   int BlobPusherDestory(IBlobPusher *bp) { return 0; };
-  int GetCollectConfig(std::unordered_map<std::string, std::string> &config) { return 0; };
 };
 int main() {
   void *handle = dlopen("../libsantak.so", RTLD_NOW);
@@ -27,14 +35,16 @@ int main() {
     return 0;
   }
 
-  auto InitDrv = reinterpret_cast<int (*)(ISouthPlatform *)>(dlsym(handle, "InitDrv"));
+  auto InitDrv =
+      reinterpret_cast<int (*)(ISouthPlatform *)>(dlsym(handle, "InitDrv"));
 
   if (InitDrv != nullptr) {
     auto platform = std::shared_ptr<SouthPlatform>();
 
     InitDrv(platform.get());
 
-    auto AddBoard = reinterpret_cast<int (*)(const BoardInfo &)>(dlsym(handle, "AddBoard"));
+    auto AddBoard =
+        reinterpret_cast<int (*)(const BoardInfo &)>(dlsym(handle, "AddBoard"));
     if (AddBoard != nullptr) {
       for (int i = 0; i < 1; i++) {
         BoardInfo BrdInfo;
@@ -46,7 +56,8 @@ int main() {
         BrdInfo.limit_interval = 1000;  //采集间隔
 
         BrdInfo.board_type = "2_4_17_305_1_4_1";
-        BrdInfo.transfer_param = "transfer=TcpTransfer;ip=192.168.14.46;port=8000;timeout=2000";
+        BrdInfo.transfer_param =
+            "transfer=TcpTransfer;ip=192.168.14.46;port=8000;timeout=2000";
         BrdInfo.protocol_param = "concurrency=1;addr=" + std::to_string(i + 1);
         AddBoard(BrdInfo);
       }
@@ -55,11 +66,15 @@ int main() {
     }
   }
 
-  auto GetAgentValue = reinterpret_cast<int (*)(const std::vector<std::string> &, std::vector<SpotValue> &)>(dlsym(handle, "GetValue"));
+  auto GetAgentValue = reinterpret_cast<int (*)(
+      const std::vector<std::string> &, std::vector<SpotValue> &)>(
+      dlsym(handle, "GetValue"));
 
-  std::vector<std::string> ids = {"0_1_2_688_0", "0_1_1_616_0", "0_1_1_617_0", "0_1_1_618_0", "0_1_1_619_0", "0_1_2_689_0", "0_1_1_620_0",
-                                  "0_1_1_621_0", "0_1_1_622_0", "0_1_1_623_0", "0_1_1_624_0", "0_1_2_690_0", "0_1_2_691_0", "0_1_2_692_0",
-                                  "0_1_2_693_0", "0_1_2_694_0", "0_1_2_695_0", "0_1_2_696_0", "0_1_2_697_0"};
+  std::vector<std::string> ids = {
+      "0_1_2_688_0", "0_1_1_616_0", "0_1_1_617_0", "0_1_1_618_0", "0_1_1_619_0",
+      "0_1_2_689_0", "0_1_1_620_0", "0_1_1_621_0", "0_1_1_622_0", "0_1_1_623_0",
+      "0_1_1_624_0", "0_1_2_690_0", "0_1_2_691_0", "0_1_2_692_0", "0_1_2_693_0",
+      "0_1_2_694_0", "0_1_2_695_0", "0_1_2_696_0", "0_1_2_697_0"};
   std::vector<SpotValue> valList;
 
   // auto Control =

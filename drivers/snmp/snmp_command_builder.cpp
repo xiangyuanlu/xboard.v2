@@ -37,7 +37,6 @@ bool SnmpCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templ
 
 int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
-  int cmdID = 0;
   // concurrency=1;ip=192.168.14.46;port=8000;version=v2c;community=public
   std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
   std::string version = std::string(params["version"]);
@@ -118,7 +117,6 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
         board->read_commands_.push_back(cmdSnmp);
         cmdSnmp = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port);
         cmdSnmp->board_ = board;
-        cmdSnmp->id_ = cmdID++;
         cmdSnmp->TryPushSpot(spot, oid);
       }
     }

@@ -1,10 +1,10 @@
 #pragma once
 #include "spots_commands_builder.h"
 
-class AssetsCommandBuilder : public ISpotsCommandsBuilder {
+class ModbusCommandBuilder : public ISpotsCommandsBuilder {
  public:
-  AssetsCommandBuilder(){};
-  ~AssetsCommandBuilder(){};
+  ModbusCommandBuilder(){};
+  ~ModbusCommandBuilder(){};
   int BuildSpotsCommands(std::shared_ptr<BoardTemplate> board_template, std::shared_ptr<Board> board) override;
 
  private:

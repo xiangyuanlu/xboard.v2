@@ -77,7 +77,7 @@ int PackageCapture::Capture(Command& cmd) {
       cmd.inTrace = false;
       return -3;
     }
-  } else if (fileSize_ < 0) {
+  } else {
     Error("fileSize <= 0");
     return -3;
   }

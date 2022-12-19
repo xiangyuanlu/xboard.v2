@@ -20,7 +20,6 @@ class SouthPlatform : public ISouthPlatform {
   int Control(const std::string &spot_id, const std::string &value) override { return 0; }
   IBlobPusher *BlobPusherCreate() { return nullptr; };
   int BlobPusherDestory(IBlobPusher *bp) { return 0; };
-  int GetCollectConfig(std::unordered_map<std::string, std::string> &config) { return 0; };
 };
 int main() {
   void *handle = dlopen("../libmodbus_driver.so", RTLD_LAZY);

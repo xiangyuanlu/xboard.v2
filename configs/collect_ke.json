@@ -18,10 +18,8 @@
 		"agents": "/opt/data/glusterfsdata/mount/xboard/plugins/agents.json",
 		"template_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/drivers",
 		"protocol_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/protocol",
-		"alp_protocol_path": "/opt/data/xtwin-hub/alp-drivers",
 		"plugin_path": "/opt/data/glusterfsdata/mount/xboard/plugins",
 		"virtual_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/limit",
-		"lua_extra_library": "",
 		"failQueue": {
 			"capacity": 100,
 			"sleepInterval": 1000

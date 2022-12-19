@@ -9,6 +9,8 @@ target_compile_features(${TARGET_NAME} PUBLIC cxx_std_17)
 target_sources(${TARGET_NAME} PRIVATE
         "protocol/lecs_command.cpp"
         "protocol/lecs_packet.cpp"
+        "lecs_agent.cpp"
+        "lecs_agent_builder.cpp"
         "lecs_command_builder.cpp"
         "lecs.cpp"
        )

@@ -7,6 +7,8 @@ add_library(${TARGET_NAME} MODULE)
 target_sources(${TARGET_NAME} PRIVATE 
 "assets.cpp"
 "assets_command_builder.cpp"
+"assets_agent_builder.cpp"
+"assets_agent.cpp"
 "protocol/assets_packet.cpp"
 "protocol/assets_command.cpp"
 )

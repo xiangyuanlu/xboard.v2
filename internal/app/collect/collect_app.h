@@ -7,6 +7,7 @@
 #include <list>
 #endif
 
+#include <nlohmann/json.hpp>
 #include <thread>
 
 #include "internal/app/app.h"
@@ -53,7 +54,6 @@ using internal::pkg::proto::common::PushValueReq;
 using internal::pkg::proto::common::ResourceID;
 using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::common::TemplateIDs;
-using internal::pkg::proto::common::UpdateProtocolsReq;
 
 namespace xbrother {
 namespace xboard {
@@ -90,7 +90,6 @@ class CollectApp : public IApp, public ISouthPlatform {
 
   IBlobPusher* BlobPusherCreate() override;
   int BlobPusherDestory(IBlobPusher* blobPusher) override;
-  int GetCollectConfig(std::unordered_map<std::string, std::string>& config) override;
 
   public:
   //采集服务接口实现
@@ -117,9 +116,8 @@ class CollectApp : public IApp, public ISouthPlatform {
   // int PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response);
 
   int PostUpdateTemplate(const TemplateIDs* request, Empty* response);
-  int PostUpdateProtocols(const UpdateProtocolsReq* request, Empty* response);
   int GetConfigUI(const GetConfigUiReq* request, GetConfigUiResp* response);
-
+  int GetConfigUIList(const Empty* request, GetConfigUiResp* response);
   int PushValue(const PushValueReq* request, Empty* response);
   int PullValue(const ResourceIDs* request, PullValueResp* response);
   int VirtualOperate(const VirtualReq* request, CommonMsg* response);
@@ -178,6 +176,10 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::unordered_map<std::string, std::shared_ptr<std::unordered_set<std::string>>> devToSpots_;  //设备与测点映射
 
   private:
+  //初始化configUi转换json schema
+  int initUiToSchema();
+  nlohmann::json jsAlp;  //协议参数
+  nlohmann::json jsTlp;  //通信参数
 #ifdef LIBGO
   co_mutex nameToAgentLock_, resToAgentLock_;              //两个映射互斥锁
   std::shared_ptr<co_chan<std::string>> updateFailQueue_;  //设备更新失败队列

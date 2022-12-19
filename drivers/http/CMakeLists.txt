@@ -9,6 +9,8 @@ add_library(${TARGET_NAME} MODULE)
 target_sources(${TARGET_NAME} PRIVATE 
 "http.cpp"
 "http_command_builder.cpp"
+"http_agent_builder.cpp"
+"http_agent.cpp"
 "http_command_executor.cpp"
 "protocol/http_packet.cpp"
 "protocol/http_command.cpp"

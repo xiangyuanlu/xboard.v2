@@ -1,67 +1,65 @@
 #pragma once
 
-#include "internal/pkg/config/datatransitconf.h"
 #include "internal/pkg/config/resourceconf.h"
+#include "internal/pkg/config/datatransitconf.h"
 
 namespace xbrother {
 
-//产品及版本配置
-struct CommonConf {
-  std::string version;
-  std::string product;
+	//产品及版本配置
+	struct CommonConf {
+		std::string version;
+		std::string product;
 
-  XPACK(O(version, product));
-};
+		XPACK(O(version,product));
+	};
 
-//失败队列配置
-struct FailQueueConf {
-  int capacity;
-  int sleepInterval;
+	//失败队列配置
+	struct FailQueueConf {
+		int capacity;
+		int sleepInterval;
 
-  XPACK(O(capacity, sleepInterval));
-};
+		XPACK(O(capacity,sleepInterval));
+	};
 
-//协程配置
-struct CoroutineConf {
-  int minThreadNumber;  //最小系统线程数
-  int maxThreadNumber;  //最大系统线程数
+	//协程配置
+	struct CoroutineConf {
+		int minThreadNumber;			//最小系统线程数
+		int maxThreadNumber;			//最大系统线程数
 
-  XPACK(O(minThreadNumber, maxThreadNumber));
-};
+		XPACK(O(minThreadNumber,maxThreadNumber));
+	};
 
-// AgentManger配置
-struct AgentMgrConf {
-  std::string agents;             //采集代理基础配置（名称、协议、插件文件等）
-  std::string template_path;      //点表目录
-  std::string protocol_path;      //协议目录
-  std::string alp_protocol_path;  //新协议文件目录
-  std::string plugin_path;        //插件目录
-  std::string virtual_path;       //虚拟设备目录
-  std::string lua_extra_library;  // lua额外库加载列表
-  FailQueueConf failQueue;        //失败队列配置
-  CoroutineConf coroutine;        //协程配置（线程数）
+	//AgentManger配置
+	struct AgentMgrConf {
+		std::string agents;				//采集代理基础配置（名称、协议、插件文件等）
+		std::string template_path;		//点表目录
+		std::string protocol_path;		//协议目录
+		std::string plugin_path;		//插件目录
+		std::string virtual_path;		//虚拟设备目录
+		FailQueueConf failQueue;		//失败队列配置
+		CoroutineConf coroutine;		//协程配置（线程数）
 
-  XPACK(O(agents, template_path, protocol_path, alp_protocol_path, plugin_path, virtual_path, lua_extra_library, failQueue, coroutine));
-};
+		XPACK(O(agents,template_path,protocol_path,plugin_path,virtual_path,failQueue,coroutine));
+	};
 
-//下游处理器topic配置
-struct PublishConf {
-  std::string valueTopic;  //推送测点的topic
-  std::string eventTopic;  //推送事件的topic
-  int pushInterval;        //推送时间间隔
+	//下游处理器topic配置
+	struct PublishConf {
+		std::string valueTopic;			//推送测点的topic
+		std::string eventTopic;			//推送事件的topic
+		int pushInterval;				//推送时间间隔
+		
+		XPACK(O(valueTopic,eventTopic,pushInterval));
+	};
 
-  XPACK(O(valueTopic, eventTopic, pushInterval));
-};
+	//采集服务配置，对应collect.json
+	struct CollectConf {
+		CommonConf common;
+		ResourceConf resource;
+		AgentMgrConf agent_manager;
+		DataTransitConf datatransit;
+		PublishConf publish;
 
-//采集服务配置，对应collect.json
-struct CollectConf {
-  CommonConf common;
-  ResourceConf resource;
-  AgentMgrConf agent_manager;
-  DataTransitConf datatransit;
-  PublishConf publish;
+		XPACK(O(common,resource,agent_manager,datatransit,publish));
+	};
 
-  XPACK(O(common, resource, agent_manager, datatransit, publish));
-};
-
-}  // namespace xbrother
+} // namespace xbrother

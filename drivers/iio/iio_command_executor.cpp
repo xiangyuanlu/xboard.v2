@@ -73,7 +73,6 @@ int IIOCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   }
   if (auto brd = command.board_.lock(); brd->status_.Value() != XbrotherStatus::StopCollect) {
     if (cmdSts == CommandStatus::kStatusOK) {
-      command.retryNum_ = 0;
       PushValue(command, XbrotherStatus::Normal);                      //正常数据
     } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
@@ -283,8 +282,7 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
           }
           // valList.emplace_back(spot->id, spot->resource_id, std::to_string(value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
           //                         std::time(nullptr));
-        } else if ((arg1 == "di") || (arg1 == "do") || (arg1 == "pi")) {
-          // pi means power in
+        } else if ((arg1 == "di") || (arg1 == "do")) {
           switch (command.type_) {
             case IIOType::kIIORBC02:
             case IIOType::kIIORBC02Obsolete:
@@ -295,8 +293,7 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
             case IIOType::kIIORBC:
             case IIOType::kIIORBCRJ45: {
               auto [rc, value] = IOUtils::GetIO(std::get<2>(param));
-
-              std::variant<int64_t, double, std::string> iioResult = (int64_t)(value == 0 ? 0 : 1);
+              std::variant<int64_t, double, std::string> iioResult = (int64_t)value;
               unsigned char dummyData[4];
               if (spot->spot_parser_->Parse(dummyData, 4, iioResult)) {
                 spot->lastValue_ = iioResult;

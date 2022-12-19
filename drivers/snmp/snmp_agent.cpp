@@ -24,10 +24,10 @@ using namespace Snmp_pp;
 #endif
 
 // transfer=UdpServerTransfer;port=162;timeout=4000
-SnmpAgent::SnmpAgent(const BoardInfo& info) : AbstractAgent(info) {
+SnmpAgent::SnmpAgent(const std::string& params) : AbstractAgent(params) {
   executor_ = std::make_shared<SnmpPingpongCommandExecutor>();
 
-  trapThread_ = std::thread(&SnmpAgent::StartTrap, this, (info.transfer_param));
+  trapThread_ = std::thread(&SnmpAgent::StartTrap, this, (params));
 }
 
 SnmpAgent::~SnmpAgent() {

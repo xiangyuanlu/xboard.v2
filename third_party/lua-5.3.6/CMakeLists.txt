@@ -16,7 +16,7 @@ set(LIB_HEADERS src/lapi.h src/lauxlib.h src/lcode.h src/lctype.h src/ldebug.h
                 src/lprefix.h src/lstate.h src/lstring.h src/ltable.h src/ltm.h
                 src/lua.h src/luaconf.h src/lualib.h src/lundump.h src/lvm.h
                 src/lzio.h src/lua.hpp)
-add_definitions(-DLUA_USE_POSIX)
+
 add_library(lua-lib STATIC ${LIB_SOURCE} ${LIB_HEADERS})
 target_compile_options(lua-lib PRIVATE -fPIC)
 set_property(TARGET lua-lib PROPERTY OUTPUT_NAME lua)

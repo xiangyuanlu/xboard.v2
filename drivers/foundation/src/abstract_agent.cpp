@@ -9,9 +9,9 @@
 
 using namespace std;
 
-AbstractAgent::AbstractAgent(const BoardInfo& info) {
-  paramLine_ = info.transfer_param;
-  params_ = absl::StrSplit(paramLine_, absl::ByAnyChar(";="));
+AbstractAgent::AbstractAgent(const std::string& params) {
+  paramLine_ = params;
+  params_ = absl::StrSplit(params, absl::ByAnyChar(";="));
   worker_ = std::make_shared<SchedulerWorker>(*this);
 }
 
