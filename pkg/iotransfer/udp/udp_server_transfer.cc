@@ -31,6 +31,10 @@ UdpServerTransfer::UdpServerTransfer(uint16_t port, int timeout) {
 UdpServerTransfer::~UdpServerTransfer() { Close(); }
 
 int UdpServerTransfer::Flush() {
+  if (!IsConnected()) {
+    Connect();
+  }
+
   char buf[1024];
   int len;
   struct sockaddr_in client_addr;

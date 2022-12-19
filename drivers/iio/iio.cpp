@@ -1,14 +1,15 @@
 #include <iostream>
 
 #include "agent.h"
+#include "agent_manager.cpp"
 #include "agent_manager.h"
 #include "board.h"
+#include "board_manager.cpp"
 #include "board_manager.h"
-#include "iio_agent_builder.h"
 #include "iio_command_builder.h"
+#include "iio_command_executor.h"
 #include "log/log.h"
 #include "spot_value_manager.h"
-
 using namespace std;
 
 #define IIO_EXPORT __attribute__((visibility("default")))
@@ -22,12 +23,6 @@ IIO_EXPORT int InitDrv(ISouthPlatform *pl) {
       pl->PushValue(brdVal, spots);
     }
   });
-  BoardManager::Instance();
-  AgentManager::Instance();
-  shared_ptr<IIOCommandBuilder> spot_command_builder = std::make_shared<IIOCommandBuilder>();
-  shared_ptr<IIOAgentBuilder> agent_builder = std::make_shared<IIOAgentBuilder>();
-  BoardManager::Instance().SetSpotsCommandsBuilder(spot_command_builder);
-  AgentManager::Instance().SetAgentBuilder(agent_builder);
   return 0;
 }
 
@@ -39,19 +34,29 @@ IIO_EXPORT int FreeDrv() {
 }
 
 /*************************************************************************/
-IIO_EXPORT int AddBoard(const BoardInfo &boardInfo) { return BoardManager::Instance().AddBoard(boardInfo); }
+IIO_EXPORT int AddBoard(const BoardInfo &boardInfo) {
+  Info("Add board:{}", boardInfo.resource_id);
+  std::shared_ptr<Board> board;
+  auto res = BoardManager::Instance().AddBoard<IIOCommandBuilder>(boardInfo, board);
+  if (res < 0) return res;
+  return AgentManager::Instance().AddBoard<AbstractAgent, IIOCommandExecutor>(board);
+}
 
 IIO_EXPORT int UpdateBoard(const BoardInfo &board_info) {
+  Info("UpdateBoard:{}", board_info.resource_id);
   DeleteBoard(board_info.resource_id);
   AddBoard(board_info);
-  Debugf("AddBoard");
   return 0;
 }
 
-IIO_EXPORT int DeleteBoard(const std::string &board_id) { return BoardManager::Instance().DeleteBoard(board_id); }
+IIO_EXPORT int DeleteBoard(const std::string &board_id) {
+  Info("DeleteBoard:{}", board_id);
+  BoardManager::Instance().DeleteBoard(board_id);
+  return 0;
+}
 
 IIO_EXPORT int UpdateTemplate(const std::string &board_type) {
-  BoardManager::Instance().UpdateTemplate(board_type);
+  BoardManager::Instance().UpdateTemplate<IIOCommandBuilder>(board_type);
   return 0;
 }
 
@@ -68,6 +73,7 @@ IIO_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<SpotVal
 
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
+
 IIO_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
@@ -97,6 +103,7 @@ IIO_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
       return 201;
     }
   }
+
   return 0;
 }
 
