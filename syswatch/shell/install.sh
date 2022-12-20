@@ -29,7 +29,7 @@ UNINSTALL="1"
 esac
 ###############################
 version="0.1.0"
-
+hardware="unkown"
 MODULE_PATH=/xbrother/app/xweb
 
 installXweb(){
@@ -61,7 +61,7 @@ uninstallXtsdb(){
 }
 
 #设置syswatch开机启动
-installSyswatchAndXboard(){
+normalInstallSyswatchAndXboard(){
 	config="/etc/init.d/rcS"
 	syswatchinfo=`cat $config|grep "init.sh"`
 	#step1增加开机启动
@@ -78,6 +78,25 @@ installSyswatchAndXboard(){
 	fi
 }
 
+proInstallSyswatchAndXboard(){
+	#开机自启
+	
+	cp /xbrother/app/syswatchService /etc/init.d
+	systemctl enable syswatchService
+	chmod 755 /etc/init.d/syswatchService
+	#step 2增加到系统的软连接
+	if [ ! -f "/bin/syswatch" ];then
+		ln -s /xbrother/app/syswatch/syswatch  /bin/syswatch
+	fi
+	#step 2增加配置文件的软连接
+	if [ ! -f "/etc/syswatch.ini" ];then
+		ln -s /xbrother/app/syswatch/config.ini  /etc/syswatch.ini
+	fi
+
+	#设置本地空间存储功能
+	sed -i 's/"useLocalStorage": false/"useLocalStorage": true/g' /xbrother/app/xboard.v2/config/tsdb.json 
+}
+
 
 stopService(){
 	echo "停止服务......"
@@ -86,8 +105,13 @@ stopService(){
 
 uninstallSyswatchAndXboard(){
 	stopService
-	config="/etc/init.d/rcS"
-	syswatchinfo=`cat $config|grep "init.sh"`
+	if [ "$hardware" = "rainbowC02-PRO" ]
+	then
+	systemctl disable syswatchService
+	rm -rf /etc/init.d/syswatchService
+ 	fi		
+	#config="/etc/init.d/rcS"
+	#syswatchinfo=`cat $config|grep "init.sh"`
 	#if [ "$syswatchinfo" != "" ];then
 		#sed -i '/init.sh/d' $config
 	#fi
@@ -118,7 +142,12 @@ uninstallSyswatchAndXboard(){
 
 install(){
 	echo "安装开始......."
-	installSyswatchAndXboard
+	getHardware
+	if [ "$hardware" != "rainbowC02-PRO" ];then
+	normalInstallSyswatchAndXboard
+	else
+	proInstallSyswatchAndXboard
+	fi
 	installXweb
 	echo "安装完成开机重启倒计时5秒......"
     i=5
@@ -177,12 +206,7 @@ versionMsg(){
 		return
 	fi
 	echo "************************************VERSION****************************************"
-	if [ ! -e /dev/i2c-2 ]                                                                           
-        then                                                                                                           
-        hardware=rainbowC02-RJ45                                                                                                 
-        else                      
-        hardware=rainbowC02-PHX
-    fi
+	getHardware
 	au_version=`cat ${curPwd}/syswatch/config.ini |grep "environment"|awk -F "," 'NR==1{print $2}'|awk -F "=" '{print $2}'`
 	product=`cat ${curPwd}/syswatch/config.ini |grep "environment"|awk -F "," 'NR==2{print $3}'|awk -F "=" '{print $2}'`
 
@@ -190,6 +214,18 @@ versionMsg(){
 	echo "au_version:$au_version"
 	echo "product:$product"
 	echo "***********************************************************************************"
+}
+
+getHardware(){
+	if [ -e /dev/i2c-5 ]                                                                           
+        then                                                                                                           
+        hardware=rainbowC02-PRO                                                                                                 
+	elif [ -e /dev/i2c-2  ]
+	then
+	hardware=rainbowC02-PHX
+	else                      
+        hardware=rainbowC02-RJ45
+	fi
 }
 
 main(){

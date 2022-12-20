@@ -7,6 +7,7 @@
  */
 
 #include <arpa/inet.h>
+#include <netdb.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <poll.h>
@@ -17,6 +18,7 @@
 #include <cerrno>
 #include <cstring>
 
+#include "log/log.h"
 #ifdef CAKE_INCLUDE_IOTRANSFER
 #include "macro.h"
 #include "strings/x_split.h"
@@ -53,46 +55,76 @@ bool TcpTransfer::IsConnected() { return socketfd_ != -1; }
 
 int TcpTransfer::ConnectNonb() {
   int rc = -1;
-  struct sockaddr_in addr;
-  int flags = SOCK_STREAM | SOCK_NONBLOCK;
-  socketfd_ = socket(PF_INET, flags, 0);
-  if (socketfd_ == -1) {
-    return rc;
+
+  struct addrinfo hints;
+  struct addrinfo *ainfo, *rp;
+  memset(&hints, 0, sizeof(struct addrinfo));
+  hints.ai_family = AF_UNSPEC;
+  hints.ai_socktype = SOCK_STREAM;
+  hints.ai_protocol = IPPROTO_IP;
+  rc = getaddrinfo(addr_, NULL, &hints, &ainfo);
+  if (rc) {
+    Error("getaddrinfo error: {}", gai_strerror(rc));
+    return -1;
   }
-  rc = SetSockOptions();
-  if (rc == -1) {
-    close(socketfd_);
-    socketfd_ = -1;
-  }
-  addr.sin_family = AF_INET;
-  addr.sin_port = htons(port_);
-  addr.sin_addr.s_addr = inet_addr(addr_);
-  rc = connect(socketfd_, (struct sockaddr*)&addr, sizeof(addr));
-  if (rc == -1 && errno == EINPROGRESS) {
-    struct pollfd pfd;
-    pfd.fd = socketfd_;
-    pfd.events = POLLOUT | POLLERR | POLLHUP | POLLNVAL;
-    int toMs = 3000;  //连接超时至少为3000ms
-    if (timeout_ > toMs) {
-      toMs = timeout_;
+  for (rp = ainfo; rp != NULL; rp = rp->ai_next) {
+    rp = ainfo;
+
+    socketfd_ = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
+    if (socketfd_ == -1) {
+      rc = -1;
+      Error("create socket error: {}", strerror(errno));
+      continue;
     }
-    rc = poll(&pfd, 1, toMs);
-    if (rc <= 0 || pfd.revents & (POLLERR | POLLHUP | POLLNVAL)) {
+    rc = SetSockOptions();
+    if (rc == -1) {
       close(socketfd_);
       socketfd_ = -1;
-      return -1;  // TODO(error numb) timeout or failed
+      Error("SetSockOptions error");
+      continue;
     }
-    int optval;
-    socklen_t optlen = sizeof(optval);
-    rc = getsockopt(socketfd_, SOL_SOCKET, SO_ERROR, &optval, &optlen);
-    if (rc == 0 && optval == 0) {
-      return 0;
+    if (rp->ai_family == AF_INET) {
+      ((struct sockaddr_in*)rp->ai_addr)->sin_port = htons(port_);
+    } else if (rp->ai_family == AF_INET6) {
+      ((struct sockaddr_in6*)rp->ai_addr)->sin6_port = htons(port_);
     } else {
       close(socketfd_);
       socketfd_ = -1;
+      Error("undefined family tyep {}", rp->ai_family);
       return -1;
     }
+
+    rc = connect(socketfd_, rp->ai_addr, rp->ai_addrlen);
+    if (rc == -1 && errno == EINPROGRESS) {
+      struct pollfd pfd;
+      pfd.fd = socketfd_;
+      pfd.events = POLLOUT | POLLERR | POLLHUP | POLLNVAL;
+      int toMs = 3000;  //连接超时至少为3000ms
+      if (timeout_ > toMs) {
+        toMs = timeout_;
+      }
+      rc = poll(&pfd, 1, toMs);
+      if (rc <= 0 || pfd.revents & (POLLERR | POLLHUP | POLLNVAL)) {
+        close(socketfd_);
+        socketfd_ = -1;
+        Error("poll failed");
+        continue;  // TODO(error numb) timeout or failed
+      }
+      int optval;
+      socklen_t optlen = sizeof(optval);
+      rc = getsockopt(socketfd_, SOL_SOCKET, SO_ERROR, &optval, &optlen);
+      if (rc == 0 && optval == 0) {
+        return 0;
+      } else {
+        close(socketfd_);
+        socketfd_ = -1;
+        continue;
+      }
+    }
   }
+
+  freeaddrinfo(ainfo);
+
   return rc;
 }
 int TcpTransfer::SetSockOptions() {
@@ -103,6 +135,11 @@ int TcpTransfer::SetSockOptions() {
   rc = setsockopt(socketfd_, IPPROTO_TCP, TCP_NODELAY, (const void*)&option, sizeof(int));
   if (rc == -1) {
     return rc;
+  }
+  //  set tcp no block
+  unsigned long opt = 1;
+  if (ioctl(socketfd_, FIONBIO, &opt)) {
+    return -1;
   }
   return 0;
 }
