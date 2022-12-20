@@ -105,8 +105,7 @@ stopService(){
 
 uninstallSyswatchAndXboard(){
 	stopService
-	if [ "$hardware" = "rainbowC02-PRO" ]
-	then
+	if [ "$hardware" = "rainbowC02-PRO" ]; then
 	systemctl disable syswatchService
 	rm -rf /etc/init.d/syswatchService
  	fi		
@@ -164,6 +163,7 @@ install(){
 
 uninstall(){
 	echo "开始卸载......."
+	getHardware
 	uninstallSyswatchAndXboard
 	#调用其它的脚本
 	uninstallXweb
