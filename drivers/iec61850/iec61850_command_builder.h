@@ -1,4 +1,5 @@
 #pragma once
+#include "board.h"
 #include "iec61850_board.h"
 #include "spots_commands_builder.h"
 

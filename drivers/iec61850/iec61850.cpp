@@ -1,18 +1,20 @@
 #include <iostream>
 
 #include "agent.h"
+#include "agent_manager.cpp"
 #include "agent_manager.h"
 #include "blob_info.h"
 #include "board.h"
-#include "board_manager.h"
-#include "iec61850_agent_builder.h"
+#include "board_builder.h"
+#include "iec61850_agent.h"
+#include "iec61850_blob_manager.h"
 #include "iec61850_board.h"
-//#include "iec61850_board_builder.h"
+#include "iec61850_board_builder.h"
+#include "iec61850_board_manager.h"
 #include "iec61850_command_builder.h"
 #include "log/log.h"
 #include "protocol/iec61850_command.h"
 #include "spot_value_manager.h"
-
 using namespace std;
 
 #define IEC61850_EXPORT __attribute__((visibility("default")))
@@ -31,8 +33,8 @@ IEC61850_EXPORT int InitDrv(ISouthPlatform *pl) {
       });
 
   if (pl != nullptr) {
-    IEC61850BlobManager::iblobpusher = pl->BlobPusherCreate();
-    IEC61850BlobManager::blobDestroy = [pl](IBlobPusher *bp) {
+    IEC61850BlobManager::Instance().iblobpusher = pl->BlobPusherCreate();
+    IEC61850BlobManager::Instance().blobDestroy = [pl](IBlobPusher *bp) {
       return pl->BlobPusherDestory(bp);
     };
   }
@@ -51,8 +53,7 @@ IEC61850_EXPORT int FreeDrv() {
 IEC61850_EXPORT int AddBoard(const BoardInfo &boardInfo) {
   Info("Add board:{}", boardInfo.resource_id);
   std::shared_ptr<Board> board;
-  auto res = BoardManager::Instance().AddBoard<IEC61850CommandBuilder>(
-      boardInfo, board);
+  auto res = IEC61850BoardManager::Instance().AddBoard(boardInfo, board);
   if (res < 0) return res;
   return AgentManager::Instance().AddBoard<IEC61850Agent>(board);
 
@@ -67,12 +68,12 @@ IEC61850_EXPORT int UpdateBoard(const BoardInfo &board_info) {
 }
 
 IEC61850_EXPORT int DeleteBoard(const std::string &board_id) {
-  BoardManager::Instance().DeleteBoard(board_id);
+  IEC61850BoardManager::Instance().DeleteBoard(board_id);
   return 0;
 }
 
 IEC61850_EXPORT int UpdateTemplate(const std::string &board_type) {
-  BoardManager::Instance().UpdateTemplate<IEC61850CommandBuilder>(board_type);
+  IEC61850BoardManager::Instance().UpdateTemplate(board_type);
   return 0;
 }
 
@@ -96,7 +97,7 @@ IEC61850_EXPORT int GetValue(const std::vector<std::string> &ids,
 IEC61850_EXPORT int Control(
     const std::string &board_id, const std::string &spot_id,
     const std::variant<int64_t, double, std::string> &value) {
-  auto brd = BoardManager::Instance().GetBoard(board_id);
+  auto brd = IEC61850BoardManager::Instance().GetBoard(board_id);
 
   if (brd == nullptr) return -1;
 
@@ -122,7 +123,7 @@ IEC61850_EXPORT int Control(
 IEC61850_EXPORT int StartBoardCollect(
     const std::vector<std::string> &board_ids) {
   for (auto board_id : board_ids) {
-    auto board = BoardManager::Instance().GetBoard(board_id);
+    auto board = IEC61850BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
       board->status_.StartCollect();
       auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
@@ -147,7 +148,7 @@ IEC61850_EXPORT int StartBoardCollect(
 IEC61850_EXPORT int StopBoardCollect(
     const std::vector<std::string> &board_ids) {
   for (auto board_id : board_ids) {
-    auto board = BoardManager::Instance().GetBoard(board_id);
+    auto board = IEC61850BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
       board->status_.StopCollet();
       auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
@@ -203,7 +204,7 @@ IEC61850_EXPORT int GetSGCBValues(const std::string &board_id,
 /**************************************调试辅助接口********************************/
 IEC61850_EXPORT int TestConnection(const std::string &board_id,
                                    std::vector<int> &error_codes) {
-  auto brd = BoardManager::Instance().GetBoard(board_id);
+  auto brd = IEC61850BoardManager::Instance().GetBoard(board_id);
 
   if (brd == nullptr) {
     error_codes.push_back(99);  //参数错误
@@ -233,7 +234,7 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
                                 const std::string &url,
                                 const std::string &params,
                                 std::string &result) {
-  auto board = BoardManager::Instance().GetBoard(board_id);
+  auto board = IEC61850BoardManager::Instance().GetBoard(board_id);
   if (board == nullptr) {
     return -1;
   }

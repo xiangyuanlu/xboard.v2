@@ -4,7 +4,7 @@
 
 #include "abstract_agent.h"
 #include "blob_info.h"
-#include "iec61850_agent_builder.h"
+#include "iec61850_blob_manager.h"
 #include "iec61850_board.h"
 #include "iec61850_thread_scheduler.h"
 #include "iostream"

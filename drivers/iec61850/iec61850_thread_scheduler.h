@@ -12,7 +12,7 @@
 
 class Threadscheduler {
  private:
-  std::thread recover;  //重连线程
+  // std::thread recover;  //重连线程
 
   std::atomic<bool> disposed_ = false;  //本对象是否要销毁
   std::mutex mtx_thread_;

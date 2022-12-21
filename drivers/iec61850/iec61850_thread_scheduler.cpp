@@ -3,6 +3,15 @@
 #include "iec61850_agent.h"
 
 Threadscheduler::Threadscheduler(IEC61850Agent& agent) : agent_(agent) {}
+Threadscheduler::~Threadscheduler() {
+  disposed_ = true;
+
+  for (auto& thread : threads_) {
+    if (thread.joinable()) {
+      thread.join();
+    }
+  }
+}
 
 int Threadscheduler ::Concurrency(int num, const std::string& flag) {
   if (num < 0 || num > int(threads_.size())) return -1;
