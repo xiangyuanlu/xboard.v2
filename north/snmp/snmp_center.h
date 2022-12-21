@@ -28,6 +28,7 @@ class SnmpCenter {
   int InitNorth(INorthPlatform* pl);
   int StartOption(const XnorthOption& option);
   int UpdateOption(const XnorthOption& option);
+  int RefreshOption(const XnorthOption& option);
   int StopOption(const XnorthOption& option);
   //实际上已弃用，改用XnorthOption中的enable字段
   int GetOptionStatus(const XnorthOption& option, std::string& status);

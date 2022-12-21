@@ -148,6 +148,12 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
   return SUCCESS_X;
 }
 
+int SnmpCenter::RefreshOption(const XnorthOption& option) {
+  SharedResourceManager::GetInstance().SetOverDue();
+  SharedResourceManager::GetInstance().UpdateResource("snmp_center");
+  return SUCCESS_X;
+}
+
 int SnmpCenter::StopOption(const XnorthOption& option) {
   int ret = Stop();
   if (ret != SUCCESS_X) return ret;

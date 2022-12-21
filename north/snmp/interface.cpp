@@ -78,10 +78,9 @@ int GetOptionStatus(const XnorthOption &option, std::string &status) {
   return SnmpCenter::GetInstance().GetOptionStatus(option, status);
 }
 
-//刷新北向
+//刷新北向,在点表变更时被调用
 int RefreshOption(const XnorthOption &option) {
-  // return SnmpCenter::GetInstance().RefreshOption(option);
-  return 0;
+  return SnmpCenter::GetInstance().RefreshOption(option);
 }
 
 #ifdef __cplusplus
