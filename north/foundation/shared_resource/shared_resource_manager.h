@@ -5,6 +5,7 @@
 #include <list>
 #include <memory>
 #include <mutex>
+#include <shared_mutex>
 
 #include "IResource_observer.h"
 
@@ -23,7 +24,7 @@ class SharedResourceManager {
   const nlohmann::json& GetResource();
 
   inline bool IsUpToDate() { return m_upToDate; }
-  inline void SetOverDue() { m_upToDate = false; }
+  void SetOverDue();
 
   void Attach(const std::shared_ptr<IResourceObserver>& observer);
   void Detach(const std::shared_ptr<IResourceObserver>& observer);
@@ -34,12 +35,14 @@ class SharedResourceManager {
 
   bool UpdateAll(const std::string& flag);
   bool NotifyCMDB(const std::string& flag);
-  void NotifyObserver(const std::string& flag);
+  void NotifyObserverUpdate(const std::string& flag);
+  void NotifyObserverOverDue();
 
   std::atomic<bool> m_close;     //已关闭？
   std::atomic<bool> m_upToDate;  //最新？
 
-  std::mutex m_mutex;  //控制更新resource
+  std::mutex m_mtxResource;
+  std::shared_mutex m_mtxObserver;
   std::list<std::shared_ptr<IResourceObserver>> m_observers;  //观察者列表
   nlohmann::json m_resource;  //设备测点资源缓存
 };
@@ -47,8 +50,11 @@ class SharedResourceManager {
 class SharedResourceConfig {
  public:
   constexpr static const char* cmdb_resource_url =
+#if defined(__x86_64)
+      "http://127.0.0.1:8080/xcmdb.Cmdb/resources/all";
+#else
       "http://127.0.0.1:80/xcmdb.Cmdb/resources/all";
-  //"http://192.168.55.242:80/xcmdb.Cmdb/resources/all";
+#endif
   static const size_t time_out = 5;
 };
 

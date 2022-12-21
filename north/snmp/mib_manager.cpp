@@ -125,8 +125,6 @@ bool MibManager::CheckFileAndLoad(std::string& result) {
 
 // cmdb中resource部分更新，可能是新增也可能是更新
 void MibManager::OnPostResource(const std::string& str) {
-  m_latestFile = false;
-
   nlohmann::json resJson;
   try {
     resJson = std::move(nlohmann::json::parse(str));
@@ -168,8 +166,6 @@ void MibManager::OnPostResource(const std::string& str) {
 }
 
 void MibManager::OnDeviceDeleted(const std::string& rid) {
-  m_latestFile = false;
-
   //设备RID_XXX 一定是测点RID
   auto sidParten = rid + '_';
   std::size_t matchLen = sidParten.size();
@@ -276,6 +272,12 @@ std::variant<int, std::string> MibManager::GetValue(
     default:
       return m_cfg->argumentsConf.unknownErrorValue;
   }
+}
+
+// cmdb中resource过期，等待更新
+void MibManager::OnOverDue() {
+  m_latestFile = false;
+  m_validExport = false;
 }
 
 // cmdb中resource全量更新，由资源管理者调用

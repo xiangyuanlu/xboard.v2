@@ -44,8 +44,14 @@ const nlohmann::json& SharedResourceManager::GetResource() {
   return m_resource;
 }
 
+void SharedResourceManager::SetOverDue() {
+  m_upToDate = false;
+  NotifyObserverOverDue();
+}
+
 void SharedResourceManager::Attach(
     const std::shared_ptr<IResourceObserver>& observer) {
+  std::lock_guard<std::shared_mutex> lock(m_mtxObserver);
   //避免重复添加
   for (const auto& m_observer : m_observers) {
     if (m_observer == observer) {
@@ -57,13 +63,14 @@ void SharedResourceManager::Attach(
 
 void SharedResourceManager::Detach(
     const std::shared_ptr<IResourceObserver>& observer) {
+  std::lock_guard<std::shared_mutex> lock(m_mtxObserver);
   m_observers.remove(observer);
 }
 
 //主动全量更新并通知观察者
 bool SharedResourceManager::UpdateAll(const std::string& flag) {
   m_upToDate = NotifyCMDB(flag);
-  if (m_upToDate) NotifyObserver(flag);
+  if (m_upToDate) NotifyObserverUpdate(flag);
   return m_upToDate;
 }
 
@@ -83,8 +90,7 @@ bool SharedResourceManager::NotifyCMDB(const std::string& flag) {
 
   if (resp.status == 200) {
     Info("SharedResourceManager NotifyPushResource success, token: {}", flag);
-    //成功更新resource后，通知观察者更新
-    std::lock_guard<std::mutex> lock(m_mutex);
+    std::lock_guard<std::mutex> lock(m_mtxResource);
     if (resp.resp_body.size() < 10) {
       Info("SharedResourceManager get empty resource!");
       m_resource.clear();
@@ -104,12 +110,25 @@ bool SharedResourceManager::NotifyCMDB(const std::string& flag) {
 }
 
 //通知观察者更新
-void SharedResourceManager::NotifyObserver(const std::string& flag) {
+void SharedResourceManager::NotifyObserverUpdate(const std::string& flag) {
+  std::lock_guard<std::shared_mutex> lock(m_mtxObserver);
   for (const auto& observer : m_observers) {
     if (observer != nullptr)
       observer->OnUpdate(m_resource, flag);
     else
-      //不应该出现
+      //应该手动移除，这里不应该出现，可能有问题
+      m_observers.remove(observer);
+  }
+}
+
+//通知观察者过期
+void SharedResourceManager::NotifyObserverOverDue() {
+  std::lock_guard<std::shared_mutex> lock(m_mtxObserver);
+  for (const auto& observer : m_observers) {
+    if (observer != nullptr)
+      observer->OnOverDue();
+    else
+      //应该手动移除，这里不应该出现，可能有问题
       m_observers.remove(observer);
   }
 }

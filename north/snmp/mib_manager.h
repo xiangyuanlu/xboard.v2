@@ -65,6 +65,7 @@ class MibManager : public IResourceObserver {
           valueIt);
 
  protected:
+  void OnOverDue() final;
   void OnUpdate(const nlohmann::json& resource, const std::string& flag) final;
 
  private:

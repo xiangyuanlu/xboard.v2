@@ -149,6 +149,7 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
 }
 
 int SnmpCenter::RefreshOption(const XnorthOption& option) {
+  //// TODO在处理中心设置过期
   SharedResourceManager::GetInstance().SetOverDue();
   SharedResourceManager::GetInstance().UpdateResource("snmp_center");
   return SUCCESS_X;
