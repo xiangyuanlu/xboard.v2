@@ -215,10 +215,18 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
     mqttOption->port = 6700;
     Debug("ip:{}, use default port:{}", mqttOption->sIp, mqttOption->port);
   } else {
-    size_t pos = target.find(":");
-    mqttOption->sIp = target.substr(0, pos);
-    mqttOption->port = std::atoi(target.substr(pos + 1, target.length()).c_str());
-    Debug("ip:{}, port:{}", mqttOption->sIp, mqttOption->port);
+    if (auto p1 = target.find("["), p2 = target.find("]:"); p1 != std::string::npos && p2 != std::string::npos && p2 - p1 > 2 && target.length() > p2 + 2) {
+      // ipv6
+      mqttOption->sIp = target.substr(p1 + 1, p2 - 1);
+      mqttOption->port = std::atoi(target.substr(p2 + 2, target.length()).c_str());
+      Debug("ip:{}, port:{}", mqttOption->sIp, mqttOption->port);
+    } else {
+      // ipv4
+      size_t pos = target.find(":");
+      mqttOption->sIp = target.substr(0, pos);
+      mqttOption->port = std::atoi(target.substr(pos + 1, target.length()).c_str());
+      Debug("ip:{}, port:{}", mqttOption->sIp, mqttOption->port);
+    }
   }
   mqttOption->sId = option.id();
   mqttOption->sGuid = option.guid();

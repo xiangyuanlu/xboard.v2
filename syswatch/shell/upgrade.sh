@@ -1,5 +1,12 @@
 #!/bin/sh
-sh install.sh -u
+
+if [ -e /dev/i2c-5 ]                                                                           
+    then                                                                                                           
+        bash install.sh -u
+	else                      
+        sh install.sh -u
+fi
+
 tar -xzf /xbrother/app/upgrade.tgz -C /xbrother/app
 
 rm -rf /xbrother/app/upgrade.tgz
@@ -11,4 +18,9 @@ rm -rf /xbrother/app/xtemplate-bk
 mv /xbrother/app/xtemplate/xtsdb.json /xbrother/app/xboard/config/
 mv /xbrother/app/xtemplate/oplog.db /xbrother/data/
 
-sh /xbrother/app/install.sh -i
+if [ -e /dev/i2c-5 ]                                                                           
+    then                                                                                                           
+        bash /xbrother/app/install.sh -i
+	else                      
+       sh /xbrother/app/install.sh -i
+fi
