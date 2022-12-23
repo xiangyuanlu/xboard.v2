@@ -33,7 +33,9 @@ IedClientError ReportController::connect() {
 
 ReportController::~ReportController() {
   Disable();
-  ClientReportControlBlock_destroy(this->rcb);
+  if (this->rcb != nullptr) {
+    ClientReportControlBlock_destroy(this->rcb);
+  }
 }
 
 IedClientError ReportController::Enable() {
