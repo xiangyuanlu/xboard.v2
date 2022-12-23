@@ -1,0 +1,249 @@
+#include "iec61850_agent.h"
+
+#include <absl/strings/numbers.h>
+#include <absl/strings/str_split.h>
+#include <absl/strings/strip.h>
+#include <stdio.h>
+
+#include <mutex>
+#include <string_view>
+
+// #include "iec61850_board.h"
+// #include "iostream"
+// #include "protocol/iec61850_command.h"
+// #include "protocol/iec61850model.h"
+// #include "protocol/iec61850report.h"
+// #include "protocol/iec61850reportpool.h"
+// #include "protocol/iec61850singleconnection.h"
+// #include "spot_value_manager.h"
+// #include "util/util.h"
+
+// transfer=UdpServerTransfer;port=162;timeout=4000
+IEC61850Agent::IEC61850Agent(const BoardInfo& info) : AbstractAgent(info) {
+  iblobpusher = IEC61850BlobManager::Instance().iblobpusher;
+  blobDestroy = IEC61850BlobManager::Instance().blobDestroy;
+  collectScheduler = std::make_shared<Threadscheduler>(*this);
+  blobScheduler = std::make_shared<Threadscheduler>(*this);
+}
+
+IEC61850Agent::~IEC61850Agent() { blobDestroy(iblobpusher); }
+
+// 判读是否要新建一个agent
+// 因为iec61850暂时支持一种通信协议mms，所以全部的board都放入同一个agent内，即返回0
+int IEC61850Agent::Match(std::string params) { return 0; }
+
+int IEC61850Agent::DelBoard(std::string resource_id) {
+  if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
+    auto iec61850_board = std::static_pointer_cast<IEC61850Board>(brd->second);
+    // iec61850_board->model->conn->Close();
+
+      for (auto& bus : iec61850_board->model->businessPool) {
+        bus.second->exit();
+      }
+      {
+        iec61850_board->model->conn->exit();
+        std::lock_guard<std::mutex> lock(mtx_boards_);
+        brd->second->Deleted = true;
+        brd->second->agent_.reset();
+        boards_.remove(brd->second);
+        boards_by_id_.erase(brd);
+      }
+      this->ResetAgent();
+  }
+
+  return 0;
+}
+
+int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
+  /* 1. 读board的信息*/
+  std::lock_guard<std::mutex> lock(mtx_boards_);
+
+  std::map<std::string_view, std::string_view> transferParams =
+      absl::StrSplit(board->board_info_->transfer_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> protocolParams =
+      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+
+  /* 2. 建立模型和连接 */
+  std::shared_ptr<iec61850::IConnection> conn;
+  std::string a_ip, b_ip, port, savePath;
+  //是否开启录波的flag
+  bool blobOption = true;
+
+  a_ip = std::string(transferParams["ip1"]);
+  b_ip = std::string(transferParams["ip2"]);
+  port = std::string(transferParams["port"]);
+  if (b_ip.empty() || b_ip == "0.0.0.0" || b_ip == a_ip)
+    conn = std::make_shared<IEC61850Singleconnection>();
+  else
+    conn = std::make_shared<IEC61850connection>();
+
+  savePath = std::string(protocolParams["localpath"]);
+  std::string instance = std::string(protocolParams["instance"]);
+  std::string timezone = std::string(protocolParams["timezone"]);
+  if (timezone.empty()) {
+    timezone = std::string(transferParams["timezone"]);
+  }
+  if (savePath.empty() || savePath == "\"\"") blobOption = false;
+  std::cout << savePath << blobOption << std::endl;
+  if (timezone.empty()) timezone = "0";
+
+  auto model =
+      new IEC61850model(timezone, blobOption, instance, board.get(), conn);
+
+  //加载设备
+  auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
+  iec61850_board->model = std::shared_ptr<IEC61850model>(model);
+  boards_.push_back(board);
+  boards_by_id_[board->board_info_->resource_id] =
+      board;  // 设置从 boardid 找到 board
+  board->agent_ = weak_from_this();
+  model->board = board.get();
+
+  conn->model_ = iec61850_board->model;
+
+  auto err = conn->Connect(a_ip, b_ip, std::atoi(port.c_str()));
+  if (err != IED_ERROR_OK) {
+    std::cout << "connect err = " << err << std::endl;
+  }
+  /* 3. 注册业务的builder */
+  if (!iec61850_board->readSpotMap.empty())
+    model->withBusinesses(IEC61850reader::build);
+  if (blobOption) model->withBusinesses(IEC61850filecontrollor::build);
+  model->withBusinesses(IEC61850reportpool::build);
+  model->withBusinesses(IEC61850controller::build);
+  model->withBusinesses(IEC61850writecontroller::build);
+
+  model->buildBusinesses();
+
+  for (auto& business : model->businessPool) {
+    business.second->start();
+  }
+
+  if (board->status_.Value() == 255)
+    iec61850_board->iec61850status_ = XbrotherStatus::Normal;
+  else
+    iec61850_board->iec61850status_ = board->status_.Value();
+
+  ResetAgent();
+  return 0;
+}
+
+int IEC61850Agent::UpdateBoard(std::shared_ptr<Board> board) {
+  {
+    std::lock_guard<std::mutex> lock(mtx_boards_);
+
+    // delete board
+    if (auto brd = boards_by_id_.find(board->board_info_->resource_id);
+        brd != boards_by_id_.end()) {
+      brd->second->Deleted = true;
+      boards_.remove(brd->second);
+      boards_by_id_.erase(brd);
+    }
+
+    // add board
+    boards_.push_back(board);
+    boards_by_id_[board->board_info_->resource_id] = board;
+  }
+  auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
+  iec61850_board->iec61850status_ = XbrotherStatus::Normal;
+  ResetAgent();
+  return 0;
+}
+int IEC61850Agent ::ResetAgent() {
+  for (auto& brd : boards_) {
+    brd->Deleted = true;
+  }
+  collectScheduler->Concurrency(0, "collect");  //停止所有采集线程
+  blobScheduler->Concurrency(0, "blob");
+  //重新排列业务池
+  collectPool.clear();
+  blobPool.clear();
+  for (auto brd : boards_) {
+    brd->Deleted = false;
+    auto iec61850board = std::static_pointer_cast<IEC61850Board>(brd);
+
+    for (auto& par : iec61850board->model->businessPool) {
+      if (par.first == "reader" || par.first == "reportPool") {
+        collectPool.push_back(par.second);
+      }
+      if (par.first == "filecontrollor") blobPool.push_back(par.second);
+    }
+  }
+
+  if (boards_.size() <= 0) return 0;
+  int collectThreadnum = 1;
+  int blobThreadnum = 1;
+  //给采集线程分配业务数量
+  if (collectPool.size() % 10 > 0) {
+    collectThreadnum = collectPool.size() / 10 + 1;
+  } else {
+    collectThreadnum = collectPool.size() / 10;
+  }
+  if (collectThreadnum < 1 || collectThreadnum > 64) {
+    collectThreadnum = 1;
+  }
+  collectScheduler->Concurrency(collectThreadnum, "collect");
+
+  //给录波线程分配录波业务数量
+  if (blobPool.size() % 10 > 0) {
+    blobThreadnum = blobPool.size() / 10 + 1;
+  } else {
+    blobThreadnum = blobPool.size() / 10;
+  }
+  if (blobThreadnum < 1 || blobThreadnum > 64) {
+    blobThreadnum = 1;
+  }
+  blobScheduler->Concurrency(blobThreadnum, "blob");
+
+  return 0;
+}
+
+int IEC61850Agent ::UpdateScheduler(
+    std::shared_ptr<IEC61850Board> iec61850board) {
+  // for (auto& brd : boards_) {
+  //   brd->Deleted = true;
+  // }
+  // collectScheduler->Concurrency(0);  //停止所有采集线程
+  // blobScheduler->Concurrency(0);
+  // //重新排列业务池
+  // collectPool.clear();
+  // blobPool.clear();
+  // for (auto brd : boards_) {
+  //   brd->Deleted = false;
+  //   auto iec61850board = std::static_pointer_cast<IEC61850Board>(brd);
+  //   // par.first == "reader" ||
+  //   for (auto& par : iec61850board->model->businessPool) {
+  //     if (par.first == "reader" || par.first == "reportPool") {
+  //       collectPool.push_back(par.second);
+  //     }
+  //     if (par.first == "filecontrollor") blobPool.push_back(par.second);
+  //   }
+  // }
+
+  // if (boards_.size() <= 0) return 0;
+  // int collectThreadnum = 1;
+  // int blobThreadnum = 1;
+  // //给采集线程分配业务数量
+  // if (collectPool.size() % 5 > 0) {
+  //   collectThreadnum = collectPool.size() / 5 + 1;
+  // } else {
+  //   collectThreadnum = collectPool.size() / 5;
+  // }
+  // if (collectThreadnum < 1 || collectThreadnum > 64) {
+  //   collectThreadnum = 1;
+  // }
+  // collectScheduler->Concurrency(collectThreadnum);
+
+  // //给录波线程分配录波业务数量
+  // if (blobPool.size() % 5 > 0) {
+  //   blobThreadnum = blobPool.size() / 5 + 1;
+  // } else {
+  //   blobThreadnum = blobPool.size() / 5;
+  // }
+  // if (blobThreadnum < 1 || blobThreadnum > 64) {
+  //   blobThreadnum = 1;
+  // }
+  // blobScheduler->Concurrency(blobThreadnum);
+
+  return 0;
+}

@@ -454,9 +454,9 @@ int MqttCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
   if (url == "open") {
     rc = BlobFlieMgr::Instance().open(mqttOpt->sIp, mqttOpt->port, mqttOpt->sGuid, params);
   } else if (url == "close") {
-    rc = BlobFlieMgr::Instance().close(params);
+    rc = BlobFlieMgr::Instance().close(params, mqttOpt->sIp);
   } else if (url.find("write") != string::npos) {
-    rc = BlobFlieMgr::Instance().write(url, params);
+    rc = BlobFlieMgr::Instance().write(url, params, mqttOpt->sIp);
   }
 
   return rc;

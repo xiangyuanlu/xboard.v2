@@ -1,5 +1,8 @@
 #pragma once
 
+#include <unordered_map>
+#include <vector>
+
 #include "c_http_client.h"
 #include "pkg/util/md5/md5.h"
 
@@ -8,6 +11,7 @@ namespace xboard {
 struct BlobClientInfo {
   std::shared_ptr<c_http_client> client;
   std::string resource_id;
+  std::string ip;
   MD5 md5;
 };
 class BlobFlieMgr {
@@ -29,10 +33,11 @@ class BlobFlieMgr {
   public:
   //录波文件推送接口
   int open(const std::string& ip, int port, const std::string& guid, const std::string& param);
-  int write(const std::string& url, const std::string& param);
-  int close(const std::string& param);
+  int write(const std::string& url, const std::string& param,
+            const std::string& ip);
+  int close(const std::string& param, const std::string& ip);
 
-  private:
+ private:
   std::unordered_map<std::string, BlobClientInfo> clientsMap;
 };
 }  // namespace xboard

@@ -96,8 +96,11 @@ void NatsCenter::RecvSpotValue() {
 
 #ifdef PUSHDIRECT
       if (recvCount % 3000 == 0 || recvCount == 1) {
-        Info("==>RecvSpotValue list size:{}, resource_id:{}, spotvalue size:{}，recvCount:{}", listsize, wrapper->boardinfo->resource_id,
-             wrapper->spotvalues->size(), recvCount);
+        Info(
+            "==>RecvSpotValue list size:{}, resource_id:{}, spotvalue "
+            "size:{}，recvCount:{}",
+            listsize, wrapper->boardinfo->resource_id,
+            wrapper->spotvalues->size(), recvCount);
       }
 
       PushValue(wrapper->boardinfo, wrapper->spotvalues);
@@ -119,14 +122,16 @@ void NatsCenter::RecvSpotValue() {
   m_pl->UnSubscribeValue(m_valueQueue);
 }
 
-void NatsCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
+void NatsCenter::PushValue(std::shared_ptr<SpotValue> header,
+                           std::shared_ptr<std::vector<SpotValue>> body) {
   std::string data = NorthUtil::EncodeByRapidJson(header, body);
   for (auto client : m_clientMgr->GetAllClient()) {
     client.second->PushValue(data);
   }
 }
 
-std::shared_ptr<TNorthOption> NatsCenter::TransterOption(const XnorthOption& option) {
+std::shared_ptr<TNorthOption> NatsCenter::TransterOption(
+    const XnorthOption& option) {
   if (option.guid() == "" || option.id() == "") {
     Error("TransterOption error, guid or id is empty");
     return nullptr;
@@ -155,7 +160,8 @@ int NatsCenter::AddOption(const XnorthOption& option) {
       return 0;
     }
   } else {
-    Error("AddClient error, this client is not exist, clientOption:{}", mqttOpt->ToString());
+    Error("AddClient error, this client is not exist, clientOption:{}",
+          mqttOpt->ToString());
   }
   return 1;
 }
@@ -168,7 +174,8 @@ int NatsCenter::UpdateOption(const XnorthOption& option) {
   if (client == nullptr) {
     return AddOption(option);
   } else {
-    Error("UpdateOption error, this client is not exist, clientOption:{}", mqttOpt->ToString());
+    Error("UpdateOption error, this client is not exist, clientOption:{}",
+          mqttOpt->ToString());
   }
   return 1;
 }
@@ -184,7 +191,8 @@ int NatsCenter::DeleteOption(const XnorthOption& option) {
       return 0;
     }
   } else {
-    Error("DeleteOption error, this client is not exist, clientOption:{}", mqttOpt->ToString());
+    Error("DeleteOption error, this client is not exist, clientOption:{}",
+          mqttOpt->ToString());
   }
   return 1;
 }
@@ -198,7 +206,10 @@ int NatsCenter::StopOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
   return 0;
 }
-int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params, std::string& result) {
+int NatsCenter::AdvanceRPCNorth(const XnorthOption& option,
+                                const std::string& url,
+                                const std::string& params,
+                                std::string& result) {
   // Info("{} option:{}", __FUNCTION__, option.DebugString());
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
@@ -218,9 +229,9 @@ int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
     Info("Blob-ip:{},Blob-port:{} ,params:{}", ip, port, params);
     rc = BlobFlieMgr::Instance().open(ip, port, mqttOpt->sGuid, params);
   } else if (url == "close") {
-    rc = BlobFlieMgr::Instance().close(params);
+    rc = BlobFlieMgr::Instance().close(params, ip);
   } else if (url.find("write") != string::npos) {
-    rc = BlobFlieMgr::Instance().write(url, params);
+    rc = BlobFlieMgr::Instance().write(url, params, ip);
   }
 
   return rc;

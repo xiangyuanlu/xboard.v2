@@ -1,7 +1,6 @@
 ﻿<?xml version="1.0" encoding="UTF-8"?>
 <config_ui xmlns="http://www.w3school.com.cn"
-        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:schemaLocation="http://www.w3school.com.cn config_ui.xsd">
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.w3school.com.cn config_ui.xsd">
     <group id="protocol" title="协议信息">
         <dialog id="modbus" title="modbus" group="">
             <param key="protocol" value="modbus" default="modbus" title="协议类型" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
@@ -45,23 +44,24 @@
         </dialog>
         <dialog id="snmp" title="snmp" group="">
             <param key="protocol" value="snmp:snmp,virtual:虚拟设备" default="snmp" title="协议类型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
-            <param key="version" value="0:v1,1:v2c" default="1" title="版本号" value_type="map"  validate="" validate_info="" encrypt="false" mandatory="true" tip="版本号" public="true"></param>
+            <param key="version" value="0:v1,1:v2c" default="1" title="版本号" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="版本号" public="true"></param>
             <param key="community" value="public" default="public" title="团体名" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="true" tip="团体名" public="true"></param>
             <param key="concurrency" value="" default="1" title="并发数" value_type="edit" validate="^([1-9]$|^[1-5][0-9]$|^6[0-4])$" validate_info="必须为一个整数，且在1~64之间" encrypt="false" mandatory="true" tip="并发采集线程数" public="true"></param>
         </dialog>
         <dialog id="snmpServer" title="snmpServer" group="">
             <param key="protocol" value="snmpServer:snmpServer,virtual:虚拟设备" default="snmpServer" title="协议类型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
-            <param key="version" value="0:v1,1:v2c" default="1" title="版本号" value_type="map"  validate="" validate_info="" encrypt="false" mandatory="true" tip="版本号" public="true"></param>
+            <param key="version" value="0:v1,1:v2c" default="1" title="版本号" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="版本号" public="true"></param>
             <param key="community" value="public" default="public" title="团体名" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="true" tip="团体名" public="true"></param>
             <param key="ip" value="" title="IP地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="true" tip="设备IP地址" public="true"></param>
             <param key="port" value="" default="161" title="采集端口" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
             <param key="concurrency" value="" default="1" title="并发数" value_type="edit" validate="^([1-9]$|^[1-5][0-9]$|^6[0-4])$" validate_info="必须为一个整数，且在1~64之间" encrypt="false" mandatory="true" tip="并发采集线程数" public="true"/>
         </dialog>
         <dialog id="iec61850" title="iec61850" group="">
-            <param key="protocol" value="iec61850:iec61850,virtual:虚拟设备" default="iec61850" title="协议类型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
-            <param key="instance" value="" title="实例号" default="" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="true" tip="设备允许采集的报告实例号，禁止冲突" public="true"></param>
-            <param key="localpath" value="" default="" title="录播存储路径" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="录播文件本地存储路径" public="true"></param>
+            <param key="protocol" value="iec61850:iec61850" default="iec61850" title="协议类型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
+            <param key="instance" value="" title="实例号" default="" value_type="edit" validate="^(0[0-9]$|^1[0-6])$" validate_info="必须为0到16之间的两位整数" encrypt="false" mandatory="true" tip="设备允许采集的报告实例号，禁止冲突" public="true"></param>
+            <param key="localpath" value="" default="/" title="录播存储路径" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="录播文件本地存储路径" public="true"></param>
             <param key="remotepath" value="" default="/COMTRADE/" title="设备录播路径" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="设备录播文件路径" public="true"></param>
+            <param key="timezone" value="" default="" title="时间补偿" value_type="edit" validate="^(\-[1-9]$|^\-1[0-1]$|^[0-9]$|^1[0-1])$" validate_info="必须为-11到11的数字" encrypt="false" mandatory="true" tip="" public="true"></param>
             <param key="comtrade_interval" value="" default="5000" title="录播扫描周期(毫秒)" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="录播文件扫描周期(毫秒)" public="true"></param>
         </dialog>
         <dialog id="asset" title="asset" group="">
@@ -118,7 +118,7 @@
             <param key="transfer" value="ComTransfer" default="ComTransfer" title="通信器" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
             <param key="com" value="callback=/deviceroot/config_sys_com.json" default="" title="串口地址" value_type="map,edit" validate="^(/dev/(tty[A-Za-z]+[0-9]+|pts/\d+)|COM[0-9]+)$" validate_info="串口地址格式不正确" encrypt="false" mandatory="true" tip="串口地址" public="true"></param>
             <param key="baudrate" value="1200,2400,4800,9600,19200,38400,57600,115200" default="9600" title="波特率" value_type="list,edit" validate="^[1-9][0-9]{3,}$" validate_info="波特率最小为1000" encrypt="false" mandatory="true" tip="波特率" public="true"></param>
-            <param key="parity" value="None:无校验,Even:偶校验,Odd:奇校验,Mark:1检验,Space:0检验" default="None" title="校验方式" value_type="map"  validate="" validate_info="" encrypt="false" mandatory="true" tip="校验方式" public="true"></param>
+            <param key="parity" value="None:无校验,Even:偶校验,Odd:奇校验,Mark:1检验,Space:0检验" default="None" title="校验方式" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="校验方式" public="true"></param>
             <param key="databits" value="5,6,7,8" default="8" title="数据位" value_type="list" validate="" validate_info="" encrypt="false" mandatory="true" tip="数据位" public="true"></param>
             <param key="stopbits" value="1,1.5,2" default="1" title="停止位" value_type="list" validate="" validate_info="" encrypt="false" mandatory="true" tip="停止位" public="true"></param>
             <param key="flow_control" value="None,RTS/CTS,XON/XOFF,DTR/DSR" default="None" title="流控" value_type="list" validate="" validate_info="" encrypt="false" mandatory="true" tip="流程控制" public="true"></param>
@@ -131,7 +131,7 @@
             <param key="timeout" value="1000" default="5000" title="超时时间(ms)" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="超时时间，单位毫秒" public="true"></param>
         </dialog>
         <dialog id="DoubleTcpTransfer" title="双网TCP客户端" group="ip,port">
-            <param key="transfer" value="doubleipTcpTransfer" default="doubleipTcpTransfer" title="通信器" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
+            <param key="transfer" value="TcpTransfer" default="TcpTransfer" title="通信器" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
             <param key="ip1" value="" title="IPA地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="true" tip="设备IP地址" public="true"></param>
             <param key="ip2" value="" title="IPB地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="false" tip="设备IP地址" public="true"></param>
             <param key="port" value="" default="102" title="端口" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
@@ -155,13 +155,13 @@
     <group id="filter" title="过滤设置">
         <dialog id="DefFilter" title="默认过滤方式" group="">
             <param key="filter" value="DefFilter" default="DefFilter" title="过滤器类型" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="默认过滤器，过滤掉不在最大值和最小值之间的值" public="true"/>
-            <param key="max" value="" default="100000" title="最大值" value_type="edit" validate="^-{0,1}\d+$" validate_info="必须为一个整数" encrypt="false" mandatory="true" tip="过滤上限"  public="true"/>
+            <param key="max" value="" default="100000" title="最大值" value_type="edit" validate="^-{0,1}\d+$" validate_info="必须为一个整数" encrypt="false" mandatory="true" tip="过滤上限" public="true"/>
             <param key="min" value="" default="-100000" title="最小值" value_type="edit" validate="^-{0,1}\d+$" validate_info="必须为一个整数" encrypt="false" mandatory="true" tip="过滤下限" public="true"/>
             <param key="times" value="" default="3" title="过滤次数" value_type="edit" validate="^(\d|10)$" validate_info="范围0~10" encrypt="false" mandatory="true" tip="过滤次数" public="true"/>
         </dialog>
         <dialog id="AssociateFilter" title="关联过滤方式" group="">
             <param key="filter" value="AssociateFilter" default="AssociateFilter" title="关联过滤方式" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="关联过滤方式，过滤掉满足条件的值" public="true"/>
-            <param key="filterOptions" value="" default="" title="过滤条件" value_type="filter" validate="^-{0,1}(\d+\.{0,1}){0,1}\d+$" validate_info="不能填特殊字符，必须为一个整数或浮点数" encrypt="false" mandatory="true" tip="过滤条件"  public="true"/>
+            <param key="filterOptions" value="" default="" title="过滤条件" value_type="filter" validate="^-{0,1}(\d+\.{0,1}){0,1}\d+$" validate_info="不能填特殊字符，必须为一个整数或浮点数" encrypt="false" mandatory="true" tip="过滤条件" public="true"/>
             <param key="times" value="" default="3" title="过滤次数" value_type="edit" validate="^(\d|10)$" validate_info="范围0~10" encrypt="false" mandatory="true" tip="过滤次数" public="true"/>
         </dialog>
     </group>
@@ -186,7 +186,7 @@
             <param key="intercept" value="0" default="0" title="截距" value_type="edit" validate="^-{0,1}(\d+\.{0,1}){0,1}\d+$" validate_info="必须为一个实数" encrypt="false" mandatory="true" tip="线性变换截距" public="true"/>
         </dialog>
     </group>
-	<group id="storage" title="存储设置">
+    <group id="storage" title="存储设置">
         <dialog id="DefStorage" title="默认存储方式" group="">
             <param key="storage" value="DefStorage" default="DefStorage" title="存储器类型" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="默认存储器，值变化才需要实时存储" public="true"/>
             <param key="type" value="value:按值变化" default="value" title="类型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="存储器类型" public="true"/>
@@ -201,7 +201,7 @@
             <param key="unit" value=" ,℃,%RH,V,A,Hz,W,kW,var,kvar,VA,kVA,kWh,mΩ,Ah,m,cm,mm,kg,%" default=" " title="单位" value_type="list,edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="测点单位" public="true"/>
             <param key="precision" value=",0,1,2,3,4" default="2" title="数据精度" value_type="list,edit" validate="^([0-4])?$" validate_info="数据精度值可以为空，也可以为0~4之间" encrypt="false" mandatory="false" tip="数据精度值" public="true"/>
             <param key="codecex" value="" default="" title="自定义编码" value_type="edit" validate="^.{1,20}$" validate_info="长度不能大于20" encrypt="false" mandatory="false" tip="" public="true"/>
-         </dialog>
+        </dialog>
     </group>
     <group id="event_rules" title="测点告警事件规则">
         <dialog id="DefEventGenerator" title="默认告警事件规则" group="">
@@ -218,20 +218,20 @@
             <param key="alarm_type" value="0:通信错误,2:过高报警,3:不正常值,4:过低报警,5:错误数据" default="2" title="告警类型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="告警类型" public="true"/>
             <param key="disabled" value="" default="" title="禁用" value_type="checkbox" validate="" validate_info="" encrypt="false" mandatory="false" tip="" public="true"/>
             <param key="level" value="1:紧急告警,2:严重告警,3:重要告警,4:次要告警,5:预警,6:扩展一,7:扩展二,8:扩展三,9:扩展四,10:扩展五" default="3" title="告警等级" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="告警等级" public="true"/>
-         </dialog>
+        </dialog>
     </group>
     <group id="status_rule" title="通信中断逻辑">
         <dialog id="1" title="连续通信异常次数" group="">
             <param key="status_rule" value="1" default="1" title="判断依据" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="判断依据" public="true"/>
             <param key="param" value="" default="5" title="参数值(次)" value_type="edit" validate="^([1-9]\d?|100)$" validate_info="必须为一个整数，且在1~100之间" encrypt="false" mandatory="true" tip="参数值" public="true"/>
-         </dialog>
+        </dialog>
         <dialog id="2" title="连续不回包次数" group="">
             <param key="status_rule" value="2" default="2" title="判断依据" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="判断依据" public="true"/>
             <param key="param" value="" default="5" title="参数值(次)" value_type="edit" validate="^([1-9]\d?|100)$" validate_info="必须为一个整数，且在1~100之间" encrypt="false" mandatory="true" tip="参数值" public="true"/>
-         </dialog>
+        </dialog>
         <dialog id="3" title="通信异常测点占比" group="">
             <param key="status_rule" value="3" default="3" title="判断依据" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="判断依据" public="true"/>
             <param key="param" value="" default="5" title="参数值(%)" value_type="edit" validate="^([1-9]\d?|100)$" validate_info="必须为一个整数，且在1~100之间" encrypt="false" mandatory="true" tip="参数值" public="true"/>
-         </dialog>
+        </dialog>
     </group>
 </config_ui>
