@@ -1,130 +1,143 @@
 {
-    "agents": [{
-            "name": "ModbusAgent",
-            "desc": "modbus协议采集代理组件",
-            "plugin": "libmodbus_driver.so",
-            "version": "1.0.0",
-            "updated_at": @TIMESTAMP@,
-            "protocols": [
-                "modbusRTU",
-                "modbusRTU_HALF",
-                "modbusRTU_PDU",
-                "modbusTCP",
-                "modbusASCII"
-            ],
-            "path": "local",
-            "builtin": 1
-        },
-        {
-            "name": "LecsAgent",
-            "desc": "lecs协议采集代理组件",
-            "plugin": "liblecs_driver.so",
-            "version": "1.0.0",
-            "updated_at": @TIMESTAMP@,
-            "protocols": [
-                "lecs",
-                "lecsExtend"
-            ],
-            "path": "local",
-            "builtin": 1
-        },
-        {
-            "name": "SantakAgent",
-            "desc": "santak协议采集代理组件",
-            "plugin": "libsantak_driver.so",
-            "version": "1.0.0",
-            "updated_at": @TIMESTAMP@,
-            "protocols": [
-                "santak"
-            ],
-            "path": "local",
-            "builtin": 1
-        },
-        {
-            "name": "SnmpAgent",
-            "desc": "snmp协议采集代理组件",
-            "plugin": "libsnmp_driver.so",
-            "version": "1.0.0",
-            "updated_at": @TIMESTAMP@,
-            "protocols": [
-                "snmp"
-            ],
-            "path": "local",
-            "builtin": 1
-        },
-        {
-            "name": "DigitalAgent",
-            "desc": "共济板载IO采集代理组件",
-            "plugin": "libiio_driver.so",
-            "version": "1.0.0",
-            "updated_at": @TIMESTAMP@,
-            "protocols": [
-                "rainbowC02",
-                "rainbowC",
-                "rainbowB"
-            ],
-            "path": "local",
-            "builtin": 1
-        },
-        {
-            "name": "VirtualAgent",
-            "desc": "共济虚拟设备采集代理组件",
-            "plugin": "libvirtual_driver.so",
-            "version": "1.0.0",
-            "updated_at": @TIMESTAMP@,
-            "protocols": [
-                "virtual"
-            ],
-            "path": "local",
-            "builtin": 1
-        },
-        {
-            "name": "AssetAgent",
-            "desc": "共济资产条V4.8驱动采集代理组件",
-            "plugin": "libasset_driver.so",
-            "version": "1.0.0",
-            "updated_at": @TIMESTAMP@,
-            "protocols": [
-                "asset"
-            ],
-            "path": "local",
-            "builtin": 1
-        },
-        {
-            "name": "UniverseAgent",
-            "desc": "通用协议代理组件",
-            "plugin": "libuniverse_driver.so",
-            "version": "1.0.0",
-            "updated_at": @TIMESTAMP@,
-            "protocols": [
-                "common"
-            ],
-            "path": "local",
-            "builtin": 1
-        },
-        {
-            "name": "IEC61850Agent",
-            "desc": "iec61850协议采集代理组件",
-            "plugin": "libiec61850_driver.so",
-            "version": "@TESTVER@",
-            "updated_at": @TIMESTAMP@,
-            "protocols": [
-                "iec61850"
-            ],
-            "path": "local",
-            "builtin": 1
-        },
-        {
-            "name": "HttpAgent",
-            "desc": "http协议采集代理组件",
-            "plugin": "libhttp_driver.so",
-            "version": "1.0.0",
-            "updated_at": @TIMESTAMP@,
-            "protocols": [
-                "http"
-            ],
-            "path": "local",
-            "builtin": 1
-        }
-    ]
+	"agents": [
+		{
+			"name": "ModbusAgent",
+			"desc": "modbus协议采集代理组件",
+			"plugin": "libmodbus_driver.so",
+			"version": "@MODBUSVER@",
+			"updated_at": 1671524177,
+			"protocols": [
+				"modbusRTU",
+				"modbusRTU_HALF",
+				"modbusRTU_PDU",
+				"modbusTCP",
+				"modbusASCII"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "LecsAgent",
+			"desc": "lecs协议采集代理组件",
+			"plugin": "liblecs_driver.so",
+			"version": "@LECSVER@",
+			"updated_at": 1671524177,
+			"protocols": [
+				"lecs",
+				"lecsExtend"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "SantakAgent",
+			"desc": "santak协议采集代理组件",
+			"plugin": "libsantak_driver.so",
+			"version": "@SANTAKVER@",
+			"updated_at": 1671524177,
+			"protocols": [
+				"santak"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "SnmpAgent",
+			"desc": "snmp协议采集代理组件",
+			"plugin": "libsnmp_driver.so",
+			"version": "@SNMPVER@",
+			"updated_at": 1671524177,
+			"protocols": [
+				"snmp"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "DigitalAgent",
+			"desc": "共济板载IO采集代理组件",
+			"plugin": "libiio_driver.so",
+			"version": "@DIGITALVER@",
+			"updated_at": 1671524177,
+			"protocols": [
+				"rainbowC02",
+				"rainbowC",
+				"rainbowB"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "VirtualAgent",
+			"desc": "共济虚拟设备采集代理组件",
+			"plugin": "libvirtual_driver.so",
+			"version": "@VIRTUALVER@",
+			"updated_at": 1671524177,
+			"protocols": [
+				"virtual"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "AssetAgent",
+			"desc": "共济资产条V4.8驱动采集代理组件",
+			"plugin": "libasset_driver.so",
+			"version": "@ASSETVER@",
+			"updated_at": 1671524177,
+			"protocols": [
+				"asset"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "UniverseAgent",
+			"desc": "通用协议代理组件",
+			"plugin": "libuniverse_driver.so",
+			"version": "@COMMONVER@",
+			"updated_at": 1671524177,
+			"protocols": [
+				"common"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "TestAgent",
+			"desc": "测试采集代理组件",
+			"plugin": "libtest_driver.so",
+			"version": "@TESTVER@",
+			"updated_at": 1671524177,
+			"protocols": [
+				"test"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "IEC61850Agent",
+			"desc": "iec61850协议采集代理组件",
+			"plugin": "libiec61850_driver.so",
+			"version": "@TESTVER@",
+			"updated_at": 1671524177,
+			"protocols": [
+				"iec61850"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "HttpAgent",
+			"desc": "http协议采集代理组件",
+			"plugin": "libhttp_driver.so",
+			"version": "@TESTVER@",
+			"updated_at": 1671524177,
+			"protocols": [
+				"http"
+			],
+			"path": "local",
+			"builtin": 1
+		}
+	]
 }
