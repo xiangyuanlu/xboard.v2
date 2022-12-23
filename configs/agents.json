@@ -4,7 +4,7 @@
             "desc": "modbus协议采集代理组件",
             "plugin": "libmodbus_driver.so",
             "version": "1.0.0",
-            "updated_at": @TIMESTAMP @,
+            "updated_at": @TIMESTAMP@,
             "protocols": [
                 "modbusRTU",
                 "modbusRTU_HALF",
@@ -20,7 +20,7 @@
             "desc": "lecs协议采集代理组件",
             "plugin": "liblecs_driver.so",
             "version": "1.0.0",
-            "updated_at": @TIMESTAMP @,
+            "updated_at": @TIMESTAMP@,
             "protocols": [
                 "lecs",
                 "lecsExtend"
@@ -33,7 +33,7 @@
             "desc": "santak协议采集代理组件",
             "plugin": "libsantak_driver.so",
             "version": "1.0.0",
-            "updated_at": @TIMESTAMP @,
+            "updated_at": @TIMESTAMP@,
             "protocols": [
                 "santak"
             ],
@@ -45,7 +45,7 @@
             "desc": "snmp协议采集代理组件",
             "plugin": "libsnmp_driver.so",
             "version": "1.0.0",
-            "updated_at": @TIMESTAMP @,
+            "updated_at": @TIMESTAMP@,
             "protocols": [
                 "snmp"
             ],
@@ -57,7 +57,7 @@
             "desc": "共济板载IO采集代理组件",
             "plugin": "libiio_driver.so",
             "version": "1.0.0",
-            "updated_at": @TIMESTAMP @,
+            "updated_at": @TIMESTAMP@,
             "protocols": [
                 "rainbowC02",
                 "rainbowC",
@@ -71,7 +71,7 @@
             "desc": "共济虚拟设备采集代理组件",
             "plugin": "libvirtual_driver.so",
             "version": "1.0.0",
-            "updated_at": @TIMESTAMP @,
+            "updated_at": @TIMESTAMP@,
             "protocols": [
                 "virtual"
             ],
@@ -83,7 +83,7 @@
             "desc": "共济资产条V4.8驱动采集代理组件",
             "plugin": "libasset_driver.so",
             "version": "1.0.0",
-            "updated_at": @TIMESTAMP @,
+            "updated_at": @TIMESTAMP@,
             "protocols": [
                 "asset"
             ],
@@ -95,7 +95,7 @@
             "desc": "通用协议代理组件",
             "plugin": "libuniverse_driver.so",
             "version": "1.0.0",
-            "updated_at": @TIMESTAMP @,
+            "updated_at": @TIMESTAMP@,
             "protocols": [
                 "common"
             ],
@@ -107,7 +107,7 @@
             "desc": "iec61850协议采集代理组件",
             "plugin": "libiec61850_driver.so",
             "version": "@TESTVER@",
-            "updated_at": @TIMESTAMP @,
+            "updated_at": @TIMESTAMP@,
             "protocols": [
                 "iec61850"
             ],
@@ -119,7 +119,7 @@
             "desc": "http协议采集代理组件",
             "plugin": "libhttp_driver.so",
             "version": "1.0.0",
-            "updated_at": @TIMESTAMP @,
+            "updated_at": @TIMESTAMP@,
             "protocols": [
                 "http"
             ],
