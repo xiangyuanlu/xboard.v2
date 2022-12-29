@@ -216,23 +216,24 @@ int NatsCenter::AdvanceRPCNorth(const XnorthOption& option,
 
   int rc = 0;
   std::string ip = "127.0.0.1";
-  if (url == "open") {
-    std::vector<std::string> sp;
-    int port = 6950;
-    util::SplitString(mqttOpt->sGuid, ":", sp);
-    try {
-      ip = sp.front();
-      port = std::stoi(sp.back());
-    } catch (const std::exception& e) {
-      Error("Blob port format is wrong :{}  {}", mqttOpt->sGuid, sp.back());
-    }
-    Info("Blob-ip:{},Blob-port:{} ,params:{}", ip, port, params);
-    rc = BlobFlieMgr::Instance().open(ip, port, mqttOpt->sGuid, params);
-  } else if (url == "close") {
-    rc = BlobFlieMgr::Instance().close(params, ip);
-  } else if (url.find("write") != string::npos) {
-    rc = BlobFlieMgr::Instance().write(url, params, ip);
+
+  std::vector<std::string> sp;
+  int port = 6950;
+  util::SplitString(mqttOpt->sGuid, ":", sp);
+  try {
+    ip = sp.front();
+    port = std::stoi(sp.back());
+  } catch (const std::exception& e) {
+    Error("Blob port format is wrong :{}  {}", mqttOpt->sGuid, sp.back());
   }
+    Info("Blob-ip:{},Blob-port:{} ,params:{}", ip, port, params);
+    if (url == "open") {
+      rc = BlobFlieMgr::Instance().open(ip, port, mqttOpt->sGuid, params);
+    } else if (url == "close") {
+      rc = BlobFlieMgr::Instance().close(params, ip);
+    } else if (url.find("write") != string::npos) {
+      rc = BlobFlieMgr::Instance().write(url, params, ip);
+    }
 
   return rc;
 }
