@@ -2,11 +2,13 @@
 #include <nlohmann/json.hpp>
 
 #include "agent.h"
+#include "agent_manager.cpp"
 #include "agent_manager.h"
 #include "board.h"
+#include "board_manager.cpp"
 #include "board_manager.h"
-#include "http_agent_builder.h"
 #include "http_command_builder.h"
+#include "http_command_executor.h"
 #include "log/log.h"
 #include "spot_value_manager.h"
 
@@ -23,14 +25,6 @@ HTTP_EXPORT int InitDrv(ISouthPlatform *pl) {
       pl->PushValue(brdVal, spots);
     }
   });
-  BoardManager::Instance();
-  AgentManager::Instance();
-  shared_ptr<HttpCommandBuilder> spot_command_builder = make_shared<HttpCommandBuilder>();
-  shared_ptr<HttpAgentBuilder> agent_builder = make_shared<HttpAgentBuilder>();
-  BoardManager::Instance().SetSpotsCommandsBuilder(spot_command_builder);
-  AgentManager::Instance().SetAgentBuilder(agent_builder);
-
-  // SpotValueManager::Instance().
   return 0;
 }
 
@@ -43,26 +37,28 @@ HTTP_EXPORT int FreeDrv() {
 
 /*************************************************************************/
 HTTP_EXPORT int AddBoard(const BoardInfo &boardInfo) {
-  Infof("Add board:%s", boardInfo.resource_id.c_str());
-  BoardManager::Instance().AddBoard(boardInfo);
-
-  return 0;
+  Info("Add board:{}", boardInfo.resource_id);
+  std::shared_ptr<Board> board;
+  auto res = BoardManager::Instance().AddBoard<HttpCommandBuilder>(boardInfo, board);
+  if (res < 0) return res;
+  return AgentManager::Instance().AddBoard<AbstractAgent, HttpCommandExecutor>(board);
 }
 
 HTTP_EXPORT int UpdateBoard(const BoardInfo &board_info) {
+  Info("UpdateBoard:{}", board_info.resource_id);
   DeleteBoard(board_info.resource_id);
   AddBoard(board_info);
-  Debugf("AddBoard");
   return 0;
 }
 
 HTTP_EXPORT int DeleteBoard(const std::string &board_id) {
+  Info("DeleteBoard:{}", board_id);
   BoardManager::Instance().DeleteBoard(board_id);
   return 0;
 }
 
 HTTP_EXPORT int UpdateTemplate(const std::string &board_type) {
-  BoardManager::Instance().UpdateTemplate(board_type);
+  BoardManager::Instance().UpdateTemplate<HttpCommandBuilder>(board_type);
   return 0;
 }
 
@@ -79,6 +75,7 @@ HTTP_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<SpotVa
 
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
+
 HTTP_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
@@ -108,6 +105,7 @@ HTTP_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
       return 201;
     }
   }
+
   return 0;
 }
 

@@ -2,10 +2,11 @@
 #include <nlohmann/json.hpp>
 
 #include "agent.h"
+#include "agent_manager.cpp"
 #include "agent_manager.h"
-#include "assets_agent_builder.h"
 #include "assets_command_builder.h"
 #include "board.h"
+#include "board_manager.cpp"
 #include "board_manager.h"
 #include "log/log.h"
 #include "spot_value_manager.h"
@@ -18,20 +19,11 @@ using namespace std;
 /******************************************************************************/
 // 初使化采集驱动，加载动态库时会调用一次
 MODBUS_EXPORT int InitDrv(ISouthPlatform *pl) {
-  SpotValueManager::Instance().AddSpotChangedHandler(
-      [pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
-        if (pl != nullptr) {
-          pl->PushValue(brdVal, spots);
-        }
-      });
-  BoardManager::Instance();
-  AgentManager::Instance();
-  shared_ptr<ModbusCommandBuilder> spot_command_builder = make_shared<ModbusCommandBuilder>();
-  shared_ptr<ModbusAgentBuilder> agent_builder = make_shared<ModbusAgentBuilder>();
-  BoardManager::Instance().SetSpotsCommandsBuilder(spot_command_builder);
-  AgentManager::Instance().SetAgentBuilder(agent_builder);
-
-  // SpotValueManager::Instance().
+  SpotValueManager::Instance().AddSpotChangedHandler([pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
+    if (pl != nullptr) {
+      pl->PushValue(brdVal, spots);
+    }
+  });
   return 0;
 }
 
@@ -44,26 +36,29 @@ MODBUS_EXPORT int FreeDrv() {
 
 /*************************************************************************/
 MODBUS_EXPORT int AddBoard(const BoardInfo &boardInfo) {
-  Infof("Add board:%s", boardInfo.resource_id.c_str());
-  BoardManager::Instance().AddBoard(boardInfo);
-
-  return 0;
+  Info("Add board:{}", boardInfo.resource_id);
+  std::shared_ptr<Board> board;
+  auto res = BoardManager::Instance().AddBoard<AssetsCommandBuilder>(boardInfo, board);
+  if (res < 0) return res;
+  return AgentManager::Instance().AddBoard<AbstractAgent, PingpongCommandExecutor>(board);
 }
 
 MODBUS_EXPORT int UpdateBoard(const BoardInfo &board_info) {
+  Info("UpdateBoard:{}", board_info.resource_id);
   DeleteBoard(board_info.resource_id);
   AddBoard(board_info);
-  Debugf("AddBoard");
+
   return 0;
 }
 
 MODBUS_EXPORT int DeleteBoard(const std::string &board_id) {
+  Info("DeleteBoard:{}", board_id);
   BoardManager::Instance().DeleteBoard(board_id);
   return 0;
 }
 
 MODBUS_EXPORT int UpdateTemplate(const std::string &board_type) {
-  BoardManager::Instance().UpdateTemplate(board_type);
+  BoardManager::Instance().UpdateTemplate<AssetsCommandBuilder>(board_type);
   return 0;
 }
 
@@ -80,8 +75,8 @@ MODBUS_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<Spot
 
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
-MODBUS_EXPORT int Control(const std::string &board_id, const std::string &spot_id,
-                          const std::variant<int64_t, double, std::string> &value) {
+
+MODBUS_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
   if (brd == nullptr) return -1;
@@ -107,9 +102,10 @@ MODBUS_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
     if (board != nullptr) {
       board->status_.StopCollet();
     } else {
-      return -1;
+      return 201;
     }
   }
+
   return 0;
 }
 
@@ -140,8 +136,7 @@ MODBUS_EXPORT int TestConnection(const std::string &board_id, std::vector<int> &
   return 0;
 }
 
-MODBUS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params,
-                              std::string &result) {
+MODBUS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) {
   auto board = BoardManager::Instance().GetBoard(board_id);
   if (board == nullptr) {
     return -1;

@@ -9,6 +9,7 @@ keys = [
 	"/xboardmanagement_http",
     "/xenvoyproxy",
     "/rabbitmq",
-    "/xanole"
+    "/xanole",
+    "/xbroker.v2"
 ]
 reload_cmd="kill -9 $(ps -ef | grep xboard/xboard | grep -v grep | awk '{print $2}') | monit start xboard"

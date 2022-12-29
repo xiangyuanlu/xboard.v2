@@ -59,7 +59,7 @@ void IecCenter::RecvSpotValue() {
     bool hasValue = false;
     int recvCount = 0;
     int listsize = 0;
-  #ifdef PUSHDIRECT/home/xbrother/app/xboard.v2/libs
+  #ifdef PUSHDIRECT
     // uintptr_t bvPtr;
     // uintptr_t svsPtr;
     std::shared_ptr<SpotValueWrapper> wrapper;
@@ -109,7 +109,7 @@ void IecCenter::RecvSpotValue() {
 
         PushValue(wrapper->boardinfo, wrapper->spotvalues);
   #else
-        PushValue(boardInfo, spotValues);
+        PushValue(wrapper->boardinfo, wrapper->spotvalues);
   #endif
       }
 
@@ -137,6 +137,7 @@ void IecCenter::PushValue(std::shared_ptr<SpotValue> header,
   for(uint i=0;i< body->size();i++){
 		s_list.emplace_back(body->at(i));
 	}
+  s_list.emplace_back(SpotValue(header->id,header->resource_id,header->value,header->status,header->timestamp));
   IecServer::GetInstance().PushValue(s_list);
 }
 
@@ -202,9 +203,9 @@ int IecCenter::AdvanceRPCNorth(const XnorthOption& option,
     Info("Blob-ip:{},Blob-port:{} ,params:{}", ip, port, params);
     rc = BlobFlieMgr::Instance().open(ip, port, mqttOpt->sGuid, params);
   } else if (url == "close") {
-    rc = BlobFlieMgr::Instance().close(params);
+    rc = BlobFlieMgr::Instance().close(params, ip);
   } else if (url.find("write") != string::npos) {
-    rc = BlobFlieMgr::Instance().write(url, params);
+    rc = BlobFlieMgr::Instance().write(url, params, ip);
   }
 
   return rc;

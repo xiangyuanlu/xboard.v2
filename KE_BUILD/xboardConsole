@@ -48,7 +48,25 @@ do_stop()
 	echo "stopped ${SVRNAME} service"
 }
 
+
+show_gitinfo()                                           
+{                                                                       
+        ${SVRBIN} -g
+                                                         
+}                                            
+                                         
+show_version()                                           
+{                                            
+         ${SVRBIN} -v                    
+}   
+
 case "$1" in
+	version)                                                               
+        show_version             
+        ;;                                                             
+    gitinfo)                                                               
+        show_gitinfo                                                   
+        ;;        
 	start)
 		do_start
 		;;

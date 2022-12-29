@@ -27,6 +27,9 @@ using google::protobuf::Empty;
 using google::protobuf::stringpiece_internal::StringPiece;
 using google::protobuf::util::JsonStringToMessage;
 using google::protobuf::util::MessageToJsonString;
+using internal::pkg::proto::collect::BoardList;
+using internal::pkg::proto::collect::GetConfigUiReq;
+using internal::pkg::proto::collect::GetConfigUiResp;
 using internal::pkg::proto::collect::GetDebugResp;
 using internal::pkg::proto::collect::GetDriverDebugResp;
 using internal::pkg::proto::collect::GetSpotResp;
@@ -34,9 +37,6 @@ using internal::pkg::proto::collect::GetStatusResp;
 using internal::pkg::proto::collect::GetTaskCommandResp;
 using internal::pkg::proto::collect::GetTaskExportResp;
 using internal::pkg::proto::collect::GetValueResp;
-// using internal::pkg::proto::collect::PostDevicePrivateReq;
-using internal::pkg::proto::collect::GetConfigUiReq;
-using internal::pkg::proto::collect::GetConfigUiResp;
 using internal::pkg::proto::collect::PostDriverDebugReq;
 using internal::pkg::proto::collect::PostDriverSettingReq;
 using internal::pkg::proto::collect::PostDriverSettingResp;
@@ -44,10 +44,12 @@ using internal::pkg::proto::collect::PostStatusReq;
 using internal::pkg::proto::collect::PostValueReq;
 using internal::pkg::proto::collect::PostValueResp;
 using internal::pkg::proto::collect::ResourceDebugID;
+using internal::pkg::proto::collect::SynPostDeviceResp;
 using internal::pkg::proto::collect::TaskInfo;
 using internal::pkg::proto::collect::TestResp;
 using internal::pkg::proto::collect::VirtualReq;
 using internal::pkg::proto::common::CommonMsg;
+using internal::pkg::proto::common::CommonMsg2;
 using internal::pkg::proto::common::CommonReqMsg;
 using internal::pkg::proto::common::PostControlReq;
 using internal::pkg::proto::common::ResourceID;
@@ -159,6 +161,9 @@ int ApiApp::Start() {
         "POST", "/update",
         std::bind(&ApiApp::PostDevice, this, std::placeholders::_1));
     api_server_->onRequest(
+        "POST", "/syn_update",
+        std::bind(&ApiApp::SynPostDevice, this, std::placeholders::_1));
+    api_server_->onRequest(
         "POST", "/task",
         std::bind(&ApiApp::PostTask, this, std::placeholders::_1));
     api_server_->onRequest(
@@ -177,9 +182,6 @@ int ApiApp::Start() {
         std::bind(&ApiApp::PostDevicePrivate, this, std::placeholders::_1));
     api_server_->onGet("/configui", std::bind(&ApiApp::GetConfigUI, this,
                                               std::placeholders::_1));
-    api_server_->onGet(
-        "/configui:list",
-        std::bind(&ApiApp::GetConfigUIList, this, std::placeholders::_1));
     // cmdb资源
     api_server_->onRequest(
         "POST", "/resource",
@@ -253,6 +255,10 @@ int ApiApp::Start() {
     api_server_->onGet(
         "/export:progress",
         std::bind(&ApiApp::FileExportProgress, this, std::placeholders::_1));
+
+    //增加monit检活接口
+    api_server_->onGet("/keep_alive", std::bind(&ApiApp::GetKeepAlive, this,
+                                                std::placeholders::_1));
 
     //以独立的线程运行
     Info("api app started success ip:{} port:{}", cfg_->ip, cfg_->port);
@@ -933,6 +939,40 @@ void ApiApp::PostDevice(const handy::HttpConnPtr &conn) {
   sendOK(conn, json);
 }
 
+void ApiApp::SynPostDevice(const handy::HttpConnPtr &conn) {
+  //检查业务服务是否正常起来
+  auto app = getCollectApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  //检查HTTP请求合法性
+  BoardList request;
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+  if (request.board_list_size() == 0) {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+
+  //调用业务接口
+  CommonMsg2 response;
+  int ret = app->SynPostDevice(&request, &response);
+
+  //失败则回复失败
+  if (std::stoi(response.error_code()) != SUCCESS_X) {
+    response.set_error_msg(getErrMsg(ret));
+  }
+
+  //成功则构造返回值
+  std::string json;
+  google::protobuf::util::JsonOptions jsop;
+  jsop.always_print_primitive_fields = true;
+  MessageToJsonString(response, &json, jsop);
+  sendOK(conn, json);
+}
+
 void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
   auto app = getCollectApp();
@@ -1189,33 +1229,6 @@ void ApiApp::GetConfigUI(const handy::HttpConnPtr &conn) {
   //调用业务接口
   GetConfigUiResp response;
   int ret = app->GetConfigUI(&request, &response);
-
-  //失败则回复失败
-  if (ret != SUCCESS_X) {
-    sendERROR(conn, ret, getErrMsg(ret));
-    return;
-  }
-  //成功则构造返回值
-  std::string json;
-  google::protobuf::util::JsonOptions jsop;
-  jsop.always_print_primitive_fields = true;
-  MessageToJsonString(response, &json, jsop);
-  sendOK4(conn, json);
-}
-void ApiApp::GetConfigUIList(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
-  auto app = getCollectApp();
-  if (app == nullptr) {
-    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
-    return;
-  }
-
-  //构造业务接口参数
-  Empty request;
-
-  //调用业务接口
-  GetConfigUiResp response;
-  int ret = app->GetConfigUIList(&request, &response);
 
   //失败则回复失败
   if (ret != SUCCESS_X) {
@@ -2055,6 +2068,16 @@ void ApiApp::FileExportProgress(const handy::HttpConnPtr &conn) {
   std::string json;
   MessageToJsonString(responseMsg, &json);
   sendOK2(conn, json);
+}
+
+void ApiApp::GetKeepAlive(const handy::HttpConnPtr &conn) {
+  OpDebug("api keep alive");
+  Empty response;
+
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK(conn, json);
 }
 
 CollectApp *ApiApp::getCollectApp() {

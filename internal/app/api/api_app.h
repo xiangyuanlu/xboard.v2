@@ -49,6 +49,7 @@ class ApiApp : public IApp {
   void PostStatus(const handy::HttpConnPtr &conn);
   void PostControl(const handy::HttpConnPtr &conn);
   void PostDevice(const handy::HttpConnPtr &conn);
+  void SynPostDevice(const handy::HttpConnPtr &conn);
   void PostTask(const handy::HttpConnPtr &conn);
   void PostDriverSetting(const handy::HttpConnPtr &conn);
   void PostDriverDebug(const handy::HttpConnPtr &conn);
@@ -56,7 +57,6 @@ class ApiApp : public IApp {
   void PostDevicePrivate(const handy::HttpConnPtr &conn);
   void PostUpdateTemplate(const handy::HttpConnPtr &conn);
   void GetConfigUI(const handy::HttpConnPtr &conn);
-  void GetConfigUIList(const handy::HttpConnPtr &conn);
   // cmdb资源
   void PostResource(const handy::HttpConnPtr &conn);
   //北向服务接口
@@ -82,6 +82,8 @@ class ApiApp : public IApp {
   void GetHistoryData(const handy::HttpConnPtr &conn);
   void GetTsdbConfig(const handy::HttpConnPtr &conn);
   void PostTsdbConfig(const handy::HttpConnPtr &conn);
+  // monit检活接口
+  void GetKeepAlive(const handy::HttpConnPtr &conn);
 
   //文件服务
   void FileImport(const handy::HttpConnPtr &conn);

@@ -365,6 +365,10 @@ int NorthApp::Open(BlobInfo& info) {
       }
     }
   }
+  if (listOptions.size() == 0) {
+    Info("NorthApp Open failed,no northOptions  key:{} mime:{}", info.Key, info.Mime);
+    return NOT_EXIST_ERROR;
+  }
   Info("NorthApp Open success, key:{} mime:{}", info.Key, info.Mime);
   return SUCCESS_X;
 }

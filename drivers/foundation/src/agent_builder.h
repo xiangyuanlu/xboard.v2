@@ -3,12 +3,29 @@
 
 #include <board.h>
 
+#pragma once
+
 #include "abstract_agent.h"
-class IAgentBuilder {
- public:
-  IAgentBuilder(){};
 
-  virtual ~IAgentBuilder(){};
+class AgentBuilder {
+  private:
+  AgentBuilder();
+  ~AgentBuilder();
 
-  virtual std::shared_ptr<IAgent> BuildAgent(BoardInfo& info) = 0;
+  AgentBuilder(const AgentBuilder &) = delete;
+  AgentBuilder &operator=(const AgentBuilder &) = delete;
+
+  public:
+  static AgentBuilder &Instance() {
+    static AgentBuilder builder_;
+    return builder_;
+  }
+
+  template <typename agentType>
+  std::shared_ptr<IAgent> BuildAgent(BoardInfo &info) {
+    return std::make_shared<agentType>(info);
+  }
 };
+AgentBuilder::AgentBuilder() {}
+
+AgentBuilder::~AgentBuilder() {}

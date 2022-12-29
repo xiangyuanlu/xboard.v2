@@ -21,25 +21,34 @@ void msleep(int ms) {
 // new begin
 IecServer::IecServer(){
   m_run = false;
-  if(Loadconfig("/home/xbrother/app/xboard.v2/config/north_iec61850.json")){
+  if(Loadconfig("/home/xbrother/projects/xboard.v2/X86_DEBUG/config/north_iec61850.json")){
 	  xlsx_path=cfg->xlsx_path;
 	  cfg_path=cfg->cfg_path;
 	  log_path=cfg->log_path;
 	  tcpPort=std::stoi(cfg->TCPport);
 	}
-  //m_pubCount = 0;
+  //初始化映射表
   ref_resource_map = std::vector<std::unordered_map<std::string,std::string>>();
-  resource_ref_map = std::vector<std::unordered_map<std::string,std::string>>();
+  resource_ref_map = std::vector<std::map<std::string,std::vector<std::string>>>();
+  ref_symbol_map = std::unordered_map<std::string,bool>();
+  ref_link_map = std::unordered_map<std::string,std::string>();
+  link_model_map=std::unordered_map<std::string,std::string>();
   Info("loading server config file success");
+  std::cout<<"loading server config file success"<<std::endl;
 }
 
 IecServer::~IecServer() { Stop(); }
 
 bool IecServer::Init() {
+	return false;
+
   //解析xlsx映射表
   if(!ParseXlsx(xlsx_path)){
 	  Error("parse xlsx error\n");
-	  return false;
+	   std::cout<<"parse xlsx error"<<std::endl;
+	  //return false;
+  }else{
+	  std::cout<<"parse xlsx success"<<std::endl;
   }
   //读取cfg文件
   imodel=ConfigFileParser_createModelFromConfigFileEx(cfg_path.c_str());
@@ -47,8 +56,12 @@ bool IecServer::Init() {
     Error("Error parsing config flie!");
     return false;
   }
+   std::cout<<"create model"<<std::endl;
   //根据模型创建服务
   iserver=IedServer_create(imodel);
+  std::cout<<"create server"<<std::endl;
+
+
   //初始化遥控
   if (!ref_resource_map[2].empty()) {
 	  for(auto par:ref_resource_map[2]){
@@ -83,6 +96,7 @@ bool IecServer::Init() {
   IedServer_setConnectionIndicationHandler(iserver,(IedConnectionIndicationHandler)connectionHandler,NULL);
   Start();
   Info("init iec61850server success");
+  std::cout<<"init iec61850server success"<<std::endl;
   return true;
 }
 
@@ -138,162 +152,193 @@ void IecServer::ProccessSpotValue() {
 		spotlist.clear();
 		return;
 	}
+
+
     lock_guard<std::mutex> lock(m_mutex);
+
 	for(SpotValue data:spotlist){
 		std::string m_resource_id=data.resource_id;
 		std::string m_value=data.value;
+
+
 		//遥测map中查找
-		std::string m_reference;
+		std::vector<std::string> m_vec;
 		auto ref=resource_ref_map[0].find(m_resource_id);
 		auto ref_1=resource_ref_map[1].find(m_resource_id);
-		auto ref_2=resource_ref_map[2].find(m_resource_id);
 		if(ref!=resource_ref_map[0].end()){
-			float val_f;
-			if(m_value=="-"){
-				val_f=0.0;
-			}
-			else{
-				val_f=std::stof(m_value);
-			}
-			m_reference=ref->second;
-			MmsValue *float_value=MmsValue_newFloat(val_f);
-			if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str()) != NULL){
-				ModelNode* modelNode =IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str());
-				DataAttribute* dataAttribute_t=(DataAttribute*)ModelNode_getChild(ModelNode_getParent(ModelNode_getParent(modelNode)),"t");
-				IedServer_lockDataModel(iserver);
-				IedServer_updateUTCTimeAttributeValue(iserver,dataAttribute_t,Hal_getTimeInMs());
-				IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, float_value);
-				IedServer_unlockDataModel(iserver);
-			}else{
-				Info("模型中没有{}",m_reference);
+			if(m_value!="-"){
+				m_vec=ref->second;
+				for(auto m_reference:m_vec){
+					updataYC(m_reference,m_value);
+				}
 			}
 		}
 		else if(ref_1!=resource_ref_map[1].end()){
 			//遥信map中查找
-			m_reference.clear();
+			m_vec.clear();
 			bool val_bool;
-			if(m_value=="-"){
-			val_bool=false;
-			}
-			else{
+			if(m_value!="-"){
 				if(std::stoi(m_value)>0){
 					val_bool=true;
 				}
 				else	val_bool=false;
-			}
-			m_reference=ref_1->second;
-			MmsValue *bool_value=MmsValue_newBoolean(val_bool);
-			if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str()) != NULL){
-				ModelNode* modelNode=IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str());
-				DataAttribute* dataAttribute_t=(DataAttribute*)ModelNode_getChild(ModelNode_getParent(modelNode),"t");
-				IedServer_lockDataModel(iserver);
-				IedServer_updateUTCTimeAttributeValue(iserver,dataAttribute_t,Hal_getTimeInMs());
-				IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, bool_value);
-				IedServer_unlockDataModel(iserver);
-			}else{
-				Info("模型中没有{}",m_reference);
-			}
-		}
-		else if(ref_2!=resource_ref_map[2].end()){
-			//遥控map中查找
-			m_reference.clear();
-			bool val_bool;
-			if(m_value=="-"){
-			val_bool=false;
-			}
-			else{
-				if(std::stoi(m_value)>0){
-					val_bool=true;
+
+				m_vec=ref_1->second;
+
+				for(auto &m_reference:m_vec){
+					auto val_symbol=ref_symbol_map.find(m_reference);
+
+					if(val_symbol!=ref_symbol_map.end()){
+						bool tem_bool=val_bool;
+						if(val_symbol->second==true){
+							tem_bool=!tem_bool;
+						}
+						updataYX(m_reference,tem_bool);
+
+						//更新关联量
+						auto linked_ref=ref_link_map.find(m_reference);
+						auto linked_model=link_model_map.find(m_reference);
+						if(linked_ref!=ref_link_map.end()&&linked_model!=link_model_map.end()&&linked_ref->second.empty()==false){
+							if(linked_model->second=="11"){
+								updataYX(linked_ref->second,tem_bool);
+							}
+							else if(linked_model->second=="01"){
+								if(tem_bool==true){
+									updataYX(linked_ref->second,tem_bool);
+								}
+							}
+							else if(linked_model->second=="10"){
+								if(tem_bool==false){
+									updataYX(linked_ref->second,tem_bool);
+								}
+							}
+						}
+					}
 				}
-				else	val_bool=false;
-			}
-			m_reference=ref_2->second;
-			MmsValue *bool_value=MmsValue_newBoolean(val_bool);
-			if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str()) != NULL){
-				ModelNode* modelNode=IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str());
-				DataAttribute* dataAttribute_stval=(DataAttribute*)ModelNode_getChild(ModelNode_getParent(ModelNode_getParent(modelNode)),"stVal");
-				//DataAttribute* dataAttribute_t=(DataAttribute*)ModelNode_getChild(ModelNode_getParent(modelNode),"t");
-				IedServer_lockDataModel(iserver);
-				//IedServer_updateUTCTimeAttributeValue(iserver,dataAttribute_t,Hal_getTimeInMs());
-				IedServer_updateAttributeValue(iserver, dataAttribute_stval, bool_value);
-				IedServer_unlockDataModel(iserver);
-			}else{
-				Info("模型中没有{}",m_reference);
 			}
 		}
+
 	}
 	spotlist.clear();
+}
+
+bool IecServer::updataYC(const std::string& ref,const std::string& value){
+	MmsValue *mms_value;
+	if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, ref.c_str()) != NULL){
+		ModelNode* modelNode =IedModel_getModelNodeByObjectReference(imodel, ref.c_str());
+		DataAttribute* dataAttribute_t=(DataAttribute*)ModelNode_getChild(ModelNode_getParent(ModelNode_getParent(modelNode)),"t");
+
+		if(ref.back()=='i'){
+			int64_t val=std::strtoll(value.c_str(),NULL,10);
+			mms_value=MmsValue_newIntegerFromInt64(val);
+			IedServer_lockDataModel(iserver);
+			IedServer_updateUTCTimeAttributeValue(iserver,dataAttribute_t,Hal_getTimeInMs());
+			IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
+			IedServer_unlockDataModel(iserver);
+			std::cout<<"ref:  "<<ref<<"   mms_value:   "<<MmsValue_toInt64(mms_value)<<std::endl;
+		}else if(ref.back()=='f'){
+			float val=std::stof(value);
+			mms_value=MmsValue_newFloat(val);
+
+			IedServer_lockDataModel(iserver);
+			IedServer_updateUTCTimeAttributeValue(iserver,dataAttribute_t,Hal_getTimeInMs());
+			IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
+			IedServer_unlockDataModel(iserver);
+
+		}else if(ref.back()=='d'){
+			mms_value=MmsValue_newVisibleString(value.c_str());
+
+			IedServer_lockDataModel(iserver);
+			IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
+			IedServer_unlockDataModel(iserver);
+		}
+		Info("updata : ref: {} value: {} successed",ref,value);
+	}else{
+		Info("do not find {} !",ref);
+		return false;
+	}
+	return true;
+}
+
+
+bool IecServer::updataYX(const std::string& ref,bool val_bool){
+	MmsValue *bool_value=MmsValue_newBoolean(val_bool);
+	if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, ref.c_str()) != NULL){
+		ModelNode* modelNode=IedModel_getModelNodeByObjectReference(imodel, ref.c_str());
+		DataAttribute* dataAttribute_t=(DataAttribute*)ModelNode_getChild(ModelNode_getParent(modelNode),"t");
+		IedServer_lockDataModel(iserver);
+		IedServer_updateUTCTimeAttributeValue(iserver,dataAttribute_t,Hal_getTimeInMs());
+		IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, bool_value);
+		IedServer_unlockDataModel(iserver);
+	}else{
+		Info("模型中没有{}",ref);
+		return false;
+	}
+	return true;
 }
 
 std::string IecServer::GetConnectStatus() {
   return "NOT_SERVING";
 }
-bool IecServer::Loadconfig(const std::string config_file){
+bool IecServer::Loadconfig(const std::string& config_file){
 	cfg = std::make_shared<Iecconfig>();
-	xpack::json::decode_file(config_file,*cfg);
+	std::string file=config_file;
+	xpack::json::decode_file(file,*cfg);
 	if(cfg==nullptr){
 		return false;
 	}
 	return true;
 }
-bool IecServer::ParseXlsx(const std::string filepath){
+bool IecServer::ParseXlsx(const std::string& filepath){
 	try{
 		OpenXLSX::XLDocument doc;
 		std::unordered_map<std::string,std::string> reference = std::unordered_map<std::string,std::string>();
-		std::unordered_map<std::string,std::string> u_reference = std::unordered_map<std::string,std::string>();
+		std::map<std::string,std::vector<std::string>> u_reference = std::map<std::string,std::vector<std::string>>();
 		doc.open(filepath);
 		if (doc.workbook().sheetExists("YC")) {
 			auto sheet = doc.workbook().worksheet("YC");
-			reference.clear();
-			u_reference.clear();
-			for(auto iter = (++sheet.rows().begin());iter!=sheet.rows().end();iter++){
-				auto valList = std::vector<OpenXLSX::XLCellValue>(iter->values());
-				reference.emplace(MakeString(valList[4]),valList[6]);
-				u_reference.emplace(valList[6],MakeString(valList[4]));
+			//读取遥测表
+			if(readSheet(sheet)){
+				Info("read sheet YC successed");
+			}else{
+				Info("read sheet YC failed");
 			}
-			ref_resource_map.emplace_back(reference);
-			resource_ref_map.emplace_back(u_reference);
-
 		}
 		if (doc.workbook().sheetExists("YX")) {
 			auto sheet = doc.workbook().worksheet("YX");
-			reference.clear();
-			u_reference.clear();
+			if(readSheet(sheet)){
+				Info("read sheet YX successed");
+			}else{
+				Info("read sheet YX failed");
+			}
+
 			for(auto iter = (++sheet.rows().begin());iter!=sheet.rows().end();iter++){
 				auto valList = std::vector<OpenXLSX::XLCellValue>(iter->values());
-				reference.emplace(MakeString(valList[4]),valList[6]);
-				u_reference.emplace(valList[6],MakeString(valList[4]));
+				ref_symbol_map.emplace(MakeString(valList[4]),valList[8]);        //DA的引用和是否取反存入map
+				ref_link_map.emplace(MakeString(valList[4]),MakeString(valList[9])); //DA的引用和关联引用存入map
+				link_model_map.emplace(MakeString(valList[4]),valList[10]);          //DA的引用和关联模式存入map
 			}
-			ref_resource_map.emplace_back(reference);
-			resource_ref_map.emplace_back(u_reference);
-
 		}
 		if (doc.workbook().sheetExists("YK")) {
 			auto sheet = doc.workbook().worksheet("YK");
-			reference.clear();
-			u_reference.clear();
-			for(auto iter = (++sheet.rows().begin());iter!=sheet.rows().end();iter++){
-				auto valList = std::vector<OpenXLSX::XLCellValue>(iter->values());
-				reference.emplace(MakeString(valList[4]),valList[6]);
-				u_reference.emplace(valList[6],MakeString(valList[4]));
+			//读取遥信表
+			if(readSheet(sheet)){
+				Info("read sheet YK successed");
+			}else{
+				Info("read sheet YK failed");
 			}
-			ref_resource_map.emplace_back(reference);
-			resource_ref_map.emplace_back(u_reference);
-
 		}
 		if (doc.workbook().sheetExists("YT")) {
 			auto sheet = doc.workbook().worksheet("YT");
-			for(auto iter = (++sheet.rows().begin());iter!=sheet.rows().end();iter++){
-				auto valList = std::vector<OpenXLSX::XLCellValue>(iter->values());
-				reference.emplace(MakeString(valList[4]),valList[6]);
-				u_reference.emplace(valList[6],MakeString(valList[4]));
+			if(readSheet(sheet)){
+				Info("read sheet YT successed");
+			}else{
+				Info("read sheet YT failed");
 			}
-			ref_resource_map.emplace_back(reference);
-			resource_ref_map.emplace_back(u_reference);
-
 		}
 		doc.close();
-	}catch (const std::exception ex) {
+	}catch(const std::exception ex) {
+		return false;
 	}
 	if(ref_resource_map.size()<1||resource_ref_map.size()<1){
 		return false;
@@ -303,15 +348,45 @@ bool IecServer::ParseXlsx(const std::string filepath){
 	}
 }
 
-std::string IecServer::MakeString(std::string str) {
+bool IecServer::readSheet(OpenXLSX::XLWorksheet &sheet){
+	std::unordered_map<std::string,std::string> ref_to_spot = std::unordered_map<std::string,std::string>();
+	std::map<std::string,std::vector<std::string>> spot_to_ref = std::map<std::string,std::vector<std::string>>();
+	try{
+		for(auto iter = (++sheet.rows().begin());iter!=sheet.rows().end();iter++){
+			auto valList = std::vector<OpenXLSX::XLCellValue>(iter->values());
+			ref_to_spot.emplace(MakeString(valList[4]),valList[6]);
+			auto vec=spot_to_ref.find(valList[6]);
+			if(vec!=spot_to_ref.end()){
+				auto tem=vec->second;
+				tem.emplace_back(MakeString(valList[4]));
+				spot_to_ref[valList[6]]= tem;
+			}
+			else{
+				std::vector<string> tem=std::vector<string>();
+				tem.emplace_back(MakeString(valList[4]));
+				spot_to_ref.emplace(valList[6],tem);
+			}
+		}
+
+		ref_resource_map.emplace_back(ref_to_spot);
+		resource_ref_map.emplace_back(spot_to_ref);
+	}catch(const std::exception ex) {
+		return false;
+	}
+	return true;
+}
+
+std::string IecServer::MakeString(const std::string& str) {
 	std::string line = str;
 	if (line.length() < 4)
 		return line;
 	for (int i = 3; i < line.length(); i++) {
-		if (line[i-3] == '$' &&line[i-2]=='M' && line[i - 1] == 'X' && line[i] == '$') {
-			line.erase(i-3, 4);
-			line.insert(i-3, ".");
-			line = "TEMPLATE" + line + ".mag.f";
+		if (line[i] == '$' && line[i + 1] == 'M' && line[i + 2] == 'X' && line[i + 3] == '$') {
+			line.erase(i, 4);
+			line.insert(i, ".");
+			//line = "TEMPLATE" + line + ".mag.f";
+			replace(line.begin(), line.end(), '$', '.');
+			line = "TEMPLATE" + line;
 			return line;
 		}
 		else if (line[i] == '$' && line[i + 1] == 'S' && line[i + 2] == 'T' && line[i + 3] == '$') {
@@ -334,6 +409,13 @@ std::string IecServer::MakeString(std::string str) {
 			line = "TEMPLATE" + line;
 			return line;
 		}
+		else if (line[i] == '$' && line[i + 1] == 'D' && line[i + 2] == 'C' && line[i + 3] == '$') {
+			line.erase(i, 4);
+			line.insert(i, ".");
+			replace(line.begin(), line.end(), '$', '.');
+			line = "TEMPLATE" + line;
+			return line;
+		}
 	}
 	return line;
 }
@@ -347,10 +429,10 @@ std::string IecServer::MakeString(std::string str) {
 	ClientConnection clientCon = ControlAction_getClientConnection(action);
 
 	if (clientCon) {
-		printf("Control from client %s\n", ClientConnection_getPeerAddress(clientCon));
+		Info("Control from client {}", ClientConnection_getPeerAddress(clientCon));
 	}
 	else {
-		printf("clientCon == NULL!\n");
+		Info("clientCon == NULL!");
 	}
 
 	if (parameter != NULL) {
@@ -369,14 +451,18 @@ std::string IecServer::MakeString(std::string str) {
 			std::cout<<val_str<<std::endl;
 		}
 		DataAttribute* dataAttribute = (DataAttribute*)ModelNode_getChild((ModelNode*)parameter, "stVal");
-		//DataAttribute* dataAttribute1=(DataAttribute*)ModelNode_getChild((ModelNode*)parameter, "T");
 		ModelNode* modelNode=ModelNode_getChild(ModelNode_getChild((ModelNode*)parameter, "Oper"),"ctlVal");
 		auto rid=IecServer::GetInstance().ref_resource_map[2].find(ModelNode_getObjectReference(modelNode,NULL));
 		if(rid!=IecServer::GetInstance().ref_resource_map[2].end()){
-			//IedServer_updateAttributeValue(IecServer::GetInstance().iserver,dataAttribute,value);
-			//IedServer_updateUTCTimeAttributeValue(IecServer::GetInstance().iserver,dataAttribute1,Hal_getTimeInMs());
 			int res=IecCenter::GetInstance().Control(rid->second,val_str);
 			Info("Control {}  {}result {}",rid->second,val_str,res);
+			if(res==0){
+				return CONTROL_RESULT_OK;
+			}
+			else{
+				Info("Control {} failed",rid->second);
+				return CONTROL_RESULT_FAILED;
+			}
 			return CONTROL_RESULT_OK;
 		}
 	}
@@ -388,26 +474,34 @@ std::string IecServer::MakeString(std::string str) {
 }
 
 MmsDataAccessError IecServer::writeAccessHandler(DataAttribute* dataAttribute,MmsValue* value,ClientConnection connection,void* parameter){
-	Info("control handler called");
-	float val_f=MmsValue_toFloat(value);
-	if((val_f>=0.f)&&(val_f<=1000.1f)){
-		std::string val_str=std::to_string(val_f);
-		ModelNode* modelNode=(ModelNode*)dataAttribute;
-		std::string ref_str=ModelNode_getObjectReference(modelNode,NULL);
-		std::cout<<ref_str<<std::endl;
-		auto rid=IecServer::GetInstance().ref_resource_map[3].find(ref_str);
-		if(rid!=IecServer::GetInstance().ref_resource_map[3].end()){
-			int res=IecCenter::GetInstance().Control(rid->second,val_str);
-			//IedServer_updateAttributeValue(IecServer::GetInstance().iserver,dataAttribute,value);
-			Info("Control {}  {}result {}",rid->second,val_str,res);
+	Info("write handler called");
+	std::string val_str="";
+	if(MmsValue_getType(value)==MMS_FLOAT){
+		float val_f=MmsValue_toFloat(value);
+		val_str=std::to_string(val_f);
+	}else if(MmsValue_getType(value)==MMS_STRING||MmsValue_getType(value)==MMS_VISIBLE_STRING){
+		 val_str=MmsValue_toString(value);
+	}else if(MmsValue_getType(value)==MMS_INTEGER){
+		int64_t val_i=MmsValue_toInt64(value);
+		 val_str=std::to_string(val_i);
+	}
+	ModelNode* modelNode=(ModelNode*)dataAttribute;
+	std::string ref_str=ModelNode_getObjectReference(modelNode,NULL);
+	std::cout<<ref_str<<std::endl;
+	auto rid=IecServer::GetInstance().ref_resource_map[3].find(ref_str);
+	if(rid!=IecServer::GetInstance().ref_resource_map[3].end()){
+		int res=IecCenter::GetInstance().Control(rid->second,val_str);
+		Info("Control {}  {}result {}",rid->second,val_str,res);
+		if(res==0){
 			return DATA_ACCESS_ERROR_SUCCESS;
 		}
 		else{
+			Info("Control {} failed",rid->second);
 			return DATA_ACCESS_ERROR_OBJECT_VALUE_INVALID;
 		}
 	}
 	else{
-		return DATA_ACCESS_ERROR_OBJECT_ACCESS_DENIED;
+		return DATA_ACCESS_ERROR_OBJECT_VALUE_INVALID;
 	}
 }
 
