@@ -1,18 +1,18 @@
-#include "shared_resource_manager.h"
+#include "shared_resource.h"
 
 #include <cinatra.hpp>
 
 #include "pkg/util/log/log.h"
 
 namespace xbrother {
-namespace xboard {
+namespace resource {
 
-SharedResourceManager::SharedResourceManager() {
+SharedResource::SharedResource() {
   m_close = false;
   m_upToDate = false;
 }
 
-SharedResourceManager::~SharedResourceManager() {
+SharedResource::~SharedResource() {
   m_close = true;
   m_observers.clear();
 }
@@ -26,10 +26,9 @@ SharedResourceManager::~SharedResourceManager() {
  * 异步时总是返回true;同步时将会等待,返回接口是否调用并成功解析返回值
  * 应当认为只有false有意义
  */
-bool SharedResourceManager::UpdateResource(const std::string& flag,
-                                           bool async) {
+bool SharedResource::UpdateResource(const std::string& flag, bool async) {
   if (async) {
-    std::thread update_thread(&SharedResourceManager::UpdateAll, this, flag);
+    std::thread update_thread(&SharedResource::UpdateAll, this, flag);
     update_thread.detach();
     return true;
   } else {
@@ -39,17 +38,17 @@ bool SharedResourceManager::UpdateResource(const std::string& flag,
 
 //订阅者主动获取最新的资源。如果不是最新的，调cmdb接口更新
 // PS:如果更新失败，最后结果可能仍然不是最新的,可以根据m_upToDate判断
-const nlohmann::json& SharedResourceManager::GetResource() {
-  if (!m_upToDate) m_upToDate = NotifyCMDB("SharedResourceManager");
+const nlohmann::json& SharedResource::GetResource() {
+  if (!m_upToDate) m_upToDate = NotifyCMDB("SharedResource");
   return m_resource;
 }
 
-void SharedResourceManager::SetOverDue() {
+void SharedResource::SetOverDue() {
   m_upToDate = false;
   NotifyObserverOverDue();
 }
 
-void SharedResourceManager::Attach(
+void SharedResource::Attach(
     const std::shared_ptr<IResourceObserver>& observer) {
   std::lock_guard<std::shared_mutex> lock(m_mtxObserver);
   //避免重复添加
@@ -61,56 +60,55 @@ void SharedResourceManager::Attach(
   m_observers.emplace_back(observer);
 }
 
-void SharedResourceManager::Detach(
+void SharedResource::Detach(
     const std::shared_ptr<IResourceObserver>& observer) {
   std::lock_guard<std::shared_mutex> lock(m_mtxObserver);
   m_observers.remove(observer);
 }
 
 //主动全量更新并通知观察者
-bool SharedResourceManager::UpdateAll(const std::string& flag) {
+bool SharedResource::UpdateAll(const std::string& flag) {
   m_upToDate = NotifyCMDB(flag);
   if (m_upToDate) NotifyObserverUpdate(flag);
   return m_upToDate;
 }
 
 //通过cmdb更新全量资源
-bool SharedResourceManager::NotifyCMDB(const std::string& flag) {
+bool SharedResource::NotifyCMDB(const std::string& flag) {
   nlohmann::json reqObj;
   reqObj["version"] = 0;
   reqObj["type"] = "sync";
   reqObj["token"] = flag;
   auto reqStr = reqObj.dump();
 
-  Info("SharedResourceManager NotifyPushResource request:{}", reqStr);
+  Info("SharedResource NotifyPushResource request:{}", reqStr);
   auto cli = cinatra::client_factory::instance().new_client();
   cinatra::response_data resp =
       cli->post(SharedResourceConfig::cmdb_resource_url, reqStr,
                 SharedResourceConfig::time_out);
 
   if (resp.status == 200) {
-    Info("SharedResourceManager NotifyPushResource success, token: {}", flag);
+    Info("SharedResource NotifyPushResource success, token: {}", flag);
     std::lock_guard<std::mutex> lock(m_mtxResource);
     if (resp.resp_body.size() < 10) {
-      Info("SharedResourceManager get empty resource!");
+      Info("SharedResource get empty resource!");
       m_resource.clear();
     } else {
       try {
         m_resource = std::move(nlohmann::json::parse(resp.resp_body));
       } catch (const std::exception& e) {
-        Error("SharedResourceManager parse resource result error:{}", e.what());
+        Error("SharedResource parse resource result error:{}", e.what());
         return false;
       }
     }
     return true;
   }
-  Error("SharedResourceManager update resource failed, status: {}",
-        resp.status);
+  Error("SharedResource update resource failed, status: {}", resp.status);
   return false;
 }
 
 //通知观察者更新
-void SharedResourceManager::NotifyObserverUpdate(const std::string& flag) {
+void SharedResource::NotifyObserverUpdate(const std::string& flag) {
   std::lock_guard<std::shared_mutex> lock(m_mtxObserver);
   for (const auto& observer : m_observers) {
     if (observer != nullptr)
@@ -122,7 +120,7 @@ void SharedResourceManager::NotifyObserverUpdate(const std::string& flag) {
 }
 
 //通知观察者过期
-void SharedResourceManager::NotifyObserverOverDue() {
+void SharedResource::NotifyObserverOverDue() {
   std::lock_guard<std::shared_mutex> lock(m_mtxObserver);
   for (const auto& observer : m_observers) {
     if (observer != nullptr)
@@ -133,5 +131,5 @@ void SharedResourceManager::NotifyObserverOverDue() {
   }
 }
 
-}  // namespace xboard
+}  // namespace resource
 }  // namespace xbrother

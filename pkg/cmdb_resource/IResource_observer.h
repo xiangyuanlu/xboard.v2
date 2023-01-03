@@ -2,10 +2,10 @@
 #include <nlohmann/json.hpp>
 #include <string>
 namespace xbrother {
-namespace xboard {
-class SharedResourceManager;
+namespace resource {
+class SharedResource;
 class IResourceObserver {
-  friend class SharedResourceManager;
+  friend class SharedResource;
 
  protected:
   //当资源过期时收到通知，不应该立即作出反应，应等待更新
@@ -14,5 +14,5 @@ class IResourceObserver {
   virtual void OnUpdate(const nlohmann::json& resource,
                         const std::string& flag) = 0;
 };
-}  // namespace xboard
+}  // namespace resource
 }  // namespace xbrother

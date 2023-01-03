@@ -1,5 +1,4 @@
 //管理来自cmdb的device、spot等资源
-// TODO提供单独的app供其他APP调用
 #pragma once
 #include <atomic>
 #include <list>
@@ -10,15 +9,15 @@
 #include "IResource_observer.h"
 
 namespace xbrother {
-namespace xboard {
-class SharedResourceManager {
+namespace resource {
+class SharedResource {
  public:
-  static SharedResourceManager& GetInstance() {
-    static SharedResourceManager instance;
+  static SharedResource& GetInstance() {
+    static SharedResource instance;
     return instance;
   }
-  SharedResourceManager(const SharedResourceManager&) = delete;
-  SharedResourceManager& operator=(const SharedResourceManager&) = delete;
+  SharedResource(const SharedResource&) = delete;
+  SharedResource& operator=(const SharedResource&) = delete;
 
   bool UpdateResource(const std::string& flag, bool async = true);
   const nlohmann::json& GetResource();
@@ -28,10 +27,10 @@ class SharedResourceManager {
 
   void Attach(const std::shared_ptr<IResourceObserver>& observer);
   void Detach(const std::shared_ptr<IResourceObserver>& observer);
-  ~SharedResourceManager();
+  ~SharedResource();
 
  private:
-  SharedResourceManager();
+  SharedResource();
 
   bool UpdateAll(const std::string& flag);
   bool NotifyCMDB(const std::string& flag);
@@ -58,5 +57,5 @@ class SharedResourceConfig {
   static const size_t time_out = 5;
 };
 
-}  // namespace xboard
+}  // namespace resource
 }  // namespace xbrother
