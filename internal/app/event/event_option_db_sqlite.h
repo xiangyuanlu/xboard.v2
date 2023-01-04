@@ -55,6 +55,8 @@ class EventOptionDBSqlite : public IEventOptionDB {
   sqlite3_stmt *m_stmtUpdate{NULL};
   sqlite3_stmt *m_stmtDel{NULL};
   sqlite3_stmt *m_stmtInsert{NULL};
+  sqlite3_stmt *m_stmtSelect{NULL};
+  sqlite3_stmt *m_stmtExpCleanup{NULL};
   int m_maxEvent{10000};
 };
 

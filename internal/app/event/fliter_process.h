@@ -40,11 +40,9 @@ class FilterProcess : public IProcessor {
   std::shared_ptr<StatusEventProcess> m_statueEvent{nullptr};
   SpotValue m_lastValue{};
   FilterRule m_filterRule{};
-  SpotValue m_testValue{};
 
  private:
   int64_t m_times{0};
-  int64_t m_testCount{0};
   STimerNode *m_timerNode{nullptr};
 };
 

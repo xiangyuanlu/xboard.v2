@@ -58,9 +58,6 @@ int FilterProcess::Process(const SpotValue &spot) {
       EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
   if (valueType == "string") return RETURN_PASS;
 
-  // std::cout << "last vaule:" << m_testValue.resource_id
-  //           << " ,now value:" << spot.resource_id << std::endl;
-  // m_testValue = spot;
   //过滤正常值
   if (IsNormalValue(spot.value)) {
     return NormalProcess(spot);

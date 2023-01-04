@@ -372,7 +372,6 @@ int EventApp::CreateProcessChain() {
         vecEventGen.emplace_back(eventProc);
       }
     }
-
     for (auto& eventGen : vecEventGen) {
       for (int i = 0; i < int(m_procOrder.size()); i++)
         procChin.emplace_back(nullptr);
@@ -382,6 +381,14 @@ int EventApp::CreateProcessChain() {
       }
       procChin[m_procOrder["filter"]] = fileProc;
       procChin[m_procOrder["event"]] = eventGen;
+      vecProcChain.emplace_back(procChin);
+    }
+    if (hasValidateRule && vecEventGen.empty()) {
+      for (int i = 0; i < int(m_procOrder.size()); i++)
+        procChin.emplace_back(nullptr);
+      fileProc = ProcessorFactory::CreateProcess(ProcessType::FILTER);
+      fileProc->Unmarshal(valiPayload);
+      procChin[m_procOrder["filter"]] = fileProc;
       vecProcChain.emplace_back(procChin);
     }
     m_procChain[reID] = vecProcChain;
@@ -488,49 +495,6 @@ int EventApp::ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values) {
         }
       }
     }
-    /**************test*************/
-    /*else {
-      Info("add rule:{},size:{}", reID, m_procChain.size());
-      for (const auto& ruleMap : m_mapRuleMap) {
-        std::vector<std::vector<IProcessor*>> vecProcChain;  //多组处理链
-        std::vector<IProcessor*> procChin;                   //一组处理链
-        std::vector<IProcessor*> vecEventGen;  //事件器生成集合
-        IProcessor* fileProc = nullptr;
-        IProcessor* eventProc = nullptr;
-        // for (int i = 0; i < int(m_procOrder.size()); i++)
-        //   procChin.emplace_back(nullptr);
-        auto rules = ruleMap.second;
-        //添加过滤和事件生成器
-        for (const auto& rule : rules) {
-          if (rule.type == "ValidateRule") {  //过滤器
-            fileProc = ProcessorFactory::CreateProcess(ProcessType::FILTER);
-            fileProc->Unmarshal(rule.payload);
-            // procChin[m_procOrder["filter"]] = fileProc;
-          } else if (rule.type == "ThresholdRule") {  //阈值算法
-            eventProc = ProcessorFactory::CreateProcess(ProcessType::THRESHOLD);
-            eventProc->Unmarshal(rule.payload);
-            vecEventGen.emplace_back(eventProc);
-            // procChin[m_procOrder["event"]] = eventProc;
-          } else if (rule.type == "ChangeRule") {  //变化算法
-            eventProc = ProcessorFactory::CreateProcess(ProcessType::CHANGE);
-            eventProc->Unmarshal(rule.payload);
-            vecEventGen.emplace_back(eventProc);
-            // procChin[m_procOrder["event"]] = eventProc;
-          }
-        }
-
-        for (auto& eventGen : vecEventGen) {
-          for (int i = 0; i < int(m_procOrder.size()); i++)
-            procChin.emplace_back(nullptr);
-          procChin[m_procOrder["filter"]] = fileProc;
-          procChin[m_procOrder["event"]] = eventGen;
-          vecProcChain.emplace_back(procChin);
-        }
-        m_procChain[reID] = vecProcChain;
-        break;
-      }
-    }*/
-    /************test******************/
 
     // SOE和丢失事件
     auto itOther = m_procOther.find(reID);
@@ -833,7 +797,7 @@ void EventApp::SetAllEvent(const std::deque<EventInfo>& queue) {
   m_dequeEvent = queue;
 }*/
 
-int EventApp::UpdateDevice(){
+int EventApp::UpdateDevice() {
   m_spotMgr->ProactiveUpdate();
   return SUCCESS_X;
 }

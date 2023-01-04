@@ -18,6 +18,8 @@ EventOptionDBSqlite::EventOptionDBSqlite()
       m_stmtUpdate(NULL),
       m_stmtDel(NULL),
       m_stmtInsert(NULL),
+      m_stmtSelect(NULL),
+      m_stmtExpCleanup(NULL),
       m_maxEvent(10000) {}
 
 EventOptionDBSqlite::~EventOptionDBSqlite() {
@@ -365,82 +367,91 @@ int EventOptionDBSqlite::DatabaseToCache() {
 }
 
 int EventOptionDBSqlite::CheckMaxEvent() {
-  int count{0};
-  sqlite3_stmt *stmtSelect{NULL};
+  int count = 0;
+  // sqlite3_stmt *m_stmtSelect{NULL};
   std::string strSelect = "SELECT count(id) FROM event";
-  int rc = sqlite3_prepare_v2(m_db, strSelect.c_str(), strSelect.size(),
-                              &stmtSelect, NULL);
-  if (rc != SQLITE_OK) {
-    Error("sqlite3_prepare_v2 sql:{} failed", strSelect.c_str());
-    if (stmtSelect != NULL) {
-      sqlite3_finalize(stmtSelect);
-      stmtSelect = NULL;
+  int rc = 0;
+  if (m_stmtSelect == NULL) {
+    rc = sqlite3_prepare_v2(m_db, strSelect.c_str(), strSelect.size(),
+                            &m_stmtSelect, NULL);
+    if (rc != SQLITE_OK) {
+      Error("sqlite3_prepare_v2 sql:{} failed", strSelect.c_str());
+      if (m_stmtSelect != NULL) {
+        sqlite3_finalize(m_stmtSelect);
+        m_stmtSelect = NULL;
+      }
+      return SQLITE_EXEC_ERROR;
     }
-    return SQLITE_EXEC_ERROR;
   }
-  while (sqlite3_step(stmtSelect) == SQLITE_ROW) {
-    char *countChar = (char *)sqlite3_column_text(stmtSelect, 0);
+
+  while (sqlite3_step(m_stmtSelect) == SQLITE_ROW) {
+    char *countChar = (char *)sqlite3_column_text(m_stmtSelect, 0);
     if (countChar) count = std::atoi(countChar);
   }
 
   if (count > (m_maxEvent + m_maxEvent * 0.2)) {
     ExpirationCleanup();
   }
-  sqlite3_finalize(stmtSelect);
+  sqlite3_finalize(m_stmtSelect);
+  m_stmtSelect = NULL;
   return SUCCESS_X;
 }
+
 int EventOptionDBSqlite::ExpirationCleanup() {
-  sqlite3_stmt *stmtExpCleanup{NULL};
+  // sqlite3_stmt *stmtExpCleanup{NULL};
   //保留旧的事件
-  // std::string strCleanup =
-  //     "DELETE FROM event WHERE (SELECT count(id) FROM event) > ? AND id IN "
-  //     "(SELECT id FROM event ORDER BY createTime LIMIT (SELECT count(id) FROM
-  //     " "event) OFFSET ?);";
+  //  std::string strCleanup =
+  //      "DELETE FROM event WHERE (SELECT count(id) FROM event) > ? AND id IN "
+  //      "(SELECT id FROM event ORDER BY createTime LIMIT (SELECT count(id)
+  //      FROM " "event) OFFSET ?);";
   //保留最新的事件
   std::string strCleanup =
       "DELETE FROM event WHERE id NOT IN (SELECT id FROM event ORDER BY "
       "createTime DESC LIMIT ?)";
-  int rc = sqlite3_prepare_v2(m_db, strCleanup.c_str(), strCleanup.size(),
-                              &stmtExpCleanup, NULL);
-  if (rc != SQLITE_OK) {
-    Error("sqlite3_prepare_v2 sql:{} failed", strCleanup.c_str());
-    if (stmtExpCleanup != NULL) {
-      sqlite3_finalize(stmtExpCleanup);
-      stmtExpCleanup = NULL;
+  int rc = 0;
+  if (m_stmtExpCleanup == NULL) {
+    rc = sqlite3_prepare_v2(m_db, strCleanup.c_str(), strCleanup.size(),
+                            &m_stmtExpCleanup, NULL);
+    if (rc != SQLITE_OK) {
+      Error("sqlite3_prepare_v2 sql:{} failed", strCleanup.c_str());
+      if (m_stmtExpCleanup != NULL) {
+        sqlite3_finalize(m_stmtExpCleanup);
+        m_stmtExpCleanup = NULL;
+      }
+      return SQLITE_EXEC_ERROR;
     }
+  }
+
+  sqlite3_reset(m_stmtExpCleanup);
+  if (sqlite3_bind_int(m_stmtExpCleanup, 1, m_maxEvent) != SQLITE_OK) {
+    Error("sqlite3_bind_int run enable failed");
+    if (m_stmtExpCleanup != NULL) {
+      sqlite3_finalize(m_stmtExpCleanup);
+    }
+    m_stmtExpCleanup = NULL;
     return SQLITE_EXEC_ERROR;
   }
 
-  sqlite3_reset(stmtExpCleanup);
-  if (sqlite3_bind_int(stmtExpCleanup, 1, m_maxEvent) != SQLITE_OK) {
+  /*if (sqlite3_bind_int(m_stmtExpCleanup, 2, m_maxEvent) != SQLITE_OK) {
     Error("sqlite3_bind_int run enable failed");
-    if (stmtExpCleanup != NULL) {
-      sqlite3_finalize(stmtExpCleanup);
+    if (m_stmtExpCleanup != NULL) {
+      sqlite3_finalize(m_stmtExpCleanup);
     }
-    stmtExpCleanup = NULL;
-    return SQLITE_EXEC_ERROR;
-  }
-
-  /*if (sqlite3_bind_int(stmtExpCleanup, 2, m_maxEvent) != SQLITE_OK) {
-    Error("sqlite3_bind_int run enable failed");
-    if (stmtExpCleanup != NULL) {
-      sqlite3_finalize(stmtExpCleanup);
-    }
-    stmtExpCleanup = NULL;
+    m_stmtExpCleanup = NULL;
     return SQLITE_EXEC_ERROR;
   }*/
 
-  rc = sqlite3_step(stmtExpCleanup);
+  rc = sqlite3_step(m_stmtExpCleanup);
   if (rc != SQLITE_DONE) {
     Error("sqlite3_step failed");
-    if (stmtExpCleanup != NULL) {
-      sqlite3_finalize(stmtExpCleanup);
+    if (m_stmtExpCleanup != NULL) {
+      sqlite3_finalize(m_stmtExpCleanup);
     }
-    stmtExpCleanup = NULL;
+    m_stmtExpCleanup = NULL;
     return SQLITE_EXEC_ERROR;
   }
-  sqlite3_finalize(stmtExpCleanup);
-  stmtExpCleanup = NULL;
+  sqlite3_finalize(m_stmtExpCleanup);
+  m_stmtExpCleanup = NULL;
 
   return SUCCESS_X;
 }
@@ -789,7 +800,7 @@ int EventOptionDBSqlite::DBToEventInfo(sqlite3_stmt *stmt, EventInfo &event) {
 int EventOptionDBSqlite::ExportEvent(const EventExportReq *request,
                                      std::vector<EventInfo> &events) {
   std::string strWhere;
-  std::string strSql = "SELECT * FROM event " + strWhere;
+  std::string strSql = "SELECT * FROM event ";
   if (!request->id_list().empty()) {
     strWhere.append("WHERE (");
     for (auto id : request->id_list()) {
@@ -804,6 +815,7 @@ int EventOptionDBSqlite::ExportEvent(const EventExportReq *request,
   } else {
     strWhere = GetConditionStr(request->select_condition());
   }
+  strSql += strWhere + "ORDER BY createTime";
 
   sqlite3_stmt *stmtGet{NULL};
   int rc =
@@ -816,7 +828,9 @@ int EventOptionDBSqlite::ExportEvent(const EventExportReq *request,
     return SQLITE_EXEC_ERROR;
   }
   //全量查询
+  int total = 0;
   while (sqlite3_step(stmtGet) == SQLITE_ROW) {
+    if (++total > m_maxEvent) break;
     EventInfo event;
     DBToEventInfo(stmtGet, event);
 

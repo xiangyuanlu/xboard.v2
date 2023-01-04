@@ -566,7 +566,7 @@ void ApiApp::DelDevice(const handy::HttpConnPtr &conn) {
 
   //通知事件App更新资源
   auto eventApp = getEventApp();
-   if (eventApp != nullptr) {
+  if (eventApp != nullptr) {
     eventApp->UpdateDevice();
   }
 
@@ -2118,8 +2118,13 @@ void ApiApp::PostUpdateRuleFile(const handy::HttpConnPtr &conn) {
 
   //失败则回复失败并且还原
   if (ret != SUCCESS_X) {
-    std::string strBakToNew = "mv " + strBak + " " + strNew;
-    system(strBakToNew.c_str());
+    if (xbrother::util::FileExist(strBak)) {
+      std::string strBakToNew = "mv " + strBak + " " + strNew;
+      system(strBakToNew.c_str());
+    } else {
+      std::string strRm = "rm " + strNew;
+      system(strRm.c_str());
+    }
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
