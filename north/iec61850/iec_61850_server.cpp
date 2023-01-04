@@ -40,15 +40,10 @@ IecServer::IecServer(){
 IecServer::~IecServer() { Stop(); }
 
 bool IecServer::Init() {
-	return false;
-
   //解析xlsx映射表
-  if(!ParseXlsx(xlsx_path)){
-	  Error("parse xlsx error\n");
-	   std::cout<<"parse xlsx error"<<std::endl;
-	  //return false;
-  }else{
-	  std::cout<<"parse xlsx success"<<std::endl;
+  if (!ParseXlsx(xlsx_path)) {
+    Error("parse xlsx error");
+    // return false;
   }
   //读取cfg文件
   imodel=ConfigFileParser_createModelFromConfigFileEx(cfg_path.c_str());
@@ -93,15 +88,18 @@ bool IecServer::Init() {
   mms_server=IedServer_getMmsServer(iserver);
   IedServer_setFilestoreBasepath(iserver,log_path.c_str());
   MmsServer_installFileAccessHandler(mms_server,fileAccessHandler,NULL);
-  IedServer_setConnectionIndicationHandler(iserver,(IedConnectionIndicationHandler)connectionHandler,NULL);
-  Start();
-  Info("init iec61850server success");
-  std::cout<<"init iec61850server success"<<std::endl;
+  IedServer_setConnectionIndicationHandler(
+      iserver, (IedConnectionIndicationHandler)connectionHandler, NULL);
   return true;
 }
 
 void IecServer::Start() {
+  if (m_run) {
+    Stop();
+  }
   if (!m_run) {
+    //初始化配置
+    Init();
     std::lock_guard<std::mutex> lock(m_mutex);
     m_run = true;
     //运行
@@ -118,12 +116,12 @@ void IecServer::Start() {
 
 void IecServer::Stop() {
   std::lock_guard<std::mutex> lock(m_mutex);
-  if (!m_run) {
+  if (m_run) {
     m_run = false;
 	IedServer_stop(iserver);
 	IedServer_destroy(iserver);
 	IedModel_destroy(imodel);
-   }
+  }
 }
 
 void IecServer::Run() {
@@ -280,6 +278,12 @@ bool IecServer::updataYX(const std::string& ref,bool val_bool){
 std::string IecServer::GetConnectStatus() {
   return "NOT_SERVING";
 }
+
+void IecServer::setPort(int port) { tcpPort = port; }
+void IecServer::setFileServicePath(const std::string fileLogPath) {
+  log_path = fileLogPath;
+}
+
 bool IecServer::Loadconfig(const std::string& config_file){
 	cfg = std::make_shared<Iecconfig>();
 	std::string file=config_file;

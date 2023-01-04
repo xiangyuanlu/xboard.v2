@@ -70,8 +70,12 @@ class IecServer {
   void ProccessSpotValue();
   //获取连接状态
   std::string GetConnectStatus();
+  //设置端口
+  void setPort(int port);
+  //设置日志文件服务路径
+  void setFileServicePath(const std::string fileLogPath);
 
-  private:
+ private:
   //工具函数
 
 

@@ -1,13 +1,13 @@
-#include <iostream>
-
 #include "iec_61850_center.h"
+
+#include <iostream>
+#include <nlohmann/json.hpp>
+
 #include "blob_file_mgr.h"
 
 namespace xbrother {
 namespace xboard {
-IecCenter::IecCenter() { 
-  IecServer::GetInstance().Init();
-  }
+IecCenter::IecCenter() { IecServer::GetInstance(); }
 IecCenter::~IecCenter() { FreeNorth(); }
 
 int IecCenter::InitNorth(INorthPlatform* pl) {
@@ -166,21 +166,53 @@ int IecCenter::AddOption(const XnorthOption& option) {
 }
 
 int IecCenter::UpdateOption(const XnorthOption& option) {
-  return 1;
+  Info("IEC61850 update option:{}", option.DebugString());
+  nlohmann::json optionJson;
+  int port = 102;
+  std::string fileServicePath = "";
+  try {
+    optionJson = nlohmann::json::parse(option.option());
+    port = optionJson["port"];
+    fileServicePath = optionJson["filePath"];
+  } catch (const std::exception& e) {
+    Error("parse IEC61850 option error : {}", e.what());
+    return PARAMS_ERROR;
+  }
+  IecServer::GetInstance().setPort(port);
+  IecServer::GetInstance().setFileServicePath(fileServicePath);
+  IecServer::GetInstance().Start();
+  return SUCCESS_X;
 }
 
 int IecCenter::DeleteOption(const XnorthOption& option) {
-  return 1;
+  Info("delete IEC61850 north success");
+  IecServer::GetInstance().Stop();
+  return SUCCESS_X;
 }
 
 int IecCenter::StartOption(const XnorthOption& option) {
-  Info("{} option:{}", __FUNCTION__, option.DebugString());
-  return 0;
+  Info("IEC61850 start option:{}", option.DebugString());
+  nlohmann::json optionJson;
+  int port = 102;
+  std::string fileServicePath = "";
+  try {
+    optionJson = nlohmann::json::parse(option.option());
+    port = optionJson["port"];
+    fileServicePath = optionJson["filePath"];
+  } catch (const std::exception& e) {
+    Error("parse IEC61850 option error : {}", e.what());
+    return PARAMS_ERROR;
+  }
+  IecServer::GetInstance().setPort(port);
+  IecServer::GetInstance().setFileServicePath(fileServicePath);
+  IecServer::GetInstance().Start();
+  return SUCCESS_X;
 }
 
 int IecCenter::StopOption(const XnorthOption& option) {
-  Info("{} option:{}", __FUNCTION__, option.DebugString());
-  return 0;
+  Info("IEC61850 start option:{}", option.DebugString());
+  IecServer::GetInstance().Stop();
+  return SUCCESS_X;
 }
 int IecCenter::AdvanceRPCNorth(const XnorthOption& option,
                                const std::string& url,
