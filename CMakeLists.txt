@@ -12,6 +12,7 @@ add_subdirectory(drivers)
 #vscode编译debug版本需注释north，否则输出结果没有符号
 add_subdirectory(north)
 add_subdirectory(syswatch)
+# add_subdirectory(test)
 
 
 

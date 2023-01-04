@@ -57,6 +57,22 @@ message CommonMsg1 {
 	string error_msg =3 [json_name="error_msg"];
 }
 
+//进度信息
+message ProgressMsg{
+	string id = 1 [json_name="id"];
+	int32 total = 2 [json_name="total"];
+	int32 current = 3 [json_name="current"];
+	int32 status = 4 [json_name="status"];//状态,1加载,2完成,3等待,4失效...
+	string msg = 5 [json_name="msg"];//说明信息
+}
+
+//通用请求
+message CommonReqMsg {
+	string protocol = 1 [json_name="protocol"];
+	string action = 2 [json_name="action"];	//动作,可用uri最后一段
+	string option = 3 [json_name="option"];	//其他参数
+}
+
 message DebugIdMsg {
 
 	string debug_id = 1 [json_name="debug_id"];

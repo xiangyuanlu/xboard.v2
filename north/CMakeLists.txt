@@ -16,6 +16,12 @@ add_definitions(-DPUSHDIRECT)
 
 add_subdirectory(mqtt)
 add_subdirectory(nats)
+
 add_subdirectory(iec61850)
 add_subdirectory(commom)
+
+add_subdirectory(snmp)
+add_subdirectory(public)
+add_subdirectory(foundation)
+
 

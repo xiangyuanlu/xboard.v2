@@ -8,7 +8,7 @@ import "google/protobuf/empty.proto";
 import "proto/common/common.proto";
 
 service North {
-	rpc GetXnorthList(google.protobuf.Empty) returns (XnorthConfigList){}
+	rpc GetXnorthList(XnorthProtocol) returns (XnorthConfigList){}
 	rpc PostXnorth(XnorthConfig) returns (XnorthConfig){}
 	rpc DelXnorth(XnorthConfig) returns(google.protobuf.Empty){}
 	rpc GetXnorthInfo(XnorthConfig) returns (XnorthConfig){}
@@ -35,6 +35,11 @@ message XnorthID {
 	string id = 1 [json_name="id"];
 }
 
+//根据协议名请求
+message XnorthProtocol{
+  string protocol = 1 [json_name="protocol"];
+}
+
 message XnorthStatus {
 	string status = 1 [json_name="status"];
 }
@@ -55,6 +60,10 @@ message XnorthOption {
 	int32 pushInterval = 8 [json_name="pushInterval"];
 	string protocol = 9 [json_name="protocol"];
   bool isStandard = 10 [json_name="isStandard"];
+  //通用的配置字段，仍然使用json字符串的形式，自行解析
+  string option = 11 [json_name="option"];
+  //是否启用？一般只有服务端类型的北向会使用该字段
+  bool enable = 101 [json_name="enable"];
 }
 
 //PostXnorthStatus 请求

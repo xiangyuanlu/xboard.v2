@@ -1,0 +1,24 @@
+{
+    "argumentsConf": {
+        "unknownRid": "-1",
+        "defaultValue": "-99999",
+        "disconnectValue": "-99998",
+        "unknownOidValue": "-99997",
+        "unknownErrorValue": "-9999"
+    },
+    "staticOIDConf": {
+        "systemName": "1.3.6.1.2.1.1.5.0"
+    },
+    "tableConf": {
+        "allTablePath": "/home/xbrother/app/xtemplate/drivers/snmp_all.json",
+        "defaultTablePath": "/home/xbrother/app/xtemplate/drivers/snmp_default.xlsx",
+        "diyTablePath": "/home/xbrother/app/xtemplate/drivers/snmp_diy.xlsx",
+        "tempTablePath": "/home/xbrother/app/xtemplate/drivers/snmp_temp.xlsx"
+    },
+    "serviceConf": {
+        "processThreadNum": 1,
+        "expiredTime": 2,
+        "repostInterval": 5,
+        "maxRepostNum": 10
+    }
+}
