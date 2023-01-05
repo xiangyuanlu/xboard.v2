@@ -81,12 +81,12 @@ int MqttCenter::UpdateOption(const XnorthOption& option) {
 
   //如果是断点续传 需要检查是否插了TF卡
   if (option.breakpoint() == 1) {
-    if (!NorthUtil::CheckTF()) {
+    if (!NorthUtil::CheckTF() && access("/dev/i2c-5", F_OK) != 0) {
       return NORTH_UPD_NO_TF_CARD_ERROR;
     }
   }
   //如果是断点续传 检查是否插了TF卡，但不返回错误
-  if (option.breakpoint() == 2) {
+  if (option.breakpoint() == 2 && access("/dev/i2c-5", F_OK) != 0) {
     if (!NorthUtil::CheckTF()) {
       Error("UpdateOption client:{} not TF card", option.id());
     }
@@ -215,11 +215,17 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
     mqttOption->port = 6700;
     Debug("ip:{}, use default port:{}", mqttOption->sIp, mqttOption->port);
   } else {
-    if (auto p1 = target.find("["), p2 = target.find("]:"); p1 != std::string::npos && p2 != std::string::npos && p2 - p1 > 2 && target.length() > p2 + 2) {
-      // ipv6
-      mqttOption->sIp = target.substr(p1 + 1, p2 - 1);
-      mqttOption->port = std::atoi(target.substr(p2 + 2, target.length()).c_str());
-      Debug("ip:{}, port:{}", mqttOption->sIp, mqttOption->port);
+    if (target.find_first_of(":") != target.find_last_of(":")) {
+      if (auto p1 = target.find("["), p2 = target.find("]:"); p1 != std::string::npos && p2 != std::string::npos && p2 - p1 > 2 && target.length() > p2 + 2) {
+        // ipv6
+        mqttOption->sIp = target.substr(p1 + 1, p2 - 1);
+        mqttOption->port = std::atoi(target.substr(p2 + 2, target.length()).c_str());
+        Debug("ip:{}, port:{}", mqttOption->sIp, mqttOption->port);
+      } else {
+        mqttOption->sIp = target;
+        mqttOption->port = 6700;
+        Debug("ip:{}, use default port:{}", mqttOption->sIp, mqttOption->port);
+      }
     } else {
       // ipv4
       size_t pos = target.find(":");

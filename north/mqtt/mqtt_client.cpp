@@ -20,7 +20,13 @@ MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) 
   m_isRegister = false;
   m_isConnect = false;
   m_run = false;
+  localBreakCache = false;
   m_breakCacheDir = "/media/mmcblk0p1/breakCache/" + m_option->sId;
+  if (access("/dev/i2c-5", F_OK) == 0) {
+    m_breakCacheDir = "/xbrother/app/xtemplate/breakCache/" + m_option->sId;
+    localBreakCache = true;
+  }
+
   m_mosq = nullptr;
   m_queueSpotValueIsFull = false;
   m_spotValueSize = 0;
@@ -304,6 +310,8 @@ std::string MqttClient::StringForRegister(std::string& sLocalIp) {
   std::string sHardWare = System::GetMachineType();
   if (sHardWare == "RBC02") {
     sHardWare = "彩虹C02";
+  } else if (sHardWare == "RBC02-PRO") {
+    sHardWare = "彩虹C02-PRO";
   } else if (sHardWare == "RBC02-PHX") {
     sHardWare = "彩虹C02凤凰端子";
   } else if (sHardWare == "RBA02") {
@@ -670,7 +678,7 @@ void MqttClient::AdjustCacheSize() {
 }
 
 void MqttClient::WriteBreakCache(const char* data, int len) {
-  if (!NorthUtil::CheckTF()) {
+  if (!NorthUtil::CheckTF() && !localBreakCache) {
     Info("WriteBreakCache CheckTF, None TF Card ");
     return;
   }
