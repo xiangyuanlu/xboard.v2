@@ -1,0 +1,59 @@
+//
+// Created by QT-20210609 on 2022/4/19.
+//
+#pragma once
+#ifndef LIBIEC61850_IEC61850REPORTPOOL_H
+#define LIBIEC61850_IEC61850REPORTPOOL_H
+
+#include <memory>
+#include <string>
+#include <thread>
+#include <unordered_map>
+
+#include "board.h"
+#include "iec61850Interface.h"
+#include "iec61850basebusiness.h"
+#include "iec61850report.h"
+#include "pkg/util/log/log.h"
+class IEC61850Agent;
+class IEC61850Board;
+class IEC61850model;
+
+class IEC61850reportpool : public IEC61850baseBusiness {
+ public:
+  bool run = false;
+  uint32_t interval_ms = 1000;
+  int GiErrCount = 0;  //总召失败计数器，超过5次失败重新使能
+  std::unordered_map<std::string, std::shared_ptr<ReportController>> Pool;
+  int64_t lastTime = 0;  //上一次执行总召的时间；
+  std::string instance;
+  std::string timezone;
+  // std::thread ReportProtector;
+  // std::thread ReportCollector;
+
+  IEC61850reportpool(IEC61850model* model);
+  ~IEC61850reportpool();
+
+  IedClientError AddReportFromRef(std::string& ref);
+  IedClientError EnableAll();
+  IedClientError GIALL();
+  IedClientError InstallAll(ReportCallbackFunction Func, void* parameter);
+
+  //当通信中断时发送中断测点数据
+  void PushCommunicationError(enum XbrotherStatus status);
+  static int64_t getMillisecondTimeNow();
+  //设置所有报告控制块的使能状态
+  void setEnableStatus(bool status);
+  // 监听model->conn的状态量，及时使能B网
+  // void Protect();
+
+  bool start() override;
+  bool exit() override;
+  bool restart() override;
+  bool collect() override;
+
+  static std::pair<std::string, iec61850::IBusiness*> build(
+      IEC61850Board* board);
+};
+
+#endif  // LIBIEC61850_IEC61850REPORTPOOL_H
