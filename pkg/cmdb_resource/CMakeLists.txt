@@ -3,7 +3,8 @@ add_library(${TARGET_NAME})
 
 add_library(xlib::shared_resource ALIAS shared_resource)
 target_sources(${TARGET_NAME} PUBLIC
-"shared_resource.cpp"
+"shr_center.cpp"
+"resource_publisher.cpp"
 )
 
 include(XLib)
@@ -17,6 +18,7 @@ target_include_directories(${TARGET_NAME} PUBLIC
 
 target_link_libraries(${TARGET_NAME} PUBLIC
 xlib::utils
+platform_pkg
 nlohmann_json
 cinatra
 asio

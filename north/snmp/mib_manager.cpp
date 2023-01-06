@@ -54,19 +54,21 @@ bool MibManager::UpdateOption(bool defaultRule, const std::string& systemName) {
   return true;
 }
 
-//主动异步更新资源
+/**
+ * @brief 异步更新全量资源
+ *
+ * @param flag 使用默认值update时不添加进度信息
+ */
 void MibManager::AsyncUpdate(const std::string& flag) {
-  // TODO在处理中心设置过期
-  //强制要求SharedResourceManager更新，否则snmp关闭时接收不到过期消息
-  SharedResourceManager::GetInstance().SetOverDue();
-
-  auto msgQueue = MsgManager<ProgressMsg>::GetInstance().AddQueue(flag);
-  ProgressMsg msg;
-  msg.set_current(0);
-  msg.set_total(1);
-  msg.set_status(MsgStatus::Loading);
-  msg.set_msg("正在准备更新");
-  msgQueue->Push(msg);
+  if (WithMsg(flag)) {
+    auto msgQueue = MsgManager<ProgressMsg>::GetInstance().AddQueue(flag);
+    ProgressMsg msg;
+    msg.set_current(0);
+    msg.set_total(1);
+    msg.set_status(MsgStatus::Loading);
+    msg.set_msg("正在准备更新");
+    msgQueue->Push(msg);
+  }
   if (resourceThread.joinable()) resourceThread.join();
   std::thread th(&MibManager::Update, this, flag);
   resourceThread.swap(th);
@@ -80,7 +82,7 @@ void MibManager::WaitResource() {
 
 //销毁所有文件动作并让所有等待线程放弃等待资源
 void MibManager::IgnoreResource() {
-  m_close = true;
+  Info("snmp MibManager ignore resource");
   m_validExport = false;
   m_noEmptyResource.notify_all();
 }
@@ -121,71 +123,6 @@ bool MibManager::CheckFileAndLoad(std::string& result) {
     AsyncUpdate();
   }
   return true;
-}
-
-// cmdb中resource部分更新，可能是新增也可能是更新
-void MibManager::OnPostResource(const std::string& str) {
-  nlohmann::json resJson;
-  try {
-    resJson = std::move(nlohmann::json::parse(str));
-  } catch (const std::exception& e) {
-    Error("format resource when device changed error:{}", e.what());
-    return;
-  }
-
-  auto ridVector = GetRIDFromResource(resJson);
-  if (ridVector.empty()) return;
-  //如果是更新设备编码，可能导致多个rid同时指向一个oid，将原来的r-o-v删除
-  {
-    std::lock_guard<std::shared_mutex> lock(m_mtxResource);
-    for (const auto& rid : ridVector) {
-      //新增,跳过
-      auto valueIt = m_ridOid.find(rid);
-      if (valueIt == m_ridOid.end()) continue;
-      //更新,删除原来的O-V
-      if (!m_oidValueSnap.erase(valueIt->second)) {
-        //不应该出现
-        Error("snmp north remove original OID:{} error", m_ridOid[rid]);
-      }
-      //删除R-O
-      m_ridOid.erase(rid);
-    }
-  }
-  if (m_defaultOID) {
-    ParseResource(resJson);
-  } else {
-    auto mapper = GetDIYMapper();
-    malloc_trim(0);
-    if (mapper.empty()) {
-      Error("get diy mapper from {} error", m_cfg->tableConf.diyTablePath);
-      return;
-    }
-
-    ParseResource(resJson, mapper);
-  }
-}
-
-void MibManager::OnDeviceDeleted(const std::string& rid) {
-  //设备RID_XXX 一定是测点RID
-  auto sidParten = rid + '_';
-  std::size_t matchLen = sidParten.size();
-  std::list<std::string> rids;
-  //连带删除设备的测点
-  for (auto it = m_ridOid.begin(); it != m_ridOid.end(); ++it) {
-    if (it->first == rid || it->first.substr(0, matchLen) == sidParten)
-      rids.push_back(it->first);
-  }
-  if (rids.empty()) return;
-  std::lock_guard<std::shared_mutex> lock(m_mtxResource);
-  for (auto todeleteRID : rids) {
-    //删除O-V
-    if (!m_oidValueSnap.erase(m_ridOid[todeleteRID])) {
-      //不应该出现
-      Error("snmp north remove OID:{} error", m_ridOid[todeleteRID]);
-    }
-    //删除R-O
-    m_ridOid.erase(todeleteRID);
-  }
 }
 
 //处理Spotalue，来源于process,直接来源于SnmpCenter
@@ -274,52 +211,109 @@ std::variant<int, std::string> MibManager::GetValue(
   }
 }
 
+void MibManager::OnDevicesDeleted(
+    const std::shared_ptr<ResourceIDs>& resource_ids) {
+  OnOverDue();
+  for (int i = 0, size = resource_ids->resource_id_size(); i < size; ++i) {
+    std::string rid = resource_ids->resource_id(i);
+    //设备RID_XXX 一定是测点RID
+    auto sidParten = rid + '_';
+    std::size_t matchLen = sidParten.size();
+    std::list<std::string> rids;
+    //连带删除设备的测点
+    for (auto it = m_ridOid.begin(); it != m_ridOid.end(); ++it) {
+      if (it->first == rid || it->first.substr(0, matchLen) == sidParten)
+        rids.push_back(it->first);
+    }
+    if (rids.empty()) continue;
+    std::lock_guard<std::shared_mutex> lock(m_mtxResource);
+    for (auto todeleteRID : rids) {
+      //删除O-V
+      if (!m_oidValueSnap.erase(m_ridOid[todeleteRID])) {
+        //不应该出现
+        Error("snmp north remove OID:{} error", m_ridOid[todeleteRID]);
+      }
+      //删除R-O
+      m_ridOid.erase(todeleteRID);
+    }
+  }
+}
+
+void MibManager::OnDevicesUpdate(
+    const std::shared_ptr<nlohmann::json>& resources) {
+  OnOverDue();
+  auto ridVector = GetRIDFromResource(*resources);
+  if (ridVector.empty()) return;
+  //如果是更新设备编码，可能导致多个rid同时指向一个oid，将原来的r-o-v删除
+  {
+    std::lock_guard<std::shared_mutex> lock(m_mtxResource);
+    for (const auto& rid : ridVector) {
+      //新增,跳过
+      auto valueIt = m_ridOid.find(rid);
+      if (valueIt == m_ridOid.end()) continue;
+      //更新,删除原来的O-V
+      if (!m_oidValueSnap.erase(valueIt->second)) {
+        //不应该出现
+        Error("snmp north remove original OID:{} error", m_ridOid[rid]);
+      }
+      //删除R-O
+      m_ridOid.erase(rid);
+    }
+  }
+  if (m_defaultOID) {
+    ParseResource(*resources);
+  } else {
+    auto mapper = GetDIYMapper();
+    malloc_trim(0);
+    if (mapper.empty()) {
+      Error("get diy mapper from {} error", m_cfg->tableConf.diyTablePath);
+      return;
+    }
+
+    ParseResource(*resources, mapper);
+  }
+}
+
+void MibManager::OnTemplatesUpdate(
+    const std::shared_ptr<TemplateIDs>& templateIDs) {
+  // api层先调北向的refreshOption接口，再调该OnTemplatesUpdate接口
+  OnOverDue();
+}
+
 // cmdb中resource过期，等待更新
 void MibManager::OnOverDue() {
   m_latestFile = false;
   m_validExport = false;
 }
 
-// cmdb中resource全量更新，由资源管理者调用
-void MibManager::OnUpdate(const nlohmann::json& resJson,
-                          const std::string& flag) {
-  return UpdateResouce(resJson, flag);
-}
-
 //全量更新资源，总是异步完成
 void MibManager::Update(const std::string& flag) {
   {
-    bool updateResourceRes = true;
-    const nlohmann::json& resJson =
-        ToughlyGetResource(flag, m_defaultOID ? 3 : 4, updateResourceRes);
-    if (!updateResourceRes) {
+    if (!ToughlyUpdateResource(flag, m_defaultOID ? 3 : 4)) {
       // TODO:通知北向关闭
       return;
     }
-    UpdateResouce(resJson, flag);
+    UpdateResouce(resource::SHRCenter::GetInstance().GetResource(), flag);
   }
   malloc_trim(0);
 }
 
 //更新失败时重试，直到更新成功或超过最大尝试次数为止
-const nlohmann::json& MibManager::ToughlyGetResource(const std::string& flag,
-                                                     int total, bool& result) {
+bool MibManager::ToughlyUpdateResource(const std::string& flag, int totalStep) {
   std::shared_ptr<CBlockQueue<ProgressMsg>> ptrQueue;
   auto withMsg =
+      WithMsg(flag) &&
       MsgManager<ProgressMsg>::GetInstance().GetQueue(flag, ptrQueue);
   ProgressMsg msg;
   if (withMsg) {
     msg.set_status(MsgStatus::Loading);
-    msg.set_total(total);
+    msg.set_total(totalStep);
     msg.set_current(1);
     msg.set_msg("正在更新资源");
     ptrQueue->Push(msg);
   }
 
-  const nlohmann::json& resJson =
-      SharedResourceManager::GetInstance().GetResource();
-
-  if (!SharedResourceManager::GetInstance().IsUpToDate()) {
+  if (!resource::SHRCenter::GetInstance().UpdateResource()) {
     //该分支不应该出现，但在xweb接口处理紧张时可能需要
     int retry = 1;
     while (retry <= m_cfg->serviceConf.maxRepostNum ||
@@ -334,13 +328,11 @@ const nlohmann::json& MibManager::ToughlyGetResource(const std::string& flag,
 
       std::this_thread::sleep_for(
           std::chrono::seconds(m_cfg->serviceConf.repostInterval));
-      SharedResourceManager::GetInstance().GetResource();
-      if (SharedResourceManager::GetInstance().IsUpToDate()) return resJson;
+      if (resource::SHRCenter::GetInstance().UpdateResource()) return true;
       Error("snmp update resource from cmdb error, retry {}/{}", retry,
             m_cfg->serviceConf.maxRepostNum);
       retry++;
     }
-    result = false;
     //超过最大重试次数依然失败，日志和动画提示
     if (withMsg) {
       msg.set_status(MsgStatus::Disabled);
@@ -354,15 +346,17 @@ const nlohmann::json& MibManager::ToughlyGetResource(const std::string& flag,
     Error(
         "snmp give up update resource after {} retry, you'd better restart it",
         retry);
+    return false;
   }
 
-  return resJson;
+  return true;
 }
 
 void MibManager::UpdateResouce(const nlohmann::json& resJson,
                                const std::string& flag) {
   std::shared_ptr<CBlockQueue<ProgressMsg>> ptrQueue;
   auto withMsg =
+      WithMsg(flag) &&
       MsgManager<ProgressMsg>::GetInstance().GetQueue(flag, ptrQueue);
   ProgressMsg msg;
   if (withMsg) {
@@ -463,7 +457,7 @@ void MibManager::SaveMapper(const nlohmann::json& mapper) {
 //异步准备文件
 void MibManager::AddExportTask() {
   if (m_close || !m_validExport) return;
-  auto msgQueue = MsgManager<ProgressMsg>::GetInstance().AddQueue("default");
+  auto msgQueue = MsgManager<ProgressMsg>::GetInstance().AddQueue(SNMP_EXPORT);
   ProgressMsg msg;
   msg.set_total(1);
   msg.set_current(0);
@@ -476,13 +470,12 @@ void MibManager::AddExportTask() {
 }
 
 void MibManager::ExportResource() {
-  const std::string flag = "default";
+  const std::string flag = SNMP_EXPORT;
   pthread_setname_np(pthread_self(), "snmp_export");
   do {
-    bool updateResourceRes = true;
     const nlohmann::json& resJson =
-        ToughlyGetResource(flag, 4, updateResourceRes);
-    if (m_close || !updateResourceRes) break;
+        resource::SHRCenter::GetInstance().GetResource();
+    if (!ToughlyUpdateResource(flag, 4) || m_close) break;
 
     uint32_t availableMem;
     if (util::GetSysAvailableMem(availableMem)) {
@@ -529,8 +522,10 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
   try {
     for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
       // cmdb中如果有该设备类型,至少有一组测点和一个设备
-      auto& resourceGroup = resJson[i];
-      std::string deviceType = resourceGroup[0]["device_type"];
+      const nlohmann::json& resourceGroup = resJson[i];
+      const nlohmann::json& devicesArray = resourceGroup["devices"];
+      const nlohmann::json& spotsArray = resourceGroup["spots"];
+      std::string deviceType = resourceGroup["device_type"];
       //该类型的设备映射表
       nlohmann::json deviceMapper;
       int deviceIndex;
@@ -542,9 +537,9 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
       }
       //需要添加mapper
       bool addDeviceFlag = false;
-      for (std::size_t j = 1, count = resourceGroup.size(); j < count; j++) {
+      for (std::size_t j = 0, count = devicesArray.size(); j < count; j++) {
         //解析设备
-        auto& deviceBaseInfo = resourceGroup[j];
+        const nlohmann::json& deviceBaseInfo = devicesArray[j];
         //根据设备编码确定OID,总是沿用已有的
         std::string device_id = deviceBaseInfo["device_id"];
         std::string oid;
@@ -566,9 +561,8 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
         oidCount++;
 
         //解析该设备的一组测点
-        auto& spotArrayJson = resourceGroup[0]["data"];
-        for (std::size_t si = 0, sn = spotArrayJson.size(); si < sn; si++) {
-          auto& spotInfo = spotArrayJson[si];
+        for (std::size_t si = 0, sn = spotsArray.size(); si < sn; si++) {
+          const nlohmann::json& spotInfo = spotsArray[si];
 
           std::string sid = spotInfo["map_ids"];
           oid = OidNode::GetOIDFromExist(oid, sid);
@@ -577,7 +571,8 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
 
           std::string valueType = spotInfo["value_type"];
           bool isInteger = valueType[0] == 'i';
-          MibValue spotMibValue(spotResource_id, spotInfo["access"]);
+          MibValue spotMibValue(spotResource_id, spotInfo["access"],
+                                m_cfg->argumentsConf.defaultValue);
           spotMibValue.isInteger = isInteger;
           m_oidValueSnap[oid] = spotMibValue;
 
@@ -606,20 +601,20 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
   return true;
 }
 
-bool MibManager::ParseResource(
-    const nlohmann::json& resJson,
-    std::unordered_map<std::pair<std::string, std::string>, std::string,
-                       hash_pair>& mapper) {
+bool MibManager::ParseResource(const nlohmann::json& resJson,
+                               delegateRID2OIDMap& mapper) {
   std::lock_guard<std::shared_mutex> lock(m_mtxResource);
   int oidCount = 0;
   try {
     for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
       // cmdb中如果有该设备类型,至少有一组测点和一个设备
-      auto& resourceGroup = resJson[i];
-      std::string deviceType = resourceGroup[0]["device_type"];
-      for (std::size_t j = 1, count = resourceGroup.size(); j < count; j++) {
+      const nlohmann::json& resourceGroup = resJson[i];
+      const nlohmann::json& devicesArray = resourceGroup["devices"];
+      const nlohmann::json& spotsArray = resourceGroup["spots"];
+      std::string deviceType = resourceGroup["device_type"];
+      for (std::size_t j = 0, count = devicesArray.size(); j < count; j++) {
         //解析设备
-        auto& deviceBaseInfo = resourceGroup[j];
+        const nlohmann::json& deviceBaseInfo = devicesArray[j];
         std::string device_id = deviceBaseInfo["device_id"];
         std::string deviceResource_id = deviceBaseInfo["resource_id"];
         std::pair<std::string, std::string> ridDelegate = {device_id, ""};
@@ -634,9 +629,8 @@ bool MibManager::ParseResource(
         }
 
         //解析该设备的一组测点
-        auto& spotArrayJson = resourceGroup[0]["data"];
-        for (std::size_t si = 0, sn = spotArrayJson.size(); si < sn; si++) {
-          auto& spotInfo = spotArrayJson[si];
+        for (std::size_t si = 0, sn = spotsArray.size(); si < sn; si++) {
+          const nlohmann::json& spotInfo = spotsArray[si];
 
           std::string sid = spotInfo["map_ids"];
           ridDelegate.second = sid;
@@ -648,7 +642,8 @@ bool MibManager::ParseResource(
 
           std::string valueType = spotInfo["value_type"];
           bool isInteger = valueType[0] == 'i';
-          MibValue spotMibValue(spotResource_id, spotInfo["access"]);
+          MibValue spotMibValue(spotResource_id, spotInfo["access"],
+                                m_cfg->argumentsConf.defaultValue);
           spotMibValue.isInteger = isInteger;
           m_oidValueSnap[oid] = spotMibValue;
           oidCount++;
@@ -706,10 +701,10 @@ uint32_t MibManager::ResourceCount(const nlohmann::json& resJson) {
   try {
     for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
       //设备类型
-      auto& resourceGroup = resJson[i];
-      int spotCount = resourceGroup[0]["spot_count"];
+      const nlohmann::json& resourceGroup = resJson[i];
       //设备数+设备数*测点数
-      res += (spotCount + 1) * (resourceGroup.size() - 1);
+      res += ((int)resourceGroup["spot_count"] + 1) *
+             ((int)resourceGroup["device_count"] - 1);
     }
   } catch (const std::exception& e) {
     Error("get ResourceCount from resource error:", e.what());
@@ -727,6 +722,11 @@ void MibManager::ResetResource() {
   m_oidValueSnap.clear();
 
   m_oidValueSnap[m_cfg->staticOIDConf.systemName] = sysValue;
+}
+
+//通过flag区分此次更新是否需要带进度信息
+bool MibManager::WithMsg(const std::string& flag) {
+  return flag == SNMP_EXPORT || flag == SNMP_START;
 }
 
 }  // namespace xboard

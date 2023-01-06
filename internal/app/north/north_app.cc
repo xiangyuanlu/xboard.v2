@@ -246,29 +246,6 @@ int NorthApp::Control(const std::string& spot_id, const std::string& value) {
   return collectApp_->Control(spot_id, value);
 }
 
-//若需要订阅设备更改的信息，添加对应northor的处理逻辑
-int NorthApp::OnPostResource(const CommonMsg* request, Empty* response) {
-  std::shared_ptr<Northor> northor = findNorthByName("SnmpNorth");
-  if (northor == nullptr) return SUCCESS_X;
-  std::string result;
-  northor->AdvanceRPCNorth(XnorthOption(), "resource/post", request->data(),
-                           result);
-  return SUCCESS_X;
-}
-
-//若需要订阅设备更改的信息，添加对应northor的处理逻辑
-int NorthApp::OnDevicesDeleted(const ResourceIDs* request, Empty* response) {
-  //暂时好像只能这么写
-  std::shared_ptr<Northor> northor = findNorthByName("SnmpNorth");
-  if (northor == nullptr) return SUCCESS_X;
-  std::string result;
-  for (int i = 0, size = request->resource_id_size(); i < size; ++i) {
-    northor->AdvanceRPCNorth(XnorthOption(), "device/deleted",
-                             request->resource_id(i), result);
-  }
-  return SUCCESS_X;
-}
-
 int NorthApp::GetProgressMsg(const CommonReqMsg* request,
                              ProgressMsg* response) {
   NorthorConf* conf =
@@ -366,7 +343,8 @@ int NorthApp::Open(BlobInfo& info) {
     }
   }
   if (listOptions.size() == 0) {
-    Info("NorthApp Open failed,no northOptions  key:{} mime:{}", info.Key, info.Mime);
+    Info("NorthApp Open failed,no northOptions  key:{} mime:{}", info.Key,
+         info.Mime);
     return NOT_EXIST_ERROR;
   }
   Info("NorthApp Open success, key:{} mime:{}", info.Key, info.Mime);

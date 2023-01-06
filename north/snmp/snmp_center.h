@@ -57,9 +57,7 @@ class SnmpCenter {
   bool GetFileStatus(const std::string params, std::string& result,
                      int& statusCode);
   bool GetCurrentMsg(const std::string& id, std::string& res);
-
-  void OnDeviceDeleted(const std::string& params);
-  void OnPostResource(const std::string& params);
+  bool MIBAvailable();
 
   INorthPlatform* m_pl;                            //框架回调指针
   std::shared_ptr<MibManager> m_mibManager;        // mib控制器

@@ -15,17 +15,17 @@ include(handy)
 # include(XLib)
 # include(protobuf)
 
-target_sources(${TARGET_NAME} PRIVATE 
+target_sources(${TARGET_NAME} PRIVATE
 "api_app.cc"
 "${CMAKE_CURRENT_LIST_DIR}/../../../pkg/util/net/url/url.cpp"
 )
 
 
-target_include_directories(${TARGET_NAME} PUBLIC 
+target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}/../../../")
 
 target_link_libraries(${TARGET_NAME}  PRIVATE
-   handy_s 
+    handy_s
 # asio
 # cinatra
 # -lstdc++fs
@@ -33,6 +33,8 @@ target_link_libraries(${TARGET_NAME}  PRIVATE
     collect_app
     north_app
     strategy_app
-    tsdb_app)
+    tsdb_app
+    # xlib::shared_resource
+)
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")

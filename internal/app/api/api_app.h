@@ -9,6 +9,7 @@
 #include "internal/app/tsdb/tsdb_app.h"
 #include "internal/appmgr/app_manager.h"
 #include "internal/pkg/config/apiconf.h"
+#include "pkg/cmdb_resource/resource_publisher.h"
 #include "third_party/handy/handy/handy.h"
 
 namespace xbrother {
@@ -93,6 +94,7 @@ class ApiApp : public IApp {
  private:
   static ApiApp *g_pApiApp;                        // API服务单例
   AppManager *appmgr;                              //服务总管
+  resource::ResourcePublisher resourcePublisher;   // cmdb资源事件发布者
   std::atomic<bool> isStarted;                     // api启动标志
   std::shared_ptr<ApiConf> cfg_;                   // api配置
   std::unique_ptr<handy::MultiBase> api_base_;     // api事件管理器

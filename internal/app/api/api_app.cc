@@ -570,11 +570,7 @@ void ApiApp::DelDevice(const handy::HttpConnPtr &conn) {
   Empty response;
   int ret = app->DelDevice(&request, &response);
 
-  //北向app根据需要处理设备删除事件,不需要返回结果
-  auto northApp = getNorthApp();
-  if (northApp != nullptr) {
-    northApp->OnDevicesDeleted(&request, &response);
-  }
+  resourcePublisher.PublishEvent(request);
 
   //失败则回复失败
   if (ret != SUCCESS_X) {
@@ -1134,7 +1130,6 @@ void ApiApp::PostUpdateTemplate(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
-
   //调用业务接口
   Empty response;
   int ret = app->PostUpdateTemplate(&request, &response);
@@ -1152,6 +1147,8 @@ void ApiApp::PostUpdateTemplate(const handy::HttpConnPtr &conn) {
     // int ret = northApp->PostXnorthRefresh(NULL, &response);
     northApp->PostXnorthRefresh(NULL, &response);
   }
+  //发布点表变更事件
+  resourcePublisher.PublishEvent(request);
 
   //成功则构造返回值
   std::string json;
@@ -1243,18 +1240,12 @@ void ApiApp::GetConfigUI(const handy::HttpConnPtr &conn) {
   sendOK4(conn, json);
 }
 
-//资源：设备+测点 json数组形式的字符串，被动调用，各应用在此订阅
-//可以返回错误信息，不允许阻塞分流
+// ps 设备添加或更新时先调用PostDevice接口再调用PostResource接口，
+//但是PostDevice是collect_app使用，只传了resource_id的参数
 void ApiApp::PostResource(const handy::HttpConnPtr &conn) {
-  CommonMsg request;
-  Empty response;
-  auto body = conn.getRequest().getBody();
-  request.set_data(body.data());
-  // TODO 使用编译时宏
-  auto northApp = getNorthApp();
-  if (northApp != nullptr) {
-    northApp->OnPostResource(&request, &response);
-  }
+  nlohmann::json resourceGroup =
+      nlohmann::json::parse(conn.getRequest().getBody().toString());
+  resourcePublisher.PublishEvent(resourceGroup);
   sendOK(conn, "");
 }
 

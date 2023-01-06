@@ -17,6 +17,7 @@ set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 include(openxlsx)
 include(asio)
 include(snmp++)
+include(XLib)
 # include(fmt)
 include(nlohmann_json)
 # include(abseil)
@@ -30,8 +31,9 @@ target_include_directories(${TARGET_NAME} PUBLIC
 
 target_link_libraries(${TARGET_NAME} PRIVATE
     platform_pkg
-    north::shared_resource
-    atomic
+    xlib::utils
+    nlohmann_json
+    # atomic
     # asio
     snmp++_static
     OpenXLSX::OpenXLSX
