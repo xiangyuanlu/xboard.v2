@@ -5,8 +5,13 @@
 #include <absl/strings/str_split.h>
 
 #include "universe_packet.h"
-UniverseCommand::UniverseCommand(std::string id, const std::string& param) : cmdID_(id) {
+UniverseCommand::UniverseCommand(std::string id, const std::string& param, const std::string& transParam) : cmdID_(id) {
   args_ = absl::StrSplit(param, absl::ByAnyChar(";；="), absl::SkipEmpty());
+  std::map<std::string, std::string> tranArgs = absl::StrSplit(transParam, absl::ByAnyChar(";；="), absl::SkipEmpty());
+  for (const auto& m : tranArgs) {
+    args_.emplace(m);
+  }
+
   request_ = std::make_shared<UniversePacket>();
   response_ = std::make_shared<UniversePacket>();
 
@@ -57,8 +62,7 @@ const std::vector<std::shared_ptr<UniverseFlow>>& UniverseCommand::Flows() {
   return flows_;
 }
 
-bool UniverseCommand::TryPushSpot(std::shared_ptr<Spot> spot, const std::string& cmdId, const std::string& offsetTxt,
-                                  int size) {
+bool UniverseCommand::TryPushSpot(std::shared_ptr<Spot> spot, const std::string& cmdId, const std::string& offsetTxt, int size) {
   if (cmdId != cmdID_) return false;
 
   bool allDigital = true;
