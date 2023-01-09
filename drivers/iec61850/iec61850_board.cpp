@@ -128,7 +128,7 @@ int IEC61850Board::getDebugInfo(const std::string& debugId,
     nlohmann::json jsInteract = nlohmann::json::array();
     nlohmann::json jsPkg1;
     nlohmann::json jsPkg2;
-    jsPkg1["packet"] = "";
+    jsPkg1["packet"] = "抓包调试请使用tcpdump抓取报文";
     jsInteract.push_back(jsPkg1);
     jsPkg2["packet"] = "";
     jsInteract.push_back(jsPkg2);
