@@ -86,23 +86,33 @@ int TsdbApp::Init(IAppContext *context) {
     Error("getTsdbConfigFromDbOrDefault failed:{}", getErrMsg(ret));
     return ret;
   }
+
+  useLocalStroage = cfg_->storageDefault.staticConf.useLocalStorage;
+  if (useLocalStroage) {
+    mountPath_ = cfg_->storageDefault.staticConf.localPersistenceHeadDir;
+    Info("Use local stroage path {} ",
+         cfg_->storageDefault.staticConf.localPersistenceHeadDir,
+         cfg_->storageDefault.staticConf.persistenceDir);
+  }
   // //如果存储，就要检查TF卡是否存在，并初始化levelDB
   if (dynamicConf.storage) {
-    //判断是否插入TF卡，并获取挂载目录
-    if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice,
-                     mountPath_) ||
-        mountPath_.empty()) {
-      dynamicConf.storage = 0;
-      ret =
-          TsdbConfDBHelper::GetInstance()->GetConfDB()->UpdateConf(dynamicConf);
-      if (ret != SUCCESS_X) {
-        Error("no TF card, set storage to false failed:{}", getErrMsg(ret));
+    if (!useLocalStroage) {
+      //判断是否插入TF卡，并获取挂载目录
+      if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice,
+                       mountPath_) ||
+          mountPath_.empty()) {
+        dynamicConf.storage = 0;
+        ret = TsdbConfDBHelper::GetInstance()->GetConfDB()->UpdateConf(
+            dynamicConf);
+        if (ret != SUCCESS_X) {
+          Error("no TF card, set storage to false failed:{}", getErrMsg(ret));
+        }
+        Error("no TF card, so set storage to false");
+        return SUCCESS_X;
       }
-      Error("no TF card, so set storage to false");
-      return SUCCESS_X;
+      Info("getMountDir {} mount to {}",
+           cfg_->storageDefault.staticConf.persistenceDevice, mountPath_);
     }
-    Info("getMountDir {} mount to {}",
-         cfg_->storageDefault.staticConf.persistenceDevice, mountPath_);
 
     //初始化TSDB存储引擎
     if (SUCCESS_X != (ret = TsdbEngineHelper::GetInstance()->Init(
@@ -234,14 +244,18 @@ int TsdbApp::GetHistoryData(const GetHistoryDataReq *request,
 }
 
 int TsdbApp::GetTsdbConfig(const Empty *request, GetTsdbConfigResp *response) {
-  //如果用户插TF卡，则要及时挂载
-  if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice,
-                   mountPath_) ||
-      mountPath_.empty()) {
-    response->set_tf_volume(0);
-    response->set_use_volume(0);
-    Error("no TF card");
+  Debug("useLocalStroage:{},mountPath_:{}", useLocalStroage, mountPath_);
+  if (!useLocalStroage) {
+    //如果用户插TF卡，则要及时挂载
+    if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice,
+                     mountPath_) ||
+        mountPath_.empty()) {
+      response->set_tf_volume(0);
+      response->set_use_volume(0);
+      Error("no TF card");
+    }
   }
+
   //获取磁盘信息
   struct statfs diskInfo;
   int ret = statfs(mountPath_.c_str(), &diskInfo);
@@ -297,13 +311,17 @@ int TsdbApp::PostTsdbConfig(const PostTsdbConfigReq *request, Empty *response) {
       Error("storage period or storage time less than 0");
       return PARAMS_ERROR;
     }
-    //判断是否插入TF卡，并获取挂载目录
-    if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice,
-                     mountPath_) ||
-        mountPath_.empty()) {
-      Error("no TF card");
-      return NORTH_UPD_NO_TF_CARD_ERROR;
+
+    if (!useLocalStroage) {
+      //判断是否插入TF卡，并获取挂载目录
+      if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice,
+                       mountPath_) ||
+          mountPath_.empty()) {
+        Error("no TF card");
+        return NORTH_UPD_NO_TF_CARD_ERROR;
+      }
     }
+
     //如果没有初始化DB，则创建DB。only init engin
     Info("getMountDir {} mount to {}",
          cfg_->storageDefault.staticConf.persistenceDevice, mountPath_);

@@ -1,3 +1,4 @@
+#include <config/collect_config.h>
 #include <sys/stat.h>
 
 #include <iostream>
@@ -9,7 +10,6 @@
 #include "board.h"
 #include "board_manager.cpp"
 #include "board_manager.h"
-#include "collect_config.h"
 #include "log/log.h"
 #include "spot_value_manager.h"
 #include "universe_agent.h"
@@ -93,6 +93,7 @@ UNIVERSE_EXPORT int DeleteBoard(const std::string &board_id) {
 }
 
 UNIVERSE_EXPORT int UpdateTemplate(const std::string &board_type) {
+  Info("UpdateTemplate:{}", board_type);
   BoardManager::Instance().UpdateTemplate<UniverseCommandBuilder>(board_type);
   return 0;
 }

@@ -217,9 +217,9 @@ bool NorthUtil::CheckTF() {
   } else {
     char tmp[1024];
     if (fgets(tmp, sizeof(tmp), pp) != NULL) {
-      Infof("CheckTF, TF Card:%s", tmp);
+      Info("CheckTF, TF Card:%s", tmp);
     } else {
-      Errorf("CheckTF, None TF Card ");
+      Error("CheckTF, None TF Card ");
       pclose(pp);
       return false;
     }

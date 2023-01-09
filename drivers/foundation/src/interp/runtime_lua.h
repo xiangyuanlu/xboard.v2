@@ -24,6 +24,7 @@ class RuntimeLua {
 
   private:
   std::function<int(std::string)> callbackWr_;
+  std::unordered_map<std::string, sol::lib> libMap;
 
   sol::state lua;
   ITransfer *transfer_ = nullptr;

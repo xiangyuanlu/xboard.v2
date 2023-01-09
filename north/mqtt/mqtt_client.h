@@ -234,6 +234,7 @@ class MqttClient {
   bool m_queueSpotValueIsFull;
   //清除过期数据时间
   std::chrono::_V2::steady_clock::time_point m_timeLastClean;
+  bool localBreakCache;
 };
 
 }  // namespace xboard

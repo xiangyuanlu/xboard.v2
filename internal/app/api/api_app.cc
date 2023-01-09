@@ -267,6 +267,9 @@ int ApiApp::Start() {
         "POST", "/event/alarmRule",
         std::bind(&ApiApp::PostAlarmRule, this, std::placeholders::_1));
 
+    //增加monit检活接口
+    api_server_->onGet("/keep_alive", std::bind(&ApiApp::GetKeepAlive, this, std::placeholders::_1));
+
     //以独立的线程运行
     Info("api app started success ip:{} port:{}", cfg_->ip, cfg_->port);
     std::thread tm([&] { api_base_->loop(); });
@@ -1884,6 +1887,16 @@ void ApiApp::PostTsdbConfig(const handy::HttpConnPtr &conn) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
+
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK(conn, json);
+}
+
+void ApiApp::GetKeepAlive(const handy::HttpConnPtr &conn) {
+  OpDebug("api keep alive");
+  Empty response;
 
   //成功则构造返回值
   std::string json;

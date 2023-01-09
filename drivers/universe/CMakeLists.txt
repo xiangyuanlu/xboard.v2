@@ -23,6 +23,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE
 
 drivers::foundation
 drivers::interp
+drivers::config
 xlib::utils
 pthread
 lua-lib 

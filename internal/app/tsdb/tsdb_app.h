@@ -4,11 +4,11 @@
 #include <thread>
 
 #include "internal/app/app.h"
-#include "internal/pkg/tsdb/tsdb.h"
-#include "internal/pkg/proto/tsdb/tsdb.pb.h"
 #include "internal/pkg/config/tsdbconf.h"
+#include "internal/pkg/proto/tsdb/tsdb.pb.h"
 #include "internal/pkg/queue/queue.h"
 #include "internal/app/event/event_app.h"
+#include "internal/pkg/tsdb/tsdb.h"
 
 using google::protobuf::Empty;
 using internal::pkg::proto::tsdb::GetHistoryDataReq;
@@ -17,73 +17,78 @@ using internal::pkg::proto::tsdb::GetTsdbConfigResp;
 using internal::pkg::proto::tsdb::PostTsdbConfigReq;
 
 namespace xbrother {
-	namespace xboard {
+namespace xboard {
 
-		class TsdbApp : public IApp, public ITsdb {
-			public:
-				TsdbApp();
+class TsdbApp : public IApp, public ITsdb {
+ public:
+  TsdbApp();
 
-				~TsdbApp() override;
+  ~TsdbApp() override;
 
-				static TsdbApp * GetInstance();
+  static TsdbApp* GetInstance();
 
-				int Init(IAppContext * cfg) override;
+  int Init(IAppContext* cfg) override;
 
-				int Start() override;
+  int Start() override;
 
-				int Stop() override;
+  int Stop() override;
 
-				std::string GetName() override;
+  std::string GetName() override;
 
-				std::string GetVersion() override;
+  std::string GetVersion() override;
 
-				int GetHistoryData(std::vector<std::string> &ids, uint64_t begin, uint64_t end,
-						std::unordered_map<std::string, std::vector<SpotValue>> &res2values) override;
+  int GetHistoryData(std::vector<std::string>& ids, uint64_t begin,
+                     uint64_t end,
+                     std::unordered_map<std::string, std::vector<SpotValue>>&
+                         res2values) override;
 
-			public:
-				//RPC接口
-				int GetHistoryData(const GetHistoryDataReq* request, GetHistoryDataResp* response);
-				int GetTsdbConfig(const Empty* request, GetTsdbConfigResp* response);
-				int PostTsdbConfig(const PostTsdbConfigReq* request, Empty* response);
+ public:
+  // RPC接口
+  int GetHistoryData(const GetHistoryDataReq* request,
+                     GetHistoryDataResp* response);
+  int GetTsdbConfig(const Empty* request, GetTsdbConfigResp* response);
+  int PostTsdbConfig(const PostTsdbConfigReq* request, Empty* response);
 
-			private:
-				//从配置数据库获取存储动态配置，如果不存在则采用默认配置
-				int getTsdbConfigFromDbOrDefault(StorageDynamicConf &dynamicConf);
+ private:
+  //从配置数据库获取存储动态配置，如果不存在则采用默认配置
+  int getTsdbConfigFromDbOrDefault(StorageDynamicConf& dynamicConf);
 
-				//数据存储函数
-				void storageFunc(int threadNum);
+  //数据存储函数
+  void storageFunc(int threadNum);
 
-				//设置存储配置更新标志
-				void setTsdbUpdateFlag(bool flag);
+  //设置存储配置更新标志
+  void setTsdbUpdateFlag(bool flag);
 
-				//检查是否满足存储策略
-				bool isStoragePolicySatisfy(const SpotValue &sv, const StorageDynamicConf &dynamicConf);
+  //检查是否满足存储策略
+  bool isStoragePolicySatisfy(const SpotValue& sv,
+                              const StorageDynamicConf& dynamicConf);
 
-			private:
-				static TsdbApp * g_pTsdbApp;									//TSDB服务单例
-				std::atomic<bool> isStarted;									//服务启动标志
-				std::shared_ptr<TsdbConf> cfg_;									//服务配置
-				std::string mountPath_;											//TF卡挂载目录
-				std::vector<std::thread> storageThreadPool_;					//数据存储线程池
-				std::deque<std::atomic<bool>> tsdbUpdateFlag_;					//存储配置更新标志
-				std::atomic<bool> storageThreadPoolStatus_;						//数据存储线程池状态
-				std::shared_ptr<IQueue> valueQueue_;							//上游的数据队列
-				uint64_t startTimeStamp_;										//服务启动时间
-				std::unordered_map<std::string, uint32_t> res2Time_;			//测点最近一次存储时间
-				std::mutex res2TimeLock_;										//互斥锁
-				EventApp * m_eventApp;
+ private:
+  static TsdbApp* g_pTsdbApp;                     // TSDB服务单例
+  std::atomic<bool> isStarted;                    //服务启动标志
+  std::shared_ptr<TsdbConf> cfg_;                 //服务配置
+  std::string mountPath_;                         // TF卡挂载目录
+  std::vector<std::thread> storageThreadPool_;    //数据存储线程池
+  std::deque<std::atomic<bool>> tsdbUpdateFlag_;  //存储配置更新标志
+  std::atomic<bool> storageThreadPoolStatus_;     //数据存储线程池状态
+  std::shared_ptr<IQueue> valueQueue_;            //上游的数据队列
+  uint64_t startTimeStamp_;                       //服务启动时间
+  std::unordered_map<std::string, uint32_t> res2Time_;  //测点最近一次存储时间
+  std::mutex res2TimeLock_;                             //互斥锁
+  bool useLocalStroage;  //本地空间存储标志
+  EventApp* m_eventApp;
 #ifdef PUSHDIRECT
-				std::mutex pushLock_;
+  std::mutex pushLock_;
 #endif
-		};
+};
 
 #ifdef __cplusplus
-		extern "C" {
+extern "C" {
 #endif
-			IApp * CreateApp();
+IApp* CreateApp();
 #ifdef __cplusplus
-		}
+}
 #endif
 
-	} //namespace xboard
-} //namespace xbrother
+}  // namespace xboard
+}  // namespace xbrother

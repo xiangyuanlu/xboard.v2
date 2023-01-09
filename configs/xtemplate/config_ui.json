@@ -480,7 +480,7 @@
                     "group": "",
                     "id": "iec61850",
                     "params": [
-                        {
+                    	{
                             "default": "iec61850",
                             "encrypt": "false",
                             "key": "protocol",
@@ -490,7 +490,7 @@
                             "title": "\u534f\u8bae\u7c7b\u578b",
                             "validate": "",
                             "validate_info": "",
-                            "value": "iec61850:iec61850,virtual:\u865a\u62df\u8bbe\u5907",
+                            "value": "iec61850:iec61850",
                             "value_type": "map"
                         },
                         {
@@ -501,19 +501,19 @@
                             "public": "true",
                             "tip": "\u8bbe\u5907\u5141\u8bb8\u91c7\u96c6\u7684\u62a5\u544a\u5b9e\u4f8b\u53f7\uff0c\u7981\u6b62\u51b2\u7a81",
                             "title": "\u5b9e\u4f8b\u53f7",
-                            "validate": "",
-                            "validate_info": "",
+                            "validate": "^(0[0-9]$|^1[0-6])$",
+                            "validate_info": "\u5fc5\u987b\u4e3a0\u523016\u4e4b\u95f4\u7684\u4e24\u4f4d\u6574\u6570",
                             "value": "",
                             "value_type": "edit"
                         },
                         {
-                            "default": "",
+                            "default": "/",
                             "encrypt": "false",
                             "key": "localpath",
-                            "mandatory": "false",
+                            "mandatory": "true",
                             "public": "true",
-                            "tip": "\u5f55\u64ad\u6587\u4ef6\u672c\u5730\u5b58\u50a8\u8def\u5f84",
-                            "title": "\u5f55\u64ad\u5b58\u50a8\u8def\u5f84",
+                            "tip": "\u5f55\u6ce2\u6587\u4ef6\u672c\u5730\u5b58\u50a8\u8def\u5f84",
+                            "title": "\u5f55\u6ce2\u5b58\u50a8\u8def\u5f84",
                             "validate": "",
                             "validate_info": "",
                             "value": "",
@@ -523,12 +523,25 @@
                             "default": "/COMTRADE/",
                             "encrypt": "false",
                             "key": "remotepath",
-                            "mandatory": "false",
+                            "mandatory": "true",
                             "public": "true",
-                            "tip": "\u8bbe\u5907\u5f55\u64ad\u6587\u4ef6\u8def\u5f84",
-                            "title": "\u8bbe\u5907\u5f55\u64ad\u8def\u5f84",
+                            "tip": "\u8bbe\u5907\u5f55\u6ce2\u6587\u4ef6\u8def\u5f84",
+                            "title": "\u8bbe\u5907\u5f55\u6ce2\u8def\u5f84",
                             "validate": "",
                             "validate_info": "",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "8",
+                            "encrypt": "false",
+                            "key": "timezone",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "",
+                            "title": "\u65f6\u95f4\u8865\u507f",
+                            "validate": "^(\\-[1-9]$|^\\-1[0-2]$|^[0-9]$|^1[0-2])$",
+                            "validate_info": "\u5fc5\u987b\u4e3a-12\u523012\u7684\u6570\u5b57",
                             "value": "",
                             "value_type": "edit"
                         },
@@ -536,12 +549,12 @@
                             "default": "5000",
                             "encrypt": "false",
                             "key": "comtrade_interval",
-                            "mandatory": "false",
+                            "mandatory": "true",
                             "public": "true",
-                            "tip": "\u5f55\u64ad\u6587\u4ef6\u626b\u63cf\u5468\u671f(\u6beb\u79d2)",
-                            "title": "\u5f55\u64ad\u626b\u63cf\u5468\u671f(\u6beb\u79d2)",
-                            "validate": "",
-                            "validate_info": "",
+                            "tip": "\u5f55\u6ce2\u626b\u63cf\u5468\u671f(ms)",
+                            "title": "\u5f55\u6ce2\u626b\u63cf\u5468\u671f(ms)",
+                            "validate": "^[1-9]\\d*$",
+                            "validate_info": "\u5fc5\u987b\u4e3a\u6b63\u6574\u6570",
                             "value": "",
                             "value_type": "edit"
                         }
@@ -1235,7 +1248,7 @@
                     "group": "ip,port",
                     "id": "DoubleTcpTransfer",
                     "params": [
-                        {
+                    	{
                             "default": "DoubleTcpTransfer",
                             "encrypt": "false",
                             "key": "transfer",
@@ -1255,20 +1268,20 @@
                             "mandatory": "true",
                             "public": "true",
                             "tip": "\u8bbe\u5907IP\u5730\u5740",
-                            "title": "IP\u5730\u57401",
+                            "title": "IPA\u5730\u5740",
                             "validate": "^((2[0-4]\\d|25[0-5]|[01]?\\d\\d?)\\.){3}(2[0-4]\\d|25[0-5]|[01]?\\d\\d?)$",
                             "validate_info": "\u975e\u6cd5\u7684IP\u5730\u5740",
                             "value": "",
                             "value_type": "edit"
                         },
                         {
-                            "default": "",
+                            "default": "0.0.0.0",
                             "encrypt": "false",
                             "key": "ip2",
                             "mandatory": "true",
                             "public": "true",
                             "tip": "\u8bbe\u5907IP\u5730\u5740",
-                            "title": "IP\u5730\u57402",
+                            "title": "IPB\u5730\u5740",
                             "validate": "^((2[0-4]\\d|25[0-5]|[01]?\\d\\d?)\\.){3}(2[0-4]\\d|25[0-5]|[01]?\\d\\d?)$",
                             "validate_info": "\u975e\u6cd5\u7684IP\u5730\u5740",
                             "value": "",
@@ -1285,19 +1298,6 @@
                             "validate": "^([1-5]\\d{0,4}|[7-9]\\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$",
                             "validate_info": "\u5fc5\u987b\u4e3a1\u523065535\u4e4b\u95f4\u7684\u6570\u5b57",
                             "value": "",
-                            "value_type": "edit"
-                        },
-                        {
-                            "default": "5000",
-                            "encrypt": "false",
-                            "key": "timeout",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u8d85\u65f6\u65f6\u95f4\uff0c\u5355\u4f4d\u6beb\u79d2",
-                            "title": "\u8d85\u65f6\u65f6\u95f4(ms)",
-                            "validate": "^[1-9][0-9]{3,}$",
-                            "validate_info": "\u8d85\u65f6\u65f6\u95f4\u6700\u5c0f\u4e3a1000",
-                            "value": "1000",
                             "value_type": "edit"
                         }
                     ],

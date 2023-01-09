@@ -2,7 +2,7 @@
     start program = "/opt/xbrother/xboard/bin/xboardConsole start" with timeout 30 seconds
     stop program  = "/opt/xbrother/xboard/bin/xboardConsole stop"
   if failed host 127.0.0.1 port 6100
-    	protocol HTTP request "/status?resource_id=0_1" method GET  status != 200
+    	protocol HTTP request "keep_alive" method GET  status != 200
     	with timeout 30 seconds
     	then restart
 

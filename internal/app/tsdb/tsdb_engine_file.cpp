@@ -7,6 +7,7 @@
 #include <sys/types.h>
 #include <third_party/zstd/lib/zstd.h>
 
+#include <cmath>
 #include <iomanip>
 #include <sstream>
 
@@ -43,9 +44,15 @@ TsdbEngineFile::~TsdbEngineFile() {
 int TsdbEngineFile::Init(const StorageStaticConf *staticConf, const StorageDynamicConf *dynamicConf, const std::string &conf) {
   //判断是否插入TF卡，并获取挂载目录
   std::string mountPath;
-  if (!getMountDir(staticConf->persistenceDevice, mountPath) || mountPath.empty()) {
-    Error("no TF card");
-    return NOT_EXIST_ERROR;
+  if (staticConf->useLocalStorage) {
+    //判断是否使用本地空间
+    mountPath = staticConf->localPersistenceHeadDir;
+  } else {
+    //判断是否插入TF卡，并获取挂载目录
+    if (!getMountDir(staticConf->persistenceDevice, mountPath) || mountPath.empty()) {
+      Error("no TF card");
+      return NOT_EXIST_ERROR;
+    }
   }
 
   //数据存储目录不存在则创建
@@ -237,7 +244,8 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
           sp.resource_id = iter.second;
           sp.timestamp = timestamp;
           //"----" char * [45 ,45 ,45 ,45] ->float = 9.84394e-12  , '-'=(int)45;  中断值存为浮点数
-          if (abs(v - 9.84394e-12) < 1e-12)
+
+          if (fabs(v - 9.84394e-12) < 1e-12)
             sp.value = "-";
           else
             sp.value = fmt::format("{:.8G}", v);
@@ -403,7 +411,8 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
           SpotValue sp;
           sp.resource_id = iter.second;
           sp.timestamp = spotUnit.timestamp;
-          if (abs(spotUnit.value - 9.84394e-12) < 1e-12)
+
+          if (fabs(spotUnit.value - 9.84394e-12) < 1e-12)
             sp.value = "-";
           else
             sp.value = fmt::format("{:.8G}", spotUnit.value);
@@ -564,7 +573,7 @@ void TsdbEngineFile::WriteDataToFile() {
     {
       std::lock_guard<std::mutex> lock(dataMutex_);
       invaildSpots = 0;  //记录无效测点数
-      for (uint16_t i = 1; i <= maxSportId; i++) {
+      for (int i = 1; i <= maxSportId; i++) {
         if (idToDatasMap_.find(i) == idToDatasMap_.end() || idToDatasMap_[i].empty()) {
           invaildSpots++;
           continue;

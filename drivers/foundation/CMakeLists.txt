@@ -11,7 +11,6 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/board.cpp"
 "src/board_state.cpp"
 "src/command.cpp"
-"src/collect_config.cpp"
 "src/board_manager.cpp"
 "src/agent_manager.cpp"
 
@@ -34,7 +33,7 @@ add_subdirectory(src/util)
 add_subdirectory(src/check)
 add_subdirectory(src/codec)
 add_subdirectory(src/interp)
-#add_subdirectory(src/soemodbus)
+add_subdirectory(src/config)
 
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
@@ -43,14 +42,14 @@ include(abseil)
 include(nlohmann_json)
 include(lua5)
 include(sol2)
-# include(fmt)
+
 target_include_directories(${TARGET_NAME} PUBLIC "${CMAKE_CURRENT_LIST_DIR}/src")
 target_link_libraries(${TARGET_NAME} PUBLIC 
 drivers::check
 drivers::codec
 drivers::calc
 drivers::interp
-#drivers::soemodbus
+
 xlib::drvinf
 xlib::error
 xlib::template

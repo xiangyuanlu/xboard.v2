@@ -1,6 +1,7 @@
 #include "universe_agent.h"
 
-#include "collect_config.h"
+#include <config/collect_config.h>
+
 #include "log/log.h"
 #include "universe_command_executor.h"
 #include "util/util.h"

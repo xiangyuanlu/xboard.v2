@@ -30,7 +30,9 @@
             "maxSearchTimeLength": 3,
             "maxSearchPointCount": 50,
             "persistenceDevice": "@TFCARD@",
-            "persistenceDir": "@TSDBPATH@"
+            "persistenceDir": "@TSDBPATH@",
+            "useLocalStorage": false,
+            "localPersistenceHeadDir": "/home"
         },
         "dynamicConf": {
             "spotTimeInterval": 300,

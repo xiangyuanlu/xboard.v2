@@ -1167,6 +1167,7 @@ int CollectApp::BlobPusherDestory(IBlobPusher* blobPusher) {
 
   return northPlatform->BlobPusherDestory(blobPusher);
 }
+
 int CollectApp::GetCollectConfig(
     std::unordered_map<std::string, std::string>& config) {
   config.emplace(std::pair<std::string, std::string>(
@@ -1179,6 +1180,8 @@ int CollectApp::GetCollectConfig(
       "plugin_path", cfg_->agent_manager.plugin_path));
   config.emplace(std::pair<std::string, std::string>(
       "virtual_path", cfg_->agent_manager.virtual_path));
+  config.emplace(std::pair<std::string, std::string>(
+      "lua_extra_library", cfg_->agent_manager.lua_extra_library));
   return 0;
 }
 
@@ -1227,6 +1230,7 @@ int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
 
   //采集代理添加设备并自动启动采集
   ret = agent->AddBoard(boardInfo);
+
   if (ret != SUCCESS_X) {
     Error("AddBoard agentName:{} board:{} failed:{}", conf->name,
           boardInfo.resource_id, getErrMsg(ret));
@@ -1331,6 +1335,15 @@ int CollectApp::updateBoard(const std::string& resID,
   //构建BoardInfo
   BoardInfo boardInfo;
   AgentConf* conf;
+  Info("ResourceID:{}", bi->GetResourceID());
+  Info("BoardType:{}", bi->GetBoardType());
+  Info("IsCollect:{}", bi->GetIsCollect());
+  Info("LimitInterval:{}", bi->GetLimitInterval());
+  Info("Name:{}", bi->GetName());
+  Info("Protocol:{}", bi->GetProtocol());
+  Info("StatusRule:{}", bi->GetStatusRule());
+  Info("Transfer:{}", bi->GetTransfer());
+  Info("IsVirtual:{}", bi->GetVirtual());
   ret = constructBoardInfo(bi, boardInfo, conf);
   if (ret != SUCCESS_X) {
     Error("constructBoardInfo failed");
@@ -1487,6 +1500,8 @@ int CollectApp::constructBoardInfo(
   //根据采集代理名称找到对应的采集代理配置
   conf = pluginMgr_->GetAgentConf(agentName);
   if (conf == nullptr) {
+    //清除protocol与agentname的缓存，避免更新协议文件后获取到错误的映射关系
+    pluginMgr_->DeleteProtoToAgentCache(boardOut.protocol);
     Error("GetAgentConf cannot find AgentConf of {}", agentName);
     return NOT_EXIST_ERROR;
   }
