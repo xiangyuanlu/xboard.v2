@@ -4,7 +4,8 @@
             "type": "object",
             "required": [
                 "limit_interval",
-                "name"
+                "name",
+                "device_id"
             ],
             "properties": {
                 "device_type": {
@@ -27,6 +28,16 @@
                     "type": "string",
                     "title": "设备名称",
                     "default": "",
+                    "err:options": {
+                        "required": "不能为空"
+                    }
+                },
+                "device_id": {
+                    "pattern": "^[\u4e00-\u9fa5\\w\\d\\s\\.,\\(\\)#\\$*-_]+$",
+                    "type": "string",
+                    "title": "设备编码",
+                    "default": "",
+                    "err:pattern": "不能含有特殊字符",
                     "err:options": {
                         "required": "不能为空"
                     }

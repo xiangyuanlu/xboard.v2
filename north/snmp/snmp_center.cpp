@@ -23,13 +23,15 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
   }
   //加载配置
   std::string cfgFilePath =
-      "/home/xbrother/projects/au02/X86_DEBUG/xboard.v2/config/north_snmp.json";
+#if defined(__x86_64)
+      "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/snmp/"
+      "cfg-param.json";
+#else
+      "/xbrother/app/xtemplate/norths/snmp/cfg-param.json";
+#endif
   if (access(cfgFilePath.c_str(), F_OK) != 0) {
-    cfgFilePath = "/home/xbrother/app/xboard.v2/config/north_snmp.json";
-    if (access(cfgFilePath.c_str(), F_OK) != 0) {
-      Error("snmp can not found config file: {}", cfgFilePath);
-      return NOT_EXIST_ERROR;
-    }
+    Error("snmp can not found config file: {}", cfgFilePath);
+    return NOT_EXIST_ERROR;
   }
   m_cfg = std::make_shared<SnmpConf>();
   xpack::json::decode_file(cfgFilePath, *m_cfg);

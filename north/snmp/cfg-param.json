@@ -10,10 +10,10 @@
         "systemName": "1.3.6.1.2.1.1.5.0"
     },
     "tableConf": {
-        "allTablePath": "/home/xbrother/app/xtemplate/drivers/snmp_all.json",
-        "defaultTablePath": "/home/xbrother/app/xtemplate/drivers/snmp_default.xlsx",
-        "diyTablePath": "/home/xbrother/app/xtemplate/drivers/snmp_diy.xlsx",
-        "tempTablePath": "/home/xbrother/app/xtemplate/drivers/snmp_temp.xlsx"
+        "allTablePath": "/xbrother/app/xtemplate/norths/snmp/snmp_all.json",
+        "defaultTablePath": "/xbrother/app/xtemplate/norths/snmp/snmp_default.xlsx",
+        "diyTablePath": "/xbrother/app/xtemplate/norths/snmp/snmp_diy.xlsx",
+        "tempTablePath": "/xbrother/app/xtemplate/norths/snmp/snmp_temp.xlsx"
     },
     "serviceConf": {
         "processThreadNum": 1,

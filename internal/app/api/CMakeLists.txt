@@ -34,7 +34,6 @@ target_link_libraries(${TARGET_NAME}  PRIVATE
     north_app
     strategy_app
     tsdb_app
-    # xlib::shared_resource
 )
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")
