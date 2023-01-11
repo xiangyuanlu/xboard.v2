@@ -806,21 +806,23 @@ int NorthApp::createNorths() {
       northor = std::make_shared<Northor>();
       ret = pluginMgr_->CreateNorth(conf->name, northor);
       if (ret != SUCCESS_X) {
-        Error("create northor name:{} failed:{}", conf->name, getErrMsg(ret));
-        return ret;
+        Error("create northor name:{} failed: {}, skip northor: {}", conf->name,
+              getErrMsg(ret), conf->name);
+        continue;
       }
       Info("create northor name:{} success", conf->name);
 
       //初始化北向代理
       ret = initNorth(northor, conf);
       if (ret != SUCCESS_X) {
-        Error("init northor name:{} failed:{}", conf->name, getErrMsg(ret));
-        return ret;
+        Error("init northor name:{} failed: {}, skip northor: {}", conf->name,
+              getErrMsg(ret), conf->name);
+        continue;
       }
       Info("init northor name:{} success", conf->name);
 
       //管理北向代理
-      setNorthByName(conf->name, northor);
+      // setNorthByName(conf->name, northor);
     }
 
     if (it.second.protocol() == "mqtt") {
@@ -844,13 +846,13 @@ int NorthApp::createNorths() {
     //北向代理添加代理选项并自动启动推送
     ret = northor->UpdateOption(it.second);
     if (ret != SUCCESS_X) {
-      Error("add north option id:{} of northor:{} failed:{}", it.first,
-            conf->name, getErrMsg(ret));
-      // return ret;
-    } else {
-      Info("add north option id:{} of northor:{} success", it.first,
-           conf->name);
+      Error("add north option id:{} of northor:{} failed: {}, skip northor: {}",
+            it.first, conf->name, getErrMsg(ret), conf->name);
+      continue;
     }
+    Info("add north option id:{} of northor:{} success", it.first, conf->name);
+    //完全创建成功，才添加到map中
+    setNorthByName(conf->name, northor);
   }
 
   return SUCCESS_X;
