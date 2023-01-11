@@ -21,12 +21,13 @@ void msleep(int ms) {
 // new begin
 IecServer::IecServer(){
   m_run = false;
-  if(Loadconfig("/home/xbrother/projects/xboard.v2/X86_DEBUG/config/north_iec61850.json")){
-	  xlsx_path=cfg->xlsx_path;
-	  cfg_path=cfg->cfg_path;
-	  log_path=cfg->log_path;
-	  tcpPort=std::stoi(cfg->TCPport);
-	}
+  if (Loadconfig("/xbrother/app/xtemplate/norths/iec61850/"
+                 "north_iec61850.json")) {
+    xlsx_path = cfg->xlsx_path;
+    cfg_path = cfg->cfg_path;
+    log_path = cfg->log_path;
+    tcpPort = std::stoi(cfg->TCPport);
+  }
   //初始化映射表
   ref_resource_map = std::vector<std::unordered_map<std::string,std::string>>();
   resource_ref_map = std::vector<std::map<std::string,std::vector<std::string>>>();
@@ -61,29 +62,39 @@ bool IecServer::Init() {
   if (!ref_resource_map[2].empty()) {
 	  for(auto par:ref_resource_map[2]){
 		  if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, par.first.c_str()) != NULL) {
-			  Info("Init DataAtrribute {} success",par.first);
-			  DataObject* dataObject = (DataObject*)ModelNode_getParent(ModelNode_getParent(IedModel_getModelNodeByObjectReference(imodel, par.first.c_str())));
-			  IedServer_setControlHandler(iserver,dataObject,(ControlHandler)controlHandlerForBinaryOutput,dataObject);
-		  }
-		  else {
-				Error("reference {} does not exsit",par.first);
-		  }
-	  }
-	}
+                    // Info("Init DataAtrribute {} success",par.first);
+                    DataObject* dataObject =
+                        (DataObject*)ModelNode_getParent(ModelNode_getParent(
+                            IedModel_getModelNodeByObjectReference(
+                                imodel, par.first.c_str())));
+                    IedServer_setControlHandler(
+                        iserver, dataObject,
+                        (ControlHandler)controlHandlerForBinaryOutput,
+                        dataObject);
+                  } else {
+                    Error("reference {} does not exsit", par.first);
+                  }
+          }
+  }
   //初始化遥调
   if (!ref_resource_map[3].empty()) {
 	  for(auto par:ref_resource_map[3]){
 		  if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, par.first.c_str()) != NULL) {
-			  Info("Init DataAtrribute {} success",par.first);
-			  DataObject* dataObject = (DataObject*)ModelNode_getParent(ModelNode_getParent(IedModel_getModelNodeByObjectReference(imodel, par.first.c_str())));
-			  DataAttribute* dataAttribute =(DataAttribute*)IedModel_getModelNodeByObjectReference(imodel,par.first.c_str());
-			  IedServer_handleWriteAccess(iserver,dataAttribute,writeAccessHandler,NULL);
-		  }
-		  else {
-				Error("reference {} does not exsit",par.first);
-		  }
-	  }
-	}
+                    // Info("Init DataAtrribute {} success",par.first);
+                    DataObject* dataObject =
+                        (DataObject*)ModelNode_getParent(ModelNode_getParent(
+                            IedModel_getModelNodeByObjectReference(
+                                imodel, par.first.c_str())));
+                    DataAttribute* dataAttribute =
+                        (DataAttribute*)IedModel_getModelNodeByObjectReference(
+                            imodel, par.first.c_str());
+                    IedServer_handleWriteAccess(iserver, dataAttribute,
+                                                writeAccessHandler, NULL);
+                  } else {
+                    Error("reference {} does not exsit", par.first);
+                  }
+          }
+  }
   //设置文件服务
   mms_server=IedServer_getMmsServer(iserver);
   IedServer_setFilestoreBasepath(iserver,log_path.c_str());
@@ -93,24 +104,25 @@ bool IecServer::Init() {
   return true;
 }
 
-void IecServer::Start() {
+int IecServer::Start() {
   if (m_run) {
-    Stop();
-  }
-  if (!m_run) {
+    Info("iec61850 server is already running");
+    return SUCCESS_X;
+  } else {
     //初始化配置
     Init();
     std::lock_guard<std::mutex> lock(m_mutex);
     m_run = true;
     //运行
-	IedServer_start(iserver,tcpPort);
-	if(!IedServer_isRunning(iserver)){
-		Error("Starting server failed!");
-		return;
-	}
-	Info("start server success");
+    IedServer_start(iserver, tcpPort);
+    if (!IedServer_isRunning(iserver)) {
+      Error("Starting server failed!");
+      return NORTH_START_ERROR;
+    }
+    Info("start server success");
     m_threadRun = thread(&IecServer::Run, this);
     m_threadRun.detach();
+    return SUCCESS_X;
   }
 }
 
@@ -275,14 +287,18 @@ bool IecServer::updataYX(const std::string& ref,bool val_bool){
 	return true;
 }
 
-std::string IecServer::GetConnectStatus() {
-  return "NOT_SERVING";
+bool IecServer::GetServerStatus() {
+  std::lock_guard<std::mutex> lock(m_mutex);
+  return m_run;
 }
 
 void IecServer::setPort(int port) { tcpPort = port; }
 void IecServer::setFileServicePath(const std::string fileLogPath) {
   log_path = fileLogPath;
 }
+
+std::string IecServer::getCfgFilePath() { return cfg_path; }
+std::string IecServer::getDataMapFilePath() { return xlsx_path; }
 
 bool IecServer::Loadconfig(const std::string& config_file){
 	cfg = std::make_shared<Iecconfig>();

@@ -51,11 +51,11 @@ class IecServer {
   ~IecServer();
   IecServer(const IecServer&) = delete;
   IecServer& operator=(const IecServer&) = delete;
- public:
+
   //初始化
   bool Init();
   //启动
-  void Start();
+  int Start();
   //停止
   void Stop();
   //设置配置
@@ -69,11 +69,15 @@ class IecServer {
   //处理数据
   void ProccessSpotValue();
   //获取连接状态
-  std::string GetConnectStatus();
+  bool GetServerStatus();
   //设置端口
   void setPort(int port);
   //设置日志文件服务路径
   void setFileServicePath(const std::string fileLogPath);
+  //获取cfg模型文件地址
+  std::string getCfgFilePath();
+  //获取datamap文件地址
+  std::string getDataMapFilePath();
 
  private:
   //工具函数
@@ -117,7 +121,6 @@ class IecServer {
   std::unordered_map<std::string,std::string> ref_link_map;            //监控单元告警与总告警关联map
   std::unordered_map<std::string,std::string> link_model_map;          //关联模式map
 
- private:
   //配置
   std::shared_ptr<TNorthOption> m_option;
   // ied服务器

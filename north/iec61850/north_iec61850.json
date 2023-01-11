@@ -1,0 +1,7 @@
+{
+    "xlsx_path": "/home/xbrother/projects/au02/xboard.v2/north/iec61850/datamap.xlsx",
+    "cfg_path": "/home/xbrother/projects/au02/xboard.v2/north/iec61850/xbrother.cfg",
+    "log_path": "/home/xbrother/projects/au02/xboard.v2/north/iec61850/",
+    "TCPport": "102"
+
+}

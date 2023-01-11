@@ -50,7 +50,7 @@ void IecCenter::StartThreads() {
 int IecCenter::FreeNorth() {
   Info("{}", __FUNCTION__);
   StopThreads();
-  //IecServer::GetInstance().Stop();
+  IecServer::GetInstance().Stop();
   return 0;
 }
 
@@ -203,14 +203,22 @@ int IecCenter::StartOption(const XnorthOption& option) {
     Error("parse IEC61850 option error : {}", e.what());
     return PARAMS_ERROR;
   }
+  //检查收取数据线程是否运行
+  if (!m_valueQueue) StartThreads();
+
   IecServer::GetInstance().setPort(port);
   IecServer::GetInstance().setFileServicePath(fileServicePath);
-  IecServer::GetInstance().Start();
+  int ret = IecServer::GetInstance().Start();
+  if (ret != SUCCESS_X) {
+    Error("iec61850 server start failed!");
+    return ret;
+  }
   return SUCCESS_X;
 }
 
 int IecCenter::StopOption(const XnorthOption& option) {
   Info("IEC61850 start option:{}", option.DebugString());
+  StopThreads();
   IecServer::GetInstance().Stop();
   return SUCCESS_X;
 }
@@ -218,29 +226,44 @@ int IecCenter::AdvanceRPCNorth(const XnorthOption& option,
                                const std::string& url,
                                const std::string& params, std::string& result) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
-  auto mqttOpt = TransterOption(option);
-  if (mqttOpt == nullptr) return 1;
+  if (!IecServer::GetInstance().GetServerStatus()) return NOT_SUPPORT_ERROR;
+  bool resFlag = false;
+  if (url == "export") {
+    result = params == "cfgModel"
+                 ? IecServer::GetInstance().getCfgFilePath()
+                 : IecServer::GetInstance().getDataMapFilePath();
+    //文件是否存在已在API层判断
+    return SUCCESS_X;
+  } else if (url == "import") {
+    result = params == "cfgModel"
+                 ? IecServer::GetInstance().getCfgFilePath()
+                 : IecServer::GetInstance().getDataMapFilePath();
+    return SUCCESS_X;
+  } else if (url == "load/check") {
+    return SUCCESS_X;
 
-  int rc = 0;
-  std::string ip = "127.0.0.1";
-  if (url == "open") {
-    std::vector<std::string> sp;
-    int port = 6950;
-    util::SplitString(mqttOpt->sGuid, ":", sp);
-    try {
-      port = std::stoi(sp.back());
-    } catch (const std::exception& e) {
-      Error("Blob port format is wrong :{}  {}", mqttOpt->sGuid, sp.back());
-    }
-    Info("Blob-ip:{},Blob-port:{} ,params:{}", ip, port, params);
-    rc = BlobFlieMgr::Instance().open(ip, port, mqttOpt->sGuid, params);
-  } else if (url == "close") {
-    rc = BlobFlieMgr::Instance().close(params);
-  } else if (url.find("write") != string::npos) {
-    rc = BlobFlieMgr::Instance().write(url, params);
+  } else if (url == "export:progress") {
+    // int ret;
+    // if (GetFileStatus(params, result, ret)) return ret;
+
+    // resFlag = GetCurrentMsg(params, result);
+    // if (!resFlag) return NOT_SUPPORT_OPERATION;
+
+  } else if (url == "xnorth:progress") {
+    // resFlag = GetCurrentMsg("load", result);
+    if (!resFlag) return NOT_SUPPORT_OPERATION;
+
+  } else if (url == "device/deleted") {
+    //删除设备，传入resource_id
+    // OnDeviceDeleted(params);
+    return SUCCESS_X;
+  } else if (url == "resource/post") {
+    //添加和更新资源
+    // OnPostResource(params);
+    return SUCCESS_X;
   }
 
-  return rc;
+  return resFlag ? SUCCESS_X : UNKNOW_ERROR;
 }
 }  // namespace xboard
 }  // namespace xbrother
