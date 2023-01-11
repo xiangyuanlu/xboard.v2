@@ -9,6 +9,7 @@ target_sources(${TARGET_NAME} PUBLIC
 
 include(XLib)
 include(cinatra)
+# cinatra需要filesystem库支持，在使用c++ 17但gcc版本为8以下时仅支持experiment::filesystem，需要链接stdc++fs
 include(asio)
 include(nlohmann_json)
 
@@ -21,5 +22,6 @@ xlib::utils
 platform_pkg
 nlohmann_json
 cinatra
-asio
+asio    # cinatra依赖
+stdc++fs# cinatra依赖
 )

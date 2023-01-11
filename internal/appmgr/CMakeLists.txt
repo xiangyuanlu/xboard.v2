@@ -16,10 +16,10 @@ target_sources(${TARGET_NAME} PRIVATE
 
 
 target_link_libraries(${TARGET_NAME} PUBLIC
-xlib::error
-xlib::utils
 xlib::shared_resource
-platform_pkg
+xlib::error
+# xlib::utils
+# platform_pkg
 )
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")

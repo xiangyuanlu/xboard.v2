@@ -9,7 +9,7 @@
 #include "internal/app/tsdb/tsdb_app.h"
 #include "internal/appmgr/app_manager.h"
 #include "internal/pkg/config/apiconf.h"
-#include "pkg/cmdb_resource/resource_publisher.h"
+#include "pkg/shared_resource/resource_publisher.h"
 #include "third_party/handy/handy/handy.h"
 
 namespace xbrother {

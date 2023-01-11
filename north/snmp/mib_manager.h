@@ -9,7 +9,7 @@
 
 #include "internal/pkg/proto/common/common.pb.h"
 #include "mib_file.h"
-#include "pkg/cmdb_resource/shr_center.h"
+#include "pkg/shared_resource/shr_center.h"
 #include "snmpdef/mib_define.h"
 #include "snmpdef/snmp_conf.h"
 
