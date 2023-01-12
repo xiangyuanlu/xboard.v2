@@ -253,52 +253,6 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
         }
       }
     }
-    //        while (true) {
-    //            if (offset >= dataLen) {
-    //                break;
-    //            }
-    //
-    //            uint16_t id;
-    //            memcpy(&id, blockData + offset, sizeof(uint16_t));
-    //            if (resMap.count(id) == 0) {
-    //                offset += spotUnitSize * spotUnitCount + sizeof(uint32_t) + sizeof(uint16_t)*2;
-    //                continue;
-    //            }
-    //            offset += sizeof(uint16_t);
-    //
-    //            uint16_t realCount;
-    //            memcpy(&realCount, blockData + offset, sizeof(uint16_t));
-    //            offset += sizeof(uint16_t);
-    //
-    //            uint32_t refTs;
-    //            memcpy(&refTs, blockData + offset, sizeof(uint32_t));
-    //            offset += sizeof(uint32_t);
-    //
-    //            for (int i=0; i<realCount; i++) {
-    //                uint16_t deltaTs;
-    //                memcpy(&deltaTs, blockData + offset, sizeof(uint16_t));
-    //                offset += sizeof(uint16_t);
-    //
-    //                float v;
-    //                memcpy(&v, blockData + offset, sizeof(float));
-    //                offset += sizeof(float);
-    //
-    //                uint32_t timestamp = refTs + deltaTs;
-    //                if (timestamp >= begin && timestamp <= end) {
-    //                    if (res2values.find(resMap[id]) == res2values.end()) {
-    //                        res2values[resMap[id]] = std::vector<SpotValue>();
-    //                    }
-    //                    SpotValue sp;
-    //                    sp.resource_id = resMap[id];
-    //                    sp.timestamp = timestamp;
-    //                    sp.value = std::to_string(v);
-    //                    res2values[resMap[id]].push_back(sp);
-    //                }
-    //            }
-    //            if (realCount < spotUnitCount) {
-    //                offset += spotUnitSize * (spotUnitCount - realCount);
-    //            }
-    //        }
   };
   //读取文件进行查找
   for (auto file : files) {
@@ -334,7 +288,7 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
     std::list<BlockInfo *> bList;
 
     auto ReadData = [&]() {
-      Info("ReadData");
+      Debug("ReadData");
       lseek(tmpHandle, dat_begin, SEEK_SET);
       char *dataBuff = new char[dat_end - dat_begin];
       read(tmpHandle, dataBuff, dat_end - dat_begin);
@@ -350,7 +304,7 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
         }
 
         if (bInfo->compressType == CompressType::Identity) {
-          Info("ParseData");
+          Debug("ParseData");
           ParseData(dataBuff + dat_offset, bInfo->dataLen, bInfo->spotUnitCount, bInfo->maxSportId);
         } else {
           //解压
@@ -370,18 +324,18 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
       delete[] dataBuff;
     };
 
-    Error("begin:{},end:{}", begin, end);
+    Debug("begin:{},end:{}", begin, end);
     while (idx_offset + sizeof(BlockInfo) <= fileSize) {
       blockInfo = (BlockInfo *)(buff + idx_offset);
 
       idx_offset += sizeof(BlockInfo);
       if (blockInfo->startTs > end || blockInfo->endTs < begin) {
         dat_end += blockInfo->dataLen;
-        Error("blockInfo->startTs:{}, blockInfo->endTs:{}, blockInfo->maxSportId:{}, blockInfo->dataLen:{}, blockInfo->spotUnitCount:{}", blockInfo->startTs,
+        Debug("blockInfo->startTs:{}, blockInfo->endTs:{}, blockInfo->maxSportId:{}, blockInfo->dataLen:{}, blockInfo->spotUnitCount:{}", blockInfo->startTs,
               blockInfo->endTs, blockInfo->maxSportId, blockInfo->dataLen, blockInfo->spotUnitCount);
         continue;
       }
-      Error("dat_end:{}", dat_end);
+      Debug("dat_end:{}", dat_end);
       if (dat_begin < 0) dat_begin = dat_end;
       dat_end += blockInfo->dataLen;
 
@@ -392,7 +346,7 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
         dat_begin = -1;
       }
     }
-    Error("dat_begin:{}", dat_begin);
+    Debug("dat_begin:{}", dat_begin);
 
     //读取剩余部分数据
     if (dat_begin >= 0) {

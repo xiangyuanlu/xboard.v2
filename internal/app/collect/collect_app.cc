@@ -378,21 +378,23 @@ int CollectApp::GetValueKE(const ResourceID* request, GetValueKEResp* response) 
   }
 
   //返回结果
+  {
+    std::lock_guard<std::mutex> lock_(snapshotLock_);
+    for (const auto& spotId : *spotList) {
+      if (snapshotSpotValues_.find(spotId) == snapshotSpotValues_.end()) {
+        Error("There is no value  for  {}", spotId);
 
-  for (const auto& spotId : *spotList) {
-    if (snapshotSpotValues_.find(spotId) == snapshotSpotValues_.end()) {
-      Error("There is no value  for  {}", spotId);
+        continue;
+      }
+      auto spot = snapshotSpotValues_[spotId];
+      internal::pkg::proto::common::SpotValueKE* sv = response->add_spots();
+      SpotValue_Agent2Proto(*spot, sv);
 
-      continue;
-    }
-    auto spot = snapshotSpotValues_[spotId];
-    internal::pkg::proto::common::SpotValueKE* sv = response->add_spots();
-    SpotValue_Agent2Proto(*spot, sv);
-
-    if (isV3_) {
-      sv->set_resource_id(resID + "_" + std::to_string(spot->id));
-    } else {
-      sv->set_resource_id(spot->resource_id);
+      if (isV3_) {
+        sv->set_resource_id(resID + "_" + std::to_string(spot->id));
+      } else {
+        sv->set_resource_id(spot->resource_id);
+      }
     }
   }
 
@@ -585,22 +587,24 @@ int CollectApp::PostValueKE(const PostValueReq* request, PostValueKEResp* respon
   //返回结果
   response->set_resource_id(resID);
   if (devToSpots_.find(resID) == devToSpots_.end()) return AGENT_BOARD_ERROR;
+  {
+    std::lock_guard<std::mutex> lock_(snapshotLock_);
+    for (auto& spotID : needSpots) {
+      //只提取需要的测点值
+      if (snapshotSpotValues_.find(spotID) == snapshotSpotValues_.end()) {
+        Error("There is no value  for  {}", spotID);
+        continue;
+      }
 
-  for (auto& spotID : needSpots) {
-    //只提取需要的测点值
-    if (snapshotSpotValues_.find(spotID) == snapshotSpotValues_.end()) {
-      Error("There is no value  for  {}", spotID);
-      continue;
-    }
+      auto spot = snapshotSpotValues_[spotID];
 
-    auto spot = snapshotSpotValues_[spotID];
-
-    internal::pkg::proto::common::SpotValueKE* sv = response->add_spots();
-    SpotValue_Agent2Proto(*spot, sv);
-    if (isV3_) {
-      sv->set_resource_id(resID + "_" + std::to_string(spot->id));
-    } else {
-      sv->set_resource_id(spot->resource_id);
+      internal::pkg::proto::common::SpotValueKE* sv = response->add_spots();
+      SpotValue_Agent2Proto(*spot, sv);
+      if (isV3_) {
+        sv->set_resource_id(resID + "_" + std::to_string(spot->id));
+      } else {
+        sv->set_resource_id(spot->resource_id);
+      }
     }
   }
 
@@ -1584,6 +1588,7 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
   if (sv.status == XbrotherStatus::UnKown) {
     return false;
   }
+  std::lock_guard<std::mutex> lock_(snapshotLock_);
   auto it = snapshotSpotValues_.find(sv.resource_id);
   if (it == snapshotSpotValues_.end()) {
     snapshotSpotValues_[sv.resource_id] = std::make_shared<SpotValue>(sv);
@@ -1605,6 +1610,7 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
 }
 
 int CollectApp::delBoardSpotValues(std::string resourceID) {
+  std::lock_guard<std::mutex> lock_(snapshotLock_);
   auto it = snapshotSpotValues_.begin();
   while (it != snapshotSpotValues_.end()) {
     if (it->first.compare(0, resourceID.size(), resourceID) == 0) {
@@ -1616,14 +1622,14 @@ int CollectApp::delBoardSpotValues(std::string resourceID) {
   return SUCCESS_X;
 }
 
-int CollectApp::getSpotValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values) {
-  for (auto& id : ids) {
-    if (snapshotSpotValues_.count(id) != 0) {
-      values.push_back(*(snapshotSpotValues_.at(id)));
-    }
-  }
-  return SUCCESS_X;
-}
+// int CollectApp::getSpotValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values) {
+//   for (auto& id : ids) {
+//     if (snapshotSpotValues_.count(id) != 0) {
+//       values.push_back(*(snapshotSpotValues_.at(id)));
+//     }
+//   }
+//   return SUCCESS_X;
+// }
 
 IApp* CreateApp() { return CollectApp::GetInstance(); }
 
