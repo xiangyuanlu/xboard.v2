@@ -89,6 +89,15 @@ CommandStatus PingpongCommandExecutor::WaitPrevCmd(Board& board) {
 int PingpongCommandExecutor::WaitThisCmd(Board& board, Command& command) {
   // 命令采集间隔
   int cmdInterval = board.board_info_->limit_interval;
+  Debug("transmitCost:{}", transmitCost);
+  //采集间隔定义为采集周期，包含传输时间,优化串口设备的采集周期
+  if (transmitCost > cmdInterval) {
+    return 0;
+  }
+  if (transmitCost > 0 && transmitCost < cmdInterval) {
+    cmdInterval -= transmitCost;
+  }
+
   //只有读命令才按命令间隔进行延时
   if (command.command_type_ == CommandType::ReadCommand) {
     while (cmdInterval > 50) {
@@ -151,6 +160,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   command.response_->buf.clear();
   transfer.Flush();
   int rc = transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
+  transmitCost = 0;  //传输耗时
   command.request_->timestamp = std::chrono::system_clock::now();
   if (rc <= 0) {
     Error("{} cmd:{} send failed", board->board_info_->resource_id, command.id_);
@@ -184,6 +194,9 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       break;
     }
   }
+  auto recvEnd = std::chrono::system_clock::now();
+  auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(recvEnd - command.request_->timestamp);
+  transmitCost = diff.count();
   if (!done) {
     if (command.response_->buf.size() > 0) {
       return CommandStatus::kStatusResponseErr;  //回包错误

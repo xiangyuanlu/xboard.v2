@@ -84,6 +84,9 @@
                     },
                     "oneOf": [
                         {
+                            "required": [
+                                "param"
+                            ],
                             "properties": {
                                 "status_rule": {
                                     "type": "string",
@@ -109,6 +112,9 @@
                             "title": "连续通信异常次数"
                         },
                         {
+                            "required": [
+                                "param"
+                            ],
                             "properties": {
                                 "status_rule": {
                                     "type": "string",
@@ -134,6 +140,9 @@
                             "title": "连续不回包次数"
                         },
                         {
+                            "required": [
+                                "param"
+                            ],
                             "properties": {
                                 "status_rule": {
                                     "type": "string",
@@ -202,12 +211,12 @@
                     }
                 },
                 "timeout": {
-                    "pattern": "^[1-9][0-9]{1,}$",
+                    "pattern": "^[1-9][0-9]{1,4}$",
                     "type": "string",
                     "title": "超时时间(ms) ",
                     "description": "超时时间，单位毫秒",
                     "default": "5000",
-                    "err:pattern": "超时时间最小为10",
+                    "err:pattern": "超时时间可设置范围为10-99999",
                     "err:options": {
                         "required": "不能为空"
                     }
@@ -217,10 +226,10 @@
             "type": "object"
         },
         "com_schema": {
+            "required": [
+                "timeout"
+            ],
             "properties": {
-                "required": [
-                    "timeout"
-                ],
                 "transfer": {
                     "type": "string",
                     "title": "通信器",
@@ -323,12 +332,15 @@
                     "default": "None"
                 },
                 "timeout": {
-                    "pattern": "^[1-9][0-9]{1,}$",
+                    "pattern": "^[1-9][0-9]{1,4}$",
                     "type": "string",
                     "title": "超时时间(ms) ",
                     "description": "超时时间，单位毫秒",
                     "default": "5000",
-                    "err:pattern": "超时时间最小为10"
+                    "err:pattern": "超时时间可设置范围为10-99999",
+                    "err:options": {
+                        "required": "不能为空"
+                    }
                 }
             },
             "type": "object",
@@ -454,12 +466,12 @@
                     }
                 },
                 "timeout": {
-                    "pattern": "^[1-9][0-9]{1,}$",
+                    "pattern": "^[1-9][0-9]{1,4}$",
                     "type": "string",
                     "title": "超时时间(ms) ",
                     "description": "超时时间，单位毫秒",
                     "default": "5000",
-                    "err:pattern": "超时时间最小为10",
+                    "err:pattern": "超时时间可设置范围为10-99999",
                     "err:options": {
                         "required": "不能为空"
                     }
@@ -493,12 +505,12 @@
                     }
                 },
                 "timeout": {
-                    "pattern": "^[1-9][0-9]{1,}$",
+                    "pattern": "^[1-9][0-9]{1,4}$",
                     "type": "string",
                     "title": "超时时间(ms) ",
                     "description": "超时时间，单位毫秒",
                     "default": "5000",
-                    "err:pattern": "超时时间最小为10",
+                    "err:pattern": "超时时间可设置范围为10-99999",
                     "err:options": {
                         "required": "不能为空"
                     }

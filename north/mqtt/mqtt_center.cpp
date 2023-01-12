@@ -3,6 +3,7 @@
 #include <cinatra.hpp>
 
 #include "blob_file_mgr.h"
+#include "shell_util.h"
 namespace xbrother {
 namespace xboard {
 
@@ -81,12 +82,29 @@ int MqttCenter::UpdateOption(const XnorthOption& option) {
 
   //如果是断点续传 需要检查是否插了TF卡
   if (option.breakpoint() == 1) {
-    if (!NorthUtil::CheckTF() && access("/dev/i2c-5", F_OK) != 0) {
-      return NORTH_UPD_NO_TF_CARD_ERROR;
+    if (!NorthUtil::CheckTF()) {
+      if (System::GetMachineType() == "RBC02-PRO") {
+        std::string cmd = " df  |grep home |awk  '{print $4}'";
+        std::string usage = "";
+        writeSystemCmdWithResultNoEndl(cmd, usage);
+        try {
+          int usageLeft = std::stoi(usage);
+          if (usageLeft < 10485760) {
+            Info("avaliable space less than 10 G ,avaliable space:{}", usageLeft);
+            return NORTH_REQUEST_ERROR;
+          }  // left more than 10G,then use local space to save file
+
+        } catch (const std::exception& e) {
+          Error("error : {}", e.what());
+          return NORTH_REQUEST_ERROR;
+        }
+      } else {
+        return NORTH_UPD_NO_TF_CARD_ERROR;
+      }
     }
   }
   //如果是断点续传 检查是否插了TF卡，但不返回错误
-  if (option.breakpoint() == 2 && access("/dev/i2c-5", F_OK) != 0) {
+  if (option.breakpoint() == 2 && System::GetMachineType() == "RBC02-PRO") {
     if (!NorthUtil::CheckTF()) {
       Error("UpdateOption client:{} not TF card", option.id());
     }
