@@ -39,11 +39,16 @@ TsdbEngineLeveldb::~TsdbEngineLeveldb() {
 int TsdbEngineLeveldb::Init(const StorageStaticConf *staticConf, const StorageDynamicConf *dynamicConf, const std::string &conf) {
   int ret = 0;
 
-  //判断是否插入TF卡，并获取挂载目录
   std::string mountPath;
-  if (!getMountDir(staticConf->persistenceDevice, mountPath) || mountPath.empty()) {
-    Error("no TF card");
-    return NOT_EXIST_ERROR;
+  if (staticConf->useLocalStorage) {
+    //判断是否使用本地空间
+    mountPath = staticConf->localPersistenceHeadDir;
+  } else {
+    //判断是否插入TF卡，并获取挂载目录
+    if (!getMountDir(staticConf->persistenceDevice, mountPath) || mountPath.empty()) {
+      Error("no TF card");
+      return NOT_EXIST_ERROR;
+    }
   }
 
   //数据存储目录不存在则创建

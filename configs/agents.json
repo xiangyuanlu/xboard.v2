@@ -4,7 +4,7 @@
 			"name": "ModbusAgent",
 			"desc": "modbus协议采集代理组件",
 			"plugin": "libmodbus_driver.so",
-			"version": "@MODBUSVER@",
+			"version": "1.0.0",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
 				"modbusRTU",
@@ -20,7 +20,7 @@
 			"name": "LecsAgent",
 			"desc": "lecs协议采集代理组件",
 			"plugin": "liblecs_driver.so",
-			"version": "@LECSVER@",
+			"version": "1.0.0",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
 				"lecs",
@@ -33,7 +33,7 @@
 			"name": "SantakAgent",
 			"desc": "santak协议采集代理组件",
 			"plugin": "libsantak_driver.so",
-			"version": "@SANTAKVER@",
+			"version": "1.0.0",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
 				"santak"
@@ -45,7 +45,7 @@
 			"name": "SnmpAgent",
 			"desc": "snmp协议采集代理组件",
 			"plugin": "libsnmp_driver.so",
-			"version": "@SNMPVER@",
+			"version": "1.0.0",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
 				"snmp"
@@ -57,7 +57,7 @@
 			"name": "DigitalAgent",
 			"desc": "共济板载IO采集代理组件",
 			"plugin": "libiio_driver.so",
-			"version": "@DIGITALVER@",
+			"version": "1.0.0",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
 				"rainbowC02",
@@ -71,7 +71,7 @@
 			"name": "VirtualAgent",
 			"desc": "共济虚拟设备采集代理组件",
 			"plugin": "libvirtual_driver.so",
-			"version": "@VIRTUALVER@",
+			"version": "1.0.0",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
 				"virtual"
@@ -83,7 +83,7 @@
 			"name": "AssetAgent",
 			"desc": "共济资产条V4.8驱动采集代理组件",
 			"plugin": "libasset_driver.so",
-			"version": "@ASSETVER@",
+			"version": "1.0.0",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
 				"asset"
@@ -95,7 +95,7 @@
 			"name": "UniverseAgent",
 			"desc": "通用协议代理组件",
 			"plugin": "libuniverse_driver.so",
-			"version": "@COMMONVER@",
+			"version": "1.0.0",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
 				"common"
@@ -104,13 +104,13 @@
 			"builtin": 1
 		},
 		{
-			"name": "TestAgent",
-			"desc": "测试采集代理组件",
-			"plugin": "libtest_driver.so",
-			"version": "@TESTVER@",
+			"name": "HttpAgent",
+			"desc": "http协议采集代理组件",
+			"plugin": "libhttp_driver.so",
+			"version": "1.0.0",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
-				"test"
+				"http"
 			],
 			"path": "local",
 			"builtin": 1

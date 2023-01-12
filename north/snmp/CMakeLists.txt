@@ -1,6 +1,5 @@
 
 set(TARGET_NAME snmp_northor)
-# add_library(${TARGET_NAME})
 add_library(${TARGET_NAME} MODULE)
 
 target_sources(${TARGET_NAME} PRIVATE
@@ -17,9 +16,8 @@ set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 include(openxlsx)
 include(asio)
 include(snmp++)
-# include(fmt)
+include(XLib)
 include(nlohmann_json)
-# include(abseil)
 
 target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}/../../"
@@ -30,9 +28,8 @@ target_include_directories(${TARGET_NAME} PUBLIC
 
 target_link_libraries(${TARGET_NAME} PRIVATE
     platform_pkg
-    north::shared_resource
-    atomic
-    # asio
+    xlib::utils
+    nlohmann_json
     snmp++_static
     OpenXLSX::OpenXLSX
 )

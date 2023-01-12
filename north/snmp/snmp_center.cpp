@@ -23,13 +23,15 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
   }
   //加载配置
   std::string cfgFilePath =
-      "/home/xbrother/projects/au02/X86_DEBUG/xboard.v2/config/north_snmp.json";
+#if defined(__x86_64)
+      "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/snmp/"
+      "cfg-param.json";
+#else
+      "/xbrother/app/xtemplate/norths/snmp/cfg-param.json";
+#endif
   if (access(cfgFilePath.c_str(), F_OK) != 0) {
-    cfgFilePath = "/home/xbrother/app/xboard.v2/config/north_snmp.json";
-    if (access(cfgFilePath.c_str(), F_OK) != 0) {
-      Error("snmp can not found config file: {}", cfgFilePath);
-      return NOT_EXIST_ERROR;
-    }
+    Error("snmp can not found config file: {}", cfgFilePath);
+    return NOT_EXIST_ERROR;
   }
   m_cfg = std::make_shared<SnmpConf>();
   xpack::json::decode_file(cfgFilePath, *m_cfg);
@@ -40,7 +42,7 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
     return CONFIG_ERROR;
   }
   //观察资源
-  SharedResourceManager::GetInstance().Attach(m_mibManager);
+  resource::SHRCenter::GetInstance().Attach(m_mibManager);
   //初始化服务
   SnmpService::GetInstance().Init(
       [pl](const std::string& spot_id, const std::string& value) {
@@ -53,9 +55,9 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
 //只会将状态改为启动
 int SnmpCenter::StartOption(const XnorthOption& option) {
   if (m_runFlag) return SUCCESS_X;
-  if (m_mibManager.use_count() > 0) {
+  if (MIBAvailable()) {
     //不应该走这个分支
-    m_mibManager->AsyncUpdate();
+    m_mibManager->AsyncUpdate(SNMP_START);
     Info("warring: the mibManager used is over due!");
   } else {
     //重新创建m_mibManager
@@ -65,17 +67,17 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
       return CONFIG_ERROR;
     }
     //观察资源
-    SharedResourceManager::GetInstance().Attach(m_mibManager);
+    resource::SHRCenter::GetInstance().Attach(m_mibManager);
     nlohmann::json optionJson;
     try {
       optionJson = nlohmann::json::parse(option.option());
-      bool defaultOID = optionJson["oidRule"] == 1;
+      bool defaultOID = optionJson["oidRule"] == "default";
 
       if (!m_mibManager->UpdateOption(defaultOID, option.name())) {
         Error("snmp update resource error!");
         return TEMPLATE_NOT_FOUND;
       }
-      m_mibManager->AsyncUpdate();
+      m_mibManager->AsyncUpdate(SNMP_START);
     } catch (const std::exception& e) {
       Error("parse snmp option error:{}", e.what());
       return PARAMS_ERROR;
@@ -103,7 +105,7 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
   int ret;
   try {
     optionJson = nlohmann::json::parse(option.option());
-    bool defaultOID = optionJson["oidRule"] == 1;
+    bool defaultOID = optionJson["oidRule"] == "default";
     bool needUpdate = m_mibManager->NeedUpdate(defaultOID);
     if (!m_mibManager->UpdateOption(defaultOID, option.name()))
       return TEMPLATE_NOT_FOUND;
@@ -149,9 +151,15 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
 }
 
 int SnmpCenter::RefreshOption(const XnorthOption& option) {
-  //// TODO在处理中心设置过期
-  SharedResourceManager::GetInstance().SetOverDue();
-  SharedResourceManager::GetInstance().UpdateResource("snmp_center");
+  //该接口一般由xweb发起，不好(不需要)界定返回错误码
+  if (!MIBAvailable()) {
+    OpDebug("snmp mibmanager has stopped, refresh not support");
+    return NOT_SUPPORT_OPERATION;
+  }
+
+  m_mibManager->IgnoreResource();
+  m_mibManager->AsyncUpdate();
+
   return SUCCESS_X;
 }
 
@@ -211,15 +219,6 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
   } else if (url == "xnorth:progress") {
     resFlag = GetCurrentMsg("load", result);
     if (!resFlag) return NOT_SUPPORT_OPERATION;
-
-  } else if (url == "device/deleted") {
-    //删除设备，传入resource_id
-    OnDeviceDeleted(params);
-    return SUCCESS_X;
-  } else if (url == "resource/post") {
-    //添加和更新资源
-    OnPostResource(params);
-    return SUCCESS_X;
   }
 
   return resFlag ? SUCCESS_X : UNKNOW_ERROR;
@@ -228,14 +227,14 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
 int SnmpCenter::Stop() {
   // m_runFlag将在所有服务停止之后被置为false
   if (!m_runFlag) return SUCCESS_X;
-  if (m_mibManager.use_count() < 1) return NOT_SUPPORT_OPERATION;
+  if (!MIBAvailable()) return NOT_SUPPORT_OPERATION;
 
   m_mibManager->IgnoreResource();
   //先停止服务，防止资源已经释放了服务还在请求
   SnmpService::GetInstance().Stop();
   StopValueThread();
   //停止观察资源
-  SharedResourceManager::GetInstance().Detach(m_mibManager);
+  resource::SHRCenter::GetInstance().Detach(m_mibManager);
   //直接准备析构掉mib
   m_mibManager.reset();
   return SUCCESS_X;
@@ -325,8 +324,7 @@ void SnmpCenter::UpdateValue(
 }
 
 bool SnmpCenter::LoadFile(std::string& resultMsg) {
-  if (m_mibManager.use_count() > 0)
-    return m_mibManager->CheckFileAndLoad(resultMsg);
+  if (MIBAvailable()) return m_mibManager->CheckFileAndLoad(resultMsg);
   //生命周期结束
   resultMsg = "MIB管理已停止服务";
   return false;
@@ -335,7 +333,7 @@ bool SnmpCenter::LoadFile(std::string& resultMsg) {
 //检查文件状态，true时不需要再调currentmsg
 bool SnmpCenter::GetFileStatus(const std::string params, std::string& result,
                                int& statusCode) {
-  if (m_mibManager.use_count() < 1) {
+  if (!MIBAvailable()) {
     Error("snmp try GetFileStatus but m_mibManager has been destroyed!");
     statusCode = NOT_SUPPORT_ERROR;
     return true;
@@ -392,25 +390,7 @@ bool SnmpCenter::GetCurrentMsg(const std::string& id, std::string& res) {
   return true;
 }
 
-void SnmpCenter::OnDeviceDeleted(const std::string& params) {
-  // TODO在处理中心设置过期
-  SharedResourceManager::GetInstance().SetOverDue();
-  if (m_mibManager.use_count() < 1) {
-    Error("snmp try deal DeviceDeleted but m_mibManager has been destroyed!");
-    return;
-  }
-  m_mibManager->OnDeviceDeleted(params);
-}
-
-void SnmpCenter::OnPostResource(const std::string& params) {
-  // TODO在处理中心设置过期
-  SharedResourceManager::GetInstance().SetOverDue();
-  if (m_mibManager.use_count() < 1) {
-    Error("snmp try deal PostResource but m_mibManager has been destroyed!");
-    return;
-  }
-  m_mibManager->OnPostResource(params);
-}
+bool SnmpCenter::MIBAvailable() { return m_mibManager.use_count() > 0; }
 
 }  // namespace xboard
 }  // namespace xbrother

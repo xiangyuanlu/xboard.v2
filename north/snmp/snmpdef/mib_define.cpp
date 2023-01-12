@@ -78,43 +78,6 @@ std::string OidNode::ConvertIDStyle(std::string str, const char formatChar) {
   return str;
 }
 
-// MibResource::MibResource() {
-//   OID = "";                     //信号点OID
-//   deviceName = "";              //设备名
-//   spotName = "";                //测点名称
-//   valueType = "DisplayString";  //值类型
-//   access = "r";                 //读写权限
-//   _unit = "";                   //单位
-//   valueEnum = "";               //值列举
-//   deviceType = "";              //设备类型
-//   transferParams = "";          //通信参数
-//   resourceID = "";              //资源ID
-//   deviceIndex = 1;              //设备序号
-// }
-
-// MibResource::MibResource(std::pair<std::string, std::string> _ridDelegate) {
-//   ridDelegate = _ridDelegate;
-//   OID = "";                     //信号点OID
-//   deviceName = "";              //设备名
-//   spotName = "";                //测点名称
-//   valueType = "DisplayString";  //值类型
-//   access = "r";                 //读写权限
-//   _unit = "";                   //单位
-//   valueEnum = "";               //值列举
-//   deviceType = "";              //设备类型
-//   transferParams = "";          //通信参数
-//   resourceID = "";              //资源ID
-//   deviceIndex = 1;              //设备序号
-// }
-
-// std::vector<std::string> MibResource::toVector() {
-//   std::vector<std::string> res = {
-//       deviceName, ridDelegate.first,  spotName,      OID,
-//       valueType,  ridDelegate.second, access,        _unit,
-//       valueEnum,  deviceType,         transferParams};
-//   return res;
-// }
-
 MibValue::MibValue() {
   resourceID = "-1";
   status = XbrotherStatus::CommunicationError;
@@ -122,7 +85,7 @@ MibValue::MibValue() {
   isInteger = false;
 }
 
-//静态资源的值
+//主要用于设备和静态资源的构造
 MibValue::MibValue(std::string _value) {
   resourceID = "-1";
   value = _value;
@@ -131,11 +94,13 @@ MibValue::MibValue(std::string _value) {
   isInteger = false;
 }
 
+//主要用于测点的构造
 //对于设备，value保持为设备名status保持为normal
 //对于测点，只写测点value保持为unknownErrorValue
 //错误的值类型，一律视为DisplayString
-MibValue::MibValue(std::string _resourceID, std::string _access, int _value,
-                   bool _integer, XbrotherStatus _status)
+MibValue::MibValue(std::string _resourceID, std::string _access,
+                   std::variant<int, std::string> _value, bool _integer,
+                   XbrotherStatus _status)
     : resourceID(_resourceID),
       value(_value),
       isInteger(_integer),

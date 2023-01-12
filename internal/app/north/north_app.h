@@ -89,9 +89,6 @@ class NorthApp : public IApp, public INorthPlatform {
                       GetHistoryValueResp* response);
   int Control(const PostControlReq* request, Empty* response);
 
-  int OnPostResource(const CommonMsg* request, Empty* response);
-  int OnDevicesDeleted(const ResourceIDs* request, Empty* response);
-
   int GetProgressMsg(const CommonReqMsg* request, ProgressMsg* response);
 
   int FileService(const CommonReqMsg* request, CommonMsg* response);

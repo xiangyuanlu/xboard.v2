@@ -2,13 +2,13 @@
 
 #include <libsnmp.h>
 
+#include "log/log.h"
 #include "snmp_pp/auth_priv.h"
 #include "snmp_pp/collect.h"
 #include "snmp_pp/notifyqueue.h"
 #include "snmp_pp/snmp_pp.h"
 #include "snmp_pp/snmpmsg.h"
 #include "snmp_pp/uxsnmp.h"
-
 #ifdef SNMP_PP_NAMESPACE
 using namespace Snmp_pp;
 #endif
@@ -33,7 +33,14 @@ int SnmpRequestPacket::pack() {
   SnmpMessage snmpmsg;
   Pdu pdu;  // construct a Pdu object
   Vb vb;
-  snmp_version version = version2c;
+  int ver_enum = 1;
+  try {
+    ver_enum = std::stoi(ver_);
+  } catch (const std::exception& e) {
+    Error("version format is wrong ver:{},use defalut v2c", ver_);
+  }
+
+  snmp_version version = snmp_version(ver_enum);
   OctetStr community(comm_.c_str());
   //读命令
   if (CommandType::ReadCommand == mode_) {

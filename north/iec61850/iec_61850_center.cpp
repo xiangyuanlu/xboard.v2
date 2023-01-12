@@ -35,16 +35,16 @@ bool IecCenter::InitSubSpotValue() {
 }
 
 void IecCenter::StartThreads() {
-    Info("{}", __FUNCTION__);
-    m_runSpotValue = true;
-    std::thread thread_recv_spotvalue(&IecCenter::RecvSpotValue, this);
-    thread_recv_spotvalue.detach();
-  }
+  Info("{}", __FUNCTION__);
+  m_runSpotValue = true;
+  std::thread thread_recv_spotvalue(&IecCenter::RecvSpotValue, this);
+  thread_recv_spotvalue.detach();
+}
 
-  void IecCenter::StopThreads() {
-    Info("{}", __FUNCTION__);
-    std::lock_guard<std::mutex> lock(m_mutex);
-    m_runSpotValue = false;
+void IecCenter::StopThreads() {
+  Info("{}", __FUNCTION__);
+  std::lock_guard<std::mutex> lock(m_mutex);
+  m_runSpotValue = false;
 }
 
 int IecCenter::FreeNorth() {
@@ -55,76 +55,76 @@ int IecCenter::FreeNorth() {
 }
 
 void IecCenter::RecvSpotValue() {
-    Info("{} running", __FUNCTION__);
-    bool hasValue = false;
-    int recvCount = 0;
-    int listsize = 0;
-  #ifdef PUSHDIRECT
-    // uintptr_t bvPtr;
-    // uintptr_t svsPtr;
-    std::shared_ptr<SpotValueWrapper> wrapper;
-  #else
-    int size = 0;
-    std::string data;
-    SpotValue boardInfo;
-    std::vector<SpotValue> spotValues;
-    PushValueReq request;
-  #endif
+  Info("{} running", __FUNCTION__);
+  bool hasValue = false;
+  int recvCount = 0;
+  int listsize = 0;
+#ifdef PUSHDIRECT
+  // uintptr_t bvPtr;
+  // uintptr_t svsPtr;
+  std::shared_ptr<SpotValueWrapper> wrapper;
+#else
+  int size = 0;
+  std::string data;
+  SpotValue boardInfo;
+  std::vector<SpotValue> spotValues;
+  PushValueReq request;
+#endif
 
-    while (m_runSpotValue) {
-  #ifdef PUSHDIRECT
-      hasValue = m_valueQueue->Pop(wrapper);
-      listsize = m_valueQueue->Size();
-  #else
-      hasValue = m_valueQueue->Pop(data);
-  #endif
+  while (m_runSpotValue) {
+#ifdef PUSHDIRECT
+    hasValue = m_valueQueue->Pop(wrapper);
+    listsize = m_valueQueue->Size();
+#else
+    hasValue = m_valueQueue->Pop(data);
+#endif
 
-      if (hasValue) {
-        recvCount++;
-  #ifndef PUSHDIRECT
-        //解包队列数据，如果失败丢弃数据
-        if (!request.ParseFromString(data)) {
-          Error("ParseFromString failed");
-          continue;
-        }
-
-        //转成内部结构
-        SpotValue_Proto2Agent(request.board(), &boardInfo);
-        size = request.spots_size();
-        spotValues.resize(size);
-        for (int i = 0; i < size; ++i) {
-          SpotValue_Proto2Agent(request.spots(i), &spotValues[i]);
-        }
-
-  #endif
-
-  #ifdef PUSHDIRECT
-        if (recvCount % 3000 == 0 || recvCount == 1) {
-          Info(
-              "==>RecvSpotValue list size:{}, resource_id:{}, spotvalue "
-              "size:{}，recvCount:{}",
-              listsize, wrapper->boardinfo->resource_id,
-              wrapper->spotvalues->size(), recvCount);
-        }
-
-        PushValue(wrapper->boardinfo, wrapper->spotvalues);
-  #else
-        PushValue(wrapper->boardinfo, wrapper->spotvalues);
-  #endif
+    if (hasValue) {
+      recvCount++;
+#ifndef PUSHDIRECT
+      //解包队列数据，如果失败丢弃数据
+      if (!request.ParseFromString(data)) {
+        Error("ParseFromString failed");
+        continue;
       }
 
-  #ifdef PUSHDIRECT
-      // if (boardInfo) delete boardInfo;
-      // if (spotValues) delete spotValues;
-  #endif
-
-      if (!hasValue) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      //转成内部结构
+      SpotValue_Proto2Agent(request.board(), &boardInfo);
+      size = request.spots_size();
+      spotValues.resize(size);
+      for (int i = 0; i < size; ++i) {
+        SpotValue_Proto2Agent(request.spots(i), &spotValues[i]);
       }
-      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+
+#endif
+
+#ifdef PUSHDIRECT
+      if (recvCount % 3000 == 0 || recvCount == 1) {
+        Info(
+            "==>RecvSpotValue list size:{}, resource_id:{}, spotvalue "
+            "size:{}，recvCount:{}",
+            listsize, wrapper->boardinfo->resource_id,
+            wrapper->spotvalues->size(), recvCount);
+      }
+
+      PushValue(wrapper->boardinfo, wrapper->spotvalues);
+#else
+      PushValue(wrapper->boardinfo, wrapper->spotvalues);
+#endif
     }
-    //退订
-    m_pl->UnSubscribeValue(m_valueQueue);
+
+#ifdef PUSHDIRECT
+    // if (boardInfo) delete boardInfo;
+    // if (spotValues) delete spotValues;
+#endif
+
+    if (!hasValue) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  }
+  //退订
+  m_pl->UnSubscribeValue(m_valueQueue);
 }
 
 int IecCenter::Control(const std::string& spot_id, const std::string& value) {
@@ -133,11 +133,12 @@ int IecCenter::Control(const std::string& spot_id, const std::string& value) {
 }
 void IecCenter::PushValue(std::shared_ptr<SpotValue> header,
                           std::shared_ptr<std::vector<SpotValue>> body) {
-  auto s_list=std::list<SpotValue>();
-  for(uint i=0;i< body->size();i++){
-		s_list.emplace_back(body->at(i));
-	}
-  s_list.emplace_back(SpotValue(header->id,header->resource_id,header->value,header->status,header->timestamp));
+  auto s_list = std::list<SpotValue>();
+  for (uint i = 0; i < body->size(); i++) {
+    s_list.emplace_back(body->at(i));
+  }
+  s_list.emplace_back(SpotValue(header->id, header->resource_id, header->value,
+                                header->status, header->timestamp));
   IecServer::GetInstance().PushValue(s_list);
 }
 
@@ -161,9 +162,7 @@ std::shared_ptr<TNorthOption> IecCenter::TransterOption(
   return natsOption;
 }
 
-int IecCenter::AddOption(const XnorthOption& option) {
-  return 1;
-}
+int IecCenter::AddOption(const XnorthOption& option) { return 1; }
 
 int IecCenter::UpdateOption(const XnorthOption& option) {
   Info("IEC61850 update option:{}", option.DebugString());

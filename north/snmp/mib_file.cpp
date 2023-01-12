@@ -131,7 +131,7 @@ void MibFile::SaveResource(
   //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
 
   std::shared_ptr<CBlockQueue<ProgressMsg>> msgQueue;
-  if (!MsgManager<ProgressMsg>::GetInstance().GetQueue("default", msgQueue)) {
+  if (!MsgManager<ProgressMsg>::GetInstance().GetQueue(SNMP_EXPORT, msgQueue)) {
     //不存在队列ID，一般不会出现
     Error("unrecognizable update flag when get msg queue!");
     return;
@@ -147,9 +147,11 @@ void MibFile::SaveResource(
   //为满足导出默认点表时总是导出全量资源，映射表中可能尚未记录新增设备信息
   for (int i = 0, groupSize = resJson.size(); i < groupSize; i++) {
     //如果有该设备类型,至少有一组测点和一个设备
-    auto& resourceGroup = resJson[i];
+    const nlohmann::json& resourceGroup = resJson[i];
+    const nlohmann::json& devicesArray = resourceGroup["devices"];
+    const nlohmann::json& spotsArray = resourceGroup["spots"];
 
-    std::string deviceType = resourceGroup[0]["device_type"];
+    std::string deviceType = resourceGroup["device_type"];
     nlohmann::json deviceMapper;
     //需要添加mapper
     bool addDeviceFlag = false;
@@ -161,7 +163,7 @@ void MibFile::SaveResource(
       deviceIndex = 0;
     }
 
-    int j = 1, count = resourceGroup.size();
+    int j = 0, count = resourceGroup["device_count"];
     // xi*yi,用来确定当前加载的设备在总量的位置
     int span = groupSize * (count - 1);
     msg.set_total(4 * span);
@@ -179,7 +181,7 @@ void MibFile::SaveResource(
         return;
       }
       {
-        msg.set_current(span + i * (count - 1) + j);
+        msg.set_current(span + i * (count - 1) + j + 1);
         char buffer[128];
         sprintf(buffer, "加载类型%s %d/%d\n请勿关闭", deviceType.c_str(), j,
                 count - 1);
@@ -187,7 +189,7 @@ void MibFile::SaveResource(
         msgQueue->Push(msg);
       }
       //查找映射表，解析oid
-      auto& deviceBaseInfo = resourceGroup[j];
+      const nlohmann::json& deviceBaseInfo = devicesArray[j];
       std::string device_id = deviceBaseInfo["device_id"];
       std::string OID;
       if (deviceMapper.find(device_id) != deviceMapper.end()) {
@@ -219,16 +221,19 @@ void MibFile::SaveResource(
                          : baseTrans + transfer[34] + transfer[35];
 
         } else {
-          //提取需要的transfer参数(至多查找三次';')
+          //提取需要的transfer参数(至多查找三次';')，并去除末尾的;
           size_t pEnd, pLen;
           int pTagTime = 0;
           for (pEnd = 18, pLen = transfer.size(); pEnd < pLen; ++pEnd) {
             if (transfer[pEnd] == ';') {
               pTagTime++;
-              if (pTagTime > 2) break;
+              if (pTagTime > 2) {
+                ++pEnd;
+                break;
+              }
             }
           }
-          transfer = transfer.substr(0, pEnd);
+          transfer = transfer.substr(0, pEnd - 1);
         }
       }
       //记录行
@@ -240,9 +245,8 @@ void MibFile::SaveResource(
       }
 
       //解析该设备的一组测点
-      auto& spotArrayJson = resourceGroup[0]["data"];
-      for (std::size_t si = 0, sn = spotArrayJson.size(); si < sn; si++) {
-        auto& spotInfo = spotArrayJson[si];
+      for (std::size_t si = 0, sn = spotsArray.size(); si < sn; si++) {
+        const nlohmann::json& spotInfo = spotsArray[si];
         spotID = spotInfo["map_ids"];
         std::string spotOID = OidNode::GetOIDFromExist(OID, spotID);
         std::string spotName = spotInfo["name"];

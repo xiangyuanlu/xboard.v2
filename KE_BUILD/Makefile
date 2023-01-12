@@ -14,6 +14,7 @@ PACKAGE_FILES = build_centos \
 				build_embedded \
 				libsystem_embedded \
 				xboard.xbrother \
+				xboard.xbrother.embedded \
 				VERSION \
 				module.yaml \
 				Makefile \
@@ -124,8 +125,8 @@ build:
 	cp -f ./collect_ke.json.tmpl ./build_centos/config
 	
 	##删除不需要的插件
-	rm $(ROOT_PATH)/build_embedded/libs/libmqtt_northor.so
-	rm $(ROOT_PATH)/build_centos/libs/libmqtt_northor.so
+	rm -rf $(ROOT_PATH)/build_embedded/libs/libmqtt_northor.so
+	rm -rf $(ROOT_PATH)/build_centos/libs/libmqtt_northor.so
 
 	##打包模块
 	rm -f $(PACKAGE_NAME).tgz $(PACKAGE_NAME).md5
@@ -184,7 +185,12 @@ install: deploy_env
 	cp -rf ./libsystem_$(PLATFORM)/* /opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)
 
 	##安装服务monit配置
-	cp -rf $(SERVICE).xbrother /etc/monit.d/$(SERVICE).xbrother
+	if ([[ "$(PLATFORM)" = "embedded" ]]); then \
+		cp -rf $(SERVICE).xbrother.embedded /etc/monit.d/$(SERVICE).xbrother; \
+	else \
+		cp -rf $(SERVICE).xbrother /etc/monit.d/$(SERVICE).xbrother; \
+	fi;
+
 	cp -rf  ./config/ctl_$(SERVICE).yaml /etc/xnomd/pod/ctl_$(SERVICE).yaml
 	$(call env_exchange,/etc/monit.d/$(SERVICE).xbrother)
 	

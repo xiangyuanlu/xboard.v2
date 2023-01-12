@@ -65,9 +65,10 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
     return -1;
   }
   std::shared_ptr<xbrother::transfer::ITransfer> transfer(transPtr, [](xbrother::transfer::ITransfer* trans) { xbrother::transfer::Destory(trans); });
-  if (transfer != nullptr) {
-    transfer->Connect();
-  }
+  //同步添加TCP设备时每添加一个设备会连接一次，若tcp连接不存在，每次连接需等待超时，影响批量添加设备的实效性
+  // if (transfer != nullptr) {
+  //   transfer->Connect();
+  // }
 
   for (;;) {
     if (disposed_) return 0;  //整个SchedulerWorker要销毁

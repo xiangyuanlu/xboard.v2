@@ -13,6 +13,10 @@ enum MsgStatus {
   Disabled      //失效
 };
 
+#define SNMP_EXPORT "default"
+#define SNMP_START "load"
+#define SNMP_UPDATE_ALL "update"
+
 //数对的哈希函数,用于绑定设备编码和测点ID作为测点的一个唯一标识
 struct hash_pair {
   template <class T1, class T2>
@@ -54,33 +58,14 @@ class OidNode {
   int index;
 };
 
-// class MibResource {
-//  public:
-//   MibResource();
-//   MibResource(std::pair<std::string, std::string> ridDelegate);
-
-//   std::pair<std::string, std::string> ridDelegate;  //设备编码+测点ID
-//   std::string OID;                                  //信号点OID
-//   std::string deviceName;                           //设备名
-//   std::string spotName;                             //测点名称
-//   std::string valueType;                            //值类型
-//   std::string access;                               //读写权限
-//   std::string _unit;                                //单位
-//   std::string valueEnum;                            //值列举
-//   std::string deviceType;                           //设备类型
-//   std::string transferParams;                       //通信参数
-//   //****以下不保存在点表中
-//   std::string resourceID;  //资源ID
-//   int deviceIndex;         //设备序号
-// };
-
 //基于SpotValue
 struct MibValue {
   MibValue();
   MibValue(std::string _value);
-  MibValue(std::string _resourceID, std::string _access, int _value = 0,
+  MibValue(std::string _resourceID, std::string _access,
+           std::variant<int, std::string> _value = "-99999",
            bool _integer = false,
-           XbrotherStatus _status = XbrotherStatus::CommunicationError);
+           XbrotherStatus _status = XbrotherStatus::Normal);
   std::string resourceID;  //资源ID
   std::variant<int, std::string> value;
   bool isInteger;

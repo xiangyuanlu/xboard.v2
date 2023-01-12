@@ -9,6 +9,7 @@
 #include "internal/app/tsdb/tsdb_app.h"
 #include "internal/appmgr/app_manager.h"
 #include "internal/pkg/config/apiconf.h"
+#include "pkg/shared_resource/resource_publisher.h"
 #include "third_party/handy/handy/handy.h"
 
 namespace xbrother {
@@ -49,6 +50,7 @@ class ApiApp : public IApp {
   void PostStatus(const handy::HttpConnPtr &conn);
   void PostControl(const handy::HttpConnPtr &conn);
   void PostDevice(const handy::HttpConnPtr &conn);
+  void SynPostDevice(const handy::HttpConnPtr &conn);
   void PostTask(const handy::HttpConnPtr &conn);
   void PostDriverSetting(const handy::HttpConnPtr &conn);
   void PostDriverDebug(const handy::HttpConnPtr &conn);
@@ -56,7 +58,6 @@ class ApiApp : public IApp {
   void PostDevicePrivate(const handy::HttpConnPtr &conn);
   void PostUpdateTemplate(const handy::HttpConnPtr &conn);
   void GetConfigUI(const handy::HttpConnPtr &conn);
-  void GetConfigUIList(const handy::HttpConnPtr &conn);
   // cmdb资源
   void PostResource(const handy::HttpConnPtr &conn);
   //北向服务接口
@@ -82,6 +83,8 @@ class ApiApp : public IApp {
   void GetHistoryData(const handy::HttpConnPtr &conn);
   void GetTsdbConfig(const handy::HttpConnPtr &conn);
   void PostTsdbConfig(const handy::HttpConnPtr &conn);
+  // monit检活接口
+  void GetKeepAlive(const handy::HttpConnPtr &conn);
 
   //文件服务
   void FileImport(const handy::HttpConnPtr &conn);
@@ -91,6 +94,7 @@ class ApiApp : public IApp {
  private:
   static ApiApp *g_pApiApp;                        // API服务单例
   AppManager *appmgr;                              //服务总管
+  resource::ResourcePublisher resourcePublisher;   // cmdb资源事件发布者
   std::atomic<bool> isStarted;                     // api启动标志
   std::shared_ptr<ApiConf> cfg_;                   // api配置
   std::unique_ptr<handy::MultiBase> api_base_;     // api事件管理器

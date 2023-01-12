@@ -8,7 +8,6 @@ add_library(${TARGET_NAME} MODULE)
 target_sources(${TARGET_NAME} PRIVATE 
 "universe.cpp"
 "universe_command_builder.cpp"
-"universe_agent_builder.cpp"
 "universe_agent.cpp"
 "universe_command_executor.cpp"
 "protocol/universe_flow.cpp"
@@ -24,6 +23,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE
 
 drivers::foundation
 drivers::interp
+drivers::config
 xlib::utils
 pthread
 lua-lib 

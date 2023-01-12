@@ -13,8 +13,7 @@ using namespace xbrother;
 
 string LoadManager::templateDir_ = "";
 
-int LoadManager::Load(const std::string &board_type, bool is_template_board,
-                      std::shared_ptr<BoardTemplate> &board_template) {
+int LoadManager::Load(const std::string &board_type, bool is_template_board, std::shared_ptr<BoardTemplate> &board_template) {
   if (is_template_board) {
     return LoadFromExcel(board_type, board_template);
   } else {
@@ -22,12 +21,9 @@ int LoadManager::Load(const std::string &board_type, bool is_template_board,
   }
 }
 
-void LoadManager::SetTemplateDir(const std::string &template_dir) {
-  templateDir_ = template_dir;
-}
+void LoadManager::SetTemplateDir(const std::string &template_dir) { templateDir_ = template_dir; }
 
-int LoadManager::LoadFromExcel(const std::string &brdTypeTxt,
-                               std::shared_ptr<BoardTemplate> &board_template) {
+int LoadManager::LoadFromExcel(const std::string &brdTypeTxt, std::shared_ptr<BoardTemplate> &board_template) {
   string filePath = "";
   std::string board_type = absl::StrReplaceAll(brdTypeTxt, {{".", "_"}});
   if (templateDir_ == "") {
@@ -51,13 +47,12 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt,
   try {
     OpenXLSX::XLDocument doc;
     doc.open(filePath);
-    if (doc.workbook().sheetExists(
-            label::Label_SHEET_DEVICE_INFO)) {  // 读取模板表基本信息
+    if (doc.workbook().sheetExists(label::Label_SHEET_DEVICE_INFO)) {  // 读取模板表基本信息
       auto sheet = doc.workbook().worksheet(label::Label_SHEET_DEVICE_INFO);
-
+      std::cout << "sheet " << board_type << " rows:" << sheet.rows().rowCount() << std::endl;
       for (auto &row : sheet.rows()) {
         auto valList = std::vector<OpenXLSX::XLCellValue>(row.values());
-
+        if (valList.empty()) continue;
         std::string kTxt;
         {
           std::stringstream ss;
@@ -72,13 +67,11 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt,
         }
       }
     }
-    if (doc.workbook().sheetExists(
-            label::Label_SHEET_READ_SPOT)) {  // 读取 读测点 信息表
+    if (doc.workbook().sheetExists(label::Label_SHEET_READ_SPOT)) {  // 读取 读测点 信息表
       auto sheet = doc.workbook().worksheet(label::Label_SHEET_READ_SPOT);
-
+      std::cout << "sheet:" << board_type << "readspot rows:" << sheet.rows().rowCount() << std::endl;
       {
-        auto valList =
-            std::vector<OpenXLSX::XLCellValue>(sheet.row(1).values());
+        auto valList = std::vector<OpenXLSX::XLCellValue>(sheet.row(1).values());
 
         for (int i = 0; i < valList.size(); ++i) {
           std::stringstream ss;
@@ -86,8 +79,7 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt,
           std::string valTxt = std::move(ss.str());
           if (valTxt.empty()) continue;
 
-          std::string titleTxt = absl::StrReplaceAll(
-              valTxt, {{"（", "("}, {"）", ")"}, {" ", ""}});
+          std::string titleTxt = absl::StrReplaceAll(valTxt, {{"（", "("}, {"）", ")"}, {" ", ""}});
 
           board_template->readH_[titleTxt] = i;
         }
@@ -108,12 +100,11 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt,
       }
     }
 
-    if (doc.workbook().sheetExists(
-            label::Label_SHEET_WRITE_SPOT)) {  // 读取 写测点 信息表
+    if (doc.workbook().sheetExists(label::Label_SHEET_WRITE_SPOT)) {  // 读取 写测点 信息表
       auto sheet = doc.workbook().worksheet(label::Label_SHEET_WRITE_SPOT);
+      std::cout << "sheet:" << board_type << "writespot rows:" << sheet.rows().rowCount() << std::endl;
       {
-        auto valList =
-            std::vector<OpenXLSX::XLCellValue>(sheet.row(1).values());
+        auto valList = std::vector<OpenXLSX::XLCellValue>(sheet.row(1).values());
 
         for (int i = 0; i < valList.size(); ++i) {
           std::stringstream ss;
@@ -121,8 +112,7 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt,
           std::string valTxt = std::move(ss.str());
           if (valTxt.empty()) continue;
 
-          std::string titleTxt = absl::StrReplaceAll(
-              valTxt, {{"（", "("}, {"）", ")"}, {" ", ""}});
+          std::string titleTxt = absl::StrReplaceAll(valTxt, {{"（", "("}, {"）", ")"}, {" ", ""}});
 
           board_template->writeH_[titleTxt] = i;
         }
@@ -143,12 +133,11 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt,
       }
     }
 
-    if (doc.workbook().sheetExists(
-            label::Label_SHEET_COMMAND)) {  // 读取命令表信息
+    if (doc.workbook().sheetExists(label::Label_SHEET_COMMAND)) {  // 读取命令表信息
       auto sheet = doc.workbook().worksheet(label::Label_SHEET_COMMAND);
+      std::cout << "sheet:" << board_type << "cmd rows:" << sheet.rows().rowCount() << std::endl;
       {
-        auto valList =
-            std::vector<OpenXLSX::XLCellValue>(sheet.row(1).values());
+        auto valList = std::vector<OpenXLSX::XLCellValue>(sheet.row(1).values());
 
         for (int i = 0; i < valList.size(); ++i) {
           std::stringstream ss;
@@ -156,8 +145,7 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt,
           std::string valTxt = std::move(ss.str());
           if (valTxt.empty()) continue;
 
-          std::string titleTxt = absl::StrReplaceAll(
-              valTxt, {{"（", "("}, {"）", ")"}, {" ", ""}});
+          std::string titleTxt = absl::StrReplaceAll(valTxt, {{"（", "("}, {"）", ")"}, {" ", ""}});
 
           board_template->commandH_[titleTxt] = i;
         }
@@ -178,13 +166,11 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt,
       }
     }
 
-    if (doc.workbook().sheetExists(
-            label::Label_SHEET_SOE_READ_SPOT)) {  // 读取 读测点 信息表
+    if (doc.workbook().sheetExists(label::Label_SHEET_SOE_READ_SPOT)) {  // 读取 读测点 信息表
       auto sheet = doc.workbook().worksheet(label::Label_SHEET_SOE_READ_SPOT);
 
       {
-        auto valList =
-            std::vector<OpenXLSX::XLCellValue>(sheet.row(1).values());
+        auto valList = std::vector<OpenXLSX::XLCellValue>(sheet.row(1).values());
 
         for (int i = 0; i < valList.size(); ++i) {
           std::stringstream ss;
@@ -192,8 +178,7 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt,
           std::string valTxt = std::move(ss.str());
           if (valTxt.empty()) continue;
 
-          std::string titleTxt = absl::StrReplaceAll(
-              valTxt, {{"（", "("}, {"）", ")"}, {" ", ""}});
+          std::string titleTxt = absl::StrReplaceAll(valTxt, {{"（", "("}, {"）", ")"}, {" ", ""}});
 
           board_template->SoeReadH_[titleTxt] = i;
         }
@@ -214,12 +199,10 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt,
       }
     }
 
-    if (doc.workbook().sheetExists(
-            label::Label_SHEET_SOE_COMMAND)) {  // 读取命令表信息
+    if (doc.workbook().sheetExists(label::Label_SHEET_SOE_COMMAND)) {  // 读取命令表信息
       auto sheet = doc.workbook().worksheet(label::Label_SHEET_SOE_COMMAND);
       {
-        auto valList =
-            std::vector<OpenXLSX::XLCellValue>(sheet.row(1).values());
+        auto valList = std::vector<OpenXLSX::XLCellValue>(sheet.row(1).values());
 
         for (int i = 0; i < valList.size(); ++i) {
           std::stringstream ss;
@@ -227,8 +210,7 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt,
           std::string valTxt = std::move(ss.str());
           if (valTxt.empty()) continue;
 
-          std::string titleTxt = absl::StrReplaceAll(
-              valTxt, {{"（", "("}, {"）", ")"}, {" ", ""}});
+          std::string titleTxt = absl::StrReplaceAll(valTxt, {{"（", "("}, {"）", ")"}, {" ", ""}});
 
           board_template->SoeCommandH_[titleTxt] = i;
         }
@@ -259,13 +241,9 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt,
   return 0;
 }
 
-int LoadManager::LoadFromDb(const std::string &board_type,
-                            std::shared_ptr<BoardTemplate> &t) {
-  return 0;
-}
+int LoadManager::LoadFromDb(const std::string &board_type, std::shared_ptr<BoardTemplate> &t) { return 0; }
 
-string BoardTemplate::GetReadSpotPropertyValue(int spot_index,
-                                               const string &name) {
+string BoardTemplate::GetReadSpotPropertyValue(int spot_index, const string &name) {
   try {
     auto index = readH_.at(name);
     if (index < readSpot_[spot_index].size()) {
@@ -277,8 +255,7 @@ string BoardTemplate::GetReadSpotPropertyValue(int spot_index,
   }
 }
 
-string BoardTemplate::GetSoeReadSpotPropertyValue(int spot_index,
-                                                  const string &name) {
+string BoardTemplate::GetSoeReadSpotPropertyValue(int spot_index, const string &name) {
   try {
     auto index = SoeReadH_.at(name);
     if (index < SoeReadSpot_[spot_index].size()) {
@@ -290,8 +267,7 @@ string BoardTemplate::GetSoeReadSpotPropertyValue(int spot_index,
   }
 }
 
-string BoardTemplate::GetWriteSpotPropertyValue(int spot_index,
-                                                const string &name) {
+string BoardTemplate::GetWriteSpotPropertyValue(int spot_index, const string &name) {
   try {
     auto index = writeH_.at(name);
     if (index < writeSpot_[spot_index].size()) {

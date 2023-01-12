@@ -31,7 +31,13 @@ int BoardItemToBoardInfo(const std::shared_ptr<IBoardItem> &board, BoardInfo &bo
   boardInfo.limit_interval = board->GetLimitInterval();
   boardInfo.is_collect = board->GetIsCollect() != 0;
   // boardInfo.driver = conf->plugin;  //driver字段无法从CMDB获取，尴尬！
-  boardInfo.protocol = it->second;
+  //判断是否虚拟设备,KE新增字段中获取
+  if (board->GetVirtual()) {
+    boardInfo.protocol = "virtual";
+  } else {
+    boardInfo.protocol = it->second;
+  }
+
   boardInfo.protocol_param = board->GetProtocol();
   boardInfo.transfer_param = board->GetTransfer();
   boardInfo.rule = (InterruptRule)atoi(it2->second.c_str());
@@ -60,7 +66,7 @@ int BoardItem::GetIsCollect() { return is_collect; }
 int BoardItem::GetLimitInterval() { return limit_interval; }
 std::string BoardItem::GetTransfer() { return transfer; }
 std::string BoardItem::GetStatusRule() { return status_rule; }
-
+bool BoardItem::GetVirtual() { return false; }
 BoardItems::BoardItems() {}
 BoardItems::~BoardItems() {}
 void BoardItems::GetBoardItems(std::vector<std::shared_ptr<IBoardItem>> &items) {
@@ -91,7 +97,7 @@ int BoardItem4KE::GetIsCollect() { return is_collect; }
 int BoardItem4KE::GetLimitInterval() { return limit_interval; }
 std::string BoardItem4KE::GetTransfer() { return transfer; }
 std::string BoardItem4KE::GetStatusRule() { return status_rule; }
-
+bool BoardItem4KE::GetVirtual() { return is_virtual; }
 BoardItems4KE::BoardItems4KE() {}
 BoardItems4KE::~BoardItems4KE() {}
 void BoardItems4KE::GetBoardItems(std::vector<std::shared_ptr<IBoardItem>> &items) {

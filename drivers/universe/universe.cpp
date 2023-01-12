@@ -1,15 +1,19 @@
+#include <config/collect_config.h>
+#include <sys/stat.h>
+
 #include <iostream>
 #include <nlohmann/json.hpp>
 
 #include "agent.h"
+#include "agent_manager.cpp"
 #include "agent_manager.h"
 #include "board.h"
+#include "board_manager.cpp"
 #include "board_manager.h"
 #include "log/log.h"
 #include "spot_value_manager.h"
-#include "universe_agent_builder.h"
+#include "universe_agent.h"
 #include "universe_command_builder.h"
-
 using namespace std;
 
 #define UNIVERSE_EXPORT __attribute__((visibility("default")))
@@ -18,19 +22,17 @@ using namespace std;
 /******************************************************************************/
 // 初使化采集驱动，加载动态库时会调用一次
 UNIVERSE_EXPORT int InitDrv(ISouthPlatform *pl) {
+  //设置数据推送handler
   SpotValueManager::Instance().AddSpotChangedHandler([pl](const SpotValue &brdVal, const std::vector<SpotValue> &spots) {
     if (pl != nullptr) {
       pl->PushValue(brdVal, spots);
     }
   });
-  BoardManager::Instance();
-  AgentManager::Instance();
-  shared_ptr<UniverseCommandBuilder> spot_command_builder = make_shared<UniverseCommandBuilder>();
-  shared_ptr<UniverseAgentBuilder> agent_builder = make_shared<UniverseAgentBuilder>();
-  BoardManager::Instance().SetSpotsCommandsBuilder(spot_command_builder);
-  AgentManager::Instance().SetAgentBuilder(agent_builder);
+  //获取配置
 
-  // SpotValueManager::Instance().
+  std::unordered_map<std::string, std::string> config;
+  pl->GetCollectConfig(config);
+  CollectConfig::Instance().ConfigSet(config);
   return 0;
 }
 
@@ -43,26 +45,56 @@ UNIVERSE_EXPORT int FreeDrv() {
 
 /*************************************************************************/
 UNIVERSE_EXPORT int AddBoard(const BoardInfo &boardInfo) {
-  Infof("Add board:%s", boardInfo.resource_id.c_str());
-  BoardManager::Instance().AddBoard(boardInfo);
+  Info("Add board:{}", boardInfo.resource_id);
+  //在入口处检索文件是否被找到
+  std::string luaFile, protocolPath;
+  CollectConfig::Instance().ConfigGet("alp_protocol_path", protocolPath);
+  luaFile = protocolPath + "/" + boardInfo.protocol + "/main.gen.lua";
+  if (access(luaFile.c_str(), F_OK) != 0) {
+    //兼容初版定制驱动protocol字段带“.lua”后缀
+    CollectConfig::Instance().ConfigGet("protocol_path", protocolPath);
+    if (boardInfo.protocol.find(".lua") != std::string::npos)
+      luaFile = protocolPath + "/" + boardInfo.protocol;
+    else
+      luaFile = protocolPath + "/" + boardInfo.protocol + ".lua";
+    if (access(luaFile.c_str(), F_OK) != 0) {
+      Error("Can not find lua file:{}", luaFile);
+      return -1;
+    }
+  }
+  struct stat s;
+  if (stat(luaFile.c_str(), &s) == 0) {
+    if (s.st_mode & S_IFDIR) {
+      Error(" lua file path is a diretory :{}", luaFile);
+      return -1;
+    }
+  }
 
-  return 0;
+  std::shared_ptr<Board> board;
+  auto res = BoardManager::Instance().AddBoard<UniverseCommandBuilder>(boardInfo, board);
+  if (res < 0) {
+    Error("Constrcut board failed,pleas check the excel:{} for error", boardInfo.board_type);
+    return res;
+  }
+  return AgentManager::Instance().AddBoard<UniverseAgent>(board);
 }
 
 UNIVERSE_EXPORT int UpdateBoard(const BoardInfo &board_info) {
+  Info("UpdateBoard:{}", board_info.resource_id);
   DeleteBoard(board_info.resource_id);
   AddBoard(board_info);
-  Debugf("AddBoard");
   return 0;
 }
 
 UNIVERSE_EXPORT int DeleteBoard(const std::string &board_id) {
+  Info("DeleteBoard:{}", board_id);
   BoardManager::Instance().DeleteBoard(board_id);
   return 0;
 }
 
 UNIVERSE_EXPORT int UpdateTemplate(const std::string &board_type) {
-  BoardManager::Instance().UpdateTemplate(board_type);
+  Info("UpdateTemplate:{}", board_type);
+  BoardManager::Instance().UpdateTemplate<UniverseCommandBuilder>(board_type);
   return 0;
 }
 
@@ -79,6 +111,7 @@ UNIVERSE_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<Sp
 
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
+
 UNIVERSE_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
 
@@ -108,6 +141,7 @@ UNIVERSE_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) 
       return 201;
     }
   }
+
   return 0;
 }
 

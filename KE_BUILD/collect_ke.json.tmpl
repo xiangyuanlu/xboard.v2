@@ -22,9 +22,11 @@
 	"agent_manager": {
 		"agents": "/opt/data/glusterfsdata/mount/xboard/plugins/agents.json",
 		"template_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/drivers",
+		"alp_protocol_path": "/opt/data/xtwin-hub/alp-drivers",
 		"protocol_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/protocol",
 		"plugin_path": "/opt/data/glusterfsdata/mount/xboard/plugins",
 		"virtual_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/limit",
+		"lua_extra_library": "",
 		"failQueue": {
 			"capacity": 100,
 			"sleepInterval": 1000
@@ -57,7 +59,7 @@
 	
 	"north_nats":{
     "target": "nats://{{getv "/xanole/host"}}:{{getv "/xanole/nats" "6882"}}",
-    "guid":"blob-port:{{getv "/xbroker.v2/envoyproxy1" "6950"}}",
+    "guid":"{{getv "/xbroker.v2/host" "127.0.0.1"}}:{{getv "/xbroker.v2/envoyproxy1" "6950"}}",
 	"id":"12345",
 	"name":"nats-conf",
 	"protocol":"nats"

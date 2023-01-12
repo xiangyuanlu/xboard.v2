@@ -33,15 +33,18 @@ int BlobFlieMgr::open(const std::string& ip, int port, const std::string& guid, 
   bInfo.client->AddHeader("Guid", guid);
   bInfo.client->AddHeader("ResourceID", resource_id);
   bInfo.client->AddHeader("Accept-Encoding", "gzip");
+  bInfo.ip = ip;
 
   if (!bInfo.client->Open(url)) {
     return -1;
   }
   bInfo.resource_id = resource_id;
+  key += ip;
   clientsMap.emplace(key, bInfo);
   return 0;
 }
-int BlobFlieMgr::write(const std::string& url, const std::string& param) {
+int BlobFlieMgr::write(const std::string& url, const std::string& param,
+                       const std::string& ip) {
   std::string key;
   std::map<std::string, std::string> paramResult;
   int start_pos = 0;
@@ -59,8 +62,9 @@ int BlobFlieMgr::write(const std::string& url, const std::string& param) {
 
   if (paramResult.find("Key") == paramResult.end()) return -1;
   key = paramResult["Key"];
-  if (clientsMap.find(key) == clientsMap.end()) return -1;
 
+  key += ip;
+  if (clientsMap.find(key) == clientsMap.end()) return -1;
   bool b = clientsMap[key].client->SenChunk(param);
   if (!b) {
     Error("http send msg to server fail! key:{}", key);
@@ -70,7 +74,7 @@ int BlobFlieMgr::write(const std::string& url, const std::string& param) {
   Info("file send successfully!");
   return 0;
 }
-int BlobFlieMgr::close(const std::string& param) {
+int BlobFlieMgr::close(const std::string& param, const std::string& ip) {
   std::string key;
   std::map<std::string, std::string> paramResult;
   int start_pos = 0;
@@ -86,10 +90,13 @@ int BlobFlieMgr::close(const std::string& param) {
 
   if (paramResult.find("Key") == paramResult.end()) return -1;
   key = paramResult["Key"];
+
+  key += ip;
   if (clientsMap.find(key) != clientsMap.end()) {
     clientsMap[key].client->close(clientsMap[key].md5.toStr());
     clientsMap.erase(key);
   }
+
   return 0;
 }
 }  // namespace xboard

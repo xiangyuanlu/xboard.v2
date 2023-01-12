@@ -246,29 +246,6 @@ int NorthApp::Control(const std::string& spot_id, const std::string& value) {
   return collectApp_->Control(spot_id, value);
 }
 
-//若需要订阅设备更改的信息，添加对应northor的处理逻辑
-int NorthApp::OnPostResource(const CommonMsg* request, Empty* response) {
-  std::shared_ptr<Northor> northor = findNorthByName("SnmpNorth");
-  if (northor == nullptr) return SUCCESS_X;
-  std::string result;
-  northor->AdvanceRPCNorth(XnorthOption(), "resource/post", request->data(),
-                           result);
-  return SUCCESS_X;
-}
-
-//若需要订阅设备更改的信息，添加对应northor的处理逻辑
-int NorthApp::OnDevicesDeleted(const ResourceIDs* request, Empty* response) {
-  //暂时好像只能这么写
-  std::shared_ptr<Northor> northor = findNorthByName("SnmpNorth");
-  if (northor == nullptr) return SUCCESS_X;
-  std::string result;
-  for (int i = 0, size = request->resource_id_size(); i < size; ++i) {
-    northor->AdvanceRPCNorth(XnorthOption(), "device/deleted",
-                             request->resource_id(i), result);
-  }
-  return SUCCESS_X;
-}
-
 int NorthApp::GetProgressMsg(const CommonReqMsg* request,
                              ProgressMsg* response) {
   NorthorConf* conf =
@@ -364,6 +341,11 @@ int NorthApp::Open(BlobInfo& info) {
         return rc;
       }
     }
+  }
+  if (listOptions.size() == 0) {
+    Info("NorthApp Open failed,no northOptions  key:{} mime:{}", info.Key,
+         info.Mime);
+    return NOT_EXIST_ERROR;
   }
   Info("NorthApp Open success, key:{} mime:{}", info.Key, info.Mime);
   return SUCCESS_X;
@@ -824,21 +806,23 @@ int NorthApp::createNorths() {
       northor = std::make_shared<Northor>();
       ret = pluginMgr_->CreateNorth(conf->name, northor);
       if (ret != SUCCESS_X) {
-        Error("create northor name:{} failed:{}", conf->name, getErrMsg(ret));
-        return ret;
+        Error("create northor name:{} failed: {}, skip northor: {}", conf->name,
+              getErrMsg(ret), conf->name);
+        continue;
       }
       Info("create northor name:{} success", conf->name);
 
       //初始化北向代理
       ret = initNorth(northor, conf);
       if (ret != SUCCESS_X) {
-        Error("init northor name:{} failed:{}", conf->name, getErrMsg(ret));
-        return ret;
+        Error("init northor name:{} failed: {}, skip northor: {}", conf->name,
+              getErrMsg(ret), conf->name);
+        continue;
       }
       Info("init northor name:{} success", conf->name);
 
       //管理北向代理
-      setNorthByName(conf->name, northor);
+      // setNorthByName(conf->name, northor);
     }
 
     if (it.second.protocol() == "mqtt") {
@@ -862,13 +846,13 @@ int NorthApp::createNorths() {
     //北向代理添加代理选项并自动启动推送
     ret = northor->UpdateOption(it.second);
     if (ret != SUCCESS_X) {
-      Error("add north option id:{} of northor:{} failed:{}", it.first,
-            conf->name, getErrMsg(ret));
-      // return ret;
-    } else {
-      Info("add north option id:{} of northor:{} success", it.first,
-           conf->name);
+      Error("add north option id:{} of northor:{} failed: {}, skip northor: {}",
+            it.first, conf->name, getErrMsg(ret), conf->name);
+      continue;
     }
+    Info("add north option id:{} of northor:{} success", it.first, conf->name);
+    //完全创建成功，才添加到map中
+    setNorthByName(conf->name, northor);
   }
 
   return SUCCESS_X;

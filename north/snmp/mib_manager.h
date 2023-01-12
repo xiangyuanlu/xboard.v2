@@ -9,7 +9,7 @@
 
 #include "internal/pkg/proto/common/common.pb.h"
 #include "mib_file.h"
-#include "shared_resource/shared_resource_manager.h"
+#include "pkg/shared_resource/shr_center.h"
 #include "snmpdef/mib_define.h"
 #include "snmpdef/snmp_conf.h"
 
@@ -18,7 +18,7 @@ namespace xboard {
 
 using internal::pkg::proto::common::ProgressMsg;
 
-class MibManager : public IResourceObserver {
+class MibManager : public resource::IResourceSubscriber {
  public:
   MibManager();
   ~MibManager();
@@ -29,7 +29,7 @@ class MibManager : public IResourceObserver {
   bool NeedUpdate(bool defaultRule);
   bool UpdateOption(bool defaultRule, const std::string& systemName);
 
-  void AsyncUpdate(const std::string& flag = "load");
+  void AsyncUpdate(const std::string& flag = SNMP_UPDATE_ALL);
 
   void WaitResource();
   void IgnoreResource();
@@ -37,11 +37,7 @@ class MibManager : public IResourceObserver {
   /*************************************************资源******************/
 
   bool CheckUpdateFile();
-
   bool CheckFileAndLoad(std::string& result);
-
-  void OnPostResource(const std::string& str);
-  void OnDeviceDeleted(const std::string& rid);
 
   /**************************************************值******************/
 
@@ -65,13 +61,14 @@ class MibManager : public IResourceObserver {
           valueIt);
 
  protected:
-  void OnOverDue() final;
-  void OnUpdate(const nlohmann::json& resource, const std::string& flag) final;
+  void OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) final;
+  void OnDevicesUpdate(const std::shared_ptr<nlohmann::json>& resources) final;
+  void OnTemplatesUpdate(const std::shared_ptr<TemplateIDs>& templateIDs) final;
 
  private:
+  void OnOverDue();
   void Update(const std::string& flag);
-  const nlohmann::json& ToughlyGetResource(const std::string& flag, int total,
-                                           bool& result);
+  bool ToughlyUpdateResource(const std::string& flag, int totalStep);
   void UpdateResouce(const nlohmann::json& resource, const std::string& flag);
 
   nlohmann::json GetDefaultMapper();
@@ -83,9 +80,7 @@ class MibManager : public IResourceObserver {
 
   bool ParseResource(const nlohmann::json& resJson);
 
-  bool ParseResource(const nlohmann::json& resJson,
-                     std::unordered_map<std::pair<std::string, std::string>,
-                                        std::string, hash_pair>& mapper);
+  bool ParseResource(const nlohmann::json& resJson, delegateRID2OIDMap& mapper);
 
   std::vector<std::string> GetRIDFromResource(const nlohmann::json& resJson);
 
@@ -93,14 +88,16 @@ class MibManager : public IResourceObserver {
 
   void ResetResource();
 
+  bool WithMsg(const std::string& flag);
+
  private:
   // rid-oid映射关系，用于更新值
   robin_hood::unordered_map<std::string, std::string> m_ridOid;
   // oid-value快照,只写value设置为unknownErrorValue
   robin_hood::unordered_map<std::string, MibValue> m_oidValueSnap;
 
-  bool m_defaultOID;                //使用默认R-O规则
-  std::atomic<bool> m_close;        //关闭，停止所有活动
+  bool m_defaultOID;          //使用默认R-O规则
+  std::atomic<bool> m_close;  //关闭，停止所有活动,暂未真正使用
   std::atomic<bool> m_latestFile;   //点表中存储了最新的资源
   std::atomic<bool> m_validExport;  //需要重新导出点表
 
