@@ -23,7 +23,7 @@ add_subdirectory(nats)
 endif()
 
 add_subdirectory(commom)
-# add_subdirectory(snmp)
+add_subdirectory(snmp)
 
 #add_subdirectory(iec61850)
 
