@@ -21,8 +21,14 @@ void msleep(int ms) {
 // new begin
 IecServer::IecServer(){
   m_run = false;
-  if (Loadconfig("/xbrother/app/xtemplate/norths/iec61850/"
-                 "north_iec61850.json")) {
+  std::string configFile =
+#if defined(__x86_64)
+      "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/iec61850/"
+      "north_iec61850.json";
+#else
+      "/xbrother/app/xtemplate/norths/iec61850/north_iec61850.json";
+#endif
+  if (Loadconfig(configFile)) {
     xlsx_path = cfg->xlsx_path;
     cfg_path = cfg->cfg_path;
     log_path = cfg->log_path;
@@ -303,11 +309,13 @@ std::string IecServer::getDataMapFilePath() { return xlsx_path; }
 bool IecServer::Loadconfig(const std::string& config_file){
 	cfg = std::make_shared<Iecconfig>();
 	std::string file=config_file;
-	xpack::json::decode_file(file,*cfg);
-	if(cfg==nullptr){
-		return false;
-	}
-	return true;
+        try {
+          xpack::json::decode_file(file, *cfg);
+        } catch (const std::exception e) {
+          Info("iec61850 north parse config file failed!");
+          return false;
+        }
+        return true;
 }
 bool IecServer::ParseXlsx(const std::string& filepath){
 	try{
@@ -397,47 +405,47 @@ bool IecServer::readSheet(OpenXLSX::XLWorksheet &sheet){
 }
 
 std::string IecServer::MakeString(const std::string& str) {
-	std::string line = str;
-	if (line.length() < 4)
-		return line;
-	for (int i = 3; i < line.length(); i++) {
-		if (line[i] == '$' && line[i + 1] == 'M' && line[i + 2] == 'X' && line[i + 3] == '$') {
-			line.erase(i, 4);
-			line.insert(i, ".");
-			//line = "TEMPLATE" + line + ".mag.f";
-			replace(line.begin(), line.end(), '$', '.');
-			line = "TEMPLATE" + line;
-			return line;
-		}
-		else if (line[i] == '$' && line[i + 1] == 'S' && line[i + 2] == 'T' && line[i + 3] == '$') {
-			line.erase(i, 4);
-			line.insert(i, ".");
-			line = "TEMPLATE" + line + ".stVal";
-			return line;
-		}
-		else if (line[i] == '$' && line[i + 1] == 'C' && line[i + 2] == 'O' && line[i + 3] == '$') {
-			line.erase(i, 4);
-			line.insert(i, ".");
-			replace(line.begin(), line.end(), '$', '.');
-			line = "TEMPLATE" + line;
-			return line;
-		}
-		else if (line[i] == '$' && line[i + 1] == 'S' && line[i + 2] == 'P' && line[i + 3] == '$') {
-			line.erase(i, 4);
-			line.insert(i, ".");
-			replace(line.begin(), line.end(), '$', '.');
-			line = "TEMPLATE" + line;
-			return line;
-		}
-		else if (line[i] == '$' && line[i + 1] == 'D' && line[i + 2] == 'C' && line[i + 3] == '$') {
-			line.erase(i, 4);
-			line.insert(i, ".");
-			replace(line.begin(), line.end(), '$', '.');
-			line = "TEMPLATE" + line;
-			return line;
-		}
-	}
-	return line;
+  std::string line = str;
+  if (line.length() < 4) return line;
+  for (int i = 3; i < line.length(); i++) {
+    if (line[i] == '$' && line[i + 1] == 'M' && line[i + 2] == 'X' &&
+        line[i + 3] == '$') {
+      line.erase(i, 4);
+      line.insert(i, ".");
+      // line = "TEMPLATE" + line + ".mag.f";
+      replace(line.begin(), line.end(), '$', '.');
+      line = imodel->name + line;
+      return line;
+    } else if (line[i] == '$' && line[i + 1] == 'S' && line[i + 2] == 'T' &&
+               line[i + 3] == '$') {
+      line.erase(i, 4);
+      line.insert(i, ".");
+      line = imodel->name + line + ".stVal";
+      return line;
+    } else if (line[i] == '$' && line[i + 1] == 'C' && line[i + 2] == 'O' &&
+               line[i + 3] == '$') {
+      line.erase(i, 4);
+      line.insert(i, ".");
+      replace(line.begin(), line.end(), '$', '.');
+      line = imodel->name + line;
+      return line;
+    } else if (line[i] == '$' && line[i + 1] == 'S' && line[i + 2] == 'P' &&
+               line[i + 3] == '$') {
+      line.erase(i, 4);
+      line.insert(i, ".");
+      replace(line.begin(), line.end(), '$', '.');
+      line = imodel->name + line;
+      return line;
+    } else if (line[i] == '$' && line[i + 1] == 'D' && line[i + 2] == 'C' &&
+               line[i + 3] == '$') {
+      line.erase(i, 4);
+      line.insert(i, ".");
+      replace(line.begin(), line.end(), '$', '.');
+      line = imodel->name + line;
+      return line;
+    }
+  }
+  return line;
 }
 
 

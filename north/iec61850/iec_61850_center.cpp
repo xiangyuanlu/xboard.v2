@@ -179,6 +179,7 @@ int IecCenter::UpdateOption(const XnorthOption& option) {
   }
   IecServer::GetInstance().setPort(port);
   IecServer::GetInstance().setFileServicePath(fileServicePath);
+  IecServer::GetInstance().Stop();
   IecServer::GetInstance().Start();
   return SUCCESS_X;
 }
@@ -226,7 +227,7 @@ int IecCenter::AdvanceRPCNorth(const XnorthOption& option,
                                const std::string& params, std::string& result) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
   if (!IecServer::GetInstance().GetServerStatus()) return NOT_SUPPORT_ERROR;
-  bool resFlag = false;
+  bool resFlag = true;
   if (url == "export") {
     result = params == "cfgModel"
                  ? IecServer::GetInstance().getCfgFilePath()
@@ -242,6 +243,7 @@ int IecCenter::AdvanceRPCNorth(const XnorthOption& option,
     return SUCCESS_X;
 
   } else if (url == "export:progress") {
+    return SUCCESS_X;
     // int ret;
     // if (GetFileStatus(params, result, ret)) return ret;
 
@@ -250,7 +252,8 @@ int IecCenter::AdvanceRPCNorth(const XnorthOption& option,
 
   } else if (url == "xnorth:progress") {
     // resFlag = GetCurrentMsg("load", result);
-    if (!resFlag) return NOT_SUPPORT_OPERATION;
+    return SUCCESS_X;
+    // if (!resFlag) return NOT_SUPPORT_OPERATION;
 
   } else if (url == "device/deleted") {
     //删除设备，传入resource_id
