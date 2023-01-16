@@ -41,17 +41,23 @@ struct ComIdToName {
   XPACK(O(id, name));
 };
 
+struct EventCache {
+  int size;
+  XPACK(O(size));
+};
+
 //事件配置，对应event.json
 struct EventConf {
   EventPluginConf eventPlugin;
   EventDBConf eventDB;
   SubscribeConf subscribe;
+  EventCache eventCache;
   RuleConf rule;
   ExecOrder order;
   std::vector<ComIdToName> alarmType;
   std::vector<ComIdToName> alarmLevel;
   std::vector<ComIdToName> confirmStatus;
-  XPACK(O(eventPlugin, eventDB, subscribe, rule, order, alarmType, alarmLevel,
+  XPACK(O(eventPlugin, eventDB, subscribe,eventCache, rule, order, alarmType, alarmLevel,
           confirmStatus));
 };
 

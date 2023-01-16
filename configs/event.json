@@ -25,6 +25,9 @@
         },
         "sleepInterval": 1000
     },
+    "eventCache": {
+        "size": 1000
+    },
     "rule": {
         "rule_path": "/home/xbrother/rule"
     },

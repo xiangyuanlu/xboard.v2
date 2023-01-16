@@ -7,6 +7,7 @@
 #include <thread>
 
 #include "internal/app/app.h"
+#include "internal/app/event/event_queue.h"
 #include "internal/app/event/event_struct.h"
 #include "internal/app/event/output.h"
 #include "internal/app/event/processor.h"
@@ -72,7 +73,7 @@ class EventApp : public IApp {
                   const EventInfo& evetInfo);   //更改事件
   int RecoveEvent(const std::string& eventID);  //告警的事件恢复操作
   std::string GetRulePath() { return m_cfg->rule.rule_path; };
-  int  UpdateDevice();
+  int UpdateDevice();
   // std::map<std::string, EventInfo>& GetAllEvent() { return m_mapAllEvent; }
   // std::deque<EventInfo>& GetAllEvent() { return m_dequeEvent; }
   // void SetAllEvent(const std::deque<EventInfo>& queue);
@@ -105,12 +106,14 @@ class EventApp : public IApp {
   //线程相关
   int TimerLoop();      //定时器循环检测
   int RecvSpotValue();  //接收测点数据
+  int WriteDB();        //异步写数据库
 
  private:
   std::atomic<bool> m_started{false};  // app启停状态
   std::thread m_timerThread;           // 定时器线程
   std::thread m_recvSpotThread;        // 接收测点数据线程
   std::thread m_recvEventThread;       // 接收事件数据线程测试
+  std::thread m_writeDBThread;         //异步写数据库
   static EventApp* g_pEventApp;        // App单实例
 
   std::shared_ptr<CTimerManager> m_timerMgr{nullptr};  //定时器管理器
@@ -147,6 +150,7 @@ class EventApp : public IApp {
   std::map<int, std::string> m_mapConfirmStatus;
   int m_maxEvent{10000};
   int m_eventCount{0};
+  std::shared_ptr<EventQueue> m_eventCache;  //
 };
 
 #ifdef __cplusplus

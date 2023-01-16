@@ -121,6 +121,8 @@ int EventApp::Init(IAppContext* context) {
   //创建定时器管理器
   m_timerMgr = std::make_shared<CTimerManager>();
 
+  m_eventCache = std::make_shared<EventQueue>(m_cfg->eventCache.size);
+
   EventConfigToMap();
   Info("Init EventApp Success");
   return SUCCESS_X;
@@ -134,11 +136,11 @@ int EventApp::Start() {
     pthread_setname_np(timer_tm.native_handle(), "TimerLoop");
     std::thread recv_tm(&EventApp::RecvSpotValue, this);
     pthread_setname_np(recv_tm.native_handle(), "RecvSpotValue");
-    // std::thread recv_event(&EventApp::RecvEvent, this);
-    // pthread_setname_np(recv_event.native_handle(), "RecvEvent");
+    std::thread write_tm(&EventApp::WriteDB, this);
+    pthread_setname_np(write_tm.native_handle(), "WriteDB");
     m_timerThread.swap(timer_tm);
     m_recvSpotThread.swap(recv_tm);
-    // m_recvEventThread.swap(recv_event);
+    m_writeDBThread.swap(write_tm);
     Info("Start EventApp Success");
   }
   return SUCCESS_X;
@@ -150,6 +152,7 @@ int EventApp::Stop() {
     m_timerThread.join();
     m_recvSpotThread.join();
     m_recvEventThread.join();
+    m_writeDBThread.join();
     Info("event app stopped success");
   }
   return SUCCESS_X;
@@ -481,6 +484,24 @@ int EventApp::RecvSpotValue() {
   return SUCCESS_X;
 }
 
+int EventApp::WriteDB() {
+  Info("event app WriteDB thread start success:{}", m_maxEvent);
+  bool hasEvent = false;
+  EventInfo eventInfo;
+  while (m_started) {
+    if (m_cfg->subscribe.sleepInterval != 0)
+      hasEvent = m_eventCache->Pop(eventInfo);
+    if (hasEvent) {
+      std::lock_guard<std::mutex> lock(m_mutexEvent);
+      m_dbOutput->Write(eventInfo);
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    } else {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    }
+  }
+  return SUCCESS_X;
+}
+
 int EventApp::ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values) {
   for (int i = 0; i < int(values->size()); i++) {
     auto reID = values->at(i).resource_id;
@@ -747,8 +768,9 @@ int EventApp::GetDeviceInfo(const Empty* request, DeviceInfoResp* response) {
 
 int EventApp::AddEvent(const EventInfo& eventInfo) {
   if (eventInfo.guid.empty()) return -1;
-  std::lock_guard<std::mutex> lock(m_mutexEvent);
-  m_dbOutput->Write(eventInfo);
+  // std::lock_guard<std::mutex> lock(m_mutexEvent);
+  // m_dbOutput->Write(eventInfo);
+  m_eventCache->Push(eventInfo);
   return SUCCESS_X;
 }
 
@@ -779,23 +801,6 @@ void EventApp::SetEventStorage(int maxEvent) {
   // RemoveExpireEvent();
   EventOptionDBHelper::GetInstance()->GetOptionDB()->SetMaxStorage(maxEvent);
 }
-
-/*void EventApp::RemoveExpireEvent() {
-  std::lock_guard<std::mutex> lock(m_mutexEvent);
-  while (int(m_dequeEvent.size()) > m_maxEvent) {
-    m_dequeEvent.pop_front();
-  }
-}
-
-void EventApp::ClearAllEvent() {
-  std::lock_guard<std::mutex> lock(m_mutexEvent);
-  m_dequeEvent.clear();
-}
-
-void EventApp::SetAllEvent(const std::deque<EventInfo>& queue) {
-  std::lock_guard<std::mutex> lock(m_mutexEvent);
-  m_dequeEvent = queue;
-}*/
 
 int EventApp::UpdateDevice() {
   m_spotMgr->ProactiveUpdate();

@@ -41,7 +41,8 @@ target_sources(${TARGET_NAME} PRIVATE
 "shared_resource_manager.cc"
 "output_db.cc"
 "output_mq.cc"
-"assembly_info.cc")
+"assembly_info.cc"
+"event_queue.cc")
 
 target_compile_definitions(${TARGET_NAME} PUBLIC "CMAKE_INCLUDE_NORTH")
 target_link_libraries(${TARGET_NAME} 
