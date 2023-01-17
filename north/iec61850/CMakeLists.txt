@@ -5,6 +5,7 @@ include(openxlsx)
 target_sources(${TARGET_NAME} PRIVATE
                              ./iec_61850_server.cpp
                              ./iec_61850_center.cpp
+                             ./iec_resource_manager.cpp
                              ./interface.cpp
                              ../util/north_util.cpp
                              ../../internal/pkg/util/valuetrans.cpp

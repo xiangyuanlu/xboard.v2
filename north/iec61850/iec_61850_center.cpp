@@ -165,6 +165,7 @@ std::shared_ptr<TNorthOption> IecCenter::TransterOption(
 int IecCenter::AddOption(const XnorthOption& option) { return 1; }
 
 int IecCenter::UpdateOption(const XnorthOption& option) {
+  int res = 0;
   Info("IEC61850 update option:{}", option.DebugString());
   nlohmann::json optionJson;
   int port = 102;
@@ -179,8 +180,16 @@ int IecCenter::UpdateOption(const XnorthOption& option) {
   }
   IecServer::GetInstance().setPort(port);
   IecServer::GetInstance().setFileServicePath(fileServicePath);
-  IecServer::GetInstance().Stop();
-  IecServer::GetInstance().Start();
+  if (option.enable() == false) {
+    IecServer::GetInstance().Stop();
+  } else {
+    IecServer::GetInstance().Stop();
+    res = IecServer::GetInstance().Start();
+    if (res != SUCCESS_X) {
+      Info("iec61850 north start failed!");
+      return res;
+    }
+  }
   return SUCCESS_X;
 }
 
