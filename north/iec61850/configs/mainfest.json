@@ -1,0 +1,12 @@
+{
+    "name": "61850North",
+    "shared_library": "libiec61850_northor.so",
+    "description": "alp-driver.json",
+    "config": [
+        "xbrother.cfg",
+        "datamap.xlsx",
+        "north_iec61850.json"
+    ],
+    "version": "1.0.3",
+    "au_version": "V300R004C00B308_CP002B008"
+}

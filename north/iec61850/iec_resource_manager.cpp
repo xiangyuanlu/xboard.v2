@@ -167,12 +167,19 @@ std::string IEC61850ResourceManager::MakeString(const std::string& str) {
 bool IEC61850ResourceManager::Loadconfig(const std::string& config_file) {
   cfg = std::make_shared<Iecconfig>();
   std::string file = config_file;
+  #if defined(__x86_64)
+  cfg->cfg_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/iec61850/xbrother.cfg";
+  cfg->log_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/iec61850/";
+  cfg->xlsx_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/iec61850/datamap.xlsx";
+  cfg->TCPport = "102";
+  #else
   try {
     xpack::json::decode_file(file, *cfg);
   } catch (const std::exception e) {
     Info("iec61850 north parse config file failed!");
     return false;
   }
+  #endif
   return true;
 }
 
