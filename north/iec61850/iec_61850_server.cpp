@@ -20,27 +20,6 @@ void msleep(int ms) {
 IecServer::IecServer(){
   m_run = false;
   resourceManager = std::make_shared<IEC61850ResourceManager>();
-  //   std::string configFile =
-  // #if defined(__x86_64)
-  //       "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/iec61850/"
-  //       "north_iec61850.json";
-  // #else
-  //       "/xbrother/app/xtemplate/norths/iec61850/north_iec61850.json";
-  // #endif
-  //   if (Loadconfig(configFile)) {
-  //     xlsx_path = cfg->xlsx_path;
-  //     cfg_path = cfg->cfg_path;
-  //     log_path = cfg->log_path;
-  //     tcpPort = std::stoi(cfg->TCPport);
-  //   }
-  //   //初始化映射表
-  //   ref_resource_map =
-  //   std::vector<std::unordered_map<std::string,std::string>>();
-  //   resource_ref_map =
-  //   std::vector<std::map<std::string,std::vector<std::string>>>();
-  //   ref_symbol_map = std::unordered_map<std::string,bool>();
-  //   ref_link_map = std::unordered_map<std::string,std::string>();
-  //   link_model_map=std::unordered_map<std::string,std::string>();
   Info("loading server config file success");
   std::cout<<"loading server config file success"<<std::endl;
 }
@@ -52,7 +31,7 @@ bool IecServer::Init() {
   imodel = ConfigFileParser_createModelFromConfigFileEx(
       resourceManager->cfg->cfg_path.c_str());
   if(imodel==NULL){
-    Error("Error parsing config flie!");
+    Error("Error parsing config file!");
     return false;
   }
    std::cout<<"create model"<<std::endl;
@@ -118,7 +97,10 @@ int IecServer::Start() {
     return SUCCESS_X;
   } else {
     //初始化配置
-    Init();
+    if(!Init()){
+		Error("iec61850 north init failed!");
+		return NORTH_START_ERROR;
+	}
     std::lock_guard<std::mutex> lock(m_mutex);
     m_run = true;
     //运行
@@ -320,154 +302,6 @@ std::string IecServer::getCfgFilePath() {
 std::string IecServer::getDataMapFilePath() {
   return resourceManager->cfg->xlsx_path;
 }
-
-// bool IecServer::Loadconfig(const std::string& config_file){
-// 	cfg = std::make_shared<Iecconfig>();
-// 	std::string file=config_file;
-//         try {
-//           xpack::json::decode_file(file, *cfg);
-//         } catch (const std::exception e) {
-//           Info("iec61850 north parse config file failed!");
-//           return false;
-//         }
-//         return true;
-// }
-// bool IecServer::ParseXlsx(const std::string& filepath){
-// 	try{
-// 		OpenXLSX::XLDocument doc;
-// 		std::unordered_map<std::string,std::string> reference =
-// std::unordered_map<std::string,std::string>();
-// 		std::map<std::string,std::vector<std::string>> u_reference =
-// std::map<std::string,std::vector<std::string>>(); 		doc.open(filepath); 		if
-// (doc.workbook().sheetExists("YC")) { 			auto sheet =
-// doc.workbook().worksheet("YC");
-// 			//读取遥测表
-// 			if(readSheet(sheet)){
-// 				Info("read sheet YC successed");
-// 			}else{
-// 				Info("read sheet YC failed");
-// 			}
-// 		}
-// 		if (doc.workbook().sheetExists("YX")) {
-// 			auto sheet = doc.workbook().worksheet("YX");
-// 			if(readSheet(sheet)){
-// 				Info("read sheet YX successed");
-// 			}else{
-// 				Info("read sheet YX failed");
-// 			}
-
-// 			for(auto iter =
-// (++sheet.rows().begin());iter!=sheet.rows().end();iter++){ 				auto valList =
-// std::vector<OpenXLSX::XLCellValue>(iter->values());
-// 				ref_symbol_map.emplace(MakeString(valList[4]),valList[8]);
-// //DA的引用和是否取反存入map
-// 				ref_link_map.emplace(MakeString(valList[4]),MakeString(valList[9]));
-// //DA的引用和关联引用存入map
-// 				link_model_map.emplace(MakeString(valList[4]),valList[10]);
-// //DA的引用和关联模式存入map
-// 			}
-// 		}
-// 		if (doc.workbook().sheetExists("YK")) {
-// 			auto sheet = doc.workbook().worksheet("YK");
-// 			//读取遥信表
-// 			if(readSheet(sheet)){
-// 				Info("read sheet YK successed");
-// 			}else{
-// 				Info("read sheet YK failed");
-// 			}
-// 		}
-// 		if (doc.workbook().sheetExists("YT")) {
-// 			auto sheet = doc.workbook().worksheet("YT");
-// 			if(readSheet(sheet)){
-// 				Info("read sheet YT successed");
-// 			}else{
-// 				Info("read sheet YT failed");
-// 			}
-// 		}
-// 		doc.close();
-// 	}catch(const std::exception ex) {
-// 		return false;
-// 	}
-// 	if(ref_resource_map.size()<1||resource_ref_map.size()<1){
-// 		return false;
-// 	}
-// 	else{
-// 		return true;
-// 	}
-// }
-
-// bool IecServer::readSheet(OpenXLSX::XLWorksheet &sheet){
-// 	std::unordered_map<std::string,std::string> ref_to_spot =
-// std::unordered_map<std::string,std::string>();
-// 	std::map<std::string,std::vector<std::string>> spot_to_ref =
-// std::map<std::string,std::vector<std::string>>(); 	try{ 		for(auto iter =
-// (++sheet.rows().begin());iter!=sheet.rows().end();iter++){ 			auto valList =
-// std::vector<OpenXLSX::XLCellValue>(iter->values());
-// 			ref_to_spot.emplace(MakeString(valList[4]),valList[6]);
-// 			auto vec=spot_to_ref.find(valList[6]);
-// 			if(vec!=spot_to_ref.end()){
-// 				auto tem=vec->second;
-// 				tem.emplace_back(MakeString(valList[4]));
-// 				spot_to_ref[valList[6]]= tem;
-// 			}
-// 			else{
-// 				std::vector<string> tem=std::vector<string>();
-// 				tem.emplace_back(MakeString(valList[4]));
-// 				spot_to_ref.emplace(valList[6],tem);
-// 			}
-// 		}
-
-// 		ref_resource_map.emplace_back(ref_to_spot);
-// 		resource_ref_map.emplace_back(spot_to_ref);
-// 	}catch(const std::exception ex) {
-// 		return false;
-// 	}
-// 	return true;
-// }
-
-// std::string IecServer::MakeString(const std::string& str) {
-//   std::string line = str;
-//   if (line.length() < 4) return line;
-//   for (int i = 3; i < line.length(); i++) {
-//     if (line[i] == '$' && line[i + 1] == 'M' && line[i + 2] == 'X' &&
-//         line[i + 3] == '$') {
-//       line.erase(i, 4);
-//       line.insert(i, ".");
-//       // line = "TEMPLATE" + line + ".mag.f";
-//       replace(line.begin(), line.end(), '$', '.');
-//       line = imodel->name + line;
-//       return line;
-//     } else if (line[i] == '$' && line[i + 1] == 'S' && line[i + 2] == 'T' &&
-//                line[i + 3] == '$') {
-//       line.erase(i, 4);
-//       line.insert(i, ".");
-//       line = imodel->name + line + ".stVal";
-//       return line;
-//     } else if (line[i] == '$' && line[i + 1] == 'C' && line[i + 2] == 'O' &&
-//                line[i + 3] == '$') {
-//       line.erase(i, 4);
-//       line.insert(i, ".");
-//       replace(line.begin(), line.end(), '$', '.');
-//       line = imodel->name + line;
-//       return line;
-//     } else if (line[i] == '$' && line[i + 1] == 'S' && line[i + 2] == 'P' &&
-//                line[i + 3] == '$') {
-//       line.erase(i, 4);
-//       line.insert(i, ".");
-//       replace(line.begin(), line.end(), '$', '.');
-//       line = imodel->name + line;
-//       return line;
-//     } else if (line[i] == '$' && line[i + 1] == 'D' && line[i + 2] == 'C' &&
-//                line[i + 3] == '$') {
-//       line.erase(i, 4);
-//       line.insert(i, ".");
-//       replace(line.begin(), line.end(), '$', '.');
-//       line = imodel->name + line;
-//       return line;
-//     }
-//   }
-//   return line;
-// }
 
 ControlHandlerResult IecServer::controlHandlerForBinaryOutput(
     ControlAction action, void* parameter, MmsValue* value, bool test) {

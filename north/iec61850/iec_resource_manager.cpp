@@ -44,20 +44,15 @@ bool IEC61850ResourceManager::ParseXlsx(const std::string& filepath) {
     if (doc.workbook().sheetExists("YC")) {
       auto sheet = doc.workbook().worksheet("YC");
       //读取遥测表
-      if (readSheet(sheet)) {
-        Info("read sheet YC successed");
-      } else {
-        Info("read sheet YC failed");
+      if (!readSheet(sheet)) {
+        Error("read sheet YC failed");
       }
     }
     if (doc.workbook().sheetExists("YX")) {
       auto sheet = doc.workbook().worksheet("YX");
-      if (readSheet(sheet)) {
-        Info("read sheet YX successed");
-      } else {
-        Info("read sheet YX failed");
+      if (!readSheet(sheet)) {
+        Error("read sheet YX failed");
       }
-
       for (auto iter = (++sheet.rows().begin()); iter != sheet.rows().end();
            iter++) {
         auto valList = std::vector<OpenXLSX::XLCellValue>(iter->values());
@@ -73,17 +68,13 @@ bool IEC61850ResourceManager::ParseXlsx(const std::string& filepath) {
     if (doc.workbook().sheetExists("YK")) {
       auto sheet = doc.workbook().worksheet("YK");
       //读取遥信表
-      if (readSheet(sheet)) {
-        Info("read sheet YK successed");
-      } else {
-        Info("read sheet YK failed");
+      if (!readSheet(sheet)) {
+        Error("read sheet YK failed");
       }
     }
     if (doc.workbook().sheetExists("YT")) {
       auto sheet = doc.workbook().worksheet("YT");
-      if (readSheet(sheet)) {
-        Info("read sheet YT successed");
-      } else {
+      if (!readSheet(sheet)) {
         Info("read sheet YT failed");
       }
     }
@@ -99,6 +90,7 @@ bool IEC61850ResourceManager::ParseXlsx(const std::string& filepath) {
 }
 
 bool IEC61850ResourceManager::readSheet(OpenXLSX::XLWorksheet& sheet) {
+
   std::unordered_map<std::string, std::string> ref_to_spot =
       std::unordered_map<std::string, std::string>();
   std::map<std::string, std::vector<std::string>> spot_to_ref =
