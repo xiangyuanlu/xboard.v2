@@ -32,6 +32,7 @@ int RuntimeLua::LoadFile(std::string file) {
   lua.set_function("Xwrite", [&](std::string buffer) -> int { return this->Write(buffer); });
   lua.set_function("Xcheck", [&](std::string name, std::string buffer, int start, int end) -> std::string { return this->Check(name, buffer, start, end); });
   lua.set_function("Xlog", [&](std::string buffer) -> void { OpDebug("lua debug log:{}", buffer); });
+  lua.set("Xparam", std::map<std::string, std::string>());
 
   auto resl = lua.script_file(file);
   if (!resl.valid()) {
@@ -43,7 +44,10 @@ int RuntimeLua::LoadFile(std::string file) {
 void RuntimeLua::SetTransfer(ITransfer *transfer) { transfer_ = transfer; }
 void RuntimeLua::SetWriteCallback(std::function<int(std::string)> func) { this->callbackWr_ = func; }
 int RuntimeLua::LoadParam(std::map<std::string, std::string> &params) {
-  lua.set("Xparam", params);
+  //使用直接赋值而不是lua.set("Xparam", params)，不会产生垃圾、造成内存碎片
+  for (const auto &param : params) {
+    lua["Xparam"][param.first] = param.second;
+  }
   return 0;
 }
 
