@@ -1,13 +1,13 @@
-#include <iostream>
-
 #include "iec_61850_center.h"
+
+#include <iostream>
+#include <nlohmann/json.hpp>
+
 #include "blob_file_mgr.h"
 
 namespace xbrother {
 namespace xboard {
-IecCenter::IecCenter() { 
-  IecServer::GetInstance().Init();
-  }
+IecCenter::IecCenter() { IecServer::GetInstance(); }
 IecCenter::~IecCenter() { FreeNorth(); }
 
 int IecCenter::InitNorth(INorthPlatform* pl) {
@@ -35,96 +35,96 @@ bool IecCenter::InitSubSpotValue() {
 }
 
 void IecCenter::StartThreads() {
-    Info("{}", __FUNCTION__);
-    m_runSpotValue = true;
-    std::thread thread_recv_spotvalue(&IecCenter::RecvSpotValue, this);
-    thread_recv_spotvalue.detach();
-  }
+  Info("{}", __FUNCTION__);
+  m_runSpotValue = true;
+  std::thread thread_recv_spotvalue(&IecCenter::RecvSpotValue, this);
+  thread_recv_spotvalue.detach();
+}
 
-  void IecCenter::StopThreads() {
-    Info("{}", __FUNCTION__);
-    std::lock_guard<std::mutex> lock(m_mutex);
-    m_runSpotValue = false;
+void IecCenter::StopThreads() {
+  Info("{}", __FUNCTION__);
+  std::lock_guard<std::mutex> lock(m_mutex);
+  m_runSpotValue = false;
 }
 
 int IecCenter::FreeNorth() {
   Info("{}", __FUNCTION__);
   StopThreads();
-  //IecServer::GetInstance().Stop();
+  IecServer::GetInstance().Stop();
   return 0;
 }
 
 void IecCenter::RecvSpotValue() {
-    Info("{} running", __FUNCTION__);
-    bool hasValue = false;
-    int recvCount = 0;
-    int listsize = 0;
-  #ifdef PUSHDIRECT
-    // uintptr_t bvPtr;
-    // uintptr_t svsPtr;
-    std::shared_ptr<SpotValueWrapper> wrapper;
-  #else
-    int size = 0;
-    std::string data;
-    SpotValue boardInfo;
-    std::vector<SpotValue> spotValues;
-    PushValueReq request;
-  #endif
+  Info("{} running", __FUNCTION__);
+  bool hasValue = false;
+  int recvCount = 0;
+  int listsize = 0;
+#ifdef PUSHDIRECT
+  // uintptr_t bvPtr;
+  // uintptr_t svsPtr;
+  std::shared_ptr<SpotValueWrapper> wrapper;
+#else
+  int size = 0;
+  std::string data;
+  SpotValue boardInfo;
+  std::vector<SpotValue> spotValues;
+  PushValueReq request;
+#endif
 
-    while (m_runSpotValue) {
-  #ifdef PUSHDIRECT
-      hasValue = m_valueQueue->Pop(wrapper);
-      listsize = m_valueQueue->Size();
-  #else
-      hasValue = m_valueQueue->Pop(data);
-  #endif
+  while (m_runSpotValue) {
+#ifdef PUSHDIRECT
+    hasValue = m_valueQueue->Pop(wrapper);
+    listsize = m_valueQueue->Size();
+#else
+    hasValue = m_valueQueue->Pop(data);
+#endif
 
-      if (hasValue) {
-        recvCount++;
-  #ifndef PUSHDIRECT
-        //解包队列数据，如果失败丢弃数据
-        if (!request.ParseFromString(data)) {
-          Error("ParseFromString failed");
-          continue;
-        }
-
-        //转成内部结构
-        SpotValue_Proto2Agent(request.board(), &boardInfo);
-        size = request.spots_size();
-        spotValues.resize(size);
-        for (int i = 0; i < size; ++i) {
-          SpotValue_Proto2Agent(request.spots(i), &spotValues[i]);
-        }
-
-  #endif
-
-  #ifdef PUSHDIRECT
-        if (recvCount % 3000 == 0 || recvCount == 1) {
-          Info(
-              "==>RecvSpotValue list size:{}, resource_id:{}, spotvalue "
-              "size:{}，recvCount:{}",
-              listsize, wrapper->boardinfo->resource_id,
-              wrapper->spotvalues->size(), recvCount);
-        }
-
-        PushValue(wrapper->boardinfo, wrapper->spotvalues);
-  #else
-        PushValue(wrapper->boardinfo, wrapper->spotvalues);
-  #endif
+    if (hasValue) {
+      recvCount++;
+#ifndef PUSHDIRECT
+      //解包队列数据，如果失败丢弃数据
+      if (!request.ParseFromString(data)) {
+        Error("ParseFromString failed");
+        continue;
       }
 
-  #ifdef PUSHDIRECT
-      // if (boardInfo) delete boardInfo;
-      // if (spotValues) delete spotValues;
-  #endif
-
-      if (!hasValue) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      //转成内部结构
+      SpotValue_Proto2Agent(request.board(), &boardInfo);
+      size = request.spots_size();
+      spotValues.resize(size);
+      for (int i = 0; i < size; ++i) {
+        SpotValue_Proto2Agent(request.spots(i), &spotValues[i]);
       }
-      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+
+#endif
+
+#ifdef PUSHDIRECT
+      if (recvCount % 3000 == 0 || recvCount == 1) {
+        Info(
+            "==>RecvSpotValue list size:{}, resource_id:{}, spotvalue "
+            "size:{}，recvCount:{}",
+            listsize, wrapper->boardinfo->resource_id,
+            wrapper->spotvalues->size(), recvCount);
+      }
+
+      PushValue(wrapper->boardinfo, wrapper->spotvalues);
+#else
+      PushValue(wrapper->boardinfo, wrapper->spotvalues);
+#endif
     }
-    //退订
-    m_pl->UnSubscribeValue(m_valueQueue);
+
+#ifdef PUSHDIRECT
+    // if (boardInfo) delete boardInfo;
+    // if (spotValues) delete spotValues;
+#endif
+
+    if (!hasValue) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  }
+  //退订
+  m_pl->UnSubscribeValue(m_valueQueue);
 }
 
 int IecCenter::Control(const std::string& spot_id, const std::string& value) {
@@ -133,11 +133,12 @@ int IecCenter::Control(const std::string& spot_id, const std::string& value) {
 }
 void IecCenter::PushValue(std::shared_ptr<SpotValue> header,
                           std::shared_ptr<std::vector<SpotValue>> body) {
-  auto s_list=std::list<SpotValue>();
-  for(uint i=0;i< body->size();i++){
-		s_list.emplace_back(body->at(i));
-	}
-  s_list.emplace_back(SpotValue(header->id,header->resource_id,header->value,header->status,header->timestamp));
+  auto s_list = std::list<SpotValue>();
+  for (uint i = 0; i < body->size(); i++) {
+    s_list.emplace_back(body->at(i));
+  }
+  s_list.emplace_back(SpotValue(header->id, header->resource_id, header->value,
+                                header->status, header->timestamp));
   IecServer::GetInstance().PushValue(s_list);
 }
 
@@ -161,54 +162,119 @@ std::shared_ptr<TNorthOption> IecCenter::TransterOption(
   return natsOption;
 }
 
-int IecCenter::AddOption(const XnorthOption& option) {
-  return 1;
-}
+int IecCenter::AddOption(const XnorthOption& option) { return 1; }
 
 int IecCenter::UpdateOption(const XnorthOption& option) {
-  return 1;
+  int res = 0;
+  Info("IEC61850 update option:{}", option.DebugString());
+  nlohmann::json optionJson;
+  int port = 102;
+  std::string fileServicePath = "";
+  try {
+    optionJson = nlohmann::json::parse(option.option());
+    port = optionJson["port"];
+    fileServicePath = optionJson["filePath"];
+  } catch (const std::exception& e) {
+    Error("parse IEC61850 option error : {}", e.what());
+    return PARAMS_ERROR;
+  }
+  IecServer::GetInstance().setPort(port);
+  IecServer::GetInstance().setFileServicePath(fileServicePath);
+  if (option.enable() == false) {
+    IecServer::GetInstance().Stop();
+  } else {
+    IecServer::GetInstance().Stop();
+    res = IecServer::GetInstance().Start();
+    if (res != SUCCESS_X) {
+      Info("iec61850 north start failed!");
+      return res;
+    }
+  }
+  return SUCCESS_X;
 }
 
 int IecCenter::DeleteOption(const XnorthOption& option) {
-  return 1;
+  Info("delete IEC61850 north success");
+  IecServer::GetInstance().Stop();
+  return SUCCESS_X;
 }
 
 int IecCenter::StartOption(const XnorthOption& option) {
-  Info("{} option:{}", __FUNCTION__, option.DebugString());
-  return 0;
+  Info("IEC61850 start option:{}", option.DebugString());
+  nlohmann::json optionJson;
+  int port = 102;
+  std::string fileServicePath = "";
+  try {
+    optionJson = nlohmann::json::parse(option.option());
+    port = optionJson["port"];
+    fileServicePath = optionJson["filePath"];
+  } catch (const std::exception& e) {
+    Error("parse IEC61850 option error : {}", e.what());
+    return PARAMS_ERROR;
+  }
+  //检查收取数据线程是否运行
+  if (!m_valueQueue) StartThreads();
+
+  IecServer::GetInstance().setPort(port);
+  IecServer::GetInstance().setFileServicePath(fileServicePath);
+  int ret = IecServer::GetInstance().Start();
+  if (ret != SUCCESS_X) {
+    Error("iec61850 server start failed!");
+    return ret;
+  }
+  return SUCCESS_X;
 }
 
 int IecCenter::StopOption(const XnorthOption& option) {
-  Info("{} option:{}", __FUNCTION__, option.DebugString());
-  return 0;
+  Info("IEC61850 start option:{}", option.DebugString());
+  StopThreads();
+  IecServer::GetInstance().Stop();
+  return SUCCESS_X;
 }
 int IecCenter::AdvanceRPCNorth(const XnorthOption& option,
                                const std::string& url,
                                const std::string& params, std::string& result) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
-  auto mqttOpt = TransterOption(option);
-  if (mqttOpt == nullptr) return 1;
+  if (!IecServer::GetInstance().GetServerStatus()) return NOT_SUPPORT_ERROR;
+  bool resFlag = true;
+  if (url == "export") {
+    result = params == "cfgModel"
+                 ? IecServer::GetInstance().getCfgFilePath()
+                 : IecServer::GetInstance().getDataMapFilePath();
+    //文件是否存在已在API层判断
+    return SUCCESS_X;
+  } else if (url == "import") {
+    result = params == "cfgModel"
+                 ? IecServer::GetInstance().getCfgFilePath()
+                 : IecServer::GetInstance().getDataMapFilePath();
+    return SUCCESS_X;
+  } else if (url == "load/check") {
+    return SUCCESS_X;
 
-  int rc = 0;
-  std::string ip = "127.0.0.1";
-  if (url == "open") {
-    std::vector<std::string> sp;
-    int port = 6950;
-    util::SplitString(mqttOpt->sGuid, ":", sp);
-    try {
-      port = std::stoi(sp.back());
-    } catch (const std::exception& e) {
-      Error("Blob port format is wrong :{}  {}", mqttOpt->sGuid, sp.back());
-    }
-    Info("Blob-ip:{},Blob-port:{} ,params:{}", ip, port, params);
-    rc = BlobFlieMgr::Instance().open(ip, port, mqttOpt->sGuid, params);
-  } else if (url == "close") {
-    rc = BlobFlieMgr::Instance().close(params, ip);
-  } else if (url.find("write") != string::npos) {
-    rc = BlobFlieMgr::Instance().write(url, params, ip);
+  } else if (url == "export:progress") {
+    return SUCCESS_X;
+    // int ret;
+    // if (GetFileStatus(params, result, ret)) return ret;
+
+    // resFlag = GetCurrentMsg(params, result);
+    // if (!resFlag) return NOT_SUPPORT_OPERATION;
+
+  } else if (url == "xnorth:progress") {
+    // resFlag = GetCurrentMsg("load", result);
+    return SUCCESS_X;
+    // if (!resFlag) return NOT_SUPPORT_OPERATION;
+
+  } else if (url == "device/deleted") {
+    //删除设备，传入resource_id
+    // OnDeviceDeleted(params);
+    return SUCCESS_X;
+  } else if (url == "resource/post") {
+    //添加和更新资源
+    // OnPostResource(params);
+    return SUCCESS_X;
   }
 
-  return rc;
+  return resFlag ? SUCCESS_X : UNKNOW_ERROR;
 }
 }  // namespace xboard
 }  // namespace xbrother

@@ -72,7 +72,9 @@ int DebugConnectionNorth(const XnorthOption &option, std::string &logs);
 //--params不同功能不同格式的字符串参数
 //--result不同功能不同格式的字符串返回结果
 int AdvanceRPCNorth(const XnorthOption &option, const std::string &url,
-                    const std::string &params, std::string &result);
+                    const std::string &params, std::string &result) {
+  return IecCenter::GetInstance().AdvanceRPCNorth(option, url, params, result);
+}
 
 #ifdef __cplusplus
 }
