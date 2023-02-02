@@ -130,7 +130,7 @@ std::string IEC61850ResourceManager::MakeString(const std::string& str) {
       line.insert(i, ".");
       // line = "TEMPLATE" + line + ".mag.f";
       replace(line.begin(), line.end(), '$', '.');
-      line = serverName + line;
+      line = serverName + line + ".mag.f";
       return line;
     } else if (line[i] == '$' && line[i + 1] == 'S' && line[i + 2] == 'T' &&
                line[i + 3] == '$') {

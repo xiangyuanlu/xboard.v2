@@ -261,7 +261,7 @@ bool IecServer::updataYC(const std::string& ref,const std::string& value){
 			IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
 			IedServer_unlockDataModel(iserver);
 		}
-		Info("updata : ref: {} value: {} successed",ref,value);
+		Debug("updata : ref: {} value: {} successed",ref,value);
 	}else{
 		Info("do not find {} !",ref);
 		return false;
