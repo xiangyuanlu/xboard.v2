@@ -206,17 +206,26 @@ int CollectApp::Start() {
 #else
 
         std::pair<std::string, DeviceChangeTaskType> task;
-
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+        int sec = cfg_->agent_manager.failQueue.sleepInterval;
+        if (sec <= 0) sec = 1000;
+        bool isEmpty = true;
         {
           std::lock_guard<std::mutex> queLock_(updateFailQueueLock_);
-          if (updateFailQueue_->empty()) {
-            continue;
-          }
-          task = updateFailQueue_->front();
-          updateFailQueue_->pop_front();
+          isEmpty = updateFailQueue_->empty();
         }
-
+        if (isEmpty) {
+          //无变更时休眠500ms，降低资源占用
+          std::this_thread::sleep_for(std::chrono::milliseconds(500));
+          continue;
+        } else {
+          {
+            std::lock_guard<std::mutex> queLock_(updateFailQueueLock_);
+            task = updateFailQueue_->front();
+            updateFailQueue_->pop_front();
+          }
+        }
+        //有变更时按照配置的时间休眠，此时间影响增删设备的效率，最好小于50ms
+        std::this_thread::sleep_for(std::chrono::milliseconds(sec));
         if (task.first.empty() || task.first[0] == 'd') {
           continue;
         }
