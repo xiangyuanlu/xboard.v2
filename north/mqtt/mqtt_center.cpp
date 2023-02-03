@@ -394,6 +394,14 @@ void MqttCenter::RecvSpotValue() {
       //           (*wrapper->spotvalues)[i].timestamp);
       //   }
       // }
+      /*Info("-------pop nort vaule start--------{}",
+           wrapper->spotvalues->size());
+      for (int i = 0; i < wrapper->spotvalues->size(); i++) {
+        Info("spot:{}--{}", wrapper->spotvalues->at(i).resource_id,
+             wrapper->spotvalues->at(i).value);
+      }
+      Info("-------pop nort vaule end--------");*/
+
       PushValue(wrapper->boardinfo, wrapper->spotvalues);
 #else
       PushValue(boardInfo, spotValues);

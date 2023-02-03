@@ -100,8 +100,9 @@ class EventApp : public IApp {
   void EventConfigToMap();
 
   //测点数据处理
-  int ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values);
-  int ProcessSpotValue(std::vector<SpotValue> values);
+  int ProcessSpotValue(std::shared_ptr<SpotValue> boardinfo,
+                       std::shared_ptr<std::vector<SpotValue>> values);
+  int ProcessSpotValue(SpotValue boardinfo,std::vector<SpotValue> values);
 
   //线程相关
   int TimerLoop();      //定时器循环检测

@@ -74,6 +74,7 @@ int EventApp::Init(IAppContext* context) {
   //订阅上游处理器的测点队列
   QueueConf conf = m_cfg->subscribe.valueQueue;
   conf.queue = conf.queue;
+  conf.topic = "preValue";
   ret = m_processApp->Subscribe(&conf, m_valueQueue);
   if (ret != SUCCESS_X) {
     Error("Subscribe queue:{} failed:{}", conf.queue, getErrMsg(ret));
@@ -81,27 +82,27 @@ int EventApp::Init(IAppContext* context) {
   }
 
   //订阅上游处理器的事件
-  QueueConf confevent = m_cfg->subscribe.eventQueue;
+  /*QueueConf confevent = m_cfg->subscribe.eventQueue;
   confevent.queue = conf.queue;
   ret = m_processApp->Subscribe(&confevent, m_eventQueue);
   if (ret != SUCCESS_X) {
     Error("Subscribe queue:{} failed:{}", confevent.queue, getErrMsg(ret));
     return APP_START_ERROR;
-  }
-
-  Info("event config.json: dbName:{},rule path:{}", m_cfg->eventDB.name,
-       m_cfg->rule.rule_path);
+  }*/
 
   //初始化数据库输出器
   m_dbOutput = make_shared<OutputDB>();
-  m_dbOutput->Connect(context);
-
-  Info("OutputDB Connect success");
+  ret = m_dbOutput->Connect(context);
+  if (ret != SUCCESS_X) {
+    Error("OutputDB Connect Failed");
+  }
 
   //初始化数据库输出器
   m_mqOutput = make_shared<OutputMQ>();
-  m_mqOutput->Connect(context);
-  Info("OutputMQ Connect success");
+  ret = m_mqOutput->Connect(context);
+  if (ret != SUCCESS_X) {
+    Error("OutputMQ Connect Failed");
+  }
 
   //处理器顺序
   if (!m_cfg->order.first.empty()) m_procOrder[m_cfg->order.first] = 0;
@@ -131,7 +132,7 @@ int EventApp::Init(IAppContext* context) {
 int EventApp::Start() {
   if (!m_started) {
     m_started = true;
-    EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchOperation();
+    // EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchOperation();
     std::thread timer_tm(&EventApp::TimerLoop, this);
     pthread_setname_np(timer_tm.native_handle(), "TimerLoop");
     std::thread recv_tm(&EventApp::RecvSpotValue, this);
@@ -430,6 +431,7 @@ int EventApp::TimerLoop() {
 }
 
 int EventApp::RecvSpotValue() {
+  Info("RecvSpotValue start");
   bool hasValue = false;
 #ifdef PUSHDIRECT
   std::shared_ptr<SpotValueWrapper> wrapper;
@@ -467,10 +469,10 @@ int EventApp::RecvSpotValue() {
 
 #ifdef PUSHDIRECT
       //测点根据规则处理
-      ProcessSpotValue(wrapper->spotvalues);
+      ProcessSpotValue(wrapper->boardinfo, wrapper->spotvalues);
 #else
       //测点根据规则处理
-      ProcessSpotValue(spotValues);
+      ProcessSpotValue(boardInfo, spotValues);
 #endif
     }
 
@@ -502,8 +504,11 @@ int EventApp::WriteDB() {
   return SUCCESS_X;
 }
 
-int EventApp::ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values) {
+int EventApp::ProcessSpotValue(std::shared_ptr<SpotValue> boardinfo,
+                               std::shared_ptr<std::vector<SpotValue>> values) {
+  std::vector<SpotValue> validVaule;
   for (int i = 0; i < int(values->size()); i++) {
+    bool pass = false;
     auto reID = values->at(i).resource_id;
     auto it = m_procChain.find(reID);
     if (it != m_procChain.end()) {
@@ -512,7 +517,10 @@ int EventApp::ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values) {
         //顺序fiter->compress->event
         for (const auto& proc : procChain) {
           if (proc == nullptr) continue;
-          if (proc->Process(values->at(i)) == RETURN_PASS) break;
+          if (proc->Process(values->at(i)) == RETURN_PASS) {
+            pass = true;
+            break;
+          }
         }
       }
     }
@@ -532,11 +540,28 @@ int EventApp::ProcessSpotValue(std::shared_ptr<std::vector<SpotValue>> values) {
     for (const auto& procOther : vecPrcOther) {
       procOther->Process(values->at(i));
     }
+    //过滤了无效的测点值，把有效值推倒测点值队列
+    if (!pass) validVaule.emplace_back(values->at(i));
   }
+
+#ifdef PUSHDIRECT
+  /*Info("-----------push vaule------start");
+  for (int i = 0; i < validVaule.size(); i++) {
+    Info("push vaule:{}--{}", validVaule.at(i).resource_id,
+         validVaule.at(i).value);
+  }
+  Info("-----------push vaule------end");*/
+  int ret = m_processApp->Publish(m_cfg->subscribe.valueQueue.topic,
+                                  *(boardinfo.get()), validVaule);
+  if (ret != SUCCESS_X) {
+    Error("PublishValue failed:{}", getErrMsg(ret));
+  }
+#endif
+
   return SUCCESS_X;
 }
 
-int EventApp::ProcessSpotValue(vector<SpotValue> values) {
+int EventApp::ProcessSpotValue(SpotValue boardinfo, vector<SpotValue> values) {
   for (int i = 0; i < int(values.size()); i++) {
     auto it = m_procChain.find(values[i].resource_id);
     if (it != m_procChain.end()) {

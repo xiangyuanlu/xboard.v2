@@ -50,7 +50,7 @@ int StatusEventProcess::Process(const SpotValue& spot) {
   //  1.	非val类型（string）的直接过；在事件过滤器里面过滤会比较方便
   auto valueType =
       EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
-  if (valueType == "string") return RETURN_PASS;
+  if (valueType == "string") return RETURE_FINISH;
 
   bool reCover{false};
   bool errorEvent{false};
@@ -85,7 +85,7 @@ int StatusEventProcess::Process(const SpotValue& spot) {
     // EventApp::GetInstance()->DelEvent(m_eventID);
     // EventApp::GetInstance()->AddEvent(eventInfo);
   }
-  return RETURN_NEXT;
+  return RETURE_FINISH;
 }
 }  // namespace xboard
 }  // namespace xbrother

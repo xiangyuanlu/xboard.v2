@@ -8,6 +8,7 @@ using namespace std;
 // process返回值定义
 #define RETURN_PASS -1
 #define RETURN_NEXT 0
+#define RETURE_FINISH 1
 
 enum StatusEvenState { ResourceStatus_error = 0, ResourceStatus_recover };
 enum ThresholdOperator {

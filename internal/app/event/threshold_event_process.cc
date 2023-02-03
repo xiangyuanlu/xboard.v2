@@ -54,9 +54,9 @@ int ThresholdEventProcesss::Process(const SpotValue& spot) {
   //非val类型（string）的直接过；
   auto valueType =
       EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
-  if (valueType == "string") return RETURN_PASS;
+  if (valueType == "string") return RETURE_FINISH;
 
-  if (!m_valueRule.enable) return RETURN_PASS;
+  if (!m_valueRule.enable) return RETURE_FINISH;
   m_lastValue = spot;
   bool hasAlarm{false};
   bool hasRecover{false};
@@ -77,11 +77,11 @@ int ThresholdEventProcesss::Process(const SpotValue& spot) {
   }
 
   if (!hasAlarm && !hasRecover) {
-    return RETURN_PASS;
+    return RETURE_FINISH;
   }
 
   MakeEvent(hasAlarm);
-  return RETURN_NEXT;
+  return RETURE_FINISH;
 }
 
 void ThresholdEventProcesss::ReadyStatus(float value, bool& alarm) {

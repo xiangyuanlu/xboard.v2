@@ -14,15 +14,15 @@ int ChangeEventProcess::Process(const SpotValue& spot) {
   auto valueType =
       EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
   // 1.	非val类型（string）的直接过；在事件过滤器里面过滤会比较方便
-  if (valueType == "string") return RETURN_PASS;
+  if (valueType == "string") return RETURE_FINISH;
   //第一次直接过
   if (m_lastValue.value.empty()) {
     m_lastValue = spot;
-    return RETURN_PASS;
+    return RETURE_FINISH;
   }
   SpotValue lastVaule = m_lastValue;
   if (lastVaule.value == spot.value) {
-    return RETURN_PASS;
+    return RETURE_FINISH;
   }
 
   EventInfo eventInfo;
@@ -39,7 +39,7 @@ int ChangeEventProcess::Process(const SpotValue& spot) {
   m_lastValue = spot;
   // std::cout << "make change event:" << m_lastValue.resource_id << std::endl;
   // Info("make change event:{},{}", eventInfo.guid, m_lastValue.resource_id);
-  return RETURN_NEXT;
+  return RETURE_FINISH;
 }
 
 int ChangeEventProcess::Unmarshal(const std::string& rule) {

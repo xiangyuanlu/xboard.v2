@@ -1010,7 +1010,8 @@ int CollectApp::PushValue(const PushValueReq* request, Empty* response) {
   }
 
   //将数据发送给下游的处理器，传入队列名和数据
-  ret = processApp_->Publish(cfg_->publish.valueTopic, data);
+  std::string strPreVaule = "preValue";
+  ret = processApp_->Publish(/*cfg_->publish.valueTopic*/ strPreVaule, data);
   if (ret != SUCCESS_X) {
     Error("Publish to topic:{} failed:{}", cfg_->publish.valueTopic,
           getErrMsg(ret));
@@ -1060,7 +1061,10 @@ int CollectApp::PushValue(const SpotValue& bv,
 
 #ifdef PUSHDIRECT
   //开启数据直推，无需序列化，直接调用下游的接口
-  ret = processApp_->Publish(cfg_->publish.valueTopic, bv, svsNew);
+  std::string strPreVaule = "preValue";
+  ret = processApp_->Publish(/*cfg_->publish.valueTopic*/ strPreVaule, bv,
+                             svsNew);
+  // Info("Push value:{}", strPreVaule);
   if (ret != SUCCESS_X) {
     Error("PublishValue failed:{}", getErrMsg(ret));
   }
