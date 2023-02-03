@@ -93,8 +93,8 @@ proInstallSyswatchAndXboard(){
 		ln -s /xbrother/app/syswatch/config.ini  /etc/syswatch.ini
 	fi
 
-	#设置本地空间存储功能
-	sed -i 's/"useLocalStorage": false/"useLocalStorage": true/g' /xbrother/app/xboard.v2/config/tsdb.json 
+	# #设置本地空间存储功能
+	# sed -i 's/"useLocalStorage": false/"useLocalStorage": true/g' /xbrother/app/xboard.v2/config/tsdb.json 
 }
 
 
@@ -137,6 +137,10 @@ uninstallSyswatchAndXboard(){
 	if [ "$info" != "" ];then
 		kill -9 $info
 	fi
+	tsdbFile=`find /media -name spot.csv | sed -e 's/spot.csv//g'`
+	rm -rf "$tsdbFile" 
+	
+
 }
 
 install(){

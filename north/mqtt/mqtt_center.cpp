@@ -3,6 +3,7 @@
 #include <cinatra.hpp>
 
 #include "blob_file_mgr.h"
+#include "shell_util.h"
 namespace xbrother {
 namespace xboard {
 
@@ -82,11 +83,28 @@ int MqttCenter::UpdateOption(const XnorthOption& option) {
   //如果是断点续传 需要检查是否插了TF卡
   if (option.breakpoint() == 1) {
     if (!NorthUtil::CheckTF()) {
-      return NORTH_UPD_NO_TF_CARD_ERROR;
+      if (System::GetMachineType() == "RBC02-PRO") {
+        std::string cmd = " df  |grep home |awk  '{print $4}'";
+        std::string usage = "";
+        writeSystemCmdWithResultNoEndl(cmd, usage);
+        try {
+          int usageLeft = std::stoi(usage);
+          if (usageLeft < 10485760) {
+            Info("avaliable space less than 10 G ,avaliable space:{}", usageLeft);
+            return NORTH_REQUEST_ERROR;
+          }  // left more than 10G,then use local space to save file
+
+        } catch (const std::exception& e) {
+          Error("error : {}", e.what());
+          return NORTH_REQUEST_ERROR;
+        }
+      } else {
+        return NORTH_UPD_NO_TF_CARD_ERROR;
+      }
     }
   }
   //如果是断点续传 检查是否插了TF卡，但不返回错误
-  if (option.breakpoint() == 2) {
+  if (option.breakpoint() == 2 && System::GetMachineType() == "RBC02-PRO") {
     if (!NorthUtil::CheckTF()) {
       Error("UpdateOption client:{} not TF card", option.id());
     }
@@ -215,11 +233,17 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
     mqttOption->port = 6700;
     Debug("ip:{}, use default port:{}", mqttOption->sIp, mqttOption->port);
   } else {
-    if (auto p1 = target.find("["), p2 = target.find("]:"); p1 != std::string::npos && p2 != std::string::npos && p2 - p1 > 2 && target.length() > p2 + 2) {
-      // ipv6
-      mqttOption->sIp = target.substr(p1 + 1, p2 - 1);
-      mqttOption->port = std::atoi(target.substr(p2 + 2, target.length()).c_str());
-      Debug("ip:{}, port:{}", mqttOption->sIp, mqttOption->port);
+    if (target.find_first_of(":") != target.find_last_of(":")) {
+      if (auto p1 = target.find("["), p2 = target.find("]:"); p1 != std::string::npos && p2 != std::string::npos && p2 - p1 > 2 && target.length() > p2 + 2) {
+        // ipv6
+        mqttOption->sIp = target.substr(p1 + 1, p2 - 1);
+        mqttOption->port = std::atoi(target.substr(p2 + 2, target.length()).c_str());
+        Debug("ip:{}, port:{}", mqttOption->sIp, mqttOption->port);
+      } else {
+        mqttOption->sIp = target;
+        mqttOption->port = 6700;
+        Debug("ip:{}, use default port:{}", mqttOption->sIp, mqttOption->port);
+      }
     } else {
       // ipv4
       size_t pos = target.find(":");

@@ -12,8 +12,8 @@
 class UniverseCommand : public Command {
   friend class UniverseCommandExecutor;
 
- public:
-  UniverseCommand(std::string id, const std::string& param);
+  public:
+  UniverseCommand(std::string id, const std::string& param, const std::string& transParam);
   UniverseCommand(const UniverseCommand& cmd, int spotSize);
   virtual ~UniverseCommand();
   bool TryPushSpot(std::shared_ptr<Spot> spot, const std::string& cmdId, const std::string& offset, int size);
@@ -27,7 +27,7 @@ class UniverseCommand : public Command {
 
   bool Writable();
 
- private:
+  private:
   std::unordered_map<std::string, std::string> spotCmdMap_;  //测点的resourceID，与【偏移量】这个对应关系
   sol::optional<sol::table> retArgs;
   int spotSize_ = 0;

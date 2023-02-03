@@ -10,6 +10,8 @@
 #include <iostream>
 #include <thread>
 
+#include "shell_util.h"
+
 using namespace internal::pkg::proto::north;
 
 namespace xbrother {
@@ -20,7 +22,13 @@ MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) 
   m_isRegister = false;
   m_isConnect = false;
   m_run = false;
+  localBreakCache = false;
   m_breakCacheDir = "/media/mmcblk0p1/breakCache/" + m_option->sId;
+  if (!NorthUtil::CheckTF() && System::GetMachineType() == "RBC02-PRO") {
+    m_breakCacheDir = "/xbrother/app/xtemplate/breakCache/" + m_option->sId;
+    localBreakCache = true;
+  }
+
   m_mosq = nullptr;
   m_queueSpotValueIsFull = false;
   m_spotValueSize = 0;
@@ -304,6 +312,8 @@ std::string MqttClient::StringForRegister(std::string& sLocalIp) {
   std::string sHardWare = System::GetMachineType();
   if (sHardWare == "RBC02") {
     sHardWare = "彩虹C02";
+  } else if (sHardWare == "RBC02-PRO") {
+    sHardWare = "彩虹C02-PRO";
   } else if (sHardWare == "RBC02-PHX") {
     sHardWare = "彩虹C02凤凰端子";
   } else if (sHardWare == "RBA02") {
@@ -670,9 +680,28 @@ void MqttClient::AdjustCacheSize() {
 }
 
 void MqttClient::WriteBreakCache(const char* data, int len) {
-  if (!NorthUtil::CheckTF()) {
+  if (!NorthUtil::CheckTF() && !localBreakCache) {
     Info("WriteBreakCache CheckTF, None TF Card ");
     return;
+  }
+  if (localBreakCache) {
+    std::string cmd = " df  |grep home |awk  '{print $3}'";
+    std::string usage = "";
+    writeSystemCmdWithResultNoEndl(cmd, usage);
+    try {
+      int usedSpace = std::stoi(usage);
+      if (usedSpace > 10485760) {
+        Error("used space more than 10 G ,remove all saved file, usage:{}", usedSpace);
+        std::string cmd = "rm -rf " + m_breakCacheDir + "/*";
+        ExecCmdWithoutResult(cmd);
+
+        return;
+      }
+
+    } catch (const std::exception& e) {
+      Error("error : {}", e.what());
+      return;
+    }
   }
 
   if (!CanAccess(m_breakCacheDir)) {
