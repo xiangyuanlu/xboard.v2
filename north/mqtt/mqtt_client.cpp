@@ -29,6 +29,10 @@ MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) 
     localBreakCache = true;
   }
 
+  if (NorthUtil::CheckTF() && System::GetMachineType() == "RBC02-PRO") {
+    m_breakCacheDir = "/media/mmcblk1p1/breakCache/" + m_option->sId;
+  }
+
   m_mosq = nullptr;
   m_queueSpotValueIsFull = false;
   m_spotValueSize = 0;
@@ -852,8 +856,7 @@ bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const st
     if (rc == MOSQ_ERR_SUCCESS) {
       return true;
     } else {
-      // Error("PushToServer id:{}, mosquitto_publish error, info:{}", m_option->sId, mosquitto_strerror(rc));
-      // 连接有问题时日志太多，就不打印了，通过GetConnectStatus看状态
+      Debug("PushToServer id:{}, mosquitto_publish error, info:{}", m_option->sId, mosquitto_strerror(rc));
     }
   }
   return false;

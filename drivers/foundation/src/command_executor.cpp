@@ -89,7 +89,7 @@ CommandStatus PingpongCommandExecutor::WaitPrevCmd(Board& board) {
 int PingpongCommandExecutor::WaitThisCmd(Board& board, Command& command) {
   // 命令采集间隔
   int cmdInterval = board.board_info_->limit_interval;
-  Debug("transmitCost:{}", transmitCost);
+  // Debug("transmitCost:{}", transmitCost);
   //采集间隔定义为采集周期，包含传输时间,优化串口设备的采集周期
   if (transmitCost > cmdInterval) {
     return 0;

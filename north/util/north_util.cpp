@@ -96,7 +96,7 @@ std::string NorthUtil::EncodeByRapidJson(std::shared_ptr<SpotValue> boardInfo, s
 }
 
 bool NorthUtil::CheckTF() {
-  FILE* pp = popen("cat /proc/mounts | grep \"/dev/mmcblk0p1\"", "r");
+  FILE* pp = popen("cat /proc/mounts | grep \"/media/mmcblk\"", "r");
   if (!pp) {
     Errorf("SetOption openFile Failed");
     return false;

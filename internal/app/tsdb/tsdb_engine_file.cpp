@@ -748,7 +748,9 @@ void TsdbEngineFile::DeleteFilesOutdate() {
 
     int delta = 0;
     // date1比date2少时，date1日期加1
+
     while (true) {
+      Debug("year1:{},m1:{},d1:{}  year2:{},m2:{},d2:{}", year1, month1, day1, year2, month2, day2);
       if (year1 > year2 || (year1 == year2 && month1 > month2) || (year1 == year2 && month1 == month2 && day1 > day2)) {
         delta = -1;
         break;
@@ -790,13 +792,12 @@ void TsdbEngineFile::DeleteFilesOutdate() {
   ScanDir(-1, -1, files, true);
   for (auto &file : files) {
     int d = DateDiff(file);
-
-    if (d >= maxPersistenceTime_ || d < 0) {
+    if (d >= maxPersistenceTime_ * 30 || d < 0) {
       std::string str = mainDir_ + "/" + file + ".idx";
       remove(str.c_str());
       str = mainDir_ + "/" + file + ".dat";
       remove(str.c_str());
-      Error("Remove history file:{}", file);
+      Info("Remove history file:{},days:{}", file, d);
     }
   }
 }

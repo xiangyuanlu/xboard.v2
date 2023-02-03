@@ -95,6 +95,9 @@ proInstallSyswatchAndXboard(){
 
 	# #设置本地空间存储功能
 	# sed -i 's/"useLocalStorage": false/"useLocalStorage": true/g' /xbrother/app/xboard.v2/config/tsdb.json 
+	# 修改时间同步脚本
+	 sed -i 's/\/usr\/bin\/ntpdate/\/usr\/sbin\/ntpdate/g' /xbrother/app/xtemplate/sync_time.sh
+	
 }
 
 
