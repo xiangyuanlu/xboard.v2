@@ -23,8 +23,8 @@
 		"virtual_path": "/xbrother/data/limit",
 		"lua_extra_library": "",
 		"failQueue": {
-			"capacity": 100,
-			"sleepInterval": 1000
+			"capacity": 500,
+			"sleepInterval": 50
 		},
 		"coroutine": {
 			"minThreadNumber": 0,

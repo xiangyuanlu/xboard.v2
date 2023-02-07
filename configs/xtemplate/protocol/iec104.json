@@ -1,0 +1,7 @@
+{
+  "protocol": "iec104",
+  "description": "iec104",
+  "version": "1.0",
+  "agent": "IEC104Agent",
+  "transfer": ["TcpTransfer"]
+}

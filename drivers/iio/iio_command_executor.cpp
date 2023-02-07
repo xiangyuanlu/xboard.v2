@@ -6,6 +6,7 @@
 #include <iostream>
 
 #include "command_log.h"
+#include "log/log.h"
 #include "protocol/iio_command.h"
 #include "protocol/io_utils.h"
 #include "spot_value_manager.h"
@@ -67,15 +68,18 @@ int IIOCommandExecutor::WaitThisCmd(Board& board, Command& command) {
 
 int IIOCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
+  auto brd = command.board_.lock();
   int cmdSts = Do(cmd, transfer);
-  if (command.retryNum_ >= Board::MaxTryNum && ((cmdSts & 0xf0) == 0x10)) {
+  if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
     cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
   }
-  if (auto brd = command.board_.lock(); brd->status_.Value() != XbrotherStatus::StopCollect) {
+  if (brd->status_.Value() != XbrotherStatus::StopCollect) {
     if (cmdSts == CommandStatus::kStatusOK) {
       command.retryNum_ = 0;
       PushValue(command, XbrotherStatus::Normal);                      //正常数据
     } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
+      Error("{} Cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}", brd->board_info_->resource_id, command.id_, command.retryNum_,
+            brd->retry_times_);
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
         PushValue(command, XbrotherStatus::ErrorData);  //回包错误
       } else {
@@ -179,9 +183,7 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     command.retryNum_ = 0;
   }
   command.retryNum_++;
-  if (command.retryNum_ >= board->retry_times_) {
-    command.retryNum_ = Board::MaxTryNum;
-  }
+
   command.request_->buf.clear();
   command.request_->buf.push_back(0);
   command.response_->buf.clear();
@@ -261,13 +263,6 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
           } else {
             spot->lastValue_ = value;
           }
-          // if (spot->value_type == XbrotherValueType::VInt) {  //用电压的ADC采集数值 来判断是否是 高电平 还是低电平
-          //   valList.emplace_back(spot->id, spot->resource_id, std::to_string((value * 720 > 1) ? 1 : 0),
-          //                        rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData, std::time(nullptr));
-          // } else {
-          //   valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
-          //                        std::time(nullptr));
-          // }
 
         } else if (arg1 == "bat") {
           auto [rc, value] = IOUtils::GetBattery(std::get<2>(param), std::get<3>(param), std::get<4>(param));
@@ -306,8 +301,7 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               } else {
                 spot->lastValue_ = (int64_t)value;
               }
-              // valList.emplace_back(spot->id, spot->resource_id, std::to_string(value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
-              //                      std::time(nullptr));
+
             } break;
 
             case IIOType::kIIOLightingA:
@@ -323,8 +317,7 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               } else {
                 spot->lastValue_ = (int64_t)value;
               }
-              // valList.emplace_back(spot->id, spot->resource_id, std::to_string(value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
-              //                      std::time(nullptr));
+
             } break;
 
             default:
@@ -332,16 +325,11 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
           }
         }
       }
+      if (board->board_info_->limit_interval <= 100) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+      }
     }
     command.response_->timestamp = std::chrono::system_clock::now();
-    // if (valList.size() > 0) {
-    //   SpotValue brdVal;
-    //   brdVal.resource_id = board->board_info_->resource_id;
-    //   brdVal.status = board->status_.Value();
-    //   brdVal.value = std::to_string((int)brdVal.status);
-    //   brdVal.timestamp = std::time(nullptr);
-    //   SpotValueManager::Instance().AddValue(brdVal, valList);
-    // }
   } else {
     for (auto&& param : command.iioParams_) {
       std::string& arg1 = std::get<1>(param);

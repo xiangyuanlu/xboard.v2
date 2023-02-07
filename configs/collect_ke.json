@@ -23,8 +23,8 @@
 		"virtual_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/limit",
 		"lua_extra_library": "",
 		"failQueue": {
-			"capacity": 100,
-			"sleepInterval": 1000
+			"capacity": 1000,
+			"sleepInterval": 20
 		},
 		"coroutine": {
 			"minThreadNumber": 0,
