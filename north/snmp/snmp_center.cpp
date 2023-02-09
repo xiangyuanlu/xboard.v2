@@ -9,6 +9,7 @@ namespace xboard {
 using namespace util;
 
 SnmpCenter::SnmpCenter() {
+  m_id = "";
   m_runFlag = false;
   m_pl = nullptr;
   // m_valueQueue会在订阅消息队列时创建
@@ -99,6 +100,9 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
 
 int SnmpCenter::UpdateOption(const XnorthOption& option) {
   Info("snmp update option:{}", option.DebugString());
+  if (!m_id.empty()) {
+    return NORTH_ALREAD_EXIST;
+  }
   bool startFlag = option.enable();
 
   nlohmann::json optionJson;
@@ -147,6 +151,7 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
       return ret;
     }
   }
+  m_id = option.id();
   return SUCCESS_X;
 }
 
@@ -198,8 +203,8 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
   if (!m_runFlag) return NOT_SUPPORT_ERROR;
   bool resFlag = false;
   if (url == "export") {
-    result = params == "default" ? m_cfg->tableConf.defaultTablePath
-                                 : m_cfg->tableConf.diyTablePath;
+    result = params == SNMP_EXPORT ? m_cfg->tableConf.defaultTablePath
+                                   : m_cfg->tableConf.diyTablePath;
     //文件是否存在已在API层判断
     return SUCCESS_X;
   } else if (url == "import") {
@@ -217,7 +222,7 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
     if (!resFlag) return NOT_SUPPORT_OPERATION;
 
   } else if (url == "xnorth:progress") {
-    resFlag = GetCurrentMsg("load", result);
+    resFlag = GetCurrentMsg(params, result);
     if (!resFlag) return NOT_SUPPORT_OPERATION;
   }
 
@@ -338,7 +343,7 @@ bool SnmpCenter::GetFileStatus(const std::string params, std::string& result,
     statusCode = NOT_SUPPORT_ERROR;
     return true;
   }
-  if (params == "default") {
+  if (params == SNMP_EXPORT) {
     if (!m_mibManager->CheckUpdateFile()) {
       ProgressMsg msg;
       msg.set_total(1);
@@ -349,7 +354,7 @@ bool SnmpCenter::GetFileStatus(const std::string params, std::string& result,
       statusCode = SUCCESS_X;
       return true;
     }
-  } else if (params == "diy") {
+  } else if (params == SNMP_EXPORT_DIY) {
     ProgressMsg msg;
     msg.set_total(1);
     msg.set_current(1);

@@ -423,27 +423,21 @@ int NorthApp::Close(BlobInfo& info) {
   return SUCCESS_X;
 }
 
-int NorthApp::GetXnorthList(const XnorthProtocol* request,
+int NorthApp::GetXnorthList(const XnorthName* request,
                             XnorthConfigList* response) {
-  std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
-  auto protocolName = request->protocol();
-  auto protocolStrLen = protocolName.size();
-  // TODO 添加按协议分组的数据结构
-  //不需要带版本查询，例如snmpV1使用snmp来查询
-  for (auto& it : idToNorthOption_) {
-    if (it.second.protocol().substr(0, protocolStrLen) == protocolName) {
-      XnorthConfig* config = response->add_configs();
-      config->set_id(it.first);
-      config->set_name("-");
-      config->set_template_uri("xbroker/xnorth/xnorth_xbt");
-      config->mutable_payload()->CopyFrom(it.second);
+  auto northOptionList = getNorthOptionsByNorthName(request->name());
+  for (const auto& northOption : northOptionList) {
+    XnorthConfig* config = response->add_configs();
+    config->set_id(northOption.id());
+    config->set_name("-");
+    config->set_template_uri("xbroker/xnorth/xnorth_xbt");
+    config->mutable_payload()->CopyFrom(northOption);
 
-      if (config->payload().protocol() == "mqtt") {
-        std::string target = config->payload().target();
-        if (target.find(":") == std::string::npos) {
-          target += ":6700";
-          config->mutable_payload()->set_target(target);
-        }
+    if (config->payload().protocol() == "mqtt") {
+      std::string target = config->payload().target();
+      if (target.find(":") == std::string::npos) {
+        target += ":6700";
+        config->mutable_payload()->set_target(target);
       }
     }
   }
@@ -466,7 +460,9 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
   if (!request->payload().id().empty()) {
     response->set_id(request->payload().id());
   } else {
-    auto md5Str = request->payload().name() + request->payload().target();
+    //北向名称+页面上的名称+北向地址（ps: target可以为空
+    auto md5Str =
+        conf->name + request->payload().name() + request->payload().target();
     response->set_id(MD5(md5Str).toStr());
   }
 
@@ -475,8 +471,9 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
 
   response->mutable_payload()->CopyFrom(request->payload());
 
-  if (response->payload().guid() == "") {
+  if (response->payload().guid().empty()) {
     response->mutable_payload()->set_guid(response->id());
+    response->mutable_payload()->set_id(response->id());
   }
 
   if (response->payload().protocol() == "mqtt") {
@@ -913,6 +910,20 @@ std::shared_ptr<Northor> NorthApp::findNorthByName(
     return nn->second;
   }
   return nullptr;
+}
+
+std::list<XnorthOption> NorthApp::getNorthOptionsByNorthName(
+    const std::string& northName) {
+  std::string tempNorthName;
+  std::list<XnorthOption> optionsResult;
+  std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
+  for (const auto& it : idToNorthOption_) {
+    pluginMgr_->GetNorthName(it.second.protocol(), tempNorthName);
+    if (tempNorthName == northName) {
+      optionsResult.emplace_back(it.second);
+    }
+  }
+  return optionsResult;
 }
 
 void NorthApp::setNorthByName(const std::string& northName,

@@ -76,6 +76,7 @@ const std::unordered_map<int, std::string> kErrorMessage = {
     {NORTH_START_ERROR, "开启北向失败"},
     {NORTH_CREATE_SOCKET_ERROR, "北向创建socket失败"},
     {NORTH_BIND_PORT_ERROR, "北向绑定端口失败"},
+    {NORTH_ALREAD_EXIST, "已经存在该北向"},
 
     {CONDITION_NOT_SATISFIED, "strategy condition is not satisfied"},
     {CONDITION_WRONG_TYPE, "strategy condition type is not correct"},

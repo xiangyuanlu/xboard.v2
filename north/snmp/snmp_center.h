@@ -59,7 +59,8 @@ class SnmpCenter {
   bool GetCurrentMsg(const std::string& id, std::string& res);
   bool MIBAvailable();
 
-  INorthPlatform* m_pl;                            //框架回调指针
+  INorthPlatform* m_pl;  //框架回调指针
+  std::string m_id;  //北向ID,用于防止前端莫名其妙在已有SNMP的时候重复创建
   std::shared_ptr<MibManager> m_mibManager;        // mib控制器
   std::shared_ptr<xbrother::IQueue> m_valueQueue;  // spotvalue缓存
   std::shared_ptr<SnmpConf> m_cfg;                 //配置

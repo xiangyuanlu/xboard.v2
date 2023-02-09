@@ -1,18 +1,18 @@
 {
     "name": "SnmpNorth",
-    "protocol": "snmp",
-    "shared_library": "libsnmp_northor.so",
-    "description": "alp-driver.json",
-    "config": [
-        "cfg-param.json"
+    "sharedLibrary": "libsnmp_northor.so",
+    "uiSchema": "uiSchema.json",
+    "configs": [
+        "config.json"
     ],
     "commands": {
-        "premise": {
+        "require": {
             "type": "expression",
             "command": "cat /proc/meminfo |head -1 |awk -F \": \" '{print $2}' |awk '{print ($1 > 102400)}'"
         },
-        "clean": "mv /xbrother/app/xtemplate/drivers/snmp* /xbrother/app/xtemplate/norths/snmp/; rm /xbrother/app/xboard.v2/config/north_snmp.json"
+        "clean": "mv /xbrother/app/xtemplate/drivers/snmp* /xbrother/app/xtemplate/norths/SnmpNorth/; rm /xbrother/app/xboard.v2/config/north_snmp.json"
     },
     "version": "1.0.6",
-    "au_version": "V300R004C00B308_CP002B008"
+    "minPlatformVersion": "V300R004C00B308_CP002B008",
+    "createTime": "打包时自动更新"
 }

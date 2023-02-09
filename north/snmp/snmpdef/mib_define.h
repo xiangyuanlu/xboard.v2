@@ -13,8 +13,9 @@ enum MsgStatus {
   Disabled      //失效
 };
 
-#define SNMP_EXPORT "default"
-#define SNMP_START "load"
+#define SNMP_EXPORT "1"
+#define SNMP_EXPORT_DIY "-1"
+#define SNMP_START "start"
 #define SNMP_UPDATE_ALL "update"
 
 //数对的哈希函数,用于绑定设备编码和测点ID作为测点的一个唯一标识
