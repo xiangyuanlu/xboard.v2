@@ -1,0 +1,191 @@
+#include <algorithm>
+#include <chrono>
+#include <exception>
+#include <iostream>
+#include <thread>
+#include <fstream>
+#include <cstring>
+#include "iec_resource_manager.h"
+
+
+namespace xbrother {
+namespace xboard {
+IEC61850ResourceManager::IEC61850ResourceManager(/* args */) {
+  std::string configFile =
+#if defined(__x86_64)
+      "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/iec61850/"
+      "north_iec61850.json";
+#else
+      "/xbrother/app/xtemplate/norths/iec61850/north_iec61850.json";
+#endif
+  if (!Loadconfig(configFile)) {
+    Info("load config file failed!");
+  }
+  //初始化映射表
+  ref_resource_map =
+      std::vector<std::unordered_map<std::string, std::string>>();
+  resource_ref_map =
+      std::vector<std::map<std::string, std::vector<std::string>>>();
+  ref_symbol_map = std::unordered_map<std::string, bool>();
+  ref_link_map = std::unordered_map<std::string, std::string>();
+  link_model_map = std::unordered_map<std::string, std::string>();
+}
+
+IEC61850ResourceManager::~IEC61850ResourceManager() {}
+
+bool IEC61850ResourceManager::ParseXlsx(const std::string& filepath) {
+  try {
+    OpenXLSX::XLDocument doc;
+    std::unordered_map<std::string, std::string> reference =
+        std::unordered_map<std::string, std::string>();
+    std::map<std::string, std::vector<std::string>> u_reference =
+        std::map<std::string, std::vector<std::string>>();
+    doc.open(filepath);
+    if (doc.workbook().sheetExists("YC")) {
+      auto sheet = doc.workbook().worksheet("YC");
+      //读取遥测表
+      if (!readSheet(sheet)) {
+        Error("read sheet YC failed");
+      }
+    }
+    if (doc.workbook().sheetExists("YX")) {
+      auto sheet = doc.workbook().worksheet("YX");
+      if (!readSheet(sheet)) {
+        Error("read sheet YX failed");
+      }
+      for (auto iter = (++sheet.rows().begin()); iter != sheet.rows().end();
+           iter++) {
+        auto valList = std::vector<OpenXLSX::XLCellValue>(iter->values());
+        ref_symbol_map.emplace(MakeString(valList[4]),
+                               valList[8]);  // DA的引用和是否取反存入map
+        ref_link_map.emplace(
+            MakeString(valList[4]),
+            MakeString(valList[9]));  // DA的引用和关联引用存入map
+        link_model_map.emplace(MakeString(valList[4]),
+                               valList[10]);  // DA的引用和关联模式存入map
+      }
+    }
+    if (doc.workbook().sheetExists("YK")) {
+      auto sheet = doc.workbook().worksheet("YK");
+      //读取遥信表
+      if (!readSheet(sheet)) {
+        Error("read sheet YK failed");
+      }
+    }
+    if (doc.workbook().sheetExists("YT")) {
+      auto sheet = doc.workbook().worksheet("YT");
+      if (!readSheet(sheet)) {
+        Info("read sheet YT failed");
+      }
+    }
+    doc.close();
+  } catch (const std::exception ex) {
+    return false;
+  }
+  if (ref_resource_map.size() < 1 || resource_ref_map.size() < 1) {
+    return false;
+  } else {
+    return true;
+  }
+}
+
+bool IEC61850ResourceManager::readSheet(OpenXLSX::XLWorksheet& sheet) {
+
+  std::unordered_map<std::string, std::string> ref_to_spot =
+      std::unordered_map<std::string, std::string>();
+  std::map<std::string, std::vector<std::string>> spot_to_ref =
+      std::map<std::string, std::vector<std::string>>();
+  try {
+    for (auto iter = (++sheet.rows().begin()); iter != sheet.rows().end();
+         iter++) {
+      auto valList = std::vector<OpenXLSX::XLCellValue>(iter->values());
+      ref_to_spot.emplace(MakeString(valList[4]), valList[6]);
+      auto vec = spot_to_ref.find(valList[6]);
+      if (vec != spot_to_ref.end()) {
+        auto tem = vec->second;
+        tem.emplace_back(MakeString(valList[4]));
+        spot_to_ref[valList[6]] = tem;
+      } else {
+        std::vector<std::string> tem = std::vector<std::string>();
+        tem.emplace_back(MakeString(valList[4]));
+        spot_to_ref.emplace(valList[6], tem);
+      }
+    }
+
+    ref_resource_map.emplace_back(ref_to_spot);
+    resource_ref_map.emplace_back(spot_to_ref);
+  } catch (const std::exception ex) {
+    return false;
+  }
+  return true;
+}
+
+std::string IEC61850ResourceManager::MakeString(const std::string& str) {
+  std::string line = str;
+  if (line.length() < 4) return line;
+  for (int i = 3; i < line.length(); i++) {
+    if (line[i] == '$' && line[i + 1] == 'M' && line[i + 2] == 'X' &&
+        line[i + 3] == '$') {
+      line.erase(i, 4);
+      line.insert(i, ".");
+      // line = "TEMPLATE" + line + ".mag.f";
+      replace(line.begin(), line.end(), '$', '.');
+      line = serverName + line + ".mag.f";
+      return line;
+    } else if (line[i] == '$' && line[i + 1] == 'S' && line[i + 2] == 'T' &&
+               line[i + 3] == '$') {
+      line.erase(i, 4);
+      line.insert(i, ".");
+      line = serverName + line + ".stVal";
+      return line;
+    } else if (line[i] == '$' && line[i + 1] == 'C' && line[i + 2] == 'O' &&
+               line[i + 3] == '$') {
+      line.erase(i, 4);
+      line.insert(i, ".");
+      replace(line.begin(), line.end(), '$', '.');
+      line = serverName + line;
+      return line;
+    } else if (line[i] == '$' && line[i + 1] == 'S' && line[i + 2] == 'P' &&
+               line[i + 3] == '$') {
+      line.erase(i, 4);
+      line.insert(i, ".");
+      replace(line.begin(), line.end(), '$', '.');
+      line = serverName + line;
+      return line;
+    } else if (line[i] == '$' && line[i + 1] == 'D' && line[i + 2] == 'C' &&
+               line[i + 3] == '$') {
+      line.erase(i, 4);
+      line.insert(i, ".");
+      replace(line.begin(), line.end(), '$', '.');
+      line = serverName + line;
+      return line;
+    }
+  }
+  return line;
+}
+
+bool IEC61850ResourceManager::Loadconfig(const std::string& config_file) {
+  cfg = std::make_shared<Iecconfig>();
+  std::string file = config_file;
+  #if defined(__x86_64)
+  cfg->cfg_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/iec61850/xbrother.cfg";
+  cfg->log_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/iec61850/";
+  cfg->xlsx_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/iec61850/datamap.xlsx";
+  cfg->TCPport = "102";
+  #else
+  try {
+    xpack::json::decode_file(file, *cfg);
+  } catch (const std::exception e) {
+    Info("iec61850 north parse config file failed!");
+    return false;
+  }
+  #endif
+  return true;
+}
+
+void IEC61850ResourceManager::setServerName(const std::string& name){
+  serverName = name;
+}
+
+}  // namespace xboard
+}  // namespace xbrother

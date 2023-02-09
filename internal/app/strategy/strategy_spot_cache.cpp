@@ -31,6 +31,25 @@ namespace xbrother {
 			}
 		}
 
+		void StrategySpotCache::OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) {
+			for (int i = 0, size = resource_ids->resource_id_size(); i < size; ++i) {
+				std::string rid = resource_ids->resource_id(i)+"_";
+				//设备RID_XXX 一定是测点RID
+				int matchLen = rid.size();
+				res2ValueLock.lock();
+
+				for(auto it = res2Value.begin(); it != res2Value.end(); ++it){
+					if(it->first.substr(0, matchLen) == rid){
+						res2Value.erase(it->first);
+					}
+				}
+				res2ValueLock.unlock();
+			}
+		}
+
+		void StrategySpotCache::OnDevicesUpdate(const std::shared_ptr<nlohmann::json>& resources){;}
+		void StrategySpotCache::OnTemplatesUpdate(const std::shared_ptr<TemplateIDs>& templateIDs){;}
+
 	} // namespace xboard
 } // namespace xbrother
 

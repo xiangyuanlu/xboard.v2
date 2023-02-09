@@ -26,16 +26,18 @@
 #include "pkg/util/log/log.h"
 #include "iec_61850_center.h"
 
+#include "iec_resource_manager.h"
+
 namespace xbrother {
 namespace xboard {
-  struct Iecconfig {
-		std::string xlsx_path;
-		std::string cfg_path;
-		std::string log_path;
-		std::string TCPport;
+// struct Iecconfig {
+// 	std::string xlsx_path;
+// 	std::string cfg_path;
+// 	std::string log_path;
+// 	std::string TCPport;
 
-		XPACK(O(xlsx_path,cfg_path,log_path,TCPport));
-	};
+// 	XPACK(O(xlsx_path,cfg_path,log_path,TCPport));
+// };
 
 class IecServer {
   private:
@@ -51,11 +53,11 @@ class IecServer {
   ~IecServer();
   IecServer(const IecServer&) = delete;
   IecServer& operator=(const IecServer&) = delete;
- public:
+
   //初始化
   bool Init();
   //启动
-  void Start();
+  int Start();
   //停止
   void Stop();
   //设置配置
@@ -69,23 +71,30 @@ class IecServer {
   //处理数据
   void ProccessSpotValue();
   //获取连接状态
-  std::string GetConnectStatus();
+  bool GetServerStatus();
+  //设置端口
+  void setPort(int port);
+  //设置日志文件服务路径
+  void setFileServicePath(const std::string fileLogPath);
+  //获取cfg模型文件地址
+  std::string getCfgFilePath();
+  //获取datamap文件地址
+  std::string getDataMapFilePath();
 
-  private:
+ private:
   //工具函数
 
-
-  //加载路径配置文件
-  bool Loadconfig(const std::string& config_file);
+  // //加载路径配置文件
+  // bool Loadconfig(const std::string& config_file);
   //遥测更新函数
   bool updataYC(const std::string& ref,const std::string& value);
   //遥信更新函数
   bool updataYX(const std::string& ref,bool val_bool);
-  //解析映射表格文件
-  bool ParseXlsx(const std::string& filepath);
-  bool readSheet(OpenXLSX::XLWorksheet &sheet);
-  //字符串替换
-  std::string MakeString(const std::string& str);
+  // //解析映射表格文件
+  // bool ParseXlsx(const std::string& filepath);
+  // bool readSheet(OpenXLSX::XLWorksheet &sheet);
+  // //字符串替换
+  // std::string MakeString(const std::string& str);
   //遥控回调函数
   static ControlHandlerResult controlHandlerForBinaryOutput(ControlAction action, void* parameter, MmsValue* value, bool test);
   //遥调回调函数
@@ -96,24 +105,28 @@ class IecServer {
   static MmsError fileAccessHandler(void* parameter, MmsServerConnection connection, MmsFileServiceType service, const char* localFilename, const char* otherFilename);
 
  private:
-  std::shared_ptr<Iecconfig> cfg;
-  std::string m_url;
+  std::shared_ptr<IEC61850ResourceManager> resourceManager;
+  // std::shared_ptr<Iecconfig> cfg;
   //列表存放推送上来的测点数据
   std::list<SpotValue> spotlist;
-  //映射表地址
-  std::string xlsx_path;
-  std::string cfg_path;
-  //文件服务日志地址
-  std::string log_path;
-  int tcpPort;
-  //映射表
-  std::vector<std::unordered_map<std::string,std::string>> ref_resource_map;    //数据引用对应resourceID，数据引用唯一
-  std::vector<std::map<std::string,std::vector<std::string>>> resource_ref_map; //resourceID对应数据引用，多个数据引用数据来源可能是同一个测点
-  std::unordered_map<std::string,bool> ref_symbol_map;          //遥信量符号是否取反，AU02南向设备正常为1，61850里告警为1
-  std::unordered_map<std::string,std::string> ref_link_map;            //监控单元告警与总告警关联map
-  std::unordered_map<std::string,std::string> link_model_map;          //关联模式map
+  // //映射表地址
+  // std::string xlsx_path;
+  // std::string cfg_path;
+  // //文件服务日志地址
+  // std::string log_path;
+  // int tcpPort;
+  // //映射表
+  // std::vector<std::unordered_map<std::string,std::string>> ref_resource_map;
+  // //数据引用对应resourceID，数据引用唯一
+  // std::vector<std::map<std::string,std::vector<std::string>>>
+  // resource_ref_map;
+  // //resourceID对应数据引用，多个数据引用数据来源可能是同一个测点
+  // std::unordered_map<std::string,bool> ref_symbol_map;
+  // //遥信量符号是否取反，AU02南向设备正常为1，61850里告警为1
+  // std::unordered_map<std::string,std::string> ref_link_map;
+  // //监控单元告警与总告警关联map std::unordered_map<std::string,std::string>
+  // link_model_map;          //关联模式map
 
- private:
   //配置
   std::shared_ptr<TNorthOption> m_option;
   // ied服务器

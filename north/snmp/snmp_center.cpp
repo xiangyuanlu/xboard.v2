@@ -72,7 +72,7 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
     nlohmann::json optionJson;
     try {
       optionJson = nlohmann::json::parse(option.option());
-      bool defaultOID = optionJson["oidRule"] == 1;
+      bool defaultOID = optionJson["oidRule"] == "default";
 
       if (!m_mibManager->UpdateOption(defaultOID, option.name())) {
         Error("snmp update resource error!");
@@ -109,7 +109,7 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
   int ret;
   try {
     optionJson = nlohmann::json::parse(option.option());
-    bool defaultOID = optionJson["oidRule"] == 1;
+    bool defaultOID = optionJson["oidRule"] == "default";
     bool needUpdate = m_mibManager->NeedUpdate(defaultOID);
     if (!m_mibManager->UpdateOption(defaultOID, option.name()))
       return TEMPLATE_NOT_FOUND;

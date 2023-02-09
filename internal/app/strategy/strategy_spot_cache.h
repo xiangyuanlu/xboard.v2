@@ -5,11 +5,12 @@
 #include <shared_mutex>
 
 #include "pkg/boarddef/spot_value.h"
+#include "pkg/shared_resource/shr_center.h"
 
 namespace xbrother {
 	namespace xboard {
 
-		class StrategySpotCache {
+		class StrategySpotCache: public resource::IResourceSubscriber {
 			public:
 				StrategySpotCache() {}
 
@@ -20,6 +21,11 @@ namespace xbrother {
 				void Set(const SpotValue &sv);
 
 				bool GetValue(const std::string &key, std::pair<std::string, XbrotherStatus> &value);
+
+			protected:
+				void OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) final;
+				void OnDevicesUpdate(const std::shared_ptr<nlohmann::json>& resources) final;
+				void OnTemplatesUpdate(const std::shared_ptr<TemplateIDs>& templateIDs) final;
 
 			private:
 				static StrategySpotCache * g_pStrategySpotCache;			//单例

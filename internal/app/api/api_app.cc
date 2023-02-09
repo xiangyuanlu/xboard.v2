@@ -1995,7 +1995,7 @@ void ApiApp::FileExport(const handy::HttpConnPtr &conn) {
   int ret = 0;
   //对应app给出文件位置
   if (appName->second == "xnorth") {
-    auto tableOption = req.args.find("table");
+    auto tableOption = req.args.find("option");
     if (tableOption == req.args.end()) {
       sendERROR(conn, PARAMS_ERROR, "");
       return;
