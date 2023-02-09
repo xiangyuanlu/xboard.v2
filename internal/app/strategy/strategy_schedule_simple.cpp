@@ -41,6 +41,8 @@ int StrategyScheduleSimple::Init(const std::string &conf) {
   }
   Info("strategy interprete helper init success");
 
+  resource::SHRCenter::GetInstance().Attach(std::shared_ptr<StrategySpotCache>(StrategySpotCache::GetInstance()));
+
   return ret;
 }
 
