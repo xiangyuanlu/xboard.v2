@@ -168,9 +168,9 @@ bool IEC61850ResourceManager::Loadconfig(const std::string& config_file) {
   cfg = std::make_shared<Iecconfig>();
   std::string file = config_file;
   #if defined(__x86_64)
-  cfg->cfg_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/iec61850/xbrother.cfg";
-  cfg->log_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/iec61850/";
-  cfg->xlsx_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/iec61850/datamap.xlsx";
+  cfg->cfg_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/61850Noth/xbrother.cfg";
+  cfg->log_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/61850Noth/";
+  cfg->xlsx_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/61850Noth/datamap.xlsx";
   cfg->TCPport = "102";
   #else
   try {
