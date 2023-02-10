@@ -1,11 +1,15 @@
 #!/bin/sh
 
-# 北向插件包打包工具，使用 ./packer.sh xxx 对xxx北向打包
-#ps 需要先编译动态库，目前只支持打包armv5架构
+# 北向插件包打包工具，使用 ./packer.sh xxxnorth xxxarch 对xxx北向打包
+#ps 需要先编译动态库
 
+targetArch=armv5
 if [ "$1" = "" ];then
 echo 'no given north target to pack'
 else
+if [ "$2" != "" ];then
+targetArch=$2
+fi
 northTarget=$1
 echo "pack target $northTarget"
 # dist/package/xxxnorth
@@ -20,10 +24,11 @@ packageName=${northTarget}_${version}.tar
 date=`date "+%Y-%m-%d"`
 sed -i 's/\("create_time": "\).*/\1'"$date"'"/g' mainfest.json
 
-mkdir armv5
-mv `ls |grep -v ".tar\|armv5"|xargs` armv5
+mkdir -p ${targetArch}
+mv `ls -l|grep -v "^d" |awk '{print$9}' |grep -v "lib\|.tar" |xargs` ${targetArch}
+cp lib* ${targetArch}
 
-tar -cvf $packageName armv5
+tar -cvf $packageName ${targetArch}
 echo "package output path: $targetPwd/$packageName date: $date"
 fi
 

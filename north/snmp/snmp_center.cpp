@@ -25,14 +25,14 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
   //加载配置
   std::string cfgFilePath =
 #if defined(__x86_64)
-      "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/snmp/"
-      "cfg-param.json";
+      "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/SnmpNorth/"
+      "config.json";
 #else
-      "/xbrother/app/xtemplate/norths/snmp/cfg-param.json";
+      "/xbrother/app/xtemplate/norths/SnmpNorth/config.json";
 #endif
   if (access(cfgFilePath.c_str(), F_OK) != 0) {
     Error("snmp can not found config file: {}", cfgFilePath);
-    return NOT_EXIST_ERROR;
+    return CONFIG_ERROR;
   }
   m_cfg = std::make_shared<SnmpConf>();
   xpack::json::decode_file(cfgFilePath, *m_cfg);
@@ -100,7 +100,7 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
 
 int SnmpCenter::UpdateOption(const XnorthOption& option) {
   Info("snmp update option:{}", option.DebugString());
-  if (!m_id.empty()) {
+  if (!m_id.empty() && option.id() == m_id) {
     return NORTH_ALREAD_EXIST;
   }
   bool startFlag = option.enable();
@@ -109,7 +109,7 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
   int ret;
   try {
     optionJson = nlohmann::json::parse(option.option());
-    bool defaultOID = optionJson["oidRule"] == "default";
+    bool defaultOID = optionJson["oidRule"] == 1;
     bool needUpdate = m_mibManager->NeedUpdate(defaultOID);
     if (!m_mibManager->UpdateOption(defaultOID, option.name()))
       return TEMPLATE_NOT_FOUND;
