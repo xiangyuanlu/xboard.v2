@@ -92,11 +92,11 @@
                     "url": "/api/v3/xboard/export",
                     "method": "get",
                     "param_const": {
-                        "protocol": "snmp",
                         "app": "xnorth"
                     },
                     "param_variable": {
-                        "table": "oidRule"
+                        "protocol": "protocol",
+                        "option": "oidRule"
                     },
                     "withProcess": true
                 }
@@ -112,8 +112,10 @@
                     "url": "/api/v3/xboard/import",
                     "method": "post",
                     "param_const": {
-                        "app": "xnorth",
-                        "protocol": "snmp"
+                        "app": "xnorth"
+                    },
+                    "param_variable": {
+                        "protocol": "protocol"
                     }
                 }
             }
