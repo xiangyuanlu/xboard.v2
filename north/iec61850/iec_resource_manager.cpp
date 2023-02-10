@@ -14,9 +14,9 @@ IEC61850ResourceManager::IEC61850ResourceManager(/* args */) {
   std::string configFile =
 #if defined(__x86_64)
       "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/iec61850/"
-      "north_iec61850.json";
+      "config.json";
 #else
-      "/xbrother/app/xtemplate/norths/iec61850/north_iec61850.json";
+      "/xbrother/app/xtemplate/norths/iec61850/config.json";
 #endif
   if (!Loadconfig(configFile)) {
     Info("load config file failed!");

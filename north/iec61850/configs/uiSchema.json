@@ -1,7 +1,7 @@
 {
-    "name": "iec61850",
-    "title": "iec61850北向",
-    "descrption": "开发人员使用的一些描述",
+    "name": "IEC61850",
+    "title": "IEC61850北向",
+    "descrption": "可导入的IEC61850北向插件",
     "version": "1.0.3",
     "serverType": "S",
     "protocol": [
