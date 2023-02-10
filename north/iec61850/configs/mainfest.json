@@ -1,8 +1,8 @@
 {
-    "name": "IEC61850North",
-    "shared_library": "libiec61850_northor.so",
-    "description": "uiSchema.json",
-    "config": [
+    "northName": "61850North",
+    "sharedLibrary": "libiec61850_northor.so",
+    "uiSchema": "uiSchema.json",
+    "configs": [
         "xbrother.cfg",
         "datamap.xlsx",
         "config.json"
