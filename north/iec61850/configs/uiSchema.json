@@ -1,5 +1,5 @@
 {
-    "name": "IEC61850",
+    "name": "61850North",
     "title": "IEC61850北向",
     "descrption": "可导入的IEC61850北向插件",
     "version": "1.0.3",
