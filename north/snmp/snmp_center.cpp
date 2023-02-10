@@ -100,7 +100,9 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
 
 int SnmpCenter::UpdateOption(const XnorthOption& option) {
   Info("snmp update option:{}", option.DebugString());
-  if (!m_id.empty() && option.id() == m_id) {
+  if (!m_id.empty() && option.id() != m_id) {
+    Error("snmp north get conflicting id: {} , existing: {}", m_id,
+          option.id());
     return NORTH_ALREAD_EXIST;
   }
   bool startFlag = option.enable();

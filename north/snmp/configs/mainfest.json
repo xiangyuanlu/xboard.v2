@@ -1,15 +1,11 @@
 {
-    "name": "SnmpNorth",
+    "northName": "SnmpNorth",
     "sharedLibrary": "libsnmp_northor.so",
     "uiSchema": "uiSchema.json",
     "configs": [
         "config.json"
     ],
     "commands": {
-        "require": {
-            "type": "expression",
-            "command": "cat /proc/meminfo |head -1 |awk -F \": \" '{print $2}' |awk '{print ($1 > 102400)}'"
-        },
         "clean": "mv /xbrother/app/xtemplate/drivers/snmp* /xbrother/app/xtemplate/norths/SnmpNorth/; rm /xbrother/app/xboard.v2/config/north_snmp.json"
     },
     "version": "1.0.6",
