@@ -79,11 +79,12 @@ int Threadscheduler::Work(int id, int cmdIdx, int cmdNum, std::string flag) {
       auto business = businessPool->at(cmdIdx + i);
       auto basebuniss =
           std::dynamic_pointer_cast<IEC61850baseBusiness>(business);
+      auto temBoard = basebuniss->model.lock()->board.lock();
 
-      if (basebuniss.get()->model->board != nullptr) {
-        if (basebuniss.get()->model->board->Deleted) return 0;
+      if (temBoard != nullptr) {
+        if (temBoard->Deleted) return 0;
         //采集
-        basebuniss.get()->collect();
+        basebuniss->collect();
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
       } else {

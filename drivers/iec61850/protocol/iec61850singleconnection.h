@@ -1,6 +1,5 @@
 
-#ifndef LIBIEC61850_IEC61850SINGLECONNECTION_H
-#define LIBIEC61850_IEC61850SINGLECONNECTION_H
+#pragma once
 
 #include <pthread.h>
 
@@ -44,12 +43,7 @@ class IEC61850Singleconnection : public iec61850::IConnection {
   IedConnection GetRunningConn() override;
   std::string GetRunningIP() override;
   NetworkIndex GetNetworkIndex() override;
-  bool available() {
-    if (this->GetRunningConn() == nullptr) return false;
-    if (IedConnection_getState(this->GetRunningConn()) != IED_STATE_CONNECTED)
-      return false;
-    return true;
-  }
+  bool available();
 
   void Close() override;
 
@@ -58,4 +52,3 @@ class IEC61850Singleconnection : public iec61850::IConnection {
 
   bool exit() override;
 };
-#endif

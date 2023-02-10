@@ -132,40 +132,40 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
         templateinfo->GetWriteSpotPropertyValue(i, Label_REF);  // 取出ref
 
     if (controlSpotType == "select") {
-      writeCmd->streamFunc = [](std::shared_ptr<IEC61850model>& model,
+      writeCmd->streamFunc = [](std::shared_ptr<IEC61850Model>& model,
                                 std::string& ref, MmsValue* invalue) -> bool {
         std::cout << "这是select" << std::endl;
         auto business = model->businessPool.at("controller");
         auto controller =
-            std::dynamic_pointer_cast<IEC61850controller>(business);
+            std::dynamic_pointer_cast<IEC61850Controller>(business);
         return controller->select(ref, invalue);
       };
     } else if (controlSpotType == "operater") {
-      writeCmd->streamFunc = [](std::shared_ptr<IEC61850model>& model,
+      writeCmd->streamFunc = [](std::shared_ptr<IEC61850Model>& model,
                                 std::string& ref, MmsValue* invalue) -> bool {
         std::cout << "这是operater" << std::endl;
         auto business = model->businessPool.at("controller");
         auto controller =
-            std::dynamic_pointer_cast<IEC61850controller>(business);
+            std::dynamic_pointer_cast<IEC61850Controller>(business);
         return controller->operate(ref, invalue);
       };
     } else if (controlSpotType == "cancel") {
-      writeCmd->streamFunc = [](std::shared_ptr<IEC61850model>& model,
+      writeCmd->streamFunc = [](std::shared_ptr<IEC61850Model>& model,
                                 std::string& ref, MmsValue* invalue) -> bool {
         std::cout << "这是cancel" << std::endl;
         auto business = model->businessPool.at("controller");
         auto controller =
-            std::dynamic_pointer_cast<IEC61850controller>(business);
+            std::dynamic_pointer_cast<IEC61850Controller>(business);
         return controller->cancel(ref);
       };
     } else if (controlSpotType == "writer") {
-      writeCmd->streamFunc = [](std::shared_ptr<IEC61850model>& model,
+      writeCmd->streamFunc = [](std::shared_ptr<IEC61850Model>& model,
                                 std::string& ref, MmsValue* invalue) -> bool {
         std::cout << "这是writer" << std::endl;
         auto business = model->businessPool.at("writecontroller");
         auto writecontroller =
-            std::dynamic_pointer_cast<IEC61850writecontroller>(business);
-        return writecontroller->writeoperate(ref, invalue);
+            std::dynamic_pointer_cast<IEC61850WriteController>(business);
+        return writecontroller->writeOperate(ref, invalue);
       };
     }
     const char* FC_type = "FC";

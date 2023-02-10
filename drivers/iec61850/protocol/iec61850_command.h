@@ -51,7 +51,7 @@ class IEC61850Command : public Command {
       spotinfoMap_;
   // 控制的参数
   std::variant<int64_t, double, std::string> val;
-  std::function<bool(std::shared_ptr<IEC61850model>& model, std::string& ref,
+  std::function<bool(std::shared_ptr<IEC61850Model>& model, std::string& ref,
                      MmsValue* invalue)>
       streamFunc;
 };

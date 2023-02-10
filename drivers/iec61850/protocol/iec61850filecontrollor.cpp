@@ -15,13 +15,13 @@
 #include "../iec61850_board.h"
 #include "iec61850model.h"
 
-IEC61850filecontrollor::IEC61850filecontrollor(IEC61850model* model) {
+IEC61850FileControllor::IEC61850FileControllor(std::shared_ptr<IEC61850Model> model) {
   this->model = model;
   run = true;
-  maxTimestamp = GetLastBlobTime(model->board->board_info_->resource_id);
+  maxTimestamp = GetLastBlobTime(model->board.lock()->board_info_->resource_id);
 }
 
-IEC61850filecontrollor::~IEC61850filecontrollor() {}
+IEC61850FileControllor::~IEC61850FileControllor() {}
 
 struct dlparam {
   IEC61850Agent* agent;
@@ -51,7 +51,6 @@ static bool tarHandler(void* parameter, uint8_t* buffer, uint32_t bytesRead) {
   std::cout << rallfilename << std::endl;
 
   auto agent = param->agent;
-  printf("received %i bytes\n", bytesRead);
 
   PosixTarHeader header;                                 //包头
   lindenb::io::init(&header);                            //初始化包头
@@ -79,7 +78,7 @@ static bool tarHandler(void* parameter, uint8_t* buffer, uint32_t bytesRead) {
   return true;
 }
 
-bool IEC61850filecontrollor::collect() {
+bool IEC61850FileControllor::collect() {
   std::this_thread::sleep_for(std::chrono::milliseconds(20));
   if (!run) return false;
   IedClientError error;
@@ -87,16 +86,21 @@ bool IEC61850filecontrollor::collect() {
   int64_t timeNow = getMillisecondTimeNow();
   if (timeNow - lastTime < limit_interval) return false;
   lastTime = timeNow;
+
+  auto temModel = model.lock();
+  if (temModel == nullptr) {
+    Error("model is null");
+    return false;
+  }
+  auto temBoard = temModel->board.lock();
+  if (temBoard == nullptr) {
+    Error("board is null");
+    return false;
+  }
   // 1.sleep
   {
-    // std::this_thread::sleep_for(
-    //     std::chrono::milliseconds(this->limit_interval));
-    std::unique_lock<std::mutex> lock(this->model->conn->mu_cv);
-    if (this->model->conn == NULL ||
-        this->model->conn->getTerminalFlag() == false) {
-      std::cout << "file controller exit" << std::endl;
-      Info("board {} file controller exit",
-           model->board->board_info_->resource_id);
+    if (temModel->conn == NULL || temModel->conn->getTerminalFlag() == false) {
+      Info("board {} file controller exit", temBoard->board_info_->resource_id);
       return false;
     }
   }
@@ -105,7 +109,7 @@ bool IEC61850filecontrollor::collect() {
   if (this->getBoardStatus() == XbrotherStatus::CommunicationError) {
     return false;
   }
-  if (!this->model->conn->available()) return false;
+  if (!temModel->conn->available()) return false;
   // Info("board {} start blob ", model->board->board_info_->resource_id);
   //  std::cout << "board:  " << model->board->board_info_->resource_id
   //            << "start blob" << std::endl;
@@ -114,11 +118,10 @@ bool IEC61850filecontrollor::collect() {
 
   // 4.获取目录
   LinkedList remoteDirectory = IedConnection_getFileDirectory(
-      this->model->conn->GetRunningConn(), &error, destiDirectoryPath.c_str());
+      temModel->conn->GetRunningConn(), &error, destiDirectoryPath.c_str());
   if (error != IED_ERROR_OK) {
-    printf("Error retrieving file directory\n");
     Error("board {}  Error retrieving file directory",
-          model->board->board_info_->resource_id);
+          temBoard->board_info_->resource_id);
     return false;
   }
 
@@ -126,9 +129,6 @@ bool IEC61850filecontrollor::collect() {
   LinkedList directoryEntry = LinkedList_getNext(remoteDirectory);
   while (directoryEntry != NULL) {
     FileDirectoryEntry entry = (FileDirectoryEntry)directoryEntry->data;
-    // printf("%s %i %u\n", FileDirectoryEntry_getFileName(entry),
-    //        FileDirectoryEntry_getFileSize(entry),
-    //        FileDirectoryEntry_getLastModified(entry));
 
     std::string filename = FileDirectoryEntry_getFileName(entry);
     std::string timestamp =
@@ -146,7 +146,7 @@ bool IEC61850filecontrollor::collect() {
         roundMaxtimestamp = thisRoundTimestamp;
       }
 
-      auto abstract_agent = this->model->board->agent_.lock();
+      auto abstract_agent = temBoard->agent_.lock();
       auto iec61850_agent =
           std::dynamic_pointer_cast<IEC61850Agent>(abstract_agent);
 
@@ -157,7 +157,7 @@ bool IEC61850filecontrollor::collect() {
       std::string filename_without_suffix =
           rallfilename.substr(0, rallfilename.size() - suffix.size());
       // key：加上设备id的1录波文件名
-      std::string key = this->model->board->board_info_->resource_id + "|" +
+      std::string key = temBoard->board_info_->resource_id + "|" +
                         filename_without_suffix + "tar";
       auto& comtrade = this->comtradePool[key];
       auto iter = comtrade.key_path.find(suffix);
@@ -183,7 +183,7 @@ bool IEC61850filecontrollor::collect() {
               param.path = iter.second;
 
               dlbuffer* dlbuf = new dlbuffer;
-              IedConnection_getFile(this->model->conn->GetRunningConn(), &error,
+              IedConnection_getFile(temModel->conn->GetRunningConn(), &error,
                                     param.path.c_str(), downloadRecallback,
                                     dlbuf);
 
@@ -196,27 +196,22 @@ bool IEC61850filecontrollor::collect() {
             PosixTarHeader header;
             //初始化结构体header
             std::memset((void*)&header, 0, sizeof(PosixTarHeader));
-            Info("录波打包完成 board :{}",
-                 model->board->board_info_->resource_id);
+            Info("录波打包完成 board :{}", temBoard->board_info_->resource_id);
 
             iec61850_agent->iblobpusher->Write(&header, sizeof(PosixTarHeader));
             retWrite = iec61850_agent->iblobpusher->Write(
                 &header, sizeof(PosixTarHeader));
             retClose = iec61850_agent->iblobpusher->Close();
 
-            Info(
-                "IEC61850录波:  ResourceID: {}  filename : {}  rallfilename "
-                ":{} "
-                "result :{}",
-                this->model->board->board_info_->resource_id, filename,
-                rallfilename, retWrite);
+            Info("IEC61850录波:  ResourceID: {}  filename : {}  rallfilename :{} result :{}",
+                 temBoard->board_info_->resource_id, filename, rallfilename, retWrite);
           }
         }
         //录波推送失败上次录波时间还不能刷新
         if (retOpen == 0 && retWrite == 0 && retClose == 0) {
           if (roundMaxtimestamp > this->maxTimestamp) {
             this->maxTimestamp = roundMaxtimestamp;
-            SetLastBlobTime(this->model->board->board_info_->resource_id,
+            SetLastBlobTime(temBoard->board_info_->resource_id,
                             roundMaxtimestamp);
           }
         }
@@ -234,24 +229,22 @@ bool IEC61850filecontrollor::collect() {
   return true;
 }
 
-bool IEC61850filecontrollor::start() {
-  Info("board {} blob start", model->board->board_info_->resource_id);
+bool IEC61850FileControllor::start() {
   run = true;
   return true;
 }
 
-bool IEC61850filecontrollor::exit() {
+bool IEC61850FileControllor::exit() {
   run = false;
   return true;
 }
 
-bool IEC61850filecontrollor::restart() {
-  Info("board {} restart blob ", model->board->board_info_->resource_id);
+bool IEC61850FileControllor::restart() {
   run = true;
   return true;
 }
 
-long long IEC61850filecontrollor::GetLastBlobTime(std::string board_id) {
+long long IEC61850FileControllor::GetLastBlobTime(std::string& board_id) {
   std::lock_guard<std::mutex> lock(blobtimeFileLock);
   std::string blobBoardTimefile = ".iec61850BlobTime" + board_id + ".txt";
   std::ifstream fin(blobBoardTimefile);
@@ -277,7 +270,7 @@ long long IEC61850filecontrollor::GetLastBlobTime(std::string board_id) {
   return blobLast;
 }
 
-void IEC61850filecontrollor::SetLastBlobTime(std::string board_id,
+void IEC61850FileControllor::SetLastBlobTime(std::string board_id,
                                              long long t) {
   std::lock_guard<std::mutex> lock(blobtimeFileLock);
   std::string blobBoardTimefile = ".iec61850BlobTime" + board_id + ".txt";
@@ -289,7 +282,7 @@ void IEC61850filecontrollor::SetLastBlobTime(std::string board_id,
   }
 }
 
-int64_t IEC61850filecontrollor::getMillisecondTimeNow() {
+int64_t IEC61850FileControllor::getMillisecondTimeNow() {
   std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds>
       tp = std::chrono::time_point_cast<std::chrono::milliseconds>(
           std::chrono::system_clock::now());
@@ -298,27 +291,29 @@ int64_t IEC61850filecontrollor::getMillisecondTimeNow() {
   return tmp.count();
 }
 
-std::pair<std::string, iec61850::IBusiness*> IEC61850filecontrollor::build(
-    IEC61850Board* board) {
-  auto filecontrollor = new IEC61850filecontrollor(board->model.get());
-  if (board->model->GetConnection() == nullptr) {
-    return std::pair<std::string, iec61850::IBusiness*>("filecontrollor",
-                                                        filecontrollor);
+std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850FileControllor::build(
+    std::shared_ptr<IEC61850Board> iec61850Board) {
+  auto filecontrollor =
+      std::make_shared<IEC61850FileControllor>(iec61850Board->model);
+
+  if (iec61850Board->model->GetConnection() == nullptr) {
+    return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(
+        "filecontrollor", filecontrollor);
   }
-  std::map<std::string_view, std::string_view> p_params =
-      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+
+  std::map<std::string_view, std::string_view> p_params = absl::StrSplit(
+      iec61850Board->board_info_->protocol_param, absl::ByAnyChar(";="));
 
   std::string localpath = std::string(p_params["localpath"]);
   std::string remotepath = std::string(p_params["remotepath"]);
   std::string comtrade_interval = std::string(p_params["comtrade_interval"]);
 
   if (remotepath.length() != 0 && comtrade_interval.length() != 0) {
-    std::cout << localpath << remotepath << comtrade_interval << std::endl;
     filecontrollor->limit_interval = std::stoi(comtrade_interval);
     filecontrollor->localDirectoryPath = localpath;
     filecontrollor->destiDirectoryPath = remotepath;
   }
 
-  return std::pair<std::string, iec61850::IBusiness*>("filecontrollor",
-                                                      filecontrollor);
+  return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(
+      "filecontrollor", filecontrollor);
 }

@@ -6,7 +6,8 @@
 
 #include "iec61850model.h"
 
-ReportController::ReportController(std::string& inref, IEC61850model* model) {
+ReportController::ReportController(std::string& inref,
+                                   std::shared_ptr<IEC61850Model> model) {
   this->model = model;
   this->ref = inref + model->instance;
   this->refwithoutinstance = inref;
@@ -22,13 +23,17 @@ ReportController::ReportController(std::string& inref, IEC61850model* model) {
 // rebuild rcb
 IedClientError ReportController::connect() {
   IedClientError error;
-
-  this->rcb = IedConnection_getRCBValues(model->conn->GetRunningConn(), &error,
-                                         ref.c_str(), this->rcb);
-  if (error != IED_ERROR_OK) {
-    printf("获取rcb错误，err = %d\n", error);
+  auto temModel = model.lock();
+  if (temModel != nullptr) {
+    this->rcb = IedConnection_getRCBValues(temModel->conn->GetRunningConn(), &error,
+                                           ref.c_str(), this->rcb);
+    if (error != IED_ERROR_OK) {
+      printf("获取rcb错误，err = %d\n", error);
+    }
+    return error;
+  } else {
+    return IedClientError::IED_ERROR_UNKNOWN;
   }
-  return error;
 }
 
 ReportController::~ReportController() {
@@ -36,6 +41,7 @@ ReportController::~ReportController() {
   if (this->rcb != nullptr) {
     ClientReportControlBlock_destroy(this->rcb);
   }
+  if (this->entryID != nullptr) MmsValue_delete(this->entryID);
 }
 
 IedClientError ReportController::Enable() {
@@ -64,19 +70,27 @@ IedClientError ReportController::GI() {
 IedClientError ReportController::Install(ReportCallbackFunction Func,
                                          void* parameter) {
   if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
-  IedConnection_installReportHandler(
-      model->conn->GetRunningConn(), refwithoutinstance.c_str(),
-      ClientReportControlBlock_getRptId(rcb), Func, (void*)this);
-  // return Send(RCB_ELEMENT_RPT_ENA);
-  // SetEntryId("01");
-  return IED_ERROR_OK;
+  auto temModel = model.lock();
+  if (temModel != nullptr) {
+    IedConnection_installReportHandler(
+        temModel->conn->GetRunningConn(), refwithoutinstance.c_str(),
+        ClientReportControlBlock_getRptId(rcb), Func, (void*)this);
+    // return Send(RCB_ELEMENT_RPT_ENA);
+    // SetEntryId("01");
+    return IED_ERROR_OK;
+  } else
+    return IED_ERROR_UNKNOWN;
 }
 
 IedClientError ReportController::Send(uint32_t mask) {
   IedClientError err;
-  auto con = model->GetConnection();
-  IedConnection_setRCBValues(con, &err, rcb, mask, true);
-  return err;
+  auto temModel = model.lock();
+  if (temModel != nullptr && temModel->GetConnection() != nullptr) {
+    auto con = temModel->GetConnection();
+    IedConnection_setRCBValues(con, &err, rcb, mask, true);
+    return err;
+  } else
+    return IED_ERROR_UNKNOWN;
 }
 
 IedClientError ReportController::SetTrgOps() {
@@ -95,22 +109,22 @@ IedClientError ReportController::SetOptFlds() {
 
 IedClientError ReportController::SetEntryId() {
   if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
-  // MmsValue* entryid = MmsValue_newOctetString(8, 8);
-  // MmsValue_setOctetString(entryid, (uint8_t*)id, 8);
   ClientReportControlBlock_setEntryId(rcb, entryID);
-  // entryID = entryid;
   return Send(RCB_ELEMENT_ENTRY_ID);
 }
 
 IedClientError ReportController::SetDataset() {
   if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
   datasetRef = ClientReportControlBlock_getDataSetReference(this->rcb);
-  std::cout << "dataset reference = " << datasetRef << std::endl;
   IedClientError error;
   bool isdeleteable;
-  datasetDirectory = IedConnection_getDataSetDirectory(
-      model->GetConnection(), &error, datasetRef.c_str(), &isdeleteable);
-  return error;
+  auto temModel = model.lock();
+  if (temModel != nullptr) {
+    datasetDirectory = IedConnection_getDataSetDirectory(
+        temModel->GetConnection(), &error, datasetRef.c_str(), &isdeleteable);
+    return error;
+  } else
+    return IED_ERROR_UNKNOWN;
 }
 
 IedClientError ReportController::SetCurrentEntryId() {

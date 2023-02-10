@@ -87,17 +87,17 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   std::cout << savePath << blobOption << std::endl;
   if (timezone.empty()) timezone = "0";
 
-  auto model =
-      new IEC61850model(timezone, blobOption, instance, board.get(), conn);
+  std::shared_ptr<IEC61850Model> iec61850Model =
+      std::make_shared<IEC61850Model>(timezone, blobOption, instance, board,
+                                      conn);
 
   //加载设备
   auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
-  iec61850_board->model = std::shared_ptr<IEC61850model>(model);
+  iec61850_board->model = iec61850Model;
   boards_.push_back(board);
   boards_by_id_[board->board_info_->resource_id] =
       board;  // 设置从 boardid 找到 board
   board->agent_ = weak_from_this();
-  model->board = board.get();
 
   conn->model_ = iec61850_board->model;
 
@@ -107,15 +107,15 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   }
   /* 3. 注册业务的builder */
   if (!iec61850_board->readSpotMap.empty())
-    model->withBusinesses(IEC61850reader::build);
-  if (blobOption) model->withBusinesses(IEC61850filecontrollor::build);
-  model->withBusinesses(IEC61850reportpool::build);
-  model->withBusinesses(IEC61850controller::build);
-  model->withBusinesses(IEC61850writecontroller::build);
+    iec61850Model->withBusinesses(IEC61850reader::build);
+  if (blobOption) iec61850Model->withBusinesses(IEC61850FileControllor::build);
+  iec61850Model->withBusinesses(IEC61850reportpool::build);
+  iec61850Model->withBusinesses(IEC61850Controller::build);
+  iec61850Model->withBusinesses(IEC61850WriteController::build);
 
-  model->buildBusinesses();
+  iec61850Model->buildBusinesses();
 
-  for (auto& business : model->businessPool) {
+  for (auto& business : iec61850Model->businessPool) {
     business.second->start();
   }
 

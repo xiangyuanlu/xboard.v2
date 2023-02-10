@@ -3,15 +3,17 @@
 
 #include "libiec61850/iec61850_client.h"
 
-enum NetworkIndex { A = 0, B = 1 };
-class IEC61850model;
+enum NetworkIndex { A = 0,
+                    B = 1,
+                    unKnown = 3 };
+class IEC61850Model;
 namespace iec61850 {
 class IBusiness {
  public:
   virtual bool start() = 0;
   virtual bool stop() = 0;
   virtual bool restart() = 0;
-  virtual bool exit() = 0;  // 调用exit后，整个business应该是一具待析构的尸体
+  virtual bool exit() = 0;
   virtual bool collect() = 0;
 };
 class IConnection {
@@ -32,7 +34,7 @@ class IConnection {
   std::string IPB;
   int port;
   volatile bool is_close = 0;
-  std::weak_ptr<IEC61850model> model_;
+  std::weak_ptr<IEC61850Model> model_;
 };
 
 }  // namespace iec61850

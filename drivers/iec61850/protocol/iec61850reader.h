@@ -1,8 +1,7 @@
 //
 // Created by a on 2022/5/22.
 //
-#ifndef LIBIEC61850_IEC61850READER_H
-#define LIBIEC61850_IEC61850READER_H
+#pragma once
 
 #include <memory>
 #include <mutex>
@@ -17,18 +16,11 @@
 
 class IEC61850Agent;
 class IEC61850Board;
-class IEC61850model;
+class IEC61850Model;
 
 class IEC61850reader : public IEC61850baseBusiness {
- private:
-  // std::shared_ptr<std::vector<std::string>> refs;     //遥测量ref
-  // std::thread readCollector;
-  uint32_t interval_ms = 1000;
-  int64_t lastTime = 0;  //上一次执行读的时间；
-  bool run;
-
  public:
-  IEC61850reader(IEC61850model* model);
+  IEC61850reader(std::shared_ptr<IEC61850Model> model);
   ~IEC61850reader();
 
   bool readoperate();
@@ -40,8 +32,12 @@ class IEC61850reader : public IEC61850baseBusiness {
   bool collect() override;
   bool restart() override;
 
-  static std::pair<std::string, iec61850::IBusiness*> build(
-      IEC61850Board* board);
-};
+  static std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> build(
+      std::shared_ptr<IEC61850Board> iec61850Board);
 
-#endif
+  uint32_t interval_ms = 1000;
+
+ private:
+  int64_t lastTime = 0;  //上一次执行读的时间；
+  bool run;
+};

@@ -1,9 +1,7 @@
 //
 // Created by QT-20210609 on 2022/4/18.
 //
-
-#ifndef LIBIEC61850_IEC61850CONNECTION_H
-#define LIBIEC61850_IEC61850CONNECTION_H
+#pragma once
 
 #include <pthread.h>
 
@@ -31,7 +29,6 @@ class IEC61850connection : public iec61850::IConnection {
   NetworkIndex RunningNetwork;  // network A: 0 ; network B: 1
 
   std::thread TcpAliveKeeper;
-  // std::thread TcpRecoverer;
 
   std::mutex mu_terminalflag;
   bool terminalflag = 1;
@@ -48,22 +45,12 @@ class IEC61850connection : public iec61850::IConnection {
   IedConnection GetRunningConn() override;
   std::string GetRunningIP() override;
   NetworkIndex GetNetworkIndex() override;
-  bool available() {
-    if (this->GetRunningConn() == nullptr) return false;
-    if (IedConnection_getState(this->GetRunningConn()) != IED_STATE_CONNECTED)
-      return false;
-    return true;
-    // return (IedConnection_getState(this->GetRunningConn()) ==
-    // IED_STATE_CONNECTED);
-  }
+  bool available();
   void Close() override;
 
   IedConnection GetConnection();
 
   void ConnectionListen();
-  void ConnectionRecoverer();
 
   bool exit() override;
 };
-
-#endif  // LIBIEC61850_IEC61850CONNECTION_H

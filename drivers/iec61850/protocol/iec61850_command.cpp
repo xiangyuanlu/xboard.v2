@@ -18,7 +18,6 @@ std::shared_ptr<ICommand> IEC61850Command::Clone(
   command->val = val;
   command->board_ = this->board_.lock();
   command->streamFunc = this->streamFunc;
-  // std::cout << command->val.index();
   return command;
 }
 

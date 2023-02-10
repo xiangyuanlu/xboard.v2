@@ -24,7 +24,7 @@
 
 class IEC61850Agent;
 class IEC61850Board;
-class IEC61850model;
+class IEC61850Model;
 
 class iec61850comtrade {
  public:
@@ -33,7 +33,7 @@ class iec61850comtrade {
   int count = 0;
 };
 
-class IEC61850filecontrollor : public IEC61850baseBusiness {
+class IEC61850FileControllor : public IEC61850baseBusiness {
  private:
   std::mutex blobtimeFileLock;
 
@@ -49,8 +49,8 @@ class IEC61850filecontrollor : public IEC61850baseBusiness {
 
   // std::thread fileCollector;
 
-  IEC61850filecontrollor(IEC61850model* model);
-  ~IEC61850filecontrollor();
+  IEC61850FileControllor(std::shared_ptr<IEC61850Model> model);
+  ~IEC61850FileControllor();
 
   bool start() override;
   bool exit() override;
@@ -58,13 +58,13 @@ class IEC61850filecontrollor : public IEC61850baseBusiness {
   bool restart() override;
 
   //读最新一次录波文件的时间
-  long long GetLastBlobTime(std::string board_id);
+  long long GetLastBlobTime(std::string& board_id);
   //设置最新一次录波文件时间
   void SetLastBlobTime(std::string board_id, long long t);
   int64_t getMillisecondTimeNow();
 
-  static std::pair<std::string, iec61850::IBusiness*> build(
-      IEC61850Board* board);
+  static std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> build(
+      std::shared_ptr<IEC61850Board> iec61850Board);
 };
 
 #endif  // LIBIEC61850_IEC61850FILECONTROLLOR_H

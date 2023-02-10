@@ -8,7 +8,7 @@
 class IEC61850Board : public Board {
  public:
   XbrotherStatus iec61850status_{XbrotherStatus::UnKown};
-  std::shared_ptr<IEC61850model> model;
+  std::shared_ptr<IEC61850Model> model;
 
   // report -> Iec61850 spot
   std::mutex reportMap_mu;

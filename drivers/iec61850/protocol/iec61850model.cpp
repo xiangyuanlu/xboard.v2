@@ -11,10 +11,11 @@
 #include "stdio.h"
 
 // 模型相关
-IEC61850model::IEC61850model(const std::string& timezone, bool bloboption,
-                             const std::string& id, Board* board,
-                             std::shared_ptr<iec61850::IConnection> connection)
-    : board(board) {
+IEC61850Model::IEC61850Model(
+    const std::string& timezone, bool bloboption, const std::string& id,
+    std::shared_ptr<Board> board,
+    std::shared_ptr<iec61850::IConnection> connection) {
+  this->board = board;
   this->conn = connection;
   this->instance = id;
   this->timezone_ = timezone;
@@ -22,26 +23,28 @@ IEC61850model::IEC61850model(const std::string& timezone, bool bloboption,
 }
 
 // 连接相关
-IedClientError IEC61850model::Connect(const std::string& ip1,
+IedClientError IEC61850Model::Connect(const std::string& ip1,
                                       const std::string& ip2, int port) {
   return conn->Connect(ip1, ip2, port);
 }
 
-IedConnection IEC61850model::GetConnection() { return conn->GetRunningConn(); }
+IedConnection IEC61850Model::GetConnection() { return conn->GetRunningConn(); }
 
-void IEC61850model::Close() { conn->Close(); }
+void IEC61850Model::Close() { conn->Close(); }
 
-void IEC61850model::withBusinesses(
-    std::function<std::pair<std::string, iec61850::IBusiness*>(IEC61850Board*)>
+void IEC61850Model::withBusinesses(std::function<std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(std::shared_ptr<IEC61850Board>)>
         builderFunc) {
   this->businessBuilder.push_back(builderFunc);
   return;
 }
 
-void IEC61850model::buildBusinesses() {
+void IEC61850Model::buildBusinesses() {
   for (auto& builder : businessBuilder) {
-    auto iec61850_board = static_cast<IEC61850Board*>(this->board);
-    businessPool.emplace(builder(iec61850_board));
+    auto temBoard = board.lock();
+    if (temBoard != nullptr) {
+      auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
+      businessPool.emplace(builder(iec61850_board));
+    }
   }
 }
 
