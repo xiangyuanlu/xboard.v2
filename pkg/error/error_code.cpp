@@ -35,7 +35,7 @@ const std::unordered_map<int, std::string> kErrorMessage = {
     {TRANSFER_RECV_ERROR, "transfer recv error"},
     {TRANSFER_RECV_TIMEOUT, "transfer recv timeout"},
 
-    {TEMPLATE_NOT_FOUND, "找不到点表"},
+    {TEMPLATE_NOT_FOUND, "找不到对应的点表"},
 
     {RESOURCE_GET_ERROR, "get info from cmdb error"},
     {RESOURCE_EMPTY_ERROR, "resource info is empty"},
