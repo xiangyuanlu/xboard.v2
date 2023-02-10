@@ -25,11 +25,18 @@
             "detail": "复制插件动态库到X86_DEBUG目录"
         },
         {
+            "type": "shell",
+            "label": "Cpoy 61850north plugin",
+            "command": "cp ${workspaceFolder}/dist/package/iec61850/libiec61850_northor.so /home/xbrother/projects/au02/X86_DEBUG/xtemplate/plugins/",
+            "detail": "复制插件动态库到X86_DEBUG目录"
+        },
+        {
             "label": "Prepare libraries",
             "dependsOrder": "sequence",
             "dependsOn": [
                 "Cpoy shared libraries",
-                "Cpoy plugin libraries"
+                "Cpoy plugin libraries",
+                "Cpoy 61850north plugin"
             ]
         }
     ]
