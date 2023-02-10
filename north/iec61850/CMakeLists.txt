@@ -44,5 +44,5 @@ target_link_libraries(${TARGET_NAME} PUBLIC
 )
 
 
-set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")
+set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/package/iec61850")
 
