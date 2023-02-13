@@ -30,14 +30,6 @@
 
 namespace xbrother {
 namespace xboard {
-// struct Iecconfig {
-// 	std::string xlsx_path;
-// 	std::string cfg_path;
-// 	std::string log_path;
-// 	std::string TCPport;
-
-// 	XPACK(O(xlsx_path,cfg_path,log_path,TCPport));
-// };
 
 class IecServer {
   private:
@@ -80,6 +72,13 @@ class IecServer {
   std::string getCfgFilePath();
   //获取datamap文件地址
   std::string getDataMapFilePath();
+  int getPort();
+  //获取日志文件服务路径
+  std::string getFileServicePath();
+  //设置导入配置标志位
+  void setImportFlag(bool flag);
+  //获取导入标志位
+  bool getImportFlag();
 
  private:
   //工具函数
@@ -109,24 +108,6 @@ class IecServer {
   // std::shared_ptr<Iecconfig> cfg;
   //列表存放推送上来的测点数据
   std::list<SpotValue> spotlist;
-  // //映射表地址
-  // std::string xlsx_path;
-  // std::string cfg_path;
-  // //文件服务日志地址
-  // std::string log_path;
-  // int tcpPort;
-  // //映射表
-  // std::vector<std::unordered_map<std::string,std::string>> ref_resource_map;
-  // //数据引用对应resourceID，数据引用唯一
-  // std::vector<std::map<std::string,std::vector<std::string>>>
-  // resource_ref_map;
-  // //resourceID对应数据引用，多个数据引用数据来源可能是同一个测点
-  // std::unordered_map<std::string,bool> ref_symbol_map;
-  // //遥信量符号是否取反，AU02南向设备正常为1，61850里告警为1
-  // std::unordered_map<std::string,std::string> ref_link_map;
-  // //监控单元告警与总告警关联map std::unordered_map<std::string,std::string>
-  // link_model_map;          //关联模式map
-
   //配置
   std::shared_ptr<TNorthOption> m_option;
   // ied服务器
@@ -141,6 +122,7 @@ class IecServer {
   std::thread m_threadRun;
   //线程控制
   bool m_run;
+  bool importFlag;  //导入标志位，如果导入了配置文件置为1，启动或重启后置为0
 };
 
 }  // namespace xboard

@@ -112,6 +112,8 @@ int IecServer::Start() {
     Info("start server success");
     m_threadRun = std::thread(&IecServer::Run, this);
     m_threadRun.detach();
+    //开启成功导入标志位置为false
+    setImportFlag(false);
     return SUCCESS_X;
   }
 }
@@ -124,7 +126,6 @@ void IecServer::Stop() {
     IedServer_destroy(iserver);
     IedModel_destroy(imodel);
     Info("iec61850 north server stop");
-    std::cout << "iec61850 north server stop" << std::endl;
   } else {
     Info("iec61850 north server already stop");
   }
@@ -138,6 +139,7 @@ void IecServer::Run() {
 		ProccessSpotValue();
     }
   }
+  Info("thread stop");
 }
 
 void IecServer::PushValue(const std::list<SpotValue>& s_list) {
@@ -299,6 +301,20 @@ std::string IecServer::getCfgFilePath() {
 }
 std::string IecServer::getDataMapFilePath() {
   return resourceManager->cfg->xlsx_path;
+}
+
+int IecServer::getPort() {
+  return std::stoi(resourceManager->cfg->TCPport);
+}
+
+std::string IecServer::getFileServicePath() {
+  return resourceManager->cfg->log_path;
+}
+void IecServer::setImportFlag(bool flag) {
+  importFlag = flag;
+}
+bool IecServer::getImportFlag() {
+  return importFlag;
 }
 
 ControlHandlerResult IecServer::controlHandlerForBinaryOutput(
