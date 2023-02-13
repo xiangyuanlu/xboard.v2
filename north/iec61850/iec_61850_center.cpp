@@ -220,6 +220,7 @@ int IecCenter::StartOption(const XnorthOption& option) {
   int ret = IecServer::GetInstance().Start();
   if (ret != SUCCESS_X) {
     Error("iec61850 server start failed!");
+    StopThreads();
     return ret;
   }
   return SUCCESS_X;

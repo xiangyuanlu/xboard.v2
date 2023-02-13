@@ -21,7 +21,6 @@ IecServer::IecServer(){
   m_run = false;
   resourceManager = std::make_shared<IEC61850ResourceManager>();
   Info("loading server config file success");
-  std::cout<<"loading server config file success"<<std::endl;
 }
 
 IecServer::~IecServer() { Stop(); }
@@ -30,6 +29,7 @@ bool IecServer::Init() {
   //读取cfg文件
   imodel = ConfigFileParser_createModelFromConfigFileEx(
       resourceManager->cfg->cfg_path.c_str());
+  Info("model path: {}", resourceManager->cfg->cfg_path);
   if(imodel==NULL){
     Error("Error parsing config file!");
     return false;
@@ -143,11 +143,9 @@ void IecServer::Run() {
 void IecServer::PushValue(const std::list<SpotValue>& s_list) {
     if (iserver!=NULL) {
       std::lock_guard<std::mutex>lock(m_mutex);
-	  for(SpotValue spotvalue:s_list){
-		  spotlist.emplace_back(spotvalue);
-	  }
-    } else {
-      Info("load value failed,server is null\n");
+      for (SpotValue spotvalue : s_list) {
+        spotlist.emplace_back(spotvalue);
+      }
     }
 }
 

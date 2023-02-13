@@ -13,10 +13,10 @@ namespace xboard {
 IEC61850ResourceManager::IEC61850ResourceManager(/* args */) {
   std::string configFile =
 #if defined(__x86_64)
-      "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/iec61850/"
+      "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/61850North/"
       "config.json";
 #else
-      "/xbrother/app/xtemplate/norths/iec61850/config.json";
+      "/xbrother/app/xtemplate/norths/61850North/config.json";
 #endif
   if (!Loadconfig(configFile)) {
     Info("load config file failed!");
@@ -168,9 +168,9 @@ bool IEC61850ResourceManager::Loadconfig(const std::string& config_file) {
   cfg = std::make_shared<Iecconfig>();
   std::string file = config_file;
   #if defined(__x86_64)
-  cfg->cfg_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/61850Noth/xbrother.cfg";
-  cfg->log_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/61850Noth/";
-  cfg->xlsx_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/61850Noth/datamap.xlsx";
+  cfg->cfg_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/61850North/xbrother.cfg";
+  cfg->log_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/61850North/";
+  cfg->xlsx_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/61850North/datamap.xlsx";
   cfg->TCPport = "102";
   #else
   try {
@@ -179,7 +179,7 @@ bool IEC61850ResourceManager::Loadconfig(const std::string& config_file) {
     Info("iec61850 north parse config file failed!");
     return false;
   }
-  #endif
+#endif
   return true;
 }
 
