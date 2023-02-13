@@ -1,7 +1,0 @@
-{
-    "xlsx_path": "/xbrother/app/xtemplate/norths/iec61850/datamap.xlsx",
-    "cfg_path": "/xbrother/app/xtemplate/norths/iec61850/xbrother.cfg",
-    "log_path": "/home/xbrother/data/log/",
-    "TCPport": "102"
-
-}

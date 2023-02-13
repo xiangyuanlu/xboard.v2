@@ -21,7 +21,6 @@ IecServer::IecServer(){
   m_run = false;
   resourceManager = std::make_shared<IEC61850ResourceManager>();
   Info("loading server config file success");
-  std::cout<<"loading server config file success"<<std::endl;
 }
 
 IecServer::~IecServer() { Stop(); }
@@ -30,6 +29,7 @@ bool IecServer::Init() {
   //读取cfg文件
   imodel = ConfigFileParser_createModelFromConfigFileEx(
       resourceManager->cfg->cfg_path.c_str());
+  Info("model path: {}", resourceManager->cfg->cfg_path);
   if(imodel==NULL){
     Error("Error parsing config file!");
     return false;
@@ -112,6 +112,8 @@ int IecServer::Start() {
     Info("start server success");
     m_threadRun = std::thread(&IecServer::Run, this);
     m_threadRun.detach();
+    //开启成功导入标志位置为false
+    setImportFlag(false);
     return SUCCESS_X;
   }
 }
@@ -124,7 +126,6 @@ void IecServer::Stop() {
     IedServer_destroy(iserver);
     IedModel_destroy(imodel);
     Info("iec61850 north server stop");
-    std::cout << "iec61850 north server stop" << std::endl;
   } else {
     Info("iec61850 north server already stop");
   }
@@ -138,16 +139,15 @@ void IecServer::Run() {
 		ProccessSpotValue();
     }
   }
+  Info("thread stop");
 }
 
 void IecServer::PushValue(const std::list<SpotValue>& s_list) {
     if (iserver!=NULL) {
       std::lock_guard<std::mutex>lock(m_mutex);
-	  for(SpotValue spotvalue:s_list){
-		  spotlist.emplace_back(spotvalue);
-	  }
-    } else {
-      Info("load value failed,server is null\n");
+      for (SpotValue spotvalue : s_list) {
+        spotlist.emplace_back(spotvalue);
+      }
     }
 }
 
@@ -301,6 +301,20 @@ std::string IecServer::getCfgFilePath() {
 }
 std::string IecServer::getDataMapFilePath() {
   return resourceManager->cfg->xlsx_path;
+}
+
+int IecServer::getPort() {
+  return std::stoi(resourceManager->cfg->TCPport);
+}
+
+std::string IecServer::getFileServicePath() {
+  return resourceManager->cfg->log_path;
+}
+void IecServer::setImportFlag(bool flag) {
+  importFlag = flag;
+}
+bool IecServer::getImportFlag() {
+  return importFlag;
 }
 
 ControlHandlerResult IecServer::controlHandlerForBinaryOutput(

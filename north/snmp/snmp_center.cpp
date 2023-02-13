@@ -9,6 +9,7 @@ namespace xboard {
 using namespace util;
 
 SnmpCenter::SnmpCenter() {
+  m_id = "";
   m_runFlag = false;
   m_pl = nullptr;
   // m_valueQueue会在订阅消息队列时创建
@@ -24,14 +25,14 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
   //加载配置
   std::string cfgFilePath =
 #if defined(__x86_64)
-      "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/snmp/"
-      "cfg-param.json";
+      "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/SnmpNorth/"
+      "config.json";
 #else
-      "/xbrother/app/xtemplate/norths/snmp/cfg-param.json";
+      "/xbrother/app/xtemplate/norths/SnmpNorth/config.json";
 #endif
   if (access(cfgFilePath.c_str(), F_OK) != 0) {
     Error("snmp can not found config file: {}", cfgFilePath);
-    return NOT_EXIST_ERROR;
+    return CONFIG_ERROR;
   }
   m_cfg = std::make_shared<SnmpConf>();
   xpack::json::decode_file(cfgFilePath, *m_cfg);
@@ -54,6 +55,7 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
 
 //只会将状态改为启动
 int SnmpCenter::StartOption(const XnorthOption& option) {
+  Info("snmp start with option:{}", option.DebugString());
   if (m_runFlag) return SUCCESS_X;
   if (MIBAvailable()) {
     //不应该走这个分支
@@ -71,7 +73,7 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
     nlohmann::json optionJson;
     try {
       optionJson = nlohmann::json::parse(option.option());
-      bool defaultOID = optionJson["oidRule"] == "default";
+      bool defaultOID = optionJson["oidRule"] == 1;
 
       if (!m_mibManager->UpdateOption(defaultOID, option.name())) {
         Error("snmp update resource error!");
@@ -98,14 +100,19 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
 }
 
 int SnmpCenter::UpdateOption(const XnorthOption& option) {
-  Info("snmp update option:{}", option.DebugString());
+  Info("snmp update with option:{}", option.DebugString());
+  if (!m_id.empty() && option.id() != m_id) {
+    Error("snmp north get conflicting id: {} , existing: {}", m_id,
+          option.id());
+    return NORTH_ALREAD_EXIST;
+  }
   bool startFlag = option.enable();
 
   nlohmann::json optionJson;
   int ret;
   try {
     optionJson = nlohmann::json::parse(option.option());
-    bool defaultOID = optionJson["oidRule"] == "default";
+    bool defaultOID = optionJson["oidRule"] == 1;
     bool needUpdate = m_mibManager->NeedUpdate(defaultOID);
     if (!m_mibManager->UpdateOption(defaultOID, option.name()))
       return TEMPLATE_NOT_FOUND;
@@ -147,6 +154,7 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
       return ret;
     }
   }
+  m_id = option.id();
   return SUCCESS_X;
 }
 
@@ -198,8 +206,8 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
   if (!m_runFlag) return NOT_SUPPORT_ERROR;
   bool resFlag = false;
   if (url == "export") {
-    result = params == "default" ? m_cfg->tableConf.defaultTablePath
-                                 : m_cfg->tableConf.diyTablePath;
+    result = params == SNMP_EXPORT ? m_cfg->tableConf.defaultTablePath
+                                   : m_cfg->tableConf.diyTablePath;
     //文件是否存在已在API层判断
     return SUCCESS_X;
   } else if (url == "import") {
@@ -217,7 +225,7 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
     if (!resFlag) return NOT_SUPPORT_OPERATION;
 
   } else if (url == "xnorth:progress") {
-    resFlag = GetCurrentMsg("load", result);
+    resFlag = GetCurrentMsg(params, result);
     if (!resFlag) return NOT_SUPPORT_OPERATION;
   }
 
@@ -338,7 +346,7 @@ bool SnmpCenter::GetFileStatus(const std::string params, std::string& result,
     statusCode = NOT_SUPPORT_ERROR;
     return true;
   }
-  if (params == "default") {
+  if (params == SNMP_EXPORT) {
     if (!m_mibManager->CheckUpdateFile()) {
       ProgressMsg msg;
       msg.set_total(1);
@@ -349,7 +357,7 @@ bool SnmpCenter::GetFileStatus(const std::string params, std::string& result,
       statusCode = SUCCESS_X;
       return true;
     }
-  } else if (params == "diy") {
+  } else if (params == SNMP_EXPORT_DIY) {
     ProgressMsg msg;
     msg.set_total(1);
     msg.set_current(1);

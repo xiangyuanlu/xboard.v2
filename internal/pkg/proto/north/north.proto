@@ -8,7 +8,7 @@ import "google/protobuf/empty.proto";
 import "proto/common/common.proto";
 
 service North {
-	rpc GetXnorthList(XnorthProtocol) returns (XnorthConfigList){}
+	rpc GetXnorthList(XnorthName) returns (XnorthConfigList){}
 	rpc PostXnorth(XnorthConfig) returns (XnorthConfig){}
 	rpc DelXnorth(XnorthConfig) returns(google.protobuf.Empty){}
 	rpc GetXnorthInfo(XnorthConfig) returns (XnorthConfig){}
@@ -35,9 +35,9 @@ message XnorthID {
 	string id = 1 [json_name="id"];
 }
 
-//根据协议名请求
-message XnorthProtocol{
-  string protocol = 1 [json_name="protocol"];
+//根据北向名请求
+message XnorthName{
+  string name = 1 [json_name="name"];
 }
 
 message XnorthStatus {
@@ -46,8 +46,8 @@ message XnorthStatus {
 
 //XnorthOption XnorthConfig的payload结构
 message XnorthOption {
-	string guid = 1 [json_name="guid"];
-	string id = 2 [json_name="id"];
+	string guid = 1 [json_name="guid"]; //系统标识
+	string id = 2 [json_name="id"];     //md5: northName+name+target
 	string name = 3 [json_name="name"];
 	string target = 4 [json_name="target"];
 	oneof breakPoint_present {

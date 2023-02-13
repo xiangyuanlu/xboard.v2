@@ -178,17 +178,44 @@ int IecCenter::UpdateOption(const XnorthOption& option) {
     Error("parse IEC61850 option error : {}", e.what());
     return PARAMS_ERROR;
   }
-  IecServer::GetInstance().setPort(port);
-  IecServer::GetInstance().setFileServicePath(fileServicePath);
+  int flag = 0;  // 0：不需要重启，如果是关闭的时候更新则把它开起来，1:需要重启，2：需要关闭
+  //这里判断是否调用过高级接口上传配置文件，换了配置文件再保存需要重新读文件
+  if (IecServer::GetInstance().getImportFlag())
+    flag = 1;
+  //修改过配置参数需要保存后重启，如果北向状态为关闭则保存关闭
+  if (IecServer::GetInstance().getPort() != port || IecServer::GetInstance().getFileServicePath() != fileServicePath) {
+    IecServer::GetInstance().setPort(port);
+    IecServer::GetInstance().setFileServicePath(fileServicePath);
+    flag = 1;
+  }
   if (option.enable() == false) {
-    IecServer::GetInstance().Stop();
-  } else {
-    IecServer::GetInstance().Stop();
-    res = IecServer::GetInstance().Start();
-    if (res != SUCCESS_X) {
-      Info("iec61850 north start failed!");
-      return res;
+    flag = 2;
+  }
+  switch (flag) {
+    case 0: {
+      res = IecServer::GetInstance().Start();
+      if (res != SUCCESS_X) {
+        Info("iec61850 north start failed!");
+        return res;
+      }
+      break;
     }
+    case 1: {
+      IecServer::GetInstance().Stop();
+      res = IecServer::GetInstance().Start();
+      if (res != SUCCESS_X) {
+        Info("iec61850 north start failed!");
+        return res;
+      }
+      break;
+    }
+    case 2: {
+      IecServer::GetInstance().Stop();
+      break;
+    }
+
+    default:
+      break;
   }
   return SUCCESS_X;
 }
@@ -220,6 +247,7 @@ int IecCenter::StartOption(const XnorthOption& option) {
   int ret = IecServer::GetInstance().Start();
   if (ret != SUCCESS_X) {
     Error("iec61850 server start failed!");
+    StopThreads();
     return ret;
   }
   return SUCCESS_X;
@@ -247,26 +275,8 @@ int IecCenter::AdvanceRPCNorth(const XnorthOption& option,
     result = params == "cfgModel"
                  ? IecServer::GetInstance().getCfgFilePath()
                  : IecServer::GetInstance().getDataMapFilePath();
-    return SUCCESS_X;
-  } else if (url == "load/check") {
-    return SUCCESS_X;
-
-  } else if (url == "export:progress") {
-    return SUCCESS_X;
-    // int ret;
-    // if (GetFileStatus(params, result, ret)) return ret;
-
-    // resFlag = GetCurrentMsg(params, result);
-    // if (!resFlag) return NOT_SUPPORT_OPERATION;
-
-  } else if (url == "xnorth:progress") {
-    // resFlag = GetCurrentMsg("load", result);
-    return SUCCESS_X;
-    // if (!resFlag) return NOT_SUPPORT_OPERATION;
-
-  } else if (url == "device/deleted") {
-    //删除设备，传入resource_id
-    // OnDeviceDeleted(params);
+    //有配置导入，标志位为true
+    IecServer::GetInstance().setImportFlag(true);
     return SUCCESS_X;
   } else if (url == "resource/post") {
     //添加和更新资源

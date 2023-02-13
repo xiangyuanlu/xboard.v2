@@ -26,7 +26,5 @@ add_subdirectory(iec61850)
 add_subdirectory(commom)
 add_subdirectory(snmp)
 
-#add_subdirectory(snmp)
-#add_subdirectory(public)
 
 

@@ -58,8 +58,8 @@ using internal::pkg::proto::common::TemplateIDs;
 using internal::pkg::proto::north::PostXnorthStatusReq;
 using internal::pkg::proto::north::XnorthConfig;
 using internal::pkg::proto::north::XnorthConfigList;
+using internal::pkg::proto::north::XnorthName;
 using internal::pkg::proto::north::XnorthOption;
-using internal::pkg::proto::north::XnorthProtocol;
 using internal::pkg::proto::north::XnorthStatus;
 using internal::pkg::proto::strategy::GetStrategyListReq;
 using internal::pkg::proto::strategy::GetStrategyListResp;
@@ -1257,14 +1257,14 @@ void ApiApp::GetXnorthList(const handy::HttpConnPtr &conn) {
     return;
   }
   //构造业务接口参数
-  XnorthProtocol request;
+  XnorthName request;
   //解析请求参数,默认是mqtt
   auto reqArgs = conn.getRequest().args;
-  auto it = reqArgs.find("protocol");
+  auto it = reqArgs.find("northor");
   if (it == reqArgs.end()) {
-    request.set_protocol("mqtt");
+    request.set_name("MqttNorth");
   } else {
-    request.set_protocol(it->second);
+    request.set_name(it->second);
   }
 
   //调用业务接口
@@ -2040,7 +2040,7 @@ void ApiApp::FileExportProgress(const handy::HttpConnPtr &conn) {
   if (appName->second == "xnorth") {
     auto app = getNorthApp();
 
-    auto _option = req.args.find("table");
+    auto _option = req.args.find("option");
     if (_option != req.args.end()) {
       request.set_option(_option->second);
       ret = app->GetProgressMsg(&request, &responseMsg);

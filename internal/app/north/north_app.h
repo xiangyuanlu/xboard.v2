@@ -24,8 +24,8 @@ using internal::pkg::proto::north::PostXnorthStatusReq;
 using internal::pkg::proto::north::XnorthConfig;
 using internal::pkg::proto::north::XnorthConfigList;
 using internal::pkg::proto::north::XnorthID;
+using internal::pkg::proto::north::XnorthName;
 using internal::pkg::proto::north::XnorthOption;
-using internal::pkg::proto::north::XnorthProtocol;
 using internal::pkg::proto::north::XnorthStatus;
 
 namespace xbrother {
@@ -72,7 +72,7 @@ class NorthApp : public IApp, public INorthPlatform {
 
  public:
   // RPC接口
-  int GetXnorthList(const XnorthProtocol* request, XnorthConfigList* response);
+  int GetXnorthList(const XnorthName* request, XnorthConfigList* response);
   int PostXnorth(const XnorthConfig* request, XnorthConfig* response);
   int DelXnorth(const XnorthConfig* request, Empty* response);
 
@@ -106,6 +106,10 @@ class NorthApp : public IApp, public INorthPlatform {
 
   //根据北向代理名定位北向代理
   std::shared_ptr<Northor> findNorthByName(const std::string& northName);
+
+  //根据北向名称找到所有北向
+  std::list<XnorthOption> getNorthOptionsByNorthName(
+      const std::string& northName);
 
   //根据北向代理名设置北向代理
   void setNorthByName(const std::string& northName,
