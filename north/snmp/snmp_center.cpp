@@ -55,6 +55,7 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
 
 //只会将状态改为启动
 int SnmpCenter::StartOption(const XnorthOption& option) {
+  Info("snmp start with option:{}", option.DebugString());
   if (m_runFlag) return SUCCESS_X;
   if (MIBAvailable()) {
     //不应该走这个分支
@@ -72,7 +73,7 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
     nlohmann::json optionJson;
     try {
       optionJson = nlohmann::json::parse(option.option());
-      bool defaultOID = optionJson["oidRule"] == "default";
+      bool defaultOID = optionJson["oidRule"] == 1;
 
       if (!m_mibManager->UpdateOption(defaultOID, option.name())) {
         Error("snmp update resource error!");
@@ -99,7 +100,7 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
 }
 
 int SnmpCenter::UpdateOption(const XnorthOption& option) {
-  Info("snmp update option:{}", option.DebugString());
+  Info("snmp update with option:{}", option.DebugString());
   if (!m_id.empty() && option.id() != m_id) {
     Error("snmp north get conflicting id: {} , existing: {}", m_id,
           option.id());

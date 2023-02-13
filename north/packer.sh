@@ -22,7 +22,7 @@ version=`cat mainfest.json |grep version |awk -F "\"" '{print $4}'`
 packageName=${northTarget}_${version}.tar
 # 自动更新打包时间 如果不需要则注释以下两行
 date=`date "+%Y-%m-%d"`
-sed -i 's/\("create_time": "\).*/\1'"$date"'"/g' mainfest.json
+sed -i 's/\("createTime": "\).*/\1'"$date"'"/g' mainfest.json
 
 mkdir -p ${targetArch}
 mv `ls -l|grep -v "^d" |awk '{print$9}' |grep -v "lib\|.tar" |xargs` ${targetArch}
