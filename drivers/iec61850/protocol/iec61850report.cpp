@@ -12,9 +12,8 @@ ReportController::ReportController(std::string& inref,
   this->ref = inref + model->instance;
   this->refwithoutinstance = inref;
   this->rcb = NULL;
-  this->connect();
+  this->entryID = NULL;
   if (refwithoutinstance.find(".BR.") != std::string::npos) {
-    if (rcb != NULL) this->entryID = ClientReportControlBlock_getEntryId(rcb);
     this->bufferd = true;
   }
   //   this->SetDataset();
@@ -24,11 +23,11 @@ ReportController::ReportController(std::string& inref,
 IedClientError ReportController::connect() {
   IedClientError error;
   auto temModel = model.lock();
-  if (temModel != nullptr) {
+  if (temModel != nullptr && temModel->conn->available()) {
     this->rcb = IedConnection_getRCBValues(temModel->conn->GetRunningConn(), &error,
                                            ref.c_str(), this->rcb);
     if (error != IED_ERROR_OK) {
-      printf("获取rcb错误，err = %d\n", error);
+      Info("获取rcb错误，err = {}", error);
     }
     return error;
   } else {
@@ -41,7 +40,7 @@ ReportController::~ReportController() {
   if (this->rcb != nullptr) {
     ClientReportControlBlock_destroy(this->rcb);
   }
-  if (this->entryID != nullptr) MmsValue_delete(this->entryID);
+  if (this->entryID != NULL) MmsValue_delete(this->entryID);
 }
 
 IedClientError ReportController::Enable() {
@@ -143,10 +142,10 @@ IedClientError ReportController::StartRCB() {
   error = SetOptFlds();
   if (error != IED_ERROR_OK) return error;
   if (bufferd) {
-    if (entryID == NULL) {
-      error = SetEntryId();
-    } else {
+    if (entryID != NULL) {
       error = SetCurrentEntryId();
+    } else {
+      if (rcb != NULL) this->entryID = ClientReportControlBlock_getEntryId(rcb);
     }
   }
   error = Enable();

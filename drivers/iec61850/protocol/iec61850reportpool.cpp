@@ -423,7 +423,7 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
   for (auto& report : reportpool->Pool) {
     std::cout << report.first << std::endl;
     std::cout << report.second->datasetRef << std::endl;
-    report.second->Enable();
+    // report.second->Enable();
   }
   for (auto& reportItem : iec61850Board->reportMap) {
     auto reportref = reportItem.first;

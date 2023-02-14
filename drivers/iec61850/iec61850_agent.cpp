@@ -101,10 +101,10 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
 
   conn->model_ = iec61850_board->model;
 
-  auto err = conn->Connect(a_ip, b_ip, std::atoi(port.c_str()));
-  if (err != IED_ERROR_OK) {
-    std::cout << "connect err = " << err << std::endl;
-  }
+  // auto err = conn->Connect(a_ip, b_ip, std::atoi(port.c_str()));
+  // if (err != IED_ERROR_OK) {
+  //   std::cout << "connect err = " << err << std::endl;
+  // }
   /* 3. 注册业务的builder */
   if (!iec61850_board->readSpotMap.empty())
     iec61850Model->withBusinesses(IEC61850reader::build);
@@ -114,6 +114,10 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   iec61850Model->withBusinesses(IEC61850WriteController::build);
 
   iec61850Model->buildBusinesses();
+  auto err = conn->Connect(a_ip, b_ip, std::atoi(port.c_str()));
+  if (err != IED_ERROR_OK) {
+    std::cout << "connect err = " << err << std::endl;
+  }
 
   for (auto& business : iec61850Model->businessPool) {
     business.second->start();

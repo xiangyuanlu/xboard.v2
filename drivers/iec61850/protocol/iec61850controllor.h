@@ -9,6 +9,7 @@
 #include <thread>
 #include <unordered_map>
 
+#include "defer.h"
 #include "iec61850basebusiness.h"
 #include "libiec61850/iec61850_client.h"
 
@@ -17,10 +18,12 @@ class IEC61850Board;
 class IEC61850Model;
 
 class IEC61850Controller : public IEC61850baseBusiness {
+ private:
   std::mutex controlPool_mu;  // protect following
   std::unordered_map<std::string, sControlObjectClient*> controlPool;
 
   ControlObjectClient getControlObject(std::string& ref);
+  Defer defer;
 
  public:
   IEC61850Controller(std::shared_ptr<IEC61850Model> model);

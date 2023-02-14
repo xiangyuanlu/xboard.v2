@@ -116,7 +116,6 @@ IEC61850_EXPORT int Control(
     return result;
   }
 
-  std::cout << "find spot failed" << std::endl;
   return -1;
 }
 
@@ -155,6 +154,7 @@ IEC61850_EXPORT int StopBoardCollect(
       iec61850_board->iec61850status_ = XbrotherStatus::StopCollect;
       iec61850_board->model->conn->Close();  // 停止连接
     }
+    Info("board {} stops collecting ", board_id);
   }
   return 0;
 }

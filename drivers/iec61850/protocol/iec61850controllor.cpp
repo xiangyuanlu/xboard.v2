@@ -101,15 +101,23 @@ bool IEC61850Controller::restart() {
 }
 
 ControlObjectClient IEC61850Controller::getControlObject(std::string &ref) {
-  ControlObjectClient control;
   std::lock_guard<std::mutex> mu(controlPool_mu);
   auto temModel = this->model.lock();
-  if (temModel == nullptr) return control;
+  if (temModel == nullptr) return nullptr;
+  ControlObjectClient control = NULL;
   auto iter = controlPool.find(ref);
   if (iter == controlPool.end()) {
     control =
         ControlObjectClient_create(ref.c_str(), temModel->GetConnection());
-    controlPool[ref] = control;
+    if (control != NULL) {
+      controlPool[ref] = control;
+      defer += [=] {
+        Info("delete controlObject {}", ref);
+        if (controlPool[ref] != nullptr) {
+          ControlObjectClient_destroy(controlPool[ref]);
+        }
+      };
+    }
   } else {
     control = iter->second;
   }
