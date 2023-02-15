@@ -9,16 +9,31 @@ IEC61850Singleconnection::IEC61850Singleconnection() {
   ConnA = IedConnection_create();
 }
 
-IEC61850Singleconnection::~IEC61850Singleconnection() {}
-
-bool IEC61850Singleconnection::exit() {
-  IedConnection_close(ConnA);
+IEC61850Singleconnection::~IEC61850Singleconnection() {
   setTerminalFlag(false);
   is_close = 1;
   RunningConn = nullptr;
   // 等待结束
   if (TcpRecoverer.joinable()) TcpRecoverer.join();
-  IedConnection_destroy(ConnA);
+  if (ConnA != nullptr) {
+    IedConnection_close(ConnA);
+    IedConnection_destroy(ConnA);
+    ConnA = nullptr;
+  }
+  Info("iec61850 connection exit");
+}
+
+bool IEC61850Singleconnection::exit() {
+  setTerminalFlag(false);
+  is_close = 1;
+  RunningConn = nullptr;
+  // 等待结束
+  if (TcpRecoverer.joinable()) TcpRecoverer.join();
+  if (ConnA != nullptr) {
+    IedConnection_close(ConnA);
+    IedConnection_destroy(ConnA);
+    ConnA = nullptr;
+  }
   Info("iec61850 connection exit");
   return true;
 }
@@ -106,7 +121,6 @@ IedClientError IEC61850Singleconnection::Connect(const std::string& ip1,
       std::thread(&IEC61850Singleconnection::ConnectionRecoverer, this);
   RunningConn = ConnA;
   RunningIP = IPA;
-  RunningNetwork = NetworkIndex::A;
   is_close = 0;
 
   auto temBoard = model_.lock()->board.lock();
@@ -147,11 +161,6 @@ IedConnection IEC61850Singleconnection::GetRunningConn() {
 std::string IEC61850Singleconnection::GetRunningIP() {
   std::lock_guard<std::mutex> lg(mu);
   return this->RunningIP;
-}
-
-NetworkIndex IEC61850Singleconnection::GetNetworkIndex() {
-  std::lock_guard<std::mutex> lg(mu);
-  return RunningNetwork;
 }
 
 void IEC61850Singleconnection::setTerminalFlag(bool i) {

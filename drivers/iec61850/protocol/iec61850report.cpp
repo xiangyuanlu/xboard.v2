@@ -11,8 +11,8 @@ ReportController::ReportController(std::string& inref,
   this->model = model;
   this->ref = inref + model->instance;
   this->refwithoutinstance = inref;
-  this->rcb = NULL;
-  this->entryID = NULL;
+  this->rcb = nullptr;
+  this->entryID = nullptr;
   if (refwithoutinstance.find(".BR.") != std::string::npos) {
     this->bufferd = true;
   }
@@ -39,8 +39,8 @@ ReportController::~ReportController() {
   Disable();
   if (this->rcb != nullptr) {
     ClientReportControlBlock_destroy(this->rcb);
+    rcb = nullptr;
   }
-  if (this->entryID != NULL) MmsValue_delete(this->entryID);
 }
 
 IedClientError ReportController::Enable() {
@@ -70,7 +70,7 @@ IedClientError ReportController::Install(ReportCallbackFunction Func,
                                          void* parameter) {
   if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
   auto temModel = model.lock();
-  if (temModel != nullptr) {
+  if (temModel != nullptr && temModel->conn->available()) {
     IedConnection_installReportHandler(
         temModel->conn->GetRunningConn(), refwithoutinstance.c_str(),
         ClientReportControlBlock_getRptId(rcb), Func, (void*)this);
@@ -142,10 +142,10 @@ IedClientError ReportController::StartRCB() {
   error = SetOptFlds();
   if (error != IED_ERROR_OK) return error;
   if (bufferd) {
-    if (entryID != NULL) {
+    if (entryID != nullptr) {
       error = SetCurrentEntryId();
     } else {
-      if (rcb != NULL) this->entryID = ClientReportControlBlock_getEntryId(rcb);
+      if (rcb != nullptr) this->entryID = ClientReportControlBlock_getEntryId(rcb);
     }
   }
   error = Enable();

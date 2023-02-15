@@ -20,7 +20,6 @@ class IEC61850Singleconnection : public iec61850::IConnection {
   std::mutex mu;                        //保护 running conn
   IedConnection RunningConn = nullptr;  // 这个其实是指针
   std::string RunningIP;
-  NetworkIndex RunningNetwork;  // network A: 0 ; network B: 1
   IedConnection ConnA = nullptr;
 
   //   std::thread TcpAliveKeeper;
@@ -42,7 +41,6 @@ class IEC61850Singleconnection : public iec61850::IConnection {
 
   IedConnection GetRunningConn() override;
   std::string GetRunningIP() override;
-  NetworkIndex GetNetworkIndex() override;
   bool available();
 
   void Close() override;

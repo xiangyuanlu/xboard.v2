@@ -99,7 +99,7 @@ bool IEC61850FileControllor::collect() {
   }
   // 1.sleep
   {
-    if (temModel->conn == NULL || temModel->conn->getTerminalFlag() == false) {
+    if (temModel->conn == nullptr || temModel->conn->getTerminalFlag() == false) {
       Info("board {} file controller exit", temBoard->board_info_->resource_id);
       return false;
     }

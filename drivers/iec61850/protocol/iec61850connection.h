@@ -44,7 +44,7 @@ class IEC61850connection : public iec61850::IConnection {
 
   IedConnection GetRunningConn() override;
   std::string GetRunningIP() override;
-  NetworkIndex GetNetworkIndex() override;
+  NetworkIndex GetNetworkIndex();
   bool available();
   void Close() override;
 

@@ -20,7 +20,6 @@ class IConnection {
  public:
   virtual IedConnection GetRunningConn() = 0;
   virtual std::string GetRunningIP() = 0;
-  virtual NetworkIndex GetNetworkIndex() = 0;
   virtual bool getTerminalFlag() = 0;
   virtual void Close() = 0;
   virtual bool exit() = 0;

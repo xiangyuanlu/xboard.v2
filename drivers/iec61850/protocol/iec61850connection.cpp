@@ -25,10 +25,12 @@ IEC61850connection::~IEC61850connection() {
   if (ConnA != nullptr) {
     IedConnection_close(ConnA);
     IedConnection_destroy(ConnA);
+    ConnA = nullptr;
   }
   if (ConnB != nullptr) {
     IedConnection_close(ConnB);
     IedConnection_destroy(ConnB);
+    ConnB = nullptr;
   }
   Info("iec61850 connection exit");
 }
@@ -42,10 +44,12 @@ bool IEC61850connection::exit() {
   if (ConnA != nullptr) {
     IedConnection_close(ConnA);
     IedConnection_destroy(ConnA);
+    ConnA = nullptr;
   }
   if (ConnB != nullptr) {
     IedConnection_close(ConnB);
     IedConnection_destroy(ConnB);
+    ConnB = nullptr;
   }
   Info("iec61850 connection exit");
   return true;

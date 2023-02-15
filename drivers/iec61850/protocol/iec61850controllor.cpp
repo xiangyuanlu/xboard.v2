@@ -28,7 +28,7 @@ bool IEC61850Controller::select(std::string &ref, bool inVal) {
 bool IEC61850Controller::select(std::string &ref, sMmsValue *inVal) {
   ControlObjectClient control = getControlObject(ref);
   // 设置值
-  if (control == NULL) {
+  if (control == nullptr) {
     return false;
   }
   return ControlObjectClient_selectWithValue(control, inVal);
@@ -37,7 +37,7 @@ bool IEC61850Controller::select(std::string &ref, sMmsValue *inVal) {
 bool IEC61850Controller::select(std::string &ref) {
   ControlObjectClient control = getControlObject(ref);
   // 设置值
-  if (control == NULL) {
+  if (control == nullptr) {
     return false;
   }
   return ControlObjectClient_select(control);
@@ -48,7 +48,7 @@ bool IEC61850Controller::operate(std::string &ref, bool inVal) {
   if (temModel != nullptr && temModel->conn->available()) {
     ControlObjectClient control = getControlObject(ref);
     // 设置值
-    if (control == NULL) {
+    if (control == nullptr) {
       return false;
     }
     MmsValue *ctlVal = MmsValue_newBoolean(inVal);
@@ -66,7 +66,7 @@ bool IEC61850Controller::operate(std::string &ref, sMmsValue *inVal) {
   if (temModel != nullptr && temModel->conn->available()) {
     ControlObjectClient control = getControlObject(ref);
     // 设置值
-    if (control == NULL) {
+    if (control == nullptr) {
       return false;
     }
     return ControlObjectClient_operate(control, inVal, 0);
@@ -81,7 +81,7 @@ bool IEC61850Controller::cancel(std::string &ref) {
   if (temModel != nullptr) {
     ControlObjectClient control =
         ControlObjectClient_create(ref.c_str(), temModel->GetConnection());
-    if (control == NULL) {
+    if (control == nullptr) {
       return false;
     }
     ControlObjectClient_cancel(control);
@@ -99,9 +99,9 @@ bool IEC61850Controller::start() {
 bool IEC61850Controller::exit() {
   auto iter = controlPool.begin();
   while (iter != controlPool.end()) {
-    if (iter->second != NULL) {
+    if (iter->second != nullptr) {
       ControlObjectClient_destroy(iter->second);
-      iter->second = NULL;
+      iter->second = nullptr;
     }
     iter = controlPool.erase(iter);
   }
@@ -117,12 +117,12 @@ ControlObjectClient IEC61850Controller::getControlObject(std::string &ref) {
   std::lock_guard<std::mutex> mu(controlPool_mu);
   auto temModel = this->model.lock();
   if (temModel == nullptr) return nullptr;
-  ControlObjectClient control = NULL;
+  ControlObjectClient control = nullptr;
   auto iter = controlPool.find(ref);
   if (iter == controlPool.end()) {
     control =
         ControlObjectClient_create(ref.c_str(), temModel->GetConnection());
-    if (control != NULL) {
+    if (control != nullptr) {
       controlPool[ref] = control;
     }
   } else {

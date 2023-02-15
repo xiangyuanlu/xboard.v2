@@ -220,6 +220,8 @@ int IEC61850Board::testIedConnect() {
   IedConnection_close(connB);
   IedConnection_destroy(connA);
   IedConnection_destroy(connB);
+  connA = nullptr;
+  connB = nullptr;
   if (err1 == IedClientError::IED_ERROR_OK ||
       err2 == IedClientError::IED_ERROR_OK) {
     return 0;

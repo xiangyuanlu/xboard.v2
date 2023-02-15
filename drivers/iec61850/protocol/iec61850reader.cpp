@@ -28,7 +28,7 @@ bool IEC61850reader::readoperate() {
   std::vector<SpotValue> valList;
   std::string val_str = "";
   IedClientError err;
-  MmsValue *read_result = NULL;
+  MmsValue *read_result = nullptr;
 
   int64_t mTimestamp = this->getMillisecondTimeNow();
   int i = 0;
@@ -52,7 +52,7 @@ bool IEC61850reader::readoperate() {
     }
     char buffer[500];
     uint32_t bufferSize = 500;
-    if (read_result != NULL) {
+    if (read_result != nullptr) {
       switch (MmsValue_getType(read_result)) {
         case MMS_STRUCTURE:
         case MMS_BIT_STRING: {

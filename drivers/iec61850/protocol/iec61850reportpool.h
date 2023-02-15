@@ -53,5 +53,5 @@ class IEC61850reportpool : public IEC61850baseBusiness {
   static std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> build(
       std::shared_ptr<IEC61850Board> iec61850Board);
 };
-
+void reportCallbackFunction(void* parameter, ClientReport report);
 #endif  // LIBIEC61850_IEC61850REPORTPOOL_H

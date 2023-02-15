@@ -22,20 +22,40 @@ IEC61850reportpool::IEC61850reportpool(std::shared_ptr<IEC61850Model> model) {
 }
 
 bool IEC61850reportpool::start() {
-  bool flag = false;
-  auto temModel = model.lock();
-  if (temModel != nullptr && temModel->conn->available()) {
-    flag = restart();
-    Info("board reportpool start {} ", flag);
+  lastTime = 0;
+  auto temBoard = model.lock()->board.lock();
+  if (temBoard == nullptr) {
+    Error("board {} is null");
+    return false;
   }
 
+  if (this->Pool.empty()) {
+    auto iec61850board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
+    for (auto& reportItem : iec61850board->reportMap) {
+      auto reportref = reportItem.first;
+      AddReportFromRef(reportref);
+    }
+  }
+
+  bool flag = true;
+  for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
+    auto& report = iter->second;
+    //已被使能的则跳过
+    if (report->enableStatus) continue;
+    IedClientError error;
+
+    error = report->StartRCB();
+    if (error != IED_ERROR_OK) flag = false;
+    report->Install(reportCallbackFunction, report.get());
+  }
+  run = flag;
   return flag;
 }
 
 bool IEC61850reportpool::exit() {
   std::cout << "exit report pool" << std::endl;
-  Pool.clear();
   run = false;
+  Pool.clear();
   return true;
 }
 
@@ -126,10 +146,10 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
 
   MmsValue* dataSetValues = ClientReport_getDataSetValues(report);
   MmsValue* entryid = ClientReport_getEntryId(report);
-  if (entryid != NULL) {
+  if (entryid != nullptr) {
     reportcontroller->entryID = entryid;
   }
-  if (entryid != NULL) {
+  if (entryid != nullptr) {
     for (int i = 0; i < 8; i++) {
       reportcontroller->mms_entryid[i] =
           MmsValue_getOctetStringOctet(entryid, i);
@@ -190,10 +210,10 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
           }
           value = MmsValue_getElement(
               value, std::atoi(spotinfo->valueIndex[i].c_str()));
-          if (value == NULL) break;
+          if (value == nullptr) break;
         }
 
-        if (value == NULL) {
+        if (value == nullptr) {
           Debug("board  {} resourceid {}  ref {} :failed to deal with level",
                 iec61850_board->board_info_->resource_id, spotinfo->resource_id,
                 spotinfo->ref);
@@ -204,18 +224,18 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
         for (uint i = 1; i < spotinfo->timestampIndex.size(); i++) {
           val_t = MmsValue_getElement(
               val_t, std::atoi(spotinfo->timestampIndex[i].c_str()));
-          if (val_t == NULL) break;
+          if (val_t == nullptr) break;
         }
 
         //解品质层次
         for (uint i = 1; i < spotinfo->qualityIndex.size(); i++) {
           val_quality = MmsValue_getElement(
               val_quality, std::atoi(spotinfo->qualityIndex[i].c_str()));
-          if (val_quality == NULL) break;
+          if (val_quality == nullptr) break;
         }
 
         //设置时间
-        if (val_t != NULL && MmsValue_getType(val_t) == MMS_UTC_TIME) {
+        if (val_t != nullptr && MmsValue_getType(val_t) == MMS_UTC_TIME) {
           unixTime = MmsValue_getUtcTimeInMs(val_t);
           if (unixTime == 0)
             unixTime = unixTime_report;
@@ -336,34 +356,8 @@ int64_t IEC61850reportpool::getMillisecondTimeNow() {
 }
 
 bool IEC61850reportpool::restart() {
-  lastTime = 0;
-  auto temBoard = model.lock()->board.lock();
-  if (temBoard == nullptr) {
-    Error("board {} is null");
-    return false;
-  }
-
-  if (this->Pool.empty()) {
-    auto iec61850board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
-    for (auto& reportItem : iec61850board->reportMap) {
-      auto reportref = reportItem.first;
-      AddReportFromRef(reportref);
-    }
-  }
-
-  bool flag = true;
-  for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
-    auto& report = iter->second;
-    //已被使能的则跳过
-    if (report->enableStatus) continue;
-    IedClientError error;
-
-    error = report->StartRCB();
-    if (error != IED_ERROR_OK) flag = false;
-    report->Install(reportCallbackFunction, report.get());
-  }
-  run = flag;
-  return flag;
+  run = false;
+  return start();
 }
 
 bool IEC61850reportpool::collect() {
