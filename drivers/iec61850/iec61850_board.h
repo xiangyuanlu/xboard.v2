@@ -7,7 +7,7 @@
 
 class IEC61850Board : public Board {
  public:
-  XbrotherStatus iec61850status_{XbrotherStatus::UnKown};
+  //   XbrotherStatus iec61850status_{XbrotherStatus::UnKown};
   std::shared_ptr<IEC61850Model> model;
 
   // report -> Iec61850 spot
@@ -25,10 +25,6 @@ class IEC61850Board : public Board {
 
   std::unordered_map<std::string, std::shared_ptr<iec61850WriteSpot>>
       refWriteSpotMap;
-  // resourceid -> Iec61850 spot
-  // std::mutex spotInfo_mu;
-  // std::unordered_map<std::string, std::shared_ptr<iec61850ReadSpot>>
-  // spotinfoMap_;
 
   int testIedConnect();
 

@@ -145,8 +145,8 @@ void IEC61850connection::ConnectionListen() {
     // 更改设备状态为通信中断
     temBoard->status_.virDevInterrupt();
     auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
-    if (iec61850_board != nullptr)
-      iec61850_board->iec61850status_ = XbrotherStatus::CommunicationError;
+    // if (iec61850_board != nullptr)
+    //   iec61850_board->iec61850status_ = XbrotherStatus::CommunicationError;
 
     //切换报告控制块的使能状态
     auto iter = temModel->businessPool.find("reportPool");
@@ -203,7 +203,8 @@ void IEC61850connection::ConnectionListen() {
     }
 
     //通信状态切为正常
-    iec61850_board->iec61850status_ = XbrotherStatus::Normal;
+    temBoard->status_.StartCollect();
+    // iec61850_board->iec61850status_ = XbrotherStatus::Normal;
 
     for (auto& par : this->model_.lock().get()->businessPool) {
       par.second->restart();

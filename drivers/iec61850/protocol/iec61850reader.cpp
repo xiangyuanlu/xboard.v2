@@ -114,7 +114,7 @@ bool IEC61850reader::readoperate() {
   }
   SpotValue brdVal;
   brdVal.resource_id = temBoard->board_info_->resource_id;
-  brdVal.status = iec61850_board->iec61850status_;
+  brdVal.status = temBoard->status_.Value();
   brdVal.value = std::to_string((int)brdVal.status);
   brdVal.timestamp = mTimestamp / 1000;
   SpotValueManager::Instance().AddValue(brdVal, valList);

@@ -134,7 +134,7 @@ IEC61850_EXPORT int StartBoardCollect(
                                              iec61850_board->model->conn->port);
       }
       if (iec61850_board->model->conn->available() == true) {
-        iec61850_board->iec61850status_ = XbrotherStatus::Normal;
+        // iec61850_board->iec61850status_ = XbrotherStatus::Normal;
         for (auto &par : iec61850_board->model->businessPool) {
           par.second->restart();
         }
@@ -151,7 +151,7 @@ IEC61850_EXPORT int StopBoardCollect(
     if (board != nullptr) {
       board->status_.StopCollet();
       auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
-      iec61850_board->iec61850status_ = XbrotherStatus::StopCollect;
+      // iec61850_board->iec61850status_ = XbrotherStatus::StopCollect;
       iec61850_board->model->conn->Close();  // 停止连接
     }
     Info("board {} stops collecting ", board_id);

@@ -61,7 +61,7 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
 
     //连接断开切换状态
     if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
-      iec61850_board->iec61850status_ = XbrotherStatus::CommunicationError;
+      temBoard->status_.virDevInterrupt();
     }
 
     // 尝试重联
@@ -80,7 +80,7 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
 
     if (reconnected) {
       //通信状态切为正常
-      iec61850_board->iec61850status_ = XbrotherStatus::Normal;
+      temBoard->status_.StartCollect();
 
       for (auto& par : temModel->businessPool) {
         par.second->restart();

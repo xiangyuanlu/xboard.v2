@@ -12,7 +12,9 @@ IEC61850Controller::IEC61850Controller(std::shared_ptr<IEC61850Model> model) {
   this->model = model;
 }
 
-IEC61850Controller::~IEC61850Controller() {}
+IEC61850Controller::~IEC61850Controller() {
+  exit();
+}
 
 bool IEC61850Controller::select(std::string &ref, bool inVal) {
   ControlObjectClient control = getControlObject(ref);
@@ -94,9 +96,20 @@ bool IEC61850Controller::start() {
   return true;
 }
 
-bool IEC61850Controller::exit() { return true; }
-bool IEC61850Controller::restart() {
+bool IEC61850Controller::exit() {
+  auto iter = controlPool.begin();
+  while (iter != controlPool.end()) {
+    if (iter->second != NULL) {
+      ControlObjectClient_destroy(iter->second);
+      iter->second = NULL;
+    }
+    iter = controlPool.erase(iter);
+  }
   controlPool.clear();
+  return true;
+}
+bool IEC61850Controller::restart() {
+  exit();
   return true;
 }
 
@@ -111,12 +124,6 @@ ControlObjectClient IEC61850Controller::getControlObject(std::string &ref) {
         ControlObjectClient_create(ref.c_str(), temModel->GetConnection());
     if (control != NULL) {
       controlPool[ref] = control;
-      defer += [=] {
-        Info("delete controlObject {}", ref);
-        if (controlPool[ref] != nullptr) {
-          ControlObjectClient_destroy(controlPool[ref]);
-        }
-      };
     }
   } else {
     control = iter->second;

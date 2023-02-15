@@ -65,24 +65,27 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
 
   /* 2. 建立模型和连接 */
   std::shared_ptr<iec61850::IConnection> conn;
-  std::string a_ip, b_ip, port, savePath;
+  std::string a_ip, b_ip, port, savePath, instance, timezone;
   //是否开启录波的flag
   bool blobOption = true;
 
   a_ip = std::string(transferParams["ip1"]);
   b_ip = std::string(transferParams["ip2"]);
   port = std::string(transferParams["port"]);
+  savePath = std::string(protocolParams["localpath"]);
+  instance = std::string(protocolParams["instance"]);
+  timezone = std::string(protocolParams["timezone"]);
+  if ((a_ip.empty() && b_ip.empty()) || port.empty() || savePath.empty() || instance.empty() || timezone.empty()) {
+    Error("invalid params,add board failed");
+    return PARAMS_ERROR;
+  }
+
+  //区分单双网
   if (b_ip.empty() || b_ip == "0.0.0.0" || b_ip == a_ip)
     conn = std::make_shared<IEC61850Singleconnection>();
   else
     conn = std::make_shared<IEC61850connection>();
 
-  savePath = std::string(protocolParams["localpath"]);
-  std::string instance = std::string(protocolParams["instance"]);
-  std::string timezone = std::string(protocolParams["timezone"]);
-  if (timezone.empty()) {
-    timezone = std::string(transferParams["timezone"]);
-  }
   if (savePath.empty() || savePath == "\"\"") blobOption = false;
   std::cout << savePath << blobOption << std::endl;
   if (timezone.empty()) timezone = "0";
@@ -94,17 +97,13 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   //加载设备
   auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
   iec61850_board->model = iec61850Model;
+  conn->model_ = iec61850_board->model;
+
   boards_.push_back(board);
   boards_by_id_[board->board_info_->resource_id] =
       board;  // 设置从 boardid 找到 board
   board->agent_ = weak_from_this();
 
-  conn->model_ = iec61850_board->model;
-
-  // auto err = conn->Connect(a_ip, b_ip, std::atoi(port.c_str()));
-  // if (err != IED_ERROR_OK) {
-  //   std::cout << "connect err = " << err << std::endl;
-  // }
   /* 3. 注册业务的builder */
   if (!iec61850_board->readSpotMap.empty())
     iec61850Model->withBusinesses(IEC61850reader::build);
@@ -114,19 +113,17 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   iec61850Model->withBusinesses(IEC61850WriteController::build);
 
   iec61850Model->buildBusinesses();
-  auto err = conn->Connect(a_ip, b_ip, std::atoi(port.c_str()));
-  if (err != IED_ERROR_OK) {
-    std::cout << "connect err = " << err << std::endl;
-  }
 
-  for (auto& business : iec61850Model->businessPool) {
-    business.second->start();
+  //先判断board状态再采集
+  if (board->status_.Value() != XbrotherStatus::StopCollect) {
+    auto err = conn->Connect(a_ip, b_ip, std::atoi(port.c_str()));
+    if (err != IED_ERROR_OK) {
+      Info("connect err :{}", err);
+    } else {
+      for (auto& business : iec61850Model->businessPool)
+        business.second->start();
+    }
   }
-
-  if (board->status_.Value() == 255)
-    iec61850_board->iec61850status_ = XbrotherStatus::Normal;
-  else
-    iec61850_board->iec61850status_ = board->status_.Value();
 
   ResetAgent();
   return 0;
@@ -149,7 +146,7 @@ int IEC61850Agent::UpdateBoard(std::shared_ptr<Board> board) {
     boards_by_id_[board->board_info_->resource_id] = board;
   }
   auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
-  iec61850_board->iec61850status_ = XbrotherStatus::Normal;
+  // iec61850_board->iec61850status_ = board->status_.Value();
   ResetAgent();
   return 0;
 }

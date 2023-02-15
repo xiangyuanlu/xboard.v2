@@ -291,7 +291,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
     }
     SpotValue brdVal;
     brdVal.resource_id = temBoard->board_info_->resource_id;
-    brdVal.status = iec61850_board->iec61850status_;
+    brdVal.status = XbrotherStatus::Normal;
     brdVal.value = std::to_string((int)brdVal.status);
     brdVal.timestamp = timeNow / 1000;
     SpotValueManager::Instance().AddValue(brdVal, valList);
@@ -312,7 +312,7 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
 
   int64_t lastTimeRev = lastTime;
   for (auto& spot : iec61850_board->reportValues) {
-    spot->value = "-";
+    // spot->value = "-";
     spot->status = status;
     val_vector.emplace_back(spot->id, spot->resource_id, spot->value, status,
                             spot->timestamp, 0, spot->time_ms);
