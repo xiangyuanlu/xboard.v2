@@ -274,6 +274,8 @@ int EventApp::ParseRuleMapFile(const std::string& fileName) {
       auto ruleItems = ruleMapItem["rule"];
       for (auto& ruleItem : ruleItems) {
         JSRule rule;
+        if (ruleItem.contains("disable") && ruleItem["disable"].get<bool>())
+          continue;
         rule.name = ruleItem["name"].get<std::string>();
         rule.type = ruleItem["type"].get<std::string>();
         rule.payload = ruleItem["payload"].get<std::string>();
@@ -324,6 +326,8 @@ int EventApp::ParseCompressFile(const std::string& fileName) {
     for (auto& ruleMapItem : rulreMap) {
       string relid = ruleMapItem["reid"].get<string>();
       auto ruleItem = ruleMapItem["rule"];
+      if (ruleItem.contains("disable") && ruleItem["disable"].get<bool>())
+        continue;
       JSCompressor rule;
       nlohmann::json comPayload;
       comPayload["mode"] = ruleItem["mode"].get<std::string>();
