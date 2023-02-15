@@ -1,6 +1,7 @@
 {
-    "northName": "IEC61850North",
-    "title": "IEC61850北向",
-    "protocolName": "iec61850",
-    "descrption": "IEC61850北向插件,2023-02-10",
-    "detail": true,
+    "xlsx_path": "/xbrother/app/xtemplate/norths/IEC61850North/datamap.xlsx",
+    "cfg_path": "/xbrother/app/xtemplate/norths/IEC61850North/xbrother.cfg",
+    "log_path": "/home/xbrother/data/log/",
+    "TCPport": "102"
+
+}
