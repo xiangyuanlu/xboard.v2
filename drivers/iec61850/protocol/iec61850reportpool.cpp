@@ -72,13 +72,15 @@ IedClientError IEC61850reportpool::GIALL() {
             this->model->board->board_info_->resource_id, iter->second->ref,
             error);
       GiErrCount++;
+      //总召失败超过5次将所有报告使能状态置为false，停止采集，监听函数检测到停止采集再重新使能
       if (GiErrCount >= 5) {
         GiErrCount = 0;
         setEnableStatus(false);
+        run = false;
+        Info("GI error 5 counts,restart enable");
       }
     }
   }
-  // std::cout << "GIALL over" << std::endl;
   return IED_ERROR_OK;
 }
 

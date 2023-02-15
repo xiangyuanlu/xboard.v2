@@ -190,6 +190,78 @@ void codecmanager::Init() {
 
     return bf;
   };
+  /**
+   * @brief UBInt8 8位无符号整型（大端）
+   * @example 1 ->  0x01,  257 -> 0x01
+   * @param value 输入的值为整数，只取最后一个字节
+   * @param params 不需要
+   * @param buf 生成的8位二进制数据
+   */
+  EncodeFuncMap["StrDecToHEX"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+    int ByteLen = -1;
+
+    for (const auto &arg : args) {
+      if (arg == "pspot" || (arg == "String")) {
+        continue;
+      }
+      if (ByteLen <= 0) {
+        absl::SimpleAtoi(arg, &ByteLen);
+      }
+    }
+    if (ByteLen < 0) {
+      ByteLen = 0;
+    }
+    auto bf = [ByteLen](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
+      int64_t tempValue = 0;
+      switch (value.index()) {
+        case 0:
+          tempValue = std::get<0>(value);
+          break;
+        case 1:
+          tempValue = std::get<1>(value);
+          break;
+        case 2: {
+          auto val = std::get<2>(value);
+          try {
+            tempValue = std::stoi(val);
+          } catch (...) {
+            return -1;
+          }
+          break;
+        }
+
+        default:
+          break;
+      }
+
+      //转16进制字符串
+      std::stringstream ss;
+      ss << std::hex << tempValue;
+      std::string hexValue = "";
+      ss >> hexValue;
+      int Len = ByteLen;
+
+      // 长度不足补0
+      int i = 0;
+      if (hexValue.size() < Len) {
+        for (i = 0; i < Len - hexValue.size(); i++) {
+          buf[i] = 0x30;
+        }
+      }
+
+      for (auto c : hexValue) {
+        if (c > 65) {
+          c = c - 32;
+        }
+
+        buf[i] = c;
+        i++;
+      }
+      return 0;
+    };
+
+    return bf;
+  };
 
   /**
    * @brief UBInt16 16位无符号整型（大端）

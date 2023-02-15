@@ -72,7 +72,10 @@ void IEC61850connection::ConnectionListen() {
       if (iter != this->model_.lock().get()->businessPool.end()) {
         auto reportpool =
             std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
-        if (!reportpool->run) reportpool->restart();
+        if (!reportpool->run) {
+          reportpool->restart();
+          Info("report restart");
+        }
         std::this_thread::sleep_for(std::chrono::milliseconds(2000));
       }
 

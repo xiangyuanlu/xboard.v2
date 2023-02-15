@@ -7,6 +7,7 @@
 #include <sys/types.h>
 #include <third_party/zstd/lib/zstd.h>
 
+#include <cmath>
 #include <iomanip>
 #include <sstream>
 
@@ -169,11 +170,13 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
     int spotBlockSize = spotUnitSize * spotUnitCount + sizeof(SpotUnitHead);
     for (auto &iter : resMap) {
       if (iter.first > maxSportId) continue;
-      //根据id查询偏移量
-      offset = spotBlockSize * iter.first;
+      //根据id查询偏移量,id从1开始，偏移量offset应从0开始
+      if (iter.first < 1) continue;
+      offset = spotBlockSize * (iter.first - 1);
       if (offset > dataLen) offset = dataLen - spotBlockSize;
       bool isFind = true;
       while (true) {
+        Debug("mapID:{},resID:{},maxID:{},dateLen:{},", iter.first, iter.second, maxSportId, dataLen);
         if (offset + spotBlockSize > dataLen) {
           Error("offset + spotBlockSize > dataLen");
           isFind = false;
@@ -243,7 +246,8 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
           sp.resource_id = iter.second;
           sp.timestamp = timestamp;
           //"----" char * [45 ,45 ,45 ,45] ->float = 9.84394e-12  , '-'=(int)45;  中断值存为浮点数
-          if (abs(v - 9.84394e-12) < 1e-12)
+
+          if (fabs(v - 9.84394e-12) < 1e-12)
             sp.value = "-";
           else
             sp.value = fmt::format("{:.8G}", v);
@@ -251,52 +255,6 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
         }
       }
     }
-    //        while (true) {
-    //            if (offset >= dataLen) {
-    //                break;
-    //            }
-    //
-    //            uint16_t id;
-    //            memcpy(&id, blockData + offset, sizeof(uint16_t));
-    //            if (resMap.count(id) == 0) {
-    //                offset += spotUnitSize * spotUnitCount + sizeof(uint32_t) + sizeof(uint16_t)*2;
-    //                continue;
-    //            }
-    //            offset += sizeof(uint16_t);
-    //
-    //            uint16_t realCount;
-    //            memcpy(&realCount, blockData + offset, sizeof(uint16_t));
-    //            offset += sizeof(uint16_t);
-    //
-    //            uint32_t refTs;
-    //            memcpy(&refTs, blockData + offset, sizeof(uint32_t));
-    //            offset += sizeof(uint32_t);
-    //
-    //            for (int i=0; i<realCount; i++) {
-    //                uint16_t deltaTs;
-    //                memcpy(&deltaTs, blockData + offset, sizeof(uint16_t));
-    //                offset += sizeof(uint16_t);
-    //
-    //                float v;
-    //                memcpy(&v, blockData + offset, sizeof(float));
-    //                offset += sizeof(float);
-    //
-    //                uint32_t timestamp = refTs + deltaTs;
-    //                if (timestamp >= begin && timestamp <= end) {
-    //                    if (res2values.find(resMap[id]) == res2values.end()) {
-    //                        res2values[resMap[id]] = std::vector<SpotValue>();
-    //                    }
-    //                    SpotValue sp;
-    //                    sp.resource_id = resMap[id];
-    //                    sp.timestamp = timestamp;
-    //                    sp.value = std::to_string(v);
-    //                    res2values[resMap[id]].push_back(sp);
-    //                }
-    //            }
-    //            if (realCount < spotUnitCount) {
-    //                offset += spotUnitSize * (spotUnitCount - realCount);
-    //            }
-    //        }
   };
   //读取文件进行查找
   for (auto file : files) {
@@ -332,7 +290,7 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
     std::list<BlockInfo *> bList;
 
     auto ReadData = [&]() {
-      Info("ReadData");
+      Debug("ReadData");
       lseek(tmpHandle, dat_begin, SEEK_SET);
       char *dataBuff = new char[dat_end - dat_begin];
       read(tmpHandle, dataBuff, dat_end - dat_begin);
@@ -348,7 +306,7 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
         }
 
         if (bInfo->compressType == CompressType::Identity) {
-          Info("ParseData");
+          Debug("ParseData");
           ParseData(dataBuff + dat_offset, bInfo->dataLen, bInfo->spotUnitCount, bInfo->maxSportId);
         } else {
           //解压
@@ -368,18 +326,18 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
       delete[] dataBuff;
     };
 
-    Error("begin:{},end:{}", begin, end);
+    Debug("begin:{},end:{}", begin, end);
     while (idx_offset + sizeof(BlockInfo) <= fileSize) {
       blockInfo = (BlockInfo *)(buff + idx_offset);
 
       idx_offset += sizeof(BlockInfo);
       if (blockInfo->startTs > end || blockInfo->endTs < begin) {
         dat_end += blockInfo->dataLen;
-        Error("blockInfo->startTs:{}, blockInfo->endTs:{}, blockInfo->maxSportId:{}, blockInfo->dataLen:{}, blockInfo->spotUnitCount:{}", blockInfo->startTs,
+        Debug("blockInfo->startTs:{}, blockInfo->endTs:{}, blockInfo->maxSportId:{}, blockInfo->dataLen:{}, blockInfo->spotUnitCount:{}", blockInfo->startTs,
               blockInfo->endTs, blockInfo->maxSportId, blockInfo->dataLen, blockInfo->spotUnitCount);
         continue;
       }
-      Error("dat_end:{}", dat_end);
+      Debug("dat_end:{}", dat_end);
       if (dat_begin < 0) dat_begin = dat_end;
       dat_end += blockInfo->dataLen;
 
@@ -390,7 +348,7 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
         dat_begin = -1;
       }
     }
-    Error("dat_begin:{}", dat_begin);
+    Debug("dat_begin:{}", dat_begin);
 
     //读取剩余部分数据
     if (dat_begin >= 0) {
@@ -409,7 +367,8 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
           SpotValue sp;
           sp.resource_id = iter.second;
           sp.timestamp = spotUnit.timestamp;
-          if (abs(spotUnit.value - 9.84394e-12) < 1e-12)
+
+          if (fabs(spotUnit.value - 9.84394e-12) < 1e-12)
             sp.value = "-";
           else
             sp.value = fmt::format("{:.8G}", spotUnit.value);
@@ -570,7 +529,7 @@ void TsdbEngineFile::WriteDataToFile() {
     {
       std::lock_guard<std::mutex> lock(dataMutex_);
       invaildSpots = 0;  //记录无效测点数
-      for (uint16_t i = 1; i <= maxSportId; i++) {
+      for (int i = 1; i <= maxSportId; i++) {
         if (idToDatasMap_.find(i) == idToDatasMap_.end() || idToDatasMap_[i].empty()) {
           invaildSpots++;
           continue;
@@ -791,7 +750,9 @@ void TsdbEngineFile::DeleteFilesOutdate() {
 
     int delta = 0;
     // date1比date2少时，date1日期加1
+
     while (true) {
+      Debug("year1:{},m1:{},d1:{}  year2:{},m2:{},d2:{}", year1, month1, day1, year2, month2, day2);
       if (year1 > year2 || (year1 == year2 && month1 > month2) || (year1 == year2 && month1 == month2 && day1 > day2)) {
         delta = -1;
         break;
@@ -833,13 +794,12 @@ void TsdbEngineFile::DeleteFilesOutdate() {
   ScanDir(-1, -1, files, true);
   for (auto &file : files) {
     int d = DateDiff(file);
-
-    if (d >= maxPersistenceTime_ || d < 0) {
+    if (d >= maxPersistenceTime_ * 30 || d < 0) {
       std::string str = mainDir_ + "/" + file + ".idx";
       remove(str.c_str());
       str = mainDir_ + "/" + file + ".dat";
       remove(str.c_str());
-      Error("Remove history file:{}", file);
+      Info("Remove history file:{},days:{}", file, d);
     }
   }
 }

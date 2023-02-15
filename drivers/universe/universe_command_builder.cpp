@@ -27,7 +27,7 @@ bool UniverseCommandBuilder::parseCommand(std::shared_ptr<Board> board, std::sha
     if (cmdArgs[0].empty() || cmdArgs[1].empty()) continue;
 
     if (cmdManual == nullptr) {
-      cmdManual = std::make_shared<UniverseCommand>(cmdArgs[0], board->board_info_->protocol_param);
+      cmdManual = std::make_shared<UniverseCommand>(cmdArgs[0], board->board_info_->protocol_param, board->board_info_->transfer_param);
       cmdManual->id_ = cmdID++;
       cmdManual->board_ = board;
     }
@@ -35,7 +35,7 @@ bool UniverseCommandBuilder::parseCommand(std::shared_ptr<Board> board, std::sha
       cmdManual->AddFlow(cmdArgs);
     } else {
       // commands.push_back(cmdManual);
-      cmdManual = std::make_shared<UniverseCommand>(cmdArgs[0], board->board_info_->protocol_param);
+      cmdManual = std::make_shared<UniverseCommand>(cmdArgs[0], board->board_info_->protocol_param, board->board_info_->transfer_param);
       cmdManual->board_ = board;
       cmdManual->id_ = cmdID++;
       cmdManual->AddFlow(cmdArgs);

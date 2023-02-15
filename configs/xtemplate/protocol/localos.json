@@ -1,0 +1,7 @@
+{
+  "protocol": "LOCALOS",
+  "description": "LocalOS",
+  "version": "1.0",
+  "agent": "LocalOSAgent",
+  "transfer": ["TcpTransfer"]
+}
