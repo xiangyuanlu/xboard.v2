@@ -1,5 +1,5 @@
 {
-    "northName": "61850North",
+    "northName": "IEC61850North",
     "title": "IEC61850北向",
     "protocolName": "iec61850",
     "descrption": "IEC61850北向插件,2023-02-10",
