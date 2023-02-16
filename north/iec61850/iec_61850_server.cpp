@@ -134,7 +134,7 @@ void IecServer::Stop() {
 void IecServer::Run() {
   Info("start thread {}",m_run);
   while (m_run) {
-	msleep(100);
+    msleep(600);
     if(spotlist.size() > 0) {
 		ProccessSpotValue();
     }
