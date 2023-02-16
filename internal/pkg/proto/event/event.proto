@@ -124,9 +124,13 @@ message AlarmRuleReq{
 	string re_id = 1 [json_name="re_id"];
 }
 
+message AlarmRuleDes{
+	string  type = 1 [json_name="type"];
+	string  playload= 2 [json_name="playload"];
+}
 message AlarmRuleResp{
 	string re_id = 1 [json_name="re_id"];
-	repeated string rules = 2 [json_name="rules"];
+	repeated AlarmRuleDes rules = 2 [json_name="rules"];
 }
 
 

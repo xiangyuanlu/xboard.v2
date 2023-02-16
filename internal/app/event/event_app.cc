@@ -612,7 +612,9 @@ int EventApp::PostAlarmRule(const AlarmRuleReq* request,
   if (it != m_mapRuleMap.end()) {
     response->set_re_id(it->first);
     for (auto rule : it->second) {
-      response->add_rules(rule.payload);
+      auto ruleDec = response->add_rules();
+      ruleDec->set_type(rule.type);
+      ruleDec->set_playload(rule.payload);
     }
     return SUCCESS_X;
   }
@@ -646,6 +648,27 @@ int EventApp::GetAlarmLevel(const Empty* request, AlarmLevelResp* response) {
     levelDate->set_level_id(level.first);
     levelDate->set_level_name(level.second);
   }
+  return SUCCESS_X;
+}
+
+int EventApp::GetRuleSchema(const Empty* request, StringData* response) {
+  nlohmann::json ruleSchema;
+
+  const string strFile = "/xbrother/rule/ruleSchema.json";
+  std::ifstream tryOpen(strFile.c_str());
+  if (!tryOpen.is_open()) {
+    // xbrother::util::MakePath(strFile);
+    std::ofstream out(strFile.c_str());
+    out << rule_schema;
+    out.close();
+    // response->set_data(rule_schema);
+    // return SUCCESS_X;
+  }
+  // std::ifstream file(strFile.c_str());
+  // file >> ruleSchema;
+  // auto str = ruleSchema.dump();
+  response->set_data(strFile);
+
   return SUCCESS_X;
 }
 

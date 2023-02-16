@@ -31,6 +31,7 @@ using internal::pkg::proto::event::EventInfoReq;
 using internal::pkg::proto::event::EventInfoResp;
 using internal::pkg::proto::event::FileReq;
 using internal::pkg::proto::event::SelectCondition;
+using internal::pkg::proto::event::StringData;
 using namespace xbrother::util;
 
 namespace xbrother {
@@ -61,6 +62,7 @@ class EventApp : public IApp {
   int GetAlarmLevel(const Empty* request, AlarmLevelResp* response);
   int PostEventExport(const EventExportReq* request, EventExportResp* response);
   int PostAlarmRule(const AlarmRuleReq* request, AlarmRuleResp* response);
+  int GetRuleSchema(const Empty* request, StringData* response);
 
  public:
   std::shared_ptr<CTimerManager> GetTimerMgr() { return m_timerMgr; }

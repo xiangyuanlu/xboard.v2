@@ -266,6 +266,9 @@ int ApiApp::Start() {
     api_server_->onRequest(
         "POST", "/event/alarmRule",
         std::bind(&ApiApp::PostAlarmRule, this, std::placeholders::_1));
+    api_server_->onGet(
+        "/event/ruleSchema",
+        std::bind(&ApiApp::GetRuleSchema, this, std::placeholders::_1));
 
     //增加monit检活接口
     api_server_->onGet("/keep_alive", std::bind(&ApiApp::GetKeepAlive, this, std::placeholders::_1));
@@ -2237,6 +2240,32 @@ void ApiApp::GetAlarmLevel(const handy::HttpConnPtr &conn) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
+
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
+
+void ApiApp::GetRuleSchema(const handy::HttpConnPtr &conn) {
+  auto app = getEventApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  //调用业务接口
+  Empty request;
+  StringData response;
+  int ret = app->GetRuleSchema(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  conn.sendFile(response.data());
 
   //成功则构造返回值
   std::string json;
