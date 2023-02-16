@@ -2,7 +2,7 @@
     "northName": "SnmpNorth",
     "title": "SNMP北向",
     "protocolName": "snmp",
-    "descrption": "SNMP北向插件化版本,23-2-9",
+    "descrption": "SNMP北向插件化版本",
     "detail": true,
     "heatbeat": false,
     "version": "1.0.6",
