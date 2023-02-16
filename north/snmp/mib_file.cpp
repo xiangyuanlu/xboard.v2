@@ -6,6 +6,7 @@
 
 #include "internal/pkg/proto/common/common.pb.h"
 #include "pkg/util/log/log.h"
+#include "pkg/util/strings/x_replace.h"
 
 namespace xbrother {
 namespace xboard {
@@ -213,27 +214,10 @@ void MibFile::SaveResource(
       std::string valueEnum = "";
       //提取transfer参数
       {
-        if (transfer[9] == 'C') {
-          // transfer=ComTransfer;com=/dev/ttyS1时，替换为transfer=ComTransfer;com=COM1
-          std::string baseTrans = "transfer=ComTransfer;com=COM";
-          transfer = transfer[35] == ';'
-                         ? baseTrans + transfer[34]
-                         : baseTrans + transfer[34] + transfer[35];
-
-        } else {
-          //提取需要的transfer参数(至多查找三次';')，并去除末尾的;
-          size_t pEnd, pLen;
-          int pTagTime = 0;
-          for (pEnd = 18, pLen = transfer.size(); pEnd < pLen; ++pEnd) {
-            if (transfer[pEnd] == ';') {
-              pTagTime++;
-              if (pTagTime > 2) {
-                ++pEnd;
-                break;
-              }
-            }
-          }
-          transfer = transfer.substr(0, pEnd - 1);
+        // transfer=ComTransfer;com=/dev/ttyS1时，替换为transfer=ComTransfer;com=COM1
+        std::size_t devParamPos = transfer.find("/dev/ttyS", 20);
+        if (devParamPos != std::string::npos) {
+          transfer.replace(devParamPos, 9, "COM");
         }
       }
       //记录行

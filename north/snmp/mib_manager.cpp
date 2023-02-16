@@ -315,9 +315,10 @@ bool MibManager::ToughlyUpdateResource(const std::string& flag, int totalStep) {
 
   if (!resource::SHRCenter::GetInstance().UpdateResource()) {
     //该分支不应该出现，但在xweb接口处理紧张时可能需要
-    int retry = 1;
-    while (retry <= m_cfg->serviceConf.maxRepostNum ||
+    int retry = 0;
+    while (retry < m_cfg->serviceConf.maxRepostNum ||
            m_cfg->serviceConf.maxRepostNum < 1) {
+      retry++;
       if (withMsg) {
         char buffer[50];
         sprintf(buffer, "正在更新资源,重试次数 %d/%d", retry,
@@ -331,7 +332,6 @@ bool MibManager::ToughlyUpdateResource(const std::string& flag, int totalStep) {
       if (resource::SHRCenter::GetInstance().UpdateResource()) return true;
       Error("snmp update resource from cmdb error, retry {}/{}", retry,
             m_cfg->serviceConf.maxRepostNum);
-      retry++;
     }
     //超过最大重试次数依然失败，日志和动画提示
     if (withMsg) {
@@ -672,18 +672,18 @@ std::vector<std::string> MibManager::GetRIDFromResource(
   std::vector<std::string> res;
   try {
     for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
-      //设备类型
+      //以设备类型分组的一组设备、测点
       auto& resourceGroup = resJson[i];
-      for (std::size_t j = 1, count = resourceGroup.size(); j < count; j++) {
-        //设备
-        auto& deviceBaseInfo = resourceGroup[j];
-        std::string deviceResource_id = deviceBaseInfo["resource_id"];
+      auto& deviceList = resourceGroup["devices"];
+      auto& spotList = resourceGroup["spots"];
+      for (int j = 0, count = deviceList.size(); j < count; j++) {
+        //设备RID
+        std::string deviceResource_id = deviceList[j]["resource_id"];
         res.emplace_back(deviceResource_id);
         //解析该设备的一组测点
-        auto& spotArrayJson = resourceGroup[0]["data"];
-        for (std::size_t si = 0, sn = spotArrayJson.size(); si < sn; si++) {
+        for (int si = 0, sn = spotList.size(); si < sn; si++) {
           //测点
-          std::string sid = spotArrayJson[si]["map_ids"];
+          std::string sid = spotList[si]["map_ids"];
           std::string spotResource_id = deviceResource_id + '_' + sid;
           res.emplace_back(spotResource_id);
         }

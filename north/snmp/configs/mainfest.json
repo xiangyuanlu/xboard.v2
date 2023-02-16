@@ -8,7 +8,7 @@
     "commands": {
         "clean": "mv /xbrother/app/xtemplate/drivers/snmp* /xbrother/app/xtemplate/norths/SnmpNorth/; rm /xbrother/app/xboard.v2/config/north_snmp.json"
     },
-    "version": "1.0.6",
-    "minPlatformVersion": "V300R004C00B308_CP002B009",
+    "version": "1.0.6打包时手动更新",
+    "minPlatformVersion": "V300R004C00B308_CP002B009打包时手动更新",
     "createTime": "打包时自动更新"
 }
