@@ -44,11 +44,12 @@ ReportController::~ReportController() {
 }
 
 IedClientError ReportController::Enable() {
-  // enableStatus = true;
   if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
-  // Disable();
   ClientReportControlBlock_setRptEna(rcb, true);
-  return Send(RCB_ELEMENT_RPT_ENA);
+  IedClientError err = Send(RCB_ELEMENT_RPT_ENA);
+  if (err == IED_ERROR_OK)
+    enableStatus = true;
+  return err;
 }
 
 IedClientError ReportController::Disable() {
@@ -59,10 +60,8 @@ IedClientError ReportController::Disable() {
 }
 
 IedClientError ReportController::GI() {
-  // std::cout << "reportcontroller GI" << std::endl;
   if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
   ClientReportControlBlock_setGI(rcb, true);
-  // std::cout << "reportcontroller GI over" << std::endl;
   return Send(RCB_ELEMENT_GI);
 }
 
@@ -149,7 +148,6 @@ IedClientError ReportController::StartRCB() {
     }
   }
   error = Enable();
-  if (error == IED_ERROR_OK) enableStatus = true;
   return error;
 }
 

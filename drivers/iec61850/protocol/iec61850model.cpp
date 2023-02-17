@@ -48,6 +48,35 @@ void IEC61850Model::buildBusinesses() {
   }
 }
 
+void IEC61850Model::startAll() {
+  if (conn->available() == false) {
+    conn->Connect(conn->IPA, conn->IPB, conn->port);
+  }
+  if (conn->available() == true) {
+    for (auto& par : businessPool) {
+      par.second->restart();
+    }
+  }
+}
+
+void IEC61850Model::stopAll() {
+  if (conn->available() == true) {
+    for (auto& par : businessPool) {
+      par.second->exit();
+    }
+  }
+  conn->Close();  // 关闭连接
+}
+
+void IEC61850Model::exitModel() {
+  if (conn->available() == true) {
+    for (auto& par : businessPool) {
+      par.second->exit();
+    }
+  }
+  conn->exit();  // 停止连接
+}
+
 /*
 TODO: 已弃用
     1. 使用libiec61850从server召模型十分便利，但仍有许多功能无法提供

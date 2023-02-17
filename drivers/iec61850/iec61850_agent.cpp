@@ -35,19 +35,19 @@ int IEC61850Agent::Match(std::string params) { return 0; }
 int IEC61850Agent::DelBoard(std::string resource_id) {
   if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
     auto iec61850_board = std::static_pointer_cast<IEC61850Board>(brd->second);
-    // iec61850_board->model->conn->Close();
 
-      for (auto& bus : iec61850_board->model->businessPool) {
-        bus.second->exit();
-      }
-      {
-        iec61850_board->model->conn->exit();
-        std::lock_guard<std::mutex> lock(mtx_boards_);
-        brd->second->Deleted = true;
-        brd->second->agent_.reset();
-        boards_.remove(brd->second);
-        boards_by_id_.erase(brd);
-      }
+    // for (auto& bus : iec61850_board->model->businessPool) {
+    //   bus.second->exit();
+    //   }
+    // iec61850_board->model->conn->exit();
+    iec61850_board->model->exitModel();
+    {
+      std::lock_guard<std::mutex> lock(mtx_boards_);
+      brd->second->Deleted = true;
+      brd->second->agent_.reset();
+      boards_.remove(brd->second);
+      boards_by_id_.erase(brd);
+    }
       this->ResetAgent();
   }
 

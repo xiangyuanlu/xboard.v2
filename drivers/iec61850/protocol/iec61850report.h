@@ -40,7 +40,7 @@ class ReportController {
   std::weak_ptr<IEC61850Model> model;  // 向上的指针
   std::string datasetRef;
   LinkedList datasetDirectory;
-  uint8_t mms_entryid[8];  //条目标识符，断开连接后换网使用最后接收的entryID
+  uint8_t mms_entryid[8] = {};  //条目标识符，断开连接后换网使用最后接收的entryID
   bool bufferd = false;       //是否缓存报告
   bool enableStatus = false;  //使能状态
   int64_t lastRecieve = 0;  //上一次收到报文的时间，通信中断推此时间

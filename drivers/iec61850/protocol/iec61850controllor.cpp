@@ -13,7 +13,15 @@ IEC61850Controller::IEC61850Controller(std::shared_ptr<IEC61850Model> model) {
 }
 
 IEC61850Controller::~IEC61850Controller() {
-  exit();
+  auto iter = controlPool.begin();
+  while (iter != controlPool.end()) {
+    if (iter->second != nullptr) {
+      ControlObjectClient_destroy(iter->second);
+      iter->second = nullptr;
+    }
+    iter = controlPool.erase(iter);
+  }
+  controlPool.clear();
 }
 
 bool IEC61850Controller::select(std::string &ref, bool inVal) {

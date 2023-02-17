@@ -190,7 +190,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
       MmsValue* val_t = rawValue;
       MmsValue* val_quality = rawValue;
 
-      if (spotinfo->valueType != "unknown") {
+      if (spotinfo->valueType != ValueType::unKnownType) {
         // auto& index = spotinfo->valueIndex;
         //  auto iter = index.begin();
         //  for (iter++; iter != index.end(); iter++) {
@@ -297,7 +297,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
                              XbrotherStatus::Normal, timeNow / 1000,
                              ClientReport_getReasonForInclusion(report, i),
                              unixTime);
-        int id = spotinfo->id - 1;
+        uint id = spotinfo->id - 1;
         if (id < iec61850_board->reportValues.size()) {
           iec61850_board->reportValues[id]->value = val_str;
           iec61850_board->reportValues[id]->status = XbrotherStatus::Normal;
@@ -330,7 +330,7 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
 
   std::vector<SpotValue> val_vector;
 
-  int64_t lastTimeRev = lastTime;
+  // int64_t lastTimeRev = lastTime;
   for (auto& spot : iec61850_board->reportValues) {
     // spot->value = "-";
     spot->status = status;
@@ -363,16 +363,12 @@ bool IEC61850reportpool::restart() {
 bool IEC61850reportpool::collect() {
   if (this->getBoardStatus() == XbrotherStatus::StopCollect) {
     PushCommunicationError(XbrotherStatus::StopCollect);
-    for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
-      iter->second->enableStatus = false;
-    }
+    setEnableStatus(false);
     return false;
   }
   if (this->getBoardStatus() == XbrotherStatus::CommunicationError) {
     PushCommunicationError(XbrotherStatus::CommunicationError);
-    for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
-      iter->second->enableStatus = false;
-    }
+    setEnableStatus(false);
     return false;
   }
 

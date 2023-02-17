@@ -40,10 +40,13 @@ class IEC61850Model {
   void buildBusinesses();
 
   // 模型构建，conn为依赖注入
-  IEC61850Model(const std::string& timezone, bool bloboption,const std::string& id, std::shared_ptr<Board> board,std::shared_ptr<iec61850::IConnection> connection);
-
+  IEC61850Model(const std::string& timezone, bool bloboption, const std::string& id, std::shared_ptr<Board> board, std::shared_ptr<iec61850::IConnection> connection);
   // 连接
   IedClientError Connect(const std::string& ip1, const std::string& ip2,int port);
   IedConnection GetConnection();
   void Close();
+
+  void startAll();
+  void stopAll();
+  void exitModel();
 };

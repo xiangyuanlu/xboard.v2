@@ -10,10 +10,22 @@
 
 class Board;
 
+enum ValueType : unsigned int {
+  unKnownType = 0,
+  boolType = 1,
+  intType = 2,
+  int64Type = 3,
+  floatType = 4,
+  float64Type = 5,
+  stringType = 6,
+  vstringType = 7,
+  bstringType = 8
+};
+
 class iec61850ReadSpot : public Spot {
  public:
   double rate;            // 变比
-  std::string valueType;  //值类型
+  ValueType valueType;    //值类型
   std::string ref;
   std::vector<std::string> valueIndex;  //值在数据对象中的索引,解析层次
   std::vector<std::string> timestampIndex;  //值的时间属性在报告中的解析层次
@@ -23,7 +35,7 @@ class iec61850ReadSpot : public Spot {
 
 class iec61850WriteSpot : public Spot {
  public:
-  std::string valueType;  //值类型
+  ValueType valueType;  //值类型
   std::string ref;
   std::string ControlStream;  // 控制流：select、operate、cancel
   std::string controlType;    // 选控、直控,遥调
