@@ -614,7 +614,7 @@ int EventApp::PostAlarmRule(const AlarmRuleReq* request,
     for (auto rule : it->second) {
       auto ruleDec = response->add_rules();
       ruleDec->set_type(rule.type);
-      ruleDec->set_playload(rule.payload);
+      ruleDec->set_payload(rule.payload);
     }
     return SUCCESS_X;
   }
@@ -659,7 +659,7 @@ int EventApp::GetRuleSchema(const Empty* request, StringData* response) {
   if (!tryOpen.is_open()) {
     // xbrother::util::MakePath(strFile);
     std::ofstream out(strFile.c_str());
-    out << rule_schema;
+    out << event_rule_schema;
     out.close();
     // response->set_data(rule_schema);
     // return SUCCESS_X;

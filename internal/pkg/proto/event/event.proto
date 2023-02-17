@@ -126,7 +126,7 @@ message AlarmRuleReq{
 
 message AlarmRuleDes{
 	string  type = 1 [json_name="type"];
-	string  playload= 2 [json_name="playload"];
+	string  payload= 2 [json_name="payload"];
 }
 message AlarmRuleResp{
 	string re_id = 1 [json_name="re_id"];

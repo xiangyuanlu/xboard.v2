@@ -269,6 +269,9 @@ int ApiApp::Start() {
     api_server_->onGet(
         "/event/ruleSchema",
         std::bind(&ApiApp::GetRuleSchema, this, std::placeholders::_1));
+    api_server_->onRequest(
+        "POST", "/event/setSchema",
+        std::bind(&ApiApp::PostRuleSchema, this, std::placeholders::_1));
 
     //增加monit检活接口
     api_server_->onGet("/keep_alive", std::bind(&ApiApp::GetKeepAlive, this, std::placeholders::_1));
@@ -2268,6 +2271,35 @@ void ApiApp::GetRuleSchema(const handy::HttpConnPtr &conn) {
   conn.sendFile(response.data());
 
   //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
+
+void ApiApp::PostRuleSchema(const handy::HttpConnPtr &conn) {
+  auto app = getEventApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  auto path = app->GetRulePath();
+  xbrother::util::MakePath(path);
+  std::string newFile = path + "/ruleSchema.json";
+  std::string oldFile = path + "/ruleSchema.json-bak";
+
+  //先备份
+  if (xbrother::util::FileExist(newFile)) {
+    std::string strNewToBak = "mv " + newFile + " " + oldFile;
+    system(strNewToBak.c_str());
+  }
+
+  int ret = -1;
+  //直接将二进制流写入文件
+  handy::file::writeContent(newFile, conn.getRequest().getBody().toString());
+
+  //成功则构造返回值
+  Empty response;
   std::string json;
   MessageToJsonString(response, &json);
   sendOK2(conn, json);

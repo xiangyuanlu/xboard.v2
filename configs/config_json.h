@@ -840,3 +840,42 @@ const std::string xboard_json =
     "\t\t\"plugin_path\": \"@RUNPATH@/app\"\n"
     "\t}\n"
     "}\n";
+
+const std::string event_rule_schema = R"(
+    {
+        "schemas": [
+            {
+                "name": "ThresholdRule",
+                "displayName": "静态阈值算法",
+                "uiSchema": {
+                    "@type": "type.googleapis.com/xtwin.api.type.JSONContent",
+                    "json": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"$ref\":\"#/definitions/ThresholdRule\",\"definitions\":{\"ThresholdRule\":{\"required\":[\"name\",\"display_name\",\"level\",\"content_tpl\",\"suggestion\",\"trigger_operator\",\"trigger_threshold\",\"trigger_time\",\"recover_operator\",\"recover_threshold\",\"recover_time\"],\"properties\":{\"name\":{\"type\":\"string\",\"title\":\"自定义编码\"},\"display_name\":{\"maxLength\":20,\"type\":\"string\",\"title\":\"规则名称\"},\"trigger_operator\":{\"enum\":[1,2,3,4,5,6],\"enumNames\":[\"\\u003e\",\"=\",\"\\u003c\",\"\\u003e=\",\"\\u003c=\",\"!=\"],\"type\":\"integer\",\"title\":\"告警运算符\",\"default\":1},\"trigger_threshold\":{\"type\":\"number\",\"title\":\"告警值\"},\"recover_operator\":{\"enum\":[1,2,3,4,5,6],\"enumNames\":[\"\\u003e\",\"=\",\"\\u003c\",\"\\u003e=\",\"\\u003c=\",\"!=\"],\"type\":\"integer\",\"title\":\"恢复运算符\",\"default\":1},\"recover_threshold\":{\"type\":\"number\",\"title\":\"恢复值\"},\"level\":{\"enum\":[1,2,3,4,5],\"enumNames\":[\"紧急\",\"严重\",\"重要\",\"次要\",\"预警\"],\"type\":\"integer\",\"title\":\"告警等级\",\"default\":1},\"recover_time\":{\"maximum\":65535,\"type\":\"number\",\"title\":\"闪烁时间\"},\"trigger_time\":{\"maximum\":65535,\"type\":\"number\",\"title\":\"超限时间\"},\"content_tpl\":{\"maxLength\":64,\"title\":\"告警内容\"},\"suggestion\":{\"maxLength\":64,\"title\":\"处理建议\"}},\"additionalProperties\":false,\"type\":\"object\"}}}"
+                }
+            },
+            {
+                "name": "ChangeRule",
+                "displayName": "变化算法",
+                "uiSchema": {
+                    "@type": "type.googleapis.com/xtwin.api.type.JSONContent",
+                    "json": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"$ref\":\"#/definitions/ChangeRule\",\"definitions\":{\"ChangeRule\":{\"required\":[\"name\",\"display_name\",\"level\",\"content_tpl\"],\"properties\":{\"name\":{\"type\":\"string\",\"title\":\"自定义编码\"},\"display_name\":{\"maxLength\":20,\"type\":\"string\",\"title\":\"规则名称\"},\"level\":{\"enum\":[1,2,3,4,5],\"enumNames\":[\"紧急\",\"严重\",\"重要\",\"次要\",\"预警\"],\"type\":\"integer\",\"title\":\"告警等级\",\"default\":1},\"content_tpl\":{\"maxLength\":64,\"title\":\"告警内容\"}},\"additionalProperties\":false,\"type\":\"object\"}}}"
+                }
+            },
+            {
+                "name": "ValidateRule",
+                "displayName": "有效性算法",
+                "uiSchema": {
+                    "@type": "type.googleapis.com/xtwin.api.type.JSONContent",
+                    "json": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"$ref\":\"#/definitions/ValidateRule\",\"definitions\":{\"ValidateRule\":{\"required\":[\"name\",\"display_name\",\"level\",\"content_tpl\",\"maximum\",\"exclusive_maximum\",\"minimum\",\"exclusive_minimum\",\"filter_type\",\"filter_value\"],\"properties\":{\"name\":{\"type\":\"string\",\"title\":\"自定义编码\"},\"display_name\":{\"maxLength\":20,\"type\":\"string\",\"title\":\"规则名称\"},\"maximum\":{\"type\":\"integer\",\"title\":\"最大值\"},\"exclusive_maximum\":{\"type\":\"boolean\",\"title\":\"最大值有效性\"},\"minimum\":{\"type\":\"integer\",\"title\":\"最小值\"},\"exclusive_minimum\":{\"type\":\"boolean\",\"title\":\"最小值有效性\"},\"level\":{\"enum\":[1,2,3,4,5],\"enumNames\":[\"紧急\",\"严重\",\"重要\",\"次要\",\"预警\"],\"type\":\"integer\",\"title\":\"告警等级\",\"default\":1},\"filter_type\":{\"enum\":[\"times\",\"interval\"],\"enumNames\":[\"次数\",\"时间间隔(s)\"],\"type\":\"string\",\"title\":\"过滤类型\",\"default\":\"times\"},\"filter_value\":{\"type\":\"integer\",\"title\":\"次数/时间（s）\"},\"content_tpl\":{\"maxLength\":64,\"title\":\"告警内容\"},\"suggestion\":{\"maxLength\":64,\"title\":\"处理建议\"}},\"additionalProperties\":false,\"type\":\"object\"}}}"
+                }
+            },
+            {
+                "name": "Compress",
+                "displayName": "压缩算法",
+                "uiSchema": {
+                    "@type": "type.googleapis.com/xtwin.api.type.JSONContent",
+                    "json": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"$ref\":\"#/definitions/Compress\",\"definitions\":{\"Compress\":{\"required\":[\"compress_type\",\"mode\",\"value\",\"interval\"],\"properties\":{\"compress_type\":{\"enum\":[\"default\"],\"enumNames\":[\"默认\"],\"type\":\"string\",\"title\":\"压缩器类型\",\"default\":\"default\"},\"mode\":{\"enum\":[\"ratio\",\"value\"],\"enumNames\":[\"变化率\",\"变化大小\"],\"type\":\"string\",\"title\":\"压缩方式\",\"default\":\"ratio\"},\"value\":{\"type\":\"number\",\"title\":\"参数值\"},\"interval\":{\"type\":\"number\",\"title\":\"最大间隔\"}},\"additionalProperties\":false,\"type\":\"object\"}}}"
+                }
+            }
+        ]
+    }
+    )";
