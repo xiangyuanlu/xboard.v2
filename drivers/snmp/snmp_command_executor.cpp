@@ -252,11 +252,10 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
 
   command.request_->pack();
   command.response_->buf.clear();
+  command.request_->timestamp = std::chrono::system_clock::now();
   int rcs = transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
-  if (command.inTrace) {
-    command.request_->timestamp = std::chrono::system_clock::now();
-  }
-  if (rcs <= 0) {
+
+    if (rcs <= 0) {
     return CommandStatus::kStatusSendFail;
   }
 
@@ -272,9 +271,6 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
       break;
     }
 
-    if (command.inTrace && command.response_->buf.size() <= 0) {
-      command.response_->timestamp = std::chrono::system_clock::now();
-    }
     command.response_->buf.resize(sz);
     memcpy(&(command.response_->buf[0]), buffer, sz);
     int parseResult = command.response_->unpack();
@@ -286,6 +282,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
       break;
     }
   }
+  command.response_->timestamp = std::chrono::system_clock::now();
   if (!done) {
     if (command.response_->buf.size() > 0) {
       return CommandStatus::kStatusResponseErr;  //回包错误

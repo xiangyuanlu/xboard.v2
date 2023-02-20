@@ -113,6 +113,7 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
       if (nullptr == cmdSnmp) {
         cmdSnmp = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port);
         cmdSnmp->board_ = board;
+        cmdSnmp->id_ = cmdID++;
       }
       if (cmdSnmp->TryPushSpot(spot, oid) == false) {
         board->read_commands_.push_back(cmdSnmp);
