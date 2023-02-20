@@ -9,11 +9,12 @@
 #include "../iec61850_board.h"
 #include "iec61850model.h"
 
-IEC61850connection::IEC61850connection() {
+IEC61850connection::IEC61850connection(std::shared_ptr<NetParam> net) {
   this->terminalflag = true;
   this->RunningNetwork = NetworkIndex::unKnown;
   ConnA = IedConnection_create();
   ConnB = IedConnection_create();
+  netParam = net;
 }
 
 IEC61850connection::~IEC61850connection() {
@@ -122,13 +123,13 @@ void IEC61850connection::ConnectionListen() {
                                      &mmsError);
         if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED ||
             mmsError != MMS_ERROR_NONE) {
-          IedConnection_connect(this->ConnA, &err, IPA.c_str(), port);
+          IedConnection_connect(this->ConnA, &err, netParam->IPA.c_str(), netParam->port);
         }
         MmsConnection_getDomainNames(IedConnection_getMmsConnection(ConnB),
                                      &mmsError);
         if (IedConnection_getState(this->ConnB) != IED_STATE_CONNECTED ||
             mmsError != MMS_ERROR_NONE) {
-          IedConnection_connect(this->ConnB, &err, IPB.c_str(), port);
+          IedConnection_connect(this->ConnB, &err, netParam->IPB.c_str(), netParam->port);
         }
         lastTime = timeNow;
       }
@@ -173,10 +174,10 @@ void IEC61850connection::ConnectionListen() {
         if (this->is_close == 1) return;
 
         if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
-          IedConnection_connect(this->ConnA, &err, IPA.c_str(), port);
+          IedConnection_connect(this->ConnA, &err, netParam->IPA.c_str(), netParam->port);
         }
         if (IedConnection_getState(this->ConnB) != IED_STATE_CONNECTED) {
-          IedConnection_connect(this->ConnB, &err, IPB.c_str(), port);
+          IedConnection_connect(this->ConnB, &err, netParam->IPB.c_str(), netParam->port);
         }
 
         // 判断是否有连接上的网络
@@ -193,13 +194,13 @@ void IEC61850connection::ConnectionListen() {
       // 设置running的网络
       if (flag == 0) {
         this->RunningConn = this->ConnA;
-        this->RunningIP = this->IPA;
+        this->RunningIP = this->netParam->IPA;
         this->RunningNetwork = NetworkIndex::A;
         std::cout << "change to ethernet A" << std::endl;
         Info("net change to ethernet A");
       } else {
         this->RunningConn = this->ConnB;
-        this->RunningIP = this->IPB;
+        this->RunningIP = this->netParam->IPB;
         this->RunningNetwork = NetworkIndex::B;
         std::cout << "change to ethernet B" << std::endl;
         Info("net change to ethernet B ");
@@ -216,20 +217,16 @@ void IEC61850connection::ConnectionListen() {
   }
 }
 
-IedClientError IEC61850connection::Connect(const std::string& ip1,
-                                           const std::string& ip2, int port) {
+IedClientError IEC61850connection::Connect() {
   IedClientError err1;
   IedClientError err2;
-  IPA = ip1;
-  this->port = port;
-  Info("IPA {} port {} connecting", IPA, port);
-  IedConnection_connect(ConnA, &err1, IPA.c_str(), port);
+  Info("IPA {} port {} connecting", netParam->IPA, netParam->port);
+  IedConnection_connect(ConnA, &err1, netParam->IPA.c_str(), netParam->port);
 
-  IPB = ip2;
-  Info("IPB {} port {} connecting", IPB, port);
-  IedConnection_connect(ConnB, &err2, IPB.c_str(), port);
+  Info("IPB {} port {} connecting", netParam->IPB, netParam->port);
+  IedConnection_connect(ConnB, &err2, netParam->IPB.c_str(), netParam->port);
 
-  RunningIP = ip1;
+  RunningIP = netParam->IPA;
   RunningNetwork = NetworkIndex::A;
   RunningConn = ConnA;
   is_close = 0;

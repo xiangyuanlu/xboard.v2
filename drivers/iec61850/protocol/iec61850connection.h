@@ -35,12 +35,11 @@ class IEC61850connection : public iec61850::IConnection {
   void setTerminalFlag(bool i);
   bool getTerminalFlag();
 
-  IEC61850connection();
+  IEC61850connection(std::shared_ptr<NetParam> net);
   ~IEC61850connection();
   int64_t getMillisecondTimeNow();
 
-  IedClientError Connect(const std::string& ip1, const std::string& ip2,
-                         int port) override;
+  IedClientError Connect() override;
 
   IedConnection GetRunningConn() override;
   std::string GetRunningIP() override;

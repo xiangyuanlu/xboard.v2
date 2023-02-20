@@ -4,9 +4,10 @@
 
 #include "../iec61850_board.h"
 
-IEC61850Singleconnection::IEC61850Singleconnection() {
+IEC61850Singleconnection::IEC61850Singleconnection(std::shared_ptr<NetParam> net) {
   this->terminalflag = true;
   ConnA = IedConnection_create();
+  netParam = net;
 }
 
 IEC61850Singleconnection::~IEC61850Singleconnection() {
@@ -89,7 +90,7 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
         return;
       }
       //连接断开，尝试重连
-      IedConnection_connect(this->ConnA, &err, IPA.c_str(), port);
+      IedConnection_connect(this->ConnA, &err, netParam->IPA.c_str(), netParam->port);
       reconnected = true;
     }
 
@@ -104,23 +105,19 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
   }
 }
 
-IedClientError IEC61850Singleconnection::Connect(const std::string& ip1,
-                                                 const std::string& ip2,
-                                                 int port) {
+IedClientError IEC61850Singleconnection::Connect() {
   IedClientError err;
-  IPA = ip1;
-  IPB = ip2;
-  this->port = port;
-  std::cout << "ip1:" << IPA.c_str() << " " << port << std::endl;
+
+  std::cout << "ip1:" << netParam->IPA.c_str() << " " << netParam->port << std::endl;
   {
     std::lock_guard<std::mutex> lg(mu);
-    IedConnection_connect(ConnA, &err, IPA.c_str(), port);
+    IedConnection_connect(ConnA, &err, netParam->IPA.c_str(), netParam->port);
   }
 
   this->TcpRecoverer =
       std::thread(&IEC61850Singleconnection::ConnectionRecoverer, this);
   RunningConn = ConnA;
-  RunningIP = IPA;
+  RunningIP = netParam->IPA;
   is_close = 0;
 
   auto temBoard = model_.lock()->board.lock();

@@ -31,13 +31,12 @@ class IEC61850Singleconnection : public iec61850::IConnection {
   void setTerminalFlag(bool i);
   bool getTerminalFlag() override;
 
-  IEC61850Singleconnection();
+  IEC61850Singleconnection(std::shared_ptr<NetParam> net);
   ~IEC61850Singleconnection();
 
   void ConnectionRecoverer();
 
-  IedClientError Connect(const std::string& ip1, const std::string& ip2,
-                         int port) override;
+  IedClientError Connect() override;
 
   IedConnection GetRunningConn() override;
   std::string GetRunningIP() override;

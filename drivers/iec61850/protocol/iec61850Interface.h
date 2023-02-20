@@ -6,6 +6,17 @@
 enum NetworkIndex { A = 0,
                     B = 1,
                     unKnown = 3 };
+struct NetParam {
+  std::string IPA;
+  std::string IPB;
+  int port;
+  NetParam(const std::string& ip1, const std::string& ip2, int p) {
+    IPA = ip1;
+    IPB = ip2;
+    port = p;
+  }
+};
+
 class IEC61850Model;
 namespace iec61850 {
 class IBusiness {
@@ -24,14 +35,11 @@ class IConnection {
   virtual void Close() = 0;
   virtual bool exit() = 0;
   virtual bool available() = 0;
-  virtual IedClientError Connect(const std::string& ip1, const std::string& ip2,
-                                 int port) = 0;
+  virtual IedClientError Connect() = 0;
 
   std::mutex mu_cv;  //保护 cv
   // std::condition_variable cv;  // 换网时触发/退出时触发
-  std::string IPA;
-  std::string IPB;
-  int port;
+  std::shared_ptr<NetParam> netParam;  //网络参数，IPA，IPB，port
   volatile bool is_close = 0;
   std::weak_ptr<IEC61850Model> model_;
 };

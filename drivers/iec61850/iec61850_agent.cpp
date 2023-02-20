@@ -56,7 +56,6 @@ int IEC61850Agent::DelBoard(std::string resource_id) {
 
 int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   /* 1. 读board的信息*/
-  std::lock_guard<std::mutex> lock(mtx_boards_);
 
   std::map<std::string_view, std::string_view> transferParams =
       absl::StrSplit(board->board_info_->transfer_param, absl::ByAnyChar(";="));
@@ -81,10 +80,11 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   }
 
   //区分单双网
+  std::shared_ptr<NetParam> netParam = std::make_shared<NetParam>(a_ip, b_ip, std::stoi(port));
   if (b_ip.empty() || b_ip == "0.0.0.0" || b_ip == a_ip)
-    conn = std::make_shared<IEC61850Singleconnection>();
+    conn = std::make_shared<IEC61850Singleconnection>(netParam);
   else
-    conn = std::make_shared<IEC61850connection>();
+    conn = std::make_shared<IEC61850connection>(netParam);
 
   if (savePath.empty() || savePath == "\"\"") blobOption = false;
   std::cout << savePath << blobOption << std::endl;
@@ -98,10 +98,12 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
   iec61850_board->model = iec61850Model;
   conn->model_ = iec61850_board->model;
+  {
+    std::lock_guard<std::mutex> lock(mtx_boards_);
+    boards_.push_back(board);
+    boards_by_id_[board->board_info_->resource_id] = board;  // 设置从 boardid 找到 board
+  }
 
-  boards_.push_back(board);
-  boards_by_id_[board->board_info_->resource_id] =
-      board;  // 设置从 boardid 找到 board
   board->agent_ = weak_from_this();
 
   /* 3. 注册业务的builder */
@@ -116,7 +118,7 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
 
   //先判断board状态再采集
   if (board->status_.Value() != XbrotherStatus::StopCollect) {
-    auto err = conn->Connect(a_ip, b_ip, std::atoi(port.c_str()));
+    auto err = conn->Connect();
     if (err != IED_ERROR_OK) {
       Info("connect err :{}", err);
     } else {

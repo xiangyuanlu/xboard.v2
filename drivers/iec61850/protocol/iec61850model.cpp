@@ -25,7 +25,7 @@ IEC61850Model::IEC61850Model(
 // 连接相关
 IedClientError IEC61850Model::Connect(const std::string& ip1,
                                       const std::string& ip2, int port) {
-  return conn->Connect(ip1, ip2, port);
+  return conn->Connect();
 }
 
 IedConnection IEC61850Model::GetConnection() { return conn->GetRunningConn(); }
@@ -50,7 +50,7 @@ void IEC61850Model::buildBusinesses() {
 
 void IEC61850Model::startAll() {
   if (conn->available() == false) {
-    conn->Connect(conn->IPA, conn->IPB, conn->port);
+    conn->Connect();
   }
   if (conn->available() == true) {
     for (auto& par : businessPool) {
