@@ -42,8 +42,6 @@ class IEC61850reportpool : public IEC61850baseBusiness {
   static int64_t getMillisecondTimeNow();
   //设置所有报告控制块的使能状态
   void setEnableStatus(bool status);
-  // 监听model->conn的状态量，及时使能B网
-  // void Protect();
 
   bool start() override;
   bool exit() override;

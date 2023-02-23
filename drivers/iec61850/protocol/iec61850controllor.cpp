@@ -100,7 +100,6 @@ bool IEC61850Controller::cancel(std::string &ref) {
 }
 
 bool IEC61850Controller::start() {
-  Info("board {} controller start");
   return true;
 }
 

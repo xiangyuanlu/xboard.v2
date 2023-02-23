@@ -36,11 +36,14 @@ class IEC61850Model {
       std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(
           std::shared_ptr<IEC61850Board>)>>
       businessBuilder;
-  void withBusinesses(std::function<std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(std::shared_ptr<IEC61850Board>)>builderFunc);
+  void withBusinesses(std::function<std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(
+                          std::shared_ptr<IEC61850Board>)>
+                          builderFunc);
   void buildBusinesses();
 
   // 模型构建，conn为依赖注入
-  IEC61850Model(const std::string& timezone, bool bloboption, const std::string& id, std::shared_ptr<Board> board, std::shared_ptr<iec61850::IConnection> connection);
+  IEC61850Model(const std::string& timezone, bool bloboption, const std::string& id,
+                std::shared_ptr<Board> board, std::shared_ptr<iec61850::IConnection> connection);
   // 连接
   IedClientError Connect(const std::string& ip1, const std::string& ip2,int port);
   IedConnection GetConnection();

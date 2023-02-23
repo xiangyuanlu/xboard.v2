@@ -49,6 +49,9 @@ void IEC61850Model::buildBusinesses() {
 }
 
 void IEC61850Model::startAll() {
+  auto temBoard = board.lock();
+  if (temBoard == nullptr) return;
+  Info("IEC61850 client start,board: {}", temBoard->board_info_->resource_id);
   if (conn->available() == false) {
     conn->Connect();
   }
@@ -60,6 +63,9 @@ void IEC61850Model::startAll() {
 }
 
 void IEC61850Model::stopAll() {
+  auto temBoard = board.lock();
+  if (temBoard == nullptr) return;
+  Info("IEC61850 client stop , board:{}", temBoard->board_info_->resource_id);
   if (conn->available() == true) {
     for (auto& par : businessPool) {
       par.second->exit();
@@ -69,6 +75,9 @@ void IEC61850Model::stopAll() {
 }
 
 void IEC61850Model::exitModel() {
+  auto temBoard = board.lock();
+  if (temBoard == nullptr) return;
+  Info("IEC61850 client exit,board: {}", temBoard->board_info_->resource_id);
   if (conn->available() == true) {
     for (auto& par : businessPool) {
       par.second->exit();
