@@ -286,7 +286,7 @@ int IecCenter::AdvanceRPCNorth(const XnorthOption& option,
     IecServer::GetInstance().setImportFlag(true);
     return SUCCESS_X;
   } else if (url == "load/check") {
-    resFlag = IecServer::GetInstance().resourceManager->checkFile(result);
+    resFlag = IEC61850ResourceManager::checkFile(result);
     if (!resFlag) return FORMAT_ERROR;
 
   } else if (url == "resource/post") {

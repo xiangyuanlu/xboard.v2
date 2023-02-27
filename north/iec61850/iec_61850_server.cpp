@@ -19,6 +19,7 @@ void msleep(int ms) {
 // new begin
 IecServer::IecServer(){
   m_run = false;
+  importFlag = false;
   resourceManager = std::make_shared<IEC61850ResourceManager>();
   Info("loading server config file success");
 }

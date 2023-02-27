@@ -1,13 +1,17 @@
-#include <algorithm>
-#include <chrono>
-#include <exception>
-#include <iostream>
-#include <thread>
-#include <fstream>
-#include <cstring>
 #include "iec_resource_manager.h"
 
+#include <malloc.h>
 
+#include <algorithm>
+#include <chrono>
+#include <cstring>
+#include <exception>
+#include <fstream>
+#include <functional>
+#include <iostream>
+#include <thread>
+
+using defer = std::shared_ptr<void>;
 namespace xbrother {
 namespace xboard {
 IEC61850ResourceManager::IEC61850ResourceManager(/* args */) {
@@ -34,7 +38,8 @@ IEC61850ResourceManager::IEC61850ResourceManager(/* args */) {
 IEC61850ResourceManager::~IEC61850ResourceManager() {}
 
 bool IEC61850ResourceManager::ParseXlsx(const std::string& filepath) {
-  //载入前先清除数据
+  //利用shared指针空指针加删除器的构造方式在解析结束清理内存碎片
+  defer _{nullptr, []() { malloc_trim(0); }};
   try {
     OpenXLSX::XLDocument doc;
     std::unordered_map<std::string, std::string> reference =
@@ -196,6 +201,8 @@ void IEC61850ResourceManager::cleanData() {
 }
 
 bool IEC61850ResourceManager::checkFile(const std::string& temFile) {
+  ////在解析结束清理内存碎片
+  defer _{nullptr, []() { malloc_trim(0); }};
   try {
     OpenXLSX::XLDocument doc;
     doc.open(temFile);
