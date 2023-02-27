@@ -160,6 +160,8 @@ int CollectApp::Init(IAppContext* context) {
 }
 
 int CollectApp::Start() {
+  auto eventApp = appmgr_->GetAppByName("event");
+  hasEventModule = eventApp != nullptr;
   if (!isStarted) {
     //队列变更设备函数
     auto updateBoardFunc = [&] {
@@ -384,6 +386,10 @@ int CollectApp::GetValue(const ResourceID* request, GetValueResp* response) {
   //返回结果
   for (auto& spot : values) {
     internal::pkg::proto::common::SpotValue* sv = response->add_spots();
+    //在这里修改一下测点状态，从event获取测点状态值
+    XbrotherStatus status;
+    if (GetSpotStatus(spot.resource_id, status) == SUCCESS_X)
+      spot.status = status;
     SpotValue_Agent2Proto(spot, sv);
   }
 
@@ -600,6 +606,10 @@ int CollectApp::PostValue(const PostValueReq* request,
     //只提取需要的测点值
     if (needSpots.find(spot.resource_id) != needSpots.end()) {
       internal::pkg::proto::common::SpotValue* sv = response->add_spots();
+      //在这里修改一下测点状态，从event获取测点状态值
+      XbrotherStatus status;
+      if (GetSpotStatus(spot.resource_id, status) == SUCCESS_X)
+        spot.status = status;
       SpotValue_Agent2Proto(spot, sv);
     }
   }
@@ -1061,8 +1071,10 @@ int CollectApp::PushValue(const SpotValue& bv,
 
 #ifdef PUSHDIRECT
   //开启数据直推，无需序列化，直接调用下游的接口
-  std::string strPreVaule = "preValue";
-  ret = processApp_->Publish(/*cfg_->publish.valueTopic*/ strPreVaule, bv,
+  std::string strTopic = cfg_->publish.valueTopic;
+  if (hasEventModule)
+    strTopic = "preValue";
+  ret = processApp_->Publish(/*cfg_->publish.valueTopic*/ strTopic, bv,
                              svsNew);
   // Info("Push value:{}", strPreVaule);
   if (ret != SUCCESS_X) {
@@ -1736,6 +1748,27 @@ int CollectApp::getSpotValue(const std::vector<std::string>& ids,
   return SUCCESS_X;
 }
 IApp* CreateApp() { return CollectApp::GetInstance(); }
+
+int CollectApp::SetSpotStatus(const std::string& spotId, const XbrotherStatus& status) {
+  if (spotId.empty()) return NOT_EXIST_ERROR;
+  m_mapSpotStatus[spotId] = status;
+  return SUCCESS_X;
+}
+
+int CollectApp::GetSpotStatus(const std::string& spotId, XbrotherStatus& status) {
+  auto it = m_mapSpotStatus.find(spotId);
+  if (it == m_mapSpotStatus.end())
+    return NOT_EXIST_ERROR;
+  status = it->second;
+  return SUCCESS_X;
+}
+
+int CollectApp::RemoveStatus(const std::string& spotId) {
+  auto it = m_mapSpotStatus.find(spotId);
+  if (it != m_mapSpotStatus.end())
+    m_mapSpotStatus.erase(it);
+  return SUCCESS_X;
+}
 
 }  // namespace xboard
 }  // namespace xbrother

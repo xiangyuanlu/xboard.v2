@@ -15,43 +15,46 @@ int LostEventProcess::Process(const SpotValue& spot) {
   bool errorEvent{false};
   bool reCover{false};
   EventInfo eventInfo;
+  EventBaseInfo baseInfo;
+  baseInfo.level = Level::Emergency;
+  baseInfo.type = Type::Lost;
+  baseInfo.description = "通信中断";
   // 1.Resource status 由非ResourceStatus_lost变成 lost；
   //生成告警事件ResourceStatus_lost，并保存；
   if (lastVaule.status != XbrotherStatus::CommunicationError &&
       spot.status == XbrotherStatus::CommunicationError && !m_alarm) {
     errorEvent = true;
     m_alarm = true;
+    baseInfo.status = Status::Born;
   }
 
   // 2.Resource status 由ResourceStatus_lost变成非lost&&非pause；
   //生成告警恢复事件ResourceStatus_ready，并删除原告警事件；
   if (lastVaule.status == XbrotherStatus::CommunicationError &&
       spot.status != XbrotherStatus::CommunicationError &&
-      spot.status != XbrotherStatus::StopCollect && m_alarm) {
+      /*spot.status != XbrotherStatus::StopCollect &*/ &m_alarm) {
     reCover = true;
     m_alarm = false;
+    baseInfo.status = Status::Recover;
   }
-  EventBaseInfo baseInfo;
-  baseInfo.level = Level::Emergency;
-  baseInfo.type = Type::Fault;
-  baseInfo.status = Status::Born;
+
   AssemblyInfo::AssemblyLoseEventInfo(spot, eventInfo, baseInfo);
 
   //没有事件则直接返回
-  if (errorEvent && reCover) return 0;
-
+  if (errorEvent && reCover) return RETURE_FINISH;
   m_lastValue = spot;
 
   if (errorEvent) {
     m_eventID = eventInfo.guid;
     EventApp::GetInstance()->AddEvent(eventInfo);
+    // std::cout << "make lose event:" << spot.resource_id << std::endl;
     Info("make lose event:{},{}", eventInfo.guid, spot.resource_id);
   } else if (reCover) {
-    EventApp::GetInstance()->DelEvent(m_eventID);
-    EventApp::GetInstance()->AddEvent(eventInfo);
+    EventApp::GetInstance()->RecoveEvent(m_eventID);
+    // std::cout << "recover lose event:" << spot.resource_id << std::endl;
     Info("recover lose event:{},{}", eventInfo.guid, spot.resource_id);
   }
-  return 0;
+  return RETURE_FINISH;
 }
 }  // namespace xboard
 }  // namespace xbrother

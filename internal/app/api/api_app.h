@@ -93,6 +93,7 @@ class ApiApp : public IApp {
   void PostAlarmRule(const handy::HttpConnPtr &conn);
   void GetRuleSchema(const handy::HttpConnPtr &conn);
   void PostRuleSchema(const handy::HttpConnPtr &conn);
+  void PostCompressRule(const handy::HttpConnPtr &conn);
 
  private:
   static ApiApp *g_pApiApp;                        // API服务单例

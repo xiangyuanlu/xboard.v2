@@ -100,15 +100,16 @@ enum SubCategory {
 };
 
 enum Type {
-  Lost = 1,      // 通讯中断（系统）
-  Pause = 30,    // 停止采集（系统）
+  Lost = 0,      // 通信中断（系统）
+  Normal1 = 1,   // 正常
   Upper = 2,     // 过高报警
   Abnormal = 3,  // 不正常值
   Lower1 = 4,    // 过低报警
   Error = 5,     // 错误数据
-  Fault = 21,    // 故障
-  Event1 = 22,   // 事件
-  Default = 255  // 无条件不存储
+  Confirm2 = 6,  // 确认
+  Event1 = 7,    // 事件
+  // Fault = 8,     // 故障
+  Pause = 30,  // 停止采集（系统）
 };
 
 //屏蔽原因与确认原因平级

@@ -23,12 +23,12 @@ int ThresholdEventProcesss::Unmarshal(const std::string& rule) {
 
   m_valueRule.op = ThresholdOperator(ruleJS["trigger_operator"].get<int>());
   m_valueRule.alrmvalue = ruleJS["trigger_threshold"].get<float>();
-  m_valueRule.continuousTime = ruleJS["trigger_time"].get<int>();
+  m_valueRule.twinkleTime = ruleJS["trigger_time"].get<int>();
 
   m_valueRule.recoverop =
       ThresholdOperator(ruleJS["recover_operator"].get<int>());
   m_valueRule.recovervalue = ruleJS["recover_threshold"].get<float>();
-  m_valueRule.twinkleTime = ruleJS["recover_time"].get<int>();
+  m_valueRule.continuousTime = ruleJS["recover_time"].get<int>();
 
   /************test***************/
   /*m_valueRule.enable = true;
@@ -212,7 +212,8 @@ int ThresholdEventProcesss::MakeEvent(bool alarm) {
     baseInfo.status = Status::Recover;
   }
   baseInfo.description = m_valueRule.content;
-  baseInfo.type = Type(atoi(m_valueRule.alarmType.c_str()));
+  // baseInfo.type = Type(atoi(m_valueRule.alarmType.c_str()));
+  baseInfo.type = Type::Upper;  //这里加一个类型
   AssemblyInfo::AssemblyThresholdEventInfo(m_lastValue, eventInfo, baseInfo);
 
   if (alarm) {

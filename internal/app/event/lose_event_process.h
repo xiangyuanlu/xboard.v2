@@ -10,7 +10,9 @@ namespace xboard {
 //丢失事件生成器
 class LostEventProcess : public IProcessor {
  public:
-  LostEventProcess() {}
+  LostEventProcess() {
+    m_lastValue.status = XbrotherStatus::Normal;
+  }
   ~LostEventProcess() {}
 
   //初始化

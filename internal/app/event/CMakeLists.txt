@@ -56,6 +56,7 @@ appmgr
 cinatra
 OpenXLSX::OpenXLSX
 asio
+collect_app
 )
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")

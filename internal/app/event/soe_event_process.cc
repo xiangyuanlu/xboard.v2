@@ -3,7 +3,7 @@
 namespace xbrother {
 namespace xboard {
 
-int SOEEventProcess::Process(const SpotValue& spot) { return RETURN_PASS; }
+int SOEEventProcess::Process(const SpotValue& spot) { return RETURE_FINISH; }
 
 }  // namespace xboard
 }  // namespace xbrother

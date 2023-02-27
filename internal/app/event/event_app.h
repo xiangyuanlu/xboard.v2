@@ -7,6 +7,7 @@
 #include <thread>
 
 #include "internal/app/app.h"
+#include "internal/app/collect/collect_app.h"
 #include "internal/app/event/event_queue.h"
 #include "internal/app/event/event_struct.h"
 #include "internal/app/event/output.h"
@@ -63,6 +64,7 @@ class EventApp : public IApp {
   int PostEventExport(const EventExportReq* request, EventExportResp* response);
   int PostAlarmRule(const AlarmRuleReq* request, AlarmRuleResp* response);
   int GetRuleSchema(const Empty* request, StringData* response);
+  int PostCompressRule(const AlarmRuleReq* request, AlarmRuleResp* response);
 
  public:
   std::shared_ptr<CTimerManager> GetTimerMgr() { return m_timerMgr; }
@@ -110,6 +112,7 @@ class EventApp : public IApp {
   int TimerLoop();      //定时器循环检测
   int RecvSpotValue();  //接收测点数据
   int WriteDB();        //异步写数据库
+  int SetSpotStatus(const EventInfo& eventInfo);
 
  private:
   std::atomic<bool> m_started{false};  // app启停状态
@@ -124,6 +127,7 @@ class EventApp : public IApp {
 
   std::shared_ptr<EventConf> m_cfg{nullptr};  // 服务配置
   IBroker* m_processApp{nullptr};             // 上游的数据处理服务
+  CollectApp* m_collectApp{nullptr};
   shared_ptr<IOutput> m_mqOutput{nullptr};
   shared_ptr<IOutput> m_dbOutput{nullptr};
 

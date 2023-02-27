@@ -73,7 +73,7 @@ int StatusEventProcess::Process(const SpotValue& spot) {
     reCover = true;
   }
   baseInfo.description = m_filterRule.content;
-  baseInfo.type = Type::Error;
+  baseInfo.type = Type::Abnormal;
   AssemblyInfo::AssemblyStatusEventInfo(spot, eventInfo, baseInfo);
 
   m_mapLastValue = spot;

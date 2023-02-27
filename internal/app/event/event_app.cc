@@ -71,6 +71,18 @@ int EventApp::Init(IAppContext* context) {
     return APP_START_ERROR;
   }
 
+  //获取collectApp
+  auto collectApp = appmgr->GetAppByName("collect");
+  if (collectApp == nullptr) {
+    Error("GetAppByName collect failed:{}", getErrMsg(APP_START_ERROR));
+    return APP_START_ERROR;
+  }
+  m_collectApp = dynamic_cast<CollectApp*>(collectApp.get());
+  if (m_collectApp == nullptr) {
+    Error("dynamic_cast collectApp failed:{}", getErrMsg(APP_START_ERROR));
+    return APP_START_ERROR;
+  }
+
   //订阅上游处理器的测点队列
   QueueConf conf = m_cfg->subscribe.valueQueue;
   conf.queue = conf.queue;
@@ -621,6 +633,19 @@ int EventApp::PostAlarmRule(const AlarmRuleReq* request,
   return ID_NOT_FOUND_ERROR;
 }
 
+int EventApp::PostCompressRule(const AlarmRuleReq* request,
+                               AlarmRuleResp* response) {
+  auto it = m_mapComMap.find(request->re_id());
+  if (it != m_mapComMap.end()) {
+    response->set_re_id(it->first);
+    auto ruleDec = response->add_rules();
+    ruleDec->set_type(it->second.mode);
+    ruleDec->set_payload(it->second.payload);
+    return SUCCESS_X;
+  }
+  return ID_NOT_FOUND_ERROR;
+}
+
 void EventApp::EventConfigToMap() {
   for (const auto& type : m_cfg->alarmType) {
     m_mapAlarmType[type.id] = type.name;
@@ -823,6 +848,7 @@ int EventApp::AddEvent(const EventInfo& eventInfo) {
   // std::lock_guard<std::mutex> lock(m_mutexEvent);
   // m_dbOutput->Write(eventInfo);
   m_eventCache->Push(eventInfo);
+  SetSpotStatus(eventInfo);
   return SUCCESS_X;
 }
 
@@ -856,6 +882,42 @@ void EventApp::SetEventStorage(int maxEvent) {
 
 int EventApp::UpdateDevice() {
   m_spotMgr->ProactiveUpdate();
+  return SUCCESS_X;
+}
+
+int EventApp::SetSpotStatus(const EventInfo& eventInfo) {
+  if (m_collectApp == nullptr) {
+    return APP_START_ERROR;
+  }
+  // collect:
+  // UnKown = 0xff,
+  // CommunicationError = 0,
+  // Normal,
+  // Higher,
+  // AbnormalValue,
+  // Lower,
+  // ErrorData,
+  // Confirm,
+  // Event,
+  // StopCollect = 30
+
+  //  event:
+  //  Lost = 1,      // 通讯中断（系统）
+  //  Pause = 30,    // 停止采集（系统）
+  //  Upper = 2,     // 过高报警
+  //  Abnormal = 3,  // 不正常值
+  //  Lower1 = 4,    // 过低报警
+  //  Error = 5,     // 错误数据
+  //  Fault = 21,    // 故障
+  //  Event1 = 22,   // 事件
+  //  Default = 255  // 无条件不存储
+  XbrotherStatus status;
+  status = XbrotherStatus(eventInfo.type);
+  if (eventInfo.state.status == Status::Born) {
+    m_collectApp->SetSpotStatus(eventInfo.resourceId, status);
+  } else {
+    m_collectApp->RemoveStatus(eventInfo.resourceId);
+  }
   return SUCCESS_X;
 }
 

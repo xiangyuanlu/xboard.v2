@@ -272,6 +272,9 @@ int ApiApp::Start() {
     api_server_->onRequest(
         "POST", "/event/setSchema",
         std::bind(&ApiApp::PostRuleSchema, this, std::placeholders::_1));
+    api_server_->onRequest(
+        "POST", "/event/compressRule",
+        std::bind(&ApiApp::PostCompressRule, this, std::placeholders::_1));
 
     //增加monit检活接口
     api_server_->onGet("/keep_alive", std::bind(&ApiApp::GetKeepAlive, this, std::placeholders::_1));
@@ -2353,6 +2356,34 @@ void ApiApp::PostAlarmRule(const handy::HttpConnPtr &conn) {
   //调用业务接口
   AlarmRuleResp response;
   int ret = app->PostAlarmRule(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
+
+void ApiApp::PostCompressRule(const handy::HttpConnPtr &conn) {
+  //检查HTTP请求合法性
+  AlarmRuleReq request;
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+
+  auto app = getEventApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  //调用业务接口
+  AlarmRuleResp response;
+  int ret = app->PostCompressRule(&request, &response);
 
   //失败则回复失败
   if (ret != SUCCESS_X) {
