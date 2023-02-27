@@ -34,6 +34,7 @@ IEC61850ResourceManager::IEC61850ResourceManager(/* args */) {
 IEC61850ResourceManager::~IEC61850ResourceManager() {}
 
 bool IEC61850ResourceManager::ParseXlsx(const std::string& filepath) {
+  //载入前先清除数据
   try {
     OpenXLSX::XLDocument doc;
     std::unordered_map<std::string, std::string> reference =
@@ -82,7 +83,7 @@ bool IEC61850ResourceManager::ParseXlsx(const std::string& filepath) {
   } catch (const std::exception ex) {
     return false;
   }
-  if (ref_resource_map.size() < 1 || resource_ref_map.size() < 1) {
+  if (ref_resource_map.empty() || resource_ref_map.empty()) {
     return false;
   } else {
     return true;
@@ -185,6 +186,52 @@ bool IEC61850ResourceManager::Loadconfig(const std::string& config_file) {
 
 void IEC61850ResourceManager::setServerName(const std::string& name){
   serverName = name;
+}
+void IEC61850ResourceManager::cleanData() {
+  ref_link_map.clear();
+  ref_resource_map.clear();
+  resource_ref_map.clear();
+  ref_symbol_map.clear();
+  link_model_map.clear();
+}
+
+bool IEC61850ResourceManager::checkFile(const std::string& temFile) {
+  try {
+    OpenXLSX::XLDocument doc;
+    doc.open(temFile);
+    if (!checkSheet(ExcelLabel::Sheet_YC, doc)) return false;
+    if (!checkSheet(ExcelLabel::Sheet_YX, doc)) return false;
+    if (!checkSheet(ExcelLabel::Sheet_YK, doc)) return false;
+    if (!checkSheet(ExcelLabel::Sheet_YT, doc)) return false;
+    doc.close();
+  } catch (std::exception e) {
+    return false;
+  }
+  return true;
+}
+
+void getHeader(std::vector<std::string>& headers) {
+  headers = {ExcelLabel::Label_Num,       ExcelLabel::Label_LD,  ExcelLabel::Label_LN,
+             ExcelLabel::Label_INST,      ExcelLabel::Label_Ref, ExcelLabel::Label_sAddr,
+             ExcelLabel::Label_ResourceID};
+}
+
+bool checkSheet(const std::string& sheetName, OpenXLSX::XLDocument& doc) {
+  if (doc.workbook().sheetExists(sheetName)) {
+    auto sheet = doc.workbook().worksheet(sheetName);
+    auto row = sheet.row(1);
+    auto colValues = std::vector<OpenXLSX::XLCellValue>(row.values());
+    if (colValues.empty()) return false;
+    std::vector<std::string> headers;
+    getHeader(headers);
+    for (int i = 0, n = headers.size(); i < n; ++i) {
+      if (headers[i] != (std::string)colValues[i]) {
+        return false;
+      }
+    }
+    return true;
+  } else
+    return false;
 }
 
 }  // namespace xboard

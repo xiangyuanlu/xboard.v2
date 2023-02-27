@@ -78,7 +78,7 @@ class IecServer {
   //设置导入配置标志位
   void setImportFlag(bool flag);
   //获取导入标志位
-  bool getImportFlag();
+  bool getImportFlag(const std::string& temFile);
 
  private:
   //工具函数
@@ -105,7 +105,6 @@ class IecServer {
 
  private:
   std::shared_ptr<IEC61850ResourceManager> resourceManager;
-  // std::shared_ptr<Iecconfig> cfg;
   //列表存放推送上来的测点数据
   std::list<SpotValue> spotlist;
   //配置
