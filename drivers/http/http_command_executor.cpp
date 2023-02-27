@@ -9,6 +9,7 @@
 #include <functional>
 
 #include "command_log.h"
+#include "log/log.h"
 #include "protocol/http_command.h"
 #include "spot_value_manager.h"
 using defer = std::shared_ptr<void>;
@@ -69,15 +70,18 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
 
 int HttpCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   HttpCommand& command = dynamic_cast<HttpCommand&>(cmd);
+  auto brd = command.board_.lock();
   int cmdSts = Do(cmd, transfer);
-  if (command.retryNum_ >= Board::MaxTryNum && ((cmdSts & 0xf0) == 0x10)) {
+  if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
     cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
   }
-  if (auto brd = command.board_.lock(); brd->status_.Value() != XbrotherStatus::StopCollect) {
+  if (brd->status_.Value() != XbrotherStatus::StopCollect) {
     if (cmdSts == CommandStatus::kStatusOK) {
       command.retryNum_ = 0;
       PushValue(command, XbrotherStatus::Normal);                      //正常数据
     } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
+      Error("{} Cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}", brd->board_info_->resource_id, command.id_, command.retryNum_,
+            brd->retry_times_);
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
         PushValue(command, XbrotherStatus::ErrorData);  //回包错误
       } else {
@@ -208,10 +212,6 @@ CommandStatus HttpCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     command.retryNum_ = 0;
   }
   command.retryNum_++;
-  if (command.retryNum_ >= board->retry_times_) {
-    command.retryNum_ = Board::MaxTryNum;
-  }
-
   //构建http client
   command.request_->pack();
   auto cli = cinatra::client_factory::instance().new_client();

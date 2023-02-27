@@ -42,42 +42,37 @@ bool IecServer::Init() {
   resourceManager->setServerName(imodel->name);
   //解析xlsx映射表
   if (!resourceManager->ParseXlsx(resourceManager->cfg->xlsx_path)) {
-    Error("parse xlsx error");
-  }
-
-  //初始化遥控
-  if (!resourceManager->ref_resource_map[2].empty()) {
-    for (auto par : resourceManager->ref_resource_map[2]) {
-      if ((DataAttribute*)IedModel_getModelNodeByObjectReference(
-              imodel, par.first.c_str()) != NULL) {
-        // Info("Init DataAtrribute {} success",par.first);
-        DataObject* dataObject = (DataObject*)ModelNode_getParent(
-            ModelNode_getParent(IedModel_getModelNodeByObjectReference(
-                imodel, par.first.c_str())));
-        IedServer_setControlHandler(
-            iserver, dataObject, (ControlHandler)controlHandlerForBinaryOutput,
-            dataObject);
-      } else {
-        Error("reference {} does not exsit", par.first);
+    Info("parse datamap error!");
+  } else {
+    //初始化遥控
+    if (!resourceManager->ref_resource_map[2].empty()) {
+      for (auto par : resourceManager->ref_resource_map[2]) {
+        if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, par.first.c_str()) !=
+            NULL) {
+          // Info("Init DataAtrribute {} success",par.first);
+          DataObject* dataObject = (DataObject*)ModelNode_getParent(ModelNode_getParent(
+              IedModel_getModelNodeByObjectReference(imodel, par.first.c_str())));
+          IedServer_setControlHandler(iserver, dataObject,
+                                      (ControlHandler)controlHandlerForBinaryOutput, dataObject);
+        } else {
+          Error("reference {} does not exsit", par.first);
+        }
       }
     }
-  }
-  //初始化遥调
-  if (!resourceManager->ref_resource_map[3].empty()) {
-    for (auto par : resourceManager->ref_resource_map[3]) {
-      if ((DataAttribute*)IedModel_getModelNodeByObjectReference(
-              imodel, par.first.c_str()) != NULL) {
-        // Info("Init DataAtrribute {} success",par.first);
-        DataObject* dataObject = (DataObject*)ModelNode_getParent(
-            ModelNode_getParent(IedModel_getModelNodeByObjectReference(
-                imodel, par.first.c_str())));
-        DataAttribute* dataAttribute =
-            (DataAttribute*)IedModel_getModelNodeByObjectReference(
-                imodel, par.first.c_str());
-        IedServer_handleWriteAccess(iserver, dataAttribute, writeAccessHandler,
-                                    NULL);
-      } else {
-        Error("reference {} does not exsit", par.first);
+    //初始化遥调
+    if (!resourceManager->ref_resource_map[3].empty()) {
+      for (auto par : resourceManager->ref_resource_map[3]) {
+        if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, par.first.c_str()) !=
+            NULL) {
+          // Info("Init DataAtrribute {} success",par.first);
+          DataObject* dataObject = (DataObject*)ModelNode_getParent(ModelNode_getParent(
+              IedModel_getModelNodeByObjectReference(imodel, par.first.c_str())));
+          DataAttribute* dataAttribute =
+              (DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, par.first.c_str());
+          IedServer_handleWriteAccess(iserver, dataAttribute, writeAccessHandler, NULL);
+        } else {
+          Error("reference {} does not exsit", par.first);
+        }
       }
     }
   }
@@ -125,6 +120,7 @@ void IecServer::Stop() {
     IedServer_stop(iserver);
     IedServer_destroy(iserver);
     IedModel_destroy(imodel);
+    resourceManager->cleanData();
     Info("iec61850 north server stop");
   } else {
     Info("iec61850 north server already stop");
@@ -134,7 +130,7 @@ void IecServer::Stop() {
 void IecServer::Run() {
   Info("start thread {}",m_run);
   while (m_run) {
-	msleep(100);
+    msleep(600);
     if(spotlist.size() > 0) {
 		ProccessSpotValue();
     }
@@ -152,83 +148,67 @@ void IecServer::PushValue(const std::list<SpotValue>& s_list) {
 }
 
 void IecServer::ProccessSpotValue() {
-    if (spotlist.size() > 10000) {
-		spotlist.clear();
-		return;
-	}
+  if (spotlist.size() > 10000) {
+    spotlist.clear();
+    return;
+  }
+  std::lock_guard<std::mutex> lock(m_mutex);
+  for (SpotValue data : spotlist) {
+    std::string m_resource_id = data.resource_id;
+    std::string m_value = data.value;
 
-
-    std::lock_guard<std::mutex>lock(m_mutex);
-
-	for(SpotValue data:spotlist){
-		std::string m_resource_id=data.resource_id;
-		std::string m_value=data.value;
-
-
-		//遥测map中查找
-		std::vector<std::string> m_vec;
-                auto ref =
-                    resourceManager->resource_ref_map[0].find(m_resource_id);
-                auto ref_1 =
-                    resourceManager->resource_ref_map[1].find(m_resource_id);
-                if (ref != resourceManager->resource_ref_map[0].end()) {
-                  if (m_value != "-") {
-                    m_vec = ref->second;
-                    for (auto m_reference : m_vec) {
-                      updataYC(m_reference, m_value);
-                    }
-                  }
-                } else if (ref_1 !=
-                           resourceManager->resource_ref_map[1].end()) {
-                  //遥信map中查找
-                  m_vec.clear();
-                  bool val_bool;
-                  if (m_value != "-") {
-                    if (std::stoi(m_value) > 0) {
-                      val_bool = true;
-                    } else
-                      val_bool = false;
-
-                    m_vec = ref_1->second;
-
-                    for (auto& m_reference : m_vec) {
-                      auto val_symbol =
-                          resourceManager->ref_symbol_map.find(m_reference);
-
-                      if (val_symbol != resourceManager->ref_symbol_map.end()) {
-                        bool tem_bool = val_bool;
-                        if (val_symbol->second == true) {
-                          tem_bool = !tem_bool;
-                        }
-                        updataYX(m_reference, tem_bool);
-
-                        //更新关联量
-                        auto linked_ref =
-                            resourceManager->ref_link_map.find(m_reference);
-                        auto linked_model =
-                            resourceManager->link_model_map.find(m_reference);
-                        if (linked_ref != resourceManager->ref_link_map.end() &&
-                            linked_model !=
-                                resourceManager->link_model_map.end() &&
-                            linked_ref->second.empty() == false) {
-                          if (linked_model->second == "11") {
-                            updataYX(linked_ref->second, tem_bool);
-                          } else if (linked_model->second == "01") {
-                            if (tem_bool == true) {
-                              updataYX(linked_ref->second, tem_bool);
-                            }
-                          } else if (linked_model->second == "10") {
-                            if (tem_bool == false) {
-                              updataYX(linked_ref->second, tem_bool);
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
+    //遥测map中查找
+    std::vector<std::string> m_vec;
+    auto ref = resourceManager->resource_ref_map[0].find(m_resource_id);
+    auto ref_1 = resourceManager->resource_ref_map[1].find(m_resource_id);
+    if (ref != resourceManager->resource_ref_map[0].end()) {
+      if (m_value != "-") {
+        m_vec = ref->second;
+        for (auto m_reference : m_vec) {
+          updataYC(m_reference, m_value);
         }
-	spotlist.clear();
+      }
+    } else if (ref_1 != resourceManager->resource_ref_map[1].end()) {
+      //遥信map中查找
+      m_vec.clear();
+      bool val_bool;
+      if (m_value != "-") {
+        if (std::stoi(m_value) > 0) {
+          val_bool = true;
+        } else
+          val_bool = false;
+
+        m_vec = ref_1->second;
+
+        for (auto& m_reference : m_vec) {
+          auto val_symbol = resourceManager->ref_symbol_map.find(m_reference);
+
+          if (val_symbol != resourceManager->ref_symbol_map.end()) {
+            bool tem_bool = val_bool;
+            if (val_symbol->second == true) {
+              tem_bool = !tem_bool;
+            }
+            updataYX(m_reference, tem_bool);
+
+            //更新关联量
+            auto linked_ref = resourceManager->ref_link_map.find(m_reference);
+            auto linked_model = resourceManager->link_model_map.find(m_reference);
+            if (linked_ref != resourceManager->ref_link_map.end() &&
+                linked_model != resourceManager->link_model_map.end() &&
+                linked_ref->second.empty() == false) {
+              if (linked_model->second == "11")
+                updataYX(linked_ref->second, tem_bool);
+              else if (linked_model->second == "01" && tem_bool == true)
+                updataYX(linked_ref->second, tem_bool);
+              else if (linked_model->second == "10" && tem_bool == false)
+                updataYX(linked_ref->second, tem_bool);
+            }
+          }
+        }
+      }
+    }
+  }
+  spotlist.clear();
 }
 
 bool IecServer::updataYC(const std::string& ref,const std::string& value){

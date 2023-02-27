@@ -161,7 +161,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   bool checkSpotValueIsSend(const SpotValue& sv);
   int delBoardSpotValues(std::string resourceID);
 
-  int getSpotValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values);
+  // int getSpotValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values);
 
   private:
   static CollectApp* g_pCollectApp;
@@ -187,6 +187,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::shared_ptr<std::list<std::pair<std::string, DeviceChangeTaskType>>> updateFailQueue_;  //设备更新队列
   std::mutex updateFailQueueLock_;                                                            //失败队列互斥锁
   std::mutex devToSpotsLock_;
+  std::mutex snapshotLock_;
 
 #endif
   std::thread collect_main_thread_;               //采集服务主线程

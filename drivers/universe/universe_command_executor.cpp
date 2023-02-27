@@ -176,15 +176,18 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
 
 int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
+  auto brd = command.board_.lock();
   int cmdSts = Do(cmd, transfer);
-  if (command.retryNum_ >= Board::MaxTryNum && ((cmdSts & 0xf0) == 0x10)) {
+  if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
     cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
   }
-  if (auto brd = command.board_.lock(); brd->status_.Value() != XbrotherStatus::StopCollect) {
+  if (brd->status_.Value() != XbrotherStatus::StopCollect) {
     if (cmdSts == CommandStatus::kStatusOK) {
       command.retryNum_ = 0;
       PushValue(command, XbrotherStatus::Normal);                      //正常数据
     } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
+      Error("{} Cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}", brd->board_info_->resource_id, command.id_, command.retryNum_,
+            brd->retry_times_);
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
         PushValue(command, XbrotherStatus::ErrorData);  //回包错误
       } else {
@@ -305,9 +308,6 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     command.retryNum_ = 0;
   }
   command.retryNum_++;
-  if (command.retryNum_ >= board->retry_times_) {
-    command.retryNum_ = Board::MaxTryNum;
-  }
 
   //执行LUA
   runtime.SetTransfer(&transfer);
@@ -342,7 +342,8 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   }
 
   if (msgLen <= 0) {
-    if (command.retryNum_ >= Board::MaxTryNum) {  //重试次数超限,推送这批数据的状态
+    if (command.retryNum_ >= board->retry_times_) {  //重试次数超限,推送这批数据的状态
+
       if (command.response_->buf.size() <= 0) {
         PushValue(command, XbrotherStatus::CommunicationError);
       } else {

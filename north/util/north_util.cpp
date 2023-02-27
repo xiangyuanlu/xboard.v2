@@ -96,16 +96,16 @@ std::string NorthUtil::EncodeByRapidJson(std::shared_ptr<SpotValue> boardInfo, s
 }
 
 bool NorthUtil::CheckTF() {
-  FILE* pp = popen("cat /proc/mounts | grep \"/dev/mmcblk0p1\"", "r");
+  FILE* pp = popen("cat /proc/mounts | grep \"/media/mmcblk\"", "r");
   if (!pp) {
     Errorf("SetOption openFile Failed");
     return false;
   } else {
     char tmp[1024];
     if (fgets(tmp, sizeof(tmp), pp) != NULL) {
-      Infof("CheckTF, TF Card:%s", tmp);
+      Info("CheckTF, TF Card:%s", tmp);
     } else {
-      Errorf("CheckTF, None TF Card ");
+      Error("CheckTF, None TF Card ");
       pclose(pp);
       return false;
     }

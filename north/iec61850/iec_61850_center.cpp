@@ -7,7 +7,11 @@
 
 namespace xbrother {
 namespace xboard {
-IecCenter::IecCenter() { IecServer::GetInstance(); }
+IecCenter::IecCenter() {
+  IecServer::GetInstance();
+  m_pl = nullptr;
+  m_runSpotValue = false;
+}
 IecCenter::~IecCenter() { FreeNorth(); }
 
 int IecCenter::InitNorth(INorthPlatform* pl) {
@@ -16,7 +20,6 @@ int IecCenter::InitNorth(INorthPlatform* pl) {
     return NORTH_CREATE_ERROR;
   }
 
-  StartThreads();
   Info("InitNorth success");
 
   return SUCCESS_X;
@@ -119,9 +122,8 @@ void IecCenter::RecvSpotValue() {
 #endif
 
     if (!hasValue) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      std::this_thread::sleep_for(std::chrono::milliseconds(500));
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds(50));
   }
   //退订
   m_pl->UnSubscribeValue(m_valueQueue);
@@ -193,6 +195,8 @@ int IecCenter::UpdateOption(const XnorthOption& option) {
   }
   switch (flag) {
     case 0: {
+      //检查收取数据线程是否运行
+      if (!m_valueQueue) StartThreads();
       res = IecServer::GetInstance().Start();
       if (res != SUCCESS_X) {
         Info("iec61850 north start failed!");
@@ -201,6 +205,8 @@ int IecCenter::UpdateOption(const XnorthOption& option) {
       break;
     }
     case 1: {
+      //检查收取数据线程是否运行
+      if (!m_valueQueue) StartThreads();
       IecServer::GetInstance().Stop();
       res = IecServer::GetInstance().Start();
       if (res != SUCCESS_X) {
@@ -222,6 +228,7 @@ int IecCenter::UpdateOption(const XnorthOption& option) {
 
 int IecCenter::DeleteOption(const XnorthOption& option) {
   Info("delete IEC61850 north success");
+  StopThreads();
   IecServer::GetInstance().Stop();
   return SUCCESS_X;
 }
@@ -278,6 +285,10 @@ int IecCenter::AdvanceRPCNorth(const XnorthOption& option,
     //有配置导入，标志位为true
     IecServer::GetInstance().setImportFlag(true);
     return SUCCESS_X;
+  } else if (url == "load/check") {
+    resFlag = IecServer::GetInstance().resourceManager->checkFile(result);
+    if (!resFlag) return FORMAT_ERROR;
+
   } else if (url == "resource/post") {
     //添加和更新资源
     // OnPostResource(params);

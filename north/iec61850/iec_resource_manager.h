@@ -29,6 +29,21 @@ struct Iecconfig {
   XPACK(O(xlsx_path, cfg_path, log_path, TCPport));
 };
 
+struct ExcelLabel {
+ public:
+  constexpr static const char *Sheet_YC = "YC";
+  constexpr static const char *Sheet_YX = "YX";
+  constexpr static const char *Sheet_YK = "YK";
+  constexpr static const char *Sheet_YT = "YT";
+  constexpr static const char *Label_Num = "序号";                // A
+  constexpr static const char *Label_LD = "LD";                   // B
+  constexpr static const char *Label_LN = "LN";                   // C
+  constexpr static const char *Label_INST = "INST";               // D
+  constexpr static const char *Label_Ref = "reference";           // E
+  constexpr static const char *Label_sAddr = "sAddr";             // F
+  constexpr static const char *Label_ResourceID = "resource_id";  // G
+};
+
 class IEC61850ResourceManager {
  private:
  std::string serverName;
@@ -56,6 +71,10 @@ class IEC61850ResourceManager {
   //加载路径配置文件
   bool Loadconfig(const std::string& config_file);
   void setServerName(const std::string& name);
+  void cleanData();
+  bool checkFile(const std::string &temFile);  //校验上传的映射文件是否有效
+  void getHeader(std::vector<std::string> &header);
+  bool checkSheet(const std::string &sheetName, OpenXLSX::XLDocument &doc);
 };
 
 }  // namespace xboard

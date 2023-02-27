@@ -128,9 +128,9 @@ int IEC61850Board::getDebugInfo(const std::string& debugId,
     nlohmann::json jsInteract = nlohmann::json::array();
     nlohmann::json jsPkg1;
     nlohmann::json jsPkg2;
-    jsPkg1["packet"] = "10:48:48.451 snd: 01 04 00 00 00 02 71 CB";
+    jsPkg1["packet"] = "抓包调试请使用tcpdump抓取报文";
     jsInteract.push_back(jsPkg1);
-    jsPkg2["packet"] = "10:48:48.451 rcv: 01 04 04 00 13 00 11 CA 4D";
+    jsPkg2["packet"] = "";
     jsInteract.push_back(jsPkg2);
 
     //填充spot

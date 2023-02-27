@@ -1,5 +1,5 @@
 {
-    "northName": "61850North",
+    "northName": "IEC61850North",
     "sharedLibrary": "libiec61850_northor.so",
     "uiSchema": "uiSchema.json",
     "configs": [

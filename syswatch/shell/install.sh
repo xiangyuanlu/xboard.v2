@@ -76,6 +76,10 @@ normalInstallSyswatchAndXboard(){
 	if [ ! -f "/etc/syswatch.ini" ];then
 		ln -s /xbrother/app/syswatch/config.ini  /etc/syswatch.ini
 	fi
+	if [ -e /xbrother/app/fuser ]
+	then 
+	rm -rf /xbrother/app/fuser 
+	fi
 }
 
 proInstallSyswatchAndXboard(){
@@ -92,9 +96,18 @@ proInstallSyswatchAndXboard(){
 	if [ ! -f "/etc/syswatch.ini" ];then
 		ln -s /xbrother/app/syswatch/config.ini  /etc/syswatch.ini
 	fi
+	
+	# #设置本地空间存储功能
+	# sed -i 's/"useLocalStorage": false/"useLocalStorage": true/g' /xbrother/app/xboard.v2/config/tsdb.json 
+	# 修改时间同步脚本
+	 sed -i 's/\/usr\/bin\/ntpdate/\/usr\/sbin\/ntpdate/g' /xbrother/app/xtemplate/sync_time.sh
 
-	#设置本地空间存储功能
-	sed -i 's/"useLocalStorage": false/"useLocalStorage": true/g' /xbrother/app/xboard.v2/config/tsdb.json 
+	if [ -e /xbrother/app/fuser ]
+	then 
+	mv /xbrother/app/fuser /usr/bin
+	chmod 755 /usr/bin/fuser
+	fi
+	
 }
 
 
@@ -137,6 +150,10 @@ uninstallSyswatchAndXboard(){
 	if [ "$info" != "" ];then
 		kill -9 $info
 	fi
+	tsdbFile=`find /media -name spot.csv | sed -e 's/spot.csv//g'`
+	rm -rf "$tsdbFile" 
+	
+
 }
 
 install(){
