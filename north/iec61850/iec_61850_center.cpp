@@ -106,8 +106,7 @@ void IecCenter::RecvSpotValue() {
         Info(
             "==>RecvSpotValue list size:{}, resource_id:{}, spotvalue "
             "size:{}，recvCount:{}",
-            listsize, wrapper->boardinfo->resource_id,
-            wrapper->spotvalues->size(), recvCount);
+            listsize, wrapper->boardinfo->resource_id, wrapper->spotvalues->size(), recvCount);
       }
 
       PushValue(wrapper->boardinfo, wrapper->spotvalues);
@@ -139,13 +138,12 @@ void IecCenter::PushValue(std::shared_ptr<SpotValue> header,
   for (uint i = 0; i < body->size(); i++) {
     s_list.emplace_back(body->at(i));
   }
-  s_list.emplace_back(SpotValue(header->id, header->resource_id, header->value,
-                                header->status, header->timestamp));
+  s_list.emplace_back(
+      SpotValue(header->id, header->resource_id, header->value, header->status, header->timestamp));
   IecServer::GetInstance().PushValue(s_list);
 }
 
-std::shared_ptr<TNorthOption> IecCenter::TransterOption(
-    const XnorthOption& option) {
+std::shared_ptr<TNorthOption> IecCenter::TransterOption(const XnorthOption& option) {
   if (option.guid() == "" || option.id() == "") {
     Error("TransterOption error, guid or id is empty");
     return nullptr;
@@ -182,10 +180,10 @@ int IecCenter::UpdateOption(const XnorthOption& option) {
   }
   int flag = 0;  // 0：不需要重启，如果是关闭的时候更新则把它开起来，1:需要重启，2：需要关闭
   //这里判断是否调用过高级接口上传配置文件，换了配置文件再保存需要重新读文件
-  if (IecServer::GetInstance().getImportFlag())
-    flag = 1;
+  if (IecServer::GetInstance().getImportFlag()) flag = 1;
   //修改过配置参数需要保存后重启，如果北向状态为关闭则保存关闭
-  if (IecServer::GetInstance().getPort() != port || IecServer::GetInstance().getFileServicePath() != fileServicePath) {
+  if (IecServer::GetInstance().getPort() != port ||
+      IecServer::GetInstance().getFileServicePath() != fileServicePath) {
     IecServer::GetInstance().setPort(port);
     IecServer::GetInstance().setFileServicePath(fileServicePath);
     flag = 1;
@@ -266,27 +264,25 @@ int IecCenter::StopOption(const XnorthOption& option) {
   IecServer::GetInstance().Stop();
   return SUCCESS_X;
 }
-int IecCenter::AdvanceRPCNorth(const XnorthOption& option,
-                               const std::string& url,
+int IecCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url,
                                const std::string& params, std::string& result) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
   if (!IecServer::GetInstance().GetServerStatus()) return NOT_SUPPORT_ERROR;
   bool resFlag = true;
   if (url == "export") {
-    result = params == "cfgModel"
-                 ? IecServer::GetInstance().getCfgFilePath()
-                 : IecServer::GetInstance().getDataMapFilePath();
+    result = params == "cfgModel" ? IecServer::GetInstance().getCfgFilePath()
+                                  : IecServer::GetInstance().getDataMapFilePath();
     //文件是否存在已在API层判断
     return SUCCESS_X;
   } else if (url == "import") {
-    result = params == "cfgModel"
-                 ? IecServer::GetInstance().getCfgFilePath()
-                 : IecServer::GetInstance().getDataMapFilePath();
+    result = params == "cfgModel" ? IecServer::GetInstance().getCfgFilePath()
+                                  : IecServer::GetInstance().getDataMapFilePath();
     //有配置导入，标志位为true
     IecServer::GetInstance().setImportFlag(true);
     return SUCCESS_X;
   } else if (url == "load/check") {
     resFlag = IEC61850ResourceManager::checkFile(result);
+
     if (!resFlag) return FORMAT_ERROR;
 
   } else if (url == "resource/post") {

@@ -78,7 +78,8 @@ class IecServer {
   //设置导入配置标志位
   void setImportFlag(bool flag);
   //获取导入标志位
-  bool getImportFlag(const std::string& temFile);
+  bool getImportFlag();
+  bool checkImport(const std::string& temFile);
 
  private:
   //工具函数
