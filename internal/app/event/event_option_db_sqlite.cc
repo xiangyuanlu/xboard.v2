@@ -668,6 +668,7 @@ std::string EventOptionDBSqlite::GetConditionStr(
   if (!selectType.empty()) {
     strType.append("(");
     for (auto &type : selectType) {
+      type -= 1;
       strType.append("eventType = " + to_string(type) + " OR ");
     }
     strType = strType.substr(0, strType.size() - 4);

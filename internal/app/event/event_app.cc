@@ -669,7 +669,7 @@ void EventApp::EventConfigToMap() {
 int EventApp::GetAlarmType(const Empty* request, AlarmTypeResp* response) {
   for (auto& type : m_mapAlarmType) {
     auto typeDate = response->add_type_list();
-    typeDate->set_type_id(type.first);
+    typeDate->set_type_id(type.first + 1);
     typeDate->set_type_name(type.second);
   }
   return SUCCESS_X;
