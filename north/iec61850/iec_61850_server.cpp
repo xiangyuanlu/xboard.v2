@@ -296,6 +296,9 @@ void IecServer::setImportFlag(bool flag) {
 bool IecServer::getImportFlag() {
   return importFlag;
 }
+bool IecServer::checkImport(const std::string& temFile){
+  return resourceManager->checkFile(temFile);
+}
 
 ControlHandlerResult IecServer::controlHandlerForBinaryOutput(
     ControlAction action, void* parameter, MmsValue* value, bool test) {
