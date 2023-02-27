@@ -652,6 +652,7 @@ std::string EventOptionDBSqlite::GetConditionStr(
   auto selectLevel = condition.select_level();
   auto selectType = condition.select_type();
   strCondition.append("WHERE ");
+  std::string strAnd = "";
 
   if (!selectLevel.empty()) {
     strLevel.append("(");
@@ -661,6 +662,7 @@ std::string EventOptionDBSqlite::GetConditionStr(
     strLevel = strLevel.substr(0, strLevel.size() - 4);
     strLevel.append(")");
     strCondition.append(strLevel);
+    strAnd = " AND ";
   }
 
   if (!selectType.empty()) {
@@ -670,8 +672,9 @@ std::string EventOptionDBSqlite::GetConditionStr(
     }
     strType = strType.substr(0, strType.size() - 4);
     strType.append(")");
-    strCondition.append(" AND ");
+    strCondition.append(strAnd);
     strCondition.append(strType);
+    strAnd = " AND ";
   }
 
   if (!selectLocal.empty()) {
@@ -685,8 +688,9 @@ std::string EventOptionDBSqlite::GetConditionStr(
     }
     strLocal = strLocal.substr(0, strLocal.size() - 4);
     strLocal.append(")");
-    strCondition.append(" AND ");
+    strCondition.append(strAnd);
     strCondition.append(strLocal);
+    strAnd = " AND ";
   }
 
   if (startTime != 0 && endTime != 0) {
@@ -695,7 +699,7 @@ std::string EventOptionDBSqlite::GetConditionStr(
     strTime.append(" AND ");
     strTime.append("createTime <= " + std::to_string(endTime));
     strTime.append(")");
-    strCondition.append(" AND ");
+    strCondition.append(strAnd);
     strCondition.append(strTime);
   }
   if (strCondition.size() <= string("WHRER ").size()) {

@@ -337,16 +337,24 @@ int EventApp::ParseCompressFile(const std::string& fileName) {
     auto rulreMap = jsRuleMap["ruleMap"];
     for (auto& ruleMapItem : rulreMap) {
       string relid = ruleMapItem["reid"].get<string>();
-      auto ruleItem = ruleMapItem["rule"];
-      if (ruleItem.contains("disable") && ruleItem["disable"].get<bool>())
+      if (relid.empty())
         continue;
+      auto ruleItems = ruleMapItem["rule"];
       JSCompressor rule;
-      nlohmann::json comPayload;
-      comPayload["mode"] = ruleItem["mode"].get<std::string>();
-      comPayload["value"] = ruleItem["value"].get<float>();
-      comPayload["interval"] = ruleItem["interval"].get<int>();
-      rule.payload = comPayload.dump();
+      for (auto& ruleItem : ruleItems) {
+        if (ruleItem.contains("disable") && ruleItem["disable"].get<bool>())
+          continue;
+        if (!ruleItem.contains("payload"))
+          continue;
+        /*nlohmann::json comPayload;
+        comPayload["mode"] = ruleItem["mode"].get<std::string>();
+        comPayload["value"] = ruleItem["value"].get<float>();
+        comPayload["interval"] = ruleItem["interval"].get<int>();
+        rule.payload = comPayload.dump();*/
 
+        rule.payload = ruleItem["payload"].get<std::string>();
+        break;  //一个测点只有一个压缩方案
+      }
       m_mapComMap[relid] = rule;
     }
 
