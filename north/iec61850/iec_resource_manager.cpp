@@ -1,6 +1,7 @@
 #include "iec_resource_manager.h"
 
 #include <malloc.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <chrono>
@@ -39,7 +40,7 @@ IEC61850ResourceManager::~IEC61850ResourceManager() {}
 
 bool IEC61850ResourceManager::ParseXlsx(const std::string& filepath) {
   //利用shared指针空指针加删除器的构造方式在解析结束清理内存碎片
-  defer _{nullptr, []() { malloc_trim(0); }};
+  defer _{nullptr, [](...) { malloc_trim(0); }};
   try {
     OpenXLSX::XLDocument doc;
     std::unordered_map<std::string, std::string> reference =
@@ -85,7 +86,8 @@ bool IEC61850ResourceManager::ParseXlsx(const std::string& filepath) {
       }
     }
     doc.close();
-  } catch (const std::exception ex) {
+  } catch (const std::exception& e) {
+    Info("iec61850north  parese file error :{}", e.what());
     return false;
   }
   if (ref_resource_map.empty() || resource_ref_map.empty()) {
@@ -120,16 +122,17 @@ bool IEC61850ResourceManager::readSheet(OpenXLSX::XLWorksheet& sheet) {
 
     ref_resource_map.emplace_back(ref_to_spot);
     resource_ref_map.emplace_back(spot_to_ref);
-  } catch (const std::exception ex) {
+  } catch (const std::exception& ex) {
     return false;
   }
   return true;
 }
 
 std::string IEC61850ResourceManager::MakeString(const std::string& str) {
-  std::string line = str;
+  std::string line;
+  line = str;
   if (line.length() < 4) return line;
-  for (int i = 3; i < line.length(); i++) {
+  for (uint i = 3; i < line.length(); i++) {
     if (line[i] == '$' && line[i + 1] == 'M' && line[i + 2] == 'X' &&
         line[i + 3] == '$') {
       line.erase(i, 4);
@@ -202,7 +205,7 @@ void IEC61850ResourceManager::cleanData() {
 
 bool IEC61850ResourceManager::checkFile(const std::string& temFile) {
   ////在解析结束清理内存碎片
-  defer _{nullptr, []() { malloc_trim(0); }};
+  defer _{nullptr, [](...) { malloc_trim(0); }};
   try {
     OpenXLSX::XLDocument doc;
     doc.open(temFile);
@@ -211,19 +214,19 @@ bool IEC61850ResourceManager::checkFile(const std::string& temFile) {
     if (!checkSheet(ExcelLabel::Sheet_YK, doc)) return false;
     if (!checkSheet(ExcelLabel::Sheet_YT, doc)) return false;
     doc.close();
-  } catch (std::exception e) {
+  } catch (std::exception& e) {
     return false;
   }
   return true;
 }
 
-void getHeader(std::vector<std::string>& headers) {
+void IEC61850ResourceManager::getHeader(std::vector<std::string>& headers) {
   headers = {ExcelLabel::Label_Num,       ExcelLabel::Label_LD,  ExcelLabel::Label_LN,
              ExcelLabel::Label_INST,      ExcelLabel::Label_Ref, ExcelLabel::Label_sAddr,
              ExcelLabel::Label_ResourceID};
 }
 
-bool checkSheet(const std::string& sheetName, OpenXLSX::XLDocument& doc) {
+bool IEC61850ResourceManager::checkSheet(const std::string& sheetName, OpenXLSX::XLDocument& doc) {
   if (doc.workbook().sheetExists(sheetName)) {
     auto sheet = doc.workbook().worksheet(sheetName);
     auto row = sheet.row(1);
@@ -239,6 +242,17 @@ bool checkSheet(const std::string& sheetName, OpenXLSX::XLDocument& doc) {
     return true;
   } else
     return false;
+}
+
+bool IEC61850ResourceManager::check(std::string& temFile) {
+  if (checkFile(temFile)) {
+    std::string mvCommand = "mv " + temFile + " " + cfg->xlsx_path;
+    system(mvCommand.c_str());
+    return true;
+  } else {
+    unlink(temFile.c_str());
+    return false;
+  }
 }
 
 }  // namespace xboard

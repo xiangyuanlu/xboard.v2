@@ -7,6 +7,8 @@
 #include "iec_61850_server.h"
 #include "internal/pkg/platform/platform.h"
 //#include "internal/pkg/proto/common/common.pb.h"
+#include <functional>
+
 #include "internal/pkg/proto/north/north.pb.h"
 #include "internal/pkg/queue/queue.h"
 #include "internal/pkg/util/valuetrans.h"
@@ -15,7 +17,6 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
-
 namespace xbrother {
 namespace xboard {
 

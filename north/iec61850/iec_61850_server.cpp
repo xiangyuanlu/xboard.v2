@@ -298,7 +298,29 @@ bool IecServer::getImportFlag() {
   return importFlag;
 }
 bool IecServer::checkImport(const std::string& temFile){
-  return resourceManager->checkFile(temFile);
+  if (IEC61850ResourceManager::checkFile(temFile)) {
+    std::string mvCommand = "mv " + temFile + " " + resourceManager->cfg->xlsx_path;
+    system(mvCommand.c_str());
+    if (GetServerStatus()) {
+      {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_run = false;
+      }
+      if (m_threadRun.joinable()) m_threadRun.join();
+      resourceManager->cleanData();
+      resourceManager->ParseXlsx(resourceManager->cfg->xlsx_path);
+      {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_run = true;
+        m_threadRun = std::thread(&IecServer::Run, this);
+        m_threadRun.detach();
+      }
+    }
+    return true;
+  } else {
+    unlink(temFile.c_str());
+    return false;
+  }
 }
 
 ControlHandlerResult IecServer::controlHandlerForBinaryOutput(

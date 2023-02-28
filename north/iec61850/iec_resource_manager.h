@@ -70,10 +70,11 @@ class IEC61850ResourceManager {
   bool Loadconfig(const std::string& config_file);
   void setServerName(const std::string& name);
   void cleanData();
-  static std::string MakeString(const std::string &str);  //字符串替换
+  std::string MakeString(const std::string &str);         //字符串替换
   static bool checkFile(const std::string &temFile);      //校验上传的映射文件是否有效
   static void getHeader(std::vector<std::string> &header);
   static bool checkSheet(const std::string &sheetName, OpenXLSX::XLDocument &doc);
+  bool check(std::string &temFile);  //校验临时文件有效,无效则删除
 };
 
 }  // namespace xboard

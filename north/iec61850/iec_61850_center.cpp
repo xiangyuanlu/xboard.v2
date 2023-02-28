@@ -281,9 +281,11 @@ int IecCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
     IecServer::GetInstance().setImportFlag(true);
     return SUCCESS_X;
   } else if (url == "load/check") {
-    resFlag = IEC61850ResourceManager::checkFile(result);
+    resFlag = IecServer::GetInstance().checkImport(result);
 
     if (!resFlag) return FORMAT_ERROR;
+    else {
+    }
 
   } else if (url == "resource/post") {
     //添加和更新资源
