@@ -70,7 +70,7 @@ bool BinarySpotParser::Parse(const unsigned char *data, size_t t, std::variant<i
         } break;
       }
     }
-    if (encode_(result, codecparam, (uint8_t *)data) != 0) return false;
+    if (encode_(result, codecparam, (uint8_t *)data)) return false;
 
     return true;
   }
