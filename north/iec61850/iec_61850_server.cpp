@@ -297,7 +297,7 @@ bool IecServer::checkImport(std::string& result) {
     // system(mvCommand.c_str());
     return true;
   } else {
-    unlink(resourceManager->cfg->temXlsxPath.c_str());
+    // unlink(resourceManager->cfg->temXlsxPath.c_str());
     result += "映射文件格式错误";
     return false;
   }
