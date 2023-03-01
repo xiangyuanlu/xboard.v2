@@ -81,6 +81,8 @@ class ApiApp : public IApp {
   void PostTsdbConfig(const handy::HttpConnPtr &conn);
   // monit检活接口
   void GetKeepAlive(const handy::HttpConnPtr &conn);
+  // 日志输出接口
+  void GetDebugPrint(const handy::HttpConnPtr &conn);
 
   private:
   static ApiApp *g_pApiApp;                        // API服务单例
