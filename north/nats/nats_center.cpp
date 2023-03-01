@@ -230,5 +230,29 @@ int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
 
   return rc;
 }
+
+int NatsCenter::DebugConnectionNorth(std::string& params) {
+  Info("start debug");
+  std::unordered_map<std::string, std::string> paramMap;
+  util::SplitStringToMap(params, ";", "=", paramMap);
+  std::string rid, ts;
+  int tsInt = 1;
+  if (paramMap.find("rid") != paramMap.end() && paramMap.find("ts") != paramMap.end()) {
+    rid = paramMap["rid"];
+    ts = paramMap["ts"];
+  } else {
+    Error("debug param is wrong :{}", params);
+    return -1;
+  }
+  try {
+    tsInt = std::stoi(ts);
+  } catch (const std::exception& e) {
+    Error("debug param is wrong :{}", params);
+    tsInt = 1;
+  }
+  Info("start debug rid:{}", rid);
+  DebugLogger::GetInstance().StartDebug(rid, tsInt);
+  return 0;
+}
 }  // namespace xboard
 }  // namespace xbrother

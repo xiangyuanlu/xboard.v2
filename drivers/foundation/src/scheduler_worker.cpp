@@ -147,7 +147,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
         priorityMap[cmd->priority_].push_back(agent_.commnds_[cmdIdx + i]);
       }
     }
-    Info("transParams of this scheduler:{}", tranferParam);
+    Debug("transParams of this scheduler:{}", tranferParam);
     //在每个优先级的队列中分组，优先级为10就有10个组，然后确定每条命令在队列中的组号
     for (auto& kv : priorityMap) {
       int groupNums;  //组的数量
@@ -170,7 +170,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
           ++groupIndex;
         }
         cmd->group_in_priority_ = groupIndex;
-        Info("cmd :{},group_in_priority_:{},priority_:{},list.size():{}", i + 1, cmd->group_in_priority_, groupNums, kv.second.size());
+        Debug("cmd :{},group_in_priority_:{},priority_:{},list.size():{}", i + 1, cmd->group_in_priority_, groupNums, kv.second.size());
         ++sizePos;
       }
     }
