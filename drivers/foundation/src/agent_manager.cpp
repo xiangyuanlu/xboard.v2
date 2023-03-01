@@ -13,7 +13,7 @@ AgentManager::~AgentManager() {}
 template <typename AgentType, typename CmdExe>
 int AgentManager::AddBoard(std::shared_ptr<Board> board) {
   if (board == nullptr) {
-    Errorf("AddBoard failed, board is null.");
+    Error("AddBoard failed, board is null.");
     return -1;
   }
   // 判断是新建agent还是添加到已有agent中(遍歷agent 的 match 方法)
@@ -38,7 +38,7 @@ int AgentManager::AddBoard(std::shared_ptr<Board> board) {
 template <typename AgentType>
 int AgentManager::AddBoard(std::shared_ptr<Board> board) {
   if (board == nullptr) {
-    Errorf("AddBoard failed, board is null.");
+    Error("AddBoard failed, board is null.");
     return -1;
   }
   // 判断是新建agent还是添加到已有agent中(遍歷agent 的 match 方法)
@@ -69,7 +69,10 @@ int AgentManager::DeleteBoard(string resource_id) {
 
 int AgentManager::UpdateBoard(shared_ptr<Board> board) {
   for (auto &agent : agents_) {
-    agent->UpdateBoard(board);
+    if (agent->Match(board->board_info_->transfer_param) == 0) {
+      agent->UpdateBoard(board);
+      return 0;
+    }
   }
   return 0;
 }

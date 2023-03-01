@@ -89,7 +89,7 @@ int LecsRequestPacket::unpack() { return 0; }
 int LecsResponsePacket::pack() { return 0; }
 int LecsResponsePacket::unpack() {
   int size = buf.size();
-  if (size > 2 && (buf[size - 1] == 0x0D)) {
+  if (size > 2 && (buf[size - 1] == 0x0D) && (buf[0] == 0x7E)) {
     return size;
   }
   return 0;
