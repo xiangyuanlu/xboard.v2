@@ -7,8 +7,13 @@
 #include "base/transfer.h"
 #include "packet.h"
 #include "spot.h"
-enum CommandType { WriteCommand = 0, ReadCommand = 1 };
-enum CommandStatus {
+enum CommandType
+{
+  WriteCommand = 0,
+  ReadCommand = 1
+};
+enum CommandStatus
+{
   kStatusUnkown = 0xff,    //未知状态
   kStatusOK = 0x00,        //执行成功，
   kStatusSkiped = 0x01,    //命令被跳过
@@ -65,7 +70,7 @@ inline bool CommandReceived(int sts) {
 }
 
 class ICommand {
- public:
+  public:
   std::weak_ptr<Board> board_;
   ICommand(){};
   virtual ~ICommand(){};
@@ -78,7 +83,7 @@ class Command : public ICommand {
   friend class PackageCapture;
   friend class CommandLog;
 
- public:
+  public:
   uint32_t id_;
   CommandType command_type_;  // 命令类型
 
@@ -87,7 +92,8 @@ class Command : public ICommand {
 
   std::shared_ptr<PacketBase> response_;
 
-  uint32_t priority_;
+  uint32_t priority_ = 1;           //命令优先级：多少个采集周期采集一次
+  uint32_t group_in_priority_ = 0;  //优先级队列内分组的组号
   uint64_t last_collect_timestamp_;
   std::vector<std::shared_ptr<Spot>> spots_;
 
@@ -98,13 +104,13 @@ class Command : public ICommand {
   bool inTrace = false;     //是否抓包
   int retryNum_ = 0;
   int Wait();
-
+  int SetPriority(int priority);
   int Notify(int sts);
   virtual int DO(int sts);
   XbrotherStatus xSts_ = XbrotherStatus::UnKown;
   XbrotherStatus xStsPrev_ = XbrotherStatus::UnKown;
 
- private:
+  private:
   int cmdSts_ = -1;  //命令执行状态
   std::mutex mtxWait_;
   std::condition_variable condWait_;

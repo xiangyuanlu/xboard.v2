@@ -6,6 +6,7 @@
 #include "board.h"
 #include "board_manager.cpp"
 #include "board_manager.h"
+#include "config/collect_config.h"
 #include "lecs_command_builder.h"
 #include "log/log.h"
 #include "spot_value_manager.h"
@@ -21,6 +22,10 @@ LECS_EXPORT int InitDrv(ISouthPlatform *pl) {
       pl->PushValue(brdVal, spots);
     }
   });
+
+  std::unordered_map<std::string, std::string> config;
+  pl->GetCollectConfig(config);
+  CollectConfig::Instance().ConfigSet(config);
   return 0;
 }
 
@@ -54,6 +59,7 @@ LECS_EXPORT int DeleteBoard(const std::string &board_id) {
 }
 
 LECS_EXPORT int UpdateTemplate(const std::string &board_type) {
+  Info("UpdateTemplate:{}", board_type);
   BoardManager::Instance().UpdateTemplate<LecsCommandBuilder>(board_type);
   return 0;
 }

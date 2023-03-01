@@ -71,8 +71,14 @@ int HttpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     // build base spot info
     SpotBuilderHelper::BuildSpot(*board, templateinfo->readSpot_[i], templateinfo->readH_, spot);
 
-    std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
-    std::string transform = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);  // 变比
+    std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);   // 解析函数
+    std::string transform = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);   // 变比
+    std::string priorityStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Priority);  // 优先级
+
+    int priority = 1;
+    if (absl::SimpleAtoi(priorityStr, &priority) == false) {
+      priority = 1;
+    }
     double rate = 1;
     if (absl::SimpleAtod(transform, &rate) == false) {
       rate = 1;
@@ -106,12 +112,14 @@ int HttpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
         continue;
       }
       cmdHttp->spots_.push_back(spot);
+      cmdHttp->SetPriority(priority);
       continue;
     }
     cmdHttp = std::make_shared<HttpCommand>(CommandType::ReadCommand, reqMethod, reqPath, ip, port, "", checkCode);
     cmdHttp->board_ = board;
     cmdHttp->id_ = RcmdID++;
     cmdHttp->spots_.push_back(spot);
+    cmdHttp->SetPriority(priority);
     board->read_commands_.push_back(cmdHttp);
   }
 

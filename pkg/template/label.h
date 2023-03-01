@@ -45,5 +45,6 @@ class label {
   constexpr static const char *Label_Boundary = "数值边界";
   constexpr static const char *Label_SHEET_SOE_READ_SPOT = "测点表_读-SOE";
   constexpr static const char *Label_SHEET_SOE_COMMAND = "命令表-SOE";
+  constexpr static const char *Label_SpotType = "测点类型";
 };
 }  // namespace xbrother

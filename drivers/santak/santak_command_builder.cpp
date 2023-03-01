@@ -45,7 +45,7 @@ int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     auto cmdSantak = std::make_shared<SantakCommand>(CommandType::ReadCommand, cmdArgs[0], cmdArgs[3]);
 
     cmdSantak->board_ = board;
-    cmdSantak->id_ = RcmdID++;
+    cmdSantak->id_ = ++RcmdID;
     board->read_commands_.push_back(cmdSantak);
   }
 
@@ -54,8 +54,9 @@ int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     // build base spot info
     SpotBuilderHelper::BuildSpot(*board, templateinfo->readSpot_[i], templateinfo->readH_, spot);
 
-    std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
-    std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);    // 变比
+    std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);   // 解析函数
+    std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);     // 变比
+    std::string priorityStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Priority);  // 优先级
     double rate = 1;
     if (absl::SimpleAtod(rateTxt, &rate) == false) {
       rate = 1;
@@ -64,6 +65,10 @@ int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
 
     auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
 
+    int priority = 1;
+    if (absl::SimpleAtoi(priorityStr, &priority) == false) {
+      priority = 1;
+    }
     std::string bitFiledTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Bit_Place);
     std::vector<std::string_view> bitFiled = absl::StrSplit(bitFiledTxt, absl::ByAnyChar("-"), absl::SkipEmpty());
     int bitOffset = 0;
@@ -88,6 +93,7 @@ int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
       if (cmdSantak->TryPushSpot(spot, cmdId, spotIdInCmdInt)) {
         board->spotByIdx_[spot->id] = spot;
         break;
+        cmdSantak->SetPriority(priority);
       }
     }
   }

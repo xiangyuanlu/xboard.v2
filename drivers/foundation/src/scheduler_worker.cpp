@@ -5,6 +5,8 @@
 #include <iostream>
 
 #include "abstract_agent.h"
+#include "config/collect_config.h"
+#include "log/log.h"
 #include "soemodbus/soe_app.h"
 #include "soemodbus/soe_command.h"
 using namespace std;
@@ -58,7 +60,7 @@ int SchedulerWorker::Concurrency(int num) {
 }
 
 int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, int cmdNum) {
-  if (cmdNum < 1) return -1;  //分配的命令数量还不够1 直接退出
+  if (cmdIdx < 0 || cmdNum < 1) return -1;  //分配的命令数量还不够1 直接退出
   //创建 Tranfer
   auto transPtr = xbrother::transfer::CreateTransfer(tranferParam.c_str());
   if (transPtr == nullptr) {
@@ -70,6 +72,111 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
   //   transfer->Connect();
   // }
 
+  //-------------------------------优先级--------------------------------//
+  //设置配置中的默认优先级，点表中的优先级高于配置中的优先级
+  {
+    std::string priorityInConfig;
+    int priority = 1;
+
+    for (int i = 0; i < cmdNum; i++) {
+      auto cmd = std::dynamic_pointer_cast<Command>(agent_.commnds_[cmdIdx + i]);
+      if (!cmd->spots_.empty()) {
+        switch (cmd->spots_[0]->spot_type) {
+          case XbrotherSpotType::SAnalog:
+            CollectConfig::Instance().ConfigGet("analog", priorityInConfig);
+            break;
+          case XbrotherSpotType::SDigit:
+            CollectConfig::Instance().ConfigGet("digital", priorityInConfig);
+            break;
+          case XbrotherSpotType::SControl:
+            CollectConfig::Instance().ConfigGet("control", priorityInConfig);
+            break;
+          case XbrotherSpotType::SAlarm:
+            CollectConfig::Instance().ConfigGet("alarm", priorityInConfig);
+            break;
+          case XbrotherSpotType::SConfig:
+            CollectConfig::Instance().ConfigGet("config", priorityInConfig);
+            break;
+          default:
+            priorityInConfig = "1";
+            break;
+        }
+
+        try {
+          priority = std::stoi(priorityInConfig);
+        } catch (const std::exception& e) {
+          Error("default priority config is wrong! set priority 1");
+          priority = 1;
+        }
+        if (priority == 0) {
+          priority = 1;
+        }
+
+        if (cmd->priority_ == 1 && priority != 1) {
+          cmd->priority_ = priority;
+        }
+      }
+    }
+  }
+
+  //确定每个命令在优先级内的分组
+  {
+    /*
+    先按照优先级分队列，然后根据优先级数再对队列内分组，例如优先级为5则队列内有5个组，用采集index%优先级决定每轮采集队列中的哪个组的命令。
+    priority:   1        2          3        4          5
+              ------   -------   -------   -------    -------
+              |cmd1|   |cmd6 |   |cmd11|   |cmd16|    |cmd21|
+              |cmd2|   |cmd7 |   |cmd12|   |cmd17|    -------
+              |cmd3|   |cmd8 |   -------   -------    |cmd22|
+              |cmd4|   -------   |cmd13|   |cmd18|    -------
+              |cmd5|   |cmd9 |   |cmd14|   -------    |cmd23|
+              -------  |cmd10|   -------   |cmd19|    -------
+                       -------   |cmd15|   -------    |cmd24|
+                                           |cmd20|    -------
+                                           -------    |cmd25|
+
+    */
+    std::unordered_map<int, std::vector<std::shared_ptr<ICommand>>> priorityMap;
+    //按优先级分队列
+    for (int i = 0; i < cmdNum; i++) {
+      auto cmd = std::dynamic_pointer_cast<Command>(agent_.commnds_[cmdIdx + i]);
+      if (priorityMap.find(cmd->priority_) == priorityMap.end()) {
+        std::vector<std::shared_ptr<ICommand>> vec{agent_.commnds_[cmdIdx + i]};
+        priorityMap.emplace(cmd->priority_, vec);
+      } else {
+        priorityMap[cmd->priority_].push_back(agent_.commnds_[cmdIdx + i]);
+      }
+    }
+    Info("transParams of this scheduler:{}", tranferParam);
+    //在每个优先级的队列中分组，优先级为10就有10个组，然后确定每条命令在队列中的组号
+    for (auto& kv : priorityMap) {
+      int groupNums;  //组的数量
+      int groupSize;  //组的大小
+      groupNums = kv.first;
+
+      if (kv.second.size() > groupNums) {
+        groupSize = (kv.second.size() % groupNums) == 0 ? (kv.second.size() / groupNums) : (kv.second.size() / groupNums + 1);
+      } else {
+        groupSize = 1;
+      }
+
+      // groupSize = kv.second.size() > groupNums? kv.second.size() / groupNums + 1 : 1;
+      int sizePos = 0;     //组内索引，单位：单个命令
+      int groupIndex = 0;  //组索引，单位：组
+      for (int i = 0; i < kv.second.size(); i++) {
+        auto cmd = std::dynamic_pointer_cast<Command>(kv.second[i]);
+        if (sizePos == groupSize) {
+          sizePos = 0;
+          ++groupIndex;
+        }
+        cmd->group_in_priority_ = groupIndex;
+        Info("cmd :{},group_in_priority_:{},priority_:{},list.size():{}", i + 1, cmd->group_in_priority_, groupNums, kv.second.size());
+        ++sizePos;
+      }
+    }
+  }
+
+  int collect_index = 0;  //首轮所有优先级的命令都要采集一次
   for (;;) {
     if (disposed_) return 0;  //整个SchedulerWorker要销毁
 
@@ -78,6 +185,15 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
     for (int i = 0; i < cmdNum;) {
       if (disposed_) return 0;
       auto cmd = agent_.commnds_[cmdIdx + i];
+      {
+        //优先级采集
+        auto cmd_ptr = std::dynamic_pointer_cast<Command>(cmd);
+        if (collect_index % cmd_ptr->priority_ != cmd_ptr->group_in_priority_) {
+          i++;
+          continue;
+        }
+      }
+
       std::shared_ptr<Board> board = cmd->board_.lock();
       if (board != nullptr) {
         if (board->Deleted) return 0;
@@ -98,6 +214,8 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
         return 0;
       }
     }
+    ++collect_index;
+
     std::this_thread::sleep_for(std::chrono::milliseconds(5));
     if (0 == id && agent_.soe_commnds_.size() > 0) {
       auto& ins = SoeAppImpl::GetInstance();
