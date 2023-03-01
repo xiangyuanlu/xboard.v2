@@ -135,11 +135,13 @@ build:
 	@echo "Time:`date +%s`" > $(PACKAGE_NAME).md5
 	@echo "MD5:`md5sum $(PACKAGE_NAME).tgz | awk -F ' ' '{print $$1}'`" >> $(PACKAGE_NAME).md5
 	@echo "Output MD5 $(PACKAGE_NAME).md5 Success"
-	##生成VERSION文件
-	git for-each-ref --sort=creatordate --format='%(refname)' | grep refs/tags | sed -e 's:refs/tags/::g' > VERSION.txt
+
 	##添加旧采集的tag，避免其他人打包出错
-	echo 1.4.78 >> VERSION.txt
+	echo 1.4.78 > VERSION.txt
 	echo 1.4.80 >> VERSION.txt
+	##生成VERSION文件
+	git for-each-ref --sort=creatordate --format='%(refname)' | grep refs/tags | sed -e 's:refs/tags/::g' >> VERSION.txt
+	
 pack:
 	##打包模块
 	rm -f $(PACKAGE_NAME).tgz $(PACKAGE_NAME).md5
