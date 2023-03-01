@@ -22,11 +22,12 @@
 namespace xbrother {
 namespace xboard {
 struct Iecconfig {
-  std::string xlsx_path;
-  std::string cfg_path;
-  std::string log_path;
+  std::string xlsxPath;
+  std::string cfgPath;
+  std::string logPath;
+  std::string temXlsxPath;
   std::string TCPport;
-  XPACK(O(xlsx_path, cfg_path, log_path, TCPport));
+  XPACK(O(xlsxPath, cfgPath, logPath, temXlsxPath, TCPport));
 };
 
 struct ExcelLabel {

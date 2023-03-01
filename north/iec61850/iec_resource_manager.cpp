@@ -177,9 +177,13 @@ bool IEC61850ResourceManager::Loadconfig(const std::string& config_file) {
   cfg = std::make_shared<Iecconfig>();
   std::string file = config_file;
   #if defined(__x86_64)
-  cfg->cfg_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/IEC61850North/xbrother.cfg";
-  cfg->log_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/IEC61850North/";
-  cfg->xlsx_path = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/IEC61850North/datamap.xlsx";
+  cfg->cfgPath =
+      "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/IEC61850North/xbrother.cfg";
+  cfg->logPath = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/IEC61850North/";
+  cfg->xlsxPath =
+      "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/IEC61850North/datamap.xlsx";
+  cfg->temXlsxPath =
+      "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/IEC61850North/tem_datamap.xlsx";
   cfg->TCPport = "102";
   #else
   try {
@@ -246,7 +250,7 @@ bool IEC61850ResourceManager::checkSheet(const std::string& sheetName, OpenXLSX:
 
 bool IEC61850ResourceManager::check(std::string& temFile) {
   if (checkFile(temFile)) {
-    std::string mvCommand = "mv " + temFile + " " + cfg->xlsx_path;
+    std::string mvCommand = "mv " + temFile + " " + cfg->xlsxPath;
     system(mvCommand.c_str());
     return true;
   } else {

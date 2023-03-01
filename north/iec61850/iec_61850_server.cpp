@@ -28,9 +28,8 @@ IecServer::~IecServer() { Stop(); }
 
 bool IecServer::Init() {
   //读取cfg文件
-  imodel = ConfigFileParser_createModelFromConfigFileEx(
-      resourceManager->cfg->cfg_path.c_str());
-  Info("model path: {}", resourceManager->cfg->cfg_path);
+  imodel = ConfigFileParser_createModelFromConfigFileEx(resourceManager->cfg->cfgPath.c_str());
+  Info("model path: {}", resourceManager->cfg->cfgPath);
   if(imodel==NULL){
     Error("Error parsing config file!");
     return false;
@@ -42,7 +41,7 @@ bool IecServer::Init() {
 
   resourceManager->setServerName(imodel->name);
   //解析xlsx映射表
-  if (!resourceManager->ParseXlsx(resourceManager->cfg->xlsx_path)) {
+  if (!resourceManager->ParseXlsx(resourceManager->cfg->xlsxPath)) {
     Info("parse datamap error!");
   } else {
     //初始化遥控
@@ -79,8 +78,7 @@ bool IecServer::Init() {
   }
   //设置文件服务
   mms_server=IedServer_getMmsServer(iserver);
-  IedServer_setFilestoreBasepath(iserver,
-                                 resourceManager->cfg->log_path.c_str());
+  IedServer_setFilestoreBasepath(iserver, resourceManager->cfg->logPath.c_str());
   MmsServer_installFileAccessHandler(mms_server,fileAccessHandler,NULL);
   IedServer_setConnectionIndicationHandler(
       iserver, (IedConnectionIndicationHandler)connectionHandler, NULL);
@@ -96,8 +94,7 @@ int IecServer::Start() {
     if(!Init()){
 		Error("iec61850 north init failed!");
 		return NORTH_START_ERROR;
-	}
-    std::lock_guard<std::mutex> lock(m_mutex);
+    }
     m_run = true;
     //运行
     IedServer_start(iserver, std::stoi(resourceManager->cfg->TCPport));
@@ -115,9 +112,9 @@ int IecServer::Start() {
 }
 
 void IecServer::Stop() {
-  std::lock_guard<std::mutex> lock(m_mutex);
   if (m_run) {
     m_run = false;
+    if (m_threadRun.joinable()) m_threadRun.join();
     IedServer_stop(iserver);
     IedServer_destroy(iserver);
     IedModel_destroy(imodel);
@@ -139,13 +136,15 @@ void IecServer::Run() {
   Info("thread stop");
 }
 
-void IecServer::PushValue(const std::list<SpotValue>& s_list) {
-    if (iserver!=NULL) {
-      std::lock_guard<std::mutex>lock(m_mutex);
-      for (SpotValue spotvalue : s_list) {
-        spotlist.emplace_back(spotvalue);
-      }
-    }
+void IecServer::PushValue(std::shared_ptr<SpotValue> header,
+                          std::shared_ptr<std::vector<SpotValue>> body) {
+  if (GetServerStatus()) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    for (uint i = 0; i < body->size(); i++) spotlist.emplace_back(body->at(i));
+
+    spotlist.emplace_back(SpotValue(header->id, header->resource_id, header->value, header->status,
+                                    header->timestamp));
+  }
 }
 
 void IecServer::ProccessSpotValue() {
@@ -274,51 +273,32 @@ bool IecServer::GetServerStatus() {
 
 void IecServer::setPort(int port) { resourceManager->cfg->TCPport = std::to_string(port); }
 void IecServer::setFileServicePath(const std::string fileLogPath) {
-  resourceManager->cfg->log_path = fileLogPath;
+  resourceManager->cfg->logPath = fileLogPath;
 }
 
-std::string IecServer::getCfgFilePath() {
-  return resourceManager->cfg->cfg_path;
-}
-std::string IecServer::getDataMapFilePath() {
-  return resourceManager->cfg->xlsx_path;
-}
+std::string IecServer::getCfgFilePath() { return resourceManager->cfg->cfgPath; }
+std::string IecServer::getDataMapFilePath() { return resourceManager->cfg->xlsxPath; }
 
 int IecServer::getPort() {
   return std::stoi(resourceManager->cfg->TCPport);
 }
 
-std::string IecServer::getFileServicePath() {
-  return resourceManager->cfg->log_path;
-}
+std::string IecServer::getFileServicePath() { return resourceManager->cfg->logPath; }
 void IecServer::setImportFlag(bool flag) {
   importFlag = flag;
 }
 bool IecServer::getImportFlag() {
   return importFlag;
 }
-bool IecServer::checkImport(const std::string& temFile){
-  if (IEC61850ResourceManager::checkFile(temFile)) {
-    std::string mvCommand = "mv " + temFile + " " + resourceManager->cfg->xlsx_path;
-    system(mvCommand.c_str());
-    if (GetServerStatus()) {
-      {
-        std::lock_guard<std::mutex> lock(m_mutex);
-        m_run = false;
-      }
-      if (m_threadRun.joinable()) m_threadRun.join();
-      resourceManager->cleanData();
-      resourceManager->ParseXlsx(resourceManager->cfg->xlsx_path);
-      {
-        std::lock_guard<std::mutex> lock(m_mutex);
-        m_run = true;
-        m_threadRun = std::thread(&IecServer::Run, this);
-        m_threadRun.detach();
-      }
-    }
+bool IecServer::checkImport(std::string& result) {
+  if (IEC61850ResourceManager::checkFile(resourceManager->cfg->temXlsxPath)) {
+    // std::string mvCommand =
+    //     "mv " + resourceManager->cfg->temXlsxPath + " " + resourceManager->cfg->xlsxPath;
+    // system(mvCommand.c_str());
     return true;
   } else {
-    unlink(temFile.c_str());
+    unlink(resourceManager->cfg->temXlsxPath.c_str());
+    result += "映射文件格式错误";
     return false;
   }
 }

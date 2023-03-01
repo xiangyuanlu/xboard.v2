@@ -59,7 +59,7 @@ class IecServer {
   //任务线程处理
   void Run();
   //推送测点数据
-  void PushValue(const std::list<SpotValue>& s_list);
+  void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
   //处理数据
   void ProccessSpotValue();
   //获取连接状态
@@ -79,7 +79,7 @@ class IecServer {
   void setImportFlag(bool flag);
   //获取导入标志位
   bool getImportFlag();
-  bool checkImport(const std::string& temFile);
+  bool checkImport(std::string& result);
 
  private:
   //工具函数

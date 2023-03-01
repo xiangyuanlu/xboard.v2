@@ -15,20 +15,19 @@ IecCenter::IecCenter() {
 IecCenter::~IecCenter() { FreeNorth(); }
 
 int IecCenter::InitNorth(INorthPlatform* pl) {
-  m_pl = pl;
-  if (!InitSubSpotValue()) {
+  if (pl != nullptr)
+    m_pl = pl;
+  else
     return NORTH_CREATE_ERROR;
-  }
 
   Info("InitNorth success");
-
   return SUCCESS_X;
 }
 
 bool IecCenter::InitSubSpotValue() {
   if (m_pl != nullptr) {
     int ret = m_pl->SubscribeValue(m_valueQueue);
-    if (ret == 0) {
+    if (ret == SUCCESS_X) {
       return true;
     }
     Error("SubscribeValue failed:{}", getErrMsg(ret));
@@ -37,8 +36,18 @@ bool IecCenter::InitSubSpotValue() {
   return false;
 }
 
-void IecCenter::StartThreads() {
+void IecCenter::CancelSubSpotValue() {
+  if (m_pl != nullptr) {
+    m_pl->UnSubscribeValue(m_valueQueue);
+  }
+}
+
+bool IecCenter::StartThreads() {
   Info("{}", __FUNCTION__);
+  if (!InitSubSpotValue()) {
+    Error("{} false,init subject spotvalue failed", __FUNCTION__);
+    return false;
+  }
   m_runSpotValue = true;
   std::thread thread_recv_spotvalue(&IecCenter::RecvSpotValue, this);
   thread_recv_spotvalue.detach();
@@ -46,6 +55,7 @@ void IecCenter::StartThreads() {
 
 void IecCenter::StopThreads() {
   Info("{}", __FUNCTION__);
+  CancelSubSpotValue();
   std::lock_guard<std::mutex> lock(m_mutex);
   m_runSpotValue = false;
 }
@@ -134,13 +144,7 @@ int IecCenter::Control(const std::string& spot_id, const std::string& value) {
 }
 void IecCenter::PushValue(std::shared_ptr<SpotValue> header,
                           std::shared_ptr<std::vector<SpotValue>> body) {
-  auto s_list = std::list<SpotValue>();
-  for (uint i = 0; i < body->size(); i++) {
-    s_list.emplace_back(body->at(i));
-  }
-  s_list.emplace_back(
-      SpotValue(header->id, header->resource_id, header->value, header->status, header->timestamp));
-  IecServer::GetInstance().PushValue(s_list);
+  IecServer::GetInstance().PushValue(header, body);
 }
 
 std::shared_ptr<TNorthOption> IecCenter::TransterOption(const XnorthOption& option) {
@@ -277,14 +281,15 @@ int IecCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
   } else if (url == "import") {
     result = params == "cfgModel" ? IecServer::GetInstance().getCfgFilePath()
                                   : IecServer::GetInstance().getDataMapFilePath();
-    //有配置导入，标志位为true
-    IecServer::GetInstance().setImportFlag(true);
+
     return SUCCESS_X;
   } else if (url == "load/check") {
     resFlag = IecServer::GetInstance().checkImport(result);
 
     if (!resFlag) return FORMAT_ERROR;
     else {
+      //配置导入成功，标志位为true
+      IecServer::GetInstance().setImportFlag(true);
     }
 
   } else if (url == "resource/post") {
