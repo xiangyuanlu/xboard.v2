@@ -3,9 +3,9 @@ set(TARGET_NAME iec61850_northor)
 add_library(${TARGET_NAME} MODULE)
 include(openxlsx)
 target_sources(${TARGET_NAME} PRIVATE
+                             ./iec_resource_manager.cpp
                              ./iec_61850_server.cpp
                              ./iec_61850_center.cpp
-                             ./iec_resource_manager.cpp
                              ./interface.cpp
                              ../util/north_util.cpp
                              ../../internal/pkg/util/valuetrans.cpp

@@ -16,7 +16,7 @@
 #include "internal/pkg/config/envconf.h"
 #include "internal/pkg/util/valuetrans.h"
 #include "north_define.h"
-#include "pkg/util/log/log.h"
+
 //#include "signal.h"
 
 namespace xbrother {
