@@ -100,9 +100,8 @@ class NorthApp : public IApp, public INorthPlatform {
   //释放所有的北向代理
   int destroyNorths();
 
-  //初始化北向代理
-  int initNorth(const std::shared_ptr<Northor>& northor,
-                const NorthorConf* conf);
+  //初始化北向代理,如果northor为空，同时创建
+  int initNorth(std::shared_ptr<Northor>& northor, const NorthorConf* conf);
 
   //根据北向代理名定位北向代理
   std::shared_ptr<Northor> findNorthByName(const std::string& northName);
@@ -134,6 +133,10 @@ class NorthApp : public IApp, public INorthPlatform {
 
   std::list<IBlobPusher*> listBlobPusher_;  //北向推送录播文件
   std::shared_mutex blobPusherLock_;        //对于互斥锁
+
+  // northorName-北向脏位，标志某个北向是否需要检查更新option
+  std::unordered_map<std::string, bool> northorDirty_;
+  std::shared_mutex northorDirtyLock_;  //北向脏位锁
 };
 
 #ifdef __cplusplus

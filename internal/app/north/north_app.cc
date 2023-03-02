@@ -266,7 +266,7 @@ int NorthApp::GetProgressMsg(const CommonReqMsg* request,
 
 //文件服务
 // import导入：给出(临时)文件位置
-// load/check:给出校验结果
+// check:给出校验结果
 // export导出:给出文件位置
 int NorthApp::FileService(const CommonReqMsg* request, CommonMsg* response) {
   //根据协议类型找到北向代理配置
@@ -278,10 +278,29 @@ int NorthApp::FileService(const CommonReqMsg* request, CommonMsg* response) {
     return PARAMS_ERROR;
   }
   std::shared_ptr<Northor> northor = findNorthByName(conf->name);
+  int ret = 0;
+  //允许先初始化北向
+  if (northor == nullptr) {
+    ret = initNorth(northor, conf);
+    if (ret != SUCCESS_X) {
+      Error("init northor name:{} failed:{} when {} file", conf->name,
+            getErrMsg(ret), request->action());
+      return ret;
+    }
+    Info("init northor name:{} success when {} file", conf->name,
+         request->action());
+    //管理北向代理
+    setNorthByName(conf->name, northor);
+  }
+
   std::string result;
-  int ret = northor->AdvanceRPCNorth(XnorthOption(), request->action(),
-                                     request->option(), result);
+  ret = northor->AdvanceRPCNorth(XnorthOption(), request->action(),
+                                 request->option(), result);
   response->set_data(result);
+  if (ret == SUCCESS_X) {
+    std::lock_guard<std::shared_mutex> locker(northorDirtyLock_);
+    northorDirty_[conf->name] = true;
+  }
   return ret;
 }
 
@@ -488,15 +507,6 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
   //如果北向代理未创建，则创建北向代理并初始化，否则返回创建过的北向代理
   std::shared_ptr<Northor> northor = findNorthByName(conf->name);
   if (northor == nullptr) {
-    //创建北向代理
-    northor = std::make_shared<Northor>();
-    ret = pluginMgr_->CreateNorth(conf->name, northor);
-    if (ret != SUCCESS_X) {
-      Error("create northor name:{} failed:{}", conf->name, getErrMsg(ret));
-      return ret;
-    }
-    Info("create northor name:{} success", conf->name);
-
     //初始化北向代理
     ret = initNorth(northor, conf);
     if (ret != SUCCESS_X) {
@@ -507,6 +517,23 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
 
     //管理北向代理
     setNorthByName(conf->name, northor);
+  }
+  // update前让北向检查是否需要更新option
+  {
+    std::lock_guard<std::shared_mutex> lock(northorDirtyLock_);
+    auto northDirtyIt = northorDirty_.find(conf->name);
+    if (northDirtyIt != northorDirty_.end() && northDirtyIt->second) {
+      std::string optionResult = "";
+      if (northor->AdvanceRPCNorth(response->payload(), "loadFile", "update",
+                                   optionResult) == SUCCESS_X &&
+          !optionResult.empty()) {
+        XnorthOption northOption;
+        if (northOption.ParseFromString(optionResult)) {
+          response->mutable_payload()->CopyFrom(std::move(northOption));
+        }
+      }
+    }
+    northorDirty_.clear();
   }
 
   //北向代理添加代理选项并自动启动推送
@@ -799,16 +826,6 @@ int NorthApp::createNorths() {
     //如果北向代理未创建，则创建北向代理并初始化，否则返回创建过的北向代理
     std::shared_ptr<Northor> northor = findNorthByName(conf->name);
     if (northor == nullptr) {
-      //创建北向代理
-      northor = std::make_shared<Northor>();
-      ret = pluginMgr_->CreateNorth(conf->name, northor);
-      if (ret != SUCCESS_X) {
-        Error("create northor name:{} failed: {}, skip northor: {}", conf->name,
-              getErrMsg(ret), conf->name);
-        continue;
-      }
-      Info("create northor name:{} success", conf->name);
-
       //初始化北向代理
       ret = initNorth(northor, conf);
       if (ret != SUCCESS_X) {
@@ -872,8 +889,20 @@ int NorthApp::destroyNorths() {
   return ret1;
 }
 
-int NorthApp::initNorth(const std::shared_ptr<Northor>& northor,
+int NorthApp::initNorth(std::shared_ptr<Northor>& northor,
                         const NorthorConf* conf) {
+  int ret = 0;
+  if (northor == nullptr) {
+    //创建北向代理
+    northor = std::make_shared<Northor>();
+    ret = pluginMgr_->CreateNorth(conf->name, northor);
+    if (ret != SUCCESS_X) {
+      Error("create northor name:{} failed:{}", conf->name, getErrMsg(ret));
+      return ret;
+    }
+    Info("create northor name:{} success", conf->name);
+  }
+
   //创建数据中转站并初始化
   INorthPlatform* pl;
   if (conf->path == "local") {
@@ -893,7 +922,7 @@ int NorthApp::initNorth(const std::shared_ptr<Northor>& northor,
   }
 
   //初始化北向代理
-  int ret = northor->InitNorth(pl);
+  ret = northor->InitNorth(pl);
   if (ret != SUCCESS_X) {
     Error("InitNorth northName:{} failed:{}", conf->name, getErrMsg(ret));
   } else {

@@ -1946,6 +1946,10 @@ void ApiApp::FileImport(const handy::HttpConnPtr &conn) {
   CommonReqMsg fileReq;
   fileReq.set_action("import");
   fileReq.set_protocol(protocolName->second);
+  auto optionIt = req.args.find("option");
+  if (optionIt != req.args.end()) {
+    fileReq.set_option(optionIt->second);
+  }
 
   CommonMsg commonMsg;
   int ret = 0;
@@ -1957,12 +1961,13 @@ void ApiApp::FileImport(const handy::HttpConnPtr &conn) {
       sendERROR(conn, ret, getErrMsg(ret));
       return;
     }
+    handy::Slice fileBody = conn.getRequest().getBody();
     //直接将二进制流写入文件
-    handy::file::writeContent(commonMsg.data(),
-                              conn.getRequest().getBody().toString());
+    handy::file::writeContent(commonMsg.data(), fileBody.toString());
+    Info("xboard write file: {}, size: {}", commonMsg.data(), fileBody.size());
     //文件校验（如果不需要校验，在这之前在分支处结束接口）
     //校验成功后，对应业务自行后续操作，例如移动文件
-    fileReq.set_action("load/check");
+    fileReq.set_action("check");
     ret = app->FileService(&fileReq, &commonMsg);
     if (ret != SUCCESS_X) {
       sendERROR(conn, ret, commonMsg.data());
@@ -1975,6 +1980,7 @@ void ApiApp::FileImport(const handy::HttpConnPtr &conn) {
 
   sendOK(conn, "");
 }
+
 //下载文件 get query参数app=xxx,protocol=xxx
 //其他参数由相应需求决定
 void ApiApp::FileExport(const handy::HttpConnPtr &conn) {
