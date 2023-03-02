@@ -22,7 +22,7 @@ int SpotBuilderHelper::BuildSpot(const Board &board, std::vector<std::string> &p
     }
   };
 
-  string idTxt = "";
+  std::string idTxt = "";
   auto result = getValue(label::Label_ID, idTxt);
   int idVal = 0;
   if (absl::SimpleAtoi(idTxt, &idVal) == false) {
@@ -34,32 +34,21 @@ int SpotBuilderHelper::BuildSpot(const Board &board, std::vector<std::string> &p
   getValue(label::Label_StandardID, resourceID);
   getValue(label::Label_SPointName, spot->name);
   spot->resource_id = board.board_info_->resource_id + "_" + resourceID;
-
-  int spotType = atoi(resourceID.substr(0, 1).c_str());
-  switch (spotType) {
-    case 1:
-      spot->spot_type = XbrotherSpotType::SAnalog;
-      break;
-    case 2:
-      spot->spot_type = XbrotherSpotType::SDigit;
-      break;
-    case 3:
-      spot->spot_type = XbrotherSpotType::SControl;
-      break;
-    case 4:
-      spot->spot_type = XbrotherSpotType::SAlarm;
-      break;
-    case 5:
-      spot->spot_type = XbrotherSpotType::SConfig;
-      break;
-
-    default:
-      spot->spot_type = XbrotherSpotType::SAnalog;
-      break;
+  std::string valueType = "";
+  result = getValue(label::Label_DataType, valueType);
+  if (valueType == "int") {
+    spot->spot_type = XbrotherSpotType::SDigit;
+  } else if (valueType == "float") {
+    spot->spot_type = XbrotherSpotType::SAnalog;
+  } else {
+    spot->spot_type = XbrotherSpotType::SAnalog;
+  }
+  std::string spotType = "";
+  result = getValue(label::Label_SpotType, spotType);
+  if (spotType == "设置点") {
+    spot->spot_type = XbrotherSpotType::SConfig;
   }
 
-  string valueType = "int";
-  getValue(label::Label_DataType, valueType);
   if (valueType == "int") {
     spot->value_type = XbrotherValueType::VInt;
   } else if (valueType == "float") {

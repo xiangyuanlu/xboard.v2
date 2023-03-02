@@ -21,6 +21,17 @@ struct FailQueueConf {
   XPACK(O(capacity, sleepInterval));
 };
 
+//命令优先级配置
+struct PriorityConf {
+  int analog;
+  int digital;
+  int control;
+  int alarm;
+  int config;
+
+  XPACK(O(analog, digital, control, alarm, config));
+};
+
 //协程配置
 struct CoroutineConf {
   int minThreadNumber;  //最小系统线程数
@@ -40,8 +51,8 @@ struct AgentMgrConf {
   std::string lua_extra_library;  // lua额外库加载列表
   FailQueueConf failQueue;        //失败队列配置
   CoroutineConf coroutine;        //协程配置（线程数）
-
-  XPACK(O(agents, template_path, protocol_path, alp_protocol_path, plugin_path, virtual_path, lua_extra_library, failQueue, coroutine));
+  PriorityConf default_priority;  //命令优先级配置
+  XPACK(O(agents, template_path, protocol_path, alp_protocol_path, plugin_path, virtual_path, lua_extra_library, failQueue, coroutine, default_priority));
 };
 
 //下游处理器topic配置

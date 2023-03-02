@@ -1,9 +1,7 @@
 #include "modbus_packet.h"
 
-uint8_t ModbusRequestPacket::HexMap[] = {'0', '1', '2', '3', '4', '5', '6', '7',
-                                         '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
-ModbusRequestPacket::ModbusRequestPacket(CommandType mode, const std::string& protocol, int addr, int code,
-                                         int regBegin, int regNum)
+uint8_t ModbusRequestPacket::HexMap[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+ModbusRequestPacket::ModbusRequestPacket(CommandType mode, const std::string& protocol, int addr, int code, int regBegin, int regNum)
     : mode_(mode), addr_(addr), code_(code), regBegin_(regBegin), regNum_(regNum), protocol_(protocol) {
   if (protocol == "modbusRTU_PDU") {
     type_ = ModbusType::kModbusRTU_PDU;
@@ -256,7 +254,7 @@ int ModbusResponsePacket::unpack() {
           return -1;
           // Error("funccode or addr of package  do not match {]",buf)
         }
-        if (payloadLen + 6 >= size) {
+        if (payloadLen + 6 == size) {
           return size;
         }
       }
@@ -309,9 +307,7 @@ int ModbusResponsePacket::unpack() {
   return 0;
 };
 
-int ModbusResponsePacket::GetRegisterBitOffset(uint32_t regBegin) {
-  return headerSize_ * 8 + GetRegisterBitNum() * (regBegin - regBegin_);
-}
+int ModbusResponsePacket::GetRegisterBitOffset(uint32_t regBegin) { return headerSize_ * 8 + GetRegisterBitNum() * (regBegin - regBegin_); }
 
 int ModbusResponsePacket::GetRegisterBitNum() {
   int regBits = (code_ >> 8) & 0xff;

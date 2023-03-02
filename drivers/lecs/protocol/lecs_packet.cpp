@@ -2,10 +2,18 @@
 
 #include "lecs_packet.h"
 
-static const char HexASCII[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+static const char HexASCII[] = {'0', '1', '2', '3', '4', '5', '6', '7',
+                                '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
 
-LecsRequestPacket::LecsRequestPacket(CommandType mode, int addr, int ver, int cid1, int cid2, int size, std::string cmdInfo)
-    : mode_(mode), addr_(addr), ver_(ver), cid1_(cid1), cid2_(cid2), size_(size), cmdInfo_(cmdInfo) {
+LecsRequestPacket::LecsRequestPacket(CommandType mode, int addr, int ver, int cid1, int cid2,
+                                     int size, std::string cmdInfo)
+    : mode_(mode),
+      addr_(addr),
+      ver_(ver),
+      cid1_(cid1),
+      cid2_(cid2),
+      size_(size),
+      cmdInfo_(cmdInfo) {
   check_ = CheckManager::GetInstance().GetCheckFunc("checksum");
 }
 int LecsRequestPacket::pack() {
@@ -91,7 +99,7 @@ int LecsResponsePacket::unpack() {
   int size = buf.size();
   int ver = (translate(buf[1]) << 4) | translate(buf[2]);
   int addr = (translate(buf[3]) << 4) | translate(buf[4]);
-  if (size > 2 && (buf[size - 1] == 0x0D) && ver == ver_ && addr == addr_) {
+  if (size > 2 && (buf[size - 1] == 0x0D) && (buf[0] == 0x7E) && ver == ver_ && addr == addr_) {
     return size;
   }
   return 0;

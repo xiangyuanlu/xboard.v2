@@ -77,6 +77,7 @@ class MqttCenter {
   int GetOptionStatus(const XnorthOption& option, std::string& status);
   int RefreshOption(const XnorthOption& option);
   int AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params, std::string& result);
+  int DebugConnectionNorth(std::string& params);
 
   public:
   //下行设置测点值

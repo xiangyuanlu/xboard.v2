@@ -71,8 +71,9 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     // build base spot info
     SpotBuilderHelper::BuildSpot(*board, templateinfo->readSpot_[i], templateinfo->readH_, spot);
     //    std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
-    std::string parseFunc = "Dummy";                                                          // 解析函数
-    std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);  // 变比
+    std::string parseFunc = "Dummy";                                                             // 解析函数
+    std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);     // 变比
+    std::string priorityStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Priority);  // 优先级
     double rate = 1;
     if (absl::SimpleAtod(rateTxt, &rate) == false) {
       rate = 1;
@@ -80,7 +81,10 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     std::string transformFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
 
     auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
-
+    int priority = 1;
+    if (absl::SimpleAtoi(priorityStr, &priority) == false) {
+      priority = 1;
+    }
     std::string bitFiledTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Bit_Place);
     std::vector<std::string_view> bitFiled = absl::StrSplit(bitFiledTxt, absl::ByAnyChar("-"), absl::SkipEmpty());
     int bitOffset = 0;
@@ -113,13 +117,17 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
       if (nullptr == cmdSnmp) {
         cmdSnmp = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port);
         cmdSnmp->board_ = board;
+        cmdSnmp->id_ = cmdID++;
       }
       if (cmdSnmp->TryPushSpot(spot, oid) == false) {
         board->read_commands_.push_back(cmdSnmp);
         cmdSnmp = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port);
         cmdSnmp->board_ = board;
-        cmdSnmp->id_ = cmdID++;
+        cmdSnmp->id_ = ++cmdID;
         cmdSnmp->TryPushSpot(spot, oid);
+        cmdSnmp->SetPriority(priority);
+      } else {
+        cmdSnmp->SetPriority(priority);
       }
     }
 

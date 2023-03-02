@@ -1122,6 +1122,11 @@ int CollectApp::GetCollectConfig(std::unordered_map<std::string, std::string>& c
   config.emplace(std::pair<std::string, std::string>("plugin_path", cfg_->agent_manager.plugin_path));
   config.emplace(std::pair<std::string, std::string>("virtual_path", cfg_->agent_manager.virtual_path));
   config.emplace(std::pair<std::string, std::string>("lua_extra_library", cfg_->agent_manager.lua_extra_library));
+  config.emplace(std::pair<std::string, std::string>("analog", std::to_string(cfg_->agent_manager.default_priority.analog)));
+  config.emplace(std::pair<std::string, std::string>("digital", std::to_string(cfg_->agent_manager.default_priority.digital)));
+  config.emplace(std::pair<std::string, std::string>("control", std::to_string(cfg_->agent_manager.default_priority.control)));
+  config.emplace(std::pair<std::string, std::string>("alarm", std::to_string(cfg_->agent_manager.default_priority.alarm)));
+  config.emplace(std::pair<std::string, std::string>("config", std::to_string(cfg_->agent_manager.default_priority.config)));
   return 0;
 }
 

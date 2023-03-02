@@ -29,6 +29,13 @@
 		"coroutine": {
 			"minThreadNumber": 0,
 			"maxThreadNumber": 0
+		},
+		"default_priority": {
+			"analog": 1,
+			"digital": 2,
+			"control": 1,
+			"alarm": 1,
+			"config": 100
 		}
 	},
 	"datatransit": {

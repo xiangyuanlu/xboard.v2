@@ -49,6 +49,7 @@ using internal::pkg::proto::collect::TestResp;
 using internal::pkg::proto::collect::VirtualReq;
 using internal::pkg::proto::common::CommonMsg;
 using internal::pkg::proto::common::CommonMsg2;
+using internal::pkg::proto::common::DebugParams;
 using internal::pkg::proto::common::PostControlReq;
 using internal::pkg::proto::common::ResourceID;
 using internal::pkg::proto::common::ResourceIDs;
@@ -166,6 +167,8 @@ int ApiApp::Start() {
 
     //增加monit检活接口
     api_server_->onGet("/keep_alive", std::bind(&ApiApp::GetKeepAlive, this, std::placeholders::_1));
+    //
+    api_server_->onGet("/debug_print", std::bind(&ApiApp::GetDebugPrint, this, std::placeholders::_1));
 
     //以独立的线程运行
     Info("api app started success ip:{} port:{}", cfg_->ip, cfg_->port);
@@ -1738,6 +1741,43 @@ void ApiApp::GetKeepAlive(const handy::HttpConnPtr &conn) {
   sendOK(conn, json);
 }
 
+void ApiApp::GetDebugPrint(const handy::HttpConnPtr &conn) {
+  //检查HTTP请求合法性
+  auto req = conn.getRequest();
+
+  DebugParams params;
+  std::string paramStr;
+  auto it = req.args.find("rid");  //查询的测点ID
+  if (it == req.args.end()) {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+  paramStr = "rid=" + it->second + ";";
+  it = req.args.find("ts");  //查询时长 单位：分钟
+  if (it == req.args.end()) {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+  paramStr += "ts=" + it->second + ";";
+  //检查业务服务是否正常起来
+  auto app = getNorthApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+  params.set_params(paramStr);
+  Empty response;
+  auto res = app->DebugPrint(&params, &response);
+  if (res != SUCCESS_X) {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK(conn, json);
+}
 CollectApp *ApiApp::getCollectApp() {
   auto app = appmgr->GetAppByName("collect");
   if (app == nullptr) {

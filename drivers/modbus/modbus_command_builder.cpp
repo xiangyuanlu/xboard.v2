@@ -22,7 +22,7 @@ bool ModbusCommandBuilder::parseCommand(int addr, std::shared_ptr<Board> board, 
   std::vector<std::shared_ptr<ICommand>> &commands = board->read_commands_;
   const std::vector<std::vector<std::string>> &cmds = boardTpl->command_;
 
-  int cmdID = 0;
+  int cmdID = 1;
   for (const auto &cmdArgs : cmds) {
     if (cmdArgs.size() < 3) continue;  //手动命令列表至少有3列
     if (cmdArgs[0].empty() || cmdArgs[1].empty()) continue;
@@ -133,7 +133,8 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     std::shared_ptr<Spot> spot_ptr;
   };
 
-  std::map<int, std::vector<templateSpot>> code_group;
+  std::map<int, std::vector<std::shared_ptr<templateSpot>>> code_group;
+  std::unordered_map<std::shared_ptr<templateSpot>, int> spot_priority;
   // 2,读取测点并分组命令,填充解析函数和解析参数，校验测点合法性
   // TODO：状态映射得考虑
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
@@ -142,13 +143,19 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     // build base spot info
     SpotBuilderHelper::BuildSpot(*board, templateinfo->readSpot_[i], templateinfo->readH_, spot);
 
-    std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
-    std::string transform = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);  // 变比
+    std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);   // 解析函数
+    std::string transform = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);   // 变比
+    std::string priorityStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Priority);  // 优先级
     double rate = 1;
     if (absl::SimpleAtod(transform, &rate) == false) {
       rate = 1;
     }
     std::string transformFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
+
+    int priority = 1;
+    if (absl::SimpleAtoi(priorityStr, &priority) == false) {
+      priority = 1;
+    }
 
     auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
 
@@ -197,17 +204,21 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
       auto cmdModbus = std::dynamic_pointer_cast<ModbusCommand>(cmd);
       cmdModbus->board_ = board;
       match = cmdModbus->TryPushSpot(spot, code, start_reg, end_reg);
-      if (match) break;
+      if (match) {
+        cmdModbus->SetPriority(priority);
+        break;
+      }
     }
 
     //不在手动命令里面的测点，进入到自动构建的命令中去
     if (!match) {
-      templateSpot t_spot;
-      t_spot.spot_ptr = spot;
-      t_spot.start_reg = start_reg;
-      t_spot.end_reg = end_reg;
-      t_spot.reg_size = end_reg - start_reg + 1;
+      auto t_spot = std::make_shared<templateSpot>();
+      t_spot->spot_ptr = spot;
+      t_spot->start_reg = start_reg;
+      t_spot->end_reg = end_reg;
+      t_spot->reg_size = end_reg - start_reg + 1;
       code_group[code].push_back(t_spot);
+      spot_priority.emplace(t_spot, priority);
     }
   }
 
@@ -223,27 +234,31 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
   //自动构建读命令，
   // 尽量做到排在前面的测点优先采集，
   // TODO :现在还未考虑测点的优先级权重
-  int RcmdID = 0;  //读命令ID
+
   for (auto &item : code_group) {
     int code = item.first;
 
     auto &spotList = item.second;
 
     if (spotList.size() <= 0) continue;
-    std::sort(spotList.begin(), spotList.end(), [](const templateSpot &a, const templateSpot &b) { return a.start_reg < b.start_reg; });
+    std::sort(spotList.begin(), spotList.end(), [](std::shared_ptr<templateSpot> a, std::shared_ptr<templateSpot> b) { return a->start_reg < b->start_reg; });
 
     std::shared_ptr<ModbusCommand> cmdAuto = std::make_shared<ModbusCommand>(board->board_info_->protocol, maxCount, addr, code);
     cmdAuto->board_ = board;
-    cmdAuto->id_ = RcmdID++;
+    cmdAuto->id_ = board->read_commands_.size() + 1;
     for (auto &spotTpl : spotList) {
-      if (cmdAuto->TryPushSpot(spotTpl.spot_ptr, code, spotTpl.start_reg, spotTpl.end_reg) == false) {
+      if (cmdAuto->TryPushSpot(spotTpl->spot_ptr, code, spotTpl->start_reg, spotTpl->end_reg) == false) {
         board->read_commands_.push_back(cmdAuto);
         cmdAuto = std::make_shared<ModbusCommand>(board->board_info_->protocol, maxCount, addr, code);
         cmdAuto->board_ = board;
-        cmdAuto->id_ = RcmdID++;
-        cmdAuto->TryPushSpot(spotTpl.spot_ptr, code, spotTpl.start_reg, spotTpl.end_reg);
+        cmdAuto->id_ = board->read_commands_.size() + 1;
+        cmdAuto->TryPushSpot(spotTpl->spot_ptr, code, spotTpl->start_reg, spotTpl->end_reg);
+        cmdAuto->SetPriority(spot_priority[spotTpl]);
+      } else {
+        cmdAuto->SetPriority(spot_priority[spotTpl]);
       }
     }
+
     board->read_commands_.push_back(cmdAuto);  // cmdAuto 里面不会为空
   }
 

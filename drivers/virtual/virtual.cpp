@@ -6,6 +6,7 @@
 #include "board.h"
 #include "board_manager.cpp"
 #include "board_manager.h"
+#include "config/collect_config.h"
 #include "log/log.h"
 #include "spot_value_manager.h"
 #include "virtual_command_builder.h"
@@ -23,6 +24,9 @@ SANTAK_EXPORT int InitDrv(ISouthPlatform *pl) {
       pl->PushValue(brdVal, spots);
     }
   });
+  std::unordered_map<std::string, std::string> config;
+  pl->GetCollectConfig(config);
+  CollectConfig::Instance().ConfigSet(config);
   return 0;
 }
 
@@ -56,6 +60,7 @@ SANTAK_EXPORT int DeleteBoard(const std::string &board_id) {
 }
 
 SANTAK_EXPORT int UpdateTemplate(const std::string &board_type) {
+  Info("UpdateTemplate:{}", board_type);
   BoardManager::Instance().UpdateTemplate<VirtualCommandBuilder>(board_type);
   return 0;
 }
