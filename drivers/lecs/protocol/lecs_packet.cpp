@@ -89,10 +89,17 @@ int LecsRequestPacket::unpack() { return 0; }
 int LecsResponsePacket::pack() { return 0; }
 int LecsResponsePacket::unpack() {
   int size = buf.size();
-  if (size > 2 && (buf[size - 1] == 0x0D)) {
+  int ver = (translate(buf[1]) << 4) | translate(buf[2]);
+  int addr = (translate(buf[3]) << 4) | translate(buf[4]);
+  if (size > 2 && (buf[size - 1] == 0x0D) && ver == ver_ && addr == addr_) {
     return size;
   }
   return 0;
+}
+
+LecsResponsePacket::LecsResponsePacket(int addr, int ver) {
+  addr_ = addr;
+  ver_ = ver;
 }
 
 inline static void LecsLen(const int& length, uint8_t* buf) {
@@ -106,4 +113,13 @@ inline static void LecsLen(const int& length, uint8_t* buf) {
   buf[2] = ((sum >> 4) & 0xF) > 9 ? ((sum >> 4) & 0xF) + 0x37 : ((sum >> 4) & 0xF) + 0x30;
   buf[3] = (sum & 0xF) > 9 ? (sum & 0xF) + 0x37 : (sum & 0xF) + 0x30;
   return;
+}
+
+static int translate(uint8_t num) {
+  int res = 0;
+  if (num >= 0x30 && num <= 0x39) {
+    res = num - 0x30;
+  } else if (num >= 0x41 && num <= 0x46) {
+    res = num - 0x37;
+  }
 }

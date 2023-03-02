@@ -4,7 +4,7 @@
 LecsCommand::LecsCommand(CommandType mode, int addr, int version, int cid1, int cid2, int size, std::string cmdInfo) {
   command_type_ = mode;
   request_ = std::make_shared<LecsRequestPacket>(mode, addr, version, cid1, cid2, size, cmdInfo);
-  response_ = std::make_shared<LecsResponsePacket>();
+  response_ = std::make_shared<LecsResponsePacket>(addr, version);
 }
 
 bool LecsCommand::TryPushSpot(std::shared_ptr<Spot> spot, int cid1, int cid2, std::string cmdInfo, int offset, int length) {
