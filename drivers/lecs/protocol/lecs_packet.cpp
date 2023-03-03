@@ -130,4 +130,5 @@ static int translate(uint8_t num) {
   } else if (num >= 0x41 && num <= 0x46) {
     res = num - 0x37;
   }
+  return res;
 }
