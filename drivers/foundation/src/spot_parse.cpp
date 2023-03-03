@@ -8,7 +8,7 @@
 
 #include "board.h"
 #include "codec/codec_manager.h"
-
+#include "log/log.h"
 using namespace std;
 using namespace drivers::codec;
 
@@ -27,7 +27,7 @@ BinarySpotParser::BinarySpotParser(std::shared_ptr<Board> brd, std::string &pars
   brd_ = brd;
   convert_mode_ = mode;
   converter_param_ = converterParam;
-
+  funcName_ = parseParam;
   codecparam.bitoffset = bitOffset;
   codecparam.bitcount = bitSize;
 }
@@ -74,7 +74,7 @@ bool BinarySpotParser::Parse(const unsigned char *data, size_t t, std::variant<i
 
     return true;
   }
-
+  Error("decode or encode function ({}) find null!", funcName_);
   return false;
 }
 
