@@ -1,14 +1,15 @@
 
 
+#include "iec_61850_server.h"
+
 #include <algorithm>
 #include <chrono>
-#include <exception>
-#include <iostream>
-#include <thread>
-#include <fstream>
 #include <cstring>
+#include <exception>
+#include <fstream>
+#include <iostream>
 #include <mutex>
-#include "iec_61850_server.h"
+#include <thread>
 
 namespace xbrother {
 namespace xboard {
@@ -284,7 +285,17 @@ void IecServer::setFileServicePath(const std::string fileLogPath) {
 }
 
 std::string IecServer::getCfgFilePath() { return resourceManager->cfg->cfgPath; }
+// std::string IecServer::getCfgFileName() {
+//   std::filesystem::path cfgPath(resourceManager->cfg->cfgPath);
+//   std::string name = cfgPath.filename().string();
+//   return name;
+// }
 std::string IecServer::getDataMapFilePath() { return resourceManager->cfg->xlsxPath; }
+// std::string IecServer::getDataMapFileName() {
+//   std::filesystem::path dataMapPath(resourceManager->cfg->xlsxPath);
+//   std::string name = dataMapPath.filename().string();
+//   return name;
+// }
 std::string IecServer::getTemCfgPath() { return resourceManager->cfg->temCfgPath; }
 std::string IecServer::getTemDataMapPath() { return resourceManager->cfg->temXlsxPath; }
 

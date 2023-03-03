@@ -272,7 +272,7 @@ int IecCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
                                const std::string& params, std::string& result) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
   if (!IecServer::GetInstance().GetServerStatus()) return NOT_SUPPORT_ERROR;
-  bool resFlag = false;
+  bool resFlag = true;
   if (url == "export") {
     result = params == "cfgModel" ? IecServer::GetInstance().getCfgFilePath()
                                   : IecServer::GetInstance().getDataMapFilePath();
@@ -284,7 +284,7 @@ int IecCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
 
     return SUCCESS_X;
   } else if (url == "check") {
-    if (params == "cfgmodel")
+    if (params == "cfgModel")
       resFlag = IecServer::GetInstance().checkCfgModelImport(result);
     else
       resFlag = IecServer::GetInstance().checkDataMapImport(result);
@@ -301,12 +301,14 @@ int IecCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
     bool loadFlag = false;
     nlohmann::json optionJson;
     optionJson = nlohmann::json::parse(option.option());
-    if (optionJson["cfgModel"] != IecServer::GetInstance().getCfgFilePath()) {
+    if (optionJson["modelFile"] != "xbrother.cfg"&&optionJson["modelFile"] != "请先上传模型文件") {
+      optionJson["modelFile"] = "xbrother.cfg";
       IecServer::GetInstance().moveTemCfgModel();
       loadFlag = true;
     }
-    if (optionJson["dataMap"] != IecServer::GetInstance().getDataMapFilePath()) {
+    if (optionJson["dataMap"] != "datamap.xlsx"&&optionJson["dataMap"] !="请先上传映射文件") {
       IecServer::GetInstance().moveTemDataMap();
+      optionJson["dataMap"] = "datamap.xlsx";
       loadFlag = true;
     }
     if (loadFlag) {
