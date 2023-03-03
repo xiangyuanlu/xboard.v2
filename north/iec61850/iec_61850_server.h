@@ -1,5 +1,6 @@
 #pragma once
 
+
 #include <atomic>
 #include <list>
 #include <memory>
@@ -70,8 +71,10 @@ class IecServer {
   void setFileServicePath(const std::string fileLogPath);
   //获取cfg模型文件地址
   std::string getCfgFilePath();
+  // std::string getCfgFileName();
   //获取datamap文件地址
   std::string getDataMapFilePath();
+  // std::string getDataMapFileName();
   std::string getTemCfgPath();
   std::string getTemDataMapPath();
   int getPort();

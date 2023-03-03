@@ -5,7 +5,7 @@
     "descrption": "IEC61850北向插件,2023-02-10",
     "detail": true,
     "heatbeat": false,
-    "version": "1.0.3",
+    "version": "1.0.4",
     "customRule": "({ field, value, rootFormData, callback }) => {\n const rules = [\n {\n rule: \"name\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (value.length > 32) {\n return \"字符长度不能超过32位\";\n }\n },\n },\n {\n rule: \"port\",\n validator(value, rootFormData) {\n if (\n Number(value) < 1 ||\n Number(value) > 65535 ||\n /\\D+/.test(value)\n ) {\n return \"请输入1~65535之间的有效端口\";\n }\n },\n },\n {\n rule: \"filePath\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n }else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n } else if (/\\S[\\s]+\\S/g.test(value)) {\n return \"字符中间不能有空格\";\n }\n },\n },\n ];\n for (const ruleItem of rules) {\n if (\n (String(ruleItem.rule) === ruleItem.rule &&\n ruleItem.rule === field) ||\n (Object.prototype.toString.call(ruleItem.rule) ===\n \"[object RegExp]\" &&\n ruleItem.rule.test(field))\n ) {\n const error = ruleItem.validator(value, rootFormData);\n if (error) return callback(error);\n }\n }\n return callback();\n }",
     "leftModel": "toggle",
     "progressURI": "/api/v2/configs/xbroker/xnorth:progress",
@@ -46,100 +46,114 @@
                 "title": "文件服务路径",
                 "type": "string"
             },
-            "cfg": {
-                "properties": {
-                    "cfgDownloadButton": {
-                        "type": "string",
-                        "ui:widget": "schemaButton",
-                        "ui:options": {
-                            "width": "20%"
-                        },
-                        "ui:props": {
-                            "type": "download",
-                            "text": "下载",
-                            "url": "/api/v3/xboard/export",
-                            "method": "get",
-                            "fileName": "xbrother.cfg",
-                            "param_const": {
-                                "protocol": "iec61850",
-                                "app": "xnorth",
-                                "option": "cfgModel"
-                            },
-                            "withProcess": false
-                        }
-                    },
-                    "cfgUploadButton": {
-                        "type": "string",
-                        "ui:widget": "schemaButton",
-                        "ui:options": {
-                            "width": "80%"
-                        },
-                        "ui:props": {
-                            "type": "upload",
-                            "text": "上传",
-                            "fileSuffix": [".cfg"],
-                            "url": "/api/v3/xboard/import",
-                            "param_const": {
-                                "protocol": "iec61850",
-                                "app": "xnorth",
-                                "table": "cfgModel"
-                            },
-                            "withProcess": false
-                        }
+            "modelFile": {
+                "title": "模型文件上传",
+                "type": "string",
+                "default": "请先上传模型文件",
+                "ui:widget": "schemaButton",
+                "ui:options": {
+                    "style": {
+                        "width": "100%"
                     }
                 },
-                "title": "模型文件：",
-                "type": "object",
-                "ui:order": ["cfgDownloadButton", "cfgUploadButton"]
+                "ui:props": {
+                    "type": "upload",
+                    "text": "上传",
+                    "importAction": {
+                        "availableBeforeCreate": true,
+                        "fileSuffix": [".cfg"],
+                        "url": "/api/v3/xboard/import",
+                        "method": "post",
+                        "param_const": {
+                            "protocol": "iec61850",
+                            "app": "xnorth",
+                            "option": "modelFile"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    },
+                    "textStyle": {
+                        "padding": "5px",
+                        "background": "#EFF5F9",
+                        "padding-left": "10px",
+                        "padding-right": "10px",
+                        "border-radius": "3px"
+                    },
+                    "exportAction": {
+                        "availableBeforeCreate": false,
+                        "primaryName": "请先上传模型文件",
+                        "fileName": "xbrother.cfg",
+                        "url": "/api/v3/xboard/export",
+                        "method": "get",
+                        "param_const": {
+                            "protocol": "iec61850",
+                            "app": "xnorth",
+                            "option": "modelFile"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    }
+
+
+                }
+
             },
-            "datamap": {
-                "properties": {
-                    "dataMapDownloadButton": {
-                        "type": "string",
-                        "ui:widget": "schemaButton",
-                        "ui:options": {
-                            "width": "20%"
-                        },
-                        "ui:props": {
-                            "type": "download",
-                            "text": "下载",
-                            "url": "/api/v3/xboard/export",
-                            "fileName": "datamap.xlsx",
-                            "param_const": {
-                                "protocol": "iec61850",
-                                "app": "xnorth",
-                                "option": "dataMap"
-                            },
-                            "withProcess": false
-                        }
-                    },
-                    "dataMapUploadButton": {
-                        "type": "string",
-                        "ui:widget": "schemaButton",
-                        "ui:options": {
-                            "width": "80%"
-                        },
-                        "ui:props": {
-                            "type": "upload",
-                            "text": "上传",
-                            "fileSuffix": [".xlsx"],
-                            "url": "/api/v3/xboard/import",
-                            "param_const": {
-                                "protocol": "iec61850",
-                                "app": "xnorth",
-                                "table": "dataMap"
-                            },
-                            "withProcess": false
-                        }
+            "dataMap": {
+                "title": "映射文件上传",
+                "type": "string",
+                "default": "请先上传映射文件",
+                "ui:widget": "schemaButton",
+                "ui:options": {
+                    "style": {
+                        "width": "100%"
                     }
                 },
-                "title": "映射文件：",
-                "type": "object",
-                "ui:order": ["dataMapDownloadButton", "dataMapUploadButton"]
-            }
-        },
-        "required": ["name", "port", "protocol", "filePath"],
-        "type": "object",
-        "ui:order": ["name", "port", "protocol", "filePath", "cfg", "datamap"]
+                "ui:props": {
+                    "type": "upload",
+                    "text": "上传",
+                    "importAction": {
+                        "availableBeforeCreate": true,
+                        "fileSuffix": [".xlsx"],
+                        "url": "/api/v3/xboard/import",
+                        "method": "post",
+                        "param_const": {
+                            "protocol": "iec61850",
+                            "app": "xnorth",
+                            "option": "dataMap"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    },
+                    "textStyle": {
+                        "padding": "5px",
+                        "background": "#EFF5F9",
+                        "padding-left": "10px",
+                        "padding-right": "10px",
+                        "border-radius": "3px"
+                    },
+                    "exportAction": {
+                        "availableBeforeCreate": false,
+                        "primaryName": "请先上传映射文件",
+                        "fileName": "datamap.xlsx",
+                        "url": "/api/v3/xboard/export",
+                        "method": "get",
+                        "param_const": {
+                            "protocol": "iec61850",
+                            "app": "xnorth",
+                            "option": "dataMap"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    }
+                }
+            },
+            "required": ["name", "port", "protocol", "filePath"],
+            "type": "object",
+            "ui:order": ["name", "port", "protocol", "filePath", "modelFile", "dataMap"]
+        }
     }
 }
