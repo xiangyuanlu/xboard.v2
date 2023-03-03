@@ -209,7 +209,7 @@ int IecCenter::UpdateOption(const XnorthOption& option) {
     case 1: {
       //检查收取数据线程是否运行
       if (!m_valueQueue) StartThreads();
-      IecServer::GetInstance().Stop();
+      if (IecServer::GetInstance().GetServerStatus()) IecServer::GetInstance().Stop();
       res = IecServer::GetInstance().Start();
       if (res != SUCCESS_X) {
         Info("iec61850 north start failed!");
@@ -249,7 +249,7 @@ int IecCenter::StartOption(const XnorthOption& option) {
     return PARAMS_ERROR;
   }
   //检查收取数据线程是否运行
-  if (!m_valueQueue) StartThreads();
+  if (!m_runSpotValue) StartThreads();
 
   IecServer::GetInstance().setPort(port);
   IecServer::GetInstance().setFileServicePath(fileServicePath);
@@ -272,26 +272,51 @@ int IecCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
                                const std::string& params, std::string& result) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
   if (!IecServer::GetInstance().GetServerStatus()) return NOT_SUPPORT_ERROR;
-  bool resFlag = true;
+  bool resFlag = false;
   if (url == "export") {
     result = params == "cfgModel" ? IecServer::GetInstance().getCfgFilePath()
                                   : IecServer::GetInstance().getDataMapFilePath();
     //文件是否存在已在API层判断
     return SUCCESS_X;
   } else if (url == "import") {
-    result = params == "cfgModel" ? IecServer::GetInstance().getCfgFilePath()
-                                  : IecServer::GetInstance().getDataMapFilePath();
+    result = params == "cfgModel" ? IecServer::GetInstance().getTemCfgPath()
+                                  : IecServer::GetInstance().getTemDataMapPath();
 
     return SUCCESS_X;
-  } else if (url == "load/check") {
-    resFlag = IecServer::GetInstance().checkImport(result);
+  } else if (url == "check") {
+    if (params == "cfgmodel")
+      resFlag = IecServer::GetInstance().checkCfgModelImport(result);
+    else
+      resFlag = IecServer::GetInstance().checkDataMapImport(result);
 
-    if (!resFlag) return FORMAT_ERROR;
+    if (!resFlag)
+      return FORMAT_ERROR;
     else {
       //配置导入成功，标志位为true
       IecServer::GetInstance().setImportFlag(true);
+      return SUCCESS_X;
     }
 
+  } else if (url == "loadFile") {
+    bool loadFlag = false;
+    nlohmann::json optionJson;
+    optionJson = nlohmann::json::parse(option.option());
+    if (optionJson["cfgModel"] != IecServer::GetInstance().getCfgFilePath()) {
+      IecServer::GetInstance().moveTemCfgModel();
+      loadFlag = true;
+    }
+    if (optionJson["dataMap"] != IecServer::GetInstance().getDataMapFilePath()) {
+      IecServer::GetInstance().moveTemDataMap();
+      loadFlag = true;
+    }
+    if (loadFlag) {
+      XnorthOption northOption;
+      northOption.CopyFrom(option);
+      northOption.set_option(optionJson.dump());
+      result = northOption.SerializeAsString();
+    }
+    IecServer::GetInstance().cleanTemFile();
+    return SUCCESS_X;
   } else if (url == "resource/post") {
     //添加和更新资源
     // OnPostResource(params);

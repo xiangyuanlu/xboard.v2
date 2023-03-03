@@ -27,6 +27,16 @@ IecServer::IecServer(){
 IecServer::~IecServer() { Stop(); }
 
 bool IecServer::Init() {
+  //   std::string configFile =
+  // #if defined(__x86_64)
+  //       "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/IEC61850North/"
+  //       "config.json";
+  // #else
+  //       "/xbrother/app/xtemplate/norths/IEC61850North/config.json";
+  // #endif
+  //   if (!resourceManager->Loadconfig(configFile)) {
+  //     Info("load config file failed!");
+  //   }
   //读取cfg文件
   imodel = ConfigFileParser_createModelFromConfigFileEx(resourceManager->cfg->cfgPath.c_str());
   Info("model path: {}", resourceManager->cfg->cfgPath);
@@ -90,7 +100,7 @@ int IecServer::Start() {
     Info("iec61850 server is already running");
     return SUCCESS_X;
   } else {
-    //初始化配置
+    //重新初始化配置
     if(!Init()){
 		Error("iec61850 north init failed!");
 		return NORTH_START_ERROR;
@@ -266,10 +276,7 @@ bool IecServer::updataYX(const std::string& ref,bool val_bool){
 	return true;
 }
 
-bool IecServer::GetServerStatus() {
-  std::lock_guard<std::mutex> lock(m_mutex);
-  return m_run;
-}
+bool IecServer::GetServerStatus() { return m_run; }
 
 void IecServer::setPort(int port) { resourceManager->cfg->TCPport = std::to_string(port); }
 void IecServer::setFileServicePath(const std::string fileLogPath) {
@@ -278,6 +285,8 @@ void IecServer::setFileServicePath(const std::string fileLogPath) {
 
 std::string IecServer::getCfgFilePath() { return resourceManager->cfg->cfgPath; }
 std::string IecServer::getDataMapFilePath() { return resourceManager->cfg->xlsxPath; }
+std::string IecServer::getTemCfgPath() { return resourceManager->cfg->temCfgPath; }
+std::string IecServer::getTemDataMapPath() { return resourceManager->cfg->temXlsxPath; }
 
 int IecServer::getPort() {
   return std::stoi(resourceManager->cfg->TCPport);
@@ -290,17 +299,40 @@ void IecServer::setImportFlag(bool flag) {
 bool IecServer::getImportFlag() {
   return importFlag;
 }
-bool IecServer::checkImport(std::string& result) {
-  if (IEC61850ResourceManager::checkFile(resourceManager->cfg->temXlsxPath)) {
-    // std::string mvCommand =
-    //     "mv " + resourceManager->cfg->temXlsxPath + " " + resourceManager->cfg->xlsxPath;
-    // system(mvCommand.c_str());
+bool IecServer::checkDataMapImport(std::string& result) {
+  if (IEC61850ResourceManager::checkDataMap(resourceManager->cfg->temXlsxPath)) {
     return true;
   } else {
-    // unlink(resourceManager->cfg->temXlsxPath.c_str());
     result += "映射文件格式错误";
     return false;
   }
+}
+
+bool IecServer::checkCfgModelImport(std::string& result) {
+  return true;
+  IedModel* model =
+      ConfigFileParser_createModelFromConfigFileEx(resourceManager->cfg->temCfgPath.c_str());
+  if (model == nullptr) {
+    result += "模型文件解析错误";
+    return false;
+  } else {
+    IedModel_destroy(model);
+    model = nullptr;
+    return true;
+  }
+}
+
+void IecServer::moveTemCfgModel() {
+  std::string command = "mv " + getTemCfgPath() + " " + getCfgFilePath();
+  system(command.c_str());
+}
+void IecServer::moveTemDataMap() {
+  std::string command = "mv " + getTemDataMapPath() + " " + getDataMapFilePath();
+  system(command.c_str());
+}
+void IecServer::cleanTemFile() {
+  unlink(getTemCfgPath().c_str());
+  unlink(getTemDataMapPath().c_str());
 }
 
 ControlHandlerResult IecServer::controlHandlerForBinaryOutput(

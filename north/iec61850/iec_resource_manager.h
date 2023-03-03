@@ -26,8 +26,9 @@ struct Iecconfig {
   std::string cfgPath;
   std::string logPath;
   std::string temXlsxPath;
+  std::string temCfgPath;
   std::string TCPport;
-  XPACK(O(xlsxPath, cfgPath, logPath, temXlsxPath, TCPport));
+  XPACK(O(xlsxPath, cfgPath, logPath, temXlsxPath, temCfgPath, TCPport));
 };
 
 struct ExcelLabel {
@@ -72,10 +73,10 @@ class IEC61850ResourceManager {
   void setServerName(const std::string& name);
   void cleanData();
   std::string MakeString(const std::string &str);         //字符串替换
-  static bool checkFile(const std::string &temFile);      //校验上传的映射文件是否有效
+  static bool checkDataMap(const std::string &temFile);   //校验上传的映射文件是否有效
   static void getHeader(std::vector<std::string> &header);
   static bool checkSheet(const std::string &sheetName, OpenXLSX::XLDocument &doc);
-  bool check(std::string &temFile);  //校验临时文件有效,无效则删除
+  // bool check(std::string &temFile);  //校验临时文件有效,无效则删除
 };
 
 }  // namespace xboard

@@ -3,6 +3,7 @@
     "cfgPath": "/xbrother/app/xtemplate/norths/IEC61850North/xbrother.cfg",
     "logPath": "/home/xbrother/data/log/",
     "temXlsxPath": "/xbrother/app/xtemplate/norths/IEC61850North/tem_datamap.xlsx",
+    "temCfgPath": "/xbrother/app/xtemplate/norths/IEC61850North/xbrother.cfg",
     "TCPport": "102"
 
 }

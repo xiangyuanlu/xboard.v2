@@ -20,6 +20,7 @@ using defer = std::shared_ptr<void>;
 namespace xbrother {
 namespace xboard {
 IEC61850ResourceManager::IEC61850ResourceManager(/* args */) {
+  cfg = std::make_shared<Iecconfig>();
   std::string configFile =
 #if defined(__x86_64)
       "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/IEC61850North/"
@@ -178,7 +179,6 @@ std::string IEC61850ResourceManager::MakeString(const std::string& str) {
 }
 
 bool IEC61850ResourceManager::Loadconfig(const std::string& config_file) {
-  cfg = std::make_shared<Iecconfig>();
   std::string file = config_file;
   // #if defined(__x86_64)
   // cfg->cfgPath =
@@ -211,7 +211,7 @@ void IEC61850ResourceManager::cleanData() {
   link_model_map.clear();
 }
 
-bool IEC61850ResourceManager::checkFile(const std::string& temFile) {
+bool IEC61850ResourceManager::checkDataMap(const std::string& temFile) {
   ////在解析结束清理内存碎片
   defer _{nullptr, [](...) { malloc_trim(0); }};
   try {
@@ -252,16 +252,16 @@ bool IEC61850ResourceManager::checkSheet(const std::string& sheetName, OpenXLSX:
     return false;
 }
 
-bool IEC61850ResourceManager::check(std::string& temFile) {
-  if (checkFile(temFile)) {
-    std::string mvCommand = "mv " + temFile + " " + cfg->xlsxPath;
-    system(mvCommand.c_str());
-    return true;
-  } else {
-    unlink(temFile.c_str());
-    return false;
-  }
-}
+// bool IEC61850ResourceManager::check(std::string& temFile) {
+//   if (checkDataMap(temFile)) {
+//     std::string mvCommand = "mv " + temFile + " " + cfg->xlsxPath;
+//     system(mvCommand.c_str());
+//     return true;
+//   } else {
+//     unlink(temFile.c_str());
+//     return false;
+//   }
+// }
 
 }  // namespace xboard
 }  // namespace xbrother

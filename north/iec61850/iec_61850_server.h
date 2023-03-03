@@ -72,6 +72,8 @@ class IecServer {
   std::string getCfgFilePath();
   //获取datamap文件地址
   std::string getDataMapFilePath();
+  std::string getTemCfgPath();
+  std::string getTemDataMapPath();
   int getPort();
   //获取日志文件服务路径
   std::string getFileServicePath();
@@ -79,7 +81,11 @@ class IecServer {
   void setImportFlag(bool flag);
   //获取导入标志位
   bool getImportFlag();
-  bool checkImport(std::string& result);
+  bool checkDataMapImport(std::string& result);
+  bool checkCfgModelImport(std::string& result);
+  void moveTemCfgModel();
+  void moveTemDataMap();
+  void cleanTemFile();
 
  private:
   //工具函数
@@ -89,12 +95,7 @@ class IecServer {
   //遥测更新函数
   bool updataYC(const std::string& ref,const std::string& value);
   //遥信更新函数
-  bool updataYX(const std::string& ref,bool val_bool);
-  // //解析映射表格文件
-  // bool ParseXlsx(const std::string& filepath);
-  // bool readSheet(OpenXLSX::XLWorksheet &sheet);
-  // //字符串替换
-  // std::string MakeString(const std::string& str);
+  bool updataYX(const std::string& ref, bool val_bool);
   //遥控回调函数
   static ControlHandlerResult controlHandlerForBinaryOutput(ControlAction action, void* parameter, MmsValue* value, bool test);
   //遥调回调函数
