@@ -116,14 +116,8 @@ MibValue::MibValue(std::string _resourceID, std::string _access,
   }
 }
 
-//默认初始化一个系统名称
-StaticValueMap::StaticValueMap() {
-  m_valueMap[SNMP_SYSTEM_NAME].value = "AU02_SNMP北向";
-  m_valueMap[SNMP_SYSTEM_NAME].description = "系统名称";
-}
-
 void StaticValueMap::SetValue(
-    std::unordered_map<std::string, StaticMibValue>&& valueMap) {
+    std::map<std::string, StaticMibValue>&& valueMap) {
   std::lock_guard<std::mutex> locker(m_mtx);
   m_valueMap = valueMap;
 }
@@ -140,10 +134,14 @@ void StaticValueMap::SetValue(const std::string& sKey,
   m_valueMap[sKey] = sValue;
 }
 
-const std::unordered_map<std::string, StaticMibValue>&
-StaticValueMap::Content() {
+const std::map<std::string, StaticMibValue>& StaticValueMap::Content() {
   std::lock_guard<std::mutex> locker(m_mtx);
   return m_valueMap;
+}
+
+void StaticValueMap::Clear() {
+  std::lock_guard<std::mutex> locker(m_mtx);
+  m_valueMap.clear();
 }
 
 }  // namespace xboard

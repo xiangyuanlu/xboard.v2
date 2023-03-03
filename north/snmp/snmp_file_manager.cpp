@@ -58,11 +58,14 @@ bool SnmpFileManager::CheckTempFile(std::string& resultMsg) {
   return true;
 }
 
-void SnmpFileManager::ClearTempFile() { unlink(m_tempPath.c_str()); }
+void SnmpFileManager::ClearTempFile() {
+  Info("snmp delete overdue temp file: {}", m_tempPath);
+  unlink(m_tempPath.c_str());
+}
 
 nlohmann::json SnmpFileManager::GetDefaultMapper() {
   std::lock_guard<std::mutex> lock(m_mtxDefaultMapper);
-  return MibFile::GetDefaultMapper(m_defaultPath);
+  return MibFile::GetDefaultMapper(m_defaultMapperPath);
 }
 
 void SnmpFileManager::SaveDefaultMapper(const nlohmann::json& mapper) {

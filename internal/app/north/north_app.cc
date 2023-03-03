@@ -261,12 +261,11 @@ int NorthApp::GetProgressMsg(const CommonReqMsg* request,
   if (northor == nullptr) {
     ret = initNorth(northor, conf);
     if (ret != SUCCESS_X) {
-      Error("init northor name:{} failed:{} when {} file", conf->name,
+      Error("init northor name:{} failed:{} when {}", conf->name,
             getErrMsg(ret), request->action());
       return ret;
     }
-    Info("init northor name:{} success when {} file", conf->name,
-         request->action());
+    Info("init northor name:{} success when {}", conf->name, request->action());
     //管理北向代理
     setNorthByName(conf->name, northor);
   }

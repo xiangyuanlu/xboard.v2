@@ -48,9 +48,13 @@ class SnmpCenter {
   //通知SHRCenter更新全量资源
   bool UpdateResource(const std::string& flag, int totalStep);
 
-  const std::shared_ptr<MibManager>& GetMibManager();
-  const std::shared_ptr<SnmpFileManager>& GetFileManager();
-  inline const std::shared_ptr<StaticValueMap>& GetStaticValueMap() {
+  inline const std::shared_ptr<MibManager>& GetMibManager() {
+    return m_mibManager;
+  }
+  inline const std::shared_ptr<SnmpFileManager>& GetFileManager() {
+    return m_fileManager;
+  }
+  inline std::shared_ptr<StaticValueMap>& GetStaticValueMap() {
     return m_staticValueMap;
   }
   inline const std::shared_ptr<SnmpConf>& GetSnmpConf() { return m_cfg; }
@@ -68,6 +72,7 @@ class SnmpCenter {
   //交由mibmanager更新测点值
   void UpdateValue(const std::shared_ptr<SpotValue>& boardInfo,
                    const std::shared_ptr<std::vector<SpotValue>>& spotValues);
+  void UpdateStaticValue(const std::string& sValue);
 
   bool FileAvailable(const std::string params, std::string& result,
                      int& statusCode);

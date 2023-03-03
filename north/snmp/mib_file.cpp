@@ -9,6 +9,7 @@
 #include "pkg/util/log/log.h"
 #include "pkg/util/msg_manager.h"
 #include "pkg/util/strings/x_replace.h"
+#include "snmp_center.h"
 
 namespace xbrother {
 namespace xboard {
@@ -337,6 +338,27 @@ DelegateRID2OIDMap MibFile::GetDIYMapper(const std::string& filePath) {
       OID = Trim(OID);
       mapper[ridDelegate] = OID.front() == '.' ? OID.substr(1) : OID;
     }
+    //静态资源直接覆盖
+    rows = doc.workbook().worksheet(ExcelLabel::Sheet_Static).rows();
+    auto& staticMap = SnmpCenter::GetInstance().GetStaticValueMap();
+    for (auto row = ++rows.begin(); row != rows.end(); ++row) {
+      auto colValues = std::vector<OpenXLSX::XLCellValue>(row->values());
+      if (colValues.empty()) {
+        continue;
+      }
+      //信号点名称、信号点OID、值类型、测点ID、固定点值、读写权限、描述
+      std::string spotName = colValues[0];
+      std::string OID = colValues[1];
+      spotName = Trim(spotName);
+      OID = Trim(OID);
+      if (spotName.empty() || OID.empty()) continue;
+      StaticMibValue sMibValue;
+      sMibValue.OID = OID;
+      sMibValue.value = (std::string)colValues[4];
+      sMibValue.description = (std::string)colValues[6];
+      staticMap->SetValue(spotName, sMibValue);
+    }
+
   } catch (const std::exception& e) {
     Error("snmp get diy mapper from {} error: {}", filePath, e.what());
     mapper.clear();

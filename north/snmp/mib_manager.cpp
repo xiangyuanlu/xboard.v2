@@ -187,6 +187,7 @@ void MibManager::OnDevicesDeleted(
         rids.push_back(it->first);
     }
     if (rids.empty()) continue;
+    int sCount = 0;
     std::lock_guard<std::shared_mutex> lock(m_mtxResource);
     for (auto todeleteRID : rids) {
       //删除O-V
@@ -196,7 +197,10 @@ void MibManager::OnDevicesDeleted(
       }
       //删除R-O
       m_ridOid.erase(todeleteRID);
+      sCount++;
     }
+    std::string currentRule = m_defaultOID ? "default" : "diy";
+    Info("snmp deleted {} resource with {} oid rule", sCount, currentRule);
   }
 }
 
@@ -407,6 +411,13 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
         e.what(), m_cfg->fileConf.defaultMapper);
     return false;
   }
+  //静态资源
+  for (const auto& staticValue :
+       SnmpCenter::GetInstance().GetStaticValueMap()->Content()) {
+    m_oidValueSnap[staticValue.second.OID] = MibValue(staticValue.second.value);
+    oidCount++;
+  }
+
   m_noEmptyResource.notify_all();
   Info("snmp update {} resource with default oid rule", oidCount);
   return true;
@@ -467,6 +478,11 @@ bool MibManager::ParseResource(const nlohmann::json& resJson,
         "mapping with diy table:{}, try to restart snmp north",
         e.what(), m_cfg->fileConf.diyFile);
     return false;
+  }
+  for (const auto& staticValue :
+       SnmpCenter::GetInstance().GetStaticValueMap()->Content()) {
+    m_oidValueSnap[staticValue.second.OID] = MibValue(staticValue.second.value);
+    oidCount++;
   }
   m_noEmptyResource.notify_all();
   Info("snmp update {} resource with diy oid rule", oidCount);

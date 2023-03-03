@@ -49,11 +49,9 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
     Error("snmp init mib manager error");
     return CONFIG_ERROR;
   }
-  //订阅资源更新
-  resource::SHRCenter::GetInstance().Attach(m_mibManager);
-
   //初始化文件管理
   m_fileManager = std::make_shared<SnmpFileManager>();
+  UpdateStaticValue("AU02-SNMP北向");
   //初始化服务
   SnmpService::GetInstance().Init(
       [pl](const std::string& spot_id, const std::string& value) {
@@ -72,7 +70,7 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
   try {
     nlohmann::json optionJson = nlohmann::json::parse(option.option());
     bool defaultOID = optionJson["oidRule"] == 1;
-
+    if (defaultOID) UpdateStaticValue(option.name());
     if (!m_mibManager->CheckUpdate(defaultOID)) {
       Error("snmp update resource error!");
       return TEMPLATE_NOT_FOUND;
@@ -102,12 +100,12 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
           option.id());
     return NORTH_ALREAD_EXIST;
   }
-  m_staticValueMap->SetValue(SNMP_SYSTEM_NAME, option.name());
   bool startFlag = option.enable();
   int ret;
   try {
     nlohmann::json optionJson = nlohmann::json::parse(option.option());
     bool defaultOID = optionJson["oidRule"] == 1;
+    if (defaultOID) UpdateStaticValue(option.name());
     if (startFlag && !m_mibManager->CheckUpdate(defaultOID)) {
       return TEMPLATE_NOT_FOUND;
     }
@@ -135,6 +133,7 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
     return PARAMS_ERROR;
   };
   if (startFlag && !m_runFlag) {
+    resource::SHRCenter::GetInstance().Attach(m_mibManager);
     ret = StartValueThread();
     if (ret != SUCCESS_X) {
       Error("snmp start value thread error!");
@@ -207,7 +206,8 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
     //检查并应用自定义点表
     nlohmann::json optionJson = nlohmann::json::parse(option.option());
     //若上传过新的文件，前端在提交文件名的值的时候会添加一个隐藏符号来标识更新过文件
-    if (optionJson["diyMetricMap"] != m_cfg->fileConf.diyFile) {
+    std::string submitName = optionJson["diyMetricMap"];
+    if (submitName != m_cfg->fileConf.diyFile && submitName != "请先上传点表") {
       m_fileManager->UpdateDIYFile();
       optionJson["diyMetricMap"] = m_cfg->fileConf.diyFile;
 
@@ -289,21 +289,17 @@ bool SnmpCenter::UpdateResource(const std::string& flag, int totalStep) {
   return true;
 }
 
-const std::shared_ptr<MibManager>& SnmpCenter::GetMibManager() {
-  return m_mibManager;
-}
-const std::shared_ptr<SnmpFileManager>& SnmpCenter::GetFileManager() {
-  return m_fileManager;
-}
-
 int SnmpCenter::Stop() {
   // m_runFlag将在所有服务停止之后被置为false
   if (!m_runFlag) return SUCCESS_X;
+  //先停止服务，防止资源已经释放了服务还在请求
+  SnmpService::GetInstance().Stop();
 
   m_mibManager->Flush();
   m_fileManager->StopExport();
-  //先停止服务，防止资源已经释放了服务还在请求
-  SnmpService::GetInstance().Stop();
+  //没必要清理
+  // m_staticValueMap->Clear();
+
   StopValueThread();
   //停止观察资源
   resource::SHRCenter::GetInstance().Detach(m_mibManager);
@@ -391,6 +387,19 @@ void SnmpCenter::UpdateValue(
     const std::shared_ptr<SpotValue>& boardInfo,
     const std::shared_ptr<std::vector<SpotValue>>& spotValues) {
   return m_mibManager->ProcessSpotValue(spotValues);
+}
+
+//更新静态资源，只有默认OID规则下从页面配置
+void SnmpCenter::UpdateStaticValue(const std::string& sValue) {
+  const auto& sMap = m_staticValueMap->Content();
+  auto sValueIt = sMap.find(SNMP_SYSTEM_NAME);
+  if (sValueIt != sMap.end() && sValueIt->second.value != sValue) {
+    m_fileManager->SetDefaultOverdue();
+  }
+  StaticMibValue sMibValue;
+  sMibValue.OID = m_cfg->staticOIDConf.systemName;
+  sMibValue.value = sValue;
+  m_staticValueMap->SetValue(SNMP_SYSTEM_NAME, sMibValue);
 }
 
 //检查文件状态，true时不需要再调currentmsg

@@ -1,5 +1,6 @@
 
 #pragma once
+#include <map>
 #include <shared_mutex>
 #include <unordered_map>
 #include <variant>
@@ -95,6 +96,10 @@ struct MibValue {
 
 //信号点名称、信号点OID、值类型、测点ID、固定点值、读写权限、描述
 struct StaticMibValue {
+  StaticMibValue() {
+    value = "AU02-SNMP北向";
+    description = "系统名称";
+  }
   std::string OID;
   std::string value;
   std::string description;
@@ -102,19 +107,19 @@ struct StaticMibValue {
 
 #define SNMP_SYSTEM_NAME "systemName"
 
-//线程安全的静态资源map
+//线程安全的静态资源map注意有序
 class StaticValueMap {
  public:
-  StaticValueMap();
-  void SetValue(std::unordered_map<std::string, StaticMibValue>&& valueMap);
+  void SetValue(std::map<std::string, StaticMibValue>&& valueMap);
   void SetValue(const std::string& sKey, const std::string& sValue);
   void SetValue(const std::string& sKey, const StaticMibValue& sValue);
 
-  const std::unordered_map<std::string, StaticMibValue>& Content();
+  const std::map<std::string, StaticMibValue>& Content();
+  void Clear();
 
  private:
   //信号点名称-(OID、值、描述)
-  std::unordered_map<std::string, StaticMibValue> m_valueMap;
+  std::map<std::string, StaticMibValue> m_valueMap;
   std::mutex m_mtx;
 };
 
