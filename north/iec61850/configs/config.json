@@ -1,7 +1,9 @@
 {
-    "xlsx_path": "/xbrother/app/xtemplate/norths/IEC61850North/datamap.xlsx",
-    "cfg_path": "/xbrother/app/xtemplate/norths/IEC61850North/xbrother.cfg",
-    "log_path": "/home/xbrother/data/log/",
+    "xlsxPath": "/xbrother/app/xtemplate/norths/IEC61850North/datamap.xlsx",
+    "cfgPath": "/xbrother/app/xtemplate/norths/IEC61850North/xbrother.cfg",
+    "logPath": "/home/xbrother/data/log/",
+    "temXlsxPath": "/xbrother/app/xtemplate/norths/IEC61850North/tem_datamap.xlsx",
+    "temCfgPath": "/xbrother/app/xtemplate/norths/IEC61850North/xbrother.cfg",
     "TCPport": "102"
 
 }

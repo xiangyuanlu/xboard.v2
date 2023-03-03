@@ -59,7 +59,7 @@ class IecServer {
   //任务线程处理
   void Run();
   //推送测点数据
-  void PushValue(const std::list<SpotValue>& s_list);
+  void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
   //处理数据
   void ProccessSpotValue();
   //获取连接状态
@@ -72,6 +72,8 @@ class IecServer {
   std::string getCfgFilePath();
   //获取datamap文件地址
   std::string getDataMapFilePath();
+  std::string getTemCfgPath();
+  std::string getTemDataMapPath();
   int getPort();
   //获取日志文件服务路径
   std::string getFileServicePath();
@@ -79,7 +81,11 @@ class IecServer {
   void setImportFlag(bool flag);
   //获取导入标志位
   bool getImportFlag();
-  bool checkImport(const std::string& temFile);
+  bool checkDataMapImport(std::string& result);
+  bool checkCfgModelImport(std::string& result);
+  void moveTemCfgModel();
+  void moveTemDataMap();
+  void cleanTemFile();
 
  private:
   //工具函数
@@ -89,12 +95,7 @@ class IecServer {
   //遥测更新函数
   bool updataYC(const std::string& ref,const std::string& value);
   //遥信更新函数
-  bool updataYX(const std::string& ref,bool val_bool);
-  // //解析映射表格文件
-  // bool ParseXlsx(const std::string& filepath);
-  // bool readSheet(OpenXLSX::XLWorksheet &sheet);
-  // //字符串替换
-  // std::string MakeString(const std::string& str);
+  bool updataYX(const std::string& ref, bool val_bool);
   //遥控回调函数
   static ControlHandlerResult controlHandlerForBinaryOutput(ControlAction action, void* parameter, MmsValue* value, bool test);
   //遥调回调函数

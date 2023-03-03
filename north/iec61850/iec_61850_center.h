@@ -7,6 +7,8 @@
 #include "iec_61850_server.h"
 #include "internal/pkg/platform/platform.h"
 //#include "internal/pkg/proto/common/common.pb.h"
+#include <functional>
+
 #include "internal/pkg/proto/north/north.pb.h"
 #include "internal/pkg/queue/queue.h"
 #include "internal/pkg/util/valuetrans.h"
@@ -15,7 +17,6 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
-
 namespace xbrother {
 namespace xboard {
 
@@ -52,11 +53,13 @@ class IecCenter {
  public:
   int Control(const std::string& spot_id, const std::string& value);
   //启动收取数据
-  void StartThreads();
+  bool StartThreads();
   //停止收取数据
   void StopThreads();
   //初始化订阅测点信息，从平台接收测点信息
   bool InitSubSpotValue();
+  //取消订阅测点
+  void CancelSubSpotValue();
   //从平台收取测点值 单独线程
   void RecvSpotValue();
   //推送测点数据
