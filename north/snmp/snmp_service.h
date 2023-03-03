@@ -1,13 +1,10 @@
 #pragma once
 
 #include <functional>
-#include <memory>
-#include <mutex>
+#include <thread>
 
-// #include "ThreadPool/ThreadPool.h"
-#include "mib_manager.h"
 #include "snmpdef/snmp_conf.h"
-#include "snmpdef/snmp_option.h"
+#include "snmpdef/snmp_define.h"
 namespace xbrother {
 namespace xboard {
 

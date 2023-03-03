@@ -1,11 +1,13 @@
 #include "mib_file.h"
 
+#include <malloc.h>
 #include <unistd.h>
 
 #include <regex>
 
 #include "internal/pkg/proto/common/common.pb.h"
 #include "pkg/util/log/log.h"
+#include "pkg/util/msg_manager.h"
 #include "pkg/util/strings/x_replace.h"
 
 namespace xbrother {
@@ -13,6 +15,7 @@ namespace xboard {
 
 using namespace util;
 using internal::pkg::proto::common::ProgressMsg;
+using defer = std::shared_ptr<void>;
 
 bool MibFile::Exist(const std::string& filePath) {
   return access(filePath.c_str(), F_OK) == 0;
@@ -24,6 +27,7 @@ bool MibFile::Exist(const std::string& filePath) {
 // TODO:校验后去除前后空格
 int MibFile::Valid(const std::string& oriFilePath, bool deepCheck) {
   if (!Exist(oriFilePath)) return FileCode::Not_Exist;
+  defer _{nullptr, [&](auto&&) { malloc_trim(0); }};
   try {
     OpenXLSX::XLDocument doc;
     doc.open(oriFilePath);
@@ -71,6 +75,7 @@ int MibFile::Valid(const std::string& oriFilePath, bool deepCheck) {
 
   } catch (const std::exception& e) {
     //文件格式或者内容问题，很有可能导致崩溃
+    Error("snmp check file: {} error: {}", oriFilePath, e.what());
     return FileCode::Not_File;
   }
   return FileCode::Valid;
@@ -121,7 +126,8 @@ void MibFile::GetEmptyExcel(OpenXLSX::XLDocument& doc,
 void MibFile::SaveResource(
     const std::string& targetPath, const std::string& mapperPath,
     const std::atomic<bool>& allowed, const nlohmann::json& resJson,
-    const std::pair<std::string, std::string>& systemResource) {
+    const std::shared_ptr<StaticValueMap>& systemResource) {
+  defer _{nullptr, [&](auto&&) { malloc_trim(0); }};
   OpenXLSX::XLDocument doc;
   GetEmptyExcel(doc, targetPath);
 
@@ -272,19 +278,24 @@ void MibFile::SaveResource(
     msg.set_msg("解析系统静态资源\n请勿关闭");
     msgQueue->Push(msg);
 
-    //静态资源表写死(TODO：写活
+    //静态资源表
     if (doc.workbook().sheetCount() < 2)
       //可以不管表头，但是工作表必须存在
       doc.workbook().addWorksheet(ExcelLabel::Sheet_Static);
     sheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[1]);
+    int rowIndex = 2;
     //信号点名称  信号点OID 值类型  测点ID  固定点值  读写权限  描述
     // A          |B|       C     D     |E|         F     G
-    sheet.row(2).values() = {"systemName",
-                             systemResource.first,
-                             "DisplayString",
-                             systemResource.second,
-                             "r",
-                             "系统名称"};
+    for (const auto& staticValue : systemResource->Content()) {
+      sheet.row(rowIndex).values() = {staticValue.first,
+                                      staticValue.second.OID,
+                                      "DisplayString",
+                                      "",
+                                      staticValue.second.value,
+                                      "r",
+                                      staticValue.second.description};
+      rowIndex++;
+    }
   }
 
   {
@@ -302,12 +313,13 @@ void MibFile::SaveResource(
 // A         B       D       E       F       G       J
 //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型
 
-delegateRID2OIDMap MibFile::GetDIYMapper(const std::string& filePath) {
-  delegateRID2OIDMap mapper;
+DelegateRID2OIDMap MibFile::GetDIYMapper(const std::string& filePath) {
+  DelegateRID2OIDMap mapper;
   if (!Exist(filePath)) return mapper;
-  OpenXLSX::XLDocument doc;
+  defer _{nullptr, [&](auto&&) { malloc_trim(0); }};
   // try-catch防止点表在服务运行中被随意修改
   try {
+    OpenXLSX::XLDocument doc;
     doc.open(filePath);
     auto rows = doc.workbook().worksheet(ExcelLabel::Sheet_Resource).rows();
     std::string curDID;  //当前的设备ID
@@ -325,7 +337,8 @@ delegateRID2OIDMap MibFile::GetDIYMapper(const std::string& filePath) {
       OID = Trim(OID);
       mapper[ridDelegate] = OID.front() == '.' ? OID.substr(1) : OID;
     }
-  } catch (...) {
+  } catch (const std::exception& e) {
+    Error("snmp get diy mapper from {} error: {}", filePath, e.what());
     mapper.clear();
   }
   return mapper;
@@ -338,7 +351,7 @@ nlohmann::json MibFile::GetDefaultMapper(const std::string& filePath) {
     try {
       res = std::move(nlohmann::json::parse(ifStream));
     } catch (const std::exception& e) {
-      Error("GetMappingTable from exist error:{}", e.what());
+      Error("GetMappingTable from: {} error:{}", filePath, e.what());
     }
     ifStream.close();
   } else {

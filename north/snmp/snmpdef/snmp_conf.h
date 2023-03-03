@@ -17,12 +17,13 @@ struct StaticOIDConf {
   XPACK(O(systemName));
 };
 
-struct SnmpTableConf {
-  std::string allTablePath;      //总表位置
-  std::string defaultTablePath;  //导出默认表临时位置
-  std::string diyTablePath;      //自定义点表位置
-  std::string tempTablePath;     //导入表临时位置
-  XPACK(O(allTablePath, defaultTablePath, diyTablePath, tempTablePath));
+struct FileConf {
+  std::string SNMPHome;       // SNMP文件目录
+  std::string defaultMapper;  //默认规则映射总表
+  std::string defaultFile;    //默认规则资源表
+  std::string diyFile;  //使用的自定义规则资源表(将会在页面显示名称)
+  std::string tempFile;  //导入的临时表自定义规则表
+  XPACK(O(SNMPHome, defaultMapper, defaultFile, diyFile, tempFile));
 };
 
 struct SnmpServiceConf {
@@ -36,7 +37,7 @@ struct SnmpServiceConf {
 struct SnmpConf {
   ArgumentsConf argumentsConf;  //自定义特殊值
   StaticOIDConf staticOIDConf;  //静态OID配置
-  SnmpTableConf tableConf;      //资源表路径
+  FileConf fileConf;            //资源表路径
   SnmpServiceConf serviceConf;  //服务配置，需要根据实际设备调整
-  XPACK(O(argumentsConf, staticOIDConf, tableConf, serviceConf));
+  XPACK(O(argumentsConf, staticOIDConf, fileConf, serviceConf));
 };

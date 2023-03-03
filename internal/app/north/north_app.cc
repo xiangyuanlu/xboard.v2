@@ -256,9 +256,23 @@ int NorthApp::GetProgressMsg(const CommonReqMsg* request,
     return PARAMS_ERROR;
   }
   std::shared_ptr<Northor> northor = findNorthByName(conf->name);
+  int ret = 0;
+  //允许先初始化北向
+  if (northor == nullptr) {
+    ret = initNorth(northor, conf);
+    if (ret != SUCCESS_X) {
+      Error("init northor name:{} failed:{} when {} file", conf->name,
+            getErrMsg(ret), request->action());
+      return ret;
+    }
+    Info("init northor name:{} success when {} file", conf->name,
+         request->action());
+    //管理北向代理
+    setNorthByName(conf->name, northor);
+  }
   std::string result;
-  int ret = northor->AdvanceRPCNorth(XnorthOption(), request->action(),
-                                     request->option(), result);
+  ret = northor->AdvanceRPCNorth(XnorthOption(), request->action(),
+                                 request->option(), result);
   if (ret != SUCCESS_X) return ret;
   if (!response->ParseFromString(result)) return FORMAT_ERROR;
   return SUCCESS_X;

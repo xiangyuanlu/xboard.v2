@@ -75,7 +75,7 @@ class SharedResourceConfig {
 #else
       "http://127.0.0.1:80/xcmdb.Cmdb/resources/all";
 #endif
-  static const size_t time_out = 5;
+  static const size_t time_out = 50;
 };
 
 }  // namespace resource

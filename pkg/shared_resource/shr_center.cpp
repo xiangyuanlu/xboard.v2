@@ -114,6 +114,7 @@ void SHRCenter::ProcessSHREvent() {
 
 void SHRCenter::OnDevicesDeleted(
     const std::shared_ptr<ResourceIDs>& resource_ids) {
+  OpDebug("SHRCenter delete devices processing");
   std::lock_guard<std::shared_mutex> lock(m_mtxSubscriber);
   std::shared_ptr<IResourceSubscriber> subscriber;
   for (auto it = m_subscribers.begin(); it != m_subscribers.end(); it++) {
@@ -130,6 +131,7 @@ void SHRCenter::OnDevicesDeleted(
 
 void SHRCenter::OnDevicesUpdate(
     const std::shared_ptr<nlohmann::json>& resources) {
+  OpDebug("SHRCenter update devices processing");
   std::lock_guard<std::shared_mutex> lock(m_mtxSubscriber);
   std::shared_ptr<IResourceSubscriber> subscriber;
   for (auto it = m_subscribers.begin(); it != m_subscribers.end(); it++) {
@@ -146,6 +148,7 @@ void SHRCenter::OnDevicesUpdate(
 
 void SHRCenter::OnTemplatesUpdate(
     const std::shared_ptr<TemplateIDs>& templateIDs) {
+  OpDebug("SHRCenter update template processing");
   std::lock_guard<std::shared_mutex> lock(m_mtxSubscriber);
   std::shared_ptr<IResourceSubscriber> subscriber;
   for (auto it = m_subscribers.begin(); it != m_subscribers.end(); it++) {
