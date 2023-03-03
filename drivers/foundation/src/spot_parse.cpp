@@ -74,7 +74,7 @@ bool BinarySpotParser::Parse(const unsigned char *data, size_t t, std::variant<i
 
     return true;
   }
-  Error("decode or encode function ({}) find null!", funcName_);
+  Error("board:{} decode or encode function ({}) find null!", brd_.lock()->board_info_->resource_id, funcName_);
   return false;
 }
 
