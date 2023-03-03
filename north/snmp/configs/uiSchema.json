@@ -81,41 +81,70 @@
                 "title": "写团体名",
                 "type": "string"
             },
-            "downloadButton": {
-                "title": "点表文件下载",
+            "defaultMetricMap": {
+                "title": "默认资源表",
                 "type": "string",
                 "ui:widget": "schemaButton",
+                "ui:hidden": "{{rootFormData.oidRule === -1}}",
                 "ui:props": {
                     "type": "download",
                     "text": "下载",
-                    "fileName": "metric_map.xlsx",
-                    "url": "/api/v3/xboard/export",
-                    "method": "get",
-                    "param_const": {
-                        "app": "xnorth"
-                    },
-                    "param_variable": {
-                        "protocol": "protocol",
-                        "option": "oidRule"
-                    },
-                    "withProcess": true
+                    "exportAction": {
+                        "availableBeforeCreate": true,
+                        "fileName": "metric_map.xlsx",
+                        "url": "/api/v3/xboard/export",
+                        "method": "get",
+                        "param_const": {
+                            "app": "xnorth",
+                            "option": "1"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        },
+                        "withProcess": true
+                    }
                 }
             },
-            "uploadButton": {
-                "title": "点表文件上传",
+            "diyMetricMap": {
+                "title": "自定义资源表",
                 "type": "string",
-                "ui:hidden": "{{rootFormData.oidRule === 1}}",
+                "default": "请先上传点表",
                 "ui:widget": "schemaButton",
+                "ui:hidden": "{{rootFormData.oidRule === 1}}",
                 "ui:props": {
                     "type": "upload",
                     "text": "上传",
-                    "url": "/api/v3/xboard/import",
-                    "method": "post",
-                    "param_const": {
-                        "app": "xnorth"
+                    "importAction": {
+                        "fileSuffix": [".xlsx"],
+                        "availableBeforeCreate": true,
+                        "url": "/api/v3/xboard/import",
+                        "method": "post",
+                        "param_const": {
+                            "app": "xnorth"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
                     },
-                    "param_variable": {
-                        "protocol": "protocol"
+                    "textStyle": {
+                        "padding": "5px",
+                        "background": "#EFF5F9",
+                        "padding-left": "10px",
+                        "padding-right": "10px",
+                        "border-radius": "3px"
+                    },
+                    "exportAction": {
+                        "primaryName": "请先上传点表",
+                        "fileName": "metric_map.xlsx",
+                        "url": "/api/v3/xboard/export",
+                        "method": "get",
+                        "param_const": {
+                            "app": "xnorth",
+                            "option": "-1"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
                     }
                 }
             }
@@ -135,8 +164,8 @@
             "readCommunityKey",
             "writeCommunityKey",
             "oidRule",
-            "downloadButton",
-            "uploadButton"
+            "defaultMetricMap",
+            "diyMetricMap"
         ]
     }
 }

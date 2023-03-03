@@ -1,17 +1,19 @@
 #include "snmp_service.h"
 
 #include <netinet/in.h>
+#include <robin_hood.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
 
 #include "pkg/error/error_code.h"
-#include "pkg/util/log/log.h"
 #include "snmp_center.h"
 #include "snmp_pp/snmpmsg.h"
-using namespace Snmp_pp;
+
 namespace xbrother {
 namespace xboard {
+
+using namespace Snmp_pp;
 
 SnmpService::SnmpService() {
   controlFunc = nullptr;
@@ -117,12 +119,12 @@ void SnmpService::CheckAndProcess() {
       Info("snmp stop server, close udp socket");
       break;
     }
-    if (SnmpCenter::GetInstance().m_mibManager->Empty()) {
+    if (SnmpCenter::GetInstance().GetMibManager()->Empty()) {
       //无法处理任何请求
       Info("mib resource empty! waiting resource...");
-      SnmpCenter::GetInstance().m_mibManager->WaitResource();
+      SnmpCenter::GetInstance().GetMibManager()->WaitResource();
       //仍然为空或提前退出
-      if (SnmpCenter::GetInstance().m_mibManager->Empty()) {
+      if (SnmpCenter::GetInstance().GetMibManager()->Empty()) {
         Error("no mib resource until snmp server exit!");
         m_bRunFlag = false;
         StopServer();
@@ -246,10 +248,9 @@ void SnmpService::BuildSet(Snmp_pp::Pdu &pdu) {
 
     vb.get_oid(oid_req);
     reqOID = oid_req.get_printable();
-    //检查是否存在rid
-    const auto &rid =
-        SnmpCenter::GetInstance().m_mibManager->GetWriteRID(reqOID);
-    if (rid == m_cfg->argumentsConf.unknownRid) {
+    //检查并获取rid
+    std::string rid = "";
+    if (!SnmpCenter::GetInstance().GetMibManager()->GetWriteRID(reqOID, rid)) {
       pdu.set_error_index(i);
       pdu.set_error_status(SNMP_ERROR_NO_SUCH_NAME);
       return;
@@ -277,13 +278,14 @@ void SnmpService::BuildGet(Snmp_pp::Pdu &pdu) {
     if (!pdu.get_vb(vb, i)) continue;
     vb.get_oid(oid_req);
     //检查是否存在oid
-    if (!SnmpCenter::GetInstance().m_mibManager->ExistOID(
+    if (!SnmpCenter::GetInstance().GetMibManager()->ExistOID(
             oid_req.get_printable(), valueIt)) {
       pdu.set_error_index(i);
       pdu.set_error_status(SNMP_ERROR_NO_SUCH_NAME);
       return;
     }
-    auto _variant = SnmpCenter::GetInstance().m_mibManager->GetValue(valueIt);
+    auto _variant =
+        SnmpCenter::GetInstance().GetMibManager()->GetValue(valueIt);
     if (0 == _variant.index()) {
       //类型为int时一定是正常值
       vb.set_value(std::get<int>(_variant));
@@ -316,7 +318,7 @@ void SnmpService::BuildGetNext(Snmp_pp::Pdu &pdu, uint32_t addr) {
     vb.get_oid(oid_req);
     reqOID = oid_req.get_printable();
     // get next 不需要检查oid
-    valueNextIt = SnmpCenter::GetInstance().m_mibManager->GetNextIt(reqOID);
+    valueNextIt = SnmpCenter::GetInstance().GetMibManager()->GetNextIt(reqOID);
     // next结束逻辑：next到了起点
     //到起点，直接返回
     if (clientOIDInfo[addr].originOID == valueNextIt->first) {
@@ -332,7 +334,7 @@ void SnmpService::BuildGetNext(Snmp_pp::Pdu &pdu, uint32_t addr) {
 
     vb.set_oid(Oid(valueNextIt->first.c_str()));
     auto _variant =
-        SnmpCenter::GetInstance().m_mibManager->GetValue(valueNextIt);
+        SnmpCenter::GetInstance().GetMibManager()->GetValue(valueNextIt);
     if (0 == _variant.index()) {
       //类型为int时一定是正常值
       vb.set_value(std::get<int>(_variant));

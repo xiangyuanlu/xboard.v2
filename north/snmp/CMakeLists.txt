@@ -3,8 +3,9 @@ set(TARGET_NAME snmp_northor)
 add_library(${TARGET_NAME} MODULE)
 
 target_sources(${TARGET_NAME} PRIVATE
-./snmpdef/mib_define.cpp
+./snmpdef/snmp_define.cpp
 ./mib_file.cpp
+./snmp_file_manager.cpp
 ./mib_manager.cpp
 ./snmp_service.cpp
 ./snmp_center.cpp
@@ -21,7 +22,6 @@ include(nlohmann_json)
 
 target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}/../../"
-"${CMAKE_CURRENT_LIST_DIR}/../foundation"
 "${CMAKE_CURRENT_LIST_DIR}/../../third_party"
 "${CMAKE_CURRENT_LIST_DIR}/../../third_party/robin-hood-hashing/src/include"
 )

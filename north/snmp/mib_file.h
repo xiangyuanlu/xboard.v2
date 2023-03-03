@@ -3,10 +3,8 @@
 #pragma once
 #include <OpenXLSX.hpp>
 #include <nlohmann/json.hpp>
-#include <unordered_map>
 
-#include "pkg/util/msg_manager.h"
-#include "snmpdef/mib_define.h"
+#include "snmpdef/snmp_define.h"
 
 namespace xbrother {
 namespace xboard {
@@ -20,10 +18,6 @@ enum FileCode : int {
   Invalid_Header = -4,  //无效表头
   //********具体行错误，返回大于0的行号
 };
-
-typedef std::unordered_map<std::pair<std::string, std::string>, std::string,
-                           hash_pair>
-    delegateRID2OIDMap;
 
 //资源表文件，excel和json
 class MibFile {
@@ -41,9 +35,9 @@ class MibFile {
   static void SaveResource(
       const std::string &targetPath, const std::string &mapperPath,
       const std::atomic<bool> &allowed, const nlohmann::json &resJson,
-      const std::pair<std::string, std::string> &systemResource);
+      const std::shared_ptr<StaticValueMap> &systemResource);
   //解析成rid(did+sid)-oid的映射表
-  static delegateRID2OIDMap GetDIYMapper(const std::string &filePath);
+  static DelegateRID2OIDMap GetDIYMapper(const std::string &filePath);
 
   //默认映射表 did-oid（json,只记录设备
   static nlohmann::json GetDefaultMapper(const std::string &filePath);

@@ -1,22 +1,17 @@
 #include "mib_manager.h"
 
-#include <malloc.h>
 #include <unistd.h>
 
-#include <future>
-
-#include "pkg/util/log/log.h"
-#include "pkg/util/sys_util/x_instruction.h"
+#include "internal/pkg/proto/common/common.pb.h"
+#include "pkg/util/msg_manager.h"
+#include "snmp_center.h"
 namespace xbrother {
 namespace xboard {
 
+using internal::pkg::proto::common::ProgressMsg;
 using namespace util;
 
-MibManager::MibManager()
-    : m_defaultOID(true),
-      m_close(false),
-      m_latestFile(false),
-      m_validExport(false) {}
+MibManager::MibManager() : m_defaultOID(true), m_close(true) {}
 
 MibManager::~MibManager() {
   m_close = true;
@@ -30,27 +25,25 @@ bool MibManager::Init(const std::shared_ptr<SnmpConf>& cfg) {
   return true;
 }
 
-//是否需要全量更新
-//外部可能经常调用updateOption,但只有初次调用或切换oid规则时才更新资源
-bool MibManager::NeedUpdate(bool defaultRule) {
-  std::shared_lock<std::shared_mutex> lock(m_mtxResource);
-  return m_oidValueSnap.size() < 2 || m_defaultOID != defaultRule;
-}
-
-//初始化和更新时均会调用
-bool MibManager::UpdateOption(bool defaultRule, const std::string& systemName) {
-  //尚未上传自定义点表，不允许更新
-  if (!defaultRule && !MibFile::Exist(m_cfg->tableConf.diyTablePath)) {
-    Error("snmp try to switch to diy oid rule,but table: {} not found!",
-          m_cfg->tableConf.diyTablePath);
+/**
+ * @brief 检查并在需要时异步更新资源
+ *
+ * @param defaultRule 使用默认OID规则
+ * @return 只有在使用自定义OID规则但找不到点表时才会失败
+ */
+bool MibManager::CheckUpdate(bool defaultRule) {
+  if (!defaultRule &&
+      !SnmpCenter::GetInstance().GetFileManager()->DIYFileAvailable()) {
+    Error("snmp update resource error: diyMetricFile: {} not found!",
+          m_cfg->fileConf.diyFile);
     return false;
   }
+  m_close = false;
+  std::shared_lock<std::shared_mutex> lock(m_mtxResource);
+  bool needUpdate = m_oidValueSnap.size() < 2 || m_defaultOID != defaultRule;
   m_defaultOID = defaultRule;
 
-  std::lock_guard<std::shared_mutex> lock(m_mtxResource);
-  MibValue sysValue(systemName);
-  m_oidValueSnap[m_cfg->staticOIDConf.systemName] = sysValue;
-
+  if (needUpdate) AsyncUpdate();
   return true;
 }
 
@@ -80,49 +73,16 @@ void MibManager::WaitResource() {
   m_noEmptyResource.wait(lock);
 }
 
-//销毁所有文件动作并让所有等待线程放弃等待资源
-void MibManager::IgnoreResource() {
-  Info("snmp MibManager ignore resource");
-  m_validExport = false;
+//清空资源并让所有等待资源的线程放弃等待
+void MibManager::Flush() {
+  Info("snmp MibManager clear and ignore resource");
+  {
+    std::lock_guard<std::shared_mutex> lock(m_mtxResource);
+    m_oidValueSnap.clear();
+    m_ridOid.clear();
+  }
+  m_close = true;
   m_noEmptyResource.notify_all();
-}
-
-//检查是否需要重新导出点表
-bool MibManager::CheckUpdateFile() {
-  if (!m_latestFile) {
-    if (!m_validExport && !m_close) {
-      m_validExport = true;
-      AddExportTask();
-    }
-    //正在导出资源表
-    return true;
-  }
-  return false;
-}
-
-//校验自定义点表并更新
-bool MibManager::CheckFileAndLoad(std::string& result) {
-  int vaildRes = MibFile::Valid(m_cfg->tableConf.tempTablePath);
-  malloc_trim(0);
-  if (vaildRes == FileCode::Valid) {
-    //成功，迁移文件
-    std::lock_guard<std::mutex> locker(m_mtxDIYFile);
-    std::string rmCmd = "mv " + m_cfg->tableConf.tempTablePath + " " +
-                        m_cfg->tableConf.diyTablePath;
-    system(rmCmd.c_str());
-  } else {
-    //失败，将临时文件删除
-    unlink(m_cfg->tableConf.tempTablePath.c_str());
-    result = MibFile::GetCodeMsg(vaildRes);
-    result += " 该点表将不会生效";
-    return false;
-  }
-
-  if (!m_defaultOID) {
-    //校验成功后，如果当前是自定义OID，立即应用,异步
-    AsyncUpdate();
-  }
-  return true;
 }
 
 //处理Spotalue，来源于process,直接来源于SnmpCenter
@@ -153,11 +113,6 @@ bool MibManager::Empty() {
   return m_oidValueSnap.empty();
 }
 
-bool MibManager::ExistOID(const std::string& oid) {
-  std::shared_lock<std::shared_mutex> lock(m_mtxResource);
-  return m_oidValueSnap.find(oid) != m_oidValueSnap.end();
-}
-
 //检查是否存在OID，并返回一个迭代器
 bool MibManager::ExistOID(
     const std::string& oid,
@@ -168,14 +123,16 @@ bool MibManager::ExistOID(
 }
 
 //获取可写测点的RID
-std::string MibManager::GetWriteRID(const std::string& oid) {
+bool MibManager::GetWriteRID(const std::string& oid, std::string& ridResult) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
-  if (m_oidValueSnap.find(oid) != m_oidValueSnap.end()) {
-    if (m_oidValueSnap[oid].valueAccess != ValueAccess::VRead) {
-      return m_oidValueSnap[oid].resourceID;
+  auto oidValueIt = m_oidValueSnap.find(oid);
+  if (oidValueIt != m_oidValueSnap.end()) {
+    if (oidValueIt->second.valueAccess != ValueAccess::VRead) {
+      ridResult = oidValueIt->second.resourceID;
+      return true;
     }
   }
-  return m_cfg->argumentsConf.unknownRid;
+  return false;
 }
 
 //获取某个OID在MIB中下一个位置的迭代器
@@ -194,26 +151,30 @@ MibManager::GetNextIt(const std::string& oid) {
 std::variant<int, std::string> MibManager::GetValue(
     const robin_hood::unordered_map<std::string, MibValue>::iterator& valueIt) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
-
   switch (valueIt->second.status) {
     case XbrotherStatus::Normal: {
       return valueIt->second.valueAccess != ValueAccess::VWrite
                  ? valueIt->second.value
                  : m_cfg->argumentsConf.unknownErrorValue;
     }
-
     case XbrotherStatus::CommunicationError:
     case XbrotherStatus::StopCollect:
       return m_cfg->argumentsConf.disconnectValue;
-
     default:
       return m_cfg->argumentsConf.unknownErrorValue;
   }
 }
 
+void MibManager::OnResourceOverdue() {
+  const std::shared_ptr<SnmpFileManager>& fileManager =
+      SnmpCenter::GetInstance().GetFileManager();
+  fileManager->SetDefaultOverdue();
+  fileManager->StopExport();
+}
+
 void MibManager::OnDevicesDeleted(
     const std::shared_ptr<ResourceIDs>& resource_ids) {
-  OnOverDue();
+  OnResourceOverdue();
   for (int i = 0, size = resource_ids->resource_id_size(); i < size; ++i) {
     std::string rid = resource_ids->resource_id(i);
     //设备RID_XXX 一定是测点RID
@@ -241,7 +202,7 @@ void MibManager::OnDevicesDeleted(
 
 void MibManager::OnDevicesUpdate(
     const std::shared_ptr<nlohmann::json>& resources) {
-  OnOverDue();
+  OnResourceOverdue();
   auto ridVector = GetRIDFromResource(*resources);
   if (ridVector.empty()) return;
   //如果是更新设备编码，可能导致多个rid同时指向一个oid，将原来的r-o-v删除
@@ -263,10 +224,9 @@ void MibManager::OnDevicesUpdate(
   if (m_defaultOID) {
     ParseResource(*resources);
   } else {
-    auto mapper = GetDIYMapper();
-    malloc_trim(0);
+    auto mapper = SnmpCenter::GetInstance().GetFileManager()->GetDIYMapper();
     if (mapper.empty()) {
-      Error("get diy mapper from {} error", m_cfg->tableConf.diyTablePath);
+      Error("snmp can not parse mapper from {}", m_cfg->fileConf.diyFile);
       return;
     }
 
@@ -277,79 +237,18 @@ void MibManager::OnDevicesUpdate(
 void MibManager::OnTemplatesUpdate(
     const std::shared_ptr<TemplateIDs>& templateIDs) {
   // api层先调北向的refreshOption接口，再调该OnTemplatesUpdate接口
-  OnOverDue();
-}
-
-// cmdb中resource过期，等待更新
-void MibManager::OnOverDue() {
-  m_latestFile = false;
-  m_validExport = false;
+  OnResourceOverdue();
 }
 
 //全量更新资源，总是异步完成
 void MibManager::Update(const std::string& flag) {
   {
-    if (!ToughlyUpdateResource(flag, m_defaultOID ? 3 : 4)) {
+    if (!SnmpCenter::GetInstance().UpdateResource(flag, m_defaultOID ? 3 : 4)) {
       // TODO:通知北向关闭
       return;
     }
     UpdateResouce(resource::SHRCenter::GetInstance().GetResource(), flag);
   }
-  malloc_trim(0);
-}
-
-//更新失败时重试，直到更新成功或超过最大尝试次数为止
-bool MibManager::ToughlyUpdateResource(const std::string& flag, int totalStep) {
-  std::shared_ptr<CBlockQueue<ProgressMsg>> ptrQueue;
-  auto withMsg =
-      WithMsg(flag) &&
-      MsgManager<ProgressMsg>::GetInstance().GetQueue(flag, ptrQueue);
-  ProgressMsg msg;
-  if (withMsg) {
-    msg.set_status(MsgStatus::Loading);
-    msg.set_total(totalStep);
-    msg.set_current(1);
-    msg.set_msg("正在更新资源");
-    ptrQueue->Push(msg);
-  }
-
-  if (!resource::SHRCenter::GetInstance().UpdateResource()) {
-    //该分支不应该出现，但在xweb接口处理紧张时可能需要
-    int retry = 0;
-    while (retry < m_cfg->serviceConf.maxRepostNum ||
-           m_cfg->serviceConf.maxRepostNum < 1) {
-      retry++;
-      if (withMsg) {
-        char buffer[50];
-        sprintf(buffer, "正在更新资源,重试次数 %d/%d", retry,
-                m_cfg->serviceConf.maxRepostNum);
-        msg.set_msg(buffer);
-        ptrQueue->Push(msg);
-      }
-
-      std::this_thread::sleep_for(
-          std::chrono::seconds(m_cfg->serviceConf.repostInterval));
-      if (resource::SHRCenter::GetInstance().UpdateResource()) return true;
-      Error("snmp update resource from cmdb error, retry {}/{}", retry,
-            m_cfg->serviceConf.maxRepostNum);
-    }
-    //超过最大重试次数依然失败，日志和动画提示
-    if (withMsg) {
-      msg.set_status(MsgStatus::Disabled);
-      msg.set_total(1);
-      msg.set_current(1);
-      msg.set_msg("更新失败!重启SNMP或可能会解决问题");
-      ptrQueue->Push(msg);
-      MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
-    }
-
-    Error(
-        "snmp give up update resource after {} retry, you'd better restart it",
-        retry);
-    return false;
-  }
-
-  return true;
 }
 
 void MibManager::UpdateResouce(const nlohmann::json& resJson,
@@ -391,7 +290,7 @@ void MibManager::UpdateResouce(const nlohmann::json& resJson,
       ptrQueue->Push(msg);
     }
 
-    auto mapper = GetDIYMapper();
+    auto mapper = SnmpCenter::GetInstance().GetFileManager()->GetDIYMapper();
     auto mapperEmpty = mapper.empty();
     if (withMsg) {
       msg.set_current(3);
@@ -408,7 +307,7 @@ void MibManager::UpdateResouce(const nlohmann::json& resJson,
       msg.set_current(4);
     } else {
       if (mapperEmpty) {
-        Error("get diy mapper from {} error", m_cfg->tableConf.diyTablePath);
+        Error("snmp can not parse mapper from {}", m_cfg->fileConf.diyFile);
         return;
       }
     }
@@ -425,98 +324,10 @@ void MibManager::UpdateResouce(const nlohmann::json& resJson,
   }
 }
 
-/*example
-{
-    "2.1.1.1.11.1.1": {
-        "1号设备": "oid1",
-        "2号设备": "oid2"
-    },
-    "2.1.1.1.11.1.2": {
-        "1号设备": "oid3",
-        "2号设备": "oid4"
-    }
-}
-*/
-//设备的动态映射表,默认oid规则使用
-nlohmann::json MibManager::GetDefaultMapper() {
-  std::lock_guard<std::mutex> lock(m_mtxAllFile);
-  return MibFile::GetDefaultMapper(m_cfg->tableConf.allTablePath);
-}
-
-//自定义点表导出的映射关系
-delegateRID2OIDMap MibManager::GetDIYMapper() {
-  std::lock_guard<std::mutex> lock(m_mtxDIYFile);
-  return MibFile::GetDIYMapper(m_cfg->tableConf.diyTablePath);
-}
-
-void MibManager::SaveMapper(const nlohmann::json& mapper) {
-  std::lock_guard<std::mutex> lock(m_mtxAllFile);
-  return MibFile::SaveMapper(m_cfg->tableConf.allTablePath, mapper);
-}
-
-//异步准备文件
-void MibManager::AddExportTask() {
-  if (m_close || !m_validExport) return;
-  auto msgQueue = MsgManager<ProgressMsg>::GetInstance().AddQueue(SNMP_EXPORT);
-  ProgressMsg msg;
-  msg.set_total(1);
-  msg.set_current(0);
-  msg.set_status(MsgStatus::Loading);
-  msg.set_msg("等待更新文件");
-  msgQueue->Push(msg);
-  if (resourceThread.joinable()) resourceThread.join();
-  std::thread th(&MibManager::ExportResource, this);
-  resourceThread.swap(th);
-}
-
-void MibManager::ExportResource() {
-  const std::string flag = SNMP_EXPORT;
-  pthread_setname_np(pthread_self(), "snmp_export");
-  do {
-    const nlohmann::json& resJson =
-        resource::SHRCenter::GetInstance().GetResource();
-    if (!ToughlyUpdateResource(flag, 4) || m_close) break;
-
-    uint32_t availableMem;
-    if (util::GetSysAvailableMem(availableMem)) {
-      //大致估计导出文件需要占用的内存，防止内存不足崩溃
-      double needMem = 3.5 * ResourceCount(resJson);
-      double available = 0.8 * availableMem;
-      if (needMem > available) {
-        Error("snmp check system memory: available~{}k, need~{}k", available,
-              needMem);
-        ProgressMsg msg;
-        msg.set_total(1);
-        msg.set_current(1);
-        msg.set_status(MsgStatus::Disabled);
-        msg.set_msg("系统可用内存不足！");
-        MsgManager<ProgressMsg>::GetInstance().AddLastMsg(flag, msg);
-        break;
-      }
-    } else {
-      Error("snmp check system memory failed, system may not support it");
-    }
-    std::string sysNameValue;
-    {
-      std::lock_guard<std::shared_mutex> lock(m_mtxResource);
-      sysNameValue = std::get<std::string>(
-          m_oidValueSnap[m_cfg->staticOIDConf.systemName].value);
-    }
-    MibFile::SaveResource(m_cfg->tableConf.defaultTablePath,
-                          m_cfg->tableConf.allTablePath, m_validExport, resJson,
-                          {m_cfg->staticOIDConf.systemName, sysNameValue});
-    MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
-    if (m_validExport) m_latestFile = true;
-  } while (0);
-
-  malloc_trim(0);
-  m_validExport = false;
-}
-
 bool MibManager::ParseResource(const nlohmann::json& resJson) {
   std::lock_guard<std::shared_mutex> lock(m_mtxResource);
   //考虑内存不足的问题,直接解析r-o-v
-  auto mapper = GetDefaultMapper();
+  auto mapper = SnmpCenter::GetInstance().GetFileManager()->GetDefaultMapper();
   bool updateMapper = false;
   int oidCount = 0;
   try {
@@ -587,13 +398,13 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
     }
     //保存新增资源
     if (updateMapper) {
-      SaveMapper(mapper);
+      SnmpCenter::GetInstance().GetFileManager()->SaveDefaultMapper(mapper);
     }
   } catch (const std::exception& e) {
     Error(
         "beyond recovery error:{} happend when parse resource from cmdb !"
-        "remove the mapping file in:{} and try to restart snmp north",
-        e.what(), m_cfg->tableConf.allTablePath);
+        "remove the mapping file:{} and try to restart snmp north",
+        e.what(), m_cfg->fileConf.defaultMapper);
     return false;
   }
   m_noEmptyResource.notify_all();
@@ -602,7 +413,7 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
 }
 
 bool MibManager::ParseResource(const nlohmann::json& resJson,
-                               delegateRID2OIDMap& mapper) {
+                               DelegateRID2OIDMap& mapper) {
   std::lock_guard<std::shared_mutex> lock(m_mtxResource);
   int oidCount = 0;
   try {
@@ -653,8 +464,8 @@ bool MibManager::ParseResource(const nlohmann::json& resJson,
   } catch (const std::exception& e) {
     Error(
         "/r/n beyond recovery error:{} happend when parse resource from cmdb !"
-        "mapping with diy table in:{}, try to restart snmp north",
-        e.what(), m_cfg->tableConf.diyTablePath);
+        "mapping with diy table:{}, try to restart snmp north",
+        e.what(), m_cfg->fileConf.diyFile);
     return false;
   }
   m_noEmptyResource.notify_all();
@@ -691,23 +502,6 @@ std::vector<std::string> MibManager::GetRIDFromResource(
     }
   } catch (const std::exception& e) {
     Error("get resource_id from resource error:", e.what());
-  }
-  return res;
-}
-
-//获取资源（设备+测点）数量
-uint32_t MibManager::ResourceCount(const nlohmann::json& resJson) {
-  uint32_t res = 0;
-  try {
-    for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
-      //设备类型
-      const nlohmann::json& resourceGroup = resJson[i];
-      //设备数+设备数*测点数
-      res += ((int)resourceGroup["spot_count"] + 1) *
-             ((int)resourceGroup["device_count"] - 1);
-    }
-  } catch (const std::exception& e) {
-    Error("get ResourceCount from resource error:", e.what());
   }
   return res;
 }

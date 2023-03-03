@@ -1,15 +1,20 @@
 #pragma once
+#include <thread>
 
 #include "internal/pkg/platform/platform.h"
+#include "internal/pkg/proto/common/common.pb.h"
 #include "internal/pkg/proto/north/north.pb.h"
 #include "internal/pkg/queue/queue.h"
 #include "mib_manager.h"
+#include "pkg/util/log/log.h"
+#include "snmp_file_manager.h"
 #include "snmp_service.h"
 
 namespace xbrother {
 namespace xboard {
 using internal::pkg::proto::common::ProgressMsg;
 using internal::pkg::proto::north::XnorthOption;
+
 //负责调度
 class SnmpCenter {
   friend class SnmpService;
@@ -39,6 +44,17 @@ class SnmpCenter {
   int AdvanceRPCNorth(const XnorthOption& option, const std::string& url,
                       const std::string& params, std::string& result);
 
+ public:
+  //通知SHRCenter更新全量资源
+  bool UpdateResource(const std::string& flag, int totalStep);
+
+  const std::shared_ptr<MibManager>& GetMibManager();
+  const std::shared_ptr<SnmpFileManager>& GetFileManager();
+  inline const std::shared_ptr<StaticValueMap>& GetStaticValueMap() {
+    return m_staticValueMap;
+  }
+  inline const std::shared_ptr<SnmpConf>& GetSnmpConf() { return m_cfg; }
+
  private:
   SnmpCenter();
   int Stop();
@@ -53,18 +69,22 @@ class SnmpCenter {
   void UpdateValue(const std::shared_ptr<SpotValue>& boardInfo,
                    const std::shared_ptr<std::vector<SpotValue>>& spotValues);
 
-  bool LoadFile(std::string& resultMsg);
-  bool GetFileStatus(const std::string params, std::string& result,
+  bool FileAvailable(const std::string params, std::string& result,
                      int& statusCode);
   bool GetCurrentMsg(const std::string& id, std::string& res);
-  bool MIBAvailable();
 
   INorthPlatform* m_pl;  //框架回调指针
+
+  std::shared_ptr<MibManager> m_mibManager;          // mib管理
+  std::shared_ptr<SnmpFileManager> m_fileManager;    // 文件管理
+  std::shared_ptr<StaticValueMap> m_staticValueMap;  //静态资源map
+  std::shared_ptr<SnmpConf> m_cfg;                   //配置
+
   std::string m_id;  //北向ID,用于防止前端莫名其妙在已有SNMP的时候重复创建
-  std::shared_ptr<MibManager> m_mibManager;        // mib控制器
   std::shared_ptr<xbrother::IQueue> m_valueQueue;  // spotvalue缓存
-  std::shared_ptr<SnmpConf> m_cfg;                 //配置
-  std::thread m_valueThread;                       // spotvalue处理线程
+
+  std::shared_mutex m_fileMtx;
+  std::thread m_valueThread;    // spotvalue处理线程
   std::atomic<bool> m_runFlag;  //整个snmp北向的运行状态
 };
 

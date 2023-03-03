@@ -1,7 +1,8 @@
-#include "mib_define.h"
+#include "snmp_define.h"
 
 /*** OidNode ***/
-
+namespace xbrother {
+namespace xboard {
 OidNode::OidNode(std::string _deviceType, std::string _SID, int _index)
     : deviceType(_deviceType), SID(_SID), index(_index) {
   rootID = "1.3.6.1.4.1.59326";
@@ -114,3 +115,36 @@ MibValue::MibValue(std::string _resourceID, std::string _access,
     valueAccess = ValueAccess::VReadWrite;
   }
 }
+
+//默认初始化一个系统名称
+StaticValueMap::StaticValueMap() {
+  m_valueMap[SNMP_SYSTEM_NAME].value = "AU02_SNMP北向";
+  m_valueMap[SNMP_SYSTEM_NAME].description = "系统名称";
+}
+
+void StaticValueMap::SetValue(
+    std::unordered_map<std::string, StaticMibValue>&& valueMap) {
+  std::lock_guard<std::mutex> locker(m_mtx);
+  m_valueMap = valueMap;
+}
+
+void StaticValueMap::SetValue(const std::string& sKey,
+                              const std::string& sValue) {
+  std::lock_guard<std::mutex> locker(m_mtx);
+  m_valueMap[sKey].value = sValue;
+}
+
+void StaticValueMap::SetValue(const std::string& sKey,
+                              const StaticMibValue& sValue) {
+  std::lock_guard<std::mutex> locker(m_mtx);
+  m_valueMap[sKey] = sValue;
+}
+
+const std::unordered_map<std::string, StaticMibValue>&
+StaticValueMap::Content() {
+  std::lock_guard<std::mutex> locker(m_mtx);
+  return m_valueMap;
+}
+
+}  // namespace xboard
+}  // namespace xbrother
