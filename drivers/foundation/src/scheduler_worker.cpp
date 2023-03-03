@@ -74,6 +74,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
 
   std::vector<std::shared_ptr<ICommand>> commnds;
   //处理优先级配置
+  Debug("transParams of this scheduler:{}", tranferParam);
   ProcessPriority(cmdIdx, cmdNum, commnds);
   int collect_index = 0;  //首轮所有优先级的命令都要采集一次
   for (;;) {
@@ -231,7 +232,7 @@ int SchedulerWorker::ProcessPriority(int cmdIdx, int cmdNum, std::vector<std::sh
         priorityMap[cmd->priority_].push_back(agent_.commnds_[cmdIdx + i]);
       }
     }
-    // Debug("transParams of this scheduler:{}", tranferParam);
+
     //在每个优先级的队列中分组，优先级为10就有10个组，然后确定每条命令在队列中的组号
     for (auto& kv : priorityMap) {
       int groupNums;  //组的数量
