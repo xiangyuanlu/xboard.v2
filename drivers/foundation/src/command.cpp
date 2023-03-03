@@ -41,7 +41,7 @@ int Command::Wait() {
   return -1;
 }
 int Command::SetPriority(int priority) {
-  if (priority <= 1) return -1;
+  if (priority <= 0) return -1;
   priority_ = priority;
   return 0;
 }

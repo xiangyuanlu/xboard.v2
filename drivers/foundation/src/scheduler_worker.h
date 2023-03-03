@@ -30,6 +30,7 @@ class SchedulerWorker {
    * @return int 0 成功
    */
   int Work(int id, const std::string& tranferParam, int cmdIdx, int cmdNum);
+  int ProcessPriority(int cmdIdx, int cmdNum, std::vector<std::shared_ptr<ICommand>>& commnds);
 
   private:
   std::atomic<bool> disposed_ = false;  //本对象是否要销毁

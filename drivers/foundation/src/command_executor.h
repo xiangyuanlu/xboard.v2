@@ -25,5 +25,5 @@ class PingpongCommandExecutor : public CommandExecutor {
   CommandStatus Do(ICommand& cmd, ITransfer& transfer);
   std::mutex mtxWaits_;
   std::queue<int> waitQ_;
-  int64_t transmitCost;
+  int64_t collectTimeCost;
 };

@@ -152,9 +152,9 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     }
     std::string transformFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
 
-    int priority = 1;
+    int priority = 0;
     if (absl::SimpleAtoi(priorityStr, &priority) == false) {
-      priority = 1;
+      priority = 0;
     }
 
     auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
