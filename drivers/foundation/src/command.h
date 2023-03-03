@@ -92,7 +92,7 @@ class Command : public ICommand {
 
   std::shared_ptr<PacketBase> response_;
 
-  uint32_t priority_ = 1;           //命令优先级：多少个采集周期采集一次
+  uint32_t priority_ = 0;  //命令优先级：多少个采集周期采集一次 0:未设置 1:每轮都采 2：每两轮采一次 ············
   uint32_t group_in_priority_ = 0;  //优先级队列内分组的组号
   uint64_t last_collect_timestamp_;
   std::vector<std::shared_ptr<Spot>> spots_;

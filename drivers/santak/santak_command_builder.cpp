@@ -65,9 +65,9 @@ int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
 
     auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
 
-    int priority = 1;
+    int priority = 0;
     if (absl::SimpleAtoi(priorityStr, &priority) == false) {
-      priority = 1;
+      priority = 0;
     }
     std::string bitFiledTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Bit_Place);
     std::vector<std::string_view> bitFiled = absl::StrSplit(bitFiledTxt, absl::ByAnyChar("-"), absl::SkipEmpty());

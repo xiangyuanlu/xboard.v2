@@ -75,9 +75,9 @@ int HttpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     std::string transform = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);   // 变比
     std::string priorityStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Priority);  // 优先级
 
-    int priority = 1;
+    int priority = 0;
     if (absl::SimpleAtoi(priorityStr, &priority) == false) {
-      priority = 1;
+      priority = 0;
     }
     double rate = 1;
     if (absl::SimpleAtod(transform, &rate) == false) {

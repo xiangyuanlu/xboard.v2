@@ -62,6 +62,12 @@ int BoardManager::UpdateTemplate(const std::string &boardType) {
 
     for (auto &kv : boards_) {
       if (kv.second->board_info_->board_type == boardType) {
+        //更新点表时update设备的采集状态🕐当前设备状态为准，不是以boardinfo中的is_collect字段，否则可能出现不同步
+        if (kv.second->status_.Value() == XbrotherStatus::StopCollect) {
+          kv.second->board_info_->is_collect = 0;
+        } else {
+          kv.second->board_info_->is_collect = 1;
+        }
         brdInfos.push_back(kv.second->board_info_);
       }
     }

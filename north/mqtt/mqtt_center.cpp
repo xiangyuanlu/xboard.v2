@@ -382,7 +382,7 @@ void MqttCenter::RecvSpotValue() {
 #endif
 
     if (!hasValue) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
   }
   //退订
@@ -392,7 +392,7 @@ void MqttCenter::RecvSpotValue() {
 }
 
 void MqttCenter::PushResource(const std::string& resource, const std::string& id) {
-  Debug("PushResource, id:{},resource:{}", id, resource);
+  // Debug("PushResource, id:{},resource:{}", id, resource);
   if (id.empty()) {
     std::lock_guard<std::mutex> lock(m_mutex);
     for (auto client : m_clientMgr->GetAllClient()) {

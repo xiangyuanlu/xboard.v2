@@ -102,9 +102,9 @@ int VirtualCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> tem
       jsLimit[spot->resource_id]["lowerlimit"] = lower;
     }
     std::string priorityStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Priority);  // 优先级
-    int priority = 1;
+    int priority = 0;
     if (absl::SimpleAtoi(priorityStr, &priority) == false) {
-      priority = 1;
+      priority = 0;
     }
     if (cmdVirtual->TryPushSpot(spot, lower, upper) == false) {
       board->read_commands_.push_back(cmdVirtual);
