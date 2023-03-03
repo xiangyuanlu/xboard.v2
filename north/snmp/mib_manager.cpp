@@ -31,19 +31,18 @@ bool MibManager::Init(const std::shared_ptr<SnmpConf>& cfg) {
  * @param defaultRule 使用默认OID规则
  * @return 只有在使用自定义OID规则但找不到点表时才会失败
  */
-bool MibManager::CheckUpdate(bool defaultRule) {
+bool MibManager::CheckUpdate(bool defaultRule, const std::string& flag) {
   if (!defaultRule &&
       !SnmpCenter::GetInstance().GetFileManager()->DIYFileAvailable()) {
     Error("snmp update resource error: diyMetricFile: {} not found!",
           m_cfg->fileConf.diyFile);
     return false;
   }
-  m_close = false;
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
   bool needUpdate = m_oidValueSnap.size() < 2 || m_defaultOID != defaultRule;
   m_defaultOID = defaultRule;
 
-  if (needUpdate) AsyncUpdate();
+  if (needUpdate) AsyncUpdate(flag);
   return true;
 }
 
@@ -53,6 +52,7 @@ bool MibManager::CheckUpdate(bool defaultRule) {
  * @param flag 使用默认值update时不添加进度信息
  */
 void MibManager::AsyncUpdate(const std::string& flag) {
+  m_close = false;
   if (WithMsg(flag)) {
     auto msgQueue = MsgManager<ProgressMsg>::GetInstance().AddQueue(flag);
     ProgressMsg msg;

@@ -71,7 +71,7 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
     nlohmann::json optionJson = nlohmann::json::parse(option.option());
     bool defaultOID = optionJson["oidRule"] == 1;
     if (defaultOID) UpdateStaticValue(option.name());
-    if (!m_mibManager->CheckUpdate(defaultOID)) {
+    if (!m_mibManager->CheckUpdate(defaultOID, SNMP_START)) {
       Error("snmp update resource error!");
       return TEMPLATE_NOT_FOUND;
     }
@@ -150,7 +150,7 @@ int SnmpCenter::RefreshOption(const XnorthOption& option) {
     OpDebug("snmp mibmanager has stopped, refresh not support");
     return NOT_SUPPORT_OPERATION;
   }
-  m_mibManager->AsyncUpdate();
+  m_mibManager->AsyncUpdate(SNMP_UPDATE_ALL);
 
   return SUCCESS_X;
 }

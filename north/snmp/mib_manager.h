@@ -20,8 +20,8 @@ class MibManager : public resource::IResourceSubscriber {
 
   bool Init(const std::shared_ptr<SnmpConf>& cfg);
 
-  bool CheckUpdate(bool defaultRule);
-  void AsyncUpdate(const std::string& flag = SNMP_UPDATE_ALL);
+  bool CheckUpdate(bool defaultRule, const std::string& flag = SNMP_UPDATE_ALL);
+  void AsyncUpdate(const std::string& flag);
 
   void WaitResource();
   void Flush();
