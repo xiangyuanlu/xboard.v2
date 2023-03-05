@@ -20,12 +20,14 @@ class MibManager : public resource::IResourceSubscriber {
 
   bool Init(const std::shared_ptr<SnmpConf>& cfg);
 
-  bool CheckUpdate(bool defaultRule, const std::string& flag = SNMP_UPDATE_ALL);
-  void AsyncUpdate(const std::string& flag);
+  bool CheckUpdate(bool defaultRule);
+  void Update(const std::string& flag = SNMP_UPDATE_ALL);
 
   void WaitResource();
   void Flush();
   inline bool Closed() { return m_close; }
+
+  inline void OnDIYTableUpdate() { m_diyResourceOverdue = true; }
 
   /**************************************************值******************/
 
@@ -48,14 +50,14 @@ class MibManager : public resource::IResourceSubscriber {
           valueIt);
 
  protected:
-  void OnResourceOverdue();
   void OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) final;
   void OnDevicesUpdate(const std::shared_ptr<nlohmann::json>& resources) final;
   void OnTemplatesUpdate(const std::shared_ptr<TemplateIDs>& templateIDs) final;
 
  private:
-  void Update(const std::string& flag);
+  void SetDefaultTableOverdue();
   void UpdateResouce(const nlohmann::json& resource, const std::string& flag);
+  int UpdateStaticResource();
 
   bool ParseResource(const nlohmann::json& resJson);
   bool ParseResource(const nlohmann::json& resJson, DelegateRID2OIDMap& mapper);
@@ -72,15 +74,15 @@ class MibManager : public resource::IResourceSubscriber {
   // oid-value快照,只写value设置为unknownErrorValue
   robin_hood::unordered_map<std::string, MibValue> m_oidValueSnap;
 
-  bool m_defaultOID;          //使用默认R-O规则
-  std::atomic<bool> m_close;  //关闭，停止所有活动
+  std::atomic<bool> m_defaultOID;          //使用默认R-O规则
+  std::atomic<bool> m_diyResourceOverdue;  //正在使用最新的自定义点表
+  std::atomic<bool> m_close;               //关闭，停止处理资源更新
 
   std::shared_mutex m_mtxResource;  //读写R-O-V互斥量
   std::mutex m_mtxNoEmptyResource;  // R-O-V非空互斥量
 
   std::condition_variable m_noEmptyResource;  // R-O-V非空条件变量
 
-  std::thread resourceThread;  //主动更新资源线程，包含加载和下载
   //配置,注意只读,只允许并且必须在外部变化时在init中改变指向的值
   std::shared_ptr<SnmpConf> m_cfg;
 };

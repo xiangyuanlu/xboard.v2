@@ -1,5 +1,6 @@
 #include "mib_manager.h"
 
+#include <malloc.h>
 #include <unistd.h>
 
 #include "internal/pkg/proto/common/common.pb.h"
@@ -10,13 +11,14 @@ namespace xboard {
 
 using internal::pkg::proto::common::ProgressMsg;
 using namespace util;
+using defer = std::shared_ptr<void>;
 
-MibManager::MibManager() : m_defaultOID(true), m_close(true) {}
+MibManager::MibManager()
+    : m_defaultOID(true), m_diyResourceOverdue(true), m_close(true) {}
 
 MibManager::~MibManager() {
   m_close = true;
   m_noEmptyResource.notify_all();
-  if (resourceThread.joinable()) resourceThread.join();
 }
 
 //初始化参数
@@ -26,45 +28,44 @@ bool MibManager::Init(const std::shared_ptr<SnmpConf>& cfg) {
 }
 
 /**
- * @brief 检查并在需要时异步更新资源
- *
- * @param defaultRule 使用默认OID规则
- * @return 只有在使用自定义OID规则但找不到点表时才会失败
- */
-bool MibManager::CheckUpdate(bool defaultRule, const std::string& flag) {
-  if (!defaultRule &&
-      !SnmpCenter::GetInstance().GetFileManager()->DIYFileAvailable()) {
-    Error("snmp update resource error: diyMetricFile: {} not found!",
-          m_cfg->fileConf.diyFile);
-    return false;
-  }
-  std::shared_lock<std::shared_mutex> lock(m_mtxResource);
-  bool needUpdate = m_oidValueSnap.size() < 2 || m_defaultOID != defaultRule;
-  m_defaultOID = defaultRule;
+ * @brief 检查是否需要更新资源:
 
-  if (needUpdate) AsyncUpdate(flag);
-  return true;
+ * @param defaultRule 使用默认OID规则
+ * @return
+*********
+ *以下场景需要更新全量资源 返回true：
+ 1 初始化时；
+ 2 切换了OID规则时；
+ 3 用户重新上传了自定义资源表时；
+*********
+ 以下场景只需要更新静态资源 返回false：
+ 1 在使用默认规则时;
+*********
+ 其他/默认 返回false
+*********
+ */
+bool MibManager::CheckUpdate(bool defaultRule) {
+  defer _{nullptr, [&](auto&&) { m_defaultOID = defaultRule; }};
+
+  if (!defaultRule && m_diyResourceOverdue) return true;
+  bool needFullUpdate =
+      m_oidValueSnap.size() < 2 || m_defaultOID != defaultRule;
+  if (!needFullUpdate && m_defaultOID) {
+    std::lock_guard<std::shared_mutex> lock(m_mtxResource);
+    UpdateStaticResource();
+  }
+  return needFullUpdate;
 }
 
-/**
- * @brief 异步更新全量资源
- *
- * @param flag 使用默认值update时不添加进度信息
- */
-void MibManager::AsyncUpdate(const std::string& flag) {
+void MibManager::Update(const std::string& flag) {
   m_close = false;
-  if (WithMsg(flag)) {
-    auto msgQueue = MsgManager<ProgressMsg>::GetInstance().AddQueue(flag);
-    ProgressMsg msg;
-    msg.set_current(0);
-    msg.set_total(1);
-    msg.set_status(MsgStatus::Loading);
-    msg.set_msg("正在准备更新");
-    msgQueue->Push(msg);
+  //如果每次全量更新的测点量很大，容易造成内存碎片
+  defer _{nullptr, [&](auto&&) { malloc_trim(0); }};
+  if (!SnmpCenter::GetInstance().UpdateResource(flag, m_defaultOID ? 3 : 4)) {
+    // TODO:通知北向关闭
+    return;
   }
-  if (resourceThread.joinable()) resourceThread.join();
-  std::thread th(&MibManager::Update, this, flag);
-  resourceThread.swap(th);
+  UpdateResouce(resource::SHRCenter::GetInstance().GetResource(), flag);
 }
 
 //让调用线程等待资源
@@ -76,11 +77,7 @@ void MibManager::WaitResource() {
 //清空资源并让所有等待资源的线程放弃等待
 void MibManager::Flush() {
   Info("snmp MibManager clear and ignore resource");
-  {
-    std::lock_guard<std::shared_mutex> lock(m_mtxResource);
-    m_oidValueSnap.clear();
-    m_ridOid.clear();
-  }
+  ResetResource();
   m_close = true;
   m_noEmptyResource.notify_all();
 }
@@ -165,16 +162,10 @@ std::variant<int, std::string> MibManager::GetValue(
   }
 }
 
-void MibManager::OnResourceOverdue() {
-  const std::shared_ptr<SnmpFileManager>& fileManager =
-      SnmpCenter::GetInstance().GetFileManager();
-  fileManager->SetDefaultOverdue();
-  fileManager->StopExport();
-}
-
 void MibManager::OnDevicesDeleted(
     const std::shared_ptr<ResourceIDs>& resource_ids) {
-  OnResourceOverdue();
+  SetDefaultTableOverdue();
+  if (m_close) return;
   for (int i = 0, size = resource_ids->resource_id_size(); i < size; ++i) {
     std::string rid = resource_ids->resource_id(i);
     //设备RID_XXX 一定是测点RID
@@ -206,7 +197,8 @@ void MibManager::OnDevicesDeleted(
 
 void MibManager::OnDevicesUpdate(
     const std::shared_ptr<nlohmann::json>& resources) {
-  OnResourceOverdue();
+  SetDefaultTableOverdue();
+  if (m_close) return;
   auto ridVector = GetRIDFromResource(*resources);
   if (ridVector.empty()) return;
   //如果是更新设备编码，可能导致多个rid同时指向一个oid，将原来的r-o-v删除
@@ -230,7 +222,8 @@ void MibManager::OnDevicesUpdate(
   } else {
     auto mapper = SnmpCenter::GetInstance().GetFileManager()->GetDIYMapper();
     if (mapper.empty()) {
-      Error("snmp can not parse mapper from {}", m_cfg->fileConf.diyFile);
+      Error("snmp can not parse mapper from {}",
+            SnmpCenter::GetInstance().GetFileManager()->GetDIYFilePath());
       return;
     }
 
@@ -241,20 +234,18 @@ void MibManager::OnDevicesUpdate(
 void MibManager::OnTemplatesUpdate(
     const std::shared_ptr<TemplateIDs>& templateIDs) {
   // api层先调北向的refreshOption接口，再调该OnTemplatesUpdate接口
-  OnResourceOverdue();
+  SetDefaultTableOverdue();
 }
 
-//全量更新资源，总是异步完成
-void MibManager::Update(const std::string& flag) {
-  {
-    if (!SnmpCenter::GetInstance().UpdateResource(flag, m_defaultOID ? 3 : 4)) {
-      // TODO:通知北向关闭
-      return;
-    }
-    UpdateResouce(resource::SHRCenter::GetInstance().GetResource(), flag);
-  }
+//默认资源有更新，通知默认资源表已过期
+void MibManager::SetDefaultTableOverdue() {
+  const std::shared_ptr<SnmpFileManager>& fileManager =
+      SnmpCenter::GetInstance().GetFileManager();
+  fileManager->SetDefaultOverdue();
+  fileManager->StopExport();
 }
 
+//更新所有资源
 void MibManager::UpdateResouce(const nlohmann::json& resJson,
                                const std::string& flag) {
   std::shared_ptr<CBlockQueue<ProgressMsg>> ptrQueue;
@@ -311,7 +302,8 @@ void MibManager::UpdateResouce(const nlohmann::json& resJson,
       msg.set_current(4);
     } else {
       if (mapperEmpty) {
-        Error("snmp can not parse mapper from {}", m_cfg->fileConf.diyFile);
+        Error("snmp can not parse mapper from {}",
+              SnmpCenter::GetInstance().GetFileManager()->GetDIYFilePath());
         return;
       }
     }
@@ -328,6 +320,21 @@ void MibManager::UpdateResouce(const nlohmann::json& resJson,
   }
 }
 
+//更新静态资源，返回更新的资源个数
+int MibManager::UpdateStaticResource() {
+  int oidCount = 0;
+  for (const auto& staticValue :
+       SnmpCenter::GetInstance().GetStaticValueMap()->Content()) {
+    m_oidValueSnap[staticValue.second.OID] = MibValue(staticValue.second.value);
+    oidCount++;
+  }
+  std::string defaultOIDStr = m_defaultOID ? "default" : "diy";
+  Info("snmp update {} static resource with {} oid rule", oidCount,
+       defaultOIDStr);
+  return oidCount;
+}
+
+//使用默认规则解析设备、测点资源
 bool MibManager::ParseResource(const nlohmann::json& resJson) {
   std::lock_guard<std::shared_mutex> lock(m_mtxResource);
   //考虑内存不足的问题,直接解析r-o-v
@@ -408,21 +415,17 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
     Error(
         "beyond recovery error:{} happend when parse resource from cmdb !"
         "remove the mapping file:{} and try to restart snmp north",
-        e.what(), m_cfg->fileConf.defaultMapper);
+        e.what(),
+        SnmpCenter::GetInstance().GetFileManager()->GetDefaultMapperPath());
     return false;
   }
-  //静态资源
-  for (const auto& staticValue :
-       SnmpCenter::GetInstance().GetStaticValueMap()->Content()) {
-    m_oidValueSnap[staticValue.second.OID] = MibValue(staticValue.second.value);
-    oidCount++;
-  }
-
+  oidCount += UpdateStaticResource();
   m_noEmptyResource.notify_all();
   Info("snmp update {} resource with default oid rule", oidCount);
   return true;
 }
 
+//使用自定义规则解析设备、测点资源
 bool MibManager::ParseResource(const nlohmann::json& resJson,
                                DelegateRID2OIDMap& mapper) {
   std::lock_guard<std::shared_mutex> lock(m_mtxResource);
@@ -476,14 +479,10 @@ bool MibManager::ParseResource(const nlohmann::json& resJson,
     Error(
         "/r/n beyond recovery error:{} happend when parse resource from cmdb !"
         "mapping with diy table:{}, try to restart snmp north",
-        e.what(), m_cfg->fileConf.diyFile);
+        e.what(), SnmpCenter::GetInstance().GetFileManager()->GetDIYFilePath());
     return false;
   }
-  for (const auto& staticValue :
-       SnmpCenter::GetInstance().GetStaticValueMap()->Content()) {
-    m_oidValueSnap[staticValue.second.OID] = MibValue(staticValue.second.value);
-    oidCount++;
-  }
+  oidCount += UpdateStaticResource();
   m_noEmptyResource.notify_all();
   Info("snmp update {} resource with diy oid rule", oidCount);
   return true;
@@ -522,16 +521,11 @@ std::vector<std::string> MibManager::GetRIDFromResource(
   return res;
 }
 
-//重置资源，不清除静态资源
+//重置所有资源
 void MibManager::ResetResource() {
   std::lock_guard<std::shared_mutex> lock(m_mtxResource);
-  // 备份静态资源
-  auto sysValue = m_oidValueSnap[m_cfg->staticOIDConf.systemName];
-  //重置所有资源
   m_ridOid.clear();
   m_oidValueSnap.clear();
-
-  m_oidValueSnap[m_cfg->staticOIDConf.systemName] = sysValue;
 }
 
 //通过flag区分此次更新是否需要带进度信息

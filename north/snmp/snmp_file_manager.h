@@ -13,16 +13,10 @@ class SnmpFileManager {
   SnmpFileManager();
   ~SnmpFileManager() = default;
 
-  inline const std::string& GetExportFilePath(const std::string& param) {
-    return param == SNMP_EXPORT ? m_defaultPath : m_diyPath;
-  }
-  inline const std::string& GetImportFilePath() { return m_tempPath; }
-
-  inline void SetDefaultOverdue() { m_defaultOverdue = true; }
-  inline void StopExport() { m_validExport = false; }
-
   bool DefaultFileAvailable();
   bool DIYFileAvailable();
+
+  void UpdateDefaultFile();
 
   bool CheckTempFile(std::string& resultMsg);
   void ClearTempFile();
@@ -33,9 +27,21 @@ class SnmpFileManager {
   DelegateRID2OIDMap GetDIYMapper();
   void UpdateDIYFile();
 
+ public:
+  inline const std::string& GetExportFilePath(const std::string& param) {
+    return param == SNMP_EXPORT ? m_defaultPath : m_diyPath;
+  }
+  inline const std::string& GetImportFilePath() { return m_tempPath; }
+  inline const std::string& GetDefaultFilePath() { return m_defaultPath; }
+  inline const std::string& GetDIYFilePath() { return m_diyPath; }
+  inline const std::string& GetDefaultMapperPath() {
+    return m_defaultMapperPath;
+  }
+
+  inline void SetDefaultOverdue() { m_defaultOverdue = true; }
+  inline void StopExport() { m_validExport = false; }
+
  private:
-  void AddExportTask();
-  void UpdateDefaultFile();
   uint32_t ResourceCount(const nlohmann::json& resJson);
 
  private:

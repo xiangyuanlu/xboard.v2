@@ -24,16 +24,16 @@ SnmpFileManager::SnmpFileManager()
 }
 
 /**
- * @brief 检查并准备默认资源表
+ * @brief 检查默认资源表状态
  *
  * @return true 文件已经是最新的，可以直接使用
- * @return false 需要更新。若尚未开始更新，则开始更新
+ * @return false 需要更新或正在更新
  */
 bool SnmpFileManager::DefaultFileAvailable() {
   if (m_defaultOverdue) {
     if (!m_validExport) {
       m_validExport = true;
-      AddExportTask();
+      SnmpCenter::GetInstance().AddAsyncExportTask();
     }
     //正在导出资源表，尚未完成
     return false;
@@ -80,27 +80,18 @@ DelegateRID2OIDMap SnmpFileManager::GetDIYMapper() {
 
 //从临时文件加载自定义点表文件
 void SnmpFileManager::UpdateDIYFile() {
-  std::lock_guard<std::mutex> locker(m_mtxDIYMapper);
-  std::string cmd = "mv " + m_tempPath + " " + m_diyPath;
-  system(cmd.c_str());
-}
-
-//异步准备文件
-void SnmpFileManager::AddExportTask() {
-  if (!m_validExport) return;
-  auto msgQueue = MsgManager<ProgressMsg>::GetInstance().AddQueue(SNMP_EXPORT);
-  ProgressMsg msg;
-  msg.set_total(1);
-  msg.set_current(0);
-  msg.set_status(MsgStatus::Loading);
-  msg.set_msg("等待更新文件");
-  msgQueue->Push(msg);
-  std::thread th(&SnmpFileManager::UpdateDefaultFile, this);
-  th.detach();
+  {
+    std::lock_guard<std::mutex> locker(m_mtxDIYMapper);
+    std::string cmd = "mv " + m_tempPath + " " + m_diyPath;
+    system(cmd.c_str());
+  }
+  SnmpCenter::GetInstance().GetMibManager()->OnDIYTableUpdate();
 }
 
 void SnmpFileManager::UpdateDefaultFile() {
+  if (!m_validExport) return;
   pthread_setname_np(pthread_self(), "snmp_export");
+
   do {
     if (!SnmpCenter::GetInstance().UpdateResource(SNMP_EXPORT,
                                                   SNMP_EXPORT_DEFAULT_STEP))

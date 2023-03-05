@@ -59,6 +59,8 @@ class SnmpCenter {
   }
   inline const std::shared_ptr<SnmpConf>& GetSnmpConf() { return m_cfg; }
 
+  void AddAsyncExportTask();
+
  private:
   SnmpCenter();
   int Stop();
@@ -74,6 +76,8 @@ class SnmpCenter {
                    const std::shared_ptr<std::vector<SpotValue>>& spotValues);
   void UpdateStaticValue(const std::string& sValue);
 
+  void AddAsyncUpdateResourceTask(const std::string& flag);
+
   bool FileAvailable(const std::string params, std::string& result,
                      int& statusCode);
   bool GetCurrentMsg(const std::string& id, std::string& res);
@@ -88,8 +92,9 @@ class SnmpCenter {
   std::string m_id;  //北向ID,用于防止前端莫名其妙在已有SNMP的时候重复创建
   std::shared_ptr<xbrother::IQueue> m_valueQueue;  // spotvalue缓存
 
-  std::shared_mutex m_fileMtx;
-  std::thread m_valueThread;    // spotvalue处理线程
+  std::thread m_valueThread;  // spotvalue处理线程
+  //资源线程。全量测点值更新和导出点表使用同一线程，防止系统过载
+  std::thread m_resourceThread;
   std::atomic<bool> m_runFlag;  //整个snmp北向的运行状态
 };
 

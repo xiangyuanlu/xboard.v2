@@ -29,7 +29,6 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
   } else {
     return NOT_EXIST_ERROR;
   }
-
   //加载配置
   std::string cfgFilePath =
 #if defined(__x86_64)
@@ -42,16 +41,16 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
     Error("snmp can not found config file: {}", cfgFilePath);
     return CONFIG_ERROR;
   }
+  //应用配置
   xpack::json::decode_file(cfgFilePath, *m_cfg);
-
+  //初始化文件管理
+  m_fileManager = std::make_shared<SnmpFileManager>();
+  UpdateStaticValue("AU02-SNMP北向");
   //初始化mib管理器
   if (!m_mibManager->Init(m_cfg)) {
     Error("snmp init mib manager error");
     return CONFIG_ERROR;
   }
-  //初始化文件管理
-  m_fileManager = std::make_shared<SnmpFileManager>();
-  UpdateStaticValue("AU02-SNMP北向");
   //初始化服务
   SnmpService::GetInstance().Init(
       [pl](const std::string& spot_id, const std::string& value) {
@@ -61,24 +60,28 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
   return SUCCESS_X;
 }
 
-//只会将状态改为启动
+//只会将状态改为启动，不会更改配置
 int SnmpCenter::StartOption(const XnorthOption& option) {
   Info("snmp start with option:{}", option.DebugString());
   if (m_runFlag) return SUCCESS_X;
-  //观察资源
-  resource::SHRCenter::GetInstance().Attach(m_mibManager);
   try {
+    //检查一下默认资源表是否存在，防止停止服务时被后台删除
     nlohmann::json optionJson = nlohmann::json::parse(option.option());
-    bool defaultOID = optionJson["oidRule"] == 1;
-    if (defaultOID) UpdateStaticValue(option.name());
-    if (!m_mibManager->CheckUpdate(defaultOID, SNMP_START)) {
-      Error("snmp update resource error!");
-      return TEMPLATE_NOT_FOUND;
+    bool useDIYRule = optionJson["oidRule"] == -1;
+    if (useDIYRule) {
+      if (!m_fileManager->DIYFileAvailable()) {
+        Error("snmp diyMetricFile: {} not found!",
+              m_fileManager->GetDIYFilePath());
+        return TEMPLATE_NOT_FOUND;
+      }
+    } else {
+      UpdateStaticValue(option.name());
     }
   } catch (const std::exception& e) {
     Error("parse snmp option error:{}", e.what());
     return PARAMS_ERROR;
   };
+  AddAsyncUpdateResourceTask(SNMP_START);
   int ret = SnmpService::GetInstance().Start();
   if (ret != SUCCESS_X) {
     Error("snmp start server error");
@@ -95,19 +98,34 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
 
 int SnmpCenter::UpdateOption(const XnorthOption& option) {
   Info("snmp update with option:{}", option.DebugString());
-  if (!m_id.empty() && option.id() != m_id) {
-    Error("snmp north get conflicting id: {} , existing: {}", m_id,
-          option.id());
-    return NORTH_ALREAD_EXIST;
+
+  if (m_id.empty()) {
+    //初次/重新创建时，订阅资源变更消息
+    resource::SHRCenter::GetInstance().Attach(m_mibManager);
+  } else {
+    if (option.id() != m_id) {
+      Error("snmp north get conflicting id: {} , existing: {}", m_id,
+            option.id());
+      return NORTH_ALREAD_EXIST;
+    }
   }
+
   bool startFlag = option.enable();
   int ret;
   try {
     nlohmann::json optionJson = nlohmann::json::parse(option.option());
     bool defaultOID = optionJson["oidRule"] == 1;
-    if (defaultOID) UpdateStaticValue(option.name());
-    if (startFlag && !m_mibManager->CheckUpdate(defaultOID)) {
-      return TEMPLATE_NOT_FOUND;
+    if (defaultOID) {
+      UpdateStaticValue(option.name());
+    } else {
+      if (!m_fileManager->DIYFileAvailable()) {
+        Error("snmp diyMetricFile: {} not found!",
+              m_fileManager->GetDIYFilePath());
+        return TEMPLATE_NOT_FOUND;
+      }
+    }
+    if (startFlag && m_mibManager->CheckUpdate(defaultOID)) {
+      AddAsyncUpdateResourceTask(SNMP_UPDATE_ALL);
     }
 
     int port = optionJson["port"];
@@ -133,7 +151,6 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
     return PARAMS_ERROR;
   };
   if (startFlag && !m_runFlag) {
-    resource::SHRCenter::GetInstance().Attach(m_mibManager);
     ret = StartValueThread();
     if (ret != SUCCESS_X) {
       Error("snmp start value thread error!");
@@ -150,7 +167,7 @@ int SnmpCenter::RefreshOption(const XnorthOption& option) {
     OpDebug("snmp mibmanager has stopped, refresh not support");
     return NOT_SUPPORT_OPERATION;
   }
-  m_mibManager->AsyncUpdate(SNMP_UPDATE_ALL);
+  AddAsyncUpdateResourceTask(SNMP_UPDATE_ALL);
 
   return SUCCESS_X;
 }
@@ -171,6 +188,9 @@ int SnmpCenter::GetOptionStatus(const XnorthOption& option,
 // as stop snmp service
 int SnmpCenter::DeleteOption(const XnorthOption& option) {
   int ret = Stop();
+  //停止观察资源
+  resource::SHRCenter::GetInstance().Detach(m_mibManager);
+  m_id.clear();
   if (ret != SUCCESS_X) return ret;
   Info("delete snmp north success");
   return SUCCESS_X;
@@ -178,6 +198,8 @@ int SnmpCenter::DeleteOption(const XnorthOption& option) {
 
 int SnmpCenter::FreeNorth() {
   int ret = Stop();
+  //停止观察资源
+  resource::SHRCenter::GetInstance().Detach(m_mibManager);
   if (ret != SUCCESS_X) return ret;
   Info("free snmp north success");
   return SUCCESS_X;
@@ -297,12 +319,9 @@ int SnmpCenter::Stop() {
 
   m_mibManager->Flush();
   m_fileManager->StopExport();
-  //没必要清理
-  // m_staticValueMap->Clear();
-
+  m_staticValueMap->Clear();
+  if (m_resourceThread.joinable()) m_resourceThread.join();
   StopValueThread();
-  //停止观察资源
-  resource::SHRCenter::GetInstance().Detach(m_mibManager);
   return SUCCESS_X;
 }
 
@@ -389,17 +408,52 @@ void SnmpCenter::UpdateValue(
   return m_mibManager->ProcessSpotValue(spotValues);
 }
 
-//更新静态资源，只有默认OID规则下从页面配置
+//更新静态资源，只有默认OID规则下从页面配置;当有更新时返回true
 void SnmpCenter::UpdateStaticValue(const std::string& sValue) {
   const auto& sMap = m_staticValueMap->Content();
   auto sValueIt = sMap.find(SNMP_SYSTEM_NAME);
+  //默认规则下，系统名称变化了就需要重新生成点表 TODO：只重新生成静态资源那一页
   if (sValueIt != sMap.end() && sValueIt->second.value != sValue) {
     m_fileManager->SetDefaultOverdue();
   }
+  //防止从自定义点表中读到多余的点
+  m_staticValueMap->Clear();
   StaticMibValue sMibValue;
   sMibValue.OID = m_cfg->staticOIDConf.systemName;
   sMibValue.value = sValue;
   m_staticValueMap->SetValue(SNMP_SYSTEM_NAME, sMibValue);
+}
+
+//添加异步全量测点值更新任务
+//全量测点值更新和导出点表使用同一线程，防止系统过载
+void SnmpCenter::AddAsyncUpdateResourceTask(const std::string& flag) {
+  if (flag == SNMP_START) {
+    auto msgQueue = MsgManager<ProgressMsg>::GetInstance().AddQueue(flag);
+    ProgressMsg msg;
+    msg.set_current(0);
+    msg.set_total(1);
+    msg.set_status(MsgStatus::Loading);
+    msg.set_msg("正在准备更新");
+    msgQueue->Push(msg);
+  }
+  if (m_resourceThread.joinable()) m_resourceThread.join();
+  std::thread th(&MibManager::Update, m_mibManager.get(), flag);
+  m_resourceThread.swap(th);
+}
+
+//添加异步导出默认资源表任务
+//全量测点值更新和导出点表使用同一线程，防止系统过载
+void SnmpCenter::AddAsyncExportTask() {
+  auto msgQueue = MsgManager<ProgressMsg>::GetInstance().AddQueue(SNMP_EXPORT);
+  ProgressMsg msg;
+  msg.set_total(1);
+  msg.set_current(0);
+  msg.set_status(MsgStatus::Loading);
+  msg.set_msg("等待更新文件");
+  msgQueue->Push(msg);
+  if (m_resourceThread.joinable()) m_resourceThread.join();
+  std::thread th(&SnmpFileManager::UpdateDefaultFile, m_fileManager.get());
+  m_resourceThread.swap(th);
 }
 
 //检查文件状态，true时不需要再调currentmsg
