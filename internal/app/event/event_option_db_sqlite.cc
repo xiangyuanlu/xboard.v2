@@ -732,7 +732,7 @@ int EventOptionDBSqlite::GetEvent(const EventInfoReq *request,
 
   while (sqlite3_step(stmtGet) == SQLITE_ROW) {
     if (++total > m_maxEvent) break;
-    if (startIndex > ++index) continue;
+    if (startIndex >= ++index) continue;
     if (++count > size) continue;
     EventInfo eventInfo;
     DBToEventInfo(stmtGet, eventInfo);

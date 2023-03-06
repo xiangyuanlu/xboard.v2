@@ -929,5 +929,13 @@ int EventApp::SetSpotStatus(const EventInfo& eventInfo) {
   return SUCCESS_X;
 }
 
+std::string EventApp::GetAlarmTypeName(Type alarmType) {
+  auto it = m_mapAlarmType.find(alarmType);
+  if (it != m_mapAlarmType.end()) {
+    return it->second;
+  }
+  return "";
+}
+
 }  // namespace xboard
 }  // namespace xbrother

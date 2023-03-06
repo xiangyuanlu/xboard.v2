@@ -85,6 +85,7 @@ class EventApp : public IApp {
   // void RemoveExpireEvent();
   void SetEventStorage(int maxEvent);
   void EventInfoToPB(const EventInfo& eventInfo, EventDesc* desc);
+  std::string GetAlarmTypeName(Type alarmType);
 
  private:
   EventApp() = default;

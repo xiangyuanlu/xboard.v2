@@ -39,7 +39,8 @@ void AssemblyInfo::AssemblyBaseInfo(const SpotValue &spot, EventInfo &eventInfo,
   eventInfo.subCategory = SubCategory::RecoverableAlarm;
   eventInfo.produceReason = ProduceReason::ProduceReasonUnknown;
   if (base.description.empty()) {  //告警描述 //{测点名称}{告警类型}
-    eventInfo.description = spot.resource_id + ":";
+    std::string typeName = EventApp::GetInstance()->GetAlarmTypeName(eventInfo.type);
+    eventInfo.description = spotRescoure.spotName + typeName;
   } else {
     eventInfo.description = base.description;
   }
