@@ -238,6 +238,7 @@ int SchedulerWorker::ProcessPriority(int cmdIdx, int cmdNum, std::vector<std::sh
       int groupNums;  //组的数量
       int groupSize;  //组的大小
       groupNums = kv.first;
+      if (groupNums < 1) continue;
 
       if (kv.second.size() > groupNums) {
         groupSize = (kv.second.size() % groupNums) == 0 ? (kv.second.size() / groupNums) : (kv.second.size() / groupNums + 1);
