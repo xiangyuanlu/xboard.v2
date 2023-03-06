@@ -105,7 +105,7 @@ std::vector<SpotResource> SpotManager::BuildResource(const std::string& str) {
         resource.deviceType = attrJson["device_type"];
         std::string transfer = attrJson["transfer"];
         //提取需要的transfer参数(至多查找三次';')
-        int pEnd, pLen;
+        /*int pEnd, pLen;
         int pTagTime = 0;
         for (pEnd = 1, pLen = transfer.size(); pEnd < pLen; ++pEnd) {
           if (transfer[pEnd] == ';') {
@@ -113,9 +113,11 @@ std::vector<SpotResource> SpotManager::BuildResource(const std::string& str) {
             if (pTagTime > 2) break;
           }
         }
-        resource.transferParams = transfer.substr(0, pEnd);
+        resource.transferParams = transfer.substr(0, pEnd);*/
+        resource.transferParams = transfer;
         //参数解析
         std::string strSrc = resource.transferParams;
+        std::string strPort;
         if (strSrc.find("ip") != strSrc.npos) {
           std::string strTemp =
               strSrc.substr(strSrc.find("ip=") + sizeof("ip=") - 1);
@@ -126,9 +128,21 @@ std::vector<SpotResource> SpotManager::BuildResource(const std::string& str) {
           std::string strTemp =
               strSrc.substr(strSrc.find("com=") + sizeof("com=") - 1);
           std::string strTransfer = strTemp.substr(0, strTemp.find(";"));
-          resource.deviceParent = strTransfer;
+          std::string strComDes = "COM";
+          if (!strTransfer.empty()) {
+            auto strNum = strTransfer.back();
+            strComDes.push_back(strNum);
+          }
+          resource.deviceParent = strComDes;
         }
-        resource.local = resource.deviceParent + "/" + resource.resourceID;
+        if (strSrc.find("port") != strSrc.npos) {
+          std::string strTemp =
+              strSrc.substr(strSrc.find("port=") + sizeof("port=") - 1);
+          strPort = strTemp.substr(0, strTemp.find(";"));
+        }
+
+        std::string strIPAndPort = resource.deviceParent + (strPort.empty() ? "" : std::string("_") + strPort);
+        resource.local = strIPAndPort + "/" + resource.resourceID + ":" + resource.deviceName;
         auto it = m_mapDeviceToSpot.find(resource.resourceID);
         if (!resource.resourceID.empty() && it == m_mapDeviceToSpot.end()) {
           m_mapDeviceToSpot[resource.resourceID] = {};

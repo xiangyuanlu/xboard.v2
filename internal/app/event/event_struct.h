@@ -20,64 +20,6 @@ enum ThresholdOperator {
   Ne       //不等于
 };
 
-struct FilterRule {
-  bool enable;
-  string name;         //规则ID
-  string displayName;  //显示名称
-  int level;           //等级
-  string content;      //操作规则
-  float max;           //最大值
-  float min;           //最小值
-  bool effectMax;      //最大值是否有效
-  bool effectMin;      //最小值是否有效
-  string filterType;   //过滤类型（次数或时间）
-  int threshold;       //次数或时间
-  int type;            //告警类型
-};
-
-struct CompressRule {
-  bool enable;
-  string id;     //规则ID
-  string type;   //类型按变化率或变化大小
-  float param;   //百分率
-  int interval;  //事件间隔
-};
-
-struct ThresholdRule {
-  bool enable;
-  string name;                  //规则ID
-  string type;                  //类型
-  string displayName;           //名称
-  string alarmType;             //报警类型
-  int level;                    //等级
-  ThresholdOperator op;         //操作规则
-  float alrmvalue;              //阈值
-  ThresholdOperator recoverop;  //操作规则
-  float recovervalue;           //阈值
-  string content;               //操作规则
-  int twinkleTime;              //超限时间
-  int continuousTime;           //闪烁时间
-  string suggestion;            //建议
-  string label;                 // label
-  bool onoff;                   //开关
-};
-
-struct ChangeRule {
-  bool enable;
-  string name;         //规则id
-  string displayName;  //名称
-  int level;           //等级
-  int type;            //告警类型
-  string content;      //告警描述
-};
-
-struct AllRule {
-  FilterRule filter;      //过滤规则
-  CompressRule compress;  //压缩规则
-  ThresholdRule value;    //事件生成器规则阈值算法
-  ChangeRule change;      //事件生成器规则变化算法
-};
-
 enum Level {
   Mask = 0,
   Emergency = 1,  //紧急
@@ -139,6 +81,64 @@ enum Process {
   Processing = 1,  //处理中
   Assigned = 2,    //已派单
   Processed = 3    //已处理
+};
+
+struct FilterRule {
+  bool enable;
+  string name;         //规则ID
+  string displayName;  //显示名称
+  int level;           //等级
+  string content;      //操作规则
+  float max;           //最大值
+  float min;           //最小值
+  bool effectMax;      //最大值是否有效
+  bool effectMin;      //最小值是否有效
+  string filterType;   //过滤类型（次数或时间）
+  int threshold;       //次数或时间
+  int type;            //告警类型
+};
+
+struct CompressRule {
+  bool enable;
+  string id;     //规则ID
+  string type;   //类型按变化率或变化大小
+  float param;   //百分率
+  int interval;  //事件间隔
+};
+
+struct ThresholdRule {
+  bool enable;
+  string name;                  //规则ID
+  string type;                  //类型
+  string displayName;           //名称
+  Type alarmType;               //报警类型
+  int level;                    //等级
+  ThresholdOperator op;         //操作规则
+  float alrmvalue;              //阈值
+  ThresholdOperator recoverop;  //操作规则
+  float recovervalue;           //阈值
+  string content;               //操作规则
+  int twinkleTime;              //超限时间
+  int continuousTime;           //闪烁时间
+  string suggestion;            //建议
+  string label;                 // label
+  bool onoff;                   //开关
+};
+
+struct ChangeRule {
+  bool enable;
+  string name;         //规则id
+  string displayName;  //名称
+  int level;           //等级
+  int type;            //告警类型
+  string content;      //告警描述
+};
+
+struct AllRule {
+  FilterRule filter;      //过滤规则
+  CompressRule compress;  //压缩规则
+  ThresholdRule value;    //事件生成器规则阈值算法
+  ChangeRule change;      //事件生成器规则变化算法
 };
 
 struct State {

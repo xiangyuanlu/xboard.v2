@@ -51,11 +51,6 @@ int ChangeEventProcess::Unmarshal(const std::string& rule) {
   m_changeRule.displayName = ruleJS["display_name"].get<string>();
   m_changeRule.content = ruleJS["content_tpl"].get<string>();
   m_changeRule.level = ruleJS["level"].get<int>();
-
-  /*******test********/
-  /*m_changeRule.content = "变化算法/事件";
-  m_changeRule.type = Type::Event1;*/
-  /*******test********/
 }
 }  // namespace xboard
 }  // namespace xbrother

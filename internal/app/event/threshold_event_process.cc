@@ -30,21 +30,13 @@ int ThresholdEventProcesss::Unmarshal(const std::string& rule) {
   m_valueRule.recovervalue = ruleJS["recover_threshold"].get<float>();
   m_valueRule.continuousTime = ruleJS["recover_time"].get<int>();
 
-  /************test***************/
-  /*m_valueRule.enable = true;
-  m_valueRule.name = "1_1_0";
-  m_valueRule.displayName = "threshold";
-  m_valueRule.content = "温度过高";
-  m_valueRule.level = 1;
-  m_valueRule.op = ThresholdOperator::Ge;
-  m_valueRule.alrmvalue = 80.0f;
-  m_valueRule.twinkleTime = 10;
-  m_valueRule.recoverop = ThresholdOperator::Le;
-  m_valueRule.recovervalue = 80.0f;
-  m_valueRule.continuousTime = 10;
-  m_valueRule.type = to_string(Type::Upper);
-  m_valueRule.alarmType = to_string(Type::Upper);*/
-  /************test***************/
+  if (m_valueRule.op == ThresholdOperator::Gt || m_valueRule.op == ThresholdOperator::Ge) {
+    m_valueRule.alarmType = Type::Upper;
+  } else if (m_valueRule.op == ThresholdOperator::Lt || m_valueRule.op == ThresholdOperator::Le) {
+    m_valueRule.alarmType = Type::Lower1;
+  } else {
+    m_valueRule.alarmType = Type::Abnormal;
+  }
 
   return 0;
 }
@@ -64,8 +56,6 @@ int ThresholdEventProcesss::Process(const SpotValue& spot) {
 
   ThresholdState spotState;
   GetCurStatus(spotState);
-  // std::cout << "GetCurStatus:" << spot.resource_id << ",status:" << spotState
-  //           << ",value:" << value << std::endl;
   if (spotState == ThresholdState::Ready) {
     ReadyStatus(value, hasAlarm);
   } else if (spotState == ThresholdState::PreAlarm) {
@@ -213,23 +203,14 @@ int ThresholdEventProcesss::MakeEvent(bool alarm) {
   }
   baseInfo.description = m_valueRule.content;
   // baseInfo.type = Type(atoi(m_valueRule.alarmType.c_str()));
-  baseInfo.type = Type::Upper;  //这里加一个类型
+  baseInfo.type = m_valueRule.alarmType;  //这里加一个类型
   AssemblyInfo::AssemblyThresholdEventInfo(m_lastValue, eventInfo, baseInfo);
 
   if (alarm) {
     m_AlarmeventID = eventInfo.guid;
     EventApp::GetInstance()->AddEvent(eventInfo);
-    // std::cout << "make threshold alarm event:" << m_lastValue.resource_id
-    //<< ",status:" << m_curState << std::endl;
-    // Info("make threshold alarm event:{},{}", eventInfo.guid,
-    //      m_lastValue.resource_id);
   } else {
     EventApp::GetInstance()->RecoveEvent(m_AlarmeventID);
-    // EventApp::GetInstance()->DelEvent(m_AlarmeventID);
-    // Info("make threshold recove event:{},{}", eventInfo.guid,
-    //     m_lastValue.resource_id);
-    // std::cout << "make threshold recove event:" << m_lastValue.resource_id
-    //          << ",status:" << m_curState << std::endl;
   }
   return 0;
 }

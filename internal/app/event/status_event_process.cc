@@ -23,26 +23,12 @@ int StatusEventProcess::Unmarshal(const std::string& rule) {
   m_filterRule.level = ruleJS["level"].get<int>();
 
   m_filterRule.max = ruleJS["maximum"].get<float>();
-  m_filterRule.effectMax = ruleJS["exclusive_maximum"].get<bool>();
+  // m_filterRule.effectMax = ruleJS["exclusive_maximum"].get<bool>();
   m_filterRule.min = ruleJS["minimum"].get<float>();
-  m_filterRule.effectMin = ruleJS["exclusive_minimum"].get<bool>();
+  // m_filterRule.effectMin = ruleJS["exclusive_minimum"].get<bool>();
   m_filterRule.filterType = ruleJS["filter_type"].get<string>();
   m_filterRule.threshold = ruleJS["filter_value"].get<int>();
 
-  /**************test********************/
-  /*m_filterRule.enable = true;
-  // m_filterRule.filterType = "interval";
-  m_filterRule.filterType = "times";
-  m_filterRule.name = "有效性算法";
-  m_filterRule.min = 70;
-  m_filterRule.max = 999;
-  m_filterRule.effectMax = true;
-  m_filterRule.effectMin = true;
-  m_filterRule.threshold = 5;
-  m_filterRule.level = Level::Emergency;
-  m_filterRule.type = Type::Error;
-  m_filterRule.content = "有效性算法/告警";*/
-  /**************test********************/
   return RETURN_NEXT;
 }
 //状态事件判断
@@ -82,8 +68,6 @@ int StatusEventProcess::Process(const SpotValue& spot) {
     EventApp::GetInstance()->AddEvent(eventInfo);
   } else if (reCover) {
     EventApp::GetInstance()->RecoveEvent(m_eventID);
-    // EventApp::GetInstance()->DelEvent(m_eventID);
-    // EventApp::GetInstance()->AddEvent(eventInfo);
   }
   return RETURE_FINISH;
 }
