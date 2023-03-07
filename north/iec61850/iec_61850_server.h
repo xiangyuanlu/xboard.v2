@@ -90,6 +90,7 @@ class IecServer {
   void moveTemCfgModel();
   void moveTemDataMap();
   void cleanTemFile();
+  static bool fileExists(const std::string& path);
 
  private:
   //工具函数

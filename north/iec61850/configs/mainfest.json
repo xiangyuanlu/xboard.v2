@@ -7,7 +7,7 @@
         "datamap.xlsx",
         "config.json"
     ],
-    "version": "1.0.4",
+    "version": "1.0.5",
     "minPlatformVersion": "V300R004C00B308_CP002B009",
     "createTime": "打包时自动更新"
 }

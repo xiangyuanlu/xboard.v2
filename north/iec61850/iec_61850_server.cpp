@@ -345,6 +345,14 @@ void IecServer::cleanTemFile() {
   unlink(getTemCfgPath().c_str());
   unlink(getTemDataMapPath().c_str());
 }
+static bool fileExists(const std::string& path) {
+  FILE* file = fopen(path.c_str(), "r");
+  if (file != NULL) {
+    fclose(file);
+    return true;
+  } else
+    return false;
+}
 
 ControlHandlerResult IecServer::controlHandlerForBinaryOutput(
     ControlAction action, void* parameter, MmsValue* value, bool test) {

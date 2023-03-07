@@ -185,13 +185,13 @@ int IecCenter::UpdateOption(const XnorthOption& option) {
   }
   Info("begin check");
   std::string message;
-  if (!IecServer::GetInstance().checkCfgModel(IecServer::GetInstance().getCfgFilePath())) {
+  if (!IecServer::fileExists(IecServer::GetInstance().getCfgFilePath())) {
     Info("check modelFile error while updating");
-    return CONFIG_ERROR;
+    return CONFIG_FILE_NOT_FOUND;
   }
-  if (!IEC61850ResourceManager::checkDataMap(IecServer::GetInstance().getDataMapFilePath())) {
+  if (!IecServer::fileExists(IecServer::GetInstance().getDataMapFilePath())) {
     Info("check datamap error while updating");
-    return CONFIG_ERROR;
+    return CONFIG_FILE_NOT_FOUND;
   }
   Info("over check");
 
