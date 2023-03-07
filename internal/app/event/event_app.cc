@@ -874,10 +874,11 @@ int EventApp::UpdateEvent(const std::string& eventID,
   return SUCCESS_X;
 }
 
-int EventApp::RecoveEvent(const std::string& eventID) {
+int EventApp::RecoveEvent(const std::string& reid, const std::string& eventID) {
   if (eventID.empty()) return -1;
   std::lock_guard<std::mutex> lock(m_mutexEvent);
   m_dbOutput->Recover(eventID);
+  RemoveSpotStatus(reid);
   return SUCCESS_X;
 }
 
@@ -919,13 +920,19 @@ int EventApp::SetSpotStatus(const EventInfo& eventInfo) {
   //  Fault = 21,    // 故障
   //  Event1 = 22,   // 事件
   //  Default = 255  // 无条件不存储
-  XbrotherStatus status;
-  status = XbrotherStatus(eventInfo.type);
+  XbrotherStatus type;
+  type = XbrotherStatus(eventInfo.type);
   if (eventInfo.state.status == Status::Born) {
-    m_collectApp->SetSpotStatus(eventInfo.resourceId, status);
+    m_collectApp->SetSpotStatus(eventInfo.resourceId, type);
   } else {
     m_collectApp->RemoveStatus(eventInfo.resourceId);
   }
+  return SUCCESS_X;
+}
+
+int EventApp::RemoveSpotStatus(const std::string& reid) {
+  if (!reid.empty())
+    m_collectApp->RemoveStatus(reid);
   return SUCCESS_X;
 }
 

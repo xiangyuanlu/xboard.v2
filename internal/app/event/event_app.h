@@ -75,7 +75,7 @@ class EventApp : public IApp {
   int DelEvent(const std::string& eventID);  //删除事件
   int UpdateEvent(const std::string& eventID,
                   const EventInfo& evetInfo);   //更改事件
-  int RecoveEvent(const std::string& eventID);  //告警的事件恢复操作
+  int RecoveEvent(const std::string& reid, const std::string& eventID);  //告警的事件恢复操作
   std::string GetRulePath() { return m_cfg->rule.rule_path; };
   int UpdateDevice();
   // std::map<std::string, EventInfo>& GetAllEvent() { return m_mapAllEvent; }
@@ -114,6 +114,7 @@ class EventApp : public IApp {
   int RecvSpotValue();  //接收测点数据
   int WriteDB();        //异步写数据库
   int SetSpotStatus(const EventInfo& eventInfo);
+  int RemoveSpotStatus(const std::string& reid);
 
  private:
   std::atomic<bool> m_started{false};  // app启停状态

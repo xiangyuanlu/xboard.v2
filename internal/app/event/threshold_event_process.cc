@@ -210,7 +210,7 @@ int ThresholdEventProcesss::MakeEvent(bool alarm) {
     m_AlarmeventID = eventInfo.guid;
     EventApp::GetInstance()->AddEvent(eventInfo);
   } else {
-    EventApp::GetInstance()->RecoveEvent(m_AlarmeventID);
+    EventApp::GetInstance()->RecoveEvent(eventInfo.resourceId, m_AlarmeventID);
   }
   return 0;
 }

@@ -50,7 +50,7 @@ int LostEventProcess::Process(const SpotValue& spot) {
     // std::cout << "make lose event:" << spot.resource_id << std::endl;
     // Info("make lose event:{},{}", eventInfo.guid, spot.resource_id);
   } else if (reCover) {
-    EventApp::GetInstance()->RecoveEvent(m_eventID);
+    EventApp::GetInstance()->RecoveEvent(spot.resource_id, m_eventID);
     // std::cout << "recover lose event:" << spot.resource_id << std::endl;
     // Info("recover lose event:{},{}", eventInfo.guid, spot.resource_id);
   }
