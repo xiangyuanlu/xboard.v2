@@ -185,11 +185,11 @@ int IecCenter::UpdateOption(const XnorthOption& option) {
   }
   Info("begin check");
   std::string message;
-  if (!IecServer::fileExists(IecServer::GetInstance().getCfgFilePath())) {
+  if (!IecServer::checkFileExists(IecServer::GetInstance().getCfgFilePath())) {
     Info("check modelFile error while updating");
     return CONFIG_FILE_NOT_FOUND;
   }
-  if (!IecServer::fileExists(IecServer::GetInstance().getDataMapFilePath())) {
+  if (!IecServer::checkFileExists(IecServer::GetInstance().getDataMapFilePath())) {
     Info("check datamap error while updating");
     return CONFIG_FILE_NOT_FOUND;
   }

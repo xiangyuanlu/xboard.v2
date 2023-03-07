@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
 #include <cstring>
 #include <exception>
 #include <fstream>
@@ -345,7 +346,7 @@ void IecServer::cleanTemFile() {
   unlink(getTemCfgPath().c_str());
   unlink(getTemDataMapPath().c_str());
 }
-static bool fileExists(const std::string& path) {
+bool IecServer::checkFileExists(const std::string& path) {
   FILE* file = fopen(path.c_str(), "r");
   if (file != NULL) {
     fclose(file);
