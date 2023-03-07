@@ -48,9 +48,9 @@ bool IecCenter::StartThreads() {
     Error("{} false,init subject spotvalue failed", __FUNCTION__);
     return false;
   }
+  std::lock_guard<std::mutex> lock(m_mutex);
   m_runSpotValue = true;
-  std::thread thread_recv_spotvalue(&IecCenter::RecvSpotValue, this);
-  thread_recv_spotvalue.detach();
+  recvSpotThread = std::thread(&IecCenter::RecvSpotValue, this);
 }
 
 void IecCenter::StopThreads() {
@@ -58,6 +58,7 @@ void IecCenter::StopThreads() {
   CancelSubSpotValue();
   std::lock_guard<std::mutex> lock(m_mutex);
   m_runSpotValue = false;
+  if (recvSpotThread.joinable()) recvSpotThread.join();
 }
 
 int IecCenter::FreeNorth() {
@@ -182,6 +183,18 @@ int IecCenter::UpdateOption(const XnorthOption& option) {
     Error("parse IEC61850 option error : {}", e.what());
     return PARAMS_ERROR;
   }
+  Info("begin check");
+  std::string message;
+  if (!IecServer::GetInstance().checkCfgModel(IecServer::GetInstance().getCfgFilePath())) {
+    Info("check modelFile error while updating");
+    return CONFIG_ERROR;
+  }
+  if (!IEC61850ResourceManager::checkDataMap(IecServer::GetInstance().getDataMapFilePath())) {
+    Info("check datamap error while updating");
+    return CONFIG_ERROR;
+  }
+  Info("over check");
+
   int flag = 0;  // 0：不需要重启，如果是关闭的时候更新则把它开起来，1:需要重启，2：需要关闭
   //这里判断是否调用过高级接口上传配置文件，换了配置文件再保存需要重新读文件
   if (IecServer::GetInstance().getImportFlag()) flag = 1;
@@ -271,20 +284,19 @@ int IecCenter::StopOption(const XnorthOption& option) {
 int IecCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url,
                                const std::string& params, std::string& result) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
-  if (!IecServer::GetInstance().GetServerStatus()) return NOT_SUPPORT_ERROR;
   bool resFlag = true;
   if (url == "export") {
-    result = params == "cfgModel" ? IecServer::GetInstance().getCfgFilePath()
-                                  : IecServer::GetInstance().getDataMapFilePath();
+    result = params == "modelFile" ? IecServer::GetInstance().getCfgFilePath()
+                                   : IecServer::GetInstance().getDataMapFilePath();
     //文件是否存在已在API层判断
     return SUCCESS_X;
   } else if (url == "import") {
-    result = params == "cfgModel" ? IecServer::GetInstance().getTemCfgPath()
-                                  : IecServer::GetInstance().getTemDataMapPath();
+    result = params == "modelFile" ? IecServer::GetInstance().getTemCfgPath()
+                                   : IecServer::GetInstance().getTemDataMapPath();
 
     return SUCCESS_X;
   } else if (url == "check") {
-    if (params == "cfgModel")
+    if (params == "modelFile")
       resFlag = IecServer::GetInstance().checkCfgModelImport(result);
     else
       resFlag = IecServer::GetInstance().checkDataMapImport(result);

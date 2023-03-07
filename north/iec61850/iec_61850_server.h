@@ -48,7 +48,7 @@ class IecServer {
   IecServer& operator=(const IecServer&) = delete;
 
   //初始化
-  bool Init();
+  int Init();
   //启动
   int Start();
   //停止
@@ -86,6 +86,7 @@ class IecServer {
   bool getImportFlag();
   bool checkDataMapImport(std::string& result);
   bool checkCfgModelImport(std::string& result);
+  bool checkCfgModel(const std::string& path);
   void moveTemCfgModel();
   void moveTemDataMap();
   void cleanTemFile();

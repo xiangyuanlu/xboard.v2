@@ -41,17 +41,13 @@ IEC61850ResourceManager::IEC61850ResourceManager(/* args */) {
   link_model_map = std::unordered_map<std::string, std::string>();
 }
 
-IEC61850ResourceManager::~IEC61850ResourceManager() {}
+IEC61850ResourceManager::~IEC61850ResourceManager() { cleanData(); }
 
 bool IEC61850ResourceManager::ParseXlsx(const std::string& filepath) {
   //利用shared指针空指针加删除器的构造方式在解析结束清理内存碎片
   defer _{nullptr, [](...) { malloc_trim(0); }};
   try {
     OpenXLSX::XLDocument doc;
-    std::unordered_map<std::string, std::string> reference =
-        std::unordered_map<std::string, std::string>();
-    std::map<std::string, std::vector<std::string>> u_reference =
-        std::map<std::string, std::vector<std::string>>();
     doc.open(filepath);
     if (doc.workbook().sheetExists("YC")) {
       auto sheet = doc.workbook().worksheet("YC");
@@ -95,7 +91,8 @@ bool IEC61850ResourceManager::ParseXlsx(const std::string& filepath) {
     Info("iec61850north  parese file error :{}", e.what());
     return false;
   }
-  if (ref_resource_map.empty() || resource_ref_map.empty()) {
+  if (ref_resource_map.empty() || resource_ref_map.empty() || ref_resource_map.size() < 4 ||
+      resource_ref_map.size() < 4) {
     return false;
   } else {
     return true;

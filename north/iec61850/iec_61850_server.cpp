@@ -27,25 +27,16 @@ IecServer::IecServer(){
 
 IecServer::~IecServer() { Stop(); }
 
-bool IecServer::Init() {
-  //   std::string configFile =
-  // #if defined(__x86_64)
-  //       "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/IEC61850North/"
-  //       "config.json";
-  // #else
-  //       "/xbrother/app/xtemplate/norths/IEC61850North/config.json";
-  // #endif
-  //   if (!resourceManager->Loadconfig(configFile)) {
-  //     Info("load config file failed!");
-  //   }
+int IecServer::Init() {
+
   //读取cfg文件
   imodel = ConfigFileParser_createModelFromConfigFileEx(resourceManager->cfg->cfgPath.c_str());
-  Info("model path: {}", resourceManager->cfg->cfgPath);
   if(imodel==NULL){
     Error("Error parsing config file!");
-    return false;
+    return CONFIG_ERROR;
   }
-   std::cout<<"create model"<<std::endl;
+
+  std::cout << "create model" << std::endl;
   //根据模型创建服务
   iserver=IedServer_create(imodel);
   std::cout<<"create server"<<std::endl;
@@ -54,46 +45,48 @@ bool IecServer::Init() {
   //解析xlsx映射表
   if (!resourceManager->ParseXlsx(resourceManager->cfg->xlsxPath)) {
     Info("parse datamap error!");
-  } else {
-    //初始化遥控
-    if (!resourceManager->ref_resource_map[2].empty()) {
-      for (auto par : resourceManager->ref_resource_map[2]) {
-        if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, par.first.c_str()) !=
-            NULL) {
-          // Info("Init DataAtrribute {} success",par.first);
-          DataObject* dataObject = (DataObject*)ModelNode_getParent(ModelNode_getParent(
-              IedModel_getModelNodeByObjectReference(imodel, par.first.c_str())));
-          IedServer_setControlHandler(iserver, dataObject,
-                                      (ControlHandler)controlHandlerForBinaryOutput, dataObject);
-        } else {
-          Error("reference {} does not exsit", par.first);
-        }
-      }
-    }
-    //初始化遥调
-    if (!resourceManager->ref_resource_map[3].empty()) {
-      for (auto par : resourceManager->ref_resource_map[3]) {
-        if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, par.first.c_str()) !=
-            NULL) {
-          // Info("Init DataAtrribute {} success",par.first);
-          DataObject* dataObject = (DataObject*)ModelNode_getParent(ModelNode_getParent(
-              IedModel_getModelNodeByObjectReference(imodel, par.first.c_str())));
-          DataAttribute* dataAttribute =
-              (DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, par.first.c_str());
-          IedServer_handleWriteAccess(iserver, dataAttribute, writeAccessHandler, NULL);
-        } else {
-          Error("reference {} does not exsit", par.first);
-        }
+    return CONFIG_ERROR;
+  }
+
+  //初始化遥控
+  if (!resourceManager->ref_resource_map[2].empty()) {
+    for (auto par : resourceManager->ref_resource_map[2]) {
+      if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, par.first.c_str()) !=
+          NULL) {
+        // Info("Init DataAtrribute {} success",par.first);
+        DataObject* dataObject = (DataObject*)ModelNode_getParent(
+            ModelNode_getParent(IedModel_getModelNodeByObjectReference(imodel, par.first.c_str())));
+        IedServer_setControlHandler(iserver, dataObject,
+                                    (ControlHandler)controlHandlerForBinaryOutput, dataObject);
+      } else {
+        Error("reference {} does not exsit", par.first);
       }
     }
   }
+  //初始化遥调
+  if (!resourceManager->ref_resource_map[3].empty()) {
+    for (auto par : resourceManager->ref_resource_map[3]) {
+      if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, par.first.c_str()) !=
+          NULL) {
+        // Info("Init DataAtrribute {} success",par.first);
+        DataObject* dataObject = (DataObject*)ModelNode_getParent(
+            ModelNode_getParent(IedModel_getModelNodeByObjectReference(imodel, par.first.c_str())));
+        DataAttribute* dataAttribute =
+            (DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, par.first.c_str());
+        IedServer_handleWriteAccess(iserver, dataAttribute, writeAccessHandler, NULL);
+      } else {
+        Error("reference {} does not exsit", par.first);
+      }
+    }
+  }
+
   //设置文件服务
   mms_server=IedServer_getMmsServer(iserver);
   IedServer_setFilestoreBasepath(iserver, resourceManager->cfg->logPath.c_str());
   MmsServer_installFileAccessHandler(mms_server,fileAccessHandler,NULL);
   IedServer_setConnectionIndicationHandler(
       iserver, (IedConnectionIndicationHandler)connectionHandler, NULL);
-  return true;
+  return SUCCESS_X;
 }
 
 int IecServer::Start() {
@@ -102,9 +95,10 @@ int IecServer::Start() {
     return SUCCESS_X;
   } else {
     //重新初始化配置
-    if(!Init()){
-		Error("iec61850 north init failed!");
-		return NORTH_START_ERROR;
+    int ret = Init();
+    if (ret != SUCCESS_X) {
+      Error("iec61850 north init failed!");
+      return ret;
     }
     m_run = true;
     //运行
@@ -115,7 +109,6 @@ int IecServer::Start() {
     }
     Info("start server success");
     m_threadRun = std::thread(&IecServer::Run, this);
-    m_threadRun.detach();
     //开启成功导入标志位置为false
     setImportFlag(false);
     return SUCCESS_X;
@@ -129,6 +122,7 @@ void IecServer::Stop() {
     IedServer_stop(iserver);
     IedServer_destroy(iserver);
     IedModel_destroy(imodel);
+
     resourceManager->cleanData();
     Info("iec61850 north server stop");
   } else {
@@ -320,11 +314,17 @@ bool IecServer::checkDataMapImport(std::string& result) {
 }
 
 bool IecServer::checkCfgModelImport(std::string& result) {
-  return true;
-  IedModel* model =
-      ConfigFileParser_createModelFromConfigFileEx(resourceManager->cfg->temCfgPath.c_str());
-  if (model == nullptr) {
+  bool ret = checkCfgModel(resourceManager->cfg->temCfgPath);
+  if (!ret) {
     result += "模型文件解析错误";
+    return false;
+  }
+  return true;
+}
+
+bool IecServer::checkCfgModel(const std::string& path) {
+  IedModel* model = ConfigFileParser_createModelFromConfigFileEx(path.c_str());
+  if (model == nullptr) {
     return false;
   } else {
     IedModel_destroy(model);

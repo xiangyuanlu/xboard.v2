@@ -49,6 +49,8 @@ class IecCenter {
   bool m_runSpotValue;
   // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_valueQueue;
+  //接收测点线程
+  std::thread recvSpotThread;
 
  public:
   int Control(const std::string& spot_id, const std::string& value);
