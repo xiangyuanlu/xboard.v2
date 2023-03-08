@@ -569,9 +569,10 @@ void ApiApp::DelDevice(const handy::HttpConnPtr &conn) {
   //调用业务接口
   Empty response;
   int ret = app->DelDevice(&request, &response);
-
+#if defined(ARCH_ARMV5)
+  //发布删除设备事件
   resourcePublisher.PublishEvent(request);
-
+#endif
   //失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
@@ -1147,9 +1148,10 @@ void ApiApp::PostUpdateTemplate(const handy::HttpConnPtr &conn) {
     // int ret = northApp->PostXnorthRefresh(NULL, &response);
     northApp->PostXnorthRefresh(NULL, &response);
   }
+#if defined(ARCH_ARMV5)
   //发布点表变更事件
   resourcePublisher.PublishEvent(request);
-
+#endif
   //成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
@@ -1240,14 +1242,18 @@ void ApiApp::GetConfigUI(const handy::HttpConnPtr &conn) {
   sendOK4(conn, json);
 }
 
-// ps 设备添加或更新时先调用PostDevice接口再调用PostResource接口，
+#if defined(ARCH_ARMV5)
+// ps：仅AU02上的模块使用，例如北向
+//设备添加或更新时先调用PostDevice接口再调用PostResource接口，
 //但是PostDevice是collect_app使用，只传了resource_id的参数
 void ApiApp::PostResource(const handy::HttpConnPtr &conn) {
   nlohmann::json resourceGroup =
       nlohmann::json::parse(conn.getRequest().getBody().toString());
+  //发布更新设备事件
   resourcePublisher.PublishEvent(resourceGroup);
   sendOK(conn, "");
 }
+#endif
 
 void ApiApp::GetXnorthList(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来

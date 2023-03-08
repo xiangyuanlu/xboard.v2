@@ -14,13 +14,20 @@ target_sources(${TARGET_NAME} PRIVATE
 "app_plugin_so.cpp"
 )
 
+include(TargetArch)
+target_architecture(output_var)
+if(output_var MATCHES "armv5")
+# 仅armv5环境，即AU02使用shared_resource
+  target_link_libraries(${TARGET_NAME} PUBLIC
+   xlib::shared_resource
+   xlib::error
+  )
+else()
+  target_link_libraries(${TARGET_NAME} PUBLIC
+   xlib::error
+  )
+endif()
 
-target_link_libraries(${TARGET_NAME} PUBLIC
-xlib::shared_resource
-xlib::error
-# xlib::utils
-# platform_pkg
-)
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")
 
