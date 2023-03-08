@@ -272,7 +272,8 @@ void MibManager::UpdateResouce(const nlohmann::json& resJson,
     }
     bool parseRes = ParseResource(resJson);
     if (withMsg) {
-      msg.set_msg(parseRes ? "资源应用成功!" : "资源解析失败,mib将被置空!");
+      msg.set_msg(parseRes ? "应用默认规则开启成功!"
+                           : "资源解析失败,mib将被置空!");
       ptrQueue->Push(msg);
     }
 
@@ -280,7 +281,7 @@ void MibManager::UpdateResouce(const nlohmann::json& resJson,
     if (withMsg) {
       msg.set_total(4);
       msg.set_current(2);
-      msg.set_msg("正在加载资源表");
+      msg.set_msg("正在加载自定义资源表");
       ptrQueue->Push(msg);
     }
 
@@ -309,7 +310,8 @@ void MibManager::UpdateResouce(const nlohmann::json& resJson,
 
     bool parseRes = ParseResource(resJson, mapper);
     if (withMsg) {
-      msg.set_msg(parseRes ? "资源应用成功!" : "资源解析失败,mib将被置空!");
+      msg.set_msg(parseRes ? "应用自定义规则开启成功!"
+                           : "资源解析失败,mib将被置空!");
       ptrQueue->Push(msg);
     }
   }
