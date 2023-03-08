@@ -29,7 +29,7 @@ bool SHRCenter::UpdateResource(bool violently) {
     Info("SHRCenter already update to date, no request sent");
     return true;
   }
-  Info("SHRCenter send UpdateResource request with time out: {}",
+  Info("SHRCenter send UpdateResource request with time out: {}s",
        SharedResourceConfig::time_out);
   auto cli = cinatra::client_factory::instance().new_client();
   cinatra::response_data resp = cli->get(
@@ -87,7 +87,7 @@ void SHRCenter::ProcessSHREvent() {
   pthread_setname_np(pthread_self(), "shr_process");
   //空闲时的等待周期取决于pop delay
   m_shrEventQueue.SetDelay(5000);
-  Info("SHRCenter start ProcessSHREvent with wait delay: 5000");
+  Info("SHRCenter start ProcessSHREvent with wait time out: 5s");
   while (!m_close) {
     SHREvent shrEvent;
     if (m_shrEventQueue.Pop(shrEvent)) {

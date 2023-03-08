@@ -51,7 +51,6 @@ bool MibManager::CheckUpdate(bool defaultRule) {
   bool needFullUpdate =
       m_oidValueSnap.size() < 2 || m_defaultOID != defaultRule;
   if (!needFullUpdate && m_defaultOID) {
-    std::lock_guard<std::shared_mutex> lock(m_mtxResource);
     UpdateStaticResource();
   }
   return needFullUpdate;
@@ -314,24 +313,29 @@ void MibManager::UpdateResouce(const nlohmann::json& resJson,
       ptrQueue->Push(msg);
     }
   }
+  //如果设备测点资源都没更新，只更新静态资源也没有意义,不需要通知service
+  UpdateStaticResource();
   if (withMsg) {
     //加载完成，延时清除进度信息
     MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
   }
 }
 
-//更新静态资源，返回更新的资源个数
-int MibManager::UpdateStaticResource() {
+//更新静态资源
+void MibManager::UpdateStaticResource() {
   int oidCount = 0;
-  for (const auto& staticValue :
-       SnmpCenter::GetInstance().GetStaticValueMap()->Content()) {
-    m_oidValueSnap[staticValue.second.OID] = MibValue(staticValue.second.value);
-    oidCount++;
+  {
+    std::lock_guard<std::shared_mutex> lock(m_mtxResource);
+    for (const auto& staticValue :
+         SnmpCenter::GetInstance().GetStaticValueMap()->Content()) {
+      m_oidValueSnap[staticValue.second.OID] =
+          MibValue(staticValue.second.value);
+      oidCount++;
+    }
   }
   std::string defaultOIDStr = m_defaultOID ? "default" : "diy";
   Info("snmp update {} static resource with {} oid rule", oidCount,
        defaultOIDStr);
-  return oidCount;
 }
 
 //使用默认规则解析设备、测点资源
@@ -419,7 +423,6 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
         SnmpCenter::GetInstance().GetFileManager()->GetDefaultMapperPath());
     return false;
   }
-  oidCount += UpdateStaticResource();
   m_noEmptyResource.notify_all();
   Info("snmp update {} resource with default oid rule", oidCount);
   return true;
@@ -482,7 +485,6 @@ bool MibManager::ParseResource(const nlohmann::json& resJson,
         e.what(), SnmpCenter::GetInstance().GetFileManager()->GetDIYFilePath());
     return false;
   }
-  oidCount += UpdateStaticResource();
   m_noEmptyResource.notify_all();
   Info("snmp update {} resource with diy oid rule", oidCount);
   return true;

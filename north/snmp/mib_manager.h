@@ -57,7 +57,7 @@ class MibManager : public resource::IResourceSubscriber {
  private:
   void SetDefaultTableOverdue();
   void UpdateResouce(const nlohmann::json& resource, const std::string& flag);
-  int UpdateStaticResource();
+  void UpdateStaticResource();
 
   bool ParseResource(const nlohmann::json& resJson);
   bool ParseResource(const nlohmann::json& resJson, DelegateRID2OIDMap& mapper);
