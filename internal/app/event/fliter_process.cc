@@ -25,9 +25,9 @@ int FilterProcess::Unmarshal(const std::string &rule) {
   m_filterRule.level = ruleJS["level"].get<int>();
 
   m_filterRule.max = ruleJS["maximum"].get<float>();
-  m_filterRule.effectMax = ruleJS["exclusive_maximum"].get<bool>();
+  // m_filterRule.effectMax = ruleJS["exclusive_maximum"].get<bool>();
   m_filterRule.min = ruleJS["minimum"].get<float>();
-  m_filterRule.effectMin = ruleJS["exclusive_minimum"].get<bool>();
+  // m_filterRule.effectMin = ruleJS["exclusive_minimum"].get<bool>();
   m_filterRule.filterType = ruleJS["filter_type"].get<string>();
   m_filterRule.threshold = ruleJS["filter_value"].get<int>();
 

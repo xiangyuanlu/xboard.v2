@@ -898,6 +898,12 @@ int EventApp::SetSpotStatus(const EventInfo& eventInfo) {
   if (m_collectApp == nullptr) {
     return APP_START_ERROR;
   }
+  //事件,确认，正常不需要显示状态
+  if (eventInfo.type == Type::Event1 ||
+      eventInfo.type == Type::Confirm2 ||
+      eventInfo.type == Type::Normal1) {
+    return SUCCESS_X;
+  }
   // collect:
   // UnKown = 0xff,
   // CommunicationError = 0,
