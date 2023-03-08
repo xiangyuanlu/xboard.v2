@@ -14,9 +14,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "app_plugin_so.cpp"
 )
 
-include(TargetArch)
-target_architecture(output_var)
-if(output_var MATCHES "armv5")
+if(compile_arch MATCHES "armv5")
 # 仅armv5环境，即AU02使用shared_resource
   target_link_libraries(${TARGET_NAME} PUBLIC
    xlib::shared_resource

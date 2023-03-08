@@ -182,10 +182,12 @@ int ApiApp::Start() {
         std::bind(&ApiApp::PostDevicePrivate, this, std::placeholders::_1));
     api_server_->onGet("/configui", std::bind(&ApiApp::GetConfigUI, this,
                                               std::placeholders::_1));
+#if defined(ARCH_ARMV5)
     // cmdb资源
     api_server_->onRequest(
         "POST", "/resource",
         std::bind(&ApiApp::PostResource, this, std::placeholders::_1));
+#endif
     //增加北向服务HTTP接口及其回调函数
     api_server_->onGet(
         "/api/v2/configs/xbroker/xnorth:list",

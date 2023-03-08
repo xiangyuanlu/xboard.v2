@@ -37,7 +37,7 @@ target_link_libraries(${TARGET_NAME}
 # protobuf::libprotobuf
 # xlib::utils 
 # platform_pkg 
-xlib::shared_resource
+# xlib::shared_resource
 sqlite3 appmgr)
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")

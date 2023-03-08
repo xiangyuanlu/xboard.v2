@@ -41,14 +41,11 @@ add_executable(${TARGET_NAME} xboard/main.cpp xboard/version.cc)
 
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../cmake;${CMAKE_MODULE_PATH}")
 
-# 添加处理器架构弘定义，用于精简不需要在每个平台上都运行的模块
 include(TargetArch)
 target_architecture(output_var)
 if(output_var MATCHES "armv5")
-    add_definitions(-D ARCH_ARMV5)
     message( "-- this is armv5")
 elseif(output_var MATCHES "x86_64")
-  add_definitions(-D ARCH_X86_64)
   #--no-as-needed不忽略没有用到的链接库，用高版本的GCC默认是as-needed的
   if(CMAKE_BUILD_TYPE)
     if(CMAKE_BUILD_TYPE MATCHES "Debug")
@@ -63,11 +60,9 @@ elseif(output_var MATCHES "x86_64")
     target_link_options(${TARGET_NAME} PUBLIC "LINKER:-disable-new-dtags,--no-as-needed,--dynamic-linker=/opt/data/glusterfsdata/mount/xboard/libsystem_centos/ld-linux-x86-64.so.2,-rpath=/opt/data/glusterfsdata/mount/xboard/libsystem_centos")
   endif()
 elseif(output_var MATCHES "armv7")
-    add_definitions(-D ARCH_ARMV7)
     message( "-- this is armv7")
     target_link_options(${TARGET_NAME} PUBLIC "LINKER:-disable-new-dtags,--no-as-needed,--dynamic-linker=/opt/data/glusterfsdata/mount/xboard/libsystem_embedded/ld-linux-armhf.so.3,-rpath=/opt/data/glusterfsdata/mount/xboard/libsystem_embedded")
 else()
-    add_definitions(-D output_var)
     message( "CMAKE_CPU_ARCHITECTURES:${output_var}")
 endif()
 
