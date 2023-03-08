@@ -133,6 +133,8 @@ int MqttCenter::DeleteOption(const XnorthOption& option) {
   if (mqttOpt == nullptr) return NORTH_REQUEST_ERROR;
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client != nullptr) {
+    //删除北向需加锁，否则debuglog获取的指针指向对象可能已经被析构
+    std::lock_guard<std::mutex> lock(m_mutex);
     if (m_clientMgr->DeClient(mqttOpt)) {
       Info("DeleteOption success, client id:{}", mqttOpt->sId);
       return SUCCESS_X;
