@@ -227,9 +227,11 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
   } else if (url == "loadFile") {
     //检查并应用自定义点表
     nlohmann::json optionJson = nlohmann::json::parse(option.option());
+    bool useDIYRule = optionJson["oidRule"] == -1;
     //若上传过新的文件，前端在提交文件名的值的时候会添加一个隐藏符号来标识更新过文件
     std::string submitName = optionJson["diyMetricMap"];
-    if (submitName != m_cfg->fileConf.diyFile && submitName != "请先上传点表") {
+    if (useDIYRule && submitName != m_cfg->fileConf.diyFile &&
+        submitName != "请先上传点表") {
       m_fileManager->UpdateDIYFile();
       optionJson["diyMetricMap"] = m_cfg->fileConf.diyFile;
 

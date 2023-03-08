@@ -25,30 +25,45 @@ bool MibFile::Exist(const std::string& filePath) {
 // 0         1       3       4       5       6       9       10
 // A         B       D       E       F       G       J       K
 //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
-// TODO:校验后去除前后空格
-int MibFile::Valid(const std::string& oriFilePath, bool deepCheck) {
-  if (!Exist(oriFilePath)) return FileCode::Not_Exist;
+// TODO:校验后去除前后空格、校验静态点表
+bool MibFile::Valid(const std::string& oriFilePath, std::string& resMsg,
+                    bool deepCheck) {
+  if (!Exist(oriFilePath)) {
+    Error("snmp temp file: {} not found", oriFilePath);
+    resMsg = "文件不存在";
+    return false;
+  }
   defer _{nullptr, [&](auto&&) { malloc_trim(0); }};
+  //用于在崩溃前定位错误位置
+  int currentSheet = 1, currentRow = 1;
   try {
     OpenXLSX::XLDocument doc;
     doc.open(oriFilePath);
-    if (doc.workbook().sheetCount() < 1) return FileCode::Invalid_Sheet;
-    auto resourceSheet =
+    if (doc.workbook().sheetCount() < 1) {
+      resMsg = "无效的工作表";
+      return false;
+    }
+    //************************校验OID与测点ID表
+    auto worksheet =
         doc.workbook().worksheet(doc.workbook().worksheetNames()[0]);
     //************校验表头
-    auto row = resourceSheet.row(1);
-    auto colValues = std::vector<OpenXLSX::XLCellValue>(row.values());
-    if (colValues.empty()) return FileCode::Invalid_Header;
+    auto rowHeader = worksheet.row(1);
+    auto colValues = std::vector<OpenXLSX::XLCellValue>(rowHeader.values());
+    if (colValues.empty()) {
+      resMsg = "表头缺失";
+      return false;
+    }
     std::vector<std::string> headers;
     GetResourceHeader(headers);
     for (int i = 0, n = headers.size(); i < n; ++i) {
       if (headers[i] != (std::string)colValues[i]) {
-        return FileCode::Invalid_Header;
+        resMsg = "无效的表头";
+        return false;
       }
     }
-    if (!deepCheck) return FileCode::Valid;
+    if (!deepCheck) return true;
     //************校验表格内容
-    auto rows = resourceSheet.rows();
+    auto rows = worksheet.rows();
     // oid：空格或.开头      数字+. 重复      数字至少一次     空格结束
     auto oidRegex = std::regex("\\s*\\.?(\\d+.)*\\d+\\s*");
     //以下内容本来不允许修改，但会使用到，做一些基础格式校验
@@ -61,41 +76,77 @@ int MibFile::Valid(const std::string& oriFilePath, bool deepCheck) {
     // auto accessRegex = std::regex("r|w|rw");
     //值类型暂不做校验，错误类型一律视为DisplayString
     for (auto rowIt = ++rows.begin(); rowIt != rows.end(); ++rowIt) {
+      currentRow++;
       colValues = std::vector<OpenXLSX::XLCellValue>(rowIt->values());
       //只允许出现整行空行
       if (colValues.empty()) continue;
       std::string deviceID = colValues[1];
       std::string OID = colValues[3];
-      if (OID.empty() || deviceID.empty()) return rowIt->rowNumber();
-      if (!std::regex_match(OID, oidRegex)) return rowIt->rowNumber();
       //设备的sid为空
       std::string SID = colValues[5];
-      if (!SID.empty() && !std::regex_match(SID, sidRegex))
-        return rowIt->rowNumber();
+      if (OID.empty())
+        resMsg = "OID为空";
+      else if (deviceID.empty())
+        resMsg = "设备编码为空";
+      else if (!std::regex_match(OID, oidRegex))
+        resMsg = "OID校验失败";
+      else if (!SID.empty() && !std::regex_match(SID, sidRegex))
+        resMsg = "测点ID校验失败";
+      if (!resMsg.empty()) {
+        resMsg = std::string(ExcelLabel::Sheet_Resource) + "第" +
+                 std::to_string(rowIt->rowNumber()) + "行" + resMsg;
+        return false;
+      }
     }
-
+    //************************校验静态配置点表
+    //************校验表格内容
+    worksheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[1]);
+    currentSheet = 2;
+    currentRow = 2;
+    //静态配置点表可能出现大量空单元格，只能指定单元格校验
+    //信号点名称、信号点OID、值类型、测点ID、固定点值、读写权限、描述
+    // A         B         C     D       E       F       G
+    for (int n = worksheet.rowCount(); currentRow <= n; currentRow++) {
+      std::string rowStr = std::to_string(currentRow);
+      std::string spotName = worksheet.cell("A" + rowStr).value();
+      std::string OID = worksheet.cell("B" + rowStr).value();
+      std::string sValue = worksheet.cell("E" + rowStr).value();
+      if (Trim(spotName).empty() || Trim(OID).empty() || Trim(sValue).empty()) {
+        resMsg = "关键字段为空";
+      } else if (!std::regex_match(OID, oidRegex)) {
+        resMsg = "OID校验失败";
+      }
+      if (!resMsg.empty()) {
+        resMsg = std::string(ExcelLabel::Sheet_Static) + "第" +
+                 std::to_string(currentRow) + "行" + resMsg;
+        return false;
+      }
+    }
   } catch (const std::exception& e) {
     //文件格式或者内容问题，很有可能导致崩溃
-    Error("snmp check file: {} error: {}", oriFilePath, e.what());
-    return FileCode::Not_File;
+    Error("snmp check file: {} error: {}, it may caused by sheet {} row {}",
+          oriFilePath, currentSheet, currentRow, e.what());
+    resMsg = "文件解析失败";
+    return false;
   }
-  return FileCode::Valid;
+  return true;
 }
 
 void MibFile::GetResourceHeader(std::vector<std::string>& headers) {
-  headers = {ExcelLabel::Label_Device_Name,    ExcelLabel::Label_Device_ID,
-             ExcelLabel::Label_Spot_Name,      ExcelLabel::Label_Spot_OID,
-             ExcelLabel::Label_Value_Type,     ExcelLabel::Label_Spot_ID,
-             ExcelLabel::Label_Access,         ExcelLabel::Label_Unit,
-             ExcelLabel::Label_Value_Enum,     ExcelLabel::Label_Device_Type,
-             ExcelLabel::Label_Transfer_Params};
+  headers = {
+      ExcelLabel::Label_Device_Name_Read,    ExcelLabel::Label_Device_ID_Read,
+      ExcelLabel::Label_Spot_Name_Read,      ExcelLabel::Label_Spot_OID,
+      ExcelLabel::Label_Value_Type_Read,     ExcelLabel::Label_Spot_ID_Read,
+      ExcelLabel::Label_Access_Read,         ExcelLabel::Label_Unit_Read,
+      ExcelLabel::Label_Value_Enum_Read,     ExcelLabel::Label_Device_Type_Read,
+      ExcelLabel::Label_Transfer_Params_Read};
 }
 
 void MibFile::GetStaticHeader(std::vector<std::string>& headers) {
-  headers = {ExcelLabel::Label_Spot_Name,    ExcelLabel::Label_Spot_OID_Read,
-             ExcelLabel::Label_Value_Type,   ExcelLabel::Label_Spot_ID,
-             ExcelLabel::Label_Static_Value, ExcelLabel::Label_Access,
-             ExcelLabel::Label_Description};
+  headers = {ExcelLabel::Label_Spot_Name,       ExcelLabel::Label_Spot_OID,
+             ExcelLabel::Label_Value_Type_Read, ExcelLabel::Label_Spot_ID_Read,
+             ExcelLabel::Label_Static_Value,    ExcelLabel::Label_Access_Read,
+             ExcelLabel::Label_Description_Read};
 }
 
 void MibFile::GetEmptyExcel(OpenXLSX::XLDocument& doc,
@@ -173,7 +224,7 @@ void MibFile::SaveResource(
 
     int j = 0, count = resourceGroup["device_count"];
     // xi*yi,用来确定当前加载的设备在总量的位置
-    int span = groupSize * (count - 1);
+    int span = groupSize * count;
     msg.set_total(4 * span);
 
     for (; j < count; j++) {
@@ -189,10 +240,10 @@ void MibFile::SaveResource(
         return;
       }
       {
-        msg.set_current(span + i * (count - 1) + j + 1);
+        msg.set_current(span + i * count + j + 1);
         char buffer[128];
-        sprintf(buffer, "加载类型%s %d/%d\n请勿关闭", deviceType.c_str(), j,
-                count - 1);
+        sprintf(buffer, "加载类型%s %d/%d\n请勿关闭", deviceType.c_str(), j + 1,
+                count);
         msg.set_msg(buffer);
         msgQueue->Push(msg);
       }
@@ -339,23 +390,27 @@ DelegateRID2OIDMap MibFile::GetDIYMapper(const std::string& filePath) {
       mapper[ridDelegate] = OID.front() == '.' ? OID.substr(1) : OID;
     }
     //静态资源直接覆盖
+    // TODO:待产品规划后制定特殊静态点值的生成规则，例如systemUpTime
     rows = doc.workbook().worksheet(ExcelLabel::Sheet_Static).rows();
     auto& staticMap = SnmpCenter::GetInstance().GetStaticValueMap();
+    staticMap->Clear();
     for (auto row = ++rows.begin(); row != rows.end(); ++row) {
       auto colValues = std::vector<OpenXLSX::XLCellValue>(row->values());
       if (colValues.empty()) {
         continue;
       }
       //信号点名称、信号点OID、值类型、测点ID、固定点值、读写权限、描述
-      std::string spotName = colValues[0];
       std::string OID = colValues[1];
-      spotName = Trim(spotName);
+      std::string sValue = colValues[4];
       OID = Trim(OID);
-      if (spotName.empty() || OID.empty()) continue;
+      sValue = Trim(sValue);
+      if (OID.empty() || sValue.empty()) continue;
+      std::string spotName = colValues[0];
+      spotName = Trim(spotName);
+      if (spotName.empty()) spotName = OID;
       StaticMibValue sMibValue;
-      sMibValue.OID = OID;
-      sMibValue.value = (std::string)colValues[4];
-      sMibValue.description = (std::string)colValues[6];
+      sMibValue.OID = OID.front() == '.' ? OID.substr(1) : OID;
+      sMibValue.value = sValue;
       staticMap->SetValue(spotName, sMibValue);
     }
 
@@ -388,23 +443,6 @@ void MibFile::SaveMapper(const std::string& filePath,
   std::ofstream ofStream(filePath);
   ofStream.write(res.c_str(), res.size());
   ofStream.close();
-}
-
-std::string MibFile::GetCodeMsg(int fileCode) {
-  const std::unordered_map<int, std::string> kFileCodeMessage = {
-      {FileCode::Valid, "校验通过"},
-      {FileCode::Not_Exist, "文件不存在"},
-      {FileCode::Not_File, "无法解析的文件"},
-      {FileCode::Invalid_Sheet, "无效的工作表"},
-      {FileCode::Invalid_Header, "无效的表头"}};
-  // fileCode大于0时，为具体的行错误
-  auto it = kFileCodeMessage.find(fileCode);
-  if (it == kFileCodeMessage.end()) {
-    if (fileCode)
-      return fileCode > 0 ? "第" + std::to_string(fileCode) + "行校验失败"
-                          : "未能理解的错误";
-  }
-  return it->second;
 }
 
 std::string MibFile::Trim(const std::string& str) {

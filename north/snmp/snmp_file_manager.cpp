@@ -47,11 +47,9 @@ bool SnmpFileManager::DIYFileAvailable() {
 }
 
 bool SnmpFileManager::CheckTempFile(std::string& resultMsg) {
-  int vaildRes = MibFile::Valid(m_tempPath);
-  if (vaildRes != FileCode::Valid) {
+  if (!MibFile::Valid(m_tempPath, resultMsg)) {
     //失败，将临时文件删除
     unlink(m_tempPath.c_str());
-    resultMsg = MibFile::GetCodeMsg(vaildRes);
     resultMsg += " 该点表将不会生效";
     return false;
   }

@@ -9,22 +9,13 @@
 namespace xbrother {
 namespace xboard {
 
-//文件错误类型
-enum FileCode : int {
-  Valid = 0,            //合法的
-  Not_Exist = -1,       //不存在
-  Not_File = -2,        //不是合法文件，编码或文件解码错误
-  Invalid_Sheet = -3,   //无效工作表
-  Invalid_Header = -4,  //无效表头
-  //********具体行错误，返回大于0的行号
-};
-
 //资源表文件，excel和json
 class MibFile {
  public:
   static bool Exist(const std::string &filePath);
   //校验点表
-  static int Valid(const std::string &oriFilePath, bool deepCheck = true);
+  static bool Valid(const std::string &oriFilePath, std::string &resMsg,
+                    bool deepCheck = true);
   //获取资源表表头
   static void GetResourceHeader(std::vector<std::string> &headers);
   //获取静态配置表表头
@@ -46,7 +37,6 @@ class MibFile {
                          const nlohmann::json &mapper);
 
   //*********小工具
-  static std::string GetCodeMsg(int fileCode);
   // string去除首位空白
   static std::string Trim(const std::string &str);
 };
@@ -55,20 +45,22 @@ class ExcelLabel {
  public:
   constexpr static const char *Sheet_Resource = "OID与测点ID表";
   constexpr static const char *Sheet_Static = "静态配置点表";
-  constexpr static const char *Label_Device_Name = "设备名称(只读)";      // A
-  constexpr static const char *Label_Device_ID = "设备编码(只读)";        // B
-  constexpr static const char *Label_Spot_Name = "信号点名称(只读)";      // C B
-  constexpr static const char *Label_Spot_OID = "信号点OID";              // D C
-  constexpr static const char *Label_Spot_OID_Read = "信号点OID(只读)";   // D C
-  constexpr static const char *Label_Value_Type = "值类型(只读)";         // E D
-  constexpr static const char *Label_Spot_ID = "测点ID(只读)";            // F E
-  constexpr static const char *Label_Access = "读写权限(只读)";           // G G
-  constexpr static const char *Label_Unit = "单位(只读)";                 // H
-  constexpr static const char *Label_Value_Enum = "值列举(只读)";         // I
-  constexpr static const char *Label_Device_Type = "设备类型(只读)";      // J
-  constexpr static const char *Label_Transfer_Params = "通信参数(只读)";  // K
-  constexpr static const char *Label_Static_Value = "固定点值(只读)";     // F
-  constexpr static const char *Label_Description = "描述(只读)";          //   K
+
+  constexpr static const char *Label_Device_Name_Read = "设备名称(只读)";  // A
+  constexpr static const char *Label_Device_ID_Read = "设备编码(只读)";    // B
+  constexpr static const char *Label_Spot_Name_Read = "信号点名称(只读)";  // C
+  constexpr static const char *Label_Spot_Name = "信号点名称";             // _B
+  constexpr static const char *Label_Spot_OID = "信号点OID";            // D C
+  constexpr static const char *Label_Value_Type_Read = "值类型(只读)";  // E D
+  constexpr static const char *Label_Spot_ID_Read = "测点ID(只读)";     // F E
+  constexpr static const char *Label_Access_Read = "读写权限(只读)";    // G G
+  constexpr static const char *Label_Unit_Read = "单位(只读)";          // H
+  constexpr static const char *Label_Value_Enum_Read = "值列举(只读)";  // I
+  constexpr static const char *Label_Device_Type_Read = "设备类型(只读)";  // J
+  constexpr static const char *Label_Transfer_Params_Read =
+      "通信参数(只读)";                                                // K
+  constexpr static const char *Label_Static_Value = "固定点值";        // _F
+  constexpr static const char *Label_Description_Read = "描述(只读)";  // _K
 };
 
 }  // namespace xboard
