@@ -2,8 +2,7 @@
 
 namespace xbrother {
 	namespace xboard {
-
-		StrategySpotCache * StrategySpotCache::g_pStrategySpotCache = new StrategySpotCache;
+		std::shared_ptr<StrategySpotCache> StrategySpotCache::g_pStrategySpotCache = std::make_shared<StrategySpotCache>();
 
 		void StrategySpotCache::Set(const SpotValue &sv) {
 			res2ValueLock.lock();

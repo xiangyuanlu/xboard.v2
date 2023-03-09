@@ -16,7 +16,7 @@ namespace xbrother {
 
 				~StrategySpotCache() {}
 
-				static StrategySpotCache * GetInstance() { return g_pStrategySpotCache; }
+				static std::shared_ptr<StrategySpotCache>& GetInstance() { return g_pStrategySpotCache; }
 
 				void Set(const SpotValue &sv);
 
@@ -28,7 +28,7 @@ namespace xbrother {
 				void OnTemplatesUpdate(const std::shared_ptr<TemplateIDs>& templateIDs) final;
 
 			private:
-				static StrategySpotCache * g_pStrategySpotCache;			//单例
+				static std::shared_ptr<StrategySpotCache> g_pStrategySpotCache;			//单例
 				std::unordered_map<std::string,
 					std::pair<std::string, XbrotherStatus>> res2Value;		//测点与值映射
 				std::shared_mutex res2ValueLock;							//读写锁
