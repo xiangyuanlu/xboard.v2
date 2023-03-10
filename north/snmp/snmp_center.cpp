@@ -230,11 +230,16 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
     bool useDIYRule = optionJson["oidRule"] == -1;
     //若上传过新的文件，前端在提交文件名的值的时候会添加一个隐藏符号来标识更新过文件
     std::string submitName = optionJson["diyMetricMap"];
-    if (useDIYRule && submitName != m_cfg->fileConf.diyFile &&
-        submitName != "请先上传点表") {
-      m_fileManager->UpdateDIYFile();
-      optionJson["diyMetricMap"] = m_cfg->fileConf.diyFile;
-
+    if (submitName != m_cfg->fileConf.diyFile && submitName != "请先上传点表") {
+      if (useDIYRule) {
+        m_fileManager->UpdateDIYFile();
+      } else {
+        m_fileManager->ClearTempFile();
+      }
+      //无论上传的文件是否生效，都要把文件名改回应该显示的名字
+      optionJson["diyMetricMap"] = m_fileManager->DIYFileAvailable()
+                                       ? m_cfg->fileConf.diyFile
+                                       : "请先上传点表";
       XnorthOption northOption;
       northOption.CopyFrom(option);
       northOption.set_option(optionJson.dump());
