@@ -27,8 +27,8 @@ int ChangeEventProcess::Process(const SpotValue& spot) {
 
   EventInfo eventInfo;
   EventBaseInfo baseInfo;
-  baseInfo.ruleID = m_changeRule.name;
-  baseInfo.name = m_changeRule.name;
+  baseInfo.ruleID = m_changeRule.id;
+  // baseInfo.name = m_changeRule.name;
   baseInfo.level = Level(m_changeRule.level);
   baseInfo.threshold = 0;
   baseInfo.type = Type::Event1;
@@ -47,7 +47,7 @@ int ChangeEventProcess::Unmarshal(const std::string& rule) {
   nlohmann::json ruleJS;
   ruleJS = nlohmann::json::parse(rule);
   m_changeRule.enable = true;
-  m_changeRule.name = ruleJS["name"].get<string>();
+  m_changeRule.id = ruleJS["name"].get<string>();
   m_changeRule.displayName = ruleJS["display_name"].get<string>();
   m_changeRule.content = ruleJS["content_tpl"].get<string>();
   m_changeRule.level = ruleJS["level"].get<int>();

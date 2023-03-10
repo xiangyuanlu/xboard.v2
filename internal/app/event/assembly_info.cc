@@ -31,7 +31,7 @@ void AssemblyInfo::AssemblyBaseInfo(const SpotValue &spot, EventInfo &eventInfo,
   eventInfo.resourceId = spot.resource_id;  //测点id
   eventInfo.level = base.level;             //告警等级
   eventInfo.guid = strUuid;                 //事件uuid
-  eventInfo.ruleId = base.name;             //规则id
+  eventInfo.ruleId = base.ruleID;           //规则id
   eventInfo.type = base.type;               //告警类型
 
   eventInfo.systemType = "au02";

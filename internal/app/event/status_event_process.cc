@@ -17,7 +17,7 @@ int StatusEventProcess::Unmarshal(const std::string& rule) {
   ruleJS = nlohmann::json::parse(rule);
 
   m_filterRule.enable = true;
-  m_filterRule.name = ruleJS["name"].get<string>();
+  m_filterRule.id = ruleJS["name"].get<string>();
   m_filterRule.displayName = ruleJS["display_name"].get<string>();
   m_filterRule.content = ruleJS["content_tpl"].get<string>();
   m_filterRule.level = ruleJS["level"].get<int>();
@@ -48,8 +48,8 @@ int StatusEventProcess::Process(const SpotValue& spot) {
   EventInfo eventInfo;
   EventBaseInfo baseInfo;
   baseInfo.level = Level(m_filterRule.level);
-  baseInfo.name = m_filterRule.name;
-  baseInfo.ruleID = m_filterRule.name;
+  // baseInfo.name = m_filterRule.id;
+  baseInfo.ruleID = m_filterRule.id;
   baseInfo.threshold = m_filterRule.threshold;
   if (spot.reserve1 == StatusEvenState::ResourceStatus_error) {
     baseInfo.status = Status::Born;

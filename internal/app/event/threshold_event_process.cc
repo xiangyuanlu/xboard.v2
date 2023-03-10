@@ -16,7 +16,7 @@ int ThresholdEventProcesss::Unmarshal(const std::string& rule) {
   nlohmann::json ruleJS;
   ruleJS = nlohmann::json::parse(rule);
   m_valueRule.enable = true;
-  m_valueRule.name = ruleJS["name"].get<string>();
+  m_valueRule.id = ruleJS["name"].get<string>();
   m_valueRule.displayName = ruleJS["display_name"].get<string>();
   m_valueRule.content = ruleJS["content_tpl"].get<string>();
   m_valueRule.level = ruleJS["level"].get<int>();
@@ -193,8 +193,8 @@ int ThresholdEventProcesss::MakeEvent(bool alarm) {
   EventInfo eventInfo;
   EventBaseInfo baseInfo;
   baseInfo.level = Level(m_valueRule.level);
-  baseInfo.name = m_valueRule.name;
-  baseInfo.ruleID = m_valueRule.name;
+  // baseInfo.name = m_valueRule.id;
+  baseInfo.ruleID = m_valueRule.id;
   baseInfo.threshold = m_valueRule.alrmvalue;
   if (alarm) {
     baseInfo.status = Status::Born;

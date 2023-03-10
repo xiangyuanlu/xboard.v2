@@ -19,7 +19,7 @@ int FilterProcess::Unmarshal(const std::string &rule) {
   ruleJS = nlohmann::json::parse(rule);
 
   m_filterRule.enable = true;
-  m_filterRule.name = ruleJS["name"].get<string>();
+  m_filterRule.id = ruleJS["name"].get<string>();
   m_filterRule.displayName = ruleJS["display_name"].get<string>();
   m_filterRule.content = ruleJS["content_tpl"].get<string>();
   m_filterRule.level = ruleJS["level"].get<int>();
@@ -30,22 +30,6 @@ int FilterProcess::Unmarshal(const std::string &rule) {
   // m_filterRule.effectMin = ruleJS["exclusive_minimum"].get<bool>();
   m_filterRule.filterType = ruleJS["filter_type"].get<string>();
   m_filterRule.threshold = ruleJS["filter_value"].get<int>();
-
-  /**************test********************/
-  /*unsigned seed;
-  seed = time(0);
-  srand(seed);
-  seed = seed % 10 + 5;
-  m_filterRule.enable = true;
-  // m_filterRule.filterType = "interval";
-  m_filterRule.filterType = "times";
-  m_filterRule.min = 70;
-  m_filterRule.max = 999;
-  m_filterRule.effectMax = true;
-  m_filterRule.effectMin = true;
-  m_filterRule.threshold = seed;
-  m_filterRule.level = Level::Emergency;*/
-  /**************test********************/
 
   m_statueEvent = std::make_shared<StatusEventProcess>();
   m_statueEvent->Unmarshal(rule);

@@ -12,7 +12,7 @@ struct EventBaseInfo {
   Level level;
   float threshold;
   string ruleID;
-  string name;
+  // string name;
   Type type;
   string description;
   Status status;

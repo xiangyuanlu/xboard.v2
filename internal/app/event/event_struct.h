@@ -85,7 +85,7 @@ enum Process {
 
 struct FilterRule {
   bool enable;
-  string name;         //规则ID
+  string id;           //规则ID
   string displayName;  //显示名称
   int level;           //等级
   string content;      //操作规则
@@ -108,7 +108,7 @@ struct CompressRule {
 
 struct ThresholdRule {
   bool enable;
-  string name;                  //规则ID
+  string id;                    //规则ID
   string type;                  //类型
   string displayName;           //名称
   Type alarmType;               //报警类型
@@ -127,7 +127,7 @@ struct ThresholdRule {
 
 struct ChangeRule {
   bool enable;
-  string name;         //规则id
+  string id;           //规则id
   string displayName;  //名称
   int level;           //等级
   int type;            //告警类型
