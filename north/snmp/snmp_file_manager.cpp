@@ -14,7 +14,7 @@ using internal::pkg::proto::common::ProgressMsg;
 
 //初始条件下需要重新导出默认点表
 SnmpFileManager::SnmpFileManager()
-    : m_validExport(false), m_defaultOverdue(true) {
+    : m_validExport(false), m_defaultOverdue(true), m_diyFileProvided(false) {
   const std::shared_ptr<SnmpConf>& cfg =
       SnmpCenter::GetInstance().GetSnmpConf();
   m_defaultPath = cfg->fileConf.SNMPHome + cfg->fileConf.defaultFile;
@@ -41,9 +41,12 @@ bool SnmpFileManager::DefaultFileAvailable() {
   return true;
 }
 
+//每次检查(应用)时，重置m_diyFileProvided的状态
+//当回显自定义文件名时，检查m_diyFileProvided
 bool SnmpFileManager::DIYFileAvailable() {
   std::lock_guard<std::mutex> locker(m_mtxDIYMapper);
-  return MibFile::Exist(m_diyPath);
+  m_diyFileProvided = MibFile::Exist(m_diyPath);
+  return m_diyFileProvided;
 }
 
 bool SnmpFileManager::CheckTempFile(std::string& resultMsg) {
@@ -76,14 +79,33 @@ DelegateRID2OIDMap SnmpFileManager::GetDIYMapper() {
   return MibFile::GetDIYMapper(m_diyPath);
 }
 
-//从临时文件加载自定义点表文件
-void SnmpFileManager::UpdateDIYFile() {
-  {
-    std::lock_guard<std::mutex> locker(m_mtxDIYMapper);
-    std::string cmd = "mv " + m_tempPath + " " + m_diyPath;
-    system(cmd.c_str());
+//检查是否需要更新显示的点表名称
+//同时从临时文件加载自定义点表文件或清理目录
+bool SnmpFileManager::UpdateMetricMapName(const std::string& submitName,
+                                          const std::string& targetName,
+                                          bool useDIYRule) {
+  if (submitName != targetName && submitName != "请先上传点表") {
+    if (useDIYRule) {
+      UpdateDIYFile();
+    } else {
+      ClearTempFile();
+    }
+    return true;
   }
-  SnmpCenter::GetInstance().GetMibManager()->OnDIYTableUpdate();
+  ClearTempFile();
+  return false;
+}
+
+//从临时文件加载自定义点表文件，返回加载是否成功
+bool SnmpFileManager::UpdateDIYFile() {
+  std::lock_guard<std::mutex> locker(m_mtxDIYMapper);
+  std::string cmd = "mv " + m_tempPath + " " + m_diyPath;
+  if (0 == system(cmd.c_str())) {
+    m_diyFileProvided = true;
+    SnmpCenter::GetInstance().GetMibManager()->OnDIYTableUpdate();
+    return true;
+  };
+  return false;
 }
 
 void SnmpFileManager::UpdateDefaultFile() {

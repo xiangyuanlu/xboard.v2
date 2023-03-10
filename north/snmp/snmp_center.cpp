@@ -118,9 +118,12 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
     if (defaultOID) {
       UpdateStaticValue(option.name());
     } else {
-      if (!m_fileManager->DIYFileAvailable()) {
-        Error("snmp diyMetricFile: {} not found!",
-              m_fileManager->GetDIYFilePath());
+      //必须是页面手动上传过点表，或者点表已经生效过
+      std::string submitName = optionJson["diyMetricMap"];
+      if (submitName == "请先上传点表" || !m_fileManager->DIYFileAvailable()) {
+        Error(
+            "snmp diyMetricFile: {} not found or wasn't upload from the page!",
+            m_fileManager->GetDIYFilePath());
         return TEMPLATE_NOT_FOUND;
       }
     }
@@ -230,14 +233,10 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
     bool useDIYRule = optionJson["oidRule"] == -1;
     //若上传过新的文件，前端在提交文件名的值的时候会添加一个隐藏符号来标识更新过文件
     std::string submitName = optionJson["diyMetricMap"];
-    if (submitName != m_cfg->fileConf.diyFile && submitName != "请先上传点表") {
-      if (useDIYRule) {
-        m_fileManager->UpdateDIYFile();
-      } else {
-        m_fileManager->ClearTempFile();
-      }
+    if (m_fileManager->UpdateMetricMapName(submitName, m_cfg->fileConf.diyFile,
+                                           useDIYRule)) {
       //无论上传的文件是否生效，都要把文件名改回应该显示的名字
-      optionJson["diyMetricMap"] = m_fileManager->DIYFileAvailable()
+      optionJson["diyMetricMap"] = m_fileManager->DIYFileProvided()
                                        ? m_cfg->fileConf.diyFile
                                        : "请先上传点表";
       XnorthOption northOption;
@@ -245,8 +244,6 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
       northOption.set_option(optionJson.dump());
       result = northOption.SerializeAsString();
       return SUCCESS_X;
-    } else {
-      m_fileManager->ClearTempFile();
     }
   } else if (url == "export:progress") {
     //导出文件进度
