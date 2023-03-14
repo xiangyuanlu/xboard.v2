@@ -15,6 +15,7 @@ target_sources(${TARGET_NAME} PRIVATE
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 include(openxlsx)
+include(libxlsxwriter)
 include(asio)
 include(snmp++)
 include(XLib)
@@ -32,6 +33,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     nlohmann_json
     snmp++_static
     OpenXLSX::OpenXLSX
+    xlsxwriter
 )
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/package/snmp")

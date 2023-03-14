@@ -1,14 +1,18 @@
 #include "snmp_file_manager.h"
 
+#include <malloc.h>
+
 #include "internal/pkg/proto/common/common.pb.h"
 #include "mib_file.h"
 #include "pkg/shared_resource/shr_center.h"
 #include "pkg/util/msg_manager.h"
 #include "pkg/util/sys_util/x_instruction.h"
 #include "snmp_center.h"
+
 namespace xbrother {
 namespace xboard {
 
+using defer = std::shared_ptr<void>;
 using namespace util;
 using internal::pkg::proto::common::ProgressMsg;
 
@@ -50,6 +54,7 @@ bool SnmpFileManager::DIYFileAvailable() {
 }
 
 bool SnmpFileManager::CheckTempFile(std::string& resultMsg) {
+  defer _{nullptr, [&](auto&&) { malloc_trim(0); }};
   if (!MibFile::Valid(m_tempPath, resultMsg)) {
     //失败，将临时文件删除
     unlink(m_tempPath.c_str());
@@ -75,6 +80,7 @@ void SnmpFileManager::SaveDefaultMapper(const nlohmann::json& mapper) {
 }
 
 DelegateRID2OIDMap SnmpFileManager::GetDIYMapper() {
+  defer _{nullptr, [&](auto&&) { malloc_trim(0); }};
   std::lock_guard<std::mutex> lock(m_mtxDIYMapper);
   return MibFile::GetDIYMapper(m_diyPath);
 }
@@ -121,7 +127,7 @@ void SnmpFileManager::UpdateDefaultFile() {
     uint32_t availableMem;
     if (util::GetSysAvailableMem(availableMem)) {
       //大致估计导出文件需要占用的内存，防止内存不足崩溃
-      double needMem = 3.5 * ResourceCount(resJson);
+      double needMem = 1.25 * ResourceCount(resJson);
       double available = 0.8 * availableMem;
       if (needMem > available) {
         Error("snmp check system memory: available~{}k, need~{}k", available,
@@ -145,6 +151,7 @@ void SnmpFileManager::UpdateDefaultFile() {
     if (m_validExport) m_defaultOverdue = false;
   } while (0);
 
+  malloc_trim(0);
   m_validExport = false;
 }
 

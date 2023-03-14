@@ -1,4 +1,5 @@
 //管理资源文件
+//由于点表读写操作占内存，需要及时回收
 
 #pragma once
 #include <atomic>

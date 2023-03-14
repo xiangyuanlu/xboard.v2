@@ -1,6 +1,5 @@
 #include "mib_file.h"
 
-#include <malloc.h>
 #include <unistd.h>
 
 #include <regex>
@@ -10,13 +9,13 @@
 #include "pkg/util/msg_manager.h"
 #include "pkg/util/strings/x_replace.h"
 #include "snmp_center.h"
+#include "xlsxwriter.h"
 
 namespace xbrother {
 namespace xboard {
 
 using namespace util;
 using internal::pkg::proto::common::ProgressMsg;
-using defer = std::shared_ptr<void>;
 
 bool MibFile::Exist(const std::string& filePath) {
   return access(filePath.c_str(), F_OK) == 0;
@@ -33,7 +32,6 @@ bool MibFile::Valid(const std::string& oriFilePath, std::string& resMsg,
     resMsg = "文件不存在";
     return false;
   }
-  defer _{nullptr, [&](auto&&) { malloc_trim(0); }};
   //用于在崩溃前定位错误位置
   int currentSheet = 1, currentRow = 1;
   try {
@@ -179,15 +177,36 @@ void MibFile::SaveResource(
     const std::string& targetPath, const std::string& mapperPath,
     const std::atomic<bool>& allowed, const nlohmann::json& resJson,
     const std::shared_ptr<StaticValueMap>& systemResource) {
-  defer _{nullptr, [&](auto&&) { malloc_trim(0); }};
-  OpenXLSX::XLDocument doc;
-  GetEmptyExcel(doc, targetPath);
-
-  auto sheet = doc.workbook().worksheet(ExcelLabel::Sheet_Resource);
-  int rowIndex = 1;
+  lxw_workbook* workbook = workbook_new(targetPath.c_str());
+  lxw_worksheet* worksheet =
+      workbook_add_worksheet(workbook, ExcelLabel::Sheet_Resource);
+  int rowIndex = 0;
   // 0         1       3       4       5       6       9       10
   // A         B       D       E       F       G       J       K
-  //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
+  //设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型 通信参数
+  //创建资源表表头
+  worksheet_write_string(worksheet, rowIndex, 0,
+                         ExcelLabel::Label_Device_Name_Read, NULL);
+  worksheet_write_string(worksheet, rowIndex, 1,
+                         ExcelLabel::Label_Device_ID_Read, NULL);
+  worksheet_write_string(worksheet, rowIndex, 2,
+                         ExcelLabel::Label_Spot_Name_Read, NULL);
+  worksheet_write_string(worksheet, rowIndex, 3, ExcelLabel::Label_Spot_OID,
+                         NULL);
+  worksheet_write_string(worksheet, rowIndex, 4,
+                         ExcelLabel::Label_Value_Type_Read, NULL);
+  worksheet_write_string(worksheet, rowIndex, 5, ExcelLabel::Label_Spot_ID_Read,
+                         NULL);
+  worksheet_write_string(worksheet, rowIndex, 6, ExcelLabel::Label_Access_Read,
+                         NULL);
+  worksheet_write_string(worksheet, rowIndex, 7, ExcelLabel::Label_Unit_Read,
+                         NULL);
+  worksheet_write_string(worksheet, rowIndex, 8,
+                         ExcelLabel::Label_Value_Enum_Read, NULL);
+  worksheet_write_string(worksheet, rowIndex, 9,
+                         ExcelLabel::Label_Device_Type_Read, NULL);
+  worksheet_write_string(worksheet, rowIndex, 10,
+                         ExcelLabel::Label_Transfer_Params_Read, NULL);
 
   std::shared_ptr<CBlockQueue<ProgressMsg>> msgQueue;
   if (!MsgManager<ProgressMsg>::GetInstance().GetQueue(SNMP_EXPORT, msgQueue)) {
@@ -270,21 +289,24 @@ void MibFile::SaveResource(
       std::string access = "r";
       std::string _unit = "";
       std::string valueEnum = "";
-      //提取transfer参数
-      {
-        // transfer=ComTransfer;com=/dev/ttyS1时，替换为transfer=ComTransfer;com=COM1
-        std::size_t devParamPos = transfer.find("/dev/ttyS", 20);
-        if (devParamPos != std::string::npos) {
-          transfer.replace(devParamPos, 9, "COM");
-        }
+      //将com=/dev/ttyS1替换为com=COM1
+      std::size_t devParamPos = transfer.find("/dev/ttyS", 20);
+      if (devParamPos != std::string::npos) {
+        transfer.replace(devParamPos, 9, "COM");
       }
       //记录行
-      {
-        rowIndex++;
-        sheet.row(rowIndex).values() = {
-            deviceName, device_id, deviceName, OID,        valueType, spotID,
-            access,     _unit,     valueEnum,  deviceType, transfer};
-      }
+      rowIndex++;
+      worksheet_write_string(worksheet, rowIndex, 0, deviceName.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex, 1, device_id.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex, 2, deviceName.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex, 3, OID.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex, 4, valueType.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex, 5, spotID.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex, 6, access.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex, 7, _unit.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex, 8, valueEnum.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex, 9, deviceType.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex, 10, transfer.c_str(), NULL);
 
       //解析该设备的一组测点
       for (std::size_t si = 0, sn = spotsArray.size(); si < sn; si++) {
@@ -300,12 +322,20 @@ void MibFile::SaveResource(
         _unit = spotInfo["unit"];
         valueEnum = spotInfo["mapper"];
         //记录行
-        {
-          rowIndex++;
-          sheet.row(rowIndex).values() = {
-              deviceName, device_id, spotName,  spotOID,    valueType, spotID,
-              access,     _unit,     valueEnum, deviceType, transfer};
-        }
+        rowIndex++;
+        worksheet_write_string(worksheet, rowIndex, 0, deviceName.c_str(),
+                               NULL);
+        worksheet_write_string(worksheet, rowIndex, 1, device_id.c_str(), NULL);
+        worksheet_write_string(worksheet, rowIndex, 2, spotName.c_str(), NULL);
+        worksheet_write_string(worksheet, rowIndex, 3, spotOID.c_str(), NULL);
+        worksheet_write_string(worksheet, rowIndex, 4, valueType.c_str(), NULL);
+        worksheet_write_string(worksheet, rowIndex, 5, spotID.c_str(), NULL);
+        worksheet_write_string(worksheet, rowIndex, 6, access.c_str(), NULL);
+        worksheet_write_string(worksheet, rowIndex, 7, _unit.c_str(), NULL);
+        worksheet_write_string(worksheet, rowIndex, 8, valueEnum.c_str(), NULL);
+        worksheet_write_string(worksheet, rowIndex, 9, deviceType.c_str(),
+                               NULL);
+        worksheet_write_string(worksheet, rowIndex, 10, transfer.c_str(), NULL);
       }
     }
     //该类型的资源解析结束,检查是否需要更新映射表
@@ -330,23 +360,39 @@ void MibFile::SaveResource(
     msg.set_msg("解析系统静态资源\n请勿关闭");
     msgQueue->Push(msg);
 
-    //静态资源表
-    if (doc.workbook().sheetCount() < 2)
-      //可以不管表头，但是工作表必须存在
-      doc.workbook().addWorksheet(ExcelLabel::Sheet_Static);
-    sheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[1]);
-    int rowIndex = 2;
+    worksheet = workbook_add_worksheet(workbook, ExcelLabel::Sheet_Static);
+    rowIndex = 0;
     //信号点名称  信号点OID 值类型  测点ID  固定点值  读写权限  描述
     // A          |B|       C     D     |E|         F     G
+    //创建静态表表头
+    worksheet_write_string(worksheet, rowIndex, 0, ExcelLabel::Label_Spot_Name,
+                           NULL);
+    worksheet_write_string(worksheet, rowIndex, 1, ExcelLabel::Label_Spot_OID,
+                           NULL);
+    worksheet_write_string(worksheet, rowIndex, 2,
+                           ExcelLabel::Label_Value_Type_Read, NULL);
+    worksheet_write_string(worksheet, rowIndex, 3,
+                           ExcelLabel::Label_Spot_ID_Read, NULL);
+    worksheet_write_string(worksheet, rowIndex, 4,
+                           ExcelLabel::Label_Static_Value, NULL);
+    worksheet_write_string(worksheet, rowIndex, 5,
+                           ExcelLabel::Label_Access_Read, NULL);
+    worksheet_write_string(worksheet, rowIndex, 6,
+                           ExcelLabel::Label_Description_Read, NULL);
+
     for (const auto& staticValue : systemResource->Content()) {
-      sheet.row(rowIndex).values() = {staticValue.first,
-                                      staticValue.second.OID,
-                                      "DisplayString",
-                                      "",
-                                      staticValue.second.value,
-                                      "r",
-                                      staticValue.second.description};
       rowIndex++;
+      worksheet_write_string(worksheet, rowIndex, 0, staticValue.first.c_str(),
+                             NULL);
+      worksheet_write_string(worksheet, rowIndex, 1,
+                             staticValue.second.OID.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex, 2, "DisplayString", NULL);
+      worksheet_write_string(worksheet, rowIndex, 3, "", NULL);
+      worksheet_write_string(worksheet, rowIndex, 4,
+                             staticValue.second.value.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex, 5, "r", NULL);
+      worksheet_write_string(worksheet, rowIndex, 6,
+                             staticValue.second.description.c_str(), NULL);
     }
   }
 
@@ -356,9 +402,7 @@ void MibFile::SaveResource(
     msg.set_msg("正在保存资源\n请勿关闭");
     msgQueue->Push(msg);
   }
-
-  doc.save();
-  doc.close();
+  workbook_close(workbook);
 }
 
 // 0         1       3       4       5       6       9
@@ -368,7 +412,6 @@ void MibFile::SaveResource(
 DelegateRID2OIDMap MibFile::GetDIYMapper(const std::string& filePath) {
   DelegateRID2OIDMap mapper;
   if (!Exist(filePath)) return mapper;
-  defer _{nullptr, [&](auto&&) { malloc_trim(0); }};
   // try-catch防止点表在服务运行中被随意修改
   try {
     OpenXLSX::XLDocument doc;
