@@ -36,6 +36,13 @@ class LecsResponsePacket : public PacketBase {
   public:
   int pack() override;
   int unpack() override;
+  LecsResponsePacket(int addr, int ver);
+
+ private:
+  int ver_;
+  int addr_;
 };
 
 inline static void LecsLen(const int& length, uint8_t* buf);
+
+static int translate(uint8_t num);

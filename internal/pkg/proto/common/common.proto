@@ -85,3 +85,7 @@ message TemplateIDs {
 message UpdateProtocolsReq {
 	repeated string protocols = 1 [json_name = "protocols"];
 }
+
+message DebugParams{
+	string params = 1 [json_name = "params"];
+}

@@ -59,11 +59,13 @@ int SnmpAgent::Match(std::string params) {
 }
 
 int SnmpAgent::AddBoard(std::shared_ptr<Board> board) {
-  std::lock_guard<std::mutex> lock(mtx_boards_);
-  paramLine_ = board->board_info_->transfer_param;
+  {
+    std::lock_guard<std::mutex> lock(mtx_boards_);
+    paramLine_ = board->board_info_->transfer_param;
 
-  boards_.push_back(board);
-  boards_by_id_[board->board_info_->resource_id] = board;
+    boards_.push_back(board);
+    boards_by_id_[board->board_info_->resource_id] = board;
+  }
 
   std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
   std::string b_ip = std::string(params["ip"]);

@@ -54,14 +54,15 @@ int LecsCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
   int RcmdID = 1;
   auto cmdLecs = std::make_shared<LecsCommand>(CommandType::ReadCommand, addr, version, 0, 0, 0, "");
   cmdLecs->board_ = board;
-  cmdLecs->id_ = RcmdID++;
+  cmdLecs->id_ = ++RcmdID;
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
     auto spot = std::make_shared<Spot>();
     // build base spot info
     SpotBuilderHelper::BuildSpot(*board, templateinfo->readSpot_[i], templateinfo->readH_, spot);
 
-    std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
-    std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);    // 变比
+    std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);   // 解析函数
+    std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);     // 变比
+    std::string priorityStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Priority);  // 优先级
     double rate = 1;
     if (absl::SimpleAtod(rateTxt, &rate) == false) {
       rate = 1;
@@ -70,6 +71,10 @@ int LecsCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
 
     auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
 
+    int priority = 0;
+    if (absl::SimpleAtoi(priorityStr, &priority) == false) {
+      priority = 0;
+    }
     std::string bitFiledTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Bit_Place);
     std::vector<std::string_view> bitFiled = absl::StrSplit(bitFiledTxt, absl::ByAnyChar("-"), absl::SkipEmpty());
     int bitOffset = 0;
@@ -117,8 +122,11 @@ int LecsCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
       board->read_commands_.push_back(cmdLecs);
       cmdLecs = std::make_shared<LecsCommand>(CommandType::ReadCommand, addr, version, 0, 0, 0, "");
       cmdLecs->board_ = board;
-      cmdLecs->id_ = RcmdID++;
+      cmdLecs->id_ = ++RcmdID;
       cmdLecs->TryPushSpot(spot, cid1, cid2, cmdInfoStr, offset, byteSize);
+      cmdLecs->SetPriority(priority);
+    } else {
+      cmdLecs->SetPriority(priority);
     }
     board->spotByIdx_[spot->id] = spot;
   }

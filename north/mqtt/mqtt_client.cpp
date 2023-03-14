@@ -250,7 +250,9 @@ void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
   if (reason_code == 0) {
     //正常重连成功
     mqtt->SetConnect(true);
-    mqtt->DoRegister();
+    if (!mqtt->IsReg()) {
+      mqtt->DoRegister();
+    }
     mqtt->LoadBreakCache();
     // mqtt->SetConnect(true);
     // if (!mqtt->IsReg()) {
@@ -510,6 +512,7 @@ bool MqttClient::Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<
       return false;
     }
   }
+
   for (auto it = body->begin(); it != body->end();) {
     uint64 t = it->timestamp;
     std::string id = it->resource_id;

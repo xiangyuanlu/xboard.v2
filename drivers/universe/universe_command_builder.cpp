@@ -93,8 +93,9 @@ int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
     // build base spot info
     SpotBuilderHelper::BuildSpot(*board, templateinfo->readSpot_[i], templateinfo->readH_, spot);
 
-    std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
-    std::string transform = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);  // 变比
+    std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);   // 解析函数
+    std::string transform = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);   // 变比
+    std::string priorityStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Priority);  // 优先级
     double rate = 1;
     if (absl::SimpleAtod(transform, &rate) == false) {
       rate = 1;
@@ -103,6 +104,10 @@ int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
 
     auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
 
+    int priority = 0;
+    if (absl::SimpleAtoi(priorityStr, &priority) == false) {
+      priority = 0;
+    }
     std::string bitFiledTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Bit_Place);
     std::vector<std::string_view> bitFiled = absl::StrSplit(bitFiledTxt, absl::ByAnyChar("-"), absl::SkipEmpty());
     int bitOffset = 0;
@@ -137,7 +142,10 @@ int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
     for (auto &cmd : board->read_commands_) {
       auto cmdUniverse = std::dynamic_pointer_cast<UniverseCommand>(cmd);
       bool match = cmdUniverse->TryPushSpot(spot, cmdId, offsetTxt, size);
-      if (match) break;
+      if (match) {
+        cmdUniverse->SetPriority(priority);
+        break;
+      }
     }
   }
 

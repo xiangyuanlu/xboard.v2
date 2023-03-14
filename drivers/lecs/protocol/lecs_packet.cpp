@@ -2,10 +2,18 @@
 
 #include "lecs_packet.h"
 
-static const char HexASCII[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+static const char HexASCII[] = {'0', '1', '2', '3', '4', '5', '6', '7',
+                                '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
 
-LecsRequestPacket::LecsRequestPacket(CommandType mode, int addr, int ver, int cid1, int cid2, int size, std::string cmdInfo)
-    : mode_(mode), addr_(addr), ver_(ver), cid1_(cid1), cid2_(cid2), size_(size), cmdInfo_(cmdInfo) {
+LecsRequestPacket::LecsRequestPacket(CommandType mode, int addr, int ver, int cid1, int cid2,
+                                     int size, std::string cmdInfo)
+    : mode_(mode),
+      addr_(addr),
+      ver_(ver),
+      cid1_(cid1),
+      cid2_(cid2),
+      size_(size),
+      cmdInfo_(cmdInfo) {
   check_ = CheckManager::GetInstance().GetCheckFunc("checksum");
 }
 int LecsRequestPacket::pack() {
@@ -89,10 +97,17 @@ int LecsRequestPacket::unpack() { return 0; }
 int LecsResponsePacket::pack() { return 0; }
 int LecsResponsePacket::unpack() {
   int size = buf.size();
-  if (size > 2 && (buf[size - 1] == 0x0D)) {
+  int ver = (translate(buf[1]) << 4) | translate(buf[2]);
+  int addr = (translate(buf[3]) << 4) | translate(buf[4]);
+  if (size > 2 && (buf[size - 1] == 0x0D) && (buf[0] == 0x7E) && ver == ver_ && addr == addr_) {
     return size;
   }
   return 0;
+}
+
+LecsResponsePacket::LecsResponsePacket(int addr, int ver) {
+  addr_ = addr;
+  ver_ = ver;
 }
 
 inline static void LecsLen(const int& length, uint8_t* buf) {
@@ -106,4 +121,14 @@ inline static void LecsLen(const int& length, uint8_t* buf) {
   buf[2] = ((sum >> 4) & 0xF) > 9 ? ((sum >> 4) & 0xF) + 0x37 : ((sum >> 4) & 0xF) + 0x30;
   buf[3] = (sum & 0xF) > 9 ? (sum & 0xF) + 0x37 : (sum & 0xF) + 0x30;
   return;
+}
+
+static int translate(uint8_t num) {
+  int res = 0;
+  if (num >= 0x30 && num <= 0x39) {
+    res = num - 0x30;
+  } else if (num >= 0x41 && num <= 0x46) {
+    res = num - 0x37;
+  }
+  return res;
 }

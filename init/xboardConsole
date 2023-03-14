@@ -2,7 +2,7 @@
 
 export PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin:/usr/local/sbin
 
-USAGE="Usage: $0 {start|stop|restart}"
+USAGE="Usage: $0 {start|stop|restart|gitinfo|version}"
 if [ $# -ne 1 ]; then
 	echo $USAGE
 	exit 1

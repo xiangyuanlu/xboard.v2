@@ -225,6 +225,33 @@ int NorthApp::Control(const PostControlReq* request, Empty* response) {
   return SUCCESS_X;
 }
 
+//推送日志打印开关
+int NorthApp::DebugPrint(const DebugParams* request, Empty* response) {
+  XnorthOption xnorthOption;
+  {
+    std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
+    for (auto& it : idToNorthOption_) {
+      if (it.second.protocol() == "mqtt" || it.second.protocol() == "nats") {
+        xnorthOption = it.second;
+        break;
+      }
+    }
+  }
+  NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(xnorthOption.protocol());
+  if (conf == nullptr) {
+    Error("GetNorthorConfByProtocolName protocol:{} failed", xnorthOption.protocol());
+    return NOT_EXIST_ERROR;
+  }
+
+  std::shared_ptr<Northor> northor = findNorthByName(conf->name);
+  if (northor) {
+    std::string params = request->params();
+    return northor->DebugConnectionNorth(xnorthOption, params);
+  }
+
+  return NOT_EXIST_ERROR;
+}
+
 int NorthApp::Control(const std::string& spot_id, const std::string& value) { return collectApp_->Control(spot_id, value); }
 
 IBlobPusher* NorthApp::BlobPusherCreate() {

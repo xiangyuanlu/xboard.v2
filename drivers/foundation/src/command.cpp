@@ -35,10 +35,13 @@ int Command::Notify(int sts) {
 int Command::Wait() {
   std::unique_lock<std::mutex> lock(mtxWait_);
   cmdSts_ = -1;
-  if (condWait_.wait_for(lock, std::chrono::seconds(30), [this] {
-        return ((this->cmdSts_ >= 0) && ((this->cmdSts_ & 0xff) != CommandStatus::kStatusStop));
-      })) {
+  if (condWait_.wait_for(lock, std::chrono::seconds(30), [this] { return ((this->cmdSts_ >= 0) && ((this->cmdSts_ & 0xff) != CommandStatus::kStatusStop)); })) {
     return this->cmdSts_;
   }
   return -1;
+}
+int Command::SetPriority(int priority) {
+  if (priority <= 0) return -1;
+  priority_ = priority;
+  return 0;
 }

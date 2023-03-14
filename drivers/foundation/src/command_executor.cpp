@@ -89,13 +89,24 @@ CommandStatus PingpongCommandExecutor::WaitPrevCmd(Board& board) {
 int PingpongCommandExecutor::WaitThisCmd(Board& board, Command& command) {
   // 命令采集间隔
   int cmdInterval = board.board_info_->limit_interval;
-  // Debug("transmitCost:{}", transmitCost);
-  //采集间隔定义为采集周期，包含传输时间,优化串口设备的采集周期
-  if (transmitCost > cmdInterval) {
+  // Debug("collectTimeCost:{}", collectTimeCost);
+
+  if (board.status_.Value() == XbrotherStatus::StopCollect) {
+    //避免所有设备暂停采集时CPU飙升
+    if (cmdInterval < 50) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
+    } else {
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
     return 0;
   }
-  if (transmitCost > 0 && transmitCost < cmdInterval) {
-    cmdInterval -= transmitCost;
+
+  //采集间隔定义为采集周期，包含传输时间,优化串口设备的采集周期
+  if (collectTimeCost > cmdInterval) {
+    return 0;
+  }
+  if (collectTimeCost > 0 && collectTimeCost < cmdInterval) {
+    cmdInterval -= collectTimeCost;
   }
 
   //只有读命令才按命令间隔进行延时
@@ -138,13 +149,13 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 
     // board 停止采集
     if ((boardSts == XbrotherStatus::StopCollect) && (command.forceExec_ == false)) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+      // std::this_thread::sleep_for(std::chrono::milliseconds(50));
       return CommandStatus::kStatusStop;
     }
   }
   command.forceExec_ = false;  //做完一次采集，就将强制执行清空
   //使用了RAII 特性，函数返回前统一作下延时
-  defer _{nullptr, [&](auto&&) { WaitThisCmd(*board, command); }};
+  // defer _{nullptr, [&](auto&&) { WaitThisCmd(*board, command); }};
 
   if (command.retryNum_ >= board->retry_times_) {
     command.retryNum_ = 0;
@@ -158,7 +169,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   command.response_->buf.clear();
   transfer.Flush();
   int rc = transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
-  transmitCost = 0;  //传输耗时
+
   command.request_->timestamp = std::chrono::system_clock::now();
   if (rc <= 0) {
     Error("{} cmd:{} send failed", board->board_info_->resource_id, command.id_);
@@ -192,9 +203,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       break;
     }
   }
-  auto recvEnd = std::chrono::system_clock::now();
-  auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(recvEnd - command.request_->timestamp);
-  transmitCost = diff.count();
+
   if (!done) {
     if (command.response_->buf.size() > 0) {
       return CommandStatus::kStatusResponseErr;  //回包错误
@@ -206,6 +215,8 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 }
 
 int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
+  collectTimeCost = 0;  //传输耗时+处理耗时
+  auto timeStart = std::chrono::system_clock::now();
   Command& command = dynamic_cast<Command&>(cmd);
   auto brd = command.board_.lock();
   int cmdSts = Do(cmd, transfer);
@@ -253,5 +264,10 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     brd->capture_.Capture(command);
     brd->status_.SetCommandState(brd->board_info_->resource_id, command);
   }
+  auto timeEnd = std::chrono::system_clock::now();
+  auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(timeEnd - timeStart);
+  collectTimeCost = diff.count();
+  //执行返回处休眠采集间隔
+  WaitThisCmd(*brd, command);
   return cmdSts;
 }

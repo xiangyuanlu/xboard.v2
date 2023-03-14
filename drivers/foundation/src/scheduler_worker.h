@@ -12,12 +12,12 @@ class AbstractAgent;
 class SchedulerWorker {
   friend class AbstractAgent;
 
- public:
+  public:
   SchedulerWorker(AbstractAgent& agent);
 
   ~SchedulerWorker();
 
- private:
+  private:
   int Concurrency(int num);  //设置并发的线程数量
 
   /**
@@ -30,8 +30,9 @@ class SchedulerWorker {
    * @return int 0 成功
    */
   int Work(int id, const std::string& tranferParam, int cmdIdx, int cmdNum);
+  int ProcessPriority(int cmdIdx, int cmdNum, std::vector<std::shared_ptr<ICommand>>& commnds);
 
- private:
+  private:
   std::atomic<bool> disposed_ = false;  //本对象是否要销毁
   std::mutex mtx_thread_;
   std::atomic<int> concurrency_ = 0;     //并发数量

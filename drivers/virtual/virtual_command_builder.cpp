@@ -61,7 +61,7 @@ int VirtualCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> tem
   int cmdID = 0;
   auto cmdVirtual = std::make_shared<VirtualCommand>(CommandType::ReadCommand, spotLimit);
   cmdVirtual->board_ = board;
-  cmdVirtual->id_ = cmdID++;
+  cmdVirtual->id_ = ++cmdID;
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
     float lower = 0;
     float upper = 100;
@@ -101,12 +101,20 @@ int VirtualCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> tem
       jsLimit[spot->resource_id]["upperlimit"] = upper;
       jsLimit[spot->resource_id]["lowerlimit"] = lower;
     }
+    std::string priorityStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Priority);  // 优先级
+    int priority = 0;
+    if (absl::SimpleAtoi(priorityStr, &priority) == false) {
+      priority = 0;
+    }
     if (cmdVirtual->TryPushSpot(spot, lower, upper) == false) {
       board->read_commands_.push_back(cmdVirtual);
       cmdVirtual = std::make_shared<VirtualCommand>(CommandType::ReadCommand, spotLimit);
       cmdVirtual->board_ = board;
-      cmdVirtual->id_ = cmdID++;
+      cmdVirtual->id_ = ++cmdID;
       cmdVirtual->TryPushSpot(spot, lower, upper);
+      cmdVirtual->SetPriority(priority);
+    } else {
+      cmdVirtual->SetPriority(priority);
     }
   }
   board->read_commands_.push_back(cmdVirtual);
@@ -119,7 +127,7 @@ int VirtualCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> tem
     board->spotByIdx_[spot->id] = spot;
     cmdVirtual = std::make_shared<VirtualCommand>(CommandType::WriteCommand, 1);
     cmdVirtual->board_ = board;
-    cmdVirtual->id_ = cmdID++;
+    cmdVirtual->id_ = ++cmdID;
     cmdVirtual->TryPushSpot(spot, lower, upper);
     board->cmdById_[spot->resource_id] = cmdVirtual;
   }

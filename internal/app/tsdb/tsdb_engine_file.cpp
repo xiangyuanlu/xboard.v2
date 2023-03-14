@@ -170,11 +170,13 @@ int TsdbEngineFile::Search(std::vector<std::string> &res, uint64_t begin, uint64
     int spotBlockSize = spotUnitSize * spotUnitCount + sizeof(SpotUnitHead);
     for (auto &iter : resMap) {
       if (iter.first > maxSportId) continue;
-      //根据id查询偏移量
-      offset = spotBlockSize * iter.first;
+      //根据id查询偏移量,id从1开始，偏移量offset应从0开始
+      if (iter.first < 1) continue;
+      offset = spotBlockSize * (iter.first - 1);
       if (offset > dataLen) offset = dataLen - spotBlockSize;
       bool isFind = true;
       while (true) {
+        Debug("mapID:{},resID:{},maxID:{},dateLen:{},", iter.first, iter.second, maxSportId, dataLen);
         if (offset + spotBlockSize > dataLen) {
           Error("offset + spotBlockSize > dataLen");
           isFind = false;

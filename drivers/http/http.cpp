@@ -7,11 +7,11 @@
 #include "board.h"
 #include "board_manager.cpp"
 #include "board_manager.h"
+#include "config/collect_config.h"
 #include "http_command_builder.h"
 #include "http_command_executor.h"
 #include "log/log.h"
 #include "spot_value_manager.h"
-
 using namespace std;
 
 #define HTTP_EXPORT __attribute__((visibility("default")))
@@ -25,6 +25,12 @@ HTTP_EXPORT int InitDrv(ISouthPlatform *pl) {
       pl->PushValue(brdVal, spots);
     }
   });
+
+  //获取配置
+  std::unordered_map<std::string, std::string> config;
+  pl->GetCollectConfig(config);
+  CollectConfig::Instance().ConfigSet(config);
+
   return 0;
 }
 
@@ -58,6 +64,7 @@ HTTP_EXPORT int DeleteBoard(const std::string &board_id) {
 }
 
 HTTP_EXPORT int UpdateTemplate(const std::string &board_type) {
+  Info("UpdateTemplate:{}", board_type);
   BoardManager::Instance().UpdateTemplate<HttpCommandBuilder>(board_type);
   return 0;
 }

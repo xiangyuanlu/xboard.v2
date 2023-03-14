@@ -3,7 +3,9 @@
 #include <cinatra.hpp>
 
 #include "blob_file_mgr.h"
+#include "debug_logger.h"
 #include "shell_util.h"
+#include "strings/x_split.h"
 namespace xbrother {
 namespace xboard {
 
@@ -131,6 +133,8 @@ int MqttCenter::DeleteOption(const XnorthOption& option) {
   if (mqttOpt == nullptr) return NORTH_REQUEST_ERROR;
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client != nullptr) {
+    //删除北向需加锁，否则debuglog获取的指针指向对象可能已经被析构
+    std::lock_guard<std::mutex> lock(m_mutex);
     if (m_clientMgr->DeClient(mqttOpt)) {
       Info("DeleteOption success, client id:{}", mqttOpt->sId);
       return SUCCESS_X;
@@ -321,6 +325,7 @@ void MqttCenter::RecvSpotValue() {
   // uintptr_t bvPtr;
   // uintptr_t svsPtr;
   std::shared_ptr<SpotValueWrapper> wrapper;
+
 #else
   int size = 0;
   std::string data;
@@ -379,7 +384,7 @@ void MqttCenter::RecvSpotValue() {
 #endif
 
     if (!hasValue) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
   }
   //退订
@@ -389,7 +394,7 @@ void MqttCenter::RecvSpotValue() {
 }
 
 void MqttCenter::PushResource(const std::string& resource, const std::string& id) {
-  Debug("PushResource, id:{},resource:{}", id, resource);
+  // Debug("PushResource, id:{},resource:{}", id, resource);
   if (id.empty()) {
     std::lock_guard<std::mutex> lock(m_mutex);
     for (auto client : m_clientMgr->GetAllClient()) {
@@ -414,6 +419,7 @@ void MqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<st
     if (client.second->Preprocess(hSourceCopy, bSourceCopy)) {
       std::string data = NorthUtil::EncodeByProtobuf(hSourceCopy, bSourceCopy);
       client.second->PushValue(data);
+      DebugLogger::GetInstance().LogPrint(client.first, header, body);
     }
   }
 }
@@ -484,6 +490,29 @@ int MqttCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
   }
 
   return rc;
+}
+int MqttCenter::DebugConnectionNorth(std::string& params) {
+  Info("start debug");
+  std::unordered_map<std::string, std::string> paramMap;
+  util::SplitStringToMap(params, ";", "=", paramMap);
+  std::string rid, ts;
+  int tsInt = 1;
+  if (paramMap.find("rid") != paramMap.end() && paramMap.find("ts") != paramMap.end()) {
+    rid = paramMap["rid"];
+    ts = paramMap["ts"];
+  } else {
+    Error("debug param is wrong :{}", params);
+    return -1;
+  }
+  try {
+    tsInt = std::stoi(ts);
+  } catch (const std::exception& e) {
+    Error("debug param is wrong :{}", params);
+    tsInt = 1;
+  }
+  Info("start debug rid:{}", rid);
+  DebugLogger::GetInstance().StartDebug(rid, tsInt);
+  return 0;
 }
 
 }  // namespace xboard

@@ -51,7 +51,7 @@ int TestConnectionNorth(const XnorthOption &option, std::vector<int> &error_code
 //调试连接
 //--option北向代理选项
 //--logs日志信息（json格式、调试信息）
-int DebugConnectionNorth(const XnorthOption &option, std::string &logs);
+int DebugConnectionNorth(const XnorthOption &option, std::string &logs) { return NatsCenter::GetInstance().DebugConnectionNorth(logs); }
 
 //高级操作，调试类接口及动态库私有配置接口，调用不频繁，模拟RPC方式实现，比如数据抓包
 //--option北向代理选项
