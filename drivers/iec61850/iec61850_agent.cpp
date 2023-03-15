@@ -74,6 +74,8 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   savePath = std::string(protocolParams["localpath"]);
   instance = std::string(protocolParams["instance"]);
   timezone = std::string(protocolParams["timezone"]);
+  if (savePath.empty()) savePath = std::string(transferParams["localpath"]);
+  if (instance.empty()) instance = std::string(transferParams["instance"]);
   if (timezone.empty()) timezone = std::string(transferParams["timezone"]);
   if ((a_ip.empty() && b_ip.empty()) || port.empty() || instance.empty()) {
     Error("invalid params,add board failed");
