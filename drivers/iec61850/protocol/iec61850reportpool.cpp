@@ -55,7 +55,7 @@ bool IEC61850reportpool::start() {
 bool IEC61850reportpool::exit() {
   std::cout << "exit report pool" << std::endl;
   run = false;
-  Pool.clear();
+  setEnableStatus(false);
   return true;
 }
 
@@ -174,6 +174,8 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
 
   for (uint i = 0; i < spotList.size(); i++) {
     auto& spotinfo = spotList[i];
+    //解析层次为空跳过解析
+    if (spotinfo->valueIndex.empty()) continue;
     auto datasetIndex = std::stoi(spotinfo->valueIndex[0]);
 
     // if (ClientReport_getReasonForInclusion(report, datasetIndex) ==

@@ -74,10 +74,12 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   savePath = std::string(protocolParams["localpath"]);
   instance = std::string(protocolParams["instance"]);
   timezone = std::string(protocolParams["timezone"]);
+  if (timezone.empty()) timezone = std::string(transferParams["timezone"]);
   if ((a_ip.empty() && b_ip.empty()) || port.empty() || instance.empty()) {
     Error("invalid params,add board failed");
     return PARAMS_ERROR;
   }
+  Info("a_ip {}  b_ip {}", a_ip, b_ip);
 
   //区分单双网
   std::shared_ptr<NetParam> netParam = std::make_shared<NetParam>(a_ip, b_ip, std::stoi(port));
@@ -88,7 +90,7 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
 
   if (savePath.empty() || savePath == "\"\"") blobOption = false;
   std::cout << savePath << blobOption << std::endl;
-  if (timezone.empty()) timezone = "0";
+  if (timezone.empty()) timezone = "8";
 
   std::shared_ptr<IEC61850Model> iec61850Model =
       std::make_shared<IEC61850Model>(timezone, blobOption, instance, board,
@@ -142,14 +144,13 @@ int IEC61850Agent::UpdateBoard(std::shared_ptr<Board> board) {
       boards_.remove(brd->second);
       boards_by_id_.erase(brd);
     }
+  }
 
     // add board
-    boards_.push_back(board);
-    boards_by_id_[board->board_info_->resource_id] = board;
-  }
-  auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
+  AddBoard(board);
+  // boards_.push_back(board);
+  // boards_by_id_[board->board_info_->resource_id] = board;
   // iec61850_board->iec61850status_ = board->status_.Value();
-  ResetAgent();
   return 0;
 }
 int IEC61850Agent ::ResetAgent() {
@@ -164,7 +165,6 @@ int IEC61850Agent ::ResetAgent() {
   for (auto brd : boards_) {
     brd->Deleted = false;
     auto iec61850board = std::static_pointer_cast<IEC61850Board>(brd);
-
     for (auto& par : iec61850board->model->businessPool) {
       if (par.first == "reader" || par.first == "reportPool") {
         collectPool.push_back(par.second);

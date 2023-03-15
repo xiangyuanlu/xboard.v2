@@ -109,6 +109,7 @@ IedClientError IEC61850Singleconnection::Connect() {
   IedClientError err;
 
   std::cout << "ip1:" << netParam->IPA.c_str() << " " << netParam->port << std::endl;
+  Info("ip1: {} ,port:{} connect", netParam->IPA, netParam->port);
   {
     std::lock_guard<std::mutex> lg(mu);
     IedConnection_connect(ConnA, &err, netParam->IPA.c_str(), netParam->port);
