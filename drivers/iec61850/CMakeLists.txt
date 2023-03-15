@@ -54,4 +54,4 @@ target_link_libraries(${TARGET_NAME} PUBLIC
 )
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/plugins")
-#target_link_libraries(${TARGET_NAME} /home/xbrother/xboard.v2/drivers/iec61850/iec61850/lib/libiec61850.a)
+
