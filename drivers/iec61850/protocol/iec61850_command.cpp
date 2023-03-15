@@ -18,7 +18,6 @@ std::shared_ptr<ICommand> IEC61850Command::Clone(
   command->val = val;
   command->board_ = this->board_.lock();
   command->streamFunc = this->streamFunc;
-  // std::cout << command->val.index();
   return command;
 }
 
@@ -37,53 +36,58 @@ int IEC61850Command::DO(int sts) {
   auto iec61850spot = std::static_pointer_cast<iec61850WriteSpot>(spots_[0]);
   MmsValue* mmsVal = nullptr;
   std::cout << "iec61850spot type = " << iec61850spot->valueType << std::endl;
-
-  if (iec61850spot->valueType == "bool") {
-    // val's type is always std::string
-    if (this->val.index() == 2) {
+  switch (iec61850spot->valueType) {
+    case 1: {
       std::string val_string = std::get<2>(val);
       if (val_string == "0") {
         mmsVal = MmsValue_newBoolean(false);
       } else {
         mmsVal = MmsValue_newBoolean(true);
       }
+
+        break;
     }
-  } else if (iec61850spot->valueType == "float") {
-    if (this->val.index() == 2) {
-      std::string val_string = std::get<2>(val);
-      mmsVal = MmsValue_newFloat(std::stof(val_string));
-    }
-  } else if (iec61850spot->valueType == "float64") {
-    if (this->val.index() == 2) {
-      std::string val_string = std::get<2>(val);
-      // mmsVal = MmsValue_newFloat(std::stof(val_string));
-    }
-  } else if (iec61850spot->valueType == "int") {
-    if (this->val.index() == 2) {
+    case 2: {
       std::string val_string = std::get<2>(val);
       mmsVal = MmsValue_newInteger(std::stoi(val_string));
+
+      break;
     }
-  } else if (iec61850spot->valueType == "int64") {
-    if (this->val.index() == 2) {
+    case 3: {
       std::string val_string = std::get<2>(val);
       mmsVal = MmsValue_newIntegerFromInt64(
           std::strtoll(val_string.c_str(), NULL, 10));
+
+      break;
     }
-  } else if (iec61850spot->valueType == "string") {
-    if (this->val.index() == 2) {
+    case 4: {
+      std::string val_string = std::get<2>(val);
+      mmsVal = MmsValue_newFloat(std::stof(val_string));
+      break;
+    }
+    case 5: {
+      std::string val_string = std::get<2>(val);
+       // mmsVal = MmsValue_newFloat(std::stof(val_string));
+       break;
+    }
+    case 6: {
       std::string val_string = std::get<2>(val);
       mmsVal = MmsValue_newMmsString(val_string.c_str());
+      break;
     }
-  } else if (iec61850spot->valueType == "vstring") {
-    if (this->val.index() == 2) {
+    case 7: {
       std::string val_string = std::get<2>(val);
       mmsVal = MmsValue_newVisibleString(val_string.c_str());
+      break;
     }
-  } else if (iec61850spot->valueType == "bstring") {
-    if (this->val.index() == 2) {
+    case 8: {
       std::string val_string = std::get<2>(val);
       mmsVal = MmsValue_newBitString(std::stoi(val_string));
+      break;
     }
+
+    default:
+      break;
   }
   if (mmsVal == nullptr) return kStatusSkiped;
 

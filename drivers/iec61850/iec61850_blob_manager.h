@@ -11,7 +11,7 @@ class IEC61850BlobManager {
   IEC61850BlobManager &operator=(const IEC61850BlobManager &) = delete;
 
  public:
-  IBlobPusher *iblobpusher = NULL;
+  IBlobPusher *iblobpusher = nullptr;
   std::function<int(IBlobPusher *)> blobDestroy;
 
   static IEC61850BlobManager &Instance() {

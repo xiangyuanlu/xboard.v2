@@ -15,21 +15,21 @@
 
 class IEC61850Agent;
 class IEC61850Board;
-class IEC61850model;
+class IEC61850Model;
 
-class IEC61850writecontroller : public IEC61850baseBusiness {
+class IEC61850WriteController : public IEC61850baseBusiness {
  public:
-  IEC61850writecontroller(IEC61850model* model);
-  ~IEC61850writecontroller();
+  IEC61850WriteController(std::shared_ptr<IEC61850Model> model);
+  ~IEC61850WriteController();
 
-  bool writeoperate(std::string& ref, float inVal);
-  bool writeoperate(std::string& ref, sMmsValue* inVal);
+  bool writeOperate(std::string& ref, float inVal);
+  bool writeOperate(std::string& ref, sMmsValue* inVal);
 
   virtual bool start() override;
   virtual bool exit() override;
 
-  static std::pair<std::string, iec61850::IBusiness*> build(
-      IEC61850Board* board);
+  static std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> build(
+      std::shared_ptr<IEC61850Board> iec61850Board);
 };
 
 #endif

@@ -17,7 +17,7 @@
 #include "pkg/util/log/log.h"
 class IEC61850Agent;
 class IEC61850Board;
-class IEC61850model;
+class IEC61850Model;
 
 class IEC61850reportpool : public IEC61850baseBusiness {
  public:
@@ -28,10 +28,8 @@ class IEC61850reportpool : public IEC61850baseBusiness {
   int64_t lastTime = 0;  //上一次执行总召的时间；
   std::string instance;
   std::string timezone;
-  // std::thread ReportProtector;
-  // std::thread ReportCollector;
 
-  IEC61850reportpool(IEC61850model* model);
+  IEC61850reportpool(std::shared_ptr<IEC61850Model> model);
   ~IEC61850reportpool();
 
   IedClientError AddReportFromRef(std::string& ref);
@@ -44,16 +42,14 @@ class IEC61850reportpool : public IEC61850baseBusiness {
   static int64_t getMillisecondTimeNow();
   //设置所有报告控制块的使能状态
   void setEnableStatus(bool status);
-  // 监听model->conn的状态量，及时使能B网
-  // void Protect();
 
   bool start() override;
   bool exit() override;
   bool restart() override;
   bool collect() override;
 
-  static std::pair<std::string, iec61850::IBusiness*> build(
-      IEC61850Board* board);
+  static std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> build(
+      std::shared_ptr<IEC61850Board> iec61850Board);
 };
-
+void reportCallbackFunction(void* parameter, ClientReport report);
 #endif  // LIBIEC61850_IEC61850REPORTPOOL_H

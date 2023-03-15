@@ -43,7 +43,7 @@ int IEC61850Board::getDebugInfo(const std::string& debugId,
     Info("d");
     //获取当前是佛停止采集
     bool debug_stop = true;
-    for (int i = 0; i < read_commands_.size(); ++i) {
+    for (uint i = 0; i < read_commands_.size(); ++i) {
       auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
       if (cmd != nullptr && true == cmd->inDebug) {
         debug_stop = false;
@@ -92,7 +92,7 @@ int IEC61850Board::getDebugInfo(const std::string& debugId,
     debugBeginTime_ = std::time(nullptr);
     bool inDebug = false;
     //判断是否有指令处于调试状态
-    for (int i = 0; i < read_commands_.size(); ++i) {
+    for (uint i = 0; i < read_commands_.size(); ++i) {
       auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
       if (cmd != nullptr) {
         if (cmd->inDebug) {
@@ -104,7 +104,7 @@ int IEC61850Board::getDebugInfo(const std::string& debugId,
 
     // 若设备不处于调试状态，把设备的所有读指令设为调试状态
     if (inDebug == false) {
-      for (int i = 0; i < read_commands_.size(); ++i) {
+      for (uint i = 0; i < read_commands_.size(); ++i) {
         auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
         if (cmd != nullptr) {
           cmd->inDebug = true;
@@ -117,7 +117,6 @@ int IEC61850Board::getDebugInfo(const std::string& debugId,
 
     nlohmann::json jsCmdList = nlohmann::json::array();
 
-    int i = 0;
     nlohmann::json jsCmd;
     nlohmann::json jsSpotList = nlohmann::json::array();
     jsCmd["command_id"] = 0;
@@ -220,6 +219,8 @@ int IEC61850Board::testIedConnect() {
   IedConnection_close(connB);
   IedConnection_destroy(connA);
   IedConnection_destroy(connB);
+  connA = nullptr;
+  connB = nullptr;
   if (err1 == IedClientError::IED_ERROR_OK ||
       err2 == IedClientError::IED_ERROR_OK) {
     return 0;

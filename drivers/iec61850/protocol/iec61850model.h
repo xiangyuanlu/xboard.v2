@@ -2,8 +2,6 @@
 // Created by a on 2022/4/17.
 //
 #pragma once
-#ifndef LIBIEC61850_IEC61850MODEL_H
-#define LIBIEC61850_IEC61850MODEL_H
 
 #include <map>
 #include <memory>
@@ -22,9 +20,9 @@
 
 class IEC61850Board;
 
-class IEC61850model {
+class IEC61850Model {
  public:
-  Board* board;
+  std::weak_ptr<Board> board;
   std::string instance;  // 报告实例号
   std::string timezone_ = "0";
   bool blobOption = false;
@@ -34,25 +32,24 @@ class IEC61850model {
       conn;  // 这个conn放在最下面，应最先被析构
 
   // 业务的builder
-  std::vector<std::function<std::pair<std::string, iec61850::IBusiness*>(
-      IEC61850Board*)>>
+  std::vector<std::function<
+      std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(
+          std::shared_ptr<IEC61850Board>)>>
       businessBuilder;
-  void withBusinesses(
-      std::function<
-          std::pair<std::string, iec61850::IBusiness*>(IEC61850Board*)>
-          builderFunc);
+  void withBusinesses(std::function<std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(
+                          std::shared_ptr<IEC61850Board>)>
+                          builderFunc);
   void buildBusinesses();
 
   // 模型构建，conn为依赖注入
-  IEC61850model(const std::string& timezone, bool bloboption,
-                const std::string& id, Board* board,
-                std::shared_ptr<iec61850::IConnection> connection);
-
+  IEC61850Model(const std::string& timezone, bool bloboption, const std::string& id,
+                std::shared_ptr<Board> board, std::shared_ptr<iec61850::IConnection> connection);
   // 连接
-  IedClientError Connect(const std::string& ip1, const std::string& ip2,
-                         int port);
+  IedClientError Connect(const std::string& ip1, const std::string& ip2,int port);
   IedConnection GetConnection();
   void Close();
-};
 
-#endif  // LIBIEC61850_IEC61850MODEL_H
+  void startAll();
+  void stopAll();
+  void exitModel();
+};

@@ -2,8 +2,9 @@
 
 #include "../iec61850_board.h"
 #include "iec61850model.h"
+
 XbrotherStatus IEC61850baseBusiness::getBoardStatus() {
-  auto board = this->model->board;
-  auto iec61850_board = static_cast<IEC61850Board*>(board);
-  return iec61850_board->iec61850status_;
+  auto temBoard = model.lock()->board.lock();
+  if (temBoard == nullptr) return XbrotherStatus::UnKown;
+  return temBoard->status_.Value();
 }

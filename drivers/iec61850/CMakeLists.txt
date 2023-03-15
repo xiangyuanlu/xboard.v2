@@ -22,7 +22,6 @@ target_sources(${TARGET_NAME} PRIVATE
         "iec61850_agent.cpp"
         "iec61850_blob_manager.cpp"
         "iec61850_command_builder.cpp"
-        #"iec61850_board_builder.cpp"
         "iec61850_board_manager.cpp"
         "iec61850_thread_scheduler.cpp"
         "protocol/iec61850_command.cpp"
@@ -41,11 +40,11 @@ target_sources(${TARGET_NAME} PRIVATE
 
 #add_subdirectory(test)
 
-target_include_directories(${TARGET_NAME} PUBLIC 
-"${CMAKE_CURRENT_LIST_DIR}/../../third_party/libiec61850-1.5" 
+target_include_directories(${TARGET_NAME} PUBLIC
+"${CMAKE_CURRENT_LIST_DIR}/../../third_party/libiec61850-1.5"
 )
 
-target_link_libraries(${TARGET_NAME} PUBLIC 
+target_link_libraries(${TARGET_NAME} PUBLIC
        drivers::foundation
        xlib::utils
        pthread

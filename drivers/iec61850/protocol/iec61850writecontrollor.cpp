@@ -8,33 +8,37 @@
 #include "../iec61850_board.h"
 #include "iec61850model.h"
 
-IEC61850writecontroller::IEC61850writecontroller(IEC61850model *model) {
+IEC61850WriteController::IEC61850WriteController(
+    std::shared_ptr<IEC61850Model> model) {
   this->model = model;
 }
 
-IEC61850writecontroller::~IEC61850writecontroller() {}
+IEC61850WriteController::~IEC61850WriteController() {}
 
-bool IEC61850writecontroller::writeoperate(std::string &ref, float inVal) {
-  IedClientError err;
-  // 设置值
-  MmsValue *setVal = MmsValue_newFloat(inVal);
-  IedConnection_writeObject(model->conn->GetRunningConn(), &err, ref.c_str(),
-                            IEC61850_FC_SP, setVal);
-  MmsValue_delete(setVal);
-  if (err != IED_ERROR_OK) {
-    Info("set ref {} value {} failed", ref, inVal);
-    std::cout << "set ref  " << ref << "value  " << inVal << "failed!"
-              << std::endl;
+bool IEC61850WriteController::writeOperate(std::string &ref, float inVal) {
+  auto temModel = model.lock();
+  if (temModel != nullptr && temModel->conn->available()) {
+    IedClientError err;
+    // 设置值
+    MmsValue *setVal = MmsValue_newFloat(inVal);
+    IedConnection_writeObject(temModel->conn->GetRunningConn(), &err, ref.c_str(),
+                              IEC61850_FC_SP, setVal);
+    MmsValue_delete(setVal);
+    if (err != IED_ERROR_OK) {
+      Info("set ref {} value {} failed", ref, inVal);
+      return false;
+    }
+    Info("set ref {} value {} successed", ref, inVal);
+    return true;
+  } else {
     return false;
   }
-  std::cout << "set ref  " << ref << "value  " << inVal << "successed!"
-            << std::endl;
-  return true;
 }
 
-bool IEC61850writecontroller::writeoperate(std::string &ref, sMmsValue *inVal) {
+bool IEC61850WriteController::writeOperate(std::string &ref, sMmsValue *inVal) {
+  auto temModel = model.lock();
   //判断连接是否可用
-  if (model->conn->available() == false) {
+  if (temModel == nullptr && temModel->conn->available() == false) {
     return false;
   }
 
@@ -43,14 +47,14 @@ bool IEC61850writecontroller::writeoperate(std::string &ref, sMmsValue *inVal) {
   //写入遥调值
   setVal = inVal;
 
-  auto board = model->board;
-  auto iec61850_board = static_cast<IEC61850Board *>(board);
+  auto temBoard = temModel->board.lock();
+  auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
 
   if (iec61850_board->refWriteSpotMap[ref]->fc_str == "FC_DC") {
-    IedConnection_writeObject(model->conn->GetRunningConn(), &err, ref.c_str(),
+    IedConnection_writeObject(temModel->conn->GetRunningConn(), &err, ref.c_str(),
                               IEC61850_FC_DC, setVal);
   } else if (iec61850_board->refWriteSpotMap[ref]->fc_str == "FC_SP") {
-    IedConnection_writeObject(model->conn->GetRunningConn(), &err, ref.c_str(),
+    IedConnection_writeObject(temModel->conn->GetRunningConn(), &err, ref.c_str(),
                               IEC61850_FC_SP, setVal);
   }
 
@@ -101,22 +105,20 @@ bool IEC61850writecontroller::writeoperate(std::string &ref, sMmsValue *inVal) {
   MmsValue_printToBuffer(inVal, valbuf, 100);
   if (err != IED_ERROR_OK) {
     Info("set ref {}  =  {} failed", ref, std::string(valbuf));
-    std::cout << "set ref  " << ref << " failed!" << std::endl;
-    std::cout << "err:  " << err << std::endl;
     return false;
   }
   Info("set ref {}  =  {} successed", ref, std::string(valbuf));
-  std::cout << "set ref  " << ref << " successed!" << std::endl;
   return true;
 }
 
-bool IEC61850writecontroller::start() { return true; }
+bool IEC61850WriteController::start() { return true; }
 
-bool IEC61850writecontroller::exit() { return true; }
+bool IEC61850WriteController::exit() { return true; }
 
-std::pair<std::string, iec61850::IBusiness *> IEC61850writecontroller::build(
-    IEC61850Board *board) {
-  auto writecontroller = new IEC61850writecontroller(board->model.get());
-  return std::pair<std::string, iec61850::IBusiness *>("writecontroller",
-                                                       writecontroller);
+std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850WriteController::build(
+    std::shared_ptr<IEC61850Board> iec61850Board) {
+  auto writecontroller =
+      std::make_shared<IEC61850WriteController>(iec61850Board->model);
+  return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(
+      "writecontroller", writecontroller);
 }

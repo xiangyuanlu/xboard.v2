@@ -9,18 +9,18 @@
 #include "iec61850model.h"
 #include "spot_value_manager.h"
 
-IEC61850reader::IEC61850reader(IEC61850model *model) {
+IEC61850reader::IEC61850reader(std::shared_ptr<IEC61850Model> model) {
   this->model = model;
   run = true;
-  // auto now = std::chrono::system_clock::now();
-  // lastTime = std::chrono::system_clock::to_time_t(now);
 }
 
 IEC61850reader::~IEC61850reader() {}
 
 bool IEC61850reader::readoperate() {
-  auto board = model->board;
-  auto iec61850_board = static_cast<IEC61850Board *>(board);
+  auto temModel = model.lock();
+
+  auto temBoard = temModel->board.lock();
+  auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
   if (iec61850_board->readSpotMap.empty()) {
     Info("device have no read spot except report");
     return false;
@@ -28,7 +28,7 @@ bool IEC61850reader::readoperate() {
   std::vector<SpotValue> valList;
   std::string val_str = "";
   IedClientError err;
-  MmsValue *read_result = NULL;
+  MmsValue *read_result = nullptr;
 
   int64_t mTimestamp = this->getMillisecondTimeNow();
   int i = 0;
@@ -36,11 +36,11 @@ bool IEC61850reader::readoperate() {
     val_str = "";
     if (!par.second->fc_str.empty() && par.second->fc_str == "FC_MX") {
       read_result =
-          IedConnection_readObject(model->conn->GetRunningConn(), &err,
+          IedConnection_readObject(temModel->conn->GetRunningConn(), &err,
                                    par.second->ref.c_str(), IEC61850_FC_MX);
     } else if (!par.second->fc_str.empty() && par.second->fc_str == "FC_DC") {
       read_result =
-          IedConnection_readObject(model->conn->GetRunningConn(), &err,
+          IedConnection_readObject(temModel->conn->GetRunningConn(), &err,
                                    par.second->ref.c_str(), IEC61850_FC_DC);
     } else if (par.second->fc_str.empty()) {
       std::cout << "FC is empty!" << std::endl;
@@ -52,7 +52,7 @@ bool IEC61850reader::readoperate() {
     }
     char buffer[500];
     uint32_t bufferSize = 500;
-    if (read_result != NULL) {
+    if (read_result != nullptr) {
       switch (MmsValue_getType(read_result)) {
         case MMS_STRUCTURE:
         case MMS_BIT_STRING: {
@@ -98,9 +98,6 @@ bool IEC61850reader::readoperate() {
           break;
       }
 
-      // std::cout << "read DA:  " << par.second->ref << "  value: " << val_str
-      //           << "  type: " << MmsValue_getTypeString(read_result)
-      //           << std::endl;
       valList.emplace_back(par.second->id, par.second->resource_id, val_str,
                            XbrotherStatus::Normal, mTimestamp / 1000, 0,
                            mTimestamp);
@@ -110,15 +107,14 @@ bool IEC61850reader::readoperate() {
       iec61850_board->readSpotValues[i]->timestamp = mTimestamp / 1000;
       iec61850_board->readSpotValues[i]->time_ms = mTimestamp;
     } else {
-      Error("board {} read {}  {} failed",
-            model->board->board_info_->resource_id, par.second->resource_id,
-            par.second->ref);
+      Error("board {} read {}  {} failed", temBoard->board_info_->resource_id,
+            par.second->resource_id, par.second->ref);
     }
     i++;
   }
   SpotValue brdVal;
-  brdVal.resource_id = board->board_info_->resource_id;
-  brdVal.status = iec61850_board->iec61850status_;
+  brdVal.resource_id = temBoard->board_info_->resource_id;
+  brdVal.status = temBoard->status_.Value();
   brdVal.value = std::to_string((int)brdVal.status);
   brdVal.timestamp = mTimestamp / 1000;
   SpotValueManager::Instance().AddValue(brdVal, valList);
@@ -127,8 +123,12 @@ bool IEC61850reader::readoperate() {
 
 void IEC61850reader::PushCommunicationError(enum XbrotherStatus status) {
   SpotValue brdVal;
-  auto board = this->model->board;
-  auto iec61850_board = static_cast<IEC61850Board *>(board);
+  auto board = this->model.lock()->board.lock();
+  if (board == nullptr) {
+    Error("board is null");
+    return;
+  }
+  auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(board);
 
   std::vector<SpotValue> val_vector;
   for (auto &spot : iec61850_board->readSpotValues) {
@@ -171,40 +171,36 @@ bool IEC61850reader::collect() {
   if (timeNow - lastTime < interval_ms) return false;
   lastTime = timeNow;
 
-  std::unique_lock<std::mutex> lock(this->model->conn->mu_cv);
-  if (this->model->conn == nullptr ||
-      this->model->conn->getTerminalFlag() == false) {
+  auto temModel = this->model.lock();
+  if (temModel->conn == nullptr || temModel->conn->getTerminalFlag() == false) {
     std::cout << "read collect exit" << std::endl;
     return false;
   }
 
-  if (!this->model->conn->available()) return false;
+  if (!temModel->conn->available()) return false;
 
   this->readoperate();
   return true;
 }
 
-bool IEC61850reader::start() {
-  Info("board {} read start", model->board->board_info_->resource_id);
-  return true;
-}
+bool IEC61850reader::start() { return true; }
 
 bool IEC61850reader::exit() {
   run = false;
-  std::cout << "read exit" << std::endl;
   return true;
 }
 
 bool IEC61850reader::restart() {
   lastTime = 0;
   run = true;
-  Info("board {} restart read ", model->board->board_info_->resource_id);
   return true;
 }
 
-std::pair<std::string, iec61850::IBusiness *> IEC61850reader::build(
-    IEC61850Board *board) {
-  auto reader = new IEC61850reader(board->model.get());
-  reader->interval_ms = board->board_info_->limit_interval;
-  return std::pair<std::string, iec61850::IBusiness *>("reader", reader);
+std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reader::build(
+    std::shared_ptr<IEC61850Board> iec61850Board) {
+  std::shared_ptr<IEC61850reader> reader =
+      std::make_shared<IEC61850reader>(iec61850Board->model);
+  reader->interval_ms = iec61850Board->board_info_->limit_interval;
+  return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>("reader",
+                                                                      reader);
 }
