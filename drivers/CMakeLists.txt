@@ -16,7 +16,7 @@ set(CMAKE_C_VISIBILITY_PRESET hidden)
 
 
 add_subdirectory(snmp)
-
+add_subdirectory(iec61850)
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../dist/plugins")
 
@@ -28,6 +28,6 @@ add_subdirectory(virtual)
 add_subdirectory(assets)
 add_subdirectory(universe)
 add_subdirectory(http)
-add_subdirectory(iec61850)
+
 # add_subdirectory(localos)
 # add_subdirectory(iec104)
