@@ -161,9 +161,9 @@ void SnmpService::HandleReq() {
   struct sockaddr_in client_addr;
   socklen_t socklen = sizeof(client_addr);
   std::vector<unsigned char> recv_buf;
-  recv_buf.resize(64 * 1024);
+  recv_buf.resize(MAX_SNMP_PACKET);
 
-  rv = recvfrom(m_fdUdpSocket, recv_buf.data(), recv_buf.size(), 0,
+  rv = recvfrom(m_fdUdpSocket, recv_buf.data(), MAX_SNMP_PACKET, 0,
                 (struct sockaddr *)&client_addr, &socklen);
   if (rv < 1) {
     //收包错误
