@@ -2660,18 +2660,44 @@ void codecmanager::Init() {
   //  * @param value 生成长度为原来一半的整数
   //  */
   DecodeFuncMap["HB"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
-    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+    int startPos = -1;
+    int size = -1;
+    for (const auto &arg : args) {
+      if (arg == "pspot" || (arg == "HB")) {
+        continue;
+      }
+      if (startPos < 0) {
+        absl::SimpleAtoi(arg, &startPos);
+      } else {
+        absl::SimpleAtoi(arg, &size);
+      }
+    }
+    if (startPos < 0) {
+      startPos = 0;
+    }
+    if (size <= 0) {
+      size = 0;
+    }
+    auto bf = [startPos,size](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
       if (param.bitcount > 0) {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
-      std::string res = std::string(param.count * 2, 0);
-
-      for (int i = 0; i < param.count; i++) {
-        res[i * 2 + 0] = HexTOChar(valBuffer[i] >> 4);
-        res[i * 2 + 1] = HexTOChar(valBuffer[i] & 0x0f);
+      std::string res = "";
+      
+      if(size>0){
+        for (int i = startPos; i < (startPos + size); i++) {
+        res += HexTOChar(valBuffer[i] >> 4);
+        res += HexTOChar(valBuffer[i] & 0x0f);
       }
+      }else{
+        for (int i = 0; i < param.count; i++) {
+        res+= HexTOChar(valBuffer[i] >> 4);
+        res+= HexTOChar(valBuffer[i] & 0x0f);  
+      }
+      }
+     
 
       value = res;
       return 0;
@@ -2868,19 +2894,17 @@ void codecmanager::Init() {
       if (param.bitcount > 0) {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
-      uint8_t ptm[256];
-      char str[256];
-      for (auto i = 0; i < param.count; i++) {
-        if (valBuffer[i] >= 0x41) {
-          ptm[i] = (uint8_t)(((uint8_t)(valBuffer[i] << 4)) / 16) + 0x09;
-        } else
-          ptm[i] = (uint8_t)(((uint8_t)(valBuffer[i] << 4)) / 16);
+      std::string res="";
+      for(int i =0; i<param.count;i++)
+      {
+        if(valBuffer[i]==0)
+        {
+          res+="00";
+        }else{
+          res+=valBuffer[i];
+        }
       }
-      for (auto i = 0; i < param.count; i++) {
-        str[i] = HexTOChar(ptm[i]);
-      }
-      str[param.count] = '\0';
-      value = (std::string)str;
+      value = res;
       return 0;
     };
 

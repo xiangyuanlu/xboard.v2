@@ -51,6 +51,8 @@ class Board {
   std::pair<int, std::string> AddTransFunc(const std::string& funcTxt, int id);
   void CompileFunc();
 
+  virtual ~Board(){};
+
   /**
    * @brief 开启抓包
    *

@@ -86,9 +86,7 @@ IEC61850_EXPORT int GetConfigUI(const std::string &protocol,
 // 实时测点，支持获取一批测点的实时采集值
 IEC61850_EXPORT int GetValue(const std::vector<std::string> &ids,
                              std::vector<SpotValue> &values) {
-  // std::cout << "Function GetValue start " << std::endl;
   SpotValueManager::Instance().GetValue(ids, values);
-  // std::cout << "Function GetValue" << std::endl;
   return 0;
 }
 
@@ -116,7 +114,6 @@ IEC61850_EXPORT int Control(
     return result;
   }
 
-  std::cout << "find spot failed" << std::endl;
   return -1;
 }
 
@@ -127,34 +124,21 @@ IEC61850_EXPORT int StartBoardCollect(
     if (board != nullptr) {
       board->status_.StartCollect();
       auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
-      // iec61850_board->iec61850status_ = XbrotherStatus::Normal;
-
-      if (iec61850_board->model->conn->available() == false) {
-        iec61850_board->model->conn->Connect(iec61850_board->model->conn->IPA,
-                                             iec61850_board->model->conn->IPB,
-                                             iec61850_board->model->conn->port);
-      }
-      if (iec61850_board->model->conn->available() == true) {
-        iec61850_board->iec61850status_ = XbrotherStatus::Normal;
-        for (auto &par : iec61850_board->model->businessPool) {
-          par.second->restart();
-        }
-      }
+      iec61850_board->model->startAll();
     }
   }
   return 0;
 }
 
-IEC61850_EXPORT int StopBoardCollect(
-    const std::vector<std::string> &board_ids) {
+IEC61850_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
   for (auto board_id : board_ids) {
     auto board = IEC61850BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
       board->status_.StopCollet();
       auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
-      iec61850_board->iec61850status_ = XbrotherStatus::StopCollect;
-      iec61850_board->model->conn->Close();  // 停止连接
+      iec61850_board->model->stopAll();
     }
+    Info("board {} stops collecting ", board_id);
   }
   return 0;
 }
@@ -218,7 +202,7 @@ IEC61850_EXPORT int TestConnection(const std::string &board_id,
     error_codes.push_back(98);  //超时
   }
 
-  if (sts >= 10 && sts <= 13 || sts == 5) {
+  if ((sts >= 10 && sts <= 13) || sts == 5) {
     error_codes.push_back(16);  //发送失败
   } else if (sts == IedClientError::IED_ERROR_OK) {
     error_codes.push_back(0);  //收发成功

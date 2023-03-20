@@ -2,9 +2,7 @@
 // Created by a on 2022/5/22.
 //
 
-#ifndef LIBIEC61850_IEC61850CONTROLLER_H
-#define LIBIEC61850_IEC61850CONTROLLER_H
-
+#pragma once
 #include <memory>
 #include <mutex>
 #include <string>
@@ -16,17 +14,18 @@
 
 class IEC61850Agent;
 class IEC61850Board;
-class IEC61850model;
+class IEC61850Model;
 
-class IEC61850controller : public IEC61850baseBusiness {
+class IEC61850Controller : public IEC61850baseBusiness {
+ private:
   std::mutex controlPool_mu;  // protect following
-  std::unordered_map<std::string, sControlObjectClient*> controlPool;
+  std::unordered_map<std::string, ControlObjectClient> controlPool;  // ControlObjectClient是指针
 
   ControlObjectClient getControlObject(std::string& ref);
 
  public:
-  IEC61850controller(IEC61850model* model);
-  ~IEC61850controller();
+  IEC61850Controller(std::shared_ptr<IEC61850Model> model);
+  ~IEC61850Controller();
 
   bool select(std::string& ref, bool inVal);
   bool select(std::string& ref, sMmsValue* inVal);
@@ -37,14 +36,10 @@ class IEC61850controller : public IEC61850baseBusiness {
 
   bool cancel(std::string& ref);
 
-  // void Protect();
-
   virtual bool start() override;
   virtual bool exit() override;
   virtual bool restart() override;
 
-  static std::pair<std::string, iec61850::IBusiness*> build(
-      IEC61850Board* board);
+  static std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> build(
+      std::shared_ptr<IEC61850Board> iec61850Board);
 };
-
-#endif  // LIBIEC61850_IEC61850CONTROLLER_H

@@ -9,70 +9,105 @@
 #include "../iec61850_board.h"
 #include "iec61850model.h"
 
-IEC61850connection::IEC61850connection() {
+IEC61850connection::IEC61850connection(std::shared_ptr<NetParam> net) {
   this->terminalflag = true;
+  this->RunningNetwork = NetworkIndex::unKnown;
   ConnA = IedConnection_create();
   ConnB = IedConnection_create();
+  netParam = net;
 }
 
-IEC61850connection::~IEC61850connection() {}
-
-bool IEC61850connection::exit() {
-  IedConnection_close(ConnA);
-  IedConnection_close(ConnB);
+IEC61850connection::~IEC61850connection() {
   is_close = 1;
   setTerminalFlag(false);
   RunningConn = nullptr;
   // 等待结束
   if (TcpAliveKeeper.joinable()) TcpAliveKeeper.join();
-  // if (TcpRecoverer.joinable()) TcpRecoverer.join();
-  IedConnection_destroy(ConnA);
-  IedConnection_destroy(ConnB);
+  if (ConnA != nullptr) {
+    IedConnection_close(ConnA);
+    IedConnection_destroy(ConnA);
+    ConnA = nullptr;
+  }
+  if (ConnB != nullptr) {
+    IedConnection_close(ConnB);
+    IedConnection_destroy(ConnB);
+    ConnB = nullptr;
+  }
+  Info("iec61850 connection exit");
+}
+
+bool IEC61850connection::exit() {
+  is_close = 1;
+  setTerminalFlag(false);
+  RunningConn = nullptr;
+  // 等待结束
+  if (TcpAliveKeeper.joinable()) TcpAliveKeeper.join();
+  if (ConnA != nullptr) {
+    IedConnection_close(ConnA);
+    IedConnection_destroy(ConnA);
+    ConnA = nullptr;
+  }
+  if (ConnB != nullptr) {
+    IedConnection_close(ConnB);
+    IedConnection_destroy(ConnB);
+    ConnB = nullptr;
+  }
   Info("iec61850 connection exit");
   return true;
 }
 
 // TODO: 负责重新连接
-void IEC61850connection::ConnectionRecoverer() {
-  IedClientError err;
-  while (1) {
-    {
-      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-      std::unique_lock<std::mutex> lock(this->mu_cv);
-      // this->cv.wait_for(lock, std::chrono::seconds(1));
-      if (this->getTerminalFlag() == false) {
-        std::cout << "ConnectionRecoverer exit" << std::endl;
-        return;
-      }
-    }
-    if (this->is_close == 1) return;
-    // IedConnection_close
-    IedConnection_getFileDirectoryEx(ConnA, &err, NULL, NULL, NULL);
-    if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED ||
-        err != IED_ERROR_OK) {
-      IedConnection_connect(this->ConnA, &err, IPA.c_str(), port);
-    }
-    IedConnection_getFileDirectoryEx(ConnB, &err, NULL, NULL, NULL);
-    if (IedConnection_getState(this->ConnB) != IED_STATE_CONNECTED ||
-        err != IED_ERROR_OK) {
-      IedConnection_connect(this->ConnB, &err, IPB.c_str(), port);
-    }
-  }
-}
+// void IEC61850connection::ConnectionRecoverer() {
+//   IedClientError err;
+//   while (1) {
+//     {
+//       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+//       std::unique_lock<std::mutex> lock(this->mu_cv);
+//       // this->cv.wait_for(lock, std::chrono::seconds(1));
+//       if (this->getTerminalFlag() == false) {
+//         std::cout << "ConnectionRecoverer exit" << std::endl;
+//         return;
+//       }
+//     }
+//     if (this->is_close == 1) return;
+//     // IedConnection_close
+//     IedConnection_getFileDirectoryEx(ConnA, &err, NULL, NULL, NULL);
+//     if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED ||
+//         err != IED_ERROR_OK) {
+//       IedConnection_connect(this->ConnA, &err, IPA.c_str(), port);
+//     }
+//     IedConnection_getFileDirectoryEx(ConnB, &err, NULL, NULL, NULL);
+//     if (IedConnection_getState(this->ConnB) != IED_STATE_CONNECTED ||
+//         err != IED_ERROR_OK) {
+//       IedConnection_connect(this->ConnB, &err, IPB.c_str(), port);
+//     }
+//   }
+// }
 
 void IEC61850connection::ConnectionListen() {
   bool flag;
   IedClientError err;
   while (1) {
+    auto temModel = model_.lock();
+    if (temModel == nullptr) {
+      Error("model is null");
+      return;
+    }
+    auto temBoard = temModel->board.lock();
+    if (temBoard == nullptr) {
+      Error("board is null");
+      return;
+    }
     // 1. 隔1秒检查一次state
     while (available() == true &&
            IedConnection_getState(this->GetConnection()) ==
                IED_STATE_CONNECTED) {
-      auto iter = this->model_.lock().get()->businessPool.find("reportPool");
-      if (iter != this->model_.lock().get()->businessPool.end()) {
+      auto iter = temModel->businessPool.find("reportPool");
+      if (iter != temModel->businessPool.end()) {
         auto reportpool =
             std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
-        if (!reportpool->run) {
+
+        if (reportpool != nullptr && !reportpool->run) {
           reportpool->restart();
           Info("report restart");
         }
@@ -80,31 +115,28 @@ void IEC61850connection::ConnectionListen() {
       }
 
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-      std::unique_lock<std::mutex> lock(this->mu_cv);
-      int64_t timeNow = getMillisecondTimeNow();
 
+      int64_t timeNow = getMillisecondTimeNow();
       MmsError mmsError;
       if (timeNow - lastTime > 50000) {
         MmsConnection_getDomainNames(IedConnection_getMmsConnection(ConnA),
                                      &mmsError);
         if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED ||
             mmsError != MMS_ERROR_NONE) {
-          IedConnection_connect(this->ConnA, &err, IPA.c_str(), port);
+          IedConnection_connect(this->ConnA, &err, netParam->IPA.c_str(), netParam->port);
         }
         MmsConnection_getDomainNames(IedConnection_getMmsConnection(ConnB),
                                      &mmsError);
         if (IedConnection_getState(this->ConnB) != IED_STATE_CONNECTED ||
             mmsError != MMS_ERROR_NONE) {
-          IedConnection_connect(this->ConnB, &err, IPB.c_str(), port);
+          IedConnection_connect(this->ConnB, &err, netParam->IPB.c_str(), netParam->port);
         }
         lastTime = timeNow;
       }
 
       // 这种做法是在退出时及时响应
       if (this->getTerminalFlag() == false) {
-        std::cout << "connection exit" << std::endl;
-        Info("board {} connection exit",
-             model_.lock().get()->board->board_info_->resource_id);
+        Info("board connection exit");
         return;
       }
 
@@ -116,17 +148,17 @@ void IEC61850connection::ConnectionListen() {
 
     // 此时已经出现原网络不可用的情况
     // 更改设备状态为通信中断
-    this->model_.lock().get()->board->status_.virDevInterrupt();
-    auto iec61850_board =
-        static_cast<IEC61850Board*>(this->model_.lock().get()->board);
-    iec61850_board->iec61850status_ = XbrotherStatus::CommunicationError;
+    temBoard->status_.virDevInterrupt();
+    auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
+    // if (iec61850_board != nullptr)
+    //   iec61850_board->iec61850status_ = XbrotherStatus::CommunicationError;
 
     //切换报告控制块的使能状态
-    auto iter = this->model_.lock().get()->businessPool.find("reportPool");
-    if (iter != this->model_.lock().get()->businessPool.end()) {
+    auto iter = temModel->businessPool.find("reportPool");
+    if (iter != temModel->businessPool.end()) {
       auto business =
-          std::static_pointer_cast<IEC61850reportpool>(iter->second);
-      business->setEnableStatus(false);
+          std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
+      if (business != nullptr) business->setEnableStatus(false);
     }
 
     // 2.查看哪个网络是可用的
@@ -134,24 +166,18 @@ void IEC61850connection::ConnectionListen() {
     {
       std::unique_lock<std::mutex> lock(this->mu);
       while (1) {
-        // std::cout << "设备状态：  "
-        //           << this->model_.lock().get()->board->status_.Value()
-        //           << std::endl;
         std::this_thread::sleep_for(std::chrono::milliseconds(400));
-        std::unique_lock<std::mutex> cv_lock(this->mu_cv);
-        // this->cv.wait_for(cv_lock, std::chrono::milliseconds(300));
         if (this->terminalflag == 0) {
-          std::cout << "connection exit" << std::endl;
           return;
         }
         //处于恢复过程也要判断是否被主动关闭
         if (this->is_close == 1) return;
 
         if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
-          IedConnection_connect(this->ConnA, &err, IPA.c_str(), port);
+          IedConnection_connect(this->ConnA, &err, netParam->IPA.c_str(), netParam->port);
         }
         if (IedConnection_getState(this->ConnB) != IED_STATE_CONNECTED) {
-          IedConnection_connect(this->ConnB, &err, IPB.c_str(), port);
+          IedConnection_connect(this->ConnB, &err, netParam->IPB.c_str(), netParam->port);
         }
 
         // 判断是否有连接上的网络
@@ -168,13 +194,13 @@ void IEC61850connection::ConnectionListen() {
       // 设置running的网络
       if (flag == 0) {
         this->RunningConn = this->ConnA;
-        this->RunningIP = this->IPA;
+        this->RunningIP = this->netParam->IPA;
         this->RunningNetwork = NetworkIndex::A;
         std::cout << "change to ethernet A" << std::endl;
         Info("net change to ethernet A");
       } else {
         this->RunningConn = this->ConnB;
-        this->RunningIP = this->IPB;
+        this->RunningIP = this->netParam->IPB;
         this->RunningNetwork = NetworkIndex::B;
         std::cout << "change to ethernet B" << std::endl;
         Info("net change to ethernet B ");
@@ -182,69 +208,58 @@ void IEC61850connection::ConnectionListen() {
     }
 
     //通信状态切为正常
-    iec61850_board->iec61850status_ = XbrotherStatus::Normal;
+    temBoard->status_.StartCollect();
+    // iec61850_board->iec61850status_ = XbrotherStatus::Normal;
 
     for (auto& par : this->model_.lock().get()->businessPool) {
       par.second->restart();
     }
-
-    // 3.换网完成，通知变量(重连和换网都会触发)
-    // {
-    //   std::unique_lock<std::mutex> cv_lock(this->mu_cv);
-    //   this->cv.notify_all();
-    // }
   }
 }
 
-IedClientError IEC61850connection::Connect(const std::string& ip1,
-                                           const std::string& ip2, int port) {
+IedClientError IEC61850connection::Connect() {
   IedClientError err1;
   IedClientError err2;
-  IPA = ip1;
-  this->port = port;
-  std::cout << "ip1:" << IPA.c_str() << " " << port << std::endl;
-  IedConnection_connect(ConnA, &err1, IPA.c_str(), port);
+  Info("IPA {} port {} connecting", netParam->IPA, netParam->port);
+  IedConnection_connect(ConnA, &err1, netParam->IPA.c_str(), netParam->port);
 
-  IPB = ip2;
-  std::cout << "ip2:" << IPB.c_str() << " " << port << std::endl;
-  IedConnection_connect(ConnB, &err2, IPB.c_str(), port);
+  Info("IPB {} port {} connecting", netParam->IPB, netParam->port);
+  IedConnection_connect(ConnB, &err2, netParam->IPB.c_str(), netParam->port);
 
-  RunningIP = ip1;
+  RunningIP = netParam->IPA;
   RunningNetwork = NetworkIndex::A;
   RunningConn = ConnA;
   is_close = 0;
 
-  std::cout << "connect status: "
-            << IedConnection_getState(this->GetRunningConn()) << std::endl;
-
   TcpAliveKeeper = std::thread(&IEC61850connection::ConnectionListen, this);
-  // TcpRecoverer = std::thread(&IEC61850connection::ConnectionRecoverer, this);
 
+  auto temBoard = model_.lock()->board.lock();
   if (err1 != IED_ERROR_OK && err2 != IED_ERROR_OK) {
-    // RunningConn = nullptr;
+    if (temBoard != nullptr)
+      Error("board {} connect failed!", temBoard->board_info_->resource_id);
+    else
+      Error("board connect failed!");
     return err1;
-    Error("board {} connect failed!",
-          model_.lock().get()->board->board_info_->resource_id);
   }
 
   return IED_ERROR_OK;
 }
 
+bool IEC61850connection::available() {
+  if (this->GetRunningConn() == nullptr) return false;
+  if (IedConnection_getState(this->GetRunningConn()) != IED_STATE_CONNECTED)
+    return false;
+  return true;
+}
+
 void IEC61850connection::Close() {
   is_close = 1;
   if (TcpAliveKeeper.joinable()) TcpAliveKeeper.join();
-  // if (TcpRecoverer.joinable()) TcpRecoverer.join();
+
   RunningConn = nullptr;
   IedConnection_close(ConnA);
   IedConnection_close(ConnB);
-  Info("board {} stop collect ,close connect",
-       model_.lock().get()->board->board_info_->resource_id);
-  // auto repotBusiness = std::dynamic_pointer_cast<IEC61850reportpool>(
-  //     model_.lock().get()->businessPool["reportPool"]);
-  // repotBusiness->PushCommunicationError(XbrotherStatus::CommunicationError);
-  // auto readBusiness = std::dynamic_pointer_cast<IEC61850reader>(
-  //     model_.lock().get()->businessPool["reader"]);
-  // readBusiness->PushCommunicationError(XbrotherStatus::CommunicationError);
+  Info("board stop collect ,close connect");
 }
 
 IedConnection IEC61850connection::GetConnection() {
