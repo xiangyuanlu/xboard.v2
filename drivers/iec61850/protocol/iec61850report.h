@@ -36,6 +36,7 @@ class ReportController {
   sClientReportControlBlock* rcb;
   MmsValue* entryID;
   std::string ref;
+  std::string rptID;
   std::string refwithoutinstance;
   std::weak_ptr<IEC61850Model> model;  // 向上的指针
   std::string datasetRef;

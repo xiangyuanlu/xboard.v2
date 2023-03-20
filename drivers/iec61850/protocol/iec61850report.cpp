@@ -24,10 +24,17 @@ IedClientError ReportController::connect() {
   IedClientError error;
   auto temModel = model.lock();
   if (temModel != nullptr && temModel->conn->available()) {
-    this->rcb = IedConnection_getRCBValues(temModel->conn->GetRunningConn(), &error,
-                                           ref.c_str(), this->rcb);
+    this->rcb = IedConnection_getRCBValues(temModel->conn->GetRunningConn(), &error, ref.c_str(),
+                                           this->rcb);
+
     if (error != IED_ERROR_OK) {
-      Info("获取rcb错误，err = {}", error);
+      Info("从设备获取rcb错误，err = {}，创建默认rcb", error);
+      this->rcb = ClientReportControlBlock_create(ref.c_str());
+      ClientReportControlBlock_setRptId(rcb, rptID.c_str());
+      if (rptID.empty())
+        Error("default rptID is null");
+      else
+        error = IED_ERROR_OK;
     }
     return error;
   } else {
@@ -132,6 +139,7 @@ IedClientError ReportController::SetCurrentEntryId() {
 }
 
 IedClientError ReportController::StartRCB() {
+  Info("start rcb");
   connect();
   IedClientError error;
   error = Disable();
