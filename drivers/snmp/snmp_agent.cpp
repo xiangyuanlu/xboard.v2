@@ -9,6 +9,7 @@
 #include <string_view>
 
 #include "iostream"
+#include "log/log.h"
 #include "protocol/snmp_command.h"
 #include "snmp_command_executor.h"
 #include "snmp_pp/auth_priv.h"
@@ -79,6 +80,16 @@ int SnmpAgent::AddBoard(std::shared_ptr<Board> board) {
   pre_info->protocol_ = "dummy_protocol";
   pre_info->update_t_ = 0;
   board_pre_info_[board->board_info_->resource_id] = pre_info;
+
+  int threadNum = 1;
+  std::map<std::string_view, std::string_view> KVMap = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  //选择Agent中设备参数的最大的线程数
+  if (auto kv = KVMap.find("concurrency"); kv != KVMap.end()) {
+    if (absl::SimpleAtoi(kv->second, &threadNum) == false) {
+      threadNum = 1;
+    }
+  }
+  if (threadNum > threadNum_ && threadNum <= 1000) threadNum_ = threadNum;
 
   Reset();
   return 0;

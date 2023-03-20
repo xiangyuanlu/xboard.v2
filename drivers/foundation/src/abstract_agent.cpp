@@ -13,6 +13,7 @@ AbstractAgent::AbstractAgent(const BoardInfo& info) {
   paramLine_ = info.transfer_param;
   params_ = absl::StrSplit(paramLine_, absl::ByAnyChar(";="));
   worker_ = std::make_shared<SchedulerWorker>(*this);
+  threadNum_ = 1;
 }
 
 int AbstractAgent::Start() { return 0; }
@@ -29,6 +30,16 @@ int AbstractAgent::AddBoard(shared_ptr<Board> board) {
     boards_.push_back(board);
     boards_by_id_[board->board_info_->resource_id] = board;
   }
+  int threadNum = 1;
+  std::map<std::string_view, std::string_view> KVMap = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  //选择Agent中设备参数的最大的线程数
+  if (auto kv = KVMap.find("concurrency"); kv != KVMap.end()) {
+    if (absl::SimpleAtoi(kv->second, &threadNum) == false) {
+      threadNum = 1;
+    }
+  }
+  if (threadNum > threadNum_ && threadNum <= 1000) threadNum_ = threadNum;
+
   Reset();
   return 0;
 }
@@ -136,20 +147,6 @@ int AbstractAgent::Reset() {
   }
   if (boards_.size() <= 0) return 0;
 
-  //选择第一个Board的协议参数中的concurrency_参数作为总的线程数量
-  int threadNum = 1;
-  auto board = boards_.front();
-
-  std::map<std::string_view, std::string_view> KVMap = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
-
-  if (auto kv = KVMap.find("concurrency"); kv != KVMap.end()) {
-    if (absl::SimpleAtoi(kv->second, &threadNum) == false) {
-      threadNum = 1;
-    }
-  }
-  if (threadNum < 0 || threadNum > 64) {
-    threadNum = 1;
-  }
-  worker_->Concurrency(threadNum);
+  worker_->Concurrency(threadNum_);
   return 0;
 }
