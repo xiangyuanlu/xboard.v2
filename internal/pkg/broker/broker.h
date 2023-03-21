@@ -2,29 +2,39 @@
 
 #include <memory>
 
-#include "internal/pkg/queue/queue.h"
-
+#include "internal/app/event/event_struct.h"
 #include "internal/pkg/config/queueconf.h"
-
+#include "internal/pkg/queue/queue.h"
 #include "pkg/boarddef/spot_value.h"
 
 namespace xbrother {
 
-	class IBroker {
-		public:
-			IBroker() {}
+class IBroker {
+ public:
+  IBroker() {}
 
-			virtual ~IBroker() {}
+  virtual ~IBroker() {}
 
-			virtual int Subscribe(const QueueConf *conf, std::shared_ptr<IQueue> &queue) = 0;
+  virtual int Subscribe(const QueueConf *conf,
+                        std::shared_ptr<IQueue> &queue) = 0;
 
-			virtual void UnSubscribe(const std::shared_ptr<IQueue> &queue) = 0;
+  virtual void UnSubscribe(const std::shared_ptr<IQueue> &queue) = 0;
 
 #ifdef PUSHDIRECT
-			virtual int Publish(const std::string &topicName, const SpotValue &bv, const std::vector<SpotValue> &svs) = 0;
+  virtual int Publish(const std::string &topicName, const SpotValue &bv,
+                      const std::vector<SpotValue> &svs) = 0;
 #else
-			virtual int Publish(const std::string &topicName, const std::string &data) = 0;
+  virtual int Publish(const std::string &topicName,
+                      const std::string &data) = 0;
 #endif
-	};
 
-} // namespace xbrother
+#ifdef PUSHDIRECT
+  virtual int PushEvent(const std::string &topicName,
+                        const EventInfo &eventInfo) = 0;
+#else
+  virtual int PushEvent(const std::string &topicName,
+                        const std::string &data) = 0;
+#endif
+};
+
+}  // namespace xbrother

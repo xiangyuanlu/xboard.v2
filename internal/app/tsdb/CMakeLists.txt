@@ -33,6 +33,6 @@ target_link_libraries(${TARGET_NAME}
 xlib::utils 
 # platform_pkg
 leveldb
-sqlite3 libzstd_static appmgr)
+sqlite3 libzstd_static appmgr event_app)
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")

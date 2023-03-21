@@ -33,6 +33,7 @@ target_link_libraries(${TARGET_NAME}  PRIVATE
     collect_app
     north_app
     strategy_app
-    tsdb_app)
+    tsdb_app
+    event_app)
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")

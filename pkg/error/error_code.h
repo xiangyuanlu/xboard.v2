@@ -133,4 +133,10 @@
 #define ENGINE_EIXT_ERROR 1902
 #define PRAMAS_TIMESEQUENCE_ERROR 1903
 
+// event 2000-2100
+#define TAR_FILE_ERROR 2000           //压缩包内文件错误
+#define RULE_PARSE_ERROR 2001         //规则文件解析错误
+#define ID_NOT_FOUND_ERROR 2002       //没找到对应的测点规则
+#define MEMORY_NOT_ENOUGH_ERROR 2003  //内存不足
+
 std::string getErrMsg(int err);

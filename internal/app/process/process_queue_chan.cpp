@@ -11,19 +11,27 @@ ProcessQueueByChan::ProcessQueueByChan(int capacity)
     :
 #ifdef LIBGO
 #ifdef PUSHDIRECT
-      chan_(std::make_shared<co_chan<std::shared_ptr<SpotValueWrapper>>>(capacity)),
+      chan_(std::make_shared<co_chan<std::shared_ptr<SpotValueWrapper>>>(
+          capacity)),
+      eventChan_(
+          std::make_shared<co_chan<std::shared_ptr<EventInfo>>>(capacity)),
 #else
       chan_(std::make_shared<co_chan<std::string>>(capacity)),
+      eventChan_(std::make_shared<co_chan<std::string>>(capacity)),
 #endif
 #else
 #ifdef PUSHDIRECT
       chan_(std::make_shared<std::list<std::shared_ptr<SpotValueWrapper>>>()),
+      eventChan_(std::make_shared<std::list<std::shared_ptr<EventInfo>>>()),
 #else
       chan_(std::make_shared<std::list<std::string>>()),
+      eventChan_(std::make_shared<std::list<std::string>>()),
 #endif
 #endif
       size_(0),
-      capacity_(static_cast<size_t>(capacity)) {
+      capacity_(static_cast<size_t>(capacity)),
+      eventSize_(0),
+      eventCapacity_(static_cast<size_t>(capacity)) {
 }
 
 #ifdef PUSHDIRECT
@@ -44,6 +52,27 @@ bool ProcessQueueByChan::Push(const std::shared_ptr<SpotValueWrapper> &data) {
     flag = true;
   }
   chanLock_.unlock();
+#endif
+  return flag;
+}
+
+bool ProcessQueueByChan::PushEvent(const std::shared_ptr<EventInfo> &data) {
+  bool flag = false;
+#ifdef LIBGO
+  flag = eventChan_->TryPush(data);
+  if (flag) {
+    eventChanLock_.lock();
+    ++eventSize_;
+    eventChanLock_.unlock();
+  }
+#else
+  eventChanLock_.lock();
+  if (eventSize_ < eventCapacity_) {  //避免使用list.size()，时间复杂度O(N)
+    eventChan_->emplace_back(data);
+    ++eventSize_;
+    flag = true;
+  }
+  eventChanLock_.unlock();
 #endif
   return flag;
 }
@@ -70,7 +99,30 @@ bool ProcessQueueByChan::Pop(std::shared_ptr<SpotValueWrapper> &data) {
   return flag;
 }
 
-void ProcessQueueByChan::PushWait(const std::shared_ptr<SpotValueWrapper> &data) {
+bool ProcessQueueByChan::PopEvent(std::shared_ptr<EventInfo> &data) {
+  bool flag = false;
+#ifdef LIBGO
+  flag = eventChan_->TryPop(data);
+  if (flag) {
+    eventChanLock_.lock();
+    --eventSize_;
+    eventChanLock_.unlock();
+  }
+#else
+  eventChanLock_.lock();
+  if (eventSize_ > 0) {  //避免使用list.size()，时间复杂度O(N)
+    data = eventChan_->front();
+    eventChan_->pop_front();
+    --eventSize_;
+    flag = true;
+  }
+  eventChanLock_.unlock();
+#endif
+  return flag;
+}
+
+void ProcessQueueByChan::PushWait(
+    const std::shared_ptr<SpotValueWrapper> &data) {
 #ifdef LIBGO
   chan_ << data;
   chanLock_.lock();
@@ -128,6 +180,27 @@ bool ProcessQueueByChan::Push(const std::string &data) {
   return flag;
 }
 
+bool ProcessQueueByChan::PushEvent(const std::string &data) {
+  bool flag = false;
+#ifdef LIBGO
+  flag = eventChan_->TryPush(data);
+  if (flag) {
+    eventChanLock_.lock();
+    ++eventSize_;
+    eventChanLock_.unlock();
+  }
+#else
+  eventChanLock_.lock();
+  if (eventSize_ < eventCapacity_) {  //避免使用list.size()，时间复杂度O(N)
+    eventChan_->emplace_back(data);
+    ++eventSize_;
+    flag = true;
+  }
+  eventChanLock_.unlock();
+#endif
+  return flag;
+}
+
 bool ProcessQueueByChan::Pop(std::string &data) {
   bool flag = false;
 #ifdef LIBGO
@@ -146,6 +219,28 @@ bool ProcessQueueByChan::Pop(std::string &data) {
     flag = true;
   }
   chanLock_.unlock();
+#endif
+  return flag;
+}
+
+bool ProcessQueueByChan::PopEvent(std::string &data) {
+  bool flag = false;
+#ifdef LIBGO
+  flag = eventChan_->TryPop(data);
+  if (flag) {
+    eventChanLock_.lock();
+    --eventSize_;
+    eventChanLock_.unlock();
+  }
+#else
+  eventChanLock_.lock();
+  if (eventSize_ > 0) {  //避免使用list.size()，时间复杂度O(N)
+    data = eventChan_->front();
+    eventChan_->pop_front();
+    --eventSize_;
+    flag = true;
+  }
+  eventChanLock_.unlock();
 #endif
   return flag;
 }
@@ -211,6 +306,32 @@ size_t ProcessQueueByChan::Size() {
   chanLock_.lock_shared();
   size = size_;
   chanLock_.unlock_shared();
+  return size;
+}
+
+bool ProcessQueueByChan::IsEventFull() {
+  bool isFull = false;
+  eventChanLock_.lock_shared();
+  if (eventSize_ == eventCapacity_) {
+    isFull = true;
+  }
+  eventChanLock_.unlock_shared();
+  return isFull;
+}
+
+size_t ProcessQueueByChan::FreeEventSize() {
+  size_t size = 0;
+  eventChanLock_.lock_shared();
+  size = eventCapacity_ - eventSize_;
+  eventChanLock_.unlock_shared();
+  return size;
+}
+
+size_t ProcessQueueByChan::EventSize() {
+  size_t size = 0;
+  eventChanLock_.lock_shared();
+  size = eventSize_;
+  eventChanLock_.unlock_shared();
   return size;
 }
 

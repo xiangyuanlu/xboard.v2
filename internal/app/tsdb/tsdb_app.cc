@@ -48,7 +48,8 @@ int TsdbApp::Init(IAppContext *context) {
     Error("GetAppConfByName tsdb return null");
     return PARAMS_ERROR;
   }
-  xbrother::EnvVar::GetInstance()->CombineConf<TsdbConf>(appConf->conf, tsdb_json, cfg_);
+  xbrother::EnvVar::GetInstance()->CombineConf<TsdbConf>(appConf->conf,
+                                                         tsdb_json, cfg_);
 
   //获取上游的处理器
   auto app = appmgr->GetAppByName("process");
@@ -65,12 +66,14 @@ int TsdbApp::Init(IAppContext *context) {
   //订阅上游处理器的测点队列
   ret = processApp_->Subscribe(&cfg_->subscribe.valueQueue, valueQueue_);
   if (ret != SUCCESS_X) {
-    Error("Subscribe queue:{} failed:{}", cfg_->subscribe.valueQueue.queue, getErrMsg(ret));
+    Error("Subscribe queue:{} failed:{}", cfg_->subscribe.valueQueue.queue,
+          getErrMsg(ret));
     return ret;
   }
 
   //初始化TSDB配置数据库管理器
-  if (SUCCESS_X != (ret = TsdbConfDBHelper::GetInstance()->Init(&cfg_->confDB))) {
+  if (SUCCESS_X !=
+      (ret = TsdbConfDBHelper::GetInstance()->Init(&cfg_->confDB))) {
     Error("tsdb conf db helper init failed:{}", getErrMsg(ret));
     return ret;
   }
@@ -87,30 +90,40 @@ int TsdbApp::Init(IAppContext *context) {
   useLocalStroage = cfg_->storageDefault.staticConf.useLocalStorage;
   if (useLocalStroage) {
     mountPath_ = cfg_->storageDefault.staticConf.localPersistenceHeadDir;
-    Info("Use local stroage path {} ", cfg_->storageDefault.staticConf.localPersistenceHeadDir, cfg_->storageDefault.staticConf.persistenceDir);
+    Info("Use local stroage path {} ",
+         cfg_->storageDefault.staticConf.localPersistenceHeadDir,
+         cfg_->storageDefault.staticConf.persistenceDir);
   }
   // //如果存储，就要检查TF卡是否存在，并初始化levelDB
   if (dynamicConf.storage) {
     if (!useLocalStroage) {
       //判断是否插入TF卡，并获取挂载目录
-      if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice, mountPath_) || mountPath_.empty()) {
+      if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice,
+                       mountPath_) ||
+          mountPath_.empty()) {
         dynamicConf.storage = 0;
-        ret = TsdbConfDBHelper::GetInstance()->GetConfDB()->UpdateConf(dynamicConf);
+        ret = TsdbConfDBHelper::GetInstance()->GetConfDB()->UpdateConf(
+            dynamicConf);
         if (ret != SUCCESS_X) {
           Error("no TF card, set storage to false failed:{}", getErrMsg(ret));
         }
         Error("no TF card, so set storage to false");
         return SUCCESS_X;
       }
-      Info("getMountDir {} mount to {}", cfg_->storageDefault.staticConf.persistenceDevice, mountPath_);
+      Info("getMountDir {} mount to {}",
+           cfg_->storageDefault.staticConf.persistenceDevice, mountPath_);
     }
 
     //初始化TSDB存储引擎
-    if (SUCCESS_X != (ret = TsdbEngineHelper::GetInstance()->Init(&cfg_->storageDefault.staticConf, &dynamicConf, &cfg_->tsdbEngine))) {
+    if (SUCCESS_X != (ret = TsdbEngineHelper::GetInstance()->Init(
+                          &cfg_->storageDefault.staticConf, &dynamicConf,
+                          &cfg_->tsdbEngine))) {
       dynamicConf.storage = 0;
-      ret = TsdbConfDBHelper::GetInstance()->GetConfDB()->UpdateConf(dynamicConf);
+      ret =
+          TsdbConfDBHelper::GetInstance()->GetConfDB()->UpdateConf(dynamicConf);
       if (ret != SUCCESS_X) {
-        Error("TsdbEngineHelper init failed, set storage to false failed:{}", getErrMsg(ret));
+        Error("TsdbEngineHelper init failed, set storage to false failed:{}",
+              getErrMsg(ret));
       }
       Error("TsdbEngineHelper init failed, so set storage to false");
       return SUCCESS_X;
@@ -119,6 +132,15 @@ int TsdbApp::Init(IAppContext *context) {
       Info("tsdb engine init success");
     }
   }
+
+  //设置最大存储数量
+  app = appmgr->GetAppByName("event");
+  if (app != nullptr) {
+    m_eventApp = dynamic_cast<EventApp *>(app.get());
+    m_eventApp->SetEventStorage(dynamicConf.maxEvent);
+    Info("Max event :{}", dynamicConf.maxEvent);
+  }
+
   return SUCCESS_X;
 }
 
@@ -158,15 +180,21 @@ std::string TsdbApp::GetName() { return "tsdb"; }
 
 std::string TsdbApp::GetVersion() { return "0.0.1"; }
 
-int TsdbApp::GetHistoryData(std::vector<std::string> &ids, uint64_t begin, uint64_t end, std::unordered_map<std::string, std::vector<SpotValue>> &res2values) {
+int TsdbApp::GetHistoryData(
+    std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+    std::unordered_map<std::string, std::vector<SpotValue>> &res2values) {
   //只允许查询若干天内的时序数据
-  if (begin > end || end - begin > uint64_t(cfg_->storageDefault.staticConf.maxSearchTimeLength) * 24 * 60 * 60) {
+  if (begin > end ||
+      end - begin >
+          uint64_t(cfg_->storageDefault.staticConf.maxSearchTimeLength) * 24 *
+              60 * 60) {
     Error("params begin:{} end:{} is out of limit", begin, end);
     return PRAMAS_TIMELIMIT_ERROR;
   }
 
   //只允许查询若干个以内测点的时序数据
-  if (ids.size() > (size_t)cfg_->storageDefault.staticConf.maxSearchPointCount) {
+  if (ids.size() >
+      (size_t)cfg_->storageDefault.staticConf.maxSearchPointCount) {
     Error("params resource_id size:{} is out of limit", ids.size());
     return PRAMAS_SPOTSIZE_ERROR;
   }
@@ -176,14 +204,16 @@ int TsdbApp::GetHistoryData(std::vector<std::string> &ids, uint64_t begin, uint6
     return ENGINE_EIXT_ERROR;
   }
   //获取时序数据
-  int ret = TsdbEngineHelper::GetInstance()->GetTsdbEngine()->Search(ids, begin, end, res2values);
+  int ret = TsdbEngineHelper::GetInstance()->GetTsdbEngine()->Search(
+      ids, begin, end, res2values);
   if (ret != SUCCESS_X) {
     Error("TsdbEngine Search failed:{}", getErrMsg(ret));
   }
   return ret;
 }
 
-int TsdbApp::GetHistoryData(const GetHistoryDataReq *request, GetHistoryDataResp *response) {
+int TsdbApp::GetHistoryData(const GetHistoryDataReq *request,
+                            GetHistoryDataResp *response) {
   //请求的测点列表
   std::vector<std::string> resource_list;
   int size = request->resource_id_size();
@@ -194,7 +224,8 @@ int TsdbApp::GetHistoryData(const GetHistoryDataReq *request, GetHistoryDataResp
 
   //获取时序数据
   std::unordered_map<std::string, std::vector<SpotValue>> res2values;
-  int ret = GetHistoryData(resource_list, request->begin(), request->end(), res2values);
+  int ret = GetHistoryData(resource_list, request->begin(), request->end(),
+                           res2values);
   if (ret != SUCCESS_X) return ret;
 
   //返回结果
@@ -203,7 +234,8 @@ int TsdbApp::GetHistoryData(const GetHistoryDataReq *request, GetHistoryDataResp
     data->set_resource_id(it.first);
     for (auto &spotvalue : it.second) {
       SnapValue *value = data->add_values();
-      value->set_time(util::UnixTime2Str(spotvalue.timestamp, "%Y-%m-%d %H:%M:%S"));
+      value->set_time(
+          util::UnixTime2Str(spotvalue.timestamp, "%Y-%m-%d %H:%M:%S"));
       value->set_val_snap(spotvalue.value);
     }
   }
@@ -215,7 +247,9 @@ int TsdbApp::GetTsdbConfig(const Empty *request, GetTsdbConfigResp *response) {
   Debug("useLocalStroage:{},mountPath_:{}", useLocalStroage, mountPath_);
   if (!useLocalStroage) {
     //如果用户插TF卡，则要及时挂载
-    if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice, mountPath_) || mountPath_.empty()) {
+    if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice,
+                     mountPath_) ||
+        mountPath_.empty()) {
       response->set_tf_volume(0);
       response->set_use_volume(0);
       Error("no TF card");
@@ -229,10 +263,12 @@ int TsdbApp::GetTsdbConfig(const Empty *request, GetTsdbConfigResp *response) {
     Error("statfs {} failed:{}", mountPath_, strerror(errno));
   } else {
     //获取整体和空闲空间，等同df第二列和第四列
-    double totalSpace = (double)diskInfo.f_bfree * ((double)diskInfo.f_bsize / 1048576.0);
+    double totalSpace =
+        (double)diskInfo.f_bfree * ((double)diskInfo.f_bsize / 1048576.0);
     double spaceUsage = 0.0;
     if (nullptr != TsdbEngineHelper::GetInstance()->GetTsdbEngine()) {
-      TsdbEngineHelper::GetInstance()->GetTsdbEngine()->GetSpaceUsage(spaceUsage);
+      TsdbEngineHelper::GetInstance()->GetTsdbEngine()->GetSpaceUsage(
+          spaceUsage);
     }
 
     // tf_volume和use_volume单位M
@@ -250,6 +286,7 @@ int TsdbApp::GetTsdbConfig(const Empty *request, GetTsdbConfigResp *response) {
   //与前端协商参数
   response->set_period(dynamicConf.spotTimeInterval / 60);
   response->set_storage_time(dynamicConf.maxPersistenceTime);
+  response->set_max_event(dynamicConf.maxEvent);
   if (true == dynamicConf.storage)
     response->set_storage_switch(1);
   else
@@ -264,27 +301,35 @@ int TsdbApp::PostTsdbConfig(const PostTsdbConfigReq *request, Empty *response) {
   dynamicConf.spotTimeInterval = request->period() * 60;
   dynamicConf.maxPersistenceTime = request->storage_time();
   dynamicConf.storage = request->storage_switch() != 0;
+  dynamicConf.maxEvent = request->max_event();
   int ret = 0;
 
   //如果web页面开启存储。则要检查TF卡是否存在，
   if (dynamicConf.storage) {
-    if (0 >= dynamicConf.maxPersistenceTime || 0 >= dynamicConf.spotTimeInterval) {
+    if (0 >= dynamicConf.maxPersistenceTime ||
+        0 >= dynamicConf.spotTimeInterval) {
       Error("storage period or storage time less than 0");
       return PARAMS_ERROR;
     }
+
     if (!useLocalStroage) {
       //判断是否插入TF卡，并获取挂载目录
-      if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice, mountPath_) || mountPath_.empty()) {
+      if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice,
+                       mountPath_) ||
+          mountPath_.empty()) {
         Error("no TF card");
         return NORTH_UPD_NO_TF_CARD_ERROR;
       }
     }
 
     //如果没有初始化DB，则创建DB。only init engin
-    Info("getMountDir {} mount to {}", cfg_->storageDefault.staticConf.persistenceDevice, mountPath_);
+    Info("getMountDir {} mount to {}",
+         cfg_->storageDefault.staticConf.persistenceDevice, mountPath_);
 
     //初始化TSDB存储引擎
-    if (SUCCESS_X != (ret = TsdbEngineHelper::GetInstance()->Init(&cfg_->storageDefault.staticConf, &dynamicConf, &cfg_->tsdbEngine))) {
+    if (SUCCESS_X != (ret = TsdbEngineHelper::GetInstance()->Init(
+                          &cfg_->storageDefault.staticConf, &dynamicConf,
+                          &cfg_->tsdbEngine))) {
       Error("TsdbEngineHelper init failed:{}", getErrMsg(ret));
       return ret;
     }
@@ -301,7 +346,8 @@ int TsdbApp::PostTsdbConfig(const PostTsdbConfigReq *request, Empty *response) {
 
   if (nullptr != TsdbEngineHelper::GetInstance()->GetTsdbEngine()) {
     // TSDB存储引擎更新存储配置
-    ret = TsdbEngineHelper::GetInstance()->GetTsdbEngine()->UpdateTsdbConfig(&dynamicConf);
+    ret = TsdbEngineHelper::GetInstance()->GetTsdbEngine()->UpdateTsdbConfig(
+        &dynamicConf);
     if (ret != SUCCESS_X) {
       Error("TsdbEngine UpdateTsdbConfig failed:{}", getErrMsg(ret));
       return ret;
@@ -311,7 +357,7 @@ int TsdbApp::PostTsdbConfig(const PostTsdbConfigReq *request, Empty *response) {
   }
   //通知数据存储线程更新TSDB配置
   setTsdbUpdateFlag(true);
-
+  m_eventApp->SetEventStorage(dynamicConf.maxEvent);
   return SUCCESS_X;
 }
 
@@ -319,9 +365,12 @@ int TsdbApp::getTsdbConfigFromDbOrDefault(StorageDynamicConf &dynamicConf) {
   // TSDB配置数据库有数据则反序列化，否则使用默认配置
   int ret = TsdbConfDBHelper::GetInstance()->GetConfDB()->GetConf(dynamicConf);
   if (ret == NOT_EXIST_ERROR) {
-    dynamicConf.spotTimeInterval = cfg_->storageDefault.dynamicConf.spotTimeInterval;
-    dynamicConf.maxPersistenceTime = cfg_->storageDefault.dynamicConf.maxPersistenceTime;
+    dynamicConf.spotTimeInterval =
+        cfg_->storageDefault.dynamicConf.spotTimeInterval;
+    dynamicConf.maxPersistenceTime =
+        cfg_->storageDefault.dynamicConf.maxPersistenceTime;
     dynamicConf.storage = cfg_->storageDefault.dynamicConf.storage;
+    dynamicConf.maxEvent = cfg_->storageDefault.dynamicConf.maxEvent;
     ret = SUCCESS_X;
   }
   return ret;
@@ -421,8 +470,10 @@ void TsdbApp::storageFunc(int threadNum) {
     //}
 
     if (!hasValue && !hasEvent) {  //队列没数据则休眠
-      // Info("storage thread {} has no data to consume, waiting for queue data...", threadNum);
-      std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->subscribe.sleepInterval));
+      // Info("storage thread {} has no data to consume, waiting for queue
+      // data...", threadNum);
+      std::this_thread::sleep_for(
+          std::chrono::milliseconds(cfg_->subscribe.sleepInterval));
     }
   }
   Info("tsdb storage thread {} stopped success", threadNum);
@@ -442,18 +493,24 @@ void TsdbApp::setTsdbUpdateFlag(bool flag) {
   }
 }
 
-bool TsdbApp::isStoragePolicySatisfy(const SpotValue &sv, const StorageDynamicConf &dynamicConf) {
+bool TsdbApp::isStoragePolicySatisfy(const SpotValue &sv,
+                                     const StorageDynamicConf &dynamicConf) {
   //采用间隔存储策略，即下一条数据时间戳必须大于当前数据时间戳一定值才会存储
   std::lock_guard<std::mutex> lock(res2TimeLock_);
   auto it = res2Time_.find(sv.resource_id);
   do {
     //运行中修改时间至以前，刷新时间差
     if (it != res2Time_.end() && sv.timestamp < startTimeStamp_ + it->second) {
-      Error("systime has been reset,sv.timestamp:{},startTimeStamp_ + it->second:{}", sv.timestamp, startTimeStamp_ + it->second);
+      Error(
+          "systime has been reset,sv.timestamp:{},startTimeStamp_ + "
+          "it->second:{}",
+          sv.timestamp, startTimeStamp_ + it->second);
       startTimeStamp_ = sv.timestamp;
       break;
     }
-    if (it != res2Time_.end() && sv.timestamp < startTimeStamp_ + it->second + dynamicConf.spotTimeInterval) {
+    if (it != res2Time_.end() &&
+        sv.timestamp <
+            startTimeStamp_ + it->second + dynamicConf.spotTimeInterval) {
       return false;
     }
   } while (0);

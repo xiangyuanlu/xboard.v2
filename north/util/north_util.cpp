@@ -1,6 +1,7 @@
 #include "north_util.h"
 
 using namespace internal::pkg::proto::north;
+using namespace internal::pkg::proto::event;
 
 namespace xbrother {
 namespace xboard {
@@ -8,7 +9,9 @@ NorthUtil::NorthUtil(/* args */) {}
 
 NorthUtil::~NorthUtil() {}
 
-std::string NorthUtil::EncodeByProtobuf(std::shared_ptr<SpotValue> boardInfo, std::shared_ptr<std::vector<SpotValue>> spotValue) {
+std::string NorthUtil::EncodeByProtobuf(
+    std::shared_ptr<SpotValue> boardInfo,
+    std::shared_ptr<std::vector<SpotValue>> spotValue) {
   ValpkgBundle vb;
   auto header = vb.add_valpkgs();
   header->set_resource_id(boardInfo->resource_id.c_str());
@@ -32,7 +35,9 @@ std::string NorthUtil::EncodeByProtobuf(std::shared_ptr<SpotValue> boardInfo, st
   return vb.SerializeAsString();
 }
 
-std::string NorthUtil::EncodeByRapidJson(std::shared_ptr<SpotValue> boardInfo, std::shared_ptr<std::vector<SpotValue>> spotValue) {
+std::string NorthUtil::EncodeByRapidJson(
+    std::shared_ptr<SpotValue> boardInfo,
+    std::shared_ptr<std::vector<SpotValue>> spotValue) {
   rapidjson::StringBuffer sb;
   rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(sb);
   writer.StartObject();
@@ -95,6 +100,115 @@ std::string NorthUtil::EncodeByRapidJson(std::shared_ptr<SpotValue> boardInfo, s
   return sb.GetString();
 }
 
+std::string NorthUtil::EncodeEventToJS(std::shared_ptr<EventInfo> eventInfo) {
+  rapidjson::StringBuffer sb;
+  rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(sb);
+  writer.StartObject();
+  //设备信息
+  writer.Key("guid");
+  writer.String(eventInfo->guid.c_str());
+  writer.Key("resource_id");
+  writer.String(eventInfo->resourceId.c_str());
+  writer.Key("round_cycle");
+  writer.StartArray();
+  {
+    writer.StartObject();
+    writer.Key("status");
+    writer.Int((int)eventInfo->state.status);
+    writer.Key("timestamp");
+    writer.Int64((int)eventInfo->state.createtime);
+    writer.Key("processor");
+    writer.String(eventInfo->state.processor.c_str());
+    writer.Key("snapshot");
+    writer.String(eventInfo->state.snapshot.c_str());
+    writer.Key("description");
+    writer.String(eventInfo->state.description.c_str());
+    writer.EndObject();
+  }
+  writer.EndArray();
+  writer.Key("life_cycle");
+  writer.StartArray();
+  {
+    writer.StartObject();
+    writer.Key("status");
+    writer.Int((int)eventInfo->state.status);
+    writer.Key("timestamp");
+    writer.Int64((int)eventInfo->state.createtime);
+    writer.Key("processor");
+    writer.String(eventInfo->state.processor.c_str());
+    writer.Key("snapshot");
+    writer.String(eventInfo->state.snapshot.c_str());
+    writer.Key("description");
+    writer.String(eventInfo->state.description.c_str());
+    // map
+    writer.EndObject();
+  }
+  writer.EndArray();
+  writer.Key("system_type");
+  writer.String(eventInfo->systemType.c_str());
+  writer.Key("level");
+  writer.Int((int)eventInfo->level);
+  writer.Key("type");
+  writer.Int((int)eventInfo->type);
+  writer.Key("category");
+  writer.Int((int)eventInfo->category);
+  writer.Key("sub_category");
+  writer.Int((int)eventInfo->subCategory);
+  writer.Key("produce_reason");
+  writer.Int((int)eventInfo->produceReason);
+  writer.Key("suggest");
+  writer.String(eventInfo->suggest.c_str());
+  writer.Key("labels");
+  writer.String(eventInfo->labels.c_str());
+  writer.Key("resource_info");
+  {
+    writer.StartObject();
+    writer.Key("location");
+    writer.String(eventInfo->resourceInfo.location.c_str());
+    writer.Key("location_display_name");
+    writer.String(eventInfo->resourceInfo.locationDisplayName.c_str());
+    writer.Key("device_id");
+    writer.String(eventInfo->resourceInfo.deviceID.c_str());
+    writer.Key("name");
+    writer.String(eventInfo->resourceInfo.name.c_str());
+    writer.Key("extends");
+    writer.String(eventInfo->resourceInfo.name.c_str());
+    writer.EndObject();
+  }
+  writer.EndObject();
+  return sb.GetString();
+}
+
+std::string NorthUtil::EncodeEventToPB(std::shared_ptr<EventInfo> eventInfo) {
+  EventContent evDes;
+  evDes.set_guid(eventInfo->guid);
+  evDes.set_resource_id(eventInfo->resourceId);
+
+  auto lifeCycle = evDes.add_life_cycle();
+  lifeCycle->set_status(EventStatus(eventInfo->state.status));
+  lifeCycle->set_timestamp(eventInfo->state.createtime);
+  lifeCycle->set_source(eventInfo->state.processor);
+  lifeCycle->set_source_display_name(eventInfo->state.description);
+  lifeCycle->set_snapshot(eventInfo->state.snapshot);
+  lifeCycle->set_description(eventInfo->state.description);
+
+  evDes.set_system_type(eventInfo->systemType);
+  evDes.set_level(EventLevel(eventInfo->level));
+  evDes.set_type(EventType(eventInfo->type));
+  evDes.set_category(EventCategory(eventInfo->category));
+  evDes.set_sub_category(EventSubCategory(eventInfo->subCategory));
+  evDes.set_produce_reason(EventProduceReason(eventInfo->produceReason));
+  evDes.set_suggest(eventInfo->suggest);
+  auto resourceInfo = evDes.mutable_resource_info();
+  resourceInfo->set_location(eventInfo->resourceInfo.location);
+  resourceInfo->set_location_display_name(
+      eventInfo->resourceInfo.locationDisplayName);
+  resourceInfo->set_device_type(eventInfo->resourceInfo.deviceID);
+  resourceInfo->set_name(eventInfo->resourceInfo.name);
+  auto resMap = resourceInfo->mutable_extends();
+  return evDes.SerializeAsString();
+}
+
 bool NorthUtil::CheckTF() {
   FILE* pp = popen("cat /proc/mounts | grep \"/media/mmcblk\"", "r");
   if (!pp) {
@@ -120,7 +234,8 @@ int64_t NorthUtil::GetCurTime_ms() {
   return (int64_t)tv.tv_sec * 1000 + (int64_t)tv.tv_usec / 1000;
 }
 
-int connect_timeout(int sockfd, struct sockaddr* serv_addr, int addrlen, int timeout_ms) {
+int connect_timeout(int sockfd, struct sockaddr* serv_addr, int addrlen,
+                    int timeout_ms) {
   int flags = fcntl(sockfd, F_GETFL, 0);
   fcntl(sockfd, F_SETFL, flags | O_NONBLOCK);
 
@@ -169,7 +284,8 @@ std::string NorthUtil::getLocalIp() {
         sLocalIp = addressBuffer;
       }
       // Debugf("%s IP Address %s \n", ifAddrStruct->ifa_name, addressBuffer);
-    } else if (ifAddrStruct->ifa_addr->sa_family == AF_INET6) {  // check it is IP6
+    } else if (ifAddrStruct->ifa_addr->sa_family ==
+               AF_INET6) {  // check it is IP6
       // is a valid IP6 Address
       tmpAddrPtr = &((struct sockaddr_in*)ifAddrStruct->ifa_addr)->sin_addr;
       char addressBuffer[INET6_ADDRSTRLEN];
@@ -201,7 +317,8 @@ std::string NorthUtil::getLocalIpBySocket(std::string ip, int port) {
   server.sin_port = htons(port);
   server.sin_addr.s_addr = inet_addr(ip.c_str());
 
-  int rc = connect_timeout(sockfd, (struct sockaddr*)&server, sizeof(server), 2000);
+  int rc =
+      connect_timeout(sockfd, (struct sockaddr*)&server, sizeof(server), 2000);
   if (rc == -1) {
     close(sockfd);
     return "";
@@ -226,8 +343,9 @@ std::string NorthUtil::getLocalIpBySocket(std::string ip, int port) {
 }
 
 int NorthUtil::GetSystemTimeCount() {
-  std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds> tp =
-      std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now());
+  std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds>
+      tp = std::chrono::time_point_cast<std::chrono::milliseconds>(
+          std::chrono::system_clock::now());
   time_t timeCount = tp.time_since_epoch().count();
   return time(&timeCount);
 }

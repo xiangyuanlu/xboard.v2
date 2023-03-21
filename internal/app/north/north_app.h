@@ -29,7 +29,7 @@ namespace xbrother {
 namespace xboard {
 
 class NorthApp : public IApp, public INorthPlatform {
-  public:
+ public:
   NorthApp();
 
   ~NorthApp() override;
@@ -50,12 +50,19 @@ class NorthApp : public IApp, public INorthPlatform {
 
   void UnSubscribeValue(const std::shared_ptr<IQueue>& queue) override;
 
-  int GetSnapValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values) override;
+  int SubscribeEvent(std::shared_ptr<IQueue>& queue) override;
+
+  void UnSubscribeEvent(const std::shared_ptr<IQueue>& queue) override;
+
+  int GetSnapValue(const std::vector<std::string>& ids,
+                   std::vector<SpotValue>& values) override;
 
   int GetHistoryValue(std::vector<std::string>& ids, uint64_t begin, uint64_t end,
                       std::unordered_map<std::string, std::vector<SpotValue>>& res2values) override;
 
   int Control(const std::string& spot_id, const std::string& value) override;
+
+  int EventConfir(const std::string& eventID, const string& type) override;
 
   IBlobPusher* BlobPusherCreate() override;
   int BlobPusherDestory(IBlobPusher* bp) override;
@@ -64,7 +71,7 @@ class NorthApp : public IApp, public INorthPlatform {
   int Write(BlobInfo& info, void* buf, int len);
   int Close(BlobInfo& info);
 
-  public:
+ public:
   // RPC接口
   int GetXnorthList(const Empty* request, XnorthConfigList* response);
   int PostXnorth(const XnorthConfig* request, XnorthConfig* response);
@@ -81,7 +88,7 @@ class NorthApp : public IApp, public INorthPlatform {
   int Control(const PostControlReq* request, Empty* response);
   int DebugPrint(const DebugParams* request, Empty* response);
 
-  private:
+ private:
   //创建所有的北向代理
   int createNorths();
 
@@ -97,7 +104,7 @@ class NorthApp : public IApp, public INorthPlatform {
   //根据北向代理名设置北向代理
   void setNorthByName(const std::string& northName, const std::shared_ptr<Northor>& northor);
 
-  private:
+ private:
   static NorthApp* g_pNorthApp;                                            //北向服务单例
   std::atomic<bool> isStarted;                                             //服务启动标志
   std::shared_ptr<NorthConf> cfg_;                                         //服务配置
@@ -108,6 +115,7 @@ class NorthApp : public IApp, public INorthPlatform {
   ISouthPlatform* collectApp_;                                             //上游的采集业务
   ITsdb* tsdbApp_;                                                         //同级的时序存储服务
   std::atomic<int> valueQueueCount_;                                       //订阅测点队列总数
+  std::atomic<int> eventQueueCount_;                                       //订阅事件队列总数
 
   std::unordered_map<std::string, XnorthOption> idToNorthOption_;  //北向id与北向配置信息
   std::shared_mutex idToOptionLock_;                               //映射互斥锁

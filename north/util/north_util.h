@@ -17,6 +17,8 @@
 #include <string>
 #include <vector>
 
+#include "internal/app/event/event_struct.h"
+#include "internal/pkg/proto/event/event.pb.h"
 #include "internal/pkg/proto/north/north.pb.h"
 #include "pkg/boarddef/board_info.h"
 #include "pkg/boarddef/platform.h"
@@ -29,11 +31,17 @@ static char buffer[512 * 1024];
 namespace xbrother {
 namespace xboard {
 class NorthUtil {
-  public:
+ public:
   NorthUtil(/* args */);
   ~NorthUtil();
-  static std::string EncodeByProtobuf(std::shared_ptr<SpotValue> boardInfo, std::shared_ptr<std::vector<SpotValue>> spotValue);
-  static std::string EncodeByRapidJson(std::shared_ptr<SpotValue> boardInfo, std::shared_ptr<std::vector<SpotValue>> spotValue);
+  static std::string EncodeByProtobuf(
+      std::shared_ptr<SpotValue> boardInfo,
+      std::shared_ptr<std::vector<SpotValue>> spotValue);
+  static std::string EncodeByRapidJson(
+      std::shared_ptr<SpotValue> boardInfo,
+      std::shared_ptr<std::vector<SpotValue>> spotValue);
+  static std::string EncodeEventToPB(std::shared_ptr<EventInfo> eventInfo);
+  static std::string EncodeEventToJS(std::shared_ptr<EventInfo> eventInfo);
   static int64_t GetCurTime_ms();
   static int GetSystemTimeCount();
   // TF卡检测

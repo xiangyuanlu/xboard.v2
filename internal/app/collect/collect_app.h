@@ -92,7 +92,11 @@ class CollectApp : public IApp, public ISouthPlatform {
   int BlobPusherDestory(IBlobPusher* blobPusher) override;
   int GetCollectConfig(std::unordered_map<std::string, std::string>& config) override;
 
-  public:
+  int SetSpotStatus(const std::string& spotId, const XbrotherStatus& status);
+  int GetSpotStatus(const std::string& spotId, XbrotherStatus& status);
+  int RemoveStatus(const std::string& spotId);
+
+ public:
   //采集服务接口实现
   int GetTest(const ResourceID* request, TestResp* response);
   int GetValue(const ResourceID* request, GetValueResp* response);
@@ -169,6 +173,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::atomic<bool> isStarted;        //服务启动标志
   std::shared_ptr<CollectConf> cfg_;  //服务配置
   bool isV3_;                         // KE版本号
+  bool hasEventModule;
 
   std::shared_ptr<AgentPluginManager> pluginMgr_;                                                 //采集插件管理器
   std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;                           //代理名与代理映射
@@ -176,8 +181,9 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;                            //设备与代理映射
   std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;                //测点缓存快照
   std::unordered_map<std::string, std::shared_ptr<std::unordered_set<std::string>>> devToSpots_;  //设备与测点映射
+  std::unordered_map<std::string, XbrotherStatus> m_mapSpotStatus;                                //测点状态，主要存储告警类型。
 
-  private:
+ private:
 #ifdef LIBGO
   co_mutex nameToAgentLock_, resToAgentLock_;              //两个映射互斥锁
   std::shared_ptr<co_chan<std::string>> updateFailQueue_;  //设备更新失败队列
