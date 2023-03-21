@@ -11,6 +11,7 @@ add_subdirectory(cmd)
 add_subdirectory(drivers)
 add_subdirectory(north)
 add_subdirectory(syswatch)
+# add_subdirectory(test)
 
 
 

@@ -23,6 +23,7 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/file/file.h"
 #include "pkg/util/log/log.h"
+#include "pkg/util/sys_util/x_instruction.h"
 using internal::pkg::proto::common::PushValueReq;
 
 namespace xbrother {
@@ -337,15 +338,13 @@ int EventApp::ParseCompressFile(const std::string& fileName) {
     auto rulreMap = jsRuleMap["ruleMap"];
     for (auto& ruleMapItem : rulreMap) {
       string relid = ruleMapItem["reid"].get<string>();
-      if (relid.empty())
-        continue;
+      if (relid.empty()) continue;
       auto ruleItems = ruleMapItem["rule"];
       JSCompressor rule;
       for (auto& ruleItem : ruleItems) {
         if (ruleItem.contains("disable") && ruleItem["disable"].get<bool>())
           continue;
-        if (!ruleItem.contains("payload"))
-          continue;
+        if (!ruleItem.contains("payload")) continue;
         /*nlohmann::json comPayload;
         comPayload["mode"] = ruleItem["mode"].get<std::string>();
         comPayload["value"] = ruleItem["value"].get<float>();
@@ -899,8 +898,7 @@ int EventApp::SetSpotStatus(const EventInfo& eventInfo) {
     return APP_START_ERROR;
   }
   //事件,确认，正常不需要显示状态
-  if (eventInfo.type == Type::Event1 ||
-      eventInfo.type == Type::Confirm2 ||
+  if (eventInfo.type == Type::Event1 || eventInfo.type == Type::Confirm2 ||
       eventInfo.type == Type::Normal1) {
     return SUCCESS_X;
   }
@@ -937,8 +935,7 @@ int EventApp::SetSpotStatus(const EventInfo& eventInfo) {
 }
 
 int EventApp::RemoveSpotStatus(const std::string& reid) {
-  if (!reid.empty())
-    m_collectApp->RemoveStatus(reid);
+  if (!reid.empty()) m_collectApp->RemoveStatus(reid);
   return SUCCESS_X;
 }
 

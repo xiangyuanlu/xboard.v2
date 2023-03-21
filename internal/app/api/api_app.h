@@ -10,6 +10,9 @@
 #include "internal/app/tsdb/tsdb_app.h"
 #include "internal/appmgr/app_manager.h"
 #include "internal/pkg/config/apiconf.h"
+#if defined(ARCH_ARMV5)
+#include "pkg/shared_resource/resource_publisher.h"
+#endif
 #include "third_party/handy/handy/handy.h"
 
 namespace xbrother {
@@ -57,15 +60,20 @@ class ApiApp : public IApp {
   void PostDevicePrivate(const handy::HttpConnPtr &conn);
   void PostUpdateTemplate(const handy::HttpConnPtr &conn);
   void GetConfigUI(const handy::HttpConnPtr &conn);
-
+#if defined(ARCH_ARMV5)
+  // cmdb资源
+  void PostResource(const handy::HttpConnPtr &conn);
+#endif
   //北向服务接口
   void GetXnorthList(const handy::HttpConnPtr &conn);
   void PostXnorth(const handy::HttpConnPtr &conn);
+  void GetXnorthProgress(const handy::HttpConnPtr &conn);
   void GetXnorthInfo(const handy::HttpConnPtr &conn);
   void GetXnorthStatus(const handy::HttpConnPtr &conn);
   void PostXnorthRefresh(const handy::HttpConnPtr &conn);
   void DeleteXnorth(const handy::HttpConnPtr &conn);
   void PostXnorthUpdate(const handy::HttpConnPtr &conn);
+  void PostXnorthStatus(const handy::HttpConnPtr &conn);
 
   //策略服务接口
   void GetStrategyList(const handy::HttpConnPtr &conn);
@@ -97,9 +105,17 @@ class ApiApp : public IApp {
   void PostRuleSchema(const handy::HttpConnPtr &conn);
   void PostCompressRule(const handy::HttpConnPtr &conn);
 
+  //文件服务
+  void FileImport(const handy::HttpConnPtr &conn);
+  void FileExport(const handy::HttpConnPtr &conn);
+  void FileExportProgress(const handy::HttpConnPtr &conn);
+
  private:
-  static ApiApp *g_pApiApp;                        // API服务单例
-  AppManager *appmgr;                              //服务总管
+  static ApiApp *g_pApiApp;  // API服务单例
+  AppManager *appmgr;        //服务总管
+#if defined(ARCH_ARMV5)
+  resource::ResourcePublisher resourcePublisher;  // cmdb资源事件发布者
+#endif
   std::atomic<bool> isStarted;                     // api启动标志
   std::shared_ptr<ApiConf> cfg_;                   // api配置
   std::unique_ptr<handy::MultiBase> api_base_;     // api事件管理器

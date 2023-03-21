@@ -14,7 +14,5 @@ bool MakePath(const std::string &path);
 //如果目录存在则删除
 bool RemovePath(const std::string &path);
 
-bool GetSysAvailableMem(uint32_t &availableMem);
-
 }  // namespace util
 }  // namespace xbrother

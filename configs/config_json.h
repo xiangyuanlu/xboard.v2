@@ -615,7 +615,7 @@ const std::string norths_json =
     "\t\t\t\"path\": \"local\"\n"
     "\t\t},\n"
     "\t\t{\n"
-    "\t\t\t\"name\": \"61850North\",\n"
+    "\t\t\t\"name\": \"IEC61850North\",\n"
     "\t\t\t\"desc\": \"61850Э�鱱��������\",\n"
     "\t\t\t\"plugin\": \"lib61850_northor.so\",\n"
     "\t\t\t\"version\": \"0.0.1\",\n"
