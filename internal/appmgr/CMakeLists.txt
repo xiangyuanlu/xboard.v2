@@ -14,17 +14,11 @@ target_sources(${TARGET_NAME} PRIVATE
 "app_plugin_so.cpp"
 )
 
-if(compile_arch MATCHES "armv5")
-# 仅armv5环境，即AU02使用shared_resource
-  target_link_libraries(${TARGET_NAME} PUBLIC
-   xlib::shared_resource
-   xlib::error
-  )
-else()
-  target_link_libraries(${TARGET_NAME} PUBLIC
-   xlib::error
-  )
-endif()
+# 不使用armv5的编译器编译时，公共资源(来自xweb)无效，链接shared_resource只是为了能编译通过
+target_link_libraries(${TARGET_NAME} PUBLIC
+  xlib::shared_resource
+  xlib::error
+)
 
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")

@@ -10,20 +10,16 @@ set(CMAKE_CXX_STANDARD 17)
 project(northplugin)
 add_definitions(-DPUSHDIRECT)
 
-#nats库不能隐藏
-#set(CMAKE_CXX_VISIBILITY_PRESET hidden)
-#set(CMAKE_C_VISIBILITY_PRESET hidden)
-
 include(TargetArch)
 target_architecture(output_var)
 if(output_var MATCHES "armv5")
 add_subdirectory(mqtt)
 add_subdirectory(snmp)
+add_subdirectory(iec61850)
 else()
 add_subdirectory(nats)
 endif()
 
-add_subdirectory(iec61850)
 add_subdirectory(commom)
 
 
