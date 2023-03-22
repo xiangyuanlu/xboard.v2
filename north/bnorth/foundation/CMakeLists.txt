@@ -1,0 +1,37 @@
+
+set(TARGET_NAME b_interface)
+add_library(${TARGET_NAME})
+add_library(northor::b_interface ALIAS ${TARGET_NAME})
+
+target_sources(${TARGET_NAME} PRIVATE
+./resource_mgr.cpp
+./b_ftp_service.cpp
+./b_soap.cpp
+./b_server.cpp
+./b_client.cpp
+./b_client_mgr.cpp
+./b_center.cpp
+./interface.cpp
+)
+
+set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+include(XLib)
+include(openxlsx)
+include(rapidxml)
+include(cinatra)
+include(asio)
+include(nlohmann_json)
+
+target_include_directories(${TARGET_NAME} PUBLIC
+"${CMAKE_CURRENT_LIST_DIR}/../../" #根目录
+)
+
+target_link_libraries(${TARGET_NAME} PRIVATE
+    platform_pkg
+    xlib::utils
+    nlohmann_json
+    OpenXLSX::OpenXLSX
+    rapidxml
+)
+
