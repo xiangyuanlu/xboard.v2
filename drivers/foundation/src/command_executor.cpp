@@ -172,14 +172,14 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 
   command.request_->timestamp = std::chrono::system_clock::now();
   if (rc <= 0) {
-    Error("{} cmd:{} send failed", board->board_info_->resource_id, command.id_);
+    Error("brd:{} cmd:{} send failed", board->board_info_->resource_id, command.id_);
     return CommandStatus::kStatusSendFail;
   }
   bool firstRcv = true;
 
   char buffer[2048];
   command.response_->buf.clear();
-  bool done = false;
+  int parseResult = 0;
   for (;;) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按250ms
     int sz = transfer.Recv(buffer, 2048, firstRcv ? -1 : 250);
@@ -194,9 +194,8 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     std::memcpy(&command.response_->buf[length], buffer, sz);
 
     // >0 代表解析成功，=0 代表数据包还未收全  <0 代表解析失败
-    int parseResult = command.response_->unpack();
+    parseResult = command.response_->unpack();
     if (parseResult > 0) {
-      done = true;
       break;
     }
     if (parseResult < 0) {
@@ -204,10 +203,14 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
   }
 
-  if (!done) {
+  if (parseResult <= 0) {
     if (command.response_->buf.size() > 0) {
+      //打印错误的报文
+      std::string pkgTxt = fmt::format("{:02X}", fmt::join(command.response_->buf, " "));
+      Error("brd:{} cmdID:{} ErrMsg:{} ErrorResp:{}", board->board_info_->resource_id, command.id_, command.response_->errMsg_, pkgTxt);
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
+    Error("brd:{} cmdID:{} ErrorResp:No Response!", board->board_info_->resource_id, command.id_);
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
   //解析测点
@@ -229,8 +232,11 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       command.retryNum_ = 0;
       PushValue(command, XbrotherStatus::Normal);                      //正常数据
     } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
-      Error("{} Cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}", brd->board_info_->resource_id, command.id_, command.retryNum_,
-            brd->retry_times_);
+      if (brd->retry_times_ > 1) {
+        Error("brd:{} cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}", brd->board_info_->resource_id, command.id_, command.retryNum_,
+              brd->retry_times_);
+      }
+
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
         PushValue(command, XbrotherStatus::ErrorData);  //回包错误
       } else {

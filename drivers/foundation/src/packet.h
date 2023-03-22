@@ -5,16 +5,16 @@
 #include <chrono>
 #include <vector>
 
-enum PacketMode {
-
+enum PacketMode
+{
   kPacketRead = 0,
   kPacketWrite,
 };
 
 class PacketBase {
- public:
+  public:
   std::vector<uint8_t> buf;
-
+  std::string errMsg_;
   decltype(std::chrono::system_clock::now()) timestamp;
 
   bool is_variable_len;

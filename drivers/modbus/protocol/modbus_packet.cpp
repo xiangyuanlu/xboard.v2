@@ -203,8 +203,8 @@ bool ModbusRequestPacket::Merge(uint regBegin, uint regEnd) {
   return true;
 }
 
-ModbusResponsePacket::ModbusResponsePacket(const std::string& protocol, int addr, int code, int regBegin, int regNum)
-    : addr_(addr), code_(code), regBegin_(regBegin), regNum_(regNum) {
+ModbusResponsePacket::ModbusResponsePacket(CommandType mode, const std::string& protocol, int addr, int code, int regBegin, int regNum)
+    : mode_(mode), addr_(addr), code_(code), regBegin_(regBegin), regNum_(regNum) {
   if (protocol == "modbusRTU_PDU") {
     type_ = ModbusType::kModbusRTU_PDU;
     check_ = CheckManager::GetInstance().GetCheckFunc("crc");
@@ -221,6 +221,7 @@ ModbusResponsePacket::ModbusResponsePacket(const std::string& protocol, int addr
     check_ = CheckManager::GetInstance().GetCheckFunc("crc");
     headerSize_ = 3;  //地址位(1)+功能码(1)+长度(1)
   }
+  errMsg_ = "";
 }
 
 int ModbusResponsePacket::pack() { return 0; };
@@ -230,18 +231,31 @@ int ModbusResponsePacket::unpack() {
       int size = buf.size();
       if (size > headerSize_ + 2) {
         //校验功能码
-        if (buf[1] != (code_ & 0xff) || buf[0] != addr_) {
+        if (buf[0] != addr_ & 0xff) {
+          errMsg_ = "ADDR_ERR|" + std::to_string(addr_) + "|" + std::to_string(buf[0]);
           return -1;
-          // Error("funccode or addr of package  do not match {]",buf)
+        } else if (buf[1] != (code_ & 0xff)) {
+          errMsg_ = "FUNCCODE_ERR|" + std::to_string(code_) + "|" + std::to_string(buf[1]);
+          return -1;
         }
-
+        //读指令校验字节数量
+        if (mode_ == CommandType::ReadCommand) {
+          int expectByteNums = (regNum_ * GetRegisterBitNum()) % 8 == 0 ? regNum_ * GetRegisterBitNum() / 8 : regNum_ * (GetRegisterBitNum() / 8) + 1;
+          if (buf[2] != expectByteNums) {
+            errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[2]);
+            return 0;
+          }
+        }
         //计算CRC
         // TODO::有的数据包可能尾部多些字节，现在的写法会导致计算CRC失败 ，接收超时
         std::vector<uint8_t> crc;
         check_(buf.data(), size - 2, false, crc);
+
         if ((crc[0] == buf[size - 2]) && (crc[1] == buf[size - 1])) {
           return size;  // CRC OK,存在一个数据包
         }
+
+        errMsg_ = "CRC_ERR|" + std::to_string(crc[0] << 8 | crc[1]) + "|" + std::to_string(buf[size - 2] << 8 | buf[size - 1]);
       }
 
     } break;
@@ -250,13 +264,25 @@ int ModbusResponsePacket::unpack() {
       if (size > headerSize_) {
         uint16_t payloadLen = (buf[4] << 8) | buf[5];
         //校验功能码
-        if (buf[7] != (code_ & 0xff) || buf[6] != addr_) {
+        if (buf[6] != addr_) {
+          errMsg_ = "ADDR_ERR|" + std::to_string(addr_) + "|" + std::to_string(buf[6]);
           return -1;
-          // Error("funccode or addr of package  do not match {]",buf)
+        } else if (buf[7] != (code_ & 0xff)) {
+          errMsg_ = "FUNCCODE_ERR|" + std::to_string(code_) + "|" + std::to_string(buf[7]);
+          return -1;
+        }
+        if (mode_ == CommandType::ReadCommand) {
+          //读指令校验len
+          int expectByteNums = (regNum_ * GetRegisterBitNum()) % 8 == 0 ? regNum_ * GetRegisterBitNum() / 8 : regNum_ * (GetRegisterBitNum() / 8) + 1;
+          if (buf[8] != expectByteNums) {
+            errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[2]);
+            return 0;
+          }
         }
         if (payloadLen + 6 == size) {
           return size;
         }
+        errMsg_ = "DATALEN_ERR|" + std::to_string(payloadLen) + "|" + std::to_string(buf.size());
       }
     } break;
     case ModbusType::kModbusASCII: {
@@ -287,9 +313,22 @@ int ModbusResponsePacket::unpack() {
             buf[i] = (hi << 4) | lo;
           }
           //校验功能码
-          if (buf[1] != (code_ & 0xff) || buf[0] != addr_) {
+          if (buf[0] != addr_) {
+            errMsg_ = "ADDR_ERR|" + std::to_string(addr_) + "|" + std::to_string(buf[0]);
             return -1;
-            // Error("funccode or addr of package  do not match {]",buf)
+          } else if (buf[1] != (code_ & 0xff)) {
+            errMsg_ = "FUNCCODE_ERR|" + std::to_string(code_) + "|" + std::to_string(buf[1]);
+            return -1;
+          }
+
+          if (mode_ == CommandType::ReadCommand) {
+            //读指令校验len
+            int expectByteNums = (regNum_ * GetRegisterBitNum()) % 8 == 0 ? regNum_ * GetRegisterBitNum() / 8 : regNum_ * (GetRegisterBitNum() / 8) + 1;
+            if (buf[2] != expectByteNums) {
+              //字节数量校验
+              errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[2]);
+              return 0;
+            }
           }
           // lrc
           std::vector<uint8_t> lrcVec;
@@ -298,7 +337,7 @@ int ModbusResponsePacket::unpack() {
           if (lrcVec[0] == buf[len - 1]) {
             return len;
           }
-          return -len;
+          errMsg_ = "LRC_ERR|" + std::to_string(lrcVec[0]) + "|" + std::to_string(buf[len - 1]);
         }
       }
     } break;

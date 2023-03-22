@@ -255,7 +255,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
   command.request_->timestamp = std::chrono::system_clock::now();
   int rcs = transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
 
-    if (rcs <= 0) {
+  if (rcs <= 0) {
     return CommandStatus::kStatusSendFail;
   }
 
@@ -305,8 +305,11 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       command.retryNum_ = 0;
       PushValue(command, XbrotherStatus::Normal);                      //正常数据
     } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
-      Error("{} Cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}", brd->board_info_->resource_id, command.id_, command.retryNum_,
-            brd->retry_times_);
+      if (brd->retry_times_ > 1) {
+        Error("brd:{} Cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}", brd->board_info_->resource_id, command.id_, command.retryNum_,
+              brd->retry_times_);
+      }
+
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
         PushValue(command, XbrotherStatus::ErrorData);  //回包错误
       } else {

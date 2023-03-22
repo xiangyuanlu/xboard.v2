@@ -107,8 +107,11 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
       case InterruptRule::IRTCommandError:  //通信异常(1:发送失败 ,2:返回数据格式不正确 3:无回数据)
         if ((sts == CommandStatus::kStatusSendFail) || (sts == CommandStatus::kStatusNoResponse) || (sts == CommandStatus::kStatusResponseErr)) {
           errNum_++;
-          Error("board:{} -> cmd:{} collect failed,failed count:{} ? maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
-
+          if (errNum_ > CfgNum_) {
+            if (errNum_ % 100 == 0) Error("brd:{} -> cmd:{} collect failed,failed count:{} ? maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
+          } else {
+            Error("brd:{} -> cmd:{} collect failed,failed count:{} ? maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
+          }
           if (errNum_ >= CfgNum_) {
             auto prevSts = xSts_;
             xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
@@ -127,8 +130,11 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
       case InterruptRule::IRTCommandFailed:  //命令不回报(1:发送失败 ,2:无回数据)
         if ((sts == CommandStatus::kStatusSendFail) || (sts == CommandStatus::kStatusNoResponse)) {
           errNum_++;
-          Error("board:{} -> cmd:{} collect failed,failed count:{} ? maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
-
+          if (errNum_ > CfgNum_) {
+            if (errNum_ % 100 == 0) Error("brd:{} cmd:{} collect failed,failed count:{} , maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
+          } else {
+            Error("brd:{} cmd:{} collect failed,failed count:{} , maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
+          }
           if (errNum_ >= CfgNum_) {
             auto prevSts = xSts_;
             xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常

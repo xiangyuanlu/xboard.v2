@@ -85,7 +85,7 @@ int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
 
     std::string cmdId = templateinfo->GetReadSpotPropertyValue(i, label::Label_CommandCode);          // 命令序号
-    std::string spotIdInCmd = templateinfo->GetReadSpotPropertyValue(i, label::Label_TestPointCode);  // 命令序号
+    std::string spotIdInCmd = templateinfo->GetReadSpotPropertyValue(i, label::Label_TestPointCode);  // 测点序号
     int spotIdInCmdInt = 0;
     absl::SimpleAtoi(spotIdInCmd, &spotIdInCmdInt);
     for (auto& cmdR : board->read_commands_) {
