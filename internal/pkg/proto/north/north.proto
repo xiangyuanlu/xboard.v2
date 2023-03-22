@@ -90,6 +90,7 @@ message RegisterResponse {
   string token = 1;     // $ACCESS_TOKEN
   string system_id = 2; //上层的子系统ID
   string compress = 3;  //数据压缩方式
+  string version = 4; //上层KE的版本，用于选择resourceid的组成方式
 }
 message Resource {
   string resource_id = 1;

@@ -24,6 +24,7 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   std::variant<int64_t, double, std::string> result;
   unsigned char* buffer = command.response_->buf.data();
   int size = command.response_->buf.size();
+  bool parseFailed = false;
   for (auto& spot : spotList) {
     if (sts == XbrotherStatus::Normal) {
       auto spotParse = std::dynamic_pointer_cast<BinarySpotParser>(spot->spot_parser_);
@@ -32,11 +33,13 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
         spot->lastValue_ = result;
       } else {
-        spot->lastValue_ = "解析失败";
+        spot->lastValue_ = "-";
+        parseFailed = true;
       }
     } else {
       std::lock_guard<std::mutex> lock(spot->mtxVal_);
       spot->lastValue_ = "-";
+      parseFailed = true;
     }
 
     std::string valTxt;
@@ -52,7 +55,7 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         break;
     }
 
-    valList.emplace_back(spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
+    valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();
@@ -65,6 +68,11 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       SpotValueManager::Instance().AddValue(brdVal, valList);
     }
   }
+  if (parseFailed) {
+    std::string resp(command.response_->buf.begin(), command.response_->buf.end());
+    Error("brd:{}  ErrResp:{}", command.board_.lock()->board_info_->resource_id, resp);
+  }
+
   return 0;
 }
 
@@ -80,7 +88,7 @@ int HttpCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       command.retryNum_ = 0;
       PushValue(command, XbrotherStatus::Normal);                      //正常数据
     } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
-      Error("{} Cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}", brd->board_info_->resource_id, command.id_, command.retryNum_,
+      Error("brd:{} cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}", brd->board_info_->resource_id, command.id_, command.retryNum_,
             brd->retry_times_);
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
         PushValue(command, XbrotherStatus::ErrorData);  //回包错误

@@ -36,36 +36,53 @@ enum XbrotherSpotType : unsigned char
 };
 
 struct SpotValue {
-  uint32_t id;
-  std::string resource_id;
-  std::string value;
-  XbrotherStatus status;
-  uint64_t timestamp;
   uint16_t quality;
-  int32_t labels;
-  uint64_t time_ms;
+  uint16_t spot_type;
+  uint32_t labels;
+  uint64_t timestamp;
+  uint64_t time_ms;     //数据时间
+  uint64_t collect_ms;  //采集时间
   uint64_t reserve1;
   uint64_t reserve2;
+  uint32_t id;
+  XbrotherStatus status;
+  std::string resource_id;
+  std::string standard_id;
+  std::string value;
+  std::string reserve3;
+  std::string reserve4;
 
   SpotValue() {
     quality = 0;
     time_ms = 0;
+    collect_ms = 0;
     labels = 0;
     reserve1 = 0;
     reserve2 = 0;
+    reserve3 = "";
+    reserve4 = "";
   }
-  SpotValue(uint32_t i, const std::string &r, const std::string &v, XbrotherStatus s, uint64_t t) : id(i), resource_id(r), value(v), status(s), timestamp(t) {
+
+  SpotValue(const std::string &sid, uint32_t i, const std::string &r, const std::string &v, XbrotherStatus s, uint64_t t, uint16_t q, uint64_t tm)
+      : standard_id(sid), id(i), resource_id(r), value(v), status(s), timestamp(t), quality(q), time_ms(tm) {
+    labels = 0;
+    reserve1 = 0;
+    reserve2 = 0;
+    reserve3 = "";
+    reserve4 = "";
+    collect_ms = 0;
+  }
+  SpotValue(const std::string &sid, uint32_t i, const std::string &r, const std::string &v, XbrotherStatus s, uint64_t t)
+      : standard_id(sid), id(i), resource_id(r), value(v), status(s), timestamp(t) {
     quality = 0;
     time_ms = 0;
     labels = 0;
     reserve1 = 0;
     reserve2 = 0;
-  }
-  SpotValue(uint32_t i, const std::string &r, const std::string &v, XbrotherStatus s, uint64_t t, uint16_t q, uint64_t tm)
-      : id(i), resource_id(r), value(v), status(s), timestamp(t), quality(q), time_ms(tm) {
-    labels = 0;
-    reserve1 = 0;
-    reserve2 = 0;
+    time_ms = 0;
+    collect_ms = 0;
+    reserve3 = "";
+    reserve4 = "";
   }
 };
 struct SpotValueWrapper {

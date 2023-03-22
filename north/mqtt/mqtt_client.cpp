@@ -275,6 +275,10 @@ void MqttClient::OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code
   MqttClient* mqtt = (MqttClient*)obj;
   Error("==>OnDisConnect, clientOption:{}, reason_code:{}, info:{}", mqtt->m_option->ToString(), reason_code, mosquitto_connack_string(reason_code));
   mqtt->SetConnect(false);
+  if (!mqtt->m_option->isStandard) {
+    mqtt->SetReg(false, "");
+    Info("Unstandard protocol do register when reconnecting");
+  }
 }
 
 void MqttClient::Monitor() {
@@ -418,6 +422,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     RegisterResponse reg;
     reg.ParseFromArray(msg->payload, msg->payloadlen);
     std::string token = reg.token();
+    mqtt->SetVersion(reg.version());
     Info("OnMessage client id:{}, token:{}", mqtt->GetOption()->sId, token);
     //设置token
     mqtt->SetReg(true, token);
@@ -490,6 +495,12 @@ void MqttClient::PushValue(const std::string& spotvalue) {
 }
 
 bool MqttClient::Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<std::vector<SpotValue>>& body) {
+  //兼容旧版本以标准化ID构成的resource_id
+  if (m_version.empty()) {
+    for (auto it = body->begin(); it != body->end();) {
+      it->resource_id = header->resource_id + it->standard_id;
+    }
+  }
   if (!m_option->needTimingPush) return true;
   if (body->empty()) {
     uint64 t = header->timestamp;
@@ -515,6 +526,7 @@ bool MqttClient::Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<
 
   for (auto it = body->begin(); it != body->end();) {
     uint64 t = it->timestamp;
+
     std::string id = it->resource_id;
     int s = it->status;
     if (IsConnect() && IsReg()) {
@@ -899,6 +911,11 @@ void MqttClient::SetReg(bool reg, const std::string& token) {
   m_isRegister = reg;
 }
 
+void MqttClient::SetVersion(const std::string& ver) {
+  std::lock_guard<std::mutex> lock(m_muOther);
+  m_version = ver;
+}
+bool MqttClient::IsNewVersionKE() { return m_version.empty(); }
 void MqttClient::SetConnect(bool flag) {
   std::lock_guard<std::mutex> lock(m_muOther);
   m_isConnect = flag;

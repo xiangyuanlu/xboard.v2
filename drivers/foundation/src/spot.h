@@ -9,6 +9,7 @@
 class Spot {
   public:
   uint32_t id;  //  测点序号
+  std::string standard_id;
   std::string resource_id;
   std::string name;
   XbrotherSpotType spot_type;

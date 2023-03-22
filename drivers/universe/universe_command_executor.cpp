@@ -120,7 +120,7 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
                   "universe pushValue spot_info id:{}  value:{}  timestamp:{}  "
                   "time_ms:{}  quality:{}",
                   spot->resource_id.c_str(), val_str.c_str(), timestamp, time_ms, quality);
-              valList.emplace_back(spot->id, spot->resource_id, val_str, sts, timestamp, quality, time_ms);
+              valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, val_str, sts, timestamp, quality, time_ms);
               // SOE数据已组装完毕，不再进行测点结果组装
               pushSpot = false;
             }
@@ -132,7 +132,7 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
 
     } else {
       if (4 == spot->spot_type) {
-        valList.emplace_back(spot->id, spot->resource_id, "-", sts, std::time(nullptr), 0, 0);
+        valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, "-", sts, std::time(nullptr), 0, 0);
         Info("------ not normal spot_info id:{}", spot->resource_id.c_str());
         // SOE数据已组装完毕，不再进行测点结果组装
         pushSpot = false;
@@ -155,7 +155,7 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
           valTxt = std::get<2>(result);
           break;
       }
-      valList.emplace_back(spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
+      valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
     }
   }
   if (valList.size() > 0) {

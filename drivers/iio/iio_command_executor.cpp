@@ -135,7 +135,7 @@ int IIOCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         valTxt = std::get<2>(spot->lastValue_);
         break;
     }
-    valList.emplace_back(spot->id, spot->resource_id, (sts == XbrotherStatus::Normal) ? valTxt : "-", sts, std::time(nullptr));
+    valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, (sts == XbrotherStatus::Normal) ? valTxt : "-", sts, std::time(nullptr));
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();
