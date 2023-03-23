@@ -18,7 +18,7 @@ set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 include(XLib)
 include(openxlsx)
-include(rapidxml)
+include(tinyxml2)
 include(cinatra)
 include(asio)
 include(nlohmann_json)
@@ -32,6 +32,6 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     xlib::utils
     nlohmann_json
     OpenXLSX::OpenXLSX
-    rapidxml
+    tinyxml2::tinyxml2
 )
 

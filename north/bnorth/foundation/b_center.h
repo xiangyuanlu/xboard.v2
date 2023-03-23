@@ -1,5 +1,6 @@
 
 #pragma once
+#include <nlohmann/json.hpp>
 #include <thread>
 
 #include "internal/pkg/platform/platform.h"
@@ -52,7 +53,8 @@ class BCenter {
   std::shared_ptr<xbrother::IQueue> m_valueQueue;  // spotvalue缓存
 
   std::thread m_valueThread;    // spotvalue处理线程
-  std::atomic<bool> m_runFlag;  //整个snmp北向的运行状态
+  std::atomic<bool> m_runFlag;  //整个北向的运行状态
+  nlohmann::json m_option;      //所有北向的配置
 };
 
 }  // namespace xboard

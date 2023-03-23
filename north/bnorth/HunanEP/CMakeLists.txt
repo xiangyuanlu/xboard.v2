@@ -11,7 +11,7 @@ target_sources(${TARGET_NAME} PRIVATE
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 include(XLib)
-include(rapidxml)
+include(tinyxml2)
 include(nlohmann_json)
 
 target_include_directories(${TARGET_NAME} PUBLIC
