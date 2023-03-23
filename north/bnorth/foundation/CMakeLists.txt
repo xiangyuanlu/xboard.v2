@@ -7,6 +7,7 @@ target_sources(${TARGET_NAME} PRIVATE
 ./resource_mgr.cpp
 ./b_ftp_service.cpp
 ./b_soap.cpp
+./b_handler.cpp
 ./b_server.cpp
 ./b_client.cpp
 ./b_client_mgr.cpp
@@ -14,6 +15,7 @@ target_sources(${TARGET_NAME} PRIVATE
 ./interface.cpp
 )
 
+target_compile_definitions(${TARGET_NAME} PUBLIC ASIO_STANDALONE)
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 include(XLib)

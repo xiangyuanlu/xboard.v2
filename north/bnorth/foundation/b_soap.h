@@ -7,7 +7,7 @@
 namespace xbrother {
 namespace xboard {
 
-// 工厂类，一级解析收包和组包
+// 一级解析收包和组包，接口对象为完整的报文：string/xml_body和<Info>
 class BSoap {
  public:
   static BSoap& GetInstance() {
@@ -21,9 +21,16 @@ class BSoap {
  public:
   bool CreateTemplate(const std::string& wsdlPath);
 
-  tinyxml2::XMLNode* Unpack(const std::string_view& msg,
-                            tinyxml2::XMLDocument& xmlDoc);
-  bool pack(tinyxml2::XMLDocument& xmlDoc, tinyxml2::XMLNode* body);
+  //使用模板解析报文，返回Info节点指针
+  tinyxml2::XMLElement* GetInfo(const std::string_view& strBody,
+                                tinyxml2::XMLDocument& xmlBody,
+                                std::string& pk_type);
+  //创建一个模板，返回Info节点指针
+  tinyxml2::XMLElement* CreateInfo(tinyxml2::XMLDocument& xmlBody,
+                                   const char* pk_type = "Request");
+  //使用Result、ResultCause快速创建一个相应报文，用于处理器异常
+  void BuildResponse(tinyxml2::XMLDocument& xmlBody, int resCode,
+                     const char* resCause = "NULL");
 
  private:
   BSoap();
