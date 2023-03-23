@@ -177,7 +177,7 @@ int TsdbEngineLeveldb::Search(std::vector<std::string> &res, uint64_t begin, uin
           res2values[id] = std::vector<SpotValue>();
         }
         // set spot id dummy value 1, spot id only used by north
-        res2values[id].emplace_back(1, id, value, XbrotherStatus(status), zeroTime + offset);
+        res2values[id].emplace_back("", 1, id, value, XbrotherStatus(status), zeroTime + offset);
       }
 
       //检查扫描过程是否有错误

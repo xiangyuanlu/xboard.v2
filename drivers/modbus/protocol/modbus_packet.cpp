@@ -288,6 +288,12 @@ int ModbusResponsePacket::unpack() {
     case ModbusType::kModbusASCII: {
       int size = buf.size();
       if (size > 2) {
+        //校验起始符
+        if (buf[0] != 0x3A) {
+          errMsg_ = "HEAD_ERR|" + std::to_string(0x3A) + "|" + std::to_string(buf[0]);
+          return -1;
+        }
+
         if ((buf[size - 1] == 0x0a) && (buf[size - 2] == 0x0d)) {
           //重新解析成16进制格式
 
