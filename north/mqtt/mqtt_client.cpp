@@ -38,6 +38,7 @@ MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) 
   m_spotValueSize = 0;
   m_resourceSize = 0;
   m_allResourceSize = 0;
+  m_version = "";
   m_timeLastClean = std::chrono::steady_clock::now();
 }
 
@@ -422,8 +423,9 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     RegisterResponse reg;
     reg.ParseFromArray(msg->payload, msg->payloadlen);
     std::string token = reg.token();
+
     mqtt->SetVersion(reg.version());
-    Info("OnMessage client id:{}, token:{}", mqtt->GetOption()->sId, token);
+    Info("OnMessage client id:{}, token:{},version:{}", mqtt->GetOption()->sId, token, reg.version());
     //设置token
     mqtt->SetReg(true, token);
     //重设账号密码
@@ -497,8 +499,8 @@ void MqttClient::PushValue(const std::string& spotvalue) {
 bool MqttClient::Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<std::vector<SpotValue>>& body) {
   //兼容旧版本以标准化ID构成的resource_id
   if (m_version.empty()) {
-    for (auto it = body->begin(); it != body->end();) {
-      it->resource_id = header->resource_id + it->standard_id;
+    for (auto it = body->begin(); it != body->end(); ++it) {
+      it->resource_id = header->resource_id + "_" + it->standard_id;
     }
   }
   if (!m_option->needTimingPush) return true;
@@ -913,9 +915,10 @@ void MqttClient::SetReg(bool reg, const std::string& token) {
 
 void MqttClient::SetVersion(const std::string& ver) {
   std::lock_guard<std::mutex> lock(m_muOther);
+
   m_version = ver;
 }
-bool MqttClient::IsNewVersionKE() { return m_version.empty(); }
+bool MqttClient::IsNewVersionKE() { return !m_version.empty(); }
 void MqttClient::SetConnect(bool flag) {
   std::lock_guard<std::mutex> lock(m_muOther);
   m_isConnect = flag;

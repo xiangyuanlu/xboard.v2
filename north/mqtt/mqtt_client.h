@@ -151,9 +151,9 @@ class MqttClient {
   bool m_isConnect;
   //注册标识
   bool m_isRegister;
-  //上层版本标识
-  std::string m_version;
 
+  //上层版本
+  std::string m_version;
   //注册返回
   std::string m_token;
   //线程对象

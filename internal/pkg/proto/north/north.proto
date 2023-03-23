@@ -92,6 +92,9 @@ message RegisterResponse {
   string compress = 3;  //数据压缩方式
   string version = 4; //上层KE的版本，用于选择resourceid的组成方式
 }
+
+
+
 message Resource {
   string resource_id = 1;
   string parent_id = 2;
