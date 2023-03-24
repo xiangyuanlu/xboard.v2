@@ -10,40 +10,22 @@ namespace xbrother {
 namespace xboard {
 
 //收包处理函数，参数：收包和回包的Info节点指针
-using recvFunc =
+using handleFunc =
     std::function<void(tinyxml2::XMLElement *, tinyxml2::XMLElement *)>;
-//发包处理函数，参数：http客户端
-using sendFunc =
-    std::function<void(const std::shared_ptr<cinatra::http_client> &)>;
 
-class BRecHandler {
+class BHandler {
  public:
-  BRecHandler();
-  ~BRecHandler();
+  BHandler();
+  ~BHandler();
   //各自运营商添加handler
-  bool LoadHandler();
+  virtual bool Init();
 
-  void Receive(const cinatra::request &req, cinatra::response &res);
+  void Process(const cinatra::request &req, cinatra::response &res);
 
- private:
+ protected:
   // Pk_Type-收包处理函数
-  std::unordered_map<std::string, recvFunc> m_type2func;
+  std::unordered_map<std::string, handleFunc> m_type2func;
 };
-
-class BSendHandler {
- private:
-  /* data */
- public:
-  BSendHandler(/* args */);
-  ~BSendHandler();
-  void Send();
-
- private:
-  // Pk_Type-发包处理函数
-  std::unordered_map<std::string, sendFunc> m_type2func;
-};
-
-void handle();
 
 }  // namespace xboard
 }  // namespace xbrother

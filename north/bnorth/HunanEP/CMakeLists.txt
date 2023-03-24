@@ -4,8 +4,10 @@ set(TARGET_NAME b_northor)
 add_library(${TARGET_NAME} MODULE)
 
 target_sources(${TARGET_NAME} PRIVATE
-./file_mgr.cpp
-./processor.cpp
+./HunanEP.h
+./HunanEP_handler.cpp
+./HunanEP_client.cpp
+./HunanEP_client_mgr.cpp
 )
 
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)

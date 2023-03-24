@@ -2,6 +2,7 @@
 #pragma once
 
 #include <memory>
+#include <mutex>
 
 namespace xbrother {
 namespace xboard {
@@ -9,8 +10,11 @@ class BClient {
  public:
   BClient();
   ~BClient();
+  void Start();
+  void Stop();
 
  private:
+  std::mutex m_funFlag;
 };
 }  // namespace xboard
 }  // namespace xbrother

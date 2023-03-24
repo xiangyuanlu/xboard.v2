@@ -20,7 +20,7 @@ int BServer::Init() {
       ->set_http_handler<cinatra::http_method::GET, cinatra::http_method::POST>(
           "/",
           [this](const cinatra::request &req, cinatra::response &res) mutable {
-            m_recHandler.Receive(req, res);
+            m_handler.Process(req, res);
           });
 }
 

@@ -1,6 +1,7 @@
 // 允许多送
 #pragma once
 #include <mutex>
+#include <nlohmann/json.hpp>
 #include <unordered_map>
 
 #include "b_client.h"
@@ -12,7 +13,7 @@ class BClientMgr {
   BClientMgr();
   ~BClientMgr();
 
-  bool AddClient();
+  virtual bool AddClient();
 
   bool DeleteClient();
 

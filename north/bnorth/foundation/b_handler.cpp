@@ -4,7 +4,7 @@ namespace xbrother {
 namespace xboard {
 using namespace std;
 
-void BRecHandler::Receive(const cinatra::request &req, cinatra::response &res) {
+void BHandler::Process(const cinatra::request &req, cinatra::response &res) {
   tinyxml2::XMLDocument xmlReq, xmlRsp;
   BSoap &soap = BSoap::GetInstance();
   string pk_type;

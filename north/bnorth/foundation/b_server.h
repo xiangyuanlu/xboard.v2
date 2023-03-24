@@ -14,7 +14,7 @@ class BServer {
 
  private:
   std::unique_ptr<cinatra::http_server> m_http_server;
-  BRecHandler m_recHandler;
+  BHandler m_handler;
 };
 
 }  // namespace xboard
