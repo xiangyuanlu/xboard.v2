@@ -240,7 +240,7 @@ int ModbusResponsePacket::unpack() {
         }
         //读指令校验字节数量
         if (mode_ == CommandType::ReadCommand) {
-          int expectByteNums = (regNum_ * GetRegisterBitNum()) % 8 == 0 ? regNum_ * GetRegisterBitNum() / 8 : regNum_ * (GetRegisterBitNum() / 8) + 1;
+          int expectByteNums = (regNum_ * GetRegisterBitNum()) % 8 == 0 ? regNum_ * GetRegisterBitNum() / 8 : ((regNum_ * GetRegisterBitNum()) / 8) + 1;
           if (buf[2] != expectByteNums) {
             errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[2]);
             return 0;
@@ -273,7 +273,7 @@ int ModbusResponsePacket::unpack() {
         }
         if (mode_ == CommandType::ReadCommand) {
           //读指令校验len
-          int expectByteNums = (regNum_ * GetRegisterBitNum()) % 8 == 0 ? regNum_ * GetRegisterBitNum() / 8 : regNum_ * (GetRegisterBitNum() / 8) + 1;
+          int expectByteNums = (regNum_ * GetRegisterBitNum()) % 8 == 0 ? regNum_ * GetRegisterBitNum() / 8 : ((regNum_ * GetRegisterBitNum()) / 8) + 1;
           if (buf[8] != expectByteNums) {
             errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[2]);
             return 0;
@@ -329,7 +329,7 @@ int ModbusResponsePacket::unpack() {
 
           if (mode_ == CommandType::ReadCommand) {
             //读指令校验len
-            int expectByteNums = (regNum_ * GetRegisterBitNum()) % 8 == 0 ? regNum_ * GetRegisterBitNum() / 8 : regNum_ * (GetRegisterBitNum() / 8) + 1;
+            int expectByteNums = (regNum_ * GetRegisterBitNum()) % 8 == 0 ? regNum_ * GetRegisterBitNum() / 8 : ((regNum_ * GetRegisterBitNum()) / 8) + 1;
             if (buf[2] != expectByteNums) {
               //字节数量校验
               errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[2]);
