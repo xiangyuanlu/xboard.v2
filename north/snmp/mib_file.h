@@ -52,7 +52,7 @@ class ExcelLabel {
   constexpr static const char *Label_Spot_Name = "信号点名称";             // _B
   constexpr static const char *Label_Spot_OID = "信号点OID";            // D C
   constexpr static const char *Label_Value_Type_Read = "值类型(只读)";  // E D
-  constexpr static const char *Label_Spot_ID_Read = "测点ID(只读)";     // F E
+  constexpr static const char *Label_Spot_ID_Read = "测点序号(只读)";   // F E
   constexpr static const char *Label_Access_Read = "读写权限(只读)";    // G G
   constexpr static const char *Label_Unit_Read = "单位(只读)";          // H
   constexpr static const char *Label_Value_Enum_Read = "值列举(只读)";  // I

@@ -392,7 +392,7 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
         for (std::size_t si = 0, sn = spotsArray.size(); si < sn; si++) {
           const nlohmann::json& spotInfo = spotsArray[si];
 
-          std::string sid = spotInfo["map_ids"];
+          std::string sid = spotInfo["id"];
           oid = OidNode::GetOIDFromExist(oid, sid);
           std::string spotResource_id = deviceResource_id + '_' + sid;
           m_ridOid[spotResource_id] = oid;
@@ -447,7 +447,7 @@ bool MibManager::ParseResource(const nlohmann::json& resJson,
         const nlohmann::json& deviceBaseInfo = devicesArray[j];
         std::string device_id = deviceBaseInfo["device_id"];
         std::string deviceResource_id = deviceBaseInfo["resource_id"];
-        std::pair<std::string, std::string> ridDelegate = {device_id, ""};
+        std::pair<std::string, std::string> ridDelegate = {device_id, "0"};
         //也可以先查找再赋值,分场景效率不同
         std::string oid = mapper[ridDelegate];
         if (!oid.empty()) {
@@ -462,7 +462,7 @@ bool MibManager::ParseResource(const nlohmann::json& resJson,
         for (std::size_t si = 0, sn = spotsArray.size(); si < sn; si++) {
           const nlohmann::json& spotInfo = spotsArray[si];
 
-          std::string sid = spotInfo["map_ids"];
+          std::string sid = spotInfo["id"];
           ridDelegate.second = sid;
           oid = mapper[ridDelegate];
           if (oid.empty()) continue;
@@ -513,7 +513,7 @@ std::vector<std::string> MibManager::GetRIDFromResource(
         //解析该设备的一组测点
         for (int si = 0, sn = spotList.size(); si < sn; si++) {
           //测点
-          std::string sid = spotList[si]["map_ids"];
+          std::string sid = spotList[si]["id"];
           std::string spotResource_id = deviceResource_id + '_' + sid;
           res.emplace_back(spotResource_id);
         }

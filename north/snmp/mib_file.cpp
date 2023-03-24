@@ -68,8 +68,8 @@ bool MibFile::Valid(const std::string& oriFilePath, std::string& resMsg,
     //设备编码：-_#$,.() 数字 字母 汉字
     // auto deviceIDRegex =
     // std::regex("([-_#$,.\\(\\)\\*\\s\\w\u4e00-\u9fa5]*)+");
-    // sid：数字_数字。。。
-    auto sidRegex = std::regex("(\\d+_)*\\d+");
+    // sid：数字
+    auto sidRegex = std::regex("\\d+");
     // 读写权限：r w rw
     // auto accessRegex = std::regex("r|w|rw");
     //值类型暂不做校验，错误类型一律视为DisplayString
@@ -86,10 +86,12 @@ bool MibFile::Valid(const std::string& oriFilePath, std::string& resMsg,
         resMsg = "OID为空";
       else if (deviceID.empty())
         resMsg = "设备编码为空";
+      else if (SID.empty())
+        resMsg = "测点序号为空";
       else if (!std::regex_match(OID, oidRegex))
         resMsg = "OID校验失败";
-      else if (!SID.empty() && !std::regex_match(SID, sidRegex))
-        resMsg = "测点ID校验失败";
+      else if (!std::regex_match(SID, sidRegex))
+        resMsg = "测点序号校验失败";
       if (!resMsg.empty()) {
         resMsg = std::string(ExcelLabel::Sheet_Resource) + "第" +
                  std::to_string(rowIt->rowNumber()) + "行" + resMsg;
@@ -102,13 +104,13 @@ bool MibFile::Valid(const std::string& oriFilePath, std::string& resMsg,
     currentSheet = 2;
     currentRow = 2;
     //静态配置点表可能出现大量空单元格，只能指定单元格校验
-    //信号点名称、信号点OID、值类型、测点ID、固定点值、读写权限、描述
-    // A         B         C     D       E       F       G
+    //信号点名称、信号点OID、值类型、固定点值、读写权限、描述
+    // A         B         C     D       E       F
     for (int n = worksheet.rowCount(); currentRow <= n; currentRow++) {
       std::string rowStr = std::to_string(currentRow);
       std::string spotName = worksheet.cell("A" + rowStr).value();
       std::string OID = worksheet.cell("B" + rowStr).value();
-      std::string sValue = worksheet.cell("E" + rowStr).value();
+      std::string sValue = worksheet.cell("D" + rowStr).value();
       if (Trim(spotName).empty() || Trim(OID).empty() || Trim(sValue).empty()) {
         resMsg = "关键字段为空";
       } else if (!std::regex_match(OID, oidRegex)) {
@@ -141,10 +143,10 @@ void MibFile::GetResourceHeader(std::vector<std::string>& headers) {
 }
 
 void MibFile::GetStaticHeader(std::vector<std::string>& headers) {
-  headers = {ExcelLabel::Label_Spot_Name,       ExcelLabel::Label_Spot_OID,
-             ExcelLabel::Label_Value_Type_Read, ExcelLabel::Label_Spot_ID_Read,
-             ExcelLabel::Label_Static_Value,    ExcelLabel::Label_Access_Read,
-             ExcelLabel::Label_Description_Read};
+  headers = {
+      ExcelLabel::Label_Spot_Name,       ExcelLabel::Label_Spot_OID,
+      ExcelLabel::Label_Value_Type_Read, ExcelLabel::Label_Static_Value,
+      ExcelLabel::Label_Access_Read,     ExcelLabel::Label_Description_Read};
 }
 
 void MibFile::GetEmptyExcel(OpenXLSX::XLDocument& doc,
@@ -285,7 +287,7 @@ void MibFile::SaveResource(
       std::string transfer = deviceAttrInfo["transfer"];
       //默认值
       std::string valueType = "DisplayString";
-      std::string spotID = "";
+      std::string spotID = "0";
       std::string access = "r";
       std::string _unit = "";
       std::string valueEnum = "";
@@ -311,7 +313,7 @@ void MibFile::SaveResource(
       //解析该设备的一组测点
       for (std::size_t si = 0, sn = spotsArray.size(); si < sn; si++) {
         const nlohmann::json& spotInfo = spotsArray[si];
-        spotID = spotInfo["map_ids"];
+        spotID = spotInfo["id"];
         std::string spotOID = OidNode::GetOIDFromExist(OID, spotID);
         std::string spotName = spotInfo["name"];
         //只有int系列类型被视为INTEGER，其余为DisplayString
@@ -362,8 +364,8 @@ void MibFile::SaveResource(
 
     worksheet = workbook_add_worksheet(workbook, ExcelLabel::Sheet_Static);
     rowIndex = 0;
-    //信号点名称  信号点OID 值类型  测点ID  固定点值  读写权限  描述
-    // A          |B|       C     D     |E|         F     G
+    //信号点名称  信号点OID 值类型  固定点值  读写权限  描述
+    // A          |B|       C     |D|     E       F
     //创建静态表表头
     worksheet_write_string(worksheet, rowIndex, 0, ExcelLabel::Label_Spot_Name,
                            NULL);
@@ -372,12 +374,10 @@ void MibFile::SaveResource(
     worksheet_write_string(worksheet, rowIndex, 2,
                            ExcelLabel::Label_Value_Type_Read, NULL);
     worksheet_write_string(worksheet, rowIndex, 3,
-                           ExcelLabel::Label_Spot_ID_Read, NULL);
-    worksheet_write_string(worksheet, rowIndex, 4,
                            ExcelLabel::Label_Static_Value, NULL);
-    worksheet_write_string(worksheet, rowIndex, 5,
+    worksheet_write_string(worksheet, rowIndex, 4,
                            ExcelLabel::Label_Access_Read, NULL);
-    worksheet_write_string(worksheet, rowIndex, 6,
+    worksheet_write_string(worksheet, rowIndex, 5,
                            ExcelLabel::Label_Description_Read, NULL);
 
     for (const auto& staticValue : systemResource->Content()) {
@@ -387,11 +387,10 @@ void MibFile::SaveResource(
       worksheet_write_string(worksheet, rowIndex, 1,
                              staticValue.second.OID.c_str(), NULL);
       worksheet_write_string(worksheet, rowIndex, 2, "DisplayString", NULL);
-      worksheet_write_string(worksheet, rowIndex, 3, "", NULL);
-      worksheet_write_string(worksheet, rowIndex, 4,
+      worksheet_write_string(worksheet, rowIndex, 3,
                              staticValue.second.value.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex, 5, "r", NULL);
-      worksheet_write_string(worksheet, rowIndex, 6,
+      worksheet_write_string(worksheet, rowIndex, 4, "r", NULL);
+      worksheet_write_string(worksheet, rowIndex, 5,
                              staticValue.second.description.c_str(), NULL);
     }
   }
@@ -426,7 +425,7 @@ DelegateRID2OIDMap MibFile::GetDIYMapper(const std::string& filePath) {
       std::string DID = colValues[1];
       std::string OID = colValues[3];
       std::string SID = colValues[5];
-      if (DID == "" || OID == "") continue;  //允许SID为空（当它是一个设备时
+      if (DID.empty() || OID.empty() || SID.empty()) continue;
       std::pair<std::string, std::string> ridDelegate = {DID, SID};
       //简单除去多余空格和.  所有OID都只用xxx.xxx.xxx格式
       OID = Trim(OID);
@@ -442,9 +441,9 @@ DelegateRID2OIDMap MibFile::GetDIYMapper(const std::string& filePath) {
       if (colValues.empty()) {
         continue;
       }
-      //信号点名称、信号点OID、值类型、测点ID、固定点值、读写权限、描述
+      //信号点名称、信号点OID、值类型、固定点值、读写权限、描述
       std::string OID = colValues[1];
-      std::string sValue = colValues[4];
+      std::string sValue = colValues[3];
       OID = Trim(OID);
       sValue = Trim(sValue);
       if (OID.empty() || sValue.empty()) continue;
