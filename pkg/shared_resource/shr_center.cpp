@@ -29,8 +29,8 @@ bool SHRCenter::UpdateResource(bool violently) {
     Info("SHRCenter already update to date, no request sent");
     return true;
   }
-  Info("SHRCenter send UpdateResource request with time out: {}s",
-       SharedResourceConfig::time_out);
+  // TODO:使用SharedResourceConfig::time_out编译不过
+  Info("SHRCenter send UpdateResource request with time out: 50s");
   auto cli = cinatra::client_factory::instance().new_client();
   cinatra::response_data resp = cli->get(
       SharedResourceConfig::cmdb_resource_url, SharedResourceConfig::time_out);
