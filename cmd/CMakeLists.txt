@@ -43,7 +43,7 @@ set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../cmake;${CMAKE_MODULE_PATH}")
 
 include(TargetArch)
 target_architecture(output_var)
-if(output_var MATCHES "armv5")    
+if(output_var MATCHES "armv5")
     message( "-- this is armv5")
 elseif(output_var MATCHES "x86_64")
   #--no-as-needed不忽略没有用到的链接库，用高版本的GCC默认是as-needed的

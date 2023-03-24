@@ -15,7 +15,8 @@ using internal::pkg::proto::common::PushValueReq;
 namespace xbrother {
 namespace xboard {
 
-StrategyScheduleSimple::StrategyScheduleSimple() : isStarted(false), southPl_(nullptr), pool_(nullptr) {}
+StrategyScheduleSimple::StrategyScheduleSimple()
+    : isStarted(false), southPl_(nullptr), pool_(nullptr) {}
 
 StrategyScheduleSimple::~StrategyScheduleSimple() {
   if (pool_) delete pool_;
@@ -25,7 +26,8 @@ int StrategyScheduleSimple::Init(const std::string &conf) {
   int ret = 0;
 
   //根据环境配置组合生成策略简易调度器配置
-  xbrother::EnvVar::GetInstance()->CombineConf<SimpleScheduleConf>(conf, schedule_simple_json, cfg_);
+  xbrother::EnvVar::GetInstance()->CombineConf<SimpleScheduleConf>(
+      conf, schedule_simple_json, cfg_);
 
   //创建并启动线程池，设置最大线程数
   pool_ = new ThreadPool(cfg_->threadPool.maxThreadNumber);
@@ -41,31 +43,46 @@ int StrategyScheduleSimple::Init(const std::string &conf) {
   }
   Info("strategy interprete helper init success");
 
+  resource::SHRCenter::GetInstance().Attach(StrategySpotCache::GetInstance());
+
   return ret;
 }
 
-void StrategyScheduleSimple::SetDataTrigger(const std::shared_ptr<IQueue> &valueQueue) { valueQueue_ = valueQueue; }
+void StrategyScheduleSimple::SetDataTrigger(
+    const std::shared_ptr<IQueue> &valueQueue) {
+  valueQueue_ = valueQueue;
+}
 
-void StrategyScheduleSimple::SetEventTrigger(const std::shared_ptr<IQueue> &eventQueue) { eventQueue_ = eventQueue; }
+void StrategyScheduleSimple::SetEventTrigger(
+    const std::shared_ptr<IQueue> &eventQueue) {
+  eventQueue_ = eventQueue;
+}
 
-void StrategyScheduleSimple::SetSleepInterval(int sleepInterval) { sleepInterval_ = sleepInterval; }
+void StrategyScheduleSimple::SetSleepInterval(int sleepInterval) {
+  sleepInterval_ = sleepInterval;
+}
 
-void StrategyScheduleSimple::SetSouthPlatform(ISouthPlatform *southPl) { southPl_ = southPl; }
+void StrategyScheduleSimple::SetSouthPlatform(ISouthPlatform *southPl) {
+  southPl_ = southPl;
+}
 
 int StrategyScheduleSimple::Start() {
   if (!isStarted) {
     //启动数据触发调度线程
     dataTriggerThreadStatus_ = true;
-    dataTriggerThread_ = std::thread(&StrategyScheduleSimple::dataTriggerFunc, this);
+    dataTriggerThread_ =
+        std::thread(&StrategyScheduleSimple::dataTriggerFunc, this);
 
     //启动事件触发调度线程
     // eventTriggerThreadStatus_ = true;
-    // eventTriggerThread_ = std::thread(&StrategyScheduleSimple::eventTriggerFunc, this);
+    // eventTriggerThread_ =
+    // std::thread(&StrategyScheduleSimple::eventTriggerFunc, this);
 
     //启动时间触发调度线程
     if (cfg_->triggerPolicy.timeTrigger.enable) {
       timeTriggerThreadStatus_ = true;
-      timeTriggerThread_ = std::thread(&StrategyScheduleSimple::timeTriggerFunc, this);
+      timeTriggerThread_ =
+          std::thread(&StrategyScheduleSimple::timeTriggerFunc, this);
     }
 
     isStarted = true;
@@ -98,7 +115,8 @@ int StrategyScheduleSimple::Stop() {
   return SUCCESS_X;
 }
 
-int StrategyScheduleSimple::UpdateStrategyRecord(const StrategyRecord *request) {
+int StrategyScheduleSimple::UpdateStrategyRecord(
+    const StrategyRecord *request) {
   //更新策略名与描述映射
   name2DescLock_.lock();
   auto it = name2Desc_.find(request->desc().name());
@@ -119,9 +137,12 @@ int StrategyScheduleSimple::UpdateStrategyRecord(const StrategyRecord *request) 
     }
   }
   //更新解释器
-  int ret = StrategyInterpreteHelper::GetInstance()->GetInterpreter()->UpdateStrategy(request);
+  int ret =
+      StrategyInterpreteHelper::GetInstance()->GetInterpreter()->UpdateStrategy(
+          request);
   if (ret != SUCCESS_X) {
-    Error("strategy interprete update name:{} failed:{}", request->desc().name(), getErrMsg(ret));
+    Error("strategy interprete update name:{} failed:{}",
+          request->desc().name(), getErrMsg(ret));
   }
   return ret;
 }
@@ -147,14 +168,17 @@ int StrategyScheduleSimple::DelStrategy(const StrategyNames *request) {
     }
   }
   //更新解释器
-  int ret = StrategyInterpreteHelper::GetInstance()->GetInterpreter()->DelStrategy(request);
+  int ret =
+      StrategyInterpreteHelper::GetInstance()->GetInterpreter()->DelStrategy(
+          request);
   if (ret != SUCCESS_X) {
     Error("strategy interprete delete failed:{}", getErrMsg(ret));
   }
   return ret;
 }
 
-int StrategyScheduleSimple::UpdateStrategyStatus(const PostStrategyStatusReq *request) {
+int StrategyScheduleSimple::UpdateStrategyStatus(
+    const PostStrategyStatusReq *request) {
   //定位策略是否存在
   std::unique_lock<std::shared_mutex> lock(name2DescLock_);
   auto it = name2Desc_.find(request->name());
@@ -167,9 +191,13 @@ int StrategyScheduleSimple::UpdateStrategyStatus(const PostStrategyStatusReq *re
   return SUCCESS_X;
 }
 
-int StrategyScheduleSimple::RunStrategyOnce(const StrategyName *request) { return runStrategy(request->name(), util::OffsetTimeFromZero(time(nullptr)), true); }
+int StrategyScheduleSimple::RunStrategyOnce(const StrategyName *request) {
+  return runStrategy(request->name(), util::OffsetTimeFromZero(time(nullptr)),
+                     true);
+}
 
-int StrategyScheduleSimple::GetRunnedStrategysByTime(time_t lastRunTime, std::vector<StrategyDesc> &runnedStrategys) {
+int StrategyScheduleSimple::GetRunnedStrategysByTime(
+    time_t lastRunTime, std::vector<StrategyDesc> &runnedStrategys) {
   runnedStrategys.clear();
   name2DescLock_.lock_shared();
   for (auto &it : name2Desc_) {
@@ -181,9 +209,13 @@ int StrategyScheduleSimple::GetRunnedStrategysByTime(time_t lastRunTime, std::ve
   return SUCCESS_X;
 }
 
-int StrategyScheduleSimple::Control(const std::string &resID, const std::string &value) { return southPl_->Control(resID, value); }
+int StrategyScheduleSimple::Control(const std::string &resID,
+                                    const std::string &value) {
+  return southPl_->Control(resID, value);
+}
 
-int StrategyScheduleSimple::runStrategy(const std::string &name, int hms, bool once) {
+int StrategyScheduleSimple::runStrategy(const std::string &name, int hms,
+                                        bool once) {
   bool find = false;
   bool enable = false;
 
@@ -203,8 +235,11 @@ int StrategyScheduleSimple::runStrategy(const std::string &name, int hms, bool o
   if (!once && !enable) return SUCCESS_X;
 
   //解释器执行策略
-  int ret = StrategyInterpreteHelper::GetInstance()->GetInterpreter()->RunStrategy(
-      name, hms, std::bind(&StrategyScheduleSimple::Control, this, std::placeholders::_1, std::placeholders::_2));
+  int ret =
+      StrategyInterpreteHelper::GetInstance()->GetInterpreter()->RunStrategy(
+          name, hms,
+          std::bind(&StrategyScheduleSimple::Control, this,
+                    std::placeholders::_1, std::placeholders::_2));
 
   //将执行结果更新到策略名与描述映射
   name2DescLock_.lock();
@@ -249,7 +284,8 @@ void StrategyScheduleSimple::dataTriggerFunc() {
 
     //队列没数据则休眠
     if (!hasValue) {
-      // Info("strategy data trigger thread has no data to consume, waiting for queue data...");
+      // Info("strategy data trigger thread has no data to consume, waiting for
+      // queue data...");
       std::this_thread::sleep_for(std::chrono::milliseconds(sleepInterval_));
       continue;
     }
@@ -282,16 +318,20 @@ void StrategyScheduleSimple::dataTriggerFunc() {
 
     //如果开启数据触发策略，则找到满足条件的策略执行之
     if (cfg_->triggerPolicy.dataTrigger.enable) {
-      ret = StrategyInterpreteHelper::GetInstance()->GetInterpreter()->GetStrategyTriggerdBySpot(resources, strategyNames);
+      ret = StrategyInterpreteHelper::GetInstance()
+                ->GetInterpreter()
+                ->GetStrategyTriggerdBySpot(resources, strategyNames);
       if (ret != SUCCESS_X) {
-        Error("strategy interprete GetStrategyTriggerdBySpot failed:{}", getErrMsg(ret));
+        Error("strategy interprete GetStrategyTriggerdBySpot failed:{}",
+              getErrMsg(ret));
         continue;
       }
 
       //往线程池投递策略执行任务
       int hms = util::OffsetTimeFromZero(time(nullptr));
       for (auto &name : strategyNames) {
-        pool_->enqueue([name, hms, this] { this->runStrategy(name, hms, false); });
+        pool_->enqueue(
+            [name, hms, this] { this->runStrategy(name, hms, false); });
       }
     }
   }
@@ -309,27 +349,34 @@ void StrategyScheduleSimple::timeTriggerFunc() {
   Info("strategy time trigger thread started success");
   while (timeTriggerThreadStatus_) {
     //休眠时间触发周期（毫秒）
-    // Info("strategy time trigger thread go to sleep {}ms", cfg_->triggerPolicy.timeTrigger.cycle);
-    std::this_thread::sleep_for(std::chrono::milliseconds(cfg_->triggerPolicy.timeTrigger.cycle));
+    // Info("strategy time trigger thread go to sleep {}ms",
+    // cfg_->triggerPolicy.timeTrigger.cycle);
+    std::this_thread::sleep_for(
+        std::chrono::milliseconds(cfg_->triggerPolicy.timeTrigger.cycle));
     curTime = time(nullptr);
 
     //获取满足条件的策略列表
-    ret = StrategyInterpreteHelper::GetInstance()->GetInterpreter()->GetStrategyTriggerdByTime(curTime, strategyNames);
+    ret = StrategyInterpreteHelper::GetInstance()
+              ->GetInterpreter()
+              ->GetStrategyTriggerdByTime(curTime, strategyNames);
     if (ret != SUCCESS_X) {
-      Error("strategy interprete GetStrategyTriggerdByTime failed:{}", getErrMsg(ret));
+      Error("strategy interprete GetStrategyTriggerdByTime failed:{}",
+            getErrMsg(ret));
       continue;
     }
 
     //往线程池投递策略执行任务
     int hms = util::OffsetTimeFromZero(curTime);
     for (auto &name : strategyNames) {
-      pool_->enqueue([name, hms, this] { this->runStrategy(name, hms, false); });
+      pool_->enqueue(
+          [name, hms, this] { this->runStrategy(name, hms, false); });
     }
   }
   Info("strategy time trigger thread stopped success");
 }
 
-int StrategyScheduleSimple::GetStrategyList(const GetStrategyListReq *request, GetStrategyListResp *response) {
+int StrategyScheduleSimple::GetStrategyList(const GetStrategyListReq *request,
+                                            GetStrategyListResp *response) {
   //请求的分页码
   int number = request->number();
   //每页的容量
@@ -359,7 +406,8 @@ int StrategyScheduleSimple::GetStrategyList(const GetStrategyListReq *request, G
   return 1;
 }
 
-int StrategyScheduleSimple::GetStrategyContent(const StrategyName *request, StrategyContent *response) {
+int StrategyScheduleSimple::GetStrategyContent(const StrategyName *request,
+                                               StrategyContent *response) {
   auto name_req = request->name();
   response->set_name(name_req);
 
