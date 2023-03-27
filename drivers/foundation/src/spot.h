@@ -19,7 +19,7 @@ class Spot {
   std::unordered_map<std::string, int> stsMapper_;
   uint32_t command_id;
   bool isDisplay;
-
+  uint64_t data_ms = 0;  //数据时间
   std::mutex mtxVal_;
   std::variant<int64_t, double, std::string> lastValue_ = int64_t(0);
   // SpotValue spot_value_;

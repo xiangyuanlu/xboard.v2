@@ -19,18 +19,34 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   std::variant<int64_t, double, std::string> result;
   unsigned char* buffer = command.response_->buf.data();
   int size = command.response_->buf.size();
+  auto now = std::chrono::system_clock::now();
+  auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+  auto sts_publish = sts;
   for (auto& spot : spotList) {
-    if (sts == XbrotherStatus::Normal) {
+    std::string valTxt;
+    do {
+      if (sts != XbrotherStatus::Normal) {
+        std::lock_guard<std::mutex> lock(spot->mtxVal_);
+        result = "-";
+        //第一次采就中断的情况
+        if (spot->data_ms == 0) {
+          //数据时间取第一次采集时间
+          spot->data_ms = static_cast<uint64_t>(now_ms);
+        }
+        break;
+      }
       if (spot->spot_parser_->Parse(buffer, size, result)) {
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
         spot->lastValue_ = result;
+        spot->data_ms = static_cast<uint64_t>(now_ms);
+      } else {
+        //解析失败,数据时间等于上一次的值
+        std::lock_guard<std::mutex> lock(spot->mtxVal_);
+        result = spot->lastValue_;
+        sts_publish = XbrotherStatus::ErrorData;
       }
-    } else {
-      std::lock_guard<std::mutex> lock(spot->mtxVal_);
-      result = "-";
-    }
 
-    std::string valTxt;
+    } while (0);
     switch (result.index()) {
       case 0:
         valTxt = std::to_string(std::get<0>(result));
@@ -43,7 +59,8 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         break;
     }
 
-    valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
+    valList.emplace_back(0, spot->spot_type, 0, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(now_ms), spot->id, sts_publish, spot->resource_id,
+                         spot->standard_id, valTxt);
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();
