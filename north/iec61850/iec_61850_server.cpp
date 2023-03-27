@@ -148,8 +148,8 @@ void IecServer::PushValue(std::shared_ptr<SpotValue> header,
     std::lock_guard<std::mutex> lock(m_mutex);
     for (uint i = 0; i < body->size(); i++) spotlist.emplace_back(body->at(i));
 
-    spotlist.emplace_back(SpotValue(header->id, header->resource_id, header->value, header->status,
-                                    header->timestamp));
+    spotlist.emplace_back(SpotValue(header->standard_id, header->id, header->resource_id,
+                                    header->value, header->status, header->timestamp));
   }
 }
 
