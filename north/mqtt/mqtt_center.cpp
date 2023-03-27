@@ -302,7 +302,8 @@ void MqttCenter::RevcResource() {
     }
 
     string temStr = buf.substr(pos + 2, size - pos - 2);
-    if (temStr.size() < 10) {
+    if (buf.find("@EOF") != string::npos) {
+      //含结束符的数据包不做转换，直接push
       Error("RevcResource data end:{}", temStr.c_str());
       PushResource(temStr, temStr, token);
     } else {
