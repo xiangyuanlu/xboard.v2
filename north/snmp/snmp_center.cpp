@@ -353,11 +353,6 @@ void SnmpCenter::RecvSpotValue() {
   if (m_mibManager->Empty()) {
     //等先拉设备信息
     m_mibManager->WaitResource();
-    if (m_mibManager->Empty()) {
-      //唤醒后仍然为空，表示m_mibManager被析构
-      Error("no mib resource until snmp value thread exit!");
-      return;
-    }
   }
 
   bool hasValue = false;
