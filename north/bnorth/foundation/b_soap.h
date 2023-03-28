@@ -1,4 +1,5 @@
 // 通过解析WSDL文件创建一个报文模板，收发报文时使用该模板进行解析和组装
+// 原则上包括SC、FSU收发应该有四个模板，第三方为省事做成了一个，只需要解析一个模板即可
 #pragma once
 #include <string>
 
@@ -20,21 +21,26 @@ class BSoap {
 
  public:
   bool CreateTemplate(const std::string& wsdlPath);
+  bool LoadTemplate();
 
-  //使用模板解析报文，返回Info节点指针
   tinyxml2::XMLElement* GetInfo(const std::string_view& strBody,
                                 tinyxml2::XMLDocument& xmlBody,
-                                std::string& pk_type);
-  //创建一个模板，返回Info节点指针
+                                std::pair<string, int>& pk_type);
+
   tinyxml2::XMLElement* CreateInfo(tinyxml2::XMLDocument& xmlBody,
-                                   const char* pk_type = "Request");
-  //使用Result、ResultCause快速创建一个相应报文，用于处理器异常
-  void BuildResponse(tinyxml2::XMLDocument& xmlBody, int resCode,
-                     const char* resCause = "NULL");
+                                   const std::pair<string, int>& pkType,
+                                   const std::string& msg_type = "Request");
 
  private:
-  BSoap();
-  tinyxml2::XMLDocument m_template;
+  BSoap() = default;
+  struct SoapTemplate {
+    tinyxml2::XMLDocument xmlBody;  //模板body
+    int dataIndex;                  //数据节点层级,单节点时为1
+    std::string dataName;           //数据节点名称
+  };
+  SoapTemplate m_template;
+  std::string m_templatePath;
+  std::atomic<bool> m_templateAvailable;
 };
 }  // namespace xboard
 }  // namespace xbrother
