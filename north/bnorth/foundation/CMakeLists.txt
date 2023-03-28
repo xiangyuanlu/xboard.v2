@@ -23,9 +23,11 @@ include(tinyxml2)
 include(cinatra)
 include(asio)
 include(nlohmann_json)
+include(fineftp)
 
 target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}/../../" #根目录
+"${CMAKE_CURRENT_LIST_DIR}/../../../../third_party/fineftp-server/fineftp-server/include"
 )
 
 target_link_libraries(${TARGET_NAME} PRIVATE
@@ -34,5 +36,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     nlohmann_json
     OpenXLSX::OpenXLSX
     tinyxml2::tinyxml2
+    fineftp::server
+
 )
 

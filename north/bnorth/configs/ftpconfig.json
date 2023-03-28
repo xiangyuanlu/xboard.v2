@@ -1,0 +1,19 @@
+{
+    "ftpServer": {
+        "ip": "127.0.0.1",
+        "port": 2121,
+        "path": "/",
+        "thdNum": 1,
+        "users": [{
+                "name": "Uploader",
+                "pwd": "123456",
+                "permission": 1
+            },
+            {
+                "name": "Nong",
+                "pwd": "123456",
+                "permission": 1
+            }
+        ]
+    }
+}
