@@ -105,11 +105,11 @@ int LecsResponsePacket::unpack() {
     errMsg_ = "TAIL_ERR|" + std::to_string(0x0D) + "|" + std::to_string(buf[size - 1]);
     return 0;
   }
-  if (ver == ver_) {
+  if (ver != ver_) {
     errMsg_ = "VER_ERR|" + std::to_string(ver_) + "|" + std::to_string(ver);
     return -1;
   }
-  if (addr == addr_) {
+  if (addr != addr_) {
     errMsg_ = "ADDR_ERR|" + std::to_string(addr_) + "|" + std::to_string(addr);
     return -1;
   }
