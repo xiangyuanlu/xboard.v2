@@ -228,6 +228,7 @@ void MibManager::OnDevicesUpdate(
 
     ParseResource(*resources, mapper);
   }
+  m_noEmptyResource.notify_all();
 }
 
 void MibManager::OnTemplatesUpdate(
@@ -259,7 +260,6 @@ void MibManager::UpdateResouce(const nlohmann::json& resJson,
   }
 
   ResetResource();
-  UpdateStaticResource();
   if (m_defaultOID) {
     if (withMsg) {
       msg.set_total(3);
@@ -315,6 +315,8 @@ void MibManager::UpdateResouce(const nlohmann::json& resJson,
       ptrQueue->Push(msg);
     }
   }
+  UpdateStaticResource();
+  m_noEmptyResource.notify_all();
   if (withMsg) {
     //加载完成，延时清除进度信息
     MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
@@ -423,7 +425,6 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
         SnmpCenter::GetInstance().GetFileManager()->GetDefaultMapperPath());
     return false;
   }
-  m_noEmptyResource.notify_all();
   Info("snmp update {} resource with default oid rule", oidCount);
   return true;
 }
@@ -485,7 +486,6 @@ bool MibManager::ParseResource(const nlohmann::json& resJson,
         e.what(), SnmpCenter::GetInstance().GetFileManager()->GetDIYFilePath());
     return false;
   }
-  m_noEmptyResource.notify_all();
   Info("snmp update {} resource with diy oid rule", oidCount);
   return true;
 }
