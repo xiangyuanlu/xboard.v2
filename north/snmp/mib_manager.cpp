@@ -259,7 +259,7 @@ void MibManager::UpdateResouce(const nlohmann::json& resJson,
   }
 
   ResetResource();
-
+  UpdateStaticResource();
   if (m_defaultOID) {
     if (withMsg) {
       msg.set_total(3);
@@ -315,8 +315,6 @@ void MibManager::UpdateResouce(const nlohmann::json& resJson,
       ptrQueue->Push(msg);
     }
   }
-  //如果设备测点资源都没更新，只更新静态资源也没有意义,不需要通知service
-  UpdateStaticResource();
   if (withMsg) {
     //加载完成，延时清除进度信息
     MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
