@@ -217,6 +217,9 @@ int ApiApp::Start() {
     api_server_->onRequest(
         "POST", "/api/v2/configs/xbroker/xnorth/status",
         std::bind(&ApiApp::PostXnorthStatus, this, std::placeholders::_1));
+    api_server_->onRequest(  //北向通用接口
+        "POST", "/api/v2/configs/xbroker/xnorth/advanced",
+        std::bind(&ApiApp::XnorthAdvanced, this, std::placeholders::_1));
 
     //增加策略服务HTTP接口及其回调函数
     api_server_->onGet(
@@ -1578,6 +1581,52 @@ void ApiApp::PostXnorthStatus(const handy::HttpConnPtr &conn) {
   std::string json;
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
+}
+
+/**
+ * @brief 北向拓展接口，所有新增接口由此分发
+ *
+ * @param action 必须，指名接口类型
+ * @param protocol 必须，用于查找服务等，优先被视为northorName
+ * @param id 可选，用于查找配置等
+ * @param option 可选，用于自定义参数
+ * @param post_body 可选，用于自定义参数
+ * @return 直接返回完整的结果
+ */
+void ApiApp::XnorthAdvanced(const handy::HttpConnPtr &conn) {
+  //检查HTTP请求合法性
+  auto req = conn.getRequest();
+  auto actionIt = req.args.find("action");
+  auto protocolIt = req.args.find("protocol");
+
+  if (actionIt == req.args.end() || protocolIt == req.args.end()) {
+    sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
+    return;
+  }
+  //构造业务接口请求参数
+  CommonReqMsg reqMsg;
+  reqMsg.set_action(actionIt->second);
+  reqMsg.set_protocol(protocolIt->second);
+  //可选参数
+  auto idIt = req.args.find("id");
+  if (idIt != req.args.end()) {
+    reqMsg.set_id(idIt->second);
+  }
+  auto optionArg = req.args.find("option");
+  if (optionArg != req.args.end()) {
+    reqMsg.set_option(optionArg->second);
+  } else {
+    reqMsg.set_option(req.getBody().toString());
+  }
+
+  CommonMsg respMsg;
+  auto app = getNorthApp();
+  int ret = app->AdvancedRPC(&reqMsg, &respMsg);
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
+  }
+  sendOK3(conn, respMsg.data());
 }
 
 void ApiApp::GetStrategyList(const handy::HttpConnPtr &conn) {

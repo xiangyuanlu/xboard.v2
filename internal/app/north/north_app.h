@@ -96,6 +96,8 @@ class NorthApp : public IApp, public INorthPlatform {
 
   int DebugPrint(const DebugParams* request, Empty* response);
 
+  int AdvancedRPC(const CommonReqMsg* request, CommonMsg* response);
+
  private:
   //创建所有的北向代理
   int createNorths();
@@ -116,6 +118,9 @@ class NorthApp : public IApp, public INorthPlatform {
   //根据北向代理名设置北向代理
   void setNorthByName(const std::string& northName,
                       const std::shared_ptr<Northor>& northor);
+  //调用拓展接口(允许先初始化北向)
+  int advancedRPC(const CommonReqMsg* request, std::string& northorName,
+                  std::string& result);
 
  private:
   static NorthApp* g_pNorthApp;                    //北向服务单例
