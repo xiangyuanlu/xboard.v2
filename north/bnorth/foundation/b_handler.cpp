@@ -8,11 +8,11 @@ void BHandler::Process(const cinatra::request &req, cinatra::response &res) {
   tinyxml2::XMLDocument xmlReq, xmlRsp;
   BSoap &soap = BSoap::GetInstance();
   pair<string, int> pk_type;
-  auto reqInfoNode = soap.GetInfo(req.body(), xmlReq, pk_type);
+  auto reqInfoNode = soap.GetSCRequest(req.body(), xmlReq, pk_type);
   //回包报文，PkType为 {收包Name}_ACK,Code为{收包Code}+1
   pk_type.first += "_ACK";
   pk_type.second++;
-  auto respInfoNode = soap.CreateInfo(xmlRsp, pk_type, "Response");
+  auto respInfoNode = soap.BuildSCResponse(xmlRsp, pk_type);
   auto procFuncIt = m_type2func.find(pk_type);
   if (procFuncIt != m_type2func.end()) {
     procFuncIt->second(reqInfoNode, respInfoNode);
