@@ -1,7 +1,5 @@
 #include "mqtt_center.h"
 
-#include <cinatra.hpp>
-
 #include "blob_file_mgr.h"
 #include "debug_logger.h"
 #include "nlohmann/json.hpp"
@@ -11,7 +9,10 @@ namespace xbrother {
 namespace xboard {
 using internal::pkg::proto::north::Resource;
 using internal::pkg::proto::north::ResourceBundle;
-MqttCenter::MqttCenter() { m_clientMgr = std::make_shared<MqttClientMgr>(); }
+MqttCenter::MqttCenter() {
+  m_clientMgr = std::make_shared<MqttClientMgr>();
+  cli = cinatra::client_factory::instance().new_client();
+}
 MqttCenter::~MqttCenter() { FreeNorth(); }
 
 int MqttCenter::InitNorth(INorthPlatform* pl) {
@@ -477,7 +478,6 @@ void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient, bool needclear) 
     // auto& resp = client.POST("/xcmdb.Cmdb/ListGetLocalResources", req);
 
     std::string url = "http://127.0.0.1:80/xcmdb.Cmdb/ListGetLocalResources";
-    auto cli = cinatra::client_factory::instance().new_client();
     cinatra::response_data resp = cli->post(url, objReq.dump());
 
     if (resp.status != 200) {

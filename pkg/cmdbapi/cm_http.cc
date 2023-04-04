@@ -1,7 +1,6 @@
 #include "pkg/cmdbapi/cm_http.h"
 
 #ifdef CMAKE_INCLUDE_CMDB
-#include <cinatra.hpp>
 #include <iostream>
 #else
 #include "pkg/util/net/http/http_client/http_client.h"
@@ -57,14 +56,12 @@ int CMHttp::Init(const std::unordered_map<std::string, std::string> &params) {
       retry_times_ = 3;
     }
   }
-
+  cli = cinatra::client_factory::instance().new_client();
   return SUCCESS_X;
 }
 
-int CMHttp::Init(const std::string &path, const std::string &ip, int port,
-                 int retry_times, int timeout, int per_count,
-                 const std::string &list_uri, const std::string &info_uri,
-                 const std::string &count_uri) {
+int CMHttp::Init(const std::string &path, const std::string &ip, int port, int retry_times, int timeout, int per_count, const std::string &list_uri,
+                 const std::string &info_uri, const std::string &count_uri) {
   port_ = port;
   if (port == 0) {
     port_ = 80;
@@ -83,12 +80,11 @@ int CMHttp::Init(const std::string &path, const std::string &ip, int port,
   if (retry_times_ == 0) {
     retry_times_ = 3;
   }
-
+  cli = cinatra::client_factory::instance().new_client();
   return SUCCESS_X;
 }
 
-std::shared_ptr<IBoardItem> CMHttp::QueryBoardByResourceID(
-    const std::string &resourceID) {
+std::shared_ptr<IBoardItem> CMHttp::QueryBoardByResourceID(const std::string &resourceID) {
   if (resourceID.empty()) {
     return nullptr;
   }
@@ -133,7 +129,7 @@ int CMHttp::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
 #ifdef CMAKE_INCLUDE_CMDB
 
   std::string url = "http://" + addr_ + ":" + std::to_string(port_) + list_uri_;
-  auto cli = cinatra::client_factory::instance().new_client();
+
   cinatra::response_data resp = cli->get(url, (size_t)30);
 #else
   handy::HttpRequest req;
@@ -158,8 +154,7 @@ int CMHttp::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
   std::shared_ptr<BoardItems> tmpbis = std::make_shared<BoardItems>();
 
 #ifdef CMAKE_INCLUDE_CMDB
-  std::string resp_body =
-      std::string(resp.resp_body.begin(), resp.resp_body.end());
+  std::string resp_body = std::string(resp.resp_body.begin(), resp.resp_body.end());
   xpack::json::decode(resp_body, *tmpbis);
 #else
   xpack::json::decode(resp.body, *tmpbis);
@@ -171,9 +166,8 @@ int CMHttp::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
 
 void CMHttp::getInfo(const std::string &resourceID, std::string &info) {
 #ifdef CMAKE_INCLUDE_CMDB
-  std::string url = "http://" + addr_ + ":" + std::to_string(port_) +
-                    info_uri_ + "?resource_id=" + resourceID;
-  auto cli = cinatra::client_factory::instance().new_client();
+  std::string url = "http://" + addr_ + ":" + std::to_string(port_) + info_uri_ + "?resource_id=" + resourceID;
+
   auto resp = cli->get(url, timeout_);
 #else
   handy::HttpRequest req;
@@ -200,8 +194,7 @@ void CMHttp::AddBoard(IBoardItem &info) {  //此接口对外提供，存在并�
   bis->boards.push_back(BoardItem(info));
 }
 
-void CMHttp::DelBoard(
-    const std::string &resource_id) {  //此接口对外提供，存在并发修改
+void CMHttp::DelBoard(const std::string &resource_id) {  //此接口对外提供，存在并发修改
   std::lock_guard<std::mutex> lock(lock_);
   for (auto itr = bis->boards.begin(); itr != bis->boards.end(); ++itr) {
     if (itr->resource_id == resource_id) {

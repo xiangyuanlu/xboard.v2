@@ -1,6 +1,7 @@
 #pragma once
 
 #include <chrono>
+#include <cinatra.hpp>
 #include <iostream>
 #include <memory>
 #include <queue>
@@ -19,7 +20,6 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "xshm.h"
-
 namespace xbrother {
 namespace xboard {
 
@@ -47,6 +47,8 @@ class MqttCenter {
   bool m_runResource;
   // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_valueQueue;
+  // http client
+  std::shared_ptr<cinatra::http_client> cli;
 
   private:
   static MqttCenter* m_instance;

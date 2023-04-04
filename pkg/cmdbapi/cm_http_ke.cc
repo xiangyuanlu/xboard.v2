@@ -1,10 +1,7 @@
 #include "pkg/cmdbapi/cm_http_ke.h"
 
 #include "pkg/error/error_code.h"
-//#include "pkg/util/net/http/http_client/http_client.h"
 
-#include "third_party/cinatra-0.1.0/include/cinatra.hpp"
-//#include "third_party/handy/handy/handy.h"
 namespace xbrother {
 namespace resource {
 
@@ -60,7 +57,7 @@ int CMHttpKE::Init(const std::unordered_map<std::string, std::string> &params) {
       per_count_ = 2000;
     }
   }
-
+  cli = cinatra::client_factory::instance().new_client();
   return SUCCESS_X;
 }
 
@@ -89,7 +86,7 @@ int CMHttpKE::Init(const std::string &path, const std::string &ip, int port, int
   if (per_count_ <= 0) {
     per_count_ = 2000;
   }
-
+  cli = cinatra::client_factory::instance().new_client();
   return SUCCESS_X;
 }
 
@@ -149,12 +146,7 @@ int CMHttpKE::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
 }
 
 void CMHttpKE::getInfo(const std::string &resourceID, std::string &info) {
-  //   handy::HttpRequest req;
-  //   xbrother::httpClient cmdbClient(addr_, port_, timeout_);
-
-  // auto resq = cmdbClient.GET(info_uri_ + "?resource_id=" + resourceID, req);
   std::string url = "http://" + addr_ + ":" + std::to_string(port_) + info_uri_ + "?resource_id=" + resourceID;
-  auto cli = cinatra::client_factory::instance().new_client();
   auto resp = cli->get(url, timeout_);
   if (resp.status != 200) {
     return;
@@ -168,12 +160,9 @@ void CMHttpKE::getInfo(const std::string &resourceID, std::string &info) {
 
 int CMHttpKE::getList(int num, int size, std::string &info) {
   std::string url = "http://" + addr_ + ":" + std::to_string(port_) + list_uri_ + "?number=" + std::to_string(num) + "&size=" + std::to_string(size);
-  auto cli = cinatra::client_factory::instance().new_client();
-  auto resp = cli->get(url, timeout_);
-  //   handy::HttpRequest req;
-  //   xbrother::httpClient cmdbClient(addr_, port_, timeout_);
 
-  //   auto resp = cmdbClient.GET(list_uri_ + "?number=" + std::to_string(num) + "&size=" + std::to_string(size), req);
+  auto resp = cli->get(url, timeout_);
+
   if (resp.status != 200) {
     return RESOURCE_GET_ERROR;
   }
