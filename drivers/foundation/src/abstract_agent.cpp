@@ -38,7 +38,7 @@ int AbstractAgent::AddBoard(shared_ptr<Board> board) {
       threadNum = 1;
     }
   }
-  if (threadNum > threadNum_ && threadNum <= 1000) threadNum_ = threadNum;
+  if (threadNum > 0 && threadNum <= 1000) threadNum_ = threadNum;
 
   Reset();
   return 0;

@@ -1,7 +1,5 @@
 #include "scheduler_worker.h"
 
-#include <absl/cleanup/cleanup.h>
-
 #include <iostream>
 
 #include "abstract_agent.h"
