@@ -186,8 +186,10 @@ int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       command.retryNum_ = 0;
       PushValue(command, XbrotherStatus::Normal);                      //正常数据
     } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
-      Error("{} Cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}", brd->board_info_->resource_id, command.id_, command.retryNum_,
-            brd->retry_times_);
+      if (brd->retry_times_ > 1) {
+        Error("brd:{} cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}", brd->board_info_->resource_id, command.id_, command.retryNum_,
+              brd->retry_times_);
+      }
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
         PushValue(command, XbrotherStatus::ErrorData);  //回包错误
       } else {
