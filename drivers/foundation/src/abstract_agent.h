@@ -60,4 +60,5 @@ class AbstractAgent : public IAgent, public std::enable_shared_from_this<Abstrac
   std::shared_ptr<CommandExecutor> executor_;  //命令执行器
   std::shared_ptr<SchedulerWorker> worker_;    //命令调度器
   int threadNum_;                              //线程数
+  bool isAdd;                                  //变更标志
 };

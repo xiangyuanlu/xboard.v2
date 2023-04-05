@@ -5,6 +5,7 @@
 
 #include <string_view>
 
+#include "log/log.h"
 #include "scheduler_worker.h"
 
 using namespace std;
@@ -21,6 +22,14 @@ int AbstractAgent::Start() { return 0; }
 int AbstractAgent::Stop() { return 0; }
 
 int AbstractAgent::AddBoard(shared_ptr<Board> board) {
+  if (board->board_info_->resource_id == "END" && isAdd == true) {
+    Error("111111");
+    isAdd = false;
+    Reset();
+
+    return 0;
+  }
+
   {
     std::lock_guard<std::mutex> lock(mtx_boards_);
 
@@ -39,8 +48,7 @@ int AbstractAgent::AddBoard(shared_ptr<Board> board) {
     }
   }
   if (threadNum > 0 && threadNum <= 1000) threadNum_ = threadNum;
-
-  Reset();
+  isAdd = true;
   return 0;
 }
 

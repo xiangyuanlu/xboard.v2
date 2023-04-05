@@ -1,7 +1,5 @@
 #include "agent_manager.h"
 
-#include <iostream>
-
 #include "agent_builder.h"
 #include "log/log.h"
 
@@ -16,6 +14,15 @@ int AgentManager::AddBoard(std::shared_ptr<Board> board) {
     Error("AddBoard failed, board is null.");
     return -1;
   }
+
+  if (board->board_info_->resource_id == "END") {
+    Error("1111111111");
+    for (auto &agent : agents_) {
+      agent->AddBoard(board);
+    }
+    return 0;
+  }
+
   // 判断是新建agent还是添加到已有agent中(遍歷agent 的 match 方法)
   string transfer_param = board->board_info_->transfer_param;
 
@@ -40,6 +47,14 @@ int AgentManager::AddBoard(std::shared_ptr<Board> board) {
   if (board == nullptr) {
     Error("AddBoard failed, board is null.");
     return -1;
+  }
+
+  if (board->board_info_->resource_id == "END") {
+    Info("Reset Board Signal receive!");
+    for (auto &agent : agents_) {
+      agent->AddBoard(board);
+    }
+    return 0;
   }
   // 判断是新建agent还是添加到已有agent中(遍歷agent 的 match 方法)
   string transfer_param = board->board_info_->transfer_param;

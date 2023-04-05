@@ -3,6 +3,7 @@
 
 #include "agent_manager.h"
 #include "board_builder.h"
+#include "log/log.h"
 #include "spot_value_manager.h"
 #include "template_manager.h"
 using namespace std;
@@ -12,8 +13,14 @@ BoardManager::BoardManager() {}
 BoardManager::~BoardManager() {}
 template <typename CmdBuilder>
 int BoardManager::AddBoard(const BoardInfo &boardInfo, std::shared_ptr<Board> &board) {
-  BoardInfo info = boardInfo;
+  if (boardInfo.resource_id == "END") {
+    Error("1111111111");
+    board = std::make_shared<Board>();
+    board->board_info_ = std::make_shared<BoardInfo>(boardInfo);
+    return SUCCESS_X;
+  }
 
+  BoardInfo info = boardInfo;
   board = BoardBuilder::Instance().Build<CmdBuilder>(info);
   if (board == nullptr) return -1;
   {
@@ -32,6 +39,7 @@ int BoardManager::AddBoard(const BoardInfo &boardInfo, std::shared_ptr<Board> &b
   boardVal.timestamp = std::time(nullptr);
   std::vector<SpotValue> valList;
   SpotValueManager::Instance().AddValue(boardVal, valList);
+
   return SUCCESS_X;
 }
 

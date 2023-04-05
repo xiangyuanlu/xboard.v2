@@ -183,6 +183,7 @@ int CollectApp::Start() {
               //              return ret;
             }
           }
+          addTask("END", DEVICE_UPDATE);
         }
 
         //从队列拿设备ID
@@ -207,7 +208,7 @@ int CollectApp::Start() {
 
         std::pair<std::string, DeviceChangeTaskType> task;
         int sec = cfg_->agent_manager.failQueue.sleepInterval;
-        if (sec <= 0) sec = 1000;
+        if (sec <= 0) sec = 100;
         bool isEmpty = true;
         {
           std::lock_guard<std::mutex> queLock_(updateFailQueueLock_);
@@ -236,6 +237,7 @@ int CollectApp::Start() {
             ret = updateBoard(task.first);
             if (ret == RESOURCE_GET_ERROR) {  //获取CMDB信息失败，继续重试
               addUpdateFailToTask(task.first);
+              addTask("END", DEVICE_DEL);
             } else if (ret != SUCCESS_X) {  //其他错误，放弃重试
               Error("updateBoard resID:{} failed:give up retrying", resID);
             }
@@ -474,6 +476,7 @@ int CollectApp::DelDevice(const ResourceIDs* request, Empty* response) {
   for (int i = 0; i < size; ++i) {
     addTask(request->resource_id(i), DEVICE_DEL);
   }
+  addTask("END", DEVICE_DEL);
   return SUCCESS_X;
 }
 
@@ -692,6 +695,7 @@ int CollectApp::PostDevice(const ResourceIDs* request, Empty* response) {
     ret = SUCCESS_X;
 #endif
   }
+  addTask("END", DEVICE_UPDATE);
 
   return ret;
 }
@@ -1170,9 +1174,23 @@ int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
 }
 
 int CollectApp::updateBoard(const std::string& resID, std::shared_ptr<Agent> agent) {
+  std::shared_ptr<resource::IBoardItem> bi;
+  // reset标志
+  if (resID == "END") {
+    BoardInfo boardInfoEnd;
+    boardInfoEnd.resource_id = resID;
+    nameToAgentLock_.lock();
+    for (auto& agentMap : nameToAgent_) {
+      if (agentMap.second != nullptr) {
+        agentMap.second->AddBoard(boardInfoEnd);
+      }
+    }
+    nameToAgentLock_.unlock();
+    return SUCCESS_X;
+  }
+
   //获取CMDB信息
 
-  std::shared_ptr<resource::IBoardItem> bi;
   bi = resource::ResourceHelper::getHelper().getResource()->QueryBoardByResourceID(resID);
   if (bi == nullptr) {
     Error("QueryBoardByResourceID board:{} failed:{}", resID, getErrMsg(RESOURCE_GET_ERROR));
