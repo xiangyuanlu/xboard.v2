@@ -1,0 +1,176 @@
+{
+    "northName": "SnmpNorth",
+    "title": "SNMP北向",
+    "protocolName": "snmp",
+    "descrption": "SNMP北向插件化版本",
+    "detail": true,
+    "heatbeat": false,
+    "version": "1.0.7",
+    "leftModel": "toggle",
+    "progressURI": "/api/v2/configs/xbroker/xnorth:progress",
+    "progressAction": [
+        "start"
+    ],
+    "customRule": "({ field, value, rootFormData, callback }) => {\n const rules = [\n {\n rule: \"name\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (value.length > 32) {\n return \"字符长度不能超过32位\";\n }\n },\n },\n {\n rule: \"port\",\n validator(value, rootFormData) {\n if (\n Number(value) < 1 ||\n Number(value) > 65535 ||\n /\\D+/.test(value)\n ) {\n return \"请输入1~65535之间的有效端口\";\n }\n },\n },\n {\n rule: \"readCommunityKey\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n }else if (value.length > 32) {\n return \"字符长度不能超过32位\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n } else if (/\\S[\\s]+\\S/g.test(value)) {\n return \"字符中间不能有空格\";\n } else if (/((?![\\s\\w、`~!@#$%\\^\\&\\*\\(\\)-_=+\\|\\[\\{\\}\\];:'\",<.>/?]).)+/.test(value)) {\n return \"不能包含特殊字符\";\n }\n },\n },\n {\n rule: \"writeCommunityKey\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n }else if (value.length > 32) {\n return \"字符长度不能超过32位\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n } else if (/\\S[\\s]+\\S/g.test(value)) {\n return \"字符中间不能有空格\";\n }else if (/((?![\\s\\w、`~!@#$%\\^\\&\\*\\(\\)-_=+\\|\\[\\{\\}\\];:'\",<.>/?]).)+/.test(value)) {\n return \"不能包含特殊字符\";\n }\n },\n },\n ];\n for (const ruleItem of rules) {\n if (\n (String(ruleItem.rule) === ruleItem.rule &&\n ruleItem.rule === field) ||\n (Object.prototype.toString.call(ruleItem.rule) ===\n \"[object RegExp]\" &&\n ruleItem.rule.test(field))\n ) {\n const error = ruleItem.validator(value, rootFormData);\n if (error) return callback(error);\n }\n }\n return callback();\n }",
+    "schema": {
+        "properties": {
+            "name": {
+                "default": "",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "系统名称",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入系统名称"
+                }
+            },
+            "oidRule": {
+                "default": 1,
+                "enum": [
+                    1, -1
+                ],
+                "enumNames": [
+                    "默认OID",
+                    "自定义OID"
+                ],
+                "title": "OID规则",
+                "type": "number",
+                "ui:widget": "RadioWidget"
+            },
+            "port": {
+                "default": 161,
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "SNMP端口",
+                "type": "number",
+                "ui:options": {
+                    "placeholder": "（1~65535）"
+                }
+            },
+            "protocol": {
+                "default": "snmpV2",
+                "enum": [
+                    "snmpV1",
+                    "snmpV2"
+                ],
+                "enumNames": [
+                    "v1",
+                    "v2c"
+                ],
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "SNMP版本",
+                "type": "string"
+            },
+            "readCommunityKey": {
+                "default": "public",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "读团体名",
+                "type": "string"
+            },
+            "writeCommunityKey": {
+                "default": "private",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "写团体名",
+                "type": "string"
+            },
+            "defaultMetricMap": {
+                "title": "默认资源表",
+                "type": "string",
+                "ui:widget": "schemaButton",
+                "ui:hidden": "{{rootFormData.oidRule === -1}}",
+                "ui:props": {
+                    "type": "download",
+                    "text": "下载",
+                    "exportAction": {
+                        "availableBeforeCreate": true,
+                        "fileName": "metric_map.xlsx",
+                        "url": "/api/v3/xboard/export",
+                        "method": "get",
+                        "param_const": {
+                            "app": "xnorth",
+                            "option": "1"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        },
+                        "withProcess": true
+                    }
+                }
+            },
+            "diyMetricMap": {
+                "title": "自定义资源表",
+                "type": "string",
+                "default": "请先上传点表",
+                "ui:widget": "schemaButton",
+                "ui:options": {
+                    "style": {
+                        "width": "100%"
+                    }
+                },
+                "ui:hidden": "{{rootFormData.oidRule === 1}}",
+                "ui:props": {
+                    "type": "upload",
+                    "text": "上传",
+                    "importAction": {
+                        "fileSuffix": [".xlsx"],
+                        "availableBeforeCreate": true,
+                        "url": "/api/v3/xboard/import",
+                        "method": "post",
+                        "param_const": {
+                            "app": "xnorth"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    },
+                    "textStyle": {
+                        "padding": "5px",
+                        "background": "#EFF5F9",
+                        "padding-left": "10px",
+                        "padding-right": "10px",
+                        "border-radius": "3px"
+                    },
+                    "exportAction": {
+                        "primaryName": "请先上传点表",
+                        "fileName": "metric_map.xlsx",
+                        "url": "/api/v3/xboard/export",
+                        "method": "get",
+                        "param_const": {
+                            "app": "xnorth",
+                            "option": "-1"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    }
+                }
+            }
+        },
+        "required": [
+            "name",
+            "protocol",
+            "port",
+            "readCommunityKey",
+            "writeCommunityKey"
+        ],
+        "type": "object",
+        "ui:order": [
+            "name",
+            "protocol",
+            "port",
+            "readCommunityKey",
+            "writeCommunityKey",
+            "oidRule",
+            "defaultMetricMap",
+            "diyMetricMap"
+        ]
+    }
+}

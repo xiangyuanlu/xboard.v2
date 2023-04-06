@@ -189,7 +189,33 @@ int Board::Control(const std::string& spot_id, const std::variant<int64_t, doubl
     }
     return 0;
   }
+  //兼容标准化ID构成的测点ID
+  std::vector<std::string> vec = absl::StrSplit(spot_id, "_");
+  if (vec.size() >= 5) {
+    std::string standID = vec[2] + "_" + vec[3] + "_" + vec[4];
+    for (auto& c : cmdById_) {
+      std::shared_ptr<Command> cmd = std::dynamic_pointer_cast<Command>(c.second);
+      if (!cmd->spots_.empty() && cmd->spots_[0]->standard_id == standID) {
+        auto valNew = value;
+        auto cmdNew = c.second->Clone(valNew);
+        if (cmdNew == nullptr) {
+          return -2;
+        }
+        {
+          std::lock_guard<std::mutex> lock(mtxWrCmd_);
 
+          write_commands_.push_back(cmdNew);
+        }
+
+        std::shared_ptr<Command> cmd = std::dynamic_pointer_cast<Command>(cmdNew);
+
+        if (cmd != nullptr) {
+          return (cmd->Wait() & 0xff);
+        }
+        return 0;
+      }
+    }
+  }
   return -1;
 }
 

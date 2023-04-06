@@ -35,7 +35,7 @@ class SchedulerWorker {
   private:
   std::atomic<bool> disposed_ = false;  //本对象是否要销毁
   std::mutex mtx_thread_;
-  std::atomic<int> concurrency_ = 0;     //并发数量
-  std::array<std::thread, 64> threads_;  //一个Agent下最大支持64个线程
+  std::atomic<int> concurrency_ = 0;       //并发数量
+  std::array<std::thread, 1000> threads_;  //一个Agent下最大支持64个线程
   AbstractAgent& agent_;
 };

@@ -30,10 +30,11 @@ int SpotBuilderHelper::BuildSpot(const Board &board, std::vector<std::string> &p
   }
   spot->id = idVal;  //  测点序号
 
-  std::string resourceID;
-  getValue(label::Label_StandardID, resourceID);
+  std::string standardID;
+  getValue(label::Label_StandardID, standardID);
+  spot->standard_id = standardID;
   getValue(label::Label_SPointName, spot->name);
-  spot->resource_id = board.board_info_->resource_id + "_" + resourceID;
+  spot->resource_id = board.board_info_->resource_id + "_" + std::to_string(idVal);
   std::string valueType = "";
   result = getValue(label::Label_DataType, valueType);
   if (valueType == "int") {

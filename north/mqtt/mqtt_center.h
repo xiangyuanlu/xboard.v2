@@ -1,6 +1,7 @@
 #pragma once
 
 #include <chrono>
+#include <cinatra.hpp>
 #include <iostream>
 #include <memory>
 #include <queue>
@@ -18,11 +19,7 @@
 #include "north_util.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
-// #include "pkg/util/net/http/http_client/http_client.h"
-#include "rapidjson-1.1.0/include/rapidjson/document.h"
-#include "rapidjson-1.1.0/include/rapidjson/prettywriter.h"
 #include "xshm.h"
-
 namespace xbrother {
 namespace xboard {
 
@@ -50,6 +47,8 @@ class MqttCenter {
   bool m_runResource;
   // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_valueQueue;
+  // http client
+  std::shared_ptr<cinatra::http_client> cli;
 
   private:
   static MqttCenter* m_instance;
@@ -93,7 +92,7 @@ class MqttCenter {
   //共享内存收到了Xweb数据 单独线程
   void RevcResource();
   //推送测点配置信息
-  void PushResource(const std::string& resource, const std::string& id = "");
+  void PushResource(const std::string& resource, const std::string& resource_transform, const std::string& id = "");
   //推送测点数据
   void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
   //通知web推送资源信息到共享内存中

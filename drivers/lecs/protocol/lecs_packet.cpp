@@ -2,18 +2,10 @@
 
 #include "lecs_packet.h"
 
-static const char HexASCII[] = {'0', '1', '2', '3', '4', '5', '6', '7',
-                                '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+static const char HexASCII[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
 
-LecsRequestPacket::LecsRequestPacket(CommandType mode, int addr, int ver, int cid1, int cid2,
-                                     int size, std::string cmdInfo)
-    : mode_(mode),
-      addr_(addr),
-      ver_(ver),
-      cid1_(cid1),
-      cid2_(cid2),
-      size_(size),
-      cmdInfo_(cmdInfo) {
+LecsRequestPacket::LecsRequestPacket(CommandType mode, int addr, int ver, int cid1, int cid2, int size, std::string cmdInfo)
+    : mode_(mode), addr_(addr), ver_(ver), cid1_(cid1), cid2_(cid2), size_(size), cmdInfo_(cmdInfo) {
   check_ = CheckManager::GetInstance().GetCheckFunc("checksum");
 }
 int LecsRequestPacket::pack() {
@@ -97,12 +89,32 @@ int LecsRequestPacket::unpack() { return 0; }
 int LecsResponsePacket::pack() { return 0; }
 int LecsResponsePacket::unpack() {
   int size = buf.size();
+  if (size < 5) {
+    errMsg_ = "DATALEN_ERR";
+    return 0;
+  }
+
   int ver = (translate(buf[1]) << 4) | translate(buf[2]);
   int addr = (translate(buf[3]) << 4) | translate(buf[4]);
-  if (size > 2 && (buf[size - 1] == 0x0D) && (buf[0] == 0x7E) && ver == ver_ && addr == addr_) {
-    return size;
+  if (buf[0] != 0x7E) {
+    errMsg_ = "HEAD_ERR|" + std::to_string(0x7E) + "|" + std::to_string(buf[0]);
+    return -1;
   }
-  return 0;
+  if (buf[size - 1] != 0x0D) {
+    //可能还没有收包完全
+    errMsg_ = "TAIL_ERR|" + std::to_string(0x0D) + "|" + std::to_string(buf[size - 1]);
+    return 0;
+  }
+  if (ver == ver_) {
+    errMsg_ = "VER_ERR|" + std::to_string(ver_) + "|" + std::to_string(ver);
+    return -1;
+  }
+  if (addr == addr_) {
+    errMsg_ = "ADDR_ERR|" + std::to_string(addr_) + "|" + std::to_string(addr);
+    return -1;
+  }
+
+  return size;
 }
 
 LecsResponsePacket::LecsResponsePacket(int addr, int ver) {

@@ -8,7 +8,7 @@ import "google/protobuf/empty.proto";
 import "proto/common/common.proto";
 
 service North {
-	rpc GetXnorthList(google.protobuf.Empty) returns (XnorthConfigList){}
+	rpc GetXnorthList(XnorthName) returns (XnorthConfigList){}
 	rpc PostXnorth(XnorthConfig) returns (XnorthConfig){}
 	rpc DelXnorth(XnorthConfig) returns(google.protobuf.Empty){}
 	rpc GetXnorthInfo(XnorthConfig) returns (XnorthConfig){}
@@ -35,14 +35,19 @@ message XnorthID {
 	string id = 1 [json_name="id"];
 }
 
+//根据北向名请求
+message XnorthName{
+  string name = 1 [json_name="name"];
+}
+
 message XnorthStatus {
 	string status = 1 [json_name="status"];
 }
 
 //XnorthOption XnorthConfig的payload结构
 message XnorthOption {
-	string guid = 1 [json_name="guid"];
-	string id = 2 [json_name="id"];
+	string guid = 1 [json_name="guid"]; //系统标识
+	string id = 2 [json_name="id"];     //md5: northName+name+target
 	string name = 3 [json_name="name"];
 	string target = 4 [json_name="target"];
 	oneof breakPoint_present {
@@ -55,6 +60,10 @@ message XnorthOption {
 	int32 pushInterval = 8 [json_name="pushInterval"];
 	string protocol = 9 [json_name="protocol"];
   bool isStandard = 10 [json_name="isStandard"];
+  //通用的配置字段，仍然使用json字符串的形式，自行解析
+  string option = 11 [json_name="option"];
+  //是否启用？一般只有服务端类型的北向会使用该字段
+  bool enable = 101 [json_name="enable"];
 }
 
 //PostXnorthStatus 请求
@@ -90,7 +99,11 @@ message RegisterResponse {
   string token = 1;     // $ACCESS_TOKEN
   string system_id = 2; //上层的子系统ID
   string compress = 3;  //数据压缩方式
+  string version = 4; //上层KE的版本，用于选择resourceid的组成方式
 }
+
+
+
 message Resource {
   string resource_id = 1;
   string parent_id = 2;

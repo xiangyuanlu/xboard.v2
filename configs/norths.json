@@ -80,13 +80,13 @@
 			"path": "local"
 		},
 		{
-			"name": "61850North",
+			"name": "IEC61850North",
 			"desc": "61850协议北向代理组件",
-			"plugin": "lib61850_northor.so",
+			"plugin": "libiec61850_northor.so",
 			"version": "@61850VER@",
 			"updated_at": @TIMESTAMP@,
 			"protocols": [
-				"61850"
+				"iec61850"
 			],
 			"path": "local"
 		},

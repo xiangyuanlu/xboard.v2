@@ -98,9 +98,8 @@ bool IEC61850reader::readoperate() {
           break;
       }
 
-      valList.emplace_back(par.second->id, par.second->resource_id, val_str,
-                           XbrotherStatus::Normal, mTimestamp / 1000, 0,
-                           mTimestamp);
+      valList.emplace_back(par.second->standard_id, par.second->id, par.second->resource_id,
+                           val_str, XbrotherStatus::Normal, mTimestamp / 1000, 0, mTimestamp);
 
       iec61850_board->readSpotValues[i]->value = val_str;
       iec61850_board->readSpotValues[i]->status = XbrotherStatus::Normal;
@@ -132,7 +131,7 @@ void IEC61850reader::PushCommunicationError(enum XbrotherStatus status) {
 
   std::vector<SpotValue> val_vector;
   for (auto &spot : iec61850_board->readSpotValues) {
-    val_vector.emplace_back(spot->id, spot->resource_id, spot->value, status,
+    val_vector.emplace_back(spot->standard_id, spot->id, spot->resource_id, spot->value, status,
                             spot->timestamp, 0, spot->time_ms);
   }
 

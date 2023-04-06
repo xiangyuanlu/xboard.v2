@@ -9,13 +9,16 @@
 #include "internal/app/tsdb/tsdb_app.h"
 #include "internal/appmgr/app_manager.h"
 #include "internal/pkg/config/apiconf.h"
+#if defined(ARCH_ARMV5)
+#include "pkg/shared_resource/resource_publisher.h"
+#endif
 #include "third_party/handy/handy/handy.h"
 
 namespace xbrother {
 namespace xboard {
 
 class ApiApp : public IApp {
-  public:
+ public:
   ApiApp();
 
   ~ApiApp() override;
@@ -32,7 +35,7 @@ class ApiApp : public IApp {
 
   std::string GetVersion() override;
 
-  public:
+ public:
   //采集服务接口
   void GetTest(const handy::HttpConnPtr &conn);
   void GetValue(const handy::HttpConnPtr &conn);
@@ -57,15 +60,21 @@ class ApiApp : public IApp {
   void PostDevicePrivate(const handy::HttpConnPtr &conn);
   void PostUpdateTemplate(const handy::HttpConnPtr &conn);
   void GetConfigUI(const handy::HttpConnPtr &conn);
-
+#if defined(ARCH_ARMV5)
+  // cmdb资源
+  void PostResource(const handy::HttpConnPtr &conn);
+#endif
   //北向服务接口
   void GetXnorthList(const handy::HttpConnPtr &conn);
   void PostXnorth(const handy::HttpConnPtr &conn);
+  void GetXnorthProgress(const handy::HttpConnPtr &conn);
   void GetXnorthInfo(const handy::HttpConnPtr &conn);
   void GetXnorthStatus(const handy::HttpConnPtr &conn);
   void PostXnorthRefresh(const handy::HttpConnPtr &conn);
   void DeleteXnorth(const handy::HttpConnPtr &conn);
   void PostXnorthUpdate(const handy::HttpConnPtr &conn);
+  void PostXnorthStatus(const handy::HttpConnPtr &conn);
+  void XnorthAdvanced(const handy::HttpConnPtr &conn);
 
   //策略服务接口
   void GetStrategyList(const handy::HttpConnPtr &conn);
@@ -84,28 +93,38 @@ class ApiApp : public IApp {
   // 日志输出接口
   void GetDebugPrint(const handy::HttpConnPtr &conn);
 
-  private:
-  static ApiApp *g_pApiApp;                        // API服务单例
-  AppManager *appmgr;                              //服务总管
+  //文件服务
+  void FileImport(const handy::HttpConnPtr &conn);
+  void FileExport(const handy::HttpConnPtr &conn);
+  void FileExportProgress(const handy::HttpConnPtr &conn);
+
+ private:
+  static ApiApp *g_pApiApp;  // API服务单例
+  AppManager *appmgr;        //服务总管
+#if defined(ARCH_ARMV5)
+  resource::ResourcePublisher resourcePublisher;  // cmdb资源事件发布者
+#endif
   std::atomic<bool> isStarted;                     // api启动标志
   std::shared_ptr<ApiConf> cfg_;                   // api配置
   std::unique_ptr<handy::MultiBase> api_base_;     // api事件管理器
   std::unique_ptr<handy::HttpServer> api_server_;  // api服务实例
   std::thread api_main_thread_;                    // api服务主线程
 
-  private:
+ private:
   CollectApp *getCollectApp();    //获取采集应用
   NorthApp *getNorthApp();        //获取北向应用
   StrategyApp *getStrategyApp();  //获取策略应用
   TsdbApp *getTsdbApp();          //获取TSDB应用
 
-  private:
+ private:
   void sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data);
   void sendOK2(const handy::HttpConnPtr &conn, const std::string &resp_data);
   void sendOK3(const handy::HttpConnPtr &conn, const std::string &resp_data);
   void sendOK4(const handy::HttpConnPtr &conn, const std::string &resp_data);
-  void sendERROR(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg);
-  void sendERROR1(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg);
+  void sendERROR(const handy::HttpConnPtr &conn, int ret,
+                 const std::string &err_msg);
+  void sendERROR1(const handy::HttpConnPtr &conn, int ret,
+                  const std::string &err_msg);
 };
 
 #ifdef __cplusplus

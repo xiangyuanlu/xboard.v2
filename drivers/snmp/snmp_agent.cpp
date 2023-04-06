@@ -9,6 +9,7 @@
 #include <string_view>
 
 #include "iostream"
+#include "log/log.h"
 #include "protocol/snmp_command.h"
 #include "snmp_command_executor.h"
 #include "snmp_pp/auth_priv.h"
@@ -79,6 +80,16 @@ int SnmpAgent::AddBoard(std::shared_ptr<Board> board) {
   pre_info->protocol_ = "dummy_protocol";
   pre_info->update_t_ = 0;
   board_pre_info_[board->board_info_->resource_id] = pre_info;
+
+  int threadNum = 1;
+  std::map<std::string_view, std::string_view> KVMap = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  //选择Agent中设备参数的最大的线程数
+  if (auto kv = KVMap.find("concurrency"); kv != KVMap.end()) {
+    if (absl::SimpleAtoi(kv->second, &threadNum) == false) {
+      threadNum = 1;
+    }
+  }
+  if (threadNum > threadNum_ && threadNum <= 1000) threadNum_ = threadNum;
 
   Reset();
   return 0;
@@ -175,7 +186,7 @@ void SnmpAgent::StartTrap(std::string params) {
             } catch (std::bad_variant_access&) {
               // todo error
             }
-            valList.emplace_back(spot->id, spot->resource_id, val_str, brdSts, std::time(nullptr));
+            valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, val_str, brdSts, std::time(nullptr));
           }
           if (valList.size() > 0) {
             SpotValue brdVal;
@@ -260,7 +271,7 @@ void SnmpAgent::StartTrap(std::string params) {
       memcpy((void*)dummy_buf, "dummy", 5);
       auto ret = spot->spot_parser_->Parse(dummy_buf, 6, result);
       spot->lastValue_ = result;
-      valList.emplace_back(spot->id, spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
+      valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
     }
     if (valList.size() > 0) {
       auto brd = cmd_trap->board_.lock();

@@ -308,12 +308,8 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
             break;
         }
 
-        // std::cout << "recieve value: " << spotinfo->resource_id << "    "
-        //           << val_str << std::endl;
-        valList.emplace_back(spotinfo->id, spotinfo->resource_id, val_str,
-                             XbrotherStatus::Normal, timeNow / 1000,
-                             ClientReport_getReasonForInclusion(report, i),
-                             unixTime);
+        valList.emplace_back(spotinfo->standard_id, spotinfo->id, spotinfo->resource_id, val_str,
+                             XbrotherStatus::Normal, timeNow / 1000, 0, unixTime);
         uint id = spotinfo->id - 1;
         if (id < iec61850_board->reportValues.size()) {
           iec61850_board->reportValues[id]->value = val_str;
@@ -351,7 +347,7 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
   for (auto& spot : iec61850_board->reportValues) {
     // spot->value = "-";
     spot->status = status;
-    val_vector.emplace_back(spot->id, spot->resource_id, spot->value, status,
+    val_vector.emplace_back(spot->standard_id, spot->id, spot->resource_id, spot->value, status,
                             spot->timestamp, 0, spot->time_ms);
   }
 

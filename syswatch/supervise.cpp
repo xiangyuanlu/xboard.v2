@@ -89,10 +89,11 @@ void supervise::run(int argc, char **args) {
     }
     //获取各个小软件的版本信息
     //注册安健功能
-    // thread run([this] { recovery(); });
+    thread run([this] { recovery(); });
     //定时上报syswatch上的机器信息
     // 1000 * 60 * 5); 定时喂狗
-    // msg.addTask(1000, [this] { sendWatchDog(); }, 500);
+    msg.addTask(
+        1000, [this] { sendWatchDog(); }, 500);
     //定期监控进程5分钟作一次
     msg.addTask(
         1000 * 60 * 6, [this] { loopWaitAll(); }, 1000 * 60 * 5);
@@ -131,13 +132,9 @@ void supervise::run(int argc, char **args) {
       char buf[50] = {'\0'};
       std::cin.getline(buf, sizeof(buf));
       command = buf;
-      if (command.find("stop") != string::npos ||
-          command.find("status") != string::npos ||
-          command.find("restart") != string::npos ||
-          command.find("reload") != string::npos ||
-          command.find("start") != string::npos) {
-        if (command.find("reload") == string::npos &&
-            command.find(" ") == string::npos) {
+      if (command.find("stop") != string::npos || command.find("status") != string::npos || command.find("restart") != string::npos ||
+          command.find("reload") != string::npos || command.find("start") != string::npos) {
+        if (command.find("reload") == string::npos && command.find(" ") == string::npos) {
           command += " ";
           command += " all";
         }
@@ -250,8 +247,7 @@ void supervise::loopWaitAll() {
 }
 
 void initLog() {
-  auto logger = spdlog::rotating_logger_mt(
-      "syswatch", "/xbrother/data/log/syswatch.log", 1048576, 3);
+  auto logger = spdlog::rotating_logger_mt("syswatch", "/xbrother/data/log/syswatch.log", 1048576, 3);
 
   spdlog::set_default_logger(logger);
   logger->set_pattern("[%m-%d %H:%M:%S][%t][%s:%#][%L] : %v");

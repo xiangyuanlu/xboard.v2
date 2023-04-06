@@ -2,9 +2,9 @@
 
 if [ -e /dev/i2c-5 ]                                                                           
     then                                                                                                           
-        bash install.sh -u
-	else                      
-        sh install.sh -u
+        bash /xbrother/app/install.sh -u
+else                      
+        sh /xbrother/app/install.sh -u
 fi
 
 tar -xzf /xbrother/app/upgrade.tgz -C /xbrother/app
