@@ -98,7 +98,6 @@ IedClientError IEC61850reportpool::EnableAll() {
 
 IedClientError IEC61850reportpool::GIALL() {
   IedClientError error;
-  // std::cout << "GIALL start" << std::endl;
   auto temBoard = model.lock()->board.lock();
   if (temBoard == nullptr) {
     Error("board is null");
@@ -442,11 +441,6 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
         "reportPool", reportpool);
   }
 
-  for (auto& report : reportpool->Pool) {
-    std::cout << report.first << std::endl;
-    std::cout << report.second->datasetRef << std::endl;
-    // report.second->Enable();
-  }
   for (auto& reportItem : iec61850Board->reportMap) {
     auto reportref = reportItem.first;
     if (reportItem.second.empty()) continue;

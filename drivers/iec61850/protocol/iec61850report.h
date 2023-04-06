@@ -62,6 +62,7 @@ class ReportController {
   IedClientError SetCurrentEntryId();
   IedClientError SetTrgOps();
   IedClientError SetOptFlds();
+  IedClientError setInterity(uint interity);
   IedClientError StartRCB();
 
   bool IsBufferd();

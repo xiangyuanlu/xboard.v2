@@ -50,9 +50,8 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
   while (1) {
     {
       auto iter = temModel->businessPool.find("reportPool");
-      auto reportpool =
-          std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
-      if (iter != temModel->businessPool.end() && reportpool != nullptr) {
+      if (iter != temModel->businessPool.end()) {
+        auto reportpool = std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
         if (!reportpool->isRun()) reportpool->restart();
         std::this_thread::sleep_for(std::chrono::milliseconds(1000));
       }

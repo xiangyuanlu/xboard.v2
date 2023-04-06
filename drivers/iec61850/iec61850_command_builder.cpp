@@ -25,6 +25,7 @@ IEC61850CommandBuilder::IEC61850CommandBuilder() {
   typeMap["string"] = 6;
   typeMap["vstring"] = 7;
   typeMap["bstring"] = 8;
+  typeMap["bit_string"] = 8;
 };
 
 IEC61850CommandBuilder::~IEC61850CommandBuilder() {
