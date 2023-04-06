@@ -33,6 +33,7 @@ target_sources(${TARGET_NAME} PRIVATE
         "protocol/iec61850reportpool.cpp"
         "protocol/iec61850filecontrollor.cpp"
         "protocol/iec61850controllor.cpp"
+        #"protocol/settingGroup/settingGroupManager.cpp"
         "protocol/tarball.cpp"
         "protocol/iec61850writecontrollor.cpp"
         "protocol/iec61850reader.cpp"

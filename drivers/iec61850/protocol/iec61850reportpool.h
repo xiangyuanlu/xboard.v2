@@ -22,6 +22,7 @@ class IEC61850Model;
 class IEC61850reportpool : public IEC61850baseBusiness {
  public:
   bool run = false;
+  std::mutex runMutex;
   uint32_t interval_ms = 1000;
   int GiErrCount = 0;  //总召失败计数器，超过5次失败重新使能
   std::unordered_map<std::string, std::shared_ptr<ReportController>> Pool;
@@ -32,10 +33,11 @@ class IEC61850reportpool : public IEC61850baseBusiness {
   IEC61850reportpool(std::shared_ptr<IEC61850Model> model);
   ~IEC61850reportpool();
 
-  IedClientError AddReportFromRef(std::string& ref);
+  IedClientError AddReportFromRef(std::string& ref, const std::string& rptId);
   IedClientError EnableAll();
   IedClientError GIALL();
   IedClientError InstallAll(ReportCallbackFunction Func, void* parameter);
+  bool isRun();
 
   //当通信中断时发送中断测点数据
   void PushCommunicationError(enum XbrotherStatus status);

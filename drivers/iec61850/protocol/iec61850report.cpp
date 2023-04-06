@@ -24,10 +24,18 @@ IedClientError ReportController::connect() {
   IedClientError error;
   auto temModel = model.lock();
   if (temModel != nullptr && temModel->conn->available()) {
-    this->rcb = IedConnection_getRCBValues(temModel->conn->GetRunningConn(), &error,
-                                           ref.c_str(), this->rcb);
+    this->rcb = IedConnection_getRCBValues(temModel->conn->GetRunningConn(), &error, ref.c_str(),
+                                           this->rcb);
+
     if (error != IED_ERROR_OK) {
-      Info("获取rcb错误，err = {}", error);
+      Info("从设备获取rcb错误，err = {}，创建默认rcb", error);
+      if (rptID.empty()) {
+        return error;
+      } else {
+        this->rcb = ClientReportControlBlock_create(ref.c_str());
+        ClientReportControlBlock_setRptId(rcb, rptID.c_str());
+        error = IED_ERROR_OK;
+      }
     }
     return error;
   } else {
@@ -93,16 +101,23 @@ IedClientError ReportController::Send(uint32_t mask) {
 
 IedClientError ReportController::SetTrgOps() {
   if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
-  int trg = ClientReportControlBlock_getTrgOps(rcb);
-  ClientReportControlBlock_setTrgOps(rcb, trg);
+  ClientReportControlBlock_setTrgOps(
+      rcb, TRG_OPT_DATA_CHANGED | TRG_OPT_QUALITY_CHANGED | TRG_OPT_INTEGRITY | TRG_OPT_GI);
   return Send(RCB_ELEMENT_TRG_OPS);
 }
 
 IedClientError ReportController::SetOptFlds() {
   if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
-  int flds = ClientReportControlBlock_getOptFlds(rcb);
-  ClientReportControlBlock_setOptFlds(rcb, flds);
+  ClientReportControlBlock_setOptFlds(
+      rcb, RPT_OPT_BUFFER_OVERFLOW | RPT_OPT_CONF_REV | RPT_OPT_DATA_REFERENCE | RPT_OPT_DATA_SET |
+               RPT_OPT_ENTRY_ID | RPT_OPT_SEQ_NUM | RPT_OPT_TIME_STAMP);
   return Send(RCB_ELEMENT_OPT_FLDS);
+}
+
+IedClientError ReportController::setInterity(uint interity) {
+  if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
+  ClientReportControlBlock_setIntgPd(rcb, interity);
+  return Send(RCB_ELEMENT_INTG_PD);
 }
 
 IedClientError ReportController::SetEntryId() {
@@ -132,6 +147,7 @@ IedClientError ReportController::SetCurrentEntryId() {
 }
 
 IedClientError ReportController::StartRCB() {
+  Info("start rcb");
   connect();
   IedClientError error;
   error = Disable();
@@ -139,6 +155,8 @@ IedClientError ReportController::StartRCB() {
   error = SetTrgOps();
   if (error != IED_ERROR_OK) return error;
   error = SetOptFlds();
+  if (error != IED_ERROR_OK) return error;
+  error = setInterity(10000);
   if (error != IED_ERROR_OK) return error;
   if (bufferd) {
     if (entryID != nullptr) {

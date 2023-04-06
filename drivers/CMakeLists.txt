@@ -16,7 +16,6 @@ set(CMAKE_C_VISIBILITY_PRESET hidden)
 
 
 add_subdirectory(snmp)
-
 include(TargetArch)
 target_architecture(output_var)
 if(output_var MATCHES "armv5")
