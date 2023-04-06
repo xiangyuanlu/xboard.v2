@@ -9,10 +9,7 @@ namespace xbrother {
 namespace xboard {
 using internal::pkg::proto::north::Resource;
 using internal::pkg::proto::north::ResourceBundle;
-MqttCenter::MqttCenter() {
-  m_clientMgr = std::make_shared<MqttClientMgr>();
-  cli = cinatra::client_factory::instance().new_client();
-}
+MqttCenter::MqttCenter() { m_clientMgr = std::make_shared<MqttClientMgr>(); }
 MqttCenter::~MqttCenter() { FreeNorth(); }
 
 int MqttCenter::InitNorth(INorthPlatform* pl) {
@@ -476,7 +473,7 @@ void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient, bool needclear) 
     // req.body = objReqStr;
     Info("DoGetResource req={}", objReq.dump());
     // auto& resp = client.POST("/xcmdb.Cmdb/ListGetLocalResources", req);
-
+    auto cli = cinatra::client_factory::instance().new_client();
     std::string url = "http://127.0.0.1:80/xcmdb.Cmdb/ListGetLocalResources";
     cinatra::response_data resp = cli->post(url, objReq.dump());
 
@@ -486,6 +483,7 @@ void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient, bool needclear) 
       std::string content = resp.resp_body.data();
       Info("DoGetResource recv={}", content.c_str());
     }
+    cli->close();
   };
   thread t(DoGetResource);
   t.detach();

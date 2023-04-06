@@ -47,8 +47,6 @@ class MqttCenter {
   bool m_runResource;
   // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_valueQueue;
-  // http client
-  std::shared_ptr<cinatra::http_client> cli;
 
   private:
   static MqttCenter* m_instance;

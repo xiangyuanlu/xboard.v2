@@ -57,7 +57,7 @@ int CMHttpKE::Init(const std::unordered_map<std::string, std::string> &params) {
       per_count_ = 2000;
     }
   }
-  cli = cinatra::client_factory::instance().new_client();
+
   return SUCCESS_X;
 }
 
@@ -86,7 +86,6 @@ int CMHttpKE::Init(const std::string &path, const std::string &ip, int port, int
   if (per_count_ <= 0) {
     per_count_ = 2000;
   }
-  cli = cinatra::client_factory::instance().new_client();
   return SUCCESS_X;
 }
 
@@ -147,6 +146,8 @@ int CMHttpKE::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
 
 void CMHttpKE::getInfo(const std::string &resourceID, std::string &info) {
   std::string url = "http://" + addr_ + ":" + std::to_string(port_) + info_uri_ + "?resource_id=" + resourceID;
+  auto cli = cinatra::client_factory::instance().new_client();
+  std::shared_ptr<void> _{nullptr, [&](auto &&) { cli->close(); }};
   auto resp = cli->get(url, timeout_);
   if (resp.status != 200) {
     return;
@@ -160,7 +161,8 @@ void CMHttpKE::getInfo(const std::string &resourceID, std::string &info) {
 
 int CMHttpKE::getList(int num, int size, std::string &info) {
   std::string url = "http://" + addr_ + ":" + std::to_string(port_) + list_uri_ + "?number=" + std::to_string(num) + "&size=" + std::to_string(size);
-
+  auto cli = cinatra::client_factory::instance().new_client();
+  std::shared_ptr<void> _{nullptr, [&](auto &&) { cli->close(); }};
   auto resp = cli->get(url, timeout_);
 
   if (resp.status != 200) {
