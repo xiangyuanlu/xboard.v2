@@ -34,7 +34,6 @@ class BSoap {
   }
   BSoap(const BSoap&) = delete;
   BSoap& operator=(const BSoap&) = delete;
-  ~BSoap();
 
  public:
   bool Init();
@@ -43,17 +42,19 @@ class BSoap {
 
   tinyxml2::XMLElement* GetSCRequest(const std::string_view& strBody,
                                      tinyxml2::XMLDocument& xmlBody,
-                                     std::pair<string, int>& pkType);
+                                     std::pair<std::string, int>& pkType);
 
-  tinyxml2::XMLElement* BuildSCResponse(tinyxml2::XMLDocument& xmlBody,
-                                        const std::pair<string, int>& pkType);
+  tinyxml2::XMLElement* BuildSCResponse(
+      tinyxml2::XMLDocument& xmlBody,
+      const std::pair<std::string, int>& pkType);
 
-  tinyxml2::XMLElement* BuildFSURequest(tinyxml2::XMLDocument& xmlBody,
-                                        const std::pair<string, int>& pkType);
+  tinyxml2::XMLElement* BuildFSURequest(
+      tinyxml2::XMLDocument& xmlBody,
+      const std::pair<std::string, int>& pkType);
 
   tinyxml2::XMLElement* GetFSUResponse(const std::string_view& strBody,
                                        tinyxml2::XMLDocument& xmlBody,
-                                       std::pair<string, int>& pkType);
+                                       std::pair<std::string, int>& pkType);
 
  private:
   BSoap() = default;
@@ -64,12 +65,16 @@ class BSoap {
 
     bool LoadTemplate(const std::string& path);
     bool LoadTemplate();
+
+    void ReloadArgs();
+
     void Save();
 
     tinyxml2::XMLElement* GetInfo(tinyxml2::XMLDocument& targetBody,
-                                  std::pair<string, int>& pkType);
-    tinyxml2::XMLElement* BuildInstance(tinyxml2::XMLDocument& targetBody,
-                                        const std::pair<string, int>& pkType);
+                                  std::pair<std::string, int>& pkType);
+    tinyxml2::XMLElement* BuildInstance(
+        tinyxml2::XMLDocument& targetBody,
+        const std::pair<std::string, int>& pkType);
 
    public:
     tinyxml2::XMLDocument xmlBody;  //模板body

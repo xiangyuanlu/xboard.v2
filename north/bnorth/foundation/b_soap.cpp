@@ -1,5 +1,6 @@
 #include "b_soap.h"
 
+#include "b_wsdl_parser.h"
 #include "pkg/util/log/log.h"
 
 namespace xbrother {
@@ -9,7 +10,12 @@ using namespace std;
 using namespace tinyxml2;
 
 //如果有模板文件，直接从模板文件加载模板，否则重新从WSDL文件解析
-bool BSoap::Init() {}
+bool BSoap::Init() {
+  m_FSUServiceWSDL = m_SCServiceWSDL =
+      "/home/xbrother/projects/xboard.v2/north/bnorth/HunanEP/configs/"
+      "FSUService.wsdl";
+  return CreateTemplate(BServiceType::SCService);
+}
 
 // TODO:从wsdl文件创建报文模板
 /*
@@ -41,10 +47,24 @@ bool BSoap::CreateTemplate(BServiceType sType) {
           XMLDocument::ErrorIDToName(res));
     return false;
   }
-  XMLDocument& reqBody = reqTemplate->xmlBody;
-  reqBody.Clear();
+  reqTemplate->xmlBody.Clear();
+  respTemplate->xmlBody.Clear();
+  BWSDLparser parser;
+  int nodeDepth = parser.CreateTemplate(wsdlDoc, reqTemplate->xmlBody,
+                                        respTemplate->xmlBody);
+  if (nodeDepth < 1) {
+    Error("BNorth parse template from wsdl file error");
+    return false;
+  }
+  reqTemplate->ReloadArgs();
+  respTemplate->ReloadArgs();
+  if (nodeDepth != reqTemplate->dataIndex ||
+      nodeDepth != respTemplate->dataIndex) {
+    Error("BNorth get conflicted node depths: wsdl-request-response={}-{}-{}",
+          nodeDepth, reqTemplate->dataIndex, respTemplate->dataIndex);
+    return false;
+  }
 
-  reqBody.InsertFirstChild();
   return true;
 }
 
@@ -52,7 +72,13 @@ bool BSoap::CreateTemplate(BServiceType sType) {
 XMLElement* BSoap::GetSCRequest(const string_view& strBody,
                                 XMLDocument& xmlBody,
                                 pair<string, int>& pkType) {
-  xmlBody.Parse(strBody.data());
+  auto parseRes = xmlBody.Parse(strBody.data());
+  if (parseRes != XML_SUCCESS) {
+    Error("BNorth parse SCRequest error, {}",
+          XMLDocument::ErrorIDToName(parseRes));
+    OpDebug("BNorth received SCRequest body: {}", strBody);
+    return nullptr;
+  }
   return m_SCReqTemplate.GetInfo(xmlBody, pkType);
 }
 
@@ -72,7 +98,13 @@ XMLElement* BSoap::BuildFSURequest(XMLDocument& xmlBody,
 XMLElement* BSoap::GetFSUResponse(const string_view& strBody,
                                   XMLDocument& xmlBody,
                                   pair<string, int>& pkType) {
-  xmlBody.Parse(strBody.data());
+  auto parseRes = xmlBody.Parse(strBody.data());
+  if (parseRes != XML_SUCCESS) {
+    Error("BNorth parse FSUResponse error, {}",
+          XMLDocument::ErrorIDToName(parseRes));
+    OpDebug("BNorth received FSUResponse body: {}", strBody);
+    return nullptr;
+  }
   return m_FSURespTemplate.GetInfo(xmlBody, pkType);
 }
 
@@ -110,6 +142,17 @@ bool BSoap::SoapTemplate::LoadTemplate() {
   return available;
 }
 
+//重新加载参数，包括节点深度、数据节点名称
+void BSoap::SoapTemplate::ReloadArgs() {
+  auto node = xmlBody.FirstChildElement();
+  dataIndex = 1;
+  while (node && !node->NoChildren()) {
+    dataIndex++;
+    node = node->LastChildElement();
+  }
+  dataName = node->Name();
+}
+
 void BSoap::SoapTemplate::Save() {
   shared_lock<shared_mutex> lock(mtx);
   xmlBody.SaveFile(m_path.c_str());
@@ -145,10 +188,8 @@ XMLElement* BSoap::SoapTemplate::GetInfo(XMLDocument& targetBody,
     }
   }
   // Info节点
-  if (msgNode = msgNode->FirstChildElement("Info")) {
-    return msgNode;
-  }
-  return nullptr;
+  msgNode = msgNode->FirstChildElement("Info");
+  return msgNode ? msgNode : nullptr;
 }
 
 /**

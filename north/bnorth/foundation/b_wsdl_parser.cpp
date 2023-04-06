@@ -1,26 +1,23 @@
 #include "b_wsdl_parser.h"
 
 #include <algorithm>
+#include <iostream>
 namespace xbrother {
 namespace xboard {
 
 using namespace std;
 using namespace tinyxml2;
 
-//从wsdl文件解析收发报文的模板，模板在外面清空
-bool BWSDLparser::CreateTemplate(XMLDocument& wsdlDoc, XMLDocument& reqTemp,
-                                 XMLDocument& respTemp) {
+//从wsdl文件解析收发报文的模板，模板在外面清空，返回模板的层级，小于0表示报错
+int BWSDLparser::CreateTemplate(XMLDocument& wsdlDoc, XMLDocument& reqTemp,
+                                XMLDocument& respTemp) {
   // 0-获取wsdl相关节点*******************
   //第一个节点即definitions节点
-  auto defineElement = wsdlDoc.FirstChildElement();
-  //全局wsdl命名空间
-  DelegateNamespace wsdlNs;
-  wsdlNs.LoadNsFromStr(defineElement->Name());
-  //属性命名空间
-  DelegateNamespace xmlNs("xmlns:");
+  defineElement = wsdlDoc.FirstChildElement();
+  wsdlNs.LoadNsFromStr(defineElement->Name());  // wsdl命名空间
   auto wsdlAttr = defineElement->FirstAttribute();
   while (wsdlAttr) {
-    if (xmlNs.LoadNsFromStr(wsdlAttr->Value())) break;
+    if (xmlNs.LoadNsFromStr(wsdlAttr->Name())) break;  // xmlns命名空间
     wsdlAttr = wsdlAttr->Next();
   }
   // portType
@@ -48,48 +45,44 @@ bool BWSDLparser::CreateTemplate(XMLDocument& wsdlDoc, XMLDocument& reqTemp,
 
   // 1-创建soap模板相关节点*******************
   //全局soap模板命名空间
-  DelegateNamespace tempNs("soapenv:");
-  auto envNode = reqTemp.NewElement(tempNs.FullName("Envelope").c_str());
-  // xsd
-  wsdlAttr = defineElement->FindAttribute(xmlNs.FullName("xsd").c_str());
-  if (wsdlAttr) {
-    envNode->SetAttribute(wsdlAttr->Name(), wsdlAttr->Value());
-  } else {
-    envNode->SetAttribute(xmlNs.FullName("xsd").c_str(),
-                          "http://www.w3.org/2001/XMLSchema");
-  }
-  // xsi
-  string xsiValue =
-      envNode->FindAttribute(xmlNs.FullName("xsd").c_str())->Value() +
-      string("-instance");
-  envNode->SetAttribute(xmlNs.FullName("xsi").c_str(), xsiValue.c_str());
-  // soapenv
-  envNode->SetAttribute(xmlNs.FullName("soapenv").c_str(),
-                        "http://schemas.xmlsoap.org/soap/envelope/");
-  //业务命名空间
-  DelegateNamespace businessNs;
-  wsdlAttr = defineElement->FindAttribute("targetNamespace");
-  if (wsdlAttr) {
-    envNode->SetAttribute(xmlNs.FullName(sName.c_str()).c_str(),
-                          wsdlAttr->Value());
-    businessNs.SetNamespace(sName + ':');
-  }
+  XMLPrinter printer;
+  auto envNode = reqTemp.NewElement("soapenv:Envelope");
+  reqTemp.InsertFirstChild(envNode);
+  reqTemp.Accept(&printer);
+  string dumpStr = printer.CStr();
 
-  //添加Header和body节点
-  envNode->InsertNewChildElement(tempNs.FullName("Header").c_str());
-  auto node = envNode->InsertNewChildElement(tempNs.FullName("Body").c_str());
-
+  DefineEnvelope(envNode, sName);
+  reqTemp.Accept(&printer);
+  dumpStr = printer.CStr();
   // invoke节点
   auto invokeName = portTypeOperation->Attribute("name");
-  auto reqInvoke =
-      node->InsertNewChildElement(businessNs.FullName(invokeName).c_str());
-  // 2以下报文内容，request和response可能不一样
+  auto reqInvoke = CreateCommonBody(envNode, invokeName);
+  reqTemp.Accept(&printer);
+  dumpStr = printer.CStr();
+  // 2-以下报文内容，request和response可能不一样
   reqTemp.DeepCopy(&respTemp);
+  int nodeDepth = 1;
   auto respInvoke = respTemp.FirstChildElement();
-  while (!respInvoke->NoChildren()) {
-    respInvoke = respInvoke->FirstChildElement();
+  while (respInvoke && !respInvoke->NoChildren()) {
+    nodeDepth++;
+    respInvoke = respInvoke->LastChildElement();
   }
 
+  //填充request和response的data节点属性
+  while (bindingOperation) {
+    //其实就一个operation
+    if (strcmp(bindingOperation->Attribute("name"), invokeName) == 0) {
+      break;
+    }
+    bindingOperation = bindingOperation->NextSiblingElement();
+  }
+  if (!bindingOperation) return -1;
+  //设置Request invoke属性
+  DefineInvoke(reqInvoke, bindingOperation, wsdlNs.FullName("input").c_str());
+  //设置Response invoke属性
+  DefineInvoke(respInvoke, bindingOperation, wsdlNs.FullName("output").c_str());
+
+  // xmldata节点
   auto reqMsgName = portTypeInput->Attribute("message");
   auto respMsgName = portTypeOutput->Attribute("message");
   DelegateNamespace msgNs;
@@ -100,79 +93,116 @@ bool BWSDLparser::CreateTemplate(XMLDocument& wsdlDoc, XMLDocument& reqTemp,
     //其实就一个输入msg，一个输出msg
     if (strcmp(msgNs.PartName(reqMsgName).c_str(),
                msgElement->Attribute("name")) == 0) {
-      auto partElement =
-          msgElement->FirstChildElement(wsdlNs.FullName("part").c_str());
-      reqDataElement =
-          reqInvoke->InsertNewChildElement(partElement->Attribute("name"));
-      //添加type属性
-      if (auto typeAttr = partElement->FindAttribute("type")) {
-        auto typeValue = typeAttr->Value();
-        reqDataElement->SetAttribute("xsi:type", typeValue);
-        DelegateNamespace typeNs;
-        if (typeNs.LoadNsFromStr(typeValue)) {
-          if (auto typeAttr = defineElement->FindAttribute(
-                  xmlNs.FullName(typeNs.GetNameSpace().c_str()).c_str())) {
-            reqDataElement->SetAttribute(typeAttr->Name(), typeAttr->Value());
-          }
-        }
-      }
+      reqDataElement = CreateDataBody(msgElement, reqInvoke);
       reqDataElement->InsertNewChildElement("Request");
     }
     if (strcmp(msgNs.PartName(respMsgName).c_str(),
                msgElement->Attribute("name")) == 0) {
-      auto partElement =
-          msgElement->FirstChildElement(wsdlNs.FullName("part").c_str());
-      respDataElement =
-          respInvoke->InsertNewChildElement(partElement->Attribute("name"));
-      //添加type属性
-      if (auto typeAttr = partElement->FindAttribute("type")) {
-        auto typeValue = typeAttr->Value();
-        respDataElement->SetAttribute("xsi:type", typeValue);
-        DelegateNamespace typeNs;
-        if (typeNs.LoadNsFromStr(typeValue)) {
-          if (auto typeAttr = defineElement->FindAttribute(
-                  xmlNs.FullName(typeNs.GetNameSpace().c_str()).c_str())) {
-            respDataElement->SetAttribute(typeAttr->Name(), typeAttr->Value());
-          }
-        }
-      }
+      respDataElement = CreateDataBody(msgElement, respInvoke);
       respDataElement->InsertNewChildElement("Response");
     }
     msgElement = msgElement->NextSiblingElement();
   }
-  if (!reqDataElement || !respDataElement) return false;
-  //填充request和response的data节点属性
-  while (bindingOperation) {
-    //其实就一个operation
-    if (strcmp(bindingOperation->Attribute("name"), invokeName) == 0) {
-      break;
-    }
-    bindingOperation = bindingOperation->NextSiblingElement();
-  }
-  if (!bindingOperation) return false;
-  //设置Request invoke属性
-  auto bindingAttr =
-      bindingOperation->FirstChildElement(wsdlNs.FullName("input").c_str())
-          ->FirstChildElement()
-          ->FirstAttribute();
-  while (bindingAttr) {
-    reqInvoke->SetAttribute(tempNs.FullName(bindingAttr->Name()).c_str(),
-                            bindingAttr->Value());
-    bindingAttr = bindingAttr->Next();
-  }
+  if (!reqDataElement || !respDataElement) return -1;
 
-  //设置Response invoke属性
-  bindingAttr =
-      bindingOperation->FirstChildElement(wsdlNs.FullName("output").c_str())
-          ->FirstChildElement()
-          ->FirstAttribute();
+  return nodeDepth;
+}
+
+/**
+ * @brief 解析wsdl的definitions节点，设置模板Envelope节点属性
+ *
+ * @param envNode 模板的Envelope节点
+ * @param sName 业务名缩写或者tns,找不到targetNamespace时才尝试设置为tns
+ */
+void BWSDLparser::DefineEnvelope(XMLElement* envNode, string& sName) {
+  // xsd
+  auto wsdlAttr = defineElement->FindAttribute(xmlNs.FullName("xsd").c_str());
+  // xsi
+  string xsiValue;
+  if (wsdlAttr) {
+    envNode->SetAttribute(wsdlAttr->Name(), wsdlAttr->Value());
+    xsiValue = wsdlAttr->Value() + string("-instance");
+  } else {
+    envNode->SetAttribute(xmlNs.FullName("xsd").c_str(),
+                          "http://www.w3.org/2001/XMLSchema");
+    xsiValue = "http://www.w3.org/2001/XMLSchema-instance";
+  }
+  envNode->SetAttribute(xmlNs.FullName("xsi").c_str(), xsiValue.c_str());
+  // soapenv
+  envNode->SetAttribute(xmlNs.FullName("soapenv").c_str(),
+                        "http://schemas.xmlsoap.org/soap/envelope/");
+  //业务命名空间
+  wsdlAttr = defineElement->FindAttribute("targetNamespace");
+  if (wsdlAttr) {
+    envNode->SetAttribute(xmlNs.FullName(sName.c_str()).c_str(),
+                          wsdlAttr->Value());
+    businessNs.SetNamespace(sName + ':');
+  } else {
+    //尝试查找tns
+    wsdlAttr = defineElement->FindAttribute(xmlNs.FullName("tns").c_str());
+    if (wsdlAttr) {
+      envNode->SetAttribute(xmlNs.FullName("tns").c_str(), wsdlAttr->Value());
+      sName = "tns";
+      businessNs.SetNamespace("tns:");
+    }
+  }
+}
+
+//添加公共节点：Header、body和业务invoke，返回invoke节点指针
+XMLElement* BWSDLparser::CreateCommonBody(XMLElement* envNode,
+                                          const char* operationName) {
+  envNode->InsertNewChildElement("soapenv:Header");
+  auto bodyNode = envNode->InsertNewChildElement("soapenv:Body");
+  return bodyNode->InsertNewChildElement(
+      businessNs.FullName(operationName).c_str());
+}
+
+/**
+ * @brief 定义Invoke节点属性
+ *
+ * @param invokeNode Invoke节点指针
+ * @param bindingBodyElement binding 对应invoke的operation节点，定义了节点属性
+ */
+void BWSDLparser::DefineInvoke(tinyxml2::XMLElement* invokeNode,
+                               tinyxml2::XMLElement* bindingOperation,
+                               const char* operationName) {
+  auto bindingAttr = bindingOperation->FirstChildElement(operationName)
+                         ->FirstChildElement()
+                         ->FirstAttribute();
   while (bindingAttr) {
-    respInvoke->SetAttribute(tempNs.FullName(bindingAttr->Name()).c_str(),
+    invokeNode->SetAttribute((string("soapenv:") + bindingAttr->Name()).c_str(),
                              bindingAttr->Value());
     bindingAttr = bindingAttr->Next();
   }
+}
 
-  return true;
+/**
+ * @brief 根据wsdl消息节点创建data节点，如xmlData、invokeReturn
+ *
+ * @param msgElement wsdl消息节点
+ * @param invokeNode 模板的invoke节点
+ * @return XMLElement* data节点指针
+ */
+XMLElement* BWSDLparser::CreateDataBody(XMLElement* msgElement,
+                                        XMLElement* invokeNode) {
+  auto partElement =
+      msgElement->FirstChildElement(wsdlNs.FullName("part").c_str());
+  auto dataElement =
+      invokeNode->InsertNewChildElement(partElement->Attribute("name"));
+  //添加type属性
+  if (auto typeAttr = partElement->FindAttribute("type")) {
+    auto typeValue = typeAttr->Value();
+    dataElement->SetAttribute("xsi:type", typeValue);
+    //例如type="soapenc:string",查找definitions中是否有soapenc属性
+    DelegateNamespace typeNs;
+    if (typeNs.LoadNsFromStr(typeValue)) {
+      if (auto typeAttr = defineElement->FindAttribute(
+              xmlNs.FullName(typeNs.GetNameSpace().c_str()).c_str())) {
+        dataElement->SetAttribute(typeAttr->Name(), typeAttr->Value());
+      }
+    }
+  }
+  return dataElement;
 }
 
 BWSDLparser::DelegateNamespace::DelegateNamespace(const char* str) {
