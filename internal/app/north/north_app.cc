@@ -407,7 +407,9 @@ int NorthApp::Write(BlobInfo& info, void* buf, int len) {
       Error("GetNorthorConfByProtocolName protocol:{} failed", it.protocol());
       continue;
     }
-
+    if (conf->name != "MqttNorth" && conf->name != "nats") {
+      continue;
+    }
     std::shared_ptr<Northor> northor = findNorthByName(conf->name);
     if (northor) {
       string result = "";
@@ -441,6 +443,9 @@ int NorthApp::Close(BlobInfo& info) {
     NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(it.protocol());
     if (conf == nullptr) {
       Error("GetNorthorConfByProtocolName protocol:{} failed", it.protocol());
+      continue;
+    }
+    if (conf->name != "MqttNorth" && conf->name != "nats") {
       continue;
     }
 
