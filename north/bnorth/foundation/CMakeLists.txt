@@ -12,6 +12,7 @@ target_sources(${TARGET_NAME} PRIVATE
 ./b_client.cpp
 ./b_client_mgr.cpp
 ./b_center.cpp
+./b_common.cpp
 )
 
 target_compile_definitions(${TARGET_NAME} PUBLIC ASIO_STANDALONE)

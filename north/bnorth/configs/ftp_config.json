@@ -4,15 +4,15 @@
         "port": 2121,
         "path": "/",
         "thdNum": 1,
-        "users": [{
+        "scUser": "sc",
+        "scPwd": "sc123",
+        "defaultUsers": [{
                 "name": "Uploader",
-                "pwd": "123456",
-                "permission": 1
+                "pwd": "123456"
             },
             {
-                "name": "Nong",
-                "pwd": "123456",
-                "permission": 1
+                "name": "root",
+                "pwd": "123456"
             }
         ]
     }

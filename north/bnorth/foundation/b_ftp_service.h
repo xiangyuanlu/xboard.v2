@@ -18,7 +18,8 @@ struct FTPConfig {
   std::string ip;
   std::string port;
   int thdNum;
-  std::vector<FTPUserInfo> vecUsers;
+  FTPUserInfo scUser;
+  std::vector<FTPUserInfo> defaultUsers;
 };
 
 class BFtpService {
@@ -31,6 +32,9 @@ class BFtpService {
   int AddUser(const std::string &userName, const std::string &pwd, int permission);
   int StartServer(int thrdNum = 1);
   int StopServer();
+  int Restart();
+  int GetFTPInfo(FTPConfig &ftpInfo);        //获取ftp信息
+  int SetFTPInfo(const FTPConfig &ftpInfo);  //设置ftp信息
 
  private:
   int LoadConfig();
@@ -40,6 +44,7 @@ class BFtpService {
   std::string m_localPath;
   std::shared_ptr<fineftp::FtpServer> m_ftpServer{nullptr};  // ftp服务器
   FTPConfig m_ftpCfg;
+  const std::string m_cfgPath = "/home/xbrother/bnorth_config/ftp_config.json";
 };
 
 }  // namespace xboard

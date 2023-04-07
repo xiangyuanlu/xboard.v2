@@ -20,7 +20,7 @@ int BFtpService::Init() {
   for (auto &user : m_ftpCfg.vecUsers) {
     AddUser(user.userName, user.userPwd, user.permission);
   }
-  StartServer(m_ftpCfg.thdNum);
+  StartServer(m_ftpCfg.thdNum <= 0 ? 1 : m_ftpCfg.thdNum);
 
   return SUCCESS_X;
 }
@@ -37,15 +37,13 @@ int BFtpService::AddUser(const std::string &userName, const std::string &pwd, in
 }
 
 int BFtpService::LoadConfig() {
-  const std::string path = "/home/xbrother/bnorth_config/ftpconfig.json";
-
-  if (!FileExist(path)) {
+  if (!FileExist(m_cfgPath)) {
     Error("ftp config not exst!");
     return NOT_EXIST_ERROR;
   }
 
   nlohmann::json jsFtpCfg;
-  std::ifstream file(path);
+  std::ifstream file(m_cfgPath);
   if (!file.is_open()) {
     Error("open ftpconfig not exit!");
     return RULE_PARSE_ERROR;
@@ -78,8 +76,18 @@ int BFtpService::LoadConfig() {
     else
       return RULE_PARSE_ERROR;
 
-    if (cfgJS.contains("users")) {
-      auto usersJS = cfgJS["users"];
+    if (cfgJS.contains("scUser"))
+      m_ftpCfg.scUser.userName = cfgJS["thdNum"].get<string>();
+    else
+      return RULE_PARSE_ERROR;
+    if (cfgJS.contains("scPwd"))
+      m_ftpCfg.scUser.userPwd = cfgJS["scPwd"].get<string>();
+    else
+      return RULE_PARSE_ERROR;
+    m_ftpCfg.scUser.permission = Permission::All;  //默认最高权限
+
+    if (cfgJS.contains("defaultUsers")) {
+      auto usersJS = cfgJS["defaultUsers"];
       FTPUserInfo userInfo;
       for (auto &user : usersJS) {
         if (user.contain("name"))
@@ -90,11 +98,9 @@ int BFtpService::LoadConfig() {
           userInfo.userPwd = user["pwd"].get<std::string>();
         else
           continue;
-        if (user.contain("permission"))
-          userInfo.permission = user["permission"].get<std::string>();
-        else
-          continue;
-        m_ftpCfg.vecUsers.push_back(userInfo);
+
+        userInfo.permission = Permission::All;  //默认最高权限
+        m_ftpCfg.defaultUsers.push_back(userInfo);
       }
     }
   } catch (const std::exception &e) {
@@ -106,16 +112,67 @@ int BFtpService::LoadConfig() {
 }
 
 int BFtpService::DefaultConfig() {
-  m_ftpCfg.ip = "127.0.0.1";
-  m_ftpCfg.path = "/";
-  m_ftpCfg.port = "2121";
-  m_ftpCfg.thdNum = 1;
-  m_ftpCfg.vecUsers.clear();
+  // m_ftpCfg.ip = "127.0.0.1";
+  // m_ftpCfg.path = "/";
+  // m_ftpCfg.port = "2121";
+  // m_ftpCfg.thdNum = 1;
+  // m_ftpCfg.vecUsers.clear();
+  nlohmann::json jsFtpCfg;
+  nlohmann::json jsServer;
+  nlohmann::json jsDefaultUser;
+  jsDefaultUser = {{"name" : "Uploader", "pwd" : "123456"},
+                   {"name" : "root", "pwd" : "123456"}};
+  jsServe["ip"] = "127.0.0.1";
+  jsServe["port"] = 2121;
+  jsServe["path"] = "/";
+  jsServe["thdNum"] = 1;
+  jsServe["scUser"] = "sc";
+  jsServe["scPwd"] = "sc123";
+  jsServer["defaultUsers"] = jsDefaultUser;
+  jsFtpCfg["ftpServer"] = jsServer;
+
+  //生成一个默认json文件
+  std::ofstream outfile(m_cfgPath.c_str());
+  outfile << std::setw(4) << jsFtpCfg << std::endl;
+
   return SUCCESS_X;
 }
 
 int BFtpService::StartServer(int thrdNum) {
   m_ftpServer->start(thrdNum);
+  return SUCCESS_X;
+}
+
+int BFtpService::StopServer() {
+  m_ftpServer->stop();
+  return SUCCESS_X;
+}
+
+int BFtpService::GetFTPInfo(FTPConfig &ftpInfo) {
+  ftpInfo = m_ftpCfg;
+  return SUCCESS_X;
+}
+
+int BFtpService::SetFTPInfo(const FTPConfig &ftpInfo) {
+  if (ftpInfo.scUser.userName.empty() || ftpInfo.scUser.userPwd.empty())
+    return PARAMS_ERROR;
+  std::ifstream file(m_cfgPath.c_str());
+  nlohmann::json jsFtpCfg;
+  file >> jsFtpCfg;
+  auto jsServer = jsFtpCfg["ftpServer"];
+  jsServer["scUser"] = ftpInfo.scUser.userName;
+  jsServer["scPwd"] = ftpInfo.scUser.userPwd;
+  std::ofstream outfile(m_cfgPath.c_str());
+  outfile << std::setw(4) << jsFtpCfg << std::endl;
+
+  //不需要重新加载文件，修改内存就可以。
+
+  //重启服务
+  Restart();
+  return SUCCESS_X;
+}
+
+int BFtpService::Restart() {
   return SUCCESS_X;
 }
 
