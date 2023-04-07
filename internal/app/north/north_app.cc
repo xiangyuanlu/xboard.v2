@@ -364,7 +364,9 @@ int NorthApp::Open(BlobInfo& info) {
       Error("GetNorthorConfByProtocolName protocol:{} failed", it.protocol());
       continue;
     }
-
+    if (conf->name != "MqttNorth" && conf->name != "nats") {
+      continue;
+    }
     std::shared_ptr<Northor> northor = findNorthByName(conf->name);
     if (northor) {
       result = "";
