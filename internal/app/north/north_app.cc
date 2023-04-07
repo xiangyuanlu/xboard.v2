@@ -310,8 +310,8 @@ int NorthApp::GetProgressMsg(const CommonReqMsg* request,
 int NorthApp::FileService(const CommonReqMsg* request, CommonMsg* response) {
   std::string northorName, result;
   int ret = advancedRPC(request, northorName, result);
-  if (ret != SUCCESS_X) return ret;
   response->set_data(result);
+  if (ret != SUCCESS_X) return ret;
   if (ret == SUCCESS_X) {
     std::lock_guard<std::shared_mutex> locker(northorDirtyLock_);
     northorDirty_[northorName] = true;
