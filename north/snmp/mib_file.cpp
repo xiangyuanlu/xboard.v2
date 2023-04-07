@@ -8,6 +8,7 @@
 #include "pkg/util/log/log.h"
 #include "pkg/util/msg_manager.h"
 #include "pkg/util/strings/x_replace.h"
+#include "pkg/util/sys_util/x_instruction.h"
 #include "snmp_center.h"
 #include "xlsxwriter.h"
 
@@ -44,6 +45,18 @@ bool MibFile::Valid(const std::string& oriFilePath, std::string& resMsg,
     //************************校验OID与测点ID表
     auto worksheet =
         doc.workbook().worksheet(doc.workbook().worksheetNames()[0]);
+    uint32_t availableMem;
+    if (util::GetSysAvailableMem(availableMem)) {
+      //大致估计解析文件需要占用的内存，防止内存不足崩溃
+      double needMem = 3 * worksheet.rowCount();
+      double available = 0.8 * availableMem;
+      if (needMem > available) {
+        Error("snmp north check system memory: available~{}k, need~{}k",
+              available, needMem);
+        resMsg = "测点数量超过可用上限";
+        return false;
+      }
+    }
     //************校验表头
     auto rowHeader = worksheet.row(1);
     auto colValues = std::vector<OpenXLSX::XLCellValue>(rowHeader.values());
