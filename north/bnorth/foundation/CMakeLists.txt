@@ -6,6 +6,7 @@ add_library(northor::b_interface ALIAS ${TARGET_NAME})
 target_sources(${TARGET_NAME} PRIVATE
 ./resource_mgr.cpp
 ./b_ftp_service.cpp
+./b_wsdl_parser.cpp
 ./b_soap.cpp
 ./b_handler.cpp
 ./b_server.cpp
@@ -31,13 +32,15 @@ target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}/../../../../third_party/fineftp-server/fineftp-server/include"
 )
 
-target_link_libraries(${TARGET_NAME} PRIVATE
+target_link_libraries(${TARGET_NAME} PUBLIC
     platform_pkg
     xlib::utils
     nlohmann_json
     OpenXLSX::OpenXLSX
     tinyxml2::tinyxml2
     fineftp::server
-
+    cinatra
+    asio    # cinatra依赖
+    stdc++fs# cinatra依赖
 )
 

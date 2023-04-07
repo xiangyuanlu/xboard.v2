@@ -26,9 +26,9 @@ set(CMAKE_RELWITHDEBINFO_POSTFIX   reldbg)
 # Add main fineftp::server library
 add_subdirectory(fineftp-server)
 
-if (FINEFTP_SERVER_BUILD_SAMPLES)
-    add_subdirectory(samples/fineftp_example)
-endif()
+# if (FINEFTP_SERVER_BUILD_SAMPLES)
+#     add_subdirectory(samples/fineftp_example)
+# endif()
 
 # Make this package available for packing with CPack
 include("${CMAKE_CURRENT_LIST_DIR}/cpack_config.cmake")
