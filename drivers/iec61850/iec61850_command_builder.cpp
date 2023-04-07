@@ -25,6 +25,7 @@ IEC61850CommandBuilder::IEC61850CommandBuilder() {
   typeMap["string"] = 6;
   typeMap["vstring"] = 7;
   typeMap["bstring"] = 8;
+  typeMap["bit_string"] = 8;
 };
 
 IEC61850CommandBuilder::~IEC61850CommandBuilder() {
@@ -144,12 +145,16 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
         value_quality_index =
             absl::StrSplit(value_index_quality_str, '_');  //按_分割
       }
+      //取出rptID
+      std::string rptID = templateinfo->GetReadSpotPropertyValue(i, "rptID");
+
       spotinfo->qualityIndex.insert(spotinfo->qualityIndex.end(),
                                     value_quality_index.begin(),
                                     value_quality_index.end());
 
       spotinfo->ref = ref;
       spotinfo->name = spotName;
+      spotinfo->rptID = rptID;
 
       iec61850_board->installReportMap(ref, spotinfo);
       // iec61850_board->installSpotInfoMap(spot->resource_id, spotinfo);

@@ -227,7 +227,7 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
   } else if (url == "debug/stop") {
     board->SetDebug(params);
   } else if (url == "debug/info") {
-    //前端页面只会调用这个获取调试信息的接口，每次调用这个接口，要去检查设备是否处于调试状态，否则要开启调试。每次调用这个接口默认
+    //前端页面会调用这个获取调试信息的接口，每次调用这个接口，要去检查设备是否处于调试状态，否则要开启调试。每次调用这个接口默认
     // board->GetDebugLog(params, result);
     auto iec61850Board = std::static_pointer_cast<IEC61850Board>(board);
     iec61850Board->getDebugInfo(params, result);

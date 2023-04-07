@@ -162,7 +162,6 @@ void IecServer::ProccessSpotValue() {
   for (SpotValue data : spotlist) {
     std::string m_resource_id = data.resource_id;
     std::string m_value = data.value;
-
     //遥测map中查找
     std::vector<std::string> m_vec;
     auto ref = resourceManager->resource_ref_map[0].find(m_resource_id);
@@ -218,41 +217,39 @@ void IecServer::ProccessSpotValue() {
 }
 
 bool IecServer::updataYC(const std::string& ref,const std::string& value){
-	MmsValue *mms_value;
-	if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, ref.c_str()) != NULL){
-		ModelNode* modelNode =IedModel_getModelNodeByObjectReference(imodel, ref.c_str());
-		DataAttribute* dataAttribute_t=(DataAttribute*)ModelNode_getChild(ModelNode_getParent(ModelNode_getParent(modelNode)),"t");
+  MmsValue* mms_value;
+  if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, ref.c_str()) != NULL) {
+    ModelNode* modelNode = IedModel_getModelNodeByObjectReference(imodel, ref.c_str());
+    DataAttribute* dataAttribute_t = (DataAttribute*)ModelNode_getChild(
+        ModelNode_getParent(ModelNode_getParent(modelNode)), "t");
 
-		if(ref.back()=='i'){
-			int64_t val=std::strtoll(value.c_str(),NULL,10);
-			mms_value=MmsValue_newIntegerFromInt64(val);
-			IedServer_lockDataModel(iserver);
-			IedServer_updateUTCTimeAttributeValue(iserver,dataAttribute_t,Hal_getTimeInMs());
-			IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
-			IedServer_unlockDataModel(iserver);
-			std::cout<<"ref:  "<<ref<<"   mms_value:   "<<MmsValue_toInt64(mms_value)<<std::endl;
-		}else if(ref.back()=='f'){
-			float val=std::stof(value);
-			mms_value=MmsValue_newFloat(val);
+    if (ref.back() == 'i') {
+      int64_t val = std::strtoll(value.c_str(), NULL, 10);
+      mms_value = MmsValue_newIntegerFromInt64(val);
+      IedServer_lockDataModel(iserver);
+      IedServer_updateUTCTimeAttributeValue(iserver, dataAttribute_t, Hal_getTimeInMs());
+      IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
+      IedServer_unlockDataModel(iserver);
 
-			IedServer_lockDataModel(iserver);
-			IedServer_updateUTCTimeAttributeValue(iserver,dataAttribute_t,Hal_getTimeInMs());
-			IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
-			IedServer_unlockDataModel(iserver);
+    } else if (ref.back() == 'f') {
+      float val = std::stof(value);
+      IedServer_lockDataModel(iserver);
+      IedServer_updateUTCTimeAttributeValue(iserver, dataAttribute_t, Hal_getTimeInMs());
+      IedServer_updateFloatAttributeValue(iserver, (DataAttribute*)modelNode, val);
+      IedServer_unlockDataModel(iserver);
+    } else if (ref.back() == 'd') {
+      mms_value = MmsValue_newVisibleString(value.c_str());
 
-		}else if(ref.back()=='d'){
-			mms_value=MmsValue_newVisibleString(value.c_str());
-
-			IedServer_lockDataModel(iserver);
-			IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
-			IedServer_unlockDataModel(iserver);
-		}
-		Debug("updata : ref: {} value: {} successed",ref,value);
-	}else{
-		Info("do not find {} !",ref);
-		return false;
-	}
-	return true;
+      IedServer_lockDataModel(iserver);
+      IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
+      IedServer_unlockDataModel(iserver);
+    }
+    Debug("updata : ref: {} value: {} successed", ref, value);
+  } else {
+    Info("do not find {} !", ref);
+    return false;
+  }
+  return true;
 }
 
 
@@ -373,13 +370,11 @@ ControlHandlerResult IecServer::controlHandlerForBinaryOutput(
     if (MmsValue_getType(value) == MMS_BOOLEAN) {
       if (MmsValue_getBoolean(value) == true) {
         val_str = "1";
-        std::cout << val_str << std::endl;
       } else {
         val_str = "0";
       }
     } else if (MmsValue_getType(value) == MMS_INTEGER) {
       val_str = std::to_string(MmsValue_toInt32(value));
-      std::cout << val_str << std::endl;
     }
     DataAttribute* dataAttribute =
         (DataAttribute*)ModelNode_getChild((ModelNode*)parameter, "stVal");
@@ -420,8 +415,7 @@ MmsDataAccessError IecServer::writeAccessHandler(DataAttribute* dataAttribute,Mm
 		 val_str=std::to_string(val_i);
 	}
 	ModelNode* modelNode=(ModelNode*)dataAttribute;
-	std::string ref_str=ModelNode_getObjectReference(modelNode,NULL);
-	std::cout<<ref_str<<std::endl;
+        std::string ref_str = ModelNode_getObjectReference(modelNode, NULL);
         auto rid =
             IecServer::GetInstance().resourceManager->ref_resource_map[3].find(
                 ref_str);
