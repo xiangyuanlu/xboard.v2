@@ -70,7 +70,7 @@ bool BSoap::CreateTemplate(BServiceType sType) {
 XMLElement* BSoap::GetSCRequest(const string_view& strBody,
                                 XMLDocument& xmlBody,
                                 pair<string, int>& pkType) {
-  auto parseRes = xmlBody.Parse(strBody.data());
+  auto parseRes = xmlBody.Parse(strBody.data(), strBody.size());
   if (parseRes != XML_SUCCESS) {
     Error("BNorth parse SCRequest error, {}",
           XMLDocument::ErrorIDToName(parseRes));
@@ -96,7 +96,7 @@ XMLElement* BSoap::BuildFSURequest(XMLDocument& xmlBody,
 XMLElement* BSoap::GetFSUResponse(const string_view& strBody,
                                   XMLDocument& xmlBody,
                                   pair<string, int>& pkType) {
-  auto parseRes = xmlBody.Parse(strBody.data());
+  auto parseRes = xmlBody.Parse(strBody.data(), strBody.size());
   if (parseRes != XML_SUCCESS) {
     Error("BNorth parse FSUResponse error, {}",
           XMLDocument::ErrorIDToName(parseRes));
