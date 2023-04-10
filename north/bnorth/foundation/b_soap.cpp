@@ -56,10 +56,8 @@ bool BSoap::CreateTemplate(BServiceType sType) {
     Error("BNorth parse template from wsdl file error");
     return false;
   }
-  reqTemplate->ReloadArgs();
-  respTemplate->ReloadArgs();
-  if (nodeDepth != reqTemplate->dataIndex ||
-      nodeDepth != respTemplate->dataIndex) {
+  if (!reqTemplate->ReloadArgs(nodeDepth) ||
+      !respTemplate->ReloadArgs(nodeDepth)) {
     Error("BNorth get conflicted node depths: wsdl-request-response={}-{}-{}",
           nodeDepth, reqTemplate->dataIndex, respTemplate->dataIndex);
     return false;
@@ -143,7 +141,8 @@ bool BSoap::SoapTemplate::LoadTemplate() {
 }
 
 //重新加载参数，包括节点深度、数据节点名称
-void BSoap::SoapTemplate::ReloadArgs() {
+//如果参考节点深度和实际深度不一致，返回false
+bool BSoap::SoapTemplate::ReloadArgs(int depth) {
   auto node = xmlBody.FirstChildElement();
   dataIndex = 1;
   while (node && !node->NoChildren()) {
@@ -151,6 +150,8 @@ void BSoap::SoapTemplate::ReloadArgs() {
     node = node->LastChildElement();
   }
   dataName = node->Name();
+  available = dataIndex == depth;
+  return available;
 }
 
 void BSoap::SoapTemplate::Save() {
@@ -203,7 +204,7 @@ XMLElement* BSoap::SoapTemplate::BuildInstance(
     XMLDocument& targetBody, const pair<string, int>& pkType) {
   if (!available) return nullptr;
   xmlBody.DeepCopy(&targetBody);
-  XMLElement* msgNode = xmlBody.FirstChildElement();
+  XMLElement* msgNode = targetBody.FirstChildElement();
   //查找到Request/Response节点
   for (int i = 1; i < dataIndex && msgNode; ++i) {
     msgNode = msgNode->LastChildElement();

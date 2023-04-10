@@ -34,6 +34,8 @@ class BWSDLparser {
     DelegateNamespace(const char* str);
     DelegateNamespace(const std::string& str);
 
+    static bool ScanNamespace(const char* str, std::string& result);
+
     void SetNamespace(const char* str);
     void SetNamespace(const std::string& str);
     bool LoadNsFromStr(const char* str);

@@ -1,7 +1,6 @@
 #include "b_wsdl_parser.h"
 
 #include <algorithm>
-#include <iostream>
 namespace xbrother {
 namespace xboard {
 
@@ -45,20 +44,13 @@ int BWSDLparser::CreateTemplate(XMLDocument& wsdlDoc, XMLDocument& reqTemp,
 
   // 1-创建soap模板相关节点*******************
   //全局soap模板命名空间
-  XMLPrinter printer;
   auto envNode = reqTemp.NewElement("soapenv:Envelope");
   reqTemp.InsertFirstChild(envNode);
-  reqTemp.Accept(&printer);
-  string dumpStr = printer.CStr();
 
   DefineEnvelope(envNode, sName);
-  reqTemp.Accept(&printer);
-  dumpStr = printer.CStr();
   // invoke节点
   auto invokeName = portTypeOperation->Attribute("name");
   auto reqInvoke = CreateCommonBody(envNode, invokeName);
-  reqTemp.Accept(&printer);
-  dumpStr = printer.CStr();
   // 2-以下报文内容，request和response可能不一样
   reqTemp.DeepCopy(&respTemp);
   int nodeDepth = 1;
@@ -104,8 +96,8 @@ int BWSDLparser::CreateTemplate(XMLDocument& wsdlDoc, XMLDocument& reqTemp,
     msgElement = msgElement->NextSiblingElement();
   }
   if (!reqDataElement || !respDataElement) return -1;
-
-  return nodeDepth;
+  //公共3节点+私有2节点
+  return nodeDepth + 2;
 }
 
 /**
@@ -166,13 +158,12 @@ XMLElement* BWSDLparser::CreateCommonBody(XMLElement* envNode,
 void BWSDLparser::DefineInvoke(tinyxml2::XMLElement* invokeNode,
                                tinyxml2::XMLElement* bindingOperation,
                                const char* operationName) {
-  auto bindingAttr = bindingOperation->FirstChildElement(operationName)
-                         ->FirstChildElement()
-                         ->FirstAttribute();
-  while (bindingAttr) {
-    invokeNode->SetAttribute((string("soapenv:") + bindingAttr->Name()).c_str(),
-                             bindingAttr->Value());
-    bindingAttr = bindingAttr->Next();
+  //只添加encodingStyle属性
+  auto encodingStyleValue = bindingOperation->FirstChildElement(operationName)
+                                ->FirstChildElement()
+                                ->Attribute("encodingStyle");
+  if (encodingStyleValue) {
+    invokeNode->SetAttribute("soapenv:encodingStyle", encodingStyleValue);
   }
 }
 
@@ -194,10 +185,10 @@ XMLElement* BWSDLparser::CreateDataBody(XMLElement* msgElement,
     auto typeValue = typeAttr->Value();
     dataElement->SetAttribute("xsi:type", typeValue);
     //例如type="soapenc:string",查找definitions中是否有soapenc属性
-    DelegateNamespace typeNs;
-    if (typeNs.LoadNsFromStr(typeValue)) {
+    string typeNs;
+    if (DelegateNamespace::ScanNamespace(typeValue, typeNs)) {
       if (auto typeAttr = defineElement->FindAttribute(
-              xmlNs.FullName(typeNs.GetNameSpace().c_str()).c_str())) {
+              xmlNs.FullName(typeNs.c_str()).c_str())) {
         dataElement->SetAttribute(typeAttr->Name(), typeAttr->Value());
       }
     }
@@ -211,6 +202,17 @@ BWSDLparser::DelegateNamespace::DelegateNamespace(const char* str) {
 
 BWSDLparser::DelegateNamespace::DelegateNamespace(const string& str) {
   m_namespace = str;
+}
+
+bool BWSDLparser::DelegateNamespace::ScanNamespace(const char* str,
+                                                   string& result) {
+  for (size_t i = 0, n = strlen(str); i < n; ++i) {
+    if (*(str + i) == ':') {
+      result = string(str, i);
+      return true;
+    }
+  }
+  return false;
 }
 
 void BWSDLparser::DelegateNamespace::SetNamespace(const char* str) {
