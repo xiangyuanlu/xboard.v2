@@ -156,7 +156,7 @@ IedClientError ReportController::StartRCB() {
   if (error != IED_ERROR_OK) return error;
   error = SetOptFlds();
   if (error != IED_ERROR_OK) return error;
-  error = setInterity(10000);
+  error = setInterity(60000);
   if (error != IED_ERROR_OK) return error;
   if (bufferd) {
     if (entryID != nullptr) {

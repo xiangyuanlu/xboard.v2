@@ -165,23 +165,27 @@ void MqttClient::Start() {
     m_run = true;
     //运行
     m_threadRun = thread(&MqttClient::Run, this);
-    m_threadRun.detach();
+    // m_threadRun.detach();
 
     //监控
     m_threadMonitor = thread(&MqttClient::Monitor, this);
-    m_threadMonitor.detach();
+    // m_threadMonitor.detach();
   }
 }
 
 void MqttClient::Stop() {
   Info("Stop client id:{}", m_option->sId);
-  std::lock_guard<std::mutex> lock(m_muOther);
-  if (m_mosq != NULL && m_run == true) {
-    m_run = false;
-    mosquitto_loop_stop(m_mosq, true);
-    mosquitto_destroy(m_mosq);
-    mosquitto_lib_cleanup();
+  {
+    std::lock_guard<std::mutex> lock(m_muOther);
+    if (m_mosq != NULL && m_run == true) {
+      m_run = false;
+      mosquitto_loop_stop(m_mosq, true);
+      mosquitto_destroy(m_mosq);
+      mosquitto_lib_cleanup();
+    }
   }
+  if (m_threadMonitor.joinable()) m_threadMonitor.join();
+  if (m_threadRun.joinable()) m_threadRun.join();
 }
 
 void MqttClient::SetOption(std::shared_ptr<TNorthOption> option) {
@@ -285,10 +289,10 @@ void MqttClient::OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code
 void MqttClient::Monitor() {
   long long int count = 0;
   while (m_run) {
-    std::this_thread::sleep_for(1s);
+    std::this_thread::sleep_for(500ms);
     count++;
     // 1分钟检测一次，如果注册没响应则重新发起
-    if (count % 60 == 0) {
+    if (count % 120 == 0) {
       if (IsConnect() && !IsReg()) {
         Info("Monitor try DoRegister, clientOption:{}", m_option->ToString());
         DoRegister();
@@ -918,7 +922,10 @@ void MqttClient::SetVersion(const std::string& ver) {
 
   m_version = ver;
 }
-bool MqttClient::IsNewVersionKE() { return !m_version.empty(); }
+bool MqttClient::IsNewVersionKE() {
+  // XTWIN:new  V3R4:old
+  return m_version == "XTWIN";
+}
 void MqttClient::SetConnect(bool flag) {
   std::lock_guard<std::mutex> lock(m_muOther);
   m_isConnect = flag;

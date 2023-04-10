@@ -237,10 +237,12 @@ CommandStatus HttpCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   }
 
   if (resp.status != 200) {
-    // Errorf("Http request: %s\nresp.status: %d", req, resp.status);
+    Debug("Http request: %s\nresp.status: %d", req, resp.status);
+    cli->close();
     return CommandStatus::kStatusNoResponse;
   } else if (resp.resp_body.size() == 0) {
-    // Errorf("Http request(no resp): %s", req);
+    Debug("Http request(no resp): %s", req);
+    cli->close();
     return CommandStatus::kStatusResponseErr;
   }
 
@@ -255,6 +257,6 @@ CommandStatus HttpCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   if (parseResult < 0) return CommandStatus::kStatusResponseErr;
 
   PushValue(command, XbrotherStatus::Normal);
-
+  cli->close();
   return CommandStatus::kStatusOK;
 }

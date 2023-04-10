@@ -56,7 +56,7 @@ int CMHttp::Init(const std::unordered_map<std::string, std::string> &params) {
       retry_times_ = 3;
     }
   }
-  cli = cinatra::client_factory::instance().new_client();
+
   return SUCCESS_X;
 }
 
@@ -80,7 +80,7 @@ int CMHttp::Init(const std::string &path, const std::string &ip, int port, int r
   if (retry_times_ == 0) {
     retry_times_ = 3;
   }
-  cli = cinatra::client_factory::instance().new_client();
+
   return SUCCESS_X;
 }
 
@@ -129,7 +129,8 @@ int CMHttp::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
 #ifdef CMAKE_INCLUDE_CMDB
 
   std::string url = "http://" + addr_ + ":" + std::to_string(port_) + list_uri_;
-
+  auto cli = cinatra::client_factory::instance().new_client();
+  std::shared_ptr<void> _{nullptr, [&](auto &&) { cli->close(); }};
   cinatra::response_data resp = cli->get(url, (size_t)30);
 #else
   handy::HttpRequest req;
@@ -167,7 +168,8 @@ int CMHttp::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
 void CMHttp::getInfo(const std::string &resourceID, std::string &info) {
 #ifdef CMAKE_INCLUDE_CMDB
   std::string url = "http://" + addr_ + ":" + std::to_string(port_) + info_uri_ + "?resource_id=" + resourceID;
-
+  auto cli = cinatra::client_factory::instance().new_client();
+  std::shared_ptr<void> _{nullptr, [&](auto &&) { cli->close(); }};
   auto resp = cli->get(url, timeout_);
 #else
   handy::HttpRequest req;
