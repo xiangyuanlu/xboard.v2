@@ -14,10 +14,7 @@ namespace xboard {
 class ResourceMgr : public resource::IResourceSubscriber {
  public:
   //单例，方便各模块调度
-  static ResourceMgr& GetInstance() {
-    static ResourceMgr instance;
-    return instance;
-  }
+  static std::shared_ptr<ResourceMgr>& GetInstance() { return m_resourceMgr; }
   ResourceMgr(const ResourceMgr&) = delete;
   ResourceMgr& operator=(const ResourceMgr&) = delete;
   ~ResourceMgr();
@@ -26,7 +23,17 @@ class ResourceMgr : public resource::IResourceSubscriber {
   bool Init();
   void Update();
 
-  const std::shared_ptr<DeviceNode>& GetDevice(const std::string& did);
+  bool GetDevices(
+      const std::string& thirdID,
+      std::unordered_map<std::string, DeviceGroup>::iterator& deviceGroupIt);
+
+  bool GetDevice(
+      const std::string& thirdID, const std::string& thirdIndex,
+      std::unordered_map<std::string, std::shared_ptr<DeviceNode>>::iterator&
+          deviceIt);
+
+  std::string GetWriteRID(const std::string& thirdID, std::string& thirdIndex);
+
   void UpdateValue(const std::shared_ptr<SpotValue>& boardInfo,
                    const std::shared_ptr<std::vector<SpotValue>>& spotValues);
 
@@ -40,8 +47,10 @@ class ResourceMgr : public resource::IResourceSubscriber {
   bool ParseResource(const nlohmann::json& resJson);
 
  private:
-  //第三方设备ID-设备
-  std::unordered_map<std::string, std::shared_ptr<DeviceNode>> m_did2device;
+  static std::shared_ptr<ResourceMgr> m_resourceMgr;
+  //第三方设备(类型)ID-该类设备map
+  //如果第三方设备编码系统不使用设备类型区分，m_thirdID2devices是只含有一个DeviceGroup的map
+  std::unordered_map<std::string, DeviceGroup> m_thirdID2devices;
   //我方resource_id-设备
   std::unordered_map<std::string, std::shared_ptr<DeviceNode>> m_rid2device;
   std::shared_mutex m_deviceMtx;  //设备资源锁
