@@ -17,7 +17,7 @@
 
 IEC61850FileControllor::IEC61850FileControllor(std::shared_ptr<IEC61850Model> model) {
   this->model = model;
-  run = true;
+  run = false;
   maxTimestamp = GetLastBlobTime(model->board.lock()->board_info_->resource_id);
 }
 
@@ -296,17 +296,22 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850FileControl
   auto filecontrollor =
       std::make_shared<IEC61850FileControllor>(iec61850Board->model);
 
-  if (iec61850Board->model->GetConnection() == nullptr) {
-    return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(
-        "filecontrollor", filecontrollor);
-  }
+  // if (iec61850Board->model->GetConnection() == nullptr) {
+  //   return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(
+  //       "filecontrollor", filecontrollor);
+  // }
 
   std::map<std::string_view, std::string_view> p_params = absl::StrSplit(
       iec61850Board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> t_params =
+      absl::StrSplit(iec61850Board->board_info_->transfer_param, absl::ByAnyChar(";="));
 
   std::string localpath = std::string(p_params["localpath"]);
   std::string remotepath = std::string(p_params["remotepath"]);
   std::string comtrade_interval = std::string(p_params["comtrade_interval"]);
+  if (localpath.empty()) localpath = std::string(t_params["localpath"]);
+  if (remotepath.empty()) remotepath = std::string(t_params["remotepath"]);
+  if (comtrade_interval.empty()) comtrade_interval = std::string(t_params["comtrade_interval"]);
 
   if (remotepath.length() != 0 && comtrade_interval.length() != 0) {
     filecontrollor->limit_interval = std::stoi(comtrade_interval);

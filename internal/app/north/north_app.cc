@@ -310,8 +310,8 @@ int NorthApp::GetProgressMsg(const CommonReqMsg* request,
 int NorthApp::FileService(const CommonReqMsg* request, CommonMsg* response) {
   std::string northorName, result;
   int ret = advancedRPC(request, northorName, result);
-  if (ret != SUCCESS_X) return ret;
   response->set_data(result);
+  if (ret != SUCCESS_X) return ret;
   if (ret == SUCCESS_X) {
     std::lock_guard<std::shared_mutex> locker(northorDirtyLock_);
     northorDirty_[northorName] = true;
@@ -364,7 +364,9 @@ int NorthApp::Open(BlobInfo& info) {
       Error("GetNorthorConfByProtocolName protocol:{} failed", it.protocol());
       continue;
     }
-
+    if (conf->name != "MqttNorth" && conf->name != "nats") {
+      continue;
+    }
     std::shared_ptr<Northor> northor = findNorthByName(conf->name);
     if (northor) {
       result = "";
@@ -405,7 +407,9 @@ int NorthApp::Write(BlobInfo& info, void* buf, int len) {
       Error("GetNorthorConfByProtocolName protocol:{} failed", it.protocol());
       continue;
     }
-
+    if (conf->name != "MqttNorth" && conf->name != "nats") {
+      continue;
+    }
     std::shared_ptr<Northor> northor = findNorthByName(conf->name);
     if (northor) {
       string result = "";
@@ -439,6 +443,9 @@ int NorthApp::Close(BlobInfo& info) {
     NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(it.protocol());
     if (conf == nullptr) {
       Error("GetNorthorConfByProtocolName protocol:{} failed", it.protocol());
+      continue;
+    }
+    if (conf->name != "MqttNorth" && conf->name != "nats") {
       continue;
     }
 
