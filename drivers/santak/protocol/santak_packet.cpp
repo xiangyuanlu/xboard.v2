@@ -20,7 +20,7 @@ int SantakRequestPacket::unpack() { return 0; }
 int SantakResponcePacket::pack() { return 0; }
 int SantakResponcePacket::unpack() {
   int sz = buf.size();
-  if (sz = 0) {
+  if (sz == 0) {
     errMsg_ = "DATALEN_ERR|0|";
     return 0;
   }
