@@ -674,6 +674,7 @@ singleThreadedServerThread(void* parameter)
         IedServer_performPeriodicTasks(self);
 
         running = mmsMapping->reportThreadRunning;
+        Thread_sleep(5);
     }
 
     if (DEBUG_IED_SERVER)
