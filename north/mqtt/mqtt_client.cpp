@@ -618,7 +618,7 @@ void MqttClient::ProccessSpotValue() {
       if (!IsConnect() && m_option->needBreakCache) {
         iCount = 60;  //未达到大小,1分钟存一次文件
       } else {
-        iCount = 2;
+        iCount = 0;
       }
       if (dataDuration.count() < iCount) {
         break;
