@@ -11,10 +11,12 @@ class MyHandler : public BHandler {
 };
 
 bool MyHandler::Init() {
-  m_type2func["LOGIN"] = [](tinyxml2::XMLElement* reqInfo,
-                            tinyxml2::XMLElement* respInfo) {
+  m_type2func["LOGIN_ACK"] = [](tinyxml2::XMLElement* reqInfo,
+                                tinyxml2::XMLElement* respInfo) {
     auto userName = respInfo->InsertNewChildElement("UserName");
-    userName->SetText("test");
+    userName->SetText("unit test");
+    auto loginTime = respInfo->InsertNewChildElement("LoginTime");
+    loginTime->SetText(time(0));
   };
   m_defaultErrorFunc = [](tinyxml2::XMLElement* respInfo) {
     auto errResult = respInfo->InsertNewChildElement("Result");

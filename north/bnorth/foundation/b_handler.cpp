@@ -27,7 +27,7 @@ void BHandler::Process(const string_view &req, std::string &res) {
   pk_type.first += "_ACK";
   pk_type.second++;
   auto respInfoNode = soap.BuildSCResponse(xmlRsp, pk_type);
-  if (!reqInfoNode)
+  if (!reqInfoNode || !respInfoNode)
     m_defaultErrorFunc(respInfoNode);
   else {
     auto procFuncIt = m_type2func.find(pk_type.first);

@@ -66,7 +66,7 @@ class BSoap {
     bool LoadTemplate(const std::string& path);
     bool LoadTemplate();
 
-    void ReloadArgs();
+    bool ReloadArgs(int depth);
 
     void Save();
 
