@@ -1,0 +1,27 @@
+#pragma once
+#include <string>
+
+#include "b_file.h"
+#include "pkg/boarddef/spot_value.h"
+#include "pkg/error/error_code.h"
+
+namespace xbrother {
+namespace xboard {
+
+class IBStorage {
+ public:
+  IBStorage() {}
+  virtual ~IBStorage() {}
+
+  //初始化
+  virtual int Init() = 0;
+  //反初始化
+  virtual int Unmarshal(const std::string& rule) = 0;
+  //存储
+  virtual int Storage(const SpotValue& spot) = 0;
+
+ protected:
+  std::shared_ptr<IBFile> m_file;
+};
+}  // namespace xboard
+}  // namespace xbrother

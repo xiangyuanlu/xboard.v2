@@ -25,5 +25,9 @@ int BCenter::FreeNorth() {}
 int BCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url,
                              const std::string& params, std::string& result) {}
 
+int BCenter::LssuedAlarmRule(std::map<std::string, std::vector<JSRule>>& rules) {
+  return m_pl->LssuedAlarmRule(rule);
+}
+
 }  // namespace xboard
 }  // namespace xbrother

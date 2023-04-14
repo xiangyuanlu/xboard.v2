@@ -64,4 +64,7 @@ class INorthPlatform {
 
   virtual IBlobPusher *BlobPusherCreate() = 0;
   virtual int BlobPusherDestory(IBlobPusher *bp) = 0;
+
+  //规则下发
+  virtual int LssuedAlarmRule(std::map<std::string, std::vector<JSRule>> &rules);
 };

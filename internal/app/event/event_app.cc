@@ -947,5 +947,11 @@ std::string EventApp::GetAlarmTypeName(Type alarmType) {
   return "";
 }
 
+int EventApp::SetAlramRuleFormB(std::map<std::string, std::vector<JSRule>> alarmRules) {
+  m_mapRuleMap = alarmRules;
+  CreateProcessChain();
+  return SUCCESS_X;
+}
+
 }  // namespace xboard
 }  // namespace xbrother

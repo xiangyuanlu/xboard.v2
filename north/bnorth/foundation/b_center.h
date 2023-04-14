@@ -39,6 +39,8 @@ class BCenter {
   int AdvanceRPCNorth(const XnorthOption& option, const std::string& url,
                       const std::string& params, std::string& result);
 
+  int LssuedAlarmRule(std::map<std::string, std::vector<JSRule>>& rules);
+
  private:
   int StartValueThread();
   void StopValueThread();

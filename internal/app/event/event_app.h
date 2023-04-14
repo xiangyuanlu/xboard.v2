@@ -78,14 +78,11 @@ class EventApp : public IApp {
   int RecoveEvent(const std::string& reid, const std::string& eventID);  //告警的事件恢复操作
   std::string GetRulePath() { return m_cfg->rule.rule_path; };
   int UpdateDevice();
-  // std::map<std::string, EventInfo>& GetAllEvent() { return m_mapAllEvent; }
-  // std::deque<EventInfo>& GetAllEvent() { return m_dequeEvent; }
-  // void SetAllEvent(const std::deque<EventInfo>& queue);
-  // void ClearAllEvent();
-  // void RemoveExpireEvent();
   void SetEventStorage(int maxEvent);
   void EventInfoToPB(const EventInfo& eventInfo, EventDesc* desc);
   std::string GetAlarmTypeName(Type alarmType);
+  //接收B接口下发的规则
+  int SetAlramRuleFormB(std::map<std::string, std::vector<JSRule>> alarmRules);
 
  private:
   EventApp() = default;

@@ -11,7 +11,7 @@ BFtpService::~BFtpService() {}
 
 int BFtpService::Init() {
   if (!LoadConfig()) {
-    Info("load ftp config error,use default config");
+    Error("load ftp config error,use default config");
     LoadDefaultConfig();
   }
 
@@ -32,7 +32,7 @@ int BFtpService::SetPath(const std::string &path) {
 }
 
 int BFtpService::AddUser(const std::string &userName, const std::string &pwd, int permission) {
-  m_ftpServer->AddUser(userName, pwd, Permission::All);
+  m_ftpServer->AddUser(userName, pwd, permission);
   return SUCCESS_X;
 }
 
@@ -77,7 +77,7 @@ int BFtpService::LoadConfig() {
       return RULE_PARSE_ERROR;
 
     if (cfgJS.contains("scUser"))
-      m_ftpCfg.scUser.userName = cfgJS["thdNum"].get<string>();
+      m_ftpCfg.scUser.userName = cfgJS["scUser"].get<string>();
     else
       return RULE_PARSE_ERROR;
     if (cfgJS.contains("scPwd"))
