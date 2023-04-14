@@ -970,7 +970,7 @@ std::list<XnorthOption> NorthApp::getNorthOptionsByNorthName(
   std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
   for (const auto& it : idToNorthOption_) {
     pluginMgr_->GetNorthName(it.second.protocol(), tempNorthName);
-    if (tempNorthName == northName) {
+    if (tempNorthName == northName && findNorthByName(tempNorthName)) {
       optionsResult.emplace_back(it.second);
     }
   }
