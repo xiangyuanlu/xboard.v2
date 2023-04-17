@@ -36,6 +36,7 @@ class SnmpRequestPacket : public PacketBase {
   int wrap();
   Pdu &getpdu(){return pdu;}
   v3MP * getv3pm(){return v3_MP;}
+  void freeV3mp(){if(v3_MP){delete v3_MP;v3_MP=NULL;}};
   SnmpTarget &gettarget(){return target;}
   UTarget &getUTarget(){return utarget;}
 

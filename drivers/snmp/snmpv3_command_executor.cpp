@@ -262,9 +262,11 @@ CommandStatus SnmpV3PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transf
   status = snmp.get(req.getpdu(), *tg);
   Debug("snmp get pdu count:{}  status:{}  msg:{}", req.getpdu().get_vb_count(), status, snmp.error_msg( status));
   if (status != SNMP_CLASS_SUCCESS) {
+    req.freeV3mp();
     return CommandStatus::kStatusNoResponse;
   }
 
+  req.freeV3mp();
   return CommandStatus::kStatusOK;
 }
 
