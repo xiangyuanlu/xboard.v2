@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iomanip>
 #include <nlohmann/json.hpp>
+#include <regex>
 #include <set>
 #include <string_view>
 #include <vector>
@@ -20,7 +21,15 @@
 std::pair<int, std::string> Board::AddTransFunc(const std::string& funcTxtRaw, int id) {
   if (funcTxtRaw.empty()) return {-1, ""};
 
-  auto funcTxtIn = absl::StrReplaceAll(funcTxtRaw, {{"y" + std::to_string(id), "x"}});
+  // auto funcTxtIn = absl::StrReplaceAll(funcTxtRaw, {{"y" + std::to_string(id), "x"}});
+  //正则匹配正确才replace ， 直接替换会出错  例如 id为2 的测点  转换函数为  x+y264*y265 -> x+x64*x65
+  std::string funcTxtIn = funcTxtRaw;
+  std::regex pattern("\\by" + std::to_string(id) + "\\b");
+  std::smatch match;
+  while (std::regex_search(funcTxtIn, match, pattern)) {
+    funcTxtIn.replace(match.position(), match.length(), "x");
+  }
+
   std::string_view funcView = absl::StripLeadingAsciiWhitespace(funcTxtIn);
   std::string funcTxt = absl::StrReplaceAll(funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
   if (absl::StartsWithIgnoreCase(funcTxt, "lua:")) {
