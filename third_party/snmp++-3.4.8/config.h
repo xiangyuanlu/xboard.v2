@@ -220,10 +220,10 @@
 #define VERSION "3.4.8"
 
 /* define _NO_SNMPv3 if you do not want to use SNMPv3 */
-#define _NO_SNMPv3
+/* #undef _NO_SNMPv3 */
 
 /* define _SNMPv3 if you want to use SNMPv3 */
-/* #undef _SNMPv3 */
+#define _SNMPv3 1
 
 /* Define to necessary symbol if this constant uses a non-standard name on
    your system. */

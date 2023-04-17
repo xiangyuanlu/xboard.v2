@@ -58,7 +58,7 @@
 /*
  * some permanent parts from autoconf process
  */
-#if 0
+#if 1
 #define _SNMPv3 1
 #else
 #define _NO_SNMPv3 1
@@ -71,7 +71,7 @@
 #else
 #define _NO_THREADS
 #endif
-#if 0
+#if 1
 #define HAVE_LIBSSL 1
 #endif
 #if 0

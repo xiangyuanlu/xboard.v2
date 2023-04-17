@@ -1,17 +1,12 @@
 #include "snmp_packet.h"
 
 #include <libsnmp.h>
+#include <absl/strings/numbers.h>
+#include <absl/strings/str_split.h>
+#include <absl/strings/strip.h>
 
+#include <string_view>
 #include "log/log.h"
-#include "snmp_pp/auth_priv.h"
-#include "snmp_pp/collect.h"
-#include "snmp_pp/notifyqueue.h"
-#include "snmp_pp/snmp_pp.h"
-#include "snmp_pp/snmpmsg.h"
-#include "snmp_pp/uxsnmp.h"
-#ifdef SNMP_PP_NAMESPACE
-using namespace Snmp_pp;
-#endif
 
 const long MIN_RID = 1000;
 const long MAX_RID = 32767;
@@ -41,7 +36,13 @@ int SnmpRequestPacket::pack() {
   }
 
   snmp_version version = snmp_version(ver_enum);
-  OctetStr community(comm_.c_str());
+  //comminuty=public|ver=3|level=2
+  int pos = comm_.find("|");
+  std::string true_com = "public";
+  if(std::string::npos != pos){
+    true_com = comm_.substr(0, pos);
+  }
+  OctetStr community(true_com.c_str());
   //读命令
   if (CommandType::ReadCommand == mode_) {
     for (auto&& oid_str : oidList_) {
@@ -138,6 +139,208 @@ int SnmpRequestPacket::pack() {
 }
 
 int SnmpRequestPacket::unpack() { return 0; }
+
+int SnmpRequestPacket::prewrap(){
+  if(true == prewrapped){
+    return 0;
+  }
+  //./build/xtest localhost 1.3.6.1.6.3.10.2.1.1.0 -v3 -authSHA -privAES128 -sl3 -uashapassword -upaespwassword -snsnmpuser
+
+  Debug("snmp comm param :{}", comm_);
+  int pos = comm_.find("|");
+  std::string ps = comm_.substr(pos+1);
+  Debug("snmp v3 param :{}", ps);
+  std::map<std::string_view, std::string_view> pm = absl::StrSplit(ps, absl::ByAnyChar("|:"));
+
+  for(auto &it:pm){
+      Debug("snmp v3 param key:{}  value:{}", it.first, it.second);
+  }
+  snmp_version version = version3;
+  if(0 == pm.count("privPassword")){
+    Error("snmp wrap param error: no privPassword");
+    return -100;
+  }
+  if(0 == pm.count("authPassword")){
+    Error("snmp wrap param error: no authPassword");
+    return -101;
+  }
+  if(0 == pm.count("secName")){
+    Error("snmp wrap param error: no secName");
+    return -102;
+  }
+  if(0 == pm.count("secModel")){
+    Error("snmp wrap param error no secModel");
+    return -103;
+  }
+  if(0 == pm.count("secLevel")){
+    Error("snmp wrap param error no secLevel");
+    return -104;
+  }
+  // if(0 == pm.count("cName")){
+  //   Error("snmp wrap param error no cName");
+  //   return -105;
+  // }
+  // if(0 == pm.count("cEngineID")){
+  //   Error("snmp wrap param error no cEngineID");
+  //   return -100;
+  // }
+  if(0 == pm.count("authPROTO")){
+    Error("snmp wrap param error no authPROTO");
+    return -107;
+  }
+  if(0 == pm.count("privPROTO")){
+    Error("snmp wrap param error no privPROTO");
+    return -108;
+  }
+
+  privPassword = std::string(pm["privPassword"]).c_str();
+  authPassword = std::string(pm["authPassword"]).c_str();
+  secName = std::string(pm["secName"]).c_str();
+  secModel = std::stoi(std::string(pm["secModel"]));
+  secLevel = std::stoi(std::string(pm["secLevel"]));
+  if(pm.count("cName") > 0){
+    cName = std::string(pm["cName"]).c_str();
+  }
+  cEngineID = "snmpGet";
+
+  const char* ptr = std::string(pm["authPROTO"]).c_str();
+  if(0 == strcmp(ptr, "MD5")){
+    authPROTO = SNMP_AUTHPROTOCOL_HMACMD5;
+  }else if(0 == strcmp(ptr, "SHA")){
+    authPROTO = SNMP_AUTHPROTOCOL_HMACSHA;
+  }else if (strcasecmp(ptr, "HMAC128SHA224") == 0)
+    authPROTO = SNMP_AUTHPROTOCOL_HMAC128SHA224;
+  else if (strcasecmp(ptr, "HMAC192SHA256") == 0)
+    authPROTO = SNMP_AUTHPROTOCOL_HMAC192SHA256;
+  else if (strcasecmp(ptr, "HMAC256SHA384") == 0)
+    authPROTO = SNMP_AUTHPROTOCOL_HMAC256SHA384;
+  else if (strcasecmp(ptr, "HMAC384SHA512") == 0)
+    authPROTO = SNMP_AUTHPROTOCOL_HMAC384SHA512;
+  else{
+    authPROTO = SNMP_AUTHPROTOCOL_NONE;
+    Error("snmp unknown authentication:{}", ptr);
+  }
+
+  ptr = std::string(pm["privPROTO"]).c_str();
+  if (strcasecmp(ptr, "DES") == 0)
+    privPROTO = SNMP_PRIVPROTOCOL_DES;
+  else if (strcasecmp(ptr, "3DESEDE") == 0)
+    privPROTO = SNMP_PRIVPROTOCOL_3DESEDE;
+  else if (strcasecmp(ptr, "IDEA") == 0)
+    privPROTO = SNMP_PRIVPROTOCOL_IDEA;
+  else if (strcasecmp(ptr, "AES128") == 0)
+    privPROTO = SNMP_PRIVPROTOCOL_AES128;
+  else if (strcasecmp(ptr, "AES192") == 0)
+    privPROTO = SNMP_PRIVPROTOCOL_AES192;
+  else if (strcasecmp(ptr, "AES256") == 0)
+    privPROTO = SNMP_PRIVPROTOCOL_AES256;
+  else{
+    privPROTO = SNMP_PRIVPROTOCOL_NONE;
+    Error("snmp unknown privacy protocol:{}", ptr);
+  }
+
+  Debug("snmp wrap target ip:{}  port:{}", req_ip_, req_port_);
+  UdpAddress address(req_ip_.c_str());
+  address.set_port(std::stoi(req_port_));
+  // UTarget utarget(address);
+  utarget.set_address(address);
+  utarget.set_version(version3);          // set the SNMP version SNMPV1 or V2 or V3
+  utarget.set_retry(3);            // set the number of auto retries
+  utarget.set_timeout(200);          // set timeout
+  utarget.set_security_model(secModel);
+  utarget.set_security_name(secName);
+  pdu.set_security_level(secLevel);
+  pdu.set_context_name (cName);
+  pdu.set_context_engine_id(cEngineID);
+
+  target = *(&utarget);
+
+  Vb vb;                                 // construct a Vb object
+  if (CommandType::ReadCommand == mode_) {
+    for (auto&& oid_str : oidList_) {
+      Oid oid(oid_str.c_str());  // default is sysDescr
+      if (oid.valid()) {
+        vb.set_oid(oid);  // set the Oid portion of the Vb
+        pdu += vb;
+      } else {
+        continue;
+      }
+    }
+    pdu.set_type(sNMP_PDU_GET);
+  } else if (CommandType::WriteCommand == mode_) {
+    switch (val_type_) {
+      case SVInt: {
+        if (0 == args.index()) {
+          int val_i = std::get<0>(args);
+          vb.set_value(val_i);
+        }
+      } break;
+      case SVFloat: {
+        if (1 == args.index()) {
+          std::string d_str = std::to_string(std::get<1>(args));
+          vb.set_value(d_str.c_str());
+        }
+      } break;
+      case SVString: {
+        if (2 == args.index()) {
+          std::string v_str = std::get<2>(args);
+          vb.set_value(v_str.c_str());
+        }
+      } break;
+      default: {
+        Error("snmp wrap val_type_ type not supported:{}",val_type_);
+        return 110;
+      }
+    }
+    //一条写命令，只有一个测点
+    auto size = oidList_.size();
+    auto oid_str = oidList_.front();
+    Oid oid(oid_str.c_str());  // default is sysDescr
+    if (oid.valid()) {
+      vb.set_oid(oid);  // set the Oid portion of the Vb
+      pdu += vb;
+    }
+    pdu.set_type(sNMP_PDU_SET);
+  } else {
+    Error("snmp wrap val_type_ type not supported:{}",mode_);
+    return -110;
+  }
+
+  prewrapped = true;
+  return 0;
+}
+
+int SnmpRequestPacket::wrap(){
+  int rt = prewrap();
+  if(0 != rt){
+    return 1;
+  }
+  const char *filename = "snmpv3_boot_counter";
+  unsigned int snmpEngineBoots = 0;
+  int status = getBootCounter(filename, cEngineID, snmpEngineBoots);
+  if ((status != SNMPv3_OK) && (status < SNMPv3_FILEOPEN_ERROR)){
+    Error("snmp wrap Error loading snmpEngineBoots counter sts:{}", status);
+    return 1;
+  }
+  snmpEngineBoots++;
+  status = saveBootCounter(filename, cEngineID, snmpEngineBoots);
+  if (status != SNMPv3_OK){
+    Error("snmp wrap Error saving snmpEngineBoots counter sts:{}", status);
+    return 1;
+  }
+  int construct_status;
+  v3_MP = new v3MP(cEngineID, snmpEngineBoots, construct_status);
+  if (construct_status != SNMPv3_MP_OK){
+    Error("snmp wrap Error initializing v3MP sts:{}", status);
+    return 1;
+  }
+
+  USM *usm = v3_MP->get_usm();
+  usm->add_usm_user(secName,authPROTO, privPROTO, authPassword, privPassword);
+
+ return 0; 
+}
+
 
 int SnmpResponsePacket::pack() { return 0; }
 int SnmpResponsePacket::unpack() {
