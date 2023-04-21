@@ -26,23 +26,24 @@ target_include_directories(${TARGET_NAME} PUBLIC
 )
 
 target_sources(${TARGET_NAME} PRIVATE 
-"compress_process.cc"
 "event_app.cc"
-"event_option_db_helper.cc"
-"event_option_db_sqlite.cc"
-"status_event_process.cc"
-"threshold_event_process.cc"
-"change_event_process.cc"
-"lose_event_process.cc"
-"soe_event_process.cc"
-"fliter_process.cc"
-#"timer.cc"
-"spot_manager.cc"
-"shared_resource_manager.cc"
-"output_db.cc"
-"output_mq.cc"
 "assembly_info.cc"
-"event_queue.cc")
+"./db/event_option_db_helper.cc"
+"./db/event_option_db_sqlite.cc"
+"./db/rule_option_db_helper.cc"
+"./db/rule_option_db_sqlite.cc"
+"./processors/compress_process.cc"
+"./processors/status_event_process.cc"
+"./processors/threshold_event_process.cc"
+"./processors/change_event_process.cc"
+"./processors/lose_event_process.cc"
+"./processors/soe_event_process.cc"
+"./processors/fliter_process.cc"
+"./spot_manager/spot_manager.cc"
+"./spot_manager/shared_resource_manager.cc"
+"./output/output_db.cc"
+"./output/output_mq.cc"
+"./mq/event_queue.cc")
 
 target_compile_definitions(${TARGET_NAME} PUBLIC "CMAKE_INCLUDE_NORTH")
 target_link_libraries(${TARGET_NAME} 

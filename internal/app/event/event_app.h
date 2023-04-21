@@ -3,16 +3,18 @@
 #include <atomic>
 #include <memory>
 #include <queue>
+#include <set>
 #include <shared_mutex>
 #include <thread>
 
 #include "internal/app/app.h"
 #include "internal/app/collect/collect_app.h"
-#include "internal/app/event/event_queue.h"
+#include "internal/app/event/db/rule_option_db.h"
 #include "internal/app/event/event_struct.h"
-#include "internal/app/event/output.h"
-#include "internal/app/event/processor.h"
-#include "internal/app/event/spot_manager.h"
+#include "internal/app/event/mq/event_queue.h"
+#include "internal/app/event/output/output.h"
+#include "internal/app/event/processors/processor.h"
+#include "internal/app/event/spot_manager/spot_manager.h"
 #include "internal/pkg/broker/broker.h"
 #include "internal/pkg/config/eventconf.h"
 #include "internal/pkg/proto/event/event.pb.h"
@@ -98,6 +100,10 @@ class EventApp : public IApp {
   int CreateProcessChain();                            //创建处理链
   int UpdateCompressProcess();                         //压缩规则更新
 
+  int GetRulesFromDB();                                         //从数据库获取规则
+  int AddRulesToDB();                                           //从规则文件解析规则后保存到数据库
+  int UpdateOneRule(const string& ruleId, const JSRule& rule);  //更新某个规则
+
   int AutoConfirm();  //删除规则产生的告警自动确认
   void EventConfigToMap();
 
@@ -132,25 +138,19 @@ class EventApp : public IApp {
 
   //规则相关
   std::mutex m_mutexRule;
-  std::map<std::string, std::set<std::string>>
-      m_setOldRules{};  //上一次的规则名集合，用于比较确认
-  std::map<std::string, std::set<std::string>>
-      m_setNewRules{};  //新的规则名集合，用于比较确认
+  std::map<std::string, std::set<std::string>> m_setOldRules{};  //上一次的规则名集合，用于比较确认
+  std::map<std::string, std::set<std::string>> m_setNewRules{};  //新的规则名集合，用于比较确认
   std::map<std::string, std::vector<JSRule>> m_mapRuleMap{};
   std::map<std::string, JSCompressor> m_mapComMap{};
 
   std::shared_ptr<xbrother::IQueue> m_valueQueue{nullptr};  // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_eventQueue{nullptr};  // 事件缓存
   std::map<std::string, int> m_procOrder{};                 //处理顺序
-  std::map<std::string, std::vector<std::vector<IProcessor*>>>
-      m_procChain{};  //测点处理链：过滤、压缩、静态阈值算法和变化算法
-  std::map<std::string, std::vector<IProcessor*>>
-      m_procOther;  //丢失事件和SOE事件
+  std::map<std::string, std::vector<std::vector<IProcessor*>>> m_procChain{};  //测点处理链：过滤、压缩、静态阈值算法和变化算法
+  std::map<std::string, std::vector<IProcessor*>> m_procOther;                 //丢失事件和SOE事件
 
   //事件数据缓存
   std::mutex m_mutexEvent;
-  // std::map<std::string, EventInfo> m_mapAllEvent{};  //所有事件，与数据库同步
-  // std::deque<EventInfo> m_dequeEvent;                //事件队列
   std::map<int, std::string> m_mapAlarmType;
   std::map<int, std::string> m_mapAlarmLevel;
   std::map<int, std::string> m_mapConfirmStatus;

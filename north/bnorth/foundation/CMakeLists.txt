@@ -14,6 +14,22 @@ target_sources(${TARGET_NAME} PRIVATE
 ./b_client_mgr.cpp
 ./b_center.cpp
 ./b_common.cpp
+
+../alarm/b_alarm_active.cpp
+../alarm/b_alarm_history.cpp
+../alarm/b_alarm_mgr.cpp
+
+../file/b_file_csv.cpp
+../file/b_file_xml.cpp
+
+../storage/b_storage_absolute.cpp
+../storage/b_storage_interval.cpp
+../storage/b_storage_precent.cpp
+../storage/b_storage_mgr.cpp
+../storage/b_storage_mgr.cpp
+
+../log/b_log.cpp
+
 )
 
 target_compile_definitions(${TARGET_NAME} PUBLIC ASIO_STANDALONE)

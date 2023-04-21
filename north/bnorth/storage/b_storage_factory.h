@@ -1,7 +1,7 @@
 #pragma once
 #include "b_storage_absolute.h"
 #include "b_storage_interval.h"
-#include "b_storage_relatuve.h"
+#include "b_storage_precent.h"
 
 namespace xbrother {
 namespace xboard {

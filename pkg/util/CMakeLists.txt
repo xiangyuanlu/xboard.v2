@@ -17,6 +17,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "timer/timer.cc"
 "file/file.cc"
 "uuid/sole.hpp"
+"system/system.cpp"
 )
 
 target_include_directories(${TARGET_NAME} PUBLIC 

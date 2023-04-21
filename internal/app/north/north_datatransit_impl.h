@@ -46,6 +46,7 @@ class NorthDataTransitLocal : public INorthPlatform {
 
   IBlobPusher *BlobPusherCreate() override;
   int BlobPusherDestory(IBlobPusher *bp) override;
+  int LssuedAlarmRule(std::map<std::string, std::vector<JSRule>> &rules) override;
 
  private:
   std::once_flag runOnce_;  //初始化标志
@@ -84,15 +85,16 @@ class NorthDataTransitRemote : public INorthPlatform {
 
   int Control(const std::string &spot_id, const std::string &value) override;
    int EventConfir(const std::string &eventID, const string &type) override;
+   int LssuedAlarmRule(std::map<std::string, std::vector<JSRule>> &rules) override;
 
- private:
-  //检查连接状态
-  bool checkAlive(NorthGrpcCli *c);
+  private:
+   //检查连接状态
+   bool checkAlive(NorthGrpcCli *c);
 
- private:
-  std::once_flag runOnce_;                 //初始化标志
-  DataTransitConf *cfg_;                   //中转站配置
-  std::shared_ptr<NorthGrpcCli> grpcCli_;  // rpc连接
+  private:
+   std::once_flag runOnce_;                 //初始化标志
+   DataTransitConf *cfg_;                   //中转站配置
+   std::shared_ptr<NorthGrpcCli> grpcCli_;  // rpc连接
 };
 #endif
 

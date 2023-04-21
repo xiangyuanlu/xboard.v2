@@ -13,10 +13,6 @@ int BFileXml::Init() {
   return 0;
 }
 
-int BFileXml::CreateFile(const std::string& path) {
-  return 0;
-}
-
 int BFileXml::Save(const std::string& path, const SPDataInfo& data) {
   return 0;
 }

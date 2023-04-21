@@ -1,6 +1,7 @@
 #include "b_alarm_active.h"
 
 #include "pkg/error/error_code.h"
+#include "pkg/util/system/system.h"
 namespace xbrother {
 namespace xboard {
 BAlarmActive::BAlarmActive() {}
@@ -42,7 +43,7 @@ int BAlarmActive::CovertAlarm(const EventInfo &event, TAlarm &alarm) {
   alarm.alarmTime = event.state.createtime;               //产生告警时间
   alarm.eventValue = atof(event.state.snapshot.c_str());  //触发值
   // to do 这里需要转换一下
-  alarm.deviceID = DeviceIDOwn2B(event.resourceInfo.deviceID);
+  alarm.deviceID = /*DeviceIDOwn2B(event.resourceInfo.deviceID)*/ "";
   alarm.tsignalID = SPIDOwn2B(event.resourceId);
   alarm.alarmFlag = event.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
   alarm.alarmRemark = "";

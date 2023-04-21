@@ -8,7 +8,7 @@
 #include <string>
 
 #include "pkg/util/file/file.h"
-#include "pkg/util/system/systeam.h"
+#include "pkg/util/system/system.h"
 
 namespace xbrother {
 namespace xboard {
@@ -20,13 +20,9 @@ int BFileCsv::Init() {
   return 0;
 }
 
-int BFileCsv::CreateFile(const std::string &path) {
-  return 0;
-}
-
 int BFileCsv::Save(const std::string &path, const SPDataInfo &data) {
-  if (!xbrother::util::FileExist(path) || path.empty() || IsNewDay()) {
-    CreateNewFile();
+  if (path.empty()) {
+    return -1;
   }
   std::ofstream file(path.c_str(), std::ios::app);
   /*int spac = 20;
@@ -63,8 +59,8 @@ int BFileCsv::Save(const std::string &path, const SPDataInfo &data) {
   return 0;
 }
 int BFileCsv::Save(const std::string &path, const std::string &data) {
-  if (!xbrother::util::FileExist(path) || path.empty() || IsNewDay()) {
-    CreateNewFile();
+  if (path.empty()) {
+    return -1;
   }
   std::ofstream file(path.c_str(), std::ios::app);
   file << data << std::endl;

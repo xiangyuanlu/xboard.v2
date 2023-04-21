@@ -16,12 +16,13 @@ if(output_var MATCHES "armv5")
 add_subdirectory(mqtt)
 add_subdirectory(snmp)
 add_subdirectory(iec61850)
-add_subdirectory(bnorth)
+
 else()
 add_subdirectory(nats)
 endif()
 
 add_subdirectory(commom)
+add_subdirectory(bnorth)
 
 
 

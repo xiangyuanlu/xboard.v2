@@ -201,6 +201,8 @@ struct JSRule {
   int64_t createTime;
   int64_t updateTime;
   int64_t deleteTime;
+  string sources;
+  int tag;
 };
 
 struct JSCompressor {

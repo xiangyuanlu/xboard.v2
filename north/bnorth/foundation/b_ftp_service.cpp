@@ -1,25 +1,32 @@
 #include "b_ftp_service.h"
 
+#include <fstream>
+#include <iomanip>
 #include <nlohmann/json.hpp>
 
 #include "pkg/error/error_code.h"
+#include "pkg/util/file/file.h"
+#include "pkg/util/log/log.h"
 
 namespace xbrother {
 namespace xboard {
-BFtpService::BFtpService() {}
+BFtpService::BFtpService() {
+  m_ftpCfg = {};
+}
 BFtpService::~BFtpService() {}
 
 int BFtpService::Init() {
   if (!LoadConfig()) {
     Error("load ftp config error,use default config");
-    LoadDefaultConfig();
+    DefaultConfig();
   }
 
-  m_ftpServer = make_shared<fineftp::FtpServer>(m_ftpCfg.port);
+  m_ftpServer = std::make_shared<fineftp::FtpServer>(m_ftpCfg.port);
   SetPath(m_ftpCfg.path);
-  for (auto &user : m_ftpCfg.vecUsers) {
+  for (auto &user : m_ftpCfg.defaultUsers) {
     AddUser(user.userName, user.userPwd, user.permission);
   }
+  AddUser(m_ftpCfg.scUser.userName, m_ftpCfg.scUser.userPwd, m_ftpCfg.scUser.permission);
   StartServer(m_ftpCfg.thdNum <= 0 ? 1 : m_ftpCfg.thdNum);
 
   return SUCCESS_X;
@@ -32,12 +39,12 @@ int BFtpService::SetPath(const std::string &path) {
 }
 
 int BFtpService::AddUser(const std::string &userName, const std::string &pwd, int permission) {
-  m_ftpServer->AddUser(userName, pwd, permission);
+  m_ftpServer->addUser(userName, pwd, m_localPath, fineftp::Permission::All);
   return SUCCESS_X;
 }
 
 int BFtpService::LoadConfig() {
-  if (!FileExist(m_cfgPath)) {
+  if (!xbrother::util::FileExist(m_cfgPath)) {
     Error("ftp config not exst!");
     return NOT_EXIST_ERROR;
   }
@@ -77,29 +84,29 @@ int BFtpService::LoadConfig() {
       return RULE_PARSE_ERROR;
 
     if (cfgJS.contains("scUser"))
-      m_ftpCfg.scUser.userName = cfgJS["scUser"].get<string>();
+      m_ftpCfg.scUser.userName = cfgJS["scUser"].get<std::string>();
     else
       return RULE_PARSE_ERROR;
     if (cfgJS.contains("scPwd"))
-      m_ftpCfg.scUser.userPwd = cfgJS["scPwd"].get<string>();
+      m_ftpCfg.scUser.userPwd = cfgJS["scPwd"].get<std::string>();
     else
       return RULE_PARSE_ERROR;
-    m_ftpCfg.scUser.permission = Permission::All;  //默认最高权限
+    m_ftpCfg.scUser.permission = int(fineftp::Permission::All);  //默认最高权限
 
     if (cfgJS.contains("defaultUsers")) {
       auto usersJS = cfgJS["defaultUsers"];
       FTPUserInfo userInfo;
       for (auto &user : usersJS) {
-        if (user.contain("name"))
+        if (user.contains("name"))
           userInfo.userName = user["name"].get<std::string>();
         else
           continue;
-        if (user.contain("pwd"))
+        if (user.contains("pwd"))
           userInfo.userPwd = user["pwd"].get<std::string>();
         else
           continue;
 
-        userInfo.permission = Permission::All;  //默认最高权限
+        userInfo.permission = int(fineftp::Permission::All);  //默认最高权限
         m_ftpCfg.defaultUsers.push_back(userInfo);
       }
     }
@@ -120,14 +127,14 @@ int BFtpService::DefaultConfig() {
   nlohmann::json jsFtpCfg;
   nlohmann::json jsServer;
   nlohmann::json jsDefaultUser;
-  jsDefaultUser = {{"name" : "Uploader", "pwd" : "123456"},
-                   {"name" : "root", "pwd" : "123456"}};
-  jsServe["ip"] = "127.0.0.1";
-  jsServe["port"] = 2121;
-  jsServe["path"] = "/";
-  jsServe["thdNum"] = 1;
-  jsServe["scUser"] = "sc";
-  jsServe["scPwd"] = "sc123";
+  // jsDefaultUser = {{"name" : "Uploader", "pwd" : "123456"},
+  //                  {"name" : "root", "pwd" : "123456"}};
+  jsServer["ip"] = "127.0.0.1";
+  jsServer["port"] = 2121;
+  jsServer["path"] = "/";
+  jsServer["thdNum"] = 1;
+  jsServer["scUser"] = "sc";
+  jsServer["scPwd"] = "sc123";
   jsServer["defaultUsers"] = jsDefaultUser;
   jsFtpCfg["ftpServer"] = jsServer;
 

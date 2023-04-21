@@ -89,7 +89,7 @@ int NorthApp::Init(IAppContext* context) {
 
   //获取告警模块app
   //获取同级的时序存储业务
-  app = appmgr->GetAppByName("event");
+  /*app = appmgr->GetAppByName("event");
   if (app == nullptr) {
     Error("GetAppByName event failed:{}, skip it", getErrMsg(APP_START_ERROR));
   } else {
@@ -98,7 +98,7 @@ int NorthApp::Init(IAppContext* context) {
       Error("dynamic_cast event failed:{}, skip it",
             getErrMsg(APP_START_ERROR));
     }
-  }
+  }*/
 
   //初始化北向代理插件管理器
   pluginMgr_ = std::make_shared<NorthPluginManager>();
@@ -524,11 +524,12 @@ int NorthApp::Close(BlobInfo& info) {
 }
 
 int NorthApp::LssuedAlarmRule(std::map<std::string, std::vector<JSRule>>& rules) {
-  if (m_eventApp == nullptr) {
+  /*if (m_eventApp == nullptr) {
     Error("LssuedAlarmRule error");
     return APP_START_ERROR;
   }
-  return m_eventApp->SetAlramRuleFormB(rules);
+  return m_eventApp->SetAlramRuleFormB(rules);*/
+  return 0;
 }
 
 int NorthApp::GetXnorthList(const XnorthName* request,

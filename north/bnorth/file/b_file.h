@@ -21,8 +21,6 @@ class IBFile {
 
   virtual int Init() = 0;
 
-  virtual int CreateFile(const std::string& path) = 0;
-
   virtual int Save(const std::string& path, const SPDataInfo& data) = 0;
 
   virtual int Save(const std::string& path, const std::string& data) = 0;

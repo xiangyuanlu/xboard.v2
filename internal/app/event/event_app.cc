@@ -6,17 +6,18 @@
 #include <sstream>
 
 #include "configs/config_json.h"
-#include "internal/app/event/change_event_process.h"
-#include "internal/app/event/compress_process.h"
-#include "internal/app/event/event_option_db_helper.h"
-#include "internal/app/event/fliter_process.h"
-#include "internal/app/event/lose_event_process.h"
-#include "internal/app/event/output_db.h"
-#include "internal/app/event/output_mq.h"
-#include "internal/app/event/processor_factory.h"
-#include "internal/app/event/soe_event_process.h"
-#include "internal/app/event/status_event_process.h"
-#include "internal/app/event/threshold_event_process.h"
+#include "internal/app/event/db/event_option_db_helper.h"
+#include "internal/app/event/db/rule_option_db_helper.h"
+#include "internal/app/event/output/output_db.h"
+#include "internal/app/event/output/output_mq.h"
+#include "internal/app/event/processors/change_event_process.h"
+#include "internal/app/event/processors/compress_process.h"
+#include "internal/app/event/processors/fliter_process.h"
+#include "internal/app/event/processors/lose_event_process.h"
+#include "internal/app/event/processors/processor_factory.h"
+#include "internal/app/event/processors/soe_event_process.h"
+#include "internal/app/event/processors/status_event_process.h"
+#include "internal/app/event/processors/threshold_event_process.h"
 #include "internal/appmgr/app_manager.h"
 #include "internal/pkg/env/env.h"
 #include "internal/pkg/proto/common/common.pb.h"
@@ -117,6 +118,12 @@ int EventApp::Init(IAppContext* context) {
     Error("OutputMQ Connect Failed");
   }
 
+  //初始化数据库管理器
+  if (SUCCESS_X != (ret = RuleOptionDBHelper::GetInstance()->Init(&m_cfg->eventDB))) {
+    Error("event db helper init failed:{}", getErrMsg(ret));
+    return ret;
+  }
+
   //处理器顺序
   if (!m_cfg->order.first.empty()) m_procOrder[m_cfg->order.first] = 0;
   if (!m_cfg->order.second.empty()) m_procOrder[m_cfg->order.second] = 1;
@@ -139,6 +146,7 @@ int EventApp::Init(IAppContext* context) {
 
   EventConfigToMap();
   Info("Init EventApp Success");
+
   return SUCCESS_X;
 }
 
@@ -197,14 +205,6 @@ int EventApp::AnalyseRuleFile(const std::string& path) {
     RemoveTmpRule();
     return TAR_FILE_ERROR;
   }
-  /*if (!FileExist(strPlan)) {
-    RemoveTmpRule();
-    return TAR_FILE_ERROR;
-  }
-  if (!FileExist(strGroups)) {
-    RemoveTmpRule();
-    return TAR_FILE_ERROR;
-  }*/
 
   //解析规则，如果失败则还原
   int ret = ParseRuleMapFile(strRuleMap);
@@ -214,6 +214,8 @@ int EventApp::AnalyseRuleFile(const std::string& path) {
   }
 
   RemoveTmpRule();
+
+  AddRulesToDB();
   return SUCCESS_X;
 }
 
@@ -242,14 +244,6 @@ int EventApp::AnalyseCompressFile(const std::string& path) {
     RemoveTmpRule();
     return TAR_FILE_ERROR;
   }
-  /*if (!FileExist(strPlan)) {
-    RemoveTmpRule();
-    return TAR_FILE_ERROR;
-  }
-  if (!FileExist(strGroups)) {
-    RemoveTmpRule();
-    return TAR_FILE_ERROR;
-  }*/
 
   //解析规则，如果失败则还原
   int ret = ParseCompressFile(strRuleMap);
@@ -568,12 +562,6 @@ int EventApp::ProcessSpotValue(std::shared_ptr<SpotValue> boardinfo,
   }
 
 #ifdef PUSHDIRECT
-  /*Info("-----------push vaule------start");
-  for (int i = 0; i < validVaule.size(); i++) {
-    Info("push vaule:{}--{}", validVaule.at(i).resource_id,
-         validVaule.at(i).value);
-  }
-  Info("-----------push vaule------end");*/
   int ret = m_processApp->Publish(m_cfg->subscribe.valueQueue.topic,
                                   *(boardinfo.get()), validVaule);
   if (ret != SUCCESS_X) {
@@ -902,28 +890,7 @@ int EventApp::SetSpotStatus(const EventInfo& eventInfo) {
       eventInfo.type == Type::Normal1) {
     return SUCCESS_X;
   }
-  // collect:
-  // UnKown = 0xff,
-  // CommunicationError = 0,
-  // Normal,
-  // Higher,
-  // AbnormalValue,
-  // Lower,
-  // ErrorData,
-  // Confirm,
-  // Event,
-  // StopCollect = 30
 
-  //  event:
-  //  Lost = 1,      // 通讯中断（系统）
-  //  Pause = 30,    // 停止采集（系统）
-  //  Upper = 2,     // 过高报警
-  //  Abnormal = 3,  // 不正常值
-  //  Lower1 = 4,    // 过低报警
-  //  Error = 5,     // 错误数据
-  //  Fault = 21,    // 故障
-  //  Event1 = 22,   // 事件
-  //  Default = 255  // 无条件不存储
   XbrotherStatus type;
   type = XbrotherStatus(eventInfo.type);
   if (eventInfo.state.status == Status::Born) {
@@ -953,5 +920,48 @@ int EventApp::SetAlramRuleFormB(std::map<std::string, std::vector<JSRule>> alarm
   return SUCCESS_X;
 }
 
+int EventApp::GetRulesFromDB() {
+  return SUCCESS_X;
+}
+
+int EventApp::AddRulesToDB() {
+  for (const auto& ruleMap : m_mapRuleMap) {
+    std::string reID = ruleMap.first;
+    auto rules = ruleMap.second;
+    std::string valiPayload;
+    nlohmann::json vecFilterJs = nlohmann::json::array();
+    nlohmann::json vecCompressJs = nlohmann::json::array();
+    nlohmann::json vecAlarmJs = nlohmann::json::array();
+    nlohmann::json filterJs;
+    nlohmann::json compressJs;
+    nlohmann::json ruleJs;
+    //添加过滤和事件生成器
+    for (const auto& rule : rules) {
+      ruleJs = {
+          {"id", rule.name},
+          {"type", rule.type},
+          {"payload", rule.payload},
+          {"name", rule.displayName},
+          {"createTime", rule.createTime},
+          {"updateTime", rule.updateTime},
+          {"deleteTime", rule.deleteTime},
+          {"sources", "xbrother"},
+          {"tag", rule.tag}};
+      if (rule.type == "ValidateRule") {  //过滤器
+        vecFilterJs.push_back(ruleJs);
+      } else if (rule.type == "ThresholdRule" || rule.type == "ChangeRule") {  //阈值算法
+        vecAlarmJs.push_back(ruleJs);
+      }
+    }
+
+    RuleOptionDBHelper::GetInstance()->GetOptionDB()->AddRule(reID, vecFilterJs.dump(), "filter");
+    RuleOptionDBHelper::GetInstance()->GetOptionDB()->AddRule(reID, vecAlarmJs.dump(), "alarm");
+  }
+  return SUCCESS_X;
+}
+
+int EventApp::UpdateOneRule(const string& ruleId, const JSRule& rule) {
+  return SUCCESS_X;
+}
 }  // namespace xboard
 }  // namespace xbrother

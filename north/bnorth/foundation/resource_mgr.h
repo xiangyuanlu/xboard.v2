@@ -15,6 +15,7 @@ class ResourceMgr : public resource::IResourceSubscriber {
  public:
   //单例，方便各模块调度
   static std::shared_ptr<ResourceMgr>& GetInstance() { return m_resourceMgr; }
+  ResourceMgr();
   ResourceMgr(const ResourceMgr&) = delete;
   ResourceMgr& operator=(const ResourceMgr&) = delete;
   ~ResourceMgr();
@@ -43,7 +44,6 @@ class ResourceMgr : public resource::IResourceSubscriber {
   void OnTemplatesUpdate(const std::shared_ptr<TemplateIDs>& templateIDs) final;
 
  private:
-  ResourceMgr();
   bool ParseResource(const nlohmann::json& resJson);
 
  private:

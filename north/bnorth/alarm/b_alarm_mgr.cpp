@@ -71,18 +71,18 @@ int BAlarmMgr::ConvertAlarm(const TThreshold &bRule, std::vector<JSRule> &platfo
   thresholdRule.createTime = 0;
   thresholdRule.deleteTime = 0;
   thresholdRule.updateTime = 0;
-  nlohmann::json payloadJs;
-  payloadJs["name"] = bRule.nmAlarmID;
-  payloadJs["display_name"] = "阈值算法";
-  payloadJs["level"] = bRule.alarmLevel;  //告警等级
-  payloadJs["content_tpt"] = "";
-  payloadJs["trigger_operator"] = ThresholdOperator::Ge;  //大于等于阈值则报警
-  payloadJs["trigger_threshold"] = bRule.threshold;
-  payloadJs["trigger_time"] = 0;                          //超过阈值就报警
-  payloadJs["recover_operator"] = ThresholdOperator::Lt;  //小于阈值则恢复
-  payloadJs["recover_threshold"] = bRule.threshold;
-  payloadJs["recover_time"] = 0;  //低于阈值就恢复
-  thresholdRule.payload = payloadJs.dump();
+  nlohmann::json thresholdPayload;
+  thresholdPayload["name"] = bRule.nmAlarmID;
+  thresholdPayload["display_name"] = "阈值算法";
+  thresholdPayload["level"] = bRule.alarmLevel;  //告警等级
+  thresholdPayload["content_tpt"] = "";
+  thresholdPayload["trigger_operator"] = ThresholdOperator::Ge;  //大于等于阈值则报警
+  thresholdPayload["trigger_threshold"] = bRule.threshold;
+  thresholdPayload["trigger_time"] = 0;                          //超过阈值就报警
+  thresholdPayload["recover_operator"] = ThresholdOperator::Lt;  //小于阈值则恢复
+  thresholdPayload["recover_threshold"] = bRule.threshold;
+  thresholdPayload["recover_time"] = 0;  //低于阈值就恢复
+  thresholdRule.payload = thresholdPayload.dump();
   platformRule.push_back(thresholdRule);
 
   //变化算法
@@ -119,12 +119,12 @@ int BAlarmMgr::ConvertAlarm(const TThreshold &bRule, std::vector<JSRule> &platfo
   changeRule.createTime = 0;
   changeRule.deleteTime = 0;
   changeRule.updateTime = 0;
-  nlohmann::json payloadJs;
-  payloadJs["name"] = bRule.nmAlarmID;
-  payloadJs["display_name"] = "有效性算法";
-  payloadJs["level"] = bRule.alarmLevel;  //告警等级
-  payloadJs["content_tpt"] = "";
-  changeRule.payload = payloadJs.dump();
+  nlohmann::json changePayload;
+  changePayload["name"] = bRule.nmAlarmID;
+  changePayload["display_name"] = "有效性算法";
+  changePayload["level"] = bRule.alarmLevel;  //告警等级
+  changePayload["content_tpt"] = "";
+  changeRule.payload = changePayload.dump();
 
   //有效性算法
   //   {
@@ -159,16 +159,16 @@ int BAlarmMgr::ConvertAlarm(const TThreshold &bRule, std::vector<JSRule> &platfo
   validateRule.createTime = 0;
   validateRule.deleteTime = 0;
   validateRule.updateTime = 0;
-  nlohmann::json payloadJs;
-  payloadJs["name"] = bRule.nmAlarmID;
-  payloadJs["display_name"] = "有效性算法";
-  payloadJs["level"] = bRule.alarmLevel;  //告警等级
-  payloadJs["content_tpt"] = "";
-  payloadJs["maximum"] = bRule.threshold;  //最大范围
-  payloadJs["minimum"] = bRule.threshold;  //最小范围
-  payloadJs["filter_type"] = "time";       //次数
-  payloadJs["filter_value"] = 1;           // 1次就报警
-  validateRule.payload = payloadJs.dump();
+  nlohmann::json validatePayload;
+  validatePayload["name"] = bRule.nmAlarmID;
+  validatePayload["display_name"] = "有效性算法";
+  validatePayload["level"] = bRule.alarmLevel;  //告警等级
+  validatePayload["content_tpt"] = "";
+  validatePayload["maximum"] = bRule.threshold;  //最大范围
+  validatePayload["minimum"] = bRule.threshold;  //最小范围
+  validatePayload["filter_type"] = "time";       //次数
+  validatePayload["filter_value"] = 1;           // 1次就报警
+  validateRule.payload = validatePayload.dump();
   // platformRule.push_back(validateRule);
   return SUCCESS_X;
 }

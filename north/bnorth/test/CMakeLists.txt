@@ -1,9 +1,7 @@
-set(TARGET_NAME server_test)
+add_subdirectory(alarm_test)
 
-add_executable(${TARGET_NAME} server_test.cpp)
+add_subdirectory(server_test)
 
-target_link_libraries(${TARGET_NAME} PRIVATE
-northor::b_interface
-)
+add_subdirectory(storage_test)
 
-set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+add_subdirectory(file_test)

@@ -1,8 +1,7 @@
 #include "b_storage_interval.h"
 
-#include "b_file_csv.h"
-#include "b_file_xml.h"
-#include "pkg/util/system/systeam.h"
+#include "../file/b_file_csv.h"
+#include "pkg/util/system/system.h"
 namespace xbrother {
 namespace xboard {
 BStorageByInterval::BStorageByInterval() {

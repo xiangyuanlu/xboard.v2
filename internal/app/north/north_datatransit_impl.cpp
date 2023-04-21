@@ -67,6 +67,9 @@ IBlobPusher *NorthDataTransitLocal::BlobPusherCreate() {
 int NorthDataTransitLocal::BlobPusherDestory(IBlobPusher *bp) {
   return north_->BlobPusherDestory(bp);
 }
+int NorthDataTransitLocal::LssuedAlarmRule(std::map<std::string, std::vector<JSRule>> &rules) {
+  return north_->LssuedAlarmRule(rules);
+}
 
 #ifdef GRPC
 NorthDataTransitRemote::NorthDataTransitRemote() : cfg_(nullptr) {}
@@ -149,6 +152,9 @@ int NorthDataTransitRemote::EventConfir(const std::string &eventID,
 
 bool NorthDataTransitRemote::checkAlive(NorthGrpcCli *c) {
   return c->IsAlive();
+}
+int NorthDataTransitRemote::LssuedAlarmRule(std::map<std::string, std::vector<JSRule>> &rules) {
+  return SUCCESS_X;
 }
 #endif
 

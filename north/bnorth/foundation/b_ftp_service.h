@@ -29,7 +29,7 @@ class BFtpService {
 
   int Init();
   int SetPath(const std::string &path);
-  int AddUser(const std::string &userName, const std::string &pwd, int permission = Permission::All);
+  int AddUser(const std::string &userName, const std::string &pwd, int permission);
   int StartServer(int thrdNum = 1);
   int StopServer();
   int Restart();

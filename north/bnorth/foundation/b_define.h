@@ -59,24 +59,25 @@ struct DeviceNode {
 
 //信号辆枚举
 enum class EnumType {
-  DO = 1,
-  AO = 2,
-  AI = 3,
-  DI = 4,
+  DO = 1,  //遥控
+  AO = 2,  //遥调
+  AI = 3,  //遥测
+  DI = 4,  //要信
 };
 
 //告警等级
 enum class EnumLevel {
-  CRITICAL = 1,
-  MAJOR = 2,
-  MINOR = 3,
-  HINT = 4
+  NOALARM = 0,   //无告警
+  CRITICAL = 1,  //一级告警
+  MAJOR = 2,     //二级告警
+  MINOR = 3,     //三级告警
+  HINT = 4       //四级告警
 };
 
 //告警标志
 enum class EnumFlag {
-  BEGIN = 1,
-  END = 2
+  BEGIN = 1,  //开始
+  END = 2     //结束
 };
 
 //报文结果

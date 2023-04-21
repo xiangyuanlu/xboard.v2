@@ -15,7 +15,6 @@ class BCommon {
   int GetUpdateInterval(UpdateInterval &interval);           //获取心跳时间间隔
   int SetUpdateInterval(const UpdateInterval &interval);     //设置心跳时间间隔
 
-
 private:
   const std::string m_registerPath = "/home/xbrother/bnorth_config/register_config.json";
   const std::string m_intervalPath = "/home/xbrother/bnorth_config/update_interval.json";

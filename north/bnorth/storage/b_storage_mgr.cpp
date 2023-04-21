@@ -53,5 +53,12 @@ IBStorage *StorageMgr::GetStorageHandle(const std::string &strReid) {
   return it != m_reid2Storage.end() ? it->second : nullptr;
 }
 
+std::string StorageMgr::Own2B(const std::string &ownID) {
+  return "001";
+}
+std::string StorageMgr::B2Own(const std::string &bID) {
+  return "001";
+}
+
 }  // namespace xboard
 }  // namespace xbrother

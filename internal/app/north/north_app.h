@@ -138,7 +138,7 @@ class NorthApp : public IApp, public INorthPlatform {
   IBroker* processApp_;                //上游的数据处理服务
   ISouthPlatform* collectApp_;         //上游的采集业务
   ITsdb* tsdbApp_;                     //同级的时序存储服务
-  std::shared_ptr<EventApp> m_eventApp;  //告警App
+  // std::shared_ptr<EventApp> m_eventApp;  //告警App
   std::atomic<int> valueQueueCount_;   //订阅测点队列总数
   std::atomic<int> eventQueueCount_;   //订阅事件队列总数
 

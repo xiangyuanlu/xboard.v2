@@ -14,8 +14,6 @@ class BFileXml : public IBFile {
 
   int Init() override;
 
-  int CreateFile(const std::string& path) override;
-
   int Save(const std::string& path, const SPDataInfo& data) override;
 
   int Save(const std::string& path, const std::string& data) override;

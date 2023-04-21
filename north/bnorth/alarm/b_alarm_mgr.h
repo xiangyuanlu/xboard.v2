@@ -5,9 +5,9 @@
 #include <unordered_map>
 #include <vector>
 
+#include "../foundation/b_define.h"
 #include "b_alarm_active.h"
 #include "b_alarm_history.h"
-#include "b_define.h"
 #include "internal/app/event/event_struct.h"
 
 namespace xbrother {
