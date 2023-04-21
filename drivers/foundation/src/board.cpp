@@ -179,10 +179,23 @@ int Board::TestConnect() {
   return 0;
 }
 int Board::Control(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value) {
+  std::string valTxt;
+  switch (value.index()) {
+    case 0:
+      valTxt = std::to_string(std::get<0>(value));
+      break;
+    case 1:
+      valTxt = std::to_string(std::get<1>(value));
+      break;
+    case 2:
+      valTxt = std::get<2>(value);
+  }
+  Info("spot_id:{} Control msg:{}", spot_id, valTxt);
   if (auto kv = cmdById_.find(spot_id); kv != cmdById_.end()) {
     auto valNew = value;
     auto cmdNew = kv->second->Clone(valNew);
     if (cmdNew == nullptr) {
+      Error("Clone Error , can't get cmd");
       return -2;
     }
     {
@@ -196,6 +209,7 @@ int Board::Control(const std::string& spot_id, const std::variant<int64_t, doubl
     if (cmd != nullptr) {
       return (cmd->Wait() & 0xff);
     }
+
     return 0;
   }
   //兼容标准化ID构成的测点ID
@@ -208,6 +222,7 @@ int Board::Control(const std::string& spot_id, const std::variant<int64_t, doubl
         auto valNew = value;
         auto cmdNew = c.second->Clone(valNew);
         if (cmdNew == nullptr) {
+          Error("Clone Error , can't get cmd");
           return -2;
         }
         {
@@ -225,6 +240,7 @@ int Board::Control(const std::string& spot_id, const std::variant<int64_t, doubl
       }
     }
   }
+  Error("Can't find command by spot_id:{}", spot_id);
   return -1;
 }
 
@@ -407,7 +423,7 @@ int Board::GetDebugLog(const std::string& debugId, std::string& result) {
   return 0;
 }
 int Board::AddDebugLog(std::shared_ptr<CommandLog> log) {
-  uint64_t now = std::time(nullptr);
+    uint64_t now = std::time(nullptr);
   std::lock_guard<std::mutex> lock(mtxDebug_);
   if ((now < debugBeginTime_) || (now - debugBeginTime_ > 30)) {  //主动停止调试日志
     for (int i = 0; i < read_commands_.size(); ++i) {

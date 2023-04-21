@@ -220,6 +220,13 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
   }
 
+  if (command.command_type_ == CommandType::WriteCommand) {
+    std::string pkgTxt = fmt::format("{:02X}", fmt::join(command.request_->buf, " "));
+    Info("{} control send buff:{}", board->board_info_->resource_id, pkgTxt);
+    pkgTxt = fmt::format("{:02X}", fmt::join(command.response_->buf, " "));
+    Info("{} control recv buff:{}", board->board_info_->resource_id, pkgTxt);
+  }
+
   if (parseResult <= 0) {
     if (command.response_->buf.size() > 0) {
       //打印错误的报文
