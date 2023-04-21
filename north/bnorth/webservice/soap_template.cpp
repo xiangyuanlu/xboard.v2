@@ -1,0 +1,124 @@
+#include "soap_template.h"
+
+#include "third_party/xpack/thirdparty/rapidxml/rapidxml_print.hpp"
+#include "xpack/thirdparty/rapidxml/rapidxml_utils.hpp"
+
+namespace xbrother {
+namespace xboard {
+
+SoapTemplate::SoapTemplate(const std::string& path)
+    : dataDepth(0), available(false) {}
+
+bool SoapTemplate::ParseFile(const std::string& path) {
+  rapidxml::file<> xmlfile(path.c_str());
+  return Parse(xmlfile.data());
+}
+
+bool SoapTemplate::Parse(std::string templateBody) {
+  return Parse(&templateBody.front());
+}
+
+bool SoapTemplate::Parse(const rapidxml::xml_document<>& sourceDoc) {
+  rapidxml::xml_node<char>*node, *temp;
+  if (!(node = sourceDoc.first_node())) return false;
+  std::lock_guard<std::shared_mutex> locker(mtx);
+  dataDepth = 1;
+  while (temp = node->first_node()) {
+    //如果有兄弟节点，node应该为最后一个节点
+    if (node->last_node()) temp = node->last_node();
+    node = temp;
+    dataDepth++;
+  }
+  dataName = node->name();
+  if (dataName.empty()) return false;
+  std::string formatXML;
+  rapidxml::print(std::back_inserter(formatXML), sourceDoc, 0);
+  return LoadTemplate(formatXML);
+}
+
+/**
+ * @brief 使用soapmessage浇筑模板，构建一个soap报文
+ *
+ * @param msgBody 序列化的soapmessage
+ * @return soap报文
+ */
+std::string SoapTemplate::Pack(const std::string& msgBody) {
+  //忽略格式，直接拼接
+  return m_content.first + msgBody + m_content.second;
+}
+
+/**
+ * @brief 拆包，获取序列化的soapmessage
+ * PS：若使用rapidxml解析，源字符串可能被改变
+ * @param soapBody soap报文
+ * @return std::string 序列化的soapmessage
+ */
+std::string SoapTemplate::Unpack(std::string soapBody) {
+  //由于报文可能含有格式，不宜直接使用字符串操作
+  rapidxml::xml_document<> doc;
+  doc.parse<0>(&soapBody.front());
+  auto node = doc.first_node();
+  for (int i = 0; node && i < dataDepth; i++) {
+    node = node->first_node();
+  }
+  std::string result;
+  //不是message定义的名称或没有数据
+  if ((node->name() != dataName) || !(node = node->first_node())) return result;
+  rapidxml::print(std::back_inserter(result), *node, 0);
+  return result;
+}
+
+void SoapTemplate::Save() {}
+void SoapTemplate::SaveAs(const std::string& path) {}
+
+bool SoapTemplate::Parse(char* source) {
+  rapidxml::xml_document<> doc;
+  doc.parse<0>(source);
+  return Parse(doc);
+}
+
+//将source以dataName为中间节点拆分，dataName一定是空子结点
+bool SoapTemplate::LoadTemplate(const std::string& source) {
+  std::size_t slen = source.size(), leftPos;
+  int dataDepth = 1;
+  //正向找到第dataDepth次<，提高精度并缩小范围
+  int matchTime = 0;
+  for (std::size_t i = 0; i < slen; i++) {
+    if (source[i] == '<') {
+      matchTime++;
+      if (matchTime == dataDepth) {
+        leftPos = i;
+        break;
+      }
+    }
+  }
+  if (matchTime != dataDepth) return false;
+  std::size_t endPos, closePos;
+  //以leftPos为起点查找第一次出现<dataName的位置
+  while ((leftPos = source.find("<" + dataName, leftPos)) !=
+         std::string::npos) {
+    //找到<dataName>的结束位置
+    if ((endPos = source.find(">", leftPos)) == std::string::npos) return false;
+    //如果是<dataName/>形式的空子结点(大多数情况)，直接结束
+    if (source[endPos - 1] == '/') {
+      m_content.first = source.substr(0, endPos - 1) + ">";
+      m_content.second = "</" + dataName + ">" + source.substr(endPos + 1);
+      return true;
+    }
+    //尝试查找</dataName>
+    closePos = source.find("</" + dataName + ">", endPos);
+    // 如果当前节点存在子节点，跳过
+    auto strtemp = source.substr(endPos + 1, closePos - endPos - 1);
+    if (strtemp.find("<") != std::string::npos) {
+      leftPos = endPos + 1;
+      continue;
+    }
+    m_content.first = source.substr(0, endPos + 1);
+    m_content.second = source.substr(closePos);
+    return true;
+  }
+  return false;
+}
+
+}  // namespace xboard
+}  // namespace xbrother
