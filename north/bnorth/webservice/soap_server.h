@@ -1,49 +1,64 @@
 // B接口服务端
 #pragma once
 
-#include <unordered_map>
+#include <cinatra.hpp>
 
-#include "cinatra.hpp"
 #include "soap_message_proxy.h"
 #include "soap_router.h"
-#include "template_manager.h"
+#include "soap_template.h"
 
 namespace xbrother {
 namespace xboard {
 
+struct TemplateConf {
+  std::string inputTemplate;
+  std::string outputTemplate;
+};
+
+struct SoapServerConf {
+  std::string address;
+  std::string port;
+  int threadNum;
+  TemplateConf msgTempConf;
+};
+
 class SoapServer {
  public:
   SoapServer();
+
   virtual ~SoapServer();
 
-  virtual bool Init();
+  virtual bool Init(const std::shared_ptr<SoapServerConf>& cfg);
 
   virtual bool Start();
 
   virtual bool Stop();
 
- protected:
   void AddRoute(const std::string& reqName, const PkType& respType,
                 HandleFunc func);
 
-  void InitHttpServer();
+  bool UpdateInputTemplate(const std::string& tempStr);
+
+  bool UpdateOutputTemplate(const std::string& tempStr);
+
+ protected:
+  bool InitCfg();
+
+  bool InitHttpServer();
 
   bool StartHttpServer();
 
   bool StopHttpServer();
 
- private:
-  TemplateManager m_templateManager;
-  cinatra::http_server m_http_server;
+ protected:
+  std::shared_ptr<SoapServerConf> m_cfg{nullptr};
   std::unique_ptr<SoapRouter> m_router;
-};
 
-class XXXServer : SoapServer {
-  virtual bool Init();
+ private:
+  std::unique_ptr<cinatra::http_server> m_http_server{nullptr};
 
-  virtual bool Start();
-
-  virtual bool Stop();
+  std::shared_ptr<SoapTemplate> m_reqTemplate;
+  std::shared_ptr<SoapTemplate> m_respTemplate;
 };
 
 }  // namespace xboard

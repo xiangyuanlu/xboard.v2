@@ -6,13 +6,23 @@ namespace xboard {
 
 class SoapMessageProxy {
  public:
-  SoapMessageProxy(std::unique_ptr<IStringConverter> strCvt,
-                   std::unique_ptr<ISoapMessageConverter> msgCvt) {
+  SoapMessageProxy() = default;
+  SoapMessageProxy(std::unique_ptr<IStringConverter>&& strCvt,
+                   std::unique_ptr<ISoapMessageConverter>&& msgCvt) {
     m_stringConverter.swap(strCvt);
     m_messageConverter.swap(msgCvt);
   }
 
  public:
+  void SetStringConverter(std::unique_ptr<IStringConverter>&& strCvt) {
+    m_stringConverter.swap(strCvt);
+  }
+
+  void SetSoapMessageConverter(
+      std::unique_ptr<ISoapMessageConverter>&& msgCvt) {
+    m_messageConverter.swap(msgCvt);
+  }
+
   std::string Encode(const SoapMessage& SoapMessage) {
     return m_stringConverter->ToSoapString(SoapMessage);
   }

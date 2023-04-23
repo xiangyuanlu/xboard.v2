@@ -38,8 +38,8 @@ class TemplateBuilder : ITemplatebuilder {
  private:
   WSDLhelper m_helper;
   std::atomic<bool> m_success;
-  XMLDocunemt m_inputDoc, m_outputDoc;  //请求和回复报文
-  XMLNode *m_inputNode, *m_outputNode;  //请求和回复报文的节点
+  XMLDocunemt m_inputDoc, m_outputDoc;              //请求和回复报文
+  rapidxml::xml_node<>*m_inputNode, *m_outputNode;  //请求和回复报文的节点
 };
 
 }  // namespace xboard

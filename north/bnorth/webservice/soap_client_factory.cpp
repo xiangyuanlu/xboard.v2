@@ -3,6 +3,10 @@
 namespace xbrother {
 namespace xboard {
 
+SoapHookClient::SoapHookClient(
+    const std::shared_ptr<SoapMessageProxy>& messageProxy)
+    : SoapClient(messageProxy) {}
+
 SoapResponse SoapHookClient::SendRequest(const std::string& target,
                                          const SoapMessage& req,
                                          size_t timeOut) {
@@ -27,6 +31,7 @@ const std::shared_ptr<SoapClient>& SoapClientFactory::GetClient() {
     m_clients.emplace_back(soapClient);
     return m_clients.back();
   }
+  return m_clients.front();
 }
 
 }  // namespace xboard

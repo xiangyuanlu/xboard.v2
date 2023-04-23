@@ -10,6 +10,8 @@ namespace xboard {
 
 class SoapHookClient : public SoapClient {
  public:
+  SoapHookClient(const std::shared_ptr<SoapMessageProxy>& messageProxy);
+
   SoapResponse SendRequest(const std::string& target, const SoapMessage& req,
                            size_t timeOut = REQUEST_TIME_OUT) override;
 

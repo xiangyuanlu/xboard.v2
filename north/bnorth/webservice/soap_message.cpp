@@ -1,12 +1,13 @@
 #include "soap_message.h"
 
+#include "soap_define.h"
 #include "third_party/xpack/thirdparty/rapidxml/rapidxml_print.hpp"
 
 namespace xbrother {
 namespace xboard {
 
 SoapMessage::SoapMessage(std::string str) {
-  XMLDocunemt doc;
+  rapidxml::xml_document<> doc;
   doc.parse<0>(&str.front());
   auto node = doc.first_node();
   if (!node) return;
@@ -23,17 +24,19 @@ SoapMessage::SoapMessage(std::string str) {
   if (!info_node) return;
   std::string formatXML;
   rapidxml::print(std::back_inserter(formatXML), doc, 0);
-  m_userData = UserData(formatXML);
+  m_userData = std::make_shared<UserData>(formatXML);
 }
 
-SoapMessage::SoapMessage(const PkType& msgType, UserData&& userData,
+SoapMessage::SoapMessage(const PkType& msgType,
+                         const std::shared_ptr<UserData>& userData,
                          const std::string& msgHeader)
     : m_msgType(msgType), m_userData(userData), m_msgHeader(msgHeader) {}
 
 std::string SoapMessage::ToString() const {
+  const std::string& paramData = m_userData ? m_userData->Data() : "";
   return MessageDefine::XML_DEFINE + "<" + m_msgHeader + "><PK_Type><Name>" +
          m_msgType.Name + "</Name><Code>" + m_msgType.Code +
-         "</Code></PK_Type>" + m_userData.Data() + "</" + m_msgHeader + ">";
+         "</Code></PK_Type>" + paramData + "</" + m_msgHeader + ">";
 }
 
 }  // namespace xboard

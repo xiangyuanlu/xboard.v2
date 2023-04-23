@@ -1,8 +1,18 @@
 #pragma once
-#include "soap_message_proxy.h"
+#include <cinatra.hpp>
 
+#include "soap_define.h"
+#include "soap_message_proxy.h"
 namespace xbrother {
 namespace xboard {
+
+struct SoapResponse {
+  std::shared_ptr<UserData> userData;
+  int status;
+  SoapResponse() : userData(nullptr), status(SoapStatusCode::init) {}
+  SoapResponse(const std::shared_ptr<UserData>& _userData, int _status)
+      : userData(_userData), status(_status) {}
+};
 
 class SoapClient {
  public:
@@ -15,7 +25,7 @@ class SoapClient {
 
  protected:
   std::shared_ptr<SoapMessageProxy> m_messageProxy;
-  cinatra::http_client m_http_client;
+  std::shared_ptr<cinatra::http_client> m_http_client;
 };
 
 }  // namespace xboard

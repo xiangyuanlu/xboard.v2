@@ -2,10 +2,11 @@
 // PS:SoapMessage添加到Soap报文中需要转义
 #pragma once
 #include "soap_message.h"
-#include "soap_template.h"
 
 namespace xbrother {
 namespace xboard {
+
+class SoapTemplate;
 
 class IStringConverter {
  public:
@@ -17,7 +18,7 @@ class ISoapMessageConverter {
   virtual SoapMessage ToSoapMessage(const std::string_view& str) = 0;
 };
 
-class StringConverter : IStringConverter {
+class StringConverter : public IStringConverter {
  public:
   StringConverter(const std::shared_ptr<SoapTemplate>& soapTemplate);
 
@@ -31,7 +32,7 @@ class StringConverter : IStringConverter {
   std::shared_ptr<SoapTemplate> m_template;
 };
 
-class SoapMessageConverter : ISoapMessageConverter {
+class SoapMessageConverter : public ISoapMessageConverter {
  public:
   SoapMessageConverter(const std::shared_ptr<SoapTemplate>& soapTemplate);
   virtual ~SoapMessageConverter() = default;

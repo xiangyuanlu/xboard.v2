@@ -3,6 +3,8 @@
 #include "soap_router.h"
 
 #include "pkg/util/log/log.h"
+#include "soap_define.h"
+#include "soap_message_proxy.h"
 
 namespace xbrother {
 namespace xboard {
@@ -21,33 +23,34 @@ void SoapRouter::AddRoute(const std::string& reqName, const PkType& respType,
 }
 
 //路由分发
-void SoapRouter::HandleRequest(const std::string_view& req, std::string& res) {
+bool SoapRouter::HandleRequest(const std::string_view& req, std::string& res) {
   auto reqSoapMessage = m_messageProxy->Decode(req);
 
   auto pkType = reqSoapMessage.GetPkType();
   auto respHandlerIt = m_req2respHandler.find(pkType.Name);
-  //如果没有相应的处理函数，直接忽略
+  //如果没有相应的处理函数
   if (respHandlerIt == m_req2respHandler.end()) {
     Error("unregistered request Pk_Type Name: {}", pkType.Name);
-    return;
+    return false;
   }
   const RespHandler& respHandler = respHandlerIt->second;
-  auto reqParam = reqSoapMessage.GetUserData();
-  SoapMessage respSoapMessage(respHandler.first,
-                              std::move(respHandler.second(reqParam)),
+  auto respUserData = respHandler.second(reqSoapMessage.GetUserData());
+  // respUserData可以是nullptr，代表无无返回参数
+  SoapMessage respSoapMessage(respHandler.first, respUserData,
                               MessageDefine::Response);
   res = m_messageProxy->Encode(respSoapMessage);
+  return true;
 }
 
-// AddRoute("LOGIN",{"LOGIN_ACK",101},RouteLoseFunc);
+// AddRoute("LOGIN",{"LOGIN_ACK",101},TestFunc);
 
-// UserData RouteLoseFunc(UserData& req) {
+// std::shared_ptr<UserData> TestFunc(const std::shared_ptr<UserData>& req) {
 //   PkType user;
-//   req.GetObject(user);
+//   req->GetObject(user);
 
 //   //业务********
 
-//   return UserData(user, "Info");
+//   return std::make_shared<UserData>(user, "Info");
 // }
 
 }  // namespace xboard

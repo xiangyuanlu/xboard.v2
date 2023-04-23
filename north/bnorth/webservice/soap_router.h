@@ -3,22 +3,31 @@
 #include <functional>
 #include <unordered_map>
 
-#include "soap_message_proxy.h"
+#include "soap_message.h"
 
 namespace xbrother {
 namespace xboard {
 
-using HandleFunc = std::function<UserData(UserData&)>;
+class SoapMessageProxy;
+
+using HandleFunc =
+    std::function<std::shared_ptr<UserData>(const std::shared_ptr<UserData>&)>;
+
 using RespHandler = std::pair<PkType, HandleFunc>;
 
 class SoapRouter {
  public:
+  SoapRouter() = default;
   SoapRouter(const std::shared_ptr<SoapMessageProxy>& messageProxy);
+
+  void SetMessageProxy(const std::shared_ptr<SoapMessageProxy>& messageProxy) {
+    m_messageProxy = messageProxy;
+  }
 
   void AddRoute(const std::string& reqName, const PkType& respType,
                 HandleFunc func);
 
-  void HandleRequest(const std::string_view& req, std::string& res);
+  bool HandleRequest(const std::string_view& req, std::string& res);
 
  private:
   std::shared_ptr<SoapMessageProxy> m_messageProxy;

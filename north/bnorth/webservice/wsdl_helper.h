@@ -6,7 +6,7 @@
 #pragma once
 #include <string>
 
-#include "third_party/xpack/thirdparty/rapidxml/rapidxml.hpp"
+#include "third_party/rapidxml/rapidxml.hpp"
 
 namespace xbrother {
 namespace xboard {

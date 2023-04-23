@@ -9,9 +9,9 @@ m_footer:   </xmlData></invoke></Body></Envelope>
 
 #include <atomic>
 #include <shared_mutex>
-#include <string>
 
-#include "xpack/thirdparty/rapidxml/rapidxml.hpp"
+#include "third_party/xpack/thirdparty/rapidxml/rapidxml_print.hpp"
+#include "third_party/xpack/thirdparty/rapidxml/rapidxml_utils.hpp"
 
 namespace xbrother {
 namespace xboard {
@@ -20,7 +20,7 @@ class SoapTemplate {
  public:
   SoapTemplate() = default;
 
-  SoapTemplate(const std::string& path);
+  SoapTemplate(std::string templateBody);
 
   bool ParseFile(const std::string& path);
 

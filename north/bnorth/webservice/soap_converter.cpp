@@ -1,6 +1,8 @@
 
 #include "soap_converter.h"
 
+#include "soap_template.h"
+
 namespace xbrother {
 namespace xboard {
 

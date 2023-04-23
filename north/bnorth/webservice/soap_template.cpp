@@ -1,13 +1,12 @@
 #include "soap_template.h"
 
-#include "third_party/xpack/thirdparty/rapidxml/rapidxml_print.hpp"
-#include "xpack/thirdparty/rapidxml/rapidxml_utils.hpp"
-
 namespace xbrother {
 namespace xboard {
 
-SoapTemplate::SoapTemplate(const std::string& path)
-    : dataDepth(0), available(false) {}
+SoapTemplate::SoapTemplate(std::string templateBody)
+    : dataDepth(0), available(false) {
+  Parse(templateBody);
+}
 
 bool SoapTemplate::ParseFile(const std::string& path) {
   rapidxml::file<> xmlfile(path.c_str());
@@ -23,7 +22,7 @@ bool SoapTemplate::Parse(const rapidxml::xml_document<>& sourceDoc) {
   if (!(node = sourceDoc.first_node())) return false;
   std::lock_guard<std::shared_mutex> locker(mtx);
   dataDepth = 1;
-  while (temp = node->first_node()) {
+  while ((temp = node->first_node())) {
     //如果有兄弟节点，node应该为最后一个节点
     if (node->last_node()) temp = node->last_node();
     node = temp;

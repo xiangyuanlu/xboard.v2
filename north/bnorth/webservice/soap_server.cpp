@@ -1,51 +1,89 @@
 #include "soap_server.h"
 
-#include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
+#include "soap_message_proxy.h"
 
 namespace xbrother {
 namespace xboard {
 
-using namespace std;
+SoapServer::SoapServer() {
+  m_reqTemplate = std::make_shared<SoapTemplate>();
+  m_respTemplate = std::make_shared<SoapTemplate>();
+  m_router = std::make_unique<SoapRouter>();
+}
 
-SoapServer::SoapServer() {}
+SoapServer::~SoapServer() {
+  if (m_http_server) m_http_server->stop();
+}
 
-SoapServer::~SoapServer() {}
+bool SoapServer::Init(const std::shared_ptr<SoapServerConf> &cfg) {
+  m_cfg = cfg;
+  if (!InitCfg()) return false;
+  InitHttpServer();
+  return true;
+}
 
-bool SoapServer::Init() { return true; }
+bool SoapServer::Start() { return StartHttpServer(); }
 
-bool SoapServer::Start() {}
+bool SoapServer::Stop() { return StopHttpServer(); }
 
-bool SoapServer::Stop() {}
+void SoapServer::AddRoute(const std::string &reqName, const PkType &respType,
+                          HandleFunc func) {
+  m_router->AddRoute(reqName, respType, func);
+}
 
-void SoapServer::InitHttpServer() {
-  int processorNum = 4;
-  m_http_server = make_unique<cinatra::http_server>(processorNum);
-  m_http_server->set_http_handler<cinatra::http_method::GET,
-                                  cinatra::http_method::POST>(
-      "/", [this](const cinatra::request &req, cinatra::response &res) mutable {
-        string result;
-        Process(req.body(), result);
-        res.set_status_and_content(cinatra::status_type::ok, std::move(result));
-      });
+bool SoapServer::UpdateInputTemplate(const std::string &tempStr) {
+  return m_reqTemplate->Parse(tempStr);
+}
+
+bool SoapServer::UpdateOutputTemplate(const std::string &tempStr) {
+  return m_respTemplate->Parse(tempStr);
+}
+
+bool SoapServer::InitCfg() {
+  if (!UpdateInputTemplate(m_cfg->msgTempConf.inputTemplate) ||
+      !UpdateOutputTemplate(m_cfg->msgTempConf.outputTemplate)) {
+    return false;
+  }
+  auto messageProxy = std::make_shared<SoapMessageProxy>(
+      std::move(std::make_unique<StringConverter>(m_reqTemplate)),
+      std::move(std::make_unique<SoapMessageConverter>(m_respTemplate)));
+
+  m_router->SetMessageProxy(messageProxy);
+
+  return true;
+}
+
+bool SoapServer::InitHttpServer() {
+  m_http_server = std::make_unique<cinatra::http_server>(m_cfg->threadNum);
+  m_http_server
+      ->set_http_handler<cinatra::http_method::GET, cinatra::http_method::POST>(
+          m_cfg->address,
+          [this](const cinatra::request &req, cinatra::response &res) mutable {
+            std::string result;
+            if (m_router->HandleRequest(req.body(), result)) {
+              res.set_status_and_content(cinatra::status_type::ok,
+                                         std::move(result));
+              return;
+            }
+            res.set_status_and_content(cinatra::status_type::bad_request,
+                                       "bad request");
+          });
 }
 
 bool SoapServer::StartHttpServer() {
-  string_view port = "8090";
-  if (!m_http_server->listen(port)) {
-    return NORTH_BIND_PORT_ERROR;
+  if (!m_http_server) return false;
+  if (!m_http_server->listen(
+          std::string_view(m_cfg->port.c_str(), m_cfg->port.length()))) {
+    return false;
   }
   m_http_server->run();
+  return true;
 }
 
 bool SoapServer::StopHttpServer() {
   m_http_server->stop();
   return true;
-}
-
-void SoapServer::Process(const std::string_view &req, std::string &res) {
-  SoapMessage SoapMessage = m_SoapMessageAdapter->Decode(req);
-  SoapMessage.GetPkType();
 }
 
 }  // namespace xboard
