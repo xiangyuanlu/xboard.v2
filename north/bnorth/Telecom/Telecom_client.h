@@ -1,14 +1,15 @@
 #pragma once
-#include "b_client_mgr.h"
+#include "b_client.h"
 
 namespace xbrother {
 namespace xboard {
-class HunanEPClientMgr : BClientMgr {
+class HunanEPClient : BClient {
  private:
   /* data */
  public:
-  HunanEPClientMgr(/* args */);
-  ~HunanEPClientMgr();
+  HunanEPClient(/* args */);
+  ~HunanEPClient();
 };
+
 }  // namespace xboard
 }  // namespace xbrother

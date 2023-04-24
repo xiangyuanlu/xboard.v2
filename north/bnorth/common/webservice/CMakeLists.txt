@@ -5,7 +5,6 @@ add_library(northor::webservice ALIAS ${TARGET_NAME})
 
 target_sources(${TARGET_NAME} PRIVATE
 ./soap_template.cpp
-# ./user_data.cpp
 ./soap_message.cpp
 ./soap_converter.cpp
 ./soap_router.cpp
@@ -22,8 +21,7 @@ include(cinatra)
 include(asio)
 
 target_include_directories(${TARGET_NAME} PUBLIC
-"${CMAKE_CURRENT_LIST_DIR}"
-"${CMAKE_CURRENT_LIST_DIR}/../../../" #根目录
+"${CMAKE_CURRENT_LIST_DIR}/../../../../" #根目录
 )
 
 target_link_libraries(${TARGET_NAME} PUBLIC

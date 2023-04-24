@@ -1,0 +1,7 @@
+add_subdirectory(src)
+add_subdirectory(webservice)
+add_subdirectory(alarm)
+add_subdirectory(file)
+add_subdirectory(log)
+add_subdirectory(storage)
+add_subdirectory(tests)

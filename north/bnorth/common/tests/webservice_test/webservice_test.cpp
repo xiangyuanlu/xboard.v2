@@ -38,11 +38,11 @@ int main() {
   cfg->port = "8080";
   cfg->threadNum = 4;
   cfg->msgTempConf.inputTemplate = ReadFile(
-      "/home/xbrother/projects/xboard.v2/north/bnorth/test/webservice_test/"
-      "inputTemplate.xml");
+      "/home/xbrother/projects/xboard.v2/north/bnorth/common/tests/"
+      "webservice_test/inputTemplate.xml");
   cfg->msgTempConf.outputTemplate = ReadFile(
-      "/home/xbrother/projects/xboard.v2/north/bnorth/test/webservice_test/"
-      "outputTemplate.xml");
+      "/home/xbrother/projects/xboard.v2/north/bnorth/common/tests/"
+      "webservice_test/outputTemplate.xml");
 
   SoapServer server;
   if (!server.Init(cfg)) cout << "Init server falied" << endl;

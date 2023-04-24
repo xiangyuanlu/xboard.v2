@@ -1,5 +1,3 @@
-add_subdirectory(foundation)
+add_subdirectory(common)
 # 编译哪个运营商的北向B接口，就添加哪个目录
-add_subdirectory(HunanEP)
-
-add_subdirectory(test)
+# add_subdirectory(Telecom)
