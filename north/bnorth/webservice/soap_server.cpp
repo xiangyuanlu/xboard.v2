@@ -6,14 +6,15 @@
 namespace xbrother {
 namespace xboard {
 
-SoapServer::SoapServer() {
-  m_reqTemplate = std::make_shared<SoapTemplate>();
-  m_respTemplate = std::make_shared<SoapTemplate>();
+SoapServer::SoapServer() : m_runFlag(false) {
+  m_inputTemplate = std::make_shared<SoapTemplate>();
+  m_outputTemplate = std::make_shared<SoapTemplate>();
   m_router = std::make_unique<SoapRouter>();
 }
 
 SoapServer::~SoapServer() {
   if (m_http_server) m_http_server->stop();
+  m_runFlag = false;
 }
 
 bool SoapServer::Init(const std::shared_ptr<SoapServerConf> &cfg) {
@@ -23,7 +24,11 @@ bool SoapServer::Init(const std::shared_ptr<SoapServerConf> &cfg) {
   return true;
 }
 
-bool SoapServer::Start() { return StartHttpServer(); }
+// PS:阻塞服务，如需要 自行使用子线程启动
+bool SoapServer::Start() {
+  if (m_runFlag) Stop();
+  return StartHttpServer();
+}
 
 bool SoapServer::Stop() { return StopHttpServer(); }
 
@@ -33,11 +38,11 @@ void SoapServer::AddRoute(const std::string &reqName, const PkType &respType,
 }
 
 bool SoapServer::UpdateInputTemplate(const std::string &tempStr) {
-  return m_reqTemplate->Parse(tempStr);
+  return m_inputTemplate->Parse(tempStr);
 }
 
 bool SoapServer::UpdateOutputTemplate(const std::string &tempStr) {
-  return m_respTemplate->Parse(tempStr);
+  return m_outputTemplate->Parse(tempStr);
 }
 
 bool SoapServer::InitCfg() {
@@ -46,8 +51,8 @@ bool SoapServer::InitCfg() {
     return false;
   }
   auto messageProxy = std::make_shared<SoapMessageProxy>(
-      std::move(std::make_unique<StringConverter>(m_reqTemplate)),
-      std::move(std::make_unique<SoapMessageConverter>(m_respTemplate)));
+      std::move(std::make_unique<StringConverter>(m_outputTemplate)),
+      std::move(std::make_unique<SoapMessageConverter>(m_inputTemplate)));
 
   m_router->SetMessageProxy(messageProxy);
 
@@ -69,6 +74,7 @@ bool SoapServer::InitHttpServer() {
             res.set_status_and_content(cinatra::status_type::bad_request,
                                        "bad request");
           });
+  return true;
 }
 
 bool SoapServer::StartHttpServer() {
@@ -77,12 +83,16 @@ bool SoapServer::StartHttpServer() {
           std::string_view(m_cfg->port.c_str(), m_cfg->port.length()))) {
     return false;
   }
+  m_runFlag = true;
   m_http_server->run();
+  // run为阻塞函数，退出时表示服务停止
+  m_runFlag = false;
   return true;
 }
 
 bool SoapServer::StopHttpServer() {
   m_http_server->stop();
+  m_runFlag = false;
   return true;
 }
 

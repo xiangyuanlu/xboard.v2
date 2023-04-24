@@ -57,10 +57,15 @@ std::string SoapTemplate::Unpack(std::string soapBody) {
   rapidxml::xml_document<> doc;
   doc.parse<0>(&soapBody.front());
   auto node = doc.first_node();
-  for (int i = 0; node && i < dataDepth; i++) {
-    node = node->first_node();
-  }
   std::string result;
+  if (!node) return result;
+  rapidxml::xml_node<char>* tempNode;
+  for (int i = 1; i < dataDepth; i++) {
+    tempNode = node->first_node();
+    if (!tempNode) break;
+    if (node->last_node()) tempNode = node->last_node();
+    node = tempNode;
+  }
   //不是message定义的名称或没有数据
   if ((node->name() != dataName) || !(node = node->first_node())) return result;
   rapidxml::print(std::back_inserter(result), *node, 0);

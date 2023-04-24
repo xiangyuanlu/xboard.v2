@@ -23,7 +23,7 @@ SoapMessage::SoapMessage(std::string str) {
   auto info_node = node->last_node();
   if (!info_node) return;
   std::string formatXML;
-  rapidxml::print(std::back_inserter(formatXML), doc, 0);
+  rapidxml::print(std::back_inserter(formatXML), *info_node, 0);
   m_userData = std::make_shared<UserData>(formatXML);
 }
 

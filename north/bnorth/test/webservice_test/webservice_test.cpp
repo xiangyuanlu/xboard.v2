@@ -1,14 +1,10 @@
+#include <thread>
+
 #include "../../webservice/soap_server.h"
 #include "sample_struct.h"
 
 using namespace xbrother::xboard;
 using namespace std;
-
-//必须定义XML序列化方式!必须定义XML序列化方式!必须定义XML序列化方式!
-//放在XML Text中的例子：
-// XPACK(0(UserName, PassWord, FSUID, FSUIP, FSUMAC, FSUVER, Code));
-//放在XML Attribute中的例子：
-// XPACK(X(F(ATTR), UserName, PassWord, FSUID, FSUIP, FSUMAC, FSUVER, Code));
 
 std::shared_ptr<UserData> TestFunc(const std::shared_ptr<UserData>& req) {
   LoginInfo userInfo;
@@ -17,11 +13,12 @@ std::shared_ptr<UserData> TestFunc(const std::shared_ptr<UserData>& req) {
   //业务********
   userInfo.Print();
   //********业务
-
+  CommonRespInfo resp;
+  auto respTime = std::time(nullptr);
+  resp.FailureCause = "response time: " + string(ctime(&respTime));
   //允许无附加返回信息
   // return nullptr;
 
-  CommonRespInfo resp;
   return std::make_shared<UserData>(resp, "Info");
 }
 
@@ -33,9 +30,12 @@ std::string ReadFile(const string& path) {
 }
 
 int main() {
+  //初始化配置
   auto cfg = make_shared<SoapServerConf>();
-  cfg->address = "services/FSUService";
-  cfg->port = "8090";
+  //注意：B接口的交互的url一般都是这个格式如xxx.xxx.xxx.xxx:8080/services/SUService
+  //但是它规范里面没说！！！
+  cfg->address = "/services/SUService";
+  cfg->port = "8080";
   cfg->threadNum = 4;
   cfg->msgTempConf.inputTemplate = ReadFile(
       "/home/xbrother/projects/xboard.v2/north/bnorth/test/webservice_test/"
@@ -43,12 +43,38 @@ int main() {
   cfg->msgTempConf.outputTemplate = ReadFile(
       "/home/xbrother/projects/xboard.v2/north/bnorth/test/webservice_test/"
       "outputTemplate.xml");
+
   SoapServer server;
   if (!server.Init(cfg)) cout << "Init server falied" << endl;
 
   server.AddRoute("LOGIN", {"LOGIN_ACK", "102"},
                   std::bind(&TestFunc, std::placeholders::_1));
 
-  if (!server.Start()) cout << "Start server falied" << endl;
-  cout << "Start server success" << endl;
+  auto asyncStart = [&]() {
+    pthread_setname_np(pthread_self(), "soap_server");
+    if (!server.Start()) cout << "Start server falied" << endl;
+  };
+
+  std::thread th(asyncStart);
+  th.detach();
+
+  cout << "started server, typing keyword to control:" << endl
+       << "p: stop; r: restart; q:quit" << endl;
+  string input;
+  while (cin >> input) {
+    if (input == "p") {
+      server.Stop();
+      cout << "stop server" << endl;
+    }
+    if (input == "r") {
+      server.Stop();
+      std::thread th(asyncStart);
+      th.detach();
+      cout << "restart server" << endl;
+    }
+    if (input == "q") {
+      cout << "quit test" << endl;
+      return 0;
+    }
+  }
 }

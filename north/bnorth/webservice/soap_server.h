@@ -57,8 +57,9 @@ class SoapServer {
  private:
   std::unique_ptr<cinatra::http_server> m_http_server{nullptr};
 
-  std::shared_ptr<SoapTemplate> m_reqTemplate;
-  std::shared_ptr<SoapTemplate> m_respTemplate;
+  std::shared_ptr<SoapTemplate> m_inputTemplate;
+  std::shared_ptr<SoapTemplate> m_outputTemplate;
+  std::atomic<bool> m_runFlag;
 };
 
 }  // namespace xboard
