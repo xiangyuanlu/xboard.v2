@@ -19,8 +19,8 @@ target_sources(${TARGET_NAME} PRIVATE
 ../alarm/b_alarm_history.cpp
 ../alarm/b_alarm_mgr.cpp
 
-../file/b_file_csv.cpp
-../file/b_file_xml.cpp
+file/b_file_csv.cpp
+file/b_file_xml.cpp
 
 ../storage/b_storage_absolute.cpp
 ../storage/b_storage_interval.cpp

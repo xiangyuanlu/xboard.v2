@@ -3,15 +3,13 @@
 #include <fstream>
 #include <iomanip>
 
-#include "../file/b_file_csv.h"
+#include "file/b_file_csv.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/system/system.h"
 
 namespace xbrother {
 namespace xboard {
-BAlarmHistory::BAlarmHistory() {
-  m_file = std::make_shared<BFileCsv>();
-}
+BAlarmHistory::BAlarmHistory() { m_file = std::make_shared<BFileCsv>(); }
 BAlarmHistory::~BAlarmHistory() {}
 
 int BAlarmHistory::AddAlarm(const EventInfo &event) {
@@ -52,12 +50,8 @@ int BAlarmHistory::AddAlarm(const EventInfo &event) {
   return SUCCESS_X;
 }
 
-int BAlarmHistory::GetAlarm(HistoryMap &historyAlarm) {
-  return SUCCESS_X;
-}
-int BAlarmHistory::DelAlarm(const std::string &serialNo, const std::string &nmAlarmID) {
-  return SUCCESS_X;
-}
+int BAlarmHistory::GetAlarm(HistoryMap &historyAlarm) { return SUCCESS_X; }
+int BAlarmHistory::DelAlarm(const std::string &serialNo, const std::string &nmAlarmID) { return SUCCESS_X; }
 
 bool BAlarmHistory::IsOversized() {
   std::ifstream file(m_path, std::ios::binary | std::ios::ate);

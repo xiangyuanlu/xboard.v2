@@ -2,9 +2,9 @@
 #include <string>
 #include <unordered_map>
 
-#include "../file/b_file.h"
-#include "../foundation/b_define.h"
+#include "file/b_file.h"
 #include "internal/app/event/event_struct.h"
+#include "src/b_define.h"
 
 namespace xbrother {
 namespace xboard {

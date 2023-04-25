@@ -1,12 +1,10 @@
 #include "b_storage_interval.h"
 
-#include "../file/b_file_csv.h"
+#include "file/b_file_csv.h"
 #include "pkg/util/system/system.h"
 namespace xbrother {
 namespace xboard {
-BStorageByInterval::BStorageByInterval() {
-  m_interval = 0.f;
-}
+BStorageByInterval::BStorageByInterval() { m_interval = 0.f; }
 BStorageByInterval::~BStorageByInterval() {}
 
 int BStorageByInterval::Init() {
@@ -22,8 +20,7 @@ int BStorageByInterval::Unmarshal(const std::string& rule) {
 
 int BStorageByInterval::Storage(const SpotValue& spot) {
   auto curTime = std::chrono::system_clock::now();
-  auto duration =
-      std::chrono::duration_cast<std::chrono::seconds>(curTime - m_lastTime);
+  auto duration = std::chrono::duration_cast<std::chrono::seconds>(curTime - m_lastTime);
   if (duration.count() > m_interval) {
     // to do
     std::string strDate = m_path.substr(m_path.size() - std::string("YYYYMMDDHHmm.xxx").size());

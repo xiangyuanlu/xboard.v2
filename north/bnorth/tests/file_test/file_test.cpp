@@ -1,6 +1,6 @@
 #include <string>
 
-#include "../../file/b_file_csv.h"
+#include "file/b_file_csv.h"
 using namespace xbrother::xboard;
 int main() {
   IBFile *file = new BFileCsv();

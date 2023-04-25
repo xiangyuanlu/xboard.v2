@@ -1,7 +1,7 @@
 #pragma once
 #include <string>
 
-#include "../file/b_file.h"
+#include "file/b_file.h"
 #include "pkg/boarddef/spot_value.h"
 #include "pkg/error/error_code.h"
 

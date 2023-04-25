@@ -1,4 +1,4 @@
-#include "../../alarm/b_alarm_mgr.h"
+#include "alarm/b_alarm_mgr.h"
 using namespace xbrother::xboard;
 int main() {
   AlarmRuleMap alarmRules;

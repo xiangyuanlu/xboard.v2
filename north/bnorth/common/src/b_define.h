@@ -1,8 +1,8 @@
 #pragma once
 /*
 我方资源系统-运营商资源系统
-设备resource_id----------device_id
-——测点resource_id--------sid
+设备resource_id/did----------thirdDid
+测点resource_id/sid--------thirdSpid
 */
 #include <shared_mutex>
 #include <unordered_map>
@@ -13,49 +13,43 @@
 namespace xbrother {
 namespace xboard {
 
-//读写权限
-enum ValueAccess : char { VRead = 'r',
-                          VWrite = 'w',
-                          VReadWrite = 'x' };
+enum class ValuePermission : int {
+  Read = (1 << 0),
+  Write = (1 << 1)  //可写/可控
+};
 
 //测点节点
+// PS:SpotValue中直接使用的字段：resource_id、status、value
+//由于存在重名点，第三方测点-我方测点存在多对一的情况
 struct SpotNode {
-  //由于第三方并不直接使用resource_id，使用resourceID而不是测点序号来映射第三方sid更便捷
-  std::string resourceID;
-  //第三方系统测点(类型)ID
-  std::string thirdID;
-  //告警点ID
-  std::string alarmID;
-  //测点名称
-  std::string name;
-  //值，不需要明确知道值类型
-  std::string value;
-  XbrotherStatus status;        //值状态，关系到系统
-  XbrotherValueType valueType;  //值类型，一般只用于显示
-  ValueAccess valueAccess;      //读写权限
+  std::string thirdSpid;                 //第三方系统测点(类型)ID/序号，同一设备下唯一标识
+  std::string alarmID;                   //告警点ID
+  std::string name;                      //测点名称
+  std::shared_ptr<SpotValue> spotValue;  //平台测点信息，resource_id不能唯一标识一个SpotNode
+  XbrotherValueType valueType;           //值类型，一般只用于显示
+  int valueAccess;                       //值权限，基于ValuePermission
 };
 
 //设备节点
-// PS：由于存在虚拟点，sid2spot和resourceID2spot可能大小不一
+// PS：由于存在虚拟点、重名点，thirdSpid2spot总是大于resourceID2spot
 //访问粒度为整个设备，在外部加锁
 struct DeviceNode {
-  //设备的resource_id
-  std::string resourceID;
-  //设备编码
-  std::string deviceID;
-  //第三方设备序号
-  std::string thirdIndex;
-  //第三方设备(类型)ID
-  std::string thirdID;
-  //设备名称
-  std::string name;
-  //设备类型
-  std::string deviceType;
-  // sid-spot用于第三方系统使用
-  std::unordered_map<std::string, std::shared_ptr<SpotNode>> sid2spot;
-  // resourceID-spot用于更新值
+  std::string thirdDid;    //第三方设备ID，唯一标识
+  std::string resourceID;  //设备的resource_id，用于更新
+  std::string thirdType;   //第三方设备类型
+  std::string deviceType;  //设备类型，七段式如x.x.x.xx.xx.xx.x
+  // std::string deviceID;//设备编码
+  // std::string name;  //设备名称
+  // 测点spid-spot用于第三方系统使用
+  std::unordered_map<std::string, std::shared_ptr<SpotNode>> thirdSpid2spot;
+  // 测点resourceID-spot用于更新值
   std::unordered_map<std::string, std::shared_ptr<SpotNode>> resourceID2spot;
 };
+
+//设备id-设备
+using DeviceMap = std::unordered_map<std::string, std::shared_ptr<DeviceNode>>;
+//同一类型的一组设备
+using DeviceGroup = std::vector<std::shared_ptr<DeviceNode>>;
 
 //信号辆枚举
 enum class EnumType {
@@ -81,16 +75,10 @@ enum class EnumFlag {
 };
 
 //报文结果
-enum class EnumResult {
-  FAILURE = 0,
-  SUCCRSS = 1
-};
+enum class EnumResult { FAILURE = 0, SUCCRSS = 1 };
 
 //信号状态
-enum class EnumState {
-  NOALARM = 0,
-  INVALD = 1
-};
+enum class EnumState { NOALARM = 0, INVALD = 1 };
 
 struct TSignalMeasurementID {
   std::string ID;  //监控点ID
@@ -182,9 +170,6 @@ struct FUSRegisterInfo {
 struct UpdateInterval {
   unsigned int interval;
 };
-//同一类型的设备，设备序号/标识-设备
-using DeviceGroup =
-    std::unordered_map<std::string, std::shared_ptr<DeviceNode>>;
 
 }  // namespace xboard
 }  // namespace xbrother

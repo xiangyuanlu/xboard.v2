@@ -5,9 +5,9 @@
 #include <unordered_map>
 #include <vector>
 
-#include "../foundation/b_define.h"
 #include "b_storage.h"
 #include "b_storage_factory.h"
+#include "src/b_define.h"
 namespace xbrother {
 namespace xboard {
 using TStorageMap = std::unordered_map<std::string, std::vector<TStorageRule>>;  //设备ID对应采集点下的存储规则
@@ -21,7 +21,7 @@ class StorageMgr {
   IBStorage *GetStorageHandle(const std::string &strReid);
 
   //与上层SC的报文交互
-  int SetStorageRule(const TStorageMap &storageMap);                                                     //设在存储规则
+  int SetStorageRule(const TStorageMap &storageMap);  //设在存储规则
   int GetStorageRule(const DeviceList &devices, TStorageMap &successStorage, TStorageMap &failStorage);  //获取存储规则
 
  private:

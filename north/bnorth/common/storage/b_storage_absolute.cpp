@@ -1,12 +1,10 @@
 #include "b_storage_absolute.h"
 
-#include "../file/b_file_csv.h"
+#include "file/b_file_csv.h"
 #include "pkg/util/system/system.h"
 namespace xbrother {
 namespace xboard {
-BStorageByAbsolute::BStorageByAbsolute() {
-  m_absoluteVal = 0.f;
-}
+BStorageByAbsolute::BStorageByAbsolute() { m_absoluteVal = 0.f; }
 BStorageByAbsolute::~BStorageByAbsolute() {}
 
 int BStorageByAbsolute::Init() {

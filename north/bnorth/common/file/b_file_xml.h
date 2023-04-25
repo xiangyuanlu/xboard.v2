@@ -2,7 +2,6 @@
 #include <string>
 
 #include "b_file.h"
-#include "tinyxml2.h"
 
 namespace xbrother {
 namespace xboard {
@@ -19,7 +18,7 @@ class BFileXml : public IBFile {
   int Save(const std::string& path, const std::string& data) override;
 
  private:
-  tinyxml2::XMLDocument m_xmlDoc;
+  // tinyxml2::XMLDocument m_xmlDoc;
 };
 }  // namespace xboard
 }  // namespace xbrother

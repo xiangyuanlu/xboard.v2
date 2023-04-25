@@ -1,7 +1,7 @@
 #include <thread>
 
-#include "../../webservice/soap_server.h"
 #include "sample_struct.h"
+#include "soap_server.h"
 
 using namespace xbrother::xboard;
 using namespace std;
@@ -47,8 +47,7 @@ int main() {
   SoapServer server;
   if (!server.Init(cfg)) cout << "Init server falied" << endl;
 
-  server.AddRoute("LOGIN", {"LOGIN_ACK", "102"},
-                  std::bind(&TestFunc, std::placeholders::_1));
+  server.AddRoute("LOGIN", {"LOGIN_ACK", "102"}, std::bind(&TestFunc, std::placeholders::_1));
 
   auto asyncStart = [&]() {
     pthread_setname_np(pthread_self(), "soap_server");
@@ -58,8 +57,7 @@ int main() {
   std::thread th(asyncStart);
   th.detach();
 
-  cout << "started server, typing keyword to control:" << endl
-       << "p: stop; r: restart; q:quit" << endl;
+  cout << "started server, typing keyword to control:" << endl << "p: stop; r: restart; q:quit" << endl;
   string input;
   while (cin >> input) {
     if (input == "p") {

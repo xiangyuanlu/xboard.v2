@@ -1,4 +1,4 @@
-#include "../../storage/b_storage_mgr.h"
+#include "storage/b_storage_mgr.h"
 
 using namespace xbrother::xboard;
 
@@ -25,8 +25,7 @@ int main() {
 
   //获取
   auto handle = storageMgr.GetStorageHandle("001");
-  if (handle != nullptr)
-    handle->Init();
+  if (handle != nullptr) handle->Init();
 
   return 0;
 }

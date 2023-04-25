@@ -1,12 +1,10 @@
 #include "b_storage_precent.h"
 
-#include "../file/b_file_csv.h"
+#include "file/b_file_csv.h"
 #include "pkg/util/system/system.h"
 namespace xbrother {
 namespace xboard {
-BStorageByRelatuve::BStorageByRelatuve() {
-  m_relatuveVal = 0.f;
-}
+BStorageByRelatuve::BStorageByRelatuve() { m_relatuveVal = 0.f; }
 BStorageByRelatuve::~BStorageByRelatuve() {}
 
 int BStorageByRelatuve::Init() {

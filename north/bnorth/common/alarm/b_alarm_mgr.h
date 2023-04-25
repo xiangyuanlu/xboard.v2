@@ -5,10 +5,10 @@
 #include <unordered_map>
 #include <vector>
 
-#include "../foundation/b_define.h"
 #include "b_alarm_active.h"
 #include "b_alarm_history.h"
 #include "internal/app/event/event_struct.h"
+#include "src/b_define.h"
 
 namespace xbrother {
 namespace xboard {
@@ -22,7 +22,7 @@ class BAlarmMgr {
   ~BAlarmMgr();
 
   int SetAlarmRule(const AlarmRuleMap &alarmRules, SPIDList &successList, SPIDList &failList);  //设置告警规则
-  int GetAlarmRule(AlarmRuleMap &alarmRules);                                                   //全量获取告警规则
+  int GetAlarmRule(AlarmRuleMap &alarmRules);  //全量获取告警规则
 
   int ConvertAlarm(const TThreshold &bRule, std::vector<JSRule> &platformRule);  //告警规则转换
 
