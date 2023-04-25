@@ -48,28 +48,6 @@ int EventOptionDBSqlite::Init(const std::string &conf) {
   Info("open sqlite db:{} success", cfg->path);
 
   CreateEventTable();
-  CreateRuleTable();
-
-  return SUCCESS_X;
-}
-
-int EventOptionDBSqlite::CreateRuleTable() {
-  //创建表SQL语句
-  char *errMsg = 0;
-  const char *sql =
-      "CREATE TABLE IF NOT EXISTS rule ("
-      "reid TEXT PRIMARY KEY  NOT NULL,"
-      "filterRule  	    TEXT    NOT NULL,"
-      "compressRule  	TEXT    NOT NULL,"
-      "alarmRule  	TEXT    NOT NULL"
-      ");";
-  //创建存储规则表
-  int ret = sqlite3_exec(m_db, sql, NULL, 0, &errMsg);
-  if (ret != SQLITE_OK) {
-    Error("sqlite3_exec sql:{} failed:{}", sql, errMsg);
-    sqlite3_free(errMsg);
-    return SQLITE_EXEC_ERROR;
-  }
 
   return SUCCESS_X;
 }

@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <memory>
+#include <nlohmann/json.hpp>
 #include <queue>
 #include <set>
 #include <shared_mutex>
@@ -83,8 +84,12 @@ class EventApp : public IApp {
   void SetEventStorage(int maxEvent);
   void EventInfoToPB(const EventInfo& eventInfo, EventDesc* desc);
   std::string GetAlarmTypeName(Type alarmType);
-  //接收B接口下发的规则
-  int SetAlramRuleFormB(std::map<std::string, std::vector<JSRule>> alarmRules);
+
+  int SetAlramRuleFormB(std::map<std::string, std::vector<JSRule>> alarmRules);  //接收B接口下发的规则
+  int AddRule(const string& ruleId, const string& rule, const string& type);     //新增规则
+  int UpdateRule(const string& ruleId, const string& rule, const string& type);  //更新规则
+  int GetRule(const string& ruleId, string& rule, const string& type);           //获取规则
+  int DelRule(const string& ruleId, const string& type);                         //删除规则
 
  private:
   EventApp() = default;
@@ -100,9 +105,10 @@ class EventApp : public IApp {
   int CreateProcessChain();                            //创建处理链
   int UpdateCompressProcess();                         //压缩规则更新
 
-  int GetRulesFromDB();                                         //从数据库获取规则
-  int AddRulesToDB();                                           //从规则文件解析规则后保存到数据库
-  int UpdateOneRule(const string& ruleId, const JSRule& rule);  //更新某个规则
+  int GetAllRulesFromDB();     //从数据库获取所有规则
+  int AddFilterRulesToDB();    //从规则文件解析规则后保存到数据库
+  int AddAlarmRulesToDB();     //从规则文件解析规则后保存到数据库
+  int AddCompressRulesToDB();  //从规则文件解析规则后保存到数据库
 
   int AutoConfirm();  //删除规则产生的告警自动确认
   void EventConfigToMap();
@@ -140,8 +146,9 @@ class EventApp : public IApp {
   std::mutex m_mutexRule;
   std::map<std::string, std::set<std::string>> m_setOldRules{};  //上一次的规则名集合，用于比较确认
   std::map<std::string, std::set<std::string>> m_setNewRules{};  //新的规则名集合，用于比较确认
-  std::map<std::string, std::vector<JSRule>> m_mapRuleMap{};
-  std::map<std::string, JSCompressor> m_mapComMap{};
+  std::map<std::string, std::vector<JSRule>> m_mapAlarmRule{};
+  std::map<std::string, std::vector<JSRule>> m_mapCompressRule{};
+  std::map<std::string, std::vector<JSRule>> m_mapFilerRule{};
 
   std::shared_ptr<xbrother::IQueue> m_valueQueue{nullptr};  // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_eventQueue{nullptr};  // 事件缓存

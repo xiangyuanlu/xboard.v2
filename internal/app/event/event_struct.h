@@ -193,16 +193,15 @@ struct JSPlan {
 };
 
 struct JSRule {
-  string name;
+  string id;
   string type;
   string payload;
-  string displayName;
+  string name;
   string description;
   int64_t createTime;
   int64_t updateTime;
   int64_t deleteTime;
   string sources;
-  int tag;
 };
 
 struct JSCompressor {
@@ -220,4 +219,10 @@ struct JSGroup {
   string description;
   vector<JSRule> rules;
   JSCompressor compressor;
+};
+
+struct SrtRule {
+  string strFilter;
+  string strCompress;
+  string strAlarm;
 };

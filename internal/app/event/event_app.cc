@@ -2,10 +2,10 @@
 
 #include <OpenXLSX.hpp>
 #include <ctime>
-#include <nlohmann/json.hpp>
 #include <sstream>
 
 #include "configs/config_json.h"
+#include "internal/app/event/assembly_info.h"
 #include "internal/app/event/db/event_option_db_helper.h"
 #include "internal/app/event/db/rule_option_db_helper.h"
 #include "internal/app/event/output/output_db.h"
@@ -130,10 +130,11 @@ int EventApp::Init(IAppContext* context) {
   if (!m_cfg->order.third.empty()) m_procOrder[m_cfg->order.third] = 2;
 
   //解析规则
-  AnalyseRuleFile(m_cfg->rule.rule_path);
-  AnalyseCompressFile(m_cfg->rule.rule_path);
+  // AnalyseRuleFile(m_cfg->rule.rule_path);
+  // AnalyseCompressFile(m_cfg->rule.rule_path);
 
   //创建处理链
+  GetAllRulesFromDB();
   CreateProcessChain();
 
   m_spotMgr = std::make_shared<SpotManager>();
@@ -153,7 +154,6 @@ int EventApp::Init(IAppContext* context) {
 int EventApp::Start() {
   if (!m_started) {
     m_started = true;
-    // EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchOperation();
     std::thread timer_tm(&EventApp::TimerLoop, this);
     pthread_setname_np(timer_tm.native_handle(), "TimerLoop");
     std::thread recv_tm(&EventApp::RecvSpotValue, this);
@@ -214,8 +214,8 @@ int EventApp::AnalyseRuleFile(const std::string& path) {
   }
 
   RemoveTmpRule();
-
-  AddRulesToDB();
+  AddFilterRulesToDB();
+  AddAlarmRulesToDB();
   return SUCCESS_X;
 }
 
@@ -253,6 +253,8 @@ int EventApp::AnalyseCompressFile(const std::string& path) {
   }
 
   RemoveTmpRule();
+
+  AddCompressRulesToDB();
   return SUCCESS_X;
 }
 
@@ -273,33 +275,31 @@ int EventApp::ParseRuleMapFile(const std::string& fileName) {
       Error("parse json error");
       return RULE_PARSE_ERROR;
     }
-    m_mapRuleMap.clear();
+    m_mapFilerRule.clear();
+    m_mapAlarmRule.clear();
     auto ruleMap = jsRuleMap["ruleMap"];
+    std::vector<JSRule> vecFilerRule, vecAlarmRule;
     for (auto& ruleMapItem : ruleMap) {
-      std::vector<JSRule> vecRule;
-      string relid = ruleMapItem["reid"].get<string>();
+      vecFilerRule.clear();
+      vecAlarmRule.clear();
+      string reId = ruleMapItem["reid"].get<string>();
+      if (reId.empty()) continue;
       auto ruleItems = ruleMapItem["rule"];
       for (auto& ruleItem : ruleItems) {
         JSRule rule;
-        if (ruleItem.contains("disable") && ruleItem["disable"].get<bool>())
-          continue;
-        rule.name = ruleItem["name"].get<std::string>();
-        rule.type = ruleItem["type"].get<std::string>();
-        rule.payload = ruleItem["payload"].get<std::string>();
-        rule.displayName = ruleItem["display_name"].get<std::string>();
-        rule.description = ruleItem["description"].get<std::string>();
-        auto timeItem = ruleItem["update_time"];
-        if (!timeItem.empty())
-          rule.updateTime = timeItem["seconds"].get<int64_t>();
-        timeItem = ruleItem["create_time"];
-        if (!timeItem.empty())
-          rule.createTime = timeItem["seconds"].get<int64_t>();
-        timeItem = ruleItem["delete_time"];
-        if (!timeItem.empty())
-          rule.deleteTime = timeItem["seconds"].get<int64_t>();
-        vecRule.emplace_back(rule);
+        RuleFormatConversion::Json2SingleObj(ruleItem, rule);
+        if (rule.type == "ValidateRule") {
+          vecFilerRule.push_back(rule);
+        } else {
+          vecAlarmRule.push_back(rule);
+        }
       }
-      m_mapRuleMap[relid] = vecRule;
+      if (!vecFilerRule.empty()) {
+        m_mapFilerRule[reId] = vecFilerRule;
+      }
+      if (!vecAlarmRule.empty()) {
+        m_mapAlarmRule[reId] = vecAlarmRule;
+      }
     }
 
   } catch (const std::exception& e) {
@@ -328,27 +328,23 @@ int EventApp::ParseCompressFile(const std::string& fileName) {
       Error("parse json error");
       return RULE_PARSE_ERROR;
     }
-    m_mapComMap.clear();
+    m_mapCompressRule.clear();
     auto rulreMap = jsRuleMap["ruleMap"];
-    for (auto& ruleMapItem : rulreMap) {
-      string relid = ruleMapItem["reid"].get<string>();
-      if (relid.empty()) continue;
-      auto ruleItems = ruleMapItem["rule"];
-      JSCompressor rule;
-      for (auto& ruleItem : ruleItems) {
-        if (ruleItem.contains("disable") && ruleItem["disable"].get<bool>())
-          continue;
-        if (!ruleItem.contains("payload")) continue;
-        /*nlohmann::json comPayload;
-        comPayload["mode"] = ruleItem["mode"].get<std::string>();
-        comPayload["value"] = ruleItem["value"].get<float>();
-        comPayload["interval"] = ruleItem["interval"].get<int>();
-        rule.payload = comPayload.dump();*/
 
-        rule.payload = ruleItem["payload"].get<std::string>();
+    vector<JSRule> vecComRule;
+    for (auto& ruleMapItem : rulreMap) {
+      vecComRule.clear();
+      string reId = ruleMapItem["reid"].get<string>();
+      if (reId.empty()) continue;
+      auto ruleItems = ruleMapItem["rule"];
+      for (auto& ruleItem : ruleItems) {
+        JSRule rule;
+        RuleFormatConversion::Json2SingleObj(ruleItem, rule);
+        vecComRule.push_back(rule);
         break;  //一个测点只有一个压缩方案
       }
-      m_mapComMap[relid] = rule;
+      if (!vecComRule.empty())
+        m_mapCompressRule[reId] = vecComRule;
     }
 
   } catch (const std::exception& e) {
@@ -364,26 +360,22 @@ int EventApp::CreateProcessChain() {
   m_procChain.clear();
   m_setOldRules = m_setNewRules;
   m_setNewRules.clear();
-  for (const auto& ruleMap : m_mapRuleMap) {
+  for (const auto& ruleMap : m_mapAlarmRule) {
     std::string reID = ruleMap.first;
-    std::vector<std::vector<IProcessor*>> vecProcChain;  //多组处理链
-    std::vector<IProcessor*> procChin;                   //一组处理链
-    std::vector<IProcessor*> vecEventGen;                //事件器生成集合
+    if (reID.empty()) continue;
+    std::vector<std::vector<IProcessor*>> vecProcChain;  //多组处理链，每组的处理链为(过滤、压缩、告警)
+    std::vector<IProcessor*> vecEventGen;                //告警处理器组(临时)
     std::set<std::string> ruleSet;
     IProcessor* fileProc = nullptr;
     IProcessor* eventProc = nullptr;
     auto rules = ruleMap.second;
-    bool hasValidateRule{false};
-    std::string valiPayload;
-    //添加过滤和事件生成器
+    auto itFilter = m_mapFilerRule.find(reID);
+    bool hasValidateRule = itFilter != m_mapFilerRule.end();
+
+    //只有阈值算法和变化算法是真正的告警规则
     for (const auto& rule : rules) {
       ruleSet.insert(rule.name);
-      if (rule.type == "ValidateRule") {  //过滤器
-        hasValidateRule = true;
-        valiPayload = rule.payload;
-        // fileProc = ProcessorFactory::CreateProcess(ProcessType::FILTER);
-        // fileProc->Unmarshal(rule.payload);
-      } else if (rule.type == "ThresholdRule") {  //阈值算法
+      if (rule.type == "ThresholdRule") {  //阈值算法
         eventProc = ProcessorFactory::CreateProcess(ProcessType::THRESHOLD);
         eventProc->Unmarshal(rule.payload);
         vecEventGen.emplace_back(eventProc);
@@ -393,43 +385,50 @@ int EventApp::CreateProcessChain() {
         vecEventGen.emplace_back(eventProc);
       }
     }
+    //按照每个告警规则搭配过滤器和压缩器，压缩器在后续添加，此处只添加过滤器
     for (auto& eventGen : vecEventGen) {
+      std::vector<IProcessor*> procChin;
       for (int i = 0; i < int(m_procOrder.size()); i++)
         procChin.emplace_back(nullptr);
       if (hasValidateRule) {
         fileProc = ProcessorFactory::CreateProcess(ProcessType::FILTER);
-        fileProc->Unmarshal(valiPayload);
+        fileProc->Unmarshal(itFilter->second.back().payload);
       }
       procChin[m_procOrder["filter"]] = fileProc;
       procChin[m_procOrder["event"]] = eventGen;
       vecProcChain.emplace_back(procChin);
     }
+    //如果只配置了过滤规则，需要搭配一个内置的告警
     if (hasValidateRule && vecEventGen.empty()) {
+      std::vector<IProcessor*> procChin;
       for (int i = 0; i < int(m_procOrder.size()); i++)
         procChin.emplace_back(nullptr);
       fileProc = ProcessorFactory::CreateProcess(ProcessType::FILTER);
-      fileProc->Unmarshal(valiPayload);
+      fileProc->Unmarshal(itFilter->second.back().payload);
       procChin[m_procOrder["filter"]] = fileProc;
       vecProcChain.emplace_back(procChin);
     }
     m_procChain[reID] = vecProcChain;
     m_setNewRules[reID] = ruleSet;
   }
+  //添加压缩器到处理链
   UpdateCompressProcess();
   Info("Create process chain success");
   return SUCCESS_X;
 }
 
 int EventApp::UpdateCompressProcess() {
-  for (const auto& comMap : m_mapComMap) {
+  for (const auto& comMap : m_mapCompressRule) {
     auto reID = comMap.first;
     auto comRule = comMap.second;
+    if (reID.empty() || comRule.empty())
+      continue;
     for (auto& vecProcs : m_procChain) {
       if (reID == vecProcs.first) {
         for (auto& procs : vecProcs.second) {
           IProcessor* compressProc = nullptr;
           compressProc = ProcessorFactory::CreateProcess(ProcessType::COMPRESS);
-          compressProc->Unmarshal(comRule.payload);
+          compressProc->Unmarshal(comRule.back().payload);
           procs[m_procOrder["compress"]] = compressProc;
         }
       }
@@ -479,7 +478,7 @@ int EventApp::RecvSpotValue() {
       SpotValue_Proto2Agent(request.board(), &boardInfo);
       size = request.spots_size();
       spotValues.resize(size);
-      for (int i = 0; i < size; ++i) {
+      dd for (int i = 0; i < size; ++i) {
         SpotValue_Proto2Agent(request.spots(i), &spotValues[i]);
       }
 #endif
@@ -615,8 +614,8 @@ int EventApp::PostEventInfo(const EventInfoReq* request,
 
 int EventApp::PostAlarmRule(const AlarmRuleReq* request,
                             AlarmRuleResp* response) {
-  auto it = m_mapRuleMap.find(request->re_id());
-  if (it != m_mapRuleMap.end()) {
+  auto it = m_mapAlarmRule.find(request->re_id());
+  if (it != m_mapAlarmRule.end()) {
     response->set_re_id(it->first);
     for (auto rule : it->second) {
       auto ruleDec = response->add_rules();
@@ -630,12 +629,12 @@ int EventApp::PostAlarmRule(const AlarmRuleReq* request,
 
 int EventApp::PostCompressRule(const AlarmRuleReq* request,
                                AlarmRuleResp* response) {
-  auto it = m_mapComMap.find(request->re_id());
-  if (it != m_mapComMap.end()) {
+  auto it = m_mapCompressRule.find(request->re_id());
+  if (it != m_mapCompressRule.end()) {
     response->set_re_id(it->first);
     auto ruleDec = response->add_rules();
-    ruleDec->set_type(it->second.mode);
-    ruleDec->set_payload(it->second.payload);
+    ruleDec->set_type(it->second.at(0).type);
+    ruleDec->set_payload(it->second.at(0).payload);
     return SUCCESS_X;
   }
   return ID_NOT_FOUND_ERROR;
@@ -677,16 +676,10 @@ int EventApp::GetRuleSchema(const Empty* request, StringData* response) {
   const string strFile = "/xbrother/rule/ruleSchema.json";
   std::ifstream tryOpen(strFile.c_str());
   if (!tryOpen.is_open()) {
-    // xbrother::util::MakePath(strFile);
     std::ofstream out(strFile.c_str());
     out << event_rule_schema;
     out.close();
-    // response->set_data(rule_schema);
-    // return SUCCESS_X;
   }
-  // std::ifstream file(strFile.c_str());
-  // file >> ruleSchema;
-  // auto str = ruleSchema.dump();
   response->set_data(strFile);
 
   return SUCCESS_X;
@@ -697,8 +690,7 @@ int EventApp::PostEventExport(const EventExportReq* request,
   std::vector<EventInfo> vecInfo;
   uint32_t availableMem;
   xbrother::util::GetSysAvailableMem(availableMem);
-  EventOptionDBHelper::GetInstance()->GetOptionDB()->ExportEvent(request,
-                                                                 vecInfo);
+  EventOptionDBHelper::GetInstance()->GetOptionDB()->ExportEvent(request, vecInfo);
 
   Info("free memory:{}k", availableMem);
   if (vecInfo.size() * 3.5 > 0.8 * availableMem) {
@@ -915,53 +907,89 @@ std::string EventApp::GetAlarmTypeName(Type alarmType) {
 }
 
 int EventApp::SetAlramRuleFormB(std::map<std::string, std::vector<JSRule>> alarmRules) {
-  m_mapRuleMap = alarmRules;
-  CreateProcessChain();
+  // m_mapAlarmRule = alarmRules;
+  // CreateProcessChain();
   return SUCCESS_X;
 }
 
-int EventApp::GetRulesFromDB() {
-  return SUCCESS_X;
-}
-
-int EventApp::AddRulesToDB() {
-  for (const auto& ruleMap : m_mapRuleMap) {
+int EventApp::AddAlarmRulesToDB() {
+  for (const auto& ruleMap : m_mapAlarmRule) {
     std::string reID = ruleMap.first;
     auto rules = ruleMap.second;
-    std::string valiPayload;
-    nlohmann::json vecFilterJs = nlohmann::json::array();
-    nlohmann::json vecCompressJs = nlohmann::json::array();
-    nlohmann::json vecAlarmJs = nlohmann::json::array();
-    nlohmann::json filterJs;
-    nlohmann::json compressJs;
-    nlohmann::json ruleJs;
+    nlohmann::json js;
     //添加过滤和事件生成器
-    for (const auto& rule : rules) {
-      ruleJs = {
-          {"id", rule.name},
-          {"type", rule.type},
-          {"payload", rule.payload},
-          {"name", rule.displayName},
-          {"createTime", rule.createTime},
-          {"updateTime", rule.updateTime},
-          {"deleteTime", rule.deleteTime},
-          {"sources", "xbrother"},
-          {"tag", rule.tag}};
-      if (rule.type == "ValidateRule") {  //过滤器
-        vecFilterJs.push_back(ruleJs);
-      } else if (rule.type == "ThresholdRule" || rule.type == "ChangeRule") {  //阈值算法
-        vecAlarmJs.push_back(ruleJs);
-      }
-    }
-
-    RuleOptionDBHelper::GetInstance()->GetOptionDB()->AddRule(reID, vecFilterJs.dump(), "filter");
-    RuleOptionDBHelper::GetInstance()->GetOptionDB()->AddRule(reID, vecAlarmJs.dump(), "alarm");
+    js = RuleFormatConversion::MultipleObj2Json(rules);
+    AddRule(reID, js.dump(), "alarm");
   }
   return SUCCESS_X;
 }
 
-int EventApp::UpdateOneRule(const string& ruleId, const JSRule& rule) {
+int EventApp::AddFilterRulesToDB() {
+  for (const auto& ruleMap : m_mapFilerRule) {
+    std::string reID = ruleMap.first;
+    auto rules = ruleMap.second;
+    nlohmann::json js;
+    js = RuleFormatConversion::MultipleObj2Json(rules);
+    AddRule(reID, js.dump(), "filter");
+  }
   return SUCCESS_X;
+}
+
+int EventApp::AddCompressRulesToDB() {
+  for (const auto& ruleMap : m_mapCompressRule) {
+    std::string reID = ruleMap.first;
+    if (reID.empty()) continue;
+    auto rule = ruleMap.second;
+    nlohmann::json js;
+    js = RuleFormatConversion::MultipleObj2Json(rule);
+    AddRule(reID, js.dump(), "compress");
+  }
+
+  return SUCCESS_X;
+}
+
+int EventApp::GetAllRulesFromDB() {
+  std::map<std::string, SrtRule> allRule;
+  RuleOptionDBHelper::GetInstance()->GetOptionDB()->GetAllRule(allRule);
+  for (auto& rule : allRule) {
+    auto reId = rule.first;
+    JSRule jsRule;
+    std::vector<JSRule> vecFilterRule, vecAlarmRule, vecCompressRule;
+    // nlohmann::json json;
+    if (!rule.second.strFilter.empty()) {
+      RuleFormatConversion::Str2MultipleObj(rule.second.strFilter, vecFilterRule);
+    }
+    if (!rule.second.strAlarm.empty()) {
+      RuleFormatConversion::Str2MultipleObj(rule.second.strAlarm, vecAlarmRule);
+    }
+    if (!rule.second.strCompress.empty()) {
+      RuleFormatConversion::Str2MultipleObj(rule.second.strCompress, vecCompressRule);
+    }
+    if (!vecFilterRule.empty()) {
+      m_mapFilerRule[reId] = vecFilterRule;
+    }
+    if (!vecAlarmRule.empty()) {
+      m_mapAlarmRule[reId] = vecAlarmRule;
+    }
+    if (!vecCompressRule.empty()) {
+      m_mapCompressRule[reId] = vecCompressRule;
+    }
+  }
+  return SUCCESS_X;
+}
+
+int EventApp::GetRule(const string& ruleId, string& rule, const string& type) {
+  return RuleOptionDBHelper::GetInstance()->GetOptionDB()->GetRule(ruleId, rule, type);
+}
+
+int EventApp::UpdateRule(const string& ruleId, const string& rule, const string& type) {
+  return RuleOptionDBHelper::GetInstance()->GetOptionDB()->UpdateRule(ruleId, rule, type);
+}
+int EventApp::AddRule(const string& ruleId, const string& rule, const string& type) {
+  return RuleOptionDBHelper::GetInstance()->GetOptionDB()->AddRule(ruleId, rule, type);
+}
+int EventApp::DelRule(const string& ruleId, const string& type) {
+  return RuleOptionDBHelper::GetInstance()->GetOptionDB()->DelRule(ruleId, type);
 }
 }  // namespace xboard
 }  // namespace xbrother

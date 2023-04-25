@@ -64,9 +64,9 @@ int BAlarmMgr::ConvertAlarm(const TThreshold &bRule, std::vector<JSRule> &platfo
   // }
   //静态阈值算法
   JSRule thresholdRule;
-  thresholdRule.name = bRule.nmAlarmID;
+  thresholdRule.id = bRule.nmAlarmID;
   thresholdRule.type = "ThresholdRule";
-  thresholdRule.displayName = bRule.nmAlarmID;
+  thresholdRule.name = bRule.nmAlarmID;
   thresholdRule.description = bRule.nmAlarmID;
   thresholdRule.createTime = 0;
   thresholdRule.deleteTime = 0;
@@ -112,9 +112,9 @@ int BAlarmMgr::ConvertAlarm(const TThreshold &bRule, std::vector<JSRule> &platfo
   //     ]
   // }
   JSRule changeRule;
-  changeRule.name = bRule.nmAlarmID;
+  changeRule.id = bRule.nmAlarmID;
   changeRule.type = "ThresholdRule";
-  changeRule.displayName = bRule.nmAlarmID;
+  changeRule.name = bRule.nmAlarmID;
   changeRule.description = bRule.nmAlarmID;
   changeRule.createTime = 0;
   changeRule.deleteTime = 0;
@@ -152,9 +152,9 @@ int BAlarmMgr::ConvertAlarm(const TThreshold &bRule, std::vector<JSRule> &platfo
   //     ]
   // }
   JSRule validateRule;
-  validateRule.name = bRule.nmAlarmID;
+  validateRule.id = bRule.nmAlarmID;
   validateRule.type = "ThresholdRule";
-  validateRule.displayName = bRule.nmAlarmID;
+  validateRule.name = bRule.nmAlarmID;
   validateRule.description = bRule.nmAlarmID;
   validateRule.createTime = 0;
   validateRule.deleteTime = 0;

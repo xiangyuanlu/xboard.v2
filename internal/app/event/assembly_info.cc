@@ -79,5 +79,89 @@ void AssemblyInfo::AssemblyChangeEventInfo(const SpotValue &spot,
   AssemblyBaseInfo(spot, eventInfo, base);
 }
 
+//多个规则对象和json、字符串转换
+void RuleFormatConversion::Str2MultipleObj(const std::string &jsRule, std::vector<JSRule> &vecRules) {
+  nlohmann::json vecRuleJs = nlohmann::json::parse(jsRule);
+  Json2MultipleObj(vecRuleJs, vecRules);
+}
+
+std::string RuleFormatConversion::MultipleObj2Str(const std::vector<JSRule> &vecRule) {
+  nlohmann::json js = MultipleObj2Json(vecRule);
+  return js.dump();
+}
+
+void RuleFormatConversion::Json2MultipleObj(const nlohmann::json &jsRule, std::vector<JSRule> &vecRule) {
+  if (jsRule.is_discarded()) {
+    return;
+  }
+  for (const auto &ruleJs : jsRule.items()) {
+    JSRule objRule;
+    Json2SingleObj(ruleJs.value(), objRule);
+    vecRule.push_back(objRule);
+  }
+}
+nlohmann::json RuleFormatConversion::MultipleObj2Json(const std::vector<JSRule> &vecRule) {
+  nlohmann::json vecRuleJs = nlohmann::json::array();
+  for (const auto &rule : vecRule) {
+    nlohmann::json ruleJs;
+    ruleJs = SingleObj2Json(rule);
+    vecRuleJs.push_back(ruleJs);
+  }
+  return vecRuleJs;
+}
+
+//单个规则对象和json、字符串转换
+void RuleFormatConversion::Str2SingleObj(const std::string &jsRule, JSRule &rule) {
+  nlohmann::json js = nlohmann::json::parse(jsRule);
+  Json2SingleObj(js, rule);
+}
+std::string RuleFormatConversion::SingleObj2Str(const JSRule &rule) {
+  nlohmann::json js = SingleObj2Json(rule);
+  return js.dump();
+}
+void RuleFormatConversion::Json2SingleObj(const nlohmann::json &jsRule, JSRule &rule) {
+  if (jsRule.is_discarded()) {
+    return;
+  }
+  if (jsRule.contains("name")) {
+    rule.id = jsRule["name"].get<std::string>();
+  }
+  if (jsRule.contains("display_name")) {
+    rule.name = jsRule["display_name"].get<std::string>();
+  }
+  if (jsRule.contains("type")) {
+    rule.type = jsRule["type"].get<std::string>();
+  }
+  if (jsRule.contains("payload")) {
+    rule.payload = jsRule["payload"].get<std::string>();
+  }
+  if (jsRule.contains("sources")) {
+    rule.sources = jsRule["sources"].get<std::string>();
+  }
+  if (jsRule.contains("createTime")) {
+    rule.createTime = jsRule["createTime"].get<int64_t>();
+  }
+  if (jsRule.contains("updateTime")) {
+    rule.updateTime = jsRule["updateTime"].get<int64_t>();
+  }
+  if (jsRule.contains("deleteTime")) {
+    rule.deleteTime = jsRule["deleteTime"].get<int64_t>();
+  }
+}
+nlohmann::json RuleFormatConversion::SingleObj2Json(const JSRule &rule) {
+  nlohmann::json ruleJs;
+  ruleJs = {
+      {"name", rule.id},
+      {"type", rule.type},
+      {"payload", rule.payload},
+      {"display_name", rule.name},
+      {"createTime", rule.createTime},
+      {"updateTime", rule.updateTime},
+      {"deleteTime", rule.deleteTime},
+      {"sources", "xbrother"}};
+
+  return ruleJs;
+}
+
 }  // namespace xboard
 }  // namespace xbrother

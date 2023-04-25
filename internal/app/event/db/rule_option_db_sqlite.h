@@ -28,10 +28,13 @@ class RuleOptionDBSqlite : public IRuleOptionDB {
 
   int GetRule(const string &reid, std::string &rules, const std::string &type) override;
 
+  int GetAllRule(std::map<std::string, SrtRule> &allRule) override;
+
  private:
+  int InsertNewRule(const string &reid, const std::string &rule, const std::string &type);
   bool RecordFound(const string &reid);
-  int Json2Obj(const std::string &jsRule, std::vector<JSRule> &vecRules);
-  std::string Obj2Json(const std::vector<JSRule> &vecRule);
+  // int Json2Obj(const std::string &jsRule, std::vector<JSRule> &vecRules);
+  // std::string Obj2Json(const std::vector<JSRule> &vecRule);
 
  private:
   sqlite3 *m_db{NULL};  // Sqlite数据库

@@ -22,6 +22,8 @@ class IRuleOptionDB {
   virtual int UpdateRule(const string &reid, const std::string &rule, const std::string &type) = 0;
 
   virtual int GetRule(const string &reid, std::string &rules, const std::string &type) = 0;
+
+  virtual int GetAllRule(std::map<std::string, SrtRule> &allRule) = 0;
 };
 
 }  // namespace xboard
