@@ -282,6 +282,10 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
       break;
     }
   }
+  std::string pkgTxtReq = fmt::format("{:02X}", fmt::join(command.request_->buf, " "));
+  std::string pkgTxtResp = fmt::format("{:02X}", fmt::join(command.response_->buf, " "));
+  OpTrace("brd:{} cmdID:{} Trace Send Buff:{}", board->board_info_->resource_id, command.id_, pkgTxtReq);
+  OpTrace("brd:{} cmdID:{} Trace Recv Buff:{}", board->board_info_->resource_id, command.id_, pkgTxtResp);
   command.response_->timestamp = std::chrono::system_clock::now();
   if (!done) {
     if (command.response_->buf.size() > 0) {
