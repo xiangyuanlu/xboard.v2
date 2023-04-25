@@ -74,6 +74,7 @@ class ApiApp : public IApp {
   void DeleteXnorth(const handy::HttpConnPtr &conn);
   void PostXnorthUpdate(const handy::HttpConnPtr &conn);
   void PostXnorthStatus(const handy::HttpConnPtr &conn);
+  void XnorthAdvanced(const handy::HttpConnPtr &conn);
 
   //策略服务接口
   void GetStrategyList(const handy::HttpConnPtr &conn);

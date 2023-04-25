@@ -1,9 +1,7 @@
 #include "assets_packet.h"
 
-uint8_t AssetsRequestPacket::HexMap[] = {'0', '1', '2', '3', '4', '5', '6', '7',
-                                         '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
-AssetsRequestPacket::AssetsRequestPacket(CommandType mode, const std::string& protocol, int addr, int code,
-                                         int regBegin, int regNum)
+uint8_t AssetsRequestPacket::HexMap[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+AssetsRequestPacket::AssetsRequestPacket(CommandType mode, const std::string& protocol, int addr, int code, int regBegin, int regNum)
     : mode_(mode), addr_(addr), code_(code), regBegin_(regBegin), regNum_(regNum), protocol_(protocol) {
   if (protocol == "modbusRTU_PDU") {
     type_ = ModbusType::kModbusRTU_PDU;
@@ -23,26 +21,51 @@ AssetsRequestPacket::AssetsRequestPacket(CommandType mode, const std::string& pr
 int AssetsRequestPacket::pack() {
   int len = 8;
   if (mode_ == CommandType::WriteCommand) {  //写模式
-    int argLen = args.size();
-    buf.resize(((regNum_ > 1) ? 9 : 6) + argLen);
-    buf[0] = addr_;
-    buf[1] = code_ & 0xff;
-    buf[2] = (regBegin_ >> 8) & 0xff;
-    buf[3] = (regBegin_ >> 0) & 0xff;
-    if (regNum_ > 1) {
-      buf[4] = (regNum_ >> 8) & 0xff;
-      buf[5] = (regNum_ >> 0) & 0xff;
-      buf[6] = args.size();
+
+    if ((code_ & 0xff) == 0x43) {
+      buf.resize(14);
+      buf[0] = addr_;
+      buf[1] = code_ & 0xff;
+      buf[2] = 0x09;
+      buf[3] = 0x03;
+      for (int i = 0; i < args.size(); i++) {
+        buf[4] = args[0];
+      }
+      buf[5] = 0x12;
+      buf[6] = 0xC0;
+      buf[7] = 0x00;
+      buf[8] = 0x01;
+      buf[9] = 0x00;
+      buf[10] = 0x01;
+      buf[11] = uLen_;
+      std::vector<uint8_t> crc;
+      check_(buf.data(), buf.size() - 2, false, crc);
+      buf[buf.size() - 2] = crc[0];
+      buf[buf.size() - 1] = crc[1];
+      len = buf.size();
+    } else {
+      int argLen = args.size();
+      buf.resize(((regNum_ > 1) ? 9 : 6) + argLen);
+      buf[0] = addr_;
+      buf[1] = code_ & 0xff;
+      buf[2] = (regBegin_ >> 8) & 0xff;
+      buf[3] = (regBegin_ >> 0) & 0xff;
+      if (regNum_ > 1) {
+        buf[4] = (regNum_ >> 8) & 0xff;
+        buf[5] = (regNum_ >> 0) & 0xff;
+        buf[6] = args.size();
+      }
+      int argsOffset = (regNum_ > 1) ? 7 : 4;
+      for (int i = 0; i < args.size(); i++) {
+        buf[argsOffset + i] = args[i];
+      }
+      std::vector<uint8_t> crc;
+      check_(buf.data(), buf.size() - 2, false, crc);
+      buf[buf.size() - 2] = crc[0];
+      buf[buf.size() - 1] = crc[1];
+      len = buf.size();
     }
-    int argsOffset = (regNum_ > 1) ? 7 : 4;
-    for (int i = 0; i < args.size(); i++) {
-      buf[argsOffset + i] = args[i];
-    }
-    std::vector<uint8_t> crc;
-    check_(buf.data(), buf.size() - 2, false, crc);
-    buf[buf.size() - 2] = crc[0];
-    buf[buf.size() - 1] = crc[1];
-    len = buf.size();
+
   } else {  //读模式
     buf.resize(8);
     buf[0] = addr_;
@@ -92,6 +115,15 @@ int AssetsResponsePacket::pack() { return 0; };
 int AssetsResponsePacket::unpack() {
   int size = buf.size();
   if (size > headerSize_ + 2) {
+    // 0x43
+    if ((code_ & 0xff) == 0x43) {
+      if (buf[1] == 0x43) {
+        return size;
+      } else {
+        return -1;
+      }
+    }
+
     //计算CRC
     // TODO::有的数据包可能尾部多些字节，现在的写法会导致计算CRC失败 ，接收超时
     std::vector<uint8_t> crc;
@@ -104,9 +136,7 @@ int AssetsResponsePacket::unpack() {
   return 0;
 };
 
-int AssetsResponsePacket::GetRegisterBitOffset(uint32_t regBegin) {
-  return headerSize_ * 8 + GetRegisterBitNum() * (regBegin - regBegin_);
-}
+int AssetsResponsePacket::GetRegisterBitOffset(uint32_t regBegin) { return headerSize_ * 8 + GetRegisterBitNum() * (regBegin - regBegin_); }
 
 int AssetsResponsePacket::GetRegisterBitNum() {
   int regBits = (code_ >> 8) & 0xff;
@@ -153,4 +183,8 @@ bool AssetsResponsePacket::Merge(uint regBegin, uint regEnd) {
   regNum_ = tRegEnd - tRegBegin + 1;
 
   return true;
+}
+int AssetsRequestPacket::SetULen(int uLen) {
+  uLen_ = uLen;
+  return 0;
 }

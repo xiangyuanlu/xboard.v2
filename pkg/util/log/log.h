@@ -87,7 +87,17 @@
     SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Run().get(), spdlog::level::critical, __VA_ARGS__); \
   } while (0)
 
+#define Trace(...)                                                                                        \
+  do {                                                                                                    \
+    SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Run().get(), spdlog::level::trace, __VA_ARGS__); \
+  } while (0)
+
 //调试日志，新的spdlog调用方式
+#define OpTrace(...)                                                                                        \
+  do {                                                                                                      \
+    SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Debug().get(), spdlog::level::trace, __VA_ARGS__); \
+  } while (0)
+
 #define OpDebug(...)                                                                                        \
   do {                                                                                                      \
     SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Debug().get(), spdlog::level::debug, __VA_ARGS__); \

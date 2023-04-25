@@ -14,6 +14,7 @@
 #include "iec61850model.h"
 #include "libiec61850/iec61850_client.h"
 #include "spot_value_manager.h"
+using defer = std::shared_ptr<void>;
 
 IEC61850reportpool::IEC61850reportpool(std::shared_ptr<IEC61850Model> model) {
   this->model = model;
@@ -22,6 +23,9 @@ IEC61850reportpool::IEC61850reportpool(std::shared_ptr<IEC61850Model> model) {
 }
 
 bool IEC61850reportpool::start() {
+  if (isRun()) {
+    return false;
+  }
   lastTime = 0;
   auto temBoard = model.lock()->board.lock();
   if (temBoard == nullptr) {
@@ -33,39 +37,46 @@ bool IEC61850reportpool::start() {
     auto iec61850board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
     for (auto& reportItem : iec61850board->reportMap) {
       auto reportref = reportItem.first;
-      AddReportFromRef(reportref);
+      if (reportItem.second.empty()) continue;
+      std::string rptID = reportItem.second.front()->rptID;
+      AddReportFromRef(reportref, rptID);
     }
   }
 
   bool flag = true;
-  for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
-    auto& report = iter->second;
-    //已被使能的则跳过
-    if (report->enableStatus) continue;
-    IedClientError error;
+  {
+    std::lock_guard<std::mutex> guard(runMutex);
+    for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
+      auto& report = iter->second;
+      //已被使能的则跳过
+      if (report->enableStatus) continue;
+      IedClientError error;
 
-    error = report->StartRCB();
-    if (error != IED_ERROR_OK) flag = false;
-    report->Install(reportCallbackFunction, report.get());
+      error = report->StartRCB();
+      if (error != IED_ERROR_OK) flag = false;
+      report->Install(reportCallbackFunction, report.get());
+    }
+    run = flag;
   }
-  run = flag;
   return flag;
 }
 
 bool IEC61850reportpool::exit() {
   std::cout << "exit report pool" << std::endl;
+  std::lock_guard<std::mutex> guard(runMutex);
   run = false;
   setEnableStatus(false);
   return true;
 }
 
-IedClientError IEC61850reportpool::AddReportFromRef(std::string& ref) {
+IedClientError IEC61850reportpool::AddReportFromRef(std::string& ref, const std::string& rptId) {
   if (Pool.find(ref) != Pool.end()) {  //找到已有
     return IED_ERROR_OK;
   }
   auto temModel = model.lock();
   if (temModel != nullptr) {
     auto report = std::make_shared<ReportController>(ref, temModel);
+    report->rptID = rptId;
     this->Pool[ref] = report;
     return IED_ERROR_OK;
   } else
@@ -87,7 +98,6 @@ IedClientError IEC61850reportpool::EnableAll() {
 
 IedClientError IEC61850reportpool::GIALL() {
   IedClientError error;
-  // std::cout << "GIALL start" << std::endl;
   auto temBoard = model.lock()->board.lock();
   if (temBoard == nullptr) {
     Error("board is null");
@@ -123,6 +133,11 @@ IedClientError IEC61850reportpool::InstallAll(ReportCallbackFunction Func,
     }
   }
   return IED_ERROR_OK;
+}
+
+bool IEC61850reportpool::isRun() {
+  std::lock_guard<std::mutex> guard(runMutex);
+  return run;
 }
 
 void reportCallbackFunction(void* parameter, ClientReport report) {
@@ -293,12 +308,8 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
             break;
         }
 
-        // std::cout << "recieve value: " << spotinfo->resource_id << "    "
-        //           << val_str << std::endl;
-        valList.emplace_back(spotinfo->id, spotinfo->resource_id, val_str,
-                             XbrotherStatus::Normal, timeNow / 1000,
-                             ClientReport_getReasonForInclusion(report, i),
-                             unixTime);
+        valList.emplace_back(spotinfo->standard_id, spotinfo->id, spotinfo->resource_id, val_str,
+                             XbrotherStatus::Normal, timeNow / 1000, 0, unixTime);
         uint id = spotinfo->id - 1;
         if (id < iec61850_board->reportValues.size()) {
           iec61850_board->reportValues[id]->value = val_str;
@@ -336,7 +347,7 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
   for (auto& spot : iec61850_board->reportValues) {
     // spot->value = "-";
     spot->status = status;
-    val_vector.emplace_back(spot->id, spot->resource_id, spot->value, status,
+    val_vector.emplace_back(spot->standard_id, spot->id, spot->resource_id, spot->value, status,
                             spot->timestamp, 0, spot->time_ms);
   }
 
@@ -358,37 +369,51 @@ int64_t IEC61850reportpool::getMillisecondTimeNow() {
 }
 
 bool IEC61850reportpool::restart() {
-  run = false;
+  Info("restart report pool");
   return start();
 }
 
 bool IEC61850reportpool::collect() {
+  bool res = true;
+  defer _{nullptr, [&](...) {
+            if (!res) {
+              std::lock_guard<std::mutex> guard(this->runMutex);
+              this->run = false;
+            }
+          }};
+  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow();
+  if (timeNow - lastTime < interval_ms) return false;
+  lastTime = timeNow;
+
   if (this->getBoardStatus() == XbrotherStatus::StopCollect) {
     PushCommunicationError(XbrotherStatus::StopCollect);
     setEnableStatus(false);
+    res = false;
     return false;
   }
   if (this->getBoardStatus() == XbrotherStatus::CommunicationError) {
     PushCommunicationError(XbrotherStatus::CommunicationError);
     setEnableStatus(false);
+    res = false;
     return false;
   }
 
-  if (!run) return false;
-
-  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow();
-  if (timeNow - lastTime < interval_ms) return false;
-  lastTime = timeNow;
+  if (!isRun()) {
+    std::lock_guard<std::mutex> guard(runMutex);
+    return false;
+  }
 
   auto temModel = model.lock();
   if (temModel == nullptr) {
     Error("model is null");
+    res = false;
     return false;
   }
-  if (temModel->conn == nullptr || temModel->conn->getTerminalFlag() == false)
-    return false;
 
-  if (!temModel->conn->available()) return false;
+  if (!temModel->conn->available()) {
+    res = false;
+    return false;
+  }
   //总召
   this->GIALL();
 
@@ -412,14 +437,11 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
         "reportPool", reportpool);
   }
 
-  for (auto& report : reportpool->Pool) {
-    std::cout << report.first << std::endl;
-    std::cout << report.second->datasetRef << std::endl;
-    // report.second->Enable();
-  }
   for (auto& reportItem : iec61850Board->reportMap) {
     auto reportref = reportItem.first;
-    reportpool->AddReportFromRef(reportref);
+    if (reportItem.second.empty()) continue;
+    std::string rptID = reportItem.second.front()->rptID;
+    reportpool->AddReportFromRef(reportref, rptID);
   }
 
   reportpool->interval_ms = iec61850Board->board_info_->limit_interval;

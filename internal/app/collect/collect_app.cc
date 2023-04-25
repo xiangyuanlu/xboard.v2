@@ -428,12 +428,6 @@ int CollectApp::GetValueKE(const ResourceID* request,
       auto spot = snapshotSpotValues_[spotId];
       internal::pkg::proto::common::SpotValueKE* sv = response->add_spots();
       SpotValue_Agent2Proto(*spot, sv);
-
-      if (isV3_) {
-        sv->set_resource_id(resID + "_" + std::to_string(spot->id));
-      } else {
-        sv->set_resource_id(spot->resource_id);
-      }
     }
   }
 
@@ -456,18 +450,6 @@ int CollectApp::GetDebug(const ResourceDebugID* request, CommonMsg* response) {
     Error("{} agent DebugConnection resID:{} debugID:{} failed:{}",
           findNameByAgent(agent), resID, debugID, getErrMsg(ret));
     return ret;
-  }
-
-  if (isV3_) {
-    //解析返回数据
-    std::shared_ptr<DebugResp> resp = std::make_shared<DebugResp>();
-    xpack::json::decode(logs, *resp);
-    for (auto& commond : resp->data.commands) {
-      for (auto& spot : commond.spots) {
-        spot.resource_id = resp->data.resource_id + "_" + spot.id;
-      }
-    }
-    logs = xpack::json::encode(*resp);
   }
 
   //返回结果
@@ -655,11 +637,6 @@ int CollectApp::PostValueKE(const PostValueReq* request,
 
       internal::pkg::proto::common::SpotValueKE* sv = response->add_spots();
       SpotValue_Agent2Proto(*spot, sv);
-      if (isV3_) {
-        sv->set_resource_id(resID + "_" + std::to_string(spot->id));
-      } else {
-        sv->set_resource_id(spot->resource_id);
-      }
     }
   }
 
@@ -1074,12 +1051,6 @@ int CollectApp::PushValue(const SpotValue& bv,
   //设备也是一个测点，当设备和测点信息无变化时，就不推送了
   if ((!checkSpotValueIsSend(bv)) && svsNew.size() == 0) {
     return ret;
-  }
-
-  if (isV3_) {
-    for (auto& sv : svsNew) {
-      sv.resource_id = bv.resource_id + "_" + std::to_string(sv.id);
-    }
   }
 
 #ifdef PUSHDIRECT

@@ -36,10 +36,11 @@ namespace xbrother {
 				//设备RID_XXX 一定是测点RID
 				int matchLen = rid.size();
 				res2ValueLock.lock();
-
-				for(auto it = res2Value.begin(); it != res2Value.end(); ++it){
+				for(auto it = res2Value.begin(); it != res2Value.end();){
 					if(it->first.substr(0, matchLen) == rid){
-						res2Value.erase(it->first);
+						it = res2Value.erase(it);
+					}else{
+						++it;
 					}
 				}
 				res2ValueLock.unlock();

@@ -135,13 +135,14 @@ std::string IEC61850ResourceManager::MakeString(const std::string& str) {
   line = str;
   if (line.length() < 4) return line;
   for (uint i = 3; i < line.length(); i++) {
+    //遥测ref精确到DA，去掉FC后替换'$'
     if (line[i] == '$' && line[i + 1] == 'M' && line[i + 2] == 'X' &&
         line[i + 3] == '$') {
       line.erase(i, 4);
       line.insert(i, ".");
       // line = "TEMPLATE" + line + ".mag.f";
       replace(line.begin(), line.end(), '$', '.');
-      line = serverName + line + ".mag.f";
+      line = serverName + line;
       return line;
     } else if (line[i] == '$' && line[i + 1] == 'S' && line[i + 2] == 'T' &&
                line[i + 3] == '$') {

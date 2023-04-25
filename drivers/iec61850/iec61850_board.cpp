@@ -9,9 +9,9 @@ bool IEC61850Board::installReportMap(
   reportMap_mu.lock();
   reportMap[report].push_back(spotinfo);
   reportMap_mu.unlock();
-  std::shared_ptr<SpotValue> spotValue(
-      new SpotValue(spotinfo->id, spotinfo->resource_id, "-",
-                    XbrotherStatus::CommunicationError, 0, 0, 0));
+  std::shared_ptr<SpotValue> spotValue(new SpotValue(spotinfo->standard_id, spotinfo->id,
+                                                     spotinfo->resource_id, "-", CommunicationError,
+                                                     0, 0, 0));
   reportValues.push_back(spotValue);
   return true;
 }
@@ -22,9 +22,9 @@ bool IEC61850Board::installReadSpotMap(
   spotinfo->fc_str = fc_str;
   this->readSpotMap[spotinfo->resource_id] = spotinfo;
   readDA_mu.unlock();
-  std::shared_ptr<SpotValue> spotValue(
-      new SpotValue(spotinfo->id, spotinfo->resource_id, "-",
-                    XbrotherStatus::CommunicationError, 0, 0, 0));
+  std::shared_ptr<SpotValue> spotValue(new SpotValue(spotinfo->standard_id, spotinfo->id,
+                                                     spotinfo->resource_id, "-",
+                                                     XbrotherStatus::CommunicationError, 0, 0, 0));
   readSpotValues.push_back(spotValue);
   return true;
 }

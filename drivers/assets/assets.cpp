@@ -4,6 +4,7 @@
 #include "agent.h"
 #include "agent_manager.cpp"
 #include "agent_manager.h"
+#include "assets_agent.h"
 #include "assets_command_builder.h"
 #include "board.h"
 #include "board_manager.cpp"
@@ -40,7 +41,7 @@ MODBUS_EXPORT int AddBoard(const BoardInfo &boardInfo) {
   std::shared_ptr<Board> board;
   auto res = BoardManager::Instance().AddBoard<AssetsCommandBuilder>(boardInfo, board);
   if (res < 0) return res;
-  return AgentManager::Instance().AddBoard<AbstractAgent, PingpongCommandExecutor>(board);
+  return AgentManager::Instance().AddBoard<AssetsAgent, PingpongCommandExecutor>(board);
 }
 
 MODBUS_EXPORT int UpdateBoard(const BoardInfo &board_info) {
@@ -78,10 +79,10 @@ MODBUS_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<Spot
 
 MODBUS_EXPORT int Control(const std::string &board_id, const std::string &spot_id, const std::variant<int64_t, double, std::string> &value) {
   auto brd = BoardManager::Instance().GetBoard(board_id);
-
-  if (brd == nullptr) return -1;
-
-  return brd->Control(spot_id, value);
+  auto agent = brd->agent_.lock();
+  if (brd == nullptr || agent == nullptr) return -1;
+  auto asset_agent = std::dynamic_pointer_cast<AssetsAgent>(agent);
+  return asset_agent->Control(spot_id, value, brd);
 }
 
 MODBUS_EXPORT int StartBoardCollect(const std::vector<std::string> &board_ids) {

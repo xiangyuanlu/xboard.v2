@@ -143,6 +143,9 @@ uninstallSyswatchAndXboard(){
 	#rm -rf /xbrother/app/init.sh
 	rm -rf /xbrother/app/install.sh
 	rm -rf /xbrother/app/export_gpio.sh
+	rm -rf /xbrother/app/init.sh
+	rm -rf /xbrother/app/syswatchService
+	rm -rf /xbrother/app/upgrade.sh
 	rm -rf /xbrother/data/*
 	rm -rf $MODULE_PATH
 	sleep 5

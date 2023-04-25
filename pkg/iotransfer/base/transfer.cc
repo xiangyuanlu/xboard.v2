@@ -15,6 +15,7 @@
 #include "strings/x_split.h"
 #include "tcp/tcp_transfer.h"
 #include "transfer.h"
+#include "udp/udp_common_server_transfer.h"
 #include "udp/udp_server_transfer.h"
 #include "udp/udp_transfer.h"
 #include "version.h"
@@ -24,6 +25,7 @@
 #include "pkg/iotransfer/base/version.h"
 #include "pkg/iotransfer/serial/com_transfer.h"
 #include "pkg/iotransfer/tcp/tcp_transfer.h"
+#include "pkg/iotransfer/udp/udp_common_server_transfer.h"
 #include "pkg/iotransfer/udp/udp_server_transfer.h"
 #include "pkg/iotransfer/udp/udp_transfer.h"
 #include "pkg/iotransfer/virtual/virtual_transfer.h"
@@ -128,6 +130,13 @@ ITransfer* CreateTransfer(const char* params) {
         return nullptr;
       }
       ptr = new UdpServerTransfer(atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
+    } else if (pos_transfer->second == "UdpCommonServerTransfer") {
+      Debug("create common udp server transfer");
+      if (maps["port"].empty() || maps["timeout"].empty()) {
+        Error("create transfer failed , transfer params are wrong :{}", params);
+        return nullptr;
+      }
+      ptr = new UdpCommonServerTransfer(atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
     } else if (pos_transfer->second == "DefaultTransfer") {
       ptr = new VirtualTransfer();
     } else {
@@ -135,7 +144,7 @@ ITransfer* CreateTransfer(const char* params) {
     }
     return ptr;
   } catch (const std::exception& e) {
-    Error("creat transfer failed! {}", e.what());
+    Error("creat transfer failed! {} ,transfer:", e.what(), pos_transfer->second);
     return nullptr;
   }
 }

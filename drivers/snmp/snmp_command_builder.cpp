@@ -60,7 +60,7 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
         board->board_info_->protocol_param += concurrencyTxtIn + ";";
       }
     }
-    community = community_params[0];
+    // community = community_params[0];
   }
   if (version.empty() || community.empty()) {
     return -1;

@@ -288,7 +288,7 @@ int StrategyApp::PostStrategyRun(const StrategyName* request, PostStrategyRunRes
   response->set_name(request->name());
   response->set_run_timestamp(time(nullptr));
   response->set_error_msg(getErrMsg(ret));
-  return SUCCESS_X;
+  return ret;
 }
 
 void StrategyApp::flushInfoDBFunc() {

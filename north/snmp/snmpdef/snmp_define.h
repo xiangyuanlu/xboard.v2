@@ -144,9 +144,9 @@ struct SnmpOption {
       case '1':
         version = Snmp_pp::version1;
         break;
-      case '3':
-        version = Snmp_pp::version3;
-        break;
+      // case '3':
+      //   version = Snmp_pp::version3;
+      //   break;
       default:
         version = Snmp_pp::version2c;
         break;

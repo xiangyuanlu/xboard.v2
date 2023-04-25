@@ -304,36 +304,33 @@ int NorthApp::DebugPrint(const DebugParams* request, Empty* response) {
   return NOT_EXIST_ERROR;
 }
 
+//拓展接口，所有新增接口由此分发
+//参数protocol:用于查找对应北向，允许并优先使用northName，否则视为protocol
+// id:XnorthOptionID，action:url，option:params
+// PS:不传入XnorthOption参数，尽量使用request->option()作为参数；TODO：同时传入XnorthOption
+int NorthApp::AdvancedRPC(const CommonReqMsg* request, CommonMsg* response) {
+  std::string result;
+  int ret = 0;
+  if (std::shared_ptr<Northor> northor = findNorthByName(request->protocol())) {
+    ret = northor->AdvanceRPCNorth(XnorthOption(), request->action(),
+                                   request->option(), result);
+  } else {
+    std::string northorName;
+    ret = advancedRPC(request, northorName, result);
+  }
+  if (ret != SUCCESS_X) return ret;
+  response->set_data(result);
+  return ret;
+}
+
 int NorthApp::Control(const std::string& spot_id, const std::string& value) {
   return collectApp_->Control(spot_id, value);
 }
 
 int NorthApp::GetProgressMsg(const CommonReqMsg* request,
                              ProgressMsg* response) {
-  NorthorConf* conf =
-      pluginMgr_->GetNorthorConfByProtocolName(request->protocol());
-  if (conf == nullptr) {
-    Error("GetNorthorConfByProtocolName protocol:{} failed",
-          request->protocol());
-    return PARAMS_ERROR;
-  }
-  std::shared_ptr<Northor> northor = findNorthByName(conf->name);
-  int ret = 0;
-  //允许先初始化北向
-  if (northor == nullptr) {
-    ret = initNorth(northor, conf);
-    if (ret != SUCCESS_X) {
-      Error("init northor name:{} failed:{} when {}", conf->name,
-            getErrMsg(ret), request->action());
-      return ret;
-    }
-    Info("init northor name:{} success when {}", conf->name, request->action());
-    //管理北向代理
-    setNorthByName(conf->name, northor);
-  }
-  std::string result;
-  ret = northor->AdvanceRPCNorth(XnorthOption(), request->action(),
-                                 request->option(), result);
+  std::string northorName, result;
+  int ret = advancedRPC(request, northorName, result);
   if (ret != SUCCESS_X) return ret;
   if (!response->ParseFromString(result)) return FORMAT_ERROR;
   return SUCCESS_X;
@@ -344,37 +341,13 @@ int NorthApp::GetProgressMsg(const CommonReqMsg* request,
 // check:给出校验结果
 // export导出:给出文件位置
 int NorthApp::FileService(const CommonReqMsg* request, CommonMsg* response) {
-  //根据协议类型找到北向代理配置
-  NorthorConf* conf =
-      pluginMgr_->GetNorthorConfByProtocolName(request->protocol());
-  if (conf == nullptr) {
-    Error("GetNorthorConfByProtocolName protocol:{} failed",
-          request->protocol());
-    return PARAMS_ERROR;
-  }
-  std::shared_ptr<Northor> northor = findNorthByName(conf->name);
-  int ret = 0;
-  //允许先初始化北向
-  if (northor == nullptr) {
-    ret = initNorth(northor, conf);
-    if (ret != SUCCESS_X) {
-      Error("init northor name:{} failed:{} when {} file", conf->name,
-            getErrMsg(ret), request->action());
-      return ret;
-    }
-    Info("init northor name:{} success when {} file", conf->name,
-         request->action());
-    //管理北向代理
-    setNorthByName(conf->name, northor);
-  }
-
-  std::string result;
-  ret = northor->AdvanceRPCNorth(XnorthOption(), request->action(),
-                                 request->option(), result);
+  std::string northorName, result;
+  int ret = advancedRPC(request, northorName, result);
   response->set_data(result);
+  if (ret != SUCCESS_X) return ret;
   if (ret == SUCCESS_X) {
     std::lock_guard<std::shared_mutex> locker(northorDirtyLock_);
-    northorDirty_[conf->name] = true;
+    northorDirty_[northorName] = true;
   }
   return ret;
 }
@@ -430,7 +403,9 @@ int NorthApp::Open(BlobInfo& info) {
       Error("GetNorthorConfByProtocolName protocol:{} failed", it.protocol());
       continue;
     }
-
+    if (conf->name != "MqttNorth" && conf->name != "nats") {
+      continue;
+    }
     std::shared_ptr<Northor> northor = findNorthByName(conf->name);
     if (northor) {
       result = "";
@@ -471,7 +446,9 @@ int NorthApp::Write(BlobInfo& info, void* buf, int len) {
       Error("GetNorthorConfByProtocolName protocol:{} failed", it.protocol());
       continue;
     }
-
+    if (conf->name != "MqttNorth" && conf->name != "nats") {
+      continue;
+    }
     std::shared_ptr<Northor> northor = findNorthByName(conf->name);
     if (northor) {
       string result = "";
@@ -507,6 +484,9 @@ int NorthApp::Close(BlobInfo& info) {
       Error("GetNorthorConfByProtocolName protocol:{} failed", it.protocol());
       continue;
     }
+    if (conf->name != "MqttNorth" && conf->name != "nats") {
+      continue;
+    }
 
     std::shared_ptr<Northor> northor = findNorthByName(conf->name);
     if (northor) {
@@ -523,7 +503,8 @@ int NorthApp::Close(BlobInfo& info) {
   return SUCCESS_X;
 }
 
-int NorthApp::LssuedAlarmRule(std::map<std::string, std::vector<JSRule>>& rules) {
+int NorthApp::LssuedAlarmRule(
+    std::map<std::string, std::vector<JSRule>>& rules) {
   /*if (m_eventApp == nullptr) {
     Error("LssuedAlarmRule error");
     return APP_START_ERROR;
@@ -1037,7 +1018,7 @@ std::list<XnorthOption> NorthApp::getNorthOptionsByNorthName(
   std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
   for (const auto& it : idToNorthOption_) {
     pluginMgr_->GetNorthName(it.second.protocol(), tempNorthName);
-    if (tempNorthName == northName) {
+    if (tempNorthName == northName && findNorthByName(tempNorthName)) {
       optionsResult.emplace_back(it.second);
     }
   }
@@ -1049,6 +1030,48 @@ void NorthApp::setNorthByName(const std::string& northName,
   nameToNorthLock_.lock();
   nameToNorth_[northName] = northor;
   nameToNorthLock_.unlock();
+}
+
+//能用northorname优先用northorName，否则作为protocol
+int NorthApp::advancedRPC(const CommonReqMsg* request, std::string& northorName,
+                          std::string& result) {
+  int ret = PARAMS_ERROR;
+  std::shared_ptr<Northor> northor = findNorthByName(request->protocol());
+  if (northor) {
+    northorName = request->protocol();
+  } else {
+    NorthorConf* conf =
+        pluginMgr_->GetNorthorConfByProtocolName(request->protocol());
+    if (conf == nullptr) {
+      Error("GetNorthorConfByProtocolName protocol:{} failed",
+            request->protocol());
+      return PARAMS_ERROR;
+    }
+    northorName = conf->name;
+    northor = findNorthByName(northorName);
+    //允许先初始化北向
+    if (northor == nullptr) {
+      ret = initNorth(northor, conf);
+      if (ret != SUCCESS_X) {
+        Error("init northor name:{} failed:{} when {}", northorName,
+              getErrMsg(ret), request->action());
+        return ret;
+      }
+      Info("init northor name:{} success when {}", northorName,
+           request->action());
+      //管理北向代理
+      setNorthByName(northorName, northor);
+    }
+  }
+  if (!request->id().empty()) {
+    auto optionIt = idToNorthOption_.find(request->id());
+    if (optionIt != idToNorthOption_.end()) {
+      return northor->AdvanceRPCNorth(optionIt->second, request->action(),
+                                      request->option(), result);
+    }
+  }
+  return northor->AdvanceRPCNorth(XnorthOption(), request->action(),
+                                  request->option(), result);
 }
 
 IApp* CreateApp() { return NorthApp::GetInstance(); }

@@ -107,7 +107,7 @@ void IEC61850connection::ConnectionListen() {
         auto reportpool =
             std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
 
-        if (reportpool != nullptr && !reportpool->run) {
+        if (reportpool != nullptr && !reportpool->isRun()) {
           reportpool->restart();
           Info("report restart");
         }

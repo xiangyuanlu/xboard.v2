@@ -72,9 +72,10 @@ message ProgressMsg{
 
 //通用请求
 message CommonReqMsg {
-	string protocol = 1 [json_name="protocol"];
-	string action = 2 [json_name="action"];	//动作,可用uri最后一段
-	string option = 3 [json_name="option"];	//其他参数
+	string protocol = 1 [json_name="protocol"];//协议，用于查找一个服务、驱动等
+	string id = 2 [json_name="id"];	//id，用于精确到一个设备、配置等
+	string action = 3 [json_name="action"];	//动作,可用uri最后一段
+	string option = 4 [json_name="option"];	//其他参数
 }
 
 message DebugIdMsg {

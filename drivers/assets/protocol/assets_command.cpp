@@ -11,8 +11,7 @@
 
 #include "assets_packet.h"
 
-AssetsCommand::AssetsCommand(CommandType mode, const std::string& cmdName, int addr, int code, int regBegin, int regNum)
-    : manual_(true), cmdName_(cmdName) {
+AssetsCommand::AssetsCommand(CommandType mode, const std::string& cmdName, int addr, int code, int regBegin, int regNum) : manual_(true), cmdName_(cmdName) {
   command_type_ = mode;
   request_ = std::make_shared<AssetsRequestPacket>(mode, cmdName, addr, code, regBegin, regNum);
   response_ = std::make_shared<AssetsResponsePacket>(cmdName, addr, code, regBegin, regNum);
@@ -80,8 +79,7 @@ int AssetsCommand::DO(int sts) {
   return 0;
 }
 
-AssetsCommand::AssetsCommand(const std::string& protocol, int maxReg, int addr, int code)
-    : maxReg_(maxReg), manual_(false) {
+AssetsCommand::AssetsCommand(const std::string& protocol, int maxReg, int addr, int code) : maxReg_(maxReg), manual_(false) {
   command_type_ = CommandType::ReadCommand;
   request_ = std::make_shared<AssetsRequestPacket>(CommandType::ReadCommand, protocol, addr, code, 0, 0);
   response_ = std::make_shared<AssetsResponsePacket>(protocol, addr, code, 0, 0);
@@ -92,8 +90,8 @@ std::shared_ptr<ICommand> AssetsCommand::Clone(std::variant<int64_t, double, std
   //请求包
   auto req = std::dynamic_pointer_cast<AssetsRequestPacket>(request_);
   auto resp = std::dynamic_pointer_cast<AssetsResponsePacket>(response_);
-  std::shared_ptr<AssetsCommand> cmd = std::make_shared<AssetsCommand>(
-      CommandType::WriteCommand, req->protocol_, req->addr_, req->code_, req->regBegin_, req->regNum_);
+  std::shared_ptr<AssetsCommand> cmd =
+      std::make_shared<AssetsCommand>(CommandType::WriteCommand, req->protocol_, req->addr_, req->code_, req->regBegin_, req->regNum_);
   //生成要写入的参数
 
   cmd->board_ = this->board_;
@@ -122,6 +120,7 @@ std::shared_ptr<ICommand> AssetsCommand::Clone(std::variant<int64_t, double, std
 
     if (spots_[0]->spot_parser_->Parse((uint8_t*)args.data(), byteNum, val)) {
       auto reqNew = std::dynamic_pointer_cast<AssetsRequestPacket>(cmd->request_);
+      reqNew->SetULen(uLen_);
       reqNew->args = std::move(args);
       return cmd;
     }
@@ -132,8 +131,7 @@ bool AssetsCommand::TryPushSpot(std::shared_ptr<Spot> spot, uint code, uint regB
   if (manual_) {
     auto req = std::dynamic_pointer_cast<AssetsRequestPacket>(request_);
 
-    if ((req->code_ != code) || (regBegin < req->regBegin_) || (regEnd > (req->regNum_ + req->regBegin_ - 1)))
-      return false;
+    if ((req->code_ != code) || (regBegin < req->regBegin_) || (regEnd > (req->regNum_ + req->regBegin_ - 1))) return false;
 
     //计算偏移量
     auto resp = std::dynamic_pointer_cast<AssetsResponsePacket>(response_);
@@ -168,4 +166,8 @@ bool AssetsCommand::TryPushSpot(std::shared_ptr<Spot> spot, uint code, uint regB
     }
     return false;
   }
+}
+int AssetsCommand::SetULen(int uLen) {
+  uLen_ = uLen;
+  return 0;
 }

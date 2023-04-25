@@ -67,7 +67,6 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   std::string a_ip, b_ip, port, savePath, instance, timezone;
   //是否开启录波的flag
   bool blobOption = true;
-
   a_ip = std::string(transferParams["ip1"]);
   b_ip = std::string(transferParams["ip2"]);
   port = std::string(transferParams["port"]);
@@ -117,6 +116,7 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   iec61850Model->withBusinesses(IEC61850reportpool::build);
   iec61850Model->withBusinesses(IEC61850Controller::build);
   iec61850Model->withBusinesses(IEC61850WriteController::build);
+  // iec61850Model->withBusinesses(SettingGroupManager::build);
 
   iec61850Model->buildBusinesses();
 

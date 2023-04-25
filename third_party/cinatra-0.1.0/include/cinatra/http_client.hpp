@@ -1,9 +1,4 @@
 #pragma once
-#include "http_parser.hpp"
-#include "itoa_jeaiii.hpp"
-#include "modern_callback.h"
-#include "uri.hpp"
-#include "use_asio.hpp"
 #include <atomic>
 #include <deque>
 #include <fstream>
@@ -13,6 +8,12 @@
 #include <string_view>
 #include <tuple>
 #include <vector>
+
+#include "http_parser.hpp"
+#include "itoa_jeaiii.hpp"
+#include "modern_callback.h"
+#include "uri.hpp"
+#include "use_asio.hpp"
 
 #ifdef CINATRA_ENABLE_SSL
 #ifdef ASIO_STANDALONE
@@ -43,258 +44,200 @@ inline static std::string INVALID_CHUNK_SIZE = "invalid chunk size";
 inline static std::string READ_TIMEOUT = "read timeout";
 
 class http_client : public std::enable_shared_from_this<http_client> {
-public:
-  http_client(boost::asio::io_service &ios)
-      : ios_(ios), resolver_(ios), socket_(ios), timer_(ios) {
-    future_ = read_close_finished_.get_future();
-  }
+  public:
+  http_client(boost::asio::io_service &ios) : ios_(ios), resolver_(ios), socket_(ios), timer_(ios) { future_ = read_close_finished_.get_future(); }
 
   ~http_client() { close(); }
 
-  response_data get(std::string uri) {
-    return request(http_method::GET, std::move(uri), req_content_type::json,
-                   timeout_seconds_);
-  }
+  response_data get(std::string uri) { return request(http_method::GET, std::move(uri), req_content_type::json, timeout_seconds_); }
 
-  response_data get(std::string uri, size_t seconds) {
-    return request(http_method::GET, std::move(uri), req_content_type::json,
-                   seconds);
-  }
+  response_data get(std::string uri, size_t seconds) { return request(http_method::GET, std::move(uri), req_content_type::json, seconds); }
 
-  response_data get(std::string uri, req_content_type type) {
-    return request(http_method::GET, std::move(uri), type, timeout_seconds_);
-  }
+  response_data get(std::string uri, req_content_type type) { return request(http_method::GET, std::move(uri), type, timeout_seconds_); }
 
-  response_data get(std::string uri, size_t seconds, req_content_type type) {
-    return request(http_method::GET, std::move(uri), type, seconds);
-  }
+  response_data get(std::string uri, size_t seconds, req_content_type type) { return request(http_method::GET, std::move(uri), type, seconds); }
 
-  response_data get(std::string uri, req_content_type type, size_t seconds) {
-    return request(http_method::GET, std::move(uri), type, seconds);
-  }
+  response_data get(std::string uri, req_content_type type, size_t seconds) { return request(http_method::GET, std::move(uri), type, seconds); }
 
   response_data post(std::string uri, std::string body) {
-    return request(http_method::POST, std::move(uri), req_content_type::json,
-                   timeout_seconds_, std::move(body));
+    return request(http_method::POST, std::move(uri), req_content_type::json, timeout_seconds_, std::move(body));
   }
 
   response_data post(std::string uri, std::string body, req_content_type type) {
-    return request(http_method::POST, std::move(uri), type, timeout_seconds_,
-                   std::move(body));
+    return request(http_method::POST, std::move(uri), type, timeout_seconds_, std::move(body));
   }
 
   response_data post(std::string uri, std::string body, size_t seconds) {
-    return request(http_method::POST, std::move(uri), req_content_type::json,
-                   seconds, std::move(body));
+    return request(http_method::POST, std::move(uri), req_content_type::json, seconds, std::move(body));
   }
 
-  response_data post(std::string uri, std::string body, req_content_type type,
-                     size_t seconds) {
-    return request(http_method::POST, std::move(uri), type, seconds,
-                   std::move(body));
+  response_data post(std::string uri, std::string body, req_content_type type, size_t seconds) {
+    return request(http_method::POST, std::move(uri), type, seconds, std::move(body));
   }
 
-  response_data post(std::string uri, std::string body, size_t seconds,
-                     req_content_type type) {
-    return request(http_method::POST, std::move(uri), type, seconds,
-                   std::move(body));
+  response_data post(std::string uri, std::string body, size_t seconds, req_content_type type) {
+    return request(http_method::POST, std::move(uri), type, seconds, std::move(body));
   }
 
-  response_data request(http_method method, std::string uri,
-                        req_content_type type = req_content_type::json,
-                        size_t seconds = 15, std::string body = "") {
+  response_data request(http_method method, std::string uri, req_content_type type = req_content_type::json, size_t seconds = 15, std::string body = "") {
     promise_ = std::make_shared<std::promise<response_data>>();
     sync_ = true;
     if (!chunked_result_.empty()) {
       chunked_result_.clear();
     }
 
-    async_request(method, std::move(uri), nullptr, type, seconds,
-                  std::move(body));
+    async_request(method, std::move(uri), nullptr, type, seconds, std::move(body));
     auto future = promise_->get_future();
     auto status = future.wait_for(std::chrono::seconds(seconds));
     in_progress_ = false;
     if (status == std::future_status::timeout) {
       promise_ = nullptr;
-      return {boost::asio::error::make_error_code(
-                  boost::asio::error::basic_errors::invalid_argument),
-              404, REQUEST_TIMEOUT};
+      return {boost::asio::error::make_error_code(boost::asio::error::basic_errors::invalid_argument), 404, REQUEST_TIMEOUT};
     }
     auto result = future.get();
     promise_ = nullptr;
     return result;
   }
+  void close(bool close_ssl = true) {
+    boost::system::error_code ec;
+    if (close_ssl) {
+#ifdef CINATRA_ENABLE_SSL
+      if (ssl_stream_) {
+        ssl_stream_->shutdown(ec);
+        ssl_stream_ = nullptr;
+      }
+#endif
+    }
+
+    if (!has_connected_) return;
+
+    has_connected_ = false;
+    timer_.cancel(ec);
+    socket_.shutdown(boost::asio::ip::tcp::socket::shutdown_both, ec);
+    socket_.close(ec);
+  }
 
   template <typename _Callback>
   auto async_get(std::string uri, _Callback &&cb) {
-    return async_request(http_method::GET, std::move(uri),
-                         std::forward<_Callback>(cb), req_content_type::json,
-                         timeout_seconds_);
+    return async_request(http_method::GET, std::move(uri), std::forward<_Callback>(cb), req_content_type::json, timeout_seconds_);
   }
 
   template <typename _Callback>
   auto async_get(std::string uri, req_content_type type, _Callback &&cb) {
-    return async_request(http_method::GET, std::move(uri),
-                         std::forward<_Callback>(cb), type, timeout_seconds_);
+    return async_request(http_method::GET, std::move(uri), std::forward<_Callback>(cb), type, timeout_seconds_);
   }
 
   template <typename _Callback>
   auto async_get(std::string uri, _Callback &&cb, req_content_type type) {
-    return async_request(http_method::GET, std::move(uri),
-                         std::forward<_Callback>(cb), type, timeout_seconds_);
+    return async_request(http_method::GET, std::move(uri), std::forward<_Callback>(cb), type, timeout_seconds_);
   }
 
   template <typename _Callback>
   auto async_get(std::string uri, _Callback &&cb, size_t seconds) {
-    return async_request(http_method::GET, std::move(uri),
-                         std::forward<_Callback>(cb), req_content_type::json,
-                         seconds);
+    return async_request(http_method::GET, std::move(uri), std::forward<_Callback>(cb), req_content_type::json, seconds);
   }
 
   template <typename _Callback>
-  auto async_get(std::string uri, _Callback &&cb, req_content_type type,
-                 size_t seconds) {
-    return async_request(http_method::GET, std::move(uri),
-                         std::forward<_Callback>(cb), type, seconds);
+  auto async_get(std::string uri, _Callback &&cb, req_content_type type, size_t seconds) {
+    return async_request(http_method::GET, std::move(uri), std::forward<_Callback>(cb), type, seconds);
   }
 
   template <typename _Callback>
-  auto async_get(std::string uri, _Callback &&cb, size_t seconds,
-                 req_content_type type) {
-    return async_request(http_method::GET, std::move(uri),
-                         std::forward<_Callback>(cb), type, seconds);
+  auto async_get(std::string uri, _Callback &&cb, size_t seconds, req_content_type type) {
+    return async_request(http_method::GET, std::move(uri), std::forward<_Callback>(cb), type, seconds);
   }
 
   template <typename _Callback>
   auto async_get(std::string uri, size_t seconds, _Callback &&cb) {
-    return async_request(http_method::GET, std::move(uri),
-                         std::forward<_Callback>(cb), req_content_type::json,
-                         seconds);
+    return async_request(http_method::GET, std::move(uri), std::forward<_Callback>(cb), req_content_type::json, seconds);
   }
 
   template <typename _Callback>
-  auto async_get(std::string uri, req_content_type type, size_t seconds,
-                 _Callback &&cb) {
-    return async_request(http_method::GET, std::move(uri),
-                         std::forward<_Callback>(cb), type, seconds);
+  auto async_get(std::string uri, req_content_type type, size_t seconds, _Callback &&cb) {
+    return async_request(http_method::GET, std::move(uri), std::forward<_Callback>(cb), type, seconds);
   }
 
   template <typename _Callback>
-  auto async_get(std::string uri, size_t seconds, req_content_type type,
-                 _Callback &&cb) {
-    return async_request(http_method::GET, std::move(uri),
-                         std::forward<_Callback>(cb), type, seconds);
+  auto async_get(std::string uri, size_t seconds, req_content_type type, _Callback &&cb) {
+    return async_request(http_method::GET, std::move(uri), std::forward<_Callback>(cb), type, seconds);
   }
 
   template <typename _Callback>
   auto async_post(std::string uri, std::string body, _Callback &&cb) {
-    return async_request(http_method::POST, std::move(uri),
-                         std::forward<_Callback>(cb), req_content_type::json,
-                         timeout_seconds_, std::move(body));
+    return async_request(http_method::POST, std::move(uri), std::forward<_Callback>(cb), req_content_type::json, timeout_seconds_, std::move(body));
   }
 
   template <typename _Callback>
-  auto async_post(std::string uri, std::string body, _Callback &&cb,
-                  req_content_type type) {
-    return async_request(http_method::POST, std::move(uri),
-                         std::forward<_Callback>(cb), type, timeout_seconds_,
-                         std::move(body));
+  auto async_post(std::string uri, std::string body, _Callback &&cb, req_content_type type) {
+    return async_request(http_method::POST, std::move(uri), std::forward<_Callback>(cb), type, timeout_seconds_, std::move(body));
   }
 
   template <typename _Callback>
-  auto async_post(std::string uri, std::string body, _Callback &&cb,
-                  size_t seconds) {
-    return async_request(http_method::POST, std::move(uri),
-                         std::forward<_Callback>(cb), req_content_type::json,
-                         seconds, std::move(body));
+  auto async_post(std::string uri, std::string body, _Callback &&cb, size_t seconds) {
+    return async_request(http_method::POST, std::move(uri), std::forward<_Callback>(cb), req_content_type::json, seconds, std::move(body));
   }
 
   template <typename _Callback>
-  auto async_post(std::string uri, std::string body, _Callback &&cb,
-                  req_content_type type, size_t seconds) {
-    return async_request(http_method::POST, std::move(uri),
-                         std::forward<_Callback>(cb), type, seconds,
-                         std::move(body));
+  auto async_post(std::string uri, std::string body, _Callback &&cb, req_content_type type, size_t seconds) {
+    return async_request(http_method::POST, std::move(uri), std::forward<_Callback>(cb), type, seconds, std::move(body));
   }
 
   template <typename _Callback>
-  auto async_post(std::string uri, std::string body, _Callback &&cb,
-                  size_t seconds, req_content_type type) {
-    return async_request(http_method::POST, std::move(uri),
-                         std::forward<_Callback>(cb), type, seconds,
-                         std::move(body));
+  auto async_post(std::string uri, std::string body, _Callback &&cb, size_t seconds, req_content_type type) {
+    return async_request(http_method::POST, std::move(uri), std::forward<_Callback>(cb), type, seconds, std::move(body));
   }
 
   template <typename _Callback>
-  auto async_post(std::string uri, std::string body, req_content_type type,
-                  _Callback &&cb) {
-    return async_request(http_method::POST, std::move(uri),
-                         std::forward<_Callback>(cb), type, timeout_seconds_,
-                         std::move(body));
+  auto async_post(std::string uri, std::string body, req_content_type type, _Callback &&cb) {
+    return async_request(http_method::POST, std::move(uri), std::forward<_Callback>(cb), type, timeout_seconds_, std::move(body));
   }
 
   template <typename _Callback>
-  auto async_post(std::string uri, std::string body, size_t seconds,
-                  _Callback &&cb) {
-    return async_request(http_method::POST, std::move(uri),
-                         std::forward<_Callback>(cb), req_content_type::json,
-                         seconds, std::move(body));
+  auto async_post(std::string uri, std::string body, size_t seconds, _Callback &&cb) {
+    return async_request(http_method::POST, std::move(uri), std::forward<_Callback>(cb), req_content_type::json, seconds, std::move(body));
   }
 
   template <typename _Callback>
-  auto async_post(std::string uri, std::string body, req_content_type type,
-                  size_t seconds, _Callback &&cb) {
-    return async_request(http_method::POST, std::move(uri),
-                         std::forward<_Callback>(cb), type, seconds,
-                         std::move(body));
+  auto async_post(std::string uri, std::string body, req_content_type type, size_t seconds, _Callback &&cb) {
+    return async_request(http_method::POST, std::move(uri), std::forward<_Callback>(cb), type, seconds, std::move(body));
   }
 
   template <typename _Callback>
-  auto async_post(std::string uri, std::string body, size_t seconds,
-                  req_content_type type, _Callback &&cb) {
-    return async_request(http_method::POST, std::move(uri),
-                         std::forward<_Callback>(cb), type, seconds,
-                         std::move(body));
+  auto async_post(std::string uri, std::string body, size_t seconds, req_content_type type, _Callback &&cb) {
+    return async_request(http_method::POST, std::move(uri), std::forward<_Callback>(cb), type, seconds, std::move(body));
   }
 
   template <typename _Callable_t>
-  auto async_request(http_method method, std::string uri, _Callable_t &&cb,
-                     req_content_type type = req_content_type::json,
-                     size_t seconds = 15, std::string body = "")
-      -> MODERN_CALLBACK_RESULT(void(response_data)) {
+  auto async_request(http_method method, std::string uri, _Callable_t &&cb, req_content_type type = req_content_type::json, size_t seconds = 15,
+                     std::string body = "") -> MODERN_CALLBACK_RESULT(void(response_data)) {
     MODERN_CALLBACK_TRAITS(cb, void(response_data));
-    async_request_impl(method, std::move(uri), MODERN_CALLBACK_CALL(), type,
-                       seconds, std::move(body));
+    async_request_impl(method, std::move(uri), MODERN_CALLBACK_CALL(), type, seconds, std::move(body));
     MODERN_CALLBACK_RETURN();
   }
-  void async_request_impl(http_method method, std::string uri, callback_t cb,
-                          req_content_type type = req_content_type::json,
-                          size_t seconds = 15, std::string body = "") {
+  void async_request_impl(http_method method, std::string uri, callback_t cb, req_content_type type = req_content_type::json, size_t seconds = 15,
+                          std::string body = "") {
     bool need_switch = false;
-    if (!promise_) { // just for async request, guard continuous async request,
-                     // it's not allowed; async request must be after last one
-                     // finished!
+    if (!promise_) {  // just for async request, guard continuous async request,
+                      // it's not allowed; async request must be after last one
+                      // finished!
       need_switch = sync_;
       sync_ = false;
     }
 
     if (in_progress_) {
-      set_error_value(cb, boost::asio::error::basic_errors::in_progress,
-                      MULTIPLE_REQUEST);
+      set_error_value(cb, boost::asio::error::basic_errors::in_progress, MULTIPLE_REQUEST);
       return;
     } else {
       in_progress_ = true;
     }
 
     if (method != http_method::POST && !body.empty()) {
-      set_error_value(cb, boost::asio::error::basic_errors::invalid_argument,
-                      METHOD_ERROR);
+      set_error_value(cb, boost::asio::error::basic_errors::invalid_argument, METHOD_ERROR);
       return;
     }
 
     bool init = last_domain_.empty();
-    bool need_reset =
-        need_switch || (!init && (uri.find(last_domain_) == std::string::npos));
+    bool need_reset = need_switch || (!init && (uri.find(last_domain_) == std::string::npos));
 
     if (need_reset) {
       close(false);
@@ -309,8 +252,7 @@ public:
 
     auto [r, u] = get_uri(uri);
     if (!r) {
-      set_error_value(cb, boost::asio::error::basic_errors::invalid_argument,
-                      INVALID_URI);
+      set_error_value(cb, boost::asio::error::basic_errors::invalid_argument, INVALID_URI);
       return;
     }
 
@@ -330,32 +272,25 @@ public:
   }
 
   template <typename _Callable_t>
-  auto download(std::string src_file, std::string dest_file, _Callable_t &&cb,
-                size_t seconds = 60) {
-    return download(std::move(src_file), std::move(dest_file), 0, std::move(cb),
-                    seconds);
+  auto download(std::string src_file, std::string dest_file, _Callable_t &&cb, size_t seconds = 60) {
+    return download(std::move(src_file), std::move(dest_file), 0, std::move(cb), seconds);
   }
 
   template <typename _Callable_t>
-  auto download(std::string src_file, std::string dest_file, int64_t size,
-                _Callable_t &&cb, size_t seconds = 60)
+  auto download(std::string src_file, std::string dest_file, int64_t size, _Callable_t &&cb, size_t seconds = 60)
       -> MODERN_CALLBACK_RESULT(void(response_data)) {
     MODERN_CALLBACK_TRAITS(cb, void(response_data));
-    download_impl(std::move(src_file), std::move(dest_file), size,
-                  MODERN_CALLBACK_CALL(), seconds);
+    download_impl(std::move(src_file), std::move(dest_file), size, MODERN_CALLBACK_CALL(), seconds);
     MODERN_CALLBACK_RETURN();
   }
 
-  void download_impl(std::string src_file, std::string dest_file, int64_t size,
-                     callback_t cb, size_t seconds = 60) {
+  void download_impl(std::string src_file, std::string dest_file, int64_t size, callback_t cb, size_t seconds = 60) {
     auto parant_path = fs::path(dest_file).parent_path();
     std::error_code code;
     fs::create_directories(parant_path, code);
     if (code) {
       cb_ = std::move(cb);
-      callback(boost::asio::error::make_error_code(
-                   boost::asio::error::basic_errors::invalid_argument),
-               INVALID_FILE_PATH);
+      callback(boost::asio::error::make_error_code(boost::asio::error::basic_errors::invalid_argument), INVALID_FILE_PATH);
       return;
     }
 
@@ -372,13 +307,10 @@ public:
       }
     }
 
-    download_file_ = std::make_shared<std::ofstream>(
-        dest_file, std::ios::binary | std::ios::app);
+    download_file_ = std::make_shared<std::ofstream>(dest_file, std::ios::binary | std::ios::app);
     if (!download_file_->is_open()) {
       cb_ = std::move(cb);
-      callback(boost::asio::error::make_error_code(
-                   boost::asio::error::basic_errors::invalid_argument),
-               OPEN_FAILED);
+      callback(boost::asio::error::make_error_code(boost::asio::error::basic_errors::invalid_argument), OPEN_FAILED);
       return;
     }
 
@@ -395,50 +327,38 @@ public:
       }
     }
 
-    async_get(std::move(src_file), std::move(cb), req_content_type::none,
-              seconds);
+    async_get(std::move(src_file), std::move(cb), req_content_type::none, seconds);
   }
 
-  void download(
-      std::string src_file,
-      std::function<void(boost::system::error_code, std::string_view)> chunk,
-      size_t seconds = 60) {
+  void download(std::string src_file, std::function<void(boost::system::error_code, std::string_view)> chunk, size_t seconds = 60) {
     on_chunk_ = std::move(chunk);
     async_get(std::move(src_file), nullptr, req_content_type::none, seconds);
   }
 
   template <typename _Callable_t>
-  auto upload(std::string uri, std::string filename, _Callable_t &&cb,
-              size_t seconds = 60) {
-    return upload(std::move(uri), std::move(filename), 0,
-                  std::forward<_Callable_t>(cb), seconds);
+  auto upload(std::string uri, std::string filename, _Callable_t &&cb, size_t seconds = 60) {
+    return upload(std::move(uri), std::move(filename), 0, std::forward<_Callable_t>(cb), seconds);
   }
 
   template <typename _Callable_t>
-  auto upload(std::string uri, std::string filename, size_t start,
-              _Callable_t &&cb, size_t seconds = 60) {
+  auto upload(std::string uri, std::string filename, size_t start, _Callable_t &&cb, size_t seconds = 60) {
     multipart_str_ = std::move(filename);
     start_ = start;
-    return async_request(http_method::POST, uri, std::forward<_Callable_t>(cb),
-                         req_content_type::multipart, seconds, "");
+    return async_request(http_method::POST, uri, std::forward<_Callable_t>(cb), req_content_type::multipart, seconds, "");
   }
 
   void add_header(std::string key, std::string val) {
-    if (key.empty())
-      return;
+    if (key.empty()) return;
 
-    if (key == "Host")
-      return;
+    if (key == "Host") return;
 
     headers_.emplace_back(std::move(key), std::move(val));
   }
 
   void add_header_str(std::string pair_str) {
-    if (pair_str.empty())
-      return;
+    if (pair_str.empty()) return;
 
-    if (pair_str.find("Host:") != std::string::npos)
-      return;
+    if (pair_str.find("Host:") != std::string::npos) return;
 
     header_str_.append(pair_str);
   }
@@ -454,36 +374,27 @@ public:
   }
 
   std::pair<phr_header *, size_t> get_resp_headers() {
-    if (!copy_headers_.empty())
-      parser_.set_headers(copy_headers_);
+    if (!copy_headers_.empty()) parser_.set_headers(copy_headers_);
 
     return parser_.get_headers();
   }
 
-  std::string_view get_header_value(std::string_view key) {
-    return parser_.get_header_value(key);
-  }
+  std::string_view get_header_value(std::string_view key) { return parser_.get_header_value(key); }
 
 #ifdef CINATRA_ENABLE_SSL
-  void set_ssl_context_callback(
-      std::function<void(boost::asio::ssl::context &)> ssl_context_callback) {
+  void set_ssl_context_callback(std::function<void(boost::asio::ssl::context &)> ssl_context_callback) {
     ssl_context_callback_ = std::move(ssl_context_callback);
   }
 #endif
 
-private:
+  private:
   void callback(const boost::system::error_code &ec) { callback(ec, 404, ""); }
 
-  void callback(const boost::system::error_code &ec, std::string error_msg) {
-    callback(ec, 404, std::move(error_msg));
-  }
+  void callback(const boost::system::error_code &ec, std::string error_msg) { callback(ec, 404, std::move(error_msg)); }
 
-  void callback(const boost::system::error_code &ec, int status) {
-    callback(ec, status, "");
-  }
+  void callback(const boost::system::error_code &ec, int status) { callback(ec, status, ""); }
 
-  void callback(const boost::system::error_code &ec, int status,
-                std::string_view result) {
+  void callback(const boost::system::error_code &ec, int status, std::string_view result) {
     if (auto sp = weak_.lock(); sp) {
       sp->set_value({ec, status, result, get_resp_headers()});
       weak_.reset();
@@ -505,8 +416,7 @@ private:
   std::pair<bool, uri_t> get_uri(const std::string &uri) {
     uri_t u;
     if (!u.parse_from(uri.data())) {
-      if (u.schema.empty())
-        return {false, {}};
+      if (u.schema.empty()) return {false, {}};
 
       auto new_uri = url_encode(uri);
 
@@ -530,35 +440,30 @@ private:
   void async_connect(context ctx) {
     reset_timer();
     boost::asio::ip::tcp::resolver::query query(ctx.host, ctx.port);
-    resolver_.async_resolve(
-        query, [this, self = this->shared_from_this(), ctx = std::move(ctx)](
-                   boost::system::error_code ec,
-                   const boost::asio::ip::tcp::resolver::iterator &it) {
-          if (ec) {
-            callback(ec);
-            return;
-          }
+    resolver_.async_resolve(query, [this, self = this->shared_from_this(), ctx = std::move(ctx)](boost::system::error_code ec,
+                                                                                                 const boost::asio::ip::tcp::resolver::iterator &it) {
+      if (ec) {
+        callback(ec);
+        return;
+      }
 
-          boost::asio::async_connect(
-              socket_, it,
-              [this, self = shared_from_this(), ctx = std::move(ctx)](
-                  boost::system::error_code ec,
-                  const boost::asio::ip::tcp::resolver::iterator &) {
-                cancel_timer();
-                if (!ec) {
-                  has_connected_ = true;
-                  if (is_ssl()) {
-                    handshake(std::move(ctx));
-                    return;
-                  }
+      boost::asio::async_connect(
+          socket_, it, [this, self = shared_from_this(), ctx = std::move(ctx)](boost::system::error_code ec, const boost::asio::ip::tcp::resolver::iterator &) {
+            cancel_timer();
+            if (!ec) {
+              has_connected_ = true;
+              if (is_ssl()) {
+                handshake(std::move(ctx));
+                return;
+              }
 
-                  do_read_write(ctx);
-                } else {
-                  callback(ec);
-                  close();
-                }
-              });
-        });
+              do_read_write(ctx);
+            } else {
+              callback(ec);
+              close();
+            }
+          });
+    });
   }
 
   void do_read_write(const context &ctx) {
@@ -578,24 +483,20 @@ private:
 
   void send_msg(const context &ctx) {
     write_msg_ = build_write_msg(ctx);
-    async_write(write_msg_,
-                [this, self = shared_from_this()](
-                    const boost::system::error_code &ec, const size_t) {
-                  if (ec) {
-                    callback(ec);
-                    close();
-                    return;
-                  }
-                });
+    async_write(write_msg_, [this, self = shared_from_this()](const boost::system::error_code &ec, const size_t) {
+      if (ec) {
+        callback(ec);
+        close();
+        return;
+      }
+    });
   }
 
   void send_multipart_msg(const context &ctx) {
     auto filename = std::move(multipart_str_);
     auto file = std::make_shared<std::ifstream>(filename, std::ios::binary);
     if (!file) {
-      callback(boost::asio::error::make_error_code(
-                   boost::asio::error::basic_errors::invalid_argument),
-               INVALID_FILE_PATH);
+      callback(boost::asio::error::make_error_code(boost::asio::error::basic_errors::invalid_argument), INVALID_FILE_PATH);
       return;
     }
 
@@ -603,9 +504,7 @@ private:
     size_t size = fs::file_size(filename, ec);
     if (ec || start_ == -1) {
       file->close();
-      callback(boost::asio::error::make_error_code(
-                   boost::asio::error::basic_errors::invalid_argument),
-               FILE_SIZE_ERROR);
+      callback(boost::asio::error::make_error_code(boost::asio::error::basic_errors::invalid_argument), FILE_SIZE_ERROR);
       return;
     }
 
@@ -614,12 +513,9 @@ private:
     }
 
     auto left_file_size = size - start_;
-    header_str_.append("Content-Type: multipart/form-data; boundary=")
-        .append(BOUNDARY);
-    auto multipart_str =
-        multipart_file_start(fs::path(filename).filename().string());
-    auto write_str = build_write_msg(
-        ctx, total_multipart_size(left_file_size, multipart_str.size()));
+    header_str_.append("Content-Type: multipart/form-data; boundary=").append(BOUNDARY);
+    auto multipart_str = multipart_file_start(fs::path(filename).filename().string());
+    auto write_str = build_write_msg(ctx, total_multipart_size(left_file_size, multipart_str.size()));
     write_str.append(multipart_str);
     multipart_str_ = std::move(write_str);
     send_file_data(std::move(file));
@@ -628,16 +524,14 @@ private:
   void handshake(context ctx) {
 #ifdef CINATRA_ENABLE_SSL
     auto self = this->shared_from_this();
-    ssl_stream_->async_handshake(boost::asio::ssl::stream_base::client,
-                                 [this, self, ctx = std::move(ctx)](
-                                     const boost::system::error_code &ec) {
-                                   if (!ec) {
-                                     do_read_write(ctx);
-                                   } else {
-                                     callback(ec);
-                                     close();
-                                   }
-                                 });
+    ssl_stream_->async_handshake(boost::asio::ssl::stream_base::client, [this, self, ctx = std::move(ctx)](const boost::system::error_code &ec) {
+      if (!ec) {
+        do_read_write(ctx);
+      } else {
+        callback(ec);
+        close();
+      }
+    });
 #endif
   }
 
@@ -664,10 +558,7 @@ private:
         if (pair.first == "Connection") {
           has_connection = true;
         }
-        write_msg.append(pair.first)
-            .append(": ")
-            .append(pair.second)
-            .append("\r\n");
+        write_msg.append(pair.first).append(": ").append(pair.second).append("\r\n");
       }
     }
 
@@ -683,18 +574,14 @@ private:
       char buffer[20];
       auto p = i32toa_jeaiii((int)ctx.body.size(), buffer);
 
-      write_msg.append("Content-Length: ")
-          .append(buffer, p - buffer)
-          .append("\r\n");
+      write_msg.append("Content-Length: ").append(buffer, p - buffer).append("\r\n");
     } else {
       if (ctx.method == http_method::POST) {
         if (content_len > 0) {
           char buffer[20];
           auto p = i32toa_jeaiii((int)content_len, buffer);
 
-          write_msg.append("Content-Length: ")
-              .append(buffer, p - buffer)
-              .append("\r\n");
+          write_msg.append("Content-Length: ").append(buffer, p - buffer).append("\r\n");
         } else {
           write_msg.append("Content-Length: 0\r\n");
         }
@@ -716,20 +603,16 @@ private:
 
   void do_read() {
     reset_timer();
-    async_read_until(TWO_CRCF, [this, self = shared_from_this()](auto ec,
-                                                                 size_t size) {
+    async_read_until(TWO_CRCF, [this, self = shared_from_this()](auto ec, size_t size) {
       cancel_timer();
       if (!ec) {
         // parse header
-        const char *data_ptr =
-            boost::asio::buffer_cast<const char *>(read_buf_.data());
+        const char *data_ptr = boost::asio::buffer_cast<const char *>(read_buf_.data());
         size_t buf_size = read_buf_.size();
         int ret = parser_.parse_response(data_ptr, size, 0);
         read_buf_.consume(size);
         if (ret < 0) {
-          callback(boost::asio::error::make_error_code(
-                       boost::asio::error::basic_errors::invalid_argument),
-                   404, RESP_PARSE_ERROR);
+          callback(boost::asio::error::make_error_code(boost::asio::error::basic_errors::invalid_argument), 404, RESP_PARSE_ERROR);
           if (buf_size > size) {
             read_buf_.consume(buf_size - size);
           }
@@ -754,8 +637,7 @@ private:
 
           size_t content_len = (size_t)parser_.body_len();
           if ((size_t)parser_.total_len() <= buf_size) {
-            callback(ec, parser_.status(),
-                     {data_ptr + parser_.header_len(), content_len});
+            callback(ec, parser_.status(), {data_ptr + parser_.header_len(), content_len});
             read_buf_.consume(content_len);
 
             read_or_close(parser_.keep_alive());
@@ -771,26 +653,20 @@ private:
         close();
 
         // read close finish
-        if (!is_ready())
-          read_close_finished_.set_value(true);
+        if (!is_ready()) read_close_finished_.set_value(true);
       }
     });
   }
 
-  bool is_ready() {
-    return future_.wait_for(std::chrono::seconds(0)) ==
-           std::future_status::ready;
-  }
+  bool is_ready() { return future_.wait_for(std::chrono::seconds(0)) == std::future_status::ready; }
 
   void do_read_body(bool keep_alive, int status, size_t size_to_read) {
     reset_timer();
-    async_read(size_to_read, [this, self = shared_from_this(), keep_alive,
-                              status](auto ec, size_t) {
+    async_read(size_to_read, [this, self = shared_from_this(), keep_alive, status](auto ec, size_t) {
       cancel_timer();
       if (!ec) {
         size_t data_size = read_buf_.size();
-        const char *data_ptr =
-            boost::asio::buffer_cast<const char *>(read_buf_.data());
+        const char *data_ptr = boost::asio::buffer_cast<const char *>(read_buf_.data());
 
         callback(ec, status, {data_ptr, data_size});
 
@@ -813,29 +689,24 @@ private:
   }
 
   void read_chunk_head(bool keep_alive) {
-    async_read_until(CRCF, [this, self = shared_from_this(),
-                            keep_alive](auto ec, size_t size) {
+    async_read_until(CRCF, [this, self = shared_from_this(), keep_alive](auto ec, size_t size) {
       if (!ec) {
         size_t buf_size = read_buf_.size();
         /// simplify
         size_t additional_size = buf_size - size;
-        const char *data_ptr =
-            boost::asio::buffer_cast<const char *>(read_buf_.data());
+        const char *data_ptr = boost::asio::buffer_cast<const char *>(read_buf_.data());
         std::string_view size_str(data_ptr, size - CRCF.size());
         auto chunk_size = hex_to_int(size_str);
         read_buf_.consume(size);
         if (chunk_size < 0) {
-          callback(boost::asio::error::make_error_code(
-                       boost::asio::error::basic_errors::invalid_argument),
-                   404, INVALID_CHUNK_SIZE);
+          callback(boost::asio::error::make_error_code(boost::asio::error::basic_errors::invalid_argument), 404, INVALID_CHUNK_SIZE);
           read_or_close(keep_alive);
           return;
         }
 
         if (additional_size < size_t(chunk_size + 2)) {
           // Not a complete chunk.
-          read_chunk_body(keep_alive, chunk_size,
-                          chunk_size + 2 - additional_size);
+          read_chunk_body(keep_alive, chunk_size, chunk_size + 2 - additional_size);
         } else {
           // A complete chunk.
           read_chunk(keep_alive, chunk_size);
@@ -849,8 +720,7 @@ private:
 
   void read_chunk(bool keep_alive, size_t length) {
     if (length > 0) {
-      const char *data =
-          boost::asio::buffer_cast<const char *>(read_buf_.data());
+      const char *data = boost::asio::buffer_cast<const char *>(read_buf_.data());
       append_chunk(std::string_view(data, length));
       read_buf_.consume(length + CRCF.size());
       read_chunk_head(keep_alive);
@@ -861,10 +731,8 @@ private:
     }
   }
 
-  void read_chunk_body(bool keep_alive, size_t chunk_size,
-                       size_t size_to_read) {
-    async_read(size_to_read, [this, self = shared_from_this(), keep_alive,
-                              chunk_size](auto ec, size_t) {
+  void read_chunk_body(bool keep_alive, size_t chunk_size, size_t size_to_read) {
+    async_read(size_to_read, [this, self = shared_from_this(), keep_alive, chunk_size](auto ec, size_t) {
       if (!ec) {
         read_chunk(keep_alive, chunk_size);
       } else {
@@ -901,14 +769,10 @@ private:
   void async_read(size_t size_to_read, Handler handler) {
     if (is_ssl()) {
 #ifdef CINATRA_ENABLE_SSL
-      boost::asio::async_read(*ssl_stream_, read_buf_,
-                              boost::asio::transfer_exactly(size_to_read),
-                              std::move(handler));
+      boost::asio::async_read(*ssl_stream_, read_buf_, boost::asio::transfer_exactly(size_to_read), std::move(handler));
 #endif
     } else {
-      boost::asio::async_read(socket_, read_buf_,
-                              boost::asio::transfer_exactly(size_to_read),
-                              std::move(handler));
+      boost::asio::async_read(socket_, read_buf_, boost::asio::transfer_exactly(size_to_read), std::move(handler));
     }
   }
 
@@ -916,12 +780,10 @@ private:
   void async_read_until(const std::string &delim, Handler handler) {
     if (is_ssl()) {
 #ifdef CINATRA_ENABLE_SSL
-      boost::asio::async_read_until(*ssl_stream_, read_buf_, delim,
-                                    std::move(handler));
+      boost::asio::async_read_until(*ssl_stream_, read_buf_, delim, std::move(handler));
 #endif
     } else {
-      boost::asio::async_read_until(socket_, read_buf_, delim,
-                                    std::move(handler));
+      boost::asio::async_read_until(socket_, read_buf_, delim, std::move(handler));
     }
   }
 
@@ -929,33 +791,11 @@ private:
   void async_write(const std::string &msg, Handler handler) {
     if (is_ssl()) {
 #ifdef CINATRA_ENABLE_SSL
-      boost::asio::async_write(*ssl_stream_, boost::asio::buffer(msg),
-                               std::move(handler));
+      boost::asio::async_write(*ssl_stream_, boost::asio::buffer(msg), std::move(handler));
 #endif
     } else {
-      boost::asio::async_write(socket_, boost::asio::buffer(msg),
-                               std::move(handler));
+      boost::asio::async_write(socket_, boost::asio::buffer(msg), std::move(handler));
     }
-  }
-
-  void close(bool close_ssl = true) {
-    boost::system::error_code ec;
-    if (close_ssl) {
-#ifdef CINATRA_ENABLE_SSL
-      if (ssl_stream_) {
-        ssl_stream_->shutdown(ec);
-        ssl_stream_ = nullptr;
-      }
-#endif
-    }
-
-    if (!has_connected_)
-      return;
-
-    has_connected_ = false;
-    timer_.cancel(ec);
-    socket_.shutdown(boost::asio::ip::tcp::socket::shutdown_both, ec);
-    socket_.close(ec);
   }
 
   void reset_timer() {
@@ -970,7 +810,7 @@ private:
         return;
       }
 
-      close(false); // don't close ssl now, close ssl when read/write error
+      close(false);  // don't close ssl now, close ssl when read/write error
       if (download_file_) {
         download_file_->close();
       }
@@ -979,7 +819,7 @@ private:
 
   void cancel_timer() {
     if (!cb_) {
-      return; // just for async request
+      return;  // just for async request
     }
 
     if (timeout_seconds_ == 0 || promise_) {
@@ -999,8 +839,7 @@ private:
 
 #ifdef CINATRA_ENABLE_SSL
   void upgrade_to_ssl() {
-    if (ssl_stream_)
-      return;
+    if (ssl_stream_) return;
 
     boost::asio::ssl::context ssl_context(boost::asio::ssl::context::sslv23);
     ssl_context.set_default_verify_paths();
@@ -1009,9 +848,7 @@ private:
     if (ssl_context_callback_) {
       ssl_context_callback_(ssl_context);
     }
-    ssl_stream_ = std::make_unique<
-        boost::asio::ssl::stream<boost::asio::ip::tcp::socket &>>(socket_,
-                                                                  ssl_context);
+    ssl_stream_ = std::make_unique<boost::asio::ssl::stream<boost::asio::ip::tcp::socket &>>(socket_, ssl_context);
     // verify peer TODO
   }
 #endif
@@ -1023,39 +860,32 @@ private:
     }
 
     auto self = this->shared_from_this();
-    async_write(multipart_str_,
-                [this, self, file = std::move(file)](
-                    boost::system::error_code ec, std::size_t) mutable {
-                  if (!ec) {
-                    multipart_str_.clear();
-                    send_file_data(std::move(file));
-                  } else {
-                    on_chunk_(ec, "send failed");
-                    close();
-                  }
-                });
+    async_write(multipart_str_, [this, self, file = std::move(file)](boost::system::error_code ec, std::size_t) mutable {
+      if (!ec) {
+        multipart_str_.clear();
+        send_file_data(std::move(file));
+      } else {
+        on_chunk_(ec, "send failed");
+        close();
+      }
+    });
   }
 
   std::string multipart_file_start(std::string filename) {
     std::string multipart_start;
     multipart_start.append("--" + BOUNDARY + CRCF);
-    multipart_start.append("Content-Disposition: form-data; name=\"" +
-                           std::string("test") + "\"; filename=\"" +
-                           std::move(filename) + "\"" + CRCF);
+    multipart_start.append("Content-Disposition: form-data; name=\"" + std::string("test") + "\"; filename=\"" + std::move(filename) + "\"" + CRCF);
     multipart_start.append(CRCF);
     return multipart_start;
   }
 
-  size_t total_multipart_size(size_t left_file_size,
-                              size_t multipart_start_size) {
-    return left_file_size + multipart_start_size + MULTIPART_END.size();
-  }
+  size_t total_multipart_size(size_t left_file_size, size_t multipart_start_size) { return left_file_size + multipart_start_size + MULTIPART_END.size(); }
 
   bool make_upload_data(std::ifstream &file) {
     bool eof = file.peek() == EOF;
     if (eof) {
       file.close();
-      return true; // finish all file
+      return true;  // finish all file
     }
 
     std::string content;
@@ -1084,9 +914,7 @@ private:
     }
     auto [headers, num_headers] = parser_.get_headers();
     for (size_t i = 0; i < num_headers; i++) {
-      copy_headers_.emplace_back(
-          std::string(headers[i].name, headers[i].name_len),
-          std::string(headers[i].value, headers[i].value_len));
+      copy_headers_.emplace_back(std::string(headers[i].name, headers[i].name_len), std::string(headers[i].value, headers[i].value_len));
     }
   }
 
@@ -1098,24 +926,17 @@ private:
     }
   }
 
-  void set_error_value(const callback_t &cb,
-                       const boost::asio::error::basic_errors &,
-                       const std::string &error_msg) {
+  void set_error_value(const callback_t &cb, const boost::asio::error::basic_errors &, const std::string &error_msg) {
     if (promise_) {
-      promise_->set_value(
-          {boost::asio::error::make_error_code(
-               boost::asio::error::basic_errors::invalid_argument),
-           404, error_msg});
+      promise_->set_value({boost::asio::error::make_error_code(boost::asio::error::basic_errors::invalid_argument), 404, error_msg});
     }
     if (cb) {
-      cb({boost::asio::error::make_error_code(
-              boost::asio::error::basic_errors::invalid_argument),
-          404, error_msg});
+      cb({boost::asio::error::make_error_code(boost::asio::error::basic_errors::invalid_argument), 404, error_msg});
     }
     read_close_finished_ = {};
   }
 
-private:
+  private:
   std::atomic_bool has_connected_ = false;
   callback_t cb_;
   std::atomic_bool in_progress_ = false;
@@ -1124,8 +945,7 @@ private:
   boost::asio::ip::tcp::resolver resolver_;
   boost::asio::ip::tcp::socket socket_;
 #ifdef CINATRA_ENABLE_SSL
-  std::unique_ptr<boost::asio::ssl::stream<boost::asio::ip::tcp::socket &>>
-      ssl_stream_;
+  std::unique_ptr<boost::asio::ssl::stream<boost::asio::ip::tcp::socket &>> ssl_stream_;
   std::function<void(boost::asio::ssl::context &)> ssl_context_callback_;
 #endif
   boost::asio::steady_timer timer_;
@@ -1142,8 +962,7 @@ private:
 
   std::string chunked_result_;
   std::shared_ptr<std::ofstream> download_file_ = nullptr;
-  std::function<void(boost::system::error_code, std::string_view)> on_chunk_ =
-      nullptr;
+  std::function<void(boost::system::error_code, std::string_view)> on_chunk_ = nullptr;
 
   std::string multipart_str_;
   size_t start_;
@@ -1156,4 +975,4 @@ private:
   std::weak_ptr<std::promise<response_data>> weak_;
   bool sync_ = false;
 };
-} // namespace cinatra
+}  // namespace cinatra

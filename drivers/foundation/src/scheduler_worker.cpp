@@ -1,7 +1,5 @@
 #include "scheduler_worker.h"
 
-#include <absl/cleanup/cleanup.h>
-
 #include <iostream>
 
 #include "abstract_agent.h"
@@ -81,6 +79,9 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
     if (disposed_) return 0;  //整个SchedulerWorker要销毁
 
     if (id >= concurrency_) return 0;  //本线程不在并发线程数量范围内
+    if (agent_.commnds_.empty() && agent_.soe_commnds_.empty()) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    }
 
     for (int i = 0; i < commnds.size();) {
       if (disposed_) return 0;
@@ -114,9 +115,15 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
         return 0;
       }
     }
+
+    //监察是否存在写命令，优先处理写指令,要从整个Agent去看
+    std::shared_ptr<ICommand> cmdWr = agent_.GetControlCommand();
+    if (cmdWr != nullptr) {
+      agent_.executor_->Exec(*cmdWr, *transfer);
+    }
+
     ++collect_index;
 
-    std::this_thread::sleep_for(std::chrono::milliseconds(5));
     if (0 == id && agent_.soe_commnds_.size() > 0) {
       auto& ins = SoeAppImpl::GetInstance();
       if (false == ins.IsInited()) {
