@@ -13,7 +13,6 @@
 #include "pkg/boarddef/platform.h"
 
 using google::protobuf::Empty;
-
 using internal::pkg::proto::common::CommonMsg;
 using internal::pkg::proto::common::CommonReqMsg;
 using internal::pkg::proto::common::DebugParams;
@@ -75,7 +74,8 @@ class NorthApp : public IApp, public INorthPlatform {
   IBlobPusher* BlobPusherCreate() override;
   int BlobPusherDestory(IBlobPusher* bp) override;
 
-  int LssuedAlarmRule(std::map<std::string, std::vector<JSRule>>& rules) override;
+  int LssuedAlarmRule(
+      std::map<std::string, std::vector<JSRule>>& rules) override;
 
   int Open(BlobInfo& info);
   int Write(BlobInfo& info, void* buf, int len);
@@ -106,6 +106,8 @@ class NorthApp : public IApp, public INorthPlatform {
 
   int DebugPrint(const DebugParams* request, Empty* response);
 
+  int AdvancedRPC(const CommonReqMsg* request, CommonMsg* response);
+
  private:
   //创建所有的北向代理
   int createNorths();
@@ -126,6 +128,9 @@ class NorthApp : public IApp, public INorthPlatform {
   //根据北向代理名设置北向代理
   void setNorthByName(const std::string& northName,
                       const std::shared_ptr<Northor>& northor);
+  //调用拓展接口(允许先初始化北向)
+  int advancedRPC(const CommonReqMsg* request, std::string& northorName,
+                  std::string& result);
 
  private:
   static NorthApp* g_pNorthApp;                    //北向服务单例
@@ -139,8 +144,8 @@ class NorthApp : public IApp, public INorthPlatform {
   ISouthPlatform* collectApp_;         //上游的采集业务
   ITsdb* tsdbApp_;                     //同级的时序存储服务
   // std::shared_ptr<EventApp> m_eventApp;  //告警App
-  std::atomic<int> valueQueueCount_;   //订阅测点队列总数
-  std::atomic<int> eventQueueCount_;   //订阅事件队列总数
+  std::atomic<int> valueQueueCount_;  //订阅测点队列总数
+  std::atomic<int> eventQueueCount_;  //订阅事件队列总数
 
   std::unordered_map<std::string, XnorthOption>
       idToNorthOption_;               //北向id与北向配置信息

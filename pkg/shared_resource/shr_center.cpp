@@ -32,8 +32,8 @@ bool SHRCenter::UpdateResource(bool violently) {
   // TODO:使用SharedResourceConfig::time_out编译不过
   Info("SHRCenter send UpdateResource request with time out: 50s");
   auto cli = cinatra::client_factory::instance().new_client();
-  cinatra::response_data resp = cli->get(
-      SharedResourceConfig::cmdb_resource_url, SharedResourceConfig::time_out);
+  std::shared_ptr<void> _{nullptr, [&](auto&&) { cli->close(); }};
+  cinatra::response_data resp = cli->get(SharedResourceConfig::cmdb_resource_url, SharedResourceConfig::time_out);
 
   if (resp.status == 200) {
     Info("SHRCenter UpdateResource success");
@@ -79,9 +79,7 @@ void SHRCenter::Detach(const std::shared_ptr<IResourceSubscriber>& subscriber) {
   }
 }
 
-void SHRCenter::AddSHREvent(const SHREvent& shrEvent) {
-  m_shrEventQueue.Push(shrEvent);
-}
+void SHRCenter::AddSHREvent(const SHREvent& shrEvent) { m_shrEventQueue.Push(shrEvent); }
 
 void SHRCenter::ProcessSHREvent() {
   pthread_setname_np(pthread_self(), "shr_process");
@@ -94,16 +92,13 @@ void SHRCenter::ProcessSHREvent() {
       m_upToDate = false;
       switch (shrEvent._type) {
         case SHREventType::Delete:
-          OnDevicesDeleted(
-              std::static_pointer_cast<ResourceIDs>(shrEvent._data));
+          OnDevicesDeleted(std::static_pointer_cast<ResourceIDs>(shrEvent._data));
           break;
         case SHREventType::Update:
-          OnDevicesUpdate(
-              std::static_pointer_cast<nlohmann::json>(shrEvent._data));
+          OnDevicesUpdate(std::static_pointer_cast<nlohmann::json>(shrEvent._data));
           break;
         case SHREventType::Template:
-          OnTemplatesUpdate(
-              std::static_pointer_cast<TemplateIDs>(shrEvent._data));
+          OnTemplatesUpdate(std::static_pointer_cast<TemplateIDs>(shrEvent._data));
           break;
         default:
           Error("SHRCenter: unknown resource event type: {}", shrEvent._type);
@@ -113,8 +108,7 @@ void SHRCenter::ProcessSHREvent() {
   }
 }
 
-void SHRCenter::OnDevicesDeleted(
-    const std::shared_ptr<ResourceIDs>& resource_ids) {
+void SHRCenter::OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) {
   OpDebug("SHRCenter delete devices processing");
   std::lock_guard<std::shared_mutex> lock(m_mtxSubscriber);
   std::shared_ptr<IResourceSubscriber> subscriber;
@@ -130,8 +124,7 @@ void SHRCenter::OnDevicesDeleted(
   }
 }
 
-void SHRCenter::OnDevicesUpdate(
-    const std::shared_ptr<nlohmann::json>& resources) {
+void SHRCenter::OnDevicesUpdate(const std::shared_ptr<nlohmann::json>& resources) {
   OpDebug("SHRCenter update devices processing");
   std::lock_guard<std::shared_mutex> lock(m_mtxSubscriber);
   std::shared_ptr<IResourceSubscriber> subscriber;
@@ -147,8 +140,7 @@ void SHRCenter::OnDevicesUpdate(
   }
 }
 
-void SHRCenter::OnTemplatesUpdate(
-    const std::shared_ptr<TemplateIDs>& templateIDs) {
+void SHRCenter::OnTemplatesUpdate(const std::shared_ptr<TemplateIDs>& templateIDs) {
   OpDebug("SHRCenter update template processing");
   std::lock_guard<std::shared_mutex> lock(m_mtxSubscriber);
   std::shared_ptr<IResourceSubscriber> subscriber;

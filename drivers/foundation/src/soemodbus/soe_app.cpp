@@ -5,8 +5,9 @@
 #include <absl/strings/strip.h>
 #include <sys/stat.h>
 #include <sys/types.h>
-#include <fstream>
+
 #include <chrono>
+#include <fstream>
 
 #include "board.h"
 #include "log/log.h"
@@ -44,32 +45,32 @@ bool SoeAppImpl::SetTransfer(ITransfer& transfer) {
 
 bool SoeAppImpl::IsInited() { return isInited; }
 
-uint64_t SoeAppImpl::GetLastSoeTime(std::string board_id){
+uint64_t SoeAppImpl::GetLastSoeTime(std::string board_id) {
   std::lock_guard<std::mutex> lock(soe_t_mutex);
-  std::string soe_board_timefile = "./.soe_time_"+board_id+".txt";
+  std::string soe_board_timefile = "./.soe_time_" + board_id + ".txt";
   std::ifstream fin(soe_board_timefile);
   int64_t t_soe_last = 0;
-  if(!fin){
+  if (!fin) {
     auto tn = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now());
     auto tm = std::chrono::duration_cast<std::chrono::milliseconds>(tn.time_since_epoch());
     t_soe_last = tm.count();
     std::ofstream fout(soe_board_timefile);
-    if(fout){
+    if (fout) {
       fout << t_soe_last;
       fout.close();
     }
-  }else{
+  } else {
     fin >> t_soe_last;
     fin.close();
   }
   return t_soe_last;
 }
 
-void SoeAppImpl::SetLastSoeTime(std::string board_id,uint64_t t){
+void SoeAppImpl::SetLastSoeTime(std::string board_id, uint64_t t) {
   std::lock_guard<std::mutex> lock(soe_t_mutex);
-  std::string soe_board_timefile = "./.soe_time_"+board_id+".txt";
+  std::string soe_board_timefile = "./.soe_time_" + board_id + ".txt";
   std::ofstream fout(soe_board_timefile);
-  if(fout){
+  if (fout) {
     fout.clear();
     fout << t;
     fout.close();
@@ -77,13 +78,13 @@ void SoeAppImpl::SetLastSoeTime(std::string board_id,uint64_t t){
 }
 
 void SoeAppImpl::ProcessSoe(std::shared_ptr<ICommand> pcmd) {
-  std::string board_id="";
+  std::string board_id = "";
   {
     std::shared_ptr<Board> board = pcmd->board_.lock();
-    if(nullptr == board) {
+    if (nullptr == board) {
       return;
     }
-    if(XbrotherStatus::Normal != board->status_.Value()) {
+    if (XbrotherStatus::Normal != board->status_.Value()) {
       return;
     }
     board_id = board->board_info_->resource_id;
@@ -94,7 +95,7 @@ void SoeAppImpl::ProcessSoe(std::shared_ptr<ICommand> pcmd) {
   auto& spotList = command->spots_;
   if (spotList.size() < 1) return;
 
-  uint64_t t_soe_next,t_soe_last;
+  uint64_t t_soe_next, t_soe_last;
   t_soe_next = t_soe_last = GetLastSoeTime(board_id);
 
   XbrotherStatus br_sts = XbrotherStatus::Normal;
@@ -127,11 +128,11 @@ void SoeAppImpl::ProcessSoe(std::shared_ptr<ICommand> pcmd) {
             uint64_t time_ms = strtoul(time_ms_str.c_str(), &pEnd, 10);
             time_ms += timestamp * 1000;
             uint16_t quality = atoi(quality_str.c_str());
-            Debug("soe_app pushValue spot_info id:{}  value:{}  timestamp:{}  time_ms:{}  quality:{} t_soe_last:{}", spot->resource_id.c_str(), val_str.c_str(), timestamp,
-                 time_ms, quality, t_soe_last);
-            if(time_ms > t_soe_last){
-              valList.emplace_back(spot->id, spot->resource_id, val_str, br_sts, timestamp, quality, time_ms);
-              if( time_ms > t_soe_next) {
+            Debug("soe_app pushValue spot_info id:{}  value:{}  timestamp:{}  time_ms:{}  quality:{} t_soe_last:{}", spot->resource_id.c_str(), val_str.c_str(),
+                  timestamp, time_ms, quality, t_soe_last);
+            if (time_ms > t_soe_last) {
+              valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, val_str, br_sts, timestamp, quality, time_ms);
+              if (time_ms > t_soe_next) {
                 t_soe_next = time_ms;
               }
             }
@@ -139,10 +140,10 @@ void SoeAppImpl::ProcessSoe(std::shared_ptr<ICommand> pcmd) {
           }
         }
       }
-      if(t_soe_next > t_soe_last){
-          t_soe_last = t_soe_next;
-          SetLastSoeTime(board_id,t_soe_last);
-     }
+      if (t_soe_next > t_soe_last) {
+        t_soe_last = t_soe_next;
+        SetLastSoeTime(board_id, t_soe_last);
+      }
       if (valList.size() > 0) {
         auto brd = command->board_.lock();
         if (brd != nullptr) {

@@ -1,14 +1,14 @@
 #include "mqtt_center.h"
 
-#include <cinatra.hpp>
-
 #include "blob_file_mgr.h"
 #include "debug_logger.h"
+#include "nlohmann/json.hpp"
 #include "shell_util.h"
 #include "strings/x_split.h"
 namespace xbrother {
 namespace xboard {
-
+using internal::pkg::proto::north::Resource;
+using internal::pkg::proto::north::ResourceBundle;
 MqttCenter::MqttCenter() { m_clientMgr = std::make_shared<MqttClientMgr>(); }
 MqttCenter::~MqttCenter() { FreeNorth(); }
 
@@ -107,7 +107,8 @@ int MqttCenter::UpdateOption(const XnorthOption& option) {
         try {
           int usageLeft = std::stoi(usage);
           if (usageLeft < 10485760) {
-            Info("avaliable space less than 10 G ,avaliable space:{}", usageLeft);
+            Info("avaliable space less than 10 G ,avaliable space:{}",
+                 usageLeft);
             return NORTH_REQUEST_ERROR;
           }  // left more than 10G,then use local space to save file
 
@@ -338,11 +339,33 @@ void MqttCenter::RevcResource() {
     }
 
     string temStr = buf.substr(pos + 2, size - pos - 2);
-    if (temStr.size() < 10) {
+    if (buf.find("@EOF") != string::npos) {
+      //含结束符的数据包不做转换，直接push
       Error("RevcResource data end:{}", temStr.c_str());
+      PushResource(temStr, temStr, token);
+    } else {
+      //资源resource ID根据上层KE版本转换
+      std::string result;
+      ResourceBundle resourceBundle;
+      resourceBundle.ParseFromString(temStr);
+      for (int i = 0; i < resourceBundle.resources_size(); i++) {
+        if (resourceBundle.resources(i).parent_id() == "project_root") continue;
+        nlohmann::json resJs;
+        try {
+          resJs =
+              nlohmann::json::parse(resourceBundle.resources(i).attributes());
+          resourceBundle.mutable_resources(i)->set_resource_id(
+              (std::string)(resourceBundle.resources(i).parent_id()) + "_" +
+              (std::string)resJs["map_ids"]);
+        } catch (const std::exception& e) {
+          Error("parse resource failed! err:{},rid:{}", e.what(),
+                resourceBundle.resources(i).resource_id());
+          continue;
+        }
+      }
+      resourceBundle.SerializePartialToString(&result);
+      PushResource(temStr, result, token);
     }
-
-    PushResource(temStr, token);
 
     buf.clear();
     buf.shrink_to_fit();
@@ -491,17 +514,24 @@ void MqttCenter::RecvEvent() {
 }
 
 void MqttCenter::PushResource(const std::string& resource,
+                              const std::string& resource_transform,
                               const std::string& id) {
-  Debug("PushResource, id:{}", id);
+  // Debug("PushResource, id:{},resource:{}", id, resource);
   if (id.empty()) {
     std::lock_guard<std::mutex> lock(m_mutex);
     for (auto client : m_clientMgr->GetAllClient()) {
-      client.second->PushResource(resource);
+      if (client.second->IsNewVersionKE())
+        client.second->PushResource(resource);
+      else
+        client.second->PushResource(resource_transform);
     }
   } else {
     auto client = m_clientMgr->GetClient(id);
     if (client != nullptr) {
-      client->PushResource(resource);
+      if (client->IsNewVersionKE())
+        client->PushResource(resource);
+      else
+        client->PushResource(resource_transform);
     } else {
       Error("{} unknow client id:{}", __FUNCTION__, id);
     }
@@ -546,33 +576,21 @@ void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient,
     }
 
     Info("DoGetResource client id:{}", clientId);
-
-    rapidjson::Document objReq;
-    objReq.SetObject();
-    rapidjson::Document::AllocatorType& allocator = objReq.GetAllocator();
-    objReq.AddMember("version", 0, allocator);
-    objReq.AddMember("type", "async", allocator);
-
-    rapidjson::Value real_value(rapidjson::kStringType);
-    real_value.SetString(clientId.c_str(), clientId.size());
-    objReq.AddMember("token", real_value, allocator);
-
-    rapidjson::StringBuffer sb;
-    rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(sb);
-    objReq.Accept(writer);
-    std::string objReqStr = sb.GetString();
+    nlohmann::json objReq;
+    objReq["version"] = 0;
+    objReq["type"] = "async";
+    objReq["token"] = clientId;
 
     //这里目前也是写死，原来的xnorth是配置化
     // httpClient client("127.0.0.1", 80, 10000);
     // handy::HttpRequest& req = client.GetRequest();
 
     // req.body = objReqStr;
-    Info("DoGetResource req={}", objReqStr.c_str());
+    Info("DoGetResource req={}", objReq.dump());
     // auto& resp = client.POST("/xcmdb.Cmdb/ListGetLocalResources", req);
-
-    std::string url = "http://127.0.0.1:80/xcmdb.Cmdb/ListGetLocalResources";
     auto cli = cinatra::client_factory::instance().new_client();
-    cinatra::response_data resp = cli->post(url, objReqStr);
+    std::string url = "http://127.0.0.1:80/xcmdb.Cmdb/ListGetLocalResources";
+    cinatra::response_data resp = cli->post(url, objReq.dump());
 
     if (resp.status != 200) {
       Error("client.POST failed, status:{}", resp.status);
@@ -580,6 +598,7 @@ void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient,
       std::string content = resp.resp_body.data();
       Info("DoGetResource recv={}", content.c_str());
     }
+    cli->close();
   };
   thread t(DoGetResource);
   t.detach();
@@ -610,7 +629,8 @@ int MqttCenter::DebugConnectionNorth(std::string& params) {
   util::SplitStringToMap(params, ";", "=", paramMap);
   std::string rid, ts;
   int tsInt = 1;
-  if (paramMap.find("rid") != paramMap.end() && paramMap.find("ts") != paramMap.end()) {
+  if (paramMap.find("rid") != paramMap.end() &&
+      paramMap.find("ts") != paramMap.end()) {
     rid = paramMap["rid"];
     ts = paramMap["ts"];
   } else {

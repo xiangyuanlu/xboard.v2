@@ -8,19 +8,16 @@
 
 #include "modbus_packet.h"
 
-ModbusCommand::ModbusCommand(CommandType mode, const std::string& protocol, int addr, int code, int regBegin,
-                             int regNum)
-    : manual_(true) {
+ModbusCommand::ModbusCommand(CommandType mode, const std::string& protocol, int addr, int code, int regBegin, int regNum) : manual_(true) {
   command_type_ = mode;
   request_ = std::make_shared<ModbusRequestPacket>(mode, protocol, addr, code, regBegin, regNum);
-  response_ = std::make_shared<ModbusResponsePacket>(protocol, addr, code, regBegin, regNum);
+  response_ = std::make_shared<ModbusResponsePacket>(mode, protocol, addr, code, regBegin, regNum);
 }
 
-ModbusCommand::ModbusCommand(const std::string& protocol, int maxReg, int addr, int code)
-    : maxReg_(maxReg), manual_(false) {
+ModbusCommand::ModbusCommand(const std::string& protocol, int maxReg, int addr, int code) : maxReg_(maxReg), manual_(false) {
   command_type_ = CommandType::ReadCommand;
-  request_ = std::make_shared<ModbusRequestPacket>(CommandType::ReadCommand, protocol, addr, code, 0, 0);
-  response_ = std::make_shared<ModbusResponsePacket>(protocol, addr, code, 0, 0);
+  request_ = std::make_shared<ModbusRequestPacket>(command_type_, protocol, addr, code, 0, 0);
+  response_ = std::make_shared<ModbusResponsePacket>(command_type_, protocol, addr, code, 0, 0);
 }
 
 //动态构建一个写命令
@@ -28,8 +25,8 @@ std::shared_ptr<ICommand> ModbusCommand::Clone(std::variant<int64_t, double, std
   //请求包
   auto req = std::dynamic_pointer_cast<ModbusRequestPacket>(request_);
   auto resp = std::dynamic_pointer_cast<ModbusResponsePacket>(response_);
-  std::shared_ptr<ModbusCommand> cmd = std::make_shared<ModbusCommand>(
-      CommandType::WriteCommand, req->protocol_, req->addr_, req->code_, req->regBegin_, req->regNum_);
+  std::shared_ptr<ModbusCommand> cmd =
+      std::make_shared<ModbusCommand>(CommandType::WriteCommand, req->protocol_, req->addr_, req->code_, req->regBegin_, req->regNum_);
   //生成要写入的参数
 
   cmd->board_ = this->board_;
@@ -68,8 +65,7 @@ bool ModbusCommand::TryPushSpot(std::shared_ptr<Spot> spot, uint code, uint regB
   if (manual_) {
     auto req = std::dynamic_pointer_cast<ModbusRequestPacket>(request_);
 
-    if ((req->code_ != code) || (regBegin < req->regBegin_) || (regEnd > (req->regNum_ + req->regBegin_ - 1)))
-      return false;
+    if ((req->code_ != code) || (regBegin < req->regBegin_) || (regEnd > (req->regNum_ + req->regBegin_ - 1))) return false;
 
     //计算偏移量
     auto resp = std::dynamic_pointer_cast<ModbusResponsePacket>(response_);

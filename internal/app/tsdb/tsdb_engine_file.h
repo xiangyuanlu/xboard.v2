@@ -94,6 +94,7 @@ class TsdbEngineFile : public ITsdbEngine {
   int timeZone = 8;
 
   int invaildSpots = 0;
+  std::thread work_thread_;
 };
 }  // namespace xboard
 }  // namespace xbrother

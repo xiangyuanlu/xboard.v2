@@ -41,6 +41,7 @@ MqttClient::MqttClient(std::shared_ptr<TNorthOption> option)
   m_eventSize = 0;
   m_resourceSize = 0;
   m_allResourceSize = 0;
+  m_version = "";
   m_timeLastClean = std::chrono::steady_clock::now();
 }
 
@@ -177,23 +178,27 @@ void MqttClient::Start() {
     m_run = true;
     //运行
     m_threadRun = thread(&MqttClient::Run, this);
-    m_threadRun.detach();
+    // m_threadRun.detach();
 
     //监控
     m_threadMonitor = thread(&MqttClient::Monitor, this);
-    m_threadMonitor.detach();
+    // m_threadMonitor.detach();
   }
 }
 
 void MqttClient::Stop() {
   Info("Stop client id:{}", m_option->sId);
-  std::lock_guard<std::mutex> lock(m_muOther);
-  if (m_mosq != NULL && m_run == true) {
-    m_run = false;
-    mosquitto_loop_stop(m_mosq, true);
-    mosquitto_destroy(m_mosq);
-    mosquitto_lib_cleanup();
+  {
+    std::lock_guard<std::mutex> lock(m_muOther);
+    if (m_mosq != NULL && m_run == true) {
+      m_run = false;
+      mosquitto_loop_stop(m_mosq, true);
+      mosquitto_destroy(m_mosq);
+      mosquitto_lib_cleanup();
+    }
   }
+  if (m_threadMonitor.joinable()) m_threadMonitor.join();
+  if (m_threadRun.joinable()) m_threadRun.join();
 }
 
 void MqttClient::SetOption(std::shared_ptr<TNorthOption> option) {
@@ -304,15 +309,19 @@ void MqttClient::OnDisConnect(struct mosquitto* mosq, void* obj,
         mqtt->m_option->ToString(), reason_code,
         mosquitto_connack_string(reason_code));
   mqtt->SetConnect(false);
+  if (!mqtt->m_option->isStandard) {
+    mqtt->SetReg(false, "");
+    Info("Unstandard protocol do register when reconnecting");
+  }
 }
 
 void MqttClient::Monitor() {
   long long int count = 0;
   while (m_run) {
-    std::this_thread::sleep_for(1s);
+    std::this_thread::sleep_for(500ms);
     count++;
     // 1分钟检测一次，如果注册没响应则重新发起
-    if (count % 60 == 0) {
+    if (count % 120 == 0) {
       if (IsConnect() && !IsReg()) {
         Info("Monitor try DoRegister, clientOption:{}", m_option->ToString());
         DoRegister();
@@ -472,7 +481,10 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj,
     RegisterResponse reg;
     reg.ParseFromArray(msg->payload, msg->payloadlen);
     std::string token = reg.token();
-    Info("OnMessage client id:{}, token:{}", mqtt->GetOption()->sId, token);
+
+    mqtt->SetVersion(reg.version());
+    Info("OnMessage client id:{}, token:{},version:{}", mqtt->GetOption()->sId,
+         token, reg.version());
     //设置token
     mqtt->SetReg(true, token);
     //重设账号密码
@@ -582,6 +594,12 @@ void MqttClient::PushEvent(const std::string& event) {
 
 bool MqttClient::Preprocess(std::shared_ptr<SpotValue>& header,
                             std::shared_ptr<std::vector<SpotValue>>& body) {
+  //兼容旧版本以标准化ID构成的resource_id
+  if (m_version.empty()) {
+    for (auto it = body->begin(); it != body->end(); ++it) {
+      it->resource_id = header->resource_id + "_" + it->standard_id;
+    }
+  }
   if (!m_option->needTimingPush) return true;
   if (body->empty()) {
     uint64 t = header->timestamp;
@@ -608,6 +626,7 @@ bool MqttClient::Preprocess(std::shared_ptr<SpotValue>& header,
 
   for (auto it = body->begin(); it != body->end();) {
     uint64 t = it->timestamp;
+
     std::string id = it->resource_id;
     int s = it->status;
     if (IsConnect() && IsReg()) {
@@ -698,7 +717,7 @@ void MqttClient::ProccessSpotValue() {
       if (!IsConnect() && m_option->needBreakCache) {
         iCount = 60;  //未达到大小,1分钟存一次文件
       } else {
-        iCount = 2;
+        iCount = 0;
       }
       if (dataDuration.count() < iCount) {
         break;
@@ -862,7 +881,8 @@ void MqttClient::WriteBreakCache(const char* data, int len) {
     try {
       int usedSpace = std::stoi(usage);
       if (usedSpace > 10485760) {
-        Error("used space more than 10 G ,remove all saved file, usage:{}", usedSpace);
+        Error("used space more than 10 G ,remove all saved file, usage:{}",
+              usedSpace);
         std::string cmd = "rm -rf " + m_breakCacheDir + "/*";
         ExecCmdWithoutResult(cmd);
 
@@ -1052,7 +1072,8 @@ bool MqttClient::PushToServer(void* payloadData, const int& payloadLen,
     if (rc == MOSQ_ERR_SUCCESS) {
       return true;
     } else {
-      Debug("PushToServer id:{}, mosquitto_publish error, info:{}", m_option->sId, mosquitto_strerror(rc));
+      Debug("PushToServer id:{}, mosquitto_publish error, info:{}",
+            m_option->sId, mosquitto_strerror(rc));
     }
   }
   return false;
@@ -1095,6 +1116,15 @@ void MqttClient::SetReg(bool reg, const std::string& token) {
   m_isRegister = reg;
 }
 
+void MqttClient::SetVersion(const std::string& ver) {
+  std::lock_guard<std::mutex> lock(m_muOther);
+
+  m_version = ver;
+}
+bool MqttClient::IsNewVersionKE() {
+  // XTWIN:new  V3R4:old
+  return m_version == "XTWIN";
+}
 void MqttClient::SetConnect(bool flag) {
   std::lock_guard<std::mutex> lock(m_muOther);
   m_isConnect = flag;

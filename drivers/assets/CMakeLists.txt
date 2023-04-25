@@ -9,6 +9,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "assets_command_builder.cpp"
 "protocol/assets_packet.cpp"
 "protocol/assets_command.cpp"
+"assets_agent.cpp"
 )
 
 

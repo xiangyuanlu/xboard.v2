@@ -39,6 +39,7 @@ TsdbEngineFile::~TsdbEngineFile() {
     compressBuff_ = nullptr;
     compressBuffSize_ = 0;
   }
+  if (work_thread_.joinable()) work_thread_.join();
 }
 
 int TsdbEngineFile::Init(const StorageStaticConf *staticConf, const StorageDynamicConf *dynamicConf, const std::string &conf) {
@@ -137,7 +138,8 @@ int TsdbEngineFile::Init(const StorageStaticConf *staticConf, const StorageDynam
   //启动文件存储处理线程
   loopRun_ = true;
   std::thread taskThread(&TsdbEngineFile::SaveToFileLoop, this);
-  taskThread.detach();
+  work_thread_.swap(taskThread);
+  // taskThread.detach();
 
   return SUCCESS_X;
 }

@@ -76,7 +76,7 @@ int main(int argc, char *argv[]) {
   //注册信号，通过kill -USR1调低日志等级，通过kill -USR2恢复日志等级
   signal(SIGUSR1, [](int sig) {
     Warn("{} : receive SIGUSR1 to reduce log level", xbrother::xboard::Version::kName);
-    xbrother::log::getLog().setLogLevel("debug");
+    xbrother::log::getLog().setLogLevel("trace");
   });
   signal(SIGUSR2, [](int sig) {
     Warn("{} : receive SIGUSR2 to recover log level", xbrother::xboard::Version::kName);

@@ -1,0 +1,47 @@
+#pragma once
+
+#include <string>
+
+#include "third_party/xpack/xml.h"
+
+namespace xbrother {
+namespace xboard {
+
+/*
+消息数据体
+是真正或者最直接使用到的消息参数，能够直接在string和参数结构体进行互相转换
+封装的意义在于能够直接使用函数模板实现序列化和反序列化方法，并且支持进一步加工成Soap消息的多态
+ */
+class SerialObject {
+ public:
+  SerialObject() = default;
+  SerialObject(const std::string& str) : m_data(str) {}
+  virtual ~SerialObject() = default;
+
+  inline const std::string& Data() const { return m_data; }
+
+ protected:
+  std::string m_data;  //缓存
+};
+
+class SerialXML : public SerialObject {
+ public:
+  SerialXML() = default;
+  SerialXML(const std::string& str) : SerialObject(str) {}
+  virtual ~SerialXML() = default;
+  //从参数对象
+  template <class T>
+  SerialXML(T&& obj, const std::string& nodeName) {
+    m_data = xpack::xml::encode(obj, nodeName);
+  }
+
+  template <class T>
+  void GetObject(T& obj) {
+    xpack::xml::decode(m_data, obj);
+  }
+};
+
+using UserData = SerialXML;
+
+}  // namespace xboard
+}  // namespace xbrother

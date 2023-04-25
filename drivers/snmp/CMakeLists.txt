@@ -19,6 +19,7 @@ target_sources(${TARGET_NAME} PRIVATE
         "snmp_agent.cpp"
         "snmp_command_builder.cpp"
         "snmp_command_executor.cpp"
+        "snmpv3_command_executor.cpp"
         "snmp.cpp"
        )
 

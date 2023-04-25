@@ -14,7 +14,7 @@ add_library(${TARGET_NAME} SHARED)
 
 include(sqlite3)
 include(XLib)
-# include(protobuf)
+
 
 target_compile_definitions(${TARGET_NAME} PUBLIC "CMAKE_INCLUDE_STRA")
 
@@ -33,11 +33,6 @@ target_sources(${TARGET_NAME} PRIVATE
 )
 
 target_link_libraries(${TARGET_NAME} 
-# xlib::error 
-# protobuf::libprotobuf
-# xlib::utils 
-# platform_pkg 
-# xlib::shared_resource
 sqlite3 appmgr)
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")

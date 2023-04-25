@@ -33,12 +33,12 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       command.xSts_ = XbrotherStatus::Normal;
       std::string valTxt;
       if (board->status_.Value() == XbrotherStatus::CommunicationError) {
-        valList.emplace_back(spot->id, spot->resource_id, "-", XbrotherStatus::CommunicationError, timeNow);
+        valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, "-", XbrotherStatus::CommunicationError, timeNow);
         cmdSts = CommandStatus::kStatusResponseErr;
         continue;
 
       } else if (board->status_.Value() == XbrotherStatus::StopCollect) {
-        valList.emplace_back(spot->id, spot->resource_id, "-", XbrotherStatus::StopCollect, timeNow);
+        valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, "-", XbrotherStatus::StopCollect, timeNow);
         cmdSts = CommandStatus::kStatusStop;
         continue;
       }
@@ -56,7 +56,7 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
             break;
         }
 
-        valList.emplace_back(spot->id, spot->resource_id, valTxt, XbrotherStatus::StopCollect, timeNow);
+        valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt, XbrotherStatus::StopCollect, timeNow);
         continue;
       }
 
@@ -82,7 +82,7 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       //   }
       //   spot->lastValue_ = valTxt;
       // }
-      valList.emplace_back(spot->id, spot->resource_id, valTxt, XbrotherStatus::Normal, timeNow);
+      valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt, XbrotherStatus::Normal, timeNow);
     }
     if (valList.size() > 0) {
       SpotValue brdVal;

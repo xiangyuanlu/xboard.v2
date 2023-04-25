@@ -43,7 +43,8 @@ bool SnmpService::UpdateOption(const SnmpOption &option) {
   // if (option.version == Snmp_pp::version3) return false;
   bool res = m_option.port != option.port;
   m_option = option;
-  return res;
+  //服务可能被异常关闭
+  return res || !m_bRunFlag;
 }
 
 int SnmpService::Start() {

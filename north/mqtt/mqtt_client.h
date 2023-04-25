@@ -133,7 +133,9 @@ class MqttClient {
   mosquitto* GetMos();
   bool IsReg();
   bool IsConnect();
+  bool IsNewVersionKE();
   void SetReg(bool reg, const std::string& token);
+  void SetVersion(const std::string& ver);
   void SetConnect(bool flag);
   void UnStandardStep();
 
@@ -160,6 +162,9 @@ class MqttClient {
   bool m_isConnect;
   //注册标识
   bool m_isRegister;
+
+  //上层版本
+  std::string m_version;
   //注册返回
   std::string m_token;
   //线程对象

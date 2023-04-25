@@ -1,30 +1,23 @@
 //从wsdl文件解析出soap消息模板
+/*
+通常的wsdl可能有多个portType，这将会解出多个报文模板，但B接口只有一个
+为方便起见，视为一个wsdl文件只含一个portype，解出一个input和一个output
+*/
 #pragma once
 #include <string>
-#include <unordered_map>
 
-#include "tinyxml2.h"
+#include "third_party/rapidxml/rapidxml.hpp"
 
 namespace xbrother {
 namespace xboard {
-class BWSDLparser {
+class WSDLhelper {
  public:
-  int CreateTemplate(tinyxml2::XMLDocument& wsdlDoc,
-                     tinyxml2::XMLDocument& reqTemp,
-                     tinyxml2::XMLDocument& respTemp);
+  WSDLhelper() = default;
+  WSDLhelper(const std::string& wsdlPath);
 
- private:
-  void DefineEnvelope(tinyxml2::XMLElement* envNode, std::string& sName);
+  bool Parse(const std::string& strContent);
 
-  tinyxml2::XMLElement* CreateCommonBody(tinyxml2::XMLElement* envNode,
-                                         const char* operationName);
-
-  void DefineInvoke(tinyxml2::XMLElement* invokeNode,
-                    tinyxml2::XMLElement* bindingOperation,
-                    const char* operationName);
-
-  tinyxml2::XMLElement* CreateDataBody(tinyxml2::XMLElement* msgElement,
-                                       tinyxml2::XMLElement* invokeNode);
+  bool ParseFile(const std::string& wsdlPath);
 
  private:
   //用于设置节点的命名空间
@@ -54,8 +47,8 @@ class BWSDLparser {
   DelegateNamespace xmlNs;
   //业务命名空间
   DelegateNamespace businessNs;
-  // wsdl属性定义节点指针
-  tinyxml2::XMLElement* defineElement;
+
+  rapidxml::xml_document<> m_doc;
 };
 
 namespace wsdlUtil {
