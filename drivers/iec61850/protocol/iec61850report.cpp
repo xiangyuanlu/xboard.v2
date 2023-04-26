@@ -16,10 +16,9 @@ ReportController::ReportController(std::string& inref,
   if (refwithoutinstance.find(".BR.") != std::string::npos) {
     this->bufferd = true;
   }
-  //   this->SetDataset();
 }
 
-// rebuild rcb
+// build rcb
 IedClientError ReportController::connect() {
   IedClientError error;
   auto temModel = model.lock();

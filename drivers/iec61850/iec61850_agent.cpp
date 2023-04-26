@@ -8,15 +8,7 @@
 #include <mutex>
 #include <string_view>
 
-// #include "iec61850_board.h"
-// #include "iostream"
-// #include "protocol/iec61850_command.h"
-// #include "protocol/iec61850model.h"
-// #include "protocol/iec61850report.h"
-// #include "protocol/iec61850reportpool.h"
-// #include "protocol/iec61850singleconnection.h"
-// #include "spot_value_manager.h"
-// #include "util/util.h"
+#include "protocol/settingGroup/settingGroupManager.h"
 
 // transfer=UdpServerTransfer;port=162;timeout=4000
 IEC61850Agent::IEC61850Agent(const BoardInfo& info) : AbstractAgent(info) {
@@ -116,7 +108,7 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   iec61850Model->withBusinesses(IEC61850reportpool::build);
   iec61850Model->withBusinesses(IEC61850Controller::build);
   iec61850Model->withBusinesses(IEC61850WriteController::build);
-  // iec61850Model->withBusinesses(SettingGroupManager::build);
+  iec61850Model->withBusinesses(SettingGroupManager::build);
 
   iec61850Model->buildBusinesses();
 

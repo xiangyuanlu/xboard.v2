@@ -17,7 +17,7 @@
 #include "iec61850writecontrollor.h"
 #include "libiec61850/hal_thread.h"
 #include "libiec61850/iec61850_client.h"
-// #include "settingGroup/settingGroupManager.h"
+#include "settingGroup/settingGroupManager.h"
 
 class IEC61850Board;
 
