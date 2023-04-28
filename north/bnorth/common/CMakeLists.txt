@@ -9,10 +9,12 @@ target_sources(${TARGET_NAME} PRIVATE
 
 ./src/b_ftp_service.cpp
 ./src/b_common.cpp
+./src/b_center.cpp
 
 ./alarm/b_alarm_active.cpp
 ./alarm/b_alarm_history.cpp
 ./alarm/b_alarm_mgr.cpp
+./alarm/b_alarm_data_convert.cpp
 
 ./file/b_file_csv.cpp
 ./file/b_file_xml.cpp
@@ -22,19 +24,25 @@ target_sources(${TARGET_NAME} PRIVATE
 ./storage/b_storage_precent.cpp
 ./storage/b_storage_mgr.cpp
 ./storage/b_storage_mgr.cpp
+./storage/b_storage_db_sqlite.cpp
+./storage/b_storage_db_helper.cpp
+
 
 ./log/b_log.cpp
 
 )
 
 target_compile_definitions(${TARGET_NAME} PUBLIC ASIO_STANDALONE)
+target_compile_definitions(${TARGET_NAME} PUBLIC "CMAKE_INCLUDE_NORTH")
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 
 include(XLib)
 include(openxlsx)
 include(tinyxml2)
 include(nlohmann_json)
 include(fineftp)
+include(sqlite3)
 
 target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}"
@@ -48,5 +56,6 @@ target_link_libraries(${TARGET_NAME} PUBLIC
     nlohmann_json
     OpenXLSX::OpenXLSX
     fineftp::server
+    sqlite3
 )
 

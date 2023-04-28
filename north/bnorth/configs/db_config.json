@@ -1,0 +1,7 @@
+{
+    "db": {
+        "dbname": "sqlite",
+        "path": ""
+
+    }
+}

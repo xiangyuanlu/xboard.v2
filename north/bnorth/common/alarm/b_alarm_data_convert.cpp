@@ -1,0 +1,174 @@
+#include "b_alarm_data_convert.h"
+
+#include <nlohmann/json.hpp>
+
+namespace xbrother {
+namespace xboard {
+AlarmDataConvert::AlarmDataConvert() {}
+AlarmDataConvert::~AlarmDataConvert() {}
+
+void AlarmDataConvert::Rule2Json(const TelcomRule &objRule, std::string &strRule) {
+  //静态阈值算法
+  nlohmann::json js;
+  nlohmann::json thresholdPayload;
+  nlohmann::json vecRuleJs = nlohmann::json::array();
+  js["name"] = "";
+  js["type"] = "ThresholdRule";
+  js["display_name"] = "";
+  js["description"] = "";
+  js["create_time"] = 0;
+  js["update_time"] = 0;
+  js["delete_time"] = 0;
+  //          "payload":
+  //          "{\"name\":\"5\",\"display_name\":\"阈值算法\",\"level\":2,\"content_tpl\":\"温度过高\",\"trigger_operator\":4,
+  // \"trigger_threshold\":0,\"trigger_time\":5,\"recover_operator\":4,\"recover_threshold\":0,\"recover_time\":5}",
+  thresholdPayload["name"] = "";
+  thresholdPayload["display_name"] = "";
+  thresholdPayload["level"] = objRule.alarmLevel;
+  thresholdPayload["content_tpl"] = "";
+  ThresholdOperator op;
+  String2Op(objRule.alarmOperator, op);
+  thresholdPayload["trigger_operator"] = op;
+  thresholdPayload["recover_operator"] = op;
+
+  thresholdPayload["trigger_threshold"] = objRule.threshold;
+  thresholdPayload["trigger_time"] = objRule.startDelay;
+  thresholdPayload["recover_threshold"] = objRule.threshold;
+  thresholdPayload["recover_time"] = objRule.endDelay;
+  js["payload"] = thresholdPayload.dump();
+  vecRuleJs.push_back(js);
+
+  strRule = vecRuleJs.dump();
+}
+
+void AlarmDataConvert::Json2Rule(const std::string &strRule, TelcomRule &objRule) {
+  nlohmann::json js = nlohmann::json::parse(strRule);
+  if (js.is_discarded()) {
+    return;
+  }
+  ThresholdRule thresholdRule;
+  for (const auto &ruleJs : js.items()) {
+    JSRule rule;
+    auto jsRule = ruleJs.value();
+    if (jsRule.is_discarded()) {
+      return;
+    }
+    if (jsRule.contains("name")) {
+      rule.id = jsRule["name"].get<std::string>();
+    }
+    if (jsRule.contains("display_name")) {
+      rule.name = jsRule["display_name"].get<std::string>();
+    }
+    if (jsRule.contains("type")) {
+      rule.type = jsRule["type"].get<std::string>();
+    }
+    if (jsRule.contains("payload")) {
+      rule.payload = jsRule["payload"].get<std::string>();
+    }
+    if (jsRule.contains("sources")) {
+      rule.sources = jsRule["sources"].get<std::string>();
+    }
+    if (jsRule.contains("createTime")) {
+      rule.createTime = jsRule["createTime"].get<int64_t>();
+    }
+    if (jsRule.contains("updateTime")) {
+      rule.updateTime = jsRule["updateTime"].get<int64_t>();
+    }
+    if (jsRule.contains("deleteTime")) {
+      rule.deleteTime = jsRule["deleteTime"].get<int64_t>();
+    }
+    if (!rule.payload.empty()) {
+      nlohmann::json payloadJs = nlohmann::json::parse(rule.payload);
+      //          "payload":
+      //          "{\"name\":\"5\",\"display_name\":\"阈值算法\",\"level\":2,\"content_tpl\":\"温度过高\",\"trigger_operator\":4,
+      // \"trigger_threshold\":0,\"trigger_time\":5,\"recover_operator\":4,\"recover_threshold\":0,\"recover_time\":5}",
+      if (payloadJs.contains("name")) {
+        thresholdRule.id = payloadJs["name"].get<std::string>();
+      }
+      if (payloadJs.contains("display_name")) {
+        thresholdRule.displayName = payloadJs["display_name"].get<std::string>();
+      }
+      if (payloadJs.contains("level")) {
+        thresholdRule.level = payloadJs["level"].get<int>();
+      }
+      if (payloadJs.contains("content_tpl")) {
+        thresholdRule.content = payloadJs["content_tpl"].get<std::string>();
+      }
+      if (payloadJs.contains("trigger_operator")) {  //告警操作符号
+        thresholdRule.op = ThresholdOperator(payloadJs["trigger_operator"].get<int>());
+      }
+      if (payloadJs.contains("trigger_threshold")) {
+        thresholdRule.alrmvalue = payloadJs["trigger_threshold"].get<float>();
+      }
+      if (payloadJs.contains("trigger_time")) {
+        thresholdRule.twinkleTime = payloadJs["trigger_time"].get<int>();
+      }
+      if (payloadJs.contains("recover_operator")) {
+        thresholdRule.recoverop = ThresholdOperator(payloadJs["recover_operator"].get<int>());
+      }
+      if (payloadJs.contains("recover_threshold")) {
+        thresholdRule.recovervalue = payloadJs["recover_threshold"].get<float>();
+      }
+      if (payloadJs.contains("recover_time")) {
+        thresholdRule.continuousTime = payloadJs["recover_time"].get<int>();
+      }
+    }
+    break;
+  }
+  std::string strOp;
+  Op2String(thresholdRule.op, strOp);
+  objRule.alarmLevel = thresholdRule.level;
+  objRule.alarmOperator = strOp;
+  objRule.threshold = thresholdRule.alrmvalue;
+  objRule.startDelay = thresholdRule.twinkleTime;
+  objRule.endDelay = thresholdRule.continuousTime;
+}
+
+void AlarmDataConvert::String2Op(const std::string &strOp, ThresholdOperator &op) {
+  if (strOp == ">") {
+    op = ThresholdOperator::Gt;
+  } else if (strOp == ">=") {
+    op = ThresholdOperator::Ge;
+  } else if (strOp == "<") {
+    op = ThresholdOperator::Lt;
+  } else if (strOp == "<=") {
+    op = ThresholdOperator::Le;
+  } else if (strOp == "==") {
+    op = ThresholdOperator::Eq;
+  } else if (strOp == "!=") {
+    op = ThresholdOperator::Ne;
+  }
+}
+void AlarmDataConvert::Op2String(const ThresholdOperator &op, std::string &strOp) {
+  if (op == ThresholdOperator::Gt) {
+    strOp = ">";
+  } else if (op == ThresholdOperator::Ge) {
+    strOp = ">=";
+  } else if (op == ThresholdOperator::Lt) {
+    strOp = "<";
+  } else if (op == ThresholdOperator::Le) {
+    strOp = "<=";
+  } else if (op == ThresholdOperator::Eq) {
+    strOp = "==";
+  } else if (op == ThresholdOperator::Ne) {
+    strOp = "!=";
+  }
+}
+
+void AlarmDataConvert::Event2Alarm(const EventInfo &event, TelcomAlarm &alarm) {
+  alarm.serialNo = event.guid;
+  alarm.startTime = event.state.createtime;
+  alarm.endTime = event.state.recovetime;
+  alarm.alarmDesc = event.description;
+  alarm.alarmFlag = event.state.status == Status::Born ? 0 : 1;
+  alarm.alarmLevel = event.level;
+  alarm.triggerVal = atof(event.state.snapshot.c_str());
+  //以下信息从别的模块拿，通过event.resourceId,但是其他模块还没弄好
+  alarm.deviceId = "";
+  alarm.spId = "";
+  alarm.suId = "";
+}
+void AlarmDataConvert::Alarm2Event(const TelcomAlarm &alarm, EventInfo &event) {}
+
+}  // namespace xboard
+}  // namespace xbrother

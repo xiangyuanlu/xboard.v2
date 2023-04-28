@@ -18,16 +18,33 @@ enum class ValuePermission : int {
   Write = (1 << 1)  //可写/可控
 };
 
+struct StorageInfo {
+  int period;
+  float absoluteValue;
+  float relativeValue;
+};
+
+struct AlarmInfo {
+  std::string alarmOperator;
+  float threshold;
+  float hysteresis;
+  int alarmLevel;
+  int startDelay;
+  int endDelay;
+};
+
 //测点节点
 // PS:SpotValue中直接使用的字段：resource_id、status、value
 //由于存在重名点，第三方测点-我方测点存在多对一的情况
 struct SpotNode {
+  std::string thirdDid;                  //第三方设备ID，唯一标识设备
   std::string thirdSpid;                 //第三方系统测点(类型)ID/序号，同一设备下唯一标识
-  std::string alarmID;                   //告警点ID
-  std::string name;                      //测点名称
+  std::string thirdName;                 //第三方的测点名称
+  std::string thirdType;                 //第三方的测点类型
   std::shared_ptr<SpotValue> spotValue;  //平台测点信息，resource_id不能唯一标识一个SpotNode
-  XbrotherValueType valueType;           //值类型，一般只用于显示
   int valueAccess;                       //值权限，基于ValuePermission
+  StorageInfo storageInfo;               //存储信息
+  AlarmInfo alarmInfo;                   //告警信息
 };
 
 //设备节点

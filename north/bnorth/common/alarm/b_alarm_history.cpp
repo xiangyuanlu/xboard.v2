@@ -51,7 +51,7 @@ int BAlarmHistory::AddAlarm(const EventInfo &event) {
 }
 
 int BAlarmHistory::GetAlarm(HistoryMap &historyAlarm) { return SUCCESS_X; }
-int BAlarmHistory::DelAlarm(const std::string &serialNo, const std::string &nmAlarmID) { return SUCCESS_X; }
+int BAlarmHistory::DelAlarm(const std::string &eventId) { return SUCCESS_X; }
 
 bool BAlarmHistory::IsOversized() {
   std::ifstream file(m_path, std::ios::binary | std::ios::ate);

@@ -3,6 +3,4 @@
 #ifndef B_NORTH_INIT
 #define B_NORTH_INIT
 
-#include "HunanEP_handler.h"
-
 #endif

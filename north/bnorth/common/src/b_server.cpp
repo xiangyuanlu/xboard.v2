@@ -12,9 +12,9 @@ BServer::BServer() {}
 
 BServer::~BServer() {}
 
-int BServer::Init(const shared_ptr<BHandler> &processHandler) {
+int BServer::Init(/*const shared_ptr<BHandler> &processHandler*/) {
   if (!processHandler) return UNKNOW_ERROR;
-  m_handler = processHandler;
+  //m_handler = processHandler;
   int processorNum = 4;
   m_http_server = make_unique<cinatra::http_server>(processorNum);
   m_http_server->set_http_handler<cinatra::http_method::GET,

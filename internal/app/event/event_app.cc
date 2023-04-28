@@ -512,6 +512,7 @@ int EventApp::WriteDB() {
     if (hasEvent) {
       std::lock_guard<std::mutex> lock(m_mutexEvent);
       m_dbOutput->Write(eventInfo);
+      m_mqOutput->Write(eventInfo);
       std::this_thread::sleep_for(std::chrono::milliseconds(50));
     } else {
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
@@ -853,11 +854,12 @@ int EventApp::UpdateEvent(const std::string& eventID,
   return SUCCESS_X;
 }
 
-int EventApp::RecoveEvent(const std::string& reid, const std::string& eventID) {
-  if (eventID.empty()) return -1;
+int EventApp::RecoveEvent(const EventInfo& evetInfo) {
+  if (evetInfo.guid.empty() || evetInfo.resourceId.empty()) return -1;
   std::lock_guard<std::mutex> lock(m_mutexEvent);
-  m_dbOutput->Recover(eventID);
-  RemoveSpotStatus(reid);
+  m_dbOutput->Recover(evetInfo.guid);
+  m_mqOutput->Write(evetInfo);
+  RemoveSpotStatus(evetInfo.resourceId);
   return SUCCESS_X;
 }
 

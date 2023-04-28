@@ -78,7 +78,7 @@ class EventApp : public IApp {
   int DelEvent(const std::string& eventID);  //删除事件
   int UpdateEvent(const std::string& eventID,
                   const EventInfo& evetInfo);   //更改事件
-  int RecoveEvent(const std::string& reid, const std::string& eventID);  //告警的事件恢复操作
+  int RecoveEvent(const EventInfo& evetInfo);   //告警的事件恢复操作
   std::string GetRulePath() { return m_cfg->rule.rule_path; };
   int UpdateDevice();
   void SetEventStorage(int maxEvent);

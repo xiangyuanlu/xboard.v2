@@ -16,7 +16,7 @@ class BAlarmHistory {
 
   int AddAlarm(const EventInfo &event);
   int GetAlarm(HistoryMap &historyAlarm);
-  int DelAlarm(const std::string &serialNo, const std::string &nmAlarmID);
+  int DelAlarm(const std::string &eventId);
 
  private:
   bool IsOversized();

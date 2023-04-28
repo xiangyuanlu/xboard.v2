@@ -9,6 +9,7 @@
 #include "internal/pkg/proto/common/common.pb.h"
 #include "internal/pkg/proto/north/north.pb.h"
 #include "internal/pkg/queue/queue.h"
+#include"alarm/b_alarm_mgr.h"
 
 namespace xbrother {
 namespace xboard {
@@ -18,12 +19,14 @@ using internal::pkg::proto::north::XnorthOption;
 //负责北向B接口调度
 class BCenter {
  public:
-  static BCenter& GetInstance() { return instance; }
+  static BCenter& GetInstance() {
+    static BCenter instance;
+    return instance;
+  }
   BCenter() = default;
   BCenter(const BCenter&) = delete;
   BCenter& operator=(const BCenter&) = delete;
-  BCenter(std::shared_ptr<BHandler> hanlder,
-          std::shared_ptr<BClientMgr> clientMgr);
+  BCenter(std::shared_ptr<BClientMgr> clientMgr);
 
  public:
   //框架接口 查看interface.cpp文件
@@ -39,22 +42,36 @@ class BCenter {
   int AdvanceRPCNorth(const XnorthOption& option, const std::string& url,
                       const std::string& params, std::string& result);
 
-  int LssuedAlarmRule(std::map<std::string, std::vector<JSRule>>& rules);
+  int LssuedAlarmRule(const std::string& reId, std::string& rule, const std::string& type, const std::string& op);
+
+ public:
+  //推送测点数据
+  void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
+
+  void PushEvent(std::shared_ptr<EventInfo> eventInfo);
+
+  void AlarmRuleTest();
 
  private:
-  int StartValueThread();
-  void StopValueThread();
+  void StartThreads();
+  void StopThreads();
   //从平台收取测点值 单独线程
   void RecvSpotValue();
+  void RecvEvent();
+  bool InitSubSpotValue();
+  bool InitSubEvent();
 
  private:
-  static BCenter instance;
+  bool m_runSpotValue;
+  bool m_runEvent;
   INorthPlatform* m_pl;  //框架回调指针
-  std::shared_ptr<BHandler> m_hanlder;
   std::shared_ptr<BClientMgr> m_clientMgr;
   std::shared_ptr<xbrother::IQueue> m_valueQueue;  // spotvalue缓存
+  std::shared_ptr<xbrother::IQueue> m_eventQueue;  // event缓存
+  std::shared_ptr<BAlarmMgr> m_alarmMgr;
 
   std::thread m_valueThread;    // spotvalue处理线程
+  std::thread m_eventThread;    // events处理线程
   std::atomic<bool> m_runFlag;  //整个北向的运行状态
 };
 

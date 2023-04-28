@@ -66,7 +66,8 @@ int StatusEventProcess::Process(const SpotValue& spot) {
     m_eventID = eventInfo.guid;
     EventApp::GetInstance()->AddEvent(eventInfo);
   } else if (reCover) {
-    EventApp::GetInstance()->RecoveEvent(spot.resource_id, m_eventID);
+    eventInfo.guid = m_eventID;
+    EventApp::GetInstance()->RecoveEvent(eventInfo);
   }
   return RETURE_FINISH;
 }

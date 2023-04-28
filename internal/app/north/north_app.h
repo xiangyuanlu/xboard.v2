@@ -74,8 +74,8 @@ class NorthApp : public IApp, public INorthPlatform {
   IBlobPusher* BlobPusherCreate() override;
   int BlobPusherDestory(IBlobPusher* bp) override;
 
-  int LssuedAlarmRule(
-      std::map<std::string, std::vector<JSRule>>& rules) override;
+  int LssuedAlarmRule(const std::string& reId, std::string& rule, const std::string& type,
+                      const std::string& op) override;
 
   int Open(BlobInfo& info);
   int Write(BlobInfo& info, void* buf, int len);
@@ -143,7 +143,7 @@ class NorthApp : public IApp, public INorthPlatform {
   IBroker* processApp_;                //上游的数据处理服务
   ISouthPlatform* collectApp_;         //上游的采集业务
   ITsdb* tsdbApp_;                     //同级的时序存储服务
-  // std::shared_ptr<EventApp> m_eventApp;  //告警App
+  EventApp* m_eventApp;                //告警App
   std::atomic<int> valueQueueCount_;  //订阅测点队列总数
   std::atomic<int> eventQueueCount_;  //订阅事件队列总数
 

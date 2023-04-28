@@ -67,8 +67,9 @@ IBlobPusher *NorthDataTransitLocal::BlobPusherCreate() {
 int NorthDataTransitLocal::BlobPusherDestory(IBlobPusher *bp) {
   return north_->BlobPusherDestory(bp);
 }
-int NorthDataTransitLocal::LssuedAlarmRule(std::map<std::string, std::vector<JSRule>> &rules) {
-  return north_->LssuedAlarmRule(rules);
+int NorthDataTransitLocal::LssuedAlarmRule(const std::string &reId, std::string &rule, const std::string &type,
+                                           const std::string &op) {
+  return north_->LssuedAlarmRule(reId, rule, type, op);
 }
 
 #ifdef GRPC
@@ -153,7 +154,8 @@ int NorthDataTransitRemote::EventConfir(const std::string &eventID,
 bool NorthDataTransitRemote::checkAlive(NorthGrpcCli *c) {
   return c->IsAlive();
 }
-int NorthDataTransitRemote::LssuedAlarmRule(std::map<std::string, std::vector<JSRule>> &rules) {
+int NorthDataTransitRemote::LssuedAlarmRule(const std::string &reId, std::string &rule, const std::string &type,
+                                            const std::string &op) {
   return SUCCESS_X;
 }
 #endif
