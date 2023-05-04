@@ -1,4 +1,4 @@
-﻿/*
+/*
 * Copyright (C) 2021 Duowan Inc. All rights reserved.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -79,6 +79,9 @@ public:
     // not support float.
     template <class T>
     static typename x_enable_if<numeric<T>::is_integer, std::string>::type itoa(const T&val) {
+        #ifdef X_PACK_SUPPORT_CXX0X
+        return std::to_string(val);
+        #else
         char buf[128];
         size_t i = sizeof(buf)-1;
 
@@ -86,7 +89,7 @@ public:
             return std::string("0");
         }
 
-        T _tmp = val>0?val:-val;
+        T _tmp = val>=0?val:val*-1;
         while (_tmp > 0) {
             buf[i--] = char(int('0')+int(_tmp%10));
             _tmp /= 10;
@@ -95,7 +98,24 @@ public:
             buf[i--] = '-';
         }
         return std::string(&buf[i+1], sizeof(buf)-i-1);
+        #endif
     }
+
+    #ifdef X_PACK_SUPPORT_CXX0X
+    template <class E>
+    inline static typename x_enable_if<std::is_enum<E>::value, std::string>::type itoa(const E& val) {
+        return itoa((typename std::underlying_type<E>::type)val);
+    }
+    template <class E>
+    static typename x_enable_if<std::is_enum<E>::value, bool>::type atoi(const std::string& key, E& val) {
+        typename std::underlying_type<E>::type tmp;
+        bool ret = atoi(key, tmp);
+        if (ret) {
+            val = (E)tmp;
+        }
+        return ret;
+    }
+    #endif
 
     // not support float. and only decimal
     template <class T>
@@ -148,6 +168,14 @@ public:
 
         val = _tmp;
         return true;
+    }
+    template <class T>
+    static typename x_enable_if<numeric<T>::is_integer, bool>::type atoi(const char*s, T&val) {
+        if (NULL == s) {
+            return false;
+        }
+        std::string _t(s);
+        return atoi(_t, val);
     }
 };
 

@@ -31,11 +31,14 @@ namespace xpack {
 #define X_PACK_FLAG_0 0
 #define X_PACK_FLAG_OE (1<<0) // omitempty, in encode
 #define X_PACK_FLAG_M  (1<<1) // mandatory, in decode
+#define X_PACK_FLAG_EN (1<<2) // empty as null, in json encode
+#define X_PACK_FLAG_SL (1<<3) // encode as one line, currently only supports json vector
 
 #define X_PACK_FLAG_ATTR (1<<15) // for xml encode, encode in attribute
 
 // control flag
-#define X_PACK_CTRL_FLAG_INHERIT (1<<0)
+#define X_PACK_CTRL_FLAG_INHERIT     (1<<0)
+#define X_PACK_CTRL_FLAG_IGNORE_NULL (1<<1)
 
 // Alias name. [def ][type:name[,flag,key@value,flag]]  def not support flag
 struct Alias {
@@ -94,18 +97,21 @@ struct Alias {
         }
     }
 
-    std::string Flag(const std::string&type, const std::string& flag) const {
+    bool Flag(const std::string&type, const std::string& flag, std::string *value=NULL) const {
         std::map<std::string, Type>::const_iterator it1 = types.find(type);
         if (it1 != types.end()) {
             if (it1->second.flags.find(flag) != it1->second.flags.end()) {
-                return flag;
+                return true;
             }
             std::map<std::string, std::string>::const_iterator it2 = it1->second.kv_flags.find(flag);
             if (it2 != it1->second.kv_flags.end()) {
-                return it2->second;
+                if (NULL != value) {
+                    *value = it2->second;
+                }
+                return true;
             }
         }
-        return "";
+        return false;
     }
 private:
     std::string def; // default name
@@ -147,9 +153,19 @@ struct Extend {
             return ext->ctrl_flag;
         }
     }
+
+    static bool AliasFlag(const Extend *ext, const std::string&type, const std::string& flag, std::string *value=NULL) {
+        if (NULL==ext || NULL==ext->alias) {
+            return false;
+        }
+        return ext->alias->Flag(type, flag, value);
+    }
     
     static bool OmitEmpty(const Extend *ext) {
         return NULL!=ext && (ext->flag&X_PACK_FLAG_OE);
+    }
+    static bool EmptyNull(const Extend *ext) {
+        return NULL!=ext && (ext->flag&X_PACK_FLAG_EN);
     }
     static bool Mandatory(const Extend *ext) {
         return NULL!=ext && (ext->flag&X_PACK_FLAG_M);

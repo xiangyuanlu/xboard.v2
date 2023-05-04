@@ -1,11 +1,11 @@
-﻿/*
+/*
 * Copyright (C) 2021 Duowan Inc. All rights reserved.
 *
 * Licensed under the Apache License, Version 2.0 (the "License"); 
 * you may not use this file except in compliance with the License. 
 * You may obtain a copy of the License at
 *
-*	http://www.apache.org/licenses/LICENSE-2.0
+*    http://www.apache.org/licenses/LICENSE-2.0
 *
 * Unless required by applicable law or agreed to in writing, 
 * software distributed under the License is distributed on an "AS IS" BASIS, 
@@ -24,7 +24,7 @@
 
 namespace xpack {
 
-class XmlEncoder:public XEncoder<XmlEncoder> {
+class XmlEncoder:public XEncoder<XmlEncoder>, private noncopyable {
 private:
     struct Attr {
         const char* key;
@@ -33,19 +33,9 @@ private:
     };
     struct Node {
         Node(const char*_key=NULL, const Extend *ext=NULL) {
-            if (_key != NULL && strlen(_key)>0) {
+            (void)ext;
+            if (_key != NULL) {
                 key = _key;
-            } else { // vector case
-                if (NULL != ext && NULL != ext->alias) {
-                    std::string vl = ext->alias->Flag("xml", "vl"); // vl:vector label
-                    if (!vl.empty()) {
-                        key = vl;
-                    } else {
-                        key = "x";
-                    }
-                } else {
-                    key = "x"; // for vector
-                }
             }
         }
         ~Node() {
@@ -59,13 +49,15 @@ private:
         std::string val;        // value for this node, only for leaf node
         std::list<Attr>  attrs; // attribute
         std::list<Node*> childs;// child nodes
+
+        std::string vec_key;    // key for vector
     };
 
 public:
     friend class XEncoder<XmlEncoder>;
     using xdoc_type::encode;
 
-    XmlEncoder(int indentCount=-1, char indentChar=' '):_indentCount(indentCount),_indentChar(indentChar) {
+    XmlEncoder(int indentCount=-1, char indentChar=' '):_indentCount(indentCount),_indentChar(indentChar),_decimalPlaces(324) {
         if (_indentCount > 0) {
             if (_indentChar!=' ' && _indentChar!='\t') {
                 throw std::runtime_error("indentChar must be space or tab");
@@ -80,16 +72,39 @@ public:
         merge();
         return _output;
     }
+
+    void SetMaxDecimalPlaces(int maxDecimalPlaces) {
+        if (maxDecimalPlaces >= 1) {
+            _decimalPlaces = maxDecimalPlaces;
+        } else {
+            _decimalPlaces = 1;
+        }
+    }
 public:
     inline const char *Type() const {
         return "xml";
     }
     inline const char *IndexKey(size_t index) {
         (void)index;
-        return NULL;//"x";
+        return _cur->vec_key.c_str();
     }
     void ArrayBegin(const char *key, const Extend *ext) {
         Node *n = new Node(key, ext);
+
+        if (NULL!=_cur && !_cur->vec_key.empty()) { // vector<vector<...>>
+            n->vec_key = n->key;
+        } else if (NULL != ext && NULL != ext->alias) {
+            if (!ext->alias->Flag("xml", "vl", &n->vec_key)) {  // forward compatible, support vector label
+                if (ext->alias->Flag("xml", "sbs")) {           // no top label, vector item will side by side
+                    n->vec_key.swap(n->key); // n->vec_key=key and n->key="";
+                } else {
+                    n->vec_key = n->key;     // has top level
+                }
+            }
+        } else {
+            n->vec_key = n->key;
+        }
+
         _cur->childs.push_back(n);
 
         _stack.push_back(_cur);
@@ -124,9 +139,13 @@ public:
             return false;
         } else if (Extend::Attribute(ext)) {
             _cur->attrs.push_back(Attr(key, StringQuote(val)));
-        } else {
+        } else if (!Extend::AliasFlag(ext, "xml", "cdata")) {
             Node *n = new Node(key);
             n->val = StringQuote(val);
+            _cur->childs.push_back(n);
+        } else {
+            Node *n = new Node(key);
+            n->val = "<![CDATA[" + val + "]]>";
             _cur->childs.push_back(n);
         }
         return true;
@@ -246,6 +265,7 @@ private:
             return false;
         } else {
             std::ostringstream os;
+            os.precision(_decimalPlaces+1);
             os<<val;
             std::string fval = os.str();
 
@@ -261,9 +281,15 @@ private:
     }
     void appendNode(const Node *nd, int depth) {
         bool indentEnd = true;
-        indent(depth);
-        _output.push_back('<');
-        _output += nd->key;
+
+        if (!nd->key.empty()) { // for array that without label
+            indent(depth);
+            _output.push_back('<');
+            _output += nd->key;
+        } else if (depth > 0) {
+            depth--;
+        }
+
         std::list<Attr>::const_iterator it;
         for (it=nd->attrs.begin(); it!=nd->attrs.end(); ++it) {
             _output.push_back(' ');
@@ -272,26 +298,35 @@ private:
             _output += it->val;
             _output.push_back('"');
         }
+
         if (nd->val.empty() && nd->childs.size()==0) {
-            _output += "/>";
+            if (!nd->key.empty()) {
+                _output += "/>";
+            }
             return;
-        } else if (!nd->val.empty()) {
+        }
+
+        if (!nd->key.empty()) {
             _output.push_back('>');
+        }
+        if (!nd->val.empty()) {
             _output += nd->val;
             indentEnd = false;
         } else {
-            _output.push_back('>');
             std::list<Node*>::const_iterator it;
             for (it=nd->childs.begin(); it!=nd->childs.end(); ++it) {
                 appendNode(*it, depth+1);
             }
         }
-        if (indentEnd) {
-            indent(depth);
+
+        if (!nd->key.empty()) {
+            if (indentEnd) {
+                indent(depth);
+            }
+            _output += "</";
+            _output += nd->key;
+            _output.push_back('>');
         }
-        _output += "</";
-        _output += nd->key;
-        _output.push_back('>');
     }
     void merge() {
         if (_output.length() > 0 || _root.childs.size()==0) {
@@ -322,6 +357,8 @@ private:
 
     int  _indentCount;
     char _indentChar;
+
+    int _decimalPlaces;
 };
 
 }
