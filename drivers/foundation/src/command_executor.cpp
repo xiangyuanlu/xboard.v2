@@ -103,7 +103,7 @@ CommandStatus PingpongCommandExecutor::WaitPrevCmd(Board& board) {
   return CommandStatus::kStatusOK;
 }
 
-int PingpongCommandExecutor::WaitThisCmd(Board& board, Command& command) {
+int PingpongCommandExecutor::WaitThisCmd(Board& board, Command& command, uint64_t collectTimeCost) {
   // 命令采集间隔
   int cmdInterval = board.board_info_->limit_interval;
   // Debug("collectTimeCost:{}", collectTimeCost);
@@ -219,12 +219,19 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       break;
     }
   }
+  std::string pkgTxtReq = fmt::format("{:02X}", fmt::join(command.request_->buf, " "));
+  std::string pkgTxtResp = fmt::format("{:02X}", fmt::join(command.response_->buf, " "));
+  OpTrace("brd:{} cmdID:{} Trace Send Buff:{}", board->board_info_->resource_id, command.id_, pkgTxtReq);
+  OpTrace("brd:{} cmdID:{} Trace Recv Buff:{}", board->board_info_->resource_id, command.id_, pkgTxtResp);
+  if (command.command_type_ == CommandType::WriteCommand) {
+    Info("{} control send buff:{}", board->board_info_->resource_id, pkgTxtReq);
+    Info("{} control recv buff:{}", board->board_info_->resource_id, pkgTxtResp);
+  }
 
   if (parseResult <= 0) {
     if (command.response_->buf.size() > 0) {
       //打印错误的报文
-      std::string pkgTxt = fmt::format("{:02X}", fmt::join(command.response_->buf, " "));
-      Error("brd:{} cmdID:{} ErrMsg:{} ErrorResp:{}", board->board_info_->resource_id, command.id_, command.response_->errMsg_, pkgTxt);
+      Error("brd:{} cmdID:{} ErrMsg:{} ErrorResp:{}", board->board_info_->resource_id, command.id_, command.response_->errMsg_, pkgTxtResp);
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
     Error("brd:{} cmdID:{} ErrorResp:No Response!", board->board_info_->resource_id, command.id_);
@@ -235,7 +242,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 }
 
 int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
-  collectTimeCost = 0;  //传输耗时+处理耗时
+  uint64_t collectTimeCost = 0;  //传输耗时+处理耗时
   auto timeStart = std::chrono::system_clock::now();
   Command& command = dynamic_cast<Command&>(cmd);
   auto brd = command.board_.lock();
@@ -291,6 +298,6 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(timeEnd - timeStart);
   collectTimeCost = diff.count();
   //执行返回处休眠采集间隔
-  WaitThisCmd(*brd, command);
+  WaitThisCmd(*brd, command, collectTimeCost);
   return cmdSts;
 }

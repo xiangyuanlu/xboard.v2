@@ -275,7 +275,7 @@ int ModbusResponsePacket::unpack() {
           //读指令校验len
           int expectByteNums = (regNum_ * GetRegisterBitNum()) % 8 == 0 ? regNum_ * GetRegisterBitNum() / 8 : ((regNum_ * GetRegisterBitNum()) / 8) + 1;
           if (buf[8] != expectByteNums) {
-            errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[2]);
+            errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[8]);
             return 0;
           }
         }

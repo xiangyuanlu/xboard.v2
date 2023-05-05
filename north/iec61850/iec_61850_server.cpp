@@ -12,6 +12,9 @@
 #include <mutex>
 #include <thread>
 
+// #include "libiec61850/iec61850_dynamic_model.h"
+using defer = std::shared_ptr<void>;
+
 namespace xbrother {
 namespace xboard {
 void msleep(int ms) {
@@ -217,11 +220,21 @@ void IecServer::ProccessSpotValue() {
 }
 
 bool IecServer::updataYC(const std::string& ref,const std::string& value){
-  MmsValue* mms_value;
+  MmsValue* mms_value = nullptr;
+  defer _{nullptr, [&](...) {
+            if (mms_value != nullptr) {
+              MmsValue_delete(mms_value);
+              mms_value = nullptr;
+            }
+          }};
   if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, ref.c_str()) != NULL) {
     ModelNode* modelNode = IedModel_getModelNodeByObjectReference(imodel, ref.c_str());
     DataAttribute* dataAttribute_t = (DataAttribute*)ModelNode_getChild(
         ModelNode_getParent(ModelNode_getParent(modelNode)), "t");
+    defer _{nullptr, [&](...) {
+              modelNode = nullptr;
+              dataAttribute_t = nullptr;
+            }};
 
     if (ref.back() == 'i') {
       int64_t val = std::strtoll(value.c_str(), NULL, 10);
@@ -234,8 +247,9 @@ bool IecServer::updataYC(const std::string& ref,const std::string& value){
     } else if (ref.back() == 'f') {
       float val = std::stof(value);
       IedServer_lockDataModel(iserver);
+      mms_value = MmsValue_newFloat(val);
       IedServer_updateUTCTimeAttributeValue(iserver, dataAttribute_t, Hal_getTimeInMs());
-      IedServer_updateFloatAttributeValue(iserver, (DataAttribute*)modelNode, val);
+      IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
       IedServer_unlockDataModel(iserver);
     } else if (ref.back() == 'd') {
       mms_value = MmsValue_newVisibleString(value.c_str());
@@ -254,19 +268,30 @@ bool IecServer::updataYC(const std::string& ref,const std::string& value){
 
 
 bool IecServer::updataYX(const std::string& ref,bool val_bool){
-	MmsValue *bool_value=MmsValue_newBoolean(val_bool);
-	if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, ref.c_str()) != NULL){
-		ModelNode* modelNode=IedModel_getModelNodeByObjectReference(imodel, ref.c_str());
-		DataAttribute* dataAttribute_t=(DataAttribute*)ModelNode_getChild(ModelNode_getParent(modelNode),"t");
-		IedServer_lockDataModel(iserver);
-		IedServer_updateUTCTimeAttributeValue(iserver,dataAttribute_t,Hal_getTimeInMs());
-		IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, bool_value);
-		IedServer_unlockDataModel(iserver);
-	}else{
-		Info("模型中没有{}",ref);
-		return false;
-	}
-	return true;
+  MmsValue* bool_value = MmsValue_newBoolean(val_bool);
+  defer _{nullptr, [&](...) {
+            if (bool_value != nullptr) {
+              MmsValue_delete(bool_value);
+              bool_value = nullptr;
+            }
+          }};
+  if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, ref.c_str()) != NULL) {
+    ModelNode* modelNode = IedModel_getModelNodeByObjectReference(imodel, ref.c_str());
+    DataAttribute* dataAttribute_t =
+        (DataAttribute*)ModelNode_getChild(ModelNode_getParent(modelNode), "t");
+    defer _{nullptr, [&](...) {
+              modelNode = nullptr;
+              dataAttribute_t = nullptr;
+            }};
+    IedServer_lockDataModel(iserver);
+    IedServer_updateUTCTimeAttributeValue(iserver, dataAttribute_t, Hal_getTimeInMs());
+    IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, bool_value);
+    IedServer_unlockDataModel(iserver);
+  } else {
+    Info("模型中没有{}", ref);
+    return false;
+  }
+  return true;
 }
 
 bool IecServer::GetServerStatus() { return m_run; }

@@ -51,6 +51,7 @@ bool IecCenter::StartThreads() {
   std::lock_guard<std::mutex> lock(m_mutex);
   m_runSpotValue = true;
   recvSpotThread = std::thread(&IecCenter::RecvSpotValue, this);
+  return true;
 }
 
 void IecCenter::StopThreads() {
