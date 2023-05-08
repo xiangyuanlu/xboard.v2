@@ -265,7 +265,8 @@ int ApiApp::Start() {
     //检活接口，用于monit、重启后检查xboard是否完全启动
     api_server_->onGet("/keep_alive", std::bind(&ApiApp::GetKeepAlive, this,
                                                 std::placeholders::_1));
-    //
+
+    //北向数据推送日志打印设置接口
     api_server_->onGet("/debug_print", std::bind(&ApiApp::GetDebugPrint, this,
                                                  std::placeholders::_1));
 
@@ -1317,6 +1318,9 @@ void ApiApp::PostXnorth(const handy::HttpConnPtr &conn) {
     sendERROR1(conn, PARAMS_ERROR, "参数错误");
     return;
   }
+  if (body.toString().find("isStandard") == std::string::npos) {
+    request.mutable_payload()->set_isstandard(true);
+  }
 
   //调用业务接口
   XnorthConfig response;
@@ -2175,6 +2179,31 @@ void ApiApp::GetDebugPrint(const handy::HttpConnPtr &conn) {
   MessageToJsonString(response, &json);
   sendOK(conn, json);
 }
+
+// void ApiApp::GetSoftParams(const handy::HttpConnPtr &conn) {
+//   //获取采集指标
+//   auto app = appmgr->GetAppByName("collect");
+//   if (app != nullptr) {
+//     /* code */
+//   }
+//   //获取北向指标
+//   app = appmgr->GetAppByName("north");
+//   if (app != nullptr) {
+//     /* code */
+//   }
+//   //获取策略指标
+//   app = appmgr->GetAppByName("strategy");
+//   if (app != nullptr) {
+//     /* code */
+//   }
+//   //获取存储指标
+//   app = appmgr->GetAppByName("tsdb");
+//   if (app != nullptr) {
+//     /* code */
+//   }
+
+// }
+
 CollectApp *ApiApp::getCollectApp() {
   auto app = appmgr->GetAppByName("collect");
   if (app == nullptr) {

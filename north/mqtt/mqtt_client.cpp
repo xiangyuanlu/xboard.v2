@@ -268,11 +268,9 @@ void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
     // }
   } else if (reason_code == 4) {
     //重连失败，可能KE重启，需要重新发起注册
-    if (mqtt->IsReg()) {
-      Info("OnConnect KE restart, do connect, clientOption:{}", mqtt->GetOption()->ToString());
-      mqtt->SetReg(false, "");
-      mqtt->Connect();  //后续开启不断重连
-    }
+    Info("OnConnect KE restart, do connect, clientOption:{}", mqtt->GetOption()->ToString());
+    mqtt->SetReg(false, "");
+    mqtt->Connect();  //后续开启不断重连
   }
 }
 
