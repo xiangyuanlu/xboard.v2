@@ -3,21 +3,58 @@
 namespace xbrother {
 namespace xboard {
 
-SoapClient::SoapClient(const std::shared_ptr<SoapMessageProxy>& messageProxy)
-    : m_messageProxy(messageProxy) {
+SoapClient::SoapClient(const std::shared_ptr<SoapMessageProxy>& messageProxy, int defaultTimeout)
+    : m_messageProxy(messageProxy), m_defaultTimeout(defaultTimeout) {
   m_http_client = cinatra::client_factory::instance().new_client();
 }
 
-SoapClient::~SoapClient() {}
+void SoapClient::UpdateMessageProxy(const std::shared_ptr<SoapMessageProxy>& messageProxy) {
+  std::lock_guard<std::shared_mutex> locker(m_mtx);
+  m_messageProxy = messageProxy;
+}
 
-SoapResponse SoapClient::SendRequest(const std::string& target,
-                                     const SoapMessage& req, size_t timeOut) {
-  auto resp = m_http_client->post(target, m_messageProxy->Encode(req), timeOut);
-  if (resp.status != SoapStatusCode::ok)
-    return SoapResponse(nullptr, resp.status);
-  return SoapResponse(std::shared_ptr<UserData>(
-                          m_messageProxy->Decode(resp.resp_body).GetUserData()),
-                      SoapStatusCode::ok);
+bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, SoapResponse& soapResp) {
+  return SendRequest(target, req, soapResp, m_defaultTimeout);
+}
+
+// soapmessage的发包和回包，失败了也会给status赋值
+bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, SoapResponse& soapResp,
+                             size_t timeOut) {
+  std::string reqContent;
+  {
+    std::shared_lock<std::shared_mutex> locker(m_mtx);
+    reqContent = m_messageProxy->Encode(req, MessageDefine::Request);
+  }
+  auto resp = m_http_client->post(target, reqContent, timeOut);
+  soapResp.status = resp.status;
+
+  if (resp.status != SoapStatusCode::ok) return false;
+
+  SoapMessage respMessage;
+  if (!m_messageProxy->Decode(resp.resp_body, respMessage)) return false;
+  soapResp.userData = respMessage.GetUserData();
+  return true;
+}
+
+bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, RequestCallback reqCallback) {
+  return SendRequest(target, req, reqCallback, m_defaultTimeout);
+}
+
+bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, RequestCallback reqCallback,
+                             size_t timeOut) {
+  std::string reqContent, reqOut;
+  {
+    std::shared_lock<std::shared_mutex> locker(m_mtx);
+    reqContent = m_messageProxy->Encode(req, MessageDefine::Request, reqOut);
+  }
+  auto resp = m_http_client->post(target, reqContent, timeOut);
+
+  if (resp.status != SoapStatusCode::ok) return false;
+  std::string respOut;
+
+  auto res = m_messageProxy->Decode(resp.resp_body, respOut);
+  if (reqCallback) reqCallback(reqOut, respOut);
+  return res;
 }
 
 }  // namespace xboard

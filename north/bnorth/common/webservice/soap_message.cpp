@@ -1,42 +1,36 @@
 #include "soap_message.h"
 
 #include "soap_define.h"
-#include "third_party/xpack/thirdparty/rapidxml/rapidxml_print.hpp"
 
 namespace xbrother {
 namespace xboard {
 
-SoapMessage::SoapMessage(std::string str) {
-  rapidxml::xml_document<> doc;
-  doc.parse<0>(&str.front());
-  auto node = doc.first_node();
-  if (!node) return;
-  m_msgHeader = node->name();
-  auto pk_type = node->first_node("PK_Type");
-  if (!pk_type) return;
-  if (auto pk_name = pk_type->first_node("Name")) {
-    m_msgType.Name = std::string(pk_name->value(), pk_name->value_size());
+bool SoapMessage::Load(std::string str) {
+  auto NamePos = str.find("Name");
+  if (NamePos == std::string::npos) return false;
+  NamePos += 5;
+  auto NameEndPos = str.find("</Name", NamePos);
+  if (NameEndPos == std::string::npos) return false;
+  m_msgType.Name = str.substr(NamePos, NameEndPos - NamePos);
+
+  auto CodePos = str.find("Code", NameEndPos);
+  if (CodePos != std::string::npos) {
+    //有Code
+    CodePos += 5;
+    auto CodeEndPos = str.find("</Code", CodePos);
+    if (CodeEndPos != std::string::npos) m_msgType.Code = str.substr(CodePos, CodeEndPos - CodePos);
   }
-  if (auto pk_code = pk_type->first_node("Code")) {
-    m_msgType.Code = std::string(pk_code->value(), pk_code->value_size());
-  }
-  auto info_node = node->last_node();
-  if (!info_node) return;
-  std::string formatXML;
-  rapidxml::print(std::back_inserter(formatXML), *info_node, 0);
-  m_userData = std::make_shared<UserData>(formatXML);
+
+  auto InfoPos = str.find("<Info", NameEndPos);
+  if (InfoPos == std::string::npos) return false;
+  auto userData = str.substr(InfoPos);
+  m_userData = std::make_shared<UserData>(userData);
 }
 
-SoapMessage::SoapMessage(const PkType& msgType,
-                         const std::shared_ptr<UserData>& userData,
-                         const std::string& msgHeader)
-    : m_msgType(msgType), m_userData(userData), m_msgHeader(msgHeader) {}
-
+//转化为xml格式，只有PK_Type和Userdata两个节点，无头节点
 std::string SoapMessage::ToString() const {
   const std::string& paramData = m_userData ? m_userData->Data() : "";
-  return MessageDefine::XML_DEFINE + "<" + m_msgHeader + "><PK_Type><Name>" +
-         m_msgType.Name + "</Name><Code>" + m_msgType.Code +
-         "</Code></PK_Type>" + paramData + "</" + m_msgHeader + ">";
+  return "<PK_Type><Name>" + m_msgType.Name + "</Name><Code>" + m_msgType.Code + "</Code></PK_Type>" + paramData;
 }
 
 }  // namespace xboard

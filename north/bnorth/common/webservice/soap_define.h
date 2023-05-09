@@ -5,6 +5,7 @@ namespace xbrother {
 namespace xboard {
 
 #define MAX_CLIENT_NUM 4
+#define DEFAULT_PROCESS_THREAD_NUM 4
 #define REQUEST_TIME_OUT 10
 
 //状态码直接使用cinatra的status_type
@@ -36,8 +37,21 @@ class MessageDefine {
  public:
   constexpr static const char* Request = "Request";
   constexpr static const char* Response = "Response";
-  inline static const std::string XML_DEFINE =
-      "<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
+  inline static const std::string XML_DEFINE = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
+};
+
+struct TemplateConf {
+  std::string inputTemplate;   //输入(请求)参数模板内容
+  std::string outputTemplate;  //输出(回复)参数模板内容
+};
+
+//服务配置(页面参数
+struct SoapServerConf {
+  std::string address;
+  std::string port;
+  std::string password;
+  std::vector<std::string> whiteList;
+  TemplateConf msgTempConf;
 };
 
 }  // namespace xboard

@@ -15,10 +15,12 @@ struct PkType {
 
 class SoapMessage {
  public:
-  SoapMessage(std::string str);
+  SoapMessage() = default;
+  SoapMessage(std::string str) { Load(str); }
+  SoapMessage(const PkType& msgType, const std::shared_ptr<UserData>& userData)
+      : m_msgType(msgType), m_userData(userData) {}
 
-  SoapMessage(const PkType& msgType, const std::shared_ptr<UserData>& userData,
-              const std::string& msgHeader);
+  bool Load(std::string str);
 
   inline const PkType& GetPkType() { return m_msgType; }
 
@@ -26,10 +28,9 @@ class SoapMessage {
 
   std::string ToString() const;
 
- private:
+ protected:
   PkType m_msgType;
   std::shared_ptr<UserData> m_userData;
-  std::string m_msgHeader;
 };
 
 }  // namespace xboard

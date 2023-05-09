@@ -18,10 +18,10 @@ namespace xbrother {
 namespace xboard {
 
 enum ContextNoticeType {
+  All = (~0),
   Clear = (1 << 0),   //清空
   Parse = (1 << 1),   //解析
   Finish = (1 << 2),  //文件解析完成
-  // All = Parse | Finish
 };
 
 //通知各模块清空ID相关缓存
@@ -53,7 +53,7 @@ class ResourceContext {
 
   void RegisterFinishNotice(const std::string& name, FinishCallback callback);
 
-  void Degister(const std::string& name, int unusedType = (ContextNoticeType::Parse | ContextNoticeType::Finish));
+  void Degister(const std::string& name, int unusedType = ContextNoticeType::All);
 
  private:
   ResourceContext() = default;

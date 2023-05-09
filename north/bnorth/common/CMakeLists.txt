@@ -53,7 +53,6 @@ target_include_directories(${TARGET_NAME} PUBLIC
 target_link_libraries(${TARGET_NAME} PUBLIC
     northor::webservice
     platform_pkg
-    nlohmann_json
     OpenXLSX::OpenXLSX
     fineftp::server
     sqlite3

@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <type_traits>
 #include <unordered_map>
 
 namespace xbrother {
@@ -15,17 +16,17 @@ struct SpotProxy {
   SpotProxy(const std::string& sid, const std::string& rid, const T& t) : spid(sid), resourceID(rid), spotData(t) {}
 };
 
-//注意第一个类型是测点的成员，第二个类型是设备的成员
-template <typename T, typename U = T>
+//注意第一个类型是测点的成员类型，第二个类型是设备的成员类型
+template <typename T, typename U = void>
 struct DeviceProxy {
   std::string_view thirdDid;                                      //第三方设备ID
   U deviceData;                                                   //设备数据
   std::unordered_map<std::string_view, SpotProxy<T>> spotProxys;  //测点spid-SpotProxy
 };
 
-//不需要设备成员模板特化
+//不提供设备成员模板特化
 template <typename T>
-struct DeviceProxy {
+struct DeviceProxy<T, void> {
   std::string_view thirdDid;
   std::unordered_map<std::string_view, SpotProxy<T>> spotProxys;
 };
@@ -33,14 +34,14 @@ struct DeviceProxy {
 namespace resource_setter {
 
 //添加/设置设备属性，返回设备的迭代器
-template <typename T, typename U = T>
+template <typename T, typename U = void>
 typename std::unordered_map<std::string_view, DeviceProxy<T, U>>::iterator SetDeviceData(
     std::unordered_map<std::string_view, DeviceProxy<T, U>>& targetMap, const std::string& thirdDid,
     const U& deviceData);
 
 //添加/设置测点属性，返回测点的迭代器
 // PS:如果设备需要属性但map中还没有，不应该先调用SetSpot()方法，这将会添加一个无属性的设备
-template <typename T, typename U = T>
+template <typename T, typename U = void>
 typename std::unordered_map<std::string_view, SpotProxy<T>>::iterator SetSpot(
     std::unordered_map<std::string_view, DeviceProxy<T, U>>& targetMap, const std::string& thirdDid,
     const std::string& spid, const std::string& rid, const T& spotData);
@@ -56,11 +57,11 @@ typename std::unordered_map<std::string_view, SpotProxy<T>>::iterator SetSpot(
 namespace resource_getter {
 
 //
-template <typename T, typename U = T>
+template <typename T, typename U = void>
 bool GetDeviceData(U& result, const std::unordered_map<std::string_view, DeviceProxy<T, U>>& targetMap,
                    const std::string& thirdDid);
 
-template <typename T, typename U = T>
+template <typename T, typename U = void>
 bool GetSpot(SpotProxy<T>& result, const std::unordered_map<std::string_view, DeviceProxy<T, U>>& targetMap,
              const std::string& thirdDid, const std::string& spid);
 }  // namespace resource_getter

@@ -37,7 +37,8 @@ void BSpotCache::UpdateValue(const std::shared_ptr<SpotValue>& boardInfo,
     for (auto spotValue : *spotValues) {
       auto spotIt = device2postsIt->second.find(spotValue.resource_id);
       if (spotIt != device2postsIt->second.end()) {
-        spotIt->second->spotValue = std::move(spotValue);
+        //值队列推送的是数组指针，不去猜测实现方式，直接复制一份测点值SpotValue
+        spotIt->second->spotValue = spotValue;
       }
     }
   }

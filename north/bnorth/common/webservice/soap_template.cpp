@@ -3,19 +3,14 @@
 namespace xbrother {
 namespace xboard {
 
-SoapTemplate::SoapTemplate(std::string templateBody)
-    : dataDepth(0), available(false) {
-  Parse(templateBody);
-}
+SoapTemplate::SoapTemplate(std::string templateBody) : dataDepth(0), available(false) { Parse(templateBody); }
 
 bool SoapTemplate::ParseFile(const std::string& path) {
   rapidxml::file<> xmlfile(path.c_str());
   return Parse(xmlfile.data());
 }
 
-bool SoapTemplate::Parse(std::string templateBody) {
-  return Parse(&templateBody.front());
-}
+bool SoapTemplate::Parse(std::string templateBody) { return Parse(&templateBody.front()); }
 
 bool SoapTemplate::Parse(const rapidxml::xml_document<>& sourceDoc) {
   rapidxml::xml_node<char>*node, *temp;
@@ -46,19 +41,13 @@ std::string SoapTemplate::Pack(const std::string& msgBody) {
   return m_content.first + msgBody + m_content.second;
 }
 
-/**
- * @brief 拆包，获取序列化的soapmessage
- * PS：若使用rapidxml解析，源字符串可能被改变
- * @param soapBody soap报文
- * @return std::string 序列化的soapmessage
- */
-std::string SoapTemplate::Unpack(std::string soapBody) {
+//获取序列化、转义的soapmessage
+bool SoapTemplate::Unpack(std::string soapBody, std::string& result) {
   //由于报文可能含有格式，不宜直接使用字符串操作
   rapidxml::xml_document<> doc;
   doc.parse<0>(&soapBody.front());
   auto node = doc.first_node();
-  std::string result;
-  if (!node) return result;
+  if (!node) return false;
   rapidxml::xml_node<char>* tempNode;
   for (int i = 1; i < dataDepth; i++) {
     tempNode = node->first_node();
@@ -67,9 +56,9 @@ std::string SoapTemplate::Unpack(std::string soapBody) {
     node = tempNode;
   }
   //不是message定义的名称或没有数据
-  if ((node->name() != dataName) || !(node = node->first_node())) return result;
+  if ((node->name() != dataName) || !(node = node->first_node())) return false;
   rapidxml::print(std::back_inserter(result), *node, 0);
-  return result;
+  return true;
 }
 
 void SoapTemplate::Save() {}
@@ -99,8 +88,7 @@ bool SoapTemplate::LoadTemplate(const std::string& source) {
   if (matchTime != dataDepth) return false;
   std::size_t endPos, closePos;
   //以leftPos为起点查找第一次出现<dataName的位置
-  while ((leftPos = source.find("<" + dataName, leftPos)) !=
-         std::string::npos) {
+  while ((leftPos = source.find("<" + dataName, leftPos)) != std::string::npos) {
     //找到<dataName>的结束位置
     if ((endPos = source.find(">", leftPos)) == std::string::npos) return false;
     //如果是<dataName/>形式的空子结点(大多数情况)，直接结束

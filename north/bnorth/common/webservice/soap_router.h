@@ -10,8 +10,7 @@ namespace xboard {
 
 class SoapMessageProxy;
 
-using HandleFunc =
-    std::function<std::shared_ptr<UserData>(const std::shared_ptr<UserData>&)>;
+using HandleFunc = std::function<std::shared_ptr<UserData>(const std::shared_ptr<UserData>&)>;
 
 using RespHandler = std::pair<PkType, HandleFunc>;
 
@@ -20,12 +19,9 @@ class SoapRouter {
   SoapRouter() = default;
   SoapRouter(const std::shared_ptr<SoapMessageProxy>& messageProxy);
 
-  void SetMessageProxy(const std::shared_ptr<SoapMessageProxy>& messageProxy) {
-    m_messageProxy = messageProxy;
-  }
+  void SetMessageProxy(const std::shared_ptr<SoapMessageProxy>& messageProxy) { m_messageProxy = messageProxy; }
 
-  void AddRoute(const std::string& reqName, const PkType& respType,
-                HandleFunc func);
+  void AddRoute(const std::string& reqName, const PkType& respType, HandleFunc func);
 
   bool HandleRequest(const std::string_view& req, std::string& res);
 

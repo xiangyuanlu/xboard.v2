@@ -8,12 +8,19 @@
 namespace xbrother {
 namespace xboard {
 
+//应对多线程应用，带可用性标识位
 class SoapHookClient : public SoapClient {
  public:
-  SoapHookClient(const std::shared_ptr<SoapMessageProxy>& messageProxy);
+  SoapHookClient(const std::shared_ptr<SoapMessageProxy>& messageProxy, int defaultTimeout);
 
-  SoapResponse SendRequest(const std::string& target, const SoapMessage& req,
-                           size_t timeOut = REQUEST_TIME_OUT) override;
+  bool SendRequest(const std::string& target, const SoapMessage& req, SoapResponse& resp) override;
+
+  bool SendRequest(const std::string& target, const SoapMessage& req, SoapResponse& resp, size_t timeOut) override;
+
+  bool SendRequest(const std::string& target, const SoapMessage& req, RequestCallback reqCallback) override;
+
+  bool SendRequest(const std::string& target, const SoapMessage& req, RequestCallback reqCallback,
+                   size_t timeOut) override;
 
   inline bool Available() { return m_avaliable; }
 
@@ -21,10 +28,13 @@ class SoapHookClient : public SoapClient {
   std::atomic<bool> m_avaliable;
 };
 
+//维护有限个客户端，防止无限制创建client导致fd耗尽
 class SoapClientFactory {
  public:
-  SoapClientFactory(const std::shared_ptr<SoapMessageProxy>& messageProxy,
-                    int maxNum = MAX_CLIENT_NUM);
+  SoapClientFactory() = default;
+  SoapClientFactory(const std::shared_ptr<SoapMessageProxy>& messageProxy, int maxNum, int defaultTimeOut);
+
+  void UpdateMessageProxy(const std::shared_ptr<SoapMessageProxy>& messageProxy);
 
   const std::shared_ptr<SoapClient>& GetClient();
 
@@ -33,6 +43,7 @@ class SoapClientFactory {
   std::mutex m_mtx;
   std::vector<std::shared_ptr<SoapHookClient>> m_clients;
   int m_maxClientNum;
+  int m_defaultTimeout;
 };
 
 }  // namespace xboard

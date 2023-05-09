@@ -18,6 +18,7 @@ set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 include(XLib)
 include(cinatra)
+include(nlohmann_json)
 include(asio)
 
 target_include_directories(${TARGET_NAME} PUBLIC
@@ -26,6 +27,7 @@ target_include_directories(${TARGET_NAME} PUBLIC
 
 target_link_libraries(${TARGET_NAME} PUBLIC
     xlib::utils
+    nlohmann_json
     cinatra
     asio    # cinatra依赖
     stdc++fs# cinatra依赖

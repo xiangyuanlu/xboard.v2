@@ -7,28 +7,28 @@ namespace xboard {
 class SoapMessageProxy {
  public:
   SoapMessageProxy() = default;
-  SoapMessageProxy(std::unique_ptr<IStringConverter>&& strCvt,
-                   std::unique_ptr<ISoapMessageConverter>&& msgCvt) {
-    m_stringConverter.swap(strCvt);
-    m_messageConverter.swap(msgCvt);
-  }
+  SoapMessageProxy(std::unique_ptr<IStringConverter>&& strCvt, std::unique_ptr<ISoapMessageConverter>&& msgCvt)
+      : m_stringConverter(std::move(strCvt)), m_messageConverter(std::move(msgCvt)) {}
 
  public:
-  void SetStringConverter(std::unique_ptr<IStringConverter>&& strCvt) {
-    m_stringConverter.swap(strCvt);
+  void SetStringConverter(std::unique_ptr<IStringConverter>&& strCvt) { m_stringConverter.swap(strCvt); }
+
+  void SetSoapMessageConverter(std::unique_ptr<ISoapMessageConverter>&& msgCvt) { m_messageConverter.swap(msgCvt); }
+
+  std::string Encode(const SoapMessage& SoapMessage, const std::string& reqHeader) {
+    return m_stringConverter->ToSoapString(SoapMessage, reqHeader);
   }
 
-  void SetSoapMessageConverter(
-      std::unique_ptr<ISoapMessageConverter>&& msgCvt) {
-    m_messageConverter.swap(msgCvt);
+  std::string Encode(const SoapMessage& SoapMessage, const std::string& reqHeader, std::string& outStr) {
+    return m_stringConverter->ToSoapString(SoapMessage, reqHeader, outStr);
   }
 
-  std::string Encode(const SoapMessage& SoapMessage) {
-    return m_stringConverter->ToSoapString(SoapMessage);
+  bool Decode(const std::string_view& str, SoapMessage& soapMessage) {
+    return m_messageConverter->ToSoapMessage(str, soapMessage);
   }
 
-  SoapMessage Decode(const std::string_view& str) {
-    return m_messageConverter->ToSoapMessage(str);
+  bool Decode(const std::string_view& str, std::string& soapMessage) {
+    return m_messageConverter->ToSoapMessage(str, soapMessage);
   }
 
  private:
