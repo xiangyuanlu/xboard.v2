@@ -13,16 +13,16 @@
 #include <thread>
 #include <tuple>
 
-#include "file_util.h"
 #include "internal/pkg/proto/north/north.pb.h"
-#include "mem_map_file.h"
 #include "mqtt_center.h"
-#include "north_define.h"
-#include "north_util.h"
-#include "os_file.h"
+#include "north/util/file_util.h"
+#include "north/util/mem_map_file.h"
+#include "north/util/north_define.h"
+#include "north/util/north_util.h"
+#include "north/util/os_file.h"
+#include "north/util/system.h"
 #include "pkg/boarddef/spot_value.h"
 #include "pkg/util/log/log.h"
-#include "system.h"
 
 typedef unsigned long long uint64;
 using namespace std;
@@ -41,7 +41,7 @@ KE平台业务逻辑
 */
 
 class MqttClient {
-  public:
+ public:
   MqttClient() = delete;
   MqttClient(std::shared_ptr<TNorthOption> option);
   ~MqttClient();
@@ -66,7 +66,7 @@ class MqttClient {
   //监控
   void Monitor();
 
-  public:
+ public:
   //推送
   bool PushToServer(const std::string& payloadData, const std::string& topic, const uint& Qos, const uint& retained);
   bool PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos, const uint& retained);
@@ -119,7 +119,7 @@ class MqttClient {
   //清空持久化路径
   void RemoveBreakCacheDir();
 
-  public:
+ public:
   //获取成员变量函数
   mosquitto* GetMos();
   bool IsReg();
@@ -130,7 +130,7 @@ class MqttClient {
   void SetConnect(bool flag);
   void UnStandardStep();
 
-  public:
+ public:
   //断开连接回调
   static void OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code);
   //连接回调
@@ -142,7 +142,7 @@ class MqttClient {
   //订阅到数据回调
   static void OnMessage(struct mosquitto* mosq, void* obj, const struct mosquitto_message* msg);
 
-  private:
+ private:
   //配置
   std::shared_ptr<TNorthOption> m_option;
   //用于打印
@@ -165,10 +165,10 @@ class MqttClient {
   //断点续传路径
   std::string m_breakCacheDir;
 
-  private:
+ private:
   mosquitto* m_mosq;
 
-  public:
+ public:
   //业务topic
   std::string m_topicPubReg;
   std::string m_topicPubSpotValue;
@@ -179,7 +179,7 @@ class MqttClient {
   std::string m_topicPubGetResource;
   std::string m_topicPubHistory;
 
-  private:
+ private:
   //测点信息缓存
   std::queue<std::string> m_queueSpotValue;
   //测点值缓存

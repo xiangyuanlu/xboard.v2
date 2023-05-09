@@ -1,5 +1,7 @@
 #include "blob_file_mgr.h"
 
+#include <map>
+
 #include "pkg/util/log/log.h"
 namespace xbrother {
 namespace xboard {

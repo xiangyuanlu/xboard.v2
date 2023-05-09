@@ -90,6 +90,8 @@ class ApiApp : public IApp {
   void PostTsdbConfig(const handy::HttpConnPtr &conn);
   // monit检活接口
   void GetKeepAlive(const handy::HttpConnPtr &conn);
+  //各项参数指标输出接口
+  //void GetSoftParams(const handy::HttpConnPtr &conn);
   // 日志输出接口
   void GetDebugPrint(const handy::HttpConnPtr &conn);
 
