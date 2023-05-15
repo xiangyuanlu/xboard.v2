@@ -2,19 +2,17 @@
 // Created by QT-20210609 on 2022/4/19.
 //
 #pragma once
-#ifndef LIBIEC61850_IEC61850REPORTPOOL_H
-#define LIBIEC61850_IEC61850REPORTPOOL_H
 
 #include <memory>
 #include <string>
 #include <thread>
 #include <unordered_map>
 
+#include "../iec61850Interface.h"
 #include "board.h"
-#include "iec61850Interface.h"
 #include "iec61850basebusiness.h"
 #include "iec61850report.h"
-#include "pkg/util/log/log.h"
+// #include "pkg/util/log/log.h"
 class IEC61850Agent;
 class IEC61850Board;
 class IEC61850Model;
@@ -54,4 +52,3 @@ class IEC61850reportpool : public IEC61850baseBusiness {
       std::shared_ptr<IEC61850Board> iec61850Board);
 };
 void reportCallbackFunction(void* parameter, ClientReport report);
-#endif  // LIBIEC61850_IEC61850REPORTPOOL_H

@@ -7,7 +7,7 @@
 #include <iostream>
 
 #include "../iec61850_board.h"
-#include "libiec61850/iec61850_model.h"
+#include "iec61850_model.h"
 #include "stdio.h"
 
 // 模型相关

@@ -12,6 +12,7 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
+#include "third_party/grpc/third_party/protobuf/src/google/protobuf/util/json_util.h"
 using internal::pkg::proto::collect::DriverDebug;
 using internal::pkg::proto::collect::TestOpItem;
 
@@ -1099,6 +1100,143 @@ int CollectApp::GetCollectConfig(std::unordered_map<std::string, std::string>& c
   config.emplace(std::pair<std::string, std::string>("alarm", std::to_string(cfg_->agent_manager.default_priority.alarm)));
   config.emplace(std::pair<std::string, std::string>("config", std::to_string(cfg_->agent_manager.default_priority.config)));
   return 0;
+}
+
+int CollectApp::ListSettingGroups(const ListSettingGroupsRequest* request, ListSettingGroupsResponse* response) {
+  //定位Agent
+  const std::string& resID = request->name();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
+  }
+
+  //调用Agent接口
+  int ret = 0;
+  std::string res;
+
+  ret = agent->AdvancedRPC(resID, "ListSettingGroups", request->name(), res);
+
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} ListSettingGroups failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    return ret;
+  }
+  if (response->ParseFromString(res)) {
+    Error("{} agent AdvancedRPC resID:{} ListSettingGroups  respose format invailed", findNameByAgent(agent), resID);
+    return FORMAT_ERROR;
+  }
+  return ret;
+}
+
+int CollectApp::GetSettingGroupPreset(const GetSettingGroupPresetRequest* request, SettingGroupPreset* response) {
+  //定位Agent
+  const std::string& resID = request->name();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
+  }
+
+  //调用Agent接口
+  int ret = 0;
+  std::string res;
+  std::string requestStr;
+  google::protobuf::util::JsonOptions options;
+  options.preserve_proto_field_names = true;
+  google::protobuf::util::MessageToJsonString(*request, &requestStr);
+  ret = agent->AdvancedRPC(resID, "GetSettingGroupPreset", requestStr, res);
+
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} GetSettingGroupPreset failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    return ret;
+  }
+  if (response->ParseFromString(res)) {
+    Error("{} agent AdvancedRPC resID:{} GetSettingGroupPreset  respose format invailed", findNameByAgent(agent), resID);
+    return FORMAT_ERROR;
+  }
+  return ret;
+}
+
+int CollectApp::BeginUpdateSettingGroupPreset(const BeginUpdateSettingGroupPresetRequest* request, BeginUpdateSettingGroupPresetResponse* response) {
+  //定位Agent
+  const std::string& resID = request->name();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
+  }
+
+  //调用Agent接口
+  int ret = 0;
+  std::string res;
+  std::string requestStr;
+  google::protobuf::util::JsonOptions options;
+  options.preserve_proto_field_names = true;
+  google::protobuf::util::MessageToJsonString(*request, &requestStr);
+  ret = agent->AdvancedRPC(resID, "GetSettingGroupPreset", requestStr, res);
+
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} BeginUpdateSettingGroupPreset failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    return ret;
+  }
+  if (response->ParseFromString(res)) {
+    Error("{} agent AdvancedRPC resID:{} BeginUpdateSettingGroupPreset  respose format invailed", findNameByAgent(agent), resID);
+    return FORMAT_ERROR;
+  }
+  return ret;
+}
+
+int CollectApp::CommitUpdateSettingGroupPreset(const CommitUpdateSettingGroupPresetRequest* request, Empty* response) {
+  //定位Agent
+  const std::string& resID = request->name();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
+  }
+
+  //调用Agent接口
+  int ret = 0;
+  std::string res;
+  std::string requestStr;
+  google::protobuf::util::JsonOptions options;
+  options.preserve_proto_field_names = true;
+  google::protobuf::util::MessageToJsonString(*request, &requestStr);
+  ret = agent->AdvancedRPC(resID, "GetSettingGroupPreset", requestStr, res);
+
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} CommitUpdateSettingGroupPreset failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    return ret;
+  }
+  if (response->ParseFromString(res)) {
+    Error("{} agent AdvancedRPC resID:{} CommitUpdateSettingGroupPreset  respose format invailed", findNameByAgent(agent), resID);
+    return FORMAT_ERROR;
+  }
+  return ret;
+}
+
+int CollectApp::EnableSettingGroupPreset(const EnableSettingGroupPresetRequest* request, Empty* response) {
+  //定位Agent
+  const std::string& resID = request->name();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
+  }
+
+  //调用Agent接口
+  int ret = 0;
+  std::string res;
+  std::string requestStr;
+  google::protobuf::util::JsonOptions options;
+  options.preserve_proto_field_names = true;
+  google::protobuf::util::MessageToJsonString(*request, &requestStr);
+  ret = agent->AdvancedRPC(resID, "GetSettingGroupPreset", requestStr, res);
+
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} EnableSettingGroupPreset failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    return ret;
+  }
+  if (response->ParseFromString(res)) {
+    Error("{} agent AdvancedRPC resID:{} EnableSettingGroupPreset  respose format invailed", findNameByAgent(agent), resID);
+    return FORMAT_ERROR;
+  }
+  return ret;
 }
 
 int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {

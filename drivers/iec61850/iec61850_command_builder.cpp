@@ -9,7 +9,6 @@
 #include <memory>
 #include <string_view>
 
-#include "log/log.h"
 #include "protocol/iec61850_command.h"
 #include "spot_build.h"
 #include "util/util.h"

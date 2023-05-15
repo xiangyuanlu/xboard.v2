@@ -106,8 +106,11 @@ bool IEC61850reader::readoperate() {
       iec61850_board->readSpotValues[i]->timestamp = mTimestamp / 1000;
       iec61850_board->readSpotValues[i]->time_ms = mTimestamp;
     } else {
-      Error("board {} read {}  {} failed", temBoard->board_info_->resource_id,
-            par.second->resource_id, par.second->ref);
+      // Error("board {} read {}  {} failed", temBoard->board_info_->resource_id,
+      //       par.second->resource_id, par.second->ref);
+      //没读到推送之前的数据，状态为通信错误
+      valList.emplace_back(par.second->standard_id, par.second->id, par.second->resource_id,
+                           iec61850_board->readSpotValues[i]->value, XbrotherStatus::CommunicationError, mTimestamp / 1000, 0, mTimestamp);
     }
     i++;
   }

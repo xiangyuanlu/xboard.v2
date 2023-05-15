@@ -212,7 +212,7 @@ IF(MSVC)
 set_source_files_properties(${lib_goose_SRCS}
                                        PROPERTIES LANGUAGE CXX)
 set_source_files_properties(${lib_sv_SRCS}
-                                       PROPERTIES LANGUAGE CXX)                                                                           
+                                       PROPERTIES LANGUAGE CXX)
 ENDIF()
 ELSE()
 add_definitions(-DEXCLUDE_ETHERNET_WINDOWS)
@@ -263,7 +263,7 @@ set (library_SRCS
     ${lib_asn1c_SRCS}
     ${lib_goose_SRCS}
     ${lib_sv_SRCS}
-    ${lib_linux_SRCS}	
+    ${lib_linux_SRCS}
 )
 ENDIF(APPLE)
 ENDIF(WIN32)
@@ -310,7 +310,8 @@ GENERATE_EXPORT_HEADER(iec61850-shared
 )
 
 add_library (iec61850 STATIC ${library_SRCS})
-
+target_include_directories(iec61850 INTERFACE "$<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/../libiec61850>"
+                                                        "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 target_link_libraries(iec61850
 	hal
 )

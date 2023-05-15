@@ -16,6 +16,7 @@
 #include "internal/pkg/broker/broker.h"
 #include "internal/pkg/config/collectconf.h"
 #include "internal/pkg/proto/collect/collect.pb.h"
+#include "internal/pkg/proto/settingGroup/settingGroupService.pb.h"
 #include "pkg/cmdbapi/resource.h"
 using google::protobuf::Empty;
 using internal::pkg::proto::collect::GetDebugResp;
@@ -54,6 +55,17 @@ using internal::pkg::proto::common::ResourceID;
 using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::common::TemplateIDs;
 using internal::pkg::proto::common::UpdateProtocolsReq;
+
+using internal::pkg::proto::settingGroupService::BeginUpdateSettingGroupPresetRequest;
+using internal::pkg::proto::settingGroupService::BeginUpdateSettingGroupPresetResponse;
+using internal::pkg::proto::settingGroupService::CommitUpdateSettingGroupPresetRequest;
+using internal::pkg::proto::settingGroupService::EnableSettingGroupPresetRequest;
+using internal::pkg::proto::settingGroupService::GetSettingGroupPresetRequest;
+using internal::pkg::proto::settingGroupService::ListSettingGroupsRequest;
+using internal::pkg::proto::settingGroupService::ListSettingGroupsResponse;
+using internal::pkg::proto::settingGroupService::SettingGroup;
+using internal::pkg::proto::settingGroupService::SettingGroup_Property;
+using internal::pkg::proto::settingGroupService::SettingGroupPreset;
 
 namespace xbrother {
 namespace xboard {
@@ -126,7 +138,14 @@ class CollectApp : public IApp, public ISouthPlatform {
 
   int PostConfigUI(const Empty* request, CommonMsg* response);
 
-  private:
+  //定值服务接口实现
+  int ListSettingGroups(const ListSettingGroupsRequest* request, ListSettingGroupsResponse* response);
+  int GetSettingGroupPreset(const GetSettingGroupPresetRequest* request, SettingGroupPreset* response);
+  int BeginUpdateSettingGroupPreset(const BeginUpdateSettingGroupPresetRequest* request, BeginUpdateSettingGroupPresetResponse* response);
+  int CommitUpdateSettingGroupPreset(const CommitUpdateSettingGroupPresetRequest* request, Empty* response);
+  int EnableSettingGroupPreset(const EnableSettingGroupPresetRequest* request, Empty* response);
+
+ private:
   //添加设备的具体实现
   int addBoard(const std::shared_ptr<resource::IBoardItem>& board);
 

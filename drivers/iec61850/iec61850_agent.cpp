@@ -8,9 +8,8 @@
 #include <mutex>
 #include <string_view>
 
-#include "protocol/settingGroup/settingGroupManager.h"
+#include "settingGroupManager.h"
 
-// transfer=UdpServerTransfer;port=162;timeout=4000
 IEC61850Agent::IEC61850Agent(const BoardInfo& info) : AbstractAgent(info) {
   iblobpusher = IEC61850BlobManager::Instance().iblobpusher;
   blobDestroy = IEC61850BlobManager::Instance().blobDestroy;
@@ -28,10 +27,6 @@ int IEC61850Agent::DelBoard(std::string resource_id) {
   if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
     auto iec61850_board = std::static_pointer_cast<IEC61850Board>(brd->second);
 
-    // for (auto& bus : iec61850_board->model->businessPool) {
-    //   bus.second->exit();
-    //   }
-    // iec61850_board->model->conn->exit();
     iec61850_board->model->exitModel();
     {
       std::lock_guard<std::mutex> lock(mtx_boards_);
@@ -142,9 +137,6 @@ int IEC61850Agent::UpdateBoard(std::shared_ptr<Board> board) {
 
     // add board
   AddBoard(board);
-  // boards_.push_back(board);
-  // boards_by_id_[board->board_info_->resource_id] = board;
-  // iec61850_board->iec61850status_ = board->status_.Value();
   return 0;
 }
 int IEC61850Agent ::ResetAgent() {

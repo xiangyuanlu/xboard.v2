@@ -1,8 +1,8 @@
 #pragma once
 #include "board.h"
 #include "iec61850_board.h"
+#include "pkg/util/log/log.h"
 #include "spots_commands_builder.h"
-
 class IEC61850CommandBuilder : public ISpotsCommandsBuilder {
  public:
   IEC61850CommandBuilder();

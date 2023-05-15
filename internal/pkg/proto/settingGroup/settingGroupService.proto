@@ -1,0 +1,112 @@
+syntax = "proto3";
+
+package internal.pkg.proto.settingGroupService;
+
+import "google/protobuf/empty.proto";
+// import "proto/common/common.proto";
+
+
+// 定值组的模型
+message SettingGroup {
+  string name = 1;
+
+  message Property {
+    string name           = 1;
+    string display_name   = 2;
+    // 单位.
+    string unit           = 9;
+  }
+  repeated Property Properties = 3;
+
+  // 所有可选的定值组预设
+  // 注意，仅返回SettingGroupPreset中的name和display_name，不包括property_values
+  repeated SettingGroupPreset presets = 4;
+
+  // ActiveSGNumber
+  bool enable_preset_name = 5;
+}
+
+// 定值组的预设
+message SettingGroupPreset {
+  // SettingGroupNumber
+  string name         = 1;
+  string display_name = 2;
+
+  message PropertyValue {
+    // property name
+    string name   = 1;
+    double val    = 5;
+    bool   is_str = 10;
+    string str    = 6;
+  }
+  repeated PropertyValue property_values = 4;
+}
+
+service SettingGroupService {
+    // 获取全部定值组的定义.
+    // 默认情况下一个设备只有一个定值组（但是原始规范并没有严格约束）
+    rpc ListSettingGroups(ListSettingGroupsRequest) returns (ListSettingGroupsResponse){};
+
+    // 获取某个定值组的某个预设.
+    rpc GetSettingGroupPreset(GetSettingGroupPresetRequest) returns (SettingGroupPreset) {};
+
+    // BeginUpdateSettingGroupPreset 下装.
+    rpc BeginUpdateSettingGroupPreset(BeginUpdateSettingGroupPresetRequest) returns(BeginUpdateSettingGroupPresetResponse){};
+
+    // CommitUpdateSettingGroupPreset 整定.
+    rpc CommitUpdateSettingGroupPreset(CommitUpdateSettingGroupPresetRequest) returns(google.protobuf.Empty){};
+
+    // 使用定值组.
+    rpc EnableSettingGroupPreset(EnableSettingGroupPresetRequest) returns (google.protobuf.Empty) {};
+}
+
+message ListSettingGroupsRequest {
+  // 设备resource_id.
+  string name = 1;
+}
+
+message ListSettingGroupsResponse {
+  repeated SettingGroup setting_groups = 1;
+}
+
+message GetSettingGroupPresetRequest {
+  // 设备resource_id.
+  string name = 1;
+  // 不填就是默认唯一的SG.
+  string setting_group_name = 2;
+  // SGNumber.
+  string setting_group_preset_name = 3;
+}
+
+message BeginUpdateSettingGroupPresetRequest {
+  // 设备resource_id.
+  string name = 1;
+  // 不填就是默认唯一的SG.
+  string setting_group_name = 2;
+
+  SettingGroupPreset setting_group_preset = 3;
+}
+
+message BeginUpdateSettingGroupPresetResponse {
+  // 会话标识.
+  string token = 1;
+}
+
+message CommitUpdateSettingGroupPresetRequest {
+  // 设备resource_id.
+  string name = 1;
+  // 不填就是默认唯一的SG.
+  string setting_group_name = 2;
+
+  // 会话标识.
+  string token = 3;
+}
+
+message EnableSettingGroupPresetRequest {
+  // 设备resource_id.
+  string name = 1;
+  // 不填就是默认唯一的SG.
+  string setting_group_name = 2;
+  // SGNumber.
+  string setting_group_preset_name = 3;
+}

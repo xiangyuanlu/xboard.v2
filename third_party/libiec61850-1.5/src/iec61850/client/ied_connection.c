@@ -1247,6 +1247,52 @@ IedConnection_readObject(IedConnection self, IedClientError* error, const char* 
     return value;
 }
 
+MmsValue*
+IedConnection_readMultipleObject(IedConnection self, IedClientError* error, LinkedList dataAttributeReferences,
+                                 FunctionalConstraint fc) {
+  char domainIdBuffer[65];
+  char* itemId;
+  char* domainId;
+
+  MmsValue* value = NULL;
+  char* objectReference;
+
+  LinkedList itemIds = LinkedList_create();
+  if (dataAttributeReferences == NULL) {
+    *error = IED_ERROR_OBJECT_REFERENCE_INVALID;
+    return value;
+  }
+  LinkedList dataAttributeReference = LinkedList_getNext(dataAttributeReferences);
+  if (dataAttributeReference == NULL) {
+    *error = IED_ERROR_OBJECT_REFERENCE_INVALID;
+    return value;
+  }
+  objectReference = (char*)LinkedList_getData(dataAttributeReference);
+  domainId = MmsMapping_getMmsDomainFromObjectReference((char*)LinkedList_getData(dataAttributeReference), domainIdBuffer);
+  while (dataAttributeReference != NULL) {
+    objectReference = (char*)LinkedList_getData(dataAttributeReference);
+    itemId = MmsMapping_createMmsVariableNameFromObjectReference(objectReference, fc, NULL);
+    LinkedList_add(itemIds, itemId);
+    itemId = NULL;
+    dataAttributeReference = LinkedList_getNext(dataAttributeReference);
+  }
+  LinkedList it = LinkedList_getNext(itemIds);
+  while (it != NULL) {
+    char* a = (char*)LinkedList_getData(it);
+    it = LinkedList_getNext(it);
+  }
+
+  MmsError* mmsError = MMS_ERROR_NONE;
+  value = MmsConnection_readMultipleVariables(IedConnection_getMmsConnection(self), mmsError, domainId, itemIds);
+  LinkedList_destroy(itemIds);
+  itemIds = NULL;
+  if (value != NULL)
+    *error = IED_ERROR_OK;
+  else
+    *error = iedConnection_mapMmsErrorToIedError(*mmsError);
+  return value;
+}
+
 bool
 IedConnection_readBooleanValue(IedConnection self, IedClientError* error, const char* objectReference, FunctionalConstraint fc)
 {
@@ -1495,6 +1541,40 @@ IedConnection_writeObject(IedConnection self, IedClientError* error, const char*
 
         *error = iedConnection_mapMmsErrorToIedError(mmsError);
     }
+}
+
+void IedConnection_writeMultipleObject(IedConnection self, IedClientError* error, LinkedList /*<char*>*/ references, LinkedList /* <MmsValue*> */ values,
+                                       LinkedList* /* <MmsValue*> */ accessResults, FunctionalConstraint fc) {
+  char domainIdBuffer[65];
+  char itemIdBuffer[65];
+  char* domainId;
+  char* itemId;
+
+  char* dataOfReference;
+
+  LinkedList itemIds = LinkedList_create();
+  if (references == NULL) {
+    *error = IED_ERROR_OBJECT_REFERENCE_INVALID;
+    return;
+  }
+  LinkedList reference = LinkedList_getNext(references);
+  if (reference == NULL) {
+    *error = IED_ERROR_OBJECT_REFERENCE_INVALID;
+    return;
+  }
+  domainId = MmsMapping_getMmsDomainFromObjectReference((char*)LinkedList_getData(reference), domainIdBuffer);
+  while (reference != NULL) {
+    dataOfReference = (char*)LinkedList_getData(reference);
+    itemId = MmsMapping_createMmsVariableNameFromObjectReference(dataOfReference, fc, NULL);
+    LinkedList_add(itemIds, itemId);
+    itemId = NULL;
+    reference = LinkedList_getNext(reference);
+  }
+  MmsError mmsError = MMS_ERROR_NONE;
+  MmsConnection_writeMultipleVariables(IedConnection_getMmsConnection(self), &mmsError, domainId, itemIds, values, accessResults);
+  LinkedList_destroy(itemIds);
+  itemIds = NULL;
+  *error = iedConnection_mapMmsErrorToIedError(mmsError);
 }
 
 static void

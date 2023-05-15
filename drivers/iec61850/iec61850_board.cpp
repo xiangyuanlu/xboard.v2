@@ -40,7 +40,6 @@ int IEC61850Board::getDebugInfo(const std::string& debugId,
   std::lock_guard<std::mutex> lock(mtxDebug_);
   std::list<std::shared_ptr<CommandLog>> logs;
   if (board_info_->resource_id[0] == 'd') {  //此板卡是特殊模板调试设备
-    Info("d");
     //获取当前是佛停止采集
     bool debug_stop = true;
     for (uint i = 0; i < read_commands_.size(); ++i) {

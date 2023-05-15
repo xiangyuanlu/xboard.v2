@@ -64,6 +64,14 @@ class ApiApp : public IApp {
   // cmdb资源
   void PostResource(const handy::HttpConnPtr &conn);
 #endif
+
+  //定值服务接口
+  void ListSettingGroups(const handy::HttpConnPtr &conn);
+  void GetSettingGroupPreset(const handy::HttpConnPtr &conn);
+  void BeginUpdateSettingGroupPreset(const handy::HttpConnPtr &conn);
+  void CommitUpdateSettingGroupPreset(const handy::HttpConnPtr &conn);
+  void EnableSettingGroupPreset(const handy::HttpConnPtr &conn);
+
   //北向服务接口
   void GetXnorthList(const handy::HttpConnPtr &conn);
   void PostXnorth(const handy::HttpConnPtr &conn);

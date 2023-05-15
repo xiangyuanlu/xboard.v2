@@ -77,6 +77,13 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
     if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
       temBoard->status_.virDevInterrupt();
     }
+    //切换报告控制块使能状态
+    auto iter = temModel->businessPool.find("reportPool");
+    if (iter != temModel->businessPool.end()) {
+      auto business =
+          std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
+      if (business != nullptr) business->setEnableStatus(false);
+    }
 
     // 尝试重联
     while (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {

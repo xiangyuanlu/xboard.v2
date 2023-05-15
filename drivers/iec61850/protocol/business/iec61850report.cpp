@@ -4,7 +4,7 @@
 
 #include "iec61850report.h"
 
-#include "iec61850model.h"
+#include "../iec61850model.h"
 
 ReportController::ReportController(std::string& inref,
                                    std::shared_ptr<IEC61850Model> model) {

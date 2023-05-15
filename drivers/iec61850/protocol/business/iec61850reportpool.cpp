@@ -11,8 +11,8 @@
 #include "../iec61850_agent.h"
 #include "../iec61850_board.h"
 #include "board.h"
+#include "iec61850_client.h"
 #include "iec61850model.h"
-#include "libiec61850/iec61850_client.h"
 #include "spot_value_manager.h"
 using defer = std::shared_ptr<void>;
 

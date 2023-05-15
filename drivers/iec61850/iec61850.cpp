@@ -1,7 +1,6 @@
 #include <iostream>
 
 #include "agent.h"
-#include "agent_manager.cpp"
 #include "agent_manager.h"
 #include "blob_info.h"
 #include "board.h"
@@ -12,7 +11,9 @@
 #include "iec61850_board_builder.h"
 #include "iec61850_board_manager.h"
 #include "iec61850_command_builder.h"
-#include "log/log.h"
+//
+#include "agent_manager.cpp"
+#include "pkg/util/log/log.h"
 #include "protocol/iec61850_command.h"
 #include "spot_value_manager.h"
 using namespace std;

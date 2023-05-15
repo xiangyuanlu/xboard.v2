@@ -11,6 +11,7 @@
 #include "internal/pkg/env/env.h"
 #include "internal/pkg/proto/collect/collect.pb.h"
 #include "internal/pkg/proto/north/north.pb.h"
+#include "internal/pkg/proto/settingGroup/settingGroupService.pb.h"
 #include "internal/pkg/proto/strategy/strategy.pb.h"
 #include "internal/pkg/proto/tsdb/tsdb.pb.h"
 #include "pkg/error/error_code.h"
@@ -62,6 +63,16 @@ using internal::pkg::proto::north::XnorthConfigList;
 using internal::pkg::proto::north::XnorthName;
 using internal::pkg::proto::north::XnorthOption;
 using internal::pkg::proto::north::XnorthStatus;
+using internal::pkg::proto::settingGroupService::BeginUpdateSettingGroupPresetRequest;
+using internal::pkg::proto::settingGroupService::BeginUpdateSettingGroupPresetResponse;
+using internal::pkg::proto::settingGroupService::CommitUpdateSettingGroupPresetRequest;
+using internal::pkg::proto::settingGroupService::EnableSettingGroupPresetRequest;
+using internal::pkg::proto::settingGroupService::GetSettingGroupPresetRequest;
+using internal::pkg::proto::settingGroupService::ListSettingGroupsRequest;
+using internal::pkg::proto::settingGroupService::ListSettingGroupsResponse;
+using internal::pkg::proto::settingGroupService::SettingGroup;
+using internal::pkg::proto::settingGroupService::SettingGroup_Property;
+using internal::pkg::proto::settingGroupService::SettingGroupPreset;
 using internal::pkg::proto::strategy::GetStrategyListReq;
 using internal::pkg::proto::strategy::GetStrategyListResp;
 using internal::pkg::proto::strategy::PageInfo;
@@ -1263,6 +1274,172 @@ void ApiApp::PostResource(const handy::HttpConnPtr &conn) {
   sendOK(conn, "");
 }
 #endif
+
+void ApiApp::ListSettingGroups(const handy::HttpConnPtr &conn) {
+  //检查业务服务是否正常起来
+  auto app = getCollectApp();
+  if (app == nullptr) {
+    sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  //检查HTTP请求合法性
+  ListSettingGroupsRequest request;
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+  if (request.name().empty()) {
+    sendERROR1(conn, PARAMS_ERROR, "");
+    return;
+  }
+
+  //调用业务接口
+  ListSettingGroupsResponse response;
+  int ret = app->ListSettingGroups(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR1(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
+
+void ApiApp::GetSettingGroupPreset(const handy::HttpConnPtr &conn) {
+  //检查业务服务是否正常起来
+  auto app = getCollectApp();
+  if (app == nullptr) {
+    sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  //检查HTTP请求合法性
+  GetSettingGroupPresetRequest request;
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+
+  if (request.name().empty() || request.setting_group_name().empty() || request.setting_group_preset_name().empty()) {
+    sendERROR1(conn, PARAMS_ERROR, "");
+    return;
+  }
+
+  //调用业务接口
+  SettingGroupPreset response;
+  int ret = app->GetSettingGroupPreset(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR1(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
+
+void ApiApp::BeginUpdateSettingGroupPreset(const handy::HttpConnPtr &conn) {
+  //检查业务服务是否正常起来
+  auto app = getCollectApp();
+  if (app == nullptr) {
+    sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  //检查HTTP请求合法性
+  BeginUpdateSettingGroupPresetRequest request;
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+  if (request.name().empty() || request.setting_group_name().empty()) {
+    sendERROR1(conn, PARAMS_ERROR, "");
+    return;
+  }
+
+  //调用业务接口
+  BeginUpdateSettingGroupPresetResponse response;
+  int ret = app->BeginUpdateSettingGroupPreset(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR1(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
+
+void ApiApp::CommitUpdateSettingGroupPreset(const handy::HttpConnPtr &conn) {
+  //检查业务服务是否正常起来
+  auto app = getCollectApp();
+  if (app == nullptr) {
+    sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  //检查HTTP请求合法性
+  CommitUpdateSettingGroupPresetRequest request;
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+  if (request.name().empty() || request.setting_group_name().empty() || request.token().empty()) {
+    sendERROR1(conn, PARAMS_ERROR, "");
+    return;
+  }
+
+  //调用业务接口
+  Empty response;
+  int ret = app->CommitUpdateSettingGroupPreset(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR1(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
+
+void ApiApp::EnableSettingGroupPreset(const handy::HttpConnPtr &conn) {
+  //检查业务服务是否正常起来
+  auto app = getCollectApp();
+  if (app == nullptr) {
+    sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  //检查HTTP请求合法性
+  EnableSettingGroupPresetRequest request;
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+  if (request.name().empty() || request.setting_group_name().empty() || request.setting_group_preset_name().empty()) {
+    sendERROR1(conn, PARAMS_ERROR, "");
+    return;
+  }
+
+  //调用业务接口
+  Empty response;
+  int ret = app->EnableSettingGroupPreset(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR1(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
 
 void ApiApp::GetXnorthList(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
