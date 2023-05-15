@@ -36,7 +36,7 @@ class SoapClientFactory {
 
   void UpdateMessageProxy(const std::shared_ptr<SoapMessageProxy>& messageProxy);
 
-  const std::shared_ptr<SoapClient>& GetClient();
+  std::shared_ptr<SoapClient> GetClient();
 
  private:
   std::shared_ptr<SoapMessageProxy> m_messageProxy;

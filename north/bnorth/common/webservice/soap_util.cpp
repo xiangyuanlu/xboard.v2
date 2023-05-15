@@ -28,5 +28,18 @@ int GetTimeSpent(const std::string& timeStr, const char* format) {
   return int(std::chrono::duration_cast<std::chrono::minutes>(diff).count());
 }
 
+std::unordered_map<std::string, std::string> GetXMLAttributes(const std::string& source) {}
+
+rapidxml::xml_node<char>* GetDeepestNode(rapidxml::xml_node<char>* node) {
+  while (node) {
+    auto tempNode = node->first_node();
+    if (!tempNode) break;
+    node = node->last_node();
+  }
+  return node;
+}
+
+void LoadServerConfFromJSON(const nlohmann::json& sourceJson, SoapServerConf& serverCfg) {}
+
 }  // namespace xboard
 }  // namespace xbrother

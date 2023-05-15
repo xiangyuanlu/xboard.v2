@@ -35,7 +35,7 @@ void SoapClientFactory::UpdateMessageProxy(const std::shared_ptr<SoapMessageProx
 }
 
 //总是返回第一个最空闲的客户端
-const std::shared_ptr<SoapClient>& SoapClientFactory::GetClient() {
+std::shared_ptr<SoapClient> SoapClientFactory::GetClient() {
   std::lock_guard<std::mutex> locker(m_mtx);
   for (const auto& soapClient : m_clients) {
     if (soapClient->Available()) return soapClient;
