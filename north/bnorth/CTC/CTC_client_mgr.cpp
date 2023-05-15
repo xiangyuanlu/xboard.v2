@@ -17,9 +17,9 @@ bool CTCClientMgr::AddClient(const std::string& id, const nlohmann::json& cfg) {
   return true;
 }
 
-bool CTCClientMgr::UpdateClient(const std::string& id, const nlohmann::json& cfg) {}
+bool CTCClientMgr::UpdateClient(const std::string& id, const nlohmann::json& cfg) { return true; }
 
-bool CTCClientMgr::GetRegisterConf(const nlohmann::json& cfg, CTCRegisterConf& registerConf) {}
+bool CTCClientMgr::GetRegisterConf(const nlohmann::json& cfg, CTCRegisterConf& registerConf) { return true; }
 
 }  // namespace xboard
 }  // namespace xbrother

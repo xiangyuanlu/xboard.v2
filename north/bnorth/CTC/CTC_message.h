@@ -28,7 +28,7 @@ struct TSemaphore {
 template <typename T>
 struct ValuesACKInfo {
   std::string SUID;          // FSU编码
-  int Result;                // 1:SUCCESS或 0:FAILURE
+  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
   std::string FailureCode;   //失败错误码，有限枚举
   std::string FailureCause;  // 失败原因
   T Values;                  //值列表

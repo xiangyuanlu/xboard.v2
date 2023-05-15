@@ -18,7 +18,7 @@ struct CTCSCConf {
   std::string SCAddress;  // SC采集机IP+端口+地址
 };
 
-class CTCClient : BClient {
+class CTCClient : public BClient {
  public:
   CTCClient(const std::shared_ptr<SoapMessageProxy>& messageProxy, const ClientConf& clientConf,
             CTCRegisterConf&& registerConf);

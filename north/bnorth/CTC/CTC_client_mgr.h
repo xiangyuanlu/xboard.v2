@@ -4,7 +4,7 @@
 
 namespace xbrother {
 namespace xboard {
-class CTCClientMgr : BClientMgr {
+class CTCClientMgr : public BClientMgr {
  public:
   CTCClientMgr(const ClientConf& clientConf) : BClientMgr(clientConf) {}
 

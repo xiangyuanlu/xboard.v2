@@ -13,7 +13,7 @@
 namespace xbrother {
 namespace xboard {
 using StrStorageRuleMap = std::unordered_map<std::string, std::string>;
-using DeviceList = std::vector<std::string>;
+// using DeviceList = std::vector<std::string>;
 class StorageMgr {
  public:
   StorageMgr();

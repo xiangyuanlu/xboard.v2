@@ -45,9 +45,6 @@ using FinishCallback = std::function<void(size_t)>;
 
 class ResourceContext {
  public:
-  int GetResourceIndex(const std::string& labelKey);
-  int GetResourceIndex(ResourceType resType, const std::string& labelKey);
-
   bool LoadFile(const std::string& path, const std::unordered_map<std::string, int>& header2index);
 
   void RegisterClearNotic(const std::string& name, ClearCallback callback);

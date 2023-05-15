@@ -17,6 +17,7 @@ bool TSemaphoreContainer::Load(const SpotProxy<SpotResource>& spotNode, std::sha
   m_buffer.MeasuredVal = spotNode.spotData.spotValuePtr->value;
   m_buffer.ReportTime = util::UnixTime2Str(spotNode.spotData.spotValuePtr->timestamp, CTCDefine::TIME_FORMAT);
   m_buffer.Type = spotNode.spotData.spotMessage[spotIndexer.SignalType()];
+  return true;
 }
 
 void TSemaphoreContainer::GetTSemaphore(TSemaphore& result) { result = std::move(m_buffer); }
@@ -33,6 +34,7 @@ bool TSemaphoresContainer::Load(const std::unordered_map<std::string_view, SpotP
     spot.Type = spotNode.spotData.spotMessage[spotIndexer.SignalType()];
     m_buffer.emplace_back(spot);
   }
+  return true;
 }
 
 void TSemaphoresContainer::GetTSemaphores(std::vector<TSemaphore>& result) { result = std::move(m_buffer); }
