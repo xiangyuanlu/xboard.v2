@@ -7,6 +7,9 @@ target_sources(${TARGET_NAME} PRIVATE
 ./CTC.cpp
 ./CTC_server.cpp
 ./CTC_client.cpp
+./CTC_client_mgr.cpp
+./CTC_indexer.cpp
+./container/t_semaphore_container.cpp
 )
 
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -16,6 +19,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE
 )
 
 target_include_directories(${TARGET_NAME} PUBLIC
+"${CMAKE_CURRENT_LIST_DIR}" #当前目录
 "${CMAKE_CURRENT_LIST_DIR}/../../" #根目录
 "${CMAKE_CURRENT_LIST_DIR}/../common" #B接口公共部分目录
 )

@@ -4,12 +4,13 @@
 
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
+#include "resource/resource_mgr.h"
 
 namespace xbrother {
 namespace xboard {
 
 //指定Server的类型和ClientMgr，加载配置文件初始化
-// PS:原则上不会开启任何线程
+// PS:只做一次性的初始化，原则上不应该开启任何线程
 template <typename TServer, typename TClientMgr>
 int BCenter::InitNorth(const std::string& northName, INorthPlatform* pl) {
   m_northName = northName;
@@ -37,6 +38,13 @@ int BCenter::InitNorth(const std::string& northName, INorthPlatform* pl) {
 
   m_clientMgr = std::make_unique<TClientMgr>();
   m_alarmMgr = std::make_shared<BAlarmMgr>();
+
+  auto indexPath = m_cfg->BNorthHome + m_cfg->fileConf.indexConfig;
+  if (!ResourceMgr::GetInstance()->Init(indexPath)) return CONFIG_ERROR;
+  auto initMapPath = m_cfg->BNorthHome + m_cfg->fileConf.initMap;
+  if (!ResourceMgr::GetInstance()->LoadCSVResource(initMapPath)) return CONFIG_ERROR;
+
+  m_spotCache = ResourceMgr::GetInstance()->GetSpotCache();
 
   return SUCCESS_X;
 }
@@ -253,7 +261,7 @@ void BCenter::RecvEvent() {
 //更新测点值
 void BCenter::UpdateValue(const std::shared_ptr<SpotValue> boardValue,
                           const std::shared_ptr<std::vector<SpotValue>> spotValues) {
-  return m_spotCache->UpdateValue(boardValue, spotValues);
+  m_spotCache->UpdateValue(boardValue, spotValues);
 }
 
 void BCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {

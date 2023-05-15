@@ -1,6 +1,9 @@
 #include "CTC_server.h"
 
 #include "CTC_message.h"
+#include "container/t_semaphore_container.h"
+#include "resource/resource_mgr.h"
+#include "src/b_center.h"
 
 namespace xbrother {
 namespace xboard {
@@ -68,14 +71,14 @@ std::shared_ptr<UserData> CTCServer::GetData(const std::shared_ptr<UserData>& re
   ValuesACKInfo<DeviceList<DeviceTSemaphores>> respInfo;
   respInfo.SUID = reqInfo.SUID;
   for (const auto& deviceID : reqInfo.DeviceList) {
-    DeviceTSemaphores devices;
-    devices.ID = deviceID.ID;
-    for (const auto& spid : deviceID.SPIDs) {
-      TSemaphore tSemaphore;
-      tSemaphore.SPID = spid;
-      devices.TSemaphores.push_back(tSemaphore);
-    }
-    respInfo.Values.devices.push_back(devices);
+    DeviceTSemaphores deviceSpots;
+
+    deviceSpots.ID = deviceID.ID;
+    TSemaphoresContainer spotsContainer;
+    ResourceMgr::GetInstance()->GetSpots(deviceID.ID, deviceID.SPIDs, spotsContainer);
+    spotsContainer.GetTSemaphores(deviceSpots.TSemaphores);
+
+    respInfo.Values.devices.push_back(deviceSpots);
   }
 
   return std::make_shared<UserData>(respInfo);

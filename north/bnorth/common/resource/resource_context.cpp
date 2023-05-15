@@ -1,16 +1,28 @@
 #include "resource_context.h"
 
-#include "common_table_define.h"
 #include "rapidcsv.h"
+#include "resource_define.h"
 #include "src/common_util.h"
 
 namespace xbrother {
 namespace xboard {
 
 //解析点表，调用各个模块的解析方法
-void ResourceContext::LoadFile(const std::string& path) {
+bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map<std::string, int>& header2index) {
+  auto thirdDidIndexIt = header2index.find(ResourceLabel::THIRD_DID);
+  auto spidIndexIt = header2index.find(ResourceLabel::SPID);
+  auto resourceIDIndexIt = header2index.find(ResourceLabel::RESOURCE_ID);
+  if (thirdDidIndexIt == header2index.end() || spidIndexIt == header2index.end() ||
+      resourceIDIndexIt == header2index.end())
+    return false;
+
+  auto thirdDidIndex = thirdDidIndexIt->second;
+  auto spidIndex = spidIndexIt->second;
+  auto resourceIDIndex = resourceIDIndexIt->second;
+
   rapidcsv::Document doc(path);
   auto rowCount = doc.GetRowCount();
+  if (rowCount <= 0) return false;
   std::string init = "";
   std::string& currThirdDid = init;
   std::string& currSpid = init;
@@ -19,32 +31,52 @@ void ResourceContext::LoadFile(const std::string& path) {
   for (const auto& funcIt : m_name2clearFunc) {
     if (funcIt.second) funcIt.second();
   }
-  for (size_t i = 1, n = doc.GetRowCount(); i < n; i++) {
-    auto cellValues = doc.GetRow<std::string>(i);
+  SpotDataGroup currSpotGroup;
+  decltype(rowCount) currRow = 0;
 
-    const std::string& thirdDid = cellValues[InitTableHeader::DeviceID];
-    const std::string& spid = cellValues[InitTableHeader::SPID];
-    const std::string& rid = cellValues[InitTableHeader::ResourceID];
+  while (currRow < rowCount) {
+    auto cellValues = doc.GetRow<std::string>(currRow);
 
-    // ID不相同时再更新
+    const std::string& thirdDid = cellValues[thirdDidIndex];
+    const std::string& spid = cellValues[spidIndex];
+    const std::string& rid = cellValues[resourceIDIndex];
+
+    bool updateThirdDid = false;
     if (currThirdDid != thirdDid) {
-      currThirdDid = string_util::GetOrAddSet<std::string>(m_thirdDids, thirdDid);
+      //当前读取到一条新设备数据，通知各模块加载上一个设备的一组测点数据
+      if (!currThirdDid.empty()) {
+        for (const auto& funcIt : m_name2loadFunc) {
+          if (funcIt.second) funcIt.second(currSpotGroup);
+        }
+        //清空测点
+        currSpotGroup.spotProxys.clear();
+      }
+
+      currThirdDid = bnorth_util::GetOrAddSet<std::string>(m_thirdDids, thirdDid);
+      currSpotGroup.thirdDid = currThirdDid;
     }
+
     if (currSpid != spid) {
-      currSpid = string_util::GetOrAddSet<std::string>(m_spids, spid);
+      currSpid = bnorth_util::GetOrAddSet<std::string>(m_spids, spid);
     }
     if (currRid != rid) {
-      currRid = string_util::GetOrAddSet<std::string>(m_resourceIDs, rid);
+      currRid = bnorth_util::GetOrAddSet<std::string>(m_resourceIDs, rid);
     }
-    //通知各模块加载一条数据
-    for (const auto& funcIt : m_name2loadFunc) {
-      if (funcIt.second) funcIt.second(currThirdDid, currSpid, currRid, cellValues);
-    }
+
+    SpotProxy<std::vector<std::string>> spotRow(currSpid, currRid, cellValues);
+    currSpotGroup.spotProxys.emplace(currSpid, spotRow);
+
+    currRow++;
+  }
+  //通知各模块加载最后一组数据
+  for (const auto& funcIt : m_name2loadFunc) {
+    if (funcIt.second) funcIt.second(currSpotGroup);
   }
   //通知各模块解析结束
   for (const auto& funcIt : m_name2finishFunc) {
     if (funcIt.second) funcIt.second(rowCount);
   }
+  return true;
 }
 
 void ResourceContext::RegisterClearNotic(const std::string& name, ClearCallback callback) {

@@ -1,0 +1,26 @@
+{
+    "resKey": {
+        "thirdDid": 0,
+        "SPID": 4,
+        "resourceID": 12
+    },
+    "device": {
+        "deviceName": 1,
+        "deviceHLType": 2,
+        "deviceType": 3
+    },
+    "spotStored": {
+        "SPName": 5,
+        "SpNiceName": 6,
+        "SPType": 7,
+        "unit": 8,
+        "signalType": 9,
+        "alarmMeaning": 10,
+        "normalMeaning": 11,
+        "mapperValue": 13
+    },
+    "spotTemp": {
+        "operator": 14,
+        "alarmLevel": 15
+    }
+}

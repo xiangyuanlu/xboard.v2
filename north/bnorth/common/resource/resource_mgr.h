@@ -1,12 +1,13 @@
 
-/*管理资源映射关系和更新
-我方资源系统-运营商资源系统
-设备resource_id-device_id
-——测点id-id
-*/
+//管理设备和测点资源
+//设备资源存一个数组，测点资源存信息数组和值指针
 #pragma once
+#include "abstract_indexer.h"
 #include "pkg/shared_resource/shr_center.h"
-#include "src/b_define.h"
+#include "resource_container.h"
+#include "resource_context.h"
+#include "resource_index.h"
+#include "spot_cache.h"
 
 namespace xbrother {
 namespace xboard {
@@ -14,24 +15,41 @@ namespace xboard {
 class ResourceMgr : public resource::IResourceSubscriber {
  public:
   //单例，方便各模块调度
-  static std::shared_ptr<ResourceMgr> GetInstance();
+  static std::shared_ptr<ResourceMgr> GetInstance() {
+    static std::shared_ptr<ResourceMgr> instance(new ResourceMgr());
+    return instance;
+  }
 
   ResourceMgr(const ResourceMgr&) = delete;
   ResourceMgr& operator=(const ResourceMgr&) = delete;
   ~ResourceMgr();
 
  public:
-  bool Init();
+  bool Init(const std::string& indexFilePath);
+
+  bool InitIndexer(const std::shared_ptr<AbstractIndexer>& indexer);
+
   void Update();
 
-  DeviceGroup GetDevices(const std::string& thirdType);
+  bool LoadCSVResource(const std::string& path);
 
-  std::shared_ptr<DeviceNode> GetDevice(const std::string& thirdDid);
+  inline std::shared_ptr<SpotCache> GetSpotCache() { return m_spotCache; }
+  inline const ResourceIndex& GetResourceIndex() { return m_resourceIndex; }
 
-  std::string GetWriteRID(const std::string& thirdDid, const std::string& thirdSpid);
+ public:
+  bool GetSpot(const std::string& thirdDid, const std::string& spid, ISpotContainer& spotContainer);
+  bool GetSpots(const std::string& thirdDid, ISpotsContainer& spotsContainer);
+  bool GetSpots(const std::string& thirdDid, const std::vector<std::string>& assignSpids,
+                ISpotsContainer& spotsContainer);
+  bool GetDevice(const std::string& thirdDid, IDeviceContainer& deviceContainer);
 
-  void UpdateValue(const std::shared_ptr<SpotValue>& boardInfo,
-                   const std::shared_ptr<std::vector<SpotValue>>& spotValues);
+  void Clear();
+
+  void RegisterClearNotic(const std::string& name, ClearCallback callback);
+  void RegisterParseNotic(const std::string& name, ParseCallback callback);
+  void RegisterFinishNotice(const std::string& name, FinishCallback callback);
+
+  void Degister(const std::string& name, int unusedType = ContextNoticeType::All);
 
  protected:
   void OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) final;
@@ -40,14 +58,22 @@ class ResourceMgr : public resource::IResourceSubscriber {
 
  private:
   ResourceMgr();
-  bool ParseResource(const nlohmann::json& resJson);
+  void InitResourceIndex();
+
+  bool ParseResource(const DeviceProxy<std::vector<std::string>>& deviceSpots);
 
  private:
-  static std::shared_ptr<ResourceMgr> m_resourceMgr;
-  //第三方设备ID-设备
-  DeviceMap m_thirdDid2device;
-  //设备resource_id-设备
-  DeviceMap m_resourceID2device;
+  //设备和测点信息
+  std::unordered_map<std::string_view, DeviceProxy<SpotResource, DeviceResource>> m_thirdDid2device;
+
+  std::shared_ptr<SpotCache> m_spotCache;      //测点值缓存
+  std::shared_ptr<AbstractIndexer> m_indexer;  //索引器，使用变量名来获取索引，访问资源数组
+  ResourceContext m_resourceContext;           //资源上下文(点表
+  ResourceIndex m_resourceIndex;               //资源索引
+
+  std::unordered_map<int, int> m_device2sourceIndex;  //设备访问索引对应表格中的索引
+  std::unordered_map<int, int> m_spot2sourceIndex;    //测点访问索引对应表格中的索引
+
   std::shared_mutex m_deviceMtx;  //设备资源锁
 };
 

@@ -5,7 +5,6 @@
 #include "alarm/b_alarm_mgr.h"
 #include "b_client_mgr.h"
 #include "b_conf.h"
-#include "b_spot_cache.h"
 #include "internal/pkg/platform/platform.h"
 #include "internal/pkg/proto/common/common.pb.h"
 #include "internal/pkg/proto/north/north.pb.h"
@@ -16,6 +15,8 @@ namespace xbrother {
 namespace xboard {
 
 using internal::pkg::proto::north::XnorthOption;
+
+class SpotCache;
 
 //负责北向B接口调度
 class BCenter {
@@ -53,6 +54,7 @@ class BCenter {
   void AlarmRuleTest();
 
   std::unique_ptr<BClientMgr>& GetClientMgr() { return m_clientMgr; }
+  const std::shared_ptr<BNorthConf>& GetConfig() { return m_cfg; }
 
  private:
   int StartThreads();
@@ -72,12 +74,12 @@ class BCenter {
 
   std::shared_ptr<xbrother::IQueue> m_valueQueue;  // 平台spotvalue队列(测点值数组指针)
   std::shared_ptr<xbrother::IQueue> m_eventQueue;  // event缓存
+  std::shared_ptr<SpotCache> m_spotCache;          //测点值缓存
 
   std::unique_ptr<BClientMgr> m_clientMgr;  //客户端管理
   std::unique_ptr<SoapServer> m_server;     //服务端
 
   std::shared_ptr<BAlarmMgr> m_alarmMgr;
-  std::shared_ptr<BSpotCache> m_spotCache;  //值缓存
 
   //维护持久运行的线程，以防止多起
 

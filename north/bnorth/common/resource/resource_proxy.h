@@ -1,6 +1,7 @@
+// 设备、测点值代理，提供SpotProxy和DeviceProxy模板来快速创建相关资源
+
 #pragma once
 #include <string>
-#include <type_traits>
 #include <unordered_map>
 
 namespace xbrother {
@@ -33,6 +34,8 @@ struct DeviceProxy<T, void> {
 
 namespace resource_setter {
 
+// std::unordered_map<std::string_view, DeviceProxy<T, U>>的setter方法
+
 //添加/设置设备属性，返回设备的迭代器
 template <typename T, typename U = void>
 typename std::unordered_map<std::string_view, DeviceProxy<T, U>>::iterator SetDeviceData(
@@ -55,6 +58,8 @@ typename std::unordered_map<std::string_view, SpotProxy<T>>::iterator SetSpot(
 }  // namespace resource_setter
 
 namespace resource_getter {
+
+// std::unordered_map<std::string_view, DeviceProxy<T, U>>的getter方法
 
 //
 template <typename T, typename U = void>
