@@ -1,39 +1,37 @@
 #include "b_storage_absolute.h"
 
+#include "file/CTC/ctc_file_xml.h"
 #include "file/b_file_csv.h"
+#include "file/b_file_xml.h"
 #include "pkg/util/system/system.h"
 namespace xbrother {
 namespace xboard {
-BStorageByAbsolute::BStorageByAbsolute() { m_absoluteVal = 0.f; }
+BStorageByAbsolute::BStorageByAbsolute() {}
 BStorageByAbsolute::~BStorageByAbsolute() {}
 
-int BStorageByAbsolute::Init() {
-  m_file = std::make_shared<BFileCsv>();
+int BStorageByAbsolute::Init(const std::string& type) {
+  if (type == "scv" || type == "txt")
+    m_file = std::make_shared<BFileCsv>();
+  else if (type == "xml")
+    m_file = std::make_shared<BFileXml>();
+  m_file->Init("");
   return SUCCESS_X;
 }
 
 int BStorageByAbsolute::Unmarshal(const std::string& rule) {
-  float val = atof(rule.c_str());
-  m_absoluteVal = val;
+  StorageDataConvert::Json2Storage(rule, m_rule);
   return SUCCESS_X;
 }
 
 int BStorageByAbsolute::Storage(const SpotValue& spot) {
   float curVal = std::atof(spot.value.c_str());
   float lastVal = std::atof(m_lastValue.value.c_str());
-  if (abs(curVal - lastVal) > m_absoluteVal) {
-    std::string strDate = m_path.substr(m_path.size() - std::string("YYYYMMDDHHmm.xxx").size());
-    if (m_path.empty() || xbrother::util::IsNewDay(strDate)) {
-      std::string path = "/xbrother/Measurement/";
-      std::string fileName = xbrother::util::GetDateFileName();
-      m_path = path + "PM_FSUID_" + fileName + ".csv";
-      std::string tile = "序号\t设备id\t监控点ip\t系列号\t值类型\t值\t时间\t\t描述";
-      m_file->Save(m_path, tile);
-    }
-    SPDataInfo data;
-    data.time = xbrother::util::GetLocalTime();
-    data.value = spot.value;
-    m_file->Save(m_path, data);
+  if (abs(curVal - lastVal) >= m_rule.absoluteVal) {
+    BaseData data;
+    data.spid = spot.resource_id;
+    data.deviceID = spot.resource_id;
+    data.deviceName = spot.resource_id;
+    m_file->SaveHis("", data);
   }
   return SUCCESS_X;
 }

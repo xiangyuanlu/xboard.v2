@@ -1,8 +1,10 @@
 #pragma once
 
 #include <shared_mutex>
+#include <thread>
 
 #include "b_storage.h"
+#include "b_storage_data_convert.h"
 namespace xbrother {
 namespace xboard {
 
@@ -13,15 +15,31 @@ class BStorageByInterval : public IBStorage {
   ~BStorageByInterval();
 
   //初始化
-  int Init() override;
+  int Init(const std::string& type) override;
   //反初始化
   int Unmarshal(const std::string& rule) override;
   //存储
   int Storage(const SpotValue& spot) override;
 
+  int Check() override{};
+
  private:
-  float m_interval{0.f};
-  std::chrono::system_clock::time_point m_lastTime;
+  //线程相关
+  int TimerLoop();  //循环检测
+
+  time_t GetNextTime(int interval);
+
+  void Save2File();
+  std::string Time2String(time_t time);
+
+ private:
+  StorageRule m_rule{};
+  SpotValue m_minValue{};
+  SpotValue m_maxValue{};
+  SpotValue m_lastValue{};
+  time_t m_nextSaveTime;
+  time_t m_curStart;
+  time_t m_curEnd;
   std::string m_path;
 };
 }  // namespace xboard

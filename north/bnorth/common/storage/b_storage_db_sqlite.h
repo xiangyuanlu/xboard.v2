@@ -1,11 +1,8 @@
 #pragma once
 
-#ifdef CMAKE_INCLUDE_NORTH
 #include <sqlite3.h>
-#else
-#include "third_party/sqlite/build/sqlite3.h"
-#endif
-#include <map>
+
+#include <unordered_map>
 
 #include "b_storage_db.h"
 
@@ -28,7 +25,9 @@ class StorageOptionDBSqlite : public IStorageOptionDB {
 
   int GetStorage(const std::string &reid, std::string &rules) override;
 
-  int GetAllRule(std::map<std::string, std::string> &allRule);
+  int GetAllStorage(std::unordered_map<std::string, std::string> &allRule) override;
+
+  int DelAll() override;
 
  private:
   sqlite3 *m_db{NULL};  // Sqlite数据库
@@ -37,6 +36,7 @@ class StorageOptionDBSqlite : public IStorageOptionDB {
   sqlite3_stmt *m_stmtDel{NULL};
   sqlite3_stmt *m_stmtInsert{NULL};
   sqlite3_stmt *m_stmtSelect{NULL};
+  sqlite3_stmt *m_stmtDelAll{NULL};
 };
 
 }  // namespace xboard

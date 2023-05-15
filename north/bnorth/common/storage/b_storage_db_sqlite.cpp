@@ -20,6 +20,7 @@ StorageOptionDBSqlite::~StorageOptionDBSqlite() {
   if (m_stmtDel) sqlite3_finalize(m_stmtDel);
   if (m_stmtInsert) sqlite3_finalize(m_stmtInsert);
   if (m_stmtSelect) sqlite3_finalize(m_stmtSelect);
+  if (m_stmtDelAll) sqlite3_finalize(m_stmtDelAll);
   if (m_db) sqlite3_close(m_db);
 }
 
@@ -38,7 +39,7 @@ int StorageOptionDBSqlite::Init(const std::string &conf) {
   const char *sql =
       "CREATE TABLE IF NOT EXISTS storage ("
       "reid TEXT PRIMARY KEY  NOT NULL,"
-      "storage  	    TEXT    NOT NULL"
+      "rule  	    TEXT    NOT NULL"
       ");";
   //创建存储规则表
   ret = sqlite3_exec(m_db, sql, NULL, 0, &errMsg);
@@ -109,7 +110,7 @@ int StorageOptionDBSqlite::DelStorage(const std::string &reid) {
 }
 
 int StorageOptionDBSqlite::UpdateStorage(const std::string &reid, const std::string &rule) {
-  std::string strSql = "UPDATE storage SET storage = '" + rule + "'" + " WHERE reid ='" + reid + "'";
+  std::string strSql = "UPDATE storage SET rule = '" + rule + "'" + " WHERE reid ='" + reid + "'";
   int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &m_stmtUpdate, NULL);
   if (rc != SQLITE_OK) {
     Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
@@ -134,7 +135,7 @@ int StorageOptionDBSqlite::UpdateStorage(const std::string &reid, const std::str
 }
 
 int StorageOptionDBSqlite::GetStorage(const std::string &reid, std::string &rules) {
-  std::string strSql = "SELECT *FROM rule WHERE reid = '" + reid + "'";
+  std::string strSql = "SELECT *FROM storage WHERE reid = '" + reid + "'";
   int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &m_stmtSelect, NULL);
   if (rc != SQLITE_OK) {
     Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
@@ -144,20 +145,20 @@ int StorageOptionDBSqlite::GetStorage(const std::string &reid, std::string &rule
     return SQLITE_EXEC_ERROR;
   }
   while (sqlite3_step(m_stmtSelect) == SQLITE_ROW) {
-    char *id = (char *)sqlite3_column_text(m_stmtSelect, 0);
+    // char *id = (char *)sqlite3_column_text(m_stmtSelect, 0);
     char *storage = (char *)sqlite3_column_text(m_stmtSelect, 1);
     if (storage) {
       rules = storage;
+      break;
     }
-    break;
   }
   sqlite3_finalize(m_stmtSelect);
   m_stmtSelect = NULL;
   return SUCCESS_X;
 }
 
-int StorageOptionDBSqlite::GetAllRule(std::map<std::string, std::string> &allRule) {
-  std::string strSql = "SELECT *FROM rule";
+int StorageOptionDBSqlite::GetAllStorage(std::unordered_map<std::string, std::string> &allRule) {
+  std::string strSql = "SELECT *FROM storage";
   int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &m_stmtSelect, NULL);
   if (rc != SQLITE_OK) {
     Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
@@ -168,16 +169,40 @@ int StorageOptionDBSqlite::GetAllRule(std::map<std::string, std::string> &allRul
   }
 
   if (sqlite3_step(m_stmtSelect) == SQLITE_ROW) {
-    std::string strRule;
     char *id = (char *)sqlite3_column_text(m_stmtSelect, 0);
     char *storage = (char *)sqlite3_column_text(m_stmtSelect, 1);
-    if (storage) {
-      strRule = storage;
+    if (id && storage) {
+      std::string strRule(storage);
+      allRule[std::string(id)] = strRule;
     }
-    allRule[std::string(id)] = strRule;
   }
   sqlite3_finalize(m_stmtSelect);
   m_stmtSelect = NULL;
+  return SUCCESS_X;
+}
+
+int StorageOptionDBSqlite::DelAll() {
+  std::string strSql = "DELECT FROM storage";
+  int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &m_stmtSelect, NULL);
+  if (rc != SQLITE_OK) {
+    Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
+    if (m_stmtDelAll != NULL) {
+      sqlite3_finalize(m_stmtDelAll);
+    }
+    return false;
+  }
+
+  rc = sqlite3_step(m_stmtDelAll);
+  if (rc != SQLITE_DONE) {
+    Error("sqlite3_step delect all failed:{}", strSql);
+    if (m_stmtDelAll != NULL) {
+      sqlite3_finalize(m_stmtDelAll);
+    }
+    m_stmtDelAll = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+  sqlite3_finalize(m_stmtDelAll);
+  m_stmtDelAll = NULL;
   return SUCCESS_X;
 }
 

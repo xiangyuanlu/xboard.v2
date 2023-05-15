@@ -11,12 +11,13 @@ class BFileCsv : public IBFile {
   BFileCsv();
   ~BFileCsv();
 
-  int Init() override;
+  int Init(std::string path) override;
 
-  int Save(const std::string& path, const SPDataInfo& data) override;
+  int SaveHistory(const std::string& path, const BaseData& data) override;
 
-  int Save(const std::string& path, const std::string& data) override;
+  int SaveHis(const std::string& path, const BaseData& data) override;
 
+  int Rset() override{};
 };
 }  // namespace xboard
 }  // namespace xbrother

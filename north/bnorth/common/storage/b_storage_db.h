@@ -1,10 +1,10 @@
 #pragma once
 #include <deque>
-#include <map>
+#include<unordered_map>
 #include <string>
 #include <vector>
 
-namespace xbrother {
+    namespace xbrother {
 namespace xboard {
 
 class IStorageOptionDB {
@@ -22,6 +22,10 @@ class IStorageOptionDB {
   virtual int UpdateStorage(const std::string &reid, const std::string &rule) = 0;
 
   virtual int GetStorage(const std::string &reid, std::string &rules) = 0;
+
+  virtual int GetAllStorage(std::unordered_map<std::string, std::string> &allRule) = 0;
+
+  virtual int DelAll() = 0;
 };
 
 }  // namespace xboard

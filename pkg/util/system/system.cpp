@@ -176,8 +176,7 @@ std::string GetDateFileName() {
 }
 
 bool IsNewDay(const std::string &date) {
-  if (date.empty())
-    return true;
+  if (date.empty() || date.size() < sizeof("yyyymmdd")) return true;
   auto now = std::chrono::system_clock::now();
   auto tt = std::chrono::system_clock::to_time_t(now);
   auto tm = *std::localtime(&tt);

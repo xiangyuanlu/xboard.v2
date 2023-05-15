@@ -14,7 +14,7 @@ int main() {
   strline += "data.value\t";
   strline += "data.time\t";
   strline += "data.spDesc\t";
-  file->Init();
-  file->Save(strPath, strline);
+  file->Init("");
+  // file->Save(strPath, strline);
   return 0;
 }

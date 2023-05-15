@@ -1,30 +1,49 @@
 #pragma once
-#include "b_storage_absolute.h"
-#include "b_storage_interval.h"
-#include "b_storage_precent.h"
+#include "CTC/ctc_storage_absolute.h"
+#include "CTC/ctc_storage_interval.h"
+#include "CTC/ctc_storage_multiple.h"
+#include "CTC/ctc_storage_precent.h"
 
 namespace xbrother {
 namespace xboard {
 
 class IBStorage;
-enum BStorageType { ABSOLUTE = 0,
-                    RELATUVE,
-                    INTERVEL };
-class BStorageFactory {
+// enum BStorageType { CTC_ABSOLUTE = 0, CTC_RELATUVE, CTC_INTERVEL, CTC_ABSOLUTEANDRELATUVE };
+// class BStorageFactory {
+//  public:
+//   static IBStorage *CreateStorage(BStorageType type) {
+//     switch (type) {
+//       case BStorageType::CTC_ABSOLUTE:
+//         return new CTCStorageByAbsolute();
+//       case BStorageType::CTC_RELATUVE:
+//         return new CTCStorageByPrecent();
+//       case BStorageType::CTC_INTERVEL:
+//         return new CTCStorageByInterval();
+//       case BStorageType::CTC_ABSOLUTEANDRELATUVE:
+//         return new CTCStorageByMultiple();
+//       default:
+//         break;
+//     }
+//     return nullptr;
+//   }
+// };
+
+//抽象工厂
+class AbstractFactory {
  public:
-  static IBStorage *CreateStorage(BStorageType type) {
-    switch (type) {
-      case BStorageType::ABSOLUTE:
-        return new BStorageByAbsolute();
-      case BStorageType::RELATUVE:
-        return new BStorageByRelatuve();
-      case BStorageType::INTERVEL:
-        return new BStorageByInterval();
-      default:
-        break;
-    }
-    return nullptr;
-  }
+  virtual IBStorage *CreateAbsolute() = 0;
+  virtual IBStorage *CreatePrecent() = 0;
+  virtual IBStorage *CreateInterval() = 0;
+  virtual IBStorage *CreateMultiple() = 0;
+};
+
+//电信工厂
+class CTCFactory : public AbstractFactory {
+ public:
+  IBStorage *CreateAbsolute() override { return new CTCStorageByAbsolute(); }
+  IBStorage *CreatePrecent() override { return new CTCStorageByPrecent(); }
+  IBStorage *CreateInterval() override { return new CTCStorageByInterval(); }
+  IBStorage *CreateMultiple() override { return new CTCStorageByMultiple(); }
 };
 
 }  // namespace xboard

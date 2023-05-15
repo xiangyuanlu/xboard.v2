@@ -10,8 +10,8 @@ m_footer:   </xmlData></invoke></Body></Envelope>
 #include <atomic>
 #include <shared_mutex>
 
-#include "third_party/xpack/thirdparty/rapidxml/rapidxml_print.hpp"
-#include "third_party/xpack/thirdparty/rapidxml/rapidxml_utils.hpp"
+#include "third_party/xpack/rapidxml/rapidxml_print.hpp"
+#include "third_party/xpack/rapidxml/rapidxml_utils.hpp"
 
 namespace xbrother {
 namespace xboard {

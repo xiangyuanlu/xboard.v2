@@ -1,25 +1,22 @@
 #pragma once
 #include "b_file_xml.h"
 
+#include <fstream>
+#include <iostream>
 #include <string>
 
+#include "pkg/util/log/log.h"
 namespace xbrother {
 namespace xboard {
 
 BFileXml::BFileXml() {}
 BFileXml::~BFileXml() {}
 
-int BFileXml::Init() {
-  return 0;
-}
+int BFileXml::Init(std::string path) { return 0; }
 
-int BFileXml::Save(const std::string& path, const SPDataInfo& data) {
-  return 0;
-}
+int BFileXml::SaveHistory(const std::string& path, const BaseData& data) { return 0; }
 
-int BFileXml::Save(const std::string& path, const std::string& data) {
-  return 0;
-}
+int BFileXml::SaveHis(const std::string& path, const BaseData& data) { return 0; }
 
 }  // namespace xboard
 }  // namespace xbrother

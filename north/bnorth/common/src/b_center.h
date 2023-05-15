@@ -3,13 +3,14 @@
 #include <nlohmann/json.hpp>
 #include <thread>
 
+#include "alarm/b_alarm_mgr.h"
 #include "b_client_mgr.h"
 #include "b_server.h"
 #include "internal/pkg/platform/platform.h"
 #include "internal/pkg/proto/common/common.pb.h"
 #include "internal/pkg/proto/north/north.pb.h"
 #include "internal/pkg/queue/queue.h"
-#include"alarm/b_alarm_mgr.h"
+#include "storage/b_storage_mgr.h"
 
 namespace xbrother {
 namespace xboard {
@@ -52,6 +53,8 @@ class BCenter {
 
   void AlarmRuleTest();
 
+  void StorageRuleTest();
+
  private:
   void StartThreads();
   void StopThreads();
@@ -69,6 +72,7 @@ class BCenter {
   std::shared_ptr<xbrother::IQueue> m_valueQueue;  // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_eventQueue;  // event缓存
   std::shared_ptr<BAlarmMgr> m_alarmMgr;
+  std::shared_ptr<StorageMgr> m_storageMgr;
 
   std::thread m_valueThread;    // spotvalue处理线程
   std::thread m_eventThread;    // events处理线程

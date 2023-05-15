@@ -12,10 +12,11 @@ bool FileExist(const std::string &file) {
 
 bool MakePath(const std::string &path) {
   //不存在则创建
+  int ret = 0;
   if (access(path.c_str(), F_OK) == -1) {
-    mkdir(path.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
+    ret = mkdir(path.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
   }
-  return true;
+  return ret != -1;
 }
 
 bool RemovePath(const std::string &path) {

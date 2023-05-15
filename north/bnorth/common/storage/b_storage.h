@@ -7,18 +7,19 @@
 
 namespace xbrother {
 namespace xboard {
-
 class IBStorage {
  public:
   IBStorage() {}
   virtual ~IBStorage() {}
 
   //初始化
-  virtual int Init() = 0;
+  virtual int Init(const std::string& type) = 0;
   //反初始化
   virtual int Unmarshal(const std::string& rule) = 0;
   //存储
   virtual int Storage(const SpotValue& spot) = 0;
+  //检测新的一天或者是否到达时间间隔
+  virtual int Check() = 0;
 
  protected:
   std::shared_ptr<IBFile> m_file;

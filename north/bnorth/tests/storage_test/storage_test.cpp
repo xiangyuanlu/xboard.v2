@@ -3,7 +3,7 @@
 using namespace xbrother::xboard;
 
 int main() {
-  StorageMgr storageMgr;
+  /*StorageMgr storageMgr;
   TStorageMap storageMap;
   std::vector<TStorageRule> vecRule;
   TStorageRule rule;
@@ -25,7 +25,7 @@ int main() {
 
   //获取
   auto handle = storageMgr.GetStorageHandle("001");
-  if (handle != nullptr) handle->Init();
+  if (handle != nullptr) handle->Init();*/
 
   return 0;
 }

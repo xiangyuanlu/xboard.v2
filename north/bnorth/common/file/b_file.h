@@ -4,14 +4,40 @@
 namespace xbrother {
 namespace xboard {
 
-struct SPDataInfo {
-  std::string time;
+class BaseData {
+ public:
   std::string deviceID;
-  std::string spID;
+  std::string deviceName;
+  std::string spid;
+};
+
+class SPDataInfo : public BaseData {
+ public:
+  std::string time;
+  // std::string deviceID;
+  // std::string spID;
   std::string signalNum;
   std::string spDesc;
   std::string valType;
   std::string value;
+};
+
+class TelcomHistoryData : public BaseData {
+ public:
+  std::string maxVal;
+  std::string maxTime;
+  std::string minVal;
+  std::string minTime;
+  std::string momentVal;
+  std::string periodStart;
+  std::string periodEnd;
+};
+
+class TelcomHisData : public BaseData {
+ public:
+  std::string triggerVal;
+  std::string meanings;
+  std::string recordTime;
 };
 
 class IBFile {
@@ -19,11 +45,13 @@ class IBFile {
   IBFile() = default;
   virtual ~IBFile() = default;
 
-  virtual int Init() = 0;
+  virtual int Init(std::string path) = 0;
 
-  virtual int Save(const std::string& path, const SPDataInfo& data) = 0;
+  virtual int SaveHistory(const std::string& path, const BaseData& data) = 0;
 
-  virtual int Save(const std::string& path, const std::string& data) = 0;
+  virtual int SaveHis(const std::string& path, const BaseData& data) = 0;
+
+  virtual int Rset() = 0;
 };
 }  // namespace xboard
 }  // namespace xbrother

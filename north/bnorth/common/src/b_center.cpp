@@ -23,10 +23,15 @@ int BCenter::InitNorth(INorthPlatform* pl) {
   }
 
   m_alarmMgr = std::make_shared<BAlarmMgr>();
+  m_storageMgr = std::make_shared<StorageMgr>();
 
   StartThreads();
 
+  //告警规则测试
   AlarmRuleTest();
+
+  //存储规则测试
+  StorageRuleTest();
 
   return SUCCESS_X;
 }
@@ -43,6 +48,21 @@ void BCenter::AlarmRuleTest() {
   std::string strRule;
   AlarmDataConvert::Rule2Json(alarmRule, strRule);
   m_alarmMgr->AddRule(reId, strRule, "alarm");
+}
+
+void BCenter::StorageRuleTest() {
+  std::string reId = "0_1_1";
+  StorageRule rule;
+  rule.reId = "0_1";
+  rule.ruleId = "444245";
+  rule.absoluteVal = 1.0f;
+  rule.intervalVal = 0.0f;
+  rule.percentVal = 0.0f;
+  rule.storageReftime = "";
+  rule.type = 1;
+  std::string strRule;
+  StorageDataConvert::Storage2Json(rule, strRule);
+  m_storageMgr->AddStorageRule(reId, strRule);
 }
 
 bool BCenter::InitSubSpotValue() {
@@ -212,7 +232,12 @@ void BCenter::RecvEvent() {
 }
 
 //推送测点数据
-void BCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {}
+void BCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
+  for (auto& spot : *body.get()) {
+    auto handle = m_storageMgr->GetStorageHandle(spot.resource_id);
+    if (handle) handle->Storage(spot);
+  }
+}
 
 void BCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
   EventInfo ev = *eventInfo.get();

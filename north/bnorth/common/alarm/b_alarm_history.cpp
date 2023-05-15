@@ -13,7 +13,7 @@ BAlarmHistory::BAlarmHistory() { m_file = std::make_shared<BFileCsv>(); }
 BAlarmHistory::~BAlarmHistory() {}
 
 int BAlarmHistory::AddAlarm(const EventInfo &event) {
-  std::string strDate;
+  /*std::string strDate;
   if (!m_path.empty()) {
     strDate = m_path.substr(m_path.find("/Alarm/") + 1, sizeof("YYYYMMDD"));
   }
@@ -46,7 +46,7 @@ int BAlarmHistory::AddAlarm(const EventInfo &event) {
   strline += event.state.snapshot + "|@";                                 // EventValule
   strline += event.extends;                                               // AlarmRemark
 
-  m_file->Save(m_path, strline);
+  m_file->Save(m_path, strline);*/
   return SUCCESS_X;
 }
 
