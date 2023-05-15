@@ -1,0 +1,97 @@
+
+/*
+PS：
+ 1报文参数结构体定义;所有直接交互的参数结构体务必与Info为同一节点
+ 2如果值类型不为string，序列化时必定生成一个非空值，除非设置默认值时不生成相应的Key信息
+ */
+#pragma once
+#include <string>
+
+#include "CTC_enum.h"
+#include "third_party/xpack/xml.h"
+
+/************************ 基础类型 ************************/
+
+struct TSemaphore {
+  std::string Type;         // 数据类型
+  std::string SPID;         // 监控点ID
+  std::string MeasuredVal;  // 实测值/控制值
+  std::string Meanings;     // 遥信、遥控、遥调信号意义，遥测、阈值信号忽略本项
+  std::string ReportTime;   // 实时数据时间，YYYY-MM-DD<SPACE键>hh:mm:ss（采用24小时的时间制式）
+  std::string Status;       // 状态
+  XPACK(X(F(ATTR), Type, SPID, MeasuredVal, Meanings, ReportTime, Status));
+};
+
+/************************ 通用 ************************/
+
+//通用回复值报文
+template <typename T>
+struct ValuesACKInfo {
+  std::string SUID;          // FSU编码
+  int Result;                // 1:SUCCESS或 0:FAILURE
+  std::string FailureCode;   //失败错误码，有限枚举
+  std::string FailureCause;  // 失败原因
+  T Values;                  //值列表
+  XPACK(O(SUID, Result, FailureCode, FailureCause, Values));
+  ValuesACKInfo() : Result(EnumResult::SUCCESS) {}
+};
+
+//设备列表
+template <typename T>
+struct DeviceList {
+  std::vector<T> devices;
+  XPACK(A(devices, "xml:DeviceList,vl@Device"));
+};
+
+/************************ 组合 ************************/
+
+//设备及其SID列表
+struct DeviceSPIDs {
+  std::string ID;                  //设备ID
+  std::vector<std::string> SPIDs;  // SPID列表
+  XPACK(X(F(ATTR), ID), A(SPIDs, "xml:SPID,sbs"));
+};
+
+//设备及其监控点值列表
+struct DeviceTSemaphores {
+  std::string ID;                       //设备ID
+  std::vector<TSemaphore> TSemaphores;  //监控点值列表
+  XPACK(X(F(ATTR), ID), A(TSemaphores, "xml:TSemaphore,sbs"));
+};
+
+/************************ 具体业务请求 ************************/
+
+struct SUIDInfo {
+  std::string SUID;  // FSU编码
+  XPACK(O(SUID));
+};
+
+struct LoginInfo {
+  std::string UserName;   // SC注册机认证用用户名
+  std::string PassWord;   // SC注册机认证用口令
+  std::string SUID;       // FSU编码
+  std::string SUIP;       //分配给FSU的IP地址
+  int SUPort;             // FSU WebService 的端口号
+  std::string SUVendor;   // FSU的制造商名称
+  std::string SUModel;    // FSU的型号
+  std::string SUHardVer;  // FSU的硬件版本号
+  std::string SUSoftVer;  // FSU的软件版本号
+  XPACK(O(UserName, PassWord, SUID, SUIP, SUPort, SUVendor, SUModel, SUHardVer, SUSoftVer));
+};
+
+struct LoginACKInfo {
+  std::string SUID;              // FSU编码
+  std::string SCIP;              //分配给FSU的IP地址
+  int SCPort;                    // SC采集机WebService的端口号
+  std::string Result;            // SUCCESS或FAILURE
+  std::string FailureCode;       //
+  std::string FailureCause;      // 失败原因
+  std::vector<std::string> ACL;  //白名单
+  XPACK(O(SUID, SCIP, SCPort, Result, FailureCode, FailureCause), A(ACL, "xml:ACL,vl@WhiteIP"));
+};
+
+struct GetDataInfo {
+  std::string SUID;                     // FSU编码
+  std::vector<DeviceSPIDs> DeviceList;  //广义设备ID列表
+  XPACK(O(SUID), A(DeviceList, "xml:DeviceList,vl@Device"));
+};

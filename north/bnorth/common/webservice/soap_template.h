@@ -30,7 +30,7 @@ class SoapTemplate {
 
   std::string Pack(const std::string& msgBody);
 
-  std::string Unpack(std::string soapBody);
+  bool Unpack(std::string soapBody, std::string& result);
 
   void Save();
   void SaveAs(const std::string& path);
@@ -41,9 +41,9 @@ class SoapTemplate {
 
   std::pair<std::string, std::string> m_content;  //模板内容,header+footer
   std::shared_mutex mtx;                          //模板锁
-  std::string dataName;  //数据节点名称，用于校验等，一般是xmlData/invokeReturn
-  int dataDepth;  //数据节点层级,用于定位数据，单节点时为1
-  std::atomic<bool> available;  //模板可用性
+  std::string dataName;                           //数据节点名称，用于校验等，一般是xmlData/invokeReturn
+  int dataDepth;                                  //数据节点层级,用于定位数据，单节点时为1
+  std::atomic<bool> available;                    //模板可用性
 
  private:
   std::string m_path;  //存储位置

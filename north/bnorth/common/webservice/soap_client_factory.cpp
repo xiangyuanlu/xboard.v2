@@ -3,31 +3,45 @@
 namespace xbrother {
 namespace xboard {
 
-SoapHookClient::SoapHookClient(
-    const std::shared_ptr<SoapMessageProxy>& messageProxy)
-    : SoapClient(messageProxy) {}
+SoapHookClient::SoapHookClient(const std::shared_ptr<SoapMessageProxy>& messageProxy, int defaultTimeout)
+    : SoapClient(messageProxy, defaultTimeout) {}
 
-SoapResponse SoapHookClient::SendRequest(const std::string& target,
-                                         const SoapMessage& req,
-                                         size_t timeOut) {
+bool SoapHookClient::SendRequest(const std::string& target, const SoapMessage& req, SoapResponse& resp,
+                                 size_t timeOut) {
   m_avaliable = false;
-  auto resp = SoapClient::SendRequest(target, req, timeOut);
-  m_avaliable = true;
-  return resp;
+  auto res = SoapClient::SendRequest(target, req, resp, timeOut);
+  m_avaliable = false;
+  return res;
 }
 
-SoapClientFactory::SoapClientFactory(
-    const std::shared_ptr<SoapMessageProxy>& messageProxy, int maxNum)
-    : m_messageProxy(messageProxy), m_maxClientNum(maxNum) {}
+bool SoapHookClient::SendRequest(const std::string& target, const SoapMessage& req, RequestCallback reqCallback,
+                                 size_t timeOut) {
+  m_avaliable = false;
+  auto res = SoapClient::SendRequest(target, req, reqCallback, timeOut);
+  m_avaliable = false;
+  return res;
+}
+
+SoapClientFactory::SoapClientFactory(const std::shared_ptr<SoapMessageProxy>& messageProxy, int maxNum,
+                                     int defaultTimeOut)
+    : m_messageProxy(messageProxy), m_maxClientNum(maxNum), m_defaultTimeout(defaultTimeOut) {}
+
+void SoapClientFactory::UpdateMessageProxy(const std::shared_ptr<SoapMessageProxy>& messageProxy) {
+  std::lock_guard<std::mutex> locker(m_mtx);
+  m_messageProxy = messageProxy;
+  for (const auto& soapClient : m_clients) {
+    soapClient->UpdateMessageProxy(messageProxy);
+  }
+}
 
 //总是返回第一个最空闲的客户端
-const std::shared_ptr<SoapClient>& SoapClientFactory::GetClient() {
+std::shared_ptr<SoapClient> SoapClientFactory::GetClient() {
   std::lock_guard<std::mutex> locker(m_mtx);
   for (const auto& soapClient : m_clients) {
     if (soapClient->Available()) return soapClient;
   }
   if (m_clients.size() < m_maxClientNum) {
-    auto soapClient = std::make_shared<SoapHookClient>(m_messageProxy);
+    auto soapClient = std::make_shared<SoapHookClient>(m_messageProxy, m_defaultTimeout);
     m_clients.emplace_back(soapClient);
     return m_clients.back();
   }

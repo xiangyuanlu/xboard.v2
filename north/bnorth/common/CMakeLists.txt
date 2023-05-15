@@ -5,10 +5,15 @@ add_library(${TARGET_NAME})
 add_library(northor::b_interface ALIAS ${TARGET_NAME})
 
 target_sources(${TARGET_NAME} PRIVATE
-# ./resource/resource_mgr.cpp
+./resource/spot_cache.cpp
+./resource/resource_proxy.cpp
+./resource/resource_index.cpp
+./resource/resource_context.cpp
+./resource/resource_mgr.cpp
 
 ./src/b_ftp_service.cpp
 ./src/b_common.cpp
+./src/common_util.cpp
 ./src/b_center.cpp
 
 ./alarm/b_alarm_active.cpp
@@ -46,7 +51,7 @@ set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 
 include(XLib)
-include(openxlsx)
+include(rapidcsv)
 include(tinyxml2)
 include(nlohmann_json)
 include(fineftp)
@@ -61,8 +66,7 @@ target_include_directories(${TARGET_NAME} PUBLIC
 target_link_libraries(${TARGET_NAME} PUBLIC
     northor::webservice
     platform_pkg
-    nlohmann_json
-    OpenXLSX::OpenXLSX
+    rapidcsv
     fineftp::server
     sqlite3
 )

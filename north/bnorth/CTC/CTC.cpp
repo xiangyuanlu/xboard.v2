@@ -1,18 +1,22 @@
-#include "b_center.h"
+#include "CTC_client_mgr.h"
+#include "CTC_indexer.h"
+#include "CTC_server.h"
 #include "internal/pkg/platform/platform.h"
 #include "internal/pkg/proto/north/north.pb.h"
+#include "resource/resource_mgr.h"
+#include "src/b_center.h"
 
 using internal::pkg::proto::north::XnorthOption;
-using xbrother::xboard::BCenter;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+using namespace xbrother::xboard;
 
 //初始化北向代理，加载动态库会调用一次
 //--pl北向平台提供回调接口给北向代理
 int InitNorth(INorthPlatform *pl) {
-  return BCenter::GetInstance().InitNorth(pl);
+  int ret = BCenter::GetInstance().InitNorth<CTCServer, CTCClientMgr>("CTCBNorth", pl);
+  if (ret != 0) return ret;
+  auto indexer = std::make_shared<CTCIndexer>();
+  if (!ResourceMgr::GetInstance()->InitIndexer(indexer)) return 30;
+  return 0;
 }
 
 //释放北向代理，在卸载动态库前调用一次，释放所有对象和线程资源
@@ -20,26 +24,18 @@ int FreeNorth() { return BCenter::GetInstance().FreeNorth(); }
 
 //更新北向代理选项，自动建立连接、启动推送
 //在首次创建和重启时均会调用
-int UpdateOption(const XnorthOption &option) {
-  return BCenter::GetInstance().UpdateOption(option);
-}
+int UpdateOption(const XnorthOption &option) { return BCenter::GetInstance().UpdateOption(option); }
 
 //启用北向，参数中只修改北向的状态
-int StartOption(const XnorthOption &option) {
-  return BCenter::GetInstance().StartOption(option);
-}
+int StartOption(const XnorthOption &option) { return 0; }
 
 //暂停北向，参数中只修改北向的状态
 //--option北向代理选项
-int StopOption(const XnorthOption &option) {
-  return BCenter::GetInstance().StopOption(option);
-}
+int StopOption(const XnorthOption &option) { return 0; }
 
 //删除北向代理选项，应该释放资源
 //--option北向代理选项
-int DeleteOption(const XnorthOption &option) {
-  return BCenter::GetInstance().DeleteOption(option);
-}
+int DeleteOption(const XnorthOption &option) { return BCenter::GetInstance().DeleteOption(option); }
 
 // web更新北向点表时，平台调用该接口，通知北向代理刷新点表信息
 int UpdateTemplateNorth();
@@ -53,8 +49,7 @@ int GetConfigUINorth(const std::string &protocol, std::string &params);
 //测试连接
 //--option北向代理选项
 //--error_codes返回测试结果错误码
-int TestConnectionNorth(const XnorthOption &option,
-                        std::vector<int> &error_codes);
+int TestConnectionNorth(const XnorthOption &option, std::vector<int> &error_codes);
 
 //调试连接
 //--option北向代理选项
@@ -67,8 +62,8 @@ int DebugConnectionNorth(const XnorthOption &option, std::string &logs);
 
 //--params不同功能不同格式的字符串参数
 //--result不同功能不同格式的字符串返回结果
-int AdvanceRPCNorth(const XnorthOption &option, const std::string &url,
-                    const std::string &params, std::string &result) {
+int AdvanceRPCNorth(const XnorthOption &option, const std::string &url, const std::string &params,
+                    std::string &result) {
   return BCenter::GetInstance().AdvanceRPCNorth(option, url, params, result);
 }
 
@@ -78,10 +73,4 @@ int GetOptionStatus(const XnorthOption &option, std::string &status) {
 }
 
 //刷新北向,在点表变更时被调用
-int RefreshOption(const XnorthOption &option) {
-  return BCenter::GetInstance().RefreshOption(option);
-}
-
-#ifdef __cplusplus
-}
-#endif
+int RefreshOption(const XnorthOption &option) { return BCenter::GetInstance().RefreshOption(option); }

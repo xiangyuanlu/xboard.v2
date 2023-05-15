@@ -16,29 +16,29 @@ namespace xboard {
  * @param respType 应答的PK_Type
  * @param func 响应处理函数
  */
-void SoapRouter::AddRoute(const std::string& reqName, const PkType& respType,
-                          HandleFunc func) {
+void SoapRouter::AddRoute(const std::string& reqName, const PkType& respType, HandleFunc func) {
   if (reqName.empty() || !func) return;
   m_req2respHandler[reqName] = {respType, func};
 }
 
 //路由分发
 bool SoapRouter::HandleRequest(const std::string_view& req, std::string& res) {
-  auto reqSoapMessage = m_messageProxy->Decode(req);
+  SoapMessage reqMessage;
+  if (!m_messageProxy->Decode(req, reqMessage)) return false;
 
-  auto pkType = reqSoapMessage.GetPkType();
+  auto pkType = reqMessage.GetPkType();
   auto respHandlerIt = m_req2respHandler.find(pkType.Name);
   //如果没有相应的处理函数
   if (respHandlerIt == m_req2respHandler.end()) {
     Error("unregistered request Pk_Type Name: {}", pkType.Name);
     return false;
   }
-  const RespHandler& respHandler = respHandlerIt->second;
-  auto respUserData = respHandler.second(reqSoapMessage.GetUserData());
+  const auto& respPkType = respHandlerIt->second.first;
+  const auto& handleFunc = respHandlerIt->second.second;
+  auto respUserData = handleFunc(reqMessage.GetUserData());
   // respUserData可以是nullptr，代表无无返回参数
-  SoapMessage respSoapMessage(respHandler.first, respUserData,
-                              MessageDefine::Response);
-  res = m_messageProxy->Encode(respSoapMessage);
+  SoapMessage respMessage(respPkType, respUserData);
+  res = m_messageProxy->Encode(respMessage, MessageDefine::Response);
   return true;
 }
 

@@ -1,6 +1,7 @@
 //使用模板，将报文和message对象互相转化
 // PS:SoapMessage添加到Soap报文中需要转义
 #pragma once
+
 #include "soap_message.h"
 
 namespace xbrother {
@@ -8,44 +9,87 @@ namespace xboard {
 
 class SoapTemplate;
 
+//格式转化接口定义
 class IStringConverter {
  public:
-  virtual std::string ToSoapString(const SoapMessage& soapMessage) = 0;
+  //转成soap报文
+  virtual std::string ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader) = 0;
+  //转成soap报文，同时将装填过程中的message赋给outStr
+  virtual std::string ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader,
+                                   std::string& outStr) = 0;
 };
 
 class ISoapMessageConverter {
  public:
-  virtual SoapMessage ToSoapMessage(const std::string_view& str) = 0;
+  virtual bool ToSoapMessage(const std::string_view& str, SoapMessage& result) = 0;
+  //获取消息原文
+  virtual bool ToSoapMessage(const std::string_view& str, std::string& result) = 0;
 };
+
+// SoapMessage转成string
 
 class StringConverter : public IStringConverter {
  public:
-  StringConverter(const std::shared_ptr<SoapTemplate>& soapTemplate);
+  StringConverter(const std::shared_ptr<SoapTemplate>& soapTemplate) : m_template(soapTemplate) {}
 
   virtual ~StringConverter() = default;
 
-  virtual std::string ToSoapString(const SoapMessage& soapMessage);
+  virtual std::string ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader);
 
- private:
+  virtual std::string ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader, std::string& outStr);
+
+ protected:
   std::string Escape(const std::string& str);
 
   std::shared_ptr<SoapTemplate> m_template;
 };
 
-class SoapMessageConverter : public ISoapMessageConverter {
+//添加时间戳和签名的string转换器
+class SafetyStringConverter : public StringConverter {
  public:
-  SoapMessageConverter(const std::shared_ptr<SoapTemplate>& soapTemplate);
-  virtual ~SoapMessageConverter() = default;
+  SafetyStringConverter(const std::shared_ptr<SoapTemplate>& soapTemplate, const std::string& password)
+      : StringConverter(soapTemplate), m_password(password) {}
 
-  virtual SoapMessage ToSoapMessage(const std::string_view& str);
+  virtual ~SafetyStringConverter() = default;
+
+  virtual std::string ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader);
+
+  virtual std::string ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader, std::string& outStr);
 
  private:
+  std::string m_password;
+};
+
+// string转成SoapMessage
+
+class SoapMessageConverter : public ISoapMessageConverter {
+ public:
+  SoapMessageConverter(const std::shared_ptr<SoapTemplate>& soapTemplate) : m_template(soapTemplate) {}
+  virtual ~SoapMessageConverter() = default;
+
+  virtual bool ToSoapMessage(const std::string_view& str, SoapMessage& result);
+
+  virtual bool ToSoapMessage(const std::string_view& str, std::string& result);
+
+ protected:
   std::string Unescape(const std::string& str);
 
   std::shared_ptr<SoapTemplate> m_template;
 };
 
-// class SafetyStringConverter : public StringConverter {};
+//添加时间戳和签名的SoapMessage转换器
+class SafetySoapMessageConverter : public SoapMessageConverter {
+ public:
+  SafetySoapMessageConverter(const std::shared_ptr<SoapTemplate>& soapTemplate, const std::string& password)
+      : SoapMessageConverter(soapTemplate), m_password(password) {}
+
+  virtual ~SafetySoapMessageConverter() = default;
+
+  virtual bool ToSoapMessage(const std::string_view& str, SoapMessage& result);
+
+ private:
+  std::string m_password;
+};
 
 }  // namespace xboard
 }  // namespace xbrother

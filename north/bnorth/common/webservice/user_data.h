@@ -31,7 +31,7 @@ class SerialXML : public SerialObject {
   virtual ~SerialXML() = default;
   //从参数对象
   template <class T>
-  SerialXML(T&& obj, const std::string& nodeName) {
+  SerialXML(T&& obj, const std::string& nodeName = "Info") {
     m_data = xpack::xml::encode(obj, nodeName);
   }
 

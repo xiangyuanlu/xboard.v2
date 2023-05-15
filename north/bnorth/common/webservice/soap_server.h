@@ -2,7 +2,10 @@
 #pragma once
 
 #include <cinatra.hpp>
+#include <nlohmann/json.hpp>
+#include <thread>
 
+#include "soap_define.h"
 #include "soap_message_proxy.h"
 #include "soap_router.h"
 #include "soap_template.h"
@@ -10,56 +13,48 @@
 namespace xbrother {
 namespace xboard {
 
-struct TemplateConf {
-  std::string inputTemplate;
-  std::string outputTemplate;
-};
-
-struct SoapServerConf {
-  std::string address;
-  std::string port;
-  int threadNum;
-  TemplateConf msgTempConf;
-};
-
 class SoapServer {
  public:
-  SoapServer();
+  SoapServer(int threadNum = DEFAULT_PROCESS_THREAD_NUM);
 
   virtual ~SoapServer();
 
-  virtual bool Init(const std::shared_ptr<SoapServerConf>& cfg);
+  virtual void InitRoute();
+
+  virtual bool UpdateOption(const nlohmann::json& sourceJson);
 
   virtual bool Start();
 
   virtual bool Stop();
 
-  void AddRoute(const std::string& reqName, const PkType& respType,
-                HandleFunc func);
+  void AddRoute(const std::string& reqName, const PkType& respType, HandleFunc func);
 
   bool UpdateInputTemplate(const std::string& tempStr);
 
   bool UpdateOutputTemplate(const std::string& tempStr);
 
  protected:
-  bool InitCfg();
+  virtual void UpdateMessageProxy();
 
-  bool InitHttpServer();
+  bool UpdateHttpServer();
 
   bool StartHttpServer();
 
   bool StopHttpServer();
 
  protected:
-  std::shared_ptr<SoapServerConf> m_cfg{nullptr};
-  std::unique_ptr<SoapRouter> m_router;
+  SoapServerConf m_cfg;
 
- private:
-  std::unique_ptr<cinatra::http_server> m_http_server{nullptr};
+  std::unique_ptr<SoapRouter> m_router;
 
   std::shared_ptr<SoapTemplate> m_inputTemplate;
   std::shared_ptr<SoapTemplate> m_outputTemplate;
+
+ private:
+  std::unique_ptr<cinatra::http_server> m_http_server{nullptr};
+  std::thread m_listenThread;  //请求监听线程
   std::atomic<bool> m_runFlag;
+  int m_processThreadNum;
 };
 
 }  // namespace xboard

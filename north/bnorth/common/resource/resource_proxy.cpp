@@ -10,7 +10,7 @@ template <typename T, typename U = T>
 typename std::unordered_map<std::string_view, DeviceProxy<T, U>>::iterator SetDeviceData(
     std::unordered_map<std::string_view, DeviceProxy<T, U>>& targetMap, const std::string& thirdDid,
     const U& deviceData) {
-  DeviceProxy* targetDeviceProxy;
+  DeviceProxy<T, U>* targetDeviceProxy;
   auto deviceIt = targetMap.find(thirdDid);
   if (deviceIt == targetMap.end()) {
     DeviceProxy<T, U> deviceProxy;
@@ -25,7 +25,7 @@ template <typename T, typename U = T>
 typename std::unordered_map<std::string_view, SpotProxy<T>>::iterator SetSpot(
     std::unordered_map<std::string_view, DeviceProxy<T, U>>& targetMap, const std::string& thirdDid,
     const std::string& spid, const std::string& rid, const T& spotData) {
-  DeviceProxy* targetDeviceProxy;
+  DeviceProxy<T, U>* targetDeviceProxy;
   auto deviceIt = targetMap.find(thirdDid);
   if (deviceIt == targetMap.end()) {
     DeviceProxy<T, U> deviceProxy;
@@ -47,7 +47,7 @@ template <typename T>
 typename std::unordered_map<std::string_view, SpotProxy<T>>::iterator SetSpot(
     std::unordered_map<std::string_view, DeviceProxy<T>>& targetMap, const std::string& thirdDid,
     const std::string& spid, const std::string& rid, const T& spotData) {
-  DeviceProxy* targetDeviceProxy;
+  DeviceProxy<T>* targetDeviceProxy;
   auto deviceIt = targetMap.find(thirdDid);
   if (deviceIt == targetMap.end()) {
     DeviceProxy<T> deviceProxy;
@@ -55,7 +55,7 @@ typename std::unordered_map<std::string_view, SpotProxy<T>>::iterator SetSpot(
     targetMap[thirdDid] = deviceProxy;
   }
   targetDeviceProxy = &targetMap[thirdDid];
-  SpotProxy spotProxy(spid, rid, spotData);
+  SpotProxy<T> spotProxy(spid, rid, spotData);
   auto spotIt = targetDeviceProxy->spotProxys.find(spid);
   if (spotIt == targetDeviceProxy->spotProxys.end()) {
     spotIt = targetDeviceProxy->spotProxys.emplace(spid, spotProxy);
