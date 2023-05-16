@@ -89,8 +89,10 @@ int HttpCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       command.retryNum_ = 0;
       PushValue(command, XbrotherStatus::Normal);                      //正常数据
     } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
-      Error("brd:{} cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}", brd->board_info_->resource_id, command.id_, command.retryNum_,
-            brd->retry_times_);
+      if (brd->retry_times_ > 1) {
+        Error("brd:{} cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}", brd->board_info_->resource_id, command.id_, command.retryNum_,
+              brd->retry_times_);
+      }
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
         PushValue(command, XbrotherStatus::ErrorData);  //回包错误
       } else {
@@ -161,22 +163,6 @@ CommandStatus HttpCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
     if (waitTime > 0) {
       std::this_thread::sleep_for(std::chrono::milliseconds(waitTime));
-    }
-
-    if (command.xSts_ != boardSts) {
-      switch (boardSts) {
-        case XbrotherStatus::CommunicationError:
-          command.retryNum_ = Board::MaxTryNum;
-          PushValue(command, boardSts);
-          // TODO:: 可以稍作延时
-          return CommandStatus::kStatusSendFail;
-        case XbrotherStatus::StopCollect:
-          command.retryNum_ = Board::MaxTryNum;
-          PushValue(command, boardSts);
-          return CommandStatus::kStatusStop;
-        default:
-          break;
-      }
     }
 
     // board 停止采集
