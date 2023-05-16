@@ -8,6 +8,15 @@ namespace xboard {
 #define DEFAULT_PROCESS_THREAD_NUM 4
 #define REQUEST_TIME_OUT 10
 
+//配置json中的key
+#define SOAP_INPUT_TEMPLATE "SU_inputTemplate"
+#define SOAP_OUTPUT_TEMPLATE "SU_outputTemplate"
+//请求地址后缀，不含ip、端口
+#define SOAP_SERVER_ADDRESS "SU_address"
+#define SOAP_SERVER_PORT "SU_port"
+#define SOAP_SERVER_PASSWORD "registerPassword"
+#define SOAP_SERVER_WHITE_LIST "whiteList"
+
 //状态码直接使用cinatra的status_type
 enum SoapStatusCode {
   init,

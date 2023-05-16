@@ -22,7 +22,7 @@ void SoapServer::InitRoute() {}
 
 //加载参数页面配置参数。通过这个接口更新参数，必须重启服务
 bool SoapServer::UpdateOption(const nlohmann::json &sourceJson) {
-  LoadServerConfFromJSON(sourceJson, m_cfg);
+  if (!LoadServerConfFromJSON(sourceJson, m_cfg)) return false;
   if (!m_inputTemplate->Parse(m_cfg.msgTempConf.inputTemplate) ||
       !m_outputTemplate->Parse(m_cfg.msgTempConf.outputTemplate)) {
     return false;

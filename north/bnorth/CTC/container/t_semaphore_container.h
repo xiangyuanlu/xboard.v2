@@ -8,7 +8,7 @@ namespace xboard {
 
 class TSemaphoreContainer : public ISpotContainer {
  public:
-  bool Load(const SpotProxy<SpotResource>& spotNode, std::shared_ptr<AbstractIndexer> indexer);
+  bool Load(const SpotProxy<SpotResource>& spotNode);
   void GetTSemaphore(TSemaphore& result);
 
  private:
@@ -22,8 +22,7 @@ class TSemaphoreContainer : public ISpotContainer {
 
 class TSemaphoresContainer : public ISpotsContainer {
  public:
-  bool Load(const std::unordered_map<std::string_view, SpotProxy<SpotResource>>& spotNodes,
-            std::shared_ptr<AbstractIndexer> indexer);
+  bool Load(const std::unordered_map<std::string_view, SpotProxy<SpotResource>>& spotNodes);
   void GetTSemaphores(std::vector<TSemaphore>& result);
 
  private:

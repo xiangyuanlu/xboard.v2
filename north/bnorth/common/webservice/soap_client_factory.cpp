@@ -6,10 +6,24 @@ namespace xboard {
 SoapHookClient::SoapHookClient(const std::shared_ptr<SoapMessageProxy>& messageProxy, int defaultTimeout)
     : SoapClient(messageProxy, defaultTimeout) {}
 
+bool SoapHookClient::SendRequest(const std::string& target, const SoapMessage& req, SoapResponse& resp) {
+  m_avaliable = false;
+  auto res = SoapClient::SendRequest(target, req, resp);
+  m_avaliable = false;
+  return res;
+}
+
 bool SoapHookClient::SendRequest(const std::string& target, const SoapMessage& req, SoapResponse& resp,
                                  size_t timeOut) {
   m_avaliable = false;
   auto res = SoapClient::SendRequest(target, req, resp, timeOut);
+  m_avaliable = false;
+  return res;
+}
+
+bool SoapHookClient::SendRequest(const std::string& target, const SoapMessage& req, RequestCallback reqCallback) {
+  m_avaliable = false;
+  auto res = SoapClient::SendRequest(target, req, reqCallback);
   m_avaliable = false;
   return res;
 }

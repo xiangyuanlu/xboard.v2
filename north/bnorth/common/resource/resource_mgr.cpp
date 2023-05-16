@@ -18,11 +18,6 @@ bool ResourceMgr::Init(const std::string& indexFilePath) {
   return true;
 }
 
-bool ResourceMgr::InitIndexer(const std::shared_ptr<AbstractIndexer>& indexer) {
-  m_indexer = indexer;
-  return m_indexer->Load();
-}
-
 void ResourceMgr::Update() {}
 
 bool ResourceMgr::LoadCSVResource(const std::string& path) {
@@ -33,14 +28,14 @@ bool ResourceMgr::LoadCSVResource(const std::string& path) {
 bool ResourceMgr::GetSpot(const std::string& thirdDid, const std::string& spid, ISpotContainer& spotContainer) {
   SpotProxy<SpotResource> targetSpot;
   if (!resource_getter::GetSpot(targetSpot, m_thirdDid2device, thirdDid, spid)) return false;
-  return spotContainer.Load(targetSpot, m_indexer);
+  return spotContainer.Load(targetSpot);
 }
 
 //获取指定单个设备下的所有测点
 bool ResourceMgr::GetSpots(const std::string& thirdDid, ISpotsContainer& spotsContainer) {
   auto deviceIt = m_thirdDid2device.find(thirdDid);
   if (deviceIt == m_thirdDid2device.end()) return false;
-  return spotsContainer.Load(deviceIt->second.spotProxys, m_indexer);
+  return spotsContainer.Load(deviceIt->second.spotProxys);
 }
 
 //获取指定单个设备下指定的部分测点
@@ -56,14 +51,14 @@ bool ResourceMgr::GetSpots(const std::string& thirdDid, const std::vector<std::s
       tempMap.emplace(spotIt->first, spotIt->second);
     }
   }
-  return spotsContainer.Load(tempMap, m_indexer);
+  return spotsContainer.Load(tempMap);
 }
 
 //获取设备信息
 bool ResourceMgr::GetDevice(const std::string& thirdDid, IDeviceContainer& deviceContainer) {
   auto deviceIt = m_thirdDid2device.find(thirdDid);
   if (deviceIt == m_thirdDid2device.end()) return false;
-  return deviceContainer.Load(deviceIt->second.deviceData, m_indexer);
+  return deviceContainer.Load(deviceIt->second.deviceData);
 }
 
 void ResourceMgr::Clear() {

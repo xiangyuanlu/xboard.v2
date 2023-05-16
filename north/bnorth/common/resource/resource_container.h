@@ -1,11 +1,10 @@
 #pragma once
 
 //为使资源管理适配任意设备、测点数据的结构体，使用【一次性】容器交互。
-// Load：传入数据源vector和索引器，在实现中转换成目标对象并缓存
+// Load：传入数据源vector，获取全局索引器，在实现中转换成目标对象并缓存
 // 自行添加和实现容器的Get方法，获取数据(建议直接使用右值转移缓存对象所有权
 // PS：注意内存管理，原则上在Load方法以外，其他地方不允许再使用到传入对象
 
-#include "abstract_indexer.h"
 #include "pkg/boarddef/spot_value.h"
 #include "resource_proxy.h"
 
@@ -24,18 +23,17 @@ using DeviceResource = std::vector<std::string>;  //设备信息
 class IDeviceContainer {
  public:
   //设备还有一个thirdDid，由于查询时已经提前知道，自行填充
-  virtual bool Load(const DeviceResource& deviceResource, std::shared_ptr<AbstractIndexer> indexer) = 0;
+  virtual bool Load(const DeviceResource& deviceResource) = 0;
 };
 
 class ISpotContainer {
  public:
-  virtual bool Load(const SpotProxy<SpotResource>& spotNode, std::shared_ptr<AbstractIndexer> indexer) = 0;
+  virtual bool Load(const SpotProxy<SpotResource>& spotNode) = 0;
 };
 
 class ISpotsContainer {
  public:
-  virtual bool Load(const std::unordered_map<std::string_view, SpotProxy<SpotResource>>& spotNodes,
-                    std::shared_ptr<AbstractIndexer> indexer) = 0;
+  virtual bool Load(const std::unordered_map<std::string_view, SpotProxy<SpotResource>>& spotNodes) = 0;
 };
 
 }  // namespace xboard

@@ -35,6 +35,7 @@ bool ResourceIndex::Load(const std::string& indexFilePath) {
     m_spotTempIndex.emplace(key, index);
     index++;
   }
+  return true;
 }
 
 const std::unordered_map<std::string, int>& ResourceIndex::GetSourceIndexs() const { return m_sourceIndex; }

@@ -1,0 +1,59 @@
+#pragma once
+#include "CTC_client_mgr.h"
+#include "CTC_indexer.h"
+#include "CTC_server.h"
+#include "internal/pkg/proto/common/common.pb.h"
+#include "internal/pkg/proto/north/north.pb.h"
+#include "src/b_center.h"
+#include "src/b_conf.h"
+
+namespace xbrother {
+namespace xboard {
+
+using internal::pkg::proto::north::XnorthOption;
+
+class CTCCenter : public BCenter {
+ public:
+  static CTCCenter& GetInstance() {
+    static CTCCenter instance;
+    return instance;
+  }
+  ~CTCCenter() = default;
+  CTCCenter(const CTCCenter&) = delete;
+  CTCCenter& operator=(const CTCCenter&) = delete;
+
+  //平台接口，查看CTC.cpp文件
+  int InitNorth(INorthPlatform* pl);
+  int UpdateOption(const XnorthOption& option);
+  int RefreshOption(const XnorthOption& option);
+  int GetOptionStatus(const XnorthOption& option, std::string& status);
+  int DeleteOption(const XnorthOption& option);
+  int FreeNorth();
+
+  int AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
+                      std::string& result);
+
+  void AlarmRuleTest();
+
+  void StorageRuleTest();
+
+ public:
+  int Start();
+  int Stop();
+
+  const CTCIndexer& GetIndexer() { return m_indexer; }
+  std::unique_ptr<CTCClientMgr>& GetClientMgr() { return m_clientMgr; }
+  const std::shared_ptr<BNorthConf>& GetConfig() { return m_cfg; }
+
+ private:
+  CTCCenter() = default;
+
+  std::shared_ptr<BNorthConf> m_cfg;
+
+  std::unique_ptr<CTCClientMgr> m_clientMgr;  //客户端管理
+  std::unique_ptr<CTCServer> m_server;        //服务端
+
+  CTCIndexer m_indexer;  //索引器
+};
+}  // namespace xboard
+}  // namespace xbrother

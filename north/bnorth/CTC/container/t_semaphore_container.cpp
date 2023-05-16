@@ -1,17 +1,16 @@
 
 #include "t_semaphore_container.h"
 
+#include "CTC_center.h"
 #include "CTC_define.h"
-#include "CTC_indexer.h"
 #include "pkg/util/time/x_format.h"
 
 namespace xbrother {
 namespace xboard {
 using namespace ctc;
 
-bool TSemaphoreContainer::Load(const SpotProxy<SpotResource>& spotNode, std::shared_ptr<AbstractIndexer> indexer) {
-  auto ctcIndexer = std::static_pointer_cast<CTCIndexer>(indexer);
-  const auto& spotIndexer = ctcIndexer->GetSpotIndexer();
+bool TSemaphoreContainer::Load(const SpotProxy<SpotResource>& spotNode) {
+  const auto& spotIndexer = CTCCenter::GetInstance().GetIndexer().GetSpotIndexer();
   // TODO：设置meaning、status，转化Type
   m_buffer.SPID = spotNode.spid;
   m_buffer.MeasuredVal = spotNode.spotData.spotValuePtr->value;
@@ -22,10 +21,8 @@ bool TSemaphoreContainer::Load(const SpotProxy<SpotResource>& spotNode, std::sha
 
 void TSemaphoreContainer::GetTSemaphore(TSemaphore& result) { result = std::move(m_buffer); }
 
-bool TSemaphoresContainer::Load(const std::unordered_map<std::string_view, SpotProxy<SpotResource>>& spotNodes,
-                                std::shared_ptr<AbstractIndexer> indexer) {
-  auto ctcIndexer = std::static_pointer_cast<CTCIndexer>(indexer);
-  const auto& spotIndexer = ctcIndexer->GetSpotIndexer();
+bool TSemaphoresContainer::Load(const std::unordered_map<std::string_view, SpotProxy<SpotResource>>& spotNodes) {
+  const auto& spotIndexer = CTCCenter::GetInstance().GetIndexer().GetSpotIndexer();
   for (const auto& [key, spotNode] : spotNodes) {
     TSemaphore spot;
     spot.SPID = key;

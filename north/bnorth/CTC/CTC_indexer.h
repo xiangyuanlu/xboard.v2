@@ -50,8 +50,8 @@ class CTCSpotIndexer {
 class CTCIndexer : public AbstractIndexer {
  public:
   bool Load() override;
-  const CTCDeviceIndexer& GetDeviceIndexer() { return m_deviceIndexer; }
-  const CTCSpotIndexer& GetSpotIndexer() { return m_spotIndexer; }
+  const CTCDeviceIndexer& GetDeviceIndexer() const { return m_deviceIndexer; }
+  const CTCSpotIndexer& GetSpotIndexer() const { return m_spotIndexer; }
 
  private:
   CTCDeviceIndexer m_deviceIndexer;

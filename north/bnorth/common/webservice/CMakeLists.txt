@@ -4,13 +4,14 @@ add_library(${TARGET_NAME})
 add_library(northor::webservice ALIAS ${TARGET_NAME})
 
 target_sources(${TARGET_NAME} PRIVATE
+./soap_client_factory.cpp
+./soap_client.cpp
+./soap_server.cpp
+./soap_router.cpp
+./soap_converter.cpp
 ./soap_template.cpp
 ./soap_message.cpp
-./soap_converter.cpp
-./soap_router.cpp
-./soap_server.cpp
-./soap_client.cpp
-./soap_client_factory.cpp
+./soap_util.cpp
 )
 
 target_compile_definitions(${TARGET_NAME} PUBLIC ASIO_STANDALONE)

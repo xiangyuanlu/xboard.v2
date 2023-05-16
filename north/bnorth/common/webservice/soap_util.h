@@ -23,7 +23,7 @@ std::unordered_map<std::string, std::string> GetXMLAttributes(const std::string&
 rapidxml::xml_node<char>* GetDeepestNode(rapidxml::xml_node<char>* node);
 
 //
-void LoadServerConfFromJSON(const nlohmann::json& sourceJson, SoapServerConf& serverCfg);
+bool LoadServerConfFromJSON(const nlohmann::json& sourceJson, SoapServerConf& serverCfg);
 
 }  // namespace xboard
 }  // namespace xbrother

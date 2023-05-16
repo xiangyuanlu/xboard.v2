@@ -1,90 +1,33 @@
 #include "b_center.h"
 
-#include <iostream>
-
+#include "alarm/b_alarm_mgr.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
-#include "resource/resource_mgr.h"
+#include "storage/b_storage_mgr.h"
 
 namespace xbrother {
 namespace xboard {
 
-//指定Server的类型和ClientMgr，加载配置文件初始化
-// PS:只做一次性的初始化，原则上不应该开启任何线程
-template <typename TServer, typename TClientMgr>
-int BCenter::InitNorth(const std::string& northName, INorthPlatform* pl) {
-  m_northName = northName;
+BCenter::BCenter() {
+  m_alarmMgr = std::make_shared<BAlarmMgr>();
+  m_storageMgr = std::make_shared<StorageMgr>();
+}
+
+//平台初始化
+int BCenter::InitPlatform(INorthPlatform* pl) {
   if (pl != nullptr) {
     m_pl = pl;
   } else {
-    return NOT_EXIST_ERROR;
+    return UNKNOW_ERROR;
   }
-  //加载配置文件
-  std::string cfgFilePath =
-#if defined(__x86_64)
-      "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/" + m_northName + "/config.json";
-#else
-      "/xbrother/app/xtemplate/norths/" + m_northName + "/config.json";
-#endif
-  if (access(cfgFilePath.c_str(), F_OK) != 0) {
-    Error("bnorth can not found config file: {}", cfgFilePath);
-    return CONFIG_ERROR;
-  }
-  //应用配置
-  xpack::json::decode_file(cfgFilePath, *m_cfg);
-
-  m_server = std::make_unique<TServer>(m_cfg->serverConf.processThreadNum);
-  m_server->InitRoute();
-
-  m_clientMgr = std::make_unique<TClientMgr>();
-  m_alarmMgr = std::make_shared<BAlarmMgr>();
-  m_storageMgr = std::make_shared<StorageMgr>();
-
-  auto indexPath = m_cfg->BNorthHome + m_cfg->fileConf.indexConfig;
-  if (!ResourceMgr::GetInstance()->Init(indexPath)) return CONFIG_ERROR;
-  auto initMapPath = m_cfg->BNorthHome + m_cfg->fileConf.initMap;
-  if (!ResourceMgr::GetInstance()->LoadCSVResource(initMapPath)) return CONFIG_ERROR;
-
+  m_alarmMgr->SetLssuedAlarmRuleFunc(
+      [pl](const std::string& reId, std::string& rule, const std::string& _type, const std::string& op) {
+        return pl->LssuedAlarmRule(reId, rule, _type, op);
+      });
   m_spotCache = ResourceMgr::GetInstance()->GetSpotCache();
-
-  //告警规则测试
-  AlarmRuleTest();
-  //存储规则测试
-  StorageRuleTest();
 
   return SUCCESS_X;
 }
-
-void BCenter::AlarmRuleTest() {
-  std::string reId = "0_1_1";
-  TelcomRule alarmRule;
-  alarmRule.alarmLevel = 1;
-  alarmRule.alarmOperator = ">";
-  alarmRule.endDelay = 10;
-  alarmRule.startDelay = 10;
-  alarmRule.threshold = 10;
-  alarmRule.hysteresis = 0;
-  std::string strRule;
-  AlarmDataConvert::Rule2Json(alarmRule, strRule);
-  m_alarmMgr->AddRule(reId, strRule, "alarm");
-}
-
-void BCenter::StorageRuleTest() {
-  std::string reId = "0_1_1";
-  StorageRule rule;
-  rule.reId = "0_1";
-  rule.ruleId = "444245";
-  rule.absoluteVal = 1.0f;
-  rule.intervalVal = 0.0f;
-  rule.percentVal = 0.0f;
-  rule.storageReftime = "";
-  rule.type = 1;
-  std::string strRule;
-  StorageDataConvert::Storage2Json(rule, strRule);
-  m_storageMgr->AddStorageRule(reId, strRule);
-}
-
-// bool BCenter::InitSubSpotValue() {
 
 int BCenter::SubscribeSpotValue() {
   int ret = m_pl->SubscribeValue(m_valueQueue);
@@ -106,7 +49,7 @@ int BCenter::SubscribeEvent() {
   return SUCCESS_X;
 }
 
-int BCenter::StartThreads() {
+int BCenter::StartPlatformThreads() {
   if (m_runFlag) return SUCCESS_X;
   m_runFlag = true;
 
@@ -122,69 +65,14 @@ int BCenter::StartThreads() {
   if (m_eventThread.joinable()) m_eventThread.join();
   std::thread thread_recv_event(&BCenter::RecvEvent, this);
   m_eventThread.swap(thread_recv_event);
+  return SUCCESS_X;
 }
 
-void BCenter::StopThreads() {
+void BCenter::StopPlatformThreads() {
   Info("{}", __FUNCTION__);
   m_runFlag = false;
   if (m_valueThread.joinable()) m_valueThread.join();
   if (m_eventThread.joinable()) m_eventThread.join();
-}
-
-//更新北向配置和系统启动时均会调用
-int BCenter::UpdateOption(const XnorthOption& option) {
-  nlohmann::json optionJson;
-  try {
-    optionJson = nlohmann::json::parse(option.option());
-  } catch (const std::exception& e) {
-    Error("parse bnorth option error:{}", e.what());
-    return PARAMS_ERROR;
-  };
-  // TODO:优化更新配置和启动细节
-  m_server->UpdateOption(optionJson);
-  m_server->Start();
-  auto clientPtr = m_clientMgr->GetClient(option.id());
-  if (clientPtr) {
-    clientPtr->UpdateOption(optionJson);
-    clientPtr->Start();
-  } else {
-    m_clientMgr->AddClient(option.id(), optionJson);
-  }
-  return StartThreads();
-}
-
-//在点表变更时被调用
-int BCenter::RefreshOption(const XnorthOption& option) { return SUCCESS_X; }
-
-//页面心跳调用
-int BCenter::GetOptionStatus(const XnorthOption& option, std::string& status) { return SUCCESS_X; }
-
-//删除北向配置
-int BCenter::DeleteOption(const XnorthOption& option) {
-  m_clientMgr->DeleteClient(option.id());
-  if (m_clientMgr->Empty()) {
-    m_server->Stop();
-    StopThreads();
-  }
-  return SUCCESS_X;
-}
-
-//系统退出时，停止所有北向并释放资源
-int BCenter::FreeNorth() {
-  m_clientMgr->Clear();
-  m_server->Stop();
-  StopThreads();
-  return SUCCESS_X;
-}
-
-int BCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
-                             std::string& result) {
-  return SUCCESS_X;
-}
-
-int BCenter::LssuedAlarmRule(const std::string& reId, std::string& rule, const std::string& type,
-                             const std::string& op) {
-  return m_pl->LssuedAlarmRule(reId, rule, type, op);
 }
 
 void BCenter::RecvSpotValue() {
@@ -292,7 +180,7 @@ void BCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::
 //更新测点值
 void BCenter::UpdateValue(const std::shared_ptr<SpotValue> boardValue,
                           const std::shared_ptr<std::vector<SpotValue>> spotValues) {
-  m_spotCache->UpdateValue(boardValue, spotValues);
+  // ResourceMgr::GetInstance()->m_spotCache.UpdateValue(boardValue, spotValues);
 }
 
 void BCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {

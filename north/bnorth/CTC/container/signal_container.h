@@ -7,7 +7,7 @@ namespace xboard {
 
 class SignalContainer : public ISpotContainer {
  public:
-  void Load(const SpotResource& spotResource, std::shared_ptr<AbstractIndexer> indexer);
+  void Load(const SpotResource& spotResource);
 };
 
 }  // namespace xboard

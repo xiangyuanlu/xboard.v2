@@ -6,6 +6,7 @@ namespace xboard {
 
 class CTCServer : public SoapServer {
  public:
+  CTCServer(int threadNum);
   void InitRoute() override;
 
  protected:

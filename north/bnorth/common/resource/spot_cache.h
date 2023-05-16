@@ -13,8 +13,6 @@ using Rid2SpotData = std::unordered_map<std::string_view, std::shared_ptr<SpotVa
 // using ValueUpdateCallback = std::function<void(const std::string_view&, const SpotProxy<SpotValuePtr>&)>;
 
 class SpotCache {
-  friend class ResourceMgr;
-
  public:
   std::shared_ptr<SpotValue> SetSpot(const std::string_view& resourceID);
 

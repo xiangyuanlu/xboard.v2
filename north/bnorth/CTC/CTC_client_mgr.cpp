@@ -19,7 +19,17 @@ bool CTCClientMgr::AddClient(const std::string& id, const nlohmann::json& cfg) {
 
 bool CTCClientMgr::UpdateClient(const std::string& id, const nlohmann::json& cfg) { return true; }
 
-bool CTCClientMgr::GetRegisterConf(const nlohmann::json& cfg, CTCRegisterConf& registerConf) { return true; }
+bool CTCClientMgr::GetRegisterConf(const nlohmann::json& cfg, CTCRegisterConf& registerConf) {
+  try {
+    registerConf.name = cfg["registerName"];
+    registerConf.password = cfg["registerPassword"];
+    registerConf.SCAddress =
+        std::string(cfg["registerIP"]) + std::string(cfg["registerPort"]) + std::string(cfg["SC_address"]);
+  } catch (...) {
+    return false;
+  }
+  return true;
+}
 
 }  // namespace xboard
 }  // namespace xbrother

@@ -8,6 +8,8 @@
 namespace xbrother {
 namespace xboard {
 
+CTCServer::CTCServer(int threadNum) : SoapServer(threadNum) {}
+
 //注册业务接口
 void CTCServer::InitRoute() {
   m_router->AddRoute("SET_SCIP", {"SET_SCIP_ACK", "106"}, std::bind(&CTCServer::SetSCIP, this, std::placeholders::_1));

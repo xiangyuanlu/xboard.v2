@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <map>
 #include <memory>
 #include <string>
@@ -14,10 +15,15 @@
 namespace xbrother {
 namespace xboard {
 
+using LssuedAlarmRuleFunc =
+    std::function<int(const std::string &, std::string &, const std::string &, const std::string &)>;
+
 class BAlarmMgr {
  public:
   BAlarmMgr();
   ~BAlarmMgr();
+
+  void SetLssuedAlarmRuleFunc(LssuedAlarmRuleFunc callbackFunc) { m_lssuedAlarmRulefunc = callbackFunc; }
 
   int AddRule(const string &reId, string &rule, const string &type);  //添加规则
 
@@ -29,7 +35,7 @@ class BAlarmMgr {
 
   int AddActiveAlarm(const EventInfo &event);  //添加一个活动告警
 
-  int GetAllActiveAlarm(ActiveMap &mapActive);//获取所有的当前活动告警
+  int GetAllActiveAlarm(ActiveMap &mapActive);  //获取所有的当前活动告警
 
   int DelActiveAlarm(const std::string &eventId);  //删除一个活动告警
 
@@ -40,6 +46,7 @@ class BAlarmMgr {
  private:
   std::shared_ptr<BAlarmActive> m_activePtr;    //活跃告警
   std::shared_ptr<BAlarmHistory> m_historyPtr;  //历史告警
+  LssuedAlarmRuleFunc m_lssuedAlarmRulefunc;
 };
 }  // namespace xboard
 }  // namespace xbrother

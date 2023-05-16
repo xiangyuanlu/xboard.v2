@@ -3,7 +3,7 @@
 #include <nlohmann/json.hpp>
 
 #include "pkg/error/error_code.h"
-#include "src/b_center.h"
+
 namespace xbrother {
 namespace xboard {
 BAlarmMgr::BAlarmMgr() {
@@ -14,27 +14,23 @@ BAlarmMgr::~BAlarmMgr() {}
 
 int BAlarmMgr::AddRule(const string &reId, string &rule, const string &type) {
   // to do 需要做id转换
-  BCenter::GetInstance().LssuedAlarmRule(reId, rule, type, "Add");
-  return SUCCESS_X;
+  return m_lssuedAlarmRulefunc(reId, rule, type, "Add");
 }
 
 int BAlarmMgr::GetRule(const string &reId, string &rule, const string &type) {
   // to do 需要做id转换
-  BCenter::GetInstance().LssuedAlarmRule(reId, rule, type, "Get");
-  return SUCCESS_X;
+  return m_lssuedAlarmRulefunc(reId, rule, type, "Add");
 }
 
 int BAlarmMgr::UpdateRule(const string &reId, string &rule, const string &type) {
   // to do 需要做id转换
-  BCenter::GetInstance().LssuedAlarmRule(reId, rule, type, "Update");
-  return SUCCESS_X;
+  return m_lssuedAlarmRulefunc(reId, rule, type, "Add");
 }
 
 int BAlarmMgr::DelRule(const string &reId, const string &type) {
   // to do 需要做id转换
   std::string rule;
-  BCenter::GetInstance().LssuedAlarmRule(reId, rule, type, "Delete");
-  return SUCCESS_X;
+  return m_lssuedAlarmRulefunc(reId, rule, type, "Add");
 }
 
 int BAlarmMgr::AddActiveAlarm(const EventInfo &event) {

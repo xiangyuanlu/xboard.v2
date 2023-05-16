@@ -14,6 +14,7 @@ target_sources(${TARGET_NAME} PRIVATE
 ./src/b_ftp_service.cpp
 ./src/b_common.cpp
 ./src/common_util.cpp
+./src/b_client_mgr.cpp
 ./src/b_center.cpp
 
 ./alarm/b_alarm_active.cpp
@@ -45,14 +46,12 @@ target_sources(${TARGET_NAME} PRIVATE
 
 )
 
-target_compile_definitions(${TARGET_NAME} PUBLIC ASIO_STANDALONE)
 target_compile_definitions(${TARGET_NAME} PUBLIC "CMAKE_INCLUDE_NORTH")
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 
 include(XLib)
 include(rapidcsv)
-include(tinyxml2)
 include(nlohmann_json)
 include(fineftp)
 include(sqlite3)

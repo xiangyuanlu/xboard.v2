@@ -5,6 +5,7 @@ add_library(${TARGET_NAME} MODULE)
 
 target_sources(${TARGET_NAME} PRIVATE
 ./CTC.cpp
+./CTC_center.cpp
 ./CTC_server.cpp
 ./CTC_client.cpp
 ./CTC_client_mgr.cpp
@@ -18,7 +19,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     northor::b_interface
 )
 
-target_include_directories(${TARGET_NAME} PUBLIC
+target_include_directories(${TARGET_NAME} PRIVATE
 "${CMAKE_CURRENT_LIST_DIR}" #当前目录
 "${CMAKE_CURRENT_LIST_DIR}/../../" #根目录
 "${CMAKE_CURRENT_LIST_DIR}/../common" #B接口公共部分目录

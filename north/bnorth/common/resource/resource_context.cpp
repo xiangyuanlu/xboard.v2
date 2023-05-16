@@ -41,7 +41,6 @@ bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map
     const std::string& spid = cellValues[spidIndex];
     const std::string& rid = cellValues[resourceIDIndex];
 
-    bool updateThirdDid = false;
     if (currThirdDid != thirdDid) {
       //当前读取到一条新设备数据，通知各模块加载上一个设备的一组测点数据
       if (!currThirdDid.empty()) {
@@ -52,15 +51,15 @@ bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map
         currSpotGroup.spotProxys.clear();
       }
 
-      currThirdDid = bnorth_util::GetOrAddSet<std::string>(m_thirdDids, thirdDid);
+      bnorth_util::GetOrAddSet<std::string>(m_thirdDids, thirdDid, currThirdDid);
       currSpotGroup.thirdDid = currThirdDid;
     }
 
     if (currSpid != spid) {
-      currSpid = bnorth_util::GetOrAddSet<std::string>(m_spids, spid);
+      bnorth_util::GetOrAddSet<std::string>(m_spids, spid, currSpid);
     }
     if (currRid != rid) {
-      currRid = bnorth_util::GetOrAddSet<std::string>(m_resourceIDs, rid);
+      bnorth_util::GetOrAddSet<std::string>(m_resourceIDs, rid, currRid);
     }
 
     SpotProxy<std::vector<std::string>> spotRow(currSpid, currRid, cellValues);
@@ -92,13 +91,13 @@ void ResourceContext::RegisterFinishNotice(const std::string& name, FinishCallba
 }
 
 void ResourceContext::Degister(const std::string& name, int unusedType) {
-  if (unusedType & ContextNoticeType::Clear == ContextNoticeType::Clear) {
+  if ((unusedType & ContextNoticeType::Clear) == ContextNoticeType::Clear) {
     m_name2clearFunc.erase(name);
   }
-  if (unusedType & ContextNoticeType::Parse == ContextNoticeType::Parse) {
+  if ((unusedType & ContextNoticeType::Parse) == ContextNoticeType::Parse) {
     m_name2loadFunc.erase(name);
   }
-  if (unusedType & ContextNoticeType::Finish == ContextNoticeType::Finish) {
+  if ((unusedType & ContextNoticeType::Finish) == ContextNoticeType::Finish) {
     m_name2finishFunc.erase(name);
   }
 }
