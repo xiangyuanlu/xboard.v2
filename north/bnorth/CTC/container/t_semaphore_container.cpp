@@ -9,6 +9,11 @@ namespace xbrother {
 namespace xboard {
 using namespace ctc;
 
+namespace TSemaphoreAdapter {
+bool Spot2TSemaphore(const SpotProxy<SpotResource>&, const CTCSpotIndexer& indexer, TSemaphore& result) { return true; }
+
+}  // namespace TSemaphoreAdapter
+
 bool TSemaphoreContainer::Load(const SpotProxy<SpotResource>& spotNode) {
   const auto& spotIndexer = CTCCenter::GetInstance().GetIndexer().GetSpotIndexer();
   // TODO：设置meaning、status，转化Type
@@ -21,7 +26,7 @@ bool TSemaphoreContainer::Load(const SpotProxy<SpotResource>& spotNode) {
 
 void TSemaphoreContainer::GetTSemaphore(TSemaphore& result) { result = std::move(m_buffer); }
 
-bool TSemaphoresContainer::Load(const std::unordered_map<std::string_view, SpotProxy<SpotResource>>& spotNodes) {
+bool TSemaphoresContainer::Load(const std::unordered_map<std::string, SpotProxy<SpotResource>>& spotNodes) {
   const auto& spotIndexer = CTCCenter::GetInstance().GetIndexer().GetSpotIndexer();
   for (const auto& [key, spotNode] : spotNodes) {
     TSemaphore spot;
@@ -35,6 +40,29 @@ bool TSemaphoresContainer::Load(const std::unordered_map<std::string_view, SpotP
 }
 
 void TSemaphoresContainer::GetTSemaphores(std::vector<TSemaphore>& result) { result = std::move(m_buffer); }
+
+bool AllTSemaphoreContainer::Load(
+    const std::unordered_map<std::string, DeviceProxy<SpotResource, DeviceResource>>& nodes) {
+  const auto& spotIndexer = CTCCenter::GetInstance().GetIndexer().GetSpotIndexer();
+  for (const auto& [thirdDid, deviceSpots] : nodes) {
+    DeviceTSemaphores deviceTSemaphores;
+    deviceTSemaphores.ID = thirdDid;
+    for (const auto& [spid, spotNode] : deviceSpots.spotProxys) {
+      TSemaphore spot;
+      spot.SPID = spid;
+      spot.MeasuredVal = spotNode.spotData.spotValuePtr->value;
+      spot.ReportTime = util::UnixTime2Str(spotNode.spotData.spotValuePtr->timestamp, CTCDefine::TIME_FORMAT);
+      spot.Type = spotNode.spotData.spotMessage[spotIndexer.SignalType()];
+      deviceTSemaphores.TSemaphores.emplace_back(spot);
+    }
+    m_buffer.devices.emplace_back(deviceTSemaphores);
+  }
+  return true;
+}
+
+void AllTSemaphoreContainer::GetAllDeviceTSemaphores(DeviceList<DeviceTSemaphores>& result) {
+  result = std::move(m_buffer);
+}
 
 }  // namespace xboard
 }  // namespace xbrother

@@ -1,10 +1,11 @@
 set(TARGET_NAME utils)
 add_library(${TARGET_NAME} STATIC)
 add_library(xlib::utils ALIAS utils)
-target_sources(${TARGET_NAME} PRIVATE 
+target_sources(${TARGET_NAME} PRIVATE
 
 "archive/tar/microtar.c"
 "crypto/Decrypt.cpp"
+"crypto/sha.cpp"
 "encoding/hex/byte_to_hex.cc"
 "log/log.cpp"
 "os/dir.cpp"

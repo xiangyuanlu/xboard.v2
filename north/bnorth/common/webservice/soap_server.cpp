@@ -58,11 +58,13 @@ void SoapServer::UpdateMessageProxy() {
 bool SoapServer::UpdateHttpServer() {
   m_http_server->set_http_handler<cinatra::http_method::GET, cinatra::http_method::POST>(
       m_cfg.address, [this](const cinatra::request &req, cinatra::response &res) mutable {
+        res.add_header("Content-Type", "text/xml");
         std::string result;
         if (m_router->HandleRequest(req.body(), result)) {
           res.set_status_and_content(cinatra::status_type::ok, std::move(result));
           return;
         }
+
         res.set_status_and_content(cinatra::status_type::bad_request, "bad request");
       });
   return true;
@@ -73,6 +75,7 @@ bool SoapServer::StartHttpServer() {
   if (!m_http_server->listen(std::string_view(m_cfg.port.c_str(), m_cfg.port.length()))) {
     return false;
   }
+  Info("bnorth: server listen at 0.0.0.0:{}", m_cfg.port + m_cfg.address);
   std::thread listenThread([this]() {
     m_runFlag = true;
     m_http_server->run();

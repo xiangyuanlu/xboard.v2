@@ -1,5 +1,3 @@
-#pragma once
-
 #include "resource_index.h"
 
 #include "resource_define.h"

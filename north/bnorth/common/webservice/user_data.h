@@ -19,6 +19,7 @@ class SerialObject {
   virtual ~SerialObject() = default;
 
   inline const std::string& Data() const { return m_data; }
+  void SetSerialData(std::string&& strData) { m_data = std::move(strData); }
 
  protected:
   std::string m_data;  //缓存
@@ -27,7 +28,6 @@ class SerialObject {
 class SerialXML : public SerialObject {
  public:
   SerialXML() = default;
-  SerialXML(const std::string& str) : SerialObject(str) {}
   virtual ~SerialXML() = default;
   //从参数对象
   template <class T>

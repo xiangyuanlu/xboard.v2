@@ -184,7 +184,7 @@ void BCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::
 //更新测点值
 void BCenter::UpdateValue(const std::shared_ptr<SpotValue> boardValue,
                           const std::shared_ptr<std::vector<SpotValue>> spotValues) {
-  // ResourceMgr::GetInstance()->m_spotCache.UpdateValue(boardValue, spotValues);
+  m_spotCache->UpdateValue(boardValue, spotValues);
 }
 
 void BCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {

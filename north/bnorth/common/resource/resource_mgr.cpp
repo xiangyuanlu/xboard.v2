@@ -26,6 +26,7 @@ bool ResourceMgr::LoadCSVResource(const std::string& path) {
 
 //获取单个测点
 bool ResourceMgr::GetSpot(const std::string& thirdDid, const std::string& spid, ISpotContainer& spotContainer) {
+  std::shared_lock<std::shared_mutex> locker(m_resMtx);
   SpotProxy<SpotResource> targetSpot;
   if (!resource_getter::GetSpot(targetSpot, m_thirdDid2device, thirdDid, spid)) return false;
   return spotContainer.Load(targetSpot);
@@ -33,6 +34,7 @@ bool ResourceMgr::GetSpot(const std::string& thirdDid, const std::string& spid, 
 
 //获取指定单个设备下的所有测点
 bool ResourceMgr::GetSpots(const std::string& thirdDid, ISpotsContainer& spotsContainer) {
+  std::shared_lock<std::shared_mutex> locker(m_resMtx);
   auto deviceIt = m_thirdDid2device.find(thirdDid);
   if (deviceIt == m_thirdDid2device.end()) return false;
   return spotsContainer.Load(deviceIt->second.spotProxys);
@@ -41,10 +43,11 @@ bool ResourceMgr::GetSpots(const std::string& thirdDid, ISpotsContainer& spotsCo
 //获取指定单个设备下指定的部分测点
 bool ResourceMgr::GetSpots(const std::string& thirdDid, const std::vector<std::string>& assignSpids,
                            ISpotsContainer& spotsContainer) {
+  std::shared_lock<std::shared_mutex> locker(m_resMtx);
   auto deviceIt = m_thirdDid2device.find(thirdDid);
   if (deviceIt == m_thirdDid2device.end()) return false;
   const auto& spots = deviceIt->second.spotProxys;
-  std::unordered_map<std::string_view, SpotProxy<SpotResource>> tempMap;
+  std::unordered_map<std::string, SpotProxy<SpotResource>> tempMap;
   for (const auto& spid : assignSpids) {
     auto spotIt = spots.find(spid);
     if (spotIt != spots.end()) {
@@ -54,14 +57,22 @@ bool ResourceMgr::GetSpots(const std::string& thirdDid, const std::vector<std::s
   return spotsContainer.Load(tempMap);
 }
 
+//获取所有设备或所有测点
+bool ResourceMgr::GetAllResource(IAllResourceContainer& allResContainer) {
+  std::shared_lock<std::shared_mutex> locker(m_resMtx);
+  return allResContainer.Load(m_thirdDid2device);
+}
+
 //获取设备信息
 bool ResourceMgr::GetDevice(const std::string& thirdDid, IDeviceContainer& deviceContainer) {
+  std::shared_lock<std::shared_mutex> locker(m_resMtx);
   auto deviceIt = m_thirdDid2device.find(thirdDid);
   if (deviceIt == m_thirdDid2device.end()) return false;
   return deviceContainer.Load(deviceIt->second.deviceData);
 }
 
 void ResourceMgr::Clear() {
+  std::lock_guard<std::shared_mutex> locker(m_resMtx);
   m_thirdDid2device.clear();
   m_spotCache->Clear();
 }
@@ -104,7 +115,9 @@ void ResourceMgr::InitResourceIndex() {
 }
 
 bool ResourceMgr::ParseResource(const DeviceProxy<std::vector<std::string>>& deviceSpots) {
-  DeviceProxy<SpotResource, DeviceResource> deviceSpotsResource;
+  std::lock_guard<std::shared_mutex> lock(m_resMtx);
+  //不能保证同一个设备的测点都归在一组中(取决于点表顺序)
+  auto& deviceSpotsResource = m_thirdDid2device[deviceSpots.thirdDid];
   deviceSpotsResource.thirdDid = deviceSpots.thirdDid;
 
   auto rowDataIt = deviceSpots.spotProxys.begin();
@@ -116,7 +129,8 @@ bool ResourceMgr::ParseResource(const DeviceProxy<std::vector<std::string>>& dev
   }
   //加载需要缓存的测点信息
   while (rowDataIt != deviceSpots.spotProxys.end()) {
-    SpotProxy<SpotResource> spotResource;
+    // TODO:如果已有该测点且不是相同rid，在m_spotCache中删除该测点以防止泄漏点
+    SpotProxy<SpotResource>& spotResource = deviceSpotsResource.spotProxys[rowDataIt->second.spid];
     spotResource.spotData.spotMessage.resize(m_spot2sourceIndex.size());
     for (auto& [indexInSpot, indexInSource] : m_spot2sourceIndex) {
       spotResource.spotData.spotMessage[indexInSpot] = rowDataIt->second.spotData[indexInSource];
@@ -125,9 +139,9 @@ bool ResourceMgr::ParseResource(const DeviceProxy<std::vector<std::string>>& dev
     spotResource.resourceID = rowDataIt->second.resourceID;
     //关联测点值
     spotResource.spotData.spotValuePtr = m_spotCache->SetSpot(spotResource.resourceID);
-
     rowDataIt++;
   }
+  return true;
 }
 
 }  // namespace xboard

@@ -40,6 +40,9 @@ class ResourceMgr : public resource::IResourceSubscriber {
   bool GetSpots(const std::string& thirdDid, ISpotsContainer& spotsContainer);
   bool GetSpots(const std::string& thirdDid, const std::vector<std::string>& assignSpids,
                 ISpotsContainer& spotsContainer);
+
+  bool GetAllResource(IAllResourceContainer& allResContainer);
+
   bool GetDevice(const std::string& thirdDid, IDeviceContainer& deviceContainer);
 
   void Clear();
@@ -62,7 +65,7 @@ class ResourceMgr : public resource::IResourceSubscriber {
 
  private:
   //设备和测点信息
-  std::unordered_map<std::string_view, DeviceProxy<SpotResource, DeviceResource>> m_thirdDid2device;
+  std::unordered_map<std::string, DeviceProxy<SpotResource, DeviceResource>> m_thirdDid2device;
 
   std::shared_ptr<SpotCache> m_spotCache;  //测点值缓存
   ResourceContext m_resourceContext;       //资源上下文(点表
@@ -71,7 +74,7 @@ class ResourceMgr : public resource::IResourceSubscriber {
   std::unordered_map<int, int> m_device2sourceIndex;  //设备访问索引对应表格中的索引
   std::unordered_map<int, int> m_spot2sourceIndex;    //测点访问索引对应表格中的索引
 
-  std::shared_mutex m_deviceMtx;  //设备资源锁
+  std::shared_mutex m_resMtx;  //资源锁
 };
 
 }  // namespace xboard

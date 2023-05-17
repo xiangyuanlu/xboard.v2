@@ -25,7 +25,10 @@ bool SoapMessage::Load(std::string str) {
   auto InfoPos = str.find("<Info", NameEndPos);
   if (InfoPos == std::string::npos) return false;
   auto userData = str.substr(InfoPos);
-  m_userData = std::make_shared<UserData>(userData);
+  //使用默认构造，避免调用模板方法
+  m_userData = std::make_shared<UserData>();
+  m_userData->SetSerialData(std::move(userData));
+  return true;
 }
 
 //转化为xml格式，只有PK_Type和Userdata两个节点，无头节点

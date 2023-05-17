@@ -2,6 +2,7 @@
 
 #include "CTC_center.h"
 #include "CTC_message.h"
+#include "CTC_util.h"
 #include "alarm/b_alarm_mgr.h"
 #include "container/t_semaphore_container.h"
 #include "pkg/util/system/system.h"
@@ -72,18 +73,32 @@ std::shared_ptr<UserData> CTCServer::SetSPConfigOption(const std::shared_ptr<Use
 std::shared_ptr<UserData> CTCServer::GetData(const std::shared_ptr<UserData>& req) {
   GetDataInfo reqInfo;
   req->GetObject(reqInfo);
+  if (reqInfo.DeviceList.empty()) return nullptr;
 
   ValuesACKInfo<DeviceList<DeviceTSemaphores>> respInfo;
   respInfo.SUID = reqInfo.SUID;
-  for (const auto& deviceID : reqInfo.DeviceList) {
-    DeviceTSemaphores deviceSpots;
+  //获取全部测点的情况
+  if (ctc_util::CheckThridDIDRefersALL(reqInfo.DeviceList.begin()->ID)) {
+    AllTSemaphoreContainer tSemaphoresContainer;
+    ResourceMgr::GetInstance()->GetAllResource(tSemaphoresContainer);
+    tSemaphoresContainer.GetAllDeviceTSemaphores(respInfo.Values);
+  } else {
+    for (const auto& deviceID : reqInfo.DeviceList) {
+      if (deviceID.SPIDs.empty()) continue;
+      DeviceTSemaphores deviceSpots;
+      TSemaphoresContainer spotsContainer;
+      if (ctc_util::CheckSPIDRefersALL(*deviceID.SPIDs.begin())) {
+        //获取指定设备全部测点的情况
+        ResourceMgr::GetInstance()->GetSpots(deviceID.ID, spotsContainer);
+      } else {
+        //同时指定了设备和测点的情况
+        ResourceMgr::GetInstance()->GetSpots(deviceID.ID, deviceID.SPIDs, spotsContainer);
+      }
+      spotsContainer.GetTSemaphores(deviceSpots.TSemaphores);
+      deviceSpots.ID = deviceID.ID;
 
-    deviceSpots.ID = deviceID.ID;
-    TSemaphoresContainer spotsContainer;
-    ResourceMgr::GetInstance()->GetSpots(deviceID.ID, deviceID.SPIDs, spotsContainer);
-    spotsContainer.GetTSemaphores(deviceSpots.TSemaphores);
-
-    respInfo.Values.devices.push_back(deviceSpots);
+      respInfo.Values.devices.push_back(deviceSpots);
+    }
   }
 
   return std::make_shared<UserData>(respInfo);

@@ -19,6 +19,12 @@ int GetTimeSpent(const std::string& timeStr, const char* format = "%Y-%m-%d %H:%
 //获取一个XML节点中的属性键值对
 std::unordered_map<std::string, std::string> GetXMLAttributes(const std::string& source);
 
+// XML转义
+std::string EscapeXML(const std::string& str);
+
+// XML反转义（人可以识别
+std::string UnescapeXML(const std::string& str);
+
 //获取一个XML节点中最深的子结点
 rapidxml::xml_node<char>* GetDeepestNode(rapidxml::xml_node<char>* node);
 

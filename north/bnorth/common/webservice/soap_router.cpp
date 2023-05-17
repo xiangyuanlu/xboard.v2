@@ -23,6 +23,7 @@ void SoapRouter::AddRoute(const std::string& reqName, const PkType& respType, Ha
 
 //路由分发
 bool SoapRouter::HandleRequest(const std::string_view& req, std::string& res) {
+  OpDebug("bnorth: receive message: {} \n", std::string(req.data(), req.size()));
   SoapMessage reqMessage;
   if (!m_messageProxy->Decode(req, reqMessage)) return false;
 
@@ -30,7 +31,7 @@ bool SoapRouter::HandleRequest(const std::string_view& req, std::string& res) {
   auto respHandlerIt = m_req2respHandler.find(pkType.Name);
   //如果没有相应的处理函数
   if (respHandlerIt == m_req2respHandler.end()) {
-    Error("unregistered request Pk_Type Name: {}", pkType.Name);
+    Error("bnorth: unregistered request Pk_Type Name: {}", pkType.Name);
     return false;
   }
   const auto& respPkType = respHandlerIt->second.first;
@@ -41,17 +42,6 @@ bool SoapRouter::HandleRequest(const std::string_view& req, std::string& res) {
   res = m_messageProxy->Encode(respMessage, MessageDefine::Response);
   return true;
 }
-
-// AddRoute("LOGIN",{"LOGIN_ACK",101},TestFunc);
-
-// std::shared_ptr<UserData> TestFunc(const std::shared_ptr<UserData>& req) {
-//   PkType user;
-//   req->GetObject(user);
-
-//   //业务********
-
-//   return std::make_shared<UserData>(user, "Info");
-// }
 
 }  // namespace xboard
 }  // namespace xbrother

@@ -39,8 +39,6 @@ class StringConverter : public IStringConverter {
   virtual std::string ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader, std::string& outStr);
 
  protected:
-  std::string Escape(const std::string& str);
-
   std::shared_ptr<SoapTemplate> m_template;
 };
 
@@ -72,16 +70,15 @@ class SoapMessageConverter : public ISoapMessageConverter {
   virtual bool ToSoapMessage(const std::string_view& str, std::string& result);
 
  protected:
-  std::string Unescape(const std::string& str);
-
   std::shared_ptr<SoapTemplate> m_template;
 };
 
 //添加时间戳和签名的SoapMessage转换器
 class SafetySoapMessageConverter : public SoapMessageConverter {
  public:
-  SafetySoapMessageConverter(const std::shared_ptr<SoapTemplate>& soapTemplate, const std::string& password)
-      : SoapMessageConverter(soapTemplate), m_password(password) {}
+  SafetySoapMessageConverter(const std::shared_ptr<SoapTemplate>& soapTemplate, const std::string& password,
+                             bool varifyEnable = false)
+      : SoapMessageConverter(soapTemplate), m_password(password), m_varifyEnable(varifyEnable) {}
 
   virtual ~SafetySoapMessageConverter() = default;
 
@@ -89,6 +86,8 @@ class SafetySoapMessageConverter : public SoapMessageConverter {
 
  private:
   std::string m_password;
+  //验证开关，在非必须情况下关闭签名验证以继续流程
+  bool m_varifyEnable;
 };
 
 }  // namespace xboard

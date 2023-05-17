@@ -1,5 +1,7 @@
 #include "soap_template.h"
 
+#include "soap_define.h"
+
 namespace xbrother {
 namespace xboard {
 
@@ -26,7 +28,7 @@ bool SoapTemplate::Parse(const rapidxml::xml_document<>& sourceDoc) {
   dataName = node->name();
   if (dataName.empty()) return false;
   std::string formatXML;
-  rapidxml::print(std::back_inserter(formatXML), sourceDoc, 0);
+  rapidxml::print(std::back_inserter(formatXML), sourceDoc, rapidxml::print_no_indenting);
   return LoadTemplate(formatXML);
 }
 
@@ -93,7 +95,7 @@ bool SoapTemplate::LoadTemplate(const std::string& source) {
     if ((endPos = source.find(">", leftPos)) == std::string::npos) return false;
     //如果是<dataName/>形式的空子结点(大多数情况)，直接结束
     if (source[endPos - 1] == '/') {
-      m_content.first = source.substr(0, endPos - 1) + ">";
+      m_content.first = MessageDefine::XML_DEFINE + source.substr(0, endPos - 1) + ">";
       m_content.second = "</" + dataName + ">" + source.substr(endPos + 1);
       return true;
     }
@@ -105,7 +107,7 @@ bool SoapTemplate::LoadTemplate(const std::string& source) {
       leftPos = endPos + 1;
       continue;
     }
-    m_content.first = source.substr(0, endPos + 1);
+    m_content.first = MessageDefine::XML_DEFINE + source.substr(0, endPos + 1);
     m_content.second = source.substr(closePos);
     return true;
   }

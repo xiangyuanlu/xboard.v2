@@ -23,10 +23,6 @@ bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map
   rapidcsv::Document doc(path);
   auto rowCount = doc.GetRowCount();
   if (rowCount <= 0) return false;
-  std::string init = "";
-  std::string& currThirdDid = init;
-  std::string& currSpid = init;
-  std::string& currRid = init;
   //通知各模块清理ID引用
   for (const auto& funcIt : m_name2clearFunc) {
     if (funcIt.second) funcIt.second();
@@ -41,29 +37,19 @@ bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map
     const std::string& spid = cellValues[spidIndex];
     const std::string& rid = cellValues[resourceIDIndex];
 
-    if (currThirdDid != thirdDid) {
+    if (currSpotGroup.thirdDid != thirdDid) {
       //当前读取到一条新设备数据，通知各模块加载上一个设备的一组测点数据
-      if (!currThirdDid.empty()) {
+      if (!currSpotGroup.thirdDid.empty()) {
         for (const auto& funcIt : m_name2loadFunc) {
           if (funcIt.second) funcIt.second(currSpotGroup);
         }
         //清空测点
         currSpotGroup.spotProxys.clear();
       }
-
-      bnorth_util::GetOrAddSet<std::string>(m_thirdDids, thirdDid, currThirdDid);
-      currSpotGroup.thirdDid = currThirdDid;
+      currSpotGroup.thirdDid = thirdDid;
     }
-
-    if (currSpid != spid) {
-      bnorth_util::GetOrAddSet<std::string>(m_spids, spid, currSpid);
-    }
-    if (currRid != rid) {
-      bnorth_util::GetOrAddSet<std::string>(m_resourceIDs, rid, currRid);
-    }
-
-    SpotProxy<std::vector<std::string>> spotRow(currSpid, currRid, cellValues);
-    currSpotGroup.spotProxys.emplace(currSpid, spotRow);
+    SpotProxy<std::vector<std::string>> spotRow(spid, rid, cellValues);
+    currSpotGroup.spotProxys.emplace(spid, spotRow);
 
     currRow++;
   }

@@ -12,7 +12,6 @@ PS:去除表头(rapidcsv默认表头和数据分开，GetRowCount只记数据行
 
 #include <functional>
 #include <nlohmann/json.hpp>
-#include <set>
 
 #include "resource_proxy.h"
 
@@ -57,10 +56,6 @@ class ResourceContext {
   std::unordered_map<std::string, ClearCallback> m_name2clearFunc;
   std::unordered_map<std::string, ParseCallback> m_name2loadFunc;
   std::unordered_map<std::string, FinishCallback> m_name2finishFunc;
-
-  std::set<std::string> m_thirdDids;    //第三方设备ID
-  std::set<std::string> m_spids;        //第三方测点ID
-  std::set<std::string> m_resourceIDs;  //测点ID
 };
 
 }  // namespace xboard

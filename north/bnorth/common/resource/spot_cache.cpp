@@ -6,7 +6,7 @@ namespace xbrother {
 namespace xboard {
 
 //添加测点，返回这个测点的指针(只在尚未创建时创建对象)
-std::shared_ptr<SpotValue> SpotCache::SetSpot(const std::string_view& resourceID) {
+std::shared_ptr<SpotValue> SpotCache::SetSpot(const std::string& resourceID) {
   std::shared_ptr<SpotValue> valuePtr;
   auto deviceRid = bnorth_util::GetParentID(resourceID);
   auto localSpotsIt = m_localDeviceSpots.find(deviceRid);

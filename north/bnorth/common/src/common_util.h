@@ -1,28 +1,24 @@
 
 #pragma once
 
+#include <algorithm>
 #include <nlohmann/json.hpp>
-#include <set>
-#include <string>
 
 namespace xbrother {
 
 namespace bnorth_util {
-std::string_view GetParentID(const std::string& sourceID);
-
-std::string_view GetParentID(const std::string_view& sourceID);
+std::string GetParentID(const std::string& sourceID);
 
 bool ParseJsonFile(const std::string& filePath, nlohmann::json& result);
 
 template <typename T>
-void GetOrAddSet(std::set<T>& targetSet, const T& targetData, T& result) {
-  auto it = targetSet.find(targetData);
-  if (it != targetSet.end()) {
-    result = *it;
-    return;
+T* GetOrAddTarget(std::vector<T>& targetContainer, const T& targetData) {
+  auto it = std::find(targetContainer.begin(), targetContainer.end(), targetData);
+  if (it != targetContainer.end()) {
+    return &(*it);
   }
-  auto ret = targetSet.insert(targetData);
-  result = *(ret.first);
+  targetContainer.emplace_back(targetData);
+  return &(*(targetContainer.end() - 1));
 }
 
 }  // namespace bnorth_util

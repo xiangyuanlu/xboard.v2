@@ -2,6 +2,7 @@
 #include "soap_converter.h"
 
 #include "pkg/util/crypto/sha.h"
+#include "pkg/util/log/log.h"
 #include "soap_define.h"
 #include "soap_template.h"
 #include "soap_util.h"
@@ -14,7 +15,7 @@ std::string StringConverter::ToSoapString(const SoapMessage& soapMessage, const 
   auto msgStr = soapMessage.ToString();
   msgStr = "<" + reqHeader + ">" + msgStr + "</" + reqHeader + ">";
   msgStr = MessageDefine::XML_DEFINE + msgStr;
-  return m_template->Pack(Escape(msgStr));
+  return m_template->Pack(EscapeXML(msgStr));
 }
 
 std::string StringConverter::ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader,
@@ -23,7 +24,7 @@ std::string StringConverter::ToSoapString(const SoapMessage& soapMessage, const 
   msgStr = "<" + reqHeader + ">" + msgStr + "</" + reqHeader + ">";
   msgStr = MessageDefine::XML_DEFINE + msgStr;
   outStr = msgStr;
-  return m_template->Pack(Escape(msgStr));
+  return m_template->Pack(EscapeXML(msgStr));
 }
 
 //在SoapMessage上添加时间戳和sha256签名，转义，加上soap请求头，转成完整的报文
@@ -38,7 +39,7 @@ std::string SafetyStringConverter::ToSoapString(const SoapMessage& soapMessage, 
   msgStr = frontHeader + msgStr + "</" + reqHeader + ">";
   msgStr = MessageDefine::XML_DEFINE + msgStr;
 
-  return m_template->Pack(Escape(msgStr));
+  return m_template->Pack(EscapeXML(msgStr));
 }
 
 std::string SafetyStringConverter::ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader,
@@ -55,43 +56,14 @@ std::string SafetyStringConverter::ToSoapString(const SoapMessage& soapMessage, 
 
   outStr = msgStr;
 
-  return m_template->Pack(Escape(msgStr));
-}
-
-// XML格式字符串转义
-std::string StringConverter::Escape(const std::string& str) {
-  // TODO优化替换算法
-  std::string result;
-  for (const char ch : str) {
-    switch (ch) {
-      case '&':
-        result += "&amp;";
-        break;
-      case '<':
-        result += "&lt;";
-        break;
-      case '>':
-        result += "&gt;";
-        break;
-      case '"':
-        result += "&quot;";
-        break;
-      case '\'':
-        result += "&apos;";
-        break;
-      default:
-        result += ch;
-        break;
-    }
-  }
-  return result;
+  return m_template->Pack(EscapeXML(msgStr));
 }
 
 //从报文中剔除soap请求头，反转义，转化成SoapMessage结构
 bool SoapMessageConverter::ToSoapMessage(const std::string_view& str, SoapMessage& result) {
   std::string escapedMsg;
   if (!m_template->Unpack(std::string(str.data(), str.size()), escapedMsg)) return false;
-  auto validMsg = Unescape(escapedMsg);
+  auto validMsg = UnescapeXML(escapedMsg);
   return result.Load(validMsg);
 }
 
@@ -99,7 +71,7 @@ bool SoapMessageConverter::ToSoapMessage(const std::string_view& str, SoapMessag
 bool SoapMessageConverter::ToSoapMessage(const std::string_view& str, std::string& result) {
   std::string escapedMsg;
   if (!m_template->Unpack(std::string(str.data(), str.size()), escapedMsg)) return false;
-  result = Unescape(escapedMsg);
+  result = UnescapeXML(escapedMsg);
   return true;
 }
 
@@ -107,7 +79,7 @@ bool SoapMessageConverter::ToSoapMessage(const std::string_view& str, std::strin
 bool SafetySoapMessageConverter::ToSoapMessage(const std::string_view& str, SoapMessage& result) {
   std::string escapedMsg;
   if (!m_template->Unpack(std::string(str.data(), str.size()), escapedMsg)) return false;
-  auto validMsg = Unescape(escapedMsg);
+  auto validMsg = UnescapeXML(escapedMsg);
 
   //验证时间戳和签名
   //由于需要使用SoapMessage内容计算签名，不能直接使用xml解析，会破坏格式
@@ -116,60 +88,43 @@ bool SafetySoapMessageConverter::ToSoapMessage(const std::string_view& str, Soap
   //<Request> <><> </Request>
 
   auto leftParPos = validMsg.find('<', 6);
-  auto rightParPos = validMsg.find_last_of('>', 6);
+  auto strSize = validMsg.size();
+  std::string_view frontStr(validMsg.c_str(), strSize - 6);
+  auto rightParPos = frontStr.find_last_of('>');
   if (leftParPos == std::string::npos || rightParPos == std::string::npos) return false;
+
   auto nodeAttributes = GetXMLAttributes(validMsg.substr(0, leftParPos));
 
   //时间戳
   auto timeStampIt = nodeAttributes.find("TimeStamp");
-  if (timeStampIt == nodeAttributes.end()) return false;
-  if (GetTimeSpent(timeStampIt->second) >= 10) return false;
+  if (timeStampIt == nodeAttributes.end()) {
+    Error("bnorth: receive message without TimeStamp");
+    return false;
+  }
+  if (GetTimeSpent(timeStampIt->second) >= 10) {
+    Error("bnorth: the reception time {} was more than 10 minutes", timeStampIt->second);
+    return false;
+  }
 
   //签名
   auto signIt = nodeAttributes.find("Sign");
-  if (signIt == nodeAttributes.end()) return false;
+  if (signIt == nodeAttributes.end()) {
+    Error("bnorth: receive message without Sign");
+    return false;
+  }
 
-  validMsg = validMsg.substr(leftParPos, rightParPos - leftParPos);
+  validMsg = validMsg.substr(leftParPos, rightParPos - leftParPos + 1);
 
-  auto sign = crypto::SHA256(validMsg + timeStampIt->second + m_password);
-  if (sign != signIt->second) return false;
-
-  return result.Load(validMsg);
-}
-
-// XML格式字符串反转义
-std::string SoapMessageConverter::Unescape(const std::string& str) {
-  // TODO优化替换算法
-  std::string result;
-  for (size_t i = 0; i < str.size(); i++) {
-    if (str[i] == '&') {  // 找到一个转义序列
-      size_t j = i + 1;
-      while (j < str.size() && str[j] != ';') j++;  // 找到序列的结束位置
-      if (j == str.size()) {                        // 没有找到序列的结束位置
-        result += str.substr(i);                    // 将剩余的字符串添加到结果中
-        break;
-      }
-      std::string seq = str.substr(i, j - i + 1);  // 提取转义序列
-      i = j;                                       // 更新下一个字符的位置
-      // 检查转义序列
-      if (seq == "&amp;") {
-        result += '&';
-      } else if (seq == "&lt;") {
-        result += '<';
-      } else if (seq == "&gt;") {
-        result += '>';
-      } else if (seq == "&quot;") {
-        result += '"';
-      } else if (seq == "&apos;") {
-        result += '\'';
-      } else {
-        result += seq;  // 如果无法识别转义序列，则将其添加到结果中
-      }
-    } else {
-      result += str[i];  // 将非转义字符添加到结果中
+  if (m_varifyEnable) {
+    //在开启验证情况下才计算和比较签名
+    auto sign = crypto::SHA256(validMsg + timeStampIt->second + m_password);
+    if (sign != signIt->second) {
+      Error("bnorth: Sign received {} different from calculated {}", signIt->second, sign);
+      return false;
     }
   }
-  return result;
+
+  return result.Load(validMsg);
 }
 
 }  // namespace xboard
