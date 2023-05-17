@@ -1,7 +1,10 @@
 #include "CTC_server.h"
 
+#include "CTC_center.h"
 #include "CTC_message.h"
+#include "alarm/b_alarm_mgr.h"
 #include "container/t_semaphore_container.h"
+#include "pkg/util/system/system.h"
 #include "resource/resource_mgr.h"
 #include "src/b_center.h"
 
@@ -88,19 +91,121 @@ std::shared_ptr<UserData> CTCServer::GetData(const std::shared_ptr<UserData>& re
 
 std::shared_ptr<UserData> CTCServer::AskTodayHistory(const std::shared_ptr<UserData>& req) {}
 
-std::shared_ptr<UserData> CTCServer::GetActiveAlarm(const std::shared_ptr<UserData>& req) {}
+std::shared_ptr<UserData> CTCServer::GetActiveAlarm(const std::shared_ptr<UserData>& req) {
+  SUIDInfo reqInfo;
+  req->GetObject(reqInfo);
+  GetAlarmACKInfo respInfo;
+  respInfo.Result = EnumResult::SUCCESS;
+
+  // int GetAllActiveAlarm(
+  ActiveMap mapActive;
+
+  CTCCenter::GetInstance().GetAlarmMgr()->GetAllActiveAlarm(mapActive);
+  for (auto& [key, value] : mapActive) {
+    TAlarmInfo alarm;
+    int index = value.ruleId.find("-");
+    std::string deviceID = value.ruleId.substr(0, index);  //第三方的设备id
+    std::string spid = value.ruleId.substr(index + 1);     //第三方的设备id
+    alarm.SUID = reqInfo.SUID;
+    alarm.SerialNo = value.guid;
+    alarm.DeviceID = deviceID;
+    alarm.SPID = spid;
+    alarm.AlarmDesc = value.description;
+    alarm.StartTime = xbrother::util::GetLocalTime(value.state.createtime);
+    alarm.EndTime = xbrother::util::GetLocalTime(value.state.recovetime);
+    alarm.AlarmLevel = EnumAlarmLevel(value.level);
+    alarm.AlarmFlag = value.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
+    alarm.TriggerVal = atof(value.state.snapshot.c_str());
+    respInfo.Values.push_back(alarm);
+  }
+  return std::make_shared<UserData>(respInfo);
+}
 
 std::shared_ptr<UserData> CTCServer::SetRMCtrlCmd(const std::shared_ptr<UserData>& req) {}
 
-std::shared_ptr<UserData> CTCServer::GetSUFtp(const std::shared_ptr<UserData>& req) {}
+std::shared_ptr<UserData> CTCServer::GetSUFtp(const std::shared_ptr<UserData>& req) {
+  SUIDInfo reqInfo;
+  req->GetObject(reqInfo);
+  FTPACKInfo respInfo;
+  respInfo.SUID = reqInfo.SUID;
+  respInfo.Result = EnumResult::SUCCESS;
+  // 获取配置
+  FTPConfig ftpCfg;
+  CTCCenter::GetInstance().GetFTPServer()->GetFTPInfo(ftpCfg);
+  respInfo.UserName = ftpCfg.scUser.userName;
+  respInfo.Password = ftpCfg.scUser.userPwd;
+  respInfo.FTPPort = ftpCfg.port;
 
-std::shared_ptr<UserData> CTCServer::SetSUFtp(const std::shared_ptr<UserData>& req) {}
+  return std::make_shared<UserData>(respInfo);
+}
 
-std::shared_ptr<UserData> CTCServer::SetTime(const std::shared_ptr<UserData>& req) {}
+std::shared_ptr<UserData> CTCServer::SetSUFtp(const std::shared_ptr<UserData>& req) {
+  SetFTPInfo reqInfo;
+  req->GetObject(reqInfo);
 
-std::shared_ptr<UserData> CTCServer::GetSUInfo(const std::shared_ptr<UserData>& req) {}
+  //设在配置
+  FTPConfig ftpCfg;
+  CTCCenter::GetInstance().GetFTPServer()->GetFTPInfo(ftpCfg);
+  ftpCfg.scUser.userName = reqInfo.UserName;
+  ftpCfg.scUser.userPwd = reqInfo.Password;
+  ftpCfg.port = reqInfo.FTPPort;
 
-std::shared_ptr<UserData> CTCServer::SetSUReboot(const std::shared_ptr<UserData>& req) {}
+  CTCCenter::GetInstance().GetFTPServer()->SetFTPInfo(ftpCfg);
+
+  SUIDACKInfo respInfo;
+  respInfo.SUID = reqInfo.SUID;
+  respInfo.Result = EnumResult::SUCCESS;
+
+  return std::make_shared<UserData>(respInfo);
+}
+
+std::shared_ptr<UserData> CTCServer::SetTime(const std::shared_ptr<UserData>& req) {
+  SetTimeInfo reqInfo;
+  req->GetObject(reqInfo);
+
+  SUIDACKInfo respInfo;
+  respInfo.SUID = reqInfo.SUID;
+  respInfo.Result = EnumResult::SUCCESS;
+
+  xbrother::util::DateTime date;
+  date.year = reqInfo.Time.Year;
+  date.month = reqInfo.Time.Month;
+  date.day = reqInfo.Time.Day;
+  date.hour = reqInfo.Time.Hour;
+  date.minute = reqInfo.Time.Minute;
+  date.second = reqInfo.Time.Second;
+
+  xbrother::util::SynClock(date);
+
+  return std::make_shared<UserData>(respInfo);
+}
+
+std::shared_ptr<UserData> CTCServer::GetSUInfo(const std::shared_ptr<UserData>& req) {
+  SUIDInfo reqInfo;
+  req->GetObject(reqInfo);
+
+  StatusACKInfo respInfo;
+  respInfo.SUID = reqInfo.SUID;
+  respInfo.Result = EnumResult::SUCCESS;
+  respInfo.Status.CPUUsage = xbrother::util::GetCpuUsageRatio();
+  respInfo.Status.MEMUsage = xbrother::util::GetMemoryUsageRatio();
+  respInfo.Status.SUDate = xbrother::util::GetLocalTime();
+
+  return std::make_shared<UserData>(respInfo);
+}
+
+std::shared_ptr<UserData> CTCServer::SetSUReboot(const std::shared_ptr<UserData>& req) {
+  SUIDInfo reqInfo;
+  req->GetObject(reqInfo);
+
+  SUIDACKInfo respInfo;
+  respInfo.SUID = reqInfo.SUID;
+  respInfo.Result = EnumResult::SUCCESS;
+
+  xbrother::util::Reboot();
+
+  return std::make_shared<UserData>(respInfo);
+}
 
 std::shared_ptr<UserData> CTCServer::GetSOResInfo(const std::shared_ptr<UserData>& req) {}
 

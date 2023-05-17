@@ -95,3 +95,105 @@ struct GetDataInfo {
   std::vector<DeviceSPIDs> DeviceList;  //广义设备ID列表
   XPACK(O(SUID), A(DeviceList, "xml:DeviceList,vl@Device"));
 };
+
+struct TSUStatus {
+  float CPUUsage;
+  float MEMUsage;
+  std::string SUDate;
+  XPACK(O(CPUUsage, MEMUsage, SUDate));
+};
+
+struct StatusACKInfo {
+  std::string SUID;          // FSU编码
+  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
+  std::string FailureCode;   //失败错误码，有限枚举
+  std::string FailureCause;  // 失败原因
+  TSUStatus Status;          //状态值
+  XPACK(O(SUID, Result, FailureCode, FailureCause, Status));
+  // StatusACKInfo() : Result(EnumResult::SUCCESS) {}
+};
+
+struct SUIDACKInfo {
+  std::string SUID;          // FSU编码
+  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
+  std::string FailureCode;   //失败错误码，有限枚举
+  std::string FailureCause;  // 失败原因
+  XPACK(O(SUID, Result, FailureCode, FailureCause));
+};
+
+struct TimeInfo {
+  int Year;
+  int Month;
+  int Day;
+  int Hour;
+  int Minute;
+  int Second;
+
+  XPACK(O(Year, Month, Day, Hour, Minute, Second));
+};
+
+struct SetTimeInfo {
+  std::string SUID;
+  TimeInfo Time;
+  XPACK(O(SUID, Time));
+};
+
+struct FTPACKInfo {
+  std::string SUID;
+  std::string UserName;
+  std::string Password;
+  std::string FTPPort;
+  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
+  std::string FailureCode;   //失败错误码，有限枚举
+  std::string FailureCause;  // 失败原因
+  XPACK(O(SUID, UserName, Password, FTPPort, Result, FailureCode, FailureCause));
+};
+
+struct SetFTPInfo {
+  std::string SUID;
+  std::string UserName;
+  std::string Password;
+  std::string FTPPort;
+  XPACK(O(SUID, UserName, Password, FTPPort));
+};
+
+struct TAlarmInfo {
+  std::string SerialNo;
+  std::string SUID;
+  std::string DeviceID;
+  std::string SPID;
+  std::string StartTime;
+  std::string EndTime;
+  float TriggerVal;
+  EnumAlarmLevel AlarmLevel;
+  EnumFlag AlarmFlag;
+  std::string AlarmDesc;
+
+  XPACK(O(SerialNo, SUID, DeviceID, SPID, StartTime, EndTime, TriggerVal, AlarmLevel, AlarmFlag, AlarmDesc));
+};
+struct UploadAlarmInfo {
+  std::vector<TAlarmInfo> TAlarmList;
+
+  XPACK(A(TAlarmList, "xml:TAlarmList,vl@AlarmList"));
+};
+
+struct UploadAlarmACKInfo {
+  std::string SUID;
+  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
+  std::string FailureCode;   //失败错误码，有限枚举
+  std::string FailureCause;  // 失败原因
+  std::string SCSerialNo;
+  std::vector<std::string> FailureSerialNo;
+
+  XPACK(O(SUID, Result, FailureCode, FailureCause, SCSerialNo),
+        A(FailureSerialNo, "xml:FailureSerialNoList,vl@FailureList"));
+};
+
+struct GetAlarmACKInfo {
+  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
+  std::string FailureCode;   //失败错误码，有限枚举
+  std::string FailureCause;  // 失败原因
+  std::vector<TAlarmInfo> Values;
+
+  XPACK(O(Result, FailureCode, FailureCause), A(Values, "xml:Values,vl@Values"));
+};

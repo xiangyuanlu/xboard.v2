@@ -22,10 +22,6 @@ int CTCStorageByInterval::Init(const std::string& type) {
   m_curStart = m_nextSaveTime - m_rule.intervalVal * 60;
   m_curEnd = m_nextSaveTime;
 
-  // std::thread timer_tm(&CTCStorageByInterval::TimerLoop, this);
-  // pthread_setname_np(timer_tm.native_handle(), "TimerLoop");
-  // m_timerThread.swap(timer_tm);
-
   auto strTmpDate = xbrother::util::GetDateFileName();
   m_date = strTmpDate.substr(0, sizeof("yyyymmdd"));
   m_path = "/home/xbrother/tmpHistory/" + m_date;
@@ -51,10 +47,10 @@ int CTCStorageByInterval::Init(const std::string& type) {
 //   return SUCCESS_X;
 // }
 
-int CTCStorageByInterval::Unmarshal(const std::string& rule) {
-  StorageDataConvert::Json2Storage(rule, m_rule);
-  return SUCCESS_X;
-}
+// int CTCStorageByInterval::Unmarshal(const std::string& rule) {
+//   StorageDataConvert::Json2Storage(rule, m_rule);
+//   return SUCCESS_X;
+// }
 
 //获取下一次的时间，分钟为单位
 time_t CTCStorageByInterval::GetNextTime(int interval) {
@@ -110,9 +106,9 @@ std::string CTCStorageByInterval::Time2String(time_t time) {
 int CTCStorageByInterval::Check() {
   if (xbrother::util::IsNewDay(m_date)) {
     auto strTmpDate = xbrother::util::GetDateFileName();
-    m_date = strTmpDate.substr(0, sizeof("yyyymmdd"));
+    m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
     m_path = "/home/xbrother/tmpHistory/" + m_date;
-    m_file->Rset();
+    m_file->Reset();
   }
 
   auto now = std::chrono::system_clock::now();

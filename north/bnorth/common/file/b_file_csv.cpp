@@ -22,6 +22,8 @@ int BFileCsv::SaveHistory(const std::string& path, const BaseData& data) { retur
 
 int BFileCsv::SaveHis(const std::string& path, const BaseData& data) { return 0; }
 
+int BFileCsv::Reset() { return 0; }
+
 // int BFileCsv::Save(const std::string &path, const SPDataInfo &data) {
 //   if (path.empty()) {
 //     return -1;

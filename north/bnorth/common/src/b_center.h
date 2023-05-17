@@ -4,6 +4,7 @@
 #include <atomic>
 #include <thread>
 
+#include "b_ftp_service.h"
 #include "internal/pkg/platform/platform.h"
 #include "internal/pkg/queue/queue.h"
 #include "resource/resource_mgr.h"
@@ -33,6 +34,9 @@ class BCenter {
 
   void StopPlatformThreads();
 
+  std::shared_ptr<BFtpService> GetFTPServer() { return m_ftpServer; }
+  std::shared_ptr<BAlarmMgr> GetAlarmMgr() { return m_alarmMgr; }
+
  private:
   void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
   void UpdateValue(const std::shared_ptr<SpotValue> boardValue,
@@ -56,9 +60,9 @@ class BCenter {
 
   std::shared_ptr<BAlarmMgr> m_alarmMgr;
   std::shared_ptr<StorageMgr> m_storageMgr;
+  std::shared_ptr<BFtpService> m_ftpServer;
 
   //维护持久运行的线程，以防止多起
-
   std::thread m_valueThread;  // spotvalue处理线程
   std::thread m_eventThread;  // events处理线程
 

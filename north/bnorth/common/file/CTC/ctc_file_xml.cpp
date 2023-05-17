@@ -176,7 +176,7 @@ int CTCFileXml::SaveHis(const std::string& path, const BaseData& data) {
   return 0;
 }
 
-int CTCFileXml::Rset() {
+int CTCFileXml::Reset() {
   m_hisIndex = 0;
   m_historyIndex = 0;
   std::ofstream outHisIndex("HisIndex.txt");

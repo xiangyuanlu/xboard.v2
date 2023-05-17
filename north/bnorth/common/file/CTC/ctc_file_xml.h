@@ -20,7 +20,7 @@ class CTCFileXml : public BFileXml {
 
   int SaveHis(const std::string& path, const BaseData& data) override;
 
-  int Rset() override;
+  int Reset() override;
 
  private:
   rapidxml::xml_document<> m_docHistory;

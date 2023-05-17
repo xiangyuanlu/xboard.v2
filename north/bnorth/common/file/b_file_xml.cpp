@@ -18,5 +18,7 @@ int BFileXml::SaveHistory(const std::string& path, const BaseData& data) { retur
 
 int BFileXml::SaveHis(const std::string& path, const BaseData& data) { return 0; }
 
+int BFileXml::Reset() { return 0; }
+
 }  // namespace xboard
 }  // namespace xbrother

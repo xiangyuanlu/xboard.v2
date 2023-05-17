@@ -45,6 +45,9 @@ void StorageDataConvert::Json2Storage(const std::string &strRule, StorageRule &o
   if (js.contains("storageReftime")) {
     objRule.storageReftime = js["storageReftime"].get<std::string>();
   }
+  if (js.contains("option")) {
+    objRule.option = js["option"].get<std::string>();
+  }
 }
 
 }  // namespace xboard

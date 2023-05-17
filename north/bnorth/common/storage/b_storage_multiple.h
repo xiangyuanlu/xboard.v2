@@ -1,29 +1,23 @@
 
 #pragma once
 
-#include "b_storage.h"
+#include "b_storage_abstract.h"
 #include "b_storage_data_convert.h"
 namespace xbrother {
 namespace xboard {
 //按绝对值存储
-class BStorageByMultiple : public IBStorage {
+class BStorageByMultiple : public BStorageByAbstract {
  public:
   BStorageByMultiple();
   ~BStorageByMultiple();
 
-  //初始化
-  int Init(const std::string& type) override;
-  //反初始化
-  int Unmarshal(const std::string& rule) override;
   //存储
   int Storage(const SpotValue& spot) override;
-
-  int Check() override{};
 
  private:
   StorageRule m_rule{};
   SpotValue m_lastValue{};
-  std::string m_path;
+  std::string m_path{};
 };
 }  // namespace xboard
 }  // namespace xbrother

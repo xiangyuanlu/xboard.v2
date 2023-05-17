@@ -16,12 +16,7 @@ namespace xbrother {
 namespace xboard {
 
 RuleOptionDBSqlite::RuleOptionDBSqlite()
-    : m_db(NULL),
-      m_stmtGet(NULL),
-      m_stmtUpdate(NULL),
-      m_stmtDel(NULL),
-      m_stmtInsert(NULL),
-      m_stmtSelect(NULL) {}
+    : m_db(NULL), m_stmtGet(NULL), m_stmtUpdate(NULL), m_stmtDel(NULL), m_stmtInsert(NULL), m_stmtSelect(NULL) {}
 
 RuleOptionDBSqlite::~RuleOptionDBSqlite() {
   //关闭数据库
@@ -38,8 +33,7 @@ int RuleOptionDBSqlite::Init(const std::string &conf) {
 
   //根据环境配置组合生成agents配置
   std::shared_ptr<SqliteConf> cfg;
-  xbrother::EnvVar::GetInstance()->CombineConf<SqliteConf>(conf, sqlite_json,
-                                                           cfg);
+  xbrother::EnvVar::GetInstance()->CombineConf<SqliteConf>(conf, sqlite_json, cfg);
 
   //打开数据库
   ret = sqlite3_open(cfg->path.c_str(), &m_db);
@@ -70,8 +64,7 @@ int RuleOptionDBSqlite::Init(const std::string &conf) {
 }
 
 int RuleOptionDBSqlite::AddRule(const string &reid, const std::string &rule, const std::string &type) {
-  if (rule.empty())
-    return PARAMS_ERROR;
+  if (rule.empty()) return PARAMS_ERROR;
   //没找到新增一条记录
   if (!RecordFound(reid)) {
     InsertNewRule(reid, rule, type);
@@ -112,11 +105,11 @@ int RuleOptionDBSqlite::AddRule(const string &reid, const std::string &rule, con
 
 int RuleOptionDBSqlite::InsertNewRule(const string &reid, const std::string &rule, const std::string &type) {
   std::string filterRule, compressRule, alarmRule;
-  if (type == "filter") {
+  if (type == RULETYPE_FILTER) {
     filterRule = rule;
-  } else if (type == "compress") {
+  } else if (type == RULETYPE_COMPRESS) {
     compressRule = rule;
-  } else if (type == "alarm") {
+  } else if (type == RULETYPE_ALARM) {
     alarmRule = rule;
   }
   // std::string strSql = std::format("INSERT INTO rule VALUES({},{},{})", filterRule, compressRule, alarmRule);
@@ -153,16 +146,15 @@ int RuleOptionDBSqlite::InsertNewRule(const string &reid, const std::string &rul
 
 int RuleOptionDBSqlite::DelRule(const string &reid, const std::string &type) {
   std::string strRuleName;
-  if (type == "filterRule") {
-    strRuleName = "filter";
-  } else if (type == "compress") {
+  if (type == RULETYPE_FILTER) {
+    strRuleName = "filterRule";
+  } else if (type == RULETYPE_COMPRESS) {
     strRuleName = "compressRule";
-  } else if (type == "alarm") {
+  } else if (type == RULETYPE_ALARM) {
     strRuleName = "alarmRule";
   }
   std::string strSql = "UPDATE rule SET " + strRuleName + "=\"\"" + "WHERE reid ='" + reid + "'";
-  int rc =
-      sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &m_stmtDel, NULL);
+  int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &m_stmtDel, NULL);
   if (rc != SQLITE_OK) {
     Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
     if (m_stmtDel != NULL) {
@@ -187,16 +179,15 @@ int RuleOptionDBSqlite::DelRule(const string &reid, const std::string &type) {
 
 int RuleOptionDBSqlite::UpdateRule(const string &reid, const std::string &rule, const std::string &type) {
   std::string strRuleName;
-  if (type == "filter") {
+  if (type == RULETYPE_FILTER) {
     strRuleName = "filterRule";
-  } else if (type == "compress") {
+  } else if (type == RULETYPE_COMPRESS) {
     strRuleName = "compressRule";
-  } else if (type == "alarm") {
+  } else if (type == RULETYPE_ALARM) {
     strRuleName = "alarmRule";
   }
   std::string strSql = "UPDATE rule SET " + strRuleName + "='" + rule + "'" + " WHERE reid ='" + reid + "'";
-  int rc =
-      sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &m_stmtUpdate, NULL);
+  int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &m_stmtUpdate, NULL);
   if (rc != SQLITE_OK) {
     Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
     if (m_stmtUpdate != NULL) {
@@ -221,8 +212,7 @@ int RuleOptionDBSqlite::UpdateRule(const string &reid, const std::string &rule, 
 
 int RuleOptionDBSqlite::GetRule(const string &reid, std::string &rules, const std::string &type) {
   std::string strSql = "SELECT *FROM rule WHERE reid = '" + reid + "'";
-  int rc =
-      sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &m_stmtSelect, NULL);
+  int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &m_stmtSelect, NULL);
   if (rc != SQLITE_OK) {
     Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
     if (m_stmtSelect != NULL) {
@@ -257,8 +247,7 @@ int RuleOptionDBSqlite::GetRule(const string &reid, std::string &rules, const st
 bool RuleOptionDBSqlite::RecordFound(const string &reid) {
   sqlite3_stmt *stmt;
   std::string strSql = "SELECT *FROM rule WHERE reid = '" + reid + "'";
-  int rc =
-      sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &stmt, NULL);
+  int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &stmt, NULL);
   if (rc != SQLITE_OK) {
     Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
     if (stmt != NULL) {
@@ -274,67 +263,9 @@ bool RuleOptionDBSqlite::RecordFound(const string &reid) {
   return false;
 }
 
-/*int RuleOptionDBSqlite::Json2Obj(const std::string &jsRule, std::vector<JSRule> &vecRules) {
-  nlohmann::json vecRuleJs = nlohmann::json::parse(jsRule);
-  if (vecRuleJs.is_discarded()) {
-    return FORMAT_ERROR;
-  }
-  for (auto &ruleJs : vecRuleJs.items()) {
-    JSRule objRule;
-    if (ruleJs.value().contains("name")) {
-      objRule.id = ruleJs.value()["id"].get<std::string>();
-    }
-    if (ruleJs.value().contains("display_name")) {
-      objRule.name = ruleJs.value()["display_name"].get<std::string>();
-    }
-    if (ruleJs.value().contains("type")) {
-      objRule.type = ruleJs.value()["type"].get<std::string>();
-    }
-    if (ruleJs.value().contains("payload")) {
-      objRule.payload = ruleJs.value()["payload"].get<std::string>();
-    }
-    if (ruleJs.value().contains("sources")) {
-      objRule.sources = ruleJs.value()["sources"].get<std::string>();
-    }
-    if (ruleJs.value().contains("createTime")) {
-      objRule.createTime = ruleJs.value()["createTime"].get<int64_t>();
-    }
-    if (ruleJs.value().contains("updateTime")) {
-      objRule.updateTime = ruleJs.value()["updateTime"].get<int64_t>();
-    }
-    if (ruleJs.value().contains("deleteTime")) {
-      objRule.deleteTime = ruleJs.value()["deleteTime"].get<int64_t>();
-    }
-
-    vecRules.push_back(objRule);
-  }
-  return SUCCESS_X;
-}*/
-
-/*std::string RuleOptionDBSqlite::Obj2Json(const std::vector<JSRule> &vecRule) {
-  std::string strRuleJs;
-  nlohmann::json vecRuleJs = nlohmann::json::array();
-  for (const auto &rule : vecRule) {
-    nlohmann::json ruleJs;
-    ruleJs = {
-        {"id", rule.name},
-        {"type", rule.type},
-        {"payload", rule.payload},
-        {"name", rule.displayName},
-        {"createTime", rule.createTime},
-        {"updateTime", rule.updateTime},
-        {"deleteTime", rule.deleteTime},
-        {"sources", "xbrother"}};
-    vecRuleJs.push_back(ruleJs);
-  }
-  strRuleJs = vecRuleJs.dump();
-  return strRuleJs;
-}*/
-
 int RuleOptionDBSqlite::GetAllRule(std::map<std::string, SrtRule> &allRule) {
   std::string strSql = "SELECT *FROM rule";
-  int rc =
-      sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &m_stmtSelect, NULL);
+  int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &m_stmtSelect, NULL);
   if (rc != SQLITE_OK) {
     Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
     if (m_stmtSelect != NULL) {

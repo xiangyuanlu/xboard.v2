@@ -51,7 +51,7 @@ class IBFile {
 
   virtual int SaveHis(const std::string& path, const BaseData& data) = 0;
 
-  virtual int Rset() = 0;
+  virtual int Reset() = 0;
 };
 }  // namespace xboard
 }  // namespace xbrother

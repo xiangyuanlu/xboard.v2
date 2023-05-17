@@ -26,11 +26,6 @@ int BStorageByInterval::Init(const std::string& type) {
   return SUCCESS_X;
 }
 
-int BStorageByInterval::Unmarshal(const std::string& rule) {
-  StorageDataConvert::Json2Storage(rule, m_rule);
-  return SUCCESS_X;
-}
-
 //获取下一次的时间，分钟为单位
 time_t BStorageByInterval::GetNextTime(int interval) {
   auto now = std::chrono::system_clock::now();

@@ -13,6 +13,7 @@ namespace xboard {
 struct StorageRule {
   std::string reId;            //测点id
   std::string ruleId;          //规则id
+  std::string option;          //模板选型
   int type;                    //数据类型
   float absoluteVal;           //绝对值阈值
   float percentVal;            //百分比阈值

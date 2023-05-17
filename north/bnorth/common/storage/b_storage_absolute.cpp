@@ -9,20 +9,6 @@ namespace xboard {
 BStorageByAbsolute::BStorageByAbsolute() {}
 BStorageByAbsolute::~BStorageByAbsolute() {}
 
-int BStorageByAbsolute::Init(const std::string& type) {
-  if (type == "scv" || type == "txt")
-    m_file = std::make_shared<BFileCsv>();
-  else if (type == "xml")
-    m_file = std::make_shared<BFileXml>();
-  m_file->Init("");
-  return SUCCESS_X;
-}
-
-int BStorageByAbsolute::Unmarshal(const std::string& rule) {
-  StorageDataConvert::Json2Storage(rule, m_rule);
-  return SUCCESS_X;
-}
-
 int BStorageByAbsolute::Storage(const SpotValue& spot) {
   float curVal = std::atof(spot.value.c_str());
   float lastVal = std::atof(m_lastValue.value.c_str());
@@ -35,5 +21,6 @@ int BStorageByAbsolute::Storage(const SpotValue& spot) {
   }
   return SUCCESS_X;
 }
+
 }  // namespace xboard
 }  // namespace xbrother

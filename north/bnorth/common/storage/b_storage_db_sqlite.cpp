@@ -52,8 +52,32 @@ int StorageOptionDBSqlite::Init(const std::string &conf) {
   return SUCCESS_X;
 }
 
+bool StorageOptionDBSqlite::RecordFound(const std::string &reid) {
+  sqlite3_stmt *stmt;
+  std::string strSql = "SELECT *FROM storage WHERE reid = '" + reid + "'";
+  int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &stmt, NULL);
+  if (rc != SQLITE_OK) {
+    Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
+    if (stmt != NULL) {
+      sqlite3_finalize(stmt);
+    }
+    return false;
+  }
+  if (sqlite3_step(stmt) == SQLITE_ROW) {
+    sqlite3_finalize(stmt);
+    return true;
+  }
+  sqlite3_finalize(stmt);
+  return false;
+}
+
 int StorageOptionDBSqlite::AddStorage(const std::string &reid, const std::string &rule) {
   if (rule.empty()) return PARAMS_ERROR;
+
+  if (RecordFound(reid)) {
+    return UpdateStorage(reid, rule);
+  }
+
   std::stringstream ss;
   ss << "INSERT INTO storage VALUES("
      << "'" << reid << "',"
@@ -110,6 +134,10 @@ int StorageOptionDBSqlite::DelStorage(const std::string &reid) {
 }
 
 int StorageOptionDBSqlite::UpdateStorage(const std::string &reid, const std::string &rule) {
+  if (RecordFound(reid)) {
+    return AddStorage(reid, rule);
+  }
+
   std::string strSql = "UPDATE storage SET rule = '" + rule + "'" + " WHERE reid ='" + reid + "'";
   int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &m_stmtUpdate, NULL);
   if (rc != SQLITE_OK) {

@@ -7,15 +7,12 @@
 
 namespace xbrother {
 namespace xboard {
-void AssemblyInfo::AssemblyBaseInfo(const SpotValue &spot, EventInfo &eventInfo,
-                                    const EventBaseInfo &base) {
+void AssemblyInfo::AssemblyBaseInfo(const SpotValue &spot, EventInfo &eventInfo, const EventBaseInfo &base) {
   SpotResource spotRescoure;
-  EventApp::GetInstance()->GetSpotManager()->GetSpotResource(spot.resource_id,
-                                                             spotRescoure);
+  EventApp::GetInstance()->GetSpotManager()->GetSpotResource(spot.resource_id, spotRescoure);
   sole::uuid uid = sole::uuid4();
   std::string strUuid = uid.str();
-  strUuid.erase(std::remove(strUuid.begin(), strUuid.end(), '-'),
-                strUuid.end());
+  strUuid.erase(std::remove(strUuid.begin(), strUuid.end(), '-'), strUuid.end());
 
   // State state;
   eventInfo.state.createtime = std::time(nullptr);             //产生时间
@@ -25,7 +22,7 @@ void AssemblyInfo::AssemblyBaseInfo(const SpotValue &spot, EventInfo &eventInfo,
   eventInfo.state.description = "";                            //确认描述
   eventInfo.state.snapshot = spot.value;                       //触发值
   eventInfo.state.threshold = std::to_string(base.threshold);  //告警阈值
-  eventInfo.state.status = base.status;  //确认状态(产生或者恢复)
+  eventInfo.state.status = base.status;                        //确认状态(产生或者恢复)
 
   // event
   eventInfo.resourceId = spot.resource_id;  //测点id
@@ -48,34 +45,25 @@ void AssemblyInfo::AssemblyBaseInfo(const SpotValue &spot, EventInfo &eventInfo,
   eventInfo.labels = "";
 
   // ResourceInfo
-  eventInfo.resourceInfo.location =
-      spotRescoure.local;  //告警位置（设备名字+上级名字）
+  eventInfo.resourceInfo.location = spotRescoure.local;  //告警位置（设备名字+上级名字）
   eventInfo.resourceInfo.locationDisplayName = "";
   eventInfo.resourceInfo.deviceID = spotRescoure.deviceID;
   eventInfo.resourceInfo.name = spotRescoure.deviceName;  //监控对象（设备名字）
 }
 
-void AssemblyInfo::AssemblyStatusEventInfo(const SpotValue &spot,
-                                           EventInfo &eventInfo,
-                                           const EventBaseInfo &base) {
+void AssemblyInfo::AssemblyStatusEventInfo(const SpotValue &spot, EventInfo &eventInfo, const EventBaseInfo &base) {
   AssemblyBaseInfo(spot, eventInfo, base);
 }
 
-void AssemblyInfo::AssemblyLoseEventInfo(const SpotValue &spot,
-                                         EventInfo &eventInfo,
-                                         const EventBaseInfo &base) {
+void AssemblyInfo::AssemblyLoseEventInfo(const SpotValue &spot, EventInfo &eventInfo, const EventBaseInfo &base) {
   AssemblyBaseInfo(spot, eventInfo, base);
 }
 
-void AssemblyInfo::AssemblyThresholdEventInfo(const SpotValue &spot,
-                                              EventInfo &eventInfo,
-                                              const EventBaseInfo &base) {
+void AssemblyInfo::AssemblyThresholdEventInfo(const SpotValue &spot, EventInfo &eventInfo, const EventBaseInfo &base) {
   AssemblyBaseInfo(spot, eventInfo, base);
 }
 
-void AssemblyInfo::AssemblyChangeEventInfo(const SpotValue &spot,
-                                           EventInfo &eventInfo,
-                                           const EventBaseInfo &base) {
+void AssemblyInfo::AssemblyChangeEventInfo(const SpotValue &spot, EventInfo &eventInfo, const EventBaseInfo &base) {
   AssemblyBaseInfo(spot, eventInfo, base);
 }
 
@@ -147,18 +135,25 @@ void RuleFormatConversion::Json2SingleObj(const nlohmann::json &jsRule, JSRule &
   if (jsRule.contains("deleteTime")) {
     rule.deleteTime = jsRule["deleteTime"].get<int64_t>();
   }
+  if (jsRule.contains("option")) {
+    rule.option = jsRule["option"].get<std::string>();
+  }
+  if (jsRule.contains("reserved")) {
+    rule.reserved = jsRule["reserved"].get<std::string>();
+  }
 }
 nlohmann::json RuleFormatConversion::SingleObj2Json(const JSRule &rule) {
   nlohmann::json ruleJs;
-  ruleJs = {
-      {"name", rule.id},
-      {"type", rule.type},
-      {"payload", rule.payload},
-      {"display_name", rule.name},
-      {"createTime", rule.createTime},
-      {"updateTime", rule.updateTime},
-      {"deleteTime", rule.deleteTime},
-      {"sources", "xbrother"}};
+  ruleJs = {{"name", rule.id},
+            {"type", rule.type},
+            {"payload", rule.payload},
+            {"display_name", rule.name},
+            {"createTime", rule.createTime},
+            {"updateTime", rule.updateTime},
+            {"deleteTime", rule.deleteTime},
+            {"sources", "xbrother"},
+            {"option", rule.option},
+            {"sources", rule.reserved}};
 
   return ruleJs;
 }

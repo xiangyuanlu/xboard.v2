@@ -29,6 +29,7 @@ float GetMemoryUsageRatio1();            //获取内存使用率
 float GetDiskUsageRatio();               //获取磁盘占用率
 std::string GetLocalTime();              //获取本地时间
 std::string GetDateFileName();           //获取以日期命名的文件 格式为YYYYMMDD
+std::string GetLocalTime(time_t t);      //时间转换
 bool IsNewDay(const std::string &date);  //判断十分是新的一天 格式为YYYYMMDD
 
 void GetCPUoccupy(CPUPacked &cpust);

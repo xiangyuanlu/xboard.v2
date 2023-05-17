@@ -8,6 +8,7 @@
 #include <chrono>
 #include <ctime>
 #include <fstream>
+#include <future>
 #include <iomanip>
 
 #include "log/log.h"
@@ -15,8 +16,13 @@
 namespace xbrother {
 namespace util {
 int Reboot() {
-  std::string stdCmd = "reboot";
-  system(stdCmd.c_str());
+  //异步延迟一分钟在重启
+  auto future = std::async(std::launch::async, []() {
+    std::this_thread::sleep_for(std::chrono::seconds(60));
+    std::system("reboot");
+  });
+
+  future.wait();
   return 0;
 }
 
@@ -78,7 +84,7 @@ float CalCPUoccupy(const CPUPacked &first, const CPUPacked &second) {
   unsigned long od, nd;
   unsigned long id, sd;
   float cpu_use = 0.f;
-  od = (unsigned long)(first.user + first.nice + first.system + first.idle);      //第一次(用户+优先级+系统+空闲)
+  od = (unsigned long)(first.user + first.nice + first.system + first.idle);  //第一次(用户+优先级+系统+空闲)
   nd = (unsigned long)(second.user + second.nice + second.system + second.idle);  //第二次（用户+优先级+系统+空闲）
 
   id = (unsigned long)(second.user - first.user);      //用户第一次和第二次的时间之差
@@ -157,6 +163,14 @@ std::string GetLocalTime() {
   auto now = std::chrono::system_clock::now();
   auto tt = std::chrono::system_clock::to_time_t(now);
   auto tm = *std::localtime(&tt);
+  char buf[32] = {0};
+  std::strftime(buf, 32, "%Y-%m-%d %H:%M:%S", &tm);
+  return std::string(buf);
+}
+
+std::string GetLocalTime(time_t t) {
+  if (t <= 0) return "0";
+  auto tm = *std::localtime(&t);
   char buf[32] = {0};
   std::strftime(buf, 32, "%Y-%m-%d %H:%M:%S", &tm);
   return std::string(buf);

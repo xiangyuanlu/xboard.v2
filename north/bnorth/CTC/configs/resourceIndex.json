@@ -21,6 +21,15 @@
     },
     "spotTemp": {
         "operator": 14,
-        "alarmLevel": 15
+        "optionID": 15,
+        "alarmLevel": 16,
+        "alarmThreshold": 17,
+        "startDelay": 18,
+        "endDelay": 19,
+        "period": 20,
+        "absoluteVal": 21,
+        "relativeVal": 22,
+        "hysteresis": 23
     }
+
 }

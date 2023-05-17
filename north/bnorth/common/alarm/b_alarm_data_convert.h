@@ -6,7 +6,11 @@ namespace xbrother {
 namespace xboard {
 
 struct TelcomRule {
+  std::string ruleId;         //规则id
+  std::string name;           //规则名称
+  std::string niceName;       //规则描述
   std::string alarmOperator;  //运算操作符
+  std::string option;         //模板选型
   float threshold;            //阈值
   float hysteresis;           //未知
   int alarmLevel;             //告警等级

@@ -24,11 +24,6 @@ int CTCStorageByAbsolute::Init(const std::string& type) {
   return SUCCESS_X;
 }
 
-// int CTCStorageByAbsolute::Unmarshal(const std::string& rule) {
-//   StorageDataConvert::Json2Storage(rule, m_rule);
-//   return SUCCESS_X;
-// }
-
 int CTCStorageByAbsolute::Storage(const SpotValue& spot) {
   float curVal = std::atof(spot.value.c_str());
   float lastVal = std::atof(m_lastValue.value.c_str());
@@ -42,15 +37,14 @@ int CTCStorageByAbsolute::Storage(const SpotValue& spot) {
   return SUCCESS_X;
 }
 
-int CTCStorageByAbsolute::Check() {
-  if (xbrother::util::IsNewDay(m_date)) {
-    auto strTmpDate = xbrother::util::GetDateFileName();
-    m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
-    m_path = "/home/xbrother/tmpHistory/" + m_date;
-    // m_path = "./tmpHistory/" + m_date;
-    m_file->Rset();
-  }
-  return SUCCESS_X;
-}
+// int CTCStorageByAbsolute::Check() {
+//   if (xbrother::util::IsNewDay(m_date)) {
+//     auto strTmpDate = xbrother::util::GetDateFileName();
+//     m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
+//     m_path = "/home/xbrother/tmpHistory/" + m_date;
+//     m_file->Reset();
+//   }
+//   return SUCCESS_X;
+// }
 }  // namespace xboard
 }  // namespace xbrother

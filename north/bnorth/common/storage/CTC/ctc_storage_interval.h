@@ -17,7 +17,7 @@ class CTCStorageByInterval : public BStorageByInterval {
   //初始化
   int Init(const std::string& type) override;
   //反初始化
-  int Unmarshal(const std::string& rule) override;
+  // int Unmarshal(const std::string& rule) override;
   //存储
   int Storage(const SpotValue& spot) override;
 
@@ -37,11 +37,11 @@ class CTCStorageByInterval : public BStorageByInterval {
   SpotValue m_minValue{};
   SpotValue m_maxValue{};
   SpotValue m_lastValue{};
-  time_t m_nextSaveTime;
-  time_t m_curStart;
-  time_t m_curEnd;
-  std::string m_path;
-  std::string m_date;
+  time_t m_nextSaveTime{};
+  time_t m_curStart{};
+  time_t m_curEnd{};
+  std::string m_path{};
+  std::string m_date{};
   // bool m_started;
   // std::thread m_timerThread;  // 定时器线程
 };

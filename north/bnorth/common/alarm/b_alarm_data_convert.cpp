@@ -12,20 +12,22 @@ void AlarmDataConvert::Rule2Json(const TelcomRule &objRule, std::string &strRule
   nlohmann::json js;
   nlohmann::json thresholdPayload;
   nlohmann::json vecRuleJs = nlohmann::json::array();
-  js["name"] = "";
+  js["name"] = objRule.ruleId;
   js["type"] = "ThresholdRule";
-  js["display_name"] = "";
-  js["description"] = "";
+  js["display_name"] = objRule.name;
+  js["description"] = objRule.niceName;
   js["create_time"] = 0;
   js["update_time"] = 0;
   js["delete_time"] = 0;
+  js["option"] = objRule.option;
+  js["sources"] = "B";
   //          "payload":
   //          "{\"name\":\"5\",\"display_name\":\"阈值算法\",\"level\":2,\"content_tpl\":\"温度过高\",\"trigger_operator\":4,
   // \"trigger_threshold\":0,\"trigger_time\":5,\"recover_operator\":4,\"recover_threshold\":0,\"recover_time\":5}",
-  thresholdPayload["name"] = "";
-  thresholdPayload["display_name"] = "";
+  thresholdPayload["name"] = objRule.ruleId;
+  thresholdPayload["display_name"] = objRule.name;
   thresholdPayload["level"] = objRule.alarmLevel;
-  thresholdPayload["content_tpl"] = "";
+  thresholdPayload["content_tpl"] = objRule.niceName;
   ThresholdOperator op;
   String2Op(objRule.alarmOperator, op);
   thresholdPayload["trigger_operator"] = op;
@@ -46,9 +48,9 @@ void AlarmDataConvert::Json2Rule(const std::string &strRule, TelcomRule &objRule
   if (js.is_discarded()) {
     return;
   }
+  JSRule rule;
   ThresholdRule thresholdRule;
   for (const auto &ruleJs : js.items()) {
-    JSRule rule;
     auto jsRule = ruleJs.value();
     if (jsRule.is_discarded()) {
       return;
@@ -76,6 +78,9 @@ void AlarmDataConvert::Json2Rule(const std::string &strRule, TelcomRule &objRule
     }
     if (jsRule.contains("deleteTime")) {
       rule.deleteTime = jsRule["deleteTime"].get<int64_t>();
+    }
+    if (jsRule.contains("option")) {
+      rule.option = jsRule["option"].get<std::string>();
     }
     if (!rule.payload.empty()) {
       nlohmann::json payloadJs = nlohmann::json::parse(rule.payload);
@@ -122,6 +127,7 @@ void AlarmDataConvert::Json2Rule(const std::string &strRule, TelcomRule &objRule
   objRule.threshold = thresholdRule.alrmvalue;
   objRule.startDelay = thresholdRule.twinkleTime;
   objRule.endDelay = thresholdRule.continuousTime;
+  objRule.option = rule.option;
 }
 
 void AlarmDataConvert::String2Op(const std::string &strOp, ThresholdOperator &op) {

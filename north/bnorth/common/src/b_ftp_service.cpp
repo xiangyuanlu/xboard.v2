@@ -10,9 +10,7 @@
 
 namespace xbrother {
 namespace xboard {
-BFtpService::BFtpService() {
-  m_ftpCfg = {};
-}
+BFtpService::BFtpService() { m_ftpCfg = {}; }
 BFtpService::~BFtpService() {}
 
 int BFtpService::Init() {
@@ -161,14 +159,34 @@ int BFtpService::GetFTPInfo(FTPConfig &ftpInfo) {
 }
 
 int BFtpService::SetFTPInfo(const FTPConfig &ftpInfo) {
-  if (ftpInfo.scUser.userName.empty() || ftpInfo.scUser.userPwd.empty())
-    return PARAMS_ERROR;
+  if (ftpInfo.scUser.userName.empty() || ftpInfo.scUser.userPwd.empty()) return PARAMS_ERROR;
   std::ifstream file(m_cfgPath.c_str());
   nlohmann::json jsFtpCfg;
   file >> jsFtpCfg;
   auto jsServer = jsFtpCfg["ftpServer"];
   jsServer["scUser"] = ftpInfo.scUser.userName;
   jsServer["scPwd"] = ftpInfo.scUser.userPwd;
+  jsServer["port"] = ftpInfo.port;
+  //   {
+  //     "ftpServer": {
+  //         "ip": "127.0.0.1",
+  //         "port": 2121,
+  //         "path": "/",
+  //         "thdNum": 1,
+  //         "scUser": "sc",
+  //         "scPwd": "sc123",
+  //         "defaultUsers": [{
+  //                 "name": "Uploader",
+  //                 "pwd": "123456"
+  //             },
+  //             {
+  //                 "name": "root",
+  //                 "pwd": "123456"
+  //             }
+  //         ]
+  //     }
+  // }
+
   std::ofstream outfile(m_cfgPath.c_str());
   outfile << std::setw(4) << jsFtpCfg << std::endl;
 
@@ -180,6 +198,8 @@ int BFtpService::SetFTPInfo(const FTPConfig &ftpInfo) {
 }
 
 int BFtpService::Restart() {
+  StopServer();
+  Init();
   return SUCCESS_X;
 }
 

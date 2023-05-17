@@ -10,6 +10,10 @@ using namespace std;
 #define RETURN_NEXT 0
 #define RETURE_FINISH 1
 
+#define RULETYPE_ALARM "alarm"
+#define RULETYPE_FILTER "filter"
+#define RULETYPE_COMPRESS "compress"
+
 enum StatusEvenState { ResourceStatus_error = 0, ResourceStatus_recover };
 enum ThresholdOperator {
   Gt = 1,  //大于
@@ -201,7 +205,9 @@ struct JSRule {
   int64_t createTime;
   int64_t updateTime;
   int64_t deleteTime;
+  string option;
   string sources;
+  string reserved;
 };
 
 struct JSCompressor {

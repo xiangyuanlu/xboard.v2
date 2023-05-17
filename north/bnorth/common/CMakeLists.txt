@@ -26,6 +26,7 @@ target_sources(${TARGET_NAME} PRIVATE
 ./file/b_file_xml.cpp
 ./file/CTC/ctc_file_xml.cpp
 
+./storage/b_storage_abstract.cpp
 ./storage/b_storage_absolute.cpp
 ./storage/b_storage_interval.cpp
 ./storage/b_storage_precent.cpp
@@ -35,6 +36,7 @@ target_sources(${TARGET_NAME} PRIVATE
 ./storage/b_storage_db_sqlite.cpp
 ./storage/b_storage_db_helper.cpp
 ./storage/b_storage_data_convert.cpp
+
 
 ./storage/CTC/ctc_storage_absolute.cpp
 ./storage/CTC/ctc_storage_interval.cpp

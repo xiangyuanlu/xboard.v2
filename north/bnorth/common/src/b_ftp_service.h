@@ -44,7 +44,7 @@ class BFtpService {
   std::string m_localPath;
   std::shared_ptr<fineftp::FtpServer> m_ftpServer{nullptr};  // ftp服务器
   FTPConfig m_ftpCfg;
-  const std::string m_cfgPath = "/home/xbrother/bnorth_config/ftp_config.json";
+  const std::string m_cfgPath = "/home/xbrother/bnorth_config/ftp_config1.json";
 };
 
 }  // namespace xboard

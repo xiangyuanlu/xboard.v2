@@ -30,6 +30,9 @@ class StorageOptionDBSqlite : public IStorageOptionDB {
   int DelAll() override;
 
  private:
+  bool RecordFound(const std::string &reid);
+
+ private:
   sqlite3 *m_db{NULL};  // Sqlite数据库
   sqlite3_stmt *m_stmtGet{NULL};
   sqlite3_stmt *m_stmtUpdate{NULL};

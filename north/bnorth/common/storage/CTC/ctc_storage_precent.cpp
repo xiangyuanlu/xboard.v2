@@ -16,7 +16,7 @@ int CTCStorageByPrecent::Init(const std::string& type) {
     m_file = std::make_shared<CTCFileXml>();
 
   auto strTmpDate = xbrother::util::GetDateFileName();
-  m_date = strTmpDate.substr(0, sizeof("yyyymmdd"));
+  m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
   m_path = "/home/xbrother/tmpHistory/" + m_date;
   m_file->Init(m_path);
   return SUCCESS_X;
@@ -39,14 +39,14 @@ int CTCStorageByPrecent::Storage(const SpotValue& spot) {
   return SUCCESS_X;
 }
 
-int CTCStorageByPrecent::Check() {
-  if (xbrother::util::IsNewDay(m_date)) {
-    auto strTmpDate = xbrother::util::GetDateFileName();
-    m_date = strTmpDate.substr(0, sizeof("yyyymmdd"));
-    m_path = "/home/xbrother/tmpHistory/" + m_date;
-    m_file->Rset();
-  }
-  return SUCCESS_X;
-}
+// int CTCStorageByPrecent::Check() {
+//   if (xbrother::util::IsNewDay(m_date)) {
+//     auto strTmpDate = xbrother::util::GetDateFileName();
+//     m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
+//     m_path = "/home/xbrother/tmpHistory/" + m_date;
+//     m_file->Reset();
+//   }
+//   return SUCCESS_X;
+// }
 }  // namespace xboard
 }  // namespace xbrother
