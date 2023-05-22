@@ -10,6 +10,8 @@ LecsCommand::LecsCommand(CommandType mode, int addr, int version, int cid1, int 
 bool LecsCommand::TryPushSpot(std::shared_ptr<Spot> spot, int cid1, int cid2, std::string cmdInfo, int offset, int length) {
   auto req = std::dynamic_pointer_cast<LecsRequestPacket>(request_);
   auto resp = std::dynamic_pointer_cast<LecsResponsePacket>(response_);
+  // sesp->totalLen;
+  //每加一个命令增加总长
 
   int cid1_ = req->cid1_;
   int cid2_ = req->cid2_;
@@ -31,6 +33,7 @@ bool LecsCommand::TryPushSpot(std::shared_ptr<Spot> spot, int cid1, int cid2, st
       bitOffset = totalLen_ * 8;
       totalLen_ += length;
       lastLen_ = length;
+      resp->totalLen += length;
     }
 
   } else {

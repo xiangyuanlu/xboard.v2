@@ -34,13 +34,15 @@ class LecsRequestPacket : public PacketBase {
 
 class LecsResponsePacket : public PacketBase {
   public:
-  int pack() override;
-  int unpack() override;
-  LecsResponsePacket(int addr, int ver);
+   int totalLen = 18;  //数据段之前的固定字段长度加上校验和结尾
 
- private:
-  int ver_;
-  int addr_;
+   int pack() override;
+   int unpack() override;
+   LecsResponsePacket(int addr, int ver);
+
+  private:
+   int ver_;
+   int addr_;
 };
 
 inline static void LecsLen(const int& length, uint8_t* buf);
