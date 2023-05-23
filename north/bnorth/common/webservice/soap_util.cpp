@@ -51,6 +51,28 @@ std::unordered_map<std::string, std::string> GetXMLAttributes(const std::string&
   return result;
 }
 
+std::vector<unsigned char> StringToUTF8(const std::string& str) {
+  std::vector<unsigned char> utf8Bytes;
+  for (char ch : str) {
+    if (ch < 0x80) {
+      utf8Bytes.push_back(ch);
+    } else if (ch < 0x800) {
+      utf8Bytes.push_back(0xC0 | (ch >> 6));
+      utf8Bytes.push_back(0x80 | (ch & 0x3F));
+    } else if (ch < 0x10000) {
+      utf8Bytes.push_back(0xE0 | (ch >> 12));
+      utf8Bytes.push_back(0x80 | ((ch >> 6) & 0x3F));
+      utf8Bytes.push_back(0x80 | (ch & 0x3F));
+    } else {
+      utf8Bytes.push_back(0xF0 | (ch >> 18));
+      utf8Bytes.push_back(0x80 | ((ch >> 12) & 0x3F));
+      utf8Bytes.push_back(0x80 | ((ch >> 6) & 0x3F));
+      utf8Bytes.push_back(0x80 | (ch & 0x3F));
+    }
+  }
+  return utf8Bytes;
+}
+
 std::string EscapeXML(const std::string& str) {
   // TODO优化替换算法
   std::string result;
@@ -120,22 +142,6 @@ rapidxml::xml_node<char>* GetDeepestNode(rapidxml::xml_node<char>* node) {
     node = node->last_node();
   }
   return node;
-}
-
-bool LoadServerConfFromJSON(const nlohmann::json& sourceJson, SoapServerConf& serverCfg) {
-  try {
-    serverCfg.address = sourceJson[SOAP_SERVER_ADDRESS];
-    serverCfg.port = sourceJson[SOAP_SERVER_PORT];
-    serverCfg.password = sourceJson[SOAP_SERVER_PASSWORD];
-    serverCfg.msgTempConf.inputTemplate = sourceJson[SOAP_INPUT_TEMPLATE];
-    serverCfg.msgTempConf.outputTemplate = sourceJson[SOAP_OUTPUT_TEMPLATE];
-    // TODO读取白名单
-    serverCfg.whiteList.clear();
-    serverCfg.whiteList.emplace_back("0.0.0.0");
-  } catch (...) {
-    return false;
-  }
-  return true;
 }
 
 }  // namespace xboard

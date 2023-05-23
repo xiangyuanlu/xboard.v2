@@ -19,7 +19,7 @@ class SoapRouter {
   SoapRouter() = default;
   SoapRouter(const std::shared_ptr<SoapMessageProxy>& messageProxy);
 
-  void SetMessageProxy(const std::shared_ptr<SoapMessageProxy>& messageProxy) { m_messageProxy = messageProxy; }
+  void InitMessageProxy(const std::shared_ptr<SoapMessageProxy>& messageProxy) { m_messageProxy = messageProxy; }
 
   void AddRoute(const std::string& reqName, const PkType& respType, HandleFunc func);
 

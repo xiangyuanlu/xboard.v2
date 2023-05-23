@@ -16,9 +16,9 @@ struct TSemaphore {
   std::string Type;         // 数据类型
   std::string SPID;         // 监控点ID
   std::string MeasuredVal;  // 实测值/控制值
-  std::string Meanings;     // 遥信、遥控、遥调信号意义，遥测、阈值信号忽略本项
+  std::string Meanings;     // 遥信、遥控、遥调信号意义，遥测、阈值信号忽略本项(忽略时为空)
   std::string ReportTime;   // 实时数据时间，YYYY-MM-DD<SPACE键>hh:mm:ss（采用24小时的时间制式）
-  std::string Status;       // 状态
+  EnumState Status;         // 状态
   XPACK(X(F(ATTR), Type, SPID, MeasuredVal, Meanings, ReportTime, Status));
 };
 
@@ -28,12 +28,12 @@ struct TSemaphore {
 template <typename T>
 struct ValuesACKInfo {
   std::string SUID;          // FSU编码
-  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
+  std::string Result;        // 1:SUCCESS或 0:FAILURE
   std::string FailureCode;   //失败错误码，有限枚举
   std::string FailureCause;  // 失败原因
   T Values;                  //值列表
   XPACK(O(SUID, Result, FailureCode, FailureCause, Values));
-  ValuesACKInfo() : Result(EnumResult::SUCCESS) {}
+  // ValuesACKInfo() : Result(EnumResult::SUCCESS) {}
 };
 
 //设备列表
@@ -50,6 +50,14 @@ struct DeviceSPIDs {
   std::string ID;                  //设备ID
   std::vector<std::string> SPIDs;  // SPID列表
   XPACK(X(F(ATTR), ID), A(SPIDs, "xml:SPID,sbs"));
+};
+
+//设备控制结果列表
+struct DeviceCotrlSPIDs {
+  std::string ID;                        //设备ID
+  std::vector<std::string> SuccessList;  // 控制成功的SPID列表
+  std::vector<std::string> FailList;     // 控制失败的SPID列表
+  XPACK(X(F(ATTR), ID), A(SuccessList, "xml:SuccessList,vl@SPID", FailList, "xml:FailList,vl@SPID"));
 };
 
 //设备及其监控点值列表
@@ -71,7 +79,7 @@ struct LoginInfo {
   std::string PassWord;   // SC注册机认证用口令
   std::string SUID;       // FSU编码
   std::string SUIP;       //分配给FSU的IP地址
-  int SUPort;             // FSU WebService 的端口号
+  std::string SUPort;     // FSU WebService 的端口号
   std::string SUVendor;   // FSU的制造商名称
   std::string SUModel;    // FSU的型号
   std::string SUHardVer;  // FSU的硬件版本号
@@ -82,7 +90,7 @@ struct LoginInfo {
 struct LoginACKInfo {
   std::string SUID;              // FSU编码
   std::string SCIP;              //分配给FSU的IP地址
-  int SCPort;                    // SC采集机WebService的端口号
+  std::string SCPort;            // SC采集机WebService的端口号
   std::string Result;            // SUCCESS或FAILURE
   std::string FailureCode;       //
   std::string FailureCause;      // 失败原因
@@ -90,10 +98,37 @@ struct LoginACKInfo {
   XPACK(O(SUID, SCIP, SCPort, Result, FailureCode, FailureCause), A(ACL, "xml:ACL,vl@WhiteIP"));
 };
 
+struct SetSCIPInfo {
+  std::string SUID;              // FSU编码
+  std::string SCIP;              // SC采集机IP
+  std::string SCPort;            // SC采集机端口
+  std::string SCLoginIP;         // SC注册机IP
+  std::string SCLoginPort;       // SC注册机端口
+  std::vector<std::string> ACL;  // 白名单
+  XPACK(O(SUID, SCIP, SCPort, SCLoginIP, SCLoginPort), A(ACL, "xml:ACL,vl@WhiteIP"));
+};
+
 struct GetDataInfo {
   std::string SUID;                     // FSU编码
   std::vector<DeviceSPIDs> DeviceList;  //广义设备ID列表
   XPACK(O(SUID), A(DeviceList, "xml:DeviceList,vl@Device"));
+};
+
+//控制命令参数
+struct SetRMCtrlCmdInfo {
+  std::string SUID;                      // FSU编码
+  DeviceList<DeviceTSemaphores> Values;  //下发的测点值列表
+  XPACK(O(SUID, Values));
+};
+
+//控制结果响应
+struct SetRMCtrlCmdACKInfo {
+  std::string SUID;                          // FSU编码
+  EnumResult Result;                         // 1:SUCCESS或 0:FAILURE
+  std::string FailureCode;                   //失败错误码，有限枚举
+  std::string FailureCause;                  // 失败原因
+  std::vector<DeviceCotrlSPIDs> deviceList;  //控制结果
+  XPACK(O(SUID, Result, FailureCode, FailureCause), A(deviceList, "xml:DeviceList,vl@Device"));
 };
 
 struct TSUStatus {

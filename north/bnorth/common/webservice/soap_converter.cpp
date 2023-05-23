@@ -4,7 +4,6 @@
 #include "pkg/util/crypto/sha.h"
 #include "pkg/util/log/log.h"
 #include "soap_define.h"
-#include "soap_template.h"
 #include "soap_util.h"
 
 namespace xbrother {
@@ -47,7 +46,7 @@ std::string SafetyStringConverter::ToSoapString(const SoapMessage& soapMessage, 
   auto msgStr = soapMessage.ToString();
 
   auto timeStamp = GetCurrentTime();
-  auto sign = crypto::SHA256(msgStr + timeStamp + m_password);
+  auto sign = crypto::SHA256(StringToUTF8(msgStr + timeStamp + m_password));
   //<Request TimeStamp="2023-01-01 00:00:01" Sign="9AD1D54518A21D15090B">
   auto frontHeader = "<" + reqHeader + " TimeStamp=\"" + timeStamp + "\" Sign=\"" + sign + "\">";
 
@@ -117,7 +116,8 @@ bool SafetySoapMessageConverter::ToSoapMessage(const std::string_view& str, Soap
 
   if (m_varifyEnable) {
     //在开启验证情况下才计算和比较签名
-    auto sign = crypto::SHA256(validMsg + timeStampIt->second + m_password);
+    auto utf8msg = StringToUTF8(validMsg + timeStampIt->second + m_password);
+    auto sign = crypto::SHA256(utf8msg);
     if (sign != signIt->second) {
       Error("bnorth: Sign received {} different from calculated {}", signIt->second, sign);
       return false;

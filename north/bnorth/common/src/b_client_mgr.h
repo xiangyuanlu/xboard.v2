@@ -7,16 +7,23 @@ namespace xboard {
 
 class BClientMgr {
  public:
-  BClientMgr(const ClientConf& clientConf);
+  BClientMgr(const ClientConf& conf, const std::string& fileDir) : m_clientConf(conf), m_fileDir(fileDir) {}
 
   virtual ~BClientMgr() = default;
 
   //添加一个客户端。如果是第一个客户端，置为VIP客户端
-  virtual bool AddClient(const std::string& id, const nlohmann::json& cfg) = 0;
+  template <class T>
+  bool AddClient(const std::string& id, const nlohmann::json& cfg) {
+    auto client = std::make_shared<T>(m_clientConf, m_fileDir + id + "/");
+    if (m_id2client.empty()) m_vipID = id;
+    client->InitMessageProxy();
+    if (!client->UpdateOption(cfg)) return false;
+    if (!m_id2client.emplace(id, client).second) return false;
+    return true;
+  }
 
-  virtual bool UpdateClient(const std::string& id, const nlohmann::json& cfg) = 0;
-
-  bool UpdateOption(const std::string& inputTemp, const std::string& outputTemp);
+  //更新客户端配置
+  bool UpdateClient(const std::string& id, const nlohmann::json& cfg);
 
   void DeleteClient(const std::string& id);
 
@@ -35,10 +42,10 @@ class BClientMgr {
   std::map<std::string, std::shared_ptr<BClient>> m_id2client;
   std::string m_vipID;
 
-  std::shared_ptr<SoapTemplate> m_inputTemplate;
-  std::shared_ptr<SoapTemplate> m_outputTemplate;
-
   ClientConf m_clientConf;  //客户端服务配置
+  //所有客户端文件的根目录，如/xbrother/.../CTCBNorth/
+  //具体的某个客户端使用时，路径上再加上id，如/xbrother/.../CTCBNorth/xxx/
+  std::string m_fileDir;
 
   std::mutex m_mtx;
 };

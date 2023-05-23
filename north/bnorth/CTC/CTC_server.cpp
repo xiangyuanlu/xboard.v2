@@ -1,18 +1,19 @@
 #include "CTC_server.h"
 
 #include "CTC_center.h"
+#include "CTC_define.h"
 #include "CTC_message.h"
 #include "CTC_util.h"
 #include "alarm/b_alarm_mgr.h"
 #include "container/t_semaphore_container.h"
 #include "pkg/util/system/system.h"
-#include "resource/resource_mgr.h"
-#include "src/b_center.h"
 
 namespace xbrother {
 namespace xboard {
 
-CTCServer::CTCServer(int threadNum) : SoapServer(threadNum) {}
+using namespace ctc;
+
+CTCServer::CTCServer(int threadNum, const std::string& wsdlPath) : SoapServer(threadNum, wsdlPath) {}
 
 //注册业务接口
 void CTCServer::InitRoute() {
@@ -49,26 +50,36 @@ void CTCServer::InitRoute() {
                      std::bind(&CTCServer::GetSOResInfo, this, std::placeholders::_1));
 }
 
-void CTCServer::UpdateMessageProxy() {
-  auto messageProxy =
-      std::make_shared<SoapMessageProxy>(std::make_unique<SafetyStringConverter>(m_outputTemplate, m_signPassword),
-                                         std::make_unique<SafetySoapMessageConverter>(m_inputTemplate, m_signPassword));
-  m_router->SetMessageProxy(messageProxy);
+void CTCServer::InitMessageProxy() {
+  auto messageProxy = std::make_shared<SoapMessageProxy>(
+      std::make_unique<SafetyStringConverter>(soapTemplateMgr.GetOutputTemplate(), ""),
+      std::make_unique<SafetySoapMessageConverter>(soapTemplateMgr.GetInputTemplate(), "",
+                                                   CTCCenter::GetInstance().GetCTCConfig()->debugConf.varifySign));
+  m_router->InitMessageProxy(messageProxy);
 }
 
-std::shared_ptr<UserData> CTCServer::SetSCIP(const std::shared_ptr<UserData>& req) {}
+std::shared_ptr<UserData> CTCServer::SetSCIP(const std::shared_ptr<UserData>& req) {
+  SetSCIPInfo reqInfo;
+  req->GetObject(reqInfo);
 
-std::shared_ptr<UserData> CTCServer::GetSchemeConfig(const std::shared_ptr<UserData>& req) {}
+  SUIDACKInfo respInfo;
+  respInfo.SUID = reqInfo.SUID;
+  respInfo.Result = EnumResult::SUCCESS;
 
-std::shared_ptr<UserData> CTCServer::SetSchemeConfig(const std::shared_ptr<UserData>& req) {}
+  return std::make_shared<UserData>(respInfo);
+}
 
-std::shared_ptr<UserData> CTCServer::GetFactoryConfig(const std::shared_ptr<UserData>& req) {}
+std::shared_ptr<UserData> CTCServer::GetSchemeConfig(const std::shared_ptr<UserData>& req) { return nullptr; }
 
-std::shared_ptr<UserData> CTCServer::SetFactoryConfig(const std::shared_ptr<UserData>& req) {}
+std::shared_ptr<UserData> CTCServer::SetSchemeConfig(const std::shared_ptr<UserData>& req) { return nullptr; }
 
-std::shared_ptr<UserData> CTCServer::GetSPConfigOption(const std::shared_ptr<UserData>& req) {}
+std::shared_ptr<UserData> CTCServer::GetFactoryConfig(const std::shared_ptr<UserData>& req) { return nullptr; }
 
-std::shared_ptr<UserData> CTCServer::SetSPConfigOption(const std::shared_ptr<UserData>& req) {}
+std::shared_ptr<UserData> CTCServer::SetFactoryConfig(const std::shared_ptr<UserData>& req) { return nullptr; }
+
+std::shared_ptr<UserData> CTCServer::GetSPConfigOption(const std::shared_ptr<UserData>& req) { return nullptr; }
+
+std::shared_ptr<UserData> CTCServer::SetSPConfigOption(const std::shared_ptr<UserData>& req) { return nullptr; }
 
 std::shared_ptr<UserData> CTCServer::GetData(const std::shared_ptr<UserData>& req) {
   GetDataInfo reqInfo;
@@ -100,11 +111,12 @@ std::shared_ptr<UserData> CTCServer::GetData(const std::shared_ptr<UserData>& re
       respInfo.Values.devices.push_back(deviceSpots);
     }
   }
+  respInfo.Result = CTCDefine::RESULT_SUCCESS;
 
   return std::make_shared<UserData>(respInfo);
 }
 
-std::shared_ptr<UserData> CTCServer::AskTodayHistory(const std::shared_ptr<UserData>& req) {}
+std::shared_ptr<UserData> CTCServer::AskTodayHistory(const std::shared_ptr<UserData>& req) { return nullptr; }
 
 std::shared_ptr<UserData> CTCServer::GetActiveAlarm(const std::shared_ptr<UserData>& req) {
   SUIDInfo reqInfo;
@@ -136,42 +148,52 @@ std::shared_ptr<UserData> CTCServer::GetActiveAlarm(const std::shared_ptr<UserDa
   return std::make_shared<UserData>(respInfo);
 }
 
-std::shared_ptr<UserData> CTCServer::SetRMCtrlCmd(const std::shared_ptr<UserData>& req) {}
-
-std::shared_ptr<UserData> CTCServer::GetSUFtp(const std::shared_ptr<UserData>& req) {
-  SUIDInfo reqInfo;
+std::shared_ptr<UserData> CTCServer::SetRMCtrlCmd(const std::shared_ptr<UserData>& req) {
+  SetRMCtrlCmdInfo reqInfo;
   req->GetObject(reqInfo);
-  FTPACKInfo respInfo;
-  respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = EnumResult::SUCCESS;
-  // 获取配置
-  FTPConfig ftpCfg;
-  CTCCenter::GetInstance().GetFTPServer()->GetFTPInfo(ftpCfg);
-  respInfo.UserName = ftpCfg.scUser.userName;
-  respInfo.Password = ftpCfg.scUser.userPwd;
-  respInfo.FTPPort = ftpCfg.port;
 
+  SetRMCtrlCmdACKInfo respInfo;
+  respInfo.SUID = reqInfo.SUID;
+  // respInfo.deviceList.devices
   return std::make_shared<UserData>(respInfo);
 }
 
+std::shared_ptr<UserData> CTCServer::GetSUFtp(const std::shared_ptr<UserData>& req) {
+  return nullptr;
+  // SUIDInfo reqInfo;
+  // req->GetObject(reqInfo);
+  // FTPACKInfo respInfo;
+  // respInfo.SUID = reqInfo.SUID;
+  // respInfo.Result = EnumResult::SUCCESS;
+  // // 获取配置
+  // FTPConfig ftpCfg;
+  // CTCCenter::GetInstance().GetFTPServer()->GetFTPInfo(ftpCfg);
+  // respInfo.UserName = ftpCfg.scUser.userName;
+  // respInfo.Password = ftpCfg.scUser.userPwd;
+  // respInfo.FTPPort = ftpCfg.port;
+
+  // return std::make_shared<UserData>(respInfo);
+}
+
 std::shared_ptr<UserData> CTCServer::SetSUFtp(const std::shared_ptr<UserData>& req) {
-  SetFTPInfo reqInfo;
-  req->GetObject(reqInfo);
+  return nullptr;
+  // SetFTPInfo reqInfo;
+  // req->GetObject(reqInfo);
 
-  //设在配置
-  FTPConfig ftpCfg;
-  CTCCenter::GetInstance().GetFTPServer()->GetFTPInfo(ftpCfg);
-  ftpCfg.scUser.userName = reqInfo.UserName;
-  ftpCfg.scUser.userPwd = reqInfo.Password;
-  ftpCfg.port = reqInfo.FTPPort;
+  // //设在配置
+  // FTPConfig ftpCfg;
+  // CTCCenter::GetInstance().GetFTPServer()->GetFTPInfo(ftpCfg);
+  // ftpCfg.scUser.userName = reqInfo.UserName;
+  // ftpCfg.scUser.userPwd = reqInfo.Password;
+  // ftpCfg.port = reqInfo.FTPPort;
 
-  CTCCenter::GetInstance().GetFTPServer()->SetFTPInfo(ftpCfg);
+  // CTCCenter::GetInstance().GetFTPServer()->SetFTPInfo(ftpCfg);
 
-  SUIDACKInfo respInfo;
-  respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = EnumResult::SUCCESS;
+  // SUIDACKInfo respInfo;
+  // respInfo.SUID = reqInfo.SUID;
+  // respInfo.Result = EnumResult::SUCCESS;
 
-  return std::make_shared<UserData>(respInfo);
+  // return std::make_shared<UserData>(respInfo);
 }
 
 std::shared_ptr<UserData> CTCServer::SetTime(const std::shared_ptr<UserData>& req) {
@@ -222,7 +244,7 @@ std::shared_ptr<UserData> CTCServer::SetSUReboot(const std::shared_ptr<UserData>
   return std::make_shared<UserData>(respInfo);
 }
 
-std::shared_ptr<UserData> CTCServer::GetSOResInfo(const std::shared_ptr<UserData>& req) {}
+std::shared_ptr<UserData> CTCServer::GetSOResInfo(const std::shared_ptr<UserData>& req) { return nullptr; }
 
 }  // namespace xboard
 }  // namespace xbrother

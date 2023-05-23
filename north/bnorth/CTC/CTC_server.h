@@ -6,11 +6,12 @@ namespace xboard {
 
 class CTCServer : public SoapServer {
  public:
-  CTCServer(int threadNum);
-  void InitRoute() override;
+  CTCServer(int threadNum, const std::string& wsdlPath);
 
  protected:
-  void UpdateMessageProxy() override;
+  void InitRoute() override;
+
+  void InitMessageProxy() override;
 
  private:
   /**********************************添加业务接口函数**********************************/
@@ -44,9 +45,6 @@ class CTCServer : public SoapServer {
   std::shared_ptr<UserData> SetSUReboot(const std::shared_ptr<UserData>& req);
 
   std::shared_ptr<UserData> GetSOResInfo(const std::shared_ptr<UserData>& req);
-
- private:
-  std::string m_signPassword;
 };
 }  // namespace xboard
 }  // namespace xbrother

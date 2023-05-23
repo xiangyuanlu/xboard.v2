@@ -1,11 +1,10 @@
 #pragma once
-#include "CTC_client_mgr.h"
+#include "CTC_conf.h"
 #include "CTC_indexer.h"
 #include "CTC_server.h"
 #include "internal/pkg/proto/common/common.pb.h"
 #include "internal/pkg/proto/north/north.pb.h"
 #include "src/b_center.h"
-#include "src/b_conf.h"
 
 namespace xbrother {
 namespace xboard {
@@ -42,16 +41,20 @@ class CTCCenter : public BCenter {
   int Stop();
 
   const CTCIndexer& GetIndexer() { return m_indexer; }
-  std::unique_ptr<CTCClientMgr>& GetClientMgr() { return m_clientMgr; }
-  const std::shared_ptr<BNorthConf>& GetConfig() { return m_cfg; }
+  const std::unique_ptr<CTCConf>& GetCTCConfig() { return m_cfg; }
 
  private:
   CTCCenter() = default;
 
-  std::shared_ptr<BNorthConf> m_cfg;
+  bool UpdateServerOption(const nlohmann::json& sourceJson);
 
-  std::unique_ptr<CTCClientMgr> m_clientMgr;  //客户端管理
-  std::unique_ptr<CTCServer> m_server;        //服务端
+  bool GetLinkSchema(std::string& result);
+  bool GetCommandSchema(std::string& result);
+
+ private:
+  std::unique_ptr<CTCConf> m_cfg;
+
+  std::unique_ptr<CTCServer> m_server;  //服务端
 
   CTCIndexer m_indexer;  //索引器
 };

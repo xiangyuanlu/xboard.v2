@@ -11,7 +11,7 @@ namespace xboard {
 BCenter::BCenter() {
   m_alarmMgr = std::make_shared<BAlarmMgr>();
   m_storageMgr = std::make_shared<StorageMgr>();
-  m_ftpServer = std::make_shared<BFtpService>();
+  // m_ftpServer = std::make_shared<BFtpService>();
 }
 
 //平台初始化
@@ -28,7 +28,7 @@ int BCenter::InitPlatform(INorthPlatform* pl) {
 
   m_spotCache = ResourceMgr::GetInstance()->GetSpotCache();
   m_alarmMgr->Init();
-  m_ftpServer->Init();
+  // m_ftpServer->Init();
 
   return SUCCESS_X;
 }
@@ -77,6 +77,11 @@ void BCenter::StopPlatformThreads() {
   m_runFlag = false;
   if (m_valueThread.joinable()) m_valueThread.join();
   if (m_eventThread.joinable()) m_eventThread.join();
+}
+
+int BCenter::Control(const std::string& spot_id, const std::string& value) {
+  Info("bnorth: control spot resource_id:{} value:{}", spot_id, value);
+  return m_pl->Control(spot_id, value);
 }
 
 void BCenter::RecvSpotValue() {

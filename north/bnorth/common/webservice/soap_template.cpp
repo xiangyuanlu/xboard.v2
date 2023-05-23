@@ -12,7 +12,13 @@ bool SoapTemplate::ParseFile(const std::string& path) {
   return Parse(xmlfile.data());
 }
 
-bool SoapTemplate::Parse(std::string templateBody) { return Parse(&templateBody.front()); }
+bool SoapTemplate::Parse(std::string templateBody) {
+  if (available) {
+    //如果已经有了，先检查是否有必要重新解析
+    if (templateBody == (m_content.first + m_content.second)) return true;
+  }
+  return Parse(&templateBody.front());
+}
 
 bool SoapTemplate::Parse(const rapidxml::xml_document<>& sourceDoc) {
   rapidxml::xml_node<char>*node, *temp;
@@ -31,6 +37,9 @@ bool SoapTemplate::Parse(const rapidxml::xml_document<>& sourceDoc) {
   rapidxml::print(std::back_inserter(formatXML), sourceDoc, rapidxml::print_no_indenting);
   return LoadTemplate(formatXML);
 }
+
+//获取模板原文
+std::string SoapTemplate::GetSourceTemplate() { return m_content.first + m_content.second; }
 
 /**
  * @brief 使用soapmessage浇筑模板，构建一个soap报文

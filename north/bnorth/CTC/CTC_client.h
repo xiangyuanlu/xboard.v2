@@ -6,28 +6,32 @@
 namespace xbrother {
 namespace xboard {
 
-//客户端配置(页面参数) 只用于注册和注册验证
-struct CTCRegisterConf {
-  std::string name;       //注册认证用户名
-  std::string password;   //注册认证密码
-  std::string SCAddress;  // SC注册机IP+端口+地址
+//注册配置
+struct RegisterConf {
+  std::string name;      //注册认证用户名
+  std::string password;  //注册认证密码
+  std::string URL;       //注册机URL
 };
 
-//用于主动上报业务
+//用于主动上报SC业务
 struct CTCSCConf {
-  std::string SCAddress;  // SC采集机IP+端口+地址
+  std::string IP;       //采集机IP
+  std::string port;     //采集机端口
+  std::string address;  //采集机url路径
+  std::string URL;      //采集机URL
 };
 
 class CTCClient : public BClient {
  public:
-  CTCClient(const std::shared_ptr<SoapMessageProxy>& messageProxy, const ClientConf& clientConf,
-            CTCRegisterConf&& registerConf);
+  CTCClient(const ClientConf& clientConf, const std::string& fileDir) : BClient(clientConf, fileDir) {}
 
-  virtual void UpdateOption(const nlohmann::json& cfg);
+  void InitMessageProxy() override;
 
-  virtual void Start();
+  bool UpdateOption(const nlohmann::json& sourceJson) override;
 
-  virtual void Stop();
+  void Start() override;
+
+  void Stop() override;
 
  private:
   void Run();
@@ -35,8 +39,9 @@ class CTCClient : public BClient {
   bool Login();
 
  private:
-  CTCRegisterConf m_registerConf;    // SC注册机配置
+  RegisterConf m_registerConf;       // SC注册机配置
   CTCSCConf m_SCConf;                // SC采集机配置
+  std::thread m_processThread;       //主线程，注册和持久化业务
   std::atomic<bool> m_runFlag;       //运行状态。如果为false，停止所有活动
   std::mutex m_runMtx;               //运行状态互斥量
   std::condition_variable m_runVar;  //运行状态条件变量

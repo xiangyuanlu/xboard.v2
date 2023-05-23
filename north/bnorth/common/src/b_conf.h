@@ -5,24 +5,29 @@
 #include "third_party/xpack/json.h"
 
 struct ServerConf {
-  int processThreadNum;  //处理请求的线程数量
-  XPACK(O(processThreadNum));
+  int processThreadNum;    //处理请求的线程数量
+  std::string SUwsdlName;  // SU的webservice wsdl文件名称
+  XPACK(O(processThreadNum, SUwsdlName));
 };
 
 struct ClientConf {
   int requestTimeOut;       //请求超时时间
   int simultaneousHttpNum;  //一个客户端允许存在的http客户端数量
-  XPACK(O(requestTimeOut, simultaneousHttpNum));
+  std::string SCwsdlName;   // SC的webservice wsdl文件名称
+  XPACK(O(requestTimeOut, simultaneousHttpNum, SCwsdlName));
 };
 
 //文件相对BNorthHome的路径
 struct FileConf {
-  std::string initMap;      //初始化点表
-  std::string indexConfig;  //索引配置文件
-  XPACK(O(initMap, indexConfig));
+  std::string initMap;        //初始化点表名称
+  std::string indexConfig;    //索引配置文件名称
+  std::string linkSchema;     //连接信息schema
+  std::string commandSchema;  //指令schema
+  std::string commandArgs;    //指令参数
+  XPACK(O(initMap, indexConfig, linkSchema, commandSchema, commandArgs));
 };
 
-struct BNorthConf {
+struct BCommonConf {
   std::string BNorthHome;  //配置文件根目录，带上/，如/xbrother/app/xtemplate/norths/CTCBNorth/
   ServerConf serverConf;   //服务配置，可以根据实际设备性能调整
   ClientConf clientConf;   //客户端配置

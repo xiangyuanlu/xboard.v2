@@ -6,6 +6,9 @@ namespace xboard {
 SoapClient::SoapClient(const std::shared_ptr<SoapMessageProxy>& messageProxy, int defaultTimeout)
     : m_messageProxy(messageProxy), m_defaultTimeout(defaultTimeout) {
   m_http_client = cinatra::client_factory::instance().new_client();
+  m_http_client->add_header("Content-Type", "text/xml");
+  m_http_client->add_header("Accept-Encoding", "gzip,deflate");
+  m_http_client->add_header("SOAPAction", "");
 }
 
 void SoapClient::UpdateMessageProxy(const std::shared_ptr<SoapMessageProxy>& messageProxy) {
@@ -25,7 +28,7 @@ bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, 
     std::shared_lock<std::shared_mutex> locker(m_mtx);
     reqContent = m_messageProxy->Encode(req, MessageDefine::Request);
   }
-  auto resp = m_http_client->post(target, reqContent, timeOut);
+  auto resp = m_http_client->post(target, reqContent, cinatra::req_content_type::none, timeOut);
   soapResp.status = resp.status;
 
   if (resp.status != SoapStatusCode::ok) return false;
@@ -47,7 +50,7 @@ bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, 
     std::shared_lock<std::shared_mutex> locker(m_mtx);
     reqContent = m_messageProxy->Encode(req, MessageDefine::Request, reqOut);
   }
-  auto resp = m_http_client->post(target, reqContent, timeOut);
+  auto resp = m_http_client->post(target, reqContent, cinatra::req_content_type::none, timeOut);
 
   if (resp.status != SoapStatusCode::ok) return false;
   std::string respOut;
