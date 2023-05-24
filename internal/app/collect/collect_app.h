@@ -16,7 +16,8 @@
 #include "internal/pkg/broker/broker.h"
 #include "internal/pkg/config/collectconf.h"
 #include "internal/pkg/proto/collect/collect.pb.h"
-#include "internal/pkg/proto/settingGroup/settingGroupService.pb.h"
+#include "internal/pkg/proto/settingGroup/setting_group.pb.h"
+#include "internal/pkg/proto/settingValues/setting.pb.h"
 #include "pkg/cmdbapi/resource.h"
 using google::protobuf::Empty;
 using internal::pkg::proto::collect::GetDebugResp;
@@ -56,16 +57,22 @@ using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::common::TemplateIDs;
 using internal::pkg::proto::common::UpdateProtocolsReq;
 
-using internal::pkg::proto::settingGroupService::BeginUpdateSettingGroupPresetRequest;
-using internal::pkg::proto::settingGroupService::BeginUpdateSettingGroupPresetResponse;
-using internal::pkg::proto::settingGroupService::CommitUpdateSettingGroupPresetRequest;
-using internal::pkg::proto::settingGroupService::EnableSettingGroupPresetRequest;
-using internal::pkg::proto::settingGroupService::GetSettingGroupPresetRequest;
-using internal::pkg::proto::settingGroupService::ListSettingGroupsRequest;
-using internal::pkg::proto::settingGroupService::ListSettingGroupsResponse;
-using internal::pkg::proto::settingGroupService::SettingGroup;
-using internal::pkg::proto::settingGroupService::SettingGroup_Property;
-using internal::pkg::proto::settingGroupService::SettingGroupPreset;
+using internal::pkg::proto::setting_group::BeginUpdateSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::BeginUpdateSettingGroupPresetResponse;
+using internal::pkg::proto::setting_group::CommitUpdateSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::EnableSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::GetSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::ListSettingGroupsRequest;
+using internal::pkg::proto::setting_group::ListSettingGroupsResponse;
+using internal::pkg::proto::setting_group::SettingGroup;
+using internal::pkg::proto::setting_group::SettingGroup_Property;
+using internal::pkg::proto::setting_group::SettingGroupPreset;
+
+using internal::pkg::proto::setting::BatchUpdateSetPointsRequest;
+using internal::pkg::proto::setting::BatchUpdateSetPointsResponse;
+using internal::pkg::proto::setting::ListSetPointsRequest;
+using internal::pkg::proto::setting::ListSetPointsResponse;
+using internal::pkg::proto::setting::Status;
 
 namespace xbrother {
 namespace xboard {
@@ -144,6 +151,10 @@ class CollectApp : public IApp, public ISouthPlatform {
   int BeginUpdateSettingGroupPreset(const BeginUpdateSettingGroupPresetRequest* request, BeginUpdateSettingGroupPresetResponse* response);
   int CommitUpdateSettingGroupPreset(const CommitUpdateSettingGroupPresetRequest* request, Empty* response);
   int EnableSettingGroupPreset(const EnableSettingGroupPresetRequest* request, Empty* response);
+
+  //参数设置接口实现
+  int ListSetPoints(const ListSetPointsRequest* request, ListSetPointsResponse* response);
+  int BatchUpdateSetPoints(const BatchUpdateSetPointsRequest* request, BatchUpdateSetPointsResponse* response);
 
  private:
   //添加设备的具体实现

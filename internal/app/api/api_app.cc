@@ -11,7 +11,8 @@
 #include "internal/pkg/env/env.h"
 #include "internal/pkg/proto/collect/collect.pb.h"
 #include "internal/pkg/proto/north/north.pb.h"
-#include "internal/pkg/proto/settingGroup/settingGroupService.pb.h"
+#include "internal/pkg/proto/settingGroup/setting_group.pb.h"
+#include "internal/pkg/proto/settingValues/setting.pb.h"
 #include "internal/pkg/proto/strategy/strategy.pb.h"
 #include "internal/pkg/proto/tsdb/tsdb.pb.h"
 #include "pkg/error/error_code.h"
@@ -63,16 +64,22 @@ using internal::pkg::proto::north::XnorthConfigList;
 using internal::pkg::proto::north::XnorthName;
 using internal::pkg::proto::north::XnorthOption;
 using internal::pkg::proto::north::XnorthStatus;
-using internal::pkg::proto::settingGroupService::BeginUpdateSettingGroupPresetRequest;
-using internal::pkg::proto::settingGroupService::BeginUpdateSettingGroupPresetResponse;
-using internal::pkg::proto::settingGroupService::CommitUpdateSettingGroupPresetRequest;
-using internal::pkg::proto::settingGroupService::EnableSettingGroupPresetRequest;
-using internal::pkg::proto::settingGroupService::GetSettingGroupPresetRequest;
-using internal::pkg::proto::settingGroupService::ListSettingGroupsRequest;
-using internal::pkg::proto::settingGroupService::ListSettingGroupsResponse;
-using internal::pkg::proto::settingGroupService::SettingGroup;
-using internal::pkg::proto::settingGroupService::SettingGroup_Property;
-using internal::pkg::proto::settingGroupService::SettingGroupPreset;
+using internal::pkg::proto::setting::BatchUpdateSetPointsRequest;
+using internal::pkg::proto::setting::BatchUpdateSetPointsResponse;
+using internal::pkg::proto::setting::ListSetPointsRequest;
+using internal::pkg::proto::setting::ListSetPointsResponse;
+using internal::pkg::proto::setting::Status;
+using internal::pkg::proto::setting_group::BeginUpdateSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::BeginUpdateSettingGroupPresetResponse;
+using internal::pkg::proto::setting_group::CommitUpdateSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::EnableSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::GetSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::ListSettingGroupsRequest;
+using internal::pkg::proto::setting_group::ListSettingGroupsResponse;
+using internal::pkg::proto::setting_group::SettingGroup;
+using internal::pkg::proto::setting_group::SettingGroup_Property;
+using internal::pkg::proto::setting_group::SettingGroupPreset;
+
 using internal::pkg::proto::strategy::GetStrategyListReq;
 using internal::pkg::proto::strategy::GetStrategyListResp;
 using internal::pkg::proto::strategy::PageInfo;
@@ -280,6 +287,21 @@ int ApiApp::Start() {
     api_server_->onGet("/debug_print", std::bind(&ApiApp::GetDebugPrint, this,
                                                  std::placeholders::_1));
 
+    //增加定值功能接口
+    api_server_->onRequest(
+        "POST", "/listSettingGroups", std::bind(&ApiApp::ListSettingGroups, this, std::placeholders::_1));
+    api_server_->onRequest(
+        "POST", "/getSettingGroupPreset", std::bind(&ApiApp::GetSettingGroupPreset, this, std::placeholders::_1));
+    api_server_->onRequest(
+        "POST", "/beginUpdateSettingGroupPreset", std::bind(&ApiApp::BeginUpdateSettingGroupPreset, this, std::placeholders::_1));
+    api_server_->onRequest(
+        "POST", "/commitUpdateSettingGroupPreset", std::bind(&ApiApp::CommitUpdateSettingGroupPreset, this, std::placeholders::_1));
+    api_server_->onRequest(
+        "POST", "/enableSettingGroupPreset", std::bind(&ApiApp::EnableSettingGroupPreset, this, std::placeholders::_1));
+    api_server_->onRequest(
+        "POST", "/listSetPoints", std::bind(&ApiApp::ListSetPoints, this, std::placeholders::_1));
+    api_server_->onRequest(
+        "POST", "/batchUpdateSetPoints", std::bind(&ApiApp::BatchUpdateSetPoints, this, std::placeholders::_1));
     //以独立的线程运行
     Info("api app started success ip:{} port:{}", cfg_->ip, cfg_->port);
     std::thread tm([&] { api_base_->loop(); });
@@ -1304,7 +1326,9 @@ void ApiApp::ListSettingGroups(const handy::HttpConnPtr &conn) {
 
   //成功则构造返回值
   std::string json;
-  MessageToJsonString(response, &json);
+  google::protobuf::util::JsonOptions jsop;
+  jsop.always_print_primitive_fields = true;
+  MessageToJsonString(response, &json, jsop);
   sendOK2(conn, json);
 }
 
@@ -1321,7 +1345,7 @@ void ApiApp::GetSettingGroupPreset(const handy::HttpConnPtr &conn) {
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
 
-  if (request.name().empty() || request.setting_group_name().empty() || request.setting_group_preset_name().empty()) {
+  if (request.name().empty() || request.setting_group_preset_name().empty()) {
     sendERROR1(conn, PARAMS_ERROR, "");
     return;
   }
@@ -1338,7 +1362,9 @@ void ApiApp::GetSettingGroupPreset(const handy::HttpConnPtr &conn) {
 
   //成功则构造返回值
   std::string json;
-  MessageToJsonString(response, &json);
+  google::protobuf::util::JsonOptions jsop;
+  jsop.always_print_primitive_fields = true;
+  MessageToJsonString(response, &json, jsop);
   sendOK2(conn, json);
 }
 
@@ -1354,7 +1380,7 @@ void ApiApp::BeginUpdateSettingGroupPreset(const handy::HttpConnPtr &conn) {
   BeginUpdateSettingGroupPresetRequest request;
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
-  if (request.name().empty() || request.setting_group_name().empty()) {
+  if (request.name().empty()) {
     sendERROR1(conn, PARAMS_ERROR, "");
     return;
   }
@@ -1387,7 +1413,7 @@ void ApiApp::CommitUpdateSettingGroupPreset(const handy::HttpConnPtr &conn) {
   CommitUpdateSettingGroupPresetRequest request;
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
-  if (request.name().empty() || request.setting_group_name().empty() || request.token().empty()) {
+  if (request.name().empty() || request.token().empty()) {
     sendERROR1(conn, PARAMS_ERROR, "");
     return;
   }
@@ -1420,7 +1446,7 @@ void ApiApp::EnableSettingGroupPreset(const handy::HttpConnPtr &conn) {
   EnableSettingGroupPresetRequest request;
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
-  if (request.name().empty() || request.setting_group_name().empty() || request.setting_group_preset_name().empty()) {
+  if (request.name().empty() || request.setting_group_preset_name().empty()) {
     sendERROR1(conn, PARAMS_ERROR, "");
     return;
   }
@@ -1438,6 +1464,76 @@ void ApiApp::EnableSettingGroupPreset(const handy::HttpConnPtr &conn) {
   //成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
+
+void ApiApp::ListSetPoints(const handy::HttpConnPtr &conn) {
+  //检查业务服务是否正常起来
+  auto app = getCollectApp();
+  if (app == nullptr) {
+    sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  //检查HTTP请求合法性
+  ListSetPointsRequest request;
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+  if (request.name().empty()) {
+    sendERROR1(conn, PARAMS_ERROR, "");
+    return;
+  }
+
+  //调用业务接口
+  ListSetPointsResponse response;
+  int ret = app->ListSetPoints(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR1(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  //成功则构造返回值
+  std::string json;
+  google::protobuf::util::JsonOptions jsop;
+  jsop.always_print_primitive_fields = true;
+  MessageToJsonString(response, &json, jsop);
+  sendOK2(conn, json);
+}
+
+void ApiApp::BatchUpdateSetPoints(const handy::HttpConnPtr &conn) {
+  //检查业务服务是否正常起来
+  auto app = getCollectApp();
+  if (app == nullptr) {
+    sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  //检查HTTP请求合法性
+  BatchUpdateSetPointsRequest request;
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+  if (request.name().empty()) {
+    sendERROR1(conn, PARAMS_ERROR, "");
+    return;
+  }
+
+  //调用业务接口
+  BatchUpdateSetPointsResponse response;
+  int ret = app->BatchUpdateSetPoints(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR1(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  //成功则构造返回值
+  std::string json;
+  google::protobuf::util::JsonOptions jsop;
+  jsop.always_print_primitive_fields = true;
+  MessageToJsonString(response, &json, jsop);
   sendOK2(conn, json);
 }
 

@@ -1,0 +1,83 @@
+syntax = "proto3";
+
+package internal.pkg.proto.setting;
+
+import "google/protobuf/any.proto";
+
+
+
+//  GetDataValues	获取参数值列表
+//  SetDataValues	设置参数值列表
+
+service SettingService {
+
+  // 获取参数值列表
+  rpc ListSetPoints(ListSetPointsRequest) returns (ListSetPointsResponse) {}
+
+  // 设置参数值列表整定
+  rpc BatchUpdateSetPoints(BatchUpdateSetPointsRequest) returns (BatchUpdateSetPointsResponse) {}
+}
+
+message Setpoint {
+  message PropertyValue {
+    string name   = 1;
+    string value  = 2;
+  }
+  repeated PropertyValue property_values = 3;
+}
+
+message Status {
+  // The status code, which should be an enum value of [google.rpc.Code][google.rpc.Code].
+  int32 code = 1;
+
+  // A developer-facing error message, which should be in English. Any
+  // user-facing error message should be localized and sent in the
+  // [google.rpc.Status.details][google.rpc.Status.details] field, or localized by the client.
+  string message = 2;
+
+  // A list of messages that carry the error details.  There is a common set of
+  // message types for APIs to use.
+  repeated google.protobuf.Any details = 3;
+}
+
+
+//获取参数值列表
+message ListSetPointsRequest {
+  //设备resource_id
+  string  name   = 1;
+}
+message ListSetPointsResponse {
+  // 属性：测点、测点名称、单位
+  message Property {
+    string name           = 1;
+    string display_name   = 2;
+    // 单位.
+    string unit           = 9;
+    // boolean/date/dateTime/float/duration/integer/string/time
+    string value_type     = 10;
+  }
+  repeated Property   properties          = 1;
+  // 参数值列表
+  Setpoint  setpoint  = 2;
+}
+
+//设置参数值列表
+message BatchUpdateSetPointsRequest {
+  // 设备resource_id.
+  string  name  = 1;
+  // 参数值列表数据
+  Setpoint  setpoint  = 2;
+}
+message BatchUpdateSetPointsResponse {
+  message Result {
+    string name     = 1;
+    // 如果控制出错，或充填到这里.
+    Status error = 4;
+    // 如果是Setpoint，那返回的应该是它自身.
+    // 如果存在observedBy关系，应该返回observedBy对端对象的值.
+    string value            = 5;
+  }
+  // 如果results中没有的resource_id，则意味着是未知状态，当下层是老版本时会出现.
+  repeated Result results = 1;
+}
+

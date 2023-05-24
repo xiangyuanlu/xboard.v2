@@ -37,60 +37,47 @@ bool SettingGroupManager::collect() {
 }
 
 bool SettingGroupManager::start() {
-  if (getSGCBFromModel()) {
-    parseLogicalDevice(deviceName);
-    //读定值控制块
-    getSGCBValues(SGCBRef, IEC61850_FC_SP);
-    //读激活区定值
+  getSGCBFromModel();
+  for (auto& ld : deviceNames) {
+    parseLogicalDevice(ld);
+  }
+  // //读定值控制块
+  getSGCBValues(SGCBRef, IEC61850_FC_SP);
+  // //读激活区定值
+  getMultipleSGValues(IEC61850_FC_SG, SGValues);
+  //读参数设置值
+  for (auto par : SETValues) {
+    getMultipleSGValues(IEC61850_FC_SP, par.second);
+    for (auto settingSpot : par.second)
+      SETValuesRefTOType.emplace(settingSpot->reference, settingSpot->type);
+  }
 
-    getMultipleSGValues(IEC61850_FC_SG, SGValues);
-    sleep(1);
-    {
-      selectEditSG(SGCBRef, 3);
-      auto pspot = SGValues.back();
-      SGSpot spot;
-      spot.activeValue = "true";
-      spot.reference = pspot->reference;
-      spot.type = pspot->type;
-      std::list<SGSpot> spots;
-      spots.emplace_back(spot);
-      setMultipleSGValues(spots);
-      confirmEditSGValues(SGCBRef);
-      getMultipleSGValues(IEC61850_FC_SE, SGValues);
-    }
+  for (auto sgSpot : SGValues) {
+    settingGroupRefTOType.emplace(sgSpot->reference, sgSpot->type);
+  }
 
-    // getSGValues(IEC61850_FC_SG);
-    //  //选择编辑区定值组
-    //  selectEditSG(SGCBRef, 2);
-    //  //设置定值
-    //  if (!SGValues.empty()) {
-    //    auto temSpot = SGValues.back();
-    //    MmsValue* res = MmsValue_newBoolean(true);
-    //    setEditSGValues(temSpot->reference, res);
-    //    MmsValue_delete(res);
-    //  }
-    //  confirmEditSGValues(SGCBRef);
-    //  selectEditSG(SGCBRef, 2);
-    //  sleep(300);
-    //  //读编辑区定值组
-    //  getSGValues(IEC61850_FC_SE);
-    //  //设置激活区定值组
-    //  selectActiveSG(SGCBRef, 2);
-    //  //读激活区定值组
-    //  getSGValues(IEC61850_FC_SG);
     run = true;
     return true;
-  }
+
   return false;
 }
 
 bool SettingGroupManager::exit() {
   run = false;
+  SGValues.clear();
+  SETValues.clear();
+  settingGroupRefTOType.clear();
+  SETValuesRefTOType.clear();
   return true;
 }
 
 bool SettingGroupManager::restart() {
-  run = true;
+  run = false;
+  SGValues.clear();
+  SETValues.clear();
+  settingGroupRefTOType.clear();
+  SETValuesRefTOType.clear();
+  start();
   return true;
 }
 
@@ -109,6 +96,15 @@ bool SettingGroupManager::getSGCBFromModel() {
       LDs = nullptr;
     }
   });
+  //获取device列表
+  if (err == IED_ERROR_OK && LDs != nullptr) {
+    LinkedList ld = LinkedList_getNext(LDs);
+    while (ld != nullptr) {
+      std::string LDName = (char*)ld->data;
+      deviceNames.emplace_back(LDName);
+      ld = LinkedList_getNext(ld);
+    }
+  }
 
   std::string temSGCBref;
   if (err == IED_ERROR_OK && LDs != nullptr) {
@@ -123,7 +119,6 @@ bool SettingGroupManager::getSGCBFromModel() {
         err = getSGCBFromMmsValue(read_result);
         if (err == IED_ERROR_OK) {
           SGCBRef = temSGCBref;
-          deviceName = LDName;
           return true;
         }
       }
@@ -197,6 +192,10 @@ bool SettingGroupManager::mmsValueToString(MmsValue* value, std::string& result)
       result = std::to_string(MmsValue_getUtcTimeInMs(value));
       break;
     }
+    case MmsType::MMS_UNSIGNED: {
+      result = std::to_string(MmsValue_toUint32(value));
+      break;
+    }
     default:
       Debug("board {},MmstoString undefined settingValue Type: {}",
             temModel->board.lock()->board_info_->resource_id, MmsValue_getType(value));
@@ -216,14 +215,14 @@ MmsValue* SettingGroupManager::stringToMmsValue(const std::string& val, MmsType 
         break;
       }
       case MmsType::MMS_INTEGER: {
-        res = MmsValue_newInteger(std::stoi(val));
+        res = MmsValue_newIntegerFromInt64(std::strtoll(val.c_str(), NULL, 10));
         break;
       }
       case MmsType::MMS_BOOLEAN: {
         bool boolVal;
-        if (val == "false")
+        if (val == "0")
           boolVal = false;
-        else if (val == "true")
+        else if (val == "1")
           boolVal = true;
         else
           break;
@@ -240,6 +239,10 @@ MmsValue* SettingGroupManager::stringToMmsValue(const std::string& val, MmsType 
       }
       case MmsType::MMS_UTC_TIME: {
         res = MmsValue_newUtcTimeByMsTime(std::strtoull(val.c_str(), NULL, 10));
+        break;
+      }
+      case MmsType::MMS_UNSIGNED: {
+        res = MmsValue_newUnsigned(std::stoi(val));
         break;
       }
       default:
@@ -283,10 +286,8 @@ IedClientError SettingGroupManager::getSGValuesFromMmsValue(MmsValue* origin, st
       if (spot->type == MMS_DATA_ACCESS_ERROR)
         spot->type = MmsValue_getType(value);
 
-      if (fc == IEC61850_FC_SG)
-        mmsValueToString(value, spot->activeValue);
-      else if (fc == IEC61850_FC_SE)
-        mmsValueToString(value, spot->editValue);
+      mmsValueToString(value, spot->propertyValue);
+
     } else
       return IED_ERROR_TYPE_INCONSISTENT;
     i++;
@@ -294,13 +295,103 @@ IedClientError SettingGroupManager::getSGValuesFromMmsValue(MmsValue* origin, st
   return IED_ERROR_OK;
 }
 
-void SettingGroupManager::SGSpotToMessage(const SGSpot& sgSpot, internal::pkg::proto::settingGroupService::SettingGroup_Property* property) {
+void SettingGroupManager::SGSpotToMessage(const SGSpot& sgSpot, internal::pkg::proto::setting_group::SettingGroup_Property* property) {
   property->set_display_name(sgSpot.name);
   property->set_name(sgSpot.reference);
+  std::string type;
+  switch (sgSpot.type) {
+    case MmsType::MMS_FLOAT: {
+      type = std::to_string(SGValueType::FloatRules);
+      break;
+    }
+    case MmsType::MMS_INTEGER: {
+      type = std::to_string(SGValueType::Int32Rules);
+      break;
+    }
+    case MmsType::MMS_BOOLEAN: {
+      type = std::to_string(SGValueType::BoolRules);
+      break;
+    }
+    case MmsType::MMS_VISIBLE_STRING:
+    case MmsType::MMS_STRING: {
+      type = std::to_string(SGValueType::StringRules);
+      break;
+    }
+    case MmsType::MMS_UTC_TIME: {
+      type = std::to_string(SGValueType::TimestampRules);
+      break;
+    }
+    default:
+      type = std::to_string(SGValueType::StringRules);
+      break;
+  }
+  property->set_value_type(type);
 }
 
-void SettingGroupManager::SGSpotToMessage(const SGSpot& sgSpot, internal::pkg::proto::settingGroupService::SettingGroupPreset_PropertyValue* property) {
+void SettingGroupManager::SGSpotToMessage(const SGSpot& sgSpot, internal::pkg::proto::setting_group::SettingGroupPreset_PropertyValue* property) {
   property->set_name(sgSpot.reference);
+  property->set_value(sgSpot.propertyValue);
+}
+
+void SettingGroupManager::SGSpotToMessage(const SGSpot& sgSpot, internal::pkg::proto::setting::ListSetPointsResponse_Property* property) {
+  property->set_name(sgSpot.reference);
+  property->set_display_name(sgSpot.name);
+  std::string type;
+  switch (sgSpot.type) {
+    case MmsType::MMS_FLOAT: {
+      type = std::to_string(SGValueType::FloatRules);
+      break;
+    }
+    case MmsType::MMS_INTEGER: {
+      type = std::to_string(SGValueType::Int32Rules);
+      break;
+    }
+    case MmsType::MMS_BOOLEAN: {
+      type = std::to_string(SGValueType::BoolRules);
+      break;
+    }
+    case MmsType::MMS_VISIBLE_STRING:
+    case MmsType::MMS_STRING: {
+      type = std::to_string(SGValueType::StringRules);
+      break;
+    }
+    case MmsType::MMS_UTC_TIME: {
+      type = std::to_string(SGValueType::TimestampRules);
+      break;
+    }
+    default:
+      type = std::to_string(SGValueType::StringRules);
+      break;
+  }
+  property->set_value_type(type);
+}
+
+void SettingGroupManager::SGSpotToMessage(const SGSpot& sGSpot, internal::pkg::proto::setting::Setpoint_PropertyValue* property) {
+  property->set_name(sGSpot.reference);
+  property->set_value(sGSpot.propertyValue);
+}
+
+void SettingGroupManager::loadSettingGroupPreset(uint num, internal::pkg::proto::setting_group::SettingGroupPreset* settingGroupPreset) {
+  settingGroupPreset->set_name(std::to_string(num));
+  settingGroupPreset->set_display_name(std::to_string(num));
+}
+
+void SettingGroupManager::MessageToSGSpot(SGSpot& sgSpot, const internal::pkg::proto::setting_group::SettingGroupPreset_PropertyValue* property) {
+  sgSpot.reference = property->name();
+  sgSpot.propertyValue = property->value();
+  auto it = settingGroupRefTOType.find(sgSpot.reference);
+  if (it != settingGroupRefTOType.end()) {
+    sgSpot.type = settingGroupRefTOType[sgSpot.reference];
+  }
+}
+
+void SettingGroupManager::MessageToSGSpot(SGSpot& sgSpot, const internal::pkg::proto::setting::Setpoint_PropertyValue* property) {
+  sgSpot.reference = property->name();
+  sgSpot.propertyValue = property->value();
+  auto it = SETValuesRefTOType.find(sgSpot.reference);
+  if (it != SETValuesRefTOType.end()) {
+    sgSpot.type = SETValuesRefTOType[sgSpot.reference];
+  }
 }
 
 void SettingGroupManager::parseLogicalDevice(const std::string& refOfLD) {
@@ -344,7 +435,18 @@ void SettingGroupManager::parseLogicalNode(const std::string& ln) {
       getDataByFC(doName, IEC61850_FC_SG, SGValues, 0, duVal);
       duVal.clear();
       //获取参数设置点
-      getDataByFC(doName, IEC61850_FC_SP, SETValues, 0, duVal);
+      size_t pos = ln.find('/');
+      if (pos == std::string::npos)
+        continue;
+      std::string ldName = ln.substr(0, pos);
+      auto par = SETValues.find(ldName);
+      if (par != SETValues.end()) {
+        getDataByFC(doName, IEC61850_FC_SP, par->second, 0, duVal);
+      } else {
+        std::list<std::shared_ptr<SGSpot>> temSpots;
+        getDataByFC(doName, IEC61850_FC_SP, temSpots, 0, duVal);
+        SETValues.emplace(ldName, temSpots);
+      }
     }
   }
   if (dataObjects != nullptr) {
@@ -536,10 +638,9 @@ IedClientError SettingGroupManager::getSGValues(FunctionalConstraint fc) {
     std::string val;
     spot->type = MmsValue_getType(readResult);
     mmsValueToString(readResult, val);
-    if (fc == IEC61850_FC_SG)
-      spot->activeValue = val;
-    else
-      spot->editValue = val;
+
+    spot->propertyValue = val;
+
     if (readResult != nullptr) {
       MmsValue_delete(readResult);
       readResult = nullptr;
@@ -574,7 +675,7 @@ IedClientError SettingGroupManager::getMultipleSGValues(FunctionalConstraint fc,
   auto temModel = model.lock();
   IedClientError error;
   LinkedList dataAttributes = LinkedList_create();
-  for (auto sgSpot : SGValues) {
+  for (auto sgSpot : spotList) {
     char* daRef = (char*)malloc(sgSpot->reference.length() + 1);
     strcpy(daRef, sgSpot->reference.c_str());
     LinkedList_add(dataAttributes, daRef);
@@ -593,7 +694,7 @@ IedClientError SettingGroupManager::getMultipleSGValues(FunctionalConstraint fc,
   return error;
 }
 
-IedClientError SettingGroupManager::setMultipleSGValues(std::list<SGSpot>& spots) {
+IedClientError SettingGroupManager::setMultipleSGValues(FunctionalConstraint fc, std::list<SGSpot>& spots, std::list<bool>& result) {
   if (spots.size() <= 0) {
     return IED_ERROR_UNKNOWN;
   }
@@ -606,18 +707,37 @@ IedClientError SettingGroupManager::setMultipleSGValues(std::list<SGSpot>& spots
     char* daRef = (char*)malloc(spot.reference.length() + 1);
     strcpy(daRef, spot.reference.c_str());
     LinkedList_add(dataAttributes, daRef);
-    MmsValue* value = stringToMmsValue(spot.activeValue, spot.type);
+    MmsValue* value = stringToMmsValue(spot.propertyValue, spot.type);
     if (value == nullptr)
       return IED_ERROR_UNKNOWN;
     LinkedList_add(mmsValues, value);
   }
+  LinkedList resultMmsValues = LinkedList_create();
 
-  IedConnection_writeMultipleObject(temModel->conn->GetRunningConn(), &error, dataAttributes, mmsValues, NULL, IEC61850_FC_SE);
+  IedConnection_writeMultipleObject(temModel->conn->GetRunningConn(), &error, dataAttributes, mmsValues, &resultMmsValues, fc);
+
+  if (resultMmsValues != NULL) {
+    LinkedList resultMmsValue = LinkedList_getNext(resultMmsValues);
+    int count = 0;
+    while (resultMmsValue != NULL && count < spots.size()) {
+      MmsValue* res = (MmsValue*)LinkedList_getData(resultMmsValue);
+      if (MmsValue_getType(res) == MMS_DATA_ACCESS_ERROR)
+        result.emplace_back(true);
+      else
+        result.emplace_back(false);
+      LinkedList_getNext(resultMmsValue);
+      count++;
+    }
+  }
+  if (resultMmsValues != nullptr) {
+    LinkedList_destroyDeep(resultMmsValues, (LinkedListValueDeleteFunction)MmsValue_delete);
+    resultMmsValues = nullptr;
+  }
 
   return error;
 }
 
-int SettingGroupManager::ListSettingGroups(std::string& requestJson, std::string& result) {
+int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::string& result) {
   if (!run)
     restart();
 
@@ -636,24 +756,30 @@ int SettingGroupManager::ListSettingGroups(std::string& requestJson, std::string
   ListSettingGroupsResponse response;
   SettingGroup settingGroup;
   settingGroup.set_name(SGCBRef);
+  settingGroup.set_enable_preset_name(std::to_string(mSGCB->actSG));
 
   for (auto sgSpot : SGValues) {
     SGSpotToMessage(*sgSpot, settingGroup.add_properties());
   }
+
   for (uint i = 1; i <= mSGCB->numOfSGs; i++) {
-    if (i == mSGCB->actSG) {
-    }
+    loadSettingGroupPreset(i, settingGroup.add_presets());
   }
+
+  response.add_setting_groups()->CopyFrom(settingGroup);
   std::string temResult;
-  google::protobuf::util::MessageToJsonString(response, &temResult);
+  google::protobuf::util::JsonOptions jsop;
+  jsop.always_print_primitive_fields = true;
+  google::protobuf::util::MessageToJsonString(response, &temResult, jsop);
   result = temResult;
   return SUCCESS_X;
 }
 
-int SettingGroupManager::GetSettingGroupPreset(std::string& requestJson, std::string& result) {
+int SettingGroupManager::GetSettingGroupPreset(const std::string& requestJson, std::string& result) {
   if (!run) {
     return NOT_EXIST_ERROR;
   }
+  // json转Message
   google::protobuf::StringPiece sp(requestJson);
   GetSettingGroupPresetRequest request;
   google::protobuf::util::JsonStringToMessage(sp, &request);
@@ -661,13 +787,16 @@ int SettingGroupManager::GetSettingGroupPreset(std::string& requestJson, std::st
   if (request.name().empty() || request.setting_group_preset_name().empty()) {
     return PARAMS_ERROR;
   }
+  //获取参数，定值组号
   uint number;
   try {
     number = std::stoi(request.setting_group_preset_name().data());
   } catch (const std::invalid_argument& e) {
-    Error("board {} get settingGroup failed,invalid param: {}", model.lock()->board.lock()->board_info_->resource_id, e.what());
+    Error("board {} get settingGroup failed,invalid param: {}",
+          model.lock()->board.lock()->board_info_->resource_id, request.setting_group_preset_name().data());
     return PARAMS_ERROR;
   }
+  //选择该组放入编辑区，读定值
   IedClientError error;
   error = selectEditSG(SGCBRef, number);
   if (error != IED_ERROR_OK)
@@ -682,15 +811,16 @@ int SettingGroupManager::GetSettingGroupPreset(std::string& requestJson, std::st
   response.set_display_name(request.setting_group_preset_name().data());
   for (auto sgSpot : SGValues) {
     SGSpotToMessage(*sgSpot, response.add_property_values());
-    // TODO赋值
   }
   std::string temResult;
-  google::protobuf::util::MessageToJsonString(response, &temResult);
+  google::protobuf::util::JsonOptions jsop;
+  jsop.always_print_primitive_fields = true;
+  google::protobuf::util::MessageToJsonString(response, &temResult, jsop);
   result = temResult;
   return SUCCESS_X;
 }
 
-int SettingGroupManager::BeginUpdateSettingGroupPreset(std::string& requestJson, std::string& result) {
+int SettingGroupManager::BeginUpdateSettingGroupPreset(const std::string& requestJson, std::string& result) {
   if (!run) {
     return NOT_EXIST_ERROR;
   }
@@ -701,13 +831,51 @@ int SettingGroupManager::BeginUpdateSettingGroupPreset(std::string& requestJson,
   if (request.name().empty()) {
     return PARAMS_ERROR;
   }
-  // request.setting_group_preset().name();
-  // todo: 判断token
+
+  if (request.setting_group_preset().property_values().empty())
+    return PARAMS_ERROR;
+
+  //构建SGSpot列表
+  std::list<SGSpot> temSGValues;
+  for (const auto& propertyValue : request.setting_group_preset().property_values()) {
+    SGSpot temSpot;
+    MessageToSGSpot(temSpot, &propertyValue);
+    temSGValues.emplace_back(temSpot);
+  }
+  //选择编辑区
+  uint number = 0;
+  try {
+    number = std::stoi(request.setting_group_preset().name().data());
+  } catch (const std::invalid_argument& e) {
+    Error("board {} set settingGroupValues failed,invalid param: {}",
+          model.lock()->board.lock()->board_info_->resource_id, request.setting_group_preset().name().data());
+    return PARAMS_ERROR;
+  }
 
   IedClientError error;
+  error = selectEditSG(SGCBRef, number);
+  if (error != IED_ERROR_OK)
+    return ACTION_ERROR;
+  std::list<bool> setResult;
+  error = setMultipleSGValues(IEC61850_FC_SE, temSGValues, setResult);
+  if (error != IED_ERROR_OK) {
+    Error("board {} SetSGValues faild ,IedError :{}", model.lock()->board.lock()->board_info_->resource_id, error);
+    return ACTION_ERROR;
+  }
+
+  //生成token
+  BeginUpdateSettingGroupPresetResponse response;
+  createToken(32, token);
+  response.set_token(token);
+  std::string temResult;
+  google::protobuf::util::JsonOptions jsop;
+  jsop.always_print_primitive_fields = true;
+  google::protobuf::util::MessageToJsonString(response, &temResult, jsop);
+  result = temResult;
+  return SUCCESS_X;
 }
 
-int SettingGroupManager::CommitUpdateSettingGroupPreset(std::string& requestJson, std::string& result) {
+int SettingGroupManager::CommitUpdateSettingGroupPreset(const std::string& requestJson, std::string& result) {
   if (!run) {
     return NOT_EXIST_ERROR;
   }
@@ -718,7 +886,9 @@ int SettingGroupManager::CommitUpdateSettingGroupPreset(std::string& requestJson
   if (request.name().empty() || request.token().empty()) {
     return PARAMS_ERROR;
   }
-  // todo: 判断token
+  // 判断token
+  if (request.token() != this->token)
+    return ACTION_INVALID_TOKEN;
 
   IedClientError error;
   //整定
@@ -734,7 +904,7 @@ int SettingGroupManager::CommitUpdateSettingGroupPreset(std::string& requestJson
   return ACTION_ERROR;
 }
 
-int SettingGroupManager::EnableSettingGroupPreset(std::string& requestJson, std::string& result) {
+int SettingGroupManager::EnableSettingGroupPreset(const std::string& requestJson, std::string& result) {
   if (!run) {
     return NOT_EXIST_ERROR;
   }
@@ -768,6 +938,126 @@ int SettingGroupManager::EnableSettingGroupPreset(std::string& requestJson, std:
 
   return ACTION_ERROR;
 }
+
+int SettingGroupManager::ListSettingValues(const std::string& requestJson, std::string& result) {
+  if (!run)
+    restart();
+  if (!run) {
+    return NOT_EXIST_ERROR;
+  }
+  google::protobuf::StringPiece sp(requestJson);
+  ListSetPointsRequest request;
+  google::protobuf::util::JsonStringToMessage(sp, &request);
+  //校验格式
+  if (request.name().empty()) {
+    return PARAMS_ERROR;
+  }
+
+  //开始组包
+  ListSetPointsResponse response;
+  Setpoint setPoint;
+  for (auto par : SETValues) {
+    for (auto settingSpot : par.second) {
+      SGSpotToMessage(*settingSpot, response.add_properties());
+      SGSpotToMessage(*settingSpot, setPoint.add_property_values());
+    }
+  }
+
+  response.mutable_setpoint()->MergeFrom(setPoint);
+
+  std::string temResult;
+  google::protobuf::util::JsonOptions jsop;
+  jsop.always_print_primitive_fields = true;
+  google::protobuf::util::MessageToJsonString(response, &temResult, jsop);
+  result = temResult;
+  return SUCCESS_X;
+}
+
+int SettingGroupManager::UpdateSettingValues(const std::string& requestJson, std::string& result) {
+  if (!run) {
+    return NOT_EXIST_ERROR;
+  }
+  google::protobuf::StringPiece sp(requestJson);
+  BatchUpdateSetPointsRequest request;
+  google::protobuf::util::JsonStringToMessage(sp, &request);
+
+  //构建测点map
+  std::unordered_map<std::string, std::list<SGSpot>> temSettingValues;
+  for (auto& propertyValue : request.setpoint().property_values()) {
+    SGSpot temSpot;
+    MessageToSGSpot(temSpot, &propertyValue);
+    //获取ldName
+    size_t pos = temSpot.reference.find('/');
+    if (pos == std::string::npos)
+      continue;
+    std::string ldName = temSpot.reference.substr(0, pos);
+    auto par = temSettingValues.find(ldName);
+    if (par != temSettingValues.end())
+      par->second.emplace_back(temSpot);
+    else {
+      std::list<SGSpot> temList;
+      temList.emplace_back(temSpot);
+      temSettingValues.emplace(ldName, temList);
+    }
+  }
+
+  //组合返回消息
+  BatchUpdateSetPointsResponse response;
+  for (auto par : temSettingValues) {
+    IedClientError error;
+    std::list<bool> setResult;
+    error = setMultipleSGValues(IEC61850_FC_SP, par.second, setResult);
+    //如果返回结果列表小于设置值个数，后面缺的返回结果都是默认设置为错误返回
+    if (setResult.size() < par.second.size()) {
+      //获取差值
+      int len = temSettingValues.size() - setResult.size();
+      for (int i = 0; i < len; i++) {
+        setResult.emplace_back(false);
+      }
+    }
+    auto iterSpot = par.second.begin();
+    auto iterRes = setResult.begin();
+
+    while (iterSpot != par.second.end() && iterRes != setResult.end()) {
+      BatchUpdateSetPointsResponse_Result singleResult;
+      singleResult.set_name(iterSpot->reference);
+      singleResult.set_value(iterSpot->propertyValue);
+      Status status;
+      if (*iterRes == true) {
+        status.set_code(0);
+        status.set_message("success");
+      } else {
+        status.set_code(2);
+        status.set_message("failed");
+      }
+      singleResult.mutable_error()->CopyFrom(status);
+      response.add_results()->CopyFrom(singleResult);
+      iterRes++;
+      iterSpot++;
+    }
+  }
+  std::string temResult;
+  google::protobuf::util::JsonOptions jsop;
+  jsop.always_print_primitive_fields = true;
+  google::protobuf::util::MessageToJsonString(response, &temResult, jsop);
+  result = temResult;
+  return SUCCESS_X;
+}
+
+void SettingGroupManager::createToken(int length, std::string& result) {
+  //使用系统时钟作为随机数种子
+  auto seed = std::chrono::system_clock::now().time_since_epoch().count();
+  std::mt19937 gen(seed);
+  //定义token字符集
+  const std::string charset = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  //从字符集值中随即生成指定长度的token
+  result.clear();
+  std::uniform_int_distribution<int> dist(0, charset.size() - 1);
+  for (int i = 0; i < length; i++) {
+    result += charset[dist(gen)];
+  }
+}
+
 std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> SettingGroupManager::build(
     std::shared_ptr<IEC61850Board> iec61850Board) {
   std::shared_ptr<SettingGroupManager> SGManager =

@@ -1,10 +1,9 @@
 syntax = "proto3";
 
-package internal.pkg.proto.settingGroupService;
+package internal.pkg.proto.setting_group;
 
 import "google/protobuf/empty.proto";
-// import "proto/common/common.proto";
-
+import "google/protobuf/timestamp.proto";
 
 // 定值组的模型
 message SettingGroup {
@@ -15,6 +14,7 @@ message SettingGroup {
     string display_name   = 2;
     // 单位.
     string unit           = 9;
+    string value_type     = 10;
   }
   repeated Property Properties = 3;
 
@@ -23,7 +23,8 @@ message SettingGroup {
   repeated SettingGroupPreset presets = 4;
 
   // ActiveSGNumber
-  bool enable_preset_name = 5;
+  string enable_preset_name = 5;
+  google.protobuf.Timestamp last_preset_name_time = 6;
 }
 
 // 定值组的预设
@@ -35,9 +36,7 @@ message SettingGroupPreset {
   message PropertyValue {
     // property name
     string name   = 1;
-    double val    = 5;
-    bool   is_str = 10;
-    string str    = 6;
+    string value  = 2;
   }
   repeated PropertyValue property_values = 4;
 }

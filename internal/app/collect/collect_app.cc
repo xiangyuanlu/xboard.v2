@@ -1113,17 +1113,19 @@ int CollectApp::ListSettingGroups(const ListSettingGroupsRequest* request, ListS
   //调用Agent接口
   int ret = 0;
   std::string res;
+  std::string requestStr;
+  google::protobuf::util::JsonOptions options;
+  options.preserve_proto_field_names = true;
+  google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
 
-  ret = agent->AdvancedRPC(resID, "ListSettingGroups", request->name(), res);
+  ret = agent->AdvancedRPC(resID, "ListSettingGroups", requestStr, res);
 
   if (ret != SUCCESS_X) {
     Error("{} agent AdvancedRPC resID:{} ListSettingGroups failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
     return ret;
   }
-  if (response->ParseFromString(res)) {
-    Error("{} agent AdvancedRPC resID:{} ListSettingGroups  respose format invailed", findNameByAgent(agent), resID);
-    return FORMAT_ERROR;
-  }
+  google::protobuf::StringPiece sp(res);
+  google::protobuf::util::JsonStringToMessage(sp, response);
   return ret;
 }
 
@@ -1141,17 +1143,15 @@ int CollectApp::GetSettingGroupPreset(const GetSettingGroupPresetRequest* reques
   std::string requestStr;
   google::protobuf::util::JsonOptions options;
   options.preserve_proto_field_names = true;
-  google::protobuf::util::MessageToJsonString(*request, &requestStr);
+  google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
   ret = agent->AdvancedRPC(resID, "GetSettingGroupPreset", requestStr, res);
 
   if (ret != SUCCESS_X) {
     Error("{} agent AdvancedRPC resID:{} GetSettingGroupPreset failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
     return ret;
   }
-  if (response->ParseFromString(res)) {
-    Error("{} agent AdvancedRPC resID:{} GetSettingGroupPreset  respose format invailed", findNameByAgent(agent), resID);
-    return FORMAT_ERROR;
-  }
+  google::protobuf::StringPiece sp(res);
+  google::protobuf::util::JsonStringToMessage(sp, response);
   return ret;
 }
 
@@ -1169,17 +1169,15 @@ int CollectApp::BeginUpdateSettingGroupPreset(const BeginUpdateSettingGroupPrese
   std::string requestStr;
   google::protobuf::util::JsonOptions options;
   options.preserve_proto_field_names = true;
-  google::protobuf::util::MessageToJsonString(*request, &requestStr);
-  ret = agent->AdvancedRPC(resID, "GetSettingGroupPreset", requestStr, res);
+  google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
+  ret = agent->AdvancedRPC(resID, "BeginUpdateSettingGroupPreset", requestStr, res);
 
   if (ret != SUCCESS_X) {
     Error("{} agent AdvancedRPC resID:{} BeginUpdateSettingGroupPreset failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
     return ret;
   }
-  if (response->ParseFromString(res)) {
-    Error("{} agent AdvancedRPC resID:{} BeginUpdateSettingGroupPreset  respose format invailed", findNameByAgent(agent), resID);
-    return FORMAT_ERROR;
-  }
+  google::protobuf::StringPiece sp(res);
+  google::protobuf::util::JsonStringToMessage(sp, response);
   return ret;
 }
 
@@ -1197,16 +1195,12 @@ int CollectApp::CommitUpdateSettingGroupPreset(const CommitUpdateSettingGroupPre
   std::string requestStr;
   google::protobuf::util::JsonOptions options;
   options.preserve_proto_field_names = true;
-  google::protobuf::util::MessageToJsonString(*request, &requestStr);
-  ret = agent->AdvancedRPC(resID, "GetSettingGroupPreset", requestStr, res);
+  google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
+  ret = agent->AdvancedRPC(resID, "CommitUpdateSettingGroupPreset", requestStr, res);
 
   if (ret != SUCCESS_X) {
     Error("{} agent AdvancedRPC resID:{} CommitUpdateSettingGroupPreset failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
     return ret;
-  }
-  if (response->ParseFromString(res)) {
-    Error("{} agent AdvancedRPC resID:{} CommitUpdateSettingGroupPreset  respose format invailed", findNameByAgent(agent), resID);
-    return FORMAT_ERROR;
   }
   return ret;
 }
@@ -1225,17 +1219,66 @@ int CollectApp::EnableSettingGroupPreset(const EnableSettingGroupPresetRequest* 
   std::string requestStr;
   google::protobuf::util::JsonOptions options;
   options.preserve_proto_field_names = true;
-  google::protobuf::util::MessageToJsonString(*request, &requestStr);
-  ret = agent->AdvancedRPC(resID, "GetSettingGroupPreset", requestStr, res);
+  google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
+  ret = agent->AdvancedRPC(resID, "EnableSettingGroupPreset", requestStr, res);
 
   if (ret != SUCCESS_X) {
     Error("{} agent AdvancedRPC resID:{} EnableSettingGroupPreset failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
     return ret;
   }
-  if (response->ParseFromString(res)) {
-    Error("{} agent AdvancedRPC resID:{} EnableSettingGroupPreset  respose format invailed", findNameByAgent(agent), resID);
-    return FORMAT_ERROR;
+
+  return ret;
+}
+
+int CollectApp::ListSetPoints(const ListSetPointsRequest* request, ListSetPointsResponse* response) {
+  //定位Agent
+  const std::string& resID = request->name();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
   }
+
+  //调用Agent接口
+  int ret = 0;
+  std::string res;
+  std::string requestStr;
+  google::protobuf::util::JsonOptions options;
+  options.preserve_proto_field_names = true;
+  google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
+  ret = agent->AdvancedRPC(resID, "ListSetPoints", requestStr, res);
+
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} ListSetPoints failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    return ret;
+  }
+  google::protobuf::StringPiece sp(res);
+  google::protobuf::util::JsonStringToMessage(sp, response);
+  return ret;
+}
+
+int CollectApp::BatchUpdateSetPoints(const BatchUpdateSetPointsRequest* request, BatchUpdateSetPointsResponse* response) {
+  //定位Agent
+  const std::string& resID = request->name();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
+  }
+
+  //调用Agent接口
+  int ret = 0;
+  std::string res;
+  std::string requestStr;
+  google::protobuf::util::JsonOptions options;
+  options.preserve_proto_field_names = true;
+  google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
+  ret = agent->AdvancedRPC(resID, "BatchUpdateSetPoints", requestStr, res);
+
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} BatchUpdateSetPoints failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    return ret;
+  }
+  google::protobuf::StringPiece sp(res);
+  google::protobuf::util::JsonStringToMessage(sp, response);
   return ret;
 }
 

@@ -71,6 +71,9 @@ class ApiApp : public IApp {
   void BeginUpdateSettingGroupPreset(const handy::HttpConnPtr &conn);
   void CommitUpdateSettingGroupPreset(const handy::HttpConnPtr &conn);
   void EnableSettingGroupPreset(const handy::HttpConnPtr &conn);
+  //参数设置接口
+  void ListSetPoints(const handy::HttpConnPtr &conn);
+  void BatchUpdateSetPoints(const handy::HttpConnPtr &conn);
 
   //北向服务接口
   void GetXnorthList(const handy::HttpConnPtr &conn);
