@@ -28,6 +28,14 @@ class IEC61850Model {
   std::string instance;  // 报告实例号
   std::string timezone_ = "0";
   bool blobOption = false;
+  /*61850功能业务
+   *reportPool
+   *reader
+   *controller
+   *filecontrollor
+   *writecontroller
+   *settingGroupManager
+   */
   std::unordered_map<std::string, std::shared_ptr<iec61850::IBusiness>>
       businessPool;  // 业务池
   std::shared_ptr<iec61850::IConnection>

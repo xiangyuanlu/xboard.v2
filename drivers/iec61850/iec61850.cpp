@@ -220,7 +220,8 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
                                 const std::string &params,
                                 std::string &result) {
   auto board = IEC61850BoardManager::Instance().GetBoard(board_id);
-  if (board == nullptr) {
+  auto iec61850Board = std::static_pointer_cast<IEC61850Board>(board);
+  if (board == nullptr || iec61850Board == nullptr) {
     return -1;
   }
   if (url == "debug/start") {
@@ -230,7 +231,6 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
   } else if (url == "debug/info") {
     //前端页面会调用这个获取调试信息的接口，每次调用这个接口，要去检查设备是否处于调试状态，否则要开启调试。每次调用这个接口默认
     // board->GetDebugLog(params, result);
-    auto iec61850Board = std::static_pointer_cast<IEC61850Board>(board);
     iec61850Board->getDebugInfo(params, result);
   } else if (url == "capture/start") {
     result = board->StartTrace(params);
@@ -240,6 +240,26 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
     result = board->capture_.Status();
   } else if (url == "board/commands") {  //获取板卡的命令参数
     board->GetCommands(result);
+  }
+
+  auto iter = iec61850Board->model->businessPool.find("settingGroupManager");
+  if (iter == iec61850Board->model->businessPool.end())
+    return -1;
+  auto SGBusiness = std::dynamic_pointer_cast<SettingGroupManager>(iter->second);
+  if (url == "ListSettingGroups") {
+    return SGBusiness->ListSettingGroups(params, result);
+  } else if (url == "GetSettingGroupPreset") {
+    return SGBusiness->GetSettingGroupPreset(params, result);
+  } else if (url == "BeginUpdateSettingGroupPreset") {
+    return SGBusiness->BeginUpdateSettingGroupPreset(params, result);
+  } else if (url == "CommitUpdateSettingGroupPreset") {
+    return SGBusiness->CommitUpdateSettingGroupPreset(params, result);
+  } else if (url == "EnableSettingGroupPreset") {
+    return SGBusiness->EnableSettingGroupPreset(params, result);
+  } else if (url == "ListSetPoints") {
+    return SGBusiness->ListSettingValues(params, result);
+  } else if (url == "BatchUpdateSetPoints") {
+    return SGBusiness->UpdateSettingValues(params, result);
   }
   return 0;
 }

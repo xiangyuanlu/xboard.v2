@@ -100,7 +100,8 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   if (!iec61850_board->readSpotMap.empty())
     iec61850Model->withBusinesses(IEC61850reader::build);
   if (blobOption) iec61850Model->withBusinesses(IEC61850FileControllor::build);
-  iec61850Model->withBusinesses(IEC61850reportpool::build);
+  if (!iec61850_board->reportMap.empty())
+    iec61850Model->withBusinesses(IEC61850reportpool::build);
   iec61850Model->withBusinesses(IEC61850Controller::build);
   iec61850Model->withBusinesses(IEC61850WriteController::build);
   iec61850Model->withBusinesses(SettingGroupManager::build);

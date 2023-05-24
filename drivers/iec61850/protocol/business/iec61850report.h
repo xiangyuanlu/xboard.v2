@@ -11,6 +11,9 @@
 #include "iec61850_client.h"
 #include "mms_value.h"
 
+//完整性周期上送的间隔时间
+#define RCB_INTERITY 60000
+
 class IEC61850Model;
 
 typedef void (*ClientReportControlBlock_set)(ClientReportControlBlock, bool);
@@ -45,11 +48,12 @@ class ReportController {
   bool bufferd = false;         //是否缓存报告
   bool enableStatus = false;    //使能状态
   int64_t lastRecieve = 0;      //上一次收到报文的时间，通信中断推此时间
+  bool defaultRCB = false;
 
   void InheritHandlers();
   ReportController() {}
   IedClientError connect();
-  ReportController(std::string& ref, std::shared_ptr<IEC61850Model> model);
+  ReportController(std::string& ref, bool isDefaultRCB, std::shared_ptr<IEC61850Model> model);
   ~ReportController();
 
   IedClientError SetDataset();

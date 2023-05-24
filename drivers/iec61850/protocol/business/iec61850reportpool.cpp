@@ -20,6 +20,7 @@ IEC61850reportpool::IEC61850reportpool(std::shared_ptr<IEC61850Model> model) {
   this->model = model;
   this->instance = model->instance;
   this->timezone = model->timezone_;
+  this->createDefaultRCB = false;
 }
 
 bool IEC61850reportpool::start() {
@@ -75,7 +76,7 @@ IedClientError IEC61850reportpool::AddReportFromRef(std::string& ref, const std:
   }
   auto temModel = model.lock();
   if (temModel != nullptr) {
-    auto report = std::make_shared<ReportController>(ref, temModel);
+    auto report = std::make_shared<ReportController>(ref, createDefaultRCB, temModel);
     report->rptID = rptId;
     this->Pool[ref] = report;
     return IED_ERROR_OK;
@@ -430,9 +431,19 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
     std::shared_ptr<IEC61850Board> iec61850Board) {
   std::shared_ptr<IEC61850reportpool> reportpool =
       std::make_shared<IEC61850reportpool>(iec61850Board->model);
-
+  reportpool->interval_ms = iec61850Board->board_info_->limit_interval;
+  std::map<std::string_view, std::string_view> transferParams =
+      absl::StrSplit(iec61850Board->board_info_->transfer_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> protocolParams =
+      absl::StrSplit(iec61850Board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  std::string defaultRCB;
+  defaultRCB = std::string(protocolParams["createDefaultRCB"]);
+  if (defaultRCB.empty())
+    defaultRCB = std::string(transferParams["createDefaultRCB"]);
+  if (defaultRCB == "true") {
+    reportpool->createDefaultRCB = true;
+  }
   if (iec61850Board->model->conn->available() == false) {
-    reportpool->interval_ms = iec61850Board->board_info_->limit_interval;
     return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(
         "reportPool", reportpool);
   }
@@ -444,7 +455,6 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
     reportpool->AddReportFromRef(reportref, rptID);
   }
 
-  reportpool->interval_ms = iec61850Board->board_info_->limit_interval;
   return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(
       "reportPool", reportpool);
 }

@@ -27,6 +27,7 @@ class IEC61850reportpool : public IEC61850baseBusiness {
   int64_t lastTime = 0;  //上一次执行总召的时间；
   std::string instance;
   std::string timezone;
+  bool createDefaultRCB;
 
   IEC61850reportpool(std::shared_ptr<IEC61850Model> model);
   ~IEC61850reportpool();
