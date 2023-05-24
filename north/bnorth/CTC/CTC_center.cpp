@@ -207,6 +207,15 @@ int CTCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
       result = northOption.SerializeAsString();
     }
     return SUCCESS_X;
+  } else if (url == "getCommandArgs") {
+    //获取指令参数,直接将文件内容读成string返回
+    auto path = m_cfg->commonConf.BNorthHome + option.id() + "/" + params + ".args";
+    return GetCommandArg(path, result);
+  } else if (url == "setCommandArgs") {
+    //设置指令参数,直接将string写入文件
+    if (option.id().empty()) return PARAMS_ERROR;
+    auto dirPath = m_cfg->commonConf.BNorthHome + option.id();
+    return SetCommandArg(dirPath, params);
   }
   return SUCCESS_X;
 }

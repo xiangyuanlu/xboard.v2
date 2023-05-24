@@ -17,10 +17,11 @@ struct SUInfoConf {
 };
 
 struct DebugConf {
-  int registerCycle;        //注册失败时的注册周期
-  bool varifySign;          //验证签名
-  bool noRegisterRequired;  //不需要注册也允许向SC采集器主动上报
-  XPACK(O(registerCycle, varifySign, noRegisterRequired));
+  std::set<std::string> pkTypes;  //可以调试的报文类型
+  int registerCycle;              //注册失败时的注册周期
+  bool varifySign;                //验证签名
+  bool noRegisterRequired;        //不需要注册也允许向SC采集器主动上报
+  XPACK(O(pkTypes, registerCycle, varifySign, noRegisterRequired));
 };
 
 struct CTCConf {

@@ -1,6 +1,7 @@
 #include "b_center.h"
 
 #include "alarm/b_alarm_mgr.h"
+#include "common_util.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "storage/b_storage_mgr.h"
@@ -32,7 +33,8 @@ int BCenter::InitPlatform(INorthPlatform* pl) {
 
   return SUCCESS_X;
 }
- int BCenter::SubscribeSpotValue() {
+
+int BCenter::SubscribeSpotValue() {
   int ret = m_pl->SubscribeValue(m_valueQueue);
   if (ret != SUCCESS_X) {
     Error("bnorth subscribeValue failed:{}", getErrMsg(ret));
@@ -84,10 +86,31 @@ int BCenter::Control(const std::string& spot_id, const std::string& value) {
   return m_pl->Control(spot_id, value);
 }
 
+//获取指令参数
+int BCenter::GetCommandArg(const std::string& filePath, std::string& result) {
+  if (!bnorth_util::ParseJsonFile(filePath, result)) return NOT_EXIST_ERROR;
+  return SUCCESS_X;
+}
+
+//设置报文指令参数(报文类型在commandArgs中)
+int BCenter::SetCommandArg(const std::string& dirPath, const std::string& commandArgs) {
+  //从body中查找Pk_Type,再将整个内容写入参数文件
+  auto pos = commandArgs.find("Pk_Type");
+  if (pos == std::string::npos) return PARAMS_ERROR;
+  pos = commandArgs.find('"', pos + 9);
+  if (pos == std::string::npos) return PARAMS_ERROR;
+  auto endPos = commandArgs.find('"', pos + 2);
+  if (endPos == std::string::npos) return PARAMS_ERROR;
+  auto pkType = commandArgs.substr(pos + 1, endPos - pos - 1);
+  auto path = dirPath + "/" + pkType + ".args";
+  if (!bnorth_util::SaveJsonFile(path, commandArgs)) return UNKNOW_ERROR;
+  return SUCCESS_X;
+}
+
 void BCenter::RecvSpotValue() {
   pthread_setname_np(pthread_self(), "bnorth_value");
 
-  Info("bnorth start receive spot value...");
+  Info("bnorth: start receive spot value...");
 
   bool hasValue = false;
 #ifdef PUSHDIRECT
@@ -132,7 +155,7 @@ void BCenter::RecvSpotValue() {
   }
   //退出线程，自动取消订阅
   m_pl->UnSubscribeValue(m_valueQueue);
-  Info("bnorth stop receive spot value");
+  Info("bnorth: stop receive spot value");
 }
 
 void BCenter::RecvEvent() {

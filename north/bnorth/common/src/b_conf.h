@@ -24,8 +24,7 @@ struct FileConf {
   std::string ftpConfig;
   std::string linkSchema;     //连接信息schema
   std::string commandSchema;  //指令schema
-  std::string commandArgs;    //指令参数
-  XPACK(O(initMap, indexConfig, ftpConfig, linkSchema, commandSchema, commandArgs));
+  XPACK(O(initMap, indexConfig, ftpConfig, linkSchema, commandSchema));
 };
 
 struct BCommonConf {

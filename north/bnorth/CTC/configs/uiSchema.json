@@ -1,0 +1,282 @@
+{
+    "northName": "CTCBNorth",
+    "title": "电信B接口",
+    "protocolName": "ctcb",
+    "descrption": "或许我应该是广东电信B接口",
+    "detail": true,
+    "heatbeat": true,
+    "version": "1.0.0",
+    "leftModel": "other",
+    "pagePath": "north_interface_plugin_BNorth/north_interface_BNorth/north_interface_BNorth.html",
+    "schema": {
+        "properties": {
+            "name": {
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "系统名称",
+                "type": "string",
+                "default": "",
+                "ui:options": {
+                    "placeholder": "请输入系统名称"
+                }
+            },
+            "protocol": {
+                "default": "ctcb",
+                "ui:hidden": true,
+                "type": "string"
+            },
+            "registerIP": {
+                "default": "",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "SC注册机IP",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入注册机IP"
+                }
+            },
+            "registerPort": {
+                "default": 8090,
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "SC注册机端口",
+                "type": "number",
+                "ui:options": {
+                    "placeholder": "（0~65535）"
+                },
+                "minimum": 0,
+                "maximum": 65535
+            },
+            "registerName": {
+                "default": "",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "注册用户名",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入注册用户名"
+                }
+            },
+            "registerPassword": {
+                "default": "",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "注册密码",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入注册密码",
+                    "autocomplete": "new-password"
+                },
+                "ui:widget": "schemaPasswordInput"
+            },
+            "SU_ID": {
+                "default": "",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "SU_ID",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入SU ID"
+                }
+            },
+            "SU_IP": {
+                "default": "",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "SU_IP",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入SU IP"
+                }
+            },
+            "SU_port": {
+                "default": 8090,
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "SU端口",
+                "type": "number",
+                "ui:options": {
+                    "placeholder": "（0~65535）"
+                },
+                "minimum": 0,
+                "maximum": 65535
+            },
+            "SU_wsdl": {
+                "title": "SU的WSDL文件",
+                "type": "string",
+                "default": "请先上传文件",
+                "ui:widget": "schemaButton",
+                "ui:options": {
+                    "style": {
+                        "width": "100%"
+                    }
+                },
+                "ui:props": {
+                    "type": "upload",
+                    "text": "上传",
+                    "importAction": {
+                        "fileSuffix": [".xml"],
+                        "availableBeforeCreate": true,
+                        "url": "/api/v3/xboard/import",
+                        "method": "post",
+                        "param_const": {
+                            "app": "xnorth",
+                            "option": "su.wsdl"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    },
+                    "textStyle": {
+                        "padding": "5px",
+                        "background": "#EFF5F9",
+                        "padding-left": "10px",
+                        "padding-right": "10px",
+                        "border-radius": "3px"
+                    },
+                    "exportAction": {
+                        "primaryName": "请先上传文件",
+                        "fileName": "su.wsdl",
+                        "url": "/api/v3/xboard/export",
+                        "method": "get",
+                        "param_const": {
+                            "app": "xnorth",
+                            "option": "su.wsdl"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    }
+                }
+            },
+            "SC_wsdl": {
+                "title": "SC的WSDL文件",
+                "type": "string",
+                "default": "请先上传文件",
+                "ui:widget": "schemaButton",
+                "ui:options": {
+                    "style": {
+                        "width": "100%"
+                    }
+                },
+                "ui:props": {
+                    "type": "upload",
+                    "text": "上传",
+                    "importAction": {
+                        "fileSuffix": [".wsdl"],
+                        "availableBeforeCreate": true,
+                        "url": "/api/v3/xboard/import",
+                        "method": "post",
+                        "param_const": {
+                            "app": "xnorth",
+                            "option": "sc.wsdl"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    },
+                    "textStyle": {
+                        "padding": "5px",
+                        "background": "#EFF5F9",
+                        "padding-left": "10px",
+                        "padding-right": "10px",
+                        "border-radius": "3px"
+                    },
+                    "exportAction": {
+                        "primaryName": "请先上传文件",
+                        "fileName": "sc.wsdl",
+                        "url": "/api/v3/xboard/export",
+                        "method": "get",
+                        "param_const": {
+                            "app": "xnorth",
+                            "option": "sc.wsdl"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    }
+                }
+            },
+            "initMap": {
+                "title": "配置点表",
+                "type": "string",
+                "default": "请先上传文件",
+                "ui:widget": "schemaButton",
+                "ui:options": {
+                    "style": {
+                        "width": "100%"
+                    }
+                },
+                "ui:props": {
+                    "type": "upload",
+                    "text": "上传",
+                    "importAction": {
+                        "fileSuffix": [".csv"],
+                        "availableBeforeCreate": true,
+                        "url": "/api/v3/xboard/import",
+                        "method": "post",
+                        "param_const": {
+                            "app": "xnorth",
+                            "option": "init_map.csv"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    },
+                    "textStyle": {
+                        "padding": "5px",
+                        "background": "#EFF5F9",
+                        "padding-left": "10px",
+                        "padding-right": "10px",
+                        "border-radius": "3px"
+                    },
+                    "exportAction": {
+                        "primaryName": "请先上传文件",
+                        "fileName": "init_map.csv",
+                        "url": "/api/v3/xboard/export",
+                        "method": "get",
+                        "param_const": {
+                            "app": "xnorth",
+                            "option": "init_map.csv"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    }
+                }
+            }
+        },
+        "required": [
+            "name",
+            "protocol",
+            "registerIP",
+            "registerName",
+            "registerPassword",
+            "SU_ID",
+            "SU_IP"
+        ],
+        "type": "object",
+        "ui:order": [
+            "name",
+            "protocol",
+            "registerIP",
+            "registerPort",
+            "registerName",
+            "registerPassword",
+            "SU_ID",
+            "SU_IP",
+            "SU_port",
+            "SU_wsdl",
+            "SC_wsdl",
+            "initMap"
+        ]
+    }
+}
