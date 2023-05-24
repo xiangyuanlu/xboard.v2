@@ -4,7 +4,6 @@
 #include <nlohmann/json.hpp>
 #include <unordered_map>
 
-#include "soap_define.h"
 #include "third_party/xpack/rapidxml/rapidxml.hpp"
 
 namespace xbrother {
@@ -19,6 +18,8 @@ int GetTimeSpent(const std::string& timeStr, const char* format = "%Y-%m-%d %H:%
 //获取一个XML节点中的属性键值对
 std::unordered_map<std::string, std::string> GetXMLAttributes(const std::string& source);
 
+std::vector<unsigned char> StringToUTF8(const std::string& str);
+
 // XML转义
 std::string EscapeXML(const std::string& str);
 
@@ -27,9 +28,6 @@ std::string UnescapeXML(const std::string& str);
 
 //获取一个XML节点中最深的子结点
 rapidxml::xml_node<char>* GetDeepestNode(rapidxml::xml_node<char>* node);
-
-//
-bool LoadServerConfFromJSON(const nlohmann::json& sourceJson, SoapServerConf& serverCfg);
 
 }  // namespace xboard
 }  // namespace xbrother

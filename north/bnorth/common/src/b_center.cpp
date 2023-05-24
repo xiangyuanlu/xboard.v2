@@ -12,7 +12,6 @@ BCenter::BCenter() {
   m_alarmMgr = std::make_shared<BAlarmMgr>();
   m_storageMgr = std::make_shared<StorageMgr>();
   m_ftpServerMgr = std::make_shared<BFtpServerMgr>();
-  // m_fineftpServer = std::make_shared<fineftp::FtpServer>(2121);
 }
 
 //平台初始化
@@ -33,8 +32,7 @@ int BCenter::InitPlatform(INorthPlatform* pl) {
 
   return SUCCESS_X;
 }
-
-int BCenter::SubscribeSpotValue() {
+ int BCenter::SubscribeSpotValue() {
   int ret = m_pl->SubscribeValue(m_valueQueue);
   if (ret != SUCCESS_X) {
     Error("bnorth subscribeValue failed:{}", getErrMsg(ret));
@@ -79,6 +77,11 @@ void BCenter::StopPlatformThreads() {
   m_runFlag = false;
   if (m_valueThread.joinable()) m_valueThread.join();
   if (m_eventThread.joinable()) m_eventThread.join();
+}
+
+int BCenter::Control(const std::string& spot_id, const std::string& value) {
+  Info("bnorth: control spot resource_id:{} value:{}", spot_id, value);
+  return m_pl->Control(spot_id, value);
 }
 
 void BCenter::RecvSpotValue() {

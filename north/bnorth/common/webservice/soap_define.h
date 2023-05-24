@@ -8,15 +8,6 @@ namespace xboard {
 #define DEFAULT_PROCESS_THREAD_NUM 4
 #define REQUEST_TIME_OUT 10
 
-//配置json中的key
-#define SOAP_INPUT_TEMPLATE "SU_inputTemplate"
-#define SOAP_OUTPUT_TEMPLATE "SU_outputTemplate"
-//请求地址后缀，不含ip、端口
-#define SOAP_SERVER_ADDRESS "SU_address"
-#define SOAP_SERVER_PORT "SU_port"
-#define SOAP_SERVER_PASSWORD "registerPassword"
-#define SOAP_SERVER_WHITE_LIST "whiteList"
-
 //状态码直接使用cinatra的status_type
 enum SoapStatusCode {
   init,
@@ -47,20 +38,6 @@ class MessageDefine {
   constexpr static const char* Request = "Request";
   constexpr static const char* Response = "Response";
   inline static const std::string XML_DEFINE = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
-};
-
-struct TemplateConf {
-  std::string inputTemplate;   //输入(请求)参数模板内容
-  std::string outputTemplate;  //输出(回复)参数模板内容
-};
-
-//服务配置(页面参数
-struct SoapServerConf {
-  std::string address;
-  std::string port;
-  std::string password;
-  std::vector<std::string> whiteList;
-  TemplateConf msgTempConf;
 };
 
 }  // namespace xboard

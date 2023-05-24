@@ -3,6 +3,7 @@
 #include <unistd.h>
 
 #include <fstream>
+#include <sstream>
 
 namespace xbrother {
 
@@ -30,6 +31,18 @@ bool ParseJsonFile(const std::string& filePath, nlohmann::json& result) {
     return true;
   }
   return false;
+}
+
+bool ParseJsonFile(const std::string& filePath, std::string& result) {
+  std::ifstream fileStream(filePath);
+  std::stringstream buffer;
+  if (!fileStream) {
+    return false;
+  }
+  buffer << fileStream.rdbuf();
+  fileStream.close();
+  result = buffer.str();
+  return true;
 }
 
 }  // namespace bnorth_util

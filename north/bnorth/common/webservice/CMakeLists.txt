@@ -9,6 +9,7 @@ target_sources(${TARGET_NAME} PRIVATE
 ./soap_server.cpp
 ./soap_router.cpp
 ./soap_converter.cpp
+./soap_template_mgr.cpp
 ./soap_template.cpp
 ./soap_message.cpp
 ./soap_util.cpp

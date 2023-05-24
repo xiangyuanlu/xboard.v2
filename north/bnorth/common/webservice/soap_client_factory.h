@@ -32,6 +32,7 @@ class SoapHookClient : public SoapClient {
 class SoapClientFactory {
  public:
   SoapClientFactory() = default;
+  SoapClientFactory(int maxNum, int defaultTimeOut);
   SoapClientFactory(const std::shared_ptr<SoapMessageProxy>& messageProxy, int maxNum, int defaultTimeOut);
 
   void UpdateMessageProxy(const std::shared_ptr<SoapMessageProxy>& messageProxy);

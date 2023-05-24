@@ -8,7 +8,6 @@ target_sources(${TARGET_NAME} PRIVATE
 ./CTC_center.cpp
 ./CTC_server.cpp
 ./CTC_client.cpp
-./CTC_client_mgr.cpp
 ./CTC_indexer.cpp
 ./CTC_util.cpp
 ./CTC_stdconfig_option.cpp

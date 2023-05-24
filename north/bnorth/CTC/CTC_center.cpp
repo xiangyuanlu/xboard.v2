@@ -1,19 +1,26 @@
 #include "CTC_center.h"
 
+#include <unistd.h>
+
+#include "CTC_client.h"
+#include "CTC_define.h"
 #include "CTC_stdconfig_option.h"
 #include "alarm/b_alarm_mgr.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
+#include "pkg/util/strings/x_split.h"
+#include "src/common_util.h"
 #include "storage/b_storage_mgr.h"
 
 namespace xbrother {
 namespace xboard {
 
+using namespace ctc;
+
 //初始化平台、加载配置文件和必须的初始化 PS:只做一次性的初始化，原则上不应该开启任何线程
 int CTCCenter::InitNorth(INorthPlatform* pl) {
   int ret = InitPlatform(pl);
   if (ret != SUCCESS_X) return ret;
-  m_cfg = std::make_shared<BNorthConf>();
   //加载配置文件
   std::string cfgFilePath =
 #if defined(__x86_64)
@@ -21,26 +28,28 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
 #else
       "/xbrother/app/xtemplate/norths/CTCBNorth/config.json";
 #endif
-  if (access(cfgFilePath.c_str(), F_OK) != 0) {
+  if (access(cfgFilePath.c_str(), F_OK) != F_OK) {
     Error("bnorth can not found config file: {}", cfgFilePath);
     return CONFIG_ERROR;
   }
   //应用配置
+  m_cfg = std::make_unique<CTCConf>();
+  m_cfg->runtimeServerConf = std::make_shared<SoapServerConf>();
   xpack::json::decode_file(cfgFilePath, *m_cfg);
 
-  m_clientMgr = std::make_unique<CTCClientMgr>(m_cfg->clientConf);
-  m_server = std::make_unique<CTCServer>(m_cfg->serverConf.processThreadNum);
-  m_server->InitRoute();
+  m_clientMgr = std::make_shared<BClientMgr>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
+  m_server = std::make_unique<CTCServer>(m_cfg->commonConf.serverConf.processThreadNum, m_cfg->commonConf.BNorthHome);
+  m_server->Init(m_cfg->runtimeServerConf);
 
-  auto indexPath = m_cfg->BNorthHome + m_cfg->fileConf.indexConfig;
+  auto indexPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.indexConfig;
   if (!ResourceMgr::GetInstance()->Init(indexPath)) return CONFIG_ERROR;
-  auto initMapPath = m_cfg->BNorthHome + m_cfg->fileConf.initMap;
+  auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
   if (!ResourceMgr::GetInstance()->LoadCSVResource(initMapPath)) return CONFIG_ERROR;
 
   StdOptionMgr::GetInstance().LoadStdFile();
 
   // test
-  std::string instanceFile = m_cfg->BNorthHome + "SUConfigInstance.xml";
+  std::string instanceFile = m_cfg->commonConf.BNorthHome + "SUConfigInstance.xml";
   ResourceMgr::GetInstance()->GetSUConfigInstance(instanceFile);
 
   return SUCCESS_X;
@@ -84,15 +93,25 @@ int CTCCenter::UpdateOption(const XnorthOption& option) {
     Error("parse bnorth option error:{}", e.what());
     return PARAMS_ERROR;
   };
-  // TODO:优化更新配置和启动细节
-  if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
-  m_server->Start();
+  m_cfg->localInfoConf.SUIP = optionJson["SU_IP"];
+  m_cfg->localInfoConf.SUID = optionJson["SU_ID"];
+  if (UpdateServerOption(optionJson) && !m_server->Update()) return CONFIG_ERROR;
   auto clientPtr = m_clientMgr->GetClient(option.id());
   if (clientPtr) {
     clientPtr->UpdateOption(optionJson);
-    clientPtr->Start();
   } else {
-    m_clientMgr->AddClient(option.id(), optionJson);
+    //如果su.wsdl文件存在（上传了新的）将该文件迁移到客户端目录
+    std::string wsdlPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.clientConf.SCwsdlName;
+    if (access(wsdlPath.c_str(), F_OK) == F_OK) {
+      std::string targetPath = m_cfg->commonConf.BNorthHome + option.id() + "/";
+      std::string cmd =
+          "mkdir -p " + targetPath + "&& mv " + wsdlPath + " " + targetPath + m_cfg->commonConf.clientConf.SCwsdlName;
+      if (0 != system(cmd.c_str())) {
+        Error("bnorth: executed command: {} failed", cmd);
+        return UNKNOW_ERROR;
+      }
+    }
+    m_clientMgr->AddClient<CTCClient>(option.id(), optionJson);
   }
 
   return StartPlatformThreads();
@@ -124,7 +143,118 @@ int CTCCenter::FreeNorth() {
 
 int CTCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
                                std::string& result) {
+  if (url == "import") {
+    //导出文件
+    // su.wsdl,sc.wsdl,init_map.csv
+    result = m_cfg->commonConf.BNorthHome + params;
+    //文件是否存在已在API层判断
+    return SUCCESS_X;
+  } else if (url == "import") {
+    //上传文件
+    result = m_cfg->commonConf.BNorthHome + "temp/" + params;
+    return SUCCESS_X;
+  } else if (url == "linkSchema") {
+    if (!GetLinkSchema(result)) {
+      return CONFIG_ERROR;
+    }
+    return SUCCESS_X;
+  } else if (url == "commandSchema") {
+    if (!GetCommandSchema(result)) {
+      return CONFIG_ERROR;
+    }
+    return SUCCESS_X;
+  } else if (url == "loadFile") {
+    //将文件从临时目录移动到使用的目录
+    bool loadFlag = false;
+    nlohmann::json optionJson = nlohmann::json::parse(option.option());
+    //若上传过新的文件，前端在提交文件名的值的时候会添加一个隐藏符号来标识更新过文件
+    std::string SU_wsdlName = optionJson["SU_wsdl"];
+    std::string SC_wsdlName = optionJson["SC_wsdl"];
+    std::string initMapName = optionJson["initMap"];
+    if (SU_wsdlName != "su.wsdl" && SU_wsdlName != "请先上传文件") {
+      std::string cmd =
+          "mv " + m_cfg->commonConf.BNorthHome + "temp/su.wsdl " + m_cfg->commonConf.BNorthHome + "su.wsdl";
+      if (0 != system(cmd.c_str())) {
+        optionJson["SU_wsdl"] = "请先上传文件";
+        return UNKNOW_ERROR;
+      }
+      optionJson["SU_wsdl"] = "su.wsdl";
+      loadFlag = true;
+    }
+    if (SC_wsdlName != "sc.wsdl" && SC_wsdlName != "请先上传文件") {
+      std::string cmd =
+          "mv " + m_cfg->commonConf.BNorthHome + "temp/sc.wsdl " + m_cfg->commonConf.BNorthHome + "sc.wsdl";
+      if (0 != system(cmd.c_str())) {
+        optionJson["SU_wsdl"] = "请先上传文件";
+        return UNKNOW_ERROR;
+      }
+      optionJson["SC_wsdl"] = "sc.wsdl";
+      loadFlag = true;
+    }
+    if (initMapName != "init_map.csv" && initMapName != "请先上传文件") {
+      std::string cmd =
+          "mv " + m_cfg->commonConf.BNorthHome + "temp/init_map.csv " + m_cfg->commonConf.BNorthHome + "init_map.csv";
+      if (0 != system(cmd.c_str())) {
+        optionJson["SU_wsdl"] = "请先上传文件";
+        return UNKNOW_ERROR;
+      }
+      optionJson["initMap"] = "init_map.csv";
+      loadFlag = true;
+    }
+    if (loadFlag) {
+      XnorthOption northOption;
+      northOption.CopyFrom(option);
+      northOption.set_option(optionJson.dump());
+      result = northOption.SerializeAsString();
+    }
+    return SUCCESS_X;
+  }
   return SUCCESS_X;
+}
+
+//更新服务端运行时配置：报文模板、端口、路径、白名单
+//需要时再更新：有配置更新时返回true
+bool CTCCenter::UpdateServerOption(const nlohmann::json& sourceJson) {
+  //完全信任前端配置的内容
+  bool updateFlag = false;
+  auto& serverConf = m_cfg->runtimeServerConf;
+  //模板配置
+  auto inputTemp = std::string(sourceJson[CTCDefine::SU_INPUT_TEMPLATE]);
+  auto outputTemp = std::string(sourceJson[CTCDefine::SU_OUTPUT_TEMPLATE]);
+  //如果报文模板参数都为空，就用wsdl解析报文模板
+  if (inputTemp.empty() || outputTemp.empty()) {
+    updateFlag = true;
+  } else {
+    // TODO：提高比较效率
+    if (serverConf->inputTemplate != inputTemp || serverConf->outputTemplate != outputTemp) {
+      serverConf->inputTemplate = inputTemp;
+      serverConf->outputTemplate = outputTemp;
+      updateFlag = true;
+    }
+  }
+  auto port = std::string(sourceJson[CTCDefine::SU_PORT]);
+  auto address = std::string(sourceJson[CTCDefine::SU_ADDRESS]);
+  auto whiteList = std::string(sourceJson[CTCDefine::WHITE_LIST]);
+  if (port != serverConf->port || address != serverConf->address) {
+    updateFlag = true;
+  }
+  serverConf->port = port;
+  serverConf->address = address;
+  //由于页面不能配置白名单，但重启后要重新读，故只在服务没启动时尝试更新
+  if (!m_runFlag && !whiteList.empty()) {
+    util::SplitString(whiteList, ";", serverConf->whiteList);
+  }
+  return updateFlag;
+}
+
+bool CTCCenter::GetLinkSchema(std::string& result) {
+  std::string filePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.linkSchema;
+  return bnorth_util::ParseJsonFile(filePath, result);
+}
+
+bool CTCCenter::GetCommandSchema(std::string& result) {
+  std::string filePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.commandSchema;
+  return bnorth_util::ParseJsonFile(filePath, result);
 }
 
 }  // namespace xboard

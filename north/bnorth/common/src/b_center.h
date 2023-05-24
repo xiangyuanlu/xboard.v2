@@ -4,6 +4,7 @@
 #include <atomic>
 #include <thread>
 
+#include "b_client_mgr.h"
 #include "b_ftp_mgr.h"
 #include "internal/pkg/platform/platform.h"
 #include "internal/pkg/queue/queue.h"
@@ -22,13 +23,6 @@ class BCenter {
   BCenter();
   virtual ~BCenter() = default;
 
-  //平台和运营商业务
-  // virtual int Init() = 0;
-  // virtual int Update();
-  // virtual int Start() = 0;
-  // virtual int Stop() = 0;
-  // virtual int InitServer()=0;
-
   int InitPlatform(INorthPlatform* pl);
 
   int StartPlatformThreads();
@@ -36,6 +30,8 @@ class BCenter {
   void StopPlatformThreads();
 
   std::shared_ptr<BFtpServerMgr> GetFTPServerMgr() { return m_ftpServerMgr; }
+  int Control(const std::string& spot_id, const std::string& value);
+
   std::shared_ptr<BAlarmMgr> GetAlarmMgr() { return m_alarmMgr; }
 
  private:
@@ -59,9 +55,10 @@ class BCenter {
 
   std::shared_ptr<SpotCache> m_spotCache;  //测点值缓存，来自ResourceMgr
 
-  std::shared_ptr<BAlarmMgr> m_alarmMgr{nullptr};
-  std::shared_ptr<StorageMgr> m_storageMgr{nullptr};
+  std::shared_ptr<BAlarmMgr> m_alarmMgr;
+  std::shared_ptr<StorageMgr> m_storageMgr;
   std::shared_ptr<BFtpServerMgr> m_ftpServerMgr{nullptr};
+  std::shared_ptr<BClientMgr> m_clientMgr{nullptr};
 
   //维护持久运行的线程，以防止多起
   std::thread m_valueThread;  // spotvalue处理线程

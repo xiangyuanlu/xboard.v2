@@ -3,11 +3,10 @@
 #pragma once
 
 #include "soap_message.h"
+#include "soap_template.h"
 
 namespace xbrother {
 namespace xboard {
-
-class SoapTemplate;
 
 //格式转化接口定义
 class IStringConverter {

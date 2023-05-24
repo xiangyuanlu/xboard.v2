@@ -1,6 +1,5 @@
 /*
-Soap模板，以DOM形式缓存模板内容
-模板分为前后部分，最深的子节点必须是一个完整的节点，以方便插值
+Soap模板，以string pair形式缓存模板内容
 模板示例
 m_header:  <Envelope><Header/><Body><invoke><xmlData>
 m_footer:   </xmlData></invoke></Body></Envelope>
@@ -28,6 +27,8 @@ class SoapTemplate {
 
   bool Parse(const rapidxml::xml_document<>& sourceDoc);
 
+  std::string GetSourceTemplate();
+
   std::string Pack(const std::string& msgBody);
 
   bool Unpack(std::string soapBody, std::string& result);
@@ -44,9 +45,6 @@ class SoapTemplate {
   std::string dataName;                           //数据节点名称，用于校验等，一般是xmlData/invokeReturn
   int dataDepth;                                  //数据节点层级,用于定位数据，单节点时为1
   std::atomic<bool> available;                    //模板可用性
-
- private:
-  std::string m_path;  //存储位置
 };
 
 }  // namespace xboard

@@ -6,7 +6,48 @@ namespace ctc {
 //一般定义
 class CTCDefine {
  public:
+  //公共
+
   constexpr static const char *TIME_FORMAT = "%Y-%m-%d %H:%M:%S";
+
+  //枚举字符串
+
+  constexpr static const char *RESULT_SUCCESS = "SUCCESS";
+  constexpr static const char *RESULT_FAILURE = "FAILURE";
+
+  //注册配置
+
+  constexpr static const char *REGISTER_IP = "registerIP";
+  constexpr static const char *REGISTER_PORT = "registerPort";
+  constexpr static const char *REGISTER_NAME = "registerName";
+  constexpr static const char *REGISTER_PASSWORD = "registerPassword";
+
+  // SC采集机配置
+
+  constexpr static const char *SC_IP = "SC_IP";
+  constexpr static const char *SC_PORT = "SC_port";
+  constexpr static const char *SC_ADDRESS = "SC_address";
+
+  constexpr static const char *SC_WSDL = "SC_wsdl";
+  constexpr static const char *SC_INPUT_TEMPLATE = "SC_inputTemplate";
+  constexpr static const char *SC_OUTPUT_TEMPLATE = "SC_outputTemplate";
+
+  // SU信息配置
+
+  constexpr static const char *SU_ID = "SU_ID";
+  constexpr static const char *SU_IP = "SU_IP";
+  constexpr static const char *SU_PORT = "SU_port";
+  constexpr static const char *SU_ADDRESS = "SU_address";
+  constexpr static const char *WHITE_LIST = "whiteList";
+
+  constexpr static const char *SU_WSDL = "SU_wsdl";
+  constexpr static const char *SU_INPUT_TEMPLATE = "SU_inputTemplate";
+  constexpr static const char *SU_OUTPUT_TEMPLATE = "SU_outputTemplate";
+
+  constexpr static const char *MANUFACTURER = "manufacturer";
+  constexpr static const char *HARDWARE_MODEL = "hardwareModel";
+  constexpr static const char *HARDWARE_VERSION = "hardwareVersion";
+  constexpr static const char *SOFTWARE_VERSION = "softwareVersion";
 };
 
 //电信运营商独有的属性名称

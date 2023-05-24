@@ -27,7 +27,8 @@ enum class EnmuFailure {
   AlarmLevel_NULL = 17,    //	告警级别为空或者不规范
   AlarmFlag_NULL = 18,     //	告警标识为空或不规范
   AlarmNum_ERROR = 19,     //	一条报文包含超过约定数量的告警信息或者报文中的告警信息为空
-  AlarmSN_ERROR = 20,  //	告警序号为空或者其长度不等于10位数字或者大于4294967295（此数据为十进制整数的最大值，若大于会溢出）
+  AlarmSN_ERROR =
+      20,  //	告警序号为空或者其长度不等于10位数字或者大于4294967295（此数据为十进制整数的最大值，若大于会溢出）
   Alarm_ERROR = 21,           //	告警标识为END，但告警结束时间为空
   Alarm_Sending_Failed = 22,  //	FSU向SC发送告警失败
   Alarm_Failed = 23,          // SU存在发送失败的告警
@@ -76,3 +77,17 @@ enum class EnumConfigOption {
   THREE = 3,  //	配置方案3
   FOUR = 4    //	配置方案4
 };
+
+//枚举表示不了空，不使用
+// enum class EnumDeviceMeanings : char {
+//   None = '',           //遥测、阈值信号忽略本项
+//   Normal = '0',        //	信号为遥信量，表示“正常”
+//   Alarm = '1',         //	信号为遥信量，表示“告警”
+//   Connected = '2',     //	信号为遥控量，表示“通”的操作
+//   Disconnected = '3',  //	信号为遥控量，表示“断”的操作
+//   Running = '4',       //	信号为遥控量，表示“运行”的操作
+//   Stop = '5',          //	信号为遥控量，表示“停止”的操作
+//   Assignment = '6',    //	信号为遥调量，表示“赋值”的操作
+//   Increase = '7',      //	信号为遥调量，表示“增加”的操作
+//   Decrease = '8'       //	信号为遥调量，表示“减少”的操作
+// };
