@@ -1,4 +1,4 @@
-#include "b_ftp_service.h"
+#include "b_ftp_mgr.h"
 
 #include <fstream>
 #include <iomanip>
@@ -10,38 +10,29 @@
 
 namespace xbrother {
 namespace xboard {
-BFtpService::BFtpService() { m_ftpCfg = {}; }
-BFtpService::~BFtpService() {}
+BFtpServerMgr::BFtpServerMgr() {}
+BFtpServerMgr::~BFtpServerMgr() { StopServer(); }
 
-int BFtpService::Init() {
-  if (!LoadConfig()) {
+int BFtpServerMgr::Init() {
+  m_cfgPath =
+#if defined(__x86_64)
+      "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/CTCBNorth/ftp_config.json";
+#else
+      "/xbrother/app/xtemplate/norths/CTCBNorth/ftp_config.json";
+#endif
+
+  if (LoadConfig() != SUCCESS_X) {
     Error("load ftp config error,use default config");
     DefaultConfig();
   }
-
-  m_ftpServer = std::make_shared<fineftp::FtpServer>(m_ftpCfg.port);
-  SetPath(m_ftpCfg.path);
-  for (auto &user : m_ftpCfg.defaultUsers) {
-    AddUser(user.userName, user.userPwd, user.permission);
+  if (system("ps -C ftpserver") != 0) {
+    system("/home/xbrother/projects/xboard.v2/dist/bin/ftpserver &");
   }
-  AddUser(m_ftpCfg.scUser.userName, m_ftpCfg.scUser.userPwd, m_ftpCfg.scUser.permission);
-  StartServer(m_ftpCfg.thdNum <= 0 ? 1 : m_ftpCfg.thdNum);
 
   return SUCCESS_X;
 }
 
-int BFtpService::SetPath(const std::string &path) {
-  m_localPath = path;
-  m_ftpServer->addUserAnonymous(path, fineftp::Permission::All);
-  return SUCCESS_X;
-}
-
-int BFtpService::AddUser(const std::string &userName, const std::string &pwd, int permission) {
-  m_ftpServer->addUser(userName, pwd, m_localPath, fineftp::Permission::All);
-  return SUCCESS_X;
-}
-
-int BFtpService::LoadConfig() {
+int BFtpServerMgr::LoadConfig() {
   if (!xbrother::util::FileExist(m_cfgPath)) {
     Error("ftp config not exst!");
     return NOT_EXIST_ERROR;
@@ -116,25 +107,25 @@ int BFtpService::LoadConfig() {
   return SUCCESS_X;
 }
 
-int BFtpService::DefaultConfig() {
-  // m_ftpCfg.ip = "127.0.0.1";
-  // m_ftpCfg.path = "/";
-  // m_ftpCfg.port = "2121";
-  // m_ftpCfg.thdNum = 1;
-  // m_ftpCfg.vecUsers.clear();
+int BFtpServerMgr::DefaultConfig() {
   nlohmann::json jsFtpCfg;
   nlohmann::json jsServer;
   nlohmann::json jsDefaultUser;
-  // jsDefaultUser = {{"name" : "Uploader", "pwd" : "123456"},
-  //                  {"name" : "root", "pwd" : "123456"}};
   jsServer["ip"] = "127.0.0.1";
-  jsServer["port"] = 2121;
+  jsServer["port"] = "2121";
   jsServer["path"] = "/";
-  jsServer["thdNum"] = 1;
+  jsServer["thdNum"] = 4;
   jsServer["scUser"] = "sc";
   jsServer["scPwd"] = "sc123";
   jsServer["defaultUsers"] = jsDefaultUser;
   jsFtpCfg["ftpServer"] = jsServer;
+
+  m_ftpCfg.path = "/";
+  m_ftpCfg.ip = "127.0.0.1";
+  m_ftpCfg.port = "2121";
+  m_ftpCfg.thdNum = 4;
+  m_ftpCfg.scUser.userName = "sc";
+  m_ftpCfg.scUser.userPwd = "sc123";
 
   //生成一个默认json文件
   std::ofstream outfile(m_cfgPath.c_str());
@@ -143,61 +134,65 @@ int BFtpService::DefaultConfig() {
   return SUCCESS_X;
 }
 
-int BFtpService::StartServer(int thrdNum) {
-  m_ftpServer->start(thrdNum);
+int BFtpServerMgr::SetPath(const std::string &path) {
+  m_localPath = path;
+  // m_ftpServer->addUserAnonymous(path, fineftp::Permission::All);
   return SUCCESS_X;
 }
 
-int BFtpService::StopServer() {
-  m_ftpServer->stop();
+int BFtpServerMgr::AddUser(const std::string &userName, const std::string &pwd, int permission) {
+  // m_ftpServer->addUser(userName, pwd, m_localPath, fineftp::Permission::All);
   return SUCCESS_X;
 }
 
-int BFtpService::GetFTPInfo(FTPConfig &ftpInfo) {
+int BFtpServerMgr::StartServer(int thrdNum) {
+  // bool ret = m_ftpServer->start(thrdNum);
+  return SUCCESS_X;
+}
+
+int BFtpServerMgr::StopServer() {
+  // m_ftpServer->stop();
+  system("killall ftpserver");
+  return SUCCESS_X;
+}
+
+int BFtpServerMgr::GetFTPInfo(FTPConfig &ftpInfo) {
   ftpInfo = m_ftpCfg;
   return SUCCESS_X;
 }
 
-int BFtpService::SetFTPInfo(const FTPConfig &ftpInfo) {
+int BFtpServerMgr::SetFTPInfo(const FTPConfig &ftpInfo) {
   if (ftpInfo.scUser.userName.empty() || ftpInfo.scUser.userPwd.empty()) return PARAMS_ERROR;
-  std::ifstream file(m_cfgPath.c_str());
+
   nlohmann::json jsFtpCfg;
-  file >> jsFtpCfg;
-  auto jsServer = jsFtpCfg["ftpServer"];
+  nlohmann::json jsServer;
+  nlohmann::json jsDefaultUser = nlohmann::json::array();
+  jsServer["ip"] = ftpInfo.ip;
+  jsServer["port"] = ftpInfo.port;
+  jsServer["path"] = ftpInfo.path;
+  jsServer["thdNum"] = ftpInfo.thdNum;
   jsServer["scUser"] = ftpInfo.scUser.userName;
   jsServer["scPwd"] = ftpInfo.scUser.userPwd;
-  jsServer["port"] = ftpInfo.port;
-  //   {
-  //     "ftpServer": {
-  //         "ip": "127.0.0.1",
-  //         "port": 2121,
-  //         "path": "/",
-  //         "thdNum": 1,
-  //         "scUser": "sc",
-  //         "scPwd": "sc123",
-  //         "defaultUsers": [{
-  //                 "name": "Uploader",
-  //                 "pwd": "123456"
-  //             },
-  //             {
-  //                 "name": "root",
-  //                 "pwd": "123456"
-  //             }
-  //         ]
-  //     }
-  // }
+  if (!ftpInfo.defaultUsers.empty()) {
+    for (auto &userInfo : ftpInfo.defaultUsers) {
+      nlohmann::json userJs;
+      userJs["name"] = userInfo.userName;
+      userJs["pwd"] = userInfo.userPwd;
+      jsDefaultUser.push_back(userJs);
+    }
+  }
+  jsServer["defaultUsers"] = jsDefaultUser;
+  jsFtpCfg["ftpServer"] = jsServer;
 
   std::ofstream outfile(m_cfgPath.c_str());
   outfile << std::setw(4) << jsFtpCfg << std::endl;
-
-  //不需要重新加载文件，修改内存就可以。
 
   //重启服务
   Restart();
   return SUCCESS_X;
 }
 
-int BFtpService::Restart() {
+int BFtpServerMgr::Restart() {
   StopServer();
   Init();
   return SUCCESS_X;

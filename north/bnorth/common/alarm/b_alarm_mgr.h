@@ -9,6 +9,7 @@
 #include "b_alarm_active.h"
 #include "b_alarm_data_convert.h"
 #include "b_alarm_history.h"
+#include "b_alarm_index.h"
 #include "internal/app/event/event_struct.h"
 #include "resource/resource_mgr.h"
 #include "src/b_define.h"
@@ -18,24 +19,6 @@ namespace xboard {
 
 using LssuedAlarmRuleFunc =
     std::function<int(const std::string &, std::string &, const std::string &, const std::string &)>;
-
-struct RecoureData {
-  std::string deviceID;
-  std::string SPID;
-  std::string SPName;
-  std::string SpNiceName;
-  std::string resourceID;
-  std::string operators;
-  std::string optionID;
-  std::string alarmLevel;
-  std::string alarmThreshold;
-  std::string startDelay;
-  std::string endDelay;
-  std::string period;
-  std::string absoluteVal;
-  std::string relativeVal;
-  std::string hysteresis;
-};
 
 class BAlarmMgr {
  public:
@@ -64,6 +47,14 @@ class BAlarmMgr {
 
   int DelHistoryAlarm(const std::string &eventId);  //删除一个历史告警
 
+  int GetResourceData(const std::string &id, ResourceData &data);  //获取一个测点的资源信息
+
+  int SetResourceData(const std::string &id, const ResourceData &data);
+
+  int GetDecivceResource(const std::string &deviceId, std::vector<ResourceData> &resources);  //获取一个设备的资源信息
+
+  int GetDevices(std::set<std::string> &devices);
+
  private:
   int ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots);
 
@@ -72,7 +63,8 @@ class BAlarmMgr {
   std::shared_ptr<BAlarmHistory> m_historyPtr;  //历史告警
   LssuedAlarmRuleFunc m_lssuedAlarmRulefunc;
 
-  std::unordered_map<std::string, RecoureData> m_mapResoure;
+  std::unordered_map<std::string, ResourceData> m_mapResource;
+  std::set<std::string> m_devices;
 };
 }  // namespace xboard
 }  // namespace xbrother

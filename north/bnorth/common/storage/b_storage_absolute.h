@@ -11,10 +11,6 @@ class BStorageByAbsolute : public BStorageByAbstract {
   BStorageByAbsolute();
   ~BStorageByAbsolute();
 
-  //初始化
-  // int Init(const std::string& type) override;
-  //反初始化
-  // int Unmarshal(const std::string& rule) override;
   //存储
   int Storage(const SpotValue& spot) override;
 

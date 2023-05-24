@@ -1,6 +1,9 @@
 #include "resource_mgr.h"
 
 #include "resource_define.h"
+#include "third_party/xpack/rapidxml/rapidxml.hpp"
+#include "third_party/xpack/rapidxml/rapidxml_print.hpp"
+#include "third_party/xpack/rapidxml/rapidxml_utils.hpp"
 
 namespace xbrother {
 namespace xboard {
@@ -141,6 +144,53 @@ bool ResourceMgr::ParseResource(const DeviceProxy<std::vector<std::string>>& dev
     spotResource.spotData.spotValuePtr = m_spotCache->SetSpot(spotResource.resourceID);
     rowDataIt++;
   }
+  return true;
+}
+
+bool ResourceMgr::GetSUConfigInstance(const std::string& filePath) {
+  // std::string cfgFilePath = "./SUConfigInstance.xml";
+  rapidxml::xml_document xmlDoc;
+  auto root = xmlDoc.allocate_node(rapidxml::node_pi, xmlDoc.allocate_string("xml version= '1.0' encoding= 'utf-8'"));
+  xmlDoc.append_node(root);
+  auto supidNode = xmlDoc.allocate_node(rapidxml::node_element, "SUID", nullptr);
+  supidNode->append_attribute(xmlDoc.allocate_attribute(nullptr, "123456"));
+  xmlDoc.append_node(supidNode);
+
+  auto deviceListNode = xmlDoc.allocate_node(rapidxml::node_element, "DeviceList", nullptr);
+  supidNode->append_node(deviceListNode);
+  for (auto& [dekey, devalue] : m_thirdDid2device) {
+    auto deviceNode = xmlDoc.allocate_node(rapidxml::node_element, "Device", nullptr);
+    auto deviceInfo = devalue.deviceData;
+    for (auto& [deAttrName, deAttrIndex] : m_resourceIndex.GetDeviceIndexs()) {
+      deviceNode->append_attribute(
+          xmlDoc.allocate_attribute(deAttrName.c_str(), xmlDoc.allocate_string(deviceInfo[deAttrIndex].c_str())));
+    }
+    // deviceNode->append_attribute(xmlDoc.allocate_attribute("Description", xmlDoc.allocate_string("aa")));
+    // deviceNode->append_attribute(xmlDoc.allocate_attribute("DeviceHLType", xmlDoc.allocate_string("bb")));
+    // deviceNode->append_attribute(xmlDoc.allocate_attribute("DeviceID", xmlDoc.allocate_string(dekey.c_str())));
+    // deviceNode->append_attribute(xmlDoc.allocate_attribute("DeviceName", xmlDoc.allocate_string("dd")));
+    deviceListNode->append_node(deviceNode);
+    for (auto& [spkey, spvalue] : devalue.spotProxys) {
+      auto spInfo = spvalue.spotData.spotMessage;
+      auto spNode = xmlDoc.allocate_node(rapidxml::node_element, "Signal", nullptr);
+      for (auto& [spAttrName, spAttrIndex] : m_resourceIndex.GetSpotStoredIndexs()) {
+        spNode->append_attribute(
+            xmlDoc.allocate_attribute(spAttrName.c_str(), xmlDoc.allocate_string(spInfo[spAttrIndex].c_str())));
+      }
+      // spNode->append_attribute(xmlDoc.allocate_attribute("AlarmMeaning", xmlDoc.allocate_string("aaa")));
+      // spNode->append_attribute(xmlDoc.allocate_attribute("NormalMeaning", xmlDoc.allocate_string("bbb")));
+      // spNode->append_attribute(xmlDoc.allocate_attribute("OptionID", xmlDoc.allocate_string("ccc")));
+      // spNode->append_attribute(xmlDoc.allocate_attribute("Unit", xmlDoc.allocate_string("ddd")));
+      // spNode->append_attribute(xmlDoc.allocate_attribute("SPID", xmlDoc.allocate_string("eee")));
+      // spNode->append_attribute(xmlDoc.allocate_attribute("SPName", xmlDoc.allocate_string(spkey.c_str())));
+      // spNode->append_attribute(xmlDoc.allocate_attribute("SpNiceName", xmlDoc.allocate_string("hhh")));
+      // spNode->append_attribute(xmlDoc.allocate_attribute("SPType", xmlDoc.allocate_string("ggg")));
+      deviceNode->append_node(spNode);
+    }
+  }
+  std::ofstream file(filePath);
+  file << xmlDoc;
+  file.close();
   return true;
 }
 

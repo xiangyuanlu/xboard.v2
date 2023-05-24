@@ -105,7 +105,7 @@ struct TSUStatus {
 
 struct StatusACKInfo {
   std::string SUID;          // FSU编码
-  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
+  std::string Result;        // 1:SUCCESS或 0:FAILURE
   std::string FailureCode;   //失败错误码，有限枚举
   std::string FailureCause;  // 失败原因
   TSUStatus Status;          //状态值
@@ -115,7 +115,7 @@ struct StatusACKInfo {
 
 struct SUIDACKInfo {
   std::string SUID;          // FSU编码
-  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
+  std::string Result;        // 1:SUCCESS或 0:FAILURE
   std::string FailureCode;   //失败错误码，有限枚举
   std::string FailureCause;  // 失败原因
   XPACK(O(SUID, Result, FailureCode, FailureCause));
@@ -143,7 +143,7 @@ struct FTPACKInfo {
   std::string UserName;
   std::string Password;
   std::string FTPPort;
-  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
+  std::string Result;        // 1:SUCCESS或 0:FAILURE
   std::string FailureCode;   //失败错误码，有限枚举
   std::string FailureCause;  // 失败原因
   XPACK(O(SUID, UserName, Password, FTPPort, Result, FailureCode, FailureCause));
@@ -179,7 +179,7 @@ struct UploadAlarmInfo {
 
 struct UploadAlarmACKInfo {
   std::string SUID;
-  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
+  std::string Result;        // 1:SUCCESS或 0:FAILURE
   std::string FailureCode;   //失败错误码，有限枚举
   std::string FailureCause;  // 失败原因
   std::string SCSerialNo;
@@ -190,10 +190,44 @@ struct UploadAlarmACKInfo {
 };
 
 struct GetAlarmACKInfo {
-  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
+  std::string Result;        // 1:SUCCESS或 0:FAILURE
   std::string FailureCode;   //失败错误码，有限枚举
   std::string FailureCause;  // 失败原因
   std::vector<TAlarmInfo> Values;
 
   XPACK(O(Result, FailureCode, FailureCause), A(Values, "xml:Values,vl@Values"));
+};
+
+struct SPConfigOptionInfo {
+  EnumType Type;              //监控点种类
+  std::string SPID;           //监控点ID
+  EnumConfigOption OptionID;  //配置方案选项
+  XPACK(O(Type, SPID, OptionID));
+};
+struct DeviceConfigOptionInfo {
+  std::string ID;
+  std::vector<SPConfigOptionInfo> TConfigOptions;
+  XPACK(O(ID, TConfigOptions));
+};
+
+struct SetConfigOptionInfo {
+  std::string SUID;                           // SUID
+  DeviceList<DeviceConfigOptionInfo> Values;  //设备列表
+  XPACK(O(SUID, Values));
+};
+
+struct SetConfigOptionResult {
+  std::string ID;  //设备ID
+  std::vector<std::string> SuccessList;
+  std::vector<std::string> FailList;
+  XPACK(O(ID, SuccessList, FailList));
+};
+
+struct SetConfigOptionACKInfo {
+  std::string SUID;
+  std::string Result;        // 1:SUCCESS或 0:FAILURE
+  std::string FailureCode;   //失败错误码，有限枚举
+  std::string FailureCause;  // 失败原因
+  std::vector<SetConfigOptionResult> DeviceList;
+  XPACK(O(SUID, Result, FailureCode, FailureCause, DeviceList));
 };

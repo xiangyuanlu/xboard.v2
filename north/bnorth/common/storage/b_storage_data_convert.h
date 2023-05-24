@@ -30,10 +30,6 @@ class StorageDataConvert {
   //告警规则转换(广东电信)
   static void Storage2Json(const StorageRule &objRule, std::string &strRule);
   static void Json2Storage(const std::string &strRule, StorageRule &objRule);
-
-  //平台告警信息与第三方告警信息的转换(广东电信)
-  // static void Event2Alarm(const EventInfo &event, TelcomAlarm &alarm);
-  // static void Alarm2Event(const TelcomAlarm &alarm, EventInfo &event);
 };
 
 }  // namespace xboard

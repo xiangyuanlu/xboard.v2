@@ -17,11 +17,10 @@
         "signalType": 9,
         "alarmMeaning": 10,
         "normalMeaning": 11,
-        "mapperValue": 13
+        "optionID": 15
     },
     "spotTemp": {
         "operator": 14,
-        "optionID": 15,
         "alarmLevel": 16,
         "alarmThreshold": 17,
         "startDelay": 18,

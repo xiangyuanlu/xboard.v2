@@ -1,5 +1,6 @@
 #include "CTC_center.h"
 
+#include "CTC_stdconfig_option.h"
 #include "alarm/b_alarm_mgr.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
@@ -36,6 +37,12 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
   auto initMapPath = m_cfg->BNorthHome + m_cfg->fileConf.initMap;
   if (!ResourceMgr::GetInstance()->LoadCSVResource(initMapPath)) return CONFIG_ERROR;
 
+  StdOptionMgr::GetInstance().LoadStdFile();
+
+  // test
+  std::string instanceFile = m_cfg->BNorthHome + "SUConfigInstance.xml";
+  ResourceMgr::GetInstance()->GetSUConfigInstance(instanceFile);
+
   return SUCCESS_X;
 }
 
@@ -49,7 +56,7 @@ void CTCCenter::AlarmRuleTest() {
   alarmRule.threshold = 10;
   alarmRule.hysteresis = 0;
   std::string strRule;
-  AlarmDataConvert::Rule2Json(alarmRule, strRule);
+  AlarmDataConvert::CTCRule2Json(alarmRule, strRule);
   m_alarmMgr->AddRule(reId, strRule, "alarm");
 }
 
@@ -87,6 +94,7 @@ int CTCCenter::UpdateOption(const XnorthOption& option) {
   } else {
     m_clientMgr->AddClient(option.id(), optionJson);
   }
+
   return StartPlatformThreads();
 }
 

@@ -2,7 +2,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include "b_alarm_index.h"
 #include "pkg/error/error_code.h"
 
 namespace xbrother {
@@ -40,19 +39,21 @@ int BAlarmMgr::ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpot
   auto itAbsoluteVal = resourceIndexs.find(AlarmAttributeLabel::ABSOLUTEVAL);
   auto itRelativeVal = resourceIndexs.find(AlarmAttributeLabel::RELATIVEVAL);
   auto itHysteresisl = resourceIndexs.find(AlarmAttributeLabel::HYSTERESIS);
+  auto itSPType = resourceIndexs.find(AlarmAttributeLabel::SPType);
   if (itDeviceId == resourceIndexs.end() || itSpid == resourceIndexs.end() || itReid == resourceIndexs.end() ||
       itSPName == resourceIndexs.end() || itNiceName == resourceIndexs.end() || itOperator == resourceIndexs.end() ||
       itOptionId == resourceIndexs.end() || itLevel == resourceIndexs.end() || itThreshold == resourceIndexs.end() ||
       itStartDelay == resourceIndexs.end() || itEndDelay == resourceIndexs.end() || itPeriod == resourceIndexs.end() ||
       itAbsoluteVal == resourceIndexs.end() || itRelativeVal == resourceIndexs.end() ||
-      itHysteresisl == resourceIndexs.end()) {
+      itHysteresisl == resourceIndexs.end() || itSPType == resourceIndexs.end()) {
     return SUCCESS_X;
   }
+  m_devices.insert(deviceSpots.thirdDid);
 
   auto rowDataIt = deviceSpots.spotProxys.begin();
   while (rowDataIt != deviceSpots.spotProxys.end()) {
     TelcomRule ruleObj;
-    RecoureData resourceData;
+    ResourceData resourceData;
     auto ruleData = rowDataIt->second.spotData;
 
     resourceData.deviceID = ruleData[itDeviceId->second];
@@ -70,84 +71,72 @@ int BAlarmMgr::ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpot
     resourceData.absoluteVal = ruleData[itAbsoluteVal->second];
     resourceData.relativeVal = ruleData[itRelativeVal->second];
     resourceData.hysteresis = ruleData[itHysteresisl->second];
+    resourceData.SPType = ruleData[itSPType->second];
+    rowDataIt++;
     if (atoi(resourceData.alarmLevel.c_str()) <= 0) {
       continue;
     }
-    ruleObj.alarmLevel = atoi(resourceData.alarmLevel.c_str());
-    ruleObj.alarmOperator = resourceData.operators;
-    ruleObj.ruleId = resourceData.deviceID + "-" + resourceData.resourceID;
-    ruleObj.name = resourceData.SPName;
-    ruleObj.niceName = resourceData.SpNiceName;
-    ruleObj.startDelay = atoi(resourceData.startDelay.c_str());
-    ruleObj.endDelay = atoi(resourceData.endDelay.c_str());
-    ruleObj.threshold = atof(resourceData.alarmThreshold.c_str());
-    ruleObj.hysteresis = atof(resourceData.hysteresis.c_str());
+    AlarmDataConvert::Resource2CTCRule(resourceData, ruleObj);
     std::string jsonRule;
-    AlarmDataConvert::Rule2Json(ruleObj, jsonRule);
+    AlarmDataConvert::CTCRule2Json(ruleObj, jsonRule);
     AddRule(resourceData.resourceID, jsonRule, RULETYPE_ALARM);
-    m_mapResoure[ruleObj.ruleId] = resourceData;
-
-    rowDataIt++;
+    m_mapResource[ruleObj.ruleId] = resourceData;
   }
 
-  /*std::unordered_map<int, int> m_device2sourceIndex;  //设备访问索引对应表格中的索引
-  std::unordered_map<int, int> m_spot2sourceIndex;    //测点访问索引对应表格中的索引
-  DeviceProxy<SpotResource, DeviceResource> deviceSpotsResource;  //设备和测点信息资源
-  deviceSpotsResource.thirdDid = deviceSpots.thirdDid;
+  return SUCCESS_X;
+}
 
-  auto rowDataIt = deviceSpots.spotProxys.begin();
-  //任意选取一行，得到设备信息
-  for (const auto &[key, value] : deviceIndexs) {
-    auto indexIt = resourceIndexs.find(key);
-    if (indexIt != resourceIndexs.end()) m_device2sourceIndex[value] = indexIt->second;
+int BAlarmMgr::GetResourceData(const std::string &id, ResourceData &data) {
+  auto it = m_mapResource.find(id);
+  if (it != m_mapResource.end()) {
+    data = it->second;
   }
-  for (const auto &[key, value] : spotIndexs) {
-    auto indexIt = resourceIndexs.find(key);
-    if (indexIt != resourceIndexs.end()) m_spot2sourceIndex[value] = indexIt->second;
-  }
-  const auto &rowData = rowDataIt->second.spotData;
+  return SUCCESS_X;
+}
 
-  deviceSpotsResource.deviceData.resize(m_device2sourceIndex.size());
-  for (auto &[indexInDevice, indexInSource] : m_device2sourceIndex) {
-    deviceSpotsResource.deviceData[indexInDevice] = rowData[indexInSource];
-  }
-  //加载需要缓存的测点信息
-  while (rowDataIt != deviceSpots.spotProxys.end()) {
-    SpotProxy<SpotResource> spotResource;
-    spotResource.spotData.spotMessage.resize(m_spot2sourceIndex.size());
-    for (auto &[indexInSpot, indexInSource] : m_spot2sourceIndex) {
-      spotResource.spotData.spotMessage[indexInSpot] = rowDataIt->second.spotData[indexInSource];
+int BAlarmMgr::SetResourceData(const std::string &id, const ResourceData &data) {
+  m_mapResource[id] = data;
+  TelcomRule ruleObj;
+  AlarmDataConvert::Resource2CTCRule(data, ruleObj);
+  std::string jsonRule;
+  AlarmDataConvert::CTCRule2Json(ruleObj, jsonRule);
+  AddRule(data.resourceID, jsonRule, RULETYPE_ALARM);
+  return SUCCESS_X;
+}
+
+int BAlarmMgr::GetDecivceResource(const std::string &deviceId, std::vector<ResourceData> &resources) {
+  for (auto &[key, value] : m_mapResource) {
+    if (value.deviceID == deviceId) {
+      resources.push_back(value);
     }
-    spotResource.spid = rowDataIt->second.spid;
-    spotResource.resourceID = rowDataIt->second.resourceID;
+  }
+  return SUCCESS_X;
+}
 
-    rowDataIt++;
-  }*/
-
-  //在此添加规则
-
+int BAlarmMgr::GetDevices(std::set<std::string> &devices) {
+  devices = m_devices;
   return SUCCESS_X;
 }
 
 int BAlarmMgr::AddRule(const string &reId, string &rule, const string &type) {
   // to do 需要做id转换
-  return m_lssuedAlarmRulefunc(reId, rule, type, "Add");
+  return m_lssuedAlarmRulefunc(reId, rule, type, RULE_OP_ADD);
 }
 
 int BAlarmMgr::GetRule(const string &reId, string &rule, const string &type) {
   // to do 需要做id转换
-  return m_lssuedAlarmRulefunc(reId, rule, type, "Add");
+  return m_lssuedAlarmRulefunc(reId, rule, type, RULE_OP_GET);
 }
 
 int BAlarmMgr::UpdateRule(const string &reId, string &rule, const string &type) {
   // to do 需要做id转换
-  return m_lssuedAlarmRulefunc(reId, rule, type, "Add");
+  return m_lssuedAlarmRulefunc(reId, rule, type, RULE_OP_SET);
 }
 
 int BAlarmMgr::DelRule(const string &reId, const string &type) {
   // to do 需要做id转换
   std::string rule;
-  return m_lssuedAlarmRulefunc(reId, rule, type, "Add");
+  return m_lssuedAlarmRulefunc(reId, rule, type, RULE_OP_DEL);
 }
 
 int BAlarmMgr::AddActiveAlarm(const EventInfo &event) {

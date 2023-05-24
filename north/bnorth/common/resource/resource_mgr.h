@@ -53,6 +53,14 @@ class ResourceMgr : public resource::IResourceSubscriber {
 
   void Degister(const std::string& name, int unusedType = ContextNoticeType::All);
 
+  void SetRow(const std::string& id, const StdConfigOption& data) {
+    m_resourceContext.SetRowData(id, data, m_resourceIndex.GetSourceIndexs());
+  }
+
+  void SaveFile() { m_resourceContext.Save2File(); }
+
+  bool GetSUConfigInstance(const std::string& filePath);
+
  protected:
   void OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) final;
   void OnDevicesUpdate(const std::shared_ptr<nlohmann::json>& resources) final;

@@ -4,7 +4,7 @@
 #include <atomic>
 #include <thread>
 
-#include "b_ftp_service.h"
+#include "b_ftp_mgr.h"
 #include "internal/pkg/platform/platform.h"
 #include "internal/pkg/queue/queue.h"
 #include "resource/resource_mgr.h"
@@ -15,6 +15,7 @@ namespace xboard {
 class BAlarmMgr;
 class StorageMgr;
 class SpotCache;
+class BFtpServerMgr;
 
 class BCenter {
  public:
@@ -34,7 +35,7 @@ class BCenter {
 
   void StopPlatformThreads();
 
-  std::shared_ptr<BFtpService> GetFTPServer() { return m_ftpServer; }
+  std::shared_ptr<BFtpServerMgr> GetFTPServerMgr() { return m_ftpServerMgr; }
   std::shared_ptr<BAlarmMgr> GetAlarmMgr() { return m_alarmMgr; }
 
  private:
@@ -58,15 +59,16 @@ class BCenter {
 
   std::shared_ptr<SpotCache> m_spotCache;  //测点值缓存，来自ResourceMgr
 
-  std::shared_ptr<BAlarmMgr> m_alarmMgr;
-  std::shared_ptr<StorageMgr> m_storageMgr;
-  std::shared_ptr<BFtpService> m_ftpServer;
+  std::shared_ptr<BAlarmMgr> m_alarmMgr{nullptr};
+  std::shared_ptr<StorageMgr> m_storageMgr{nullptr};
+  std::shared_ptr<BFtpServerMgr> m_ftpServerMgr{nullptr};
 
   //维护持久运行的线程，以防止多起
   std::thread m_valueThread;  // spotvalue处理线程
   std::thread m_eventThread;  // events处理线程
 
-  std::atomic<bool> m_runFlag;  //整个北向的运行状态
+  std::atomic<bool> m_runFlag;                                   //整个北向的运行状态
+  std::shared_ptr<fineftp::FtpServer> m_fineftpServer{nullptr};  // ftp服务器
 };
 
 }  // namespace xboard

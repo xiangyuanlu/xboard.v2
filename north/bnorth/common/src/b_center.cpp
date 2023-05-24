@@ -11,7 +11,8 @@ namespace xboard {
 BCenter::BCenter() {
   m_alarmMgr = std::make_shared<BAlarmMgr>();
   m_storageMgr = std::make_shared<StorageMgr>();
-  m_ftpServer = std::make_shared<BFtpService>();
+  m_ftpServerMgr = std::make_shared<BFtpServerMgr>();
+  // m_fineftpServer = std::make_shared<fineftp::FtpServer>(2121);
 }
 
 //平台初始化
@@ -28,7 +29,7 @@ int BCenter::InitPlatform(INorthPlatform* pl) {
 
   m_spotCache = ResourceMgr::GetInstance()->GetSpotCache();
   m_alarmMgr->Init();
-  m_ftpServer->Init();
+  m_ftpServerMgr->Init();
 
   return SUCCESS_X;
 }
@@ -69,6 +70,7 @@ int BCenter::StartPlatformThreads() {
   if (m_eventThread.joinable()) m_eventThread.join();
   std::thread thread_recv_event(&BCenter::RecvEvent, this);
   m_eventThread.swap(thread_recv_event);
+
   return SUCCESS_X;
 }
 

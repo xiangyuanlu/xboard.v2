@@ -1,8 +1,10 @@
 #include "resource_context.h"
 
-#include "rapidcsv.h"
 #include "resource_define.h"
 #include "src/common_util.h"
+#include "third_party/xpack/rapidxml/rapidxml.hpp"
+#include "third_party/xpack/rapidxml/rapidxml_print.hpp"
+#include "third_party/xpack/rapidxml/rapidxml_utils.hpp"
 
 namespace xbrother {
 namespace xboard {
@@ -20,8 +22,9 @@ bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map
   auto spidIndex = spidIndexIt->second;
   auto resourceIDIndex = resourceIDIndexIt->second;
 
-  rapidcsv::Document doc(path);
-  auto rowCount = doc.GetRowCount();
+  // rapidcsv::Document doc(path);
+  m_doc.Load(path);
+  auto rowCount = m_doc.GetRowCount();
   if (rowCount <= 0) return false;
   //通知各模块清理ID引用
   for (const auto& funcIt : m_name2clearFunc) {
@@ -31,7 +34,7 @@ bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map
   decltype(rowCount) currRow = 0;
 
   while (currRow < rowCount) {
-    auto cellValues = doc.GetRow<std::string>(currRow);
+    auto cellValues = m_doc.GetRow<std::string>(currRow);
 
     const std::string& thirdDid = cellValues[thirdDidIndex];
     const std::string& spid = cellValues[spidIndex];
@@ -50,7 +53,7 @@ bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map
     }
     SpotProxy<std::vector<std::string>> spotRow(spid, rid, cellValues);
     currSpotGroup.spotProxys.emplace(spid, spotRow);
-
+    m_spid2index[thirdDid + "-" + spid] = currRow;
     currRow++;
   }
   //通知各模块加载最后一组数据
@@ -63,6 +66,43 @@ bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map
   }
   return true;
 }
+
+void ResourceContext::SetRowData(const std::string& id, const StdConfigOption& data,
+                                 const std::unordered_map<std::string, int>& header2index) {
+  auto itAbs = header2index.find(RuleAttributeLabel::ABSOLUTEVAL);
+  auto itLevel = header2index.find(RuleAttributeLabel::ALARM_LEVEL);
+  auto itTheshold = header2index.find(RuleAttributeLabel::ALARM_THRESHOLD);
+  auto itEnd = header2index.find(RuleAttributeLabel::END_DELAY);
+  auto itHys = header2index.find(RuleAttributeLabel::HYSTERESIS);
+  auto itOption = header2index.find(RuleAttributeLabel::OPTION_ID);
+  auto itPeriod = header2index.find(RuleAttributeLabel::PERIOD);
+  auto itRelativeval = header2index.find(RuleAttributeLabel::RELATIVEVAL);
+  auto itStart = header2index.find(RuleAttributeLabel::START_DELAY);
+  if (itAbs == header2index.end() || itLevel == header2index.end() || itTheshold == header2index.end() ||
+      itEnd == header2index.end() || itHys == header2index.end() || itOption == header2index.end() ||
+      itPeriod == header2index.end() || itRelativeval == header2index.end() || itStart == header2index.end()) {
+    return;
+  }
+
+  auto it = m_spid2index.find(id);
+  if (it != m_spid2index.end()) {
+    auto row = it->second;
+    auto cellValues = m_doc.GetRow<std::string>(row);
+    cellValues[itAbs->second] = data.absoluteVal;
+    cellValues[itLevel->second] = data.alarmLevel;
+    cellValues[itTheshold->second] = data.alarmThreshold;
+    cellValues[itEnd->second] = data.endDelay;
+    cellValues[itHys->second] = data.hysteresis;
+    cellValues[itOption->second] = data.optionID;
+    cellValues[itPeriod->second] = data.period;
+    cellValues[itRelativeval->second] = data.relativeVal;
+    cellValues[itStart->second] = data.startDelay;
+
+    m_doc.SetRow(row, cellValues);
+  }
+}
+
+void ResourceContext::Save2File() { m_doc.Save(); }
 
 void ResourceContext::RegisterClearNotic(const std::string& name, ClearCallback callback) {
   if (callback) m_name2clearFunc[name] = callback;

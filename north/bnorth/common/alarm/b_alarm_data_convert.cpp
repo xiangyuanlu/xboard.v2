@@ -7,7 +7,7 @@ namespace xboard {
 AlarmDataConvert::AlarmDataConvert() {}
 AlarmDataConvert::~AlarmDataConvert() {}
 
-void AlarmDataConvert::Rule2Json(const TelcomRule &objRule, std::string &strRule) {
+void AlarmDataConvert::CTCRule2Json(const TelcomRule &objRule, std::string &strRule) {
   //静态阈值算法
   nlohmann::json js;
   nlohmann::json thresholdPayload;
@@ -43,7 +43,7 @@ void AlarmDataConvert::Rule2Json(const TelcomRule &objRule, std::string &strRule
   strRule = vecRuleJs.dump();
 }
 
-void AlarmDataConvert::Json2Rule(const std::string &strRule, TelcomRule &objRule) {
+void AlarmDataConvert::Json2CTCRule(const std::string &strRule, TelcomRule &objRule) {
   nlohmann::json js = nlohmann::json::parse(strRule);
   if (js.is_discarded()) {
     return;
@@ -175,6 +175,18 @@ void AlarmDataConvert::Event2Alarm(const EventInfo &event, TelcomAlarm &alarm) {
   alarm.suId = "";
 }
 void AlarmDataConvert::Alarm2Event(const TelcomAlarm &alarm, EventInfo &event) {}
+
+void AlarmDataConvert::Resource2CTCRule(const ResourceData &resourceData, TelcomRule &objRule) {
+  objRule.alarmLevel = atoi(resourceData.alarmLevel.c_str());
+  objRule.alarmOperator = resourceData.operators;
+  objRule.ruleId = resourceData.deviceID + "-" + resourceData.resourceID;
+  objRule.name = resourceData.SPName;
+  objRule.niceName = resourceData.SpNiceName;
+  objRule.startDelay = atoi(resourceData.startDelay.c_str());
+  objRule.endDelay = atoi(resourceData.endDelay.c_str());
+  objRule.threshold = atof(resourceData.alarmThreshold.c_str());
+  objRule.hysteresis = atof(resourceData.hysteresis.c_str());
+}
 
 }  // namespace xboard
 }  // namespace xbrother

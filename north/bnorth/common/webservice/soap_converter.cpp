@@ -31,6 +31,9 @@ std::string StringConverter::ToSoapString(const SoapMessage& soapMessage, const 
 std::string SafetyStringConverter::ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader) {
   auto msgStr = soapMessage.ToString();
 
+  // msgStr =
+  //     "<PK_Type><Name>GET_SUFTP_ACK</Name><Code>802</Code></PK_Type><Info><SUID>44-55-53-54-00-00</SUID><UserName/"
+  //     "><Password/><FTPPort/><Result>SUCCESS</Result><FailureCode/><FailureCause/></Info>";
   auto timeStamp = GetCurrentTime();
   auto sign = crypto::SHA256(msgStr + timeStamp + m_password);
   //<Request TimeStamp="2023-01-01 00:00:01" Sign="9AD1D54518A21D15090B">

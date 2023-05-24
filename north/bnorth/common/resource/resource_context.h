@@ -12,7 +12,9 @@ PS:去除表头(rapidcsv默认表头和数据分开，GetRowCount只记数据行
 
 #include <functional>
 #include <nlohmann/json.hpp>
+#include <unordered_map>
 
+#include "rapidcsv.h"
 #include "resource_proxy.h"
 
 namespace xbrother {
@@ -28,6 +30,18 @@ enum ContextNoticeType {
 enum class ResourceType {
   Device,  //设备
   Spot     //测点
+};
+
+struct StdConfigOption {
+  std::string absoluteVal;
+  std::string alarmLevel;
+  std::string alarmThreshold;
+  std::string endDelay;
+  std::string optionID;
+  std::string period;
+  std::string relativeVal;
+  std::string startDelay;
+  std::string hysteresis;
 };
 
 //通知各模块清空ID相关缓存
@@ -52,10 +66,17 @@ class ResourceContext {
 
   void Degister(const std::string& name, int unusedType = ContextNoticeType::All);
 
+  void SetRowData(const std::string& id, const StdConfigOption& data,
+                  const std::unordered_map<std::string, int>& header2index);
+
+  void Save2File();
+
  private:
   std::unordered_map<std::string, ClearCallback> m_name2clearFunc;
   std::unordered_map<std::string, ParseCallback> m_name2loadFunc;
   std::unordered_map<std::string, FinishCallback> m_name2finishFunc;
+  rapidcsv::Document m_doc;
+  std::unordered_map<std::string, int> m_spid2index;
 };
 
 }  // namespace xboard

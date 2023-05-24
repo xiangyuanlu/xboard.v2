@@ -11,6 +11,7 @@ target_sources(${TARGET_NAME} PRIVATE
 ./CTC_client_mgr.cpp
 ./CTC_indexer.cpp
 ./CTC_util.cpp
+./CTC_stdconfig_option.cpp
 ./container/t_semaphore_container.cpp
 )
 

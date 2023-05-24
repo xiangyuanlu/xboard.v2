@@ -14,6 +14,11 @@ using namespace std;
 #define RULETYPE_FILTER "filter"
 #define RULETYPE_COMPRESS "compress"
 
+#define RULE_OP_ADD "Add"
+#define RULE_OP_DEL "Del"
+#define RULE_OP_GET "Get"
+#define RULE_OP_SET "Set"
+
 enum StatusEvenState { ResourceStatus_error = 0, ResourceStatus_recover };
 enum ThresholdOperator {
   Gt = 1,  //大于

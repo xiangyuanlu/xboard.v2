@@ -19,7 +19,8 @@ struct ClientConf {
 struct FileConf {
   std::string initMap;      //初始化点表
   std::string indexConfig;  //索引配置文件
-  XPACK(O(initMap, indexConfig));
+  std::string ftpConfig;
+  XPACK(O(initMap, indexConfig, ftpConfig));
 };
 
 struct BNorthConf {

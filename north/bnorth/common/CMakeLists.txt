@@ -11,7 +11,7 @@ target_sources(${TARGET_NAME} PRIVATE
 ./resource/resource_context.cpp
 ./resource/resource_mgr.cpp
 
-./src/b_ftp_service.cpp
+./src/b_ftp_mgr.cpp
 ./src/b_common.cpp
 ./src/common_util.cpp
 ./src/b_client_mgr.cpp
