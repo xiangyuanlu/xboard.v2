@@ -21,6 +21,24 @@ bool SoapHookClient::SendRequest(const std::string& target, const SoapMessage& r
   return res;
 }
 
+bool SoapHookClient::SendRequest(const std::string& target, const SoapMessage& req,
+                                 const std::shared_ptr<IStringConverter>& strCvt, SoapResponse& resp,
+                                 const std::shared_ptr<ISoapMessageConverter>& messageCvt) {
+  m_avaliable = false;
+  auto res = SoapClient::SendRequest(target, req, strCvt, resp, messageCvt);
+  m_avaliable = true;
+  return res;
+}
+
+bool SoapHookClient::SendRequest(const std::string& target, const SoapMessage& req,
+                                 const std::shared_ptr<IStringConverter>& strCvt, SoapResponse& resp,
+                                 const std::shared_ptr<ISoapMessageConverter>& messageCvt, size_t timeOut) {
+  m_avaliable = false;
+  auto res = SoapClient::SendRequest(target, req, strCvt, resp, messageCvt, timeOut);
+  m_avaliable = true;
+  return res;
+}
+
 bool SoapHookClient::SendRequest(const std::string& target, const SoapMessage& req, RequestCallback reqCallback) {
   m_avaliable = false;
   auto res = SoapClient::SendRequest(target, req, reqCallback);

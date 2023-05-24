@@ -3,6 +3,7 @@
 #include "CTC_center.h"
 #include "CTC_define.h"
 #include "CTC_message.h"
+#include "pkg/util/log/log.h"
 
 namespace xbrother {
 namespace xboard {
@@ -10,8 +11,8 @@ using namespace ctc;
 
 void CTCClient::InitMessageProxy() {
   auto messageProxy = std::make_shared<SoapMessageProxy>(
-      std::make_unique<SafetyStringConverter>(soapTemplateMgr.GetInputTemplate(), m_registerConf.password),
-      std::make_unique<SafetySoapMessageConverter>(soapTemplateMgr.GetOutputTemplate(), m_registerConf.password));
+      std::make_shared<SafetyStringConverter>(soapTemplateMgr.GetInputTemplate(), m_registerConf.password),
+      std::make_shared<SafetySoapMessageConverter>(soapTemplateMgr.GetOutputTemplate(), m_registerConf.password));
   m_clientFactory.UpdateMessageProxy(messageProxy);
 }
 
@@ -26,25 +27,30 @@ bool CTCClient::UpdateOption(const nlohmann::json& sourceJson) {
       registerPasswordIt == sourceJson.end()) {
     return false;
   }
+
   // SC注册机路径和采集机路径用同一个
-  auto SC_addressIt = sourceJson.find(CTCDefine::SC_ADDRESS);
-  if (registerIPIt != sourceJson.end()) m_SCConf.address = *SC_addressIt;
+  auto address = std::string(sourceJson[CTCDefine::SC_ADDRESS]);
+  if (address != m_SCConf.address) m_SCConf.address = address;
 
   bool restartFlag = false;
   std::string registerURL =
       "http://" + std::string(*registerIPIt) + ":" + std::string(*registerPortIt) + m_SCConf.address;
-  if (m_registerConf.URL != registerURL || m_registerConf.name != *registerIPIt ||
-      m_registerConf.password != *registerIPIt) {
+  if (m_registerConf.URL != registerURL || m_registerConf.name != *registerNameIt ||
+      m_registerConf.password != *registerPasswordIt) {
     restartFlag = true;
     m_registerConf.URL = registerURL;
-    m_registerConf.name = *registerIPIt;
-    m_registerConf.password = *registerIPIt;
+    m_registerConf.name = *registerNameIt;
+    m_registerConf.password = *registerPasswordIt;
   }
 
-  //不从页面配置加载采集机信息
-
-  // auto SC_IPIt = sourceJson.find(CTCDefine::SC_IP);
-  // auto SC_portIt = sourceJson.find(CTCDefine::SC_PORT);
+  //也从页面配置加载采集机信息，以便调试时不需要注册就能上报
+  auto SC_IP = std::string(sourceJson[CTCDefine::SC_IP]);
+  auto SC_port = std::string(sourceJson[CTCDefine::SC_PORT]);
+  if (!SC_IP.empty() || !SC_port.empty()) {
+    m_SCConf.IP = SC_IP;
+    m_SCConf.port = SC_port;
+    m_SCConf.URL = "http://" + m_SCConf.IP + ":" + m_SCConf.port + m_SCConf.address;
+  }
 
   auto SC_inputTemplateIt = sourceJson.find(CTCDefine::SC_INPUT_TEMPLATE);
   auto SC_outputTemplateIt = sourceJson.find(CTCDefine::SC_OUTPUT_TEMPLATE);
@@ -72,7 +78,7 @@ void CTCClient::Stop() {
 }
 
 void CTCClient::Run() {
-  if (!Login()) {
+  if (!CheckLogin() && !Login()) {
     m_clientState = BClientState::Destroyed;
     return;
   }
@@ -89,29 +95,58 @@ bool CTCClient::Login() {
   loginInfo.SUIP = ctcConfig->localInfoConf.SUIP;
   loginInfo.SUPort = ctcConfig->runtimeServerConf->port;
   loginInfo.UserName = m_registerConf.name;
-  loginInfo.PassWord = m_registerConf.password;
+  loginInfo.Password = m_registerConf.password;
+  loginInfo.SUModel = ctcConfig->localInfoConf.hardwareModel;
   loginInfo.SUHardVer = ctcConfig->localInfoConf.hardwareVersion;
-  loginInfo.SUVendor = ctcConfig->localInfoConf.hardwareModel;
+  loginInfo.SUVendor = ctcConfig->localInfoConf.manufacturer;
   loginInfo.SUSoftVer = ctcConfig->localInfoConf.softwareVersion;
 
-  SoapMessage req({"Login", "101"}, std::make_shared<UserData>(loginInfo));
+  SoapMessage req({"LOGIN", "101"}, std::make_shared<UserData>(loginInfo));
+  //注册的回包可能没有时间戳和签名
+  const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
+  auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
   while (m_runFlag) {
     SoapResponse resp;
-    if (soapClient->SendRequest(m_registerConf.URL, req, resp)) {
-      //注册成功，结束
+    if (soapClient->SendRequest(m_registerConf.URL, req, strCvt, resp, msgCvt)) {
       LoginACKInfo ackInfo;
       resp.userData->GetObject(ackInfo);
-      m_SCConf.IP = ackInfo.SCIP;
-      m_SCConf.port = ackInfo.SCPort;
-      m_SCConf.URL = m_SCConf.IP + ":" + m_SCConf.port + m_SCConf.address;
-
-      return true;
+      if (ackInfo.Result == CTCDefine::RESULT_SUCCESS) {
+        //注册成功，结束
+        m_SCConf.IP = ackInfo.SCIP;
+        m_SCConf.port = ackInfo.SCPort;
+        m_SCConf.URL = "http://" + m_SCConf.IP + ":" + m_SCConf.port + m_SCConf.address;
+        Info("bnorth: LOGIN SUCCESS, SC_IP:{}, SC_Port:{}", m_SCConf.IP, m_SCConf.port);
+        return true;
+      } else {
+        //注册失败:TODO:视情况继续注册或结束
+        Error("bnorth: Login {} Failed, FailureCode:{}, FailureCause:{}", m_registerConf.URL, ackInfo.FailureCode,
+              ackInfo.FailureCause);
+      }
     }
     std::unique_lock<std::mutex> lock(m_runMtx);
-    m_runVar.wait_for(lock, std::chrono::seconds(60));
+    m_runVar.wait_for(lock, std::chrono::seconds(ctcConfig->debugConf.registerCycle));
     //提前被唤醒，将直接退出
   }
   return false;
+}
+
+bool CTCClient::CheckLogin() {
+  SUIDInfo reqInfo;
+  reqInfo.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
+  SoapMessage req({"SUREADY", "103"}, std::make_shared<UserData>(reqInfo));
+  const auto& soapClient = m_clientFactory.GetClient();
+  SoapResponse resp;
+  if (!soapClient->SendRequest(m_registerConf.URL, req, resp)) {
+    return false;
+  }
+  CommonACKInfo ackInfo;
+  resp.userData->GetObject(ackInfo);
+  if (ackInfo.Result != CTCDefine::RESULT_SUCCESS) {
+    Error("bnorth: CheckLogin on {} result: {}, FailureCode:{}, FailureCause:{}", m_registerConf.URL,
+          ackInfo.FailureCode, ackInfo.FailureCause);
+    return false;
+  }
+  return true;
 }
 
 }  // namespace xboard

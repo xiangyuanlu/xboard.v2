@@ -31,7 +31,6 @@ class ResourceMgr : public resource::IResourceSubscriber {
 
   bool LoadCSVResource(const std::string& path);
 
-  // inline std::shared_ptr<SpotCache> GetSpotCache() { return m_spotCache; }
   inline const ResourceIndex& GetResourceIndex() { return m_resourceIndex; }
   std::shared_ptr<SpotCache> GetSpotCache() { return m_spotCache; }
 

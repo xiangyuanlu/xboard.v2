@@ -5,6 +5,7 @@
 namespace xbrother {
 namespace xboard {
 
+// PK_Type和Info两个节点
 bool SoapMessage::Load(std::string str) {
   auto NamePos = str.find("Name");
   if (NamePos == std::string::npos) return false;
@@ -22,8 +23,9 @@ bool SoapMessage::Load(std::string str) {
   }
 
   auto InfoPos = str.find("<Info", NameEndPos);
-  if (InfoPos == std::string::npos) return false;
-  auto userData = str.substr(InfoPos);
+  auto InfoEndPos = str.rfind("</Info");
+  if (InfoPos == std::string::npos || InfoEndPos == std::string::npos) return false;
+  auto userData = str.substr(InfoPos, InfoEndPos - InfoPos + 7);
   //使用默认构造，避免调用模板方法
   m_userData = std::make_shared<UserData>();
   m_userData->SetSerialData(std::move(userData));

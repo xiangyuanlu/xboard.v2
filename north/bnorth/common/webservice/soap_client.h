@@ -26,9 +26,23 @@ class SoapClient {
 
   void UpdateMessageProxy(const std::shared_ptr<SoapMessageProxy>& messageProxy);
 
+  //一般交互使用
+
   virtual bool SendRequest(const std::string& target, const SoapMessage& req, SoapResponse& resp);
 
   virtual bool SendRequest(const std::string& target, const SoapMessage& req, SoapResponse& resp, size_t timeOut);
+
+  //指定转换器
+
+  virtual bool SendRequest(const std::string& target, const SoapMessage& req,
+                           const std::shared_ptr<IStringConverter>& strCvt, SoapResponse& resp,
+                           const std::shared_ptr<ISoapMessageConverter>& messageCvt);
+
+  virtual bool SendRequest(const std::string& target, const SoapMessage& req,
+                           const std::shared_ptr<IStringConverter>& strCvt, SoapResponse& resp,
+                           const std::shared_ptr<ISoapMessageConverter>& messageCvt, size_t timeOut);
+
+  //不将报文解析成userdata对象，使用回调直接获取转义后的报文
 
   virtual bool SendRequest(const std::string& target, const SoapMessage& req, RequestCallback reqCallback);
 

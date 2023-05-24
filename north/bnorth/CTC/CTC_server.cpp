@@ -84,7 +84,7 @@ std::shared_ptr<UserData> CTCServer::GetSPConfigOption(const std::shared_ptr<Use
   req->GetObject(reqInfo);
   if (reqInfo.DeviceList.empty()) return nullptr;
 
-  ValuesACKInfo<DeviceList<DeviceConfigOptionInfo>> respInfo;
+  CommonACKInfo<DeviceList<DeviceConfigOptionInfo>> respInfo;
   respInfo.SUID = reqInfo.SUID;
   //获取全部测点的情况
   if (ctc_util::CheckThridDIDRefersALL(reqInfo.DeviceList.begin()->ID)) {
@@ -183,7 +183,7 @@ std::shared_ptr<UserData> CTCServer::GetData(const std::shared_ptr<UserData>& re
   req->GetObject(reqInfo);
   if (reqInfo.DeviceList.empty()) return nullptr;
 
-  ValuesACKInfo<DeviceList<DeviceTSemaphores>> respInfo;
+  CommonACKInfo<DeviceList<DeviceTSemaphores>> respInfo;
   respInfo.SUID = reqInfo.SUID;
   //获取全部测点的情况
   if (ctc_util::CheckThridDIDRefersALL(reqInfo.DeviceList.begin()->ID)) {

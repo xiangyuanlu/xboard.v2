@@ -7,7 +7,6 @@ SoapClient::SoapClient(const std::shared_ptr<SoapMessageProxy>& messageProxy, in
     : m_messageProxy(messageProxy), m_defaultTimeout(defaultTimeout) {
   m_http_client = cinatra::client_factory::instance().new_client();
   m_http_client->add_header("Content-Type", "text/xml");
-  m_http_client->add_header("Accept-Encoding", "gzip,deflate");
   m_http_client->add_header("SOAPAction", "");
 }
 
@@ -35,6 +34,26 @@ bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, 
 
   SoapMessage respMessage;
   if (!m_messageProxy->Decode(resp.resp_body, respMessage)) return false;
+  soapResp.userData = respMessage.GetUserData();
+  return true;
+}
+
+bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req,
+                             const std::shared_ptr<IStringConverter>& strCvt, SoapResponse& resp,
+                             const std::shared_ptr<ISoapMessageConverter>& messageCvt) {
+  return SendRequest(target, req, strCvt, resp, messageCvt, m_defaultTimeout);
+}
+
+bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req,
+                             const std::shared_ptr<IStringConverter>& strCvt, SoapResponse& soapResp,
+                             const std::shared_ptr<ISoapMessageConverter>& messageCvt, size_t timeOut) {
+  std::string reqContent = strCvt->ToSoapString(req, MessageDefine::Request);
+  auto resp = m_http_client->post(target, reqContent, cinatra::req_content_type::none, timeOut);
+  soapResp.status = resp.status;
+  if (resp.status != SoapStatusCode::ok) return false;
+
+  SoapMessage respMessage;
+  if (!messageCvt->ToSoapMessage(resp.resp_body, respMessage)) return false;
   soapResp.userData = respMessage.GetUserData();
   return true;
 }

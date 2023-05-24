@@ -1,15 +1,6 @@
 // B接口客户端，使用soap客户端与SC进行通信
 //原则上，每个客户端都可以使用自己的wsdl(SC->SC)
 //客户端创建即运行
-/*
-测试报文
-LOGIN
-SUREADY
-ASK_SCHEMECONFIG
-SEND_FACTORYCONFIG
-ASK_FACTORYCONFIG
-SEND_ALARM
-*/
 #pragma once
 
 #include <nlohmann/json.hpp>

@@ -46,11 +46,10 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
   auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
   if (!ResourceMgr::GetInstance()->LoadCSVResource(initMapPath)) return CONFIG_ERROR;
 
-  StdOptionMgr::GetInstance().LoadStdFile();
+  // StdOptionMgr::GetInstance().LoadStdFile();
 
-  // test
-  std::string instanceFile = m_cfg->commonConf.BNorthHome + "SUConfigInstance.xml";
-  ResourceMgr::GetInstance()->GetSUConfigInstance(instanceFile);
+  // std::string instanceFile = m_cfg->commonConf.BNorthHome + "SUConfigInstance.xml";
+  // ResourceMgr::GetInstance()->GetSUConfigInstance(instanceFile);
 
   return SUCCESS_X;
 }

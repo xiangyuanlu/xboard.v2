@@ -1,3 +1,12 @@
+/*
+报文类型
+LOGIN 101
+SUREADY 103
+ASK_SCHEMECONFIG 201
+ASK_FACTORYCONFIG 301
+SEND_FACTORYCONFIG 303
+SEND_ALARM 601
+*/
 #pragma once
 #include <condition_variable>
 
@@ -37,6 +46,8 @@ class CTCClient : public BClient {
   void Run();
 
   bool Login();
+
+  bool CheckLogin();
 
  private:
   RegisterConf m_registerConf;       // SC注册机配置

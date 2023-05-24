@@ -25,15 +25,24 @@ struct TSemaphore {
 /************************ 通用 ************************/
 
 //通用回复值报文
-template <typename T>
-struct ValuesACKInfo {
+template <typename T = void>
+struct CommonACKInfo {
   std::string SUID;          // FSU编码
   std::string Result;        // 1:SUCCESS或 0:FAILURE
   std::string FailureCode;   //失败错误码，有限枚举
   std::string FailureCause;  // 失败原因
   T Values;                  //值列表
   XPACK(O(SUID, Result, FailureCode, FailureCause, Values));
-  // ValuesACKInfo() : Result(EnumResult::SUCCESS) {}
+};
+
+//空值回复特化
+template <>
+struct CommonACKInfo<void> {
+  std::string SUID;          // FSU编码
+  std::string Result;        // 1:SUCCESS或 0:FAILURE
+  std::string FailureCode;   //失败错误码，有限枚举
+  std::string FailureCause;  // 失败原因
+  XPACK(O(SUID, Result, FailureCode, FailureCause));
 };
 
 //设备列表
@@ -76,7 +85,7 @@ struct SUIDInfo {
 
 struct LoginInfo {
   std::string UserName;   // SC注册机认证用用户名
-  std::string PassWord;   // SC注册机认证用口令
+  std::string Password;   // SC注册机认证用口令
   std::string SUID;       // FSU编码
   std::string SUIP;       //分配给FSU的IP地址
   std::string SUPort;     // FSU WebService 的端口号
@@ -84,7 +93,7 @@ struct LoginInfo {
   std::string SUModel;    // FSU的型号
   std::string SUHardVer;  // FSU的硬件版本号
   std::string SUSoftVer;  // FSU的软件版本号
-  XPACK(O(UserName, PassWord, SUID, SUIP, SUPort, SUVendor, SUModel, SUHardVer, SUSoftVer));
+  XPACK(O(UserName, Password, SUID, SUIP, SUPort, SUVendor, SUModel, SUHardVer, SUSoftVer));
 };
 
 struct LoginACKInfo {

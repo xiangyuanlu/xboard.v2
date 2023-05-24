@@ -50,8 +50,8 @@ void SoapServer::InitRoute() {}
 //初始化消息代理，指定格式转化器(编解码)
 void SoapServer::InitMessageProxy() {
   auto messageProxy =
-      std::make_shared<SoapMessageProxy>(std::make_unique<StringConverter>(soapTemplateMgr.GetOutputTemplate()),
-                                         std::make_unique<SoapMessageConverter>(soapTemplateMgr.GetInputTemplate()));
+      std::make_shared<SoapMessageProxy>(std::make_shared<StringConverter>(soapTemplateMgr.GetOutputTemplate()),
+                                         std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetInputTemplate()));
   m_router->InitMessageProxy(messageProxy);
 }
 
