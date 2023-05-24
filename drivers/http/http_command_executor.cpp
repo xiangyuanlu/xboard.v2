@@ -124,8 +124,6 @@ int HttpCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     brd->status_.SetCommandState(brd->board_info_->resource_id, command);
   }
   return cmdSts;
-
-  return 0;
 }
 
 CommandStatus HttpCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {

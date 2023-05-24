@@ -2685,7 +2685,7 @@ void codecmanager::Init() {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
       std::string res = "";
-      
+
       if(size>0){
         for (int i = startPos; i < (startPos + size); i++) {
         res += HexTOChar(valBuffer[i] >> 4);
@@ -2694,10 +2694,10 @@ void codecmanager::Init() {
       }else{
         for (int i = 0; i < param.count; i++) {
         res+= HexTOChar(valBuffer[i] >> 4);
-        res+= HexTOChar(valBuffer[i] & 0x0f);  
+        res += HexTOChar(valBuffer[i] & 0x0f);
       }
       }
-     
+
 
       value = res;
       return 0;
@@ -4136,7 +4136,6 @@ void codecmanager::Init() {
       } catch (...) {
         return -1;
       }
-      return 0;
     };
     return bf;
   };

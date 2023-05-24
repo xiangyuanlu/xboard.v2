@@ -93,7 +93,7 @@ int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
       if (cmdSantak->TryPushSpot(spot, cmdId, spotIdInCmdInt)) {
         board->spotByIdx_[spot->id] = spot;
         break;
-        cmdSantak->SetPriority(priority);
+        // cmdSantak->SetPriority(priority);
       }
     }
   }

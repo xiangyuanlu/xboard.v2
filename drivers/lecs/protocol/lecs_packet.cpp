@@ -118,16 +118,15 @@ int LecsResponsePacket::unpack() {
     errMsg_ = "RTN_RETURN_ERR|" + std::to_string(RTN);
     return -1;
   }
-  if (size < totalLen) {
-    errMsg_ = "LENGTH_ERR|" + std::to_string(totalLen) + "|" + std::to_string(size);
+  if (size < totalLen_) {
+    errMsg_ = "LENGTH_ERR|" + std::to_string(totalLen_) + "|" + std::to_string(size);
     return 0;
   }
-  if (buf[totalLen - 1] != 0x0D) {
-    errMsg_ = "TAIL_ERR|" + std::to_string(0x0D) + "|" + std::to_string(buf[totalLen - 1]);
+  if (buf[totalLen_ - 1] != 0x0D) {
+    errMsg_ = "TAIL_ERR|" + std::to_string(0x0D) + "|" + std::to_string(buf[totalLen_ - 1]);
     return -1;
   }
-  size = totalLen;
-  return size;
+  return totalLen_;
 }
 
 LecsResponsePacket::LecsResponsePacket(int addr, int ver) {
