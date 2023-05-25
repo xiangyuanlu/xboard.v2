@@ -402,8 +402,6 @@ int StrategyScheduleSimple::GetStrategyList(const GetStrategyListReq *request,
   response->set_total(name2Desc_.size());
   name2DescLock_.unlock();
   return SUCCESS_X;
-
-  return 1;
 }
 
 int StrategyScheduleSimple::GetStrategyContent(const StrategyName *request,

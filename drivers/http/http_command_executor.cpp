@@ -33,6 +33,7 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
         spot->lastValue_ = result;
       } else {
+        std::lock_guard<std::mutex> lock(spot->mtxVal_);
         spot->lastValue_ = "-";
         parseFailed = true;
       }
@@ -123,8 +124,6 @@ int HttpCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     brd->status_.SetCommandState(brd->board_info_->resource_id, command);
   }
   return cmdSts;
-
-  return 0;
 }
 
 CommandStatus HttpCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {

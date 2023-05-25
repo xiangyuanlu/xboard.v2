@@ -31,6 +31,7 @@ bool LecsCommand::TryPushSpot(std::shared_ptr<Spot> spot, int cid1, int cid2, st
       bitOffset = totalLen_ * 8;
       totalLen_ += length;
       lastLen_ = length;
+      resp->totalLen_ += length;
     }
 
   } else {
