@@ -50,6 +50,24 @@ class CTCDefine {
   constexpr static const char *SOFTWARE_VERSION = "softwareVersion";
 };
 
+//只需要定义SU上报SC的报文即可
+
+class CTCPkType {
+ public:
+  constexpr static const char *LOGIN = "LOGIN";
+  constexpr static const char *LOGIN_CODE = "101";
+  constexpr static const char *SUREADY = "SUREADY";
+  constexpr static const char *SUREADY_CODE = "103";
+  constexpr static const char *ASK_SCHEMECONFIG = "ASK_SCHEMECONFIG";
+  constexpr static const char *ASK_SCHEMECONFIG_CODE = "201";
+  constexpr static const char *ASK_FACTORYCONFIG = "ASK_FACTORYCONFIG";
+  constexpr static const char *ASK_FACTORYCONFIG_CODE = "301";
+  constexpr static const char *SEND_FACTORYCONFIG = "SEND_FACTORYCONFIG";
+  constexpr static const char *SEND_FACTORYCONFIG_CODE = "303";
+  constexpr static const char *SEND_ALARM = "SEND_ALARM";
+  constexpr static const char *SEND_ALARM_CODE = "601";
+};
+
 //电信运营商独有的属性名称
 class AttributeLabel {
  public:

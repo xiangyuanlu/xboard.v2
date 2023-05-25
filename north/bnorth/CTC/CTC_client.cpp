@@ -4,6 +4,7 @@
 #include "CTC_define.h"
 #include "CTC_message.h"
 #include "pkg/util/log/log.h"
+#include "src/common_util.h"
 
 namespace xbrother {
 namespace xboard {
@@ -77,6 +78,21 @@ void CTCClient::Stop() {
   if (m_processThread.joinable()) m_processThread.join();
 }
 
+bool CTCClient::CommandLog(const std::string& reqArgs, std::string& result) {
+  nlohmann::json reqJson = nlohmann::json::parse(reqArgs);
+  auto pkTypeIt = reqJson.find("PK_Type");
+  auto argsIt = reqJson.find("args");
+  if (pkTypeIt == reqJson.end() || argsIt == reqJson.end()) return false;
+  // TODO:需要注册才能发送的报文,先检查是否允许&&已经配置了采集器IP
+  // if (pkType == CTCPkType::LOGIN || pkType == CTCPkType::SUREADY) {
+  // }
+  const auto& soapClient = m_clientFactory.GetClient();
+  auto reqMsg = CreateRequestMsg(*pkTypeIt, *argsIt);
+  auto sendCallback = [&result](const std::string& req, const std::string& resp) { result = req + "\r\n" + resp; };
+  soapClient->SendRequest(m_registerConf.URL, reqMsg, sendCallback);
+  return true;
+}
+
 void CTCClient::Run() {
   if (!CheckLogin() && !Login()) {
     m_clientState = BClientState::Destroyed;
@@ -101,7 +117,7 @@ bool CTCClient::Login() {
   loginInfo.SUVendor = ctcConfig->localInfoConf.manufacturer;
   loginInfo.SUSoftVer = ctcConfig->localInfoConf.softwareVersion;
 
-  SoapMessage req({"LOGIN", "101"}, std::make_shared<UserData>(loginInfo));
+  SoapMessage req({CTCPkType::LOGIN, CTCPkType::LOGIN_CODE}, std::make_shared<UserData>(loginInfo));
   //注册的回包可能没有时间戳和签名
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
   auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
@@ -133,7 +149,7 @@ bool CTCClient::Login() {
 bool CTCClient::CheckLogin() {
   SUIDInfo reqInfo;
   reqInfo.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
-  SoapMessage req({"SUREADY", "103"}, std::make_shared<UserData>(reqInfo));
+  SoapMessage req({CTCPkType::SUREADY, CTCPkType::SUREADY_CODE}, std::make_shared<UserData>(reqInfo));
   const auto& soapClient = m_clientFactory.GetClient();
   SoapResponse resp;
   if (!soapClient->SendRequest(m_registerConf.URL, req, resp)) {
@@ -147,6 +163,18 @@ bool CTCClient::CheckLogin() {
     return false;
   }
   return true;
+}
+
+//传入报文类型和参数,创建一个请求消息(调试用)
+SoapMessage CTCClient::CreateRequestMsg(const std::string& pkType, const nlohmann::json& args) {
+  if (pkType == CTCPkType::LOGIN) {
+    LoginInfo reqInfo(args);
+    return SoapMessage({CTCPkType::LOGIN, CTCPkType::LOGIN_CODE}, std::make_shared<UserData>(reqInfo));
+  } else if (pkType == CTCPkType::SUREADY) {
+    SUIDInfo reqInfo(args);
+    return SoapMessage({CTCPkType::SUREADY, CTCPkType::SUREADY_CODE}, std::make_shared<UserData>(reqInfo));
+  }
+  return SoapMessage();
 }
 
 }  // namespace xboard

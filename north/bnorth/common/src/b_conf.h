@@ -22,9 +22,10 @@ struct FileConf {
   std::string initMap;      //初始化点表名称
   std::string indexConfig;  //索引配置文件名称
   std::string ftpConfig;
-  std::string linkSchema;     //连接信息schema
-  std::string commandSchema;  //指令schema
-  XPACK(O(initMap, indexConfig, ftpConfig, linkSchema, commandSchema));
+  std::string linkSchema;      //连接信息schema
+  std::string commandSchema;   //指令schema
+  std::string defaultCmdArgs;  //默认指令参数目录
+  XPACK(O(initMap, indexConfig, ftpConfig, linkSchema, commandSchema, defaultCmdArgs));
 };
 
 struct BCommonConf {

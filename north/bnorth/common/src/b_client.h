@@ -41,11 +41,10 @@ class BClient {
   BClient(const ClientConf& clientConf, const std::string& fileDir)
       : soapTemplateMgr(fileDir + clientConf.SCwsdlName),
         m_clientFactory(clientConf.simultaneousHttpNum, clientConf.requestTimeOut),
+        m_fileHome(fileDir),
         m_clientState(BClientState::Init) {}
   virtual ~BClient() = default;
 
-  //调试用
-  // bool SendRequest(const std::string& target, const SoapMessage& req, RequestCallback reqCallback);
   //获取客户端状态
   inline BClientState GetClientState() { return m_clientState; }
   //创建报文代理(添加客户端时调用)
@@ -56,10 +55,21 @@ class BClient {
   virtual void Start() = 0;
   //停止持续业务
   virtual void Stop() = 0;
+  /*发送调试报文,返回收发包结果
+  {
+    "command":{pkType}
+    "reqTime":"xxx",
+    "respTime":"xxx",
+    "req":{xmlRequest},
+    "resp":{xmlResponse}
+  }
+  */
+  virtual bool CommandLog(const std::string& reqArgs, std::string& result) = 0;
 
  protected:
   SoapTemplateMgr soapTemplateMgr;
   SoapClientFactory m_clientFactory;        //提供soap client
+  std::string m_fileHome;                   //客户端文件目录
   std::atomic<BClientState> m_clientState;  //客户端状态
 };
 }  // namespace xboard

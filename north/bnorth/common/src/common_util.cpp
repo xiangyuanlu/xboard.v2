@@ -35,10 +35,10 @@ bool ParseJsonFile(const std::string& filePath, nlohmann::json& result) {
 
 bool ParseJsonFile(const std::string& filePath, std::string& result) {
   std::ifstream fileStream(filePath);
-  std::stringstream buffer;
   if (!fileStream) {
     return false;
   }
+  std::stringstream buffer;
   buffer << fileStream.rdbuf();
   fileStream.close();
   result = buffer.str();

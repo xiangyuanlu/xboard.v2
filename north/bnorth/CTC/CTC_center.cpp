@@ -85,6 +85,7 @@ void CTCCenter::StorageRuleTest() {
 
 //更新北向配置和系统启动时均会调用
 int CTCCenter::UpdateOption(const XnorthOption& option) {
+  Info("bnorth: UpdateOption:{}", option.DebugString());
   nlohmann::json optionJson;
   try {
     optionJson = nlohmann::json::parse(option.option());
@@ -120,7 +121,21 @@ int CTCCenter::UpdateOption(const XnorthOption& option) {
 int CTCCenter::RefreshOption(const XnorthOption& option) { return SUCCESS_X; }
 
 //页面心跳调用
-int CTCCenter::GetOptionStatus(const XnorthOption& option, std::string& status) { return SUCCESS_X; }
+int CTCCenter::GetOptionStatus(const XnorthOption& option, std::string& status) {
+  auto clientPtr = m_clientMgr->GetClient(option.id());
+  if (!clientPtr) return PARAMS_ERROR;
+  auto clientState = clientPtr->GetClientState();
+  if (clientState < BClientState::Serving) {
+    status = "初始化";
+  } else if (clientState < BClientState::BadServer) {
+    status = "通信正常";
+  } else if (clientState < BClientState::Destroyed) {
+    status = "通信异常";
+  } else {
+    status = "未知状态";
+  }
+  return SUCCESS_X;
+}
 
 //删除北向配置
 int CTCCenter::DeleteOption(const XnorthOption& option) {
@@ -153,14 +168,20 @@ int CTCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
     result = m_cfg->commonConf.BNorthHome + "temp/" + params;
     return SUCCESS_X;
   } else if (url == "linkSchema") {
-    if (!GetLinkSchema(result)) {
-      return CONFIG_ERROR;
-    }
-    return SUCCESS_X;
+    return GetCfgFileContent(m_cfg->commonConf.fileConf.linkSchema, result);
   } else if (url == "commandSchema") {
-    if (!GetCommandSchema(result)) {
-      return CONFIG_ERROR;
-    }
+    return GetCfgFileContent(m_cfg->commonConf.fileConf.commandSchema, result);
+  } else if (url == "debug") {
+    if (option.id().empty()) return PARAMS_ERROR;
+    auto clientPtr = m_clientMgr->GetClient(option.id());
+    if (!clientPtr) return PARAMS_ERROR;
+    if (clientPtr->CommandLog(params, result))
+      AdvancedSuccess(result);
+    else
+      AdvancedError(result);
+    return SUCCESS_X;
+  } else if (url == "debugConfig") {
+    GetDebugConfig(result);
     return SUCCESS_X;
   } else if (url == "loadFile") {
     //将文件从临时目录移动到使用的目录
@@ -208,9 +229,13 @@ int CTCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
     }
     return SUCCESS_X;
   } else if (url == "getCommandArgs") {
-    //获取指令参数,直接将文件内容读成string返回
-    auto path = m_cfg->commonConf.BNorthHome + option.id() + "/" + params + ".args";
-    return GetCommandArg(path, result);
+    if (option.id().empty()) return PARAMS_ERROR;
+    //每个客户端可以保存不同的指令参数
+    //如果该客户端还没有自定义的指令参数,使用公共默认参数
+    auto fileName = params + ".args";
+    if (GetCfgFileContent(option.id() + "/" + fileName, result) != SUCCESS_X)
+      return GetCfgFileContent(m_cfg->commonConf.fileConf.defaultCmdArgs + fileName, result);
+    return SUCCESS_X;
   } else if (url == "setCommandArgs") {
     //设置指令参数,直接将string写入文件
     if (option.id().empty()) return PARAMS_ERROR;
@@ -255,14 +280,16 @@ bool CTCCenter::UpdateServerOption(const nlohmann::json& sourceJson) {
   return updateFlag;
 }
 
-bool CTCCenter::GetLinkSchema(std::string& result) {
-  std::string filePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.linkSchema;
-  return bnorth_util::ParseJsonFile(filePath, result);
+int CTCCenter::GetCfgFileContent(const std::string& fileName, std::string& result) {
+  std::string filePath = m_cfg->commonConf.BNorthHome + fileName;
+  return bnorth_util::ParseJsonFile(filePath, result) ? SUCCESS_X : NOT_EXIST_ERROR;
 }
 
-bool CTCCenter::GetCommandSchema(std::string& result) {
-  std::string filePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.commandSchema;
-  return bnorth_util::ParseJsonFile(filePath, result);
+void CTCCenter::GetDebugConfig(std::string& result) {
+  nlohmann::json configJson;
+  configJson["commandList"] = m_cfg->debugConf.commandList;
+  configJson["debugInterval"] = m_cfg->debugConf.debugInterval;
+  result = configJson.dump();
 }
 
 }  // namespace xboard

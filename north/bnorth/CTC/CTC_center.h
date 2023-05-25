@@ -48,13 +48,14 @@ class CTCCenter : public BCenter {
 
   bool UpdateServerOption(const nlohmann::json& sourceJson);
 
-  bool GetLinkSchema(std::string& result);
-  bool GetCommandSchema(std::string& result);
+  int GetCfgFileContent(const std::string& fileName, std::string& result);
+
+  void GetDebugConfig(std::string& result);
 
  private:
   std::unique_ptr<CTCConf> m_cfg;
 
-  std::unique_ptr<CTCServer> m_server;        //服务端
+  std::unique_ptr<CTCServer> m_server;  //服务端
 
   CTCIndexer m_indexer;  //索引器
 };

@@ -5,6 +5,7 @@ PS：
  2如果值类型不为string，序列化时必定生成一个非空值，除非设置默认值时不生成相应的Key信息
  */
 #pragma once
+#include <nlohmann/json.hpp>
 #include <string>
 
 #include "CTC_enum.h"
@@ -80,6 +81,9 @@ struct DeviceTSemaphores {
 
 struct SUIDInfo {
   std::string SUID;  // FSU编码
+  SUIDInfo() = default;
+  //用于调试报文构造
+  SUIDInfo(const nlohmann::json& args) : SUID(args["SUID"]) {}
   XPACK(O(SUID));
 };
 
@@ -93,6 +97,18 @@ struct LoginInfo {
   std::string SUModel;    // FSU的型号
   std::string SUHardVer;  // FSU的硬件版本号
   std::string SUSoftVer;  // FSU的软件版本号
+  LoginInfo() = default;
+  //用于调试报文构造
+  LoginInfo(const nlohmann::json& args)
+      : UserName(args["UserName"]),
+        Password(args["Password"]),
+        SUID(args["SUID"]),
+        SUIP(args["SUIP"]),
+        SUPort(args["SUPort"]),
+        SUVendor(args["SUVendor"]),
+        SUModel(args["SUModel"]),
+        SUHardVer(args["SUHardVer"]),
+        SUSoftVer(args["SUSoftVer"]) {}
   XPACK(O(UserName, Password, SUID, SUIP, SUPort, SUVendor, SUModel, SUHardVer, SUSoftVer));
 };
 

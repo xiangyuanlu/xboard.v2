@@ -104,12 +104,12 @@ std::string EscapeXML(const std::string& str) {
 std::string UnescapeXML(const std::string& str) {
   // TODO优化替换算法
   std::string result;
-  for (size_t i = 0; i < str.size(); i++) {
+  for (size_t i = 0, n = str.size(); i < n; i++) {
     if (str[i] == '&') {  // 找到一个转义序列
       size_t j = i + 1;
-      while (j < str.size() && str[j] != ';') j++;  // 找到序列的结束位置
-      if (j == str.size()) {                        // 没有找到序列的结束位置
-        result += str.substr(i);                    // 将剩余的字符串添加到结果中
+      while (j < n && str[j] != ';') j++;  // 找到序列的结束位置
+      if (j == n) {                        // 没有找到序列的结束位置
+        result += str.substr(i);           // 将剩余的字符串添加到结果中
         break;
       }
       std::string seq = str.substr(i, j - i + 1);  // 提取转义序列

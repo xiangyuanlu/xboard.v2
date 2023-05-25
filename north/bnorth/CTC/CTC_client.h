@@ -42,12 +42,17 @@ class CTCClient : public BClient {
 
   void Stop() override;
 
+  bool CommandLog(const std::string& reqArgs, std::string& result) override;
+
  private:
   void Run();
 
   bool Login();
 
   bool CheckLogin();
+
+ private:
+  SoapMessage CreateRequestMsg(const std::string& pkType, const nlohmann::json& args);
 
  private:
   RegisterConf m_registerConf;       // SC注册机配置

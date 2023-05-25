@@ -31,13 +31,16 @@ class BCenter {
 
   int Control(const std::string& spot_id, const std::string& value);
 
-  int GetCommandArg(const std::string& filePath, std::string& result);
-
-  int SetCommandArg(const std::string& dirPath, const std::string& commandArgs);
-
   std::shared_ptr<BFtpServerMgr> GetFTPServerMgr() { return m_ftpServerMgr; }
 
   std::shared_ptr<BAlarmMgr> GetAlarmMgr() { return m_alarmMgr; }
+
+ protected:
+  int SetCommandArg(const std::string& dirPath, const std::string& commandArgs);
+
+  void AdvancedSuccess(std::string& body);
+
+  void AdvancedError(std::string& body);
 
  private:
   void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);

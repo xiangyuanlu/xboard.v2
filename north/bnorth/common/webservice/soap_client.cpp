@@ -62,8 +62,10 @@ bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, 
   return SendRequest(target, req, reqCallback, m_defaultTimeout);
 }
 
+//无论是否流程完整都会调用reqCallback将收发包写回(包错误时为空),返回值表示流程完全
 bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, RequestCallback reqCallback,
                              size_t timeOut) {
+  if (!reqCallback) return false;
   std::string reqContent, reqOut;
   {
     std::shared_lock<std::shared_mutex> locker(m_mtx);
@@ -71,11 +73,14 @@ bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, 
   }
   auto resp = m_http_client->post(target, reqContent, cinatra::req_content_type::none, timeOut);
 
-  if (resp.status != SoapStatusCode::ok) return false;
+  if (resp.status != SoapStatusCode::ok) {
+    reqCallback(reqOut, "response error, status " + std::to_string(resp.status));
+    return false;
+  }
   std::string respOut;
 
   auto res = m_messageProxy->Decode(resp.resp_body, respOut);
-  if (reqCallback) reqCallback(reqOut, respOut);
+  reqCallback(reqOut, respOut);
   return res;
 }
 

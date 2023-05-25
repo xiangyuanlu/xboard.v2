@@ -86,16 +86,10 @@ int BCenter::Control(const std::string& spot_id, const std::string& value) {
   return m_pl->Control(spot_id, value);
 }
 
-//获取指令参数
-int BCenter::GetCommandArg(const std::string& filePath, std::string& result) {
-  if (!bnorth_util::ParseJsonFile(filePath, result)) return NOT_EXIST_ERROR;
-  return SUCCESS_X;
-}
-
 //设置报文指令参数(报文类型在commandArgs中)
 int BCenter::SetCommandArg(const std::string& dirPath, const std::string& commandArgs) {
   //从body中查找Pk_Type,再将整个内容写入参数文件
-  auto pos = commandArgs.find("Pk_Type");
+  auto pos = commandArgs.find("PK_Type");
   if (pos == std::string::npos) return PARAMS_ERROR;
   pos = commandArgs.find('"', pos + 9);
   if (pos == std::string::npos) return PARAMS_ERROR;
@@ -105,6 +99,19 @@ int BCenter::SetCommandArg(const std::string& dirPath, const std::string& comman
   auto path = dirPath + "/" + pkType + ".args";
   if (!bnorth_util::SaveJsonFile(path, commandArgs)) return UNKNOW_ERROR;
   return SUCCESS_X;
+}
+
+//封装成xboard的success回包
+void BCenter::AdvancedSuccess(std::string& body) {
+  nlohmann::json jsonData = {{"error_code", "00"}, {"error_msg", "success"}, {"data", body}};
+  body = jsonData.dump();
+}
+
+//封装成xboard的success回包
+void BCenter::AdvancedError(std::string& body) {
+  std::string respHeader = "{\"error_code\":\"-1\",\"error_msg\":\"";
+  body.insert(body.begin(), respHeader.begin(), respHeader.end());
+  body += "\"}";
 }
 
 void BCenter::RecvSpotValue() {
