@@ -751,12 +751,22 @@ int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::
   if (request.name().empty()) {
     return PARAMS_ERROR;
   }
+  IedClientError error;
+  error = getSGCBValues(SGCBRef, IEC61850_FC_SP);
+  if (error != IED_ERROR_OK)
+    return NOT_EXIST_ERROR;
 
   //定值功能初始化正常，直接组包
   ListSettingGroupsResponse response;
   SettingGroup settingGroup;
   settingGroup.set_name(SGCBRef);
   settingGroup.set_enable_preset_name(std::to_string(mSGCB->actSG));
+  google::protobuf::Timestamp timestamp;
+  int64_t seconds = mSGCB->timestamp / 1000;
+  int32_t naos = (mSGCB->timestamp % 1000) * 1000000;
+  timestamp.set_seconds(seconds);
+  timestamp.set_nanos(naos);
+  settingGroup.mutable_last_preset_name_time()->CopyFrom(timestamp);
 
   for (auto sgSpot : SGValues) {
     SGSpotToMessage(*sgSpot, settingGroup.add_properties());

@@ -21,6 +21,7 @@ class IEC61850Board;
 class IEC61850Model;
 
 using google::protobuf::Empty;
+using google::protobuf::Timestamp;
 using internal::pkg::proto::setting_group::BeginUpdateSettingGroupPresetRequest;
 using internal::pkg::proto::setting_group::BeginUpdateSettingGroupPresetResponse;
 using internal::pkg::proto::setting_group::CommitUpdateSettingGroupPresetRequest;
@@ -48,9 +49,9 @@ using internal::pkg::proto::setting::Status;
 struct SettingGroupControllor {
   uint8_t actSG;
   uint8_t numOfSGs;
-  uint8_t editSG; /* 0 at power-up */
-  bool cnfEdit;   /* 确认编辑，false at power-up */
-  uint64_t timestamp;
+  uint8_t editSG;      // 0 at power-up
+  bool cnfEdit;        // 确认编辑，false at power-up
+  uint64_t timestamp;  //激活区上一次修改的时间
   SettingGroupControllor() {
     actSG = 0;
     numOfSGs = 0;
