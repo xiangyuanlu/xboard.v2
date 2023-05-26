@@ -8,6 +8,8 @@ class CTCServer : public SoapServer {
  public:
   CTCServer(int threadNum, const std::string& wsdlPath);
 
+  std::string GetWhiteListString();
+
  protected:
   void InitRoute() override;
 

@@ -58,13 +58,25 @@ bool CTCClient::UpdateOption(const nlohmann::json& sourceJson) {
   //如果报文模板参数都为空，就用wsdl解析报文模板
   if (SC_inputTemplateIt == sourceJson.end() || SC_outputTemplateIt == sourceJson.end()) {
     if (!soapTemplateMgr.UpdateFromWSDL()) return false;
-    // TODO设置解析结果回调
-    // PS：在这个情况下是第一次创建
   } else {
     if (!soapTemplateMgr.UpdateTemplate(*SC_inputTemplateIt, *SC_outputTemplateIt)) return false;
   }
   if (restartFlag) Start();
   return true;
+}
+
+//获取动态参数
+void CTCClient::GetOption(nlohmann::json& result) {
+  //采集机参数
+  result[CTCDefine::SC_IP] = m_SCConf.IP;
+  result[CTCDefine::SC_PORT] = m_SCConf.port;
+  //报文模板
+  if (result.find(CTCDefine::SC_INPUT_TEMPLATE) == result.end()) {
+    std::string inTemp, outTemp;
+    soapTemplateMgr.GetSourceTemplate(inTemp, outTemp);
+    result[CTCDefine::SC_INPUT_TEMPLATE] = inTemp;
+    result[CTCDefine::SC_OUTPUT_TEMPLATE] = outTemp;
+  }
 }
 
 void CTCClient::Start() {
@@ -109,7 +121,7 @@ bool CTCClient::Login() {
   LoginInfo loginInfo;
   loginInfo.SUID = ctcConfig->localInfoConf.SUID;
   loginInfo.SUIP = ctcConfig->localInfoConf.SUIP;
-  loginInfo.SUPort = ctcConfig->runtimeServerConf->port;
+  loginInfo.SUPort = ctcConfig->serverOption->port;
   loginInfo.UserName = m_registerConf.name;
   loginInfo.Password = m_registerConf.password;
   loginInfo.SUModel = ctcConfig->localInfoConf.hardwareModel;

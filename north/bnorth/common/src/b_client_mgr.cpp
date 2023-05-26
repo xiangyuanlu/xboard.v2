@@ -21,6 +21,14 @@ void BClientMgr::DeleteClient(const std::string& id) {
   }
 }
 
+bool BClientMgr::GetClientOption(const std::string& id, nlohmann::json& cfg) {
+  std::lock_guard<std::mutex> lock(m_mtx);
+  auto clientIt = m_id2client.find(id);
+  if (clientIt == m_id2client.end()) return false;
+  clientIt->second->GetOption(cfg);
+  return true;
+}
+
 std::shared_ptr<BClient> BClientMgr::GetClient(const std::string& id) {
   std::lock_guard<std::mutex> lock(m_mtx);
   auto clientIt = m_id2client.find(id);

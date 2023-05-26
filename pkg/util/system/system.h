@@ -21,6 +21,10 @@ struct CPUPacked {
   unsigned int idle;
 };
 
+std::string GetAU02Version();
+
+std::string GetHardwareModel();
+
 int Reboot();                            //重启
 int SynClock(const DateTime &inTime);    //时钟同步
 float GetCpuUsageRatio();                //获取CPU使用率

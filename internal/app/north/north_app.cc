@@ -711,31 +711,33 @@ int NorthApp::PostXnorthStatus(const PostXnorthStatusReq* request, Empty* respon
 
 int NorthApp::GetXnorthInfo(const XnorthConfig* request, XnorthConfig* response) {
   std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
-  bool isFind = false;
-  //返回结果
-  for (auto& it : idToNorthOption_) {
-    if (it.first == request->id()) {
-      response->set_id(it.first);
-      response->set_name("-");
-      response->set_template_uri("xbroker/xnorth/xnorth_xbt");
-      response->mutable_payload()->CopyFrom(it.second);
-
-      //            if (response->payload().protocol() == "mqtt") {
-      //                std::string target = response->payload().target();
-      //                if (target.find(":") == std::string::npos) {
-      //                    target += ":6700";
-      //                    response->mutable_payload()->set_target(target);
-      //                }
-      //            }
-      isFind = true;
-      break;
+  auto optionIt = idToNorthOption_.find(request->id());
+  if (optionIt != idToNorthOption_.end()) {
+    NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(optionIt->second.protocol());
+    if (conf == nullptr) {
+      Error("GetNorthorConfByProtocolName protocol:{} failed", optionIt->second.protocol());
+      return UNKNOW_ERROR;
     }
+    std::shared_ptr<Northor> northor = findNorthByName(conf->name);
+    if (northor) {
+      std::string optionResult = "";
+      if (northor->AdvanceRPCNorth(optionIt->second, "dynamicOption", "get", optionResult) == SUCCESS_X &&
+          !optionResult.empty()) {
+        XnorthOption northOption;
+        if (northOption.ParseFromString(optionResult)) {
+          optionIt->second.CopyFrom(std::move(northOption));
+          NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(optionIt->first, optionIt->second);
+        }
+      }
+    }
+    response->set_id(optionIt->first);
+    response->set_name("-");
+    response->set_template_uri("xbroker/xnorth/xnorth_xbt");
+    response->mutable_payload()->CopyFrom(optionIt->second);
+    return SUCCESS_X;
   }
-  if (!isFind) {
-    Error("Not find Option by ID:{}", request->id().c_str());
-    return PARAMS_ERROR;
-  }
-  return SUCCESS_X;
+  Error("Not find Option by ID:{}", request->id().c_str());
+  return PARAMS_ERROR;
 }
 
 int NorthApp::GetXnorthStatus(const XnorthConfig* request, XnorthStatus* response) {
@@ -962,10 +964,22 @@ std::list<XnorthOption> NorthApp::getNorthOptionsByNorthName(const std::string& 
   std::string tempNorthName;
   std::list<XnorthOption> optionsResult;
   std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
-  for (const auto& it : idToNorthOption_) {
-    pluginMgr_->GetNorthName(it.second.protocol(), tempNorthName);
-    if (tempNorthName == northName && findNorthByName(tempNorthName)) {
-      optionsResult.emplace_back(it.second);
+  for (auto it = idToNorthOption_.begin(); it != idToNorthOption_.end(); ++it) {
+    pluginMgr_->GetNorthName(it->second.protocol(), tempNorthName);
+    auto northor = findNorthByName(tempNorthName);
+    //获取北向配置时确保北向可用
+    if (tempNorthName == northName && northor) {
+      //检查是否有动态参数,有则更新
+      std::string optionResult = "";
+      if (northor->AdvanceRPCNorth(it->second, "dynamicOption", "get", optionResult) == SUCCESS_X &&
+          !optionResult.empty()) {
+        XnorthOption northOption;
+        if (northOption.ParseFromString(optionResult)) {
+          it->second.CopyFrom(std::move(northOption));
+          NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(it->first, it->second);
+        }
+      }
+      optionsResult.emplace_back(it->second);
     }
   }
   return optionsResult;

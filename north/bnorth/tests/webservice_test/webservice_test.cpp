@@ -31,7 +31,7 @@ std::string ReadFile(const string& path) {
 
 int main() {
   //初始化配置
-  auto cfg = make_shared<SoapServerConf>();
+  auto cfg = make_shared<SoapServerOption>();
   //注意：B接口的交互的url一般都是这个格式如xxx.xxx.xxx.xxx:8080/services/SUService
   //但是它规范里面没说！！！
   cfg->address = "/services/SUService";

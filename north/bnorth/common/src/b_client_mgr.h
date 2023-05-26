@@ -22,10 +22,11 @@ class BClientMgr {
     return true;
   }
 
-  //更新客户端配置
   bool UpdateClient(const std::string& id, const nlohmann::json& cfg);
 
   void DeleteClient(const std::string& id);
+
+  bool GetClientOption(const std::string& id, nlohmann::json& cfg);
 
   std::shared_ptr<BClient> GetClient(const std::string& id);
 

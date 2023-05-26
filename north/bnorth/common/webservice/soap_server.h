@@ -7,7 +7,7 @@
 
 #include "soap_message_proxy.h"
 #include "soap_router.h"
-#include "soap_server_conf.h"
+#include "soap_server_option.h"
 #include "soap_template_mgr.h"
 
 namespace xbrother {
@@ -19,13 +19,15 @@ class SoapServer {
 
   virtual ~SoapServer();
 
-  virtual void Init(std::shared_ptr<SoapServerConf> serverConf);
+  virtual void Init(std::shared_ptr<SoapServerOption> serverOption);
 
   virtual bool Update();
 
   virtual bool Start();
 
   virtual bool Stop();
+
+  inline std::shared_ptr<SoapServerOption> GetServerOption() { return m_serverOption; };
 
   void AddRoute(const std::string& reqName, const PkType& respType, HandleFunc func);
 
@@ -39,7 +41,7 @@ class SoapServer {
   bool StopHttpServer();
 
  protected:
-  std::shared_ptr<SoapServerConf> m_serverConf{nullptr};
+  std::shared_ptr<SoapServerOption> m_serverOption{nullptr};
   SoapTemplateMgr soapTemplateMgr;
 
   std::unique_ptr<SoapRouter> m_router;

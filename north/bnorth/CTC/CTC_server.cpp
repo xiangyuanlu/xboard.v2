@@ -17,6 +17,17 @@ using namespace ctc;
 
 CTCServer::CTCServer(int threadNum, const std::string& wsdlPath) : SoapServer(threadNum, wsdlPath) {}
 
+std::string CTCServer::GetWhiteListString() {
+  std::string result;
+  for (const auto& filtIP : m_serverOption->whiteList) {
+    result += filtIP;
+    result += ';';
+  }
+  if (result.empty()) return "";
+  result.pop_back();
+  return result;
+}
+
 //注册业务接口
 void CTCServer::InitRoute() {
   m_router->AddRoute("SET_SCIP", {"SET_SCIP_ACK", "106"}, std::bind(&CTCServer::SetSCIP, this, std::placeholders::_1));
