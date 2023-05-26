@@ -1,6 +1,6 @@
 #include "soap_message.h"
 
-#include "third_party/xpack/rapidxml/rapidxml_print.hpp"
+#include "third_party/xpack-1.0.2/rapidxml/rapidxml_print.hpp"
 
 namespace xbrother {
 namespace xboard {

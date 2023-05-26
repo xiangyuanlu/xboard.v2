@@ -35,7 +35,7 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
   //应用配置
   m_cfg = std::make_unique<CTCConf>();
   m_cfg->runtimeServerConf = std::make_shared<SoapServerConf>();
-  xpack::json::decode_file(cfgFilePath, *m_cfg);
+  xpack102::json::decode_file(cfgFilePath, *m_cfg);
 
   m_clientMgr = std::make_shared<BClientMgr>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
   m_server = std::make_unique<CTCServer>(m_cfg->commonConf.serverConf.processThreadNum, m_cfg->commonConf.BNorthHome);

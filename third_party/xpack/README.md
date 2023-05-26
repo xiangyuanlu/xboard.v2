@@ -1,6 +1,5 @@
 xpack
 ====
-[English](README-en.md)
 * 用于在C++结构体和json/xml之间互相转换, bson在[xbson](https://github.com/xyz347/xbson)中支持。
 * 只有头文件, 无需编译库文件，所以也没有Makefile。
 * 具体可以参考example的例子
@@ -14,15 +13,13 @@ xpack
 * [继承](#继承)
 * [枚举](#枚举)
 * [自定义编解码](#自定义编解码)
-* [union](#union)
+* [支持新类型](#支持新类型)
 * [不定类型](#不定类型)
 * [数组](#数组)
 * [第三方类和结构体](#第三方类和结构体)
 * [格式化缩进](#格式化缩进)
 * [XML数组](#xml数组)
-* [CDATA](#cdata)
 * [Qt支持](#qt支持)
-* [MySQL](#mysql)
 * [重要说明](#重要说明)
 
 基本用法
@@ -73,11 +70,8 @@ FLAG
 - X。格式是X(F(flag1, flag2...), member1, member2,...) F里面包含各种FLAG，目前支持的有：
     - 0 没有任何FLAG
     - OE omitempty，encode的时候，如果变量是0或者空字符串或者false，则不生成对应的key信息
-    - EN empty as null, 用于json的encode，OE是直接不生成empty的字段，EN则是生成一个null
     - M mandatory，decode的时候，如果这个字段不存在，则抛出异常，用于一些id字段。
     - ATTR attribute，xml encode的时候，把值放到attribute里面。
-    - SL single line, json encode的时候，对于数组，放在一行里面
-- C。格式是C(customcodec, F(flag1,flags...), member1, member2,...)用于自定义编解码函数，详情请参考[自定义编解码](#自定义编解码)
 - O。等价于X(F(0), ...) 没有任何FLAG。
 - M。等价于X(F(M)，...) 表示这些字段是必须存在的。
 - A。[别名](#别名)，A(member1, alias1, member2, alias2...)，用于变量和key名不一样的情况
@@ -93,8 +87,8 @@ FLAG
 - 用于变量名和key名不一致的场景
 - 格式是A(变量，别名....)或者AF(F(flags), 变量，别名....)，别名的格式是"x t:n"的格式
     - x表示全局别名，t表示类型(目前支持json、xml、bson)，n表示类型下的别名
-    - 全局别名可以没有，比如`json:_id`是合法的
-    - 类型别名可以没有，比如`_id`是合法的
+    - 全局别名可以没有，比如"json:_id"是合法的
+    - 类型别名可以没有，比如"_id"是合法的
     - 有类型别名优先用类型别名，否则用全局别名，都没有，则用变量名
 
 ``` C++
@@ -225,32 +219,49 @@ int main(int argc, char *argv[]) {
 
 自定义编解码
 ----
-应用场景
-- 有些基础类型想用自定义方式编码，比如用字符串的方式来编码整数/浮点数
-- 部分类型可能不想按结构体变量逐个编码，比如定义了一个时间结构体：
+应用场景：部分类型可能不想按结构体变量逐个编码，比如定义了一个时间结构体：
 ```C++
 struct Time {
     long ts; //unix timestamp
 };
 ```
-并不希望编码成{"ts":1218196800} 这种格式，而是希望编码成"2008-08-08 20:00:00"这种格式。
+并不希望编码成{"ts":1218196800} 这种格式，而是希望编码成"2008-08-08 20:00:00"这种格式，这个时候就可以用自定义编解码实现。
 
-这里有两种方式：
-- 使用xtype，可以参考[例子](example/xtype.cpp)
-- 用C来包含需要自定义编解码的变量（下面简称C方法），可以参考[例子](example/custom.cpp)
+- 可以参考[例子](example/xtype.cpp)
 
-两种方法本质上都是自己去实现encode/decode，但是有以下区别：
-- xtype是类型级别的，也就是一旦某个类型用xtype封装之后，那么自定义的encode/decode就对这个类型生效。xtype无法作用于基本类型（int/string等）
-- C方法能支持基本类型(int/string等）和非基本类型，但是仅作用于用C包含的变量，比如int a;int b; O(a), C(custome_int, F(0), b);那么a还是用默认的编解码，b才是用自定义的编解码。
-
-1. xtype优先于XPACK宏，也就是定义了xtype的，会优先使用xtype的encode/decode
-2. C方法优先于xtype，也就是用C包含的变量，一定会用C里面指定的编解码方法。
-
-用这两个特性，可以实现一些比较灵活的编解码控制，比如这个[例子](example/xtype_advance.cpp)实现了一个根据变量情况来编码的功能，如果Sub.type==1则encode seq1，否则encode seq2. `__x_pack_decode`和`__x_pack_encode`是XPACK宏给结构体添加的decode/encode函数，自定义编解码函数可以通过这些函数调用xpack默认的编解码功能。
-
-union
+支持新类型
 ----
-可以使用[自定义编解码](#自定义编解码)来处理联合体，可以参考[范例](example/union1.cpp)
+- 可以用[自定义编解码](#自定义编解码)的机制来支持新类型，下面的例子是支持CString的方法
+``` C++
+namespace xpack { // must define in namespace xpack
+
+template<>
+struct is_xpack_xtype<CString> {static bool const value = true;};
+
+// implement decode
+template<class OBJ>
+bool xpack_xtype_decode(OBJ &obj, const char*key, CString &val, const Extend *ext) {
+    std::string str;
+    obj.decode(key, str, ext);
+    if (str.empty()) {
+        return false;
+    }
+
+    // TODO 把str转到val里面去
+    return true;
+}
+
+// implement encode
+template<class OBJ>
+bool xpack_xtype_encode(OBJ &obj, const char*key, const CString &val, const Extend *ext) {
+    std::string str;
+
+    // TODO 把val转到str里面去
+    return obj.encode(key, str, ext);
+}
+
+}
+```
 
 数组
 ----
@@ -352,15 +363,15 @@ int main(int argc, char *argv[]) {
 
 XML数组
 ----
-- 数组默认会用变量名作为元素的标签，比如"ids":[1,2,3]，对应的xml是:
+- 数组默认会用"x"作为标签，比如"ids":[1,2,3]，对应的xml是:
 ``` xml
 <ids>
-    <ids>1</ids>
-    <ids>2</ids>
-    <ids>3</ids>
+    <x>1</x>
+    <x>2</x>
+    <x>3</x>
 </ids>
 ```
-- 可以用别名的方式来控制数组的元素的标签，比如A(ids,"xml:ids,vl@id")，vl后面跟着一个@xx，xx就是数组的标签，生成的结果就是：
+- 可以用别名的方式来控制数组的标签，比如A(ids,"xml:ids,vl@id")，vl后面跟着一个@xx，xx就是数组的标签，生成的结果就是：
 ``` xml
 <ids>
     <id>1</id>
@@ -368,39 +379,11 @@ XML数组
     <id>3</id>
 </ids>
 ```
-- 如果希望数组直接展开，而不是在外面包一层，可以用别名加"sbs"的flag来实现，比如A(ids, "xml:ids,sbs")，**注意，sbs标签仅能用于数组，其他地方使用可能会崩溃**
-``` xml
-<ids>1</ids>
-<ids>2</ids>
-<ids>3</ids>
-```
-
-CDATA
-----
-- 对于CDATA类型，需要用"cdata"的flag来实现，比如A(data, "xml:data,cdata")
-- cdata只能用std::string来接收
-- 如果变量对应的xml不是CDATA结构，会按普通字符串来处理比如`<data>hello</data>`也可以解析成功
 
 Qt支持
 ----
 - 修改config.h，开启XPACK_SUPPORT_QT这个宏(或者在编译选项开启)
 - 当前支持 QString/QMap/QList/QVector 
-
-MySQL
-----
-- 目前仅支持decode，还不支持encode
-- 未经过完整测试，使用需要谨慎
-- 当前支持类型有：
-    - string。简单测试。
-    - 整型。简单测试。
-    - 浮点型。未测试。
-    - 用整型（比如time_t)接收TIME/DATETIME/TIMESTAMP。未测试。
-    - 自定义类型转换，is_xpack_mysql_xtype，类似于xtype。未测试。
-- api有两个(xpack::mysql::) ：
-    - `static void decode(MYSQL_RES *result, T &val)`
-        - 用来将MYSQL_RES转成结构体或者vector<>，如果是非vector，则只转换第一个row
-    - `static void decode(MYSQL_RES *result, const std::string&field, T &val)`
-        - 用来解析某个字段，用于只想获得某个字段内容的场景，比如select id from mytable where name = lilei，只想获得id信息。val支持vector
 
 
 重要说明

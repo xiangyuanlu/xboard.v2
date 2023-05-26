@@ -2,7 +2,7 @@
 #pragma once
 #include <string>
 
-#include "third_party/xpack/json.h"
+#include "third_party/xpack-1.0.2/json.h"
 
 struct ServerConf {
   int processThreadNum;    //处理请求的线程数量

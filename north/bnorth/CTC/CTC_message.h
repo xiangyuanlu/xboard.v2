@@ -9,7 +9,7 @@ PS：
 #include <string>
 
 #include "CTC_enum.h"
-#include "third_party/xpack/xml.h"
+#include "third_party/xpack-1.0.2/xml.h"
 
 /************************ 基础类型 ************************/
 

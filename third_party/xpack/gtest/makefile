@@ -2,39 +2,15 @@ ifeq ($(GPP),)
 GPP=g++
 endif
 
-MFLAG=-Wall -Wextra
-
-INC=-I ../..
-LIB=-pthread
-
-# c11 default on
-ifneq ($(c11),off)
-  MFLAG+=-std=c++11
-  # gtest default off
-  ifeq ($(gtest),on)
-    INC+=-I ../../googletest/googletest/include
-    LIB+=-L ../../googletest/lib -lgtest
-    MFLAG+=-DXGTEST
-  endif
+ifeq ($(NG),)
+XFLAG=-DXGTEST
 endif
 
-# QT default off
-ifeq ($(qt),on)
-    INC+=-I /usr/include/qt4  -I /usr/include/qt4/QtCore
-    LIB+=-lQtCore
-    MFLAG+=-DXPACK_SUPPORT_QT
-endif
+INC=-I ../.. -I ../../googletest/googletest/include  -I /usr/include/qt4  -I /usr/include/qt4/QtCore
+LIB=-L ../../googletest/lib -l gtest -pthread -lQtCore
 
-ifneq ($(xout),)
-MFLAG+=-DXPACK_OUT_TEST
-endif
-
-xtest:
-	$(GPP) -o $@ -g $(MFLAG) test.cpp  $(INC) $(LIB)
+json:
+	$(GPP) -o $@ -g -Wall -Wextra test.cpp -std=c++11 -DXPACK_SUPPORT_QT $(INC) $(LIB) $(XFLAG)
 	@-valgrind --tool=memcheck --leak-check=full ./$@
-	@-rm $@
-
-test:
-	$(GPP) -o $@ -g $(MFLAG) test.cpp  $(INC) $(LIB)
-	@-./$@
+	#@- ./$@
 	@-rm $@

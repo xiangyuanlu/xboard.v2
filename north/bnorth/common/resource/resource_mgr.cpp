@@ -1,9 +1,9 @@
 #include "resource_mgr.h"
 
 #include "resource_define.h"
-#include "third_party/xpack/rapidxml/rapidxml.hpp"
-#include "third_party/xpack/rapidxml/rapidxml_print.hpp"
-#include "third_party/xpack/rapidxml/rapidxml_utils.hpp"
+#include "third_party/xpack-1.0.2/rapidxml/rapidxml.hpp"
+#include "third_party/xpack-1.0.2/rapidxml/rapidxml_print.hpp"
+#include "third_party/xpack-1.0.2/rapidxml/rapidxml_utils.hpp"
 
 namespace xbrother {
 namespace xboard {

@@ -26,8 +26,8 @@ xpack
 Quick start
 ----
 - Use macro `XPACK`(or `XPACK_OUT` if you don't want to change the structure) include structure members
-- Use xpack::json::encode to convert structure to json
-- Use xpack::json::decode to convert json to structure
+- Use xpack102::json::encode to convert structure to json
+- Use xpack102::json::decode to convert json to structure
 
 ```C++
 #include <iostream>
@@ -45,10 +45,10 @@ int main(int argc, char *argv[]) {
     User u;
     string data = "{\"id\":12345, \"name\":\"xpack\"}";
 
-    xpack::json::decode(data, u);          // json to structure
+    xpack102::json::decode(data, u);          // json to structure
     cout<<u.id<<';'<<u.name<<endl;
 
-    string json = xpack::json::encode(u);  // structure to json
+    string json = xpack102::json::encode(u);  // structure to json
     cout<<json<<endl;
 
     return 0;
@@ -113,7 +113,7 @@ int main(int argc, char *argv[]) {
     Test t;
     string json="{\"id\":123, \"name\":\"Pony\"}";
 
-    xpack::json::decode(json, t); 
+    xpack102::json::decode(json, t); 
     cout<<t.uid<<endl;
     return 0;
 }
@@ -141,7 +141,7 @@ int main(int argc, char *argv[]) {
     Test t;
     string json="{\"ver\":4, \"len\":20, \"name\":\"IPv4\"}";
 
-    xpack::json::decode(json, t);
+    xpack102::json::decode(json, t);
     cout<<t.ver<<endl;
     cout<<t.len<<endl;
     return 0;
@@ -179,7 +179,7 @@ int main(int argc, char *argv[]) {
     Test t;
     string json="{\"mail\":\"pony@xpack.com\", \"version\":2019, \"id\":123, \"name\":\"Pony\"}";
 
-    xpack::json::decode(json, t);
+    xpack102::json::decode(json, t);
     cout<<t.mail<<endl;
     cout<<t.version<<endl;
     return 0;
@@ -214,7 +214,7 @@ int main(int argc, char *argv[]) {
     Test t;
     string json="{\"name\":\"IPv4\", \"e\":1}";
 
-    xpack::json::decode(json, t);
+    xpack102::json::decode(json, t);
     cout<<t.name<<endl;
     cout<<t.e<<endl;
     return 0;
@@ -279,7 +279,7 @@ int main(int argc, char *argv[]) {
     Test t;
     string json="{\"name\":\"Pony\", \"email\":\"pony@xpack.com\"}";
 
-    xpack::json::decode(json, t);
+    xpack102::json::decode(json, t);
     cout<<t.name<<endl;
     cout<<t.email<<endl;
     return 0;
@@ -289,13 +289,13 @@ int main(int argc, char *argv[]) {
 Schema indeterminate type
 ----
 - Json only
-- Use [xpack::JsonData](json_data.h) for this kind of content
+- Use [xpack102::JsonData](json_data.h) for this kind of content
 - You can refer to this [example](example/json-data.cpp)
-- The main APIs for xpack::JsonData are:
+- The main APIs for xpack102::JsonData are:
     - Type. To get the field type
     - IsXXX. To check is the field type is xxx, same as `return Type()==xxxx;`
     - GetXXX. To get the field value
-    - operator bool. To check is't a valid xpack::JsonData
+    - operator bool. To check is't a valid xpack102::JsonData
     - Size. To get the array's elements number 
     - `operator [](size_t index)`. Used to get the index element in array
     - `operator [](const char *key)`. Used to get the element by key in object
@@ -342,9 +342,9 @@ int main(int argc, char *argv[]) {
     t.b = "xpack";
     t.t.tv_sec = 888;
     t.t.tv_usec = 999;
-    string s = xpack::json::encode(t);
+    string s = xpack102::json::encode(t);
     cout<<s<<endl;
-    xpack::json::decode(s, r);
+    xpack102::json::decode(s, r);
     cout<<r.a<<','<<r.b<<','<<r.t.tv_sec<<','<<r.t.tv_usec<<endl;
     return 0;
 }

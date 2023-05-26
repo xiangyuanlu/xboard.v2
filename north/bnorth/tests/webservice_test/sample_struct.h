@@ -3,14 +3,14 @@
 #include <iostream>
 #include <string>
 
-#include "third_party/xpack/xml.h"
+#include "third_party/xpack-1.0.2/xml.h"
 
 //必须定义XML序列化方式!必须定义XML序列化方式!必须定义XML序列化方式!
 //放在XML Text中的例子：
 // XPACK(O(UserName, PassWord, FSUID, FSUIP, FSUMAC, FSUVER, Code));
 //放在XML Attribute中的例子：
 // XPACK(X(F(ATTR), UserName, PassWord, FSUID, FSUIP, FSUMAC, FSUVER, Code));
-//更多用法，请看xboard.v2/third_party/xpack/README.md
+//更多用法，请看xboard.v2/third_party/xpack-1.0.2/README.md
 
 struct LoginInfo {
   std::string UserName;
@@ -21,8 +21,7 @@ struct LoginInfo {
   std::string Description;
   void Print() {
     std::cout << "LoginInfo: " << std::endl
-              << UserName << PassWord << SUID << SUIP << SUPort << Description
-              << std::endl;
+              << UserName << PassWord << SUID << SUIP << SUPort << Description << std::endl;
   }
   XPACK(O(UserName, PassWord, SUID, SUIP, SUPort, Description));
 };

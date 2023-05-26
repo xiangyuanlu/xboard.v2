@@ -1,4 +1,4 @@
-/*
+﻿/*
 * Copyright (C) 2021 Duowan Inc. All rights reserved.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -27,70 +27,9 @@ so the other way around
 
 namespace xpack {
 
-#if defined(X_PACK_SUPPORT_CXX0X)
-    template <class T>
-    using x_shared_ptr = std::shared_ptr<T>;
-#elif defined(_GNU_SOURCE)
-// A very crude implementation of shared_ptr
-template <class T>
-class x_shared_ptr {
-public:
-    x_shared_ptr(T *p = NULL):ptr(p) {
-        if (NULL != p) {
-            counter = new int;
-            *counter = 1;
-        } else {
-            counter = NULL;
-        }
-    }
-    x_shared_ptr(const x_shared_ptr &src) {
-        ptr = src.ptr;
-        counter = src.counter;
-        add_ref(1);
-    }
-    ~x_shared_ptr() {
-        add_ref(-1);
-    }
-    x_shared_ptr& operator = (const x_shared_ptr &src) {
-        add_ref(-1);
-        ptr = src.ptr;
-        counter = src.counter;
-        add_ref(1);
-        return *this;
-    }
-    void reset(T *p = NULL) {
-        *this = x_shared_ptr(p);
-    }
-    T* operator ->() {
-        return ptr;
-    }
-    T* get() {
-        return ptr;
-    }
-    T& operator *() {
-        return *ptr;
-    }
-private:
-    void add_ref(int cnt) {
-        if (counter == NULL) {
-            return;
-        }
-        int ncnt = __sync_add_and_fetch(counter, cnt);
-        if (0 == ncnt) {
-            delete counter;
-            delete ptr;
-        }
-    }
-    T   *ptr;
-    mutable int *counter;
-};
-#else
-    #error need support c++11 or use gnu compiler
-#endif
-
-// wrapper for rapidjson::Value.
-// If we use other json parser someday, users won't have to modify the code.
-// Most of the code is copied from rapidjson.
+// wrapper for rapidjson::Value 
+// If we use other json parser someday, users won’t have to modify the code
+// Most of the code is copied from rapidjson
 
 enum JsonType {
     kNullType = 0,      //!< null
@@ -104,166 +43,125 @@ enum JsonType {
 
 class JsonEncoder;
 
-
 class JsonData {
-    class MemberIterator {
-    public:
-        MemberIterator(rapidjson::Value::ConstMemberIterator iter, JsonData* parent):_iter(iter),_parent(parent){}
-        bool operator != (const MemberIterator &that) const {
-            return _iter != that._iter;
-        }
-        MemberIterator& operator ++ () {
-            ++_iter;
-            return *this;
-        }
-        const char *Key() const {
-            return _iter->name.GetString();
-        }
-        JsonData Val() const {
-            JsonData d(*_parent);
-            d._res.node = &(_iter->value);
-            return d;
-        }
-    private:
-        rapidjson::Value::ConstMemberIterator _iter;
-        JsonData* _parent;
-    };
-
-    // maintain the memory
-    struct Resource {
-        x_shared_ptr<rapidjson::MemoryPoolAllocator<> > allocator;
-        x_shared_ptr<rapidjson::Value> root; // release root first
-        const rapidjson::Value *node; // current node
-
-        Resource() :node(NULL) {
-        }
-        ~Resource() {
-        }
-
-        void reset(const rapidjson::Value *v = NULL, bool initNull = false) {
-            root.reset();
-            allocator.reset();
-
-            if (NULL != v || initNull) {
-                allocator.reset(new rapidjson::MemoryPoolAllocator<>());
-                if (NULL != v) {
-                    root.reset(new rapidjson::Value(*v, *allocator, true));
-                } else {
-                    root.reset(new rapidjson::Value());
-                }
-                node = root.get();
-            }
-        }
-    };
 public:
-    typedef MemberIterator Iterator;
-
     // check type
     JsonType Type() const {
-        return static_cast<JsonType>(_res.node->GetType());
+        if (_val == NULL) {
+            return kNullType;
+        }
+        return static_cast<JsonType>(_val->GetType());
     }
-    bool IsNull()   const { return _res.node->IsNull(); }
-    bool IsBool()   const { return _res.node->IsBool(); }
-    bool IsObject() const { return _res.node->IsObject(); }
-    bool IsArray()  const { return _res.node->IsArray(); }
-    bool IsNumber() const { return _res.node->IsNumber(); }
-    bool IsDouble() const { return _res.node->IsDouble(); }
-    bool IsString() const { return _res.node->IsString(); }
+    bool IsNull()   const { return _val->IsNull(); }
+    bool IsBool()   const { return _val->IsBool(); }
+    bool IsObject() const { return _val->IsObject(); }
+    bool IsArray()  const { return _val->IsArray(); }
+    bool IsNumber() const { return _val->IsNumber(); }
+    bool IsDouble() const { return _val->IsDouble(); }
+    bool IsString() const { return _val->IsString(); }
 
-    std::string GetString() const {return _res.node->GetString(); }
-    bool GetBool() const {return _res.node->GetBool();}
-    int GetInt() const {return _res.node->GetInt();}
-    unsigned int GetUint() const {return _res.node->GetUint();}
-    int64_t GetInt64() const {return _res.node->GetInt64();}
-    uint64_t GetUint64() const {return _res.node->GetUint64();}
-    float GetFloat() const {return _res.node->GetFloat();}
-    double GetDouble() const {return _res.node->GetDouble();}
+    std::string GetString() const {return _val->GetString(); }
+    bool GetBool() const {return _val->GetBool();}
+    int GetInt() const {return _val->GetInt();}
+    unsigned int GetUint() const {return _val->GetUint();}
+    int64_t GetInt64() const {return _val->GetInt64();}
+    uint64_t GetUint64() const {return _val->GetUint64();}
+    float GetFloat() const {return _val->GetFloat();}
+    double GetDouble() const {return _val->GetDouble();}
 
     // check is valid JsonData
     operator bool() const {
-        return NULL != _res.node;
+        return NULL != _val;
     }
 
     // get array size
     size_t Size() const {
-        if (_res.node->IsArray()) {
-            return (size_t)_res.node->Size();
+        if (_val->IsArray()) {
+            return (size_t)_val->Size();
         } else {
             return 0;
         }
     }
-
-    JsonData operator[](const size_t index) const {
-        JsonData d(*this);
-        if (NULL != _res.node && _res.node->IsArray()) {
-            if (index < (size_t)_res.node->Size()) {
-                d._res.node = &(*_res.node)[(rapidjson::SizeType)index];
-            } else {
-                // TODO decode_exception("Out of index", NULL);
-            }
+    // get item from array
+    JsonData operator[] (size_t index) const {
+        return JsonData(&(*_val)[(rapidjson::SizeType)index]);
+    }
+    // get item from object
+    JsonData operator[] (const char* key) const {
+        return (*this)[std::string(key)];
+    }
+    JsonData operator[] (const std::string& key) const {
+        rapidjson::Value::ConstMemberIterator iter;
+        if (_val->MemberEnd() != (iter=_val->FindMember(key))) {
+            return JsonData(&(iter->value));
         } else {
-            // TODO decode_exception("not array", NULL);
+            return JsonData();
         }
-
-        return d;
     }
 
-    JsonData operator[](const char*key) const {
-        JsonData d(*this);
-        if (NULL != _res.node && _res.node->IsObject()) {
-            rapidjson::Value::ConstMemberIterator iter;
-            if (_res.node->MemberEnd() != (iter=_res.node->FindMember(key))) {
-                d._res.node = &(iter->value);
-            }
+    // iter item of object
+    JsonData Begin() const {
+        rapidjson::Value::ConstMemberIterator iter = _val->MemberBegin();
+        if (iter != _val->MemberEnd()) {
+            return JsonData(iter, _val);
         } else {
-            // TODO decode_exception("not object", key);
+            return JsonData();
         }
-        return d;
     }
-
-    // iter
-    Iterator Begin() {
-        return Iterator(_res.node->MemberBegin(), this);
+    JsonData Next() const {
+        rapidjson::Value::ConstMemberIterator iter = _iter+1;
+        if (iter != _parent->MemberEnd()) {
+            return JsonData(iter, _parent);
+        } else {
+            return JsonData();
+        }
     }
-    Iterator End() {
-        return Iterator(_res.node->MemberEnd(), this);
+    // only for iter
+    std::string Key() const {
+        return _iter->name.GetString();
     }
 
     template <class T>
     bool decode(T &val) const {
-        JsonDecoder d(_res.node);
+        JsonDecoder d(_val);
         return d.decode(NULL, val, NULL);
     }
 
     std::string String() {
-        if (_json_string.empty()) {
+        if (_raw_data.empty()) {
             JsonEncoder e(-1);
             xpack_encode(e, NULL, NULL);
-            _json_string = e.String();
+            _raw_data = e.String();
         }
-        return _json_string;
+        return _raw_data;
     }
 public:
     //friend class JsonDecoder;
+    JsonData():_allocator(NULL),_val(NULL), _parent(NULL), _alloc(false) {}
+    ~JsonData() {
+        reset();
+        if (NULL != _allocator) {
+            delete _allocator;
+            _allocator = NULL;
+        }
+    }
+
     bool xpack_decode(JsonDecoder &obj, const char*key, const Extend *ext) {
-        bool isNull;
-        const rapidjson::Value *v = obj.get_val(key, isNull);
-        if (isNull) {
-            _res.reset(NULL, true);
-        } else if (NULL == v) {
+        const rapidjson::Value *v = obj.get_val(key);
+        if (NULL == v) {
             if (NULL!=key && Extend::Mandatory(ext)) {
                 obj.decode_exception("mandatory key not found", key);
             }
             return false;
         } else {
-            _res.reset(v, false);
+            copy(v);
+            return true;
         }
-        return true;
     }
     bool xpack_encode(JsonEncoder &obj, const char*key, const Extend *ext) const {
         switch (Type()){
         case kNullType:
-            return obj.writeNull(key, ext);
+            return false; // not support write null now
         case kFalseType:
         case kTrueType:
             return obj.encode(key, GetBool(), ext);
@@ -277,10 +175,8 @@ public:
             }
         case kObjectType:
             obj.ObjectBegin(key, ext);
-            for (rapidjson::Value::ConstMemberIterator iter = _res.node->MemberBegin(); iter!=_res.node->MemberEnd(); ++iter){
-                JsonData d;
-                d._res.node = &iter->value;
-                d.xpack_encode(obj, iter->name.GetString(), ext);
+            for (JsonData d = Begin(); d; d=d.Next()){
+                d.xpack_encode(obj, d.Key().c_str(), ext);
             }
             obj.ObjectEnd(key, ext);
             break;
@@ -288,9 +184,7 @@ public:
                 obj.ArrayBegin(key, ext);
                 size_t max = Size();
                 for (size_t i = 0; i<max; ++i) {
-                    JsonData d;
-                    d._res.node = &(*_res.node)[(rapidjson::SizeType)i];
-                    d.xpack_encode(obj, NULL, ext);
+                    (*this)[i].xpack_encode(obj, NULL, ext);
                 }
                 obj.ArrayEnd(key, ext);
             }
@@ -298,11 +192,33 @@ public:
         }
         return true;
     }
-
 private:
-    Resource _res;
+    JsonData(const rapidjson::Value *v):_allocator(NULL), _val(v), _parent(NULL), _alloc(false) {}
+    JsonData(rapidjson::Value::ConstMemberIterator &iter, const rapidjson::Value *p):_allocator(NULL), _parent(p), _alloc(false), _iter(iter) {
+        _val = &(_iter->value);
+    }
+    void copy(const rapidjson::Value *v) {
+        if (NULL == _allocator) {
+            _allocator = new rapidjson::MemoryPoolAllocator<>();
+        }
+        reset();
+        _val = new rapidjson::Value(*v, *_allocator, true);
+        _alloc = true;
+    }
+    void reset() {
+        if (_alloc && _val!=NULL) {
+            delete _val;
+            _val = NULL;
+            _alloc = false;
+        }
+    }
+    rapidjson::MemoryPoolAllocator<> *_allocator;
+    const rapidjson::Value *_val;
+    const rapidjson::Value *_parent;
+    bool _alloc;
+    std::string _raw_data;
 
-    std::string _json_string;
+    rapidjson::Value::ConstMemberIterator _iter;
 };
 
 template<>
