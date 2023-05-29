@@ -49,58 +49,13 @@ bool IEC61850WriteController::writeOperate(std::string &ref, sMmsValue *inVal) {
 
   auto temBoard = temModel->board.lock();
   auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
-
-  if (iec61850_board->refWriteSpotMap[ref]->fc_str == "FC_DC") {
+  if (iec61850_board->refWriteSpotMap[ref]->fc != IEC61850_FC_NONE) {
     IedConnection_writeObject(temModel->conn->GetRunningConn(), &err, ref.c_str(),
-                              IEC61850_FC_DC, setVal);
-  } else if (iec61850_board->refWriteSpotMap[ref]->fc_str == "FC_SP") {
-    IedConnection_writeObject(temModel->conn->GetRunningConn(), &err, ref.c_str(),
-                              IEC61850_FC_SP, setVal);
+                              iec61850_board->refWriteSpotMap[ref]->fc, setVal);
+  } else {
+    return false;
   }
 
-  // // 判断类型
-  // if (MmsValue_getType(inVal) == MMS_FLOAT) {
-  //   setVal = inVal;
-  //   IedConnection_writeObject(model->conn->GetRunningConn(), &err,
-  //                             ref.c_str(), IEC61850_FC_SP, setVal);
-  // } else if (MmsValue_getType(inVal) == MMS_INTEGER) {
-  //   setVal = inVal;
-  //   IedConnection_writeObject(model->conn->GetRunningConn(), &err,
-  //                             ref.c_str(), IEC61850_FC_SP, setVal);
-  //   std::cout << "set ref:  " << ref << "  value: " <<
-  //   MmsValue_toInt64(inVal)
-  //             << std::endl;
-  // } else if (MmsValue_getType(inVal) == MMS_STRING) {
-  //   auto board = model->board;
-  //   auto iec61850_board = static_cast<IEC61850Board *>(board);
-  //   setVal = inVal;
-  //   if (iec61850_board->refWriteSpotMap[ref]->fc_str == "FC_DC") {
-  //     IedConnection_writeObject(model->conn->GetRunningConn(), &err,
-  //                               ref.c_str(), IEC61850_FC_DC, setVal);
-  //   } else if (iec61850_board->refWriteSpotMap[ref]->fc_str == "FC_SP") {
-  //     IedConnection_writeObject(model->conn->GetRunningConn(), &err,
-  //                               ref.c_str(), IEC61850_FC_SP, setVal);
-  //   }
-  //   std::cout << "set ref:  " << ref
-  //             << "  value: " << MmsValue_toString(inVal)
-  //             << " FC: " << iec61850_board->refWriteSpotMap[ref]->fc_str
-  //             << std::endl;
-  // } else if (MmsValue_getType(inVal) == MMS_VISIBLE_STRING) {
-  //   auto board = model->board;
-  //   auto iec61850_board = static_cast<IEC61850Board *>(board);
-  //   setVal = inVal;
-  //   if (iec61850_board->refWriteSpotMap[ref]->fc_str == "FC_DC") {
-  //     IedConnection_writeObject(model->conn->GetRunningConn(), &err,
-  //                               ref.c_str(), IEC61850_FC_DC, setVal);
-  //   } else if (iec61850_board->refWriteSpotMap[ref]->fc_str == "FC_SP") {
-  //     IedConnection_writeObject(model->conn->GetRunningConn(), &err,
-  //                               ref.c_str(), IEC61850_FC_SP, setVal);
-  //   }
-  //   std::cout << "set ref:  " << ref
-  //             << "  value: " << MmsValue_toString(inVal)
-  //             << " FC: " << iec61850_board->refWriteSpotMap[ref]->fc_str
-  //             << std::endl;
-  // }
   char valbuf[100];
   MmsValue_printToBuffer(inVal, valbuf, 100);
   if (err != IED_ERROR_OK) {

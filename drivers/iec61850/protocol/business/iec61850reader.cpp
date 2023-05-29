@@ -34,15 +34,10 @@ bool IEC61850reader::readoperate() {
   int i = 0;
   for (auto par : iec61850_board->readSpotMap) {
     val_str = "";
-    if (!par.second->fc_str.empty() && par.second->fc_str == "FC_MX") {
-      read_result =
-          IedConnection_readObject(temModel->conn->GetRunningConn(), &err,
-                                   par.second->ref.c_str(), IEC61850_FC_MX);
-    } else if (!par.second->fc_str.empty() && par.second->fc_str == "FC_DC") {
-      read_result =
-          IedConnection_readObject(temModel->conn->GetRunningConn(), &err,
-                                   par.second->ref.c_str(), IEC61850_FC_DC);
-    } else if (par.second->fc_str.empty()) {
+    if (par.second->fc != IEC61850_FC_NONE) {
+      read_result = IedConnection_readObject(temModel->conn->GetRunningConn(),
+                                             &err, par.second->ref.c_str(), par.second->fc);
+    } else {
       std::cout << "FC is empty!" << std::endl;
       continue;
     }

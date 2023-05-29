@@ -31,8 +31,7 @@ class IEC61850Board : public Board {
 
   bool installReportMap(std::string report,
                         std::shared_ptr<iec61850ReadSpot> spotinfo);
-  bool installReadSpotMap(std::shared_ptr<iec61850ReadSpot> spotinfo,
-                          std::string fc_str);
+  bool installReadSpotMap(std::shared_ptr<iec61850ReadSpot> spotinfo);
   bool installWriteSpotMap(std::string ref,
                            std::shared_ptr<iec61850WriteSpot> spotinfo);
 

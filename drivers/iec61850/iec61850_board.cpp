@@ -16,10 +16,8 @@ bool IEC61850Board::installReportMap(
   return true;
 }
 
-bool IEC61850Board::installReadSpotMap(
-    std::shared_ptr<iec61850ReadSpot> spotinfo, std::string fc_str) {
+bool IEC61850Board::installReadSpotMap(std::shared_ptr<iec61850ReadSpot> spotinfo) {
   readDA_mu.lock();
-  spotinfo->fc_str = fc_str;
   this->readSpotMap[spotinfo->resource_id] = spotinfo;
   readDA_mu.unlock();
   std::shared_ptr<SpotValue> spotValue(new SpotValue(spotinfo->standard_id, spotinfo->id,
