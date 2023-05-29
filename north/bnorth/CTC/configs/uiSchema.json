@@ -2,7 +2,7 @@
     "northName": "CTCBNorth",
     "title": "电信B接口",
     "protocolName": "ctcb",
-    "descrption": "或许我应该是广东电信B接口",
+    "descrption": "其实我是广东电信B接口",
     "detail": true,
     "heatbeat": true,
     "version": "1.0.0",
@@ -108,6 +108,41 @@
                 },
                 "minimum": 0,
                 "maximum": 65535
+            },
+            "SU_address": {
+                "default": "/services/SUService",
+                "ui:hidden": true,
+                "type": "string"
+            },
+            "SC_address": {
+                "default": "/services/SCService",
+                "ui:hidden": true,
+                "type": "string"
+            },
+            "manufacturer": {
+                "default": "xbrother",
+                "ui:hidden": true,
+                "type": "string"
+            },
+            "FTP_port": {
+                "default": "21",
+                "ui:hidden": true,
+                "type": "string"
+            },
+            "FTP_user": {
+                "default": "admin",
+                "ui:hidden": true,
+                "type": "string"
+            },
+            "FTP_password": {
+                "default": "admin",
+                "ui:hidden": true,
+                "type": "string"
+            },
+            "whiteList": {
+                "default": "0.0.0.0",
+                "ui:hidden": true,
+                "type": "string"
             },
             "SU_wsdl": {
                 "title": "SU的WSDL文件",
@@ -256,7 +291,6 @@
         },
         "required": [
             "name",
-            "protocol",
             "registerIP",
             "registerName",
             "registerPassword",
@@ -274,6 +308,13 @@
             "SU_ID",
             "SU_IP",
             "SU_port",
+            "SU_address",
+            "SC_address",
+            "manufacturer",
+            "FTP_port",
+            "FTP_user",
+            "FTP_password",
+            "whiteList",
             "SU_wsdl",
             "SC_wsdl",
             "initMap"

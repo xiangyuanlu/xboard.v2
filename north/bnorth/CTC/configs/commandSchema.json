@@ -1,0 +1,185 @@
+[{
+    "Code": 101,
+    "PK_Type": "LOGIN",
+    "description": "向SC注册机注册",
+    "schema": {
+        "properties": {
+            "UserName": {
+                "title": "认证用用户名",
+                "type": "string",
+                "default": ""
+            },
+            "Password": {
+                "title": "认证密码",
+                "type": "string",
+                "default": ""
+            },
+            "SUID": {
+                "title": "SU编码",
+                "type": "string",
+                "default": ""
+            },
+            "SUIP": {
+                "title": "分配给SU的IP地址",
+                "type": "string",
+                "default": ""
+            },
+            "SUPort": {
+                "title": "SU端口号",
+                "type": "string",
+                "default": ""
+            },
+            "SUVendor": {
+                "title": "SU制造商",
+                "type": "string",
+                "default": ""
+            },
+            "SUModel": {
+                "title": "SU型号",
+                "type": "string",
+                "default": ""
+            },
+            "SUHardVer": {
+                "title": "SU硬件版本号",
+                "type": "string",
+                "default": ""
+            },
+            "SUSoftVer": {
+                "title": "SU软件版本号",
+                "type": "string",
+                "default": ""
+            }
+        }
+    }
+}, {
+    "Code": 103,
+    "PK_Type": "SUREADY",
+    "description": "注册状态验证",
+    "schema": {
+        "properties": {
+            "SUID": {
+                "title": "SU编码",
+                "type": "string",
+                "default": ""
+            }
+        }
+    }
+}, {
+    "Code": 201,
+    "PK_Type": "ASK_SCHEMECONFIG",
+    "description": "向SC请求标准化配置文件报文",
+    "schema": {
+        "properties": {
+            "SUID": {
+                "title": "SU编码",
+                "type": "string",
+                "default": ""
+            }
+        }
+    }
+}, {
+    "Code": 301,
+    "PK_Type": "ASK_FACTORYCONFIG",
+    "description": "向SC请求厂家配置文件",
+    "schema": {
+        "properties": {
+            "SUID": {
+                "title": "SU编码",
+                "type": "string",
+                "default": ""
+            }
+        }
+    }
+}, {
+    "Code": 303,
+    "PK_Type": "SEND_FACTORYCONFIG",
+    "description": "请求上传自身厂家配置文件",
+    "schema": {
+        "properties": {
+            "SUID": {
+                "title": "SU编码",
+                "type": "string",
+                "default": ""
+            },
+            "FileName": {
+                "title": "厂家配置文件名",
+                "type": "string",
+                "default": ""
+            }
+        }
+    }
+}, {
+    "Code": 601,
+    "PK_Type": "SEND_ALARM",
+    "description": "告警信息主动上送",
+    "schema": {
+        "properties": {
+            "SerialNo": {
+                "title": "su告警序号",
+                "type": "string",
+                "default": ""
+            },
+            "SUID": {
+                "title": "SUID",
+                "type": "string",
+                "default": ""
+            },
+            "DeviceID": {
+                "title": "设备编码",
+                "type": "string",
+                "default": ""
+            },
+            "SPID": {
+                "title": "监控点ID",
+                "type": "string",
+                "default": ""
+            },
+            "StartTime": {
+                "title": "告警开始时间",
+                "type": "string",
+                "default": "",
+                "ui:widget": "DateTimePickerWidget",
+                "ui:options": {
+                    "style": {
+                        "width": "100%"
+                    }
+                }
+            },
+            "EndTime": {
+                "title": "告警结束时间",
+                "type": "string",
+                "default": "",
+                "ui:widget": "DateTimePickerWidget",
+                "ui:options": {
+                    "style": {
+                        "width": "100%"
+                    }
+                }
+            },
+            "TriggerVal": {
+                "title": "告警触发值",
+                "type": "string",
+                "default": "420"
+            },
+            "AlarmLevel": {
+                "title": "告警级别",
+                "type": "string",
+                "enum": ["0", "1", "2", "3", "4"],
+                "enumNames": ["0", "1", "2", "3", "4"],
+                "default": "1"
+            },
+            "AlarmFlag": {
+                "title": "告警标志",
+                "type": "string",
+                "enum": ["0", "1"],
+                "enumNames": ["0", "1"],
+                "default": "0"
+            },
+            "AlarmDesc": {
+                "title": "告警时间标准文本",
+                "type": "string",
+                "default": "线电压Uab过高（420V）"
+            }
+        }
+    }
+}]
