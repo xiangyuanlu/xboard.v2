@@ -63,7 +63,7 @@
             <param key="remotepath" value="" default="/COMTRADE/" title="设备录播路径" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="设备录播文件路径" public="true"></param>
             <param key="timezone" value="" default="" title="时间补偿" value_type="edit" validate="^(\-[1-9]$|^\-1[0-1]$|^[0-9]$|^1[0-1])$" validate_info="必须为-11到11的数字" encrypt="false" mandatory="true" tip="" public="true"></param>
             <param key="comtrade_interval" value="" default="5000" title="录播扫描周期(毫秒)" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="录播文件扫描周期(毫秒)" public="true"></param>
-<param key="createDefaultRCB" value="true:是,false:否" default="false" title="创建默认报告控制块" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
+<param key="createDefaultRCB" value="true:离线,false:在线" default="false" title="报告控制模型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
         </dialog>
         <dialog id="asset" title="asset" group="">
             <param key="protocol" value="asset:asset,virtual:虚拟设备" default="asset" title="协议类型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
