@@ -7,38 +7,38 @@ import "google/protobuf/timestamp.proto";
 
 // 定值组的模型
 message SettingGroup {
-  string name = 1;
+  string name = 1[json_name="name"];
 
   message Property {
-    string name           = 1;
-    string display_name   = 2;
+    string name           = 1[json_name="name"];
+    string display_name   = 2[json_name="display_name"];
     // 单位.
-    string unit           = 9;
-    string value_type     = 10;
+    string unit           = 9[json_name="unit"];
+    string value_type     = 10[json_name="value_type"];
   }
-  repeated Property Properties = 3;
+  repeated Property Properties = 3[json_name="Properties"];
 
   // 所有可选的定值组预设
   // 注意，仅返回SettingGroupPreset中的name和display_name，不包括property_values
-  repeated SettingGroupPreset presets = 4;
+  repeated SettingGroupPreset presets = 4[json_name="presets"];
 
   // ActiveSGNumber
-  string enable_preset_name = 5;
-  google.protobuf.Timestamp last_preset_name_time = 6;
+  string enable_preset_name = 5[json_name="enable_preset_name"];
+  google.protobuf.Timestamp last_preset_name_time = 6[json_name="last_preset_name_time"];
 }
 
 // 定值组的预设
 message SettingGroupPreset {
   // SettingGroupNumber
-  string name         = 1;
-  string display_name = 2;
+  string name         = 1[json_name="name"];
+  string display_name = 2[json_name="display_name"];
 
   message PropertyValue {
     // property name
-    string name   = 1;
-    string value  = 2;
+    string name   = 1[json_name="name"];
+    string value  = 2[json_name="value"];
   }
-  repeated PropertyValue property_values = 4;
+  repeated PropertyValue property_values = 4[json_name="property_values"];
 }
 
 service SettingGroupService {
@@ -61,51 +61,51 @@ service SettingGroupService {
 
 message ListSettingGroupsRequest {
   // 设备resource_id.
-  string name = 1;
+  string name = 1[json_name="name"];
 }
 
 message ListSettingGroupsResponse {
-  repeated SettingGroup setting_groups = 1;
+  repeated SettingGroup setting_groups = 1[json_name="setting_groups"];
 }
 
 message GetSettingGroupPresetRequest {
   // 设备resource_id.
-  string name = 1;
+  string name = 1[json_name="name"];
   // 不填就是默认唯一的SG.
-  string setting_group_name = 2;
+  string setting_group_name = 2[json_name="setting_group_name"];
   // SGNumber.
-  string setting_group_preset_name = 3;
+  string setting_group_preset_name = 3[json_name="setting_group_preset_name"];
 }
 
 message BeginUpdateSettingGroupPresetRequest {
   // 设备resource_id.
-  string name = 1;
+  string name = 1[json_name="name"];
   // 不填就是默认唯一的SG.
-  string setting_group_name = 2;
+  string setting_group_name = 2[json_name="setting_group_name"];
 
-  SettingGroupPreset setting_group_preset = 3;
+  SettingGroupPreset setting_group_preset = 3[json_name="setting_group_preset"];
 }
 
 message BeginUpdateSettingGroupPresetResponse {
   // 会话标识.
-  string token = 1;
+  string token = 1[json_name="token"];
 }
 
 message CommitUpdateSettingGroupPresetRequest {
   // 设备resource_id.
-  string name = 1;
+  string name = 1[json_name="name"];
   // 不填就是默认唯一的SG.
-  string setting_group_name = 2;
+  string setting_group_name = 2[json_name="setting_group_name"];
 
   // 会话标识.
-  string token = 3;
+  string token = 3[json_name="token"];
 }
 
 message EnableSettingGroupPresetRequest {
   // 设备resource_id.
-  string name = 1;
+  string name = 1[json_name="name"];
   // 不填就是默认唯一的SG.
-  string setting_group_name = 2;
+  string setting_group_name = 2[json_name="setting_group_name"];
   // SGNumber.
-  string setting_group_preset_name = 3;
+  string setting_group_preset_name = 3[json_name="setting_group_preset_name"];
 }

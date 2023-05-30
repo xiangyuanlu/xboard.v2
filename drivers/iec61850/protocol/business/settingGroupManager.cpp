@@ -16,7 +16,7 @@ SettingGroupManager::SettingGroupManager(std::shared_ptr<IEC61850Model> model) {
   this->model = model;
   run = false;
   hasSettingDataSet = false;
-  mSGCB = std::make_shared<SettingGroupControllor>();
+  mSGCB = std::make_unique<SettingGroupControllor>();
 }
 
 SettingGroupManager::~SettingGroupManager() {}
@@ -28,7 +28,6 @@ bool SettingGroupManager::collect() {
 
   auto temModel = this->model.lock();
   if (temModel->conn == nullptr || temModel->conn->getTerminalFlag() == false) {
-    std::cout << "read collect exit" << std::endl;
     return false;
   }
 
@@ -419,8 +418,6 @@ void SettingGroupManager::parseLogicalNode(const std::string& ln) {
   auto temModel = model.lock();
   IedClientError err;
 
-  // readSetingDataSetFromLN(ln);
-  // if (hasSettingDataSet) return;
   //没找到定值数据集则遍历LN
   LinkedList dataObjects = IedConnection_getLogicalNodeDirectory(
       temModel->conn->GetRunningConn(), &err, ln.c_str(), ACSI_CLASS_DATA_OBJECT);
@@ -500,7 +497,6 @@ void SettingGroupManager::getDataByFC(const std::string& doRef, FunctionalConstr
       sgSpot->name = name;
       sgSpot->reference = doRef;
       result.emplace_back(sgSpot);
-      std::cout << "doref: " << doRef << " " << sgSpot->name << std::endl;
     }
     while (dataAttribute != nullptr) {
       std::string daName = (char*)dataAttribute->data;
@@ -568,7 +564,6 @@ IedClientError SettingGroupManager::ParseDataSet(const std::string& dataSetRef) 
       // sgSpot->id = temBoard->board_info_->resource_id + "_" + std::to_string(SGSpot::spotNum);
       sgSpot->reference = dataSetMemberRef;
       SGValues.emplace_back(sgSpot);
-      std::cout << "dataSetMemberRef: " << dataSetMemberRef << " " << sgSpot->name << std::endl;
     }
     dataSetMember = LinkedList_getNext(dataSetMember);
   }
@@ -709,7 +704,7 @@ IedClientError SettingGroupManager::setMultipleSGValues(FunctionalConstraint fc,
     LinkedList_add(dataAttributes, daRef);
     MmsValue* value = stringToMmsValue(spot.propertyValue, spot.type);
     if (value == nullptr)
-      return IED_ERROR_UNKNOWN;
+      return IED_ERROR_TYPE_UNSUPPORTED;
     LinkedList_add(mmsValues, value);
   }
   LinkedList resultMmsValues = LinkedList_create();
@@ -738,10 +733,11 @@ IedClientError SettingGroupManager::setMultipleSGValues(FunctionalConstraint fc,
 }
 
 int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::string& result) {
-  if (!run)
+  Info("board: {} ,{} called", model.lock()->board.lock()->board_info_->resource_id, __FUNCTION__);
+  if (!run || SGValues.empty())
     restart();
 
-  if (!run)
+  if (!run || SGValues.empty())
     return NOT_EXIST_ERROR;
 
   google::protobuf::StringPiece sp(requestJson);
@@ -758,25 +754,25 @@ int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::
 
   //定值功能初始化正常，直接组包
   ListSettingGroupsResponse response;
-  SettingGroup settingGroup;
-  settingGroup.set_name(SGCBRef);
-  settingGroup.set_enable_preset_name(std::to_string(mSGCB->actSG));
+  SettingGroup setting_group;
+  setting_group.set_name(SGCBRef);
+  setting_group.set_enable_preset_name(std::to_string(mSGCB->actSG));
   google::protobuf::Timestamp timestamp;
   int64_t seconds = mSGCB->timestamp / 1000;
   int32_t naos = (mSGCB->timestamp % 1000) * 1000000;
   timestamp.set_seconds(seconds);
   timestamp.set_nanos(naos);
-  settingGroup.mutable_last_preset_name_time()->CopyFrom(timestamp);
+  setting_group.mutable_last_preset_name_time()->CopyFrom(timestamp);
 
   for (auto sgSpot : SGValues) {
-    SGSpotToMessage(*sgSpot, settingGroup.add_properties());
+    SGSpotToMessage(*sgSpot, setting_group.add_properties());
   }
 
   for (uint i = 1; i <= mSGCB->numOfSGs; i++) {
-    loadSettingGroupPreset(i, settingGroup.add_presets());
+    loadSettingGroupPreset(i, setting_group.add_presets());
   }
 
-  response.add_setting_groups()->CopyFrom(settingGroup);
+  response.add_setting_groups()->CopyFrom(setting_group);
   std::string temResult;
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
@@ -786,6 +782,7 @@ int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::
 }
 
 int SettingGroupManager::GetSettingGroupPreset(const std::string& requestJson, std::string& result) {
+  Info("board: {} ,{} called", model.lock()->board.lock()->board_info_->resource_id, __FUNCTION__);
   if (!run) {
     return NOT_EXIST_ERROR;
   }
@@ -831,6 +828,7 @@ int SettingGroupManager::GetSettingGroupPreset(const std::string& requestJson, s
 }
 
 int SettingGroupManager::BeginUpdateSettingGroupPreset(const std::string& requestJson, std::string& result) {
+  Info("board: {} ,{} called", model.lock()->board.lock()->board_info_->resource_id, __FUNCTION__);
   if (!run) {
     return NOT_EXIST_ERROR;
   }
@@ -863,7 +861,11 @@ int SettingGroupManager::BeginUpdateSettingGroupPreset(const std::string& reques
   }
 
   IedClientError error;
-  error = selectEditSG(SGCBRef, number);
+  //没有SGCB参数则用默认的
+  if (request.setting_group_name().empty())
+    error = selectEditSG(SGCBRef, number);
+  else
+    error = selectEditSG(request.setting_group_name().data(), number);
   if (error != IED_ERROR_OK)
     return ACTION_ERROR;
   std::list<bool> setResult;
@@ -886,6 +888,7 @@ int SettingGroupManager::BeginUpdateSettingGroupPreset(const std::string& reques
 }
 
 int SettingGroupManager::CommitUpdateSettingGroupPreset(const std::string& requestJson, std::string& result) {
+  Info("board: {} ,{} called", model.lock()->board.lock()->board_info_->resource_id, __FUNCTION__);
   if (!run) {
     return NOT_EXIST_ERROR;
   }
@@ -901,12 +904,15 @@ int SettingGroupManager::CommitUpdateSettingGroupPreset(const std::string& reque
     return ACTION_INVALID_TOKEN;
 
   IedClientError error;
+  Info("token:{}", request.token().data());
   //整定
   //如果SGCBname没有就用默认的
   if (request.setting_group_name().empty())
     error = confirmEditSGValues(SGCBRef);
-  else
+  else {
     error = confirmEditSGValues(request.setting_group_name().data());
+    Info("SGCB param: {}", request.setting_group_name().data());
+  }
 
   if (error == IED_ERROR_OK)
     return SUCCESS_X;
@@ -915,6 +921,7 @@ int SettingGroupManager::CommitUpdateSettingGroupPreset(const std::string& reque
 }
 
 int SettingGroupManager::EnableSettingGroupPreset(const std::string& requestJson, std::string& result) {
+  Info("{} called", __FUNCTION__);
   if (!run) {
     return NOT_EXIST_ERROR;
   }
@@ -950,9 +957,10 @@ int SettingGroupManager::EnableSettingGroupPreset(const std::string& requestJson
 }
 
 int SettingGroupManager::ListSettingValues(const std::string& requestJson, std::string& result) {
-  if (!run)
+  Info("{} called", __FUNCTION__);
+  if (!run || SETValues.empty())
     restart();
-  if (!run) {
+  if (!run || SETValues.empty()) {
     return NOT_EXIST_ERROR;
   }
   google::protobuf::StringPiece sp(requestJson);
@@ -967,6 +975,7 @@ int SettingGroupManager::ListSettingValues(const std::string& requestJson, std::
   ListSetPointsResponse response;
   Setpoint setPoint;
   for (auto par : SETValues) {
+    getMultipleSGValues(IEC61850_FC_SP, par.second);
     for (auto settingSpot : par.second) {
       SGSpotToMessage(*settingSpot, response.add_properties());
       SGSpotToMessage(*settingSpot, setPoint.add_property_values());
@@ -984,6 +993,7 @@ int SettingGroupManager::ListSettingValues(const std::string& requestJson, std::
 }
 
 int SettingGroupManager::UpdateSettingValues(const std::string& requestJson, std::string& result) {
+  Info("{} called", __FUNCTION__);
   if (!run) {
     return NOT_EXIST_ERROR;
   }
@@ -1033,7 +1043,7 @@ int SettingGroupManager::UpdateSettingValues(const std::string& requestJson, std
       singleResult.set_name(iterSpot->reference);
       singleResult.set_value(iterSpot->propertyValue);
       Status status;
-      if (*iterRes == true) {
+      if (*iterRes == true && error == IED_ERROR_OK) {
         status.set_code(0);
         status.set_message("success");
       } else {

@@ -97,7 +97,7 @@ class SettingGroupManager : public IEC61850baseBusiness {
   std::string SGCBRef;
   std::list<std::string> deviceNames;
   std::string token;
-  std::shared_ptr<SettingGroupControllor> mSGCB;
+  std::unique_ptr<SettingGroupControllor> mSGCB;
   std::list<std::shared_ptr<SGSpot>> SGValues;
   std::unordered_map<std::string_view, MmsType> settingGroupRefTOType;  //通过定值的引用找到它的MmsType
 

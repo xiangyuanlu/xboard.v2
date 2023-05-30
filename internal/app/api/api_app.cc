@@ -1330,7 +1330,7 @@ void ApiApp::ListSettingGroups(const handy::HttpConnPtr &conn) {
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
   MessageToJsonString(response, &json, jsop);
-  sendOK2(conn, json);
+  sendOK4(conn, json);
 }
 
 void ApiApp::GetSettingGroupPreset(const handy::HttpConnPtr &conn) {
@@ -1366,7 +1366,7 @@ void ApiApp::GetSettingGroupPreset(const handy::HttpConnPtr &conn) {
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
   MessageToJsonString(response, &json, jsop);
-  sendOK2(conn, json);
+  sendOK4(conn, json);
 }
 
 void ApiApp::BeginUpdateSettingGroupPreset(const handy::HttpConnPtr &conn) {
@@ -1399,7 +1399,7 @@ void ApiApp::BeginUpdateSettingGroupPreset(const handy::HttpConnPtr &conn) {
   //成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
-  sendOK2(conn, json);
+  sendOK4(conn, json);
 }
 
 void ApiApp::CommitUpdateSettingGroupPreset(const handy::HttpConnPtr &conn) {
@@ -1432,7 +1432,7 @@ void ApiApp::CommitUpdateSettingGroupPreset(const handy::HttpConnPtr &conn) {
   //成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
-  sendOK2(conn, json);
+  sendOK4(conn, json);
 }
 
 void ApiApp::EnableSettingGroupPreset(const handy::HttpConnPtr &conn) {
@@ -1465,7 +1465,7 @@ void ApiApp::EnableSettingGroupPreset(const handy::HttpConnPtr &conn) {
   //成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
-  sendOK2(conn, json);
+  sendOK4(conn, json);
 }
 
 void ApiApp::ListSetPoints(const handy::HttpConnPtr &conn) {
@@ -1500,7 +1500,7 @@ void ApiApp::ListSetPoints(const handy::HttpConnPtr &conn) {
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
   MessageToJsonString(response, &json, jsop);
-  sendOK2(conn, json);
+  sendOK4(conn, json);
 }
 
 void ApiApp::BatchUpdateSetPoints(const handy::HttpConnPtr &conn) {
@@ -1535,7 +1535,7 @@ void ApiApp::BatchUpdateSetPoints(const handy::HttpConnPtr &conn) {
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
   MessageToJsonString(response, &json, jsop);
-  sendOK2(conn, json);
+  sendOK4(conn, json);
 }
 
 void ApiApp::GetXnorthList(const handy::HttpConnPtr &conn) {
