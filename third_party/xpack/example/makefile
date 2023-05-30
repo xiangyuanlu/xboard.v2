@@ -2,15 +2,12 @@ ifeq ($(GPP),)
 GPP=g++
 endif
 
-SRC=$(wildcard *.cpp)
-TAR=$(basename $(SRC))
-
-ifeq ($(c11),off)
-NEEDC11=sharedptr
-TAR:=$(filter-out $(NEEDC11),$(TAR))
-else
+ifneq ($(c11),off)
 CXXFLAG=-std=c++11
 endif
+
+SRC=$(wildcard *.cpp)
+TAR=$(basename $(SRC))
 
 %:%.cpp
 	$(GPP) -o $@ -g $< -Wall -Wextra -I ../.. ${CXXFLAG}

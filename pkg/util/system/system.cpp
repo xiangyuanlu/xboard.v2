@@ -1,5 +1,6 @@
 #include "system.h"
 
+#include <arpa/inet.h>
 #include <sys/sysinfo.h>
 #include <sys/time.h>
 #include <sys/vfs.h>
@@ -15,6 +16,29 @@
 
 namespace xbrother {
 namespace util {
+
+std::string GetAU02Version() {
+#if defined(__x86_64)
+  return "X86_64_DEBUG";
+#else
+  auto auVersion = getenv("AU_VERSION");
+  return auVersion ? std::string(auVersion) : "NULL";
+#endif
+}
+
+std::string GetHardwareModel() {
+  if (access("/dev/fb0", F_OK) == F_OK) {
+    return "XBM";
+  } else if (access("/dev/i2c-5", F_OK) == F_OK) {
+    return "RBC02-PRO";
+  } else if (access("/dev/i2c-2", F_OK) == F_OK) {
+    return "RBC02-PHX";
+  } else if (access("/dev/i2c-2", F_OK) != F_OK && access("/dev/i2c-2", F_OK) == F_OK) {
+    return "RBC02";
+  }
+  return "RBA02";
+}
+
 int Reboot() {
   //异步延迟一分钟在重启
   auto future = std::async(std::launch::async, []() {

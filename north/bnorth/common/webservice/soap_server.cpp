@@ -17,20 +17,20 @@ SoapServer::~SoapServer() {
   StopHttpServer();
 }
 
-void SoapServer::Init(std::shared_ptr<SoapServerConf> serverConf) {
-  m_serverConf = serverConf;
+void SoapServer::Init(std::shared_ptr<SoapServerOption> serverOption) {
+  m_serverOption = serverOption;
   InitMessageProxy();
   InitRoute();
 }
 
 bool SoapServer::Update() {
-  if (m_serverConf->inputTemplate.empty() || m_serverConf->outputTemplate.empty()) {
+  if (m_serverOption->inputTemplate.empty() || m_serverOption->outputTemplate.empty()) {
     if (!soapTemplateMgr.UpdateFromWSDL()) return false;
-    soapTemplateMgr.GetSourceTemplate(m_serverConf->inputTemplate, m_serverConf->outputTemplate);
+    soapTemplateMgr.GetSourceTemplate(m_serverOption->inputTemplate, m_serverOption->outputTemplate);
   } else {
-    if (!soapTemplateMgr.UpdateTemplate(m_serverConf->inputTemplate, m_serverConf->inputTemplate)) return false;
+    if (!soapTemplateMgr.UpdateTemplate(m_serverOption->inputTemplate, m_serverOption->inputTemplate)) return false;
   }
-  return Start();
+  return true;
 }
 
 // 必须在加载参数之后调用。PS:在子线程中监听请求接口
@@ -57,7 +57,7 @@ void SoapServer::InitMessageProxy() {
 
 bool SoapServer::StartHttpServer() {
   m_http_server->set_http_handler<cinatra::http_method::GET, cinatra::http_method::POST>(
-      m_serverConf->address, [this](const cinatra::request &req, cinatra::response &res) mutable {
+      m_serverOption->address, [this](const cinatra::request &req, cinatra::response &res) mutable {
         res.add_header("Content-Type", "text/xml; charset=utf-8");
         std::string result;
         if (m_router->HandleRequest(req.body(), result)) {
@@ -67,10 +67,14 @@ bool SoapServer::StartHttpServer() {
 
         res.set_status_and_content(cinatra::status_type::bad_request, "bad request");
       });
-  if (!m_http_server->listen(std::string_view(m_serverConf->port.c_str(), m_serverConf->port.length()))) {
+
+  std::string errResult;
+  if (!m_http_server->listen("", std::string_view(m_serverOption->port.c_str(), m_serverOption->port.length()),
+                             errResult)) {
+    Error("bnorth: server listen at 0.0.0.0:{} failed: {}", m_serverOption->port + m_serverOption->address, errResult);
     return false;
   }
-  Info("bnorth: server listen at 0.0.0.0:{}", m_serverConf->port + m_serverConf->address);
+  Info("bnorth: server listen at 0.0.0.0:{} success", m_serverOption->port + m_serverOption->address);
   std::thread listenThread([this]() {
     m_runFlag = true;
     m_http_server->run();

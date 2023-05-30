@@ -2,7 +2,7 @@
 #pragma once
 #include <string>
 
-#include "third_party/xpack/json.h"
+#include "third_party/xpack-1.0.2/json.h"
 
 struct ServerConf {
   int processThreadNum;    //处理请求的线程数量
@@ -30,9 +30,10 @@ struct FileConf {
   std::string SUConfigInstance;   // SU实例配置
   std::string StdSPDic;           // 配置全表
   std::string FactoryConfig;      //厂家配置文件
+  std::string defaultCmdArgs;  //默认指令参数目录
 
   XPACK(O(initMap, indexConfig, ftpConfig, dbConfig, linkSchema, commandSchema, commandArgs, StdSPConfigOption,
-          SUConfigInstance, StdSPDic, FactoryConfig));
+          SUConfigInstance, StdSPDic, FactoryConfig,defaultCmdArgs));
 };
 
 struct BCommonConf {

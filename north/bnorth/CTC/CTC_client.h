@@ -32,11 +32,14 @@ struct CTCSCConf {
 
 class CTCClient : public BClient {
  public:
-  CTCClient(const ClientConf& clientConf, const std::string& fileDir) : BClient(clientConf, fileDir) {}
+  CTCClient(const ClientConf& clientConf, const std::string& fileDir)
+      : BClient(clientConf, fileDir), m_runFlag(false) {}
 
   void InitMessageProxy() override;
 
   bool UpdateOption(const nlohmann::json& sourceJson) override;
+
+  void GetOption(nlohmann::json& result) override;
 
   void Start() override;
 
@@ -44,12 +47,19 @@ class CTCClient : public BClient {
 
   bool UploadAlarm(const EventInfo& eventInfo) override;
 
+  bool CommandLog(const std::string& reqArgs, std::string& result) override;
+
  private:
   void Run();
 
   bool Login();
 
   bool CheckLogin();
+
+ private:
+  bool ErrRespLogger();
+
+  SoapMessage CreateRequestMsg(const std::string& pkType, const nlohmann::json& args);
 
  private:
   RegisterConf m_registerConf;       // SC注册机配置

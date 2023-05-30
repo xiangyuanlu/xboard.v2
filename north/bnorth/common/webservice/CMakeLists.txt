@@ -13,6 +13,9 @@ target_sources(${TARGET_NAME} PRIVATE
 ./soap_template.cpp
 ./soap_message.cpp
 ./soap_util.cpp
+./wsdl/template_builder.cpp
+./wsdl/wsdl_helper.cpp
+./wsdl/delegate_namespace.cpp
 )
 
 target_compile_definitions(${TARGET_NAME} PUBLIC ASIO_STANDALONE)

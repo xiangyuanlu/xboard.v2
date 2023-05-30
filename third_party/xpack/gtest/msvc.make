@@ -1,12 +1,8 @@
 SRC=$(wildcard *.cpp)
 TAR=$(SRC:.cpp=.exe)
 
-ifneq ($(xout),)
-MFLAG+=-DXPACK_OUT_TEST
-endif
-
 %.exe:%.cpp
-	cl /Fe:${CURDIR}/$@ $< /EHsc /nologo /wd4819 -I ../.. $(MFLAG)
+	@cl /Fe:${CURDIR}/$@ $< /EHsc -I ../.. >nul
 	@echo ============ run $@ ================
 	@$@
 

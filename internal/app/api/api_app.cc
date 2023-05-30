@@ -1715,7 +1715,10 @@ void ApiApp::XnorthAdvanced(const handy::HttpConnPtr &conn) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
-  sendOK3(conn, respMsg.data());
+  if (respMsg.data().empty())
+    sendOK(conn, "");
+  else
+    sendOK3(conn, respMsg.data());
 }
 
 void ApiApp::GetStrategyList(const handy::HttpConnPtr &conn) {

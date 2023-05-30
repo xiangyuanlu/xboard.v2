@@ -8,6 +8,7 @@
 #include "alarm/b_alarm_mgr.h"
 #include "container/t_semaphore_container.h"
 #include "pkg/util/log/log.h"
+#include "pkg/util/strings/x_split.h"
 #include "pkg/util/system/system.h"
 #include "storage/b_storage_mgr.h"
 
@@ -17,6 +18,71 @@ namespace xboard {
 using namespace ctc;
 
 CTCServer::CTCServer(int threadNum, const std::string& wsdlPath) : SoapServer(threadNum, wsdlPath) {}
+
+//更新服务端运行时配置：报文模板、端口、路径、白名单
+//有需要时自动重启服务
+//返回更新是否成功
+bool CTCServer::UpdateOption(const nlohmann::json& sourceJson) {
+  //完全信任前端配置的内容
+  bool updateFlag = false;
+  //模板配置
+  auto SU_inputTemplateIt = sourceJson.find(CTCDefine::SU_INPUT_TEMPLATE);
+  auto SU_outputTemplateIt = sourceJson.find(CTCDefine::SU_OUTPUT_TEMPLATE);
+
+  //如果报文模板参数都为空，就用wsdl解析报文模板
+  if (SU_inputTemplateIt == sourceJson.end() || SU_outputTemplateIt == sourceJson.end()) {
+    updateFlag = true;
+  } else {
+    // TODO：提高比较效率
+    if (m_serverOption->inputTemplate != *SU_inputTemplateIt ||
+        m_serverOption->outputTemplate != *SU_outputTemplateIt) {
+      m_serverOption->inputTemplate = *SU_inputTemplateIt;
+      m_serverOption->outputTemplate = *SU_outputTemplateIt;
+      updateFlag = true;
+    }
+  }
+  if (updateFlag && !Update()) return false;
+  updateFlag = false;
+  //服务配置
+  auto port = std::string(sourceJson[CTCDefine::SU_PORT]);
+  auto address = std::string(sourceJson[CTCDefine::SU_ADDRESS]);
+  auto whiteList = std::string(sourceJson[CTCDefine::WHITE_LIST]);
+  if (port != m_serverOption->port || address != m_serverOption->address) {
+    updateFlag = true;
+  }
+  m_serverOption->port = port;
+  m_serverOption->address = address;
+  //由于页面不能配置白名单，但重启后要重新读，故只尝试初始化
+  if (!m_runFlag && !whiteList.empty()) {
+    util::SplitString(whiteList, ";", m_serverOption->whiteList);
+  }
+  if (updateFlag && !Start()) return false;
+  return true;
+}
+
+//动态参数回显
+void CTCServer::GetOption(nlohmann::json& result) {
+  //白名单
+  result[CTCDefine::WHITE_LIST] = GetWhiteListString();
+  //报文模板
+  if (result.find(CTCDefine::SU_INPUT_TEMPLATE) == result.end()) {
+    std::string inTemp, outTemp;
+    soapTemplateMgr.GetSourceTemplate(inTemp, outTemp);
+    result[CTCDefine::SU_INPUT_TEMPLATE] = inTemp;
+    result[CTCDefine::SU_OUTPUT_TEMPLATE] = outTemp;
+  }
+}
+
+std::string CTCServer::GetWhiteListString() {
+  std::string result;
+  for (const auto& filtIP : m_serverOption->whiteList) {
+    result += filtIP;
+    result += ';';
+  }
+  if (result.empty()) return "";
+  result.pop_back();
+  return result;
+}
 
 //注册业务接口
 void CTCServer::InitRoute() {

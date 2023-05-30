@@ -35,13 +35,21 @@ bool ParseJsonFile(const std::string& filePath, nlohmann::json& result) {
 
 bool ParseJsonFile(const std::string& filePath, std::string& result) {
   std::ifstream fileStream(filePath);
-  std::stringstream buffer;
   if (!fileStream) {
     return false;
   }
+  std::stringstream buffer;
   buffer << fileStream.rdbuf();
   fileStream.close();
   result = buffer.str();
+  return true;
+}
+
+bool SaveJsonFile(const std::string& filePath, const std::string& content) {
+  std::ofstream file(filePath);
+  if (!file.is_open()) return false;
+  file << content;
+  file.close();
   return true;
 }
 

@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "third_party/xpack/xml.h"
+#include "third_party/xpack-1.0.2/xml.h"
 
 namespace xbrother {
 namespace xboard {
@@ -32,12 +32,18 @@ class SerialXML : public SerialObject {
   //从参数对象
   template <class T>
   SerialXML(T&& obj, const std::string& nodeName = "Info") {
-    m_data = xpack::xml::encode(obj, nodeName);
+    m_data = xpack102::xml::encode(obj, nodeName);
+  }
+
+  //从参数对象,自定义分隔符号长度和分隔符号
+  template <class T>
+  SerialXML(T&& obj, int indentCount, char indentChar, const std::string& nodeName = "Info") {
+    m_data = xpack102::xml::encode(obj, nodeName, 0, indentCount, indentChar);
   }
 
   template <class T>
   void GetObject(T& obj) {
-    xpack::xml::decode(m_data, obj);
+    xpack102::xml::decode(m_data, obj);
   }
 };
 

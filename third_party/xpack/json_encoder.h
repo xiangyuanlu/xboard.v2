@@ -1,4 +1,4 @@
-/*
+﻿/*
 * Copyright (C) 2021 Duowan Inc. All rights reserved.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -20,14 +20,14 @@
 #include <string>
 
 #include "rapidjson_custom.h"
-#include "rapidjson/prettywriter.h"
-#include "rapidjson/stringbuffer.h"
+#include "thirdparty/rapidjson/prettywriter.h"
+#include "thirdparty/rapidjson/stringbuffer.h"
 
 #include "xencoder.h"
 
 namespace xpack {
 
-class JsonEncoder:public XEncoder<JsonEncoder>, private noncopyable {
+class JsonEncoder:public XEncoder<JsonEncoder> {
     typedef rapidjson::StringBuffer JSON_WRITER_BUFFER;
     typedef rapidjson::Writer<rapidjson::StringBuffer> JSON_WRITER_WRITER;
     typedef rapidjson::PrettyWriter<rapidjson::StringBuffer> JSON_WRITER_PRETTY;
@@ -69,20 +69,8 @@ public:
         return NULL;
     }
 
-    bool empty_null(const Extend *ext) const {
-        return Extend::EmptyNull(ext);
-    }
-
     std::string String() {
         return _buf->GetString();
-    }
-
-    void SetMaxDecimalPlaces(int maxDecimalPlaces) {
-        if (NULL != _writer) {
-            _writer->SetMaxDecimalPlaces(maxDecimalPlaces);
-        } else {
-            _pretty->SetMaxDecimalPlaces(maxDecimalPlaces);
-        }
     }
 
 public:
@@ -92,9 +80,6 @@ public:
         if (NULL != _writer) {
             _writer->StartArray();
         } else {
-            if (Extend::Flag(ext) & X_PACK_FLAG_SL) {
-                _pretty->SetFormatOptions(rapidjson::kFormatSingleLineArray);
-            }
             _pretty->StartArray();
         }
     }
@@ -105,9 +90,6 @@ public:
             _writer->EndArray();
         } else {
             _pretty->EndArray();
-            if (Extend::Flag(ext) & X_PACK_FLAG_SL) {
-                _pretty->SetFormatOptions(rapidjson::kFormatDefault);
-            }
         }
     }
     void ObjectBegin(const char *key, const Extend *ext) {
@@ -130,23 +112,17 @@ public:
     }
 
 public:
-    #define X_PACK_JSON_ENCODE_ARG(cond, f, ...)  \
-        if ((cond)){                     \
-            if (Extend::OmitEmpty(ext)) {\
-                return false;            \
-            } else if (Extend::EmptyNull(ext)) {\
-                return writeNull(key, ext); \
-            }                            \
+    #define X_PACK_JSON_ENCODE(cond, f)  \
+        if ((cond) && Extend::OmitEmpty(ext)){ \
+            return false;                \
         }                                \
         xpack_set_key(key);              \
         if (NULL != _writer) {           \
-            _writer->f(__VA_ARGS__);     \
+            _writer->f(val);             \
         } else {                         \
-            _pretty->f(__VA_ARGS__);     \
+            _pretty->f(val);             \
         }                                \
         return true
-
-	#define X_PACK_JSON_ENCODE(cond, f) X_PACK_JSON_ENCODE_ARG(cond, f, val)
 
     bool writeNull(const char*key, const Extend *ext) {
         if (Extend::OmitEmpty(ext)) {
@@ -161,7 +137,7 @@ public:
         return true;
     }
     bool encode(const char*key, const std::string &val, const Extend *ext) {
-        X_PACK_JSON_ENCODE_ARG(val.empty(), String, val.data(), val.length());
+        X_PACK_JSON_ENCODE(val.empty(), String);
     }
     bool encode(const char*key, const bool &val, const Extend *ext) {
         X_PACK_JSON_ENCODE(!val, Bool);
@@ -212,21 +188,22 @@ public:
     // map<int, T> xml not support use number as label
     template <class K, class T>
     typename x_enable_if<numeric<K>::is_integer, bool>::type encode(const char*key, const std::map<K,T>& val, const Extend *ext) {
-        return encode_map<const std::map<K,T>, K>(key, val, ext, Util::itoa);
-    }
+        std::map<std::string,T> tmpv;
 
-    #ifdef X_PACK_SUPPORT_CXX0X
-    // enum is_enum implementation is too complicated, so not support in c++03
-    template <class K, class T>
-    typename x_enable_if<std::is_enum<K>::value, bool>::type  encode(const char*key, const std::map<K,T>& val, const Extend *ext) {
-        return encode_map<const std::map<K,T>, K>(key, val, ext, Util::itoa);
+        for (typename std::map<K,T>::const_iterator iter = val.begin(); iter!=val.end(); ++iter) {
+            tmpv[Util::itoa(iter->first)] = iter->second;
+        }
+        return this->encode(key, tmpv, ext);
     }
-    #endif
-
     #ifdef XPACK_SUPPORT_QT
     template <class K, class T>
     typename x_enable_if<numeric<K>::is_integer, bool>::type encode(const char*key, const QMap<K,T>& val, const Extend *ext) {
-        return encode_qmap<const QMap<K,T>, K>(key, val, ext, Util::itoa);
+        std::map<std::string,T> tmpv;
+
+        for (typename QMap<K,T>::const_iterator iter = val.constBegin(); iter!=val.constEnd(); ++iter) {
+            tmpv[Util::itoa(iter.key())] = iter.value();
+        }
+        return this->encode(key, tmpv, ext);
     }
     #endif
 private:

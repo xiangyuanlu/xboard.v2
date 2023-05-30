@@ -1,5 +1,10 @@
 #include "soap_template_mgr.h"
 
+#include <unistd.h>
+
+#include "pkg/util/log/log.h"
+#include "wsdl/template_builder.h"
+
 namespace xbrother {
 namespace xboard {
 
@@ -15,6 +20,16 @@ SoapTemplateMgr::SoapTemplateMgr(const std::string& wsdlPath) : m_wsdlPath(wsdlP
 
 //从wsdl加载报文模板
 bool SoapTemplateMgr::UpdateFromWSDL() {
+  if (access(m_wsdlPath.c_str(), F_OK) != F_OK) {
+    Error("bnorth: wsdl file {} not found!", m_wsdlPath);
+    return false;
+  }
+  TemplateBuilder builder;
+  if (builder.Build(m_wsdlPath)) {
+    return m_inputTemplate->Parse(builder.GetInputTemplate()) && m_outputTemplate->Parse(builder.GetOutputTemplate());
+  }
+  Error("bnorth: parse wsdl file {} failed, use default template", m_wsdlPath);
+  //默认模板
   std::string requestxml =
       "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope "
       "xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\" "

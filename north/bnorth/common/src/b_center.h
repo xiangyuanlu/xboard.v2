@@ -29,11 +29,19 @@ class BCenter {
 
   void StopPlatformThreads();
 
-  std::shared_ptr<BFtpServerMgr> GetFTPServerMgr() { return m_ftpServerMgr; }
   int Control(const std::string& spot_id, const std::string& value);
+
+  std::shared_ptr<BFtpServerMgr> GetFTPServerMgr() { return m_ftpServerMgr; }
 
   std::shared_ptr<BAlarmMgr> GetAlarmMgr() { return m_alarmMgr; }
   std::shared_ptr<StorageMgr> GetStorageMgr() { return m_storageMgr; }
+
+ protected:
+  int SetCommandArg(const std::string& dirPath, const std::string& commandArgs);
+
+  void AdvancedSuccess(std::string& body);
+
+  void AdvancedError(std::string& body);
 
  private:
   void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);

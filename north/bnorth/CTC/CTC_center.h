@@ -56,11 +56,17 @@ class CTCCenter : public BCenter {
  private:
   CTCCenter() = default;
 
-  bool UpdateServerOption(const nlohmann::json& sourceJson);
+  bool InitConfig();
 
-  bool GetLinkSchema(std::string& result);
-  bool GetCommandSchema(std::string& result);
+  // bool GetLinkSchema(std::string& result);
+  // bool GetCommandSchema(std::string& result);
   int ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpots);
+
+  void SetDynamicOption(const XnorthOption& northOption, std::string& result);
+
+  int GetCfgFileContent(const std::string& fileName, std::string& result);
+
+  void GetDebugConfig(std::string& result);
 
  private:
   std::unique_ptr<CTCConf> m_cfg;

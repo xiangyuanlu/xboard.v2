@@ -4,7 +4,7 @@
 #include <nlohmann/json.hpp>
 #include <unordered_map>
 
-#include "third_party/xpack/rapidxml/rapidxml.hpp"
+#include "third_party/xpack-1.0.2/rapidxml/rapidxml.hpp"
 
 namespace xbrother {
 namespace xboard {
