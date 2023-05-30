@@ -1,5 +1,7 @@
 #include "soap_template_mgr.h"
 
+#include "wsdl/template_builder.h"
+
 namespace xbrother {
 namespace xboard {
 
@@ -15,6 +17,12 @@ SoapTemplateMgr::SoapTemplateMgr(const std::string& wsdlPath) : m_wsdlPath(wsdlP
 
 //从wsdl加载报文模板
 bool SoapTemplateMgr::UpdateFromWSDL() {
+  if (m_wsdlPath.empty()) return false;
+  TemplateBuilder builder;
+  if (builder.Build(m_wsdlPath)) {
+    return m_inputTemplate->Parse(builder.GetInputTemplate()) && m_outputTemplate->Parse(builder.GetOutputTemplate());
+  }
+  //默认模板
   std::string requestxml =
       "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope "
       "xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\" "
