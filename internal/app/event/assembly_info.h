@@ -17,23 +17,16 @@ struct EventBaseInfo {
   Type type;
   string description;
   Status status;
+  std::string number;
 };
 
 class AssemblyInfo {
  public:
-  static void AssemblyBaseInfo(const SpotValue &spot, EventInfo &eventInfo,
-                               const EventBaseInfo &base);
-  static void AssemblyStatusEventInfo(const SpotValue &spot,
-                                      EventInfo &eventInfo,
-                                      const EventBaseInfo &base);
-  static void AssemblyLoseEventInfo(const SpotValue &spot, EventInfo &eventInfo,
-                                    const EventBaseInfo &base);
-  static void AssemblyThresholdEventInfo(const SpotValue &spot,
-                                         EventInfo &eventInfo,
-                                         const EventBaseInfo &base);
-  static void AssemblyChangeEventInfo(const SpotValue &spot,
-                                      EventInfo &eventInfo,
-                                      const EventBaseInfo &base);
+  static void AssemblyBaseInfo(const SpotValue &spot, EventInfo &eventInfo, const EventBaseInfo &base);
+  static void AssemblyStatusEventInfo(const SpotValue &spot, EventInfo &eventInfo, const EventBaseInfo &base);
+  static void AssemblyLoseEventInfo(const SpotValue &spot, EventInfo &eventInfo, const EventBaseInfo &base);
+  static void AssemblyThresholdEventInfo(const SpotValue &spot, EventInfo &eventInfo, const EventBaseInfo &base);
+  static void AssemblyChangeEventInfo(const SpotValue &spot, EventInfo &eventInfo, const EventBaseInfo &base);
 };
 
 //字符串、json与对象之间的转换

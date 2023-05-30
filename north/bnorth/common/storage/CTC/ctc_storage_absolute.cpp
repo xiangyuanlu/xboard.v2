@@ -17,9 +17,9 @@ int CTCStorageByAbsolute::Init(const std::string& type) {
 
   auto strTmpDate = xbrother::util::GetDateFileName();
   m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
-  m_path = "/home/xbrother/tmpHistory/" + m_date;
+  m_path = "/home/xbrother/tmpData/Spot/" + m_date;
 
-  m_file->Init(m_path);
+  m_file->Init(m_path, m_rule.SUID);
 
   return SUCCESS_X;
 }
@@ -29,9 +29,14 @@ int CTCStorageByAbsolute::Storage(const SpotValue& spot) {
   float lastVal = std::atof(m_lastValue.value.c_str());
   if (abs(curVal - lastVal) >= m_rule.absoluteVal) {
     TelcomHisData data;
-    data.spid = spot.resource_id;
-    data.deviceID = spot.resource_id;
-    data.deviceName = spot.resource_id;
+    data.SUID = m_rule.SUID;
+    data.SPID = m_rule.SPID;
+    data.spNiceName = m_rule.SPName;
+    data.deviceId = m_rule.deviceId;
+    data.deviceName = m_rule.deviceName;
+    data.resourceId = m_lastValue.resource_id;
+    data.triggerVal = spot.value;
+    data.meanings = m_rule.absoluteVal;
     m_file->SaveHis(m_path, data);
   }
   return SUCCESS_X;

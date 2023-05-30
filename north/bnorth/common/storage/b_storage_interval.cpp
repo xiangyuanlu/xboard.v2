@@ -59,7 +59,12 @@ int BStorageByInterval::Storage(const SpotValue& spot) {
 
 void BStorageByInterval::Save2File() {
   TelcomHistoryData data;
-  data.spid = m_lastValue.resource_id;
+  data.SUID = m_rule.SUID;
+  data.SPID = m_rule.SPID;
+  data.spNiceName = m_rule.SPName;
+  data.deviceId = m_rule.deviceId;
+  data.deviceName = m_rule.deviceName;
+  data.resourceId = m_lastValue.resource_id;
   data.maxVal = m_maxValue.value;
   data.maxTime = Time2String(time_t(m_maxValue.time_ms));
   data.minVal = m_minValue.value;

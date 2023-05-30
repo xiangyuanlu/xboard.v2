@@ -20,11 +20,11 @@ class CTCStorageByAbsolute : public BStorageByAbsolute {
 
   // int Check() override;
 
- private:
-  StorageRule m_rule{};
-  SpotValue m_lastValue{};
-  std::string m_path{};
-  std::string m_date{};
+ protected:
+  // StorageRule m_rule{};
+  // SpotValue m_lastValue{};
+  // std::string m_path{};
+  // std::string m_date{};
 };
 }  // namespace xboard
 }  // namespace xbrother

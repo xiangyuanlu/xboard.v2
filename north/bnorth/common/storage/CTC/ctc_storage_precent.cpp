@@ -17,8 +17,8 @@ int CTCStorageByPrecent::Init(const std::string& type) {
 
   auto strTmpDate = xbrother::util::GetDateFileName();
   m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
-  m_path = "/home/xbrother/tmpHistory/" + m_date;
-  m_file->Init(m_path);
+  m_path = "/home/xbrother/tmpData/Spot/" + m_date;
+  m_file->Init(m_path, m_rule.SUID);
   return SUCCESS_X;
 }
 
@@ -27,13 +27,15 @@ int CTCStorageByPrecent::Storage(const SpotValue& spot) {
   float lastVal = std::atof(m_lastValue.value.c_str());
   if ((abs(curVal - lastVal) / curVal) > m_rule.percentVal) {
     TelcomHisData data;
-    data.spid = spot.resource_id;
-    data.deviceID = spot.resource_id;
-    data.deviceName = spot.resource_id;
+    data.SUID = m_rule.SUID;
+    data.SPID = m_rule.SPID;
+    data.spNiceName = m_rule.SPName;
+    data.deviceId = m_rule.deviceId;
+    data.deviceName = m_rule.deviceName;
+    data.resourceId = m_lastValue.resource_id;
+    data.meanings = m_rule.percentVal;
     data.triggerVal = spot.value;
-    data.recordTime = "";
-    data.meanings = "";
-    m_file->SaveHis("", data);
+    m_file->SaveHis(m_path, data);
   }
   m_lastValue = spot;
   return SUCCESS_X;

@@ -1,5 +1,6 @@
 #include "b_alarm_data_convert.h"
 
+#include <ctime>
 #include <nlohmann/json.hpp>
 
 namespace xbrother {
@@ -16,7 +17,7 @@ void AlarmDataConvert::CTCRule2Json(const TelcomRule &objRule, std::string &strR
   js["type"] = "ThresholdRule";
   js["display_name"] = objRule.name;
   js["description"] = objRule.niceName;
-  js["create_time"] = 0;
+  js["create_time"] = std::time(nullptr);
   js["update_time"] = 0;
   js["delete_time"] = 0;
   js["option"] = objRule.option;
@@ -161,25 +162,14 @@ void AlarmDataConvert::Op2String(const ThresholdOperator &op, std::string &strOp
   }
 }
 
-void AlarmDataConvert::Event2Alarm(const EventInfo &event, TelcomAlarm &alarm) {
-  alarm.serialNo = event.guid;
-  alarm.startTime = event.state.createtime;
-  alarm.endTime = event.state.recovetime;
-  alarm.alarmDesc = event.description;
-  alarm.alarmFlag = event.state.status == Status::Born ? 0 : 1;
-  alarm.alarmLevel = event.level;
-  alarm.triggerVal = atof(event.state.snapshot.c_str());
-  //以下信息从别的模块拿，通过event.resourceId,但是其他模块还没弄好
-  alarm.deviceId = "";
-  alarm.spId = "";
-  alarm.suId = "";
-}
+void AlarmDataConvert::Event2Alarm(const EventInfo &event, TelcomAlarm &alarm) {}
+
 void AlarmDataConvert::Alarm2Event(const TelcomAlarm &alarm, EventInfo &event) {}
 
 void AlarmDataConvert::Resource2CTCRule(const ResourceData &resourceData, TelcomRule &objRule) {
   objRule.alarmLevel = atoi(resourceData.alarmLevel.c_str());
   objRule.alarmOperator = resourceData.operators;
-  objRule.ruleId = resourceData.deviceID + "-" + resourceData.resourceID;
+  objRule.ruleId = resourceData.deviceID + "-" + resourceData.SPID;
   objRule.name = resourceData.SPName;
   objRule.niceName = resourceData.SpNiceName;
   objRule.startDelay = atoi(resourceData.startDelay.c_str());

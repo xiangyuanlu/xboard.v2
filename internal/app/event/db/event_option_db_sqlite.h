@@ -36,10 +36,11 @@ class EventOptionDBSqlite : public IEventOptionDB {
 
   int SetMaxStorage(int maxCount) override;
 
-  int ExportEvent(const EventExportReq *request,
-                  std::vector<EventInfo> &events) override;
+  int ExportEvent(const EventExportReq *request, std::vector<EventInfo> &events) override;
 
   int GetEvent(const EventInfoReq *request, EventInfoResp *response) override;
+
+  int GetEventCount() override;
 
  private:
   int CacheToDatabase();

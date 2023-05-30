@@ -9,7 +9,6 @@
 #include "b_alarm_active.h"
 #include "b_alarm_data_convert.h"
 #include "b_alarm_history.h"
-#include "b_alarm_index.h"
 #include "internal/app/event/event_struct.h"
 #include "resource/resource_mgr.h"
 #include "src/b_define.h"
@@ -47,13 +46,17 @@ class BAlarmMgr {
 
   int DelHistoryAlarm(const std::string &eventId);  //删除一个历史告警
 
-  int GetResourceData(const std::string &id, ResourceData &data);  //获取一个测点的资源信息
+  bool GetResourceData(const std::string &id, ResourceData &data);  //获取一个测点的资源信息
 
   int SetResourceData(const std::string &id, const ResourceData &data);
 
   int GetDecivceResource(const std::string &deviceId, std::vector<ResourceData> &resources);  //获取一个设备的资源信息
 
   int GetDevices(std::set<std::string> &devices);
+
+  int AddResourceData(const std::string &id, const ResourceData &data) { m_mapResource[id] = data; }
+
+  int AddDevices(const std::string &device) { m_devices.insert(device); }
 
  private:
   int ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots);
@@ -65,6 +68,7 @@ class BAlarmMgr {
 
   std::unordered_map<std::string, ResourceData> m_mapResource;
   std::set<std::string> m_devices;
+  int64_t m_curAlarmCount{0};
 };
 }  // namespace xboard
 }  // namespace xbrother

@@ -21,8 +21,8 @@ int LostEventProcess::Process(const SpotValue& spot) {
   baseInfo.description = "通信中断";
   // 1.Resource status 由非ResourceStatus_lost变成 lost；
   //生成告警事件ResourceStatus_lost，并保存；
-  if (lastVaule.status != XbrotherStatus::CommunicationError &&
-      spot.status == XbrotherStatus::CommunicationError && !m_alarm) {
+  if (lastVaule.status != XbrotherStatus::CommunicationError && spot.status == XbrotherStatus::CommunicationError &&
+      !m_alarm) {
     errorEvent = true;
     m_alarm = true;
     baseInfo.status = Status::Born;
@@ -30,8 +30,7 @@ int LostEventProcess::Process(const SpotValue& spot) {
 
   // 2.Resource status 由ResourceStatus_lost变成非lost&&非pause；
   //生成告警恢复事件ResourceStatus_ready，并删除原告警事件；
-  if (lastVaule.status == XbrotherStatus::CommunicationError &&
-      spot.status != XbrotherStatus::CommunicationError &&
+  if (lastVaule.status == XbrotherStatus::CommunicationError && spot.status != XbrotherStatus::CommunicationError &&
       /*spot.status != XbrotherStatus::StopCollect &*/ &m_alarm) {
     reCover = true;
     m_alarm = false;
@@ -46,9 +45,12 @@ int LostEventProcess::Process(const SpotValue& spot) {
 
   if (errorEvent) {
     m_eventID = eventInfo.guid;
+    m_curNum = std::to_string(EventApp::GetInstance()->GetEventCount());
+    eventInfo.number = m_curNum;
     EventApp::GetInstance()->AddEvent(eventInfo);
   } else if (reCover) {
     eventInfo.guid = m_eventID;
+    eventInfo.number = m_curNum;
     EventApp::GetInstance()->RecoveEvent(eventInfo);
   }
   return RETURE_FINISH;

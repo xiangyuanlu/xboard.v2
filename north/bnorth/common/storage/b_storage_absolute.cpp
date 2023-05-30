@@ -14,9 +14,12 @@ int BStorageByAbsolute::Storage(const SpotValue& spot) {
   float lastVal = std::atof(m_lastValue.value.c_str());
   if (abs(curVal - lastVal) >= m_rule.absoluteVal) {
     BaseData data;
-    data.spid = spot.resource_id;
-    data.deviceID = spot.resource_id;
-    data.deviceName = spot.resource_id;
+    data.SUID = m_rule.SUID;
+    data.SPID = m_rule.SPID;
+    data.spNiceName = m_rule.SPName;
+    data.deviceId = m_rule.deviceId;
+    data.deviceName = m_rule.deviceName;
+    data.resourceId = m_lastValue.resource_id;
     m_file->SaveHis("", data);
   }
   return SUCCESS_X;

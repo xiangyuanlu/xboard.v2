@@ -4,11 +4,14 @@
 
 #include "CTC_client.h"
 #include "CTC_define.h"
+#include "CTC_enum.h"
 #include "CTC_stdconfig_option.h"
 #include "alarm/b_alarm_mgr.h"
 #include "pkg/error/error_code.h"
+#include "pkg/util/file/file.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
+#include "pkg/util/system/system.h"
 #include "src/common_util.h"
 #include "storage/b_storage_mgr.h"
 
@@ -32,6 +35,8 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
     Error("bnorth can not found config file: {}", cfgFilePath);
     return CONFIG_ERROR;
   }
+  ResourceMgr::GetInstance()->RegisterParseNotic("AlarmResource",
+                                                 std::bind(&CTCCenter::ParseRule, this, std::placeholders::_1));
   //应用配置
   m_cfg = std::make_unique<CTCConf>();
   m_cfg->runtimeServerConf = std::make_shared<SoapServerConf>();
@@ -41,17 +46,84 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
   m_server = std::make_unique<CTCServer>(m_cfg->commonConf.serverConf.processThreadNum, m_cfg->commonConf.BNorthHome);
   m_server->Init(m_cfg->runtimeServerConf);
 
+  auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
+  auto SUID = m_cfg->localInfoConf.SUID;
+  m_storageMgr = std::make_shared<StorageMgr>(storagePath, SUID);
+
   auto indexPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.indexConfig;
   if (!ResourceMgr::GetInstance()->Init(indexPath)) return CONFIG_ERROR;
   auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
   if (!ResourceMgr::GetInstance()->LoadCSVResource(initMapPath)) return CONFIG_ERROR;
 
-  // StdOptionMgr::GetInstance().LoadStdFile();
+  auto stdOptionFile = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.StdSPConfigOption;
+  StdOptionMgr::GetInstance().LoadStdFile(stdOptionFile);
 
-  // std::string instanceFile = m_cfg->commonConf.BNorthHome + "SUConfigInstance.xml";
-  // ResourceMgr::GetInstance()->GetSUConfigInstance(instanceFile);
+  auto ftpCfgPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.ftpConfig;
+  m_ftpServerMgr = std::make_shared<BFtpServerMgr>(ftpCfgPath);
+  m_ftpServerMgr->Init();
 
   return SUCCESS_X;
+}
+
+bool CTCCenter::GetStdConfig2Ftp() {
+  std::string instanceFile = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.SUConfigInstance;
+  std::string stdSPConfigOption = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.StdSPConfigOption;
+  std::string StdSPDic = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.StdSPDic;
+  if (!ResourceMgr::GetInstance()->GetSUConfigInstance(instanceFile) || !xbrother::util::FileExist(stdSPConfigOption) ||
+      !xbrother::util::FileExist(StdSPDic)) {
+    return false;
+  }
+  auto stpRootPath = m_ftpServerMgr->GetLocalPath();
+  std::string ftpConfigPath = stpRootPath + "/SCHEMECONFIG/DOWNLOAD/" + m_cfg->localInfoConf.SUID + "/";
+  xbrother::util::MakePath(ftpConfigPath);
+  std::string strCmd = "cp " + instanceFile + " " + stdSPConfigOption + " " + StdSPDic + " " + ftpConfigPath;
+  system(strCmd.c_str());
+  return true;
+}
+
+bool CTCCenter::SetStdConfigFromFtp() {
+  auto stpRootPath = m_ftpServerMgr->GetLocalPath();
+  std::string ftpConfigPath = stpRootPath + "/SCHEMECONFIG/DOWNLOAD/" + m_cfg->localInfoConf.SUID + "/";
+  std::string instanceFile = ftpConfigPath + m_cfg->commonConf.fileConf.SUConfigInstance;
+  std::string stdSPConfigOptionFile = ftpConfigPath + m_cfg->commonConf.fileConf.StdSPConfigOption;
+  std::string StdSPDicFile = ftpConfigPath + m_cfg->commonConf.fileConf.StdSPDic;
+  std::string strCmd =
+      "cp " + instanceFile + " " + stdSPConfigOptionFile + " " + StdSPDicFile + " " + m_cfg->commonConf.BNorthHome;
+  system(strCmd.c_str());
+  return true;
+}
+bool CTCCenter::GetHistoryDataFile() {
+  auto strTmpDate = xbrother::util::GetDateFileName();
+  auto date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
+  auto loacalPath = "/home/xbrother/tmpHistory/" + date;
+  auto stpRootPath = m_ftpServerMgr->GetLocalPath();
+  std::string ftpDataFile = stpRootPath + "/TODAYHISDATA/UPLOAD/" + m_cfg->localInfoConf.SUID + "/";
+  xbrother::util::MakePath(ftpDataFile);
+  std::string strCmd = "cp -r " + loacalPath + " " + ftpDataFile;
+  system(strCmd.c_str());
+  return true;
+}
+
+bool CTCCenter::GetFactoryConfig(std::vector<std::string>& filesPath) {
+  auto stpRootPath = m_ftpServerMgr->GetLocalPath();
+  std::string ftpDataFile = stpRootPath + "/FACTORYCONFIG/UPLOAD/" + m_cfg->localInfoConf.SUID + "/";
+  xbrother::util::MakePath(ftpDataFile);
+  std::string localFactoryFile = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.FactoryConfig;
+  std::string strCmd = "cp " + localFactoryFile + " " + ftpDataFile;
+  system(strCmd.c_str());
+  filesPath.push_back(localFactoryFile);
+  return true;
+}
+
+bool CTCCenter::SetFactoryConfig(const std::vector<std::string>& filesPath) {
+  auto stpRootPath = m_ftpServerMgr->GetLocalPath();
+  std::string ftpDataFile = stpRootPath + "/FACTORYCONFIG/UPLOAD/" + m_cfg->localInfoConf.SUID + "/" +
+                            m_cfg->commonConf.fileConf.FactoryConfig;
+  xbrother::util::MakePath(ftpDataFile);
+  std::string localFactoryFile = m_cfg->commonConf.BNorthHome;
+  std::string strCmd = "cp " + ftpDataFile + " " + localFactoryFile;
+  system(strCmd.c_str());
+  return true;
 }
 
 void CTCCenter::AlarmRuleTest() {
@@ -254,6 +326,88 @@ bool CTCCenter::GetLinkSchema(std::string& result) {
 bool CTCCenter::GetCommandSchema(std::string& result) {
   std::string filePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.commandSchema;
   return bnorth_util::ParseJsonFile(filePath, result);
+}
+int CTCCenter::ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpots) {
+  if (deviceSpots.thirdDid.empty() || deviceSpots.spotProxys.empty()) {
+    return SUCCESS_X;
+  }
+  auto resourceIndexs = ResourceMgr::GetInstance()->GetResourceIndex().GetSourceIndexs();
+  auto itDeviceId = resourceIndexs.find(RuleAttributeLabel::THIRDD_ID);
+  auto itSpid = resourceIndexs.find(RuleAttributeLabel::SPID);
+  auto itReid = resourceIndexs.find(RuleAttributeLabel::RESOURCE_ID);
+  auto itSPName = resourceIndexs.find(RuleAttributeLabel::SPNAME);
+  auto itNiceName = resourceIndexs.find(RuleAttributeLabel::SPNICENAME);
+  auto itDeviceName = resourceIndexs.find(RuleAttributeLabel::DEVICENAME);
+
+  auto itOperator = resourceIndexs.find(RuleAttributeLabel::OPERATOR);
+  auto itOptionId = resourceIndexs.find(RuleAttributeLabel::OPTION_ID);
+  auto itLevel = resourceIndexs.find(RuleAttributeLabel::ALARM_LEVEL);
+  auto itThreshold = resourceIndexs.find(RuleAttributeLabel::ALARM_THRESHOLD);
+  auto itStartDelay = resourceIndexs.find(RuleAttributeLabel::START_DELAY);
+  auto itEndDelay = resourceIndexs.find(RuleAttributeLabel::END_DELAY);
+  auto itPeriod = resourceIndexs.find(RuleAttributeLabel::PERIOD);
+  auto itAbsoluteVal = resourceIndexs.find(RuleAttributeLabel::ABSOLUTEVAL);
+  auto itRelativeVal = resourceIndexs.find(RuleAttributeLabel::RELATIVEVAL);
+  auto itHysteresisl = resourceIndexs.find(RuleAttributeLabel::HYSTERESIS);
+  auto itSPType = resourceIndexs.find(RuleAttributeLabel::SPType);
+  if (itDeviceId == resourceIndexs.end() || itSpid == resourceIndexs.end() || itReid == resourceIndexs.end() ||
+      itSPName == resourceIndexs.end() || itNiceName == resourceIndexs.end() || itDeviceName == resourceIndexs.end() ||
+      itOperator == resourceIndexs.end() || itOptionId == resourceIndexs.end() || itLevel == resourceIndexs.end() ||
+      itThreshold == resourceIndexs.end() || itStartDelay == resourceIndexs.end() ||
+      itEndDelay == resourceIndexs.end() || itPeriod == resourceIndexs.end() || itAbsoluteVal == resourceIndexs.end() ||
+      itRelativeVal == resourceIndexs.end() || itHysteresisl == resourceIndexs.end() ||
+      itSPType == resourceIndexs.end()) {
+    return SUCCESS_X;
+  }
+  m_alarmMgr->AddDevices(deviceSpots.thirdDid);
+
+  auto rowDataIt = deviceSpots.spotProxys.begin();
+  while (rowDataIt != deviceSpots.spotProxys.end()) {
+    TelcomRule ruleObj;
+    ResourceData resourceData;
+    auto ruleData = rowDataIt->second.spotData;
+
+    resourceData.SUID = m_cfg->localInfoConf.SUID;
+    resourceData.deviceID = ruleData[itDeviceId->second];
+    resourceData.deviceName = ruleData[itDeviceName->second];
+    resourceData.SPID = ruleData[itSpid->second];
+    resourceData.resourceID = ruleData[itReid->second];
+    resourceData.SPName = ruleData[itSPName->second];
+    resourceData.SpNiceName = ruleData[itNiceName->second];
+    resourceData.operators = ruleData[itOperator->second];
+    resourceData.optionID = ruleData[itOptionId->second];
+    resourceData.alarmLevel = ruleData[itLevel->second];
+    resourceData.alarmThreshold = ruleData[itThreshold->second];
+    resourceData.startDelay = ruleData[itStartDelay->second];
+    resourceData.endDelay = ruleData[itEndDelay->second];
+    resourceData.period = ruleData[itPeriod->second];
+    resourceData.absoluteVal = ruleData[itAbsoluteVal->second];
+    resourceData.relativeVal = ruleData[itRelativeVal->second];
+    resourceData.hysteresis = ruleData[itHysteresisl->second];
+    resourceData.SPType = ruleData[itSPType->second];
+
+    auto id = resourceData.deviceID + "-" + resourceData.SPID;
+    m_alarmMgr->AddResourceData(id, resourceData);
+    rowDataIt++;
+    //
+    if (EnumType(atoi(resourceData.SPType.c_str())) == EnumType::TI) {
+      AlarmDataConvert::Resource2CTCRule(resourceData, ruleObj);
+      std::string jsonRule;
+      AlarmDataConvert::CTCRule2Json(ruleObj, jsonRule);
+      m_alarmMgr->AddRule(resourceData.resourceID, jsonRule, RULETYPE_ALARM);
+    }
+    //
+    if (EnumType(atoi(resourceData.SPType.c_str())) == EnumType::AI ||
+        EnumType(atoi(resourceData.SPType.c_str())) == EnumType::DI) {
+      StorageRule storageRule;
+      std::string strRule;
+      StorageDataConvert::ResourceData2StorageRule(resourceData, storageRule);
+      StorageDataConvert::Storage2Json(storageRule, strRule);
+      m_storageMgr->AddStorageRule(resourceData.resourceID, strRule);
+    }
+  }
+
+  return SUCCESS_X;
 }
 
 }  // namespace xboard

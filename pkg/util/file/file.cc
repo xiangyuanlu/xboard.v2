@@ -6,15 +6,15 @@
 namespace xbrother {
 namespace util {
 
-bool FileExist(const std::string &file) {
-  return access(file.c_str(), F_OK) != -1;
-}
+bool FileExist(const std::string &file) { return access(file.c_str(), F_OK) != -1; }
 
 bool MakePath(const std::string &path) {
   //不存在则创建
   int ret = 0;
   if (access(path.c_str(), F_OK) == -1) {
-    ret = mkdir(path.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
+    // ret = mkdir(path.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
+    std::string strCmd = "mkdir -p " + path;
+    ret = system(strCmd.c_str());
   }
   return ret != -1;
 }

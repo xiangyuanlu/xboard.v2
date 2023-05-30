@@ -19,13 +19,20 @@ struct ClientConf {
 
 //文件相对BNorthHome的路径
 struct FileConf {
-  std::string initMap;      //初始化点表名称
-  std::string indexConfig;  //索引配置文件名称
-  std::string ftpConfig;
-  std::string linkSchema;     //连接信息schema
-  std::string commandSchema;  //指令schema
-  std::string commandArgs;    //指令参数
-  XPACK(O(initMap, indexConfig, ftpConfig, linkSchema, commandSchema, commandArgs));
+  std::string initMap;            //初始化点表名称
+  std::string indexConfig;        //索引配置文件名称
+  std::string ftpConfig;          // ftp配置
+  std::string dbConfig;           //数据库配置文件
+  std::string linkSchema;         //连接信息schema
+  std::string commandSchema;      //指令schema
+  std::string commandArgs;        //指令参数
+  std::string StdSPConfigOption;  //配置方案
+  std::string SUConfigInstance;   // SU实例配置
+  std::string StdSPDic;           // 配置全表
+  std::string FactoryConfig;      //厂家配置文件
+
+  XPACK(O(initMap, indexConfig, ftpConfig, dbConfig, linkSchema, commandSchema, commandArgs, StdSPConfigOption,
+          SUConfigInstance, StdSPDic, FactoryConfig));
 };
 
 struct BCommonConf {

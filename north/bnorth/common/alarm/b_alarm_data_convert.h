@@ -1,14 +1,16 @@
 #pragma once
 #include <string>
 
-#include "b_alarm_index.h"
+// #include "b_alarm_index.h"
 #include "internal/app/event/event_struct.h"
+#include "src/b_define.h"
 
 namespace xbrother {
 namespace xboard {
 
 struct TelcomRule {
   std::string ruleId;         //规则id
+  std::string alarmType;      //规则类型
   std::string name;           //规则名称
   std::string niceName;       //规则描述
   std::string alarmOperator;  //运算操作符

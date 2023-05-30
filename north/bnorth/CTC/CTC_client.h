@@ -42,6 +42,8 @@ class CTCClient : public BClient {
 
   void Stop() override;
 
+  bool UploadAlarm(const EventInfo& eventInfo) override;
+
  private:
   void Run();
 

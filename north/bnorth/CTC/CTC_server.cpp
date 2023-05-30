@@ -9,6 +9,7 @@
 #include "container/t_semaphore_container.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/system/system.h"
+#include "storage/b_storage_mgr.h"
 
 namespace xbrother {
 namespace xboard {
@@ -71,13 +72,73 @@ std::shared_ptr<UserData> CTCServer::SetSCIP(const std::shared_ptr<UserData>& re
   return std::make_shared<UserData>(respInfo);
 }
 
-std::shared_ptr<UserData> CTCServer::GetSchemeConfig(const std::shared_ptr<UserData>& req) { return nullptr; }
+std::shared_ptr<UserData> CTCServer::GetSchemeConfig(const std::shared_ptr<UserData>& req) {
+  SUIDInfo reqInfo;
+  req->GetObject(reqInfo);
+  CommonACKInfo respInfo;
+  respInfo.SUID = reqInfo.SUID;
+  respInfo.Result = CTCDefine::RESULT_SUCCESS;
 
-std::shared_ptr<UserData> CTCServer::SetSchemeConfig(const std::shared_ptr<UserData>& req) { return nullptr; }
+  CTCCenter::GetInstance().GetStdConfig2Ftp();
 
-std::shared_ptr<UserData> CTCServer::GetFactoryConfig(const std::shared_ptr<UserData>& req) { return nullptr; }
+  return std::make_shared<UserData>(respInfo);
+}
 
-std::shared_ptr<UserData> CTCServer::SetFactoryConfig(const std::shared_ptr<UserData>& req) { return nullptr; }
+std::shared_ptr<UserData> CTCServer::SetSchemeConfig(const std::shared_ptr<UserData>& req) {
+  SUIDInfo reqInfo;
+  req->GetObject(reqInfo);
+  CommonACKInfo respInfo;
+  respInfo.SUID = reqInfo.SUID;
+  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+
+  CTCCenter::GetInstance().SetStdConfigFromFtp();
+
+  return std::make_shared<UserData>(respInfo);
+}
+
+std::shared_ptr<UserData> CTCServer::GetFactoryConfig(const std::shared_ptr<UserData>& req) {
+  //
+  SUIDInfo reqInfo;
+  req->GetObject(reqInfo);
+  GetFactoryConfigACKInfo respInfo;
+  respInfo.SUID = reqInfo.SUID;
+  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+
+  //
+  std::vector<std::string> vecFiles;
+  CTCCenter::GetInstance().GetFactoryConfig(vecFiles);
+
+  for (auto& file : vecFiles) {
+    // fileListInfo.push_back({file});
+    respInfo.FileList.ConfigList.push_back({file});
+  }
+
+  return std::make_shared<UserData>(respInfo);
+}
+
+std::shared_ptr<UserData> CTCServer::SetFactoryConfig(const std::shared_ptr<UserData>& req) {
+  SetFactoryConfigInfo reqInfo;
+  req->GetObject(reqInfo);
+  SetFactoryConfigACKInfo respInfo;
+  respInfo.SUID = reqInfo.SUID;
+  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+
+  std::vector<std::string> vecFiles;
+  for (auto& file : reqInfo.FileList.ConfigList) {
+    vecFiles.push_back(file.FileName);
+  }
+
+  //
+
+  CTCCenter::GetInstance().SetFactoryConfig(vecFiles);
+
+  for (auto& file : vecFiles) {
+    respInfo.FileList.SuccessFileList.ConfigList.push_back({file});
+  }
+
+  return std::make_shared<UserData>(respInfo);
+  return nullptr;
+}
 
 std::shared_ptr<UserData> CTCServer::GetSPConfigOption(const std::shared_ptr<UserData>& req) {
   GetDataInfo reqInfo;
@@ -86,6 +147,7 @@ std::shared_ptr<UserData> CTCServer::GetSPConfigOption(const std::shared_ptr<Use
 
   CommonACKInfo<DeviceList<DeviceConfigOptionInfo>> respInfo;
   respInfo.SUID = reqInfo.SUID;
+  respInfo.Result = CTCDefine::RESULT_SUCCESS;
   //获取全部测点的情况
   if (ctc_util::CheckThridDIDRefersALL(reqInfo.DeviceList.begin()->ID)) {
     std::set<std::string> devicesIDS;
@@ -100,7 +162,7 @@ std::shared_ptr<UserData> CTCServer::GetSPConfigOption(const std::shared_ptr<Use
         sps.Type = EnumType(atoi(res.SPType.c_str()));
         sps.SPID = res.SPID;
         sps.OptionID = EnumConfigOption(atoi(res.optionID.c_str()));
-        devicesInfo.TConfigOptions.push_back(sps);
+        devicesInfo.TConfigOption.push_back(sps);
       }
       respInfo.Values.devices.push_back(devicesInfo);
     }
@@ -118,7 +180,7 @@ std::shared_ptr<UserData> CTCServer::GetSPConfigOption(const std::shared_ptr<Use
           sps.Type = EnumType(atoi(res.SPType.c_str()));
           sps.SPID = res.SPID;
           sps.OptionID = EnumConfigOption(atoi(res.optionID.c_str()));
-          devicesInfo.TConfigOptions.push_back(sps);
+          devicesInfo.TConfigOption.push_back(sps);
         }
       } else {
         //同时指定了设备和测点的情况
@@ -130,7 +192,7 @@ std::shared_ptr<UserData> CTCServer::GetSPConfigOption(const std::shared_ptr<Use
           sps.Type = EnumType(atoi(res.SPType.c_str()));
           sps.SPID = res.SPID;
           sps.OptionID = EnumConfigOption(atoi(res.optionID.c_str()));
-          devicesInfo.TConfigOptions.push_back(sps);
+          devicesInfo.TConfigOption.push_back(sps);
         }
       }
       // deviceSpots.ID = deviceID.ID;
@@ -146,16 +208,20 @@ std::shared_ptr<UserData> CTCServer::SetSPConfigOption(const std::shared_ptr<Use
   if (reqInfo.Values.devices.empty()) return nullptr;
   SetConfigOptionACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
+  respInfo.Result = CTCDefine::RESULT_SUCCESS;
 
   for (auto& device : reqInfo.Values.devices) {
     auto deviceID = device.ID;
     SetConfigOptionResult deviceList;
     deviceList.ID = deviceID;
-    for (auto& spInfo : device.TConfigOptions) {
+    for (auto& spInfo : device.TConfigOption) {
       std::string id = deviceID + "-" + spInfo.SPID;
       ResourceData data;
-      CTCCenter::GetInstance().GetAlarmMgr()->GetResourceData(id, data);
-      auto cfg = StdOptionMgr::GetInstance().GetStdConfig(id, int(spInfo.OptionID));
+      StdConfigOption cfg;
+      bool retRes = CTCCenter::GetInstance().GetAlarmMgr()->GetResourceData(id, data);
+      auto newSpid = spInfo.SPID.substr(0, 8);  //只取spid的前八位
+      auto retCfg = StdOptionMgr::GetInstance().GetStdConfig(newSpid, int(spInfo.OptionID), cfg);
+      if (!retRes || !retCfg) continue;
       data.absoluteVal = cfg.absoluteVal;
       data.alarmLevel = cfg.alarmLevel;
       data.alarmThreshold = cfg.alarmThreshold;
@@ -165,7 +231,8 @@ std::shared_ptr<UserData> CTCServer::SetSPConfigOption(const std::shared_ptr<Use
       data.relativeVal = cfg.relativeVal;
       data.startDelay = cfg.startDelay;
       ResourceMgr::GetInstance()->SetRow(id, cfg);
-      if (CTCCenter::GetInstance().GetAlarmMgr()->SetResourceData(id, data) != 0) {
+      if (CTCCenter::GetInstance().GetAlarmMgr()->SetResourceData(id, data) != 0 ||
+          CTCCenter::GetInstance().GetStorageMgr()->SetStorageRuleData(id, data) != 0) {
         deviceList.SuccessList.push_back(spInfo.SPID);
       } else {
         deviceList.FailList.push_back(spInfo.SPID);
@@ -213,18 +280,25 @@ std::shared_ptr<UserData> CTCServer::GetData(const std::shared_ptr<UserData>& re
   return std::make_shared<UserData>(respInfo);
 }
 
-std::shared_ptr<UserData> CTCServer::AskTodayHistory(const std::shared_ptr<UserData>& req) { return nullptr; }
+std::shared_ptr<UserData> CTCServer::AskTodayHistory(const std::shared_ptr<UserData>& req) {
+  SUIDInfo reqInfo;
+  req->GetObject(reqInfo);
+  CommonACKInfo respInfo;
+  respInfo.SUID = reqInfo.SUID;
+  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+
+  CTCCenter::GetInstance().GetHistoryDataFile();
+
+  return std::make_shared<UserData>(respInfo);
+}
 
 std::shared_ptr<UserData> CTCServer::GetActiveAlarm(const std::shared_ptr<UserData>& req) {
   SUIDInfo reqInfo;
   req->GetObject(reqInfo);
   GetAlarmACKInfo respInfo;
-  // respInfo.Result = EnumResult::SUCCESS;
-  respInfo.Result = "SUCCESS";
+  respInfo.Result = CTCDefine::RESULT_SUCCESS;
 
-  // int GetAllActiveAlarm(
   ActiveMap mapActive;
-
   CTCCenter::GetInstance().GetAlarmMgr()->GetAllActiveAlarm(mapActive);
   for (auto& [key, value] : mapActive) {
     TAlarmInfo alarm;
@@ -261,7 +335,7 @@ std::shared_ptr<UserData> CTCServer::GetSUFtp(const std::shared_ptr<UserData>& r
   req->GetObject(reqInfo);
   FTPACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = "SUCCESS";
+  respInfo.Result = CTCDefine::RESULT_SUCCESS;
   // 获取配置
   FTPConfig ftpCfg;
   CTCCenter::GetInstance().GetFTPServerMgr()->GetFTPInfo(ftpCfg);
@@ -283,19 +357,18 @@ std::shared_ptr<UserData> CTCServer::SetSUFtp(const std::shared_ptr<UserData>& r
   //设在配置
   FTPConfig ftpCfg;
   CTCCenter::GetInstance().GetFTPServerMgr()->GetFTPInfo(ftpCfg);
-  // ftpCfg.scUser.userName = reqInfo.UserName;
-  // ftpCfg.scUser.userPwd = reqInfo.Password;
-  // ftpCfg.port = reqInfo.FTPPort;
-  ftpCfg.scUser.userName = "SC";
-  ftpCfg.scUser.userPwd = "123456";
-  ftpCfg.port = "2121";
+  ftpCfg.scUser.userName = reqInfo.UserName;
+  ftpCfg.scUser.userPwd = reqInfo.Password;
+  ftpCfg.port = reqInfo.FTPPort;
+  // ftpCfg.scUser.userName = "SC";
+  // ftpCfg.scUser.userPwd = "123456";
+  // ftpCfg.port = "2121";
 
   CTCCenter::GetInstance().GetFTPServerMgr()->SetFTPInfo(ftpCfg);
 
   SUIDACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  // respInfo.Result = EnumResult::SUCCESS;
-  respInfo.Result = "SUCCESS";
+  respInfo.Result = CTCDefine::RESULT_SUCCESS;
 
   return std::make_shared<UserData>(respInfo);
 }
@@ -306,8 +379,7 @@ std::shared_ptr<UserData> CTCServer::SetTime(const std::shared_ptr<UserData>& re
 
   SUIDACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  // respInfo.Result = EnumResult::SUCCESS;
-  respInfo.Result = "SUCCESS";
+  respInfo.Result = CTCDefine::RESULT_SUCCESS;
 
   xbrother::util::DateTime date;
   date.year = reqInfo.Time.Year;
@@ -328,8 +400,7 @@ std::shared_ptr<UserData> CTCServer::GetSUInfo(const std::shared_ptr<UserData>& 
 
   StatusACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  // respInfo.Result = EnumResult::SUCCESS;
-  respInfo.Result = "SUCCESS";
+  respInfo.Result = CTCDefine::RESULT_SUCCESS;
   respInfo.Status.CPUUsage = xbrother::util::GetCpuUsageRatio();
   respInfo.Status.MEMUsage = xbrother::util::GetMemoryUsageRatio();
   respInfo.Status.SUDate = xbrother::util::GetLocalTime();
@@ -343,8 +414,7 @@ std::shared_ptr<UserData> CTCServer::SetSUReboot(const std::shared_ptr<UserData>
 
   SUIDACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  // respInfo.Result = EnumResult::SUCCESS;
-  respInfo.Result = "SUCCESS";
+  respInfo.Result = CTCDefine::RESULT_SUCCESS;
 
   xbrother::util::Reboot();
 

@@ -1,6 +1,7 @@
 #include "CTC_stdconfig_option.h"
 
 #include "pkg/error/error_code.h"
+#include "pkg/util/file/file.h"
 #include "pkg/util/log/log.h"
 #include "third_party/xpack/rapidxml/rapidxml.hpp"
 #include "third_party/xpack/rapidxml/rapidxml_print.hpp"
@@ -9,8 +10,9 @@
 namespace xbrother {
 namespace xboard {
 
-int StdOptionMgr::LoadStdFile() {
-  rapidxml::file xmlFile("/home/xbrother/bnorth_config/StdSPConfigOptionDic.xml");
+int StdOptionMgr::LoadStdFile(const std::string& path) {
+  if (!xbrother::util::FileExist(path)) return PARAMS_ERROR;
+  rapidxml::file xmlFile(path.c_str());
   rapidxml::xml_document<> doc;
   doc.parse<0>(xmlFile.data());
   auto root = doc.first_node("StdSPConfigOptionDic");
@@ -49,16 +51,17 @@ int StdOptionMgr::LoadStdFile() {
 
   return SUCCESS_X;
 }
-StdConfigOption StdOptionMgr::GetStdConfig(const std::string& spid, int option) {
+bool StdOptionMgr::GetStdConfig(const std::string& spid, int option, StdConfigOption& cfg) {
   auto it = m_mapStdConfig.find(spid);
   if (it != m_mapStdConfig.end()) {
-    for (auto& cfg : it->second) {
-      if (atoi(cfg.optionID.c_str()) == option) {
-        return cfg;
+    for (auto& stdCfg : it->second) {
+      if (atoi(stdCfg.optionID.c_str()) == option) {
+        cfg = stdCfg;
+        return true;
       }
     }
   }
-  return {};
+  return false;
 }
 
 }  // namespace xboard

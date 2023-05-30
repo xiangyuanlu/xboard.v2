@@ -16,14 +16,6 @@ class CTCStorageByPrecent : public BStorageByPrecent {
 
   //存储
   int Storage(const SpotValue& spot) override;
-
-  // int Check() override;
-
- private:
-  StorageRule m_rule{};
-  SpotValue m_lastValue{};
-  std::string m_path{};
-  std::string m_date{};
 };
 }  // namespace xboard
 }  // namespace xbrother

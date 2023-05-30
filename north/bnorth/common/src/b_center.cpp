@@ -10,8 +10,8 @@ namespace xboard {
 
 BCenter::BCenter() {
   m_alarmMgr = std::make_shared<BAlarmMgr>();
-  m_storageMgr = std::make_shared<StorageMgr>();
-  m_ftpServerMgr = std::make_shared<BFtpServerMgr>();
+  // m_storageMgr = std::make_shared<StorageMgr>();
+  // m_ftpServerMgr = std::make_shared<BFtpServerMgr>();
 }
 
 //平台初始化
@@ -28,11 +28,11 @@ int BCenter::InitPlatform(INorthPlatform* pl) {
 
   m_spotCache = ResourceMgr::GetInstance()->GetSpotCache();
   m_alarmMgr->Init();
-  m_ftpServerMgr->Init();
+  // m_ftpServerMgr->Init();
 
   return SUCCESS_X;
 }
- int BCenter::SubscribeSpotValue() {
+int BCenter::SubscribeSpotValue() {
   int ret = m_pl->SubscribeValue(m_valueQueue);
   if (ret != SUCCESS_X) {
     Error("bnorth subscribeValue failed:{}", getErrMsg(ret));
@@ -180,30 +180,33 @@ void BCenter::RecvEvent() {
 
 //推送测点数据
 void BCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
-  for (auto& spot : *body.get()) {
-    auto handle = m_storageMgr->GetStorageHandle(spot.resource_id);
-    if (handle) handle->Storage(spot);
-  }
+  // for (auto& spot : *body.get()) {
+  //   auto handle = m_storageMgr->GetStorageHandle(spot.resource_id);
+  //   if (handle) handle->Storage(spot);
+  // }
 }
 
 //更新测点值
 void BCenter::UpdateValue(const std::shared_ptr<SpotValue> boardValue,
                           const std::shared_ptr<std::vector<SpotValue>> spotValues) {
   m_spotCache->UpdateValue(boardValue, spotValues);
+  for (auto& spot : *spotValues.get()) {
+    auto handle = m_storageMgr->GetStorageHandle(spot.resource_id);
+    if (handle) handle->Storage(spot);
+  }
 }
 
 void BCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
   EventInfo ev = *eventInfo.get();
   if (ev.state.status == Status::Born) {
     m_alarmMgr->AddActiveAlarm(ev);
+    auto clients = m_clientMgr->GetAllClients();
+    for (auto& [key, client] : clients) {
+      client->UploadAlarm(ev);
+    }
   } else if (ev.state.status == Status::Recover) {
     m_alarmMgr->DelActiveAlarm(ev.guid);
   }
-
-  // test
-  /*ActiveMap allAlarm;
-  m_alarmMgr->GetAllActiveAlarm(allAlarm);
-  std::cout << allAlarm.size() << std::endl;*/
 }
 
 }  // namespace xboard

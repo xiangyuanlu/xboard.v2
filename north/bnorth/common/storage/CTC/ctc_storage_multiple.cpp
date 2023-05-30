@@ -18,10 +18,10 @@ int CTCStorageByMultiple::Init(const std::string& type) {
     m_file = std::make_shared<CTCFileXml>();
 
   auto strTmpDate = xbrother::util::GetDateFileName();
-  m_date = strTmpDate.substr(0, sizeof("yyyymmdd"));
-  m_path = "/home/xbrother/tmpHistory/" + m_date;
+  m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
+  m_path = "/home/xbrother/tmpData/Spot/" + m_date;
 
-  m_file->Init(m_path);
+  m_file->Init(m_path, m_rule.SUID);
   return SUCCESS_X;
 }
 
@@ -29,11 +29,16 @@ int CTCStorageByMultiple::Storage(const SpotValue& spot) {
   float curVal = std::atof(spot.value.c_str());
   float lastVal = std::atof(m_lastValue.value.c_str());
   if ((abs(curVal - lastVal) > m_rule.intervalVal) || (abs(curVal - lastVal) / curVal) > m_rule.percentVal) {
-    BaseData data;
-    data.spid = spot.resource_id;
-    data.deviceID = spot.resource_id;
-    data.deviceName = spot.resource_id;
-    m_file->SaveHis("", data);
+    TelcomHisData data;
+    data.SUID = m_rule.SUID;
+    data.SPID = m_rule.SPID;
+    data.spNiceName = m_rule.SPName;
+    data.deviceId = m_rule.deviceId;
+    data.deviceName = m_rule.deviceName;
+    data.resourceId = m_lastValue.resource_id;
+    data.meanings = m_rule.percentVal;
+    data.triggerVal = spot.value;
+    m_file->SaveHis(m_path, data);
   }
   return SUCCESS_X;
 }

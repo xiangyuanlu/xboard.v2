@@ -25,6 +25,7 @@ class StatusEventProcess : public IProcessor {
   FilterRule m_filterRule{};
   SpotValue m_mapLastValue{};
   std::string m_eventID{""};
+  std::string m_curNum{};
 };
 
 }  // namespace xboard

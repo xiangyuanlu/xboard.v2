@@ -14,18 +14,19 @@ int ThresholdEventProcesss::Unmarshal(const std::string& rule) {
   if (rule.empty()) return -1;
   nlohmann::json ruleJS;
   ruleJS = nlohmann::json::parse(rule);
-  m_valueRule.enable = true;
+
   m_valueRule.id = ruleJS["name"].get<string>();
   m_valueRule.displayName = ruleJS["display_name"].get<string>();
   m_valueRule.content = ruleJS["content_tpl"].get<string>();
   m_valueRule.level = ruleJS["level"].get<int>();
+  // B接口规定告警等级为0则不告警
+  m_valueRule.enable = m_valueRule.level != 0;
 
   m_valueRule.op = ThresholdOperator(ruleJS["trigger_operator"].get<int>());
   m_valueRule.alrmvalue = ruleJS["trigger_threshold"].get<float>();
   m_valueRule.twinkleTime = ruleJS["trigger_time"].get<int>();
 
-  m_valueRule.recoverop =
-      ThresholdOperator(ruleJS["recover_operator"].get<int>());
+  m_valueRule.recoverop = ThresholdOperator(ruleJS["recover_operator"].get<int>());
   m_valueRule.recovervalue = ruleJS["recover_threshold"].get<float>();
   m_valueRule.continuousTime = ruleJS["recover_time"].get<int>();
 
@@ -43,8 +44,7 @@ int ThresholdEventProcesss::Unmarshal(const std::string& rule) {
 //静态阈值算法判断
 int ThresholdEventProcesss::Process(const SpotValue& spot) {
   //非val类型（string）的直接过；
-  auto valueType =
-      EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
+  auto valueType = EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
   if (valueType == "string") return RETURE_FINISH;
 
   if (!m_valueRule.enable) return RETURE_FINISH;
@@ -82,8 +82,8 @@ void ThresholdEventProcesss::ReadyStatus(float value, bool& alarm) {
         //启动定时器
         // std::cout << "add alarm timer:" << m_lastValue.resource_id
         //          << ",status:" << m_curState << std::endl;
-        auto alarmTimer = EventApp::GetInstance()->GetTimerMgr()->AddTimer(
-            m_valueRule.twinkleTime * 1000, AlarmTimeOut, this);
+        auto alarmTimer =
+            EventApp::GetInstance()->GetTimerMgr()->AddTimer(m_valueRule.twinkleTime * 1000, AlarmTimeOut, this);
         SetAlarmTimerNode(alarmTimer);
       }
     } else {
@@ -102,8 +102,7 @@ void ThresholdEventProcesss::PreAlarmStatus(float value) {
       if (curStatus == ThresholdState::PreAlarm) {
         // std::cout << "reset alarm timer:" << m_lastValue.resource_id
         //           << ",status:" << m_curState << std::endl;
-        EventApp::GetInstance()->GetTimerMgr()->RemoveTimer(
-            GetAlarmTimerNode());
+        EventApp::GetInstance()->GetTimerMgr()->RemoveTimer(GetAlarmTimerNode());
         SetAlarmTimerNode(NULL);
         SetCurStatus(ThresholdState::Ready);
       }
@@ -120,8 +119,8 @@ void ThresholdEventProcesss::Alarmstatus(float value, bool& recove) {
         //启动定时器
         // std::cout << "add recover timer:" << m_lastValue.resource_id
         //          << ",status:" << m_curState << std::endl;
-        auto recoverTimer = EventApp::GetInstance()->GetTimerMgr()->AddTimer(
-            m_valueRule.continuousTime * 1000, RecoverTimeOut, this);
+        auto recoverTimer =
+            EventApp::GetInstance()->GetTimerMgr()->AddTimer(m_valueRule.continuousTime * 1000, RecoverTimeOut, this);
         SetRecoverTimerNode(recoverTimer);
       }
     } else {
@@ -140,8 +139,7 @@ void ThresholdEventProcesss::PreRecoverStatus(float value) {
       if (curStatus == ThresholdState::PreRecover) {
         // std::cout << "reset recover timer:" << m_lastValue.resource_id
         //           << ",status:" << m_curState << std::endl;
-        EventApp::GetInstance()->GetTimerMgr()->RemoveTimer(
-            GetRecoverTimerNode());
+        EventApp::GetInstance()->GetTimerMgr()->RemoveTimer(GetRecoverTimerNode());
         SetRecoverTimerNode(NULL);
         SetCurStatus(ThresholdState::Alarm);
       }
@@ -207,9 +205,12 @@ int ThresholdEventProcesss::MakeEvent(bool alarm) {
 
   if (alarm) {
     m_AlarmeventID = eventInfo.guid;
+    m_curNum = std::to_string(EventApp::GetInstance()->GetEventCount());
+    eventInfo.number = m_curNum;
     EventApp::GetInstance()->AddEvent(eventInfo);
   } else {
     eventInfo.guid = m_AlarmeventID;
+    eventInfo.number = m_curNum;
     EventApp::GetInstance()->RecoveEvent(eventInfo);
   }
   return 0;
@@ -219,9 +220,7 @@ void ThresholdEventProcesss::SetCurStatus(ThresholdState status) {
   // std::lock_guard<std::mutex> lock(m_mutexStatus);
   m_curState = status;
 }
-void ThresholdEventProcesss::GetCurStatus(ThresholdState& status) {
-  status = m_curState;
-}
+void ThresholdEventProcesss::GetCurStatus(ThresholdState& status) { status = m_curState; }
 void ThresholdEventProcesss::SetAlarmTimerNode(STimerNode* alarmTimer) {
   // std::lock_guard<std::mutex> lock(m_mutexAlarm);
   m_alrmTimer = alarmTimer;
@@ -231,9 +230,7 @@ void ThresholdEventProcesss::SetRecoverTimerNode(STimerNode* recoverTimer) {
   // std::lock_guard<std::mutex> lock(m_mutexRecover);
   m_recoverTimer = recoverTimer;
 }
-STimerNode* ThresholdEventProcesss::GetRecoverTimerNode() {
-  return m_recoverTimer;
-}
+STimerNode* ThresholdEventProcesss::GetRecoverTimerNode() { return m_recoverTimer; }
 
 void ThresholdEventProcesss::AlarmTimeOut(void* param) {
   ThresholdEventProcesss* thre = (ThresholdEventProcesss*)param;

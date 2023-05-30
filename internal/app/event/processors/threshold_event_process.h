@@ -12,12 +12,8 @@ namespace xboard {
 
 //静态阈值算法事件生成器
 class ThresholdEventProcesss : public IProcessor {
-  enum ThresholdState { Ready = 0,
-                        PreAlarm,
-                        Alarm,
-                        PreRecover };
-  enum CompareType { AlarmCompare = 0,
-                     RecoveCompare };
+  enum ThresholdState { Ready = 0, PreAlarm, Alarm, PreRecover };
+  enum CompareType { AlarmCompare = 0, RecoveCompare };
 
  public:
   ThresholdEventProcesss() {}
@@ -58,6 +54,7 @@ class ThresholdEventProcesss : public IProcessor {
   std::mutex m_mutexStatus;
   std::mutex m_mutexAlarm;
   std::mutex m_mutexRecover;
+  std::string m_curNum{};
 };
 }  // namespace xboard
 }  // namespace xbrother

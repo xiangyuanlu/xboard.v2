@@ -2,7 +2,7 @@
     "ftpServer": {
         "ip": "127.0.0.1",
         "port": 2121,
-        "path": "/",
+        "path": "/home/xbrother/SCFTP/",
         "thdNum": 1,
         "scUser": "sc",
         "scPwd": "sc123",

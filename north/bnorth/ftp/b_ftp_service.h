@@ -29,7 +29,7 @@ class BFtpService {
   ~BFtpService();
 
   int Init();
-  int SetPath(const std::string &path);
+  int SetLocalPath(const std::string &path);
 
  private:
   int StartServer(int thrdNum = 1);

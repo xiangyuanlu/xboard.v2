@@ -77,8 +77,8 @@ class EventApp : public IApp {
   int AddEvent(const EventInfo& evetInfo);   //添加事件
   int DelEvent(const std::string& eventID);  //删除事件
   int UpdateEvent(const std::string& eventID,
-                  const EventInfo& evetInfo);   //更改事件
-  int RecoveEvent(const EventInfo& evetInfo);   //告警的事件恢复操作
+                  const EventInfo& evetInfo);  //更改事件
+  int RecoveEvent(const EventInfo& evetInfo);  //告警的事件恢复操作
   std::string GetRulePath() { return m_cfg->rule.rule_path; };
   int UpdateDevice();
   void SetEventStorage(int maxEvent);
@@ -86,10 +86,12 @@ class EventApp : public IApp {
   std::string GetAlarmTypeName(Type alarmType);
 
   int SetAlramRuleFormB(std::map<std::string, std::vector<JSRule>> alarmRules);  //接收B接口下发的规则
-  int AddRule(const string& ruleId, const string& rule, const string& type);     //新增规则
-  int UpdateRule(const string& ruleId, const string& rule, const string& type);  //更新规则
-  int GetRule(const string& ruleId, string& rule, const string& type);           //获取规则
-  int DelRule(const string& ruleId, const string& type);                         //删除规则
+  int AddRule(const string& reId, const string& rule, const string& type);       //新增规则
+  int UpdateRule(const string& reId, const string& rule, const string& type);    //更新规则
+  int GetRule(const string& reId, string& rule, const string& type);             //获取规则
+  int DelRule(const string& reId, const string& type);                           //删除规则
+  int GetEventCount() { return m_curEventNo; }
+  void SetEventCount(const int64_t no) { m_curEventNo = no; }
 
  private:
   EventApp() = default;
@@ -98,9 +100,9 @@ class EventApp : public IApp {
   EventApp& operator=(const EventApp&) = delete;
 
   //规则解析相关
-  int AnalyseRuleFile(const std::string& path);       //打开规则文件
-  int AnalyseCompressFile(const std::string& path);   //打开压缩文件
-  int ParseRuleMapFile(const std::string& fileName);  //解析事件规则文件
+  int AnalyseRuleFile(const std::string& path);        //打开规则文件
+  int AnalyseCompressFile(const std::string& path);    //打开压缩文件
+  int ParseRuleMapFile(const std::string& fileName);   //解析事件规则文件
   int ParseCompressFile(const std::string& fileName);  //解析压缩规则文件
   int CreateProcessChain();                            //创建处理链
   int UpdateCompressProcess();                         //压缩规则更新
@@ -112,11 +114,12 @@ class EventApp : public IApp {
 
   int AutoConfirm();  //删除规则产生的告警自动确认
   void EventConfigToMap();
+  void UpdateSigleAlarmRule(const string& reId, const string& rule, const string& type);
+  void UpdateSigleProcessChain(const string& reId);
 
   //测点数据处理
-  int ProcessSpotValue(std::shared_ptr<SpotValue> boardinfo,
-                       std::shared_ptr<std::vector<SpotValue>> values);
-  int ProcessSpotValue(SpotValue boardinfo,std::vector<SpotValue> values);
+  int ProcessSpotValue(std::shared_ptr<SpotValue> boardinfo, std::shared_ptr<std::vector<SpotValue>> values);
+  int ProcessSpotValue(SpotValue boardinfo, std::vector<SpotValue> values);
 
   //线程相关
   int TimerLoop();      //定时器循环检测
@@ -153,8 +156,9 @@ class EventApp : public IApp {
   std::shared_ptr<xbrother::IQueue> m_valueQueue{nullptr};  // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_eventQueue{nullptr};  // 事件缓存
   std::map<std::string, int> m_procOrder{};                 //处理顺序
-  std::map<std::string, std::vector<std::vector<IProcessor*>>> m_procChain{};  //测点处理链：过滤、压缩、静态阈值算法和变化算法
-  std::map<std::string, std::vector<IProcessor*>> m_procOther;                 //丢失事件和SOE事件
+  std::map<std::string, std::vector<std::vector<IProcessor*>>>
+      m_procChain{};  //测点处理链：过滤、压缩、静态阈值算法和变化算法
+  std::map<std::string, std::vector<IProcessor*>> m_procOther;  //丢失事件和SOE事件
 
   //事件数据缓存
   std::mutex m_mutexEvent;
@@ -163,6 +167,7 @@ class EventApp : public IApp {
   std::map<int, std::string> m_mapConfirmStatus;
   int m_maxEvent{10000};
   int m_eventCount{0};
+  int64_t m_curEventNo{0};
   std::shared_ptr<EventQueue> m_eventCache;  //
 };
 

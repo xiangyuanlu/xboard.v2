@@ -36,6 +36,16 @@ class CTCCenter : public BCenter {
 
   void StorageRuleTest();
 
+  bool GetStdConfig2Ftp();
+
+  bool SetStdConfigFromFtp();
+
+  bool GetHistoryDataFile();
+
+  bool GetFactoryConfig(std::vector<std::string>& filesPath);
+
+  bool SetFactoryConfig(const std::vector<std::string>& filesPath);
+
  public:
   int Start();
   int Stop();
@@ -50,11 +60,12 @@ class CTCCenter : public BCenter {
 
   bool GetLinkSchema(std::string& result);
   bool GetCommandSchema(std::string& result);
+  int ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpots);
 
  private:
   std::unique_ptr<CTCConf> m_cfg;
 
-  std::unique_ptr<CTCServer> m_server;        //服务端
+  std::unique_ptr<CTCServer> m_server;  //服务端
 
   CTCIndexer m_indexer;  //索引器
 };

@@ -10,21 +10,17 @@
 
 namespace xbrother {
 namespace xboard {
-BFtpServerMgr::BFtpServerMgr() {}
+BFtpServerMgr::BFtpServerMgr(const std::string &path) : m_cfgPath(path){};
 BFtpServerMgr::~BFtpServerMgr() { StopServer(); }
 
 int BFtpServerMgr::Init() {
-  m_cfgPath =
-#if defined(__x86_64)
-      "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/CTCBNorth/ftp_config.json";
-#else
-      "/xbrother/app/xtemplate/norths/CTCBNorth/ftp_config.json";
-#endif
-
   if (LoadConfig() != SUCCESS_X) {
     Error("load ftp config error,use default config");
     DefaultConfig();
   }
+
+  xbrother::util::MakePath(m_ftpCfg.path);
+  SetLocalPath(m_ftpCfg.path);
   if (system("ps -C ftpserver") != 0) {
     system("/home/xbrother/projects/xboard.v2/dist/bin/ftpserver &");
   }
@@ -113,14 +109,14 @@ int BFtpServerMgr::DefaultConfig() {
   nlohmann::json jsDefaultUser;
   jsServer["ip"] = "127.0.0.1";
   jsServer["port"] = "2121";
-  jsServer["path"] = "/";
+  jsServer["path"] = "/home/xbrother/SCFTP/";
   jsServer["thdNum"] = 4;
   jsServer["scUser"] = "sc";
   jsServer["scPwd"] = "sc123";
   jsServer["defaultUsers"] = jsDefaultUser;
   jsFtpCfg["ftpServer"] = jsServer;
 
-  m_ftpCfg.path = "/";
+  m_ftpCfg.path = "/home/xbrother/SCFTP/";
   m_ftpCfg.ip = "127.0.0.1";
   m_ftpCfg.port = "2121";
   m_ftpCfg.thdNum = 4;
@@ -134,11 +130,13 @@ int BFtpServerMgr::DefaultConfig() {
   return SUCCESS_X;
 }
 
-int BFtpServerMgr::SetPath(const std::string &path) {
+int BFtpServerMgr::SetLocalPath(const std::string &path) {
   m_localPath = path;
   // m_ftpServer->addUserAnonymous(path, fineftp::Permission::All);
   return SUCCESS_X;
 }
+
+std::string BFtpServerMgr::GetLocalPath() { return m_localPath; }
 
 int BFtpServerMgr::AddUser(const std::string &userName, const std::string &pwd, int permission) {
   // m_ftpServer->addUser(userName, pwd, m_localPath, fineftp::Permission::All);

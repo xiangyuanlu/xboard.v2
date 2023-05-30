@@ -36,11 +36,11 @@ class IEventOptionDB {
 
   virtual int SetMaxStorage(int maxCount) = 0;
 
-  virtual int ExportEvent(const EventExportReq *request,
-                          std::vector<EventInfo> &events) = 0;
+  virtual int ExportEvent(const EventExportReq *request, std::vector<EventInfo> &events) = 0;
 
-  virtual int GetEvent(const EventInfoReq *request,
-                       EventInfoResp *response) = 0;
+  virtual int GetEvent(const EventInfoReq *request, EventInfoResp *response) = 0;
+
+  virtual int GetEventCount() = 0;
 };
 
 }  // namespace xboard

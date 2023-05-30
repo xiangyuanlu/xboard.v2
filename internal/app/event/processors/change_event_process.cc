@@ -10,8 +10,7 @@
 namespace xbrother {
 namespace xboard {
 int ChangeEventProcess::Process(const SpotValue& spot) {
-  auto valueType =
-      EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
+  auto valueType = EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
   // 1.	非val类型（string）的直接过；在事件过滤器里面过滤会比较方便
   if (valueType == "string") return RETURE_FINISH;
   //第一次直接过
@@ -34,6 +33,7 @@ int ChangeEventProcess::Process(const SpotValue& spot) {
   baseInfo.status = Status::Born;
   baseInfo.description = m_changeRule.content;
   AssemblyInfo::AssemblyChangeEventInfo(spot, eventInfo, baseInfo);
+  eventInfo.number = EventApp::GetInstance()->GetEventCount();
   EventApp::GetInstance()->AddEvent(eventInfo);
   m_lastValue = spot;
   // std::cout << "make change event:" << m_lastValue.resource_id << std::endl;

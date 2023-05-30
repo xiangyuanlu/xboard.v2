@@ -1,0 +1,35 @@
+{
+    "commonConf": {
+        "BNorthHome": "/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/CTCBNorth/",
+        "serverConf": {
+            "processThreadNum": 4,
+            "SUwsdlName": "su.wsdl"
+        },
+        "clientConf": {
+            "requestTimeOut": 5,
+            "simultaneousHttpNum": 4,
+            "SCwsdlName": "sc.wsdl"
+        },
+        "fileConf": {
+            "initMap": "init_map.csv",
+            "indexConfig": "resourceIndex.json",
+            "linkSchema": "linkSchema.json",
+            "commandSchema": "commandSchema.json",
+            "commandArgs": "commandArgs.json",
+            "ftpConfig": "ftp_config.json",
+            "dbConfig": "db_config.json",
+            "StdSPConfigOption": "StdSPConfigOptionDic.xml",
+            "SUConfigInstance": "SUConfigInstance.xml",
+            "StdSPDic": "StdSPDic.xml",
+            "FactoryConfig": "FactoryConfig.xml"
+        }
+    },
+    "localInfoConf": {
+        "manufacturer": "xbrother"
+    },
+    "debugConf": {
+        "registerCycle": 60,
+        "varifySign": false,
+        "noRegisterRequired": true
+    }
+}

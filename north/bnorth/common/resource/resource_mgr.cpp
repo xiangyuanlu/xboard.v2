@@ -1,5 +1,6 @@
 #include "resource_mgr.h"
 
+#include "pkg/util/file/file.h"
 #include "resource_define.h"
 #include "third_party/xpack/rapidxml/rapidxml.hpp"
 #include "third_party/xpack/rapidxml/rapidxml_print.hpp"
@@ -149,6 +150,7 @@ bool ResourceMgr::ParseResource(const DeviceProxy<std::vector<std::string>>& dev
 
 bool ResourceMgr::GetSUConfigInstance(const std::string& filePath) {
   // std::string cfgFilePath = "./SUConfigInstance.xml";
+  if (!xbrother::util::FileExist(filePath)) return false;
   rapidxml::xml_document xmlDoc;
   auto root = xmlDoc.allocate_node(rapidxml::node_pi, xmlDoc.allocate_string("xml version= '1.0' encoding= 'utf-8'"));
   xmlDoc.append_node(root);

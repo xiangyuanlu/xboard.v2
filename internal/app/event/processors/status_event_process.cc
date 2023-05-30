@@ -33,8 +33,7 @@ int StatusEventProcess::Unmarshal(const std::string& rule) {
 //状态事件判断
 int StatusEventProcess::Process(const SpotValue& spot) {
   //  1.	非val类型（string）的直接过；在事件过滤器里面过滤会比较方便
-  auto valueType =
-      EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
+  auto valueType = EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
   if (valueType == "string") return RETURE_FINISH;
 
   bool reCover{false};
@@ -64,9 +63,13 @@ int StatusEventProcess::Process(const SpotValue& spot) {
   m_mapLastValue = spot;
   if (errorEvent) {
     m_eventID = eventInfo.guid;
+    auto number = EventApp::GetInstance()->GetEventCount();
+    eventInfo.number = std::to_string(number);
+    m_curNum = number;
     EventApp::GetInstance()->AddEvent(eventInfo);
   } else if (reCover) {
     eventInfo.guid = m_eventID;
+    eventInfo.number = m_curNum;
     EventApp::GetInstance()->RecoveEvent(eventInfo);
   }
   return RETURE_FINISH;

@@ -33,8 +33,7 @@ int OutputMQ::Connect(IAppContext* context) {
     Error("GetAppConfByName event return null");
     return PARAMS_ERROR;
   }
-  xbrother::EnvVar::GetInstance()->CombineConf<EventConf>(appConf->conf,
-                                                          event_json, m_cfg);
+  xbrother::EnvVar::GetInstance()->CombineConf<EventConf>(appConf->conf, event_json, m_cfg);
   return SUCCESS_X;
 }
 int OutputMQ::Write(const EventInfo& eventInfo) {
@@ -46,10 +45,10 @@ int OutputMQ::Close() { return SUCCESS_X; }
 
 int OutputMQ::Remove(const std::string& eventID) { return SUCCESS_X; }
 
-int OutputMQ::Update(const std::string& eventID, const EventInfo& eventInfo) {
-  return SUCCESS_X;
-}
+int OutputMQ::Update(const std::string& eventID, const EventInfo& eventInfo) { return SUCCESS_X; }
 int OutputMQ::Recover(const std::string& eventID) { return SUCCESS_X; }
+
+int OutputMQ::GetCount() { return 0; }
 
 }  // namespace xboard
 }  // namespace xbrother

@@ -24,15 +24,18 @@ class BStorageByInterval : public BStorageByAbstract {
   void Save2File();
   std::string Time2String(time_t time);
 
+ protected:
+  // std::string m_path{};
+  // SpotValue m_lastValue{};
+  // StorageRule m_rule{};
+
  private:
-  StorageRule m_rule{};
   SpotValue m_minValue{};
   SpotValue m_maxValue{};
-  SpotValue m_lastValue{};
   time_t m_nextSaveTime{};
   time_t m_curStart{};
   time_t m_curEnd{};
-  std::string m_path{};
 };
+
 }  // namespace xboard
 }  // namespace xbrother

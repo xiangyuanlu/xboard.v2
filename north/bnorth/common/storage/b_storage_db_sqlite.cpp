@@ -134,7 +134,7 @@ int StorageOptionDBSqlite::DelStorage(const std::string &reid) {
 }
 
 int StorageOptionDBSqlite::UpdateStorage(const std::string &reid, const std::string &rule) {
-  if (RecordFound(reid)) {
+  if (!RecordFound(reid)) {
     return AddStorage(reid, rule);
   }
 

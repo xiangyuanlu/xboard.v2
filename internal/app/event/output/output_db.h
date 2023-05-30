@@ -17,6 +17,7 @@ class OutputDB : public IOutput {
   int Update(const std::string& eventID, const EventInfo& eventInfo) override;
   int Recover(const std::string& eventID) override;
   int Close() override;
+  int GetCount() override;
 };
 
 }  // namespace xboard

@@ -43,6 +43,7 @@ void AssemblyInfo::AssemblyBaseInfo(const SpotValue &spot, EventInfo &eventInfo,
   }
   eventInfo.suggest = "";
   eventInfo.labels = "";
+  eventInfo.number = base.number;  // B接口的
 
   // ResourceInfo
   eventInfo.resourceInfo.location = spotRescoure.local;  //告警位置（设备名字+上级名字）
@@ -126,14 +127,14 @@ void RuleFormatConversion::Json2SingleObj(const nlohmann::json &jsRule, JSRule &
   if (jsRule.contains("sources")) {
     rule.sources = jsRule["sources"].get<std::string>();
   }
-  if (jsRule.contains("createTime")) {
-    rule.createTime = jsRule["createTime"].get<int64_t>();
+  if (jsRule.contains("create_time")) {
+    rule.createTime = jsRule["create_time"].get<int64_t>();
   }
-  if (jsRule.contains("updateTime")) {
-    rule.updateTime = jsRule["updateTime"].get<int64_t>();
+  if (jsRule.contains("update_time")) {
+    rule.updateTime = jsRule["update_time"].get<int64_t>();
   }
-  if (jsRule.contains("deleteTime")) {
-    rule.deleteTime = jsRule["deleteTime"].get<int64_t>();
+  if (jsRule.contains("delete_time")) {
+    rule.deleteTime = jsRule["delete_time"].get<int64_t>();
   }
   if (jsRule.contains("option")) {
     rule.option = jsRule["option"].get<std::string>();
@@ -148,12 +149,12 @@ nlohmann::json RuleFormatConversion::SingleObj2Json(const JSRule &rule) {
             {"type", rule.type},
             {"payload", rule.payload},
             {"display_name", rule.name},
-            {"createTime", rule.createTime},
-            {"updateTime", rule.updateTime},
-            {"deleteTime", rule.deleteTime},
-            {"sources", "xbrother"},
+            {"create_time", rule.createTime},
+            {"update_time", rule.updateTime},
+            {"delete_time", rule.deleteTime},
+            {"sources", rule.sources},
             {"option", rule.option},
-            {"sources", rule.reserved}};
+            {"reserved", rule.reserved}};
 
   return ruleJs;
 }

@@ -25,11 +25,12 @@ struct FTPConfig {
 
 class BFtpServerMgr {
  public:
-  BFtpServerMgr();
+  BFtpServerMgr(const std::string &path);
   ~BFtpServerMgr();
 
   int Init();
-  int SetPath(const std::string &path);
+  int SetLocalPath(const std::string &path);
+  std::string GetLocalPath();
 
   int GetFTPInfo(FTPConfig &ftpInfo);        //获取ftp信息
   int SetFTPInfo(const FTPConfig &ftpInfo);  //设置ftp信息
@@ -48,7 +49,7 @@ class BFtpServerMgr {
   std::string m_localPath{};
   std::shared_ptr<fineftp::FtpServer> m_ftpServer{nullptr};  // ftp服务器
   FTPConfig m_ftpCfg{};
-  std::string m_cfgPath;
+  std::string m_cfgPath{};
 };
 
 }  // namespace xboard

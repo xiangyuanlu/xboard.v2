@@ -81,24 +81,34 @@ int RuleOptionDBSqlite::AddRule(const string &reid, const std::string &rule, con
 
   // 找到了就更新对应的规则字段内容,
   // 2.如果旧的规则不为空则解析旧规则根据ruleid来更新
-  std::vector<JSRule> vecOldRules, vecCurRules, vecNewRules;
+  std::vector<JSRule> vecOldRules, vecCurRules;
   RuleFormatConversion::Str2MultipleObj(oldRule, vecOldRules);
   RuleFormatConversion::Str2MultipleObj(rule, vecCurRules);
+  /*std::map<std::string, JSRule> mapNewRules;
+  for (auto &oldRule : vecOldRules) {
+    mapNewRules[oldRule.name] = oldRule;
+  }
+  for (auto &curRule : vecCurRules) {
+    mapNewRules[curRule.name] = curRule;
+  }
+  for (auto &[key, mapRule] : mapNewRules) {
+    vecNewRules.push_back(mapRule);
+  }*/
   for (auto &curRule : vecCurRules) {
     bool found{false};
     for (auto &oldRule : vecOldRules) {
       if (oldRule.id == curRule.id) {
-        vecNewRules.push_back(curRule);
-        found = true;
+        oldRule = curRule;
+        found =true;
         break;
       }
     }
     if (!found) {
-      vecNewRules.push_back(curRule);
+      vecOldRules.push_back(curRule);
     }
   }
 
-  std::string strRules = RuleFormatConversion::MultipleObj2Str(vecNewRules);
+  std::string strRules = RuleFormatConversion::MultipleObj2Str(vecOldRules);
   UpdateRule(reid, strRules, type);
   return SUCCESS_X;
 }

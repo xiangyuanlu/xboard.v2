@@ -25,15 +25,12 @@ int OutputDB::Connect(IAppContext* context) {
     return PARAMS_ERROR;
   }
   std::shared_ptr<EventConf> cfg{nullptr};
-  xbrother::EnvVar::GetInstance()->CombineConf<EventConf>(appConf->conf,
-                                                          event_json, cfg);
+  xbrother::EnvVar::GetInstance()->CombineConf<EventConf>(appConf->conf, event_json, cfg);
 
-  Info("OutputDB Connect: dbName:{},rule path:{}", cfg->eventDB.name,
-       cfg->rule.rule_path);
+  Info("OutputDB Connect: dbName:{},rule path:{}", cfg->eventDB.name, cfg->rule.rule_path);
   //初始化数据库管理器
   int ret = -1;
-  if (SUCCESS_X !=
-      (ret = EventOptionDBHelper::GetInstance()->Init(&cfg->eventDB))) {
+  if (SUCCESS_X != (ret = EventOptionDBHelper::GetInstance()->Init(&cfg->eventDB))) {
     Error("event db helper init failed:{}", getErrMsg(ret));
     return ret;
   }
@@ -43,29 +40,27 @@ int OutputDB::Connect(IAppContext* context) {
 
 int OutputDB::Write(const EventInfo& eventInfo) {
   // EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchOperation();
-  int ret =
-      EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
+  int ret = EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
   return ret;
 }
 
 int OutputDB::Close() { return SUCCESS_X; }
 
 int OutputDB::Remove(const std::string& eventID) {
-  int ret =
-      EventOptionDBHelper::GetInstance()->GetOptionDB()->DeleteEvent(eventID);
+  int ret = EventOptionDBHelper::GetInstance()->GetOptionDB()->DeleteEvent(eventID);
   return ret;
 }
 
 int OutputDB::Update(const std::string& eventID, const EventInfo& eventInfo) {
-  int ret = EventOptionDBHelper::GetInstance()->GetOptionDB()->UpdateEvent(
-      eventID, eventInfo);
+  int ret = EventOptionDBHelper::GetInstance()->GetOptionDB()->UpdateEvent(eventID, eventInfo);
   return ret;
 }
 int OutputDB::Recover(const std::string& eventID) {
-  int ret =
-      EventOptionDBHelper::GetInstance()->GetOptionDB()->RecoverEvnet(eventID);
+  int ret = EventOptionDBHelper::GetInstance()->GetOptionDB()->RecoverEvnet(eventID);
   return ret;
 }
+
+int OutputDB::GetCount() { return EventOptionDBHelper::GetInstance()->GetOptionDB()->GetEventCount(); }
 
 }  // namespace xboard
 }  // namespace xbrother

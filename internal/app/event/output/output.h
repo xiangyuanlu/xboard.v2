@@ -18,10 +18,11 @@ class IOutput {
 
   virtual int Remove(const std::string& eventID) = 0;
 
-  virtual int Update(const std::string& eventID,
-                     const EventInfo& eventInfo) = 0;
+  virtual int Update(const std::string& eventID, const EventInfo& eventInfo) = 0;
 
   virtual int Recover(const std::string& eventID) = 0;
+
+  virtual int GetCount() = 0;
 
   virtual int Close() = 0;
 };

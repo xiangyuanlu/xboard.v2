@@ -13,13 +13,13 @@ namespace xboard {
 CTCFileXml::CTCFileXml() {}
 CTCFileXml::~CTCFileXml() {}
 
-int CTCFileXml::Init(std::string path) {
+int CTCFileXml::Init(const std::string path, const std::string& SUID) {
   rapidxml::xml_node<>* rot = m_docHistory.allocate_node(
       rapidxml::node_pi, m_docHistory.allocate_string("xml version= '1.0' encoding= 'utf-8'"));
   m_docHistory.append_node(rot);
   rapidxml::xml_node<>* supidNode = m_docHistory.allocate_node(rapidxml::node_element, "SUID", nullptr);
   m_deviceListHistory = m_docHistory.allocate_node(rapidxml::node_element, "DeviceList", nullptr);
-  supidNode->append_attribute(m_docHistory.allocate_attribute(nullptr, "123456"));
+  supidNode->append_attribute(m_docHistory.allocate_attribute(nullptr, SUID.c_str()));
   m_docHistory.append_node(supidNode);
   supidNode->append_node(m_deviceListHistory);
 
@@ -28,7 +28,7 @@ int CTCFileXml::Init(std::string path) {
   m_docHis.append_node(rot1);
   rapidxml::xml_node<>* supidNode1 = m_docHis.allocate_node(rapidxml::node_element, "SUID", nullptr);
   m_deviceListHis = m_docHis.allocate_node(rapidxml::node_element, "DeviceList", nullptr);
-  supidNode1->append_attribute(m_docHis.allocate_attribute(nullptr, "123456"));
+  supidNode1->append_attribute(m_docHis.allocate_attribute(nullptr, SUID.c_str()));
   m_docHis.append_node(supidNode1);
   supidNode1->append_node(m_deviceListHis);
 
@@ -59,8 +59,8 @@ int CTCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
     Error("Init xml file error");
     return 0;
   }
-  std::string addDeviceId = "11_0";
-  std::string addDeviceName = "共济设备0";
+  std::string addDeviceId = data.deviceId;
+  std::string addDeviceName = data.deviceName;
   rapidxml::xml_node<char>* deviceNode = nullptr;
   for (auto node = m_deviceListHistory->first_node(); node; node = node->next_sibling()) {
     // std::cout << node->name() << std::endl;
@@ -85,7 +85,7 @@ int CTCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
 
   rapidxml::xml_node<>* signal = m_docHistory.allocate_node(rapidxml::node_element, "Signal", nullptr);
   deviceNode->append_node(signal);
-  signal->append_attribute(m_docHistory.allocate_attribute("SPID", m_docHistory.allocate_string(ctcData.spid.c_str())));
+  signal->append_attribute(m_docHistory.allocate_attribute("SPID", m_docHistory.allocate_string(ctcData.SPID.c_str())));
   signal->append_attribute(
       m_docHistory.allocate_attribute("MaxVal", m_docHistory.allocate_string(ctcData.maxVal.c_str())));
   signal->append_attribute(
@@ -97,15 +97,13 @@ int CTCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
   signal->append_attribute(
       m_docHistory.allocate_attribute("PeriodStart", m_docHistory.allocate_string(ctcData.periodStart.c_str())));
   signal->append_attribute(
-      m_docHistory.allocate_attribute("PeriodStart", m_docHistory.allocate_string(ctcData.periodStart.c_str())));
-  signal->append_attribute(
       m_docHistory.allocate_attribute("PeriodEnd", m_docHistory.allocate_string(ctcData.periodEnd.c_str())));
 
   std::string strText;
   rapidxml::print(std::back_inserter(strText), m_docHistory, 0);
-  if (strText.size() >= 1024 * 1024) {
+  if (strText.size() >= 1024 * 1) {
     xbrother::util::MakePath(path);
-    std::string strPath = path + "/" + m_strHisFile;
+    std::string strPath = path + "/" + m_strHistoryFile;
     std::ofstream out(strPath);
     out << m_docHistory;
 
@@ -122,8 +120,8 @@ int CTCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
 
 int CTCFileXml::SaveHis(const std::string& path, const BaseData& data) {
   auto ctcData = static_cast<const TelcomHisData&>(data);
-  std::string addDeviceId = "11_0";
-  std::string addDeviceName = "共济设备0";
+  std::string addDeviceId = data.deviceId;
+  std::string addDeviceName = data.deviceName;
   rapidxml::xml_node<char>* deviceNode = nullptr;
   for (auto node = m_deviceListHis->first_node(); node; node = node->next_sibling()) {
     // std::cout << node->name() << std::endl;
@@ -148,7 +146,7 @@ int CTCFileXml::SaveHis(const std::string& path, const BaseData& data) {
 
   rapidxml::xml_node<>* signal = m_docHis.allocate_node(rapidxml::node_element, "Signal", nullptr);
   deviceNode->append_node(signal);
-  signal->append_attribute(m_docHis.allocate_attribute("SPID", m_docHis.allocate_string(ctcData.spid.c_str())));
+  signal->append_attribute(m_docHis.allocate_attribute("SPID", m_docHis.allocate_string(ctcData.SPID.c_str())));
   signal->append_attribute(
       m_docHis.allocate_attribute("TtiggerVal", m_docHis.allocate_string(ctcData.triggerVal.c_str())));
   signal->append_attribute(m_docHis.allocate_attribute("Meanings", m_docHis.allocate_string(ctcData.meanings.c_str())));

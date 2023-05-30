@@ -14,10 +14,10 @@ class BStorageByMultiple : public BStorageByAbstract {
   //存储
   int Storage(const SpotValue& spot) override;
 
- private:
-  StorageRule m_rule{};
-  SpotValue m_lastValue{};
-  std::string m_path{};
+ protected:
+  // StorageRule m_rule{};
+  // SpotValue m_lastValue{};
+  // std::string m_path{};
 };
 }  // namespace xboard
 }  // namespace xbrother

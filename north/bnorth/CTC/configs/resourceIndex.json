@@ -1,9 +1,4 @@
 {
-    "resKey": {
-        "thirdDid": 0,
-        "SPID": 4,
-        "resourceID": 12
-    },
     "device": {
         "deviceName": 1,
         "deviceHLType": 2,
@@ -20,6 +15,9 @@
         "optionID": 15
     },
     "spotTemp": {
+        "thirdDid": 0,
+        "SPID": 4,
+        "resourceID": 12,
         "operator": 14,
         "alarmLevel": 16,
         "alarmThreshold": 17,

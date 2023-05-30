@@ -20,7 +20,7 @@ class BStorageByAbstract : public IBStorage {
 
   int Check() override;
 
- private:
+ protected:
   StorageRule m_rule{};
   SpotValue m_lastValue{};
   std::string m_path{};

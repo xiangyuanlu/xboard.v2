@@ -8,6 +8,7 @@
 #include "b_conf.h"
 #include "soap_template_mgr.h"
 #include "webservice/soap_client_factory.h"
+#include "internal/app/event/event_struct.h"
 
 namespace xbrother {
 namespace xboard {
@@ -56,6 +57,8 @@ class BClient {
   virtual void Start() = 0;
   //停止持续业务
   virtual void Stop() = 0;
+
+  virtual bool UploadAlarm(const EventInfo& eventInfo) = 0;
 
  protected:
   SoapTemplateMgr soapTemplateMgr;

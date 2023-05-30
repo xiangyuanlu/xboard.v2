@@ -6,16 +6,17 @@ namespace xboard {
 
 class BaseData {
  public:
-  std::string deviceID;
+  std::string deviceId;
   std::string deviceName;
-  std::string spid;
+  std::string SPID;
+  std::string spNiceName;
+  std::string SUID;
+  std::string resourceId;
 };
 
 class SPDataInfo : public BaseData {
  public:
   std::string time;
-  // std::string deviceID;
-  // std::string spID;
   std::string signalNum;
   std::string spDesc;
   std::string valType;
@@ -45,7 +46,7 @@ class IBFile {
   IBFile() = default;
   virtual ~IBFile() = default;
 
-  virtual int Init(std::string path) = 0;
+  virtual int Init(const std::string path, const std::string& SUID = "") = 0;
 
   virtual int SaveHistory(const std::string& path, const BaseData& data) = 0;
 

@@ -12,7 +12,7 @@ namespace xboard {
 BFileXml::BFileXml() {}
 BFileXml::~BFileXml() {}
 
-int BFileXml::Init(std::string path) { return 0; }
+int BFileXml::Init(const std::string path,const std::string &SUID) { return 0; }
 
 int BFileXml::SaveHistory(const std::string& path, const BaseData& data) { return 0; }
 

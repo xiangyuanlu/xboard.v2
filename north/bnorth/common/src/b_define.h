@@ -36,5 +36,26 @@ struct UpdateInterval {
   unsigned int interval;
 };
 
+struct ResourceData {
+  std::string SUID;
+  std::string deviceID;
+  std::string SPID;
+  std::string SPType;
+  std::string SPName;
+  std::string SpNiceName;
+  std::string deviceName;
+  std::string resourceID;
+  std::string operators;
+  std::string optionID;
+  std::string alarmLevel;
+  std::string alarmThreshold;
+  std::string startDelay;
+  std::string endDelay;
+  std::string period;
+  std::string absoluteVal;
+  std::string relativeVal;
+  std::string hysteresis;
+};
+
 }  // namespace xboard
 }  // namespace xbrother

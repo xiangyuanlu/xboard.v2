@@ -185,6 +185,7 @@ struct EventInfo {
   ProduceReason produceReason;  //产生根本原因
   string suggest;               //建议，关联知识库
   string labels;                //标签
+  string number;                //统计编号
   string extends;               //额外
 };
 

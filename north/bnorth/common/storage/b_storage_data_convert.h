@@ -2,6 +2,7 @@
 #include <string>
 
 #include "internal/app/event/event_struct.h"
+#include "src/b_define.h"
 namespace xbrother {
 namespace xboard {
 
@@ -19,6 +20,11 @@ struct StorageRule {
   float percentVal;            //百分比阈值
   float intervalVal;           //存储时间间隔（单位：分钟）
   std::string storageReftime;  //存储参考时间  YYYY-MM-DD hh:mm:ss
+  std::string SUID;
+  std::string SPName;
+  std::string SPID;
+  std::string deviceName;
+  std::string deviceId;
 };
 
 class StorageDataConvert {
@@ -27,7 +33,7 @@ class StorageDataConvert {
   ~StorageDataConvert();
 
  public:
-  //告警规则转换(广东电信)
+  static void ResourceData2StorageRule(const ResourceData &objRule, StorageRule &storageRule);
   static void Storage2Json(const StorageRule &objRule, std::string &strRule);
   static void Json2Storage(const std::string &strRule, StorageRule &objRule);
 };

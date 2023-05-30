@@ -21,8 +21,8 @@ class StdOptionMgr {
   StdOptionMgr(const StdOptionMgr&) = delete;
   StdOptionMgr& operator=(const StdOptionMgr&) = delete;
 
-  int LoadStdFile();
-  StdConfigOption GetStdConfig(const std::string& spid, int option);  // spid前8位作索引
+  int LoadStdFile(const std::string& path);
+  bool GetStdConfig(const std::string& spid, int option, StdConfigOption& cfg);  // spid前8位作索引
 
  private:
   std::unordered_map<std::string, VecStdConfig> m_mapStdConfig;

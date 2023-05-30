@@ -26,7 +26,7 @@ int BFtpService::Init() {
   }
 
   m_ftpServer = std::make_shared<fineftp::FtpServer>(atoi(m_ftpCfg.port.c_str()));
-  SetPath(m_ftpCfg.path);
+  SetLocalPath(m_ftpCfg.path);
   for (auto &user : m_ftpCfg.defaultUsers) {
     AddUser(user.userName, user.userPwd, user.permission);
   }
@@ -140,7 +140,7 @@ int BFtpService::DefaultConfig() {
   return SUCCESS_X;
 }
 
-int BFtpService::SetPath(const std::string &path) {
+int BFtpService::SetLocalPath(const std::string &path) {
   m_localPath = path;
   // m_ftpServer->addUserAnonymous(path, fineftp::Permission::All);
   return SUCCESS_X;

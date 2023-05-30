@@ -4,6 +4,7 @@
 #include "CTC_define.h"
 #include "CTC_message.h"
 #include "pkg/util/log/log.h"
+#include "pkg/util/system/system.h"
 
 namespace xbrother {
 namespace xboard {
@@ -146,6 +147,53 @@ bool CTCClient::CheckLogin() {
           ackInfo.FailureCode, ackInfo.FailureCause);
     return false;
   }
+  return true;
+}
+
+bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
+  //
+
+  CommonAlarmInfo<TAlarmList> respInfo;
+  TAlarmInfo alarm;
+  int index = eventInfo.ruleId.find("-");
+  std::string deviceID = eventInfo.ruleId.substr(0, index);  //第三方的设备id
+  std::string spid = eventInfo.ruleId.substr(index + 1);     //第三方的设备id
+  alarm.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
+  alarm.SerialNo = eventInfo.number;
+  alarm.DeviceID = deviceID;
+  alarm.SPID = spid;
+  alarm.AlarmDesc = eventInfo.description;
+  alarm.StartTime = xbrother::util::GetLocalTime(eventInfo.state.createtime);
+  alarm.EndTime = xbrother::util::GetLocalTime(eventInfo.state.recovetime);
+  alarm.AlarmLevel = EnumAlarmLevel(eventInfo.level);
+  alarm.AlarmFlag = eventInfo.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
+  alarm.TriggerVal = atof(eventInfo.state.snapshot.c_str());
+  respInfo.Values.TAlarmList.push_back(alarm);
+
+  SoapMessage req({"SEND_ALARM", "601"}, std::make_shared<UserData>(respInfo));
+
+  //注册的回包可能没有时间戳和签名
+  const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
+  auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
+  const auto& soapClient = m_clientFactory.GetClient();
+
+  SoapResponse resp;
+  if (soapClient->SendRequest(m_registerConf.URL, req, strCvt, resp, msgCvt)) {
+    UploadAlarmACKInfo ackInfo;
+    resp.userData->GetObject(ackInfo);
+    if (ackInfo.Result == CTCDefine::RESULT_SUCCESS) {
+      //告警上报成功
+      Info("bnorth: SEND_ALARM SUCCESS");
+      return true;
+    } else {
+      //告警上报失败
+      Error("bnorth: UploadAlarm {} Failed, FailureCode:{}, FailureCause:{}", m_registerConf.URL, ackInfo.FailureCode,
+            ackInfo.FailureCause);
+    }
+    if (!ackInfo.FailureSerialNo.empty()) {
+    }
+  }
+
   return true;
 }
 

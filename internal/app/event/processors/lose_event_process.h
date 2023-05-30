@@ -26,6 +26,7 @@ class LostEventProcess : public IProcessor {
   SpotValue m_lastValue{};
   std::string m_eventID{""};
   bool m_alarm{false};
+  std::string m_curNum{};
 };
 
 }  // namespace xboard

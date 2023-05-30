@@ -154,7 +154,6 @@ struct StatusACKInfo {
   std::string FailureCause;  // 失败原因
   TSUStatus Status;          //状态值
   XPACK(O(SUID, Result, FailureCode, FailureCause, Status));
-  // StatusACKInfo() : Result(EnumResult::SUCCESS) {}
 };
 
 struct SUIDACKInfo {
@@ -215,10 +214,17 @@ struct TAlarmInfo {
 
   XPACK(O(SerialNo, SUID, DeviceID, SPID, StartTime, EndTime, TriggerVal, AlarmLevel, AlarmFlag, AlarmDesc));
 };
-struct UploadAlarmInfo {
+
+struct TAlarmList {
   std::vector<TAlarmInfo> TAlarmList;
 
-  XPACK(A(TAlarmList, "xml:TAlarmList,vl@AlarmList"));
+  XPACK(A(TAlarmList, "xml:TAlarmList,vl@TAlarm"));
+};
+
+template <typename T>
+struct CommonAlarmInfo {
+  T Values;
+  XPACK(O(Values));
 };
 
 struct UploadAlarmACKInfo {
@@ -246,12 +252,12 @@ struct SPConfigOptionInfo {
   EnumType Type;              //监控点种类
   std::string SPID;           //监控点ID
   EnumConfigOption OptionID;  //配置方案选项
-  XPACK(O(Type, SPID, OptionID));
+  XPACK(X(F(ATTR), Type, SPID, OptionID));
 };
 struct DeviceConfigOptionInfo {
   std::string ID;
-  std::vector<SPConfigOptionInfo> TConfigOptions;
-  XPACK(O(ID, TConfigOptions));
+  std::vector<SPConfigOptionInfo> TConfigOption;
+  XPACK(X(F(ATTR), ID), A(TConfigOption, "xml:TConfigOption,sbs"));
 };
 
 struct SetConfigOptionInfo {
@@ -274,4 +280,45 @@ struct SetConfigOptionACKInfo {
   std::string FailureCause;  // 失败原因
   std::vector<SetConfigOptionResult> DeviceList;
   XPACK(O(SUID, Result, FailureCode, FailureCause, DeviceList));
+};
+
+struct FileListInfo {
+  std::string FileName;
+  XPACK(X(F(ATTR), FileName));
+};
+
+struct FilListInfo {
+  std::vector<FileListInfo> ConfigList;
+  // XPACK(X(F(ATTR), ConfigList));
+  // A(TConfigOption, "xml:TConfigOption,sbs")
+  XPACK(A(ConfigList, "xml:ConfigList,sbs"));
+};
+
+struct GetFactoryConfigACKInfo {
+  std::string SUID;          // FSU编码
+  std::string Result;        // 1:SUCCESS或 0:FAILURE
+  std::string FailureCode;   //失败错误码，有限枚举
+  std::string FailureCause;  // 失败原因
+  FilListInfo FileList;
+  XPACK(O(SUID, Result, FailureCode, FailureCause, FileList));
+};
+
+struct SetFactoryConfigInfo {
+  std::string SUID;  // FSU编码
+  FilListInfo FileList;
+  XPACK(O(SUID, FileList));
+};
+
+struct FilListACKInfo {
+  FilListInfo SuccessFileList;
+  FilListInfo FailFileList;
+  XPACK(O(SuccessFileList, FailFileList));
+};
+struct SetFactoryConfigACKInfo {
+  std::string SUID;          // FSU编码
+  std::string Result;        // 1:SUCCESS或 0:FAILURE
+  std::string FailureCode;   //失败错误码，有限枚举
+  std::string FailureCause;  // 失败原因
+  FilListACKInfo FileList;
+  XPACK(O(SUID, FileList));
 };

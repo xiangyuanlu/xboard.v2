@@ -3,6 +3,8 @@
 #include <nlohmann/json.hpp>
 
 #include "pkg/error/error_code.h"
+#include "pkg/util/file/file.h"
+#include "src/b_center.h"
 
 namespace xbrother {
 namespace xboard {
@@ -13,13 +15,13 @@ BAlarmMgr::BAlarmMgr() {
 BAlarmMgr::~BAlarmMgr() {}
 
 int BAlarmMgr::Init() {
-  ResourceMgr::GetInstance()->RegisterParseNotic("AlarmResource",
-                                                 std::bind(&BAlarmMgr::ParseRule, this, std::placeholders::_1));
+  // ResourceMgr::GetInstance()->RegisterParseNotic("AlarmResource",
+  //                                                std::bind(&BAlarmMgr::ParseRule, this, std::placeholders::_1));
   return SUCCESS_X;
 }
 
 int BAlarmMgr::ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots) {
-  if (deviceSpots.thirdDid.empty() || deviceSpots.spotProxys.empty()) {
+  /*if (deviceSpots.thirdDid.empty() || deviceSpots.spotProxys.empty()) {
     return SUCCESS_X;
   }
   auto resourceIndexs = ResourceMgr::GetInstance()->GetResourceIndex().GetSourceIndexs();
@@ -72,6 +74,9 @@ int BAlarmMgr::ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpot
     resourceData.relativeVal = ruleData[itRelativeVal->second];
     resourceData.hysteresis = ruleData[itHysteresisl->second];
     resourceData.SPType = ruleData[itSPType->second];
+
+    auto id = resourceData.deviceID + "-" + resourceData.SPID;
+    m_mapResource[id] = resourceData;
     rowDataIt++;
     if (atoi(resourceData.alarmLevel.c_str()) <= 0) {
       continue;
@@ -80,18 +85,18 @@ int BAlarmMgr::ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpot
     std::string jsonRule;
     AlarmDataConvert::CTCRule2Json(ruleObj, jsonRule);
     AddRule(resourceData.resourceID, jsonRule, RULETYPE_ALARM);
-    m_mapResource[ruleObj.ruleId] = resourceData;
-  }
+  }*/
 
   return SUCCESS_X;
 }
 
-int BAlarmMgr::GetResourceData(const std::string &id, ResourceData &data) {
+bool BAlarmMgr::GetResourceData(const std::string &id, ResourceData &data) {
   auto it = m_mapResource.find(id);
   if (it != m_mapResource.end()) {
     data = it->second;
+    return true;
   }
-  return SUCCESS_X;
+  return false;
 }
 
 int BAlarmMgr::SetResourceData(const std::string &id, const ResourceData &data) {

@@ -33,6 +33,7 @@ class BCenter {
   int Control(const std::string& spot_id, const std::string& value);
 
   std::shared_ptr<BAlarmMgr> GetAlarmMgr() { return m_alarmMgr; }
+  std::shared_ptr<StorageMgr> GetStorageMgr() { return m_storageMgr; }
 
  private:
   void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
@@ -55,8 +56,8 @@ class BCenter {
 
   std::shared_ptr<SpotCache> m_spotCache;  //测点值缓存，来自ResourceMgr
 
-  std::shared_ptr<BAlarmMgr> m_alarmMgr;
-  std::shared_ptr<StorageMgr> m_storageMgr;
+  std::shared_ptr<BAlarmMgr> m_alarmMgr{nullptr};
+  std::shared_ptr<StorageMgr> m_storageMgr{nullptr};
   std::shared_ptr<BFtpServerMgr> m_ftpServerMgr{nullptr};
   std::shared_ptr<BClientMgr> m_clientMgr{nullptr};
 

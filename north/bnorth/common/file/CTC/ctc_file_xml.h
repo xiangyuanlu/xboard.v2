@@ -14,7 +14,7 @@ class CTCFileXml : public BFileXml {
   CTCFileXml();
   ~CTCFileXml();
 
-  int Init(std::string path) override;
+  int Init(const std::string path, const std::string& SUID = "") override;
 
   int SaveHistory(const std::string& path, const BaseData& data) override;
 

@@ -23,10 +23,10 @@ int CTCStorageByInterval::Init(const std::string& type) {
   m_curEnd = m_nextSaveTime;
 
   auto strTmpDate = xbrother::util::GetDateFileName();
-  m_date = strTmpDate.substr(0, sizeof("yyyymmdd"));
-  m_path = "/home/xbrother/tmpHistory/" + m_date;
+  m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
+  m_path = "/home/xbrother/tmpData/Spot/" + m_date;
 
-  m_file->Init(m_path);
+  m_file->Init(m_path, m_rule.SUID);
 
   return SUCCESS_X;
 }
@@ -66,17 +66,19 @@ time_t CTCStorageByInterval::GetNextTime(int interval) {
 }
 
 int CTCStorageByInterval::Storage(const SpotValue& spot) {
-  float lastVel = atof(m_lastValue.value.c_str());
-  float curVel = atof(spot.value.c_str());
   if (m_minValue.value.empty() || m_maxValue.value.empty()) {
     m_minValue = m_maxValue = spot;
   } else {
-    if (lastVel > curVel) {
+    float minValue = atof(m_minValue.value.c_str());
+    float maxValue = atof(m_maxValue.value.c_str());
+    float curValue = atof(spot.value.c_str());
+    if (minValue > curValue) {
       m_minValue = spot;
-      m_maxValue = m_lastValue;
-    } else {
-      m_minValue = m_lastValue;
+      m_minTime = time(0);
+    }
+    if (maxValue < curValue) {
       m_maxValue = spot;
+      m_maxTime = time(0);
     }
   }
   m_lastValue = spot;
@@ -85,12 +87,17 @@ int CTCStorageByInterval::Storage(const SpotValue& spot) {
 
 void CTCStorageByInterval::Save2File() {
   TelcomHistoryData data;
-  data.spid = m_lastValue.resource_id;
+  data.SUID = m_rule.SUID;
+  data.SPID = m_rule.SPID;
+  data.spNiceName = m_rule.SPName;
+  data.deviceId = m_rule.deviceId;
+  data.deviceName = m_rule.deviceName;
+  data.resourceId = m_lastValue.resource_id;
   data.maxVal = m_maxValue.value;
-  data.maxTime = Time2String(time_t(m_maxValue.time_ms));
+  data.maxTime = Time2String(time_t(m_maxValue.timestamp));
   data.minVal = m_minValue.value;
-  data.minTime = Time2String(time_t(m_minValue.time_ms));
-  data.periodEnd = Time2String(time_t(m_curStart));
+  data.minTime = Time2String(time_t(m_minValue.timestamp));
+  data.periodStart = Time2String(time_t(m_curStart));
   data.periodEnd = Time2String(time_t(m_curEnd));
   m_file->SaveHistory(m_path, data);
 }

@@ -32,18 +32,19 @@ class CTCStorageByInterval : public BStorageByInterval {
   void Save2File();
   std::string Time2String(time_t time);
 
+ protected:
+  // StorageRule m_rule{};
+  // std::string m_path{};
+  // std::string m_date{};
+  // SpotValue m_lastValue{};
  private:
-  StorageRule m_rule{};
   SpotValue m_minValue{};
   SpotValue m_maxValue{};
-  SpotValue m_lastValue{};
   time_t m_nextSaveTime{};
   time_t m_curStart{};
   time_t m_curEnd{};
-  std::string m_path{};
-  std::string m_date{};
-  // bool m_started;
-  // std::thread m_timerThread;  // 定时器线程
+  time_t m_maxTime{};
+  time_t m_minTime{};
 };
 }  // namespace xboard
 }  // namespace xbrother
