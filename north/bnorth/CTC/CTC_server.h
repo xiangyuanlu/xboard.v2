@@ -10,7 +10,7 @@ class CTCServer : public SoapServer {
 
   bool UpdateOption(const nlohmann::json& sourceJson);
 
-  void GetOption(nlohmann::json& result);
+  bool GetOption(nlohmann::json& result);
 
  protected:
   void InitRoute() override;

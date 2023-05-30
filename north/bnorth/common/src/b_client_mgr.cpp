@@ -21,12 +21,12 @@ void BClientMgr::DeleteClient(const std::string& id) {
   }
 }
 
+//获取客户端配置,返回是否有更新
 bool BClientMgr::GetClientOption(const std::string& id, nlohmann::json& cfg) {
   std::lock_guard<std::mutex> lock(m_mtx);
   auto clientIt = m_id2client.find(id);
   if (clientIt == m_id2client.end()) return false;
-  clientIt->second->GetOption(cfg);
-  return true;
+  return clientIt->second->GetOption(cfg);
 }
 
 std::shared_ptr<BClient> BClientMgr::GetClient(const std::string& id) {

@@ -31,7 +31,7 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
 
   m_clientMgr = std::make_shared<BClientMgr>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
   m_server = std::make_unique<CTCServer>(m_cfg->commonConf.serverConf.processThreadNum,
-                                         m_cfg->commonConf.BNorthHome + "su.wsdl");
+                                         m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName);
   m_server->Init(m_cfg->serverOption);
 
   auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
@@ -247,9 +247,8 @@ int CTCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
       result = m_cfg->commonConf.BNorthHome + "temp/config.csv";
     return SUCCESS_X;
   } else if (url == "dynamicOption") {
-    //动态参数
-    SetDynamicOption(option, result);
-    return SUCCESS_X;
+    //动态参数,只需要知道成功还是失败即可
+    return SetDynamicOption(option, result) ? SUCCESS_X : UNKNOW_ERROR;
   } else if (url == "linkSchema") {
     return GetCfgFileContent(m_cfg->commonConf.fileConf.linkSchema, result);
   } else if (url == "commandSchema") {
@@ -350,20 +349,33 @@ bool CTCCenter::InitConfig() {
 }
 
 //设置动态参数
-void CTCCenter::SetDynamicOption(const XnorthOption& northOption, std::string& result) {
+bool CTCCenter::SetDynamicOption(const XnorthOption& northOption, std::string& result) {
   nlohmann::json optionJson = nlohmann::json::parse(northOption.option());
-  if (!m_clientMgr->GetClientOption(northOption.id(), optionJson)) return;
+  bool updateFlag = m_clientMgr->GetClientOption(northOption.id(), optionJson);
   // SU信息,每个AU02都不一样
-  optionJson[CTCDefine::HARDWARE_MODEL] = m_cfg->localInfoConf.hardwareModel;
-  optionJson[CTCDefine::HARDWARE_VERSION] = m_cfg->localInfoConf.hardwareVersion;
-  optionJson[CTCDefine::SOFTWARE_VERSION] = m_cfg->localInfoConf.softwareVersion;
-  //可能被SC修改的信息
-  m_server->GetOption(optionJson);
+  auto hardwareModelIt = optionJson.find(CTCDefine::HARDWARE_MODEL);
+  auto hardwareVersionIt = optionJson.find(CTCDefine::HARDWARE_VERSION);
+  auto softwareVersionIt = optionJson.find(CTCDefine::SOFTWARE_VERSION);
+  if (hardwareModelIt == optionJson.end() || hardwareVersionIt == optionJson.end() ||
+      softwareVersionIt == optionJson.end() || std::string(*hardwareModelIt) == m_cfg->localInfoConf.hardwareModel ||
+      std::string(*hardwareVersionIt) == m_cfg->localInfoConf.hardwareVersion ||
+      std::string(*softwareVersionIt) == m_cfg->localInfoConf.softwareVersion) {
+    optionJson[CTCDefine::HARDWARE_MODEL] = m_cfg->localInfoConf.hardwareModel;
+    optionJson[CTCDefine::HARDWARE_VERSION] = m_cfg->localInfoConf.hardwareVersion;
+    optionJson[CTCDefine::SOFTWARE_VERSION] = m_cfg->localInfoConf.softwareVersion;
+    updateFlag = true;
+  }
 
-  XnorthOption northOptionCopy;
-  northOptionCopy.CopyFrom(northOption);
-  northOptionCopy.set_option(optionJson.dump());
-  result = northOptionCopy.SerializeAsString();
+  //可能被SC修改的信息
+  if (m_server->GetOption(optionJson)) updateFlag = true;
+  if (updateFlag) {
+    XnorthOption northOptionCopy;
+    northOptionCopy.CopyFrom(northOption);
+    northOptionCopy.set_option(optionJson.dump());
+    result = northOptionCopy.SerializeAsString();
+    return true;
+  }
+  return false;
 }
 
 int CTCCenter::GetCfgFileContent(const std::string& fileName, std::string& result) {

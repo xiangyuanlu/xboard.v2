@@ -67,17 +67,28 @@ bool CTCClient::UpdateOption(const nlohmann::json& sourceJson) {
 }
 
 //获取动态参数
-void CTCClient::GetOption(nlohmann::json& result) {
+bool CTCClient::GetOption(nlohmann::json& result) {
+  bool updateFlag = false;
   //采集机参数
-  result[CTCDefine::SC_IP] = m_SCConf.IP;
-  result[CTCDefine::SC_PORT] = m_SCConf.port;
+  auto ipIt = result.find(CTCDefine::SC_IP);
+  auto portIt = result.find(CTCDefine::SC_PORT);
+  if (ipIt == result.end() || portIt == result.end() || m_SCConf.IP != std::string(*ipIt) ||
+      m_SCConf.IP != std::string(*ipIt)) {
+    result[CTCDefine::SC_IP] = m_SCConf.IP;
+    result[CTCDefine::SC_PORT] = m_SCConf.port;
+    updateFlag = true;
+  }
+
   //报文模板
   if (result.find(CTCDefine::SC_INPUT_TEMPLATE) == result.end()) {
+    //只会解析一次wsdl,因此有SC_INPUT_TEMPLATE等字段时就是最新的,不需要更新
     std::string inTemp, outTemp;
     soapTemplateMgr.GetSourceTemplate(inTemp, outTemp);
     result[CTCDefine::SC_INPUT_TEMPLATE] = inTemp;
     result[CTCDefine::SC_OUTPUT_TEMPLATE] = outTemp;
+    updateFlag = true;
   }
+  return updateFlag;
 }
 
 void CTCClient::Start() {
@@ -150,10 +161,9 @@ bool CTCClient::Login() {
              m_registerConf.URL, m_SCConf.IP, m_SCConf.port);
         return true;
       } else {
-        //注册失败:TODO:视情况继续注册或结束
+        //注册失败:TODO:视情况结束注册行为
         Error("bnorth: UserName {} LOGIN {} Failed, FailureCode:{}, FailureCause:{}", m_registerConf.name,
               m_registerConf.URL, ackInfo.FailureCode, ackInfo.FailureCause);
-        return false;
       }
     } else {
       Error("bnorth: UserName {} LOGIN {} Failed, http status:{}, response body:\n{}", m_registerConf.name,

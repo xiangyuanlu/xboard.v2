@@ -15,7 +15,13 @@
             "indexConfig": "resourceIndex.json",
             "linkSchema": "linkSchema.json",
             "commandSchema": "commandSchema.json",
-            "defaultCmdArgs": "defaultCmdArgs/"
+            "defaultCmdArgs": "defaultCmdArgs/",
+            "ftpConfig": "ftp_config.json",
+            "dbConfig": "db_config.json",
+            "StdSPConfigOption": "StdSPConfigOptionDic.xml",
+            "SUConfigInstance": "SUConfigInstance.xml",
+            "StdSPDic": "StdSPDic.xml",
+            "FactoryConfig": "FactoryConfig.xml"
         }
     },
     "localInfoConf": {

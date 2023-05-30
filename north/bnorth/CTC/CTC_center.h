@@ -58,11 +58,9 @@ class CTCCenter : public BCenter {
 
   bool InitConfig();
 
-  // bool GetLinkSchema(std::string& result);
-  // bool GetCommandSchema(std::string& result);
   int ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpots);
 
-  void SetDynamicOption(const XnorthOption& northOption, std::string& result);
+  bool SetDynamicOption(const XnorthOption& northOption, std::string& result);
 
   int GetCfgFileContent(const std::string& fileName, std::string& result);
 

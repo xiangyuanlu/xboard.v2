@@ -1,5 +1,7 @@
 #include "resource_mgr.h"
 
+#include <unistd.h>
+
 #include "pkg/util/file/file.h"
 #include "resource_define.h"
 #include "third_party/xpack-1.0.2/rapidxml/rapidxml.hpp"
@@ -25,6 +27,7 @@ bool ResourceMgr::Init(const std::string& indexFilePath) {
 void ResourceMgr::Update() {}
 
 bool ResourceMgr::LoadCSVResource(const std::string& path) {
+  if (access(path.c_str(), F_OK) != F_OK) return false;
   return m_resourceContext.LoadFile(path, m_resourceIndex.GetSourceIndexs());
 }
 

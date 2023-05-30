@@ -61,16 +61,23 @@ bool CTCServer::UpdateOption(const nlohmann::json& sourceJson) {
 }
 
 //动态参数回显
-void CTCServer::GetOption(nlohmann::json& result) {
+bool CTCServer::GetOption(nlohmann::json& result) {
+  bool updateFlag = false;
   //白名单
-  result[CTCDefine::WHITE_LIST] = GetWhiteListString();
+  auto currWhiteList = GetWhiteListString();
+  if (std::string(result[CTCDefine::WHITE_LIST]) == currWhiteList) {
+    result[CTCDefine::WHITE_LIST] = currWhiteList;
+    updateFlag = true;
+  }
   //报文模板
   if (result.find(CTCDefine::SU_INPUT_TEMPLATE) == result.end()) {
     std::string inTemp, outTemp;
     soapTemplateMgr.GetSourceTemplate(inTemp, outTemp);
     result[CTCDefine::SU_INPUT_TEMPLATE] = inTemp;
     result[CTCDefine::SU_OUTPUT_TEMPLATE] = outTemp;
+    updateFlag = true;
   }
+  return updateFlag;
 }
 
 std::string CTCServer::GetWhiteListString() {

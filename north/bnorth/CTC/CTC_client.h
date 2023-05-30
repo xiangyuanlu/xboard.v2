@@ -39,7 +39,7 @@ class CTCClient : public BClient {
 
   bool UpdateOption(const nlohmann::json& sourceJson) override;
 
-  void GetOption(nlohmann::json& result) override;
+  bool GetOption(nlohmann::json& result) override;
 
   void Start() override;
 
