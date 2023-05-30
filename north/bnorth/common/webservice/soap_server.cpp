@@ -30,7 +30,7 @@ bool SoapServer::Update() {
   } else {
     if (!soapTemplateMgr.UpdateTemplate(m_serverOption->inputTemplate, m_serverOption->inputTemplate)) return false;
   }
-  return Start();
+  return true;
 }
 
 // 必须在加载参数之后调用。PS:在子线程中监听请求接口
@@ -67,10 +67,14 @@ bool SoapServer::StartHttpServer() {
 
         res.set_status_and_content(cinatra::status_type::bad_request, "bad request");
       });
-  if (!m_http_server->listen(std::string_view(m_serverOption->port.c_str(), m_serverOption->port.length()))) {
+
+  std::string errResult;
+  if (!m_http_server->listen("", std::string_view(m_serverOption->port.c_str(), m_serverOption->port.length()),
+                             errResult)) {
+    Error("bnorth: server listen at 0.0.0.0:{} failed: {}", m_serverOption->port + m_serverOption->address, errResult);
     return false;
   }
-  Info("bnorth: server listen at 0.0.0.0:{}", m_serverOption->port + m_serverOption->address);
+  Info("bnorth: server listen at 0.0.0.0:{} success", m_serverOption->port + m_serverOption->address);
   std::thread listenThread([this]() {
     m_runFlag = true;
     m_http_server->run();

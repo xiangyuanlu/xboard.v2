@@ -29,6 +29,7 @@ bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, 
   }
   auto resp = m_http_client->post(target, reqContent, cinatra::req_content_type::none, timeOut);
   soapResp.status = resp.status;
+  soapResp.respBody = resp.resp_body;
 
   if (resp.status != SoapStatusCode::ok) return false;
 
@@ -50,6 +51,7 @@ bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req,
   std::string reqContent = strCvt->ToSoapString(req, MessageDefine::Request);
   auto resp = m_http_client->post(target, reqContent, cinatra::req_content_type::none, timeOut);
   soapResp.status = resp.status;
+  soapResp.respBody = resp.resp_body;
   if (resp.status != SoapStatusCode::ok) return false;
 
   SoapMessage respMessage;
@@ -74,14 +76,17 @@ bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, 
   auto resp = m_http_client->post(target, reqContent, cinatra::req_content_type::none, timeOut);
 
   if (resp.status != SoapStatusCode::ok) {
-    reqCallback(reqOut, "response error, status " + std::to_string(resp.status));
+    reqCallback(reqOut, std::string(resp.resp_body.data(), resp.resp_body.size()));
     return false;
   }
   std::string respOut;
-
-  auto res = m_messageProxy->Decode(resp.resp_body, respOut);
+  if (m_messageProxy->Decode(resp.resp_body, respOut)) {
+    reqCallback(reqOut, respOut);
+    return true;
+  }
+  respOut = std::string(resp.resp_body.data(), resp.resp_body.size());
   reqCallback(reqOut, respOut);
-  return res;
+  return false;
 }
 
 }  // namespace xboard

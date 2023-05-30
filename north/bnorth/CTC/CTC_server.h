@@ -8,7 +8,9 @@ class CTCServer : public SoapServer {
  public:
   CTCServer(int threadNum, const std::string& wsdlPath);
 
-  std::string GetWhiteListString();
+  bool UpdateOption(const nlohmann::json& sourceJson);
+
+  void GetOption(nlohmann::json& result);
 
  protected:
   void InitRoute() override;
@@ -16,6 +18,7 @@ class CTCServer : public SoapServer {
   void InitMessageProxy() override;
 
  private:
+  std::string GetWhiteListString();
   /**********************************添加业务接口函数**********************************/
 
   std::shared_ptr<UserData> SetSCIP(const std::shared_ptr<UserData>& req);

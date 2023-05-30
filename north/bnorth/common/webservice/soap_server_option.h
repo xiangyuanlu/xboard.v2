@@ -12,5 +12,4 @@ struct SoapServerOption {
   std::string inputTemplate;           //请求/输入报文模板
   std::string outputTemplate;          //回复/输出报文模板
   std::mutex mtx;
-  SoapServerOption() : address("/services/SUService"), port("8080"), whiteList({"0.0.0.0"}) {}
 };

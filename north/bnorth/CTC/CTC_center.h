@@ -48,8 +48,6 @@ class CTCCenter : public BCenter {
 
   bool InitConfig();
 
-  bool UpdateServerOption(const nlohmann::json& sourceJson);
-
   void SetDynamicOption(const XnorthOption& northOption, std::string& result);
 
   int GetCfgFileContent(const std::string& fileName, std::string& result);

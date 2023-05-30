@@ -32,7 +32,8 @@ struct CTCSCConf {
 
 class CTCClient : public BClient {
  public:
-  CTCClient(const ClientConf& clientConf, const std::string& fileDir) : BClient(clientConf, fileDir) {}
+  CTCClient(const ClientConf& clientConf, const std::string& fileDir)
+      : BClient(clientConf, fileDir), m_runFlag(false) {}
 
   void InitMessageProxy() override;
 
@@ -54,6 +55,8 @@ class CTCClient : public BClient {
   bool CheckLogin();
 
  private:
+  bool ErrRespLogger();
+
   SoapMessage CreateRequestMsg(const std::string& pkType, const nlohmann::json& args);
 
  private:

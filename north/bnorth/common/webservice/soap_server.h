@@ -45,11 +45,11 @@ class SoapServer {
   SoapTemplateMgr soapTemplateMgr;
 
   std::unique_ptr<SoapRouter> m_router;
+  std::atomic<bool> m_runFlag;
 
  private:
   std::unique_ptr<cinatra::http_server> m_http_server{nullptr};
   std::thread m_listenThread;  //请求监听线程
-  std::atomic<bool> m_runFlag;
   int m_processThreadNum;
 };
 

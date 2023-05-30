@@ -11,7 +11,7 @@
             "SCwsdlName": "sc.wsdl"
         },
         "fileConf": {
-            "initMap": "init_map.csv",
+            "initMap": "config.csv",
             "indexConfig": "resourceIndex.json",
             "linkSchema": "linkSchema.json",
             "commandSchema": "commandSchema.json",

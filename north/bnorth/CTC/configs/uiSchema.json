@@ -38,12 +38,12 @@
                 }
             },
             "registerPort": {
-                "default": 8090,
+                "default": "8090",
                 "err:options": {
                     "required": "不能为空"
                 },
                 "title": "SC注册机端口",
-                "type": "number",
+                "type": "string",
                 "ui:options": {
                     "placeholder": "（0~65535）"
                 },
@@ -97,12 +97,12 @@
                 }
             },
             "SU_port": {
-                "default": 8090,
+                "default": "8090",
                 "err:options": {
                     "required": "不能为空"
                 },
                 "title": "SU端口",
-                "type": "number",
+                "type": "string",
                 "ui:options": {
                     "placeholder": "（0~65535）"
                 },
@@ -123,6 +123,14 @@
                 "default": "xbrother",
                 "ui:hidden": true,
                 "type": "string"
+            },
+            "hardwareVersion": {
+                "default": "",
+                "title": "硬件版本",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "C3000"
+                }
             },
             "FTP_port": {
                 "default": "21",
@@ -158,7 +166,7 @@
                     "type": "upload",
                     "text": "上传",
                     "importAction": {
-                        "fileSuffix": [".xml"],
+                        "fileSuffix": [".wsdl", "xml"],
                         "availableBeforeCreate": true,
                         "url": "/api/v3/xboard/import",
                         "method": "post",
@@ -206,7 +214,7 @@
                     "type": "upload",
                     "text": "上传",
                     "importAction": {
-                        "fileSuffix": [".wsdl"],
+                        "fileSuffix": [".wsdl", "xml"],
                         "availableBeforeCreate": true,
                         "url": "/api/v3/xboard/import",
                         "method": "post",
@@ -260,7 +268,7 @@
                         "method": "post",
                         "param_const": {
                             "app": "xnorth",
-                            "option": "init_map.csv"
+                            "option": "config.csv"
                         },
                         "param_variable": {
                             "protocol": "protocol"
@@ -275,12 +283,12 @@
                     },
                     "exportAction": {
                         "primaryName": "请先上传文件",
-                        "fileName": "init_map.csv",
+                        "fileName": "config.csv",
                         "url": "/api/v3/xboard/export",
                         "method": "get",
                         "param_const": {
                             "app": "xnorth",
-                            "option": "init_map.csv"
+                            "option": "config.csv"
                         },
                         "param_variable": {
                             "protocol": "protocol"
@@ -311,6 +319,7 @@
             "SU_address",
             "SC_address",
             "manufacturer",
+            "hardwareVersion",
             "FTP_port",
             "FTP_user",
             "FTP_password",

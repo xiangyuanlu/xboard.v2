@@ -45,11 +45,11 @@ bool CTCClient::UpdateOption(const nlohmann::json& sourceJson) {
   }
 
   //也从页面配置加载采集机信息，以便调试时不需要注册就能上报
-  auto SC_IP = std::string(sourceJson[CTCDefine::SC_IP]);
-  auto SC_port = std::string(sourceJson[CTCDefine::SC_PORT]);
-  if (!SC_IP.empty() || !SC_port.empty()) {
-    m_SCConf.IP = SC_IP;
-    m_SCConf.port = SC_port;
+  auto SC_IPIt = sourceJson.find(CTCDefine::SC_IP);
+  auto SC_portIt = sourceJson.find(CTCDefine::SC_PORT);
+  if (SC_IPIt != sourceJson.end() && SC_portIt != sourceJson.end()) {
+    m_SCConf.IP = *SC_IPIt;
+    m_SCConf.port = *SC_portIt;
     m_SCConf.URL = "http://" + m_SCConf.IP + ":" + m_SCConf.port + m_SCConf.address;
   }
 
@@ -86,6 +86,7 @@ void CTCClient::Start() {
 }
 
 void CTCClient::Stop() {
+  m_runFlag = false;
   m_runVar.notify_all();
   if (m_processThread.joinable()) m_processThread.join();
 }
@@ -106,6 +107,7 @@ bool CTCClient::CommandLog(const std::string& reqArgs, std::string& result) {
 }
 
 void CTCClient::Run() {
+  m_runFlag = true;
   if (!CheckLogin() && !Login()) {
     m_clientState = BClientState::Destroyed;
     return;
@@ -143,14 +145,20 @@ bool CTCClient::Login() {
         m_SCConf.IP = ackInfo.SCIP;
         m_SCConf.port = ackInfo.SCPort;
         m_SCConf.URL = "http://" + m_SCConf.IP + ":" + m_SCConf.port + m_SCConf.address;
-        Info("bnorth: LOGIN SUCCESS, SC_IP:{}, SC_Port:{}", m_SCConf.IP, m_SCConf.port);
+        Info("bnorth: UserName {} LOGIN {} SUCCESS, work on SC_IP:{}, SC_Port:{}", m_registerConf.name,
+             m_registerConf.URL, m_SCConf.IP, m_SCConf.port);
         return true;
       } else {
         //注册失败:TODO:视情况继续注册或结束
-        Error("bnorth: Login {} Failed, FailureCode:{}, FailureCause:{}", m_registerConf.URL, ackInfo.FailureCode,
-              ackInfo.FailureCause);
+        Error("bnorth: UserName {} LOGIN {} Failed, FailureCode:{}, FailureCause:{}", m_registerConf.name,
+              m_registerConf.URL, ackInfo.FailureCode, ackInfo.FailureCause);
+        return false;
       }
+    } else {
+      Error("bnorth: UserName {} LOGIN {} Failed, http status:{}, response body:\n{}", m_registerConf.name,
+            m_registerConf.URL, resp.status, std::string(resp.respBody.data(), resp.respBody.size()));
     }
+
     std::unique_lock<std::mutex> lock(m_runMtx);
     m_runVar.wait_for(lock, std::chrono::seconds(ctcConfig->debugConf.registerCycle));
     //提前被唤醒，将直接退出
@@ -163,8 +171,11 @@ bool CTCClient::CheckLogin() {
   reqInfo.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
   SoapMessage req({CTCPkType::SUREADY, CTCPkType::SUREADY_CODE}, std::make_shared<UserData>(reqInfo));
   const auto& soapClient = m_clientFactory.GetClient();
+  //确认注册的回包可能没有时间戳和签名
+  const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
+  auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
   SoapResponse resp;
-  if (!soapClient->SendRequest(m_registerConf.URL, req, resp)) {
+  if (!soapClient->SendRequest(m_registerConf.URL, req, strCvt, resp, msgCvt)) {
     return false;
   }
   CommonACKInfo ackInfo;
@@ -181,10 +192,10 @@ bool CTCClient::CheckLogin() {
 SoapMessage CTCClient::CreateRequestMsg(const std::string& pkType, const nlohmann::json& args) {
   if (pkType == CTCPkType::LOGIN) {
     LoginInfo reqInfo(args);
-    return SoapMessage({CTCPkType::LOGIN, CTCPkType::LOGIN_CODE}, std::make_shared<UserData>(reqInfo));
+    return SoapMessage({CTCPkType::LOGIN, CTCPkType::LOGIN_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == CTCPkType::SUREADY) {
     SUIDInfo reqInfo(args);
-    return SoapMessage({CTCPkType::SUREADY, CTCPkType::SUREADY_CODE}, std::make_shared<UserData>(reqInfo));
+    return SoapMessage({CTCPkType::SUREADY, CTCPkType::SUREADY_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
   }
   return SoapMessage();
 }

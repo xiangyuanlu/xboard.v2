@@ -35,6 +35,12 @@ class SerialXML : public SerialObject {
     m_data = xpack102::xml::encode(obj, nodeName);
   }
 
+  //从参数对象,自定义分隔符号长度和分隔符号
+  template <class T>
+  SerialXML(T&& obj, int indentCount, char indentChar, const std::string& nodeName = "Info") {
+    m_data = xpack102::xml::encode(obj, nodeName, 0, indentCount, indentChar);
+  }
+
   template <class T>
   void GetObject(T& obj) {
     xpack102::xml::decode(m_data, obj);

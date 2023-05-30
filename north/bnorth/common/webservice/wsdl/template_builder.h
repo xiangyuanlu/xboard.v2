@@ -28,7 +28,7 @@ class TemplateBuilder : ITemplatebuilder {
  private:
   void Clear();
   bool BuildEnvelope();
-  bool BuildHeader();
+  // bool BuildHeader();
   bool BuildBody();
   void BuildCouple();
   bool BuildMessagePart(rapidxml::xml_document<>& doc, rapidxml::xml_node<char>* targetNode,

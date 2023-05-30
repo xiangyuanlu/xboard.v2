@@ -8,7 +8,6 @@
 #include "alarm/b_alarm_mgr.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
-#include "pkg/util/strings/x_split.h"
 #include "pkg/util/system/system.h"
 #include "src/common_util.h"
 #include "storage/b_storage_mgr.h"
@@ -25,7 +24,8 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
   if (!InitConfig()) return CONFIG_FILE_NOT_FOUND;
 
   m_clientMgr = std::make_shared<BClientMgr>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
-  m_server = std::make_unique<CTCServer>(m_cfg->commonConf.serverConf.processThreadNum, m_cfg->commonConf.BNorthHome);
+  m_server = std::make_unique<CTCServer>(m_cfg->commonConf.serverConf.processThreadNum,
+                                         m_cfg->commonConf.BNorthHome + "su.wsdl");
   m_server->Init(m_cfg->serverOption);
 
   auto indexPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.indexConfig;
@@ -72,7 +72,7 @@ void CTCCenter::StorageRuleTest() {
 
 //更新北向配置和系统启动时均会调用
 int CTCCenter::UpdateOption(const XnorthOption& option) {
-  Info("bnorth: UpdateOption:{}", option.DebugString());
+  Info("bnorth: UpdateOption:\n{}", option.DebugString());
   nlohmann::json optionJson;
   try {
     optionJson = nlohmann::json::parse(option.option());
@@ -80,9 +80,10 @@ int CTCCenter::UpdateOption(const XnorthOption& option) {
     Error("parse bnorth option error:{}", e.what());
     return PARAMS_ERROR;
   };
-  m_cfg->localInfoConf.SUIP = optionJson["SU_IP"];
-  m_cfg->localInfoConf.SUID = optionJson["SU_ID"];
-  if (UpdateServerOption(optionJson) && !m_server->Update()) return CONFIG_ERROR;
+  m_cfg->localInfoConf.SUIP = optionJson[CTCDefine::SU_IP];
+  m_cfg->localInfoConf.SUID = optionJson[CTCDefine::SU_ID];
+  m_cfg->localInfoConf.hardwareVersion = optionJson[CTCDefine::HARDWARE_VERSION];
+  if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
   auto clientPtr = m_clientMgr->GetClient(option.id());
   if (clientPtr) {
     clientPtr->UpdateOption(optionJson);
@@ -158,13 +159,19 @@ int CTCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
                                std::string& result) {
   if (url == "export") {
     //导出文件
-    // su.wsdl,sc.wsdl,init_map.csv
-    result = m_cfg->commonConf.BNorthHome + params;
+    //可自定义配置的参数su.wsdl,sc.wsdl,config.csv;在连接信息上固定的参数:initMap
+    if (params != "initMap")
+      result = m_cfg->commonConf.BNorthHome + params;
+    else
+      result = m_cfg->commonConf.BNorthHome + "config.csv";
     //文件是否存在已在API层判断
     return SUCCESS_X;
   } else if (url == "import") {
     //上传文件
-    result = m_cfg->commonConf.BNorthHome + "temp/" + params;
+    if (params != "initMap")
+      result = m_cfg->commonConf.BNorthHome + "temp/" + params;
+    else
+      result = m_cfg->commonConf.BNorthHome + "temp/config.csv";
     return SUCCESS_X;
   } else if (url == "dynamicOption") {
     //动态参数
@@ -214,14 +221,14 @@ int CTCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
       optionJson["SC_wsdl"] = "sc.wsdl";
       loadFlag = true;
     }
-    if (initMapName != "init_map.csv" && initMapName != "请先上传文件") {
+    if (initMapName != "config.csv" && initMapName != "请先上传文件") {
       std::string cmd =
-          "mv " + m_cfg->commonConf.BNorthHome + "temp/init_map.csv " + m_cfg->commonConf.BNorthHome + "init_map.csv";
+          "mv " + m_cfg->commonConf.BNorthHome + "temp/config.csv " + m_cfg->commonConf.BNorthHome + "config.csv";
       if (0 != system(cmd.c_str())) {
         optionJson["SU_wsdl"] = "请先上传文件";
         return UNKNOW_ERROR;
       }
-      optionJson["initMap"] = "init_map.csv";
+      optionJson["initMap"] = "config.csv";
       loadFlag = true;
     }
     if (loadFlag) {
@@ -269,41 +276,6 @@ bool CTCCenter::InitConfig() {
   return true;
 }
 
-//更新服务端运行时配置：报文模板、端口、路径、白名单
-//需要时再更新：有配置更新时返回true
-bool CTCCenter::UpdateServerOption(const nlohmann::json& sourceJson) {
-  //完全信任前端配置的内容
-  bool updateFlag = false;
-  auto& serverConf = m_cfg->serverOption;
-  //模板配置
-  auto inputTemp = std::string(sourceJson[CTCDefine::SU_INPUT_TEMPLATE]);
-  auto outputTemp = std::string(sourceJson[CTCDefine::SU_OUTPUT_TEMPLATE]);
-  //如果报文模板参数都为空，就用wsdl解析报文模板
-  if (inputTemp.empty() || outputTemp.empty()) {
-    updateFlag = true;
-  } else {
-    // TODO：提高比较效率
-    if (serverConf->inputTemplate != inputTemp || serverConf->outputTemplate != outputTemp) {
-      serverConf->inputTemplate = inputTemp;
-      serverConf->outputTemplate = outputTemp;
-      updateFlag = true;
-    }
-  }
-  auto port = std::string(sourceJson[CTCDefine::SU_PORT]);
-  auto address = std::string(sourceJson[CTCDefine::SU_ADDRESS]);
-  auto whiteList = std::string(sourceJson[CTCDefine::WHITE_LIST]);
-  if (port != serverConf->port || address != serverConf->address) {
-    updateFlag = true;
-  }
-  serverConf->port = port;
-  serverConf->address = address;
-  //由于页面不能配置白名单，但重启后要重新读，故只在服务没启动时尝试更新
-  if (!m_runFlag && !whiteList.empty()) {
-    util::SplitString(whiteList, ";", serverConf->whiteList);
-  }
-  return updateFlag;
-}
-
 //设置动态参数
 void CTCCenter::SetDynamicOption(const XnorthOption& northOption, std::string& result) {
   nlohmann::json optionJson = nlohmann::json::parse(northOption.option());
@@ -313,7 +285,7 @@ void CTCCenter::SetDynamicOption(const XnorthOption& northOption, std::string& r
   optionJson[CTCDefine::HARDWARE_VERSION] = m_cfg->localInfoConf.hardwareVersion;
   optionJson[CTCDefine::SOFTWARE_VERSION] = m_cfg->localInfoConf.softwareVersion;
   //可能被SC修改的信息
-  optionJson[CTCDefine::WHITE_LIST] = m_server->GetWhiteListString();
+  m_server->GetOption(optionJson);
 
   XnorthOption northOptionCopy;
   northOptionCopy.CopyFrom(northOption);

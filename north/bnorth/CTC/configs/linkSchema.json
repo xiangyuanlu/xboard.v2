@@ -38,12 +38,9 @@
                     }
                 },
                 "hardwareVersion": {
-                    "title": "硬件版本号",
+                    "title": "硬件版本",
                     "type": "string",
-                    "default": "",
-                    "ui:options": {
-                        "readonly": true
-                    }
+                    "default": ""
                 },
                 "softwareVersion": {
                     "title": "软件版本号",
@@ -179,7 +176,7 @@
             "title": "SC webservice服务",
             "type": "object",
             "properties": {
-                "requestSC": {
+                "SC_inputTemplate": {
                     "title": "Request消息",
                     "type": "string",
                     "default": "",
@@ -193,7 +190,7 @@
                         }
                     }
                 },
-                "SCresponse": {
+                "SC_outputTemplate": {
                     "title": "Response消息",
                     "type": "string",
                     "default": "",
@@ -213,7 +210,7 @@
             "title": "SU webservice服务",
             "type": "object",
             "properties": {
-                "requestSU": {
+                "SU_inputTemplate": {
                     "title": "Request消息",
                     "type": "string",
                     "default": "",
@@ -227,7 +224,7 @@
                         }
                     }
                 },
-                "SUResponse": {
+                "SU_outputTemplate": {
                     "title": "Response消息",
                     "type": "string",
                     "default": "",

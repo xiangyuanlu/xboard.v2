@@ -9,9 +9,9 @@ namespace xbrother {
 namespace xboard {
 
 bool TemplateBuilder::Build(const std::string& wsdlPath) {
-  if (!m_helper.ParseFile(wsdlPath)) return false;
+    if (!m_helper.ParseFile(wsdlPath)) return false;
   Clear();
-  if (!BuildEnvelope() || !BuildHeader() || !BuildBody()) return false;
+  if (!BuildEnvelope() || !BuildBody()) return false;
   BuildCouple();
   return BuildMessagePart(m_inputDoc, m_inputNode, m_helper.m_inputBody, m_helper.m_inputMsgPart) &&
          BuildMessagePart(m_outputDoc, m_outputNode, m_helper.m_outputBody, m_helper.m_outputMsgPart);
@@ -75,11 +75,11 @@ bool TemplateBuilder::BuildEnvelope() {
 }
 
 //创建soapenv:Header节点
-bool TemplateBuilder::BuildHeader() {
-  auto node = m_inputDoc.allocate_node(rapidxml::node_element, "soapenv:Header");
-  m_inputNode->append_node(node);
-  return true;
-}
+// bool TemplateBuilder::BuildHeader() {
+//   auto node = m_inputDoc.allocate_node(rapidxml::node_element, "soapenv:Header");
+//   m_inputNode->append_node(node);
+//   return true;
+// }
 
 //创建soapenv:Body节点
 bool TemplateBuilder::BuildBody() {
