@@ -23,12 +23,16 @@ class SoapRouter {
 
   void AddRoute(const std::string& reqName, const PkType& respType, HandleFunc func);
 
+  inline void SetMessageFilter(HandleFunc func) { m_messageFilter = func; }
+
   bool HandleRequest(const std::string_view& req, std::string& res);
 
  private:
   std::shared_ptr<SoapMessageProxy> m_messageProxy;
   //消息类型注册表,reqName-<respType,func>
   std::unordered_map<std::string, RespHandler> m_req2respHandler;
+
+  HandleFunc m_messageFilter;  //消息过滤器,在分发之前处理
 };
 
 }  // namespace xboard

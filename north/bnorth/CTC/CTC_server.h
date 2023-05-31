@@ -19,6 +19,9 @@ class CTCServer : public SoapServer {
 
  private:
   std::string GetWhiteListString();
+
+  std::shared_ptr<UserData> MessageFilter(const std::shared_ptr<UserData>& req);
+
   /**********************************添加业务接口函数**********************************/
 
   std::shared_ptr<UserData> SetSCIP(const std::shared_ptr<UserData>& req);

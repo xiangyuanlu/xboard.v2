@@ -58,7 +58,10 @@ bool ResourceMgr::GetSpots(const std::string& thirdDid, const std::vector<std::s
   for (const auto& spid : assignSpids) {
     auto spotIt = spots.find(spid);
     if (spotIt != spots.end()) {
-      tempMap.emplace(spotIt->first, spotIt->second);
+      tempMap.emplace(spid, spotIt->second);
+    } else {
+      //不存在的测点,赋空
+      tempMap.emplace(spid, SpotProxy<SpotResource>());
     }
   }
   return spotsContainer.Load(tempMap);

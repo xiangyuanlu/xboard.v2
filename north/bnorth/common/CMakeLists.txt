@@ -6,7 +6,6 @@ add_library(northor::b_interface ALIAS ${TARGET_NAME})
 
 target_sources(${TARGET_NAME} PRIVATE
 ./resource/spot_cache.cpp
-./resource/resource_proxy.cpp
 ./resource/resource_index.cpp
 ./resource/resource_context.cpp
 ./resource/resource_mgr.cpp

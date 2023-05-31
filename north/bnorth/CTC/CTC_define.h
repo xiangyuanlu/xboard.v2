@@ -10,11 +10,6 @@ class CTCDefine {
 
   constexpr static const char *TIME_FORMAT = "%Y-%m-%d %H:%M:%S";
 
-  //枚举字符串
-
-  constexpr static const char *RESULT_SUCCESS = "SUCCESS";
-  constexpr static const char *RESULT_FAILURE = "FAILURE";
-
   //注册配置
 
   constexpr static const char *REGISTER_IP = "registerIP";
@@ -83,7 +78,6 @@ class AttributeLabel {
   constexpr static const char *NORMAL_MEANING = "normalMeaning";
   constexpr static const char *MAPPER_VALUE = "mapperValue";  //状态码、映射到本地测点应该赋予的值
 };
-
 
 class RuleAttributeLabel {
  public:

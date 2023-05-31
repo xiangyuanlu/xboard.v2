@@ -327,6 +327,13 @@ int CTCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
   return SUCCESS_X;
 }
 
+bool CTCCenter::Control(const std::string& resourceID, const std::string& sValue, std::string& errResult) {
+  auto res = BCenter::Control(resourceID, sValue);
+  if (res == SUCCESS_X) return true;
+  errResult = res == PARAMS_ERROR ? EnmuFailure::CTRL_PARA_ERROR : EnmuFailure::OTHER_ERROR;
+  return false;
+}
+
 bool CTCCenter::InitConfig() {
   //加载配置文件
   std::string cfgFilePath =

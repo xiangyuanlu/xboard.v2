@@ -69,7 +69,8 @@ bool SoapServer::StartHttpServer() {
       });
 
   std::string errResult;
-  if (!m_http_server->listen("", std::string_view(m_serverOption->port.c_str(), m_serverOption->port.length()),
+
+  if (!m_http_server->listen("0.0.0.0", std::string_view(m_serverOption->port.c_str(), m_serverOption->port.length()),
                              errResult)) {
     Error("bnorth: server listen at 0.0.0.0:{} failed: {}", m_serverOption->port + m_serverOption->address, errResult);
     return false;

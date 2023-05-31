@@ -35,8 +35,19 @@ bool SoapRouter::HandleRequest(const std::string_view& req, std::string& res) {
     return false;
   }
   const auto& respPkType = respHandlerIt->second.first;
+  //尝试过滤
+  auto userDataPtr = reqMessage.GetUserData();
+  if (m_messageFilter) {
+    auto filteredRes = m_messageFilter(userDataPtr);
+    if (filteredRes) {
+      SoapMessage respMessage(respPkType, filteredRes);
+      res = m_messageProxy->Encode(respMessage, MessageDefine::Response);
+      return true;
+    }
+  }
+  //分发
   const auto& handleFunc = respHandlerIt->second.second;
-  auto respUserData = handleFunc(reqMessage.GetUserData());
+  auto respUserData = handleFunc(userDataPtr);
   // respUserData可以是nullptr，代表无无返回参数
   SoapMessage respMessage(respPkType, respUserData);
   res = m_messageProxy->Encode(respMessage, MessageDefine::Response);

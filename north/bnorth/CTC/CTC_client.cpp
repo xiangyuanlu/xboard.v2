@@ -118,6 +118,8 @@ bool CTCClient::CommandLog(const std::string& reqArgs, std::string& result) {
   return true;
 }
 
+//一般情况下,如果已经注册,不需要重新注册
+// IP地址变更时,需要重新注册
 void CTCClient::Run() {
   m_runFlag = true;
   if (!CheckLogin() && !Login()) {
@@ -152,7 +154,7 @@ bool CTCClient::Login() {
     if (soapClient->SendRequest(m_registerConf.URL, req, strCvt, resp, msgCvt)) {
       LoginACKInfo ackInfo;
       resp.userData->GetObject(ackInfo);
-      if (ackInfo.Result == CTCDefine::RESULT_SUCCESS) {
+      if (ackInfo.Result == EnumResult::SUCCESS) {
         //注册成功，结束
         m_SCConf.IP = ackInfo.SCIP;
         m_SCConf.port = ackInfo.SCPort;
@@ -191,9 +193,10 @@ bool CTCClient::CheckLogin() {
   }
   CommonACKInfo ackInfo;
   resp.userData->GetObject(ackInfo);
-  if (ackInfo.Result != CTCDefine::RESULT_SUCCESS) {
-    Error("bnorth: CheckLogin on {} result: {}, FailureCode:{}, FailureCause:{}", m_registerConf.URL,
-          ackInfo.FailureCode, ackInfo.FailureCause);
+
+  Info("bnorth: CheckLogin on {} result: {}, FailureCode:{}, FailureCause:{}", m_registerConf.URL, ackInfo.Result,
+       ackInfo.FailureCode, ackInfo.FailureCause);
+  if (ackInfo.Result != EnumResult::SUCCESS) {
     return false;
   }
   return true;
@@ -229,7 +232,7 @@ bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
   if (soapClient->SendRequest(m_registerConf.URL, req, strCvt, resp, msgCvt)) {
     UploadAlarmACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
-    if (ackInfo.Result == CTCDefine::RESULT_SUCCESS) {
+    if (ackInfo.Result == EnumResult::SUCCESS) {
       //告警上报成功
       Info("bnorth: SEND_ALARM SUCCESS");
       return true;

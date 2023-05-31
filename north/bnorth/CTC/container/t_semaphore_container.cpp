@@ -20,7 +20,7 @@ bool TSemaphoreContainer::Load(const SpotProxy<SpotResource>& spotNode) {
   m_buffer.SPID = spotNode.spid;
   m_buffer.MeasuredVal = spotNode.spotData.spotValuePtr->value;
   m_buffer.ReportTime = util::UnixTime2Str(spotNode.spotData.spotValuePtr->timestamp, CTCDefine::TIME_FORMAT);
-  m_buffer.Type = spotNode.spotData.spotMessage[spotIndexer.SignalType()];
+  // m_buffer.Type = spotNode.spotData.spotMessage[spotIndexer.SignalType()];
   return true;
 }
 
@@ -33,7 +33,7 @@ bool TSemaphoresContainer::Load(const std::unordered_map<std::string, SpotProxy<
     spot.SPID = key;
     spot.MeasuredVal = spotNode.spotData.spotValuePtr->value;
     spot.ReportTime = util::UnixTime2Str(spotNode.spotData.spotValuePtr->timestamp, CTCDefine::TIME_FORMAT);
-    spot.Type = spotNode.spotData.spotMessage[spotIndexer.SignalType()];
+    // spot.Type = spotNode.spotData.spotMessage[spotIndexer.SignalType()];
     m_buffer.emplace_back(spot);
   }
   return true;
@@ -52,7 +52,7 @@ bool AllTSemaphoreContainer::Load(
       spot.SPID = spid;
       spot.MeasuredVal = spotNode.spotData.spotValuePtr->value;
       spot.ReportTime = util::UnixTime2Str(spotNode.spotData.spotValuePtr->timestamp, CTCDefine::TIME_FORMAT);
-      spot.Type = spotNode.spotData.spotMessage[spotIndexer.SignalType()];
+      // spot.Type = spotNode.spotData.spotMessage[spotIndexer.SignalType()];
       deviceTSemaphores.TSemaphores.emplace_back(spot);
     }
     m_buffer.devices.emplace_back(deviceTSemaphores);

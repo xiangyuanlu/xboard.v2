@@ -6,7 +6,9 @@
 #include "CTC_stdconfig_option.h"
 #include "CTC_util.h"
 #include "alarm/b_alarm_mgr.h"
+#include "container/control_spot_container.h"
 #include "container/t_semaphore_container.h"
+#include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
 #include "pkg/util/system/system.h"
@@ -91,8 +93,26 @@ std::string CTCServer::GetWhiteListString() {
   return result;
 }
 
-//注册业务接口
+//消息拦截
+// 1过滤非本系统的SUID
+std::shared_ptr<UserData> CTCServer::MessageFilter(const std::shared_ptr<UserData>& req) {
+  SUIDInfo reqInfo;
+  req->GetObject(reqInfo);
+  if (reqInfo.SUID != CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID) {
+    CommonACKInfo respInfo;
+    respInfo.SUID = reqInfo.SUID;
+    respInfo.Result = EnumResult::FAILURE;
+    respInfo.FailureCode = EnmuFailure::SUID_ERROR;
+    return std::make_shared<UserData>(respInfo);
+  }
+
+  return nullptr;
+}
+
+//设置过滤器,注册业务接口
 void CTCServer::InitRoute() {
+  m_router->SetMessageFilter(std::bind(&CTCServer::MessageFilter, this, std::placeholders::_1));
+
   m_router->AddRoute("SET_SCIP", {"SET_SCIP_ACK", "106"}, std::bind(&CTCServer::SetSCIP, this, std::placeholders::_1));
   m_router->AddRoute("GET_SCHEMECONFIG", {"GET_SCHEMECONFIG_ACK", "204"},
                      std::bind(&CTCServer::GetSchemeConfig, this, std::placeholders::_1));
@@ -140,7 +160,7 @@ std::shared_ptr<UserData> CTCServer::SetSCIP(const std::shared_ptr<UserData>& re
 
   SUIDACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+  respInfo.Result = EnumResult::SUCCESS;
 
   return std::make_shared<UserData>(respInfo);
 }
@@ -150,7 +170,7 @@ std::shared_ptr<UserData> CTCServer::GetSchemeConfig(const std::shared_ptr<UserD
   req->GetObject(reqInfo);
   CommonACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+  respInfo.Result = EnumResult::SUCCESS;
 
   CTCCenter::GetInstance().GetStdConfig2Ftp();
 
@@ -162,7 +182,7 @@ std::shared_ptr<UserData> CTCServer::SetSchemeConfig(const std::shared_ptr<UserD
   req->GetObject(reqInfo);
   CommonACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+  respInfo.Result = EnumResult::SUCCESS;
 
   CTCCenter::GetInstance().SetStdConfigFromFtp();
 
@@ -175,7 +195,7 @@ std::shared_ptr<UserData> CTCServer::GetFactoryConfig(const std::shared_ptr<User
   req->GetObject(reqInfo);
   GetFactoryConfigACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+  respInfo.Result = EnumResult::SUCCESS;
 
   //
   std::vector<std::string> vecFiles;
@@ -194,7 +214,7 @@ std::shared_ptr<UserData> CTCServer::SetFactoryConfig(const std::shared_ptr<User
   req->GetObject(reqInfo);
   SetFactoryConfigACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+  respInfo.Result = EnumResult::SUCCESS;
 
   std::vector<std::string> vecFiles;
   for (auto& file : reqInfo.FileList.ConfigList) {
@@ -220,7 +240,7 @@ std::shared_ptr<UserData> CTCServer::GetSPConfigOption(const std::shared_ptr<Use
 
   CommonACKInfo<DeviceList<DeviceConfigOptionInfo>> respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+  respInfo.Result = EnumResult::SUCCESS;
   //获取全部测点的情况
   if (ctc_util::CheckThridDIDRefersALL(reqInfo.DeviceList.begin()->ID)) {
     std::set<std::string> devicesIDS;
@@ -281,7 +301,7 @@ std::shared_ptr<UserData> CTCServer::SetSPConfigOption(const std::shared_ptr<Use
   if (reqInfo.Values.devices.empty()) return nullptr;
   SetConfigOptionACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+  respInfo.Result = EnumResult::SUCCESS;
 
   for (auto& device : reqInfo.Values.devices) {
     auto deviceID = device.ID;
@@ -348,7 +368,7 @@ std::shared_ptr<UserData> CTCServer::GetData(const std::shared_ptr<UserData>& re
       respInfo.Values.devices.push_back(deviceSpots);
     }
   }
-  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+  respInfo.Result = EnumResult::SUCCESS;
 
   return std::make_shared<UserData>(respInfo);
 }
@@ -358,7 +378,7 @@ std::shared_ptr<UserData> CTCServer::AskTodayHistory(const std::shared_ptr<UserD
   req->GetObject(reqInfo);
   CommonACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+  respInfo.Result = EnumResult::SUCCESS;
 
   CTCCenter::GetInstance().GetHistoryDataFile();
 
@@ -369,7 +389,7 @@ std::shared_ptr<UserData> CTCServer::GetActiveAlarm(const std::shared_ptr<UserDa
   SUIDInfo reqInfo;
   req->GetObject(reqInfo);
   GetAlarmACKInfo respInfo;
-  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+  respInfo.Result = EnumResult::SUCCESS;
 
   ActiveMap mapActive;
   CTCCenter::GetInstance().GetAlarmMgr()->GetAllActiveAlarm(mapActive);
@@ -396,10 +416,82 @@ std::shared_ptr<UserData> CTCServer::GetActiveAlarm(const std::shared_ptr<UserDa
 std::shared_ptr<UserData> CTCServer::SetRMCtrlCmd(const std::shared_ptr<UserData>& req) {
   SetRMCtrlCmdInfo reqInfo;
   req->GetObject(reqInfo);
+  if (reqInfo.Values.devices.empty()) return nullptr;
 
   SetRMCtrlCmdACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  // respInfo.deviceList.devices
+  //每一组设备
+  for (auto& deviceTSemaphores : reqInfo.Values.devices) {
+    DeviceCotrlSPIDs deviceSpotResult;
+    deviceSpotResult.ID = deviceTSemaphores.ID;
+    //每一组设备下的测点
+    for (auto& t_Semaphore : deviceTSemaphores.TSemaphores) {
+      //遥控,用映射值control
+      //遥调增减,先查找初始值,运算后再control
+      //遥调赋值,直接control
+      std::string errCause;
+      switch (t_Semaphore.Type) {
+        case EnumType::DO: {
+          DOContainer spotContainer;
+          if (!ResourceMgr::GetInstance()->GetSpot(deviceTSemaphores.ID, t_Semaphore.SPID, spotContainer)) {
+            deviceSpotResult.FailList.push_back(t_Semaphore.SPID);
+            respInfo.Result = EnumResult::FAILURE;
+            respInfo.FailureCode = EnmuFailure::SPID_ERROR;
+            respInfo.FailureCause += (t_Semaphore.SPID + ':' + EnmuFailure::SPID_ERROR + ';');
+            break;
+          }
+          if (CTCCenter::GetInstance().Control(spotContainer.GetResourceID(), spotContainer.GetDOValue(), errCause)) {
+            deviceSpotResult.SuccessList.push_back(t_Semaphore.SPID);
+          } else {
+            deviceSpotResult.FailList.push_back(t_Semaphore.SPID);
+            respInfo.Result = EnumResult::FAILURE;
+            respInfo.FailureCode = errCause;
+            respInfo.FailureCause += (t_Semaphore.SPID + ':' + respInfo.FailureCode + ';');
+          }
+        } break;
+        case EnumType::AO: {
+          AOContainer spotContainer;
+          if (!ResourceMgr::GetInstance()->GetSpot(deviceTSemaphores.ID, t_Semaphore.SPID, spotContainer)) {
+            deviceSpotResult.FailList.push_back(t_Semaphore.SPID);
+            respInfo.Result = EnumResult::FAILURE;
+            respInfo.FailureCode = EnmuFailure::SPID_ERROR;
+            respInfo.FailureCause += (t_Semaphore.SPID + ':' + EnmuFailure::SPID_ERROR + ';');
+            break;
+          }
+          //直接改t_Semaphore的
+          if (t_Semaphore.Meanings == EnumDeviceMeanings::Increase) {
+            auto realValue = std::stof(t_Semaphore.MeasuredVal) + std::stof(spotContainer.GetCurrentValue());
+            t_Semaphore.MeasuredVal = std::to_string(realValue);
+          } else if (t_Semaphore.Meanings == EnumDeviceMeanings::Decrease) {
+            auto realValue = std::stof(t_Semaphore.MeasuredVal) - std::stof(spotContainer.GetCurrentValue());
+            t_Semaphore.MeasuredVal = std::to_string(realValue);
+          } else if (t_Semaphore.Meanings != EnumDeviceMeanings::Assignment) {
+            //非AO的Meanings
+            deviceSpotResult.FailList.push_back(t_Semaphore.SPID);
+            respInfo.Result = EnumResult::FAILURE;
+            respInfo.FailureCode = EnmuFailure::CTRL_PARA_ERROR;
+            respInfo.FailureCause += (t_Semaphore.SPID + ':' + respInfo.FailureCode + ';');
+            break;
+          }
+          if (CTCCenter::GetInstance().Control(spotContainer.GetResourceID(), t_Semaphore.MeasuredVal, errCause)) {
+            deviceSpotResult.SuccessList.push_back(t_Semaphore.SPID);
+          } else {
+            deviceSpotResult.FailList.push_back(t_Semaphore.SPID);
+            respInfo.Result = EnumResult::FAILURE;
+            respInfo.FailureCode = errCause;
+            respInfo.FailureCause += (t_Semaphore.SPID + ':' + respInfo.FailureCode + ';');
+          }
+        } break;
+        default: {
+          deviceSpotResult.FailList.push_back(t_Semaphore.SPID);
+          respInfo.Result = EnumResult::FAILURE;
+          respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
+          respInfo.FailureCause += (t_Semaphore.SPID + ':' + EnmuFailure::OTHER_ERROR + ';');
+        } break;
+      }
+    }
+    respInfo.deviceList.push_back(deviceSpotResult);
+  }
   return std::make_shared<UserData>(respInfo);
 }
 
@@ -408,7 +500,7 @@ std::shared_ptr<UserData> CTCServer::GetSUFtp(const std::shared_ptr<UserData>& r
   req->GetObject(reqInfo);
   FTPACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+  respInfo.Result = EnumResult::SUCCESS;
   // 获取配置
   FTPConfig ftpCfg;
   CTCCenter::GetInstance().GetFTPServerMgr()->GetFTPInfo(ftpCfg);
@@ -441,7 +533,7 @@ std::shared_ptr<UserData> CTCServer::SetSUFtp(const std::shared_ptr<UserData>& r
 
   SUIDACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+  respInfo.Result = EnumResult::SUCCESS;
 
   return std::make_shared<UserData>(respInfo);
 }
@@ -452,7 +544,7 @@ std::shared_ptr<UserData> CTCServer::SetTime(const std::shared_ptr<UserData>& re
 
   SUIDACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+  respInfo.Result = EnumResult::SUCCESS;
 
   xbrother::util::DateTime date;
   date.year = reqInfo.Time.Year;
@@ -473,7 +565,7 @@ std::shared_ptr<UserData> CTCServer::GetSUInfo(const std::shared_ptr<UserData>& 
 
   StatusACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+  respInfo.Result = EnumResult::SUCCESS;
   respInfo.Status.CPUUsage = xbrother::util::GetCpuUsageRatio();
   respInfo.Status.MEMUsage = xbrother::util::GetMemoryUsageRatio();
   respInfo.Status.SUDate = xbrother::util::GetLocalTime();
@@ -487,7 +579,7 @@ std::shared_ptr<UserData> CTCServer::SetSUReboot(const std::shared_ptr<UserData>
 
   SUIDACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = CTCDefine::RESULT_SUCCESS;
+  respInfo.Result = EnumResult::SUCCESS;
 
   xbrother::util::Reboot();
 

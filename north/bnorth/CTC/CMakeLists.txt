@@ -12,6 +12,7 @@ target_sources(${TARGET_NAME} PRIVATE
 ./CTC_util.cpp
 ./CTC_stdconfig_option.cpp
 ./container/t_semaphore_container.cpp
+./container/control_spot_container.cpp
 )
 
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)

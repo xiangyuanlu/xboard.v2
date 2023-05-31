@@ -47,8 +47,7 @@ class CTCCenter : public BCenter {
   bool SetFactoryConfig(const std::vector<std::string>& filesPath);
 
  public:
-  int Start();
-  int Stop();
+  bool Control(const std::string& resourceID, const std::string& sValue, std::string& errResult);
 
   const CTCIndexer& GetIndexer() { return m_indexer; }
   const std::unique_ptr<CTCConf>& GetCTCConfig() { return m_cfg; }
