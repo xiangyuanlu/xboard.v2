@@ -27,8 +27,6 @@ class SoapServer {
 
   virtual bool Stop();
 
-  inline std::shared_ptr<SoapServerOption> GetServerOption() { return m_serverOption; };
-
   void AddRoute(const std::string& reqName, const PkType& respType, HandleFunc func);
 
  protected:
@@ -41,6 +39,11 @@ class SoapServer {
   bool StopHttpServer();
 
  protected:
+  struct AccessController {
+    AccessController(std::shared_ptr<SoapServerOption> serverOption) : m_serverOption(serverOption) {}
+    std::shared_ptr<SoapServerOption> m_serverOption;
+    bool before(cinatra::request& req, cinatra::response& resp);
+  };
   std::shared_ptr<SoapServerOption> m_serverOption{nullptr};
   SoapTemplateMgr soapTemplateMgr;
 

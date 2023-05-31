@@ -98,7 +98,9 @@ std::string CTCServer::GetWhiteListString() {
 std::shared_ptr<UserData> CTCServer::MessageFilter(const std::shared_ptr<UserData>& req) {
   SUIDInfo reqInfo;
   req->GetObject(reqInfo);
-  if (reqInfo.SUID != CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID) {
+  const std::string& localSUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
+  if (reqInfo.SUID != localSUID) {
+    Error("bnorth: unknown SUID:{}, local: {}", reqInfo.SUID, localSUID);
     CommonACKInfo respInfo;
     respInfo.SUID = reqInfo.SUID;
     respInfo.Result = EnumResult::FAILURE;
@@ -157,6 +159,8 @@ void CTCServer::InitMessageProxy() {
 std::shared_ptr<UserData> CTCServer::SetSCIP(const std::shared_ptr<UserData>& req) {
   SetSCIPInfo reqInfo;
   req->GetObject(reqInfo);
+  m_serverOption->whiteList = reqInfo.ACL;
+  Info("bnorth: SetSCIP whiteList: {}", GetWhiteListString());
 
   SUIDACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;

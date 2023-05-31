@@ -1,6 +1,7 @@
 
 #include "soap_util.h"
 
+#include <algorithm>
 #include <chrono>
 #include <ctime>
 #include <iomanip>
@@ -133,6 +134,46 @@ std::string UnescapeXML(const std::string& str) {
     }
   }
   return result;
+}
+
+bool IPInWhiteList(const std::string& targetIP, const std::vector<std::string>& whiteList) {
+  return std::any_of(whiteList.begin(), whiteList.end(), [&](const std::string& matchIP) {
+    if (matchIP == "0.0.0.0") return true;
+    if (matchIP.find('/') != std::string::npos) {
+      return IPInRange(targetIP, matchIP);
+    }
+    return targetIP == matchIP;
+  });
+}
+
+bool IPInRange(const std::string& targetIP, const std::string& matchIPRange) {
+  // 解析IP地址范围
+  size_t pos = matchIPRange.find('/');
+  std::string baseIP = matchIPRange.substr(0, pos);
+  int range = std::stoi(matchIPRange.substr(pos + 1));
+
+  // 拆分目标IP地址
+  std::vector<int> ipParts;
+  std::stringstream ss(targetIP);
+  std::string ipPart;
+  while (std::getline(ss, ipPart, '.')) {
+    ipParts.push_back(std::stoi(ipPart));
+  }
+
+  // 拆分匹配IP地址
+  std::vector<int> baseParts;
+  std::stringstream baseSS(baseIP);
+  std::string basePart;
+  while (std::getline(baseSS, basePart, '.')) {
+    baseParts.push_back(std::stoi(basePart));
+  }
+
+  // 计算IP地址范围
+  int ip = (ipParts[0] << 24) | (ipParts[1] << 16) | (ipParts[2] << 8) | ipParts[3];
+  int base = (baseParts[0] << 24) | (baseParts[1] << 16) | (baseParts[2] << 8) | baseParts[3];
+  int mask = ~((1 << (32 - range)) - 1);
+
+  return (ip & mask) == (base & mask);
 }
 
 rapidxml::xml_node<char>* GetDeepestNode(rapidxml::xml_node<char>* node) {

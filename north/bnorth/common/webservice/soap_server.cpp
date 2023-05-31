@@ -57,7 +57,8 @@ void SoapServer::InitMessageProxy() {
 
 bool SoapServer::StartHttpServer() {
   m_http_server->set_http_handler<cinatra::http_method::GET, cinatra::http_method::POST>(
-      m_serverOption->address, [this](const cinatra::request &req, cinatra::response &res) mutable {
+      m_serverOption->address,
+      [this](const cinatra::request &req, cinatra::response &res) mutable {
         res.add_header("Content-Type", "text/xml; charset=utf-8");
         std::string result;
         if (m_router->HandleRequest(req.body(), result)) {
@@ -66,7 +67,8 @@ bool SoapServer::StartHttpServer() {
         }
 
         res.set_status_and_content(cinatra::status_type::bad_request, "bad request");
-      });
+      },
+      AccessController{m_serverOption});
 
   std::string errResult;
 
@@ -91,6 +93,16 @@ bool SoapServer::StartHttpServer() {
 bool SoapServer::StopHttpServer() {
   m_http_server->stop();
   if (m_listenThread.joinable()) m_listenThread.join();
+  return true;
+}
+
+bool SoapServer::AccessController::before(cinatra::request &req, cinatra::response &resp) {
+  auto conn = req.get_conn<cinatra::NonSSL>();
+  auto sourceIP = conn->remote_ip_port().first;
+  if (!IPInWhiteList(sourceIP, m_serverOption->whiteList)) {
+    Error("bnorth: intercept IP: {}, code: IP_OUTOFACL_ERROR", sourceIP);
+    return false;
+  }
   return true;
 }
 
