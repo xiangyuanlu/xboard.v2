@@ -6,7 +6,7 @@
 #include <unordered_map>
 
 #include "nats_client.h"
-#include "north_define.h"
+#include "north/util/north_define.h"
 #include "pkg/util/log/log.h"
 
 namespace xbrother {
@@ -14,11 +14,11 @@ namespace xboard {
 
 class NatsClient;
 class NatsClientMgr {
-  private:
+ private:
   std::unordered_map<std::string, std::shared_ptr<NatsClient>> m_mapAddr2client;
   std::mutex m_mutex;
 
-  public:
+ public:
   NatsClientMgr(/* args */);
   ~NatsClientMgr();
 

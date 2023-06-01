@@ -15,11 +15,12 @@
 #include "internal/pkg/util/valuetrans.h"
 #include "mqtt_client.h"
 #include "mqtt_client_mgr.h"
-#include "north_define.h"
-#include "north_util.h"
+#include "north/common/debug_logger.h"
+#include "north/util/north_define.h"
+#include "north/util/north_util.h"
+#include "north/util/xshm.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
-#include "xshm.h"
 namespace xbrother {
 namespace xboard {
 
@@ -30,7 +31,9 @@ class MqttClient;
 class MqttClientMgr;
 //负责调度
 class MqttCenter {
-  private:
+ private:
+  std::shared_ptr<DebugLogger> logger;
+
   //连接管理器
   std::shared_ptr<MqttClientMgr> m_clientMgr;
   //框架回调指针
@@ -48,11 +51,11 @@ class MqttCenter {
   // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_valueQueue;
 
-  private:
+ private:
   static MqttCenter* m_instance;
   MqttCenter(/* args */);
 
-  public:
+ public:
   //单例
   static MqttCenter& GetInstance() {
     static MqttCenter instance;
@@ -62,7 +65,7 @@ class MqttCenter {
   MqttCenter(const MqttCenter&) = delete;
   MqttCenter& operator=(const MqttCenter&) = delete;
 
-  public:
+ public:
   //框架接口 查看interface.cpp文件
   int InitNorth(INorthPlatform* pl);
   int FreeNorth();
@@ -76,11 +79,11 @@ class MqttCenter {
   int AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params, std::string& result);
   int DebugConnectionNorth(std::string& params);
 
-  public:
+ public:
   //下行设置测点值
   int Control(const std::string& spot_id, const std::string& value);
 
-  public:
+ public:
   //初始化共享内存 主要获取测点信息
   bool InitShm();
   //初始化订阅测点信息，从平台接收测点信息

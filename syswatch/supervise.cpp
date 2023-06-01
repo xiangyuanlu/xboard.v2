@@ -13,6 +13,7 @@
 #include <sys/stat.h>
 
 #include <chrono>
+#include <cinatra.hpp>
 #include <fstream>
 #include <iostream>
 #include <mutex>
@@ -97,8 +98,12 @@ void supervise::run(int argc, char **args) {
     //定期监控进程5分钟作一次
     msg.addTask(
         1000 * 60 * 6, [this] { loopWaitAll(); }, 1000 * 60 * 5);
+    //30s检测一次进程服务端口是否正常
+    msg.addTask(
+        60 * 1000, [this] { keepAlive(); }, 300000);
     //注册wait处理
-    msg.getBase().safeCall([this] { wait(); });
+    msg.getBase()
+        .safeCall([this] { wait(); });
     //注册信息
     regSignal();
     //开启指定进程
@@ -125,6 +130,15 @@ void supervise::run(int argc, char **args) {
         exit(0);
       }
     }
+    //支持通过命令参数进行进程启停操作
+    if (argc == 3) {
+      if (strcmp(args[1], "restart") == 0 || strcmp(args[1], "stop") == 0 || strcmp(args[1], "start") == 0) {
+        std::string cmd = args[1] + std::string(" ") + args[2];
+        msg.sendRequest(cmd.c_str());
+        exit(0);
+      }
+    }
+
     cUsage();
     //解析用户输入
     while (true) {
@@ -174,7 +188,35 @@ void supervise::sendWatchDog() {
   SPDLOG_INFO("watchdog run");
   ioctl(watchDog, WDIOC_KEEPALIVE, 0);
 }
+void supervise::keepAlive() {
+  // auto cli = cinatra::client_factory::instance().new_client();
+  //  std::shared_ptr<void> _(nullptr, [&](auto &&) { cli->close(); });
+  auto conf = processes::getConfigs();
+  for (const auto &cf : conf) {
+    if (cf.second.keep_alive_url != "") {
+      auto cli = cinatra::client_factory::instance().new_client();
+      auto resp = cli->get(cf.second.keep_alive_url, 10);
+      auto proc = processes::getProcess();
+      if (proc.find(cf.second.programName_) == proc.end()) {
+        SPDLOG_ERROR("can not find program:{0} when doing keep-alive action", cf.second.programName_);
+        cli->close();
+        continue;
+      }
+      //正在运行但端口请求异常,重启进程
+      if (proc.find(cf.second.programName_) == proc.end()) {
+        SPDLOG_ERROR("can not find program:{0} in proc", cf.second.programName_);
+        cli->close();
+        continue;
+      }
 
+      if (resp.status != 200 && proc[cf.second.programName_]->state() == "RUNING") {
+        processes::restart(cf.second.programName_);
+        SPDLOG_ERROR("program:{0} keep-alive detect falied ,rc:{} ,restart this program", cf.second.programName_, resp.status);
+      }
+      cli->close();
+    }
+  }
+}
 void supervise::stateLed() {
   SPDLOG_DEBUG("set stateLed start");
   static std::once_flag onceDo;

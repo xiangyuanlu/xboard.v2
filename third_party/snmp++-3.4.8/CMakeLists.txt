@@ -467,45 +467,45 @@ set (MY_SRC_FILES
 
 link_libraries (${CRYPTO_LINKLIBS})
 
-add_library (snmp++ SHARED
-  ${MY_HEADER_FILES}
-  ${MY_HEADER_LIB_FILES}
-  config.h
-  ${MY_SRC_FILES}
-)
-target_link_libraries(snmp++ PRIVATE ssl)
-set_property (TARGET snmp++ PROPERTY POSITION_INDEPENDENT_CODE 1)
-# Set .so version as autoconf does: snmp++ version 1.2.3 will go to .so.12.0.3!
-set_target_properties (snmp++ PROPERTIES VERSION ${PROJECT_VERSION_MAJOR}${PROJECT_VERSION_MINOR}.0.${PROJECT_VERSION_PATCH} SOVERSION ${PROJECT_VERSION_MAJOR}${PROJECT_VERSION_MINOR})
+# add_library (snmp++ SHARED
+#   ${MY_HEADER_FILES}
+#   ${MY_HEADER_LIB_FILES}
+#   config.h
+#   ${MY_SRC_FILES}
+# )
+# target_link_libraries(snmp++ PRIVATE ssl)
+# set_property (TARGET snmp++ PROPERTY POSITION_INDEPENDENT_CODE 1)
+# # Set .so version as autoconf does: snmp++ version 1.2.3 will go to .so.12.0.3!
+# set_target_properties (snmp++ PROPERTIES VERSION ${PROJECT_VERSION_MAJOR}${PROJECT_VERSION_MINOR}.0.${PROJECT_VERSION_PATCH} SOVERSION ${PROJECT_VERSION_MAJOR}${PROJECT_VERSION_MINOR})
 
-set (EXAMPLE_SOURCE_FILES
-  consoleExamples/receive_trap.cpp
-  consoleExamples/snmpBulk.cpp
-  consoleExamples/snmpDiscover.cpp
-  consoleExamples/snmpGet.cpp
-  consoleExamples/snmpInform.cpp
-  consoleExamples/snmpNext.cpp
-  consoleExamples/snmpNextAsync.cpp
-  consoleExamples/snmpPasswd.cpp
-  consoleExamples/snmpSet.cpp
-  consoleExamples/snmpTraps.cpp
-  consoleExamples/snmpWalk.cpp
-  consoleExamples/snmpWalkThreads.cpp
-  consoleExamples/test_app.cpp
-)
+# set (EXAMPLE_SOURCE_FILES
+#   consoleExamples/receive_trap.cpp
+#   consoleExamples/snmpBulk.cpp
+#   consoleExamples/snmpDiscover.cpp
+#   consoleExamples/snmpGet.cpp
+#   consoleExamples/snmpInform.cpp
+#   consoleExamples/snmpNext.cpp
+#   consoleExamples/snmpNextAsync.cpp
+#   consoleExamples/snmpPasswd.cpp
+#   consoleExamples/snmpSet.cpp
+#   consoleExamples/snmpTraps.cpp
+#   consoleExamples/snmpWalk.cpp
+#   consoleExamples/snmpWalkThreads.cpp
+#   consoleExamples/test_app.cpp
+# )
 
-foreach (examplesourcefile ${EXAMPLE_SOURCE_FILES})
-    string (REPLACE ".cpp" "" examplename ${examplesourcefile})
-    string (REPLACE "consoleExamples/" "" examplename ${examplename})
-    add_executable (${examplename} ${examplesourcefile})
-    target_link_libraries (${examplename} snmp++)
-    if (WITH_THREADS)
-      if (NOT APPLE)
-        target_link_libraries (${examplename} Threads::Threads)
-      endif (NOT APPLE)
-    endif ()
+# foreach (examplesourcefile ${EXAMPLE_SOURCE_FILES})
+#     string (REPLACE ".cpp" "" examplename ${examplesourcefile})
+#     string (REPLACE "consoleExamples/" "" examplename ${examplename})
+#     add_executable (${examplename} ${examplesourcefile})
+#     target_link_libraries (${examplename} snmp++)
+#     if (WITH_THREADS)
+#       if (NOT APPLE)
+#         target_link_libraries (${examplename} Threads::Threads)
+#       endif (NOT APPLE)
+#     endif ()
 
-endforeach (examplesourcefile ${EXAMPLE_SOURCE_FILES})
+# endforeach (examplesourcefile ${EXAMPLE_SOURCE_FILES})
 
 add_library (snmp++_static STATIC
   ${MY_HEADER_FILES}
@@ -518,7 +518,7 @@ ${CMAKE_CURRENT_LIST_DIR}/include
 )
 
 target_link_libraries(snmp++_static PRIVATE ssl)
-install (TARGETS snmp++ DESTINATION lib)
+# install (TARGETS snmp++ DESTINATION lib)
 install (TARGETS snmp++_static DESTINATION lib)
 install (FILES ${MY_HEADER_LIB_FILES} DESTINATION include)
 install (FILES ${MY_HEADER_FILES} DESTINATION include/snmp_pp)

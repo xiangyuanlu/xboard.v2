@@ -1,6 +1,11 @@
 #include "internal/app/collect/collect_app.h"
 
+#include <prometheus/gauge.h>
+#include <prometheus/registry.h>
+#include <prometheus/text_serializer.h>
+
 #include <algorithm>
+#include <iomanip>
 #include <nlohmann/json.hpp>
 
 #include "configs/config_json.h"
@@ -16,8 +21,7 @@ using internal::pkg::proto::collect::DriverDebug;
 using internal::pkg::proto::collect::TestOpItem;
 
 //抓包状态，0停止抓包，1启动抓包
-enum CaptureStatus : unsigned char
-{
+enum CaptureStatus : unsigned char {
   CAPTURE_STATUS_STOP,
   CAPTURE_STATUS_START
 };
@@ -130,6 +134,8 @@ int CollectApp::Init(IAppContext* context) {
 
   Info("agent plugin manager init succes");
 
+  //初始化取代配置
+  initSubstituteConfig();
   //初始化失败队列
 #ifdef LIBGO
   updateFailQueue_ = std::make_shared<co_chan<std::string>>(cfg_->agent_manager.failQueue.capacity);
@@ -527,7 +533,7 @@ int CollectApp::GetTaskCommand(const ResourceID* request, CommonMsg* response) {
   return ret;
 }
 
-int CollectApp::PostValue(const PostValueReq* request, PostValueResp* response) {
+int CollectApp::PostValue(const PostValueReq* request, PostValueToWebResp* response) {
   //需要的测点
   std::vector<std::string> ids;
   std::unordered_map<std::string, bool> needSpots;
@@ -557,8 +563,14 @@ int CollectApp::PostValue(const PostValueReq* request, PostValueResp* response) 
   for (auto& spot : values) {
     //只提取需要的测点值
     if (needSpots.find(spot.resource_id) != needSpots.end()) {
-      internal::pkg::proto::common::SpotValue* sv = response->add_spots();
-      SpotValue_Agent2Proto(spot, sv);
+      internal::pkg::proto::common::SpotValueToWeb* sv = response->add_spots();
+      if (substitute(spot)) {
+        std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
+        auto kv = spotToSubstitute_.find(spot.resource_id);
+        SpotValueWeb_Agent2Proto(spot, sv, kv->second->substitute_time_, kv->second->substitute_value_);
+      } else {
+        SpotValueWeb_Agent2Proto(spot, sv);
+      }
     }
   }
 
@@ -929,6 +941,227 @@ int CollectApp::PostUpdateProtocols(const UpdateProtocolsReq* request, Empty* re
 
 int CollectApp::GetConfigUI(const GetConfigUiReq* request, GetConfigUiResp* response) { return 0; }
 
+//普罗米修斯监控指标输出
+int CollectApp::GetMetrics(const Empty* request, std::string& response) {
+  //使用同一个registry不能有同名的metric，即使不同类型也会导致exception
+  auto registry = std::make_shared<prometheus::Registry>();
+
+  auto& gauge = prometheus::BuildGauge().Name("").Help("All metrics of collect app").Register(*registry);
+
+  auto& board_nums = gauge.Add({{"name", "modbus"}});
+  board_nums.Set(10);
+
+  prometheus::TextSerializer tsl;
+
+  response = tsl.Serialize(gauge.Collect());
+
+  return SUCCESS_X;
+}
+//取代
+int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request, CommonMsg* response) {
+  int ret = SUCCESS_X;
+  std::string result;
+  bool has_incresed = false;
+  for (const auto& sub : request->substitutes()) {
+    std::vector<std::string> id_vec;
+    xbrother::util::SplitString(sub.resource_id(), "_", id_vec);
+    if (id_vec.size() < 2) {
+      Error("id:{} format error", sub.resource_id());
+      continue;
+    }
+    std::string board_id = id_vec[0] + "_" + id_vec[1];
+    auto agent = findAgentByResourceID(board_id);
+    if (agent == nullptr) {
+      Error("can not find agent from board_id:{}", board_id);
+      return AGENT_BOARD_ERROR;
+    }
+
+    nlohmann::json jsParam;
+    jsParam["spot_id"] = sub.resource_id();
+    jsParam["substitute_value"] = sub.is_str() ? sub.str() : std::to_string(sub.val());
+    jsParam["substitute_quality"] = sub.quality();
+    //支持取代的驱动则下发配置
+    ret = agent->AdvancedRPC(board_id, "substitute/update", jsParam.dump(), result);
+    //不支持取代的驱动在平台实现
+    Error("reslut:{}", result);
+    if (result == "not found") {
+      Error("reslut:{}", result);
+      //1.配置存内存
+      auto sub_cfg = std::make_shared<SubstituteConfig>();
+      sub_cfg->board_id_ = board_id;
+      sub_cfg->spot_id_ = sub.resource_id();
+      sub_cfg->substitute_switch_ = false;
+      sub_cfg->substitute_quality_ = sub.quality();
+      sub_cfg->substitute_time_ = std::time(0);
+      sub_cfg->substitute_value_ = std::to_string(sub.val());
+      std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
+      spotToSubstitute_.emplace(sub_cfg->spot_id_, sub_cfg);
+      has_incresed = true;
+    }
+
+    if (ret != SUCCESS_X) {
+      Error("rId:{} ,substitute update failed!", sub.resource_id());
+      return ret;
+    }
+  }
+
+  if (has_incresed) {
+    //2.落盘
+    nlohmann::json js;
+    nlohmann::json jsSubstitute = nlohmann::json::array();
+    std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
+    for (const auto& s : spotToSubstitute_) {
+      nlohmann::json jsTemp;
+      jsTemp["board_id"] = s.second->board_id_;
+      jsTemp["spot_id"] = s.second->spot_id_;
+      jsTemp["substitute_switch"] = s.second->substitute_switch_;
+      jsTemp["substitute_quality"] = s.second->substitute_quality_;
+      jsTemp["substitute_time"] = s.second->substitute_time_;
+      jsTemp["substitute_value"] = s.second->substitute_value_;
+      jsSubstitute.push_back(jsTemp);
+    }
+    js["substitutes"] = jsSubstitute;
+    std::string path = "";
+    if (isV3_) {
+      path = "/opt/data/glusterfsdata/mount/xtemplate.v2/substitute";
+    } else {
+      path = "/xbrother/data/substitute";
+    }
+
+    try {
+      struct stat info;
+      if (stat(path.c_str(), &info) != 0) {
+        if (mkdir(path.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH) != 0) {
+          Error("substitutes path:{} creat failed ", path);
+          return FILE_CREAT_ERROR;
+        }
+      }
+      std::ofstream(cfg_->agent_manager.substitute_path) << std::setw(4) << js;
+    } catch (const std::exception& e) {
+      Error("write substitutes failed , err:{}", e.what());
+      ret = FILE_WRITE_ERROR;
+    }
+  }
+
+  return ret;
+}
+int CollectApp::PostEnableSubtitute(const BatchEnableSubstitutesRequest* request, CommonMsg* response) {
+  int ret = SUCCESS_X;
+  std::string result;
+  for (const auto& id : request->resource_ids()) {
+    Error("id:{}", id);
+    std::vector<std::string> id_vec;
+    xbrother::util::SplitString(id, "_", id_vec);
+    if (id_vec.size() < 2) {
+      Error("id:{} format error", id);
+      continue;
+    }
+    std::string board_id = id_vec[0] + "_" + id_vec[1];
+    auto agent = findAgentByResourceID(board_id);
+    if (agent == nullptr) {
+      Error("can not find agent from board_id:{}", board_id);
+      return AGENT_BOARD_ERROR;
+    }
+
+    ret = agent->AdvancedRPC(board_id, "substitute/enable", id, result);
+
+    if (result == "not found") {
+      std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
+      if (spotToSubstitute_.find(id) == spotToSubstitute_.end()) {
+        Error("substitute spot:{} dosen't exist", id);
+        return PARAMS_ERROR;
+      }
+
+      spotToSubstitute_[id]->substitute_switch_ = true;
+      //落盘
+      nlohmann::json js;
+      nlohmann::json jsSubstitute = nlohmann::json::array();
+      for (const auto& s : spotToSubstitute_) {
+        nlohmann::json jsTemp;
+        jsTemp["board_id"] = s.second->board_id_;
+        jsTemp["spot_id"] = s.second->spot_id_;
+        jsTemp["substitute_switch"] = s.second->substitute_switch_;
+        jsTemp["substitute_quality"] = s.second->substitute_quality_;
+        jsTemp["substitute_time"] = s.second->substitute_time_;
+        jsTemp["substitute_value"] = s.second->substitute_value_;
+        jsSubstitute.push_back(jsTemp);
+      }
+      js["substitutes"] = jsSubstitute;
+      try {
+        std::ofstream(cfg_->agent_manager.substitute_path) << std::setw(4) << js;
+      } catch (const std::exception& e) {
+        Error("write substitutes failed , err:{}", e.what());
+        ret = FILE_WRITE_ERROR;
+      }
+    }
+
+    if (ret != SUCCESS_X) {
+      Error("rId:{} ,enable substitute failed!", id);
+      break;
+    }
+  }
+
+  return ret;
+}
+int CollectApp::PostDisableSubtitute(const BatchDisableSubstitutesRequest* request, CommonMsg* response) {
+  int ret = SUCCESS_X;
+  std::string result;
+  for (const auto& id : request->resource_ids()) {
+    std::vector<std::string> id_vec;
+    xbrother::util::SplitString(id, "_", id_vec);
+    if (id_vec.size() < 2) {
+      Error("id:{} format error", id);
+      continue;
+    }
+    std::string board_id = id_vec[0] + "_" + id_vec[1];
+    auto agent = findAgentByResourceID(board_id);
+    if (agent == nullptr) {
+      Error("can not find agent from board_id:{}", board_id);
+      return AGENT_BOARD_ERROR;
+    }
+
+    ret = agent->AdvancedRPC(board_id, "substitute/disable", id, result);
+
+    if (result == "not found") {
+      std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
+      if (spotToSubstitute_.find(id) == spotToSubstitute_.end()) {
+        Error("substitute spot:{} dosen't exist", id);
+        return PARAMS_ERROR;
+      }
+      spotToSubstitute_[id]->substitute_switch_ = false;
+      //落盘
+      nlohmann::json js;
+      nlohmann::json jsSubstitute = nlohmann::json::array();
+      for (const auto& s : spotToSubstitute_) {
+        nlohmann::json jsTemp;
+        jsTemp["board_id"] = s.second->board_id_;
+        jsTemp["spot_id"] = s.second->spot_id_;
+        jsTemp["substitute_switch"] = s.second->substitute_switch_;
+        jsTemp["substitute_quality"] = s.second->substitute_quality_;
+        jsTemp["substitute_time"] = s.second->substitute_time_;
+        jsTemp["substitute_value"] = s.second->substitute_value_;
+        jsSubstitute.push_back(jsTemp);
+      }
+      js["substitutes"] = jsSubstitute;
+
+      try {
+        std::ofstream(cfg_->agent_manager.substitute_path) << std::setw(4) << js;
+      } catch (const std::exception& e) {
+        Error("write substitutes failed , err:{}", e.what());
+        ret = FILE_WRITE_ERROR;
+      }
+    }
+    if (ret != SUCCESS_X) {
+      Error("rId:{} ,disable substitute failed!", id);
+      break;
+    }
+  }
+
+  return ret;
+}
+
+//========================================================================================================================//
+
 int CollectApp::PushValue(const PushValueReq* request, Empty* response) {
   int ret = 0;
 
@@ -957,6 +1190,7 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
     Error("PublishValue failed:{} status is 255", bv.resource_id);
     return ret;
   }
+
   //循环svs对比，过滤无变化的测点值
   std::vector<SpotValue> svsNew;
   for (auto& sv : svs) {
@@ -1098,6 +1332,7 @@ int CollectApp::GetCollectConfig(std::unordered_map<std::string, std::string>& c
   config.emplace(std::pair<std::string, std::string>("control", std::to_string(cfg_->agent_manager.default_priority.control)));
   config.emplace(std::pair<std::string, std::string>("alarm", std::to_string(cfg_->agent_manager.default_priority.alarm)));
   config.emplace(std::pair<std::string, std::string>("config", std::to_string(cfg_->agent_manager.default_priority.config)));
+  config.emplace(std::pair<std::string, std::string>("break_off_value", cfg_->agent_manager.break_off_value));
   return 0;
 }
 
@@ -1573,22 +1808,29 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
   if (sv.status == XbrotherStatus::UnKown) {
     return false;
   }
+  //取代功能
+  auto sv_cp = sv;
+  auto ret = substitute(sv_cp);
+  if (ret) {
+    Trace("substitute spot:{} val from {} to {} , qual from {} to {}", sv_cp.resource_id, sv.value, sv_cp.value, sv.quality, sv_cp.quality);
+  }
+
   std::lock_guard<std::mutex> lock_(snapshotLock_);
-  auto it = snapshotSpotValues_.find(sv.resource_id);
+  auto it = snapshotSpotValues_.find(sv_cp.resource_id);
   if (it == snapshotSpotValues_.end()) {
-    snapshotSpotValues_[sv.resource_id] = std::make_shared<SpotValue>(sv);
+    snapshotSpotValues_[sv_cp.resource_id] = std::make_shared<SpotValue>(sv_cp);
     return true;
   }
 
   auto svPtr = it->second;
-  if (sv.timestamp - svPtr->timestamp > cfg_->publish.pushInterval || sv.status != svPtr->status || sv.value.compare(svPtr->value) != 0 ||
-      sv.time_ms != svPtr->time_ms || sv.quality != svPtr->quality || sv.labels != svPtr->labels) {
-    svPtr->value = sv.value;
-    svPtr->status = sv.status;
-    svPtr->timestamp = sv.timestamp;
-    svPtr->time_ms = sv.time_ms;
-    svPtr->quality = sv.quality;
-    svPtr->labels = sv.labels;
+  if (sv_cp.timestamp - svPtr->timestamp > cfg_->publish.pushInterval || sv_cp.status != svPtr->status || sv_cp.value.compare(svPtr->value) != 0 ||
+      sv_cp.time_ms != svPtr->time_ms || sv_cp.quality != svPtr->quality || sv_cp.labels != svPtr->labels) {
+    svPtr->value = sv_cp.value;
+    svPtr->status = sv_cp.status;
+    svPtr->timestamp = sv_cp.timestamp;
+    svPtr->time_ms = sv_cp.time_ms;
+    svPtr->quality = sv_cp.quality;
+    svPtr->labels = sv_cp.labels;
     return true;
   }
   return false;
@@ -1605,6 +1847,45 @@ int CollectApp::delBoardSpotValues(std::string resourceID) {
     }
   }
   return SUCCESS_X;
+}
+
+void CollectApp::initSubstituteConfig() {
+  std::string file_path = cfg_->agent_manager.substitute_path;
+  nlohmann::json js;
+  if (access(file_path.c_str(), F_OK) != 0) {
+    Info("Substitute config file do not exist,skip init Substitute");
+  } else {
+    std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
+    try {
+      std::ifstream(file_path) >> js;
+      for (const auto& cfg : js["substitutes"]) {
+        auto sub = std::make_shared<SubstituteConfig>();
+        sub->board_id_ = cfg["board_id"];
+        sub->spot_id_ = cfg["spot_id"];
+        sub->substitute_switch_ = cfg["substitute_switch"];
+        sub->substitute_quality_ = cfg["substitute_quality"];
+        sub->substitute_time_ = cfg["substitute_time"];
+        sub->substitute_value_ = cfg["substitute_value"];
+
+        spotToSubstitute_.emplace(sub->spot_id_, sub);
+      }
+
+    } catch (const std::exception& e) {
+      Error("error:{} when parsing json of substitute config", e.what());
+    }
+    Info("Substitute Config size:{}", spotToSubstitute_.size());
+  }
+  Info("Substitute init success");
+}
+
+bool CollectApp::substitute(SpotValue& sv) {
+  std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
+  if (auto kv = spotToSubstitute_.find(sv.resource_id); kv != spotToSubstitute_.end() && kv->second->substitute_switch_ == true && sv.status == 1) {
+    sv.value = kv->second->substitute_value_;
+    sv.quality = kv->second->substitute_quality_;
+    return true;
+  }
+  return false;
 }
 
 // int CollectApp::getSpotValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values) {

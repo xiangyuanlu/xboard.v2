@@ -16,8 +16,16 @@
 #include "internal/pkg/broker/broker.h"
 #include "internal/pkg/config/collectconf.h"
 #include "internal/pkg/proto/collect/collect.pb.h"
+#include "pkg/boarddef/substitute.h"
 #include "pkg/cmdbapi/resource.h"
 using google::protobuf::Empty;
+using internal::pkg::proto::collect::BatchDisableSubstitutesRequest;
+using internal::pkg::proto::collect::BatchEnableSubstitutesRequest;
+using internal::pkg::proto::collect::BatchUpdateSubstitutesRequest;
+using internal::pkg::proto::collect::BatchUpdateSubstitutesResponse;
+using internal::pkg::proto::collect::BoardList;
+using internal::pkg::proto::collect::GetConfigUiReq;
+using internal::pkg::proto::collect::GetConfigUiResp;
 using internal::pkg::proto::collect::GetDebugResp;
 using internal::pkg::proto::collect::GetDriverDebugResp;
 using internal::pkg::proto::collect::GetSpotResp;
@@ -27,11 +35,6 @@ using internal::pkg::proto::collect::GetTaskExportReq;
 using internal::pkg::proto::collect::GetTaskExportResp;
 using internal::pkg::proto::collect::GetValueKEResp;
 using internal::pkg::proto::collect::GetValueResp;
-using internal::pkg::proto::collect::SynPostDeviceResp;
-
-using internal::pkg::proto::collect::BoardList;
-using internal::pkg::proto::collect::GetConfigUiReq;
-using internal::pkg::proto::collect::GetConfigUiResp;
 using internal::pkg::proto::collect::PostDriverDebugReq;
 using internal::pkg::proto::collect::PostDriverSettingReq;
 using internal::pkg::proto::collect::PostDriverSettingResp;
@@ -39,11 +42,12 @@ using internal::pkg::proto::collect::PostStatusReq;
 using internal::pkg::proto::collect::PostValueKEResp;
 using internal::pkg::proto::collect::PostValueReq;
 using internal::pkg::proto::collect::PostValueResp;
+using internal::pkg::proto::collect::PostValueToWebResp;
 using internal::pkg::proto::collect::ResourceDebugID;
+using internal::pkg::proto::collect::SynPostDeviceResp;
 using internal::pkg::proto::collect::TaskInfo;
 using internal::pkg::proto::collect::TestResp;
 using internal::pkg::proto::collect::VirtualReq;
-
 using internal::pkg::proto::common::CommonMsg;
 using internal::pkg::proto::common::CommonMsg2;
 
@@ -58,14 +62,13 @@ using internal::pkg::proto::common::UpdateProtocolsReq;
 namespace xbrother {
 namespace xboard {
 
-enum DeviceChangeTaskType
-{
+enum DeviceChangeTaskType {
   DEVICE_UPDATE,
   DEVICE_DEL
 };
 
 class CollectApp : public IApp, public ISouthPlatform {
-  public:
+ public:
   CollectApp();
 
   ~CollectApp() override;
@@ -92,7 +95,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   int BlobPusherDestory(IBlobPusher* blobPusher) override;
   int GetCollectConfig(std::unordered_map<std::string, std::string>& config) override;
 
-  public:
+ public:
   //采集服务接口实现
   int GetTest(const ResourceID* request, TestResp* response);
   int GetValue(const ResourceID* request, GetValueResp* response);
@@ -103,7 +106,8 @@ class CollectApp : public IApp, public ISouthPlatform {
   int DelDevice(const ResourceIDs* request, Empty* response);
   int GetTask(const ResourceID* request, CommonMsg* response);
   int GetTaskCommand(const ResourceID* request, CommonMsg* response);
-  int PostValue(const PostValueReq* request, PostValueResp* response);
+  int PostValue(const PostValueReq* request, PostValueToWebResp* response);
+
   int PostValueKE(const PostValueReq* request, PostValueKEResp* response);
   int PostStatus(const PostStatusReq* request, Empty* response);
   int PostControl(const PostControlReq* request, Empty* response);
@@ -125,8 +129,14 @@ class CollectApp : public IApp, public ISouthPlatform {
   int VirtualOperate(const VirtualReq* request, CommonMsg* response);
 
   int PostConfigUI(const Empty* request, CommonMsg* response);
+  //prometheus
+  int GetMetrics(const Empty* request, std::string& response);
+  //取代
+  int PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request, CommonMsg* response);
+  int PostEnableSubtitute(const BatchEnableSubstitutesRequest* request, CommonMsg* response);
+  int PostDisableSubtitute(const BatchDisableSubstitutesRequest* request, CommonMsg* response);
 
-  private:
+ private:
   //添加设备的具体实现
   int addBoard(const std::shared_ptr<resource::IBoardItem>& board);
 
@@ -159,11 +169,15 @@ class CollectApp : public IApp, public ISouthPlatform {
   int addUpdateFailToTask(std::string resId);
 
   bool checkSpotValueIsSend(const SpotValue& sv);
+
   int delBoardSpotValues(std::string resourceID);
 
+  //取代
+  bool substitute(SpotValue& sv);
+  void initSubstituteConfig();
   // int getSpotValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values);
 
-  private:
+ private:
   static CollectApp* g_pCollectApp;
   AppManager* appmgr_;                //采集服务单例
   std::atomic<bool> isStarted;        //服务启动标志
@@ -176,18 +190,22 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;                            //设备与代理映射
   std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;                //测点缓存快照
   std::unordered_map<std::string, std::shared_ptr<std::unordered_set<std::string>>> devToSpots_;  //设备与测点映射
+  std::unordered_map<std::string, std::shared_ptr<SubstituteConfig>> spotToSubstitute_;           //测点与取代配置映射
 
-  private:
+ private:
 #ifdef LIBGO
-  co_mutex nameToAgentLock_, resToAgentLock_;              //两个映射互斥锁
+  co_mutex nameToAgentLock_,
+      resToAgentLock_;                                     //两个映射互斥锁
   std::shared_ptr<co_chan<std::string>> updateFailQueue_;  //设备更新失败队列
 #else
 
-  std::mutex nameToAgentLock_, resToAgentLock_;                                               //两个映射互斥锁
+  std::mutex nameToAgentLock_,
+      resToAgentLock_;                                                                        //两个映射互斥锁
   std::shared_ptr<std::list<std::pair<std::string, DeviceChangeTaskType>>> updateFailQueue_;  //设备更新队列
   std::mutex updateFailQueueLock_;                                                            //失败队列互斥锁
   std::mutex devToSpotsLock_;
   std::mutex snapshotLock_;
+  std::mutex spotToSubstituteLock_;
 
 #endif
   std::thread collect_main_thread_;               //采集服务主线程

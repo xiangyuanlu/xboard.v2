@@ -3,7 +3,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "c_http_client.h"
+#include "north/util/c_http_client.h"
 #include "pkg/util/md5/md5.h"
 
 namespace xbrother {
@@ -15,7 +15,7 @@ struct BlobClientInfo {
   MD5 md5;
 };
 class BlobFlieMgr {
-  private:
+ private:
   BlobFlieMgr();
 
   ~BlobFlieMgr();
@@ -24,13 +24,13 @@ class BlobFlieMgr {
 
   BlobFlieMgr& operator=(const BlobFlieMgr&) = delete;
 
-  public:
+ public:
   static BlobFlieMgr& Instance() {
     static BlobFlieMgr mgr;
     return mgr;
   }
 
-  public:
+ public:
   //录波文件推送接口
   int open(const std::string& ip, int port, const std::string& guid, const std::string& param);
   int write(const std::string& url, const std::string& param,
