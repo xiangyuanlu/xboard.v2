@@ -92,8 +92,8 @@ int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
       auto cmdSantak = std::dynamic_pointer_cast<SantakCommand>(cmdR);
       if (cmdSantak->TryPushSpot(spot, cmdId, spotIdInCmdInt)) {
         board->spotByIdx_[spot->id] = spot;
+        cmdSantak->SetPriority(priority);
         break;
-        // cmdSantak->SetPriority(priority);
       }
     }
   }
