@@ -172,12 +172,18 @@ message PostValueReq {
 	string resource_id = 1 [json_name="resource_id"];
 	repeated string spots = 2 [json_name="spots"];
 }
-
 //PostValue 结果
 message PostValueResp {
 	string resource_id = 1 [json_name="resource_id"];
-	repeated internal.pkg.proto.common.SpotValue spots = 2 [json_name="spots"];
+	repeated internal.pkg.proto.common.SpotValueToWeb spots = 2 [json_name="spots"];
 }
+
+//PostValueToWebResp 结果
+message PostValueToWebResp {
+	string resource_id = 1 [json_name="resource_id"];
+	repeated internal.pkg.proto.common.SpotValueToWeb spots = 2 [json_name="spots"];
+}
+
 
 //PostValueKE 结果
 message PostValueKEResp {
@@ -264,4 +270,33 @@ message SynPostDeviceResp {
 	repeated AddBoardErrMsg err_list = 1 [json_name="err_list"];
 }
 
+
+//取代功能proto
+message Substitute {
+  // @RoutingKey
+  string resource_id   = 1 [json_name="resource_id"];
+  bool   val_is_nan    = 2 [json_name="val_is_nan"]; // for json only
+  double val           = 3 [json_name="val"];
+  bool   is_str        = 4 [json_name="is_str"];
+  string str           = 5 [json_name="str"];
+  // 定义看文档枚举.
+  int32  quality       = 6 [json_name="quality"];
+}
+
+
+message BatchEnableSubstitutesRequest {
+  repeated string resource_ids   = 1 [json_name="resource_ids"];
+}
+
+message BatchDisableSubstitutesRequest {
+  repeated string resource_ids   = 1 [json_name="resource_ids"];
+}
+
+message BatchUpdateSubstitutesRequest {
+  repeated Substitute substitutes = 1 [json_name="substitutes"];
+}
+
+message BatchUpdateSubstitutesResponse {
+  repeated Substitute substitutes = 1 [json_name="substitutes"];
+}
 

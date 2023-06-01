@@ -7,7 +7,7 @@
 #include "spot_value.h"
 
 class Spot {
-  public:
+ public:
   uint32_t id;  //  测点序号
   std::string standard_id;
   std::string resource_id;
@@ -21,14 +21,14 @@ class Spot {
   bool isDisplay;
   uint64_t data_ms = 0;  //数据时间
   std::mutex mtxVal_;
-  std::variant<int64_t, double, std::string> lastValue_ = int64_t(0);
+  std::variant<int64_t, double, std::string> lastValue_ = "-";
   // SpotValue spot_value_;
   bool can_publish_;
   virtual ~Spot() = default;
 };
 
 class virtual_spot : public Spot {
-  public:
+ public:
   float lower = 0.000000;
   float upper = 100.000000;
 };

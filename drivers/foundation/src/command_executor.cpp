@@ -24,17 +24,36 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   auto sts_publish = sts;
   for (auto& spot : spotList) {
     std::string valTxt;
+    int valueQuality = XbrotherValueQuality::Good;
+    int valueLable = XbrotherValueLable::NoLable;
     do {
+      auto brd = command.board_.lock();
       if (sts != XbrotherStatus::Normal) {
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
-        result = "-";
+
         //第一次采就中断的情况
         if (spot->data_ms == 0) {
           //数据时间取第一次采集时间
           spot->data_ms = static_cast<uint64_t>(now_ms);
         }
+        if (brd != nullptr && brd->status_.Value() == XbrotherStatus::Normal) {
+          valueQuality = XbrotherValueQuality::OldData;
+          if (spot->lastValue_.index() == 2 && std::get<2>(spot->lastValue_) == "-") {
+            result = brd->break_off_value_;
+          } else {
+            result = spot->lastValue_;
+          }
+        } else if (brd != nullptr && brd->status_.Value() == XbrotherStatus::CommunicationError) {
+          valueQuality = XbrotherValueQuality::Invaild;
+          result = brd->break_off_value_;
+        } else {
+          valueQuality = XbrotherValueQuality::Invaild;
+          result = brd->break_off_value_;
+        }
+
         break;
       }
+
       if (spot->spot_parser_->Parse(buffer, size, result)) {
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
         spot->lastValue_ = result;
@@ -42,7 +61,13 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       } else {
         //解析失败,数据时间等于上一次的值
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
-        result = spot->lastValue_;
+        valueQuality = XbrotherValueQuality::OldData;
+        if (spot->lastValue_.index() == 2 && std::get<2>(spot->lastValue_) == "-") {
+          result = brd->break_off_value_;
+        } else {
+          result = spot->lastValue_;
+        }
+
         sts_publish = XbrotherStatus::ErrorData;
       }
 
@@ -59,7 +84,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         break;
     }
 
-    valList.emplace_back(0, spot->spot_type, 0, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(now_ms), spot->id, sts_publish, spot->resource_id,
+    valList.emplace_back(valueQuality, spot->spot_type, valueLable, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(now_ms), spot->id, sts_publish, spot->resource_id,
                          spot->standard_id, valTxt);
   }
   if (valList.size() > 0) {
