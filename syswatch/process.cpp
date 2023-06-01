@@ -222,11 +222,11 @@ string processes::restart(const std::string &param) {
 string process::times() {
   struct rusage usage;
   if (state_ == "RUNING") {
-    auto curTime =  std::chrono::steady_clock::now();
+    auto curTime = std::chrono::steady_clock::now();
     auto dataDuration = std::chrono::duration_cast<std::chrono::seconds>(curTime - runTime_).count();
-    int h = dataDuration/3600;
-    int m = (dataDuration/60) % 60;
-    int s = dataDuration%60;
+    int h = dataDuration / 3600;
+    int m = (dataDuration / 60) % 60;
+    int s = dataDuration % 60;
     string tStr = to_string(h) + ":" + to_string(m) + ":" + to_string(s);
     return tStr;
   }
@@ -317,7 +317,6 @@ void processes::parseConfig(string path) {
     int fd = open(path_.c_str(), O_RDWR | O_CREAT, 0660);
     if (fd >= 0) {
       write(fd, cfgIni.cbegin(), cfgIni.size());
-
       close(fd);
       system("sync");
     }
@@ -357,6 +356,13 @@ void processes::parseConfig(string path) {
         item.env_[val[0]] = val[1];
       }
     }
+    //keep_alive
+    auto keep_alive_line = reader.Get(sec, "keep_alive_url", "");
+    if (keep_alive_line != "") {
+      item.keep_alive_url = keep_alive_line;
+      SPDLOG_ERROR(" item.keep_alive_url:{0}", item.keep_alive_url);
+    }
+
     conf[item.programName_] = item;
   }
 }

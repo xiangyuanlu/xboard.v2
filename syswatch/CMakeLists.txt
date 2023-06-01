@@ -4,6 +4,7 @@ set(TARGET_NAME syswatch)
 project(syswatch)
 
 # set(CMAKE_CXX_STANDARD 11)
+
 SET(CMAKE_CXX_FLAGS_DEBUG "-g")
 add_definitions("-Wall -g -w")
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pthread")
@@ -24,6 +25,8 @@ aux_source_directory("./pipe" pipe)
 
 add_executable(${PROJECT_NAME} ${curs} ${handy} ${pipe})
 
-target_link_libraries(${TARGET_NAME} PRIVATE resource_ini atomic spdlog::spdlog)
+include(cinatra)
+include(asio)
+target_link_libraries(${TARGET_NAME} PRIVATE resource_ini atomic spdlog::spdlog cinatra asio stdc++fs)
 
 

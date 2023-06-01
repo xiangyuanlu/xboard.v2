@@ -27,6 +27,8 @@ class supervise {
   void wait();
   //向看门狗发送消息
   void sendWatchDog();
+  //心跳监控功能，自监控保活
+  void keepAlive();
   //安键功能
   void recovery();
   //根据xbroad的存在确定灯是不是亮的
