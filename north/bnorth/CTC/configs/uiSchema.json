@@ -35,7 +35,9 @@
                 "type": "string",
                 "ui:options": {
                     "placeholder": "请输入注册机IP"
-                }
+                },
+                "pattern": "/^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$/",
+                "err:pattern": "非法的IP地址"
             },
             "registerPort": {
                 "default": "8090",
@@ -47,8 +49,8 @@
                 "ui:options": {
                     "placeholder": "（0~65535）"
                 },
-                "minimum": 0,
-                "maximum": 65535
+                "pattern": "/^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$/",
+                "err:pattern": "必须为0到65535之间的数字"
             },
             "registerName": {
                 "default": "",
@@ -94,7 +96,9 @@
                 "type": "string",
                 "ui:options": {
                     "placeholder": "请输入SU IP"
-                }
+                },
+                "pattern": "/^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$/",
+                "err:pattern": "非法的IP地址"
             },
             "SU_port": {
                 "default": "8090",
@@ -106,8 +110,8 @@
                 "ui:options": {
                     "placeholder": "（0~65535）"
                 },
-                "minimum": 0,
-                "maximum": 65535
+                "pattern": "/^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$/",
+                "err:pattern": "必须为0到65535之间的数字"
             },
             "SU_address": {
                 "default": "/services/SUService",

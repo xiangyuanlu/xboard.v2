@@ -15,7 +15,7 @@ bool DOContainer::Load(const SpotProxy<SpotResource>& spotNode) {
 bool AOContainer::Load(const SpotProxy<SpotResource>& spotNode) {
   const auto& spotIndexer = CTCCenter::GetInstance().GetIndexer().GetSpotIndexer();
   m_resourceID = spotNode.resourceID;
-  m_currentValue = spotNode.spotData.spotValuePtr->value;
+  m_currentValue = spotNode.spotData.spotValuePtr->spotValue.value;
   return true;
 }
 

@@ -27,11 +27,6 @@ enum ContextNoticeType {
   Finish = (1 << 2),  //文件解析完成
 };
 
-enum class ResourceType {
-  Device,  //设备
-  Spot     //测点
-};
-
 struct StdConfigOption {
   std::string absoluteVal;
   std::string alarmLevel;
@@ -59,6 +54,8 @@ using FinishCallback = std::function<void(size_t)>;
 class ResourceContext {
  public:
   bool LoadFile(const std::string& path, const std::unordered_map<std::string, int>& header2index);
+
+  bool CheckFile(const std::string& path, const std::unordered_map<int, std::string>& sub2name, std::string& errorMsg);
 
   void RegisterClearNotic(const std::string& name, ClearCallback callback);
   void RegisterParseNotic(const std::string& name, ParseCallback callback);

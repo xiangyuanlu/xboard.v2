@@ -150,28 +150,15 @@ int CTCCenter::UpdateOption(const XnorthOption& option) {
   try {
     optionJson = nlohmann::json::parse(option.option());
   } catch (const std::exception& e) {
-    Error("parse bnorth option error:{}", e.what());
+    Error("bnorth: parse option error:{}", e.what());
     return PARAMS_ERROR;
   };
-  m_cfg->localInfoConf.SUIP = optionJson[CTCDefine::SU_IP];
-  m_cfg->localInfoConf.SUID = optionJson[CTCDefine::SU_ID];
-  m_cfg->localInfoConf.hardwareVersion = optionJson[CTCDefine::HARDWARE_VERSION];
+  if (!UpdateGlobalOption(optionJson)) return CONFIG_ERROR;
   if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
   auto clientPtr = m_clientMgr->GetClient(option.id());
   if (clientPtr) {
     clientPtr->UpdateOption(optionJson);
   } else {
-    //如果su.wsdl文件存在（上传了新的）将该文件迁移到客户端目录
-    std::string wsdlPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.clientConf.SCwsdlName;
-    if (access(wsdlPath.c_str(), F_OK) == F_OK) {
-      std::string targetPath = m_cfg->commonConf.BNorthHome + option.id() + "/";
-      std::string cmd =
-          "mkdir -p " + targetPath + "&& mv " + wsdlPath + " " + targetPath + m_cfg->commonConf.clientConf.SCwsdlName;
-      if (0 != system(cmd.c_str())) {
-        Error("bnorth: executed command: {} failed", cmd);
-        return UNKNOW_ERROR;
-      }
-    }
     m_clientMgr->AddClient<CTCClient>(option.id(), optionJson);
   }
 
@@ -219,6 +206,7 @@ int CTCCenter::FreeNorth() {
 /*拓展接口,url各参数代表的功能:
 export:导出文件路径
 import:导入文件路径
+check:校验,如果是在连接信息页面上传,需要立即应用
 dynamicOption:北向APP获取插件的动态参数,并将配置写回
 linkSchema:连接信息样式
 commandSchema:指令列表样式
@@ -233,18 +221,23 @@ int CTCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
   if (url == "export") {
     //导出文件
     //可自定义配置的参数su.wsdl,sc.wsdl,config.csv;在连接信息上固定的参数:initMap
-    if (params != "initMap")
+    if (params != CTCDefine::INIT_MAP)
       result = m_cfg->commonConf.BNorthHome + params;
     else
-      result = m_cfg->commonConf.BNorthHome + "config.csv";
+      result = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
     //文件是否存在已在API层判断
     return SUCCESS_X;
   } else if (url == "import") {
     //上传文件
-    if (params != "initMap")
-      result = m_cfg->commonConf.BNorthHome + "temp/" + params;
-    else
-      result = m_cfg->commonConf.BNorthHome + "temp/config.csv";
+    result = m_cfg->commonConf.BNorthHome + "temp/" + params;
+    return SUCCESS_X;
+  } else if (url == "check") {
+    //只检查映射表
+    if (params == m_cfg->commonConf.fileConf.initMap) {
+      if (!ResourceMgr::GetInstance()->CheckCSVResource(
+              m_cfg->commonConf.BNorthHome + "temp/" + m_cfg->commonConf.fileConf.initMap, result))
+        return FORMAT_ERROR;
+    }
     return SUCCESS_X;
   } else if (url == "dynamicOption") {
     //动态参数,只需要知道成功还是失败即可
@@ -266,50 +259,7 @@ int CTCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
     GetDebugConfig(result);
     return SUCCESS_X;
   } else if (url == "loadFile") {
-    //将文件从临时目录移动到使用的目录
-    bool loadFlag = false;
-    nlohmann::json optionJson = nlohmann::json::parse(option.option());
-    //若上传过新的文件，前端在提交文件名的值的时候会添加一个隐藏符号来标识更新过文件
-    std::string SU_wsdlName = optionJson["SU_wsdl"];
-    std::string SC_wsdlName = optionJson["SC_wsdl"];
-    std::string initMapName = optionJson["initMap"];
-    if (SU_wsdlName != "su.wsdl" && SU_wsdlName != "请先上传文件") {
-      std::string cmd =
-          "mv " + m_cfg->commonConf.BNorthHome + "temp/su.wsdl " + m_cfg->commonConf.BNorthHome + "su.wsdl";
-      if (0 != system(cmd.c_str())) {
-        optionJson["SU_wsdl"] = "请先上传文件";
-        return UNKNOW_ERROR;
-      }
-      optionJson["SU_wsdl"] = "su.wsdl";
-      loadFlag = true;
-    }
-    if (SC_wsdlName != "sc.wsdl" && SC_wsdlName != "请先上传文件") {
-      std::string cmd =
-          "mv " + m_cfg->commonConf.BNorthHome + "temp/sc.wsdl " + m_cfg->commonConf.BNorthHome + "sc.wsdl";
-      if (0 != system(cmd.c_str())) {
-        optionJson["SU_wsdl"] = "请先上传文件";
-        return UNKNOW_ERROR;
-      }
-      optionJson["SC_wsdl"] = "sc.wsdl";
-      loadFlag = true;
-    }
-    if (initMapName != "config.csv" && initMapName != "请先上传文件") {
-      std::string cmd =
-          "mv " + m_cfg->commonConf.BNorthHome + "temp/config.csv " + m_cfg->commonConf.BNorthHome + "config.csv";
-      if (0 != system(cmd.c_str())) {
-        optionJson["SU_wsdl"] = "请先上传文件";
-        return UNKNOW_ERROR;
-      }
-      optionJson["initMap"] = "config.csv";
-      loadFlag = true;
-    }
-    if (loadFlag) {
-      XnorthOption northOption;
-      northOption.CopyFrom(option);
-      northOption.set_option(optionJson.dump());
-      result = northOption.SerializeAsString();
-    }
-    return SUCCESS_X;
+    return CheckUploadedFile(option, result) ? SUCCESS_X : UNKNOW_ERROR;
   } else if (url == "getCommandArgs") {
     if (option.id().empty()) return PARAMS_ERROR;
     //每个客户端可以保存不同的指令参数
@@ -324,7 +274,7 @@ int CTCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
     auto dirPath = m_cfg->commonConf.BNorthHome + option.id();
     return SetCommandArg(dirPath, params);
   }
-  return SUCCESS_X;
+  return UNKNOW_ERROR;
 }
 
 bool CTCCenter::Control(const std::string& resourceID, const std::string& sValue, std::string& errResult) {
@@ -355,20 +305,37 @@ bool CTCCenter::InitConfig() {
   return true;
 }
 
+//更新全局信息,有冲突或失败时返回false
+bool CTCCenter::UpdateGlobalOption(const nlohmann::json& optionJson) {
+  auto SU_IPIt = optionJson.find(CTCDefine::SU_IP);
+  auto SU_IDIt = optionJson.find(CTCDefine::SU_ID);
+  auto hardwareVersionIt = optionJson.find(CTCDefine::HARDWARE_VERSION);
+  if (SU_IPIt == optionJson.end() || SU_IDIt == optionJson.end() || hardwareVersionIt == optionJson.end()) {
+    return false;
+  }
+  std::string newSUID = *SU_IDIt;
+  if (!m_cfg->localInfoConf.SUID.empty() && m_cfg->localInfoConf.SUID != newSUID) {
+    Error("bnorth: get conflict SUID: {}, current: {}", newSUID, m_cfg->localInfoConf.SUID);
+    return false;
+  }
+
+  m_cfg->localInfoConf.SUID = newSUID;
+  m_cfg->localInfoConf.SUIP = *SU_IPIt;
+  m_cfg->localInfoConf.hardwareVersion = *hardwareVersionIt;
+  return true;
+}
+
 //设置动态参数
 bool CTCCenter::SetDynamicOption(const XnorthOption& northOption, std::string& result) {
   nlohmann::json optionJson = nlohmann::json::parse(northOption.option());
   bool updateFlag = m_clientMgr->GetClientOption(northOption.id(), optionJson);
   // SU信息,每个AU02都不一样
   auto hardwareModelIt = optionJson.find(CTCDefine::HARDWARE_MODEL);
-  auto hardwareVersionIt = optionJson.find(CTCDefine::HARDWARE_VERSION);
   auto softwareVersionIt = optionJson.find(CTCDefine::SOFTWARE_VERSION);
-  if (hardwareModelIt == optionJson.end() || hardwareVersionIt == optionJson.end() ||
-      softwareVersionIt == optionJson.end() || std::string(*hardwareModelIt) == m_cfg->localInfoConf.hardwareModel ||
-      std::string(*hardwareVersionIt) == m_cfg->localInfoConf.hardwareVersion ||
+  if (hardwareModelIt == optionJson.end() || softwareVersionIt == optionJson.end() ||
+      std::string(*hardwareModelIt) == m_cfg->localInfoConf.hardwareModel ||
       std::string(*softwareVersionIt) == m_cfg->localInfoConf.softwareVersion) {
     optionJson[CTCDefine::HARDWARE_MODEL] = m_cfg->localInfoConf.hardwareModel;
-    optionJson[CTCDefine::HARDWARE_VERSION] = m_cfg->localInfoConf.hardwareVersion;
     optionJson[CTCDefine::SOFTWARE_VERSION] = m_cfg->localInfoConf.softwareVersion;
     updateFlag = true;
   }
@@ -383,6 +350,59 @@ bool CTCCenter::SetDynamicOption(const XnorthOption& northOption, std::string& r
     return true;
   }
   return false;
+}
+
+//一次性检查临时区域的所有文件,有更新的就移动
+bool CTCCenter::CheckUploadedFile(const XnorthOption& northOption, std::string& result) {
+  bool loadFlag = false;
+  nlohmann::json optionJson = nlohmann::json::parse(northOption.option());
+  //若上传过新的文件，前端在提交文件名的值的时候会添加一个隐藏符号来标识更新过文件
+  //由于连接信息并不会显示文件名称,失败时直接将文件改成默认名称即可
+  std::string SU_wsdlName = optionJson[CTCDefine::SU_WSDL];
+  std::string SC_wsdlName = optionJson[CTCDefine::SC_WSDL];
+  std::string initMapName = optionJson[CTCDefine::INIT_MAP];
+  if (SU_wsdlName != m_cfg->commonConf.serverConf.SUwsdlName && SU_wsdlName != CTCDefine::DEFAULT_FILE_NAME) {
+    std::string cmd = "mv " + m_cfg->commonConf.BNorthHome + "temp/" + m_cfg->commonConf.serverConf.SUwsdlName + " " +
+                      m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
+    if (0 != system(cmd.c_str())) {
+      Error("bnorth: executed command: {} failed", cmd);
+      optionJson[CTCDefine::SU_WSDL] = CTCDefine::DEFAULT_FILE_NAME;
+      return UNKNOW_ERROR;
+    }
+    optionJson[CTCDefine::SU_WSDL] = m_cfg->commonConf.serverConf.SUwsdlName;
+    loadFlag = true;
+  }
+  if (SC_wsdlName != m_cfg->commonConf.clientConf.SCwsdlName && SC_wsdlName != CTCDefine::DEFAULT_FILE_NAME) {
+    std::string targetDir = m_cfg->commonConf.BNorthHome + northOption.id() + "/";
+    std::string cmd = "mkdir -p " + targetDir + "&& mv " + m_cfg->commonConf.BNorthHome + "temp/" +
+                      m_cfg->commonConf.clientConf.SCwsdlName + " " + targetDir +
+                      m_cfg->commonConf.clientConf.SCwsdlName;
+    if (0 != system(cmd.c_str())) {
+      Error("bnorth: executed command: {} failed", cmd);
+      optionJson[CTCDefine::SC_WSDL] = CTCDefine::DEFAULT_FILE_NAME;
+      return UNKNOW_ERROR;
+    }
+    optionJson[CTCDefine::SC_WSDL] = m_cfg->commonConf.clientConf.SCwsdlName;
+    loadFlag = true;
+  }
+  if (initMapName != m_cfg->commonConf.fileConf.initMap && initMapName != CTCDefine::DEFAULT_FILE_NAME) {
+    std::string cmd = "mv " + m_cfg->commonConf.BNorthHome + "temp/" + m_cfg->commonConf.fileConf.initMap + " " +
+                      m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
+    if (0 != system(cmd.c_str())) {
+      Error("bnorth: executed command: {} failed", cmd);
+      optionJson[CTCDefine::INIT_MAP] = CTCDefine::DEFAULT_FILE_NAME;
+      return UNKNOW_ERROR;
+    }
+    optionJson[CTCDefine::INIT_MAP] = m_cfg->commonConf.fileConf.initMap;
+    loadFlag = true;
+  }
+  if (loadFlag) {
+    XnorthOption cvtOption;
+    cvtOption.CopyFrom(northOption);
+    cvtOption.set_option(optionJson.dump());
+    result = cvtOption.SerializeAsString();
+  }
+  return true;
 }
 
 int CTCCenter::GetCfgFileContent(const std::string& fileName, std::string& result) {

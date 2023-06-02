@@ -9,6 +9,8 @@ class CTCDefine {
   //公共
 
   constexpr static const char *TIME_FORMAT = "%Y-%m-%d %H:%M:%S";
+  constexpr static const char *INIT_MAP = "initMap";
+  constexpr static const char *DEFAULT_FILE_NAME = "请先上传文件";
 
   //注册配置
 

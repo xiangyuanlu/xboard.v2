@@ -16,20 +16,44 @@ bool ResourceIndex::Load(const std::string& indexFilePath) {
     return false;
 
   int index = 0;
-  for (auto& [key, value] : deviceIt->items()) {
-    m_sourceIndex.emplace(key, value);
+  // subAndName第一位是表格索引,第二位是表头名称
+  // for (auto& [key, subAndName] : deviceIt->items()) {
+  //   m_sourceIndex.emplace(key, std::atoi(std::string(subAndName[0]).c_str()));
+  //   m_sourceNames.emplace(key, std::string(subAndName[1]));
+  //   m_deviceIndex.emplace(key, index);
+  //   index++;
+  // }
+  // index = 0;
+  // for (auto& [key, subAndName] : spotStoredIt->items()) {
+  //   m_sourceIndex.emplace(key, std::atoi(std::string(subAndName[0]).c_str()));
+  //   m_sourceNames.emplace(key, std::string(subAndName[1]));
+  //   m_spotStoredIndex.emplace(key, index);
+  //   index++;
+  // }
+  // index = 0;
+  // for (auto& [key, subAndName] : spotTempIt->items()) {
+  //   m_sourceIndex.emplace(key, std::atoi(std::string(subAndName[0]).c_str()));
+  //   m_sourceNames.emplace(key, std::string(subAndName[1]));
+  //   m_spotTempIndex.emplace(key, index);
+  //   index++;
+  // }
+  for (auto& [key, subAndName] : deviceIt->items()) {
+    m_sourceIndex.emplace(key, std::atoi(std::string(subAndName[0]).c_str()));
+    m_sourceNames.emplace(std::atoi(std::string(subAndName[0]).c_str()), std::string(subAndName[1]));
     m_deviceIndex.emplace(key, index);
     index++;
   }
   index = 0;
-  for (auto& [key, value] : spotStoredIt->items()) {
-    m_sourceIndex.emplace(key, value);
+  for (auto& [key, subAndName] : spotStoredIt->items()) {
+    m_sourceIndex.emplace(key, std::atoi(std::string(subAndName[0]).c_str()));
+    m_sourceNames.emplace(std::atoi(std::string(subAndName[0]).c_str()), std::string(subAndName[1]));
     m_spotStoredIndex.emplace(key, index);
     index++;
   }
   index = 0;
-  for (auto& [key, value] : spotTempIt->items()) {
-    m_sourceIndex.emplace(key, value);
+  for (auto& [key, subAndName] : spotTempIt->items()) {
+    m_sourceIndex.emplace(key, std::atoi(std::string(subAndName[0]).c_str()));
+    m_sourceNames.emplace(std::atoi(std::string(subAndName[0]).c_str()), std::string(subAndName[1]));
     m_spotTempIndex.emplace(key, index);
     index++;
   }
@@ -37,6 +61,8 @@ bool ResourceIndex::Load(const std::string& indexFilePath) {
 }
 
 const std::unordered_map<std::string, int>& ResourceIndex::GetSourceIndexs() const { return m_sourceIndex; }
+
+const std::unordered_map<int, std::string>& ResourceIndex::GetSourceNames() const { return m_sourceNames; }
 
 const std::unordered_map<std::string, int>& ResourceIndex::GetDeviceIndexs() const { return m_deviceIndex; }
 

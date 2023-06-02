@@ -3,21 +3,24 @@
 #include <functional>
 #include <shared_mutex>
 
-#include "pkg/boarddef/spot_value.h"
+#include "spot_resource.h"
 
 namespace xbrother {
 namespace xboard {
 
-using Rid2SpotData = std::unordered_map<std::string, std::shared_ptr<SpotValue>>;
+using Rid2SpotData = std::unordered_map<std::string, std::shared_ptr<BSpotValue>>;
 
 // using ValueUpdateCallback = std::function<void(const std::string&, const SpotProxy<SpotValuePtr>&)>;
 
 class SpotCache {
  public:
-  std::shared_ptr<SpotValue> SetSpot(const std::string& resourceID);
+  std::shared_ptr<BSpotValue> SetSpot(const std::string& resourceID);
 
   void UpdateValue(const std::shared_ptr<SpotValue>& boardInfo,
                    const std::shared_ptr<std::vector<SpotValue>>& spotValues);
+
+  //测点告警和恢复时均需要调用
+  bool SetSpotAlarm(const std::string& resourceID, int alarmLevel);
 
   void Clear();
 

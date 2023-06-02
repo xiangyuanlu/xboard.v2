@@ -6,8 +6,8 @@ namespace xbrother {
 namespace xboard {
 
 //添加测点，返回这个测点的指针(只在尚未创建时创建对象)
-std::shared_ptr<SpotValue> SpotCache::SetSpot(const std::string& resourceID) {
-  std::shared_ptr<SpotValue> valuePtr;
+std::shared_ptr<BSpotValue> SpotCache::SetSpot(const std::string& resourceID) {
+  std::shared_ptr<BSpotValue> valuePtr;
   auto deviceRid = bnorth_util::GetParentID(resourceID);
   auto localSpotsIt = m_localDeviceSpots.find(deviceRid);
   //没有设备就创建
@@ -18,7 +18,9 @@ std::shared_ptr<SpotValue> SpotCache::SetSpot(const std::string& resourceID) {
   auto spotIt = rid2SpotData.find(resourceID);
   //没有测点就创建
   if (spotIt == rid2SpotData.end()) {
-    valuePtr = std::make_shared<SpotValue>();
+    valuePtr = std::make_shared<BSpotValue>();
+    valuePtr->spotValue.value = BNORTH_SPOTVALUE_INIT;
+    valuePtr->alarmLevel = BNORTH_SPOTALARM_INIT;
     rid2SpotData[resourceID] = valuePtr;
   } else {
     valuePtr = spotIt->second;
@@ -35,10 +37,21 @@ void SpotCache::UpdateValue(const std::shared_ptr<SpotValue>& boardInfo,
       auto spotIt = device2postsIt->second.find(spotValue.resource_id);
       if (spotIt != device2postsIt->second.end()) {
         //值队列推送的是数组指针，不去猜测实现方式，直接复制一份测点值SpotValue
-        *spotIt->second = spotValue;
+        spotIt->second->spotValue = spotValue;
       }
     }
   }
+}
+
+bool SpotCache::SetSpotAlarm(const std::string& resourceID, int alarmLevel) {
+  auto deviceRid = bnorth_util::GetParentID(resourceID);
+  auto localSpotsIt = m_localDeviceSpots.find(deviceRid);
+  if (localSpotsIt == m_localDeviceSpots.end()) return false;
+  auto& rid2SpotData = localSpotsIt->second;
+  auto spotIt = rid2SpotData.find(resourceID);
+  if (spotIt == rid2SpotData.end()) return false;
+  spotIt->second->alarmLevel = alarmLevel;
+  return true;
 }
 
 void SpotCache::Clear() {

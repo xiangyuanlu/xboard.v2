@@ -67,6 +67,29 @@ bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map
   return true;
 }
 
+/**
+ * @brief 校验配置表表头
+ *
+ * @param path 文件绝对路径
+ * @param sub2name 表头索引
+ * @param errorMsg 校验结果
+ * @return bool
+ */
+bool ResourceContext::CheckFile(const std::string& path, const std::unordered_map<int, std::string>& sub2name,
+                                std::string& errorMsg) {
+  rapidcsv::Document tempDoc(path);
+  auto colNames = tempDoc.GetColumnNames();
+  int rowSize = colNames.size();
+  //以配置的索引文件为准
+  for (const auto& [sub, labelName] : sub2name) {
+    if (sub >= rowSize || labelName != colNames[sub]) {
+      errorMsg = "第" + std::to_string(sub) + "列:" + colNames[sub] + " 应为:" + labelName;
+      return false;
+    }
+  }
+  return true;
+}
+
 void ResourceContext::SetRowData(const std::string& id, const StdConfigOption& data,
                                  const std::unordered_map<std::string, int>& header2index) {
   auto itAbs = header2index.find(RuleAttributeLabel::ABSOLUTEVAL);

@@ -8,7 +8,7 @@ namespace xbrother {
 namespace xboard {
 
 namespace TSemaphoreAdapter {
-bool Spot2TSemaphore(const SpotProxy<SpotResource>&, const CTCSpotIndexer& indexer, TSemaphore& result);
+bool Spot2TSemaphore(const SpotProxy<SpotResource>& spotSource, const CTCSpotIndexer& indexer, TSemaphore& result);
 }
 
 class TSemaphoreContainer : public ISpotContainer {

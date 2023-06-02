@@ -5,17 +5,11 @@
 // 自行添加和实现容器的Get方法，获取数据(建议直接使用右值转移缓存对象所有权
 // PS：注意内存管理，原则上在Load方法以外，其他地方不允许再使用到传入对象
 
-#include "pkg/boarddef/spot_value.h"
 #include "resource_proxy.h"
+#include "spot_resource.h"
 
 namespace xbrother {
 namespace xboard {
-
-//测点信息是一个字符串信息数组和测点值指针
-struct SpotResource {
-  std::vector<std::string> spotMessage;     //测点信息
-  std::shared_ptr<SpotValue> spotValuePtr;  //测点值
-};
 
 //设备信息是一个字符串信息数组
 using DeviceResource = std::vector<std::string>;  //设备信息

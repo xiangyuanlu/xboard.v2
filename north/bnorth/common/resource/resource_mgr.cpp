@@ -31,6 +31,11 @@ bool ResourceMgr::LoadCSVResource(const std::string& path) {
   return m_resourceContext.LoadFile(path, m_resourceIndex.GetSourceIndexs());
 }
 
+bool ResourceMgr::CheckCSVResource(const std::string& path, std::string& errorMsg) {
+  if (access(path.c_str(), F_OK) != F_OK) return false;
+  return m_resourceContext.CheckFile(path, m_resourceIndex.GetSourceNames(), errorMsg);
+}
+
 //获取单个测点
 bool ResourceMgr::GetSpot(const std::string& thirdDid, const std::string& spid, ISpotContainer& spotContainer) {
   std::shared_lock<std::shared_mutex> locker(m_resMtx);

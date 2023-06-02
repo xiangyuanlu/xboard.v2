@@ -59,7 +59,11 @@ class CTCCenter : public BCenter {
 
   int ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpots);
 
+  bool UpdateGlobalOption(const nlohmann::json& optionJson);
+
   bool SetDynamicOption(const XnorthOption& northOption, std::string& result);
+
+  bool CheckUploadedFile(const XnorthOption& northOption, std::string& result);
 
   int GetCfgFileContent(const std::string& fileName, std::string& result);
 
