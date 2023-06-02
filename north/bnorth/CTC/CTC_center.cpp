@@ -339,8 +339,8 @@ bool CTCCenter::SetDynamicOption(const XnorthOption& northOption, std::string& r
   auto hardwareModelIt = optionJson.find(CTCDefine::HARDWARE_MODEL);
   auto softwareVersionIt = optionJson.find(CTCDefine::SOFTWARE_VERSION);
   if (hardwareModelIt == optionJson.end() || softwareVersionIt == optionJson.end() ||
-      std::string(*hardwareModelIt) == m_cfg->localInfoConf.hardwareModel ||
-      std::string(*softwareVersionIt) == m_cfg->localInfoConf.softwareVersion) {
+      std::string(*hardwareModelIt) != m_cfg->localInfoConf.hardwareModel ||
+      std::string(*softwareVersionIt) != m_cfg->localInfoConf.softwareVersion) {
     optionJson[CTCDefine::HARDWARE_MODEL] = m_cfg->localInfoConf.hardwareModel;
     optionJson[CTCDefine::SOFTWARE_VERSION] = m_cfg->localInfoConf.softwareVersion;
     updateFlag = true;
@@ -364,44 +364,37 @@ bool CTCCenter::CheckUploadedFile(const XnorthOption& northOption, std::string& 
   nlohmann::json optionJson = nlohmann::json::parse(northOption.option());
   //若上传过新的文件，前端在提交文件名的值的时候会添加一个隐藏符号来标识更新过文件
   //由于连接信息并不会显示文件名称,失败时直接将文件改成默认名称即可
-  std::string SU_wsdlName = optionJson[CTCDefine::SU_WSDL];
-  std::string SC_wsdlName = optionJson[CTCDefine::SC_WSDL];
-  std::string initMapName = optionJson[CTCDefine::INIT_MAP];
-  if (SU_wsdlName != m_cfg->commonConf.serverConf.SUwsdlName && SU_wsdlName != CTCDefine::DEFAULT_FILE_NAME) {
-    std::string cmd = "mv " + m_cfg->commonConf.BNorthHome + "temp/" + m_cfg->commonConf.serverConf.SUwsdlName + " " +
-                      m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
-    if (0 != system(cmd.c_str())) {
-      Error("bnorth: executed command: {} failed", cmd);
-      optionJson[CTCDefine::SU_WSDL] = CTCDefine::DEFAULT_FILE_NAME;
-      return UNKNOW_ERROR;
-    }
-    optionJson[CTCDefine::SU_WSDL] = m_cfg->commonConf.serverConf.SUwsdlName;
+  auto SU_wsdlNameIt = optionJson.find(CTCDefine::SU_WSDL);
+  auto SC_wsdlNameIt = optionJson.find(CTCDefine::SC_WSDL);
+  auto initMapNameIt = optionJson.find(CTCDefine::INIT_MAP);
+  if (SU_wsdlNameIt != optionJson.end() && !SU_wsdlNameIt->empty()) {
     loadFlag = true;
+    auto res = BCenter::CheckUploadedFile(*SU_wsdlNameIt, m_cfg->commonConf.serverConf.SUwsdlName,
+                                          CTCDefine::DEFAULT_FILE_NAME, m_cfg->commonConf.BNorthHome);
+    optionJson[CTCDefine::SU_WSDL] = res ? m_cfg->commonConf.serverConf.SUwsdlName : CTCDefine::DEFAULT_FILE_NAME;
   }
-  if (SC_wsdlName != m_cfg->commonConf.clientConf.SCwsdlName && SC_wsdlName != CTCDefine::DEFAULT_FILE_NAME) {
+  if (SC_wsdlNameIt != optionJson.end() && !SC_wsdlNameIt->empty()) {
+    loadFlag = true;
+    //将SC的wsdl文件直接放到客户端目录
     std::string targetDir = m_cfg->commonConf.BNorthHome + northOption.id() + "/";
-    std::string cmd = "mkdir -p " + targetDir + "&& mv " + m_cfg->commonConf.BNorthHome + "temp/" +
-                      m_cfg->commonConf.clientConf.SCwsdlName + " " + targetDir +
-                      m_cfg->commonConf.clientConf.SCwsdlName;
-    if (0 != system(cmd.c_str())) {
-      Error("bnorth: executed command: {} failed", cmd);
+    std::string cmd = "mkdir -p " + targetDir;
+    if (0 == system(cmd.c_str()) &&
+        BCenter::CheckUploadedFile(*SC_wsdlNameIt, m_cfg->commonConf.clientConf.SCwsdlName,
+                                   CTCDefine::DEFAULT_FILE_NAME, m_cfg->commonConf.BNorthHome, targetDir)) {
+      optionJson[CTCDefine::SC_WSDL] = m_cfg->commonConf.clientConf.SCwsdlName;
+    } else {
       optionJson[CTCDefine::SC_WSDL] = CTCDefine::DEFAULT_FILE_NAME;
-      return UNKNOW_ERROR;
     }
-    optionJson[CTCDefine::SC_WSDL] = m_cfg->commonConf.clientConf.SCwsdlName;
-    loadFlag = true;
   }
-  if (initMapName != m_cfg->commonConf.fileConf.initMap && initMapName != CTCDefine::DEFAULT_FILE_NAME) {
-    std::string cmd = "mv " + m_cfg->commonConf.BNorthHome + "temp/" + m_cfg->commonConf.fileConf.initMap + " " +
-                      m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
-    if (0 != system(cmd.c_str())) {
-      Error("bnorth: executed command: {} failed", cmd);
-      optionJson[CTCDefine::INIT_MAP] = CTCDefine::DEFAULT_FILE_NAME;
-      return UNKNOW_ERROR;
-    }
-    optionJson[CTCDefine::INIT_MAP] = m_cfg->commonConf.fileConf.initMap;
+  if (initMapNameIt != optionJson.end() && !initMapNameIt->empty()) {
     loadFlag = true;
+    auto res = BCenter::CheckUploadedFile(*initMapNameIt, m_cfg->commonConf.fileConf.initMap,
+                                          CTCDefine::DEFAULT_FILE_NAME, m_cfg->commonConf.BNorthHome);
+    optionJson[CTCDefine::INIT_MAP] = res ? m_cfg->commonConf.fileConf.initMap : CTCDefine::DEFAULT_FILE_NAME;
+    if (!ResourceMgr::GetInstance()->LoadCSVResource(m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap))
+      return CONFIG_ERROR;
   }
+
   if (loadFlag) {
     XnorthOption cvtOption;
     cvtOption.CopyFrom(northOption);

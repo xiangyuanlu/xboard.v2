@@ -102,6 +102,25 @@ int BCenter::SetCommandArg(const std::string& dirPath, const std::string& comman
   return SUCCESS_X;
 }
 
+//返回是否更新成功
+bool BCenter::CheckUploadedFile(const std::string& commitedName, const std::string& targetName, const char* defaultName,
+                                const std::string& sourceDir, const std::string& targetDir) {
+  if (commitedName != targetName && commitedName != defaultName) {
+    std::string cmd = "mv " + sourceDir + "temp/" + targetName + " " + targetDir + targetName;
+    if (0 == system(cmd.c_str())) return true;
+    Error("bnorth: executed command: {} failed", cmd);
+    std::string rmCmd = "rm " + sourceDir + " temp/" + targetName;
+    Info("bnorth: executed clear temporary file command: {}", rmCmd);
+    system(rmCmd.c_str());
+  }
+  return false;
+}
+
+bool BCenter::CheckUploadedFile(const std::string& commitedName, const std::string& targetName, const char* defaultName,
+                                const std::string& dirPath) {
+  return CheckUploadedFile(commitedName, targetName, defaultName, dirPath, dirPath);
+}
+
 //封装成xboard的success回包
 void BCenter::AdvancedSuccess(std::string& body) {
   nlohmann::json jsonData = {{"error_code", "00"}, {"error_msg", "success"}, {"data", body}};

@@ -67,7 +67,7 @@ bool CTCServer::GetOption(nlohmann::json& result) {
   bool updateFlag = false;
   //白名单
   auto currWhiteList = GetWhiteListString();
-  if (std::string(result[CTCDefine::WHITE_LIST]) == currWhiteList) {
+  if (std::string(result[CTCDefine::WHITE_LIST]) != currWhiteList) {
     result[CTCDefine::WHITE_LIST] = currWhiteList;
     updateFlag = true;
   }
@@ -430,36 +430,27 @@ std::shared_ptr<UserData> CTCServer::SetRMCtrlCmd(const std::shared_ptr<UserData
     deviceSpotResult.ID = deviceTSemaphores.ID;
     //每一组设备下的测点
     for (auto& t_Semaphore : deviceTSemaphores.TSemaphores) {
-      //遥控,用映射值control
-      //遥调增减,先查找初始值,运算后再control
-      //遥调赋值,直接control
       std::string errCause;
+      //分测点类型转化为本地控制方法
       switch (t_Semaphore.Type) {
+        //遥控,使用映射值
         case EnumType::DO: {
           DOContainer spotContainer;
           if (!ResourceMgr::GetInstance()->GetSpot(deviceTSemaphores.ID, t_Semaphore.SPID, spotContainer)) {
-            deviceSpotResult.FailList.push_back(t_Semaphore.SPID);
-            respInfo.Result = EnumResult::FAILURE;
-            respInfo.FailureCode = EnmuFailure::SPID_ERROR;
-            respInfo.FailureCause += (t_Semaphore.SPID + ':' + EnmuFailure::SPID_ERROR + ';');
-            break;
-          }
-          if (CTCCenter::GetInstance().Control(spotContainer.GetResourceID(), spotContainer.GetDOValue(), errCause)) {
-            deviceSpotResult.SuccessList.push_back(t_Semaphore.SPID);
+            errCause = EnmuFailure::SPID_ERROR;
           } else {
-            deviceSpotResult.FailList.push_back(t_Semaphore.SPID);
-            respInfo.Result = EnumResult::FAILURE;
-            respInfo.FailureCode = errCause;
-            respInfo.FailureCause += (t_Semaphore.SPID + ':' + respInfo.FailureCode + ';');
+            CTCCenter::GetInstance().Control(spotContainer.GetResourceID(), spotContainer.GetDOValue(), errCause);
           }
         } break;
+        //遥调,使用值
         case EnumType::AO: {
           AOContainer spotContainer;
           if (!ResourceMgr::GetInstance()->GetSpot(deviceTSemaphores.ID, t_Semaphore.SPID, spotContainer)) {
-            deviceSpotResult.FailList.push_back(t_Semaphore.SPID);
-            respInfo.Result = EnumResult::FAILURE;
-            respInfo.FailureCode = EnmuFailure::SPID_ERROR;
-            respInfo.FailureCause += (t_Semaphore.SPID + ':' + EnmuFailure::SPID_ERROR + ';');
+            errCause = EnmuFailure::SPID_ERROR;
+            break;
+          }
+          if (t_Semaphore.MeasuredVal == BNORTH_SPOTVALUE_DELETED || t_Semaphore.MeasuredVal == BNORTH_SPOTVALUE_INIT) {
+            errCause = EnmuFailure::OTHER_ERROR;
             break;
           }
           //直接改t_Semaphore的
@@ -471,27 +462,23 @@ std::shared_ptr<UserData> CTCServer::SetRMCtrlCmd(const std::shared_ptr<UserData
             t_Semaphore.MeasuredVal = std::to_string(realValue);
           } else if (t_Semaphore.Meanings != EnumDeviceMeanings::Assignment) {
             //非AO的Meanings
-            deviceSpotResult.FailList.push_back(t_Semaphore.SPID);
-            respInfo.Result = EnumResult::FAILURE;
-            respInfo.FailureCode = EnmuFailure::CTRL_PARA_ERROR;
-            respInfo.FailureCause += (t_Semaphore.SPID + ':' + respInfo.FailureCode + ';');
+            errCause = EnmuFailure::CTRL_PARA_ERROR;
             break;
           }
-          if (CTCCenter::GetInstance().Control(spotContainer.GetResourceID(), t_Semaphore.MeasuredVal, errCause)) {
-            deviceSpotResult.SuccessList.push_back(t_Semaphore.SPID);
-          } else {
-            deviceSpotResult.FailList.push_back(t_Semaphore.SPID);
-            respInfo.Result = EnumResult::FAILURE;
-            respInfo.FailureCode = errCause;
-            respInfo.FailureCause += (t_Semaphore.SPID + ':' + respInfo.FailureCode + ';');
-          }
+          CTCCenter::GetInstance().Control(spotContainer.GetResourceID(), t_Semaphore.MeasuredVal, errCause);
         } break;
-        default: {
-          deviceSpotResult.FailList.push_back(t_Semaphore.SPID);
-          respInfo.Result = EnumResult::FAILURE;
-          respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
-          respInfo.FailureCause += (t_Semaphore.SPID + ':' + EnmuFailure::OTHER_ERROR + ';');
-        } break;
+        default:
+          errCause = EnmuFailure::OTHER_ERROR;
+          break;
+      }
+      //设置控制结果
+      if (errCause.empty()) {
+        deviceSpotResult.SuccessList.push_back(t_Semaphore.SPID);
+      } else {
+        deviceSpotResult.FailList.push_back(t_Semaphore.SPID);
+        respInfo.Result = EnumResult::FAILURE;
+        respInfo.FailureCode = errCause;
+        respInfo.FailureCause += (t_Semaphore.SPID + ':' + errCause + ';');
       }
     }
     respInfo.deviceList.push_back(deviceSpotResult);

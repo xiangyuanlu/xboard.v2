@@ -1,5 +1,10 @@
 #pragma once
 
+#include <unordered_map>
+
+namespace xbrother {
+namespace xboard {
+
 class EnumResult {
  public:
   constexpr static const char *FAILURE = "FAILURE";
@@ -51,6 +56,12 @@ enum class EnumType {
   AO = 5   //	遥调信号（模拟输出量）
 };
 
+const static std::unordered_map<std::string, EnumType> strType2EnumType{{"阈值", EnumType::TI},
+                                                                        {"遥信", EnumType::DI},
+                                                                        {"遥测", EnumType::AI},
+                                                                        {"遥控", EnumType::DO},
+                                                                        {"遥调", EnumType::AO}};
+
 //告警事件等级
 enum class EnumAlarmLevel {
   NOALARM = 0,   //		无告警
@@ -99,3 +110,6 @@ class EnumDeviceMeanings {
   constexpr static const char *Increase = "7";      //	信号为遥调量，表示“增加”的操作
   constexpr static const char *Decrease = "8";      //	信号为遥调量，表示“减少”的操作
 };
+
+}  // namespace xboard
+}  // namespace xbrother

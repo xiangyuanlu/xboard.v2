@@ -51,7 +51,7 @@ bool CTCClient::UpdateOption(const nlohmann::json& sourceJson) {
   if (SC_IPIt != sourceJson.end() && SC_portIt != sourceJson.end()) {
     m_SCConf.IP = *SC_IPIt;
     m_SCConf.port = *SC_portIt;
-    m_SCConf.URL = "http://" + m_SCConf.IP + ":" + m_SCConf.port + m_SCConf.address;
+    if (!m_SCConf.IP.empty()) m_SCConf.URL = "http://" + m_SCConf.IP + ":" + m_SCConf.port + m_SCConf.address;
   }
 
   auto SC_inputTemplateIt = sourceJson.find(CTCDefine::SC_INPUT_TEMPLATE);
@@ -180,6 +180,9 @@ bool CTCClient::Login() {
 }
 
 bool CTCClient::CheckLogin() {
+  //如果正确配置,本来是不需要验证采集机URL的
+  //为了防止多个B接口配置同一个SC作为注册机,先验证
+  if (m_SCConf.URL.empty()) return false;
   SUIDInfo reqInfo;
   reqInfo.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
   SoapMessage req({CTCPkType::SUREADY, CTCPkType::SUREADY_CODE}, std::make_shared<UserData>(reqInfo));

@@ -11,6 +11,9 @@ PS：
 #include "CTC_enum.h"
 #include "third_party/xpack-1.0.2/xml.h"
 
+namespace xbrother {
+namespace xboard {
+
 /************************ 基础类型 ************************/
 
 struct TSemaphore {
@@ -338,3 +341,6 @@ struct SetFactoryConfigACKInfo {
   FilListACKInfo FileList;
   XPACK(O(SUID, FileList));
 };
+
+}  // namespace xboard
+}  // namespace xbrother

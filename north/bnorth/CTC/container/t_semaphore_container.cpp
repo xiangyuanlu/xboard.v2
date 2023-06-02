@@ -10,27 +10,41 @@ namespace xboard {
 using namespace ctc;
 
 namespace TSemaphoreAdapter {
+
+// 本地Spot转成TSemaphore,用于获取值
 bool Spot2TSemaphore(const SpotProxy<SpotResource>& spotSource, const CTCSpotIndexer& indexer, TSemaphore& result) {
-  //遥控遥调,status为6(无效),其余为空
-  //其余点是原始数据
-  spotSource.spotData.spotMessage[indexer.SignalType()];
-  if (spotSource.spotData.spotValuePtr->spotValue.value == BNORTH_SPOTVALUE_INIT) {
+  result.SPID = spotSource.spid;
+  auto typeIt = strType2EnumType.find(spotSource.spotData.spotMessage[indexer.SignalType()]);
+  if (typeIt == strType2EnumType.end()) return false;
+  result.Type = typeIt->second;
+  result.ReportTime = util::UnixTime2Str(spotSource.spotData.spotValuePtr->spotValue.timestamp, CTCDefine::TIME_FORMAT);
+
+  if (result.Type < EnumType::DO) {
+    if (result.Type == EnumType::DI) {
+      //遥信,上报**含义
+      result.Meanings = spotSource.spotData.spotValuePtr->alarmLevel == BNORTH_SPOTALARM_INIT
+                            ? EnumDeviceMeanings::Normal
+                            : EnumDeviceMeanings::Alarm;
+    }
+    //阈值,遥信,遥测上报数据
+    if (spotSource.spotData.spotValuePtr->spotValue.value == BNORTH_SPOTVALUE_INIT ||
+        spotSource.spotData.spotValuePtr->spotValue.value == BNORTH_SPOTVALUE_DELETED) {
+      result.Status = EnumState::INVALID;
+    } else {
+      result.Status = EnumState(spotSource.spotData.spotValuePtr->alarmLevel);
+      result.MeasuredVal = spotSource.spotData.spotValuePtr->spotValue.value;
+    }
+  } else {
+    //遥控遥调,只上报测点
+    result.Status = EnumState::INVALID;
   }
-  result.MeasuredVal = spotSource.spotData.spotValuePtr->spotValue.value;
   return true;
 }
 
 }  // namespace TSemaphoreAdapter
 
 bool TSemaphoreContainer::Load(const SpotProxy<SpotResource>& spotNode) {
-  const auto& spotIndexer = CTCCenter::GetInstance().GetIndexer().GetSpotIndexer();
-  // TODO：设置meaning、status，转化Type
-  m_buffer.SPID = spotNode.spid;
-  m_buffer.MeasuredVal = spotNode.spotData.spotValuePtr->spotValue.value;
-  m_buffer.ReportTime = util::UnixTime2Str(spotNode.spotData.spotValuePtr->spotValue.timestamp, CTCDefine::TIME_FORMAT);
-
-  // m_buffer.Type = spotNode.spotData.spotMessage[spotIndexer.SignalType()];
-  return true;
+  return TSemaphoreAdapter::Spot2TSemaphore(spotNode, CTCCenter::GetInstance().GetIndexer().GetSpotIndexer(), m_buffer);
 }
 
 void TSemaphoreContainer::GetTSemaphore(TSemaphore& result) { result = std::move(m_buffer); }
@@ -39,10 +53,7 @@ bool TSemaphoresContainer::Load(const std::unordered_map<std::string, SpotProxy<
   const auto& spotIndexer = CTCCenter::GetInstance().GetIndexer().GetSpotIndexer();
   for (const auto& [key, spotNode] : spotNodes) {
     TSemaphore spot;
-    spot.SPID = key;
-    spot.MeasuredVal = spotNode.spotData.spotValuePtr->spotValue.value;
-    spot.ReportTime = util::UnixTime2Str(spotNode.spotData.spotValuePtr->spotValue.timestamp, CTCDefine::TIME_FORMAT);
-    // spot.Type = spotNode.spotData.spotMessage[spotIndexer.SignalType()];
+    if (!TSemaphoreAdapter::Spot2TSemaphore(spotNode, spotIndexer, spot)) return false;
     m_buffer.emplace_back(spot);
   }
   return true;
@@ -58,10 +69,7 @@ bool AllTSemaphoreContainer::Load(
     deviceTSemaphores.ID = thirdDid;
     for (const auto& [spid, spotNode] : deviceSpots.spotProxys) {
       TSemaphore spot;
-      spot.SPID = spid;
-      spot.MeasuredVal = spotNode.spotData.spotValuePtr->spotValue.value;
-      spot.ReportTime = util::UnixTime2Str(spotNode.spotData.spotValuePtr->spotValue.timestamp, CTCDefine::TIME_FORMAT);
-      // spot.Type = spotNode.spotData.spotMessage[spotIndexer.SignalType()];
+      if (!TSemaphoreAdapter::Spot2TSemaphore(spotNode, spotIndexer, spot)) return false;
       deviceTSemaphores.TSemaphores.emplace_back(spot);
     }
     m_buffer.devices.emplace_back(deviceTSemaphores);

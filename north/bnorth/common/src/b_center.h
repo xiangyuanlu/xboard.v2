@@ -39,6 +39,12 @@ class BCenter {
  protected:
   int SetCommandArg(const std::string& dirPath, const std::string& commandArgs);
 
+  bool CheckUploadedFile(const std::string& commitedName, const std::string& targetName, const char* defaultName,
+                         const std::string& sourceDir, const std::string& targetDir);
+
+  bool CheckUploadedFile(const std::string& commitedName, const std::string& targetName, const char* defaultName,
+                         const std::string& dirPath);
+
   void AdvancedSuccess(std::string& body);
 
   void AdvancedError(std::string& body);

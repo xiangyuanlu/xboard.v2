@@ -6,7 +6,8 @@ namespace xbrother {
 namespace xboard {
 
 #define BNORTH_SPOTVALUE_INIT "-"
-#define BNORTH_SPOTALARM_INIT -1
+#define BNORTH_SPOTVALUE_DELETED "d"
+#define BNORTH_SPOTALARM_INIT 0
 
 struct BSpotValue {
   SpotValue spotValue;  //值结构
