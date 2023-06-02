@@ -1,6 +1,6 @@
 {
     "commonConf": {
-        "BNorthHome": "/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/CTCBNorth/",
+        "BNorthHome": "/xbrother/app/xtemplate/norths/CTCBNorth/",
         "serverConf": {
             "processThreadNum": 4,
             "SUwsdlName": "su.wsdl"
@@ -15,6 +15,7 @@
             "indexConfig": "resourceIndex.json",
             "linkSchema": "linkSchema.json",
             "commandSchema": "commandSchema.json",
+            "columnSchema": "columnSchema.json",
             "defaultCmdArgs": "defaultCmdArgs/",
             "ftpConfig": "ftp_config.json",
             "dbConfig": "db_config.json",
@@ -30,7 +31,7 @@
     "debugConf": {
         "commandList": ["LOGIN", "SUREADY", "ASK_SCHEMECONFIG", "ASK_FACTORYCONFIG", "SEND_FACTORYCONFIG", "SEND_ALARM"],
         "debugInterval": 5,
-        "registerCycle": 60,
+        "registerCycle": 1800,
         "varifySign": false,
         "noRegisterRequired": true
     }

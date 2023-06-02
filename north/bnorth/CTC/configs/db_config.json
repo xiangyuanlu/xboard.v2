@@ -1,7 +1,6 @@
 {
     "db": {
         "dbname": "sqlite",
-        "path": "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/dbs/sqlite/sqlite.db"
-
+        "path": "/xbrother/app/xtemplate/dbs/sqlite/sqlite.db"
     }
 }

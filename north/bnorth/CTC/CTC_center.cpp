@@ -279,6 +279,9 @@ int CTCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
     if (option.id().empty()) return PARAMS_ERROR;
     auto dirPath = m_cfg->commonConf.BNorthHome + option.id();
     return SetCommandArg(dirPath, params);
+  } else if (url == "columnSchema") {
+    //列表页配置
+    return GetCfgFileContent(m_cfg->commonConf.fileConf.columnSchema, result);
   }
   return UNKNOW_ERROR;
 }

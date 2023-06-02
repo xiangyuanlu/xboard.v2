@@ -25,15 +25,16 @@ struct FileConf {
   std::string dbConfig;           //数据库配置文件
   std::string linkSchema;         //连接信息schema
   std::string commandSchema;      //指令schema
+  std::string columnSchema;       //列表头schema
   std::string commandArgs;        //指令参数
   std::string StdSPConfigOption;  //配置方案
   std::string SUConfigInstance;   // SU实例配置
   std::string StdSPDic;           // 配置全表
   std::string FactoryConfig;      //厂家配置文件
-  std::string defaultCmdArgs;  //默认指令参数目录
+  std::string defaultCmdArgs;     //默认指令参数目录
 
-  XPACK(O(initMap, indexConfig, ftpConfig, dbConfig, linkSchema, commandSchema, commandArgs, StdSPConfigOption,
-          SUConfigInstance, StdSPDic, FactoryConfig,defaultCmdArgs));
+  XPACK(O(initMap, indexConfig, ftpConfig, dbConfig, linkSchema, commandSchema, columnSchema, commandArgs,
+          StdSPConfigOption, SUConfigInstance, StdSPDic, FactoryConfig, defaultCmdArgs));
 };
 
 struct BCommonConf {
