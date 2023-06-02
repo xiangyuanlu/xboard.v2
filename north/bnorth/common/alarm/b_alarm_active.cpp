@@ -14,14 +14,13 @@ int BAlarmActive::AddAlarm(const EventInfo &event) {
   return SUCCESS_X;
 }
 
-int BAlarmActive::AddAlarm(const EventInfo &event)
-
 int BAlarmActive::GetAllAlarm(ActiveMap &activeAlarm) {
   activeAlarm = m_mapActiveAlarm;
   return SUCCESS_X;
 }
-int BAlarmActive::GetAlarm(const std::string &eventId,EventInfo &event){
-   auto it = m_mapActiveAlarm.find(eventId);
+
+int BAlarmActive::GetAlarm(const std::string &eventId, EventInfo &event) {
+  auto it = m_mapActiveAlarm.find(eventId);
   if (it != m_mapActiveAlarm.end()) {
     event = it->second;
     return SUCCESS_X;

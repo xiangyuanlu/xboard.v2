@@ -58,8 +58,6 @@ class BAlarmMgr {
 
   void AddDevices(const std::string &device) { m_devices.insert(device); }
 
-  bool  GetAlarmStatus(const std::string &reId, int &status);
-
  private:
   int ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots);
 

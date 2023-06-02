@@ -147,19 +147,19 @@ int BAlarmMgr::DelRule(const string &reId, const string &type) {
 
 int BAlarmMgr::AddActiveAlarm(const EventInfo &event) {
   m_activePtr->AddAlarm(event);
-  ResourceMgr::GetSpotCache()->SetSpotAlarm(event.resourceId, event.level);
+  ResourceMgr::GetInstance()->GetSpotCache()->SetSpotAlarm(event.resourceId, event.level);
   return SUCCESS_X;
 }
 
 int BAlarmMgr::GetAllActiveAlarm(ActiveMap &mapActive) {
-  m_activePtr->GetAlarm(mapActive);
+  m_activePtr->GetAllAlarm(mapActive);
   return SUCCESS_X;
 }
 
 int BAlarmMgr::DelActiveAlarm(const std::string &eventId) {
   EventInfo event;
-  auto ret = m_activePtr->GetAlarm(eventId, event);
-  ResourceMgr::GetSpotCache()->SetSpotAlarm(event.resourceId, 0);
+  m_activePtr->GetAlarm(eventId, event);
+  ResourceMgr::GetInstance()->GetSpotCache()->SetSpotAlarm(event.resourceId, 0);
   return m_activePtr->DelAlarm(eventId);
 }
 
@@ -169,9 +169,5 @@ int BAlarmMgr::AddHistoryAlarm(const EventInfo &event) {
 }
 
 int BAlarmMgr::DelHistoryAlarm(const std::string &eventId) { return m_historyPtr->DelAlarm(eventId); }
-
-bool BAlarmMgr::GetAlarmStatus(const std::string &reId, int &status) {
-  return m_activePtr->GetAlarmStatus(reId, status);
-}
 }  // namespace xboard
 }  // namespace xbrother
