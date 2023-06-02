@@ -245,6 +245,11 @@ bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
     }
   }
 
+  auto cpu = xbrother::util::GetCpuUsageRatio();
+  auto men = xbrother::util::GetMemoryUsageRatio();
+  std::cout << "cpu%:" << cpu << std::endl;
+  std::cout << "men%:" << men << std::endl;
+
   return true;
 }
 

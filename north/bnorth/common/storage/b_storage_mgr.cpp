@@ -4,6 +4,7 @@
 
 #include "b_storage_db_helper.h"
 #include "pkg/error/error_code.h"
+#include "pkg/util/system/system.h"
 #include "src/b_define.h"
 
 namespace xbrother {
@@ -95,10 +96,22 @@ int StorageMgr::TimerLoop() {
     for (auto &handle : m_reid2Storage) {
       handle.second->Check();
     }
+    CheckNewDay();
     usleep(1000);
   }
   return SUCCESS_X;
 }
+int StorageMgr::CheckNewDay() {
+  if (xbrother::util::IsNewDay(m_date)) {
+    auto strTmpDate = xbrother::util::GetDateFileName();
+    m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
+    m_filePath = "/home/xbrother/tmpData/Spot/" + m_date;
+    UpdateFilePath();
+  }
+  return SUCCESS_X;
+}
+
+int StorageMgr::UpdateFilePath() { return SUCCESS_X; }
 
 IBStorage *StorageMgr::CreateStorage(const std::string &rule) {
   StorageRule objRule;
@@ -199,6 +212,14 @@ int StorageMgr::SetStorageRuleData(const std::string &id, const ResourceData &da
   StorageDataConvert::ResourceData2StorageRule(data, storageRule);
   StorageDataConvert::Storage2Json(storageRule, strRule);
   AddStorageRule(data.resourceID, strRule);
+  return SUCCESS_X;
+}
+
+int StorageMgr::UpdateSUID(const std::string &SUID) {
+  m_SUID = SUID;
+  // for (auto &[key, handle] : m_reid2Storage) {
+  //   handle->SetParam("GUID", SUID);
+  // }
   return SUCCESS_X;
 }
 

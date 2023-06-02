@@ -10,16 +10,16 @@ CTCStorageByAbsolute::CTCStorageByAbsolute() {}
 CTCStorageByAbsolute::~CTCStorageByAbsolute() {}
 
 int CTCStorageByAbsolute::Init(const std::string& type) {
-  if (type == "scv" || type == "txt")
-    m_file = std::make_shared<BFileCsv>();
-  else if (type == "xml")
-    m_file = std::make_shared<CTCFileXml>();
+  // if (type == "scv" || type == "txt")
+  //   m_file = std::make_shared<BFileCsv>();
+  // else if (type == "xml")
+  //   m_file = std::make_shared<CTCFileXml>();
 
-  auto strTmpDate = xbrother::util::GetDateFileName();
-  m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
-  m_path = "/home/xbrother/tmpData/Spot/" + m_date;
+  // auto strTmpDate = xbrother::util::GetDateFileName();
+  // m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
+  // m_path = "/home/xbrother/tmpData/Spot/" + m_date;
 
-  m_file->Init(m_path, m_rule.SUID);
+  // m_file->Init(m_path, m_rule.SUID);
 
   return SUCCESS_X;
 }
@@ -37,19 +37,11 @@ int CTCStorageByAbsolute::Storage(const SpotValue& spot) {
     data.resourceId = m_lastValue.resource_id;
     data.triggerVal = spot.value;
     data.meanings = m_rule.absoluteVal;
-    m_file->SaveHis(m_path, data);
+    // m_file->SaveHis(m_path, data);
+    CTCFileXml::GetInstance().SaveHis("", data);
   }
   return SUCCESS_X;
 }
 
-// int CTCStorageByAbsolute::Check() {
-//   if (xbrother::util::IsNewDay(m_date)) {
-//     auto strTmpDate = xbrother::util::GetDateFileName();
-//     m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
-//     m_path = "/home/xbrother/tmpHistory/" + m_date;
-//     m_file->Reset();
-//   }
-//   return SUCCESS_X;
-// }
 }  // namespace xboard
 }  // namespace xbrother

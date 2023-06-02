@@ -54,9 +54,11 @@ class BAlarmMgr {
 
   int GetDevices(std::set<std::string> &devices);
 
-  int AddResourceData(const std::string &id, const ResourceData &data) { m_mapResource[id] = data; }
+  void AddResourceData(const std::string &id, const ResourceData &data) { m_mapResource[id] = data; }
 
-  int AddDevices(const std::string &device) { m_devices.insert(device); }
+  void AddDevices(const std::string &device) { m_devices.insert(device); }
+
+  bool  GetAlarmStatus(const std::string &reId, int &status);
 
  private:
   int ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots);
@@ -68,7 +70,6 @@ class BAlarmMgr {
 
   std::unordered_map<std::string, ResourceData> m_mapResource;
   std::set<std::string> m_devices;
-  int64_t m_curAlarmCount{0};
 };
 }  // namespace xboard
 }  // namespace xbrother

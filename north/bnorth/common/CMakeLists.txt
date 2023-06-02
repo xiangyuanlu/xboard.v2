@@ -41,6 +41,7 @@ target_sources(${TARGET_NAME} PRIVATE
 ./storage/CTC/ctc_storage_interval.cpp
 ./storage/CTC/ctc_storage_precent.cpp
 ./storage/CTC/ctc_storage_multiple.cpp
+./storage/CTC/ctc_storage_mgr.cpp
 
 
 ./log/b_log.cpp

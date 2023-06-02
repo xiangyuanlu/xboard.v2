@@ -1,4 +1,3 @@
-#pragma once
 #include "b_file_csv.h"
 
 #include <chrono>
@@ -22,7 +21,9 @@ int BFileCsv::SaveHistory(const std::string& path, const BaseData& data) { retur
 
 int BFileCsv::SaveHis(const std::string& path, const BaseData& data) { return 0; }
 
-int BFileCsv::Reset() { return 0; }
+int BFileCsv::Reset(const std::string& path) { return 0; }
+
+int BFileCsv::SetParam(const std::string& type, const std::string& param) { return 0; }
 
 // int BFileCsv::Save(const std::string &path, const SPDataInfo &data) {
 //   if (path.empty()) {

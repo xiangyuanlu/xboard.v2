@@ -19,7 +19,7 @@ int BStorageByPrecent::Storage(const SpotValue& spot) {
     data.deviceId = m_rule.deviceId;
     data.deviceName = m_rule.deviceName;
     data.resourceId = m_lastValue.resource_id;
-    m_file->SaveHis("", data);
+    // m_file->SaveHis("", data);
   }
   m_lastValue = spot;
   return SUCCESS_X;

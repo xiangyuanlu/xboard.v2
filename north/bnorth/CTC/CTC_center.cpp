@@ -13,7 +13,8 @@
 #include "pkg/util/strings/x_split.h"
 #include "pkg/util/system/system.h"
 #include "src/common_util.h"
-#include "storage/b_storage_mgr.h"
+#include "storage/CTC/ctc_storage_mgr.h"
+// #include "storage/b_storage_mgr.h"
 
 namespace xbrother {
 namespace xboard {
@@ -36,7 +37,10 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
 
   auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
   auto SUID = m_cfg->localInfoConf.SUID;
-  m_storageMgr = std::make_shared<StorageMgr>(storagePath, SUID);
+  m_storageMgr = std::make_shared<CTCStorageMgr>(storagePath, SUID);
+
+  m_alarmMgr = std::make_shared<BAlarmMgr>();
+  SetCallBack();
 
   auto indexPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.indexConfig;
   if (!ResourceMgr::GetInstance()->Init(indexPath)) return CONFIG_ERROR;
@@ -57,8 +61,9 @@ bool CTCCenter::GetStdConfig2Ftp() {
   std::string instanceFile = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.SUConfigInstance;
   std::string stdSPConfigOption = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.StdSPConfigOption;
   std::string StdSPDic = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.StdSPDic;
-  if (!ResourceMgr::GetInstance()->GetSUConfigInstance(instanceFile) || !xbrother::util::FileExist(stdSPConfigOption) ||
-      !xbrother::util::FileExist(StdSPDic)) {
+  auto GUID = m_cfg->localInfoConf.SUID;
+  if (!ResourceMgr::GetInstance()->GetSUConfigInstance(instanceFile, GUID) ||
+      !xbrother::util::FileExist(stdSPConfigOption) || !xbrother::util::FileExist(StdSPDic)) {
     return false;
   }
   auto stpRootPath = m_ftpServerMgr->GetLocalPath();
@@ -83,7 +88,7 @@ bool CTCCenter::SetStdConfigFromFtp() {
 bool CTCCenter::GetHistoryDataFile() {
   auto strTmpDate = xbrother::util::GetDateFileName();
   auto date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
-  auto loacalPath = "/home/xbrother/tmpHistory/" + date;
+  auto loacalPath = "/home/xbrother/tmpData/Spot/" + date;
   auto stpRootPath = m_ftpServerMgr->GetLocalPath();
   std::string ftpDataFile = stpRootPath + "/TODAYHISDATA/UPLOAD/" + m_cfg->localInfoConf.SUID + "/";
   xbrother::util::MakePath(ftpDataFile);
@@ -155,6 +160,7 @@ int CTCCenter::UpdateOption(const XnorthOption& option) {
   };
   if (!UpdateGlobalOption(optionJson)) return CONFIG_ERROR;
   if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
+  m_storageMgr->UpdateSUID(m_cfg->localInfoConf.SUID);
   auto clientPtr = m_clientMgr->GetClient(option.id());
   if (clientPtr) {
     clientPtr->UpdateOption(optionJson);

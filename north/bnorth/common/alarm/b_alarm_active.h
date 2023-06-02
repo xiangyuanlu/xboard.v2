@@ -10,13 +10,15 @@
 namespace xbrother {
 namespace xboard {
 using ActiveMap = std::unordered_map<std::string, EventInfo>;
+using StatusMap = std::unordered_map<std::string, int>;
 class BAlarmActive {
  public:
   BAlarmActive();
   ~BAlarmActive();
 
   int AddAlarm(const EventInfo &event);
-  int GetAlarm(ActiveMap &activeAlarm);
+  int GetAlarm(const std::string &eventId, EventInfo &event);
+  int GetAllAlarm(ActiveMap &activeAlarm);
   int DelAlarm(const std::string &eventId);
 
  private:

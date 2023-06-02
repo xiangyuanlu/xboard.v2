@@ -60,7 +60,7 @@ class ResourceMgr : public resource::IResourceSubscriber {
 
   void SaveFile() { m_resourceContext.Save2File(); }
 
-  bool GetSUConfigInstance(const std::string& filePath);
+  bool GetSUConfigInstance(const std::string& filePath,const std::string &GUID);
 
  protected:
   void OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) final;

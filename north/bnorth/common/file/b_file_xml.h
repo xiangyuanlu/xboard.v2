@@ -17,7 +17,9 @@ class BFileXml : public IBFile {
 
   int SaveHis(const std::string& path, const BaseData& data) override;
 
-  int Reset() override;
+  int Reset(const std::string& path) override;
+
+  int SetParam(const std::string& type, const std::string& param) override;
 };
 }  // namespace xboard
 }  // namespace xbrother

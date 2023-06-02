@@ -159,14 +159,14 @@ bool ResourceMgr::ParseResource(const DeviceProxy<std::vector<std::string>>& dev
   return true;
 }
 
-bool ResourceMgr::GetSUConfigInstance(const std::string& filePath) {
+bool ResourceMgr::GetSUConfigInstance(const std::string& filePath, const std::string& GUID) {
   // std::string cfgFilePath = "./SUConfigInstance.xml";
   if (!xbrother::util::FileExist(filePath)) return false;
   rapidxml::xml_document xmlDoc;
   auto root = xmlDoc.allocate_node(rapidxml::node_pi, xmlDoc.allocate_string("xml version= '1.0' encoding= 'utf-8'"));
   xmlDoc.append_node(root);
   auto supidNode = xmlDoc.allocate_node(rapidxml::node_element, "SUID", nullptr);
-  supidNode->append_attribute(xmlDoc.allocate_attribute(nullptr, "123456"));
+  supidNode->append_attribute(xmlDoc.allocate_attribute(nullptr, xmlDoc.allocate_string(GUID.c_str())));
   xmlDoc.append_node(supidNode);
 
   auto deviceListNode = xmlDoc.allocate_node(rapidxml::node_element, "DeviceList", nullptr);

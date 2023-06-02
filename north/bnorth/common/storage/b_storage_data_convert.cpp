@@ -19,6 +19,7 @@ void StorageDataConvert::ResourceData2StorageRule(const ResourceData &objRule, S
   storageRule.SPID = objRule.SPID;
   storageRule.SPName = objRule.SPName;
   storageRule.deviceId = objRule.deviceID;
+  storageRule.deviceName = objRule.deviceName;
 }
 
 void StorageDataConvert::Storage2Json(const StorageRule &objRule, std::string &strRule) {

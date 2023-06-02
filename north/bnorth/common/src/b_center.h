@@ -43,6 +43,8 @@ class BCenter {
 
   void AdvancedError(std::string& body);
 
+  void SetCallBack();
+
  private:
   void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
   void UpdateValue(const std::shared_ptr<SpotValue> boardValue,

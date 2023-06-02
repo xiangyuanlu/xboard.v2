@@ -20,11 +20,15 @@ class BStorageByAbstract : public IBStorage {
 
   int Check() override;
 
+  int SetParam(const std::string& type, const std::string& param) override;
+
+
  protected:
   StorageRule m_rule{};
   SpotValue m_lastValue{};
   std::string m_path{};
   std::string m_date{};
+  std::string m_SUID{};
 };
 }  // namespace xboard
 }  // namespace xbrother

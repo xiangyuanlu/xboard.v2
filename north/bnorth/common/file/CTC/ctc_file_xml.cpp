@@ -1,4 +1,4 @@
-#pragma once
+
 #include "ctc_file_xml.h"
 
 #include <fstream>
@@ -13,7 +13,27 @@ namespace xboard {
 CTCFileXml::CTCFileXml() {}
 CTCFileXml::~CTCFileXml() {}
 
+int CTCFileXml::SetParam(const std::string& type, const std::string& param) {
+  //
+  if (type == "GUID") {
+    UpdateGUID(param);
+  }
+  return 0;
+}
+
+int CTCFileXml::UpdateGUID(const std::string& GUID) {
+  //
+  auto nodeHistory = m_docHistory.first_node("SUID");
+  nodeHistory->first_attribute(nullptr)->value(GUID.c_str());
+
+  auto nodeHis = m_docHis.first_node("SUID");
+  nodeHis->first_attribute(nullptr)->value(GUID.c_str());
+
+  return 0;
+}
+
 int CTCFileXml::Init(const std::string path, const std::string& SUID) {
+  m_filePath = path;
   rapidxml::xml_node<>* rot = m_docHistory.allocate_node(
       rapidxml::node_pi, m_docHistory.allocate_string("xml version= '1.0' encoding= 'utf-8'"));
   m_docHistory.append_node(rot);
@@ -33,6 +53,7 @@ int CTCFileXml::Init(const std::string path, const std::string& SUID) {
   supidNode1->append_node(m_deviceListHis);
 
   //读文件获取
+  xbrother::util::MakePath(m_filePath);
   std::string strHistoryPath = path + "/HistoryIndex.txt";
   std::ifstream historyFile(strHistoryPath);
   if (historyFile.is_open()) {
@@ -54,6 +75,7 @@ int CTCFileXml::Init(const std::string path, const std::string& SUID) {
 }
 
 int CTCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
+  std::lock_guard<std::mutex> lock(m_mutexHistory);
   auto ctcData = static_cast<const TelcomHistoryData&>(data);
   if (!m_deviceListHistory) {
     Error("Init xml file error");
@@ -101,13 +123,13 @@ int CTCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
 
   std::string strText;
   rapidxml::print(std::back_inserter(strText), m_docHistory, 0);
-  if (strText.size() >= 1024 * 1) {
-    xbrother::util::MakePath(path);
-    std::string strPath = path + "/" + m_strHistoryFile;
+  if (strText.size() >= 1024 * 10) {
+    xbrother::util::MakePath(m_filePath);
+    std::string strPath = m_filePath + "/" + m_strHistoryFile;
     std::ofstream out(strPath);
     out << m_docHistory;
 
-    std::string strHistoryPath = path + "/HistoryIndex.txt";
+    std::string strHistoryPath = m_filePath + "/HistoryIndex.txt";
     std::ofstream outIndex(strHistoryPath);
     outIndex << ++m_historyIndex;
     m_strHistoryFile = "HistoryData" + std::to_string(m_historyIndex) + ".xml";
@@ -119,6 +141,7 @@ int CTCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
 }
 
 int CTCFileXml::SaveHis(const std::string& path, const BaseData& data) {
+  std::lock_guard<std::mutex> lock(m_mutexHis);
   auto ctcData = static_cast<const TelcomHisData&>(data);
   std::string addDeviceId = data.deviceId;
   std::string addDeviceName = data.deviceName;
@@ -156,14 +179,14 @@ int CTCFileXml::SaveHis(const std::string& path, const BaseData& data) {
   std::string strText;
   rapidxml::print(std::back_inserter(strText), m_docHis, 0);
   if (strText.size() >= 1024 * 1) {
-    if (!xbrother::util::FileExist(path)) xbrother::util::MakePath(path);
-    std::string strPath = path + "/" + m_strHisFile;
+    xbrother::util::MakePath(m_filePath);
+    std::string strPath = m_filePath + "/" + m_strHisFile;
     std::ofstream out(strPath);
     if (!out.is_open()) {
       return 0;
     }
     out << m_docHis;
-    std::string strHisPath = path + "/HisIndex.txt";
+    std::string strHisPath = m_filePath + "/HisIndex.txt";
     std::ofstream outIndex(strHisPath);
     outIndex << ++m_hisIndex;
     m_strHisFile = "HisData" + std::to_string(m_hisIndex) + ".xml";
@@ -174,13 +197,16 @@ int CTCFileXml::SaveHis(const std::string& path, const BaseData& data) {
   return 0;
 }
 
-int CTCFileXml::Reset() {
+int CTCFileXml::Reset(const std::string& path) {
+  m_filePath = path;
   m_hisIndex = 0;
   m_historyIndex = 0;
-  std::ofstream outHisIndex("HisIndex.txt");
+  std::string strHisPath = path + "/HisIndex.txt";
+  std::ofstream outHisIndex(strHisPath);
   outHisIndex << m_hisIndex;
 
-  std::ofstream outHistoryIndex("HistoryIndex.txt");
+  std::string strHistoryPath = path + "/HisIndex.txt";
+  std::ofstream outHistoryIndex(strHistoryPath);
   outHistoryIndex << m_historyIndex;
   return 0;
 }

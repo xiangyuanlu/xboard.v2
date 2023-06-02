@@ -1,4 +1,5 @@
 #pragma once
+#include <mutex>
 #include <string>
 
 #include "../b_file_xml.h"
@@ -11,8 +12,12 @@ namespace xboard {
 
 class CTCFileXml : public BFileXml {
  public:
-  CTCFileXml();
-  ~CTCFileXml();
+  // CTCFileXml();
+  // ~CTCFileXml();
+  static CTCFileXml& GetInstance() {
+    static CTCFileXml instance;
+    return instance;
+  }
 
   int Init(const std::string path, const std::string& SUID = "") override;
 
@@ -20,7 +25,14 @@ class CTCFileXml : public BFileXml {
 
   int SaveHis(const std::string& path, const BaseData& data) override;
 
-  int Reset() override;
+  int Reset(const std::string& path) override;
+
+  int SetParam(const std::string& type, const std::string& param) override;
+
+ private:
+  CTCFileXml();
+  ~CTCFileXml();
+  int UpdateGUID(const std::string& GUID);
 
  private:
   rapidxml::xml_document<> m_docHistory;
@@ -31,6 +43,9 @@ class CTCFileXml : public BFileXml {
   std::string m_strHisFile;
   int m_historyIndex;
   int m_hisIndex;
+  std::string m_filePath{};
+  std::mutex m_mutexHis;
+  std::mutex m_mutexHistory;
 };
 }  // namespace xboard
 }  // namespace xbrother

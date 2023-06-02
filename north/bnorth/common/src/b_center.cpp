@@ -10,7 +10,7 @@ namespace xbrother {
 namespace xboard {
 
 BCenter::BCenter() {
-  m_alarmMgr = std::make_shared<BAlarmMgr>();
+  // m_alarmMgr = std::make_shared<BAlarmMgr>();
   // m_storageMgr = std::make_shared<StorageMgr>();
   // m_ftpServerMgr = std::make_shared<BFtpServerMgr>();
 }
@@ -22,16 +22,17 @@ int BCenter::InitPlatform(INorthPlatform* pl) {
   } else {
     return UNKNOW_ERROR;
   }
-  m_alarmMgr->SetLssuedAlarmRuleFunc(
-      [pl](const std::string& reId, std::string& rule, const std::string& _type, const std::string& op) {
-        return pl->LssuedAlarmRule(reId, rule, _type, op);
-      });
 
   m_spotCache = ResourceMgr::GetInstance()->GetSpotCache();
-  m_alarmMgr->Init();
-  // m_ftpServerMgr->Init();
 
   return SUCCESS_X;
+}
+
+void BCenter::SetCallBack() {
+  m_alarmMgr->SetLssuedAlarmRuleFunc(
+      [&](const std::string& reId, std::string& rule, const std::string& _type, const std::string& op) {
+        return m_pl->LssuedAlarmRule(reId, rule, _type, op);
+      });
 }
 
 int BCenter::SubscribeSpotValue() {

@@ -22,7 +22,7 @@ class StorageMgr {
   ~StorageMgr();
 
   int GetRuleFormDB();
-  IBStorage *CreateStorage(const std::string &rule);
+  virtual IBStorage *CreateStorage(const std::string &rule);
   IBStorage *GetStorageHandle(const std::string &strReid);
 
   int AddStorageRule(const std::string &reId, const std::string &rule);
@@ -33,24 +33,22 @@ class StorageMgr {
   int RemoveAllStorageRule();
   int TimerLoop();
   int SetStorageRuleData(const std::string &id, const ResourceData &data);
-
-  //与上层SC的报文交互
-  // int SetStorageRule(const TStorageMap &storageMap);  //设在存储规则
-  // int GetStorageRule(const DeviceList &devices, TStorageMap &successStorage, TStorageMap &failStorage);
-  // //获取存储规则
+  virtual int UpdateSUID(const std::string &SUID);
+  virtual int UpdateFilePath();
 
  private:
   int ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots);
+  int CheckNewDay();
 
- private:
+ protected:
   std::unordered_map<std::string, IBStorage *> m_reid2Storage;  //共济系统的reid对应存储器
-  // std::unordered_map<std::string, StorageRuleData> m_mapResource;
   bool m_started;
   std::thread m_timerThread;  // 定时器线程
   std::string m_dbPath;
   std::string m_SUID;
   std::mutex m_mutexRule;
-  // std::set<std::string> m_devices;
+  std::string m_filePath{};
+  std::string m_date{};
 };
 
 }  // namespace xboard

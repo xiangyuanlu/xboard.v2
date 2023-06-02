@@ -27,7 +27,13 @@ class CTCStorageByInterval : public BStorageByInterval {
   //线程相关
   int TimerLoop();  //循环检测
 
+  time_t GetCurTime();
+
   time_t GetNextTime(int interval);
+
+  time_t GetStartTime();
+
+  time_t GetEndTime(int interval);
 
   void Save2File();
   std::string Time2String(time_t time);
