@@ -12,10 +12,16 @@ using namespace ctc;
 namespace TSemaphoreAdapter {
 
 // 本地Spot转成TSemaphore,用于获取值
-bool Spot2TSemaphore(const SpotProxy<SpotResource>& spotSource, const CTCSpotIndexer& indexer, TSemaphore& result) {
+ConvertResult Spot2TSemaphore(const SpotProxy<SpotResource>& spotSource, const CTCSpotIndexer& indexer,
+                              TSemaphore& result) {
   result.SPID = spotSource.spid;
-  auto typeIt = strType2EnumType.find(spotSource.spotData.spotMessage[indexer.SignalType()]);
-  if (typeIt == strType2EnumType.end()) return false;
+  int msgSize = spotSource.spotData.spotMessage.size();
+  if (msgSize == 0) return ConvertResult::Not_Found;
+  auto index = indexer.SignalType();
+  if (msgSize <= index) return ConvertResult::Config_Error;
+
+  auto typeIt = strType2EnumType.find(spotSource.spotData.spotMessage[index]);
+  if (typeIt == strType2EnumType.end()) return ConvertResult::Config_Error;
   result.Type = typeIt->second;
   result.ReportTime = util::UnixTime2Str(spotSource.spotData.spotValuePtr->spotValue.timestamp, CTCDefine::TIME_FORMAT);
 
@@ -38,13 +44,14 @@ bool Spot2TSemaphore(const SpotProxy<SpotResource>& spotSource, const CTCSpotInd
     //遥控遥调,只上报测点
     result.Status = EnumState::INVALID;
   }
-  return true;
+  return ConvertResult::Success;
 }
 
 }  // namespace TSemaphoreAdapter
 
 bool TSemaphoreContainer::Load(const SpotProxy<SpotResource>& spotNode) {
-  return TSemaphoreAdapter::Spot2TSemaphore(spotNode, CTCCenter::GetInstance().GetIndexer().GetSpotIndexer(), m_buffer);
+  return TSemaphoreAdapter::ConvertResult::Success ==
+         TSemaphoreAdapter::Spot2TSemaphore(spotNode, CTCCenter::GetInstance().GetIndexer().GetSpotIndexer(), m_buffer);
 }
 
 void TSemaphoreContainer::GetTSemaphore(TSemaphore& result) { result = std::move(m_buffer); }
@@ -53,13 +60,24 @@ bool TSemaphoresContainer::Load(const std::unordered_map<std::string, SpotProxy<
   const auto& spotIndexer = CTCCenter::GetInstance().GetIndexer().GetSpotIndexer();
   for (const auto& [key, spotNode] : spotNodes) {
     TSemaphore spot;
-    if (!TSemaphoreAdapter::Spot2TSemaphore(spotNode, spotIndexer, spot)) return false;
-    m_buffer.emplace_back(spot);
+    auto convertRes = TSemaphoreAdapter::Spot2TSemaphore(spotNode, spotIndexer, spot);
+    switch (convertRes) {
+      case TSemaphoreAdapter::ConvertResult::Success:
+        m_successSpots.emplace_back(spot);
+        break;
+      case TSemaphoreAdapter::ConvertResult::Not_Found:
+        m_notFoundSpids.emplace_back(key);
+        break;
+      default:
+        return false;
+    }
   }
   return true;
 }
 
-void TSemaphoresContainer::GetTSemaphores(std::vector<TSemaphore>& result) { result = std::move(m_buffer); }
+void TSemaphoresContainer::GetTSemaphores(std::vector<TSemaphore>& result) { result = std::move(m_successSpots); }
+
+const std::vector<std::string>& TSemaphoresContainer::GetNotFoundSpids() { return m_notFoundSpids; }
 
 bool AllTSemaphoreContainer::Load(
     const std::unordered_map<std::string, DeviceProxy<SpotResource, DeviceResource>>& nodes) {
@@ -69,7 +87,8 @@ bool AllTSemaphoreContainer::Load(
     deviceTSemaphores.ID = thirdDid;
     for (const auto& [spid, spotNode] : deviceSpots.spotProxys) {
       TSemaphore spot;
-      if (!TSemaphoreAdapter::Spot2TSemaphore(spotNode, spotIndexer, spot)) return false;
+      if (TSemaphoreAdapter::ConvertResult::Success != TSemaphoreAdapter::Spot2TSemaphore(spotNode, spotIndexer, spot))
+        return false;
       deviceTSemaphores.TSemaphores.emplace_back(spot);
     }
     m_buffer.devices.emplace_back(deviceTSemaphores);

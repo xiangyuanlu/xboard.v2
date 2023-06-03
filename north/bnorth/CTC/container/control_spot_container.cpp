@@ -8,6 +8,7 @@ namespace xboard {
 bool DOContainer::Load(const SpotProxy<SpotResource>& spotNode) {
   const auto& spotIndexer = CTCCenter::GetInstance().GetIndexer().GetSpotIndexer();
   m_resourceID = spotNode.resourceID;
+  //单个测点不需要检查越界
   m_DOValue = spotNode.spotData.spotMessage[spotIndexer.mapperValue()];
   return true;
 }

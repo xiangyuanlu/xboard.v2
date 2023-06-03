@@ -27,6 +27,12 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
   if (ret != SUCCESS_X) return ret;
 
   if (!InitConfig()) return CONFIG_FILE_NOT_FOUND;
+  auto indexPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.indexConfig;
+  if (!ResourceMgr::GetInstance()->Init(indexPath) || !m_indexer.Load()) {
+    Error("bnorth: resource index config failed, source file:{}", indexPath);
+    return CONFIG_ERROR;
+  }
+
   ResourceMgr::GetInstance()->RegisterParseNotic("AlarmResource",
                                                  std::bind(&CTCCenter::ParseRule, this, std::placeholders::_1));
 
@@ -42,8 +48,6 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
   m_alarmMgr = std::make_shared<BAlarmMgr>();
   SetCallBack();
 
-  auto indexPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.indexConfig;
-  if (!ResourceMgr::GetInstance()->Init(indexPath)) return CONFIG_ERROR;
   auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
   ResourceMgr::GetInstance()->LoadCSVResource(initMapPath);
 

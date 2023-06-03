@@ -362,11 +362,12 @@ std::shared_ptr<UserData> CTCServer::GetData(const std::shared_ptr<UserData>& re
 
   CommonACKInfo<DeviceList<DeviceTSemaphores>> respInfo;
   respInfo.SUID = reqInfo.SUID;
+  bool getSuccess;
   //获取全部测点的情况
   if (ctc_util::CheckThridDIDRefersALL(reqInfo.DeviceList.begin()->ID)) {
     AllTSemaphoreContainer tSemaphoresContainer;
-    ResourceMgr::GetInstance()->GetAllResource(tSemaphoresContainer);
-    tSemaphoresContainer.GetAllDeviceTSemaphores(respInfo.Values);
+    getSuccess = ResourceMgr::GetInstance()->GetAllResource(tSemaphoresContainer);
+    if (getSuccess) tSemaphoresContainer.GetAllDeviceTSemaphores(respInfo.Values);
   } else {
     for (const auto& deviceID : reqInfo.DeviceList) {
       if (deviceID.SPIDs.empty()) continue;
@@ -374,19 +375,32 @@ std::shared_ptr<UserData> CTCServer::GetData(const std::shared_ptr<UserData>& re
       TSemaphoresContainer spotsContainer;
       if (ctc_util::CheckSPIDRefersALL(*deviceID.SPIDs.begin())) {
         //获取指定设备全部测点的情况
-        ResourceMgr::GetInstance()->GetSpots(deviceID.ID, spotsContainer);
+        getSuccess = ResourceMgr::GetInstance()->GetSpots(deviceID.ID, spotsContainer);
       } else {
         //同时指定了设备和测点的情况
-        ResourceMgr::GetInstance()->GetSpots(deviceID.ID, deviceID.SPIDs, spotsContainer);
+        getSuccess = ResourceMgr::GetInstance()->GetSpots(deviceID.ID, deviceID.SPIDs, spotsContainer);
       }
-      spotsContainer.GetTSemaphores(deviceSpots.TSemaphores);
+      if (!getSuccess) break;
       deviceSpots.ID = deviceID.ID;
-
+      spotsContainer.GetTSemaphores(deviceSpots.TSemaphores);
+      if (!spotsContainer.GetNotFoundSpids().empty()) {
+        respInfo.Result = EnumResult::FAILURE;
+        respInfo.FailureCode = EnmuFailure::SPID_ERROR;
+        for (const auto& spid : spotsContainer.GetNotFoundSpids()) {
+          respInfo.FailureCause += (spid + ":" + EnmuFailure::SPID_ERROR + ";");
+        }
+      }
       respInfo.Values.devices.push_back(deviceSpots);
     }
   }
-  respInfo.Result = EnumResult::SUCCESS;
-
+  if (getSuccess) {
+    if (respInfo.Result.empty()) respInfo.Result = EnumResult::SUCCESS;
+  } else {
+    respInfo.Result = EnumResult::FAILURE;
+    respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
+    Error("bnorth: spot config error when SC GetData, check resource index or mapper file in ",
+          CTCCenter::GetInstance().GetCTCConfig()->commonConf.BNorthHome);
+  }
   return std::make_shared<UserData>(respInfo);
 }
 
@@ -457,6 +471,10 @@ std::shared_ptr<UserData> CTCServer::SetRMCtrlCmd(const std::shared_ptr<UserData
         } break;
         //遥调,使用值
         case EnumType::AO: {
+          if (t_Semaphore.MeasuredVal.empty()) {
+            errCause = EnmuFailure::CTRL_PARA_ERROR;
+            break;
+          }
           AOContainer spotContainer;
           if (!ResourceMgr::GetInstance()->GetSpot(deviceTSemaphores.ID, t_Semaphore.SPID, spotContainer)) {
             errCause = EnmuFailure::SPID_ERROR;
@@ -471,7 +489,7 @@ std::shared_ptr<UserData> CTCServer::SetRMCtrlCmd(const std::shared_ptr<UserData
             auto realValue = std::stof(t_Semaphore.MeasuredVal) + std::stof(spotContainer.GetCurrentValue());
             t_Semaphore.MeasuredVal = std::to_string(realValue);
           } else if (t_Semaphore.Meanings == EnumDeviceMeanings::Decrease) {
-            auto realValue = std::stof(t_Semaphore.MeasuredVal) - std::stof(spotContainer.GetCurrentValue());
+            auto realValue = std::stof(spotContainer.GetCurrentValue()) - std::stof(t_Semaphore.MeasuredVal);
             t_Semaphore.MeasuredVal = std::to_string(realValue);
           } else if (t_Semaphore.Meanings != EnumDeviceMeanings::Assignment) {
             //非AO的Meanings
@@ -496,6 +514,7 @@ std::shared_ptr<UserData> CTCServer::SetRMCtrlCmd(const std::shared_ptr<UserData
     }
     respInfo.deviceList.push_back(deviceSpotResult);
   }
+  if (respInfo.Result.empty()) respInfo.Result = EnumResult::SUCCESS;
   return std::make_shared<UserData>(respInfo);
 }
 
