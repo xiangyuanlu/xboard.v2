@@ -136,14 +136,31 @@ bool CTCClient::CommandLog(const std::string& reqArgs, std::string& result) {
   nlohmann::json reqJson = nlohmann::json::parse(reqArgs);
   auto pkTypeIt = reqJson.find("PK_Type");
   auto argsIt = reqJson.find("args");
-  if (pkTypeIt == reqJson.end() || argsIt == reqJson.end()) return false;
-  // TODO:需要注册才能发送的报文,先检查是否允许&&已经配置了采集器IP
-  // if (pkType == CTCPkType::LOGIN || pkType == CTCPkType::SUREADY) {
-  // }
+  if (pkTypeIt == reqJson.end() || argsIt == reqJson.end()) {
+    result = "报文类型或参数缺失";
+    return false;
+  }
+  std::string targetURL;
+  if (*pkTypeIt == CTCPkType::LOGIN || *pkTypeIt == CTCPkType::SUREADY) {
+    targetURL = m_registerConf.URL;
+  } else {
+    if (!CheckSCServerAvailable()) {
+      result = "未获取SC采集机IP或开启跳过登录设置";
+      return false;
+    }
+    targetURL = m_SCConf.URL;
+  }
   const auto& soapClient = m_clientFactory.GetClient();
   auto reqMsg = CreateRequestMsg(*pkTypeIt, *argsIt);
-  auto sendCallback = [&result](const std::string& req, const std::string& resp) { result = req + "\r\n" + resp; };
-  soapClient->SendRequest(m_registerConf.URL, reqMsg, sendCallback);
+  auto sendCallback = [&result](const std::string& req, const std::string& resp) {
+    rapidxml::xml_document<> doc;
+    auto reqCopy = req;
+    doc.parse<0>(&reqCopy.front());
+    std::string reqStr;
+    rapidxml::print(std::back_inserter(reqStr), doc, 0);
+    result = reqStr + resp;
+  };
+  soapClient->SendRequest(targetURL, reqMsg, sendCallback);
   return true;
 }
 
