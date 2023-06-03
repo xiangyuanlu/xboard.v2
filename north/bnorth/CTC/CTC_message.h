@@ -322,10 +322,17 @@ struct GetFactoryConfigACKInfo {
   XPACK(O(SUID, Result, FailureCode, FailureCause, FileList));
 };
 
-struct SetFactoryConfigInfo {
+struct FactoryConfigInfo {
   std::string SUID;  // FSU编码
   FilListInfo FileList;
   XPACK(O(SUID, FileList));
+
+  FactoryConfigInfo() = default;
+
+  FactoryConfigInfo(const nlohmann::json& args) {
+    SUID = args["SUID"];
+    FileList.ConfigList.push_back({args["fileName"]});
+  }
 };
 
 struct FilListACKInfo {

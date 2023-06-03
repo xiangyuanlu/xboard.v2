@@ -28,7 +28,7 @@ class BFtpService {
   BFtpService();
   ~BFtpService();
 
-  int Init();
+  int Init(const std::string &cfgPath);
   int SetLocalPath(const std::string &path);
 
  private:

@@ -30,12 +30,12 @@ int BStorageByAbstract::Unmarshal(const std::string& rule) {
 int BStorageByAbstract::Storage(const SpotValue& spot) { return SUCCESS_X; }
 
 int BStorageByAbstract::Check() {
-  if (xbrother::util::IsNewDay(m_date)) {
+  /*if (xbrother::util::IsNewDay(m_date)) {
     auto strTmpDate = xbrother::util::GetDateFileName();
     m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
     m_path = "/home/xbrother/tmpData/Spot/" + m_date;
     // m_file->Reset(m_path);
-  }
+  }*/
   return SUCCESS_X;
 }
 

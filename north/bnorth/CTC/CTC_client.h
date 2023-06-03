@@ -49,6 +49,12 @@ class CTCClient : public BClient {
 
   bool CommandLog(const std::string& reqArgs, std::string& result) override;
 
+  bool AskSchemeconfig() override;
+
+  bool AskFactotyConfig() override;
+
+  bool SendFactotyConfig()override;
+
  private:
   void Run();
 

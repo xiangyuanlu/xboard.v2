@@ -1,5 +1,6 @@
 {
     "ftpServer": {
+        "execPath": "/home/xbrother/projects/xboard.v2/dist/bin/ftpserver",
         "ip": "127.0.0.1",
         "port": 2121,
         "path": "/home/xbrother/SCFTP/",

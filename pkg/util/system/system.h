@@ -15,10 +15,10 @@ struct DateTime {
 
 struct CPUPacked {
   char name[20];
-  unsigned int user;
-  unsigned int nice;
-  unsigned int system;
-  unsigned int idle;
+  unsigned long user;
+  unsigned long nice;
+  unsigned long system;
+  unsigned long idle;
 };
 
 std::string GetAU02Version();

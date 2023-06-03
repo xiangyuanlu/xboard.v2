@@ -100,12 +100,12 @@ void GetCPUoccupy(CPUPacked &cpust) {
 
   fd = fopen("/proc/stat", "r");
   fgets(buff, sizeof(buff), fd);
-  sscanf(buff, "%s %u %u %u %u", cpust.name, &cpust.user, &cpust.nice, &cpust.system, &cpust.idle);
+  sscanf(buff, "%s %lu %lu %lu %lu", cpust.name, &cpust.user, &cpust.nice, &cpust.system, &cpust.idle);
   fclose(fd);
 }
 
 float CalCPUoccupy(const CPUPacked &first, const CPUPacked &second) {
-  unsigned long od, nd;
+  /*unsigned long od, nd;
   unsigned long id, sd;
   float cpu_use = 0.f;
   od = (unsigned long)(first.user + first.nice + first.system + first.idle);  //第一次(用户+优先级+系统+空闲)
@@ -116,7 +116,13 @@ float CalCPUoccupy(const CPUPacked &first, const CPUPacked &second) {
   if ((nd - od) != 0)
     cpu_use = ((sd + id) * 100.0) / (nd - od) * 1.0;  //((用户+系统)乘100)/(第一次和第二次的时间差)
   else
-    cpu_use = 0;
+    cpu_use = 0;*/
+  unsigned long fTotal = first.user + first.nice + first.system + first.idle;
+  unsigned long sTotal = second.user + second.nice + second.system + second.idle;
+  unsigned long fIdle = first.idle;
+  unsigned long sIdle = second.idle;
+
+  float cpu_use = 100.0 - ((fIdle + sIdle) * 1.0 / (fTotal + sTotal) * 100.0);
   return cpu_use;
 }
 

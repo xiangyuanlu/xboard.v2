@@ -93,6 +93,7 @@ int StorageMgr::ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpo
 
 int StorageMgr::TimerLoop() {
   while (m_started) {
+    std::lock_guard<std::mutex> lock(m_mutexRule);
     for (auto &handle : m_reid2Storage) {
       handle.second->Check();
     }

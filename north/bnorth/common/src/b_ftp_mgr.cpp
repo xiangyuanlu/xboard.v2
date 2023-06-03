@@ -22,7 +22,8 @@ int BFtpServerMgr::Init() {
   xbrother::util::MakePath(m_ftpCfg.path);
   SetLocalPath(m_ftpCfg.path);
   if (system("ps -C ftpserver") != 0) {
-    system("/home/xbrother/projects/xboard.v2/dist/bin/ftpserver &");
+    std::string strCmd = m_ftpCfg.execPath + " " + m_cfgPath + " &";
+    system(strCmd.c_str());
   }
 
   return SUCCESS_X;
@@ -48,6 +49,9 @@ int BFtpServerMgr::LoadConfig() {
       return RULE_PARSE_ERROR;
     }
     auto cfgJS = jsFtpCfg["ftpServer"];
+    if (cfgJS.contains("execPath")) {
+      m_ftpCfg.execPath = cfgJS["execPath"].get<std::string>();
+    }
     if (cfgJS.contains("ip"))
       m_ftpCfg.ip = cfgJS["ip"].get<std::string>();
     else
@@ -107,6 +111,7 @@ int BFtpServerMgr::DefaultConfig() {
   nlohmann::json jsFtpCfg;
   nlohmann::json jsServer;
   nlohmann::json jsDefaultUser;
+  jsServer["execPath"] = "/home/xbrother/projects/xboard.v2/dist/bin/ftpserver";
   jsServer["ip"] = "127.0.0.1";
   jsServer["port"] = "2121";
   jsServer["path"] = "/home/xbrother/SCFTP/";

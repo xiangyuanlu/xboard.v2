@@ -214,7 +214,7 @@ std::shared_ptr<UserData> CTCServer::GetFactoryConfig(const std::shared_ptr<User
 }
 
 std::shared_ptr<UserData> CTCServer::SetFactoryConfig(const std::shared_ptr<UserData>& req) {
-  SetFactoryConfigInfo reqInfo;
+  FactoryConfigInfo reqInfo;
   req->GetObject(reqInfo);
   SetFactoryConfigACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
@@ -558,7 +558,7 @@ std::shared_ptr<UserData> CTCServer::GetSUInfo(const std::shared_ptr<UserData>& 
   respInfo.SUID = reqInfo.SUID;
   respInfo.Result = EnumResult::SUCCESS;
   respInfo.Status.CPUUsage = xbrother::util::GetCpuUsageRatio();
-  respInfo.Status.MEMUsage = xbrother::util::GetMemoryUsageRatio();
+  respInfo.Status.MEMUsage = xbrother::util::GetMemoryUsageRatio1();
   respInfo.Status.SUDate = xbrother::util::GetLocalTime();
 
   return std::make_shared<UserData>(respInfo);

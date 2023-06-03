@@ -15,6 +15,7 @@ struct FTPUserInfo {
 };
 
 struct FTPConfig {
+  std::string execPath;
   std::string path;
   std::string ip;
   std::string port;

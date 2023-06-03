@@ -2,6 +2,7 @@
 
 #include <fstream>
 #include <iomanip>
+#include <iostream>
 #include <nlohmann/json.hpp>
 
 #include "pkg/error/error_code.h"
@@ -13,13 +14,8 @@
 BFtpService::BFtpService() {}
 BFtpService::~BFtpService() {}
 
-int BFtpService::Init() {
-  m_cfgPath =
-#if defined(__x86_64)
-      "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/CTCBNorth/ftp_config.json";
-#else
-      "/xbrother/app/xtemplate/norths/CTCBNorth/ftp_config.json";
-#endif
+int BFtpService::Init(const std::string &cfgPath) {
+  m_cfgPath = cfgPath;
   if (LoadConfig() != SUCCESS_X) {
     Error("load ftp config error,use default config");
     DefaultConfig();
@@ -162,9 +158,20 @@ int BFtpService::StopServer() {
   return SUCCESS_X;
 }
 
-int main() {
+int main(int argc, char *argv[]) {
+  std::string strPath;
+  if (argc > 1) {
+    strPath = argv[1];
+    std::cout << "cfgPath:" << strPath << std::endl;
+  } else {
+#if defined(__x86_64)
+    strPath = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/CTCBNorth/ftp_config.json";
+#else
+    strPath = "/xbrother/app/xtemplate/norths/CTCBNorth/ftp_config.json";
+#endif
+  }
   BFtpService server;
-  server.Init();
+  server.Init(strPath);
   for (;;) {
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
   }

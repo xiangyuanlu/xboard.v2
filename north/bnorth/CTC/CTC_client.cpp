@@ -248,11 +248,77 @@ bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
     }
   }
 
-  auto cpu = xbrother::util::GetCpuUsageRatio();
-  auto men = xbrother::util::GetMemoryUsageRatio();
-  std::cout << "cpu%:" << cpu << std::endl;
-  std::cout << "men%:" << men << std::endl;
+  return true;
+}
 
+bool CTCClient::AskSchemeconfig() {
+  SUIDInfo reqInfo;
+  reqInfo.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
+  SoapMessage req({CTCPkType::ASK_SCHEMECONFIG, CTCPkType::ASK_SCHEMECONFIG_CODE}, std::make_shared<UserData>(reqInfo));
+  const auto& soapClient = m_clientFactory.GetClient();
+  //确认注册的回包可能没有时间戳和签名
+  const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
+  auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
+  SoapResponse resp;
+  if (!soapClient->SendRequest(m_registerConf.URL, req, strCvt, resp, msgCvt)) {
+    return false;
+  }
+  CommonACKInfo ackInfo;
+  resp.userData->GetObject(ackInfo);
+
+  Info("bnorth: AskSchemeconfig on {} result: {}, FailureCode:{}, FailureCause:{}", m_registerConf.URL, ackInfo.Result,
+       ackInfo.FailureCode, ackInfo.FailureCause);
+  if (ackInfo.Result != EnumResult::SUCCESS) {
+    return false;
+  }
+  return true;
+}
+
+bool CTCClient::AskFactotyConfig() {
+  SUIDInfo reqInfo;
+  reqInfo.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
+  SoapMessage req({CTCPkType::ASK_FACTORYCONFIG, CTCPkType::ASK_FACTORYCONFIG_CODE},
+                  std::make_shared<UserData>(reqInfo));
+  const auto& soapClient = m_clientFactory.GetClient();
+  //确认注册的回包可能没有时间戳和签名
+  const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
+  auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
+  SoapResponse resp;
+  if (!soapClient->SendRequest(m_registerConf.URL, req, strCvt, resp, msgCvt)) {
+    return false;
+  }
+  CommonACKInfo ackInfo;
+  resp.userData->GetObject(ackInfo);
+
+  Info("bnorth: AskFactotyConfig on {} result: {}, FailureCode:{}, FailureCause:{}", m_registerConf.URL, ackInfo.Result,
+       ackInfo.FailureCode, ackInfo.FailureCause);
+  if (ackInfo.Result != EnumResult::SUCCESS) {
+    return false;
+  }
+  return true;
+}
+
+bool CTCClient::SendFactotyConfig() {
+  FactoryConfigInfo reqInfo;
+  reqInfo.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
+  SoapMessage req({CTCPkType::ASK_FACTORYCONFIG, CTCPkType::ASK_FACTORYCONFIG_CODE},
+                  std::make_shared<UserData>(reqInfo));
+  const auto& soapClient = m_clientFactory.GetClient();
+  //确认注册的回包可能没有时间戳和签名
+  const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
+  auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
+  SoapResponse resp;
+  if (!soapClient->SendRequest(m_registerConf.URL, req, strCvt, resp, msgCvt)) {
+    return false;
+  }
+  CommonACKInfo ackInfo;
+  resp.userData->GetObject(ackInfo);
+
+  Info("bnorth: SendFactotyConfig on {} result: {}, FailureCode:{}, FailureCause:{}", m_registerConf.URL,
+       ackInfo.Result, ackInfo.FailureCode, ackInfo.FailureCause);
+  if (ackInfo.Result != EnumResult::SUCCESS) {
+    return false;
+  }
   return true;
 }
 
@@ -264,6 +330,34 @@ SoapMessage CTCClient::CreateRequestMsg(const std::string& pkType, const nlohman
   } else if (pkType == CTCPkType::SUREADY) {
     SUIDInfo reqInfo(args);
     return SoapMessage({CTCPkType::SUREADY, CTCPkType::SUREADY_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
+  } else if (pkType == CTCPkType::ASK_SCHEMECONFIG) {
+    SUIDInfo reqInfo(args);
+    return SoapMessage({CTCPkType::ASK_SCHEMECONFIG, CTCPkType::ASK_SCHEMECONFIG_CODE},
+                       std::make_shared<UserData>(reqInfo, 2, ' '));
+  } else if (pkType == CTCPkType::ASK_FACTORYCONFIG) {
+    SUIDInfo reqInfo(args);
+    return SoapMessage({CTCPkType::ASK_FACTORYCONFIG, CTCPkType::ASK_FACTORYCONFIG_CODE},
+                       std::make_shared<UserData>(reqInfo, 2, ' '));
+  } else if (pkType == CTCPkType::SEND_FACTORYCONFIG) {
+    FactoryConfigInfo reqInfo(args);
+    return SoapMessage({CTCPkType::SEND_FACTORYCONFIG, CTCPkType::SEND_FACTORYCONFIG_CODE},
+                       std::make_shared<UserData>(reqInfo, 2, ' '));
+  } else if (pkType == CTCPkType::SEND_ALARM) {
+    CommonAlarmInfo<TAlarmList> reqInfo;
+    TAlarmInfo alarm;
+    alarm.SUID = args["SUID"];
+    alarm.SPID = args["SPID"];
+    alarm.SerialNo = args["SerialNo"];
+    alarm.DeviceID = args["DeviceID"];
+    alarm.AlarmDesc = args["AlarmDesc"];
+    alarm.AlarmFlag = EnumFlag(args["AlarmFlag"].get<int>());
+    alarm.AlarmLevel = EnumAlarmLevel(args["AlarmLevel"].get<int>());
+    alarm.StartTime = args["StartTime"].get<int>();
+    alarm.EndTime = args["EndTime"].get<int>();
+    alarm.TriggerVal = args["TriggerVal"].get<int>();
+    reqInfo.Values.TAlarmList.push_back(alarm);
+    return SoapMessage({CTCPkType::SEND_ALARM, CTCPkType::SEND_ALARM_CODE},
+                       std::make_shared<UserData>(reqInfo, 2, ' '));
   }
   return SoapMessage();
 }
