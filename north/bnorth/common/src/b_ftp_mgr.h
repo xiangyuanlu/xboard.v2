@@ -1,5 +1,6 @@
 #pragma once
 #include <memory>
+#include <nlohmann/json.hpp>
 #include <string>
 #include <thread>
 #include <vector>
@@ -35,6 +36,10 @@ class BFtpServerMgr {
 
   int GetFTPInfo(FTPConfig &ftpInfo);        //获取ftp信息
   int SetFTPInfo(const FTPConfig &ftpInfo);  //设置ftp信息
+
+  bool GetOption(nlohmann::json &result);  //获取ftp信息给xweb回显
+
+    bool SetOption(nlohmann::json &result);  //获取ftp信息给xweb回显
 
  private:
   int StartServer(int thrdNum = 1);
