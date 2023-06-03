@@ -1,5 +1,8 @@
 #include "resource_context.h"
 
+#include <unistd.h>
+
+#include "pkg/util/log/log.h"
 #include "resource_define.h"
 #include "src/common_util.h"
 #include "third_party/xpack-1.0.2/rapidxml/rapidxml.hpp"
@@ -10,6 +13,8 @@ namespace xbrother {
 namespace xboard {
 
 //解析点表，调用各个模块的解析方法
+//每次解析,做一次备份
+//如果解析失败,尝试恢复
 bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map<std::string, int>& header2index) {
   auto thirdDidIndexIt = header2index.find(ResourceLabel::THIRD_DID);
   auto spidIndexIt = header2index.find(ResourceLabel::SPID);
@@ -22,7 +27,6 @@ bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map
   auto spidIndex = spidIndexIt->second;
   auto resourceIDIndex = resourceIDIndexIt->second;
 
-  // rapidcsv::Document doc(path);
   m_doc.Load(path);
   auto rowCount = m_doc.GetRowCount();
   if (rowCount <= 0) return false;
@@ -126,6 +130,25 @@ void ResourceContext::SetRowData(const std::string& id, const StdConfigOption& d
 }
 
 void ResourceContext::Save2File() { m_doc.Save(); }
+
+//成功保存的文件,做一个备份
+void ResourceContext::BackupFile(const std::string& path) {
+  m_backupPath = path + ".backup";
+  std::string cmd = "cp " + path + " " + m_backupPath;
+  Info("bnorth: execute backup file command: {}", cmd);
+  system(cmd.c_str());
+}
+
+bool ResourceContext::RecoverFile(const std::string& path) {
+  if (m_backupPath.empty() || access(m_backupPath.c_str(), F_OK) != F_OK) return false;
+  std::string cmd = "mv " + m_backupPath + " " + path;
+  m_backupPath.clear();
+  Info("bnorth: execute recover file command: {}", cmd);
+  if (system(cmd.c_str()) != 0) {
+    Error("bnorth: executed recover buckup file command: {} failed", cmd);
+  }
+  return true;
+}
 
 void ResourceContext::RegisterClearNotic(const std::string& name, ClearCallback callback) {
   if (callback) m_name2clearFunc[name] = callback;

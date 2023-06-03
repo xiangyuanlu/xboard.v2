@@ -32,6 +32,7 @@ class CTCCenter : public BCenter {
   int AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
                       std::string& result);
 
+ public:
   void AlarmRuleTest();
 
   void StorageRuleTest();
@@ -46,7 +47,6 @@ class CTCCenter : public BCenter {
 
   bool SetFactoryConfig(const std::vector<std::string>& filesPath);
 
- public:
   bool Control(const std::string& resourceID, const std::string& sValue, std::string& errResult);
 
   const CTCIndexer& GetIndexer() { return m_indexer; }
@@ -60,6 +60,10 @@ class CTCCenter : public BCenter {
   int ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpots);
 
   bool UpdateGlobalOption(const nlohmann::json& optionJson);
+
+  bool GetFixedOption(nlohmann::json& optionJson);
+
+  bool GetGlobalOption(nlohmann::json& optionJson);
 
   bool SetDynamicOption(const XnorthOption& northOption, std::string& result);
 

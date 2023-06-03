@@ -45,7 +45,7 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
   auto indexPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.indexConfig;
   if (!ResourceMgr::GetInstance()->Init(indexPath)) return CONFIG_ERROR;
   auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
-  if (!ResourceMgr::GetInstance()->LoadCSVResource(initMapPath)) return CONFIG_ERROR;
+  ResourceMgr::GetInstance()->LoadCSVResource(initMapPath);
 
   auto stdOptionFile = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.StdSPConfigOption;
   StdOptionMgr::GetInstance().LoadStdFile(stdOptionFile);
@@ -246,8 +246,16 @@ int CTCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
     }
     return SUCCESS_X;
   } else if (url == "dynamicOption") {
-    //动态参数,只需要知道成功还是失败即可
+    //动态渲染(连接信息)参数,只需要知道成功还是失败即可
     return SetDynamicOption(option, result) ? SUCCESS_X : UNKNOW_ERROR;
+  } else if (url == "dynamicDefault") {
+    //动态默认参数,只需要知道成功还是失败即可
+    nlohmann::json optionJson;
+    if (GetGlobalOption(optionJson)) {
+      result = optionJson.dump();
+      return SUCCESS_X;
+    }
+    return UNKNOW_ERROR;
   } else if (url == "linkSchema") {
     return GetCfgFileContent(m_cfg->commonConf.fileConf.linkSchema, result);
   } else if (url == "commandSchema") {
@@ -322,33 +330,65 @@ bool CTCCenter::UpdateGlobalOption(const nlohmann::json& optionJson) {
   if (SU_IPIt == optionJson.end() || SU_IDIt == optionJson.end() || hardwareVersionIt == optionJson.end()) {
     return false;
   }
-  std::string newSUID = *SU_IDIt;
-  if (!m_cfg->localInfoConf.SUID.empty() && m_cfg->localInfoConf.SUID != newSUID) {
-    Error("bnorth: get conflict SUID: {}, current: {}", newSUID, m_cfg->localInfoConf.SUID);
-    return false;
-  }
-
-  m_cfg->localInfoConf.SUID = newSUID;
+  m_cfg->localInfoConf.SUID = *SU_IDIt;
   m_cfg->localInfoConf.SUIP = *SU_IPIt;
   m_cfg->localInfoConf.hardwareVersion = *hardwareVersionIt;
   return true;
+}
+
+//有更新就返回true
+// SU信息,每个AU02都不一样,但同一个B接口的所有连接都是相同的
+//用于动态渲染参数
+bool CTCCenter::GetFixedOption(nlohmann::json& optionJson) {
+  auto hardwareModelIt = optionJson.find(CTCDefine::HARDWARE_MODEL);
+  auto softwareVersionIt = optionJson.find(CTCDefine::SOFTWARE_VERSION);
+
+  if (hardwareModelIt == optionJson.end() || softwareVersionIt == optionJson.end() ||
+      std::string(*hardwareModelIt) != m_cfg->localInfoConf.hardwareModel ||
+      std::string(*softwareVersionIt) != m_cfg->localInfoConf.softwareVersion) {
+    optionJson[CTCDefine::HARDWARE_MODEL] = m_cfg->localInfoConf.hardwareModel;
+    optionJson[CTCDefine::SOFTWARE_VERSION] = m_cfg->localInfoConf.softwareVersion;
+    return true;
+  }
+  return false;
+}
+
+//有更新就返回true
+//虽然每个连接都可以独立配置,但实际上是全局配置的信息
+//用于动态渲染参数和默认参数
+bool CTCCenter::GetGlobalOption(nlohmann::json& optionJson) {
+  auto SU_IPIt = optionJson.find(CTCDefine::SU_IP);
+  auto SU_IDIt = optionJson.find(CTCDefine::SU_ID);
+
+  auto HARDWARE_VERSIONIt = optionJson.find(CTCDefine::HARDWARE_VERSION);
+
+  auto SU_PORTIt = optionJson.find(CTCDefine::SU_PORT);
+  auto SU_ADDRESSIt = optionJson.find(CTCDefine::SU_ADDRESS);
+
+  if (SU_IPIt == optionJson.end() || SU_IDIt == optionJson.end() || HARDWARE_VERSIONIt == optionJson.end() ||
+      SU_PORTIt == optionJson.end() || SU_ADDRESSIt == optionJson.end() ||
+      std::string(*SU_IPIt) != m_cfg->localInfoConf.SUIP || std::string(*SU_IDIt) != m_cfg->localInfoConf.SUID ||
+      std::string(*HARDWARE_VERSIONIt) != m_cfg->localInfoConf.hardwareVersion ||
+      std::string(*SU_PORTIt) != m_cfg->serverOption->port ||
+      std::string(*SU_ADDRESSIt) != m_cfg->serverOption->address) {
+    optionJson[CTCDefine::SU_IP] = m_cfg->localInfoConf.SUIP;
+    optionJson[CTCDefine::SU_ID] = m_cfg->localInfoConf.SUID;
+
+    optionJson[CTCDefine::HARDWARE_VERSION] = m_cfg->localInfoConf.hardwareVersion;
+
+    optionJson[CTCDefine::SU_PORT] = m_cfg->serverOption->port;
+    optionJson[CTCDefine::SU_ADDRESS] = m_cfg->serverOption->address;
+    return true;
+  }
+  return false;
 }
 
 //设置动态参数
 bool CTCCenter::SetDynamicOption(const XnorthOption& northOption, std::string& result) {
   nlohmann::json optionJson = nlohmann::json::parse(northOption.option());
   bool updateFlag = m_clientMgr->GetClientOption(northOption.id(), optionJson);
-  // SU信息,每个AU02都不一样
-  auto hardwareModelIt = optionJson.find(CTCDefine::HARDWARE_MODEL);
-  auto softwareVersionIt = optionJson.find(CTCDefine::SOFTWARE_VERSION);
-  if (hardwareModelIt == optionJson.end() || softwareVersionIt == optionJson.end() ||
-      std::string(*hardwareModelIt) != m_cfg->localInfoConf.hardwareModel ||
-      std::string(*softwareVersionIt) != m_cfg->localInfoConf.softwareVersion) {
-    optionJson[CTCDefine::HARDWARE_MODEL] = m_cfg->localInfoConf.hardwareModel;
-    optionJson[CTCDefine::SOFTWARE_VERSION] = m_cfg->localInfoConf.softwareVersion;
-    updateFlag = true;
-  }
-
+  if (GetFixedOption(optionJson)) updateFlag = true;
+  if (GetGlobalOption(optionJson)) updateFlag = true;
   //可能被SC修改的信息
   if (m_server->GetOption(optionJson)) updateFlag = true;
   if (updateFlag) {

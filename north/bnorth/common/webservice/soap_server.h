@@ -38,6 +38,9 @@ class SoapServer {
 
   bool StopHttpServer();
 
+ private:
+  void RunHttpServer();
+
  protected:
   struct AccessController {
     AccessController(std::shared_ptr<SoapServerOption> serverOption) : m_serverOption(serverOption) {}

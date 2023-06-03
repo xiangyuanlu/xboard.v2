@@ -68,11 +68,15 @@ class ResourceContext {
 
   void Save2File();
 
+  void BackupFile(const std::string& path);
+  bool RecoverFile(const std::string& path);
+
  private:
   std::unordered_map<std::string, ClearCallback> m_name2clearFunc;
   std::unordered_map<std::string, ParseCallback> m_name2loadFunc;
   std::unordered_map<std::string, FinishCallback> m_name2finishFunc;
   rapidcsv::Document m_doc;
+  std::string m_backupPath;  //备份文件路径
   std::unordered_map<std::string, int> m_spid2index;
 };
 

@@ -1,8 +1,7 @@
 #include "resource_mgr.h"
 
-#include <unistd.h>
-
 #include "pkg/util/file/file.h"
+#include "pkg/util/log/log.h"
 #include "resource_define.h"
 #include "third_party/xpack-1.0.2/rapidxml/rapidxml.hpp"
 #include "third_party/xpack-1.0.2/rapidxml/rapidxml_print.hpp"
@@ -27,12 +26,22 @@ bool ResourceMgr::Init(const std::string& indexFilePath) {
 void ResourceMgr::Update() {}
 
 bool ResourceMgr::LoadCSVResource(const std::string& path) {
-  if (access(path.c_str(), F_OK) != F_OK) return false;
-  return m_resourceContext.LoadFile(path, m_resourceIndex.GetSourceIndexs());
+  if (m_resourceContext.LoadFile(path, m_resourceIndex.GetSourceIndexs())) {
+    Info("bnorth: file {} applied successfully", path);
+    return true;
+  }
+  if (!m_resourceContext.RecoverFile(path)) {
+    Error("bnorth: try to apply the backup file to {} failed", path);
+  }
+  if (m_resourceContext.LoadFile(path, m_resourceIndex.GetSourceIndexs())) {
+    Info("bnorth: recover resource successfully");
+  } else {
+    Info("bnorth: recover resource failed");
+  }
+  return false;
 }
 
 bool ResourceMgr::CheckCSVResource(const std::string& path, std::string& errorMsg) {
-  if (access(path.c_str(), F_OK) != F_OK) return false;
   return m_resourceContext.CheckFile(path, m_resourceIndex.GetSourceNames(), errorMsg);
 }
 

@@ -9,7 +9,6 @@ namespace xboard {
 SoapServer::SoapServer(int threadNum, const std::string &wsdlPath)
     : soapTemplateMgr(wsdlPath), m_runFlag(false), m_processThreadNum(threadNum) {
   m_router = std::make_unique<SoapRouter>();
-  m_http_server = std::make_unique<cinatra::http_server>(m_processThreadNum);
 }
 
 SoapServer::~SoapServer() {
@@ -56,6 +55,7 @@ void SoapServer::InitMessageProxy() {
 }
 
 bool SoapServer::StartHttpServer() {
+  m_http_server = std::make_unique<cinatra::http_server>(m_processThreadNum);
   m_http_server->set_http_handler<cinatra::http_method::GET, cinatra::http_method::POST>(
       m_serverOption->address,
       [this](const cinatra::request &req, cinatra::response &res) mutable {
@@ -78,22 +78,26 @@ bool SoapServer::StartHttpServer() {
     return false;
   }
   Info("bnorth: server listen at 0.0.0.0:{} success", m_serverOption->port + m_serverOption->address);
-  std::thread listenThread([this]() {
-    m_runFlag = true;
-    m_http_server->run();
-    // run为阻塞函数，退出时表示服务停止
-    Info("bnorth: webservice server exit");
-    m_runFlag = false;
-  });
+  std::thread listenThread(&SoapServer::RunHttpServer, this);
+  if (!m_runFlag && m_listenThread.joinable()) m_listenThread.join();
   m_listenThread.swap(listenThread);
 
   return true;
 }
 
 bool SoapServer::StopHttpServer() {
-  m_http_server->stop();
+  if (m_http_server) m_http_server->stop();
   if (m_listenThread.joinable()) m_listenThread.join();
   return true;
+}
+
+void SoapServer::RunHttpServer() {
+  pthread_setname_np(pthread_self(), "b_webservice");
+  m_runFlag = true;
+  m_http_server->run();
+  // run为阻塞函数，退出时表示服务停止
+  Info("bnorth: webservice server exit");
+  m_runFlag = false;
 }
 
 bool SoapServer::AccessController::before(cinatra::request &req, cinatra::response &resp) {
