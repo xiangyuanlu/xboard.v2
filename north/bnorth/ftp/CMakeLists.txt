@@ -14,7 +14,7 @@ include(nlohmann_json)
 target_link_libraries(${TARGET_NAME} 
 fineftp::server
 nlohmann_json
-xlib::utils
+# xlib::utils
 )
 
 target_include_directories(${TARGET_NAME} PUBLIC

@@ -70,7 +70,9 @@ bool CTCCenter::GetStdConfig2Ftp() {
   std::string ftpConfigPath = stpRootPath + "/SCHEMECONFIG/DOWNLOAD/" + m_cfg->localInfoConf.SUID + "/";
   xbrother::util::MakePath(ftpConfigPath);
   std::string strCmd = "cp " + instanceFile + " " + stdSPConfigOption + " " + StdSPDic + " " + ftpConfigPath;
-  system(strCmd.c_str());
+  if (system(strCmd.c_str()) == -1) {
+    Error("cp GetStdConfig2Ftp error:{}", strCmd);
+  }
   return true;
 }
 
@@ -82,7 +84,9 @@ bool CTCCenter::SetStdConfigFromFtp() {
   std::string StdSPDicFile = ftpConfigPath + m_cfg->commonConf.fileConf.StdSPDic;
   std::string strCmd =
       "cp " + instanceFile + " " + stdSPConfigOptionFile + " " + StdSPDicFile + " " + m_cfg->commonConf.BNorthHome;
-  system(strCmd.c_str());
+  if (system(strCmd.c_str()) == -1) {
+    Error("cp SetStdConfigFromFtp error:{}", strCmd);
+  }
   return true;
 }
 bool CTCCenter::GetHistoryDataFile() {
@@ -93,7 +97,9 @@ bool CTCCenter::GetHistoryDataFile() {
   std::string ftpDataFile = stpRootPath + "/TODAYHISDATA/UPLOAD/" + m_cfg->localInfoConf.SUID + "/";
   xbrother::util::MakePath(ftpDataFile);
   std::string strCmd = "cp -r " + loacalPath + " " + ftpDataFile;
-  system(strCmd.c_str());
+  if (system(strCmd.c_str()) == -1) {
+    Error("cp GetHistoryDataFile error:{}", strCmd);
+  }
   return true;
 }
 
@@ -103,19 +109,23 @@ bool CTCCenter::GetFactoryConfig(std::vector<std::string>& filesPath) {
   xbrother::util::MakePath(ftpDataFile);
   std::string localFactoryFile = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.FactoryConfig;
   std::string strCmd = "cp " + localFactoryFile + " " + ftpDataFile;
-  system(strCmd.c_str());
+  if (system(strCmd.c_str()) == -1) {
+    Error("cp GetFactoryConfig error:{}", strCmd);
+  }
   filesPath.push_back(localFactoryFile);
   return true;
 }
 
 bool CTCCenter::SetFactoryConfig(const std::vector<std::string>& filesPath) {
   auto stpRootPath = m_ftpServerMgr->GetLocalPath();
-  std::string ftpDataFile = stpRootPath + "/FACTORYCONFIG/UPLOAD/" + m_cfg->localInfoConf.SUID + "/" +
-                            m_cfg->commonConf.fileConf.FactoryConfig;
-  xbrother::util::MakePath(ftpDataFile);
+  std::string ftpDataPath = stpRootPath + "/FACTORYCONFIG/UPLOAD/" + m_cfg->localInfoConf.SUID + "/";
+  std::string ftpDataFile = ftpDataPath + m_cfg->commonConf.fileConf.FactoryConfig;
+  xbrother::util::MakePath(ftpDataPath);
   std::string localFactoryFile = m_cfg->commonConf.BNorthHome;
   std::string strCmd = "cp " + ftpDataFile + " " + localFactoryFile;
-  system(strCmd.c_str());
+  if (system(strCmd.c_str()) == -1) {
+    Error("cp SetFactoryConfig error:{}", strCmd);
+  }
   return true;
 }
 
@@ -389,6 +399,10 @@ bool CTCCenter::SetDynamicOption(const XnorthOption& northOption, std::string& r
   bool updateFlag = m_clientMgr->GetClientOption(northOption.id(), optionJson);
   if (GetFixedOption(optionJson)) updateFlag = true;
   if (GetGlobalOption(optionJson)) updateFlag = true;
+
+  // ftp
+  updateFlag = m_ftpServerMgr->GetOption(optionJson);
+
   //可能被SC修改的信息
   if (m_server->GetOption(optionJson)) updateFlag = true;
   if (updateFlag) {

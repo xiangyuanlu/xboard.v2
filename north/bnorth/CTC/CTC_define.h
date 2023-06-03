@@ -45,6 +45,11 @@ class CTCDefine {
   constexpr static const char *HARDWARE_MODEL = "hardwareModel";
   constexpr static const char *HARDWARE_VERSION = "hardwareVersion";
   constexpr static const char *SOFTWARE_VERSION = "softwareVersion";
+
+  // ftp
+  constexpr static const char *FTP_PORT = "FTP_port";
+  constexpr static const char *FTP_USER = "FTP_user";
+  constexpr static const char *FTP_PASSWORD = "FTP_password";
 };
 
 //只需要定义SU上报SC的报文即可

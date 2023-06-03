@@ -2,8 +2,8 @@
 
 #include <fstream>
 #include <iomanip>
-#include <nlohmann/json.hpp>
 
+#include "b_define.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/file/file.h"
 #include "pkg/util/log/log.h"
@@ -105,6 +105,44 @@ int BFtpServerMgr::LoadConfig() {
   }
 
   return SUCCESS_X;
+}
+
+bool BFtpServerMgr::GetOption(nlohmann::json &result) {
+  bool updateFlag = false;
+  //报文模板
+  if (std::string(result["FTP_port"]) != m_ftpCfg.port) {
+    result["FTP_port"] = m_ftpCfg.port;
+    updateFlag = true;
+  }
+  if (std::string(result["FTP_user"]) != m_ftpCfg.scUser.userName) {
+    result["FTP_user"] = m_ftpCfg.scUser.userName;
+    updateFlag = true;
+  }
+  if (std::string(result["FTP_password"]) != m_ftpCfg.scUser.userPwd) {
+    result["FTP_password"] = m_ftpCfg.scUser.userPwd;
+    updateFlag = true;
+  }
+
+  return updateFlag;
+}
+
+bool BFtpServerMgr::SetOption(nlohmann::json &result) {
+  bool updateFlag = false;
+  if (m_ftpCfg.port != result["FTP_port"].get<std::string>()) {
+    m_ftpCfg.port = result["FTP_port"].get<std::string>();
+    updateFlag = true;
+  }
+  if (m_ftpCfg.scUser.userName != result["FTP_user"].get<std::string>()) {
+    m_ftpCfg.scUser.userName = result["FTP_user"].get<std::string>();
+    updateFlag = true;
+  }
+  if (m_ftpCfg.scUser.userPwd != result["FTP_password"].get<std::string>()) {
+    m_ftpCfg.scUser.userPwd = result["FTP_password"].get<std::string>();
+    updateFlag = true;
+  }
+  if (updateFlag) {
+    SetFTPInfo(m_ftpCfg);
+  }
 }
 
 int BFtpServerMgr::DefaultConfig() {
