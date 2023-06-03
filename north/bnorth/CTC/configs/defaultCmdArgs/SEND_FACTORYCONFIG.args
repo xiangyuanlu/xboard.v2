@@ -1,7 +1,1 @@
-{
-    "PK_Type": "SEND_FACTORYCONFIG",
-    "args": {
-        "SUID": "CTZJ5678912",
-        "fileName":""
-    }
-}
+{"PK_Type":"SEND_FACTORYCONFIG","args":{"SUID":"CTZJ0123456","FileName":"FILENAME.xml"}}

@@ -18,6 +18,31 @@ void CTCClient::InitMessageProxy() {
   m_clientFactory.UpdateMessageProxy(messageProxy);
 }
 
+bool CTCClient::SCUpdateOption(const nlohmann::json& sourceJson) {
+  auto registerIPIt = sourceJson.find(CTCDefine::REGISTER_IP);
+  if (registerIPIt == sourceJson.end() || *registerIPIt != m_registerConf.IP) return false;
+
+  auto SC_IPIt = sourceJson.find(CTCDefine::SC_IP);
+  auto SC_portIt = sourceJson.find(CTCDefine::SC_PORT);
+  if (SC_IPIt != sourceJson.end() && SC_portIt != sourceJson.end()) {
+    m_SCConf.IP = *SC_IPIt;
+    m_SCConf.port = *SC_portIt;
+    if (!m_SCConf.IP.empty()) {
+      m_SCConf.URL = "http://" + m_SCConf.IP + ":" + m_SCConf.port + m_SCConf.address;
+      Info("bnorth: SUClient {} receive SC_IP:{}, port:{} from {}", m_registerConf.name, m_SCConf.IP, m_SCConf.port,
+           m_registerConf.IP);
+      if (m_clientState != BClientState::Serving) {
+        // TODO:其他跳过登录流程的方式
+        Stop();
+        m_clientState = BClientState::Serving;
+        Info("bnorth: SUClient {} restart serving on SCServer {}", m_registerConf.name, m_SCConf.URL);
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
 bool CTCClient::UpdateOption(const nlohmann::json& sourceJson) {
   //注册信息
 
@@ -37,21 +62,24 @@ bool CTCClient::UpdateOption(const nlohmann::json& sourceJson) {
   bool restartFlag = false;
   std::string registerURL =
       "http://" + std::string(*registerIPIt) + ":" + std::string(*registerPortIt) + m_SCConf.address;
-  if (m_registerConf.URL != registerURL || m_registerConf.name != *registerNameIt ||
-      m_registerConf.password != *registerPasswordIt) {
+  if (m_registerConf.IP != *registerIPIt || m_registerConf.URL != registerURL ||
+      m_registerConf.name != *registerNameIt || m_registerConf.password != *registerPasswordIt) {
     restartFlag = true;
+    m_registerConf.IP = *registerIPIt;
     m_registerConf.URL = registerURL;
     m_registerConf.name = *registerNameIt;
     m_registerConf.password = *registerPasswordIt;
   }
 
   //也从页面配置加载采集机信息，以便调试时不需要注册就能上报
-  auto SC_IPIt = sourceJson.find(CTCDefine::SC_IP);
-  auto SC_portIt = sourceJson.find(CTCDefine::SC_PORT);
-  if (SC_IPIt != sourceJson.end() && SC_portIt != sourceJson.end()) {
-    m_SCConf.IP = *SC_IPIt;
-    m_SCConf.port = *SC_portIt;
-    if (!m_SCConf.IP.empty()) m_SCConf.URL = "http://" + m_SCConf.IP + ":" + m_SCConf.port + m_SCConf.address;
+  if (CTCCenter::GetInstance().GetCTCConfig()->debugConf.noRegisterRequired) {
+    auto SC_IPIt = sourceJson.find(CTCDefine::SC_IP);
+    auto SC_portIt = sourceJson.find(CTCDefine::SC_PORT);
+    if (SC_IPIt != sourceJson.end() && SC_portIt != sourceJson.end()) {
+      m_SCConf.IP = *SC_IPIt;
+      m_SCConf.port = *SC_portIt;
+      if (!m_SCConf.IP.empty()) m_SCConf.URL = "http://" + m_SCConf.IP + ":" + m_SCConf.port + m_SCConf.address;
+    }
   }
 
   auto SC_inputTemplateIt = sourceJson.find(CTCDefine::SC_INPUT_TEMPLATE);
@@ -95,6 +123,7 @@ void CTCClient::Start() {
   if (m_runFlag) Stop();
   std::thread th(&CTCClient::Run, this);
   m_processThread.swap(th);
+  m_clientState = BClientState::Destroyed;
 }
 
 void CTCClient::Stop() {
@@ -122,8 +151,10 @@ bool CTCClient::CommandLog(const std::string& reqArgs, std::string& result) {
 // IP地址变更时,需要重新注册
 void CTCClient::Run() {
   m_runFlag = true;
+  m_clientState = BClientState::Init;
   if (!CheckLogin() && !Login()) {
-    m_clientState = BClientState::Destroyed;
+    m_clientState = BClientState::Unknown;
+    Info("bnorth: SUClient {} exit Login {}", m_registerConf.name, m_registerConf.URL);
     return;
   }
   m_clientState = BClientState::Serving;
@@ -159,16 +190,16 @@ bool CTCClient::Login() {
         m_SCConf.IP = ackInfo.SCIP;
         m_SCConf.port = ackInfo.SCPort;
         m_SCConf.URL = "http://" + m_SCConf.IP + ":" + m_SCConf.port + m_SCConf.address;
-        Info("bnorth: UserName {} LOGIN {} SUCCESS, work on SC_IP:{}, SC_Port:{}", m_registerConf.name,
+        Info("bnorth: SUClient {} LOGIN {} SUCCESS, work on SC_IP:{}, SC_Port:{}", m_registerConf.name,
              m_registerConf.URL, m_SCConf.IP, m_SCConf.port);
         return true;
       } else {
         //注册失败:TODO:视情况结束注册行为
-        Error("bnorth: UserName {} LOGIN {} Failed, FailureCode:{}, FailureCause:{}", m_registerConf.name,
+        Error("bnorth: SUClient {} LOGIN {} Failed, FailureCode:{}, FailureCause:{}", m_registerConf.name,
               m_registerConf.URL, ackInfo.FailureCode, ackInfo.FailureCause);
       }
     } else {
-      Error("bnorth: UserName {} LOGIN {} Failed, http status:{}, response body:\n{}", m_registerConf.name,
+      Error("bnorth: SUClient {} LOGIN {} Failed, http status:{}, response body:\n{}", m_registerConf.name,
             m_registerConf.URL, resp.status, std::string(resp.respBody.data(), resp.respBody.size()));
     }
 
@@ -205,7 +236,24 @@ bool CTCClient::CheckLogin() {
   return true;
 }
 
+//在SU主动上报前,检查服务是否可用
+bool CTCClient::CheckSCServerAvailable() {
+  if (m_SCConf.URL.empty()) {
+    return false;
+  }
+  //服务不可用,也没开启允许未注册调试
+  if (BClientState::Serving != m_clientState &&
+      !CTCCenter::GetInstance().GetCTCConfig()->debugConf.noRegisterRequired) {
+    return false;
+  }
+  return true;
+}
+
 bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
+  if (!CheckSCServerAvailable()) {
+    Error("bnorth: SC service not available when {}", __FUNCTION__);
+    return false;
+  }
   //
   CommonAlarmInfo<TAlarmList> respInfo;
   TAlarmInfo alarm;
@@ -232,7 +280,7 @@ bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
   const auto& soapClient = m_clientFactory.GetClient();
 
   SoapResponse resp;
-  if (soapClient->SendRequest(m_registerConf.URL, req, strCvt, resp, msgCvt)) {
+  if (soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, msgCvt)) {
     UploadAlarmACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
     if (ackInfo.Result == EnumResult::SUCCESS) {
@@ -241,7 +289,7 @@ bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
       return true;
     } else {
       //告警上报失败
-      Error("bnorth: UploadAlarm {} Failed, FailureCode:{}, FailureCause:{}", m_registerConf.URL, ackInfo.FailureCode,
+      Error("bnorth: UploadAlarm {} Failed, FailureCode:{}, FailureCause:{}", m_SCConf.URL, ackInfo.FailureCode,
             ackInfo.FailureCause);
     }
     if (!ackInfo.FailureSerialNo.empty()) {
@@ -252,6 +300,10 @@ bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
 }
 
 bool CTCClient::AskSchemeconfig() {
+  if (!CheckSCServerAvailable()) {
+    Error("bnorth: SC service not available when {}", __FUNCTION__);
+    return false;
+  }
   SUIDInfo reqInfo;
   reqInfo.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
   SoapMessage req({CTCPkType::ASK_SCHEMECONFIG, CTCPkType::ASK_SCHEMECONFIG_CODE}, std::make_shared<UserData>(reqInfo));
@@ -260,13 +312,13 @@ bool CTCClient::AskSchemeconfig() {
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
   auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
   SoapResponse resp;
-  if (!soapClient->SendRequest(m_registerConf.URL, req, strCvt, resp, msgCvt)) {
+  if (!soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, msgCvt)) {
     return false;
   }
   CommonACKInfo ackInfo;
   resp.userData->GetObject(ackInfo);
 
-  Info("bnorth: AskSchemeconfig on {} result: {}, FailureCode:{}, FailureCause:{}", m_registerConf.URL, ackInfo.Result,
+  Info("bnorth: AskSchemeconfig on {} result: {}, FailureCode:{}, FailureCause:{}", m_SCConf.URL, ackInfo.Result,
        ackInfo.FailureCode, ackInfo.FailureCause);
   if (ackInfo.Result != EnumResult::SUCCESS) {
     return false;
@@ -275,6 +327,10 @@ bool CTCClient::AskSchemeconfig() {
 }
 
 bool CTCClient::AskFactotyConfig() {
+  if (!CheckSCServerAvailable()) {
+    Error("bnorth: SC service not available when {}", __FUNCTION__);
+    return false;
+  }
   SUIDInfo reqInfo;
   reqInfo.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
   SoapMessage req({CTCPkType::ASK_FACTORYCONFIG, CTCPkType::ASK_FACTORYCONFIG_CODE},
@@ -284,13 +340,13 @@ bool CTCClient::AskFactotyConfig() {
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
   auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
   SoapResponse resp;
-  if (!soapClient->SendRequest(m_registerConf.URL, req, strCvt, resp, msgCvt)) {
+  if (!soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, msgCvt)) {
     return false;
   }
   CommonACKInfo ackInfo;
   resp.userData->GetObject(ackInfo);
 
-  Info("bnorth: AskFactotyConfig on {} result: {}, FailureCode:{}, FailureCause:{}", m_registerConf.URL, ackInfo.Result,
+  Info("bnorth: AskFactotyConfig on {} result: {}, FailureCode:{}, FailureCause:{}", m_SCConf.URL, ackInfo.Result,
        ackInfo.FailureCode, ackInfo.FailureCause);
   if (ackInfo.Result != EnumResult::SUCCESS) {
     return false;
@@ -299,6 +355,10 @@ bool CTCClient::AskFactotyConfig() {
 }
 
 bool CTCClient::SendFactotyConfig() {
+  if (!CheckSCServerAvailable()) {
+    Error("bnorth: SC service not available when {}", __FUNCTION__);
+    return false;
+  }
   FactoryConfigInfo reqInfo;
   reqInfo.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
   SoapMessage req({CTCPkType::ASK_FACTORYCONFIG, CTCPkType::ASK_FACTORYCONFIG_CODE},
@@ -308,14 +368,14 @@ bool CTCClient::SendFactotyConfig() {
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
   auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
   SoapResponse resp;
-  if (!soapClient->SendRequest(m_registerConf.URL, req, strCvt, resp, msgCvt)) {
+  if (!soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, msgCvt)) {
     return false;
   }
   CommonACKInfo ackInfo;
   resp.userData->GetObject(ackInfo);
 
-  Info("bnorth: SendFactotyConfig on {} result: {}, FailureCode:{}, FailureCause:{}", m_registerConf.URL,
-       ackInfo.Result, ackInfo.FailureCode, ackInfo.FailureCause);
+  Info("bnorth: SendFactotyConfig on {} result: {}, FailureCode:{}, FailureCause:{}", m_SCConf.URL, ackInfo.Result,
+       ackInfo.FailureCode, ackInfo.FailureCause);
   if (ackInfo.Result != EnumResult::SUCCESS) {
     return false;
   }

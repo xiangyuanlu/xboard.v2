@@ -118,12 +118,28 @@
                     "registerIP": {
                         "title": "SC注册机IP",
                         "type": "string",
-                        "default": ""
+                        "default": "",
+                        "err:options": {
+                            "required": "不能为空"
+                        },
+                        "ui:options": {
+                            "placeholder": "请输入注册机IP"
+                        },
+                        "pattern": "^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$",
+                        "err:pattern": "非法的IP地址"
                     },
                     "registerPort": {
                         "title": "SC注册机端口",
                         "type": "string",
-                        "default": ""
+                        "default": "8090",
+                        "err:options": {
+                            "required": "不能为空"
+                        },
+                        "ui:options": {
+                            "placeholder": "（0~65535）"
+                        },
+                        "pattern": "^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$",
+                        "err:pattern": "必须为0到65535之间的数字"
                     },
                     "SC_IP": {
                         "title": "SC采集机IP",
@@ -144,7 +160,7 @@
                     "SC_address": {
                         "title": "服务路径",
                         "type": "string",
-                        "default": "services/SCService"
+                        "default": "/services/SCService"
                     }
                 },
                 "ui:order": ["registerName", "registerPassword", "registerIP", "registerPort", "SC_IP", "SC_port", "SC_address"]
@@ -157,17 +173,33 @@
                     "SU_IP": {
                         "title": "SU_IP",
                         "type": "string",
-                        "default": ""
+                        "default": "",
+                        "err:options": {
+                            "required": "不能为空"
+                        },
+                        "ui:options": {
+                            "placeholder": "请输入SU IP"
+                        },
+                        "pattern": "^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$",
+                        "err:pattern": "非法的IP地址"
                     },
                     "SU_port": {
                         "title": "SU端口",
                         "type": "string",
-                        "default": ""
+                        "default": "8090",
+                        "err:options": {
+                            "required": "不能为空"
+                        },
+                        "ui:options": {
+                            "placeholder": "（0~65535）"
+                        },
+                        "pattern": "^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$",
+                        "err:pattern": "必须为0到65535之间的数字"
                     },
                     "SU_address": {
                         "title": "服务路径",
                         "type": "string",
-                        "default": "services/SUService"
+                        "default": "/services/SUService"
                     }
                 }
             },
@@ -179,17 +211,25 @@
                     "FTP_port": {
                         "title": "FTP服务端口",
                         "type": "string",
-                        "default": ""
+                        "default": "21",
+                        "err:options": {
+                            "required": "不能为空"
+                        },
+                        "ui:options": {
+                            "placeholder": "（0~65535）"
+                        },
+                        "pattern": "^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$",
+                        "err:pattern": "必须为0到65535之间的数字"
                     },
                     "FTP_user": {
                         "title": "FTP服务用户名",
                         "type": "string",
-                        "default": ""
+                        "default": "admin"
                     },
                     "FTP_password": {
                         "title": "FTP服务密码",
                         "type": "string",
-                        "default": "",
+                        "default": "admin",
                         "ui:widget": "schemaPasswordInput"
                     }
                 }

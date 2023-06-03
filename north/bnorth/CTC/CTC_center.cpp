@@ -317,6 +317,9 @@ bool CTCCenter::InitConfig() {
   m_cfg = std::make_unique<CTCConf>();
   m_cfg->serverOption = std::make_shared<SoapServerOption>();
   xpack102::json::decode_file(cfgFilePath, *m_cfg);
+  //创建临时目录
+  std::string cmd = "mkdir -p " + m_cfg->commonConf.BNorthHome + "temp";
+  system(cmd.c_str());
   m_cfg->localInfoConf.softwareVersion = util::GetAU02Version();
   m_cfg->localInfoConf.hardwareModel = util::GetHardwareModel();
   return true;

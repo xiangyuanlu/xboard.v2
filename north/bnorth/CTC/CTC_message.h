@@ -331,7 +331,7 @@ struct FactoryConfigInfo {
 
   FactoryConfigInfo(const nlohmann::json& args) {
     SUID = args["SUID"];
-    FileList.ConfigList.push_back({args["fileName"]});
+    FileList.ConfigList.push_back({args["FileName"]});
   }
 };
 

@@ -159,12 +159,25 @@ void CTCServer::InitMessageProxy() {
 std::shared_ptr<UserData> CTCServer::SetSCIP(const std::shared_ptr<UserData>& req) {
   SetSCIPInfo reqInfo;
   req->GetObject(reqInfo);
-  m_serverOption->whiteList = reqInfo.ACL;
-  Info("bnorth: SetSCIP whiteList: {}", GetWhiteListString());
 
+  nlohmann::json optionJson{{CTCDefine::REGISTER_IP, reqInfo.SCLoginIP},
+                            {CTCDefine::SC_IP, reqInfo.SCIP},
+                            {CTCDefine::SC_PORT, reqInfo.SCPort}};
+  bool updateSuccess = false;
+  for (auto [clientID, clientPtr] : CTCCenter::GetInstance().GetClientMgr()->GetAllClients()) {
+    if (clientPtr->SCUpdateOption(optionJson)) updateSuccess = true;
+  }
   SUIDACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = EnumResult::SUCCESS;
+  if (updateSuccess) {
+    m_serverOption->whiteList = reqInfo.ACL;
+    Info("bnorth: SetSCIP whiteList: {}", GetWhiteListString());
+    respInfo.Result = EnumResult::SUCCESS;
+  } else {
+    respInfo.Result = EnumResult::FAILURE;
+    respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
+    respInfo.FailureCause = "No such SU rigister in " + reqInfo.SCLoginIP;
+  }
 
   return std::make_shared<UserData>(respInfo);
 }

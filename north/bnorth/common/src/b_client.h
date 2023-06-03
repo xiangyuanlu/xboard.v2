@@ -50,6 +50,8 @@ class BClient {
   inline BClientState GetClientState() { return m_clientState; }
   //创建报文代理(添加客户端时调用)
   virtual void InitMessageProxy() = 0;
+  // SC更新配置(如有需要，自行Start())
+  virtual bool SCUpdateOption(const nlohmann::json& sourceJson) = 0;
   //平台更新配置(如有需要，自行Start())
   virtual bool UpdateOption(const nlohmann::json& sourceJson) = 0;
   //平台获取配置,返回是否有更新

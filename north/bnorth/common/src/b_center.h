@@ -33,6 +33,8 @@ class BCenter {
 
   std::shared_ptr<BFtpServerMgr> GetFTPServerMgr() { return m_ftpServerMgr; }
 
+  std::shared_ptr<BClientMgr> GetClientMgr() { return m_clientMgr; }
+
   std::shared_ptr<BAlarmMgr> GetAlarmMgr() { return m_alarmMgr; }
   std::shared_ptr<StorageMgr> GetStorageMgr() { return m_storageMgr; }
 

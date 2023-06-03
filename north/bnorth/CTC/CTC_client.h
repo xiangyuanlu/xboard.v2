@@ -19,6 +19,7 @@ namespace xboard {
 struct RegisterConf {
   std::string name;      //注册认证用户名
   std::string password;  //注册认证密码
+  std::string IP;        //注册机IP,用于标识
   std::string URL;       //注册机URL
 };
 
@@ -37,6 +38,8 @@ class CTCClient : public BClient {
 
   void InitMessageProxy() override;
 
+  bool SCUpdateOption(const nlohmann::json& sourceJson) override;
+
   bool UpdateOption(const nlohmann::json& sourceJson) override;
 
   bool GetOption(nlohmann::json& result) override;
@@ -53,7 +56,7 @@ class CTCClient : public BClient {
 
   bool AskFactotyConfig() override;
 
-  bool SendFactotyConfig()override;
+  bool SendFactotyConfig() override;
 
  private:
   void Run();
@@ -61,6 +64,8 @@ class CTCClient : public BClient {
   bool Login();
 
   bool CheckLogin();
+
+  bool CheckSCServerAvailable();
 
  private:
   bool ErrRespLogger();
