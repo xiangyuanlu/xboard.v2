@@ -94,6 +94,14 @@ bool ResourceContext::CheckFile(const std::string& path, const std::unordered_ma
   return true;
 }
 
+//清理缓存和文件
+void ResourceContext::Clear() {
+  for (const auto& funcIt : m_name2clearFunc) {
+    if (funcIt.second) funcIt.second();
+  }
+  m_doc.Clear();
+}
+
 void ResourceContext::SetRowData(const std::string& id, const StdConfigOption& data,
                                  const std::unordered_map<std::string, int>& header2index) {
   auto itAbs = header2index.find(RuleAttributeLabel::ABSOLUTEVAL);

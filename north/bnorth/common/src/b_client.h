@@ -60,6 +60,8 @@ class BClient {
   virtual void Start() = 0;
   //停止持续业务
   virtual void Stop() = 0;
+  //释放资源,Center主动调用
+  virtual void Release() = 0;
   /*发送调试报文,返回收发包结果
   {
     "command":{pkType}

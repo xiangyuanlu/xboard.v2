@@ -1,5 +1,7 @@
 #include "resource_mgr.h"
 
+#include <unistd.h>
+
 #include "pkg/util/file/file.h"
 #include "pkg/util/log/log.h"
 #include "resource_define.h"
@@ -10,20 +12,17 @@
 namespace xbrother {
 namespace xboard {
 
+std::shared_ptr<ResourceMgr> ResourceMgr::m_instance = std::make_shared<ResourceMgr>();
+
 ResourceMgr::ResourceMgr() { m_spotCache = std::make_shared<SpotCache>(); }
 
-ResourceMgr::~ResourceMgr() { resource::SHRCenter::GetInstance().Detach(instance); }
+ResourceMgr::~ResourceMgr() { resource::SHRCenter::GetInstance().Detach(m_instance); }
 
-std::shared_ptr<ResourceMgr> ResourceMgr::GetInstance() {
-  if (!instance) {
-    instance = std::make_shared<ResourceMgr>();
-  }
-  return instance;
-}
+std::shared_ptr<ResourceMgr> ResourceMgr::GetInstance() { return m_instance; }
 
 bool ResourceMgr::Init(const std::string& indexFilePath) {
   if (!m_resourceIndex.Load(indexFilePath)) return false;
-  resource::SHRCenter::GetInstance().Attach(instance);
+  resource::SHRCenter::GetInstance().Attach(m_instance);
   InitResourceIndex();
   m_resourceContext.RegisterParseNotic("ResourceMgr",
                                        std::bind(&ResourceMgr::ParseResource, this, std::placeholders::_1));
@@ -32,6 +31,14 @@ bool ResourceMgr::Init(const std::string& indexFilePath) {
 }
 
 void ResourceMgr::Update() {}
+
+void ResourceMgr::Release(const std::string& path) {
+  Clear();
+  if (access(path.c_str(), F_OK) == F_OK) {
+    Info("bnorth: release resource and delete file: {}", path);
+    unlink(path.c_str());
+  }
+}
 
 bool ResourceMgr::LoadCSVResource(const std::string& path) {
   if (m_resourceContext.LoadFile(path, m_resourceIndex.GetSourceIndexs())) {
@@ -107,6 +114,7 @@ void ResourceMgr::Clear() {
   std::lock_guard<std::shared_mutex> locker(m_resMtx);
   m_thirdDid2device.clear();
   m_spotCache->Clear();
+  Info("bnorth: clear all resource success");
 }
 
 void ResourceMgr::RegisterClearNotic(const std::string& name, ClearCallback callback) {

@@ -26,6 +26,8 @@ class ResourceMgr : public resource::IResourceSubscriber {
 
   void Update();
 
+  void Release(const std::string& path);
+
   bool LoadCSVResource(const std::string& path);
 
   bool CheckCSVResource(const std::string& path, std::string& errorMsg);
@@ -57,7 +59,7 @@ class ResourceMgr : public resource::IResourceSubscriber {
 
   void SaveFile() { m_resourceContext.Save2File(); }
 
-  bool GetSUConfigInstance(const std::string& filePath,const std::string &GUID);
+  bool GetSUConfigInstance(const std::string& filePath, const std::string& GUID);
 
  protected:
   void OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) final;
@@ -70,7 +72,7 @@ class ResourceMgr : public resource::IResourceSubscriber {
   bool ParseResource(const DeviceProxy<std::vector<std::string>>& deviceSpots);
 
  private:
-  static std::shared_ptr<ResourceMgr> instance;
+  static std::shared_ptr<ResourceMgr> m_instance;
   //设备和测点信息
   std::unordered_map<std::string, DeviceProxy<SpotResource, DeviceResource>> m_thirdDid2device;
 

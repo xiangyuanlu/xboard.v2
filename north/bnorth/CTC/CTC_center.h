@@ -57,6 +57,10 @@ class CTCCenter : public BCenter {
 
   bool InitConfig();
 
+  bool Stop();
+
+  int Release();
+
   int ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpots);
 
   bool UpdateGlobalOption(const nlohmann::json& optionJson);

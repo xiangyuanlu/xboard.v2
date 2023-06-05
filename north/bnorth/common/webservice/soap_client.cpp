@@ -74,17 +74,19 @@ bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, 
     reqContent = m_messageProxy->Encode(req, MessageDefine::Request, reqOut);
   }
   auto resp = m_http_client->post(target, reqContent, cinatra::req_content_type::none, timeOut);
-
+  std::string respOut;
   if (resp.status != SoapStatusCode::ok) {
-    reqCallback(reqOut, std::string(resp.resp_body.data(), resp.resp_body.size()));
+    respOut = resp.resp_body.empty() ? "no response" : std::string(resp.resp_body.data(), resp.resp_body.size());
+    reqCallback(reqOut, respOut);
     return false;
   }
-  std::string respOut;
+
   if (m_messageProxy->Decode(resp.resp_body, respOut)) {
     reqCallback(reqOut, respOut);
     return true;
   }
-  respOut = std::string(resp.resp_body.data(), resp.resp_body.size());
+  respOut = resp.resp_body.empty() ? "no response"
+                                   : "response error\n" + std::string(resp.resp_body.data(), resp.resp_body.size());
   reqCallback(reqOut, respOut);
   return false;
 }

@@ -48,6 +48,8 @@ class CTCClient : public BClient {
 
   void Stop() override;
 
+  void Release() override;
+
   bool UploadAlarm(const EventInfo& eventInfo) override;
 
   bool CommandLog(const std::string& reqArgs, std::string& result) override;

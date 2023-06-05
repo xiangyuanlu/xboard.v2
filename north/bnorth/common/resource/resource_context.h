@@ -57,6 +57,8 @@ class ResourceContext {
 
   bool CheckFile(const std::string& path, const std::unordered_map<int, std::string>& sub2name, std::string& errorMsg);
 
+  void Clear();
+
   void RegisterClearNotic(const std::string& name, ClearCallback callback);
   void RegisterParseNotic(const std::string& name, ParseCallback callback);
   void RegisterFinishNotice(const std::string& name, FinishCallback callback);

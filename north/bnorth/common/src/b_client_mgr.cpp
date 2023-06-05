@@ -11,10 +11,11 @@ bool BClientMgr::UpdateClient(const std::string& id, const nlohmann::json& cfg) 
 
 //删除客户端。若该id为VIP客户端的id，重置VIP
 void BClientMgr::DeleteClient(const std::string& id) {
+  //页面接口,需要删除客户端
   std::lock_guard<std::mutex> lock(m_mtx);
   auto clientIt = m_id2client.find(id);
   if (clientIt == m_id2client.end()) return;
-  clientIt->second->Stop();
+  clientIt->second->Release();
   m_id2client.erase(clientIt);
   if (id == m_vipID) {
     m_vipID = m_id2client.empty() ? "" : m_id2client.begin()->first;
@@ -42,6 +43,7 @@ std::shared_ptr<BClient> BClientMgr::GetVIPClient() {
 }
 
 void BClientMgr::Clear() {
+  //清空是系统行为,不删除目录
   std::lock_guard<std::mutex> lock(m_mtx);
   for (const auto& clientIt : m_id2client) {
     clientIt.second->Stop();

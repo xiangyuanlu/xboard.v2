@@ -213,20 +213,14 @@ int CTCCenter::GetOptionStatus(const XnorthOption& option, std::string& status) 
 int CTCCenter::DeleteOption(const XnorthOption& option) {
   m_clientMgr->DeleteClient(option.id());
   if (m_clientMgr->Empty()) {
-    m_server->Stop();
-    m_storageMgr->Clear();
-    m_alarmMgr->Clear();
-    m_ftpServerMgr->Clear();
-    StopPlatformThreads();
+    Release();
   }
   return SUCCESS_X;
 }
 
 //系统退出时，停止所有北向并释放资源
 int CTCCenter::FreeNorth() {
-  m_clientMgr->Clear();
-  m_server->Stop();
-  StopPlatformThreads();
+  Stop();
   return SUCCESS_X;
 }
 
@@ -344,6 +338,28 @@ bool CTCCenter::InitConfig() {
   m_cfg->localInfoConf.softwareVersion = util::GetAU02Version();
   m_cfg->localInfoConf.hardwareModel = util::GetHardwareModel();
   return true;
+}
+
+bool CTCCenter::Stop() {
+  m_server->Stop();
+
+  m_clientMgr->Clear();
+  m_storageMgr->Clear();
+  m_alarmMgr->Clear();
+  m_ftpServerMgr->Clear();
+
+  StopPlatformThreads();
+
+  return true;
+}
+
+//释放资源,不再使用
+int CTCCenter::Release() {
+  Stop();
+  ResourceMgr::GetInstance()->Release(m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap);
+  m_cfg->serverOption->inputTemplate.clear();
+  m_cfg->serverOption->outputTemplate.clear();
+  return SUCCESS_X;
 }
 
 //更新全局信息,有冲突或失败时返回false

@@ -132,6 +132,21 @@ void CTCClient::Stop() {
   if (m_processThread.joinable()) m_processThread.join();
 }
 
+//停止并释放资源
+void CTCClient::Release() {
+  if (m_runFlag) Stop();
+  //直接删除整个目录(验证目录防止误删)
+  const std::string& northHome = CTCCenter::GetInstance().GetCTCConfig()->commonConf.BNorthHome;
+  // /xbrother/app/xtemplate/norths/CTCBNorth/xxxID/
+  auto homeStrSize = northHome.size();
+  if (homeStrSize > m_fileHome.size() || m_fileHome.substr(0, homeStrSize) != northHome) {
+    Error("bnorth: dangerous file directory {} to delete, skip it", m_fileHome);
+  } else {
+    auto cmd = "rm -r " + m_fileHome;
+    if (system(cmd.c_str()) == 0) Info("bnorth: delete directory {} success", m_fileHome);
+  }
+}
+
 bool CTCClient::CommandLog(const std::string& reqArgs, std::string& result) {
   nlohmann::json reqJson = nlohmann::json::parse(reqArgs);
   auto pkTypeIt = reqJson.find("PK_Type");
