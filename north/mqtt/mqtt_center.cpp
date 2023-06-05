@@ -1,15 +1,17 @@
 #include "mqtt_center.h"
 
-#include "blob_file_mgr.h"
-#include "debug_logger.h"
 #include "nlohmann/json.hpp"
-#include "shell_util.h"
+#include "north/common/blob_file_mgr.h"
+#include "north/util/shell_util.h"
 #include "strings/x_split.h"
 namespace xbrother {
 namespace xboard {
 using internal::pkg::proto::north::Resource;
 using internal::pkg::proto::north::ResourceBundle;
-MqttCenter::MqttCenter() { m_clientMgr = std::make_shared<MqttClientMgr>(); }
+MqttCenter::MqttCenter() {
+  m_clientMgr = std::make_shared<MqttClientMgr>();
+  logger = std::make_shared<DebugLogger>();
+}
 MqttCenter::~MqttCenter() { FreeNorth(); }
 
 int MqttCenter::InitNorth(INorthPlatform* pl) {
@@ -63,7 +65,7 @@ bool MqttCenter::InitSubSpotValue() {
 }
 
 int MqttCenter::AddOption(const XnorthOption& option) {
-  Info("AddOption option:{}", option.DebugString());
+  // Debug("AddOption option:{}", option.DebugString());
   auto mqttOpt = TransterOption(option);
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
@@ -174,8 +176,9 @@ int MqttCenter::StopOption(const XnorthOption& option) {
 }
 
 int MqttCenter::GetOptionStatus(const XnorthOption& option, std::string& status) {
-  Info("GetOptionStatus option:{}", option.DebugString());
+  // Info("GetOptionStatus option:{}", option.DebugString());
   auto mqttOpt = TransterOption(option);
+  Info("GetOptionStatus mqttOpt:{}", mqttOpt->ToString());
   if (mqttOpt == nullptr) return 1;
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
@@ -269,7 +272,17 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
   mqttOption->needTimingPush = option.timingpush();
   mqttOption->dMaxCache = option.continuetime();      //单位天
   mqttOption->iPushInterval = option.pushinterval();  //单位分钟
-  mqttOption->isStandard = option.isstandard();
+
+  const auto& ref = option.GetReflection();
+  const auto& des = option.GetDescriptor();
+  const auto& field = des->FindFieldByName("isStandard");
+  if (field != nullptr && !ref->HasField(option, field)) {
+    Error("{} isStandard does not set ,set defalut:true", option.id());
+    mqttOption->isStandard = true;
+  } else if (field != nullptr && ref->HasField(option, field)) {
+    mqttOption->isStandard = option.isstandard();
+  }
+
   // Info("clientOption:{}", mqttOption->ToString());
   return mqttOption;
 }
@@ -449,7 +462,7 @@ void MqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<st
     if (client.second->Preprocess(hSourceCopy, bSourceCopy)) {
       std::string data = NorthUtil::EncodeByProtobuf(hSourceCopy, bSourceCopy);
       client.second->PushValue(data);
-      DebugLogger::GetInstance().LogPrint(client.first, header, body);
+      logger->LogPrint(client.first, header, body);
     }
   }
 }
@@ -530,7 +543,7 @@ int MqttCenter::DebugConnectionNorth(std::string& params) {
     tsInt = 1;
   }
   Info("start debug rid:{}", rid);
-  DebugLogger::GetInstance().StartDebug(rid, tsInt);
+  logger->StartDebug(rid, tsInt);
   return 0;
 }
 

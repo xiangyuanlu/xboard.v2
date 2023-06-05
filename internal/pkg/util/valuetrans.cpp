@@ -30,3 +30,15 @@ void SpotValue_Agent2Proto(const SpotValue &sv1, internal::pkg::proto::common::S
   sv2->set_quality(sv1.quality);
   sv2->set_labels(sv1.labels);
 }
+
+void SpotValueWeb_Agent2Proto(const SpotValue &sv1, internal::pkg::proto::common::SpotValueToWeb *sv2, int64_t substitute_time, const std::string &substitute_value) {
+  sv2->set_resource_id(sv1.resource_id);
+  sv2->set_value(sv1.value);
+  sv2->set_time(sv1.timestamp);
+  sv2->set_status(sv1.status);
+  sv2->set_time_ms(sv1.time_ms);
+  sv2->set_quality(sv1.quality);
+  sv2->set_labels(sv1.labels);
+  sv2->set_substitute_time(substitute_time);
+  sv2->set_substitute_value(substitute_value);
+}

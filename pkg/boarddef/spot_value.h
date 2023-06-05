@@ -4,8 +4,7 @@
 #include <string>
 #include <vector>
 
-enum XbrotherStatus : unsigned char
-{
+enum XbrotherStatus : unsigned char {
   UnKown = 0xff,
   CommunicationError = 0,
   Normal,
@@ -18,21 +17,44 @@ enum XbrotherStatus : unsigned char
   StopCollect = 30
 };
 
-enum XbrotherValueType : unsigned char
-{
+enum XbrotherValueType : unsigned char {
   VInt = 1,
   VFloat,
   VString
 };
 
 // 1：参数（analog），2：状态(digit)，3：控制(control)，4：告警(alarm)，5：配置(config)
-enum XbrotherSpotType : unsigned char
-{
+enum XbrotherSpotType : unsigned char {
   SAnalog = 1,
   SDigit,
   SControl,
   SAlarm,
   SConfig
+};
+
+//0:好值 (Good) ，1：无效（Invaild），2：旧值(OldData)，3：超值域(OutOfRange)，4：不一致(Inconsist)，
+enum XbrotherValueQuality : unsigned char {
+  Good = 0,
+  Invaild,
+  OldData,
+  OutOfRange,
+  Inconsist
+};
+
+enum XbrotherValueLable : unsigned char {
+  NoLable = 0,
+  Blocked,
+  DeniedSwitchIn,
+  DeniedSwitchInAndAtWork,
+  DeniedOpenning,
+  AtOverhaul,
+  TestNormal,
+  TestScheme,
+  TestControl,
+  TestSelect,
+  TestOperate,
+  Substitute,
+  SettingGroup
 };
 
 struct SpotValue {

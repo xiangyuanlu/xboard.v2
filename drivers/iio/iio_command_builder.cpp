@@ -20,7 +20,7 @@ bool IIOCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templa
   // 读取基本信息，根据 协议名称使用不同的构建方式，构建测点和命令
 
   if (templateinfo->baseInfo_.find("retry_times") != templateinfo->baseInfo_.end()) {
-    board->retry_times_ = atoi(templateinfo->baseInfo_.at("retry_times").c_str()) & 0x7F;
+    board->retry_times_ = atoi(templateinfo->baseInfo_.at("retry_times").c_str()) & Board::MaxTryNum;
   }
 
   // check protocol
@@ -49,7 +49,7 @@ int IIOCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templat
     // build base spot info
     SpotBuilderHelper::BuildSpot(*board, templateinfo->readSpot_[i], templateinfo->readH_, spot);
 
-    std::string parseFunc = "Dummy";  // templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
+    std::string parseFunc = "Dummy";                                                          // templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);  // 解析函数
     std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);  // 变比
     double rate = 1;
     if (absl::SimpleAtod(rateTxt, &rate) == false) {
@@ -76,9 +76,9 @@ int IIOCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templat
         std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
 
     std::string f1Txt = absl::AsciiStrToLower(templateinfo->GetReadSpotPropertyValue(i, label::Label_Field1));  // 字段1
-    std::string f2Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field2);  // 字段2
-    std::string f3Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field3);  // 字段3
-    std::string f4Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field4);  // 字段4
+    std::string f2Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field2);                         // 字段2
+    std::string f3Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field3);                         // 字段3
+    std::string f4Txt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field4);                         // 字段4
     if (cmdIIO->TryPushSpot(spot, f1Txt, f2Txt, f3Txt, f4Txt) == false) {
       board->read_commands_.push_back(cmdIIO);
       cmdIIO = std::make_shared<IIOCommand>(protocol, CommandType::ReadCommand);
@@ -95,8 +95,8 @@ int IIOCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templat
     // build base spot info
     SpotBuilderHelper::BuildSpot(*board, templateinfo->writeSpot_[i], templateinfo->writeH_, spot);
 
-    std::string parseFunc = "Dummy";  // templateinfo->GetWriteSpotPropertyValue(i, label::Label_ParseFunc);  //
-                                      // 解析函数
+    std::string parseFunc = "Dummy";                                                             // templateinfo->GetWriteSpotPropertyValue(i, label::Label_ParseFunc);  //
+                                                                                                 // 解析函数
     std::string transform = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Transform);  // 变比
     double rate = 1;
     if (absl::SimpleAtod(transform, &rate) == false) {

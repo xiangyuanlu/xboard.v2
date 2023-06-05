@@ -20,8 +20,14 @@ bool SantakCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> tem
   board->is_capture_packet_ = false;
   // 读取基本信息，根据 协议名称使用不同的构建方式，构建测点和命令
 
-  if (templateinfo->baseInfo_.find("retry_times") != templateinfo->baseInfo_.end()) {
-    board->retry_times_ = atoi(templateinfo->baseInfo_.at("retry_times").c_str()) & 0x7F;
+  //重试次数最大127
+  if (auto kv = templateinfo->baseInfo_.find("retry_times"); kv != templateinfo->baseInfo_.end()) {
+    int retryCnt = 1;
+    if (absl::SimpleAtoi(kv->second, &retryCnt)) {
+      board->retry_times_ = retryCnt & Board::MaxTryNum;
+    } else {
+      board->retry_times_ = 1;
+    }
   }
 
   // check protocol
@@ -92,8 +98,8 @@ int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
       auto cmdSantak = std::dynamic_pointer_cast<SantakCommand>(cmdR);
       if (cmdSantak->TryPushSpot(spot, cmdId, spotIdInCmdInt)) {
         board->spotByIdx_[spot->id] = spot;
+        cmdSantak->SetPriority(priority);
         break;
-        // cmdSantak->SetPriority(priority);
       }
     }
   }

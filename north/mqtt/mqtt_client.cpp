@@ -10,7 +10,7 @@
 #include <iostream>
 #include <thread>
 
-#include "shell_util.h"
+#include "north/util/shell_util.h"
 #include "third_party/grpc/third_party/protobuf/src/google/protobuf/util/json_util.h"
 
 using namespace internal::pkg::proto::north;

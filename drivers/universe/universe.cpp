@@ -1,4 +1,4 @@
-#include <config/collect_config.h>
+
 #include <sys/stat.h>
 
 #include <iostream>
@@ -194,6 +194,8 @@ UNIVERSE_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &
     result = board->capture_.Status();
   } else if (url == "board/commands") {  //获取板卡的命令参数
     board->GetCommands(result);
+  } else {
+    result = "not found";
   }
   return 0;
 }

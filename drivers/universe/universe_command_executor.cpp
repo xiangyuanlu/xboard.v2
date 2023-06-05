@@ -35,6 +35,9 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
   unsigned char* buffer = command.response_->buf.data();
   int size = command.response_->buf.size();
 
+  auto now = std::chrono::system_clock::now();
+  auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+
   for (auto& spot : spotList) {
     bool pushSpot = true;
     if (sts == XbrotherStatus::Normal) {
@@ -142,8 +145,38 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
     }
 
     if (pushSpot) {
+      std::lock_guard<std::mutex> lock(spot->mtxVal_);
+      int valueQuality = XbrotherValueQuality::Good;
+      int valueLable = XbrotherValueLable::NoLable;
       spot->lastValue_ = result;
       std::string valTxt;
+
+      if (sts != XbrotherStatus::Normal) {
+        //第一次采就中断的情况
+        if (spot->data_ms == 0) {
+          //数据时间取第一次采集时间
+          spot->data_ms = static_cast<uint64_t>(now_ms);
+        }
+        auto brd = command.board_.lock();
+        if (brd != nullptr && brd->status_.Value() == XbrotherStatus::Normal) {
+          valueQuality = XbrotherValueQuality::OldData;
+          if (spot->lastValue_.index() == 2 && std::get<2>(spot->lastValue_) == "-") {
+            result = brd->break_off_value_;
+          } else {
+            result = spot->lastValue_;
+          }
+        } else if (brd != nullptr && brd->status_.Value() == XbrotherStatus::CommunicationError) {
+          valueQuality = XbrotherValueQuality::Invaild;
+          result = brd->break_off_value_;
+        } else {
+          valueQuality = XbrotherValueQuality::Invaild;
+          result = brd->break_off_value_;
+        }
+      } else {
+        spot->lastValue_ = result;
+        spot->data_ms = static_cast<uint64_t>(now_ms);
+      }
+
       switch (result.index()) {
         case 0:
           valTxt = std::to_string(std::get<0>(result));
@@ -155,7 +188,9 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
           valTxt = std::get<2>(result);
           break;
       }
-      valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
+      valList.emplace_back(valueQuality, spot->spot_type, valueLable, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(now_ms), spot->id, sts, spot->resource_id,
+                           spot->standard_id, valTxt);
+      // valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
     }
   }
   if (valList.size() > 0) {
@@ -342,8 +377,8 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
     break;
   }
-
-  if (msgLen <= 0) {
+  //msgLen=0  等价sts=0 不推送任何值
+  if (msgLen < 0) {
     if (command.retryNum_ >= board->retry_times_) {  //重试次数超限,推送这批数据的状态
 
       if (command.response_->buf.size() <= 0) {

@@ -1,5 +1,7 @@
 #pragma once
 
+//#include <prometheus/registry.h>
+
 #include <atomic>
 
 #include "internal/app/app.h"
@@ -102,6 +104,8 @@ class ApiApp : public IApp {
   void PostTsdbConfig(const handy::HttpConnPtr &conn);
   // monit检活接口
   void GetKeepAlive(const handy::HttpConnPtr &conn);
+  // //各项参数指标输出接口
+  // void GetMetrics(const handy::HttpConnPtr &conn);
   // 日志输出接口
   void GetDebugPrint(const handy::HttpConnPtr &conn);
 
@@ -109,6 +113,11 @@ class ApiApp : public IApp {
   void FileImport(const handy::HttpConnPtr &conn);
   void FileExport(const handy::HttpConnPtr &conn);
   void FileExportProgress(const handy::HttpConnPtr &conn);
+
+  //取代功能接口
+  void PostUpdateSubtitute(const handy::HttpConnPtr &conn);
+  void PostEnableSubtitute(const handy::HttpConnPtr &conn);
+  void PostDisableSubtitute(const handy::HttpConnPtr &conn);
 
  private:
   static ApiApp *g_pApiApp;  // API服务单例
@@ -121,7 +130,10 @@ class ApiApp : public IApp {
   std::unique_ptr<handy::MultiBase> api_base_;     // api事件管理器
   std::unique_ptr<handy::HttpServer> api_server_;  // api服务实例
   std::thread api_main_thread_;                    // api服务主线程
-
+  //=================================================================
+  //std::shared_ptr<prometheus::Registry> registry_;  //参数指标注册器
+  //std::unordered_map<std::string, std::shared_ptr<prometheus::Counter>> counter_map_;
+  //=================================================================
  private:
   CollectApp *getCollectApp();    //获取采集应用
   NorthApp *getNorthApp();        //获取北向应用

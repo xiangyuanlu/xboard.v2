@@ -1,11 +1,6 @@
 #!/bin/sh
 
-if [ -e /dev/i2c-5 ]                                                                           
-    then                                                                                                           
-        bash /xbrother/app/install.sh -u
-else                      
-        sh /xbrother/app/install.sh -u
-fi
+rm -rf /xbrother/app/xboard.v2 /xbrother/app/xweb /xbrother/app/syswatch /xbrother/app/xtemplate
 
 tar -xzf /xbrother/app/upgrade.tgz -C /xbrother/app
 

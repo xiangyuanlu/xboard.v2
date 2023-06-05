@@ -21,19 +21,17 @@
 #include "pkg/boarddef/board_info.h"
 #include "pkg/boarddef/platform.h"
 #include "pkg/util/log/log.h"
-#include "rapidjson-1.1.0/include/rapidjson/document.h"
-#include "rapidjson-1.1.0/include/rapidjson/prettywriter.h"
 
 static char buffer[512 * 1024];
 
 namespace xbrother {
 namespace xboard {
 class NorthUtil {
-  public:
+ public:
   NorthUtil(/* args */);
   ~NorthUtil();
   static std::string EncodeByProtobuf(std::shared_ptr<SpotValue> boardInfo, std::shared_ptr<std::vector<SpotValue>> spotValue);
-  static std::string EncodeByRapidJson(std::shared_ptr<SpotValue> boardInfo, std::shared_ptr<std::vector<SpotValue>> spotValue);
+  static std::string EncodeByJson(std::shared_ptr<SpotValue> boardInfo, std::shared_ptr<std::vector<SpotValue>> spotValue);
   static int64_t GetCurTime_ms();
   static int GetSystemTimeCount();
   // TF卡检测

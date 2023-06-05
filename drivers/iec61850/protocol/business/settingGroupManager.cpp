@@ -846,8 +846,8 @@ int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::
 
   //定值功能初始化正常，直接组包
   ListSettingGroupsResponse response;
-  SettingGroup setting_group;
-  setting_group.set_name(SGCBRef);
+  internal::pkg::proto::setting_group::SettingGroup settingGroup;
+  settingGroup.set_name(SGCBRef);
   // setting_group.set_enable_preset_name(std::to_string(mSGCB->actSG));
   // google::protobuf::Timestamp timestamp;
   // int64_t seconds = mSGCB->timestamp / 1000;
@@ -857,14 +857,14 @@ int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::
   // setting_group.mutable_last_preset_name_time()->CopyFrom(timestamp);
 
   for (auto sgSpot : SGValues) {
-    SGSpotToMessage(*sgSpot, setting_group.add_properties());
+    SGSpotToMessage(*sgSpot, settingGroup.add_properties());
   }
 
   for (uint i = 1; i <= mSGCB->numOfSGs; i++) {
-    loadSettingGroupPreset(i, setting_group.add_presets());
+    loadSettingGroupPreset(i, settingGroup.add_presets());
   }
 
-  response.add_setting_groups()->CopyFrom(setting_group);
+  response.add_setting_groups()->CopyFrom(settingGroup);
   std::string temResult;
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;

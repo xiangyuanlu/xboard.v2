@@ -23,12 +23,9 @@ std::pair<int, std::string> Board::AddTransFunc(const std::string& funcTxtRaw, i
 
   // auto funcTxtIn = absl::StrReplaceAll(funcTxtRaw, {{"y" + std::to_string(id), "x"}});
   //正则匹配正确才replace ， 直接替换会出错  例如 id为2 的测点  转换函数为  x+y264*y265 -> x+x64*x65
-  std::string funcTxtIn = funcTxtRaw;
-  std::regex pattern("\\by" + std::to_string(id) + "\\b");
-  std::smatch match;
-  while (std::regex_search(funcTxtIn, match, pattern)) {
-    funcTxtIn.replace(match.position(), match.length(), "x");
-  }
+  std::string funcTxtIn;
+  std::regex pattern("y" + std::to_string(id) + "\\b");
+  funcTxtIn = std::regex_replace(funcTxtRaw, pattern, "x");
 
   std::string_view funcView = absl::StripLeadingAsciiWhitespace(funcTxtIn);
   std::string funcTxt = absl::StrReplaceAll(funcView, {{"（", "("}, {"）", ")"}, {"　", " "}, {"｛", "{"}, {"｝", "}"}, {"：", ":"}});  //全角替换成半角
@@ -423,7 +420,7 @@ int Board::GetDebugLog(const std::string& debugId, std::string& result) {
   return 0;
 }
 int Board::AddDebugLog(std::shared_ptr<CommandLog> log) {
-    uint64_t now = std::time(nullptr);
+  uint64_t now = std::time(nullptr);
   std::lock_guard<std::mutex> lock(mtxDebug_);
   if ((now < debugBeginTime_) || (now - debugBeginTime_ > 30)) {  //主动停止调试日志
     for (int i = 0; i < read_commands_.size(); ++i) {
@@ -505,7 +502,7 @@ int Board::GetCommands(std::string& param) {
   param = js.dump();
   return 0;
 }
-void Board::setRange(const std::string& params, std::string& result) {
+void Board::SetRange(const std::string& params, std::string& result) {
   std::string limit_path = "/xbrother/data/limit/" + this->board_info_->resource_id + ".json";
   bool is_exist = false;
   std::string lower_limit;
@@ -557,7 +554,7 @@ void Board::setRange(const std::string& params, std::string& result) {
   resp["error_msg"] = "success";
   result = resp.dump();
 }
-void Board::getRange(std::string& result) {
+void Board::GetRange(std::string& result) {
   nlohmann::json resp;
   nlohmann::json data = nlohmann::json::array();
   std::map<int, std::shared_ptr<Spot>> spotByIdx_sorted;
@@ -588,7 +585,7 @@ void Board::getRange(std::string& result) {
   resp["error_msg"] = "success";
   result = resp.dump();
 }
-void Board::resetRange(const std::string& params, std::string& result) {
+void Board::ResetRange(const std::string& params, std::string& result) {
   std::string resource_id;
   std::string limit_path = "/xbrother/data/limit/" + this->board_info_->resource_id + ".json";
   bool is_exist = false;
@@ -633,7 +630,7 @@ void Board::resetRange(const std::string& params, std::string& result) {
   resp["error_msg"] = "success";
   result = resp.dump();
 }
-void Board::setStatu(const std::string& params, std::string& result) {
+void Board::SetStatu(const std::string& params, std::string& result) {
   int status;
   nlohmann::json resp;
   try {
@@ -646,7 +643,7 @@ void Board::setStatu(const std::string& params, std::string& result) {
     return;
   }
 
-  if (virtualEnable && status_.Value() != XbrotherStatus::StopCollect) {
+  if (virtual_enable && status_.Value() != XbrotherStatus::StopCollect) {
     if (status == 0) {
       this->status_.virDevInterrupt();
     } else {

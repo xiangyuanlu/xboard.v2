@@ -26,7 +26,7 @@ target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}/../../third_party/libiec61850-1.5"
 "${CMAKE_CURRENT_LIST_DIR}/../../"
 "${CMAKE_CURRENT_LIST_DIR}/../util"
-"${CMAKE_CURRENT_LIST_DIR}/../commom"
+"${CMAKE_CURRENT_LIST_DIR}/../common"
 "${CMAKE_CURRENT_LIST_DIR}/include"
 "${CMAKE_CURRENT_LIST_DIR}/../foundation"
 )
@@ -37,7 +37,7 @@ target_link_libraries(${TARGET_NAME} PUBLIC
     xlib::utils
     cinatra
     asio
-    commom
+    common
     iec61850
     OpenXLSX::OpenXLSX
     nlohmann_json
