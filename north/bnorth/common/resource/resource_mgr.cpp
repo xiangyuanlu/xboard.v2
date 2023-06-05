@@ -41,6 +41,10 @@ void ResourceMgr::Release(const std::string& path) {
 }
 
 bool ResourceMgr::LoadCSVResource(const std::string& path) {
+  if (access(path.c_str(), F_OK) != F_OK) {
+    Error("bnorth: csv resource file {} not found", path);
+    return false;
+  }
   if (m_resourceContext.LoadFile(path, m_resourceIndex.GetSourceIndexs())) {
     Info("bnorth: file {} applied successfully", path);
     return true;

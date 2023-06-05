@@ -166,6 +166,11 @@ void CTCCenter::StorageRuleTest() {
 //更新北向配置和系统启动时均会调用
 int CTCCenter::UpdateOption(const XnorthOption& option) {
   Info("bnorth: UpdateOption:\n{}", option.DebugString());
+  auto cfgFilePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
+  if (access(cfgFilePath.c_str(), F_OK) != F_OK) {
+    Error("bnorth can not found config file: {}", cfgFilePath);
+    return CONFIG_FILE_NOT_FOUND;
+  }
   nlohmann::json optionJson;
   try {
     optionJson = nlohmann::json::parse(option.option());
@@ -178,9 +183,9 @@ int CTCCenter::UpdateOption(const XnorthOption& option) {
   m_storageMgr->UpdateSUID(m_cfg->localInfoConf.SUID);
   auto clientPtr = m_clientMgr->GetClient(option.id());
   if (clientPtr) {
-    clientPtr->UpdateOption(optionJson);
+    if (!clientPtr->UpdateOption(optionJson)) return CONFIG_ERROR;
   } else {
-    m_clientMgr->AddClient<CTCClient>(option.id(), optionJson);
+    if (!m_clientMgr->AddClient<CTCClient>(option.id(), optionJson)) return CONFIG_ERROR;
   }
 
   return StartPlatformThreads();
@@ -264,6 +269,7 @@ int CTCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
     //动态渲染(连接信息)参数,只需要知道成功还是失败即可
     return SetDynamicOption(option, result) ? SUCCESS_X : UNKNOW_ERROR;
   } else if (url == "dynamicDefault") {
+    if (!m_runFlag) return UNKNOW_ERROR;
     //动态默认参数,只需要知道成功还是失败即可
     nlohmann::json optionJson;
     if (GetGlobalOption(optionJson)) {
@@ -359,6 +365,9 @@ int CTCCenter::Release() {
   ResourceMgr::GetInstance()->Release(m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap);
   m_cfg->serverOption->inputTemplate.clear();
   m_cfg->serverOption->outputTemplate.clear();
+  std::string suWsdlPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
+  unlink(suWsdlPath.c_str());
+  Info("bnorth: all resource release!");
   return SUCCESS_X;
 }
 
