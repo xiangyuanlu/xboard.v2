@@ -44,6 +44,7 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
   auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
   auto SUID = m_cfg->localInfoConf.SUID;
   m_storageMgr = std::make_shared<CTCStorageMgr>(storagePath, SUID);
+  m_storageMgr->Init();
 
   m_alarmMgr = std::make_shared<BAlarmMgr>();
   SetCallBack();

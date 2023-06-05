@@ -376,10 +376,13 @@ bool CTCClient::SendFactotyConfig() {
     Error("bnorth: SC service not available when {}", __FUNCTION__);
     return false;
   }
+  std::vector<std::string> vecFiles;
+  CTCCenter::GetInstance().GetFactoryConfig(vecFiles);
   FactoryConfigInfo reqInfo;
   reqInfo.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
   SoapMessage req({CTCPkType::ASK_FACTORYCONFIG, CTCPkType::ASK_FACTORYCONFIG_CODE},
                   std::make_shared<UserData>(reqInfo));
+
   const auto& soapClient = m_clientFactory.GetClient();
   //确认注册的回包可能没有时间戳和签名
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
@@ -416,10 +419,13 @@ SoapMessage CTCClient::CreateRequestMsg(const std::string& pkType, const nlohman
     return SoapMessage({CTCPkType::ASK_FACTORYCONFIG, CTCPkType::ASK_FACTORYCONFIG_CODE},
                        std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == CTCPkType::SEND_FACTORYCONFIG) {
+    std::cout << "arg:" << args.dump() << std::endl;
     FactoryConfigInfo reqInfo(args);
     return SoapMessage({CTCPkType::SEND_FACTORYCONFIG, CTCPkType::SEND_FACTORYCONFIG_CODE},
                        std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == CTCPkType::SEND_ALARM) {
+    // args":{"SerialNo":"45466575254","SUID":"44-45-53-54-00-00","DeviceID":"","SPID":"0_1_1","StartTime":"2023-06-03T10:50:14.000Z",
+    // "EndTime":"2023-06-03T10:50:17.000Z","TriggerVal":"10","AlarmLevel":"1","AlarmFlag":"1","AlarmDesc":"线电压Uab过高（420V）"}}
     CommonAlarmInfo<TAlarmList> reqInfo;
     TAlarmInfo alarm;
     alarm.SUID = args["SUID"];
@@ -427,11 +433,11 @@ SoapMessage CTCClient::CreateRequestMsg(const std::string& pkType, const nlohman
     alarm.SerialNo = args["SerialNo"];
     alarm.DeviceID = args["DeviceID"];
     alarm.AlarmDesc = args["AlarmDesc"];
-    alarm.AlarmFlag = EnumFlag(args["AlarmFlag"].get<int>());
-    alarm.AlarmLevel = EnumAlarmLevel(args["AlarmLevel"].get<int>());
-    alarm.StartTime = args["StartTime"].get<int>();
-    alarm.EndTime = args["EndTime"].get<int>();
-    alarm.TriggerVal = args["TriggerVal"].get<int>();
+    alarm.AlarmFlag = EnumFlag(atoi(args["AlarmFlag"].get<std::string>().c_str()));
+    alarm.AlarmLevel = EnumAlarmLevel(atoi(args["AlarmLevel"].get<std::string>().c_str()));
+    alarm.StartTime = args["StartTime"];
+    alarm.EndTime = args["EndTime"];
+    alarm.TriggerVal = atoi(args["TriggerVal"].get<std::string>().c_str());
     reqInfo.Values.TAlarmList.push_back(alarm);
     return SoapMessage({CTCPkType::SEND_ALARM, CTCPkType::SEND_ALARM_CODE},
                        std::make_shared<UserData>(reqInfo, 2, ' '));

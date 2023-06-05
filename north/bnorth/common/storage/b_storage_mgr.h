@@ -21,6 +21,8 @@ class StorageMgr {
   StorageMgr(const std::string &path, const string &SUID);
   ~StorageMgr();
 
+  int Init();
+
   int GetRuleFormDB();
   virtual IBStorage *CreateStorage(const std::string &rule);
   IBStorage *GetStorageHandle(const std::string &strReid);

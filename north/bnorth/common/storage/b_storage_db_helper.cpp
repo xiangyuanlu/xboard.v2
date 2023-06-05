@@ -16,23 +16,23 @@ StorageOptionDBHelper *StorageOptionDBHelper::g_pStorageOptionDBHelper = new Sto
 
 int StorageOptionDBHelper::Init(const std::string &path) {
   if (!xbrother::util::FileExist(path)) {
-    Error("db config not exst!");
+    Error("bnorth:{} db config not exst!", path);
     return NOT_EXIST_ERROR;
   }
 
   nlohmann::json jsFtpCfg;
   std::ifstream file(path);
   if (!file.is_open()) {
-    Error("open ftpconfig not exit!");
+    Error("bnorth: open ftpconfig not exit!");
     return RULE_PARSE_ERROR;
   }
   file >> jsFtpCfg;
   if (jsFtpCfg.is_discarded()) {
-    Error("parse json error");
+    Error("bnorth: parse json error");
     return RULE_PARSE_ERROR;
   }
   if (!jsFtpCfg.contains("db")) {
-    Error("parse json error");
+    Error("bnorth: parse json error");
     return RULE_PARSE_ERROR;
   }
   auto dbJs = jsFtpCfg["db"];

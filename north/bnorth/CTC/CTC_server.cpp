@@ -341,8 +341,9 @@ std::shared_ptr<UserData> CTCServer::SetSPConfigOption(const std::shared_ptr<Use
       data.relativeVal = cfg.relativeVal;
       data.startDelay = cfg.startDelay;
       ResourceMgr::GetInstance()->SetRow(id, cfg);
-      if (CTCCenter::GetInstance().GetAlarmMgr()->SetResourceData(id, data) != 0 ||
-          CTCCenter::GetInstance().GetStorageMgr()->SetStorageRuleData(id, data) != 0) {
+      int ret = CTCCenter::GetInstance().GetAlarmMgr()->SetResourceData(id, data);
+      ret = CTCCenter::GetInstance().GetStorageMgr()->SetStorageRuleData(id, data);
+      if (ret != SUCCESS_X) {
         deviceList.SuccessList.push_back(spInfo.SPID);
       } else {
         deviceList.FailList.push_back(spInfo.SPID);
@@ -519,6 +520,11 @@ std::shared_ptr<UserData> CTCServer::SetRMCtrlCmd(const std::shared_ptr<UserData
 }
 
 std::shared_ptr<UserData> CTCServer::GetSUFtp(const std::shared_ptr<UserData>& req) {
+  if (!CTCCenter::GetInstance().GetFTPServerMgr()) {
+    Error("bnorth Get ftp server error");
+    return nullptr;
+  }
+
   SUIDInfo reqInfo;
   req->GetObject(reqInfo);
   FTPACKInfo respInfo;
@@ -541,22 +547,22 @@ std::shared_ptr<UserData> CTCServer::SetSUFtp(const std::shared_ptr<UserData>& r
   }
   SetFTPInfo reqInfo;
   req->GetObject(reqInfo);
-
-  //设在配置
-  FTPConfig ftpCfg;
-  CTCCenter::GetInstance().GetFTPServerMgr()->GetFTPInfo(ftpCfg);
-  ftpCfg.scUser.userName = reqInfo.UserName;
-  ftpCfg.scUser.userPwd = reqInfo.Password;
-  ftpCfg.port = reqInfo.FTPPort;
-  // ftpCfg.scUser.userName = "SC";
-  // ftpCfg.scUser.userPwd = "123456";
-  // ftpCfg.port = "2121";
-
-  CTCCenter::GetInstance().GetFTPServerMgr()->SetFTPInfo(ftpCfg);
-
   SUIDACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = EnumResult::SUCCESS;
+  if (!reqInfo.FTPPort.empty() && !reqInfo.UserName.empty() && !reqInfo.Password.empty()) {
+    //设在配置
+    FTPConfig ftpCfg;
+    CTCCenter::GetInstance().GetFTPServerMgr()->GetFTPInfo(ftpCfg);
+    ftpCfg.scUser.userName = reqInfo.UserName;
+    ftpCfg.scUser.userPwd = reqInfo.Password;
+    ftpCfg.port = reqInfo.FTPPort;
+    CTCCenter::GetInstance().GetFTPServerMgr()->SetFTPInfo(ftpCfg);
+    respInfo.Result = EnumResult::SUCCESS;
+    Info("bnorth  SetSUFtp  success");
+  } else {
+    respInfo.Result = EnumResult::FAILURE;
+    Error("bnorth  SetSUFtp  error");
+  }
 
   return std::make_shared<UserData>(respInfo);
 }
@@ -567,7 +573,6 @@ std::shared_ptr<UserData> CTCServer::SetTime(const std::shared_ptr<UserData>& re
 
   SUIDACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = EnumResult::SUCCESS;
 
   xbrother::util::DateTime date;
   date.year = reqInfo.Time.Year;
@@ -577,7 +582,13 @@ std::shared_ptr<UserData> CTCServer::SetTime(const std::shared_ptr<UserData>& re
   date.minute = reqInfo.Time.Minute;
   date.second = reqInfo.Time.Second;
 
-  xbrother::util::SynClock(date);
+  int ret = xbrother::util::SynClock(date);
+  if (ret == 0) {
+    respInfo.Result = EnumResult::SUCCESS;
+  } else {
+    respInfo.Result = EnumResult::FAILURE;
+    Error("bnorth  SetTime  error");
+  }
 
   return std::make_shared<UserData>(respInfo);
 }
@@ -604,7 +615,11 @@ std::shared_ptr<UserData> CTCServer::SetSUReboot(const std::shared_ptr<UserData>
   respInfo.SUID = reqInfo.SUID;
   respInfo.Result = EnumResult::SUCCESS;
 
-  xbrother::util::Reboot();
+  Info("bnorth:SU Reboot Start");
+
+  if (xbrother::util::Reboot() != 0) {
+    Error("bnorth: reboot error");
+  }
 
   return std::make_shared<UserData>(respInfo);
 }

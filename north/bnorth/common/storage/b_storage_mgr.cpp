@@ -9,87 +9,22 @@
 
 namespace xbrother {
 namespace xboard {
-StorageMgr::StorageMgr(const std::string &path, const string &SUID) : m_dbPath(path), m_SUID(SUID) {
-  // std::string strPath = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/dbs/sqlite/sqlite.db";
-  StorageOptionDBHelper::GetInstance()->Init(path);
-  std::thread timer_tm(&StorageMgr::TimerLoop, this);
-  pthread_setname_np(timer_tm.native_handle(), "TimerLoop");
-  m_timerThread.swap(timer_tm);
-  m_started = true;
-
-  // ResourceMgr::GetInstance()->RegisterParseNotic("StorageResource",
-  //                                                std::bind(&StorageMgr::ParseRule, this, std::placeholders::_1));
-}
+StorageMgr::StorageMgr(const std::string &path, const string &SUID) : m_dbPath(path), m_SUID(SUID) { m_started = true; }
 StorageMgr::~StorageMgr() {
   m_started = false;
   m_timerThread.join();
 }
 
-int StorageMgr::ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots) {
-  /*if (deviceSpots.thirdDid.empty() || deviceSpots.spotProxys.empty()) {
-    return SUCCESS_X;
-  }
-  auto resourceIndexs = ResourceMgr::GetInstance()->GetResourceIndex().GetSourceIndexs();
-  auto itDeviceId = resourceIndexs.find(StorageAttributeLabel::THIRDD_ID);
-  auto itSpid = resourceIndexs.find(StorageAttributeLabel::SPID);
-  auto itReid = resourceIndexs.find(StorageAttributeLabel::RESOURCE_ID);
-  auto itSPName = resourceIndexs.find(StorageAttributeLabel::SPNAME);
-  auto itNiceName = resourceIndexs.find(StorageAttributeLabel::SPNICENAME);
-
-  auto itOptionId = resourceIndexs.find(StorageAttributeLabel::OPTION_ID);
-  auto itPeriod = resourceIndexs.find(StorageAttributeLabel::PERIOD);
-  auto itAbsoluteVal = resourceIndexs.find(StorageAttributeLabel::ABSOLUTEVAL);
-  auto itRelativeVal = resourceIndexs.find(StorageAttributeLabel::RELATIVEVAL);
-  auto itSPType = resourceIndexs.find(StorageAttributeLabel::SPType);
-  if (itDeviceId == resourceIndexs.end() || itSpid == resourceIndexs.end() || itReid == resourceIndexs.end() ||
-      itSPName == resourceIndexs.end() || itNiceName == resourceIndexs.end() || itOptionId == resourceIndexs.end() ||
-      itPeriod == resourceIndexs.end() || itAbsoluteVal == resourceIndexs.end() ||
-      itRelativeVal == resourceIndexs.end() || itSPType == resourceIndexs.end()) {
-    return SUCCESS_X;
-  }
-  // m_devices.insert(deviceSpots.thirdDid);
-
-  auto rowDataIt = deviceSpots.spotProxys.begin();
-  while (rowDataIt != deviceSpots.spotProxys.end()) {
-    StorageRuleData resourceData;
-    auto ruleData = rowDataIt->second.spotData;
-
-    resourceData.deviceID = ruleData[itDeviceId->second];
-    resourceData.SPID = ruleData[itSpid->second];
-    resourceData.resourceID = ruleData[itReid->second];
-    resourceData.SPName = ruleData[itSPName->second];
-    resourceData.SpNiceName = ruleData[itNiceName->second];
-    resourceData.optionID = ruleData[itOptionId->second];
-    resourceData.period = ruleData[itPeriod->second];
-    resourceData.absoluteVal = ruleData[itAbsoluteVal->second];
-    resourceData.relativeVal = ruleData[itRelativeVal->second];
-    resourceData.SPType = ruleData[itSPType->second];
-
-    auto id = resourceData.deviceID + "-" + resourceData.SPID;
-    // m_mapResource[id] = resourceData;
-    rowDataIt++;
-
-    if (resourceData.period.empty() && resourceData.absoluteVal.empty() && resourceData.relativeVal.empty()) continue;
-
-    StorageRule rule;
-    rule.SUID = m_SUID;
-    rule.reId = resourceData.resourceID;
-    rule.ruleId = resourceData.deviceID + "-" + resourceData.SPID;
-    rule.absoluteVal = atof(resourceData.absoluteVal.c_str());
-    rule.intervalVal = atof(resourceData.period.c_str());
-    rule.percentVal = atof(resourceData.relativeVal.c_str());
-    rule.storageReftime = "";
-    rule.type = atoi(resourceData.SPType.c_str());
-    rule.SPID = resourceData.SPID;
-    rule.SPName = resourceData.SPName;
-    rule.deviceId = resourceData.deviceID;
-     std::string strRule;
-    StorageDataConvert::Storage2Json(rule, strRule);
-    AddStorageRule(rule.reId, strRule);
-  }*/
-
+int StorageMgr::Init() {
+  // std::string strPath = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/dbs/sqlite/sqlite.db";
+  StorageOptionDBHelper::GetInstance()->Init(m_dbPath);
+  std::thread timer_tm(&StorageMgr::TimerLoop, this);
+  pthread_setname_np(timer_tm.native_handle(), "TimerLoop");
+  m_timerThread.swap(timer_tm);
   return SUCCESS_X;
 }
+
+int StorageMgr::ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots) { return SUCCESS_X; }
 
 int StorageMgr::TimerLoop() {
   while (m_started) {
@@ -212,8 +147,8 @@ int StorageMgr::SetStorageRuleData(const std::string &id, const ResourceData &da
   std::string strRule;
   StorageDataConvert::ResourceData2StorageRule(data, storageRule);
   StorageDataConvert::Storage2Json(storageRule, strRule);
-  AddStorageRule(data.resourceID, strRule);
-  return SUCCESS_X;
+
+  return AddStorageRule(data.resourceID, strRule);
 }
 
 int StorageMgr::UpdateSUID(const std::string &SUID) {

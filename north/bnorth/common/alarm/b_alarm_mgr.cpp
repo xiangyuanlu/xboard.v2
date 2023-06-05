@@ -106,8 +106,7 @@ int BAlarmMgr::SetResourceData(const std::string &id, const ResourceData &data) 
   AlarmDataConvert::Resource2CTCRule(data, ruleObj);
   std::string jsonRule;
   AlarmDataConvert::CTCRule2Json(ruleObj, jsonRule);
-  AddRule(data.resourceID, jsonRule, RULETYPE_ALARM);
-  return SUCCESS_X;
+  return AddRule(data.resourceID, jsonRule, RULETYPE_ALARM);
 }
 
 int BAlarmMgr::GetDecivceResource(const std::string &deviceId, std::vector<ResourceData> &resources) {

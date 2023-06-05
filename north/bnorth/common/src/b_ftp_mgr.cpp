@@ -15,7 +15,7 @@ BFtpServerMgr::~BFtpServerMgr() { StopServer(); }
 
 int BFtpServerMgr::Init() {
   if (LoadConfig() != SUCCESS_X) {
-    Error("load ftp config error,use default config");
+    Error("bnorth: load ftp config error,use default config");
     DefaultConfig();
   }
 
@@ -23,7 +23,10 @@ int BFtpServerMgr::Init() {
   SetLocalPath(m_ftpCfg.path);
   if (system("ps -C ftpserver") != 0) {
     std::string strCmd = m_ftpCfg.execPath + " " + m_cfgPath + " &";
-    system(strCmd.c_str());
+    int ret = system(strCmd.c_str());
+    if (ret == -1) {
+      Error("bnorth: ftp start error:{}", strCmd);
+    }
   }
 
   return SUCCESS_X;
@@ -31,21 +34,21 @@ int BFtpServerMgr::Init() {
 
 int BFtpServerMgr::LoadConfig() {
   if (!xbrother::util::FileExist(m_cfgPath)) {
-    Error("ftp config not exst!");
+    Error("bnorth: ftp config not exst!");
     return NOT_EXIST_ERROR;
   }
 
   nlohmann::json jsFtpCfg;
   std::ifstream file(m_cfgPath);
   if (!file.is_open()) {
-    Error("open ftpconfig not exit!");
+    Error("bnorth: open ftpconfig not exit!");
     return RULE_PARSE_ERROR;
   }
 
   try {
     file >> jsFtpCfg;
     if (jsFtpCfg.is_discarded()) {
-      Error("parse json error");
+      Error("bnorth: parse json error");
       return RULE_PARSE_ERROR;
     }
     auto cfgJS = jsFtpCfg["ftpServer"];
@@ -100,7 +103,7 @@ int BFtpServerMgr::LoadConfig() {
       }
     }
   } catch (const std::exception &e) {
-    Error("parse ftpconfig error:{}", e.what());
+    Error("bnorth: parse ftpconfig error:{}", e.what());
     return RULE_PARSE_ERROR;
   }
 
@@ -193,7 +196,10 @@ int BFtpServerMgr::StartServer(int thrdNum) {
 
 int BFtpServerMgr::StopServer() {
   // m_ftpServer->stop();
-  system("killall ftpserver");
+  int ret = system("killall ftpserver");
+  if (ret == -1) {
+    Error("bnorth: StopServer error");
+  }
   return SUCCESS_X;
 }
 
@@ -236,6 +242,7 @@ int BFtpServerMgr::SetFTPInfo(const FTPConfig &ftpInfo) {
 int BFtpServerMgr::Restart() {
   StopServer();
   Init();
+  Info("bnorth: restrat ftp success");
   return SUCCESS_X;
 }
 

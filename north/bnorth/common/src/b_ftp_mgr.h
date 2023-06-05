@@ -39,7 +39,7 @@ class BFtpServerMgr {
 
   bool GetOption(nlohmann::json &result);  //获取ftp信息给xweb回显
 
-    bool SetOption(nlohmann::json &result);  //获取ftp信息给xweb回显
+  bool SetOption(nlohmann::json &result);  //获取ftp信息给xweb回显
 
  private:
   int StartServer(int thrdNum = 1);
