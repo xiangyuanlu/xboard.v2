@@ -993,7 +993,7 @@ int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request
       sub_cfg->substitute_switch_ = false;
       sub_cfg->substitute_quality_ = sub.quality();
       sub_cfg->substitute_time_ = std::time(0);
-      sub_cfg->substitute_value_ = std::to_string(sub.val());
+      sub_cfg->substitute_value_ = sub.is_str() ? sub.str() : std::to_string(sub.val());
       std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
       spotToSubstitute_.emplace(sub_cfg->spot_id_, sub_cfg);
       has_incresed = true;
@@ -1049,7 +1049,6 @@ int CollectApp::PostEnableSubtitute(const BatchEnableSubstitutesRequest* request
   int ret = SUCCESS_X;
   std::string result;
   for (const auto& id : request->resource_ids()) {
-    Error("id:{}", id);
     std::vector<std::string> id_vec;
     xbrother::util::SplitString(id, "_", id_vec);
     if (id_vec.size() < 2) {
