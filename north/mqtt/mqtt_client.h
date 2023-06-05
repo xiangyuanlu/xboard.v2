@@ -13,7 +13,6 @@
 #include <thread>
 #include <tuple>
 
-#include "file_util.h"
 #include "internal/pkg/proto/event/event.pb.h"
 #include "internal/pkg/proto/north/north.pb.h"
 #include "mqtt_center.h"
