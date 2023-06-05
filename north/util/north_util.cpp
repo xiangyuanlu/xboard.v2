@@ -147,7 +147,7 @@ std::string NorthUtil::EncodeByJson(std::shared_ptr<SpotValue> boardInfo,
 }
 
 std::string NorthUtil::EncodeEventToJS(std::shared_ptr<EventInfo> eventInfo) {
-  rapidjson::StringBuffer sb;
+  /*rapidjson::StringBuffer sb;
   rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(sb);
   writer.StartObject();
   //设备信息
@@ -222,7 +222,8 @@ std::string NorthUtil::EncodeEventToJS(std::shared_ptr<EventInfo> eventInfo) {
     writer.EndObject();
   }
   writer.EndObject();
-  return sb.GetString();
+  return sb.GetString();*/
+  return "";
 }
 
 std::string NorthUtil::EncodeEventToPB(std::shared_ptr<EventInfo> eventInfo) {
