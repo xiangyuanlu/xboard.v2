@@ -82,8 +82,6 @@ IedClientError ReportController::Install(ReportCallbackFunction Func,
     IedConnection_installReportHandler(
         temModel->conn->GetRunningConn(), refwithoutinstance.c_str(),
         ClientReportControlBlock_getRptId(rcb), Func, (void*)this);
-    // return Send(RCB_ELEMENT_RPT_ENA);
-    // SetEntryId("01");
     return IED_ERROR_OK;
   } else
     return IED_ERROR_UNKNOWN;
@@ -148,7 +146,7 @@ IedClientError ReportController::SetCurrentEntryId() {
 }
 
 IedClientError ReportController::StartRCB() {
-  Info("start rcb");
+  Info("start rcb: {}", ref);
   connect();
   IedClientError error;
   error = Disable();

@@ -209,7 +209,6 @@ void IEC61850connection::ConnectionListen() {
 
     //通信状态切为正常
     temBoard->status_.StartCollect();
-    // iec61850_board->iec61850status_ = XbrotherStatus::Normal;
 
     for (auto& par : this->model_.lock().get()->businessPool) {
       par.second->restart();

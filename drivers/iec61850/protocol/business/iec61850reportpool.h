@@ -40,9 +40,12 @@ class IEC61850reportpool : public IEC61850baseBusiness {
 
   //当通信中断时发送中断测点数据
   void PushCommunicationError(enum XbrotherStatus status);
+  void PushCommunicationError(const std::string& report, enum XbrotherStatus status);
   static int64_t getMillisecondTimeNow();
   //设置所有报告控制块的使能状态
   void setEnableStatus(bool status);
+  //报告使能自检,拉起未使能报告，存在正常报告返回true
+  bool checkReport();
 
   bool start() override;
   bool exit() override;

@@ -33,7 +33,7 @@ bool IEC61850reportpool::start() {
     Error("board {} is null");
     return false;
   }
-
+  //装载报告和测点
   if (this->Pool.empty()) {
     auto iec61850board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
     for (auto& reportItem : iec61850board->reportMap) {
@@ -44,22 +44,7 @@ bool IEC61850reportpool::start() {
     }
   }
 
-  bool flag = true;
-  {
-    std::lock_guard<std::mutex> guard(runMutex);
-    for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
-      auto& report = iter->second;
-      //已被使能的则跳过
-      if (report->enableStatus) continue;
-      IedClientError error;
-
-      error = report->StartRCB();
-      if (error != IED_ERROR_OK) flag = false;
-      report->Install(reportCallbackFunction, report.get());
-    }
-    run = flag;
-  }
-  return flag;
+  return checkReport();
 }
 
 bool IEC61850reportpool::exit() {
@@ -108,15 +93,16 @@ IedClientError IEC61850reportpool::GIALL() {
     error = iter->second->GI();
     if (error != IED_ERROR_OK) {
       std::cout << "gi err = " << error << std::endl;
-      Error("IEC61850:Board {}   report {} GI err  {}",
-            temBoard->board_info_->resource_id, iter->second->ref,
-            error);
+      Error("IEC61850:Board {}   report {} GI err  {}", temBoard->board_info_->resource_id, iter->second->ref, error);
+      PushCommunicationError(iter->second->refwithoutinstance, XbrotherStatus::CommunicationError);
       GiErrCount++;
-      //总召失败超过5次将所有报告使能状态置为false，停止采集，监听函数检测到停止采集再重新使能
+      //总召失败超过5次将该报告使能状态置为false，由自检函数重新使能
       if (GiErrCount >= 5) {
+        iter->second->enableStatus = false;
         GiErrCount = 0;
-        setEnableStatus(false);
-        run = false;
+        //自检
+        checkReport();
+
         Info("GI error 5 counts,restart enable");
       }
     }
@@ -360,6 +346,38 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
   SpotValueManager::Instance().AddValue(brdVal, val_vector);
 }
 
+void IEC61850reportpool::PushCommunicationError(const std::string& report, enum XbrotherStatus status) {
+  SpotValue brdVal;
+  auto temBoard = this->model.lock()->board.lock();
+  if (temBoard == nullptr) return;
+  auto iec61850Board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
+  if (iec61850Board == nullptr) return;
+
+  //创建一个当前时间当作采集时间
+  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow();
+
+  std::vector<SpotValue> valVector;
+
+  if (!iec61850Board->reportMap.count(report))
+    return;
+  for (auto spotinfo : iec61850Board->reportMap[report]) {
+    uint id = spotinfo->id - 1;
+    if (id >= iec61850Board->reportValues.size())
+      continue;
+    auto& spot = iec61850Board->reportValues[id];
+    spot->status = status;
+    valVector.emplace_back(spot->standard_id, spot->id, spot->resource_id, spot->value, status,
+                           spot->timestamp, 0, spot->time_ms);
+  }
+
+  brdVal.resource_id = temBoard->board_info_->resource_id;
+  brdVal.status = status;
+  brdVal.value = std::to_string((int)brdVal.status);
+  brdVal.timestamp = timeNow / 1000;
+
+  SpotValueManager::Instance().AddValue(brdVal, valVector);
+}
+
 int64_t IEC61850reportpool::getMillisecondTimeNow() {
   std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds>
       tp = std::chrono::time_point_cast<std::chrono::milliseconds>(
@@ -400,7 +418,6 @@ bool IEC61850reportpool::collect() {
   }
 
   if (!isRun()) {
-    std::lock_guard<std::mutex> guard(runMutex);
     return false;
   }
 
@@ -425,6 +442,31 @@ void IEC61850reportpool::setEnableStatus(bool status) {
   for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
     iter->second->enableStatus = status;
   }
+}
+
+bool IEC61850reportpool::checkReport() {
+  bool flag = false;
+  {
+    if (Pool.empty())
+      return false;
+    for (auto& par : Pool) {
+      auto& report = par.second;
+      //已被使能的则跳过
+      if (report->enableStatus) {
+        flag = true;
+        continue;
+      }
+      IedClientError error;
+      error = report->StartRCB();
+      if (error == IED_ERROR_OK) {
+        flag = true;
+        report->Install(reportCallbackFunction, report.get());
+      }
+    }
+    std::lock_guard<std::mutex> guard(runMutex);
+    run = flag;
+  }
+  return flag;
 }
 
 std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool::build(
