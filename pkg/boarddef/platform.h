@@ -30,4 +30,5 @@ class ISouthPlatform {
   virtual IBlobPusher *BlobPusherCreate() = 0;
   virtual int BlobPusherDestory(IBlobPusher *bp) = 0;
   virtual int GetCollectConfig(std::unordered_map<std::string, std::string> &config) = 0;
+  virtual int RoutedRPC(const std::string &param, const std::string &url, const std::string &request, std::string &response) = 0;
 };

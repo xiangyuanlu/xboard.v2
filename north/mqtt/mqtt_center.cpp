@@ -206,6 +206,12 @@ int MqttCenter::Control(const std::string& spot_id, const std::string& value) {
   return m_pl->Control(spot_id, value);
 }
 
+int MqttCenter::SettingGroupExecutor(const std::string& resourceID, const std::string& url, const std::string& request,
+                                     std::string& response) {
+  Info("{} board id :{} url :{}", __FUNCTION__, resourceID, url);
+  return m_pl->RoutedRPC(resourceID, url, request, response);
+}
+
 void MqttCenter::StartThreads() {
   Info("{}", __FUNCTION__);
   m_runResource = true;

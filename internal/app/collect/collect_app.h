@@ -110,8 +110,10 @@ class CollectApp : public IApp, public ISouthPlatform {
   IBlobPusher* BlobPusherCreate() override;
   int BlobPusherDestory(IBlobPusher* blobPusher) override;
   int GetCollectConfig(std::unordered_map<std::string, std::string>& config) override;
+  int RoutedRPC(const std::string& param, const std::string& url, const std::string& request,
+                std::string& response) override;
 
-  public:
+ public:
   //采集服务接口实现
   int GetTest(const ResourceID* request, TestResp* response);
   int GetValue(const ResourceID* request, GetValueResp* response);

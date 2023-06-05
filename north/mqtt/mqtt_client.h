@@ -15,6 +15,8 @@
 
 #include "file_util.h"
 #include "internal/pkg/proto/north/north.pb.h"
+#include "internal/pkg/proto/settingGroup/setting_group.pb.h"
+#include "internal/pkg/proto/settingValues/setting.pb.h"
 #include "mem_map_file.h"
 #include "mqtt_center.h"
 #include "north_define.h"
@@ -119,7 +121,7 @@ class MqttClient {
   //清空持久化路径
   void RemoveBreakCacheDir();
 
-  public:
+ public:
   //获取成员变量函数
   mosquitto* GetMos();
   bool IsReg();
@@ -178,8 +180,22 @@ class MqttClient {
   std::string m_topicSubGetResource;
   std::string m_topicPubGetResource;
   std::string m_topicPubHistory;
+  std::string m_topicSubListSettingGroups;
+  std::string m_topicPubListSettingGroups;
+  std::string m_topicSubGetSettingGroupPreset;
+  std::string m_topicPubGetSettingGroupPreset;
+  std::string m_topicSubBeginUpdateSettingGroupPreset;
+  std::string m_topicPubBeginUpdateSettingGroupPreset;
+  std::string m_topicSubCommitUpdateSettingGroupPreset;
+  std::string m_topicPubCommitUpdateSettingGroupPreset;
+  std::string m_topicSubEnableSettingGroupPreset;
+  std::string m_topicPubEnableSettingGroupPreset;
+  std::string m_topicSubListSetPoints;
+  std::string m_topicPubListSetPoints;
+  std::string m_topicSubBatchUpdateSetPoints;
+  std::string m_topicPubBatchUpdateSetPoints;
 
-  private:
+ private:
   //测点信息缓存
   std::queue<std::string> m_queueSpotValue;
   //测点值缓存

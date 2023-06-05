@@ -1102,6 +1102,25 @@ int CollectApp::GetCollectConfig(std::unordered_map<std::string, std::string>& c
   return 0;
 }
 
+int CollectApp::RoutedRPC(const std::string& param, const std::string& url, const std::string& request,
+                          std::string& response) {
+  size_t firstPos = param.find('|');
+  size_t secondPos = param.find('|', firstPos + 1);
+  if (firstPos == std::string::npos)
+    return FORMAT_ERROR;
+  std::string hierarchy = param.substr(firstPos + 1, secondPos - firstPos - 1);
+  //根据层级分流
+  if (hierarchy == "plugin" && secondPos != std::string::npos) {
+    std::string boardID = param.substr(secondPos + 1, param.size());
+    auto agent = findAgentByResourceID(boardID);
+    if (agent == nullptr)
+      return AGENT_BOARD_ERROR;
+    //调用Agent接口
+    return agent->AdvancedRPC(boardID, url, request, response);
+  }
+  return NOT_EXIST_ERROR;
+}
+
 int CollectApp::ListSettingGroups(const ListSettingGroupsRequest* request, ListSettingGroupsResponse* response) {
   //定位Agent
   const std::string& resID = request->name();

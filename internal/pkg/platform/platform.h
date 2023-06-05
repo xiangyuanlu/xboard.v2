@@ -52,4 +52,7 @@ class INorthPlatform {
 
         virtual IBlobPusher* BlobPusherCreate() = 0;
         virtual int BlobPusherDestory(IBlobPusher* bp) = 0;
+        //路由接口，调用其他平台或其下层插件的拓展接口
+        // param:appname|(platform/plugin)|resourceID,平台名+调用平台或者插件+资源id
+        virtual int RoutedRPC(const std::string &param, const std::string &url, const std::string &request, std::string &response) = 0;
 };

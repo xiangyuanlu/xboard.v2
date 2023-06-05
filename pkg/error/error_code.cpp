@@ -39,6 +39,7 @@ const std::unordered_map<int, std::string> kErrorMessage = {
     {TEMPLATE_NOT_FOUND, "找不到对应的点表"},
 
     {ACTION_INVALID_TOKEN, "无效的token信息"},
+    {ACTION_ERROR, "设备操作失败"},
 
     {RESOURCE_GET_ERROR, "get info from cmdb error"},
     {RESOURCE_EMPTY_ERROR, "resource info is empty"},

@@ -24,6 +24,7 @@ class SouthPlatform : public ISouthPlatform {
                       const std::string &value) override {
     return 0;
   }
+  virtual int RoutedRPC(const std::string &param, const std::string &url, const std::string &request, std::string &response) override { return 0; }
 };
 int main() {
   std::cout << "test main start ..." << std::endl;

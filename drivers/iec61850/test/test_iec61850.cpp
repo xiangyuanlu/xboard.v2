@@ -48,6 +48,7 @@ class SouthPlatform : public ISouthPlatform {
   virtual int Control(const std::string &spot_id, const std::string &value) override { return 0; }
   IBlobPusher *BlobPusherCreate() { return new iec61850BlobPusher; };
   int BlobPusherDestory(IBlobPusher *bp) { return 0; };
+  virtual int RoutedRPC(const std::string &param, const std::string &url, const std::string &request, std::string &response) override { return 0; }
 };
 int main() {
   void *handle = dlopen("../../../../dist/plugins/libiec61850_driver.so", RTLD_NOW);

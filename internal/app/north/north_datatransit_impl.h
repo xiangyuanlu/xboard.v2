@@ -39,9 +39,12 @@ namespace xbrother {
 
             IBlobPusher* BlobPusherCreate() override;
             int BlobPusherDestory(IBlobPusher* bp) override;
-			private:
-				std::once_flag runOnce_;									//初始化标志
-				INorthPlatform * north_;									//北向APP，用以回调
+            int RoutedRPC(const std::string &param, const std::string &url, const std::string &request,
+                          std::string &response) override;
+
+           private:
+            std::once_flag runOnce_;  //初始化标志
+            INorthPlatform *north_;   //北向APP，用以回调
 		};
 
 #ifdef GRPC
