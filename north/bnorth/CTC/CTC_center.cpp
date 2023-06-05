@@ -214,6 +214,9 @@ int CTCCenter::DeleteOption(const XnorthOption& option) {
   m_clientMgr->DeleteClient(option.id());
   if (m_clientMgr->Empty()) {
     m_server->Stop();
+    m_storageMgr->Clear();
+    m_alarmMgr->Clear();
+    m_ftpServerMgr->Clear();
     StopPlatformThreads();
   }
   return SUCCESS_X;

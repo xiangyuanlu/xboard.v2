@@ -41,6 +41,8 @@ class BFtpServerMgr {
 
   bool SetOption(nlohmann::json &result);  //获取ftp信息给xweb回显
 
+  int Clear();
+
  private:
   int StartServer(int thrdNum = 1);
   int StopServer();

@@ -58,6 +58,8 @@ class BAlarmMgr {
 
   void AddDevices(const std::string &device) { m_devices.insert(device); }
 
+  int Clear();
+
  private:
   int ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots);
 

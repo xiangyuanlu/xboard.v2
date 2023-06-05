@@ -10,9 +10,13 @@
 namespace xbrother {
 namespace xboard {
 StorageMgr::StorageMgr(const std::string &path, const string &SUID) : m_dbPath(path), m_SUID(SUID) { m_started = true; }
-StorageMgr::~StorageMgr() {
+StorageMgr::~StorageMgr() {}
+
+int StorageMgr::Clear() {
+  m_reid2Storage.clear();  //共济系统的reid对应存储器
   m_started = false;
   m_timerThread.join();
+  return SUCCESS_X;
 }
 
 int StorageMgr::Init() {

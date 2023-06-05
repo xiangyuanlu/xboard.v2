@@ -37,5 +37,10 @@ int BAlarmActive::DelAlarm(const std::string &eventId) {
   return NOT_EXIST_ERROR;
 }
 
+int BAlarmActive::Clear() {
+  m_mapActiveAlarm.clear();
+  return SUCCESS_X;
+}
+
 }  // namespace xboard
 }  // namespace xbrother

@@ -11,7 +11,9 @@
 namespace xbrother {
 namespace xboard {
 BFtpServerMgr::BFtpServerMgr(const std::string &path) : m_cfgPath(path){};
-BFtpServerMgr::~BFtpServerMgr() { StopServer(); }
+BFtpServerMgr::~BFtpServerMgr() {}
+
+int BFtpServerMgr::Clear() { StopServer(); }
 
 int BFtpServerMgr::Init() {
   if (LoadConfig() != SUCCESS_X) {

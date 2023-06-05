@@ -21,6 +21,8 @@ class BAlarmActive {
   int GetAllAlarm(ActiveMap &activeAlarm);
   int DelAlarm(const std::string &eventId);
 
+  int Clear();
+
  private:
   ActiveMap m_mapActiveAlarm;
 };

@@ -38,6 +38,8 @@ class StorageMgr {
   virtual int UpdateSUID(const std::string &SUID);
   virtual int UpdateFilePath();
 
+  int Clear();
+
  private:
   int ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots);
   int CheckNewDay();

@@ -21,6 +21,14 @@ int BAlarmMgr::Init() {
   return SUCCESS_X;
 }
 
+int BAlarmMgr::Clear() {
+  m_mapResource.clear();
+  m_devices.clear();
+  m_activePtr->Clear();
+  m_historyPtr->Clear();
+  return SUCCESS_X;
+}
+
 int BAlarmMgr::ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots) {
   /*if (deviceSpots.thirdDid.empty() || deviceSpots.spotProxys.empty()) {
     return SUCCESS_X;
