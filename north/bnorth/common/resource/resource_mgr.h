@@ -14,10 +14,7 @@ namespace xboard {
 class ResourceMgr : public resource::IResourceSubscriber {
  public:
   //单例，方便各模块调度
-  static std::shared_ptr<ResourceMgr> GetInstance() {
-    static std::shared_ptr<ResourceMgr> instance = std::make_shared<ResourceMgr>();
-    return instance;
-  }
+  static std::shared_ptr<ResourceMgr> GetInstance();
 
   ResourceMgr(const ResourceMgr&) = delete;
   ResourceMgr& operator=(const ResourceMgr&) = delete;
@@ -73,6 +70,7 @@ class ResourceMgr : public resource::IResourceSubscriber {
   bool ParseResource(const DeviceProxy<std::vector<std::string>>& deviceSpots);
 
  private:
+  static std::shared_ptr<ResourceMgr> instance;
   //设备和测点信息
   std::unordered_map<std::string, DeviceProxy<SpotResource, DeviceResource>> m_thirdDid2device;
 

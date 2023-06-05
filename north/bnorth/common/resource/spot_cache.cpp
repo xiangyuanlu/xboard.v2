@@ -9,6 +9,7 @@ namespace xboard {
 std::shared_ptr<BSpotValue> SpotCache::SetSpot(const std::string& resourceID) {
   std::shared_ptr<BSpotValue> valuePtr;
   auto deviceRid = bnorth_util::GetParentID(resourceID);
+  std::lock_guard<std::shared_mutex> locker(m_mtx);
   auto localSpotsIt = m_localDeviceSpots.find(deviceRid);
   //没有设备就创建
   if (localSpotsIt == m_localDeviceSpots.end()) {
@@ -28,9 +29,20 @@ std::shared_ptr<BSpotValue> SpotCache::SetSpot(const std::string& resourceID) {
   return valuePtr;
 }
 
+//把相关测点置为删除
+bool SpotCache::OnDeviceDeleted(const std::string& resourceID) {
+  std::lock_guard<std::shared_mutex> locker(m_mtx);
+  auto deviceIt = m_localDeviceSpots.find(resourceID);
+  if (deviceIt == m_localDeviceSpots.end()) return false;
+  for (const auto& spotIt : deviceIt->second) {
+    spotIt.second->spotValue.value = BNORTH_SPOTVALUE_DELETED;
+  }
+}
+
 //更新测点值，按设备更新，只更新已添加的测点
 void SpotCache::UpdateValue(const std::shared_ptr<SpotValue>& boardInfo,
                             const std::shared_ptr<std::vector<SpotValue>>& spotValues) {
+  std::lock_guard<std::shared_mutex> locker(m_mtx);
   auto device2postsIt = m_localDeviceSpots.find(boardInfo->resource_id);
   if (device2postsIt != m_localDeviceSpots.end()) {
     for (const auto& spotValue : *spotValues) {
@@ -45,6 +57,7 @@ void SpotCache::UpdateValue(const std::shared_ptr<SpotValue>& boardInfo,
 
 bool SpotCache::SetSpotAlarm(const std::string& resourceID, int alarmLevel) {
   auto deviceRid = bnorth_util::GetParentID(resourceID);
+  std::lock_guard<std::shared_mutex> locker(m_mtx);
   auto localSpotsIt = m_localDeviceSpots.find(deviceRid);
   if (localSpotsIt == m_localDeviceSpots.end()) return false;
   auto& rid2SpotData = localSpotsIt->second;

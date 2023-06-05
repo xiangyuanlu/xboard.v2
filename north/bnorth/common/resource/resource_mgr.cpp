@@ -12,10 +12,18 @@ namespace xboard {
 
 ResourceMgr::ResourceMgr() { m_spotCache = std::make_shared<SpotCache>(); }
 
-ResourceMgr::~ResourceMgr() {}
+ResourceMgr::~ResourceMgr() { resource::SHRCenter::GetInstance().Detach(instance); }
+
+std::shared_ptr<ResourceMgr> ResourceMgr::GetInstance() {
+  if (!instance) {
+    instance = std::make_shared<ResourceMgr>();
+  }
+  return instance;
+}
 
 bool ResourceMgr::Init(const std::string& indexFilePath) {
   if (!m_resourceIndex.Load(indexFilePath)) return false;
+  resource::SHRCenter::GetInstance().Attach(instance);
   InitResourceIndex();
   m_resourceContext.RegisterParseNotic("ResourceMgr",
                                        std::bind(&ResourceMgr::ParseResource, this, std::placeholders::_1));
@@ -117,7 +125,12 @@ void ResourceMgr::Degister(const std::string& name, int unusedType) {
   return m_resourceContext.Degister(name, unusedType);
 }
 
-void ResourceMgr::OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) {}
+//设备删除时,把相关测点置为删除
+void ResourceMgr::OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) {
+  for (int i = 0, size = resource_ids->resource_id_size(); i < size; ++i) {
+    m_spotCache->OnDeviceDeleted(resource_ids->resource_id(i));
+  }
+}
 
 void ResourceMgr::OnDevicesUpdate(const std::shared_ptr<nlohmann::json>& resources) {}
 

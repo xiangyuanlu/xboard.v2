@@ -16,6 +16,8 @@ class SpotCache {
  public:
   std::shared_ptr<BSpotValue> SetSpot(const std::string& resourceID);
 
+  bool OnDeviceDeleted(const std::string& resourceID);
+
   void UpdateValue(const std::shared_ptr<SpotValue>& boardInfo,
                    const std::shared_ptr<std::vector<SpotValue>>& spotValues);
 

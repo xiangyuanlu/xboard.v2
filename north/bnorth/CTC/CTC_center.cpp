@@ -192,7 +192,10 @@ int CTCCenter::RefreshOption(const XnorthOption& option) { return SUCCESS_X; }
 //页面心跳调用
 int CTCCenter::GetOptionStatus(const XnorthOption& option, std::string& status) {
   auto clientPtr = m_clientMgr->GetClient(option.id());
-  if (!clientPtr) return PARAMS_ERROR;
+  if (!clientPtr) {
+    Error("bnorth GetOptionStatus: no SUClient ID {}", option.id());
+    return PARAMS_ERROR;
+  }
   auto clientState = clientPtr->GetClientState();
   if (clientState < BClientState::Serving) {
     status = "初始化";
