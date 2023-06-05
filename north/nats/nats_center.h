@@ -11,12 +11,12 @@
 #include "internal/pkg/util/valuetrans.h"
 #include "nats_client.h"
 #include "nats_client_mgr.h"
-#include "north_define.h"
-#include "north_util.h"
+#include "north/common/debug_logger.h"
+#include "north/util/north_define.h"
+#include "north/util/north_util.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
-
 namespace xbrother {
 namespace xboard {
 
@@ -26,11 +26,11 @@ using internal::pkg::proto::north::XnorthOption;
 class NatsClientMgr;
 //负责调度
 class NatsCenter {
-  private:
+ private:
   static NatsCenter* m_instance;
   NatsCenter(/* args */);
 
-  public:
+ public:
   //单例
   static NatsCenter& GetInstance() {
     static NatsCenter instance;
@@ -40,7 +40,7 @@ class NatsCenter {
   NatsCenter(const NatsCenter&) = delete;
   NatsCenter& operator=(const NatsCenter&) = delete;
 
-  private:
+ private:
   //框架回调指针
   INorthPlatform* m_pl;
   //控制器
@@ -52,7 +52,9 @@ class NatsCenter {
   // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_valueQueue;
 
-  public:
+  std::shared_ptr<DebugLogger> logger;
+
+ public:
   //启动收取数据
   void StartThreads();
   //停止收取数据
@@ -66,7 +68,7 @@ class NatsCenter {
   //配置转换
   std::shared_ptr<TNorthOption> TransterOption(const XnorthOption& option);
 
-  public:
+ public:
   //框架接口
   int InitNorth(INorthPlatform* pl);
   int FreeNorth();

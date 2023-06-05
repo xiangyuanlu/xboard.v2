@@ -16,14 +16,15 @@
 #include "file_util.h"
 #include "internal/pkg/proto/event/event.pb.h"
 #include "internal/pkg/proto/north/north.pb.h"
-#include "mem_map_file.h"
 #include "mqtt_center.h"
-#include "north_define.h"
-#include "north_util.h"
-#include "os_file.h"
+#include "north/util/file_util.h"
+#include "north/util/mem_map_file.h"
+#include "north/util/north_define.h"
+#include "north/util/north_util.h"
+#include "north/util/os_file.h"
+#include "north/util/system.h"
 #include "pkg/boarddef/spot_value.h"
 #include "pkg/util/log/log.h"
-#include "system.h"
 
 typedef unsigned long long uint64;
 using namespace std;
@@ -69,18 +70,15 @@ class MqttClient {
 
  public:
   //推送
-  bool PushToServer(const std::string& payloadData, const std::string& topic,
-                    const uint& Qos, const uint& retained);
-  bool PushToServer(void* payloadData, const int& payloadLen,
-                    const std::string& topic, const uint& Qos,
+  bool PushToServer(const std::string& payloadData, const std::string& topic, const uint& Qos, const uint& retained);
+  bool PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos,
                     const uint& retained);
   //推送测点值
   void PushValue(const std::string& spotvalue);
   //推送事件
   void PushEvent(const std::string& event);
   // 预处理，定时推送过滤，预处理成功则推送，反之不推
-  bool Preprocess(std::shared_ptr<SpotValue>& header,
-                  std::shared_ptr<std::vector<SpotValue>>& body);
+  bool Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<std::vector<SpotValue>>& body);
   //推送测点信息
   void PushResource(const std::string& resource);
   //订阅下行数据
@@ -147,11 +145,9 @@ class MqttClient {
   //发布回调
   static void OnPublish(struct mosquitto* mosq, void* obj, int mid);
   //订阅回调
-  static void OnSubscribe(struct mosquitto* mosq, void* obj, int mid,
-                          int qos_count, const int* granted_qos);
+  static void OnSubscribe(struct mosquitto* mosq, void* obj, int mid, int qos_count, const int* granted_qos);
   //订阅到数据回调
-  static void OnMessage(struct mosquitto* mosq, void* obj,
-                        const struct mosquitto_message* msg);
+  static void OnMessage(struct mosquitto* mosq, void* obj, const struct mosquitto_message* msg);
 
  private:
   //配置

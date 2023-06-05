@@ -18,14 +18,14 @@
 using drivers::foundation::cal::CalcEngine;
 class AbstractAgent;
 class Board {
-  public:
+ public:
   std::shared_ptr<BoardInfo> board_info_;
   std::weak_ptr<AbstractAgent> agent_;
   bool is_capture_packet_;
 
-  static constexpr int MaxTryNum = 10;  //最大命令重试次数
-  uint8_t retry_times_ = 1;             // 重试次数
-
+  static constexpr int MaxTryNum = 0x7F;  //最大命令重试次数
+  uint8_t retry_times_ = 1;               // 重试次数
+  std::variant<int64_t, double, std::string> break_off_value_ = std::string("-");
   //根据索引排序的测点
   std::unordered_map<int, std::shared_ptr<Spot>> spotByIdx_;
   //写测点对应的命名
@@ -92,12 +92,11 @@ class Board {
   int Control(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value);
   bool Deleted = false;  //标识设备是否被删除，Worker检测到此标识，就退出此Board的采集
 
+ public:
   //虚拟设备修改参数
-
-  public:
-  void setStatu(const std::string& statu, std::string& result);
-  void setRange(const std::string& params, std::string& result);
-  void getRange(std::string& result);
-  void resetRange(const std::string& resouce_id, std::string& result);
-  bool virtualEnable = true;
+  void SetStatu(const std::string& statu, std::string& result);
+  void SetRange(const std::string& params, std::string& result);
+  void GetRange(std::string& result);
+  void ResetRange(const std::string& resouce_id, std::string& result);
+  bool virtual_enable = true;
 };

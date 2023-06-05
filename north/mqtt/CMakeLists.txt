@@ -28,16 +28,9 @@ include(asio)
 include(cinatra)
 include(nlohmann_json)
 
-target_include_directories(${TARGET_NAME} PUBLIC
-"${CMAKE_CURRENT_LIST_DIR}/../../"
-"${CMAKE_CURRENT_LIST_DIR}/../../third_party" 
-"${CMAKE_CURRENT_LIST_DIR}/../../third_party/mosquitto-2.0.14/include/"
-"${CMAKE_CURRENT_LIST_DIR}/../util"
-"${CMAKE_CURRENT_LIST_DIR}/../commom"
-)
 
-target_link_directories(${TARGET_NAME} PRIVATE
-"${CMAKE_CURRENT_LIST_DIR}/../../build/_deps/mosquitto-build/lib")
+
+
 
 target_link_libraries(${TARGET_NAME} PRIVATE
     platform_pkg
@@ -46,7 +39,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     asio
     cinatra
     xlib::utils
-    commom
+    common
     nlohmann_json
 )
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")

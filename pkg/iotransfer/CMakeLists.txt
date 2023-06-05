@@ -7,6 +7,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "serial/com_transfer.cpp"
 "serial/WzSerialPort.cpp"
 "tcp/tcp_transfer.cc"
+"tcp/tcp_server_transfer.cc"
 "udp/udp_transfer.cc"
 "udp/udp_server_transfer.cc"
 "udp/udp_common_server_transfer.cc"

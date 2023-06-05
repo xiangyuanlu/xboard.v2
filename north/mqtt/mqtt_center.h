@@ -15,11 +15,12 @@
 #include "internal/pkg/util/valuetrans.h"
 #include "mqtt_client.h"
 #include "mqtt_client_mgr.h"
-#include "north_define.h"
-#include "north_util.h"
+#include "north/common/debug_logger.h"
+#include "north/util/north_define.h"
+#include "north/util/north_util.h"
+#include "north/util/xshm.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
-#include "xshm.h"
 namespace xbrother {
 namespace xboard {
 
@@ -31,6 +32,7 @@ class MqttClientMgr;
 //负责调度
 class MqttCenter {
  private:
+  std::shared_ptr<DebugLogger> logger;
   //连接管理器
   std::shared_ptr<MqttClientMgr> m_clientMgr;
   //框架回调指针
@@ -51,8 +53,6 @@ class MqttCenter {
   bool m_runResource;
   // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_valueQueue;
-
-  // 事件缓存
   std::shared_ptr<xbrother::IQueue> m_eventQueue;
 
  private:
@@ -81,7 +81,8 @@ class MqttCenter {
   int GetOptionStatus(const XnorthOption& option, std::string& status);
   int RefreshOption(const XnorthOption& option);
 
-  int AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params, std::string& result);
+  int AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
+                      std::string& result);
   int DebugConnectionNorth(std::string& params);
 
  public:
@@ -106,8 +107,7 @@ class MqttCenter {
   //推送测点配置信息
   void PushResource(const std::string& resource, const std::string& resource_transform, const std::string& id = "");
   //推送测点数据
-  void PushValue(std::shared_ptr<SpotValue> header,
-                 std::shared_ptr<std::vector<SpotValue>> body);
+  void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
 
   void PushEvent(std::shared_ptr<EventInfo> eventInfo);
   //通知web推送资源信息到共享内存中

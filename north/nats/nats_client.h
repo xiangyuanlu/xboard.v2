@@ -1,5 +1,7 @@
 #pragma once
 
+#include <nats.h>
+
 #include <atomic>
 #include <list>
 #include <memory>
@@ -7,15 +9,14 @@
 #include <string>
 #include <thread>
 
-#include "nats/src/nats.h"
-#include "north_define.h"
+#include "north/util/north_define.h"
 #include "pkg/util/log/log.h"
 
 namespace xbrother {
 namespace xboard {
 
 class NatsClient {
-  public:
+ public:
   NatsClient(std::shared_ptr<TNorthOption> option);
   ~NatsClient();
   NatsClient() = delete;
@@ -42,13 +43,13 @@ class NatsClient {
   //获取连接状态
   std::string GetConnectStatus();
 
-  private:
+ private:
   std::string m_url;
   std::string m_subject;
   std::list<std::string> m_dataList;
   int m_pubCount;
 
-  private:
+ private:
   //配置
   std::shared_ptr<TNorthOption> m_option;
   // nats配置

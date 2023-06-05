@@ -1,11 +1,14 @@
 #include "nats_center.h"
 
-#include "blob_file_mgr.h"
-#include "debug_logger.h"
+#include "north/common/blob_file_mgr.h"
+
 namespace xbrother {
 namespace xboard {
 
-NatsCenter::NatsCenter() { m_clientMgr = std::make_shared<NatsClientMgr>(); }
+NatsCenter::NatsCenter() {
+  m_clientMgr = std::make_shared<NatsClientMgr>();
+  logger = std::make_shared<DebugLogger>();
+}
 NatsCenter::~NatsCenter() { FreeNorth(); }
 
 int NatsCenter::InitNorth(INorthPlatform* pl) {
@@ -123,10 +126,10 @@ void NatsCenter::RecvSpotValue() {
 }
 
 void NatsCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
-  std::string data = NorthUtil::EncodeByRapidJson(header, body);
+  std::string data = NorthUtil::EncodeByJson(header, body);
   for (auto client : m_clientMgr->GetAllClient()) {
     client.second->PushValue(data);
-    DebugLogger::GetInstance().LogPrint(client.first, header, body);
+    logger->LogPrint(client.first, header, body);
   }
 }
 
@@ -251,7 +254,7 @@ int NatsCenter::DebugConnectionNorth(std::string& params) {
     tsInt = 1;
   }
   Info("start debug rid:{}", rid);
-  DebugLogger::GetInstance().StartDebug(rid, tsInt);
+  logger->StartDebug(rid, tsInt);
   return 0;
 }
 }  // namespace xboard

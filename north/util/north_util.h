@@ -23,8 +23,6 @@
 #include "pkg/boarddef/board_info.h"
 #include "pkg/boarddef/platform.h"
 #include "pkg/util/log/log.h"
-#include "rapidjson-1.1.0/include/rapidjson/document.h"
-#include "rapidjson-1.1.0/include/rapidjson/prettywriter.h"
 
 static char buffer[512 * 1024];
 
@@ -34,12 +32,10 @@ class NorthUtil {
  public:
   NorthUtil(/* args */);
   ~NorthUtil();
-  static std::string EncodeByProtobuf(
-      std::shared_ptr<SpotValue> boardInfo,
-      std::shared_ptr<std::vector<SpotValue>> spotValue);
-  static std::string EncodeByRapidJson(
-      std::shared_ptr<SpotValue> boardInfo,
-      std::shared_ptr<std::vector<SpotValue>> spotValue);
+  static std::string EncodeByProtobuf(std::shared_ptr<SpotValue> boardInfo,
+                                      std::shared_ptr<std::vector<SpotValue>> spotValue);
+  static std::string EncodeByJson(std::shared_ptr<SpotValue> boardInfo,
+                                  std::shared_ptr<std::vector<SpotValue>> spotValue);
   static std::string EncodeEventToPB(std::shared_ptr<EventInfo> eventInfo);
   static std::string EncodeEventToJS(std::shared_ptr<EventInfo> eventInfo);
   static int64_t GetCurTime_ms();

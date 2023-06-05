@@ -1,5 +1,6 @@
 #include "universe_agent.h"
 
+#include <absl/strings/str_split.h>
 #include <config/collect_config.h>
 
 #include "log/log.h"
@@ -23,3 +24,21 @@ UniverseAgent::UniverseAgent(BoardInfo &info) : AbstractAgent(info) {
 }
 
 UniverseAgent::~UniverseAgent() {}
+int UniverseAgent::Match(std::string params) {
+  std::map<std::string_view, std::string_view> paramKV = absl::StrSplit(params, absl::ByAnyChar(";="));
+
+  auto transfer = paramKV["transfer"];
+
+  if (transfer == "ComTransfer") {
+    if (paramKV["com"] != params_["com"]) {
+      return -1;
+    }
+
+  } else if ((transfer == "TcpTransfer") || (transfer == "UdpTransfer")) {
+    if (paramKV["ip"] != params_["ip"] || (paramKV["port"] != params_["port"])) {
+      return -1;
+    }
+  }
+
+  return 0;
+}

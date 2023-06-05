@@ -1,15 +1,15 @@
 
 
 cmake_minimum_required(VERSION 3.16)
-
+project(northplugin)
 add_compile_options(-fPIC)
 
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../cmake;${CMAKE_MODULE_PATH}")
 set(CMAKE_CXX_STANDARD 17)
 
-project(northplugin)
-add_definitions(-DPUSHDIRECT)
 
+add_definitions(-DPUSHDIRECT)
+add_subdirectory(common)
 include(TargetArch)
 target_architecture(output_var)
 if(output_var MATCHES "armv5")
@@ -21,7 +21,7 @@ else()
 add_subdirectory(nats)
 endif()
 
-add_subdirectory(commom)
+
 
 
 

@@ -355,7 +355,7 @@ IBlobPusher* NorthApp::BlobPusherCreate() {
 int NorthApp::BlobPusherDestory(IBlobPusher* bp) {
   std::shared_lock<std::shared_mutex> lock(blobPusherLock_);
   auto iter = listBlobPusher_.begin();
-  for (iter; iter != listBlobPusher_.end(); iter++) {
+  for (; iter != listBlobPusher_.end(); iter++) {
     if (*iter = bp) {
       listBlobPusher_.erase(iter);
       break;

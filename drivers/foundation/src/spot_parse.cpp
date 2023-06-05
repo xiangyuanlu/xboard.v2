@@ -92,15 +92,12 @@ bool BinarySpotParser::Transfunc(std::variant<int64_t, double, std::string> &res
               switch (result.index()) {
                 case 0:
                   return static_cast<double>(std::get<0>(result));
-                  break;
 
                 case 1:
                   return std::get<1>(result);
-                  break;
 
                 case 2:
                   return 0.0;
-                  break;
               }
             }
             return brdP->GetSpotValue(idx);
@@ -122,15 +119,12 @@ bool BinarySpotParser::Transfunc(std::variant<int64_t, double, std::string> &res
               switch (result.index()) {
                 case 0:
                   return static_cast<double>(std::get<0>(result));
-                  break;
 
                 case 1:
                   return std::get<1>(result);
-                  break;
 
                 case 2:
                   return 0.0;
-                  break;
               }
             }
             return brdP->GetSpotValue(idx);

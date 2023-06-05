@@ -1,5 +1,6 @@
 #include "north_util.h"
 
+#include <nlohmann/json.hpp>
 using namespace internal::pkg::proto::north;
 using namespace internal::pkg::proto::event;
 
@@ -9,9 +10,8 @@ NorthUtil::NorthUtil(/* args */) {}
 
 NorthUtil::~NorthUtil() {}
 
-std::string NorthUtil::EncodeByProtobuf(
-    std::shared_ptr<SpotValue> boardInfo,
-    std::shared_ptr<std::vector<SpotValue>> spotValue) {
+std::string NorthUtil::EncodeByProtobuf(std::shared_ptr<SpotValue> boardInfo,
+                                        std::shared_ptr<std::vector<SpotValue>> spotValue) {
   ValpkgBundle vb;
   auto header = vb.add_valpkgs();
   header->set_resource_id(boardInfo->resource_id.c_str());
@@ -35,69 +35,115 @@ std::string NorthUtil::EncodeByProtobuf(
   return vb.SerializeAsString();
 }
 
-std::string NorthUtil::EncodeByRapidJson(
-    std::shared_ptr<SpotValue> boardInfo,
-    std::shared_ptr<std::vector<SpotValue>> spotValue) {
-  rapidjson::StringBuffer sb;
-  rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(sb);
-  writer.StartObject();
-  //设备信息
-  writer.Key("resource_id");
-  writer.String(boardInfo->resource_id.c_str());
-  writer.Key("real_value");
-  writer.String(boardInfo->value.c_str());
-  writer.Key("timestamp");
-  writer.Int64(boardInfo->timestamp);
-  writer.Key("status");
-  writer.Int((int)boardInfo->status);
-  // writer.Key("timestamp_ms");
-  // writer.Int64(0);
-  // writer.Key("quality");
-  // writer.Int(0);
-  // writer.Key("labels");
-  // writer.Int(0);
-  //测点信息
-  writer.Key("spots");
-  writer.StartArray();
-  std::string lab_str = "{}";
+std::string NorthUtil::EncodeByJson(std::shared_ptr<SpotValue> boardInfo,
+                                    std::shared_ptr<std::vector<SpotValue>> spotValue) {
+  nlohmann::ordered_json jsData;
+  // nlohmann::json jsData;
+  // jsData.emplace_back("resource_id", boardInfo->resource_id);
+  // jsData.emplace_back("real_value", boardInfo->value);
+  // jsData.emplace_back("timestamp", boardInfo->timestamp);
+  // jsData.emplace_back("status", boardInfo->status);
+
+  jsData["resource_id"] = boardInfo->resource_id;
+  jsData["real_value"] = boardInfo->value;
+  jsData["timestamp"] = boardInfo->timestamp;
+  jsData["status"] = boardInfo->status;
+  auto spots = nlohmann::ordered_json::array();
   for (int i = 0; i < (*spotValue).size(); i++) {
-    writer.StartObject();
-    writer.Key("resource_id");
-    writer.String((*spotValue)[i].resource_id.c_str());
-    writer.Key("real_value");
-    writer.String((*spotValue)[i].value.c_str());
-    writer.Key("timestamp");
-    writer.Int64((*spotValue)[i].timestamp);
-    writer.Key("status");
-    writer.Int((int)(*spotValue)[i].status);
-    writer.Key("timestamp_ms");
-    writer.Int64((*spotValue)[i].time_ms);
-    writer.Key("quality");
-    writer.Int((*spotValue)[i].quality);
-    writer.Key("labels");
-    writer.StartObject();
+    // spots[i].emplace_back("resource_id", (*spotValue)[i].resource_id);
+    // spots[i].emplace_back("real_value", (*spotValue)[i].value);
+    // spots[i].emplace_back("timestamp", (*spotValue)[i].timestamp);
+    // spots[i].emplace_back("status", (*spotValue)[i].status);
+    // spots[i].emplace_back("timestamp_ms", (*spotValue)[i].time_ms);
+    // spots[i].emplace_back("quality", (*spotValue)[i].quality);
+
+    spots[i]["resource_id"] = (*spotValue)[i].resource_id;
+    spots[i]["real_value"] = (*spotValue)[i].value;
+    spots[i]["timestamp"] = (*spotValue)[i].timestamp;
+    spots[i]["status"] = (*spotValue)[i].status;
+    spots[i]["timestamp_ms"] = (*spotValue)[i].time_ms;
+    spots[i]["quality"] = (*spotValue)[i].quality;
     switch ((*spotValue)[i].labels) {
       case 1:
-        writer.Key("test");
-        writer.String("true");
+        spots[i]["labels"]["test"] = true;
         break;
       case 2:
-        writer.Key("source");
-        writer.String("substituted");
+        spots[i]["labels"]["source"] = "substituted";
         break;
       case 3:
-        writer.Key("blocked");
-        writer.String("true");
+        spots[i]["labels"]["blocked"] = true;
         break;
       default:
+
+        spots[i]["labels"] = nlohmann::json::object();
+
         break;
     }
-    writer.EndObject();
-    writer.EndObject();
   }
-  writer.EndArray();
-  writer.EndObject();
-  return sb.GetString();
+  // jsData.emplace_back("spots", spots);
+  jsData["spots"] = spots;
+  return jsData.dump(4);
+
+  // rapidjson::StringBuffer sb;
+  // rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(sb);
+  // writer.StartObject();
+  // //设备信息
+  // writer.Key("resource_id");
+  // writer.String(boardInfo->resource_id.c_str());
+  // writer.Key("real_value");
+  // writer.String(boardInfo->value.c_str());
+  // writer.Key("timestamp");
+  // writer.Int64(boardInfo->timestamp);
+  // writer.Key("status");
+  // writer.Int((int)boardInfo->status);
+  // // writer.Key("timestamp_ms");
+  // // writer.Int64(0);
+  // // writer.Key("quality");
+  // // writer.Int(0);
+  // // writer.Key("labels");
+  // // writer.Int(0);
+  // //测点信息
+  // writer.Key("spots");
+  // writer.StartArray();
+  // std::string lab_str = "{}";
+  // for (int i = 0; i < (*spotValue).size(); i++) {
+  //   writer.StartObject();
+  //   writer.Key("resource_id");
+  //   writer.String((*spotValue)[i].resource_id.c_str());
+  //   writer.Key("real_value");
+  //   writer.String((*spotValue)[i].value.c_str());
+  //   writer.Key("timestamp");
+  //   writer.Int64((*spotValue)[i].timestamp);
+  //   writer.Key("status");
+  //   writer.Int((int)(*spotValue)[i].status);
+  //   writer.Key("timestamp_ms");
+  //   writer.Int64((*spotValue)[i].time_ms);
+  //   writer.Key("quality");
+  //   writer.Int((*spotValue)[i].quality);
+  //   writer.Key("labels");
+  //   writer.StartObject();
+  //   switch ((*spotValue)[i].labels) {
+  //     case 1:
+  //       writer.Key("test");
+  //       writer.String("true");
+  //       break;
+  //     case 2:
+  //       writer.Key("source");
+  //       writer.String("substituted");
+  //       break;
+  //     case 3:
+  //       writer.Key("blocked");
+  //       writer.String("true");
+  //       break;
+  //     default:
+  //       break;
+  //   }
+  //   writer.EndObject();
+  //   writer.EndObject();
+  // }
+  // writer.EndArray();
+  // writer.EndObject();
+  // return sb.GetString();
 }
 
 std::string NorthUtil::EncodeEventToJS(std::shared_ptr<EventInfo> eventInfo) {
@@ -201,8 +247,7 @@ std::string NorthUtil::EncodeEventToPB(std::shared_ptr<EventInfo> eventInfo) {
   evDes.set_suggest(eventInfo->suggest);
   auto resourceInfo = evDes.mutable_resource_info();
   resourceInfo->set_location(eventInfo->resourceInfo.location);
-  resourceInfo->set_location_display_name(
-      eventInfo->resourceInfo.locationDisplayName);
+  resourceInfo->set_location_display_name(eventInfo->resourceInfo.locationDisplayName);
   resourceInfo->set_device_type(eventInfo->resourceInfo.deviceID);
   resourceInfo->set_name(eventInfo->resourceInfo.name);
   auto resMap = resourceInfo->mutable_extends();
@@ -234,8 +279,7 @@ int64_t NorthUtil::GetCurTime_ms() {
   return (int64_t)tv.tv_sec * 1000 + (int64_t)tv.tv_usec / 1000;
 }
 
-int connect_timeout(int sockfd, struct sockaddr* serv_addr, int addrlen,
-                    int timeout_ms) {
+int connect_timeout(int sockfd, struct sockaddr* serv_addr, int addrlen, int timeout_ms) {
   int flags = fcntl(sockfd, F_GETFL, 0);
   fcntl(sockfd, F_SETFL, flags | O_NONBLOCK);
 
@@ -284,8 +328,7 @@ std::string NorthUtil::getLocalIp() {
         sLocalIp = addressBuffer;
       }
       // Debugf("%s IP Address %s \n", ifAddrStruct->ifa_name, addressBuffer);
-    } else if (ifAddrStruct->ifa_addr->sa_family ==
-               AF_INET6) {  // check it is IP6
+    } else if (ifAddrStruct->ifa_addr->sa_family == AF_INET6) {  // check it is IP6
       // is a valid IP6 Address
       tmpAddrPtr = &((struct sockaddr_in*)ifAddrStruct->ifa_addr)->sin_addr;
       char addressBuffer[INET6_ADDRSTRLEN];
@@ -317,8 +360,7 @@ std::string NorthUtil::getLocalIpBySocket(std::string ip, int port) {
   server.sin_port = htons(port);
   server.sin_addr.s_addr = inet_addr(ip.c_str());
 
-  int rc =
-      connect_timeout(sockfd, (struct sockaddr*)&server, sizeof(server), 2000);
+  int rc = connect_timeout(sockfd, (struct sockaddr*)&server, sizeof(server), 2000);
   if (rc == -1) {
     close(sockfd);
     return "";
@@ -343,9 +385,8 @@ std::string NorthUtil::getLocalIpBySocket(std::string ip, int port) {
 }
 
 int NorthUtil::GetSystemTimeCount() {
-  std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds>
-      tp = std::chrono::time_point_cast<std::chrono::milliseconds>(
-          std::chrono::system_clock::now());
+  std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds> tp =
+      std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now());
   time_t timeCount = tp.time_since_epoch().count();
   return time(&timeCount);
 }

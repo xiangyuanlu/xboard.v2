@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "mqtt_client.h"
-#include "north_define.h"
+#include "north/util/north_define.h"
 #include "pkg/util/log/log.h"
 
 namespace xbrother {
@@ -16,12 +16,12 @@ namespace xboard {
 class MqttClient;
 //负责管理连接
 class MqttClientMgr {
-  private:
+ private:
   // key: id
   std::unordered_map<std::string, std::shared_ptr<MqttClient>> m_mapAddr2client;
   std::mutex m_mutex;
 
-  public:
+ public:
   MqttClientMgr(/* args */);
   ~MqttClientMgr();
 

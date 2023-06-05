@@ -3,8 +3,7 @@
 
 #include <string>
 
-enum E_SystemType
-{
+enum E_SystemType {
   Unknown = 0,
   V6 = 1,
   AUorGUorKE = 2,
@@ -14,8 +13,7 @@ enum E_SystemType
   CommonThirdParty = 10
 };
 
-enum ENorthStatus
-{
+enum ENorthStatus {
   NorthStatus_Unknown,
   NorthStatus_Serving,
   NorthStatus_NotServing,
@@ -52,10 +50,16 @@ struct TNorthOption {
   }
 
   std::string ToString() {
-    std::string temp = "sId=" + sId + " sName=" + sName + " sGuid=" + sGuid;
-    temp += " sIp=" + sIp + " port=" + std::to_string(port) + " needBreakCache=" + std::to_string(needBreakCache);
-    temp += " dMaxCache=" + std::to_string(dMaxCache) + " needTimingPush=" + std::to_string(needTimingPush);
-    temp += " iPushInterval=" + std::to_string(iPushInterval);
+    std::string temp = "\nId :" + sId + "\nName :" + sName + "\nGuid :" + sGuid;
+    temp += "\nIp :" + sIp + "\nPort :" + std::to_string(port) + "\nNeedBreakCache :" + std::to_string(needBreakCache);
+    temp += "\nMaxCache :" + std::to_string(dMaxCache) + "\nneedTimingPush :" + std::to_string(needTimingPush);
+    temp += "\nPushInterval :" + std::to_string(iPushInterval);
+    if (isStandard) {
+      temp += "\nisStandard :true";
+    } else {
+      temp += "\nisStandard :false";
+    }
+
     return temp;
   }
 };

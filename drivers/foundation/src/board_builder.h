@@ -1,17 +1,18 @@
 
 #pragma once
 #include "board.h"
+#include "config/collect_config.h"
 #include "spots_commands_builder.h"
 #include "template_manager.h"
 class BoardBuilder {
-  private:
+ private:
   BoardBuilder();
   ~BoardBuilder();
 
   BoardBuilder(const BoardBuilder &) = delete;
   BoardBuilder &operator=(const BoardBuilder &) = delete;
 
-  public:
+ public:
   static BoardBuilder &Instance() {
     static BoardBuilder builder_;
     return builder_;
@@ -23,7 +24,11 @@ class BoardBuilder {
     board->board_info_ = std::make_shared<BoardInfo>(info);
 
     board->status_.UpdateParam(info.interrupt_rule_param);
-
+    std::string break_off_value;
+    if (CollectConfig::Instance().ConfigGet("break_off_value", break_off_value) == 0 && !break_off_value.empty()) {
+      board->break_off_value_ = break_off_value;
+      /* code */
+    }
     //判断是否模板设备，如果是模板设备
     std::shared_ptr<BoardTemplate> t = TemplateManager::Instance().GetTemplate(info.board_type);
     if (t == nullptr) return nullptr;

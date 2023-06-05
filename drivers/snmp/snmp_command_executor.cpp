@@ -28,7 +28,8 @@ using defer = std::shared_ptr<void>;
 int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   static int spc = 0;
   static int tbe = std::time(0);
-
+  auto now = std::chrono::system_clock::now();
+  auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
   std::vector<SpotValue> valList;
 
   unsigned char* buffer = command.response_->buf.data();
@@ -46,6 +47,9 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
   Vb vb;
   int pdu_count = pdu.get_vb_count();
 
+  std::string valTxt;
+  int valueQuality = XbrotherValueQuality::Good;
+  int valueLable = XbrotherValueLable::NoLable;
   //如果解析失败，包括未收到包，收包解析错误。
   if (st_msg != SNMP_CLASS_SUCCESS || st_pdu != SNMP_CLASS_SUCCESS || 0 >= pdu_count) {
     auto& spotList = command.spots_;
@@ -56,7 +60,27 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
 
     for (auto& spot : spotList) {
       std::lock_guard<std::mutex> lock(spot->mtxVal_);
-      result = "-";
+
+      //第一次采就中断的情况
+      if (spot->data_ms == 0) {
+        //数据时间取第一次采集时间
+        spot->data_ms = static_cast<uint64_t>(now_ms);
+      }
+      auto brd = command.board_.lock();
+      if (brd != nullptr && brd->status_.Value() == XbrotherStatus::Normal) {
+        valueQuality = XbrotherValueQuality::OldData;
+        if (spot->lastValue_.index() == 2 && std::get<2>(spot->lastValue_) == "-") {
+          result = brd->break_off_value_;
+        } else {
+          result = spot->lastValue_;
+        }
+      } else if (brd != nullptr && brd->status_.Value() == XbrotherStatus::CommunicationError) {
+        valueQuality = XbrotherValueQuality::Invaild;
+        result = brd->break_off_value_;
+      } else {
+        valueQuality = XbrotherValueQuality::Invaild;
+        result = brd->break_off_value_;
+      }
 
       std::string valTxt;
       switch (result.index()) {
@@ -70,7 +94,8 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
           valTxt = std::get<2>(result);
           break;
       }
-      valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
+      valList.emplace_back(valueQuality, spot->spot_type, valueLable, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(now_ms), spot->id, sts, spot->resource_id,
+                           spot->standard_id, valTxt);
     }
   } else {
     for (int i = 0; i < pdu.get_vb_count(); i++) {
@@ -129,7 +154,8 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
       }
 
       // std::cout << "---> spot id:" << spot->resource_id << "    val:" << val_str << std::endl;
-      valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
+      valList.emplace_back(valueQuality, spot->spot_type, valueLable, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(tbe), spot->id, sts, spot->resource_id,
+                           spot->standard_id, valTxt);
     }
   }
 
@@ -282,6 +308,10 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
       break;
     }
   }
+  std::string pkgTxtReq = fmt::format("{:02X}", fmt::join(command.request_->buf, " "));
+  std::string pkgTxtResp = fmt::format("{:02X}", fmt::join(command.response_->buf, " "));
+  OpTrace("brd:{} cmdID:{} Trace Send Buff:{}", board->board_info_->resource_id, command.id_, pkgTxtReq);
+  OpTrace("brd:{} cmdID:{} Trace Recv Buff:{}", board->board_info_->resource_id, command.id_, pkgTxtResp);
   command.response_->timestamp = std::chrono::system_clock::now();
   if (!done) {
     if (command.response_->buf.size() > 0) {

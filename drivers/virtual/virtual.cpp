@@ -6,7 +6,6 @@
 #include "board.h"
 #include "board_manager.cpp"
 #include "board_manager.h"
-#include "config/collect_config.h"
 #include "log/log.h"
 #include "spot_value_manager.h"
 #include "virtual_command_builder.h"
@@ -158,15 +157,17 @@ SANTAK_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &ur
   } else if (url == "capture/status") {
     result = board->capture_.Status();
   } else if (url == "set_error") {
-    board->setStatu(params, result);
+    board->SetStatu(params, result);
   } else if (url == "get_range") {
-    board->getRange(result);
+    board->GetRange(result);
   } else if (url == "set_range") {
-    board->setRange(params, result);
+    board->SetRange(params, result);
   } else if (url == "reset_spot") {
-    board->resetRange(params, result);
+    board->ResetRange(params, result);
   } else if (url == "board/commands") {  //获取板卡的命令参数
     board->GetCommands(result);
+  } else {
+    result = "not found";
   }
   return 0;
 }
