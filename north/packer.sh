@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# 北向插件包打包工具，使用 ./packer.sh xxxnorth xxxarch 对xxx北向打包
+#普通北向插件包打包工具，使用 ./packer.sh xxxnorth xxxarch 对xxx北向打包
 #ps 需要先编译动态库
 
 targetArch=armv5
