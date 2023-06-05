@@ -198,8 +198,9 @@ int BFtpServerMgr::StartServer(int thrdNum) {
 
 int BFtpServerMgr::StopServer() {
   // m_ftpServer->stop();
-  int ret = system("killall ftpserver");
-  if (ret == -1) {
+
+  if (0 != system("killall -9 ftpserver") && 0 != system("kill -9 $(ps -ef |grep ftpserver.v2 |grep -v \"grep\"|head "
+                                                         "-1|awk '{print $2}')")) {
     Error("bnorth: StopServer error");
   }
   return SUCCESS_X;

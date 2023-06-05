@@ -42,7 +42,7 @@ std::string GetHardwareModel() {
 int Reboot() {
   //异步延迟一分钟在重启
   auto future = std::async(std::launch::async, []() {
-    std::this_thread::sleep_for(std::chrono::seconds(60));
+    std::this_thread::sleep_for(std::chrono::seconds(10));
     std::system("reboot");
   });
 
