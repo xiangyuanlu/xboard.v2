@@ -1,8 +1,8 @@
 #include "internal/app/collect/collect_app.h"
 
-#include <prometheus/gauge.h>
-#include <prometheus/registry.h>
-#include <prometheus/text_serializer.h>
+// #include <prometheus/gauge.h>
+// #include <prometheus/registry.h>
+// #include <prometheus/text_serializer.h>
 
 #include <algorithm>
 #include <iomanip>
@@ -941,22 +941,22 @@ int CollectApp::PostUpdateProtocols(const UpdateProtocolsReq* request, Empty* re
 
 int CollectApp::GetConfigUI(const GetConfigUiReq* request, GetConfigUiResp* response) { return 0; }
 
-//普罗米修斯监控指标输出
-int CollectApp::GetMetrics(const Empty* request, std::string& response) {
-  //使用同一个registry不能有同名的metric，即使不同类型也会导致exception
-  auto registry = std::make_shared<prometheus::Registry>();
+// //普罗米修斯监控指标输出
+// int CollectApp::GetMetrics(const Empty* request, std::string& response) {
+//   //使用同一个registry不能有同名的metric，即使不同类型也会导致exception
+//   auto registry = std::make_shared<prometheus::Registry>();
 
-  auto& gauge = prometheus::BuildGauge().Name("").Help("All metrics of collect app").Register(*registry);
+//   auto& gauge = prometheus::BuildGauge().Name("").Help("All metrics of collect app").Register(*registry);
 
-  auto& board_nums = gauge.Add({{"name", "modbus"}});
-  board_nums.Set(10);
+//   auto& board_nums = gauge.Add({{"name", "modbus"}});
+//   board_nums.Set(10);
 
-  prometheus::TextSerializer tsl;
+//   prometheus::TextSerializer tsl;
 
-  response = tsl.Serialize(gauge.Collect());
+//   response = tsl.Serialize(gauge.Collect());
 
-  return SUCCESS_X;
-}
+//   return SUCCESS_X;
+// }
 //取代
 int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request, CommonMsg* response) {
   int ret = SUCCESS_X;

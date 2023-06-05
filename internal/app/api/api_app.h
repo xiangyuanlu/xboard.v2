@@ -1,6 +1,6 @@
 #pragma once
 
-#include <prometheus/registry.h>
+//#include <prometheus/registry.h>
 
 #include <atomic>
 
@@ -92,8 +92,8 @@ class ApiApp : public IApp {
   void PostTsdbConfig(const handy::HttpConnPtr &conn);
   // monit检活接口
   void GetKeepAlive(const handy::HttpConnPtr &conn);
-  //各项参数指标输出接口
-  void GetMetrics(const handy::HttpConnPtr &conn);
+  // //各项参数指标输出接口
+  // void GetMetrics(const handy::HttpConnPtr &conn);
   // 日志输出接口
   void GetDebugPrint(const handy::HttpConnPtr &conn);
 
@@ -119,8 +119,8 @@ class ApiApp : public IApp {
   std::unique_ptr<handy::HttpServer> api_server_;  // api服务实例
   std::thread api_main_thread_;                    // api服务主线程
   //=================================================================
-  std::shared_ptr<prometheus::Registry> registry_;  //参数指标注册器
-  std::unordered_map<std::string, std::shared_ptr<prometheus::Counter>> counter_map_;
+  //std::shared_ptr<prometheus::Registry> registry_;  //参数指标注册器
+  //std::unordered_map<std::string, std::shared_ptr<prometheus::Counter>> counter_map_;
   //=================================================================
  private:
   CollectApp *getCollectApp();    //获取采集应用

@@ -1,7 +1,7 @@
 #include "internal/app/api/api_app.h"
 
-#include <prometheus/counter.h>
-#include <prometheus/text_serializer.h>
+// #include <prometheus/counter.h>
+// #include <prometheus/text_serializer.h>
 #include <unistd.h>
 #include <zlib.h>
 
@@ -192,8 +192,8 @@ int ApiApp::Start() {
 
     //北向数据推送日志打印设置接口
     api_server_->onGet("/debug_print", std::bind(&ApiApp::GetDebugPrint, this, std::placeholders::_1));
-    //普罗米修斯指标输出接口
-    api_server_->onGet("/prometheus_metrics", std::bind(&ApiApp::GetMetrics, this, std::placeholders::_1));
+    // //普罗米修斯指标输出接口
+    // api_server_->onGet("/prometheus_metrics", std::bind(&ApiApp::GetMetrics, this, std::placeholders::_1));
     //取代功能接口
     api_server_->onRequest("POST", "/substitute/update", std::bind(&ApiApp::PostUpdateSubtitute, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/substitute/enable", std::bind(&ApiApp::PostEnableSubtitute, this, std::placeholders::_1));
@@ -204,16 +204,16 @@ int ApiApp::Start() {
     std::thread tm([&] { api_base_->loop(); });
     api_main_thread_.swap(tm);
     isStarted = true;
-    registry_ = std::make_shared<prometheus::Registry>();
+    // registry_ = std::make_shared<prometheus::Registry>();
 
-    auto &http_counter =
-        prometheus::BuildCounter().Name("xboard_http_handler_requests_total").Help("Total numbers of scrapes by HTTP status code").Register(*registry_);
-    counter_map_.emplace("success", std::shared_ptr<prometheus::Counter>(&http_counter.Add({{"code", "200"}})));
-    counter_map_.emplace("bad_request", std::shared_ptr<prometheus::Counter>(&http_counter.Add({{"code", "400"}})));
-    counter_map_.emplace("not_found", std::shared_ptr<prometheus::Counter>(&http_counter.Add({{"code", "404"}})));
-    counter_map_.emplace("internal_error", std::shared_ptr<prometheus::Counter>(&http_counter.Add({{"code", "500"}})));
-    counter_map_.emplace("no_content", std::shared_ptr<prometheus::Counter>(&http_counter.Add({{"code", "204"}})));
-    counter_map_.emplace("not_define", std::shared_ptr<prometheus::Counter>(&http_counter.Add({{"code", "-99"}})));
+    // auto &http_counter =
+    //     prometheus::BuildCounter().Name("xboard_http_handler_requests_total").Help("Total numbers of scrapes by HTTP status code").Register(*registry_);
+    // //counter_map_.emplace("success", std::shared_ptr<prometheus::Counter>(&http_counter.Add({{"code", "200"}})));
+    // //counter_map_.emplace("bad_request", std::shared_ptr<prometheus::Counter>(&http_counter.Add({{"code", "400"}})));
+    // //counter_map_.emplace("not_found", std::shared_ptr<prometheus::Counter>(&http_counter.Add({{"code", "404"}})));
+    // //counter_map_.emplace("internal_error", std::shared_ptr<prometheus::Counter>(&http_counter.Add({{"code", "500"}})));
+    // //counter_map_.emplace("no_content", std::shared_ptr<prometheus::Counter>(&http_counter.Add({{"code", "204"}})));
+    // //counter_map_.emplace("not_define", std::shared_ptr<prometheus::Counter>(&http_counter.Add({{"code", "-99"}})));
   }
 
   return SUCCESS_X;
@@ -2204,35 +2204,35 @@ void ApiApp::GetDebugPrint(const handy::HttpConnPtr &conn) {
   sendOK(conn, json);
 }
 
-void ApiApp::GetMetrics(const handy::HttpConnPtr &conn) {
-  //获取采集指标
-  std::string textInfo;
-  prometheus::TextSerializer tsl;
-  textInfo = tsl.Serialize(registry_->Collect());
+// void ApiApp::GetMetrics(const handy::HttpConnPtr &conn) {
+//   // //获取采集指标
+//   // std::string textInfo;
+//   // prometheus::TextSerializer tsl;
+//   // textInfo = tsl.Serialize(registry_->Collect());
 
-  // auto app = getCollectApp();
-  // if (app != nullptr) {
-  //   Empty request;
-  //   app->GetMetrics(&request, textInfo);
-  // }
-  // //获取北向指标
-  // app = appmgr->GetAppByName("north");
-  // if (app != nullptr) {
-  //   /* code */
-  // }
-  // //获取策略指标
-  // app = appmgr->GetAppByName("strategy");
-  // if (app != nullptr) {
-  //   /* code */
-  // }
-  // //获取存储指标
-  // app = appmgr->GetAppByName("tsdb");
-  // if (app != nullptr) {
-  //   /* code */
-  // }
-  conn.getResponse().body = textInfo;
-  conn.sendResponse();
-}
+//   // auto app = getCollectApp();
+//   // if (app != nullptr) {
+//   //   Empty request;
+//   //   app->GetMetrics(&request, textInfo);
+//   // }
+//   // //获取北向指标
+//   // app = appmgr->GetAppByName("north");
+//   // if (app != nullptr) {
+//   //   /* code */
+//   // }
+//   // //获取策略指标
+//   // app = appmgr->GetAppByName("strategy");
+//   // if (app != nullptr) {
+//   //   /* code */
+//   // }
+//   // //获取存储指标
+//   // app = appmgr->GetAppByName("tsdb");
+//   // if (app != nullptr) {
+//   //   /* code */
+//   // }
+//   conn.getResponse().body = textInfo;
+//   conn.sendResponse();
+// }
 
 void ApiApp::PostUpdateSubtitute(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
@@ -2381,7 +2381,7 @@ void ApiApp::sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data
     //避免不必要的内存复制
     conn.getResponse().body = handy::Slice(xpack::json::encode(res));
     conn.sendResponse();
-    counter_map_["success"]->Increment();
+    //counter_map_["success"]->Increment();
   } catch (...) {
     Error("api send response err:{}", conn.getRequest().uri);
   }
@@ -2392,7 +2392,7 @@ void ApiApp::sendOK2(const handy::HttpConnPtr &conn, const std::string &resp_dat
     //避免不必要的内存复制
     conn.getResponse().body = "{\"error_code\":\"00\",\"error_msg\":\"success\"," + resp_data.substr(1, resp_data.size() - 2) + "}";
     conn.sendResponse();
-    counter_map_["success"]->Increment();
+    //counter_map_["success"]->Increment();
   } catch (...) {
     Error("api send response err:{}", conn.getRequest().uri);
   }
@@ -2401,9 +2401,9 @@ void ApiApp::sendOK2(const handy::HttpConnPtr &conn, const std::string &resp_dat
 void ApiApp::sendOK3(const handy::HttpConnPtr &conn, const std::string &resp_data) {
   try {
     //避免不必要的内存复制
-    conn.getResponse().body = resp_data;
+    conn.getResponse().body = resp_data; 
     conn.sendResponse();
-    counter_map_["success"]->Increment();
+    //counter_map_["success"]->Increment();
   } catch (...) {
     Error("api send response err:{}", conn.getRequest().uri);
   }
@@ -2414,7 +2414,7 @@ void ApiApp::sendOK4(const handy::HttpConnPtr &conn, const std::string &resp_dat
     //避免不必要的内存复制
     conn.getResponse().body = "{\"data\":" + resp_data + ",\"error_code\":\"00\",\"error_msg\":\"success\"}";
     conn.sendResponse();
-    counter_map_["success"]->Increment();
+    //counter_map_["success"]->Increment();
   } catch (...) {
     Error("api send response err:{}", conn.getRequest().uri);
   }
@@ -2426,35 +2426,35 @@ void ApiApp::sendERROR(const handy::HttpConnPtr &conn, int ret, const std::strin
     Error("api uri:{} errcode:{} errmgs:{}", uri, ret, err_msg);
     if (ret == REGISTERED_ERROR) {
       conn.getResponse().setStatus(404, "Not Found");
-      counter_map_["not_found"]->Increment();
+      //counter_map_["not_found"]->Increment();
     } else if (ret == UNKNOW_ERROR) {
       conn.getResponse().setStatus(500, "Internal Server Error");
-      counter_map_["internal_error"]->Increment();
+      //counter_map_["internal_error"]->Increment();
     } else if (ret == PARAMS_ERROR) {
       conn.getResponse().setStatus(400, "Bad Request");
-      counter_map_["bad_request"]->Increment();
+      //counter_map_["bad_request"]->Increment();
     } else if (ret == NOT_EXIST_ERROR) {
       conn.getResponse().setStatus(204, "No Content");
-      counter_map_["no_content"]->Increment();
+      //counter_map_["no_content"]->Increment();
     } else if (ret == PRAMAS_TIMELIMIT_ERROR) {
       conn.getResponse().setStatus(400, "params time-begin or time-end is out of limit");
-      counter_map_["bad_request"]->Increment();
+      //counter_map_["bad_request"]->Increment();
     } else if (ret == PRAMAS_SPOTSIZE_ERROR) {
       conn.getResponse().setStatus(400, "params resource_id size is out of limit or dosen't exist");
-      counter_map_["bad_request"]->Increment();
+      //counter_map_["bad_request"]->Increment();
     } else if (ret == ENGINE_EIXT_ERROR) {
       conn.getResponse().setStatus(400, "TsdbEngine NULL");
-      counter_map_["bad_request"]->Increment();
+      //counter_map_["bad_request"]->Increment();
     } else if (ret == PRAMAS_TIMESEQUENCE_ERROR) {
       conn.getResponse().setStatus(400, "TsdbEngine Search failed");
-      counter_map_["bad_request"]->Increment();
+      //counter_map_["bad_request"]->Increment();
     } else {
       //构造HTTP返回包
       ApiResponse res = {std::to_string(ret), err_msg};
 
       //避免不必要的内存复制
       conn.getResponse().body = handy::Slice(xpack::json::encode(res));
-      counter_map_["not_define"]->Increment();
+      //counter_map_["not_define"]->Increment();
     }
     conn.sendResponse();
   } catch (...) {
