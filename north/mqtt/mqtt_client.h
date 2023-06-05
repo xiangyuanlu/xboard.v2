@@ -184,6 +184,8 @@ class MqttClient {
   std::string m_topicPubListSettingGroups;
   std::string m_topicSubGetSettingGroupPreset;
   std::string m_topicPubGetSettingGroupPreset;
+  std::string m_topicSubGetEnableSettingGroupPreset;
+  std::string m_topicPubGetEnableSettingGroupPreset;
   std::string m_topicSubBeginUpdateSettingGroupPreset;
   std::string m_topicPubBeginUpdateSettingGroupPreset;
   std::string m_topicSubCommitUpdateSettingGroupPreset;

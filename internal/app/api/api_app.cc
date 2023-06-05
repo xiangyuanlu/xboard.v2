@@ -73,6 +73,8 @@ using internal::pkg::proto::setting_group::BeginUpdateSettingGroupPresetRequest;
 using internal::pkg::proto::setting_group::BeginUpdateSettingGroupPresetResponse;
 using internal::pkg::proto::setting_group::CommitUpdateSettingGroupPresetRequest;
 using internal::pkg::proto::setting_group::EnableSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::GetEnableSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::GetEnableSettingGroupPresetResponse;
 using internal::pkg::proto::setting_group::GetSettingGroupPresetRequest;
 using internal::pkg::proto::setting_group::ListSettingGroupsRequest;
 using internal::pkg::proto::setting_group::ListSettingGroupsResponse;
@@ -293,6 +295,8 @@ int ApiApp::Start() {
         "POST", "/listSettingGroups", std::bind(&ApiApp::ListSettingGroups, this, std::placeholders::_1));
     api_server_->onRequest(
         "POST", "/getSettingGroupPreset", std::bind(&ApiApp::GetSettingGroupPreset, this, std::placeholders::_1));
+    api_server_->onRequest(
+        "POST", "/getEnableSettingGroupPreset", std::bind(&ApiApp::GetEnableSettingGroupPreset, this, std::placeholders::_1));
     api_server_->onRequest(
         "POST", "/beginUpdateSettingGroupPreset", std::bind(&ApiApp::BeginUpdateSettingGroupPreset, this, std::placeholders::_1));
     api_server_->onRequest(
@@ -1366,6 +1370,37 @@ void ApiApp::GetSettingGroupPreset(const handy::HttpConnPtr &conn) {
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
   MessageToJsonString(response, &json, jsop);
+  sendOK4(conn, json);
+}
+
+void ApiApp::GetEnableSettingGroupPreset(const handy::HttpConnPtr &conn) {
+  //检查业务服务是否正常起来
+  auto app = getCollectApp();
+  if (app == nullptr) {
+    sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+  //检查HTTP请求合法性
+  GetEnableSettingGroupPresetRequest request;
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+  if (request.name().empty()) {
+    sendERROR1(conn, PARAMS_ERROR, "");
+    return;
+  }
+  //调用业务接口
+  GetEnableSettingGroupPresetResponse response;
+  int ret = app->GetEnableSettingGroupPreset(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR1(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
   sendOK4(conn, json);
 }
 

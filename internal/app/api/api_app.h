@@ -68,6 +68,7 @@ class ApiApp : public IApp {
   //定值服务接口
   void ListSettingGroups(const handy::HttpConnPtr &conn);
   void GetSettingGroupPreset(const handy::HttpConnPtr &conn);
+  void GetEnableSettingGroupPreset(const handy::HttpConnPtr &conn);
   void BeginUpdateSettingGroupPreset(const handy::HttpConnPtr &conn);
   void CommitUpdateSettingGroupPreset(const handy::HttpConnPtr &conn);
   void EnableSettingGroupPreset(const handy::HttpConnPtr &conn);

@@ -250,6 +250,8 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
     return SGBusiness->ListSettingGroups(params, result);
   } else if (url == "GetSettingGroupPreset") {
     return SGBusiness->GetSettingGroupPreset(params, result);
+  } else if (url == "GetEnableSettingGroupPreset") {
+    return SGBusiness->GetEnableSettingGroupPreset(params, result);
   } else if (url == "BeginUpdateSettingGroupPreset") {
     return SGBusiness->BeginUpdateSettingGroupPreset(params, result);
   } else if (url == "CommitUpdateSettingGroupPreset") {

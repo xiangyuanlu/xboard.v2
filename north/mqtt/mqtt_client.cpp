@@ -256,6 +256,9 @@ void MqttClient::InitTopic(const std::string& SN) {
   //下行获取某一组定值的预设
   m_topicSubGetSettingGroupPreset = "mrpc/request/" + SN + "/bizmod.DownSide/GetSettingGroupPreset/";
   m_topicPubGetSettingGroupPreset = "mrpc/response/" + SN + "/bizmod.DownSide/GetSettingGroupPreset/";
+  //下行获取激活区
+  m_topicSubGetEnableSettingGroupPreset = "mrpc/request/" + SN + "/bizmod.DownSide/GetEnableSettingGroupPreset/";
+  m_topicPubGetEnableSettingGroupPreset = "mrpc/response/" + SN + "/bizmod.DownSide/GetEnableSettingGroupPreset/";
   //下行定值组下装
   m_topicSubBeginUpdateSettingGroupPreset = "mrpc/request/" + SN + "/bizmod.DownSide/BeginUpdateSettingGroupPreset/";
   m_topicPubBeginUpdateSettingGroupPreset = "mrpc/response/" + SN + "/bizmod.DownSide/BeginUpdateSettingGroupPreset/";
@@ -549,6 +552,33 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     } else
       pubTopic = mqtt->m_topicPubGetSettingGroupPreset + msgID + "/OK";
     SettingGroupPreset response;
+    google::protobuf::StringPiece sp(responseJson);
+    google::protobuf::util::JsonStringToMessage(sp, &response);
+    std::string responseBuff;
+    response.SerializePartialToString(&responseBuff);
+    mqtt->PushToServer(responseBuff, pubTopic, 0, 0);
+  }
+  //下行获取激活区
+  else if (strncmp(msg->topic, mqtt->m_topicSubGetEnableSettingGroupPreset.c_str(), mqtt->m_topicSubGetEnableSettingGroupPreset.size()) == 0) {
+    GetEnableSettingGroupPresetRequest request;
+    request.ParseFromArray(msg->payload, msg->payloadlen);
+    std::string boardID = request.name().data();
+    std::string msgID = std::string(msg->topic + mqtt->m_topicSubGetEnableSettingGroupPreset.size());
+    std::string pubTopic = "";
+    //构造Json字符串
+    std::string requestJson;
+    std::string responseJson;
+    google::protobuf::util::JsonOptions jsop;
+    jsop.always_print_primitive_fields = true;
+    MessageToJsonString(request, &requestJson, jsop);
+    //调用回调
+    int res = MqttCenter::GetInstance().SettingGroupExecutor("collectApp|plugin|" + boardID, "GetEnableSettingGroupPreset", requestJson, responseJson);
+    if (res != SUCCESS_X) {
+      Error("OnMessage GetSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
+      pubTopic = mqtt->m_topicPubGetEnableSettingGroupPreset + msgID + "/" + getErrMsg(res);
+    } else
+      pubTopic = mqtt->m_topicPubGetEnableSettingGroupPreset + msgID + "/OK";
+    GetEnableSettingGroupPresetResponse response;
     google::protobuf::StringPiece sp(responseJson);
     google::protobuf::util::JsonStringToMessage(sp, &response);
     std::string responseBuff;

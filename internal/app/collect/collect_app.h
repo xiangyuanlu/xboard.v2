@@ -61,6 +61,8 @@ using internal::pkg::proto::setting_group::BeginUpdateSettingGroupPresetRequest;
 using internal::pkg::proto::setting_group::BeginUpdateSettingGroupPresetResponse;
 using internal::pkg::proto::setting_group::CommitUpdateSettingGroupPresetRequest;
 using internal::pkg::proto::setting_group::EnableSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::GetEnableSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::GetEnableSettingGroupPresetResponse;
 using internal::pkg::proto::setting_group::GetSettingGroupPresetRequest;
 using internal::pkg::proto::setting_group::ListSettingGroupsRequest;
 using internal::pkg::proto::setting_group::ListSettingGroupsResponse;
@@ -150,6 +152,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   //定值服务接口实现
   int ListSettingGroups(const ListSettingGroupsRequest* request, ListSettingGroupsResponse* response);
   int GetSettingGroupPreset(const GetSettingGroupPresetRequest* request, SettingGroupPreset* response);
+  int GetEnableSettingGroupPreset(const GetEnableSettingGroupPresetRequest* request, GetEnableSettingGroupPresetResponse* response);
   int BeginUpdateSettingGroupPreset(const BeginUpdateSettingGroupPresetRequest* request, BeginUpdateSettingGroupPresetResponse* response);
   int CommitUpdateSettingGroupPreset(const CommitUpdateSettingGroupPresetRequest* request, Empty* response);
   int EnableSettingGroupPreset(const EnableSettingGroupPresetRequest* request, Empty* response);

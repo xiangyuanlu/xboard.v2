@@ -36,6 +36,11 @@ bool SettingGroupManager::collect() {
 }
 
 bool SettingGroupManager::start() {
+  auto temModel = model.lock();
+  if (!temModel->conn->available()) {
+    run = false;
+    return false;
+  }
   getSGCBFromModel();
   for (auto& ld : deviceNames) {
     parseLogicalDevice(ld);
@@ -63,6 +68,9 @@ bool SettingGroupManager::start() {
 
 bool SettingGroupManager::exit() {
   run = false;
+  SGCBRef = "";
+  deviceNames.clear();
+  token = "";
   SGValues.clear();
   SETValues.clear();
   settingGroupRefTOType.clear();
@@ -72,6 +80,9 @@ bool SettingGroupManager::exit() {
 
 bool SettingGroupManager::restart() {
   run = false;
+  SGCBRef = "";
+  deviceNames.clear();
+  token = "";
   SGValues.clear();
   SETValues.clear();
   settingGroupRefTOType.clear();
@@ -83,6 +94,10 @@ bool SettingGroupManager::restart() {
 bool SettingGroupManager::getSGCBFromModel() {
   auto temModel = model.lock();
   IedClientError err;
+  if (!temModel->conn->available()) {
+    Error("IEC61850 server not connnected !");
+    return false;
+  }
   MmsValue* read_result = nullptr;
   LinkedList LDs = IedConnection_getLogicalDeviceList(temModel->conn->GetRunningConn(), &err);
   std::shared_ptr<void> _(nullptr, [&](...) {
@@ -396,6 +411,10 @@ void SettingGroupManager::MessageToSGSpot(SGSpot& sgSpot, const internal::pkg::p
 void SettingGroupManager::parseLogicalDevice(const std::string& refOfLD) {
   auto temModel = model.lock();
   IedClientError err;
+  if (!temModel->conn->available()) {
+    Error("IEC61850 server not connnected !");
+    return;
+  }
   LinkedList logicalNodes = IedConnection_getLogicalDeviceDirectory(
       temModel->conn->GetRunningConn(), &err, refOfLD.c_str());
   defer _{nullptr, [&](...) {
@@ -418,6 +437,10 @@ void SettingGroupManager::parseLogicalNode(const std::string& ln) {
   auto temModel = model.lock();
   IedClientError err;
 
+  if (!temModel->conn->available()) {
+    Error("IEC61850 server not connnected !");
+    return;
+  }
   //没找到定值数据集则遍历LN
   LinkedList dataObjects = IedConnection_getLogicalNodeDirectory(
       temModel->conn->GetRunningConn(), &err, ln.c_str(), ACSI_CLASS_DATA_OBJECT);
@@ -428,10 +451,10 @@ void SettingGroupManager::parseLogicalNode(const std::string& ln) {
       doName = ln + "." + doName;
       dataObject = LinkedList_getNext(dataObject);
       std::string duVal;
-      //获取定值点
+      // 1:获取定值点
       getDataByFC(doName, IEC61850_FC_SG, SGValues, 0, duVal);
       duVal.clear();
-      //获取参数设置点
+      // 2:获取参数设置点
       size_t pos = ln.find('/');
       if (pos == std::string::npos)
         continue;
@@ -496,7 +519,12 @@ void SettingGroupManager::getDataByFC(const std::string& doRef, FunctionalConstr
       // sgSpot->id = temboard->board_info_->resource_id + "_" + std::to_string(SGSpot::spotNum);
       sgSpot->name = name;
       sgSpot->reference = doRef;
-      result.emplace_back(sgSpot);
+      // FC是SP时，找到SGCB下面的点则抛弃
+      if (FC == IEC61850_FC_SP && doRef.find(".SGCB.") != std::string::npos) {
+        // do nothing
+      } else {
+        result.emplace_back(sgSpot);
+      }
     }
     while (dataAttribute != nullptr) {
       std::string daName = (char*)dataAttribute->data;
@@ -514,6 +542,10 @@ void SettingGroupManager::getDataByFC(const std::string& doRef, FunctionalConstr
 IedClientError SettingGroupManager::readSetingDataSetFromLN(const std::string& LNRef) {
   IedClientError error;
   auto temModel = model.lock();
+  if (!temModel->conn->available()) {
+    Error("IEC61850 server not connnected !");
+    return IED_ERROR_NOT_CONNECTED;
+  }
   LinkedList dataSets = IedConnection_getLogicalNodeDirectory(
       temModel->conn->GetRunningConn(), &error, LNRef.c_str(), ACSI_CLASS_DATA_SET);
   defer _{nullptr, [&](...) {
@@ -542,6 +574,10 @@ IedClientError SettingGroupManager::ParseDataSet(const std::string& dataSetRef) 
   IedClientError error;
   auto temModel = model.lock();
   auto temBoard = temModel->board.lock();
+  if (!temModel->conn->available()) {
+    Error("IEC61850 server not connnected !");
+    return IED_ERROR_NOT_CONNECTED;
+  }
   bool isDelete;
   LinkedList dataSetMembers = IedConnection_getDataSetDirectory(
       temModel->conn->GetRunningConn(), &error, dataSetRef.c_str(), &isDelete);
@@ -573,6 +609,10 @@ IedClientError SettingGroupManager::ParseDataSet(const std::string& dataSetRef) 
 
 IedClientError SettingGroupManager::selectActiveSG(const std::string& SGCBRef, int num) {
   auto temModel = model.lock();
+  if (!temModel->conn->available()) {
+    Error("IEC61850 server not connnected !");
+    return IED_ERROR_NOT_CONNECTED;
+  }
   IedClientError err;
   std::string reference = SGCBRef + ".ActSG";
   MmsValue* actSGValue = MmsValue_newUnsignedFromUint32(num);
@@ -584,6 +624,10 @@ IedClientError SettingGroupManager::selectActiveSG(const std::string& SGCBRef, i
 
 IedClientError SettingGroupManager::selectEditSG(const std::string& SGCBRef, int num) {
   auto temModel = model.lock();
+  if (!temModel->conn->available()) {
+    Error("IEC61850 server not connnected !");
+    return IED_ERROR_NOT_CONNECTED;
+  }
   IedClientError err;
   MmsValue* editSGValue = MmsValue_newUnsignedFromUint32(num);
   std::string reference = SGCBRef + ".EditSG";
@@ -599,6 +643,10 @@ IedClientError SettingGroupManager::setEditSGValues(const std::string& ref, MmsV
   if (value == nullptr || MmsValue_getType(value) == MMS_DATA_ACCESS_ERROR) {
     return IED_ERROR_UNKNOWN;
   }
+  if (!temModel->conn->available()) {
+    Error("IEC61850 server not connnected !");
+    return IED_ERROR_NOT_CONNECTED;
+  }
   IedConnection_writeObject(temModel->conn->GetRunningConn(), &err, ref.c_str(), IEC61850_FC_SE,
                             value);
   return err;
@@ -609,6 +657,10 @@ IedClientError SettingGroupManager::confirmEditSGValues(const std::string& SGCBR
   MmsValue* confirmValue = MmsValue_newBoolean(true);
   std::string reference = SGCBRef + ".CnfEdit";
   IedClientError error;
+  if (!temModel->conn->available()) {
+    Error("IEC61850 server not connnected !");
+    return IED_ERROR_NOT_CONNECTED;
+  }
   IedConnection_writeObject(temModel->conn->GetRunningConn(), &error, reference.c_str(),
                             IEC61850_FC_SP, confirmValue);
   MmsValue_delete(confirmValue);
@@ -626,6 +678,10 @@ IedClientError SettingGroupManager::getSGValues(FunctionalConstraint fc) {
               readResult = nullptr;
             }
           }};
+  if (!temModel->conn->available()) {
+    Error("IEC61850 server not connnected !");
+    return IED_ERROR_NOT_CONNECTED;
+  }
   for (auto spot : SGValues) {
     readResult = IedConnection_readObject(temModel->conn->GetRunningConn(), &error,
                                           spot->reference.c_str(), fc);
@@ -655,6 +711,10 @@ IedClientError SettingGroupManager::getSGCBValues(const std::string& SGCBRef,
               readResult = nullptr;
             }
           }};
+  if (!temModel->conn->available()) {
+    Error("IEC61850 server not connnected !");
+    return IED_ERROR_NOT_CONNECTED;
+  }
   readResult =
       IedConnection_readObject(temModel->conn->GetRunningConn(), &error, SGCBRef.c_str(), fc);
   if (error != IED_ERROR_OK) {
@@ -677,15 +737,23 @@ IedClientError SettingGroupManager::getMultipleSGValues(FunctionalConstraint fc,
   }
 
   MmsValue* readResult = nullptr;
+  defer _{nullptr, [&](...) {
+            if (readResult != nullptr) {
+              MmsValue_delete(readResult);
+              readResult = nullptr;
+            }
+            if (dataAttributes != nullptr) {
+              LinkedList_destroy(dataAttributes);
+              dataAttributes = nullptr;
+            }
+          }};
+  if (!temModel->conn->available()) {
+    Error("IEC61850 server not connnected !");
+    return IED_ERROR_NOT_CONNECTED;
+  }
   readResult = IedConnection_readMultipleObject(temModel->conn->GetRunningConn(), &error, dataAttributes, fc);
   getSGValuesFromMmsValue(readResult, spotList, fc);
 
-  if (readResult != nullptr) {
-    MmsValue_delete(readResult);
-  }
-  if (dataAttributes != nullptr) {
-    LinkedList_destroy(dataAttributes);
-  }
   return error;
 }
 
@@ -697,6 +765,22 @@ IedClientError SettingGroupManager::setMultipleSGValues(FunctionalConstraint fc,
   IedClientError error;
   LinkedList dataAttributes = LinkedList_create();
   LinkedList mmsValues = LinkedList_create();
+  LinkedList resultMmsValues = LinkedList_create();
+
+  defer _{nullptr, [&](...) {
+            if (dataAttributes != nullptr) {
+              LinkedList_destroy(dataAttributes);
+              dataAttributes = nullptr;
+            }
+            if (mmsValues != nullptr) {
+              LinkedList_destroyDeep(mmsValues, (LinkedListValueDeleteFunction)MmsValue_delete);
+              dataAttributes = nullptr;
+            }
+            if (resultMmsValues != nullptr) {
+              LinkedList_destroyDeep(resultMmsValues, (LinkedListValueDeleteFunction)MmsValue_delete);
+              dataAttributes = nullptr;
+            }
+          }};
 
   for (auto spot : spots) {
     char* daRef = (char*)malloc(spot.reference.length() + 1);
@@ -707,7 +791,11 @@ IedClientError SettingGroupManager::setMultipleSGValues(FunctionalConstraint fc,
       return IED_ERROR_TYPE_UNSUPPORTED;
     LinkedList_add(mmsValues, value);
   }
-  LinkedList resultMmsValues = LinkedList_create();
+
+  if (!temModel->conn->available()) {
+    Error("IEC61850 server not connnected !");
+    return IED_ERROR_NOT_CONNECTED;
+  }
 
   IedConnection_writeMultipleObject(temModel->conn->GetRunningConn(), &error, dataAttributes, mmsValues, &resultMmsValues, fc);
 
@@ -724,21 +812,20 @@ IedClientError SettingGroupManager::setMultipleSGValues(FunctionalConstraint fc,
       count++;
     }
   }
-  if (resultMmsValues != nullptr) {
-    LinkedList_destroyDeep(resultMmsValues, (LinkedListValueDeleteFunction)MmsValue_delete);
-    resultMmsValues = nullptr;
-  }
 
   return error;
 }
 
 int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::string& result) {
   Info("board: {} ,{} called", model.lock()->board.lock()->board_info_->resource_id, __FUNCTION__);
-  if (!run || SGValues.empty())
+  Info("request: {}", requestJson);
+  if (!run)
     restart();
 
-  if (!run || SGValues.empty())
-    return NOT_EXIST_ERROR;
+  if (!run)
+    return TRANSFER_CONNECT_ERROR;
+  if (SGValues.empty())
+    return RESOURCE_EMPTY_ERROR;
 
   google::protobuf::StringPiece sp(requestJson);
   ListSettingGroupsRequest request;
@@ -747,6 +834,11 @@ int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::
   if (request.name().empty()) {
     return PARAMS_ERROR;
   }
+
+  defer _{nullptr, [&](...) {
+            //操作结束取消选择
+            selectEditSG(SGCBRef, 0);
+          }};
   IedClientError error;
   error = getSGCBValues(SGCBRef, IEC61850_FC_SP);
   if (error != IED_ERROR_OK)
@@ -756,13 +848,13 @@ int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::
   ListSettingGroupsResponse response;
   SettingGroup setting_group;
   setting_group.set_name(SGCBRef);
-  setting_group.set_enable_preset_name(std::to_string(mSGCB->actSG));
-  google::protobuf::Timestamp timestamp;
-  int64_t seconds = mSGCB->timestamp / 1000;
-  int32_t naos = (mSGCB->timestamp % 1000) * 1000000;
-  timestamp.set_seconds(seconds);
-  timestamp.set_nanos(naos);
-  setting_group.mutable_last_preset_name_time()->CopyFrom(timestamp);
+  // setting_group.set_enable_preset_name(std::to_string(mSGCB->actSG));
+  // google::protobuf::Timestamp timestamp;
+  // int64_t seconds = mSGCB->timestamp / 1000;
+  // int32_t naos = (mSGCB->timestamp % 1000) * 1000000;
+  // timestamp.set_seconds(seconds);
+  // timestamp.set_nanos(naos);
+  // setting_group.mutable_last_preset_name_time()->CopyFrom(timestamp);
 
   for (auto sgSpot : SGValues) {
     SGSpotToMessage(*sgSpot, setting_group.add_properties());
@@ -783,9 +875,12 @@ int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::
 
 int SettingGroupManager::GetSettingGroupPreset(const std::string& requestJson, std::string& result) {
   Info("board: {} ,{} called", model.lock()->board.lock()->board_info_->resource_id, __FUNCTION__);
+  Info("request: {}", requestJson);
   if (!run) {
     return NOT_EXIST_ERROR;
   }
+  if (SGValues.empty())
+    return RESOURCE_EMPTY_ERROR;
   // json转Message
   google::protobuf::StringPiece sp(requestJson);
   GetSettingGroupPresetRequest request;
@@ -794,6 +889,10 @@ int SettingGroupManager::GetSettingGroupPreset(const std::string& requestJson, s
   if (request.name().empty() || request.setting_group_preset_name().empty()) {
     return PARAMS_ERROR;
   }
+  defer _{nullptr, [&](...) {
+            //操作结束取消选择
+            selectEditSG(SGCBRef, 0);
+          }};
   //获取参数，定值组号
   uint number;
   try {
@@ -827,11 +926,58 @@ int SettingGroupManager::GetSettingGroupPreset(const std::string& requestJson, s
   return SUCCESS_X;
 }
 
+int SettingGroupManager::GetEnableSettingGroupPreset(const std::string& requestJson, std::string& result) {
+  Info("board: {} ,{} called", model.lock()->board.lock()->board_info_->resource_id, __FUNCTION__);
+  Info("request: {}", requestJson);
+  if (!run)
+    return TRANSFER_CONNECT_ERROR;
+  if (SGValues.empty())
+    return RESOURCE_EMPTY_ERROR;
+
+  google::protobuf::StringPiece sp(requestJson);
+  GetEnableSettingGroupPresetRequest request;
+  google::protobuf::util::JsonStringToMessage(sp, &request);
+  //校验格式
+  if (request.name().empty()) {
+    return PARAMS_ERROR;
+  }
+  //操作结束取消选择
+  defer _{nullptr, [&](...) { selectEditSG(SGCBRef, 0); }};
+  IedClientError error;
+  if (request.setting_group_name().empty())
+    error = getSGCBValues(SGCBRef, IEC61850_FC_SP);
+  else {
+    error = getSGCBValues(request.setting_group_name().data(), IEC61850_FC_SP);
+  }
+  if (error != IED_ERROR_OK)
+    return RESOURCE_EMPTY_ERROR;
+
+  //获取定值控制块成功，直接组包
+  GetEnableSettingGroupPresetResponse response;
+  response.set_enable_setting_group_preset_name(std::to_string(mSGCB->actSG));
+  google::protobuf::Timestamp timestamp;
+  int64_t seconds = mSGCB->timestamp / 1000;
+  int32_t naos = (mSGCB->timestamp % 1000) * 1000000;
+  timestamp.set_seconds(seconds);
+  timestamp.set_nanos(naos);
+  response.mutable_last_preset_name_time()->CopyFrom(timestamp);
+
+  std::string temResult;
+  google::protobuf::util::JsonOptions jsop;
+  jsop.always_print_primitive_fields = true;
+  google::protobuf::util::MessageToJsonString(response, &temResult, jsop);
+  result = temResult;
+  return SUCCESS_X;
+}
+
 int SettingGroupManager::BeginUpdateSettingGroupPreset(const std::string& requestJson, std::string& result) {
   Info("board: {} ,{} called", model.lock()->board.lock()->board_info_->resource_id, __FUNCTION__);
+  Info("request: {}", requestJson);
   if (!run) {
-    return NOT_EXIST_ERROR;
+    return TRANSFER_CONNECT_ERROR;
   }
+  if (SGValues.empty())
+    return RESOURCE_EMPTY_ERROR;
   google::protobuf::StringPiece sp(requestJson);
   BeginUpdateSettingGroupPresetRequest request;
   google::protobuf::util::JsonStringToMessage(sp, &request);
@@ -889,9 +1035,12 @@ int SettingGroupManager::BeginUpdateSettingGroupPreset(const std::string& reques
 
 int SettingGroupManager::CommitUpdateSettingGroupPreset(const std::string& requestJson, std::string& result) {
   Info("board: {} ,{} called", model.lock()->board.lock()->board_info_->resource_id, __FUNCTION__);
+  Info("request: {}", requestJson);
   if (!run) {
-    return NOT_EXIST_ERROR;
+    return TRANSFER_CONNECT_ERROR;
   }
+  if (SGValues.empty())
+    return RESOURCE_EMPTY_ERROR;
   google::protobuf::StringPiece sp(requestJson);
   CommitUpdateSettingGroupPresetRequest request;
   google::protobuf::util::JsonStringToMessage(sp, &request);
@@ -902,6 +1051,10 @@ int SettingGroupManager::CommitUpdateSettingGroupPreset(const std::string& reque
   // 判断token
   if (request.token() != this->token)
     return ACTION_INVALID_TOKEN;
+  defer _{nullptr, [&](...) {
+            //操作结束取消选择
+            selectEditSG(SGCBRef, 0);
+          }};
 
   IedClientError error;
   Info("token:{}", request.token().data());
@@ -922,9 +1075,12 @@ int SettingGroupManager::CommitUpdateSettingGroupPreset(const std::string& reque
 
 int SettingGroupManager::EnableSettingGroupPreset(const std::string& requestJson, std::string& result) {
   Info("{} called", __FUNCTION__);
+  Info("request: {}", requestJson);
   if (!run) {
     return NOT_EXIST_ERROR;
   }
+  if (SGValues.empty())
+    return RESOURCE_EMPTY_ERROR;
   google::protobuf::StringPiece sp(requestJson);
   EnableSettingGroupPresetRequest request;
   google::protobuf::util::JsonStringToMessage(sp, &request);
@@ -932,6 +1088,10 @@ int SettingGroupManager::EnableSettingGroupPreset(const std::string& requestJson
   if (request.name().empty() || request.setting_group_preset_name().empty()) {
     return PARAMS_ERROR;
   }
+  defer _{nullptr, [&](...) {
+            //操作结束取消选择
+            selectEditSG(SGCBRef, 0);
+          }};
 
   IedClientError error;
 
@@ -958,11 +1118,14 @@ int SettingGroupManager::EnableSettingGroupPreset(const std::string& requestJson
 
 int SettingGroupManager::ListSettingValues(const std::string& requestJson, std::string& result) {
   Info("{} called", __FUNCTION__);
-  if (!run || SETValues.empty())
+  Info("request: {}", requestJson);
+  if (!run)
     restart();
-  if (!run || SETValues.empty()) {
-    return NOT_EXIST_ERROR;
+  if (!run) {
+    return TRANSFER_CONNECT_ERROR;
   }
+  if (SETValues.empty())
+    return RESOURCE_EMPTY_ERROR;
   google::protobuf::StringPiece sp(requestJson);
   ListSetPointsRequest request;
   google::protobuf::util::JsonStringToMessage(sp, &request);
@@ -994,9 +1157,12 @@ int SettingGroupManager::ListSettingValues(const std::string& requestJson, std::
 
 int SettingGroupManager::UpdateSettingValues(const std::string& requestJson, std::string& result) {
   Info("{} called", __FUNCTION__);
+  Info("request: {}", requestJson);
   if (!run) {
     return NOT_EXIST_ERROR;
   }
+  if (SETValues.empty())
+    return RESOURCE_EMPTY_ERROR;
   google::protobuf::StringPiece sp(requestJson);
   BatchUpdateSetPointsRequest request;
   google::protobuf::util::JsonStringToMessage(sp, &request);

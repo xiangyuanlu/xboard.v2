@@ -1174,6 +1174,30 @@ int CollectApp::GetSettingGroupPreset(const GetSettingGroupPresetRequest* reques
   return ret;
 }
 
+int CollectApp::GetEnableSettingGroupPreset(const GetEnableSettingGroupPresetRequest* request, GetEnableSettingGroupPresetResponse* response) {
+  //定位Agent
+  const std::string& resID = request->name();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
+  }
+  //调用Agent接口
+  int ret = 0;
+  std::string res;
+  std::string requestStr;
+  google::protobuf::util::JsonOptions options;
+  options.preserve_proto_field_names = true;
+  google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
+  ret = agent->AdvancedRPC(resID, "GetEnableSettingGroupPreset", requestStr, res);
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} GetEnableSettingGroupPreset failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    return ret;
+  }
+  google::protobuf::StringPiece sp(res);
+  google::protobuf::util::JsonStringToMessage(sp, response);
+  return ret;
+}
+
 int CollectApp::BeginUpdateSettingGroupPreset(const BeginUpdateSettingGroupPresetRequest* request, BeginUpdateSettingGroupPresetResponse* response) {
   //定位Agent
   const std::string& resID = request->name();

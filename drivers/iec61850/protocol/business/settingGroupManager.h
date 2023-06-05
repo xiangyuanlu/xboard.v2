@@ -26,6 +26,8 @@ using internal::pkg::proto::setting_group::BeginUpdateSettingGroupPresetRequest;
 using internal::pkg::proto::setting_group::BeginUpdateSettingGroupPresetResponse;
 using internal::pkg::proto::setting_group::CommitUpdateSettingGroupPresetRequest;
 using internal::pkg::proto::setting_group::EnableSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::GetEnableSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::GetEnableSettingGroupPresetResponse;
 using internal::pkg::proto::setting_group::GetSettingGroupPresetRequest;
 using internal::pkg::proto::setting_group::ListSettingGroupsRequest;
 using internal::pkg::proto::setting_group::ListSettingGroupsResponse;
@@ -156,6 +158,7 @@ class SettingGroupManager : public IEC61850baseBusiness {
   //定值业务接口,被advancedRPC调用
   int ListSettingGroups(const std::string& requestJson, std::string& result);
   int GetSettingGroupPreset(const std::string& requestJson, std::string& result);
+  int GetEnableSettingGroupPreset(const std::string& requestJson, std::string& result);
   int BeginUpdateSettingGroupPreset(const std::string& requestJson, std::string& result);
   int CommitUpdateSettingGroupPreset(const std::string& requestJson, std::string& result);
   int EnableSettingGroupPreset(const std::string& requestJson, std::string& result);

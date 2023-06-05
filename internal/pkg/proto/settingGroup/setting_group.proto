@@ -21,10 +21,6 @@ message SettingGroup {
   // 所有可选的定值组预设
   // 注意，仅返回SettingGroupPreset中的name和display_name，不包括property_values
   repeated SettingGroupPreset presets = 4[json_name="presets"];
-
-  // ActiveSGNumber
-  string enable_preset_name = 5[json_name="enable_preset_name"];
-  google.protobuf.Timestamp last_preset_name_time = 6[json_name="last_preset_name_time"];
 }
 
 // 定值组的预设
@@ -48,6 +44,9 @@ service SettingGroupService {
 
     // 获取某个定值组的某个预设.
     rpc GetSettingGroupPreset(GetSettingGroupPresetRequest) returns (SettingGroupPreset) {};
+
+    // 获取某一个定值组预设及当前激活区.
+    rpc GetEnableSettingGroupPreset(GetEnableSettingGroupPresetRequest) returns (GetEnableSettingGroupPresetResponse) {};
 
     // BeginUpdateSettingGroupPreset 下装.
     rpc BeginUpdateSettingGroupPreset(BeginUpdateSettingGroupPresetRequest) returns(BeginUpdateSettingGroupPresetResponse){};
@@ -75,6 +74,20 @@ message GetSettingGroupPresetRequest {
   string setting_group_name = 2[json_name="setting_group_name"];
   // SGNumber.
   string setting_group_preset_name = 3[json_name="setting_group_preset_name"];
+}
+
+message GetEnableSettingGroupPresetRequest {
+  // 设备resource_id.
+  string name = 1[json_name="name"];
+  // 不填就是默认唯一的SG.
+  string setting_group_name = 2[json_name="setting_group_name"];
+}
+
+message GetEnableSettingGroupPresetResponse {
+  // SGNumber.
+  string enable_setting_group_preset_name = 1[json_name="enable_setting_group_preset_name"];
+  //上一次激活的时间
+  google.protobuf.Timestamp last_preset_name_time = 2[json_name="last_preset_name_time"];
 }
 
 message BeginUpdateSettingGroupPresetRequest {
