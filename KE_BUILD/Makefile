@@ -84,7 +84,7 @@ build:
 
 	##先编译armv7
 	/bin/cmake --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE -DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) -DCMAKE_C_COMPILER:FILEPATH=$(armv7_c_compiler_path) -DCMAKE_CXX_COMPILER:FILEPATH=$(armv7_cxx_compiler_path) -H$(code_path) -B$(code_path)/build -G "Unix Makefiles"
-	cd $(code_path)/build;make -j16
+	cd $(code_path)/build;make clean;make -j16
 
 	##移动驱动和北向文件和平台文件
 	cd ${ROOT_PATH}
