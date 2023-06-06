@@ -51,6 +51,7 @@ class SoapClientFactory {
   const std::shared_ptr<SoapMessageProxy>& GetMessageProxy() { return m_messageProxy; }
 
   std::shared_ptr<SoapClient> GetClient();
+  void Clear();
 
  private:
   std::shared_ptr<SoapMessageProxy> m_messageProxy;

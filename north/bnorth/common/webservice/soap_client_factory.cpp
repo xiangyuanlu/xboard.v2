@@ -83,5 +83,10 @@ std::shared_ptr<SoapClient> SoapClientFactory::GetClient() {
   return m_clients.front();
 }
 
+void SoapClientFactory::Clear() {
+  std::lock_guard<std::mutex> locker(m_mtx);
+  m_clients.clear();
+}
+
 }  // namespace xboard
 }  // namespace xbrother

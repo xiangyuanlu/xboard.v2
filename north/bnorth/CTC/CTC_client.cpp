@@ -129,6 +129,7 @@ void CTCClient::Stop() {
   m_runFlag = false;
   m_runVar.notify_all();
   if (m_processThread.joinable()) m_processThread.join();
+  m_clientFactory.Clear();
   m_clientState = BClientState::Destroyed;
 }
 
@@ -186,7 +187,7 @@ void CTCClient::Run() {
   m_clientState = BClientState::Init;
   if (!CheckLogin() && !Login()) {
     m_clientState = BClientState::Unknown;
-    Info("bnorth: SUClient {} exit Login {}", m_registerConf.name, m_registerConf.URL);
+    Info("bnorth: SUClient {} exit Login", m_registerConf.name);
     return;
   }
   m_clientState = BClientState::Serving;
@@ -212,6 +213,7 @@ bool CTCClient::Login() {
   //注册的回包可能没有时间戳和签名
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
   auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
+  Info("bnorth: SUClient {} LOGIN {} ......", m_registerConf.name, m_registerConf.URL);
   while (m_runFlag) {
     SoapResponse resp;
     if (soapClient->SendRequest(m_registerConf.URL, req, strCvt, resp, msgCvt)) {
@@ -234,7 +236,10 @@ bool CTCClient::Login() {
       Error("bnorth: SUClient {} LOGIN {} Failed, http status:{}, response body:\n{}", m_registerConf.name,
             m_registerConf.URL, resp.status, std::string(resp.respBody.data(), resp.respBody.size()));
     }
-
+    if (!m_runFlag) {
+      Info("bnorth: SUClient {} stop and exit LOGIN", m_registerConf.name);
+      break;
+    }
     std::unique_lock<std::mutex> lock(m_runMtx);
     m_runVar.wait_for(lock, std::chrono::seconds(ctcConfig->debugConf.registerCycle));
     //提前被唤醒，将直接退出
@@ -255,6 +260,8 @@ bool CTCClient::CheckLogin() {
   auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
   SoapResponse resp;
   if (!soapClient->SendRequest(m_registerConf.URL, req, strCvt, resp, msgCvt)) {
+    Error("bnorth: SUClient {} send SUREADY {} Failed, http status:{}, response body:\n{}", m_registerConf.name,
+          m_registerConf.URL, resp.status, std::string(resp.respBody.data(), resp.respBody.size()));
     return false;
   }
   CommonACKInfo ackInfo;
