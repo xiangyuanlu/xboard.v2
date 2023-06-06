@@ -24,13 +24,17 @@ int BFtpServerMgr::Init() {
   xbrother::util::MakePath(m_ftpCfg.path);
   SetLocalPath(m_ftpCfg.path);
   if (system("ps -C ftpserver") != 0) {
+    Error("bnorth: ftpserver already exists");
     std::string strCmd = m_ftpCfg.execPath + " " + m_cfgPath + " &";
     int ret = system(strCmd.c_str());
     if (ret == -1) {
       Error("bnorth: ftp start error:{}", strCmd);
+      return PARAMS_ERROR;
     }
+    return PARAMS_ERROR;
   }
 
+  Info("ftp start success");
   return SUCCESS_X;
 }
 
@@ -154,7 +158,7 @@ int BFtpServerMgr::DefaultConfig() {
   nlohmann::json jsFtpCfg;
   nlohmann::json jsServer;
   nlohmann::json jsDefaultUser;
-  jsServer["execPath"] = "/home/xbrother/projects/xboard.v2/dist/bin/ftpserver";
+  jsServer["execPath"] = "/xbrother/app/xboard.v2/bin/ftpserver";
   jsServer["ip"] = "127.0.0.1";
   jsServer["port"] = "2121";
   jsServer["path"] = "/home/xbrother/SCFTP/";
@@ -199,8 +203,9 @@ int BFtpServerMgr::StartServer(int thrdNum) {
 int BFtpServerMgr::StopServer() {
   // m_ftpServer->stop();
 
-  if (0 != system("killall -9 ftpserver") && 0 != system("kill -9 $(ps -ef |grep ftpserver.v2 |grep -v \"grep\"|head "
-                                                         "-1|awk '{print $2}')")) {
+  // 0 != system("kill -9 $(ps -ef |grep ftpserver |grep -v \"grep\"|head "
+  //                                                          "-1|awk '{print $2}')")
+  if (0 != system("killall -9 ftpserver") && 0 != system("pkill ftpserver")) {
     Error("bnorth: StopServer error");
   }
   return SUCCESS_X;

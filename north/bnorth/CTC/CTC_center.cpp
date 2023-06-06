@@ -70,6 +70,7 @@ bool CTCCenter::GetStdConfig2Ftp() {
   auto GUID = m_cfg->localInfoConf.SUID;
   if (!ResourceMgr::GetInstance()->GetSUConfigInstance(instanceFile, GUID) ||
       !xbrother::util::FileExist(stdSPConfigOption) || !xbrother::util::FileExist(StdSPDic)) {
+    Error("file not exist!");
     return false;
   }
   auto stpRootPath = m_ftpServerMgr->GetLocalPath();
@@ -78,6 +79,7 @@ bool CTCCenter::GetStdConfig2Ftp() {
   std::string strCmd = "cp " + instanceFile + " " + stdSPConfigOption + " " + StdSPDic + " " + ftpConfigPath;
   if (system(strCmd.c_str()) == -1) {
     Error("cp GetStdConfig2Ftp error:{}", strCmd);
+    return false;
   }
   return true;
 }
@@ -92,6 +94,7 @@ bool CTCCenter::SetStdConfigFromFtp() {
       "cp " + instanceFile + " " + stdSPConfigOptionFile + " " + StdSPDicFile + " " + m_cfg->commonConf.BNorthHome;
   if (system(strCmd.c_str()) == -1) {
     Error("cp SetStdConfigFromFtp error:{}", strCmd);
+    return false;
   }
   return true;
 }
@@ -117,6 +120,7 @@ bool CTCCenter::GetFactoryConfig(std::vector<std::string>& filesPath) {
   std::string strCmd = "cp " + localFactoryFile + " " + ftpDataFile;
   if (system(strCmd.c_str()) == -1) {
     Error("cp GetFactoryConfig error:{}", strCmd);
+    return false;
   }
   filesPath.push_back(localFactoryFile);
   return true;
@@ -131,6 +135,7 @@ bool CTCCenter::SetFactoryConfig(const std::vector<std::string>& filesPath) {
   std::string strCmd = "cp " + ftpDataFile + " " + localFactoryFile;
   if (system(strCmd.c_str()) == -1) {
     Error("cp SetFactoryConfig error:{}", strCmd);
+    return false;
   }
   return true;
 }

@@ -1,8 +1,8 @@
 {
     "device": {
-        "deviceName": ["1", "DeviceName"],
-        "deviceHLType": ["2", "DeviceHLType"],
-        "deviceType": ["3", "设备类型"]
+        "DeviceName": ["1", "DeviceName"],
+        "DeviceHLType": ["2", "DeviceHLType"],
+        "DeviceType": ["3", "设备类型"]
     },
     "spotStored": {
         "SPName": ["5", "SPName"],

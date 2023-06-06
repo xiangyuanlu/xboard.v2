@@ -2,11 +2,11 @@
     "ftpServer": {
         "execPath": "/xbrother/app/xboard.v2/bin/ftpserver",
         "ip": "127.0.0.1",
-        "port": 2121,
+        "port": 21,
         "path": "/home/xbrother/SCFTP/",
         "thdNum": 1,
-        "scUser": "sc",
-        "scPwd": "sc123",
+        "scUser": "Admin",
+        "scPwd": "Admin",
         "defaultUsers": [{
                 "name": "Uploader",
                 "pwd": "123456"

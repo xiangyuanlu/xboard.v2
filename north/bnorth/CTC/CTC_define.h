@@ -73,9 +73,9 @@ class CTCPkType {
 //电信运营商独有的属性名称
 class AttributeLabel {
  public:
-  constexpr static const char *DEVICE_NAME = "deviceName";
-  constexpr static const char *DEVICE_HL_TYPE = "deviceHLType";
-  constexpr static const char *DEVICE_TYPE = "deviceType";
+  constexpr static const char *DEVICE_NAME = "DeviceName";
+  constexpr static const char *DEVICE_HL_TYPE = "DeviceHLType";
+  constexpr static const char *DEVICE_TYPE = "DeviceType";
   constexpr static const char *SP_NAME = "SPName";
   constexpr static const char *SP_NICE_NAME = "SpNiceName";
   constexpr static const char *SP_TYPE = "SPType";
@@ -89,7 +89,7 @@ class AttributeLabel {
 class RuleAttributeLabel {
  public:
   constexpr static const char *THIRDD_ID = "thirdDid";
-  constexpr static const char *DEVICENAME = "deviceName";
+  constexpr static const char *DEVICENAME = "DeviceName";
   constexpr static const char *SPID = "SPID";
   constexpr static const char *SPNAME = "SPName";
   constexpr static const char *SPType = "SPType";

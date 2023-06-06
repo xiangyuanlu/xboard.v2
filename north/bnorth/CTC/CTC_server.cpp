@@ -187,9 +187,12 @@ std::shared_ptr<UserData> CTCServer::GetSchemeConfig(const std::shared_ptr<UserD
   req->GetObject(reqInfo);
   CommonACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = EnumResult::SUCCESS;
 
-  CTCCenter::GetInstance().GetStdConfig2Ftp();
+  if (CTCCenter::GetInstance().GetStdConfig2Ftp()) {
+    respInfo.Result = EnumResult::SUCCESS;
+  } else {
+    respInfo.Result = EnumResult::FAILURE;
+  }
 
   return std::make_shared<UserData>(respInfo);
 }
@@ -199,9 +202,12 @@ std::shared_ptr<UserData> CTCServer::SetSchemeConfig(const std::shared_ptr<UserD
   req->GetObject(reqInfo);
   CommonACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = EnumResult::SUCCESS;
 
-  CTCCenter::GetInstance().SetStdConfigFromFtp();
+  if (CTCCenter::GetInstance().SetStdConfigFromFtp()) {
+    respInfo.Result = EnumResult::SUCCESS;
+  } else {
+    respInfo.Result = EnumResult::FAILURE;
+  }
 
   return std::make_shared<UserData>(respInfo);
 }
@@ -212,11 +218,14 @@ std::shared_ptr<UserData> CTCServer::GetFactoryConfig(const std::shared_ptr<User
   req->GetObject(reqInfo);
   GetFactoryConfigACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = EnumResult::SUCCESS;
 
   //
   std::vector<std::string> vecFiles;
-  CTCCenter::GetInstance().GetFactoryConfig(vecFiles);
+  if (CTCCenter::GetInstance().GetFactoryConfig(vecFiles)) {
+    respInfo.Result = EnumResult::SUCCESS;
+  } else {
+    respInfo.Result = EnumResult::FAILURE;
+  }
 
   for (auto& file : vecFiles) {
     // fileListInfo.push_back({file});
@@ -231,7 +240,6 @@ std::shared_ptr<UserData> CTCServer::SetFactoryConfig(const std::shared_ptr<User
   req->GetObject(reqInfo);
   SetFactoryConfigACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = EnumResult::SUCCESS;
 
   std::vector<std::string> vecFiles;
   for (auto& file : reqInfo.FileList.ConfigList) {
@@ -240,7 +248,11 @@ std::shared_ptr<UserData> CTCServer::SetFactoryConfig(const std::shared_ptr<User
 
   //
 
-  CTCCenter::GetInstance().SetFactoryConfig(vecFiles);
+  if (CTCCenter::GetInstance().SetFactoryConfig(vecFiles)) {
+    respInfo.Result = EnumResult::SUCCESS;
+  } else {
+    respInfo.Result = EnumResult::FAILURE;
+  }
 
   for (auto& file : vecFiles) {
     respInfo.FileList.SuccessFileList.ConfigList.push_back({file});

@@ -122,7 +122,7 @@ int BFtpService::DefaultConfig() {
   nlohmann::json jsDefaultUser;
   // jsDefaultUser = {{"name" : "Uploader", "pwd" : "123456"},
   //                  {"name" : "root", "pwd" : "123456"}};
-  jsServer["execPath"] = "/home/xbrother/projects/xboard.v2/dist/bin/ftpserver";
+  jsServer["execPath"] = "/xbrother/app/xboard.v2/bin/ftpserver";
   jsServer["ip"] = "127.0.0.1";
   jsServer["port"] = "6000";
   jsServer["path"] = "/";
