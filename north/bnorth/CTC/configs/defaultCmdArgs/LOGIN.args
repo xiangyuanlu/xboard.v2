@@ -1,1 +1,1 @@
-{"PK_Type":"LOGIN","args":{"UserName":"chinatelecom","Password":"chinatelecom","SUID":"CTZJ0123456","SUIP":"127.0.0.1","SUPort":"8090","SUVendor":"xbrother","SUModel":"C3000","SUHardVer":"v1.0.0","SUSoftVer":"v1.0.0"}}
+{"PK_Type":"LOGIN","args":{"UserName":"chinatelecom","Password":"chinatelecom","SUID":"CTZJ0123456","SUIP":"127.0.0.1","SUPort":"8080","SUVendor":"xbrother","SUModel":"C3000","SUHardVer":"v1.0.0","SUSoftVer":"v1.0.0"}}
