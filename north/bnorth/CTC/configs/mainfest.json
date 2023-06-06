@@ -18,7 +18,7 @@
     ],
     "commands": {
         "description": "替换前端文件",
-        "clean": "rm -rf /xbrother/app/xweb/web_frontend; mv /xbrother/app/xtemplate/norths/CTCBNorth/north_interface_plugin_BNorth /xbrother/app/xweb/web_frontend"
+        "clean": "rm -rf /xbrother/app/xweb/web_frontend/north_interface_plugin_BNorth; mv /xbrother/app/xtemplate/norths/CTCBNorth/north_interface_plugin_BNorth /xbrother/app/xweb/web_frontend"
     },
     "version": "1.0.0",
     "minPlatformVersion": "V300R004C20B001",
