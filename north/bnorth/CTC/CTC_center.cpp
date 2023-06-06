@@ -149,10 +149,9 @@ int CTCCenter::UpdateOption(const XnorthOption& option) {
   auto SU_wsdlNameIt = optionJson.find(CTCDefine::SU_WSDL);
   auto SC_wsdlNameIt = optionJson.find(CTCDefine::SC_WSDL);
   auto initMapNameIt = optionJson.find(CTCDefine::INIT_MAP);
-  if (SU_wsdlNameIt == optionJson.end() || SC_wsdlNameIt == optionJson.end() || initMapNameIt == optionJson.end() ||
-      *SU_wsdlNameIt != m_cfg->commonConf.serverConf.SUwsdlName ||
-      *SC_wsdlNameIt != m_cfg->commonConf.clientConf.SCwsdlName ||
-      *initMapNameIt != m_cfg->commonConf.fileConf.initMap) {
+  if (((SU_wsdlNameIt != optionJson.end()) && (*SU_wsdlNameIt != m_cfg->commonConf.serverConf.SUwsdlName)) ||
+      ((SC_wsdlNameIt != optionJson.end()) && (*SC_wsdlNameIt != m_cfg->commonConf.clientConf.SCwsdlName)) ||
+      ((initMapNameIt != optionJson.end()) && (*initMapNameIt != m_cfg->commonConf.fileConf.initMap))) {
     return CONFIG_FILE_NOT_FOUND;
   }
 
