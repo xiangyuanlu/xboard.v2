@@ -10,12 +10,15 @@
         "ftp_config.json",
         "linkSchema.json",
         "resourceIndex.json",
+        "FactoryConfig.xml",
+        "StdSPConfigOptionDic.xml",
+        "StdSPDic.xml",
         "defaultCmdArgs/",
         "north_interface_plugin_BNorth/"
     ],
     "commands": {
         "description": "替换前端文件",
-        "clean": "mv -rf /xbrother/app/xtemplate/norths/CTCBNorth/north_interface_plugin_BNorth /xbrother/app/xweb/web_frontend"
+        "clean": "rm -rf /xbrother/app/xweb/web_frontend; mv /xbrother/app/xtemplate/norths/CTCBNorth/north_interface_plugin_BNorth /xbrother/app/xweb/web_frontend"
     },
     "version": "1.0.0",
     "minPlatformVersion": "V300R004C20B001",
