@@ -317,7 +317,7 @@ std::shared_ptr<UserData> CTCServer::GetSPConfigOption(const std::shared_ptr<Use
           devicesInfo.TConfigOption.push_back(sps);
         }
       }
-      // deviceSpots.ID = deviceID.ID;
+      devicesInfo.ID = deviceID.ID;
       respInfo.Values.devices.push_back(devicesInfo);
     }
   }
