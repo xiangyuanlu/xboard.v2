@@ -9,15 +9,14 @@
 
 namespace xbrother {
 namespace xboard {
-BAlarmMgr::BAlarmMgr() {
-  m_activePtr = std::make_shared<BAlarmActive>();
-  m_historyPtr = std::make_shared<BAlarmHistory>();
-}
+BAlarmMgr::BAlarmMgr() {}
 BAlarmMgr::~BAlarmMgr() {}
 
 int BAlarmMgr::Init() {
   // ResourceMgr::GetInstance()->RegisterParseNotic("AlarmResource",
   //                                                std::bind(&BAlarmMgr::ParseRule, this, std::placeholders::_1));
+  m_activePtr = std::make_shared<BAlarmActive>();
+  m_historyPtr = std::make_shared<BAlarmHistory>();
   return SUCCESS_X;
 }
 
