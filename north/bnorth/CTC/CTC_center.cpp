@@ -166,11 +166,6 @@ void CTCCenter::StorageRuleTest() {
 //更新北向配置和系统启动时均会调用
 int CTCCenter::UpdateOption(const XnorthOption& option) {
   Info("bnorth: UpdateOption:\n{}", option.DebugString());
-  auto cfgFilePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
-  if (access(cfgFilePath.c_str(), F_OK) != F_OK) {
-    Error("bnorth can not found config file: {}", cfgFilePath);
-    return CONFIG_FILE_NOT_FOUND;
-  }
   nlohmann::json optionJson;
   try {
     optionJson = nlohmann::json::parse(option.option());
@@ -178,6 +173,17 @@ int CTCCenter::UpdateOption(const XnorthOption& option) {
     Error("bnorth: parse option error:{}", e.what());
     return PARAMS_ERROR;
   };
+  //直接检查文件名
+  auto SU_wsdlNameIt = optionJson.find(CTCDefine::SU_WSDL);
+  auto SC_wsdlNameIt = optionJson.find(CTCDefine::SC_WSDL);
+  auto initMapNameIt = optionJson.find(CTCDefine::INIT_MAP);
+  if (SU_wsdlNameIt == optionJson.end() || SC_wsdlNameIt == optionJson.end() || initMapNameIt == optionJson.end() ||
+      *SU_wsdlNameIt != m_cfg->commonConf.serverConf.SUwsdlName ||
+      *SC_wsdlNameIt != m_cfg->commonConf.clientConf.SCwsdlName ||
+      *initMapNameIt != m_cfg->commonConf.fileConf.initMap) {
+    return CONFIG_FILE_NOT_FOUND;
+  }
+
   if (!UpdateGlobalOption(optionJson)) return CONFIG_ERROR;
   if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
   m_storageMgr->UpdateSUID(m_cfg->localInfoConf.SUID);
