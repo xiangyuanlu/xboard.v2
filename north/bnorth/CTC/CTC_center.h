@@ -33,10 +33,6 @@ class CTCCenter : public BCenter {
                       std::string& result);
 
  public:
-  void AlarmRuleTest();
-
-  void StorageRuleTest();
-
   bool GetStdConfig2Ftp();
 
   bool SetStdConfigFromFtp();
@@ -83,6 +79,8 @@ class CTCCenter : public BCenter {
   std::unique_ptr<CTCServer> m_server;  //服务端
 
   CTCIndexer m_indexer;  //索引器
+
+  bool m_initFlg{false};
 };
 }  // namespace xboard
 }  // namespace xbrother

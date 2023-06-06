@@ -47,6 +47,7 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
   m_storageMgr->Init();
 
   m_alarmMgr = std::make_shared<BAlarmMgr>();
+  m_alarmMgr->Init();
   SetCallBack();
 
   auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
@@ -132,35 +133,6 @@ bool CTCCenter::SetFactoryConfig(const std::vector<std::string>& filesPath) {
     Error("cp SetFactoryConfig error:{}", strCmd);
   }
   return true;
-}
-
-void CTCCenter::AlarmRuleTest() {
-  std::string reId = "0_1_1";
-  TelcomRule alarmRule;
-  alarmRule.alarmLevel = 1;
-  alarmRule.alarmOperator = ">";
-  alarmRule.endDelay = 10;
-  alarmRule.startDelay = 10;
-  alarmRule.threshold = 10;
-  alarmRule.hysteresis = 0;
-  std::string strRule;
-  AlarmDataConvert::CTCRule2Json(alarmRule, strRule);
-  m_alarmMgr->AddRule(reId, strRule, "alarm");
-}
-
-void CTCCenter::StorageRuleTest() {
-  std::string reId = "0_1_1";
-  StorageRule rule;
-  rule.reId = "0_1";
-  rule.ruleId = "444245";
-  rule.absoluteVal = 1.0f;
-  rule.intervalVal = 0.0f;
-  rule.percentVal = 0.0f;
-  rule.storageReftime = "";
-  rule.type = 1;
-  std::string strRule;
-  StorageDataConvert::Storage2Json(rule, strRule);
-  m_storageMgr->AddStorageRule(reId, strRule);
 }
 
 //更新北向配置和系统启动时均会调用

@@ -17,7 +17,7 @@ int CTCStorageMgr::Init() {
   m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
   m_filePath = "/home/xbrother/tmpData/Spot/" + m_date;
 
-  CTCFileXml::GetInstance().Init(m_filePath, m_SUID);
+  return CTCFileXml::GetInstance().Init(m_filePath, m_SUID);
 }
 
 IBStorage *CTCStorageMgr::CreateStorage(const std::string &rule) {
@@ -48,7 +48,7 @@ int CTCStorageMgr::UpdateFilePath() {
 
 int CTCStorageMgr::UpdateSUID(const std::string &SUID) {
   m_SUID = SUID;
-  CTCFileXml::GetInstance().SetParam("GUID",SUID);
+  CTCFileXml::GetInstance().SetParam("GUID", SUID);
   return SUCCESS_X;
 }
 
