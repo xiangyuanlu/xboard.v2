@@ -48,7 +48,7 @@
             "basics_info": {
                 "title": "基础信息",
                 "type": "object",
-                "required": [],
+                "required": ["name", "SU_ID", "hardwareVersion"],
                 "properties": {
                     "name": {
                         "title": "系统名称",
@@ -99,7 +99,7 @@
             "sc_info": {
                 "title": "SC信息",
                 "type": "object",
-                "required": [],
+                "required": ["registerName", "registerPassword", "registerIP", "registerPort", "SC_address"],
                 "properties": {
                     "registerName": {
                         "title": "注册用户名",
@@ -168,7 +168,7 @@
             "su_info": {
                 "title": "SU信息",
                 "type": "object",
-                "required": [],
+                "required": ["SU_IP", "SU_port", "SU_address"],
                 "properties": {
                     "SU_IP": {
                         "title": "SU_IP",
@@ -206,7 +206,7 @@
             "FTP_info": {
                 "title": "FTP信息",
                 "type": "object",
-                "required": [],
+                "required": ["FTP_port", "FTP_user", "FTP_password"],
                 "properties": {
                     "FTP_port": {
                         "title": "FTP服务端口",
@@ -242,7 +242,7 @@
                     "whiteList": {
                         "title": "白名单",
                         "type": "string",
-                        "default": "0.0.0.0",
+                        "default": "",
                         "ui:options": {
                             "readonly": true,
                             "width": "100%",
