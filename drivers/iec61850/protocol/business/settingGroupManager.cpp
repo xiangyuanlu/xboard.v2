@@ -637,7 +637,7 @@ IedClientError SettingGroupManager::selectEditSG(const std::string& SGCBRef, int
   return err;
 }
 
-IedClientError SettingGroupManager::setEditSGValues(const std::string& ref, MmsValue* value) {
+IedClientError SettingGroupManager::setEditSGValues(const std::string& ref, MmsValue* value, FunctionalConstraint fc) {
   auto temModel = model.lock();
   IedClientError err;
   if (value == nullptr || MmsValue_getType(value) == MMS_DATA_ACCESS_ERROR) {
@@ -647,7 +647,7 @@ IedClientError SettingGroupManager::setEditSGValues(const std::string& ref, MmsV
     Error("IEC61850 server not connnected !");
     return IED_ERROR_NOT_CONNECTED;
   }
-  IedConnection_writeObject(temModel->conn->GetRunningConn(), &err, ref.c_str(), IEC61850_FC_SE,
+  IedConnection_writeObject(temModel->conn->GetRunningConn(), &err, ref.c_str(), fc,
                             value);
   return err;
 }
@@ -1167,67 +1167,51 @@ int SettingGroupManager::UpdateSettingValues(const std::string& requestJson, std
   BatchUpdateSetPointsRequest request;
   google::protobuf::util::JsonStringToMessage(sp, &request);
 
-  //构建测点map
-  std::unordered_map<std::string, std::list<SGSpot>> temSettingValues;
+  //构建测点list
+  std::list<SGSpot> temSettingValues;
   for (auto& propertyValue : request.setpoint().property_values()) {
     SGSpot temSpot;
     MessageToSGSpot(temSpot, &propertyValue);
-    //获取ldName
-    size_t pos = temSpot.reference.find('/');
-    if (pos == std::string::npos)
-      continue;
-    std::string ldName = temSpot.reference.substr(0, pos);
-    auto par = temSettingValues.find(ldName);
-    if (par != temSettingValues.end())
-      par->second.emplace_back(temSpot);
-    else {
-      std::list<SGSpot> temList;
-      temList.emplace_back(temSpot);
-      temSettingValues.emplace(ldName, temList);
-    }
+    temSettingValues.emplace_back(temSpot);
   }
 
   //组合返回消息
   BatchUpdateSetPointsResponse response;
-  for (auto par : temSettingValues) {
+  bool flag = true;
+  for (auto spot : temSettingValues) {
     IedClientError error;
-    std::list<bool> setResult;
-    error = setMultipleSGValues(IEC61850_FC_SP, par.second, setResult);
-    //如果返回结果列表小于设置值个数，后面缺的返回结果都是默认设置为错误返回
-    if (setResult.size() < par.second.size()) {
-      //获取差值
-      int len = temSettingValues.size() - setResult.size();
-      for (int i = 0; i < len; i++) {
-        setResult.emplace_back(false);
-      }
+    bool setResult = false;
+    MmsValue* setVal = stringToMmsValue(spot.propertyValue, spot.type);
+    if (setVal != nullptr) {
+      error = setEditSGValues(spot.reference, setVal, IEC61850_FC_SP);
+      if (error == IED_ERROR_OK)
+        setResult = true;
     }
-    auto iterSpot = par.second.begin();
-    auto iterRes = setResult.begin();
 
-    while (iterSpot != par.second.end() && iterRes != setResult.end()) {
-      BatchUpdateSetPointsResponse_Result singleResult;
-      singleResult.set_name(iterSpot->reference);
-      singleResult.set_value(iterSpot->propertyValue);
-      Status status;
-      if (*iterRes == true && error == IED_ERROR_OK) {
-        status.set_code(0);
-        status.set_message("success");
-      } else {
-        status.set_code(2);
-        status.set_message("failed");
-      }
+    BatchUpdateSetPointsResponse_Result singleResult;
+    singleResult.set_name(spot.reference);
+    singleResult.set_value(spot.propertyValue);
+    Status status;
+    if (setResult) {
+      status.set_code(0);
+      status.set_message("success");
+    } else {
+      status.set_code(2);
+      status.set_message("failed");
+      flag = false;
+    }
       singleResult.mutable_error()->CopyFrom(status);
       response.add_results()->CopyFrom(singleResult);
-      iterRes++;
-      iterSpot++;
-    }
   }
   std::string temResult;
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
   google::protobuf::util::MessageToJsonString(response, &temResult, jsop);
   result = temResult;
-  return SUCCESS_X;
+  if (flag)
+    return SUCCESS_X;
+  else
+    return ACTION_ERROR;
 }
 
 void SettingGroupManager::createToken(int length, std::string& result) {

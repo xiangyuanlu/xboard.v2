@@ -1547,17 +1547,16 @@ void ApiApp::BatchUpdateSetPoints(const handy::HttpConnPtr &conn) {
   BatchUpdateSetPointsResponse response;
   int ret = app->BatchUpdateSetPoints(&request, &response);
 
-  //失败则回复失败
-  if (ret != SUCCESS_X) {
-    sendERROR1(conn, ret, getErrMsg(ret));
-    return;
-  }
-
-  //成功则构造返回值
+  //构造返回值
   std::string json;
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
   MessageToJsonString(response, &json, jsop);
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR2(conn, json, ret, getErrMsg(ret));
+    return;
+  }
   sendOK4(conn, json);
 }
 
@@ -2709,7 +2708,7 @@ void ApiApp::sendOK2(const handy::HttpConnPtr &conn, const std::string &resp_dat
 void ApiApp::sendOK3(const handy::HttpConnPtr &conn, const std::string &resp_data) {
   try {
     //避免不必要的内存复制
-    conn.getResponse().body = resp_data; 
+    conn.getResponse().body = resp_data;
     conn.sendResponse();
     //counter_map_["success"]->Increment();
   } catch (...) {
@@ -2805,6 +2804,17 @@ void ApiApp::sendERROR1(const handy::HttpConnPtr &conn, int ret, const std::stri
     conn.sendResponse();
   } catch (...) {
     Error("sendERROR1 api send response err:{}", uri);
+  }
+}
+
+void ApiApp::sendERROR2(const handy::HttpConnPtr &conn, const std::string &resp_data, int ret, const std::string &err_msg) {
+  try {
+    //避免不必要的内存复制
+    conn.getResponse().body = "{\"data\":" + resp_data + ",\"error_code\":" + std::to_string(ret) + ",\"error_msg\":" + err_msg + "}";
+    conn.sendResponse();
+    // counter_map_["success"]->Increment();
+  } catch (...) {
+    Error("api send response err:{}", conn.getRequest().uri);
   }
 }
 

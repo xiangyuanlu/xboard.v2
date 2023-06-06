@@ -149,6 +149,7 @@ class ApiApp : public IApp {
                  const std::string &err_msg);
   void sendERROR1(const handy::HttpConnPtr &conn, int ret,
                   const std::string &err_msg);
+  void sendERROR2(const handy::HttpConnPtr &conn, const std::string &resp_data, int ret, const std::string &err_msg);
 };
 
 #ifdef __cplusplus

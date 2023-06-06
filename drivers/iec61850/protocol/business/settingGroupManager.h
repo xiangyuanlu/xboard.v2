@@ -147,7 +147,7 @@ class SettingGroupManager : public IEC61850baseBusiness {
   // ACSI协议层函数
   IedClientError selectActiveSG(const std::string& SGCBRef, int num);
   IedClientError selectEditSG(const std::string& SGCBRef, int num);
-  IedClientError setEditSGValues(const std::string& ref, MmsValue* value);
+  IedClientError setEditSGValues(const std::string& ref, MmsValue* value, FunctionalConstraint fc);
   IedClientError confirmEditSGValues(const std::string& SGCBRef);
   IedClientError getSGValues(FunctionalConstraint fc);
   IedClientError getSGCBValues(const std::string& SGCBRef, FunctionalConstraint fc);

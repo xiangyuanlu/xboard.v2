@@ -1549,13 +1549,12 @@ int CollectApp::BatchUpdateSetPoints(const BatchUpdateSetPointsRequest* request,
   options.preserve_proto_field_names = true;
   google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
   ret = agent->AdvancedRPC(resID, "BatchUpdateSetPoints", requestStr, res);
+  google::protobuf::StringPiece sp(res);
+  google::protobuf::util::JsonStringToMessage(sp, response);
 
   if (ret != SUCCESS_X) {
     Error("{} agent AdvancedRPC resID:{} BatchUpdateSetPoints failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
-    return ret;
   }
-  google::protobuf::StringPiece sp(res);
-  google::protobuf::util::JsonStringToMessage(sp, response);
   return ret;
 }
 
