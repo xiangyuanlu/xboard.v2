@@ -53,5 +53,15 @@ bool SaveJsonFile(const std::string& filePath, const std::string& content) {
   return true;
 }
 
+//获取TF卡名称
+std::string GetTFCard() {
+  FILE* pp = popen("cat /proc/mounts | grep \"/media/mmcblk\"", "r");
+  if (!pp) return "";
+  char tmp[1024];
+  fgets(tmp, sizeof(tmp), pp);
+  pclose(pp);
+  return std::string(tmp);
+}
+
 }  // namespace bnorth_util
 }  // namespace xbrother

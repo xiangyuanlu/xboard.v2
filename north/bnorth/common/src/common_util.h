@@ -15,6 +15,8 @@ bool ParseJsonFile(const std::string& filePath, std::string& result);
 
 bool SaveJsonFile(const std::string& filePath, const std::string& content);
 
+std::string GetTFCard();
+
 template <typename T>
 T* GetOrAddTarget(std::vector<T>& targetContainer, const T& targetData) {
   auto it = std::find(targetContainer.begin(), targetContainer.end(), targetData);

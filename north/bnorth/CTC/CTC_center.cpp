@@ -143,6 +143,14 @@ bool CTCCenter::SetFactoryConfig(const std::vector<std::string>& filesPath) {
 //更新北向配置和系统启动时均会调用
 int CTCCenter::UpdateOption(const XnorthOption& option) {
   Info("bnorth: UpdateOption:\n{}", option.DebugString());
+  auto clientPtr = m_clientMgr->GetClient(option.id());
+//先检查TF卡
+#ifndef __x86_64
+  if (!clientPtr && "RBC02-PRO" != m_cfg->localInfoConf.hardwareModel && bnorth_util::GetTFCard().empty()) {
+    Error("Add bnorth error: neither RBC02-PRO or TF card available!");
+    return NORTH_UPD_NO_TF_CARD_ERROR;
+  }
+#endif
   nlohmann::json optionJson;
   try {
     optionJson = nlohmann::json::parse(option.option());
@@ -150,10 +158,17 @@ int CTCCenter::UpdateOption(const XnorthOption& option) {
     Error("bnorth: parse option error:{}", e.what());
     return PARAMS_ERROR;
   };
-  //直接检查文件名
+
   auto SU_wsdlNameIt = optionJson.find(CTCDefine::SU_WSDL);
+  //检查是否重复创建
+  if (SU_wsdlNameIt != optionJson.end() && clientPtr) {
+    //只有在创建时上传SU WSDL文件，如果文件名存在且客户端也存在，则认为冲突
+    Error("bnorth: confilct id: ", option.id());
+    return NORTH_ALREAD_EXIST;
+  }
   auto SC_wsdlNameIt = optionJson.find(CTCDefine::SC_WSDL);
   auto initMapNameIt = optionJson.find(CTCDefine::INIT_MAP);
+  //检查文件：检查文件名
   if (((SU_wsdlNameIt != optionJson.end()) && (*SU_wsdlNameIt != m_cfg->commonConf.serverConf.SUwsdlName)) ||
       ((SC_wsdlNameIt != optionJson.end()) && (*SC_wsdlNameIt != m_cfg->commonConf.clientConf.SCwsdlName)) ||
       ((initMapNameIt != optionJson.end()) && (*initMapNameIt != m_cfg->commonConf.fileConf.initMap))) {
@@ -163,7 +178,6 @@ int CTCCenter::UpdateOption(const XnorthOption& option) {
   if (!UpdateGlobalOption(optionJson)) return CONFIG_ERROR;
   if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
   m_storageMgr->UpdateSUID(m_cfg->localInfoConf.SUID);
-  auto clientPtr = m_clientMgr->GetClient(option.id());
   if (clientPtr) {
     if (!clientPtr->UpdateOption(optionJson)) return CONFIG_ERROR;
   } else {

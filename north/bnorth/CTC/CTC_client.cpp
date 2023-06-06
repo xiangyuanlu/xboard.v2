@@ -123,13 +123,13 @@ void CTCClient::Start() {
   if (m_runFlag) Stop();
   std::thread th(&CTCClient::Run, this);
   m_processThread.swap(th);
-  m_clientState = BClientState::Destroyed;
 }
 
 void CTCClient::Stop() {
   m_runFlag = false;
   m_runVar.notify_all();
   if (m_processThread.joinable()) m_processThread.join();
+  m_clientState = BClientState::Destroyed;
 }
 
 //停止并释放资源

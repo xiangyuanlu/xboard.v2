@@ -3,6 +3,10 @@
 set(TARGET_NAME ctc_b_northor)
 add_library(${TARGET_NAME} MODULE)
 
+# 屏蔽函数符号
+set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+set(CMAKE_C_VISIBILITY_PRESET hidden)
+
 target_sources(${TARGET_NAME} PRIVATE
 ./CTC.cpp
 ./CTC_center.cpp
