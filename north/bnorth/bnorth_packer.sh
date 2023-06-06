@@ -34,6 +34,7 @@ packageName=${northTarget}_${version}.tar
 # 自动更新打包时间 如果不需要则注释以下两行
 date=`date "+%Y-%m-%d"`
 sed -i 's/\("createTime": "\).*/\1'"$date"'"/g' mainfest.json
+sed -i "s/@TIMESTAMP@/$(date +%s)/g" desc.json
 
 cd ../
 

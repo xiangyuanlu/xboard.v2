@@ -131,7 +131,7 @@
                     "registerPort": {
                         "title": "SC注册机端口",
                         "type": "string",
-                        "default": "8090",
+                        "default": "8080",
                         "err:options": {
                             "required": "不能为空"
                         },
@@ -186,7 +186,7 @@
                     "SU_port": {
                         "title": "SU端口",
                         "type": "string",
-                        "default": "8090",
+                        "default": "8080",
                         "err:options": {
                             "required": "不能为空"
                         },

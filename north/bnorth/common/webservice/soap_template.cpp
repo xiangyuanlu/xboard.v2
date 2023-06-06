@@ -1,5 +1,6 @@
 #include "soap_template.h"
 
+#include "pkg/util/log/log.h"
 #include "soap_define.h"
 
 namespace xbrother {
@@ -56,7 +57,12 @@ std::string SoapTemplate::Pack(const std::string& msgBody) {
 bool SoapTemplate::Unpack(std::string soapBody, std::string& result) {
   //由于报文可能含有格式，不宜直接使用字符串操作
   rapidxml::xml_document<> doc;
-  doc.parse<0>(&soapBody.front());
+  try {
+    doc.parse<0>(&soapBody.front());
+  } catch (const std::exception& e) {
+    Error("bnorth: parse SoapMessage error: {}", e.what());
+    return false;
+  };
   auto node = doc.first_node();
   if (!node) return false;
   rapidxml::xml_node<char>* tempNode;
@@ -67,7 +73,11 @@ bool SoapTemplate::Unpack(std::string soapBody, std::string& result) {
     node = tempNode;
   }
   //不是message定义的名称
-  if (node->name() != dataName) return false;
+  if (node->name() != dataName) {
+    std::string nodeName = node->name();
+    Error("bnorth: not support SoapMessage name: {}", nodeName);
+    return false;
+  }
   result = node->value();
   //去除包尾空白
   while (result.size() > 0 && (result.back() == '\r' || result.back() == '\n')) {
@@ -81,7 +91,12 @@ void SoapTemplate::SaveAs(const std::string& path) {}
 
 bool SoapTemplate::Parse(char* source) {
   rapidxml::xml_document<> doc;
-  doc.parse<0>(source);
+  try {
+    doc.parse<0>(source);
+  } catch (const std::exception& e) {
+    Error("bnorth: SoapTemplate parse error: {}", e.what());
+    return false;
+  };
   return Parse(doc);
 }
 
