@@ -138,6 +138,14 @@ bool CTCCenter::SetFactoryConfig(const std::vector<std::string>& filesPath) {
 //更新北向配置和系统启动时均会调用
 int CTCCenter::UpdateOption(const XnorthOption& option) {
   Info("bnorth: UpdateOption:\n{}", option.DebugString());
+  auto clientPtr = m_clientMgr->GetClient(option.id());
+//先检查TF卡
+#ifndef __x86_64
+  if (!clientPtr && "RBC02-PRO" != m_cfg->localInfoConf.hardwareModel && bnorth_util::GetTFCard().empty()) {
+    Error("Add bnorth error: neither RBC02-PRO or TF card available!");
+    return NORTH_UPD_NO_TF_CARD_ERROR;
+  }
+#endif
   nlohmann::json optionJson;
   try {
     optionJson = nlohmann::json::parse(option.option());
@@ -158,7 +166,6 @@ int CTCCenter::UpdateOption(const XnorthOption& option) {
   if (!UpdateGlobalOption(optionJson)) return CONFIG_ERROR;
   if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
   m_storageMgr->UpdateSUID(m_cfg->localInfoConf.SUID);
-  auto clientPtr = m_clientMgr->GetClient(option.id());
   if (clientPtr) {
     if (!clientPtr->UpdateOption(optionJson)) return CONFIG_ERROR;
   } else {
