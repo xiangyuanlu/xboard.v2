@@ -153,10 +153,17 @@ int CTCCenter::UpdateOption(const XnorthOption& option) {
     Error("bnorth: parse option error:{}", e.what());
     return PARAMS_ERROR;
   };
-  //直接检查文件名
+
   auto SU_wsdlNameIt = optionJson.find(CTCDefine::SU_WSDL);
+  //检查是否重复创建
+  if (SU_wsdlNameIt != optionJson.end() && clientPtr) {
+    //只有在创建时上传SU WSDL文件，如果文件名存在且客户端也存在，则认为冲突
+    Error("bnorth: confilct id: ", option.id());
+    return NORTH_ALREAD_EXIST;
+  }
   auto SC_wsdlNameIt = optionJson.find(CTCDefine::SC_WSDL);
   auto initMapNameIt = optionJson.find(CTCDefine::INIT_MAP);
+  //检查文件：检查文件名
   if (((SU_wsdlNameIt != optionJson.end()) && (*SU_wsdlNameIt != m_cfg->commonConf.serverConf.SUwsdlName)) ||
       ((SC_wsdlNameIt != optionJson.end()) && (*SC_wsdlNameIt != m_cfg->commonConf.clientConf.SCwsdlName)) ||
       ((initMapNameIt != optionJson.end()) && (*initMapNameIt != m_cfg->commonConf.fileConf.initMap))) {
