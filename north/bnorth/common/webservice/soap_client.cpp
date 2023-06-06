@@ -1,5 +1,7 @@
 #include "soap_client.h"
 
+#include "pkg/util/log/log.h"
+
 namespace xbrother {
 namespace xboard {
 
@@ -27,7 +29,9 @@ bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, 
     std::shared_lock<std::shared_mutex> locker(m_mtx);
     reqContent = m_messageProxy->Encode(req, MessageDefine::Request);
   }
+  OpDebug("bnorth: SUClient send message:{}\n", reqContent);
   auto resp = m_http_client->post(target, reqContent, cinatra::req_content_type::none, timeOut);
+  OpDebug("bnorth: SUClient receive message:{}\n", std::string(resp.resp_body.data(), resp.resp_body.size()));
   soapResp.status = resp.status;
   soapResp.respBody = resp.resp_body;
 
@@ -49,7 +53,9 @@ bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req,
                              const std::shared_ptr<IStringConverter>& strCvt, SoapResponse& soapResp,
                              const std::shared_ptr<ISoapMessageConverter>& messageCvt, size_t timeOut) {
   std::string reqContent = strCvt->ToSoapString(req, MessageDefine::Request);
+  OpDebug("bnorth: SUClient send request message:{}\n", reqContent);
   auto resp = m_http_client->post(target, reqContent, cinatra::req_content_type::none, timeOut);
+  OpDebug("bnorth: SUClient receive message:{}\n", std::string(resp.resp_body.data(), resp.resp_body.size()));
   soapResp.status = resp.status;
   soapResp.respBody = resp.resp_body;
   if (resp.status != SoapStatusCode::ok) return false;
@@ -73,7 +79,9 @@ bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, 
     std::shared_lock<std::shared_mutex> locker(m_mtx);
     reqContent = m_messageProxy->Encode(req, MessageDefine::Request, reqOut);
   }
+  OpDebug("bnorth: SUClient send request message:{}\n", reqContent);
   auto resp = m_http_client->post(target, reqContent, cinatra::req_content_type::none, timeOut);
+  OpDebug("bnorth: SUClient receive message:{}\n", std::string(resp.resp_body.data(), resp.resp_body.size()));
   std::string respOut;
   if (resp.status != SoapStatusCode::ok) {
     respOut = resp.resp_body.empty() ? "no response" : std::string(resp.resp_body.data(), resp.resp_body.size());

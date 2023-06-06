@@ -23,7 +23,7 @@ void SoapRouter::AddRoute(const std::string& reqName, const PkType& respType, Ha
 
 //路由分发
 bool SoapRouter::HandleRequest(const std::string_view& req, std::string& res) {
-  OpDebug("bnorth: receive message: {} \n", std::string(req.data(), req.size()));
+  OpDebug("bnorth: SUServer receive message: {}\n", std::string(req.data(), req.size()));
   SoapMessage reqMessage;
   if (!m_messageProxy->Decode(req, reqMessage)) return false;
 
@@ -51,6 +51,7 @@ bool SoapRouter::HandleRequest(const std::string_view& req, std::string& res) {
   // respUserData可以是nullptr，代表无无返回参数
   SoapMessage respMessage(respPkType, respUserData);
   res = m_messageProxy->Encode(respMessage, MessageDefine::Response);
+  OpDebug("bnorth: SUServer send response message: {}\n", res);
   return true;
 }
 
