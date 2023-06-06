@@ -66,9 +66,9 @@ bool SoapTemplate::Unpack(std::string soapBody, std::string& result) {
     if (node->last_node()) tempNode = node->last_node();
     node = tempNode;
   }
-  //不是message定义的名称或没有数据
-  if ((node->name() != dataName) || !(node = node->first_node())) return false;
-  rapidxml::print(std::back_inserter(result), *node, 0);
+  //不是message定义的名称
+  if (node->name() != dataName) return false;
+  result = node->value();
   //去除包尾空白
   while (result.size() > 0 && (result.back() == '\r' || result.back() == '\n')) {
     result.pop_back();

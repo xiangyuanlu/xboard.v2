@@ -444,9 +444,7 @@ bool CTCCenter::SetDynamicOption(const XnorthOption& northOption, std::string& r
   bool updateFlag = m_clientMgr->GetClientOption(northOption.id(), optionJson);
   if (GetFixedOption(optionJson)) updateFlag = true;
   if (GetGlobalOption(optionJson)) updateFlag = true;
-
-  // ftp
-  updateFlag = m_ftpServerMgr->GetOption(optionJson);
+  if (m_ftpServerMgr->GetOption(optionJson)) updateFlag = true;
 
   //可能被SC修改的信息
   if (m_server->GetOption(optionJson)) updateFlag = true;
