@@ -308,7 +308,9 @@
             "registerName",
             "registerPassword",
             "SU_ID",
-            "SU_IP"
+            "SU_IP",
+            "SU_port",
+            "hardwareVersion"
         ],
         "type": "object",
         "ui:order": [
