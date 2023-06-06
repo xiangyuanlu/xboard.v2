@@ -671,6 +671,7 @@ int EventApp::GetRuleSchema(const Empty* request, StringData* response) {
   const string strFile = "/xbrother/rule/ruleSchema.json";
   std::ifstream tryOpen(strFile.c_str());
   if (!tryOpen.is_open()) {
+    xbrother::util::MakePath("/xbrother/rule");
     std::ofstream out(strFile.c_str());
     out << event_rule_schema;
     out.close();
