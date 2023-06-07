@@ -3,6 +3,7 @@
 #include <unistd.h>
 
 #include <fstream>
+#include <iostream>
 #include <sstream>
 
 namespace xbrother {
@@ -58,7 +59,10 @@ std::string GetTFCard() {
   FILE* pp = popen("cat /proc/mounts | grep \"/media/mmcblk\"", "r");
   if (!pp) return "";
   char tmp[1024];
-  fgets(tmp, sizeof(tmp), pp);
+  if (fgets(tmp, sizeof(tmp), pp) == NULL) {
+    pclose(pp);
+    return "";
+  }
   pclose(pp);
   return std::string(tmp);
 }

@@ -43,7 +43,7 @@ CTC_EXPORT int GetConfigUINorth(const std::string &protocol, std::string &params
 //测试连接
 //--option北向代理选项
 //--error_codes返回测试结果错误码
-CTC_EXPORT int TestConnectionNorth(const XnorthOption &option, std::vector<CTC_EXPORT int> &error_codes) { return 0; }
+CTC_EXPORT int TestConnectionNorth(const XnorthOption &option, std::vector<int> &error_codes) { return 0; }
 
 //调试连接
 //--option北向代理选项

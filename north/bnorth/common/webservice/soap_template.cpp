@@ -2,6 +2,7 @@
 
 #include "pkg/util/log/log.h"
 #include "soap_define.h"
+#include "soap_util.h"
 
 namespace xbrother {
 namespace xboard {
@@ -25,13 +26,9 @@ bool SoapTemplate::Parse(const rapidxml::xml_document<>& sourceDoc) {
   rapidxml::xml_node<char>*node, *temp;
   if (!(node = sourceDoc.first_node())) return false;
   std::lock_guard<std::shared_mutex> locker(mtx);
-  dataDepth = 1;
-  while ((temp = node->first_node())) {
-    //如果有兄弟节点，node应该为最后一个节点
-    if (node->last_node()) temp = node->last_node();
-    node = temp;
-    dataDepth++;
-  }
+  //<Envelope><Body><invoke><xmlData>
+  dataDepth = 4;
+  node = GetDeepestNode(node);
   dataName = node->name();
   if (dataName.empty()) return false;
   std::string formatXML;
@@ -75,7 +72,7 @@ bool SoapTemplate::Unpack(std::string soapBody, std::string& result) {
   }
   std::string nodeName(node->name(), node->name_size());
   auto delPos = nodeName.find(':');
-  if (delPos != std::string::npos) nodeName = nodeName.substr(delPos);
+  if (delPos != std::string::npos) nodeName = nodeName.substr(delPos + 1);
   //不是message定义的名称
   if (nodeName != dataName) {
     Error("bnorth: not support SoapMessage name: {}, it maybe {} ?", nodeName, dataName);
@@ -106,7 +103,6 @@ bool SoapTemplate::Parse(char* source) {
 //将source以dataName为中间节点拆分，dataName一定是空子结点
 bool SoapTemplate::LoadTemplate(const std::string& source) {
   std::size_t slen = source.size(), leftPos;
-  int dataDepth = 1;
   //正向找到第dataDepth次<，提高精度并缩小范围
   int matchTime = 0;
   for (std::size_t i = 0; i < slen; i++) {
