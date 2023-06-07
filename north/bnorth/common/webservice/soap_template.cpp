@@ -36,7 +36,8 @@ bool SoapTemplate::Parse(const rapidxml::xml_document<>& sourceDoc) {
   if (dataName.empty()) return false;
   std::string formatXML;
   rapidxml::print(std::back_inserter(formatXML), sourceDoc, rapidxml::print_no_indenting);
-  return LoadTemplate(formatXML);
+  available = LoadTemplate(formatXML);
+  return available;
 }
 
 //获取模板原文
@@ -72,10 +73,12 @@ bool SoapTemplate::Unpack(std::string soapBody, std::string& result) {
     if (node->last_node()) tempNode = node->last_node();
     node = tempNode;
   }
+  std::string nodeName(node->name(), node->name_size());
+  auto delPos = nodeName.find(':');
+  if (delPos != std::string::npos) nodeName = nodeName.substr(delPos);
   //不是message定义的名称
-  if (node->name() != dataName) {
-    std::string nodeName = node->name();
-    Error("bnorth: not support SoapMessage name: {}", nodeName);
+  if (nodeName != dataName) {
+    Error("bnorth: not support SoapMessage name: {}, it maybe {} ?", nodeName, dataName);
     return false;
   }
   result = node->value();
