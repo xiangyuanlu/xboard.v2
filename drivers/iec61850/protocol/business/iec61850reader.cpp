@@ -98,6 +98,8 @@ bool IEC61850reader::readoperate() {
       iec61850_board->readSpotValues[i]->status = XbrotherStatus::Normal;
       iec61850_board->readSpotValues[i]->timestamp = mTimestamp / 1000;
       iec61850_board->readSpotValues[i]->time_ms = mTimestamp;
+      MmsValue_delete(read_result);
+      read_result = nullptr;
     } else {
       // Error("board {} read {}  {} failed", temBoard->board_info_->resource_id,
       //       par->second->resource_id, par->second->ref);

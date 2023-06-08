@@ -67,6 +67,7 @@ bool SettingGroupManager::start() {
 }
 
 bool SettingGroupManager::exit() {
+  Info("{} called", __FUNCTION__);
   run = false;
   SGCBRef = "";
   deviceNames.clear();
@@ -79,6 +80,7 @@ bool SettingGroupManager::exit() {
 }
 
 bool SettingGroupManager::restart() {
+  Info("{} called", __FUNCTION__);
   run = false;
   SGCBRef = "";
   deviceNames.clear();
@@ -718,8 +720,8 @@ IedClientError SettingGroupManager::getSGCBValues(const std::string& SGCBRef,
   readResult =
       IedConnection_readObject(temModel->conn->GetRunningConn(), &error, SGCBRef.c_str(), fc);
   if (error != IED_ERROR_OK) {
-    Error("board {} get SGCB failed, IedClientError:{}",
-          temModel->board.lock()->board_info_->resource_id, error);
+    Error("board {} get SGCB failed, IedClientError:{},SGCB:{}",
+          temModel->board.lock()->board_info_->resource_id, error, SGCBRef);
     return error;
   }
   error = getSGCBFromMmsValue(readResult);
@@ -819,7 +821,7 @@ IedClientError SettingGroupManager::setMultipleSGValues(FunctionalConstraint fc,
 int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::string& result) {
   Info("board: {} ,{} called", model.lock()->board.lock()->board_info_->resource_id, __FUNCTION__);
   Info("request: {}", requestJson);
-  if (!run)
+  if (!run || SGValues.empty())
     restart();
 
   if (!run)
