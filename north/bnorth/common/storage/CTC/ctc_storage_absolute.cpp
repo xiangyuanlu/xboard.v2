@@ -36,7 +36,8 @@ int CTCStorageByAbsolute::Storage(const SpotValue& spot) {
     data.deviceName = m_rule.deviceName;
     data.resourceId = m_lastValue.resource_id;
     data.triggerVal = spot.value;
-    data.meanings = m_rule.absoluteVal;
+    data.meanings = "0";
+    data.recordTime = xbrother::util::GetLocalTime();
     // m_file->SaveHis(m_path, data);
     CTCFileXml::GetInstance().SaveHis("", data);
   }

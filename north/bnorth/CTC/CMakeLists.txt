@@ -31,4 +31,5 @@ target_include_directories(${TARGET_NAME} PRIVATE
 "${CMAKE_CURRENT_LIST_DIR}/../common" #B接口公共部分目录
 )
 
-set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/CTC")
+# set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/CTC")
+set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")

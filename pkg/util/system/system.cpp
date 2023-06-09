@@ -11,6 +11,7 @@
 #include <fstream>
 #include <future>
 #include <iomanip>
+#include <iostream>
 
 #include "log/log.h"
 
@@ -82,7 +83,7 @@ int SynClock(const DateTime &inTime) {
 float GetCpuUsageRatio() {
   CPUPacked cpuStat1;
   CPUPacked cpuStat2;
-  int cpu;
+  float cpu;
   //第一次获取cpu使用情况
   GetCPUoccupy(cpuStat1);
   usleep(1000);
@@ -175,6 +176,10 @@ float GetMemoryUsageRatio1() {
     memUse -= (memActive + memInactive);
   }
 
+  // std::cout << "memTotal:" << memTotal << std::endl;
+  // std::cout << "memFree:" << memFree << std::endl;
+  // std::cout << "memBuf:" << memBuf << std::endl;
+  // std::cout << "memCached:" << memCached << std::endl;
   useRatio = memUse * 100.0 / memTotal;
   // std::cout << "useRatio1:" << useRatio << std::endl;
   return useRatio;
@@ -233,6 +238,22 @@ bool IsNewDay(const std::string &date) {
     return false;
   }
   return true;
+}
+
+int GetDaysInMonth(int year, int month) {
+  int days = 30;
+  if (month == 2) {
+    if ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0) {
+      days = 29;
+    } else {
+      days = 28;
+    }
+  } else if (month == 4 || month == 6 || month == 9 || month == 11) {
+    days = 30;
+  } else {
+    days = 31;
+  }
+  return days;
 }
 
 }  // namespace util

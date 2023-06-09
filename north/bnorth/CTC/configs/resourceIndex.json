@@ -8,12 +8,12 @@
         "SPName": ["5", "SPName"],
         "SpNiceName": ["6", "SpNiceName"],
         "SPType": ["7", "SPType"],
-        "unit": ["8", "单位"],
-        "signalType": ["9", "信号类型"],
-        "alarmMeaning": ["10", "AlarmMeanings"],
-        "normalMeaning": ["11", "NormalMeanings"],
-        "mapperValue": ["13", "状态码"],
-        "optionID": ["15", "OptionID"]
+        "Unit": ["8", "单位"],
+        "SignalType": ["9", "信号类型"],
+        "AlarmMeaning": ["10", "AlarmMeanings"],
+        "NormalMeaning": ["11", "NormalMeanings"],
+        "MapperValue": ["13", "状态码"],
+        "OptionID": ["15", "OptionID"]
     },
     "spotTemp": {
         "thirdDid": ["0", "DeviceID"],
