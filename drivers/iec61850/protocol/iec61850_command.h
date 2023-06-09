@@ -53,15 +53,6 @@ class IEC61850Command : public Command {
       std::variant<int64_t, double, std::string>& args) override;
   int DO(int sts) override;
 
-  // 以下两个map都是读测点的部分
-  // 是否要加锁，看后续情况
-  // report -> Iec61850 spot
-  std::unordered_map<std::string,
-                     std::vector<std::shared_ptr<iec61850ReadSpot>>>
-      reportMap_;
-  // resourceid -> Iec61850 spot
-  std::unordered_map<std::string, std::shared_ptr<iec61850ReadSpot>>
-      spotinfoMap_;
   // 控制的参数
   std::variant<int64_t, double, std::string> val;
   std::function<bool(std::shared_ptr<IEC61850Model>& model, std::string& ref,

@@ -1,3 +1,7 @@
+#include <absl/strings/numbers.h>
+#include <absl/strings/str_replace.h>
+#include <absl/strings/str_split.h>
+
 #include <iostream>
 
 #include "agent.h"
@@ -96,6 +100,7 @@ IEC61850_EXPORT int GetValue(const std::vector<std::string> &ids,
 IEC61850_EXPORT int Control(
     const std::string &board_id, const std::string &spot_id,
     const std::variant<int64_t, double, std::string> &value) {
+  Info("{} called,boardid: {} ,spot_id :{}", __FUNCTION__, board_id, spot_id);
   auto brd = IEC61850BoardManager::Instance().GetBoard(board_id);
 
   if (brd == nullptr) return -1;
@@ -106,13 +111,38 @@ IEC61850_EXPORT int Control(
     if (cmdNew == nullptr) {
       return -3;
     }
-
     auto cmd = std::dynamic_pointer_cast<Command>(cmdNew);
     int result = cmd->DO(CommandStatus::kStatusOK);
     std::cout << "control result = " << result << std::endl;
     Info("IEC61850:  control board {} spots {}  result = {}", board_id, spot_id,
          result);
     return result;
+  }
+
+  //兼容标准化id构成的测点id
+  std::vector<std::string> vec = absl::StrSplit(spot_id, "_");
+  if (vec.size() >= 5) {
+    std::string standID = vec[2] + "_" + vec[3] + "_" + vec[4];
+    for (auto &c : brd->cmdById_) {
+      std::shared_ptr<Command> cmd = std::dynamic_pointer_cast<Command>(c.second);
+      if (!cmd->spots_.empty() && cmd->spots_[0]->standard_id == standID) {
+        auto valNew = value;
+        auto cmdNew = c.second->Clone(valNew);
+        if (cmdNew == nullptr) {
+          Error("Clone Error , can't get cmd");
+          return -2;
+        }
+        std::shared_ptr<Command> cmd = std::dynamic_pointer_cast<Command>(cmdNew);
+
+        if (cmd != nullptr) {
+          int result = cmd->DO(CommandStatus::kStatusOK);
+          std::cout << "control result = " << result << std::endl;
+          Info("IEC61850:  control board {} spots {}  result = {}", board_id, spot_id,
+               result);
+          return result;
+        }
+      }
+    }
   }
 
   return -1;
@@ -219,6 +249,7 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
                                 const std::string &url,
                                 const std::string &params,
                                 std::string &result) {
+  Info("{} called,boardid: {} ,spot_id :{}", __FUNCTION__, board_id);
   auto board = IEC61850BoardManager::Instance().GetBoard(board_id);
   auto iec61850Board = std::static_pointer_cast<IEC61850Board>(board);
   if (board == nullptr || iec61850Board == nullptr) {
