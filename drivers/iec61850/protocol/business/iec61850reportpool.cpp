@@ -133,7 +133,6 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   if (temModel == nullptr) return;
   auto temBoard = temModel->board.lock();
   if (temBoard == nullptr) return;
-
   auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
   if (iec61850_board == nullptr) return;
 
@@ -151,15 +150,10 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   if (entryid != nullptr) {
     reportcontroller->entryID = entryid;
   }
-  if (entryid != nullptr) {
-    for (int i = 0; i < 8; i++) {
-      reportcontroller->mms_entryid[i] =
-          MmsValue_getOctetStringOctet(entryid, i);
-    }
-  }
 
   int64_t unixTime;  // ms
   int64_t unixTime_report = 0;
+  int16_t valueQuality = 0;
 
   if (ClientReport_hasTimestamp(report)) {
     unixTime_report = ClientReport_getTimestamp(report);
@@ -180,37 +174,22 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
     if (spotinfo->valueIndex.empty()) continue;
     auto datasetIndex = std::stoi(spotinfo->valueIndex[0]);
 
-    // if (ClientReport_getReasonForInclusion(report, datasetIndex) ==
-    // IEC61850_REASON_NOT_INCLUDED) {
-    //   continue;
-    // }
-
     char valBuffer[500];
     sprintf(valBuffer, "no value");
     MmsValue* rawValue = MmsValue_getElement(dataSetValues, datasetIndex);
     if (rawValue) {
       std::string val_str = "";
       MmsValue* value = rawValue;
-      MmsValue* val_t = rawValue;
-      MmsValue* val_quality = rawValue;
+      MmsValue* val_t = nullptr;
+      MmsValue* val_quality = nullptr;
 
       if (spotinfo->valueType != ValueType::unKnownType) {
-        // auto& index = spotinfo->valueIndex;
-        //  auto iter = index.begin();
-        //  for (iter++; iter != index.end(); iter++) {
-        //    value = MmsValue_getElement(value, std::atoi(iter->c_str()));
-        //    if (value == NULL) break;
-        //    if (iter++ == index.end()) {
-        //      val_t = MmsValue_getElement(value, std::atoi(iter->c_str()) +
-        //      2);
-        //    }
-        //  }
-
         // 解值层次
         for (uint i = 1; i < spotinfo->valueIndex.size(); i++) {
           if (i == spotinfo->valueIndex.size() - 1) {
             val_t = MmsValue_getElement(
                 value, std::atoi(spotinfo->valueIndex[i].c_str()) + 2);
+            val_quality = MmsValue_getElement(value, std::atoi(spotinfo->valueIndex[i].c_str()) + 1);
           }
           value = MmsValue_getElement(
               value, std::atoi(spotinfo->valueIndex[i].c_str()));
@@ -251,52 +230,58 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
         } else {
           unixTime = unixTime_report;
         }
-        // std::cout << unixTime << std::endl;
-
-        char buffer[500];
-        uint32_t bufferSize = 500;
-        switch (MmsValue_getType(value)) {
-          case MMS_STRUCTURE:
-          case MMS_ARRAY: {
-            MmsValue_printToBuffer(value, valBuffer, 500);
-            val_str = std::string(
-                valBuffer);  //这里直接把所有信息扔上来，不仅仅取数据信息
-          } break;
-          case MMS_BIT_STRING: {
-            int size = MmsValue_getBitStringSize(value);
-            if (size > int(bufferSize)) {
-              memset(buffer, 0, bufferSize);
-              break;
-            }
-            uint64_t bufint = 0;
-            for (int ii = 0; ii < size; ii++) {
-              bufint = bufint * 2;
-              if (MmsValue_getBitStringBit(value, ii)) bufint += 1;
-            }
-            val_str = std::to_string(bufint);
-          } break;
-
-          case MMS_BOOLEAN:
-            val_str = std::string(std::to_string(MmsValue_getBoolean(value)));
-            break;
-
-          case MMS_FLOAT:
-            val_str = std::string(std::to_string(MmsValue_toFloat(value)));
-            break;
-
-          case MMS_INTEGER:
-            val_str = std::string(std::to_string(MmsValue_toInt64(value)));
-            break;
-
-          case MMS_UNSIGNED:
-            val_str = std::string(std::to_string(MmsValue_toUint32(value)));
-            break;
-          default:
-            break;
+        //设置品质
+        if (val_quality != nullptr && MmsValue_getType(val_quality) == MMS_BIT_STRING) {
+          valueQuality = Quality_fromMmsValue(val_quality);
         }
+        MmsvalueToString(value, val_str);
 
-        valList.emplace_back(spotinfo->standard_id, spotinfo->id, spotinfo->resource_id, val_str,
-                             XbrotherStatus::Normal, timeNow / 1000, 0, unixTime);
+        // char buffer[500];
+        // uint32_t bufferSize = 500;
+        // switch (MmsValue_getType(value)) {
+        //   case MMS_STRUCTURE:
+        //   case MMS_ARRAY: {
+        //     MmsValue_printToBuffer(value, buffer, 500);
+        //     val_str = std::string(
+        //         buffer);  //这里直接把所有信息扔上来，不仅仅取数据信息
+        //   } break;
+        //   case MMS_BIT_STRING: {
+        //     int size = MmsValue_getBitStringSize(value);
+        //     if (size > int(bufferSize)) {
+        //       memset(buffer, 0, bufferSize);
+        //       break;
+        //     }
+        //     uint64_t bufint = 0;
+        //     for (int ii = 0; ii < size; ii++) {
+        //       bufint = bufint * 2;
+        //       if (MmsValue_getBitStringBit(value, ii)) bufint += 1;
+        //     }
+        //     val_str = std::to_string(bufint);
+        //   } break;
+
+        //   case MMS_BOOLEAN:
+        //     val_str = std::string(std::to_string(MmsValue_getBoolean(value)));
+        //     break;
+
+        //   case MMS_FLOAT:
+        //     val_str = std::string(std::to_string(MmsValue_toFloat(value)));
+        //     break;
+
+        //   case MMS_INTEGER:
+        //     val_str = std::string(std::to_string(MmsValue_toInt64(value)));
+        //     break;
+
+        //   case MMS_UNSIGNED:
+        //     val_str = std::string(std::to_string(MmsValue_toUint32(value)));
+        //     break;
+        //   default:
+        //     break;
+        // }
+        SpotValue temSpot(spotinfo->standard_id, spotinfo->id, spotinfo->resource_id, val_str,
+                          XbrotherStatus::Normal, timeNow / 1000, 0, unixTime);
+        temSpot.quality = valueQuality;
+
+        valList.emplace_back(temSpot);
         uint id = spotinfo->id - 1;
         if (id < iec61850_board->reportValues.size()) {
           iec61850_board->reportValues[id]->value = val_str;
@@ -499,4 +484,48 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
 
   return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(
       "reportPool", reportpool);
+}
+
+void MmsvalueToString(MmsValue* origin, std::string& result) {
+  char buffer[500];
+  uint32_t bufferSize = 500;
+  switch (MmsValue_getType(origin)) {
+    case MMS_STRUCTURE:
+    case MMS_ARRAY: {
+      MmsValue_printToBuffer(origin, buffer, 500);
+      result = std::string(
+          buffer);  //这里直接把所有信息扔上来，不仅仅取数据信息
+    } break;
+    case MMS_BIT_STRING: {
+      int size = MmsValue_getBitStringSize(origin);
+      if (size > int(bufferSize)) {
+        memset(buffer, 0, bufferSize);
+        break;
+      }
+      uint64_t bufint = 0;
+      for (int ii = 0; ii < size; ii++) {
+        bufint = bufint * 2;
+        if (MmsValue_getBitStringBit(origin, ii)) bufint += 1;
+      }
+      result = std::to_string(bufint);
+    } break;
+
+    case MMS_BOOLEAN:
+      result = std::string(std::to_string(MmsValue_getBoolean(origin)));
+      break;
+
+    case MMS_FLOAT:
+      result = std::string(std::to_string(MmsValue_toFloat(origin)));
+      break;
+
+    case MMS_INTEGER:
+      result = std::string(std::to_string(MmsValue_toInt64(origin)));
+      break;
+
+    case MMS_UNSIGNED:
+      result = std::string(std::to_string(MmsValue_toUint32(origin)));
+      break;
+    default:
+      break;
+  }
 }
