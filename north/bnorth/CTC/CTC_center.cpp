@@ -178,6 +178,7 @@ int CTCCenter::UpdateOption(const XnorthOption& option) {
   if (!UpdateGlobalOption(optionJson)) return CONFIG_ERROR;
   if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
   m_storageMgr->UpdateSUID(m_cfg->localInfoConf.SUID);
+  optionJson["name"] = option.name();
   if (clientPtr) {
     if (!clientPtr->UpdateOption(optionJson)) return CONFIG_ERROR;
   } else {
@@ -197,16 +198,7 @@ int CTCCenter::GetOptionStatus(const XnorthOption& option, std::string& status) 
     Error("bnorth GetOptionStatus: no SUClient ID {}", option.id());
     return PARAMS_ERROR;
   }
-  auto clientState = clientPtr->GetClientState();
-  if (clientState < BClientState::Serving) {
-    status = "初始化";
-  } else if (clientState < BClientState::BadServer) {
-    status = "通信正常";
-  } else if (clientState < BClientState::Destroyed) {
-    status = "通信异常";
-  } else {
-    status = "未知状态";
-  }
+  status = CTCClient::GetStatusDescription(clientPtr->GetClientState());
   return SUCCESS_X;
 }
 
@@ -307,6 +299,9 @@ int CTCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& ur
   } else if (url == "columnSchema") {
     //列表页配置
     return GetCfgFileContent(m_cfg->commonConf.fileConf.columnSchema, result);
+  } else if (url == "clientList") {
+    GetClientOptions(result);
+    return SUCCESS_X;
   }
   return UNKNOW_ERROR;
 }
@@ -499,6 +494,26 @@ int CTCCenter::GetCfgFileContent(const std::string& fileName, std::string& resul
   return bnorth_util::ParseJsonFile(filePath, result) ? SUCCESS_X : NOT_EXIST_ERROR;
 }
 
+//获取客户端配置列表信息，需要的字段详见columnSchema.json
+void CTCCenter::GetClientOptions(std::string& result) {
+  nlohmann::json resultJson = GetSuccessMsg();
+  auto& arrayJson = resultJson["clientList"] = nlohmann::json::array();
+  for (auto& [clientID, clientPtr] : m_clientMgr->GetAllClients()) {
+    nlohmann::json clientConfig{{"id", clientID}};
+    auto& optionJson = clientConfig["option"];
+    clientPtr->GetOption(optionJson, false);
+    optionJson["name"] = clientPtr->GetName();
+    optionJson["status"] = CTCClient::GetStatusDescription(clientPtr->GetClientState());
+
+    optionJson[CTCDefine::SU_ID] = m_cfg->localInfoConf.SUID;
+    optionJson[CTCDefine::MANUFACTURER] = m_cfg->localInfoConf.manufacturer;
+    optionJson[CTCDefine::HARDWARE_MODEL] = m_cfg->localInfoConf.hardwareModel;
+    arrayJson.emplace_back(clientConfig);
+  }
+  result = resultJson.dump();
+}
+
+//获取调试配置
 void CTCCenter::GetDebugConfig(std::string& result) {
   nlohmann::json configJson;
   configJson["commandList"] = m_cfg->debugConf.commandList;

@@ -121,13 +121,16 @@ bool BCenter::CheckUploadedFile(const std::string& commitedName, const std::stri
   return CheckUploadedFile(commitedName, targetName, defaultName, dirPath, dirPath);
 }
 
-//封装成xboard的success回包
+//字符串封装成xboard的success回包
 void BCenter::AdvancedSuccess(std::string& body) {
   nlohmann::json jsonData = {{"error_code", "00"}, {"error_msg", "success"}, {"data", body}};
   body = jsonData.dump();
 }
 
-//封装成xboard的success回包
+// json添加xboard的success信息
+nlohmann::json BCenter::GetSuccessMsg() { return {{"error_code", "00"}, {"error_msg", "success"}}; }
+
+//封装成xboard的Error回包
 void BCenter::AdvancedError(std::string& body) {
   std::string respHeader = "{\"error_code\":\"-1\",\"error_msg\":\"";
   body.insert(body.begin(), respHeader.begin(), respHeader.end());

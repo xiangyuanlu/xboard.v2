@@ -45,7 +45,8 @@ class BClient {
         m_fileHome(fileDir),
         m_clientState(BClientState::Init) {}
   virtual ~BClient() = default;
-
+  //获取名称
+  inline std::string GetName() { return m_name; }
   //获取客户端状态
   inline BClientState GetClientState() { return m_clientState; }
   //创建报文代理(添加客户端时调用)
@@ -55,7 +56,7 @@ class BClient {
   //平台更新配置(如有需要，自行Start())
   virtual bool UpdateOption(const nlohmann::json& sourceJson) = 0;
   //平台获取配置,返回是否有更新
-  virtual bool GetOption(nlohmann::json& result) = 0;
+  virtual bool GetOption(nlohmann::json& result, bool includeTemplate = true) = 0;
   //异步注册,并开启持续业务
   virtual void Start() = 0;
   //停止持续业务
@@ -85,6 +86,7 @@ class BClient {
   SoapTemplateMgr soapTemplateMgr;
   SoapClientFactory m_clientFactory;        //提供soap client
   std::string m_fileHome;                   //客户端文件目录
+  std::string m_name;                       //接口名称
   std::atomic<BClientState> m_clientState;  //客户端状态
 };
 }  // namespace xboard

@@ -36,13 +36,15 @@ class CTCClient : public BClient {
   CTCClient(const ClientConf& clientConf, const std::string& fileDir)
       : BClient(clientConf, fileDir), m_runFlag(false) {}
 
+  static std::string GetStatusDescription(BClientState clientState);
+
   void InitMessageProxy() override;
 
   bool SCUpdateOption(const nlohmann::json& sourceJson) override;
 
   bool UpdateOption(const nlohmann::json& sourceJson) override;
 
-  bool GetOption(nlohmann::json& result) override;
+  bool GetOption(nlohmann::json& result, bool includeTemplate = true) override;
 
   void Start() override;
 
