@@ -178,13 +178,10 @@ int CTCFileXml::SaveHis(const std::string& path, const BaseData& data) {
 
   std::string strText;
   rapidxml::print(std::back_inserter(strText), m_docHis, 0);
-  if (strText.size() >= 1024 * 1) {
+  if (strText.size() >= 1024 * 10) {
     xbrother::util::MakePath(m_filePath);
     std::string strPath = m_filePath + "/" + m_strHisFile;
     std::ofstream out(strPath);
-    if (!out.is_open()) {
-      return 0;
-    }
     out << m_docHis;
     std::string strHisPath = m_filePath + "/HisIndex.txt";
     std::ofstream outIndex(strHisPath);

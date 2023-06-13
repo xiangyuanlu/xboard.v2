@@ -25,7 +25,7 @@ int CTCStorageByPrecent::Init(const std::string& type) {
 int CTCStorageByPrecent::Storage(const SpotValue& spot) {
   float curVal = std::atof(spot.value.c_str());
   float lastVal = std::atof(m_lastValue.value.c_str());
-  if ((abs(curVal - lastVal) / curVal) > m_rule.percentVal) {
+  if ((abs(curVal - lastVal) / curVal) > (m_rule.percentVal / 100.0)) {
     TelcomHisData data;
     data.SUID = m_rule.SUID;
     data.SPID = m_rule.SPID;
@@ -33,8 +33,9 @@ int CTCStorageByPrecent::Storage(const SpotValue& spot) {
     data.deviceId = m_rule.deviceId;
     data.deviceName = m_rule.deviceName;
     data.resourceId = m_lastValue.resource_id;
-    data.meanings = m_rule.percentVal;
+    data.meanings = "0";
     data.triggerVal = spot.value;
+    data.recordTime = xbrother::util::GetLocalTime();
     // m_file->SaveHis(m_path, data);
     CTCFileXml::GetInstance().SaveHis("", data);
   }

@@ -169,7 +169,6 @@ int BFtpService::StopServer() {
 }
 
 int main(int argc, char *argv[]) {
-  std::cout << "ftp main" << std::endl;
   std::string strPath;
   if (argc > 1) {
     strPath = argv[1];

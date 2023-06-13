@@ -160,8 +160,8 @@ struct SetRMCtrlCmdACKInfo {
 };
 
 struct TSUStatus {
-  float CPUUsage;
-  float MEMUsage;
+  std::string CPUUsage;
+  std::string MEMUsage;
   std::string SUDate;
   XPACK(O(CPUUsage, MEMUsage, SUDate));
 };

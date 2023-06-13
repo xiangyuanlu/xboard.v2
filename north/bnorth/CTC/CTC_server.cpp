@@ -586,22 +586,31 @@ std::shared_ptr<UserData> CTCServer::SetTime(const std::shared_ptr<UserData>& re
   SUIDACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
 
-  xbrother::util::DateTime date;
-  date.year = reqInfo.Time.Year;
-  date.month = reqInfo.Time.Month;
-  date.day = reqInfo.Time.Day;
-  date.hour = reqInfo.Time.Hour;
-  date.minute = reqInfo.Time.Minute;
-  date.second = reqInfo.Time.Second;
-
-  int ret = xbrother::util::SynClock(date);
-  if (ret == 0) {
-    respInfo.Result = EnumResult::SUCCESS;
-  } else {
+  if (reqInfo.Time.Year <= 1970 || reqInfo.Time.Month <= 0 || reqInfo.Time.Month > 12 || reqInfo.Time.Day <= 0 ||
+      reqInfo.Time.Day > xbrother::util::GetDaysInMonth(reqInfo.Time.Year, reqInfo.Time.Month) ||
+      reqInfo.Time.Hour < 0 || reqInfo.Time.Hour > 24 || reqInfo.Time.Minute < 0 || reqInfo.Time.Minute > 60 ||
+      reqInfo.Time.Second < 0 || reqInfo.Time.Second > 60) {
+    // respInfo.FailureCode = "";
     respInfo.Result = EnumResult::FAILURE;
-    Error("bnorth  SetTime  error");
-  }
+    respInfo.FailureCode = EnmuFailure::DATA_FORMAT_ERROR;
+    Error("data format  error");
+  } else {
+    xbrother::util::DateTime date;
+    date.year = reqInfo.Time.Year;
+    date.month = reqInfo.Time.Month;
+    date.day = reqInfo.Time.Day;
+    date.hour = reqInfo.Time.Hour;
+    date.minute = reqInfo.Time.Minute;
+    date.second = reqInfo.Time.Second;
 
+    int ret = xbrother::util::SynClock(date);
+    if (ret == 0) {
+      respInfo.Result = EnumResult::SUCCESS;
+    } else {
+      respInfo.Result = EnumResult::FAILURE;
+      Error("bnorth  SetTime  error");
+    }
+  }
   return std::make_shared<UserData>(respInfo);
 }
 
@@ -612,8 +621,11 @@ std::shared_ptr<UserData> CTCServer::GetSUInfo(const std::shared_ptr<UserData>& 
   StatusACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
   respInfo.Result = EnumResult::SUCCESS;
-  respInfo.Status.CPUUsage = xbrother::util::GetCpuUsageRatio();
-  respInfo.Status.MEMUsage = xbrother::util::GetMemoryUsageRatio1();
+  std::stringstream cpuStream, memStream;
+  cpuStream << std::fixed << std::setprecision(2) << xbrother::util::GetCpuUsageRatio() << "%";
+  memStream << std::fixed << std::setprecision(2) << xbrother::util::GetMemoryUsageRatio1() << "%";
+  respInfo.Status.CPUUsage = cpuStream.str();
+  respInfo.Status.MEMUsage = memStream.str();
   respInfo.Status.SUDate = xbrother::util::GetLocalTime();
 
   return std::make_shared<UserData>(respInfo);
@@ -630,6 +642,7 @@ std::shared_ptr<UserData> CTCServer::SetSUReboot(const std::shared_ptr<UserData>
   Info("bnorth:SU Reboot Start");
 
   if (xbrother::util::Reboot() != 0) {
+    respInfo.Result = EnumResult::FAILURE;
     Error("bnorth: reboot error");
   }
 

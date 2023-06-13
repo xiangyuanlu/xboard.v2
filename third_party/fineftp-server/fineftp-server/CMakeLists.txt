@@ -73,7 +73,10 @@ target_compile_definitions(${PROJECT_NAME}
         ASIO_DISABLE_VISIBILITY
         __USE_FILE_OFFSET64=1
         _WIN32_WINNT=0x0601
+        # NDEBUG
 )
+
+set_source_files_properties(src/ftp_session.cpp PROPERTIES COMPILE_DEFINITIONS NDEBUG)
 
 target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_14)
 

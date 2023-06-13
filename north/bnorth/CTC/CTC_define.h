@@ -73,17 +73,18 @@ class CTCPkType {
 //电信运营商独有的属性名称
 class AttributeLabel {
  public:
+  constexpr static const char *DEVICE_ID = "DeviceID";
   constexpr static const char *DEVICE_NAME = "DeviceName";
   constexpr static const char *DEVICE_HL_TYPE = "DeviceHLType";
   constexpr static const char *DEVICE_TYPE = "DeviceType";
   constexpr static const char *SP_NAME = "SPName";
   constexpr static const char *SP_NICE_NAME = "SpNiceName";
   constexpr static const char *SP_TYPE = "SPType";
-  constexpr static const char *UNIT = "unit";
-  constexpr static const char *SIGNAL_TYPE = "signalType";
-  constexpr static const char *ALARM_MEANING = "alarmMeaning";
-  constexpr static const char *NORMAL_MEANING = "normalMeaning";
-  constexpr static const char *MAPPER_VALUE = "mapperValue";  //状态码、映射到本地测点应该赋予的值
+  constexpr static const char *UNIT = "Unit";
+  constexpr static const char *SIGNAL_TYPE = "SignalType";
+  constexpr static const char *ALARM_MEANING = "AlarmMeaning";
+  constexpr static const char *NORMAL_MEANING = "NormalMeaning";
+  constexpr static const char *MAPPER_VALUE = "MapperValue";  //状态码、映射到本地测点应该赋予的值
 };
 
 class RuleAttributeLabel {
@@ -96,7 +97,7 @@ class RuleAttributeLabel {
   constexpr static const char *SPNICENAME = "SpNiceName";
   constexpr static const char *RESOURCE_ID = "resourceID";
   constexpr static const char *OPERATOR = "operator";
-  constexpr static const char *OPTION_ID = "optionID";
+  constexpr static const char *OPTION_ID = "OptionID";
   constexpr static const char *ALARM_LEVEL = "alarmLevel";
   constexpr static const char *ALARM_THRESHOLD = "alarmThreshold";
   constexpr static const char *START_DELAY = "startDelay";

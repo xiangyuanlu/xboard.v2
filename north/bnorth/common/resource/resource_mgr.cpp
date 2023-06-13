@@ -209,22 +209,27 @@ bool ResourceMgr::GetSUConfigInstance(const std::string& filePath, const std::st
     auto deviceNode = xmlDoc.allocate_node(rapidxml::node_element, "Device", nullptr);
     auto deviceInfo = devalue.deviceData;
     for (auto& [deAttrName, deAttrIndex] : m_resourceIndex.GetDeviceIndexs()) {
+      if (deAttrName == "DeviceType") continue;
       deviceNode->append_attribute(
           xmlDoc.allocate_attribute(deAttrName.c_str(), xmlDoc.allocate_string(deviceInfo[deAttrIndex].c_str())));
     }
+    deviceNode->append_attribute(xmlDoc.allocate_attribute("DeviceID", xmlDoc.allocate_string(dekey.c_str())));
+    deviceNode->append_attribute(xmlDoc.allocate_attribute("Description", nullptr));
     // deviceNode->append_attribute(xmlDoc.allocate_attribute("Description", xmlDoc.allocate_string("aa")));
     // deviceNode->append_attribute(xmlDoc.allocate_attribute("DeviceHLType", xmlDoc.allocate_string("bb")));
-    // deviceNode->append_attribute(xmlDoc.allocate_attribute("DeviceID", xmlDoc.allocate_string(dekey.c_str())));
     // deviceNode->append_attribute(xmlDoc.allocate_attribute("DeviceName", xmlDoc.allocate_string("dd")));
     deviceListNode->append_node(deviceNode);
     for (auto& [spkey, spvalue] : devalue.spotProxys) {
       auto spInfo = spvalue.spotData.spotMessage;
       auto spNode = xmlDoc.allocate_node(rapidxml::node_element, "Signal", nullptr);
       for (auto& [spAttrName, spAttrIndex] : m_resourceIndex.GetSpotStoredIndexs()) {
+        if (spAttrName == "SignalType" || spAttrName == "AlarmMeaning" || spAttrName == "NormalMeaning" ||
+            spAttrName == "MapperValue")
+          continue;
         spNode->append_attribute(
             xmlDoc.allocate_attribute(spAttrName.c_str(), xmlDoc.allocate_string(spInfo[spAttrIndex].c_str())));
       }
-      // spNode->append_attribute(xmlDoc.allocate_attribute("AlarmMeaning", xmlDoc.allocate_string("aaa")));
+      spNode->append_attribute(xmlDoc.allocate_attribute("SPID", xmlDoc.allocate_string(spkey.c_str())));
       // spNode->append_attribute(xmlDoc.allocate_attribute("NormalMeaning", xmlDoc.allocate_string("bbb")));
       // spNode->append_attribute(xmlDoc.allocate_attribute("OptionID", xmlDoc.allocate_string("ccc")));
       // spNode->append_attribute(xmlDoc.allocate_attribute("Unit", xmlDoc.allocate_string("ddd")));

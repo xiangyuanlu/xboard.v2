@@ -16,6 +16,7 @@ BFtpServerMgr::~BFtpServerMgr() {}
 int BFtpServerMgr::Clear() { StopServer(); }
 
 int BFtpServerMgr::Init() {
+  StopServer();
   if (LoadConfig() != SUCCESS_X) {
     Error("bnorth: load ftp config error,use default config");
     DefaultConfig();
@@ -23,16 +24,15 @@ int BFtpServerMgr::Init() {
 
   xbrother::util::MakePath(m_ftpCfg.path);
   SetLocalPath(m_ftpCfg.path);
-  if (system("ps -C ftpserver") != 0) {
-    Error("bnorth: ftpserver already exists");
-    std::string strCmd = m_ftpCfg.execPath + " " + m_cfgPath + " &";
-    int ret = system(strCmd.c_str());
-    if (ret == -1) {
-      Error("bnorth: ftp start error:{}", strCmd);
-      return PARAMS_ERROR;
-    }
+  // if (system("ps -C ftpserver") != 0) {
+  std::string strCmd = m_ftpCfg.execPath + " " + m_cfgPath + " &";
+  int ret = system(strCmd.c_str());
+  if (ret == -1) {
+    Error("bnorth: ftp start error:{}", strCmd);
     return PARAMS_ERROR;
   }
+  //   return PARAMS_ERROR;
+  // }
 
   Info("ftp start success");
   return SUCCESS_X;
@@ -222,6 +222,7 @@ int BFtpServerMgr::SetFTPInfo(const FTPConfig &ftpInfo) {
   nlohmann::json jsFtpCfg;
   nlohmann::json jsServer;
   nlohmann::json jsDefaultUser = nlohmann::json::array();
+  jsServer["execPath"] = ftpInfo.execPath;
   jsServer["ip"] = ftpInfo.ip;
   jsServer["port"] = ftpInfo.port;
   jsServer["path"] = ftpInfo.path;
