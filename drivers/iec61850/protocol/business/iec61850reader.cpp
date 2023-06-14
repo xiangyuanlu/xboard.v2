@@ -127,9 +127,13 @@ void IEC61850reader::PushCommunicationError(enum XbrotherStatus status) {
   auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(board);
 
   std::vector<SpotValue> val_vector;
+  XbrotherValueQuality valueQuality = XbrotherValueQuality::Invaild;
+  if (status == XbrotherStatus::StopCollect)
+    valueQuality = XbrotherValueQuality::OldData;
   for (auto &spot : iec61850_board->readSpotValues) {
-    val_vector.emplace_back(spot->standard_id, spot->id, spot->resource_id, spot->value, status,
-                            spot->timestamp, 0, spot->time_ms);
+    SpotValue temSpot(spot->standard_id, spot->id, spot->resource_id, spot->value, status, spot->timestamp, 0, spot->time_ms);
+    temSpot.quality = valueQuality;
+    val_vector.emplace_back(temSpot);
   }
 
   brdVal.resource_id = board->board_info_->resource_id;
@@ -179,7 +183,9 @@ bool IEC61850reader::collect() {
   return true;
 }
 
-bool IEC61850reader::start() { return true; }
+bool IEC61850reader::start() {
+  return true;
+}
 
 bool IEC61850reader::exit() {
   run = false;

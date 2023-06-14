@@ -116,6 +116,7 @@ class SettingGroupManager : public IEC61850baseBusiness {
   bool exit() override;
   bool collect() override;
   bool restart() override;
+  bool init();
 
   //模型解析函数
   bool getSGCBFromModel();

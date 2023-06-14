@@ -36,34 +36,8 @@ bool SettingGroupManager::collect() {
 }
 
 bool SettingGroupManager::start() {
-  auto temModel = model.lock();
-  if (!temModel->conn->available()) {
-    run = false;
-    return false;
-  }
-  getSGCBFromModel();
-  for (auto& ld : deviceNames) {
-    parseLogicalDevice(ld);
-  }
-  // //读定值控制块
-  getSGCBValues(SGCBRef, IEC61850_FC_SP);
-  // //读激活区定值
-  getMultipleSGValues(IEC61850_FC_SG, SGValues);
-  //读参数设置值
-  for (auto par : SETValues) {
-    getMultipleSGValues(IEC61850_FC_SP, par.second);
-    for (auto settingSpot : par.second)
-      SETValuesRefTOType.emplace(settingSpot->reference, settingSpot->type);
-  }
-
-  for (auto sgSpot : SGValues) {
-    settingGroupRefTOType.emplace(sgSpot->reference, sgSpot->type);
-  }
-
-    run = true;
-    return true;
-
-  return false;
+  //业务启动时暂不初始化,等到接口调用再初始化
+  return true;
 }
 
 bool SettingGroupManager::exit() {
@@ -89,7 +63,37 @@ bool SettingGroupManager::restart() {
   SETValues.clear();
   settingGroupRefTOType.clear();
   SETValuesRefTOType.clear();
-  start();
+  init();
+  return true;
+}
+
+bool SettingGroupManager::init() {
+  auto temModel = model.lock();
+  //连接中断则初始化失败
+  if (!temModel->conn->available()) {
+    run = false;
+    return false;
+  }
+  getSGCBFromModel();
+  for (auto& ld : deviceNames) {
+    parseLogicalDevice(ld);
+  }
+  // //读定值控制块
+  getSGCBValues(SGCBRef, IEC61850_FC_SP);
+  // //读激活区定值
+  getMultipleSGValues(IEC61850_FC_SG, SGValues);
+  //读参数设置值
+  for (auto par : SETValues) {
+    getMultipleSGValues(IEC61850_FC_SP, par.second);
+    for (auto settingSpot : par.second)
+      SETValuesRefTOType.emplace(settingSpot->reference, settingSpot->type);
+  }
+
+  for (auto sgSpot : SGValues) {
+    settingGroupRefTOType.emplace(sgSpot->reference, sgSpot->type);
+  }
+
+  run = true;
   return true;
 }
 
@@ -821,7 +825,7 @@ IedClientError SettingGroupManager::setMultipleSGValues(FunctionalConstraint fc,
 int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::string& result) {
   Info("board: {} ,{} called", model.lock()->board.lock()->board_info_->resource_id, __FUNCTION__);
   Info("request: {}", requestJson);
-  if (!run || SGValues.empty())
+  if (!run)
     restart();
 
   if (!run)
@@ -850,13 +854,6 @@ int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::
   ListSettingGroupsResponse response;
   internal::pkg::proto::setting_group::SettingGroup settingGroup;
   settingGroup.set_name(SGCBRef);
-  // setting_group.set_enable_preset_name(std::to_string(mSGCB->actSG));
-  // google::protobuf::Timestamp timestamp;
-  // int64_t seconds = mSGCB->timestamp / 1000;
-  // int32_t naos = (mSGCB->timestamp % 1000) * 1000000;
-  // timestamp.set_seconds(seconds);
-  // timestamp.set_nanos(naos);
-  // setting_group.mutable_last_preset_name_time()->CopyFrom(timestamp);
 
   for (auto sgSpot : SGValues) {
     SGSpotToMessage(*sgSpot, settingGroup.add_properties());

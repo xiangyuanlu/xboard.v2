@@ -234,52 +234,16 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
         if (val_quality != nullptr && MmsValue_getType(val_quality) == MMS_BIT_STRING) {
           valueQuality = Quality_fromMmsValue(val_quality);
         }
+        //解析数据
         MmsvalueToString(value, val_str);
 
-        // char buffer[500];
-        // uint32_t bufferSize = 500;
-        // switch (MmsValue_getType(value)) {
-        //   case MMS_STRUCTURE:
-        //   case MMS_ARRAY: {
-        //     MmsValue_printToBuffer(value, buffer, 500);
-        //     val_str = std::string(
-        //         buffer);  //这里直接把所有信息扔上来，不仅仅取数据信息
-        //   } break;
-        //   case MMS_BIT_STRING: {
-        //     int size = MmsValue_getBitStringSize(value);
-        //     if (size > int(bufferSize)) {
-        //       memset(buffer, 0, bufferSize);
-        //       break;
-        //     }
-        //     uint64_t bufint = 0;
-        //     for (int ii = 0; ii < size; ii++) {
-        //       bufint = bufint * 2;
-        //       if (MmsValue_getBitStringBit(value, ii)) bufint += 1;
-        //     }
-        //     val_str = std::to_string(bufint);
-        //   } break;
-
-        //   case MMS_BOOLEAN:
-        //     val_str = std::string(std::to_string(MmsValue_getBoolean(value)));
-        //     break;
-
-        //   case MMS_FLOAT:
-        //     val_str = std::string(std::to_string(MmsValue_toFloat(value)));
-        //     break;
-
-        //   case MMS_INTEGER:
-        //     val_str = std::string(std::to_string(MmsValue_toInt64(value)));
-        //     break;
-
-        //   case MMS_UNSIGNED:
-        //     val_str = std::string(std::to_string(MmsValue_toUint32(value)));
-        //     break;
-        //   default:
-        //     break;
-        // }
         SpotValue temSpot(spotinfo->standard_id, spotinfo->id, spotinfo->resource_id, val_str,
                           XbrotherStatus::Normal, timeNow / 1000, 0, unixTime);
         temSpot.quality = valueQuality;
+        if (valueQuality == QUALITY_VALIDITY_GOOD)
+          temSpot.quality = XbrotherValueQuality::Good;
+        else
+          temSpot.quality = XbrotherValueQuality::Invaild;
 
         valList.emplace_back(temSpot);
         uint id = spotinfo->id - 1;
@@ -290,17 +254,14 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
           iec61850_board->reportValues[id]->time_ms = unixTime;
         }
       }
-      if (i != 0 && i % 100 == 0) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-      }
     }
+  }
     SpotValue brdVal;
     brdVal.resource_id = temBoard->board_info_->resource_id;
     brdVal.status = XbrotherStatus::Normal;
     brdVal.value = std::to_string((int)brdVal.status);
     brdVal.timestamp = timeNow / 1000;
     SpotValueManager::Instance().AddValue(brdVal, valList);
-  }
 }
 
 void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
@@ -314,13 +275,15 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
   int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow();
 
   std::vector<SpotValue> val_vector;
+  XbrotherValueQuality valueQuality = XbrotherValueQuality::Invaild;
+  if (status == XbrotherStatus::StopCollect)
+    valueQuality = XbrotherValueQuality::OldData;
 
-  // int64_t lastTimeRev = lastTime;
   for (auto& spot : iec61850_board->reportValues) {
-    // spot->value = "-";
     spot->status = status;
-    val_vector.emplace_back(spot->standard_id, spot->id, spot->resource_id, spot->value, status,
-                            spot->timestamp, 0, spot->time_ms);
+    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, spot->value, status, spot->timestamp, 0, spot->time_ms);
+    temValue.quality = valueQuality;
+    val_vector.emplace_back(temValue);
   }
 
   brdVal.resource_id = temBoard->board_info_->resource_id;

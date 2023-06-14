@@ -109,7 +109,8 @@ IEC61850_EXPORT int Control(
     std::variant<int64_t, double, std::string> valNew = value;
     auto cmdNew = kv->second->Clone(valNew);
     if (cmdNew == nullptr) {
-      return -3;
+      Error("Clone Error , can't get cmd");
+      return -2;
     }
     auto cmd = std::dynamic_pointer_cast<Command>(cmdNew);
     int result = cmd->DO(CommandStatus::kStatusOK);
