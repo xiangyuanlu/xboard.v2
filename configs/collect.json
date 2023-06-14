@@ -24,6 +24,7 @@
 		"substitute_path": "/xbrother/data/substitute/substitute.json",
 		"lua_extra_library": "",
 		"break_off_value": "-",
+		"collect_rule": "",
 		"failQueue": {
 			"capacity": 500,
 			"sleepInterval": 50
