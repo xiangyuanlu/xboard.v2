@@ -121,6 +121,7 @@ class MqttClient {
   //清空持久化路径
   void RemoveBreakCacheDir();
 
+
  public:
   //获取成员变量函数
   mosquitto* GetMos();
@@ -238,6 +239,8 @@ class MqttClient {
   bool localBreakCache;
 };
 
+  //参数打包构成通用接口的参数
+  std::string packageParam(const std::string& param,const std::string& url,const std::string& request);
 }  // namespace xboard
 
 }  // namespace xbrother

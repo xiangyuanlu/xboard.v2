@@ -5,6 +5,8 @@
 #include "internal/app/process/process_impl.h"
 #include "internal/app/process/process_plugin_manager.h"
 #include "internal/app/process/process_queue_manager.h"
+#include "pkg/boarddef/platform.h"
+#include "internal/pkg/platform/platform.h"
 
 #include "internal/app/app.h"
 
@@ -39,12 +41,16 @@ namespace xbrother {
 				int Subscribe(const QueueConf *conf, std::shared_ptr<IQueue> &queue) override;
 
 				void UnSubscribe(const std::shared_ptr<IQueue> &queue) override;
+                int AdvanceRPCSouth(const std::string &requestJsonStr, std::string &response) override;
+            	int AdvanceRPCNorth(const std::string &requestJsonStr, std::string &response) override;
 
 #ifdef PUSHDIRECT
 				int Publish(const std::string &topicName, const SpotValue &bv, const std::vector<SpotValue> &svs) override;
 #else
 				int Publish(const std::string &topicName, const std::string &data) override;
 #endif
+                // void RegisterCollectApp(ISouthPlatform* collectApp);
+				// void RegisterNorthApp(INorthPlatform* northApp);
 
 			private:
 				//遍历每个处理器配置，创建并初始化处理器

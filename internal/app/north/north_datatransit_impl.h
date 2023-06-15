@@ -39,8 +39,8 @@ namespace xbrother {
 
             IBlobPusher* BlobPusherCreate() override;
             int BlobPusherDestory(IBlobPusher* bp) override;
-            int RoutedRPC(const std::string &param, const std::string &url, const std::string &request,
-                          std::string &response) override;
+            int AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) override;
+            int AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) override;
 
            private:
             std::once_flag runOnce_;  //初始化标志

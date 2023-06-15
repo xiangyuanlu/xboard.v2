@@ -12,6 +12,7 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/md5/md5.h"
+#include <nlohmann/json.hpp>
 
 namespace xbrother {
 namespace xboard {
@@ -342,18 +343,26 @@ int NorthApp::BlobPusherDestory(IBlobPusher* bp) {
   return 0;
 }
 
-int NorthApp::RoutedRPC(const std::string& param, const std::string& url, const std::string& request,
-                        std::string& response) {
-  size_t pos = param.find('|');
-  if (pos == std::string::npos)
-    return FORMAT_ERROR;
-  std::string appName = param.substr(0, pos);
-  if (appName == "collectApp") {
-    return collectApp_->RoutedRPC(param, url, request, response);
-  } else {
-    Error("not found app,param:{}", param);
+int NorthApp::AdvanceRPCSouth(const std::string &requestJsonStr, std::string &response){
+  Info("{} called",__FUNCTION__);
+    nlohmann::json requestJson;
+    requestJson = nlohmann::json::parse(requestJsonStr);
+    std::string param = requestJson["param"];
+    size_t pos = param.find('|');
+    if(pos == std::string::npos)
+      return FORMAT_ERROR;
+    std::string appName = param.substr(0, pos);
+    //url判断
+    if(appName == "northApp"){
+      //本层执行
+    }else{
+      return collectApp_->AdvanceRPCSouth(requestJsonStr,response);
+    }
     return NOT_EXIST_ERROR;
-  }
+}
+
+int NorthApp::AdvanceRPCNorth(const std::string &requestJson, std::string &response){
+    return 0;
 }
 
 int NorthApp::Open(BlobInfo& info) {

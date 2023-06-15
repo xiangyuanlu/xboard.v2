@@ -66,8 +66,8 @@ class NorthApp : public IApp, public INorthPlatform {
 
   IBlobPusher* BlobPusherCreate() override;
   int BlobPusherDestory(IBlobPusher* bp) override;
-  int RoutedRPC(const std::string& param, const std::string& url, const std::string& request,
-                std::string& response) override;
+  int AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) override;
+  int AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) override;
 
   int Open(BlobInfo& info);
   int Write(BlobInfo& info, void* buf, int len);

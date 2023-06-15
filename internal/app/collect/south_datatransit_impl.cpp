@@ -43,9 +43,14 @@ int SouthDataTransitLocal::GetCollectConfig(std::unordered_map<std::string, std:
   return collector_->GetCollectConfig(config);
 }
 
-int SouthDataTransitLocal::RoutedRPC(const std::string &param, const std::string &url, const std::string &request, std::string &response) {
-  return collector_->RoutedRPC(param, url, request, response);
+int SouthDataTransitLocal::AdvanceRPCSouth(const std::string &requestJson, std::string &response){
+    return collector_->AdvanceRPCSouth(requestJson,response);
 }
+
+int SouthDataTransitLocal::AdvanceRPCNorth(const std::string &requestJson, std::string &response){
+    return collector_->AdvanceRPCNorth(requestJson,response);
+}
+
 #ifdef GRPC
 SouthDataTransitRemote::SouthDataTransitRemote() : cfg_(nullptr) {}
 

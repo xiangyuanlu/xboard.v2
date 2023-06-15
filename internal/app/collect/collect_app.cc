@@ -17,6 +17,7 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
+
 #include "third_party/grpc/third_party/protobuf/src/google/protobuf/util/json_util.h"
 using internal::pkg::proto::collect::DriverDebug;
 using internal::pkg::proto::collect::TestOpItem;
@@ -147,6 +148,14 @@ int CollectApp::Init(IAppContext* context) {
     Error("updateFailQueue init failed");
     return QUEUE_INIT_ERROR;
   }
+
+  // 调用processApp回调注册
+  // ProcessApp * processApp=dynamic_cast<ProcessApp*>(processApp_);
+  // if (processApp == nullptr) {
+  //   Error("dynamic_cast process failed:{}", getErrMsg(APP_START_ERROR));
+  //   return APP_START_ERROR;
+  // }
+  // processApp->RegisterCollectApp(this);
   Info("updateFailQueue init success");
   return SUCCESS_X;
 }
@@ -1345,23 +1354,32 @@ int CollectApp::GetCollectConfig(std::unordered_map<std::string, std::string>& c
   return 0;
 }
 
-int CollectApp::RoutedRPC(const std::string& param, const std::string& url, const std::string& request,
-                          std::string& response) {
-  size_t firstPos = param.find('|');
-  size_t secondPos = param.find('|', firstPos + 1);
-  if (firstPos == std::string::npos)
-    return FORMAT_ERROR;
-  std::string hierarchy = param.substr(firstPos + 1, secondPos - firstPos - 1);
-  //根据层级分流
-  if (hierarchy == "plugin" && secondPos != std::string::npos) {
-    std::string boardID = param.substr(secondPos + 1, param.size());
-    auto agent = findAgentByResourceID(boardID);
-    if (agent == nullptr)
-      return AGENT_BOARD_ERROR;
-    //调用Agent接口
-    return agent->AdvancedRPC(boardID, url, request, response);
-  }
-  return NOT_EXIST_ERROR;
+int CollectApp::AdvanceRPCSouth(const std::string &requestJsonStr, std::string &response){
+    Info("{} called",__FUNCTION__);
+    nlohmann::json requestJson;
+    requestJson = nlohmann::json::parse(requestJsonStr);
+    std::string param = requestJson["param"];
+    std::string url = requestJson["url"];
+    std::string request = requestJson["requestBody"];
+    size_t firstPos = param.find('|');
+    size_t secondPos = param.find('|', firstPos + 1);
+    if (firstPos == std::string::npos)
+      return FORMAT_ERROR;
+    std::string hierarchy = param.substr(firstPos + 1, secondPos - firstPos - 1);
+    //根据层级分流
+    if (hierarchy == "plugin" && secondPos != std::string::npos) {
+      std::string boardID = param.substr(secondPos + 1, param.size());
+      auto agent = findAgentByResourceID(boardID);
+      if (agent == nullptr)
+        return AGENT_BOARD_ERROR;
+      //调用Agent接口
+      return agent->AdvancedRPC(boardID, url, request, response);
+    }
+    return NOT_EXIST_ERROR;
+}
+
+int CollectApp::AdvanceRPCNorth(const std::string &requestJsonStr, std::string &response){
+    return 0;
 }
 
 int CollectApp::ListSettingGroups(const ListSettingGroupsRequest* request, ListSettingGroupsResponse* response) {

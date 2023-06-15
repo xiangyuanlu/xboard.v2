@@ -83,8 +83,7 @@ class MqttCenter {
   //下行设置测点值
   int Control(const std::string& spot_id, const std::string& value);
   //下行定值接口
-  int SettingGroupExecutor(const std::string& resourceID, const std::string& url, const std::string& request,
-                           std::string& response);
+  int AdvancedExecutor(const std::string& request, std::string& response);
 
  public:
   //初始化共享内存 主要获取测点信息
