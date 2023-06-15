@@ -19,6 +19,7 @@
             "defaultCmdArgs": "defaultCmdArgs/",
             "ftpConfig": "ftp_config.json",
             "dbConfig": "db_config.json",
+            "fileConfig": "file_config.json",
             "StdSPConfigOption": "StdSPConfigOptionDic.xml",
             "SUConfigInstance": "SUConfigInstance.xml",
             "StdSPDic": "StdSPDic.xml",

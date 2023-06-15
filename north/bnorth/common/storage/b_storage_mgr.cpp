@@ -9,7 +9,10 @@
 
 namespace xbrother {
 namespace xboard {
-StorageMgr::StorageMgr(const std::string &path, const string &SUID) : m_dbPath(path), m_SUID(SUID) { m_started = true; }
+StorageMgr::StorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath, const string &SUID)
+    : m_dbCfgPath(dbCfgPath), m_fileCfgPath(fileCfgPath), m_SUID(SUID) {
+  m_started = true;
+}
 StorageMgr::~StorageMgr() {
   if (m_timerThread.joinable()) m_timerThread.join();
 }
@@ -23,7 +26,9 @@ int StorageMgr::Clear() {
 
 int StorageMgr::Init() {
   // std::string strPath = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/dbs/sqlite/sqlite.db";
-  StorageOptionDBHelper::GetInstance()->Init(m_dbPath);
+  auto strTmpDate = xbrother::util::GetDateFileName();
+  m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
+  StorageOptionDBHelper::GetInstance()->Init(m_dbCfgPath);
   std::thread timer_tm(&StorageMgr::TimerLoop, this);
   pthread_setname_np(timer_tm.native_handle(), "TimerLoop");
   m_timerThread.swap(timer_tm);
@@ -159,9 +164,6 @@ int StorageMgr::SetStorageRuleData(const std::string &id, const ResourceData &da
 
 int StorageMgr::UpdateSUID(const std::string &SUID) {
   m_SUID = SUID;
-  // for (auto &[key, handle] : m_reid2Storage) {
-  //   handle->SetParam("GUID", SUID);
-  // }
   return SUCCESS_X;
 }
 

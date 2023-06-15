@@ -15,7 +15,7 @@ namespace xboard {
 BFileCsv::BFileCsv() {}
 BFileCsv::~BFileCsv() {}
 
-int BFileCsv::Init(const std::string path, const std::string& SUID) { return 0; }
+int BFileCsv::Init(const std::string& path, const std::string& SUID) { return 0; }
 
 int BFileCsv::SaveHistory(const std::string& path, const BaseData& data) { return 0; }
 

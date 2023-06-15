@@ -23,6 +23,7 @@ struct FileConf {
   std::string indexConfig;        //索引配置文件名称
   std::string ftpConfig;          // ftp配置
   std::string dbConfig;           //数据库配置文件
+  std::string fileConfig;         //文件存储配置
   std::string linkSchema;         //连接信息schema
   std::string commandSchema;      //指令schema
   std::string columnSchema;       //列表头schema
@@ -33,7 +34,7 @@ struct FileConf {
   std::string FactoryConfig;      //厂家配置文件
   std::string defaultCmdArgs;     //默认指令参数目录
 
-  XPACK(O(initMap, indexConfig, ftpConfig, dbConfig, linkSchema, commandSchema, columnSchema, commandArgs,
+  XPACK(O(initMap, indexConfig, ftpConfig, dbConfig, fileConfig, linkSchema, commandSchema, columnSchema, commandArgs,
           StdSPConfigOption, SUConfigInstance, StdSPDic, FactoryConfig, defaultCmdArgs));
 };
 

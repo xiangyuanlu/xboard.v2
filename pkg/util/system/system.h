@@ -39,6 +39,8 @@ int GetDaysInMonth(int year, int month);
 
 void GetCPUoccupy(CPUPacked &cpust);
 float CalCPUoccupy(const CPUPacked &first, const CPUPacked &second);
+bool IsDateExpire(int year, int month, int day, int expire);
+bool IsDateExpire(const std::string &date, int expire);
 
 }  // namespace util
 }  // namespace xbrother

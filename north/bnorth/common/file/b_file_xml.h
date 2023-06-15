@@ -11,7 +11,7 @@ class BFileXml : public IBFile {
   BFileXml();
   ~BFileXml();
 
-  int Init(const std::string path, const std::string& SUID = "") override;
+  int Init(const std::string& path, const std::string& SUID = "") override;
 
   int SaveHistory(const std::string& path, const BaseData& data) override;
 

@@ -18,10 +18,10 @@ using StrStorageRuleMap = std::unordered_map<std::string, std::string>;
 // using DeviceList = std::vector<std::string>;
 class StorageMgr {
  public:
-  StorageMgr(const std::string &path, const string &SUID);
+  StorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath, const string &SUID);
   ~StorageMgr();
 
-  int Init();
+  virtual int Init();
 
   int GetRuleFormDB();
   virtual IBStorage *CreateStorage(const std::string &rule);
@@ -47,12 +47,13 @@ class StorageMgr {
  protected:
   std::unordered_map<std::string, IBStorage *> m_reid2Storage;  //共济系统的reid对应存储器
   bool m_started;
-  std::thread m_timerThread;  // 定时器线程
-  std::string m_dbPath;
-  std::string m_SUID;
   std::mutex m_mutexRule;
-  std::string m_filePath{};
+  std::thread m_timerThread;  // 定时器线程
+  std::string m_SUID{};
   std::string m_date{};
+  std::string m_dbCfgPath{};
+  std::string m_fileCfgPath{};
+  std::string m_filePath{};
 };
 
 }  // namespace xboard

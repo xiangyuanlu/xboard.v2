@@ -12,15 +12,6 @@ CTCStorageByInterval::CTCStorageByInterval() {}
 CTCStorageByInterval::~CTCStorageByInterval() {}
 
 int CTCStorageByInterval::Init(const std::string& type) {
-  // if (type == "scv" || type == "txt")
-  //   m_file = std::make_shared<BFileCsv>();
-  // else if (type == "xml")
-  //   m_file = std::make_shared<CTCFileXml>();
-  // auto strTmpDate = xbrother::util::GetDateFileName();
-  // m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
-  // m_path = "/home/xbrother/tmpData/Spot/" + m_date;
-  // m_file->Init(m_path, m_rule.SUID);
-
   //计算启动后的第一个计时器时间
   // m_nextSaveTime = GetNextTime(m_rule.intervalVal);
   // m_curStart = m_nextSaveTime - m_rule.intervalVal * 60;
@@ -105,13 +96,6 @@ std::string CTCStorageByInterval::Time2String(time_t time) {
 }
 
 int CTCStorageByInterval::Check() {
-  // if (xbrother::util::IsNewDay(m_date)) {
-  //   auto strTmpDate = xbrother::util::GetDateFileName();
-  //   m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
-  //   m_path = "/home/xbrother/tmpData/Spot/" + m_date;
-  //   //m_file->Reset(m_path);
-  // }
-
   auto nowTimeT = GetCurTime();
   if (nowTimeT >= m_nextSaveTime) {
     Save2File();

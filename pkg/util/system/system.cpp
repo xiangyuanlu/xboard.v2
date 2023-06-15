@@ -256,6 +256,35 @@ int GetDaysInMonth(int year, int month) {
   return days;
 }
 
+bool IsDateExpire(int year, int month, int day, int expire) {
+  std::chrono::system_clock::time_point now = std::chrono::system_clock::now();
+  std::time_t nowTime = std::chrono::system_clock::to_time_t(now);
+  std::tm *nowTM = std::localtime(&nowTime);
+  std::tm targetDateTM = {0};
+  targetDateTM.tm_year = year - 1900;
+  targetDateTM.tm_mon = month - 1;
+  targetDateTM.tm_mday = day;
+  std::time_t nowDate = std::mktime(nowTM);
+  std::time_t targetDate = std::mktime(&targetDateTM);
+
+  auto secondsPerDay = 60 * 60 * 24;
+  auto daysDiff = std::difftime(nowDate, targetDate) / secondsPerDay;
+  return daysDiff > expire;
+}
+
+bool IsDateExpire(const std::string &date, int expire) {
+  if (date.empty() || date.size() < sizeof("yyyymmdd") - 1) return false;
+  auto now = std::chrono::system_clock::now();
+  auto tt = std::chrono::system_clock::to_time_t(now);
+  auto tm = *std::localtime(&tt);
+  // auto date = path.substr(path.size() - std::string("YYYYMMDDHHmm.xxx").size());
+  auto YY = atoi(date.substr(0, 4).c_str());
+  auto MM = atoi(date.substr(4, 2).c_str());
+  auto DD = atoi(date.substr(6, 2).c_str());
+
+  return IsDateExpire(YY, MM, DD, expire);
+}
+
 }  // namespace util
 
 }  // namespace xbrother

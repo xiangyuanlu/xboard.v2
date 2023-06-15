@@ -1,12 +1,16 @@
 
 #include "ctc_file_xml.h"
 
+#include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <nlohmann/json.hpp>
 #include <string>
 
+#include "pkg/error/error_code.h"
 #include "pkg/util/file/file.h"
 #include "pkg/util/log/log.h"
+#include "pkg/util/system/system.h"
 namespace xbrother {
 namespace xboard {
 
@@ -18,7 +22,32 @@ int CTCFileXml::SetParam(const std::string& type, const std::string& param) {
   if (type == "GUID") {
     UpdateGUID(param);
   }
-  return 0;
+  return SUCCESS_X;
+}
+
+void CTCFileXml::ParseParam(const std::string& path) {
+  if (!xbrother::util::FileExist(path)) {
+    Error("bnorth:{} file config not exst!", path);
+    return;
+  }
+
+  nlohmann::json jsFtpCfg;
+  std::ifstream file(path);
+  if (!file.is_open()) {
+    Error("bnorth: file_config parse error!");
+    return;
+  }
+  file >> jsFtpCfg;
+  if (jsFtpCfg.is_discarded() || !jsFtpCfg.contains("fileParam")) {
+    Error("bnorth: parse json error");
+    return;
+  }
+  auto fileParamCfg = jsFtpCfg["fileParam"];
+  m_basePath = fileParamCfg["path"].get<std::string>();
+  m_interval = fileParamCfg["interval"].get<int>();
+  m_saveSize = fileParamCfg["saveSize"].get<int>();
+  m_splitSize = fileParamCfg["splitSize"].get<int>();
+  m_expire = fileParamCfg["expire"].get<int>();
 }
 
 int CTCFileXml::UpdateGUID(const std::string& GUID) {
@@ -29,11 +58,17 @@ int CTCFileXml::UpdateGUID(const std::string& GUID) {
   auto nodeHis = m_docHis.first_node("SUID");
   nodeHis->first_attribute(nullptr)->value(GUID.c_str());
 
-  return 0;
+  return SUCCESS_X;
 }
 
-int CTCFileXml::Init(const std::string path, const std::string& SUID) {
-  m_filePath = path;
+int CTCFileXml::Init(const std::string& path, const std::string& SUID) {
+  ParseParam(path);
+  auto strTmpDate = xbrother::util::GetDateFileName();
+  m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
+  m_filePath = m_basePath + "/" + m_date;
+
+  RemoveExpireDir();
+
   rapidxml::xml_node<>* rot = m_docHistory.allocate_node(
       rapidxml::node_pi, m_docHistory.allocate_string("xml version= '1.0' encoding= 'utf-8'"));
   m_docHistory.append_node(rot);
@@ -54,14 +89,14 @@ int CTCFileXml::Init(const std::string path, const std::string& SUID) {
 
   //读文件获取
   xbrother::util::MakePath(m_filePath);
-  std::string strHistoryPath = path + "/HistoryIndex.txt";
+  std::string strHistoryPath = m_filePath + "/HistoryIndex.txt";
   std::ifstream historyFile(strHistoryPath);
   if (historyFile.is_open()) {
     std::string line;
     std::getline(historyFile, line);
     m_historyIndex = atoi(line.c_str());
   }
-  std::string strHisPath = path + "/HisIndex.txt";
+  std::string strHisPath = m_filePath + "/HisIndex.txt";
   std::ifstream hisFile(strHisPath);
   if (hisFile.is_open()) {
     std::string line;
@@ -71,7 +106,7 @@ int CTCFileXml::Init(const std::string path, const std::string& SUID) {
   m_strHisFile = "HisData" + std::to_string(m_hisIndex) + ".xml";
   m_strHistoryFile = "HistoryData" + std::to_string(m_historyIndex) + ".xml";
 
-  return 0;
+  return SUCCESS_X;
 }
 
 int CTCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
@@ -79,7 +114,7 @@ int CTCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
   auto ctcData = static_cast<const TelcomHistoryData&>(data);
   if (!m_deviceListHistory) {
     Error("Init xml file error");
-    return 0;
+    return UNKNOW_ERROR;
   }
   std::string addDeviceId = data.deviceId;
   std::string addDeviceName = data.deviceName;
@@ -123,21 +158,24 @@ int CTCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
 
   std::string strText;
   rapidxml::print(std::back_inserter(strText), m_docHistory, 0);
-  if (strText.size() >= 1024 * 10) {
+  if (strText.size() >= size_t(m_saveSize * 1024)) {
     xbrother::util::MakePath(m_filePath);
     std::string strPath = m_filePath + "/" + m_strHistoryFile;
     std::ofstream out(strPath);
     out << m_docHistory;
 
-    std::string strHistoryPath = m_filePath + "/HistoryIndex.txt";
-    std::ofstream outIndex(strHistoryPath);
-    outIndex << ++m_historyIndex;
-    m_strHistoryFile = "HistoryData" + std::to_string(m_historyIndex) + ".xml";
+    //文件分割
+    if (strText.size() > size_t(m_splitSize * 1024)) {
+      std::string strHistoryPath = m_filePath + "/HistoryIndex.txt";
+      std::ofstream outIndex(strHistoryPath);
+      outIndex << ++m_historyIndex;
+      m_strHistoryFile = "HistoryData" + std::to_string(m_historyIndex) + ".xml";
 
-    m_deviceListHistory->remove_all_nodes();
-    m_deviceListHistory->remove_all_attributes();
+      m_deviceListHistory->remove_all_nodes();
+      m_deviceListHistory->remove_all_attributes();
+    }
   }
-  return 0;
+  return SUCCESS_X;
 }
 
 int CTCFileXml::SaveHis(const std::string& path, const BaseData& data) {
@@ -178,34 +216,63 @@ int CTCFileXml::SaveHis(const std::string& path, const BaseData& data) {
 
   std::string strText;
   rapidxml::print(std::back_inserter(strText), m_docHis, 0);
-  if (strText.size() >= 1024 * 10) {
+  if (strText.size() >= size_t(m_saveSize * 1024)) {
     xbrother::util::MakePath(m_filePath);
     std::string strPath = m_filePath + "/" + m_strHisFile;
     std::ofstream out(strPath);
     out << m_docHis;
-    std::string strHisPath = m_filePath + "/HisIndex.txt";
-    std::ofstream outIndex(strHisPath);
-    outIndex << ++m_hisIndex;
-    m_strHisFile = "HisData" + std::to_string(m_hisIndex) + ".xml";
 
-    m_deviceListHis->remove_all_nodes();
-    m_deviceListHis->remove_all_attributes();
+    if (strText.size() >= size_t(m_splitSize * 1024)) {
+      std::string strHisPath = m_filePath + "/HisIndex.txt";
+      std::ofstream outIndex(strHisPath);
+      outIndex << ++m_hisIndex;
+      m_strHisFile = "HisData" + std::to_string(m_hisIndex) + ".xml";
+
+      m_deviceListHis->remove_all_nodes();
+      m_deviceListHis->remove_all_attributes();
+    }
   }
-  return 0;
+  return SUCCESS_X;
 }
 
 int CTCFileXml::Reset(const std::string& path) {
-  m_filePath = path;
+  if (m_basePath.empty()) {
+    Error("base file path is empty");
+    return CONFIG_ERROR;
+  }
+  auto strTmpDate = xbrother::util::GetDateFileName();
+  m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
+  m_filePath = m_basePath + "/" + m_date;
   m_hisIndex = 0;
   m_historyIndex = 0;
-  std::string strHisPath = path + "/HisIndex.txt";
+  std::string strHisPath = m_filePath + "/HisIndex.txt";
   std::ofstream outHisIndex(strHisPath);
   outHisIndex << m_hisIndex;
 
-  std::string strHistoryPath = path + "/HisIndex.txt";
+  std::string strHistoryPath = m_filePath + "/HisIndex.txt";
   std::ofstream outHistoryIndex(strHistoryPath);
   outHistoryIndex << m_historyIndex;
-  return 0;
+
+  RemoveExpireDir();
+
+  return SUCCESS_X;
+}
+
+void CTCFileXml::RemoveExpireDir() {
+  if (m_basePath.empty()) {
+    Error("base file path is empty");
+    return;
+  }
+  for (auto& entry : std::filesystem::directory_iterator(m_basePath)) {
+    if (entry.is_directory()) {
+      // std::cout << entry.path().filename().string() << std::endl;
+      auto date = entry.path().filename().string();
+      if (xbrother::util::IsDateExpire(date, m_expire)) {
+        std::string strCmd = "rm -r " + m_basePath + "/" + date;
+        std::system(strCmd.c_str());
+      }
+    }
+  }
 }
 
 }  // namespace xboard

@@ -43,7 +43,8 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
 
   auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
   auto SUID = m_cfg->localInfoConf.SUID;
-  m_storageMgr = std::make_shared<CTCStorageMgr>(storagePath, SUID);
+  auto fileParamPath = m_cfg->commonConf.BNorthHome  + m_cfg->commonConf.fileConf.fileConfig;
+  m_storageMgr = std::make_shared<CTCStorageMgr>(storagePath,fileParamPath, SUID);
   m_storageMgr->Init();
 
   m_alarmMgr = std::make_shared<BAlarmMgr>();
@@ -108,6 +109,7 @@ bool CTCCenter::GetHistoryDataFile() {
   std::string strCmd = "cp -r " + loacalPath + " " + ftpDataFile;
   if (system(strCmd.c_str()) == -1) {
     Error("cp GetHistoryDataFile error:{}", strCmd);
+    return false;
   }
   return true;
 }

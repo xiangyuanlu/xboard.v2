@@ -4,20 +4,22 @@
 
 #include "file/CTC/ctc_file_xml.h"
 #include "pkg/error/error_code.h"
+#include "pkg/util/file/file.h"
+#include "pkg/util/log/log.h"
 #include "pkg/util/system/system.h"
 #include "src/b_define.h"
 
 namespace xbrother {
 namespace xboard {
-CTCStorageMgr::CTCStorageMgr(const std::string &path, const string &SUID) : StorageMgr(path, SUID) { Init(); }
+CTCStorageMgr::CTCStorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath, const string &SUID)
+    : StorageMgr(dbCfgPath, fileCfgPath, SUID) {}
 CTCStorageMgr::~CTCStorageMgr() {}
 
 int CTCStorageMgr::Init() {
-  auto strTmpDate = xbrother::util::GetDateFileName();
-  m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
-  m_filePath = "/home/xbrother/tmpData/Spot/" + m_date;
-
-  return CTCFileXml::GetInstance().Init(m_filePath, m_SUID);
+  int ret;
+  ret = StorageMgr::Init();
+  ret = CTCFileXml::GetInstance().Init(m_fileCfgPath, m_SUID);
+  return ret;
 }
 
 IBStorage *CTCStorageMgr::CreateStorage(const std::string &rule) {

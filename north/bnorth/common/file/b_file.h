@@ -46,7 +46,7 @@ class IBFile {
   IBFile() = default;
   virtual ~IBFile() = default;
 
-  virtual int Init(const std::string path, const std::string& SUID = "") = 0;
+  virtual int Init(const std::string& path, const std::string& SUID = "") = 0;
 
   virtual int SaveHistory(const std::string& path, const BaseData& data) = 0;
 
@@ -54,7 +54,7 @@ class IBFile {
 
   virtual int Reset(const std::string& path) = 0;
 
-  virtual int SetParam(const std::string &type,const std::string &param) = 0;
+  virtual int SetParam(const std::string& type, const std::string& param) = 0;
 };
 }  // namespace xboard
 }  // namespace xbrother

@@ -9,20 +9,7 @@ namespace xboard {
 CTCStorageByAbsolute::CTCStorageByAbsolute() {}
 CTCStorageByAbsolute::~CTCStorageByAbsolute() {}
 
-int CTCStorageByAbsolute::Init(const std::string& type) {
-  // if (type == "scv" || type == "txt")
-  //   m_file = std::make_shared<BFileCsv>();
-  // else if (type == "xml")
-  //   m_file = std::make_shared<CTCFileXml>();
-
-  // auto strTmpDate = xbrother::util::GetDateFileName();
-  // m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
-  // m_path = "/home/xbrother/tmpData/Spot/" + m_date;
-
-  // m_file->Init(m_path, m_rule.SUID);
-
-  return SUCCESS_X;
-}
+int CTCStorageByAbsolute::Init(const std::string& type) { return SUCCESS_X; }
 
 int CTCStorageByAbsolute::Storage(const SpotValue& spot) {
   float curVal = std::atof(spot.value.c_str());

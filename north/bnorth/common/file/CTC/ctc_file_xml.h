@@ -19,7 +19,7 @@ class CTCFileXml : public BFileXml {
     return instance;
   }
 
-  int Init(const std::string path, const std::string& SUID = "") override;
+  int Init(const std::string& path, const std::string& SUID = "") override;
 
   int SaveHistory(const std::string& path, const BaseData& data) override;
 
@@ -33,6 +33,8 @@ class CTCFileXml : public BFileXml {
   CTCFileXml();
   ~CTCFileXml();
   int UpdateGUID(const std::string& GUID);
+  void ParseParam(const std::string& path);
+  void RemoveExpireDir();
 
  private:
   rapidxml::xml_document<> m_docHistory;
@@ -43,9 +45,15 @@ class CTCFileXml : public BFileXml {
   std::string m_strHisFile;
   int m_historyIndex;
   int m_hisIndex;
+  std::string m_basePath{};
   std::string m_filePath{};
+  std::string m_date{};
   std::mutex m_mutexHis;
   std::mutex m_mutexHistory;
+  int m_interval;
+  int m_saveSize;
+  int m_splitSize;
+  int m_expire;
 };
 }  // namespace xboard
 }  // namespace xbrother

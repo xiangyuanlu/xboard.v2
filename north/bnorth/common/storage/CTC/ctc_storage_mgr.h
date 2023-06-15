@@ -14,10 +14,10 @@ namespace xbrother {
 namespace xboard {
 class CTCStorageMgr : public StorageMgr {
  public:
-  CTCStorageMgr(const std::string &path, const string &SUID);
+  CTCStorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath, const string &SUID);
   ~CTCStorageMgr();
 
-  int Init();
+  int Init() override;
 
   IBStorage *CreateStorage(const std::string &rule) override;
   int UpdateFilePath() override;

@@ -107,6 +107,9 @@ int EventApp::Init(IAppContext* context) {
   m_dbOutput = make_shared<OutputDB>();
   ret = m_dbOutput->Connect(context);
   m_curEventNo = m_dbOutput->GetCount();
+  if (m_curEventNo >= std::numeric_limits<int>::max()) {
+    m_curEventNo = 0;
+  }
   if (ret != SUCCESS_X) {
     Error("OutputDB Connect Failed");
   }
