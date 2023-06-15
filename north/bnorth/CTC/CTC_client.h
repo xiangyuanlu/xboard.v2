@@ -52,6 +52,10 @@ class CTCClient : public BClient {
 
   void Release() override;
 
+  std::shared_ptr<UserData> SendToSCRegister(const SoapMessage& request) override;
+
+  std::shared_ptr<UserData> SendToSCWorker(const SoapMessage& request) override;
+
   bool UploadAlarm(const EventInfo& eventInfo) override;
 
   bool CommandLog(const std::string& reqArgs, std::string& result) override;
@@ -69,11 +73,11 @@ class CTCClient : public BClient {
 
   bool CheckLogin();
 
-  bool CheckSCServerAvailable();
+  bool CheckSCWorkerAvailable();
+
+  void Heartbeat();
 
  private:
-  bool ErrRespLogger();
-
   SoapMessage CreateRequestMsg(const std::string& pkType, const nlohmann::json& args);
 
  private:
@@ -83,6 +87,8 @@ class CTCClient : public BClient {
   std::atomic<bool> m_runFlag;       //运行状态。如果为false，停止所有活动
   std::mutex m_runMtx;               //运行状态互斥量
   std::condition_variable m_runVar;  //运行状态条件变量
+
+  std::shared_ptr<SoapMessageConverter> m_registerRespMsgCvt;  //注册机回包的解码器
 };
 
 }  // namespace xboard

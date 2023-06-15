@@ -103,12 +103,15 @@ void SoapServer::RunHttpServer() {
 bool SoapServer::AccessController::before(cinatra::request &req, cinatra::response &resp) {
   auto conn = req.get_conn<cinatra::NonSSL>();
   auto sourceIP = conn->remote_ip_port().first;
-  if (!IPInWhiteList(sourceIP, m_serverOption->whiteList)) {
-    Error("bnorth: intercept IP: {}, code: IP_OUTOFACL_ERROR", sourceIP);
-    resp.set_status_and_content(cinatra::status_type::forbidden, "IP_OUTOFACL_ERROR");
-    return false;
+  bool addressable;
+  {
+    std::lock_guard<std::mutex> locker(m_serverOption->mtx);
+    addressable = IPInWhiteList(sourceIP, m_serverOption->whiteList);
   }
-  return true;
+  if (addressable) return true;
+  Error("bnorth: intercept IP: {}, code: IP_OUTOFACL_ERROR", sourceIP);
+  resp.set_status_and_content(cinatra::status_type::forbidden, "IP_OUTOFACL_ERROR");
+  return false;
 }
 
 }  // namespace xboard

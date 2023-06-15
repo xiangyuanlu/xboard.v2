@@ -51,6 +51,7 @@ bool ResourceMgr::LoadCSVResource(const std::string& path) {
   }
   if (!m_resourceContext.RecoverFile(path)) {
     Error("bnorth: try to apply the backup file to {} failed", path);
+    return false;
   }
   if (m_resourceContext.LoadFile(path, m_resourceIndex.GetSourceIndexs())) {
     Info("bnorth: recover resource successfully");

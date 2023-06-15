@@ -45,6 +45,8 @@ class CTCCenter : public BCenter {
 
   bool Control(const std::string& resourceID, const std::string& sValue, std::string& errResult);
 
+  void SetWhiteList(const std::vector<std::string>& whiteList);
+
   const CTCIndexer& GetIndexer() { return m_indexer; }
   const std::unique_ptr<CTCConf>& GetCTCConfig() { return m_cfg; }
 

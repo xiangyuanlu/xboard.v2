@@ -21,14 +21,22 @@ struct DebugConf {
   int debugInterval;                  //调试报文周期
   int registerCycle;                  //注册失败时的注册周期
   bool varifySign;                    //验证签名
-  bool noRegisterRequired;            //不需要注册也允许向SC采集器主动上报
-  XPACK(O(commandList, debugInterval, registerCycle, varifySign, noRegisterRequired));
+  XPACK(O(commandList, debugInterval, registerCycle, varifySign));
+};
+
+struct HeartbeatConf {
+  int regularCycle;       //正常心跳周期
+  int disconnectedCycle;  //通信异常后的心跳周期
+  int failureThreshold;   //心跳失败触发异常的次数
+  int perRetryTimes;      //每次心跳的重试次数
+  XPACK(O(regularCycle, disconnectedCycle, failureThreshold, perRetryTimes));
 };
 
 struct CTCConf {
   BCommonConf commonConf;
   SUInfoConf localInfoConf;
   DebugConf debugConf;
+  HeartbeatConf heartbeatConf;
   std::shared_ptr<SoapServerOption> serverOption;  //端口、路径、白名单
-  XPACK(O(commonConf, localInfoConf, debugConf));
+  XPACK(O(commonConf, localInfoConf, debugConf, heartbeatConf));
 };

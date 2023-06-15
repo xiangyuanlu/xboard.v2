@@ -22,7 +22,7 @@ class SoapMessage {
 
   bool Load(std::string str);
 
-  inline const PkType& GetPkType() { return m_msgType; }
+  inline const PkType& GetPkType() const { return m_msgType; }
 
   inline std::shared_ptr<UserData>& GetUserData() { return m_userData; }
 
