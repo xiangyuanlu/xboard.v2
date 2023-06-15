@@ -51,6 +51,13 @@ namespace xbrother {
         return north_->BlobPusherDestory(bp);
 		}
 
+        int NorthDataTransitLocal::AdvanceRPCSouth(const std::string &requestJson, std::string &response){
+			return north_->AdvanceRPCSouth(requestJson,response);
+		}
+		int NorthDataTransitLocal::AdvanceRPCNorth(const std::string &requestJson, std::string &response){
+			return north_->AdvanceRPCNorth(requestJson,response);
+		}
+
 #ifdef GRPC
 		NorthDataTransitRemote::NorthDataTransitRemote() : cfg_(nullptr) {
 		}

@@ -2,6 +2,8 @@
 
 #include <unordered_map>
 #include <vector>
+
+#include "../advancedRPC/advancedRPC.h"
 #ifdef CAKE_INCLUDE_BOARD_INFO
 #include "blob_info.h"
 #include "spot_value.h"
@@ -11,8 +13,8 @@
 #endif
 
 //采集平台提供给Agent的回调接口
-class ISouthPlatform {
-  public:
+class ISouthPlatform : public IAdvancedRPC {
+ public:
   // Agent推送数据给平台
   virtual int PushValue(const SpotValue &boardInfo, const std::vector<SpotValue> &spotsValue) = 0;
 

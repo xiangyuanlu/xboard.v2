@@ -94,6 +94,8 @@ class CollectApp : public IApp, public ISouthPlatform {
   IBlobPusher* BlobPusherCreate() override;
   int BlobPusherDestory(IBlobPusher* blobPusher) override;
   int GetCollectConfig(std::unordered_map<std::string, std::string>& config) override;
+  int AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) override;
+  int AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) override;
 
  public:
   //采集服务接口实现
@@ -129,7 +131,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   int VirtualOperate(const VirtualReq* request, CommonMsg* response);
 
   int PostConfigUI(const Empty* request, CommonMsg* response);
-  //prometheus
+  // prometheus
   int GetMetrics(const Empty* request, std::string& response);
   //取代
   int PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request, CommonMsg* response);

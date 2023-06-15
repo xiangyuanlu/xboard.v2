@@ -39,8 +39,10 @@ class SouthDataTransitLocal : public ISouthPlatform {
   IBlobPusher *BlobPusherCreate() override;
   int BlobPusherDestory(IBlobPusher *blobPusher) override;
   int GetCollectConfig(std::unordered_map<std::string, std::string>&config) override;
+  int AdvanceRPCSouth(const std::string& requestJson, std::string& response) override;
+  int AdvanceRPCNorth(const std::string& requestJson, std::string& response) override;
 
-  private:
+ private:
   std::once_flag runOnce_;     //初始化标志
   ISouthPlatform *collector_;  //采集APP，用以回调
 };
@@ -65,7 +67,7 @@ class SouthDataTransitRemote : public ISouthPlatform {
 
   int Control(const std::string &spot_id, const std::string &value) override;
 
-  private:
+ private:
   //检查连接状态
   bool checkAlive(CollectGrpcCli *c);
 
