@@ -71,6 +71,8 @@ class CTCCenter : public BCenter {
 
   int GetCfgFileContent(const std::string& fileName, std::string& result);
 
+  void GetClientOptions(std::string& result);
+
   void GetDebugConfig(std::string& result);
 
  private:

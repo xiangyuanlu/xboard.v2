@@ -49,6 +49,8 @@ class BCenter {
 
   void AdvancedSuccess(std::string& body);
 
+  nlohmann::json GetSuccessMsg();
+
   void AdvancedError(std::string& body);
 
   void SetCallBack();
