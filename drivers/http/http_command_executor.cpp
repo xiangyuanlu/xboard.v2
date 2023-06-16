@@ -2,6 +2,7 @@
 
 #include <board.h>
 //#include <log/log.h>
+#include <config/collect_config.h>
 #include <spdlog/fmt/fmt.h>
 
 #include <cinatra.hpp>
@@ -25,23 +26,59 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   unsigned char* buffer = command.response_->buf.data();
   int size = command.response_->buf.size();
   bool parseFailed = false;
+
+  auto now = std::chrono::system_clock::now();
+  auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+  std::string ver;
+  CollectConfig::Instance().ConfigGet("collect_rule", ver);
+  auto sts_publish = sts;
   for (auto& spot : spotList) {
-    if (sts == XbrotherStatus::Normal) {
+    int valueQuality = XbrotherValueQuality::Good;
+    int valueLable = XbrotherValueLable::NoLable;
+    do {
+      auto brd = command.board_.lock();
+      if (sts != XbrotherStatus::Normal) {
+        std::lock_guard<std::mutex> lock(spot->mtxVal_);
+
+        if (spot->data_ms == 0) {
+          //第一次采集就失败
+          spot->lastValue_ = brd->break_off_value_;
+        }
+        result = brd->break_off_value_;
+        valueQuality = XbrotherValueQuality::Invaild;
+        if (ver == "new") {
+          //新采集逻辑显示最后采集到的值
+          result = spot->lastValue_;
+          if (spot->lastValue_ != brd->break_off_value_) {
+            valueQuality = XbrotherValueQuality::OldData;
+          }
+        }
+        parseFailed = true;
+        break;
+      }
       auto spotParse = std::dynamic_pointer_cast<BinarySpotParser>(spot->spot_parser_);
       spotParse->RecaculateParam(0, size);
       if (spot->spot_parser_->Parse(buffer, size, result)) {
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
         spot->lastValue_ = result;
+        spot->data_ms = static_cast<uint64_t>(now_ms);
       } else {
+        //解析失败,数据时间等于上一次的值
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
-        spot->lastValue_ = "-";
+        valueQuality = XbrotherValueQuality::Invaild;
+        result = brd->break_off_value_;
+        if (ver == "new") {
+          //新采集逻辑显示最后采集到的值
+          result = spot->lastValue_;
+          if (spot->lastValue_ != brd->break_off_value_) {
+            valueQuality = XbrotherValueQuality::OldData;
+          }
+        }
+        sts_publish = XbrotherStatus::ErrorData;
         parseFailed = true;
       }
-    } else {
-      std::lock_guard<std::mutex> lock(spot->mtxVal_);
-      spot->lastValue_ = "-";
-      parseFailed = true;
-    }
+
+    } while (0);
 
     std::string valTxt;
     switch (result.index()) {

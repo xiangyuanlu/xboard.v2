@@ -5,6 +5,7 @@
 #include "internal/pkg/env/env.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
+#include <nlohmann/json.hpp>
 
 namespace xbrother {
 namespace xboard {
@@ -141,6 +142,14 @@ int ProcessApp::Subscribe(const QueueConf *conf,
 void ProcessApp::UnSubscribe(const std::shared_ptr<IQueue> &queue) {
   queueMgr_->DeleteQueue(queue);
   delProcessorNameByQueue(queue);
+}
+
+int ProcessApp::AdvanceRPCSouth(const std::string &requestJsonStr, std::string &response){
+    return 0;
+}
+
+int ProcessApp::AdvanceRPCNorth(const std::string &requestJsonStr, std::string &response){
+    return 0;
 }
 
 #ifdef PUSHDIRECT

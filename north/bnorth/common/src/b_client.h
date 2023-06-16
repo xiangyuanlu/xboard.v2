@@ -76,6 +76,8 @@ class BClient {
 
   virtual bool UploadAlarm(const EventInfo& eventInfo) = 0;
 
+  virtual bool UploadUnreportedAlarms(std::vector<EventInfo>& events) = 0;
+
   virtual bool AskSchemeconfig() = 0;
 
   virtual bool AskFactotyConfig() = 0;

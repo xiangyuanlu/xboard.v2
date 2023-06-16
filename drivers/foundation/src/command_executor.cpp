@@ -1,5 +1,6 @@
 #include <board.h>
 #include <command_executor.h>
+#include <config/collect_config.h>
 #include <spdlog/fmt/fmt.h>
 
 #include <cstring>
@@ -22,6 +23,9 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   auto now = std::chrono::system_clock::now();
   auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
   auto sts_publish = sts;
+  std::string ver;
+  CollectConfig::Instance().ConfigGet("collect_rule", ver);
+
   for (auto& spot : spotList) {
     std::string valTxt;
     int valueQuality = XbrotherValueQuality::Good;
@@ -31,24 +35,18 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       if (sts != XbrotherStatus::Normal) {
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
 
-        //第一次采就中断的情况
         if (spot->data_ms == 0) {
-          //数据时间取第一次采集时间
-          spot->data_ms = static_cast<uint64_t>(now_ms);
+          //第一次采集就失败
+          spot->lastValue_ = brd->break_off_value_;
         }
-        if (brd != nullptr && brd->status_.Value() == XbrotherStatus::Normal) {
-          valueQuality = XbrotherValueQuality::OldData;
-          if (spot->lastValue_.index() == 2 && std::get<2>(spot->lastValue_) == "-") {
-            result = brd->break_off_value_;
-          } else {
-            result = spot->lastValue_;
+        result = brd->break_off_value_;
+        valueQuality = XbrotherValueQuality::Invaild;
+        if (ver == "new") {
+          //新采集逻辑显示最后采集到的值
+          result = spot->lastValue_;
+          if (spot->lastValue_ != brd->break_off_value_) {
+            valueQuality = XbrotherValueQuality::OldData;
           }
-        } else if (brd != nullptr && brd->status_.Value() == XbrotherStatus::CommunicationError) {
-          valueQuality = XbrotherValueQuality::Invaild;
-          result = brd->break_off_value_;
-        } else {
-          valueQuality = XbrotherValueQuality::Invaild;
-          result = brd->break_off_value_;
         }
 
         break;
@@ -61,13 +59,15 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       } else {
         //解析失败,数据时间等于上一次的值
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
-        valueQuality = XbrotherValueQuality::OldData;
-        if (spot->lastValue_.index() == 2 && std::get<2>(spot->lastValue_) == "-") {
-          result = brd->break_off_value_;
-        } else {
+        valueQuality = XbrotherValueQuality::Invaild;
+        result = brd->break_off_value_;
+        if (ver == "new") {
+          //新采集逻辑显示最后采集到的值
           result = spot->lastValue_;
+          if (spot->lastValue_ != brd->break_off_value_) {
+            valueQuality = XbrotherValueQuality::OldData;
+          }
         }
-
         sts_publish = XbrotherStatus::ErrorData;
       }
 

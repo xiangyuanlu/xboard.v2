@@ -2,6 +2,7 @@
 
 #include <absl/strings/strip.h>
 #include <board.h>
+#include <config/collect_config.h>
 //#include <fmt/core.h>
 #include <libsnmp.h>
 #include <spdlog/fmt/fmt.h>
@@ -50,6 +51,8 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
   std::string valTxt;
   int valueQuality = XbrotherValueQuality::Good;
   int valueLable = XbrotherValueLable::NoLable;
+  std::string ver;
+  CollectConfig::Instance().ConfigGet("collect_rule", ver);
   //如果解析失败，包括未收到包，收包解析错误。
   if (st_msg != SNMP_CLASS_SUCCESS || st_pdu != SNMP_CLASS_SUCCESS || 0 >= pdu_count) {
     auto& spotList = command.spots_;
@@ -57,29 +60,24 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
     std::variant<int64_t, double, std::string> result;
     //如果snmp协议解析失败，就属于通信错误，此时无法从buf中解析出测点的值
     if (XbrotherStatus::Normal == sts) sts = XbrotherStatus::CommunicationError;
-
+    auto brd = command.board_.lock();
     for (auto& spot : spotList) {
       std::lock_guard<std::mutex> lock(spot->mtxVal_);
 
       //第一次采就中断的情况
       if (spot->data_ms == 0) {
-        //数据时间取第一次采集时间
-        spot->data_ms = static_cast<uint64_t>(now_ms);
+        //第一次采集就失败
+        spot->lastValue_ = brd->break_off_value_;
       }
-      auto brd = command.board_.lock();
-      if (brd != nullptr && brd->status_.Value() == XbrotherStatus::Normal) {
-        valueQuality = XbrotherValueQuality::OldData;
-        if (spot->lastValue_.index() == 2 && std::get<2>(spot->lastValue_) == "-") {
-          result = brd->break_off_value_;
-        } else {
-          result = spot->lastValue_;
+
+      result = brd->break_off_value_;
+      valueQuality = XbrotherValueQuality::Invaild;
+      if (ver == "new") {
+        //新采集逻辑显示最后采集到的值
+        result = spot->lastValue_;
+        if (spot->lastValue_ != brd->break_off_value_) {
+          valueQuality = XbrotherValueQuality::OldData;
         }
-      } else if (brd != nullptr && brd->status_.Value() == XbrotherStatus::CommunicationError) {
-        valueQuality = XbrotherValueQuality::Invaild;
-        result = brd->break_off_value_;
-      } else {
-        valueQuality = XbrotherValueQuality::Invaild;
-        result = brd->break_off_value_;
       }
 
       std::string valTxt;
@@ -136,6 +134,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
       if (spot->spot_parser_->Parse(dummy_buf, 6, result)) {
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
         spot->lastValue_ = result;
+        spot->data_ms = static_cast<uint64_t>(now_ms);
       } else {
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
         result = spot->lastValue_;

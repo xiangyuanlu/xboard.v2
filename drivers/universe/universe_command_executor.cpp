@@ -4,6 +4,7 @@
 #include <absl/strings/str_split.h>
 #include <absl/strings/strip.h>
 #include <board.h>
+#include <config/collect_config.h>
 #include <spdlog/fmt/fmt.h>
 #include <stdlib.h>
 
@@ -50,98 +51,60 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
           spot->lastValue_ = result;
         }
       } else {
-        if (4 != spot->spot_type) {
-          switch (spot->value_type) {
-            case XbrotherValueType::VInt: {
-              auto intLuaVal = command.retArgs->get<sol::optional<int>>(spotMapID);
-              if (intLuaVal.has_value()) {
-                result = (int64_t)intLuaVal.value();
-              } else {
-                auto strLuaVal = command.retArgs->get<sol::optional<std::string>>(spotMapID);
-                if (strLuaVal.has_value()) {
-                  spot->spot_parser_->Parse((unsigned char*)strLuaVal.value().data(), size, result);
-                } else {
-                  if (defaultLuaVal.empty()) {
-                    pushSpot = false;
-                  } else {
-                    result = (int64_t)std::stoi(defaultLuaVal);
-                  }
-                }
-              }
-              break;
-            }
-            case XbrotherValueType::VFloat: {
-              auto floatLuaVal = command.retArgs->get<sol::optional<float>>(spotMapID);
-              if (floatLuaVal.has_value()) {
-                result = (double)floatLuaVal.value();
-              } else {
-                auto strLuaVal = command.retArgs->get<sol::optional<std::string>>(spotMapID);
-                if (strLuaVal.has_value()) {
-                  spot->spot_parser_->Parse((unsigned char*)strLuaVal.value().data(), size, result);
-                } else {
-                  if (defaultLuaVal.empty()) {
-                    pushSpot = false;
-                  } else {
-                    result = std::stod(defaultLuaVal);
-                  }
-                }
-              }
-              break;
-            }
-            default: {
+        switch (spot->value_type) {
+          case XbrotherValueType::VInt: {
+            auto intLuaVal = command.retArgs->get<sol::optional<int>>(spotMapID);
+            if (intLuaVal.has_value()) {
+              result = (int64_t)intLuaVal.value();
+            } else {
               auto strLuaVal = command.retArgs->get<sol::optional<std::string>>(spotMapID);
               if (strLuaVal.has_value()) {
-                result = strLuaVal.value();
+                spot->spot_parser_->Parse((unsigned char*)strLuaVal.value().data(), size, result);
               } else {
                 if (defaultLuaVal.empty()) {
                   pushSpot = false;
                 } else {
-                  result = defaultLuaVal;
+                  result = (int64_t)std::stoi(defaultLuaVal);
                 }
               }
             }
+            break;
           }
-        } else {
-          auto TableluaVal = command.retArgs->get<sol::optional<sol::table>>(spotMapID);
-          // bool get_val = TableluaVal.has_value();
-          if (TableluaVal.has_value()) {
-            for (int i = 1, n = TableluaVal->size(); i <= n; i++) {
-              auto valGet = TableluaVal->get<sol::optional<std::string>>(i);
-              std::string valTxt = valGet.value();
-              std::map<std::string_view, std::string_view> params = absl::StrSplit(valTxt, absl::ByAnyChar(";="));
-              std::string quality_str = std::string(params["quality"]);
-              std::string time_str = std::string(params["timestamp"]);
-              std::string time_ms_str = std::string(params["time_ms"]);
-              std::string val_str = std::string(params["value"]);
-
-              char* pEnd;
-              uint64_t timestamp = strtoul(time_str.c_str(), &pEnd, 10);
-              uint64_t time_ms = strtoul(time_ms_str.c_str(), &pEnd, 10);
-              time_ms += timestamp * 1000;
-              uint16_t quality = atoi(quality_str.c_str());
-              Info(
-                  "universe pushValue spot_info id:{}  value:{}  timestamp:{}  "
-                  "time_ms:{}  quality:{}",
-                  spot->resource_id.c_str(), val_str.c_str(), timestamp, time_ms, quality);
-              valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, val_str, sts, timestamp, quality, time_ms);
-              // SOE数据已组装完毕，不再进行测点结果组装
-              pushSpot = false;
+          case XbrotherValueType::VFloat: {
+            auto floatLuaVal = command.retArgs->get<sol::optional<float>>(spotMapID);
+            if (floatLuaVal.has_value()) {
+              result = (double)floatLuaVal.value();
+            } else {
+              auto strLuaVal = command.retArgs->get<sol::optional<std::string>>(spotMapID);
+              if (strLuaVal.has_value()) {
+                spot->spot_parser_->Parse((unsigned char*)strLuaVal.value().data(), size, result);
+              } else {
+                if (defaultLuaVal.empty()) {
+                  pushSpot = false;
+                } else {
+                  result = std::stod(defaultLuaVal);
+                }
+              }
             }
-          } else {
-            pushSpot = false;
+            break;
+          }
+          default: {
+            auto strLuaVal = command.retArgs->get<sol::optional<std::string>>(spotMapID);
+            if (strLuaVal.has_value()) {
+              result = strLuaVal.value();
+            } else {
+              if (defaultLuaVal.empty()) {
+                pushSpot = false;
+              } else {
+                result = defaultLuaVal;
+              }
+            }
           }
         }
       }
-
+      spot->data_ms = static_cast<uint64_t>(now_ms);
     } else {
-      if (4 == spot->spot_type) {
-        valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, "-", sts, std::time(nullptr), 0, 0);
-        Info("------ not normal spot_info id:{}", spot->resource_id.c_str());
-        // SOE数据已组装完毕，不再进行测点结果组装
-        pushSpot = false;
-      }
-      std::lock_guard<std::mutex> lock(spot->mtxVal_);
-      result = "-";
+      pushSpot = true;
     }
 
     if (pushSpot) {
@@ -151,30 +114,23 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
       spot->lastValue_ = result;
       std::string valTxt;
 
+      auto brd = command.board_.lock();
       if (sts != XbrotherStatus::Normal) {
-        //第一次采就中断的情况
         if (spot->data_ms == 0) {
-          //数据时间取第一次采集时间
-          spot->data_ms = static_cast<uint64_t>(now_ms);
+          //第一次采集就失败
+          spot->lastValue_ = brd->break_off_value_;
         }
-        auto brd = command.board_.lock();
-        if (brd != nullptr && brd->status_.Value() == XbrotherStatus::Normal) {
-          valueQuality = XbrotherValueQuality::OldData;
-          if (spot->lastValue_.index() == 2 && std::get<2>(spot->lastValue_) == "-") {
-            result = brd->break_off_value_;
-          } else {
-            result = spot->lastValue_;
+        result = brd->break_off_value_;
+        valueQuality = XbrotherValueQuality::Invaild;
+        std::string ver;
+        CollectConfig::Instance().ConfigGet("collect_rule", ver);
+        if (ver == "new") {
+          //新采集逻辑显示最后采集到的值
+          result = spot->lastValue_;
+          if (spot->lastValue_ != brd->break_off_value_) {
+            valueQuality = XbrotherValueQuality::OldData;
           }
-        } else if (brd != nullptr && brd->status_.Value() == XbrotherStatus::CommunicationError) {
-          valueQuality = XbrotherValueQuality::Invaild;
-          result = brd->break_off_value_;
-        } else {
-          valueQuality = XbrotherValueQuality::Invaild;
-          result = brd->break_off_value_;
         }
-      } else {
-        spot->lastValue_ = result;
-        spot->data_ms = static_cast<uint64_t>(now_ms);
       }
 
       switch (result.index()) {
@@ -190,7 +146,6 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
       }
       valList.emplace_back(valueQuality, spot->spot_type, valueLable, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(now_ms), spot->id, sts, spot->resource_id,
                            spot->standard_id, valTxt);
-      // valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
     }
   }
   if (valList.size() > 0) {

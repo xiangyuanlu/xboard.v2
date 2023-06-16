@@ -36,11 +36,13 @@ int BoardManager::AddBoard(const BoardInfo &boardInfo, std::shared_ptr<Board> &b
 }
 
 int BoardManager::DeleteBoard(string resource_id) {
-  std::lock_guard<std::mutex> lock(mtx_board_);
+  {
+    std::lock_guard<std::mutex> lock(mtx_board_);
 
-  auto iter = boards_.find(resource_id);
-  if (iter != boards_.end()) {
-    boards_.erase(iter);
+    auto iter = boards_.find(resource_id);
+    if (iter != boards_.end()) {
+      boards_.erase(iter);
+    }
   }
   SpotValueManager::Instance().RemoveValue(resource_id);
   AgentManager::Instance().DeleteBoard(resource_id);  //这个地方是个很耗时的操作

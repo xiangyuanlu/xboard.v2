@@ -33,21 +33,19 @@ class NorthDataTransitLocal : public INorthPlatform {
 
   void UnSubscribeEvent(const std::shared_ptr<IQueue> &queue) override;
 
-  int GetSnapValue(const std::vector<std::string> &ids,
-                   std::vector<SpotValue> &values) override;
+  int GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override;
 
-  int GetHistoryValue(std::vector<std::string> &ids, uint64_t begin,
-                      uint64_t end,
-                      std::unordered_map<std::string, std::vector<SpotValue>>
-                          &res2values) override;
+  int GetHistoryValue(std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+                      std::unordered_map<std::string, std::vector<SpotValue>> &res2values) override;
 
   int Control(const std::string &spot_id, const std::string &value) override;
   int EventConfir(const std::string &eventID, const string &type) override;
 
   IBlobPusher *BlobPusherCreate() override;
   int BlobPusherDestory(IBlobPusher *bp) override;
-  int LssuedAlarmRule(const std::string &reId, std::string &rule,
-                      const std::string &type, const std::string &op) override;
+
+  int AdvanceRPCSouth(const std::string &requestJsonStr, std::string &response) override;
+  int AdvanceRPCNorth(const std::string &requestJsonStr, std::string &response) override;
 
  private:
   std::once_flag runOnce_;  //初始化标志
@@ -76,18 +74,13 @@ class NorthDataTransitRemote : public INorthPlatform {
 
   void UnSubscribeEvent(const std::shared_ptr<IQueue> &queue) override;
 
-  int GetSnapValue(const std::vector<std::string> &ids,
-                   std::vector<SpotValue> &values) override;
+  int GetSnapValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) override;
 
-  int GetHistoryValue(std::vector<std::string> &ids, uint64_t begin,
-                      uint64_t end,
-                      std::unordered_map<std::string, std::vector<SpotValue>>
-                          &res2values) override;
+  int GetHistoryValue(std::vector<std::string> &ids, uint64_t begin, uint64_t end,
+                      std::unordered_map<std::string, std::vector<SpotValue>> &res2values) override;
 
   int Control(const std::string &spot_id, const std::string &value) override;
   int EventConfir(const std::string &eventID, const string &type) override;
-  int LssuedAlarmRule(const std::string &reId, std::string &rule,
-                      const std::string &type, const std::string &op) override;
 
  private:
   //检查连接状态

@@ -1,6 +1,7 @@
 #include "internal/app/north/north_app.h"
 
 #include <iostream>
+#include <nlohmann/json.hpp>
 
 #include "configs/config_json.h"
 #include "internal/app/north/north_blob_pusher.h"
@@ -368,6 +369,28 @@ int NorthApp::BlobPusherDestory(IBlobPusher* bp) {
   return 0;
 }
 
+int NorthApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) {
+  Info("{} called", __FUNCTION__);
+  nlohmann::json requestJson;
+  requestJson = nlohmann::json::parse(requestJsonStr);
+  std::string param = requestJson["param"];
+  size_t pos = param.find('|');
+  if (pos == std::string::npos) return FORMAT_ERROR;
+  std::string appName = param.substr(0, pos);
+  // url判断
+  if (appName == "northApp") {
+    //本层执行
+  } else {
+    if (m_eventApp == nullptr)
+      return collectApp_->AdvanceRPCSouth(requestJsonStr, response);
+    else
+      return m_eventApp->AdvanceRPCSouth(requestJsonStr, response);
+  }
+  return NOT_EXIST_ERROR;
+}
+
+int NorthApp::AdvanceRPCNorth(const std::string& requestJson, std::string& response) { return 0; }
+
 int NorthApp::Open(BlobInfo& info) {
   std::list<XnorthOption> listOptions;
   {
@@ -481,24 +504,6 @@ int NorthApp::Close(BlobInfo& info) {
   }
   Info("NorthApp Close success, key:{} mime:{}", info.Key, info.Mime);
   return SUCCESS_X;
-}
-
-int NorthApp::LssuedAlarmRule(const std::string& reId, std::string& rule, const std::string& type,
-                              const std::string& op) {
-  if (m_eventApp == nullptr) {
-    Error("LssuedAlarmRule error");
-    return APP_START_ERROR;
-  }
-  if (op == RULE_OP_ADD) {
-    m_eventApp->AddRule(reId, rule, type);
-  } else if (op == RULE_OP_DEL) {
-    m_eventApp->DelRule(reId, type);
-  } else if (op == RULE_OP_GET) {
-    m_eventApp->GetRule(reId, rule, type);
-  } else if (op == RULE_OP_SET) {
-    m_eventApp->UpdateRule(reId, rule, type);
-  }
-  return 0;
 }
 
 int NorthApp::GetXnorthList(const XnorthName* request, XnorthConfigList* response) {

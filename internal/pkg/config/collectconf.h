@@ -51,10 +51,11 @@ struct AgentMgrConf {
   std::string substitute_path;    //取代配置目录
   std::string lua_extra_library;  // lua额外库加载列表
   std::string break_off_value;    //预设中断值
+  std::string collect_rule;       //采集逻辑
   FailQueueConf failQueue;        //失败队列配置
   CoroutineConf coroutine;        //协程配置（线程数）
   PriorityConf default_priority;  //命令优先级配置
-  XPACK(O(agents, template_path, protocol_path, alp_protocol_path, plugin_path, virtual_path, substitute_path, lua_extra_library, break_off_value, failQueue, coroutine, default_priority));
+  XPACK(O(agents, template_path, protocol_path, alp_protocol_path, plugin_path, virtual_path, substitute_path, lua_extra_library, break_off_value, collect_rule, failQueue, coroutine, default_priority));
 };
 
 //下游处理器topic配置

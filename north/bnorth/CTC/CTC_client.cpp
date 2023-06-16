@@ -3,6 +3,7 @@
 #include "CTC_center.h"
 #include "CTC_define.h"
 #include "CTC_message.h"
+#include "alarm/b_alarm_mgr.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/system/system.h"
 #include "src/common_util.h"
@@ -338,6 +339,66 @@ bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
     if (ackInfo.Result == EnumResult::SUCCESS) {
       //告警上报成功
       Info("bnorth: SEND_ALARM SUCCESS");
+      return true;
+    } else {
+      //告警上报失败
+      Error("bnorth: UploadAlarm {} Failed, FailureCode:{}, FailureCause:{}", m_SCConf.URL, ackInfo.FailureCode,
+            ackInfo.FailureCause);
+      // auto alarmMgr = CTCCenter::GetInstance().GetAlarmMgr()->
+      CTCCenter::GetInstance().GetAlarmMgr()->AddNotUpLoad(eventInfo.guid, eventInfo);
+    }
+    if (!ackInfo.FailureSerialNo.empty()) {
+    }
+  } else {
+    // SC断开连接
+    CTCCenter::GetInstance().GetAlarmMgr()->AddNotUpLoad(eventInfo.guid, eventInfo);
+  }
+
+  return true;
+}
+
+bool CTCClient::UploadUnreportedAlarms(std::vector<EventInfo>& events) {
+  if (!CheckSCServerAvailable()) {
+    Error("bnorth: SC service not available when {}", __FUNCTION__);
+    return false;
+  }
+  //
+  CommonAlarmInfo<TAlarmList> respInfo;
+  for (auto& eventInfo : events) {
+    TAlarmInfo alarm;
+    int index = eventInfo.ruleId.find("-");
+    std::string deviceID = eventInfo.ruleId.substr(0, index);  //第三方的设备id
+    std::string spid = eventInfo.ruleId.substr(index + 1);     //第三方的设备id
+    alarm.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
+    alarm.SerialNo = eventInfo.number;
+    alarm.DeviceID = deviceID;
+    alarm.SPID = spid;
+    alarm.AlarmDesc = eventInfo.description;
+    alarm.StartTime = xbrother::util::GetLocalTime(eventInfo.state.createtime);
+    alarm.EndTime = xbrother::util::GetLocalTime(eventInfo.state.recovetime);
+    alarm.AlarmLevel = EnumAlarmLevel(eventInfo.level);
+    alarm.AlarmFlag = eventInfo.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
+    alarm.TriggerVal = atof(eventInfo.state.snapshot.c_str());
+    respInfo.Values.TAlarmList.push_back(alarm);
+  }
+
+  SoapMessage req({"SEND_ALARM", "601"}, std::make_shared<UserData>(respInfo));
+
+  //注册的回包可能没有时间戳和签名
+  const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
+  auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
+  const auto& soapClient = m_clientFactory.GetClient();
+
+  SoapResponse resp;
+  if (soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, msgCvt)) {
+    UploadAlarmACKInfo ackInfo;
+    resp.userData->GetObject(ackInfo);
+    if (ackInfo.Result == EnumResult::SUCCESS) {
+      //告警上报成功
+      Info("bnorth: SEND_ALARM SUCCESS");
+      for (auto& eventInfo : events) {
+        CTCCenter::GetInstance().GetAlarmMgr()->DelNotUpLoad(eventInfo.guid);
+      }
       return true;
     } else {
       //告警上报失败

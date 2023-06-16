@@ -1082,5 +1082,59 @@ void EventApp::UpdateSigleProcessChain(const string& reId) {
   }
 }
 
+int EventApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) {
+  /*requestJson格式：
+{param:识别参数，
+ url:调用接口名，
+ requestBody:请求体
+ }
+*/
+
+  nlohmann::json requestJson;
+  requestJson = nlohmann::json::parse(requestJsonStr);
+  if (!requestJson.contains("param")) return PARAMS_ERROR;
+  if (!requestJson.contains("requestBody")) return PARAMS_ERROR;
+
+  std::string param = requestJson["param"];
+  std::string requestBody = requestJson["requestBody"];
+  std::vector<std::string> tokens;
+  std::stringstream ss(param);
+  std::string item;
+  while (std::getline(ss, item, '|')) {
+    tokens.push_back(item);
+  }
+  if (tokens.empty()) return PARAMS_ERROR;
+
+  std::string appName = tokens.front();
+  // url判断
+  if (appName == "eventApp") {
+    if (tokens.size() < 2) return PARAMS_ERROR;
+    //本层执行
+    if (tokens[1] == "rule") {
+      if (tokens.size() < 5) return PARAMS_ERROR;
+      DispatchRule(tokens[2], tokens[3], tokens[4], requestBody);
+    }
+
+  } else {
+    return m_collectApp->AdvanceRPCSouth(requestJsonStr, response);
+  }
+  return NOT_EXIST_ERROR;
+}
+
+int EventApp::AdvanceRPCNorth(const std::string& requestJson, std::string& response) { return 0; }
+
+int EventApp::DispatchRule(const string& op, const string& reId, const string& type, string& rule) {
+  if (op == RULE_OP_ADD) {
+    AddRule(reId, rule, type);
+  } else if (op == RULE_OP_DEL) {
+    DelRule(reId, type);
+  } else if (op == RULE_OP_GET) {
+    GetRule(reId, rule, type);
+  } else if (op == RULE_OP_SET) {
+    UpdateRule(reId, rule, type);
+  }
+  return SUCCESS_X;
+}
+
 }  // namespace xboard
 }  // namespace xbrother

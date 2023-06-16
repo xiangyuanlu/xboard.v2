@@ -9,11 +9,7 @@
 namespace xbrother {
 namespace xboard {
 
-BCenter::BCenter() {
-  // m_alarmMgr = std::make_shared<BAlarmMgr>();
-  // m_storageMgr = std::make_shared<StorageMgr>();
-  // m_ftpServerMgr = std::make_shared<BFtpServerMgr>();
-}
+BCenter::BCenter() {}
 
 //平台初始化
 int BCenter::InitPlatform(INorthPlatform* pl) {
@@ -29,10 +25,9 @@ int BCenter::InitPlatform(INorthPlatform* pl) {
 }
 
 void BCenter::SetCallBack() {
-  m_alarmMgr->SetLssuedAlarmRuleFunc(
-      [&](const std::string& reId, std::string& rule, const std::string& _type, const std::string& op) {
-        return m_pl->LssuedAlarmRule(reId, rule, _type, op);
-      });
+  m_alarmMgr->SetLssuedAlarmRuleFunc([&](const std::string& requestJson, std::string& response) {
+    return m_pl->AdvanceRPCSouth(requestJson, response);
+  });
 }
 
 int BCenter::SubscribeSpotValue() {
