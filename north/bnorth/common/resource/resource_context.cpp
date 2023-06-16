@@ -77,7 +77,7 @@ bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map
 }
 
 /**
- * @brief 校验配置表
+ * @brief 校验配置表,去除ID前后空格和空行
  * 表头必须是配置的表头，每行要么为空，要么rowsize与表头相同
  *
  * @param path 文件绝对路径
@@ -98,13 +98,18 @@ bool ResourceContext::CheckFile(const std::string& path, const std::unordered_ma
     }
   }
   for (size_t i = 0, n = tempDoc.GetRowCount(); i < n; ++i) {
-    auto rowData = tempDoc.GetRow<std::string>(i);
-    int currSize = rowData.size();
+    auto rowDatas = tempDoc.GetRow<std::string>(i);
+    int currSize = rowDatas.size();
     if (currSize > 1 && currSize != rowSize) {
       errorMsg = "第" + std::to_string(i + 1) + "行数据异常";
       return false;
     }
+    for (auto& rowData : rowDatas) {
+      rowData = bnorth_util::Trim(rowData);
+    }
+    tempDoc.SetRow(i, rowDatas);
   }
+  tempDoc.Save();
   return true;
 }
 
