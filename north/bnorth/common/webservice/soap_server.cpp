@@ -69,6 +69,13 @@ bool SoapServer::StartHttpServer() {
         res.set_status_and_content(cinatra::status_type::bad_request, "bad request");
       },
       AccessController{m_serverOption});
+  //禁止访问静态资源
+  m_http_server->set_download_check([this](cinatra::request &req, cinatra::response &res) {
+    Error("bnorth: unauthorized access to 0.0.0.0:/{}", req.get_res_path());
+    return false;
+  });
+  //防止自动生成www目录 TODO考虑管理该目录
+  m_http_server->set_static_dir("/tmp/www");
 
   std::string errResult;
 

@@ -162,7 +162,7 @@ void ResourceContext::Save2File() { m_doc.Save(); }
 void ResourceContext::BackupFile(const std::string& path) {
   m_backupPath = path + ".backup";
   std::string cmd = "cp " + path + " " + m_backupPath;
-  Info("bnorth: execute backup file command: {}", cmd);
+  OpDebug("bnorth: execute backup file command: {}", cmd);
   system(cmd.c_str());
 }
 
