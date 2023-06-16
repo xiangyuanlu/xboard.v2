@@ -342,6 +342,11 @@ bool CTCCenter::Control(const std::string& resourceID, const std::string& sValue
   return false;
 }
 
+void CTCCenter::SetWhiteList(const std::vector<std::string>& whiteList) {
+  std::lock_guard<std::mutex> locker(m_cfg->serverOption->mtx);
+  m_cfg->serverOption->whiteList = whiteList;
+}
+
 bool CTCCenter::InitConfig() {
   //加载配置文件
   std::string cfgFilePath =
@@ -506,7 +511,7 @@ bool CTCCenter::CheckUploadedFile(const XnorthOption& northOption, std::string& 
                                           CTCDefine::DEFAULT_FILE_NAME, m_cfg->commonConf.BNorthHome);
     optionJson[CTCDefine::INIT_MAP] = res ? m_cfg->commonConf.fileConf.initMap : CTCDefine::DEFAULT_FILE_NAME;
     if (!ResourceMgr::GetInstance()->LoadCSVResource(m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap))
-      return CONFIG_ERROR;
+      return false;
   }
 
   if (loadFlag) {

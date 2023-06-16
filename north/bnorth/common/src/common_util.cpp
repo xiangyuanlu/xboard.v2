@@ -54,6 +54,14 @@ bool SaveJsonFile(const std::string& filePath, const std::string& content) {
   return true;
 }
 
+std::string Trim(const std::string& str) {
+  std::size_t first = 0;
+  std::size_t last = str.size() - 1;
+  while (first <= last && str[first] == ' ') ++first;
+  while (last >= first && str[last] == ' ') --last;
+  return str.substr(first, last - first + 1);
+}
+
 //获取TF卡名称
 std::string GetTFCard() {
   FILE* pp = popen("cat /proc/mounts | grep \"/media/mmcblk\"", "r");

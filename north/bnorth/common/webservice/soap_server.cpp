@@ -69,6 +69,11 @@ bool SoapServer::StartHttpServer() {
         res.set_status_and_content(cinatra::status_type::bad_request, "bad request");
       },
       AccessController{m_serverOption});
+  //禁止访问静态资源
+  m_http_server->set_download_check([this](cinatra::request &req, cinatra::response &res) {
+    Error("bnorth: unauthorized access to 0.0.0.0:/{}", req.get_res_path());
+    return false;
+  });
 
   std::string errResult;
 
@@ -103,12 +108,15 @@ void SoapServer::RunHttpServer() {
 bool SoapServer::AccessController::before(cinatra::request &req, cinatra::response &resp) {
   auto conn = req.get_conn<cinatra::NonSSL>();
   auto sourceIP = conn->remote_ip_port().first;
-  if (!IPInWhiteList(sourceIP, m_serverOption->whiteList)) {
-    Error("bnorth: intercept IP: {}, code: IP_OUTOFACL_ERROR", sourceIP);
-    resp.set_status_and_content(cinatra::status_type::forbidden, "IP_OUTOFACL_ERROR");
-    return false;
+  bool addressable;
+  {
+    std::lock_guard<std::mutex> locker(m_serverOption->mtx);
+    addressable = IPInWhiteList(sourceIP, m_serverOption->whiteList);
   }
-  return true;
+  if (addressable) return true;
+  Error("bnorth: intercept IP: {}, code: IP_OUTOFACL_ERROR", sourceIP);
+  resp.set_status_and_content(cinatra::status_type::forbidden, "IP_OUTOFACL_ERROR");
+  return false;
 }
 
 }  // namespace xboard

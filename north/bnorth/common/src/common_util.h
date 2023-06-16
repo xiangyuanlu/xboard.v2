@@ -15,6 +15,8 @@ bool ParseJsonFile(const std::string& filePath, std::string& result);
 
 bool SaveJsonFile(const std::string& filePath, const std::string& content);
 
+std::string Trim(const std::string& str);
+
 std::string GetTFCard();
 
 template <typename T>

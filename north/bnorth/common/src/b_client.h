@@ -63,6 +63,10 @@ class BClient {
   virtual void Stop() = 0;
   //释放资源,Center主动调用
   virtual void Release() = 0;
+  //上报数据，可供外部调用；外部调用前，应先检查m_clientState，避免浪费性能
+  //在内部做错误拦截，使用时检查返回指针不为空时应当为可信的回包
+  virtual std::shared_ptr<UserData> SendToSCRegister(const SoapMessage& request) = 0;
+  virtual std::shared_ptr<UserData> SendToSCWorker(const SoapMessage& request) = 0;
   /*发送调试报文,返回收发包结果
   {
     "command":{pkType}

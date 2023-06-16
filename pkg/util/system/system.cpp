@@ -155,6 +155,7 @@ float GetMemoryUsageRatio1() {
   unsigned long memActive;
   unsigned long memInactive;
   while (std::getline(memInfo, line)) {
+    if (line.find("Swap") != std::string::npos) continue;
     if (line.find("MemTotal:") != std::string::npos) {
       memTotal = std::atol(line.substr(line.find(":") + 1).c_str());
     } else if (line.find("MemFree:") != std::string::npos) {
@@ -188,7 +189,7 @@ float GetMemoryUsageRatio1() {
 float GetDiskUsageRatio() {
   struct statfs sfs;
   float disk_have = 0.f;
-  int ret = statfs("/", &sfs);
+  statfs("/", &sfs);
   disk_have = (sfs.f_blocks - sfs.f_bfree) * 100 * 1.0 / (sfs.f_blocks - sfs.f_bfree + sfs.f_bavail) * 1.0 + 1;
   return disk_have;
 }

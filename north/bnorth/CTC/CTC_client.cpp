@@ -21,13 +21,17 @@ std::string CTCClient::GetStatusDescription(BClientState clientState) {
   } else if (clientState < BClientState::Destroyed) {
     return "通信异常";
   }
-  return "未知状态";
+  //暂时都用初始化
+  // return "未知状态";
+  return "初始化";
 }
 
 void CTCClient::InitMessageProxy() {
   auto messageProxy = std::make_shared<SoapMessageProxy>(
       std::make_shared<SafetyStringConverter>(soapTemplateMgr.GetInputTemplate(), m_registerConf.password),
       std::make_shared<SafetySoapMessageConverter>(soapTemplateMgr.GetOutputTemplate(), m_registerConf.password));
+  // SC注册机和采集机的回包格式不同
+  m_registerRespMsgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
   m_clientFactory.UpdateMessageProxy(messageProxy);
 }
 
@@ -85,8 +89,8 @@ bool CTCClient::UpdateOption(const nlohmann::json& sourceJson) {
     m_registerConf.password = *registerPasswordIt;
   }
 
-  //也从页面配置加载采集机信息，以便调试时不需要注册就能上报
-  if (CTCCenter::GetInstance().GetCTCConfig()->debugConf.noRegisterRequired) {
+  //也从页面配置加载采集机信息，避免每次重启时重新向SC注册
+  if (m_SCConf.IP.empty()) {
     auto SC_IPIt = sourceJson.find(CTCDefine::SC_IP);
     auto SC_portIt = sourceJson.find(CTCDefine::SC_PORT);
     if (SC_IPIt != sourceJson.end() && SC_portIt != sourceJson.end()) {
@@ -162,6 +166,49 @@ void CTCClient::Release() {
   }
 }
 
+//往SC注册机发报文
+std::shared_ptr<UserData> CTCClient::SendToSCRegister(const SoapMessage& request) {
+  SoapResponse resp;
+  if (m_clientFactory.GetClient()->SendRequest(m_registerConf.URL, request,
+                                               m_clientFactory.GetMessageProxy()->GetStringConverter(), resp,
+                                               m_registerRespMsgCvt)) {
+    CommonACKInfo ackInfo;
+    resp.userData->GetObject(ackInfo);
+    if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.Result == EnumResult::SUCCESS_CODE) return resp.userData;
+
+    Error("bnorth: SUClient {} {} {} failed, FailureCode:{}, FailureCause:{}", m_registerConf.name,
+          request.GetPkType().Name, m_registerConf.URL, ackInfo.FailureCode, ackInfo.FailureCause);
+  } else {
+    Error("bnorth: SUClient {} {} {} failed, http status:{}", m_registerConf.name, request.GetPkType().Name,
+          m_registerConf.URL, resp.status);
+  }
+  return nullptr;
+}
+
+//往SC采集机发报文(PS:建议在调用前提前检查CheckSCWorkerAvailable，避免源结构体转化后才发现不可用 浪费性能)
+std::shared_ptr<UserData> CTCClient::SendToSCWorker(const SoapMessage& request) {
+  if (!CheckSCWorkerAvailable()) {
+    Error("bnorth: SUClient {} {} failed because SC service not available", m_registerConf.name,
+          request.GetPkType().Name);
+    return nullptr;
+  }
+
+  SoapResponse resp;
+  if (m_clientFactory.GetClient()->SendRequest(
+          m_SCConf.URL, request, m_clientFactory.GetMessageProxy()->GetStringConverter(), resp, m_registerRespMsgCvt)) {
+    CommonACKInfo ackInfo;
+    resp.userData->GetObject(ackInfo);
+    if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.Result == EnumResult::SUCCESS_CODE) return resp.userData;
+
+    Error("bnorth: SUClient {} {} {} failed, FailureCode:{}, FailureCause:{}", m_registerConf.name,
+          request.GetPkType().Name, m_SCConf.URL, ackInfo.FailureCode, ackInfo.FailureCause);
+  } else {
+    Error("bnorth: SUClient {} {} {} failed, http status:{}", m_registerConf.name, request.GetPkType().Name,
+          m_SCConf.URL, resp.status);
+  }
+  return nullptr;
+}
+
 bool CTCClient::CommandLog(const std::string& reqArgs, std::string& result) {
   nlohmann::json reqJson = nlohmann::json::parse(reqArgs);
   auto pkTypeIt = reqJson.find("PK_Type");
@@ -174,13 +221,12 @@ bool CTCClient::CommandLog(const std::string& reqArgs, std::string& result) {
   if (*pkTypeIt == CTCPkType::LOGIN || *pkTypeIt == CTCPkType::SUREADY) {
     targetURL = m_registerConf.URL;
   } else {
-    if (!CheckSCServerAvailable()) {
-      result = "未获取SC采集机IP或开启跳过登录设置";
+    if (!CheckSCWorkerAvailable()) {
+      result = "无法建立与SC采集机的通信";
       return false;
     }
     targetURL = m_SCConf.URL;
   }
-  const auto& soapClient = m_clientFactory.GetClient();
   auto reqMsg = CreateRequestMsg(*pkTypeIt, *argsIt);
   auto sendCallback = [&result](const std::string& req, const std::string& resp) {
     rapidxml::xml_document<> doc;
@@ -190,7 +236,7 @@ bool CTCClient::CommandLog(const std::string& reqArgs, std::string& result) {
     rapidxml::print(std::back_inserter(reqStr), doc, 0);
     result = reqStr + resp;
   };
-  soapClient->SendRequest(targetURL, reqMsg, sendCallback);
+  m_clientFactory.GetClient()->SendRequest(targetURL, reqMsg, sendCallback);
   return true;
 }
 
@@ -204,13 +250,22 @@ void CTCClient::Run() {
     Info("bnorth: SUClient {} exit Login", m_registerConf.name);
     return;
   }
+  Info("bnorth: SUClient {} work on SC_IP:{}, SC_Port:{}", m_registerConf.name, m_SCConf.IP, m_SCConf.port);
   m_clientState = BClientState::Serving;
-  //其他持续业务
+
+  //启动其他持续业务
+
+  //心跳 PS：阻塞
+  //等待一轮心跳周期，开始心跳
+  {
+    std::unique_lock<std::mutex> lock(m_runMtx);
+    m_runVar.wait_for(lock, std::chrono::seconds(CTCCenter::GetInstance().GetCTCConfig()->heartbeatConf.regularCycle));
+  }
+  Heartbeat();
 }
 
 bool CTCClient::Login() {
   m_clientState = BClientState::Registering;
-  const auto& soapClient = m_clientFactory.GetClient();
   const auto& ctcConfig = CTCCenter::GetInstance().GetCTCConfig();
   LoginInfo loginInfo;
   loginInfo.SUID = ctcConfig->localInfoConf.SUID;
@@ -222,34 +277,22 @@ bool CTCClient::Login() {
   loginInfo.SUHardVer = ctcConfig->localInfoConf.hardwareVersion;
   loginInfo.SUVendor = ctcConfig->localInfoConf.manufacturer;
   loginInfo.SUSoftVer = ctcConfig->localInfoConf.softwareVersion;
-
   SoapMessage req({CTCPkType::LOGIN, CTCPkType::LOGIN_CODE}, std::make_shared<UserData>(loginInfo));
-  //注册的回包可能没有时间戳和签名
-  const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
-  auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
+
   Info("bnorth: SUClient {} LOGIN {} ......", m_registerConf.name, m_registerConf.URL);
   while (m_runFlag) {
-    SoapResponse resp;
-    if (soapClient->SendRequest(m_registerConf.URL, req, strCvt, resp, msgCvt)) {
+    auto respUserData = SendToSCRegister(req);
+    if (respUserData) {
       LoginACKInfo ackInfo;
-      resp.userData->GetObject(ackInfo);
-      if (ackInfo.Result == EnumResult::SUCCESS) {
-        //注册成功，结束
-        m_SCConf.IP = ackInfo.SCIP;
-        m_SCConf.port = ackInfo.SCPort;
-        m_SCConf.URL = "http://" + m_SCConf.IP + ":" + m_SCConf.port + m_SCConf.address;
-        Info("bnorth: SUClient {} LOGIN {} SUCCESS, work on SC_IP:{}, SC_Port:{}", m_registerConf.name,
-             m_registerConf.URL, m_SCConf.IP, m_SCConf.port);
-        return true;
-      } else {
-        //注册失败:TODO:视情况结束注册行为
-        Error("bnorth: SUClient {} LOGIN {} Failed, FailureCode:{}, FailureCause:{}", m_registerConf.name,
-              m_registerConf.URL, ackInfo.FailureCode, ackInfo.FailureCause);
-      }
-    } else {
-      Error("bnorth: SUClient {} LOGIN {} Failed, http status:{}, response body:\n{}", m_registerConf.name,
-            m_registerConf.URL, resp.status, std::string(resp.respBody.data(), resp.respBody.size()));
+      respUserData->GetObject(ackInfo);
+      m_SCConf.IP = ackInfo.SCIP;
+      m_SCConf.port = ackInfo.SCPort;
+      m_SCConf.URL = "http://" + m_SCConf.IP + ":" + m_SCConf.port + m_SCConf.address;
+      CTCCenter::GetInstance().SetWhiteList(ackInfo.ACL);
+      Info("bnorth: SUClient {} LOGIN {} SUCCESS", m_registerConf.name, m_registerConf.URL);
+      return true;
     }
+    //防止注册过程中服务被停止
     if (!m_runFlag) {
       Info("bnorth: SUClient {} stop and exit LOGIN", m_registerConf.name);
       break;
@@ -268,42 +311,68 @@ bool CTCClient::CheckLogin() {
   SUIDInfo reqInfo;
   reqInfo.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
   SoapMessage req({CTCPkType::SUREADY, CTCPkType::SUREADY_CODE}, std::make_shared<UserData>(reqInfo));
-  const auto& soapClient = m_clientFactory.GetClient();
-  //确认注册的回包可能没有时间戳和签名
-  const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
-  auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
-  SoapResponse resp;
-  if (!soapClient->SendRequest(m_registerConf.URL, req, strCvt, resp, msgCvt)) {
-    Error("bnorth: SUClient {} send SUREADY {} Failed, http status:{}, response body:\n{}", m_registerConf.name,
-          m_registerConf.URL, resp.status, std::string(resp.respBody.data(), resp.respBody.size()));
-    return false;
+  if (SendToSCRegister(req)) {
+    Info("bnorth: SUClient {} already login {}", m_registerConf.name, m_registerConf.URL);
+    return true;
   }
-  CommonACKInfo ackInfo;
-  resp.userData->GetObject(ackInfo);
-
-  Info("bnorth: CheckLogin on {} result: {}, FailureCode:{}, FailureCause:{}", m_registerConf.URL, ackInfo.Result,
-       ackInfo.FailureCode, ackInfo.FailureCause);
-  if (ackInfo.Result != EnumResult::SUCCESS) {
-    return false;
-  }
-  return true;
+  return false;
 }
 
-//在SU主动上报前,检查服务是否可用
-bool CTCClient::CheckSCServerAvailable() {
-  if (m_SCConf.URL.empty()) {
-    return false;
+//检查SC采集机/工作机服务是否可用
+bool CTCClient::CheckSCWorkerAvailable() { return BClientState::Serving == m_clientState; }
+
+//持续发送SUREADY作为心跳
+void CTCClient::Heartbeat() {
+  /* 每次心跳最多重试perRetryTimes，均失败时才心跳失败
+     累积心跳失败次数达到failureThreshold时，心跳变速
+     客户端停止服务时，停止心跳  */
+  const auto& heartbeatConf = CTCCenter::GetInstance().GetCTCConfig()->heartbeatConf;
+
+  int failedCount = 0;
+  while (m_runFlag) {
+    PkType reqPKType{CTCPkType::SUREADY, CTCPkType::SUREADY_CODE};
+    SUIDInfo reqInfo;
+    reqInfo.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
+    SoapMessage req(reqPKType, std::make_shared<UserData>(reqInfo));
+    if (SendToSCRegister(req)) {
+      //复位
+      m_clientState = BClientState::Serving;
+      failedCount = 0;
+    } else {
+      bool retrySuccess = false;
+      //失败之后再至多尝试retryTimes次
+      for (int i = 1; m_runFlag && i < heartbeatConf.perRetryTimes; i++) {
+        //重新读取SUID防止被更新
+        reqInfo.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
+        SoapMessage reRequest(reqPKType, std::make_shared<UserData>(reqInfo));
+        retrySuccess = nullptr != SendToSCRegister(reRequest);
+        if (retrySuccess) break;
+      }
+      if (retrySuccess) {
+        //复位
+        m_clientState = BClientState::Serving;
+        failedCount = 0;
+      } else {
+        failedCount++;
+        if (failedCount >= heartbeatConf.failureThreshold) {
+          //通信异常，暂用BadServer即可
+          m_clientState = BClientState::BadServer;
+          Error("bnorth: SUClient {} heartbeat failed, count {}", m_registerConf.name, failedCount);
+        }
+      }
+    }
+    if (!m_runFlag) return;
+
+    //下一次心跳时间
+    int nextHeartbeat =
+        BClientState::Serving == m_clientState ? heartbeatConf.regularCycle : heartbeatConf.disconnectedCycle;
+    std::unique_lock<std::mutex> lock(m_runMtx);
+    m_runVar.wait_for(lock, std::chrono::seconds(nextHeartbeat));
   }
-  //服务不可用,也没开启允许未注册调试
-  if (BClientState::Serving != m_clientState &&
-      !CTCCenter::GetInstance().GetCTCConfig()->debugConf.noRegisterRequired) {
-    return false;
-  }
-  return true;
 }
 
 bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
-  if (!CheckSCServerAvailable()) {
+  if (!CheckSCWorkerAvailable()) {
     Error("bnorth: SC service not available when {}", __FUNCTION__);
     return false;
   }
@@ -329,11 +398,11 @@ bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
 
   //注册的回包可能没有时间戳和签名
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
-  auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
+
   const auto& soapClient = m_clientFactory.GetClient();
 
   SoapResponse resp;
-  if (soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, msgCvt)) {
+  if (soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_registerRespMsgCvt)) {
     UploadAlarmACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
     if (ackInfo.Result == EnumResult::SUCCESS) {
@@ -413,7 +482,7 @@ bool CTCClient::UploadUnreportedAlarms(std::vector<EventInfo>& events) {
 }
 
 bool CTCClient::AskSchemeconfig() {
-  if (!CheckSCServerAvailable()) {
+  if (!CheckSCWorkerAvailable()) {
     Error("bnorth: SC service not available when {}", __FUNCTION__);
     return false;
   }
@@ -423,9 +492,9 @@ bool CTCClient::AskSchemeconfig() {
   const auto& soapClient = m_clientFactory.GetClient();
   //确认注册的回包可能没有时间戳和签名
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
-  auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
+
   SoapResponse resp;
-  if (!soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, msgCvt)) {
+  if (!soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_registerRespMsgCvt)) {
     return false;
   }
   CommonACKInfo ackInfo;
@@ -440,7 +509,7 @@ bool CTCClient::AskSchemeconfig() {
 }
 
 bool CTCClient::AskFactotyConfig() {
-  if (!CheckSCServerAvailable()) {
+  if (!CheckSCWorkerAvailable()) {
     Error("bnorth: SC service not available when {}", __FUNCTION__);
     return false;
   }
@@ -451,9 +520,9 @@ bool CTCClient::AskFactotyConfig() {
   const auto& soapClient = m_clientFactory.GetClient();
   //确认注册的回包可能没有时间戳和签名
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
-  auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
+
   SoapResponse resp;
-  if (!soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, msgCvt)) {
+  if (!soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_registerRespMsgCvt)) {
     return false;
   }
   CommonACKInfo ackInfo;
@@ -468,7 +537,7 @@ bool CTCClient::AskFactotyConfig() {
 }
 
 bool CTCClient::SendFactotyConfig() {
-  if (!CheckSCServerAvailable()) {
+  if (!CheckSCWorkerAvailable()) {
     Error("bnorth: SC service not available when {}", __FUNCTION__);
     return false;
   }
@@ -482,9 +551,9 @@ bool CTCClient::SendFactotyConfig() {
   const auto& soapClient = m_clientFactory.GetClient();
   //确认注册的回包可能没有时间戳和签名
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
-  auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
+
   SoapResponse resp;
-  if (!soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, msgCvt)) {
+  if (!soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_registerRespMsgCvt)) {
     return false;
   }
   CommonACKInfo ackInfo;

@@ -1,3 +1,5 @@
+// rapidcsv的空行会加载为包含一个空字符串的数组
+
 #include "resource_context.h"
 
 #include <unistd.h>
@@ -29,16 +31,17 @@ bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map
 
   m_doc.Load(path);
   auto rowCount = m_doc.GetRowCount();
+  auto columnSize = m_doc.GetColumnNames().size();
   if (rowCount <= 0) return false;
   //通知各模块清理ID引用
   for (const auto& funcIt : m_name2clearFunc) {
     if (funcIt.second) funcIt.second();
   }
+  decltype(rowCount) loadedCount = 0;
   SpotDataGroup currSpotGroup;
-  decltype(rowCount) currRow = 0;
-
-  while (currRow < rowCount) {
+  for (decltype(rowCount) currRow = 0; currRow < rowCount; currRow++) {
     auto cellValues = m_doc.GetRow<std::string>(currRow);
+    if (cellValues.size() != columnSize) continue;
 
     const std::string& thirdDid = cellValues[thirdDidIndex];
     const std::string& spid = cellValues[spidIndex];
@@ -58,7 +61,7 @@ bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map
     SpotProxy<std::vector<std::string>> spotRow(spid, rid, cellValues);
     currSpotGroup.spotProxys.emplace(spid, spotRow);
     m_spid2index[thirdDid + "-" + spid] = currRow;
-    currRow++;
+    loadedCount++;
   }
   //通知各模块加载最后一组数据
   for (const auto& funcIt : m_name2loadFunc) {
@@ -66,13 +69,16 @@ bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map
   }
   //通知各模块解析结束
   for (const auto& funcIt : m_name2finishFunc) {
-    if (funcIt.second) funcIt.second(rowCount);
+    if (funcIt.second) funcIt.second(loadedCount);
   }
+  Info("bnorth: load {} spots from total {} row, csv file: {}", loadedCount, rowCount, path);
+  BackupFile(path);
   return true;
 }
 
 /**
- * @brief 校验配置表表头
+ * @brief 校验配置表,去除ID前后空格和空行
+ * 表头必须是配置的表头，每行要么为空，要么rowsize与表头相同
  *
  * @param path 文件绝对路径
  * @param sub2name 表头索引
@@ -87,10 +93,23 @@ bool ResourceContext::CheckFile(const std::string& path, const std::unordered_ma
   //以配置的索引文件为准
   for (const auto& [sub, labelName] : sub2name) {
     if (sub >= rowSize || labelName != colNames[sub]) {
-      errorMsg = "第" + std::to_string(sub) + "列:" + colNames[sub] + " 应为:" + labelName;
+      errorMsg = "第" + std::to_string(sub + 1) + "列:" + colNames[sub] + " 应为:" + labelName;
       return false;
     }
   }
+  for (size_t i = 0, n = tempDoc.GetRowCount(); i < n; ++i) {
+    auto rowDatas = tempDoc.GetRow<std::string>(i);
+    int currSize = rowDatas.size();
+    if (currSize > 1 && currSize != rowSize) {
+      errorMsg = "第" + std::to_string(i + 1) + "行数据异常";
+      return false;
+    }
+    for (auto& rowData : rowDatas) {
+      rowData = bnorth_util::Trim(rowData);
+    }
+    tempDoc.SetRow(i, rowDatas);
+  }
+  tempDoc.Save();
   return true;
 }
 
@@ -143,7 +162,7 @@ void ResourceContext::Save2File() { m_doc.Save(); }
 void ResourceContext::BackupFile(const std::string& path) {
   m_backupPath = path + ".backup";
   std::string cmd = "cp " + path + " " + m_backupPath;
-  Info("bnorth: execute backup file command: {}", cmd);
+  OpDebug("bnorth: execute backup file command: {}", cmd);
   system(cmd.c_str());
 }
 
