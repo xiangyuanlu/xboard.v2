@@ -31,7 +31,7 @@ void CTCClient::InitMessageProxy() {
       std::make_shared<SafetyStringConverter>(soapTemplateMgr.GetInputTemplate(), m_registerConf.password),
       std::make_shared<SafetySoapMessageConverter>(soapTemplateMgr.GetOutputTemplate(), m_registerConf.password));
   // SC注册机和采集机的回包格式不同
-  m_registerRespMsgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
+  m_regularRespMsgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
   m_clientFactory.UpdateMessageProxy(messageProxy);
 }
 
@@ -176,7 +176,7 @@ void CTCClient::Release() {
 ResponseType CTCClient::SendToSCRegister(const SoapMessage& req, SoapResponse& resp) {
   if (m_clientFactory.GetClient()->SendRequest(m_registerConf.URL, req,
                                                m_clientFactory.GetMessageProxy()->GetStringConverter(), resp,
-                                               m_registerRespMsgCvt)) {
+                                               m_regularRespMsgCvt)) {
     CommonACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
     if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.Result == EnumResult::SUCCESS_CODE)
@@ -200,7 +200,7 @@ ResponseType CTCClient::SendToSCWorker(const SoapMessage& req, SoapResponse& res
   }
 
   if (m_clientFactory.GetClient()->SendRequest(
-          m_SCConf.URL, req, m_clientFactory.GetMessageProxy()->GetStringConverter(), resp, m_registerRespMsgCvt)) {
+          m_SCConf.URL, req, m_clientFactory.GetMessageProxy()->GetStringConverter(), resp, m_regularRespMsgCvt)) {
     CommonACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
     if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.Result == EnumResult::SUCCESS_CODE)
@@ -411,7 +411,7 @@ bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
   const auto& soapClient = m_clientFactory.GetClient();
 
   SoapResponse resp;
-  if (soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_registerRespMsgCvt)) {
+  if (soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_regularRespMsgCvt)) {
     UploadAlarmACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
     if (ackInfo.Result == EnumResult::SUCCESS) {
@@ -436,7 +436,7 @@ bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
 }
 
 bool CTCClient::UploadUnreportedAlarms(std::vector<EventInfo>& events) {
-  if (!CheckSCServerAvailable()) {
+  if (!CheckSCWorkerAvailable()) {
     Error("bnorth: SC service not available when {}", __FUNCTION__);
     return false;
   }
@@ -464,11 +464,10 @@ bool CTCClient::UploadUnreportedAlarms(std::vector<EventInfo>& events) {
 
   //注册的回包可能没有时间戳和签名
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
-  auto msgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
   const auto& soapClient = m_clientFactory.GetClient();
 
   SoapResponse resp;
-  if (soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, msgCvt)) {
+  if (soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_regularRespMsgCvt)) {
     UploadAlarmACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
     if (ackInfo.Result == EnumResult::SUCCESS) {
@@ -503,7 +502,7 @@ bool CTCClient::AskSchemeconfig() {
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
 
   SoapResponse resp;
-  if (!soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_registerRespMsgCvt)) {
+  if (!soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_regularRespMsgCvt)) {
     return false;
   }
   CommonACKInfo ackInfo;
@@ -531,7 +530,7 @@ bool CTCClient::AskFactotyConfig() {
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
 
   SoapResponse resp;
-  if (!soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_registerRespMsgCvt)) {
+  if (!soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_regularRespMsgCvt)) {
     return false;
   }
   CommonACKInfo ackInfo;
@@ -562,7 +561,7 @@ bool CTCClient::SendFactotyConfig() {
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
 
   SoapResponse resp;
-  if (!soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_registerRespMsgCvt)) {
+  if (!soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_regularRespMsgCvt)) {
     return false;
   }
   CommonACKInfo ackInfo;

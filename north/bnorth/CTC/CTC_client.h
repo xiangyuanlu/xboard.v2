@@ -89,7 +89,7 @@ class CTCClient : public BClient {
   std::mutex m_runMtx;               //运行状态互斥量
   std::condition_variable m_runVar;  //运行状态条件变量
 
-  std::shared_ptr<SoapMessageConverter> m_registerRespMsgCvt;  //注册机回包的解码器
+  std::shared_ptr<SoapMessageConverter> m_regularRespMsgCvt;  //无时间戳和签名的解码器
 };
 
 }  // namespace xboard
