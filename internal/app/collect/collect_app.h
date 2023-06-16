@@ -91,6 +91,8 @@ class CollectApp : public IApp, public ISouthPlatform {
   IBlobPusher* BlobPusherCreate() override;
   int BlobPusherDestory(IBlobPusher* blobPusher) override;
   int GetCollectConfig(std::unordered_map<std::string, std::string>& config) override;
+  int AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) override;
+  int AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) override;
 
   int SetSpotStatus(const std::string& spotId, const XbrotherStatus& status);
   int GetSpotStatus(const std::string& spotId, XbrotherStatus& status);

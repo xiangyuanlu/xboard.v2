@@ -16,8 +16,9 @@
 namespace xbrother {
 namespace xboard {
 
-using LssuedAlarmRuleFunc =
-    std::function<int(const std::string &, std::string &, const std::string &, const std::string &)>;
+// using LssuedAlarmRuleFunc =
+//     std::function<int(const std::string &, std::string &, const std::string &, const std::string &)>;
+using LssuedAlarmRuleFunc = std::function<int(const std::string &requestJson, std::string &response)>;
 
 class BAlarmMgr {
  public:
@@ -60,12 +61,19 @@ class BAlarmMgr {
 
   int Clear();
 
- private:
-  int ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots);
+  bool AddNotUpLoad(const std::string &eventId, const EventInfo &eventInfo);
+  bool DelNotUpLoad(const std::string &eventId);
+  bool GetNotUpLoad(std::vector<EventInfo> &events, int count);
 
  private:
-  std::shared_ptr<BAlarmActive> m_activePtr;    //活跃告警
-  std::shared_ptr<BAlarmHistory> m_historyPtr;  //历史告警
+  int ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots);
+  std::string GetRuleRequestJson(const std::string &op, const std::string &reId, const std::string &type,
+                                 const std::string &rule);
+
+ private:
+  std::shared_ptr<BAlarmActive> m_activePtr;               //活跃告警
+  std::shared_ptr<BAlarmHistory> m_historyPtr;             //历史告警
+  std::unordered_map<std::string, EventInfo> m_notUpLoad;  //未上报的告警
   LssuedAlarmRuleFunc m_lssuedAlarmRulefunc;
 
   std::unordered_map<std::string, ResourceData> m_mapResource;

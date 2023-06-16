@@ -2,6 +2,9 @@
 
 #include <unistd.h>
 
+#include "pkg/util/log/log.h"
+//
+
 #include "CTC_client.h"
 #include "CTC_define.h"
 #include "CTC_enum.h"
@@ -62,6 +65,24 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
   m_ftpServerMgr->Init();
 
   return SUCCESS_X;
+}
+
+void CTCCenter::TimeLoop() {
+  while (m_runFlag) {
+    UploadUnreportedAlarms();
+    usleep(60 * 1000);
+  }
+}
+
+void CTCCenter::UploadUnreportedAlarms() {
+  std::vector<EventInfo> events;
+  const int maxCount = 10;
+  BCenter::GetAlarmMgr()->GetNotUpLoad(events, maxCount);
+  if (events.empty()) return;
+  auto clients = m_clientMgr->GetAllClients();
+  for (auto& [key, client] : clients) {
+    client->UploadUnreportedAlarms(events);
+  }
 }
 
 bool CTCCenter::GetStdConfig2Ftp() {
@@ -185,6 +206,12 @@ int CTCCenter::UpdateOption(const XnorthOption& option) {
     if (!clientPtr->UpdateOption(optionJson)) return CONFIG_ERROR;
   } else {
     if (!m_clientMgr->AddClient<CTCClient>(option.id(), optionJson)) return CONFIG_ERROR;
+  }
+
+  if (!m_runFlag) {
+    if (m_loopThread.joinable()) m_loopThread.join();
+    std::thread thread_loop(&CTCCenter::TimeLoop, this);
+    m_loopThread.swap(thread_loop);
   }
 
   return StartPlatformThreads();

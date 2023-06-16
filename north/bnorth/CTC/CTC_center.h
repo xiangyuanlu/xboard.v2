@@ -50,6 +50,8 @@ class CTCCenter : public BCenter {
   const CTCIndexer& GetIndexer() { return m_indexer; }
   const std::unique_ptr<CTCConf>& GetCTCConfig() { return m_cfg; }
 
+  void TimeLoop();
+
  private:
   CTCCenter() = default;
 
@@ -77,6 +79,8 @@ class CTCCenter : public BCenter {
 
   void GetDebugConfig(std::string& result);
 
+  void UploadUnreportedAlarms();
+
  private:
   std::unique_ptr<CTCConf> m_cfg;
 
@@ -84,7 +88,7 @@ class CTCCenter : public BCenter {
 
   CTCIndexer m_indexer;  //索引器
 
-  bool m_initFlg{false};
+  std::thread m_loopThread;  // 轮询线程
 };
 }  // namespace xboard
 }  // namespace xbrother

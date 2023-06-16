@@ -33,8 +33,9 @@ class CTCFileXml : public BFileXml {
   CTCFileXml();
   ~CTCFileXml();
   int UpdateGUID(const std::string& GUID);
-  void ParseParam(const std::string& path);
+  bool ParseParam(const std::string& path);
   void RemoveExpireDir();
+  std::vector<std::string> GetFileNameFromPath(const std::string& path);
 
  private:
   rapidxml::xml_document<> m_docHistory;

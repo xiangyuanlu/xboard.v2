@@ -24,6 +24,8 @@ class SouthPlatform : public ISouthPlatform {
   IBlobPusher *BlobPusherCreate() { return nullptr; };
   int BlobPusherDestory(IBlobPusher *bp) { return 0; };
   int GetCollectConfig(std::unordered_map<std::string, std::string> &config) { return 0; };
+  int AdvanceRPCSouth(const std::string &requestJsonStr, std::string &response) override { return 0; }
+  int AdvanceRPCNorth(const std::string &requestJsonStr, std::string &response) override { return 0; }
 };
 int main() {
   void *handle = dlopen("../libiio_driver.so", RTLD_NOW);

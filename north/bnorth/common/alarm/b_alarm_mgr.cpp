@@ -130,25 +130,63 @@ int BAlarmMgr::GetDevices(std::set<std::string> &devices) {
   return SUCCESS_X;
 }
 
+std::string BAlarmMgr::GetRuleRequestJson(const std::string &op, const std::string &reId, const std::string &type,
+                                          const std::string &rule) {
+  // param: eventApp|rule|op|reId|type
+  std::string requestBody;
+  std::string param;
+  param = "eventApp";
+  param += "|";
+  param += "rule";
+  param += "|";
+  param += RULE_OP_ADD;
+  param += "|";
+  param += reId;
+  param += "|";
+  param += type;
+  requestBody = rule;
+  nlohmann::json js;
+  js["param"] = param;
+  js["url"] = "";
+  js["requestBody"] = requestBody;
+  return js.dump();
+}
+
 int BAlarmMgr::AddRule(const string &reId, string &rule, const string &type) {
   // to do 需要做id转换
-  return m_lssuedAlarmRulefunc(reId, rule, type, RULE_OP_ADD);
+  /*requestJson格式：
+{param:识别参数，
+url:调用接口名，
+requestBody:请求体
+}
+*/
+  std::string requestJson;
+  std::string response;
+  requestJson = GetRuleRequestJson(RULE_OP_ADD, reId, type, rule);
+  return m_lssuedAlarmRulefunc(requestJson, response);
 }
 
 int BAlarmMgr::GetRule(const string &reId, string &rule, const string &type) {
-  // to do 需要做id转换
-  return m_lssuedAlarmRulefunc(reId, rule, type, RULE_OP_GET);
+  std::string requestJson;
+  std::string response;
+  requestJson = GetRuleRequestJson(RULE_OP_GET, reId, type, rule);
+  return m_lssuedAlarmRulefunc(requestJson, response);
 }
 
 int BAlarmMgr::UpdateRule(const string &reId, string &rule, const string &type) {
-  // to do 需要做id转换
-  return m_lssuedAlarmRulefunc(reId, rule, type, RULE_OP_SET);
+  std::string requestJson;
+  std::string response;
+  requestJson = GetRuleRequestJson(RULE_OP_SET, reId, type, rule);
+  return m_lssuedAlarmRulefunc(requestJson, response);
 }
 
 int BAlarmMgr::DelRule(const string &reId, const string &type) {
   // to do 需要做id转换
   std::string rule;
-  return m_lssuedAlarmRulefunc(reId, rule, type, RULE_OP_DEL);
+  std::string requestJson;
+  std::string response;
+  requestJson = GetRuleRequestJson(RULE_OP_DEL, reId, type, rule);
+  return m_lssuedAlarmRulefunc(requestJson, response);
 }
 
 int BAlarmMgr::AddActiveAlarm(const EventInfo &event) {
@@ -175,5 +213,26 @@ int BAlarmMgr::AddHistoryAlarm(const EventInfo &event) {
 }
 
 int BAlarmMgr::DelHistoryAlarm(const std::string &eventId) { return m_historyPtr->DelAlarm(eventId); }
+
+bool BAlarmMgr::AddNotUpLoad(const std::string &eventId, const EventInfo &eventInfo) {
+  m_notUpLoad[eventId] = eventInfo;
+  return true;
+}
+bool BAlarmMgr::DelNotUpLoad(const std::string &eventId) {
+  auto it = m_notUpLoad.find(eventId);
+  if (it != m_notUpLoad.end()) {
+    m_notUpLoad.erase(it);
+  }
+  return true;
+}
+
+bool BAlarmMgr::GetNotUpLoad(std::vector<EventInfo> &events, int count) {
+  for (auto &[key, info] : m_notUpLoad) {
+    events.push_back(info);
+    if (events.size() >= size_t(count)) break;
+  }
+  return true;
+}
+
 }  // namespace xboard
 }  // namespace xbrother

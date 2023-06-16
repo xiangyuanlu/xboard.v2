@@ -59,13 +59,10 @@ class NorthApp : public IApp, public INorthPlatform {
 
   void UnSubscribeEvent(const std::shared_ptr<IQueue>& queue) override;
 
-  int GetSnapValue(const std::vector<std::string>& ids,
-                   std::vector<SpotValue>& values) override;
+  int GetSnapValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values) override;
 
-  int GetHistoryValue(std::vector<std::string>& ids, uint64_t begin,
-                      uint64_t end,
-                      std::unordered_map<std::string, std::vector<SpotValue>>&
-                          res2values) override;
+  int GetHistoryValue(std::vector<std::string>& ids, uint64_t begin, uint64_t end,
+                      std::unordered_map<std::string, std::vector<SpotValue>>& res2values) override;
 
   int Control(const std::string& spot_id, const std::string& value) override;
 
@@ -73,9 +70,8 @@ class NorthApp : public IApp, public INorthPlatform {
 
   IBlobPusher* BlobPusherCreate() override;
   int BlobPusherDestory(IBlobPusher* bp) override;
-
-  int LssuedAlarmRule(const std::string& reId, std::string& rule, const std::string& type,
-                      const std::string& op) override;
+  int AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) override;
+  int AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) override;
 
   int Open(BlobInfo& info);
   int Write(BlobInfo& info, void* buf, int len);
@@ -96,8 +92,7 @@ class NorthApp : public IApp, public INorthPlatform {
   int PostXnorthStatus(const PostXnorthStatusReq* request,
                        Empty* response);  // 设置北向启停状态
   int GetSnapValue(const ResourceIDs* request, PullValueResp* response);
-  int GetHistoryValue(const GetHistoryValueReq* request,
-                      GetHistoryValueResp* response);
+  int GetHistoryValue(const GetHistoryValueReq* request, GetHistoryValueResp* response);
   int Control(const PostControlReq* request, Empty* response);
 
   int GetProgressMsg(const CommonReqMsg* request, ProgressMsg* response);
@@ -122,34 +117,29 @@ class NorthApp : public IApp, public INorthPlatform {
   std::shared_ptr<Northor> findNorthByName(const std::string& northName);
 
   //根据北向名称找到所有北向
-  std::list<XnorthOption> getNorthOptionsByNorthName(
-      const std::string& northName);
+  std::list<XnorthOption> getNorthOptionsByNorthName(const std::string& northName);
 
   //根据北向代理名设置北向代理
-  void setNorthByName(const std::string& northName,
-                      const std::shared_ptr<Northor>& northor);
+  void setNorthByName(const std::string& northName, const std::shared_ptr<Northor>& northor);
   //调用拓展接口(允许先初始化北向)
-  int advancedRPC(const CommonReqMsg* request, std::string& northorName,
-                  std::string& result);
+  int advancedRPC(const CommonReqMsg* request, std::string& northorName, std::string& result);
 
  private:
-  static NorthApp* g_pNorthApp;                    //北向服务单例
-  std::atomic<bool> isStarted;                     //服务启动标志
-  std::shared_ptr<NorthConf> cfg_;                 //服务配置
-  std::shared_ptr<NorthPluginManager> pluginMgr_;  //北向插件管理器
-  std::unordered_map<std::string, std::shared_ptr<Northor>>
-      nameToNorth_;                    //北向代理名与北向映射
-  std::shared_mutex nameToNorthLock_;  //映射互斥锁
-  IBroker* processApp_;                //上游的数据处理服务
-  ISouthPlatform* collectApp_;         //上游的采集业务
-  ITsdb* tsdbApp_;                     //同级的时序存储服务
-  EventApp* m_eventApp;                //告警App
-  std::atomic<int> valueQueueCount_;  //订阅测点队列总数
-  std::atomic<int> eventQueueCount_;  //订阅事件队列总数
+  static NorthApp* g_pNorthApp;                                            //北向服务单例
+  std::atomic<bool> isStarted;                                             //服务启动标志
+  std::shared_ptr<NorthConf> cfg_;                                         //服务配置
+  std::shared_ptr<NorthPluginManager> pluginMgr_;                          //北向插件管理器
+  std::unordered_map<std::string, std::shared_ptr<Northor>> nameToNorth_;  //北向代理名与北向映射
+  std::shared_mutex nameToNorthLock_;                                      //映射互斥锁
+  IBroker* processApp_;                                                    //上游的数据处理服务
+  ISouthPlatform* collectApp_;                                             //上游的采集业务
+  ITsdb* tsdbApp_;                                                         //同级的时序存储服务
+  EventApp* m_eventApp;                                                    //告警App
+  std::atomic<int> valueQueueCount_;                                       //订阅测点队列总数
+  std::atomic<int> eventQueueCount_;                                       //订阅事件队列总数
 
-  std::unordered_map<std::string, XnorthOption>
-      idToNorthOption_;               //北向id与北向配置信息
-  std::shared_mutex idToOptionLock_;  //映射互斥锁
+  std::unordered_map<std::string, XnorthOption> idToNorthOption_;  //北向id与北向配置信息
+  std::shared_mutex idToOptionLock_;                               //映射互斥锁
 
   std::list<IBlobPusher*> listBlobPusher_;  //北向推送录播文件
   std::shared_mutex blobPusherLock_;        //对于互斥锁

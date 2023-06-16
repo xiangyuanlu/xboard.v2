@@ -1,7 +1,9 @@
 
 #include "ctc_file_xml.h"
 
-#include <filesystem>
+// #include <filesystem>
+#include <dirent.h>
+
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
@@ -25,22 +27,22 @@ int CTCFileXml::SetParam(const std::string& type, const std::string& param) {
   return SUCCESS_X;
 }
 
-void CTCFileXml::ParseParam(const std::string& path) {
+bool CTCFileXml::ParseParam(const std::string& path) {
   if (!xbrother::util::FileExist(path)) {
     Error("bnorth:{} file config not exst!", path);
-    return;
+    return false;
   }
 
   nlohmann::json jsFtpCfg;
   std::ifstream file(path);
   if (!file.is_open()) {
     Error("bnorth: file_config parse error!");
-    return;
+    return false;
   }
   file >> jsFtpCfg;
   if (jsFtpCfg.is_discarded() || !jsFtpCfg.contains("fileParam")) {
     Error("bnorth: parse json error");
-    return;
+    return false;
   }
   auto fileParamCfg = jsFtpCfg["fileParam"];
   m_basePath = fileParamCfg["path"].get<std::string>();
@@ -48,6 +50,7 @@ void CTCFileXml::ParseParam(const std::string& path) {
   m_saveSize = fileParamCfg["saveSize"].get<int>();
   m_splitSize = fileParamCfg["splitSize"].get<int>();
   m_expire = fileParamCfg["expire"].get<int>();
+  return true;
 }
 
 int CTCFileXml::UpdateGUID(const std::string& GUID) {
@@ -62,10 +65,19 @@ int CTCFileXml::UpdateGUID(const std::string& GUID) {
 }
 
 int CTCFileXml::Init(const std::string& path, const std::string& SUID) {
-  ParseParam(path);
+  if (!ParseParam(path)) {
+    m_basePath = "/home/xbrother/tmpData/Spot";
+    m_expire = 7;
+    m_saveSize = 10;
+    m_splitSize = 1024;
+    m_interval = 100;
+    Error("bnorths: {}:file config parse error,use default confing", path);
+  }
+
   auto strTmpDate = xbrother::util::GetDateFileName();
   m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
   m_filePath = m_basePath + "/" + m_date;
+  xbrother::util::MakePath(m_basePath);
 
   RemoveExpireDir();
 
@@ -263,16 +275,37 @@ void CTCFileXml::RemoveExpireDir() {
     Error("base file path is empty");
     return;
   }
-  for (auto& entry : std::filesystem::directory_iterator(m_basePath)) {
-    if (entry.is_directory()) {
-      // std::cout << entry.path().filename().string() << std::endl;
-      auto date = entry.path().filename().string();
-      if (xbrother::util::IsDateExpire(date, m_expire)) {
-        std::string strCmd = "rm -r " + m_basePath + "/" + date;
-        std::system(strCmd.c_str());
-      }
+  auto fileNames = GetFileNameFromPath(m_basePath);
+  for (auto& filename : fileNames) {
+    if (xbrother::util::IsDateExpire(filename, m_expire)) {
+      std::string strCmd = "rm -r " + m_basePath + "/" + filename;
+      std::system(strCmd.c_str());
     }
   }
+}
+
+std::vector<std::string> CTCFileXml::GetFileNameFromPath(const std::string& path) {
+  if (path.empty()) {
+    Error("base file path is empty");
+    return {};
+  }
+
+  std::vector<std::string> subDir;
+  DIR* dir = opendir(path.c_str());
+  if (dir != nullptr) {
+    struct dirent* entry;
+    while ((entry = readdir(dir)) != nullptr) {
+      if (entry->d_type == DT_DIR) {
+        std::string name = entry->d_name;
+        if (name == "." || name == "..") {
+          continue;
+        }
+        subDir.push_back(name);
+      }
+    }
+    closedir(dir);
+  }
+  return subDir;
 }
 
 }  // namespace xboard

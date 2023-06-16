@@ -100,7 +100,7 @@ void supervise::run(int argc, char **args) {
         1000 * 60 * 6, [this] { loopWaitAll(); }, 1000 * 60 * 5);
     //30s检测一次进程服务端口是否正常
     msg.addTask(
-        60 * 1000, [this] { keepAlive(); }, 300000);
+        60 * 1000, [this] { keepAlive(); }, 60000);
     //注册wait处理
     msg.getBase()
         .safeCall([this] { wait(); });
@@ -211,7 +211,7 @@ void supervise::keepAlive() {
 
       if (resp.status != 200 && proc[cf.second.programName_]->state() == "RUNING") {
         processes::restart(cf.second.programName_);
-        SPDLOG_ERROR("program:{0} keep-alive detect falied ,rc:{} ,restart this program", cf.second.programName_, resp.status);
+        SPDLOG_ERROR("program:{0} keep-alive detect falied ,rc:{1} ,restart this program", cf.second.programName_, resp.status);
       }
       cli->close();
     }

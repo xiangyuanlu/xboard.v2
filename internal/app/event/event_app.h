@@ -19,6 +19,7 @@
 #include "internal/pkg/broker/broker.h"
 #include "internal/pkg/config/eventconf.h"
 #include "internal/pkg/proto/event/event.pb.h"
+#include "pkg/advancedRPC/advancedRPC.h"
 #include "pkg/util/timer/timer.h"
 
 using google::protobuf::Empty;
@@ -41,7 +42,7 @@ using namespace xbrother::util;
 namespace xbrother {
 namespace xboard {
 
-class EventApp : public IApp {
+class EventApp : public IApp, public IAdvancedRPC {
  public:
   static EventApp* GetInstance();
 
@@ -54,6 +55,9 @@ class EventApp : public IApp {
   std::string GetName() override;
 
   std::string GetVersion() override;
+
+  int AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) override;
+  int AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) override;
 
  public:
   //对外接口
@@ -86,10 +90,11 @@ class EventApp : public IApp {
   std::string GetAlarmTypeName(Type alarmType);
 
   int SetAlramRuleFormB(std::map<std::string, std::vector<JSRule>> alarmRules);  //接收B接口下发的规则
-  int AddRule(const string& reId, const string& rule, const string& type);       //新增规则
-  int UpdateRule(const string& reId, const string& rule, const string& type);    //更新规则
-  int GetRule(const string& reId, string& rule, const string& type);             //获取规则
-  int DelRule(const string& reId, const string& type);                           //删除规则
+  int DispatchRule(const string& op, const string& reId, const string& type, string& rule);
+  int AddRule(const string& reId, const string& rule, const string& type);     //新增规则
+  int UpdateRule(const string& reId, const string& rule, const string& type);  //更新规则
+  int GetRule(const string& reId, string& rule, const string& type);           //获取规则
+  int DelRule(const string& reId, const string& type);                         //删除规则
   int GetEventCount() { return m_curEventNo; }
   void SetEventCount(const int64_t no) { m_curEventNo = no; }
 

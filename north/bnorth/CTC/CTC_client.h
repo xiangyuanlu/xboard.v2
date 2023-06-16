@@ -57,6 +57,7 @@ class CTCClient : public BClient {
   ResponseType SendToSCWorker(const SoapMessage& req, SoapResponse& resp) override;
 
   bool UploadAlarm(const EventInfo& eventInfo) override;
+  bool UploadUnreportedAlarms(std::vector<EventInfo>& events) override;
 
   bool CommandLog(const std::string& reqArgs, std::string& result) override;
 
