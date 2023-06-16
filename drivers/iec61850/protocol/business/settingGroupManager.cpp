@@ -353,7 +353,7 @@ void SettingGroupManager::SGSpotToMessage(const SGSpot& sgSpot, internal::pkg::p
   property->set_value(sgSpot.propertyValue);
 }
 
-void SettingGroupManager::SGSpotToMessage(const SGSpot& sgSpot, internal::pkg::proto::setting::ListSetPointsResponse_Property* property) {
+void SettingGroupManager::SGSpotToMessage(const SGSpot& sgSpot, internal::pkg::proto::setting::ListSetpointsResponse_Property* property) {
   property->set_name(sgSpot.reference);
   property->set_display_name(sgSpot.name);
   std::string type;
@@ -386,7 +386,7 @@ void SettingGroupManager::SGSpotToMessage(const SGSpot& sgSpot, internal::pkg::p
   property->set_value_type(type);
 }
 
-void SettingGroupManager::SGSpotToMessage(const SGSpot& sGSpot, internal::pkg::proto::setting::Setpoint_PropertyValue* property) {
+void SettingGroupManager::SGSpotToMessage(const SGSpot& sGSpot, internal::pkg::proto::setting::Setpoint* property) {
   property->set_name(sGSpot.reference);
   property->set_value(sGSpot.propertyValue);
 }
@@ -405,7 +405,7 @@ void SettingGroupManager::MessageToSGSpot(SGSpot& sgSpot, const internal::pkg::p
   }
 }
 
-void SettingGroupManager::MessageToSGSpot(SGSpot& sgSpot, const internal::pkg::proto::setting::Setpoint_PropertyValue* property) {
+void SettingGroupManager::MessageToSGSpot(SGSpot& sgSpot, const internal::pkg::proto::setting::Setpoint* property) {
   sgSpot.reference = property->name();
   sgSpot.propertyValue = property->value();
   auto it = SETValuesRefTOType.find(sgSpot.reference);
@@ -1126,7 +1126,7 @@ int SettingGroupManager::ListSettingValues(const std::string& requestJson, std::
   if (SETValues.empty())
     return RESOURCE_EMPTY_ERROR;
   google::protobuf::StringPiece sp(requestJson);
-  ListSetPointsRequest request;
+  ListSetpointsRequest request;
   google::protobuf::util::JsonStringToMessage(sp, &request);
   //校验格式
   if (request.name().empty()) {
@@ -1134,17 +1134,14 @@ int SettingGroupManager::ListSettingValues(const std::string& requestJson, std::
   }
 
   //开始组包
-  ListSetPointsResponse response;
-  Setpoint setPoint;
+  ListSetpointsResponse response;
   for (auto par : SETValues) {
     getMultipleSGValues(IEC61850_FC_SP, par.second);
     for (auto settingSpot : par.second) {
       SGSpotToMessage(*settingSpot, response.add_properties());
-      SGSpotToMessage(*settingSpot, setPoint.add_property_values());
+      SGSpotToMessage(*settingSpot, response.add_setpoints());
     }
   }
-
-  response.mutable_setpoint()->MergeFrom(setPoint);
 
   std::string temResult;
   google::protobuf::util::JsonOptions jsop;
@@ -1163,19 +1160,19 @@ int SettingGroupManager::UpdateSettingValues(const std::string& requestJson, std
   if (SETValues.empty())
     return RESOURCE_EMPTY_ERROR;
   google::protobuf::StringPiece sp(requestJson);
-  BatchUpdateSetPointsRequest request;
+  BatchUpdateSetpointsRequest request;
   google::protobuf::util::JsonStringToMessage(sp, &request);
 
   //构建测点list
   std::list<SGSpot> temSettingValues;
-  for (auto& propertyValue : request.setpoint().property_values()) {
+  for (auto& propertyValue : request.setpoints()) {
     SGSpot temSpot;
     MessageToSGSpot(temSpot, &propertyValue);
     temSettingValues.emplace_back(temSpot);
   }
 
   //组合返回消息
-  BatchUpdateSetPointsResponse response;
+  BatchUpdateSetpointsResponse response;
   bool flag = true;
   for (auto spot : temSettingValues) {
     IedClientError error;
@@ -1187,7 +1184,7 @@ int SettingGroupManager::UpdateSettingValues(const std::string& requestJson, std
         setResult = true;
     }
 
-    BatchUpdateSetPointsResponse_Result singleResult;
+    BatchUpdateSetpointsResponse_Result singleResult;
     singleResult.set_name(spot.reference);
     singleResult.set_value(spot.propertyValue);
     Status status;

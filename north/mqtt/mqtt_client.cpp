@@ -518,7 +518,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     google::protobuf::util::JsonOptions jsop;
     jsop.always_print_primitive_fields = true;
     MessageToJsonString(request, &requestJson, jsop);
-    std::string requestPackage = packageParam("collectApp|plugin|" + boardID, "ListSettingGroups", requestJson);
+    std::string requestPackage = packageParam("collectApp|" + boardID, "ListSettingGroups", requestJson);
     int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage,responseJson);
     if (res != SUCCESS_X) {
       Error("OnMessage ListSettingGroups failed: {}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
@@ -665,7 +665,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
   }
   //下行获取参数值列表
   else if (strncmp(msg->topic, mqtt->m_topicSubListSetPoints.c_str(), mqtt->m_topicSubListSetPoints.size()) == 0) {
-    ListSetPointsRequest request;
+    ListSetpointsRequest request;
     request.ParseFromArray(msg->payload, msg->payloadlen);
     std::string boardID = request.name().data();
     std::string msgID = std::string(msg->topic + mqtt->m_topicSubListSetPoints.size());
@@ -684,7 +684,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
       pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/" + getErrMsg(res);
     } else
       pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/OK";
-    ListSetPointsResponse response;
+    ListSetpointsResponse response;
     google::protobuf::StringPiece sp(responseJson);
     google::protobuf::util::JsonStringToMessage(sp, &response);
     std::string responseBuff;
@@ -693,7 +693,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
   }
   //下行设置参数值列表
   else if (strncmp(msg->topic, mqtt->m_topicSubBatchUpdateSetPoints.c_str(), mqtt->m_topicSubBatchUpdateSetPoints.size()) == 0) {
-    BatchUpdateSetPointsRequest request;
+    BatchUpdateSetpointsRequest request;
     request.ParseFromArray(msg->payload, msg->payloadlen);
     std::string boardID = request.name().data();
     std::string msgID = std::string(msg->topic + mqtt->m_topicSubBatchUpdateSetPoints.size());
@@ -712,7 +712,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
       pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/" + getErrMsg(res);
     } else
       pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/OK";
-    BatchUpdateSetPointsResponse response;
+    BatchUpdateSetpointsResponse response;
     google::protobuf::StringPiece sp(responseJson);
     google::protobuf::util::JsonStringToMessage(sp, &response);
     std::string responseBuff;

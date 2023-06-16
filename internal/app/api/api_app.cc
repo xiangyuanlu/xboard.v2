@@ -70,11 +70,10 @@ using internal::pkg::proto::north::XnorthConfigList;
 using internal::pkg::proto::north::XnorthName;
 using internal::pkg::proto::north::XnorthOption;
 using internal::pkg::proto::north::XnorthStatus;
-using internal::pkg::proto::setting::BatchUpdateSetPointsRequest;
-using internal::pkg::proto::setting::BatchUpdateSetPointsResponse;
-using internal::pkg::proto::setting::ListSetPointsRequest;
-using internal::pkg::proto::setting::ListSetPointsResponse;
-using internal::pkg::proto::setting::Status;
+using internal::pkg::proto::setting::BatchUpdateSetpointsRequest;
+using internal::pkg::proto::setting::BatchUpdateSetpointsResponse;
+using internal::pkg::proto::setting::ListSetpointsRequest;
+using internal::pkg::proto::setting::ListSetpointsResponse;
 using internal::pkg::proto::setting_group::BeginUpdateSettingGroupPresetRequest;
 using internal::pkg::proto::setting_group::BeginUpdateSettingGroupPresetResponse;
 using internal::pkg::proto::setting_group::CommitUpdateSettingGroupPresetRequest;
@@ -85,7 +84,6 @@ using internal::pkg::proto::setting_group::GetSettingGroupPresetRequest;
 using internal::pkg::proto::setting_group::ListSettingGroupsRequest;
 using internal::pkg::proto::setting_group::ListSettingGroupsResponse;
 using internal::pkg::proto::setting_group::SettingGroup;
-using internal::pkg::proto::setting_group::SettingGroup_Property;
 using internal::pkg::proto::setting_group::SettingGroupPreset;
 
 using internal::pkg::proto::strategy::GetStrategyListReq;
@@ -1500,7 +1498,7 @@ void ApiApp::ListSetPoints(const handy::HttpConnPtr &conn) {
   }
 
   //检查HTTP请求合法性
-  ListSetPointsRequest request;
+  ListSetpointsRequest request;
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
   if (request.name().empty()) {
@@ -1509,7 +1507,7 @@ void ApiApp::ListSetPoints(const handy::HttpConnPtr &conn) {
   }
 
   //调用业务接口
-  ListSetPointsResponse response;
+  ListSetpointsResponse response;
   int ret = app->ListSetPoints(&request, &response);
 
   //失败则回复失败
@@ -1535,7 +1533,7 @@ void ApiApp::BatchUpdateSetPoints(const handy::HttpConnPtr &conn) {
   }
 
   //检查HTTP请求合法性
-  BatchUpdateSetPointsRequest request;
+  BatchUpdateSetpointsRequest request;
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
   if (request.name().empty()) {
@@ -1544,7 +1542,7 @@ void ApiApp::BatchUpdateSetPoints(const handy::HttpConnPtr &conn) {
   }
 
   //调用业务接口
-  BatchUpdateSetPointsResponse response;
+  BatchUpdateSetpointsResponse response;
   int ret = app->BatchUpdateSetPoints(&request, &response);
 
   //构造返回值

@@ -6,24 +6,13 @@ import "google/protobuf/any.proto";
 
 
 
-//  GetDataValues	获取参数值列表
-//  SetDataValues	设置参数值列表
-
-service SettingService {
-
+service SetpointService {
   // 获取参数值列表
-  rpc ListSetPoints(ListSetPointsRequest) returns (ListSetPointsResponse) {}
+  rpc ListSetpoints(ListSetpointsRequest) returns (ListSetpointsResponse) {}
 
   // 设置参数值列表整定
-  rpc BatchUpdateSetPoints(BatchUpdateSetPointsRequest) returns (BatchUpdateSetPointsResponse) {}
-}
+  rpc BatchUpdateSetpoints(BatchUpdateSetpointsRequest) returns (BatchUpdateSetpointsResponse) {}
 
-message Setpoint {
-  message PropertyValue {
-    string name   = 1[json_name="name"];
-    string value  = 2[json_name="value"];
-  }
-  repeated PropertyValue property_values = 3[json_name="property_values"];
 }
 
 message Status {
@@ -41,43 +30,48 @@ message Status {
 }
 
 
+message Setpoint {
+  // 名称
+  string name   = 1[json_name="name"];
+  // 值
+  string value  = 2[json_name="value"];
+}
+
 //获取参数值列表
-message ListSetPointsRequest {
+message ListSetpointsRequest {
   //设备resource_id
   string  name   = 1[json_name="name"];
 }
-message ListSetPointsResponse {
+message ListSetpointsResponse {
   // 属性：测点、测点名称、单位
   message Property {
     string name           = 1[json_name="name"];
     string display_name   = 2[json_name="display_name"];
-    // 单位.
-    string unit           = 9[json_name="unit"];
-    // boolean/date/dateTime/float/duration/integer/string/time
-    string value_type     = 10[json_name="value_type"];
+    string unit           = 3[json_name="unit"];
+    string value_type     = 4[json_name="value_type"];
   }
-  repeated Property   properties          = 1[json_name="properties"];
+  repeated Property   properties = 1[json_name="properties"];
   // 参数值列表
-  Setpoint  setpoint  = 2[json_name="setpoint"];
+  repeated Setpoint   setpoints  = 2[json_name="setpoints"];
 }
 
 //设置参数值列表
-message BatchUpdateSetPointsRequest {
+message BatchUpdateSetpointsRequest {
   // 设备resource_id.
   string  name  = 1[json_name="name"];
   // 参数值列表数据
-  Setpoint  setpoint  = 2[json_name="setpoint"];
-}
-message BatchUpdateSetPointsResponse {
-  message Result {
-    string name     = 1[json_name="name"];
-    // 如果控制出错，或充填到这里.
-    Status error = 4[json_name="error"];
-    // 如果是Setpoint，那返回的应该是它自身.
-    // 如果存在observedBy关系，应该返回observedBy对端对象的值.
-    string value            = 5[json_name="value"];
-  }
-  // 如果results中没有的resource_id，则意味着是未知状态，当下层是老版本时会出现.
-  repeated Result results = 1[json_name="results"];
+  repeated Setpoint  setpoints  = 2[json_name="setpoints"];
 }
 
+message BatchUpdateSetpointsResponse {
+  message Result {
+    string        name      = 1[json_name="name"];
+    // 如果控制出错，或充填到这里.
+    Status error = 2[json_name="error"];
+    // 如果是Setpoint，那返回的应该是它自身.
+    // 如果存在observedBy关系，应该返回observedBy对端对象的值.
+    string value            = 3[json_name="value"];
+  }
+  // 如果results中没有的resource_id，则意味着是未知状态，当下层是老版本时会出现.
+  repeated Result results   = 1[json_name="results"];
+}

@@ -1534,7 +1534,7 @@ int CollectApp::EnableSettingGroupPreset(const EnableSettingGroupPresetRequest* 
   return ret;
 }
 
-int CollectApp::ListSetPoints(const ListSetPointsRequest* request, ListSetPointsResponse* response) {
+int CollectApp::ListSetPoints(const ListSetpointsRequest* request, ListSetpointsResponse* response) {
   //定位Agent
   const std::string& resID = request->name();
   auto agent = findAgentByResourceID(resID);
@@ -1560,7 +1560,7 @@ int CollectApp::ListSetPoints(const ListSetPointsRequest* request, ListSetPoints
   return ret;
 }
 
-int CollectApp::BatchUpdateSetPoints(const BatchUpdateSetPointsRequest* request, BatchUpdateSetPointsResponse* response) {
+int CollectApp::BatchUpdateSetPoints(const BatchUpdateSetpointsRequest* request, BatchUpdateSetpointsResponse* response) {
   //定位Agent
   const std::string& resID = request->name();
   auto agent = findAgentByResourceID(resID);

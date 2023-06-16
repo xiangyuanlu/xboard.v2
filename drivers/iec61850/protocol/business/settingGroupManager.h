@@ -35,11 +35,12 @@ using internal::pkg::proto::setting_group::SettingGroup;
 using internal::pkg::proto::setting_group::SettingGroup_Property;
 using internal::pkg::proto::setting_group::SettingGroupPreset;
 
-using internal::pkg::proto::setting::BatchUpdateSetPointsRequest;
-using internal::pkg::proto::setting::BatchUpdateSetPointsResponse;
-using internal::pkg::proto::setting::BatchUpdateSetPointsResponse_Result;
-using internal::pkg::proto::setting::ListSetPointsRequest;
-using internal::pkg::proto::setting::ListSetPointsResponse;
+using internal::pkg::proto::setting::BatchUpdateSetpointsRequest;
+using internal::pkg::proto::setting::BatchUpdateSetpointsResponse;
+using internal::pkg::proto::setting::ListSetpointsResponse_Property;
+using internal::pkg::proto::setting::ListSetpointsRequest;
+using internal::pkg::proto::setting::ListSetpointsResponse;
+using internal::pkg::proto::setting::BatchUpdateSetpointsResponse_Result;
 using internal::pkg::proto::setting::Setpoint;
 using internal::pkg::proto::setting::Status;
 
@@ -130,11 +131,11 @@ class SettingGroupManager : public IEC61850baseBusiness {
   // SGSpot转proto的message
   void SGSpotToMessage(const SGSpot& sgSpot, internal::pkg::proto::setting_group::SettingGroup_Property* property);
   void SGSpotToMessage(const SGSpot& sgSpot, internal::pkg::proto::setting_group::SettingGroupPreset_PropertyValue* property);
-  void SGSpotToMessage(const SGSpot& sGSpot, internal::pkg::proto::setting::ListSetPointsResponse_Property* property);
-  void SGSpotToMessage(const SGSpot& sGSpot, internal::pkg::proto::setting::Setpoint_PropertyValue* property);
+  void SGSpotToMessage(const SGSpot& sGSpot, internal::pkg::proto::setting::ListSetpointsResponse_Property* property);
+  void SGSpotToMessage(const SGSpot& sGSpot, internal::pkg::proto::setting::Setpoint* property);
   void loadSettingGroupPreset(uint num, internal::pkg::proto::setting_group::SettingGroupPreset* settingGroupPreset);
   void MessageToSGSpot(SGSpot& sgSpot, const internal::pkg::proto::setting_group::SettingGroupPreset_PropertyValue* property);
-  void MessageToSGSpot(SGSpot& sgSpot, const internal::pkg::proto::setting::Setpoint_PropertyValue* property);
+  void MessageToSGSpot(SGSpot& sgSpot, const internal::pkg::proto::setting::Setpoint* property);
 
   //服务器没有定值数据集，遍历逻辑设备，解析功能约束为SG的DA
   void parseLogicalDevice(const std::string& deviceRef);

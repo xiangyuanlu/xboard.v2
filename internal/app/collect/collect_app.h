@@ -71,14 +71,12 @@ using internal::pkg::proto::setting_group::GetSettingGroupPresetRequest;
 using internal::pkg::proto::setting_group::ListSettingGroupsRequest;
 using internal::pkg::proto::setting_group::ListSettingGroupsResponse;
 using internal::pkg::proto::setting_group::SettingGroup;
-using internal::pkg::proto::setting_group::SettingGroup_Property;
 using internal::pkg::proto::setting_group::SettingGroupPreset;
 
-using internal::pkg::proto::setting::BatchUpdateSetPointsRequest;
-using internal::pkg::proto::setting::BatchUpdateSetPointsResponse;
-using internal::pkg::proto::setting::ListSetPointsRequest;
-using internal::pkg::proto::setting::ListSetPointsResponse;
-using internal::pkg::proto::setting::Status;
+using internal::pkg::proto::setting::BatchUpdateSetpointsRequest;
+using internal::pkg::proto::setting::BatchUpdateSetpointsResponse;
+using internal::pkg::proto::setting::ListSetpointsRequest;
+using internal::pkg::proto::setting::ListSetpointsResponse;
 
 namespace xbrother {
 namespace xboard {
@@ -162,8 +160,8 @@ class CollectApp : public IApp, public ISouthPlatform {
   int EnableSettingGroupPreset(const EnableSettingGroupPresetRequest* request, Empty* response);
 
   //参数设置接口实现
-  int ListSetPoints(const ListSetPointsRequest* request, ListSetPointsResponse* response);
-  int BatchUpdateSetPoints(const BatchUpdateSetPointsRequest* request, BatchUpdateSetPointsResponse* response);
+  int ListSetPoints(const ListSetpointsRequest* request, ListSetpointsResponse* response);
+  int BatchUpdateSetPoints(const BatchUpdateSetpointsRequest* request, BatchUpdateSetpointsResponse* response);
 
   // prometheus
   int GetMetrics(const Empty* request, std::string& response);
