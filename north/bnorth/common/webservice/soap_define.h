@@ -8,8 +8,10 @@ namespace xboard {
 #define DEFAULT_PROCESS_THREAD_NUM 4
 #define REQUEST_TIME_OUT 10
 
-//状态码直接使用cinatra的status_type
+//状态码:cinatra的status_type(http状态码)+拓展
 enum SoapStatusCode {
+  //基础http状态码
+
   init,
   switching_protocols = 101,
   ok = 200,
@@ -30,7 +32,11 @@ enum SoapStatusCode {
   internal_server_error = 500,
   not_implemented = 501,
   bad_gateway = 502,
-  service_unavailable = 503
+  service_unavailable = 503,
+
+  //拓展
+
+  decode_error = 1001
 };
 
 class MessageDefine {

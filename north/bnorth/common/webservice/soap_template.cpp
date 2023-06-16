@@ -23,7 +23,7 @@ bool SoapTemplate::Parse(std::string templateBody) {
 }
 
 bool SoapTemplate::Parse(const rapidxml::xml_document<>& sourceDoc) {
-  rapidxml::xml_node<char>*node, *temp;
+  rapidxml::xml_node<char>* node;
   if (!(node = sourceDoc.first_node())) return false;
   std::lock_guard<std::shared_mutex> locker(mtx);
   //<Envelope><Body><invoke><xmlData>

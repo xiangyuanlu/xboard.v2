@@ -12,7 +12,7 @@ namespace xboard {
 struct SoapResponse {
   std::shared_ptr<UserData> userData;  //成功时转化为UserData
   std::string_view respBody;           //源body
-  int status;                          // http状态码
+  int status;                          // soap状态码
   SoapResponse() : userData(nullptr), status(SoapStatusCode::init) {}
   SoapResponse(const std::shared_ptr<UserData>& _userData, int _status) : userData(_userData), status(_status) {}
 };

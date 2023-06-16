@@ -165,47 +165,54 @@ void CTCClient::Release() {
   }
 }
 
-//往SC注册机发报文
-std::shared_ptr<UserData> CTCClient::SendToSCRegister(const SoapMessage& request) {
-  SoapResponse resp;
-  if (m_clientFactory.GetClient()->SendRequest(m_registerConf.URL, request,
+/**
+ * @brief 向SC注册机发送报文
+ *
+ * @param req
+ * @param resp 成员status是可信的
+ * @return 见ResponseType Success表示完全成功
+ */
+ResponseType CTCClient::SendToSCRegister(const SoapMessage& req, SoapResponse& resp) {
+  if (m_clientFactory.GetClient()->SendRequest(m_registerConf.URL, req,
                                                m_clientFactory.GetMessageProxy()->GetStringConverter(), resp,
                                                m_registerRespMsgCvt)) {
     CommonACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
-    if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.Result == EnumResult::SUCCESS_CODE) return resp.userData;
+    if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.Result == EnumResult::SUCCESS_CODE)
+      return ResponseType::Success;
 
     Error("bnorth: SUClient {} {} {} failed, FailureCode:{}, FailureCause:{}", m_registerConf.name,
-          request.GetPkType().Name, m_registerConf.URL, ackInfo.FailureCode, ackInfo.FailureCause);
+          req.GetPkType().Name, m_registerConf.URL, ackInfo.FailureCode, ackInfo.FailureCause);
+    return ResponseType::DataFailure;
   } else {
-    Error("bnorth: SUClient {} {} {} failed, http status:{}", m_registerConf.name, request.GetPkType().Name,
+    Error("bnorth: SUClient {} {} {} failed, http status:{}", m_registerConf.name, req.GetPkType().Name,
           m_registerConf.URL, resp.status);
   }
-  return nullptr;
+  return ResponseType::ServerFailure;
 }
 
 //往SC采集机发报文(PS:建议在调用前提前检查CheckSCWorkerAvailable，避免源结构体转化后才发现不可用 浪费性能)
-std::shared_ptr<UserData> CTCClient::SendToSCWorker(const SoapMessage& request) {
+ResponseType CTCClient::SendToSCWorker(const SoapMessage& req, SoapResponse& resp) {
   if (!CheckSCWorkerAvailable()) {
-    Error("bnorth: SUClient {} {} failed because SC service not available", m_registerConf.name,
-          request.GetPkType().Name);
-    return nullptr;
+    Error("bnorth: SUClient {} {} failed because SC service not available", m_registerConf.name, req.GetPkType().Name);
+    return ResponseType::ServerFailure;
   }
 
-  SoapResponse resp;
   if (m_clientFactory.GetClient()->SendRequest(
-          m_SCConf.URL, request, m_clientFactory.GetMessageProxy()->GetStringConverter(), resp, m_registerRespMsgCvt)) {
+          m_SCConf.URL, req, m_clientFactory.GetMessageProxy()->GetStringConverter(), resp, m_registerRespMsgCvt)) {
     CommonACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
-    if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.Result == EnumResult::SUCCESS_CODE) return resp.userData;
+    if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.Result == EnumResult::SUCCESS_CODE)
+      return ResponseType::Success;
 
     Error("bnorth: SUClient {} {} {} failed, FailureCode:{}, FailureCause:{}", m_registerConf.name,
-          request.GetPkType().Name, m_SCConf.URL, ackInfo.FailureCode, ackInfo.FailureCause);
+          req.GetPkType().Name, m_SCConf.URL, ackInfo.FailureCode, ackInfo.FailureCause);
+    return ResponseType::DataFailure;
   } else {
-    Error("bnorth: SUClient {} {} {} failed, http status:{}", m_registerConf.name, request.GetPkType().Name,
-          m_SCConf.URL, resp.status);
+    Error("bnorth: SUClient {} {} {} failed, http status:{}", m_registerConf.name, req.GetPkType().Name, m_SCConf.URL,
+          resp.status);
   }
-  return nullptr;
+  return ResponseType::ServerFailure;
 }
 
 bool CTCClient::CommandLog(const std::string& reqArgs, std::string& result) {
@@ -280,10 +287,10 @@ bool CTCClient::Login() {
 
   Info("bnorth: SUClient {} LOGIN {} ......", m_registerConf.name, m_registerConf.URL);
   while (m_runFlag) {
-    auto respUserData = SendToSCRegister(req);
-    if (respUserData) {
+    SoapResponse resp;
+    if (ResponseType::Success == SendToSCRegister(req, resp)) {
       LoginACKInfo ackInfo;
-      respUserData->GetObject(ackInfo);
+      resp.userData->GetObject(ackInfo);
       m_SCConf.IP = ackInfo.SCIP;
       m_SCConf.port = ackInfo.SCPort;
       m_SCConf.URL = "http://" + m_SCConf.IP + ":" + m_SCConf.port + m_SCConf.address;
@@ -310,7 +317,8 @@ bool CTCClient::CheckLogin() {
   SUIDInfo reqInfo;
   reqInfo.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
   SoapMessage req({CTCPkType::SUREADY, CTCPkType::SUREADY_CODE}, std::make_shared<UserData>(reqInfo));
-  if (SendToSCRegister(req)) {
+  SoapResponse resp;
+  if (ResponseType::Success == SendToSCRegister(req, resp)) {
     Info("bnorth: SUClient {} already login {}", m_registerConf.name, m_registerConf.URL);
     return true;
   }
@@ -333,7 +341,8 @@ void CTCClient::Heartbeat() {
     SUIDInfo reqInfo;
     reqInfo.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
     SoapMessage req(reqPKType, std::make_shared<UserData>(reqInfo));
-    if (SendToSCRegister(req)) {
+    SoapResponse resp;
+    if (ResponseType::Success == SendToSCRegister(req, resp)) {
       //复位
       m_clientState = BClientState::Serving;
       failedCount = 0;
@@ -344,7 +353,7 @@ void CTCClient::Heartbeat() {
         //重新读取SUID防止被更新
         reqInfo.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
         SoapMessage reRequest(reqPKType, std::make_shared<UserData>(reqInfo));
-        retrySuccess = nullptr != SendToSCRegister(reRequest);
+        retrySuccess = ResponseType::Success == SendToSCRegister(reRequest, resp);
         if (retrySuccess) break;
       }
       if (retrySuccess) {

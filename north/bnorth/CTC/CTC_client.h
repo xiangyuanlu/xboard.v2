@@ -52,9 +52,9 @@ class CTCClient : public BClient {
 
   void Release() override;
 
-  std::shared_ptr<UserData> SendToSCRegister(const SoapMessage& request) override;
+  ResponseType SendToSCRegister(const SoapMessage& req, SoapResponse& resp) override;
 
-  std::shared_ptr<UserData> SendToSCWorker(const SoapMessage& request) override;
+  ResponseType SendToSCWorker(const SoapMessage& req, SoapResponse& resp) override;
 
   bool UploadAlarm(const EventInfo& eventInfo) override;
 
