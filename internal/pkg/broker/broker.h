@@ -2,14 +2,14 @@
 
 #include <memory>
 
-#include "pkg/advancedRPC/advancedRPC.h"
+
 #include "internal/pkg/config/queueconf.h"
 #include "internal/pkg/queue/queue.h"
 #include "pkg/boarddef/spot_value.h"
 
 namespace xbrother {
 
-class IBroker : public IAdvancedRPC {
+class IBroker {
  public:
   IBroker() {}
 
@@ -24,6 +24,11 @@ class IBroker : public IAdvancedRPC {
 #else
 			virtual int Publish(const std::string &topicName, const std::string &data) = 0;
 #endif
+
+  //通用南向路由接口
+  virtual int AdvanceRPCSouth(const std::string &requestJsonStr, std::string &response) = 0;
+  //通用北向路由接口
+  virtual int AdvanceRPCNorth(const std::string &requestJsonStr, std::string &response) = 0;
 };
 
 } // namespace xbrother
