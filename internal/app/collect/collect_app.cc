@@ -17,7 +17,6 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
-
 #include "third_party/grpc/third_party/protobuf/src/google/protobuf/util/json_util.h"
 using internal::pkg::proto::collect::DriverDebug;
 using internal::pkg::proto::collect::TestOpItem;
@@ -1004,7 +1003,7 @@ int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request
     Error("reslut:{}", result);
     if (result == "not found") {
       Error("reslut:{}", result);
-      //1.配置存内存
+      // 1.配置存内存
       auto sub_cfg = std::make_shared<SubstituteConfig>();
       sub_cfg->board_id_ = board_id;
       sub_cfg->spot_id_ = sub.resource_id();
@@ -1024,7 +1023,7 @@ int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request
   }
 
   if (has_incresed) {
-    //2.落盘
+    // 2.落盘
     nlohmann::json js;
     nlohmann::json jsSubstitute = nlohmann::json::array();
     std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
@@ -1354,32 +1353,24 @@ int CollectApp::GetCollectConfig(std::unordered_map<std::string, std::string>& c
   return 0;
 }
 
-int CollectApp::AdvanceRPCSouth(const std::string &requestJsonStr, std::string &response){
-    Info("{} called",__FUNCTION__);
-    nlohmann::json requestJson;
-    requestJson = nlohmann::json::parse(requestJsonStr);
-    std::string param = requestJson["param"];
-    std::string url = requestJson["url"];
-    std::string request = requestJson["requestBody"];
-    size_t firstPos = param.find('|');
-    size_t secondPos = param.find('|', firstPos + 1);
-    if (firstPos == std::string::npos)
-      return FORMAT_ERROR;
-    std::string hierarchy = param.substr(firstPos + 1, secondPos - firstPos - 1);
-    //根据层级分流
-    if (hierarchy == "plugin" && secondPos != std::string::npos) {
-      std::string boardID = param.substr(secondPos + 1, param.size());
-      auto agent = findAgentByResourceID(boardID);
-      if (agent == nullptr)
-        return AGENT_BOARD_ERROR;
-      //调用Agent接口
-      return agent->AdvancedRPC(boardID, url, request, response);
-    }
-    return NOT_EXIST_ERROR;
+int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) {
+  Info("{} called", __FUNCTION__);
+  nlohmann::json requestJson;
+  requestJson = nlohmann::json::parse(requestJsonStr);
+  std::string param = requestJson["param"];
+  std::string url = requestJson["url"];
+  std::string request = requestJson["requestBody"];
+  auto agent = findAgentByResourceID(param);
+  if (agent == nullptr) {
+    //不是boardID则扔给采集平台处理
+  } else {
+    //调用Agent接口
+    return agent->AdvancedRPC(param, url, request, response);
+  }
 }
 
-int CollectApp::AdvanceRPCNorth(const std::string &requestJsonStr, std::string &response){
-    return 0;
+int CollectApp::AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) {
+  return -1;
 }
 
 int CollectApp::ListSettingGroups(const ListSettingGroupsRequest* request, ListSettingGroupsResponse* response) {

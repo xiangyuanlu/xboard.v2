@@ -269,11 +269,11 @@ void MqttClient::InitTopic(const std::string& SN) {
   m_topicSubEnableSettingGroupPreset = "mrpc/request/" + SN + "/bizmod.DownSide/EnableSettingGroupPreset/";
   m_topicPubEnableSettingGroupPreset = "mrpc/response/" + SN + "/bizmod.DownSide/EnableSettingGroupPreset/";
   //下行获取参数值列表
-  m_topicSubListSetPoints = "mrpc/request/" + SN + "/bizmod.DownSide/ListSetPoints/";
-  m_topicPubListSetPoints = "mrpc/response/" + SN + "/bizmod.DownSide/ListSetPoints/";
+  m_topicSubListSetPoints = "mrpc/request/" + SN + "/bizmod.DownSide/ListSetpoints/";
+  m_topicPubListSetPoints = "mrpc/response/" + SN + "/bizmod.DownSide/ListSetpoints/";
   //下行设置参数值列表
-  m_topicSubBatchUpdateSetPoints = "mrpc/request/" + SN + "/bizmod.DownSide/BatchUpdateSetPoints/";
-  m_topicPubBatchUpdateSetPoints = "mrpc/response/" + SN + "/bizmod.DownSide/BatchUpdateSetPoints/";
+  m_topicSubBatchUpdateSetPoints = "mrpc/request/" + SN + "/bizmod.DownSide/BatchUpdateSetpoints/";
+  m_topicPubBatchUpdateSetPoints = "mrpc/response/" + SN + "/bizmod.DownSide/BatchUpdateSetpoints/";
 }
 
 void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
@@ -518,7 +518,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     google::protobuf::util::JsonOptions jsop;
     jsop.always_print_primitive_fields = true;
     MessageToJsonString(request, &requestJson, jsop);
-    std::string requestPackage = packageParam("collectApp|" + boardID, "ListSettingGroups", requestJson);
+    std::string requestPackage = packageParam(boardID, "ListSettingGroups", requestJson);
     int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage,responseJson);
     if (res != SUCCESS_X) {
       Error("OnMessage ListSettingGroups failed: {}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
@@ -546,7 +546,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     jsop.always_print_primitive_fields = true;
     MessageToJsonString(request, &requestJson, jsop);
     //调用回调
-    std::string requestPackage = packageParam("collectApp|plugin|" + boardID, "GetSettingGroupPreset", requestJson);
+    std::string requestPackage = packageParam(boardID, "GetSettingGroupPreset", requestJson);
     int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage,responseJson);
     if (res != SUCCESS_X) {
       Error("OnMessage GetSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
@@ -574,7 +574,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     jsop.always_print_primitive_fields = true;
     MessageToJsonString(request, &requestJson, jsop);
     //调用回调
-    std::string requestPackage = packageParam("collectApp|plugin|" + boardID, "GetEnableSettingGroupPreset", requestJson);
+    std::string requestPackage = packageParam(boardID, "GetEnableSettingGroupPreset", requestJson);
     int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage,responseJson);
     if (res != SUCCESS_X) {
       Error("OnMessage GetSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
@@ -602,7 +602,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     jsop.always_print_primitive_fields = true;
     MessageToJsonString(request, &requestJson, jsop);
     //调用回调
-    std::string requestPackage = packageParam("collectApp|plugin|" + boardID, "BeginUpdateSettingGroupPreset", requestJson);
+    std::string requestPackage = packageParam(boardID, "BeginUpdateSettingGroupPreset", requestJson);
     int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage,responseJson);
     if (res != SUCCESS_X) {
       Error("OnMessage BeginUpdateSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
@@ -631,7 +631,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     jsop.always_print_primitive_fields = true;
     MessageToJsonString(request, &requestJson, jsop);
     //调用回调
-    std::string requestPackage = packageParam("collectApp|plugin|" + boardID, "CommitUpdateSettingGroupPreset", requestJson);
+    std::string requestPackage = packageParam(boardID, "CommitUpdateSettingGroupPreset", requestJson);
     int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage,responseJson);
     if (res != SUCCESS_X) {
       Error("OnMessage BeginUpdateSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
@@ -654,7 +654,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     jsop.always_print_primitive_fields = true;
     MessageToJsonString(request, &requestJson, jsop);
     //调用回调
-    std::string requestPackage = packageParam("collectApp|plugin|" + boardID, "EnableSettingGroupPreset", requestJson);
+    std::string requestPackage = packageParam(boardID, "EnableSettingGroupPreset", requestJson);
     int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage,responseJson);
     if (res != SUCCESS_X) {
       Error("OnMessage BeginUpdateSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
@@ -677,13 +677,13 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     jsop.always_print_primitive_fields = true;
     MessageToJsonString(request, &requestJson, jsop);
     //调用回调
-    std::string requestPackage = packageParam("collectApp|plugin|" + boardID, "ListSetPoints", requestJson);
+    std::string requestPackage = packageParam(boardID, "ListSetPoints", requestJson);
     int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage,responseJson);
     if (res != SUCCESS_X) {
       Error("OnMessage ListSetPoints failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
-      pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/" + getErrMsg(res);
+      pubTopic = mqtt->m_topicPubListSetPoints + msgID + "/" + getErrMsg(res);
     } else
-      pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/OK";
+      pubTopic = mqtt->m_topicPubListSetPoints + msgID + "/OK";
     ListSetpointsResponse response;
     google::protobuf::StringPiece sp(responseJson);
     google::protobuf::util::JsonStringToMessage(sp, &response);
@@ -705,13 +705,13 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     jsop.always_print_primitive_fields = true;
     MessageToJsonString(request, &requestJson, jsop);
     //调用回调
-    std::string requestPackage = packageParam("collectApp|plugin|" + boardID, "BatchUpdateSetPoints", requestJson);
+    std::string requestPackage = packageParam(boardID, "BatchUpdateSetPoints", requestJson);
     int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage,responseJson);
     if (res != SUCCESS_X) {
       Error("OnMessage BatchUpdateSetPoints failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
-      pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/" + getErrMsg(res);
+      pubTopic = mqtt->m_topicPubBatchUpdateSetPoints + msgID + "/" + getErrMsg(res);
     } else
-      pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/OK";
+      pubTopic = mqtt->m_topicPubBatchUpdateSetPoints + msgID + "/OK";
     BatchUpdateSetpointsResponse response;
     google::protobuf::StringPiece sp(responseJson);
     google::protobuf::util::JsonStringToMessage(sp, &response);

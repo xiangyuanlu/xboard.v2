@@ -2,13 +2,12 @@
 
 #include <atomic>
 
+#include "internal/app/app.h"
 #include "internal/app/process/process_impl.h"
 #include "internal/app/process/process_plugin_manager.h"
 #include "internal/app/process/process_queue_manager.h"
 #include "pkg/boarddef/platform.h"
 #include "internal/pkg/platform/platform.h"
-
-#include "internal/app/app.h"
 
 #ifdef LIBGO
 #include "third_party/libgo/libgo/coroutine.h"
@@ -52,7 +51,7 @@ namespace xbrother {
                 // void RegisterCollectApp(ISouthPlatform* collectApp);
 				// void RegisterNorthApp(INorthPlatform* northApp);
 
-			private:
+                               private:
 				//遍历每个处理器配置，创建并初始化处理器
 				int createProcessors();
 

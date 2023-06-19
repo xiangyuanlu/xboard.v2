@@ -210,7 +210,9 @@ int MqttCenter::Control(const std::string& spot_id, const std::string& value) {
 }
 
 int MqttCenter::AdvancedExecutor(const std::string& request, std::string& response) {
-  return m_pl->AdvanceRPCSouth(request,response);
+  int ret = m_pl->AdvanceRPCSouth(request, response);
+  Info("{} called,response: {}", __FUNCTION__, response);
+  return ret;
 }
 
 void MqttCenter::StartThreads() {

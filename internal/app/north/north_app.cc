@@ -348,14 +348,10 @@ int NorthApp::AdvanceRPCSouth(const std::string &requestJsonStr, std::string &re
     nlohmann::json requestJson;
     requestJson = nlohmann::json::parse(requestJsonStr);
     std::string param = requestJson["param"];
-    size_t pos = param.find('|');
-    if(pos == std::string::npos)
-      return FORMAT_ERROR;
-    std::string appName = param.substr(0, pos);
     //url判断
-    if(appName == "northApp"){
+    if (param == "northApp") {
       //本层执行
-    }else{
+    } else {
       return collectApp_->AdvanceRPCSouth(requestJsonStr,response);
     }
     return NOT_EXIST_ERROR;

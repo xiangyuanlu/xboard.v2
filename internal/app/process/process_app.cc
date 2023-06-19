@@ -1,11 +1,12 @@
 #include "internal/app/process/process_app.h"
 
+#include <nlohmann/json.hpp>
+
 #include "configs/config_json.h"
 #include "internal/appmgr/app_manager.h"
 #include "internal/pkg/env/env.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
-#include <nlohmann/json.hpp>
 
 namespace xbrother {
 namespace xboard {
@@ -137,12 +138,12 @@ void ProcessApp::UnSubscribe(const std::shared_ptr<IQueue> &queue) {
   delProcessorNameByQueue(queue);
 }
 
-int ProcessApp::AdvanceRPCSouth(const std::string &requestJsonStr, std::string &response){
-    return 0;
+int ProcessApp::AdvanceRPCSouth(const std::string &requestJsonStr, std::string &response) {
+  return -1;
 }
 
-int ProcessApp::AdvanceRPCNorth(const std::string &requestJsonStr, std::string &response){
-    return 0;
+int ProcessApp::AdvanceRPCNorth(const std::string &requestJsonStr, std::string &response) {
+  return -1;
 }
 
 #ifdef PUSHDIRECT
