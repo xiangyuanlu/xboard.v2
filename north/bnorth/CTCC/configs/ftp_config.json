@@ -2,8 +2,8 @@
     "ftpServer": {
         "execPath": "/xbrother/app/xboard.v2/bin/ftpserver",
         "ip": "127.0.0.1",
-        "port": 21,
-        "path": "/home/xbrother/SCFTP/",
+        "port": "21",
+        "path": "/xbrother/app/xtemplate/norths/CTCCBNorth/SCFTP/",
         "thdNum": 1,
         "scUser": "Admin",
         "scPwd": "Admin",

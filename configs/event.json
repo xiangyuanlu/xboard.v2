@@ -29,7 +29,7 @@
         "size": 1000
     },
     "rule": {
-        "rule_path": "/home/xbrother/rule"
+        "rule_path": "/xbrother/app/xtemplate/rule"
     },
     "order": {
         "first": "filter",
