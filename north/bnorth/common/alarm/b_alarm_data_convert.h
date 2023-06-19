@@ -47,9 +47,9 @@ class AlarmDataConvert {
   static void Op2String(const ThresholdOperator &op, std::string &strOp);
 
   //告警规则转换(广东电信)
-  static void Resource2CTCRule(const ResourceData &resourceData, TelcomRule &objRule);
-  static void CTCRule2Json(const TelcomRule &objRule, std::string &strRule);
-  static void Json2CTCRule(const std::string &strRule, TelcomRule &objRule);
+  static void Resource2CTCCRule(const ResourceData &resourceData, TelcomRule &objRule);
+  static void CTCCRule2Json(const TelcomRule &objRule, std::string &strRule);
+  static void Json2CTCCRule(const std::string &strRule, TelcomRule &objRule);
 
   //平台告警信息与第三方告警信息的转换(广东电信)
   static void Event2Alarm(const EventInfo &event, TelcomAlarm &alarm);

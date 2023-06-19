@@ -1,0 +1,11 @@
+{
+    "name": "CTCCBNorth",
+    "desc": "电信B接口协议北向代理组件",
+    "plugin": "libctcc_b_northor.so",
+    "version": "@CTCCBVER@",
+    "updated_at": @TIMESTAMP @,
+    "protocols": [
+        "ctcc_b"
+    ],
+    "path": "local"
+}

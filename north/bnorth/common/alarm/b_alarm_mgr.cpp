@@ -89,9 +89,9 @@ int BAlarmMgr::ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpot
     if (atoi(resourceData.alarmLevel.c_str()) <= 0) {
       continue;
     }
-    AlarmDataConvert::Resource2CTCRule(resourceData, ruleObj);
+    AlarmDataConvert::Resource2CTCCRule(resourceData, ruleObj);
     std::string jsonRule;
-    AlarmDataConvert::CTCRule2Json(ruleObj, jsonRule);
+    AlarmDataConvert::CTCCRule2Json(ruleObj, jsonRule);
     AddRule(resourceData.resourceID, jsonRule, RULETYPE_ALARM);
   }*/
 
@@ -110,9 +110,9 @@ bool BAlarmMgr::GetResourceData(const std::string &id, ResourceData &data) {
 int BAlarmMgr::SetResourceData(const std::string &id, const ResourceData &data) {
   m_mapResource[id] = data;
   TelcomRule ruleObj;
-  AlarmDataConvert::Resource2CTCRule(data, ruleObj);
+  AlarmDataConvert::Resource2CTCCRule(data, ruleObj);
   std::string jsonRule;
-  AlarmDataConvert::CTCRule2Json(ruleObj, jsonRule);
+  AlarmDataConvert::CTCCRule2Json(ruleObj, jsonRule);
   return AddRule(data.resourceID, jsonRule, RULETYPE_ALARM);
 }
 

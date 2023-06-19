@@ -82,8 +82,8 @@ class BClientMgr {
   std::string m_vipID;
 
   ClientConf m_clientConf;  //客户端服务配置
-  //所有客户端文件的根目录，如/xbrother/.../CTCBNorth/
-  //具体的某个客户端使用时，路径上再加上id，如/xbrother/.../CTCBNorth/xxx/
+  //所有客户端文件的根目录，如/xbrother/.../CTCCBNorth/
+  //具体的某个客户端使用时，路径上再加上id，如/xbrother/.../CTCCBNorth/xxx/
   std::string m_fileDir;
 
   std::mutex m_mtx;

@@ -1,0 +1,44 @@
+{
+    "commonConf": {
+        "BNorthHome": "/xbrother/app/xtemplate/norths/CTCCBNorth/",
+        "serverConf": {
+            "processThreadNum": 4,
+            "SUwsdlName": "su.wsdl"
+        },
+        "clientConf": {
+            "requestTimeOut": 5,
+            "simultaneousHttpNum": 4,
+            "SCwsdlName": "sc.wsdl"
+        },
+        "fileConf": {
+            "initMap": "config.csv",
+            "indexConfig": "resourceIndex.json",
+            "linkSchema": "linkSchema.json",
+            "commandSchema": "commandSchema.json",
+            "columnSchema": "columnSchema.json",
+            "defaultCmdArgs": "defaultCmdArgs/",
+            "ftpConfig": "ftp_config.json",
+            "dbConfig": "db_config.json",
+            "fileConfig": "file_config.json",
+            "StdSPConfigOption": "StdSPConfigOptionDic.xml",
+            "SUConfigInstance": "SUConfigInstance.xml",
+            "StdSPDic": "StdSPDic.xml",
+            "FactoryConfig": "FactoryConfig.xml"
+        }
+    },
+    "localInfoConf": {
+        "manufacturer": "xbrother"
+    },
+    "debugConf": {
+        "commandList": ["LOGIN", "SUREADY", "ASK_SCHEMECONFIG", "ASK_FACTORYCONFIG", "SEND_FACTORYCONFIG", "SEND_ALARM"],
+        "debugInterval": 5,
+        "registerCycle": 1800,
+        "varifySign": false
+    },
+    "heartbeatConf": {
+        "regularCycle": 300,
+        "disconnectedCycle": 60,
+        "failureThreshold": 3,
+        "perRetryTimes": 3
+    }
+}

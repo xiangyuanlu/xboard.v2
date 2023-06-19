@@ -8,7 +8,7 @@ namespace xboard {
 AlarmDataConvert::AlarmDataConvert() {}
 AlarmDataConvert::~AlarmDataConvert() {}
 
-void AlarmDataConvert::CTCRule2Json(const TelcomRule &objRule, std::string &strRule) {
+void AlarmDataConvert::CTCCRule2Json(const TelcomRule &objRule, std::string &strRule) {
   //静态阈值算法
   nlohmann::json js;
   nlohmann::json thresholdPayload;
@@ -44,7 +44,7 @@ void AlarmDataConvert::CTCRule2Json(const TelcomRule &objRule, std::string &strR
   strRule = vecRuleJs.dump();
 }
 
-void AlarmDataConvert::Json2CTCRule(const std::string &strRule, TelcomRule &objRule) {
+void AlarmDataConvert::Json2CTCCRule(const std::string &strRule, TelcomRule &objRule) {
   nlohmann::json js = nlohmann::json::parse(strRule);
   if (js.is_discarded()) {
     return;
@@ -166,7 +166,7 @@ void AlarmDataConvert::Event2Alarm(const EventInfo &event, TelcomAlarm &alarm) {
 
 void AlarmDataConvert::Alarm2Event(const TelcomAlarm &alarm, EventInfo &event) {}
 
-void AlarmDataConvert::Resource2CTCRule(const ResourceData &resourceData, TelcomRule &objRule) {
+void AlarmDataConvert::Resource2CTCCRule(const ResourceData &resourceData, TelcomRule &objRule) {
   objRule.alarmLevel = atoi(resourceData.alarmLevel.c_str());
   objRule.alarmOperator = resourceData.operators;
   objRule.ruleId = resourceData.deviceID + "-" + resourceData.SPID;

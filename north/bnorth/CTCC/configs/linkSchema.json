@@ -1,0 +1,347 @@
+{
+    "header": [{
+            "related": "initMap",
+            "type": "upload",
+            "text": "导入配置表",
+            "importAction": {
+                "fileSuffix": [
+                    ".csv"
+                ],
+                "url": "/api/v3/xboard/import",
+                "method": "post",
+                "param_const": {
+                    "app": "xnorth",
+                    "option": "config.csv",
+                    "protocol": "ctcc_b"
+                },
+                "param_variable": {
+                    "id": "id"
+                }
+            }
+        },
+        {
+            "type": "download",
+            "text": "导出配置表",
+            "exportAction": {
+                "fileName": "config.csv",
+                "url": "/api/v3/xboard/export",
+                "method": "get",
+                "param_const": {
+                    "app": "xnorth",
+                    "option": "config.csv",
+                    "protocol": "ctcc_b"
+                },
+                "param_variable": {
+                    "id": "id"
+                }
+            }
+        }
+    ],
+    "schema": {
+        "type": "object",
+        "properties": {
+            "id": {
+                "default": "",
+                "ui:hidden": true,
+                "type": "string"
+            },
+            "basics_info": {
+                "title": "基础信息",
+                "type": "object",
+                "required": ["name", "SU_ID", "hardwareVersion"],
+                "properties": {
+                    "name": {
+                        "title": "系统名称",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        }
+                    },
+                    "protocol": {
+                        "default": "ctcc_b",
+                        "ui:hidden": true,
+                        "type": "string"
+                    },
+                    "SU_ID": {
+                        "title": "SUID",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        }
+                    },
+                    "manufacturer": {
+                        "title": "制造商名称",
+                        "type": "string",
+                        "default": "",
+                        "ui:options": {
+                            "readonly": true
+                        }
+                    },
+                    "hardwareModel": {
+                        "title": "硬件型号",
+                        "type": "string",
+                        "default": "",
+                        "ui:options": {
+                            "readonly": true
+                        }
+                    },
+                    "hardwareVersion": {
+                        "title": "硬件版本",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        }
+                    },
+                    "softwareVersion": {
+                        "title": "软件版本号",
+                        "type": "string",
+                        "default": "",
+                        "ui:options": {
+                            "readonly": true
+                        }
+                    }
+                }
+            },
+            "sc_info": {
+                "title": "SC信息",
+                "type": "object",
+                "required": ["registerName", "registerPassword", "registerIP", "registerPort", "SC_address"],
+                "properties": {
+                    "registerName": {
+                        "title": "注册用户名",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        }
+                    },
+                    "registerPassword": {
+                        "title": "注册密码",
+                        "type": "string",
+                        "ui:options": {
+                            "autocomplete": "new-password"
+                        },
+                        "ui:widget": "schemaPasswordInput"
+                    },
+                    "registerIP": {
+                        "title": "SC注册机IP",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        },
+                        "ui:options": {
+                            "placeholder": "请输入注册机IP"
+                        },
+                        "pattern": "^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$",
+                        "err:pattern": "非法的IP地址"
+                    },
+                    "registerPort": {
+                        "title": "SC注册机端口",
+                        "type": "string",
+                        "default": "8080",
+                        "err:options": {
+                            "required": "不能为空"
+                        },
+                        "ui:options": {
+                            "placeholder": "（0~65535）"
+                        },
+                        "pattern": "^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$",
+                        "err:pattern": "必须为0到65535之间的数字"
+                    },
+                    "SC_IP": {
+                        "title": "SC采集机IP",
+                        "type": "string",
+                        "default": "",
+                        "ui:options": {
+                            "readonly": true
+                        }
+                    },
+                    "SC_port": {
+                        "title": "SC采集机端口",
+                        "type": "string",
+                        "default": "",
+                        "ui:options": {
+                            "readonly": true
+                        }
+                    },
+                    "SC_address": {
+                        "title": "服务路径",
+                        "type": "string",
+                        "default": "/services/SCService",
+                        "err:options": {
+                            "required": "不能为空"
+                        }
+                    }
+                },
+                "ui:order": ["registerName", "registerPassword", "registerIP", "registerPort", "SC_IP", "SC_port", "SC_address"]
+            },
+            "su_info": {
+                "title": "SU信息",
+                "type": "object",
+                "required": ["SU_IP", "SU_port", "SU_address"],
+                "properties": {
+                    "SU_IP": {
+                        "title": "SU_IP",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        },
+                        "ui:options": {
+                            "placeholder": "请输入SU IP"
+                        },
+                        "pattern": "^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$",
+                        "err:pattern": "非法的IP地址"
+                    },
+                    "SU_port": {
+                        "title": "SU端口",
+                        "type": "string",
+                        "default": "8080",
+                        "err:options": {
+                            "required": "不能为空"
+                        },
+                        "ui:options": {
+                            "placeholder": "（0~65535）"
+                        },
+                        "pattern": "^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$",
+                        "err:pattern": "必须为0到65535之间的数字"
+                    },
+                    "SU_address": {
+                        "title": "服务路径",
+                        "type": "string",
+                        "default": "/services/SUService",
+                        "err:options": {
+                            "required": "不能为空"
+                        }
+                    }
+                }
+            },
+            "FTP_info": {
+                "title": "FTP信息",
+                "type": "object",
+                "required": ["FTP_port", "FTP_user", "FTP_password"],
+                "properties": {
+                    "FTP_port": {
+                        "title": "FTP服务端口",
+                        "type": "string",
+                        "default": "21",
+                        "err:options": {
+                            "required": "不能为空"
+                        },
+                        "ui:options": {
+                            "readonly": true,
+                            "placeholder": "（0~65535）"
+                        },
+                        "pattern": "^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$",
+                        "err:pattern": "必须为0到65535之间的数字"
+                    },
+                    "FTP_user": {
+                        "title": "FTP服务用户名",
+                        "type": "string",
+                        "default": "admin",
+                        "ui:options": {
+                            "readonly": true
+                        }
+                    },
+                    "FTP_password": {
+                        "title": "FTP服务密码",
+                        "type": "string",
+                        "default": "admin",
+                        "ui:options": {
+                            "readonly": true
+                        },
+                        "ui:widget": "schemaPasswordInput"
+                    }
+                }
+            },
+            "access_info": {
+                "title": "访问控制",
+                "type": "object",
+                "required": [],
+                "properties": {
+                    "whiteList": {
+                        "title": "白名单",
+                        "type": "string",
+                        "default": "",
+                        "ui:options": {
+                            "readonly": true,
+                            "width": "100%",
+                            "type": "textarea",
+                            "resize": "none",
+                            "autosize": true,
+                            "fieldClass": {
+                                "fullWidthTextArea": true
+                            }
+                        }
+                    }
+                }
+            },
+            "SC_webservice_info": {
+                "title": "SC webservice服务",
+                "type": "object",
+                "properties": {
+                    "SC_inputTemplate": {
+                        "title": "Request消息",
+                        "type": "string",
+                        "default": "",
+                        "ui:options": {
+                            "width": "100%",
+                            "type": "textarea",
+                            "resize": "none",
+                            "autosize": true,
+                            "fieldClass": {
+                                "fullWidthTextArea": true
+                            }
+                        }
+                    },
+                    "SC_outputTemplate": {
+                        "title": "Response消息",
+                        "type": "string",
+                        "default": "",
+                        "ui:options": {
+                            "width": "100%",
+                            "type": "textarea",
+                            "resize": "none",
+                            "autosize": true,
+                            "fieldClass": {
+                                "fullWidthTextArea": true
+                            }
+                        }
+                    }
+                }
+            },
+            "SU_webservice_info": {
+                "title": "SU webservice服务",
+                "type": "object",
+                "properties": {
+                    "SU_inputTemplate": {
+                        "title": "Request消息",
+                        "type": "string",
+                        "default": "",
+                        "ui:options": {
+                            "width": "100%",
+                            "type": "textarea",
+                            "resize": "none",
+                            "autosize": true,
+                            "fieldClass": {
+                                "fullWidthTextArea": true
+                            }
+                        }
+                    },
+                    "SU_outputTemplate": {
+                        "title": "Response消息",
+                        "type": "string",
+                        "default": "",
+                        "ui:options": {
+                            "width": "100%",
+                            "type": "textarea",
+                            "resize": "none",
+                            "autosize": true,
+                            "fieldClass": {
+                                "fullWidthTextArea": true
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

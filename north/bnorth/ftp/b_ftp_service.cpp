@@ -175,10 +175,10 @@ int main(int argc, char *argv[]) {
     std::cout << "cfgPath:" << strPath << std::endl;
   } else {
 #if defined(__x86_64)
-    strPath = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/CTCBNorth/ftp_config.json";
+    strPath = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/CTCCBNorth/ftp_config.json";
     std::cout << "strPath:" << strPath << std::endl;
 #else
-    strPath = "/xbrother/app/xtemplate/norths/CTCBNorth/ftp_config.json";
+    strPath = "/xbrother/app/xtemplate/norths/CTCCBNorth/ftp_config.json";
 #endif
   }
   std::cout << "strPath:" << strPath << std::endl;

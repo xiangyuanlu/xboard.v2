@@ -39,7 +39,7 @@ struct FileConf {
 };
 
 struct BCommonConf {
-  std::string BNorthHome;  //配置文件根目录，带上/，如/xbrother/app/xtemplate/norths/CTCBNorth/
+  std::string BNorthHome;  //配置文件根目录，带上/，如/xbrother/app/xtemplate/norths/CTCCBNorth/
   ServerConf serverConf;   //服务配置，可以根据实际设备性能调整
   ClientConf clientConf;   //客户端配置
   FileConf fileConf;       //文件路径配置

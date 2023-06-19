@@ -63,16 +63,16 @@ int StorageMgr::UpdateFilePath() { return SUCCESS_X; }
 IBStorage *StorageMgr::CreateStorage(const std::string &rule) {
   StorageRule objRule;
   StorageDataConvert::Json2Storage(rule, objRule);
-  CTCFactory ctcFactory;
+  CTCCFactory ctccFactory;
   IBStorage *stoageHandle{nullptr};
   if (objRule.absoluteVal > 0.f && objRule.percentVal > 0.f) {
-    stoageHandle = ctcFactory.CreateMultiple();
+    stoageHandle = ctccFactory.CreateMultiple();
   } else if (objRule.absoluteVal > 0.f) {
-    stoageHandle = ctcFactory.CreateAbsolute();
+    stoageHandle = ctccFactory.CreateAbsolute();
   } else if (objRule.percentVal > 0.f) {
-    stoageHandle = ctcFactory.CreatePrecent();
+    stoageHandle = ctccFactory.CreatePrecent();
   } else if (objRule.intervalVal > 0.f) {
-    stoageHandle = ctcFactory.CreateInterval();
+    stoageHandle = ctccFactory.CreateInterval();
   }
   if (stoageHandle) {
     stoageHandle->Unmarshal(rule);
