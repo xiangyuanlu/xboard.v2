@@ -53,7 +53,6 @@
                     "name": {
                         "title": "系统名称",
                         "type": "string",
-                        "default": "",
                         "err:options": {
                             "required": "不能为空"
                         }
@@ -66,7 +65,6 @@
                     "SU_ID": {
                         "title": "SUID",
                         "type": "string",
-                        "default": "",
                         "err:options": {
                             "required": "不能为空"
                         }
@@ -90,7 +88,6 @@
                     "hardwareVersion": {
                         "title": "硬件版本",
                         "type": "string",
-                        "default": "",
                         "err:options": {
                             "required": "不能为空"
                         }
@@ -113,7 +110,6 @@
                     "registerName": {
                         "title": "注册用户名",
                         "type": "string",
-                        "default": "",
                         "err:options": {
                             "required": "不能为空"
                         }
@@ -121,7 +117,6 @@
                     "registerPassword": {
                         "title": "注册密码",
                         "type": "string",
-                        "default": "",
                         "ui:options": {
                             "autocomplete": "new-password"
                         },
@@ -130,7 +125,6 @@
                     "registerIP": {
                         "title": "SC注册机IP",
                         "type": "string",
-                        "default": "",
                         "err:options": {
                             "required": "不能为空"
                         },
@@ -188,7 +182,6 @@
                     "SU_IP": {
                         "title": "SU_IP",
                         "type": "string",
-                        "default": "",
                         "err:options": {
                             "required": "不能为空"
                         },

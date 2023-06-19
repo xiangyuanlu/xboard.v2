@@ -17,7 +17,6 @@
                 },
                 "title": "系统名称",
                 "type": "string",
-                "default": "",
                 "ui:options": {
                     "placeholder": "请输入系统名称"
                 }
@@ -30,7 +29,6 @@
             "registerIP": {
                 "title": "SC注册机IP",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -54,7 +52,6 @@
                 "err:pattern": "必须为0到65535之间的数字"
             },
             "registerName": {
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -65,7 +62,6 @@
                 }
             },
             "registerPassword": {
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -78,7 +74,6 @@
                 "ui:widget": "schemaPasswordInput"
             },
             "SU_ID": {
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -91,7 +86,6 @@
             "SU_IP": {
                 "title": "SU_IP",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -130,11 +124,13 @@
                 "type": "string"
             },
             "hardwareVersion": {
-                "default": "",
                 "title": "硬件版本",
                 "type": "string",
                 "ui:options": {
                     "placeholder": "例如C3000"
+                },
+                "err:options": {
+                    "required": "不能为空"
                 }
             },
             "FTP_port": {

@@ -5,13 +5,12 @@
 #include <vector>
 
 #include "internal/pkg/queue/queue.h"
-#include "pkg/advancedRPC/advancedRPC.h"
 #include "pkg/boarddef/blob_info.h"
 #include "pkg/boarddef/spot_value.h"
 
 //北向平台提供给北向代理的回调接口
 
-class INorthPlatform : public IAdvancedRPC {
+class INorthPlatform {
  public:
   //订阅测点队列，实时推送测点，为了优化性能arm平台测点队列是指针，需订阅方释放，否则内存泄露
   //--queue返回的测点队列
@@ -64,4 +63,9 @@ class INorthPlatform : public IAdvancedRPC {
 
   virtual IBlobPusher *BlobPusherCreate() = 0;
   virtual int BlobPusherDestory(IBlobPusher *bp) = 0;
+
+  //通用南向接口
+  virtual int AdvanceRPCSouth(const std::string &requestJsonStr, std::string &response) = 0;
+  //通用北向接口
+  virtual int AdvanceRPCNorth(const std::string &requestJsonStr, std::string &response) = 0;
 };

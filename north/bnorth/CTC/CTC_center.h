@@ -1,10 +1,11 @@
 #pragma once
+#include "CTC_client.h"
 #include "CTC_conf.h"
 #include "CTC_indexer.h"
 #include "CTC_server.h"
-#include "internal/pkg/proto/common/common.pb.h"
 #include "internal/pkg/proto/north/north.pb.h"
 #include "src/b_center.h"
+#include "src/b_client_mgr.h"
 
 namespace xbrother {
 namespace xboard {
@@ -48,9 +49,15 @@ class CTCCenter : public BCenter {
   void SetWhiteList(const std::vector<std::string>& whiteList);
 
   const CTCIndexer& GetIndexer() { return m_indexer; }
+
   const std::unique_ptr<CTCConf>& GetCTCConfig() { return m_cfg; }
 
+  std::shared_ptr<BClientMgr<CTCClient>> GetClientMgr() { return m_clientMgr; }
+
   void TimeLoop();
+
+ protected:
+  void PushEvent(std::shared_ptr<EventInfo> eventInfo) override;
 
  private:
   CTCCenter() = default;
@@ -84,7 +91,8 @@ class CTCCenter : public BCenter {
  private:
   std::unique_ptr<CTCConf> m_cfg;
 
-  std::unique_ptr<CTCServer> m_server;  //服务端
+  std::unique_ptr<CTCServer> m_server;                 //服务端
+  std::shared_ptr<BClientMgr<CTCClient>> m_clientMgr;  //客户端
 
   CTCIndexer m_indexer;  //索引器
 

@@ -4,7 +4,6 @@
 #include <atomic>
 #include <thread>
 
-#include "b_client_mgr.h"
 #include "b_ftp_mgr.h"
 #include "internal/pkg/platform/platform.h"
 #include "internal/pkg/queue/queue.h"
@@ -20,7 +19,6 @@ class BFtpServerMgr;
 
 class BCenter {
  public:
-  BCenter();
   virtual ~BCenter() = default;
 
   int InitPlatform(INorthPlatform* pl);
@@ -33,12 +31,13 @@ class BCenter {
 
   std::shared_ptr<BFtpServerMgr> GetFTPServerMgr() { return m_ftpServerMgr; }
 
-  std::shared_ptr<BClientMgr> GetClientMgr() { return m_clientMgr; }
-
   std::shared_ptr<BAlarmMgr> GetAlarmMgr() { return m_alarmMgr; }
+
   std::shared_ptr<StorageMgr> GetStorageMgr() { return m_storageMgr; }
 
  protected:
+  virtual void PushEvent(std::shared_ptr<EventInfo> eventInfo) = 0;
+
   int SetCommandArg(const std::string& dirPath, const std::string& commandArgs);
 
   bool CheckUploadedFile(const std::string& commitedName, const std::string& targetName, const char* defaultName,
@@ -56,11 +55,8 @@ class BCenter {
   void SetCallBack();
 
  private:
-  void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
-  void UpdateValue(const std::shared_ptr<SpotValue> boardValue,
-                   const std::shared_ptr<std::vector<SpotValue>> spotValues);
-
-  void PushEvent(std::shared_ptr<EventInfo> eventInfo);
+  void UpdateValue(const std::shared_ptr<SpotValue>& boardValue,
+                   const std::shared_ptr<std::vector<SpotValue>>& spotValues);
 
   void RecvSpotValue();
   void RecvEvent();
@@ -79,7 +75,6 @@ class BCenter {
   std::shared_ptr<BAlarmMgr> m_alarmMgr{nullptr};
   std::shared_ptr<StorageMgr> m_storageMgr{nullptr};
   std::shared_ptr<BFtpServerMgr> m_ftpServerMgr{nullptr};
-  std::shared_ptr<BClientMgr> m_clientMgr{nullptr};
 
   //维护持久运行的线程，以防止多起
   std::thread m_valueThread;  // spotvalue处理线程

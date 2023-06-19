@@ -8,7 +8,6 @@
             "UserName": {
                 "title": "认证用用户名",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -18,7 +17,6 @@
             "Password": {
                 "title": "认证密码",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -28,7 +26,6 @@
             "SUID": {
                 "title": "SU编码",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -38,7 +35,6 @@
             "SUIP": {
                 "title": "分配给SU的IP地址",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -48,7 +44,6 @@
             "SUPort": {
                 "title": "SU端口号",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -58,7 +53,6 @@
             "SUVendor": {
                 "title": "SU制造商",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -68,7 +62,6 @@
             "SUModel": {
                 "title": "SU型号",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -78,7 +71,6 @@
             "SUHardVer": {
                 "title": "SU硬件版本号",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -88,7 +80,6 @@
             "SUSoftVer": {
                 "title": "SU软件版本号",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -107,7 +98,6 @@
             "SUID": {
                 "title": "SU编码",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -126,7 +116,6 @@
             "SUID": {
                 "title": "SU编码",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -145,7 +134,6 @@
             "SUID": {
                 "title": "SU编码",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -164,7 +152,6 @@
             "SUID": {
                 "title": "SU编码",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -174,7 +161,6 @@
             "FileName": {
                 "title": "厂家配置文件名",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -188,12 +174,11 @@
     "PK_Type": "SEND_ALARM",
     "description": "告警信息主动上送",
     "schema": {
-        "required": ["SerialNo", "SUID", "DeviceID", "SPID", "TriggerVal", "AlarmDesc"],
+        "required": ["SerialNo", "SUID", "DeviceID", "SPID", "StartTime", "TriggerVal", "AlarmDesc"],
         "properties": {
             "SerialNo": {
                 "title": "su告警序号",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -203,7 +188,6 @@
             "SUID": {
                 "title": "SUID",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -213,7 +197,6 @@
             "DeviceID": {
                 "title": "设备编码",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -223,7 +206,6 @@
             "SPID": {
                 "title": "监控点ID",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -233,7 +215,6 @@
             "StartTime": {
                 "title": "告警开始时间",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
@@ -247,7 +228,6 @@
             "EndTime": {
                 "title": "告警结束时间",
                 "type": "string",
-                "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },

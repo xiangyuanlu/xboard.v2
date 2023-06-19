@@ -12,7 +12,6 @@ target_sources(${TARGET_NAME} PRIVATE
 
 ./src/b_ftp_mgr.cpp
 ./src/common_util.cpp
-./src/b_client_mgr.cpp
 ./src/b_center.cpp
 
 ./alarm/b_alarm_active.cpp

@@ -2,10 +2,6 @@
 
 #include <unistd.h>
 
-#include "pkg/util/log/log.h"
-//
-
-#include "CTC_client.h"
 #include "CTC_define.h"
 #include "CTC_enum.h"
 #include "CTC_stdconfig_option.h"
@@ -17,7 +13,6 @@
 #include "pkg/util/system/system.h"
 #include "src/common_util.h"
 #include "storage/CTC/ctc_storage_mgr.h"
-// #include "storage/b_storage_mgr.h"
 
 namespace xbrother {
 namespace xboard {
@@ -39,7 +34,7 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
   ResourceMgr::GetInstance()->RegisterParseNotic("AlarmResource",
                                                  std::bind(&CTCCenter::ParseRule, this, std::placeholders::_1));
 
-  m_clientMgr = std::make_shared<BClientMgr>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
+  m_clientMgr = std::make_shared<BClientMgr<CTCClient>>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
   m_server = std::make_unique<CTCServer>(m_cfg->commonConf.serverConf.processThreadNum,
                                          m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName);
   m_server->Init(m_cfg->serverOption);
@@ -69,7 +64,7 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
 
 void CTCCenter::TimeLoop() {
   while (m_runFlag) {
-        UploadUnreportedAlarms();
+    UploadUnreportedAlarms();
     usleep(30 * 1000);
   }
 }
@@ -79,9 +74,8 @@ void CTCCenter::UploadUnreportedAlarms() {
   const int maxCount = 50;
   BCenter::GetAlarmMgr()->GetNotUpLoad(events, maxCount);
   if (events.empty()) return;
-  auto clients = m_clientMgr->GetAllClients();
-  for (auto& [key, client] : clients) {
-    client->UploadUnreportedAlarms(events);
+  for (auto clientIt : m_clientMgr->GetAllClients()) {
+    clientIt.second->UploadUnreportedAlarms(events);
   }
 }
 
@@ -205,7 +199,7 @@ int CTCCenter::UpdateOption(const XnorthOption& option) {
   if (clientPtr) {
     if (!clientPtr->UpdateOption(optionJson)) return CONFIG_ERROR;
   } else {
-    if (!m_clientMgr->AddClient<CTCClient>(option.id(), optionJson)) return CONFIG_ERROR;
+    if (!m_clientMgr->AddClient(option.id(), optionJson)) return CONFIG_ERROR;
   }
 
   if (!m_runFlag) {
@@ -346,6 +340,17 @@ bool CTCCenter::Control(const std::string& resourceID, const std::string& sValue
 void CTCCenter::SetWhiteList(const std::vector<std::string>& whiteList) {
   std::lock_guard<std::mutex> locker(m_cfg->serverOption->mtx);
   m_cfg->serverOption->whiteList = whiteList;
+}
+
+void CTCCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
+  if (eventInfo->state.status == Status::Born) {
+    m_alarmMgr->AddActiveAlarm(*eventInfo);
+    for (auto clientIt : m_clientMgr->GetAllClients()) {
+      clientIt.second->UploadAlarm(*eventInfo);
+    }
+  } else if (eventInfo->state.status == Status::Recover) {
+    m_alarmMgr->DelActiveAlarm(eventInfo->guid);
+  }
 }
 
 bool CTCCenter::InitConfig() {

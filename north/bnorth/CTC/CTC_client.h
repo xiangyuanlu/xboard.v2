@@ -56,16 +56,18 @@ class CTCClient : public BClient {
 
   ResponseType SendToSCWorker(const SoapMessage& req, SoapResponse& resp) override;
 
-  bool UploadAlarm(const EventInfo& eventInfo) override;
-  bool UploadUnreportedAlarms(std::vector<EventInfo>& events) override;
+ public:
+  bool UploadAlarm(const EventInfo& eventInfo);
 
-  bool CommandLog(const std::string& reqArgs, std::string& result) override;
+  bool UploadUnreportedAlarms(std::vector<EventInfo>& events);
 
-  bool AskSchemeconfig() override;
+  bool CommandLog(const std::string& reqArgs, std::string& result);
 
-  bool AskFactotyConfig() override;
+  bool AskSchemeconfig();
 
-  bool SendFactotyConfig() override;
+  bool AskFactotyConfig();
+
+  bool SendFactotyConfig();
 
  private:
   void Run();

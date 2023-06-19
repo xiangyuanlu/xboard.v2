@@ -9,8 +9,6 @@
 namespace xbrother {
 namespace xboard {
 
-BCenter::BCenter() {}
-
 //平台初始化
 int BCenter::InitPlatform(INorthPlatform* pl) {
   if (pl != nullptr) {
@@ -184,39 +182,19 @@ void BCenter::RecvSpotValue() {
 }
 
 void BCenter::RecvEvent() {
-  std::this_thread::sleep_for(std::chrono::milliseconds(5000));  //等先拉设备信息
+  pthread_setname_np(pthread_self(), "bnorth_event");
 
-  Info("{} running", __FUNCTION__);
+  Info("bnorth: start receive spot event...");
+
   bool hasValue = false;
-  int recvCount = 0;
-  int listsize = 0;
-#ifdef PUSHDIRECT
   std::shared_ptr<EventInfo> wrapper;
-#else
-  int size = 0;
-  std::string data;
-  PushValueReq request;
-#endif
 
   while (m_runFlag) {
-#ifdef PUSHDIRECT
     hasValue = m_eventQueue->PopEvent(wrapper);
-    listsize = m_eventQueue->EventSize();
-#else
-    hasValue = m_eventQueue->PopEvent(data);
-#endif
 
     if (hasValue) {
-      recvCount++;
-
-#ifdef PUSHDIRECT
       PushEvent(wrapper);
-#else
-      // PushValue(boardInfo, spotValues);
-#endif
-    }
-
-    if (!hasValue) {
+    } else {
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }
   }
@@ -226,34 +204,13 @@ void BCenter::RecvEvent() {
   Info("==========>Stop RecvEvent success");
 }
 
-//推送测点数据
-void BCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
-  // for (auto& spot : *body.get()) {
-  //   auto handle = m_storageMgr->GetStorageHandle(spot.resource_id);
-  //   if (handle) handle->Storage(spot);
-  // }
-}
-
 //更新测点值
-void BCenter::UpdateValue(const std::shared_ptr<SpotValue> boardValue,
-                          const std::shared_ptr<std::vector<SpotValue>> spotValues) {
+void BCenter::UpdateValue(const std::shared_ptr<SpotValue>& boardValue,
+                          const std::shared_ptr<std::vector<SpotValue>>& spotValues) {
   m_spotCache->UpdateValue(boardValue, spotValues);
   for (auto& spot : *spotValues.get()) {
     auto handle = m_storageMgr->GetStorageHandle(spot.resource_id);
     if (handle) handle->Storage(spot);
-  }
-}
-
-void BCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
-  EventInfo ev = *eventInfo.get();
-  if (ev.state.status == Status::Born) {
-    m_alarmMgr->AddActiveAlarm(ev);
-    auto clients = m_clientMgr->GetAllClients();
-    for (auto& [key, client] : clients) {
-      client->UploadAlarm(ev);
-    }
-  } else if (ev.state.status == Status::Recover) {
-    m_alarmMgr->DelActiveAlarm(ev.guid);
   }
 }
 
