@@ -23,7 +23,8 @@ targetPwd=`pwd`/../../dist/package/${northTarget}/${targetArch}
 mkdir -p $targetPwd
 # 复制配置文件
 cp -r $northTarget/configs/* $targetPwd
-
+# 复制安装脚本
+cp ../../build/north/bnorth/scripts/install_required $targetPwd
 # 复制前端包
 cp -r ../../../../xweb/web_frontend/$targetFront $targetPwd
 
