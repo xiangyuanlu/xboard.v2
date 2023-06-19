@@ -133,33 +133,19 @@ int BAlarmMgr::GetDevices(std::set<std::string> &devices) {
 std::string BAlarmMgr::GetRuleRequestJson(const std::string &op, const std::string &reId, const std::string &type,
                                           const std::string &rule) {
   // param: eventApp|rule|op|reId|type
-  std::string requestBody;
-  std::string param;
-  param = "eventApp";
-  param += "|";
-  param += "rule";
-  param += "|";
-  param += RULE_OP_ADD;
-  param += "|";
-  param += reId;
-  param += "|";
-  param += type;
-  requestBody = rule;
+  nlohmann::json bodyJs;
+  bodyJs["op"] = op;
+  bodyJs["reId"] = reId;
+  bodyJs["type"] = type;
+  bodyJs["rule"] = rule;
   nlohmann::json js;
-  js["param"] = param;
-  js["url"] = "";
-  js["requestBody"] = requestBody;
+  js["param"] = "eventApp";
+  js["url"] = "rule";
+  js["requestBody"] = bodyJs.dump();
   return js.dump();
 }
 
 int BAlarmMgr::AddRule(const string &reId, string &rule, const string &type) {
-  // to do 需要做id转换
-  /*requestJson格式：
-{param:识别参数，
-url:调用接口名，
-requestBody:请求体
-}
-*/
   std::string requestJson;
   std::string response;
   requestJson = GetRuleRequestJson(RULE_OP_ADD, reId, type, rule);

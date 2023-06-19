@@ -90,6 +90,7 @@ class CTCClient : public BClient {
   std::condition_variable m_runVar;  //运行状态条件变量
 
   std::shared_ptr<SoapMessageConverter> m_registerRespMsgCvt;  //注册机回包的解码器
+  int m_tryTime{0};
 };
 
 }  // namespace xboard

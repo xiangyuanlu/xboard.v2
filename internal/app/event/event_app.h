@@ -89,8 +89,9 @@ class EventApp : public IApp, public IAdvancedRPC {
   void EventInfoToPB(const EventInfo& eventInfo, EventDesc* desc);
   std::string GetAlarmTypeName(Type alarmType);
 
-  int SetAlramRuleFormB(std::map<std::string, std::vector<JSRule>> alarmRules);  //接收B接口下发的规则
-  int DispatchRule(const string& op, const string& reId, const string& type, string& rule);
+  int SetAlramRuleFormB(std::map<std::string, std::vector<JSRule>> alarmRules);  //接收告警的规则
+  // int DispatchAdvanceRPC(const std::string& requestJsonStr, std::string& response);//接收北向过来的业务
+  int DispatchRule(const std::string& requestJsonStr, std::string& response);
   int AddRule(const string& reId, const string& rule, const string& type);     //新增规则
   int UpdateRule(const string& reId, const string& rule, const string& type);  //更新规则
   int GetRule(const string& reId, string& rule, const string& type);           //获取规则

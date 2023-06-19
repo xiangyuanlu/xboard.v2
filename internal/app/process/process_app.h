@@ -6,8 +6,6 @@
 #include "internal/app/process/process_impl.h"
 #include "internal/app/process/process_plugin_manager.h"
 #include "internal/app/process/process_queue_manager.h"
-#include "internal/pkg/platform/platform.h"
-#include "pkg/boarddef/platform.h"
 
 #ifdef LIBGO
 #include "third_party/libgo/libgo/coroutine.h"
@@ -51,8 +49,6 @@ class ProcessApp : public IApp, public IBroker {
   int Publish(const std::string &topicName, const std::string &data) override;
   int PushEvent(const std::string &topicName, const std::string &data) override;
 #endif
-  // void RegisterCollectApp(ISouthPlatform* collectApp);
-  // void RegisterNorthApp(INorthPlatform* northApp);
 
  private:
   //遍历每个处理器配置，创建并初始化处理器

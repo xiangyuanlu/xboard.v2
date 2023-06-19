@@ -69,14 +69,14 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
 
 void CTCCenter::TimeLoop() {
   while (m_runFlag) {
-    UploadUnreportedAlarms();
-    usleep(60 * 1000);
+        UploadUnreportedAlarms();
+    usleep(30 * 1000);
   }
 }
 
 void CTCCenter::UploadUnreportedAlarms() {
   std::vector<EventInfo> events;
-  const int maxCount = 10;
+  const int maxCount = 50;
   BCenter::GetAlarmMgr()->GetNotUpLoad(events, maxCount);
   if (events.empty()) return;
   auto clients = m_clientMgr->GetAllClients();
@@ -243,6 +243,7 @@ int CTCCenter::DeleteOption(const XnorthOption& option) {
 //系统退出时，停止所有北向并释放资源
 int CTCCenter::FreeNorth() {
   Stop();
+  if (m_loopThread.joinable()) m_loopThread.join();
   return SUCCESS_X;
 }
 

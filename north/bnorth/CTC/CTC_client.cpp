@@ -377,13 +377,24 @@ bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
     return false;
   }
   //
+  auto paddingZeros = [](const std::string& str, int paddingSize) -> std::string {
+    if (str.empty() || str.length() >= paddingSize) return str;
+    std::string paddedStr = str;
+    paddedStr.insert(paddedStr.begin(), paddingSize - str.length(), '0');
+    return paddedStr;
+  };
+
+  auto removeZeros = [](const std::string& str) -> std::string {
+    auto nonZeroIndex = std::find_if(str.begin(), str.end(), [](char c) { return c != '0'; });
+    return (nonZeroIndex != str.end()) ? std::string(nonZeroIndex, str.end()) : "0";
+  };
   CommonAlarmInfo<TAlarmList> respInfo;
   TAlarmInfo alarm;
   int index = eventInfo.ruleId.find("-");
   std::string deviceID = eventInfo.ruleId.substr(0, index);  //第三方的设备id
   std::string spid = eventInfo.ruleId.substr(index + 1);     //第三方的设备id
   alarm.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
-  alarm.SerialNo = eventInfo.number;
+  alarm.SerialNo = paddingZeros(eventInfo.number, 10);
   alarm.DeviceID = deviceID;
   alarm.SPID = spid;
   alarm.AlarmDesc = eventInfo.description;
@@ -403,6 +414,7 @@ bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
 
   SoapResponse resp;
   if (soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_registerRespMsgCvt)) {
+    m_tryTime = 0;
     UploadAlarmACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
     if (ackInfo.Result == EnumResult::SUCCESS) {
@@ -421,13 +433,14 @@ bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
   } else {
     // SC断开连接
     CTCCenter::GetInstance().GetAlarmMgr()->AddNotUpLoad(eventInfo.guid, eventInfo);
+    m_tryTime++;
   }
 
   return true;
 }
 
 bool CTCClient::UploadUnreportedAlarms(std::vector<EventInfo>& events) {
-  if (!CheckSCServerAvailable()) {
+  if (!CheckSCWorkerAvailable()) {
     Error("bnorth: SC service not available when {}", __FUNCTION__);
     return false;
   }

@@ -89,6 +89,7 @@ class CTCCenter : public BCenter {
   CTCIndexer m_indexer;  //索引器
 
   std::thread m_loopThread;  // 轮询线程
+  int m_tryTime{0};
 };
 }  // namespace xboard
 }  // namespace xbrother

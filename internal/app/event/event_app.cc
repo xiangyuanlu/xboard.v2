@@ -1083,38 +1083,20 @@ void EventApp::UpdateSigleProcessChain(const string& reId) {
 }
 
 int EventApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) {
-  /*requestJson格式：
-{param:识别参数，
- url:调用接口名，
- requestBody:请求体
- }
-*/
-
   nlohmann::json requestJson;
   requestJson = nlohmann::json::parse(requestJsonStr);
   if (!requestJson.contains("param")) return PARAMS_ERROR;
+  if (!requestJson.contains("url")) return PARAMS_ERROR;
   if (!requestJson.contains("requestBody")) return PARAMS_ERROR;
 
   std::string param = requestJson["param"];
+  std::string url = requestJson["url"];
   std::string requestBody = requestJson["requestBody"];
-  std::vector<std::string> tokens;
-  std::stringstream ss(param);
-  std::string item;
-  while (std::getline(ss, item, '|')) {
-    tokens.push_back(item);
-  }
-  if (tokens.empty()) return PARAMS_ERROR;
 
-  std::string appName = tokens.front();
-  // url判断
-  if (appName == "eventApp") {
-    if (tokens.size() < 2) return PARAMS_ERROR;
-    //本层执行
-    if (tokens[1] == "rule") {
-      if (tokens.size() < 5) return PARAMS_ERROR;
-      DispatchRule(tokens[2], tokens[3], tokens[4], requestBody);
+  if (param == "eventApp") {
+    if (url == "rule") {
+      DispatchRule(requestJsonStr, response);
     }
-
   } else {
     return m_collectApp->AdvanceRPCSouth(requestJsonStr, response);
   }
@@ -1123,7 +1105,19 @@ int EventApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& re
 
 int EventApp::AdvanceRPCNorth(const std::string& requestJson, std::string& response) { return 0; }
 
-int EventApp::DispatchRule(const string& op, const string& reId, const string& type, string& rule) {
+int EventApp::DispatchRule(const std::string& requestJsonStr, std::string& response) {
+  nlohmann::json requestJson;
+  requestJson = nlohmann::json::parse(requestJsonStr);
+  if (!requestJson.contains("requestBody")) return PARAMS_ERROR;
+  std::string ruleStr = requestJson["requestBody"];
+  nlohmann::json ruleJson;
+  requestJson = nlohmann::json::parse(ruleStr);
+  std::string op, reId, type, rule;
+  op = requestJson["op"];
+  reId = requestJson["reId"];
+  type = requestJson["type"];
+  rule = requestJson["rule"];
+
   if (op == RULE_OP_ADD) {
     AddRule(reId, rule, type);
   } else if (op == RULE_OP_DEL) {

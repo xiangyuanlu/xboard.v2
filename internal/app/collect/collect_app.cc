@@ -1386,22 +1386,17 @@ int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& 
   std::string param = requestJson["param"];
   std::string url = requestJson["url"];
   std::string request = requestJson["requestBody"];
-  size_t firstPos = param.find('|');
-  size_t secondPos = param.find('|', firstPos + 1);
-  if (firstPos == std::string::npos) return FORMAT_ERROR;
-  std::string hierarchy = param.substr(firstPos + 1, secondPos - firstPos - 1);
-  //根据层级分流
-  if (hierarchy == "plugin" && secondPos != std::string::npos) {
-    std::string boardID = param.substr(secondPos + 1, param.size());
-    auto agent = findAgentByResourceID(boardID);
-    if (agent == nullptr) return AGENT_BOARD_ERROR;
+
+  auto agent = findAgentByResourceID(param);
+  if (agent == nullptr) {
+    //不是boardID则扔给采集平台处理
+  } else {
     //调用Agent接口
-    return agent->AdvancedRPC(boardID, url, request, response);
+    return agent->AdvancedRPC(param, url, request, response);
   }
-  return NOT_EXIST_ERROR;
 }
 
-int CollectApp::AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) { return 0; }
+int CollectApp::AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) { return -1; }
 
 int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
   //构建设备信息BoardInfo
