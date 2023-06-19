@@ -358,11 +358,11 @@ int NorthApp::AdvanceRPCSouth(const std::string &requestJsonStr, std::string &re
     }else{
       return collectApp_->AdvanceRPCSouth(requestJsonStr,response);
     }
-    return NOT_EXIST_ERROR;
+    return FUNCTION_NOT_EXIST_ERROR;
 }
 
 int NorthApp::AdvanceRPCNorth(const std::string &requestJson, std::string &response){
-    return 0;
+  return FUNCTION_NOT_EXIST_ERROR;
 }
 
 int NorthApp::Open(BlobInfo& info) {
