@@ -153,7 +153,8 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
 
   int64_t unixTime;  // ms
   int64_t unixTime_report = 0;
-  int16_t valueQuality = 0;
+  Quality valueQuality = 0;
+  Validity detailQuality = 0;
 
   if (ClientReport_hasTimestamp(report)) {
     unixTime_report = ClientReport_getTimestamp(report);
@@ -230,20 +231,18 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
         } else {
           unixTime = unixTime_report;
         }
-        //设置品质
+        //获取品质
         if (val_quality != nullptr && MmsValue_getType(val_quality) == MMS_BIT_STRING) {
           valueQuality = Quality_fromMmsValue(val_quality);
+          detailQuality = Quality_getValidity(&valueQuality);
         }
         //解析数据
         MmsvalueToString(value, val_str);
 
         SpotValue temSpot(spotinfo->standard_id, spotinfo->id, spotinfo->resource_id, val_str,
                           XbrotherStatus::Normal, timeNow / 1000, 0, unixTime);
-        temSpot.quality = valueQuality;
-        if (valueQuality == QUALITY_VALIDITY_GOOD)
-          temSpot.quality = XbrotherValueQuality::Good;
-        else
-          temSpot.quality = XbrotherValueQuality::Invaild;
+        //设置品质
+        setSpotQuality(temSpot, detailQuality);
 
         valList.emplace_back(temSpot);
         uint id = spotinfo->id - 1;
@@ -488,6 +487,33 @@ void MmsvalueToString(MmsValue* origin, std::string& result) {
     case MMS_UNSIGNED:
       result = std::string(std::to_string(MmsValue_toUint32(origin)));
       break;
+    default:
+      break;
+  }
+}
+
+void setSpotQuality(SpotValue& spot, Validity validity) {
+  switch (validity) {
+    case QUALITY_SOURCE_SUBSTITUTED:
+      spot.labels = XbrotherValueLable::Substitute;
+      break;
+    case QUALITY_TEST:
+      spot.labels = XbrotherValueLable::TestNormal;
+    case QUALITY_DETAIL_OVERFLOW:
+    case QUALITY_DETAIL_OUT_OF_RANGE:
+      spot.quality = XbrotherValueQuality::OutOfRange;
+      break;
+    case QUALITY_DETAIL_BAD_REFERENCE:
+    case QUALITY_DETAIL_FAILURE:
+      spot.quality = XbrotherValueQuality::Invaild;
+      break;
+    case QUALITY_DETAIL_OLD_DATA:
+      spot.quality = XbrotherValueQuality::OldData;
+      break;
+    case QUALITY_DETAIL_INCONSISTENT:
+      spot.quality = XbrotherValueQuality::Inconsist;
+      break;
+    //其他的不处理，默认好值
     default:
       break;
   }
