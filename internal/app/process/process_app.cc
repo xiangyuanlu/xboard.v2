@@ -139,11 +139,11 @@ void ProcessApp::UnSubscribe(const std::shared_ptr<IQueue> &queue) {
 }
 
 int ProcessApp::AdvanceRPCSouth(const std::string &requestJsonStr, std::string &response) {
-  return -1;
+  return FUNCTION_NOT_EXIST_ERROR;
 }
 
 int ProcessApp::AdvanceRPCNorth(const std::string &requestJsonStr, std::string &response) {
-  return -1;
+  return FUNCTION_NOT_EXIST_ERROR;
 }
 
 #ifdef PUSHDIRECT

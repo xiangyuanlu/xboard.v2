@@ -1,6 +1,7 @@
 #include "internal/app/north/north_app.h"
 
 #include <iostream>
+#include <nlohmann/json.hpp>
 
 #include "configs/config_json.h"
 #include "internal/app/north/north_blob_pusher.h"
@@ -12,7 +13,6 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/md5/md5.h"
-#include <nlohmann/json.hpp>
 
 namespace xbrother {
 namespace xboard {
@@ -343,22 +343,22 @@ int NorthApp::BlobPusherDestory(IBlobPusher* bp) {
   return 0;
 }
 
-int NorthApp::AdvanceRPCSouth(const std::string &requestJsonStr, std::string &response){
-  Info("{} called",__FUNCTION__);
-    nlohmann::json requestJson;
-    requestJson = nlohmann::json::parse(requestJsonStr);
-    std::string param = requestJson["param"];
-    //url判断
-    if (param == "northApp") {
-      //本层执行
-    } else {
-      return collectApp_->AdvanceRPCSouth(requestJsonStr,response);
-    }
-    return NOT_EXIST_ERROR;
+int NorthApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) {
+  Info("{} called", __FUNCTION__);
+  nlohmann::json requestJson;
+  requestJson = nlohmann::json::parse(requestJsonStr);
+  std::string param = requestJson["param"];
+  // url判断
+  if (param == "northApp") {
+    //本层执行
+  } else {
+    return collectApp_->AdvanceRPCSouth(requestJsonStr, response);
+  }
+  return FUNCTION_NOT_EXIST_ERROR;
 }
 
-int NorthApp::AdvanceRPCNorth(const std::string &requestJson, std::string &response){
-    return 0;
+int NorthApp::AdvanceRPCNorth(const std::string& requestJson, std::string& response) {
+  return FUNCTION_NOT_EXIST_ERROR;
 }
 
 int NorthApp::Open(BlobInfo& info) {

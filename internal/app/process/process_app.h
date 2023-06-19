@@ -6,8 +6,6 @@
 #include "internal/app/process/process_impl.h"
 #include "internal/app/process/process_plugin_manager.h"
 #include "internal/app/process/process_queue_manager.h"
-#include "pkg/boarddef/platform.h"
-#include "internal/pkg/platform/platform.h"
 
 #ifdef LIBGO
 #include "third_party/libgo/libgo/coroutine.h"

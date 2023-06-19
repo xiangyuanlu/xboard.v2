@@ -149,4 +149,8 @@
 #define ENGINE_EIXT_ERROR 1902
 #define PRAMAS_TIMESEQUENCE_ERROR 1903
 
+// advancedRPC
+#define FUNCTION_NOT_EXIST_ERROR 2000
+#define FUNCTION_ACTION_ERROR 2001
+
 std::string getErrMsg(int err);
