@@ -52,9 +52,9 @@ class CTCClient : public BClient {
 
   void Release() override;
 
-  std::shared_ptr<UserData> SendToSCRegister(const SoapMessage& request) override;
+  ResponseType SendToSCRegister(const SoapMessage& req, SoapResponse& resp) override;
 
-  std::shared_ptr<UserData> SendToSCWorker(const SoapMessage& request) override;
+  ResponseType SendToSCWorker(const SoapMessage& req, SoapResponse& resp) override;
 
   bool UploadAlarm(const EventInfo& eventInfo) override;
   bool UploadUnreportedAlarms(std::vector<EventInfo>& events) override;
@@ -90,6 +90,7 @@ class CTCClient : public BClient {
   std::condition_variable m_runVar;  //运行状态条件变量
 
   std::shared_ptr<SoapMessageConverter> m_registerRespMsgCvt;  //注册机回包的解码器
+  std::shared_ptr<SoapMessageConverter> m_regularRespMsgCvt;   //无时间戳和签名的解码器
   int m_tryTime{0};
 };
 

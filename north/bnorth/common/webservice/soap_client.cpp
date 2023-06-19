@@ -38,7 +38,10 @@ bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, 
   if (resp.status != SoapStatusCode::ok) return false;
 
   SoapMessage respMessage;
-  if (!m_messageProxy->Decode(resp.resp_body, respMessage)) return false;
+  if (!m_messageProxy->Decode(resp.resp_body, respMessage)) {
+    soapResp.status = SoapStatusCode::decode_error;
+    return false;
+  }
   soapResp.userData = respMessage.GetUserData();
   return true;
 }
@@ -61,7 +64,10 @@ bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req,
   if (resp.status != SoapStatusCode::ok) return false;
 
   SoapMessage respMessage;
-  if (!messageCvt->ToSoapMessage(resp.resp_body, respMessage)) return false;
+  if (!messageCvt->ToSoapMessage(resp.resp_body, respMessage)) {
+    soapResp.status = SoapStatusCode::decode_error;
+    return false;
+  }
   soapResp.userData = respMessage.GetUserData();
   return true;
 }

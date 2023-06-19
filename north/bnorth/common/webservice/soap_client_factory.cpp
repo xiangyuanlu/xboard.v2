@@ -75,7 +75,8 @@ std::shared_ptr<SoapClient> SoapClientFactory::GetClient() {
   for (const auto& soapClient : m_clients) {
     if (soapClient->Available()) return soapClient;
   }
-  if (m_clients.size() < m_maxClientNum) {
+  int clientNum = m_clients.size();
+  if (clientNum < m_maxClientNum) {
     auto soapClient = std::make_shared<SoapHookClient>(m_messageProxy, m_defaultTimeout);
     m_clients.emplace_back(soapClient);
     return m_clients.back();
