@@ -387,16 +387,12 @@ bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
   }
   //
   auto paddingZeros = [](const std::string& str, int paddingSize) -> std::string {
-    if (str.empty() || str.length() >= paddingSize) return str;
+    if (str.empty() || str.length() >= size_t(paddingSize)) return str;
     std::string paddedStr = str;
     paddedStr.insert(paddedStr.begin(), paddingSize - str.length(), '0');
     return paddedStr;
   };
 
-  auto removeZeros = [](const std::string& str) -> std::string {
-    auto nonZeroIndex = std::find_if(str.begin(), str.end(), [](char c) { return c != '0'; });
-    return (nonZeroIndex != str.end()) ? std::string(nonZeroIndex, str.end()) : "0";
-  };
   CommonAlarmInfo<TAlarmList> respInfo;
   TAlarmInfo alarm;
   int index = eventInfo.ruleId.find("-");
@@ -424,7 +420,7 @@ bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
   SoapResponse resp;
 
   if (soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_regularRespMsgCvt)) {
-        m_tryTime = 0;
+    m_tryTime = 0;
     UploadAlarmACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
     if (ackInfo.Result == EnumResult::SUCCESS) {
@@ -436,13 +432,13 @@ bool CTCClient::UploadAlarm(const EventInfo& eventInfo) {
       Error("bnorth: UploadAlarm {} Failed, FailureCode:{}, FailureCause:{}", m_SCConf.URL, ackInfo.FailureCode,
             ackInfo.FailureCause);
       // auto alarmMgr = CTCCenter::GetInstance().GetAlarmMgr()->
-      CTCCenter::GetInstance().GetAlarmMgr()->AddNotUpLoad(eventInfo.guid, eventInfo);
+      CTCCenter::GetInstance().GetAlarmMgr()->AddNotUpLoad(eventInfo);
     }
     if (!ackInfo.FailureSerialNo.empty()) {
     }
   } else {
     // SC断开连接
-    CTCCenter::GetInstance().GetAlarmMgr()->AddNotUpLoad(eventInfo.guid, eventInfo);
+    CTCCenter::GetInstance().GetAlarmMgr()->AddNotUpLoad(eventInfo);
     m_tryTime++;
   }
 
@@ -455,6 +451,17 @@ bool CTCClient::UploadUnreportedAlarms(std::vector<EventInfo>& events) {
     return false;
   }
   //
+  auto paddingZeros = [](const std::string& str, int paddingSize) -> std::string {
+    if (str.empty() || str.length() >= size_t(paddingSize)) return str;
+    std::string paddedStr = str;
+    paddedStr.insert(paddedStr.begin(), paddingSize - str.length(), '0');
+    return paddedStr;
+  };
+
+  auto removeZeros = [](const std::string& str) -> std::string {
+    auto nonZeroIndex = std::find_if(str.begin(), str.end(), [](char c) { return c != '0'; });
+    return (nonZeroIndex != str.end()) ? std::string(nonZeroIndex, str.end()) : "0";
+  };
   CommonAlarmInfo<TAlarmList> respInfo;
   for (auto& eventInfo : events) {
     TAlarmInfo alarm;
@@ -462,7 +469,7 @@ bool CTCClient::UploadUnreportedAlarms(std::vector<EventInfo>& events) {
     std::string deviceID = eventInfo.ruleId.substr(0, index);  //第三方的设备id
     std::string spid = eventInfo.ruleId.substr(index + 1);     //第三方的设备id
     alarm.SUID = CTCCenter::GetInstance().GetCTCConfig()->localInfoConf.SUID;
-    alarm.SerialNo = eventInfo.number;
+    alarm.SerialNo = paddingZeros(eventInfo.number, 10);
     alarm.DeviceID = deviceID;
     alarm.SPID = spid;
     alarm.AlarmDesc = eventInfo.description;
@@ -488,15 +495,29 @@ bool CTCClient::UploadUnreportedAlarms(std::vector<EventInfo>& events) {
       //告警上报成功
       Info("bnorth: SEND_ALARM SUCCESS");
       for (auto& eventInfo : events) {
-        CTCCenter::GetInstance().GetAlarmMgr()->DelNotUpLoad(eventInfo.guid);
+        CTCCenter::GetInstance().GetAlarmMgr()->DelNotUpLoad(eventInfo.number);
       }
       return true;
     } else {
-      //告警上报失败
       Error("bnorth: UploadAlarm {} Failed, FailureCode:{}, FailureCause:{}", m_SCConf.URL, ackInfo.FailureCode,
             ackInfo.FailureCause);
     }
     if (!ackInfo.FailureSerialNo.empty()) {
+      for (auto& failure : ackInfo.FailureSerialNo) {
+        for (auto& eventInfo : events) {
+          if (eventInfo.number == removeZeros(failure)) {
+            int tryTime;
+            if (eventInfo.extends.empty()) {
+              tryTime = 0;
+            } else {
+              tryTime = atoi(eventInfo.extends.c_str());
+            }
+            eventInfo.extends = std::to_string(tryTime);
+            CTCCenter::GetInstance().GetAlarmMgr()->AddNotUpLoad(eventInfo);
+            break;
+          }
+        }
+      }
     }
   }
 

@@ -59,13 +59,20 @@ int CTCCenter::InitNorth(INorthPlatform* pl) {
   m_ftpServerMgr = std::make_shared<BFtpServerMgr>(ftpCfgPath);
   m_ftpServerMgr->Init();
 
+  m_startFlag = true;
+  if (m_loopThread.joinable()) m_loopThread.join();
+  std::thread thread_loop(&CTCCenter::TimeLoop, this);
+  m_loopThread.swap(thread_loop);
+
   return SUCCESS_X;
 }
 
 void CTCCenter::TimeLoop() {
-  while (m_runFlag) {
+  while (m_startFlag) {
     UploadUnreportedAlarms();
-    usleep(30 * 1000);
+    std::unique_lock<std::mutex> lock(m_loopMtx);
+    m_loopVar.wait_for(lock, std::chrono::seconds(30));
+    // usleep(30 * 1000);
   }
 }
 
@@ -202,12 +209,6 @@ int CTCCenter::UpdateOption(const XnorthOption& option) {
     if (!m_clientMgr->AddClient(option.id(), optionJson)) return CONFIG_ERROR;
   }
 
-  if (!m_runFlag) {
-    if (m_loopThread.joinable()) m_loopThread.join();
-    std::thread thread_loop(&CTCCenter::TimeLoop, this);
-    m_loopThread.swap(thread_loop);
-  }
-
   return StartPlatformThreads();
 }
 
@@ -237,6 +238,8 @@ int CTCCenter::DeleteOption(const XnorthOption& option) {
 //系统退出时，停止所有北向并释放资源
 int CTCCenter::FreeNorth() {
   Stop();
+  m_startFlag = false;
+  m_loopVar.notify_all();
   if (m_loopThread.joinable()) m_loopThread.join();
   return SUCCESS_X;
 }
