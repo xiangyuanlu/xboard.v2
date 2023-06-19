@@ -344,21 +344,17 @@ int NorthApp::BlobPusherDestory(IBlobPusher* bp) {
 }
 
 int NorthApp::AdvanceRPCSouth(const std::string &requestJsonStr, std::string &response){
-  Info("{} called",__FUNCTION__);
-    nlohmann::json requestJson;
-    requestJson = nlohmann::json::parse(requestJsonStr);
-    std::string param = requestJson["param"];
-    size_t pos = param.find('|');
-    if(pos == std::string::npos)
-      return FORMAT_ERROR;
-    std::string appName = param.substr(0, pos);
-    //url判断
-    if(appName == "northApp"){
-      //本层执行
-    }else{
-      return collectApp_->AdvanceRPCSouth(requestJsonStr,response);
-    }
-    return FUNCTION_NOT_EXIST_ERROR;
+  Info("{} called", __FUNCTION__);
+  nlohmann::json requestJson;
+  requestJson = nlohmann::json::parse(requestJsonStr);
+  std::string param = requestJson["param"];
+  // url判断
+  if (param == "northApp") {
+    //本层执行
+  } else {
+    return collectApp_->AdvanceRPCSouth(requestJsonStr, response);
+  }
+  return FUNCTION_NOT_EXIST_ERROR;
 }
 
 int NorthApp::AdvanceRPCNorth(const std::string &requestJson, std::string &response){
