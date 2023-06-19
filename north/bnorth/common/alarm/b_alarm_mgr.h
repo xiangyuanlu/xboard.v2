@@ -61,7 +61,7 @@ class BAlarmMgr {
 
   int Clear();
 
-  bool AddNotUpLoad(const std::string &eventId, const EventInfo &eventInfo);
+  bool AddNotUpLoad(const EventInfo &eventInfo);
   bool DelNotUpLoad(const std::string &eventId);
   bool GetNotUpLoad(std::vector<EventInfo> &events, int count);
 

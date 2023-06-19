@@ -200,8 +200,8 @@ int BAlarmMgr::AddHistoryAlarm(const EventInfo &event) {
 
 int BAlarmMgr::DelHistoryAlarm(const std::string &eventId) { return m_historyPtr->DelAlarm(eventId); }
 
-bool BAlarmMgr::AddNotUpLoad(const std::string &eventId, const EventInfo &eventInfo) {
-  m_notUpLoad[eventId] = eventInfo;
+bool BAlarmMgr::AddNotUpLoad(const EventInfo &eventInfo) {
+  m_notUpLoad[eventInfo.number] = eventInfo;
   return true;
 }
 bool BAlarmMgr::DelNotUpLoad(const std::string &eventId) {

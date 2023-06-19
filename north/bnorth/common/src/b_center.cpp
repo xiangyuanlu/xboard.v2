@@ -245,7 +245,7 @@ void BCenter::UpdateValue(const std::shared_ptr<SpotValue> boardValue,
 }
 
 void BCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
-  EventInfo ev = *eventInfo.get();
+  const EventInfo& ev = *eventInfo.get();
   if (ev.state.status == Status::Born) {
     m_alarmMgr->AddActiveAlarm(ev);
     auto clients = m_clientMgr->GetAllClients();
