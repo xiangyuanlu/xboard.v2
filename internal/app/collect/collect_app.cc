@@ -1394,9 +1394,12 @@ int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& 
     //调用Agent接口
     return agent->AdvancedRPC(param, url, request, response);
   }
+  return FUNCTION_NOT_EXIST_ERROR;
 }
 
-int CollectApp::AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) { return -1; }
+int CollectApp::AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) {
+  return FUNCTION_NOT_EXIST_ERROR;
+}
 
 int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
   //构建设备信息BoardInfo
