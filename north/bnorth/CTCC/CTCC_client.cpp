@@ -149,6 +149,7 @@ void CTCCClient::Start() {
   if (m_runFlag) Stop();
   std::thread th(&CTCCClient::Run, this);
   m_processThread.swap(th);
+  Info("bnorth: SUClient {} start business success", m_registerConf.name);
 }
 
 void CTCCClient::Stop() {
@@ -157,6 +158,7 @@ void CTCCClient::Stop() {
   if (m_processThread.joinable()) m_processThread.join();
   m_clientFactory.Clear();
   m_clientState = BClientState::Destroyed;
+  Info("bnorth: SUClient {} stop business success", m_registerConf.name);
 }
 
 //停止并释放资源
@@ -272,12 +274,7 @@ void CTCCClient::Run() {
   //启动其他持续业务
 
   //心跳 PS：阻塞
-  //等待一轮心跳周期，开始心跳
-  {
-    std::unique_lock<std::mutex> lock(m_runMtx);
-    m_runVar.wait_for(lock,
-                      std::chrono::seconds(CTCCCenter::GetInstance().GetCTCCConfig()->heartbeatConf.regularCycle));
-  }
+
   Heartbeat();
 }
 
@@ -341,6 +338,13 @@ bool CTCCClient::CheckSCWorkerAvailable() { return BClientState::Serving == m_cl
 
 //持续发送SUREADY作为心跳
 void CTCCClient::Heartbeat() {
+  if (!m_runFlag) return;
+  //等待一轮心跳周期，开始心跳
+  {
+    std::unique_lock<std::mutex> lock(m_runMtx);
+    m_runVar.wait_for(lock,
+                      std::chrono::seconds(CTCCCenter::GetInstance().GetCTCCConfig()->heartbeatConf.regularCycle));
+  }
   /* 每次心跳最多重试perRetryTimes，均失败时才心跳失败
      累积心跳失败次数达到failureThreshold时，心跳变速
      客户端停止服务时，停止心跳  */
