@@ -9,8 +9,8 @@
 #include <thread>
 #include <unordered_map>
 
+#include "iec61850_client.h"
 #include "iec61850basebusiness.h"
-#include "libiec61850/iec61850_client.h"
 
 class IEC61850Agent;
 class IEC61850Board;
@@ -18,7 +18,7 @@ class IEC61850Model;
 
 class IEC61850Controller : public IEC61850baseBusiness {
  private:
-  std::mutex controlPool_mu;  // protect following
+  std::mutex controlPool_mu;                                         // protect following
   std::unordered_map<std::string, ControlObjectClient> controlPool;  // ControlObjectClient是指针
 
   ControlObjectClient getControlObject(std::string& ref);

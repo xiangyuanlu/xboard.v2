@@ -1,7 +1,10 @@
+#include <absl/strings/numbers.h>
+#include <absl/strings/str_replace.h>
+#include <absl/strings/str_split.h>
+
 #include <iostream>
 
 #include "agent.h"
-#include "agent_manager.cpp"
 #include "agent_manager.h"
 #include "blob_info.h"
 #include "board.h"
@@ -12,7 +15,9 @@
 #include "iec61850_board_builder.h"
 #include "iec61850_board_manager.h"
 #include "iec61850_command_builder.h"
-#include "log/log.h"
+//
+#include "agent_manager.cpp"
+#include "pkg/util/log/log.h"
 #include "protocol/iec61850_command.h"
 #include "spot_value_manager.h"
 using namespace std;
@@ -95,6 +100,7 @@ IEC61850_EXPORT int GetValue(const std::vector<std::string> &ids,
 IEC61850_EXPORT int Control(
     const std::string &board_id, const std::string &spot_id,
     const std::variant<int64_t, double, std::string> &value) {
+  Info("{} called,boardid: {} ,spot_id :{}", __FUNCTION__, board_id, spot_id);
   auto brd = IEC61850BoardManager::Instance().GetBoard(board_id);
 
   if (brd == nullptr) return -1;
@@ -103,15 +109,41 @@ IEC61850_EXPORT int Control(
     std::variant<int64_t, double, std::string> valNew = value;
     auto cmdNew = kv->second->Clone(valNew);
     if (cmdNew == nullptr) {
-      return -3;
+      Error("Clone Error , can't get cmd");
+      return -2;
     }
-
     auto cmd = std::dynamic_pointer_cast<Command>(cmdNew);
     int result = cmd->DO(CommandStatus::kStatusOK);
     std::cout << "control result = " << result << std::endl;
     Info("IEC61850:  control board {} spots {}  result = {}", board_id, spot_id,
          result);
     return result;
+  }
+
+  //兼容标准化id构成的测点id
+  std::vector<std::string> vec = absl::StrSplit(spot_id, "_");
+  if (vec.size() >= 5) {
+    std::string standID = vec[2] + "_" + vec[3] + "_" + vec[4];
+    for (auto &c : brd->cmdById_) {
+      std::shared_ptr<Command> cmd = std::dynamic_pointer_cast<Command>(c.second);
+      if (!cmd->spots_.empty() && cmd->spots_[0]->standard_id == standID) {
+        auto valNew = value;
+        auto cmdNew = c.second->Clone(valNew);
+        if (cmdNew == nullptr) {
+          Error("Clone Error , can't get cmd");
+          return -2;
+        }
+        std::shared_ptr<Command> cmd = std::dynamic_pointer_cast<Command>(cmdNew);
+
+        if (cmd != nullptr) {
+          int result = cmd->DO(CommandStatus::kStatusOK);
+          std::cout << "control result = " << result << std::endl;
+          Info("IEC61850:  control board {} spots {}  result = {}", board_id, spot_id,
+               result);
+          return result;
+        }
+      }
+    }
   }
 
   return -1;
@@ -218,8 +250,10 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
                                 const std::string &url,
                                 const std::string &params,
                                 std::string &result) {
+  Info("{} called,boardid: {} ,spot_id :{}", __FUNCTION__, board_id);
   auto board = IEC61850BoardManager::Instance().GetBoard(board_id);
-  if (board == nullptr) {
+  auto iec61850Board = std::static_pointer_cast<IEC61850Board>(board);
+  if (board == nullptr || iec61850Board == nullptr) {
     return -1;
   }
   if (url == "debug/start") {
@@ -229,7 +263,6 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
   } else if (url == "debug/info") {
     //前端页面会调用这个获取调试信息的接口，每次调用这个接口，要去检查设备是否处于调试状态，否则要开启调试。每次调用这个接口默认
     // board->GetDebugLog(params, result);
-    auto iec61850Board = std::static_pointer_cast<IEC61850Board>(board);
     iec61850Board->getDebugInfo(params, result);
   } else if (url == "capture/start") {
     result = board->StartTrace(params);
@@ -239,6 +272,28 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
     result = board->capture_.Status();
   } else if (url == "board/commands") {  //获取板卡的命令参数
     board->GetCommands(result);
+  }
+
+  auto iter = iec61850Board->model->businessPool.find("settingGroupManager");
+  if (iter == iec61850Board->model->businessPool.end())
+    return -1;
+  auto SGBusiness = std::dynamic_pointer_cast<SettingGroupManager>(iter->second);
+  if (url == "ListSettingGroups") {
+    return SGBusiness->ListSettingGroups(params, result);
+  } else if (url == "GetSettingGroupPreset") {
+    return SGBusiness->GetSettingGroupPreset(params, result);
+  } else if (url == "GetEnableSettingGroupPreset") {
+    return SGBusiness->GetEnableSettingGroupPreset(params, result);
+  } else if (url == "BeginUpdateSettingGroupPreset") {
+    return SGBusiness->BeginUpdateSettingGroupPreset(params, result);
+  } else if (url == "CommitUpdateSettingGroupPreset") {
+    return SGBusiness->CommitUpdateSettingGroupPreset(params, result);
+  } else if (url == "EnableSettingGroupPreset") {
+    return SGBusiness->EnableSettingGroupPreset(params, result);
+  } else if (url == "ListSetPoints") {
+    return SGBusiness->ListSettingValues(params, result);
+  } else if (url == "BatchUpdateSetPoints") {
+    return SGBusiness->UpdateSettingValues(params, result);
   }
   return 0;
 }

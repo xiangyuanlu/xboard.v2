@@ -17,11 +17,13 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
+#include "third_party/grpc/third_party/protobuf/src/google/protobuf/util/json_util.h"
 using internal::pkg::proto::collect::DriverDebug;
 using internal::pkg::proto::collect::TestOpItem;
 
 //抓包状态，0停止抓包，1启动抓包
-enum CaptureStatus : unsigned char { CAPTURE_STATUS_STOP, CAPTURE_STATUS_START };
+enum CaptureStatus : unsigned char { CAPTURE_STATUS_STOP,
+                                     CAPTURE_STATUS_START };
 
 namespace xbrother {
 namespace xboard {
@@ -1386,7 +1388,6 @@ int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& 
   std::string param = requestJson["param"];
   std::string url = requestJson["url"];
   std::string request = requestJson["requestBody"];
-
   auto agent = findAgentByResourceID(param);
   if (agent == nullptr) {
     //不是boardID则扔给采集平台处理
@@ -1399,6 +1400,208 @@ int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& 
 
 int CollectApp::AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) {
   return FUNCTION_NOT_EXIST_ERROR;
+}
+int CollectApp::ListSettingGroups(const ListSettingGroupsRequest* request, ListSettingGroupsResponse* response) {
+  //定位Agent
+  const std::string& resID = request->name();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
+  }
+
+  //调用Agent接口
+  int ret = 0;
+  std::string res;
+  std::string requestStr;
+  google::protobuf::util::JsonOptions options;
+  options.preserve_proto_field_names = true;
+  google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
+
+  ret = agent->AdvancedRPC(resID, "ListSettingGroups", requestStr, res);
+
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} ListSettingGroups failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    return ret;
+  }
+  google::protobuf::StringPiece sp(res);
+  google::protobuf::util::JsonStringToMessage(sp, response);
+  return ret;
+}
+
+int CollectApp::GetSettingGroupPreset(const GetSettingGroupPresetRequest* request, SettingGroupPreset* response) {
+  //定位Agent
+  const std::string& resID = request->name();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
+  }
+
+  //调用Agent接口
+  int ret = 0;
+  std::string res;
+  std::string requestStr;
+  google::protobuf::util::JsonOptions options;
+  options.preserve_proto_field_names = true;
+  google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
+  ret = agent->AdvancedRPC(resID, "GetSettingGroupPreset", requestStr, res);
+
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} GetSettingGroupPreset failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    return ret;
+  }
+  google::protobuf::StringPiece sp(res);
+  google::protobuf::util::JsonStringToMessage(sp, response);
+  return ret;
+}
+
+int CollectApp::GetEnableSettingGroupPreset(const GetEnableSettingGroupPresetRequest* request, GetEnableSettingGroupPresetResponse* response) {
+  //定位Agent
+  const std::string& resID = request->name();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
+  }
+  //调用Agent接口
+  int ret = 0;
+  std::string res;
+  std::string requestStr;
+  google::protobuf::util::JsonOptions options;
+  options.preserve_proto_field_names = true;
+  google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
+  ret = agent->AdvancedRPC(resID, "GetEnableSettingGroupPreset", requestStr, res);
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} GetEnableSettingGroupPreset failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    return ret;
+  }
+  google::protobuf::StringPiece sp(res);
+  google::protobuf::util::JsonStringToMessage(sp, response);
+  return ret;
+}
+
+int CollectApp::BeginUpdateSettingGroupPreset(const BeginUpdateSettingGroupPresetRequest* request, BeginUpdateSettingGroupPresetResponse* response) {
+  //定位Agent
+  const std::string& resID = request->name();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
+  }
+
+  //调用Agent接口
+  int ret = 0;
+  std::string res;
+  std::string requestStr;
+  google::protobuf::util::JsonOptions options;
+  options.preserve_proto_field_names = true;
+  google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
+  ret = agent->AdvancedRPC(resID, "BeginUpdateSettingGroupPreset", requestStr, res);
+
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} BeginUpdateSettingGroupPreset failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    return ret;
+  }
+  google::protobuf::StringPiece sp(res);
+  google::protobuf::util::JsonStringToMessage(sp, response);
+  return ret;
+}
+
+int CollectApp::CommitUpdateSettingGroupPreset(const CommitUpdateSettingGroupPresetRequest* request, Empty* response) {
+  //定位Agent
+  const std::string& resID = request->name();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
+  }
+
+  //调用Agent接口
+  int ret = 0;
+  std::string res;
+  std::string requestStr;
+  google::protobuf::util::JsonOptions options;
+  options.preserve_proto_field_names = true;
+  google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
+  ret = agent->AdvancedRPC(resID, "CommitUpdateSettingGroupPreset", requestStr, res);
+
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} CommitUpdateSettingGroupPreset failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    return ret;
+  }
+  return ret;
+}
+
+int CollectApp::EnableSettingGroupPreset(const EnableSettingGroupPresetRequest* request, Empty* response) {
+  //定位Agent
+  const std::string& resID = request->name();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
+  }
+
+  //调用Agent接口
+  int ret = 0;
+  std::string res;
+  std::string requestStr;
+  google::protobuf::util::JsonOptions options;
+  options.preserve_proto_field_names = true;
+  google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
+  ret = agent->AdvancedRPC(resID, "EnableSettingGroupPreset", requestStr, res);
+
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} EnableSettingGroupPreset failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    return ret;
+  }
+
+  return ret;
+}
+
+int CollectApp::ListSetPoints(const ListSetpointsRequest* request, ListSetpointsResponse* response) {
+  //定位Agent
+  const std::string& resID = request->name();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
+  }
+
+  //调用Agent接口
+  int ret = 0;
+  std::string res;
+  std::string requestStr;
+  google::protobuf::util::JsonOptions options;
+  options.preserve_proto_field_names = true;
+  google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
+  ret = agent->AdvancedRPC(resID, "ListSetPoints", requestStr, res);
+
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} ListSetPoints failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    return ret;
+  }
+  google::protobuf::StringPiece sp(res);
+  google::protobuf::util::JsonStringToMessage(sp, response);
+  return ret;
+}
+
+int CollectApp::BatchUpdateSetPoints(const BatchUpdateSetpointsRequest* request, BatchUpdateSetpointsResponse* response) {
+  //定位Agent
+  const std::string& resID = request->name();
+  auto agent = findAgentByResourceID(resID);
+  if (agent == nullptr) {
+    return AGENT_BOARD_ERROR;
+  }
+
+  //调用Agent接口
+  int ret = 0;
+  std::string res;
+  std::string requestStr;
+  google::protobuf::util::JsonOptions options;
+  options.preserve_proto_field_names = true;
+  google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
+  ret = agent->AdvancedRPC(resID, "BatchUpdateSetPoints", requestStr, res);
+  google::protobuf::StringPiece sp(res);
+  google::protobuf::util::JsonStringToMessage(sp, response);
+
+  if (ret != SUCCESS_X) {
+    Error("{} agent AdvancedRPC resID:{} BatchUpdateSetPoints failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+  }
+  return ret;
 }
 
 int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {

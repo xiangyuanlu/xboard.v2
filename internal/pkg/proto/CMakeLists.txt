@@ -11,7 +11,7 @@ set(PROTO_HDRS "")
 foreach(msg ${DIR_PROTOS})
 	get_filename_component(FIL_WE ${msg} NAME_WE)
     get_filename_component(FIL_PATH ${msg} DIRECTORY)
-   
+
 	list(APPEND PROTO_SRC "${FIL_PATH}/${FIL_WE}.pb.cc")
 	list(APPEND PROTO_HDRS "${FIL_PATH}/${FIL_WE}.pb.h")
 
@@ -24,7 +24,8 @@ foreach(msg ${DIR_PROTOS})
 			ARGS --cpp_out  ${CMAKE_CURRENT_LIST_DIR}
 			-I ${CMAKE_CURRENT_LIST_DIR}
       # -I ${Protobuf_INCLUDE_DIR}
-      -I $(CMAKE_SOURCE_DIR)/third_party/grpc/third_party/protobuf/src
+      -I $(CMAKE_SOURCE_DIR)/third_party/grpc/third_party/googleapis
+	  -I $(CMAKE_SOURCE_DIR)/third_party/grpc/third_party/protobuf/src
 			${msg}
 			DEPENDS ${msg}
 			COMMENT "Running C++ protocol buffer compiler on ${msg}"
@@ -38,11 +39,11 @@ add_custom_target(generate_pkg_proto ALL DEPENDS ${PROTO_SRC} ${PROTO_HDRS} COMM
 add_library(${TARGET_NAME} SHARED ${PROTO_SRC})
 
 # message("123456 ${Protobuf_INCLUDE_DIR}")
-# target_sources(${TARGET_NAME} PRIVATE 
+# target_sources(${TARGET_NAME} PRIVATE
 # # ${PROTO_SRC}
 # )
 # include(protobuf)
-target_include_directories(${TARGET_NAME} PUBLIC 
+target_include_directories(${TARGET_NAME} PUBLIC
 "./"
 # "${Protobuf_INCLUDE_DIR}"
 "${CMAKE_CURRENT_LIST_DIR}/../../../../third_party/grpc/third_party/protobuf/src"
@@ -51,7 +52,7 @@ target_include_directories(${TARGET_NAME} PUBLIC
 # target_link_directories(${TARGET_NAME} PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../../hird_party/grpc/cmake/tools/third_party/protobuf/")
 # target_link_directories(${TARGET_NAME} PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../../../../dist/app")
 
-# target_link_libraries(${TARGET_NAME} PUBLIC 
+# target_link_libraries(${TARGET_NAME} PUBLIC
 #   protobuf
 #   # ${Protobuf_LIBRARIES}
 # )

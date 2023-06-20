@@ -1,7 +1,7 @@
 #pragma once
 
+#include "../iec61850Interface.h"
 #include "board.h"
-#include "iec61850Interface.h"
 class IEC61850Model;
 class IEC61850baseBusiness : public iec61850::IBusiness {
  public:

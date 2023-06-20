@@ -4,39 +4,40 @@
 
 #include "iec61850report.h"
 
-#include "iec61850model.h"
+#include "../iec61850model.h"
 
-ReportController::ReportController(std::string& inref,
+ReportController::ReportController(std::string& inref, bool isDefaultRCB,
                                    std::shared_ptr<IEC61850Model> model) {
   this->model = model;
   this->ref = inref + model->instance;
   this->refwithoutinstance = inref;
   this->rcb = nullptr;
   this->entryID = nullptr;
+  this->defaultRCB = isDefaultRCB;
   if (refwithoutinstance.find(".BR.") != std::string::npos) {
     this->bufferd = true;
   }
-  //   this->SetDataset();
 }
 
-// rebuild rcb
+// build rcb
 IedClientError ReportController::connect() {
   IedClientError error;
   auto temModel = model.lock();
   if (temModel != nullptr && temModel->conn->available()) {
-    this->rcb = IedConnection_getRCBValues(temModel->conn->GetRunningConn(), &error, ref.c_str(),
-                                           this->rcb);
-
-    if (error != IED_ERROR_OK) {
-      Info("从设备获取rcb错误，err = {}，创建默认rcb", error);
+    if (!defaultRCB)
+      this->rcb = IedConnection_getRCBValues(temModel->conn->GetRunningConn(), &error, ref.c_str(),
+                                             this->rcb);
+    else {
       if (rptID.empty()) {
-        return error;
+        Info("create default RCB failed,rptID is null");
+        return IED_ERROR_OBJECT_DOES_NOT_EXIST;
       } else {
         this->rcb = ClientReportControlBlock_create(ref.c_str());
         ClientReportControlBlock_setRptId(rcb, rptID.c_str());
         error = IED_ERROR_OK;
       }
     }
+
     return error;
   } else {
     return IedClientError::IED_ERROR_UNKNOWN;
@@ -81,8 +82,6 @@ IedClientError ReportController::Install(ReportCallbackFunction Func,
     IedConnection_installReportHandler(
         temModel->conn->GetRunningConn(), refwithoutinstance.c_str(),
         ClientReportControlBlock_getRptId(rcb), Func, (void*)this);
-    // return Send(RCB_ELEMENT_RPT_ENA);
-    // SetEntryId("01");
     return IED_ERROR_OK;
   } else
     return IED_ERROR_UNKNOWN;
@@ -147,7 +146,7 @@ IedClientError ReportController::SetCurrentEntryId() {
 }
 
 IedClientError ReportController::StartRCB() {
-  Info("start rcb");
+  Info("start rcb: {}", ref);
   connect();
   IedClientError error;
   error = Disable();
@@ -156,7 +155,7 @@ IedClientError ReportController::StartRCB() {
   if (error != IED_ERROR_OK) return error;
   error = SetOptFlds();
   if (error != IED_ERROR_OK) return error;
-  error = setInterity(60000);
+  error = setInterity(RCB_INTERITY);
   if (error != IED_ERROR_OK) return error;
   if (bufferd) {
     if (entryID != nullptr) {

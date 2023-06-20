@@ -843,6 +843,19 @@ IedConnection_setGoCBValues(IedConnection self, IedClientError* error, ClientGoo
 LIB61850_API MmsValue*
 IedConnection_readObject(IedConnection self, IedClientError* error, const char* dataAttributeReference, FunctionalConstraint fc);
 
+/**
+ * \brief readmultiple attribute (FCDA) or functional constrained data (FCD) with one request message(invalid  the item ID of data contains an array).
+ * \param self  the connection object to operate on
+ * \param error the error code if an error occurs
+ * \param dataAttributeReferences references of the object/attribute to read
+ * \param fc the functional constraint of the data attribute or data object to read
+ *
+ * \return the MmsValue instance of the received value or NULL if the request failed
+ */
+LIB61850_API MmsValue*
+IedConnection_readMultipleObject(IedConnection self, IedClientError* error, LinkedList dataAttributeReferences,
+                                 FunctionalConstraint fc);
+
 typedef void
 (*IedConnection_ReadObjectHandler) (uint32_t invokeId, void* parameter, IedClientError err, MmsValue* value);
 
@@ -874,6 +887,23 @@ IedConnection_readObjectAsync(IedConnection self, IedClientError* error, const c
 LIB61850_API void
 IedConnection_writeObject(IedConnection self, IedClientError* error, const char* dataAttributeReference, FunctionalConstraint fc,
         MmsValue* value);
+
+/**
+ * \brief write multiple  functional constrained data attribute (FCDA)
+ * with one request message(invalid  the item ID of data contains an array).
+ *
+ * \param self  the connection object to operate on
+ * \param error the error code if an error occurs
+ * \param references a linked list containing the references of the attributes to write
+ * \param values values of the variables to be written
+ * \param fc the functional constraint of the data attribute to write
+ * \param accessResults is a pointer to a LinkedList reference. The methods will create a new LinkedList
+ * object that contains the AccessResults of the single variable write attempts. It is up to the user to free this
+ * objects properly (e.g. with LinkedList_destroyDeep(accessResults, MmsValue_delete)).
+ */
+LIB61850_API void
+IedConnection_writeMultipleObject(IedConnection self, IedClientError* error, LinkedList /*<char*>*/ references, LinkedList /* <MmsValue*> */ values,
+                                  LinkedList* /* <MmsValue*> */ accessResults, FunctionalConstraint fc);
 
 /**
  * \brief write a functional constrained data attribute (FCDA) or functional constrained data (FCD) - async version

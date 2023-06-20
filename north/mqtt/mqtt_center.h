@@ -91,6 +91,11 @@ class MqttCenter {
   //下行事件确认
   int EventConfir(const std::string& eventID, const std::string& type);
 
+  //下行路由接口
+  int AdvancedExecutor(const std::string& request, std::string& response);
+  //下行事件确认
+  int EventConfir(const std::string& eventID, const std::string& type);
+
  public:
   //初始化共享内存 主要获取测点信息
   bool InitShm();

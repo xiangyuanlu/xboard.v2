@@ -2,8 +2,7 @@
 // Created by QT-20210609 on 2022/4/28.
 //
 
-#ifndef LIBIEC61850_IEC61850FILECONTROLLOR_H
-#define LIBIEC61850_IEC61850FILECONTROLLOR_H
+#pragma once
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,11 +15,11 @@
 #include <thread>
 #include <unordered_map>
 
-#include "iec61850Interface.h"
+#include "../iec61850Interface.h"
+#include "../tarball.h"
+#include "iec61850_client.h"
 #include "iec61850basebusiness.h"
 #include "iec61850controllor.h"
-#include "libiec61850/iec61850_client.h"
-#include "tarball.h"
 
 class IEC61850Agent;
 class IEC61850Board;
@@ -66,5 +65,3 @@ class IEC61850FileControllor : public IEC61850baseBusiness {
   static std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> build(
       std::shared_ptr<IEC61850Board> iec61850Board);
 };
-
-#endif  // LIBIEC61850_IEC61850FILECONTROLLOR_H

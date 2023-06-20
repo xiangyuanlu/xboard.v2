@@ -557,6 +557,19 @@
                             "validate_info": "\u5fc5\u987b\u4e3a\u6b63\u6574\u6570",
                             "value": "",
                             "value_type": "edit"
+                        },
+                        {
+                            "default": "false",
+                            "encrypt": "false",
+                            "key": "createDefaultRCB",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "",
+                            "title": "\u62a5\u544a\u63a7\u5236\u6a21\u578b",
+                            "validate": "",
+                            "validate_info": "",
+                            "value": "true:\u79bb\u7ebf,false:\u5728\u7ebf",
+                            "value_type": "map"
                         }
                     ],
                     "title": "iec61850"

@@ -1,8 +1,9 @@
 #pragma once
 #include "board.h"
 #include "iec61850_board.h"
+#include "pkg/util/log/log.h"
+#include "protocol/iec61850_command.h"
 #include "spots_commands_builder.h"
-
 class IEC61850CommandBuilder : public ISpotsCommandsBuilder {
  public:
   IEC61850CommandBuilder();
@@ -15,5 +16,7 @@ class IEC61850CommandBuilder : public ISpotsCommandsBuilder {
 
  private:
   ValueType getValueTypeFromStr(const std::string& valueType);
-  std::unordered_map<std::string, unsigned int> typeMap;
+  eFunctionalConstraint getReadSpotFC(const std::string& fcStr);
+  std::unordered_map<std::string, ValueType> typeMap;
+  std::unordered_map<std::string_view, eFunctionalConstraint> readSpotFCMap;  //读测点的功能约束对应枚举
 };
