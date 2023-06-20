@@ -34,7 +34,6 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   m_clientMgr = std::make_shared<BClientMgr<CTCCClient>>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
   m_server = std::make_unique<CTCCServer>(m_cfg->commonConf.serverConf.processThreadNum,
                                           m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName);
-  m_server->Init(m_cfg->serverOption);
   return SUCCESS_X;
 }
 
@@ -162,11 +161,30 @@ int CTCCCenter::UpdateOption(const XnorthOption& option) {
   }
   auto SC_wsdlNameIt = optionJson.find(CTCCDefine::SC_WSDL);
   auto initMapNameIt = optionJson.find(CTCCDefine::INIT_MAP);
-  //检查文件：检查文件名
-  if (((SU_wsdlNameIt != optionJson.end()) && (*SU_wsdlNameIt != m_cfg->commonConf.serverConf.SUwsdlName)) ||
-      ((SC_wsdlNameIt != optionJson.end()) && (*SC_wsdlNameIt != m_cfg->commonConf.clientConf.SCwsdlName)) ||
-      ((initMapNameIt != optionJson.end()) && (*initMapNameIt != m_cfg->commonConf.fileConf.initMap))) {
-    return CONFIG_FILE_NOT_FOUND;
+  //检查文件：如果文件名提示更新了文件，则检查相应文件是否存在
+  if (((SU_wsdlNameIt != optionJson.end()) && (*SU_wsdlNameIt != m_cfg->commonConf.serverConf.SUwsdlName))) {
+    if (CTCCDefine::DEFAULT_FILE_NAME == *SU_wsdlNameIt) return CONFIG_FILE_NOT_FOUND;
+    auto path = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
+    if (access(path.c_str(), F_OK) != F_OK) {
+      Error("bnorth: SU wsdl file should be uploaded but {} not found", path);
+      return CONFIG_FILE_NOT_FOUND;
+    }
+  }
+  if (((SC_wsdlNameIt != optionJson.end()) && (*SC_wsdlNameIt != m_cfg->commonConf.clientConf.SCwsdlName))) {
+    if (CTCCDefine::DEFAULT_FILE_NAME == *SC_wsdlNameIt) return CONFIG_FILE_NOT_FOUND;
+    auto path = m_cfg->commonConf.BNorthHome + option.id() + "/" + m_cfg->commonConf.clientConf.SCwsdlName;
+    if (access(path.c_str(), F_OK) != F_OK) {
+      Error("bnorth: SC wsdl file should be uploaded but {} not found", path);
+      return CONFIG_FILE_NOT_FOUND;
+    }
+  }
+  if (((initMapNameIt != optionJson.end()) && (*initMapNameIt != m_cfg->commonConf.fileConf.initMap))) {
+    if (CTCCDefine::DEFAULT_FILE_NAME == *initMapNameIt) return CONFIG_FILE_NOT_FOUND;
+    auto path = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
+    if (access(path.c_str(), F_OK) != F_OK) {
+      Error("bnorth: config mapper file should be uploaded but {} not found", path);
+      return CONFIG_FILE_NOT_FOUND;
+    }
   }
 
   InitResource();
@@ -357,6 +375,7 @@ bool CTCCCenter::InitConfig() {
 //在服务真正被启用时调用，以开启业务
 void CTCCCenter::InitResource() {
   if (initialized) return;
+  m_server->Init(m_cfg->serverOption);
   ResourceMgr::GetInstance()->RegisterParseNotic("AlarmResource",
                                                  std::bind(&CTCCCenter::ParseRule, this, std::placeholders::_1));
 
