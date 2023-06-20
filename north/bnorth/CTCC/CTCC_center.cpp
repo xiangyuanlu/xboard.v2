@@ -1,6 +1,7 @@
+#include "CTCC_center.h"
+
 #include <unistd.h>
 
-#include "CTCC_center.h"
 #include "CTCC_define.h"
 #include "CTCC_enum.h"
 #include "CTCC_stdconfig_option.h"
@@ -20,6 +21,7 @@ using namespace ctcc;
 
 //初始化平台、加载配置文件和必须的初始化 PS:只做一次性的初始化，原则上不应该开启任何线程
 int CTCCCenter::InitNorth(INorthPlatform* pl) {
+  auto startTime = std::chrono::high_resolution_clock::now();
   int ret = InitPlatform(pl);
   if (ret != SUCCESS_X) return ret;
 
@@ -63,6 +65,10 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   std::thread thread_loop(&CTCCCenter::TimeLoop, this);
   m_loopThread.swap(thread_loop);
 
+  auto endTime = std::chrono::high_resolution_clock::now();
+  auto duration = std::chrono::duration_cast<std::chrono::microseconds>(endTime - startTime);
+  std::cout << "take time:" << duration.count() << "ms" << std::endl;
+
   return SUCCESS_X;
 }
 
@@ -71,7 +77,6 @@ void CTCCCenter::TimeLoop() {
     UploadUnreportedAlarms();
     std::unique_lock<std::mutex> lock(m_loopMtx);
     m_loopVar.wait_for(lock, std::chrono::seconds(30));
-    // usleep(30 * 1000);
   }
 }
 
@@ -92,7 +97,7 @@ bool CTCCCenter::GetStdConfig2Ftp() {
   auto GUID = m_cfg->localInfoConf.SUID;
   if (!ResourceMgr::GetInstance()->GetSUConfigInstance(instanceFile, GUID) ||
       !xbrother::util::FileExist(stdSPConfigOption) || !xbrother::util::FileExist(StdSPDic)) {
-    Error("file not exist!");
+    Error("bnorth file not exist!");
     return false;
   }
   auto stpRootPath = m_ftpServerMgr->GetLocalPath();
@@ -100,7 +105,7 @@ bool CTCCCenter::GetStdConfig2Ftp() {
   xbrother::util::MakePath(ftpConfigPath);
   std::string strCmd = "cp " + instanceFile + " " + stdSPConfigOption + " " + StdSPDic + " " + ftpConfigPath;
   if (system(strCmd.c_str()) == -1) {
-    Error("cp GetStdConfig2Ftp error:{}", strCmd);
+    Error("bnorth GetStdConfig2Ftp error:{}", strCmd);
     return false;
   }
   return true;
@@ -115,7 +120,7 @@ bool CTCCCenter::SetStdConfigFromFtp() {
   std::string strCmd =
       "cp " + instanceFile + " " + stdSPConfigOptionFile + " " + StdSPDicFile + " " + m_cfg->commonConf.BNorthHome;
   if (system(strCmd.c_str()) == -1) {
-    Error("cp SetStdConfigFromFtp error:{}", strCmd);
+    Error("bnorth SetStdConfigFromFtp error:{}", strCmd);
     return false;
   }
   return true;
@@ -129,7 +134,7 @@ bool CTCCCenter::GetHistoryDataFile() {
   xbrother::util::MakePath(ftpDataFile);
   std::string strCmd = "cp -r " + loacalPath + " " + ftpDataFile;
   if (system(strCmd.c_str()) == -1) {
-    Error("cp GetHistoryDataFile error:{}", strCmd);
+    Error("bnorth GetHistoryDataFile error:{}", strCmd);
     return false;
   }
   return true;
@@ -142,7 +147,7 @@ bool CTCCCenter::GetFactoryConfig(std::vector<std::string>& filesPath) {
   std::string localFactoryFile = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.FactoryConfig;
   std::string strCmd = "cp " + localFactoryFile + " " + ftpDataFile;
   if (system(strCmd.c_str()) == -1) {
-    Error("cp GetFactoryConfig error:{}", strCmd);
+    Error("bnorth GetFactoryConfig error:{}", strCmd);
     return false;
   }
   filesPath.push_back(localFactoryFile);
@@ -157,7 +162,7 @@ bool CTCCCenter::SetFactoryConfig(const std::vector<std::string>& filesPath) {
   std::string localFactoryFile = m_cfg->commonConf.BNorthHome;
   std::string strCmd = "cp " + ftpDataFile + " " + localFactoryFile;
   if (system(strCmd.c_str()) == -1) {
-    Error("cp SetFactoryConfig error:{}", strCmd);
+    Error("bnorth SetFactoryConfig error:{}", strCmd);
     return false;
   }
   return true;

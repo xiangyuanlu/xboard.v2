@@ -9,7 +9,6 @@
 #include "pkg/boarddef/spot_value.h"
 
 //北向平台提供给北向代理的回调接口
-
 class INorthPlatform {
  public:
   //订阅测点队列，实时推送测点，为了优化性能arm平台测点队列是指针，需订阅方释放，否则内存泄露

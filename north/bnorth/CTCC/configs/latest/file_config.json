@@ -1,6 +1,6 @@
 {
     "fileParam": {
-        "path": "/home/xbrother/tmpData/Spot",
+        "path": "/xbrother/app/xtemplate/norths/CTCCBNorth/tmpData/Spot",
         "interval": 10,
         "saveSize": 10,
         "splitSize": 1024,
