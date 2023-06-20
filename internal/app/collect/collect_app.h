@@ -81,10 +81,7 @@ using internal::pkg::proto::setting::ListSetpointsResponse;
 namespace xbrother {
 namespace xboard {
 
-enum DeviceChangeTaskType {
-  DEVICE_UPDATE,
-  DEVICE_DEL
-};
+enum DeviceChangeTaskType { DEVICE_UPDATE, DEVICE_DEL };
 
 class CollectApp : public IApp, public ISouthPlatform {
  public:
@@ -115,6 +112,10 @@ class CollectApp : public IApp, public ISouthPlatform {
   int GetCollectConfig(std::unordered_map<std::string, std::string>& config) override;
   int AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) override;
   int AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) override;
+
+  int SetSpotStatus(const std::string& spotId, const XbrotherStatus& status);
+  int GetSpotStatus(const std::string& spotId, XbrotherStatus& status);
+  int RemoveStatus(const std::string& spotId);
 
  public:
   //采集服务接口实现
@@ -196,7 +197,8 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::string findNameByAgent(const std::shared_ptr<Agent>& agent);
 
   //按Agent对测点ID分组
-  int groupResourceIDsByAgent(const std::vector<std::string>& ids, std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>>& agentToResIDs);
+  int groupResourceIDsByAgent(const std::vector<std::string>& ids,
+                              std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>>& agentToResIDs);
 
   //添加board操作任务队列
   int addTask(std::string resId, DeviceChangeTaskType taskType);
@@ -217,14 +219,16 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::atomic<bool> isStarted;        //服务启动标志
   std::shared_ptr<CollectConf> cfg_;  //服务配置
   bool isV3_;                         // KE版本号
+  bool hasEventModule;
 
-  std::shared_ptr<AgentPluginManager> pluginMgr_;                                                 //采集插件管理器
-  std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;                           //代理名与代理映射
-  std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;                           //代理与代理名映射
-  std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;                            //设备与代理映射
-  std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;                //测点缓存快照
+  std::shared_ptr<AgentPluginManager> pluginMgr_;                                   //采集插件管理器
+  std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;             //代理名与代理映射
+  std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;             //代理与代理名映射
+  std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;              //设备与代理映射
+  std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;  //测点缓存快照
   std::unordered_map<std::string, std::shared_ptr<std::unordered_set<std::string>>> devToSpots_;  //设备与测点映射
-  std::unordered_map<std::string, std::shared_ptr<SubstituteConfig>> spotToSubstitute_;           //测点与取代配置映射
+  std::unordered_map<std::string, XbrotherStatus> m_mapSpotStatus;  //测点状态，主要存储告警类型。
+  std::unordered_map<std::string, std::shared_ptr<SubstituteConfig>> spotToSubstitute_;  //测点与取代配置映射
 
  private:
 #ifdef LIBGO

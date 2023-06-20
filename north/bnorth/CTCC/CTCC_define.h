@@ -1,0 +1,112 @@
+#pragma once
+
+namespace xbrother {
+namespace ctcc {
+
+//一般定义
+class CTCCDefine {
+ public:
+  //公共
+
+  constexpr static const char *TIME_FORMAT = "%Y-%m-%d %H:%M:%S";
+  constexpr static const char *INIT_MAP = "initMap";
+  constexpr static const char *DEFAULT_FILE_NAME = "请先上传文件";
+
+  //注册配置
+
+  constexpr static const char *REGISTER_IP = "registerIP";
+  constexpr static const char *REGISTER_PORT = "registerPort";
+  constexpr static const char *REGISTER_NAME = "registerName";
+  constexpr static const char *REGISTER_PASSWORD = "registerPassword";
+
+  // SC采集机配置
+
+  constexpr static const char *SC_IP = "SC_IP";
+  constexpr static const char *SC_PORT = "SC_port";
+  constexpr static const char *SC_ADDRESS = "SC_address";
+
+  constexpr static const char *SC_WSDL = "SC_wsdl";
+  constexpr static const char *SC_INPUT_TEMPLATE = "SC_inputTemplate";
+  constexpr static const char *SC_OUTPUT_TEMPLATE = "SC_outputTemplate";
+
+  // SU信息配置
+
+  constexpr static const char *SU_ID = "SU_ID";
+  constexpr static const char *SU_IP = "SU_IP";
+  constexpr static const char *SU_PORT = "SU_port";
+  constexpr static const char *SU_ADDRESS = "SU_address";
+  constexpr static const char *WHITE_LIST = "whiteList";
+
+  constexpr static const char *SU_WSDL = "SU_wsdl";
+  constexpr static const char *SU_INPUT_TEMPLATE = "SU_inputTemplate";
+  constexpr static const char *SU_OUTPUT_TEMPLATE = "SU_outputTemplate";
+
+  constexpr static const char *MANUFACTURER = "manufacturer";
+  constexpr static const char *HARDWARE_MODEL = "hardwareModel";
+  constexpr static const char *HARDWARE_VERSION = "hardwareVersion";
+  constexpr static const char *SOFTWARE_VERSION = "softwareVersion";
+
+  // ftp
+  constexpr static const char *FTP_PORT = "FTP_port";
+  constexpr static const char *FTP_USER = "FTP_user";
+  constexpr static const char *FTP_PASSWORD = "FTP_password";
+};
+
+//只需要定义SU上报SC的报文即可
+
+class CTCCPkType {
+ public:
+  constexpr static const char *LOGIN = "LOGIN";
+  constexpr static const char *LOGIN_CODE = "101";
+  constexpr static const char *SUREADY = "SUREADY";
+  constexpr static const char *SUREADY_CODE = "103";
+  constexpr static const char *ASK_SCHEMECONFIG = "ASK_SCHEMECONFIG";
+  constexpr static const char *ASK_SCHEMECONFIG_CODE = "201";
+  constexpr static const char *ASK_FACTORYCONFIG = "ASK_FACTORYCONFIG";
+  constexpr static const char *ASK_FACTORYCONFIG_CODE = "301";
+  constexpr static const char *SEND_FACTORYCONFIG = "SEND_FACTORYCONFIG";
+  constexpr static const char *SEND_FACTORYCONFIG_CODE = "303";
+  constexpr static const char *SEND_ALARM = "SEND_ALARM";
+  constexpr static const char *SEND_ALARM_CODE = "601";
+};
+
+//电信运营商独有的属性名称
+class AttributeLabel {
+ public:
+  constexpr static const char *DEVICE_ID = "DeviceID";
+  constexpr static const char *DEVICE_NAME = "DeviceName";
+  constexpr static const char *DEVICE_HL_TYPE = "DeviceHLType";
+  constexpr static const char *DEVICE_TYPE = "DeviceType";
+  constexpr static const char *SP_NAME = "SPName";
+  constexpr static const char *SP_NICE_NAME = "SpNiceName";
+  constexpr static const char *SP_TYPE = "SPType";
+  constexpr static const char *UNIT = "Unit";
+  constexpr static const char *SIGNAL_TYPE = "SignalType";
+  constexpr static const char *ALARM_MEANING = "AlarmMeaning";
+  constexpr static const char *NORMAL_MEANING = "NormalMeaning";
+  constexpr static const char *MAPPER_VALUE = "MapperValue";  //状态码、映射到本地测点应该赋予的值
+};
+
+class RuleAttributeLabel {
+ public:
+  constexpr static const char *THIRDD_ID = "thirdDid";
+  constexpr static const char *DEVICENAME = "DeviceName";
+  constexpr static const char *SPID = "SPID";
+  constexpr static const char *SPNAME = "SPName";
+  constexpr static const char *SPType = "SPType";
+  constexpr static const char *SPNICENAME = "SpNiceName";
+  constexpr static const char *RESOURCE_ID = "resourceID";
+  constexpr static const char *OPERATOR = "operator";
+  constexpr static const char *OPTION_ID = "OptionID";
+  constexpr static const char *ALARM_LEVEL = "alarmLevel";
+  constexpr static const char *ALARM_THRESHOLD = "alarmThreshold";
+  constexpr static const char *START_DELAY = "startDelay";
+  constexpr static const char *END_DELAY = "endDelay";
+  constexpr static const char *PERIOD = "period";
+  constexpr static const char *ABSOLUTEVAL = "absoluteVal";
+  constexpr static const char *RELATIVEVAL = "relativeVal";
+  constexpr static const char *HYSTERESIS = "hysteresis";
+};
+
+}  // namespace ctcc
+}  // namespace xbrother

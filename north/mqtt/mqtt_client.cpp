@@ -8,14 +8,16 @@
 #include <chrono>
 #include <exception>
 #include <iostream>
-#include <thread>
 #include <nlohmann/json.hpp>
+#include <thread>
+
 #include "north/util/shell_util.h"
 #include "third_party/grpc/third_party/protobuf/src/google/protobuf/util/json_util.h"
 
 using namespace internal::pkg::proto::north;
 using namespace internal::pkg::proto::setting_group;
 using namespace internal::pkg::proto::setting;
+using namespace internal::pkg::proto::event;
 
 namespace xbrother {
 namespace xboard {
@@ -39,6 +41,7 @@ MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) 
   m_mosq = nullptr;
   m_queueSpotValueIsFull = false;
   m_spotValueSize = 0;
+  m_eventSize = 0;
   m_resourceSize = 0;
   m_allResourceSize = 0;
   m_version = "";
@@ -226,6 +229,8 @@ void MqttClient::Run() {
     ProccessResource();
     //处理测点缓存数据
     ProccessSpotValue();
+    //处理事件缓存数据
+    ProccessEvent();
   }
 }
 
@@ -238,6 +243,8 @@ void MqttClient::InitTopic(const std::string& SN) {
   m_topicPubReg = "mrpc/response/" + SN + "/xbt.v2.SouthCtrl/Register";
   //上行推送测点值
   m_topicPubSpotValue = "xlink/v1/" + SN + "/bizmod.UpSide/PushValue";
+  //上行推送事件
+  m_topicPubEvent = "xlink/v1/" + SN + "/bizmod.UpSide/PushEvent";
   //上行推送测点信息
   m_topicPubResource = "xlink/v1/" + SN + "/bizmod.UpSide/PushResource";
   //下行设置测点值 请求
@@ -248,6 +255,9 @@ void MqttClient::InitTopic(const std::string& SN) {
   m_topicSubGetResource = "mrpc/request/" + SN + "/bizmod.DownSide/GetResource/";
   //下行获取测点信息 回调
   m_topicPubGetResource = "mrpc/response/" + SN + "/bizmod.DownSide/GetResource/";
+  m_topicSubSetEvent = "mrpc/request/" + SN + "/bizmod.DownSide/SetEvent/";
+  //下行获取测点信息 回调
+  m_topicPubSetEvent = "mrpc/response/" + SN + "/bizmod.DownSide/SetEvent/";
   //断点续传
   m_topicPubHistory = "xlink/v1/" + SN + "/bizmod.UpSide/PushHistoryValue";
   //下行获取全部定值组定义
@@ -278,7 +288,8 @@ void MqttClient::InitTopic(const std::string& SN) {
 
 void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
   MqttClient* mqtt = (MqttClient*)obj;
-  Info("==>OnConnect, clientOption:{}, reason_code:{}, info:{}", mqtt->m_option->ToString(), reason_code, mosquitto_connack_string(reason_code));
+  Info("==>OnConnect, clientOption:{}, reason_code:{}, info:{}", mqtt->m_option->ToString(), reason_code,
+       mosquitto_connack_string(reason_code));
   if (reason_code == 0) {
     //正常重连成功
     mqtt->SetConnect(true);
@@ -303,7 +314,8 @@ void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
 
 void MqttClient::OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code) {
   MqttClient* mqtt = (MqttClient*)obj;
-  Error("==>OnDisConnect, clientOption:{}, reason_code:{}, info:{}", mqtt->m_option->ToString(), reason_code, mosquitto_connack_string(reason_code));
+  Error("==>OnDisConnect, clientOption:{}, reason_code:{}, info:{}", mqtt->m_option->ToString(), reason_code,
+        mosquitto_connack_string(reason_code));
   mqtt->SetConnect(false);
   if (!mqtt->m_option->isStandard) {
     mqtt->SetReg(false, "");
@@ -396,6 +408,12 @@ void MqttClient::DoSubscribe() {
   if (rc != MOSQ_ERR_SUCCESS) {
     Error("DoSubscribe mosquitto_subscribe error, info:{}", mosquitto_strerror(rc));
   }
+
+  //订阅下行事件确认
+  rc = mosquitto_subscribe(m_mosq, NULL, (m_topicSubSetEvent + "#").c_str(), 1);
+  if (rc != MOSQ_ERR_SUCCESS) {
+    Error("DoSubscribe mosquitto_subscribe error, info:{}", mosquitto_strerror(rc));
+  }
 }
 
 void MqttClient::RemoveBreakCacheDir() {
@@ -410,14 +428,16 @@ void MqttClient::DoRegister() {
   int rc = MOSQ_ERR_SUCCESS;
   rc = mosquitto_username_pw_set(m_mosq, m_option->sName.c_str(), m_option->sPassword.c_str());
   if (rc != MOSQ_ERR_SUCCESS) {
-    Error("DoRegister mosquitto_username_pw_set error, info:{}, clientOption:{}", mosquitto_strerror(rc), m_option->ToString());
+    Error("DoRegister mosquitto_username_pw_set error, info:{}, clientOption:{}", mosquitto_strerror(rc),
+          m_option->ToString());
   }
   if (!m_option->isStandard) {
     UnStandardStep();
   } else {
     rc = mosquitto_subscribe(m_mosq, NULL, m_topicPubReg.c_str(), 1);
     if (rc != MOSQ_ERR_SUCCESS) {
-      Error("DoRegister mosquitto_subscribe error, info:{}, clientOption:{}", mosquitto_strerror(rc), m_option->ToString());
+      Error("DoRegister mosquitto_subscribe error, info:{}, clientOption:{}", mosquitto_strerror(rc),
+            m_option->ToString());
     }
   }
 }
@@ -519,7 +539,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     jsop.always_print_primitive_fields = true;
     MessageToJsonString(request, &requestJson, jsop);
     std::string requestPackage = packageParam(boardID, "ListSettingGroups", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage,responseJson);
+    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
     if (res != SUCCESS_X) {
       Error("OnMessage ListSettingGroups failed: {}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
       pubTopic = mqtt->m_topicPubListSettingGroups + msgID + "/" + getErrMsg(res);
@@ -547,7 +567,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     MessageToJsonString(request, &requestJson, jsop);
     //调用回调
     std::string requestPackage = packageParam(boardID, "GetSettingGroupPreset", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage,responseJson);
+    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
     if (res != SUCCESS_X) {
       Error("OnMessage GetSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
       pubTopic = mqtt->m_topicPubGetSettingGroupPreset + msgID + "/" + getErrMsg(res);
@@ -575,7 +595,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     MessageToJsonString(request, &requestJson, jsop);
     //调用回调
     std::string requestPackage = packageParam(boardID, "GetEnableSettingGroupPreset", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage,responseJson);
+    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
     if (res != SUCCESS_X) {
       Error("OnMessage GetSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
       pubTopic = mqtt->m_topicPubGetEnableSettingGroupPreset + msgID + "/" + getErrMsg(res);
@@ -603,7 +623,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     MessageToJsonString(request, &requestJson, jsop);
     //调用回调
     std::string requestPackage = packageParam(boardID, "BeginUpdateSettingGroupPreset", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage,responseJson);
+    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
     if (res != SUCCESS_X) {
       Error("OnMessage BeginUpdateSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
       pubTopic = mqtt->m_topicPubBeginUpdateSettingGroupPreset + msgID + "/" + getErrMsg(res);
@@ -632,7 +652,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     MessageToJsonString(request, &requestJson, jsop);
     //调用回调
     std::string requestPackage = packageParam(boardID, "CommitUpdateSettingGroupPreset", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage,responseJson);
+    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
     if (res != SUCCESS_X) {
       Error("OnMessage BeginUpdateSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
       pubTopic = mqtt->m_topicPubCommitUpdateSettingGroupPreset + msgID + "/" + getErrMsg(res);
@@ -655,7 +675,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     MessageToJsonString(request, &requestJson, jsop);
     //调用回调
     std::string requestPackage = packageParam(boardID, "EnableSettingGroupPreset", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage,responseJson);
+    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
     if (res != SUCCESS_X) {
       Error("OnMessage BeginUpdateSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
       pubTopic = mqtt->m_topicPubEnableSettingGroupPreset + msgID + "/" + getErrMsg(res);
@@ -678,7 +698,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     MessageToJsonString(request, &requestJson, jsop);
     //调用回调
     std::string requestPackage = packageParam(boardID, "ListSetPoints", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage,responseJson);
+    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
     if (res != SUCCESS_X) {
       Error("OnMessage ListSetPoints failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
       pubTopic = mqtt->m_topicPubListSetPoints + msgID + "/" + getErrMsg(res);
@@ -706,7 +726,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     MessageToJsonString(request, &requestJson, jsop);
     //调用回调
     std::string requestPackage = packageParam(boardID, "BatchUpdateSetPoints", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage,responseJson);
+    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
     if (res != SUCCESS_X) {
       Error("OnMessage BatchUpdateSetPoints failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
       pubTopic = mqtt->m_topicPubBatchUpdateSetPoints + msgID + "/" + getErrMsg(res);
@@ -718,6 +738,27 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     std::string responseBuff;
     response.SerializePartialToString(&responseBuff);
     mqtt->PushToServer(responseBuff, pubTopic, 0, 0);
+  }
+  //下行事件确认
+  else if (strncmp(msg->topic, mqtt->m_topicSubSetEvent.c_str(), mqtt->m_topicSubSetEvent.size()) == 0) {
+    EventConfirmReq confir;
+
+    confir.ParseFromArray(msg->payload, msg->payloadlen);
+    auto eventID = confir.event_id();
+    auto type = "1";
+    auto msgID = std::string(msg->topic + mqtt->m_topicSubSetEvent.size());
+
+    Info("OnMessage eventID:{}, type:{}, client id:{}", eventID, type, mqtt->m_option->sId);
+    std::string pubTopic = "";
+    //设置值
+    int rc = MqttCenter::GetInstance().EventConfir(eventID, type);
+    if (rc == 0) {
+      pubTopic = mqtt->m_topicPubSetEvent + msgID + "/OK";
+    } else {
+      Error("OnMessage Control failed, evenID:{}, clientOption:{}", eventID, mqtt->m_option->ToString());
+      pubTopic = mqtt->m_topicPubSetEvent + msgID + "/FAIL";
+    }
+    mqtt->PushToServer("", pubTopic, 0, 0);
   } else {
     Error("{} unknow topic:{}", __FUNCTION__, msg->topic);
   }
@@ -737,6 +778,12 @@ void MqttClient::PushValue(const std::string& spotvalue) {
   std::lock_guard<std::mutex> lock(m_muSpotValue);
   m_queueSpotValue.emplace(spotvalue);
   m_spotValueSize += spotvalue.size();
+}
+
+void MqttClient::PushEvent(const std::string& event) {
+  std::lock_guard<std::mutex> lock(m_muEvent);
+  m_queueEvent.emplace(event);
+  m_eventSize += event.size();
 }
 
 bool MqttClient::Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<std::vector<SpotValue>>& body) {
@@ -819,7 +866,8 @@ void MqttClient::ProccessResource() {
           int totalLen = atoi(msg.substr(4).c_str());
           isEOF = true;
           if (m_allResourceSize != totalLen) {
-            Error("client id:{}, IP:{} Send resource len:{} Recv resource len:{}", m_option->sId, m_option->sIp, totalLen, m_allResourceSize);
+            Error("client id:{}, IP:{} Send resource len:{} Recv resource len:{}", m_option->sId, m_option->sIp,
+                  totalLen, m_allResourceSize);
           }
           break;
         }
@@ -887,6 +935,50 @@ void MqttClient::ProccessSpotValue() {
   }
 }
 
+void MqttClient::ProccessEvent() {
+  if (m_queueEvent.empty()) {
+    return;
+  }
+
+  //处理策略：根据缓存数据的大小进行处理，只要有数据就进行处理
+  while (m_queueEvent.size() > 0 && m_run) {
+    auto curTime = std::chrono::steady_clock::now();
+    auto dataDuration = std::chrono::duration_cast<std::chrono::seconds>(curTime - m_lastEventProcTime);
+    if (m_eventSize * 2 < MQTT_MAX_VALUE_LIST_SIZE) {
+      int iCount = 0;
+      if (!IsConnect() && m_option->needBreakCache) {
+        iCount = 60;  //未达到大小,1分钟存一次文件
+      } else {
+        iCount = 2;
+      }
+      if (dataDuration.count() < iCount) {
+        break;
+      }
+    }
+
+    m_lastEventProcTime = curTime;
+    string sPayload = "";
+    {
+      std::lock_guard<std::mutex> guard(m_muEvent);
+      int i_sendcount = 0;
+      while (!m_queueEvent.empty() && i_sendcount < 100 && m_run) {
+        sPayload += m_queueEvent.front();
+        m_eventSize -= m_queueEvent.front().size();
+        m_queueEvent.pop();
+        ++i_sendcount;
+      }
+    }
+
+    bool bRet = PushToServer(sPayload, m_topicPubEvent, 1, 0);
+    if (!bRet) {
+      //发送失败，判断为离线
+      if (m_option->needBreakCache) {
+        // WriteBreakCache(sPayload.c_str(), sPayload.size());
+      }
+    }
+  }
+}
+
 void MqttClient::PreccessRespTopic() {
   while (!m_queueRespTopic.empty() && m_run) {
     std::lock_guard<std::mutex> guard(m_muRespTopic);
@@ -934,6 +1026,19 @@ void MqttClient::AdjustCacheSize() {
       }
     }
   }
+
+  //事件信息缓存
+  if (m_eventSize > MQTT_MAX_VALUE_LIST_SIZE && m_queueEvent.size() > 100) {
+    std::lock_guard<std::mutex> guard(m_muEvent);
+    Error("AdjustCacheSize spotvalue queue is full!, client id:{}, size:{}", m_option->sId, m_eventSize);
+    while (m_eventSize > MQTT_MAX_VALUE_LIST_SIZE * 0.8) {
+      m_eventSize -= m_queueEvent.front().size();
+      if (!m_queueEvent.empty()) {
+        m_queueEvent.pop();
+      }
+    }
+  }
+
   //清除过期的持久化数据
   auto curTime = std::chrono::steady_clock::now();
   auto duration = std::chrono::duration_cast<std::chrono::seconds>(curTime - m_timeLastClean);
@@ -1000,7 +1105,8 @@ void MqttClient::ReadBreakCache() {
       return;
     }
   } else {
-    // Info("ReadBreakCache client client id:{}, needBreakCache is 0", m_option->sId);
+    // Info("ReadBreakCache client client id:{}, needBreakCache is 0",
+    // m_option->sId);
     return;
   }
 
@@ -1042,22 +1148,32 @@ void MqttClient::ReadBreakCache() {
     int ErrorCount = 0;
     while (true) {
       if (m_run == false || IsConnect() == false || IsReg() == false) {
-        Error("ReadBreakCache disconnect or not run  or undo register, client id:{}", m_option->sId);
+        Error(
+            "ReadBreakCache disconnect or not run  or undo register, client "
+            "id:{}",
+            m_option->sId);
         if (tempBuff) delete[] tempBuff;
         file.Close();
         return;
       }
       if (file_offset >= file_size) {
-        Info("ReadBreakCache value_dir:{} read end, file_offset:{}, file_size:{}, client id:{}", value_dir, file_offset, file_size, m_option->sId);
+        Info(
+            "ReadBreakCache value_dir:{} read end, file_offset:{}, "
+            "file_size:{}, client id:{}",
+            value_dir, file_offset, file_size, m_option->sId);
         break;
       }
       int dataSize;
-      // Info("{} size int：{} datesize: {}, file_offset: {}, client id:{}", __FUNCTION__, sizeof(uint32_t), dataSize, file_offset, m_option->sId);
+      // Info("{} size int：{} datesize: {}, file_offset: {}, client id:{}",
+      // __FUNCTION__, sizeof(uint32_t), dataSize, file_offset, m_option->sId);
       memcpy((void*)&dataSize, pFileBase + file_offset, sizeof(uint32_t));
       Info("{} datesize: {}, client id:{}", __FUNCTION__, dataSize, m_option->sId);
       file_offset += sizeof(uint32_t);
       if (dataSize <= 0 || dataSize > 1048576) {
-        Error("ReadBreakCache value_dir:{} read error, dataSize:{},file_size:{}, client id:{}", value_dir, dataSize, file_size, m_option->sId);
+        Error(
+            "ReadBreakCache value_dir:{} read error, dataSize:{},file_size:{}, "
+            "client id:{}",
+            value_dir, dataSize, file_size, m_option->sId);
         break;
       }
       if (buffLen < dataSize) {
@@ -1103,13 +1219,15 @@ void MqttClient::ReadBreakCache() {
 
 void MqttClient::CleanBreakCache() {
   if (access(m_breakCacheDir.c_str(), F_OK) == 0) {
-    string sCmd = "find " + m_breakCacheDir + " -mmin +" + to_string(int(m_option->dMaxCache * 60 * 24)) + R"( -name "value_*" -exec rm -rf {} \;)";
+    string sCmd = "find " + m_breakCacheDir + " -mmin +" + to_string(int(m_option->dMaxCache * 60 * 24)) +
+                  R"( -name "value_*" -exec rm -rf {} \;)";
     int rtn = system(sCmd.c_str());
     Info("{} client id:{}, rtn:{}, cmd:{} ", __FUNCTION__, m_option->sId, rtn, sCmd);
   }
 }
 
-bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos, const uint& retained) {
+bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos,
+                              const uint& retained) {
   PrintPubCount(topic);
   if (m_run && IsConnect() && IsReg()) {
     int rc = mosquitto_publish(m_mosq, NULL, topic.c_str(), payloadLen, payloadData, 0, false);
@@ -1122,7 +1240,8 @@ bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const st
   return false;
 }
 
-bool MqttClient::PushToServer(const std::string& payloadData, const std::string& topic, const uint& Qos, const uint& retained) {
+bool MqttClient::PushToServer(const std::string& payloadData, const std::string& topic, const uint& Qos,
+                              const uint& retained) {
   //不处理压缩
   return PushToServer((void*)payloadData.c_str(), payloadData.length(), topic, Qos, retained);
 }
@@ -1170,14 +1289,13 @@ void MqttClient::SetConnect(bool flag) {
   m_isConnect = flag;
 }
 
-std::string packageParam(const std::string& param,const std::string& url,const std::string& request){
+std::string packageParam(const std::string& param, const std::string& url, const std::string& request) {
   nlohmann::json requestJson;
   requestJson["param"] = param;
   requestJson["url"] = url;
   requestJson["requestBody"] = request;
   return requestJson.dump();
 }
-
 
 }  // namespace xboard
 }  // namespace xbrother

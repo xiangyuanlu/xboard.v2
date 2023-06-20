@@ -38,6 +38,6 @@ target_link_libraries(${TARGET_NAME}
 # xlib::utils 
 # protobuf::libprotobuf 
 # platform_pkg
- sqlite3 nlohmann_json appmgr)
+ sqlite3 nlohmann_json appmgr event_app)
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")

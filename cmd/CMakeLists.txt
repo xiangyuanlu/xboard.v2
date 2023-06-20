@@ -57,6 +57,7 @@ elseif(output_var MATCHES "x86_64")
   else()
     #默认不忽略
     message( "-- this is x86")
+
     target_link_options(${TARGET_NAME} PUBLIC "LINKER:-disable-new-dtags,--no-as-needed,--dynamic-linker=/opt/data/glusterfsdata/mount/xboard/libsystem_centos/ld-linux-x86-64.so.2,-rpath=/opt/data/glusterfsdata/mount/xboard/libsystem_centos")
   endif()
 elseif(output_var MATCHES "armv7")

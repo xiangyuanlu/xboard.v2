@@ -5,7 +5,6 @@
 #include "../iec61850_agent.h"
 #include "../iec61850_board.h"
 #include "iec61850model.h"
-#include "internal/pkg/platform/platform.h"
 #include "pkg/util/log/log.h"
 #include "spot_value_manager.h"
 #include "third_party/grpc/third_party/protobuf/src/google/protobuf/util/json_util.h"

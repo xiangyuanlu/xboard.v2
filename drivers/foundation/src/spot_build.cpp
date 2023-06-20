@@ -7,7 +7,9 @@
 using namespace std;
 using namespace xbrother;
 
-int SpotBuilderHelper::BuildSpot(const Board &board, std::vector<std::string> &property, std::unordered_map<std::string, int> &readH,
+int SpotBuilderHelper::BuildSpot(const Board &board,
+                                 std::vector<std::string> &property,
+                                 std::unordered_map<std::string, int> &readH,
                                  std::shared_ptr<Spot> spot) {
   auto getValue = [&](const string &labelName, string &value) {
     try {
@@ -34,7 +36,8 @@ int SpotBuilderHelper::BuildSpot(const Board &board, std::vector<std::string> &p
   getValue(label::Label_StandardID, standardID);
   spot->standard_id = standardID;
   getValue(label::Label_SPointName, spot->name);
-  spot->resource_id = board.board_info_->resource_id + "_" + std::to_string(idVal);
+  spot->resource_id =
+      board.board_info_->resource_id + "_" + std::to_string(idVal);
   std::string valueType = "";
   result = getValue(label::Label_DataType, valueType);
   if (valueType == "int") {

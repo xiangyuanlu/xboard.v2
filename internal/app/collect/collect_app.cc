@@ -22,10 +22,8 @@ using internal::pkg::proto::collect::DriverDebug;
 using internal::pkg::proto::collect::TestOpItem;
 
 //抓包状态，0停止抓包，1启动抓包
-enum CaptureStatus : unsigned char {
-  CAPTURE_STATUS_STOP,
-  CAPTURE_STATUS_START
-};
+enum CaptureStatus : unsigned char { CAPTURE_STATUS_STOP,
+                                     CAPTURE_STATUS_START };
 
 namespace xbrother {
 namespace xboard {
@@ -73,7 +71,13 @@ struct DebugResp {
 
 CollectApp* CollectApp::g_pCollectApp = new CollectApp;
 
-CollectApp::CollectApp() : isStarted(false), isV3_(false), collect_main_thread_status_(false), processApp_(nullptr), debugMetricCount(0), appmgr_(nullptr) {}
+CollectApp::CollectApp()
+    : isStarted(false),
+      isV3_(false),
+      collect_main_thread_status_(false),
+      processApp_(nullptr),
+      debugMetricCount(0),
+      appmgr_(nullptr) {}
 
 CollectApp::~CollectApp() {}
 
@@ -117,9 +121,10 @@ int CollectApp::Init(IAppContext* context) {
   }
 
   //初始化CMDB客户端
-  if (SUCCESS_X != (ret = resource::ResourceHelper::getHelper().Init(cfg_->resource.mode, cfg_->resource.path, cfg_->resource.ip, cfg_->resource.port,
-                                                                     cfg_->resource.retry_times, cfg_->resource.timeout, cfg_->resource.per_count,
-                                                                     cfg_->resource.list_uri, cfg_->resource.info_uri, cfg_->resource.count_uri))) {
+  if (SUCCESS_X != (ret = resource::ResourceHelper::getHelper().Init(
+                        cfg_->resource.mode, cfg_->resource.path, cfg_->resource.ip, cfg_->resource.port,
+                        cfg_->resource.retry_times, cfg_->resource.timeout, cfg_->resource.per_count,
+                        cfg_->resource.list_uri, cfg_->resource.info_uri, cfg_->resource.count_uri))) {
     Error("cmdb ResourceHelper init failed:{}", getErrMsg(ret));
     return ret;
   }
@@ -127,8 +132,10 @@ int CollectApp::Init(IAppContext* context) {
 
   //初始化Agent插件管理器
   pluginMgr_ = std::make_shared<AgentPluginManager>();
-  if (!pluginMgr_ || SUCCESS_X != (ret = pluginMgr_->Init(cfg_->agent_manager.agents, cfg_->agent_manager.protocol_path, cfg_->agent_manager.alp_protocol_path,
-                                                          cfg_->agent_manager.plugin_path))) {
+
+  if (!pluginMgr_ ||
+      SUCCESS_X != (ret = pluginMgr_->Init(cfg_->agent_manager.agents, cfg_->agent_manager.protocol_path,
+                                           cfg_->agent_manager.alp_protocol_path, cfg_->agent_manager.plugin_path))) {
     Error("agent plugin manager init failed:{}", getErrMsg(ret));
     return PLUGIN_INIT_ERROR;
   }
@@ -160,6 +167,8 @@ int CollectApp::Init(IAppContext* context) {
 }
 
 int CollectApp::Start() {
+  auto eventApp = appmgr_->GetAppByName("event");
+  hasEventModule = eventApp != nullptr;
   if (!isStarted) {
     //队列变更设备函数
     auto updateBoardFunc = [&] {
@@ -274,7 +283,9 @@ int CollectApp::Start() {
     go updateBoardFunc;
 
     //以独立的线程运行，并启动协程调度
-    std::thread tm([&] { co_sched.Start(cfg_->agent_manager.coroutine.minThreadNumber, cfg_->agent_manager.coroutine.maxThreadNumber); });
+    std::thread tm([&] {
+      co_sched.Start(cfg_->agent_manager.coroutine.minThreadNumber, cfg_->agent_manager.coroutine.maxThreadNumber);
+    });
 #else
     //启动失败队列重试线程
     std::thread tm(updateBoardFunc);
@@ -385,6 +396,9 @@ int CollectApp::GetValue(const ResourceID* request, GetValueResp* response) {
   //返回结果
   for (auto& spot : values) {
     internal::pkg::proto::common::SpotValue* sv = response->add_spots();
+    //在这里修改一下测点状态，从event获取测点状态值
+    XbrotherStatus status;
+    if (GetSpotStatus(spot.resource_id, status) == SUCCESS_X) spot.status = status;
     SpotValue_Agent2Proto(spot, sv);
   }
 
@@ -435,7 +449,8 @@ int CollectApp::GetDebug(const ResourceDebugID* request, CommonMsg* response) {
   const std::string& debugID = request->debug_id();
   int ret = agent->AdvancedRPC(resID, "debug/info", "", logs);
   if (ret != SUCCESS_X) {
-    Error("{} agent DebugConnection resID:{} debugID:{} failed:{}", findNameByAgent(agent), resID, debugID, getErrMsg(ret));
+    Error("{} agent DebugConnection resID:{} debugID:{} failed:{}", findNameByAgent(agent), resID, debugID,
+          getErrMsg(ret));
     return ret;
   }
 
@@ -576,6 +591,8 @@ int CollectApp::PostValue(const PostValueReq* request, PostValueToWebResp* respo
     //只提取需要的测点值
     if (needSpots.find(spot.resource_id) != needSpots.end()) {
       internal::pkg::proto::common::SpotValueToWeb* sv = response->add_spots();
+      XbrotherStatus status;
+      if (GetSpotStatus(spot.resource_id, status) == SUCCESS_X) spot.status = status;
       if (substitute(spot)) {
         std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
         auto kv = spotToSubstitute_.find(spot.resource_id);
@@ -664,7 +681,9 @@ int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
   return ret;
 }
 
-int CollectApp::PostControl(const PostControlReq* request, Empty* response) { return Control(request->resource_id(), request->value()); }
+int CollectApp::PostControl(const PostControlReq* request, Empty* response) {
+  return Control(request->resource_id(), request->value());
+}
 
 int CollectApp::Control(const std::string& spot_id, const std::string& value) {
   //由传入测点ID得到设备ID
@@ -790,7 +809,8 @@ int CollectApp::PostTask(const TaskInfo* request, Empty* response) {
   }
 
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} status:{} params:{} failed:{}", findNameByAgent(agent), resID, status, params, getErrMsg(ret));
+    Error("{} agent AdvancedRPC resID:{} status:{} params:{} failed:{}", findNameByAgent(agent), resID, status, params,
+          getErrMsg(ret));
   }
   return ret;
 }
@@ -820,7 +840,8 @@ int CollectApp::PostDriverSetting(const PostDriverSettingReq* request, CommonMsg
   std::string res;
   ret = agent->AdvancedRPC(board->resource_id, "board/commands", board->resource_id, res);
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} board/commands failed:{}", findNameByAgent(agent), board->resource_id, getErrMsg(ret));
+    Error("{} agent AdvancedRPC resID:{} board/commands failed:{}", findNameByAgent(agent), board->resource_id,
+          getErrMsg(ret));
     return ret;
   }
 
@@ -846,7 +867,8 @@ int CollectApp::PostDriverDebug(const PostDriverDebugReq* request, CommonMsg* re
   }
 
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} debug/start params:{} failed:{}", findNameByAgent(agent), resID, request->commands(), getErrMsg(ret));
+    Error("{} agent AdvancedRPC resID:{} debug/start params:{} failed:{}", findNameByAgent(agent), resID,
+          request->commands(), getErrMsg(ret));
     return ret;
   }
   response->set_data(res);
@@ -894,7 +916,8 @@ int CollectApp::VirtualOperate(const VirtualReq* request, CommonMsg* response) {
 
   int ret = agent->AdvancedRPC(resID, request->operate(), request->data(), res);
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} operate:{} params:{} failed:{}", findNameByAgent(agent), resID, request->operate(), request->data(), getErrMsg(ret));
+    Error("{} agent AdvancedRPC resID:{} operate:{} params:{} failed:{}", findNameByAgent(agent), resID,
+          request->operate(), request->data(), getErrMsg(ret));
     return ret;
   }
 
@@ -1190,7 +1213,8 @@ int CollectApp::PushValue(const PushValueReq* request, Empty* response) {
   }
 
   //将数据发送给下游的处理器，传入队列名和数据
-  ret = processApp_->Publish(cfg_->publish.valueTopic, data);
+  std::string strPreVaule = "preValue";
+  ret = processApp_->Publish(/*cfg_->publish.valueTopic*/ strPreVaule, data);
   if (ret != SUCCESS_X) {
     Error("Publish to topic:{} failed:{}", cfg_->publish.valueTopic, getErrMsg(ret));
   }
@@ -1232,7 +1256,10 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
 
 #ifdef PUSHDIRECT
   //开启数据直推，无需序列化，直接调用下游的接口
-  ret = processApp_->Publish(cfg_->publish.valueTopic, bv, svsNew);
+  std::string strTopic = cfg_->publish.valueTopic;
+  if (hasEventModule) strTopic = "preValue";
+  ret = processApp_->Publish(/*cfg_->publish.valueTopic*/ strTopic, bv, svsNew);
+  // Info("Push value:{}", strPreVaule);
   if (ret != SUCCESS_X) {
     Error("PublishValue failed:{}", getErrMsg(ret));
   }
@@ -1336,6 +1363,7 @@ int CollectApp::BlobPusherDestory(IBlobPusher* blobPusher) {
 
   return northPlatform->BlobPusherDestory(blobPusher);
 }
+
 int CollectApp::GetCollectConfig(std::unordered_map<std::string, std::string>& config) {
   config.emplace("template_path", cfg_->agent_manager.template_path);
   config.emplace("protocol_path", cfg_->agent_manager.protocol_path);
@@ -1638,7 +1666,8 @@ int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
   if (it == resToAgent_.end()) {
     resToAgent_[boardInfo.resource_id] = agent;
   } else if (it->second != agent) {  //不允许同一设备加载到多个采集代理
-    Error("AddBoard board:{} to agentName:{} but added to agentName:{} before", boardInfo.resource_id, conf->name, findNameByAgent(it->second));
+    Error("AddBoard board:{} to agentName:{} but added to agentName:{} before", boardInfo.resource_id, conf->name,
+          findNameByAgent(it->second));
     return AGENT_CROSS_COLLECT_ERROR;
   }
 
@@ -1850,7 +1879,8 @@ int CollectApp::deleteBoard(const std::string& resID) {
   return SUCCESS_X;
 }
 
-int CollectApp::constructBoardInfo(const std::shared_ptr<resource::IBoardItem>& boardIn, BoardInfo& boardOut, AgentConf*& conf) {
+int CollectApp::constructBoardInfo(const std::shared_ptr<resource::IBoardItem>& boardIn, BoardInfo& boardOut,
+                                   AgentConf*& conf) {
   //从CMDB获取的设备配置信息转成Agent内部结构
   int ret = resource::BoardItemToBoardInfo(boardIn, boardOut);
   if (ret != SUCCESS_X) {
@@ -1970,8 +2000,9 @@ std::string CollectApp::findNameByAgent(const std::shared_ptr<Agent>& agent) {
   return it->second;
 }
 
-int CollectApp::groupResourceIDsByAgent(const std::vector<std::string>& ids,
-                                        std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>>& agentToResIDs) {
+int CollectApp::groupResourceIDsByAgent(
+    const std::vector<std::string>& ids,
+    std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>>& agentToResIDs) {
   for (auto& id : ids) {
     auto agent = findAgentByResourceID(id);
     if (agent == nullptr) {
@@ -2053,7 +2084,8 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
   auto sv_cp = sv;
   auto ret = substitute(sv_cp);
   if (ret) {
-    Trace("substitute spot:{} val from {} to {} , qual from {} to {}", sv_cp.resource_id, sv.value, sv_cp.value, sv.quality, sv_cp.quality);
+    Trace("substitute spot:{} val from {} to {} , qual from {} to {}", sv_cp.resource_id, sv.value, sv_cp.value,
+          sv.quality, sv_cp.quality);
   }
 
   std::lock_guard<std::mutex> lock_(snapshotLock_);
@@ -2064,8 +2096,9 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
   }
 
   auto svPtr = it->second;
-  if (sv_cp.timestamp - svPtr->timestamp > cfg_->publish.pushInterval || sv_cp.status != svPtr->status || sv_cp.value.compare(svPtr->value) != 0 ||
-      sv_cp.time_ms != svPtr->time_ms || sv_cp.quality != svPtr->quality || sv_cp.labels != svPtr->labels) {
+  if (sv_cp.timestamp - svPtr->timestamp > cfg_->publish.pushInterval || sv_cp.status != svPtr->status ||
+      sv_cp.value.compare(svPtr->value) != 0 || sv_cp.time_ms != svPtr->time_ms || sv_cp.quality != svPtr->quality ||
+      sv_cp.labels != svPtr->labels) {
     svPtr->value = sv_cp.value;
     svPtr->status = sv_cp.status;
     svPtr->timestamp = sv_cp.timestamp;
@@ -2121,7 +2154,8 @@ void CollectApp::initSubstituteConfig() {
 
 bool CollectApp::substitute(SpotValue& sv) {
   std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
-  if (auto kv = spotToSubstitute_.find(sv.resource_id); kv != spotToSubstitute_.end() && kv->second->substitute_switch_ == true && sv.status == 1) {
+  if (auto kv = spotToSubstitute_.find(sv.resource_id);
+      kv != spotToSubstitute_.end() && kv->second->substitute_switch_ == true && sv.status == 1) {
     sv.value = kv->second->substitute_value_;
     sv.quality = kv->second->substitute_quality_;
     return true;
@@ -2139,6 +2173,25 @@ bool CollectApp::substitute(SpotValue& sv) {
 // }
 
 IApp* CreateApp() { return CollectApp::GetInstance(); }
+
+int CollectApp::SetSpotStatus(const std::string& spotId, const XbrotherStatus& status) {
+  if (spotId.empty()) return NOT_EXIST_ERROR;
+  m_mapSpotStatus[spotId] = status;
+  return SUCCESS_X;
+}
+
+int CollectApp::GetSpotStatus(const std::string& spotId, XbrotherStatus& status) {
+  auto it = m_mapSpotStatus.find(spotId);
+  if (it == m_mapSpotStatus.end()) return NOT_EXIST_ERROR;
+  status = it->second;
+  return SUCCESS_X;
+}
+
+int CollectApp::RemoveStatus(const std::string& spotId) {
+  auto it = m_mapSpotStatus.find(spotId);
+  if (it != m_mapSpotStatus.end()) m_mapSpotStatus.erase(it);
+  return SUCCESS_X;
+}
 
 }  // namespace xboard
 }  // namespace xbrother

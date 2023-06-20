@@ -139,3 +139,4 @@ struct SpotValueWrapper {
   std::shared_ptr<SpotValue> boardinfo;                //设备信息
   std::shared_ptr<std::vector<SpotValue>> spotvalues;  //测点信息
 };
+

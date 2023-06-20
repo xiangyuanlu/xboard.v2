@@ -1,0 +1,60 @@
+
+#pragma once
+
+#include <mutex>
+#include <string>
+#include <thread>
+#include <unordered_map>
+#include <vector>
+
+#include "b_storage.h"
+#include "b_storage_data_convert.h"
+#include "b_storage_factory.h"
+#include "resource/resource_mgr.h"
+#include "src/b_define.h"
+namespace xbrother {
+namespace xboard {
+using StrStorageRuleMap = std::unordered_map<std::string, std::string>;
+// using DeviceList = std::vector<std::string>;
+class StorageMgr {
+ public:
+  StorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath, const string &SUID);
+  ~StorageMgr();
+
+  virtual int Init();
+
+  int GetRuleFormDB();
+  virtual IBStorage *CreateStorage(const std::string &rule);
+  IBStorage *GetStorageHandle(const std::string &strReid);
+
+  int AddStorageRule(const std::string &reId, const std::string &rule);
+  int DelStorageRule(const std::string &reId);
+  int UpdateStorageRule(const std::string &reId, const std::string &rule);
+  int GetStorageRule(const std::string &reId, std::string &rule);
+  int GetAllStorageRule(StrStorageRuleMap &allRule);
+  int RemoveAllStorageRule();
+  int TimerLoop();
+  int SetStorageRuleData(const std::string &id, const ResourceData &data);
+  virtual int UpdateSUID(const std::string &SUID);
+  virtual int UpdateFilePath();
+
+  int Clear();
+
+ private:
+  int ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots);
+  int CheckNewDay();
+
+ protected:
+  std::unordered_map<std::string, IBStorage *> m_reid2Storage;  //共济系统的reid对应存储器
+  bool m_started;
+  std::mutex m_mutexRule;
+  std::thread m_timerThread;  // 定时器线程
+  std::string m_SUID{};
+  std::string m_date{};
+  std::string m_dbCfgPath{};
+  std::string m_fileCfgPath{};
+  std::string m_filePath{};
+};
+
+}  // namespace xboard
+}  // namespace xbrother

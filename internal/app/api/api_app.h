@@ -6,6 +6,7 @@
 
 #include "internal/app/app.h"
 #include "internal/app/collect/collect_app.h"
+#include "internal/app/event/event_app.h"
 #include "internal/app/north/north_app.h"
 #include "internal/app/strategy/strategy_app.h"
 #include "internal/app/tsdb/tsdb_app.h"
@@ -18,7 +19,6 @@
 
 namespace xbrother {
 namespace xboard {
-
 class ApiApp : public IApp {
  public:
   ApiApp();
@@ -109,6 +109,19 @@ class ApiApp : public IApp {
   // 日志输出接口
   void GetDebugPrint(const handy::HttpConnPtr &conn);
 
+  //告警服务接口
+  void PostEventInfo(const handy::HttpConnPtr &conn);
+  void PostEventConfirm(const handy::HttpConnPtr &conn);
+  void PostUpdateRuleFile(const handy::HttpConnPtr &conn);
+  void GetRuleFile(const handy::HttpConnPtr &conn);
+  void GetAlarmType(const handy::HttpConnPtr &conn);
+  void GetAlarmLevel(const handy::HttpConnPtr &conn);
+  void PostEventExport(const handy::HttpConnPtr &conn);
+  void PostAlarmRule(const handy::HttpConnPtr &conn);
+  void GetRuleSchema(const handy::HttpConnPtr &conn);
+  void PostRuleSchema(const handy::HttpConnPtr &conn);
+  void PostCompressRule(const handy::HttpConnPtr &conn);
+
   //文件服务
   void FileImport(const handy::HttpConnPtr &conn);
   void FileExport(const handy::HttpConnPtr &conn);
@@ -139,6 +152,7 @@ class ApiApp : public IApp {
   NorthApp *getNorthApp();        //获取北向应用
   StrategyApp *getStrategyApp();  //获取策略应用
   TsdbApp *getTsdbApp();          //获取TSDB应用
+  EventApp *getEventApp();        //获取告警应用
 
  private:
   void sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data);

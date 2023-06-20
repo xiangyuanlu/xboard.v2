@@ -13,6 +13,7 @@
 #include <thread>
 #include <tuple>
 
+#include "internal/pkg/proto/event/event.pb.h"
 #include "internal/pkg/proto/north/north.pb.h"
 #include "internal/pkg/proto/settingGroup/setting_group.pb.h"
 #include "internal/pkg/proto/settingValues/setting.pb.h"
@@ -71,9 +72,12 @@ class MqttClient {
  public:
   //推送
   bool PushToServer(const std::string& payloadData, const std::string& topic, const uint& Qos, const uint& retained);
-  bool PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos, const uint& retained);
+  bool PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos,
+                    const uint& retained);
   //推送测点值
   void PushValue(const std::string& spotvalue);
+  //推送事件
+  void PushEvent(const std::string& event);
   // 预处理，定时推送过滤，预处理成功则推送，反之不推
   bool Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<std::vector<SpotValue>>& body);
   //推送测点信息
@@ -88,6 +92,8 @@ class MqttClient {
   void ProccessResource();
   //处理测点值缓存
   void ProccessSpotValue();
+  //处理事件值缓存
+  void ProccessEvent();
   //处理设置测点和请求测点信息缓存
   void PreccessRespTopic();
   //调整缓存大小
@@ -175,11 +181,14 @@ class MqttClient {
   //业务topic
   std::string m_topicPubReg;
   std::string m_topicPubSpotValue;
+  std::string m_topicPubEvent;
   std::string m_topicPubResource;
   std::string m_topicSubSetSpotValue;
   std::string m_topicPubSetSpotValue;
   std::string m_topicSubGetResource;
   std::string m_topicPubGetResource;
+  std::string m_topicSubSetEvent;
+  std::string m_topicPubSetEvent;
   std::string m_topicPubHistory;
   std::string m_topicSubListSettingGroups;
   std::string m_topicPubListSettingGroups;
@@ -201,16 +210,22 @@ class MqttClient {
  private:
   //测点信息缓存
   std::queue<std::string> m_queueSpotValue;
+  //事件信息缓存
+  std::queue<std::string> m_queueEvent;
   //测点值缓存
   std::queue<std::string> m_queueResource;
   //设置测点值和请求测点信息缓存响应
   std::queue<std::string> m_queueRespTopic;
   //测点值字节大小
   int m_spotValueSize;
+  //测点值字节大小
+  int m_eventSize;
   //测点信息字节大小
   int m_resourceSize;
   //测点信息缓存锁
   std::mutex m_muSpotValue;
+  //事件信息缓存锁
+  std::mutex m_muEvent;
   //测点值缓存锁
   std::mutex m_muResource;
   //处理应答缓存锁
@@ -229,6 +244,8 @@ class MqttClient {
   std::string m_localIp;
   //优化测点值发送
   std::chrono::time_point<std::chrono::steady_clock> m_lastSpotValueProcTime;
+  //优化事件发送
+  std::chrono::time_point<std::chrono::steady_clock> m_lastEventProcTime;
   //定时推送功能：当前命令中的点上次被推送时的时间和状态
   unordered_map<string, std::pair<uint64, int>> m_mapTimingpush;
   unordered_map<string, std::tuple<int, std::string, uint64>> m_mapTimingpush2;

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+    xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
+    xmlns:fsus="http://FSUService.electricpower.com">
+    <soapenv:Header/>
+    <soapenv:Body>
+        <fsus:invoke soapenv:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+            <xmlData xsi:type="soapenc:string"
+                xmlns:soapenc="http://schemas.xmlsoap.org/soap/encoding/">
+
+            </xmlData>
+        </fsus:invoke>
+    </soapenv:Body>
+</soapenv:Envelope>
