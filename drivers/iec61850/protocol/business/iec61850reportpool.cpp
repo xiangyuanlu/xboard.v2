@@ -154,7 +154,6 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   int64_t unixTime;  // ms
   int64_t unixTime_report = 0;
   Quality valueQuality = 0;
-  Validity detailQuality = 0;
 
   if (ClientReport_hasTimestamp(report)) {
     unixTime_report = ClientReport_getTimestamp(report);
@@ -234,7 +233,6 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
         //获取品质
         if (val_quality != nullptr && MmsValue_getType(val_quality) == MMS_BIT_STRING) {
           valueQuality = Quality_fromMmsValue(val_quality);
-          detailQuality = Quality_getValidity(&valueQuality);
         }
         //解析数据
         MmsvalueToString(value, val_str);
@@ -242,7 +240,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
         SpotValue temSpot(spotinfo->standard_id, spotinfo->id, spotinfo->resource_id, val_str,
                           XbrotherStatus::Normal, timeNow / 1000, 0, unixTime);
         //设置品质
-        setSpotQuality(temSpot, detailQuality);
+        setSpotQuality(temSpot, valueQuality);
 
         valList.emplace_back(temSpot);
         uint id = spotinfo->id - 1;
@@ -492,8 +490,8 @@ void MmsvalueToString(MmsValue* origin, std::string& result) {
   }
 }
 
-void setSpotQuality(SpotValue& spot, Validity validity) {
-  switch (validity) {
+void setSpotQuality(SpotValue& spot, Quality quality) {
+  switch (quality) {
     case QUALITY_SOURCE_SUBSTITUTED:
       spot.labels = XbrotherValueLable::Substitute;
       break;
@@ -513,8 +511,14 @@ void setSpotQuality(SpotValue& spot, Validity validity) {
     case QUALITY_DETAIL_INCONSISTENT:
       spot.quality = XbrotherValueQuality::Inconsist;
       break;
+    case QUALITY_VALIDITY_INVALID:
+      spot.quality = XbrotherValueQuality::Invaild;
     //其他的不处理，默认好值
-    default:
+    default: {
+      Validity vality = Quality_getValidity(&quality);
+      if (vality = QUALITY_VALIDITY_INVALID)
+        spot.quality = XbrotherValueQuality::Invaild;
       break;
+    }
   }
 }

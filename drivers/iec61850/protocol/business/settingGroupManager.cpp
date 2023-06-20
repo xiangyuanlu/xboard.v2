@@ -827,8 +827,9 @@ int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::
   Info("request: {}", requestJson);
   if (!run)
     restart();
+  auto temModel = model.lock();
 
-  if (!run)
+  if (!run || !temModel->conn->available())
     return TRANSFER_CONNECT_ERROR;
   if (SGValues.empty())
     return RESOURCE_EMPTY_ERROR;
@@ -875,7 +876,8 @@ int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::
 int SettingGroupManager::GetSettingGroupPreset(const std::string& requestJson, std::string& result) {
   Info("board: {} ,{} called", model.lock()->board.lock()->board_info_->resource_id, __FUNCTION__);
   Info("request: {}", requestJson);
-  if (!run) {
+  auto temModel = model.lock();
+  if (!run || !temModel->conn->available()) {
     return NOT_EXIST_ERROR;
   }
   if (SGValues.empty())
@@ -928,7 +930,8 @@ int SettingGroupManager::GetSettingGroupPreset(const std::string& requestJson, s
 int SettingGroupManager::GetEnableSettingGroupPreset(const std::string& requestJson, std::string& result) {
   Info("board: {} ,{} called", model.lock()->board.lock()->board_info_->resource_id, __FUNCTION__);
   Info("request: {}", requestJson);
-  if (!run)
+  auto temModel = model.lock();
+  if (!run || !temModel->conn->available())
     return TRANSFER_CONNECT_ERROR;
   if (SGValues.empty())
     return RESOURCE_EMPTY_ERROR;
@@ -972,7 +975,8 @@ int SettingGroupManager::GetEnableSettingGroupPreset(const std::string& requestJ
 int SettingGroupManager::BeginUpdateSettingGroupPreset(const std::string& requestJson, std::string& result) {
   Info("board: {} ,{} called", model.lock()->board.lock()->board_info_->resource_id, __FUNCTION__);
   Info("request: {}", requestJson);
-  if (!run) {
+  auto temModel = model.lock();
+  if (!run || !temModel->conn->available()) {
     return TRANSFER_CONNECT_ERROR;
   }
   if (SGValues.empty())
@@ -1035,7 +1039,8 @@ int SettingGroupManager::BeginUpdateSettingGroupPreset(const std::string& reques
 int SettingGroupManager::CommitUpdateSettingGroupPreset(const std::string& requestJson, std::string& result) {
   Info("board: {} ,{} called", model.lock()->board.lock()->board_info_->resource_id, __FUNCTION__);
   Info("request: {}", requestJson);
-  if (!run) {
+  auto temModel = model.lock();
+  if (!run || !temModel->conn->available()) {
     return TRANSFER_CONNECT_ERROR;
   }
   if (SGValues.empty())
@@ -1075,8 +1080,9 @@ int SettingGroupManager::CommitUpdateSettingGroupPreset(const std::string& reque
 int SettingGroupManager::EnableSettingGroupPreset(const std::string& requestJson, std::string& result) {
   Info("{} called", __FUNCTION__);
   Info("request: {}", requestJson);
-  if (!run) {
-    return NOT_EXIST_ERROR;
+  auto temModel = model.lock();
+  if (!run || !temModel->conn->available()) {
+    return TRANSFER_CONNECT_ERROR;
   }
   if (SGValues.empty())
     return RESOURCE_EMPTY_ERROR;
@@ -1120,7 +1126,8 @@ int SettingGroupManager::ListSettingValues(const std::string& requestJson, std::
   Info("request: {}", requestJson);
   if (!run)
     restart();
-  if (!run) {
+  auto temModel = model.lock();
+  if (!run || !temModel->conn->available()) {
     return TRANSFER_CONNECT_ERROR;
   }
   if (SETValues.empty())
@@ -1154,8 +1161,9 @@ int SettingGroupManager::ListSettingValues(const std::string& requestJson, std::
 int SettingGroupManager::UpdateSettingValues(const std::string& requestJson, std::string& result) {
   Info("{} called", __FUNCTION__);
   Info("request: {}", requestJson);
-  if (!run) {
-    return NOT_EXIST_ERROR;
+  auto temModel = model.lock();
+  if (!run || !temModel->conn->available()) {
+    return TRANSFER_CONNECT_ERROR;
   }
   if (SETValues.empty())
     return RESOURCE_EMPTY_ERROR;

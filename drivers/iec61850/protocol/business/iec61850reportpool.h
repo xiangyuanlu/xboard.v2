@@ -57,4 +57,4 @@ class IEC61850reportpool : public IEC61850baseBusiness {
 };
 void reportCallbackFunction(void* parameter, ClientReport report);
 void MmsvalueToString(MmsValue* origin, std::string& result);
-void setSpotQuality(SpotValue& spot, Validity validity);
+void setSpotQuality(SpotValue& spot, Quality quality);

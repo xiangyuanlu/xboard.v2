@@ -2808,7 +2808,7 @@ void ApiApp::sendERROR1(const handy::HttpConnPtr &conn, int ret, const std::stri
 void ApiApp::sendERROR2(const handy::HttpConnPtr &conn, const std::string &resp_data, int ret, const std::string &err_msg) {
   try {
     //避免不必要的内存复制
-    conn.getResponse().body = "{\"data\":" + resp_data + ",\"error_code\":" + std::to_string(ret) + ",\"error_msg\":" + err_msg + "}";
+    conn.getResponse().body = "{\"data\":" + resp_data + ",\"error_code\":" + std::to_string(ret) + ",\"error_msg\":\"" + err_msg + "\"}";
     conn.sendResponse();
     // counter_map_["success"]->Increment();
   } catch (...) {
