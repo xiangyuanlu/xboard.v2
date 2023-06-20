@@ -64,6 +64,8 @@ class CTCCCenter : public BCenter {
 
   bool InitConfig();
 
+  void InitResource();
+
   bool Stop();
 
   int Release();
@@ -97,6 +99,7 @@ class CTCCCenter : public BCenter {
   CTCCIndexer m_indexer;  //索引器
 
   std::atomic<bool> m_startFlag;
+  std::atomic<bool> initialized;      //已初始化的 PS：分段初始化，以减少不必要的卡顿
   std::thread m_loopThread;           // 轮询线程
   std::mutex m_loopMtx;               //轮询状态互斥量
   std::condition_variable m_loopVar;  //轮询状态条件变量

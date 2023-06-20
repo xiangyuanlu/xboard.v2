@@ -19,9 +19,9 @@ namespace xboard {
 
 using namespace ctcc;
 
-//初始化平台、加载配置文件和必须的初始化 PS:只做一次性的初始化，原则上不应该开启任何线程
+//初始化平台、加载配置文件和必须的初始化，以提供平台服务
+// PS:只做一次性的初始化，原则上不应该开启任何线程
 int CTCCCenter::InitNorth(INorthPlatform* pl) {
-  auto startTime = std::chrono::high_resolution_clock::now();
   int ret = InitPlatform(pl);
   if (ret != SUCCESS_X) return ret;
 
@@ -31,44 +31,10 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
     Error("bnorth: resource index config failed, source file:{}", indexPath);
     return CONFIG_ERROR;
   }
-
-  ResourceMgr::GetInstance()->RegisterParseNotic("AlarmResource",
-                                                 std::bind(&CTCCCenter::ParseRule, this, std::placeholders::_1));
-
   m_clientMgr = std::make_shared<BClientMgr<CTCCClient>>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
   m_server = std::make_unique<CTCCServer>(m_cfg->commonConf.serverConf.processThreadNum,
                                           m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName);
   m_server->Init(m_cfg->serverOption);
-
-  auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
-  auto SUID = m_cfg->localInfoConf.SUID;
-  auto fileParamPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
-  m_storageMgr = std::make_shared<CTCCStorageMgr>(storagePath, fileParamPath, SUID);
-  m_storageMgr->Init();
-
-  m_alarmMgr = std::make_shared<BAlarmMgr>();
-  m_alarmMgr->Init();
-  SetCallBack();
-
-  auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
-  ResourceMgr::GetInstance()->LoadCSVResource(initMapPath);
-
-  auto stdOptionFile = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.StdSPConfigOption;
-  StdOptionMgr::GetInstance().LoadStdFile(stdOptionFile);
-
-  auto ftpCfgPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.ftpConfig;
-  m_ftpServerMgr = std::make_shared<BFtpServerMgr>(ftpCfgPath);
-  m_ftpServerMgr->Init();
-
-  m_startFlag = true;
-  if (m_loopThread.joinable()) m_loopThread.join();
-  std::thread thread_loop(&CTCCCenter::TimeLoop, this);
-  m_loopThread.swap(thread_loop);
-
-  auto endTime = std::chrono::high_resolution_clock::now();
-  auto duration = std::chrono::duration_cast<std::chrono::microseconds>(endTime - startTime);
-  std::cout << "take time:" << duration.count() << "ms" << std::endl;
-
   return SUCCESS_X;
 }
 
@@ -202,6 +168,8 @@ int CTCCCenter::UpdateOption(const XnorthOption& option) {
       ((initMapNameIt != optionJson.end()) && (*initMapNameIt != m_cfg->commonConf.fileConf.initMap))) {
     return CONFIG_FILE_NOT_FOUND;
   }
+
+  InitResource();
 
   if (!UpdateGlobalOption(optionJson)) return CONFIG_ERROR;
   if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
@@ -382,6 +350,39 @@ bool CTCCCenter::InitConfig() {
   m_cfg->localInfoConf.softwareVersion = util::GetAU02Version();
   m_cfg->localInfoConf.hardwareModel = util::GetHardwareModel();
   return true;
+}
+
+//初始化资源
+//初始化耗时操作
+//在服务真正被启用时调用，以开启业务
+void CTCCCenter::InitResource() {
+  if (initialized) return;
+  ResourceMgr::GetInstance()->RegisterParseNotic("AlarmResource",
+                                                 std::bind(&CTCCCenter::ParseRule, this, std::placeholders::_1));
+
+  auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
+  auto fileParamPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
+  m_storageMgr = std::make_shared<CTCCStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.SUID);
+  m_storageMgr->Init();
+
+  m_alarmMgr = std::make_shared<BAlarmMgr>();
+  m_alarmMgr->Init();
+  SetCallBack();
+
+  auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
+  ResourceMgr::GetInstance()->LoadCSVResource(initMapPath);
+
+  auto stdOptionFile = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.StdSPConfigOption;
+  StdOptionMgr::GetInstance().LoadStdFile(stdOptionFile);
+
+  auto ftpCfgPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.ftpConfig;
+  m_ftpServerMgr = std::make_shared<BFtpServerMgr>(ftpCfgPath);
+  m_ftpServerMgr->Init();
+
+  m_startFlag = true;
+  std::thread thread_loop(&CTCCCenter::TimeLoop, this);
+  m_loopThread.swap(thread_loop);
+  initialized = true;
 }
 
 bool CTCCCenter::Stop() {
