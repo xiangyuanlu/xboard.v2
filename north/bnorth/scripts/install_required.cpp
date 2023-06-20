@@ -20,6 +20,7 @@ bool EnableEvent(const std::string& filePath) {
       auto& appCfg = apps[i];
       if ("event" == appCfg["name"]) {
         appCfg["enable"] = true;
+        appCfg["updated_at"] = time(nullptr);
         std::ofstream file(filePath);
         if (!file.is_open()) return false;
         file << appsJson.dump(4);
