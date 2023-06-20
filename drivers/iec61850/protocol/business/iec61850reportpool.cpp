@@ -516,8 +516,10 @@ void setSpotQuality(SpotValue& spot, Quality quality) {
     //其他的不处理，默认好值
     default: {
       Validity vality = Quality_getValidity(&quality);
-      if (vality = QUALITY_VALIDITY_INVALID)
+      if (vality == QUALITY_VALIDITY_INVALID)
         spot.quality = XbrotherValueQuality::Invaild;
+      else
+        spot.quality = XbrotherValueQuality::Good;
       break;
     }
   }
