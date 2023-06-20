@@ -370,33 +370,15 @@ int NorthApp::BlobPusherDestory(IBlobPusher* bp) {
   return 0;
 }
 
-// <<<<<<< HEAD
-// int NorthApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) {
-//   nlohmann::json requestJson;
-//   try {
-//     requestJson = nlohmann::json::parse(requestJsonStr);
-//   } catch (const std::exception& e) {
-//     Error("{} called with params {} failed, error: {}", __FUNCTION__, requestJsonStr, e.what());
-//     return PARAMS_ERROR;
-//   };
-
-//   if (!requestJson.contains("param")) return PARAMS_ERROR;
-//   std::string param = requestJson["param"];
-//   // url判断
-//   if (param == "northApp") {
-//     //本层执行
-//   } else {
-//     if (m_eventApp == nullptr)
-//       return collectApp_->AdvanceRPCSouth(requestJsonStr, response);
-//     else
-//       return m_eventApp->AdvanceRPCSouth(requestJsonStr, response);
-//   }
-//   return NOT_EXIST_ERROR;
-// =======
 int NorthApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) {
   Info("{} called", __FUNCTION__);
   nlohmann::json requestJson;
-  requestJson = nlohmann::json::parse(requestJsonStr);
+  try {
+    requestJson = nlohmann::json::parse(requestJsonStr);
+  } catch (const std::exception& e) {
+    Error("{} called with params {} failed, error: {}", __FUNCTION__, requestJsonStr, e.what());
+    return PARAMS_ERROR;
+  };
   if (!requestJson.contains("param")) return PARAMS_ERROR;
   std::string param = requestJson["param"];
   // url判断

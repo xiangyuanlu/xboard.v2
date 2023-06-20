@@ -64,29 +64,39 @@ SoapClientFactory::SoapClientFactory(const std::shared_ptr<SoapMessageProxy>& me
 void SoapClientFactory::UpdateMessageProxy(const std::shared_ptr<SoapMessageProxy>& messageProxy) {
   std::lock_guard<std::mutex> locker(m_mtx);
   m_messageProxy = messageProxy;
-  for (const auto& soapClient : m_clients) {
-    soapClient->UpdateMessageProxy(messageProxy);
+  for (auto& clientsIt : m_url2clients) {
+    for (auto& client : clientsIt.second) {
+      client->UpdateMessageProxy(messageProxy);
+    }
   }
 }
 
 //总是返回第一个最空闲的客户端
-std::shared_ptr<SoapClient> SoapClientFactory::GetClient() {
+std::shared_ptr<SoapHookClient> SoapClientFactory::GetClient(const std::string& target) {
   std::lock_guard<std::mutex> locker(m_mtx);
-  for (const auto& soapClient : m_clients) {
-    if (soapClient->Available()) return soapClient;
-  }
-  int clientNum = m_clients.size();
-  if (clientNum < m_maxClientNum) {
+  auto clientsIt = m_url2clients.find(target);
+  if (clientsIt == m_url2clients.end()) {
     auto soapClient = std::make_shared<SoapHookClient>(m_messageProxy, m_defaultTimeout);
-    m_clients.emplace_back(soapClient);
-    return m_clients.back();
+    m_url2clients[target] = {soapClient};
+    return soapClient;
+  } else {
+    auto& clients = clientsIt->second;
+    for (auto soapClient : clients) {
+      if (soapClient->Available()) return soapClient;
+    }
+    int clientNum = clients.size();
+    if (clientNum < m_maxClientNum) {
+      auto soapClient = std::make_shared<SoapHookClient>(m_messageProxy, m_defaultTimeout);
+      clients.emplace_back(soapClient);
+      return clients.back();
+    }
+    return clients.front();
   }
-  return m_clients.front();
 }
 
 void SoapClientFactory::Clear() {
   std::lock_guard<std::mutex> locker(m_mtx);
-  m_clients.clear();
+  m_url2clients.clear();
 }
 
 }  // namespace xboard

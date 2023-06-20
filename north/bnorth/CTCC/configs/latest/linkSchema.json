@@ -120,6 +120,9 @@
                         "ui:options": {
                             "autocomplete": "new-password"
                         },
+                        "err:options": {
+                            "required": "不能为空"
+                        },
                         "ui:widget": "schemaPasswordInput"
                     },
                     "registerIP": {
@@ -137,7 +140,6 @@
                     "registerPort": {
                         "title": "SC注册机端口",
                         "type": "string",
-                        "default": "8080",
                         "err:options": {
                             "required": "不能为空"
                         },
@@ -166,7 +168,6 @@
                     "SC_address": {
                         "title": "服务路径",
                         "type": "string",
-                        "default": "/services/SCService",
                         "err:options": {
                             "required": "不能为空"
                         }
@@ -194,7 +195,6 @@
                     "SU_port": {
                         "title": "SU端口",
                         "type": "string",
-                        "default": "8080",
                         "err:options": {
                             "required": "不能为空"
                         },
@@ -207,7 +207,6 @@
                     "SU_address": {
                         "title": "服务路径",
                         "type": "string",
-                        "default": "/services/SUService",
                         "err:options": {
                             "required": "不能为空"
                         }

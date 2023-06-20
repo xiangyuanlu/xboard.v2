@@ -60,7 +60,7 @@
             "plugin": "libevent_app.so",
             "version": "@EVENTVER@",
             "updated_at": @TIMESTAMP@,
-            "enable": true,
+            "enable": false,
             "path": "local",
             "deps": "process",
             "conf": "@RUNPATH@/config/event.json"
