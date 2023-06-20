@@ -24,6 +24,7 @@ NorthApp::NorthApp()
       processApp_(nullptr),
       collectApp_(nullptr),
       tsdbApp_(nullptr),
+      m_eventApp(nullptr),
       valueQueueCount_(0),
       eventQueueCount_(0) {}
 
