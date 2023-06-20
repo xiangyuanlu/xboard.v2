@@ -260,6 +260,7 @@ int ApiApp::Start() {
                            std::bind(&ApiApp::PostEnableSubtitute, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/substitute/disable",
                            std::bind(&ApiApp::PostDisableSubtitute, this, std::placeholders::_1));
+
     //增加定值功能接口
     api_server_->onRequest(
         "POST", "/listSettingGroups", std::bind(&ApiApp::ListSettingGroups, this, std::placeholders::_1));

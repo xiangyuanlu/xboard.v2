@@ -253,12 +253,12 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
       }
     }
   }
-    SpotValue brdVal;
-    brdVal.resource_id = temBoard->board_info_->resource_id;
-    brdVal.status = XbrotherStatus::Normal;
-    brdVal.value = std::to_string((int)brdVal.status);
-    brdVal.timestamp = timeNow / 1000;
-    SpotValueManager::Instance().AddValue(brdVal, valList);
+  SpotValue brdVal;
+  brdVal.resource_id = temBoard->board_info_->resource_id;
+  brdVal.status = XbrotherStatus::Normal;
+  brdVal.value = std::to_string((int)brdVal.status);
+  brdVal.timestamp = timeNow / 1000;
+  SpotValueManager::Instance().AddValue(brdVal, valList);
 }
 
 void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
@@ -516,8 +516,10 @@ void setSpotQuality(SpotValue& spot, Quality quality) {
     //其他的不处理，默认好值
     default: {
       Validity vality = Quality_getValidity(&quality);
-      if (vality = QUALITY_VALIDITY_INVALID)
+      if (vality == QUALITY_VALIDITY_INVALID)
         spot.quality = XbrotherValueQuality::Invaild;
+      else
+        spot.quality = XbrotherValueQuality::Good;
       break;
     }
   }
