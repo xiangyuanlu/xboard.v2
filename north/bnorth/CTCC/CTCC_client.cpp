@@ -49,9 +49,11 @@ bool CTCCClient::SCUpdateOption(const nlohmann::json& sourceJson) {
       Info("bnorth: SUClient {} receive SC_IP:{}, port:{} from {}", m_registerConf.name, m_SCConf.IP, m_SCConf.port,
            m_registerConf.IP);
       if (m_clientState != BClientState::Serving) {
-        // TODO:其他跳过登录流程的方式
-        Stop();
         m_clientState = BClientState::Serving;
+
+        m_runVar.notify_all();
+        m_clientFactory.Clear();
+
         Info("bnorth: SUClient {} restart serving on SCServer {}", m_registerConf.name, m_SCConf.URL);
       }
       return true;
@@ -78,6 +80,7 @@ bool CTCCClient::UpdateOption(const nlohmann::json& sourceJson) {
   if (address != m_SCConf.address) m_SCConf.address = address;
 
   bool restartFlag = false;
+  bool initFlag = m_registerConf.IP.empty();
   std::string registerURL =
       "http://" + std::string(*registerIPIt) + ":" + std::string(*registerPortIt) + m_SCConf.address;
   if (m_registerConf.IP != *registerIPIt || m_registerConf.URL != registerURL ||
@@ -98,6 +101,11 @@ bool CTCCClient::UpdateOption(const nlohmann::json& sourceJson) {
       m_SCConf.port = *SC_portIt;
       if (!m_SCConf.IP.empty()) m_SCConf.URL = "http://" + m_SCConf.IP + ":" + m_SCConf.port + m_SCConf.address;
     }
+  } else if (restartFlag && !initFlag) {
+    //如果注册信息有更新且不是初始化，重置采集机信息
+    m_SCConf.IP.clear();
+    m_SCConf.port.clear();
+    m_SCConf.URL.clear();
   }
 
   auto SC_inputTemplateIt = sourceJson.find(CTCCDefine::SC_INPUT_TEMPLATE);
@@ -289,7 +297,7 @@ bool CTCCClient::Login() {
   SoapMessage req({CTCCPkType::LOGIN, CTCCPkType::LOGIN_CODE}, std::make_shared<UserData>(loginInfo));
 
   Info("bnorth: SUClient {} LOGIN {} ......", m_registerConf.name, m_registerConf.URL);
-  while (m_runFlag) {
+  while (BClientState::Registering == m_clientState) {
     SoapResponse resp;
     if (ResponseType::Success == SendToSCRegister(req, resp)) {
       LoginACKInfo ackInfo;
@@ -302,7 +310,7 @@ bool CTCCClient::Login() {
       return true;
     }
     //防止注册过程中服务被停止
-    if (!m_runFlag) {
+    if (BClientState::Registering != m_clientState) {
       Info("bnorth: SUClient {} stop and exit LOGIN", m_registerConf.name);
       break;
     }
@@ -310,7 +318,7 @@ bool CTCCClient::Login() {
     m_runVar.wait_for(lock, std::chrono::seconds(ctccConfig->debugConf.registerCycle));
     //提前被唤醒，将直接退出
   }
-  return false;
+  return BClientState::Serving == m_clientState;
 }
 
 bool CTCCClient::CheckLogin() {
@@ -329,7 +337,7 @@ bool CTCCClient::CheckLogin() {
 }
 
 //检查SC采集机/工作机服务是否可用
-bool CTCCClient::CheckSCWorkerAvailable() { return BClientState::Serving == m_clientState; }
+bool CTCCClient::CheckSCWorkerAvailable() { return BClientState::Serving == m_clientState && !m_SCConf.URL.empty(); }
 
 //持续发送SUREADY作为心跳
 void CTCCClient::Heartbeat() {
@@ -337,7 +345,7 @@ void CTCCClient::Heartbeat() {
      累积心跳失败次数达到failureThreshold时，心跳变速
      客户端停止服务时，停止心跳  */
   const auto& heartbeatConf = CTCCCenter::GetInstance().GetCTCCConfig()->heartbeatConf;
-
+  Info("bnorth: SUClient {} heartbeat begin", m_registerConf.name);
   int failedCount = 0;
   while (m_runFlag) {
     PkType reqPKType{CTCCPkType::SUREADY, CTCCPkType::SUREADY_CODE};
@@ -372,7 +380,7 @@ void CTCCClient::Heartbeat() {
         }
       }
     }
-    if (!m_runFlag) return;
+    if (!m_runFlag) break;
 
     //下一次心跳时间
     int nextHeartbeat =
@@ -380,6 +388,7 @@ void CTCCClient::Heartbeat() {
     std::unique_lock<std::mutex> lock(m_runMtx);
     m_runVar.wait_for(lock, std::chrono::seconds(nextHeartbeat));
   }
+  Info("bnorth: SUClient {} heartbeat end", m_registerConf.name);
 }
 
 bool CTCCClient::UploadAlarm(const EventInfo& eventInfo) {
