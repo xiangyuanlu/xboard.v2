@@ -111,7 +111,6 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
       std::lock_guard<std::mutex> lock(spot->mtxVal_);
       int valueQuality = XbrotherValueQuality::Good;
       int valueLable = XbrotherValueLable::NoLable;
-      spot->lastValue_ = result;
       std::string valTxt;
 
       auto brd = command.board_.lock();
@@ -131,6 +130,8 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
             valueQuality = XbrotherValueQuality::OldData;
           }
         }
+      } else {
+        spot->lastValue_ = result;
       }
 
       switch (result.index()) {
