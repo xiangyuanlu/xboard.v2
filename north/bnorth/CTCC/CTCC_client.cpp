@@ -1,5 +1,6 @@
-#include "CTCC_center.h"
 #include "CTCC_client.h"
+
+#include "CTCC_center.h"
 #include "CTCC_define.h"
 #include "CTCC_message.h"
 #include "alarm/b_alarm_mgr.h"
@@ -173,9 +174,9 @@ void CTCCClient::Release() {
  * @return 见ResponseType Success表示完全成功
  */
 ResponseType CTCCClient::SendToSCRegister(const SoapMessage& req, SoapResponse& resp) {
-  if (m_clientFactory.GetClient()->SendRequest(m_registerConf.URL, req,
-                                               m_clientFactory.GetMessageProxy()->GetStringConverter(), resp,
-                                               m_regularRespMsgCvt)) {
+  if (m_clientFactory.GetClient(m_registerConf.URL)
+          ->SendRequest(m_registerConf.URL, req, m_clientFactory.GetMessageProxy()->GetStringConverter(), resp,
+                        m_regularRespMsgCvt)) {
     CommonACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
     if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.Result == EnumResult::SUCCESS_CODE)
@@ -198,8 +199,9 @@ ResponseType CTCCClient::SendToSCWorker(const SoapMessage& req, SoapResponse& re
     return ResponseType::ServerFailure;
   }
 
-  if (m_clientFactory.GetClient()->SendRequest(
-          m_SCConf.URL, req, m_clientFactory.GetMessageProxy()->GetStringConverter(), resp, m_regularRespMsgCvt)) {
+  if (m_clientFactory.GetClient(m_SCConf.URL)
+          ->SendRequest(m_SCConf.URL, req, m_clientFactory.GetMessageProxy()->GetStringConverter(), resp,
+                        m_regularRespMsgCvt)) {
     CommonACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
     if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.Result == EnumResult::SUCCESS_CODE)
@@ -242,7 +244,7 @@ bool CTCCClient::CommandLog(const std::string& reqArgs, std::string& result) {
     rapidxml::print(std::back_inserter(reqStr), doc, 0);
     result = reqStr + resp;
   };
-  m_clientFactory.GetClient()->SendRequest(targetURL, reqMsg, sendCallback);
+  m_clientFactory.GetClient(targetURL)->SendRequest(targetURL, reqMsg, sendCallback);
   return true;
 }
 
@@ -415,7 +417,7 @@ bool CTCCClient::UploadAlarm(const EventInfo& eventInfo) {
   //注册的回包可能没有时间戳和签名
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
 
-  const auto& soapClient = m_clientFactory.GetClient();
+  const auto& soapClient = m_clientFactory.GetClient(m_SCConf.URL);
 
   SoapResponse resp;
 
@@ -485,7 +487,7 @@ bool CTCCClient::UploadUnreportedAlarms(std::vector<EventInfo>& events) {
 
   //注册的回包可能没有时间戳和签名
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
-  const auto& soapClient = m_clientFactory.GetClient();
+  const auto& soapClient = m_clientFactory.GetClient(m_SCConf.URL);
 
   SoapResponse resp;
   if (soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_regularRespMsgCvt)) {
@@ -533,7 +535,7 @@ bool CTCCClient::AskSchemeconfig() {
   reqInfo.SUID = CTCCCenter::GetInstance().GetCTCCConfig()->localInfoConf.SUID;
   SoapMessage req({CTCCPkType::ASK_SCHEMECONFIG, CTCCPkType::ASK_SCHEMECONFIG_CODE},
                   std::make_shared<UserData>(reqInfo));
-  const auto& soapClient = m_clientFactory.GetClient();
+  const auto& soapClient = m_clientFactory.GetClient(m_SCConf.URL);
   //确认注册的回包可能没有时间戳和签名
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
 
@@ -561,7 +563,7 @@ bool CTCCClient::AskFactotyConfig() {
   reqInfo.SUID = CTCCCenter::GetInstance().GetCTCCConfig()->localInfoConf.SUID;
   SoapMessage req({CTCCPkType::ASK_FACTORYCONFIG, CTCCPkType::ASK_FACTORYCONFIG_CODE},
                   std::make_shared<UserData>(reqInfo));
-  const auto& soapClient = m_clientFactory.GetClient();
+  const auto& soapClient = m_clientFactory.GetClient(m_SCConf.URL);
   //确认注册的回包可能没有时间戳和签名
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
 
@@ -592,7 +594,7 @@ bool CTCCClient::SendFactotyConfig() {
   SoapMessage req({CTCCPkType::ASK_FACTORYCONFIG, CTCCPkType::ASK_FACTORYCONFIG_CODE},
                   std::make_shared<UserData>(reqInfo));
 
-  const auto& soapClient = m_clientFactory.GetClient();
+  const auto& soapClient = m_clientFactory.GetClient(m_SCConf.URL);
   //确认注册的回包可能没有时间戳和签名
   const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
 

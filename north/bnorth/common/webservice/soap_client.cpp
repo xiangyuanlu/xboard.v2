@@ -12,6 +12,8 @@ SoapClient::SoapClient(const std::shared_ptr<SoapMessageProxy>& messageProxy, in
   m_http_client->add_header("SOAPAction", "");
 }
 
+SoapClient::~SoapClient() { m_http_client->close(); }
+
 void SoapClient::UpdateMessageProxy(const std::shared_ptr<SoapMessageProxy>& messageProxy) {
   std::lock_guard<std::shared_mutex> locker(m_mtx);
   m_messageProxy = messageProxy;

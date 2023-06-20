@@ -55,7 +55,7 @@ bool CTCCServer::UpdateOption(const nlohmann::json& sourceJson) {
   m_serverOption->port = port;
   m_serverOption->address = address;
   //由于页面不能配置白名单，但重启后要重新读，故只尝试初始化
-  if (!m_runFlag && !whiteList.empty()) {
+  if (!m_runFlag && m_serverOption->whiteList.empty()) {
     util::SplitString(whiteList, ";", m_serverOption->whiteList);
   }
   if (updateFlag && !Start()) return false;
