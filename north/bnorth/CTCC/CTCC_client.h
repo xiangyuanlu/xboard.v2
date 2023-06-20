@@ -69,6 +69,8 @@ class CTCCClient : public BClient {
 
   bool SendFactotyConfig();
 
+  int GetTrytime() { return m_tryTime; }
+
  private:
   void Run();
 

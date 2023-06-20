@@ -259,6 +259,8 @@ int CTCCFileXml::Reset(const std::string& path) {
   m_filePath = m_basePath + "/" + m_date;
   m_hisIndex = 0;
   m_historyIndex = 0;
+  m_strHisFile = "HisData" + std::to_string(m_hisIndex) + ".xml";
+  m_strHistoryFile = "HistoryData" + std::to_string(m_historyIndex) + ".xml";
   std::string strHisPath = m_filePath + "/HisIndex.txt";
   std::ofstream outHisIndex(strHisPath);
   outHisIndex << m_hisIndex;

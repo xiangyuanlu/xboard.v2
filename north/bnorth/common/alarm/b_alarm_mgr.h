@@ -64,6 +64,7 @@ class BAlarmMgr {
   bool AddNotUpLoad(const EventInfo &eventInfo);
   bool DelNotUpLoad(const std::string &eventId);
   bool GetNotUpLoad(std::vector<EventInfo> &events, int count);
+  bool HasSendFailedAlarm();
 
  private:
   int ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots);

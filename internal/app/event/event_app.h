@@ -19,7 +19,6 @@
 #include "internal/pkg/broker/broker.h"
 #include "internal/pkg/config/eventconf.h"
 #include "internal/pkg/proto/event/event.pb.h"
-#include "pkg/advancedRPC/advancedRPC.h"
 #include "pkg/util/timer/timer.h"
 
 using google::protobuf::Empty;
@@ -42,7 +41,7 @@ using namespace xbrother::util;
 namespace xbrother {
 namespace xboard {
 
-class EventApp : public IApp, public IAdvancedRPC {
+class EventApp : public IApp {
  public:
   static EventApp* GetInstance();
 
@@ -56,8 +55,8 @@ class EventApp : public IApp, public IAdvancedRPC {
 
   std::string GetVersion() override;
 
-  int AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) override;
-  int AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) override;
+  int AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response);
+  int AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response);
 
  public:
   //对外接口

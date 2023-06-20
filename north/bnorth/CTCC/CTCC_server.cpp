@@ -1,7 +1,8 @@
+#include "CTCC_server.h"
+
 #include "CTCC_center.h"
 #include "CTCC_define.h"
 #include "CTCC_message.h"
-#include "CTCC_server.h"
 #include "CTCC_stdconfig_option.h"
 #include "CTCC_util.h"
 #include "alarm/b_alarm_mgr.h"
@@ -616,10 +617,26 @@ std::shared_ptr<UserData> CTCCServer::SetTime(const std::shared_ptr<UserData>& r
 std::shared_ptr<UserData> CTCCServer::GetSUInfo(const std::shared_ptr<UserData>& req) {
   SUIDInfo reqInfo;
   req->GetObject(reqInfo);
-
   StatusACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
   respInfo.Result = EnumResult::SUCCESS;
+
+  bool tryOut = false;
+  for (auto& client : CTCCCenter::GetInstance().GetClientMgr()->GetAllClients()) {
+    int tryTime = client.second->GetTrytime();
+    if (tryTime >= 3) {
+      tryOut = true;
+      break;
+    }
+  }
+  if (tryOut) {
+    respInfo.Result = EnumResult::FAILURE;
+    respInfo.FailureCode = EnmuFailure::Alarm_Sending_Failed;
+  } else if (CTCCCenter::GetInstance().GetAlarmMgr()->HasSendFailedAlarm()) {
+    respInfo.Result = EnumResult::FAILURE;
+    respInfo.FailureCode = EnmuFailure::Alarm_Failed;
+  }
+
   std::stringstream cpuStream, memStream;
   cpuStream << std::fixed << std::setprecision(2) << xbrother::util::GetCpuUsageRatio() << "%";
   memStream << std::fixed << std::setprecision(2) << xbrother::util::GetMemoryUsageRatio1() << "%";

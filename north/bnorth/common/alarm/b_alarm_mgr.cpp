@@ -25,6 +25,7 @@ int BAlarmMgr::Clear() {
   m_devices.clear();
   m_activePtr->Clear();
   m_historyPtr->Clear();
+  m_notUpLoad.clear();
   return SUCCESS_X;
 }
 
@@ -218,6 +219,13 @@ bool BAlarmMgr::GetNotUpLoad(std::vector<EventInfo> &events, int count) {
     if (events.size() >= size_t(count)) break;
   }
   return true;
+}
+
+bool BAlarmMgr::HasSendFailedAlarm() {
+  for (auto &[key, info] : m_notUpLoad) {
+    if (atoi(info.number.c_str()) >= 3) return true;
+  }
+  return false;
 }
 
 }  // namespace xboard
