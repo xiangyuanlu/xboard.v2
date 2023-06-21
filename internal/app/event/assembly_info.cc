@@ -8,8 +8,8 @@
 namespace xbrother {
 namespace xboard {
 void AssemblyInfo::AssemblyBaseInfo(const SpotValue &spot, EventInfo &eventInfo, const EventBaseInfo &base) {
-  SpotResource spotRescoure;
-  EventApp::GetInstance()->GetSpotManager()->GetSpotResource(spot.resource_id, spotRescoure);
+  EventResourceInfo spotRescoure;
+  EventApp::GetInstance()->GetSpotManager()->GetResourceInfo(spot.resource_id, spotRescoure);
   sole::uuid uid = sole::uuid4();
   std::string strUuid = uid.str();
   strUuid.erase(std::remove(strUuid.begin(), strUuid.end(), '-'), strUuid.end());

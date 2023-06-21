@@ -39,8 +39,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "./processors/lose_event_process.cc"
 "./processors/soe_event_process.cc"
 "./processors/fliter_process.cc"
-"./spot_manager/spot_manager.cc"
-"./spot_manager/shared_resource_manager.cc"
+"./spot_manager/resource_manager.cc"
 "./output/output_db.cc"
 "./output/output_mq.cc"
 "./mq/event_queue.cc")

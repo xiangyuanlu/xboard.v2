@@ -1,14 +1,14 @@
 //管理RID-OID~Value映射关系
 #pragma once
-#include <map>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
-#include "shared_resource_manager.h"
+#include "pkg/shared_resource/shr_center.h"
 namespace xbrother {
 namespace xboard {
 
-struct SpotResource {
+struct EventResourceInfo {
   std::string deviceID;        //设备id
   std::string deviceName;      //设备名
   std::string spotID;          //测点ID
@@ -28,26 +28,29 @@ struct SpotResource {
   int deviceIndex;             //设备序号
 };
 
-class SpotManager : public IResourceObserver,
-                    public std::enable_shared_from_this<SpotManager> {
+class ResourceManager : public resource::IResourceSubscriber, public std::enable_shared_from_this<ResourceManager> {
  public:
-  SpotManager();
+  ResourceManager();
+  ~ResourceManager();
   bool Init();
   bool ProactiveUpdate();
   std::string GetVualeType(const std::string& name);
   std::string getDeviceInfo() { return m_info; };
-  bool GetSpotResource(const std::string& resourceID, SpotResource& spot);
-  bool GetSpotByDevice(const std::string& deviceID,
-                       std::vector<std::string>& spots);
+  bool GetResourceInfo(const std::string& resourceID, EventResourceInfo& spot);
+  bool GetSpotByDevice(const std::string& deviceID, std::vector<std::string>& spots);
 
  protected:
-  void OnUpdate(const std::string& str) final;
+  void OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) final;
+  void OnDevicesUpdate(const std::shared_ptr<nlohmann::json>& resources) final;
+  void OnTemplatesUpdate(const std::shared_ptr<TemplateIDs>& templateIDs) final;
 
  private:
   //从cmdb更新构建resource
-  std::vector<SpotResource> BuildResource(const std::string& str);
-  std::map<std::string, std::vector<std::string>> m_mapDeviceToSpot;
-  std::map<std::string, SpotResource> m_mapSpotToDeviceInfo;
+  bool ParseResource(const nlohmann::json& recourceJs);
+
+ private:
+  std::unordered_map<std::string, std::vector<std::string>> m_mapDeviceToSpot;
+  std::unordered_map<std::string, EventResourceInfo> m_mapSpotToDeviceInfo;
   std::string m_info;
 };
 

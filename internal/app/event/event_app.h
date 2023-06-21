@@ -15,7 +15,7 @@
 #include "internal/app/event/mq/event_queue.h"
 #include "internal/app/event/output/output.h"
 #include "internal/app/event/processors/processor.h"
-#include "internal/app/event/spot_manager/spot_manager.h"
+#include "internal/app/event/spot_manager/resource_manager.h"
 #include "internal/pkg/broker/broker.h"
 #include "internal/pkg/config/eventconf.h"
 #include "internal/pkg/proto/event/event.pb.h"
@@ -74,7 +74,8 @@ class EventApp : public IApp {
 
  public:
   std::shared_ptr<CTimerManager> GetTimerMgr() { return m_timerMgr; }
-  std::shared_ptr<SpotManager> GetSpotManager() { return m_spotMgr; }
+  // std::shared_ptr<SpotManager> GetSpotManager() { return m_spotMgr; }
+  std::shared_ptr<ResourceManager> GetSpotManager() { return m_spotMgr; }
 
   //事件crud
   int AddEvent(const EventInfo& evetInfo);   //添加事件
@@ -83,7 +84,7 @@ class EventApp : public IApp {
                   const EventInfo& evetInfo);  //更改事件
   int RecoveEvent(const EventInfo& evetInfo);  //告警的事件恢复操作
   std::string GetRulePath() { return m_cfg->rule.rule_path; };
-  int UpdateDevice();
+
   void SetEventStorage(int maxEvent);
   void EventInfoToPB(const EventInfo& eventInfo, EventDesc* desc);
   std::string GetAlarmTypeName(Type alarmType);
@@ -142,7 +143,8 @@ class EventApp : public IApp {
   static EventApp* g_pEventApp;        // App单实例
 
   std::shared_ptr<CTimerManager> m_timerMgr{nullptr};  //定时器管理器
-  std::shared_ptr<SpotManager> m_spotMgr{nullptr};
+  // std::shared_ptr<SpotManager> m_spotMgr{nullptr};
+  std::shared_ptr<ResourceManager> m_spotMgr{nullptr};
 
   std::shared_ptr<EventConf> m_cfg{nullptr};  // 服务配置
   IBroker* m_processApp{nullptr};             // 上游的数据处理服务

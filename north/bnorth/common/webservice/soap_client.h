@@ -23,7 +23,7 @@ using RequestCallback = std::function<void(const std::string&, const std::string
 class SoapClient {
  public:
   SoapClient(const std::shared_ptr<SoapMessageProxy>& messageProxy, int defaultTimeout);
-  virtual ~SoapClient() = default;
+  virtual ~SoapClient();
 
   void UpdateMessageProxy(const std::shared_ptr<SoapMessageProxy>& messageProxy);
 
