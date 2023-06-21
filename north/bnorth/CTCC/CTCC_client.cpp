@@ -154,10 +154,10 @@ void CTCCClient::Start() {
 
 void CTCCClient::Stop() {
   m_runFlag = false;
+  m_clientState = BClientState::Destroyed;
   m_runVar.notify_all();
   if (m_processThread.joinable()) m_processThread.join();
   m_clientFactory.Clear();
-  m_clientState = BClientState::Destroyed;
   Info("bnorth: SUClient {} stop business success", m_registerConf.name);
 }
 
@@ -294,7 +294,7 @@ bool CTCCClient::Login() {
   SoapMessage req({CTCCPkType::LOGIN, CTCCPkType::LOGIN_CODE}, std::make_shared<UserData>(loginInfo));
 
   Info("bnorth: SUClient {} LOGIN {} ......", m_registerConf.name, m_registerConf.URL);
-  while (BClientState::Registering == m_clientState) {
+  while (m_runFlag && BClientState::Registering == m_clientState) {
     SoapResponse resp;
     if (ResponseType::Success == SendToSCRegister(req, resp)) {
       LoginACKInfo ackInfo;
@@ -307,7 +307,7 @@ bool CTCCClient::Login() {
       return true;
     }
     //防止注册过程中服务被停止
-    if (BClientState::Registering != m_clientState) {
+    if (!m_runFlag || BClientState::Registering != m_clientState) {
       Info("bnorth: SUClient {} stop and exit LOGIN", m_registerConf.name);
       break;
     }

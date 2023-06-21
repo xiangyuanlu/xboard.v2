@@ -92,7 +92,8 @@ bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, 
   OpDebug("bnorth: SUClient receive message:{}\n", std::string(resp.resp_body.data(), resp.resp_body.size()));
   std::string respOut;
   if (resp.status != SoapStatusCode::ok) {
-    respOut = resp.resp_body.empty() ? "no response" : std::string(resp.resp_body.data(), resp.resp_body.size());
+    respOut = resp.resp_body.empty() ? target + " no response, status " + std::to_string(resp.status)
+                                     : std::string(resp.resp_body.data(), resp.resp_body.size());
     reqCallback(reqOut, respOut);
     return false;
   }
@@ -101,8 +102,9 @@ bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, 
     reqCallback(reqOut, respOut);
     return true;
   }
-  respOut = resp.resp_body.empty() ? "no response"
-                                   : "response error\n" + std::string(resp.resp_body.data(), resp.resp_body.size());
+  respOut = resp.resp_body.empty()
+                ? target + " no response"
+                : target + "response error\n" + std::string(resp.resp_body.data(), resp.resp_body.size());
   reqCallback(reqOut, respOut);
   return false;
 }
