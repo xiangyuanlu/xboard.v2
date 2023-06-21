@@ -23,6 +23,8 @@ class CTCCStorageMgr : public StorageMgr {
   int UpdateFilePath() override;
 
   int UpdateSUID(const std::string &SUID) override;
+
+  std::string GetHistoryDataPath() override;
 };
 
 }  // namespace xboard

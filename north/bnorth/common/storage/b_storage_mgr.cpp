@@ -50,15 +50,17 @@ int StorageMgr::TimerLoop() {
 }
 int StorageMgr::CheckNewDay() {
   if (xbrother::util::IsNewDay(m_date)) {
-    auto strTmpDate = xbrother::util::GetDateFileName();
+    /*auto strTmpDate = xbrother::util::GetDateFileName();
     m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
-    m_filePath = "/home/xbrother/tmpData/Spot/" + m_date;
+    m_filePath = "/home/xbrother/tmpData/Spot/" + m_date;*/
     UpdateFilePath();
   }
   return SUCCESS_X;
 }
 
 int StorageMgr::UpdateFilePath() { return SUCCESS_X; }
+
+std::string StorageMgr::GetHistoryDataPath() { return m_filePath; }
 
 IBStorage *StorageMgr::CreateStorage(const std::string &rule) {
   StorageRule objRule;

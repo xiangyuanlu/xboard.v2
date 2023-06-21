@@ -29,6 +29,8 @@ class CTCCFileXml : public BFileXml {
 
   int SetParam(const std::string& type, const std::string& param) override;
 
+  std::string GetBasePath() { return m_basePath; }
+
  private:
   CTCCFileXml();
   ~CTCCFileXml();

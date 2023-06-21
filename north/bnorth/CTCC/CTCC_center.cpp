@@ -93,7 +93,8 @@ bool CTCCCenter::SetStdConfigFromFtp() {
 bool CTCCCenter::GetHistoryDataFile() {
   auto strTmpDate = xbrother::util::GetDateFileName();
   auto date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
-  auto loacalPath = "/home/xbrother/tmpData/Spot/" + date;
+  // auto loacalPath = "/home/xbrother/tmpData/Spot/" + date;
+  auto loacalPath = m_storageMgr->GetHistoryDataPath() + "/" + date;
   auto stpRootPath = m_ftpServerMgr->GetLocalPath();
   std::string ftpDataFile = stpRootPath + "/TODAYHISDATA/UPLOAD/" + m_cfg->localInfoConf.SUID + "/";
   xbrother::util::MakePath(ftpDataFile);
