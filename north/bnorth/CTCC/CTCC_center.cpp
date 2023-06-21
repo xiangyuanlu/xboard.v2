@@ -172,10 +172,17 @@ int CTCCCenter::UpdateOption(const XnorthOption& option) {
   }
   if (((SC_wsdlNameIt != optionJson.end()) && (*SC_wsdlNameIt != m_cfg->commonConf.clientConf.SCwsdlName))) {
     if (CTCCDefine::DEFAULT_FILE_NAME == *SC_wsdlNameIt) return CONFIG_FILE_NOT_FOUND;
-    auto path = m_cfg->commonConf.BNorthHome + option.id() + "/" + m_cfg->commonConf.clientConf.SCwsdlName;
+    auto path = m_cfg->commonConf.BNorthHome + "temp/" + m_cfg->commonConf.clientConf.SCwsdlName;
     if (access(path.c_str(), F_OK) != F_OK) {
       Error("bnorth: SC wsdl file should be uploaded but {} not found", path);
       return CONFIG_FILE_NOT_FOUND;
+    }
+    //防止文件移动出错
+    std::string targetDir = m_cfg->commonConf.BNorthHome + option.id() + "/";
+    std::string cmd = "mkdir -p " + targetDir + ";mv " + path + " " + targetDir;
+    if (0 != system(cmd.c_str())) {
+      Error("bnorth: execute command {} to mv SC wsdl file error", cmd);
+      return CONFIG_ERROR;
     }
   }
   if (((initMapNameIt != optionJson.end()) && (*initMapNameIt != m_cfg->commonConf.fileConf.initMap))) {
@@ -528,15 +535,17 @@ bool CTCCCenter::CheckUploadedFile(const XnorthOption& northOption, std::string&
   if (SC_wsdlNameIt != optionJson.end() && !SC_wsdlNameIt->empty()) {
     loadFlag = true;
     //将SC的wsdl文件直接放到客户端目录
-    std::string targetDir = m_cfg->commonConf.BNorthHome + northOption.id() + "/";
-    std::string cmd = "mkdir -p " + targetDir;
-    if (0 == system(cmd.c_str()) &&
-        BCenter::CheckUploadedFile(*SC_wsdlNameIt, m_cfg->commonConf.clientConf.SCwsdlName,
-                                   CTCCDefine::DEFAULT_FILE_NAME, m_cfg->commonConf.BNorthHome, targetDir)) {
-      optionJson[CTCCDefine::SC_WSDL] = m_cfg->commonConf.clientConf.SCwsdlName;
-    } else {
-      optionJson[CTCCDefine::SC_WSDL] = CTCCDefine::DEFAULT_FILE_NAME;
-    }
+    //客户端目录可能有冲突，创建时再移动
+    // std::string targetDir = m_cfg->commonConf.BNorthHome + northOption.id() + "/";
+    // std::string cmd = "mkdir -p " + targetDir;
+    // if (0 == system(cmd.c_str()) &&
+    //     BCenter::CheckUploadedFile(*SC_wsdlNameIt, m_cfg->commonConf.clientConf.SCwsdlName,
+    //                                CTCCDefine::DEFAULT_FILE_NAME, m_cfg->commonConf.BNorthHome, targetDir)) {
+    //   optionJson[CTCCDefine::SC_WSDL] = m_cfg->commonConf.clientConf.SCwsdlName;
+    // } else {
+    //   optionJson[CTCCDefine::SC_WSDL] = CTCCDefine::DEFAULT_FILE_NAME;
+    // }
+    optionJson[CTCCDefine::SC_WSDL] = m_cfg->commonConf.clientConf.SCwsdlName;
   }
   if (initMapNameIt != optionJson.end() && !initMapNameIt->empty()) {
     loadFlag = true;
