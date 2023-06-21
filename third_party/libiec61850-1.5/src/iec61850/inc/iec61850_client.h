@@ -897,13 +897,10 @@ IedConnection_writeObject(IedConnection self, IedClientError* error, const char*
  * \param references a linked list containing the references of the attributes to write
  * \param values values of the variables to be written
  * \param fc the functional constraint of the data attribute to write
- * \param accessResults is a pointer to a LinkedList reference. The methods will create a new LinkedList
- * object that contains the AccessResults of the single variable write attempts. It is up to the user to free this
- * objects properly (e.g. with LinkedList_destroyDeep(accessResults, MmsValue_delete)).
  */
 LIB61850_API void
 IedConnection_writeMultipleObject(IedConnection self, IedClientError* error, LinkedList /*<char*>*/ references, LinkedList /* <MmsValue*> */ values,
-                                  LinkedList* /* <MmsValue*> */ accessResults, FunctionalConstraint fc);
+                                  FunctionalConstraint fc);
 
 /**
  * \brief write a functional constrained data attribute (FCDA) or functional constrained data (FCD) - async version

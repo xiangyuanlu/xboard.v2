@@ -1544,7 +1544,8 @@ IedConnection_writeObject(IedConnection self, IedClientError* error, const char*
 }
 
 void IedConnection_writeMultipleObject(IedConnection self, IedClientError* error, LinkedList /*<char*>*/ references, LinkedList /* <MmsValue*> */ values,
-                                       LinkedList* /* <MmsValue*> */ accessResults, FunctionalConstraint fc) {
+                                       FunctionalConstraint fc) {
+  *error = IED_ERROR_OK;
   char domainIdBuffer[65];
   char itemIdBuffer[65];
   char* domainId;
@@ -1571,10 +1572,30 @@ void IedConnection_writeMultipleObject(IedConnection self, IedClientError* error
     reference = LinkedList_getNext(reference);
   }
   MmsError mmsError = MMS_ERROR_NONE;
-  MmsConnection_writeMultipleVariables(IedConnection_getMmsConnection(self), &mmsError, domainId, itemIds, values, accessResults);
+  LinkedList accessResults = NULL;
+
+  MmsConnection_writeMultipleVariables(self->connection, &mmsError, domainId, itemIds, values, &accessResults);
+
+  if (accessResults != NULL) {
+    LinkedList accessResult = LinkedList_getNext(accessResults);
+
+    while (accessResult != NULL) {
+      MmsValue* dataAccessError = (MmsValue*)accessResult->data;
+
+      if (MmsValue_getDataAccessError(dataAccessError) != DATA_ACCESS_ERROR_SUCCESS) {
+        *error = iedConnection_mapDataAccessErrorToIedError(MmsValue_getDataAccessError(dataAccessError));
+        break;
+      }
+
+      accessResult = LinkedList_getNext(accessResult);
+    }
+
+    LinkedList_destroyDeep(accessResults, (LinkedListValueDeleteFunction)MmsValue_delete);
+  } else
+    *error = iedConnection_mapMmsErrorToIedError(mmsError);
+
   LinkedList_destroy(itemIds);
   itemIds = NULL;
-  *error = iedConnection_mapMmsErrorToIedError(mmsError);
 }
 
 static void

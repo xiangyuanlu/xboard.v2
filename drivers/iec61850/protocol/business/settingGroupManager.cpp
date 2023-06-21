@@ -770,7 +770,6 @@ IedClientError SettingGroupManager::setMultipleSGValues(FunctionalConstraint fc,
   IedClientError error;
   LinkedList dataAttributes = LinkedList_create();
   LinkedList mmsValues = LinkedList_create();
-  LinkedList resultMmsValues = LinkedList_create();
 
   defer _{nullptr, [&](...) {
             if (dataAttributes != nullptr) {
@@ -779,10 +778,6 @@ IedClientError SettingGroupManager::setMultipleSGValues(FunctionalConstraint fc,
             }
             if (mmsValues != nullptr) {
               LinkedList_destroyDeep(mmsValues, (LinkedListValueDeleteFunction)MmsValue_delete);
-              dataAttributes = nullptr;
-            }
-            if (resultMmsValues != nullptr) {
-              LinkedList_destroyDeep(resultMmsValues, (LinkedListValueDeleteFunction)MmsValue_delete);
               dataAttributes = nullptr;
             }
           }};
@@ -802,21 +797,7 @@ IedClientError SettingGroupManager::setMultipleSGValues(FunctionalConstraint fc,
     return IED_ERROR_NOT_CONNECTED;
   }
 
-  IedConnection_writeMultipleObject(temModel->conn->GetRunningConn(), &error, dataAttributes, mmsValues, &resultMmsValues, fc);
-
-  if (resultMmsValues != NULL) {
-    LinkedList resultMmsValue = LinkedList_getNext(resultMmsValues);
-    int count = 0;
-    while (resultMmsValue != NULL && count < spots.size()) {
-      MmsValue* res = (MmsValue*)LinkedList_getData(resultMmsValue);
-      if (MmsValue_getType(res) == MMS_DATA_ACCESS_ERROR)
-        result.emplace_back(true);
-      else
-        result.emplace_back(false);
-      LinkedList_getNext(resultMmsValue);
-      count++;
-    }
-  }
+  IedConnection_writeMultipleObject(temModel->conn->GetRunningConn(), &error, dataAttributes, mmsValues, fc);
 
   return error;
 }
