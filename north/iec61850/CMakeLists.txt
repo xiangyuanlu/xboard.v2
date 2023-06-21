@@ -13,7 +13,7 @@ target_sources(${TARGET_NAME} PRIVATE
 
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-include(libiec61850)
+include(61850)
 include(XLib)
 include(asio)
 include(cinatra)

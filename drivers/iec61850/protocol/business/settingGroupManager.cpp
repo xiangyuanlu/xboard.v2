@@ -81,7 +81,8 @@ bool SettingGroupManager::init() {
   getSGCBValues(SGCBRef, IEC61850_FC_SP);
   // //读激活区定值
   getMultipleSGValues(IEC61850_FC_SG, SGValues);
-  //读参数设置值
+
+  // 读参数设置值
   for (auto par : SETValues) {
     getMultipleSGValues(IEC61850_FC_SP, par.second);
     for (auto settingSpot : par.second)
@@ -91,7 +92,6 @@ bool SettingGroupManager::init() {
   for (auto sgSpot : SGValues) {
     settingGroupRefTOType.emplace(sgSpot->reference, sgSpot->type);
   }
-
   run = true;
   return true;
 }
@@ -830,8 +830,6 @@ int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::
 
   if (!run || !temModel->conn->available())
     return TRANSFER_CONNECT_ERROR;
-  if (SGValues.empty())
-    return RESOURCE_EMPTY_ERROR;
 
   google::protobuf::StringPiece sp(requestJson);
   ListSettingGroupsRequest request;
@@ -845,25 +843,22 @@ int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::
             //操作结束取消选择
             selectEditSG(SGCBRef, 0);
           }};
-  IedClientError error;
-  error = getSGCBValues(SGCBRef, IEC61850_FC_SP);
-  if (error != IED_ERROR_OK)
-    return NOT_EXIST_ERROR;
+  getSGCBValues(SGCBRef, IEC61850_FC_SP);
 
   //定值功能初始化正常，直接组包
   ListSettingGroupsResponse response;
-  internal::pkg::proto::setting_group::SettingGroup settingGroup;
-  settingGroup.set_name(SGCBRef);
+  if (!SGValues.empty()) {
+    internal::pkg::proto::setting_group::SettingGroup settingGroup;
+    settingGroup.set_name(SGCBRef);
 
-  for (auto sgSpot : SGValues) {
-    SGSpotToMessage(*sgSpot, settingGroup.add_properties());
+    for (auto sgSpot : SGValues) {
+      SGSpotToMessage(*sgSpot, settingGroup.add_properties());
+    }
+    for (uint i = 1; i <= mSGCB->numOfSGs; i++) {
+      loadSettingGroupPreset(i, settingGroup.add_presets());
+    }
+    response.add_setting_groups()->CopyFrom(settingGroup);
   }
-
-  for (uint i = 1; i <= mSGCB->numOfSGs; i++) {
-    loadSettingGroupPreset(i, settingGroup.add_presets());
-  }
-
-  response.add_setting_groups()->CopyFrom(settingGroup);
   std::string temResult;
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
@@ -1129,8 +1124,7 @@ int SettingGroupManager::ListSettingValues(const std::string& requestJson, std::
   if (!run || !temModel->conn->available()) {
     return TRANSFER_CONNECT_ERROR;
   }
-  if (SETValues.empty())
-    return RESOURCE_EMPTY_ERROR;
+
   google::protobuf::StringPiece sp(requestJson);
   ListSetpointsRequest request;
   google::protobuf::util::JsonStringToMessage(sp, &request);
@@ -1203,8 +1197,8 @@ int SettingGroupManager::UpdateSettingValues(const std::string& requestJson, std
       status.set_message("failed");
       flag = false;
     }
-      singleResult.mutable_error()->CopyFrom(status);
-      response.add_results()->CopyFrom(singleResult);
+    singleResult.mutable_error()->CopyFrom(status);
+    response.add_results()->CopyFrom(singleResult);
   }
   std::string temResult;
   google::protobuf::util::JsonOptions jsop;

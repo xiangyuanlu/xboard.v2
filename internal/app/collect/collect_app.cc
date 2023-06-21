@@ -1511,7 +1511,6 @@ int CollectApp::CommitUpdateSettingGroupPreset(const CommitUpdateSettingGroupPre
   if (agent == nullptr) {
     return AGENT_BOARD_ERROR;
   }
-
   //调用Agent接口
   int ret = 0;
   std::string res;
