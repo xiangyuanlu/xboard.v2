@@ -170,7 +170,11 @@ std::shared_ptr<UserData> CTCCServer::SetSCIP(const std::shared_ptr<UserData>& r
   SUIDACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
   if (updateSuccess) {
-    m_serverOption->whiteList = reqInfo.ACL;
+    if(!reqInfo.ACL.empty()){
+      m_serverOption->whiteList = reqInfo.ACL;
+    } else {
+      m_serverOption->whiteList =  {"0.0.0.0"};
+    }
     Info("bnorth: SetSCIP whiteList: {}", GetWhiteListString());
     respInfo.Result = EnumResult::SUCCESS;
   } else {
