@@ -81,7 +81,7 @@ class BCenter {
   std::thread m_eventThread;  // events处理线程
 
   std::atomic<bool> m_runFlag;                                   //整个北向的运行状态
-  std::shared_ptr<fineftp::FtpServer> m_fineftpServer{nullptr};  // ftp服务器
+  // std::shared_ptr<fineftp::FtpServer> m_fineftpServer{nullptr};  // ftp服务器
 };
 
 }  // namespace xboard

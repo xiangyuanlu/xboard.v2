@@ -5,8 +5,6 @@
 #include <thread>
 #include <vector>
 
-#include "fineftp/server.h"
-
 namespace xbrother {
 namespace xboard {
 struct FTPUserInfo {
@@ -55,7 +53,7 @@ class BFtpServerMgr {
  private:
   std::thread m_FTPThread;
   std::string m_localPath{};
-  std::shared_ptr<fineftp::FtpServer> m_ftpServer{nullptr};  // ftp服务器
+  // std::shared_ptr<fineftp::FtpServer> m_ftpServer{nullptr};  // ftp服务器
   FTPConfig m_ftpCfg{};
   std::string m_cfgPath{};
 };
