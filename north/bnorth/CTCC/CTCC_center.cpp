@@ -342,7 +342,11 @@ bool CTCCCenter::Control(const std::string& resourceID, const std::string& sValu
 
 void CTCCCenter::SetWhiteList(const std::vector<std::string>& whiteList) {
   std::lock_guard<std::mutex> locker(m_cfg->serverOption->mtx);
-  m_cfg->serverOption->whiteList = whiteList;
+  if(!whiteList.empty()){
+    m_cfg->serverOption->whiteList = whiteList;
+  } else {
+    m_cfg->serverOption->whiteList =  {"0.0.0.0"};
+  }
 }
 
 void CTCCCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
