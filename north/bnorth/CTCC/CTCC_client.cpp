@@ -15,15 +15,15 @@ using namespace ctcc;
 //获取状态的文字描述
 std::string CTCCClient::GetStatusDescription(BClientState clientState) {
   if (clientState < BClientState::Serving) {
-    return "初始化";
+    return "未注册";
   } else if (clientState < BClientState::BadServer) {
     return "通信正常";
   } else if (clientState < BClientState::Destroyed) {
     return "通信异常";
   }
-  //暂时都用初始化
+  //暂时都用未注册
   // return "未知状态";
-  return "初始化";
+  return "未注册";
 }
 
 void CTCCClient::InitMessageProxy() {
