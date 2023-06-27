@@ -163,7 +163,7 @@ int CTCCCenter::UpdateOption(const XnorthOption& option) {
   }
   auto SC_wsdlNameIt = optionJson.find(CTCCDefine::SC_WSDL);
   auto initMapNameIt = optionJson.find(CTCCDefine::INIT_MAP);
-  //检查文件：如果文件名提示更新了文件，则检查相应文件是否存在
+  //在前端页面重复提交时检查文件：如果文件名提示更新了文件，则检查相应文件是否存在
   if (((SU_wsdlNameIt != optionJson.end()) && (*SU_wsdlNameIt != m_cfg->commonConf.serverConf.SUwsdlName))) {
     if (CTCCDefine::DEFAULT_FILE_NAME == *SU_wsdlNameIt) return CONFIG_FILE_NOT_FOUND;
     auto path = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
@@ -174,17 +174,15 @@ int CTCCCenter::UpdateOption(const XnorthOption& option) {
   }
   if (((SC_wsdlNameIt != optionJson.end()) && (*SC_wsdlNameIt != m_cfg->commonConf.clientConf.SCwsdlName))) {
     if (CTCCDefine::DEFAULT_FILE_NAME == *SC_wsdlNameIt) return CONFIG_FILE_NOT_FOUND;
+    // SC WSDL文件,此时再放到对应客户端目录下,防止ID冲突前移动导致文件丢失
     auto path = m_cfg->commonConf.BNorthHome + "temp/" + m_cfg->commonConf.clientConf.SCwsdlName;
-    if (access(path.c_str(), F_OK) != F_OK) {
-      Error("bnorth: SC wsdl file should be uploaded but {} not found", path);
-      return CONFIG_FILE_NOT_FOUND;
-    }
-    //防止文件移动出错
-    std::string targetDir = m_cfg->commonConf.BNorthHome + option.id() + "/";
-    std::string cmd = "mkdir -p " + targetDir + ";mv " + path + " " + targetDir;
-    if (0 != system(cmd.c_str())) {
-      Error("bnorth: execute command {} to mv SC wsdl file error", cmd);
-      return CONFIG_ERROR;
+    if (access(path.c_str(), F_OK) == F_OK) {
+      std::string targetDir = m_cfg->commonConf.BNorthHome + option.id() + "/";
+      std::string cmd = "mkdir -p " + targetDir + ";mv " + path + " " + targetDir;
+      if (0 != system(cmd.c_str())) {
+        Error("bnorth: execute command {} to mv SC wsdl file error", cmd);
+        return CONFIG_ERROR;
+      }
     }
   }
   if (((initMapNameIt != optionJson.end()) && (*initMapNameIt != m_cfg->commonConf.fileConf.initMap))) {
@@ -201,7 +199,7 @@ int CTCCCenter::UpdateOption(const XnorthOption& option) {
   if (!UpdateGlobalOption(optionJson)) return CONFIG_ERROR;
   if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
   m_storageMgr->UpdateSUID(m_cfg->localInfoConf.SUID);
-  optionJson["name"] = option.name();
+  optionJson["name"] = option.name();  //提供给Client客户端使用
   if (clientPtr) {
     if (!clientPtr->UpdateOption(optionJson)) return CONFIG_ERROR;
   } else {
@@ -341,10 +339,10 @@ bool CTCCCenter::Control(const std::string& resourceID, const std::string& sValu
 
 void CTCCCenter::SetWhiteList(const std::vector<std::string>& whiteList) {
   std::lock_guard<std::mutex> locker(m_cfg->serverOption->mtx);
-  if(!whiteList.empty()){
+  if (!whiteList.empty()) {
     m_cfg->serverOption->whiteList = whiteList;
   } else {
-    m_cfg->serverOption->whiteList =  {"0.0.0.0"};
+    m_cfg->serverOption->whiteList = {"0.0.0.0"};
   }
 }
 
@@ -529,37 +527,26 @@ bool CTCCCenter::CheckUploadedFile(const XnorthOption& northOption, std::string&
   nlohmann::json optionJson = nlohmann::json::parse(northOption.option());
   //若上传过新的文件，前端在提交文件名的值的时候会添加一个隐藏符号来标识更新过文件
   //由于连接信息并不会显示文件名称,失败时直接将文件改成默认名称即可
+  // SC WSDL文件先不管,防止id冲突时文件放错目录
   auto SU_wsdlNameIt = optionJson.find(CTCCDefine::SU_WSDL);
-  auto SC_wsdlNameIt = optionJson.find(CTCCDefine::SC_WSDL);
   auto initMapNameIt = optionJson.find(CTCCDefine::INIT_MAP);
   if (SU_wsdlNameIt != optionJson.end() && !SU_wsdlNameIt->empty()) {
-    loadFlag = true;
-    auto res = BCenter::CheckUploadedFile(*SU_wsdlNameIt, m_cfg->commonConf.serverConf.SUwsdlName,
-                                          CTCCDefine::DEFAULT_FILE_NAME, m_cfg->commonConf.BNorthHome);
-    optionJson[CTCCDefine::SU_WSDL] = res ? m_cfg->commonConf.serverConf.SUwsdlName : CTCCDefine::DEFAULT_FILE_NAME;
+    if (BCenter::CheckUploadedFile(*SU_wsdlNameIt, m_cfg->commonConf.serverConf.SUwsdlName,
+                                   CTCCDefine::DEFAULT_FILE_NAME, m_cfg->commonConf.BNorthHome)) {
+      loadFlag = true;
+      optionJson[CTCCDefine::SU_WSDL] = m_cfg->commonConf.serverConf.SUwsdlName;
+    }
   }
-  if (SC_wsdlNameIt != optionJson.end() && !SC_wsdlNameIt->empty()) {
-    loadFlag = true;
-    //将SC的wsdl文件直接放到客户端目录
-    //客户端目录可能有冲突，创建时再移动
-    // std::string targetDir = m_cfg->commonConf.BNorthHome + northOption.id() + "/";
-    // std::string cmd = "mkdir -p " + targetDir;
-    // if (0 == system(cmd.c_str()) &&
-    //     BCenter::CheckUploadedFile(*SC_wsdlNameIt, m_cfg->commonConf.clientConf.SCwsdlName,
-    //                                CTCCDefine::DEFAULT_FILE_NAME, m_cfg->commonConf.BNorthHome, targetDir)) {
-    //   optionJson[CTCCDefine::SC_WSDL] = m_cfg->commonConf.clientConf.SCwsdlName;
-    // } else {
-    //   optionJson[CTCCDefine::SC_WSDL] = CTCCDefine::DEFAULT_FILE_NAME;
-    // }
-    optionJson[CTCCDefine::SC_WSDL] = m_cfg->commonConf.clientConf.SCwsdlName;
-  }
+
   if (initMapNameIt != optionJson.end() && !initMapNameIt->empty()) {
-    loadFlag = true;
-    auto res = BCenter::CheckUploadedFile(*initMapNameIt, m_cfg->commonConf.fileConf.initMap,
-                                          CTCCDefine::DEFAULT_FILE_NAME, m_cfg->commonConf.BNorthHome);
-    optionJson[CTCCDefine::INIT_MAP] = res ? m_cfg->commonConf.fileConf.initMap : CTCCDefine::DEFAULT_FILE_NAME;
-    if (!ResourceMgr::GetInstance()->LoadCSVResource(m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap))
-      return false;
+    if (BCenter::CheckUploadedFile(*initMapNameIt, m_cfg->commonConf.fileConf.initMap, CTCCDefine::DEFAULT_FILE_NAME,
+                                   m_cfg->commonConf.BNorthHome)) {
+      loadFlag = true;
+      optionJson[CTCCDefine::INIT_MAP] = m_cfg->commonConf.fileConf.initMap;
+      if (!ResourceMgr::GetInstance()->LoadCSVResource(m_cfg->commonConf.BNorthHome +
+                                                       m_cfg->commonConf.fileConf.initMap))
+        return false;
+    }
   }
 
   if (loadFlag) {

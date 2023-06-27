@@ -1,5 +1,7 @@
 #include "b_center.h"
 
+#include <unistd.h>
+
 #include "alarm/b_alarm_mgr.h"
 #include "common_util.h"
 #include "pkg/error/error_code.h"
@@ -99,10 +101,14 @@ int BCenter::SetCommandArg(const std::string& dirPath, const std::string& comman
 bool BCenter::CheckUploadedFile(const std::string& commitedName, const std::string& targetName, const char* defaultName,
                                 const std::string& sourceDir, const std::string& targetDir) {
   if (commitedName != targetName && commitedName != defaultName) {
-    std::string cmd = "mv " + sourceDir + "temp/" + targetName + " " + targetDir + targetName;
+    std::string filePath = sourceDir + "temp/" + targetName;
+    if (access(filePath.c_str(), F_OK) != F_OK) return false;
+
+    std::string cmd = "mv " + filePath + " " + targetDir + targetName;
     if (0 == system(cmd.c_str())) return true;
+
     Error("bnorth: executed command: {} failed", cmd);
-    std::string rmCmd = "rm " + sourceDir + " temp/" + targetName;
+    std::string rmCmd = "rm " + sourceDir + "temp/" + targetName;
     Info("bnorth: executed clear temporary file command: {}", rmCmd);
     system(rmCmd.c_str());
   }
