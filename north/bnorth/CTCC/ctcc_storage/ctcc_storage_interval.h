@@ -3,8 +3,7 @@
 #include <shared_mutex>
 #include <thread>
 
-#include "../b_storage_data_convert.h"
-#include "../b_storage_interval.h"
+#include "storage/b_storage_interval.h"
 namespace xbrother {
 namespace xboard {
 

@@ -17,6 +17,12 @@ target_sources(${TARGET_NAME} PRIVATE
 ./CTCC_stdconfig_option.cpp
 ./container/t_semaphore_container.cpp
 ./container/control_spot_container.cpp
+./ctcc_storage/ctcc_storage_absolute.cpp
+./ctcc_storage/ctcc_storage_interval.cpp
+./ctcc_storage/ctcc_storage_precent.cpp
+./ctcc_storage/ctcc_storage_multiple.cpp
+./ctcc_storage/ctcc_storage_mgr.cpp
+./ctcc_file/ctcc_file_xml.cpp
 )
 
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -32,6 +38,6 @@ target_include_directories(${TARGET_NAME} PRIVATE
 )
 
 # 打包用
-set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/CTCC")
+ set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/CTCC")
 # 调试用
 # set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")

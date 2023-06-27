@@ -67,7 +67,6 @@ class BAlarmMgr {
   bool HasSendFailedAlarm();
 
  private:
-  int ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots);
   std::string GetRuleRequestJson(const std::string &op, const std::string &reId, const std::string &type,
                                  const std::string &rule);
 

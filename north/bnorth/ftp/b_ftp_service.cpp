@@ -20,8 +20,7 @@ BFtpService::~BFtpService() {}
 int BFtpService::Init(const std::string &cfgPath) {
   m_cfgPath = cfgPath;
   if (LoadConfig() != 0) {
-    // Error("load ftp config error,use default config");
-    std::cout << "LoadConfig success" << std::endl;
+    std::cout << "ftp use default config!" << std::endl;
     DefaultConfig();
   }
 

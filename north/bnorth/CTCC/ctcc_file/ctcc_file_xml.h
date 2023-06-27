@@ -2,7 +2,7 @@
 #include <mutex>
 #include <string>
 
-#include "../b_file_xml.h"
+#include "file/b_file_xml.h"
 #include "third_party/xpack-1.0.2/rapidxml/rapidxml.hpp"
 #include "third_party/xpack-1.0.2/rapidxml/rapidxml_print.hpp"
 #include "third_party/xpack-1.0.2/rapidxml/rapidxml_utils.hpp"
