@@ -13,7 +13,8 @@
 #include "pkg/util/system/system.h"
 #include "resource/resource_define.h"
 #include "src/common_util.h"
-#include "storage/CTCC/ctcc_storage_mgr.h"
+//
+#include "./ctcc_storage/ctcc_storage_mgr.h"
 
 namespace xbrother {
 namespace xboard {

@@ -35,8 +35,6 @@ int StorageMgr::Init() {
   return SUCCESS_X;
 }
 
-int StorageMgr::ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots) { return SUCCESS_X; }
-
 int StorageMgr::TimerLoop() {
   while (m_started) {
     std::lock_guard<std::mutex> lock(m_mutexRule);
@@ -50,9 +48,6 @@ int StorageMgr::TimerLoop() {
 }
 int StorageMgr::CheckNewDay() {
   if (xbrother::util::IsNewDay(m_date)) {
-    /*auto strTmpDate = xbrother::util::GetDateFileName();
-    m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
-    m_filePath = "/home/xbrother/tmpData/Spot/" + m_date;*/
     UpdateFilePath();
   }
   return SUCCESS_X;

@@ -13,8 +13,6 @@ BAlarmMgr::BAlarmMgr() {}
 BAlarmMgr::~BAlarmMgr() {}
 
 int BAlarmMgr::Init() {
-  // ResourceMgr::GetInstance()->RegisterParseNotic("AlarmResource",
-  //                                                std::bind(&BAlarmMgr::ParseRule, this, std::placeholders::_1));
   m_activePtr = std::make_shared<BAlarmActive>();
   m_historyPtr = std::make_shared<BAlarmHistory>();
   return SUCCESS_X;
@@ -26,76 +24,6 @@ int BAlarmMgr::Clear() {
   m_activePtr->Clear();
   m_historyPtr->Clear();
   m_notUpLoad.clear();
-  return SUCCESS_X;
-}
-
-int BAlarmMgr::ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots) {
-  /*if (deviceSpots.thirdDid.empty() || deviceSpots.spotProxys.empty()) {
-    return SUCCESS_X;
-  }
-  auto resourceIndexs = ResourceMgr::GetInstance()->GetResourceIndex().GetSourceIndexs();
-  auto itDeviceId = resourceIndexs.find(AlarmAttributeLabel::THIRDD_ID);
-  auto itSpid = resourceIndexs.find(AlarmAttributeLabel::SPID);
-  auto itReid = resourceIndexs.find(AlarmAttributeLabel::RESOURCE_ID);
-  auto itSPName = resourceIndexs.find(AlarmAttributeLabel::SPNAME);
-  auto itNiceName = resourceIndexs.find(AlarmAttributeLabel::SPNICENAME);
-
-  auto itOperator = resourceIndexs.find(AlarmAttributeLabel::OPERATOR);
-  auto itOptionId = resourceIndexs.find(AlarmAttributeLabel::OPTION_ID);
-  auto itLevel = resourceIndexs.find(AlarmAttributeLabel::ALARM_LEVEL);
-  auto itThreshold = resourceIndexs.find(AlarmAttributeLabel::ALARM_THRESHOLD);
-  auto itStartDelay = resourceIndexs.find(AlarmAttributeLabel::START_DELAY);
-  auto itEndDelay = resourceIndexs.find(AlarmAttributeLabel::END_DELAY);
-  auto itPeriod = resourceIndexs.find(AlarmAttributeLabel::PERIOD);
-  auto itAbsoluteVal = resourceIndexs.find(AlarmAttributeLabel::ABSOLUTEVAL);
-  auto itRelativeVal = resourceIndexs.find(AlarmAttributeLabel::RELATIVEVAL);
-  auto itHysteresisl = resourceIndexs.find(AlarmAttributeLabel::HYSTERESIS);
-  auto itSPType = resourceIndexs.find(AlarmAttributeLabel::SPType);
-  if (itDeviceId == resourceIndexs.end() || itSpid == resourceIndexs.end() || itReid == resourceIndexs.end() ||
-      itSPName == resourceIndexs.end() || itNiceName == resourceIndexs.end() || itOperator == resourceIndexs.end() ||
-      itOptionId == resourceIndexs.end() || itLevel == resourceIndexs.end() || itThreshold == resourceIndexs.end() ||
-      itStartDelay == resourceIndexs.end() || itEndDelay == resourceIndexs.end() || itPeriod == resourceIndexs.end() ||
-      itAbsoluteVal == resourceIndexs.end() || itRelativeVal == resourceIndexs.end() ||
-      itHysteresisl == resourceIndexs.end() || itSPType == resourceIndexs.end()) {
-    return SUCCESS_X;
-  }
-  m_devices.insert(deviceSpots.thirdDid);
-
-  auto rowDataIt = deviceSpots.spotProxys.begin();
-  while (rowDataIt != deviceSpots.spotProxys.end()) {
-    TelcomRule ruleObj;
-    ResourceData resourceData;
-    auto ruleData = rowDataIt->second.spotData;
-
-    resourceData.deviceID = ruleData[itDeviceId->second];
-    resourceData.SPID = ruleData[itSpid->second];
-    resourceData.resourceID = ruleData[itReid->second];
-    resourceData.SPName = ruleData[itSPName->second];
-    resourceData.SpNiceName = ruleData[itNiceName->second];
-    resourceData.operators = ruleData[itOperator->second];
-    resourceData.optionID = ruleData[itOptionId->second];
-    resourceData.alarmLevel = ruleData[itLevel->second];
-    resourceData.alarmThreshold = ruleData[itThreshold->second];
-    resourceData.startDelay = ruleData[itStartDelay->second];
-    resourceData.endDelay = ruleData[itEndDelay->second];
-    resourceData.period = ruleData[itPeriod->second];
-    resourceData.absoluteVal = ruleData[itAbsoluteVal->second];
-    resourceData.relativeVal = ruleData[itRelativeVal->second];
-    resourceData.hysteresis = ruleData[itHysteresisl->second];
-    resourceData.SPType = ruleData[itSPType->second];
-
-    auto id = resourceData.deviceID + "-" + resourceData.SPID;
-    m_mapResource[id] = resourceData;
-    rowDataIt++;
-    if (atoi(resourceData.alarmLevel.c_str()) <= 0) {
-      continue;
-    }
-    AlarmDataConvert::Resource2CTCCRule(resourceData, ruleObj);
-    std::string jsonRule;
-    AlarmDataConvert::CTCCRule2Json(ruleObj, jsonRule);
-    AddRule(resourceData.resourceID, jsonRule, RULETYPE_ALARM);
-  }*/
-
   return SUCCESS_X;
 }
 

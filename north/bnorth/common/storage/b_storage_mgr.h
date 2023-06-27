@@ -42,7 +42,6 @@ class StorageMgr {
   int Clear();
 
  private:
-  int ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots);
   int CheckNewDay();
 
  protected:
