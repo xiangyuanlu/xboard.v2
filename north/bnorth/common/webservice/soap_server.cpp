@@ -34,11 +34,19 @@ bool SoapServer::Update() {
 
 // 必须在加载参数之后调用。PS:在子线程中监听请求接口
 bool SoapServer::Start() {
-  if (m_runFlag) Stop();
+  if (m_runFlag) StopHttpServer();
   return StartHttpServer();
 }
 
-bool SoapServer::Stop() { return StopHttpServer(); }
+bool SoapServer::Stop() {
+  {
+    std::lock_guard<std::mutex> locker(m_serverOption->mtx);
+    m_serverOption->whiteList.clear();
+    m_serverOption->port.clear();
+    m_serverOption->address.clear();
+  }
+  return StopHttpServer();
+}
 
 void SoapServer::AddRoute(const std::string &reqName, const PkType &respType, HandleFunc func) {
   m_router->AddRoute(reqName, respType, func);
