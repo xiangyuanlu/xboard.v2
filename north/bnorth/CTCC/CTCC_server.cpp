@@ -160,6 +160,16 @@ std::shared_ptr<UserData> CTCCServer::SetSCIP(const std::shared_ptr<UserData>& r
   SetSCIPInfo reqInfo;
   req->GetObject(reqInfo);
 
+  SUIDACKInfo respInfo;
+  respInfo.SUID = reqInfo.SUID;
+
+  if (reqInfo.SCLoginIP.empty() || reqInfo.SCIP.empty() || reqInfo.SCPort.empty()) {
+    respInfo.Result = EnumResult::FAILURE;
+    respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
+    respInfo.FailureCause = "Necessary parameters missing";
+    return std::make_shared<UserData>(respInfo);
+  }
+
   nlohmann::json optionJson{{CTCCDefine::REGISTER_IP, reqInfo.SCLoginIP},
                             {CTCCDefine::SC_IP, reqInfo.SCIP},
                             {CTCCDefine::SC_PORT, reqInfo.SCPort}};
@@ -167,13 +177,12 @@ std::shared_ptr<UserData> CTCCServer::SetSCIP(const std::shared_ptr<UserData>& r
   for (auto [clientID, clientPtr] : CTCCCenter::GetInstance().GetClientMgr()->GetAllClients()) {
     if (clientPtr->SCUpdateOption(optionJson)) updateSuccess = true;
   }
-  SUIDACKInfo respInfo;
-  respInfo.SUID = reqInfo.SUID;
+
   if (updateSuccess) {
-    if(!reqInfo.ACL.empty()){
+    if (!reqInfo.ACL.empty()) {
       m_serverOption->whiteList = reqInfo.ACL;
     } else {
-      m_serverOption->whiteList =  {"0.0.0.0"};
+      m_serverOption->whiteList = {"0.0.0.0"};
     }
     Info("bnorth: SetSCIP whiteList: {}", GetWhiteListString());
     respInfo.Result = EnumResult::SUCCESS;

@@ -127,7 +127,7 @@ bool CTCCClient::GetOption(nlohmann::json& result, bool includeTemplate) {
   auto ipIt = result.find(CTCCDefine::SC_IP);
   auto portIt = result.find(CTCCDefine::SC_PORT);
   if (ipIt == result.end() || portIt == result.end() || m_SCConf.IP != std::string(*ipIt) ||
-      m_SCConf.IP != std::string(*ipIt)) {
+      m_SCConf.port != std::string(*portIt)) {
     result[CTCCDefine::SC_IP] = m_SCConf.IP;
     result[CTCCDefine::SC_PORT] = m_SCConf.port;
     updateFlag = true;
