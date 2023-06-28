@@ -102,7 +102,7 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
 
     if (reconnected) {
       //通信状态切为正常
-      temBoard->status_.StartCollect();
+      temBoard->status_.virDevNormal();
 
       for (auto& par : temModel->businessPool) {
         par.second->restart();

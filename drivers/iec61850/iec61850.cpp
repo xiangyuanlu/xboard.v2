@@ -8,7 +8,7 @@
 #include "agent_manager.h"
 #include "blob_info.h"
 #include "board.h"
-#include "board_builder.h"
+// #include "board_builder.h"
 #include "iec61850_agent.h"
 #include "iec61850_blob_manager.h"
 #include "iec61850_board.h"
@@ -43,6 +43,9 @@ IEC61850_EXPORT int InitDrv(ISouthPlatform *pl) {
       return pl->BlobPusherDestory(bp);
     };
   }
+  std::unordered_map<std::string, std::string> config;
+  pl->GetCollectConfig(config);
+  CollectConfig::Instance().ConfigSet(config);
 
   return 0;
 }
