@@ -103,8 +103,6 @@ bool IEC61850reader::readoperate() {
       MmsValue_delete(read_result);
       read_result = nullptr;
     } else {
-      // Error("board {} read {}  {} failed", temBoard->board_info_->resource_id,
-      //       par->second->resource_id, par->second->ref);
       valList.emplace_back(par->second->standard_id, par->second->id, par->second->resource_id,
                            iec61850_board->readSpotValues[i]->value, XbrotherStatus::CommunicationError, mTimestamp / 1000, 0, mTimestamp);
     }
@@ -127,17 +125,17 @@ void IEC61850reader::PushCommunicationError(enum XbrotherStatus status) {
     return;
   }
   auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
-  int64_t timeNow = IEC61850reader::getMillisecondTimeNow();
+  int64_t timeNow = IEC61850reader::getMillisecondTimeNow() / 1000;
   std::string collectRule;
   CollectConfig::Instance().ConfigGet("collect_rule", collectRule);
 
   std::vector<SpotValue> val_vector;
   XbrotherValueQuality valueQuality = XbrotherValueQuality::Invaild;
   for (auto &spot : iec61850_board->readSpotValues) {
-    std::string result = std::get<2>(temBoard->break_off_value_);
+    std::string result = "0";
     //第一次采集就失败
     if (spot->time_ms == 0) {
-      spot->value = std::get<2>(temBoard->break_off_value_);
+      spot->value = "0";
       if (collectRule == "new") {
         result = spot->value;
       }
@@ -146,15 +144,17 @@ void IEC61850reader::PushCommunicationError(enum XbrotherStatus status) {
         result = spot->value;
         valueQuality = XbrotherValueQuality::OldData;
       }
+      if (status == XbrotherStatus::StopCollect)
+        timeNow = spot->timestamp;
     }
-    SpotValue temSpot(spot->standard_id, spot->id, spot->resource_id, result, status, timeNow / 1000, valueQuality, spot->time_ms);
+    SpotValue temSpot(spot->standard_id, spot->id, spot->resource_id, result, status, timeNow, valueQuality, spot->time_ms);
     val_vector.emplace_back(temSpot);
   }
 
   brdVal.resource_id = temBoard->board_info_->resource_id;
   brdVal.status = status;
   brdVal.value = std::to_string((int)brdVal.status);
-  brdVal.timestamp = lastTime / 1000;
+  brdVal.timestamp = timeNow;
 
   SpotValueManager::Instance().AddValue(brdVal, val_vector);
 }

@@ -28,6 +28,7 @@ bool IEC61850reportpool::start() {
   if (isRun()) {
     return false;
   }
+  std::lock_guard<std::mutex> guard(runMutex);
   lastTime = 0;
   auto temBoard = model.lock()->board.lock();
   if (temBoard == nullptr) {
@@ -270,7 +271,7 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
   if (iec61850_board == nullptr) return;
 
   //创建一个当前时间当作采集时间
-  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow();
+  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow() / 1000;
   std::string collectRule;
   CollectConfig::Instance().ConfigGet("collect_rule", collectRule);
 
@@ -279,10 +280,10 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
 
   for (auto& spot : iec61850_board->reportValues) {
     spot->status = status;
-    std::string result = std::get<2>(temBoard->break_off_value_);
+    std::string result = "0";
     //第一次采集就失败
     if (spot->time_ms == 0) {
-      spot->value = std::get<2>(temBoard->break_off_value_);
+      spot->value = "0";
       if (collectRule == "new") {
         result = spot->value;
       }
@@ -291,8 +292,10 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
         result = spot->value;
         valueQuality = XbrotherValueQuality::OldData;
       }
+      if (status == XbrotherStatus::StopCollect)
+        timeNow = spot->timestamp;
     }
-    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, timeNow / 1000, valueQuality, spot->time_ms);
+    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, timeNow, valueQuality, spot->time_ms);
     val_vector.emplace_back(temValue);
   }
 
@@ -312,7 +315,7 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
   if (iec61850Board == nullptr) return;
 
   //创建一个当前时间当作采集时间
-  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow();
+  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow() / 1000;
   std::string collectRule;
   CollectConfig::Instance().ConfigGet("collect_rule", collectRule);
 
@@ -330,10 +333,10 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
       continue;
     auto& spot = iec61850Board->reportValues[id];
     spot->status = status;
-    std::string result = std::get<2>(temBoard->break_off_value_);
+    std::string result = "0";
     //第一次采集就失败
     if (spot->time_ms == 0) {
-      spot->value = std::get<2>(temBoard->break_off_value_);
+      spot->value = "0";
       if (collectRule == "new") {
         result = spot->value;
       }
@@ -342,15 +345,17 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
         result = spot->value;
         valueQuality = XbrotherValueQuality::OldData;
       }
+      if (status == XbrotherStatus::StopCollect)
+        timeNow = spot->timestamp;
     }
-    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, timeNow);
+    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, timeNow, valueQuality, spot->time_ms);
     valVector.emplace_back(temValue);
   }
 
   brdVal.resource_id = temBoard->board_info_->resource_id;
   brdVal.status = status;
   brdVal.value = std::to_string((int)brdVal.status);
-  brdVal.timestamp = timeNow / 1000;
+  brdVal.timestamp = timeNow;
 
   SpotValueManager::Instance().AddValue(brdVal, valVector);
 }
@@ -395,6 +400,8 @@ bool IEC61850reportpool::collect() {
   }
 
   if (!isRun()) {
+    //报告业务起不来可能连接未断读取所有rcb失败
+    PushCommunicationError(XbrotherStatus::CommunicationError);
     return false;
   }
 
@@ -440,7 +447,6 @@ bool IEC61850reportpool::checkReport() {
         report->Install(reportCallbackFunction, report.get());
       }
     }
-    std::lock_guard<std::mutex> guard(runMutex);
     run = flag;
   }
   return flag;

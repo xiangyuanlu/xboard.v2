@@ -66,6 +66,7 @@ class ReportController {
   IedClientError SetCurrentEntryId();
   IedClientError SetTrgOps();
   IedClientError SetOptFlds();
+  IedClientError setRptID();
   IedClientError setInterity(uint interity);
   IedClientError StartRCB();
 
