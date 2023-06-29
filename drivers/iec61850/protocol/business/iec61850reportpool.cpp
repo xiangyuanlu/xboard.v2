@@ -7,6 +7,7 @@
 #include <absl/strings/numbers.h>
 #include <absl/strings/str_split.h>
 #include <absl/strings/strip.h>
+#include <config/collect_config.h>
 
 #include "../iec61850_agent.h"
 #include "../iec61850_board.h"
@@ -27,6 +28,7 @@ bool IEC61850reportpool::start() {
   if (isRun()) {
     return false;
   }
+  std::lock_guard<std::mutex> guard(runMutex);
   lastTime = 0;
   auto temBoard = model.lock()->board.lock();
   if (temBoard == nullptr) {
@@ -239,7 +241,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
 
         SpotValue temSpot(spotinfo->standard_id, spotinfo->id, spotinfo->resource_id, val_str,
                           XbrotherStatus::Normal, timeNow / 1000, 0, unixTime);
-        //设置品质
+        //设置品质和标签
         setSpotQuality(temSpot, valueQuality);
 
         valList.emplace_back(temSpot);
@@ -253,12 +255,12 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
       }
     }
   }
-    SpotValue brdVal;
-    brdVal.resource_id = temBoard->board_info_->resource_id;
-    brdVal.status = XbrotherStatus::Normal;
-    brdVal.value = std::to_string((int)brdVal.status);
-    brdVal.timestamp = timeNow / 1000;
-    SpotValueManager::Instance().AddValue(brdVal, valList);
+  SpotValue brdVal;
+  brdVal.resource_id = temBoard->board_info_->resource_id;
+  brdVal.status = XbrotherStatus::Normal;
+  brdVal.value = std::to_string((int)brdVal.status);
+  brdVal.timestamp = timeNow / 1000;
+  SpotValueManager::Instance().AddValue(brdVal, valList);
 }
 
 void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
@@ -269,17 +271,31 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
   if (iec61850_board == nullptr) return;
 
   //创建一个当前时间当作采集时间
-  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow();
+  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow() / 1000;
+  std::string collectRule;
+  CollectConfig::Instance().ConfigGet("collect_rule", collectRule);
 
   std::vector<SpotValue> val_vector;
   XbrotherValueQuality valueQuality = XbrotherValueQuality::Invaild;
-  if (status == XbrotherStatus::StopCollect)
-    valueQuality = XbrotherValueQuality::OldData;
 
   for (auto& spot : iec61850_board->reportValues) {
     spot->status = status;
-    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, spot->value, status, spot->timestamp, 0, spot->time_ms);
-    temValue.quality = valueQuality;
+    std::string result = "0";
+    //第一次采集就失败
+    if (spot->time_ms == 0) {
+      spot->value = "0";
+      if (collectRule == "new") {
+        result = spot->value;
+      }
+    } else {
+      if (collectRule == "new") {
+        result = spot->value;
+        valueQuality = XbrotherValueQuality::OldData;
+      }
+      if (status == XbrotherStatus::StopCollect)
+        timeNow = spot->timestamp;
+    }
+    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, timeNow, valueQuality, spot->time_ms);
     val_vector.emplace_back(temValue);
   }
 
@@ -299,9 +315,15 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
   if (iec61850Board == nullptr) return;
 
   //创建一个当前时间当作采集时间
-  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow();
+  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow() / 1000;
+  std::string collectRule;
+  CollectConfig::Instance().ConfigGet("collect_rule", collectRule);
 
   std::vector<SpotValue> valVector;
+  XbrotherValueQuality valueQuality = XbrotherValueQuality::Invaild;
+  if (collectRule == "new") {
+    valueQuality = XbrotherValueQuality::OldData;
+  }
 
   if (!iec61850Board->reportMap.count(report))
     return;
@@ -311,14 +333,29 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
       continue;
     auto& spot = iec61850Board->reportValues[id];
     spot->status = status;
-    valVector.emplace_back(spot->standard_id, spot->id, spot->resource_id, spot->value, status,
-                           spot->timestamp, 0, spot->time_ms);
+    std::string result = "0";
+    //第一次采集就失败
+    if (spot->time_ms == 0) {
+      spot->value = "0";
+      if (collectRule == "new") {
+        result = spot->value;
+      }
+    } else {
+      if (collectRule == "new") {
+        result = spot->value;
+        valueQuality = XbrotherValueQuality::OldData;
+      }
+      if (status == XbrotherStatus::StopCollect)
+        timeNow = spot->timestamp;
+    }
+    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, timeNow, valueQuality, spot->time_ms);
+    valVector.emplace_back(temValue);
   }
 
   brdVal.resource_id = temBoard->board_info_->resource_id;
   brdVal.status = status;
   brdVal.value = std::to_string((int)brdVal.status);
-  brdVal.timestamp = timeNow / 1000;
+  brdVal.timestamp = timeNow;
 
   SpotValueManager::Instance().AddValue(brdVal, valVector);
 }
@@ -363,6 +400,8 @@ bool IEC61850reportpool::collect() {
   }
 
   if (!isRun()) {
+    //报告业务起不来可能连接未断读取所有rcb失败
+    PushCommunicationError(XbrotherStatus::CommunicationError);
     return false;
   }
 
@@ -408,7 +447,6 @@ bool IEC61850reportpool::checkReport() {
         report->Install(reportCallbackFunction, report.get());
       }
     }
-    std::lock_guard<std::mutex> guard(runMutex);
     run = flag;
   }
   return flag;
@@ -490,37 +528,31 @@ void MmsvalueToString(MmsValue* origin, std::string& result) {
   }
 }
 
-void setSpotQuality(SpotValue& spot, Quality quality) {
-  switch (quality) {
-    case QUALITY_SOURCE_SUBSTITUTED:
-      spot.labels = XbrotherValueLable::Substitute;
-      break;
-    case QUALITY_TEST:
-      spot.labels = XbrotherValueLable::TestNormal;
-    case QUALITY_DETAIL_OVERFLOW:
-    case QUALITY_DETAIL_OUT_OF_RANGE:
-      spot.quality = XbrotherValueQuality::OutOfRange;
-      break;
-    case QUALITY_DETAIL_BAD_REFERENCE:
-    case QUALITY_DETAIL_FAILURE:
-      spot.quality = XbrotherValueQuality::Invaild;
-      break;
-    case QUALITY_DETAIL_OLD_DATA:
-      spot.quality = XbrotherValueQuality::OldData;
-      break;
-    case QUALITY_DETAIL_INCONSISTENT:
-      spot.quality = XbrotherValueQuality::Inconsist;
+void setSpotQuality(SpotValue& spot, Quality& quality) {
+  Validity vality = Quality_getValidity(&quality);
+  switch (vality) {
+    case QUALITY_VALIDITY_GOOD:
+    case QUALITY_VALIDITY_RESERVED:
+      spot.quality = XbrotherValueQuality::Good;
       break;
     case QUALITY_VALIDITY_INVALID:
+    case QUALITY_VALIDITY_QUESTIONABLE:
       spot.quality = XbrotherValueQuality::Invaild;
-    //其他的不处理，默认好值
-    default: {
-      Validity vality = Quality_getValidity(&quality);
-      if (vality == QUALITY_VALIDITY_INVALID)
-        spot.quality = XbrotherValueQuality::Invaild;
-      else
-        spot.quality = XbrotherValueQuality::Good;
+
+    default:
       break;
-    }
   }
+  if (Quality_isFlagSet(&quality, QUALITY_DETAIL_OVERFLOW) || Quality_isFlagSet(&quality, QUALITY_DETAIL_OUT_OF_RANGE)) {
+    spot.quality = XbrotherValueQuality::OutOfRange;
+  }
+  if (Quality_isFlagSet(&quality, QUALITY_DETAIL_INCONSISTENT))
+    spot.quality = XbrotherValueQuality::Inconsist;
+  if (Quality_isFlagSet(&quality, QUALITY_DETAIL_OLD_DATA))
+    spot.quality = XbrotherValueQuality::OldData;
+  if (Quality_isFlagSet(&quality, QUALITY_DETAIL_BAD_REFERENCE) || Quality_isFlagSet(&quality, QUALITY_DETAIL_OSCILLATORY) || Quality_isFlagSet(&quality, QUALITY_DETAIL_FAILURE))
+    spot.quality = XbrotherValueQuality::Invaild;
+  if (Quality_isFlagSet(&quality, QUALITY_SOURCE_SUBSTITUTED))
+    spot.labels = XbrotherValueLable::Substitute;
+  if (Quality_isFlagSet(&quality, QUALITY_TEST))
+    spot.labels = XbrotherValueLable::TestNormal;
 }

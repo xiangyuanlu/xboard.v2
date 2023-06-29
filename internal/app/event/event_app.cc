@@ -94,15 +94,6 @@ int EventApp::Init(IAppContext* context) {
     return APP_START_ERROR;
   }
 
-  //订阅上游处理器的事件
-  /*QueueConf confevent = m_cfg->subscribe.eventQueue;
-  confevent.queue = conf.queue;
-  ret = m_processApp->Subscribe(&confevent, m_eventQueue);
-  if (ret != SUCCESS_X) {
-    Error("Subscribe queue:{} failed:{}", confevent.queue, getErrMsg(ret));
-    return APP_START_ERROR;
-  }*/
-
   //初始化数据库输出器
   m_dbOutput = make_shared<OutputDB>();
   ret = m_dbOutput->Connect(context);
@@ -121,11 +112,11 @@ int EventApp::Init(IAppContext* context) {
     Error("OutputMQ Connect Failed");
   }
 
-  //初始化数据库管理器
-  if (SUCCESS_X != (ret = RuleOptionDBHelper::GetInstance()->Init(&m_cfg->eventDB))) {
-    Error("event db helper init failed:{}", getErrMsg(ret));
-    return ret;
-  }
+  // //初始化数据库管理器
+  // if (SUCCESS_X != (ret = RuleOptionDBHelper::GetInstance()->Init(&m_cfg->eventDB))) {
+  //   Error("event db helper init failed:{}", getErrMsg(ret));
+  //   return ret;
+  // }
 
   //处理器顺序
   if (!m_cfg->order.first.empty()) m_procOrder[m_cfg->order.first] = 0;
@@ -137,10 +128,11 @@ int EventApp::Init(IAppContext* context) {
   // AnalyseCompressFile(m_cfg->rule.rule_path);
 
   //创建处理链
-  GetAllRulesFromDB();
-  CreateProcessChain();
+  // GetAllRulesFromDB();
+  // CreateProcessChain();
 
-  m_spotMgr = std::make_shared<SpotManager>();
+  // m_spotMgr = std::make_shared<SpotManager>();
+  m_spotMgr = std::make_shared<ResourceManager>();
   m_spotMgr->Init();
 
   //创建定时器管理器
@@ -861,13 +853,7 @@ int EventApp::RecoveEvent(const EventInfo& evetInfo) {
 void EventApp::SetEventStorage(int maxEvent) {
   Info("set max event:{}", maxEvent);
   m_maxEvent = maxEvent;
-  // RemoveExpireEvent();
   EventOptionDBHelper::GetInstance()->GetOptionDB()->SetMaxStorage(maxEvent);
-}
-
-int EventApp::UpdateDevice() {
-  m_spotMgr->ProactiveUpdate();
-  return SUCCESS_X;
 }
 
 int EventApp::SetSpotStatus(const EventInfo& eventInfo) {
@@ -975,18 +961,22 @@ int EventApp::GetAllRulesFromDB() {
 }
 
 int EventApp::GetRule(const string& reId, string& rule, const string& type) {
-  return RuleOptionDBHelper::GetInstance()->GetOptionDB()->GetRule(reId, rule, type);
+  return SUCCESS_X;
+  // return RuleOptionDBHelper::GetInstance()->GetOptionDB()->GetRule(reId, rule, type);
 }
 
 int EventApp::UpdateRule(const string& reId, const string& rule, const string& type) {
-  return RuleOptionDBHelper::GetInstance()->GetOptionDB()->UpdateRule(reId, rule, type);
+  return SUCCESS_X;
+  // return RuleOptionDBHelper::GetInstance()->GetOptionDB()->UpdateRule(reId, rule, type);
 }
 int EventApp::AddRule(const string& reId, const string& rule, const string& type) {
   UpdateSigleAlarmRule(reId, rule, type);
-  return RuleOptionDBHelper::GetInstance()->GetOptionDB()->AddRule(reId, rule, type);
+  return SUCCESS_X;
+  // return RuleOptionDBHelper::GetInstance()->GetOptionDB()->AddRule(reId, rule, type);
 }
 int EventApp::DelRule(const string& reId, const string& type) {
-  return RuleOptionDBHelper::GetInstance()->GetOptionDB()->DelRule(reId, type);
+  return SUCCESS_X;
+  // return RuleOptionDBHelper::GetInstance()->GetOptionDB()->DelRule(reId, type);
 }
 
 void EventApp::UpdateSigleAlarmRule(const string& reId, const string& rule, const string& type) {

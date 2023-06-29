@@ -85,16 +85,6 @@ class BClient {
   */
   virtual bool CommandLog(const std::string& reqArgs, std::string& result) = 0;
 
-  // virtual bool UploadAlarm(const EventInfo& eventInfo) = 0;
-
-  // virtual bool UploadUnreportedAlarms(std::vector<EventInfo>& events) = 0;
-
-  // virtual bool AskSchemeconfig() = 0;
-
-  // virtual bool AskFactotyConfig() = 0;
-
-  // virtual bool SendFactotyConfig() = 0;
-
  protected:
   SoapTemplateMgr soapTemplateMgr;
   SoapClientFactory m_clientFactory;        //提供soap client

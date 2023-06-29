@@ -1401,7 +1401,6 @@ int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& 
 int CollectApp::AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) {
   return FUNCTION_NOT_EXIST_ERROR;
 }
-
 int CollectApp::ListSettingGroups(const ListSettingGroupsRequest* request, ListSettingGroupsResponse* response) {
   //定位Agent
   const std::string& resID = request->name();
@@ -1512,7 +1511,6 @@ int CollectApp::CommitUpdateSettingGroupPreset(const CommitUpdateSettingGroupPre
   if (agent == nullptr) {
     return AGENT_BOARD_ERROR;
   }
-
   //调用Agent接口
   int ret = 0;
   std::string res;

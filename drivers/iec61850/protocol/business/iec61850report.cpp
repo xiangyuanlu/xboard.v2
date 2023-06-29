@@ -79,9 +79,8 @@ IedClientError ReportController::Install(ReportCallbackFunction Func,
   if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
   auto temModel = model.lock();
   if (temModel != nullptr && temModel->conn->available()) {
-    IedConnection_installReportHandler(
-        temModel->conn->GetRunningConn(), refwithoutinstance.c_str(),
-        ClientReportControlBlock_getRptId(rcb), Func, (void*)this);
+    IedConnection_installReportHandler(temModel->conn->GetRunningConn(), refwithoutinstance.c_str(),
+                                       ClientReportControlBlock_getRptId(rcb), Func, (void*)this);
     return IED_ERROR_OK;
   } else
     return IED_ERROR_UNKNOWN;
@@ -111,6 +110,18 @@ IedClientError ReportController::SetOptFlds() {
       rcb, RPT_OPT_BUFFER_OVERFLOW | RPT_OPT_CONF_REV | RPT_OPT_DATA_REFERENCE | RPT_OPT_DATA_SET |
                RPT_OPT_ENTRY_ID | RPT_OPT_SEQ_NUM | RPT_OPT_TIME_STAMP);
   return Send(RCB_ELEMENT_OPT_FLDS);
+}
+
+//检查rcb是否有rptID，无则设置
+IedClientError ReportController::setRptID() {
+  if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
+  std::string rptID = ClientReportControlBlock_getRptId(rcb);
+  if (rptID.empty()) {
+    ClientReportControlBlock_setRptId(rcb, ref.c_str());
+    return Send(RCB_ELEMENT_RPT_ID);
+  } else {
+    return IED_ERROR_OK;
+  }
 }
 
 IedClientError ReportController::setInterity(uint interity) {
@@ -150,6 +161,8 @@ IedClientError ReportController::StartRCB() {
   connect();
   IedClientError error;
   error = Disable();
+  if (error != IED_ERROR_OK) return error;
+  error = setRptID();
   if (error != IED_ERROR_OK) return error;
   error = SetTrgOps();
   if (error != IED_ERROR_OK) return error;

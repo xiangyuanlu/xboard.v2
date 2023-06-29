@@ -1,5 +1,6 @@
 
 #pragma once
+#include "config/collect_config.h"
 #include "iec61850_board.h"
 #include "iec61850_command_builder.h"
 #include "spots_commands_builder.h"
@@ -23,6 +24,11 @@ class IEC61850BoardBuilder {
     board->board_info_ = std::make_shared<BoardInfo>(info);
 
     board->status_.UpdateParam(info.interrupt_rule_param);
+    std::string break_off_value;
+    if (CollectConfig::Instance().ConfigGet("break_off_value", break_off_value) == 0 && !break_off_value.empty()) {
+      board->break_off_value_ = break_off_value;
+      /* code */
+    }
 
     //判断是否模板设备，如果是模板设备
     std::shared_ptr<BoardTemplate> t =

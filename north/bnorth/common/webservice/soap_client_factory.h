@@ -41,6 +41,7 @@ class SoapHookClient : public SoapClient {
 };
 
 //维护有限个客户端，防止无限制创建client导致fd耗尽
+//！！！http_client实际上不支持发向多个URL
 class SoapClientFactory {
  public:
   SoapClientFactory() = default;
@@ -50,13 +51,13 @@ class SoapClientFactory {
   void UpdateMessageProxy(const std::shared_ptr<SoapMessageProxy>& messageProxy);
   const std::shared_ptr<SoapMessageProxy>& GetMessageProxy() { return m_messageProxy; }
 
-  std::shared_ptr<SoapClient> GetClient();
+  std::shared_ptr<SoapHookClient> GetClient(const std::string& target);
   void Clear();
 
  private:
   std::shared_ptr<SoapMessageProxy> m_messageProxy;
   std::mutex m_mtx;
-  std::vector<std::shared_ptr<SoapHookClient>> m_clients;
+  std::unordered_map<std::string, std::vector<std::shared_ptr<SoapHookClient>>> m_url2clients;
   int m_maxClientNum;
   int m_defaultTimeout;
 };

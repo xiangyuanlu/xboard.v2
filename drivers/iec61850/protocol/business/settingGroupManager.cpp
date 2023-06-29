@@ -67,7 +67,6 @@ bool SettingGroupManager::restart() {
 }
 
 bool SettingGroupManager::init() {
-  Info("init start");
   auto temModel = model.lock();
   //连接中断则初始化失败
   if (!temModel->conn->available()) {
@@ -92,7 +91,6 @@ bool SettingGroupManager::init() {
   for (auto sgSpot : SGValues) {
     settingGroupRefTOType.emplace(sgSpot->reference, sgSpot->type);
   }
-  Info("init end");
   run = true;
   return true;
 }
@@ -771,7 +769,6 @@ IedClientError SettingGroupManager::setMultipleSGValues(FunctionalConstraint fc,
   IedClientError error;
   LinkedList dataAttributes = LinkedList_create();
   LinkedList mmsValues = LinkedList_create();
-  LinkedList resultMmsValues = LinkedList_create();
 
   defer _{nullptr, [&](...) {
             if (dataAttributes != nullptr) {
@@ -780,10 +777,6 @@ IedClientError SettingGroupManager::setMultipleSGValues(FunctionalConstraint fc,
             }
             if (mmsValues != nullptr) {
               LinkedList_destroyDeep(mmsValues, (LinkedListValueDeleteFunction)MmsValue_delete);
-              dataAttributes = nullptr;
-            }
-            if (resultMmsValues != nullptr) {
-              LinkedList_destroyDeep(resultMmsValues, (LinkedListValueDeleteFunction)MmsValue_delete);
               dataAttributes = nullptr;
             }
           }};
@@ -803,21 +796,7 @@ IedClientError SettingGroupManager::setMultipleSGValues(FunctionalConstraint fc,
     return IED_ERROR_NOT_CONNECTED;
   }
 
-  IedConnection_writeMultipleObject(temModel->conn->GetRunningConn(), &error, dataAttributes, mmsValues, &resultMmsValues, fc);
-
-  if (resultMmsValues != NULL) {
-    LinkedList resultMmsValue = LinkedList_getNext(resultMmsValues);
-    int count = 0;
-    while (resultMmsValue != NULL && count < spots.size()) {
-      MmsValue* res = (MmsValue*)LinkedList_getData(resultMmsValue);
-      if (MmsValue_getType(res) == MMS_DATA_ACCESS_ERROR)
-        result.emplace_back(true);
-      else
-        result.emplace_back(false);
-      LinkedList_getNext(resultMmsValue);
-      count++;
-    }
-  }
+  IedConnection_writeMultipleObject(temModel->conn->GetRunningConn(), &error, dataAttributes, mmsValues, fc);
 
   return error;
 }
@@ -844,7 +823,6 @@ int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::
             //操作结束取消选择
             selectEditSG(SGCBRef, 0);
           }};
-
   getSGCBValues(SGCBRef, IEC61850_FC_SP);
 
   //定值功能初始化正常，直接组包
@@ -1199,8 +1177,8 @@ int SettingGroupManager::UpdateSettingValues(const std::string& requestJson, std
       status.set_message("failed");
       flag = false;
     }
-      singleResult.mutable_error()->CopyFrom(status);
-      response.add_results()->CopyFrom(singleResult);
+    singleResult.mutable_error()->CopyFrom(status);
+    response.add_results()->CopyFrom(singleResult);
   }
   std::string temResult;
   google::protobuf::util::JsonOptions jsop;

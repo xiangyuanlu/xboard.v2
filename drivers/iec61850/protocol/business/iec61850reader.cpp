@@ -4,6 +4,8 @@
 
 #include "iec61850reader.h"
 
+#include <config/collect_config.h>
+
 #include "../iec61850_agent.h"
 #include "../iec61850_board.h"
 #include "iec61850model.h"
@@ -101,8 +103,6 @@ bool IEC61850reader::readoperate() {
       MmsValue_delete(read_result);
       read_result = nullptr;
     } else {
-      // Error("board {} read {}  {} failed", temBoard->board_info_->resource_id,
-      //       par->second->resource_id, par->second->ref);
       valList.emplace_back(par->second->standard_id, par->second->id, par->second->resource_id,
                            iec61850_board->readSpotValues[i]->value, XbrotherStatus::CommunicationError, mTimestamp / 1000, 0, mTimestamp);
     }
@@ -119,27 +119,42 @@ bool IEC61850reader::readoperate() {
 
 void IEC61850reader::PushCommunicationError(enum XbrotherStatus status) {
   SpotValue brdVal;
-  auto board = this->model.lock()->board.lock();
-  if (board == nullptr) {
+  auto temBoard = this->model.lock()->board.lock();
+  if (temBoard == nullptr) {
     Error("board is null");
     return;
   }
-  auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(board);
+  auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
+  int64_t timeNow = IEC61850reader::getMillisecondTimeNow() / 1000;
+  std::string collectRule;
+  CollectConfig::Instance().ConfigGet("collect_rule", collectRule);
 
   std::vector<SpotValue> val_vector;
   XbrotherValueQuality valueQuality = XbrotherValueQuality::Invaild;
-  if (status == XbrotherStatus::StopCollect)
-    valueQuality = XbrotherValueQuality::OldData;
   for (auto &spot : iec61850_board->readSpotValues) {
-    SpotValue temSpot(spot->standard_id, spot->id, spot->resource_id, spot->value, status, spot->timestamp, 0, spot->time_ms);
-    temSpot.quality = valueQuality;
+    std::string result = "0";
+    //第一次采集就失败
+    if (spot->time_ms == 0) {
+      spot->value = "0";
+      if (collectRule == "new") {
+        result = spot->value;
+      }
+    } else {
+      if (collectRule == "new") {
+        result = spot->value;
+        valueQuality = XbrotherValueQuality::OldData;
+      }
+      if (status == XbrotherStatus::StopCollect)
+        timeNow = spot->timestamp;
+    }
+    SpotValue temSpot(spot->standard_id, spot->id, spot->resource_id, result, status, timeNow, valueQuality, spot->time_ms);
     val_vector.emplace_back(temSpot);
   }
 
-  brdVal.resource_id = board->board_info_->resource_id;
+  brdVal.resource_id = temBoard->board_info_->resource_id;
   brdVal.status = status;
   brdVal.value = std::to_string((int)brdVal.status);
-  brdVal.timestamp = lastTime / 1000;
+  brdVal.timestamp = timeNow;
 
   SpotValueManager::Instance().AddValue(brdVal, val_vector);
 }
