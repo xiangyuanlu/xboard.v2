@@ -29,6 +29,8 @@ class SoapServer {
 
   void AddRoute(const std::string& reqName, const PkType& respType, HandleFunc func);
 
+  void SetWhiteList(const std::vector<std::string>& whiteList);
+
  protected:
   virtual void InitRoute();
 

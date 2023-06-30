@@ -259,11 +259,8 @@ int CTCCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
                                 std::string& result) {
   if (url == "export") {
     //导出文件
-    //可自定义配置的参数su.wsdl,sc.wsdl,config.csv;在连接信息上固定的参数:initMap
-    if (params != CTCCDefine::INIT_MAP)
-      result = m_cfg->commonConf.BNorthHome + params;
-    else
-      result = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
+    //可自定义配置的参数su.wsdl,sc.wsdl,config.csv
+    result = m_cfg->commonConf.BNorthHome + params;
     //文件是否存在已在API层判断
     return SUCCESS_X;
   } else if (url == "import") {
@@ -336,15 +333,6 @@ bool CTCCCenter::Control(const std::string& resourceID, const std::string& sValu
   if (res == SUCCESS_X) return true;
   errResult = res == PARAMS_ERROR ? EnmuFailure::CTRL_PARA_ERROR : EnmuFailure::OTHER_ERROR;
   return false;
-}
-
-void CTCCCenter::SetWhiteList(const std::vector<std::string>& whiteList) {
-  std::lock_guard<std::mutex> locker(m_cfg->serverOption->mtx);
-  if (!whiteList.empty()) {
-    m_cfg->serverOption->whiteList = whiteList;
-  } else {
-    m_cfg->serverOption->whiteList = {"0.0.0.0"};
-  }
 }
 
 void CTCCCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {

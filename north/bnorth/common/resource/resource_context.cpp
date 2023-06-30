@@ -46,6 +46,7 @@ bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map
     const std::string& thirdDid = cellValues[thirdDidIndex];
     const std::string& spid = cellValues[spidIndex];
     const std::string& rid = cellValues[resourceIDIndex];
+    if (thirdDid.empty() || spid.empty() || rid.empty()) continue;
 
     if (currSpotGroup.thirdDid != thirdDid) {
       //当前读取到一条新设备数据，通知各模块加载上一个设备的一组测点数据

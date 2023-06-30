@@ -46,7 +46,7 @@ class CTCCCenter : public BCenter {
 
   bool Control(const std::string& resourceID, const std::string& sValue, std::string& errResult);
 
-  void SetWhiteList(const std::vector<std::string>& whiteList);
+  void SetWhiteList(const std::vector<std::string>& whiteList) { m_server->SetWhiteList(whiteList); }
 
   const CTCCIndexer& GetIndexer() { return m_indexer; }
 
@@ -99,10 +99,10 @@ class CTCCCenter : public BCenter {
   CTCCIndexer m_indexer;  //索引器
 
   std::atomic<bool> m_startFlag;
-  std::atomic<bool> initialized{false};      //已初始化的 PS：分段初始化，以减少不必要的卡顿
-  std::thread m_loopThread;           // 轮询线程
-  std::mutex m_loopMtx;               //轮询状态互斥量
-  std::condition_variable m_loopVar;  //轮询状态条件变量
+  std::atomic<bool> initialized{false};  //已初始化的 PS：分段初始化，以减少不必要的卡顿
+  std::thread m_loopThread;              // 轮询线程
+  std::mutex m_loopMtx;                  //轮询状态互斥量
+  std::condition_variable m_loopVar;     //轮询状态条件变量
 };
 }  // namespace xboard
 }  // namespace xbrother

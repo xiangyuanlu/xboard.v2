@@ -179,11 +179,7 @@ std::shared_ptr<UserData> CTCCServer::SetSCIP(const std::shared_ptr<UserData>& r
   }
 
   if (updateSuccess) {
-    if (!reqInfo.ACL.empty()) {
-      m_serverOption->whiteList = reqInfo.ACL;
-    } else {
-      m_serverOption->whiteList = {"0.0.0.0"};
-    }
+    SetWhiteList(reqInfo.ACL);
     Info("bnorth: SetSCIP whiteList: {}", GetWhiteListString());
     respInfo.Result = EnumResult::SUCCESS;
   } else {
@@ -424,7 +420,7 @@ std::shared_ptr<UserData> CTCCServer::GetData(const std::shared_ptr<UserData>& r
   } else {
     respInfo.Result = EnumResult::FAILURE;
     respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
-    Error("bnorth: spot config error when SC GetData, check resource index or mapper file in ",
+    Error("bnorth: spot config error when SC GetData, check resource index or mapper file in {}",
           CTCCCenter::GetInstance().GetCTCCConfig()->commonConf.BNorthHome);
   }
   return std::make_shared<UserData>(respInfo);

@@ -52,6 +52,15 @@ void SoapServer::AddRoute(const std::string &reqName, const PkType &respType, Ha
   m_router->AddRoute(reqName, respType, func);
 }
 
+void SoapServer::SetWhiteList(const std::vector<std::string> &whiteList) {
+  std::lock_guard<std::mutex> locker(m_serverOption->mtx);
+  if (!whiteList.empty()) {
+    m_serverOption->whiteList = whiteList;
+  } else {
+    m_serverOption->whiteList = {"0.0.0.0"};
+  }
+}
+
 void SoapServer::InitRoute() {}
 
 //初始化消息代理，指定格式转化器(编解码)
