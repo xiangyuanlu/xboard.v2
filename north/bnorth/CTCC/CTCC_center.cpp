@@ -340,19 +340,6 @@ bool CTCCCenter::Control(const std::string& resourceID, const std::string& sValu
   errResult = res == PARAMS_ERROR ? EnmuFailure::CTRL_PARA_ERROR : EnmuFailure::OTHER_ERROR;
   return false;
 }
-
-<<<<<<< HEAD
-void CTCCCenter::SetWhiteList(const std::vector<std::string>& whiteList) {
-  std::lock_guard<std::mutex> locker(m_cfg->serverOption->mtx);
-  if (!whiteList.empty()) {
-    m_cfg->serverOption->whiteList = whiteList;
-  } else {
-    m_cfg->serverOption->whiteList = {"0.0.0.0"};
-  }
-}
-
-=======
->>>>>>> dc2b6530fee85e675e29ef6ab049ceb03068d0f1
 void CTCCCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
   if (eventInfo->state.status == Status::Born) {
     m_alarmMgr->AddActiveAlarm(*eventInfo);
