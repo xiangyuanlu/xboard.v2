@@ -3,7 +3,7 @@ src = [
     "collect_ke.json.tmpl",
 ]
 dest = [
-    "/opt/xbrother/xboard/config/collect_ke.json",
+    "@INSTALL_PATH@/xboard/config/collect_ke.json",
 ]
 keys = [
 	"/xboardmanagement_http",

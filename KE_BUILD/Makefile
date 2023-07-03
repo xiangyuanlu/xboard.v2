@@ -1,5 +1,5 @@
 # 服务信息
-include /etc/xbrother.env
+include $(RUNTIME_ROOTFS)/etc/xbrother.env
 SERVICE = xboard
 SERVICE_PLATFORM = centos embedded
 SERVICE_HARDWARE = general lightning_a rainbow_b rainbow_c
@@ -36,11 +36,11 @@ LANGUAGE := $(LANGUAGE)
 INSTALL_PATH := $(INSTALL_PATH)
 PRODUCT_NAME := $(PRODUCT_NAME)
 
-ifeq ($(PRODUCT_NAME),au)
-PRODUCT_PATH=/opt/au
-else
-PRODUCT_PATH=/opt/gu
-endif
+# ifeq ($(PRODUCT_NAME),au)
+# PRODUCT_PATH=/opt/au
+# else
+# PRODUCT_PATH=/opt/gu
+# endif
 
 NULLSTRING :=
 SPACE := $(NULLSTRING) #end
@@ -62,6 +62,7 @@ define env_exchange
 	@sed -i -e "s|@PRODUCT_DIR@|$(INSTALL_PATH)/$(SERVICE)|g" $(1)
 	@sed -i -e "s|@PLATFORM@|$(PLATFORM)|g" $(1)
 	@sed -i -e "s|@HARDWARE@|$(HARDWARE)|g" $(1)
+	@sed -i -e "s|@RUNTIME_ROOTFS@|$(RUNTIME_ROOTFS)|g" $(1)
 endef
 
 .PHONY: noparam build_env env build install uninstall tests backup restore upgrade build_simple
@@ -179,53 +180,53 @@ install: deploy_env
 	sed -i 's#@LOGPATH@#/opt/log#g' config/xboard.json
 	
 	##代理
-	cp -rf ./config/xboard.toml /etc/confd/conf.d/xboard.toml
+	cp -rf ./config/xboard.toml $(RUNTIME_ROOTFS)/etc/confd/conf.d/xboard.toml
 
 	##同步驱动插件
-	-mkdir -p /opt/data/glusterfsdata/mount/xboard/plugins
-	cp -rf ./plugins/* /opt/data/glusterfsdata/mount/xboard/plugins
-	cp -rf ./config/agents.json /opt/data/glusterfsdata/mount/xboard/plugins
-	sed -i "s/@TIMESTAMP@/${TIME}/g" /opt/data/glusterfsdata/mount/xboard/plugins/agents.json
+	-mkdir -p $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/plugins
+	cp -rf ./plugins/* $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/plugins
+	cp -rf ./config/agents.json $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/plugins
+	sed -i "s/@TIMESTAMP@/${TIME}/g" $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/plugins/agents.json
 	##程序依赖的系统库目录
-	-mkdir -p /opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)
-	cp -rf ./libsystem_$(PLATFORM)/* /opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)
+	-mkdir -p $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)
+	cp -rf ./libsystem_$(PLATFORM)/* $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)
 
 	##安装服务monit配置
 	if ([[ "$(PLATFORM)" = "embedded" ]]); then \
-		cp -rf $(SERVICE).xbrother.embedded /etc/monit.d/$(SERVICE).xbrother; \
+		cp -rf $(SERVICE).xbrother.embedded $(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother; \
 	else \
-		cp -rf $(SERVICE).xbrother /etc/monit.d/$(SERVICE).xbrother; \
+		cp -rf $(SERVICE).xbrother $(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother; \
 	fi;
 
-	cp -rf  ./config/ctl_$(SERVICE).yaml /etc/xnomd/pod/ctl_$(SERVICE).yaml
-	$(call env_exchange,/etc/monit.d/$(SERVICE).xbrother)
+	cp -rf  ./config/ctl_$(SERVICE).yaml $(RUNTIME_ROOTFS)/etc/xnomd/pod/ctl_$(SERVICE).yaml
+	$(call env_exchange,$(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother)
 	
 	
 
 	##模板文件
-	mkdir -p /etc/confd/conf.d
-	mkdir -p /etc/confd/templates
-	cp -rf ./config/collect_ke.json.tmpl /etc/confd/templates/collect_ke.json.tmpl
+	mkdir -p $(RUNTIME_ROOTFS)/etc/confd/conf.d
+	mkdir -p $(RUNTIME_ROOTFS)/etc/confd/templates
+	cp -rf ./config/collect_ke.json.tmpl $(RUNTIME_ROOTFS)/etc/confd/templates/collect_ke.json.tmpl
 
 	##启动相关服务进程
-	@-/usr/bin/monit > /dev/null 2>&1
-	@while [ `monit summary | grep -w $(SERVICE) | wc -l` -eq 0 ]; do /usr/bin/monit > /dev/null 2>&1; /usr/bin/monit reload > /dev/null 2>&1; sleep 0.2; done
-	if [ -e /etc/xnomd/shell/xboard.sh ]; then rm -rf /etc/xnomd/shell/xboard.sh;/usr/bin/monit restart xnomd-agent > /dev/null 2>&1; fi
-	-/usr/bin/monit KILL $(SERVICE)
+	@-monit > /dev/null 2>&1
+	@while [ `monit summary | grep -w $(SERVICE) | wc -l` -eq 0 ]; do monit > /dev/null 2>&1; monit reload > /dev/null 2>&1; sleep 0.2; done
+	if [ -e $(RUNTIME_ROOTFS)/etc/xnomd/shell/xboard.sh ]; then rm -rf $(RUNTIME_ROOTFS)/etc/xnomd/shell/xboard.sh;monit restart xnomd-agent > /dev/null 2>&1; fi
+	-monit KILL $(SERVICE)
 
 uninstall: deploy_env
 	##停止相关服务进程
-	@-/usr/bin/monit > /dev/null 2>&1
-	/usr/bin/monit stop $(SERVICE)
+	@-monit > /dev/null 2>&1
+	-monit stop $(SERVICE)
 	##卸载服务monit配置
-	rm -f /etc/monit.d/$(SERVICE).xbrother
-	@-/usr/bin/monit reload > /dev/null 2>&1
+	rm -f $(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother
+	@-monit reload > /dev/null 2>&1
 	##卸载模板文件
-	rm -f /etc/confd/conf.d/$(SERVICE).toml
+	rm -f $(RUNTIME_ROOTFS)/etc/confd/conf.d/$(SERVICE).toml
 	##卸载服务相关配置
 	-rm -rf $(INSTALL_PATH)/$(SERVICE)
-	rm -rf /opt/data/glusterfsdata/mount/xboard
-	rm -f /etc/confd/templates/collect_ke.json.tmpl
+	rm -rf $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard
+	rm -f $(RUNTIME_ROOTFS)/etc/confd/templates/collect_ke.json.tmpl
 
 tests:
 	##测试服务相关状态
