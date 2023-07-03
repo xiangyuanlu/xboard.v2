@@ -40,6 +40,7 @@ class StorageMgr {
   virtual std::string GetHistoryDataPath();
 
   int Clear();
+  int ResetResource();
 
  private:
   int CheckNewDay();

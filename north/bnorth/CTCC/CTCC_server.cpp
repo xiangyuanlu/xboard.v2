@@ -170,10 +170,10 @@ std::shared_ptr<UserData> CTCCServer::SetSCIP(const std::shared_ptr<UserData>& r
   SUIDACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
   if (updateSuccess) {
-    if(!reqInfo.ACL.empty()){
+    if (!reqInfo.ACL.empty()) {
       m_serverOption->whiteList = reqInfo.ACL;
     } else {
-      m_serverOption->whiteList =  {"0.0.0.0"};
+      m_serverOption->whiteList = {"0.0.0.0"};
     }
     Info("bnorth: SetSCIP whiteList: {}", GetWhiteListString());
     respInfo.Result = EnumResult::SUCCESS;
@@ -341,13 +341,24 @@ std::shared_ptr<UserData> CTCCServer::SetSPConfigOption(const std::shared_ptr<Us
     SetConfigOptionResult deviceList;
     deviceList.ID = deviceID;
     for (auto& spInfo : device.TConfigOption) {
+      if (int(spInfo.OptionID) > 4 || int(spInfo.OptionID) <= 0) {
+        respInfo.Result = EnumResult::FAILURE;
+        respInfo.FailureCause = EnmuFailure::STDCONFIG_ERROR;
+        deviceList.FailList.push_back(spInfo.SPID);
+        continue;
+      }
       std::string id = deviceID + "-" + spInfo.SPID;
       ResourceData data;
       StdConfigOption cfg;
       bool retRes = CTCCCenter::GetInstance().GetAlarmMgr()->GetResourceData(id, data);
       auto newSpid = spInfo.SPID.substr(0, 8);  //只取spid的前八位
       auto retCfg = StdOptionMgr::GetInstance().GetStdConfig(newSpid, int(spInfo.OptionID), cfg);
-      if (!retRes || !retCfg) continue;
+      if (!retRes || !retCfg) {
+        respInfo.Result = EnumResult::FAILURE;
+        respInfo.FailureCause = EnmuFailure::SPID_ERROR;
+        deviceList.FailList.push_back(spInfo.SPID);
+        continue;
+      }
       data.absoluteVal = cfg.absoluteVal;
       data.alarmLevel = cfg.alarmLevel;
       data.alarmThreshold = cfg.alarmThreshold;
@@ -359,9 +370,11 @@ std::shared_ptr<UserData> CTCCServer::SetSPConfigOption(const std::shared_ptr<Us
       ResourceMgr::GetInstance()->SetRow(id, cfg);
       int ret = CTCCCenter::GetInstance().GetAlarmMgr()->SetResourceData(id, data);
       ret = CTCCCenter::GetInstance().GetStorageMgr()->SetStorageRuleData(id, data);
-      if (ret != SUCCESS_X) {
+      if (ret == SUCCESS_X) {
         deviceList.SuccessList.push_back(spInfo.SPID);
       } else {
+        respInfo.Result = EnumResult::FAILURE;
+        respInfo.FailureCause = EnmuFailure::DATA_FORMAT_ERROR;
         deviceList.FailList.push_back(spInfo.SPID);
       }
     }

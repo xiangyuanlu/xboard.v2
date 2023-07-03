@@ -42,8 +42,14 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
 void CTCCCenter::TimeLoop() {
   while (m_startFlag) {
     UploadUnreportedAlarms();
+    // std::cout<<"time:"<<xbrother::util::GetLocalTime()<<std::endl;
+    // std::cout<<"CPU:"<<xbrother::util::
+    // std::cout<<"CPU:"xbrother::util::GetCpuUsageRatio()<<"%"<<std::endl;
+    // std::stringstream cpuStream;
+    // cpuStream << std::fixed << std::setprecision(2) << xbrother::util::GetCpuUsageRatio() << "%";
+    // std::cout << "CPU:" << cpuStream.str() << std::endl;
     std::unique_lock<std::mutex> lock(m_loopMtx);
-    m_loopVar.wait_for(lock, std::chrono::seconds(30));
+    m_loopVar.wait_for(lock, std::chrono::seconds(30), [&] { return !m_startFlag; });
   }
 }
 
@@ -68,7 +74,7 @@ bool CTCCCenter::GetStdConfig2Ftp() {
     return false;
   }
   auto stpRootPath = m_ftpServerMgr->GetLocalPath();
-  std::string ftpConfigPath = stpRootPath + "/SCHEMECONFIG/DOWNLOAD/" + m_cfg->localInfoConf.SUID + "/";
+  std::string ftpConfigPath = stpRootPath + "/SCHEMECONFIG/UPLOAD/" + m_cfg->localInfoConf.SUID + "/";
   xbrother::util::MakePath(ftpConfigPath);
   std::string strCmd = "cp " + instanceFile + " " + stdSPConfigOption + " " + StdSPDic + " " + ftpConfigPath;
   if (system(strCmd.c_str()) == -1) {
@@ -124,7 +130,7 @@ bool CTCCCenter::GetFactoryConfig(std::vector<std::string>& filesPath) {
 
 bool CTCCCenter::SetFactoryConfig(const std::vector<std::string>& filesPath) {
   auto stpRootPath = m_ftpServerMgr->GetLocalPath();
-  std::string ftpDataPath = stpRootPath + "/FACTORYCONFIG/UPLOAD/" + m_cfg->localInfoConf.SUID + "/";
+  std::string ftpDataPath = stpRootPath + "/FACTORYCONFIG/DOWNLOAD/" + m_cfg->localInfoConf.SUID + "/";
   std::string ftpDataFile = ftpDataPath + m_cfg->commonConf.fileConf.FactoryConfig;
   xbrother::util::MakePath(ftpDataPath);
   std::string localFactoryFile = m_cfg->commonConf.BNorthHome;
@@ -342,10 +348,10 @@ bool CTCCCenter::Control(const std::string& resourceID, const std::string& sValu
 
 void CTCCCenter::SetWhiteList(const std::vector<std::string>& whiteList) {
   std::lock_guard<std::mutex> locker(m_cfg->serverOption->mtx);
-  if(!whiteList.empty()){
+  if (!whiteList.empty()) {
     m_cfg->serverOption->whiteList = whiteList;
   } else {
-    m_cfg->serverOption->whiteList =  {"0.0.0.0"};
+    m_cfg->serverOption->whiteList = {"0.0.0.0"};
   }
 }
 
@@ -392,6 +398,7 @@ void CTCCCenter::InitResource() {
   m_server->Init(m_cfg->serverOption);
   ResourceMgr::GetInstance()->RegisterParseNotic("AlarmResource",
                                                  std::bind(&CTCCCenter::ParseRule, this, std::placeholders::_1));
+  ResourceMgr::GetInstance()->RegisterClearNotic("ClearResource", std::bind(&CTCCCenter::ClearRule, this));
 
   auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
   auto fileParamPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
@@ -603,6 +610,11 @@ void CTCCCenter::GetDebugConfig(std::string& result) {
   configJson["debugInterval"] = m_cfg->debugConf.debugInterval;
   result = configJson.dump();
 }
+
+void CTCCCenter::ClearRule() {
+  m_alarmMgr->ResetResource();
+  m_storageMgr->ResetResource();
+}
 int CTCCCenter::ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpots) {
   if (deviceSpots.thirdDid.empty() || deviceSpots.spotProxys.empty()) {
     return SUCCESS_X;
@@ -661,20 +673,34 @@ int CTCCCenter::ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpo
     resourceData.relativeVal = ruleData[itRelativeVal->second];
     resourceData.hysteresis = ruleData[itHysteresisl->second];
     resourceData.SPType = ruleData[itSPType->second];
+    rowDataIt++;
+    if (resourceData.deviceID.empty() || resourceData.SPID.empty() || resourceData.resourceID.empty()) {
+      continue;
+    }
 
     auto id = resourceData.deviceID + "-" + resourceData.SPID;
     m_alarmMgr->AddResourceData(id, resourceData);
-    rowDataIt++;
-    //
+
+    //只有阈值类型的测点才下发告警规则
     if (EnumType(atoi(resourceData.SPType.c_str())) == EnumType::TI) {
+      if (resourceData.alarmLevel.empty() || resourceData.alarmLevel == "0" || resourceData.alarmThreshold.empty() ||
+          resourceData.operators.empty() || resourceData.optionID.empty() || resourceData.startDelay.empty() ||
+          resourceData.endDelay.empty()) {
+        Error("bnorth: deviceid:{},spid:{} alarm rule data error", resourceData.deviceID, resourceData.SPID);
+        continue;
+      }
       AlarmDataConvert::Resource2CTCCRule(resourceData, ruleObj);
       std::string jsonRule;
       AlarmDataConvert::CTCCRule2Json(ruleObj, jsonRule);
       m_alarmMgr->AddRule(resourceData.resourceID, jsonRule, RULETYPE_ALARM);
     }
-    //
+    //只有要信遥测类型的测点才下发存储规则
     if (EnumType(atoi(resourceData.SPType.c_str())) == EnumType::AI ||
         EnumType(atoi(resourceData.SPType.c_str())) == EnumType::DI) {
+      if (resourceData.absoluteVal.empty() && resourceData.relativeVal.empty() && resourceData.period.empty()) {
+        Error("bnorth: deviceid:{},spid:{} storage rule data error", resourceData.deviceID, resourceData.SPID);
+        continue;
+      }
       StorageRule storageRule;
       std::string strRule;
       StorageDataConvert::ResourceData2StorageRule(resourceData, storageRule);

@@ -24,8 +24,11 @@ int BAlarmMgr::Clear() {
   m_activePtr->Clear();
   m_historyPtr->Clear();
   m_notUpLoad.clear();
+  ClearRule();
   return SUCCESS_X;
 }
+
+int BAlarmMgr::ResetResource() { return Clear(); }
 
 bool BAlarmMgr::GetResourceData(const std::string &id, ResourceData &data) {
   auto it = m_mapResource.find(id);
@@ -101,6 +104,14 @@ int BAlarmMgr::DelRule(const string &reId, const string &type) {
   std::string requestJson;
   std::string response;
   requestJson = GetRuleRequestJson(RULE_OP_DEL, reId, type, rule);
+  return m_lssuedAlarmRulefunc(requestJson, response);
+}
+
+int BAlarmMgr::ClearRule() {
+  std::string reId, type, rule;
+  std::string requestJson;
+  std::string response;
+  requestJson = GetRuleRequestJson(Rule_OP_ClEAR, reId, type, rule);
   return m_lssuedAlarmRulefunc(requestJson, response);
 }
 

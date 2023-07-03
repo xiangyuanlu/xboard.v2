@@ -26,7 +26,7 @@ class EnmuFailure {
   constexpr static const char *IP_ERROR = "IP_ERROR";                      //	IP错误
   constexpr static const char *NOFILE_ERROR = "NOFILE_ERROR";              //	没有文件
   constexpr static const char *CONFIG_CHECK_ERROR = "CONFIG_CHECK_ERROR";  //	配置验证失败
-  constexpr static const char *CONFIG_ERROR = "CONFIG_ERROR";              //	配置方案选项值超出范围
+  constexpr static const char *STDCONFIG_ERROR = "CONFIG_ERROR";           //	配置方案选项值超出范围
   constexpr static const char *DATA_FORMAT_ERROR = "DATA_FORMAT_ERROR";    //	数据格式错
   constexpr static const char *CTRL_TIMEOUT = "CTRL_TIMEOUT";              //	控制超时
   constexpr static const char *CTRL_PARA_ERROR = "CTRL_PARA_ERROR";        //	控制参数错

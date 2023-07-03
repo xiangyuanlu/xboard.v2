@@ -18,11 +18,13 @@ StorageMgr::~StorageMgr() {
 }
 
 int StorageMgr::Clear() {
-  m_reid2Storage.clear();  //共济系统的reid对应存储器
+  m_reid2Storage.clear();
   m_started = false;
   if (m_timerThread.joinable()) m_timerThread.join();
   return SUCCESS_X;
 }
+
+int StorageMgr::ResetResource() { m_reid2Storage.clear(); }
 
 int StorageMgr::Init() {
   // std::string strPath = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/dbs/sqlite/sqlite.db";

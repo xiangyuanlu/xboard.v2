@@ -36,6 +36,7 @@ class BAlarmMgr {
   int UpdateRule(const string &reId, string &rule, const string &type);  //更新规则
 
   int DelRule(const string &reId, const string &type);  //删除规则
+  int ClearRule();                                      //删除所有规则
 
   int AddActiveAlarm(const EventInfo &event);  //添加一个活动告警
 
@@ -60,6 +61,8 @@ class BAlarmMgr {
   void AddDevices(const std::string &device) { m_devices.insert(device); }
 
   int Clear();
+
+  int ResetResource();
 
   bool AddNotUpLoad(const EventInfo &eventInfo);
   bool DelNotUpLoad(const std::string &eventId);

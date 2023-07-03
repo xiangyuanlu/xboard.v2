@@ -517,6 +517,7 @@ int EventApp::WriteDB() {
 }
 
 int EventApp::ProcessSpotValue(std::shared_ptr<SpotValue> boardinfo, std::shared_ptr<std::vector<SpotValue>> values) {
+  std::lock_guard<std::mutex> lock(m_mutexRule);
   std::vector<SpotValue> validVaule;
   for (int i = 0; i < int(values->size()); i++) {
     bool pass = false;
@@ -975,8 +976,23 @@ int EventApp::AddRule(const string& reId, const string& rule, const string& type
   // return RuleOptionDBHelper::GetInstance()->GetOptionDB()->AddRule(reId, rule, type);
 }
 int EventApp::DelRule(const string& reId, const string& type) {
+  std::lock_guard<std::mutex> lock(m_mutexRule);
+  auto it = m_mapAlarmRule.find(reId);
+  if (it != m_mapAlarmRule.end()) {
+    m_mapAlarmRule.erase(it);
+  }
+  auto itProc = m_procChain.find(reId);
+  if (itProc != m_procChain.end()) {
+    m_procChain.erase(itProc);
+  }
   return SUCCESS_X;
   // return RuleOptionDBHelper::GetInstance()->GetOptionDB()->DelRule(reId, type);
+}
+int EventApp::ClearRule() {
+  std::lock_guard<std::mutex> lock(m_mutexRule);
+  m_mapAlarmRule.clear();
+  m_procChain.clear();
+  return SUCCESS_X;
 }
 
 void EventApp::UpdateSigleAlarmRule(const string& reId, const string& rule, const string& type) {
@@ -1116,6 +1132,8 @@ int EventApp::DispatchRule(const std::string& requestJsonStr, std::string& respo
     GetRule(reId, rule, type);
   } else if (op == RULE_OP_SET) {
     UpdateRule(reId, rule, type);
+  } else if (op == Rule_OP_ClEAR) {
+    ClearRule();
   }
   return SUCCESS_X;
 }

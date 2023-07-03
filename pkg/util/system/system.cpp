@@ -81,6 +81,7 @@ int SynClock(const DateTime &inTime) {
 }
 
 float GetCpuUsageRatio() {
+  // top -b -n 1 |grep idle |head -1 |awk -F "%" '{print $4}'
   CPUPacked cpuStat1;
   CPUPacked cpuStat2;
   float cpu;
@@ -92,6 +93,24 @@ float GetCpuUsageRatio() {
   //计算cpu使用率
   cpu = CalCPUoccupy(cpuStat1, cpuStat2);
   return cpu;
+
+  // FILE *pipe = popen("top -b -n 1 |grep id |head -1 |awk -F \"%\" '{print $4}'", "r");
+  // if (!pipe) {
+  //   std::cout << "popen error" << std::endl;
+  //   return 0;
+  // }
+  // char buf[128];
+  // std::string ret;
+  // while (!feof(pipe)) {
+  //   if (fgets(buf, 128, pipe) != NULL) {
+  //     ret += buf;
+  //   }
+  // }
+  // pclose(pipe);
+  // if (!ret.empty() && ret[ret.length() - 1] == '\n') {
+  //   ret.erase(ret.length() - 1);
+  // }
+  // std::cout << "cpu:" << ret << "%" << std::endl;
 }
 
 void GetCPUoccupy(CPUPacked &cpust) {
