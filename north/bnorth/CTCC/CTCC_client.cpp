@@ -15,15 +15,15 @@ using namespace ctcc;
 //获取状态的文字描述
 std::string CTCCClient::GetStatusDescription(BClientState clientState) {
   if (clientState < BClientState::Serving) {
-    return "初始化";
+    return "未注册";
   } else if (clientState < BClientState::BadServer) {
     return "通信正常";
   } else if (clientState < BClientState::Destroyed) {
     return "通信异常";
   }
-  //暂时都用初始化
+  //暂时都用未注册
   // return "未知状态";
-  return "初始化";
+  return "未注册";
 }
 
 void CTCCClient::InitMessageProxy() {
@@ -127,7 +127,7 @@ bool CTCCClient::GetOption(nlohmann::json& result, bool includeTemplate) {
   auto ipIt = result.find(CTCCDefine::SC_IP);
   auto portIt = result.find(CTCCDefine::SC_PORT);
   if (ipIt == result.end() || portIt == result.end() || m_SCConf.IP != std::string(*ipIt) ||
-      m_SCConf.IP != std::string(*ipIt)) {
+      m_SCConf.port != std::string(*portIt)) {
     result[CTCCDefine::SC_IP] = m_SCConf.IP;
     result[CTCCDefine::SC_PORT] = m_SCConf.port;
     updateFlag = true;

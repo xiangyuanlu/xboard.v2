@@ -46,7 +46,7 @@ class CTCCCenter : public BCenter {
 
   bool Control(const std::string& resourceID, const std::string& sValue, std::string& errResult);
 
-  void SetWhiteList(const std::vector<std::string>& whiteList);
+  void SetWhiteList(const std::vector<std::string>& whiteList) { m_server->SetWhiteList(whiteList); }
 
   const CTCCIndexer& GetIndexer() { return m_indexer; }
 
