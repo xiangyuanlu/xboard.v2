@@ -377,6 +377,10 @@ void SettingGroupManager::SGSpotToMessage(const SGSpot& sgSpot, internal::pkg::p
       type = std::to_string(SGValueType::TimestampRules);
       break;
     }
+    case MmsType::MMS_UNSIGNED: {
+      type = std::to_string(SGValueType::UInt32Rules);
+      break;
+    }
     default:
       type = std::to_string(SGValueType::StringRules);
       break;
