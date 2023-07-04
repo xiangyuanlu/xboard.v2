@@ -87,7 +87,8 @@ float GetCpuUsageRatio() {
   float cpu;
   //第一次获取cpu使用情况
   GetCPUoccupy(cpuStat1);
-  usleep(1000);
+  // usleep(1000 * 100);
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
   //第二次获取cpu使用情况
   GetCPUoccupy(cpuStat2);
   //计算cpu使用率

@@ -439,7 +439,8 @@ int EventApp::UpdateCompressProcess() {
 int EventApp::TimerLoop() {
   while (m_started) {
     m_timerMgr->DetectTimerList();
-    usleep(1000);
+    // usleep(1000 * 1000);
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
   }
   return SUCCESS_X;
 }
