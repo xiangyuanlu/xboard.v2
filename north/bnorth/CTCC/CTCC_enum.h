@@ -56,12 +56,6 @@ enum class EnumType {
   AO = 5   //	遥调信号（模拟输出量）
 };
 
-const static std::unordered_map<std::string, EnumType> strType2EnumType{{"阈值", EnumType::TI},
-                                                                        {"遥信", EnumType::DI},
-                                                                        {"遥测", EnumType::AI},
-                                                                        {"遥控", EnumType::DO},
-                                                                        {"遥调", EnumType::AO}};
-
 //告警事件等级
 enum class EnumAlarmLevel {
   NOALARM = 0,   //		无告警
