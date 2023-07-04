@@ -42,6 +42,8 @@ class StorageMgr {
   int Clear();
   int ResetResource();
 
+  int GetStroageRuleCount() { return m_reid2Storage.size(); }
+
  private:
   int CheckNewDay();
 

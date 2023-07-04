@@ -74,6 +74,8 @@ class CTCCCenter : public BCenter {
 
   void ClearRule();
 
+  void FinishParse(size_t count);
+
   bool UpdateGlobalOption(const nlohmann::json& optionJson);
 
   bool GetFixedOption(nlohmann::json& optionJson);

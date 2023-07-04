@@ -381,9 +381,11 @@ bool CTCCCenter::InitConfig() {
 void CTCCCenter::InitResource() {
   if (initialized) return;
   m_server->Init(m_cfg->serverOption);
-  ResourceMgr::GetInstance()->RegisterParseNotic("AlarmResource",
+  ResourceMgr::GetInstance()->RegisterParseNotic("ParseResource",
                                                  std::bind(&CTCCCenter::ParseRule, this, std::placeholders::_1));
   ResourceMgr::GetInstance()->RegisterClearNotic("ClearResource", std::bind(&CTCCCenter::ClearRule, this));
+  ResourceMgr::GetInstance()->RegisterFinishNotice("FinishResource",
+                                                   std::bind(&CTCCCenter::FinishParse, this, std::placeholders::_1));
 
   auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
   auto fileParamPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
@@ -588,6 +590,11 @@ void CTCCCenter::GetDebugConfig(std::string& result) {
 void CTCCCenter::ClearRule() {
   m_alarmMgr->ResetResource();
   m_storageMgr->ResetResource();
+}
+
+void CTCCCenter::FinishParse(size_t count) {
+  Info("bnorth:Alarm Rule Count:{}", m_alarmMgr->GetAlarmRuleCount());
+  Info("bnorth:Storage Rule Count:{}", m_storageMgr->GetStroageRuleCount());
 }
 int CTCCCenter::ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpots) {
   if (deviceSpots.thirdDid.empty() || deviceSpots.spotProxys.empty()) {

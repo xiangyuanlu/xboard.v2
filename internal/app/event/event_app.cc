@@ -507,7 +507,7 @@ int EventApp::WriteDB() {
     if (hasEvent) {
       std::lock_guard<std::mutex> lock(m_mutexEvent);
       m_dbOutput->Write(eventInfo);
-      m_mqOutput->Write(eventInfo);
+      // m_mqOutput->Write(eventInfo);
       std::this_thread::sleep_for(std::chrono::milliseconds(50));
     } else {
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
@@ -824,6 +824,7 @@ int EventApp::AddEvent(const EventInfo& eventInfo) {
   // std::lock_guard<std::mutex> lock(m_mutexEvent);
   // m_dbOutput->Write(eventInfo);
   m_eventCache->Push(eventInfo);
+  m_mqOutput->Write(eventInfo);
   SetSpotStatus(eventInfo);
   m_curEventNo++;
   return SUCCESS_X;

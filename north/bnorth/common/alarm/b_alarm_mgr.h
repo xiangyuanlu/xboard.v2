@@ -68,6 +68,7 @@ class BAlarmMgr {
   bool DelNotUpLoad(const std::string &eventId);
   bool GetNotUpLoad(std::vector<EventInfo> &events, int count);
   bool HasSendFailedAlarm();
+  int GetAlarmRuleCount() { return m_alarmRuleCount; }
 
  private:
   std::string GetRuleRequestJson(const std::string &op, const std::string &reId, const std::string &type,
@@ -81,6 +82,7 @@ class BAlarmMgr {
 
   std::unordered_map<std::string, ResourceData> m_mapResource;
   std::set<std::string> m_devices;
+  int m_alarmRuleCount;
 };
 }  // namespace xboard
 }  // namespace xbrother

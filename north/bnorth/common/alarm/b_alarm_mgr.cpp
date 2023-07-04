@@ -15,6 +15,7 @@ BAlarmMgr::~BAlarmMgr() {}
 int BAlarmMgr::Init() {
   m_activePtr = std::make_shared<BAlarmActive>();
   m_historyPtr = std::make_shared<BAlarmHistory>();
+  m_alarmRuleCount = 0;
   return SUCCESS_X;
 }
 
@@ -24,6 +25,7 @@ int BAlarmMgr::Clear() {
   m_activePtr->Clear();
   m_historyPtr->Clear();
   m_notUpLoad.clear();
+  m_alarmRuleCount = 0;
   ClearRule();
   return SUCCESS_X;
 }
@@ -81,6 +83,7 @@ int BAlarmMgr::AddRule(const string &reId, string &rule, const string &type) {
   std::string requestJson;
   std::string response;
   requestJson = GetRuleRequestJson(RULE_OP_ADD, reId, type, rule);
+  m_alarmRuleCount++;
   return m_lssuedAlarmRulefunc(requestJson, response);
 }
 

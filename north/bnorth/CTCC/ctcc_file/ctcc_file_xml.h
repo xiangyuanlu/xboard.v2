@@ -57,6 +57,9 @@ class CTCCFileXml : public BFileXml {
   int m_saveSize;
   int m_splitSize;
   int m_expire;
+
+  int m_HisCount;
+  int m_HistoryCount;
 };
 }  // namespace xboard
 }  // namespace xbrother
