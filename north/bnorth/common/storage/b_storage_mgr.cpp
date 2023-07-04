@@ -39,7 +39,7 @@ int StorageMgr::Init() {
 
 int StorageMgr::TimerLoop() {
   while (m_started) {
-    std::lock_guard<std::mutex> lock(m_mutexRule);
+    // std::lock_guard<std::mutex> lock(m_mutexRule);
     for (auto &handle : m_reid2Storage) {
       handle.second->Check();
     }
@@ -105,12 +105,6 @@ int StorageMgr::AddStorageRule(const std::string &reId, const std::string &rule)
   // StorageOptionDBHelper::GetInstance()->GetOptionDB()->AddStorage(reId, rule);
   IBStorage *stoageHandle = CreateStorage(rule);
   if (stoageHandle) m_reid2Storage[reId] = stoageHandle;
-  /*auto it = m_reid2Storage.find(reId);
-  if (it == m_reid2Storage.end()) {
-    IBStorage *stoageHandle = CreateStorage(rule);
-    if (stoageHandle) m_reid2Storage[reId] = stoageHandle;
-  } else {
-  }*/
   return SUCCESS_X;
 }
 
