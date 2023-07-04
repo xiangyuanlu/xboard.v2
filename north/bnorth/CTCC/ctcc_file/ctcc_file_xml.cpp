@@ -183,6 +183,7 @@ int CTCCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
     std::string strPath = m_filePath + "/" + m_strHistoryFile;
     std::ofstream out(strPath);
     out << m_docHistory;
+    m_HistoryCount = 0;
 
     //文件分割
     if (m_HistoryCount * ONEHISTORYSIZE > m_splitSize * 1024) {
@@ -193,7 +194,6 @@ int CTCCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
 
       m_deviceListHistory->remove_all_nodes();
       m_deviceListHistory->remove_all_attributes();
-      m_HistoryCount = 0;
     }
   }
   return SUCCESS_X;
@@ -245,6 +245,7 @@ int CTCCFileXml::SaveHis(const std::string& path, const BaseData& data) {
     std::string strPath = m_filePath + "/" + m_strHisFile;
     std::ofstream out(strPath);
     out << m_docHis;
+    m_HisCount = 0;
 
     if (m_HisCount * ONEHISSIZE >= m_splitSize * 1024) {
       std::string strHisPath = m_filePath + "/HisIndex.txt";
@@ -254,7 +255,6 @@ int CTCCFileXml::SaveHis(const std::string& path, const BaseData& data) {
 
       m_deviceListHis->remove_all_nodes();
       m_deviceListHis->remove_all_attributes();
-      m_HisCount = 0;
     }
   }
   return SUCCESS_X;
