@@ -2,7 +2,6 @@
 
 #include "CTCC_center.h"
 #include "CTCC_define.h"
-#include "CTCC_message.h"
 #include "alarm/b_alarm_mgr.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/system/system.h"
@@ -27,11 +26,10 @@ std::string CTCCClient::GetStatusDescription(BClientState clientState) {
 }
 
 void CTCCClient::InitMessageProxy() {
+  //发送的包带时间戳和签名,回复的包不要求带时间戳和签名
   auto messageProxy = std::make_shared<SoapMessageProxy>(
       std::make_shared<SafetyStringConverter>(soapTemplateMgr.GetInputTemplate(), m_registerConf.password),
-      std::make_shared<SafetySoapMessageConverter>(soapTemplateMgr.GetOutputTemplate(), m_registerConf.password));
-  // SC注册机和采集机的回包格式不同
-  m_regularRespMsgCvt = std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate());
+      std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate()));
   m_clientFactory.UpdateMessageProxy(messageProxy);
 }
 
@@ -184,9 +182,7 @@ void CTCCClient::Release() {
  * @return 见ResponseType Success表示完全成功
  */
 ResponseType CTCCClient::SendToSCRegister(const SoapMessage& req, SoapResponse& resp) {
-  if (m_clientFactory.GetClient(m_registerConf.URL)
-          ->SendRequest(m_registerConf.URL, req, m_clientFactory.GetMessageProxy()->GetStringConverter(), resp,
-                        m_regularRespMsgCvt)) {
+  if (m_clientFactory.GetClient(m_registerConf.URL)->SendRequest(m_registerConf.URL, req, resp)) {
     CommonACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
     if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.Result == EnumResult::SUCCESS_CODE)
@@ -209,9 +205,7 @@ ResponseType CTCCClient::SendToSCWorker(const SoapMessage& req, SoapResponse& re
     return ResponseType::ServerFailure;
   }
 
-  if (m_clientFactory.GetClient(m_SCConf.URL)
-          ->SendRequest(m_SCConf.URL, req, m_clientFactory.GetMessageProxy()->GetStringConverter(), resp,
-                        m_regularRespMsgCvt)) {
+  if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
     CommonACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
     if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.Result == EnumResult::SUCCESS_CODE)
@@ -400,53 +394,29 @@ bool CTCCClient::UploadAlarm(const EventInfo& eventInfo) {
     Error("bnorth: SC service not available when {}", __FUNCTION__);
     return false;
   }
-  //
-  auto paddingZeros = [](const std::string& str, int paddingSize) -> std::string {
-    if (str.empty() || str.length() >= size_t(paddingSize)) return str;
-    std::string paddedStr = str;
-    paddedStr.insert(paddedStr.begin(), paddingSize - str.length(), '0');
-    return paddedStr;
-  };
 
-  CommonAlarmInfo<TAlarmList> respInfo;
-  TAlarmInfo alarm;
-  int index = eventInfo.ruleId.find("-");
-  std::string deviceID = eventInfo.ruleId.substr(0, index);  //第三方的设备id
-  std::string spid = eventInfo.ruleId.substr(index + 1);     //第三方的设备id
-  alarm.SUID = CTCCCenter::GetInstance().GetCTCCConfig()->localInfoConf.SUID;
-  alarm.SerialNo = paddingZeros(eventInfo.number, 10);
-  alarm.DeviceID = deviceID;
-  alarm.SPID = spid;
-  alarm.AlarmDesc = eventInfo.description;
-  alarm.StartTime = xbrother::util::GetLocalTime(eventInfo.state.createtime);
-  alarm.EndTime = xbrother::util::GetLocalTime(eventInfo.state.recovetime);
-  alarm.AlarmLevel = EnumAlarmLevel(eventInfo.level);
-  alarm.AlarmFlag = eventInfo.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
-  alarm.TriggerVal = atof(eventInfo.state.snapshot.c_str());
-  respInfo.Values.TAlarmList.push_back(alarm);
-
-  SoapMessage req({"SEND_ALARM", "601"}, std::make_shared<UserData>(respInfo));
-
-  //注册的回包可能没有时间戳和签名
-  const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
-
-  const auto& soapClient = m_clientFactory.GetClient(m_SCConf.URL);
+  CommonAlarmInfo<TAlarmList> reqInfo;
+  TAlarmInfo alarmInfo;
+  if (!EventInfo2TAlarmInfo(eventInfo, alarmInfo)) {
+    Error("bnorth: spot (resource_ID: {}) UploadAlarm with unknown ruleID: {}", eventInfo.resourceId, eventInfo.ruleId);
+    return false;
+  }
+  reqInfo.Values.TAlarmList.push_back(alarmInfo);
+  SoapMessage req({CTCCPkType::SEND_ALARM, CTCCPkType::SEND_ALARM_CODE}, std::make_shared<UserData>(reqInfo));
 
   SoapResponse resp;
-
-  if (soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_regularRespMsgCvt)) {
+  if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
     m_tryTime = 0;
     UploadAlarmACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
     if (ackInfo.Result == EnumResult::SUCCESS) {
       //告警上报成功
-      Info("bnorth: SEND_ALARM SUCCESS");
+      Info("bnorth: Device_ID:{}, SPID:{} SEND_ALARM SUCCESS", alarmInfo.DeviceID, alarmInfo.SPID);
       return true;
     } else {
       //告警上报失败
       Error("bnorth: UploadAlarm {} Failed, FailureCode:{}, FailureCause:{}", m_SCConf.URL, ackInfo.FailureCode,
             ackInfo.FailureCause);
-      // auto alarmMgr = CTCCCenter::GetInstance().GetAlarmMgr()->
       CTCCCenter::GetInstance().GetAlarmMgr()->AddNotUpLoad(eventInfo);
     }
     if (!ackInfo.FailureSerialNo.empty()) {
@@ -465,45 +435,18 @@ bool CTCCClient::UploadUnreportedAlarms(std::vector<EventInfo>& events) {
     Error("bnorth: SC service not available when {}", __FUNCTION__);
     return false;
   }
-  //
-  auto paddingZeros = [](const std::string& str, int paddingSize) -> std::string {
-    if (str.empty() || str.length() >= size_t(paddingSize)) return str;
-    std::string paddedStr = str;
-    paddedStr.insert(paddedStr.begin(), paddingSize - str.length(), '0');
-    return paddedStr;
-  };
 
-  auto removeZeros = [](const std::string& str) -> std::string {
-    auto nonZeroIndex = std::find_if(str.begin(), str.end(), [](char c) { return c != '0'; });
-    return (nonZeroIndex != str.end()) ? std::string(nonZeroIndex, str.end()) : "0";
-  };
   CommonAlarmInfo<TAlarmList> respInfo;
   for (auto& eventInfo : events) {
-    TAlarmInfo alarm;
-    int index = eventInfo.ruleId.find("-");
-    std::string deviceID = eventInfo.ruleId.substr(0, index);  //第三方的设备id
-    std::string spid = eventInfo.ruleId.substr(index + 1);     //第三方的设备id
-    alarm.SUID = CTCCCenter::GetInstance().GetCTCCConfig()->localInfoConf.SUID;
-    alarm.SerialNo = paddingZeros(eventInfo.number, 10);
-    alarm.DeviceID = deviceID;
-    alarm.SPID = spid;
-    alarm.AlarmDesc = eventInfo.description;
-    alarm.StartTime = xbrother::util::GetLocalTime(eventInfo.state.createtime);
-    alarm.EndTime = xbrother::util::GetLocalTime(eventInfo.state.recovetime);
-    alarm.AlarmLevel = EnumAlarmLevel(eventInfo.level);
-    alarm.AlarmFlag = eventInfo.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
-    alarm.TriggerVal = atof(eventInfo.state.snapshot.c_str());
-    respInfo.Values.TAlarmList.push_back(alarm);
+    TAlarmInfo alarmInfo;
+    if (!EventInfo2TAlarmInfo(eventInfo, alarmInfo)) continue;
+    respInfo.Values.TAlarmList.push_back(alarmInfo);
   }
 
-  SoapMessage req({"SEND_ALARM", "601"}, std::make_shared<UserData>(respInfo));
-
-  //注册的回包可能没有时间戳和签名
-  const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
-  const auto& soapClient = m_clientFactory.GetClient(m_SCConf.URL);
+  SoapMessage req({CTCCPkType::SEND_ALARM, CTCCPkType::SEND_ALARM_CODE}, std::make_shared<UserData>(respInfo));
 
   SoapResponse resp;
-  if (soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_regularRespMsgCvt)) {
+  if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
     UploadAlarmACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
     if (ackInfo.Result == EnumResult::SUCCESS) {
@@ -520,7 +463,7 @@ bool CTCCClient::UploadUnreportedAlarms(std::vector<EventInfo>& events) {
     if (!ackInfo.FailureSerialNo.empty()) {
       for (auto& failure : ackInfo.FailureSerialNo) {
         for (auto& eventInfo : events) {
-          if (eventInfo.number == removeZeros(failure)) {
+          if (eventInfo.number == bnorth_util::TrimLeftZero(failure)) {
             int tryTime;
             if (eventInfo.extends.empty()) {
               tryTime = 0;
@@ -548,12 +491,9 @@ bool CTCCClient::AskSchemeconfig() {
   reqInfo.SUID = CTCCCenter::GetInstance().GetCTCCConfig()->localInfoConf.SUID;
   SoapMessage req({CTCCPkType::ASK_SCHEMECONFIG, CTCCPkType::ASK_SCHEMECONFIG_CODE},
                   std::make_shared<UserData>(reqInfo));
-  const auto& soapClient = m_clientFactory.GetClient(m_SCConf.URL);
-  //确认注册的回包可能没有时间戳和签名
-  const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
 
   SoapResponse resp;
-  if (!soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_regularRespMsgCvt)) {
+  if (!m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
     return false;
   }
   CommonACKInfo ackInfo;
@@ -576,12 +516,9 @@ bool CTCCClient::AskFactotyConfig() {
   reqInfo.SUID = CTCCCenter::GetInstance().GetCTCCConfig()->localInfoConf.SUID;
   SoapMessage req({CTCCPkType::ASK_FACTORYCONFIG, CTCCPkType::ASK_FACTORYCONFIG_CODE},
                   std::make_shared<UserData>(reqInfo));
-  const auto& soapClient = m_clientFactory.GetClient(m_SCConf.URL);
-  //确认注册的回包可能没有时间戳和签名
-  const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
 
   SoapResponse resp;
-  if (!soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_regularRespMsgCvt)) {
+  if (!m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
     return false;
   }
   CommonACKInfo ackInfo;
@@ -607,12 +544,8 @@ bool CTCCClient::SendFactotyConfig() {
   SoapMessage req({CTCCPkType::ASK_FACTORYCONFIG, CTCCPkType::ASK_FACTORYCONFIG_CODE},
                   std::make_shared<UserData>(reqInfo));
 
-  const auto& soapClient = m_clientFactory.GetClient(m_SCConf.URL);
-  //确认注册的回包可能没有时间戳和签名
-  const auto& strCvt = m_clientFactory.GetMessageProxy()->GetStringConverter();
-
   SoapResponse resp;
-  if (!soapClient->SendRequest(m_SCConf.URL, req, strCvt, resp, m_regularRespMsgCvt)) {
+  if (!m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
     return false;
   }
   CommonACKInfo ackInfo;
@@ -643,7 +576,6 @@ SoapMessage CTCCClient::CreateRequestMsg(const std::string& pkType, const nlohma
     return SoapMessage({CTCCPkType::ASK_FACTORYCONFIG, CTCCPkType::ASK_FACTORYCONFIG_CODE},
                        std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == CTCCPkType::SEND_FACTORYCONFIG) {
-    std::cout << "arg:" << args.dump() << std::endl;
     FactoryConfigInfo reqInfo(args);
     return SoapMessage({CTCCPkType::SEND_FACTORYCONFIG, CTCCPkType::SEND_FACTORYCONFIG_CODE},
                        std::make_shared<UserData>(reqInfo, 2, ' '));
@@ -667,6 +599,26 @@ SoapMessage CTCCClient::CreateRequestMsg(const std::string& pkType, const nlohma
                        std::make_shared<UserData>(reqInfo, 2, ' '));
   }
   return SoapMessage();
+}
+
+bool CTCCClient::EventInfo2TAlarmInfo(const EventInfo& eventInfo, TAlarmInfo& alarmInfo) {
+  auto index = eventInfo.ruleId.find("-");
+  if (index == std::string::npos) {
+    //不属于B接口配置的告警规则,无法从ruleId获取DeviceID和SPID
+    return false;
+  }
+  alarmInfo.DeviceID = eventInfo.ruleId.substr(0, index);
+  alarmInfo.SPID = eventInfo.ruleId.substr(index + 1);
+
+  alarmInfo.SUID = CTCCCenter::GetInstance().GetCTCCConfig()->localInfoConf.SUID;
+  alarmInfo.SerialNo = bnorth_util::PaddingLeftZeros(eventInfo.number, 10);
+  alarmInfo.StartTime = util::GetLocalTime(eventInfo.state.createtime);
+  alarmInfo.EndTime = util::GetLocalTime(eventInfo.state.recovetime);
+  alarmInfo.TriggerVal = atof(eventInfo.state.snapshot.c_str());
+  alarmInfo.AlarmLevel = EnumAlarmLevel(eventInfo.level);
+  alarmInfo.AlarmFlag = eventInfo.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
+  alarmInfo.AlarmDesc = eventInfo.description;
+  return true;
 }
 
 }  // namespace xboard

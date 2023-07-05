@@ -10,6 +10,8 @@ SEND_ALARM 601
 #pragma once
 #include <condition_variable>
 
+#include "CTCC_message.h"
+#include "internal/app/event/event_struct.h"
 #include "src/b_client.h"
 
 namespace xbrother {
@@ -85,6 +87,8 @@ class CTCCClient : public BClient {
  private:
   SoapMessage CreateRequestMsg(const std::string& pkType, const nlohmann::json& args);
 
+  bool EventInfo2TAlarmInfo(const EventInfo& eventInfo, TAlarmInfo& alarmInfo);
+
  private:
   RegisterConf m_registerConf;       // SC注册机配置
   CTCCSCConf m_SCConf;               // SC采集机配置
@@ -92,8 +96,6 @@ class CTCCClient : public BClient {
   std::atomic<bool> m_runFlag;       //运行状态。如果为false，停止所有活动
   std::mutex m_runMtx;               //运行状态互斥量
   std::condition_variable m_runVar;  //运行状态条件变量
-
-  std::shared_ptr<SoapMessageConverter> m_regularRespMsgCvt;  //无时间戳和签名的解码器
   int m_tryTime{0};
 };
 
