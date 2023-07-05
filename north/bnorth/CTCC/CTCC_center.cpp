@@ -42,25 +42,19 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
 void CTCCCenter::TimeLoop() {
   while (m_startFlag) {
     UploadUnreportedAlarms();
-    // std::cout<<"time:"<<xbrother::util::GetLocalTime()<<std::endl;
-    // std::cout<<"CPU:"<<xbrother::util::
-    // std::cout<<"CPU:"xbrother::util::GetCpuUsageRatio()<<"%"<<std::endl;
-    // std::stringstream cpuStream;
-    // cpuStream << std::fixed << std::setprecision(2) << xbrother::util::GetCpuUsageRatio() << "%";
-    // std::cout << "CPU:" << cpuStream.str() << std::endl;
     std::unique_lock<std::mutex> lock(m_loopMtx);
     m_loopVar.wait_for(lock, std::chrono::seconds(30), [&] { return !m_startFlag; });
   }
 }
 
 void CTCCCenter::UploadUnreportedAlarms() {
-  std::vector<EventInfo> events;
+  /*std::vector<EventInfo> events;
   const int maxCount = 50;
   BCenter::GetAlarmMgr()->GetNotUpLoad(events, maxCount);
   if (events.empty()) return;
   for (auto clientIt : m_clientMgr->GetAllClients()) {
     clientIt.second->UploadUnreportedAlarms(events);
-  }
+  }*/
 }
 
 bool CTCCCenter::GetStdConfig2Ftp() {
@@ -392,7 +386,7 @@ void CTCCCenter::InitResource() {
   m_storageMgr = std::make_shared<CTCCStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.SUID);
   m_storageMgr->Init();
 
-  m_alarmMgr = std::make_shared<BAlarmMgr>();
+  m_alarmMgr = std::make_shared<BAlarmMgr>(m_cfg->alarmConf);
   m_alarmMgr->Init();
   SetCallBack();
 

@@ -446,14 +446,13 @@ bool CTCCClient::UploadAlarm(const EventInfo& eventInfo) {
       //告警上报失败
       Error("bnorth: UploadAlarm {} Failed, FailureCode:{}, FailureCause:{}", m_SCConf.URL, ackInfo.FailureCode,
             ackInfo.FailureCause);
-      // auto alarmMgr = CTCCCenter::GetInstance().GetAlarmMgr()->
-      CTCCCenter::GetInstance().GetAlarmMgr()->AddNotUpLoad(eventInfo);
+      // CTCCCenter::GetInstance().GetAlarmMgr()->AddNotUpLoad(eventInfo);
     }
     if (!ackInfo.FailureSerialNo.empty()) {
     }
   } else {
     // SC断开连接
-    CTCCCenter::GetInstance().GetAlarmMgr()->AddNotUpLoad(eventInfo);
+    // CTCCCenter::GetInstance().GetAlarmMgr()->AddNotUpLoad(eventInfo);
     m_tryTime++;
   }
 
@@ -510,7 +509,7 @@ bool CTCCClient::UploadUnreportedAlarms(std::vector<EventInfo>& events) {
       //告警上报成功
       Info("bnorth: SEND_ALARM SUCCESS");
       for (auto& eventInfo : events) {
-        CTCCCenter::GetInstance().GetAlarmMgr()->DelNotUpLoad(eventInfo.number);
+        // CTCCCenter::GetInstance().GetAlarmMgr()->DelNotUpLoad(eventInfo.number);
       }
       return true;
     } else {
@@ -528,7 +527,7 @@ bool CTCCClient::UploadUnreportedAlarms(std::vector<EventInfo>& events) {
               tryTime = atoi(eventInfo.extends.c_str());
             }
             eventInfo.extends = std::to_string(tryTime);
-            CTCCCenter::GetInstance().GetAlarmMgr()->AddNotUpLoad(eventInfo);
+            // CTCCCenter::GetInstance().GetAlarmMgr()->AddNotUpLoad(eventInfo);
             break;
           }
         }

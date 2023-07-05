@@ -654,10 +654,11 @@ std::shared_ptr<UserData> CTCCServer::GetSUInfo(const std::shared_ptr<UserData>&
   if (tryOut) {
     respInfo.Result = EnumResult::FAILURE;
     respInfo.FailureCode = EnmuFailure::Alarm_Sending_Failed;
-  } else if (CTCCCenter::GetInstance().GetAlarmMgr()->HasSendFailedAlarm()) {
-    respInfo.Result = EnumResult::FAILURE;
-    respInfo.FailureCode = EnmuFailure::Alarm_Failed;
   }
+  //  else if (CTCCCenter::GetInstance().GetAlarmMgr()->HasSendFailedAlarm()) {
+  //   respInfo.Result = EnumResult::FAILURE;
+  //   respInfo.FailureCode = EnmuFailure::Alarm_Failed;
+  // }
 
   std::stringstream cpuStream, memStream;
   cpuStream << std::fixed << std::setprecision(2) << xbrother::util::GetCpuUsageRatio() << "%";

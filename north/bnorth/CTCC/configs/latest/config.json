@@ -40,5 +40,9 @@
         "disconnectedCycle": 60,
         "failureThreshold": 3,
         "perRetryTimes": 3
+    },
+    "alarmConf": {
+        "unreportedRetentionTime": 72,
+        "unreportedMaxCount": 10000
     }
 }

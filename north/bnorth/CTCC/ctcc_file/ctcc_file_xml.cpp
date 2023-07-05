@@ -77,8 +77,10 @@ int CTCCFileXml::Init(const std::string& path, const std::string& SUID) {
     Error("bnorths: {}:file config parse error,use default confing", path);
   }
 
-  m_HisCount = 0;
-  m_HistoryCount = 0;
+  m_HisSaveCount = 0;
+  m_HisSplitCount = 0;
+  m_HistorySaveCount = 0;
+  m_HistorySplitCount = 0;
   auto strTmpDate = xbrother::util::GetDateFileName();
   m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
   m_filePath = m_basePath + "/" + m_date;
@@ -173,20 +175,21 @@ int CTCCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
       m_docHistory.allocate_attribute("PeriodStart", m_docHistory.allocate_string(ctccData.periodStart.c_str())));
   signal->append_attribute(
       m_docHistory.allocate_attribute("PeriodEnd", m_docHistory.allocate_string(ctccData.periodEnd.c_str())));
-  m_HistoryCount++;
+  m_HistorySaveCount++;
 
   // std::string strText;
   // rapidxml::print(std::back_inserter(strText), m_docHistory, 0);
   // if (strText.size() >= size_t(m_saveSize * 1024)) {
-  if (m_HistoryCount * ONEHISTORYSIZE > m_saveSize * 1024) {
+  if (m_HistorySaveCount * ONEHISTORYSIZE > m_saveSize * 1024) {
     xbrother::util::MakePath(m_filePath);
     std::string strPath = m_filePath + "/" + m_strHistoryFile;
     std::ofstream out(strPath);
     out << m_docHistory;
-    m_HistoryCount = 0;
+    m_HistorySplitCount += m_HistorySaveCount;
+    m_HistorySaveCount = 0;
 
     //文件分割
-    if (m_HistoryCount * ONEHISTORYSIZE > m_splitSize * 1024) {
+    if (m_HistorySplitCount * ONEHISTORYSIZE > m_splitSize * 1024) {
       std::string strHistoryPath = m_filePath + "/HistoryIndex.txt";
       std::ofstream outIndex(strHistoryPath);
       outIndex << ++m_historyIndex;
@@ -194,6 +197,7 @@ int CTCCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
 
       m_deviceListHistory->remove_all_nodes();
       m_deviceListHistory->remove_all_attributes();
+      m_HistorySplitCount = 0;
     }
   }
   return SUCCESS_X;
@@ -235,19 +239,20 @@ int CTCCFileXml::SaveHis(const std::string& path, const BaseData& data) {
       m_docHis.allocate_attribute("Meanings", m_docHis.allocate_string(ctccData.meanings.c_str())));
   signal->append_attribute(
       m_docHis.allocate_attribute("RecordTime", m_docHis.allocate_string(ctccData.recordTime.c_str())));
-  m_HisCount++;
+  m_HisSaveCount++;
 
   // std::string strText;
   // rapidxml::print(std::back_inserter(strText), m_docHis, 0);
   // if (strText.size() >= size_t(m_saveSize * 1024)) {
-  if (m_HisCount * ONEHISSIZE >= m_saveSize * 1024) {
+  if (m_HisSaveCount * ONEHISSIZE >= m_saveSize * 1024) {
     xbrother::util::MakePath(m_filePath);
     std::string strPath = m_filePath + "/" + m_strHisFile;
     std::ofstream out(strPath);
     out << m_docHis;
-    m_HisCount = 0;
+    m_HisSplitCount += m_HisSaveCount;
+    m_HisSaveCount = 0;
 
-    if (m_HisCount * ONEHISSIZE >= m_splitSize * 1024) {
+    if (m_HisSplitCount * ONEHISSIZE >= m_splitSize * 1024) {
       std::string strHisPath = m_filePath + "/HisIndex.txt";
       std::ofstream outIndex(strHisPath);
       outIndex << ++m_hisIndex;
@@ -255,6 +260,7 @@ int CTCCFileXml::SaveHis(const std::string& path, const BaseData& data) {
 
       m_deviceListHis->remove_all_nodes();
       m_deviceListHis->remove_all_attributes();
+      m_HisSplitCount = 0;
     }
   }
   return SUCCESS_X;
@@ -279,8 +285,6 @@ int CTCCFileXml::Reset(const std::string& path) {
   std::string strHistoryPath = m_filePath + "/HisIndex.txt";
   std::ofstream outHistoryIndex(strHistoryPath);
   outHistoryIndex << m_historyIndex;
-  m_HisCount = 0;
-  m_HistoryCount = 0;
 
   RemoveExpireDir();
 

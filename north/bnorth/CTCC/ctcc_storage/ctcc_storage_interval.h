@@ -23,9 +23,6 @@ class CTCCStorageByInterval : public BStorageByInterval {
   int Check() override;
 
  private:
-  //线程相关
-  int TimerLoop();  //循环检测
-
   time_t GetCurTime();
 
   time_t GetNextTime(int interval);
@@ -37,11 +34,6 @@ class CTCCStorageByInterval : public BStorageByInterval {
   void Save2File();
   std::string Time2String(time_t time);
 
- protected:
-  // StorageRule m_rule{};
-  // std::string m_path{};
-  // std::string m_date{};
-  // SpotValue m_lastValue{};
  private:
   SpotValue m_minValue{};
   SpotValue m_maxValue{};

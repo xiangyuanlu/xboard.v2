@@ -58,8 +58,10 @@ class CTCCFileXml : public BFileXml {
   int m_splitSize;
   int m_expire;
 
-  int m_HisCount;
-  int m_HistoryCount;
+  int m_HisSaveCount;
+  int m_HisSplitCount;
+  int m_HistorySaveCount;
+  int m_HistorySplitCount;
 };
 }  // namespace xboard
 }  // namespace xbrother

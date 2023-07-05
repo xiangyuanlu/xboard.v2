@@ -38,5 +38,6 @@ struct CTCCConf {
   DebugConf debugConf;
   HeartbeatConf heartbeatConf;
   std::shared_ptr<SoapServerOption> serverOption;  //端口、路径、白名单
-  XPACK(O(commonConf, localInfoConf, debugConf, heartbeatConf));
+  AlarmConf alarmConf;
+  XPACK(O(commonConf, localInfoConf, debugConf, heartbeatConf, alarmConf));
 };
