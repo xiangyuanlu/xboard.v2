@@ -661,7 +661,7 @@ int CTCCCenter::ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpo
       if (resourceData.alarmLevel.empty() || resourceData.alarmLevel == "0" || resourceData.alarmThreshold.empty() ||
           resourceData.operators.empty() || resourceData.optionID.empty() || resourceData.startDelay.empty() ||
           resourceData.endDelay.empty()) {
-        Error("bnorth: deviceid:{},spid:{} alarm rule data error", resourceData.deviceID, resourceData.SPID);
+        Error("bnorth: deviceid:{}, spid:{} alarm rule data incomplete", resourceData.deviceID, resourceData.SPID);
         continue;
       }
       AlarmDataConvert::Resource2CTCCRule(resourceData, ruleObj);
@@ -673,7 +673,7 @@ int CTCCCenter::ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpo
     if (EnumType(atoi(resourceData.SPType.c_str())) == EnumType::AI ||
         EnumType(atoi(resourceData.SPType.c_str())) == EnumType::DI) {
       if (resourceData.absoluteVal.empty() && resourceData.relativeVal.empty() && resourceData.period.empty()) {
-        Error("bnorth: deviceid:{},spid:{} storage rule data error", resourceData.deviceID, resourceData.SPID);
+        Error("bnorth: deviceid:{}, spid:{} storage rule data incomplete", resourceData.deviceID, resourceData.SPID);
         continue;
       }
       StorageRule storageRule;

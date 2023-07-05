@@ -6,7 +6,6 @@
 #include <nlohmann/json.hpp>
 
 #include "b_conf.h"
-#include "internal/app/event/event_struct.h"
 #include "soap_template_mgr.h"
 #include "webservice/soap_client_factory.h"
 

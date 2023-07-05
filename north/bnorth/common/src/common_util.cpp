@@ -62,6 +62,18 @@ std::string Trim(const std::string& str) {
   return str.substr(first, last - first + 1);
 }
 
+std::string TrimLeftZero(const std::string& str) {
+  auto nonZeroIndex = std::find_if(str.begin(), str.end(), [](char c) { return c != '0'; });
+  return (nonZeroIndex != str.end()) ? std::string(nonZeroIndex, str.end()) : "0";
+}
+
+std::string PaddingLeftZeros(const std::string& str, std::size_t formatSize) {
+  if (str.empty() || str.length() >= formatSize) return str;
+  std::string paddedStr = str;
+  paddedStr.insert(paddedStr.begin(), formatSize - str.length(), '0');
+  return paddedStr;
+}
+
 //获取TF卡名称
 std::string GetTFCard() {
   FILE* pp = popen("cat /proc/mounts | grep \"/media/mmcblk\"", "r");
