@@ -13,6 +13,7 @@
 #include "internal/pkg/env/env.h"
 #include "internal/pkg/platform/platform.h"
 #include "internal/pkg/util/valuetrans.h"
+#include "internal/pkg/env/env.h"
 #include "pkg/cmdbapi/resource_helper.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
@@ -1063,7 +1064,8 @@ int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request
     js["substitutes"] = jsSubstitute;
     std::string path = "";
     if (isV3_) {
-      path = "/opt/data/glusterfsdata/mount/xtemplate.v2/substitute";
+      std::string  rootfsPath = xbrother::EnvVar::GetInstance()->GetEnvString("RT_ROOT_PATH");
+      path = rootfsPath +"/opt/data/glusterfsdata/mount/xtemplate.v2/substitute";
     } else {
       path = "/xbrother/data/substitute";
     }

@@ -2,6 +2,8 @@
 
 #include <iostream>
 
+#include "internal/pkg/env/env.h"
+
 #include "abstract_agent.h"
 #include "config/collect_config.h"
 #include "log/log.h"
@@ -140,7 +142,8 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
 
         std::string lua_file = "/xbrother/app/xtemplate/protocol/" + lua_name;
         if (access(lua_file.c_str(), F_OK) != 0) {
-          lua_file = "/opt/data/glusterfsdata/mount/xtemplate.v2/protocol/" + lua_name;
+          std::string  rootfsPath = xbrother::EnvVar::GetInstance()->GetEnvString("RT_ROOT_PATH");
+          lua_file = rootfsPath + "/opt/data/glusterfsdata/mount/xtemplate.v2/protocol/" + lua_name;
         }
         bool lua_f = ins.SetLuaFile(lua_file);
         if (false == lua_f) {

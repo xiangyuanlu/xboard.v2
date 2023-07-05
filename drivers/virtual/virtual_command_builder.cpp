@@ -15,6 +15,7 @@
 #include "protocol/virtual_command.h"
 #include "spot_build.h"
 #include "util/util.h"
+#include "internal/pkg/env/env.h"
 
 using namespace xbrother;
 
@@ -51,7 +52,8 @@ int VirtualCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> tem
   if (access(limit_path.c_str(), F_OK) == 0) {
     is_exist = true;
   } else {
-    limit_path = "/opt/data/glusterfsdata/mount/xtemplate.v2/limit/" + board->board_info_->resource_id + ".json";
+    std::string  rootfsPath = xbrother::EnvVar::GetInstance()->GetEnvString("RT_ROOT_PATH");
+    limit_path = rootfsPath + "/opt/data/glusterfsdata/mount/xtemplate.v2/limit/" + board->board_info_->resource_id + ".json";
     if (access(limit_path.c_str(), F_OK) == 0) is_exist = true;
   }
   if (is_exist) {
@@ -142,8 +144,11 @@ int VirtualCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> tem
       if (access("/xbrother/data/limit", F_OK) != 0) system("mkdir -p /xbrother/data/limit");
       std::ofstream("/xbrother/data/limit/" + board->board_info_->resource_id + ".json") << std::setw(4) << jsLimit;
     } else {
-      if (access("/opt/data/glusterfsdata/mount/xtemplate.v2/limit", F_OK) != 0) system("mkdir -p /opt/data/glusterfsdata/mount/xtemplate.v2/limit");
-      std::ofstream("/opt/data/glusterfsdata/mount/xtemplate.v2/limit/" + board->board_info_->resource_id + ".json") << std::setw(4) << jsLimit;
+      std::string  rootfsPath = xbrother::EnvVar::GetInstance()->GetEnvString("RT_ROOT_PATH");
+      std::string limitPath = rootfsPath + "/opt/data/glusterfsdata/mount/xtemplate.v2/limit";
+      std::string limitCmd = "mkdir -p "+limitPath;
+      if (access(limitPath.c_str(), F_OK) != 0) system(limitCmd.c_str());
+      std::ofstream(limitPath + "/" + board->board_info_->resource_id + ".json") << std::setw(4) << jsLimit;
     }
   }
 

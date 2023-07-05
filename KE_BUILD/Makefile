@@ -71,8 +71,6 @@ noparam:
 	@echo '请输入相关执行参数: install, uninstall'
 	@exit 1
 
-
-
 build:
 	##测试构建环境参数,示例 make build -e PLATFORM=centos PACKAGES_MODEL=release TAG_VERSION=1.0.0
 	$(if $(SERVICE),    @echo "'SERVICE' parameter is legal，value is '$(SERVICE)'",        @echo "'SERVICE' parameter is illegal" && exit 1)
@@ -176,8 +174,12 @@ install: deploy_env
 	rm -rf ./build_$(PLATFORM)
 	cp -rf ./xboardConsole ./bin/xboardConsole
 	sed -i 's#INSTALL_PATH#$(shell realpath $(shell pwd))#g' config/env.json
+	sed -i 's#RUNTIME_ROOTFS#$(RUNTIME_ROOTFS)#g' config/env.json
+	sed -i 's#@RUNTIME_ROOTFS@#$(RUNTIME_ROOTFS)#g' config/collect_ke.json
 	sed -i 's#^MAINPATH=.*#MAINPATH=$(shell realpath $(shell pwd))#' bin/xboardConsole
-	sed -i 's#@LOGPATH@#/opt/log#g' config/xboard.json
+	sed -i 's#@RUNTIME_ROOTFS@#$(RUNTIME_ROOTFS)#g' bin/xboardConsole
+	sed -i 's#@LOGPATH@#$(RUNTIME_ROOTFS)/opt/log#g' config/xboard.json
+	
 	
 	##代理
 	cp -rf ./config/xboard.toml $(RUNTIME_ROOTFS)/etc/confd/conf.d/xboard.toml
@@ -187,9 +189,16 @@ install: deploy_env
 	cp -rf ./plugins/* $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/plugins
 	cp -rf ./config/agents.json $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/plugins
 	sed -i "s/@TIMESTAMP@/${TIME}/g" $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/plugins/agents.json
+
 	##程序依赖的系统库目录
 	-mkdir -p $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)
 	cp -rf ./libsystem_$(PLATFORM)/* $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)
+
+	## rootless and user install rootfs ,using patchelf cmd, and would modify bin file
+	if [ ! -e "/opt/data/glusterfsdata" ]; then \
+		patchelf --set-interpreter $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)/ld-linux-x86-64.so.2  ./bin/xboard.v2; \
+		patchelf --set-rpath $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM) ./bin/xboard.v2; \
+	fi
 
 	##安装服务monit配置
 	if ([[ "$(PLATFORM)" = "embedded" ]]); then \
@@ -201,18 +210,18 @@ install: deploy_env
 	cp -rf  ./config/ctl_$(SERVICE).yaml $(RUNTIME_ROOTFS)/etc/xnomd/pod/ctl_$(SERVICE).yaml
 	$(call env_exchange,$(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother)
 	
-	
-
 	##模板文件
 	mkdir -p $(RUNTIME_ROOTFS)/etc/confd/conf.d
 	mkdir -p $(RUNTIME_ROOTFS)/etc/confd/templates
+	## sed -i 's#@RUNTIME_ROOTFS@#$(RUNTIME_ROOTFS)#g'  ./config/collect_ke.json.tmpl
 	cp -rf ./config/collect_ke.json.tmpl $(RUNTIME_ROOTFS)/etc/confd/templates/collect_ke.json.tmpl
+	$(call env_exchange,$(RUNTIME_ROOTFS)/etc/confd/templates/collect_ke.json.tmpl)
 
 	##启动相关服务进程
 	@-monit > /dev/null 2>&1
 	@while [ `monit summary | grep -w $(SERVICE) | wc -l` -eq 0 ]; do monit > /dev/null 2>&1; monit reload > /dev/null 2>&1; sleep 0.2; done
 	if [ -e $(RUNTIME_ROOTFS)/etc/xnomd/shell/xboard.sh ]; then rm -rf $(RUNTIME_ROOTFS)/etc/xnomd/shell/xboard.sh;monit restart xnomd-agent > /dev/null 2>&1; fi
-	-monit KILL $(SERVICE)
+	-monit kill $(SERVICE)
 
 uninstall: deploy_env
 	##停止相关服务进程
