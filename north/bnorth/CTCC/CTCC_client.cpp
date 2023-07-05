@@ -617,7 +617,9 @@ bool CTCCClient::EventInfo2TAlarmInfo(const EventInfo& eventInfo, TAlarmInfo& al
   alarmInfo.TriggerVal = atof(eventInfo.state.snapshot.c_str());
   alarmInfo.AlarmLevel = EnumAlarmLevel(eventInfo.level);
   alarmInfo.AlarmFlag = eventInfo.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
-  alarmInfo.AlarmDesc = eventInfo.description;
+  alarmInfo.AlarmDesc = eventInfo.resourceInfo.name + "-" + eventInfo.description + "-" + eventInfo.state.snapshot;
+  alarmInfo.AlarmFriDesc = eventInfo.description;
+
   return true;
 }
 

@@ -230,8 +230,9 @@ struct TAlarmInfo {
   EnumAlarmLevel AlarmLevel;
   EnumFlag AlarmFlag;
   std::string AlarmDesc;
+  std::string AlarmFriDesc;
 
-  XPACK(O(SerialNo, SUID, DeviceID, SPID, StartTime, EndTime, TriggerVal, AlarmLevel, AlarmFlag, AlarmDesc));
+  XPACK(O(SerialNo, SUID, DeviceID, SPID, StartTime, EndTime, TriggerVal, AlarmLevel, AlarmFlag, AlarmDesc,AlarmFriDesc));
 };
 
 struct TAlarmList {

@@ -14,8 +14,8 @@
 #include "pkg/util/log/log.h"
 #include "pkg/util/system/system.h"
 
-#define ONEHISSIZE 194
-#define ONEHISTORYSIZE 97
+#define ONEHISSIZE 97
+#define ONEHISTORYSIZE 194
 namespace xbrother {
 namespace xboard {
 
