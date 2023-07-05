@@ -316,6 +316,7 @@ IedClientError SettingGroupManager::getSGValuesFromMmsValue(MmsValue* origin, st
 void SettingGroupManager::SGSpotToMessage(const SGSpot& sgSpot, internal::pkg::proto::setting_group::SettingGroup_Property* property) {
   property->set_display_name(sgSpot.name);
   property->set_name(sgSpot.reference);
+  property->set_unit(sgSpot.unit);
   std::string type;
   switch (sgSpot.type) {
     case MmsType::MMS_FLOAT: {
@@ -354,6 +355,7 @@ void SettingGroupManager::SGSpotToMessage(const SGSpot& sgSpot, internal::pkg::p
 void SettingGroupManager::SGSpotToMessage(const SGSpot& sgSpot, internal::pkg::proto::setting::ListSetpointsResponse_Property* property) {
   property->set_name(sgSpot.reference);
   property->set_display_name(sgSpot.name);
+  property->set_unit(sgSpot.unit);
   std::string type;
   switch (sgSpot.type) {
     case MmsType::MMS_FLOAT: {
@@ -459,9 +461,11 @@ void SettingGroupManager::parseLogicalNode(const std::string& ln) {
       doName = ln + "." + doName;
       dataObject = LinkedList_getNext(dataObject);
       std::string duVal;
+      std::string unitVal;
       // 1:获取定值点
-      getDataByFC(doName, IEC61850_FC_SG, SGValues, 0, duVal);
+      getDataByFC(doName, IEC61850_FC_SG, SGValues, 0, duVal, unitVal);
       duVal.clear();
+      unitVal.clear();
       // 2:获取参数设置点
       size_t pos = ln.find('/');
       if (pos == std::string::npos)
@@ -469,10 +473,10 @@ void SettingGroupManager::parseLogicalNode(const std::string& ln) {
       std::string ldName = ln.substr(0, pos);
       auto par = SETValues.find(ldName);
       if (par != SETValues.end()) {
-        getDataByFC(doName, IEC61850_FC_SP, par->second, 0, duVal);
+        getDataByFC(doName, IEC61850_FC_SP, par->second, 0, duVal, unitVal);
       } else {
         std::list<std::shared_ptr<SGSpot>> temSpots;
-        getDataByFC(doName, IEC61850_FC_SP, temSpots, 0, duVal);
+        getDataByFC(doName, IEC61850_FC_SP, temSpots, 0, duVal, unitVal);
         SETValues.emplace(ldName, temSpots);
       }
     }
@@ -484,7 +488,7 @@ void SettingGroupManager::parseLogicalNode(const std::string& ln) {
 }
 
 //递归解析DO中指定功能约束的DA，一直解到最下层取出地址，测点存入链表
-void SettingGroupManager::getDataByFC(const std::string& doRef, FunctionalConstraint FC, std::list<std::shared_ptr<SGSpot>>& result, int deep, std::string& name) {
+void SettingGroupManager::getDataByFC(const std::string& doRef, FunctionalConstraint FC, std::list<std::shared_ptr<SGSpot>>& result, int deep, std::string& name, std::string& unitName) {
   IedClientError error;
   auto temModel = model.lock();
   auto temboard = temModel->board.lock();
@@ -494,7 +498,7 @@ void SettingGroupManager::getDataByFC(const std::string& doRef, FunctionalConstr
 
   if (dataAttributes != nullptr) {
     LinkedList dataAttribute = LinkedList_getNext(dataAttributes);
-    //当前DO下有需要的DA则检查是否存在dU描述
+    //当前DO下有需要的DA则检查是否存在dU描述和unit单位
     if (deep == 0) {
       LinkedList dUs = IedConnection_getDataDirectoryByFC(temModel->conn->GetRunningConn(),
                                                           &error, doRef.c_str(), IEC61850_FC_DC);
@@ -520,6 +524,29 @@ void SettingGroupManager::getDataByFC(const std::string& doRef, FunctionalConstr
         LinkedList_destroy(dUs);
         dUs = nullptr;
       }
+      LinkedList units = IedConnection_getDataDirectoryByFC(temModel->conn->GetRunningConn(), &error, doRef.c_str(), IEC61850_FC_CF);
+      if (units != nullptr) {
+        LinkedList unit = LinkedList_getNext(units);
+        while (unit != nullptr) {
+          std::string nameStr = (char*)unit->data;
+          if (nameStr == "units") {
+            nameStr = doRef + "." + nameStr + ".SIUnit";
+            MmsValue* mmsUnit = IedConnection_readObject(temModel->conn->GetRunningConn(), &error, nameStr.c_str(), IEC61850_FC_CF);
+            int unitCode = MmsValue_toInt32(mmsUnit);
+            unitName = getUnit(unitCode);
+            if (mmsUnit != nullptr) {
+              MmsValue_delete(mmsUnit);
+              mmsUnit == nullptr;
+            }
+            break;
+          } else
+            unit = LinkedList_getNext(unit);
+        }
+      }
+      if (units != nullptr) {
+        LinkedList_destroy(units);
+        units = nullptr;
+      }
     }
     //本层是最后一层时再调用函数返回是空的则构建测点值数据，深度不为0防止解析不含所需DA的DO
     if (dataAttribute == nullptr && deep != 0) {
@@ -527,6 +554,7 @@ void SettingGroupManager::getDataByFC(const std::string& doRef, FunctionalConstr
       // sgSpot->id = temboard->board_info_->resource_id + "_" + std::to_string(SGSpot::spotNum);
       sgSpot->name = name;
       sgSpot->reference = doRef;
+      sgSpot->unit = unitName;
       // FC是SP时，找到SGCB下面的点则抛弃
       if (FC == IEC61850_FC_SP && doRef.find(".SGCB.") != std::string::npos) {
         // do nothing
@@ -538,7 +566,7 @@ void SettingGroupManager::getDataByFC(const std::string& doRef, FunctionalConstr
       std::string daName = (char*)dataAttribute->data;
       daName = doRef + "." + daName;
       dataAttribute = LinkedList_getNext(dataAttribute);
-      getDataByFC(daName, FC, result, deep + 1, name);
+      getDataByFC(daName, FC, result, deep + 1, name, unitName);
     }
   }
   if (dataAttributes != nullptr) {
@@ -1215,4 +1243,73 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> SettingGroupManager
       std::make_shared<SettingGroupManager>(iec61850Board->model);
   return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>("settingGroupManager",
                                                                       SGManager);
+}
+
+const std::unordered_map<int, std::string> uintMessages = {
+    {1, ""},
+    {2, "m"},
+    {3, "kg"},
+    {4, "s"},
+    {5, "A"},
+    {6, "K"},
+    {7, "mol"},
+    {8, "cd"},
+    {9, "deg"},
+    {10, "rad"},
+    {11, "sr"},
+    {21, "Gy"},
+    {22, "q"},
+    {23, "℃"},
+    {24, "Sv"},
+    {25, "F"},
+    {26, "C"},
+    {27, "S"},
+    {28, "H"},
+    {29, "V"},
+    {30, "ohm"},
+    {31, "J"},
+    {32, "N"},
+    {33, "Hz"},
+    {34, "lx"},
+    {35, "Lm"},
+    {36, "Wb"},
+    {37, "T"},
+    {38, "W"},
+    {39, "Pa"},
+    {41, "㎡"},
+    {42, "m³"},
+    {43, "m/s"},
+    {44, "m/s²"},
+    {45, "m³/s"},
+    {46, "m/m³"},
+    {47, "M"},
+    {48, "kg/m³"},
+    {49, "㎡/s"},
+    {50, "W/m·K"},
+    {51, "J/K"},
+    {52, "ppm"},
+    {53, "1/s"},
+    {54, "rad/s"},
+    {61, "VA"},
+    {62, "Watts"},
+    {63, "Var"},
+    {64, "phi"},
+    {65, "cos(phi)"},
+    {66, "Vs"},
+    {67, "V²"},
+    {68, "As"},
+    {69, "A²"},
+    {70, "A²t"},
+    {71, "VAh"},
+    {72, "Wh"},
+    {73, "VArh"},
+    {74, "V/Hz"},
+    {75, "b/s"}};
+
+std::string getUnit(int unitCode) {
+  auto res = uintMessages.find(unitCode);
+  if (res == uintMessages.end()) {
+    return "";
+  } else
+    return res->second;
 }
