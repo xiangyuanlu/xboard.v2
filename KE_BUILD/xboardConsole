@@ -1,5 +1,7 @@
 #!/bin/sh
 
+. @RUNTIME_ROOTFS@/etc/profile
+
 export PATH=$PATH:/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin:/usr/local/sbin
 
 USAGE="Usage: $0 {start|stop|restart|gitinfo|version}"
