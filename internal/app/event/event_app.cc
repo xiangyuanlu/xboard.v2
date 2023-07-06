@@ -665,10 +665,13 @@ int EventApp::GetAlarmLevel(const Empty* request, AlarmLevelResp* response) {
 int EventApp::GetRuleSchema(const Empty* request, StringData* response) {
   nlohmann::json ruleSchema;
 
-  const string strFile = "/xbrother/rule/ruleSchema.json";
+  string strPath = "/xbrother/rule/ruleSchema.json";
+  if (!m_cfg->rule.rule_path.empty()) strPath = m_cfg->rule.rule_path;
+  string strFile = strPath + "/" + "ruleSchema.json";
+
   std::ifstream tryOpen(strFile.c_str());
   if (!tryOpen.is_open()) {
-    xbrother::util::MakePath("/xbrother/rule");
+    xbrother::util::MakePath(strPath);
     std::ofstream out(strFile.c_str());
     out << event_rule_schema;
     out.close();
