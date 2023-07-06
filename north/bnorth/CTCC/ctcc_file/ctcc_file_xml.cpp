@@ -36,18 +36,18 @@ bool CTCCFileXml::ParseParam(const std::string& path) {
     return false;
   }
 
-  nlohmann::json jsFtpCfg;
+  nlohmann::json jsCfg;
   std::ifstream file(path);
   if (!file.is_open()) {
     Error("bnorth: file_config parse error!");
     return false;
   }
-  file >> jsFtpCfg;
-  if (jsFtpCfg.is_discarded() || !jsFtpCfg.contains("fileParam")) {
+  file >> jsCfg;
+  if (jsCfg.is_discarded() || !jsCfg.contains("fileParam")) {
     Error("bnorth: parse json error");
     return false;
   }
-  auto fileParamCfg = jsFtpCfg["fileParam"];
+  auto fileParamCfg = jsCfg["fileParam"];
   m_basePath = fileParamCfg["path"].get<std::string>();
   m_interval = fileParamCfg["interval"].get<int>();
   m_saveSize = fileParamCfg["saveSize"].get<int>();
@@ -67,14 +67,41 @@ int CTCCFileXml::UpdateGUID(const std::string& GUID) {
   return SUCCESS_X;
 }
 
+void CTCCFileXml::SaveConf2File(const std::string filePath, const std::string savePath) {
+  std::ifstream file(filePath);
+  if (!file.is_open()) return;
+  nlohmann::json jsCfg;
+  file >> jsCfg;
+  jsCfg["fileParam"]["path"] = savePath;
+  std::cout << "conf:" << jsCfg.dump(4);
+
+  std::ofstream outFile(filePath);
+  outFile << jsCfg.dump(4);
+}
+
 int CTCCFileXml::Init(const std::string& path, const std::string& SUID) {
   if (!ParseParam(path)) {
-    m_basePath = "/home/xbrother/tmpData/Spot";
+    m_basePath = "/xbrother/app/xtemplate/norths/CTCCBNorth/tmpData/Spot";
     m_expire = 7;
-    m_saveSize = 10;
+    m_saveSize = 256;
     m_splitSize = 1024;
     m_interval = 100;
     Error("bnorths: {}:file config parse error,use default confing", path);
+  }
+
+  //如果插入TF卡则写到TF卡，没有TF则写入默认路径(硬件是Pro)
+  auto TFCardPath = xbrother::util::GetTFCardPath();
+  if (!TFCardPath.empty()) {
+    std::string strTmp = TFCardPath + "/CTCCBNorth/tmpData/Spot";
+    if (strTmp != m_basePath) {
+      m_basePath = strTmp;
+      //把TF卡路径写到配置
+      SaveConf2File(path, strTmp);
+    }
+  } else if (m_basePath.find("/media/mmcblk") != std::string::npos) {
+    std::string strTmp = "/xbrother/app/xtemplate/norths/CTCCBNorth/tmpData/Spot";
+    m_basePath = strTmp;
+    SaveConf2File(path, strTmp);
   }
 
   m_HisSaveCount = 0;

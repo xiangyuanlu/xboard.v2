@@ -40,6 +40,28 @@ std::string GetHardwareModel() {
   return "RBA02";
 }
 
+std::string GetTFCardPath() {
+  std::string mountPath;
+#if defined(__x86_64)
+  std::ifstream mountsFile("/home/xbrother/tmpData/Spot/tmpmounts");
+#else
+  std::ifstream mountsFile("/proc/mounts");
+#endif
+  if (!mountsFile.is_open()) return mountPath;
+  std::string strLine;
+  while (std::getline(mountsFile, strLine)) {
+    auto pos = strLine.find("/media/mmcblk");
+    if (pos != std::string::npos) {
+      auto endPos = strLine.find(' ', pos);
+      mountPath = strLine.substr(pos, endPos - pos);
+      if (mountPath.find("/media/") != std::string::npos) {
+        return mountPath;
+      }
+    }
+  }
+  return mountPath;
+}
+
 int Reboot() {
   //异步延迟一分钟在重启
   auto future = std::async(std::launch::async, []() {
