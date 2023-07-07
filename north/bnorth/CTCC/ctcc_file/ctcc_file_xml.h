@@ -40,7 +40,7 @@ class CTCCFileXml : public BFileXml {
   std::vector<std::string> GetFileNameFromPath(const std::string& path);
   void SaveConf2File(const std::string filePath, const std::string savePath);
 
-  void CreateDocTitle(rapidxml::xml_document<>& doc, rapidxml::xml_node<>* deviceList);
+  rapidxml::xml_node<>* CreateDocTitle(rapidxml::xml_document<>& doc);
 
  private:
   std::string m_SUID;

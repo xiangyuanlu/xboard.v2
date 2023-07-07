@@ -127,7 +127,7 @@ int CTCCFileXml::Init(const std::string& path, const std::string& SUID) {
   supidNode->append_attribute(m_docHistory.allocate_attribute(nullptr, SUID.c_str()));
   m_docHistory.append_node(supidNode);
   supidNode->append_node(m_deviceListHistory);*/
-  CreateDocTitle(m_docHistory, m_deviceListHistory);
+  m_deviceListHistory = CreateDocTitle(m_docHistory);
 
   /*rapidxml::xml_node<>* rot1 =
       m_docHis.allocate_node(rapidxml::node_pi, m_docHis.allocate_string("xml version= '1.0' encoding= 'utf-8'"));
@@ -137,7 +137,7 @@ int CTCCFileXml::Init(const std::string& path, const std::string& SUID) {
   supidNode1->append_attribute(m_docHis.allocate_attribute(nullptr, SUID.c_str()));
   m_docHis.append_node(supidNode1);
   supidNode1->append_node(m_deviceListHis);*/
-  CreateDocTitle(m_docHis, m_deviceListHis);
+  m_deviceListHis = CreateDocTitle(m_docHis);
 
   //读文件获取
   xbrother::util::MakePath(m_filePath);
@@ -161,15 +161,16 @@ int CTCCFileXml::Init(const std::string& path, const std::string& SUID) {
   return SUCCESS_X;
 }
 
-void CTCCFileXml::CreateDocTitle(rapidxml::xml_document<>& doc, rapidxml::xml_node<>* deviceList) {
+rapidxml::xml_node<>* CTCCFileXml::CreateDocTitle(rapidxml::xml_document<>& doc) {
   rapidxml::xml_node<>* rot =
       doc.allocate_node(rapidxml::node_pi, doc.allocate_string("xml version= '1.0' encoding= 'utf-8'"));
   doc.append_node(rot);
   rapidxml::xml_node<>* supidNode = doc.allocate_node(rapidxml::node_element, "SUID", nullptr);
-  deviceList = doc.allocate_node(rapidxml::node_element, "DeviceList", nullptr);
+  rapidxml::xml_node<>* deviceList = doc.allocate_node(rapidxml::node_element, "DeviceList", nullptr);
   supidNode->append_attribute(doc.allocate_attribute(nullptr, m_SUID.c_str()));
   doc.append_node(supidNode);
   supidNode->append_node(deviceList);
+  return deviceList;
 }
 
 int CTCCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
@@ -243,7 +244,7 @@ int CTCCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
       // m_deviceListHistory->remove_all_nodes();
       // m_deviceListHistory->remove_all_attributes();
       m_docHistory.clear();
-      CreateDocTitle(m_docHistory, m_deviceListHistory);
+      m_deviceListHistory = CreateDocTitle(m_docHistory);
     }
   }
   return SUCCESS_X;
@@ -308,7 +309,7 @@ int CTCCFileXml::SaveHis(const std::string& path, const BaseData& data) {
       // m_deviceListHis->remove_all_nodes();
       // m_deviceListHis->remove_all_attributes();
       m_docHis.clear();
-      CreateDocTitle(m_docHis, m_deviceListHis);
+      m_deviceListHis = CreateDocTitle(m_docHis);
     }
   }
   return SUCCESS_X;
