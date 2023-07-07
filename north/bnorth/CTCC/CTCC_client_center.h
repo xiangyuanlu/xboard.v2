@@ -8,12 +8,11 @@
 
 // 客户端业务拓展中心
 #pragma once
-#include <atomic>
 #include <condition_variable>
 #include <deque>
-#include <memory>
 
 #include "CTCC_client.h"
+#include "CTCC_conf.h"
 #include "CTCC_message.h"
 #include "src/b_client_mgr.h"
 
@@ -22,14 +21,14 @@ namespace xboard {
 
 class CTCCClientCenter : public BClientMgr<CTCCClient> {
  public:
-  CTCCClientCenter(const ClientConf& conf, const std::string& fileDir)
-      : BClientMgr(conf, fileDir), m_runReport(false) {}
+  CTCCClientCenter(const ClientConf& conf, const std::string& fileDir, AlarmConf* alarmConf)
+      : BClientMgr(conf, fileDir), m_runReport(false), m_alarmConf(alarmConf) {}
 
   bool AddClient(const std::string& id, const nlohmann::json& cfg);
 
   void Clear();
 
-  void DispatchAlarm(const TAlarmInfo& alarmInfo);
+  void DispatchAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo);
 
   void StartReportAlarm();
 
@@ -40,18 +39,26 @@ class CTCCClientCenter : public BClientMgr<CTCCClient> {
 
   void DispatchFailedAlarms();
 
-  void GetFailedAlarms(std::vector<TAlarmInfo*>& alarmInfos, std::size_t beginPos);
+  void GetFailedAlarms(std::vector<std::shared_ptr<TAlarmInfo>>& alarmInfos, std::size_t beginPos);
+
+  void CheckExpiredAlarms();
 
   void CheckFailedAlarms();
+
+  void DiscardBackAlarm(std::size_t num);
+
+  std::size_t GetQueueSize();
 
  private:
   std::atomic<bool> m_runReport;
   std::thread m_reportThread;
-  std::deque<TAlarmInfo> m_failedAlarmQueue;  //上报失败的告警队列,从front添加,end弹出
-  std::mutex m_queueMtx;                      //队列互斥量
-  std::condition_variable m_noEmptyVar;       //队列非空条件变量
-  std::mutex m_runMtx;                        //运行状态互斥量
-  std::condition_variable m_runReportVar;     //运行状态条件变量
+  std::deque<std::shared_ptr<TAlarmInfo>> m_failedAlarmQueue;  //上报失败的告警队列,从front添加,end弹出
+  std::mutex m_queueMtx;                                       //队列互斥量
+  std::condition_variable m_noEmptyVar;                        //队列非空条件变量
+  std::mutex m_runMtx;                                         //运行状态互斥量
+  std::condition_variable m_runReportVar;                      //运行状态条件变量
+
+  AlarmConf* m_alarmConf;
 };
 
 }  // namespace xboard

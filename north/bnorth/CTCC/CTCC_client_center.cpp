@@ -1,12 +1,13 @@
 #include "CTCC_client_center.h"
 
 #include "pkg/util/log/log.h"
+#include "webservice/soap_util.h"
 
 namespace xbrother {
 namespace xboard {
 
 bool CTCCClientCenter::AddClient(const std::string& id, const nlohmann::json& cfg) {
-  auto client = std::make_shared<CTCCClient>(m_clientConf, m_fileDir + id + "/", m_failedAlarmQueue.size());
+  auto client = std::make_shared<CTCCClient>(m_clientConf, m_fileDir + id + "/", GetQueueSize());
   if (m_id2client.empty()) m_vipID = id;
   client->InitMessageProxy();
   if (!client->UpdateOption(cfg)) return false;
@@ -24,12 +25,13 @@ void CTCCClientCenter::Clear() {
   BClientMgr<CTCCClient>::Clear();
 }
 
-void CTCCClientCenter::DispatchAlarm(const TAlarmInfo& alarmInfo) {
+void CTCCClientCenter::DispatchAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo) {
   bool reSend = false;
   for (auto clientIt : m_id2client) {
     if (!clientIt.second->UploadAlarm(alarmInfo)) reSend = true;
   }
-  if (reSend) {
+  if (reSend && m_runReport) {
+    Info("bnorth: add alarm {} to failed queue", alarmInfo->SerialNo);
     std::lock_guard<std::mutex> lock(m_queueMtx);
     m_failedAlarmQueue.push_front(alarmInfo);
     m_noEmptyVar.notify_all();
@@ -38,6 +40,10 @@ void CTCCClientCenter::DispatchAlarm(const TAlarmInfo& alarmInfo) {
 
 void CTCCClientCenter::StartReportAlarm() {
   if (m_runReport) return;
+  if (!m_alarmConf) {
+    Error("bnorth: alarm config is null!");
+    return;
+  }
   std::thread th(&CTCCClientCenter::ProcessFailedAlarms, this);
   m_reportThread.swap(th);
 }
@@ -63,32 +69,33 @@ void CTCCClientCenter::ProcessFailedAlarms() {
         if (!m_runReport) break;
       }
     }
+    CheckExpiredAlarms();
     DispatchFailedAlarms();
     CheckFailedAlarms();
     if (!m_runReport) break;
-    //等待30s进行下一轮
+    //等待进行下一轮
     std::unique_lock<std::mutex> lock(m_runMtx);
-    m_runReportVar.wait_for(lock, std::chrono::seconds(30));
+    m_runReportVar.wait_for(lock, std::chrono::seconds(m_alarmConf->reUploadSecond));
   }
   Info("bnorth: failed alarms process thread exit");
 }
 
 //分发需要重传的告警
 void CTCCClientCenter::DispatchFailedAlarms() {
-  if (m_failedAlarmQueue.empty()) return;
-  auto queueSize = m_failedAlarmQueue.size();
+  std::size_t queueSize = GetQueueSize();
+  if (queueSize == 0) return;
   for (auto clientIt : m_id2client) {
     auto beginPos = clientIt.second->GetFailedPos();
     //没有需要重传的告警
     if (beginPos >= queueSize) continue;
 
-    std::vector<TAlarmInfo*> alarmInfos;
+    std::vector<std::shared_ptr<TAlarmInfo>> alarmInfos;
     GetFailedAlarms(alarmInfos, beginPos);
     clientIt.second->ReUploadAlarm(alarmInfos);
   }
 }
 
-void CTCCClientCenter::GetFailedAlarms(std::vector<TAlarmInfo*>& alarmInfos, std::size_t beginPos) {
+void CTCCClientCenter::GetFailedAlarms(std::vector<std::shared_ptr<TAlarmInfo>>& alarmInfos, std::size_t beginPos) {
   //   std::deque<std::string> myQueue = {"aaa", "bbb", "ccc", "ddd", "eee", "fff"};
   //   int begPos = 2;
   //   for (auto it = myQueue.rbegin() + begPos - 1; it != myQueue.rend(); it++) {
@@ -97,10 +104,43 @@ void CTCCClientCenter::GetFailedAlarms(std::vector<TAlarmInfo*>& alarmInfos, std
   //   }
   //   result:eee ddd ccc bbb aaa
   int num = 0;
-  for (auto alarmIt = m_failedAlarmQueue.rbegin() + beginPos; alarmIt != m_failedAlarmQueue.rend() && num < 50;
-       alarmIt++) {
+  std::lock_guard<std::mutex> lock(m_queueMtx);
+  for (auto alarmIt = m_failedAlarmQueue.rbegin() + beginPos;
+       alarmIt != m_failedAlarmQueue.rend() && num < m_alarmConf->maxCountPerReport; alarmIt++) {
     num++;
-    alarmInfos.push_back(&(*alarmIt));
+    alarmInfos.push_back(*alarmIt);
+  }
+}
+
+//检查队列中过期的告警
+void CTCCClientCenter::CheckExpiredAlarms() {
+  //从队尾开始弹出连续的超时告警
+  std::size_t popSize = 0;
+  {
+    std::lock_guard<std::mutex> lock(m_queueMtx);
+    for (auto alarmIt = m_failedAlarmQueue.rbegin(); alarmIt != m_failedAlarmQueue.rend(); alarmIt++) {
+      auto alarmPtr = *alarmIt;
+      auto timeHour = GetTimeSpent(alarmPtr->StartTime, 'H');
+      if (timeHour < m_alarmConf->unreportedRetentionHour) break;
+      Info("bnorth: alarm {} stored {}/{}(max) will be discarded", alarmPtr->SerialNo, timeHour,
+           m_alarmConf->unreportedRetentionHour);
+      popSize++;
+    }
+  }
+  if (popSize > 0) DiscardBackAlarm(popSize);
+
+  //从队尾开始弹出超出最大存储数量的告警
+  int spillSize = GetQueueSize() - m_alarmConf->unreportedMaxCount;
+  if (spillSize > 0) {
+    Info("bnorth: {} alarm exceeding the {}(max) will be discarded", spillSize, m_alarmConf->unreportedMaxCount);
+    popSize += spillSize;
+    DiscardBackAlarm(spillSize);
+  }
+  if (popSize > 0) {
+    Info("bnorth: discarded {} alarm", popSize);
+    for (auto& clientIt : m_id2client) {
+      clientIt.second->OnFailedQueuePop(popSize);
+    }
   }
 }
 
@@ -110,12 +150,12 @@ void CTCCClientCenter::CheckFailedAlarms() {
   //检查所有客户端的failedPos,取一个最小值minFailed,弹出minFailed个数的告警
 
   // 1-获取弹出告警数量
-  std::size_t popSize = 10000;
+  std::size_t popSize = m_alarmConf->unreportedMaxCount;
   for (auto& clientIt : m_id2client) {
     if (clientIt.second->GetFailedPos() < popSize) popSize = clientIt.second->GetFailedPos();
   }
 
-  auto queueSize = m_failedAlarmQueue.size();
+  auto queueSize = GetQueueSize();
   if (popSize > queueSize) {
     Error("bnorth: client min failed events pos out of range: {}/{}, reset to queue size {}", popSize, queueSize,
           queueSize);
@@ -126,12 +166,13 @@ void CTCCClientCenter::CheckFailedAlarms() {
   for (auto& clientIt : m_id2client) {
     clientIt.second->OnFailedQueuePop(popSize);
   }
+  std::lock_guard<std::mutex> lock(m_queueMtx);
   for (std::size_t i = 0; i < popSize; ++i) {
     auto& alarmInfo = m_failedAlarmQueue.back();
     //检查是否还有客户端在使用,有则重新添加到队头
     bool reservedFlag = false;
     for (auto& clientIt : m_id2client) {
-      if (clientIt.second->AlarmReserved(alarmInfo.SerialNo)) {
+      if (clientIt.second->AlarmReserved(alarmInfo->SerialNo)) {
         reservedFlag = true;
         break;
       }
@@ -139,6 +180,23 @@ void CTCCClientCenter::CheckFailedAlarms() {
     if (reservedFlag) m_failedAlarmQueue.push_front(alarmInfo);
     m_failedAlarmQueue.pop_back();
   }
+}
+
+// 丢弃队尾的告警
+void CTCCClientCenter::DiscardBackAlarm(std::size_t num) {
+  std::lock_guard<std::mutex> lock(m_queueMtx);
+  for (std::size_t i = 0; i < num; ++i) {
+    auto& alarmInfo = m_failedAlarmQueue.back();
+    for (auto& clientIt : m_id2client) {
+      clientIt.second->MarkAlarmNoUsed(alarmInfo->SerialNo);
+    }
+    m_failedAlarmQueue.pop_back();
+  }
+}
+
+std::size_t CTCCClientCenter::GetQueueSize() {
+  std::lock_guard<std::mutex> lock(m_queueMtx);
+  return m_failedAlarmQueue.size();
 }
 
 }  // namespace xboard

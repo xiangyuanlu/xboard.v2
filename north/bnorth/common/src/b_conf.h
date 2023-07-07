@@ -45,9 +45,3 @@ struct BCommonConf {
   FileConf fileConf;       //文件路径配置
   XPACK(O(BNorthHome, serverConf, clientConf, fileConf));
 };
-
-struct AlarmConf {
-  int unreportedRetentionTime;  //未上报告警保留时间(小时)
-  int unreportedMaxCount;       //未上报告警保留最大条数
-  XPACK(O(unreportedRetentionTime, unreportedMaxCount));
-};

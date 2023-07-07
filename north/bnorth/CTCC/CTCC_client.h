@@ -63,9 +63,9 @@ class CTCCClient : public BClient, public FailedAlarmRecorder {
   ResponseType SendToSCWorker(const SoapMessage& req, SoapResponse& resp) override;
 
  public:
-  bool UploadAlarm(const TAlarmInfo& alarmInfo);
+  bool UploadAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo);
 
-  bool ReUploadAlarm(std::vector<TAlarmInfo*>& alarmInfos);
+  bool ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInfos);
 
   bool CommandLog(const std::string& reqArgs, std::string& result);
 

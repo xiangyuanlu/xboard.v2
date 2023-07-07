@@ -394,28 +394,28 @@ void CTCCClient::Heartbeat() {
 }
 
 //正常告警上报
-bool CTCCClient::UploadAlarm(const TAlarmInfo& alarmInfo) {
+bool CTCCClient::UploadAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo) {
   if (!CheckSCWorkerAvailable()) {
     Error("bnorth: SUClient {} UploadAlarm SerialNo:{} failed as SC service not available", m_registerConf.name,
-          alarmInfo.SerialNo);
-    MarkAlarmDisconnected(alarmInfo.SerialNo);
+          alarmInfo->SerialNo);
+    MarkAlarmDisconnected(alarmInfo->SerialNo);
     return false;
   }
   CommonAlarmInfo<TAlarmList> reqInfo;
-  reqInfo.Values.TAlarmList.push_back(alarmInfo);
+  reqInfo.Values.TAlarmList.push_back(*alarmInfo);
   SoapMessage req({CTCCPkType::SEND_ALARM, CTCCPkType::SEND_ALARM_CODE}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
   auto sendResult = SendToSCWorker(req, resp);
   switch (sendResult) {
     case ResponseType::Success:
-      Info("bnorth: {} Device_ID:{}, SPID:{} SEND_ALARM SUCCESS", m_registerConf.name, alarmInfo.DeviceID,
-           alarmInfo.SPID);
+      Info("bnorth: {} Device_ID:{}, SPID:{} SEND_ALARM SUCCESS", m_registerConf.name, alarmInfo->DeviceID,
+           alarmInfo->SPID);
       return true;
     case ResponseType::ServerFailure:
-      MarkAlarmDisconnected(alarmInfo.SerialNo);
+      MarkAlarmDisconnected(alarmInfo->SerialNo);
       return false;
     case ResponseType::DataFailure:
-      MarkAlarmRefused(alarmInfo.SerialNo);
+      MarkAlarmRefused(alarmInfo->SerialNo);
       return false;
     default:
       break;
@@ -423,9 +423,9 @@ bool CTCCClient::UploadAlarm(const TAlarmInfo& alarmInfo) {
   return false;
 }
 
-//重传告警上报
+//重传告警上报,这里不使用引用参数，否则可能有线程安全问题
 //所有重传告警需要手动标识
-bool CTCCClient::ReUploadAlarm(std::vector<TAlarmInfo*>& alarmInfos) {
+bool CTCCClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInfos) {
   if (!CheckSCWorkerAvailable()) {
     //重传告警不需要重复标识通信异常
     Error("bnorth: SUClient {} try re-upload {} alarm failed as SC service not available", m_registerConf.name,
@@ -440,32 +440,34 @@ bool CTCCClient::ReUploadAlarm(std::vector<TAlarmInfo*>& alarmInfos) {
   //没有需要重传的告警,直接返回
   if (reqInfo.Values.TAlarmList.empty()) return false;
 
-  Info("bnorth: SUClient {} re-upload {} alarm...", m_registerConf.name, reqInfo.Values.TAlarmList.size());
+  auto sentAlarmSize = reqInfo.Values.TAlarmList.size();
+  Info("bnorth: SUClient {} re-upload {} alarm...", m_registerConf.name, sentAlarmSize);
 
   SoapMessage req({CTCCPkType::SEND_ALARM, CTCCPkType::SEND_ALARM_CODE}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
-  auto sendResult = SendToSCWorker(req, resp);
-  switch (sendResult) {
-    case ResponseType::Success:
-      Info("bnorth: {} re-upload {} alarms success", m_registerConf.name, reqInfo.Values.TAlarmList.size());
+
+  if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
+    OnFailedAlarmSent(sentAlarmSize);
+    UploadAlarmACKInfo ackInfo;
+    resp.userData->GetObject(ackInfo);
+    if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.Result == EnumResult::SUCCESS_CODE) {
+      Info("bnorth: {} re-upload {} alarms success", m_registerConf.name, sentAlarmSize);
       for (auto& alarmInfo : reqInfo.Values.TAlarmList) {
-        MarkAlarmSuccess(alarmInfo.SerialNo);
+        MarkAlarmNoUsed(alarmInfo.SerialNo);
       }
       return true;
-    case ResponseType::ServerFailure:
-      return false;
-    case ResponseType::DataFailure: {
-      UploadAlarmACKInfo ackInfo;
-      resp.userData->GetObject(ackInfo);
-      if (!ackInfo.FailureSerialNo.empty()) {
-        for (auto& failedSerialNo : ackInfo.FailureSerialNo) {
-          MarkAlarmRefused(failedSerialNo);
-        }
+    }
+
+    resp.userData->GetObject(ackInfo);
+    if (!ackInfo.FailureSerialNo.empty()) {
+      for (auto& failedSerialNo : ackInfo.FailureSerialNo) {
+        if (!MarkAlarmRefused(failedSerialNo))
+          Warn("bnorth: alarm {} failed attempts exceeds 3, no longer re-upload", failedSerialNo);
       }
     }
-      return false;
-    default:
-      break;
+  } else {
+    Error("bnorth: SUClient {} re-upload {} alarms to {} failed, http status:{}", m_registerConf.name, sentAlarmSize,
+          m_SCConf.URL, resp.status);
   }
   return false;
 }

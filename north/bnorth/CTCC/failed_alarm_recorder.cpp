@@ -10,18 +10,19 @@ void FailedAlarmRecorder::MarkAlarmDisconnected(const std::string& id) {
   }
 }
 
-void FailedAlarmRecorder::MarkAlarmRefused(const std::string& id) {
+bool FailedAlarmRecorder::MarkAlarmRefused(const std::string& id) {
   std::lock_guard<std::mutex> locker(m_failedMtx);
   auto& failedCount = m_failedMap[id];
   //发送次数的标识最多重复发送三次
   if (failedCount > 3) {
     m_failedMap.erase(id);
-    return;
+    return false;
   }
   failedCount++;
+  return true;
 }
 
-void FailedAlarmRecorder::MarkAlarmSuccess(const std::string& id) {
+void FailedAlarmRecorder::MarkAlarmNoUsed(const std::string& id) {
   std::lock_guard<std::mutex> locker(m_failedMtx);
   m_failedMap.erase(id);
 }

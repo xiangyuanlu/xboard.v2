@@ -9,8 +9,6 @@
 
 namespace xbrother {
 namespace xboard {
-BAlarmMgr::BAlarmMgr(const AlarmConf &alarmConf) : m_alarmConf(alarmConf) {}
-BAlarmMgr::~BAlarmMgr() {}
 
 int BAlarmMgr::Init() {
   m_activePtr = std::make_shared<BAlarmActive>();
@@ -24,10 +22,6 @@ int BAlarmMgr::Clear() {
   m_devices.clear();
   m_activePtr->Clear();
   m_historyPtr->Clear();
-  // m_notUpLoad.clear();
-  while (!m_queueUnreported.empty()) {
-    m_queueUnreported.pop();
-  }
   m_alarmRuleCount = 0;
   ClearRule();
   return SUCCESS_X;
@@ -145,81 +139,6 @@ int BAlarmMgr::AddHistoryAlarm(const EventInfo &event) {
 }
 
 int BAlarmMgr::DelHistoryAlarm(const std::string &eventId) { return m_historyPtr->DelAlarm(eventId); }
-
-bool BAlarmMgr::PuchUnreported(const EventInfo &eventInfo) {
-  m_queueUnreported.push(eventInfo);
-
-  RemoveOutTime();
-
-  RemoveOutCount();
-
-  return true;
-}
-bool BAlarmMgr::PopUnreported() {
-  if (m_queueUnreported.empty()) return false;
-  m_queueUnreported.pop();
-  return true;
-}
-EventInfo BAlarmMgr::FrontUnreported() {
-  if (m_queueUnreported.empty()) return {};
-  return m_queueUnreported.front();
-}
-
-void BAlarmMgr::RemoveOutCount() {
-  if (m_queueUnreported.size() > size_t(m_alarmConf.unreportedMaxCount)) {
-    m_queueUnreported.pop();
-  }
-}
-
-void BAlarmMgr::RemoveOutTime() {
-  if (m_queueUnreported.empty()) return;
-  bool expired = true;
-  do {
-    auto eventInfo = FrontUnreported();
-    if (IsExpired(eventInfo.state.createtime)) {
-      m_queueUnreported.pop();
-    } else {
-      expired = false;
-    }
-  } while (!expired);
-}
-
-bool BAlarmMgr::IsExpired(int64_t time) {
-  using namespace std::chrono;
-  auto now = system_clock::now();
-  auto timePoint = time_point<system_clock>(seconds(time));
-  hours duration = duration_cast<hours>(now - timePoint);
-
-  return duration.count() > m_alarmConf.unreportedRetentionTime;
-}
-
-// bool BAlarmMgr::AddNotUpLoad(const EventInfo &eventInfo) {
-//   m_notUpLoad[eventInfo.number] = eventInfo;
-//   return true;
-// }
-
-// bool BAlarmMgr::DelNotUpLoad(const std::string &eventId) {
-//   auto it = m_notUpLoad.find(eventId);
-//   if (it != m_notUpLoad.end()) {
-//     m_notUpLoad.erase(it);
-//   }
-//   return true;
-// }
-
-// bool BAlarmMgr::GetNotUpLoad(std::vector<EventInfo> &events, int count) {
-//   for (auto &[key, info] : m_notUpLoad) {
-//     events.push_back(info);
-//     if (events.size() >= size_t(count)) break;
-//   }
-//   return true;
-// }
-
-// bool BAlarmMgr::HasSendFailedAlarm() {
-//   for (auto &[key, info] : m_notUpLoad) {
-//     if (atoi(info.number.c_str()) >= 3) return true;
-//   }
-//   return false;
-// }
 
 }  // namespace xboard
 }  // namespace xbrother
