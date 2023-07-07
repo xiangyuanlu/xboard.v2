@@ -643,18 +643,18 @@ std::shared_ptr<UserData> CTCCServer::GetSUInfo(const std::shared_ptr<UserData>&
   respInfo.SUID = reqInfo.SUID;
   respInfo.Result = EnumResult::SUCCESS;
 
-  bool tryOut = false;
-  for (auto& client : CTCCCenter::GetInstance().GetClientMgr()->GetAllClients()) {
-    int tryTime = client.second->GetTrytime();
-    if (tryTime >= 3) {
-      tryOut = true;
-      break;
-    }
-  }
-  if (tryOut) {
-    respInfo.Result = EnumResult::FAILURE;
-    respInfo.FailureCode = EnmuFailure::Alarm_Sending_Failed;
-  }
+  // bool tryOut = false;
+  // for (auto& client : CTCCCenter::GetInstance().GetClientMgr()->GetAllClients()) {
+  //   int tryTime = client.second->GetTrytime();
+  //   if (tryTime >= 3) {
+  //     tryOut = true;
+  //     break;
+  //   }
+  // }
+  // if (tryOut) {
+  //   respInfo.Result = EnumResult::FAILURE;
+  //   respInfo.FailureCode = EnmuFailure::Alarm_Sending_Failed;
+  // }
   //  else if (CTCCCenter::GetInstance().GetAlarmMgr()->HasSendFailedAlarm()) {
   //   respInfo.Result = EnumResult::FAILURE;
   //   respInfo.FailureCode = EnmuFailure::Alarm_Failed;
