@@ -32,7 +32,8 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
     Error("bnorth: resource index config failed, source file:{}", indexPath);
     return CONFIG_ERROR;
   }
-  m_clientMgr = std::make_shared<CTCCClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
+  m_clientMgr =
+      std::make_shared<CTCCClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome, &m_cfg->alarmConf);
   m_server = std::make_unique<CTCCServer>(m_cfg->commonConf.serverConf.processThreadNum,
                                           m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName);
   return SUCCESS_X;
@@ -314,14 +315,18 @@ bool CTCCCenter::Control(const std::string& resourceID, const std::string& sValu
   errResult = res == PARAMS_ERROR ? EnmuFailure::CTRL_PARA_ERROR : EnmuFailure::OTHER_ERROR;
   return false;
 }
+
 void CTCCCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
   if (eventInfo->state.status == Status::Born) {
     m_alarmMgr->AddActiveAlarm(*eventInfo);
   } else if (eventInfo->state.status == Status::Recover) {
     m_alarmMgr->DelActiveAlarm(eventInfo->guid);
   }
-  TAlarmInfo alarmInfo;
-  if (!EventInfo2TAlarmInfo(*eventInfo, alarmInfo)) return;
+  auto alarmInfo = EventInfo2TAlarmInfo(*eventInfo);
+  if (nullptr == alarmInfo) {
+    Error("bnorth: unresolvable event ruleID:{}, skip to upload", eventInfo->guid);
+    return;
+  }
   m_clientMgr->DispatchAlarm(alarmInfo);
 }
 
@@ -366,7 +371,7 @@ void CTCCCenter::InitResource() {
   m_storageMgr = std::make_shared<CTCCStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.SUID);
   m_storageMgr->Init();
 
-  m_alarmMgr = std::make_shared<BAlarmMgr>(m_cfg->alarmConf);
+  m_alarmMgr = std::make_shared<BAlarmMgr>();
   m_alarmMgr->Init();
   SetCallBack();
 
@@ -667,25 +672,26 @@ int CTCCCenter::ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpo
   return SUCCESS_X;
 }
 
-bool CTCCCenter::EventInfo2TAlarmInfo(const EventInfo& eventInfo, TAlarmInfo& alarmInfo) {
+std::shared_ptr<TAlarmInfo> CTCCCenter::EventInfo2TAlarmInfo(const EventInfo& eventInfo) {
   auto index = eventInfo.ruleId.find("-");
   if (index == std::string::npos) {
     //不属于B接口配置的告警规则,无法从ruleId获取DeviceID和SPID
-    return false;
+    return nullptr;
   }
-  alarmInfo.DeviceID = eventInfo.ruleId.substr(0, index);
-  alarmInfo.SPID = eventInfo.ruleId.substr(index + 1);
+  auto alarmInfo = std::make_shared<TAlarmInfo>();
+  alarmInfo->DeviceID = eventInfo.ruleId.substr(0, index);
+  alarmInfo->SPID = eventInfo.ruleId.substr(index + 1);
 
-  alarmInfo.SUID = m_cfg->localInfoConf.SUID;
-  alarmInfo.SerialNo = bnorth_util::PaddingLeftZeros(eventInfo.number, 10);
-  alarmInfo.StartTime = util::GetLocalTime(eventInfo.state.createtime);
-  alarmInfo.EndTime = util::GetLocalTime(eventInfo.state.recovetime);
-  alarmInfo.TriggerVal = atof(eventInfo.state.snapshot.c_str());
-  alarmInfo.AlarmLevel = EnumAlarmLevel(eventInfo.level);
-  alarmInfo.AlarmFlag = eventInfo.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
-  alarmInfo.AlarmFriDesc = eventInfo.description;
-  alarmInfo.AlarmDesc = eventInfo.description + "(" + eventInfo.state.snapshot + ")";
-  return true;
+  alarmInfo->SUID = m_cfg->localInfoConf.SUID;
+  alarmInfo->SerialNo = bnorth_util::PaddingLeftZeros(eventInfo.number, 10);
+  alarmInfo->StartTime = util::GetLocalTime(eventInfo.state.createtime);
+  alarmInfo->EndTime = util::GetLocalTime(eventInfo.state.recovetime);
+  alarmInfo->TriggerVal = atof(eventInfo.state.snapshot.c_str());
+  alarmInfo->AlarmLevel = EnumAlarmLevel(eventInfo.level);
+  alarmInfo->AlarmFlag = eventInfo.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
+  alarmInfo->AlarmFriDesc = eventInfo.description;
+  alarmInfo->AlarmDesc = eventInfo.description + "(" + eventInfo.state.snapshot + ")";
+  return alarmInfo;
 }
 
 }  // namespace xboard

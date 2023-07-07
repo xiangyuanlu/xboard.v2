@@ -8,16 +8,17 @@
 #include <string>
 
 #include "board.h"
+#include "business/iec61850controllor.h"
+#include "business/iec61850filecontrollor.h"
+#include "business/iec61850reader.h"
+#include "business/iec61850reportpool.h"
+#include "business/iec61850writecontrollor.h"
+#include "business/settingGroupManager.h"
+#include "connection/iec61850connection.h"
+#include "hal_thread.h"
 #include "iec61850Interface.h"
-#include "iec61850connection.h"
-#include "iec61850controllor.h"
-#include "iec61850filecontrollor.h"
-#include "iec61850reader.h"
-#include "iec61850reportpool.h"
-#include "iec61850writecontrollor.h"
-#include "libiec61850/hal_thread.h"
-#include "libiec61850/iec61850_client.h"
-// #include "settingGroup/settingGroupManager.h"
+#include "iec61850_client.h"
+#include "pkg/util/log/log.h"
 
 class IEC61850Board;
 
@@ -27,6 +28,14 @@ class IEC61850Model {
   std::string instance;  // 报告实例号
   std::string timezone_ = "0";
   bool blobOption = false;
+  /*61850功能业务
+   *reportPool
+   *reader
+   *controller
+   *filecontrollor
+   *writecontroller
+   *settingGroupManager
+   */
   std::unordered_map<std::string, std::shared_ptr<iec61850::IBusiness>>
       businessPool;  // 业务池
   std::shared_ptr<iec61850::IConnection>

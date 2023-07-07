@@ -11,9 +11,9 @@
 #include <string>
 #include <thread>
 
-#include "iec61850Interface.h"
-#include "libiec61850/hal_thread.h"
-#include "libiec61850/iec61850_client.h"
+#include "../iec61850Interface.h"
+#include "hal_thread.h"
+#include "iec61850_client.h"
 
 class IEC61850Singleconnection : public iec61850::IConnection {
  public:

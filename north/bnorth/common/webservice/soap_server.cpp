@@ -7,7 +7,7 @@ namespace xbrother {
 namespace xboard {
 
 SoapServer::SoapServer(int threadNum, const std::string &wsdlPath)
-    : soapTemplateMgr(wsdlPath), m_runFlag(false), m_processThreadNum(threadNum) {
+    : m_soapTemplateMgr(wsdlPath), m_runFlag(false), m_processThreadNum(threadNum) {
   m_router = std::make_unique<SoapRouter>();
 }
 
@@ -24,10 +24,10 @@ void SoapServer::Init(std::shared_ptr<SoapServerOption> serverOption) {
 
 bool SoapServer::Update() {
   if (m_serverOption->inputTemplate.empty() || m_serverOption->outputTemplate.empty()) {
-    if (!soapTemplateMgr.UpdateFromWSDL()) return false;
-    soapTemplateMgr.GetSourceTemplate(m_serverOption->inputTemplate, m_serverOption->outputTemplate);
+    if (!m_soapTemplateMgr.UpdateFromWSDL()) return false;
+    m_soapTemplateMgr.GetSourceTemplate(m_serverOption->inputTemplate, m_serverOption->outputTemplate);
   } else {
-    if (!soapTemplateMgr.UpdateTemplate(m_serverOption->inputTemplate, m_serverOption->inputTemplate)) return false;
+    if (!m_soapTemplateMgr.UpdateTemplate(m_serverOption->inputTemplate, m_serverOption->inputTemplate)) return false;
   }
   return true;
 }
@@ -66,8 +66,8 @@ void SoapServer::InitRoute() {}
 //初始化消息代理，指定格式转化器(编解码)
 void SoapServer::InitMessageProxy() {
   auto messageProxy =
-      std::make_shared<SoapMessageProxy>(std::make_shared<StringConverter>(soapTemplateMgr.GetOutputTemplate()),
-                                         std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetInputTemplate()));
+      std::make_shared<SoapMessageProxy>(std::make_shared<StringConverter>(m_soapTemplateMgr.GetOutputTemplate()),
+                                         std::make_shared<SoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate()));
   m_router->InitMessageProxy(messageProxy);
 }
 
@@ -86,6 +86,17 @@ bool SoapServer::StartHttpServer() {
         res.set_status_and_content(cinatra::status_type::bad_request, "bad request");
       },
       AccessController{m_serverOption});
+  // wsdl文件
+  m_wsdlAddress = "SUService";
+  auto serviceNamePos = m_serverOption->address.find_last_of('/');
+  if (serviceNamePos != std::string::npos) m_wsdlAddress = m_serverOption->address.substr(serviceNamePos + 1);
+  m_wsdlAddress = m_serverOption->address + '/' + m_wsdlAddress + ".wsdl";
+
+  m_http_server->set_http_handler<cinatra::http_method::GET, cinatra::http_method::POST>(
+      m_wsdlAddress, [this](const cinatra::request &req, cinatra::response &res) mutable {
+        res.set_status_and_content(cinatra::status_type::ok, std::move(GetWsdlContent()));
+      });
+
   //禁止访问静态资源
   m_http_server->set_download_check([this](cinatra::request &req, cinatra::response &res) {
     Error("bnorth: unauthorized access to 0.0.0.0:/{}", req.get_res_path());
@@ -120,6 +131,17 @@ void SoapServer::RunHttpServer() {
   // run为阻塞函数，退出时表示服务停止
   Info("bnorth: webservice server exit");
   m_runFlag = false;
+}
+
+std::string SoapServer::GetWsdlContent() {
+  std::ifstream fileStream(m_soapTemplateMgr.GetWsdlPath());
+  if (!fileStream) {
+    return "";
+  }
+  std::stringstream buffer;
+  buffer << fileStream.rdbuf();
+  fileStream.close();
+  return buffer.str();
 }
 
 bool SoapServer::AccessController::before(cinatra::request &req, cinatra::response &resp) {

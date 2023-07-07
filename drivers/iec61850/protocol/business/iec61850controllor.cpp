@@ -62,6 +62,9 @@ bool IEC61850Controller::operate(std::string &ref, bool inVal) {
     MmsValue *ctlVal = MmsValue_newBoolean(inVal);
     bool out = ControlObjectClient_operate(control, ctlVal, 0);
     MmsValue_delete(ctlVal);
+    if (!out)
+      Info("board {} control ref: {} failed ,control val {}", temModel->board.lock()->board_info_->resource_id, ref, inVal);
+
     return out;
   } else {
     Info("control failed,connect is unavailable");
@@ -77,7 +80,10 @@ bool IEC61850Controller::operate(std::string &ref, sMmsValue *inVal) {
     if (control == nullptr) {
       return false;
     }
-    return ControlObjectClient_operate(control, inVal, 0);
+    bool res = ControlObjectClient_operate(control, inVal, 0);
+    if (!res)
+      Info("board {} control ref: {} failed ,control val {}", temModel->board.lock()->board_info_->resource_id, ref, MmsValue_getBoolean(inVal));
+    return res;
   } else {
     Info("control failed,connect is unavailable");
     return false;

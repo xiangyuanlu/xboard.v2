@@ -35,7 +35,6 @@ int IEC61850Command::DO(int sts) {
   // 2. 得到测点的值类型，并获取值
   auto iec61850spot = std::static_pointer_cast<iec61850WriteSpot>(spots_[0]);
   MmsValue* mmsVal = nullptr;
-  std::cout << "iec61850spot type = " << iec61850spot->valueType << std::endl;
   switch (iec61850spot->valueType) {
     case 1: {
       std::string val_string = std::get<2>(val);

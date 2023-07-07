@@ -15,6 +15,8 @@
 
 #include "internal/pkg/proto/event/event.pb.h"
 #include "internal/pkg/proto/north/north.pb.h"
+#include "internal/pkg/proto/settingGroup/setting_group.pb.h"
+#include "internal/pkg/proto/settingValues/setting.pb.h"
 #include "mqtt_center.h"
 #include "north/util/file_util.h"
 #include "north/util/mem_map_file.h"
@@ -125,6 +127,7 @@ class MqttClient {
   //清空持久化路径
   void RemoveBreakCacheDir();
 
+
  public:
   //获取成员变量函数
   mosquitto* GetMos();
@@ -187,6 +190,22 @@ class MqttClient {
   std::string m_topicSubSetEvent;
   std::string m_topicPubSetEvent;
   std::string m_topicPubHistory;
+  std::string m_topicSubListSettingGroups;
+  std::string m_topicPubListSettingGroups;
+  std::string m_topicSubGetSettingGroupPreset;
+  std::string m_topicPubGetSettingGroupPreset;
+  std::string m_topicSubGetEnableSettingGroupPreset;
+  std::string m_topicPubGetEnableSettingGroupPreset;
+  std::string m_topicSubBeginUpdateSettingGroupPreset;
+  std::string m_topicPubBeginUpdateSettingGroupPreset;
+  std::string m_topicSubCommitUpdateSettingGroupPreset;
+  std::string m_topicPubCommitUpdateSettingGroupPreset;
+  std::string m_topicSubEnableSettingGroupPreset;
+  std::string m_topicPubEnableSettingGroupPreset;
+  std::string m_topicSubListSetPoints;
+  std::string m_topicPubListSetPoints;
+  std::string m_topicSubBatchUpdateSetPoints;
+  std::string m_topicPubBatchUpdateSetPoints;
 
  private:
   //测点信息缓存
@@ -237,6 +256,8 @@ class MqttClient {
   bool localBreakCache;
 };
 
+  //参数打包构成通用接口的参数
+  std::string packageParam(const std::string& param,const std::string& url,const std::string& request);
 }  // namespace xboard
 
 }  // namespace xbrother

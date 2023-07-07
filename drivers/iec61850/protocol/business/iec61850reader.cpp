@@ -4,6 +4,8 @@
 
 #include "iec61850reader.h"
 
+#include <config/collect_config.h>
+
 #include "../iec61850_agent.h"
 #include "../iec61850_board.h"
 #include "iec61850model.h"
@@ -32,24 +34,18 @@ bool IEC61850reader::readoperate() {
 
   int64_t mTimestamp = this->getMillisecondTimeNow();
   int i = 0;
-  for (auto par : iec61850_board->readSpotMap) {
+  for (auto spot : iec61850_board->readSpotValues) {
+    auto par = iec61850_board->readSpotMap.find(spot->resource_id);
+    if (par == iec61850_board->readSpotMap.end()) continue;
     val_str = "";
-    if (!par.second->fc_str.empty() && par.second->fc_str == "FC_MX") {
-      read_result =
-          IedConnection_readObject(temModel->conn->GetRunningConn(), &err,
-                                   par.second->ref.c_str(), IEC61850_FC_MX);
-    } else if (!par.second->fc_str.empty() && par.second->fc_str == "FC_DC") {
-      read_result =
-          IedConnection_readObject(temModel->conn->GetRunningConn(), &err,
-                                   par.second->ref.c_str(), IEC61850_FC_DC);
-    } else if (par.second->fc_str.empty()) {
+    if (par->second->fc != IEC61850_FC_NONE) {
+      read_result = IedConnection_readObject(temModel->conn->GetRunningConn(),
+                                             &err, par->second->ref.c_str(), par->second->fc);
+    } else {
       std::cout << "FC is empty!" << std::endl;
       continue;
     }
-    if (err != IED_ERROR_OK) {
-      std::cout << "read DA failed!" << std::endl;
-      continue;
-    }
+
     char buffer[500];
     uint32_t bufferSize = 500;
     if (read_result != nullptr) {
@@ -70,8 +66,7 @@ bool IEC61850reader::readoperate() {
         } break;
 
         case MMS_BOOLEAN:
-          val_str =
-              std::string(std::to_string(MmsValue_getBoolean(read_result)));
+          val_str = std::to_string(MmsValue_getBoolean(read_result));
           break;
 
         case MMS_FLOAT:
@@ -98,22 +93,24 @@ bool IEC61850reader::readoperate() {
           break;
       }
 
-      valList.emplace_back(par.second->standard_id, par.second->id, par.second->resource_id,
+      valList.emplace_back(par->second->standard_id, par->second->id, par->second->resource_id,
                            val_str, XbrotherStatus::Normal, mTimestamp / 1000, 0, mTimestamp);
 
       iec61850_board->readSpotValues[i]->value = val_str;
       iec61850_board->readSpotValues[i]->status = XbrotherStatus::Normal;
       iec61850_board->readSpotValues[i]->timestamp = mTimestamp / 1000;
       iec61850_board->readSpotValues[i]->time_ms = mTimestamp;
+      MmsValue_delete(read_result);
+      read_result = nullptr;
     } else {
-      Error("board {} read {}  {} failed", temBoard->board_info_->resource_id,
-            par.second->resource_id, par.second->ref);
+      valList.emplace_back(par->second->standard_id, par->second->id, par->second->resource_id,
+                           iec61850_board->readSpotValues[i]->value, XbrotherStatus::CommunicationError, mTimestamp / 1000, 0, mTimestamp);
     }
     i++;
   }
   SpotValue brdVal;
   brdVal.resource_id = temBoard->board_info_->resource_id;
-  brdVal.status = temBoard->status_.Value();
+  brdVal.status = XbrotherStatus::Normal;
   brdVal.value = std::to_string((int)brdVal.status);
   brdVal.timestamp = mTimestamp / 1000;
   SpotValueManager::Instance().AddValue(brdVal, valList);
@@ -122,23 +119,42 @@ bool IEC61850reader::readoperate() {
 
 void IEC61850reader::PushCommunicationError(enum XbrotherStatus status) {
   SpotValue brdVal;
-  auto board = this->model.lock()->board.lock();
-  if (board == nullptr) {
+  auto temBoard = this->model.lock()->board.lock();
+  if (temBoard == nullptr) {
     Error("board is null");
     return;
   }
-  auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(board);
+  auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
+  int64_t timeNow = IEC61850reader::getMillisecondTimeNow() / 1000;
+  std::string collectRule;
+  CollectConfig::Instance().ConfigGet("collect_rule", collectRule);
 
   std::vector<SpotValue> val_vector;
+  XbrotherValueQuality valueQuality = XbrotherValueQuality::Invaild;
   for (auto &spot : iec61850_board->readSpotValues) {
-    val_vector.emplace_back(spot->standard_id, spot->id, spot->resource_id, spot->value, status,
-                            spot->timestamp, 0, spot->time_ms);
+    std::string result = "0";
+    //第一次采集就失败
+    if (spot->time_ms == 0) {
+      spot->value = "0";
+      if (collectRule == "new") {
+        result = spot->value;
+      }
+    } else {
+      if (collectRule == "new") {
+        result = spot->value;
+        valueQuality = XbrotherValueQuality::OldData;
+      }
+      if (status == XbrotherStatus::StopCollect)
+        timeNow = spot->timestamp;
+    }
+    SpotValue temSpot(spot->standard_id, spot->id, spot->resource_id, result, status, timeNow, valueQuality, spot->time_ms);
+    val_vector.emplace_back(temSpot);
   }
 
-  brdVal.resource_id = board->board_info_->resource_id;
+  brdVal.resource_id = temBoard->board_info_->resource_id;
   brdVal.status = status;
   brdVal.value = std::to_string((int)brdVal.status);
-  brdVal.timestamp = lastTime / 1000;
+  brdVal.timestamp = timeNow;
 
   SpotValueManager::Instance().AddValue(brdVal, val_vector);
 }
@@ -182,7 +198,9 @@ bool IEC61850reader::collect() {
   return true;
 }
 
-bool IEC61850reader::start() { return true; }
+bool IEC61850reader::start() {
+  return true;
+}
 
 bool IEC61850reader::exit() {
   run = false;

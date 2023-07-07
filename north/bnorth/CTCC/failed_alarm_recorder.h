@@ -18,13 +18,17 @@ class FailedAlarmRecorder {
 
   inline void SetFailedPos(std::size_t failedPos) { m_failedPos = failedPos; }
 
+  //失败队列弹出popSize个告警
   inline void OnFailedQueuePop(std::size_t popSize) { m_failedPos = popSize > m_failedPos ? 0 : m_failedPos - popSize; }
+
+  //失败队列中的alarmNum个告警发出并且未产生通信异常
+  inline void OnFailedAlarmSent(std::size_t alarmNum) { m_failedPos += alarmNum; }
 
   void MarkAlarmDisconnected(const std::string& id);
 
-  void MarkAlarmRefused(const std::string& id);
+  bool MarkAlarmRefused(const std::string& id);
 
-  void MarkAlarmSuccess(const std::string& id);
+  void MarkAlarmNoUsed(const std::string& id);
 
   bool AlarmReserved(const std::string& id);
 

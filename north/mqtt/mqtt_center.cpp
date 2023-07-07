@@ -223,6 +223,12 @@ int MqttCenter::Control(const std::string& spot_id, const std::string& value) {
   return m_pl->Control(spot_id, value);
 }
 
+int MqttCenter::AdvancedExecutor(const std::string& request, std::string& response) {
+  int ret = m_pl->AdvanceRPCSouth(request, response);
+  Info("{} called,response: {}", __FUNCTION__, response);
+  return ret;
+}
+
 int MqttCenter::EventConfir(const std::string& eventID, const std::string& type) {
   Info("{} eventID:{} type:{}", __FUNCTION__, eventID, type);
   return m_pl->EventConfir(eventID, type);

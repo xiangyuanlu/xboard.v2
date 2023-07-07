@@ -1,7 +1,7 @@
 #pragma once
 #include <condition_variable>
 
-#include "libiec61850/iec61850_client.h"
+#include "iec61850_client.h"
 
 enum NetworkIndex { A = 0,
                     B = 1,

@@ -32,12 +32,20 @@ struct HeartbeatConf {
   XPACK(O(regularCycle, disconnectedCycle, failureThreshold, perRetryTimes));
 };
 
+struct AlarmConf {
+  int unreportedMaxCount;       //未上报告警保留最大条数
+  int unreportedRetentionHour;  //未上报告警保留最大时长
+  int reUploadSecond;           //重新上报周期
+  int maxCountPerReport;        //每次上报的最大告警数量
+  XPACK(O(unreportedRetentionHour, unreportedMaxCount, reUploadSecond, maxCountPerReport));
+};
+
 struct CTCCConf {
   BCommonConf commonConf;
   SUInfoConf localInfoConf;
   DebugConf debugConf;
   HeartbeatConf heartbeatConf;
-  std::shared_ptr<SoapServerOption> serverOption;  //端口、路径、白名单
   AlarmConf alarmConf;
+  std::shared_ptr<SoapServerOption> serverOption;  //端口、路径、白名单
   XPACK(O(commonConf, localInfoConf, debugConf, heartbeatConf, alarmConf));
 };

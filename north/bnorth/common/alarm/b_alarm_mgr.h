@@ -24,9 +24,6 @@ using LssuedAlarmRuleFunc = std::function<int(const std::string &requestJson, st
 
 class BAlarmMgr {
  public:
-  BAlarmMgr(const AlarmConf &alarmConf);
-  ~BAlarmMgr();
-
   void SetLssuedAlarmRuleFunc(LssuedAlarmRuleFunc callbackFunc) { m_lssuedAlarmRulefunc = callbackFunc; }
 
   int Init();
@@ -66,36 +63,20 @@ class BAlarmMgr {
 
   int ResetResource();
 
-  // bool AddNotUpLoad(const EventInfo &eventInfo);
-  // bool DelNotUpLoad(const std::string &eventId);
-  // bool GetNotUpLoad(std::vector<EventInfo> &events, int count);
-  // bool HasSendFailedAlarm();
   int GetAlarmRuleCount() { return m_alarmRuleCount; }
-
-  bool PuchUnreported(const EventInfo &eventInfo);
-  bool PopUnreported();
-  EventInfo FrontUnreported();
 
  private:
   std::string GetRuleRequestJson(const std::string &op, const std::string &reId, const std::string &type,
                                  const std::string &rule);
 
-  void RemoveOutCount();
-  void RemoveOutTime();
-
-  bool IsExpired(int64_t time);
-
  private:
   std::shared_ptr<BAlarmActive> m_activePtr;    //活跃告警
   std::shared_ptr<BAlarmHistory> m_historyPtr;  //历史告警
-  // std::unordered_map<std::string, EventInfo> m_notUpLoad;  //未上报的告警
-  std::queue<EventInfo> m_queueUnreported;  //未上报告警队列
   LssuedAlarmRuleFunc m_lssuedAlarmRulefunc;
 
   std::unordered_map<std::string, ResourceData> m_mapResource;
   std::set<std::string> m_devices;
   int m_alarmRuleCount;
-  AlarmConf m_alarmConf;
 };
 }  // namespace xboard
 }  // namespace xbrother

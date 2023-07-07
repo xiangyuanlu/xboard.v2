@@ -1,0 +1,124 @@
+syntax = "proto3";
+
+package internal.pkg.proto.setting_group;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// 定值组的模型
+message SettingGroup {
+  string name = 1[json_name="name"];
+
+  message Property {
+    string name           = 1[json_name="name"];
+    string display_name   = 2[json_name="display_name"];
+    // 单位.
+    string unit           = 9[json_name="unit"];
+    string value_type     = 10[json_name="value_type"];
+  }
+  repeated Property Properties = 3[json_name="Properties"];
+
+  // 所有可选的定值组预设
+  // 注意，仅返回SettingGroupPreset中的name和display_name，不包括property_values
+  repeated SettingGroupPreset presets = 4[json_name="presets"];
+}
+
+// 定值组的预设
+message SettingGroupPreset {
+  // SettingGroupNumber
+  string name         = 1[json_name="name"];
+  string display_name = 2[json_name="display_name"];
+
+  message PropertyValue {
+    // property name
+    string name   = 1[json_name="name"];
+    string value  = 2[json_name="value"];
+  }
+  repeated PropertyValue property_values = 4[json_name="property_values"];
+}
+
+service SettingGroupService {
+    // 获取全部定值组的定义.
+    // 默认情况下一个设备只有一个定值组（但是原始规范并没有严格约束）
+    rpc ListSettingGroups(ListSettingGroupsRequest) returns (ListSettingGroupsResponse){};
+
+    // 获取某个定值组的某个预设.
+    rpc GetSettingGroupPreset(GetSettingGroupPresetRequest) returns (SettingGroupPreset) {};
+
+    // 获取某一个定值组预设及当前激活区.
+    rpc GetEnableSettingGroupPreset(GetEnableSettingGroupPresetRequest) returns (GetEnableSettingGroupPresetResponse) {};
+
+    // BeginUpdateSettingGroupPreset 下装.
+    rpc BeginUpdateSettingGroupPreset(BeginUpdateSettingGroupPresetRequest) returns(BeginUpdateSettingGroupPresetResponse){};
+
+    // CommitUpdateSettingGroupPreset 整定.
+    rpc CommitUpdateSettingGroupPreset(CommitUpdateSettingGroupPresetRequest) returns(google.protobuf.Empty){};
+
+    // 使用定值组.
+    rpc EnableSettingGroupPreset(EnableSettingGroupPresetRequest) returns (google.protobuf.Empty) {};
+}
+
+message ListSettingGroupsRequest {
+  // 设备resource_id.
+  string name = 1[json_name="name"];
+}
+
+message ListSettingGroupsResponse {
+  repeated SettingGroup setting_groups = 1[json_name="setting_groups"];
+}
+
+message GetSettingGroupPresetRequest {
+  // 设备resource_id.
+  string name = 1[json_name="name"];
+  // 不填就是默认唯一的SG.
+  string setting_group_name = 2[json_name="setting_group_name"];
+  // SGNumber.
+  string setting_group_preset_name = 3[json_name="setting_group_preset_name"];
+}
+
+message GetEnableSettingGroupPresetRequest {
+  // 设备resource_id.
+  string name = 1[json_name="name"];
+  // 不填就是默认唯一的SG.
+  string setting_group_name = 2[json_name="setting_group_name"];
+}
+
+message GetEnableSettingGroupPresetResponse {
+  // SGNumber.
+  string enable_setting_group_preset_name = 1[json_name="enable_setting_group_preset_name"];
+  //上一次激活的时间
+  google.protobuf.Timestamp last_preset_name_time = 2[json_name="last_preset_name_time"];
+}
+
+message BeginUpdateSettingGroupPresetRequest {
+  // 设备resource_id.
+  string name = 1[json_name="name"];
+  // 不填就是默认唯一的SG.
+  string setting_group_name = 2[json_name="setting_group_name"];
+
+  SettingGroupPreset setting_group_preset = 3[json_name="setting_group_preset"];
+}
+
+message BeginUpdateSettingGroupPresetResponse {
+  // 会话标识.
+  string token = 1[json_name="token"];
+}
+
+message CommitUpdateSettingGroupPresetRequest {
+  // 设备resource_id.
+  string name = 1[json_name="name"];
+  // 不填就是默认唯一的SG.
+  string setting_group_name = 2[json_name="setting_group_name"];
+
+  // 会话标识.
+  string token = 3[json_name="token"];
+}
+
+message EnableSettingGroupPresetRequest {
+  // 设备resource_id.
+  string name = 1[json_name="name"];
+  // 不填就是默认唯一的SG.
+  string setting_group_name = 2[json_name="setting_group_name"];
+  // SGNumber.
+  string setting_group_preset_name = 3[json_name="setting_group_preset_name"];
+}

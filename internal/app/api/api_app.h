@@ -66,6 +66,18 @@ class ApiApp : public IApp {
   // cmdb资源
   void PostResource(const handy::HttpConnPtr &conn);
 #endif
+
+  //定值服务接口
+  void ListSettingGroups(const handy::HttpConnPtr &conn);
+  void GetSettingGroupPreset(const handy::HttpConnPtr &conn);
+  void GetEnableSettingGroupPreset(const handy::HttpConnPtr &conn);
+  void BeginUpdateSettingGroupPreset(const handy::HttpConnPtr &conn);
+  void CommitUpdateSettingGroupPreset(const handy::HttpConnPtr &conn);
+  void EnableSettingGroupPreset(const handy::HttpConnPtr &conn);
+  //参数设置接口
+  void ListSetPoints(const handy::HttpConnPtr &conn);
+  void BatchUpdateSetPoints(const handy::HttpConnPtr &conn);
+
   //北向服务接口
   void GetXnorthList(const handy::HttpConnPtr &conn);
   void PostXnorth(const handy::HttpConnPtr &conn);
@@ -151,6 +163,7 @@ class ApiApp : public IApp {
                  const std::string &err_msg);
   void sendERROR1(const handy::HttpConnPtr &conn, int ret,
                   const std::string &err_msg);
+  void sendERROR2(const handy::HttpConnPtr &conn, const std::string &resp_data, int ret, const std::string &err_msg);
 };
 
 #ifdef __cplusplus

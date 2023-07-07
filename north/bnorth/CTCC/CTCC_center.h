@@ -89,7 +89,7 @@ class CTCCCenter : public BCenter {
 
   void GetDebugConfig(std::string& result);
 
-  bool EventInfo2TAlarmInfo(const EventInfo& eventInfo, TAlarmInfo& alarmInfo);
+  std::shared_ptr<TAlarmInfo> EventInfo2TAlarmInfo(const EventInfo& eventInfo);
 
  private:
   std::unique_ptr<CTCCConf> m_cfg;

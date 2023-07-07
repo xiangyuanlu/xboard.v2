@@ -42,7 +42,9 @@
         "perRetryTimes": 3
     },
     "alarmConf": {
-        "unreportedRetentionTime": 72,
-        "unreportedMaxCount": 10000
+        "unreportedMaxCount": 10000,
+        "unreportedRetentionHour": 72,
+        "maxCountPerReport": 50,
+        "reUploadSecond": 30
     }
 }

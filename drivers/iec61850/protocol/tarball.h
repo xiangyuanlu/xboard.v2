@@ -2,8 +2,7 @@
 // Created by a on 2022/5/27.
 //
 
-#ifndef SINGLE_CLASS_TARBALL_H
-#define SINGLE_CLASS_TARBALL_H
+#pragma once
 
 #include <iostream>
 
@@ -62,5 +61,3 @@ void checksum(void* header);
 void init(void* header);
 }  // namespace io
 }  // namespace lindenb
-
-#endif  // SINGLE_CLASS_TARBALL_H

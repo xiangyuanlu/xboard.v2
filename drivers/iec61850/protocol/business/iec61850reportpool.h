@@ -2,19 +2,17 @@
 // Created by QT-20210609 on 2022/4/19.
 //
 #pragma once
-#ifndef LIBIEC61850_IEC61850REPORTPOOL_H
-#define LIBIEC61850_IEC61850REPORTPOOL_H
 
 #include <memory>
 #include <string>
 #include <thread>
 #include <unordered_map>
 
+#include "../iec61850Interface.h"
 #include "board.h"
-#include "iec61850Interface.h"
 #include "iec61850basebusiness.h"
 #include "iec61850report.h"
-#include "pkg/util/log/log.h"
+// #include "pkg/util/log/log.h"
 class IEC61850Agent;
 class IEC61850Board;
 class IEC61850Model;
@@ -29,6 +27,7 @@ class IEC61850reportpool : public IEC61850baseBusiness {
   int64_t lastTime = 0;  //上一次执行总召的时间；
   std::string instance;
   std::string timezone;
+  bool createDefaultRCB;
 
   IEC61850reportpool(std::shared_ptr<IEC61850Model> model);
   ~IEC61850reportpool();
@@ -41,9 +40,12 @@ class IEC61850reportpool : public IEC61850baseBusiness {
 
   //当通信中断时发送中断测点数据
   void PushCommunicationError(enum XbrotherStatus status);
+  void PushCommunicationError(const std::string& report, enum XbrotherStatus status);
   static int64_t getMillisecondTimeNow();
   //设置所有报告控制块的使能状态
   void setEnableStatus(bool status);
+  //报告使能自检,拉起未使能报告，存在正常报告返回true
+  bool checkReport();
 
   bool start() override;
   bool exit() override;
@@ -54,4 +56,5 @@ class IEC61850reportpool : public IEC61850baseBusiness {
       std::shared_ptr<IEC61850Board> iec61850Board);
 };
 void reportCallbackFunction(void* parameter, ClientReport report);
-#endif  // LIBIEC61850_IEC61850REPORTPOOL_H
+void MmsvalueToString(MmsValue* origin, std::string& result);
+void setSpotQuality(SpotValue& spot, Quality& quality);
