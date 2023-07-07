@@ -52,6 +52,7 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
       auto iter = temModel->businessPool.find("reportPool");
       if (iter != temModel->businessPool.end()) {
         auto reportpool = std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
+        //报告业务没起来则拉起，部分报告使能失败由业务线程自己拉起
         if (!reportpool->isRun()) reportpool->restart();
         std::this_thread::sleep_for(std::chrono::milliseconds(1000));
       }
@@ -76,6 +77,13 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
     //连接断开切换状态
     if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
       temBoard->status_.virDevInterrupt();
+      //切换报告控制块使能状态
+      auto iter = temModel->businessPool.find("reportPool");
+      if (iter != temModel->businessPool.end()) {
+        auto business =
+            std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
+        if (business != nullptr) business->setEnableStatus(false);
+      }
     }
 
     // 尝试重联
@@ -94,7 +102,7 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
 
     if (reconnected) {
       //通信状态切为正常
-      temBoard->status_.StartCollect();
+      temBoard->status_.virDevNormal();
 
       for (auto& par : temModel->businessPool) {
         par.second->restart();

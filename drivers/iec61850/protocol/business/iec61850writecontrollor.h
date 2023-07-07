@@ -1,8 +1,7 @@
 //
 // Created by a on 2022/5/22.
 //
-#ifndef LIBIEC61850_IEC61850WRITECONTROLLER_H
-#define LIBIEC61850_IEC61850WRITECONTROLLER_H
+#pragma once
 
 #include <memory>
 #include <mutex>
@@ -31,5 +30,3 @@ class IEC61850WriteController : public IEC61850baseBusiness {
   static std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> build(
       std::shared_ptr<IEC61850Board> iec61850Board);
 };
-
-#endif

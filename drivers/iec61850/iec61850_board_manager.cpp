@@ -4,7 +4,7 @@
 #include "iec61850_board_builder.h"
 #include "spot_value_manager.h"
 #include "template_manager.h"
-// #include "iec61850_command_builder.h"
+
 using namespace std;
 
 IEC61850BoardManager::IEC61850BoardManager() {}

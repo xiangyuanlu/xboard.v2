@@ -16,6 +16,8 @@
 #include "internal/pkg/broker/broker.h"
 #include "internal/pkg/config/collectconf.h"
 #include "internal/pkg/proto/collect/collect.pb.h"
+#include "internal/pkg/proto/settingGroup/setting_group.pb.h"
+#include "internal/pkg/proto/settingValues/setting.pb.h"
 #include "pkg/boarddef/substitute.h"
 #include "pkg/cmdbapi/resource.h"
 using google::protobuf::Empty;
@@ -58,6 +60,23 @@ using internal::pkg::proto::common::ResourceID;
 using internal::pkg::proto::common::ResourceIDs;
 using internal::pkg::proto::common::TemplateIDs;
 using internal::pkg::proto::common::UpdateProtocolsReq;
+
+using internal::pkg::proto::setting_group::BeginUpdateSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::BeginUpdateSettingGroupPresetResponse;
+using internal::pkg::proto::setting_group::CommitUpdateSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::EnableSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::GetEnableSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::GetEnableSettingGroupPresetResponse;
+using internal::pkg::proto::setting_group::GetSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::ListSettingGroupsRequest;
+using internal::pkg::proto::setting_group::ListSettingGroupsResponse;
+using internal::pkg::proto::setting_group::SettingGroup;
+using internal::pkg::proto::setting_group::SettingGroupPreset;
+
+using internal::pkg::proto::setting::BatchUpdateSetpointsRequest;
+using internal::pkg::proto::setting::BatchUpdateSetpointsResponse;
+using internal::pkg::proto::setting::ListSetpointsRequest;
+using internal::pkg::proto::setting::ListSetpointsResponse;
 
 namespace xbrother {
 namespace xboard {
@@ -132,6 +151,19 @@ class CollectApp : public IApp, public ISouthPlatform {
   int VirtualOperate(const VirtualReq* request, CommonMsg* response);
 
   int PostConfigUI(const Empty* request, CommonMsg* response);
+
+  //定值服务接口实现
+  int ListSettingGroups(const ListSettingGroupsRequest* request, ListSettingGroupsResponse* response);
+  int GetSettingGroupPreset(const GetSettingGroupPresetRequest* request, SettingGroupPreset* response);
+  int GetEnableSettingGroupPreset(const GetEnableSettingGroupPresetRequest* request, GetEnableSettingGroupPresetResponse* response);
+  int BeginUpdateSettingGroupPreset(const BeginUpdateSettingGroupPresetRequest* request, BeginUpdateSettingGroupPresetResponse* response);
+  int CommitUpdateSettingGroupPreset(const CommitUpdateSettingGroupPresetRequest* request, Empty* response);
+  int EnableSettingGroupPreset(const EnableSettingGroupPresetRequest* request, Empty* response);
+
+  //参数设置接口实现
+  int ListSetPoints(const ListSetpointsRequest* request, ListSetpointsResponse* response);
+  int BatchUpdateSetPoints(const BatchUpdateSetpointsRequest* request, BatchUpdateSetpointsResponse* response);
+
   // prometheus
   int GetMetrics(const Empty* request, std::string& response);
   //取代

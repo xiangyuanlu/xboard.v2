@@ -9,9 +9,9 @@
 #include <thread>
 #include <unordered_map>
 
-//#include "libiec61850/iec61850_client.h"
+//#include "iec61850_client.h"
+#include "../iec61850Interface.h"
 #include "board.h"
-#include "iec61850Interface.h"
 #include "iec61850basebusiness.h"
 
 class IEC61850Agent;

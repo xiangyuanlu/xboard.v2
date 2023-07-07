@@ -49,6 +49,8 @@ class ProcessApp : public IApp, public IBroker {
   int Publish(const std::string &topicName, const std::string &data) override;
   int PushEvent(const std::string &topicName, const std::string &data) override;
 #endif
+  // void RegisterCollectApp(ISouthPlatform* collectApp);
+  // void RegisterNorthApp(INorthPlatform* northApp);
 
  private:
   //遍历每个处理器配置，创建并初始化处理器

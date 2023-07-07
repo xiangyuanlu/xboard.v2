@@ -16,10 +16,8 @@ bool IEC61850Board::installReportMap(
   return true;
 }
 
-bool IEC61850Board::installReadSpotMap(
-    std::shared_ptr<iec61850ReadSpot> spotinfo, std::string fc_str) {
+bool IEC61850Board::installReadSpotMap(std::shared_ptr<iec61850ReadSpot> spotinfo) {
   readDA_mu.lock();
-  spotinfo->fc_str = fc_str;
   this->readSpotMap[spotinfo->resource_id] = spotinfo;
   readDA_mu.unlock();
   std::shared_ptr<SpotValue> spotValue(new SpotValue(spotinfo->standard_id, spotinfo->id,
@@ -40,7 +38,6 @@ int IEC61850Board::getDebugInfo(const std::string& debugId,
   std::lock_guard<std::mutex> lock(mtxDebug_);
   std::list<std::shared_ptr<CommandLog>> logs;
   if (board_info_->resource_id[0] == 'd') {  //此板卡是特殊模板调试设备
-    Info("d");
     //获取当前是佛停止采集
     bool debug_stop = true;
     for (uint i = 0; i < read_commands_.size(); ++i) {

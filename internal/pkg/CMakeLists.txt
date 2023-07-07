@@ -6,13 +6,13 @@ set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")
 
 include(protobuf)
 
-target_include_directories(${TARGET_NAME} PUBLIC 
+target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}"
 "${CMAKE_CURRENT_LIST_DIR}/../../"
 "${CMAKE_CURRENT_LIST_DIR}/../../third_party/grpc/third_party/protobuf/src"
 )
 
-if (NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/../../third_party/grpc/cmake/tools/protoc") 
+if (NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/../../third_party/grpc/cmake/tools/protoc")
 #执行命令先编译protoc工具
 message("build protoc tool start")
 execute_process(
@@ -50,6 +50,7 @@ foreach(msg ${DIR_PROTOS})
 		ARGS --cpp_out  ${CMAKE_CURRENT_LIST_DIR}
 		-I ${CMAKE_CURRENT_LIST_DIR}
 		-I $(CMAKE_SOURCE_DIR)/third_party/grpc/third_party/protobuf/src
+        -I $(CMAKE_SOURCE_DIR)/third_party/grpc/third_party/googleapis
 		${msg}
 		DEPENDS ${msg}
 		COMMENT "Running C++ protocol buffer compiler on ${msg}"
@@ -66,7 +67,7 @@ target_sources(${TARGET_NAME} PRIVATE
         ${PROTO_SRC}
         )
 
-target_link_libraries(${TARGET_NAME} PRIVATE 
+target_link_libraries(${TARGET_NAME} PRIVATE
 atomic
 protobuf::libprotobuf
 )

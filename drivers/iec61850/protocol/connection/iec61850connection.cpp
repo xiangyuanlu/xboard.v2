@@ -111,7 +111,7 @@ void IEC61850connection::ConnectionListen() {
           reportpool->restart();
           Info("report restart");
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(2000));
+        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
       }
 
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
@@ -208,8 +208,7 @@ void IEC61850connection::ConnectionListen() {
     }
 
     //通信状态切为正常
-    temBoard->status_.StartCollect();
-    // iec61850_board->iec61850status_ = XbrotherStatus::Normal;
+    temBoard->status_.virDevNormal();
 
     for (auto& par : this->model_.lock().get()->businessPool) {
       par.second->restart();
