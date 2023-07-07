@@ -337,11 +337,11 @@ bool CTCCCenter::Control(const std::string& resourceID, const std::string& sValu
 void CTCCCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
   if (eventInfo->state.status == Status::Born) {
     m_alarmMgr->AddActiveAlarm(*eventInfo);
-    for (auto clientIt : m_clientMgr->GetAllClients()) {
-      clientIt.second->UploadAlarm(*eventInfo);
-    }
   } else if (eventInfo->state.status == Status::Recover) {
     m_alarmMgr->DelActiveAlarm(eventInfo->guid);
+  }
+  for (auto clientIt : m_clientMgr->GetAllClients()) {
+    clientIt.second->UploadAlarm(*eventInfo);
   }
 }
 

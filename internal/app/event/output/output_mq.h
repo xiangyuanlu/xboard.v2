@@ -17,7 +17,7 @@ class OutputMQ : public IOutput {
   int Write(const EventInfo& eventInfo) override;
   int Remove(const std::string& eventID) override;
   int Update(const std::string& eventID, const EventInfo& eventInfo) override;
-  int Recover(const std::string& eventID) override;
+  int Recover(const EventInfo& eventInfo) override;
   int Close() override;
   int GetCount() override;
 

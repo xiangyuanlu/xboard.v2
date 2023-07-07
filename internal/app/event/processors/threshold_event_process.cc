@@ -11,7 +11,7 @@ namespace xbrother {
 namespace xboard {
 
 int ThresholdEventProcesss::Unmarshal(const std::string& rule) {
-  if (rule.empty()) return -1;
+  if (rule.empty()) return RETURN_PASS;
   nlohmann::json ruleJS;
   ruleJS = nlohmann::json::parse(rule);
 
@@ -204,16 +204,16 @@ int ThresholdEventProcesss::MakeEvent(bool alarm) {
   AssemblyInfo::AssemblyThresholdEventInfo(m_lastValue, eventInfo, baseInfo);
 
   if (alarm) {
-    m_AlarmeventID = eventInfo.guid;
-    m_curNum = std::to_string(EventApp::GetInstance()->GetEventCount());
-    eventInfo.number = m_curNum;
+    eventInfo.number = std::to_string(EventApp::GetInstance()->GetEventCount());
+    m_bornEventInfo = eventInfo;
     EventApp::GetInstance()->AddEvent(eventInfo);
   } else {
-    eventInfo.guid = m_AlarmeventID;
-    eventInfo.number = m_curNum;
+    eventInfo.guid = m_bornEventInfo.guid;
+    eventInfo.number = m_bornEventInfo.number;
+    eventInfo.state.createtime = m_bornEventInfo.state.createtime;
     EventApp::GetInstance()->RecoveEvent(eventInfo);
   }
-  return 0;
+  return RETURN_NEXT;
 }
 
 void ThresholdEventProcesss::SetCurStatus(ThresholdState status) {

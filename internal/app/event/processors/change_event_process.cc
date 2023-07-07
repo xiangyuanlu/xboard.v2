@@ -42,7 +42,7 @@ int ChangeEventProcess::Process(const SpotValue& spot) {
 }
 
 int ChangeEventProcess::Unmarshal(const std::string& rule) {
-  if (rule.empty()) return -1;
+  if (rule.empty()) return RETURN_PASS;
   nlohmann::json ruleJS;
   ruleJS = nlohmann::json::parse(rule);
   m_changeRule.enable = true;
@@ -50,6 +50,7 @@ int ChangeEventProcess::Unmarshal(const std::string& rule) {
   m_changeRule.displayName = ruleJS["display_name"].get<string>();
   m_changeRule.content = ruleJS["content_tpl"].get<string>();
   m_changeRule.level = ruleJS["level"].get<int>();
+  return RETURN_NEXT;
 }
 }  // namespace xboard
 }  // namespace xbrother

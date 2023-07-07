@@ -104,6 +104,8 @@ int CTCCFileXml::Init(const std::string& path, const std::string& SUID) {
     SaveConf2File(path, strTmp);
   }
 
+  Info("bnorth:Spot Data Save to {}", m_basePath);
+
   m_HisSaveCount = 0;
   m_HisSplitCount = 0;
   m_HistorySaveCount = 0;

@@ -824,7 +824,7 @@ int EventApp::GetDeviceInfo(const Empty* request, DeviceInfoResp* response) {
 }
 
 int EventApp::AddEvent(const EventInfo& eventInfo) {
-  if (eventInfo.guid.empty()) return -1;
+  if (eventInfo.guid.empty()) return PARAMS_ERROR;
   // std::lock_guard<std::mutex> lock(m_mutexEvent);
   // m_dbOutput->Write(eventInfo);
   m_eventCache->Push(eventInfo);
@@ -835,22 +835,22 @@ int EventApp::AddEvent(const EventInfo& eventInfo) {
 }
 
 int EventApp::DelEvent(const std::string& eventID) {
-  if (eventID.empty()) return -1;
+  if (eventID.empty()) return PARAMS_ERROR;
   std::lock_guard<std::mutex> lock(m_mutexEvent);
   m_dbOutput->Remove(eventID);
   return SUCCESS_X;
 }
 int EventApp::UpdateEvent(const std::string& eventID, const EventInfo& eventInfo) {
-  if (eventID.empty()) return -1;
+  if (eventID.empty()) return PARAMS_ERROR;
   std::lock_guard<std::mutex> lock(m_mutexEvent);
   m_dbOutput->Update(eventID, eventInfo);
   return SUCCESS_X;
 }
 
 int EventApp::RecoveEvent(const EventInfo& evetInfo) {
-  if (evetInfo.guid.empty() || evetInfo.resourceId.empty()) return -1;
+  if (evetInfo.guid.empty() || evetInfo.resourceId.empty()) return PARAMS_ERROR;
   std::lock_guard<std::mutex> lock(m_mutexEvent);
-  m_dbOutput->Recover(evetInfo.guid);
+  m_dbOutput->Recover(evetInfo);
   m_mqOutput->Write(evetInfo);
   RemoveSpotStatus(evetInfo.resourceId);
   return SUCCESS_X;
