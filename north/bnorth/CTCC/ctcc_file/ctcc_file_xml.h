@@ -34,13 +34,16 @@ class CTCCFileXml : public BFileXml {
  private:
   CTCCFileXml();
   ~CTCCFileXml();
-  int UpdateGUID(const std::string& GUID);
+  int UpdateGUID(const std::string& SUID);
   bool ParseParam(const std::string& path);
   void RemoveExpireDir();
   std::vector<std::string> GetFileNameFromPath(const std::string& path);
   void SaveConf2File(const std::string filePath, const std::string savePath);
 
+  void CreateDocTitle(rapidxml::xml_document<>& doc, rapidxml::xml_node<>* deviceList);
+
  private:
+  std::string m_SUID;
   rapidxml::xml_document<> m_docHistory;
   rapidxml::xml_document<> m_docHis;
   rapidxml::xml_node<>* m_deviceListHistory;

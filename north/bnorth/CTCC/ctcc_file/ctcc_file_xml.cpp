@@ -56,13 +56,14 @@ bool CTCCFileXml::ParseParam(const std::string& path) {
   return true;
 }
 
-int CTCCFileXml::UpdateGUID(const std::string& GUID) {
+int CTCCFileXml::UpdateGUID(const std::string& SUID) {
   //
+  m_SUID = SUID;
   auto nodeHistory = m_docHistory.first_node("SUID");
-  nodeHistory->first_attribute(nullptr)->value(GUID.c_str());
+  nodeHistory->first_attribute(nullptr)->value(SUID.c_str());
 
   auto nodeHis = m_docHis.first_node("SUID");
-  nodeHis->first_attribute(nullptr)->value(GUID.c_str());
+  nodeHis->first_attribute(nullptr)->value(SUID.c_str());
 
   return SUCCESS_X;
 }
@@ -80,6 +81,7 @@ void CTCCFileXml::SaveConf2File(const std::string filePath, const std::string sa
 }
 
 int CTCCFileXml::Init(const std::string& path, const std::string& SUID) {
+  m_SUID = SUID;
   if (!ParseParam(path)) {
     m_basePath = "/xbrother/app/xtemplate/norths/CTCCBNorth/tmpData/Spot";
     m_expire = 7;
@@ -117,23 +119,25 @@ int CTCCFileXml::Init(const std::string& path, const std::string& SUID) {
 
   RemoveExpireDir();
 
-  rapidxml::xml_node<>* rot = m_docHistory.allocate_node(
+  /*rapidxml::xml_node<>* rot = m_docHistory.allocate_node(
       rapidxml::node_pi, m_docHistory.allocate_string("xml version= '1.0' encoding= 'utf-8'"));
   m_docHistory.append_node(rot);
   rapidxml::xml_node<>* supidNode = m_docHistory.allocate_node(rapidxml::node_element, "SUID", nullptr);
   m_deviceListHistory = m_docHistory.allocate_node(rapidxml::node_element, "DeviceList", nullptr);
   supidNode->append_attribute(m_docHistory.allocate_attribute(nullptr, SUID.c_str()));
   m_docHistory.append_node(supidNode);
-  supidNode->append_node(m_deviceListHistory);
+  supidNode->append_node(m_deviceListHistory);*/
+  CreateDocTitle(m_docHistory, m_deviceListHistory);
 
-  rapidxml::xml_node<>* rot1 =
+  /*rapidxml::xml_node<>* rot1 =
       m_docHis.allocate_node(rapidxml::node_pi, m_docHis.allocate_string("xml version= '1.0' encoding= 'utf-8'"));
   m_docHis.append_node(rot1);
   rapidxml::xml_node<>* supidNode1 = m_docHis.allocate_node(rapidxml::node_element, "SUID", nullptr);
   m_deviceListHis = m_docHis.allocate_node(rapidxml::node_element, "DeviceList", nullptr);
   supidNode1->append_attribute(m_docHis.allocate_attribute(nullptr, SUID.c_str()));
   m_docHis.append_node(supidNode1);
-  supidNode1->append_node(m_deviceListHis);
+  supidNode1->append_node(m_deviceListHis);*/
+  CreateDocTitle(m_docHis, m_deviceListHis);
 
   //读文件获取
   xbrother::util::MakePath(m_filePath);
@@ -155,6 +159,17 @@ int CTCCFileXml::Init(const std::string& path, const std::string& SUID) {
   m_strHistoryFile = "HistoryData" + std::to_string(m_historyIndex) + ".xml";
 
   return SUCCESS_X;
+}
+
+void CTCCFileXml::CreateDocTitle(rapidxml::xml_document<>& doc, rapidxml::xml_node<>* deviceList) {
+  rapidxml::xml_node<>* rot =
+      doc.allocate_node(rapidxml::node_pi, doc.allocate_string("xml version= '1.0' encoding= 'utf-8'"));
+  doc.append_node(rot);
+  rapidxml::xml_node<>* supidNode = doc.allocate_node(rapidxml::node_element, "SUID", nullptr);
+  deviceList = doc.allocate_node(rapidxml::node_element, "DeviceList", nullptr);
+  supidNode->append_attribute(doc.allocate_attribute(nullptr, m_SUID.c_str()));
+  doc.append_node(supidNode);
+  supidNode->append_node(deviceList);
 }
 
 int CTCCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
@@ -223,10 +238,12 @@ int CTCCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
       std::ofstream outIndex(strHistoryPath);
       outIndex << ++m_historyIndex;
       m_strHistoryFile = "HistoryData" + std::to_string(m_historyIndex) + ".xml";
-
-      m_deviceListHistory->remove_all_nodes();
-      m_deviceListHistory->remove_all_attributes();
       m_HistorySplitCount = 0;
+
+      // m_deviceListHistory->remove_all_nodes();
+      // m_deviceListHistory->remove_all_attributes();
+      m_docHistory.clear();
+      CreateDocTitle(m_docHistory, m_deviceListHistory);
     }
   }
   return SUCCESS_X;
@@ -286,10 +303,12 @@ int CTCCFileXml::SaveHis(const std::string& path, const BaseData& data) {
       std::ofstream outIndex(strHisPath);
       outIndex << ++m_hisIndex;
       m_strHisFile = "HisData" + std::to_string(m_hisIndex) + ".xml";
-
-      m_deviceListHis->remove_all_nodes();
-      m_deviceListHis->remove_all_attributes();
       m_HisSplitCount = 0;
+
+      // m_deviceListHis->remove_all_nodes();
+      // m_deviceListHis->remove_all_attributes();
+      m_docHis.clear();
+      CreateDocTitle(m_docHis, m_deviceListHis);
     }
   }
   return SUCCESS_X;
