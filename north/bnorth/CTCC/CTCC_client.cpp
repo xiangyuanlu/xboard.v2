@@ -28,8 +28,8 @@ std::string CTCCClient::GetStatusDescription(BClientState clientState) {
 void CTCCClient::InitMessageProxy() {
   //发送的包带时间戳和签名,回复的包不要求带时间戳和签名
   auto messageProxy = std::make_shared<SoapMessageProxy>(
-      std::make_shared<SafetyStringConverter>(soapTemplateMgr.GetInputTemplate(), m_registerConf.password),
-      std::make_shared<SoapMessageConverter>(soapTemplateMgr.GetOutputTemplate()));
+      std::make_shared<SafetyStringConverter>(m_soapTemplateMgr.GetInputTemplate(), m_registerConf.password),
+      std::make_shared<SoapMessageConverter>(m_soapTemplateMgr.GetOutputTemplate()));
   m_clientFactory.UpdateMessageProxy(messageProxy);
 }
 
@@ -110,9 +110,9 @@ bool CTCCClient::UpdateOption(const nlohmann::json& sourceJson) {
   auto SC_outputTemplateIt = sourceJson.find(CTCCDefine::SC_OUTPUT_TEMPLATE);
   //如果报文模板参数都为空，就用wsdl解析报文模板
   if (SC_inputTemplateIt == sourceJson.end() || SC_outputTemplateIt == sourceJson.end()) {
-    if (!soapTemplateMgr.UpdateFromWSDL()) return false;
+    if (!m_soapTemplateMgr.UpdateFromWSDL()) return false;
   } else {
-    if (!soapTemplateMgr.UpdateTemplate(*SC_inputTemplateIt, *SC_outputTemplateIt)) return false;
+    if (!m_soapTemplateMgr.UpdateTemplate(*SC_inputTemplateIt, *SC_outputTemplateIt)) return false;
   }
   if (restartFlag) Start();
   return true;
@@ -135,7 +135,7 @@ bool CTCCClient::GetOption(nlohmann::json& result, bool includeTemplate) {
   if (includeTemplate && result.find(CTCCDefine::SC_INPUT_TEMPLATE) == result.end()) {
     //只会解析一次wsdl,因此有SC_INPUT_TEMPLATE等字段时就是最新的,不需要更新
     std::string inTemp, outTemp;
-    soapTemplateMgr.GetSourceTemplate(inTemp, outTemp);
+    m_soapTemplateMgr.GetSourceTemplate(inTemp, outTemp);
     result[CTCCDefine::SC_INPUT_TEMPLATE] = inTemp;
     result[CTCCDefine::SC_OUTPUT_TEMPLATE] = outTemp;
     updateFlag = true;

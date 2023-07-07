@@ -74,7 +74,7 @@ bool CTCCServer::GetOption(nlohmann::json& result) {
   //报文模板
   if (result.find(CTCCDefine::SU_INPUT_TEMPLATE) == result.end()) {
     std::string inTemp, outTemp;
-    soapTemplateMgr.GetSourceTemplate(inTemp, outTemp);
+    m_soapTemplateMgr.GetSourceTemplate(inTemp, outTemp);
     result[CTCCDefine::SU_INPUT_TEMPLATE] = inTemp;
     result[CTCCDefine::SU_OUTPUT_TEMPLATE] = outTemp;
     updateFlag = true;
@@ -150,8 +150,8 @@ void CTCCServer::InitRoute() {
 
 void CTCCServer::InitMessageProxy() {
   auto messageProxy = std::make_shared<SoapMessageProxy>(
-      std::make_unique<SafetyStringConverter>(soapTemplateMgr.GetOutputTemplate(), ""),
-      std::make_unique<SafetySoapMessageConverter>(soapTemplateMgr.GetInputTemplate(), "",
+      std::make_unique<SafetyStringConverter>(m_soapTemplateMgr.GetOutputTemplate(), ""),
+      std::make_unique<SafetySoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate(), "",
                                                    CTCCCenter::GetInstance().GetCTCCConfig()->debugConf.varifySign));
   m_router->InitMessageProxy(messageProxy);
 }
