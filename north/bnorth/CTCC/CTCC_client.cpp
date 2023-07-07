@@ -200,10 +200,10 @@ ResponseType CTCCClient::SendToSCRegister(const SoapMessage& req, SoapResponse& 
 
 //往SC采集机发报文(PS:建议在调用前提前检查CheckSCWorkerAvailable，避免源结构体转化后才发现不可用 浪费性能)
 ResponseType CTCCClient::SendToSCWorker(const SoapMessage& req, SoapResponse& resp) {
-  if (!CheckSCWorkerAvailable()) {
-    Error("bnorth: SUClient {} {} failed because SC service not available", m_registerConf.name, req.GetPkType().Name);
-    return ResponseType::ServerFailure;
-  }
+  // if (!CheckSCWorkerAvailable()) {
+  //   Error("bnorth: SUClient {} {} failed because SC service not available", m_registerConf.name,
+  //   req.GetPkType().Name); return ResponseType::ServerFailure;
+  // }
 
   if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
     CommonACKInfo ackInfo;
@@ -255,6 +255,10 @@ bool CTCCClient::CommandLog(const std::string& reqArgs, std::string& result) {
 //一般情况下,如果已经注册,不需要重新注册
 // IP地址变更时,需要重新注册
 void CTCCClient::Run() {
+  //起一个线程名字
+  std::string thName = "ctccclient_" + m_registerConf.name.substr(0, 4);
+  pthread_setname_np(pthread_self(), thName.c_str());
+
   m_runFlag = true;
   m_clientState = BClientState::Init;
   if (!CheckLogin() && !Login()) {
@@ -389,97 +393,72 @@ void CTCCClient::Heartbeat() {
   Info("bnorth: SUClient {} heartbeat end", m_registerConf.name);
 }
 
-bool CTCCClient::UploadAlarm(const EventInfo& eventInfo) {
+//正常告警上报
+bool CTCCClient::UploadAlarm(const TAlarmInfo& alarmInfo) {
   if (!CheckSCWorkerAvailable()) {
-    Error("bnorth: SC service not available when {}", __FUNCTION__);
+    Error("bnorth: SUClient {} UploadAlarm SerialNo:{} failed as SC service not available", m_registerConf.name,
+          alarmInfo.SerialNo);
+    MarkAlarmDisconnected(alarmInfo.SerialNo);
     return false;
   }
-
   CommonAlarmInfo<TAlarmList> reqInfo;
-  TAlarmInfo alarmInfo;
-  if (!EventInfo2TAlarmInfo(eventInfo, alarmInfo)) {
-    Error("bnorth: spot (resource_ID: {}) UploadAlarm with unknown ruleID: {}", eventInfo.resourceId, eventInfo.ruleId);
-    return false;
-  }
   reqInfo.Values.TAlarmList.push_back(alarmInfo);
   SoapMessage req({CTCCPkType::SEND_ALARM, CTCCPkType::SEND_ALARM_CODE}, std::make_shared<UserData>(reqInfo));
-
   SoapResponse resp;
-  if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
-    m_tryTime = 0;
-    UploadAlarmACKInfo ackInfo;
-    resp.userData->GetObject(ackInfo);
-    if (ackInfo.Result == EnumResult::SUCCESS) {
-      //告警上报成功
-      Info("bnorth: Device_ID:{}, SPID:{} SEND_ALARM SUCCESS", alarmInfo.DeviceID, alarmInfo.SPID);
+  auto sendResult = SendToSCWorker(req, resp);
+  switch (sendResult) {
+    case ResponseType::Success:
+      Info("bnorth: {} Device_ID:{}, SPID:{} SEND_ALARM SUCCESS", m_registerConf.name, alarmInfo.DeviceID,
+           alarmInfo.SPID);
       return true;
-    } else {
-      //告警上报失败
-      Error("bnorth: UploadAlarm {} Failed, FailureCode:{}, FailureCause:{}", m_SCConf.URL, ackInfo.FailureCode,
-            ackInfo.FailureCause);
-      // CTCCCenter::GetInstance().GetAlarmMgr()->AddNotUpLoad(eventInfo);
-    }
-    if (!ackInfo.FailureSerialNo.empty()) {
-    }
-  } else {
-    // SC断开连接
-    // CTCCCenter::GetInstance().GetAlarmMgr()->AddNotUpLoad(eventInfo);
-    m_tryTime++;
+    case ResponseType::ServerFailure:
+      MarkAlarmDisconnected(alarmInfo.SerialNo);
+      return false;
+    case ResponseType::DataFailure:
+      MarkAlarmRefused(alarmInfo.SerialNo);
+      return false;
+    default:
+      break;
   }
-
-  return true;
+  return false;
 }
 
-bool CTCCClient::UploadUnreportedAlarms(std::vector<EventInfo>& events) {
+//重传告警上报
+//所有重传告警需要手动标识
+bool CTCCClient::ReUploadAlarm(std::vector<TAlarmInfo*>& alarmInfos) {
   if (!CheckSCWorkerAvailable()) {
-    Error("bnorth: SC service not available when {}", __FUNCTION__);
+    //重传告警不需要重复标识通信异常
+    Error("bnorth: SUClient {} reUpload Alarm failed as SC service not available", m_registerConf.name);
     return false;
   }
-
-  CommonAlarmInfo<TAlarmList> respInfo;
-  for (auto& eventInfo : events) {
-    TAlarmInfo alarmInfo;
-    if (!EventInfo2TAlarmInfo(eventInfo, alarmInfo)) continue;
-    respInfo.Values.TAlarmList.push_back(alarmInfo);
+  CommonAlarmInfo<TAlarmList> reqInfo;
+  for (auto alarmPtr : alarmInfos) {
+    //重传的告警,需要检查自己是否有标识过
+    if (AlarmReserved(alarmPtr->SerialNo)) reqInfo.Values.TAlarmList.push_back(*alarmPtr);
   }
-
-  SoapMessage req({CTCCPkType::SEND_ALARM, CTCCPkType::SEND_ALARM_CODE}, std::make_shared<UserData>(respInfo));
-
+  SoapMessage req({CTCCPkType::SEND_ALARM, CTCCPkType::SEND_ALARM_CODE}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
-  if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
-    UploadAlarmACKInfo ackInfo;
-    resp.userData->GetObject(ackInfo);
-    if (ackInfo.Result == EnumResult::SUCCESS) {
-      //告警上报成功
-      Info("bnorth: SEND_ALARM SUCCESS");
-      for (auto& eventInfo : events) {
-        // CTCCCenter::GetInstance().GetAlarmMgr()->DelNotUpLoad(eventInfo.number);
-      }
+  auto sendResult = SendToSCWorker(req, resp);
+  switch (sendResult) {
+    case ResponseType::Success:
+      Info("bnorth: {} re-upload {} alarms success", m_registerConf.name, reqInfo.Values.TAlarmList.size());
       return true;
-    } else {
-      Error("bnorth: UploadAlarm {} Failed, FailureCode:{}, FailureCause:{}", m_SCConf.URL, ackInfo.FailureCode,
-            ackInfo.FailureCause);
-    }
-    if (!ackInfo.FailureSerialNo.empty()) {
-      for (auto& failure : ackInfo.FailureSerialNo) {
-        for (auto& eventInfo : events) {
-          if (eventInfo.number == bnorth_util::TrimLeftZero(failure)) {
-            int tryTime;
-            if (eventInfo.extends.empty()) {
-              tryTime = 0;
-            } else {
-              tryTime = atoi(eventInfo.extends.c_str());
-            }
-            eventInfo.extends = std::to_string(tryTime);
-            // CTCCCenter::GetInstance().GetAlarmMgr()->AddNotUpLoad(eventInfo);
-            break;
-          }
+    case ResponseType::ServerFailure:
+      return false;
+    case ResponseType::DataFailure: {
+      UploadAlarmACKInfo ackInfo;
+      resp.userData->GetObject(ackInfo);
+      if (!ackInfo.FailureSerialNo.empty()) {
+        for (auto& failedSerialNo : ackInfo.FailureSerialNo) {
+          MarkAlarmRefused(failedSerialNo);
         }
       }
     }
+      return false;
+    default:
+      break;
   }
-
-  return true;
+  return false;
 }
 
 bool CTCCClient::AskSchemeconfig() {
@@ -599,28 +578,6 @@ SoapMessage CTCCClient::CreateRequestMsg(const std::string& pkType, const nlohma
                        std::make_shared<UserData>(reqInfo, 2, ' '));
   }
   return SoapMessage();
-}
-
-bool CTCCClient::EventInfo2TAlarmInfo(const EventInfo& eventInfo, TAlarmInfo& alarmInfo) {
-  auto index = eventInfo.ruleId.find("-");
-  if (index == std::string::npos) {
-    //不属于B接口配置的告警规则,无法从ruleId获取DeviceID和SPID
-    return false;
-  }
-  alarmInfo.DeviceID = eventInfo.ruleId.substr(0, index);
-  alarmInfo.SPID = eventInfo.ruleId.substr(index + 1);
-
-  alarmInfo.SUID = CTCCCenter::GetInstance().GetCTCCConfig()->localInfoConf.SUID;
-  alarmInfo.SerialNo = bnorth_util::PaddingLeftZeros(eventInfo.number, 10);
-  alarmInfo.StartTime = util::GetLocalTime(eventInfo.state.createtime);
-  alarmInfo.EndTime = util::GetLocalTime(eventInfo.state.recovetime);
-  alarmInfo.TriggerVal = atof(eventInfo.state.snapshot.c_str());
-  alarmInfo.AlarmLevel = EnumAlarmLevel(eventInfo.level);
-  alarmInfo.AlarmFlag = eventInfo.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
-  alarmInfo.AlarmDesc = eventInfo.resourceInfo.name + "-" + eventInfo.description + "-" + eventInfo.state.snapshot;
-  alarmInfo.AlarmFriDesc = eventInfo.description;
-
-  return true;
 }
 
 }  // namespace xboard

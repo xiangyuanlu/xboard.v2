@@ -6,6 +6,7 @@
 #include "CTCC_enum.h"
 #include "CTCC_stdconfig_option.h"
 #include "alarm/b_alarm_mgr.h"
+#include "ctcc_storage/ctcc_storage_mgr.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/file/file.h"
 #include "pkg/util/log/log.h"
@@ -13,8 +14,6 @@
 #include "pkg/util/system/system.h"
 #include "resource/resource_define.h"
 #include "src/common_util.h"
-//
-#include "./ctcc_storage/ctcc_storage_mgr.h"
 
 namespace xbrother {
 namespace xboard {
@@ -33,28 +32,10 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
     Error("bnorth: resource index config failed, source file:{}", indexPath);
     return CONFIG_ERROR;
   }
-  m_clientMgr = std::make_shared<BClientMgr<CTCCClient>>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
+  m_clientMgr = std::make_shared<CTCCClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
   m_server = std::make_unique<CTCCServer>(m_cfg->commonConf.serverConf.processThreadNum,
                                           m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName);
   return SUCCESS_X;
-}
-
-void CTCCCenter::TimeLoop() {
-  while (m_startFlag) {
-    UploadUnreportedAlarms();
-    std::unique_lock<std::mutex> lock(m_loopMtx);
-    m_loopVar.wait_for(lock, std::chrono::seconds(30), [&] { return !m_startFlag; });
-  }
-}
-
-void CTCCCenter::UploadUnreportedAlarms() {
-  /*std::vector<EventInfo> events;
-  const int maxCount = 50;
-  BCenter::GetAlarmMgr()->GetNotUpLoad(events, maxCount);
-  if (events.empty()) return;
-  for (auto clientIt : m_clientMgr->GetAllClients()) {
-    clientIt.second->UploadUnreportedAlarms(events);
-  }*/
 }
 
 bool CTCCCenter::GetStdConfig2Ftp() {
@@ -235,10 +216,9 @@ int CTCCCenter::DeleteOption(const XnorthOption& option) {
 
 //系统退出时，停止所有北向并释放资源
 int CTCCCenter::FreeNorth() {
+  //只需Stop不能Release
   Stop();
-  m_startFlag = false;
-  m_loopVar.notify_all();
-  if (m_loopThread.joinable()) m_loopThread.join();
+  m_clientMgr->StopReportAlarm();
   return SUCCESS_X;
 }
 
@@ -340,9 +320,9 @@ void CTCCCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
   } else if (eventInfo->state.status == Status::Recover) {
     m_alarmMgr->DelActiveAlarm(eventInfo->guid);
   }
-  for (auto clientIt : m_clientMgr->GetAllClients()) {
-    clientIt.second->UploadAlarm(*eventInfo);
-  }
+  TAlarmInfo alarmInfo;
+  if (!EventInfo2TAlarmInfo(*eventInfo, alarmInfo)) return;
+  m_clientMgr->DispatchAlarm(alarmInfo);
 }
 
 bool CTCCCenter::InitConfig() {
@@ -400,26 +380,25 @@ void CTCCCenter::InitResource() {
   m_ftpServerMgr = std::make_shared<BFtpServerMgr>(ftpCfgPath);
   m_ftpServerMgr->Init();
 
-  m_startFlag = true;
-  std::thread thread_loop(&CTCCCenter::TimeLoop, this);
-  m_loopThread.swap(thread_loop);
+  m_clientMgr->StartReportAlarm();
+
   initialized = true;
 }
 
 bool CTCCCenter::Stop() {
   m_server->Stop();
-
-  m_clientMgr->Clear();
   m_storageMgr->Clear();
   m_alarmMgr->Clear();
   m_ftpServerMgr->Clear();
+  //客户端最好放在最后一个清理
+  m_clientMgr->Clear();
 
   StopPlatformThreads();
 
   return true;
 }
 
-//释放资源,不再使用
+//所有北向被删除时,释放资源,不再使用
 int CTCCCenter::Release() {
   Stop();
   ResourceMgr::GetInstance()->Release(m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap);
@@ -590,6 +569,7 @@ void CTCCCenter::FinishParse(size_t count) {
   Info("bnorth:Alarm Rule Count:{}", m_alarmMgr->GetAlarmRuleCount());
   Info("bnorth:Storage Rule Count:{}", m_storageMgr->GetStroageRuleCount());
 }
+
 int CTCCCenter::ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpots) {
   if (deviceSpots.thirdDid.empty() || deviceSpots.spotProxys.empty()) {
     return SUCCESS_X;
@@ -685,6 +665,26 @@ int CTCCCenter::ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpo
   }
 
   return SUCCESS_X;
+}
+
+bool CTCCCenter::EventInfo2TAlarmInfo(const EventInfo& eventInfo, TAlarmInfo& alarmInfo) {
+  auto index = eventInfo.ruleId.find("-");
+  if (index == std::string::npos) {
+    //不属于B接口配置的告警规则,无法从ruleId获取DeviceID和SPID
+    return false;
+  }
+  alarmInfo.DeviceID = eventInfo.ruleId.substr(0, index);
+  alarmInfo.SPID = eventInfo.ruleId.substr(index + 1);
+
+  alarmInfo.SUID = m_cfg->localInfoConf.SUID;
+  alarmInfo.SerialNo = bnorth_util::PaddingLeftZeros(eventInfo.number, 10);
+  alarmInfo.StartTime = util::GetLocalTime(eventInfo.state.createtime);
+  alarmInfo.EndTime = util::GetLocalTime(eventInfo.state.recovetime);
+  alarmInfo.TriggerVal = atof(eventInfo.state.snapshot.c_str());
+  alarmInfo.AlarmLevel = EnumAlarmLevel(eventInfo.level);
+  alarmInfo.AlarmFlag = eventInfo.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
+  alarmInfo.AlarmDesc = eventInfo.description;
+  return true;
 }
 
 }  // namespace xboard
