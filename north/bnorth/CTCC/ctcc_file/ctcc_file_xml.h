@@ -38,6 +38,7 @@ class CTCCFileXml : public BFileXml {
   bool ParseParam(const std::string& path);
   void RemoveExpireDir();
   std::vector<std::string> GetFileNameFromPath(const std::string& path);
+  void SaveConf2File(const std::string filePath, const std::string savePath);
 
  private:
   rapidxml::xml_document<> m_docHistory;
