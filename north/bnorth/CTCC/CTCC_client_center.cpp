@@ -40,7 +40,6 @@ void CTCCClientCenter::StartReportAlarm() {
   if (m_runReport) return;
   std::thread th(&CTCCClientCenter::ProcessFailedAlarms, this);
   m_reportThread.swap(th);
-  Info("bnorth: CTCCClientCenter StartReportAlarm success");
 }
 
 void CTCCClientCenter::StopReportAlarm() {
@@ -54,6 +53,7 @@ void CTCCClientCenter::StopReportAlarm() {
 void CTCCClientCenter::ProcessFailedAlarms() {
   pthread_setname_np(pthread_self(), "re_alarm_th");
   Info("bnorth: processing failed alarms...");
+  m_runReport = true;
   while (m_runReport) {
     {
       std::unique_lock<std::mutex> lock(m_queueMtx);

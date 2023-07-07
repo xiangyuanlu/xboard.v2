@@ -428,7 +428,8 @@ bool CTCCClient::UploadAlarm(const TAlarmInfo& alarmInfo) {
 bool CTCCClient::ReUploadAlarm(std::vector<TAlarmInfo*>& alarmInfos) {
   if (!CheckSCWorkerAvailable()) {
     //重传告警不需要重复标识通信异常
-    Error("bnorth: SUClient {} reUpload Alarm failed as SC service not available", m_registerConf.name);
+    Error("bnorth: SUClient {} try re-upload {} alarm failed as SC service not available", m_registerConf.name,
+          alarmInfos.size());
     return false;
   }
   CommonAlarmInfo<TAlarmList> reqInfo;
@@ -436,12 +437,20 @@ bool CTCCClient::ReUploadAlarm(std::vector<TAlarmInfo*>& alarmInfos) {
     //重传的告警,需要检查自己是否有标识过
     if (AlarmReserved(alarmPtr->SerialNo)) reqInfo.Values.TAlarmList.push_back(*alarmPtr);
   }
+  //没有需要重传的告警,直接返回
+  if (reqInfo.Values.TAlarmList.empty()) return false;
+
+  Info("bnorth: SUClient {} re-upload {} alarm...", m_registerConf.name, reqInfo.Values.TAlarmList.size());
+
   SoapMessage req({CTCCPkType::SEND_ALARM, CTCCPkType::SEND_ALARM_CODE}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
   auto sendResult = SendToSCWorker(req, resp);
   switch (sendResult) {
     case ResponseType::Success:
       Info("bnorth: {} re-upload {} alarms success", m_registerConf.name, reqInfo.Values.TAlarmList.size());
+      for (auto& alarmInfo : reqInfo.Values.TAlarmList) {
+        MarkAlarmSuccess(alarmInfo.SerialNo);
+      }
       return true;
     case ResponseType::ServerFailure:
       return false;

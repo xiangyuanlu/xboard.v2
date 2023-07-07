@@ -22,7 +22,8 @@ namespace xboard {
 
 class CTCCClientCenter : public BClientMgr<CTCCClient> {
  public:
-  CTCCClientCenter(const ClientConf& conf, const std::string& fileDir) : BClientMgr(conf, fileDir) {}
+  CTCCClientCenter(const ClientConf& conf, const std::string& fileDir)
+      : BClientMgr(conf, fileDir), m_runReport(false) {}
 
   bool AddClient(const std::string& id, const nlohmann::json& cfg);
 
