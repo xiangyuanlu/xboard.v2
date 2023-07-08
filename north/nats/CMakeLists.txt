@@ -14,11 +14,12 @@ target_sources(${TARGET_NAME} PRIVATE
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 include(nats)
-
 include(XLib)
 include(asio)
 include(cinatra)
-include(nlohmann_json)
+target_include_directories(${TARGET_NAME} PUBLIC 
+"${CMAKE_CURRENT_LIST_DIR}/../../third_party" 
+)
 
 target_link_libraries(${TARGET_NAME} PUBLIC 
     platform_pkg
@@ -28,8 +29,7 @@ target_link_libraries(${TARGET_NAME} PUBLIC
     cinatra   
     asio    
     common   
-    nlohmann_json  
-                 
+                    
 )
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")
 

@@ -47,6 +47,8 @@ class NatsCenter {
   std::shared_ptr<NatsClientMgr> m_clientMgr;
   //控制锁
   std::mutex m_mutex;
+  //client mutex
+  std::mutex m_mutex_client;
   //测点值线程控制
   bool m_runSpotValue;
   // spotvalue缓存

@@ -1,7 +1,8 @@
 #include "nats_center.h"
 
-#include "north/common/blob_file_mgr.h"
+#include <future>
 
+#include "north/common/blob_file_mgr.h"
 namespace xbrother {
 namespace xboard {
 
@@ -63,6 +64,8 @@ void NatsCenter::RecvSpotValue() {
   // uintptr_t bvPtr;
   // uintptr_t svsPtr;
   std::shared_ptr<SpotValueWrapper> wrapper;
+  std::vector<std::shared_ptr<SpotValueWrapper>> wrapper_vec;
+  wrapper_vec.reserve(10000);
 #else
   int size = 0;
   std::string data;
@@ -99,14 +102,25 @@ void NatsCenter::RecvSpotValue() {
 #endif
 
 #ifdef PUSHDIRECT
-      if (recvCount % 3000 == 0 || recvCount == 1) {
+      wrapper_vec.push_back(std::move(wrapper));
+      if (recvCount % 10000 == 0 || recvCount == 1) {
         Info(
-            "==>RecvSpotValue list size:{}, resource_id:{}, spotvalue "
-            "size:{}，recvCount:{}",
-            listsize, wrapper->boardinfo->resource_id, wrapper->spotvalues->size(), recvCount);
+            "======>RecvSpotValue list size:{}，recvCount:{}",
+            listsize, recvCount);
+
+        std::thread th([this, wrapper_vec_cp = wrapper_vec]() {
+          Info("======>Push 10000 wrapper start!");
+          for (const auto& w : wrapper_vec_cp) {
+            PushValue(w->boardinfo, w->spotvalues);
+          }
+          Info("======>Push 10000 wrapper finished!");
+        });
+        th.detach();
+        wrapper_vec.clear();
       }
 
-      PushValue(wrapper->boardinfo, wrapper->spotvalues);
+      //std::async(std::launch::async, [this, wrapper_new = std::move(wrapper)]() { PushValue(wrapper_new->boardinfo, wrapper_new->spotvalues); });
+      //  PushValue(wrapper->boardinfo, wrapper->spotvalues);
 #else
       PushValue(boardInfo, spotValues);
 #endif
@@ -118,7 +132,7 @@ void NatsCenter::RecvSpotValue() {
 #endif
 
     if (!hasValue) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
   }
   //退订
@@ -128,6 +142,7 @@ void NatsCenter::RecvSpotValue() {
 void NatsCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
   std::string data = NorthUtil::EncodeByJson(header, body);
   for (auto client : m_clientMgr->GetAllClient()) {
+    std::lock_guard<std::mutex> lock_(m_mutex_client);
     client.second->PushValue(data);
     logger->LogPrint(client.first, header, body);
   }

@@ -6,10 +6,6 @@ DebugLogger::DebugLogger() : is_debug_(std::make_shared<std::atomic_bool>(false)
 DebugLogger::~DebugLogger() {}
 
 bool DebugLogger::Compare(const std::string& key) {
-  if (!is_debug_->load(std::memory_order_seq_cst)) {
-    return false;
-  }
-
   if (time(0) > (timestamp_ + times_ * 60)) {
     is_debug_->store(false, std::memory_order_seq_cst);
     return false;
@@ -32,6 +28,9 @@ void DebugLogger::StartDebug(const std::string& key, int ts) {
 void DebugLogger::StopDebug() { is_debug_->store(false, std::memory_order_seq_cst); }
 
 void DebugLogger::LogPrint(const std::string& id, std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
+  if (!is_debug_->load(std::memory_order_seq_cst))
+    return;
+
   if (Compare(header->resource_id)) {
     OpInfo("client:{}, rid:{} , sts:{} , ts:{} , val:{} ", id, header->resource_id, header->status, header->timestamp, header->value);
   }

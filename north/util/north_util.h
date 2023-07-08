@@ -23,7 +23,8 @@
 #include "pkg/boarddef/board_info.h"
 #include "pkg/boarddef/platform.h"
 #include "pkg/util/log/log.h"
-
+#include "rapidjson-1.1.0/include/rapidjson/document.h"
+#include "rapidjson-1.1.0/include/rapidjson/prettywriter.h"
 static char buffer[512 * 1024];
 
 namespace xbrother {
