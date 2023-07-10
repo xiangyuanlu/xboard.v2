@@ -41,7 +41,7 @@ void CTCCClientCenter::DispatchAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo) {
 void CTCCClientCenter::StartReportAlarm() {
   if (m_runReport) return;
   if (!m_alarmConf) {
-    Error("bnorth: alarm config is null!");
+    Error("bnorth: alarm config is null! ignore failed alarm");
     return;
   }
   std::thread th(&CTCCClientCenter::ProcessFailedAlarms, this);
@@ -122,7 +122,7 @@ void CTCCClientCenter::CheckExpiredAlarms() {
       auto alarmPtr = *alarmIt;
       auto timeHour = GetTimeSpent(alarmPtr->StartTime, 'H');
       if (timeHour < m_alarmConf->unreportedRetentionHour) break;
-      Info("bnorth: alarm {} stored {}/{}(max) will be discarded", alarmPtr->SerialNo, timeHour,
+      Info("bnorth: alarm {} stored {}/{}(max) hours will be discarded", alarmPtr->SerialNo, timeHour,
            m_alarmConf->unreportedRetentionHour);
       popSize++;
     }

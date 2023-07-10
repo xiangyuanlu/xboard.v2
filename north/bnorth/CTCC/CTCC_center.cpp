@@ -324,7 +324,7 @@ void CTCCCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
   }
   auto alarmInfo = EventInfo2TAlarmInfo(*eventInfo);
   if (nullptr == alarmInfo) {
-    Error("bnorth: unresolvable event ruleID:{}, skip to upload", eventInfo->guid);
+    Error("bnorth: unresolvable event ruleID:{}, skip to upload", eventInfo->ruleId);
     return;
   }
   m_clientMgr->DispatchAlarm(alarmInfo);
