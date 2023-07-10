@@ -40,6 +40,6 @@ target_include_directories(${TARGET_NAME} PRIVATE
 )
 
 # 打包用
-set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/CTCC")
+set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/CTCC/libs")
 # 调试用
 # set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")

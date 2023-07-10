@@ -2,6 +2,7 @@
 
 #include "resource_context.h"
 
+#include <malloc.h>
 #include <unistd.h>
 
 #include "pkg/util/log/log.h"
@@ -18,62 +19,65 @@ namespace xboard {
 //每次解析,做一次备份
 //如果解析失败,尝试恢复
 bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map<std::string, int>& header2index) {
-  auto thirdDidIndexIt = header2index.find(ResourceLabel::THIRD_DID);
-  auto spidIndexIt = header2index.find(ResourceLabel::SPID);
-  auto resourceIDIndexIt = header2index.find(ResourceLabel::RESOURCE_ID);
-  if (thirdDidIndexIt == header2index.end() || spidIndexIt == header2index.end() ||
-      resourceIDIndexIt == header2index.end())
-    return false;
+  {
+    auto thirdDidIndexIt = header2index.find(ResourceLabel::THIRD_DID);
+    auto spidIndexIt = header2index.find(ResourceLabel::SPID);
+    auto resourceIDIndexIt = header2index.find(ResourceLabel::RESOURCE_ID);
+    if (thirdDidIndexIt == header2index.end() || spidIndexIt == header2index.end() ||
+        resourceIDIndexIt == header2index.end())
+      return false;
 
-  auto thirdDidIndex = thirdDidIndexIt->second;
-  auto spidIndex = spidIndexIt->second;
-  auto resourceIDIndex = resourceIDIndexIt->second;
+    auto thirdDidIndex = thirdDidIndexIt->second;
+    auto spidIndex = spidIndexIt->second;
+    auto resourceIDIndex = resourceIDIndexIt->second;
 
-  m_doc.Load(path);
-  auto rowCount = m_doc.GetRowCount();
-  auto columnSize = m_doc.GetColumnNames().size();
-  if (rowCount <= 0) return false;
-  //通知各模块清理ID引用
-  for (const auto& funcIt : m_name2clearFunc) {
-    if (funcIt.second) funcIt.second();
-  }
-  decltype(rowCount) loadedCount = 0;
-  SpotDataGroup currSpotGroup;
-  for (decltype(rowCount) currRow = 0; currRow < rowCount; currRow++) {
-    auto cellValues = m_doc.GetRow<std::string>(currRow);
-    if (cellValues.size() != columnSize) continue;
-
-    const std::string& thirdDid = cellValues[thirdDidIndex];
-    const std::string& spid = cellValues[spidIndex];
-    const std::string& rid = cellValues[resourceIDIndex];
-    if (thirdDid.empty() || spid.empty() || rid.empty()) continue;
-
-    if (currSpotGroup.thirdDid != thirdDid) {
-      //当前读取到一条新设备数据，通知各模块加载上一个设备的一组测点数据
-      if (!currSpotGroup.thirdDid.empty()) {
-        for (const auto& funcIt : m_name2loadFunc) {
-          if (funcIt.second) funcIt.second(currSpotGroup);
-        }
-        //清空测点
-        currSpotGroup.spotProxys.clear();
-      }
-      currSpotGroup.thirdDid = thirdDid;
+    m_doc.Load(path);
+    auto rowCount = m_doc.GetRowCount();
+    auto columnSize = m_doc.GetColumnNames().size();
+    if (rowCount <= 0) return false;
+    //通知各模块清理ID引用
+    for (const auto& funcIt : m_name2clearFunc) {
+      if (funcIt.second) funcIt.second();
     }
-    SpotProxy<std::vector<std::string>> spotRow(spid, rid, cellValues);
-    currSpotGroup.spotProxys.emplace(spid, spotRow);
-    m_spid2index[thirdDid + "-" + spid] = currRow;
-    loadedCount++;
+    decltype(rowCount) loadedCount = 0;
+    SpotDataGroup currSpotGroup;
+    for (decltype(rowCount) currRow = 0; currRow < rowCount; currRow++) {
+      auto cellValues = m_doc.GetRow<std::string>(currRow);
+      if (cellValues.size() != columnSize) continue;
+
+      const std::string& thirdDid = cellValues[thirdDidIndex];
+      const std::string& spid = cellValues[spidIndex];
+      const std::string& rid = cellValues[resourceIDIndex];
+      if (thirdDid.empty() || spid.empty() || rid.empty()) continue;
+
+      if (currSpotGroup.thirdDid != thirdDid) {
+        //当前读取到一条新设备数据，通知各模块加载上一个设备的一组测点数据
+        if (!currSpotGroup.thirdDid.empty()) {
+          for (const auto& funcIt : m_name2loadFunc) {
+            if (funcIt.second) funcIt.second(currSpotGroup);
+          }
+          //清空测点
+          currSpotGroup.spotProxys.clear();
+        }
+        currSpotGroup.thirdDid = thirdDid;
+      }
+      SpotProxy<std::vector<std::string>> spotRow(spid, rid, cellValues);
+      currSpotGroup.spotProxys.emplace(spid, spotRow);
+      m_spid2index[thirdDid + "-" + spid] = currRow;
+      loadedCount++;
+    }
+    //通知各模块加载最后一组数据
+    for (const auto& funcIt : m_name2loadFunc) {
+      if (funcIt.second) funcIt.second(currSpotGroup);
+    }
+    //通知各模块解析结束
+    for (const auto& funcIt : m_name2finishFunc) {
+      if (funcIt.second) funcIt.second(loadedCount);
+    }
+    Info("bnorth: load {} spots from total {} row, csv file: {}", loadedCount, rowCount, path);
+    BackupFile(path);
   }
-  //通知各模块加载最后一组数据
-  for (const auto& funcIt : m_name2loadFunc) {
-    if (funcIt.second) funcIt.second(currSpotGroup);
-  }
-  //通知各模块解析结束
-  for (const auto& funcIt : m_name2finishFunc) {
-    if (funcIt.second) funcIt.second(loadedCount);
-  }
-  Info("bnorth: load {} spots from total {} row, csv file: {}", loadedCount, rowCount, path);
-  BackupFile(path);
+  malloc_trim(0);
   return true;
 }
 
