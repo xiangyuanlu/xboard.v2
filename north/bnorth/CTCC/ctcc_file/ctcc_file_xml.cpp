@@ -119,24 +119,8 @@ int CTCCFileXml::Init(const std::string& path, const std::string& SUID) {
 
   RemoveExpireDir();
 
-  /*rapidxml::xml_node<>* rot = m_docHistory.allocate_node(
-      rapidxml::node_pi, m_docHistory.allocate_string("xml version= '1.0' encoding= 'utf-8'"));
-  m_docHistory.append_node(rot);
-  rapidxml::xml_node<>* supidNode = m_docHistory.allocate_node(rapidxml::node_element, "SUID", nullptr);
-  m_deviceListHistory = m_docHistory.allocate_node(rapidxml::node_element, "DeviceList", nullptr);
-  supidNode->append_attribute(m_docHistory.allocate_attribute(nullptr, SUID.c_str()));
-  m_docHistory.append_node(supidNode);
-  supidNode->append_node(m_deviceListHistory);*/
   m_deviceListHistory = CreateDocTitle(m_docHistory);
 
-  /*rapidxml::xml_node<>* rot1 =
-      m_docHis.allocate_node(rapidxml::node_pi, m_docHis.allocate_string("xml version= '1.0' encoding= 'utf-8'"));
-  m_docHis.append_node(rot1);
-  rapidxml::xml_node<>* supidNode1 = m_docHis.allocate_node(rapidxml::node_element, "SUID", nullptr);
-  m_deviceListHis = m_docHis.allocate_node(rapidxml::node_element, "DeviceList", nullptr);
-  supidNode1->append_attribute(m_docHis.allocate_attribute(nullptr, SUID.c_str()));
-  m_docHis.append_node(supidNode1);
-  supidNode1->append_node(m_deviceListHis);*/
   m_deviceListHis = CreateDocTitle(m_docHis);
 
   //读文件获取
@@ -184,8 +168,7 @@ int CTCCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
   std::string addDeviceName = data.deviceName;
   rapidxml::xml_node<char>* deviceNode = nullptr;
   for (auto node = m_deviceListHistory->first_node(); node; node = node->next_sibling()) {
-    // std::cout << node->name() << std::endl;
-    // std::cout << node->value() << std::endl;
+    ;
     auto attr = node->first_attribute();
     std::string deviceID = std::string(attr->value());
     attr = attr->next_attribute();
@@ -222,9 +205,6 @@ int CTCCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
       m_docHistory.allocate_attribute("PeriodEnd", m_docHistory.allocate_string(ctccData.periodEnd.c_str())));
   m_HistorySaveCount++;
 
-  // std::string strText;
-  // rapidxml::print(std::back_inserter(strText), m_docHistory, 0);
-  // if (strText.size() >= size_t(m_saveSize * 1024)) {
   if (m_HistorySaveCount * ONEHISTORYSIZE > m_saveSize * 1024) {
     xbrother::util::MakePath(m_filePath);
     std::string strPath = m_filePath + "/" + m_strHistoryFile;
@@ -241,8 +221,6 @@ int CTCCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
       m_strHistoryFile = "HistoryData" + std::to_string(m_historyIndex) + ".xml";
       m_HistorySplitCount = 0;
 
-      // m_deviceListHistory->remove_all_nodes();
-      // m_deviceListHistory->remove_all_attributes();
       m_docHistory.clear();
       m_deviceListHistory = CreateDocTitle(m_docHistory);
     }
@@ -257,8 +235,6 @@ int CTCCFileXml::SaveHis(const std::string& path, const BaseData& data) {
   std::string addDeviceName = data.deviceName;
   rapidxml::xml_node<char>* deviceNode = nullptr;
   for (auto node = m_deviceListHis->first_node(); node; node = node->next_sibling()) {
-    // std::cout << node->name() << std::endl;
-    // std::cout << node->value() << std::endl;
     auto attr = node->first_attribute();
     std::string deviceID = std::string(attr->value());
     attr = attr->next_attribute();
@@ -288,9 +264,6 @@ int CTCCFileXml::SaveHis(const std::string& path, const BaseData& data) {
       m_docHis.allocate_attribute("RecordTime", m_docHis.allocate_string(ctccData.recordTime.c_str())));
   m_HisSaveCount++;
 
-  // std::string strText;
-  // rapidxml::print(std::back_inserter(strText), m_docHis, 0);
-  // if (strText.size() >= size_t(m_saveSize * 1024)) {
   if (m_HisSaveCount * ONEHISSIZE >= m_saveSize * 1024) {
     xbrother::util::MakePath(m_filePath);
     std::string strPath = m_filePath + "/" + m_strHisFile;
@@ -306,8 +279,6 @@ int CTCCFileXml::SaveHis(const std::string& path, const BaseData& data) {
       m_strHisFile = "HisData" + std::to_string(m_hisIndex) + ".xml";
       m_HisSplitCount = 0;
 
-      // m_deviceListHis->remove_all_nodes();
-      // m_deviceListHis->remove_all_attributes();
       m_docHis.clear();
       m_deviceListHis = CreateDocTitle(m_docHis);
     }

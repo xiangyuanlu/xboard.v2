@@ -80,8 +80,6 @@ void ThresholdEventProcesss::ReadyStatus(float value, bool& alarm) {
       if (GetAlarmTimerNode() == NULL) {
         SetCurStatus(ThresholdState::PreAlarm);
         //启动定时器
-        // std::cout << "add alarm timer:" << m_lastValue.resource_id
-        //          << ",status:" << m_curState << std::endl;
         auto alarmTimer =
             EventApp::GetInstance()->GetTimerMgr()->AddTimer(m_valueRule.twinkleTime * 1000, AlarmTimeOut, this);
         SetAlarmTimerNode(alarmTimer);
@@ -95,13 +93,10 @@ void ThresholdEventProcesss::ReadyStatus(float value, bool& alarm) {
 
 void ThresholdEventProcesss::PreAlarmStatus(float value) {
   if (!Compare(CompareType::AlarmCompare, value)) {
-    // std::lock_guard<std::mutex> lock(m_mutexAlarm);
     if (GetAlarmTimerNode() != NULL) {
       ThresholdState curStatus;
       GetCurStatus(curStatus);
       if (curStatus == ThresholdState::PreAlarm) {
-        // std::cout << "reset alarm timer:" << m_lastValue.resource_id
-        //           << ",status:" << m_curState << std::endl;
         EventApp::GetInstance()->GetTimerMgr()->RemoveTimer(GetAlarmTimerNode());
         SetAlarmTimerNode(NULL);
         SetCurStatus(ThresholdState::Ready);
@@ -117,8 +112,6 @@ void ThresholdEventProcesss::Alarmstatus(float value, bool& recove) {
       if (GetRecoverTimerNode() == NULL) {
         SetCurStatus(ThresholdState::PreRecover);
         //启动定时器
-        // std::cout << "add recover timer:" << m_lastValue.resource_id
-        //          << ",status:" << m_curState << std::endl;
         auto recoverTimer =
             EventApp::GetInstance()->GetTimerMgr()->AddTimer(m_valueRule.continuousTime * 1000, RecoverTimeOut, this);
         SetRecoverTimerNode(recoverTimer);
@@ -132,13 +125,10 @@ void ThresholdEventProcesss::Alarmstatus(float value, bool& recove) {
 
 void ThresholdEventProcesss::PreRecoverStatus(float value) {
   if (!Compare(CompareType::RecoveCompare, value)) {
-    // std::lock_guard<std::mutex> lock(m_mutexRecover);
     if (GetRecoverTimerNode() != NULL) {
       ThresholdState curStatus;
       GetCurStatus(curStatus);
       if (curStatus == ThresholdState::PreRecover) {
-        // std::cout << "reset recover timer:" << m_lastValue.resource_id
-        //           << ",status:" << m_curState << std::endl;
         EventApp::GetInstance()->GetTimerMgr()->RemoveTimer(GetRecoverTimerNode());
         SetRecoverTimerNode(NULL);
         SetCurStatus(ThresholdState::Alarm);
@@ -199,7 +189,6 @@ int ThresholdEventProcesss::MakeEvent(bool alarm) {
     baseInfo.status = Status::Recover;
   }
   baseInfo.description = m_valueRule.content;
-  // baseInfo.type = Type(atoi(m_valueRule.alarmType.c_str()));
   baseInfo.type = m_valueRule.alarmType;  //这里加一个类型
   AssemblyInfo::AssemblyThresholdEventInfo(m_lastValue, eventInfo, baseInfo);
 
@@ -216,20 +205,11 @@ int ThresholdEventProcesss::MakeEvent(bool alarm) {
   return RETURN_NEXT;
 }
 
-void ThresholdEventProcesss::SetCurStatus(ThresholdState status) {
-  // std::lock_guard<std::mutex> lock(m_mutexStatus);
-  m_curState = status;
-}
+void ThresholdEventProcesss::SetCurStatus(ThresholdState status) { m_curState = status; }
 void ThresholdEventProcesss::GetCurStatus(ThresholdState& status) { status = m_curState; }
-void ThresholdEventProcesss::SetAlarmTimerNode(STimerNode* alarmTimer) {
-  // std::lock_guard<std::mutex> lock(m_mutexAlarm);
-  m_alrmTimer = alarmTimer;
-}
+void ThresholdEventProcesss::SetAlarmTimerNode(STimerNode* alarmTimer) { m_alrmTimer = alarmTimer; }
 STimerNode* ThresholdEventProcesss::GetAlarmTimerNode() { return m_alrmTimer; }
-void ThresholdEventProcesss::SetRecoverTimerNode(STimerNode* recoverTimer) {
-  // std::lock_guard<std::mutex> lock(m_mutexRecover);
-  m_recoverTimer = recoverTimer;
-}
+void ThresholdEventProcesss::SetRecoverTimerNode(STimerNode* recoverTimer) { m_recoverTimer = recoverTimer; }
 STimerNode* ThresholdEventProcesss::GetRecoverTimerNode() { return m_recoverTimer; }
 
 void ThresholdEventProcesss::AlarmTimeOut(void* param) {

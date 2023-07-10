@@ -26,7 +26,6 @@ int ChangeEventProcess::Process(const SpotValue& spot) {
   EventInfo eventInfo;
   EventBaseInfo baseInfo;
   baseInfo.ruleID = m_changeRule.id;
-  // baseInfo.name = m_changeRule.name;
   baseInfo.level = Level(m_changeRule.level);
   baseInfo.threshold = 0;
   baseInfo.type = Type::Event1;
@@ -36,8 +35,6 @@ int ChangeEventProcess::Process(const SpotValue& spot) {
   eventInfo.number = EventApp::GetInstance()->GetEventCount();
   EventApp::GetInstance()->AddEvent(eventInfo);
   m_lastValue = spot;
-  // std::cout << "make change event:" << m_lastValue.resource_id << std::endl;
-  // Info("make change event:{},{}", eventInfo.guid, m_lastValue.resource_id);
   return RETURE_FINISH;
 }
 
