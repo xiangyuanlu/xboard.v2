@@ -23,7 +23,6 @@ int CTCCStorageByPrecent::Storage(const SpotValue& spot) {
     data.meanings = "0";
     data.triggerVal = spot.value;
     data.recordTime = xbrother::util::GetLocalTime();
-    // m_file->SaveHis(m_path, data);
     CTCCFileXml::GetInstance().SaveHis("", data);
   }
   m_lastValue = spot;
