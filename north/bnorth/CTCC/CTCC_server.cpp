@@ -174,8 +174,8 @@ std::shared_ptr<UserData> CTCCServer::SetSCIP(const std::shared_ptr<UserData>& r
                             {CTCCDefine::SC_IP, reqInfo.SCIP},
                             {CTCCDefine::SC_PORT, reqInfo.SCPort}};
   bool updateSuccess = false;
-  for (auto [clientID, clientPtr] : CTCCCenter::GetInstance().GetClientMgr()->GetAllClients()) {
-    if (clientPtr->SCUpdateOption(optionJson)) updateSuccess = true;
+  for (auto clientIt : CTCCCenter::GetInstance().GetClientMgr()->GetAllClients()) {
+    if (clientIt.second->SCUpdateOption(optionJson)) updateSuccess = true;
   }
 
   if (updateSuccess) {
@@ -459,21 +459,21 @@ std::shared_ptr<UserData> CTCCServer::GetActiveAlarm(const std::shared_ptr<UserD
 
   ActiveMap mapActive;
   CTCCCenter::GetInstance().GetAlarmMgr()->GetAllActiveAlarm(mapActive);
-  for (auto& [key, value] : mapActive) {
+  for (auto& valuePair : mapActive) {
     TAlarmInfo alarm;
-    int index = value.ruleId.find("-");
-    std::string deviceID = value.ruleId.substr(0, index);  //第三方的设备id
-    std::string spid = value.ruleId.substr(index + 1);     //第三方的设备id
+    int index = valuePair.second.ruleId.find("-");
+    std::string deviceID = valuePair.second.ruleId.substr(0, index);  //第三方的设备id
+    std::string spid = valuePair.second.ruleId.substr(index + 1);     //第三方的设备id
     alarm.SUID = reqInfo.SUID;
-    alarm.SerialNo = value.guid;
+    alarm.SerialNo = valuePair.second.guid;
     alarm.DeviceID = deviceID;
     alarm.SPID = spid;
-    alarm.AlarmDesc = value.description;
-    alarm.StartTime = xbrother::util::GetLocalTime(value.state.createtime);
-    alarm.EndTime = xbrother::util::GetLocalTime(value.state.recovetime);
-    alarm.AlarmLevel = EnumAlarmLevel(value.level);
-    alarm.AlarmFlag = value.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
-    alarm.TriggerVal = atof(value.state.snapshot.c_str());
+    alarm.AlarmDesc = valuePair.second.description;
+    alarm.StartTime = xbrother::util::GetLocalTime(valuePair.second.state.createtime);
+    alarm.EndTime = xbrother::util::GetLocalTime(valuePair.second.state.recovetime);
+    alarm.AlarmLevel = EnumAlarmLevel(valuePair.second.level);
+    alarm.AlarmFlag = valuePair.second.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
+    alarm.TriggerVal = atof(valuePair.second.state.snapshot.c_str());
     respInfo.Values.push_back(alarm);
   }
   return std::make_shared<UserData>(respInfo);

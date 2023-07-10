@@ -86,9 +86,10 @@ bool AllTSemaphoreContainer::Load(
   for (const auto& [thirdDid, deviceSpots] : nodes) {
     DeviceTSemaphores deviceTSemaphores;
     deviceTSemaphores.ID = thirdDid;
-    for (const auto& [spid, spotNode] : deviceSpots.spotProxys) {
+    for (auto& spotPair : deviceSpots.spotProxys) {
       TSemaphore spot;
-      if (TSemaphoreAdapter::ConvertResult::Success != TSemaphoreAdapter::Spot2TSemaphore(spotNode, spotIndexer, spot))
+      if (TSemaphoreAdapter::ConvertResult::Success !=
+          TSemaphoreAdapter::Spot2TSemaphore(spotPair.second, spotIndexer, spot))
         return false;
       deviceTSemaphores.TSemaphores.emplace_back(spot);
     }
