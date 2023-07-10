@@ -21,8 +21,8 @@ class FailedAlarmRecorder {
   //失败队列弹出popSize个告警
   inline void OnFailedQueuePop(std::size_t popSize) { m_failedPos = popSize > m_failedPos ? 0 : m_failedPos - popSize; }
 
-  //失败队列中的alarmNum个告警发出并且未产生通信异常
-  inline void OnFailedAlarmSent(std::size_t alarmNum) { m_failedPos += alarmNum; }
+  //已经检查过失败队列中的alarmNum个分发的告警
+  inline void OnFailedAlarmChecked(std::size_t alarmNum) { m_failedPos += alarmNum; }
 
   void MarkAlarmDisconnected(const std::string& id);
 

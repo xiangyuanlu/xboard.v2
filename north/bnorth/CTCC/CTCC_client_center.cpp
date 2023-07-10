@@ -12,6 +12,7 @@ bool CTCCClientCenter::AddClient(const std::string& id, const nlohmann::json& cf
   client->InitMessageProxy();
   if (!client->UpdateOption(cfg)) return false;
   if (!m_id2client.emplace(id, client).second) return false;
+  client->SetReconnectCallback(std::bind(&CTCCClientCenter::OnClientReconnect, this));
   return true;
 }
 
@@ -25,17 +26,15 @@ void CTCCClientCenter::Clear() {
   BClientMgr<CTCCClient>::Clear();
 }
 
+//客户端重新连接时通知立即推送一次告警
+void CTCCClientCenter::OnClientReconnect() { m_runReportVar.notify_all(); }
+
 void CTCCClientCenter::DispatchAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo) {
   bool reSend = false;
   for (auto clientIt : m_id2client) {
     if (!clientIt.second->UploadAlarm(alarmInfo)) reSend = true;
   }
-  if (reSend && m_runReport) {
-    Info("bnorth: add alarm {} to failed queue", alarmInfo->SerialNo);
-    std::lock_guard<std::mutex> lock(m_queueMtx);
-    m_failedAlarmQueue.push_front(alarmInfo);
-    m_noEmptyVar.notify_all();
-  }
+  if (reSend && m_runReport) AddNewAlarm(alarmInfo);
 }
 
 void CTCCClientCenter::StartReportAlarm() {
@@ -86,12 +85,14 @@ void CTCCClientCenter::DispatchFailedAlarms() {
   if (queueSize == 0) return;
   for (auto clientIt : m_id2client) {
     auto beginPos = clientIt.second->GetFailedPos();
-    //没有需要重传的告警
-    if (beginPos >= queueSize) continue;
-
-    std::vector<std::shared_ptr<TAlarmInfo>> alarmInfos;
-    GetFailedAlarms(alarmInfos, beginPos);
-    clientIt.second->ReUploadAlarm(alarmInfos);
+    //如果允许，一次性把过期告警全部发送完
+    bool sendSuccess = true;
+    while (sendSuccess && beginPos < queueSize) {
+      std::vector<std::shared_ptr<TAlarmInfo>> alarmInfos;
+      GetFailedAlarms(alarmInfos, beginPos);
+      sendSuccess = clientIt.second->ReUploadAlarm(alarmInfos);
+      if (sendSuccess) beginPos += alarmInfos.size();
+    }
   }
 }
 
@@ -127,16 +128,8 @@ void CTCCClientCenter::CheckExpiredAlarms() {
       popSize++;
     }
   }
-  if (popSize > 0) DiscardBackAlarm(popSize);
-
-  //从队尾开始弹出超出最大存储数量的告警
-  int spillSize = GetQueueSize() - m_alarmConf->unreportedMaxCount;
-  if (spillSize > 0) {
-    Info("bnorth: {} alarm exceeding the {}(max) will be discarded", spillSize, m_alarmConf->unreportedMaxCount);
-    popSize += spillSize;
-    DiscardBackAlarm(spillSize);
-  }
   if (popSize > 0) {
+    DiscardBackAlarm(popSize);
     Info("bnorth: discarded {} alarm", popSize);
     for (auto& clientIt : m_id2client) {
       clientIt.second->OnFailedQueuePop(popSize);
@@ -180,6 +173,30 @@ void CTCCClientCenter::CheckFailedAlarms() {
     if (reservedFlag) m_failedAlarmQueue.push_front(alarmInfo);
     m_failedAlarmQueue.pop_back();
   }
+}
+
+//往队头添加新的告警
+//为防止雪崩场景，添加新的告警时就检查是否需要丢弃队尾告警
+void CTCCClientCenter::AddNewAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo) {
+  int currSize;
+  std::string lastSerialNo;
+  {
+    std::lock_guard<std::mutex> lock(m_queueMtx);
+    m_failedAlarmQueue.push_front(alarmInfo);
+    currSize = m_failedAlarmQueue.size();
+    lastSerialNo = m_failedAlarmQueue.back()->SerialNo;
+  }
+  Info("bnorth: add alarm {} to failed queue, current queue size:{}", alarmInfo->SerialNo, currSize);
+  if (currSize > m_alarmConf->unreportedMaxCount) {
+    Info("bnorth: failed alarm queue is about to exceed {}, discard the last alarm {}", m_alarmConf->unreportedMaxCount,
+         lastSerialNo);
+    DiscardBackAlarm(1);
+    for (auto& clientIt : m_id2client) {
+      clientIt.second->OnFailedQueuePop(1);
+    }
+  }
+
+  m_noEmptyVar.notify_all();
 }
 
 // 丢弃队尾的告警

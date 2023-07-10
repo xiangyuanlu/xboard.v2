@@ -63,6 +63,8 @@ class CTCCClient : public BClient, public FailedAlarmRecorder {
   ResponseType SendToSCWorker(const SoapMessage& req, SoapResponse& resp) override;
 
  public:
+  void SetReconnectCallback(std::function<void()> func) { m_reconnectCallback = func; }
+
   bool UploadAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo);
 
   bool ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInfos);
@@ -96,6 +98,8 @@ class CTCCClient : public BClient, public FailedAlarmRecorder {
   std::atomic<bool> m_runFlag;       //运行状态。如果为false，停止所有活动
   std::mutex m_runMtx;               //运行状态互斥量
   std::condition_variable m_runVar;  //运行状态条件变量
+
+  std::function<void()> m_reconnectCallback;
 };
 
 }  // namespace xboard
