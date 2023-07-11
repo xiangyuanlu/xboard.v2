@@ -18,6 +18,7 @@ StorageMgr::~StorageMgr() {
 }
 
 int StorageMgr::Clear() {
+  std::lock_guard<std::mutex> lock(m_mutexRule);
   m_reid2Storage.clear();
   m_started = false;
   if (m_timerThread.joinable()) m_timerThread.join();

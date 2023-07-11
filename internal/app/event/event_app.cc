@@ -347,8 +347,8 @@ int EventApp::ParseCompressFile(const std::string& fileName) {
 }
 
 int EventApp::CreateProcessChain() {
+  ClearRule();
   // std::lock_guard<std::mutex> lock(m_mutexRule);
-  m_procChain.clear();
   m_setOldRules = m_setNewRules;
   m_setNewRules.clear();
   for (const auto& ruleMap : m_mapAlarmRule) {
