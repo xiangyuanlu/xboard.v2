@@ -1,0 +1,275 @@
+[{
+    "Code": 101,
+    "PK_Type": "LOGIN",
+    "description": "向SC注册机注册",
+    "schema": {
+        "required": ["UserName", "Password", "SUID", "SUIP", "SUPort", "SUVendor", "SUModel", "SUHardVer", "SUSoftVer"],
+        "properties": {
+            "UserName": {
+                "title": "认证用用户名",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "Password": {
+                "title": "认证密码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "SUID": {
+                "title": "SU编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "SUIP": {
+                "title": "分配给SU的IP地址",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$",
+                "err:pattern": "非法的IP地址"
+            },
+            "SUPort": {
+                "title": "SU端口号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$",
+                "err:pattern": "必须为0到65535之间的数字"
+            },
+            "SUVendor": {
+                "title": "SU制造商",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "SUModel": {
+                "title": "SU型号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "SUHardVer": {
+                "title": "SU硬件版本号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "SUSoftVer": {
+                "title": "SU软件版本号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            }
+        }
+    }
+}, {
+    "Code": 103,
+    "PK_Type": "SUREADY",
+    "description": "注册状态验证",
+    "schema": {
+        "required": ["SUID"],
+        "properties": {
+            "SUID": {
+                "title": "SU编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            }
+        }
+    }
+}, {
+    "Code": 201,
+    "PK_Type": "ASK_SCHEMECONFIG",
+    "description": "向SC请求标准化配置文件报文",
+    "schema": {
+        "required": ["SUID"],
+        "properties": {
+            "SUID": {
+                "title": "SU编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            }
+        }
+    }
+}, {
+    "Code": 301,
+    "PK_Type": "ASK_FACTORYCONFIG",
+    "description": "向SC请求厂家配置文件",
+    "schema": {
+        "required": ["SUID"],
+        "properties": {
+            "SUID": {
+                "title": "SU编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            }
+        }
+    }
+}, {
+    "Code": 303,
+    "PK_Type": "SEND_FACTORYCONFIG",
+    "description": "请求上传自身厂家配置文件",
+    "schema": {
+        "required": ["SUID", "FileName"],
+        "properties": {
+            "SUID": {
+                "title": "SU编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "FileName": {
+                "title": "厂家配置文件名",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._/\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            }
+        }
+    }
+}, {
+    "Code": 601,
+    "PK_Type": "SEND_ALARM",
+    "description": "告警信息主动上送",
+    "schema": {
+        "required": ["SerialNo", "SUID", "DeviceID", "SPID", "StartTime", "TriggerVal", "AlarmDesc"],
+        "properties": {
+            "SerialNo": {
+                "title": "su告警序号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "SUID": {
+                "title": "SUID",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "DeviceID": {
+                "title": "设备编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "SPID": {
+                "title": "监控点ID",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "StartTime": {
+                "title": "告警开始时间",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "ui:widget": "DateTimePickerWidget",
+                "ui:options": {
+                    "style": {
+                        "width": "100%"
+                    }
+                }
+            },
+            "EndTime": {
+                "title": "告警结束时间",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "ui:widget": "DateTimePickerWidget",
+                "ui:options": {
+                    "style": {
+                        "width": "100%"
+                    }
+                }
+            },
+            "TriggerVal": {
+                "title": "告警触发值",
+                "type": "string",
+                "default": "420",
+                "err:options": {
+                    "required": "不能为空"
+                }
+            },
+            "AlarmLevel": {
+                "title": "告警级别",
+                "type": "string",
+                "enum": ["0", "1", "2", "3", "4"],
+                "enumNames": ["0", "1", "2", "3", "4"],
+                "default": "1"
+            },
+            "AlarmFlag": {
+                "title": "告警标志",
+                "type": "string",
+                "enum": ["0", "1"],
+                "enumNames": ["0", "1"],
+                "default": "0"
+            },
+            "AlarmDesc": {
+                "title": "告警时间标准文本",
+                "type": "string",
+                "default": "线电压Uab过高（420V）",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            }
+        }
+    }
+}]

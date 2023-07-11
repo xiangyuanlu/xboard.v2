@@ -1,0 +1,33 @@
+{
+    "device": {
+        "DeviceName": ["1", "DeviceName"],
+        "DeviceHLType": ["2", "DeviceHLType"],
+        "DeviceType": ["3", "设备类型"]
+    },
+    "spotStored": {
+        "SPName": ["5", "SPName"],
+        "SpNiceName": ["6", "SpNiceName"],
+        "SPType": ["7", "SPType"],
+        "Unit": ["8", "单位"],
+        "SignalType": ["9", "信号类型"],
+        "AlarmMeaning": ["10", "AlarmMeanings"],
+        "NormalMeaning": ["11", "NormalMeanings"],
+        "MapperValue": ["13", "状态码"],
+        "OptionID": ["15", "OptionID"]
+    },
+    "spotTemp": {
+        "thirdDid": ["0", "DeviceID"],
+        "SPID": ["4", "SPID"],
+        "resourceID": ["12", "ResourceID"],
+        "operator": ["14", "运算符"],
+        "alarmLevel": ["16", "告警级别"],
+        "alarmThreshold": ["17", "告警门限"],
+        "startDelay": ["18", "告警开始延时(单位:秒)"],
+        "endDelay": ["19", "告警结束延时(单位:秒)"],
+        "period": ["20", "存储周期(单位:分钟)"],
+        "absoluteVal": ["21", "变化绝对阀值"],
+        "relativeVal": ["22", "百分比阀值(单位:%)"],
+        "hysteresis": ["23", "告警回差"]
+    },
+    "description": "每项key代表系统中的变量名称,请勿更改;值1表示表格中的索引,用于加载数据;值2表示表头名称,用于校验"
+}
