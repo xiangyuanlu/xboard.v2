@@ -6,7 +6,6 @@ PS：
  */
 #pragma once
 #include <nlohmann/json.hpp>
-#include <string>
 
 #include "HNEP_enum.h"
 #include "third_party/xpack-1.0.2/xml.h"
@@ -16,14 +15,121 @@ namespace xboard {
 
 /************************ 基础类型 ************************/
 
+struct TimeInfo {
+  short Year;
+  short Month;
+  short Day;
+  short Hour;
+  short Minute;
+  short Second;
+  XPACK(O(Year, Month, Day, Hour, Minute, Second));
+};
+
+//设备采集点标识
+struct TSignalMeasurementId {
+  std::string ID;      //监控点ID
+  short SignalNumber;  //同设备同类监控点顺序号
+  XPACK(O(ID, SignalNumber));
+}
+
+//信号量的值的结构
 struct TSemaphore {
-  EnumType Type;            // 数据类型
-  std::string SPID;         // 监控点ID
-  std::string MeasuredVal;  // 实测值/控制值(不能使用float,因为可能为空)
-  std::string Meanings;     // 遥信、遥控、遥调信号意义，遥测、阈值信号忽略本项(忽略时为空)
-  std::string ReportTime;   // 实时数据时间，YYYY-MM-DD<SPACE键>hh:mm:ss（采用24小时的时间制式）
-  EnumState Status;         // 状态
-  XPACK(X(F(ATTR), Type, SPID, MeasuredVal, Meanings, ReportTime, Status));
+  std::string ID;           // 监控点ID
+  std::string MeasuredVal;  // 实测值。该字段对所有类型的信号数据均有效；当出现在SC->FSU操作中时，该字段置为“NULL”
+  std::string SetupVal;  // 设置值。该字段只适用于遥调和遥控信号，并且只在SC->FSU操作中有效，其余情况下置为“NULL”
+  std::string Time;      // 时间，格式YYYY-MM-DD<SPACE键>hh:mm:ss（采用24小时的时间制式）
+  short SignalNumber;    // 同设备同类监控点顺序号
+  EnumType Type;         // 数据类型
+  EnumState Status;      // 状态
+  XPACK(X(F(ATTR), Type, ID, SignalNumber, MeasuredVal, SetupVal, Status, Time));
+};
+
+//信号量的门限值的结构
+struct TThreshold {
+  std::string ID;         // 监控点ID
+  std::string NMAlarmID;  // 网管告警编号（告警标准化编号）
+  float Threshold;        // 告警门限值
+  short SignalNumber;     // 同设备同类监控点顺序号
+  EnumType Type;          // 数据类型
+  EnumLevel AlarmLevel;   // 告警等级
+  XPACK(X(F(ATTR), Type, ID, SignalNumber, Threshold, AlarmLevel, NMAlarmID));
+};
+
+struct TStorageRule {
+  std::string ID;              //监控点ID
+  float AbsoluteVal;           //绝对阀值注3
+  float RelativeVal;           //百分比阀值注3
+  long StorageInterval;        //存储时间间隔（单位：分钟）
+  short SignalNumber;          //同设备同类监控点顺序号
+  EnumType Type;               //数据类型
+  std::string StorageRefTime;  //存储参考时间，格式YYYY-MM-DD<SPACE键>hh:mm:ss（采用24小时的时间制式）
+  XPACK(X(F(ATTR), Type, ID, SignalNumber, AbsoluteVal, RelativeVal, StorageInterval, StorageRefTime));
+};
+
+//告警消息的结构
+struct TAlarm {
+  std::string ID;           //监控点ID，对于非监控点越限类告警，该参数取值为“NULL”
+  std::string SerialNo;     //告警序号
+  std::string NMAlarmID;    //网管告警编号（告警标准化编号）
+  std::string DeviceID;     //设备ID
+  std::string AlarmTime;    //告警时间，YYYY-MM-DD<SPACE键>hh:mm:ss（采用24小时的时间制式）
+  std::string AlarmDesc;    //告警的事件描述
+  std::string AlarmRemark;  //预留字段
+  float EventValue;         //告警触发值。对于非监控点越限类告警，该字段置空。
+  short SignalNumber;  //同设备同类监控点顺序号，对于非监控点越限类告警，该参数取值为“NULL”
+  EnumLevel AlarmLevel;  //告警级别
+  EnumFlag AlarmFlag;    //告警标志
+  XPACK(X(F(ATTR), SerialNo, NMAlarmID, DeviceID, ID, SignalNumber, AlarmTime, AlarmLevel, AlarmFlag, AlarmDesc,
+          EventValue, AlarmRemark));
+};
+
+// FSU状态参数
+struct TSUStatus {
+  float CPUUsage;       // CPU使用率
+  float MEMUsage;       //内存使用率
+  float HardDiskUsage;  // FSU硬盘占用率（含SD卡等存储介质）
+  XPACK(O(CPUUsage, MEMUsage, HardDiskUsage));
+};
+
+//监控点信号配置信息
+struct TSignal {
+  std::string SignalName;  //信号名称
+  std::string ID;          //监控点ID
+  short SignalNumber;  //同设备同类监控点顺序号，对于非监控点越限类告警，该参数取值为“NULL”
+  float Threshold;        //门限值
+  EnumType Type;          //数据类型
+  EnumLevel AlarmLevel;   //告警级别
+  std::string NMAlarmID;  //网管告警编号
+  XPACK(O(ID, SignalNumber, SignalName, Type, Threshold, AlarmLevel, NMAlarmID));
+};
+
+struct TSignalList {
+  int Count;
+  std::vector<TSignal> Signals;  //监控点信号配置列表
+  XPACK(X(F(ATTR), Count), A(Signals, "xml:Signal,sbs"));
+}
+
+//监控对象配置信息
+struct TDevConf {
+  std::string DeviceID;       //设备ID
+  std::string DeviceName;     //设备名称
+  std::string SiteID;         //所属站点编码
+  std::string RoomID;         // FSU物理机房编码
+  std::string SiteName;       //设备所在的站点名称
+  std::string RoomName;       //设备所在的机房名称
+  std::string DeviceType;     //设备类型（按动环标准化定义）
+  std::string DeviceSubType;  //设备子类型（按动环标准化定义）
+  std::string Model Char;     //设备型号
+  std::string Brand Char;     //设备品牌
+  float RatedCapacity;        //额定容量
+  std::string Version;        //版本
+  std::string BeginRunTime;   //启用时间
+  std::string DevDescribe;    //设备描述信息（包含设备的安装位置）
+  std::string ConfRemark;     //配置预留字段
+  TSignalList Signals;        //监控点信号配置信息
+  XPACK(X(F(ATTR), DeviceID, , DeviceName, SiteID, RoomID, SiteName, RoomName, DeviceType, DeviceSubType, Model, Brand,
+          RatedCapacity, Version, BeginRunTime, DevDescribe, ConfRemark),
+        O(Signals));
 };
 
 /************************ 通用 ************************/
@@ -159,13 +265,6 @@ struct SetRMCtrlCmdACKInfo {
   XPACK(O(SUID, Result, FailureCode, FailureCause), A(deviceList, "xml:DeviceList,vl@Device"));
 };
 
-struct TSUStatus {
-  std::string CPUUsage;
-  std::string MEMUsage;
-  std::string SUDate;
-  XPACK(O(CPUUsage, MEMUsage, SUDate));
-};
-
 struct StatusACKInfo {
   std::string SUID;          // FSU编码
   std::string Result;        // 1:SUCCESS或 0:FAILURE
@@ -181,17 +280,6 @@ struct SUIDACKInfo {
   std::string FailureCode;   //失败错误码，有限枚举
   std::string FailureCause;  // 失败原因
   XPACK(O(SUID, Result, FailureCode, FailureCause));
-};
-
-struct TimeInfo {
-  int Year;
-  int Month;
-  int Day;
-  int Hour;
-  int Minute;
-  int Second;
-
-  XPACK(O(Year, Month, Day, Hour, Minute, Second));
 };
 
 struct SetTimeInfo {
