@@ -28,7 +28,11 @@ class CTCCClientCenter : public BClientMgr<CTCCClient> {
 
   void Clear();
 
+  void OnClientReconnect();
+
   void DispatchAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo);
+
+  SentStatus GetClientsSentStatus();
 
   void StartReportAlarm();
 
@@ -44,6 +48,8 @@ class CTCCClientCenter : public BClientMgr<CTCCClient> {
   void CheckExpiredAlarms();
 
   void CheckFailedAlarms();
+
+  void AddNewAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo);
 
   void DiscardBackAlarm(std::size_t num);
 

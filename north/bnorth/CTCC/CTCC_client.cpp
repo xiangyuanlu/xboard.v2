@@ -54,6 +54,7 @@ bool CTCCClient::SCUpdateOption(const nlohmann::json& sourceJson) {
 
         Info("bnorth: SUClient {} restart serving on SCServer {}", m_registerConf.name, m_SCConf.URL);
       }
+      m_reconnectCallback();
       return true;
     }
   }
@@ -359,6 +360,7 @@ void CTCCClient::Heartbeat() {
       //复位
       m_clientState = BClientState::Serving;
       failedCount = 0;
+      m_reconnectCallback();
     } else {
       bool retrySuccess = false;
       //失败之后再至多尝试retryTimes次
@@ -373,6 +375,7 @@ void CTCCClient::Heartbeat() {
         //复位
         m_clientState = BClientState::Serving;
         failedCount = 0;
+        m_reconnectCallback();
       } else {
         failedCount++;
         if (failedCount >= heartbeatConf.failureThreshold) {
@@ -399,6 +402,7 @@ bool CTCCClient::UploadAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo) {
     Error("bnorth: SUClient {} UploadAlarm SerialNo:{} failed as SC service not available", m_registerConf.name,
           alarmInfo->SerialNo);
     MarkAlarmDisconnected(alarmInfo->SerialNo);
+    OnSentFailed();
     return false;
   }
   CommonAlarmInfo<TAlarmList> reqInfo;
@@ -408,14 +412,17 @@ bool CTCCClient::UploadAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo) {
   auto sendResult = SendToSCWorker(req, resp);
   switch (sendResult) {
     case ResponseType::Success:
+      OnSentSuccess();
       Info("bnorth: {} Device_ID:{}, SPID:{} SEND_ALARM SUCCESS", m_registerConf.name, alarmInfo->DeviceID,
            alarmInfo->SPID);
       return true;
     case ResponseType::ServerFailure:
       MarkAlarmDisconnected(alarmInfo->SerialNo);
+      OnSentFailed();
       return false;
     case ResponseType::DataFailure:
       MarkAlarmRefused(alarmInfo->SerialNo);
+      OnSentRefused();
       return false;
     default:
       break;
@@ -424,12 +431,14 @@ bool CTCCClient::UploadAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo) {
 }
 
 //重传告警上报,这里不使用引用参数，否则可能有线程安全问题
-//所有重传告警需要手动标识
+//所有重传告警需要手动标识;只要不是通信异常，需要累积失败队列中的偏移量
 bool CTCCClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInfos) {
+  auto toSendSize = alarmInfos.size();
   if (!CheckSCWorkerAvailable()) {
     //重传告警不需要重复标识通信异常
     Error("bnorth: SUClient {} try re-upload {} alarm failed as SC service not available", m_registerConf.name,
-          alarmInfos.size());
+          toSendSize);
+    OnSentFailed();
     return false;
   }
   CommonAlarmInfo<TAlarmList> reqInfo;
@@ -438,19 +447,26 @@ bool CTCCClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInf
     if (AlarmReserved(alarmPtr->SerialNo)) reqInfo.Values.TAlarmList.push_back(*alarmPtr);
   }
   //没有需要重传的告警,直接返回
-  if (reqInfo.Values.TAlarmList.empty()) return false;
-
+  if (reqInfo.Values.TAlarmList.empty()) {
+    OnFailedAlarmChecked(toSendSize);
+    return true;
+  }
   auto sentAlarmSize = reqInfo.Values.TAlarmList.size();
-  Info("bnorth: SUClient {} re-upload {} alarm...", m_registerConf.name, sentAlarmSize);
+  if (sentAlarmSize > 1) {
+    Info("bnorth: SUClient {} re-upload {} alarm...", m_registerConf.name, sentAlarmSize);
+  } else {
+    Info("bnorth: SUClient {} re-upload alarm {}...", m_registerConf.name, reqInfo.Values.TAlarmList.front().SerialNo);
+  }
 
   SoapMessage req({CTCCPkType::SEND_ALARM, CTCCPkType::SEND_ALARM_CODE}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
 
   if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
-    OnFailedAlarmSent(sentAlarmSize);
+    OnFailedAlarmChecked(toSendSize);
     UploadAlarmACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
     if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.Result == EnumResult::SUCCESS_CODE) {
+      OnSentSuccess();
       Info("bnorth: {} re-upload {} alarms success", m_registerConf.name, sentAlarmSize);
       for (auto& alarmInfo : reqInfo.Values.TAlarmList) {
         MarkAlarmNoUsed(alarmInfo.SerialNo);
@@ -460,12 +476,14 @@ bool CTCCClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInf
 
     resp.userData->GetObject(ackInfo);
     if (!ackInfo.FailureSerialNo.empty()) {
+      OnSentRefused();
       for (auto& failedSerialNo : ackInfo.FailureSerialNo) {
         if (!MarkAlarmRefused(failedSerialNo))
           Warn("bnorth: alarm {} failed attempts exceeds 3, no longer re-upload", failedSerialNo);
       }
     }
   } else {
+    OnSentFailed();
     Error("bnorth: SUClient {} re-upload {} alarms to {} failed, http status:{}", m_registerConf.name, sentAlarmSize,
           m_SCConf.URL, resp.status);
   }
