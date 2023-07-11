@@ -32,6 +32,8 @@ class CTCCClientCenter : public BClientMgr<CTCCClient> {
 
   void DispatchAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo);
 
+  SentStatus GetClientsSentStatus();
+
   void StartReportAlarm();
 
   void StopReportAlarm();

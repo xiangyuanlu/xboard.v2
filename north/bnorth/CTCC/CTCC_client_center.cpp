@@ -37,6 +37,15 @@ void CTCCClientCenter::DispatchAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo) {
   if (reSend && m_runReport) AddNewAlarm(alarmInfo);
 }
 
+SentStatus CTCCClientCenter::GetClientsSentStatus() {
+  SentStatus resStatus = SentStatus::Normal;
+  for (auto clientIt : m_id2client) {
+    auto sentStatus = clientIt.second->GetSentStatus();
+    if (sentStatus > resStatus) resStatus = sentStatus;
+  }
+  return resStatus;
+}
+
 void CTCCClientCenter::StartReportAlarm() {
   if (m_runReport) return;
   if (!m_alarmConf) {
