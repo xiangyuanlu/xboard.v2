@@ -21,6 +21,10 @@ int StorageMgr::Clear() {
   m_reid2Storage.clear();
   m_started = false;
   if (m_timerThread.joinable()) m_timerThread.join();
+  for (auto &[key, handle] : m_reid2Storage) {
+    if (handle) delete handle;
+  }
+  m_reid2Storage.clear();
   return SUCCESS_X;
 }
 
@@ -38,7 +42,7 @@ int StorageMgr::Init() {
 int StorageMgr::TimerLoop() {
   while (m_started) {
     for (auto &handle : m_reid2Storage) {
-      handle.second->Check();
+      if (handle.second) handle.second->Check();
     }
     CheckNewDay();
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
@@ -56,26 +60,7 @@ int StorageMgr::UpdateFilePath() { return SUCCESS_X; }
 
 std::string StorageMgr::GetHistoryDataPath() { return m_filePath; }
 
-IBStorage *StorageMgr::CreateStorage(const std::string &rule) {
-  StorageRule objRule;
-  StorageDataConvert::Json2Storage(rule, objRule);
-  CTCCFactory ctccFactory;
-  IBStorage *stoageHandle{nullptr};
-  if (objRule.absoluteVal > 0.f && objRule.percentVal > 0.f) {
-    stoageHandle = ctccFactory.CreateMultiple();
-  } else if (objRule.absoluteVal > 0.f) {
-    stoageHandle = ctccFactory.CreateAbsolute();
-  } else if (objRule.percentVal > 0.f) {
-    stoageHandle = ctccFactory.CreatePrecent();
-  } else if (objRule.intervalVal > 0.f) {
-    stoageHandle = ctccFactory.CreateInterval();
-  }
-  if (stoageHandle) {
-    stoageHandle->Unmarshal(rule);
-    stoageHandle->Init("xml");
-  }
-  return stoageHandle;
-}
+IBStorage *StorageMgr::CreateStorage(const std::string &rule) { return nullptr; }
 
 int StorageMgr::GetRuleFormDB() {
   StrStorageRuleMap ruleMap;
@@ -110,6 +95,7 @@ int StorageMgr::DelStorageRule(const std::string &reId) {
   // StorageOptionDBHelper::GetInstance()->GetOptionDB()->DelStorage(reId);
   auto it = m_reid2Storage.find(reId);
   if (it != m_reid2Storage.end()) {
+    delete it->second;
     m_reid2Storage.erase(it);
   }
   return SUCCESS_X;

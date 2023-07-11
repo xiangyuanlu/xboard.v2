@@ -485,9 +485,9 @@ int EventApp::ProcessSpotValue(std::shared_ptr<SpotValue> boardinfo, std::shared
     auto itOther = m_procOther.find(reID);
     std::vector<IProcessor*> vecPrcOther{};
     if (itOther == m_procOther.end()) {
-      IProcessor* procSOE = ProcessorFactory::CreateProcess(ProcessType::SOE);
+      // IProcessor* procSOE = ProcessorFactory::CreateProcess(ProcessType::SOE);
       IProcessor* procLose = ProcessorFactory::CreateProcess(ProcessType::LOSE);
-      vecPrcOther.emplace_back(procSOE);
+      // vecPrcOther.emplace_back(procSOE);
       vecPrcOther.emplace_back(procLose);
       m_procOther[reID] = vecPrcOther;
     } else {
@@ -929,14 +929,27 @@ int EventApp::DelRule(const string& reId, const string& type) {
   }
   auto itProc = m_procChain.find(reId);
   if (itProc != m_procChain.end()) {
+    for (auto& vecProc : itProc->second) {
+      for (auto& proc : vecProc) {
+        if (proc) delete proc;
+      }
+    }
     m_procChain.erase(itProc);
   }
+
   return SUCCESS_X;
   // return RuleOptionDBHelper::GetInstance()->GetOptionDB()->DelRule(reId, type);
 }
 int EventApp::ClearRule() {
   std::lock_guard<std::mutex> lock(m_mutexRule);
   m_mapAlarmRule.clear();
+  for (auto& [key, vecVecProc] : m_procChain) {
+    for (auto& vecProc : vecVecProc) {
+      for (auto& proc : vecProc) {
+        if (proc) delete proc;
+      }
+    }
+  }
   m_procChain.clear();
   return SUCCESS_X;
 }
