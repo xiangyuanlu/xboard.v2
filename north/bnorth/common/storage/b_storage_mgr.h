@@ -24,8 +24,8 @@ class StorageMgr {
   virtual int Init();
 
   int GetRuleFormDB();
-  virtual IBStorage *CreateStorage(const std::string &rule);
-  IBStorage *GetStorageHandle(const std::string &strReid);
+  virtual std::shared_ptr<IBStorage> CreateStorage(const std::string &rule);
+  std::shared_ptr<IBStorage> GetStorageHandle(const std::string &strReid);
 
   int AddStorageRule(const std::string &reId, const std::string &rule);
   int DelStorageRule(const std::string &reId);
@@ -48,7 +48,7 @@ class StorageMgr {
   int CheckNewDay();
 
  protected:
-  std::unordered_map<std::string, IBStorage *> m_reid2Storage;  //共济系统的reid对应存储器
+  std::unordered_map<std::string, std::shared_ptr<IBStorage>> m_reid2Storage;  //共济系统的reid对应存储器
   bool m_started;
   std::mutex m_mutexRule;
   std::thread m_timerThread;  // 定时器线程

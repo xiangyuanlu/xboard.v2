@@ -12,44 +12,31 @@ namespace xbrother {
 namespace xboard {
 
 class IProcessor;
-enum ProcessType { FILTER = 0,
-                   COMPRESS,
-                   THRESHOLD,
-                   CHANGE,
-                   LOSE,
-                   STATUS,
-                   SOE };
+enum ProcessType { FILTER = 0, COMPRESS, THRESHOLD, CHANGE, LOSE, STATUS, SOE };
 class ProcessorFactory {
  public:
-  static IProcessor *CreateProcess(ProcessType type) {
+  static std::shared_ptr<IProcessor> CreateProcess(ProcessType type) {
     switch (type) {
       case ProcessType::FILTER:
-        return new FilterProcess();
+        return std::make_shared<FilterProcess>();
       case ProcessType::COMPRESS:
-        return new CompressProcess();
+        return std::make_shared<CompressProcess>();
       case ProcessType::THRESHOLD:
-        return new ThresholdEventProcesss();
+        return std::make_shared<ThresholdEventProcesss>();
       case ProcessType::CHANGE:
-        return new ChangeEventProcess();
+        return std::make_shared<ChangeEventProcess>();
       case ProcessType::LOSE:
-        return new LostEventProcess();
+        return std::make_shared<LostEventProcess>();
       case ProcessType::STATUS:
-        return new StatusEventProcess();
+        return std::make_shared<StatusEventProcess>();
       case ProcessType::SOE:
-        return new SOEEventProcess();
+        return std::make_shared<SOEEventProcess>();
       default:
         break;
     }
     return nullptr;
   }
 };
-/*template <typename ProcessortImpl>
-class ProcessorFactory {
- public:
-  ProcessorFactory() {}
-  ~ProcessorFactory() {}
-  static IProcessor *CreateProcess() { return new ProcessortImpl(); }
-};*/
 
 }  // namespace xboard
 }  // namespace xbrother

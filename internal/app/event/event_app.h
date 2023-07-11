@@ -164,9 +164,9 @@ class EventApp : public IApp {
   std::shared_ptr<xbrother::IQueue> m_valueQueue{nullptr};  // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_eventQueue{nullptr};  // 事件缓存
   std::map<std::string, int> m_procOrder{};                 //处理顺序
-  std::map<std::string, std::vector<std::vector<IProcessor*>>>
+  std::map<std::string, std::vector<std::vector<std::shared_ptr<IProcessor>>>>
       m_procChain{};  //测点处理链：过滤、压缩、静态阈值算法和变化算法
-  std::map<std::string, std::vector<IProcessor*>> m_procOther;  //丢失事件和SOE事件
+  std::map<std::string, std::vector<std::shared_ptr<IProcessor>>> m_procOther;  //丢失事件和SOE事件
 
   //事件数据缓存
   std::mutex m_mutexEvent;

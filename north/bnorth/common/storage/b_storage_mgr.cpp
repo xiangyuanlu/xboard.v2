@@ -19,12 +19,11 @@ StorageMgr::~StorageMgr() {
 
 int StorageMgr::Clear() {
   std::lock_guard<std::mutex> lock(m_mutexRule);
-  m_reid2Storage.clear();
   m_started = false;
   if (m_timerThread.joinable()) m_timerThread.join();
-  for (auto &[key, handle] : m_reid2Storage) {
-    if (handle) delete handle;
-  }
+  // for (auto &[key, handle] : m_reid2Storage) {
+  //   if (handle) delete handle;
+  // }
   m_reid2Storage.clear();
   return SUCCESS_X;
 }
@@ -43,7 +42,10 @@ int StorageMgr::Init() {
 int StorageMgr::TimerLoop() {
   while (m_started) {
     for (auto &handle : m_reid2Storage) {
-      if (handle.second) handle.second->Check();
+      if (handle.second)
+        handle.second->Check();
+      else
+        cout << "handle free" << std::endl;
     }
     CheckNewDay();
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
@@ -61,21 +63,21 @@ int StorageMgr::UpdateFilePath() { return SUCCESS_X; }
 
 std::string StorageMgr::GetHistoryDataPath() { return m_filePath; }
 
-IBStorage *StorageMgr::CreateStorage(const std::string &rule) { return nullptr; }
+std::shared_ptr<IBStorage> StorageMgr::CreateStorage(const std::string &rule) { return nullptr; }
 
 int StorageMgr::GetRuleFormDB() {
   StrStorageRuleMap ruleMap;
   // StorageOptionDBHelper::GetInstance()->GetOptionDB()->GetAllStorage(ruleMap);
 
   for (auto &rule : ruleMap) {
-    IBStorage *stoageHandle = CreateStorage(rule.second);
+    auto stoageHandle = CreateStorage(rule.second);
     if (stoageHandle) m_reid2Storage[rule.first] = stoageHandle;
   }
 
   return SUCCESS_X;
 }
 
-IBStorage *StorageMgr::GetStorageHandle(const std::string &strReid) {
+std::shared_ptr<IBStorage> StorageMgr::GetStorageHandle(const std::string &strReid) {
   std::lock_guard<std::mutex> lock(m_mutexRule);
   auto it = m_reid2Storage.find(strReid);
   return it != m_reid2Storage.end() ? it->second : nullptr;
@@ -85,7 +87,7 @@ int StorageMgr::AddStorageRule(const std::string &reId, const std::string &rule)
   std::lock_guard<std::mutex> lock(m_mutexRule);
   if (reId.empty() || rule.empty()) return PARAMS_ERROR;
   // StorageOptionDBHelper::GetInstance()->GetOptionDB()->AddStorage(reId, rule);
-  IBStorage *stoageHandle = CreateStorage(rule);
+  auto stoageHandle = CreateStorage(rule);
   if (stoageHandle) m_reid2Storage[reId] = stoageHandle;
   return SUCCESS_X;
 }
@@ -96,7 +98,7 @@ int StorageMgr::DelStorageRule(const std::string &reId) {
   // StorageOptionDBHelper::GetInstance()->GetOptionDB()->DelStorage(reId);
   auto it = m_reid2Storage.find(reId);
   if (it != m_reid2Storage.end()) {
-    delete it->second;
+    // delete it->second;
     m_reid2Storage.erase(it);
   }
   return SUCCESS_X;
@@ -108,7 +110,7 @@ int StorageMgr::UpdateStorageRule(const std::string &reId, const std::string &ru
   // StorageOptionDBHelper::GetInstance()->GetOptionDB()->UpdateStorage(reId, rule);
   auto it = m_reid2Storage.find(reId);
   if (it != m_reid2Storage.end()) {
-    IBStorage *stoageHandle = CreateStorage(rule);
+    auto stoageHandle = CreateStorage(rule);
     if (stoageHandle) m_reid2Storage[reId] = stoageHandle;
   }
   return SUCCESS_X;

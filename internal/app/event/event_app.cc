@@ -370,7 +370,7 @@ int EventApp::UpdateCompressProcess() {
     auto it = m_procChain.find(reID);
     if (it == m_procChain.end()) continue;
     for (auto& procs : it->second) {
-      IProcessor* compressProc = nullptr;
+      std::shared_ptr<IProcessor> compressProc = nullptr;
       compressProc = ProcessorFactory::CreateProcess(ProcessType::COMPRESS);
       compressProc->Unmarshal(comRule.back().payload);
       procs[m_procOrder["compress"]] = compressProc;
@@ -483,10 +483,10 @@ int EventApp::ProcessSpotValue(std::shared_ptr<SpotValue> boardinfo, std::shared
 
     // SOE和丢失事件
     auto itOther = m_procOther.find(reID);
-    std::vector<IProcessor*> vecPrcOther{};
+    std::vector<std::shared_ptr<IProcessor>> vecPrcOther{};
     if (itOther == m_procOther.end()) {
-      // IProcessor* procSOE = ProcessorFactory::CreateProcess(ProcessType::SOE);
-      IProcessor* procLose = ProcessorFactory::CreateProcess(ProcessType::LOSE);
+      // auto procSOE = ProcessorFactory::CreateProcess(ProcessType::SOE);
+      auto procLose = ProcessorFactory::CreateProcess(ProcessType::LOSE);
       // vecPrcOther.emplace_back(procSOE);
       vecPrcOther.emplace_back(procLose);
       m_procOther[reID] = vecPrcOther;
@@ -929,11 +929,11 @@ int EventApp::DelRule(const string& reId, const string& type) {
   }
   auto itProc = m_procChain.find(reId);
   if (itProc != m_procChain.end()) {
-    for (auto& vecProc : itProc->second) {
-      for (auto& proc : vecProc) {
-        if (proc) delete proc;
-      }
-    }
+    // for (auto& vecProc : itProc->second) {
+    //   for (auto& proc : vecProc) {
+    //     if (proc) delete proc;
+    //   }
+    // }
     m_procChain.erase(itProc);
   }
 
@@ -942,14 +942,14 @@ int EventApp::DelRule(const string& reId, const string& type) {
 }
 int EventApp::ClearRule() {
   std::lock_guard<std::mutex> lock(m_mutexRule);
+  // for (auto& [key, vecVecProc] : m_procChain) {
+  //   for (auto& vecProc : vecVecProc) {
+  //     for (auto& proc : vecProc) {
+  //       if (proc) delete proc;
+  //     }
+  //   }
+  // }
   m_mapAlarmRule.clear();
-  for (auto& [key, vecVecProc] : m_procChain) {
-    for (auto& vecProc : vecVecProc) {
-      for (auto& proc : vecProc) {
-        if (proc) delete proc;
-      }
-    }
-  }
   m_procChain.clear();
   return SUCCESS_X;
 }
@@ -988,11 +988,11 @@ void EventApp::UpdateSigleProcessChain(const string& reId) {
   std::lock_guard<std::mutex> lock(m_mutexRule);
   auto itAlarmRule = m_mapAlarmRule.find(reId);
   if (itAlarmRule == m_mapAlarmRule.end()) return;
-  std::vector<std::vector<IProcessor*>> vecProcChain;
-  std::vector<IProcessor*> vecEventGen;
+  std::vector<std::vector<std::shared_ptr<IProcessor>>> vecProcChain;
+  std::vector<std::shared_ptr<IProcessor>> vecEventGen;
   std::set<std::string> ruleSet;
-  IProcessor* fileProc = nullptr;
-  IProcessor* eventProc = nullptr;
+  std::shared_ptr<IProcessor> fileProc = nullptr;
+  std::shared_ptr<IProcessor> eventProc = nullptr;
   auto rules = itAlarmRule->second;
   auto itFilter = m_mapFilerRule.find(reId);
   bool hasValidateRule = itFilter != m_mapFilerRule.end();
@@ -1012,7 +1012,7 @@ void EventApp::UpdateSigleProcessChain(const string& reId) {
   }
   //按照每个告警规则搭配过滤器和压缩器，压缩器在后续添加，此处只添加过滤器
   for (auto& eventGen : vecEventGen) {
-    std::vector<IProcessor*> procChin;
+    std::vector<std::shared_ptr<IProcessor>> procChin;
     for (int i = 0; i < int(m_procOrder.size()); i++) procChin.emplace_back(nullptr);
     if (hasValidateRule) {
       fileProc = ProcessorFactory::CreateProcess(ProcessType::FILTER);
@@ -1024,7 +1024,7 @@ void EventApp::UpdateSigleProcessChain(const string& reId) {
   }
   //如果只配置了过滤规则，需要搭配一个内置的告警
   if (hasValidateRule && vecEventGen.empty()) {
-    std::vector<IProcessor*> procChin;
+    std::vector<std::shared_ptr<IProcessor>> procChin;
     for (int i = 0; i < int(m_procOrder.size()); i++) procChin.emplace_back(nullptr);
     fileProc = ProcessorFactory::CreateProcess(ProcessType::FILTER);
     fileProc->Unmarshal(itFilter->second.back().payload);
@@ -1040,7 +1040,7 @@ void EventApp::UpdateSigleProcessChain(const string& reId) {
   auto it = m_procChain.find(reId);
   if (it == m_procChain.end()) return;
   for (auto& procs : it->second) {
-    IProcessor* compressProc = nullptr;
+    std::shared_ptr<IProcessor> compressProc = nullptr;
     compressProc = ProcessorFactory::CreateProcess(ProcessType::COMPRESS);
     compressProc->Unmarshal(itCompressRule->second.back().payload);
     procs[m_procOrder["compress"]] = compressProc;

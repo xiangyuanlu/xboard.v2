@@ -19,7 +19,7 @@ class CTCCStorageMgr : public StorageMgr {
 
   int Init() override;
 
-  IBStorage *CreateStorage(const std::string &rule) override;
+  std::shared_ptr<IBStorage> CreateStorage(const std::string &rule) override;
   int UpdateFilePath() override;
 
   int UpdateSUID(const std::string &SUID) override;
