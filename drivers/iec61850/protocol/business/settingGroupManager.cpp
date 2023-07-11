@@ -62,7 +62,7 @@ bool SettingGroupManager::restart() {
   SETValues.clear();
   settingGroupRefTOType.clear();
   SETValuesRefTOType.clear();
-  init();
+  start();
   return true;
 }
 
@@ -836,8 +836,10 @@ IedClientError SettingGroupManager::setMultipleSGValues(FunctionalConstraint fc,
 int SettingGroupManager::ListSettingGroups(const std::string& requestJson, std::string& result) {
   Info("board: {} ,{} called", model.lock()->board.lock()->board_info_->resource_id, __FUNCTION__);
   Info("request: {}", requestJson);
-  if (!run)
+  if (!run) {
     restart();
+    init();
+  }
   auto temModel = model.lock();
 
   if (!run || !temModel->conn->available())
@@ -1130,8 +1132,10 @@ int SettingGroupManager::EnableSettingGroupPreset(const std::string& requestJson
 int SettingGroupManager::ListSettingValues(const std::string& requestJson, std::string& result) {
   Info("{} called", __FUNCTION__);
   Info("request: {}", requestJson);
-  if (!run)
+  if (!run) {
     restart();
+    init();
+  }
   auto temModel = model.lock();
   if (!run || !temModel->conn->available()) {
     return TRANSFER_CONNECT_ERROR;
