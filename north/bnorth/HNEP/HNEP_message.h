@@ -15,6 +15,11 @@ namespace xboard {
 
 /************************ 基础类型 ************************/
 
+struct FSUInfo {
+  std::string FSUID;
+  XPACK(O(FSUID));
+};
+
 struct TimeInfo {
   short Year;
   short Month;
@@ -79,8 +84,8 @@ struct TAlarm {
   short SignalNumber;  //同设备同类监控点顺序号，对于非监控点越限类告警，该参数取值为“NULL”
   EnumLevel AlarmLevel;  //告警级别
   EnumFlag AlarmFlag;    //告警标志
-  XPACK(X(F(ATTR), SerialNo, NMAlarmID, DeviceID, ID, SignalNumber, AlarmTime, AlarmLevel, AlarmFlag, AlarmDesc,
-          EventValue, AlarmRemark));
+  XPACK(O(SerialNo, NMAlarmID, DeviceID, ID, SignalNumber, AlarmTime, AlarmLevel, AlarmFlag, AlarmDesc, EventValue,
+          AlarmRemark));
 };
 
 // FSU状态参数
@@ -103,9 +108,10 @@ struct TSignal {
   XPACK(O(ID, SignalNumber, SignalName, Type, Threshold, AlarmLevel, NMAlarmID));
 };
 
+//监控点信号配置列表
 struct TSignalList {
   int Count;
-  std::vector<TSignal> Signals;  //监控点信号配置列表
+  std::vector<TSignal> Signals;
   XPACK(X(F(ATTR), Count), A(Signals, "xml:Signal,sbs"));
 }
 
@@ -134,49 +140,71 @@ struct TDevConf {
 
 /************************ 通用 ************************/
 
+// FSU也不需要的空值回复
+struct EmptyACKInfo {
+  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
+  std::string FailureCause;  // 失败原因
+  XPACK(O(Result, FailureCause));
+};
+
+//带有FSUID和Values
+template <typename T>
+struct SimpleValuesInfo {
+  std::string FSUID;  // FSU编码
+  T Values;           // 值类型
+  XPACK(O(FSUID, Values));
+};
+
 //通用回复值报文
 template <typename T = void>
 struct CommonACKInfo {
-  std::string SUID;          // FSU编码
-  std::string Result;        // 1:SUCCESS或 0:FAILURE
-  std::string FailureCode;   //失败错误码，有限枚举
+  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
+  std::string FSUID;         // FSU编码
   std::string FailureCause;  // 失败原因
-  T Values;                  //值列表
-  XPACK(O(SUID, Result, FailureCode, FailureCause, Values));
+  T Values;                  // 值列表
+  XPACK(O(Result, FSUID, FailureCause, Values));
 };
 
 //空值回复特化
 template <>
 struct CommonACKInfo<void> {
-  std::string SUID;          // FSU编码
-  std::string Result;        // 1:SUCCESS或 0:FAILURE
-  std::string FailureCode;   //失败错误码，有限枚举
+  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
+  std::string FSUID;         // FSU编码
   std::string FailureCause;  // 失败原因
-  XPACK(O(SUID, Result, FailureCode, FailureCause));
+  XPACK(O(Result, FSUID, FailureCause));
+};
+
+template <typename T>
+struct DeviceListACKInfo {
+  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
+  std::string FSUID;         // FSU编码
+  std::string FailureCause;  // 失败原因
+  std::vector<T> devices;    // 设备列表
+  XPACK(O(Result, FSUID, FailureCause), A(devices, "xml:DeviceList,vl@Device"));
 };
 
 //设备列表
 template <typename T>
 struct DeviceList {
-  std::vector<T> devices;
-  XPACK(A(devices, "xml:DeviceList,vl@Device"));
+  std::vector<T> devices;  // 设备列表
+  XPACK(A(devices, "xml:Device,sbs"));
 };
 
-/************************ 组合 ************************/
+//设备列表信息
+template <typename T>
+struct DeviceListInfo {
+  std::string FSUID;       // FSU编码
+  std::vector<T> devices;  // 设备列表
+  XPACK(O(FSUID), A(devices, "xml:DeviceList,vl@Device"));
+};
 
-//设备及其SID列表
+/************************ 常用组合 ************************/
+
+//设备及其测点ID列表
 struct DeviceSPIDs {
-  std::string ID;                  //设备ID
-  std::vector<std::string> SPIDs;  // SPID列表
-  XPACK(X(F(ATTR), ID), A(SPIDs, "xml:SPID,sbs"));
-};
-
-//设备控制结果列表
-struct DeviceCotrlSPIDs {
-  std::string ID;                        //设备ID
-  std::vector<std::string> SuccessList;  // 控制成功的SPID列表
-  std::vector<std::string> FailList;     // 控制失败的SPID列表
-  XPACK(X(F(ATTR), ID), A(SuccessList, "xml:SuccessList,vl@SPID", FailList, "xml:FailList,vl@SPID"));
+  std::string ID;                //设备ID
+  std::vector<std::string> IDs;  //测点ID列表
+  XPACK(X(F(ATTR), ID), A(IDs, "xml:ID,sbs"));
 };
 
 //设备及其监控点值列表
@@ -186,7 +214,71 @@ struct DeviceTSemaphores {
   XPACK(X(F(ATTR), ID), A(TSemaphores, "xml:TSemaphore,sbs"));
 };
 
-/************************ 具体业务请求 ************************/
+/************************ 固定报文专用和组合 ************************/
+
+//登录LOGIN
+struct LoginInfo {
+  std::string UserName;  // 用户名
+  std::string PassWord;  // 口令（采用MD5进行加密）
+  std::string FSUID;     // FSU编码
+  std::string FSUIP;     // FSU的内网IP
+  std::string FSUMAC;    // FSU的MAC地址
+  std::string FSUVER;    // FSU版本号
+  XPACK(O(UserName, PassWord, FSUID, FSUIP, FSUMAC, FSUVER));
+};
+
+struct TAlarmList {
+  std::vector<TAlarm> TAlarmList;
+  XPACK(A(TAlarmList, "xml:TAlarmList,vl@TAlarm"));
+};
+
+//告警上报SEND_ALARM
+using UploadAlarmInfo = SimpleValuesInfo<TAlarmList>;
+
+//获取监控点数据GET_DATA，获取监控点门限数据GET_THRESHOLD
+using IDListInfo = DeviceListInfo<DeviceSPIDs>;
+
+//获取监控点数据回复GET_DATA_ACK
+using GetDataAckInfo = CommonACKInfo<DeviceList<DeviceTSemaphores>>;
+
+//写监控点值SET_POINT
+using SetPointInfo = SimpleValuesInfo<DeviceList<DeviceTSemaphores>>;
+
+//写监控点结果列表
+struct DeviceSetResults {
+  std::string ID;                                 //设备ID
+  std::vector<TSignalMeasurementId> SuccessList;  // 控制成功的SPID列表
+  std::vector<TSignalMeasurementId> FailList;     // 控制失败的SPID列表
+  XPACK(X(F(ATTR), ID),
+        A(SuccessList, "xml:SuccessList,vl@TSignalMeasurementId", FailList, "xml:FailList,vl@TSignalMeasurementId"));
+};
+
+//写监控点值回复SET_POINT_ACK，写监控点门限数据回复SET_THRESHOLD_ACK
+using SetSpotAckInfo = DeviceListACKInfo<DeviceSetResults>;
+
+//获取监控点门限数据回复GET_THRESHOLD_ACK
+using GetDataAckInfo = CommonACKInfo<DeviceList<TThreshold>>;
+
+//写监控点门限数据SET_THRESHOLD
+using SetPointInfo = SimpleValuesInfo<DeviceList<TThreshold>>;
+
+struct GetLoginAckInfo {
+  std::string UserName;      //用户名
+  std::string PassWord;      //口令
+  std::string FSUID;         // FSU ID号
+  std::string FSUIP;         // FSU的内网IP
+  std::string FSUMAC;        // FSU的MAC地址
+  std::string FSUVER;        // FSU版本号
+  std::string SiteID;        //所属站点编码
+  std::string SiteName;      //设备所在的站点名称
+  std::string RoomID;        // FSU物理机房编码
+  std::string RoomName;      //设备所在的机房名称
+  EnumResult Result;         //成功/失败
+  std::string FailureCause;  //获取FSU注册信息失败的原因（厂家自定义）。当Result取值为1时，FailureCause取值为“NULL”。
+  XPACK(O(UserName, PassWord, FSUID, FSUIP, FSUMAC, FSUVER, SiteID, SiteName, RoomID, RoomName, Result, FailureCause;));
+};
+
+/*以下为CTCC的报文内容，全部报文定义好后再删除;以下为CTCC的报文内容，全部报文定义好后再删除;以下为CTCC的报文内容，全部报文定义好后再删除;*/
 
 struct SUIDInfo {
   std::string SUID;  // FSU编码
@@ -194,31 +286,6 @@ struct SUIDInfo {
   //用于调试报文构造
   SUIDInfo(const nlohmann::json& args) : SUID(args["SUID"]) {}
   XPACK(O(SUID));
-};
-
-struct LoginInfo {
-  std::string UserName;   // SC注册机认证用用户名
-  std::string Password;   // SC注册机认证用口令
-  std::string SUID;       // FSU编码
-  std::string SUIP;       //分配给FSU的IP地址
-  std::string SUPort;     // FSU WebService 的端口号
-  std::string SUVendor;   // FSU的制造商名称
-  std::string SUModel;    // FSU的型号
-  std::string SUHardVer;  // FSU的硬件版本号
-  std::string SUSoftVer;  // FSU的软件版本号
-  LoginInfo() = default;
-  //用于调试报文构造
-  LoginInfo(const nlohmann::json& args)
-      : UserName(args["UserName"]),
-        Password(args["Password"]),
-        SUID(args["SUID"]),
-        SUIP(args["SUIP"]),
-        SUPort(args["SUPort"]),
-        SUVendor(args["SUVendor"]),
-        SUModel(args["SUModel"]),
-        SUHardVer(args["SUHardVer"]),
-        SUSoftVer(args["SUSoftVer"]) {}
-  XPACK(O(UserName, Password, SUID, SUIP, SUPort, SUVendor, SUModel, SUHardVer, SUSoftVer));
 };
 
 struct LoginACKInfo {
