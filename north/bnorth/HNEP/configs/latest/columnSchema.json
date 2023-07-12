@@ -3,11 +3,10 @@
     "error_msg": "success",
     "data": [
         { "title": "接口名称", "dataIndex": "name" },
-        { "title": "SC采集器IP", "dataIndex": "SC_IP" },
-        { "title": "SC采集器端口", "dataIndex": "SC_port" },
+        { "title": "SC_IP", "dataIndex": "SC_IP" },
+        { "title": "SC端口", "dataIndex": "SC_port" },
         { "title": "通信状态", "dataIndex": "status" },
-        { "title": "SUID", "dataIndex": "SU_ID" },
-        { "title": "SU制造商", "dataIndex": "manufacturer" },
-        { "title": "SU型号", "dataIndex": "hardwareModel" }
+        { "title": "FSU_ID", "dataIndex": "FSU_ID" },
+        { "title": "FSU的MAC地址", "dataIndex": "FSU_MAC" }
     ]
 }

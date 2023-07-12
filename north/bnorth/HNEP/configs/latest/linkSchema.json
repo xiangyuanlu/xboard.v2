@@ -48,7 +48,7 @@
             "basics_info": {
                 "title": "基础信息",
                 "type": "object",
-                "required": ["name", "SU_ID", "hardwareVersion"],
+                "required": ["name", "FSU_ID", "SiteID", "RoomID", "SiteName", "RoomName"],
                 "properties": {
                     "name": {
                         "title": "系统名称",
@@ -62,50 +62,59 @@
                         "ui:hidden": true,
                         "type": "string"
                     },
-                    "SU_ID": {
-                        "title": "SUID",
+                    "FSU_ID": {
+                        "title": "FSU_ID",
                         "type": "string",
                         "err:options": {
                             "required": "不能为空"
                         }
                     },
-                    "manufacturer": {
-                        "title": "制造商名称",
+                    "FSU_version": {
+                        "title": "FSU版本号",
                         "type": "string",
-                        "default": "",
                         "ui:options": {
                             "readonly": true
                         }
                     },
-                    "hardwareModel": {
-                        "title": "硬件型号",
-                        "type": "string",
-                        "default": "",
-                        "ui:options": {
-                            "readonly": true
-                        }
-                    },
-                    "hardwareVersion": {
-                        "title": "硬件版本",
+                    "SiteID": {
+                        "title": "站点编码",
                         "type": "string",
                         "err:options": {
                             "required": "不能为空"
                         }
                     },
-                    "softwareVersion": {
-                        "title": "软件版本号",
+                    "RoomID": {
+                        "title": "物理机房编码",
                         "type": "string",
-                        "default": "",
-                        "ui:options": {
-                            "readonly": true
+                        "err:options": {
+                            "required": "不能为空"
                         }
+                    },
+                    "SiteName": {
+                        "title": "站点名称",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        }
+                    },
+                    "RoomName": {
+                        "title": "机房名称",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        }
+                    },
+                    "whiteList": {
+                        "default": "0.0.0.0",
+                        "ui:hidden": true,
+                        "type": "string"
                     }
                 }
             },
             "sc_info": {
                 "title": "SC信息",
                 "type": "object",
-                "required": ["registerName", "registerPassword", "registerIP", "registerPort", "SC_address"],
+                "required": ["registerName", "registerPassword", "SC_IP", "SC_port", "SC_address"],
                 "properties": {
                     "registerName": {
                         "title": "注册用户名",
@@ -125,20 +134,20 @@
                         },
                         "ui:widget": "schemaPasswordInput"
                     },
-                    "registerIP": {
-                        "title": "SC注册机IP",
+                    "SC_IP": {
+                        "title": "SC_IP",
                         "type": "string",
                         "err:options": {
                             "required": "不能为空"
                         },
                         "ui:options": {
-                            "placeholder": "请输入注册机IP"
+                            "placeholder": "请输入SC_IP"
                         },
                         "pattern": "^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$",
                         "err:pattern": "非法的IP地址"
                     },
-                    "registerPort": {
-                        "title": "SC注册机端口",
+                    "SC_port": {
+                        "title": "SC端口",
                         "type": "string",
                         "err:options": {
                             "required": "不能为空"
@@ -148,22 +157,6 @@
                         },
                         "pattern": "^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$",
                         "err:pattern": "必须为0到65535之间的数字"
-                    },
-                    "SC_IP": {
-                        "title": "SC采集机IP",
-                        "type": "string",
-                        "default": "",
-                        "ui:options": {
-                            "readonly": true
-                        }
-                    },
-                    "SC_port": {
-                        "title": "SC采集机端口",
-                        "type": "string",
-                        "default": "",
-                        "ui:options": {
-                            "readonly": true
-                        }
                     },
                     "SC_address": {
                         "title": "服务路径",
@@ -172,28 +165,27 @@
                             "required": "不能为空"
                         }
                     }
-                },
-                "ui:order": ["registerName", "registerPassword", "registerIP", "registerPort", "SC_IP", "SC_port", "SC_address"]
+                }
             },
-            "su_info": {
-                "title": "SU信息",
+            "fsu_info": {
+                "title": "FSU信息",
                 "type": "object",
-                "required": ["SU_IP", "SU_port", "SU_address"],
+                "required": ["FSU_IP", "FSU_port", "FSU_address"],
                 "properties": {
-                    "SU_IP": {
-                        "title": "SU_IP",
+                    "FSU_IP": {
+                        "title": "FSU_IP",
                         "type": "string",
                         "err:options": {
                             "required": "不能为空"
                         },
                         "ui:options": {
-                            "placeholder": "请输入SU IP"
+                            "placeholder": "请输入FSU_IP"
                         },
                         "pattern": "^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$",
                         "err:pattern": "非法的IP地址"
                     },
-                    "SU_port": {
-                        "title": "SU端口",
+                    "FSU_port": {
+                        "title": "FSU端口",
                         "type": "string",
                         "err:options": {
                             "required": "不能为空"
@@ -204,7 +196,7 @@
                         "pattern": "^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$",
                         "err:pattern": "必须为0到65535之间的数字"
                     },
-                    "SU_address": {
+                    "FSU_address": {
                         "title": "服务路径",
                         "type": "string",
                         "err:options": {
@@ -251,28 +243,6 @@
                     }
                 }
             },
-            "access_info": {
-                "title": "访问控制",
-                "type": "object",
-                "required": [],
-                "properties": {
-                    "whiteList": {
-                        "title": "白名单",
-                        "type": "string",
-                        "default": "",
-                        "ui:options": {
-                            "readonly": true,
-                            "width": "100%",
-                            "type": "textarea",
-                            "resize": "none",
-                            "autosize": true,
-                            "fieldClass": {
-                                "fullWidthTextArea": true
-                            }
-                        }
-                    }
-                }
-            },
             "SC_webservice_info": {
                 "title": "SC webservice服务",
                 "type": "object",
@@ -307,11 +277,11 @@
                     }
                 }
             },
-            "SU_webservice_info": {
-                "title": "SU webservice服务",
+            "FSU_webservice_info": {
+                "title": "FSU webservice服务",
                 "type": "object",
                 "properties": {
-                    "SU_inputTemplate": {
+                    "FSU_inputTemplate": {
                         "title": "Request消息",
                         "type": "string",
                         "default": "",
@@ -325,7 +295,7 @@
                             }
                         }
                     },
-                    "SU_outputTemplate": {
+                    "FSU_outputTemplate": {
                         "title": "Response消息",
                         "type": "string",
                         "default": "",
