@@ -8,8 +8,6 @@
 #include <mutex>
 #include <string_view>
 
-#include "settingGroupManager.h"
-
 IEC61850Agent::IEC61850Agent(const BoardInfo& info) : AbstractAgent(info) {
   iblobpusher = IEC61850BlobManager::Instance().iblobpusher;
   blobDestroy = IEC61850BlobManager::Instance().blobDestroy;
