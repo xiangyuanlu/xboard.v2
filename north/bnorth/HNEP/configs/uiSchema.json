@@ -1,12 +1,12 @@
 {
     "northName": "HNEPBNorth",
-    "title": "电信B接口",
+    "title": "湖南电力B接口",
     "protocolName": "hnep_b",
-    "descrption": "电信集团标准/广东电信B接口",
+    "descrption": "定制B接口/湖南电力B接口",
     "detail": true,
     "dynamicDefault": true,
     "heatbeat": true,
-    "version": "1.0.2",
+    "version": "1.0.0",
     "leftModel": "other",
     "pagePath": "north_interface_plugin_BNorth/north_interface_BNorth/north_interface_BNorth.html",
     "schema": {
@@ -26,8 +26,8 @@
                 "ui:hidden": true,
                 "type": "string"
             },
-            "registerIP": {
-                "title": "SC注册机IP",
+            "SC_IP": {
+                "title": "SC_IP",
                 "type": "string",
                 "err:options": {
                     "required": "不能为空"
@@ -38,8 +38,8 @@
                 "pattern": "^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$",
                 "err:pattern": "非法的IP地址"
             },
-            "registerPort": {
-                "title": "SC注册机端口",
+            "SC_port": {
+                "title": "SC端口",
                 "type": "string",
                 "default": "8080",
                 "err:options": {
@@ -73,30 +73,30 @@
                 },
                 "ui:widget": "schemaPasswordInput"
             },
-            "SU_ID": {
+            "FSU_ID": {
                 "err:options": {
                     "required": "不能为空"
                 },
-                "title": "SU_ID",
+                "title": "FSU_ID",
                 "type": "string",
                 "ui:options": {
-                    "placeholder": "请输入SU ID"
+                    "placeholder": "请输入FSU_ID"
                 }
             },
-            "SU_IP": {
-                "title": "SU_IP",
+            "FSU_IP": {
+                "title": "FSU_IP",
                 "type": "string",
                 "err:options": {
                     "required": "不能为空"
                 },
                 "ui:options": {
-                    "placeholder": "请输入SU IP"
+                    "placeholder": "请输入FSU_IP"
                 },
                 "pattern": "^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$",
                 "err:pattern": "非法的IP地址"
             },
-            "SU_port": {
-                "title": "SU端口",
+            "FSU_port": {
+                "title": "FSU端口",
                 "type": "string",
                 "default": "8080",
                 "err:options": {
@@ -108,8 +108,8 @@
                 "pattern": "^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$",
                 "err:pattern": "必须为0到65535之间的数字"
             },
-            "SU_address": {
-                "default": "/services/SUService",
+            "FSU_address": {
+                "default": "/services/FSUService",
                 "ui:hidden": true,
                 "type": "string"
             },
@@ -118,17 +118,30 @@
                 "ui:hidden": true,
                 "type": "string"
             },
-            "manufacturer": {
-                "default": "xbrother",
-                "ui:hidden": true,
-                "type": "string"
-            },
-            "hardwareVersion": {
-                "title": "硬件版本",
+            "SiteID": {
+                "title": "站点编码",
                 "type": "string",
-                "ui:options": {
-                    "placeholder": "例如C3000"
-                },
+                "err:options": {
+                    "required": "不能为空"
+                }
+            },
+            "RoomID": {
+                "title": "物理机房编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                }
+            },
+            "SiteName": {
+                "title": "站点名称",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                }
+            },
+            "RoomName": {
+                "title": "机房名称",
+                "type": "string",
                 "err:options": {
                     "required": "不能为空"
                 }
@@ -153,8 +166,8 @@
                 "ui:hidden": true,
                 "type": "string"
             },
-            "SU_wsdl": {
-                "title": "SU的WSDL文件",
+            "FSU_wsdl": {
+                "title": "FSU的WSDL文件",
                 "type": "string",
                 "default": "请先上传文件",
                 "ui:widget": "schemaButton",
@@ -173,7 +186,7 @@
                         "method": "post",
                         "param_const": {
                             "app": "xnorth",
-                            "option": "su.wsdl"
+                            "option": "fsu.wsdl"
                         },
                         "param_variable": {
                             "protocol": "protocol"
@@ -188,7 +201,7 @@
                     },
                     "exportAction": {
                         "primaryName": "请先上传文件",
-                        "fileName": "su.wsdl",
+                        "fileName": "fsu.wsdl",
                         "url": "/api/v3/xboard/export",
                         "method": "get",
                         "param_const": {
@@ -300,34 +313,40 @@
         },
         "required": [
             "name",
-            "registerIP",
+            "SC_IP",
+            "SC_port",
             "registerName",
             "registerPassword",
-            "SU_ID",
-            "SU_IP",
-            "SU_port",
-            "hardwareVersion"
+            "FSU_ID",
+            "FSU_IP",
+            "FSU_port",
+            "SiteID",
+            "RoomID",
+            "SiteName",
+            "RoomName"
         ],
         "type": "object",
         "ui:order": [
             "name",
             "protocol",
-            "registerIP",
-            "registerPort",
+            "SC_IP",
+            "SC_port",
             "registerName",
             "registerPassword",
-            "SU_ID",
-            "SU_IP",
-            "SU_port",
-            "SU_address",
+            "FSU_ID",
+            "FSU_IP",
+            "FSU_port",
+            "FSU_address",
             "SC_address",
-            "manufacturer",
-            "hardwareVersion",
+            "SiteID",
+            "RoomID",
+            "SiteName",
+            "RoomName",
             "FTP_port",
             "FTP_user",
             "FTP_password",
             "whiteList",
-            "SU_wsdl",
+            "FSU_wsdl",
             "SC_wsdl",
             "initMap"
         ]
