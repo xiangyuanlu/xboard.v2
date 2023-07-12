@@ -25,6 +25,8 @@ class FilterProcess : public IProcessor {
   //处理
   int Process(const SpotValue &spot) override;
 
+  int Stop() override { return 0; }
+
  public:
   //定时器回调
   static void TimeOutFun(void *param);

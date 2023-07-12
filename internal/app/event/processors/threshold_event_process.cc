@@ -38,7 +38,17 @@ int ThresholdEventProcesss::Unmarshal(const std::string& rule) {
     m_valueRule.alarmType = Type::Abnormal;
   }
 
-  return 0;
+  return RETURN_NEXT;
+}
+
+int ThresholdEventProcesss::Stop() {
+  if (GetRecoverTimerNode()) {
+    EventApp::GetInstance()->GetTimerMgr()->RemoveTimer(GetRecoverTimerNode());
+  }
+  if (GetAlarmTimerNode()) {
+    EventApp::GetInstance()->GetTimerMgr()->RemoveTimer(GetAlarmTimerNode());
+  }
+  return RETURN_NEXT;
 }
 
 //静态阈值算法判断

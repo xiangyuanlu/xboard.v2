@@ -21,6 +21,8 @@ class StatusEventProcess : public IProcessor {
   //处理
   int Process(const SpotValue& spot) override;
 
+  int Stop() override { return 0; }
+
  private:
   FilterRule m_filterRule{};
   SpotValue m_mapLastValue{};

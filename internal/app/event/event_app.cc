@@ -929,11 +929,11 @@ int EventApp::DelRule(const string& reId, const string& type) {
   }
   auto itProc = m_procChain.find(reId);
   if (itProc != m_procChain.end()) {
-    // for (auto& vecProc : itProc->second) {
-    //   for (auto& proc : vecProc) {
-    //     if (proc) delete proc;
-    //   }
-    // }
+    for (auto& vecProc : itProc->second) {
+      for (auto& proc : vecProc) {
+        if (proc) proc->Stop();
+      }
+    }
     m_procChain.erase(itProc);
   }
 
@@ -942,13 +942,13 @@ int EventApp::DelRule(const string& reId, const string& type) {
 }
 int EventApp::ClearRule() {
   std::lock_guard<std::mutex> lock(m_mutexRule);
-  // for (auto& [key, vecVecProc] : m_procChain) {
-  //   for (auto& vecProc : vecVecProc) {
-  //     for (auto& proc : vecProc) {
-  //       if (proc) delete proc;
-  //     }
-  //   }
-  // }
+  for (auto& vecVecProc : m_procChain) {
+    for (auto& vecProc : vecVecProc.second) {
+      for (auto& proc : vecProc) {
+        if (proc) proc->Stop();
+      }
+    }
+  }
   m_mapAlarmRule.clear();
   m_procChain.clear();
   return SUCCESS_X;

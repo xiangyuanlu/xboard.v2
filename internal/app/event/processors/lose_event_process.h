@@ -20,6 +20,8 @@ class LostEventProcess : public IProcessor {
   //处理
   int Process(const SpotValue& spot) override;
 
+  int Stop() override { return 0; }
+
  private:
   SpotValue m_lastValue{};
   bool m_alarm{false};

@@ -19,6 +19,8 @@ class SOEEventProcess : public IProcessor {
   int Unmarshal(const std::string& rule) override { return 0; }
   //处理
   int Process(const SpotValue& spot) override;
+
+  int Stop() override { return 0; }
 };
 
 }  // namespace xboard
