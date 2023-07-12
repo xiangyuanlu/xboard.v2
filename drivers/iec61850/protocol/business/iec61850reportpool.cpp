@@ -456,7 +456,6 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
     std::shared_ptr<IEC61850Board> iec61850Board) {
   std::shared_ptr<IEC61850reportpool> reportpool =
       std::make_shared<IEC61850reportpool>(iec61850Board->model);
-  reportpool->interval_ms = iec61850Board->board_info_->limit_interval;
   std::map<std::string_view, std::string_view> transferParams =
       absl::StrSplit(iec61850Board->board_info_->transfer_param, absl::ByAnyChar(";="));
   std::map<std::string_view, std::string_view> protocolParams =
@@ -468,6 +467,14 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
   if (defaultRCB == "true") {
     reportpool->createDefaultRCB = true;
   }
+  std::string giInterval = std::string(protocolParams["giInterval"]);
+  int intGiInterval = 0;
+  if (absl::SimpleAtoi(giInterval, &intGiInterval))
+    reportpool->interval_ms = intGiInterval;
+  else
+    reportpool->interval_ms = 30000;
+
+  reportpool->interval_ms = iec61850Board->board_info_->limit_interval;
   if (iec61850Board->model->conn->available() == false) {
     return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(
         "reportPool", reportpool);
