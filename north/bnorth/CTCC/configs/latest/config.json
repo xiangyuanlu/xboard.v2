@@ -44,7 +44,8 @@
     "alarmConf": {
         "unreportedMaxCount": 10000,
         "unreportedRetentionHour": 72,
-        "maxCountPerReport": 50,
-        "reUploadSecond": 30
+        "maxCountPerUpload": 50,
+        "reUploadSecond": 30,
+        "bufferInterval": 10
     }
 }

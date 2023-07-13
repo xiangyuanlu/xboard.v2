@@ -22,7 +22,7 @@ namespace xboard {
 class CTCCClientCenter : public BClientMgr<CTCCClient> {
  public:
   CTCCClientCenter(const ClientConf& conf, const std::string& fileDir, AlarmConf* alarmConf)
-      : BClientMgr(conf, fileDir), m_runReport(false), m_alarmConf(alarmConf) {}
+      : BClientMgr(conf, fileDir), m_runAlarm(false), m_alarmConf(alarmConf) {}
 
   bool AddClient(const std::string& id, const nlohmann::json& cfg);
 
@@ -34,12 +34,16 @@ class CTCCClientCenter : public BClientMgr<CTCCClient> {
 
   SentStatus GetClientsSentStatus();
 
-  void StartReportAlarm();
+  void StartAlarmThread();
 
-  void StopReportAlarm();
+  void StopAlarmThread();
 
  private:
+  void ProcessCurrAlarms();
+
   void ProcessFailedAlarms();
+
+  void DispatchCurrAlarms();
 
   void DispatchFailedAlarms();
 
@@ -49,18 +53,24 @@ class CTCCClientCenter : public BClientMgr<CTCCClient> {
 
   void CheckFailedAlarms();
 
-  void AddNewAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo);
+  void AddNewFailedAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo);
 
   void DiscardBackAlarm(std::size_t num);
 
   std::size_t GetQueueSize();
 
  private:
-  std::atomic<bool> m_runReport;
-  std::thread m_reportThread;
+  std::atomic<bool> m_runAlarm;       //运行状态
+  std::thread m_uploadCurrentThread;  //即时告警上报线程
+  std::thread m_reportThread;         //告警重传线程
+
+  std::vector<std::shared_ptr<TAlarmInfo>> m_alarmBuffer;  //单次告警缓冲窗口，减少发送单个告警的CPU浪费
+  std::mutex m_buffMtx;                                    //缓冲窗口互斥量
+  std::condition_variable m_buffVar;                       //缓冲窗口条件变量
+
   std::deque<std::shared_ptr<TAlarmInfo>> m_failedAlarmQueue;  //上报失败的告警队列,从front添加,end弹出
   std::mutex m_queueMtx;                                       //队列互斥量
-  std::condition_variable m_noEmptyVar;                        //队列非空条件变量
+  std::condition_variable m_noEmptyQueueVar;                   //队列非空条件变量
   std::mutex m_runMtx;                                         //运行状态互斥量
   std::condition_variable m_runReportVar;                      //运行状态条件变量
 

@@ -36,8 +36,9 @@ struct AlarmConf {
   int unreportedMaxCount;       //未上报告警保留最大条数
   int unreportedRetentionHour;  //未上报告警保留最大时长
   int reUploadSecond;           //重新上报周期
-  int maxCountPerReport;        //每次上报的最大告警数量
-  XPACK(O(unreportedRetentionHour, unreportedMaxCount, reUploadSecond, maxCountPerReport));
+  int maxCountPerUpload;        //每次上报的最大告警数量
+  int bufferInterval;           //缓冲间隔,毫秒
+  XPACK(O(unreportedRetentionHour, unreportedMaxCount, reUploadSecond, maxCountPerUpload, bufferInterval));
 };
 
 struct CTCCConf {

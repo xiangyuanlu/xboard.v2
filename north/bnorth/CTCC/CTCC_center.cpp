@@ -219,7 +219,7 @@ int CTCCCenter::DeleteOption(const XnorthOption& option) {
 int CTCCCenter::FreeNorth() {
   //只需Stop不能Release
   Stop();
-  m_clientMgr->StopReportAlarm();
+  m_clientMgr->StopAlarmThread();
   return SUCCESS_X;
 }
 
@@ -385,7 +385,7 @@ void CTCCCenter::InitResource() {
   m_ftpServerMgr = std::make_shared<BFtpServerMgr>(ftpCfgPath);
   m_ftpServerMgr->Init();
 
-  m_clientMgr->StartReportAlarm();
+  m_clientMgr->StartAlarmThread();
 
   initialized = true;
 }

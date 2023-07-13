@@ -396,36 +396,55 @@ void CTCCClient::Heartbeat() {
   Info("bnorth: SUClient {} heartbeat end", m_registerConf.name);
 }
 
-//正常告警上报
-bool CTCCClient::UploadAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo) {
+//当前告警上报
+//失败的告警，在alarmDirty中进行标识
+bool CTCCClient::UploadCurrAlarms(std::vector<std::shared_ptr<TAlarmInfo>>& alarmInfos,
+                                  std::set<std::string>& alarmDirty) {
+  auto sentAlarmSize = alarmInfos.size();
   if (!CheckSCWorkerAvailable()) {
-    Error("bnorth: SUClient {} UploadAlarm SerialNo:{} failed as SC service not available", m_registerConf.name,
-          alarmInfo->SerialNo);
-    MarkAlarmDisconnected(alarmInfo->SerialNo);
+    Error("bnorth: SUClient {} try upload current {} alarms failed as SC service not available", m_registerConf.name,
+          sentAlarmSize);
     OnSentFailed();
+    for (auto& alarmPtr : alarmInfos) {
+      MarkAlarmDisconnected(alarmPtr->SerialNo);
+      alarmDirty.insert(alarmPtr->SerialNo);
+    }
     return false;
   }
   CommonAlarmInfo<TAlarmList> reqInfo;
-  reqInfo.Values.TAlarmList.push_back(*alarmInfo);
+  for (auto& alarmPtr : alarmInfos) reqInfo.Values.TAlarmList.push_back(*alarmPtr);
   SoapMessage req({CTCCPkType::SEND_ALARM, CTCCPkType::SEND_ALARM_CODE}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
-  auto sendResult = SendToSCWorker(req, resp);
-  switch (sendResult) {
-    case ResponseType::Success:
+
+  if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
+    UploadAlarmACKInfo ackInfo;
+    resp.userData->GetObject(ackInfo);
+    if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.Result == EnumResult::SUCCESS_CODE) {
       OnSentSuccess();
-      Info("bnorth: {} Device_ID:{}, SPID:{} SEND_ALARM SUCCESS", m_registerConf.name, alarmInfo->DeviceID,
-           alarmInfo->SPID);
+      Info("bnorth: {} upload current {} alarms to {} success", m_registerConf.name, sentAlarmSize, m_SCConf.URL);
       return true;
-    case ResponseType::ServerFailure:
-      MarkAlarmDisconnected(alarmInfo->SerialNo);
-      OnSentFailed();
-      return false;
-    case ResponseType::DataFailure:
-      MarkAlarmRefused(alarmInfo->SerialNo);
+    }
+
+    resp.userData->GetObject(ackInfo);
+    if (!ackInfo.FailureSerialNo.empty()) {
       OnSentRefused();
-      return false;
-    default:
-      break;
+      std::string refusedSerialNos;
+      for (auto& failedSerialNo : ackInfo.FailureSerialNo) {
+        MarkAlarmRefused(failedSerialNo);
+        alarmDirty.insert(failedSerialNo);
+        refusedSerialNos = refusedSerialNos + ' ' + failedSerialNo;
+      }
+      Error("bnorth: SUClient {} upload current {} alarms to {}, but alarms{} were refused", m_registerConf.name,
+            sentAlarmSize, m_SCConf.URL, refusedSerialNos);
+    }
+  } else {
+    OnSentFailed();
+    for (auto& alarmPtr : alarmInfos) {
+      MarkAlarmDisconnected(alarmPtr->SerialNo);
+      alarmDirty.insert(alarmPtr->SerialNo);
+    }
+    Error("bnorth: SUClient {} upload current {} alarms to {} failed, http status:{}", m_registerConf.name,
+          sentAlarmSize, m_SCConf.URL, resp.status);
   }
   return false;
 }
