@@ -137,7 +137,7 @@ int EventApp::Init(IAppContext* context) {
   //创建定时器管理器
   m_timerMgr = std::make_shared<CTimerManager>();
 
-  m_eventCache = std::make_shared<EventQueue>(m_cfg->eventCache.size);
+  m_eventCache = std::make_shared<EventQueue>(m_cfg->eventCache.queueSize);
 
   EventConfigToMap();
   Info("Init EventApp Success");
@@ -444,15 +444,21 @@ int EventApp::RecvSpotValue() {
 
 int EventApp::WriteDB() {
   Info("event app WriteDB thread start success:{}", m_maxEvent);
-  bool hasEvent = false;
-  EventInfo eventInfo;
   while (m_started) {
-    if (m_cfg->subscribe.sleepInterval != 0) hasEvent = m_eventCache->Pop(eventInfo);
-    if (hasEvent) {
-      std::lock_guard<std::mutex> lock(m_mutexEvent);
-      m_dbOutput->Write(eventInfo);
-      // m_mqOutput->Write(eventInfo);
-      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    auto queueSize = m_eventCache->Size();
+    if (queueSize > 0 && m_cfg->eventCache.sleepInterval > 0) {
+      // std::lock_guard<std::mutex> lock(m_mutexEvent);
+
+      auto batchSize = std::min((int)queueSize, m_cfg->eventCache.batchSize);
+      std::vector<EventInfo> events;
+      EventInfo eventInfo;
+      for (int i = 0; i < batchSize; i++) {
+        m_eventCache->Pop(eventInfo);
+        events.push_back(eventInfo);
+      }
+      m_dbOutput->BatchWrite(events);
+
+      std::this_thread::sleep_for(std::chrono::milliseconds(m_cfg->eventCache.sleepInterval));
     } else {
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }

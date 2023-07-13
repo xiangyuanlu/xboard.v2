@@ -22,6 +22,8 @@ class EventOptionDBSqlite : public IEventOptionDB {
 
   int AddEvent(const EventInfo &event) override;
 
+  int BatchAddEvent(const std::vector<EventInfo> &events) override;
+
   int RecoverEvnet(const EventInfo &event) override;
 
   int UpdateEvent(const std::string &id, const EventInfo &event) override;
@@ -49,8 +51,9 @@ class EventOptionDBSqlite : public IEventOptionDB {
   std::string GetConditionStr(const SelectCondition &condition);
   int DBToEventInfo(sqlite3_stmt *stmt, EventInfo &eventInfo);
   int CheckMaxEvent();
-  int CreateRuleTable();
   int CreateEventTable();
+  std::string MakeVaule(const EventInfo &event);
+  int BatchAddEvent11(const std::vector<EventInfo> &events);
 
  private:
   sqlite3 *m_db{NULL};  // Sqlite数据库

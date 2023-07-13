@@ -94,65 +94,141 @@ int EventOptionDBSqlite::CreateEventTable() {
   return SUCCESS_X;
 }
 
-int EventOptionDBSqlite::AddEvent(const EventInfo &event) {
+std::string EventOptionDBSqlite::MakeVaule(const EventInfo &event) {
+  // std::string strSql = "INSERT INTO event VALUES(";
+  std::string strValue;
+  strValue.append("(");
+  auto appendStr = [&strValue](const std::string &str) -> std::string {
+    strValue.append("'");
+    strValue.append(str);
+    strValue.append("'");
+    strValue.append(",");
+    return strValue;
+  };
+
+  auto appendNum = [&strValue](int num) -> std::string {
+    strValue.append(std::to_string(num));
+    strValue.append(",");
+    return strValue;
+  };
+
+  appendStr(event.guid);
+  appendStr(event.ruleId);
+  appendNum(int(event.type));
+  appendStr(event.resourceInfo.name);
+  appendNum(int(event.state.createtime));
+  appendNum(int(event.state.recovetime));
+  appendNum(int(event.state.confrimtime));
+  appendNum(int(event.state.status));
+  appendStr(event.resourceId);
+  appendStr(event.systemType);
+  appendNum(int(event.level));
+  appendNum(int(event.category));
+  appendNum(int(event.subCategory));
+  appendNum(int(event.produceReason));
+  appendStr(event.suggest);
+  appendStr(event.labels);
+  appendStr(event.state.processor);
+  appendStr(event.resourceInfo.location);
+  appendStr(event.resourceInfo.locationDisplayName);
+  appendStr(event.resourceInfo.deviceID);
+  appendStr(event.resourceInfo.monitor);
+  appendStr(event.state.snapshot);
+  appendStr(event.state.threshold);
+  appendStr(event.description);
+  appendStr(event.state.description);
+  appendNum(atoi(event.number.c_str()));
+  appendStr(event.extends);
+  strValue.pop_back();
+  strValue.append(");");
+  return strValue;
+}
+
+int EventOptionDBSqlite::BatchAddEvent(const std::vector<EventInfo> &events) {
   if (m_maxEvent <= 0) return SUCCESS_X;
+  // BEGIN
+  // for INSERT
+  // COMMIT
+  // char *errMsg = 0;
+  // int ret = sqlite3_exec(m_db, "BEGIN", NULL, 0, &errMsg);
+  // if (ret != SQLITE_OK) {
+  //   Error("BatchAddEvent BEGIN error");
+  // }
+  // for (auto &event : events) {
+  //   std::string strSql = "INSERT INTO event VALUES";
+  //   auto strVaule = MakeVaule(event);
+  //   strSql += strVaule;
+  //   ret = sqlite3_exec(m_db, strSql.c_str(), NULL, 0, &errMsg);
+  //   if (ret != SQLITE_OK) {
+  //     Error("Insert error:{}", strSql);
+  //     sqlite3_free(errMsg);
+  //   }
+  // }
 
-  //构造插入语句
-  std::string strSql = "INSERT INTO event VALUES(";
-  auto appendStr = [&strSql](const std::string &str) -> std::string {
-    strSql.append("'");
-    strSql.append(str);
-    strSql.append("'");
-    strSql.append(",");
-    return strSql;
-  };
+  // ret = sqlite3_exec(m_db, "COMMIT", NULL, 0, &errMsg);
+  // if (ret != SQLITE_OK) {
+  //   Error("BatchAddEvent COMMIT error");
+  // }
+  // CheckMaxEvent();
 
-  auto appendNum = [&strSql](int num) -> std::string {
-    strSql.append(std::to_string(num));
-    strSql.append(",");
-    return strSql;
-  };
+  BatchAddEvent11(events);
+  return SUCCESS_X;
+}
+
+int EventOptionDBSqlite::BatchAddEvent11(const std::vector<EventInfo> &events) {
+  if (events.empty()) return SUCCESS_X;
+  std::string strSql = "INSERT INTO event VALUES";
+  for (auto &event : events) {
+    std::string strData = MakeVaule(event);
+    strData.append(",");
+    strSql += strData;
+  }
+  strSql.pop_back();
 
   int rc = 0;
   if (m_stmtInsert == NULL) {
-    appendStr(event.guid);
-    appendStr(event.ruleId);
-    appendNum(int(event.type));
-    appendStr(event.resourceInfo.name);
-    appendNum(int(event.state.createtime));
-    appendNum(int(event.state.recovetime));
-    appendNum(int(event.state.confrimtime));
-    appendNum(int(event.state.status));
-    appendStr(event.resourceId);
-    appendStr(event.systemType);
-    appendNum(int(event.level));
-    appendNum(int(event.category));
-    appendNum(int(event.subCategory));
-    appendNum(int(event.produceReason));
-    appendStr(event.suggest);
-    appendStr(event.labels);
-    appendStr(event.state.processor);
-    appendStr(event.resourceInfo.location);
-    appendStr(event.resourceInfo.locationDisplayName);
-    appendStr(event.resourceInfo.deviceID);
-    appendStr(event.resourceInfo.monitor);
-    appendStr(event.state.snapshot);
-    appendStr(event.state.threshold);
-    appendStr(event.description);
-    appendStr(event.state.description);
-    appendNum(atoi(event.number.c_str()));
-    appendStr(event.extends);
-    strSql.pop_back();
-
-    strSql.append(");");
-
     rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &m_stmtInsert, NULL);
     if (rc != SQLITE_OK) {
       if (m_stmtInsert != NULL) {
         sqlite3_finalize(m_stmtInsert);
         m_stmtInsert = NULL;
       }
-      Error("sqlite3_prepare_v2 sql:{} failed.", strSql.c_str());
+      Error("sqlite3_prepare_v2 sql:{} failed.", strSql);
+      return SQLITE_EXEC_ERROR;
+    }
+  }
+
+  //执行插入语句
+  rc = sqlite3_step(m_stmtInsert);
+  if (rc != SQLITE_DONE) {
+    Error("sqlite3_step insert failed:{}", strSql);
+    if (m_stmtInsert != NULL) {
+      sqlite3_finalize(m_stmtInsert);
+    }
+    m_stmtInsert = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+  sqlite3_finalize(m_stmtInsert);
+  m_stmtInsert = NULL;
+  CheckMaxEvent();
+  return SUCCESS_X;
+}
+
+int EventOptionDBSqlite::AddEvent(const EventInfo &event) {
+  if (m_maxEvent <= 0) return SUCCESS_X;
+
+  std::string strSql = "INSERT INTO event VALUES";
+  strSql += MakeVaule(event);
+
+  int rc = 0;
+  if (m_stmtInsert == NULL) {
+    rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &m_stmtInsert, NULL);
+    if (rc != SQLITE_OK) {
+      if (m_stmtInsert != NULL) {
+        sqlite3_finalize(m_stmtInsert);
+        m_stmtInsert = NULL;
+      }
+      Error("sqlite3_prepare_v2 sql:{} failed.", strSql);
       return SQLITE_EXEC_ERROR;
     }
   }
@@ -183,7 +259,7 @@ int EventOptionDBSqlite::RecoverEvnet(const EventInfo &event) {
   sqlite3_stmt *stmtRecove{NULL};
   int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &stmtRecove, NULL);
   if (rc != SQLITE_OK) {
-    Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
+    Error("sqlite3_prepare_v2 sql:{} failed", strSql);
     if (stmtRecove != NULL) {
       sqlite3_finalize(stmtRecove);
     }
@@ -193,7 +269,7 @@ int EventOptionDBSqlite::RecoverEvnet(const EventInfo &event) {
   sqlite3_reset(stmtRecove);
 
   if (sqlite3_bind_text(stmtRecove, 1, strRecoverTime.c_str(), strRecoverTime.size(), NULL) != SQLITE_OK) {
-    Error("sqlite3_bind_text id:{} failed", strRecoverTime.c_str());
+    Error("sqlite3_bind_text id:{} failed", strRecoverTime);
     if (stmtRecove != NULL) {
       sqlite3_finalize(stmtRecove);
     }
@@ -202,7 +278,7 @@ int EventOptionDBSqlite::RecoverEvnet(const EventInfo &event) {
   }
 
   if (sqlite3_bind_text(stmtRecove, 2, strStatus.c_str(), strStatus.size(), NULL) != SQLITE_OK) {
-    Error("sqlite3_bind_text optionData:{} failed", strStatus.c_str());
+    Error("sqlite3_bind_text optionData:{} failed", strStatus);
     if (stmtRecove != NULL) {
       sqlite3_finalize(stmtRecove);
     }
@@ -211,7 +287,7 @@ int EventOptionDBSqlite::RecoverEvnet(const EventInfo &event) {
   }
 
   if (sqlite3_bind_text(stmtRecove, 3, event.guid.c_str(), event.guid.size(), NULL) != SQLITE_OK) {
-    Error("sqlite3_bind_text optionData:{} failed", event.guid.c_str());
+    Error("sqlite3_bind_text optionData:{} failed", event.guid);
     if (stmtRecove != NULL) {
       sqlite3_finalize(stmtRecove);
     }
@@ -222,7 +298,7 @@ int EventOptionDBSqlite::RecoverEvnet(const EventInfo &event) {
   //执行更新语句
   rc = sqlite3_step(stmtRecove);
   if (rc != SQLITE_DONE) {
-    Error("sqlite3_step failed, id:{} strRecoverTime:{} rc:{}", event.guid.c_str(), strRecoverTime.c_str(), rc);
+    Error("sqlite3_step failed, id:{} strRecoverTime:{} rc:{}", event.guid, strRecoverTime, rc);
     if (stmtRecove != NULL) {
       sqlite3_finalize(stmtRecove);
     }
@@ -241,7 +317,7 @@ int EventOptionDBSqlite::UpdateEvent(const std::string &id, const EventInfo &eve
   std::string strSql = "UPDATE event SET eventStatus = ? WHERE id = ?";
   int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &m_stmtUpdate, NULL);
   if (rc != SQLITE_OK) {
-    Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
+    Error("sqlite3_prepare_v2 sql:{} failed", strSql);
     if (m_stmtUpdate != NULL) {
       sqlite3_finalize(m_stmtUpdate);
     }
@@ -251,7 +327,7 @@ int EventOptionDBSqlite::UpdateEvent(const std::string &id, const EventInfo &eve
   sqlite3_reset(m_stmtUpdate);
 
   if (sqlite3_bind_text(m_stmtUpdate, 1, strConfirm1.c_str(), strConfirm1.size(), NULL) != SQLITE_OK) {
-    Error("sqlite3_bind_text id:{} failed", strConfirm1.c_str());
+    Error("sqlite3_bind_text id:{} failed", strConfirm1);
     if (m_stmtUpdate != NULL) {
       sqlite3_finalize(m_stmtUpdate);
     }
@@ -260,7 +336,7 @@ int EventOptionDBSqlite::UpdateEvent(const std::string &id, const EventInfo &eve
   }
 
   if (sqlite3_bind_text(m_stmtUpdate, 2, id.c_str(), id.size(), NULL) != SQLITE_OK) {
-    Error("sqlite3_bind_text optionData:{} failed", id.c_str());
+    Error("sqlite3_bind_text optionData:{} failed", id);
     if (m_stmtUpdate != NULL) {
       sqlite3_finalize(m_stmtUpdate);
     }
@@ -271,7 +347,7 @@ int EventOptionDBSqlite::UpdateEvent(const std::string &id, const EventInfo &eve
   //执行更新语句
   rc = sqlite3_step(m_stmtUpdate);
   if (rc != SQLITE_DONE) {
-    Error("sqlite3_step failed, id:{} strConfirm1:{} rc:{}", id.c_str(), strConfirm1.c_str(), rc);
+    Error("sqlite3_step failed, id:{} strConfirm1:{} rc:{}", id, strConfirm1, rc);
     if (m_stmtUpdate != NULL) {
       sqlite3_finalize(m_stmtUpdate);
     }
@@ -291,7 +367,7 @@ int EventOptionDBSqlite::DeleteEvent(const std::string &id) {
     std::string sql = "DELETE FROM event WHERE id=?";
     rc = sqlite3_prepare_v2(m_db, sql.c_str(), sql.size(), &m_stmtDel, NULL);
     if (rc != SQLITE_OK) {
-      Error("sqlite3_prepare_v2 sql:{} failed", sql.c_str());
+      Error("sqlite3_prepare_v2 sql:{} failed", sql);
       if (m_stmtDel != NULL) {
         sqlite3_finalize(m_stmtDel);
       }
@@ -302,7 +378,7 @@ int EventOptionDBSqlite::DeleteEvent(const std::string &id) {
 
   sqlite3_reset(m_stmtDel);
   if (sqlite3_bind_text(m_stmtDel, 1, id.c_str(), id.size(), NULL) != SQLITE_OK) {
-    Error("sqlite3_bind_text id:{} failed", id.c_str());
+    Error("sqlite3_bind_text id:{} failed", id);
     if (m_stmtDel != NULL) {
       sqlite3_finalize(m_stmtDel);
     }
@@ -313,7 +389,7 @@ int EventOptionDBSqlite::DeleteEvent(const std::string &id) {
   //执行删除语句
   rc = sqlite3_step(m_stmtDel);
   if (rc != SQLITE_DONE) {
-    Error("sqlite3_step eventID:{} failed", id.c_str());
+    Error("sqlite3_step eventID:{} failed", id);
     if (m_stmtDel != NULL) {
       sqlite3_finalize(m_stmtDel);
     }
@@ -326,41 +402,9 @@ int EventOptionDBSqlite::DeleteEvent(const std::string &id) {
   return SUCCESS_X;
 }
 
-int EventOptionDBSqlite::CacheToDatabase() {
-  /*auto eventMap = EventApp::GetInstance()->GetSaveEvent();
-  Info("event to db size:{}", eventMap.size());
-  sqlite3_exec(m_db, "begin;", 0, 0, 0);
-  for (const auto &event : eventMap) {
-    if (AddEvent(event.second) != SUCCESS_X) {
-      Error("EventOptionDBSqlite->AddEvent error");
-      sqlite3_exec(m_db, "rollback", 0, 0, 0);
-      return SQLITE_EXEC_ERROR;
-    }
-  }
-  sqlite3_exec(m_db, "commit", 0, 0, 0);
+int EventOptionDBSqlite::CacheToDatabase() { return SUCCESS_X; }
 
-  EventApp::GetInstance()->ClearSaveEvent();*/
-  return SUCCESS_X;
-}
-
-int EventOptionDBSqlite::DatabaseToCache() {
-  //构造全量查询语句
-  /*std::cout << "bef DatabaseToCache :"
-            << EventApp::GetInstance()->GetAllEvent().size() << std::endl;
-  Info("bef DatabaseToCache :{}",
-       EventApp::GetInstance()->GetAllEvent().size());
-
-  EventApp::GetInstance()->ClearAllEvent();
-  std::deque<EventInfo> tmpQue;
-  GetAllEvent(tmpQue);
-  EventApp::GetInstance()->SetAllEvent(tmpQue);
-
-  Info("aft DatabaseToCache :{}",
-       EventApp::GetInstance()->GetAllEvent().size());
-  std::cout << "aft DatabaseToCache :"
-            << EventApp::GetInstance()->GetAllEvent().size() << std::endl;*/
-  return SUCCESS_X;
-}
+int EventOptionDBSqlite::DatabaseToCache() { return SUCCESS_X; }
 
 int EventOptionDBSqlite::CheckMaxEvent() {
   int count;
@@ -369,7 +413,7 @@ int EventOptionDBSqlite::CheckMaxEvent() {
   if (m_stmtSelect == NULL) {
     rc = sqlite3_prepare_v2(m_db, strSelect.c_str(), strSelect.size(), &m_stmtSelect, NULL);
     if (rc != SQLITE_OK) {
-      Error("sqlite3_prepare_v2 sql:{} failed", strSelect.c_str());
+      Error("sqlite3_prepare_v2 sql:{} failed", strSelect);
       if (m_stmtSelect != NULL) {
         sqlite3_finalize(m_stmtSelect);
         m_stmtSelect = NULL;
@@ -406,7 +450,7 @@ int EventOptionDBSqlite::ExpirationCleanup() {
   if (m_stmtExpCleanup == NULL) {
     rc = sqlite3_prepare_v2(m_db, strCleanup.c_str(), strCleanup.size(), &m_stmtExpCleanup, NULL);
     if (rc != SQLITE_OK) {
-      Error("sqlite3_prepare_v2 sql:{} failed", strCleanup.c_str());
+      Error("sqlite3_prepare_v2 sql:{} failed", strCleanup);
       if (m_stmtExpCleanup != NULL) {
         sqlite3_finalize(m_stmtExpCleanup);
         m_stmtExpCleanup = NULL;
@@ -417,7 +461,7 @@ int EventOptionDBSqlite::ExpirationCleanup() {
 
   sqlite3_reset(m_stmtExpCleanup);
   if (sqlite3_bind_int(m_stmtExpCleanup, 1, m_maxEvent) != SQLITE_OK) {
-    Error("sqlite3_bind_int run enable failed");
+    Error("sqlite3_bind_int run enable failed:{}", strCleanup);
     if (m_stmtExpCleanup != NULL) {
       sqlite3_finalize(m_stmtExpCleanup);
     }
@@ -436,7 +480,7 @@ int EventOptionDBSqlite::ExpirationCleanup() {
 
   rc = sqlite3_step(m_stmtExpCleanup);
   if (rc != SQLITE_DONE) {
-    Error("sqlite3_step failed");
+    Error("sqlite3_step failed:{}", strCleanup);
     if (m_stmtExpCleanup != NULL) {
       sqlite3_finalize(m_stmtExpCleanup);
     }
@@ -449,16 +493,7 @@ int EventOptionDBSqlite::ExpirationCleanup() {
   return SUCCESS_X;
 }
 
-int EventOptionDBSqlite::BatchOperation() {
-  // step1.把缓存数据添加到数据库
-  // CacheToDatabase();
-  // step2.把过期的数据清理掉
-  // ExpirationCleanup();
-  // step3. 把数据的数据存一份都内存
-  // DatabaseToCache();
-
-  return SUCCESS_X;
-}
+int EventOptionDBSqlite::BatchOperation() { return SUCCESS_X; }
 
 int EventOptionDBSqlite::EventConfirm(const EventConfirmReq *request) {
   std::string eventId = request->event_id();
@@ -475,7 +510,7 @@ int EventOptionDBSqlite::EventConfirm(const EventConfirmReq *request) {
 
   int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &stmtAuto, NULL);
   if (rc != SQLITE_OK) {
-    Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
+    Error("sqlite3_prepare_v2 sql:{} failed", strSql);
     if (stmtAuto != NULL) {
       sqlite3_finalize(stmtAuto);
     }
@@ -555,7 +590,7 @@ int EventOptionDBSqlite::AutoConfirm(const std::string &ruleId) {
 
   int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &stmtAuto, NULL);
   if (rc != SQLITE_OK) {
-    Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
+    Error("sqlite3_prepare_v2 sql:{} failed", strSql);
     if (stmtAuto != NULL) {
       sqlite3_finalize(stmtAuto);
     }
@@ -700,7 +735,7 @@ int EventOptionDBSqlite::GetEvent(const EventInfoReq *request, EventInfoResp *re
   sqlite3_stmt *stmtGet{NULL};
   int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &stmtGet, NULL);
   if (rc != SQLITE_OK) {
-    Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
+    Error("sqlite3_prepare_v2 sql:{} failed", strSql);
     if (stmtGet != NULL) {
       sqlite3_finalize(stmtGet);
     }
@@ -804,7 +839,7 @@ int EventOptionDBSqlite::ExportEvent(const EventExportReq *request, std::vector<
   sqlite3_stmt *stmtGet{NULL};
   int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &stmtGet, NULL);
   if (rc != SQLITE_OK) {
-    Error("sqlite3_prepare_v2 sql:{} failed", strSql.c_str());
+    Error("sqlite3_prepare_v2 sql:{} failed", strSql);
     if (stmtGet != NULL) {
       sqlite3_finalize(stmtGet);
     }
@@ -832,7 +867,7 @@ int EventOptionDBSqlite::GetEventCount() {
   if (stmtSelect == NULL) {
     rc = sqlite3_prepare_v2(m_db, strSelect.c_str(), strSelect.size(), &stmtSelect, NULL);
     if (rc != SQLITE_OK) {
-      Error("sqlite3_prepare_v2 sql:{} failed", strSelect.c_str());
+      Error("sqlite3_prepare_v2 sql:{} failed", strSelect);
       if (stmtSelect != NULL) {
         sqlite3_finalize(stmtSelect);
         stmtSelect = NULL;

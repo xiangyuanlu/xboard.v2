@@ -84,22 +84,12 @@ int RuleOptionDBSqlite::AddRule(const string &reid, const std::string &rule, con
   std::vector<JSRule> vecOldRules, vecCurRules;
   RuleFormatConversion::Str2MultipleObj(oldRule, vecOldRules);
   RuleFormatConversion::Str2MultipleObj(rule, vecCurRules);
-  /*std::map<std::string, JSRule> mapNewRules;
-  for (auto &oldRule : vecOldRules) {
-    mapNewRules[oldRule.name] = oldRule;
-  }
-  for (auto &curRule : vecCurRules) {
-    mapNewRules[curRule.name] = curRule;
-  }
-  for (auto &[key, mapRule] : mapNewRules) {
-    vecNewRules.push_back(mapRule);
-  }*/
   for (auto &curRule : vecCurRules) {
     bool found{false};
     for (auto &oldRule : vecOldRules) {
       if (oldRule.id == curRule.id) {
         oldRule = curRule;
-        found =true;
+        found = true;
         break;
       }
     }

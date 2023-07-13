@@ -18,6 +18,7 @@ class OutputDB : public IOutput {
   int Recover(const EventInfo& eventInfo) override;
   int Close() override;
   int GetCount() override;
+  int BatchWrite(const std::vector<EventInfo>& events) override;
 };
 
 }  // namespace xboard

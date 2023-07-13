@@ -51,6 +51,7 @@ class ThresholdEventProcesss : public IProcessor {
   ThresholdState m_curState{};
   SpotValue m_lastValue{};
   STimerNode* m_alrmTimer{NULL};
+  STimerNode* m_recoverTimer{NULL};
   EventInfo m_bornEventInfo;  //事件产生时记录
 };
 }  // namespace xboard

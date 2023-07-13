@@ -42,8 +42,10 @@ struct ComIdToName {
 };
 
 struct EventCache {
-  int size;
-  XPACK(O(size));
+  int queueSize;
+  int sleepInterval;
+  int batchSize;
+  XPACK(O(queueSize, sleepInterval, batchSize));
 };
 
 //事件配置，对应event.json
@@ -57,8 +59,7 @@ struct EventConf {
   std::vector<ComIdToName> alarmType;
   std::vector<ComIdToName> alarmLevel;
   std::vector<ComIdToName> confirmStatus;
-  XPACK(O(eventPlugin, eventDB, subscribe,eventCache, rule, order, alarmType, alarmLevel,
-          confirmStatus));
+  XPACK(O(eventPlugin, eventDB, subscribe, eventCache, rule, order, alarmType, alarmLevel, confirmStatus));
 };
 
 }  // namespace xbrother
