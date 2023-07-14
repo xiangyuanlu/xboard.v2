@@ -187,7 +187,7 @@ int EventOptionDBSqlite::BatchRecoveEvent(const std::vector<EventInfo> &events) 
   // // for UPDATE
   // // COMMIT
   // char *errMsg = 0;
-  // int ret = sqlite3_exec(m_db, "BEGIN", NULL, 0, &errMsg);
+  // int ret = sqlite3_exec(m_db, "BEGIN;", NULL, 0, &errMsg);
   // if (ret != SQLITE_OK) {
   //   Error("BatchRecove BEGIN Error");
   //   sqlite3_free(errMsg);
@@ -210,7 +210,7 @@ int EventOptionDBSqlite::BatchRecoveEvent(const std::vector<EventInfo> &events) 
   //   RecoverEvent(event);
   // }
 
-  // ret = sqlite3_exec(m_db, "COMMIT", NULL, 0, &errMsg);
+  // ret = sqlite3_exec(m_db, "COMMIT;", NULL, 0, &errMsg);
   // if (ret != SQLITE_OK) {
   //   Error("BatchRecove COMMIT Error");
   //   sqlite3_free(errMsg);
@@ -243,12 +243,13 @@ int EventOptionDBSqlite::BatchRecove(const std::vector<EventInfo> &events) {
   //   strIds.erase(strIds.size() - 4);
   // }
   // strSql += strIds;
+
   std::string strSql;
+  // strSql += "BEGIN;";
   for (auto &event : events) {
     strSql += MakeUpdateStr(event);
   }
-  strSql.pop_back();
-  strSql += "COMMIT";
+  // strSql += "COMMIT;";
 
   sqlite3_stmt *stmtRecove{NULL};
   int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &stmtRecove, NULL);
