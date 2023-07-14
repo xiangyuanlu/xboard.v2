@@ -74,7 +74,7 @@ class CTCCClientCenter : public BClientMgr<CTCCClient> {
   std::mutex m_queueMtx;                                       //队列互斥量
   std::condition_variable m_noEmptyQueueVar;                   //队列非空条件变量
   std::mutex m_runMtx;                                         //运行状态互斥量
-  std::condition_variable m_runReportVar;                      //运行状态条件变量
+  std::condition_variable m_runVar;                            //运行状态条件变量
 
   AlarmConf* m_alarmConf;
 };

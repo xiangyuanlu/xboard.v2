@@ -35,10 +35,12 @@ struct HeartbeatConf {
 struct AlarmConf {
   int unreportedMaxCount;       //未上报告警保留最大条数
   int unreportedRetentionHour;  //未上报告警保留最大时长
-  int reUploadSecond;           //重新上报周期
   int maxCountPerUpload;        //每次上报的最大告警数量
+  int reUploadInterval;         //重新上报周期，秒
+  int uploadInterval;           //当前告警上报周期,毫秒
   int bufferInterval;           //缓冲间隔,毫秒
-  XPACK(O(unreportedRetentionHour, unreportedMaxCount, reUploadSecond, maxCountPerUpload, bufferInterval));
+  XPACK(O(unreportedRetentionHour, unreportedMaxCount, maxCountPerUpload, uploadInterval, reUploadInterval,
+          bufferInterval));
 };
 
 struct CTCCConf {

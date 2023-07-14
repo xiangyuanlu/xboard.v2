@@ -45,7 +45,8 @@
         "unreportedMaxCount": 10000,
         "unreportedRetentionHour": 72,
         "maxCountPerUpload": 50,
-        "reUploadSecond": 30,
+        "reUploadInterval": 30,
+        "uploadInterval": 20,
         "bufferInterval": 10
     }
 }

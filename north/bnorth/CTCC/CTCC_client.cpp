@@ -471,11 +471,6 @@ bool CTCCClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInf
     return true;
   }
   auto sentAlarmSize = reqInfo.Values.TAlarmList.size();
-  if (sentAlarmSize > 1) {
-    Info("bnorth: SUClient {} re-upload {} alarm...", m_registerConf.name, sentAlarmSize);
-  } else {
-    Info("bnorth: SUClient {} re-upload alarm {}...", m_registerConf.name, reqInfo.Values.TAlarmList.front().SerialNo);
-  }
 
   SoapMessage req({CTCCPkType::SEND_ALARM, CTCCPkType::SEND_ALARM_CODE}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
@@ -486,7 +481,7 @@ bool CTCCClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInf
     resp.userData->GetObject(ackInfo);
     if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.Result == EnumResult::SUCCESS_CODE) {
       OnSentSuccess();
-      Info("bnorth: {} re-upload {} alarms success", m_registerConf.name, sentAlarmSize);
+      Info("bnorth: {} re-upload {} alarms to {} success", m_registerConf.name, sentAlarmSize, m_SCConf.URL);
       for (auto& alarmInfo : reqInfo.Values.TAlarmList) {
         MarkAlarmNoUsed(alarmInfo.SerialNo);
       }
@@ -496,10 +491,14 @@ bool CTCCClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInf
     resp.userData->GetObject(ackInfo);
     if (!ackInfo.FailureSerialNo.empty()) {
       OnSentRefused();
+      std::string refusedSerialNos;
       for (auto& failedSerialNo : ackInfo.FailureSerialNo) {
+        refusedSerialNos = refusedSerialNos + ' ' + failedSerialNo;
         if (!MarkAlarmRefused(failedSerialNo))
           Warn("bnorth: alarm {} failed attempts exceeds 3, no longer re-upload", failedSerialNo);
       }
+      Error("bnorth: SUClient {} re-upload {} alarms to {}, but alarms{} were refused", m_registerConf.name,
+            sentAlarmSize, m_SCConf.URL, refusedSerialNos);
     }
   } else {
     OnSentFailed();
@@ -607,20 +606,8 @@ SoapMessage CTCCClient::CreateRequestMsg(const std::string& pkType, const nlohma
     return SoapMessage({CTCCPkType::SEND_FACTORYCONFIG, CTCCPkType::SEND_FACTORYCONFIG_CODE},
                        std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == CTCCPkType::SEND_ALARM) {
-    // args":{"SerialNo":"45466575254","SUID":"44-45-53-54-00-00","DeviceID":"","SPID":"0_1_1","StartTime":"2023-06-03T10:50:14.000Z",
-    // "EndTime":"2023-06-03T10:50:17.000Z","TriggerVal":"10","AlarmLevel":"1","AlarmFlag":"1","AlarmDesc":"线电压Uab过高（420V）"}}
     CommonAlarmInfo<TAlarmList> reqInfo;
-    TAlarmInfo alarm;
-    alarm.SUID = args["SUID"];
-    alarm.SPID = args["SPID"];
-    alarm.SerialNo = args["SerialNo"];
-    alarm.DeviceID = args["DeviceID"];
-    alarm.AlarmDesc = args["AlarmDesc"];
-    alarm.AlarmFlag = EnumFlag(atoi(args["AlarmFlag"].get<std::string>().c_str()));
-    alarm.AlarmLevel = EnumAlarmLevel(atoi(args["AlarmLevel"].get<std::string>().c_str()));
-    alarm.StartTime = args["StartTime"];
-    alarm.EndTime = args["EndTime"];
-    alarm.TriggerVal = atoi(args["TriggerVal"].get<std::string>().c_str());
+    TAlarmInfo alarm(args);
     reqInfo.Values.TAlarmList.push_back(alarm);
     return SoapMessage({CTCCPkType::SEND_ALARM, CTCCPkType::SEND_ALARM_CODE},
                        std::make_shared<UserData>(reqInfo, 2, ' '));

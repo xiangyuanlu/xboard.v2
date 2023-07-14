@@ -261,9 +261,19 @@
                 "default": "0"
             },
             "AlarmDesc": {
-                "title": "告警时间标准文本",
+                "title": "告警事件标准文本",
                 "type": "string",
                 "default": "线电压Uab过高（420V）",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "AlarmFriDesc": {
+                "title": "告警详细描述",
+                "type": "string",
+                "default": "线电压Uab高过正常范围",
                 "err:options": {
                     "required": "不能为空"
                 },
