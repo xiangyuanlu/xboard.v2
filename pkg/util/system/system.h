@@ -31,6 +31,8 @@ std::string GetLocalTime(time_t t);      //时间转换
 bool IsNewDay(const std::string &date);  //判断十分是新的一天 格式为YYYYMMDD
 int GetDaysInMonth(int year, int month);
 
+void GetCpuUsed(long long &idleTime, long long &totalTime);
+
 bool IsDateExpire(int year, int month, int day, int expire);
 bool IsDateExpire(const std::string &date, int expire);
 

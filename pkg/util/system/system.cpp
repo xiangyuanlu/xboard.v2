@@ -103,25 +103,16 @@ int SynClock(const DateTime &inTime) {
 }
 
 float GetCpuUsageRatio() {
-  std::ifstream statFile("/proc/stat");
-  std::string line;
+  long long idleTime1, totalTime1;
+  GetCpuUsed(idleTime1, totalTime1);
 
-  // 读取第一行，该行包含总的CPU统计信息
-  std::getline(statFile, line);
+  std::this_thread::sleep_for(std::chrono::milliseconds(500));
 
-  // 提取各个CPU统计数据
-  std::istringstream iss(line);
-  std::string cpuLabel;
-  long long user, nice, system, idle, iowait, irq, softirq, steal, guest, guestNice;
-
-  iss >> cpuLabel >> user >> nice >> system >> idle >> iowait >> irq >> softirq >> steal >> guest >> guestNice;
-
-  // 计算总的CPU使用时间
-  long long idleTime = idle + iowait;
-  long long totalTime = user + nice + system + idleTime + irq + softirq + steal + guest + guestNice;
+  long long idleTime2, totalTime2;
+  GetCpuUsed(idleTime2, totalTime2);
 
   // 计算CPU使用率
-  return 100.0 - (static_cast<float>(idleTime) / static_cast<float>(totalTime) * 100.0);
+  return 100.0 - (static_cast<float>(idleTime2 - idleTime1) / static_cast<float>(totalTime2 - totalTime1) * 100.0);
 }
 
 float GetMemoryUsageRatio() {
@@ -252,6 +243,25 @@ int GetDaysInMonth(int year, int month) {
     days = 31;
   }
   return days;
+}
+
+void GetCpuUsed(long long &idleTime, long long &totalTime) {
+  std::ifstream statFile("/proc/stat");
+  std::string line;
+
+  // 读取第一行，该行包含总的CPU统计信息
+  std::getline(statFile, line);
+
+  // 提取各个CPU统计数据
+  std::istringstream iss(line);
+  std::string cpuLabel;
+  long long user, nice, system, idle, iowait, irq, softirq, steal, guest, guestNice;
+
+  iss >> cpuLabel >> user >> nice >> system >> idle >> iowait >> irq >> softirq >> steal >> guest >> guestNice;
+
+  // 计算总的CPU使用时间
+  idleTime = idle + iowait;
+  totalTime = user + nice + system + idleTime + irq + softirq + steal + guest + guestNice;
 }
 
 bool IsDateExpire(int year, int month, int day, int expire) {
