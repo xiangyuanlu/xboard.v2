@@ -43,8 +43,6 @@ class CTCCClientCenter : public BClientMgr<CTCCClient> {
 
   void ProcessFailedAlarms();
 
-  void DispatchCurrAlarms();
-
   void DispatchFailedAlarms();
 
   void CheckExpiredAlarms();
