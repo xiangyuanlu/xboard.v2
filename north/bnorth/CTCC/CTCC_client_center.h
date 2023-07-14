@@ -47,8 +47,6 @@ class CTCCClientCenter : public BClientMgr<CTCCClient> {
 
   void DispatchFailedAlarms();
 
-  void GetFailedAlarms(std::vector<std::shared_ptr<TAlarmInfo>>& alarmInfos, std::size_t beginPos);
-
   void CheckExpiredAlarms();
 
   void CheckFailedAlarms();
@@ -59,14 +57,18 @@ class CTCCClientCenter : public BClientMgr<CTCCClient> {
 
   std::size_t GetQueueSize();
 
+  std::vector<std::shared_ptr<TAlarmInfo>> GetCurrAlarms();
+
+  std::vector<std::shared_ptr<TAlarmInfo>> GetFailedAlarms(std::size_t beginPos);
+
  private:
   std::atomic<bool> m_runAlarm;       //运行状态
   std::thread m_uploadCurrentThread;  //即时告警上报线程
   std::thread m_reportThread;         //告警重传线程
 
-  std::vector<std::shared_ptr<TAlarmInfo>> m_alarmBuffer;  //单次告警缓冲窗口，减少发送单个告警的CPU浪费
-  std::mutex m_buffMtx;                                    //缓冲窗口互斥量
-  std::condition_variable m_buffVar;                       //缓冲窗口条件变量
+  std::deque<std::shared_ptr<TAlarmInfo>> m_bufferQueue;  //单次告警缓冲窗口，减少发送单个告警的CPU浪费
+  std::mutex m_buffMtx;                                   //缓冲窗口互斥量
+  std::condition_variable m_buffVar;                      //缓冲窗口条件变量
 
   std::deque<std::shared_ptr<TAlarmInfo>> m_failedAlarmQueue;  //上报失败的告警队列,从front添加,end弹出
   std::mutex m_queueMtx;                                       //队列互斥量
