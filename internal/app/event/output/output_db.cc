@@ -53,7 +53,10 @@ int OutputDB::Update(const std::string& eventID, const EventInfo& eventInfo) {
   return EventOptionDBHelper::GetInstance()->GetOptionDB()->UpdateEvent(eventID, eventInfo);
 }
 int OutputDB::Recover(const EventInfo& eventInfo) {
-  return EventOptionDBHelper::GetInstance()->GetOptionDB()->RecoverEvnet(eventInfo);
+  return EventOptionDBHelper::GetInstance()->GetOptionDB()->RecoverEvent(eventInfo);
+}
+int OutputDB::BatchRecove(const std::vector<EventInfo>& events) {
+  return EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchRecoveEvent(events);
 }
 
 int OutputDB::GetCount() { return EventOptionDBHelper::GetInstance()->GetOptionDB()->GetEventCount(); }

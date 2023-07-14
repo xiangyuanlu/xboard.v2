@@ -131,7 +131,8 @@ class EventApp : public IApp {
   //线程相关
   int TimerLoop();      //定时器循环检测
   int RecvSpotValue();  //接收测点数据
-  int WriteDB();        //异步写数据库
+  int WriteDB();        //添加事件线程
+  int UpdateDB();       //恢复事件线程
   int SetSpotStatus(const EventInfo& eventInfo);
   int RemoveSpotStatus(const std::string& reid);
 
@@ -140,7 +141,8 @@ class EventApp : public IApp {
   std::thread m_timerThread;           // 定时器线程
   std::thread m_recvSpotThread;        // 接收测点数据线程
   std::thread m_recvEventThread;       // 接收事件数据线程测试
-  std::thread m_writeDBThread;         //异步写数据库
+  std::thread m_writeDBThread;         //事件添加线程
+  std::thread m_updateDBThread;        //事件恢复线程
   static EventApp* g_pEventApp;        // App单实例
 
   std::shared_ptr<CTimerManager> m_timerMgr{nullptr};  //定时器管理器
@@ -176,7 +178,8 @@ class EventApp : public IApp {
   int m_maxEvent{1000};
   int m_eventCount{0};
   int64_t m_curEventNo{0};
-  std::shared_ptr<EventQueue> m_eventCache;  //
+  std::shared_ptr<EventQueue> m_addEventCache;     //
+  std::shared_ptr<EventQueue> m_recoveEventCache;  //
 };
 
 #ifdef __cplusplus

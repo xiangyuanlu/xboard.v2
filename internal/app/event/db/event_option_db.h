@@ -24,13 +24,13 @@ class IEventOptionDB {
 
   virtual int BatchAddEvent(const std::vector<EventInfo> &events) = 0;
 
-  virtual int RecoverEvnet(const EventInfo &event) = 0;
+  virtual int RecoverEvent(const EventInfo &event) = 0;
 
   virtual int UpdateEvent(const std::string &id, const EventInfo &event) = 0;
 
   virtual int DeleteEvent(const std::string &id) = 0;
 
-  virtual int BatchOperation() = 0;
+  virtual int BatchRecoveEvent(const std::vector<EventInfo> &events) = 0;
 
   virtual int EventConfirm(const EventConfirmReq *request) = 0;
 

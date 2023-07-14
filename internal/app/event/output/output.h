@@ -18,6 +18,8 @@ class IOutput {
 
   virtual int BatchWrite(const std::vector<EventInfo>& events) = 0;
 
+  virtual int BatchRecove(const std::vector<EventInfo>& events) = 0;
+
   virtual int Remove(const std::string& eventID) = 0;
 
   virtual int Update(const std::string& eventID, const EventInfo& eventInfo) = 0;

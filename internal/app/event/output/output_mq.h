@@ -21,6 +21,7 @@ class OutputMQ : public IOutput {
   int Close() override;
   int GetCount() override;
   int BatchWrite(const std::vector<EventInfo>& events) override;
+  int BatchRecove(const std::vector<EventInfo>& events) override;
 
  private:
   IBroker* m_processApp{nullptr};             // 上游的数据处理服务

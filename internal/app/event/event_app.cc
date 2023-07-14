@@ -137,7 +137,8 @@ int EventApp::Init(IAppContext* context) {
   //创建定时器管理器
   m_timerMgr = std::make_shared<CTimerManager>();
 
-  m_eventCache = std::make_shared<EventQueue>(m_cfg->eventCache.queueSize);
+  m_addEventCache = std::make_shared<EventQueue>(m_cfg->eventCache.queueSize);
+  m_recoveEventCache = std::make_shared<EventQueue>(m_cfg->eventCache.queueSize);
 
   EventConfigToMap();
   Info("Init EventApp Success");
@@ -154,9 +155,12 @@ int EventApp::Start() {
     pthread_setname_np(recv_tm.native_handle(), "RecvSpotValue");
     std::thread write_tm(&EventApp::WriteDB, this);
     pthread_setname_np(write_tm.native_handle(), "WriteDB");
+    std::thread update_tm(&EventApp::UpdateDB, this);
+    pthread_setname_np(update_tm.native_handle(), "UpdateDB");
     m_timerThread.swap(timer_tm);
     m_recvSpotThread.swap(recv_tm);
     m_writeDBThread.swap(write_tm);
+    m_updateDBThread.swap(update_tm);
     Info("Start EventApp Success");
   }
   return SUCCESS_X;
@@ -445,18 +449,38 @@ int EventApp::RecvSpotValue() {
 int EventApp::WriteDB() {
   Info("event app WriteDB thread start success:{}", m_maxEvent);
   while (m_started) {
-    auto queueSize = m_eventCache->Size();
+    auto queueSize = m_addEventCache->Size();
     if (queueSize > 0 && m_cfg->eventCache.sleepInterval > 0) {
-      // std::lock_guard<std::mutex> lock(m_mutexEvent);
-
       auto batchSize = std::min((int)queueSize, m_cfg->eventCache.batchSize);
       std::vector<EventInfo> events;
       EventInfo eventInfo;
       for (int i = 0; i < batchSize; i++) {
-        m_eventCache->Pop(eventInfo);
+        m_addEventCache->Pop(eventInfo);
         events.push_back(eventInfo);
       }
       m_dbOutput->BatchWrite(events);
+
+      std::this_thread::sleep_for(std::chrono::milliseconds(m_cfg->eventCache.sleepInterval));
+    } else {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    }
+  }
+  return SUCCESS_X;
+}
+
+int EventApp::UpdateDB() {
+  Info("event app UpdateDB thread start success:{}", m_maxEvent);
+  while (m_started) {
+    auto queueSize = m_recoveEventCache->Size();
+    if (queueSize > 0 && m_cfg->eventCache.sleepInterval > 0) {
+      auto batchSize = std::min((int)queueSize, m_cfg->eventCache.batchSize);
+      std::vector<EventInfo> events;
+      EventInfo eventInfo;
+      for (int i = 0; i < batchSize; i++) {
+        m_recoveEventCache->Pop(eventInfo);
+        events.push_back(eventInfo);
+      }
+      m_dbOutput->BatchRecove(events);
 
       std::this_thread::sleep_for(std::chrono::milliseconds(m_cfg->eventCache.sleepInterval));
     } else {
@@ -774,7 +798,7 @@ int EventApp::GetDeviceInfo(const Empty* request, DeviceInfoResp* response) {
 
 int EventApp::AddEvent(const EventInfo& eventInfo) {
   if (eventInfo.guid.empty()) return PARAMS_ERROR;
-  m_eventCache->Push(eventInfo);
+  m_addEventCache->Push(eventInfo);
   m_mqOutput->Write(eventInfo);
   SetSpotStatus(eventInfo);
   m_curEventNo++;
@@ -796,8 +820,9 @@ int EventApp::UpdateEvent(const std::string& eventID, const EventInfo& eventInfo
 
 int EventApp::RecoveEvent(const EventInfo& evetInfo) {
   if (evetInfo.guid.empty() || evetInfo.resourceId.empty()) return PARAMS_ERROR;
-  std::lock_guard<std::mutex> lock(m_mutexEvent);
-  m_dbOutput->Recover(evetInfo);
+  // std::lock_guard<std::mutex> lock(m_mutexEvent);
+  // m_dbOutput->Recover(evetInfo);
+  m_recoveEventCache->Push(evetInfo);
   m_mqOutput->Write(evetInfo);
   RemoveSpotStatus(evetInfo.resourceId);
   return SUCCESS_X;

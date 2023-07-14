@@ -23,9 +23,6 @@ class IBStorage {
 
   //修改参数,做通用接口，根据类型区分，param可以是json
   virtual int SetParam(const std::string& type, const std::string& param) = 0;
-
- protected:
-  std::shared_ptr<IBFile> m_file;
 };
 }  // namespace xboard
 }  // namespace xbrother

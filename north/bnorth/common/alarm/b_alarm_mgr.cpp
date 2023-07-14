@@ -4,6 +4,7 @@
 
 #include "pkg/error/error_code.h"
 #include "pkg/util/file/file.h"
+#include "pkg/util/log/log.h"
 #include "resource/resource_mgr.h"
 #include "src/b_center.h"
 
@@ -24,6 +25,7 @@ int BAlarmMgr::Clear() {
   m_historyPtr->Clear();
   m_alarmRuleCount = 0;
   ClearRule();
+  Info("bnorth:Clear Alarm Success");
   return SUCCESS_X;
 }
 

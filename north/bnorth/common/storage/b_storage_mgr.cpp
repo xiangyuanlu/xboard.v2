@@ -4,9 +4,9 @@
 
 #include "b_storage_db_helper.h"
 #include "pkg/error/error_code.h"
+#include "pkg/util/log/log.h"
 #include "pkg/util/system/system.h"
 #include "src/b_define.h"
-
 namespace xbrother {
 namespace xboard {
 StorageMgr::StorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath, const string &SUID)
@@ -18,19 +18,21 @@ StorageMgr::~StorageMgr() {
 }
 
 int StorageMgr::Clear() {
-  std::lock_guard<std::mutex> lock(m_mutexRule);
   m_started = false;
   if (m_timerThread.joinable()) m_timerThread.join();
-  // for (auto &[key, handle] : m_reid2Storage) {
-  //   if (handle) delete handle;
-  // }
+  std::lock_guard<std::mutex> lock(m_mutexRule);
   m_reid2Storage.clear();
   return SUCCESS_X;
 }
 
-int StorageMgr::ResetResource() { m_reid2Storage.clear(); }
+int StorageMgr::ResetResource() {
+  m_reid2Storage.clear();
+  Info("bnorth:Clear Storage Success");
+  return SUCCESS_X;
+}
 
 int StorageMgr::Init() {
+  Info("bnorth:StorageMgr Init");
   auto strTmpDate = xbrother::util::GetDateFileName();
   m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
   std::thread timer_tm(&StorageMgr::TimerLoop, this);
@@ -42,10 +44,7 @@ int StorageMgr::Init() {
 int StorageMgr::TimerLoop() {
   while (m_started) {
     for (auto &handle : m_reid2Storage) {
-      if (handle.second)
-        handle.second->Check();
-      else
-        cout << "handle free" << std::endl;
+      if (handle.second) handle.second->Check();
     }
     CheckNewDay();
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
@@ -54,6 +53,8 @@ int StorageMgr::TimerLoop() {
 }
 int StorageMgr::CheckNewDay() {
   if (xbrother::util::IsNewDay(m_date)) {
+    auto strTmpDate = xbrother::util::GetDateFileName();
+    m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
     UpdateFilePath();
   }
   return SUCCESS_X;
