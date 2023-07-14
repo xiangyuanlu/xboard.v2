@@ -94,7 +94,7 @@ int EventOptionDBSqlite::CreateEventTable() {
   return SUCCESS_X;
 }
 
-std::string EventOptionDBSqlite::MakeVaule(const EventInfo &event) {
+std::string EventOptionDBSqlite::MakeVauleStr(const EventInfo &event) {
   // std::string strSql = "INSERT INTO event VALUES(";
   std::string strValue;
   strValue.append("(");
@@ -145,81 +145,157 @@ std::string EventOptionDBSqlite::MakeVaule(const EventInfo &event) {
 }
 
 int EventOptionDBSqlite::BatchAddEvent(const std::vector<EventInfo> &events) {
-  if (m_maxEvent <= 0) return SUCCESS_X;
-  // BEGIN
-  // for INSERT
-  // COMMIT
-  char *errMsg = 0;
-  int ret = sqlite3_exec(m_db, "BEGIN", NULL, 0, &errMsg);
-  if (ret != SQLITE_OK) {
-    Error("BatchAddEvent BEGIN Error");
-    sqlite3_free(errMsg);
-    return SQLITE_EXEC_ERROR;
-  }
-  for (auto &event : events) {
-    /*std::string strSql = "INSERT INTO event VALUES";
-    auto strVaule = MakeVaule(event);
-    strSql += strVaule;
-    ret = sqlite3_exec(m_db, strSql.c_str(), NULL, 0, &errMsg);
-    if (ret != SQLITE_OK) {
-      Error("Insert error:{}", strSql);
-      sqlite3_free(errMsg);
-    }*/
-    AddEvent(event);
-  }
+  if (m_maxEvent <= 0 || events.empty()) return SUCCESS_X;
+  // // BEGIN
+  // // for INSERT
+  // // COMMIT
+  // char *errMsg = 0;
+  // int ret = sqlite3_exec(m_db, "BEGIN", NULL, 0, &errMsg);
+  // if (ret != SQLITE_OK) {
+  //   Error("BatchAddEvent BEGIN Error");
+  //   sqlite3_free(errMsg);
+  //   return SQLITE_EXEC_ERROR;
+  // }
+  // for (auto &event : events) {
+  //   /*std::string strSql = "INSERT INTO event VALUES";
+  //   auto strVaule = MakeVauleStr(event);
+  //   strSql += strVaule;
+  //   ret = sqlite3_exec(m_db, strSql.c_str(), NULL, 0, &errMsg);
+  //   if (ret != SQLITE_OK) {
+  //     Error("Insert error:{}", strSql);
+  //     sqlite3_free(errMsg);
+  //   }*/
+  //   AddEvent(event);
+  // }
 
-  ret = sqlite3_exec(m_db, "COMMIT", NULL, 0, &errMsg);
-  if (ret != SQLITE_OK) {
-    Error("BatchAddEvent COMMIT Error");
-    sqlite3_free(errMsg);
-    return SQLITE_EXEC_ERROR;
-  }
-  CheckMaxEvent();
+  // ret = sqlite3_exec(m_db, "COMMIT", NULL, 0, &errMsg);
+  // if (ret != SQLITE_OK) {
+  //   Error("BatchAddEvent COMMIT Error");
+  //   sqlite3_free(errMsg);
+  //   return SQLITE_EXEC_ERROR;
+  // }
+  // CheckMaxEvent();
+
+  BatchAdd(events);
 
   return SUCCESS_X;
 }
 
 int EventOptionDBSqlite::BatchRecoveEvent(const std::vector<EventInfo> &events) {
-  // BEGIN
-  // for INSERT
-  // COMMIT
-  char *errMsg = 0;
-  int ret = sqlite3_exec(m_db, "BEGIN", NULL, 0, &errMsg);
-  if (ret != SQLITE_OK) {
-    Error("BatchRecove BEGIN Error");
-    sqlite3_free(errMsg);
-    return SQLITE_EXEC_ERROR;
-  }
-  for (auto &event : events) {
-    // // std::string strSql = "UPDATE event SET recoverTime =  ?, eventStatus = ? WHERE id = ?";
-    // std::string strRecoverTime = std::to_string(event.state.recovetime);
-    // std::string strStatus = std::to_string(Status::Recover);
-    // char szSql[1024];
-    // snprintf(szSql, 1024, "UPDATE event SET recoverTime = '%s', eventStatus = '%s' WHERE id = '%s'", strRecoverTime,
-    //          strStatus, event.guid);
+  if (m_maxEvent <= 0 || events.empty()) return SUCCESS_X;
+  // // BEGIN
+  // // for UPDATE
+  // // COMMIT
+  // char *errMsg = 0;
+  // int ret = sqlite3_exec(m_db, "BEGIN", NULL, 0, &errMsg);
+  // if (ret != SQLITE_OK) {
+  //   Error("BatchRecove BEGIN Error");
+  //   sqlite3_free(errMsg);
+  //   return SQLITE_EXEC_ERROR;
+  // }
+  // for (auto &event : events) {
+  //   // // std::string strSql = "UPDATE event SET recoverTime =  ?, eventStatus = ? WHERE id = ?";
+  //   // std::string strRecoverTime = std::to_string(event.state.recovetime);
+  //   // std::string strStatus = std::to_string(Status::Recover);
+  //   // char szSql[1024];
+  //   // snprintf(szSql, 1024, "UPDATE event SET recoverTime = '%s', eventStatus = '%s' WHERE id = '%s'",
+  //   strRecoverTime,
+  //   //          strStatus, event.guid);
 
-    // ret = sqlite3_exec(m_db, szSql, NULL, 0, &errMsg);
-    // if (ret != SQLITE_OK) {
-    //   Error("Insert error:{}", szSql);
-    //   sqlite3_free(errMsg);
-    // }
-    RecoverEvent(event);
-  }
+  //   // ret = sqlite3_exec(m_db, szSql, NULL, 0, &errMsg);
+  //   // if (ret != SQLITE_OK) {
+  //   //   Error("Insert error:{}", szSql);
+  //   //   sqlite3_free(errMsg);
+  //   // }
+  //   RecoverEvent(event);
+  // }
 
-  ret = sqlite3_exec(m_db, "COMMIT", NULL, 0, &errMsg);
-  if (ret != SQLITE_OK) {
-    Error("BatchRecove COMMIT Error");
-    sqlite3_free(errMsg);
-    return SQLITE_EXEC_ERROR;
-  }
+  // ret = sqlite3_exec(m_db, "COMMIT", NULL, 0, &errMsg);
+  // if (ret != SQLITE_OK) {
+  //   Error("BatchRecove COMMIT Error");
+  //   sqlite3_free(errMsg);
+  //   return SQLITE_EXEC_ERROR;
+  // }
+  BatchRecove(events);
   return SUCCESS_X;
+}
+
+int EventOptionDBSqlite::BatchRecove(const std::vector<EventInfo> &events) {
+  //构建更新语句
+  // std::string strSql = "UPDATE event SET recoverTime = ? , eventStatus = ? WHERE id = ?";
+  // auto recoverTime = std::time(nullptr);
+  // std::string strRecoverTime = std::to_string(std::time(nullptr));
+  // std::string strStatus = std::to_string(Status::Recover);
+  // std::string strSql = "UPDATE event SET recoverTime = ";
+  // strSql += "'" + strRecoverTime + "'";
+  // strSql += ", eventStatus = ";
+  // strSql += "'" + strStatus + "'";
+  // strSql += " WHERE ";
+  // std::string strIds;
+  // for (auto &event : events) {
+  //   std::string strId;
+  //   strId += "id = ";
+  //   strId += "'" + event.guid + "'";
+  //   strId += " OR ";
+  //   strIds += strId;
+  // }
+  // if (strIds.size() >= 4 && strIds.substr(strIds.size() - 4) == " OR ") {
+  //   strIds.erase(strIds.size() - 4);
+  // }
+  // strSql += strIds;
+  std::string strSql;
+  for (auto &event : events) {
+    strSql += MakeUpdateStr(event);
+  }
+  strSql.pop_back();
+  strSql += "COMMIT";
+
+  sqlite3_stmt *stmtRecove{NULL};
+  int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &stmtRecove, NULL);
+  if (rc != SQLITE_OK) {
+    Error("sqlite3_prepare_v2 sql:{} failed", strSql);
+    if (stmtRecove != NULL) {
+      sqlite3_finalize(stmtRecove);
+    }
+    stmtRecove = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+
+  //执行更新语句
+  rc = sqlite3_step(stmtRecove);
+  if (rc != SQLITE_DONE) {
+    Error("BatchRecove sqlite3_step failed ");
+    if (stmtRecove != NULL) {
+      sqlite3_finalize(stmtRecove);
+    }
+    stmtRecove = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+
+  sqlite3_finalize(stmtRecove);
+  stmtRecove = NULL;
+  return SUCCESS_X;
+}
+
+std::string EventOptionDBSqlite::MakeUpdateStr(const EventInfo &event) {
+  std::string strRecoverTime = std::to_string(event.state.recovetime);
+  std::string strStatus = std::to_string(Status::Recover);
+  std::string strSql = "UPDATE event SET recoverTime = ";
+  strSql += "'" + strRecoverTime + "'";
+  strSql += ", eventStatus = ";
+  strSql += "'" + strStatus + "'";
+  strSql += " WHERE id = ";
+  strSql += "'" + event.guid + "'";
+  strSql += ";";
+
+  return strSql;
 }
 
 int EventOptionDBSqlite::BatchAdd(const std::vector<EventInfo> &events) {
   if (events.empty()) return SUCCESS_X;
   std::string strSql = "INSERT INTO event VALUES";
   for (auto &event : events) {
-    std::string strData = MakeVaule(event);
+    std::string strData = MakeVauleStr(event);
     strData.append(",");
     strSql += strData;
   }
@@ -250,6 +326,7 @@ int EventOptionDBSqlite::BatchAdd(const std::vector<EventInfo> &events) {
   }
   sqlite3_finalize(m_stmtInsert);
   m_stmtInsert = NULL;
+
   CheckMaxEvent();
   return SUCCESS_X;
 }
@@ -258,7 +335,7 @@ int EventOptionDBSqlite::AddEvent(const EventInfo &event) {
   if (m_maxEvent <= 0) return SUCCESS_X;
 
   std::string strSql = "INSERT INTO event VALUES";
-  strSql += MakeVaule(event);
+  strSql += MakeVauleStr(event);
 
   int rc = 0;
   if (m_stmtInsert == NULL) {

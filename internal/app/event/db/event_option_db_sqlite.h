@@ -52,8 +52,10 @@ class EventOptionDBSqlite : public IEventOptionDB {
   int DBToEventInfo(sqlite3_stmt *stmt, EventInfo &eventInfo);
   int CheckMaxEvent();
   int CreateEventTable();
-  std::string MakeVaule(const EventInfo &event);
+  std::string MakeVauleStr(const EventInfo &event);
+  std::string MakeUpdateStr(const EventInfo &event);
   int BatchAdd(const std::vector<EventInfo> &events);
+  int BatchRecove(const std::vector<EventInfo> &events);
 
  private:
   sqlite3 *m_db{NULL};  // Sqlite数据库
