@@ -1,1 +1,1 @@
-{"PK_Type":"SEND_ALARM","args":{"SerialNo":"1","SUID":"CTZJ0123456","DeviceID":"1","SPID":"1","StartTime":"2023-06-01T16:00:00.000Z","EndTime":"2023-06-01T16:00:00.000Z","TriggerVal":"1","AlarmLevel":"1","AlarmFlag":"0","AlarmDesc":"线电压Uab过高（420V）"}}
+{"PK_Type":"SEND_ALARM","args":{"TriggerVal":"1","AlarmLevel":"1","AlarmFlag":"0","AlarmDesc":"线电压Uab过高（420V）","AlarmFriDesc":"线电压Uab高过正常范围","SerialNo":"1","SUID":"CTZJ0123456","DeviceID":"1","SPID":"1","StartTime":"2023-06-01 16:00:00","EndTime":"2023-06-01 16:00:00"}}

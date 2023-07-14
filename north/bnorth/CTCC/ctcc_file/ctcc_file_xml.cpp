@@ -168,7 +168,6 @@ int CTCCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
   std::string addDeviceName = data.deviceName;
   rapidxml::xml_node<char>* deviceNode = nullptr;
   for (auto node = m_deviceListHistory->first_node(); node; node = node->next_sibling()) {
-    ;
     auto attr = node->first_attribute();
     std::string deviceID = std::string(attr->value());
     attr = attr->next_attribute();

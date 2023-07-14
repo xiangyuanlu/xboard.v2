@@ -232,7 +232,23 @@ struct TAlarmInfo {
   std::string AlarmDesc;
   std::string AlarmFriDesc;
 
-  XPACK(O(SerialNo, SUID, DeviceID, SPID, StartTime, EndTime, TriggerVal, AlarmLevel, AlarmFlag, AlarmDesc,AlarmFriDesc));
+  TAlarmInfo() = default;
+  //用于调试报文构造
+  TAlarmInfo(const nlohmann::json& args)
+      : SerialNo(args["SerialNo"]),
+        SUID(args["SUID"]),
+        DeviceID(args["DeviceID"]),
+        SPID(args["SPID"]),
+        StartTime(args["StartTime"]),
+        EndTime(args["EndTime"]),
+        TriggerVal(atoi(args["TriggerVal"].get<std::string>().c_str())),
+        AlarmLevel(EnumAlarmLevel(atoi(args["AlarmLevel"].get<std::string>().c_str()))),
+        AlarmFlag(EnumFlag(atoi(args["AlarmFlag"].get<std::string>().c_str()))),
+        AlarmDesc(args["AlarmDesc"]),
+        AlarmFriDesc(args["AlarmFriDesc"]) {}
+
+  XPACK(O(SerialNo, SUID, DeviceID, SPID, StartTime, EndTime, TriggerVal, AlarmLevel, AlarmFlag, AlarmDesc,
+          AlarmFriDesc));
 };
 
 struct TAlarmList {
