@@ -1,7 +1,5 @@
 #include "b_storage_data_convert.h"
 
-#include <nlohmann/json.hpp>
-
 namespace xbrother {
 namespace xboard {
 StorageDataConvert::StorageDataConvert() {}
@@ -38,6 +36,24 @@ void StorageDataConvert::Storage2Json(const StorageRule &objRule, std::string &s
   js["deviceId"] = objRule.deviceId;
 
   strRule = js.dump();
+}
+
+void StorageDataConvert::Resource2JRules(const ResourceData &resourceData,
+                                         std::vector<std::pair<std::string, std::string>> &rules) {
+  nlohmann::json js;
+  js["reId"] = resourceData.resourceID;
+  js["ruleId"] = resourceData.deviceID + "-" + resourceData.SPID;
+  js["type"] = atoi(resourceData.SPType.c_str());
+  js["absoluteVal"] = atof(resourceData.absoluteVal.c_str());
+  js["percentVal"] = atof(resourceData.relativeVal.c_str());
+  js["intervalVal"] = atof(resourceData.period.c_str());
+  js["storageReftime"] = "";
+  js["SUID"] = resourceData.SUID;
+  js["SPName"] = resourceData.SPName;
+  js["SPID"] = resourceData.SPID;
+  js["deviceName"] = resourceData.deviceName;
+  js["deviceId"] = resourceData.deviceID;
+  rules.push_back({resourceData.resourceID, js.dump()});
 }
 
 void StorageDataConvert::Json2Storage(const std::string &strRule, StorageRule &objRule) {

@@ -171,8 +171,8 @@ int EventApp::Stop() {
     m_started = false;
     m_timerThread.join();
     m_recvSpotThread.join();
-    m_recvEventThread.join();
     m_writeDBThread.join();
+    m_updateDBThread.join();
     Info("event app stopped success");
   }
   return SUCCESS_X;
@@ -1122,9 +1122,53 @@ int EventApp::DispatchRule(const std::string& requestJsonStr, std::string& respo
     GetRule(reId, rule, type);
   } else if (op == RULE_OP_SET) {
     UpdateRule(reId, rule, type);
-  } else if (op == Rule_OP_ClEAR) {
+  } else if (op == RULE_OP_ClEAR) {
     ClearRule();
+  } else if (op == RULE_BATCH_ADD) {
+    BatchAddRule(rule);
   }
+  return SUCCESS_X;
+}
+
+int EventApp::BatchAddRule(const std::string& ruleMap) {
+  if (ruleMap.empty()) return RULE_PARSE_ERROR;
+  nlohmann::json jsRuleMap;
+  try {
+    jsRuleMap = nlohmann::json::parse(ruleMap);
+    if (jsRuleMap.is_discarded()) {
+      Error("parse json error");
+      return RULE_PARSE_ERROR;
+    }
+    m_mapAlarmRule.clear();
+    std::vector<JSRule> vecAlarmRule;
+    for (auto& ruleMapItem : jsRuleMap) {
+      vecAlarmRule.clear();
+      string reId = ruleMapItem["reid"].get<string>();
+      if (reId.empty()) continue;
+      auto ruleItems = ruleMapItem["rule"];
+      for (auto& ruleItem : ruleItems) {
+        JSRule rule;
+        RuleFormatConversion::Json2SingleObj(ruleItem, rule);
+        vecAlarmRule.push_back(rule);
+      }
+      if (!vecAlarmRule.empty()) {
+        m_mapAlarmRule[reId] = vecAlarmRule;
+      }
+    }
+
+    //创建处理器
+    for (const auto& ruleMap : m_mapAlarmRule) {
+      std::string reID = ruleMap.first;
+      if (reID.empty()) continue;
+      UpdateSigleProcessChain(reID);
+    }
+
+  } catch (const std::exception& e) {
+    Error("parse plan json error:{}", e.what());
+    return RULE_PARSE_ERROR;
+  }
+
+  Info("Parse ruleMap File success");
   return SUCCESS_X;
 }
 

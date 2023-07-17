@@ -27,6 +27,7 @@ class StorageMgr {
   virtual std::shared_ptr<IBStorage> CreateStorage(const std::string &rule);
   std::shared_ptr<IBStorage> GetStorageHandle(const std::string &strReid);
 
+  int BatchAddStorage(const std::string &ruleMap);
   int AddStorageRule(const std::string &reId, const std::string &rule);
   int DelStorageRule(const std::string &reId);
   int UpdateStorageRule(const std::string &reId, const std::string &rule);

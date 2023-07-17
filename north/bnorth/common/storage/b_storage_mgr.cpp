@@ -93,6 +93,21 @@ int StorageMgr::AddStorageRule(const std::string &reId, const std::string &rule)
   return SUCCESS_X;
 }
 
+int StorageMgr::BatchAddStorage(const std::string &ruleMap) {
+  std::lock_guard<std::mutex> lock(m_mutexRule);
+  if (ruleMap.empty()) return PARAMS_ERROR;
+  nlohmann::json jsRuleMap = nlohmann::json::parse(ruleMap);
+  if (jsRuleMap.is_discarded()) {
+    return PARAMS_ERROR;
+  }
+  for (auto &ruleJs : jsRuleMap) {
+    auto stoageHandle = CreateStorage(ruleJs.dump());
+    // if (stoageHandle) m_reid2Storage[reId] = stoageHandle;
+  }
+
+  return SUCCESS_X;
+}
+
 int StorageMgr::DelStorageRule(const std::string &reId) {
   std::lock_guard<std::mutex> lock(m_mutexRule);
   if (reId.empty()) return PARAMS_ERROR;

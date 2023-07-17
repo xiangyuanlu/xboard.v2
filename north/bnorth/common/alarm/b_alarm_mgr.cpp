@@ -85,6 +85,17 @@ int BAlarmMgr::AddRule(const string &reId, string &rule, const string &type) {
   m_alarmRuleCount++;
   return m_lssuedAlarmRulefunc(requestJson, response);
 }
+int BAlarmMgr::BatchAddRule(const std::string &strRuleMap) {
+  // nlohmann::json ruleMap;
+  // for (auto [key, rule] : m_mapResource) {
+  //   AlarmDataConvert::CTCCRule2Json(rule, ruleMap);
+  // }
+  std::string reId, type;
+  std::string requestJson;
+  std::string response;
+  requestJson = GetRuleRequestJson(RULE_BATCH_ADD, reId, type, strRuleMap);
+  return m_lssuedAlarmRulefunc(requestJson, response);
+}
 
 int BAlarmMgr::GetRule(const string &reId, string &rule, const string &type) {
   std::string requestJson;
@@ -113,7 +124,7 @@ int BAlarmMgr::ClearRule() {
   std::string reId, type, rule;
   std::string requestJson;
   std::string response;
-  requestJson = GetRuleRequestJson(Rule_OP_ClEAR, reId, type, rule);
+  requestJson = GetRuleRequestJson(RULE_OP_ClEAR, reId, type, rule);
   return m_lssuedAlarmRulefunc(requestJson, response);
 }
 

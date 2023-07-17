@@ -2,6 +2,8 @@
 #include <string>
 
 // #include "b_alarm_index.h"
+#include <nlohmann/json.hpp>
+
 #include "internal/app/event/event_struct.h"
 #include "src/b_define.h"
 
@@ -50,6 +52,7 @@ class AlarmDataConvert {
   //告警规则转换(广东电信)
   static void Resource2CTCCRule(const ResourceData &resourceData, TelcomRule &objRule);
   static void CTCCRule2Json(const TelcomRule &objRule, std::string &strRule);
+  static void Resource2Json(const ResourceData &resourceData, nlohmann::json &ruleMap);
   static void Json2CTCCRule(const std::string &strRule, TelcomRule &objRule);
 
   //平台告警信息与第三方告警信息的转换(广东电信)

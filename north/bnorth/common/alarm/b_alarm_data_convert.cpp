@@ -1,7 +1,6 @@
 #include "b_alarm_data_convert.h"
 
 #include <ctime>
-#include <nlohmann/json.hpp>
 
 namespace xbrother {
 namespace xboard {
@@ -189,10 +188,77 @@ void AlarmDataConvert::Resource2CTCCRule(const ResourceData &resourceData, Telco
   objRule.ruleId = resourceData.deviceID + "-" + resourceData.SPID;
   objRule.name = resourceData.SPName;
   objRule.niceName = resourceData.SpNiceName;
+  objRule.option = resourceData.optionID;
   objRule.startDelay = atoi(resourceData.startDelay.c_str());
   objRule.endDelay = atoi(resourceData.endDelay.c_str());
   objRule.threshold = atof(resourceData.alarmThreshold.c_str());
   objRule.hysteresis = atof(resourceData.hysteresis.c_str());
+}
+
+void AlarmDataConvert::Resource2Json(const ResourceData &resourceData, nlohmann::json &ruleMap) {
+  //静态阈值算法
+  //   {
+  //     "ruleMap": [{
+  //             "reid": "0_1_1",
+  //             "rule": [{
+  //                     "name": "202362800-202306000300",
+  //                     "type": "ThresholdRule",
+  //                     "payload":
+  //                     "{\"name\":\"5\",\"display_name\":\"阈值算法\",\"level\":2,\"content_tpl\":\"温度过高\",\"trigger_operator\":4,\"trigger_threshold\":0,\"trigger_time\":10,\"recover_operator\":4,\"recover_threshold\":0,\"recover_time\":10}",
+  //                     "display_name": "温度超29℃越上限告警",
+  //                     "description": "这是一个用来测试的阈值算法",
+  //                     "create_time": 0,
+  //                     "update_time": 0,
+  //                     "delete_time": 0
+  //                 },
+  //                 {
+  //                     "name": "202362800-202306000400",
+  //                     "type": "ThresholdRule",
+  //                     "payload":
+  //                     "{\"name\":\"5\",\"display_name\":\"阈值算法\",\"level\":2,\"content_tpl\":\"温度过高\",\"trigger_operator\":4,\"trigger_threshold\":0,\"trigger_time\":10,\"recover_operator\":4,\"recover_threshold\":0,\"recover_time\":10}",
+  //                     "display_name": "温度超29℃越上限告警",
+  //                     "description": "这是一个用来测试的阈值算法",
+  //                     "create_time": 0,
+  //                     "update_time": 0,
+  //                     "delete_time": 0
+  //                 }
+  //             ]
+  //         }
+  //     ]
+  // }
+
+  nlohmann::json js;
+  nlohmann::json oneReRule;
+  nlohmann::json thresholdPayload;
+  nlohmann::json vecRuleJs = nlohmann::json::array();
+  oneReRule["reid"] = resourceData.resourceID;
+  js["name"] = resourceData.deviceID + "-" + resourceData.SPID;
+  js["type"] = "ThresholdRule";
+  js["display_name"] = resourceData.SPName;
+  js["description"] = resourceData.SpNiceName;
+  js["create_time"] = std::time(nullptr);
+  js["update_time"] = 0;
+  js["delete_time"] = 0;
+  js["option"] = resourceData.optionID;
+  js["sources"] = "B";
+  thresholdPayload["name"] = resourceData.deviceID + "-" + resourceData.SPID;
+  thresholdPayload["display_name"] = resourceData.SPName;
+  thresholdPayload["level"] = atoi(resourceData.alarmLevel.c_str());
+  thresholdPayload["content_tpl"] = resourceData.SPName;
+  ThresholdOperator op, recoveOp;
+  String2Op(resourceData.operators, op);
+  GetContraryOp(op, recoveOp);
+  thresholdPayload["trigger_operator"] = op;
+  thresholdPayload["recover_operator"] = recoveOp;
+
+  thresholdPayload["trigger_threshold"] = atof(resourceData.alarmThreshold.c_str());
+  thresholdPayload["trigger_time"] = atoi(resourceData.startDelay.c_str());
+  thresholdPayload["recover_threshold"] = atof(resourceData.alarmThreshold.c_str());
+  thresholdPayload["recover_time"] = atoi(resourceData.endDelay.c_str());
+  js["payload"] = thresholdPayload.dump();
+  vecRuleJs.push_back(js);
+  oneReRule["rule"] = vecRuleJs;
+  ruleMap.push_back(oneReRule);
 }
 
 }  // namespace xboard
