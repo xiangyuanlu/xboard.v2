@@ -50,10 +50,8 @@ int BAlarmMgr::SetResourceData(const std::string &id, const ResourceData &data) 
 }
 
 int BAlarmMgr::GetDecivceResource(const std::string &deviceId, std::vector<ResourceData> &resources) {
-  for (auto &[key, value] : m_mapResource) {
-    if (value.deviceID == deviceId) {
-      resources.push_back(value);
-    }
+  for (auto &resourcePair : m_mapResource) {
+    if (resourcePair.second.deviceID == deviceId) resources.push_back(resourcePair.second);
   }
   return SUCCESS_X;
 }
@@ -128,11 +126,9 @@ int BAlarmMgr::GetAllActiveAlarm(ActiveMap &mapActive) {
   return SUCCESS_X;
 }
 
-int BAlarmMgr::DelActiveAlarm(const std::string &eventId) {
-  EventInfo event;
-  m_activePtr->GetAlarm(eventId, event);
+int BAlarmMgr::DelActiveAlarm(const EventInfo &event) {
   ResourceMgr::GetInstance()->GetSpotCache()->SetSpotAlarm(event.resourceId, 0);
-  return m_activePtr->DelAlarm(eventId);
+  return m_activePtr->DelAlarm(event.guid);
 }
 
 int BAlarmMgr::AddHistoryAlarm(const EventInfo &event) {
