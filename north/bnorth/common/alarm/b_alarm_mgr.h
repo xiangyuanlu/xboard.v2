@@ -42,7 +42,7 @@ class BAlarmMgr {
 
   int GetAllActiveAlarm(ActiveMap &mapActive);  //获取所有的当前活动告警
 
-  int DelActiveAlarm(const std::string &eventId);  //删除一个活动告警
+  int DelActiveAlarm(const EventInfo &event);  //删除一个活动告警
 
   int AddHistoryAlarm(const EventInfo &event);  //添加一个历史告警
 
