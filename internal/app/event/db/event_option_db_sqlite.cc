@@ -140,7 +140,7 @@ std::string EventOptionDBSqlite::MakeVauleStr(const EventInfo &event) {
   appendNum(atoi(event.number.c_str()));
   appendStr(event.extends);
   strValue.pop_back();
-  strValue.append(");");
+  strValue.append(")");
   return strValue;
 }
 
@@ -301,6 +301,7 @@ int EventOptionDBSqlite::BatchAdd(const std::vector<EventInfo> &events) {
     strSql += strData;
   }
   strSql.pop_back();
+  strSql.append(";");
 
   int rc = 0;
   if (m_stmtInsert == NULL) {
@@ -337,6 +338,7 @@ int EventOptionDBSqlite::AddEvent(const EventInfo &event) {
 
   std::string strSql = "INSERT INTO event VALUES";
   strSql += MakeVauleStr(event);
+  strSql.append(";");
 
   int rc = 0;
   if (m_stmtInsert == NULL) {
@@ -598,7 +600,7 @@ int EventOptionDBSqlite::ExpirationCleanup() {
 
   rc = sqlite3_step(m_stmtExpCleanup);
   if (rc != SQLITE_DONE) {
-    Error("sqlite3_step failed:{}", strCleanup);
+    Error("sqlite3_step failed:{},errorNo:{}", strCleanup, rc);
     if (m_stmtExpCleanup != NULL) {
       sqlite3_finalize(m_stmtExpCleanup);
     }
