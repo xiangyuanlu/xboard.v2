@@ -268,7 +268,11 @@ int EventOptionDBSqlite::BatchRecove(const std::vector<EventInfo> &events) {
   }
 
   //执行更新语句
-  rc = sqlite3_step(stmtRecove);
+  {
+    std::lock_guard<std::mutex> locker(m_dbMtx);
+    rc = sqlite3_step(stmtRecove);
+  }
+
   if (rc != SQLITE_DONE) {
     Error("BatchRecove sqlite3_step failed errorNo:{}", rc);
     if (stmtRecove != NULL) {
@@ -322,7 +326,11 @@ int EventOptionDBSqlite::BatchAdd(const std::vector<EventInfo> &events) {
   }
 
   //执行插入语句
-  rc = sqlite3_step(m_stmtInsert);
+  {
+    std::lock_guard<std::mutex> locker(m_dbMtx);
+    rc = sqlite3_step(m_stmtInsert);
+  }
+
   if (rc != SQLITE_DONE) {
     Error("sqlite3_step insert failed:{},errorNo:{}", strSql, rc);
     sqlite3_finalize(m_stmtInsert);
@@ -358,7 +366,11 @@ int EventOptionDBSqlite::AddEvent(const EventInfo &event) {
   }
 
   //执行插入语句
-  rc = sqlite3_step(m_stmtInsert);
+  {
+    std::lock_guard<std::mutex> locker(m_dbMtx);
+    rc = sqlite3_step(m_stmtInsert);
+  }
+
   if (rc != SQLITE_DONE) {
     Error("sqlite3_step insert failed:{},errorNo:{}", strSql, rc);
     if (m_stmtInsert != NULL) {
@@ -421,7 +433,11 @@ int EventOptionDBSqlite::RecoverEvent(const EventInfo &event) {
   }
 
   //执行更新语句
-  rc = sqlite3_step(stmtRecove);
+  {
+    std::lock_guard<std::mutex> locker(m_dbMtx);
+    rc = sqlite3_step(stmtRecove);
+  }
+
   if (rc != SQLITE_DONE) {
     Error("sqlite3_step failed, id:{} strRecoverTime:{} rc:{}", event.guid, strRecoverTime, rc);
     if (stmtRecove != NULL) {
@@ -470,7 +486,11 @@ int EventOptionDBSqlite::UpdateEvent(const std::string &id, const EventInfo &eve
   }
 
   //执行更新语句
-  rc = sqlite3_step(m_stmtUpdate);
+  {
+    std::lock_guard<std::mutex> locker(m_dbMtx);
+    rc = sqlite3_step(m_stmtUpdate);
+  }
+
   if (rc != SQLITE_DONE) {
     Error("sqlite3_step failed, id:{} strConfirm1:{} rc:{}", id, strConfirm1, rc);
     if (m_stmtUpdate != NULL) {
@@ -512,7 +532,11 @@ int EventOptionDBSqlite::DeleteEvent(const std::string &id) {
   }
 
   //执行删除语句
-  rc = sqlite3_step(m_stmtDel);
+  {
+    std::lock_guard<std::mutex> locker(m_dbMtx);
+    rc = sqlite3_step(m_stmtDel);
+  }
+
   if (rc != SQLITE_DONE) {
     Error("sqlite3_step eventID:{} failed", id);
     if (m_stmtDel != NULL) {
@@ -559,8 +583,11 @@ int EventOptionDBSqlite::LoadCurrentEventMsg() {
   } else {
     sqlite3_reset(m_stmtSelect);
   }
+  {
+    std::lock_guard<std::mutex> locker(m_dbMtx);
+    rc = sqlite3_step(m_stmtSelect);
+  }
 
-  rc = sqlite3_step(m_stmtSelect);
   if (rc != SQLITE_ROW) {
     Error("sqlite3_step LoadCurrentEventMsg:{} failed,errorNo:{}", strSelect, rc);
     sqlite3_finalize(m_stmtDel);
@@ -603,8 +630,11 @@ int EventOptionDBSqlite::ExpirationCleanup(int rowID) {
   } else {
     sqlite3_reset(m_stmtExpCleanup);
   }
+  {
+    std::lock_guard<std::mutex> locker(m_dbMtx);
+    rc = sqlite3_step(m_stmtExpCleanup);
+  }
 
-  rc = sqlite3_step(m_stmtExpCleanup);
   if (rc != SQLITE_DONE) {
     Error("sqlite3_step failed:{},errorNo:{}", strCleanup, rc);
     sqlite3_finalize(m_stmtExpCleanup);
@@ -685,8 +715,11 @@ int EventOptionDBSqlite::EventConfirm(const EventConfirmReq *request) {
     stmtAuto = NULL;
     return SQLITE_EXEC_ERROR;
   }
+  {
+    std::lock_guard<std::mutex> locker(m_dbMtx);
+    rc = sqlite3_step(stmtAuto);
+  }
 
-  rc = sqlite3_step(stmtAuto);
   if (rc != SQLITE_DONE) {
     Error("sqlite3_step failed,errorNo:{}", rc);
     if (stmtAuto != NULL) {
@@ -766,8 +799,11 @@ int EventOptionDBSqlite::AutoConfirm(const std::string &ruleId) {
     stmtAuto = NULL;
     return SQLITE_EXEC_ERROR;
   }
-
-  if (sqlite3_step(stmtAuto) != SQLITE_DONE) {
+  {
+    std::lock_guard<std::mutex> locker(m_dbMtx);
+    rc = sqlite3_step(stmtAuto);
+  }
+  if (rc != SQLITE_DONE) {
     Error("sqlite3_step failed");
     if (stmtAuto != NULL) {
       sqlite3_finalize(stmtAuto);
@@ -864,16 +900,19 @@ int EventOptionDBSqlite::GetEvent(const EventInfoReq *request, EventInfoResp *re
     }
     return SQLITE_EXEC_ERROR;
   }
-
-  while (sqlite3_step(stmtGet) == SQLITE_ROW) {
-    if (++total > m_maxEvent) break;
-    if (startIndex >= ++index) continue;
-    if (++count > size) continue;
-    EventInfo eventInfo;
-    DBToEventInfo(stmtGet, eventInfo);
-    auto desc = response->add_events();
-    EventApp::GetInstance()->EventInfoToPB(eventInfo, desc);
+  {
+    std::lock_guard<std::mutex> locker(m_dbMtx);
+    while (sqlite3_step(stmtGet) == SQLITE_ROW) {
+      if (++total > m_maxEvent) break;
+      if (startIndex >= ++index) continue;
+      if (++count > size) continue;
+      EventInfo eventInfo;
+      DBToEventInfo(stmtGet, eventInfo);
+      auto desc = response->add_events();
+      EventApp::GetInstance()->EventInfoToPB(eventInfo, desc);
+    }
   }
+
   total = std::min(total, m_maxEvent);
   response->set_total(total);
   sqlite3_finalize(stmtGet);
@@ -970,13 +1009,17 @@ int EventOptionDBSqlite::ExportEvent(const EventExportReq *request, std::vector<
   }
   //全量查询
   int total = 0;
-  while (sqlite3_step(stmtGet) == SQLITE_ROW) {
-    if (++total > m_maxEvent) break;
-    EventInfo event;
-    DBToEventInfo(stmtGet, event);
+  {
+    std::lock_guard<std::mutex> locker(m_dbMtx);
+    while (sqlite3_step(stmtGet) == SQLITE_ROW) {
+      if (++total > m_maxEvent) break;
+      EventInfo event;
+      DBToEventInfo(stmtGet, event);
 
-    events.push_back(event);
+      events.push_back(event);
+    }
   }
+
   sqlite3_finalize(stmtGet);
   stmtGet = NULL;
   return SUCCESS_X;
@@ -998,11 +1041,14 @@ int EventOptionDBSqlite::GetEventCount() {
       return SQLITE_EXEC_ERROR;
     }
   }
-
-  while (sqlite3_step(stmtSelect) == SQLITE_ROW) {
-    char *countChar = (char *)sqlite3_column_text(stmtSelect, 0);
-    if (countChar) count = std::atoi(countChar);
+  {
+    std::lock_guard<std::mutex> locker(m_dbMtx);
+    while (sqlite3_step(stmtSelect) == SQLITE_ROW) {
+      char *countChar = (char *)sqlite3_column_text(stmtSelect, 0);
+      if (countChar) count = std::atoi(countChar);
+    }
   }
+
   return count;
 }
 

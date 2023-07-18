@@ -69,6 +69,7 @@ class EventOptionDBSqlite : public IEventOptionDB {
   sqlite3_stmt *m_stmtExpCleanup{NULL};
   int m_maxEvent{10000};
   int m_bufferAllowance;  // 1.2m_maxEvent
+  std::mutex m_dbMtx;
 
   //缓存数据库信息，减少CPU占用:
 
