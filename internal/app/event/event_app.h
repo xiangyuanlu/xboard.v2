@@ -135,12 +135,12 @@ class EventApp : public IApp {
   int UpdateDB();       //恢复事件线程
   int SetSpotStatus(const EventInfo& eventInfo);
   int RemoveSpotStatus(const std::string& reid);
+  int BatchAddRule(const std::string& ruleMap);
 
  private:
   std::atomic<bool> m_started{false};  // app启停状态
   std::thread m_timerThread;           // 定时器线程
   std::thread m_recvSpotThread;        // 接收测点数据线程
-  std::thread m_recvEventThread;       // 接收事件数据线程测试
   std::thread m_writeDBThread;         //事件添加线程
   std::thread m_updateDBThread;        //事件恢复线程
   static EventApp* g_pEventApp;        // App单实例

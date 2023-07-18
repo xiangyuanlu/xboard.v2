@@ -29,6 +29,7 @@ class BAlarmMgr {
   int Init();
 
   int AddRule(const string &reId, string &rule, const string &type);  //添加规则
+  int BatchAddRule(const std::string &strRuleMap);                    //批量添加规则
 
   int GetRule(const string &reId, string &rule, const string &type);  //获取规则
 
