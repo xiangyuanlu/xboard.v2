@@ -47,7 +47,7 @@ class EventOptionDBSqlite : public IEventOptionDB {
  private:
   int CacheToDatabase();
   int DatabaseToCache();
-  int ExpirationCleanup();
+  int ExpirationCleanup(int rowID);
   std::string GetConditionStr(const SelectCondition &condition);
   int DBToEventInfo(sqlite3_stmt *stmt, EventInfo &eventInfo);
   int CheckMaxEvent();

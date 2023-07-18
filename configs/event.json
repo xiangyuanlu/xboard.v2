@@ -28,7 +28,7 @@
     "eventCache": {
         "queueSize": 1000,
         "sleepInterval": 50,
-        "batchSize": 10
+        "batchSize": 50
     },
     "rule": {
         "rule_path": "/xbrother/app/xtemplate/rule"
