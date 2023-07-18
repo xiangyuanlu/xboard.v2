@@ -7,8 +7,7 @@
 namespace xbrother {
 namespace xboard {
 
-EventOptionDBHelper *EventOptionDBHelper::g_pEventOptionDBHelper =
-    new EventOptionDBHelper;
+EventOptionDBHelper *EventOptionDBHelper::g_pEventOptionDBHelper = new EventOptionDBHelper;
 
 int EventOptionDBHelper::Init(const EventDBConf *dbConf) {
   //目前只支持sqlite
@@ -17,7 +16,7 @@ int EventOptionDBHelper::Init(const EventDBConf *dbConf) {
     return PARAMS_ERROR;
   }
   m_optionDB = std::make_shared<EventOptionDBSqlite>();
-  return m_optionDB->Init(dbConf->conf);
+  return m_optionDB->Init(dbConf->path);
 }
 
 }  // namespace xboard

@@ -19,7 +19,7 @@ class EventOptionDBSqlite : public IEventOptionDB {
 
   ~EventOptionDBSqlite();
 
-  int Init(const std::string &conf) override;
+  int Init(const std::string &path) override;
 
   int AddEvent(const EventInfo &event) override;
 

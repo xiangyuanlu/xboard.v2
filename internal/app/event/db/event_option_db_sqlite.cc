@@ -34,20 +34,15 @@ EventOptionDBSqlite::~EventOptionDBSqlite() {
   if (m_db) sqlite3_close(m_db);
 }
 
-int EventOptionDBSqlite::Init(const std::string &conf) {
+int EventOptionDBSqlite::Init(const std::string &path) {
   int ret = 0;
-
-  //根据环境配置组合生成agents配置
-  std::shared_ptr<SqliteConf> cfg;
-  xbrother::EnvVar::GetInstance()->CombineConf<SqliteConf>(conf, sqlite_json, cfg);
-
-  //打开数据库
-  ret = sqlite3_open(cfg->path.c_str(), &m_db);
+  //打开或创建数据库
+  ret = sqlite3_open(path.c_str(), &m_db);
   if (ret != SQLITE_OK) {
-    Error("open sqlite db:{} failed:{}", cfg->path, sqlite3_errmsg(m_db));
+    Error("open sqlite db:{} failed:{}", path, sqlite3_errmsg(m_db));
     return SQLITE_OPEN_ERROR;
   }
-  Info("open sqlite db:{} success", cfg->path);
+  Info("open sqlite db:{} success", path);
 
   CreateEventTable();
   //加载当前数据统计信息

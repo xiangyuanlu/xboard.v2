@@ -6,7 +6,7 @@
     },
     "eventDB": {
         "name": "sqlite",
-        "conf": "@RUNPATH@/config/sqlite.json"
+        "path": "@RDBPATH@/event.db"
     },
     "subscribe": {
         "valueQueue": {

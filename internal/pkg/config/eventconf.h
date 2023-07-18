@@ -16,9 +16,9 @@ struct EventPluginConf {
 //选项数据库配置
 struct EventDBConf {
   std::string name;  //数据库名称
-  std::string conf;  //数据库配置文件
+  std::string path;  //数据库文件路径
 
-  XPACK(O(name, conf));
+  XPACK(O(name, path));
 };
 
 //规则配置
