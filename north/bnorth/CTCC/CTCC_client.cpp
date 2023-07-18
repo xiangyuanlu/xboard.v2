@@ -483,7 +483,7 @@ bool CTCCClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInf
       OnSentSuccess();
       Info("bnorth: {} re-upload {} alarms to {} success", m_registerConf.name, sentAlarmSize, m_SCConf.URL);
       for (auto& alarmInfo : reqInfo.Values.TAlarmList) {
-        MarkAlarmNoUsed(alarmInfo.SerialNo);
+        if (alarmInfo.AlarmFlag == EnumFlag::END) MarkAlarmNoUsed(alarmInfo.SerialNo);
       }
       return true;
     }
