@@ -20,7 +20,10 @@ EventOptionDBSqlite::EventOptionDBSqlite()
       m_stmtInsert(NULL),
       m_stmtSelect(NULL),
       m_stmtExpCleanup(NULL),
-      m_maxEvent(10000) {}
+      m_maxEvent(10000),
+      m_bufferAllowance(12000),
+      m_demRowID(0),
+      m_currentSize(0) {}
 
 EventOptionDBSqlite::~EventOptionDBSqlite() {
   //关闭数据库
@@ -47,6 +50,8 @@ int EventOptionDBSqlite::Init(const std::string &conf) {
   Info("open sqlite db:{} success", cfg->path);
 
   CreateEventTable();
+  //加载当前数据统计信息
+  LoadCurrentEventMsg();
 
   return SUCCESS_X;
 }
@@ -326,6 +331,7 @@ int EventOptionDBSqlite::BatchAdd(const std::vector<EventInfo> &events) {
   }
   sqlite3_finalize(m_stmtInsert);
   m_stmtInsert = NULL;
+  m_currentSize += events.size();
 
   CheckMaxEvent();
   return SUCCESS_X;
@@ -363,6 +369,7 @@ int EventOptionDBSqlite::AddEvent(const EventInfo &event) {
   }
   sqlite3_finalize(m_stmtInsert);
   m_stmtInsert = NULL;
+  m_currentSize++;
   // CheckMaxEvent();
   return SUCCESS_X;
 }
@@ -516,6 +523,7 @@ int EventOptionDBSqlite::DeleteEvent(const std::string &id) {
   }
   sqlite3_finalize(m_stmtDel);
   m_stmtDel = NULL;
+  m_currentSize--;
   // Info("Delete eventID:{} success", id);
   return SUCCESS_X;
 }
@@ -526,6 +534,18 @@ int EventOptionDBSqlite::DatabaseToCache() { return SUCCESS_X; }
 
 //检查数据库存储量是否超过最大数量的20%
 int EventOptionDBSqlite::CheckMaxEvent() {
+  if (m_currentSize > m_bufferAllowance) {
+    if (SUCCESS_X == ExpirationCleanup(m_demRowID)) {
+      int exceededSize = 0.2 * m_maxEvent;
+      m_currentSize -= exceededSize;
+      m_demRowID += exceededSize;
+    }
+  }
+  return SUCCESS_X;
+}
+
+//加载当前告警数量和最小的rowid
+int EventOptionDBSqlite::LoadCurrentEventMsg() {
   std::string strSelect = "SELECT min(rowid),max(rowid) FROM event";
   int rc = 0;
   if (m_stmtSelect == NULL) {
@@ -542,7 +562,7 @@ int EventOptionDBSqlite::CheckMaxEvent() {
 
   rc = sqlite3_step(m_stmtSelect);
   if (rc != SQLITE_ROW) {
-    Error("sqlite3_step CheckMaxEvent:{} failed", strSelect);
+    Error("sqlite3_step LoadCurrentEventMsg:{} failed,errorNo:{}", strSelect, rc);
     sqlite3_finalize(m_stmtDel);
     m_stmtDel = NULL;
     return SQLITE_EXEC_ERROR;
@@ -551,12 +571,9 @@ int EventOptionDBSqlite::CheckMaxEvent() {
   char *bottomRow = (char *)sqlite3_column_text(m_stmtSelect, 0);
   char *topRow = (char *)sqlite3_column_text(m_stmtSelect, 1);
   if (bottomRow && topRow) {
-    // topRow-bottomRow>max+0.2max
-    int begRow = std::atoi(bottomRow) + 0.2 * m_maxEvent;
-    int lastRow = std::atoi(topRow);
-    if (lastRow > (m_maxEvent + begRow)) {
-      ExpirationCleanup(begRow);
-    }
+    int bottomIndex = std::atoi(bottomRow);
+    m_demRowID = bottomIndex + 0.2 * m_maxEvent;
+    m_currentSize = std::atoi(topRow) - bottomIndex + 1;
   }
 
   sqlite3_finalize(m_stmtSelect);
@@ -991,6 +1008,7 @@ int EventOptionDBSqlite::GetEventCount() {
 
 int EventOptionDBSqlite::SetMaxStorage(int maxEvent) {
   m_maxEvent = maxEvent;
+  m_bufferAllowance = 1.2 * m_maxEvent;
   CheckMaxEvent();
   return SUCCESS_X;
 }

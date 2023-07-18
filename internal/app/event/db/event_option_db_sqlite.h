@@ -5,6 +5,7 @@
 #else
 #include "third_party/sqlite/build/sqlite3.h"
 #endif
+#include <atomic>
 
 #include "internal/app/event/db/event_option_db.h"
 using internal::pkg::proto::event::SelectCondition;
@@ -51,6 +52,7 @@ class EventOptionDBSqlite : public IEventOptionDB {
   std::string GetConditionStr(const SelectCondition &condition);
   int DBToEventInfo(sqlite3_stmt *stmt, EventInfo &eventInfo);
   int CheckMaxEvent();
+  int LoadCurrentEventMsg();
   int CreateEventTable();
   std::string MakeVauleStr(const EventInfo &event);
   std::string MakeUpdateStr(const EventInfo &event);
@@ -66,6 +68,12 @@ class EventOptionDBSqlite : public IEventOptionDB {
   sqlite3_stmt *m_stmtSelect{NULL};
   sqlite3_stmt *m_stmtExpCleanup{NULL};
   int m_maxEvent{10000};
+  int m_bufferAllowance;  // 1.2m_maxEvent
+
+  //缓存数据库信息，减少CPU占用:
+
+  std::atomic<int> m_demRowID;     //分界rowid，当前最小rowID+0.2m_maxEvent
+  std::atomic<int> m_currentSize;  //当前存储的告警条数
 };
 
 }  // namespace xboard
