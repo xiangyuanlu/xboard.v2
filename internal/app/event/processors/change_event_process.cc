@@ -26,7 +26,6 @@ int ChangeEventProcess::Process(const SpotValue& spot) {
   EventInfo eventInfo;
   EventBaseInfo baseInfo;
   baseInfo.ruleID = m_changeRule.id;
-  // baseInfo.name = m_changeRule.name;
   baseInfo.level = Level(m_changeRule.level);
   baseInfo.threshold = 0;
   baseInfo.type = Type::Event1;
@@ -36,13 +35,11 @@ int ChangeEventProcess::Process(const SpotValue& spot) {
   eventInfo.number = EventApp::GetInstance()->GetEventCount();
   EventApp::GetInstance()->AddEvent(eventInfo);
   m_lastValue = spot;
-  // std::cout << "make change event:" << m_lastValue.resource_id << std::endl;
-  // Info("make change event:{},{}", eventInfo.guid, m_lastValue.resource_id);
   return RETURE_FINISH;
 }
 
 int ChangeEventProcess::Unmarshal(const std::string& rule) {
-  if (rule.empty()) return -1;
+  if (rule.empty()) return RETURN_PASS;
   nlohmann::json ruleJS;
   ruleJS = nlohmann::json::parse(rule);
   m_changeRule.enable = true;
@@ -50,6 +47,7 @@ int ChangeEventProcess::Unmarshal(const std::string& rule) {
   m_changeRule.displayName = ruleJS["display_name"].get<string>();
   m_changeRule.content = ruleJS["content_tpl"].get<string>();
   m_changeRule.level = ruleJS["level"].get<int>();
+  return RETURN_NEXT;
 }
 }  // namespace xboard
 }  // namespace xbrother

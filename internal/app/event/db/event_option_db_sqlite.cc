@@ -95,7 +95,7 @@ int EventOptionDBSqlite::CreateEventTable() {
 }
 
 int EventOptionDBSqlite::AddEvent(const EventInfo &event) {
-  if (m_maxEvent <= 0) return -1;
+  if (m_maxEvent <= 0) return SUCCESS_X;
 
   //构造插入语句
   std::string strSql = "INSERT INTO event VALUES(";
@@ -173,10 +173,11 @@ int EventOptionDBSqlite::AddEvent(const EventInfo &event) {
   return SUCCESS_X;
 }
 
-int EventOptionDBSqlite::RecoverEvnet(const std::string &id) {
+int EventOptionDBSqlite::RecoverEvnet(const EventInfo &event) {
+  if (event.guid.empty()) return PARAMS_ERROR;
   //构建更新语句
-  auto recoverTime = std::time(nullptr);
-  std::string strRecoverTime = std::to_string(recoverTime);
+  // auto recoverTime = std::time(nullptr);
+  std::string strRecoverTime = std::to_string(event.state.recovetime);
   std::string strStatus = std::to_string(Status::Recover);
   std::string strSql = "UPDATE event SET recoverTime = ? , eventStatus = ? WHERE id = ?";
   sqlite3_stmt *stmtRecove{NULL};
@@ -209,8 +210,8 @@ int EventOptionDBSqlite::RecoverEvnet(const std::string &id) {
     return SQLITE_EXEC_ERROR;
   }
 
-  if (sqlite3_bind_text(stmtRecove, 3, id.c_str(), id.size(), NULL) != SQLITE_OK) {
-    Error("sqlite3_bind_text optionData:{} failed", id.c_str());
+  if (sqlite3_bind_text(stmtRecove, 3, event.guid.c_str(), event.guid.size(), NULL) != SQLITE_OK) {
+    Error("sqlite3_bind_text optionData:{} failed", event.guid.c_str());
     if (stmtRecove != NULL) {
       sqlite3_finalize(stmtRecove);
     }
@@ -221,7 +222,7 @@ int EventOptionDBSqlite::RecoverEvnet(const std::string &id) {
   //执行更新语句
   rc = sqlite3_step(stmtRecove);
   if (rc != SQLITE_DONE) {
-    Error("sqlite3_step failed, id:{} strRecoverTime:{} rc:{}", id.c_str(), strRecoverTime.c_str(), rc);
+    Error("sqlite3_step failed, id:{} strRecoverTime:{} rc:{}", event.guid.c_str(), strRecoverTime.c_str(), rc);
     if (stmtRecove != NULL) {
       sqlite3_finalize(stmtRecove);
     }

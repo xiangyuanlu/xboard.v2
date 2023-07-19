@@ -1,0 +1,69 @@
+// 未成功上报告警使用队列存储(失败队列).所有从偏移开始的告警,一定已经被客户端标识过了
+// 由于通信中断或SC异常导致的告警上报失败,直接添加到队头
+// 每个客户端标识已经发送成功的告警在失败队列中的位置(失败队列偏移),以及失败告警id-次数的map(失败map)
+// 当所有客户端的失败队列偏移不为0时,出队最大失败队列量的数据同时重置偏移(失败队列偏移-出队偏移量)
+// 每隔一定时间检查失败队列,失败队列偏移和失败map,如果在所有客户端中该map中次数大于3,则直接删除
+// 每个客户端先检查map是否需要发送,然后从失败队列偏移开始发送最大告警数的告警
+// 如果客户端发送该告警数据失败,修改该告警的次数标识并出队;如果在所有客户端标识中小于3,重新添加到队头
+
+// 客户端业务拓展中心
+#pragma once
+#include <condition_variable>
+#include <deque>
+
+#include "CTCC_client.h"
+#include "CTCC_conf.h"
+#include "CTCC_message.h"
+#include "src/b_client_mgr.h"
+
+namespace xbrother {
+namespace xboard {
+
+class CTCCClientCenter : public BClientMgr<CTCCClient> {
+ public:
+  CTCCClientCenter(const ClientConf& conf, const std::string& fileDir, AlarmConf* alarmConf)
+      : BClientMgr(conf, fileDir), m_runReport(false), m_alarmConf(alarmConf) {}
+
+  bool AddClient(const std::string& id, const nlohmann::json& cfg);
+
+  void Clear();
+
+  void OnClientReconnect();
+
+  void DispatchAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo);
+
+  void StartReportAlarm();
+
+  void StopReportAlarm();
+
+ private:
+  void ProcessFailedAlarms();
+
+  void DispatchFailedAlarms();
+
+  void GetFailedAlarms(std::vector<std::shared_ptr<TAlarmInfo>>& alarmInfos, std::size_t beginPos);
+
+  void CheckExpiredAlarms();
+
+  void CheckFailedAlarms();
+
+  void AddNewAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo);
+
+  void DiscardBackAlarm(std::size_t num);
+
+  std::size_t GetQueueSize();
+
+ private:
+  std::atomic<bool> m_runReport;
+  std::thread m_reportThread;
+  std::deque<std::shared_ptr<TAlarmInfo>> m_failedAlarmQueue;  //上报失败的告警队列,从front添加,end弹出
+  std::mutex m_queueMtx;                                       //队列互斥量
+  std::condition_variable m_noEmptyVar;                        //队列非空条件变量
+  std::mutex m_runMtx;                                         //运行状态互斥量
+  std::condition_variable m_runReportVar;                      //运行状态条件变量
+
+  AlarmConf* m_alarmConf;
+};
+
+}  // namespace xboard
+}  // namespace xbrother

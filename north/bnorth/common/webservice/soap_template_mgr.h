@@ -15,6 +15,7 @@ class SoapTemplateMgr {
 
   bool UpdateFromWSDL();
   inline void SetWsdlPath(const std::string& wsdlPath) { m_wsdlPath = wsdlPath; }
+  inline std::string GetWsdlPath() { return m_wsdlPath; }
 
   bool UpdateTemplate(const std::string& inTemp, const std::string& outTemp);
 

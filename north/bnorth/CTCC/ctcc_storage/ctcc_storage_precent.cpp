@@ -1,7 +1,6 @@
 #include "ctcc_storage_precent.h"
-#include "file/CTCC/ctcc_file_xml.h"
-#include "file/b_file_csv.h"
-#include "file/b_file_xml.h"
+
+#include "../ctcc_file/ctcc_file_xml.h"
 #include "pkg/util/system/system.h"
 namespace xbrother {
 namespace xboard {
@@ -24,7 +23,6 @@ int CTCCStorageByPrecent::Storage(const SpotValue& spot) {
     data.meanings = "0";
     data.triggerVal = spot.value;
     data.recordTime = xbrother::util::GetLocalTime();
-    // m_file->SaveHis(m_path, data);
     CTCCFileXml::GetInstance().SaveHis("", data);
   }
   m_lastValue = spot;

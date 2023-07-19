@@ -1,7 +1,8 @@
+#include "ctcc_storage_mgr.h"
+
 #include <unistd.h>
 
-#include "ctcc_storage_mgr.h"
-#include "file/CTCC/ctcc_file_xml.h"
+#include "../ctcc_file/ctcc_file_xml.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/file/file.h"
 #include "pkg/util/log/log.h"
@@ -44,6 +45,8 @@ IBStorage *CTCCStorageMgr::CreateStorage(const std::string &rule) {
 
 int CTCCStorageMgr::UpdateFilePath() {
   CTCCFileXml::GetInstance().Reset(m_filePath);
+  auto strTmpDate = xbrother::util::GetDateFileName();
+  m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
   return SUCCESS_X;
 }
 
@@ -52,6 +55,8 @@ int CTCCStorageMgr::UpdateSUID(const std::string &SUID) {
   CTCCFileXml::GetInstance().SetParam("GUID", SUID);
   return SUCCESS_X;
 }
+
+std::string CTCCStorageMgr::GetHistoryDataPath() { return CTCCFileXml::GetInstance().GetBasePath(); }
 
 }  // namespace xboard
 }  // namespace xbrother

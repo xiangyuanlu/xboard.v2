@@ -22,7 +22,7 @@ class EventOptionDBSqlite : public IEventOptionDB {
 
   int AddEvent(const EventInfo &event) override;
 
-  int RecoverEvnet(const std::string &id) override;
+  int RecoverEvnet(const EventInfo &event) override;
 
   int UpdateEvent(const std::string &id, const EventInfo &event) override;
 

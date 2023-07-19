@@ -11,13 +11,6 @@ BStorageByInterval::BStorageByInterval() {}
 BStorageByInterval::~BStorageByInterval() {}
 
 int BStorageByInterval::Init(const std::string& type) {
-  // if (type == "scv" || type == "txt")
-  //   m_file = std::make_shared<BFileCsv>();
-  // else if (type == "xml")
-  //   m_file = std::make_shared<BFileXml>();
-
-  // m_file->Init("");
-
   //计算启动后的第一个计时器时间
   m_nextSaveTime = GetNextTime(m_rule.intervalVal);
   m_curStart = m_nextSaveTime - m_rule.intervalVal * 60;
