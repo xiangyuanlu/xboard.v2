@@ -187,7 +187,8 @@ struct DeviceListACKInfo {
 template <typename T>
 struct DeviceList {
   std::vector<T> devices;  // 设备列表
-  XPACK(A(devices, "xml:Device,sbs"));
+  // XPACK(A(devices, "xml:Device,sbs"));
+  XPACK(A(devices, "xml:DeviceList,vl@Device"));
 };
 
 //设备列表信息
@@ -205,6 +206,12 @@ struct DeviceSPIDs {
   std::string ID;                //设备ID
   std::vector<std::string> IDs;  //测点ID列表
   XPACK(X(F(ATTR), ID), A(IDs, "xml:ID,sbs"));
+};
+
+struct DeviceSignalIDs {
+  std::string ID;                         //设备ID
+  std::vector<TSignalMeasurementId> IDs;  //测点ID列表
+  XPACK(X(F(ATTR), ID), A(IDs, "xml:TSignalMeasurementId,sbs"));
 };
 
 //设备及其监控点值列表
@@ -275,8 +282,100 @@ struct GetLoginAckInfo {
   std::string RoomName;      //设备所在的机房名称
   EnumResult Result;         //成功/失败
   std::string FailureCause;  //获取FSU注册信息失败的原因（厂家自定义）。当Result取值为1时，FailureCause取值为“NULL”。
-  XPACK(O(UserName, PassWord, FSUID, FSUIP, FSUMAC, FSUVER, SiteID, SiteName, RoomID, RoomName, Result, FailureCause;));
+  XPACK(O(UserName, PassWord, FSUID, FSUIP, FSUMAC, FSUVER, SiteID, SiteName, RoomID, RoomName, Result, FailureCause));
 };
+
+//获取FSU的FTP信息
+// GetFTPInfo用FSUInfo
+using GetFTPInfo = FSUInfo;
+struct GetFTPAckInfo {
+  std::string FSUID;         // FSUID号
+  std::string UserName;      //用户登录名
+  std::string PassWord;      //密码
+  std::string Result;        //成功/失败
+  std::string FailureCause;  //失败原因(厂家自定义)，当取值Result为1时，FailureCause取值为‘NULL’
+  XPACK(O(FSUID, UserName, PassWord, Result, FailureCause));
+};
+
+//设置FSU的FTP信息
+// SetFTPAckInfo用CommonACKInfo
+struct SetFTPInfo {
+  std::string FSUID;     // FSUID号
+  std::string UserName;  //用户登录名
+  std::string PassWord;  //密码
+  XPACK(O(FSUID, UserName, PassWord));
+};
+using SetFTPAckInfo = CommonACKInfo;
+
+//时间同步
+// SetTimeAckInfo用CommonACKInfo
+struct SetTimeInfo {
+  std::string FSUID;  // FSUID号
+  TimeInfo Time;      //本机时间
+  XPACK(O(FSUID, Time));
+};
+using SetTimeAckInfo = CommonACKInfo;
+
+//获取FSU状态信息
+// GetFSUStatusInfo用FSUInfo
+using GetFSUStatusInfo = FSUInfo;
+struct GetFSUStatusAckInfo {
+  std::string FSUID;         // FSUID号
+  TSUStatus TFSUStatus;      // FSU状态
+  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
+  std::string FailureCause;  // 失败原因
+  XPACK(O(FSUID, TFSUStatus, Result, FailureCause));
+};
+
+//更新FSU状态信息获取周期
+// UpdateFUSStatusAckInfo用CommonACKInfo
+struct UpdateFUSStatusInfo {
+  std::string FSUID;  // FSU设备的ID号，当SC需向所有的FSU发送更新状态获取周期请求时，FSUID取值为’NULL‘
+  short Interval;  // FSU状态信息获取周期值，以秒(s)为单位
+};
+using UpdateFUSStatusAckInfo = CommonACKInfo;
+
+// 重启FSU
+// RebootInfo用FSUInfo，RebootAckInfo用CommonACKInfo
+using RebootInfo = FSUInfo;
+using RebootAckInfo = CommonACKInfo;
+
+//请求动环设备配置数据
+// GetDevConfAckInfo用CommonACKInfo<TDevConf>;
+struct GetDevConfInfo {
+  std::string FSUID;     // FSUID号
+  std::string DeviceID;  //动环设备表示号，本操作只限于单个设备配置数据的查询
+  XPACK(O(FSUID, DeviceID));
+};
+struct TDevConfList {
+  std::vector<TDevConf> devices;
+  XPACK(A(devices, "xml:Device,sbs"));
+};
+using GetDevConfAckInfo = CommonACKInfo<TDevConfList>;
+
+//上报动环设备的配置数据
+using UploadDevConfInfo = SimpleValuesInfo<DeviceList<TDevConf>>;
+using UploadDevConfAckInfo = CommonACKInfo;
+
+//写动环设备的配置数据
+using SetDevConfInfo = SimpleValuesInfo<TDevConf>;
+struct SetDevConfAckInfo {
+  std::string FSUID;                                      // FSUID号
+  EnumResult Result;                                      // 1:SUCCESS或 0:FAILURE
+  std::string FailureCause;                               // 失败原因
+  std::vector<std::string> SuccessList;                   //  n个成功设备ID的列表
+  std::vector<TSignstd::stringalMeasurementId> FailList;  // n个失败设备的列表
+  XPACK(O(FSUID, Result, FailureCause),
+        A(SuccessList, "xml:SuccessList,vl@Device", FailList, "xml:FailList,vl@Device"));
+};
+
+//查询监控点存储规则
+using GetStorageRuleInfo = DeviceListInfo<DeviceSignalIDs>;
+using GetStorageRuleAckInfo = CommonACKInfo<DeviceList<TStorageRule>>;
+
+//写监控点存储规则
+using SetStorageRuleInfo = SimpleValuesInfo<DeviceList<TStorageRule>>;
+using SetStorageRuleAckInfo = DeviceListACKInfo<DeviceSetResults>;
 
 /*以下为CTCC的报文内容，全部报文定义好后再删除;以下为CTCC的报文内容，全部报文定义好后再删除;以下为CTCC的报文内容，全部报文定义好后再删除;*/
 
