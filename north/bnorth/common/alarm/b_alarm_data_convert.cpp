@@ -29,10 +29,11 @@ void AlarmDataConvert::CTCCRule2Json(const TelcomRule &objRule, std::string &str
   thresholdPayload["display_name"] = objRule.name;
   thresholdPayload["level"] = objRule.alarmLevel;
   thresholdPayload["content_tpl"] = objRule.niceName;
-  ThresholdOperator op;
+  ThresholdOperator op, recoveOp;
   String2Op(objRule.alarmOperator, op);
+  GetContraryOp(op, recoveOp);
   thresholdPayload["trigger_operator"] = op;
-  thresholdPayload["recover_operator"] = op;
+  thresholdPayload["recover_operator"] = recoveOp;
 
   thresholdPayload["trigger_threshold"] = objRule.threshold;
   thresholdPayload["trigger_time"] = objRule.startDelay;
@@ -159,6 +160,22 @@ void AlarmDataConvert::Op2String(const ThresholdOperator &op, std::string &strOp
     strOp = "==";
   } else if (op == ThresholdOperator::Ne) {
     strOp = "!=";
+  }
+}
+
+void AlarmDataConvert::GetContraryOp(const ThresholdOperator &op, ThresholdOperator &contraryOp) {
+  if (op == ThresholdOperator::Gt) {
+    contraryOp = ThresholdOperator::Le;
+  } else if (op == ThresholdOperator::Ge) {
+    contraryOp = ThresholdOperator::Lt;
+  } else if (op == ThresholdOperator::Lt) {
+    contraryOp = ThresholdOperator::Ge;
+  } else if (op == ThresholdOperator::Le) {
+    contraryOp = ThresholdOperator::Gt;
+  } else if (op == ThresholdOperator::Eq) {
+    contraryOp = ThresholdOperator::Ne;
+  } else if (op == ThresholdOperator::Ne) {
+    contraryOp = ThresholdOperator::Eq;
   }
 }
 

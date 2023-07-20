@@ -44,13 +44,13 @@ int LostEventProcess::Process(const SpotValue& spot) {
   m_lastValue = spot;
 
   if (errorEvent) {
-    m_eventID = eventInfo.guid;
-    m_curNum = std::to_string(EventApp::GetInstance()->GetEventCount());
-    eventInfo.number = m_curNum;
+    eventInfo.number = std::to_string(EventApp::GetInstance()->GetEventCount());
+    m_bornEventInfo = eventInfo;
     EventApp::GetInstance()->AddEvent(eventInfo);
   } else if (reCover) {
-    eventInfo.guid = m_eventID;
-    eventInfo.number = m_curNum;
+    eventInfo.guid = m_bornEventInfo.guid;
+    eventInfo.number = m_bornEventInfo.number;
+    eventInfo.state.createtime = m_bornEventInfo.state.createtime;
     EventApp::GetInstance()->RecoveEvent(eventInfo);
   }
   return RETURE_FINISH;

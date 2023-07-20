@@ -2,6 +2,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <queue>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -11,6 +12,7 @@
 #include "b_alarm_history.h"
 #include "internal/app/event/event_struct.h"
 #include "resource/resource_mgr.h"
+#include "src/b_conf.h"
 #include "src/b_define.h"
 
 namespace xbrother {
@@ -22,9 +24,6 @@ using LssuedAlarmRuleFunc = std::function<int(const std::string &requestJson, st
 
 class BAlarmMgr {
  public:
-  BAlarmMgr();
-  ~BAlarmMgr();
-
   void SetLssuedAlarmRuleFunc(LssuedAlarmRuleFunc callbackFunc) { m_lssuedAlarmRulefunc = callbackFunc; }
 
   int Init();
@@ -36,6 +35,7 @@ class BAlarmMgr {
   int UpdateRule(const string &reId, string &rule, const string &type);  //更新规则
 
   int DelRule(const string &reId, const string &type);  //删除规则
+  int ClearRule();                                      //删除所有规则
 
   int AddActiveAlarm(const EventInfo &event);  //添加一个活动告警
 
@@ -61,24 +61,22 @@ class BAlarmMgr {
 
   int Clear();
 
-  bool AddNotUpLoad(const EventInfo &eventInfo);
-  bool DelNotUpLoad(const std::string &eventId);
-  bool GetNotUpLoad(std::vector<EventInfo> &events, int count);
-  bool HasSendFailedAlarm();
+  int ResetResource();
+
+  int GetAlarmRuleCount() { return m_alarmRuleCount; }
 
  private:
-  int ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots);
   std::string GetRuleRequestJson(const std::string &op, const std::string &reId, const std::string &type,
                                  const std::string &rule);
 
  private:
-  std::shared_ptr<BAlarmActive> m_activePtr;               //活跃告警
-  std::shared_ptr<BAlarmHistory> m_historyPtr;             //历史告警
-  std::unordered_map<std::string, EventInfo> m_notUpLoad;  //未上报的告警
+  std::shared_ptr<BAlarmActive> m_activePtr;    //活跃告警
+  std::shared_ptr<BAlarmHistory> m_historyPtr;  //历史告警
   LssuedAlarmRuleFunc m_lssuedAlarmRulefunc;
 
   std::unordered_map<std::string, ResourceData> m_mapResource;
   std::set<std::string> m_devices;
+  int m_alarmRuleCount;
 };
 }  // namespace xboard
 }  // namespace xbrother

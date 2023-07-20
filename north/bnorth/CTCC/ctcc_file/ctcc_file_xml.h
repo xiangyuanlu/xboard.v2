@@ -2,7 +2,7 @@
 #include <mutex>
 #include <string>
 
-#include "../b_file_xml.h"
+#include "file/b_file_xml.h"
 #include "third_party/xpack-1.0.2/rapidxml/rapidxml.hpp"
 #include "third_party/xpack-1.0.2/rapidxml/rapidxml_print.hpp"
 #include "third_party/xpack-1.0.2/rapidxml/rapidxml_utils.hpp"
@@ -29,15 +29,21 @@ class CTCCFileXml : public BFileXml {
 
   int SetParam(const std::string& type, const std::string& param) override;
 
+  std::string GetBasePath() { return m_basePath; }
+
  private:
   CTCCFileXml();
   ~CTCCFileXml();
-  int UpdateGUID(const std::string& GUID);
+  int UpdateGUID(const std::string& SUID);
   bool ParseParam(const std::string& path);
   void RemoveExpireDir();
   std::vector<std::string> GetFileNameFromPath(const std::string& path);
+  void SaveConf2File(const std::string filePath, const std::string savePath);
+
+  rapidxml::xml_node<>* CreateDocTitle(rapidxml::xml_document<>& doc);
 
  private:
+  std::string m_SUID;
   rapidxml::xml_document<> m_docHistory;
   rapidxml::xml_document<> m_docHis;
   rapidxml::xml_node<>* m_deviceListHistory;
@@ -55,6 +61,11 @@ class CTCCFileXml : public BFileXml {
   int m_saveSize;
   int m_splitSize;
   int m_expire;
+
+  int m_HisSaveCount;
+  int m_HisSplitCount;
+  int m_HistorySaveCount;
+  int m_HistorySplitCount;
 };
 }  // namespace xboard
 }  // namespace xbrother

@@ -18,13 +18,26 @@ std::string GetCurrentTime(const char* format) {
   return ss.str();
 }
 
-int GetTimeSpent(const std::string& timeStr, const char* format) {
+int GetTimeSpent(const std::string& timeStr, char timeUnit, const char* format) {
   std::tm tm = {};
   std::istringstream ss(timeStr);
   ss >> std::get_time(&tm, format);
   auto time_point = std::chrono::system_clock::from_time_t(std::mktime(&tm));
   auto diff = std::chrono::system_clock::now() - time_point;
-  return int(std::chrono::duration_cast<std::chrono::minutes>(diff).count());
+  switch (timeUnit) {
+    case 'S':
+    case 's':
+      return int(std::chrono::duration_cast<std::chrono::seconds>(diff).count());
+    case 'M':
+    case 'm':
+      return int(std::chrono::duration_cast<std::chrono::minutes>(diff).count());
+    case 'H':
+    case 'h':
+      return int(std::chrono::duration_cast<std::chrono::hours>(diff).count());
+    default:
+      break;
+  }
+  return 0;
 }
 
 std::unordered_map<std::string, std::string> GetXMLAttributes(const std::string& source) {

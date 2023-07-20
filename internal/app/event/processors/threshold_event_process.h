@@ -50,11 +50,10 @@ class ThresholdEventProcesss : public IProcessor {
   SpotValue m_lastValue{};
   STimerNode* m_alrmTimer{NULL};
   STimerNode* m_recoverTimer{NULL};
-  std::string m_AlarmeventID{""};
   std::mutex m_mutexStatus;
   std::mutex m_mutexAlarm;
   std::mutex m_mutexRecover;
-  std::string m_curNum{};
+  EventInfo m_bornEventInfo;  //事件产生时记录
 };
 }  // namespace xboard
 }  // namespace xbrother

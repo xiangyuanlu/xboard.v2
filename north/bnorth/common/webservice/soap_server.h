@@ -29,6 +29,8 @@ class SoapServer {
 
   void AddRoute(const std::string& reqName, const PkType& respType, HandleFunc func);
 
+  void SetWhiteList(const std::vector<std::string>& whiteList);
+
  protected:
   virtual void InitRoute();
 
@@ -41,6 +43,8 @@ class SoapServer {
  private:
   void RunHttpServer();
 
+  std::string GetWsdlContent();
+
  protected:
   struct AccessController {
     AccessController(std::shared_ptr<SoapServerOption> serverOption) : m_serverOption(serverOption) {}
@@ -48,7 +52,7 @@ class SoapServer {
     bool before(cinatra::request& req, cinatra::response& resp);
   };
   std::shared_ptr<SoapServerOption> m_serverOption{nullptr};
-  SoapTemplateMgr soapTemplateMgr;
+  SoapTemplateMgr m_soapTemplateMgr;
 
   std::unique_ptr<SoapRouter> m_router;
   std::atomic<bool> m_runFlag;
@@ -56,6 +60,7 @@ class SoapServer {
  private:
   std::unique_ptr<cinatra::http_server> m_http_server{nullptr};
   std::thread m_listenThread;  //请求监听线程
+  std::string m_wsdlAddress;
   int m_processThreadNum;
 };
 

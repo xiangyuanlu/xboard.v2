@@ -7,9 +7,9 @@
 #include <unordered_map>
 #include <vector>
 
-#include "../b_storage.h"
-#include "../b_storage_factory.h"
-#include "../b_storage_mgr.h"
+#include "storage/b_storage.h"
+#include "storage/b_storage_factory.h"
+#include "storage/b_storage_mgr.h"
 namespace xbrother {
 namespace xboard {
 class CTCCStorageMgr : public StorageMgr {
@@ -23,6 +23,8 @@ class CTCCStorageMgr : public StorageMgr {
   int UpdateFilePath() override;
 
   int UpdateSUID(const std::string &SUID) override;
+
+  std::string GetHistoryDataPath() override;
 };
 
 }  // namespace xboard

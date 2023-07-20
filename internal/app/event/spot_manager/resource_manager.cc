@@ -19,10 +19,8 @@ ResourceManager::~ResourceManager() {}
 bool ResourceManager::Init() {
   resource::SHRCenter::GetInstance().Attach(shared_from_this());
   if (ProactiveUpdate()) {
-    // auto str = resource::SHRCenter::GetInstance().GetResource();
-    // std::cout << "spot info:" << str.dump() << std::endl;
     return ParseResource(resource::SHRCenter::GetInstance().GetResource());
-    }
+  }
   return false;
 }
 

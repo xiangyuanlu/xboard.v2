@@ -1,8 +1,7 @@
 
 #pragma once
 
-#include "../b_storage_absolute.h"
-#include "../b_storage_data_convert.h"
+#include "storage/b_storage_absolute.h"
 namespace xbrother {
 namespace xboard {
 //按绝对值存储

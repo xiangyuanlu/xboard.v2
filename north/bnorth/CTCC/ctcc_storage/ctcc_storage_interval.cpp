@@ -1,7 +1,8 @@
+#include "ctcc_storage_interval.h"
+
 #include <unistd.h>
 
-#include "ctcc_storage_interval.h"
-#include "file/CTCC/ctcc_file_xml.h"
+#include "../ctcc_file/ctcc_file_xml.h"
 #include "file/b_file_csv.h"
 #include "file/b_file_xml.h"
 #include "pkg/util/system/system.h"
@@ -12,9 +13,6 @@ CTCCStorageByInterval::~CTCCStorageByInterval() {}
 
 int CTCCStorageByInterval::Init(const std::string& type) {
   //计算启动后的第一个计时器时间
-  // m_nextSaveTime = GetNextTime(m_rule.intervalVal);
-  // m_curStart = m_nextSaveTime - m_rule.intervalVal * 60;
-  // m_curEnd = m_nextSaveTime;
   m_curStart = GetCurTime();
   m_curEnd = m_curStart + (int)m_rule.intervalVal * 60;
   m_nextSaveTime = m_curEnd;
@@ -23,18 +21,7 @@ int CTCCStorageByInterval::Init(const std::string& type) {
 }
 
 //获取下一次的时间，分钟为单位
-time_t CTCCStorageByInterval::GetNextTime(int interval) {
-  /*auto now = std::chrono::system_clock::now();
-  auto nowTimeT = std::chrono::system_clock::to_time_t(now);
-  auto timeInfo = localtime(&nowTimeT);
-
-  auto mintutes = timeInfo->tm_hour * 60 + timeInfo->tm_min;
-  auto nextMintute = mintutes - mintutes % interval + interval;
-
-  auto nextTime = nowTimeT + (nextMintute - mintutes) * 60;
-  return nextTime;*/
-  return time(0) + interval * 60;
-}
+time_t CTCCStorageByInterval::GetNextTime(int interval) { return time(0) + interval * 60; }
 
 time_t CTCCStorageByInterval::GetCurTime() {
   auto now = std::chrono::system_clock::now();

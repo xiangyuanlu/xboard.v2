@@ -230,8 +230,9 @@ struct TAlarmInfo {
   EnumAlarmLevel AlarmLevel;
   EnumFlag AlarmFlag;
   std::string AlarmDesc;
+  std::string AlarmFriDesc;
 
-  XPACK(O(SerialNo, SUID, DeviceID, SPID, StartTime, EndTime, TriggerVal, AlarmLevel, AlarmFlag, AlarmDesc));
+  XPACK(O(SerialNo, SUID, DeviceID, SPID, StartTime, EndTime, TriggerVal, AlarmLevel, AlarmFlag, AlarmDesc,AlarmFriDesc));
 };
 
 struct TAlarmList {
@@ -286,10 +287,10 @@ struct SetConfigOptionInfo {
 };
 
 struct SetConfigOptionResult {
-  std::string ID;  //设备ID
-  std::vector<std::string> SuccessList;
-  std::vector<std::string> FailList;
-  XPACK(O(ID, SuccessList, FailList));
+  std::string ID;                        //设备ID
+  std::vector<std::string> SuccessList;  // 成功的SPID列表
+  std::vector<std::string> FailList;     // 失败的SPID列表
+  XPACK(X(F(ATTR), ID), A(SuccessList, "xml:SuccessList,vl@SPID", FailList, "xml:FailList,vl@SPID"));
 };
 
 struct SetConfigOptionACKInfo {
@@ -298,7 +299,7 @@ struct SetConfigOptionACKInfo {
   std::string FailureCode;   //失败错误码，有限枚举
   std::string FailureCause;  // 失败原因
   std::vector<SetConfigOptionResult> DeviceList;
-  XPACK(O(SUID, Result, FailureCode, FailureCause, DeviceList));
+  XPACK(O(SUID, Result, FailureCode, FailureCause), A(DeviceList, "xml:DeviceList,vl@Device"));
 };
 
 struct FileListInfo {
@@ -308,8 +309,6 @@ struct FileListInfo {
 
 struct FilListInfo {
   std::vector<FileListInfo> ConfigList;
-  // XPACK(X(F(ATTR), ConfigList));
-  // A(TConfigOption, "xml:TConfigOption,sbs")
   XPACK(A(ConfigList, "xml:ConfigList,sbs"));
 };
 
