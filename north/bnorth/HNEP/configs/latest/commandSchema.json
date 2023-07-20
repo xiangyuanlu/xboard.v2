@@ -3,7 +3,7 @@
     "PK_Type": "LOGIN",
     "description": "向SC注册机注册",
     "schema": {
-        "required": ["UserName", "Password", "SUID", "SUIP", "SUPort", "SUVendor", "SUModel", "SUHardVer", "SUSoftVer"],
+        "required": ["UserName", "Password", "FSUID", "SUIP", "SUPort", "SUVendor", "SUModel", "SUHardVer", "SUSoftVer"],
         "properties": {
             "UserName": {
                 "title": "认证用用户名",
@@ -23,7 +23,7 @@
                 "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
                 "err:pattern": "不能全空或包含特殊字符"
             },
-            "SUID": {
+            "FSUID": {
                 "title": "SU编码",
                 "type": "string",
                 "err:options": {
@@ -93,9 +93,9 @@
     "PK_Type": "SUREADY",
     "description": "注册状态验证",
     "schema": {
-        "required": ["SUID"],
+        "required": ["FSUID"],
         "properties": {
-            "SUID": {
+            "FSUID": {
                 "title": "SU编码",
                 "type": "string",
                 "err:options": {
@@ -111,9 +111,9 @@
     "PK_Type": "ASK_SCHEMECONFIG",
     "description": "向SC请求标准化配置文件报文",
     "schema": {
-        "required": ["SUID"],
+        "required": ["FSUID"],
         "properties": {
-            "SUID": {
+            "FSUID": {
                 "title": "SU编码",
                 "type": "string",
                 "err:options": {
@@ -129,9 +129,9 @@
     "PK_Type": "ASK_FACTORYCONFIG",
     "description": "向SC请求厂家配置文件",
     "schema": {
-        "required": ["SUID"],
+        "required": ["FSUID"],
         "properties": {
-            "SUID": {
+            "FSUID": {
                 "title": "SU编码",
                 "type": "string",
                 "err:options": {
@@ -147,9 +147,9 @@
     "PK_Type": "SEND_FACTORYCONFIG",
     "description": "请求上传自身厂家配置文件",
     "schema": {
-        "required": ["SUID", "FileName"],
+        "required": ["FSUID", "FileName"],
         "properties": {
-            "SUID": {
+            "FSUID": {
                 "title": "SU编码",
                 "type": "string",
                 "err:options": {
@@ -174,7 +174,7 @@
     "PK_Type": "SEND_ALARM",
     "description": "告警信息主动上送",
     "schema": {
-        "required": ["SerialNo", "SUID", "DeviceID", "SPID", "StartTime", "TriggerVal", "AlarmDesc"],
+        "required": ["SerialNo", "FSUID", "DeviceID", "SPID", "StartTime", "TriggerVal", "AlarmDesc"],
         "properties": {
             "SerialNo": {
                 "title": "su告警序号",
@@ -185,8 +185,8 @@
                 "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
                 "err:pattern": "不能全空或包含特殊字符"
             },
-            "SUID": {
-                "title": "SUID",
+            "FSUID": {
+                "title": "FSUID",
                 "type": "string",
                 "err:options": {
                     "required": "不能为空"

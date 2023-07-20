@@ -62,12 +62,10 @@ HNEP_EXPORT int AdvanceRPCNorth(const XnorthOption &option, const std::string &u
 }
 
 //获取北向连接状态
-HNEP_EXPORT int GetOptionStatus(const XnorthOption &option, std::string &status) {
-  return HNEPCenter::GetInstance().GetOptionStatus(option, status);
-}
+HNEP_EXPORT int GetOptionStatus(const XnorthOption &option, std::string &status) { return 0; }
 
 //刷新北向,在点表变更时被调用
-HNEP_EXPORT int RefreshOption(const XnorthOption &option) { return HNEPCenter::GetInstance().RefreshOption(option); }
+HNEP_EXPORT int RefreshOption(const XnorthOption &option) { return 0; }
 
 #ifdef __cplusplus
 }

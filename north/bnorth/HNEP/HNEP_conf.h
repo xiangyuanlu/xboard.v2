@@ -7,13 +7,14 @@
 #include "webservice/soap_server_option.h"
 
 struct SUInfoConf {
-  std::string SUID;
-  std::string SUIP;
-  std::string manufacturer;     //制造商
-  std::string hardwareModel;    //硬件型号
-  std::string hardwareVersion;  //硬件版本号
-  std::string softwareVersion;  //软件版本号
-  XPACK(O(manufacturer));
+  std::string FSUID;     // FSU ID号
+  std::string FSUIP;     // FSU的内网IP
+  std::string FSUMAC;    // FSU的MAC地址
+  std::string FSUVER;    // FSU版本号
+  std::string SiteID;    // 所属站点编码
+  std::string SiteName;  // 设备所在的站点名称
+  std::string RoomID;    // FSU物理机房编码
+  std::string RoomName;  // 设备所在的机房名称
 };
 
 struct DebugConf {
@@ -35,9 +36,12 @@ struct HeartbeatConf {
 struct AlarmConf {
   int unreportedMaxCount;       //未上报告警保留最大条数
   int unreportedRetentionHour;  //未上报告警保留最大时长
-  int reUploadSecond;           //重新上报周期
-  int maxCountPerReport;        //每次上报的最大告警数量
-  XPACK(O(unreportedRetentionHour, unreportedMaxCount, reUploadSecond, maxCountPerReport));
+  int maxCountPerUpload;        //每次上报的最大告警数量
+  int reUploadInterval;         //重新上报周期，秒
+  int uploadInterval;           //当前告警上报周期,毫秒
+  int bufferInterval;           //缓冲间隔,毫秒
+  XPACK(O(unreportedRetentionHour, unreportedMaxCount, maxCountPerUpload, uploadInterval, reUploadInterval,
+          bufferInterval));
 };
 
 struct HNEPConf {

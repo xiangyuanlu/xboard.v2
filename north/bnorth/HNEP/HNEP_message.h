@@ -35,7 +35,7 @@ struct TSignalMeasurementId {
   std::string ID;      //监控点ID
   short SignalNumber;  //同设备同类监控点顺序号
   XPACK(O(ID, SignalNumber));
-}
+};
 
 //信号量的值的结构
 struct TSemaphore {
@@ -113,7 +113,7 @@ struct TSignalList {
   int Count;
   std::vector<TSignal> Signals;
   XPACK(X(F(ATTR), Count), A(Signals, "xml:Signal,sbs"));
-}
+};
 
 //监控对象配置信息
 struct TDevConf {
@@ -125,8 +125,8 @@ struct TDevConf {
   std::string RoomName;       //设备所在的机房名称
   std::string DeviceType;     //设备类型（按动环标准化定义）
   std::string DeviceSubType;  //设备子类型（按动环标准化定义）
-  std::string Model Char;     //设备型号
-  std::string Brand Char;     //设备品牌
+  std::string Model;          //设备型号
+  std::string Brand;          //设备品牌
   float RatedCapacity;        //额定容量
   std::string Version;        //版本
   std::string BeginRunTime;   //启用时间
@@ -242,8 +242,8 @@ struct TAlarmList {
 //告警上报SEND_ALARM
 using UploadAlarmInfo = SimpleValuesInfo<TAlarmList>;
 
-//获取监控点数据GET_DATA，获取监控点门限数据GET_THRESHOLD
-using IDListInfo = DeviceListInfo<DeviceSPIDs>;
+//获取监控点数据GET_DATA
+using GetDataInfo = DeviceListInfo<DeviceSPIDs>;
 
 //获取监控点数据回复GET_DATA_ACK
 using GetDataAckInfo = CommonACKInfo<DeviceList<DeviceTSemaphores>>;
@@ -260,14 +260,23 @@ struct DeviceSetResults {
         A(SuccessList, "xml:SuccessList,vl@TSignalMeasurementId", FailList, "xml:FailList,vl@TSignalMeasurementId"));
 };
 
-//写监控点值回复SET_POINT_ACK，写监控点门限数据回复SET_THRESHOLD_ACK
+//写监控点值回复SET_POINT_ACK
 using SetSpotAckInfo = DeviceListACKInfo<DeviceSetResults>;
 
+//获取监控点门限数据GET_THRESHOLD
+using GetThresholdInfo = DeviceListInfo<DeviceSPIDs>;
+
 //获取监控点门限数据回复GET_THRESHOLD_ACK
-using GetDataAckInfo = CommonACKInfo<DeviceList<TThreshold>>;
+using GetThresholdAckInfo = CommonACKInfo<DeviceList<TThreshold>>;
 
 //写监控点门限数据SET_THRESHOLD
-using SetPointInfo = SimpleValuesInfo<DeviceList<TThreshold>>;
+using SetThresholdInfo = SimpleValuesInfo<DeviceList<TThreshold>>;
+
+//写监控点门限数据回复SET_THRESHOLD_ACK
+using SetThresholdAckInfo = DeviceListACKInfo<DeviceSetResults>;
+
+//获取FSU注册信息GET_LOGININFO
+using GetLoginInfo = FSUInfo;
 
 struct GetLoginAckInfo {
   std::string UserName;      //用户名
@@ -305,7 +314,7 @@ struct SetFTPInfo {
   std::string PassWord;  //密码
   XPACK(O(FSUID, UserName, PassWord));
 };
-using SetFTPAckInfo = CommonACKInfo;
+using SetFTPAckInfo = CommonACKInfo<>;
 
 //时间同步
 // SetTimeAckInfo用CommonACKInfo
@@ -314,7 +323,7 @@ struct SetTimeInfo {
   TimeInfo Time;      //本机时间
   XPACK(O(FSUID, Time));
 };
-using SetTimeAckInfo = CommonACKInfo;
+using SetTimeAckInfo = CommonACKInfo<>;
 
 //获取FSU状态信息
 // GetFSUStatusInfo用FSUInfo
@@ -328,17 +337,17 @@ struct GetFSUStatusAckInfo {
 };
 
 //更新FSU状态信息获取周期
-// UpdateFUSStatusAckInfo用CommonACKInfo
-struct UpdateFUSStatusInfo {
+// UpdateFSUStatusAckInfo用CommonACKInfo
+struct UpdateFSUStatusInfo {
   std::string FSUID;  // FSU设备的ID号，当SC需向所有的FSU发送更新状态获取周期请求时，FSUID取值为’NULL‘
   short Interval;  // FSU状态信息获取周期值，以秒(s)为单位
 };
-using UpdateFUSStatusAckInfo = CommonACKInfo;
+using UpdateFSUStatusAckInfo = CommonACKInfo<>;
 
 // 重启FSU
 // RebootInfo用FSUInfo，RebootAckInfo用CommonACKInfo
 using RebootInfo = FSUInfo;
-using RebootAckInfo = CommonACKInfo;
+using RebootAckInfo = CommonACKInfo<>;
 
 //请求动环设备配置数据
 // GetDevConfAckInfo用CommonACKInfo<TDevConf>;
@@ -355,7 +364,7 @@ using GetDevConfAckInfo = CommonACKInfo<TDevConfList>;
 
 //上报动环设备的配置数据
 using UploadDevConfInfo = SimpleValuesInfo<DeviceList<TDevConf>>;
-using UploadDevConfAckInfo = CommonACKInfo;
+using UploadDevConfAckInfo = CommonACKInfo<>;
 
 //写动环设备的配置数据
 using SetDevConfInfo = SimpleValuesInfo<TDevConf>;

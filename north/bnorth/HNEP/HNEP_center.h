@@ -2,7 +2,7 @@
 #include "HNEP_client_center.h"
 #include "HNEP_conf.h"
 #include "HNEP_indexer.h"
-#include "HNEP_server.h"
+// #include "HNEP_server.h"
 #include "internal/pkg/proto/north/north.pb.h"
 #include "src/b_center.h"
 
@@ -24,8 +24,6 @@ class HNEPCenter : public BCenter {
   //平台接口，查看HNEP.cpp文件
   int InitNorth(INorthPlatform* pl);
   int UpdateOption(const XnorthOption& option);
-  int RefreshOption(const XnorthOption& option);
-  int GetOptionStatus(const XnorthOption& option, std::string& status);
   int DeleteOption(const XnorthOption& option);
   int FreeNorth();
 
@@ -33,21 +31,9 @@ class HNEPCenter : public BCenter {
                       std::string& result);
 
  public:
-  bool GetStdConfig2Ftp();
-
-  bool SetStdConfigFromFtp();
-
-  bool GetHistoryDataFile();
-
-  bool GetFactoryConfig(std::vector<std::string>& filesPath);
-
-  bool SetFactoryConfig(const std::vector<std::string>& filesPath);
-
   bool Control(const std::string& resourceID, const std::string& sValue, std::string& errResult);
 
-  void SetWhiteList(const std::vector<std::string>& whiteList) { m_server->SetWhiteList(whiteList); }
-
-  const HNEPIndexer& GetIndexer() { return m_indexer; }
+  // const HNEPIndexer& GetIndexer() { return m_indexer; }
 
   const std::unique_ptr<HNEPConf>& GetHNEPConfig() { return m_cfg; }
 
@@ -67,12 +53,6 @@ class HNEPCenter : public BCenter {
 
   int Release();
 
-  int ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpots);
-
-  void ClearRule();
-
-  void FinishParse(size_t count);
-
   bool UpdateGlobalOption(const nlohmann::json& optionJson);
 
   bool GetFixedOption(nlohmann::json& optionJson);
@@ -89,15 +69,13 @@ class HNEPCenter : public BCenter {
 
   void GetDebugConfig(std::string& result);
 
-  std::shared_ptr<TAlarmInfo> EventInfo2TAlarmInfo(const EventInfo& eventInfo);
-
  private:
   std::unique_ptr<HNEPConf> m_cfg;
 
-  std::unique_ptr<HNEPServer> m_server;           //服务端
+  // std::unique_ptr<HNEPServer> m_server;           //服务端
   std::shared_ptr<HNEPClientCenter> m_clientMgr;  //客户端
 
-  HNEPIndexer m_indexer;  //索引器
+  // HNEPIndexer m_indexer;  //索引器
 
   std::atomic<bool> initialized{false};  //已初始化的 PS：分段初始化，以减少不必要的卡顿
 };
