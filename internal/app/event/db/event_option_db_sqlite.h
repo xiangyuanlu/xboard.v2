@@ -58,6 +58,7 @@ class EventOptionDBSqlite : public IEventOptionDB {
   std::string MakeUpdateStr(const EventInfo &event);
   int BatchAdd(const std::vector<EventInfo> &events);
   int BatchRecove(const std::vector<EventInfo> &events);
+  int PrivateGetEvent(const EventInfoReq *request, EventInfoResp *response);
 
  private:
   sqlite3 *m_db{NULL};  // Sqlite数据库

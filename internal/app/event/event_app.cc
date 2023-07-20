@@ -575,7 +575,12 @@ void EventApp::EventInfoToPB(const EventInfo& eventInfo, EventDesc* desc) {
 }
 
 int EventApp::PostEventInfo(const EventInfoReq* request, EventInfoResp* response) {
+  auto startTime = std::chrono::high_resolution_clock::now();
   EventOptionDBHelper::GetInstance()->GetOptionDB()->GetEvent(request, response);
+  auto endTime = std::chrono::high_resolution_clock::now();
+  auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime).count();
+  // std::cout << "PostEventInfo take time:" << duration << "ms" << std::endl;
+  Info("PostEventInfo take time:{}ms", duration);
   return SUCCESS_X;
 }
 
@@ -659,6 +664,8 @@ int EventApp::PostEventExport(const EventExportReq* request, EventExportResp* re
   uint32_t availableMem;
   xbrother::util::GetSysAvailableMem(availableMem);
   EventOptionDBHelper::GetInstance()->GetOptionDB()->ExportEvent(request, vecInfo);
+  // std::cout << "Tmp event size:" << vecInfo.size() * sizeof(EventInfo) << std::endl;
+  // std::cout << "event.xlsx size:" << vecInfo.size() * 3.5 << std::endl;
 
   Info("free memory:{}k", availableMem);
   if (vecInfo.size() * 3.5 > 0.8 * availableMem) {

@@ -31,6 +31,8 @@ EventOptionDBSqlite::~EventOptionDBSqlite() {
   if (m_stmtUpdate) sqlite3_finalize(m_stmtUpdate);
   if (m_stmtDel) sqlite3_finalize(m_stmtDel);
   if (m_stmtInsert) sqlite3_finalize(m_stmtInsert);
+  if (m_stmtSelect) sqlite3_finalize(m_stmtSelect);
+  if (m_stmtExpCleanup) sqlite3_finalize(m_stmtExpCleanup);
   if (m_db) sqlite3_close(m_db);
 }
 
@@ -598,6 +600,7 @@ int EventOptionDBSqlite::LoadCurrentEventMsg() {
     m_currentSize = std::atoi(topRow) - bottomIndex + 1;
   }
 
+  // std::cout << "m_demRowID:" << m_demRowID.load() << ",m_currentSize:" << m_currentSize.load() << std::endl;
   sqlite3_finalize(m_stmtSelect);
   m_stmtSelect = NULL;
   return SUCCESS_X;
@@ -878,7 +881,7 @@ std::string EventOptionDBSqlite::GetConditionStr(const SelectCondition &conditio
   return strCondition;
 }
 int EventOptionDBSqlite::GetEvent(const EventInfoReq *request, EventInfoResp *response) {
-  int num = request->number();
+  /*int num = request->number();
   int size = request->size();
   int total = 0;
   int count = 0;
@@ -909,6 +912,63 @@ int EventOptionDBSqlite::GetEvent(const EventInfoReq *request, EventInfoResp *re
   }
 
   total = std::min(total, m_maxEvent);
+  response->set_total(total);
+  sqlite3_finalize(stmtGet);
+  stmtGet = NULL;
+  return SUCCESS_X;*/
+  return PrivateGetEvent(request, response);
+}
+
+int EventOptionDBSqlite::PrivateGetEvent(const EventInfoReq *request, EventInfoResp *response) {
+  int num = request->number();
+  int size = request->size();
+  if (num < 1 || size < 0) return PARAMS_ERROR;
+  int total = 0;
+  int count = 0;
+  int offset = (num - 1) * size;
+  std::string strWhere = GetConditionStr(request->select_condition());
+  std::string strSql = "SELECT * FROM event " + strWhere + "LIMIT ? OFFSET ?";
+  sqlite3_stmt *stmtGet{NULL};
+  int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &stmtGet, NULL);
+  if (rc != SQLITE_OK) {
+    Error("sqlite3_prepare_v2 sql:{} failed", strSql);
+    if (stmtGet != NULL) {
+      sqlite3_finalize(stmtGet);
+    }
+    return SQLITE_EXEC_ERROR;
+  }
+  rc = sqlite3_bind_int(stmtGet, 1, size);
+  if (rc != SQLITE_OK) {
+    Error("sqlite3_bind_int failed,errorNo:{}", rc);
+    if (stmtGet != NULL) {
+      sqlite3_finalize(stmtGet);
+    }
+    stmtGet = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+  rc = sqlite3_bind_int(stmtGet, 2, offset);
+  if (rc != SQLITE_OK) {
+    Error("sqlite3_bind_int failed,errorNo:{}", rc);
+    if (stmtGet != NULL) {
+      sqlite3_finalize(stmtGet);
+    }
+    stmtGet = NULL;
+    return SQLITE_EXEC_ERROR;
+  }
+  {
+    std::lock_guard<std::mutex> locker(m_dbMtx);
+    while (sqlite3_step(stmtGet) == SQLITE_ROW) {
+      if (++total > m_maxEvent) break;
+      if (++count > size) continue;
+      EventInfo eventInfo;
+      DBToEventInfo(stmtGet, eventInfo);
+      auto desc = response->add_events();
+      EventApp::GetInstance()->EventInfoToPB(eventInfo, desc);
+    }
+    total = std::max(total, m_currentSize.load());
+    total = std::min(total, m_maxEvent);
+  }
+
   response->set_total(total);
   sqlite3_finalize(stmtGet);
   stmtGet = NULL;
