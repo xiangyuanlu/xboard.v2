@@ -68,6 +68,7 @@ struct SGSpot {
   std::string name;         //定值点名称
   std::string reference;    //唯一路径名
   std::string propertyValue;  //定值点数据，读编辑区还是激活区都存于此
+  std::string unit;           //单位
   MmsType type;             //值类型
   SGSpot() {
     type = MMS_DATA_ACCESS_ERROR;
@@ -140,7 +141,7 @@ class SettingGroupManager : public IEC61850baseBusiness {
   //服务器没有定值数据集，遍历逻辑设备，解析功能约束为SG的DA
   void parseLogicalDevice(const std::string& deviceRef);
   void parseLogicalNode(const std::string& ln);
-  void getDataByFC(const std::string& doRef, FunctionalConstraint FC, std::list<std::shared_ptr<SGSpot>>& reslut, int deep, std::string& name);
+  void getDataByFC(const std::string& doRef, FunctionalConstraint FC, std::list<std::shared_ptr<SGSpot>>& reslut, int deep, std::string& name, std::string& unitName);
 
   //服务器拥有定值数据集，读取数据集构建定值点(弃用)
   IedClientError readSetingDataSetFromLN(const std::string& LNRef);
@@ -173,3 +174,4 @@ class SettingGroupManager : public IEC61850baseBusiness {
   static std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> build(
       std::shared_ptr<IEC61850Board> iec61850Board);
 };
+std::string getUnit(int unitCode);

@@ -11,6 +11,7 @@
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <sys/select.h>
+#include <sys/poll.h>
 #include <arpa/inet.h>
 #include <unistd.h>
 #include <string.h>
@@ -453,7 +454,7 @@ Socket_bind(Socket self, const char* srcAddress, int srcPort)
         self->fd = -1;
 
         return false;
-    }    
+    }
 
     return true;
 }
@@ -470,8 +471,8 @@ Socket_connectAsync(Socket self, const char* address, int port)
         return false;
 
     fd_set fdSet;
-    FD_ZERO(&fdSet);
-    FD_SET(self->fd, &fdSet);
+    // FD_ZERO(&fdSet);
+    // FD_SET(self->fd, &fdSet);
 
     activateTcpNoDelay(self);
 
@@ -496,17 +497,22 @@ Socket_connectAsync(Socket self, const char* address, int port)
 SocketState
 Socket_checkAsyncConnectState(Socket self)
 {
-    struct timeval timeout;
-    timeout.tv_sec = 0;
-    timeout.tv_usec = 0;
+    // struct timeval timeout;
+    // timeout.tv_sec = 0;
+    // timeout.tv_usec = 0;
 
-    fd_set fdSet;
-    FD_ZERO(&fdSet);
-    FD_SET(self->fd, &fdSet);
+    // fd_set fdSet;
+    // FD_ZERO(&fdSet);
+    // FD_SET(self->fd, &fdSet);
 
-    int selectVal = select(self->fd + 1, NULL, &fdSet , NULL, &timeout);
+    // int selectVal = select(self->fd + 1, NULL, &fdSet , NULL, &timeout);
 
-    if (selectVal == 1) {
+    struct pollfd pfd;
+    pfd.fd = self->fd;
+    pfd.events = POLLOUT;
+
+    int pollVal = poll(&pfd,1,0);
+    if (pollVal == 1) {
 
         /* Check if connection is established */
 
@@ -521,7 +527,7 @@ Socket_checkAsyncConnectState(Socket self)
 
         return SOCKET_STATE_FAILED;
     }
-    else if (selectVal == 0) {
+    else if (pollVal == 0) {
         return SOCKET_STATE_CONNECTING;
     }
     else {
@@ -535,15 +541,21 @@ Socket_connect(Socket self, const char* address, int port)
     if (Socket_connectAsync(self, address, port) == false)
         return false;
 
-    struct timeval timeout;
-    timeout.tv_sec = self->connectTimeout / 1000;
-    timeout.tv_usec = (self->connectTimeout % 1000) * 1000;
+    // struct timeval timeout;
+    // timeout.tv_sec = self->connectTimeout / 1000;
+    // timeout.tv_usec = (self->connectTimeout % 1000) * 1000;
 
-    fd_set fdSet;
-    FD_ZERO(&fdSet);
-    FD_SET(self->fd, &fdSet);
+    // fd_set fdSet;
+    // FD_ZERO(&fdSet);
+    // FD_SET(self->fd, &fdSet);
+    struct pollfd pfd;
+    pfd.fd = self->fd;
+    pfd.events = POLLOUT;
 
-    if (select(self->fd + 1, NULL, &fdSet , NULL, &timeout) == 1) {
+    int pollVal = poll(&pfd,1,0);
+
+    // if (select(self->fd + 1, NULL, &fdSet , NULL, &timeout) == 1) {
+    if(pollVal==1){
 
         /* Check if connection is established */
 

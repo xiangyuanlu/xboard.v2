@@ -88,6 +88,7 @@ class MqttCenter {
  public:
   //下行设置测点值
   int Control(const std::string& spot_id, const std::string& value);
+
   //下行路由接口
   int AdvancedExecutor(const std::string& request, std::string& response);
   //下行事件确认

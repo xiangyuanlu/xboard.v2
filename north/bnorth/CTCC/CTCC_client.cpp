@@ -273,7 +273,6 @@ void CTCCClient::Run() {
   //启动其他持续业务
 
   //心跳 PS：阻塞
-
   Heartbeat();
 }
 
