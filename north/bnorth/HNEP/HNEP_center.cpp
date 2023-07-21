@@ -35,8 +35,8 @@ int HNEPCenter::InitNorth(INorthPlatform* pl) {
   }
   m_clientMgr =
       std::make_shared<HNEPClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome, &m_cfg->alarmConf);
-  // m_server = std::make_unique<HNEPServer>(m_cfg->commonConf.serverConf.processThreadNum,
-  //                                         m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName);
+  m_server = std::make_unique<HNEPServer>(m_cfg->commonConf.serverConf.processThreadNum,
+                                          m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName);
   return SUCCESS_X;
 }
 
@@ -102,7 +102,7 @@ int HNEPCenter::UpdateOption(const XnorthOption& option) {
   InitResource();
 
   if (!UpdateGlobalOption(optionJson)) return CONFIG_ERROR;
-  // if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
+  if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
   // m_storageMgr->UpdateSUID(m_cfg->localInfoConf.FSUID);
   optionJson["name"] = option.name();  //提供给Client客户端使用
   if (clientPtr) {
@@ -265,7 +265,7 @@ bool HNEPCenter::InitConfig() {
 //在服务真正被启用时调用，以开启业务
 void HNEPCenter::InitResource() {
   if (initialized) return;
-  // m_server->Init(m_cfg->serverOption);
+  m_server->Init(m_cfg->serverOption);
 
   // auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
   // auto fileParamPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
@@ -290,7 +290,7 @@ void HNEPCenter::InitResource() {
 }
 
 bool HNEPCenter::Stop() {
-  // m_server->Stop();
+  m_server->Stop();
   // m_storageMgr->Clear();
   m_alarmMgr->Clear();
   m_ftpServerMgr->Clear();
@@ -374,21 +374,21 @@ bool HNEPCenter::GetGlobalOption(nlohmann::json& optionJson) {
 
 //设置动态参数
 bool HNEPCenter::SetDynamicOption(const XnorthOption& northOption, std::string& result) {
-  // nlohmann::json optionJson = nlohmann::json::parse(northOption.option());
-  // bool updateFlag = m_clientMgr->GetClientOption(northOption.id(), optionJson);
+  nlohmann::json optionJson = nlohmann::json::parse(northOption.option());
+  bool updateFlag = m_clientMgr->GetClientOption(northOption.id(), optionJson);
   // if (GetFixedOption(optionJson)) updateFlag = true;
   // if (GetGlobalOption(optionJson)) updateFlag = true;
   // if (m_ftpServerMgr->GetOption(optionJson)) updateFlag = true;
 
-  // //可能被SC修改的信息
-  // if (m_server->GetOption(optionJson)) updateFlag = true;
-  // if (updateFlag) {
-  //   XnorthOption northOptionCopy;
-  //   northOptionCopy.CopyFrom(northOption);
-  //   northOptionCopy.set_option(optionJson.dump());
-  //   result = northOptionCopy.SerializeAsString();
-  //   return true;
-  // }
+  //可能被SC修改的信息
+  if (m_server->GetOption(optionJson)) updateFlag = true;
+  if (updateFlag) {
+    XnorthOption northOptionCopy;
+    northOptionCopy.CopyFrom(northOption);
+    northOptionCopy.set_option(optionJson.dump());
+    result = northOptionCopy.SerializeAsString();
+    return true;
+  }
   return false;
 }
 

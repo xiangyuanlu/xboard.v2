@@ -103,11 +103,6 @@
                         "err:options": {
                             "required": "不能为空"
                         }
-                    },
-                    "whiteList": {
-                        "default": "0.0.0.0",
-                        "ui:hidden": true,
-                        "type": "string"
                     }
                 }
             },

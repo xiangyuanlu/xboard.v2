@@ -8,6 +8,8 @@ class HNEPServer : public SoapServer {
  public:
   HNEPServer(int threadNum, const std::string& wsdlPath);
 
+  void Init(std::shared_ptr<SoapServerOption> serverOption) override;
+
   bool UpdateOption(const nlohmann::json& sourceJson);
 
   bool GetOption(nlohmann::json& result);
@@ -18,41 +20,34 @@ class HNEPServer : public SoapServer {
   void InitMessageProxy() override;
 
  private:
-  std::string GetWhiteListString();
-
   std::shared_ptr<UserData> MessageFilter(const std::shared_ptr<UserData>& req);
 
   /**********************************添加业务接口函数**********************************/
 
-  std::shared_ptr<UserData> SetSCIP(const std::shared_ptr<UserData>& req);
-
-  std::shared_ptr<UserData> GetSchemeConfig(const std::shared_ptr<UserData>& req);
-  std::shared_ptr<UserData> SetSchemeConfig(const std::shared_ptr<UserData>& req);
-
-  std::shared_ptr<UserData> GetFactoryConfig(const std::shared_ptr<UserData>& req);
-  std::shared_ptr<UserData> SetFactoryConfig(const std::shared_ptr<UserData>& req);
-
-  std::shared_ptr<UserData> GetSPConfigOption(const std::shared_ptr<UserData>& req);
-  std::shared_ptr<UserData> SetSPConfigOption(const std::shared_ptr<UserData>& req);
-
   std::shared_ptr<UserData> GetData(const std::shared_ptr<UserData>& req);
+  std::shared_ptr<UserData> SetPoint(const std::shared_ptr<UserData>& req);
 
-  std::shared_ptr<UserData> AskTodayHistory(const std::shared_ptr<UserData>& req);
+  std::shared_ptr<UserData> GetThreshold(const std::shared_ptr<UserData>& req);
+  std::shared_ptr<UserData> SetThreshold(const std::shared_ptr<UserData>& req);
 
-  std::shared_ptr<UserData> GetActiveAlarm(const std::shared_ptr<UserData>& req);
+  std::shared_ptr<UserData> GetLogin(const std::shared_ptr<UserData>& req);
 
-  std::shared_ptr<UserData> SetRMCtrlCmd(const std::shared_ptr<UserData>& req);
+  std::shared_ptr<UserData> GetFTP(const std::shared_ptr<UserData>& req);
 
-  std::shared_ptr<UserData> GetSUFtp(const std::shared_ptr<UserData>& req);
-  std::shared_ptr<UserData> SetSUFtp(const std::shared_ptr<UserData>& req);
+  std::shared_ptr<UserData> SetFTP(const std::shared_ptr<UserData>& req);
 
-  std::shared_ptr<UserData> SetTime(const std::shared_ptr<UserData>& req);
+  std::shared_ptr<UserData> TimeCheck(const std::shared_ptr<UserData>& req);
 
-  std::shared_ptr<UserData> GetSUInfo(const std::shared_ptr<UserData>& req);
+  std::shared_ptr<UserData> GetFSUStatus(const std::shared_ptr<UserData>& req);
+  std::shared_ptr<UserData> UpdateFSUInterval(const std::shared_ptr<UserData>& req);
 
-  std::shared_ptr<UserData> SetSUReboot(const std::shared_ptr<UserData>& req);
+  std::shared_ptr<UserData> SetFSUReboot(const std::shared_ptr<UserData>& req);
 
-  std::shared_ptr<UserData> GetSOResInfo(const std::shared_ptr<UserData>& req);
+  std::shared_ptr<UserData> GetDevConf(const std::shared_ptr<UserData>& req);
+  std::shared_ptr<UserData> SetDevConfData(const std::shared_ptr<UserData>& req);
+
+  std::shared_ptr<UserData> GetStorageRule(const std::shared_ptr<UserData>& req);
+  std::shared_ptr<UserData> SetStorageRule(const std::shared_ptr<UserData>& req);
 };
 }  // namespace xboard
 }  // namespace xbrother

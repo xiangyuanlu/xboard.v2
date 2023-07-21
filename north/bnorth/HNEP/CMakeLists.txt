@@ -10,6 +10,7 @@ set(CMAKE_C_VISIBILITY_PRESET hidden)
 target_sources(${TARGET_NAME} PRIVATE
 ./HNEP.cpp
 ./HNEP_center.cpp
+./HNEP_server.cpp
 ./HNEP_client_center.cpp
 ./HNEP_client.cpp
 )
