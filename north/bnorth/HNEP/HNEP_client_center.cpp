@@ -90,6 +90,7 @@ void HNEPClientCenter::ProcessCurrAlarms() {
       //缓冲区达到上限，或者bufferInterval毫秒内没有产生新的告警，就推送一次告警
       if (m_bufferQueue.size() >= std::size_t(m_alarmConf->maxCountPerUpload) ||
           std::cv_status::timeout == m_buffVar.wait_for(lock, std::chrono::milliseconds(m_alarmConf->bufferInterval))) {
+        auto alarmInfos = GetCurrAlarms();
         for (auto& clientIt : m_id2client) {
           clientIt.second->UploadAlarm(alarmInfos);
         }
@@ -149,7 +150,7 @@ void HNEPClientCenter::CheckExpiredAlarms() {
     std::lock_guard<std::mutex> lock(m_queueMtx);
     for (auto alarmIt = m_failedAlarmQueue.rbegin(); alarmIt != m_failedAlarmQueue.rend(); alarmIt++) {
       auto alarmPtr = *alarmIt;
-      auto timeHour = GetTimeSpent(alarmPtr->StartTime, 'H');
+      auto timeHour = GetTimeSpent(alarmPtr->AlarmTime, 'H');
       if (timeHour < m_alarmConf->unreportedRetentionHour) break;
       Info("bnorth: alarm {} stored {}/{}(max) hours will be discarded", alarmPtr->SerialNo, timeHour,
            m_alarmConf->unreportedRetentionHour);

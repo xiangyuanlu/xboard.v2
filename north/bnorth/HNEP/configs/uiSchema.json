@@ -125,15 +125,15 @@
                     "required": "不能为空"
                 }
             },
-            "RoomID": {
-                "title": "物理机房编码",
+            "SiteName": {
+                "title": "站点名称",
                 "type": "string",
                 "err:options": {
                     "required": "不能为空"
                 }
             },
-            "SiteName": {
-                "title": "站点名称",
+            "RoomID": {
+                "title": "机房编码",
                 "type": "string",
                 "err:options": {
                     "required": "不能为空"

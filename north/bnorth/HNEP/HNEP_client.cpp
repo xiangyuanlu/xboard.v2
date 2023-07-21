@@ -52,7 +52,7 @@ bool HNEPClient::UpdateOption(const nlohmann::json& sourceJson) {
   if (m_SCConf.IP != *SC_IPIt || m_SCConf.URL != targetURL || m_SCConf.name != *registerNameIt ||
       m_SCConf.password != *registerPasswordIt) {
     restartFlag = true;
-    m_SCConf.IP = *registerIPIt;
+    m_SCConf.IP = *SC_IPIt;
     m_SCConf.URL = targetURL;
     m_SCConf.name = *registerNameIt;
     m_SCConf.password = *registerPasswordIt;
@@ -112,11 +112,10 @@ ResponseType HNEPClient::SendToSCRegister(const SoapMessage& req, SoapResponse& 
   if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
     CommonACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
-    if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.Result == EnumResult::SUCCESS_CODE)
-      return ResponseType::Success;
+    if (ackInfo.Result == EnumResult::SUCCESS) return ResponseType::Success;
 
-    Error("bnorth: SUClient {} {} {} failed, FailureCode:{}, FailureCause:{}", m_SCConf.name, req.GetPkType().Name,
-          m_SCConf.URL, ackInfo.FailureCode, ackInfo.FailureCause);
+    Error("bnorth: SUClient {} {} {} failed, FailureCause:{}", m_SCConf.name, req.GetPkType().Name, m_SCConf.URL,
+          ackInfo.FailureCause);
     return ResponseType::DataFailure;
   } else {
     Error("bnorth: SUClient {} {} {} failed, http status:{}", m_SCConf.name, req.GetPkType().Name, m_SCConf.URL,
@@ -179,7 +178,7 @@ void HNEPClient::Run() {
     Info("bnorth: SUClient {} exit Login", m_SCConf.name);
     return;
   }
-  Info("bnorth: SUClient {} work on SC_IP:{}, SC_Port:{}", m_SCConf.name, m_SCConf.IP, m_SCConf.port);
+  Info("bnorth: SUClient {} work on {}", m_SCConf.name, m_SCConf.URL);
   m_clientState = BClientState::Serving;
 
   //启动其他持续业务

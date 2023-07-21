@@ -127,7 +127,7 @@ int HNEPCenter::DeleteOption(const XnorthOption& option) {
 int HNEPCenter::FreeNorth() {
   //只需Stop不能Release
   Stop();
-  m_clientMgr->StopReportAlarm();
+  m_clientMgr->StopAlarmThread();
   return SUCCESS_X;
 }
 
@@ -220,7 +220,7 @@ int HNEPCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
 bool HNEPCenter::Control(const std::string& resourceID, const std::string& sValue, std::string& errResult) {
   auto res = BCenter::Control(resourceID, sValue);
   if (res == SUCCESS_X) return true;
-  errResult = res == PARAMS_ERROR ? EnmuFailure::CTRL_PARA_ERROR : EnmuFailure::OTHER_ERROR;
+  // errResult = res == PARAMS_ERROR ? EnmuFailure::CTRL_PARA_ERROR : EnmuFailure::OTHER_ERROR;
   return false;
 }
 
@@ -228,14 +228,14 @@ void HNEPCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
   if (eventInfo->state.status == Status::Born) {
     m_alarmMgr->AddActiveAlarm(*eventInfo);
   } else if (eventInfo->state.status == Status::Recover) {
-    m_alarmMgr->DelActiveAlarm(eventInfo->guid);
+    m_alarmMgr->DelActiveAlarm(*eventInfo);
   }
-  auto alarmInfo = EventInfo2TAlarmInfo(*eventInfo);
-  if (nullptr == alarmInfo) {
-    Error("bnorth: unresolvable event ruleID:{}, skip to upload", eventInfo->ruleId);
-    return;
-  }
-  m_clientMgr->DispatchAlarm(alarmInfo);
+  // auto alarmInfo = EventInfo2TAlarmInfo(*eventInfo);
+  // if (nullptr == alarmInfo) {
+  //   Error("bnorth: unresolvable event ruleID:{}, skip to upload", eventInfo->ruleId);
+  //   return;
+  // }
+  // m_clientMgr->DispatchAlarm(alarmInfo);
 }
 
 bool HNEPCenter::InitConfig() {

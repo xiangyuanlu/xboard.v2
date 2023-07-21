@@ -133,7 +133,7 @@ struct TDevConf {
   std::string DevDescribe;    //设备描述信息（包含设备的安装位置）
   std::string ConfRemark;     //配置预留字段
   TSignalList Signals;        //监控点信号配置信息
-  XPACK(X(F(ATTR), DeviceID, , DeviceName, SiteID, RoomID, SiteName, RoomName, DeviceType, DeviceSubType, Model, Brand,
+  XPACK(X(F(ATTR), DeviceID, DeviceName, SiteID, RoomID, SiteName, RoomName, DeviceType, DeviceSubType, Model, Brand,
           RatedCapacity, Version, BeginRunTime, DevDescribe, ConfRemark),
         O(Signals));
 };
