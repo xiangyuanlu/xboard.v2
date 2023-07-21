@@ -282,12 +282,14 @@ std::shared_ptr<UserData> CTCCServer::GetSPConfigOption(const std::shared_ptr<Us
   //获取全部测点的情况
   if (ctcc_util::CheckThridDIDRefersALL(reqInfo.DeviceList.begin()->ID)) {
     std::set<std::string> devicesIDS;
-    CTCCCenter::GetInstance().GetAlarmMgr()->GetDevices(devicesIDS);
+    // CTCCCenter::GetInstance().GetAlarmMgr()->GetDevices(devicesIDS);
+    CTCCCenter::GetInstance().GetRuleDataMgr()->GetDevices(devicesIDS);
     for (auto& deviceID : devicesIDS) {
       DeviceConfigOptionInfo devicesInfo;
       devicesInfo.ID = deviceID;
       std::vector<ResourceData> DeRes;
-      CTCCCenter::GetInstance().GetAlarmMgr()->GetDecivceResource(deviceID, DeRes);
+      // CTCCCenter::GetInstance().GetAlarmMgr()->GetDecivceResource(deviceID, DeRes);
+      CTCCCenter::GetInstance().GetRuleDataMgr()->GetDecivceRules(deviceID, DeRes);
       for (auto& res : DeRes) {
         SPConfigOptionInfo sps;
         sps.Type = EnumType(atoi(res.SPType.c_str()));
@@ -305,7 +307,8 @@ std::shared_ptr<UserData> CTCCServer::GetSPConfigOption(const std::shared_ptr<Us
       if (ctcc_util::CheckSPIDRefersALL(*deviceID.SPIDs.begin())) {
         //获取指定设备全部测点的情况
         std::vector<ResourceData> DeRes;
-        CTCCCenter::GetInstance().GetAlarmMgr()->GetDecivceResource(deviceID.ID, DeRes);
+        // CTCCCenter::GetInstance().GetAlarmMgr()->GetDecivceResource(deviceID.ID, DeRes);
+        CTCCCenter::GetInstance().GetRuleDataMgr()->GetDecivceRules(deviceID.ID, DeRes);
         for (auto& res : DeRes) {
           SPConfigOptionInfo sps;
           sps.Type = EnumType(atoi(res.SPType.c_str()));
@@ -318,7 +321,8 @@ std::shared_ptr<UserData> CTCCServer::GetSPConfigOption(const std::shared_ptr<Us
         for (auto& spid : deviceID.SPIDs) {
           ResourceData res;
           std::string id = deviceID.ID + "-" + spid;
-          CTCCCenter::GetInstance().GetAlarmMgr()->GetResourceData(id, res);
+          // CTCCCenter::GetInstance().GetAlarmMgr()->GetResourceData(id, res);
+          CTCCCenter::GetInstance().GetRuleDataMgr()->GetRuleData(id, res);
           SPConfigOptionInfo sps;
           sps.Type = EnumType(atoi(res.SPType.c_str()));
           sps.SPID = res.SPID;
@@ -355,7 +359,8 @@ std::shared_ptr<UserData> CTCCServer::SetSPConfigOption(const std::shared_ptr<Us
       std::string id = deviceID + "-" + spInfo.SPID;
       ResourceData data;
       StdConfigOption cfg;
-      bool retRes = CTCCCenter::GetInstance().GetAlarmMgr()->GetResourceData(id, data);
+      // bool retRes = CTCCCenter::GetInstance().GetAlarmMgr()->GetResourceData(id, data);
+      bool retRes = CTCCCenter::GetInstance().GetRuleDataMgr()->GetRuleData(id, data);
       auto newSpid = spInfo.SPID.substr(0, 8);  //只取spid的前八位
       auto retCfg = StdOptionMgr::GetInstance().GetStdConfig(newSpid, int(spInfo.OptionID), cfg);
       if (!retRes || !retCfg) {
@@ -373,9 +378,11 @@ std::shared_ptr<UserData> CTCCServer::SetSPConfigOption(const std::shared_ptr<Us
       data.relativeVal = cfg.relativeVal;
       data.startDelay = cfg.startDelay;
       ResourceMgr::GetInstance()->SetRow(id, cfg);
-      int ret = CTCCCenter::GetInstance().GetAlarmMgr()->SetResourceData(id, data);
-      ret = CTCCCenter::GetInstance().GetStorageMgr()->SetStorageRuleData(id, data);
-      if (ret == SUCCESS_X) {
+      // int ret = CTCCCenter::GetInstance().GetAlarmMgr()->SetResourceData(id, data);
+      // int ret = CTCCCenter::GetInstance().GetAlarmMgr()->SetAlarmRule(id, data);
+      // ret = CTCCCenter::GetInstance().GetStorageMgr()->SetStorageRuleData(id, data);
+      auto ret = CTCCCenter::GetInstance().GetRuleDataMgr()->SetRuleData(id, data);
+      if (ret) {
         deviceList.SuccessList.push_back(spInfo.SPID);
       } else {
         respInfo.Result = EnumResult::FAILURE;

@@ -178,10 +178,6 @@ void AlarmDataConvert::GetContraryOp(const ThresholdOperator &op, ThresholdOpera
   }
 }
 
-void AlarmDataConvert::Event2Alarm(const EventInfo &event, TelcomAlarm &alarm) {}
-
-void AlarmDataConvert::Alarm2Event(const TelcomAlarm &alarm, EventInfo &event) {}
-
 void AlarmDataConvert::Resource2CTCCRule(const ResourceData &resourceData, TelcomRule &objRule) {
   objRule.alarmLevel = atoi(resourceData.alarmLevel.c_str());
   objRule.alarmOperator = resourceData.operators;
@@ -195,38 +191,7 @@ void AlarmDataConvert::Resource2CTCCRule(const ResourceData &resourceData, Telco
   objRule.hysteresis = atof(resourceData.hysteresis.c_str());
 }
 
-void AlarmDataConvert::Resource2Json(const ResourceData &resourceData, nlohmann::json &ruleMap) {
-  //静态阈值算法
-  //   {
-  //     "ruleMap": [{
-  //             "reid": "0_1_1",
-  //             "rule": [{
-  //                     "name": "202362800-202306000300",
-  //                     "type": "ThresholdRule",
-  //                     "payload":
-  //                     "{\"name\":\"5\",\"display_name\":\"阈值算法\",\"level\":2,\"content_tpl\":\"温度过高\",\"trigger_operator\":4,\"trigger_threshold\":0,\"trigger_time\":10,\"recover_operator\":4,\"recover_threshold\":0,\"recover_time\":10}",
-  //                     "display_name": "温度超29℃越上限告警",
-  //                     "description": "这是一个用来测试的阈值算法",
-  //                     "create_time": 0,
-  //                     "update_time": 0,
-  //                     "delete_time": 0
-  //                 },
-  //                 {
-  //                     "name": "202362800-202306000400",
-  //                     "type": "ThresholdRule",
-  //                     "payload":
-  //                     "{\"name\":\"5\",\"display_name\":\"阈值算法\",\"level\":2,\"content_tpl\":\"温度过高\",\"trigger_operator\":4,\"trigger_threshold\":0,\"trigger_time\":10,\"recover_operator\":4,\"recover_threshold\":0,\"recover_time\":10}",
-  //                     "display_name": "温度超29℃越上限告警",
-  //                     "description": "这是一个用来测试的阈值算法",
-  //                     "create_time": 0,
-  //                     "update_time": 0,
-  //                     "delete_time": 0
-  //                 }
-  //             ]
-  //         }
-  //     ]
-  // }
-
+void AlarmDataConvert::Resource2CTCCAlarmRule(const ResourceData &resourceData, nlohmann::json &ruleMap) {
   nlohmann::json js;
   nlohmann::json oneReRule;
   nlohmann::json thresholdPayload;

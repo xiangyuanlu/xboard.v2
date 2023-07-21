@@ -101,8 +101,10 @@ int StorageMgr::BatchAddStorage(const std::string &ruleMap) {
     return PARAMS_ERROR;
   }
   for (auto &ruleJs : jsRuleMap) {
-    auto stoageHandle = CreateStorage(ruleJs.dump());
-    // if (stoageHandle) m_reid2Storage[reId] = stoageHandle;
+    std::string strID = ruleJs["reId"];
+    std::string strRule = ruleJs["rule"];
+    auto stoageHandle = CreateStorage(strRule);
+    if (stoageHandle) m_reid2Storage[strID] = stoageHandle;
   }
 
   return SUCCESS_X;
@@ -148,13 +150,13 @@ int StorageMgr::RemoveAllStorageRule() {
   return SUCCESS_X;
 }
 
-int StorageMgr::SetStorageRuleData(const std::string &id, const ResourceData &data) {
-  StorageRule storageRule;
-  std::string strRule;
-  StorageDataConvert::ResourceData2StorageRule(data, storageRule);
-  StorageDataConvert::Storage2Json(storageRule, strRule);
+int StorageMgr::SetStorageRuleData(const std::string &id, const std::string &rule) {
+  // StorageRule storageRule;
+  // std::string strRule;
+  // StorageDataConvert::ResourceData2StorageRule(data, storageRule);
+  // StorageDataConvert::Storage2Json(storageRule, strRule);
 
-  return AddStorageRule(data.resourceID, strRule);
+  return AddStorageRule(id, rule);
 }
 
 int StorageMgr::UpdateSUID(const std::string &SUID) {

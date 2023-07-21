@@ -380,6 +380,8 @@ void CTCCCenter::InitResource() {
   m_alarmMgr->Init();
   SetCallBack();
 
+  m_ruleMgr = std::make_shared<CTCCRuleDataMgr>();
+
   auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
   ResourceMgr::GetInstance()->LoadCSVResource(initMapPath);
 
@@ -573,11 +575,14 @@ void CTCCCenter::GetDebugConfig(std::string& result) {
 void CTCCCenter::ClearRule() {
   m_alarmMgr->ResetResource();
   m_storageMgr->ResetResource();
+  m_ruleMgr->ResetResource();
 }
 
 void CTCCCenter::FinishParse(size_t count) {
-  Info("bnorth:Alarm Rule Count:{}", m_alarmMgr->GetAlarmRuleCount());
-  Info("bnorth:Storage Rule Count:{}", m_storageMgr->GetStroageRuleCount());
+  Info("bnorth:Alarm Rule Count:{}", m_ruleMgr->GetAlarmRuleCount());
+  Info("bnorth:Storage Rule Count:{}", m_ruleMgr->GetStorageRuleCount());
+  m_alarmMgr->BatchAddRule(m_ruleMgr->GetAllAlarmRuleStr());
+  m_storageMgr->BatchAddStorage(m_ruleMgr->GetAllStorageRuleStr());
 }
 
 int CTCCCenter::ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpots) {
@@ -612,11 +617,12 @@ int CTCCCenter::ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpo
       itSPType == resourceIndexs.end()) {
     return SUCCESS_X;
   }
-  m_alarmMgr->AddDevices(deviceSpots.thirdDid);
+  // m_alarmMgr->AddDevices(deviceSpots.thirdDid);
+  m_ruleMgr->AddDevices(deviceSpots.thirdDid);
 
   auto rowDataIt = deviceSpots.spotProxys.begin();
   while (rowDataIt != deviceSpots.spotProxys.end()) {
-    TelcomRule ruleObj;
+    // TelcomRule ruleObj;
     ResourceData resourceData;
     auto ruleData = rowDataIt->second.spotData;
 
@@ -644,10 +650,11 @@ int CTCCCenter::ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpo
     }
 
     auto id = resourceData.deviceID + "-" + resourceData.SPID;
-    m_alarmMgr->AddResourceData(id, resourceData);
+    // m_alarmMgr->AddResourceData(id, resourceData);
+    m_ruleMgr->AddRuleData(id, resourceData);
 
     //只有阈值类型的测点才下发告警规则
-    if (EnumType(atoi(resourceData.SPType.c_str())) == EnumType::TI) {
+    /*if (EnumType(atoi(resourceData.SPType.c_str())) == EnumType::TI) {
       if (resourceData.alarmLevel.empty() || resourceData.alarmLevel == "0" || resourceData.alarmThreshold.empty() ||
           resourceData.operators.empty() || resourceData.optionID.empty() || resourceData.startDelay.empty() ||
           resourceData.endDelay.empty()) {
@@ -671,7 +678,7 @@ int CTCCCenter::ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpo
       StorageDataConvert::ResourceData2StorageRule(resourceData, storageRule);
       StorageDataConvert::Storage2Json(storageRule, strRule);
       m_storageMgr->AddStorageRule(resourceData.resourceID, strRule);
-    }
+    }*/
   }
 
   return SUCCESS_X;

@@ -37,25 +37,6 @@ void StorageDataConvert::Storage2Json(const StorageRule &objRule, std::string &s
 
   strRule = js.dump();
 }
-
-void StorageDataConvert::Resource2JRules(const ResourceData &resourceData,
-                                         std::vector<std::pair<std::string, std::string>> &rules) {
-  nlohmann::json js;
-  js["reId"] = resourceData.resourceID;
-  js["ruleId"] = resourceData.deviceID + "-" + resourceData.SPID;
-  js["type"] = atoi(resourceData.SPType.c_str());
-  js["absoluteVal"] = atof(resourceData.absoluteVal.c_str());
-  js["percentVal"] = atof(resourceData.relativeVal.c_str());
-  js["intervalVal"] = atof(resourceData.period.c_str());
-  js["storageReftime"] = "";
-  js["SUID"] = resourceData.SUID;
-  js["SPName"] = resourceData.SPName;
-  js["SPID"] = resourceData.SPID;
-  js["deviceName"] = resourceData.deviceName;
-  js["deviceId"] = resourceData.deviceID;
-  rules.push_back({resourceData.resourceID, js.dump()});
-}
-
 void StorageDataConvert::Json2Storage(const std::string &strRule, StorageRule &objRule) {
   nlohmann::json js = nlohmann::json::parse(strRule);
   if (js.is_discarded()) {
@@ -101,6 +82,25 @@ void StorageDataConvert::Json2Storage(const std::string &strRule, StorageRule &o
   if (js.contains("deviceId")) {
     objRule.deviceId = js["deviceId"].get<std::string>();
   }
+}
+
+void StorageDataConvert::Resource2StorageJson(const ResourceData &resourceData, nlohmann::json &ruleMap) {
+  nlohmann::json js;
+  nlohmann::json jsRule;
+  js["reId"] = resourceData.resourceID;
+  jsRule["ruleId"] = resourceData.deviceID + "-" + resourceData.SPID;
+  jsRule["type"] = atoi(resourceData.SPType.c_str());
+  jsRule["absoluteVal"] = atof(resourceData.absoluteVal.c_str());
+  jsRule["percentVal"] = atof(resourceData.relativeVal.c_str());
+  jsRule["intervalVal"] = atof(resourceData.period.c_str());
+  jsRule["storageReftime"] = "";
+  jsRule["SUID"] = resourceData.SUID;
+  jsRule["SPName"] = resourceData.SPName;
+  jsRule["SPID"] = resourceData.SPID;
+  jsRule["deviceName"] = resourceData.deviceName;
+  jsRule["deviceId"] = resourceData.deviceID;
+  js["rule"] = jsRule.dump();
+  ruleMap.push_back(js);
 }
 
 }  // namespace xboard

@@ -35,15 +35,13 @@ class StorageMgr {
   int GetAllStorageRule(StrStorageRuleMap &allRule);
   int RemoveAllStorageRule();
   int TimerLoop();
-  int SetStorageRuleData(const std::string &id, const ResourceData &data);
+  int SetStorageRuleData(const std::string &id, const std::string &rule);
   virtual int UpdateSUID(const std::string &SUID);
   virtual int UpdateFilePath();
   virtual std::string GetHistoryDataPath();
 
   int Clear();
   int ResetResource();
-
-  int GetStroageRuleCount() { return m_reid2Storage.size(); }
 
  private:
   int CheckNewDay();

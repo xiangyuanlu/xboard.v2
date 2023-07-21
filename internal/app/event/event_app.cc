@@ -660,6 +660,7 @@ int EventApp::GetRuleSchema(const Empty* request, StringData* response) {
 }
 
 int EventApp::PostEventExport(const EventExportReq* request, EventExportResp* response) {
+  auto startTime = std::chrono::high_resolution_clock::now();
   std::vector<EventInfo> vecInfo;
   uint32_t availableMem;
   xbrother::util::GetSysAvailableMem(availableMem);
@@ -668,7 +669,8 @@ int EventApp::PostEventExport(const EventExportReq* request, EventExportResp* re
   // std::cout << "event.xlsx size:" << vecInfo.size() * 3.5 << std::endl;
 
   Info("free memory:{}k", availableMem);
-  if (vecInfo.size() * 3.5 > 0.8 * availableMem) {
+  auto eventCache = (vecInfo.size() * sizeof(EventInfo)) / 1024;  //单位kb
+  if ((vecInfo.size() * 3.5 + eventCache) > 0.8 * availableMem) {
     return MEMORY_NOT_ENOUGH_ERROR;
   }
 
@@ -743,6 +745,10 @@ int EventApp::PostEventExport(const EventExportReq* request, EventExportResp* re
   doc.save();
   response->set_file_name(path + evnetFile);
   Info("Event export success:{}", count);
+
+  auto endTime = std::chrono::high_resolution_clock::now();
+  auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime).count();
+  Info("PostEventExport take time:{}ms", duration);
   return SUCCESS_X;
 }
 

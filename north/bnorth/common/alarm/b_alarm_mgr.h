@@ -18,8 +18,6 @@
 namespace xbrother {
 namespace xboard {
 
-// using LssuedAlarmRuleFunc =
-//     std::function<int(const std::string &, std::string &, const std::string &, const std::string &)>;
 using LssuedAlarmRuleFunc = std::function<int(const std::string &requestJson, std::string &response)>;
 
 class BAlarmMgr {
@@ -28,8 +26,8 @@ class BAlarmMgr {
 
   int Init();
 
-  int AddRule(const string &reId, string &rule, const string &type);  //添加规则
-  int BatchAddRule(const std::string &strRuleMap);                    //批量添加规则
+  int AddRule(const string &reId, const string &rule, const string &type);  //添加规则
+  int BatchAddRule(const std::string &strRuleMap);                          //批量添加规则
 
   int GetRule(const string &reId, string &rule, const string &type);  //获取规则
 
@@ -48,23 +46,23 @@ class BAlarmMgr {
 
   int DelHistoryAlarm(const std::string &eventId);  //删除一个历史告警
 
-  bool GetResourceData(const std::string &id, ResourceData &data);  //获取一个测点的资源信息
+  int SetAlarmRule(const std::string &id, const std::string &rule);
 
-  int SetResourceData(const std::string &id, const ResourceData &data);
+  // bool GetResourceData(const std::string &id, ResourceData &data);  //获取一个测点的资源信息
 
-  int GetDecivceResource(const std::string &deviceId, std::vector<ResourceData> &resources);  //获取一个设备的资源信息
+  // int SetResourceData(const std::string &id, const ResourceData &data);
 
-  int GetDevices(std::set<std::string> &devices);
+  // int GetDecivceResource(const std::string &deviceId, std::vector<ResourceData> &resources); //获取一个设备的资源信息
 
-  void AddResourceData(const std::string &id, const ResourceData &data) { m_mapResource[id] = data; }
+  // int GetDevices(std::set<std::string> &devices);
 
-  void AddDevices(const std::string &device) { m_devices.insert(device); }
+  // void AddResourceData(const std::string &id, const ResourceData &data) { m_mapResource[id] = data; }
+
+  // void AddDevices(const std::string &device) { m_devices.insert(device); }
 
   int Clear();
 
   int ResetResource();
-
-  int GetAlarmRuleCount() { return m_alarmRuleCount; }
 
  private:
   std::string GetRuleRequestJson(const std::string &op, const std::string &reId, const std::string &type,
@@ -75,9 +73,9 @@ class BAlarmMgr {
   std::shared_ptr<BAlarmHistory> m_historyPtr;  //历史告警
   LssuedAlarmRuleFunc m_lssuedAlarmRulefunc;
 
-  std::unordered_map<std::string, ResourceData> m_mapResource;
-  std::set<std::string> m_devices;
-  int m_alarmRuleCount;
+  // std::unordered_map<std::string, ResourceData> m_mapResource;
+  // std::set<std::string> m_devices;
+  // int m_alarmRuleCount;
 };
 }  // namespace xboard
 }  // namespace xbrother

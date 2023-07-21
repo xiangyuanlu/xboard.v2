@@ -1,7 +1,15 @@
-#include "CTCC_resource_data.h"
+#include "HNEP_rule_center.h"
+
+#include "HNEP_enum.h"
+#include "pkg/util/log/log.h"
 namespace xbrother {
 namespace xboard {
-bool ResourceDataMgr::GetResourceData(const std::string &id, ResourceData &data) {
+bool HNEPRuleDataMgr::ResetResource() {
+  m_mapResource.clear();
+  m_devices.clear();
+  return true;
+}
+bool HNEPRuleDataMgr::GetRuleData(const std::string &id, HNEPResourceData &data) {
   auto it = m_mapResource.find(id);
   if (it != m_mapResource.end()) {
     data = it->second;
@@ -10,12 +18,12 @@ bool ResourceDataMgr::GetResourceData(const std::string &id, ResourceData &data)
   return false;
 }
 
-bool ResourceDataMgr::SetResourceData(const std::string &id, const ResourceData &data) {
+bool HNEPRuleDataMgr::SetRuleData(const std::string &id, const HNEPResourceData &data) {
   m_mapResource[id] = data;
   return true;
 }
 
-bool ResourceDataMgr::GetDecivceResource(const std::string &deviceId, std::vector<ResourceData> &resources) {
+bool HNEPRuleDataMgr::GetDecivceRules(const std::string &deviceId, std::vector<HNEPResourceData> &resources) {
   for (auto &[key, value] : m_mapResource) {
     if (value.deviceID == deviceId) {
       resources.push_back(value);
@@ -24,28 +32,26 @@ bool ResourceDataMgr::GetDecivceResource(const std::string &deviceId, std::vecto
   return true;
 }
 
-bool ResourceDataMgr::GetDevices(std::set<std::string> &devices) {
+bool HNEPRuleDataMgr::GetDevices(std::set<std::string> &devices) {
   devices = m_devices;
   return true;
 }
 
-std::string ResourceDataMgr::GetAllAlarmRuleStr() {
+std::string HNEPRuleDataMgr::GetAllAlarmRuleStr() {
   nlohmann::json jsRuleMap;
   for (auto &[key, resourceData] : m_mapResource) {
-    if (EnumType(atoi(resourceData.SPType.c_str())) != EnumType::TI) continue;
     if (resourceData.alarmLevel.empty() || resourceData.alarmLevel == "0" || resourceData.alarmThreshold.empty() ||
         resourceData.operators.empty() || resourceData.optionID.empty() || resourceData.startDelay.empty() ||
         resourceData.endDelay.empty()) {
       Error("bnorth: deviceid:{}, spid:{} alarm rule data incomplete", resourceData.deviceID, resourceData.SPID);
       continue;
     }
-    AlarmDataConvert::CTCCRule2Json(resourceData, jsRuleMap);
+    // AlarmDataConvert::Resource2CTCCRuleJson(resourceData, jsRuleMap);
   }
   return jsRuleMap.dump();
 }
 
-std::string ResourceDataMgr::GetAllStorageRuleStr() {
-  // std::vector<std::pair<std::string, std::string>> rules;
+std::string CTCCRulHNEPRuleDataMgreDataMgr::GetAllStorageRuleStr() {
   nlohmann::json jsRuleMap;
   for (auto &[key, resourceData] : m_mapResource) {
     if (EnumType(atoi(resourceData.SPType.c_str())) == EnumType::AI ||
@@ -56,14 +62,9 @@ std::string ResourceDataMgr::GetAllStorageRuleStr() {
       Error("bnorth: deviceid:{}, spid:{} storage rule data incomplete", resourceData.deviceID, resourceData.SPID);
       continue;
     }
-    StorageDataConvert::
-    // StorageDataConvert::Resource2JRules(resourceData,rules);
-    // StorageRule storageRule;
-    // std::string strRule;
-    // StorageDataConvert::ResourceData2StorageRule(resourceData, storageRule);
-    // StorageDataConvert::Storage2Json(storageRule, strRule);
-    // m_storageMgr->AddStorageRule(resourceData.resourceID, strRule);
+    // StorageDataConvert::Resource2StorageJson(resourceData, jsRuleMap);
   }
+  return jsRuleMap.dump();
 }
 }  // namespace xboard
 }  // namespace xbrother

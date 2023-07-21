@@ -37,9 +37,8 @@ class StorageDataConvert {
  public:
   static void ResourceData2StorageRule(const ResourceData &objRule, StorageRule &storageRule);
   static void Storage2Json(const StorageRule &objRule, std::string &strRule);
-  static void Resource2JRules(const ResourceData &resourceData,
-                              std::vector<std::pair<std::string, std::string>> &rules);
   static void Json2Storage(const std::string &strRule, StorageRule &objRule);
+  static void Resource2StorageJson(const ResourceData &resourceData, nlohmann::json &ruleMap);
 };
 
 }  // namespace xboard

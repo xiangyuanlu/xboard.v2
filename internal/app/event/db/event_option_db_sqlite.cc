@@ -1051,7 +1051,7 @@ int EventOptionDBSqlite::ExportEvent(const EventExportReq *request, std::vector<
   } else {
     strWhere = GetConditionStr(request->select_condition());
   }
-  strSql += strWhere + "ORDER BY createTime";
+  strSql += strWhere /*+ "ORDER BY createTime"*/;
 
   sqlite3_stmt *stmtGet{NULL};
   int rc = sqlite3_prepare_v2(m_db, strSql.c_str(), strSql.size(), &stmtGet, NULL);
