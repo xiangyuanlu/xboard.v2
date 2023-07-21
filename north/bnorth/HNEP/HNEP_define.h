@@ -30,6 +30,7 @@ class HNEPDefine {
   // FSU信息配置
 
   constexpr static const char *FSU_ID = "FSU_ID";
+  constexpr static const char *FSU_VERSION = "FSU_version";
   constexpr static const char *FSU_IP = "FSU_IP";
   constexpr static const char *FSU_PORT = "FSU_port";
   constexpr static const char *FSU_ADDRESS = "FSU_address";
