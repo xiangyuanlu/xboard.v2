@@ -35,8 +35,8 @@ int HNEPCenter::InitNorth(INorthPlatform* pl) {
   }
   m_clientMgr =
       std::make_shared<HNEPClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome, &m_cfg->alarmConf);
-  // m_server = std::make_unique<HNEPServer>(m_cfg->commonConf.serverConf.processThreadNum,
-  //                                         m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName);
+  m_server = std::make_unique<HNEPServer>(m_cfg->commonConf.serverConf.processThreadNum,
+                                          m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName);
   return SUCCESS_X;
 }
 
@@ -102,7 +102,7 @@ int HNEPCenter::UpdateOption(const XnorthOption& option) {
   InitResource();
 
   if (!UpdateGlobalOption(optionJson)) return CONFIG_ERROR;
-  // if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
+  if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
   // m_storageMgr->UpdateSUID(m_cfg->localInfoConf.FSUID);
   optionJson["name"] = option.name();  //提供给Client客户端使用
   if (clientPtr) {
@@ -127,7 +127,7 @@ int HNEPCenter::DeleteOption(const XnorthOption& option) {
 int HNEPCenter::FreeNorth() {
   //只需Stop不能Release
   Stop();
-  m_clientMgr->StopReportAlarm();
+  m_clientMgr->StopAlarmThread();
   return SUCCESS_X;
 }
 
@@ -220,7 +220,7 @@ int HNEPCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
 bool HNEPCenter::Control(const std::string& resourceID, const std::string& sValue, std::string& errResult) {
   auto res = BCenter::Control(resourceID, sValue);
   if (res == SUCCESS_X) return true;
-  errResult = res == PARAMS_ERROR ? EnmuFailure::CTRL_PARA_ERROR : EnmuFailure::OTHER_ERROR;
+  // errResult = res == PARAMS_ERROR ? EnmuFailure::CTRL_PARA_ERROR : EnmuFailure::OTHER_ERROR;
   return false;
 }
 
@@ -228,14 +228,14 @@ void HNEPCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
   if (eventInfo->state.status == Status::Born) {
     m_alarmMgr->AddActiveAlarm(*eventInfo);
   } else if (eventInfo->state.status == Status::Recover) {
-    m_alarmMgr->DelActiveAlarm(eventInfo->guid);
+    m_alarmMgr->DelActiveAlarm(*eventInfo);
   }
-  auto alarmInfo = EventInfo2TAlarmInfo(*eventInfo);
-  if (nullptr == alarmInfo) {
-    Error("bnorth: unresolvable event ruleID:{}, skip to upload", eventInfo->ruleId);
-    return;
-  }
-  m_clientMgr->DispatchAlarm(alarmInfo);
+  // auto alarmInfo = EventInfo2TAlarmInfo(*eventInfo);
+  // if (nullptr == alarmInfo) {
+  //   Error("bnorth: unresolvable event ruleID:{}, skip to upload", eventInfo->ruleId);
+  //   return;
+  // }
+  // m_clientMgr->DispatchAlarm(alarmInfo);
 }
 
 bool HNEPCenter::InitConfig() {
@@ -257,6 +257,8 @@ bool HNEPCenter::InitConfig() {
   //创建临时目录
   std::string cmd = "mkdir -p " + m_cfg->commonConf.BNorthHome + "temp";
   system(cmd.c_str());
+  m_cfg->localInfoConf.FSUMAC = "待获取MAC地址";
+  m_cfg->localInfoConf.FSUVER = util::GetAU02Version();
   return true;
 }
 
@@ -265,7 +267,7 @@ bool HNEPCenter::InitConfig() {
 //在服务真正被启用时调用，以开启业务
 void HNEPCenter::InitResource() {
   if (initialized) return;
-  // m_server->Init(m_cfg->serverOption);
+  m_server->Init(m_cfg->serverOption);
 
   // auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
   // auto fileParamPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
@@ -290,7 +292,7 @@ void HNEPCenter::InitResource() {
 }
 
 bool HNEPCenter::Stop() {
-  // m_server->Stop();
+  m_server->Stop();
   // m_storageMgr->Clear();
   m_alarmMgr->Clear();
   m_ftpServerMgr->Clear();
@@ -329,16 +331,16 @@ bool HNEPCenter::UpdateGlobalOption(const nlohmann::json& optionJson) {
 // SU信息,每个AU02都不一样,但同一个B接口的所有连接都是相同的
 //用于动态渲染参数
 bool HNEPCenter::GetFixedOption(nlohmann::json& optionJson) {
-  // auto hardwareModelIt = optionJson.find(HNEPDefine::HARDWARE_MODEL);
-  // auto softwareVersionIt = optionJson.find(HNEPDefine::SOFTWARE_VERSION);
+  auto FSU_VERSIONIt = optionJson.find(HNEPDefine::FSU_VERSION);
+  auto FSU_MACIt = optionJson.find(HNEPDefine::FSU_MAC);
 
-  // if (hardwareModelIt == optionJson.end() || softwareVersionIt == optionJson.end() ||
-  //     std::string(*hardwareModelIt) != m_cfg->localInfoConf.hardwareModel ||
-  //     std::string(*softwareVersionIt) != m_cfg->localInfoConf.softwareVersion) {
-  //   optionJson[HNEPDefine::HARDWARE_MODEL] = m_cfg->localInfoConf.hardwareModel;
-  //   optionJson[HNEPDefine::SOFTWARE_VERSION] = m_cfg->localInfoConf.softwareVersion;
-  //   return true;
-  // }
+  if (FSU_VERSIONIt == optionJson.end() || FSU_MACIt == optionJson.end() ||
+      std::string(*FSU_VERSIONIt) != m_cfg->localInfoConf.FSUVER ||
+      std::string(*FSU_MACIt) != m_cfg->localInfoConf.FSUMAC) {
+    optionJson[HNEPDefine::FSU_VERSION] = m_cfg->localInfoConf.FSUVER;
+    optionJson[HNEPDefine::FSU_MAC] = m_cfg->localInfoConf.FSUMAC;
+    return true;
+  }
   return false;
 }
 
@@ -346,49 +348,56 @@ bool HNEPCenter::GetFixedOption(nlohmann::json& optionJson) {
 //虽然每个连接都可以独立配置,但实际上是全局配置的信息
 //用于动态渲染参数和默认参数
 bool HNEPCenter::GetGlobalOption(nlohmann::json& optionJson) {
-  // auto FSU_IPIt = optionJson.find(HNEPDefine::FSU_IP);
-  // auto FSU_IDIt = optionJson.find(HNEPDefine::FSU_ID);
+  auto FSU_IDIt = optionJson.find(HNEPDefine::FSU_ID);
+  auto FSU_IPIt = optionJson.find(HNEPDefine::FSU_IP);
+  auto FSU_PORTIt = optionJson.find(HNEPDefine::FSU_PORT);
+  auto FSU_ADDRESSIt = optionJson.find(HNEPDefine::FSU_ADDRESS);
 
-  // auto HARDWARE_VERSIONIt = optionJson.find(HNEPDefine::HARDWARE_VERSION);
+  auto SITE_IDIt = optionJson.find(HNEPDefine::SITE_ID);
+  auto SITE_NAMEIt = optionJson.find(HNEPDefine::SITE_NAME);
+  auto ROOM_IDIt = optionJson.find(HNEPDefine::ROOM_ID);
+  auto ROOM_NAMEIt = optionJson.find(HNEPDefine::ROOM_NAME);
 
-  // auto FSU_PORTIt = optionJson.find(HNEPDefine::FSU_PORT);
-  // auto FSU_ADDRESSIt = optionJson.find(HNEPDefine::FSU_ADDRESS);
-
-  // if (FSU_IPIt == optionJson.end() || FSU_IDIt == optionJson.end() || HARDWARE_VERSIONIt == optionJson.end() ||
-  //     FSU_PORTIt == optionJson.end() || FSU_ADDRESSIt == optionJson.end() ||
-  //     std::string(*FSU_IPIt) != m_cfg->localInfoConf.SUIP || std::string(*FSU_IDIt) != m_cfg->localInfoConf.FSUID ||
-  //     std::string(*HARDWARE_VERSIONIt) != m_cfg->localInfoConf.hardwareVersion ||
-  //     std::string(*FSU_PORTIt) != m_cfg->serverOption->port ||
-  //     std::string(*FSU_ADDRESSIt) != m_cfg->serverOption->address) {
-  //   optionJson[HNEPDefine::FSU_IP] = m_cfg->localInfoConf.SUIP;
-  //   optionJson[HNEPDefine::FSU_ID] = m_cfg->localInfoConf.FSUID;
-
-  //   optionJson[HNEPDefine::HARDWARE_VERSION] = m_cfg->localInfoConf.hardwareVersion;
-
-  //   optionJson[HNEPDefine::FSU_PORT] = m_cfg->serverOption->port;
-  //   optionJson[HNEPDefine::FSU_ADDRESS] = m_cfg->serverOption->address;
-  //   return true;
-  // }
+  if (FSU_IDIt == optionJson.end() || FSU_IPIt == optionJson.end() || FSU_PORTIt == optionJson.end() ||
+      FSU_ADDRESSIt == optionJson.end() || SITE_IDIt == optionJson.end() || SITE_NAMEIt == optionJson.end() ||
+      ROOM_IDIt == optionJson.end() || ROOM_NAMEIt == optionJson.end() ||
+      std::string(*FSU_IDIt) != m_cfg->localInfoConf.FSUID || std::string(*FSU_IPIt) != m_cfg->localInfoConf.FSUIP ||
+      std::string(*FSU_PORTIt) != m_cfg->serverOption->port ||
+      std::string(*FSU_ADDRESSIt) != m_cfg->serverOption->address ||
+      std::string(*SITE_IDIt) != m_cfg->localInfoConf.SiteID ||
+      std::string(*SITE_NAMEIt) != m_cfg->localInfoConf.SiteName ||
+      std::string(*ROOM_IDIt) != m_cfg->localInfoConf.RoomID ||
+      std::string(*ROOM_NAMEIt) != m_cfg->localInfoConf.RoomName) {
+    optionJson[HNEPDefine::FSU_ID] = m_cfg->localInfoConf.FSUID;
+    optionJson[HNEPDefine::FSU_IP] = m_cfg->localInfoConf.FSUIP;
+    optionJson[HNEPDefine::FSU_PORT] = m_cfg->serverOption->port;
+    optionJson[HNEPDefine::FSU_ADDRESS] = m_cfg->serverOption->address;
+    optionJson[HNEPDefine::SITE_ID] = m_cfg->localInfoConf.SiteID;
+    optionJson[HNEPDefine::SITE_NAME] = m_cfg->localInfoConf.SiteName;
+    optionJson[HNEPDefine::ROOM_ID] = m_cfg->localInfoConf.RoomID;
+    optionJson[HNEPDefine::ROOM_NAME] = m_cfg->localInfoConf.RoomName;
+    return true;
+  }
   return false;
 }
 
 //设置动态参数
 bool HNEPCenter::SetDynamicOption(const XnorthOption& northOption, std::string& result) {
-  // nlohmann::json optionJson = nlohmann::json::parse(northOption.option());
-  // bool updateFlag = m_clientMgr->GetClientOption(northOption.id(), optionJson);
-  // if (GetFixedOption(optionJson)) updateFlag = true;
-  // if (GetGlobalOption(optionJson)) updateFlag = true;
+  nlohmann::json optionJson = nlohmann::json::parse(northOption.option());
+  bool updateFlag = m_clientMgr->GetClientOption(northOption.id(), optionJson);
+  if (GetFixedOption(optionJson)) updateFlag = true;
+  if (GetGlobalOption(optionJson)) updateFlag = true;
   // if (m_ftpServerMgr->GetOption(optionJson)) updateFlag = true;
 
-  // //可能被SC修改的信息
-  // if (m_server->GetOption(optionJson)) updateFlag = true;
-  // if (updateFlag) {
-  //   XnorthOption northOptionCopy;
-  //   northOptionCopy.CopyFrom(northOption);
-  //   northOptionCopy.set_option(optionJson.dump());
-  //   result = northOptionCopy.SerializeAsString();
-  //   return true;
-  // }
+  //可能被SC修改的信息
+  if (m_server->GetOption(optionJson)) updateFlag = true;
+  if (updateFlag) {
+    XnorthOption northOptionCopy;
+    northOptionCopy.CopyFrom(northOption);
+    northOptionCopy.set_option(optionJson.dump());
+    result = northOptionCopy.SerializeAsString();
+    return true;
+  }
   return false;
 }
 

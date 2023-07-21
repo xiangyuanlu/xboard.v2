@@ -2,7 +2,7 @@
 #include "HNEP_client_center.h"
 #include "HNEP_conf.h"
 #include "HNEP_indexer.h"
-// #include "HNEP_server.h"
+#include "HNEP_server.h"
 #include "internal/pkg/proto/north/north.pb.h"
 #include "src/b_center.h"
 
@@ -72,7 +72,7 @@ class HNEPCenter : public BCenter {
  private:
   std::unique_ptr<HNEPConf> m_cfg;
 
-  // std::unique_ptr<HNEPServer> m_server;           //服务端
+  std::unique_ptr<HNEPServer> m_server;           //服务端
   std::shared_ptr<HNEPClientCenter> m_clientMgr;  //客户端
 
   // HNEPIndexer m_indexer;  //索引器

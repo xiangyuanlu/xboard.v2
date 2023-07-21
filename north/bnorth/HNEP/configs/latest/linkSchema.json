@@ -76,15 +76,15 @@
                             "readonly": true
                         }
                     },
-                    "SiteID": {
-                        "title": "站点编码",
+                    "FSU_MAC": {
+                        "title": "FSU的MAC地址",
                         "type": "string",
-                        "err:options": {
-                            "required": "不能为空"
+                        "ui:options": {
+                            "readonly": true
                         }
                     },
-                    "RoomID": {
-                        "title": "物理机房编码",
+                    "SiteID": {
+                        "title": "站点编码",
                         "type": "string",
                         "err:options": {
                             "required": "不能为空"
@@ -97,17 +97,19 @@
                             "required": "不能为空"
                         }
                     },
+                    "RoomID": {
+                        "title": "机房编码",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        }
+                    },
                     "RoomName": {
                         "title": "机房名称",
                         "type": "string",
                         "err:options": {
                             "required": "不能为空"
                         }
-                    },
-                    "whiteList": {
-                        "default": "0.0.0.0",
-                        "ui:hidden": true,
-                        "type": "string"
                     }
                 }
             },

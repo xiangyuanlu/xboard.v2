@@ -25,14 +25,6 @@ struct DebugConf {
   XPACK(O(commandList, debugInterval, registerCycle, varifySign));
 };
 
-struct HeartbeatConf {
-  int regularCycle;       //正常心跳周期
-  int disconnectedCycle;  //通信异常后的心跳周期
-  int failureThreshold;   //心跳失败触发异常的次数
-  int perRetryTimes;      //每次心跳的重试次数
-  XPACK(O(regularCycle, disconnectedCycle, failureThreshold, perRetryTimes));
-};
-
 struct AlarmConf {
   int unreportedMaxCount;       //未上报告警保留最大条数
   int unreportedRetentionHour;  //未上报告警保留最大时长
@@ -46,10 +38,9 @@ struct AlarmConf {
 
 struct HNEPConf {
   BCommonConf commonConf;
-  SUInfoConf localInfoConf;
+  SUInfoConf localInfoConf;  // SU信息全部来自于界面而不是配置
   DebugConf debugConf;
-  HeartbeatConf heartbeatConf;
   AlarmConf alarmConf;
   std::shared_ptr<SoapServerOption> serverOption;  //端口、路径、白名单
-  XPACK(O(commonConf, localInfoConf, debugConf, heartbeatConf, alarmConf));
+  XPACK(O(commonConf, debugConf, alarmConf));
 };

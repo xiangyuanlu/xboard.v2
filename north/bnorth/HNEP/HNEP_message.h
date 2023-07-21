@@ -133,7 +133,7 @@ struct TDevConf {
   std::string DevDescribe;    //设备描述信息（包含设备的安装位置）
   std::string ConfRemark;     //配置预留字段
   TSignalList Signals;        //监控点信号配置信息
-  XPACK(X(F(ATTR), DeviceID, , DeviceName, SiteID, RoomID, SiteName, RoomName, DeviceType, DeviceSubType, Model, Brand,
+  XPACK(X(F(ATTR), DeviceID, DeviceName, SiteID, RoomID, SiteName, RoomName, DeviceType, DeviceSubType, Model, Brand,
           RatedCapacity, Version, BeginRunTime, DevDescribe, ConfRemark),
         O(Signals));
 };
@@ -316,14 +316,13 @@ struct SetFTPInfo {
 };
 using SetFTPAckInfo = CommonACKInfo<>;
 
-//时间同步
-// SetTimeAckInfo用CommonACKInfo
-struct SetTimeInfo {
+//时间同步TIME_CHECK
+struct TimeCheckInfo {
   std::string FSUID;  // FSUID号
   TimeInfo Time;      //本机时间
   XPACK(O(FSUID, Time));
 };
-using SetTimeAckInfo = CommonACKInfo<>;
+using TimeCheckAckInfo = CommonACKInfo<>;
 
 //获取FSU状态信息
 // GetFSUStatusInfo用FSUInfo
@@ -336,18 +335,16 @@ struct GetFSUStatusAckInfo {
   XPACK(O(FSUID, TFSUStatus, Result, FailureCause));
 };
 
-//更新FSU状态信息获取周期
-// UpdateFSUStatusAckInfo用CommonACKInfo
-struct UpdateFSUStatusInfo {
+//更新FSU状态信息获取周期UPDATE_FSUINFO_INTERVAL
+struct UpdateFSUIntervalInfo {
   std::string FSUID;  // FSU设备的ID号，当SC需向所有的FSU发送更新状态获取周期请求时，FSUID取值为’NULL‘
   short Interval;  // FSU状态信息获取周期值，以秒(s)为单位
 };
-using UpdateFSUStatusAckInfo = CommonACKInfo<>;
+using UpdateFSUIntervalAckInfo = CommonACKInfo<>;
 
-// 重启FSU
-// RebootInfo用FSUInfo，RebootAckInfo用CommonACKInfo
-using RebootInfo = FSUInfo;
-using RebootAckInfo = CommonACKInfo<>;
+// 重启FSUSET_FSUREBOOT
+using SetFSURebootInfo = FSUInfo;
+using SetFSURebootAckInfo = CommonACKInfo<>;
 
 //请求动环设备配置数据
 // GetDevConfAckInfo用CommonACKInfo<TDevConf>;
@@ -362,13 +359,13 @@ struct TDevConfList {
 };
 using GetDevConfAckInfo = CommonACKInfo<TDevConfList>;
 
-//上报动环设备的配置数据
-using UploadDevConfInfo = SimpleValuesInfo<DeviceList<TDevConf>>;
-using UploadDevConfAckInfo = CommonACKInfo<>;
+//上报动环设备的配置数据SEND_DEV_CONF_DATA
+using SendDevConfDataInfo = SimpleValuesInfo<DeviceList<TDevConf>>;
+using SendDevConfDataAckInfo = CommonACKInfo<>;
 
-//写动环设备的配置数据
-using SetDevConfInfo = SimpleValuesInfo<TDevConf>;
-struct SetDevConfAckInfo {
+//写动环设备的配置数据SET_DEV_CONF_DATA
+using SetDevConfDataInfo = SimpleValuesInfo<TDevConf>;
+struct SetDevConfDataAckInfo {
   std::string FSUID;                     // FSUID号
   EnumResult Result;                     // 1:SUCCESS或 0:FAILURE
   std::string FailureCause;              // 失败原因

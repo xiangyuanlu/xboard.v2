@@ -19,6 +19,7 @@ struct HNEPSCConf {
   std::string name;      // 认证用户名
   std::string password;  // 认证密码
   std::string IP;        // SC IP,用于标识
+  std::string port;      // SC port,用于回显
   std::string URL;       // SC webservice URL
 };
 
@@ -38,7 +39,7 @@ class HNEPClient : public BClient, public FailedAlarmRecorder {
 
   bool UpdateOption(const nlohmann::json& sourceJson) override;
 
-  bool GetOption(nlohmann::json& result, bool includeTemplate = true) override { return false; }
+  bool GetOption(nlohmann::json& result, bool includeTemplate = true) override;
 
   void Start() override;
 
