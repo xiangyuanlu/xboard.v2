@@ -16,6 +16,7 @@ target_sources(${TARGET_NAME} PRIVATE
 ./CTCC_indexer.cpp
 ./CTCC_util.cpp
 ./CTCC_stdconfig_option.cpp
+./CTCC_rule_center.cpp
 ./failed_alarm_recorder.cpp
 ./container/t_semaphore_container.cpp
 ./container/control_spot_container.cpp
