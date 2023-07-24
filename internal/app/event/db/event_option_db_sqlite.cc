@@ -965,13 +965,38 @@ int EventOptionDBSqlite::PrivateGetEvent(const EventInfoReq *request, EventInfoR
       auto desc = response->add_events();
       EventApp::GetInstance()->EventInfoToPB(eventInfo, desc);
     }
-    total = std::max(total, m_currentSize.load());
+    // total = std::max(total, m_currentSize.load());
+    // total = std::min(total, m_maxEvent);
+  }
+  sqlite3_finalize(stmtGet);
+  stmtGet = NULL;
+
+  sqlite3_stmt *stmtCount{NULL};
+  if (stmtCount == NULL) {
+    std::string sql = "SELECT count(id) from event " + strWhere;
+    rc = sqlite3_prepare_v2(m_db, sql.c_str(), sql.size(), &stmtCount, NULL);
+    if (rc != SQLITE_OK) {
+      if (stmtCount != NULL) {
+        sqlite3_finalize(stmtCount);
+        stmtCount = NULL;
+      }
+      Error("sqlite3_prepare_v2 sql:{} failed.", sql.c_str());
+      return SQLITE_EXEC_ERROR;
+    }
+  }
+  sqlite3_reset(stmtCount);
+
+  while (sqlite3_step(stmtCount) == SQLITE_ROW) {
+    char *count_char = (char *)sqlite3_column_text(stmtCount, 0);
+    int count_get = std::atoi(count_char);
+    total = std::max(total, count_get);
     total = std::min(total, m_maxEvent);
+    break;
   }
 
   response->set_total(total);
-  sqlite3_finalize(stmtGet);
-  stmtGet = NULL;
+  sqlite3_finalize(stmtCount);
+  stmtCount = NULL;
   return SUCCESS_X;
 }
 
