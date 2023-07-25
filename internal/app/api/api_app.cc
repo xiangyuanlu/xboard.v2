@@ -262,22 +262,21 @@ int ApiApp::Start() {
                            std::bind(&ApiApp::PostDisableSubtitute, this, std::placeholders::_1));
 
     //增加定值功能接口
-    api_server_->onRequest(
-        "POST", "/listSettingGroups", std::bind(&ApiApp::ListSettingGroups, this, std::placeholders::_1));
-    api_server_->onRequest(
-        "POST", "/getSettingGroupPreset", std::bind(&ApiApp::GetSettingGroupPreset, this, std::placeholders::_1));
-    api_server_->onRequest(
-        "POST", "/getEnableSettingGroupPreset", std::bind(&ApiApp::GetEnableSettingGroupPreset, this, std::placeholders::_1));
-    api_server_->onRequest(
-        "POST", "/beginUpdateSettingGroupPreset", std::bind(&ApiApp::BeginUpdateSettingGroupPreset, this, std::placeholders::_1));
-    api_server_->onRequest(
-        "POST", "/commitUpdateSettingGroupPreset", std::bind(&ApiApp::CommitUpdateSettingGroupPreset, this, std::placeholders::_1));
-    api_server_->onRequest(
-        "POST", "/enableSettingGroupPreset", std::bind(&ApiApp::EnableSettingGroupPreset, this, std::placeholders::_1));
-    api_server_->onRequest(
-        "POST", "/listSetPoints", std::bind(&ApiApp::ListSetPoints, this, std::placeholders::_1));
-    api_server_->onRequest(
-        "POST", "/batchUpdateSetPoints", std::bind(&ApiApp::BatchUpdateSetPoints, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/listSettingGroups",
+                           std::bind(&ApiApp::ListSettingGroups, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/getSettingGroupPreset",
+                           std::bind(&ApiApp::GetSettingGroupPreset, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/getEnableSettingGroupPreset",
+                           std::bind(&ApiApp::GetEnableSettingGroupPreset, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/beginUpdateSettingGroupPreset",
+                           std::bind(&ApiApp::BeginUpdateSettingGroupPreset, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/commitUpdateSettingGroupPreset",
+                           std::bind(&ApiApp::CommitUpdateSettingGroupPreset, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/enableSettingGroupPreset",
+                           std::bind(&ApiApp::EnableSettingGroupPreset, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/listSetPoints", std::bind(&ApiApp::ListSetPoints, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/batchUpdateSetPoints",
+                           std::bind(&ApiApp::BatchUpdateSetPoints, this, std::placeholders::_1));
     //以独立的线程运行
     Info("api app started success ip:{} port:{}", cfg_->ip, cfg_->port);
     std::thread tm([&] { api_base_->loop(); });
@@ -2905,10 +2904,12 @@ void ApiApp::sendERROR1(const handy::HttpConnPtr &conn, int ret, const std::stri
   }
 }
 
-void ApiApp::sendERROR2(const handy::HttpConnPtr &conn, const std::string &resp_data, int ret, const std::string &err_msg) {
+void ApiApp::sendERROR2(const handy::HttpConnPtr &conn, const std::string &resp_data, int ret,
+                        const std::string &err_msg) {
   try {
     //避免不必要的内存复制
-    conn.getResponse().body = "{\"data\":" + resp_data + ",\"error_code\":" + std::to_string(ret) + ",\"error_msg\":\"" + err_msg + "\"}";
+    conn.getResponse().body =
+        "{\"data\":" + resp_data + ",\"error_code\":" + std::to_string(ret) + ",\"error_msg\":\"" + err_msg + "\"}";
     conn.sendResponse();
     // counter_map_["success"]->Increment();
   } catch (...) {
@@ -3169,12 +3170,12 @@ void ApiApp::PostEventExport(const handy::HttpConnPtr &conn) {
 
   conn.sendFile(response.file_name());
 
-  std::string path = response.file_name().substr(0, response.file_name().find_last_of("/"));
-  xbrother::util::RemovePath(path);
+  // std::string path = response.file_name().substr(0, response.file_name().find_last_of("/"));
+  // xbrother::util::RemovePath(path);
   //成功则构造返回值
-  std::string json;
-  MessageToJsonString(response, &json);
-  sendOK2(conn, json);
+  // std::string json;
+  // MessageToJsonString(response, &json);
+  // sendOK2(conn, json);
 }
 
 void ApiApp::PostAlarmRule(const handy::HttpConnPtr &conn) {

@@ -1,5 +1,7 @@
 #include "internal/app/event/event_app.h"
 
+#include <malloc.h>
+
 #include <OpenXLSX.hpp>
 #include <ctime>
 #include <sstream>
@@ -660,20 +662,29 @@ int EventApp::GetRuleSchema(const Empty* request, StringData* response) {
 }
 
 int EventApp::PostEventExport(const EventExportReq* request, EventExportResp* response) {
+  return Event2Csv(request, response);
+}
+
+int EventApp::Event2Xlsx(const EventExportReq* request, EventExportResp* response) {
   auto startTime = std::chrono::high_resolution_clock::now();
   std::vector<EventInfo> vecInfo;
   uint32_t availableMem;
   xbrother::util::GetSysAvailableMem(availableMem);
   EventOptionDBHelper::GetInstance()->GetOptionDB()->ExportEvent(request, vecInfo);
+  Info("Export event size:{}", vecInfo.size());
+  auto endTime = std::chrono::high_resolution_clock::now();
+  auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime).count();
+  Info("PostEventExport take time:{}ms", duration);
   // std::cout << "Tmp event size:" << vecInfo.size() * sizeof(EventInfo) << std::endl;
   // std::cout << "event.xlsx size:" << vecInfo.size() * 3.5 << std::endl;
 
   Info("free memory:{}k", availableMem);
   auto eventCache = (vecInfo.size() * sizeof(EventInfo)) / 1024;  //单位kb
-  if ((vecInfo.size() * 3.5 + eventCache) > 0.8 * availableMem) {
+  if ((vecInfo.size() * 2.5 + eventCache) > 0.8 * availableMem) {
     return MEMORY_NOT_ENOUGH_ERROR;
   }
 
+  auto startTime1 = std::chrono::high_resolution_clock::now();
   struct tm* tmp;
   char creatbuf[64], recoverbuf[64], comfrimbuf[64];
   int index = 1;
@@ -744,11 +755,79 @@ int EventApp::PostEventExport(const EventExportReq* request, EventExportResp* re
 
   doc.save();
   response->set_file_name(path + evnetFile);
-  Info("Event export success:{}", count);
+  auto endTime1 = std::chrono::high_resolution_clock::now();
+  auto duration1 = std::chrono::duration_cast<std::chrono::milliseconds>(endTime1 - startTime1).count();
+  Info("Event save to xlsx take time:{}ms", duration1);
+
+  return SUCCESS_X;
+}
+
+int EventApp::Event2Csv(const EventExportReq* request, EventExportResp* response) {
+  auto startTime = std::chrono::high_resolution_clock::now();
+  std::vector<EventInfo> vecInfo;
+  uint32_t availableMem;
+  xbrother::util::GetSysAvailableMem(availableMem);
+  EventOptionDBHelper::GetInstance()->GetOptionDB()->ExportEvent(request, vecInfo);
+  if (vecInfo.empty()) {
+    return SUCCESS_X;
+  }
+  Info("Export event size:{}", vecInfo.size());
 
   auto endTime = std::chrono::high_resolution_clock::now();
   auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime).count();
   Info("PostEventExport take time:{}ms", duration);
+
+  Info("free memory:{}k", availableMem);
+  auto eventCache = (vecInfo.size() * sizeof(EventInfo)) / 1024;  //单位kb
+  if ((vecInfo.size() * 0.1 + eventCache) > 0.8 * availableMem) {
+    return MEMORY_NOT_ENOUGH_ERROR;
+  }
+
+  auto startTime1 = std::chrono::high_resolution_clock::now();
+  string path = "/home/xbrother/tmpevent/";
+  string evnetFile = "event.csv";
+  xbrother::util::MakePath(path);
+  std::ofstream file(path + evnetFile);
+  file << "等级,告警内容,告警位置,监控对象,产生时间,恢复时间,告警类型,告警阈值,触发值,确认状态,确认人,确认时间,确认描述"
+       << std::endl;
+  struct tm* tmp;
+  char creatbuf[64], recoverbuf[64], comfrimbuf[64];
+  for (auto& eventInfo : vecInfo) {
+    memset(creatbuf, 0, 64);
+    memset(recoverbuf, 0, 64);
+    memset(comfrimbuf, 0, 64);
+    time_t ct(eventInfo.state.createtime);
+    tmp = localtime(&ct);
+    strftime(creatbuf, 64, "%Y-%m-%d %H:%M:%S", tmp);
+    if (eventInfo.state.recovetime > 0) {
+      time_t rt(eventInfo.state.recovetime);
+      tmp = localtime(&rt);
+      strftime(recoverbuf, 64, "%Y-%m-%d %H:%M:%S", tmp);
+    } else {
+      memcpy(recoverbuf, "未恢复", 64);
+    }
+    if (eventInfo.state.confrimtime > 0) {
+      time_t ft(eventInfo.state.confrimtime);
+      tmp = localtime(&ft);
+      strftime(comfrimbuf, 64, "%Y-%m-%d %H:%M:%S", tmp);
+    } else {
+      memcpy(comfrimbuf, "未确认", 64);
+    }
+
+    file << m_mapAlarmLevel[eventInfo.level] << "," << eventInfo.description << "," << eventInfo.resourceInfo.location
+         << "," << eventInfo.resourceInfo.name << "," << recoverbuf << "," << m_mapAlarmType[eventInfo.type] << ","
+         << eventInfo.state.threshold << "," << eventInfo.state.snapshot << ","
+         << m_mapConfirmStatus[eventInfo.state.status] << "," << eventInfo.state.processor << "," << comfrimbuf << ","
+         << eventInfo.state.description << std::endl;
+  }
+  file.close();
+
+  auto endTime1 = std::chrono::high_resolution_clock::now();
+  auto duration1 = std::chrono::duration_cast<std::chrono::milliseconds>(endTime1 - startTime1).count();
+  Info("Save event to csv take time:{}ms", duration1);
+
+  response->set_file_name(path + evnetFile);
+  malloc_trim(0);
   return SUCCESS_X;
 }
 

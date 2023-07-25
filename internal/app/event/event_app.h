@@ -128,6 +128,9 @@ class EventApp : public IApp {
   int ProcessSpotValue(std::shared_ptr<SpotValue> boardinfo, std::shared_ptr<std::vector<SpotValue>> values);
   int ProcessSpotValue(SpotValue boardinfo, std::vector<SpotValue> values);
 
+  int Event2Xlsx(const EventExportReq* request, EventExportResp* response);
+  int Event2Csv(const EventExportReq* request, EventExportResp* response);
+
   //线程相关
   int TimerLoop();      //定时器循环检测
   int RecvSpotValue();  //接收测点数据
