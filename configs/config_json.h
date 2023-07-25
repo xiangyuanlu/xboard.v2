@@ -1,117 +1,138 @@
 #pragma once
 
-const std::string agents_json =
-    "{\n"
-    "\t\"agents\": [\n"
-    "\t\t{\n"
-    "\t\t\t\"name\": \"ModbusAgent\",\n"
-    "\t\t\t\"desc\": \"modbusЭ��ɼ��������\",\n"
-    "\t\t\t\"plugin\": \"libmodbus_driver.so\",\n"
-    "\t\t\t\"version\": \"0.0.1\",\n"
-    "\t\t\t\"updated_at\": 1646480106,\n"
-    "\t\t\t\"protocols\": [\n"
-    "\t\t\t\t\"modbusRTU\",\n"
-    "\t\t\t\t\"modbusRTU_HALF\",\n"
-    "\t\t\t\t\"modbusRTU_PDU\",\n"
-    "\t\t\t\t\"modbusTCP\",\n"
-    "\t\t\t\t\"modbusASCII\"\n"
-    "\t\t\t],\n"
-    "\t\t\t\"path\": \"local\"\n"
-    "\t\t},\n"
-    "\t\t{\n"
-    "\t\t\t\"name\": \"LecsAgent\",\n"
-    "\t\t\t\"desc\": \"lecsЭ��ɼ��������\",\n"
-    "\t\t\t\"plugin\": \"liblecs_driver.so\",\n"
-    "\t\t\t\"version\": \"0.0.1\",\n"
-    "\t\t\t\"updated_at\": 1646480106,\n"
-    "\t\t\t\"protocols\": [\n"
-    "\t\t\t\t\"lecs\",\n"
-    "\t\t\t\t\"lecsExtend\"\n"
-    "\t\t\t],\n"
-    "\t\t\t\"path\": \"local\"\n"
-    "\t\t},\n"
-    "\t\t{\n"
-    "\t\t\t\"name\": \"SantakAgent\",\n"
-    "\t\t\t\"desc\": \"santakЭ��ɼ��������\",\n"
-    "\t\t\t\"plugin\": \"libsantak_driver.so\",\n"
-    "\t\t\t\"version\": \"0.0.1\",\n"
-    "\t\t\t\"updated_at\": 1646480106,\n"
-    "\t\t\t\"protocols\": [\n"
-    "\t\t\t\t\"santak\"\n"
-    "\t\t\t],\n"
-    "\t\t\t\"path\": \"local\"\n"
-    "\t\t},\n"
-    "\t\t{\n"
-    "\t\t\t\"name\": \"SnmpAgent\",\n"
-    "\t\t\t\"desc\": \"snmpЭ��ɼ��������\",\n"
-    "\t\t\t\"plugin\": \"libsnmp_driver.so\",\n"
-    "\t\t\t\"version\": \"0.0.1\",\n"
-    "\t\t\t\"updated_at\": 1646480106,\n"
-    "\t\t\t\"protocols\": [\n"
-    "\t\t\t\t\"snmp\"\n"
-    "\t\t\t],\n"
-    "\t\t\t\"path\": \"local\"\n"
-    "\t\t},\n"
-    "\t\t{\n"
-    "\t\t\t\"name\": \"DigitalAgent\",\n"
-    "\t\t\t\"desc\": \"���ð���IO�ɼ��������\",\n"
-    "\t\t\t\"plugin\": \"libdigital_driver.so\",\n"
-    "\t\t\t\"version\": \"0.0.1\",\n"
-    "\t\t\t\"updated_at\": 1646480106,\n"
-    "\t\t\t\"protocols\": [\n"
-    "\t\t\t\t\"rainbowC02\",\n"
-    "\t\t\t\t\"rainbowC\",\n"
-    "\t\t\t\t\"rainbowB\"\n"
-    "\t\t\t],\n"
-    "\t\t\t\"path\": \"local\"\n"
-    "\t\t},\n"
-    "\t\t{\n"
-    "\t\t\t\"name\": \"VirtualAgent\",\n"
-    "\t\t\t\"desc\": \"���������豸�ɼ��������\",\n"
-    "\t\t\t\"plugin\": \"libvirtual_driver.so\",\n"
-    "\t\t\t\"version\": \"0.0.1\",\n"
-    "\t\t\t\"updated_at\": 1646480106,\n"
-    "\t\t\t\"protocols\": [\n"
-    "\t\t\t\t\"virtual\"\n"
-    "\t\t\t],\n"
-    "\t\t\t\"path\": \"local\"\n"
-    "\t\t},\n"
-    "\t\t{\n"
-    "\t\t\t\"name\": \"AssetAgent\",\n"
-    "\t\t\t\"desc\": \"�����ʲ���V4.8�����ɼ��������\",\n"
-    "\t\t\t\"plugin\": \"libasset_driver.so\",\n"
-    "\t\t\t\"version\": \"0.0.1\",\n"
-    "\t\t\t\"updated_at\": 1646480106,\n"
-    "\t\t\t\"protocols\": [\n"
-    "\t\t\t\t\"asset\"\n"
-    "\t\t\t],\n"
-    "\t\t\t\"path\": \"local\"\n"
-    "\t\t},\n"
-    "\t\t{\n"
-    "\t\t\t\"name\": \"CommonAgent\",\n"
-    "\t\t\t\"desc\": \"ͨ��Э��������\",\n"
-    "\t\t\t\"plugin\": \"libcommon_driver.so\",\n"
-    "\t\t\t\"version\": \"0.0.1\",\n"
-    "\t\t\t\"updated_at\": 1646480106,\n"
-    "\t\t\t\"protocols\": [\n"
-    "\t\t\t\t\"common\"\n"
-    "\t\t\t],\n"
-    "\t\t\t\"path\": \"local\"\n"
-    "\t\t},\n"
-    "\t\t{\n"
-    "\t\t\t\"name\": \"TestAgent\",\n"
-    "\t\t\t\"desc\": \"���Բɼ��������\",\n"
-    "\t\t\t\"plugin\": \"libtest_driver.so\",\n"
-    "\t\t\t\"version\": \"0.0.1\",\n"
-    "\t\t\t\"updated_at\": 1646480106,\n"
-    "\t\t\t\"protocols\": [\n"
-    "\t\t\t\t\"test\"\n"
-    "\t\t\t],\n"
-    "\t\t\t\"path\": \"local\"\n"
-    "\t\t}\n"
-    "\t]\n"
-    "}\n";
-
+const std::string agents_json = R"(
+{
+	"agents": [
+		{
+			"name": "ModbusAgent",
+			"desc": "modbus协议采集代理组件",
+			"plugin": "libmodbus_driver.so",
+			"version": "1.0.0",
+			"updated_at": 1687353062,
+			"protocols": [
+				"modbusRTU",
+				"modbusRTU_HALF",
+				"modbusRTU_PDU",
+				"modbusTCP",
+				"modbusASCII"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "LecsAgent",
+			"desc": "lecs协议采集代理组件",
+			"plugin": "liblecs_driver.so",
+			"version": "1.0.0",
+			"updated_at": 1687353062,
+			"protocols": [
+				"lecs",
+				"lecsExtend"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "SantakAgent",
+			"desc": "santak协议采集代理组件",
+			"plugin": "libsantak_driver.so",
+			"version": "1.0.0",
+			"updated_at": 1687353062,
+			"protocols": [
+				"santak"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "SnmpAgent",
+			"desc": "snmp协议采集代理组件",
+			"plugin": "libsnmp_driver.so",
+			"version": "1.0.0",
+			"updated_at": 1687353062,
+			"protocols": [
+				"snmp"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "DigitalAgent",
+			"desc": "共济板载IO采集代理组件",
+			"plugin": "libiio_driver.so",
+			"version": "1.0.0",
+			"updated_at": 1687353062,
+			"protocols": [
+				"rainbowC02",
+				"rainbowC",
+				"rainbowB"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "VirtualAgent",
+			"desc": "共济虚拟设备采集代理组件",
+			"plugin": "libvirtual_driver.so",
+			"version": "1.0.0",
+			"updated_at": 1687353062,
+			"protocols": [
+				"virtual"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "AssetAgent",
+			"desc": "共济资产条V4.8驱动采集代理组件",
+			"plugin": "libasset_driver.so",
+			"version": "1.0.0",
+			"updated_at": 1687353062,
+			"protocols": [
+				"asset"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "UniverseAgent",
+			"desc": "通用协议代理组件",
+			"plugin": "libuniverse_driver.so",
+			"version": "1.0.0",
+			"updated_at": 1687353062,
+			"protocols": [
+				"common"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "HttpAgent",
+			"desc": "http协议采集代理组件",
+			"plugin": "libhttp_driver.so",
+			"version": "1.0.0",
+			"updated_at": 1687353062,
+			"protocols": [
+				"http"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "IEC61850Agent",
+			"desc": "iec61850协议采集代理组件",
+			"plugin": "libiec61850_driver.so",
+			"version": "@TESTVER@",
+			"updated_at": 1687353062,
+			"protocols": [
+				"iec61850"
+			],
+			"path": "local",
+			"builtin": 1
+		}
+	]
+}
+)";
 const std::string api_json =
     "{\n"
     "\t\"ip\": \"0.0.0.0\",\n"

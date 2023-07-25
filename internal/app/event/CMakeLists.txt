@@ -20,12 +20,12 @@ include(asio)
 # include(XLib)
 # include(protobuf)
 
-target_include_directories(${TARGET_NAME} PUBLIC 
+target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}/../../../"
 "${CMAKE_CURRENT_LIST_DIR}/../../../third_party/rapidjson-1.1.0/include"
 )
 
-target_sources(${TARGET_NAME} PRIVATE 
+target_sources(${TARGET_NAME} PRIVATE
 "event_app.cc"
 "assembly_info.cc"
 "./db/event_option_db_helper.cc"
@@ -45,12 +45,12 @@ target_sources(${TARGET_NAME} PRIVATE
 "./mq/event_queue.cc")
 
 target_compile_definitions(${TARGET_NAME} PUBLIC "CMAKE_INCLUDE_NORTH")
-target_link_libraries(${TARGET_NAME} 
+target_link_libraries(${TARGET_NAME}
 # xlib::error
-# xlib::utils 
-# protobuf::libprotobuf 
+# xlib::utils
+# protobuf::libprotobuf
 # platform_pkg
-sqlite3 
+sqlite3
 nlohmann_json
 appmgr
 cinatra

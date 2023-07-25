@@ -21,7 +21,6 @@ target_sources(${TARGET_NAME} PRIVATE
 
 ./file/b_file_csv.cpp
 ./file/b_file_xml.cpp
-./file/CTCC/ctcc_file_xml.cpp
 
 ./storage/b_storage_abstract.cpp
 ./storage/b_storage_absolute.cpp
@@ -34,14 +33,6 @@ target_sources(${TARGET_NAME} PRIVATE
 ./storage/b_storage_db_helper.cpp
 ./storage/b_storage_data_convert.cpp
 
-
-./storage/CTCC/ctcc_storage_absolute.cpp
-./storage/CTCC/ctcc_storage_interval.cpp
-./storage/CTCC/ctcc_storage_precent.cpp
-./storage/CTCC/ctcc_storage_multiple.cpp
-./storage/CTCC/ctcc_storage_mgr.cpp
-
-
 ./log/b_log.cpp
 
 )
@@ -53,20 +44,20 @@ set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 include(XLib)
 include(rapidcsv)
 include(nlohmann_json)
-include(fineftp)
+# include(fineftp)
 include(sqlite3)
 
 target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}"
 "${CMAKE_CURRENT_LIST_DIR}/../../../" #根目录
-"${CMAKE_CURRENT_LIST_DIR}/../../../third_party/fineftp-server/fineftp-server/include"
+# "${CMAKE_CURRENT_LIST_DIR}/../../../third_party/fineftp-server/fineftp-server/include"
 )
 
 target_link_libraries(${TARGET_NAME} PUBLIC
     northor::webservice
     platform_pkg
     rapidcsv
-    fineftp::server
+    # fineftp::server
     sqlite3
 )
 

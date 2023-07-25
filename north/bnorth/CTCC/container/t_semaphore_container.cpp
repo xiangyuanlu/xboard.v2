@@ -17,16 +17,15 @@ ConvertResult Spot2TSemaphore(const SpotProxy<SpotResource>& spotSource, const C
   result.SPID = spotSource.spid;
   int msgSize = spotSource.spotData.spotMessage.size();
   if (msgSize == 0) return ConvertResult::Not_Found;
-  auto index = indexer.SignalType();
+  auto index = indexer.SPType();
   if (msgSize <= index) return ConvertResult::Config_Error;
-
-  auto typeIt = strType2EnumType.find(spotSource.spotData.spotMessage[index]);
-  if (typeIt == strType2EnumType.end()) return ConvertResult::Config_Error;
-  result.Type = typeIt->second;
+  result.Type = EnumType(atoi(spotSource.spotData.spotMessage[index].c_str()));
   result.ReportTime =
       util::UnixTime2Str(spotSource.spotData.spotValuePtr->spotValue.timestamp, CTCCDefine::TIME_FORMAT);
-
-  if (result.Type < EnumType::DO) {
+  if (result.Type < EnumType::TI) {
+    //下越界type,设置为INVALID
+    result.Status = EnumState::INVALID;
+  } else if (result.Type < EnumType::DO) {
     if (result.Type == EnumType::DI) {
       //遥信,上报**含义
       result.Meanings = spotSource.spotData.spotValuePtr->alarmLevel == BNORTH_SPOTALARM_INIT
@@ -42,7 +41,7 @@ ConvertResult Spot2TSemaphore(const SpotProxy<SpotResource>& spotSource, const C
       result.MeasuredVal = spotSource.spotData.spotValuePtr->spotValue.value;
     }
   } else {
-    //遥控遥调,只上报测点
+    //遥控遥调,只上报测点;上越界type,同样设置为INVALID
     result.Status = EnumState::INVALID;
   }
   return ConvertResult::Success;
@@ -87,9 +86,10 @@ bool AllTSemaphoreContainer::Load(
   for (const auto& [thirdDid, deviceSpots] : nodes) {
     DeviceTSemaphores deviceTSemaphores;
     deviceTSemaphores.ID = thirdDid;
-    for (const auto& [spid, spotNode] : deviceSpots.spotProxys) {
+    for (auto& spotPair : deviceSpots.spotProxys) {
       TSemaphore spot;
-      if (TSemaphoreAdapter::ConvertResult::Success != TSemaphoreAdapter::Spot2TSemaphore(spotNode, spotIndexer, spot))
+      if (TSemaphoreAdapter::ConvertResult::Success !=
+          TSemaphoreAdapter::Spot2TSemaphore(spotPair.second, spotIndexer, spot))
         return false;
       deviceTSemaphores.TSemaphores.emplace_back(spot);
     }

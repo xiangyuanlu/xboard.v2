@@ -221,7 +221,10 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::shared_ptr<CollectConf> cfg_;  //服务配置
   bool isV3_;                         // KE版本号
   bool hasEventModule;
+<<<<<<< HEAD
   uint index_;
+=======
+>>>>>>> origin/master
 
   std::shared_ptr<AgentPluginManager> pluginMgr_;                                        //采集插件管理器
   std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;                  //代理名与代理映射

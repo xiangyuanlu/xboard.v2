@@ -39,7 +39,7 @@ sed -i "s/@TIMESTAMP@/$(date +%s)/g" desc.json
 
 cd ../
 
-cp lib* ${targetArch}
+cp libs/* ${targetArch}
 
 tar -cvf $packageName ${targetArch}
 echo "package output path: $targetPwd/$packageName date: $date"

@@ -14,7 +14,7 @@ FilterProcess::~FilterProcess() {}
 int FilterProcess::Init() { return 0; }
 
 int FilterProcess::Unmarshal(const std::string &rule) {
-  if (rule.empty()) return -1;
+  if (rule.empty()) return RETURN_PASS;
   nlohmann::json ruleJS;
   ruleJS = nlohmann::json::parse(rule);
 
@@ -33,13 +33,12 @@ int FilterProcess::Unmarshal(const std::string &rule) {
 
   m_statueEvent = std::make_shared<StatusEventProcess>();
   m_statueEvent->Unmarshal(rule);
-  return 0;
+  return RETURN_NEXT;
 }
 
 int FilterProcess::Process(const SpotValue &spot) {
   //  1.	非val类型（string）的直接过；在事件过滤器里面过滤会比较方便
-  auto valueType =
-      EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
+  auto valueType = EventApp::GetInstance()->GetSpotManager()->GetVualeType(spot.resource_id);
   if (valueType == "string") return RETURN_PASS;
 
   //过滤正常值
@@ -93,8 +92,8 @@ int FilterProcess::FilterByTimes(const SpotValue &spot) {
 int FilterProcess::FilterByInterval(const SpotValue &spot) {
   //按时间过滤
   if (m_timerNode == NULL && !m_alarm) {
-    auto node = EventApp::GetInstance()->GetTimerMgr()->AddTimer(
-        m_filterRule.threshold * 1000, FilterProcess::TimeOutFun, this);
+    auto node = EventApp::GetInstance()->GetTimerMgr()->AddTimer(m_filterRule.threshold * 1000,
+                                                                 FilterProcess::TimeOutFun, this);
     m_timerNode = node;
     m_lastValue = spot;
   }

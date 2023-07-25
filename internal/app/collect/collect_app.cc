@@ -133,6 +133,22 @@ int CollectApp::Init(IAppContext* context) {
   //初始化Agent插件管理器
   pluginMgr_ = std::make_shared<AgentPluginManager>();
 
+  //校验agents.json 避免xboard.v1的配置影响xboard.v2启动
+  if (access(cfg_->agent_manager.agents.c_str(), F_OK) == 0) {
+    try {
+      nlohmann::json js;
+      std::ifstream(cfg_->agent_manager.agents) >> js;
+      auto jsConfig = js["agents"][0];
+      if (!jsConfig.contains("protocols")) {
+        std::ofstream fs(cfg_->agent_manager.agents);
+        fs << agents_json;
+        fs.close();
+      }
+    } catch (const std::exception& e) {
+      Error("while checking agent.json Errors occur:{}", e.what());
+    }
+  }
+
   if (!pluginMgr_ ||
       SUCCESS_X != (ret = pluginMgr_->Init(cfg_->agent_manager.agents, cfg_->agent_manager.protocol_path,
                                            cfg_->agent_manager.alp_protocol_path, cfg_->agent_manager.plugin_path))) {
@@ -1234,6 +1250,7 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
   std::vector<SpotValue> svsNew;
 
   for (auto& sv : svs) {
+<<<<<<< HEAD
     // {
     //   std::lock_guard<std::mutex> guard_(devToSpotsLock_);
     //   devToSpots_[bv.resource_id].emplace(sv.resource_id);
@@ -1248,6 +1265,12 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
   // if ((!checkSpotValueIsSend(bv)) && svsNew.size() == 0) {
   //   return ret;
   // }
+=======
+    {
+      std::lock_guard<std::mutex> guard_(devToSpotsLock_);
+      devToSpots_[bv.resource_id].emplace(sv.resource_id);
+    }
+>>>>>>> origin/master
 
 #ifdef PUSHDIRECT
   //开启数据直推，无需序列化，直接调用下游的接口
