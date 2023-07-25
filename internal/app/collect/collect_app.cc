@@ -1250,7 +1250,6 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
   std::vector<SpotValue> svsNew;
 
   for (auto& sv : svs) {
-<<<<<<< HEAD
     // {
     //   std::lock_guard<std::mutex> guard_(devToSpotsLock_);
     //   devToSpots_[bv.resource_id].emplace(sv.resource_id);
@@ -1265,12 +1264,6 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
   // if ((!checkSpotValueIsSend(bv)) && svsNew.size() == 0) {
   //   return ret;
   // }
-=======
-    {
-      std::lock_guard<std::mutex> guard_(devToSpotsLock_);
-      devToSpots_[bv.resource_id].emplace(sv.resource_id);
-    }
->>>>>>> origin/master
 
 #ifdef PUSHDIRECT
   //开启数据直推，无需序列化，直接调用下游的接口
