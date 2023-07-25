@@ -469,10 +469,11 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
   }
   std::string giInterval = std::string(protocolParams["giInterval"]);
   int intGiInterval = 0;
+  //若有总召间隔参数则用总召间隔，否则使用采集间隔
   if (absl::SimpleAtoi(giInterval, &intGiInterval))
     reportpool->interval_ms = intGiInterval;
   else
-    reportpool->interval_ms = 30000;
+    reportpool->interval_ms = iec61850Board->board_info_->limit_interval;
 
   reportpool->interval_ms = iec61850Board->board_info_->limit_interval;
   if (iec61850Board->model->conn->available() == false) {
@@ -498,8 +499,7 @@ void MmsvalueToString(MmsValue* origin, std::string& result) {
     case MMS_STRUCTURE:
     case MMS_ARRAY: {
       MmsValue_printToBuffer(origin, buffer, 500);
-      result = std::string(
-          buffer);  //这里直接把所有信息扔上来，不仅仅取数据信息
+      result = std::string(buffer);  //这里直接把所有信息扔上来，不仅仅取数据信息
     } break;
     case MMS_BIT_STRING: {
       int size = MmsValue_getBitStringSize(origin);
