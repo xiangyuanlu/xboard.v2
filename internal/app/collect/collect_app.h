@@ -81,7 +81,8 @@ using internal::pkg::proto::setting::ListSetpointsResponse;
 namespace xbrother {
 namespace xboard {
 
-enum DeviceChangeTaskType { DEVICE_UPDATE, DEVICE_DEL };
+enum DeviceChangeTaskType { DEVICE_UPDATE,
+                            DEVICE_DEL };
 
 class CollectApp : public IApp, public ISouthPlatform {
  public:
@@ -220,15 +221,17 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::shared_ptr<CollectConf> cfg_;  //服务配置
   bool isV3_;                         // KE版本号
   bool hasEventModule;
+  uint index_;
 
-  std::shared_ptr<AgentPluginManager> pluginMgr_;                                   //采集插件管理器
-  std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;             //代理名与代理映射
-  std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;             //代理与代理名映射
-  std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;              //设备与代理映射
-  std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;  //测点缓存快照
-  std::unordered_map<std::string, std::shared_ptr<std::unordered_set<std::string>>> devToSpots_;  //设备与测点映射
-  std::unordered_map<std::string, XbrotherStatus> m_mapSpotStatus;  //测点状态，主要存储告警类型。
+  std::shared_ptr<AgentPluginManager> pluginMgr_;                                        //采集插件管理器
+  std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;                  //代理名与代理映射
+  std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;                  //代理与代理名映射
+  std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;                   //设备与代理映射
+  std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;       //测点缓存快照
+  std::unordered_map<std::string, std::unordered_set<std::string>> devToSpots_;          //设备与测点映射
+  std::unordered_map<std::string, XbrotherStatus> m_mapSpotStatus;                       //测点状态，主要存储告警类型。
   std::unordered_map<std::string, std::shared_ptr<SubstituteConfig>> spotToSubstitute_;  //测点与取代配置映射
+  std::unordered_map<std::string, uint> devToPublishQue;                                 //设备与值队列的映射
 
  private:
 #ifdef LIBGO
@@ -244,12 +247,15 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::mutex devToSpotsLock_;
   std::mutex snapshotLock_;
   std::mutex spotToSubstituteLock_;
+  std::mutex devToPublishQueLock_;
 
 #endif
   std::thread collect_main_thread_;               //采集服务主线程
   std::atomic<bool> collect_main_thread_status_;  //采集服务主线程状态
   IBroker* processApp_;                           //下游的处理器
   std::atomic<int> debugMetricCount;
+  uint64_t spotCount_;
+  uint64_t timestamp;
 };
 
 #ifdef __cplusplus

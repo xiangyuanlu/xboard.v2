@@ -15,6 +15,7 @@ class INorthPlatform {
   //--queue返回的测点队列
   virtual int SubscribeValue(std::shared_ptr<xbrother::IQueue> &queue) = 0;
 
+  virtual int SubscribeValues(std::vector<std::shared_ptr<xbrother::IQueue>> &queueVec) = 0;
   //退订测点队列
   virtual void UnSubscribeValue(const std::shared_ptr<xbrother::IQueue> &queue) = 0;
 

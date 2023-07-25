@@ -141,7 +141,7 @@ int CollectApp::Init(IAppContext* context) {
   }
 
   Info("agent plugin manager init succes");
-
+  index_ = 0;
   //初始化取代配置
   initSubstituteConfig();
   //初始化失败队列
@@ -407,11 +407,23 @@ int CollectApp::GetValue(const ResourceID* request, GetValueResp* response) {
 
 int CollectApp::GetValueKE(const ResourceID* request, GetValueKEResp* response) {
   const std::string& resID = request->resource_id();
-  std::shared_ptr<std::unordered_set<std::string>> spotList;
+
   {
     std::lock_guard<std::mutex> guard_(devToSpotsLock_);
     if (devToSpots_.find(resID) != devToSpots_.end()) {
-      spotList = devToSpots_[resID];
+      auto spotList = devToSpots_[resID];
+      {
+        std::lock_guard<std::mutex> lock_(snapshotLock_);
+        for (const auto& spotId : spotList) {
+          if (snapshotSpotValues_.find(spotId) == snapshotSpotValues_.end()) {
+            Error("There is no value  for  {}", spotId);
+            continue;
+          }
+          auto spot = snapshotSpotValues_[spotId];
+          internal::pkg::proto::common::SpotValueKE* sv = response->add_spots();
+          SpotValue_Agent2Proto(*spot, sv);
+        }
+      }
     } else {
       Error("device:{} is not exist!,size:{}", resID, devToSpots_.size());
       return AGENT_BOARD_ERROR;
@@ -419,19 +431,6 @@ int CollectApp::GetValueKE(const ResourceID* request, GetValueKEResp* response) 
   }
 
   //返回结果
-  {
-    std::lock_guard<std::mutex> lock_(snapshotLock_);
-    for (const auto& spotId : *spotList) {
-      if (snapshotSpotValues_.find(spotId) == snapshotSpotValues_.end()) {
-        Error("There is no value  for  {}", spotId);
-
-        continue;
-      }
-      auto spot = snapshotSpotValues_[spotId];
-      internal::pkg::proto::common::SpotValueKE* sv = response->add_spots();
-      SpotValue_Agent2Proto(*spot, sv);
-    }
-  }
 
   return SUCCESS_X;
 }
@@ -1233,31 +1232,43 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
 
   //循环svs对比，过滤无变化的测点值
   std::vector<SpotValue> svsNew;
+
   for (auto& sv : svs) {
-    {
-      std::lock_guard<std::mutex> guard_(devToSpotsLock_);
-      if (devToSpots_.find(bv.resource_id) != devToSpots_.end()) {
-        devToSpots_[bv.resource_id]->emplace(sv.resource_id);
-      } else {
-        devToSpots_[bv.resource_id] = std::make_shared<std::unordered_set<std::string>>();
-        devToSpots_[bv.resource_id]->emplace(sv.resource_id);
-      }
-    }
-
-    if (checkSpotValueIsSend(sv)) {
-      svsNew.push_back(sv);
-    }
+    // {
+    //   std::lock_guard<std::mutex> guard_(devToSpotsLock_);
+    //   devToSpots_[bv.resource_id].emplace(sv.resource_id);
+    // }
+    svsNew.push_back(sv);
+    // if (checkSpotValueIsSend(bv.resource_id, sv)) {
+    //   svsNew.push_back(sv);
+    // }
   }
 
-  //设备也是一个测点，当设备和测点信息无变化时，就不推送了
-  if ((!checkSpotValueIsSend(bv)) && svsNew.size() == 0) {
-    return ret;
-  }
+  // //设备也是一个测点，当设备和测点信息无变化时，就不推送了
+  // if ((!checkSpotValueIsSend(bv)) && svsNew.size() == 0) {
+  //   return ret;
+  // }
 
 #ifdef PUSHDIRECT
   //开启数据直推，无需序列化，直接调用下游的接口
   std::string strTopic = cfg_->publish.valueTopic;
-  if (hasEventModule) strTopic = "preValue";
+  if (hasEventModule) {
+    strTopic = "preValue";
+  } else {
+    std::lock_guard<std::mutex> lck(devToPublishQueLock_);
+    if (auto it = devToPublishQue.find(bv.resource_id); it != devToPublishQue.end()) {
+      strTopic += std::to_string(it->second);
+    } else {
+      Error("dev:{} not found in devToPublishQue", bv.resource_id);
+    }
+  }
+  spotCount_ += svsNew.size();
+  auto now = std::time(nullptr);
+  if (now - timestamp >= 1) {
+    timestamp = now;
+    OpError("{} Spots pushed", spotCount_);
+  }
+
   ret = processApp_->Publish(/*cfg_->publish.valueTopic*/ strTopic, bv, svsNew);
   // Info("Push value:{}", strPreVaule);
   if (ret != SUCCESS_X) {
@@ -1668,7 +1679,10 @@ int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
           findNameByAgent(it->second));
     return AGENT_CROSS_COLLECT_ERROR;
   }
-
+  {
+    std::lock_guard<std::mutex> lck_(devToPublishQueLock_);
+    devToPublishQue.emplace(board->GetResourceID(), (index_++) % 10 + 1);
+  }
   return SUCCESS_X;
 }
 
@@ -1764,6 +1778,10 @@ int CollectApp::updateBoard(const std::string& resID, std::shared_ptr<Agent> age
     Error("{} agent UpdateBoard board:{} failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
   } else {
     Info("{} agent UpdateBoard board:{} success", findNameByAgent(agent), resID);
+  }
+  {
+    std::lock_guard<std::mutex> lck_(devToPublishQueLock_);
+    devToPublishQue.emplace(bi->GetResourceID(), (index_++) % 10 + 1);
   }
   return ret;
 }
@@ -1872,6 +1890,10 @@ int CollectApp::deleteBoard(const std::string& resID) {
   {
     std::lock_guard<std::mutex> guard_(devToSpotsLock_);
     devToSpots_.erase(resID);
+  }
+  {
+    std::lock_guard<std::mutex> lck_(devToPublishQueLock_);
+    devToPublishQue.erase(resID);
   }
 
   return SUCCESS_X;
@@ -2080,22 +2102,27 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
   }
   //取代功能
   auto sv_cp = sv;
-  auto ret = substitute(sv_cp);
-  if (ret) {
-    Trace("substitute spot:{} val from {} to {} , qual from {} to {}", sv_cp.resource_id, sv.value, sv_cp.value,
-          sv.quality, sv_cp.quality);
-  }
+  // auto ret = substitute(sv_cp);
+  // if (ret) {
+  //   Trace("substitute spot:{} val from {} to {} , qual from {} to {}", sv_cp.resource_id, sv.value, sv_cp.value,
+  //         sv.quality, sv_cp.quality);
+  // }
+  std::unordered_map<std::string, std::shared_ptr<SpotValue>>::iterator it;
+  {
+    std::lock_guard<std::mutex> lock_(snapshotLock_);
 
-  std::lock_guard<std::mutex> lock_(snapshotLock_);
-  auto it = snapshotSpotValues_.find(sv_cp.resource_id);
-  if (it == snapshotSpotValues_.end()) {
-    snapshotSpotValues_[sv_cp.resource_id] = std::make_shared<SpotValue>(sv_cp);
-    return true;
+    it = snapshotSpotValues_.find(sv_cp.resource_id);
+
+    if (it == snapshotSpotValues_.end()) {
+      snapshotSpotValues_[sv_cp.resource_id] = std::make_shared<SpotValue>(sv_cp);
+
+      return true;
+    }
   }
 
   auto svPtr = it->second;
   if (sv_cp.timestamp - svPtr->timestamp > cfg_->publish.pushInterval || sv_cp.status != svPtr->status ||
-      sv_cp.value.compare(svPtr->value) != 0 || sv_cp.time_ms != svPtr->time_ms || sv_cp.quality != svPtr->quality ||
+      sv_cp.time_ms != svPtr->time_ms || sv_cp.quality != svPtr->quality ||
       sv_cp.labels != svPtr->labels) {
     svPtr->value = sv_cp.value;
     svPtr->status = sv_cp.status;
@@ -2105,7 +2132,7 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
     svPtr->labels = sv_cp.labels;
     return true;
   }
-  return false;
+  return true;
 }
 
 int CollectApp::delBoardSpotValues(std::string resourceID) {

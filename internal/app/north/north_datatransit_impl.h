@@ -30,6 +30,7 @@ class NorthDataTransitLocal : public INorthPlatform {
   void UnSubscribeValue(const std::shared_ptr<IQueue> &queue) override;
 
   int SubscribeEvent(std::shared_ptr<IQueue> &queue) override;
+  int SubscribeValues(std::vector<std::shared_ptr<IQueue>> &queueVec) override;
 
   void UnSubscribeEvent(const std::shared_ptr<IQueue> &queue) override;
 

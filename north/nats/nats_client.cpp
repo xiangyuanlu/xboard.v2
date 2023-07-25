@@ -6,17 +6,16 @@
 #include <iostream>
 #include <thread>
 
-using namespace std;
-
 namespace xbrother {
 namespace xboard {
+
 void msleep(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
 
 // new begin
 NatsClient::NatsClient(std::shared_ptr<TNorthOption> option) : m_option(option), m_natsOpt(nullptr) {
   m_run = false;
   m_url = m_option->sIp;
-  m_subject = "xboard";  // topic写死
+  // m_subject = "xboard";  // topic写死
   m_pubCount = 0;
 }
 
@@ -56,6 +55,10 @@ bool NatsClient::Init() {
     return false;
   }
 
+  // if (natsOptions_SetIOBufSize(m_natsOpt,   1024 * 1024) != NATS_OK) {
+  //   Error("natsOptions_SetIOBufSize failed");
+  //   return false;
+  // }
   //设置server URL
   if (natsOptions_SetURL(m_natsOpt, m_url.c_str()) != NATS_OK) {
     Error("natsOptions_SetURL failed");
@@ -79,7 +82,7 @@ bool NatsClient::Connect() {
 
 bool NatsClient::DisConnect() {
   Info("DisConnect, ip:{}", m_option->sIp);
-  lock_guard<mutex> lock(m_mutex);
+  std::lock_guard<std::mutex> lock(m_mutex);
   natsConnection_Destroy(m_natsConnect);
   nats_Close();
   return true;
@@ -122,28 +125,28 @@ void NatsClient::PushValue(const std::string &spotvalue) {
   // } else {
   //   Error("natsConnection_Status or natsConnection_IsDraining error");
   // }
-  if (natsConnection_PublishString(m_natsConnect, m_subject.c_str(), spotvalue.c_str()) != NATS_OK) {
-    Error("natsConnection_Publish error, m_dataList size:{}", m_dataList.size());
+  if (auto err = natsConnection_Publish(m_natsConnect, m_subject.c_str(), spotvalue.c_str(), spotvalue.size()); err != NATS_OK) {
+    Error("natsConnection_Publish error:{}, m_dataList size:{}", err, spotvalue.size());
   }
 }
 
 void NatsClient::ProccessSpotValue() {
   if (!((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) || natsConnection_IsDraining(m_natsConnect))) {
-    if (m_dataList.size() > 100) {
+    if (m_dataList.size() > 10000) {
       m_dataList.clear();
     }
     return;
   }
 
   try {
-    lock_guard<std::mutex> lock(m_mutex);
+    std::lock_guard<std::mutex> lock(m_mutex);
     std::string data = m_dataList.front();
     m_dataList.pop_front();
 
     if (natsConnection_Publish(m_natsConnect, m_subject.c_str(), data.c_str(), data.size()) != NATS_OK) {
       Error("natsConnection_Publish error, m_dataList size:{}", m_dataList.size());
     }
-  } catch (exception &e) {
+  } catch (std::exception &e) {
     Error("ProccessSpotValue exception info:{}", e.what());
     m_dataList.clear();
   }
@@ -156,6 +159,10 @@ std::string NatsClient::GetConnectStatus() {
     }
   }
   return "NOT_SERVING";
+}
+
+void NatsClient::SetSubject(const std::string &subject) {
+  m_subject = subject;
 }
 
 // new end

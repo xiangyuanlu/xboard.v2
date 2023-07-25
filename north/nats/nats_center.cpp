@@ -6,6 +6,12 @@
 namespace xbrother {
 namespace xboard {
 
+thread_local ValpkgBundle4Nats NatsCenter::valbd;
+thread_local uint64_t NatsCenter::spotCount_ = 0;
+thread_local uint64_t NatsCenter::timestamp = 0;
+thread_local uint64_t NatsCenter::timestamp_ms = 0;
+thread_local uint64_t NatsCenter::buffSize_ = 0;
+thread_local uint64_t NatsCenter::lastBuffSize_ = 0;
 NatsCenter::NatsCenter() {
   m_clientMgr = std::make_shared<NatsClientMgr>();
   logger = std::make_shared<DebugLogger>();
@@ -25,7 +31,12 @@ int NatsCenter::InitNorth(INorthPlatform* pl) {
 
 bool NatsCenter::InitSubSpotValue() {
   if (m_pl != nullptr) {
-    int ret = m_pl->SubscribeValue(m_valueQueue);
+    for (int i = 0; i < 10; i++) {
+      std::shared_ptr<xbrother::IQueue> ptr;
+      m_valueQueues.push_back(ptr);
+    }
+
+    int ret = m_pl->SubscribeValues(m_valueQueues);
     if (ret == 0) {
       return true;
     }
@@ -38,14 +49,23 @@ bool NatsCenter::InitSubSpotValue() {
 void NatsCenter::StartThreads() {
   Info("{}", __FUNCTION__);
   m_runSpotValue = true;
-  std::thread thread_recv_spotvalue(&NatsCenter::RecvSpotValue, this);
-  thread_recv_spotvalue.detach();
+  for (int i = 0; i < 10; i++) {
+    std::thread thread_recv_spotvalue([this, i]() {
+      RecvSpotValueByQueIndex(i);
+    });
+    thread_list[i] = std::move(thread_recv_spotvalue);
+  }
 }
 
 void NatsCenter::StopThreads() {
   Info("{}", __FUNCTION__);
   std::lock_guard<std::mutex> lock(m_mutex);
   m_runSpotValue = false;
+  for (int i = 0; i < 10; i++) {
+    if (thread_list[i].joinable()) {
+      thread_list[i].join();
+    }
+  }
 }
 
 int NatsCenter::FreeNorth() {
@@ -65,7 +85,8 @@ void NatsCenter::RecvSpotValue() {
   // uintptr_t svsPtr;
   std::shared_ptr<SpotValueWrapper> wrapper;
   std::vector<std::shared_ptr<SpotValueWrapper>> wrapper_vec;
-  wrapper_vec.reserve(10000);
+  wrapper_vec.reserve(5000);
+  int index = 0;
 #else
   int size = 0;
   std::string data;
@@ -103,23 +124,28 @@ void NatsCenter::RecvSpotValue() {
 
 #ifdef PUSHDIRECT
       wrapper_vec.push_back(std::move(wrapper));
-      if (recvCount % 10000 == 0 || recvCount == 1) {
+      if (recvCount % 5000 == 0 || recvCount == 1) {
+        ++index;
         Info(
             "======>RecvSpotValue list size:{}，recvCount:{}",
             listsize, recvCount);
 
-        std::thread th([this, wrapper_vec_cp = wrapper_vec]() {
-          Info("======>Push 10000 wrapper start!");
-          for (const auto& w : wrapper_vec_cp) {
-            PushValue(w->boardinfo, w->spotvalues);
-          }
-          Info("======>Push 10000 wrapper finished!");
+        // std::thread th([this, wrapper_vec_cp = wrapper_vec, index]() {
+        //   Info("======>thread:{} Push 5000 wrapper start!", index);
+
+        //   PushValue(wrapper_vec_cp);
+
+        //   Info("======>thread:{} Push 5000 wrapper finished!", index);
+        // });
+        // th.detach();
+        std::async(std::launch::async, [this, wrapper_new = wrapper_vec, index]() {
+          Info("======>thread:{} Push 5000 wrapper start!", index);
+          // PushValue(wrapper_new);
+          Info("======>thread:{} Push 5000 wrapper finished!", index);
         });
-        th.detach();
         wrapper_vec.clear();
       }
 
-      //std::async(std::launch::async, [this, wrapper_new = std::move(wrapper)]() { PushValue(wrapper_new->boardinfo, wrapper_new->spotvalues); });
       //  PushValue(wrapper->boardinfo, wrapper->spotvalues);
 #else
       PushValue(boardInfo, spotValues);
@@ -139,15 +165,91 @@ void NatsCenter::RecvSpotValue() {
   m_pl->UnSubscribeValue(m_valueQueue);
 }
 
-void NatsCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
-  std::string data = NorthUtil::EncodeByJson(header, body);
-  for (auto client : m_clientMgr->GetAllClient()) {
-    std::lock_guard<std::mutex> lock_(m_mutex_client);
-    client.second->PushValue(data);
-    logger->LogPrint(client.first, header, body);
+void NatsCenter::RecvSpotValueByQueIndex(int index) {
+  Info("{} running", __FUNCTION__);
+  bool hasValue = false;
+  int recvCount = 0;
+  int listsize = 0;
+#ifdef PUSHDIRECT
+  // uintptr_t bvPtr;
+  // uintptr_t svsPtr;
+  std::shared_ptr<SpotValueWrapper> wrapper;
+#else
+  int size = 0;
+  std::string data;
+  SpotValue boardInfo;
+  std::vector<SpotValue> spotValues;
+  PushValueReq request;
+#endif
+
+  while (true) {
+#ifdef PUSHDIRECT
+    hasValue = m_valueQueues[index]->Pop(wrapper);
+    listsize = m_valueQueues[index]->Size();
+#else
+    hasValue = m_valueQueues[index]->Pop(data);
+#endif
+
+    if (hasValue) {
+      recvCount++;
+
+#ifdef PUSHDIRECT
+
+      if (recvCount % 5000 == 0 || recvCount == 1) {
+        Info(
+            "======>RecvSpotValue list size:{}，list index:{} ,recvCount:{}",
+            listsize, index, recvCount);
+      }
+
+      PushValue(wrapper->boardinfo, wrapper->spotvalues, index);
+#else
+      PushValue(boardInfo, spotValues);
+#endif
+    }
+
+#ifdef PUSHDIRECT
+    // if (boardInfo) delete boardInfo;
+    // if (spotValues) delete spotValues;
+#endif
+
+    if (!hasValue) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
   }
+  //退订
+  // m_pl->UnSubscribeValue(m_valueQueue);
 }
 
+void NatsCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
+  std::string data = NorthUtil::EncodeByJson(header, body);
+  // for (auto client : m_clientMgr->GetAllClient()) {
+  //   std::lock_guard<std::mutex> lock_(m_mutex_client);
+
+  //  // client.second->PushValue(data);
+  //   logger->LogPrint(client.first, header, body);
+  // }
+}
+
+void NatsCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body, int index) {
+  AddSpot(header, body);
+  //std::lock_guard<std::mutex> lck_(m_mutex_time);
+  spotCount_ += body->size();
+
+  auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now()).time_since_epoch().count();
+  auto now = std::time(nullptr);
+  if (now - timestamp >= 1) {
+    timestamp = now;
+    OpError("{} Spots pushed in nats , buff size:{} M ", spotCount_, (buffSize_ - lastBuffSize_) / (1024 * 1024));
+
+    lastBuffSize_ = buffSize_;
+  }
+  if (now_ms - timestamp_ms > 10) {
+    timestamp_ms = now_ms;
+    auto data = Encode();
+    client_arr[index]->PushValue(data);
+    buffSize_ += data.size();
+  }
+}
 std::shared_ptr<TNorthOption> NatsCenter::TransterOption(const XnorthOption& option) {
   if (option.guid() == "" || option.id() == "") {
     Error("TransterOption error, guid or id is empty");
@@ -188,7 +290,17 @@ int NatsCenter::UpdateOption(const XnorthOption& option) {
   if (mqttOpt == nullptr) return 1;
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
-    return AddOption(option);
+    for (int i = 0; i < 10; i++) {
+      auto option_cp = option;
+      auto id_new = option_cp.id();
+      option_cp.set_id(std::to_string(std::stoi(id_new) + i));
+      AddOption(option_cp);
+      auto mqttOpt_cp = TransterOption(option_cp);
+      client_arr[i] = m_clientMgr->GetClient(mqttOpt_cp);
+      client_arr[i]->SetSubject("xboard.slots." + std::to_string(i));
+    }
+    return 0;
+
   } else {
     Error("UpdateOption error, this client is not exist, clientOption:{}", mqttOpt->ToString());
   }
@@ -271,6 +383,53 @@ int NatsCenter::DebugConnectionNorth(std::string& params) {
   Info("start debug rid:{}", rid);
   logger->StartDebug(rid, tsInt);
   return 0;
+}
+
+void NatsCenter::AddSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
+  auto brdVal = valbd.add_spots();
+  brdVal->set_resource_id(header->resource_id);
+  brdVal->set_timestamp(header->timestamp);
+
+  if (header->status == XbrotherStatus::Normal) {
+    brdVal->set_val_is_nan(false);
+    brdVal->set_val(static_cast<int>(header->status));
+    brdVal->set_is_str(false);
+  } else {
+    brdVal->set_val_is_nan(true);
+  }
+
+  brdVal->set_status(static_cast<ResourceStatus>(header->status));
+  brdVal->set_quality(header->quality);
+
+  for (const auto& spot : *body) {
+    auto sp = valbd.add_spots();
+    sp->set_resource_id(spot.resource_id);
+    sp->set_timestamp(spot.timestamp);
+    sp->set_timestamp_ms(spot.time_ms);
+
+    if (spot.status == XbrotherStatus::Normal) {
+      sp->set_val_is_nan(false);
+      try {
+        sp->set_val(std::stod(spot.value));
+        sp->set_is_str(false);
+      } catch (const std::exception& e) {
+        sp->set_is_str(true);
+        sp->set_str(spot.value);
+      }
+
+    } else {
+      sp->set_val_is_nan(true);
+    }
+    sp->set_status(static_cast<ResourceStatus>(spot.status));
+    sp->set_quality(spot.quality);
+  }
+}
+
+std::string NatsCenter::Encode() {
+  auto buff = valbd.SerializeAsString();
+  //valbd.clear_spots();
+  valbd.Clear();
+  return buff;
 }
 }  // namespace xboard
 }  // namespace xbrother

@@ -21,6 +21,9 @@ namespace xbrother {
 namespace xboard {
 
 using internal::pkg::proto::common::PushValueReq;
+using internal::pkg::proto::north::ResourceStatus;
+using internal::pkg::proto::north::Valpkg4Nats;
+using internal::pkg::proto::north::ValpkgBundle4Nats;
 using internal::pkg::proto::north::XnorthOption;
 
 class NatsClientMgr;
@@ -49,12 +52,23 @@ class NatsCenter {
   std::mutex m_mutex;
   //client mutex
   std::mutex m_mutex_client;
+  std::mutex m_mutex_time;
   //测点值线程控制
   bool m_runSpotValue;
   // spotvalue缓存
+  std::vector<std::shared_ptr<xbrother::IQueue>> m_valueQueues;
+
   std::shared_ptr<xbrother::IQueue> m_valueQueue;
 
   std::shared_ptr<DebugLogger> logger;
+  std::array<std::thread, 10> thread_list;
+  std::array<std::shared_ptr<NatsClient>, 10> client_arr;
+  static thread_local uint64_t spotCount_;
+  static thread_local uint64_t timestamp;
+  static thread_local uint64_t timestamp_ms;
+  static thread_local uint64_t buffSize_;
+  static thread_local uint64_t lastBuffSize_;
+  static thread_local ValpkgBundle4Nats valbd;
 
  public:
   //启动收取数据
@@ -65,10 +79,15 @@ class NatsCenter {
   bool InitSubSpotValue();
   //从平台收取测点值 单独线程
   void RecvSpotValue();
+  void RecvSpotValueByQueIndex(int index);
   //推送测点数据
   void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
+  void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body, int index);
   //配置转换
   std::shared_ptr<TNorthOption> TransterOption(const XnorthOption& option);
+
+  void AddSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
+  std::string Encode();
 
  public:
   //框架接口

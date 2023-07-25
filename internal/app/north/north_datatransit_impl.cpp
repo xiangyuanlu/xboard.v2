@@ -18,6 +18,11 @@ int NorthDataTransitLocal::SubscribeValue(std::shared_ptr<IQueue> &queue) {
   //回调平台接口
   return north_->SubscribeValue(queue);
 }
+int NorthDataTransitLocal::SubscribeValues(std::vector<std::shared_ptr<IQueue>> &queueVec) {
+  //回调平台接口
+
+  return north_->SubscribeValues(queueVec);
+}
 
 void NorthDataTransitLocal::UnSubscribeValue(const std::shared_ptr<IQueue> &queue) {
   //回调平台接口
