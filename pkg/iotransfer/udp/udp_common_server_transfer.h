@@ -23,7 +23,7 @@
 #include <thread>
 BEGIN_TRANSFER_NAMESPACE
 class UdpCommonServerTransfer : public ITransfer {
-  public:
+ public:
   UdpCommonServerTransfer(uint16_t port, int timeout);
   ~UdpCommonServerTransfer() override;
 
@@ -42,15 +42,16 @@ class UdpCommonServerTransfer : public ITransfer {
 
   void Stop();
 
-  private:
+ private:
   void RecvThread();
 
-  private:
+ private:
   int port_;
   int sockfd_;
   std::shared_ptr<std::atomic_bool> running_;
   std::unique_ptr<std::thread> thread_;
   std::queue<std::string> queue_;
   std::mutex mutex_;
+  int max_size_;
 };
 END_TRANSFER_NAMESPACE

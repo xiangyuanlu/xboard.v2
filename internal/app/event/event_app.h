@@ -84,7 +84,6 @@ class EventApp : public IApp {
                   const EventInfo& evetInfo);  //更改事件
   int RecoveEvent(const EventInfo& evetInfo);  //告警的事件恢复操作
   std::string GetRulePath() { return m_cfg->rule.rule_path; };
-
   void SetEventStorage(int maxEvent);
   void EventInfoToPB(const EventInfo& eventInfo, EventDesc* desc);
   std::string GetAlarmTypeName(Type alarmType);

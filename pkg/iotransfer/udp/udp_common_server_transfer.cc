@@ -12,7 +12,7 @@
 #include <iomanip>
 #include <sstream>
 BEGIN_TRANSFER_NAMESPACE
-UdpCommonServerTransfer::UdpCommonServerTransfer(uint16_t port, int timeout) : port_(port), sockfd_(-1), running_(std::make_shared<std::atomic_bool>(false)) {
+UdpCommonServerTransfer::UdpCommonServerTransfer(uint16_t port, int timeout) : port_(port), sockfd_(-1), running_(std::make_shared<std::atomic_bool>(false)), max_size_(1000) {
   Start();
 }
 
@@ -109,7 +109,10 @@ void UdpCommonServerTransfer::RecvThread() {
       std::unique_lock<std::mutex> lock(mutex_);
 
       Debug("recv data :{}", data);
-      queue_.push(data);
+      if (queue_.size() < max_size_) {
+        queue_.push(data);
+      }
+
       lock.unlock();
     }
   }
