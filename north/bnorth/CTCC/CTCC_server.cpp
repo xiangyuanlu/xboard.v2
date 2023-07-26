@@ -160,7 +160,7 @@ std::shared_ptr<UserData> CTCCServer::SetSCIP(const std::shared_ptr<UserData>& r
   SetSCIPInfo reqInfo;
   req->GetObject(reqInfo);
 
-  SUIDACKInfo respInfo;
+  CommonACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
 
   if (reqInfo.SCLoginIP.empty() || reqInfo.SCIP.empty() || reqInfo.SCPort.empty()) {
@@ -461,7 +461,7 @@ std::shared_ptr<UserData> CTCCServer::AskTodayHistory(const std::shared_ptr<User
 std::shared_ptr<UserData> CTCCServer::GetActiveAlarm(const std::shared_ptr<UserData>& req) {
   SUIDInfo reqInfo;
   req->GetObject(reqInfo);
-  GetAlarmACKInfo respInfo;
+  CommonACKInfo<TAlarmList> respInfo;
   respInfo.Result = EnumResult::SUCCESS;
 
   ActiveMap mapActive;
@@ -481,7 +481,7 @@ std::shared_ptr<UserData> CTCCServer::GetActiveAlarm(const std::shared_ptr<UserD
     alarm.AlarmLevel = EnumAlarmLevel(valuePair.second.level);
     alarm.AlarmFlag = valuePair.second.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
     alarm.TriggerVal = atof(valuePair.second.state.snapshot.c_str());
-    respInfo.Values.push_back(alarm);
+    respInfo.Values.TAlarmList.emplace_back(alarm);
   }
   return std::make_shared<UserData>(respInfo);
 }
@@ -495,7 +495,7 @@ std::shared_ptr<UserData> CTCCServer::SetRMCtrlCmd(const std::shared_ptr<UserDat
   respInfo.SUID = reqInfo.SUID;
   //每一组设备
   for (auto& deviceTSemaphores : reqInfo.Values.devices) {
-    DeviceCotrlSPIDs deviceSpotResult;
+    DeviceSPIDsResult deviceSpotResult;
     deviceSpotResult.ID = deviceTSemaphores.ID;
     //每一组设备下的测点
     for (auto& t_Semaphore : deviceTSemaphores.TSemaphores) {
@@ -588,7 +588,7 @@ std::shared_ptr<UserData> CTCCServer::SetSUFtp(const std::shared_ptr<UserData>& 
   }
   SetFTPInfo reqInfo;
   req->GetObject(reqInfo);
-  SUIDACKInfo respInfo;
+  CommonACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
   if (!reqInfo.FTPPort.empty() && !reqInfo.UserName.empty() && !reqInfo.Password.empty()) {
     //设在配置
@@ -612,7 +612,7 @@ std::shared_ptr<UserData> CTCCServer::SetTime(const std::shared_ptr<UserData>& r
   SetTimeInfo reqInfo;
   req->GetObject(reqInfo);
 
-  SUIDACKInfo respInfo;
+  CommonACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
 
   if (reqInfo.Time.Year <= 1970 || reqInfo.Time.Month <= 0 || reqInfo.Time.Month > 12 || reqInfo.Time.Day <= 0 ||
@@ -678,7 +678,7 @@ std::shared_ptr<UserData> CTCCServer::SetSUReboot(const std::shared_ptr<UserData
   SUIDInfo reqInfo;
   req->GetObject(reqInfo);
 
-  SUIDACKInfo respInfo;
+  CommonACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
   respInfo.Result = EnumResult::SUCCESS;
 

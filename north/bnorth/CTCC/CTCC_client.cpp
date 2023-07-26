@@ -411,7 +411,7 @@ bool CTCCClient::UploadCurrAlarms(std::vector<std::shared_ptr<TAlarmInfo>>& alar
     }
     return false;
   }
-  CommonAlarmInfo<TAlarmList> reqInfo;
+  SingleValueInfo<TAlarmList> reqInfo;
   for (auto& alarmPtr : alarmInfos) reqInfo.Values.TAlarmList.push_back(*alarmPtr);
   SoapMessage req({CTCCPkType::SEND_ALARM, CTCCPkType::SEND_ALARM_CODE}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
@@ -460,7 +460,7 @@ bool CTCCClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInf
     OnSentFailed();
     return false;
   }
-  CommonAlarmInfo<TAlarmList> reqInfo;
+  SingleValueInfo<TAlarmList> reqInfo;
   for (auto alarmPtr : alarmInfos) {
     //重传的告警,需要检查自己是否有标识过
     if (AlarmReserved(alarmPtr->SerialNo)) reqInfo.Values.TAlarmList.push_back(*alarmPtr);
@@ -606,9 +606,9 @@ SoapMessage CTCCClient::CreateRequestMsg(const std::string& pkType, const nlohma
     return SoapMessage({CTCCPkType::SEND_FACTORYCONFIG, CTCCPkType::SEND_FACTORYCONFIG_CODE},
                        std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == CTCCPkType::SEND_ALARM) {
-    CommonAlarmInfo<TAlarmList> reqInfo;
+    SingleValueInfo<TAlarmList> reqInfo;
     TAlarmInfo alarm(args);
-    reqInfo.Values.TAlarmList.push_back(alarm);
+    reqInfo.Values.TAlarmList.emplace_back(alarm);
     return SoapMessage({CTCCPkType::SEND_ALARM, CTCCPkType::SEND_ALARM_CODE},
                        std::make_shared<UserData>(reqInfo, 2, ' '));
   }
