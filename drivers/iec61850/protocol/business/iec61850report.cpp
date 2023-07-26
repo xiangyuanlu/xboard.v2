@@ -24,10 +24,10 @@ IedClientError ReportController::connect() {
   IedClientError error;
   auto temModel = model.lock();
   if (temModel != nullptr && temModel->conn->available()) {
-    if (!defaultRCB)
+    if (!defaultRCB) {
       this->rcb = IedConnection_getRCBValues(temModel->conn->GetRunningConn(), &error, ref.c_str(),
                                              this->rcb);
-    else {
+    } else {
       if (rptID.empty()) {
         Info("create default RCB failed,rptID is null");
         return IED_ERROR_OBJECT_DOES_NOT_EXIST;
@@ -79,7 +79,7 @@ IedClientError ReportController::Install(ReportCallbackFunction Func,
   if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
   auto temModel = model.lock();
   if (temModel != nullptr && temModel->conn->available()) {
-    IedConnection_installReportHandler(temModel->conn->GetRunningConn(), refwithoutinstance.c_str(),
+    IedConnection_installReportHandler(temModel->conn->GetRunningConn(), ref.c_str(),
                                        ClientReportControlBlock_getRptId(rcb), Func, (void*)this);
     return IED_ERROR_OK;
   } else
@@ -161,8 +161,6 @@ IedClientError ReportController::StartRCB() {
   connect();
   IedClientError error;
   error = Disable();
-  if (error != IED_ERROR_OK) return error;
-  error = setRptID();
   if (error != IED_ERROR_OK) return error;
   error = SetTrgOps();
   if (error != IED_ERROR_OK) return error;

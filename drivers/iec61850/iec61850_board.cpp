@@ -152,7 +152,10 @@ int IEC61850Board::getDebugInfo(const std::string& debugId,
       jsSpot["resource_id"] = spot->resource_id;
       jsSpot["status"] = 1;
       jsSpot["time"] = spot->time_ms / 1000;
-      jsSpot["value"] = spot->value;
+      if (spot->status == XbrotherStatus::CommunicationError || spot->status == XbrotherStatus::StopCollect)
+        jsSpot["value"] = "-";
+      else
+        jsSpot["value"] = spot->value;
       jsSpot["id"] = std::to_string(id);
       jsSpotList.push_back(jsSpot);
     }

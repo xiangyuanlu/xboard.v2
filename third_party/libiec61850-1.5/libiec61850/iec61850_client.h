@@ -28,11 +28,11 @@
 extern "C" {
 #endif
 
-#include "libiec61850_common_api.h"
 #include "iec61850_common.h"
-#include "mms_value.h"
-#include "mms_client_connection.h"
+#include "libiec61850_common_api.h"
 #include "linked_list.h"
+#include "mms_client_connection.h"
+#include "mms_value.h"
 
 /**
  *  * \defgroup iec61850_client_api_group IEC 61850/MMS client API
@@ -63,110 +63,109 @@ typedef struct sIedConnection* IedConnection;
 /** Detailed description of the last application error of the client connection instance */
 typedef struct
 {
-    int ctlNum;
-    ControlLastApplError error;
-    ControlAddCause addCause;
+  int ctlNum;
+  ControlLastApplError error;
+  ControlAddCause addCause;
 } LastApplError;
 
 /** Connection state of the IedConnection instance - either closed(idle), connecting, connected, or closing) */
-typedef enum
-{
-    IED_STATE_CLOSED = 0,
-    IED_STATE_CONNECTING,
-    IED_STATE_CONNECTED,
-    IED_STATE_CLOSING
+typedef enum {
+  IED_STATE_CLOSED = 0,
+  IED_STATE_CONNECTING,
+  IED_STATE_CONNECTED,
+  IED_STATE_CLOSING
 } IedConnectionState;
 
 /** used to describe the error reason for most client side service functions */
 typedef enum {
-    /* general errors */
+  /* general errors */
 
-    /** No error occurred - service request has been successful */
-    IED_ERROR_OK = 0,
+  /** No error occurred - service request has been successful */
+  IED_ERROR_OK = 0,
 
-    /** The service request can not be executed because the client is not yet connected */
-    IED_ERROR_NOT_CONNECTED = 1,
+  /** The service request can not be executed because the client is not yet connected */
+  IED_ERROR_NOT_CONNECTED = 1,
 
-    /** Connect service not execute because the client is already connected */
-    IED_ERROR_ALREADY_CONNECTED = 2,
+  /** Connect service not execute because the client is already connected */
+  IED_ERROR_ALREADY_CONNECTED = 2,
 
-    /** The service request can not be executed caused by a loss of connection */
-    IED_ERROR_CONNECTION_LOST = 3,
+  /** The service request can not be executed caused by a loss of connection */
+  IED_ERROR_CONNECTION_LOST = 3,
 
-    /** The service or some given parameters are not supported by the client stack or by the server */
-    IED_ERROR_SERVICE_NOT_SUPPORTED = 4,
+  /** The service or some given parameters are not supported by the client stack or by the server */
+  IED_ERROR_SERVICE_NOT_SUPPORTED = 4,
 
-    /** Connection rejected by server */
-    IED_ERROR_CONNECTION_REJECTED = 5,
+  /** Connection rejected by server */
+  IED_ERROR_CONNECTION_REJECTED = 5,
 
-    /** Cannot send request because outstanding call limit is reached */
-    IED_ERROR_OUTSTANDING_CALL_LIMIT_REACHED = 6,
+  /** Cannot send request because outstanding call limit is reached */
+  IED_ERROR_OUTSTANDING_CALL_LIMIT_REACHED = 6,
 
-    /* client side errors */
+  /* client side errors */
 
-    /** API function has been called with an invalid argument */
-    IED_ERROR_USER_PROVIDED_INVALID_ARGUMENT = 10,
+  /** API function has been called with an invalid argument */
+  IED_ERROR_USER_PROVIDED_INVALID_ARGUMENT = 10,
 
-    IED_ERROR_ENABLE_REPORT_FAILED_DATASET_MISMATCH = 11,
+  IED_ERROR_ENABLE_REPORT_FAILED_DATASET_MISMATCH = 11,
 
-    /** The object provided object reference is invalid (there is a syntactical error). */
-    IED_ERROR_OBJECT_REFERENCE_INVALID = 12,
+  /** The object provided object reference is invalid (there is a syntactical error). */
+  IED_ERROR_OBJECT_REFERENCE_INVALID = 12,
 
-    /** Received object is of unexpected type */
-    IED_ERROR_UNEXPECTED_VALUE_RECEIVED = 13,
+  /** Received object is of unexpected type */
+  IED_ERROR_UNEXPECTED_VALUE_RECEIVED = 13,
 
-    /* service error - error reported by server */
+  /* service error - error reported by server */
 
-    /** The communication to the server failed with a timeout */
-    IED_ERROR_TIMEOUT = 20,
+  /** The communication to the server failed with a timeout */
+  IED_ERROR_TIMEOUT = 20,
 
-    /** The server rejected the access to the requested object/service due to access control */
-    IED_ERROR_ACCESS_DENIED = 21,
+  /** The server rejected the access to the requested object/service due to access control */
+  IED_ERROR_ACCESS_DENIED = 21,
 
-    /** The server reported that the requested object does not exist (returned by server) */
-    IED_ERROR_OBJECT_DOES_NOT_EXIST = 22,
+  /** The server reported that the requested object does not exist (returned by server) */
+  IED_ERROR_OBJECT_DOES_NOT_EXIST = 22,
 
-    /** The server reported that the requested object already exists */
-    IED_ERROR_OBJECT_EXISTS = 23,
+  /** The server reported that the requested object already exists */
+  IED_ERROR_OBJECT_EXISTS = 23,
 
-    /** The server does not support the requested access method (returned by server) */
-    IED_ERROR_OBJECT_ACCESS_UNSUPPORTED = 24,
+  /** The server does not support the requested access method (returned by server) */
+  IED_ERROR_OBJECT_ACCESS_UNSUPPORTED = 24,
 
-    /** The server expected an object of another type (returned by server) */
-    IED_ERROR_TYPE_INCONSISTENT = 25,
+  /** The server expected an object of another type (returned by server) */
+  IED_ERROR_TYPE_INCONSISTENT = 25,
 
-    /** The object or service is temporarily unavailable (returned by server) */
-    IED_ERROR_TEMPORARILY_UNAVAILABLE = 26,
+  /** The object or service is temporarily unavailable (returned by server) */
+  IED_ERROR_TEMPORARILY_UNAVAILABLE = 26,
 
-    /** The specified object is not defined in the server (returned by server) */
-    IED_ERROR_OBJECT_UNDEFINED = 27,
+  /** The specified object is not defined in the server (returned by server) */
+  IED_ERROR_OBJECT_UNDEFINED = 27,
 
-    /** The specified address is invalid (returned by server) */
-    IED_ERROR_INVALID_ADDRESS = 28,
+  /** The specified address is invalid (returned by server) */
+  IED_ERROR_INVALID_ADDRESS = 28,
 
-    /** Service failed due to a hardware fault (returned by server) */
-    IED_ERROR_HARDWARE_FAULT = 29,
+  /** Service failed due to a hardware fault (returned by server) */
+  IED_ERROR_HARDWARE_FAULT = 29,
 
-    /** The requested data type is not supported by the server (returned by server) */
-    IED_ERROR_TYPE_UNSUPPORTED = 30,
+  /** The requested data type is not supported by the server (returned by server) */
+  IED_ERROR_TYPE_UNSUPPORTED = 30,
 
-    /** The provided attributes are inconsistent (returned by server) */
-    IED_ERROR_OBJECT_ATTRIBUTE_INCONSISTENT = 31,
+  /** The provided attributes are inconsistent (returned by server) */
+  IED_ERROR_OBJECT_ATTRIBUTE_INCONSISTENT = 31,
 
-    /** The provided object value is invalid (returned by server) */
-    IED_ERROR_OBJECT_VALUE_INVALID = 32,
+  /** The provided object value is invalid (returned by server) */
+  IED_ERROR_OBJECT_VALUE_INVALID = 32,
 
-    /** The object is invalidated (returned by server) */
-    IED_ERROR_OBJECT_INVALIDATED = 33,
+  /** The object is invalidated (returned by server) */
+  IED_ERROR_OBJECT_INVALIDATED = 33,
 
-    /** Received an invalid response message from the server */
-    IED_ERROR_MALFORMED_MESSAGE = 34,
+  /** Received an invalid response message from the server */
+  IED_ERROR_MALFORMED_MESSAGE = 34,
 
-    /** Service not implemented */
-    IED_ERROR_SERVICE_NOT_IMPLEMENTED = 98,
+  /** Service not implemented */
+  IED_ERROR_SERVICE_NOT_IMPLEMENTED = 98,
 
-    /** unknown error */
-    IED_ERROR_UNKNOWN = 99
+  /** unknown error */
+  IED_ERROR_UNKNOWN = 99
 } IedClientError;
 
 /**************************************************
@@ -230,7 +229,6 @@ IedConnection_createWithTlsSupport(TLSConfiguration tlsConfig);
  */
 LIB61850_API void
 IedConnection_destroy(IedConnection self);
-
 
 /**
  * \brief set the connect timeout in ms
@@ -303,8 +301,7 @@ IedConnection_tick(IedConnection self);
  * \param parameter user provided parameter
  * \param err the result code. IED_ERROR_OK indicates success.
  */
-typedef void
-(*IedConnection_GenericServiceHandler) (uint32_t invokeId, void* parameter, IedClientError err);
+typedef void (*IedConnection_GenericServiceHandler)(uint32_t invokeId, void* parameter, IedClientError err);
 
 /**************************************************
  * Association service
@@ -440,8 +437,7 @@ IedConnection_getLastApplError(IedConnection self);
  * \param user provided parameter
  * \param connection the connection object of the closed connection
  */
-typedef void
-(*IedConnectionClosedHandler) (void* parameter, IedConnection connection);
+typedef void (*IedConnectionClosedHandler)(void* parameter, IedConnection connection);
 
 /**
  * \brief Install a handler function that is called when the connection is lost/closed.
@@ -454,7 +450,7 @@ typedef void
  */
 LIB61850_API void
 IedConnection_installConnectionClosedHandler(IedConnection self, IedConnectionClosedHandler handler,
-        void* parameter);
+                                             void* parameter);
 
 /**
  * \brief Callback handler that is invoked whenever the connection state (\ref IedConnectionState) changes
@@ -463,8 +459,7 @@ IedConnection_installConnectionClosedHandler(IedConnection self, IedConnectionCl
  * \param connection the related connection
  * \param newState the new state of the connection
  */
-typedef void
-(*IedConnection_StateChangedHandler) (void* parameter, IedConnection connection, IedConnectionState newState);
+typedef void (*IedConnection_StateChangedHandler)(void* parameter, IedConnection connection, IedConnectionState newState);
 
 /**
  * \brief Install a handler function that is called when the connection state changes
@@ -518,7 +513,6 @@ IedConnection_getMmsConnection(IedConnection self);
 
 #define IEC61850_SV_SMPMOD_SECONDS_PER_SAMPLE 2
 
-
 /** an opaque handle to the instance data of a ClientSVControlBlock object */
 typedef struct sClientSVControlBlock* ClientSVControlBlock;
 
@@ -568,7 +562,6 @@ ClientSVControlBlock_isMulticast(ClientSVControlBlock self);
 LIB61850_API IedClientError
 ClientSVControlBlock_getLastComError(ClientSVControlBlock self);
 
-
 LIB61850_API bool
 ClientSVControlBlock_setSvEna(ClientSVControlBlock self, bool value);
 
@@ -603,7 +596,6 @@ ClientSVControlBlock_getConfRev(ClientSVControlBlock self);
 
 LIB61850_API uint16_t
 ClientSVControlBlock_getSmpRate(ClientSVControlBlock self);
-
 
 /**
  * \brief returns the destination address of the SV publisher
@@ -640,7 +632,6 @@ ClientSVControlBlock_getSmpMod(ClientSVControlBlock self);
 LIB61850_API int
 ClientSVControlBlock_getNoASDU(ClientSVControlBlock self);
 
-
 /** @} */
 
 /**
@@ -654,35 +645,34 @@ ClientSVControlBlock_getNoASDU(ClientSVControlBlock self);
  ********************************************************/
 
 /** Enable GOOSE publisher GoCB block element */
-#define GOCB_ELEMENT_GO_ENA       1
+#define GOCB_ELEMENT_GO_ENA 1
 
 /** GOOSE ID GoCB block element */
-#define GOCB_ELEMENT_GO_ID        2
+#define GOCB_ELEMENT_GO_ID 2
 
 /** Data set GoCB block element */
-#define GOCB_ELEMENT_DATSET       4
+#define GOCB_ELEMENT_DATSET 4
 
 /** Configuration revision GoCB block element (this is usually read-only) */
-#define GOCB_ELEMENT_CONF_REV     8
+#define GOCB_ELEMENT_CONF_REV 8
 
 /** Need commission GoCB block element (read-only according to 61850-7-2) */
-#define GOCB_ELEMENT_NDS_COMM    16
+#define GOCB_ELEMENT_NDS_COMM 16
 
 /** Destination address GoCB block element (read-only according to 61850-7-2) */
 #define GOCB_ELEMENT_DST_ADDRESS 32
 
 /** Minimum time GoCB block element (read-only according to 61850-7-2) */
-#define GOCB_ELEMENT_MIN_TIME    64
+#define GOCB_ELEMENT_MIN_TIME 64
 
 /** Maximum time GoCB block element (read-only according to 61850-7-2) */
-#define GOCB_ELEMENT_MAX_TIME   128
+#define GOCB_ELEMENT_MAX_TIME 128
 
 /** Fixed offsets GoCB block element (read-only according to 61850-7-2) */
 #define GOCB_ELEMENT_FIXED_OFFS 256
 
 /** select all elements of the GoCB */
-#define GOCB_ELEMENT_ALL        511
-
+#define GOCB_ELEMENT_ALL 511
 
 /**************************************************
  * ClientGooseControlBlock class
@@ -757,7 +747,6 @@ ClientGooseControlBlock_getDstAddress_appid(ClientGooseControlBlock self);
 LIB61850_API DEPRECATED void
 ClientGooseControlBlock_setDstAddress_appid(ClientGooseControlBlock self, uint16_t appidValue);
 
-
 /*********************************************************
  * GOOSE services (access to GOOSE Control Blocks (GoCB))
  ********************************************************/
@@ -815,10 +804,9 @@ IedConnection_getGoCBValues(IedConnection self, IedClientError* error, const cha
  */
 LIB61850_API void
 IedConnection_setGoCBValues(IedConnection self, IedClientError* error, ClientGooseControlBlock goCB,
-        uint32_t parametersMask, bool singleRequest);
+                            uint32_t parametersMask, bool singleRequest);
 
 /** @} */
-
 
 /****************************************
  * Data model access services
@@ -856,8 +844,7 @@ LIB61850_API MmsValue*
 IedConnection_readMultipleObject(IedConnection self, IedClientError* error, LinkedList dataAttributeReferences,
                                  FunctionalConstraint fc);
 
-typedef void
-(*IedConnection_ReadObjectHandler) (uint32_t invokeId, void* parameter, IedClientError err, MmsValue* value);
+typedef void (*IedConnection_ReadObjectHandler)(uint32_t invokeId, void* parameter, IedClientError err, MmsValue* value);
 
 /**
  * \brief read a functional constrained data attribute (FCDA) or functional constrained data (FCD) - async version
@@ -873,7 +860,7 @@ typedef void
  */
 LIB61850_API uint32_t
 IedConnection_readObjectAsync(IedConnection self, IedClientError* error, const char* objRef, FunctionalConstraint fc,
-        IedConnection_ReadObjectHandler handler, void* parameter);
+                              IedConnection_ReadObjectHandler handler, void* parameter);
 
 /**
  * \brief write a functional constrained data attribute (FCDA) or functional constrained data (FCD).
@@ -886,7 +873,7 @@ IedConnection_readObjectAsync(IedConnection self, IedClientError* error, const c
  */
 LIB61850_API void
 IedConnection_writeObject(IedConnection self, IedClientError* error, const char* dataAttributeReference, FunctionalConstraint fc,
-        MmsValue* value);
+                          MmsValue* value);
 
 /**
  * \brief write multiple  functional constrained data attribute (FCDA)
@@ -917,7 +904,7 @@ IedConnection_writeMultipleObject(IedConnection self, IedClientError* error, Lin
  */
 LIB61850_API uint32_t
 IedConnection_writeObjectAsync(IedConnection self, IedClientError* error, const char* objectReference,
-        FunctionalConstraint fc, MmsValue* value, IedConnection_GenericServiceHandler handler, void* parameter);
+                               FunctionalConstraint fc, MmsValue* value, IedConnection_GenericServiceHandler handler, void* parameter);
 
 /**
  * \brief read a functional constrained data attribute (FCDA) of type boolean
@@ -1012,7 +999,7 @@ IedConnection_readUnsigned32Value(IedConnection self, IedClientError* error, con
  */
 LIB61850_API Timestamp*
 IedConnection_readTimestampValue(IedConnection self, IedClientError* error, const char* objectReference, FunctionalConstraint fc,
-        Timestamp* timeStamp);
+                                 Timestamp* timeStamp);
 
 /**
  * \brief read a functional constrained data attribute (FCDA) of type Quality
@@ -1038,7 +1025,7 @@ IedConnection_readQualityValue(IedConnection self, IedClientError* error, const 
  */
 LIB61850_API void
 IedConnection_writeBooleanValue(IedConnection self, IedClientError* error, const char* objectReference,
-        FunctionalConstraint fc, bool value);
+                                FunctionalConstraint fc, bool value);
 
 /**
  * \brief write a functional constrained data attribute (FCDA) of type integer
@@ -1051,7 +1038,7 @@ IedConnection_writeBooleanValue(IedConnection self, IedClientError* error, const
  */
 LIB61850_API void
 IedConnection_writeInt32Value(IedConnection self, IedClientError* error, const char* objectReference,
-        FunctionalConstraint fc, int32_t value);
+                              FunctionalConstraint fc, int32_t value);
 
 /**
  * \brief write a functional constrained data attribute (FCDA) of type unsigned (integer)
@@ -1064,7 +1051,7 @@ IedConnection_writeInt32Value(IedConnection self, IedClientError* error, const c
  */
 LIB61850_API void
 IedConnection_writeUnsigned32Value(IedConnection self, IedClientError* error, const char* objectReference,
-        FunctionalConstraint fc, uint32_t value);
+                                   FunctionalConstraint fc, uint32_t value);
 
 /**
  * \brief write a functional constrained data attribute (FCDA) of type float
@@ -1077,15 +1064,15 @@ IedConnection_writeUnsigned32Value(IedConnection self, IedClientError* error, co
  */
 LIB61850_API void
 IedConnection_writeFloatValue(IedConnection self, IedClientError* error, const char* objectReference,
-        FunctionalConstraint fc, float value);
+                              FunctionalConstraint fc, float value);
 
 LIB61850_API void
 IedConnection_writeVisibleStringValue(IedConnection self, IedClientError* error, const char* objectReference,
-        FunctionalConstraint fc, char* value);
+                                      FunctionalConstraint fc, char* value);
 
 LIB61850_API void
 IedConnection_writeOctetString(IedConnection self, IedClientError* error, const char* objectReference,
-        FunctionalConstraint fc, uint8_t* value, int valueLength);
+                               FunctionalConstraint fc, uint8_t* value, int valueLength);
 
 /** @} */
 
@@ -1134,14 +1121,13 @@ IedConnection_writeOctetString(IedConnection self, IedClientError* error, const 
  */
 LIB61850_API ClientReportControlBlock
 IedConnection_getRCBValues(IedConnection self, IedClientError* error, const char* rcbReference,
-        ClientReportControlBlock updateRcb);
+                           ClientReportControlBlock updateRcb);
 
-typedef void
-(*IedConnection_GetRCBValuesHandler) (uint32_t invokeId, void* parameter, IedClientError err, ClientReportControlBlock rcb);
+typedef void (*IedConnection_GetRCBValuesHandler)(uint32_t invokeId, void* parameter, IedClientError err, ClientReportControlBlock rcb);
 
 LIB61850_API uint32_t
 IedConnection_getRCBValuesAsync(IedConnection self, IedClientError* error, const char* rcbReference, ClientReportControlBlock updateRcb,
-        IedConnection_GetRCBValuesHandler handler, void* parameter);
+                                IedConnection_GetRCBValuesHandler handler, void* parameter);
 
 /** Describes the reason for the inclusion of the element in the report */
 typedef int ReasonForInclusion;
@@ -1175,56 +1161,55 @@ typedef int ReasonForInclusion;
 #define REASON_GI IEC61850_REASON_GI
 #define REASON_UNKNOWN IEC61850_REASON_UNKNOWN
 
-
 /* Element encoding mask values for ClientReportControlBlock */
 
 /** include the report ID into the setRCB request */
-#define RCB_ELEMENT_RPT_ID            1
+#define RCB_ELEMENT_RPT_ID 1
 
 /** include the report enable element into the setRCB request */
-#define RCB_ELEMENT_RPT_ENA           2
+#define RCB_ELEMENT_RPT_ENA 2
 
 /** include the reservation element into the setRCB request (only available in unbuffered RCBs!) */
-#define RCB_ELEMENT_RESV              4
+#define RCB_ELEMENT_RESV 4
 
 /** include the data set element into the setRCB request */
-#define RCB_ELEMENT_DATSET            8
+#define RCB_ELEMENT_DATSET 8
 
 /** include the configuration revision element into the setRCB request */
-#define RCB_ELEMENT_CONF_REV         16
+#define RCB_ELEMENT_CONF_REV 16
 
 /** include the option fields element into the setRCB request */
-#define RCB_ELEMENT_OPT_FLDS         32
+#define RCB_ELEMENT_OPT_FLDS 32
 
 /** include the bufTm (event buffering time) element into the setRCB request */
-#define RCB_ELEMENT_BUF_TM           64
+#define RCB_ELEMENT_BUF_TM 64
 
 /** include the sequence number element into the setRCB request (should be used!) */
-#define RCB_ELEMENT_SQ_NUM          128
+#define RCB_ELEMENT_SQ_NUM 128
 
 /** include the trigger options element into the setRCB request */
-#define RCB_ELEMENT_TRG_OPS         256
+#define RCB_ELEMENT_TRG_OPS 256
 
 /** include the integrity period element into the setRCB request */
-#define RCB_ELEMENT_INTG_PD         512
+#define RCB_ELEMENT_INTG_PD 512
 
 /** include the GI (general interrogation) element into the setRCB request */
-#define RCB_ELEMENT_GI             1024
+#define RCB_ELEMENT_GI 1024
 
 /** include the purge buffer element into the setRCB request (only available in buffered RCBs) */
-#define RCB_ELEMENT_PURGE_BUF      2048
+#define RCB_ELEMENT_PURGE_BUF 2048
 
 /** include the entry ID element into the setRCB request (only available in buffered RCBs) */
-#define RCB_ELEMENT_ENTRY_ID       4096
+#define RCB_ELEMENT_ENTRY_ID 4096
 
 /** include the time of entry element into the setRCB request (only available in buffered RCBs) */
-#define RCB_ELEMENT_TIME_OF_ENTRY  8192
+#define RCB_ELEMENT_TIME_OF_ENTRY 8192
 
 /** include the reservation time element into the setRCB request (only available in buffered RCBs) */
-#define RCB_ELEMENT_RESV_TMS      16384
+#define RCB_ELEMENT_RESV_TMS 16384
 
 /** include the owner element into the setRCB request */
-#define RCB_ELEMENT_OWNER         32768
+#define RCB_ELEMENT_OWNER 32768
 
 /**
  * \brief Write access to attributes of a report control block (RCB) at the connected server
@@ -1249,11 +1234,11 @@ typedef int ReasonForInclusion;
  */
 LIB61850_API void
 IedConnection_setRCBValues(IedConnection self, IedClientError* error, ClientReportControlBlock rcb,
-        uint32_t parametersMask, bool singleRequest);
+                           uint32_t parametersMask, bool singleRequest);
 
 LIB61850_API uint32_t
 IedConnection_setRCBValuesAsync(IedConnection self, IedClientError* error, ClientReportControlBlock rcb,
-        uint32_t parametersMask, bool singleRequest, IedConnection_GenericServiceHandler handler, void* parameter);
+                                uint32_t parametersMask, bool singleRequest, IedConnection_GenericServiceHandler handler, void* parameter);
 
 /**
  * \brief Callback function for receiving reports
@@ -1261,7 +1246,7 @@ IedConnection_setRCBValuesAsync(IedConnection self, IedClientError* error, Clien
  * \param parameter a user provided parameter that is handed to the callback function
  * \param report a ClientReport instance that holds the informations contained in the received report
  */
-typedef void (*ReportCallbackFunction) (void* parameter, ClientReport report);
+typedef void (*ReportCallbackFunction)(void* parameter, ClientReport report);
 
 /**
  * \brief Install a report handler function for the specified report control block (RCB)
@@ -1284,7 +1269,7 @@ typedef void (*ReportCallbackFunction) (void* parameter, ClientReport report);
  */
 LIB61850_API void
 IedConnection_installReportHandler(IedConnection self, const char* rcbReference, const char* rptId, ReportCallbackFunction handler,
-        void* handlerParameter);
+                                   void* handlerParameter);
 
 /**
  * \brief uninstall a report handler function for the specified report control block (RCB)
@@ -1498,7 +1483,6 @@ ClientReport_hasDataReference(ClientReport self);
 LIB61850_API const char*
 ClientReport_getDataReference(ClientReport self, int elementIndex);
 
-
 /**
  * \brief get the timestamp of the report
  *
@@ -1698,7 +1682,7 @@ ClientReportControlBlock_setPurgeBuf(ClientReportControlBlock self, bool purgeBu
  *
  *  \return true when present, false otherwise
  */
-LIB61850_API  bool
+LIB61850_API bool
 ClientReportControlBlock_hasResvTms(ClientReportControlBlock self);
 
 LIB61850_API int16_t
@@ -1718,7 +1702,6 @@ ClientReportControlBlock_getEntryTime(ClientReportControlBlock self);
 
 LIB61850_API MmsValue* /* <MMS_OCTET_STRING> */
 ClientReportControlBlock_getOwner(ClientReportControlBlock self);
-
 
 /** @} */
 
@@ -1752,8 +1735,7 @@ ClientReportControlBlock_getOwner(ClientReportControlBlock self);
 LIB61850_API ClientDataSet
 IedConnection_readDataSetValues(IedConnection self, IedClientError* error, const char* dataSetReference, ClientDataSet dataSet);
 
-typedef void
-(*IedConnection_ReadDataSetHandler) (uint32_t invokeId, void* parameter, IedClientError err, ClientDataSet dataSet);
+typedef void (*IedConnection_ReadDataSetHandler)(uint32_t invokeId, void* parameter, IedClientError err, ClientDataSet dataSet);
 
 /**
  * \brief get data set values from the server - async version
@@ -1776,7 +1758,7 @@ typedef void
  */
 LIB61850_API uint32_t
 IedConnection_readDataSetValuesAsync(IedConnection self, IedClientError* error, const char* dataSetReference, ClientDataSet dataSet,
-        IedConnection_ReadDataSetHandler handler, void* parameter);
+                                     IedConnection_ReadDataSetHandler handler, void* parameter);
 
 /**
  * \brief create a new data set at the connected server device
@@ -1821,7 +1803,7 @@ IedConnection_createDataSet(IedConnection self, IedClientError* error, const cha
  */
 LIB61850_API uint32_t
 IedConnection_createDataSetAsync(IedConnection self, IedClientError* error, const char* dataSetReference, LinkedList /* char* */ dataSetElements,
-        IedConnection_GenericServiceHandler handler, void* parameter);
+                                 IedConnection_GenericServiceHandler handler, void* parameter);
 
 /**
  * \brief delete a deletable data set at the connected server device
@@ -1858,7 +1840,7 @@ IedConnection_deleteDataSet(IedConnection self, IedClientError* error, const cha
  */
 LIB61850_API uint32_t
 IedConnection_deleteDataSetAsync(IedConnection self, IedClientError* error, const char* dataSetReference,
-        IedConnection_GenericServiceHandler handler, void* parameter);
+                                 IedConnection_GenericServiceHandler handler, void* parameter);
 
 /**
  * \brief read the data set directory
@@ -1884,8 +1866,7 @@ IedConnection_getDataSetDirectory(IedConnection self, IedClientError* error, con
  *                         this object references is LDName/LNodeName.item(arrayIndex)component[FC].
  * \param isDeletable this is an output parameter indicating that the requested data set is deletable by clients.
  */
-typedef void
-(*IedConnection_GetDataSetDirectoryHandler) (uint32_t invokeId, void* parameter, IedClientError err, LinkedList /* <char*> */ dataSetDirectory, bool isDeletable);
+typedef void (*IedConnection_GetDataSetDirectoryHandler)(uint32_t invokeId, void* parameter, IedClientError err, LinkedList /* <char*> */ dataSetDirectory, bool isDeletable);
 
 /**
  * \brief read the data set directory - asynchronous version
@@ -1903,7 +1884,7 @@ typedef void
  */
 LIB61850_API uint32_t
 IedConnection_getDataSetDirectoryAsync(IedConnection self, IedClientError* error, const char* dataSetReference,
-        IedConnection_GetDataSetDirectoryHandler handler, void* parameter);
+                                       IedConnection_GetDataSetDirectoryHandler handler, void* parameter);
 
 /**
  * \brief Write the data set values to the server
@@ -1922,7 +1903,7 @@ IedConnection_getDataSetDirectoryAsync(IedConnection self, IedClientError* error
  */
 LIB61850_API void
 IedConnection_writeDataSetValues(IedConnection self, IedClientError* error, const char* dataSetReference,
-        LinkedList/*<MmsValue*>*/ values, /* OUTPUT */LinkedList* /* <MmsValue*> */accessResults);
+                                 LinkedList /*<MmsValue*>*/ values, /* OUTPUT */ LinkedList* /* <MmsValue*> */ accessResults);
 
 /**
  * \brief Callback handler for asynchronous write data set values services (set data set)
@@ -1932,8 +1913,7 @@ IedConnection_writeDataSetValues(IedConnection self, IedClientError* error, cons
  * \param err the error code if an error occurs
  * \param accessResults the list of access results for the data set entries.
  */
-typedef void
-(*IedConnection_WriteDataSetHandler) (uint32_t invokeId, void* parameter, IedClientError err, LinkedList /* <MmsValue*> */accessResults);
+typedef void (*IedConnection_WriteDataSetHandler)(uint32_t invokeId, void* parameter, IedClientError err, LinkedList /* <MmsValue*> */ accessResults);
 
 /**
  * \brief Write the data set values to the server - async version
@@ -1958,8 +1938,7 @@ typedef void
  */
 LIB61850_API uint32_t
 IedConnection_writeDataSetValuesAsync(IedConnection self, IedClientError* error, const char* dataSetReference,
-        LinkedList/*<MmsValue*>*/ values, IedConnection_WriteDataSetHandler handler, void* parameter);
-
+                                      LinkedList /*<MmsValue*>*/ values, IedConnection_WriteDataSetHandler handler, void* parameter);
 
 /********************************************************
  * Data set object (local representation of a data set)
@@ -2072,11 +2051,10 @@ ControlObjectClient_destroy(ControlObjectClient self);
 /**
  * Cause of the \ref ControlObjectClient_ControlActionHandler invocation
  */
-typedef enum
-{
-    CONTROL_ACTION_TYPE_SELECT = 0, /** < callback was invoked because of a select command */
-    CONTROL_ACTION_TYPE_OPERATE = 1,  /** < callback was invoked because of an operate command */
-    CONTROL_ACTION_TYPE_CANCEL = 2 /** < callback was invoked because of a cancel command */
+typedef enum {
+  CONTROL_ACTION_TYPE_SELECT = 0,  /** < callback was invoked because of a select command */
+  CONTROL_ACTION_TYPE_OPERATE = 1, /** < callback was invoked because of an operate command */
+  CONTROL_ACTION_TYPE_CANCEL = 2   /** < callback was invoked because of a cancel command */
 } ControlActionType;
 
 /**
@@ -2095,8 +2073,7 @@ typedef enum
  * \param success true, when the command was successful, false otherwise
  *
  */
-typedef void
-(*ControlObjectClient_ControlActionHandler) (uint32_t invokeId, void* parameter, IedClientError err, ControlActionType type, bool success);
+typedef void (*ControlObjectClient_ControlActionHandler)(uint32_t invokeId, void* parameter, IedClientError err, ControlActionType type, bool success);
 
 /**
  * \brief Get the object reference of the control data object
@@ -2217,7 +2194,6 @@ ControlObjectClient_selectWithValue(ControlObjectClient self, MmsValue* ctlVal);
 LIB61850_API bool
 ControlObjectClient_cancel(ControlObjectClient self);
 
-
 /**
  * \brief Send an operate command to the server - async version
  *
@@ -2233,7 +2209,7 @@ ControlObjectClient_cancel(ControlObjectClient self);
  */
 LIB61850_API uint32_t
 ControlObjectClient_operateAsync(ControlObjectClient self, IedClientError* err, MmsValue* ctlVal, uint64_t operTime,
-        ControlObjectClient_ControlActionHandler handler, void* parameter);
+                                 ControlObjectClient_ControlActionHandler handler, void* parameter);
 
 /**
  * \brief Send a select command to the server - async version
@@ -2267,7 +2243,7 @@ ControlObjectClient_selectAsync(ControlObjectClient self, IedClientError* err, C
  */
 LIB61850_API uint32_t
 ControlObjectClient_selectWithValueAsync(ControlObjectClient self, IedClientError* err, MmsValue* ctlVal,
-        ControlObjectClient_ControlActionHandler handler, void* parameter);
+                                         ControlObjectClient_ControlActionHandler handler, void* parameter);
 
 /**
  * \brief Send a cancel command to the server - async version
@@ -2367,7 +2343,6 @@ ControlObjectClient_setInterlockCheck(ControlObjectClient self, bool value);
 LIB61850_API void
 ControlObjectClient_setSynchroCheck(ControlObjectClient self, bool value);
 
-
 /**
  * \brief A callback handler that is invoked when a command termination message is received.
  *
@@ -2385,7 +2360,7 @@ ControlObjectClient_setSynchroCheck(ControlObjectClient self, bool value);
  * \param parameter the user parameter that is passed to the callback function
  * \param controlClient the ControlObjectClient instance
  */
-typedef void (*CommandTerminationHandler) (void* parameter, ControlObjectClient controlClient);
+typedef void (*CommandTerminationHandler)(void* parameter, ControlObjectClient controlClient);
 
 /**
  * \brief Set the command termination callback handler for this control object
@@ -2403,7 +2378,7 @@ typedef void (*CommandTerminationHandler) (void* parameter, ControlObjectClient 
  */
 LIB61850_API void
 ControlObjectClient_setCommandTerminationHandler(ControlObjectClient self, CommandTerminationHandler handler,
-        void* handlerParameter);
+                                                 void* handlerParameter);
 
 /** @} */
 
@@ -2484,17 +2459,17 @@ LIB61850_API LinkedList /*<char*>*/
 IedConnection_getLogicalDeviceDirectory(IedConnection self, IedClientError* error, const char* logicalDeviceName);
 
 typedef enum {
-    ACSI_CLASS_DATA_OBJECT,
-    ACSI_CLASS_DATA_SET,
-    ACSI_CLASS_BRCB,
-    ACSI_CLASS_URCB,
-    ACSI_CLASS_LCB,
-    ACSI_CLASS_LOG,
-    ACSI_CLASS_SGCB,
-    ACSI_CLASS_GoCB,
-    ACSI_CLASS_GsCB,
-    ACSI_CLASS_MSVCB,
-    ACSI_CLASS_USVCB
+  ACSI_CLASS_DATA_OBJECT,
+  ACSI_CLASS_DATA_SET,
+  ACSI_CLASS_BRCB,
+  ACSI_CLASS_URCB,
+  ACSI_CLASS_LCB,
+  ACSI_CLASS_LOG,
+  ACSI_CLASS_SGCB,
+  ACSI_CLASS_GoCB,
+  ACSI_CLASS_GsCB,
+  ACSI_CLASS_MSVCB,
+  ACSI_CLASS_USVCB
 } ACSIClass;
 
 /**
@@ -2514,7 +2489,7 @@ typedef enum {
  */
 LIB61850_API LinkedList /*<char*>*/
 IedConnection_getLogicalNodeVariables(IedConnection self, IedClientError* error,
-		const char* logicalNodeReference);
+                                      const char* logicalNodeReference);
 
 /**
  * \brief returns the directory of the given logical node (LN) containing elements of the specified ACSI class
@@ -2534,7 +2509,7 @@ IedConnection_getLogicalNodeVariables(IedConnection self, IedClientError* error,
  */
 LIB61850_API LinkedList /*<char*>*/
 IedConnection_getLogicalNodeDirectory(IedConnection self, IedClientError* error,
-		const char* logicalNodeReference, ACSIClass acsiClass);
+                                      const char* logicalNodeReference, ACSIClass acsiClass);
 
 /**
  * \brief returns the directory of the given data object (DO)
@@ -2612,7 +2587,7 @@ IedConnection_getDataDirectoryByFC(IedConnection self, IedClientError* error, co
  */
 LIB61850_API MmsVariableSpecification*
 IedConnection_getVariableSpecification(IedConnection self, IedClientError* error, const char* dataAttributeReference,
-        FunctionalConstraint fc);
+                                       FunctionalConstraint fc);
 
 /**
  * \brief Get all variables of the logical device
@@ -2648,8 +2623,7 @@ IedConnection_getLogicalDeviceDataSets(IedConnection self, IedClientError* error
  * Asynchronous model discovery functions
  *****************************************/
 
-typedef void
-(*IedConnection_GetNameListHandler) (uint32_t invokeId, void* parameter, IedClientError err, LinkedList nameList, bool moreFollows);
+typedef void (*IedConnection_GetNameListHandler)(uint32_t invokeId, void* parameter, IedClientError err, LinkedList nameList, bool moreFollows);
 
 /**
  * \brief Get the server directory (logical devices name) - asynchronous version
@@ -2665,7 +2639,7 @@ typedef void
  */
 LIB61850_API uint32_t
 IedConnection_getServerDirectoryAsync(IedConnection self, IedClientError* error, const char* continueAfter, LinkedList result,
-        IedConnection_GetNameListHandler handler, void* parameter);
+                                      IedConnection_GetNameListHandler handler, void* parameter);
 
 /**
  * \brief Get the variables in the logical device - asynchronous version
@@ -2685,7 +2659,7 @@ IedConnection_getServerDirectoryAsync(IedConnection self, IedClientError* error,
  */
 LIB61850_API uint32_t
 IedConnection_getLogicalDeviceVariablesAsync(IedConnection self, IedClientError* error, const char* ldName, const char* continueAfter, LinkedList result,
-        IedConnection_GetNameListHandler handler, void* parameter);
+                                             IedConnection_GetNameListHandler handler, void* parameter);
 
 /**
  * \brief Get the data set names in the logical device - asynchronous version
@@ -2705,11 +2679,9 @@ IedConnection_getLogicalDeviceVariablesAsync(IedConnection self, IedClientError*
  */
 LIB61850_API uint32_t
 IedConnection_getLogicalDeviceDataSetsAsync(IedConnection self, IedClientError* error, const char* ldName, const char* continueAfter, LinkedList result,
-        IedConnection_GetNameListHandler handler, void* parameter);
+                                            IedConnection_GetNameListHandler handler, void* parameter);
 
-
-typedef void
-(*IedConnection_GetVariableSpecificationHandler) (uint32_t invokeId, void* parameter, IedClientError err, MmsVariableSpecification* spec);
+typedef void (*IedConnection_GetVariableSpecificationHandler)(uint32_t invokeId, void* parameter, IedClientError err, MmsVariableSpecification* spec);
 
 /**
  * \brief Get the specification of a variable (data attribute or functional constraint data object) - asynchronous version
@@ -2724,7 +2696,7 @@ typedef void
  */
 LIB61850_API uint32_t
 IedConnection_getVariableSpecificationAsync(IedConnection self, IedClientError* error, const char* dataAttributeReference,
-        FunctionalConstraint fc, IedConnection_GetVariableSpecificationHandler handler, void* parameter);
+                                            FunctionalConstraint fc, IedConnection_GetVariableSpecificationHandler handler, void* parameter);
 
 /** @} */
 
@@ -2753,7 +2725,7 @@ IedConnection_getVariableSpecificationAsync(IedConnection self, IedClientError* 
  */
 LIB61850_API LinkedList /* <MmsJournalEntry> */
 IedConnection_queryLogByTime(IedConnection self, IedClientError* error, const char* logReference,
-        uint64_t startTime, uint64_t endTime, bool* moreFollows);
+                             uint64_t startTime, uint64_t endTime, bool* moreFollows);
 
 /**
  * \brief Implementation of the QueryLogAfter ACSI service
@@ -2774,19 +2746,17 @@ IedConnection_queryLogByTime(IedConnection self, IedClientError* error, const ch
  */
 LIB61850_API LinkedList /* <MmsJournalEntry> */
 IedConnection_queryLogAfter(IedConnection self, IedClientError* error, const char* logReference,
-        MmsValue* entryID, uint64_t timeStamp, bool* moreFollows);
+                            MmsValue* entryID, uint64_t timeStamp, bool* moreFollows);
 
-
-typedef void
-(*IedConnection_QueryLogHandler) (uint32_t invokeId, void* parameter, IedClientError mmsError, LinkedList /* <MmsJournalEntry> */ journalEntries, bool moreFollows);
+typedef void (*IedConnection_QueryLogHandler)(uint32_t invokeId, void* parameter, IedClientError mmsError, LinkedList /* <MmsJournalEntry> */ journalEntries, bool moreFollows);
 
 LIB61850_API uint32_t
 IedConnection_queryLogByTimeAsync(IedConnection self, IedClientError* error, const char* logReference,
-        uint64_t startTime, uint64_t endTime, IedConnection_QueryLogHandler handler, void* parameter);
+                                  uint64_t startTime, uint64_t endTime, IedConnection_QueryLogHandler handler, void* parameter);
 
 LIB61850_API uint32_t
 IedConnection_queryLogAfterAsync(IedConnection self, IedClientError* error, const char* logReference,
-        MmsValue* entryID, uint64_t timeStamp, IedConnection_QueryLogHandler handler, void* parameter);
+                                 MmsValue* entryID, uint64_t timeStamp, IedConnection_QueryLogHandler handler, void* parameter);
 
 /** @} */
 
@@ -2844,7 +2814,6 @@ FileDirectoryEntry_getFileSize(FileDirectoryEntry self);
 LIB61850_API uint64_t
 FileDirectoryEntry_getLastModified(FileDirectoryEntry self);
 
-
 /**
  * \brief returns the directory entries of the specified file directory.
  *
@@ -2865,7 +2834,6 @@ FileDirectoryEntry_getLastModified(FileDirectoryEntry self);
  */
 LIB61850_API LinkedList /*<FileDirectoryEntry>*/
 IedConnection_getFileDirectory(IedConnection self, IedClientError* error, const char* directoryName);
-
 
 /**
  * \brief returns the directory entries of the specified file directory returned by a single file directory request.
@@ -2896,7 +2864,7 @@ IedConnection_getFileDirectory(IedConnection self, IedClientError* error, const 
  */
 LIB61850_API LinkedList /*<FileDirectoryEntry>*/
 IedConnection_getFileDirectoryEx(IedConnection self, IedClientError* error, const char* directoryName, const char* continueAfter,
-        bool* moreFollows);
+                                 bool* moreFollows);
 
 /**
  * \brief Callback handler for the get file directory service
@@ -2922,9 +2890,8 @@ IedConnection_getFileDirectoryEx(IedConnection self, IedClientError* error, cons
  *
  * \return return false when the request has to be stopped (no further callback invokations), true otherwise
  */
-typedef bool
-(*IedConnection_FileDirectoryEntryHandler) (uint32_t invokeId, void* parameter, IedClientError err, char* filename, uint32_t size, uint64_t lastModfified,
-        bool moreFollows);
+typedef bool (*IedConnection_FileDirectoryEntryHandler)(uint32_t invokeId, void* parameter, IedClientError err, char* filename, uint32_t size, uint64_t lastModfified,
+                                                        bool moreFollows);
 
 /**
  * \brief Get file directory (single request) - asynchronous version
@@ -2946,7 +2913,7 @@ typedef bool
  */
 LIB61850_API uint32_t
 IedConnection_getFileDirectoryAsyncEx(IedConnection self, IedClientError* error, const char* directoryName, const char* continueAfter,
-        IedConnection_FileDirectoryEntryHandler handler, void* parameter);
+                                      IedConnection_FileDirectoryEntryHandler handler, void* parameter);
 
 /**
  * \brief user provided handler to receive the data of the GetFile request
@@ -2962,8 +2929,7 @@ IedConnection_getFileDirectoryAsyncEx(IedConnection self, IedClientError* error,
  * \return true if the client implementation shall continue to download data false if the download
  *         should be stopped. E.g. if the file cannot be stored client side due to missing resources.
  */
-typedef bool
-(*IedClientGetFileHandler) (void* parameter, uint8_t* buffer, uint32_t bytesRead);
+typedef bool (*IedClientGetFileHandler)(void* parameter, uint8_t* buffer, uint32_t bytesRead);
 
 /**
  * \brief Implementation of the GetFile ACSI service
@@ -2978,8 +2944,7 @@ typedef bool
  */
 LIB61850_API uint32_t
 IedConnection_getFile(IedConnection self, IedClientError* error, const char* fileName, IedClientGetFileHandler handler,
-        void* handlerParameter);
-
+                      void* handlerParameter);
 
 /**
  * \brief User provided handler to receive the data of the asynchronous GetFile request
@@ -2999,10 +2964,8 @@ IedConnection_getFile(IedConnection self, IedClientError* error, const char* fil
  *
  * \return true, continue the file download when moreFollows is true, false, stop file download
  */
-typedef bool
-(*IedConnection_GetFileAsyncHandler) (uint32_t invokeId, void* parameter, IedClientError err, uint32_t originalInvokeId,
-        uint8_t* buffer, uint32_t bytesRead, bool moreFollows);
-
+typedef bool (*IedConnection_GetFileAsyncHandler)(uint32_t invokeId, void* parameter, IedClientError err, uint32_t originalInvokeId,
+                                                  uint8_t* buffer, uint32_t bytesRead, bool moreFollows);
 
 /**
  * \brief Implementation of the GetFile ACSI service - asynchronous version
@@ -3022,7 +2985,7 @@ typedef bool
  */
 LIB61850_API uint32_t
 IedConnection_getFileAsync(IedConnection self, IedClientError* error, const char* fileName, IedConnection_GetFileAsyncHandler handler,
-        void* parameter);
+                           void* parameter);
 
 /**
  * \brief Set the virtual filestore basepath for the setFile service
@@ -3064,7 +3027,7 @@ IedConnection_setFile(IedConnection self, IedClientError* error, const char* sou
  */
 LIB61850_API uint32_t
 IedConnection_setFileAsync(IedConnection self, IedClientError* error, const char* sourceFilename, const char* destinationFilename,
-        IedConnection_GenericServiceHandler handler, void* parameter);
+                           IedConnection_GenericServiceHandler handler, void* parameter);
 
 /**
  * \brief Implementation of the DeleteFile ACSI service
@@ -3091,8 +3054,7 @@ IedConnection_deleteFile(IedConnection self, IedClientError* error, const char* 
  */
 LIB61850_API uint32_t
 IedConnection_deleteFileAsync(IedConnection self, IedClientError* error, const char* fileName,
-        IedConnection_GenericServiceHandler handler, void* parameter);
-
+                              IedConnection_GenericServiceHandler handler, void* parameter);
 
 /** @} */
 
@@ -3101,6 +3063,5 @@ IedConnection_deleteFileAsync(IedConnection self, IedClientError* error, const c
 #ifdef __cplusplus
 }
 #endif
-
 
 #endif /* IEC61850_CLIENT_H_ */
