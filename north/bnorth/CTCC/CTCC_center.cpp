@@ -100,7 +100,8 @@ bool CTCCCenter::GetFactoryConfig(std::vector<std::string>& filesPath) {
     Error("bnorth GetFactoryConfig error:{}", strCmd);
     return false;
   }
-  filesPath.push_back(localFactoryFile);
+  filesPath.push_back(std::string("/FACTORYCONFIG/UPLOAD/" + m_cfg->localInfoConf.SUID + "/" +
+                                  m_cfg->commonConf.fileConf.FactoryConfig));
   return true;
 }
 

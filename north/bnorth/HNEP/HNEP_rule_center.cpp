@@ -25,7 +25,7 @@ bool HNEPRuleDataMgr::SetRuleData(const std::string &id, const HNEPResourceData 
 
 bool HNEPRuleDataMgr::GetDecivceRules(const std::string &deviceId, std::vector<HNEPResourceData> &resources) {
   for (auto &[key, value] : m_mapResource) {
-    if (value.deviceID == deviceId) {
+    if (value.DeviceID == deviceId) {
       resources.push_back(value);
     }
   }
@@ -40,9 +40,9 @@ bool HNEPRuleDataMgr::GetDevices(std::set<std::string> &devices) {
 std::string HNEPRuleDataMgr::GetAllAlarmRuleStr() {
   nlohmann::json jsRuleMap;
   for (auto &[key, resourceData] : m_mapResource) {
-    if (resourceData.alarmLevel.empty() || resourceData.alarmLevel == "0" || resourceData.alarmThreshold.empty() ||
-        resourceData.operators.empty() || resourceData.optionID.empty() || resourceData.startDelay.empty() ||
-        resourceData.endDelay.empty()) {
+    if (resourceData.AlarmLevel.empty() || resourceData.AlarmLevel == "0" || resourceData.AlarmThreshold.empty() ||
+        resourceData.Operator.empty() || resourceData.OptionID.empty() || resourceData.StartDelay.empty() ||
+        resourceData.EndDelay.empty()) {
       Error("bnorth: deviceid:{}, spid:{} alarm rule data incomplete", resourceData.deviceID, resourceData.SPID);
       continue;
     }
@@ -51,14 +51,14 @@ std::string HNEPRuleDataMgr::GetAllAlarmRuleStr() {
   return jsRuleMap.dump();
 }
 
-std::string CTCCRulHNEPRuleDataMgreDataMgr::GetAllStorageRuleStr() {
+std::string HNEPRuleDataMgr::GetAllStorageRuleStr() {
   nlohmann::json jsRuleMap;
   for (auto &[key, resourceData] : m_mapResource) {
-    if (EnumType(atoi(resourceData.SPType.c_str())) == EnumType::AI ||
-        EnumType(atoi(resourceData.SPType.c_str())) == EnumType::DI) {
+    if (EnumType(atoi(resourceData.SignalType.c_str())) == EnumType::AI ||
+        EnumType(atoi(resourceData.SignalType.c_str())) == EnumType::DI) {
       continue;
     }
-    if (resourceData.absoluteVal.empty() && resourceData.relativeVal.empty() && resourceData.period.empty()) {
+    if (resourceData.AbsoluteVal.empty() && resourceData.RelativeVal.empty() && resourceData.Period.empty()) {
       Error("bnorth: deviceid:{}, spid:{} storage rule data incomplete", resourceData.deviceID, resourceData.SPID);
       continue;
     }
