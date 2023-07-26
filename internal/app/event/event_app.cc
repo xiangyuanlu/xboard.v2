@@ -815,8 +815,8 @@ int EventApp::Event2Csv(const EventExportReq* request, EventExportResp* response
     }
 
     file << m_mapAlarmLevel[eventInfo.level] << "," << eventInfo.description << "," << eventInfo.resourceInfo.location
-         << "," << eventInfo.resourceInfo.name << "," << recoverbuf << "," << m_mapAlarmType[eventInfo.type] << ","
-         << eventInfo.state.threshold << "," << eventInfo.state.snapshot << ","
+         << "," << eventInfo.resourceInfo.name << "," << creatbuf << "," << recoverbuf << ","
+         << m_mapAlarmType[eventInfo.type] << "," << eventInfo.state.threshold << "," << eventInfo.state.snapshot << ","
          << m_mapConfirmStatus[eventInfo.state.status] << "," << eventInfo.state.processor << "," << comfrimbuf << ","
          << eventInfo.state.description << std::endl;
   }
