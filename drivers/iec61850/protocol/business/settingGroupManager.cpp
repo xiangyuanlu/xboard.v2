@@ -2,6 +2,8 @@
 #include "settingGroupManager.h"
 
 //
+#include <absl/strings/numbers.h>
+
 #include "../iec61850_agent.h"
 #include "../iec61850_board.h"
 #include "iec61850model.h"
@@ -260,7 +262,11 @@ MmsValue* SettingGroupManager::stringToMmsValue(const std::string& val, MmsType 
         break;
       }
       case MmsType::MMS_UNSIGNED: {
-        res = MmsValue_newUnsigned(std::stoi(val));
+        std::string tem = val;
+        int num;
+        if (absl::SimpleAtoi(tem, &num)) {
+          res = MmsValue_newUnsignedFromUint32(num);
+        }
         break;
       }
       default:
@@ -338,6 +344,10 @@ void SettingGroupManager::SGSpotToMessage(const SGSpot& sgSpot, internal::pkg::p
     }
     case MmsType::MMS_UTC_TIME: {
       type = std::to_string(SGValueType::TimestampRules);
+      break;
+    }
+    case MmsType::MMS_UNSIGNED: {
+      type = std::to_string(SGValueType::UInt32Rules);
       break;
     }
     default:
