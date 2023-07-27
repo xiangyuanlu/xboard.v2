@@ -5,15 +5,17 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/file/file.h"
 #include "pkg/util/log/log.h"
-#include "resource/resource_mgr.h"
-#include "src/b_center.h"
 
 namespace xbrother {
 namespace xboard {
 
-int BAlarmMgr::Init() {
+int BAlarmMgr::Init(INorthPlatform *pl) {
   m_activePtr = std::make_shared<BAlarmActive>();
   m_historyPtr = std::make_shared<BAlarmHistory>();
+
+  m_lssuedAlarmRulefunc = [pl](const std::string &requestJson, std::string &response) {
+    return pl->AdvanceRPCSouth(requestJson, response);
+  };
   return SUCCESS_X;
 }
 
@@ -120,7 +122,6 @@ int BAlarmMgr::ClearRule() {
 
 int BAlarmMgr::AddActiveAlarm(const EventInfo &event) {
   m_activePtr->AddAlarm(event);
-  ResourceMgr::GetInstance()->GetSpotCache()->SetSpotAlarm(event.resourceId, event.level);
   return SUCCESS_X;
 }
 
@@ -129,10 +130,7 @@ int BAlarmMgr::GetAllActiveAlarm(ActiveMap &mapActive) {
   return SUCCESS_X;
 }
 
-int BAlarmMgr::DelActiveAlarm(const EventInfo &event) {
-  ResourceMgr::GetInstance()->GetSpotCache()->SetSpotAlarm(event.resourceId, 0);
-  return m_activePtr->DelAlarm(event.guid);
-}
+int BAlarmMgr::DelActiveAlarm(const EventInfo &event) { return m_activePtr->DelAlarm(event.guid); }
 
 int BAlarmMgr::AddHistoryAlarm(const EventInfo &event) {
   m_historyPtr->AddAlarm(event);

@@ -9,10 +9,12 @@
 #include "src/b_define.h"
 namespace xbrother {
 namespace xboard {
+
 StorageMgr::StorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath, const string &SUID)
     : m_dbCfgPath(dbCfgPath), m_fileCfgPath(fileCfgPath), m_SUID(SUID) {
   m_started = true;
 }
+
 StorageMgr::~StorageMgr() {
   if (m_timerThread.joinable()) m_timerThread.join();
 }

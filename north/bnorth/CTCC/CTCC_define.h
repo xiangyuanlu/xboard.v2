@@ -1,7 +1,9 @@
 #pragma once
 
+#include "CTCC_enum.h"
+
 namespace xbrother {
-namespace ctcc {
+namespace xboard {
 
 //一般定义
 class CTCCDefine {
@@ -87,5 +89,56 @@ class AttributeLabel {
   constexpr static const char *MAPPER_VALUE = "MapperValue";  //状态码、映射到本地测点应该赋予的值
 };
 
-}  // namespace ctcc
+// 资源表属性(表头)
+class MapperLabel {
+ public:
+  constexpr static const char *THIRDD_ID = "thirdDid";
+  constexpr static const char *DEVICENAME = "DeviceName";
+  constexpr static const char *SPID = "SPID";
+  constexpr static const char *SPNAME = "SPName";
+  constexpr static const char *SPType = "SPType";
+  constexpr static const char *SPNICENAME = "SpNiceName";
+  constexpr static const char *RESOURCE_ID = "resourceID";
+  constexpr static const char *OPERATOR = "operator";
+  constexpr static const char *OPTION_ID = "OptionID";
+  constexpr static const char *ALARM_LEVEL = "alarmLevel";
+  constexpr static const char *ALARM_THRESHOLD = "alarmThreshold";
+  constexpr static const char *START_DELAY = "startDelay";
+  constexpr static const char *END_DELAY = "endDelay";
+  constexpr static const char *PERIOD = "period";
+  constexpr static const char *ABSOLUTEVAL = "absoluteVal";
+  constexpr static const char *RELATIVEVAL = "relativeVal";
+  constexpr static const char *HYSTERESIS = "hysteresis";
+};
+
+//设备属性
+struct DeviceAttr {
+  std::string DeviceName;
+  std::string DeviceType;  //设备类型
+  int DeviceHLType;
+};
+
+//测点属性
+struct SpotAttr {
+  std::string spName;          // SPName
+  std::string spNiceName;      // SpNiceName
+  EnumType spType;             // SPType
+  std::string unit;            //单位
+  std::string signalType;      //信号类型
+  std::string alarmMeaning;    // AlarmMeanings
+  std::string normalMeaning;   // NormalMeanings
+  std::string mapperValue;     //状态码
+  std::string alarmOperator;   //运算符
+  int optionID;                // OptionID
+  EnumAlarmLevel alarmLevel;   //告警级别
+  std::string alarmThreshold;  //告警门限
+  int startDelay;              //告警开始延时(单位:秒)
+  int endDelay;                //告警结束延时(单位:秒)
+  int period;                  //存储周期(单位:分钟)
+  std::string absoluteVal;     //变化绝对阀值
+  std::string relativeVal;     //百分比阀值(单位:%)
+  std::string hysteresis;      //告警回差
+};
+
+}  // namespace xboard
 }  // namespace xbrother

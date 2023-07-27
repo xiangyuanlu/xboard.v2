@@ -5,8 +5,9 @@ add_library(${TARGET_NAME})
 add_library(northor::b_interface ALIAS ${TARGET_NAME})
 
 target_sources(${TARGET_NAME} PRIVATE
+./resource/ID_accessor.cpp
 ./resource/spot_cache.cpp
-./resource/resource_index.cpp
+./resource/source_index.cpp
 ./resource/resource_context.cpp
 ./resource/resource_mgr.cpp
 
@@ -32,8 +33,6 @@ target_sources(${TARGET_NAME} PRIVATE
 ./storage/b_storage_db_sqlite.cpp
 ./storage/b_storage_db_helper.cpp
 ./storage/b_storage_data_convert.cpp
-
-./log/b_log.cpp
 
 )
 

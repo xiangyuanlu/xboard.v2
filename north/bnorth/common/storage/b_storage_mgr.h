@@ -51,11 +51,11 @@ class StorageMgr {
   bool m_started;
   std::mutex m_mutexRule;
   std::thread m_timerThread;  // 定时器线程
-  std::string m_SUID{};
-  std::string m_date{};
-  std::string m_dbCfgPath{};
-  std::string m_fileCfgPath{};
-  std::string m_filePath{};
+  std::string m_dbCfgPath;
+  std::string m_fileCfgPath;
+  std::string m_SUID;
+  std::string m_date;
+  std::string m_filePath;
 };
 
 }  // namespace xboard

@@ -14,9 +14,10 @@ struct BSpotValue {
   int alarmLevel;       //告警等级
 };
 
-//测点信息是一个字符串信息数组和测点值指针
+//测点信息包含一个具体的测点信息结构体和测点值指针
+template <typename T>
 struct SpotResource {
-  std::vector<std::string> spotMessage;      //测点信息
+  T spotMessage;                             //测点信息
   std::shared_ptr<BSpotValue> spotValuePtr;  //测点值
 };
 

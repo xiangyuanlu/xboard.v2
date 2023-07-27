@@ -18,19 +18,8 @@ namespace xboard {
 //解析点表，调用各个模块的解析方法
 //每次解析,做一次备份
 //如果解析失败,尝试恢复
-bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map<std::string, int>& header2index) {
+bool ResourceContext::LoadFile(const std::string& path, std::shared_ptr<IDAccessor>& idAccessor) {
   {
-    auto thirdDidIndexIt = header2index.find(ResourceLabel::THIRD_DID);
-    auto spidIndexIt = header2index.find(ResourceLabel::SPID);
-    auto resourceIDIndexIt = header2index.find(ResourceLabel::RESOURCE_ID);
-    if (thirdDidIndexIt == header2index.end() || spidIndexIt == header2index.end() ||
-        resourceIDIndexIt == header2index.end())
-      return false;
-
-    auto thirdDidIndex = thirdDidIndexIt->second;
-    auto spidIndex = spidIndexIt->second;
-    auto resourceIDIndex = resourceIDIndexIt->second;
-
     m_doc.Load(path);
     auto rowCount = m_doc.GetRowCount();
     auto columnSize = m_doc.GetColumnNames().size();
@@ -44,10 +33,11 @@ bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map
     for (decltype(rowCount) currRow = 0; currRow < rowCount; currRow++) {
       auto cellValues = m_doc.GetRow<std::string>(currRow);
       if (cellValues.size() != columnSize) continue;
+      idAccessor->LoadRow(cellValues);
 
-      const std::string& thirdDid = cellValues[thirdDidIndex];
-      const std::string& spid = cellValues[spidIndex];
-      const std::string& rid = cellValues[resourceIDIndex];
+      const std::string& thirdDid = idAccessor->GetThridDid();
+      const std::string& spid = idAccessor->GetThridDid();
+      const std::string& rid = idAccessor->GetThridDid();
       if (thirdDid.empty() || spid.empty() || rid.empty()) continue;
 
       if (currSpotGroup.thirdDid != thirdDid) {
@@ -161,6 +151,7 @@ void ResourceContext::SetRowData(const std::string& id, const StdConfigOption& d
   }
 }
 
+//主动存储一次文件
 void ResourceContext::Save2File() { m_doc.Save(); }
 
 //成功保存的文件,做一个备份

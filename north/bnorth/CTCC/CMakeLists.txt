@@ -13,13 +13,14 @@ target_sources(${TARGET_NAME} PRIVATE
 ./CTCC_server.cpp
 ./CTCC_client_center.cpp
 ./CTCC_client.cpp
-./CTCC_indexer.cpp
+./CTCC_context.cpp
+./CTCC_message.cpp
 ./CTCC_util.cpp
 ./CTCC_stdconfig_option.cpp
 ./CTCC_rule_center.cpp
 ./failed_alarm_recorder.cpp
-./container/t_semaphore_container.cpp
-./container/control_spot_container.cpp
+./ctcc_resource/CTCC_resource_mgr.cpp
+./ctcc_resource/CTCC_resource_indexer.cpp
 ./ctcc_storage/ctcc_storage_absolute.cpp
 ./ctcc_storage/ctcc_storage_interval.cpp
 ./ctcc_storage/ctcc_storage_precent.cpp

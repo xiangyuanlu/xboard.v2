@@ -12,8 +12,8 @@ PS:去除表头(rapidcsv默认表头和数据分开，GetRowCount只记数据行
 
 #include <functional>
 #include <nlohmann/json.hpp>
-#include <unordered_map>
 
+#include "ID_accessor.h"
 #include "rapidcsv.h"
 #include "resource_proxy.h"
 
@@ -53,7 +53,7 @@ using FinishCallback = std::function<void(size_t)>;
 
 class ResourceContext {
  public:
-  bool LoadFile(const std::string& path, const std::unordered_map<std::string, int>& header2index);
+  bool LoadFile(const std::string& path, std::shared_ptr<IDAccessor>& idAccessor);
 
   bool CheckFile(const std::string& path, const std::unordered_map<int, std::string>& sub2name, std::string& errorMsg);
 

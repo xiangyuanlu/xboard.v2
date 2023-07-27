@@ -18,24 +18,13 @@
 namespace xbrother {
 namespace xboard {
 
-using namespace ctcc;
-
 //初始化平台、加载配置文件和必须的初始化，以提供平台服务
 // PS:只做一次性的初始化，原则上不应该开启任何线程
 int CTCCCenter::InitNorth(INorthPlatform* pl) {
   int ret = InitPlatform(pl);
   if (ret != SUCCESS_X) return ret;
 
-  if (!InitConfig()) return CONFIG_FILE_NOT_FOUND;
-  auto indexPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.indexConfig;
-  if (!ResourceMgr::GetInstance()->Init(indexPath) || !m_indexer.Load()) {
-    Error("bnorth: resource index config failed, source file:{}", indexPath);
-    return CONFIG_ERROR;
-  }
-  m_clientMgr =
-      std::make_shared<CTCCClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome, &m_cfg->alarmConf);
-  m_server = std::make_unique<CTCCServer>(m_cfg->commonConf.serverConf.processThreadNum,
-                                          m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName);
+  if (!InitConfig()) return CONFIG_ERROR;
   return SUCCESS_X;
 }
 
@@ -44,8 +33,8 @@ bool CTCCCenter::GetStdConfig2Ftp() {
   std::string stdSPConfigOption = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.StdSPConfigOption;
   std::string StdSPDic = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.StdSPDic;
   auto GUID = m_cfg->localInfoConf.SUID;
-  if (!ResourceMgr::GetInstance()->GetSUConfigInstance(instanceFile, GUID) ||
-      !xbrother::util::FileExist(stdSPConfigOption) || !xbrother::util::FileExist(StdSPDic)) {
+  if (!m_resourceMgr->GetSUConfigInstance(instanceFile, GUID) || !xbrother::util::FileExist(stdSPConfigOption) ||
+      !xbrother::util::FileExist(StdSPDic)) {
     Error("bnorth file not exist!");
     return false;
   }
@@ -122,14 +111,18 @@ bool CTCCCenter::SetFactoryConfig(const std::vector<std::string>& filesPath) {
 //更新北向配置和系统启动时均会调用
 int CTCCCenter::UpdateOption(const XnorthOption& option) {
   Info("bnorth: UpdateOption:\n{}", option.DebugString());
-  auto clientPtr = m_clientMgr->GetClient(option.id());
-//先检查TF卡
+  std::shared_ptr<xbrother::xboard::CTCCClient> clientPtr;
+  if (m_clientMgr) {
+    clientPtr = m_clientMgr->GetClient(option.id());
+    //检查是否有TF卡
 #ifndef __x86_64
-  if (!clientPtr && "RBC02-PRO" != m_cfg->localInfoConf.hardwareModel && bnorth_util::GetTFCard().empty()) {
-    Error("Add bnorth error: neither RBC02-PRO or TF card available!");
-    return NORTH_UPD_NO_TF_CARD_ERROR;
-  }
+    if (!clientPtr && "RBC02-PRO" != m_cfg->localInfoConf.hardwareModel && bnorth_util::GetTFCard().empty()) {
+      Error("Add bnorth error: neither RBC02-PRO or TF card available!");
+      return NORTH_UPD_NO_TF_CARD_ERROR;
+    }
 #endif
+  }
+
   nlohmann::json optionJson;
   try {
     optionJson = nlohmann::json::parse(option.option());
@@ -177,9 +170,7 @@ int CTCCCenter::UpdateOption(const XnorthOption& option) {
       return CONFIG_FILE_NOT_FOUND;
     }
   }
-
-  InitResource();
-
+  if (!InitModule()) return CONFIG_ERROR;
   if (!UpdateGlobalOption(optionJson)) return CONFIG_ERROR;
   if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
   m_storageMgr->UpdateSUID(m_cfg->localInfoConf.SUID);
@@ -252,8 +243,8 @@ int CTCCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
   } else if (url == "check") {
     //只检查映射表
     if (params == m_cfg->commonConf.fileConf.initMap) {
-      if (!ResourceMgr::GetInstance()->CheckCSVResource(
-              m_cfg->commonConf.BNorthHome + "temp/" + m_cfg->commonConf.fileConf.initMap, result))
+      if (!m_resourceMgr->CheckCSVResource(m_cfg->commonConf.BNorthHome + "temp/" + m_cfg->commonConf.fileConf.initMap,
+                                           result))
         return FORMAT_ERROR;
     }
     return SUCCESS_X;
@@ -321,9 +312,11 @@ void CTCCCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
   switch (eventInfo->state.status) {
     case Status::Born:
       m_alarmMgr->AddActiveAlarm(*eventInfo);
+      m_spotCache.SetSpotAlarm(eventInfo->resourceId, eventInfo->level);
       break;
     case Status::Recover:
       m_alarmMgr->DelActiveAlarm(*eventInfo);
+      m_spotCache.SetSpotAlarm(eventInfo->resourceId, 0);
       break;
     default:
       return;
@@ -363,48 +356,55 @@ bool CTCCCenter::InitConfig() {
 //初始化资源
 //初始化耗时操作
 //在服务真正被启用时调用，以开启业务
-void CTCCCenter::InitResource() {
-  if (initialized) return;
-  m_server->Init(m_cfg->serverOption);
-  ResourceMgr::GetInstance()->RegisterParseNotic("ParseResource",
-                                                 std::bind(&CTCCCenter::ParseRule, this, std::placeholders::_1));
-  ResourceMgr::GetInstance()->RegisterClearNotic("ClearResource", std::bind(&CTCCCenter::ClearRule, this));
-  ResourceMgr::GetInstance()->RegisterFinishNotice("FinishResource",
-                                                   std::bind(&CTCCCenter::FinishParse, this, std::placeholders::_1));
+bool CTCCCenter::InitModule() {
+  if (initialized) return true;
 
+  auto indexPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.indexConfig;
+  auto suWsdlPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
   auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
   auto fileParamPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
-  m_storageMgr = std::make_shared<CTCCStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.SUID);
-  m_storageMgr->Init();
-
-  m_alarmMgr = std::make_shared<BAlarmMgr>();
-  m_alarmMgr->Init();
-  SetCallBack();
-
-  m_ruleMgr = std::make_shared<CTCCRuleDataMgr>();
-
+  auto ftpCfgPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.ftpConfig;
   auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
-  ResourceMgr::GetInstance()->LoadCSVResource(initMapPath);
-
   auto stdOptionFile = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.StdSPConfigOption;
+
+  m_clientMgr = std::make_unique<CTCCClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
+  m_server = std::make_unique<CTCCServer>(m_cfg->commonConf.serverConf.processThreadNum, suWsdlPath);
+  m_resourceMgr = std::make_shared<CTCCResourceMgr>();
+  m_storageMgr = std::make_unique<CTCCStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.SUID);
+  m_alarmMgr = std::make_unique<BAlarmMgr>();
+  m_ruleMgr = std::make_unique<CTCCRuleDataMgr>();
+  m_ftpServerMgr = std::make_unique<BFtpServerMgr>(ftpCfgPath);
+
+  m_context = CTCCContext(m_cfg.get(), &m_spotCache, m_resourceMgr.get(), m_ruleMgr.get(), m_alarmMgr.get(),
+                          m_storageMgr.get(), m_ftpServerMgr.get(), m_server.get(), m_clientMgr.get());
+
+  if (!m_resourceMgr->Init(indexPath, &m_spotCache)) {
+    Error("bnorth: resource index config failed, source file:{}", indexPath);
+    return false;
+  }
+  //注意初始化顺序和可能的失败
+  m_storageMgr->Init();
+  m_alarmMgr->Init(m_pl);
+  m_ftpServerMgr->Init();
+  m_clientMgr->Init(&m_context);
+  m_server->Init(&m_context);
+
+  m_resourceMgr->RegisterParseNotic("ParseResource", std::bind(&CTCCCenter::ParseRule, this, std::placeholders::_1));
+  m_resourceMgr->RegisterClearNotic("ClearResource", std::bind(&CTCCCenter::ClearRule, this));
+  m_resourceMgr->RegisterFinishNotice("FinishResource",
+                                      std::bind(&CTCCCenter::FinishParse, this, std::placeholders::_1));
+  //初始化时直接加载一次资源表
+  m_resourceMgr->LoadCSVResource(initMapPath);
   StdOptionMgr::GetInstance().LoadStdFile(stdOptionFile);
 
-  auto ftpCfgPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.ftpConfig;
-  m_ftpServerMgr = std::make_shared<BFtpServerMgr>(ftpCfgPath);
-  m_ftpServerMgr->Init();
-
-  m_clientMgr->StartAlarmThread();
-
   initialized = true;
+  return true;
 }
 
 bool CTCCCenter::Stop() {
   m_server->Stop();
-  m_storageMgr->Clear();
-  m_alarmMgr->Clear();
-  m_ftpServerMgr->Clear();
-  //客户端最好放在最后一个清理
-  m_clientMgr->Clear();
+  //全部交由m_context清理
+  m_context.Clear();
 
   StopPlatformThreads();
 
@@ -414,7 +414,7 @@ bool CTCCCenter::Stop() {
 //所有北向被删除时,释放资源,不再使用
 int CTCCCenter::Release() {
   Stop();
-  ResourceMgr::GetInstance()->Release(m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap);
+  m_resourceMgr->Release(m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap);
   m_cfg->serverOption->inputTemplate.clear();
   m_cfg->serverOption->outputTemplate.clear();
   std::string suWsdlPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
@@ -526,8 +526,7 @@ bool CTCCCenter::CheckUploadedFile(const XnorthOption& northOption, std::string&
                                    m_cfg->commonConf.BNorthHome)) {
       loadFlag = true;
       optionJson[CTCCDefine::INIT_MAP] = m_cfg->commonConf.fileConf.initMap;
-      if (!ResourceMgr::GetInstance()->LoadCSVResource(m_cfg->commonConf.BNorthHome +
-                                                       m_cfg->commonConf.fileConf.initMap))
+      if (!m_resourceMgr->LoadCSVResource(m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap))
         return false;
     }
   }
@@ -590,7 +589,7 @@ int CTCCCenter::ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpo
   if (deviceSpots.thirdDid.empty() || deviceSpots.spotProxys.empty()) {
     return SUCCESS_X;
   }
-  auto resourceIndexs = ResourceMgr::GetInstance()->GetResourceIndex().GetSourceIndexs();
+  auto& resourceIndexs = m_resourceMgr->GetSourceIndex().indexs;
   auto itDeviceId = resourceIndexs.find(RuleAttributeLabel::THIRDD_ID);
   auto itSpid = resourceIndexs.find(RuleAttributeLabel::SPID);
   auto itReid = resourceIndexs.find(RuleAttributeLabel::RESOURCE_ID);

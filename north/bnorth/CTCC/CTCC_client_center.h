@@ -12,17 +12,21 @@
 #include <deque>
 
 #include "CTCC_client.h"
-#include "CTCC_conf.h"
 #include "CTCC_message.h"
 #include "src/b_client_mgr.h"
 
 namespace xbrother {
 namespace xboard {
 
+class CTCCContext;
+
 class CTCCClientCenter : public BClientMgr<CTCCClient> {
  public:
-  CTCCClientCenter(const ClientConf& conf, const std::string& fileDir, AlarmConf* alarmConf)
-      : BClientMgr(conf, fileDir), m_runAlarm(false), m_alarmConf(alarmConf) {}
+  CTCCClientCenter(const ClientConf& conf, const std::string& fileDir)
+      : BClientMgr(conf, fileDir), m_runAlarm(false), m_context(nullptr) {}
+
+  //初始化时直接启动
+  bool Init(CTCCContext* context);
 
   bool AddClient(const std::string& id, const nlohmann::json& cfg);
 
@@ -74,7 +78,7 @@ class CTCCClientCenter : public BClientMgr<CTCCClient> {
   std::mutex m_runMtx;                                         //运行状态互斥量
   std::condition_variable m_runVar;                            //运行状态条件变量
 
-  AlarmConf* m_alarmConf;
+  CTCCContext* m_context;
 };
 
 }  // namespace xboard

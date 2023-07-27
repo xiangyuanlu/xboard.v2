@@ -4,18 +4,15 @@
 #include <atomic>
 #include <thread>
 
+#include "alarm/b_alarm_mgr.h"
 #include "b_ftp_mgr.h"
 #include "internal/pkg/platform/platform.h"
 #include "internal/pkg/queue/queue.h"
-#include "resource/resource_mgr.h"
+#include "resource/spot_cache.h"
+#include "storage/b_storage_mgr.h"
 
 namespace xbrother {
 namespace xboard {
-
-class BAlarmMgr;
-class StorageMgr;
-class SpotCache;
-class BFtpServerMgr;
 
 class BCenter {
  public:
@@ -28,12 +25,6 @@ class BCenter {
   void StopPlatformThreads();
 
   int Control(const std::string& spot_id, const std::string& value);
-
-  std::shared_ptr<BFtpServerMgr> GetFTPServerMgr() { return m_ftpServerMgr; }
-
-  std::shared_ptr<BAlarmMgr> GetAlarmMgr() { return m_alarmMgr; }
-
-  std::shared_ptr<StorageMgr> GetStorageMgr() { return m_storageMgr; }
 
  protected:
   virtual void PushEvent(std::shared_ptr<EventInfo> eventInfo) = 0;
@@ -65,23 +56,22 @@ class BCenter {
   int SubscribeEvent();
 
  protected:
-  INorthPlatform* m_pl{nullptr};  //框架回调指针
+  INorthPlatform* m_pl;  //框架回调指针
 
   std::shared_ptr<xbrother::IQueue> m_valueQueue;  // 平台spotvalue队列(测点值数组指针)
   std::shared_ptr<xbrother::IQueue> m_eventQueue;  // event缓存
 
-  std::shared_ptr<SpotCache> m_spotCache;  //测点值缓存，来自ResourceMgr
+  SpotCache m_spotCache;  //测点值缓存
 
-  std::shared_ptr<BAlarmMgr> m_alarmMgr{nullptr};
-  std::shared_ptr<StorageMgr> m_storageMgr{nullptr};
-  std::shared_ptr<BFtpServerMgr> m_ftpServerMgr{nullptr};
+  std::unique_ptr<BAlarmMgr> m_alarmMgr;
+  std::unique_ptr<StorageMgr> m_storageMgr;
+  std::unique_ptr<BFtpServerMgr> m_ftpServerMgr;
 
   //维护持久运行的线程，以防止多起
   std::thread m_valueThread;  // spotvalue处理线程
   std::thread m_eventThread;  // events处理线程
 
-  std::atomic<bool> m_runFlag;                                   //整个北向的运行状态
-  // std::shared_ptr<fineftp::FtpServer> m_fineftpServer{nullptr};  // ftp服务器
+  std::atomic<bool> m_runFlag;  //整个北向的运行状态
 };
 
 }  // namespace xboard

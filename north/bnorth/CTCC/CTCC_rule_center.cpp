@@ -45,13 +45,13 @@ bool CTCCRuleDataMgr::SetRuleData(const std::string &id, const ResourceData &dat
   AlarmDataConvert::Resource2CTCCRule(data, ruleObj);
   std::string strAlarmRule;
   AlarmDataConvert::CTCCRule2Json(ruleObj, strAlarmRule);
-  retAlarm = CTCCCenter::GetInstance().GetAlarmMgr()->SetAlarmRule(id, strAlarmRule);
+  retAlarm = CTCCCenter::GetInstance().Context()->alarmMgr->SetAlarmRule(id, strAlarmRule);
   //更新存储规则
   StorageRule storageRule;
   std::string strStorageRule;
   StorageDataConvert::ResourceData2StorageRule(data, storageRule);
   StorageDataConvert::Storage2Json(storageRule, strStorageRule);
-  retStorage = CTCCCenter::GetInstance().GetStorageMgr()->SetStorageRuleData(id, strStorageRule);
+  retStorage = CTCCCenter::GetInstance().Context()->storageMgr->SetStorageRuleData(id, strStorageRule);
   return retAlarm && retStorage;
 }
 

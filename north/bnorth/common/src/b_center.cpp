@@ -2,11 +2,9 @@
 
 #include <unistd.h>
 
-#include "alarm/b_alarm_mgr.h"
 #include "common_util.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
-#include "storage/b_storage_mgr.h"
 
 namespace xbrother {
 namespace xboard {
@@ -19,15 +17,7 @@ int BCenter::InitPlatform(INorthPlatform* pl) {
     return UNKNOW_ERROR;
   }
 
-  m_spotCache = ResourceMgr::GetInstance()->GetSpotCache();
-
   return SUCCESS_X;
-}
-
-void BCenter::SetCallBack() {
-  m_alarmMgr->SetLssuedAlarmRuleFunc([&](const std::string& requestJson, std::string& response) {
-    return m_pl->AdvanceRPCSouth(requestJson, response);
-  });
 }
 
 int BCenter::SubscribeSpotValue() {
@@ -213,7 +203,7 @@ void BCenter::RecvEvent() {
 //更新测点值
 void BCenter::UpdateValue(const std::shared_ptr<SpotValue>& boardValue,
                           const std::shared_ptr<std::vector<SpotValue>>& spotValues) {
-  m_spotCache->UpdateValue(boardValue, spotValues);
+  m_spotCache.UpdateValue(boardValue, spotValues);
   for (auto& spot : *spotValues.get()) {
     auto handle = m_storageMgr->GetStorageHandle(spot.resource_id);
     if (handle) handle->Storage(spot);

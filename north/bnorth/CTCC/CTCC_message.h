@@ -6,9 +6,9 @@ PS：
  */
 #pragma once
 #include <nlohmann/json.hpp>
-#include <string>
 
-#include "CTCC_enum.h"
+#include "CTCC_define.h"
+#include "resource/resource_container.h"
 #include "third_party/xpack-1.0.2/xml.h"
 
 namespace xbrother {
@@ -142,9 +142,12 @@ struct DeviceSPIDsResult {
 };
 
 //设备及其监控点值列表
-struct DeviceTSemaphores {
+struct DeviceTSemaphores : public ISpotsContainer<SpotAttr> {
   std::string ID;                       //设备ID
   std::vector<TSemaphore> TSemaphores;  //监控点值列表
+
+  bool Load(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) final;
+
   XPACK(X(F(ATTR), ID), A(TSemaphores, "xml:TSemaphore,sbs"));
 };
 
@@ -205,6 +208,11 @@ struct GetDataInfo {
   std::string SUID;                     // FSU编码
   std::vector<DeviceSPIDs> DeviceList;  //广义设备ID列表
   XPACK(O(SUID), A(DeviceList, "xml:DeviceList,vl@Device"));
+};
+
+struct GetDataAckInfo : public CommonACKInfo<DeviceList<DeviceTSemaphores>>,
+                        public IAllResourceContainer<SpotAttr, DeviceAttr> {
+  bool Load(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
 };
 
 //控制命令参数

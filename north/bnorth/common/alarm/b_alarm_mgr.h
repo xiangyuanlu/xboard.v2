@@ -11,7 +11,7 @@
 #include "b_alarm_data_convert.h"
 #include "b_alarm_history.h"
 #include "internal/app/event/event_struct.h"
-#include "resource/resource_mgr.h"
+#include "internal/pkg/platform/platform.h"
 #include "src/b_conf.h"
 #include "src/b_define.h"
 
@@ -22,9 +22,7 @@ using LssuedAlarmRuleFunc = std::function<int(const std::string &requestJson, st
 
 class BAlarmMgr {
  public:
-  void SetLssuedAlarmRuleFunc(LssuedAlarmRuleFunc callbackFunc) { m_lssuedAlarmRulefunc = callbackFunc; }
-
-  int Init();
+  int Init(INorthPlatform *pl);
 
   int AddRule(const string &reId, const string &rule, const string &type);  //添加规则
   int BatchAddRule(const std::string &strRuleMap);                          //批量添加规则

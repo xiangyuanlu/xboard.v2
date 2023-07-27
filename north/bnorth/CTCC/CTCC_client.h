@@ -12,7 +12,6 @@ SEND_ALARM 601
 
 #include "CTCC_message.h"
 #include "failed_alarm_recorder.h"
-#include "internal/app/event/event_struct.h"
 #include "src/b_client.h"
 
 namespace xbrother {
@@ -34,13 +33,15 @@ struct CTCCSCConf {
   std::string URL;      //采集机URL
 };
 
+class CTCCContext;
+
 class CTCCClient : public BClient, public FailedAlarmRecorder {
  public:
   CTCCClient(const ClientConf& clientConf, const std::string& fileDir)
-      : BClient(clientConf, fileDir), m_runFlag(false) {}
+      : BClient(clientConf, fileDir), m_context(nullptr), m_runFlag(false) {}
 
   CTCCClient(const ClientConf& clientConf, const std::string& fileDir, std::size_t failedPos)
-      : BClient(clientConf, fileDir), FailedAlarmRecorder(failedPos), m_runFlag(false) {}
+      : BClient(clientConf, fileDir), FailedAlarmRecorder(failedPos), m_context(nullptr), m_runFlag(false) {}
 
   static std::string GetStatusDescription(BClientState clientState);
 
@@ -51,6 +52,8 @@ class CTCCClient : public BClient, public FailedAlarmRecorder {
   bool UpdateOption(const nlohmann::json& sourceJson) override;
 
   bool GetOption(nlohmann::json& result, bool includeTemplate = true) override;
+
+  void Init(CTCCContext* context);
 
   void Start() override;
 
@@ -92,6 +95,7 @@ class CTCCClient : public BClient, public FailedAlarmRecorder {
   SoapMessage CreateRequestMsg(const std::string& pkType, const nlohmann::json& args);
 
  private:
+  CTCCContext* m_context;
   RegisterConf m_registerConf;       // SC注册机配置
   CTCCSCConf m_SCConf;               // SC采集机配置
   std::thread m_processThread;       //主线程，注册和持久化业务
