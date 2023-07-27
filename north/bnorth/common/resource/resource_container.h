@@ -16,28 +16,28 @@ template <typename U>
 class IDeviceContainer {
  public:
   //设备还有一个thirdDid，由于查询时已经提前知道，自行填充
-  virtual bool Load(const U& deviceResource) = 0;
+  virtual bool LoadDevice(const U& deviceResource) = 0;
 };
 
 //用于获取指定的单个测点
 template <typename T>
 class ISpotContainer {
  public:
-  virtual bool Load(const SpotProxy<SpotResource<T>>& spotNode) = 0;
+  virtual bool LoadSpot(const SpotProxy<SpotResource<T>>& spotNode) = 0;
 };
 
 //用于获取指定设备的一批测点
 template <typename T>
 class ISpotsContainer {
  public:
-  virtual bool Load(const std::unordered_map<std::string, SpotProxy<SpotResource<T>>>& spotNodes) = 0;
+  virtual bool LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<T>>>& spotNodes) = 0;
 };
 
 //用于获取所有设备/所有测点
 template <typename T, typename U>
 class IAllResourceContainer {
  public:
-  virtual bool Load(const std::unordered_map<std::string, DeviceProxy<SpotResource<T>, U>>& nodes) = 0;
+  virtual bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<T>, U>>& nodes) = 0;
 };
 
 }  // namespace xboard

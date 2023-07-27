@@ -48,7 +48,7 @@ class ResourceHandler {
     std::shared_lock<std::shared_mutex> locker(m_resMtx);
     SpotProxy<SpotResource<T>> targetSpot;
     if (!resource_getter::GetSpot(targetSpot, m_thirdDid2device, thirdDid, spid)) return false;
-    return spotContainer.Load(targetSpot);
+    return spotContainer.LoadSpot(targetSpot);
   }
 
   //获取指定单个设备下的所有测点
@@ -56,7 +56,7 @@ class ResourceHandler {
     std::shared_lock<std::shared_mutex> locker(m_resMtx);
     auto deviceIt = m_thirdDid2device.find(thirdDid);
     if (deviceIt == m_thirdDid2device.end()) return false;
-    return spotsContainer.Load(deviceIt->second.spotProxys);
+    return spotsContainer.LoadSpots(deviceIt->second.spotProxys);
   }
 
   //获取指定单个设备下指定的部分测点
@@ -76,13 +76,13 @@ class ResourceHandler {
         tempMap.emplace(spid, SpotProxy<SpotResource<T>>());
       }
     }
-    return spotsContainer.Load(tempMap);
+    return spotsContainer.LoadSpots(tempMap);
   }
 
   //获取所有设备或所有测点
   bool GetAllResource(IAllResourceContainer<T, U>& allResContainer) {
     std::shared_lock<std::shared_mutex> locker(m_resMtx);
-    return allResContainer.Load(m_thirdDid2device);
+    return allResContainer.LoadAll(m_thirdDid2device);
   }
 
   //获取设备信息
@@ -90,7 +90,7 @@ class ResourceHandler {
     std::shared_lock<std::shared_mutex> locker(m_resMtx);
     auto deviceIt = m_thirdDid2device.find(thirdDid);
     if (deviceIt == m_thirdDid2device.end()) return false;
-    return deviceContainer.Load(deviceIt->second.deviceData);
+    return deviceContainer.LoadDevice(deviceIt->second.deviceData);
   }
 
   void Clear() {

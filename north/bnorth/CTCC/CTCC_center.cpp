@@ -25,6 +25,14 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   if (ret != SUCCESS_X) return ret;
 
   if (!InitConfig()) return CONFIG_ERROR;
+  //必要模块的初始化
+  m_resourceMgr = std::make_shared<CTCCResourceMgr>();
+  m_clientMgr = std::make_unique<CTCCClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
+  auto indexPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.indexConfig;
+  if (!m_resourceMgr->Init(indexPath, &m_spotCache)) {
+    Error("bnorth: resource index config failed, source file:{}", indexPath);
+    return CONFIG_ERROR;
+  }
   return SUCCESS_X;
 }
 
@@ -359,7 +367,6 @@ bool CTCCCenter::InitConfig() {
 bool CTCCCenter::InitModule() {
   if (initialized) return true;
 
-  auto indexPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.indexConfig;
   auto suWsdlPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
   auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
   auto fileParamPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
@@ -367,9 +374,7 @@ bool CTCCCenter::InitModule() {
   auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
   auto stdOptionFile = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.StdSPConfigOption;
 
-  m_clientMgr = std::make_unique<CTCCClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
   m_server = std::make_unique<CTCCServer>(m_cfg->commonConf.serverConf.processThreadNum, suWsdlPath);
-  m_resourceMgr = std::make_shared<CTCCResourceMgr>();
   m_storageMgr = std::make_unique<CTCCStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.SUID);
   m_alarmMgr = std::make_unique<BAlarmMgr>();
   m_ruleMgr = std::make_unique<CTCCRuleDataMgr>();
@@ -378,10 +383,6 @@ bool CTCCCenter::InitModule() {
   m_context = CTCCContext(m_cfg.get(), &m_spotCache, m_resourceMgr.get(), m_ruleMgr.get(), m_alarmMgr.get(),
                           m_storageMgr.get(), m_ftpServerMgr.get(), m_server.get(), m_clientMgr.get());
 
-  if (!m_resourceMgr->Init(indexPath, &m_spotCache)) {
-    Error("bnorth: resource index config failed, source file:{}", indexPath);
-    return false;
-  }
   //注意初始化顺序和可能的失败
   m_storageMgr->Init();
   m_alarmMgr->Init(m_pl);
@@ -549,17 +550,19 @@ int CTCCCenter::GetCfgFileContent(const std::string& fileName, std::string& resu
 void CTCCCenter::GetClientOptions(std::string& result) {
   nlohmann::json resultJson = GetSuccessMsg();
   auto& arrayJson = resultJson["clientList"] = nlohmann::json::array();
-  for (auto& [clientID, clientPtr] : m_clientMgr->GetAllClients()) {
-    nlohmann::json clientConfig{{"id", clientID}};
-    auto& optionJson = clientConfig["option"];
-    clientPtr->GetOption(optionJson, false);
-    optionJson["name"] = clientPtr->GetName();
-    optionJson["status"] = CTCCClient::GetStatusDescription(clientPtr->GetClientState());
+  if (m_clientMgr) {
+    for (auto& [clientID, clientPtr] : m_clientMgr->GetAllClients()) {
+      nlohmann::json clientConfig{{"id", clientID}};
+      auto& optionJson = clientConfig["option"];
+      clientPtr->GetOption(optionJson, false);
+      optionJson["name"] = clientPtr->GetName();
+      optionJson["status"] = CTCCClient::GetStatusDescription(clientPtr->GetClientState());
 
-    optionJson[CTCCDefine::SU_ID] = m_cfg->localInfoConf.SUID;
-    optionJson[CTCCDefine::MANUFACTURER] = m_cfg->localInfoConf.manufacturer;
-    optionJson[CTCCDefine::HARDWARE_MODEL] = m_cfg->localInfoConf.hardwareModel;
-    arrayJson.emplace_back(clientConfig);
+      optionJson[CTCCDefine::SU_ID] = m_cfg->localInfoConf.SUID;
+      optionJson[CTCCDefine::MANUFACTURER] = m_cfg->localInfoConf.manufacturer;
+      optionJson[CTCCDefine::HARDWARE_MODEL] = m_cfg->localInfoConf.hardwareModel;
+      arrayJson.emplace_back(clientConfig);
+    }
   }
   result = resultJson.dump();
 }

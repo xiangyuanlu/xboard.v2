@@ -391,53 +391,39 @@ std::shared_ptr<UserData> CTCCServer::SetSPConfigOption(const std::shared_ptr<Us
 }
 
 std::shared_ptr<UserData> CTCCServer::GetData(const std::shared_ptr<UserData>& req) {
-  // GetDataInfo reqInfo;
-  // req->GetObject(reqInfo);
-  // if (reqInfo.DeviceList.empty()) return nullptr;
+  GetDataInfo reqInfo;
+  req->GetObject(reqInfo);
+  if (reqInfo.DeviceList.empty()) return nullptr;
 
-  // CommonACKInfo<DeviceList<DeviceTSemaphores>> respInfo;
-  // respInfo.SUID = reqInfo.SUID;
-  // bool getSuccess;
-  // //获取全部测点的情况
-  // if (ctcc_util::CheckThridDIDRefersALL(reqInfo.DeviceList.begin()->ID)) {
-  //   AllTSemaphoreContainer tSemaphoresContainer;
-  //   getSuccess = m_context->resourceMgr->GetAllResource(tSemaphoresContainer);
-  //   if (getSuccess) tSemaphoresContainer.GetAllDeviceTSemaphores(respInfo.Values);
-  // } else {
-  //   for (const auto& deviceID : reqInfo.DeviceList) {
-  //     if (deviceID.SPIDs.empty()) continue;
-  //     DeviceTSemaphores deviceSpots;
-  //     TSemaphoresContainer spotsContainer;
-  //     if (ctcc_util::CheckSPIDRefersALL(*deviceID.SPIDs.begin())) {
-  //       //获取指定设备全部测点的情况
-  //       getSuccess = m_context->resourceMgr->GetSpots(deviceID.ID, spotsContainer);
-  //     } else {
-  //       //同时指定了设备和测点的情况
-  //       getSuccess = m_context->resourceMgr->GetSpots(deviceID.ID, deviceID.SPIDs, spotsContainer);
-  //     }
-  //     if (!getSuccess) break;
-  //     deviceSpots.ID = deviceID.ID;
-  //     spotsContainer.GetTSemaphores(deviceSpots.TSemaphores);
-  //     if (!spotsContainer.GetNotFoundSpids().empty()) {
-  //       respInfo.Result = EnumResult::FAILURE;
-  //       respInfo.FailureCode = EnmuFailure::SPID_ERROR;
-  //       for (const auto& spid : spotsContainer.GetNotFoundSpids()) {
-  //         respInfo.FailureCause += (spid + ":" + EnmuFailure::SPID_ERROR + ";");
-  //       }
-  //     }
-  //     respInfo.Values.devices.push_back(deviceSpots);
-  //   }
-  // }
-  // if (getSuccess) {
-  //   if (respInfo.Result.empty()) respInfo.Result = EnumResult::SUCCESS;
-  // } else {
-  //   respInfo.Result = EnumResult::FAILURE;
-  //   respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
-  //   Error("bnorth: spot config error when SC GetData, check resource index or mapper file in {}",
-  //         m_context->cfg->commonConf.BNorthHome);
-  // }
-  // return std::make_shared<UserData>(respInfo);
-  return nullptr;
+  GetDataAckInfo respInfo;
+  respInfo.SUID = reqInfo.SUID;
+  bool getSuccess;
+  //获取全部测点的情况
+  if (ctcc_util::CheckThridDIDRefersALL(reqInfo.DeviceList.begin()->ID)) {
+    getSuccess = m_context->resourceMgr->GetAllResource(respInfo);
+  } else {
+    for (const auto& deviceID : reqInfo.DeviceList) {
+      if (deviceID.SPIDs.empty()) continue;
+      if (ctcc_util::CheckSPIDRefersALL(*deviceID.SPIDs.begin())) {
+        //获取指定设备全部测点的情况
+        getSuccess = m_context->resourceMgr->GetSpots(deviceID.ID, respInfo);
+      } else {
+        //同时指定了设备和测点的情况
+        getSuccess = m_context->resourceMgr->GetSpots(deviceID.ID, deviceID.SPIDs, respInfo);
+      }
+      if (!getSuccess) break;
+    }
+  }
+  if (getSuccess) {
+    //不是失败就设置为成功
+    if (respInfo.Result.empty()) respInfo.Result = EnumResult::SUCCESS;
+  } else {
+    respInfo.Result = EnumResult::FAILURE;
+    respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
+    Error("bnorth: spot config error when SC GetData, check resource index or mapper file in {}",
+          m_context->cfg->commonConf.BNorthHome);
+  }
+  return std::make_shared<UserData>(respInfo);
 }
 
 std::shared_ptr<UserData> CTCCServer::AskTodayHistory(const std::shared_ptr<UserData>& req) {

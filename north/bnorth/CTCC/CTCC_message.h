@@ -146,7 +146,7 @@ struct DeviceTSemaphores : public ISpotsContainer<SpotAttr> {
   std::string ID;                       //设备ID
   std::vector<TSemaphore> TSemaphores;  //监控点值列表
 
-  bool Load(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) final;
+  bool LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) final;
 
   XPACK(X(F(ATTR), ID), A(TSemaphores, "xml:TSemaphore,sbs"));
 };
@@ -211,8 +211,11 @@ struct GetDataInfo {
 };
 
 struct GetDataAckInfo : public CommonACKInfo<DeviceList<DeviceTSemaphores>>,
-                        public IAllResourceContainer<SpotAttr, DeviceAttr> {
-  bool Load(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
+                        public IAllResourceContainer<SpotAttr, DeviceAttr>,
+                        public ISpotsContainer<SpotAttr> {
+  //直接实现加载部分测点的方法，以记录加载失败的测点
+  bool LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) final;
+  bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
 };
 
 //控制命令参数

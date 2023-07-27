@@ -72,13 +72,15 @@ class CTCCPkType {
   constexpr static const char *SEND_ALARM_CODE = "601";
 };
 
-//电信运营商独有的属性名称
+// 资源表属性(表头)，24个属性对应24列
 class AttributeLabel {
  public:
-  constexpr static const char *DEVICE_ID = "DeviceID";
+  constexpr static const char *THIRD_DID = "thirdDid";
   constexpr static const char *DEVICE_NAME = "DeviceName";
   constexpr static const char *DEVICE_HL_TYPE = "DeviceHLType";
   constexpr static const char *DEVICE_TYPE = "DeviceType";
+
+  constexpr static const char *SPID = "SPID";
   constexpr static const char *SP_NAME = "SPName";
   constexpr static const char *SP_NICE_NAME = "SpNiceName";
   constexpr static const char *SP_TYPE = "SPType";
@@ -86,19 +88,9 @@ class AttributeLabel {
   constexpr static const char *SIGNAL_TYPE = "SignalType";
   constexpr static const char *ALARM_MEANING = "AlarmMeaning";
   constexpr static const char *NORMAL_MEANING = "NormalMeaning";
-  constexpr static const char *MAPPER_VALUE = "MapperValue";  //状态码、映射到本地测点应该赋予的值
-};
-
-// 资源表属性(表头)
-class MapperLabel {
- public:
-  constexpr static const char *THIRDD_ID = "thirdDid";
-  constexpr static const char *DEVICENAME = "DeviceName";
-  constexpr static const char *SPID = "SPID";
-  constexpr static const char *SPNAME = "SPName";
-  constexpr static const char *SPType = "SPType";
-  constexpr static const char *SPNICENAME = "SpNiceName";
   constexpr static const char *RESOURCE_ID = "resourceID";
+  constexpr static const char *MAPPER_VALUE = "MapperValue";
+
   constexpr static const char *OPERATOR = "operator";
   constexpr static const char *OPTION_ID = "OptionID";
   constexpr static const char *ALARM_LEVEL = "alarmLevel";
@@ -106,8 +98,8 @@ class MapperLabel {
   constexpr static const char *START_DELAY = "startDelay";
   constexpr static const char *END_DELAY = "endDelay";
   constexpr static const char *PERIOD = "period";
-  constexpr static const char *ABSOLUTEVAL = "absoluteVal";
-  constexpr static const char *RELATIVEVAL = "relativeVal";
+  constexpr static const char *ABSOLUTE_VAL = "absoluteVal";
+  constexpr static const char *RELATIVE_VAL = "relativeVal";
   constexpr static const char *HYSTERESIS = "hysteresis";
 };
 

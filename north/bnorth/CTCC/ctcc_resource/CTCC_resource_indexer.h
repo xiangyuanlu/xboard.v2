@@ -7,7 +7,7 @@
 namespace xbrother {
 namespace xboard {
 
-//设备信息索引
+//设备信息索引，无需包含ID的索引(在设备、测点对象里已提供)
 class CTCCResourceIndexer {
  public:
   CTCCResourceIndexer() = default;

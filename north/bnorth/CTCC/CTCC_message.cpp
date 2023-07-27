@@ -3,11 +3,15 @@
 namespace xbrother {
 namespace xboard {
 
-bool DeviceTSemaphores::Load(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) {
+bool DeviceTSemaphores::LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) {
   return true;
 }
 
-bool GetDataAckInfo::Load(
+bool GetDataAckInfo::LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) {
+  return true;
+}
+
+bool GetDataAckInfo::LoadAll(
     const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) {
   return true;
 }

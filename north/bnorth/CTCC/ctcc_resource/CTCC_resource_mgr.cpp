@@ -25,6 +25,22 @@ void CTCCResourceMgr::Row2TargetDevice(const std::vector<std::string>& rowData, 
 void CTCCResourceMgr::Row2TargetSpot(const std::vector<std::string>& rowData, SpotAttr& spotData) {
   spotData.spName = rowData[m_ctccIndexer.SPName()];
   spotData.spNiceName = rowData[m_ctccIndexer.SpNiceName()];
+  spotData.spType = EnumType(atoi(rowData[m_ctccIndexer.SPType()].c_str()));
+  spotData.unit = rowData[m_ctccIndexer.Unit()];
+  spotData.signalType = rowData[m_ctccIndexer.SignalType()];
+  spotData.alarmMeaning = rowData[m_ctccIndexer.AlarmMeaning()];
+  spotData.normalMeaning = rowData[m_ctccIndexer.NormalMeaning()];
+  spotData.mapperValue = rowData[m_ctccIndexer.MapperValue()];
+  spotData.alarmOperator = rowData[m_ctccIndexer.Operator()];
+  spotData.optionID = atoi(rowData[m_ctccIndexer.OptionID()].c_str());
+  spotData.alarmLevel = EnumAlarmLevel(atoi(rowData[m_ctccIndexer.AlarmLevel()].c_str()));
+  spotData.alarmThreshold = rowData[m_ctccIndexer.AlarmThreshold()];
+  spotData.startDelay = atoi(rowData[m_ctccIndexer.StartDelay()].c_str());
+  spotData.endDelay = atoi(rowData[m_ctccIndexer.EndDelay()].c_str());
+  spotData.period = atoi(rowData[m_ctccIndexer.Period()].c_str());
+  spotData.absoluteVal = rowData[m_ctccIndexer.AbsoluteVal()];
+  spotData.relativeVal = rowData[m_ctccIndexer.RelativeVal()];
+  spotData.hysteresis = rowData[m_ctccIndexer.Hysteresis()];
 }
 
 bool CTCCResourceMgr::ParseResource(const DeviceProxy<std::vector<std::string>>& deviceSpots) {

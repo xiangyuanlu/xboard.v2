@@ -9,14 +9,12 @@
 namespace xbrother {
 namespace xboard {
 
-// class ResourceLabel {
-//  public:
-//   constexpr static const char *DEVICE = "device";
-//   constexpr static const char *SPOT = "spot";
-//   constexpr static const char *THIRD_DID = "thirdDid";
-//   constexpr static const char *SPID = "SPID";  //测点ID，可能不能直接获取
-//   constexpr static const char *RESOURCE_ID = "resourceID";
-// };
+class IDLabel {
+ public:
+  constexpr static const char *THIRD_DID = "thirdDid";
+  constexpr static const char *SPID = "SPID";
+  constexpr static const char *RESOURCE_ID = "resourceID";
+};
 
 //从一行数据中解析并加载ID
 class IDAccessor {

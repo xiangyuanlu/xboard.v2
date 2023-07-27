@@ -6,9 +6,9 @@ namespace xbrother {
 namespace xboard {
 
 bool StdIDAccessor::LoadIndex(const std::unordered_map<std::string, int> &header2index) {
-  auto thirdDidIndexIt = header2index.find(ResourceLabel::THIRD_DID);
-  auto spidIndexIt = header2index.find(ResourceLabel::SPID);
-  auto resourceIDIndexIt = header2index.find(ResourceLabel::RESOURCE_ID);
+  auto thirdDidIndexIt = header2index.find(IDLabel::THIRD_DID);
+  auto spidIndexIt = header2index.find(IDLabel::SPID);
+  auto resourceIDIndexIt = header2index.find(IDLabel::RESOURCE_ID);
   if (thirdDidIndexIt == header2index.end() || spidIndexIt == header2index.end() ||
       resourceIDIndexIt == header2index.end())
     return false;
