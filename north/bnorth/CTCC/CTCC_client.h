@@ -65,7 +65,7 @@ class CTCCClient : public BClient, public FailedAlarmRecorder {
  public:
   void SetReconnectCallback(std::function<void()> func) { m_reconnectCallback = func; }
 
-  bool UploadAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo);
+  bool UploadCurrAlarms(std::vector<std::shared_ptr<TAlarmInfo>>& alarmInfos, std::set<std::string>& alarmDirty);
 
   bool ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInfos);
 

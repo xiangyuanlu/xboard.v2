@@ -11,19 +11,19 @@ class IBStorage;
 //抽象工厂
 class AbstractFactory {
  public:
-  virtual IBStorage *CreateAbsolute() = 0;
-  virtual IBStorage *CreatePrecent() = 0;
-  virtual IBStorage *CreateInterval() = 0;
-  virtual IBStorage *CreateMultiple() = 0;
+  virtual std::shared_ptr<IBStorage> CreateAbsolute() = 0;
+  virtual std::shared_ptr<IBStorage> CreatePrecent() = 0;
+  virtual std::shared_ptr<IBStorage> CreateInterval() = 0;
+  virtual std::shared_ptr<IBStorage> CreateMultiple() = 0;
 };
 
 //电信工厂
 class CTCCFactory : public AbstractFactory {
  public:
-  IBStorage *CreateAbsolute() override { return new CTCCStorageByAbsolute(); }
-  IBStorage *CreatePrecent() override { return new CTCCStorageByPrecent(); }
-  IBStorage *CreateInterval() override { return new CTCCStorageByInterval(); }
-  IBStorage *CreateMultiple() override { return new CTCCStorageByMultiple(); }
+  std::shared_ptr<IBStorage> CreateAbsolute() override { return std::make_shared<CTCCStorageByAbsolute>(); }
+  std::shared_ptr<IBStorage> CreatePrecent() override { return std::make_shared<CTCCStorageByPrecent>(); }
+  std::shared_ptr<IBStorage> CreateInterval() override { return std::make_shared<CTCCStorageByInterval>(); }
+  std::shared_ptr<IBStorage> CreateMultiple() override { return std::make_shared<CTCCStorageByMultiple>(); }
 };
 
 }  // namespace xboard

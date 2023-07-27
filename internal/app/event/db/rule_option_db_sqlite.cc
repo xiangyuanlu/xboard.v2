@@ -28,20 +28,15 @@ RuleOptionDBSqlite::~RuleOptionDBSqlite() {
   if (m_db) sqlite3_close(m_db);
 }
 
-int RuleOptionDBSqlite::Init(const std::string &conf) {
+int RuleOptionDBSqlite::Init(const std::string &path) {
   int ret = 0;
-
-  //根据环境配置组合生成agents配置
-  std::shared_ptr<SqliteConf> cfg;
-  xbrother::EnvVar::GetInstance()->CombineConf<SqliteConf>(conf, sqlite_json, cfg);
-
-  //打开数据库
-  ret = sqlite3_open(cfg->path.c_str(), &m_db);
+  //打开或创建数据库
+  ret = sqlite3_open(path.c_str(), &m_db);
   if (ret != SQLITE_OK) {
-    Error("open sqlite db:{} failed:{}", cfg->path, sqlite3_errmsg(m_db));
+    Error("open sqlite db:{} failed:{}", path, sqlite3_errmsg(m_db));
     return SQLITE_OPEN_ERROR;
   }
-  Info("open sqlite db:{} success", cfg->path);
+  Info("open sqlite db:{} success", path);
 
   //创建表SQL语句
   char *errMsg = 0;
@@ -84,22 +79,12 @@ int RuleOptionDBSqlite::AddRule(const string &reid, const std::string &rule, con
   std::vector<JSRule> vecOldRules, vecCurRules;
   RuleFormatConversion::Str2MultipleObj(oldRule, vecOldRules);
   RuleFormatConversion::Str2MultipleObj(rule, vecCurRules);
-  /*std::map<std::string, JSRule> mapNewRules;
-  for (auto &oldRule : vecOldRules) {
-    mapNewRules[oldRule.name] = oldRule;
-  }
-  for (auto &curRule : vecCurRules) {
-    mapNewRules[curRule.name] = curRule;
-  }
-  for (auto &[key, mapRule] : mapNewRules) {
-    vecNewRules.push_back(mapRule);
-  }*/
   for (auto &curRule : vecCurRules) {
     bool found{false};
     for (auto &oldRule : vecOldRules) {
       if (oldRule.id == curRule.id) {
         oldRule = curRule;
-        found =true;
+        found = true;
         break;
       }
     }

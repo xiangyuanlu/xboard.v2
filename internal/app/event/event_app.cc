@@ -1,5 +1,7 @@
 #include "internal/app/event/event_app.h"
 
+#include <malloc.h>
+
 #include <OpenXLSX.hpp>
 #include <ctime>
 #include <sstream>
@@ -137,7 +139,8 @@ int EventApp::Init(IAppContext* context) {
   //创建定时器管理器
   m_timerMgr = std::make_shared<CTimerManager>();
 
-  m_eventCache = std::make_shared<EventQueue>(m_cfg->eventCache.size);
+  m_addEventCache = std::make_shared<EventQueue>(m_cfg->eventCache.queueSize);
+  m_recoveEventCache = std::make_shared<EventQueue>(m_cfg->eventCache.queueSize);
 
   EventConfigToMap();
   Info("Init EventApp Success");
@@ -154,9 +157,12 @@ int EventApp::Start() {
     pthread_setname_np(recv_tm.native_handle(), "RecvSpotValue");
     std::thread write_tm(&EventApp::WriteDB, this);
     pthread_setname_np(write_tm.native_handle(), "WriteDB");
+    std::thread update_tm(&EventApp::UpdateDB, this);
+    pthread_setname_np(update_tm.native_handle(), "UpdateDB");
     m_timerThread.swap(timer_tm);
     m_recvSpotThread.swap(recv_tm);
     m_writeDBThread.swap(write_tm);
+    m_updateDBThread.swap(update_tm);
     Info("Start EventApp Success");
   }
   return SUCCESS_X;
@@ -167,8 +173,8 @@ int EventApp::Stop() {
     m_started = false;
     m_timerThread.join();
     m_recvSpotThread.join();
-    m_recvEventThread.join();
     m_writeDBThread.join();
+    m_updateDBThread.join();
     Info("event app stopped success");
   }
   return SUCCESS_X;
@@ -347,8 +353,8 @@ int EventApp::ParseCompressFile(const std::string& fileName) {
 }
 
 int EventApp::CreateProcessChain() {
+  ClearRule();
   // std::lock_guard<std::mutex> lock(m_mutexRule);
-  m_procChain.clear();
   m_setOldRules = m_setNewRules;
   m_setNewRules.clear();
   for (const auto& ruleMap : m_mapAlarmRule) {
@@ -370,7 +376,7 @@ int EventApp::UpdateCompressProcess() {
     auto it = m_procChain.find(reID);
     if (it == m_procChain.end()) continue;
     for (auto& procs : it->second) {
-      IProcessor* compressProc = nullptr;
+      std::shared_ptr<IProcessor> compressProc = nullptr;
       compressProc = ProcessorFactory::CreateProcess(ProcessType::COMPRESS);
       compressProc->Unmarshal(comRule.back().payload);
       procs[m_procOrder["compress"]] = compressProc;
@@ -444,15 +450,41 @@ int EventApp::RecvSpotValue() {
 
 int EventApp::WriteDB() {
   Info("event app WriteDB thread start success:{}", m_maxEvent);
-  bool hasEvent = false;
-  EventInfo eventInfo;
   while (m_started) {
-    if (m_cfg->subscribe.sleepInterval != 0) hasEvent = m_eventCache->Pop(eventInfo);
-    if (hasEvent) {
-      std::lock_guard<std::mutex> lock(m_mutexEvent);
-      m_dbOutput->Write(eventInfo);
-      // m_mqOutput->Write(eventInfo);
-      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    auto queueSize = m_addEventCache->Size();
+    if (queueSize > 0 && m_cfg->eventCache.sleepInterval > 0) {
+      auto batchSize = std::min((int)queueSize, m_cfg->eventCache.batchSize);
+      std::vector<EventInfo> events;
+      EventInfo eventInfo;
+      for (int i = 0; i < batchSize; i++) {
+        m_addEventCache->Pop(eventInfo);
+        events.push_back(eventInfo);
+      }
+      m_dbOutput->BatchWrite(events);
+
+      std::this_thread::sleep_for(std::chrono::milliseconds(m_cfg->eventCache.sleepInterval));
+    } else {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    }
+  }
+  return SUCCESS_X;
+}
+
+int EventApp::UpdateDB() {
+  Info("event app UpdateDB thread start success:{}", m_maxEvent);
+  while (m_started) {
+    auto queueSize = m_recoveEventCache->Size();
+    if (queueSize > 0 && m_cfg->eventCache.sleepInterval > 0) {
+      auto batchSize = std::min((int)queueSize, m_cfg->eventCache.batchSize);
+      std::vector<EventInfo> events;
+      EventInfo eventInfo;
+      for (int i = 0; i < batchSize; i++) {
+        m_recoveEventCache->Pop(eventInfo);
+        events.push_back(eventInfo);
+      }
+      m_dbOutput->BatchRecove(events);
+
+      std::this_thread::sleep_for(std::chrono::milliseconds(m_cfg->eventCache.sleepInterval));
     } else {
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }
@@ -483,11 +515,11 @@ int EventApp::ProcessSpotValue(std::shared_ptr<SpotValue> boardinfo, std::shared
 
     // SOE和丢失事件
     auto itOther = m_procOther.find(reID);
-    std::vector<IProcessor*> vecPrcOther{};
+    std::vector<std::shared_ptr<IProcessor>> vecPrcOther{};
     if (itOther == m_procOther.end()) {
-      IProcessor* procSOE = ProcessorFactory::CreateProcess(ProcessType::SOE);
-      IProcessor* procLose = ProcessorFactory::CreateProcess(ProcessType::LOSE);
-      vecPrcOther.emplace_back(procSOE);
+      // auto procSOE = ProcessorFactory::CreateProcess(ProcessType::SOE);
+      auto procLose = ProcessorFactory::CreateProcess(ProcessType::LOSE);
+      // vecPrcOther.emplace_back(procSOE);
       vecPrcOther.emplace_back(procLose);
       m_procOther[reID] = vecPrcOther;
     } else {
@@ -545,7 +577,12 @@ void EventApp::EventInfoToPB(const EventInfo& eventInfo, EventDesc* desc) {
 }
 
 int EventApp::PostEventInfo(const EventInfoReq* request, EventInfoResp* response) {
+  auto startTime = std::chrono::high_resolution_clock::now();
   EventOptionDBHelper::GetInstance()->GetOptionDB()->GetEvent(request, response);
+  auto endTime = std::chrono::high_resolution_clock::now();
+  auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime).count();
+  // std::cout << "PostEventInfo take time:" << duration << "ms" << std::endl;
+  Info("PostEventInfo take time:{}ms", duration);
   return SUCCESS_X;
 }
 
@@ -625,16 +662,29 @@ int EventApp::GetRuleSchema(const Empty* request, StringData* response) {
 }
 
 int EventApp::PostEventExport(const EventExportReq* request, EventExportResp* response) {
+  return Event2Csv(request, response);
+}
+
+int EventApp::Event2Xlsx(const EventExportReq* request, EventExportResp* response) {
+  auto startTime = std::chrono::high_resolution_clock::now();
   std::vector<EventInfo> vecInfo;
   uint32_t availableMem;
   xbrother::util::GetSysAvailableMem(availableMem);
   EventOptionDBHelper::GetInstance()->GetOptionDB()->ExportEvent(request, vecInfo);
+  Info("Export event size:{}", vecInfo.size());
+  auto endTime = std::chrono::high_resolution_clock::now();
+  auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime).count();
+  Info("PostEventExport take time:{}ms", duration);
+  // std::cout << "Tmp event size:" << vecInfo.size() * sizeof(EventInfo) << std::endl;
+  // std::cout << "event.xlsx size:" << vecInfo.size() * 3.5 << std::endl;
 
   Info("free memory:{}k", availableMem);
-  if (vecInfo.size() * 3.5 > 0.8 * availableMem) {
+  auto eventCache = (vecInfo.size() * sizeof(EventInfo)) / 1024;  //单位kb
+  if ((vecInfo.size() * 2.5 + eventCache) > 0.8 * availableMem) {
     return MEMORY_NOT_ENOUGH_ERROR;
   }
 
+  auto startTime1 = std::chrono::high_resolution_clock::now();
   struct tm* tmp;
   char creatbuf[64], recoverbuf[64], comfrimbuf[64];
   int index = 1;
@@ -705,7 +755,79 @@ int EventApp::PostEventExport(const EventExportReq* request, EventExportResp* re
 
   doc.save();
   response->set_file_name(path + evnetFile);
-  Info("Event export success:{}", count);
+  auto endTime1 = std::chrono::high_resolution_clock::now();
+  auto duration1 = std::chrono::duration_cast<std::chrono::milliseconds>(endTime1 - startTime1).count();
+  Info("Event save to xlsx take time:{}ms", duration1);
+
+  return SUCCESS_X;
+}
+
+int EventApp::Event2Csv(const EventExportReq* request, EventExportResp* response) {
+  auto startTime = std::chrono::high_resolution_clock::now();
+  std::vector<EventInfo> vecInfo;
+  uint32_t availableMem;
+  xbrother::util::GetSysAvailableMem(availableMem);
+  EventOptionDBHelper::GetInstance()->GetOptionDB()->ExportEvent(request, vecInfo);
+  if (vecInfo.empty()) {
+    return SUCCESS_X;
+  }
+  Info("Export event size:{}", vecInfo.size());
+
+  auto endTime = std::chrono::high_resolution_clock::now();
+  auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime).count();
+  Info("PostEventExport take time:{}ms", duration);
+
+  Info("free memory:{}k", availableMem);
+  auto eventCache = (vecInfo.size() * sizeof(EventInfo)) / 1024;  //单位kb
+  if ((vecInfo.size() * 0.1 + eventCache) > 0.8 * availableMem) {
+    return MEMORY_NOT_ENOUGH_ERROR;
+  }
+
+  auto startTime1 = std::chrono::high_resolution_clock::now();
+  string path = "/home/xbrother/tmpevent/";
+  string evnetFile = "event.csv";
+  xbrother::util::MakePath(path);
+  std::ofstream file(path + evnetFile);
+  file << "等级,告警内容,告警位置,监控对象,产生时间,恢复时间,告警类型,告警阈值,触发值,确认状态,确认人,确认时间,确认描述"
+       << std::endl;
+  struct tm* tmp;
+  char creatbuf[64], recoverbuf[64], comfrimbuf[64];
+  for (auto& eventInfo : vecInfo) {
+    memset(creatbuf, 0, 64);
+    memset(recoverbuf, 0, 64);
+    memset(comfrimbuf, 0, 64);
+    time_t ct(eventInfo.state.createtime);
+    tmp = localtime(&ct);
+    strftime(creatbuf, 64, "%Y-%m-%d %H:%M:%S", tmp);
+    if (eventInfo.state.recovetime > 0) {
+      time_t rt(eventInfo.state.recovetime);
+      tmp = localtime(&rt);
+      strftime(recoverbuf, 64, "%Y-%m-%d %H:%M:%S", tmp);
+    } else {
+      memcpy(recoverbuf, "未恢复", 64);
+    }
+    if (eventInfo.state.confrimtime > 0) {
+      time_t ft(eventInfo.state.confrimtime);
+      tmp = localtime(&ft);
+      strftime(comfrimbuf, 64, "%Y-%m-%d %H:%M:%S", tmp);
+    } else {
+      memcpy(comfrimbuf, "未确认", 64);
+    }
+
+    file << m_mapAlarmLevel[eventInfo.level] << "," << eventInfo.description << "," << eventInfo.resourceInfo.location
+         << "," << eventInfo.resourceInfo.name << "," << creatbuf << "," << recoverbuf << ","
+         << m_mapAlarmType[eventInfo.type] << "," << eventInfo.state.threshold << "," << eventInfo.state.snapshot << ","
+         << m_mapConfirmStatus[eventInfo.state.status] << "," << eventInfo.state.processor << "," << comfrimbuf << ","
+         << eventInfo.state.description << std::endl;
+  }
+  file.close();
+
+  auto endTime1 = std::chrono::high_resolution_clock::now();
+  auto duration1 = std::chrono::duration_cast<std::chrono::milliseconds>(endTime1 - startTime1).count();
+  Info("Save event to csv take time:{}ms", duration1);
+
+  response->set_file_name(path + evnetFile);
+  malloc_trim(0);
   return SUCCESS_X;
 }
 
@@ -768,7 +890,7 @@ int EventApp::GetDeviceInfo(const Empty* request, DeviceInfoResp* response) {
 
 int EventApp::AddEvent(const EventInfo& eventInfo) {
   if (eventInfo.guid.empty()) return PARAMS_ERROR;
-  m_eventCache->Push(eventInfo);
+  m_addEventCache->Push(eventInfo);
   m_mqOutput->Write(eventInfo);
   SetSpotStatus(eventInfo);
   m_curEventNo++;
@@ -790,8 +912,9 @@ int EventApp::UpdateEvent(const std::string& eventID, const EventInfo& eventInfo
 
 int EventApp::RecoveEvent(const EventInfo& evetInfo) {
   if (evetInfo.guid.empty() || evetInfo.resourceId.empty()) return PARAMS_ERROR;
-  std::lock_guard<std::mutex> lock(m_mutexEvent);
-  m_dbOutput->Recover(evetInfo);
+  // std::lock_guard<std::mutex> lock(m_mutexEvent);
+  // m_dbOutput->Recover(evetInfo);
+  m_recoveEventCache->Push(evetInfo);
   m_mqOutput->Write(evetInfo);
   RemoveSpotStatus(evetInfo.resourceId);
   return SUCCESS_X;
@@ -929,13 +1052,26 @@ int EventApp::DelRule(const string& reId, const string& type) {
   }
   auto itProc = m_procChain.find(reId);
   if (itProc != m_procChain.end()) {
+    for (auto& vecProc : itProc->second) {
+      for (auto& proc : vecProc) {
+        if (proc) proc->Stop();
+      }
+    }
     m_procChain.erase(itProc);
   }
+
   return SUCCESS_X;
   // return RuleOptionDBHelper::GetInstance()->GetOptionDB()->DelRule(reId, type);
 }
 int EventApp::ClearRule() {
   std::lock_guard<std::mutex> lock(m_mutexRule);
+  for (auto& vecVecProc : m_procChain) {
+    for (auto& vecProc : vecVecProc.second) {
+      for (auto& proc : vecProc) {
+        if (proc) proc->Stop();
+      }
+    }
+  }
   m_mapAlarmRule.clear();
   m_procChain.clear();
   return SUCCESS_X;
@@ -975,11 +1111,11 @@ void EventApp::UpdateSigleProcessChain(const string& reId) {
   std::lock_guard<std::mutex> lock(m_mutexRule);
   auto itAlarmRule = m_mapAlarmRule.find(reId);
   if (itAlarmRule == m_mapAlarmRule.end()) return;
-  std::vector<std::vector<IProcessor*>> vecProcChain;
-  std::vector<IProcessor*> vecEventGen;
+  std::vector<std::vector<std::shared_ptr<IProcessor>>> vecProcChain;
+  std::vector<std::shared_ptr<IProcessor>> vecEventGen;
   std::set<std::string> ruleSet;
-  IProcessor* fileProc = nullptr;
-  IProcessor* eventProc = nullptr;
+  std::shared_ptr<IProcessor> fileProc = nullptr;
+  std::shared_ptr<IProcessor> eventProc = nullptr;
   auto rules = itAlarmRule->second;
   auto itFilter = m_mapFilerRule.find(reId);
   bool hasValidateRule = itFilter != m_mapFilerRule.end();
@@ -999,7 +1135,7 @@ void EventApp::UpdateSigleProcessChain(const string& reId) {
   }
   //按照每个告警规则搭配过滤器和压缩器，压缩器在后续添加，此处只添加过滤器
   for (auto& eventGen : vecEventGen) {
-    std::vector<IProcessor*> procChin;
+    std::vector<std::shared_ptr<IProcessor>> procChin;
     for (int i = 0; i < int(m_procOrder.size()); i++) procChin.emplace_back(nullptr);
     if (hasValidateRule) {
       fileProc = ProcessorFactory::CreateProcess(ProcessType::FILTER);
@@ -1011,7 +1147,7 @@ void EventApp::UpdateSigleProcessChain(const string& reId) {
   }
   //如果只配置了过滤规则，需要搭配一个内置的告警
   if (hasValidateRule && vecEventGen.empty()) {
-    std::vector<IProcessor*> procChin;
+    std::vector<std::shared_ptr<IProcessor>> procChin;
     for (int i = 0; i < int(m_procOrder.size()); i++) procChin.emplace_back(nullptr);
     fileProc = ProcessorFactory::CreateProcess(ProcessType::FILTER);
     fileProc->Unmarshal(itFilter->second.back().payload);
@@ -1027,7 +1163,7 @@ void EventApp::UpdateSigleProcessChain(const string& reId) {
   auto it = m_procChain.find(reId);
   if (it == m_procChain.end()) return;
   for (auto& procs : it->second) {
-    IProcessor* compressProc = nullptr;
+    std::shared_ptr<IProcessor> compressProc = nullptr;
     compressProc = ProcessorFactory::CreateProcess(ProcessType::COMPRESS);
     compressProc->Unmarshal(itCompressRule->second.back().payload);
     procs[m_procOrder["compress"]] = compressProc;
@@ -1078,9 +1214,53 @@ int EventApp::DispatchRule(const std::string& requestJsonStr, std::string& respo
     GetRule(reId, rule, type);
   } else if (op == RULE_OP_SET) {
     UpdateRule(reId, rule, type);
-  } else if (op == Rule_OP_ClEAR) {
+  } else if (op == RULE_OP_ClEAR) {
     ClearRule();
+  } else if (op == RULE_BATCH_ADD) {
+    BatchAddRule(rule);
   }
+  return SUCCESS_X;
+}
+
+int EventApp::BatchAddRule(const std::string& ruleMap) {
+  if (ruleMap.empty()) return RULE_PARSE_ERROR;
+  nlohmann::json jsRuleMap;
+  try {
+    jsRuleMap = nlohmann::json::parse(ruleMap);
+    if (jsRuleMap.is_discarded()) {
+      Error("parse json error");
+      return RULE_PARSE_ERROR;
+    }
+    m_mapAlarmRule.clear();
+    std::vector<JSRule> vecAlarmRule;
+    for (auto& ruleMapItem : jsRuleMap) {
+      vecAlarmRule.clear();
+      string reId = ruleMapItem["reid"].get<string>();
+      if (reId.empty()) continue;
+      auto ruleItems = ruleMapItem["rule"];
+      for (auto& ruleItem : ruleItems) {
+        JSRule rule;
+        RuleFormatConversion::Json2SingleObj(ruleItem, rule);
+        vecAlarmRule.push_back(rule);
+      }
+      if (!vecAlarmRule.empty()) {
+        m_mapAlarmRule[reId] = vecAlarmRule;
+      }
+    }
+
+    //创建处理器
+    for (const auto& ruleMap : m_mapAlarmRule) {
+      std::string reID = ruleMap.first;
+      if (reID.empty()) continue;
+      UpdateSigleProcessChain(reID);
+    }
+
+  } catch (const std::exception& e) {
+    Error("parse plan json error:{}", e.what());
+    return RULE_PARSE_ERROR;
+  }
+
+  Info("Parse ruleMap File success");
   return SUCCESS_X;
 }
 

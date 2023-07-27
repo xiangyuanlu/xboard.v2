@@ -13,14 +13,6 @@ struct DateTime {
   int second;
 };
 
-struct CPUPacked {
-  char name[20];
-  unsigned long user;
-  unsigned long nice;
-  unsigned long system;
-  unsigned long idle;
-};
-
 std::string GetAU02Version();
 
 std::string GetHardwareModel();
@@ -39,8 +31,8 @@ std::string GetLocalTime(time_t t);      //时间转换
 bool IsNewDay(const std::string &date);  //判断十分是新的一天 格式为YYYYMMDD
 int GetDaysInMonth(int year, int month);
 
-void GetCPUoccupy(CPUPacked &cpust);
-float CalCPUoccupy(const CPUPacked &first, const CPUPacked &second);
+void GetCpuUsed(long long &idleTime, long long &totalTime);
+
 bool IsDateExpire(int year, int month, int day, int expire);
 bool IsDateExpire(const std::string &date, int expire);
 

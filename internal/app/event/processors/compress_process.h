@@ -20,6 +20,8 @@ class CompressProcess : public IProcessor {
   //处理
   int Process(const SpotValue& spot) override;
 
+  int Stop() override{return 0;}  
+
  private:
   CompressRule m_compressRule{};
   SpotValue m_lastVaule{};

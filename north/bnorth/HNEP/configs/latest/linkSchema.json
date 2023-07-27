@@ -1,0 +1,318 @@
+{
+    "header": [{
+            "related": "initMap",
+            "type": "upload",
+            "text": "导入配置表",
+            "importAction": {
+                "fileSuffix": [
+                    ".csv"
+                ],
+                "url": "/api/v3/xboard/import",
+                "method": "post",
+                "param_const": {
+                    "app": "xnorth",
+                    "option": "config.csv",
+                    "protocol": "hnep_b"
+                },
+                "param_variable": {
+                    "id": "id"
+                }
+            }
+        },
+        {
+            "type": "download",
+            "text": "导出配置表",
+            "exportAction": {
+                "fileName": "config.csv",
+                "url": "/api/v3/xboard/export",
+                "method": "get",
+                "param_const": {
+                    "app": "xnorth",
+                    "option": "config.csv",
+                    "protocol": "hnep_b"
+                },
+                "param_variable": {
+                    "id": "id"
+                }
+            }
+        }
+    ],
+    "schema": {
+        "type": "object",
+        "properties": {
+            "id": {
+                "default": "",
+                "ui:hidden": true,
+                "type": "string"
+            },
+            "basics_info": {
+                "title": "基础信息",
+                "type": "object",
+                "required": ["name", "FSU_ID", "SiteID", "RoomID", "SiteName", "RoomName"],
+                "properties": {
+                    "name": {
+                        "title": "系统名称",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        }
+                    },
+                    "protocol": {
+                        "default": "hnep_b",
+                        "ui:hidden": true,
+                        "type": "string"
+                    },
+                    "FSU_ID": {
+                        "title": "FSU_ID",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        }
+                    },
+                    "FSU_version": {
+                        "title": "FSU版本号",
+                        "type": "string",
+                        "ui:options": {
+                            "readonly": true
+                        }
+                    },
+                    "FSU_MAC": {
+                        "title": "FSU的MAC地址",
+                        "type": "string",
+                        "ui:options": {
+                            "readonly": true
+                        }
+                    },
+                    "SiteID": {
+                        "title": "站点编码",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        }
+                    },
+                    "SiteName": {
+                        "title": "站点名称",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        }
+                    },
+                    "RoomID": {
+                        "title": "机房编码",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        }
+                    },
+                    "RoomName": {
+                        "title": "机房名称",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        }
+                    }
+                }
+            },
+            "sc_info": {
+                "title": "SC信息",
+                "type": "object",
+                "required": ["registerName", "registerPassword", "SC_IP", "SC_port", "SC_address"],
+                "properties": {
+                    "registerName": {
+                        "title": "注册用户名",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        }
+                    },
+                    "registerPassword": {
+                        "title": "注册密码",
+                        "type": "string",
+                        "ui:options": {
+                            "autocomplete": "new-password"
+                        },
+                        "err:options": {
+                            "required": "不能为空"
+                        },
+                        "ui:widget": "schemaPasswordInput"
+                    },
+                    "SC_IP": {
+                        "title": "SC_IP",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        },
+                        "ui:options": {
+                            "placeholder": "请输入SC_IP"
+                        },
+                        "pattern": "^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$",
+                        "err:pattern": "非法的IP地址"
+                    },
+                    "SC_port": {
+                        "title": "SC端口",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        },
+                        "ui:options": {
+                            "placeholder": "（0~65535）"
+                        },
+                        "pattern": "^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$",
+                        "err:pattern": "必须为0到65535之间的数字"
+                    },
+                    "SC_address": {
+                        "title": "服务路径",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        }
+                    }
+                }
+            },
+            "fsu_info": {
+                "title": "FSU信息",
+                "type": "object",
+                "required": ["FSU_IP", "FSU_port", "FSU_address"],
+                "properties": {
+                    "FSU_IP": {
+                        "title": "FSU_IP",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        },
+                        "ui:options": {
+                            "placeholder": "请输入FSU_IP"
+                        },
+                        "pattern": "^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$",
+                        "err:pattern": "非法的IP地址"
+                    },
+                    "FSU_port": {
+                        "title": "FSU端口",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        },
+                        "ui:options": {
+                            "placeholder": "（0~65535）"
+                        },
+                        "pattern": "^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$",
+                        "err:pattern": "必须为0到65535之间的数字"
+                    },
+                    "FSU_address": {
+                        "title": "服务路径",
+                        "type": "string",
+                        "err:options": {
+                            "required": "不能为空"
+                        }
+                    }
+                }
+            },
+            "FTP_info": {
+                "title": "FTP信息",
+                "type": "object",
+                "required": ["FTP_port", "FTP_user", "FTP_password"],
+                "properties": {
+                    "FTP_port": {
+                        "title": "FTP服务端口",
+                        "type": "string",
+                        "default": "21",
+                        "err:options": {
+                            "required": "不能为空"
+                        },
+                        "ui:options": {
+                            "readonly": true,
+                            "placeholder": "（0~65535）"
+                        },
+                        "pattern": "^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$",
+                        "err:pattern": "必须为0到65535之间的数字"
+                    },
+                    "FTP_user": {
+                        "title": "FTP服务用户名",
+                        "type": "string",
+                        "default": "admin",
+                        "ui:options": {
+                            "readonly": true
+                        }
+                    },
+                    "FTP_password": {
+                        "title": "FTP服务密码",
+                        "type": "string",
+                        "default": "admin",
+                        "ui:options": {
+                            "readonly": true
+                        },
+                        "ui:widget": "schemaPasswordInput"
+                    }
+                }
+            },
+            "SC_webservice_info": {
+                "title": "SC webservice服务",
+                "type": "object",
+                "properties": {
+                    "SC_inputTemplate": {
+                        "title": "Request消息",
+                        "type": "string",
+                        "default": "",
+                        "ui:options": {
+                            "width": "100%",
+                            "type": "textarea",
+                            "resize": "none",
+                            "autosize": true,
+                            "fieldClass": {
+                                "fullWidthTextArea": true
+                            }
+                        }
+                    },
+                    "SC_outputTemplate": {
+                        "title": "Response消息",
+                        "type": "string",
+                        "default": "",
+                        "ui:options": {
+                            "width": "100%",
+                            "type": "textarea",
+                            "resize": "none",
+                            "autosize": true,
+                            "fieldClass": {
+                                "fullWidthTextArea": true
+                            }
+                        }
+                    }
+                }
+            },
+            "FSU_webservice_info": {
+                "title": "FSU webservice服务",
+                "type": "object",
+                "properties": {
+                    "FSU_inputTemplate": {
+                        "title": "Request消息",
+                        "type": "string",
+                        "default": "",
+                        "ui:options": {
+                            "width": "100%",
+                            "type": "textarea",
+                            "resize": "none",
+                            "autosize": true,
+                            "fieldClass": {
+                                "fullWidthTextArea": true
+                            }
+                        }
+                    },
+                    "FSU_outputTemplate": {
+                        "title": "Response消息",
+                        "type": "string",
+                        "default": "",
+                        "ui:options": {
+                            "width": "100%",
+                            "type": "textarea",
+                            "resize": "none",
+                            "autosize": true,
+                            "fieldClass": {
+                                "fullWidthTextArea": true
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

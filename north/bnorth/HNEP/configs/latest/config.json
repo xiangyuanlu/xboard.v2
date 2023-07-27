@@ -1,0 +1,43 @@
+{
+    "commonConf": {
+        "BNorthHome": "/xbrother/app/xtemplate/norths/HNEPBNorth/",
+        "serverConf": {
+            "processThreadNum": 4,
+            "SUwsdlName": "fsu.wsdl"
+        },
+        "clientConf": {
+            "requestTimeOut": 5,
+            "simultaneousHttpNum": 4,
+            "SCwsdlName": "sc.wsdl"
+        },
+        "fileConf": {
+            "initMap": "config.csv",
+            "indexConfig": "resourceIndex.json",
+            "linkSchema": "linkSchema.json",
+            "commandSchema": "commandSchema.json",
+            "columnSchema": "columnSchema.json",
+            "defaultCmdArgs": "defaultCmdArgs/",
+            "ftpConfig": "ftp_config.json",
+            "dbConfig": "db_config.json",
+            "fileConfig": "file_config.json",
+            "StdSPConfigOption": "StdSPConfigOptionDic.xml",
+            "SUConfigInstance": "SUConfigInstance.xml",
+            "StdSPDic": "StdSPDic.xml",
+            "FactoryConfig": "FactoryConfig.xml"
+        }
+    },
+    "debugConf": {
+        "commandList": ["LOGIN", "SEND_ALARM", "SEND_DEV_CONF_DATA"],
+        "debugInterval": 5,
+        "registerCycle": 1800,
+        "varifySign": false
+    },
+    "alarmConf": {
+        "unreportedMaxCount": 10000,
+        "unreportedRetentionHour": 72,
+        "maxCountPerUpload": 50,
+        "reUploadInterval": 30,
+        "uploadInterval": 20,
+        "bufferInterval": 10
+    }
+}

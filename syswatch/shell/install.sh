@@ -243,6 +243,9 @@ getHardware(){
 	elif [ -e /dev/i2c-2  ]
 	then
 	hardware=rainbowC02-PHX
+	elif [ -e /dev/i2c-1  ] && [ ! -e /dev/i2c-0 ]
+	then 
+	hardware=FSU-AGO1
 	else                      
         hardware=rainbowC02-RJ45
 	fi

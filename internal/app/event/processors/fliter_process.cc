@@ -79,7 +79,6 @@ int FilterProcess::NormalProcess(const SpotValue &spot) {
 int FilterProcess::FilterByTimes(const SpotValue &spot) {
   // 按次数过滤
   if (++m_times >= m_filterRule.threshold && !m_alarm) {
-    // Info("make status event:{}", spot.resource_id);
     SpotValue retSpotVaule = spot;
     retSpotVaule.reserve1 = StatusEvenState::ResourceStatus_error;
     m_statueEvent->Process(retSpotVaule);

@@ -22,11 +22,11 @@ int CTCCStorageMgr::Init() {
   return ret;
 }
 
-IBStorage *CTCCStorageMgr::CreateStorage(const std::string &rule) {
+std::shared_ptr<IBStorage> CTCCStorageMgr::CreateStorage(const std::string &rule) {
   StorageRule objRule;
   StorageDataConvert::Json2Storage(rule, objRule);
   CTCCFactory ctccFactory;
-  IBStorage *stoageHandle{nullptr};
+  std::shared_ptr<IBStorage> stoageHandle{nullptr};
   if (objRule.absoluteVal > 0.f && objRule.percentVal > 0.f) {
     stoageHandle = ctccFactory.CreateMultiple();
   } else if (objRule.absoluteVal > 0.f) {
@@ -45,8 +45,6 @@ IBStorage *CTCCStorageMgr::CreateStorage(const std::string &rule) {
 
 int CTCCStorageMgr::UpdateFilePath() {
   CTCCFileXml::GetInstance().Reset(m_filePath);
-  auto strTmpDate = xbrother::util::GetDateFileName();
-  m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
   return SUCCESS_X;
 }
 

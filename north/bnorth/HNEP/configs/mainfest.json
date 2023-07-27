@@ -1,0 +1,24 @@
+{
+    "northName": "HNEPBNorth",
+    "sharedLibrary": "libhnep_b_northor.so",
+    "uiSchema": "uiSchema.json",
+    "configs": [
+        "FactoryConfig.xml",
+        "StdSPConfigOptionDic.xml",
+        "StdSPDic.xml",
+        "ftpserver",
+        "defaultCmdArgs/",
+        "north_interface_plugin_BNorth/"
+    ],
+    "commands": {
+        "description": "启用告警模块,替换前端文件",
+        "require": {
+            "type": "expression",
+            "command": "/xbrother/north_tmp/armv5/install_required"
+        },
+        "clean": "rm -rf /xbrother/app/xweb/web_frontend/north_interface_plugin_BNorth; mv /xbrother/app/xtemplate/norths/HNEPBNorth/north_interface_plugin_BNorth /xbrother/app/xweb/web_frontend;mv /xbrother/app/xtemplate/norths/HNEPBNorth/ftpserver /xbrother/app/xboard.v2/bin"
+    },
+    "version": "1.0.0",
+    "minPlatformVersion": "V300R004C20B005",
+    "createTime": "打包时自动更新"
+}

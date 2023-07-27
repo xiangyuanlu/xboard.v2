@@ -1,5 +1,7 @@
 #pragma once
+#include <nlohmann/json.hpp>
 #include <string>
+#include <vector>
 
 #include "internal/app/event/event_struct.h"
 #include "src/b_define.h"
@@ -36,6 +38,7 @@ class StorageDataConvert {
   static void ResourceData2StorageRule(const ResourceData &objRule, StorageRule &storageRule);
   static void Storage2Json(const StorageRule &objRule, std::string &strRule);
   static void Json2Storage(const std::string &strRule, StorageRule &objRule);
+  static void Resource2StorageJson(const ResourceData &resourceData, nlohmann::json &ruleMap);
 };
 
 }  // namespace xboard

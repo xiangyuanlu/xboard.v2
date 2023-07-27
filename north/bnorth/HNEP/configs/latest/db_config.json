@@ -1,0 +1,6 @@
+{
+    "db": {
+        "dbname": "sqlite",
+        "path": "/xbrother/app/xtemplate/dbs/sqlite/sqlite.db"
+    }
+}

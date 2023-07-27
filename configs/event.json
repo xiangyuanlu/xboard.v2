@@ -6,7 +6,7 @@
     },
     "eventDB": {
         "name": "sqlite",
-        "conf": "@RUNPATH@/config/sqlite.json"
+        "path": "@RDBPATH@/event.db"
     },
     "subscribe": {
         "valueQueue": {
@@ -26,7 +26,9 @@
         "sleepInterval": 1000
     },
     "eventCache": {
-        "size": 1000
+        "queueSize": 1000,
+        "sleepInterval": 50,
+        "batchSize": 50
     },
     "rule": {
         "rule_path": "/xbrother/app/xtemplate/rule"

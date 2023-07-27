@@ -69,7 +69,6 @@ void CTCCStorageByInterval::Save2File() {
   data.minTime = Time2String(time_t(m_minValue.timestamp));
   data.periodStart = Time2String(time_t(m_curStart));
   data.periodEnd = Time2String(time_t(m_curEnd));
-  // m_file->SaveHistory(m_path, data);
   CTCCFileXml::GetInstance().SaveHistory(m_path, data);
 }
 

@@ -25,7 +25,6 @@ int CTCCStorageByAbsolute::Storage(const SpotValue& spot) {
     data.triggerVal = spot.value;
     data.meanings = "0";
     data.recordTime = xbrother::util::GetLocalTime();
-    // m_file->SaveHis(m_path, data);
     CTCCFileXml::GetInstance().SaveHis("", data);
   }
   return SUCCESS_X;

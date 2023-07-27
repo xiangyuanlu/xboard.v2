@@ -40,27 +40,30 @@ int OutputDB::Connect(IAppContext* context) {
 
 int OutputDB::Write(const EventInfo& eventInfo) {
   // EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchOperation();
-  int ret = EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
-  return ret;
+  return EventOptionDBHelper::GetInstance()->GetOptionDB()->AddEvent(eventInfo);
 }
 
 int OutputDB::Close() { return SUCCESS_X; }
 
 int OutputDB::Remove(const std::string& eventID) {
-  int ret = EventOptionDBHelper::GetInstance()->GetOptionDB()->DeleteEvent(eventID);
-  return ret;
+  return EventOptionDBHelper::GetInstance()->GetOptionDB()->DeleteEvent(eventID);
 }
 
 int OutputDB::Update(const std::string& eventID, const EventInfo& eventInfo) {
-  int ret = EventOptionDBHelper::GetInstance()->GetOptionDB()->UpdateEvent(eventID, eventInfo);
-  return ret;
+  return EventOptionDBHelper::GetInstance()->GetOptionDB()->UpdateEvent(eventID, eventInfo);
 }
 int OutputDB::Recover(const EventInfo& eventInfo) {
-  int ret = EventOptionDBHelper::GetInstance()->GetOptionDB()->RecoverEvnet(eventInfo);
-  return ret;
+  return EventOptionDBHelper::GetInstance()->GetOptionDB()->RecoverEvent(eventInfo);
+}
+int OutputDB::BatchRecove(const std::vector<EventInfo>& events) {
+  return EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchRecoveEvent(events);
 }
 
 int OutputDB::GetCount() { return EventOptionDBHelper::GetInstance()->GetOptionDB()->GetEventCount(); }
+
+int OutputDB::BatchWrite(const std::vector<EventInfo>& events) {
+  return EventOptionDBHelper::GetInstance()->GetOptionDB()->BatchAddEvent(events);
+}
 
 }  // namespace xboard
 }  // namespace xbrother

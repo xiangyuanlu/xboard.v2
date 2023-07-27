@@ -46,7 +46,6 @@ int StatusEventProcess::Process(const SpotValue& spot) {
   EventInfo eventInfo;
   EventBaseInfo baseInfo;
   baseInfo.level = Level(m_filterRule.level);
-  // baseInfo.name = m_filterRule.id;
   baseInfo.ruleID = m_filterRule.id;
   baseInfo.threshold = m_filterRule.threshold;
   if (spot.reserve1 == StatusEvenState::ResourceStatus_error) {
