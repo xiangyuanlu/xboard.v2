@@ -1,15 +1,12 @@
 [template]
-src = [
-    "collect_ke.json.tmpl",
-]
-dest = [
-    "@INSTALL_PATH@/xboard/config/collect_ke.json",
-]
+src = ["collect_ke.json.tmpl"]
+dest = ["@INSTALL_PATH@/xboard/config/collect_ke.json"]
 keys = [
-	"/xboardmanagement_http",
+    "/xboardmanagement_http",
     "/xenvoyproxy",
+    "/service",
     "/rabbitmq",
     "/xanole",
-    "/xbroker.v2"
+    "/xbroker.v2",
 ]
-reload_cmd="kill -9 $(ps -ef | grep xboard/xboard | grep -v grep | awk '{print $2}') | monit start xboard"
+reload_cmd = "kill -9 $(ps -ef | grep xboard/xboard | grep -v grep | awk '{print $2}') | monit start xboard"
