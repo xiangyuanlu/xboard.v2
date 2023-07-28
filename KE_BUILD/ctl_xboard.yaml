@@ -10,6 +10,8 @@ spec:
  service:
   type: "abnormal"
   isProxy: true
+  affinity:
+    topologyKey: "xboard-xanole-value-label"
   ports:
    -
     name: "http-port"
