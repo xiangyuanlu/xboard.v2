@@ -24,13 +24,16 @@ struct SUIDInfo {
   XPACK(O(SUID));
 };
 
-struct TSemaphore {
+struct TSemaphore : public ISpotContainer<SpotAttr> {
   EnumType Type;            // 数据类型
   std::string SPID;         // 监控点ID
   std::string MeasuredVal;  // 实测值/控制值(不能使用float,因为可能为空)
   std::string Meanings;     // 遥信、遥控、遥调信号意义，遥测、阈值信号忽略本项(忽略时为空)
   std::string ReportTime;   // 实时数据时间，YYYY-MM-DD<SPACE键>hh:mm:ss（采用24小时的时间制式）
   EnumState Status;         // 状态
+
+  bool LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
+
   XPACK(X(F(ATTR), Type, SPID, MeasuredVal, Meanings, ReportTime, Status));
 };
 

@@ -45,9 +45,11 @@ class ResourceHandler {
 
   //获取单个测点
   bool GetSpot(const std::string& thirdDid, const std::string& spid, ISpotContainer<T>& spotContainer) {
-    std::shared_lock<std::shared_mutex> locker(m_resMtx);
     SpotProxy<SpotResource<T>> targetSpot;
-    if (!resource_getter::GetSpot(targetSpot, m_thirdDid2device, thirdDid, spid)) return false;
+    {
+      std::shared_lock<std::shared_mutex> locker(m_resMtx);
+      if (!resource_getter::GetSpot(targetSpot, m_thirdDid2device, thirdDid, spid)) return false;
+    }
     return spotContainer.LoadSpot(targetSpot);
   }
 
@@ -59,7 +61,7 @@ class ResourceHandler {
     return spotsContainer.LoadSpots(deviceIt->second.spotProxys);
   }
 
-  //获取指定单个设备下指定的部分测点
+  //获取指定单个设备下指定的部分测点，如果该SPID不存在，将返回空的测点
   bool GetSpots(const std::string& thirdDid, const std::vector<std::string>& assignSpids,
                 ISpotsContainer<T>& spotsContainer) {
     std::shared_lock<std::shared_mutex> locker(m_resMtx);

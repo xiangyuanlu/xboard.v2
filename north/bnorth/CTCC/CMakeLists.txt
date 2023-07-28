@@ -21,6 +21,7 @@ target_sources(${TARGET_NAME} PRIVATE
 ./failed_alarm_recorder.cpp
 ./ctcc_resource/CTCC_resource_mgr.cpp
 ./ctcc_resource/CTCC_resource_indexer.cpp
+./ctcc_resource/CTCC_container.cpp
 ./ctcc_storage/ctcc_storage_absolute.cpp
 ./ctcc_storage/ctcc_storage_interval.cpp
 ./ctcc_storage/ctcc_storage_precent.cpp

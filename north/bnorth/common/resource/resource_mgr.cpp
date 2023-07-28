@@ -17,7 +17,7 @@ ResourceMgr::~ResourceMgr() { resource::SHRCenter::GetInstance().Detach(shared_f
 bool ResourceMgr::Init(const std::string& indexFilePath, SpotCache* spotCache) {
   m_spotCache = spotCache;
   resource::SHRCenter::GetInstance().Attach(shared_from_this());
-  return m_sourceIndex.Load(indexFilePath);
+  return m_sourceIndex.Load(indexFilePath) && m_IDAccessor->LoadIndex(m_sourceIndex.indexs);
 }
 
 void ResourceMgr::Release(const std::string& path) {

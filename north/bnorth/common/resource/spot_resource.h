@@ -17,8 +17,8 @@ struct BSpotValue {
 //测点信息包含一个具体的测点信息结构体和测点值指针
 template <typename T>
 struct SpotResource {
-  T spotMessage;                             //测点信息
-  std::shared_ptr<BSpotValue> spotValuePtr;  //测点值
+  T spotMessage;                                      //测点信息
+  std::shared_ptr<BSpotValue> spotValuePtr{nullptr};  //测点值
 };
 
 }  // namespace xboard

@@ -36,8 +36,8 @@ bool ResourceContext::LoadFile(const std::string& path, std::shared_ptr<IDAccess
       idAccessor->LoadRow(cellValues);
 
       const std::string& thirdDid = idAccessor->GetThridDid();
-      const std::string& spid = idAccessor->GetThridDid();
-      const std::string& rid = idAccessor->GetThridDid();
+      const std::string& spid = idAccessor->GetSPID();
+      const std::string& rid = idAccessor->GetResourceID();
       if (thirdDid.empty() || spid.empty() || rid.empty()) continue;
 
       if (currSpotGroup.thirdDid != thirdDid) {
