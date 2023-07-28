@@ -17,6 +17,12 @@ bool SaveJsonFile(const std::string& filePath, const std::string& content);
 
 std::string Trim(const std::string& str);
 
+//去除字符串左边的0,如果全为0则返回0
+std::string TrimLeftZero(const std::string& str);
+
+//格式化字符串为formatSize大小,不足时往左边补0
+std::string PaddingLeftZeros(const std::string& str, std::size_t formatSize);
+
 std::string GetTFCard();
 
 template <typename T>

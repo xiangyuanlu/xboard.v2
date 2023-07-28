@@ -89,7 +89,7 @@ int BFtpServerMgr::LoadConfig() {
       m_ftpCfg.scUser.userPwd = cfgJS["scPwd"].get<std::string>();
     else
       return RULE_PARSE_ERROR;
-    m_ftpCfg.scUser.permission = int(fineftp::Permission::All);  //默认最高权限
+    // m_ftpCfg.scUser.permission = 511;  //默认最高权限
 
     if (cfgJS.contains("defaultUsers")) {
       auto usersJS = cfgJS["defaultUsers"];
@@ -104,7 +104,7 @@ int BFtpServerMgr::LoadConfig() {
         else
           continue;
 
-        userInfo.permission = int(fineftp::Permission::All);  //默认最高权限
+        // userInfo.permission = 511;  //默认最高权限
         m_ftpCfg.defaultUsers.push_back(userInfo);
       }
     }
@@ -152,6 +152,7 @@ bool BFtpServerMgr::SetOption(nlohmann::json &result) {
   if (updateFlag) {
     SetFTPInfo(m_ftpCfg);
   }
+  return updateFlag;
 }
 
 int BFtpServerMgr::DefaultConfig() {

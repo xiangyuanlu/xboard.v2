@@ -23,6 +23,7 @@ void AssemblyInfo::AssemblyBaseInfo(const SpotValue &spot, EventInfo &eventInfo,
   eventInfo.state.snapshot = spot.value;                       //触发值
   eventInfo.state.threshold = std::to_string(base.threshold);  //告警阈值
   eventInfo.state.status = base.status;                        //确认状态(产生或者恢复)
+  if (base.status == Status::Recover) eventInfo.state.recovetime = std::time(nullptr);
 
   // event
   eventInfo.resourceId = spot.resource_id;  //测点id

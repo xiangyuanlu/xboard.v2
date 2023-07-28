@@ -181,10 +181,16 @@ void IecServer::ProccessSpotValue() {
       m_vec.clear();
       bool val_bool;
       if (m_value != "-") {
-        if (std::stoi(m_value) > 0) {
-          val_bool = true;
-        } else
-          val_bool = false;
+        try {
+          if (std::stoi(m_value) > 0) {
+            val_bool = true;
+          } else
+            val_bool = false;
+        } catch (const std::exception& e) {
+          std::cerr << e.what() << '\n';
+          Info("stoi error :{}, resourceID:{} value:{}", e.what(), m_resource_id, m_value);
+          break;
+        }
 
         m_vec = ref_1->second;
 

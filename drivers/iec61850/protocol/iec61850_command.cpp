@@ -29,11 +29,11 @@ int IEC61850Command::DO(int sts) {
   if (board == nullptr) {
     return kStatusNoBoard;
   }
-  auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
+  auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(board);
   auto& model = iec61850_board->model;
 
   // 2. 得到测点的值类型，并获取值
-  auto iec61850spot = std::static_pointer_cast<iec61850WriteSpot>(spots_[0]);
+  auto iec61850spot = std::dynamic_pointer_cast<iec61850WriteSpot>(spots_[0]);
   MmsValue* mmsVal = nullptr;
   switch (iec61850spot->valueType) {
     case 1: {

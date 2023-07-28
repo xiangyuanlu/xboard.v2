@@ -11,7 +11,6 @@
 
 #include "north/util/north_define.h"
 #include "pkg/util/log/log.h"
-
 namespace xbrother {
 namespace xboard {
 
@@ -42,6 +41,7 @@ class NatsClient {
   void ProccessSpotValue();
   //获取连接状态
   std::string GetConnectStatus();
+  void SetSubject(const std::string& subject);
 
  private:
   std::string m_url;

@@ -6,7 +6,6 @@
 #include <nlohmann/json.hpp>
 
 #include "b_conf.h"
-#include "internal/app/event/event_struct.h"
 #include "soap_template_mgr.h"
 #include "webservice/soap_client_factory.h"
 
@@ -47,7 +46,7 @@ class BClient {
  public:
   BClient() = default;
   BClient(const ClientConf& clientConf, const std::string& fileDir)
-      : soapTemplateMgr(fileDir + clientConf.SCwsdlName),
+      : m_soapTemplateMgr(fileDir + clientConf.SCwsdlName),
         m_clientFactory(clientConf.simultaneousHttpNum, clientConf.requestTimeOut),
         m_fileHome(fileDir),
         m_clientState(BClientState::Init) {}
@@ -86,7 +85,7 @@ class BClient {
   virtual bool CommandLog(const std::string& reqArgs, std::string& result) = 0;
 
  protected:
-  SoapTemplateMgr soapTemplateMgr;
+  SoapTemplateMgr m_soapTemplateMgr;
   SoapClientFactory m_clientFactory;        //提供soap client
   std::string m_fileHome;                   //客户端文件目录
   std::string m_name;                       //接口名称

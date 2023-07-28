@@ -131,7 +131,6 @@ int EventApp::Init(IAppContext* context) {
   // GetAllRulesFromDB();
   // CreateProcessChain();
 
-  // m_spotMgr = std::make_shared<SpotManager>();
   m_spotMgr = std::make_shared<ResourceManager>();
   m_spotMgr->Init();
 
@@ -356,51 +355,6 @@ int EventApp::CreateProcessChain() {
     std::string reID = ruleMap.first;
     if (reID.empty()) continue;
     UpdateSigleProcessChain(reID);
-    /*std::vector<std::vector<IProcessor*>> vecProcChain;  //多组处理链，每组的处理链为(过滤、压缩、告警)
-    std::vector<IProcessor*> vecEventGen;                //告警处理器组(临时)
-    std::set<std::string> ruleSet;
-    IProcessor* fileProc = nullptr;
-    IProcessor* eventProc = nullptr;
-    auto rules = ruleMap.second;
-    auto itFilter = m_mapFilerRule.find(reID);
-    bool hasValidateRule = itFilter != m_mapFilerRule.end();
-
-    //只有阈值算法和变化算法是真正的告警规则
-    for (const auto& rule : rules) {
-      ruleSet.insert(rule.name);
-      if (rule.type == "ThresholdRule") {  //阈值算法
-        eventProc = ProcessorFactory::CreateProcess(ProcessType::THRESHOLD);
-        eventProc->Unmarshal(rule.payload);
-        vecEventGen.emplace_back(eventProc);
-      } else if (rule.type == "ChangeRule") {  //变化算法
-        eventProc = ProcessorFactory::CreateProcess(ProcessType::CHANGE);
-        eventProc->Unmarshal(rule.payload);
-        vecEventGen.emplace_back(eventProc);
-      }
-    }
-    //按照每个告警规则搭配过滤器和压缩器，压缩器在后续添加，此处只添加过滤器
-    for (auto& eventGen : vecEventGen) {
-      std::vector<IProcessor*> procChin;
-      for (int i = 0; i < int(m_procOrder.size()); i++) procChin.emplace_back(nullptr);
-      if (hasValidateRule) {
-        fileProc = ProcessorFactory::CreateProcess(ProcessType::FILTER);
-        fileProc->Unmarshal(itFilter->second.back().payload);
-      }
-      procChin[m_procOrder["filter"]] = fileProc;
-      procChin[m_procOrder["event"]] = eventGen;
-      vecProcChain.emplace_back(procChin);
-    }
-    //如果只配置了过滤规则，需要搭配一个内置的告警
-    if (hasValidateRule && vecEventGen.empty()) {
-      std::vector<IProcessor*> procChin;
-      for (int i = 0; i < int(m_procOrder.size()); i++) procChin.emplace_back(nullptr);
-      fileProc = ProcessorFactory::CreateProcess(ProcessType::FILTER);
-      fileProc->Unmarshal(itFilter->second.back().payload);
-      procChin[m_procOrder["filter"]] = fileProc;
-      vecProcChain.emplace_back(procChin);
-    }
-    m_procChain[reID] = vecProcChain;
-    m_setNewRules[reID] = ruleSet;*/
   }
   //添加压缩器到处理链
   // UpdateCompressProcess();
@@ -421,16 +375,6 @@ int EventApp::UpdateCompressProcess() {
       compressProc->Unmarshal(comRule.back().payload);
       procs[m_procOrder["compress"]] = compressProc;
     }
-    // for (auto& vecProcs : m_procChain) {
-    //   if (reID == vecProcs.first) {
-    //     for (auto& procs : vecProcs.second) {
-    //       IProcessor* compressProc = nullptr;
-    //       compressProc = ProcessorFactory::CreateProcess(ProcessType::COMPRESS);
-    //       compressProc->Unmarshal(comRule.back().payload);
-    //       procs[m_procOrder["compress"]] = compressProc;
-    //     }
-    //   }
-    // }
   }
   Info("Update CompressMap File success");
   return SUCCESS_X;
@@ -439,7 +383,7 @@ int EventApp::UpdateCompressProcess() {
 int EventApp::TimerLoop() {
   while (m_started) {
     m_timerMgr->DetectTimerList();
-    usleep(1000);
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
   }
   return SUCCESS_X;
 }
@@ -507,7 +451,7 @@ int EventApp::WriteDB() {
     if (hasEvent) {
       std::lock_guard<std::mutex> lock(m_mutexEvent);
       m_dbOutput->Write(eventInfo);
-      m_mqOutput->Write(eventInfo);
+      // m_mqOutput->Write(eventInfo);
       std::this_thread::sleep_for(std::chrono::milliseconds(50));
     } else {
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
@@ -517,6 +461,7 @@ int EventApp::WriteDB() {
 }
 
 int EventApp::ProcessSpotValue(std::shared_ptr<SpotValue> boardinfo, std::shared_ptr<std::vector<SpotValue>> values) {
+  std::lock_guard<std::mutex> lock(m_mutexRule);
   std::vector<SpotValue> validVaule;
   for (int i = 0; i < int(values->size()); i++) {
     bool pass = false;
@@ -663,10 +608,13 @@ int EventApp::GetAlarmLevel(const Empty* request, AlarmLevelResp* response) {
 int EventApp::GetRuleSchema(const Empty* request, StringData* response) {
   nlohmann::json ruleSchema;
 
-  const string strFile = "/xbrother/rule/ruleSchema.json";
+  string strPath = "/xbrother/rule/ruleSchema.json";
+  if (!m_cfg->rule.rule_path.empty()) strPath = m_cfg->rule.rule_path;
+  string strFile = strPath + "/" + "ruleSchema.json";
+
   std::ifstream tryOpen(strFile.c_str());
   if (!tryOpen.is_open()) {
-    xbrother::util::MakePath("/xbrother/rule");
+    xbrother::util::MakePath(strPath);
     std::ofstream out(strFile.c_str());
     out << event_rule_schema;
     out.close();
@@ -819,32 +767,31 @@ int EventApp::GetDeviceInfo(const Empty* request, DeviceInfoResp* response) {
 }
 
 int EventApp::AddEvent(const EventInfo& eventInfo) {
-  if (eventInfo.guid.empty()) return -1;
-  // std::lock_guard<std::mutex> lock(m_mutexEvent);
-  // m_dbOutput->Write(eventInfo);
+  if (eventInfo.guid.empty()) return PARAMS_ERROR;
   m_eventCache->Push(eventInfo);
+  m_mqOutput->Write(eventInfo);
   SetSpotStatus(eventInfo);
   m_curEventNo++;
   return SUCCESS_X;
 }
 
 int EventApp::DelEvent(const std::string& eventID) {
-  if (eventID.empty()) return -1;
+  if (eventID.empty()) return PARAMS_ERROR;
   std::lock_guard<std::mutex> lock(m_mutexEvent);
   m_dbOutput->Remove(eventID);
   return SUCCESS_X;
 }
 int EventApp::UpdateEvent(const std::string& eventID, const EventInfo& eventInfo) {
-  if (eventID.empty()) return -1;
+  if (eventID.empty()) return PARAMS_ERROR;
   std::lock_guard<std::mutex> lock(m_mutexEvent);
   m_dbOutput->Update(eventID, eventInfo);
   return SUCCESS_X;
 }
 
 int EventApp::RecoveEvent(const EventInfo& evetInfo) {
-  if (evetInfo.guid.empty() || evetInfo.resourceId.empty()) return -1;
+  if (evetInfo.guid.empty() || evetInfo.resourceId.empty()) return PARAMS_ERROR;
   std::lock_guard<std::mutex> lock(m_mutexEvent);
-  m_dbOutput->Recover(evetInfo.guid);
+  m_dbOutput->Recover(evetInfo);
   m_mqOutput->Write(evetInfo);
   RemoveSpotStatus(evetInfo.resourceId);
   return SUCCESS_X;
@@ -975,8 +922,23 @@ int EventApp::AddRule(const string& reId, const string& rule, const string& type
   // return RuleOptionDBHelper::GetInstance()->GetOptionDB()->AddRule(reId, rule, type);
 }
 int EventApp::DelRule(const string& reId, const string& type) {
+  std::lock_guard<std::mutex> lock(m_mutexRule);
+  auto it = m_mapAlarmRule.find(reId);
+  if (it != m_mapAlarmRule.end()) {
+    m_mapAlarmRule.erase(it);
+  }
+  auto itProc = m_procChain.find(reId);
+  if (itProc != m_procChain.end()) {
+    m_procChain.erase(itProc);
+  }
   return SUCCESS_X;
   // return RuleOptionDBHelper::GetInstance()->GetOptionDB()->DelRule(reId, type);
+}
+int EventApp::ClearRule() {
+  std::lock_guard<std::mutex> lock(m_mutexRule);
+  m_mapAlarmRule.clear();
+  m_procChain.clear();
+  return SUCCESS_X;
 }
 
 void EventApp::UpdateSigleAlarmRule(const string& reId, const string& rule, const string& type) {
@@ -1116,6 +1078,8 @@ int EventApp::DispatchRule(const std::string& requestJsonStr, std::string& respo
     GetRule(reId, rule, type);
   } else if (op == RULE_OP_SET) {
     UpdateRule(reId, rule, type);
+  } else if (op == Rule_OP_ClEAR) {
+    ClearRule();
   }
   return SUCCESS_X;
 }

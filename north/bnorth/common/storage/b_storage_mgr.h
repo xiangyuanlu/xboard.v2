@@ -37,11 +37,14 @@ class StorageMgr {
   int SetStorageRuleData(const std::string &id, const ResourceData &data);
   virtual int UpdateSUID(const std::string &SUID);
   virtual int UpdateFilePath();
+  virtual std::string GetHistoryDataPath();
 
   int Clear();
+  int ResetResource();
+
+  int GetStroageRuleCount() { return m_reid2Storage.size(); }
 
  private:
-  int ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots);
   int CheckNewDay();
 
  protected:

@@ -169,6 +169,25 @@ int NorthApp::SubscribeValue(std::shared_ptr<IQueue>& queue) {
 
   return ret;
 }
+int NorthApp::SubscribeValues(std::vector<std::shared_ptr<IQueue>>& queueVec) {
+  int ret = SUCCESS_X;
+  for (int i = 0; i < queueVec.size(); i++) {
+    //队列名north.value.XX，其中XX为自增数字
+
+    QueueConf conf = cfg_->subscribe.valueQueue;
+    conf.topic = conf.topic + std::to_string(i + 1);
+    conf.queue = conf.queue + "." + std::to_string(++valueQueueCount_);
+
+    //订阅上游处理器的测点队列
+    ret = processApp_->Subscribe(&conf, queueVec[i]);
+    if (ret != SUCCESS_X) {
+      Error("Subscribe queue:{} failed:{}", conf.queue, getErrMsg(ret));
+      return ret;
+    }
+  }
+
+  return ret;
+}
 
 void NorthApp::UnSubscribeValue(const std::shared_ptr<IQueue>& queue) {
   //退订上游处理器的测点队列
@@ -371,7 +390,7 @@ int NorthApp::BlobPusherDestory(IBlobPusher* bp) {
 }
 
 int NorthApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) {
-  Info("{} called", __FUNCTION__);
+  // Info("{} called", __FUNCTION__);
   nlohmann::json requestJson;
   try {
     requestJson = nlohmann::json::parse(requestJsonStr);
@@ -379,8 +398,13 @@ int NorthApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& re
     Error("{} called with params {} failed, error: {}", __FUNCTION__, requestJsonStr, e.what());
     return PARAMS_ERROR;
   };
-  if (!requestJson.contains("param")) return PARAMS_ERROR;
-  std::string param = requestJson["param"];
+  auto paramIt = requestJson.find("param");
+  if (paramIt == requestJson.end()) {
+    //正常编码则不会发生
+    Error("key: param not found when {} called", __FUNCTION__);
+    return PARAMS_ERROR;
+  }
+  std::string param = *paramIt;
   // url判断
   if (param == "northApp") {
     //本层执行

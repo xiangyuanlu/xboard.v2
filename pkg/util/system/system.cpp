@@ -40,6 +40,28 @@ std::string GetHardwareModel() {
   return "RBA02";
 }
 
+std::string GetTFCardPath() {
+  std::string mountPath;
+#if defined(__x86_64)
+  std::ifstream mountsFile("/home/xbrother/tmpData/Spot/tmpmounts");
+#else
+  std::ifstream mountsFile("/proc/mounts");
+#endif
+  if (!mountsFile.is_open()) return mountPath;
+  std::string strLine;
+  while (std::getline(mountsFile, strLine)) {
+    auto pos = strLine.find("/media/mmcblk");
+    if (pos != std::string::npos) {
+      auto endPos = strLine.find(' ', pos);
+      mountPath = strLine.substr(pos, endPos - pos);
+      if (mountPath.find("/media/") != std::string::npos) {
+        return mountPath;
+      }
+    }
+  }
+  return mountPath;
+}
+
 int Reboot() {
   //异步延迟一分钟在重启
   auto future = std::async(std::launch::async, []() {
@@ -81,17 +103,37 @@ int SynClock(const DateTime &inTime) {
 }
 
 float GetCpuUsageRatio() {
+  // top -b -n 1 |grep idle |head -1 |awk -F "%" '{print $4}'
   CPUPacked cpuStat1;
   CPUPacked cpuStat2;
   float cpu;
   //第一次获取cpu使用情况
   GetCPUoccupy(cpuStat1);
-  usleep(1000);
+  // usleep(1000 * 100);
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
   //第二次获取cpu使用情况
   GetCPUoccupy(cpuStat2);
   //计算cpu使用率
   cpu = CalCPUoccupy(cpuStat1, cpuStat2);
   return cpu;
+
+  // FILE *pipe = popen("top -b -n 1 |grep id |head -1 |awk -F \"%\" '{print $4}'", "r");
+  // if (!pipe) {
+  //   std::cout << "popen error" << std::endl;
+  //   return 0;
+  // }
+  // char buf[128];
+  // std::string ret;
+  // while (!feof(pipe)) {
+  //   if (fgets(buf, 128, pipe) != NULL) {
+  //     ret += buf;
+  //   }
+  // }
+  // pclose(pipe);
+  // if (!ret.empty() && ret[ret.length() - 1] == '\n') {
+  //   ret.erase(ret.length() - 1);
+  // }
+  // std::cout << "cpu:" << ret << "%" << std::endl;
 }
 
 void GetCPUoccupy(CPUPacked &cpust) {

@@ -52,7 +52,7 @@ class NorthApp : public IApp, public INorthPlatform {
   std::string GetVersion() override;
 
   int SubscribeValue(std::shared_ptr<IQueue>& queue) override;
-
+  int SubscribeValues(std::vector<std::shared_ptr<IQueue>>& queueVec) override;
   void UnSubscribeValue(const std::shared_ptr<IQueue>& queue) override;
 
   int SubscribeEvent(std::shared_ptr<IQueue>& queue) override;

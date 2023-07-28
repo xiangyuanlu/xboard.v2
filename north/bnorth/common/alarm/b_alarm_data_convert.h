@@ -45,6 +45,7 @@ class AlarmDataConvert {
   //字符串到操作符转换
   static void String2Op(const std::string &strOp, ThresholdOperator &op);
   static void Op2String(const ThresholdOperator &op, std::string &strOp);
+  static void GetContraryOp(const ThresholdOperator &op, ThresholdOperator &contraryOp);
 
   //告警规则转换(广东电信)
   static void Resource2CTCCRule(const ResourceData &resourceData, TelcomRule &objRule);

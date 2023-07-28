@@ -8,8 +8,6 @@
 #include <mutex>
 #include <string_view>
 
-#include "settingGroupManager.h"
-
 IEC61850Agent::IEC61850Agent(const BoardInfo& info) : AbstractAgent(info) {
   iblobpusher = IEC61850BlobManager::Instance().iblobpusher;
   blobDestroy = IEC61850BlobManager::Instance().blobDestroy;
@@ -25,7 +23,7 @@ int IEC61850Agent::Match(std::string params) { return 0; }
 
 int IEC61850Agent::DelBoard(std::string resource_id) {
   if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
-    auto iec61850_board = std::static_pointer_cast<IEC61850Board>(brd->second);
+    auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(brd->second);
 
     iec61850_board->model->exitModel();
     {
@@ -85,16 +83,15 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
                                       conn);
 
   //加载设备
-  auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
+  auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(board);
   iec61850_board->model = iec61850Model;
   conn->model_ = iec61850_board->model;
   {
     std::lock_guard<std::mutex> lock(mtx_boards_);
+    board->agent_ = weak_from_this();
     boards_.push_back(board);
     boards_by_id_[board->board_info_->resource_id] = board;  // 设置从 boardid 找到 board
   }
-
-  board->agent_ = weak_from_this();
 
   /* 3. 注册业务的builder */
   if (!iec61850_board->readSpotMap.empty())
@@ -114,8 +111,9 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
     if (err != IED_ERROR_OK) {
       Info("connect err :{}", err);
     } else {
-      for (auto& business : iec61850Model->businessPool)
+      for (auto& business : iec61850Model->businessPool) {
         business.second->start();
+      }
     }
   }
 
@@ -151,7 +149,7 @@ int IEC61850Agent ::ResetAgent() {
   blobPool.clear();
   for (auto brd : boards_) {
     brd->Deleted = false;
-    auto iec61850board = std::static_pointer_cast<IEC61850Board>(brd);
+    auto iec61850board = std::dynamic_pointer_cast<IEC61850Board>(brd);
     for (auto& par : iec61850board->model->businessPool) {
       if (par.first == "reader" || par.first == "reportPool") {
         collectPool.push_back(par.second);
@@ -200,7 +198,7 @@ int IEC61850Agent ::UpdateScheduler(
   // blobPool.clear();
   // for (auto brd : boards_) {
   //   brd->Deleted = false;
-  //   auto iec61850board = std::static_pointer_cast<IEC61850Board>(brd);
+  //   auto iec61850board = std::dynamic_pointer_cast<IEC61850Board>(brd);
   //   // par.first == "reader" ||
   //   for (auto& par : iec61850board->model->businessPool) {
   //     if (par.first == "reader" || par.first == "reportPool") {
