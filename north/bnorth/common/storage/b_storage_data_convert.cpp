@@ -2,25 +2,8 @@
 
 namespace xbrother {
 namespace xboard {
-StorageDataConvert::StorageDataConvert() {}
-StorageDataConvert::~StorageDataConvert() {}
 
-void StorageDataConvert::ResourceData2StorageRule(const ResourceData &objRule, StorageRule &storageRule) {
-  storageRule.SUID = objRule.SUID;
-  storageRule.reId = objRule.resourceID;
-  storageRule.ruleId = objRule.deviceID + "-" + objRule.SPID;
-  storageRule.absoluteVal = atof(objRule.absoluteVal.c_str());
-  storageRule.intervalVal = atof(objRule.period.c_str());
-  storageRule.percentVal = atof(objRule.relativeVal.c_str());
-  storageRule.storageReftime = "";
-  storageRule.type = atoi(objRule.SPType.c_str());
-  storageRule.SPID = objRule.SPID;
-  storageRule.SPName = objRule.SPName;
-  storageRule.deviceId = objRule.deviceID;
-  storageRule.deviceName = objRule.deviceName;
-}
-
-void StorageDataConvert::Storage2Json(const StorageRule &objRule, std::string &strRule) {
+void StorageDataConvert::BStorageRule2Json(const BStorageRule &objRule, std::string &strRule) {
   nlohmann::json js;
   js["reId"] = objRule.reId;
   js["ruleId"] = objRule.ruleId;
@@ -37,7 +20,7 @@ void StorageDataConvert::Storage2Json(const StorageRule &objRule, std::string &s
 
   strRule = js.dump();
 }
-void StorageDataConvert::Json2Storage(const std::string &strRule, StorageRule &objRule) {
+void StorageDataConvert::Json2BStorageRule(const std::string &strRule, BStorageRule &objRule) {
   nlohmann::json js = nlohmann::json::parse(strRule);
   if (js.is_discarded()) {
     return;
@@ -84,24 +67,59 @@ void StorageDataConvert::Json2Storage(const std::string &strRule, StorageRule &o
   }
 }
 
-void StorageDataConvert::Resource2StorageJson(const ResourceData &resourceData, nlohmann::json &ruleMap) {
+void StorageDataConvert::BitchBStorage2Json(const BStorageRule &objRule, nlohmann::json &ruleMap) {
   nlohmann::json js;
   nlohmann::json jsRule;
-  js["reId"] = resourceData.resourceID;
-  jsRule["ruleId"] = resourceData.deviceID + "-" + resourceData.SPID;
-  jsRule["type"] = atoi(resourceData.SPType.c_str());
-  jsRule["absoluteVal"] = atof(resourceData.absoluteVal.c_str());
-  jsRule["percentVal"] = atof(resourceData.relativeVal.c_str());
-  jsRule["intervalVal"] = atof(resourceData.period.c_str());
-  jsRule["storageReftime"] = "";
-  jsRule["SUID"] = resourceData.SUID;
-  jsRule["SPName"] = resourceData.SPName;
-  jsRule["SPID"] = resourceData.SPID;
-  jsRule["deviceName"] = resourceData.deviceName;
-  jsRule["deviceId"] = resourceData.deviceID;
+  js["reId"] = objRule.reId;
+  jsRule["ruleId"] = objRule.ruleId;
+  jsRule["type"] = objRule.type;
+  jsRule["absoluteVal"] = objRule.absoluteVal;
+  jsRule["percentVal"] = objRule.percentVal;
+  jsRule["intervalVal"] = objRule.intervalVal;
+  jsRule["storageReftime"] = objRule.storageReftime;
+  jsRule["SUID"] = objRule.SUID;
+  jsRule["SPName"] = objRule.SPName;
+  jsRule["SPID"] = objRule.SPID;
+  jsRule["deviceName"] = objRule.deviceName;
+  jsRule["deviceId"] = objRule.deviceId;
   js["rule"] = jsRule.dump();
   ruleMap.push_back(js);
 }
+
+// calss CTCCStorageDataConvert
+void CTCCStorageDataConvert::ResourceData2StorageRule(const ResourceData &objRule, BStorageRule &storageRule) {
+  storageRule.SUID = objRule.SUID;
+  storageRule.reId = objRule.resourceID;
+  storageRule.ruleId = objRule.deviceID + "-" + objRule.SPID;
+  storageRule.absoluteVal = atof(objRule.absoluteVal.c_str());
+  storageRule.intervalVal = atof(objRule.period.c_str());
+  storageRule.percentVal = atof(objRule.relativeVal.c_str());
+  storageRule.storageReftime = "";
+  storageRule.type = atoi(objRule.SPType.c_str());
+  storageRule.SPID = objRule.SPID;
+  storageRule.SPName = objRule.SPName;
+  storageRule.deviceId = objRule.deviceID;
+  storageRule.deviceName = objRule.deviceName;
+}
+
+// void StorageDataConvert::Resource2StorageJson(const ResourceData &resourceData, nlohmann::json &ruleMap) {
+//   nlohmann::json js;
+//   nlohmann::json jsRule;
+//   js["reId"] = resourceData.resourceID;
+//   jsRule["ruleId"] = resourceData.deviceID + "-" + resourceData.SPID;
+//   jsRule["type"] = atoi(resourceData.SPType.c_str());
+//   jsRule["absoluteVal"] = atof(resourceData.absoluteVal.c_str());
+//   jsRule["percentVal"] = atof(resourceData.relativeVal.c_str());
+//   jsRule["intervalVal"] = atof(resourceData.period.c_str());
+//   jsRule["storageReftime"] = "";
+//   jsRule["SUID"] = resourceData.SUID;
+//   jsRule["SPName"] = resourceData.SPName;
+//   jsRule["SPID"] = resourceData.SPID;
+//   jsRule["deviceName"] = resourceData.deviceName;
+//   jsRule["deviceId"] = resourceData.deviceID;
+//   js["rule"] = jsRule.dump();
+//   ruleMap.push_back(js);
+// }
 
 }  // namespace xboard
 }  // namespace xbrother

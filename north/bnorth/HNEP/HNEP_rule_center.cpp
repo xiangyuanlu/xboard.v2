@@ -46,8 +46,8 @@ std::string HNEPRuleDataMgr::GetAllAlarmRuleStr() {
       Error("bnorth: deviceid:{}, spid:{} alarm rule data incomplete", resourceData.deviceID, resourceData.SPID);
       continue;
     }
-    // AlarmDataConvert::Resource2CTCCRuleJson(resourceData, jsRuleMap);
   }
+
   return jsRuleMap.dump();
 }
 
@@ -62,7 +62,6 @@ std::string HNEPRuleDataMgr::GetAllStorageRuleStr() {
       Error("bnorth: deviceid:{}, spid:{} storage rule data incomplete", resourceData.deviceID, resourceData.SPID);
       continue;
     }
-    // StorageDataConvert::Resource2StorageJson(resourceData, jsRuleMap);
   }
   return jsRuleMap.dump();
 }

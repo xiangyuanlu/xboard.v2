@@ -46,18 +46,6 @@ class BAlarmMgr {
 
   int SetAlarmRule(const std::string &id, const std::string &rule);
 
-  // bool GetResourceData(const std::string &id, ResourceData &data);  //获取一个测点的资源信息
-
-  // int SetResourceData(const std::string &id, const ResourceData &data);
-
-  // int GetDecivceResource(const std::string &deviceId, std::vector<ResourceData> &resources); //获取一个设备的资源信息
-
-  // int GetDevices(std::set<std::string> &devices);
-
-  // void AddResourceData(const std::string &id, const ResourceData &data) { m_mapResource[id] = data; }
-
-  // void AddDevices(const std::string &device) { m_devices.insert(device); }
-
   int Clear();
 
   int ResetResource();
@@ -70,10 +58,6 @@ class BAlarmMgr {
   std::shared_ptr<BAlarmActive> m_activePtr;    //活跃告警
   std::shared_ptr<BAlarmHistory> m_historyPtr;  //历史告警
   LssuedAlarmRuleFunc m_lssuedAlarmRulefunc;
-
-  // std::unordered_map<std::string, ResourceData> m_mapResource;
-  // std::set<std::string> m_devices;
-  // int m_alarmRuleCount;
 };
 }  // namespace xboard
 }  // namespace xbrother

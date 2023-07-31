@@ -39,27 +39,6 @@ int BAlarmMgr::SetAlarmRule(const std::string &id, const std::string &rule) {
   return AddRule(id, rule, RULETYPE_ALARM);
 }
 
-// bool BAlarmMgr::GetResourceData(const std::string &id, ResourceData &data) {
-//   auto it = m_mapResource.find(id);
-//   if (it != m_mapResource.end()) {
-//     data = it->second;
-//     return true;
-//   }
-//   return false;
-// }
-
-// int BAlarmMgr::GetDecivceResource(const std::string &deviceId, std::vector<ResourceData> &resources) {
-//   for (auto &resourcePair : m_mapResource) {
-//     if (resourcePair.second.deviceID == deviceId) resources.push_back(resourcePair.second);
-//   }
-//   return SUCCESS_X;
-// }
-
-// int BAlarmMgr::GetDevices(std::set<std::string> &devices) {
-//   devices = m_devices;
-//   return SUCCESS_X;
-// }
-
 std::string BAlarmMgr::GetRuleRequestJson(const std::string &op, const std::string &reId, const std::string &type,
                                           const std::string &rule) {
   // param: eventApp|rule|op|reId|type

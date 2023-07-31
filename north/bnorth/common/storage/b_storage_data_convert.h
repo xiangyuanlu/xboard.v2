@@ -8,12 +8,7 @@
 namespace xbrother {
 namespace xboard {
 
-// struct TSignalMeasurementID {
-//   std::string ID;  //监控点ID
-//   int signalNum;   //同设备类型监控点顺序号
-// };
-
-struct StorageRule {
+struct BStorageRule {
   std::string reId;            //测点id
   std::string ruleId;          //规则id
   std::string option;          //模板选型
@@ -25,21 +20,28 @@ struct StorageRule {
   std::string SUID;
   std::string SPName;
   std::string SPID;
+  std::string SPNum;
   std::string deviceName;
   std::string deviceId;
 };
 
 class StorageDataConvert {
  public:
-  StorageDataConvert();
-  ~StorageDataConvert();
+  StorageDataConvert() = default;
+  ~StorageDataConvert() = default;
 
  public:
-  static void ResourceData2StorageRule(const ResourceData &objRule, StorageRule &storageRule);
-  static void Storage2Json(const StorageRule &objRule, std::string &strRule);
-  static void Json2Storage(const std::string &strRule, StorageRule &objRule);
-  static void Resource2StorageJson(const ResourceData &resourceData, nlohmann::json &ruleMap);
+  static void BStorageRule2Json(const BStorageRule &objRule, std::string &strRule);
+  static void Json2BStorageRule(const std::string &strRule, BStorageRule &objRule);
+  static void BitchBStorage2Json(const BStorageRule &objRule, nlohmann::json &ruleMap);
 };
 
+class CTCCStorageDataConvert {
+ public:
+  CTCCStorageDataConvert() = default;
+  ~CTCCStorageDataConvert() = default;
+  static void ResourceData2StorageRule(const ResourceData &objRule, BStorageRule &storageRule);
+  // static void BitchResourceDate2Json(const ResourceData &resourceData, nlohmann::json &ruleMap);
+};
 }  // namespace xboard
 }  // namespace xbrother

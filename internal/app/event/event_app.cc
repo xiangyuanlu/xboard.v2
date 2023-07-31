@@ -426,7 +426,9 @@ int EventApp::RecvSpotValue() {
       SpotValue_Proto2Agent(request.board(), &boardInfo);
       size = request.spots_size();
       spotValues.resize(size);
-      dd for (int i = 0; i < size; ++i) { SpotValue_Proto2Agent(request.spots(i), &spotValues[i]); }
+      for (int i = 0; i < size; ++i) {
+        SpotValue_Proto2Agent(request.spots(i), &spotValues[i]);
+      }
 #endif
 
 #ifdef PUSHDIRECT

@@ -41,16 +41,16 @@ bool CTCCRuleDataMgr::SetRuleData(const std::string &id, const ResourceData &dat
   bool retStorage = false;
   auto reID = data.resourceID;
   //更新告警规则
-  TelcomRule ruleObj;
-  AlarmDataConvert::Resource2CTCCRule(data, ruleObj);
+  BAlarmRule ruleObj;
+  CTCCAlarmDataConvert::Resource2BAlarmRule(data, ruleObj);
   std::string strAlarmRule;
-  AlarmDataConvert::CTCCRule2Json(ruleObj, strAlarmRule);
+  AlarmDataConvert::BAlarmRule2Json(ruleObj, strAlarmRule);
   retAlarm = CTCCCenter::GetInstance().Context()->alarmMgr->SetAlarmRule(id, strAlarmRule);
   //更新存储规则
-  StorageRule storageRule;
+  BStorageRule storageRule;
   std::string strStorageRule;
-  StorageDataConvert::ResourceData2StorageRule(data, storageRule);
-  StorageDataConvert::Storage2Json(storageRule, strStorageRule);
+  CTCCStorageDataConvert::ResourceData2StorageRule(data, storageRule);
+  StorageDataConvert::BStorageRule2Json(storageRule, strStorageRule);
   retStorage = CTCCCenter::GetInstance().Context()->storageMgr->SetStorageRuleData(id, strStorageRule);
   return retAlarm && retStorage;
 }
@@ -79,7 +79,9 @@ std::string CTCCRuleDataMgr::GetAllAlarmRuleStr() {
       Error("bnorth: deviceid:{}, spid:{} alarm rule data incomplete", resourceData.deviceID, resourceData.SPID);
       continue;
     }
-    AlarmDataConvert::Resource2CTCCAlarmRule(resourceData, jsRuleMap);
+    BAlarmRule objRule;
+    CTCCAlarmDataConvert::Resource2BAlarmRule(resourceData, objRule);
+    AlarmDataConvert::BitchBAlarmRule2Json(objRule, jsRuleMap);
   }
   return jsRuleMap.dump();
 }
@@ -95,7 +97,9 @@ std::string CTCCRuleDataMgr::GetAllStorageRuleStr() {
       Error("bnorth: deviceid:{}, spid:{} storage rule data incomplete", resourceData.deviceID, resourceData.SPID);
       continue;
     }
-    StorageDataConvert::Resource2StorageJson(resourceData, jsRuleMap);
+    BStorageRule objRule;
+    CTCCStorageDataConvert::ResourceData2StorageRule(resourceData, objRule);
+    StorageDataConvert::BitchBStorage2Json(objRule, jsRuleMap);
   }
   return jsRuleMap.dump();
 }
