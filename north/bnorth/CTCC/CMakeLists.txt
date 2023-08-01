@@ -18,7 +18,6 @@ target_sources(${TARGET_NAME} PRIVATE
 ./CTCC_util.cpp
 ./CTCC_stdconfig_option.cpp
 ./CTCC_rule_center.cpp
-./failed_alarm_recorder.cpp
 ./ctcc_resource/CTCC_resource_mgr.cpp
 ./ctcc_resource/CTCC_resource_indexer.cpp
 ./ctcc_resource/CTCC_container.cpp

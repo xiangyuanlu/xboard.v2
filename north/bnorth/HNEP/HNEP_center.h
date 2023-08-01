@@ -1,8 +1,5 @@
 #pragma once
-#include "HNEP_client_center.h"
-#include "HNEP_conf.h"
-#include "HNEP_indexer.h"
-#include "HNEP_server.h"
+#include "HNEP_context.h"
 #include "internal/pkg/proto/north/north.pb.h"
 #include "src/b_center.h"
 
@@ -31,13 +28,9 @@ class HNEPCenter : public BCenter {
                       std::string& result);
 
  public:
+  HNEPContext* Context() { return &m_context; }
+
   bool Control(const std::string& resourceID, const std::string& sValue, std::string& errResult);
-
-  // const HNEPIndexer& GetIndexer() { return m_indexer; }
-
-  const std::unique_ptr<HNEPConf>& GetHNEPConfig() { return m_cfg; }
-
-  std::shared_ptr<HNEPClientCenter> GetClientMgr() { return m_clientMgr; }
 
  protected:
   void PushEvent(std::shared_ptr<EventInfo> eventInfo) override;
@@ -70,12 +63,12 @@ class HNEPCenter : public BCenter {
   void GetDebugConfig(std::string& result);
 
  private:
-  std::unique_ptr<HNEPConf> m_cfg;
-
-  std::unique_ptr<HNEPServer> m_server;           //服务端
-  std::shared_ptr<HNEPClientCenter> m_clientMgr;  //客户端
-
-  // HNEPIndexer m_indexer;  //索引器
+  HNEPContext m_context;                           //模块上下文
+  std::unique_ptr<HNEPConf> m_cfg;                 //全局参数配置
+  std::shared_ptr<HNEPResourceMgr> m_resourceMgr;  //资源
+  std::unique_ptr<HNEPServer> m_server;            //服务端
+  std::unique_ptr<HNEPClientCenter> m_clientMgr;   //客户端
+  // std::unique_ptr<HNEPRuleDataMgr> m_ruleMgr;      //告警、存储规则管理
 
   std::atomic<bool> initialized{false};  //已初始化的 PS：分段初始化，以减少不必要的卡顿
 };

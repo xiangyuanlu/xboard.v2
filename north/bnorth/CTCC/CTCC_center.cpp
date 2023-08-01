@@ -2,10 +2,7 @@
 
 #include <unistd.h>
 
-#include "CTCC_define.h"
-#include "CTCC_enum.h"
 #include "CTCC_stdconfig_option.h"
-#include "alarm/b_alarm_mgr.h"
 #include "ctcc_storage/ctcc_storage_mgr.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/file/file.h"
@@ -26,6 +23,7 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
 
   if (!InitConfig()) return CONFIG_ERROR;
   //必要模块的初始化
+  m_apiHelper.Init(&m_cfg->commonConf);
   m_resourceMgr = std::make_shared<CTCCResourceMgr>();
   m_clientMgr = std::make_unique<CTCCClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
   auto indexPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.indexConfig;
@@ -224,31 +222,17 @@ int CTCCCenter::FreeNorth() {
 }
 
 /*拓展接口,url各参数代表的功能:
-export:导出文件路径
-import:导入文件路径
+
 check:校验,如果是在连接信息页面上传,需要立即应用
 dynamicOption:北向APP获取插件的动态参数,并将配置写回
-linkSchema:连接信息样式
-commandSchema:指令列表样式
+dynamicDefault:动态默认参数
 debug:调试连接发包
-debugConfig:调试连接配置
 loadFile:北向APP在保存配置前通知插件更新文件,并将配置写回
-getCommandArgs:获取指令参数,在指令列表和调试时使用
-setCommandArgs:设置指令参数
+clientList:客户端列表参数
 */
 int CTCCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
                                 std::string& result) {
-  if (url == "export") {
-    //导出文件
-    //可自定义配置的参数su.wsdl,sc.wsdl,config.csv
-    result = m_cfg->commonConf.BNorthHome + params;
-    //文件是否存在已在API层判断
-    return SUCCESS_X;
-  } else if (url == "import") {
-    //上传文件
-    result = m_cfg->commonConf.BNorthHome + "temp/" + params;
-    return SUCCESS_X;
-  } else if (url == "check") {
+  if (url == "check") {
     //只检查映射表
     if (params == m_cfg->commonConf.fileConf.initMap) {
       if (!m_resourceMgr->CheckCSVResource(m_cfg->commonConf.BNorthHome + "temp/" + m_cfg->commonConf.fileConf.initMap,
@@ -268,10 +252,6 @@ int CTCCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
       return SUCCESS_X;
     }
     return UNKNOW_ERROR;
-  } else if (url == "linkSchema") {
-    return GetCfgFileContent(m_cfg->commonConf.fileConf.linkSchema, result);
-  } else if (url == "commandSchema") {
-    return GetCfgFileContent(m_cfg->commonConf.fileConf.commandSchema, result);
   } else if (url == "debug") {
     if (option.id().empty()) return PARAMS_ERROR;
     auto clientPtr = m_clientMgr->GetClient(option.id());
@@ -281,36 +261,17 @@ int CTCCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
     else
       AdvancedError(result);
     return SUCCESS_X;
-  } else if (url == "debugConfig") {
-    GetDebugConfig(result);
-    return SUCCESS_X;
   } else if (url == "loadFile") {
     return CheckUploadedFile(option, result) ? SUCCESS_X : UNKNOW_ERROR;
-  } else if (url == "getCommandArgs") {
-    if (option.id().empty()) return PARAMS_ERROR;
-    //每个客户端可以保存不同的指令参数
-    //如果该客户端还没有自定义的指令参数,使用公共默认参数
-    auto fileName = params + ".args";
-    if (GetCfgFileContent(option.id() + "/" + fileName, result) != SUCCESS_X)
-      return GetCfgFileContent(m_cfg->commonConf.fileConf.defaultCmdArgs + fileName, result);
-    return SUCCESS_X;
-  } else if (url == "setCommandArgs") {
-    //设置指令参数,直接将string写入文件
-    if (option.id().empty()) return PARAMS_ERROR;
-    auto dirPath = m_cfg->commonConf.BNorthHome + option.id();
-    return SetCommandArg(dirPath, params);
-  } else if (url == "columnSchema") {
-    //列表页配置
-    return GetCfgFileContent(m_cfg->commonConf.fileConf.columnSchema, result);
   } else if (url == "clientList") {
     GetClientOptions(result);
     return SUCCESS_X;
   }
-  return UNKNOW_ERROR;
+  return m_apiHelper.HandleBaseAPI(option, url, params, result);
 }
 
 bool CTCCCenter::Control(const std::string& resourceID, const std::string& sValue, std::string& errResult) {
-  auto res = BCenter::Control(resourceID, sValue);
+  auto res = BPlatform::Control(resourceID, sValue);
   if (res == SUCCESS_X) return true;
   errResult = res == PARAMS_ERROR ? EnmuFailure::CTRL_PARA_ERROR : EnmuFailure::OTHER_ERROR;
   return false;
@@ -515,20 +476,20 @@ bool CTCCCenter::CheckUploadedFile(const XnorthOption& northOption, std::string&
   auto SU_wsdlNameIt = optionJson.find(CTCCDefine::SU_WSDL);
   auto initMapNameIt = optionJson.find(CTCCDefine::INIT_MAP);
   if (SU_wsdlNameIt != optionJson.end() && !SU_wsdlNameIt->empty()) {
-    if (BCenter::CheckUploadedFile(*SU_wsdlNameIt, m_cfg->commonConf.serverConf.SUwsdlName,
-                                   CTCCDefine::DEFAULT_FILE_NAME, m_cfg->commonConf.BNorthHome)) {
+    const std::string& fileName = m_cfg->commonConf.serverConf.SUwsdlName;
+    if (m_apiHelper.CheckUploadedFile(*SU_wsdlNameIt, fileName, CTCCDefine::DEFAULT_FILE_NAME)) {
       loadFlag = true;
-      optionJson[CTCCDefine::SU_WSDL] = m_cfg->commonConf.serverConf.SUwsdlName;
+      optionJson[CTCCDefine::SU_WSDL] = fileName;
     }
   }
 
   if (initMapNameIt != optionJson.end() && !initMapNameIt->empty()) {
-    if (BCenter::CheckUploadedFile(*initMapNameIt, m_cfg->commonConf.fileConf.initMap, CTCCDefine::DEFAULT_FILE_NAME,
-                                   m_cfg->commonConf.BNorthHome)) {
+    const std::string& fileName = m_cfg->commonConf.fileConf.initMap;
+    if (BPlatform::CheckUploadedFile(*initMapNameIt, fileName, CTCCDefine::DEFAULT_FILE_NAME)) {
       loadFlag = true;
-      optionJson[CTCCDefine::INIT_MAP] = m_cfg->commonConf.fileConf.initMap;
-      if (!m_resourceMgr->LoadCSVResource(m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap))
-        return false;
+      optionJson[CTCCDefine::INIT_MAP] = fileName;
+      //立即加载资源表
+      if (!m_resourceMgr->LoadCSVResource(m_cfg->commonConf.BNorthHome + fileName)) return false;
     }
   }
 
@@ -539,11 +500,6 @@ bool CTCCCenter::CheckUploadedFile(const XnorthOption& northOption, std::string&
     result = cvtOption.SerializeAsString();
   }
   return true;
-}
-
-int CTCCCenter::GetCfgFileContent(const std::string& fileName, std::string& result) {
-  std::string filePath = m_cfg->commonConf.BNorthHome + fileName;
-  return bnorth_util::ParseJsonFile(filePath, result) ? SUCCESS_X : NOT_EXIST_ERROR;
 }
 
 //获取客户端配置列表信息，需要的字段详见columnSchema.json
@@ -565,14 +521,6 @@ void CTCCCenter::GetClientOptions(std::string& result) {
     }
   }
   result = resultJson.dump();
-}
-
-//获取调试配置
-void CTCCCenter::GetDebugConfig(std::string& result) {
-  nlohmann::json configJson;
-  configJson["commandList"] = m_cfg->debugConf.commandList;
-  configJson["debugInterval"] = m_cfg->debugConf.debugInterval;
-  result = configJson.dump();
 }
 
 void CTCCCenter::ClearRule() {

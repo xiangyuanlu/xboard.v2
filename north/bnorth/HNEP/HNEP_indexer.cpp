@@ -6,8 +6,6 @@
 namespace xbrother {
 namespace xboard {
 
-using namespace hnep;
-
 bool HNEPDeviceIndexer::Load() {
   const auto& header2index = ResourceMgr::GetInstance()->GetResourceIndex().GetDeviceIndexs();
   auto nameIt = header2index.find(AttributeLabel::DEVICE_NAME);

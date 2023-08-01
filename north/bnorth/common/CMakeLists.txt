@@ -19,6 +19,7 @@ target_sources(${TARGET_NAME} PRIVATE
 ./alarm/b_alarm_history.cpp
 ./alarm/b_alarm_mgr.cpp
 ./alarm/b_alarm_data_convert.cpp
+./alarm/failed_alarm_recorder.cpp
 
 ./file/b_file_csv.cpp
 ./file/b_file_xml.cpp

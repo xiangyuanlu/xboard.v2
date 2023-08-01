@@ -14,9 +14,9 @@
 namespace xbrother {
 namespace xboard {
 
-class BCenter {
+class BPlatform {
  public:
-  virtual ~BCenter() = default;
+  virtual ~BPlatform() = default;
 
   int InitPlatform(INorthPlatform* pl);
 
@@ -29,21 +29,11 @@ class BCenter {
  protected:
   virtual void PushEvent(std::shared_ptr<EventInfo> eventInfo) = 0;
 
-  int SetCommandArg(const std::string& dirPath, const std::string& commandArgs);
-
-  bool CheckUploadedFile(const std::string& commitedName, const std::string& targetName, const char* defaultName,
-                         const std::string& sourceDir, const std::string& targetDir);
-
-  bool CheckUploadedFile(const std::string& commitedName, const std::string& targetName, const char* defaultName,
-                         const std::string& dirPath);
-
   void AdvancedSuccess(std::string& body);
 
   nlohmann::json GetSuccessMsg();
 
   void AdvancedError(std::string& body);
-
-  void SetCallBack();
 
  private:
   void UpdateValue(const std::shared_ptr<SpotValue>& boardValue,
@@ -62,6 +52,8 @@ class BCenter {
   std::shared_ptr<xbrother::IQueue> m_eventQueue;  // event缓存
 
   SpotCache m_spotCache;  //测点值缓存
+
+  //以下模块考虑添加到运营商中心中：
 
   std::unique_ptr<BAlarmMgr> m_alarmMgr;
   std::unique_ptr<StorageMgr> m_storageMgr;

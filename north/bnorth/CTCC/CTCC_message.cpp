@@ -8,7 +8,7 @@ namespace xboard {
 //加载单个测点
 bool TSemaphore::LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) {
   if (!spotNode.spotData.spotValuePtr) return false;
-  Type = spotNode.spotData.spotMessage.spType;
+  Type = spotNode.spotData.spotMessage.SPType;
   SPID = spotNode.spid;
   ReportTime = util::UnixTime2Str(spotNode.spotData.spotValuePtr->spotValue.timestamp, CTCCDefine::TIME_FORMAT);
   if (Type < EnumType::TI) {

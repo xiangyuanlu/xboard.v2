@@ -5,7 +5,7 @@ namespace xboard {
 
 bool DOContainer::LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) {
   m_resourceID = spotNode.resourceID;
-  m_DOValue = spotNode.spotData.spotMessage.mapperValue;
+  m_DOValue = spotNode.spotData.spotMessage.MapperValue;
   return true;
 }
 

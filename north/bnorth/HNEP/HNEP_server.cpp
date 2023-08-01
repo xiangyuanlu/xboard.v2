@@ -1,25 +1,23 @@
 #include "HNEP_server.h"
 
-#include "HNEP_center.h"
-#include "HNEP_define.h"
+#include "HNEP_context.h"
 #include "HNEP_message.h"
 #include "HNEP_stdconfig_option.h"
 #include "HNEP_util.h"
-#include "alarm/b_alarm_mgr.h"
-#include "container/control_spot_container.h"
-#include "container/t_semaphore_container.h"
-#include "pkg/error/error_code.h"
+#include "hnep_resource/HNEP_container.h"
 #include "pkg/util/log/log.h"
-#include "pkg/util/strings/x_split.h"
 #include "pkg/util/system/system.h"
-#include "storage/b_storage_mgr.h"
 
 namespace xbrother {
 namespace xboard {
 
-using namespace hnep;
+HNEPServer::HNEPServer(int threadNum, const std::string& wsdlPath)
+    : SoapServer(threadNum, wsdlPath), m_context(nullptr) {}
 
-HNEPServer::HNEPServer(int threadNum, const std::string& wsdlPath) : SoapServer(threadNum, wsdlPath) {}
+void HNEPServer::Init(HNEPContext* context) {
+  m_context = context;
+  Init(m_context->cfg->serverOption);
+}
 
 void HNEPServer::Init(std::shared_ptr<SoapServerOption> serverOption) {
   //无白名单配置，白名单直接使用0.0.0.0
@@ -113,7 +111,7 @@ void HNEPServer::InitMessageProxy() {
   auto messageProxy = std::make_shared<SoapMessageProxy>(
       std::make_unique<SafetyStringConverter>(m_soapTemplateMgr.GetOutputTemplate(), ""),
       std::make_unique<SafetySoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate(), "",
-                                                   HNEPCenter::GetInstance().GetHNEPConfig()->debugConf.varifySign));
+                                                   m_context->cfg->debugConf.varifySign));
   m_router->InitMessageProxy(messageProxy);
 }
 

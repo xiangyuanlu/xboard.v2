@@ -4,9 +4,13 @@
 namespace xbrother {
 namespace xboard {
 
+class HNEPContext;
+
 class HNEPServer : public SoapServer {
  public:
   HNEPServer(int threadNum, const std::string& wsdlPath);
+
+  void Init(HNEPContext* context);
 
   void Init(std::shared_ptr<SoapServerOption> serverOption) override;
 
@@ -48,6 +52,9 @@ class HNEPServer : public SoapServer {
 
   std::shared_ptr<UserData> GetStorageRule(const std::shared_ptr<UserData>& req);
   std::shared_ptr<UserData> SetStorageRule(const std::shared_ptr<UserData>& req);
+
+ private:
+  HNEPContext* m_context;
 };
 }  // namespace xboard
 }  // namespace xbrother

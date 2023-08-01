@@ -1,14 +1,12 @@
 #pragma once
 #include "CTCC_context.h"
-#include "internal/pkg/proto/north/north.pb.h"
-#include "src/b_center.h"
+#include "src/b_api_helper.h"
+#include "src/b_platform.h"
 
 namespace xbrother {
 namespace xboard {
 
-using internal::pkg::proto::north::XnorthOption;
-
-class CTCCCenter : public BCenter {
+class CTCCCenter : public BPlatform {
  public:
   static CTCCCenter& GetInstance() {
     static CTCCCenter instance;
@@ -74,16 +72,13 @@ class CTCCCenter : public BCenter {
 
   bool CheckUploadedFile(const XnorthOption& northOption, std::string& result);
 
-  int GetCfgFileContent(const std::string& fileName, std::string& result);
-
   void GetClientOptions(std::string& result);
-
-  void GetDebugConfig(std::string& result);
 
   std::shared_ptr<TAlarmInfo> EventInfo2TAlarmInfo(std::shared_ptr<EventInfo>& eventInfo);
 
  private:
   CTCCContext m_context;                           //模块上下文
+  BApiHelper m_apiHelper;                          //基础平台接口
   std::unique_ptr<CTCCConf> m_cfg;                 //全局参数配置
   std::shared_ptr<CTCCResourceMgr> m_resourceMgr;  //资源
   std::unique_ptr<CTCCServer> m_server;            //服务端

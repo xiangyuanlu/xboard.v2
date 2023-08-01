@@ -15,8 +15,6 @@
 namespace xbrother {
 namespace xboard {
 
-using namespace hnep;
-
 //初始化平台、加载配置文件和必须的初始化，以提供平台服务
 // PS:只做一次性的初始化，原则上不应该开启任何线程
 int HNEPCenter::InitNorth(INorthPlatform* pl) {

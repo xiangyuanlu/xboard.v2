@@ -7,7 +7,6 @@
 
 namespace xbrother {
 namespace xboard {
-using namespace hnep;
 
 //获取状态的文字描述
 std::string HNEPClient::GetStatusDescription(BClientState clientState) {

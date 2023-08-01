@@ -18,9 +18,9 @@ class CTCCResourceMgr : public ResourceMgr, public ResourceHandler<SpotAttr, Dev
   void Clear();
 
  protected:
-  void Row2TargetDevice(const std::vector<std::string>& rowData, DeviceAttr& deviceData);
+  void Row2TargetDevice(const std::vector<std::string>& rowData, DeviceAttr& deviceData) final;
 
-  void Row2TargetSpot(const std::vector<std::string>& rowData, SpotAttr& spotData);
+  void Row2TargetSpot(const std::vector<std::string>& rowData, SpotAttr& spotData) final;
 
  private:
   bool ParseResource(const DeviceProxy<std::vector<std::string>>& deviceSpots);

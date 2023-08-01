@@ -11,9 +11,9 @@ namespace xboard {
 
 class IDLabel {
  public:
-  constexpr static const char *THIRD_DID = "thirdDid";
+  constexpr static const char *THIRD_DID = "ThirdDid";
   constexpr static const char *SPID = "SPID";
-  constexpr static const char *RESOURCE_ID = "resourceID";
+  constexpr static const char *RESOURCE_ID = "ResourceID";
 };
 
 //从一行数据中解析并加载ID

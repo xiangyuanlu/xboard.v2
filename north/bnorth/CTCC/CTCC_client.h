@@ -11,7 +11,7 @@ SEND_ALARM 601
 #include <condition_variable>
 
 #include "CTCC_message.h"
-#include "failed_alarm_recorder.h"
+#include "alarm/failed_alarm_recorder.h"
 #include "src/b_client.h"
 
 namespace xbrother {

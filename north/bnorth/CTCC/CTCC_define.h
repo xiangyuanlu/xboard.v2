@@ -72,36 +72,36 @@ class CTCCPkType {
   constexpr static const char *SEND_ALARM_CODE = "601";
 };
 
-// 资源表属性(表头)，24个属性对应24列
-class AttributeLabel {
- public:
-  constexpr static const char *THIRD_DID = "thirdDid";
-  constexpr static const char *DEVICE_NAME = "DeviceName";
-  constexpr static const char *DEVICE_HL_TYPE = "DeviceHLType";
-  constexpr static const char *DEVICE_TYPE = "DeviceType";
+// 资源表属性(表头)，24个属性对应24列，如果需要定义，直接使用值作为变量名
+// class AttributeLabel {
+//  public:
+//   constexpr static const char *THIRD_DID = "thirdDid";
+//   constexpr static const char *DEVICE_NAME = "DeviceName";
+//   constexpr static const char *DEVICE_HL_TYPE = "DeviceHLType";
+//   constexpr static const char *DEVICE_TYPE = "DeviceType";
 
-  constexpr static const char *SPID = "SPID";
-  constexpr static const char *SP_NAME = "SPName";
-  constexpr static const char *SP_NICE_NAME = "SpNiceName";
-  constexpr static const char *SP_TYPE = "SPType";
-  constexpr static const char *UNIT = "Unit";
-  constexpr static const char *SIGNAL_TYPE = "SignalType";
-  constexpr static const char *ALARM_MEANING = "AlarmMeaning";
-  constexpr static const char *NORMAL_MEANING = "NormalMeaning";
-  constexpr static const char *RESOURCE_ID = "resourceID";
-  constexpr static const char *MAPPER_VALUE = "MapperValue";
+//   constexpr static const char *SPID = "SPID";
+//   constexpr static const char *SP_NAME = "SPName";
+//   constexpr static const char *SP_NICE_NAME = "SpNiceName";
+//   constexpr static const char *SP_TYPE = "SPType";
+//   constexpr static const char *UNIT = "Unit";
+//   constexpr static const char *SIGNAL_TYPE = "SignalType";
+//   constexpr static const char *ALARM_MEANINGS = "AlarmMeanings";
+//   constexpr static const char *NORMAL_MEANINGS = "NormalMeanings";
+//   constexpr static const char *RESOURCE_ID = "resourceID";
+//   constexpr static const char *MAPPER_VALUE = "MapperValue";
 
-  constexpr static const char *OPERATOR = "operator";
-  constexpr static const char *OPTION_ID = "OptionID";
-  constexpr static const char *ALARM_LEVEL = "alarmLevel";
-  constexpr static const char *ALARM_THRESHOLD = "alarmThreshold";
-  constexpr static const char *START_DELAY = "startDelay";
-  constexpr static const char *END_DELAY = "endDelay";
-  constexpr static const char *PERIOD = "period";
-  constexpr static const char *ABSOLUTE_VAL = "absoluteVal";
-  constexpr static const char *RELATIVE_VAL = "relativeVal";
-  constexpr static const char *HYSTERESIS = "hysteresis";
-};
+//   constexpr static const char *OPERATOR = "operator";
+//   constexpr static const char *OPTION_ID = "OptionID";
+//   constexpr static const char *ALARM_LEVEL = "alarmLevel";
+//   constexpr static const char *ALARM_THRESHOLD = "alarmThreshold";
+//   constexpr static const char *START_DELAY = "startDelay";
+//   constexpr static const char *END_DELAY = "endDelay";
+//   constexpr static const char *PERIOD = "period";
+//   constexpr static const char *ABSOLUTE_VAL = "absoluteVal";
+//   constexpr static const char *RELATIVE_VAL = "relativeVal";
+//   constexpr static const char *HYSTERESIS = "hysteresis";
+// };
 
 //设备属性
 struct DeviceAttr {
@@ -112,24 +112,24 @@ struct DeviceAttr {
 
 //测点属性
 struct SpotAttr {
-  std::string spName;          // SPName
-  std::string spNiceName;      // SpNiceName
-  EnumType spType;             // SPType
-  std::string unit;            //单位
-  std::string signalType;      //信号类型
-  std::string alarmMeaning;    // AlarmMeanings
-  std::string normalMeaning;   // NormalMeanings
-  std::string mapperValue;     //状态码
-  std::string alarmOperator;   //运算符
-  int optionID;                // OptionID
-  EnumAlarmLevel alarmLevel;   //告警级别
-  std::string alarmThreshold;  //告警门限
-  int startDelay;              //告警开始延时(单位:秒)
-  int endDelay;                //告警结束延时(单位:秒)
-  int period;                  //存储周期(单位:分钟)
-  std::string absoluteVal;     //变化绝对阀值
-  std::string relativeVal;     //百分比阀值(单位:%)
-  std::string hysteresis;      //告警回差
+  std::string SPName;          // SPName
+  std::string SpNiceName;      // SpNiceName
+  EnumType SPType;             // SPType
+  std::string Unit;            //单位
+  std::string SignalType;      //信号类型
+  std::string AlarmMeanings;   // AlarmMeanings
+  std::string NormalMeanings;  // NormalMeanings
+  std::string MapperValue;     //状态码
+  std::string Operator;        //运算符
+  int OptionID;                // OptionID
+  EnumAlarmLevel AlarmLevel;   //告警级别
+  std::string AlarmThreshold;  //告警门限
+  int StartDelay;              //告警开始延时(单位:秒)
+  int EndDelay;                //告警结束延时(单位:秒)
+  int Period;                  //存储周期(单位:分钟)
+  std::string AbsoluteVal;     //变化绝对阀值
+  std::string RelativeVal;     //百分比阀值(单位:%)
+  std::string Hysteresis;      //告警回差
 };
 
 }  // namespace xboard
