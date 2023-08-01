@@ -95,6 +95,11 @@ class ResourceHandler {
     return deviceContainer.LoadDevice(deviceIt->second.deviceData);
   }
 
+  bool Empty() {
+    std::lock_guard<std::shared_mutex> locker(m_resMtx);
+    return m_thirdDid2device.empty();
+  }
+
   void Clear() {
     std::lock_guard<std::shared_mutex> locker(m_resMtx);
     m_thirdDid2device.clear();

@@ -24,14 +24,35 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
 
   if (!InitConfig()) return CONFIG_ERROR;
   //必要模块的初始化
-  m_apiHelper.Init(&m_cfg->commonConf);
   m_resourceMgr = std::make_shared<CTCCResourceMgr>();
   m_clientMgr = std::make_unique<CTCCClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
   auto indexPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.indexConfig;
+  auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
+  auto fileParamPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
   if (!m_resourceMgr->Init(indexPath, &m_spotCache)) {
     Error("bnorth: resource index config failed, source file:{}", indexPath);
     return CONFIG_ERROR;
   }
+
+  m_ruleMgr = std::make_unique<CTCCRuleDataMgr>();
+  m_storageMgr = std::make_unique<CTCCStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.SUID);
+  m_alarmMgr = std::make_unique<BAlarmMgr>();
+
+  m_resourceMgr->RegisterParseNotic("ParseResource", std::bind(&CTCCCenter::ParseRule, this, std::placeholders::_1));
+  m_resourceMgr->RegisterClearNotic("ClearResource", std::bind(&CTCCCenter::ClearRule, this));
+  m_resourceMgr->RegisterFinishNotice("FinishResource",
+                                      std::bind(&CTCCCenter::FinishParse, this, std::placeholders::_1));
+
+  m_context.spotCache = &m_spotCache;
+  m_context.cfg = m_cfg.get();
+  m_context.resourceMgr = m_resourceMgr.get();
+  m_context.clientMgr = m_clientMgr.get();
+  m_context.ruleMgr = m_ruleMgr.get();
+  m_context.storageMgr = m_storageMgr.get();
+  m_context.alarmMgr = m_alarmMgr.get();
+  m_alarmMgr->Init(m_pl);
+  m_apiHelper.Init(&m_context);
+
   return SUCCESS_X;
 }
 
@@ -281,35 +302,27 @@ bool CTCCCenter::InitModule() {
   if (initialized) return true;
 
   auto suWsdlPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
-  auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
-  auto fileParamPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
   auto ftpCfgPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.ftpConfig;
   auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
   auto stdOptionFile = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.StdSPConfigOption;
 
   m_server = std::make_unique<CTCCServer>(m_cfg->commonConf.serverConf.processThreadNum, suWsdlPath);
-  m_storageMgr = std::make_unique<CTCCStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.SUID);
-  m_alarmMgr = std::make_unique<BAlarmMgr>();
-  m_ruleMgr = std::make_unique<CTCCRuleDataMgr>();
   m_ftpServerMgr = std::make_unique<BFtpServerMgr>(ftpCfgPath);
 
-  m_context = CTCCContext(m_cfg.get(), &m_spotCache, m_resourceMgr.get(), m_ruleMgr.get(), m_alarmMgr.get(),
-                          m_storageMgr.get(), m_ftpServerMgr.get(), m_server.get(), m_clientMgr.get());
+  m_context.server = m_server.get();
+  m_context.ftpServerMgr = m_ftpServerMgr.get();
 
   //注意初始化顺序和可能的失败
   m_storageMgr->Init();
-  m_alarmMgr->Init(m_pl);
   m_ftpServerMgr->Init();
   m_clientMgr->Init(&m_context);
   m_server->Init(&m_context);
-  m_apiHelper.SetContext(&m_context);
 
-  m_resourceMgr->RegisterParseNotic("ParseResource", std::bind(&CTCCCenter::ParseRule, this, std::placeholders::_1));
-  m_resourceMgr->RegisterClearNotic("ClearResource", std::bind(&CTCCCenter::ClearRule, this));
-  m_resourceMgr->RegisterFinishNotice("FinishResource",
-                                      std::bind(&CTCCCenter::FinishParse, this, std::placeholders::_1));
-  //初始化时直接加载一次资源表
-  m_resourceMgr->LoadCSVResource(initMapPath);
+  //初始化时如果为空，则加载一次资源表
+  // TODO:资源表解析失败时的容错
+  if (m_resourceMgr->Empty() && !m_resourceMgr->LoadCSVResource(initMapPath)) {
+    return false;
+  }
   StdOptionMgr::GetInstance().LoadStdFile(stdOptionFile);
 
   initialized = true;

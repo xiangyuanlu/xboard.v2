@@ -12,12 +12,10 @@ class CTCCContext;
 
 class CTCCApiHelper {
  public:
+  void Init(CTCCContext* context);
+
   int HandleAdvanceAPI(const XnorthOption& option, const std::string& url, const std::string& params,
                        std::string& result);
-
-  void Init(BCommonConf* commonConf) { return m_baseHepler.Init(commonConf); }
-
-  void SetContext(CTCCContext* context) { m_context = context; }
 
  private:
   bool GetFixedOption(nlohmann::json& optionJson);

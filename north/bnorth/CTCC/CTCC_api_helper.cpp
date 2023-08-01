@@ -5,20 +5,29 @@
 namespace xbrother {
 namespace xboard {
 
+void CTCCApiHelper::Init(CTCCContext* context) {
+  m_context = context;
+  m_baseHepler.Init(&context->cfg->commonConf);
+}
+
 /*拓展接口,url各参数代表的功能:
-check:校验,如果是在连接信息页面上传,需要立即应用
-dynamicOption:北向APP获取插件的动态参数,并将配置写回
-dynamicDefault:动态默认参数
-debug:调试连接发包
-loadFile:北向APP在保存配置前通知插件更新文件,并将配置写回
+服务创建前可被调用的接口:
 clientList:客户端列表参数
+check:校验
+loadFile:北向APP在保存配置前通知插件更新文件,并将配置写回
+dynamicDefault:动态默认参数
+服务创建后才被调用的接口:
+dynamicOption:北向APP获取插件的动态参数,并将配置写回
+debug:调试连接发包
 */
 int CTCCApiHelper::HandleAdvanceAPI(const XnorthOption& option, const std::string& url, const std::string& params,
                                     std::string& result) {
   if (nullptr == m_context) return m_baseHepler.HandleBaseAPI(option, url, params, result);
 
-  // m_context被赋值后，所有依赖服务的接口都可用
-  if (url == "check") {
+  if (url == "clientList") {
+    GetClientOptions(result);
+    return SUCCESS_X;
+  } else if (url == "check") {
     //只检查映射表
     if (params == m_context->cfg->commonConf.fileConf.initMap) {
       if (!m_context->resourceMgr->CheckCSVResource(
@@ -48,9 +57,6 @@ int CTCCApiHelper::HandleAdvanceAPI(const XnorthOption& option, const std::strin
     return SUCCESS_X;
   } else if (url == "loadFile") {
     return CheckUploadedFile(option, result) ? SUCCESS_X : UNKNOW_ERROR;
-  } else if (url == "clientList") {
-    GetClientOptions(result);
-    return SUCCESS_X;
   }
   return m_baseHepler.HandleBaseAPI(option, url, params, result);
 }
