@@ -13,6 +13,7 @@ target_sources(${TARGET_NAME} PRIVATE
 ./CTCC_server.cpp
 ./CTCC_client_center.cpp
 ./CTCC_client.cpp
+./CTCC_api_helper.cpp
 ./CTCC_context.cpp
 ./CTCC_message.cpp
 ./CTCC_util.cpp

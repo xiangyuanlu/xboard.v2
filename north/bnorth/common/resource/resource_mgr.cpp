@@ -12,7 +12,11 @@
 namespace xbrother {
 namespace xboard {
 
-ResourceMgr::~ResourceMgr() { resource::SHRCenter::GetInstance().Detach(shared_from_this()); }
+ResourceMgr::~ResourceMgr() {
+  //不取消注册也没事，资源中心自动销毁空的订阅者
+  // TODO：主动取消注册(下面这种方法会崩溃，因为析构时shared_from_this不可用)
+  // resource::SHRCenter::GetInstance().Detach(shared_from_this());
+}
 
 bool ResourceMgr::Init(const std::string& indexFilePath, SpotCache* spotCache) {
   m_spotCache = spotCache;

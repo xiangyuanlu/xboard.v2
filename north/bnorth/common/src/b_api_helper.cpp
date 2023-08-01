@@ -9,7 +9,23 @@
 namespace xbrother {
 namespace xboard {
 
-/*B接口基础接口
+//字符串封装成xboard的success回包
+void BApiHelper::AdvancedSuccess(std::string& body) {
+  nlohmann::json jsonData = {{"error_code", "00"}, {"error_msg", "success"}, {"data", body}};
+  body = jsonData.dump();
+}
+
+//封装成xboard的Error回包
+void BApiHelper::AdvancedError(std::string& body) {
+  std::string respHeader = "{\"error_code\":\"-1\",\"error_msg\":\"";
+  body.insert(body.begin(), respHeader.begin(), respHeader.end());
+  body += "\"}";
+}
+
+// json添加xboard的success信息
+nlohmann::json BApiHelper::GetSuccessMsg() { return {{"error_code", "00"}, {"error_msg", "success"}}; }
+
+/*B接口基础接口，不依赖服务是否启用
 url各参数代表的功能:
 
 export:导出文件路径(配置创建前可被调用)
@@ -27,6 +43,7 @@ setCommandArgs:设置指令参数
 */
 int BApiHelper::HandleBaseAPI(const XnorthOption& option, const std::string& url, const std::string& params,
                               std::string& result) {
+  if (nullptr == m_commonConf) return CONFIG_ERROR;
   if (url == "export") {
     //导出文件，在schma中需要将params配置成文件名
     result = m_commonConf->BNorthHome + params;

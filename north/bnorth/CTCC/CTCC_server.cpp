@@ -442,19 +442,7 @@ std::shared_ptr<UserData> CTCCServer::GetActiveAlarm(const std::shared_ptr<UserD
   m_context->alarmMgr->GetAllActiveAlarm(mapActive);
   for (auto& valuePair : mapActive) {
     TAlarmInfo alarm;
-    int index = valuePair.second.ruleId.find("-");
-    std::string deviceID = valuePair.second.ruleId.substr(0, index);  //第三方的设备id
-    std::string spid = valuePair.second.ruleId.substr(index + 1);     //第三方的设备id
-    alarm.SUID = reqInfo.SUID;
-    alarm.SerialNo = valuePair.second.guid;
-    alarm.DeviceID = deviceID;
-    alarm.SPID = spid;
-    alarm.AlarmDesc = valuePair.second.description;
-    alarm.StartTime = xbrother::util::GetLocalTime(valuePair.second.state.createtime);
-    alarm.EndTime = xbrother::util::GetLocalTime(valuePair.second.state.recovetime);
-    alarm.AlarmLevel = EnumAlarmLevel(valuePair.second.level);
-    alarm.AlarmFlag = valuePair.second.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
-    alarm.TriggerVal = atof(valuePair.second.state.snapshot.c_str());
+    if (!ctcc_util::EventInfo2TAlarmInfo(valuePair.second, reqInfo.SUID, alarm)) continue;
     respInfo.Values.TAlarmList.emplace_back(alarm);
   }
   return std::make_shared<UserData>(respInfo);

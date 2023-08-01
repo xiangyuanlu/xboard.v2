@@ -11,9 +11,10 @@ target_sources(${TARGET_NAME} PRIVATE
 ./resource/resource_context.cpp
 ./resource/resource_mgr.cpp
 
+./src/b_api_helper.cpp
 ./src/b_ftp_mgr.cpp
 ./src/common_util.cpp
-./src/b_center.cpp
+./src/b_platform.cpp
 
 ./alarm/b_alarm_active.cpp
 ./alarm/b_alarm_history.cpp

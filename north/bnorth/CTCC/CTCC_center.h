@@ -1,6 +1,6 @@
 #pragma once
+#include "CTCC_api_helper.h"
 #include "CTCC_context.h"
-#include "src/b_api_helper.h"
 #include "src/b_platform.h"
 
 namespace xbrother {
@@ -25,7 +25,9 @@ class CTCCCenter : public BPlatform {
   int FreeNorth();
 
   int AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
-                      std::string& result);
+                      std::string& result) {
+    return m_apiHelper.HandleAdvanceAPI(option, url, params, result);
+  }
 
  public:
   CTCCContext* Context() { return &m_context; }
@@ -64,21 +66,9 @@ class CTCCCenter : public BPlatform {
 
   bool UpdateGlobalOption(const nlohmann::json& optionJson);
 
-  bool GetFixedOption(nlohmann::json& optionJson);
-
-  bool GetGlobalOption(nlohmann::json& optionJson);
-
-  bool SetDynamicOption(const XnorthOption& northOption, std::string& result);
-
-  bool CheckUploadedFile(const XnorthOption& northOption, std::string& result);
-
-  void GetClientOptions(std::string& result);
-
-  std::shared_ptr<TAlarmInfo> EventInfo2TAlarmInfo(std::shared_ptr<EventInfo>& eventInfo);
-
  private:
   CTCCContext m_context;                           //模块上下文
-  BApiHelper m_apiHelper;                          //基础平台接口
+  CTCCApiHelper m_apiHelper;                       //平台接口
   std::unique_ptr<CTCCConf> m_cfg;                 //全局参数配置
   std::shared_ptr<CTCCResourceMgr> m_resourceMgr;  //资源
   std::unique_ptr<CTCCServer> m_server;            //服务端

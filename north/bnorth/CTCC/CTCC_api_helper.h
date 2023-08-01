@@ -15,6 +15,10 @@ class CTCCApiHelper {
   int HandleAdvanceAPI(const XnorthOption& option, const std::string& url, const std::string& params,
                        std::string& result);
 
+  void Init(BCommonConf* commonConf) { return m_baseHepler.Init(commonConf); }
+
+  void SetContext(CTCCContext* context) { m_context = context; }
+
  private:
   bool GetFixedOption(nlohmann::json& optionJson);
 
@@ -28,7 +32,7 @@ class CTCCApiHelper {
 
  private:
   BApiHelper m_baseHepler;
-  CTCCContext* m_context;
+  CTCCContext* m_context{nullptr};
 };
 
 }  // namespace xboard

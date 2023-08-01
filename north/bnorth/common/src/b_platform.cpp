@@ -68,22 +68,6 @@ int BPlatform::Control(const std::string& spot_id, const std::string& value) {
   return m_pl->Control(spot_id, value);
 }
 
-//字符串封装成xboard的success回包
-void BPlatform::AdvancedSuccess(std::string& body) {
-  nlohmann::json jsonData = {{"error_code", "00"}, {"error_msg", "success"}, {"data", body}};
-  body = jsonData.dump();
-}
-
-// json添加xboard的success信息
-nlohmann::json BPlatform::GetSuccessMsg() { return {{"error_code", "00"}, {"error_msg", "success"}}; }
-
-//封装成xboard的Error回包
-void BPlatform::AdvancedError(std::string& body) {
-  std::string respHeader = "{\"error_code\":\"-1\",\"error_msg\":\"";
-  body.insert(body.begin(), respHeader.begin(), respHeader.end());
-  body += "\"}";
-}
-
 void BPlatform::RecvSpotValue() {
   pthread_setname_np(pthread_self(), "bnorth_value");
 

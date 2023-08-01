@@ -29,12 +29,6 @@ class BPlatform {
  protected:
   virtual void PushEvent(std::shared_ptr<EventInfo> eventInfo) = 0;
 
-  void AdvancedSuccess(std::string& body);
-
-  nlohmann::json GetSuccessMsg();
-
-  void AdvancedError(std::string& body);
-
  private:
   void UpdateValue(const std::shared_ptr<SpotValue>& boardValue,
                    const std::shared_ptr<std::vector<SpotValue>>& spotValues);
