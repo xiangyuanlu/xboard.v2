@@ -1,5 +1,6 @@
 #include "HNEP_client.h"
 
+#include "HNEP_context.h"
 #include "HNEP_define.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/system/system.h"

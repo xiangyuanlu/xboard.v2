@@ -62,7 +62,7 @@ class HNEPPkType {
   constexpr static const char *SEND_DEV_CONF_DATA = "SEND_DEV_CONF_DATA";
 };
 
-// 资源表属性(表头)，31个属性对应31列
+// 资源表属性(表头)，30个属性对应30列
 class AttributeLabel {
  public:
   constexpr static const char *THIRD_DID = "thirdDid";  //即DeviceID
@@ -82,7 +82,7 @@ class AttributeLabel {
   constexpr static const char *SignalNumber = "SignalNumber";
   constexpr static const char *SignalName = "SignalName";
   constexpr static const char *SPType = "SPType";
-  constexpr static const char *SignalType = "SignalType";
+  constexpr static const char *SPTypeName = "SPTypeName";
   constexpr static const char *NMAlarmID = "NMAlarmID";
   constexpr static const char *ResourceID = "ResourceID";
   constexpr static const char *MapperValue = "MapperValue";
@@ -120,7 +120,7 @@ struct SpotAttr {
   short SignalNumber;          //同设备同类监控点顺序号
   std::string SignalName;      //信号名称
   EnumType SPType;             // SignalType，枚举
-  std::string SignalType;      //信号类型，中文
+  std::string SPTypeName;      // SignalType信号类型中文
   std::string NMAlarmID;       //网管告警编号
   std::string MapperValue;     //状态码
   std::string Operator;        //运算符

@@ -18,10 +18,8 @@ struct SUInfoConf {
 };
 
 struct DebugConf {
-  std::set<std::string> commandList;  //可以调试的报文类型
-  int debugInterval;                  //调试报文周期
-  int registerCycle;                  //注册失败时的注册周期
-  bool varifySign;                    //验证签名
+  int registerCycle;  //注册失败时的注册周期
+  bool varifySign;    //验证签名
   XPACK(O(commandList, debugInterval, registerCycle, varifySign));
 };
 

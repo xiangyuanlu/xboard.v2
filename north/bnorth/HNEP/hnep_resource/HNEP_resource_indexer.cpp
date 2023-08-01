@@ -22,7 +22,7 @@ bool HNEPResourceIndexer::Load(std::unordered_map<std::string, int>& sourceIndex
   INDEXER_MEMBER_ASSIGN_1(SignalNumber)
   INDEXER_MEMBER_ASSIGN_1(SignalName)
   INDEXER_MEMBER_ASSIGN_1(SPType)
-  INDEXER_MEMBER_ASSIGN_1(SignalType)
+  INDEXER_MEMBER_ASSIGN_1(SPTypeName)
   INDEXER_MEMBER_ASSIGN_1(NMAlarmID)
   INDEXER_MEMBER_ASSIGN_1(MapperValue)
   INDEXER_MEMBER_ASSIGN_1(Operator)

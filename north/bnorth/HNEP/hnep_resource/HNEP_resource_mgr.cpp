@@ -58,7 +58,7 @@ void HNEPResourceMgr::Row2TargetSpot(const std::vector<std::string>& rowData, Sp
   spotData.SignalNumber = atoi(rowData[m_hnepIndexer.SignalNumber()].c_str());
   spotData.SignalName = rowData[m_hnepIndexer.SignalName()];
   spotData.SPType = EnumType(atoi(rowData[m_hnepIndexer.SPType()].c_str()));
-  spotData.SignalType = rowData[m_hnepIndexer.SignalType()];
+  spotData.SPTypeName = rowData[m_hnepIndexer.SPTypeName()];
   spotData.NMAlarmID = rowData[m_hnepIndexer.NMAlarmID()];
   spotData.MapperValue = rowData[m_hnepIndexer.MapperValue()];
   spotData.Operator = rowData[m_hnepIndexer.Operator()];

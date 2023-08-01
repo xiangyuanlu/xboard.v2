@@ -13,6 +13,12 @@ target_sources(${TARGET_NAME} PRIVATE
 ./HNEP_server.cpp
 ./HNEP_client_center.cpp
 ./HNEP_client.cpp
+./HNEP_api_helper.cpp
+./HNEP_context.cpp
+# ./HNEP_message.cpp
+./HNEP_util.cpp
+# ./HNEP_stdconfig_option.cpp
+# ./HNEP_rule_center.cpp
 )
 
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)

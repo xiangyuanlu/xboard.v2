@@ -1,14 +1,12 @@
 #pragma once
+#include "HNEP_api_helper.h"
 #include "HNEP_context.h"
-#include "internal/pkg/proto/north/north.pb.h"
-#include "src/b_center.h"
+#include "src/b_platform.h"
 
 namespace xbrother {
 namespace xboard {
 
-using internal::pkg::proto::north::XnorthOption;
-
-class HNEPCenter : public BCenter {
+class HNEPCenter : public BPlatform {
  public:
   static HNEPCenter& GetInstance() {
     static HNEPCenter instance;
@@ -25,7 +23,9 @@ class HNEPCenter : public BCenter {
   int FreeNorth();
 
   int AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
-                      std::string& result);
+                      std::string& result) {
+    return m_apiHelper.HandleAdvanceAPI(option, url, params, result);
+  }
 
  public:
   HNEPContext* Context() { return &m_context; }
@@ -40,7 +40,7 @@ class HNEPCenter : public BCenter {
 
   bool InitConfig();
 
-  void InitResource();
+  bool InitResource();
 
   bool Stop();
 
@@ -48,22 +48,9 @@ class HNEPCenter : public BCenter {
 
   bool UpdateGlobalOption(const nlohmann::json& optionJson);
 
-  bool GetFixedOption(nlohmann::json& optionJson);
-
-  bool GetGlobalOption(nlohmann::json& optionJson);
-
-  bool SetDynamicOption(const XnorthOption& northOption, std::string& result);
-
-  bool CheckUploadedFile(const XnorthOption& northOption, std::string& result);
-
-  int GetCfgFileContent(const std::string& fileName, std::string& result);
-
-  void GetClientOptions(std::string& result);
-
-  void GetDebugConfig(std::string& result);
-
  private:
   HNEPContext m_context;                           //模块上下文
+  HNEPApiHelper m_apiHelper;                       //平台接口
   std::unique_ptr<HNEPConf> m_cfg;                 //全局参数配置
   std::shared_ptr<HNEPResourceMgr> m_resourceMgr;  //资源
   std::unique_ptr<HNEPServer> m_server;            //服务端

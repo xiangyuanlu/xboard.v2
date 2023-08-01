@@ -1,15 +1,23 @@
 #include "HNEP_client_center.h"
 
+#include "HNEP_context.h"
 #include "pkg/util/log/log.h"
 #include "webservice/soap_util.h"
 
 namespace xbrother {
 namespace xboard {
 
+bool HNEPClientCenter::Init(HNEPContext* context) {
+  if (!context) return false;
+  m_context = context;
+  StartAlarmThread();
+  return true;
+}
+
 bool HNEPClientCenter::AddClient(const std::string& id, const nlohmann::json& cfg) {
   auto client = std::make_shared<HNEPClient>(m_clientConf, m_fileDir + id + "/", GetQueueSize());
   if (m_id2client.empty()) m_vipID = id;
-  client->InitMessageProxy();
+  client->Init(m_context);
   if (!client->UpdateOption(cfg)) return false;
   if (!m_id2client.emplace(id, client).second) return false;
   client->SetReconnectCallback(std::bind(&HNEPClientCenter::OnClientReconnect, this));
@@ -50,10 +58,6 @@ SentStatus HNEPClientCenter::GetClientsSentStatus() {
 
 void HNEPClientCenter::StartAlarmThread() {
   if (m_runAlarm) return;
-  if (!m_alarmConf) {
-    Error("bnorth: alarm config is null! ignore failed alarm");
-    return;
-  }
   m_runAlarm = true;
   std::thread uploadCurrTh(&HNEPClientCenter::ProcessCurrAlarms, this);
   m_uploadCurrentThread.swap(uploadCurrTh);
@@ -62,8 +66,9 @@ void HNEPClientCenter::StartAlarmThread() {
   Info(
       "bnorth: HNEPClientCenter StartAlarmThread success, maxCountPerUpload {}, bufferInterval {}ms, uploadInterval "
       "{}ms, reUploadInterval {}s, unreportedMaxCount {}, unreportedRetention {}h",
-      m_alarmConf->maxCountPerUpload, m_alarmConf->bufferInterval, m_alarmConf->uploadInterval,
-      m_alarmConf->reUploadInterval, m_alarmConf->unreportedMaxCount, m_alarmConf->unreportedRetentionHour);
+      m_context->cfg->alarmConf.maxCountPerUpload, m_context->cfg->alarmConf.bufferInterval,
+      m_context->cfg->alarmConf.uploadInterval, m_context->cfg->alarmConf.reUploadInterval,
+      m_context->cfg->alarmConf.unreportedMaxCount, m_context->cfg->alarmConf.unreportedRetentionHour);
 }
 
 void HNEPClientCenter::StopAlarmThread() {
@@ -88,17 +93,34 @@ void HNEPClientCenter::ProcessCurrAlarms() {
         if (!m_runAlarm) break;
       }
       //缓冲区达到上限，或者bufferInterval毫秒内没有产生新的告警，就推送一次告警
-      if (m_bufferQueue.size() >= std::size_t(m_alarmConf->maxCountPerUpload) ||
-          std::cv_status::timeout == m_buffVar.wait_for(lock, std::chrono::milliseconds(m_alarmConf->bufferInterval))) {
+      if (m_bufferQueue.size() >= std::size_t(m_context->cfg->alarmConf.maxCountPerUpload) ||
+          std::cv_status::timeout ==
+              m_buffVar.wait_for(lock, std::chrono::milliseconds(m_context->cfg->alarmConf.bufferInterval))) {
+        //未成功上传告警序号，用于减少检查时间
+        std::set<std::string> alarmDirty;
         auto alarmInfos = GetCurrAlarms();
         for (auto& clientIt : m_id2client) {
-          clientIt.second->UploadAlarm(alarmInfos);
+          clientIt.second->UploadCurrAlarms(alarmInfos, alarmDirty);
+        }
+        if (!alarmDirty.empty()) {
+          //用于减少检查时间
+          std::size_t currNum = 1, dirtySize = alarmDirty.size();
+          std::string SerialNos;
+          for (auto& alarmPtr : alarmInfos) {
+            if (currNum > dirtySize) break;
+            if (alarmDirty.end() != alarmDirty.find(alarmPtr->SerialNo)) {
+              SerialNos = SerialNos + ' ' + alarmPtr->SerialNo;
+              AddNewFailedAlarm(alarmPtr);
+              currNum++;
+            }
+          }
+          Info("bnorth: add {} alarms to failed queue, SerialNo:{}", dirtySize, SerialNos);
         }
       }
     }
     //等待下一轮
     std::unique_lock<std::mutex> lock(m_runMtx);
-    m_runVar.wait_for(lock, std::chrono::milliseconds(m_alarmConf->uploadInterval));
+    m_runVar.wait_for(lock, std::chrono::milliseconds(m_context->cfg->alarmConf.uploadInterval));
   }
   Info("bnorth: current alarms process thread exit");
 }
@@ -121,7 +143,7 @@ void HNEPClientCenter::ProcessFailedAlarms() {
     if (!m_runAlarm) break;
     //等待进行下一轮
     std::unique_lock<std::mutex> lock(m_runMtx);
-    m_runVar.wait_for(lock, std::chrono::seconds(m_alarmConf->reUploadInterval));
+    m_runVar.wait_for(lock, std::chrono::seconds(m_context->cfg->alarmConf.reUploadInterval));
   }
   Info("bnorth: failed alarms process thread exit");
 }
@@ -136,7 +158,7 @@ void HNEPClientCenter::DispatchFailedAlarms() {
     bool sendSuccess = true;
     while (sendSuccess && beginPos < queueSize) {
       auto alarmInfos = GetFailedAlarms(beginPos);
-      sendSuccess = clientIt.second->UploadAlarm(alarmInfos);
+      sendSuccess = clientIt.second->ReUploadAlarm(alarmInfos);
       if (sendSuccess) beginPos += alarmInfos.size();
     }
   }
@@ -150,10 +172,10 @@ void HNEPClientCenter::CheckExpiredAlarms() {
     std::lock_guard<std::mutex> lock(m_queueMtx);
     for (auto alarmIt = m_failedAlarmQueue.rbegin(); alarmIt != m_failedAlarmQueue.rend(); alarmIt++) {
       auto alarmPtr = *alarmIt;
-      auto timeHour = GetTimeSpent(alarmPtr->AlarmTime, 'H');
-      if (timeHour < m_alarmConf->unreportedRetentionHour) break;
+      auto timeHour = GetTimeSpent(alarmPtr->StartTime, 'H');
+      if (timeHour < m_context->cfg->alarmConf.unreportedRetentionHour) break;
       Info("bnorth: alarm {} stored {}/{}(max) hours will be discarded", alarmPtr->SerialNo, timeHour,
-           m_alarmConf->unreportedRetentionHour);
+           m_context->cfg->alarmConf.unreportedRetentionHour);
       popSize++;
     }
   }
@@ -172,7 +194,7 @@ void HNEPClientCenter::CheckFailedAlarms() {
   //检查所有客户端的failedPos,取一个最小值minFailed,弹出minFailed个数的告警
 
   // 1-获取弹出告警数量
-  std::size_t popSize = m_alarmConf->unreportedMaxCount;
+  std::size_t popSize = m_context->cfg->alarmConf.unreportedMaxCount;
   for (auto& clientIt : m_id2client) {
     if (clientIt.second->GetFailedPos() < popSize) popSize = clientIt.second->GetFailedPos();
   }
@@ -215,9 +237,9 @@ void HNEPClientCenter::AddNewFailedAlarm(std::shared_ptr<TAlarm>& alarmInfo) {
     currSize = m_failedAlarmQueue.size();
     lastSerialNo = m_failedAlarmQueue.back()->SerialNo;
   }
-  if (currSize > m_alarmConf->unreportedMaxCount) {
-    Info("bnorth: failed alarm queue is about to exceed {}, discard the last alarm {}", m_alarmConf->unreportedMaxCount,
-         lastSerialNo);
+  if (currSize > m_context->cfg->alarmConf.unreportedMaxCount) {
+    Info("bnorth: failed alarm queue is about to exceed {}, discard the last alarm {}",
+         m_context->cfg->alarmConf.unreportedMaxCount, lastSerialNo);
     DiscardBackAlarm(1);
     for (auto& clientIt : m_id2client) {
       clientIt.second->OnFailedQueuePop(1);
@@ -247,7 +269,7 @@ std::size_t HNEPClientCenter::GetQueueSize() {
 std::vector<std::shared_ptr<TAlarm>> HNEPClientCenter::GetCurrAlarms() {
   //在有锁处被调用，无需加锁
   std::vector<std::shared_ptr<TAlarm>> alarmInfos;
-  for (int i = 0, n = m_bufferQueue.size(); i < n && i < m_alarmConf->maxCountPerUpload; i++) {
+  for (int i = 0, n = m_bufferQueue.size(); i < n && i < m_context->cfg->alarmConf.maxCountPerUpload; i++) {
     alarmInfos.emplace_back(m_bufferQueue.back());
     m_bufferQueue.pop_back();
   }
@@ -266,7 +288,7 @@ std::vector<std::shared_ptr<TAlarm>> HNEPClientCenter::GetFailedAlarms(std::size
   int num = 0;
   std::lock_guard<std::mutex> lock(m_queueMtx);
   for (auto alarmIt = m_failedAlarmQueue.rbegin() + beginPos;
-       alarmIt != m_failedAlarmQueue.rend() && num < m_alarmConf->maxCountPerUpload; alarmIt++) {
+       alarmIt != m_failedAlarmQueue.rend() && num < m_context->cfg->alarmConf.maxCountPerUpload; alarmIt++) {
     num++;
     alarmInfos.push_back(*alarmIt);
   }
