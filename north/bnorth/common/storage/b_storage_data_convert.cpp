@@ -7,7 +7,6 @@ void StorageDataConvert::BStorageRule2Json(const BStorageRule &objRule, std::str
   nlohmann::json js;
   js["reId"] = objRule.reId;
   js["ruleId"] = objRule.ruleId;
-  js["type"] = objRule.type;
   js["absoluteVal"] = objRule.absoluteVal;
   js["percentVal"] = objRule.percentVal;
   js["intervalVal"] = objRule.intervalVal;
@@ -15,6 +14,7 @@ void StorageDataConvert::BStorageRule2Json(const BStorageRule &objRule, std::str
   js["SUID"] = objRule.SUID;
   js["SPName"] = objRule.SPName;
   js["SPID"] = objRule.SPID;
+  js["SPType"] = objRule.SPType;
   js["deviceName"] = objRule.deviceName;
   js["deviceId"] = objRule.deviceId;
 
@@ -30,9 +30,6 @@ void StorageDataConvert::Json2BStorageRule(const std::string &strRule, BStorageR
   }
   if (js.contains("signalNum")) {
     objRule.ruleId = js["ruleId"].get<int>();
-  }
-  if (js.contains("type")) {
-    objRule.type = js["type"].get<int>();
   }
   if (js.contains("absoluteVal")) {
     objRule.absoluteVal = js["absoluteVal"].get<float>();
@@ -59,6 +56,9 @@ void StorageDataConvert::Json2BStorageRule(const std::string &strRule, BStorageR
   if (js.contains("SPID")) {
     objRule.SPID = js["SPID"].get<std::string>();
   }
+  if (js.contains("SPType")) {
+    objRule.SPType = js["SPType"].get<std::string>();
+  }
   if (js.contains("deviceName")) {
     objRule.deviceName = js["deviceName"].get<std::string>();
   }
@@ -72,7 +72,6 @@ void StorageDataConvert::BitchBStorage2Json(const BStorageRule &objRule, nlohman
   nlohmann::json jsRule;
   js["reId"] = objRule.reId;
   jsRule["ruleId"] = objRule.ruleId;
-  jsRule["type"] = objRule.type;
   jsRule["absoluteVal"] = objRule.absoluteVal;
   jsRule["percentVal"] = objRule.percentVal;
   jsRule["intervalVal"] = objRule.intervalVal;
@@ -80,6 +79,7 @@ void StorageDataConvert::BitchBStorage2Json(const BStorageRule &objRule, nlohman
   jsRule["SUID"] = objRule.SUID;
   jsRule["SPName"] = objRule.SPName;
   jsRule["SPID"] = objRule.SPID;
+  jsRule["SPType"] = objRule.SPType;
   jsRule["deviceName"] = objRule.deviceName;
   jsRule["deviceId"] = objRule.deviceId;
   js["rule"] = jsRule.dump();
@@ -95,9 +95,9 @@ void CTCCStorageDataConvert::ResourceData2StorageRule(const ResourceData &objRul
   storageRule.intervalVal = atof(objRule.period.c_str());
   storageRule.percentVal = atof(objRule.relativeVal.c_str());
   storageRule.storageReftime = "";
-  storageRule.type = atoi(objRule.SPType.c_str());
   storageRule.SPID = objRule.SPID;
   storageRule.SPName = objRule.SPName;
+  storageRule.SPType = objRule.SPType;
   storageRule.deviceId = objRule.deviceID;
   storageRule.deviceName = objRule.deviceName;
 }

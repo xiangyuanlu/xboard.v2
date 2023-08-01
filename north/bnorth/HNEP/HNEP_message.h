@@ -7,7 +7,9 @@ PS：
 #pragma once
 #include <nlohmann/json.hpp>
 
+#include "HNEP_define.h"
 #include "HNEP_enum.h"
+#include "resource/resource_container.h"
 #include "third_party/xpack-1.0.2/xml.h"
 
 namespace xbrother {
@@ -267,7 +269,18 @@ using SetSpotAckInfo = DeviceListACKInfo<DeviceSetResults>;
 using GetThresholdInfo = DeviceListInfo<DeviceSPIDs>;
 
 //获取监控点门限数据回复GET_THRESHOLD_ACK
-using GetThresholdAckInfo = CommonACKInfo<DeviceList<TThreshold>>;
+struct DevicesTThreshold {
+  std::string ID;
+  std::vector<TThreshold> TThreshold;
+  XPACK(X(F(ATTR), ID), A(TThreshold, "xml:TThreshold,sbs"));
+};
+// using GetThresholdAckInfo = CommonACKInfo<DeviceList<DevicesTThreshold>>;
+struct GetThresholdAckInfo : public CommonACKInfo<DeviceList<DevicesTThreshold>>,
+                             public IAllResourceContainer<SpotAttr, DeviceAttr>,
+                             public ISpotsContainer<SpotAttr> {
+  bool LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) final;
+  bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
+};
 
 //写监控点门限数据SET_THRESHOLD
 using SetThresholdInfo = SimpleValuesInfo<DeviceList<TThreshold>>;
@@ -377,8 +390,18 @@ struct SetDevConfDataAckInfo {
 
 //查询监控点存储规则
 using GetStorageRuleInfo = DeviceListInfo<DeviceSignalIDs>;
-using GetStorageRuleAckInfo = CommonACKInfo<DeviceList<TStorageRule>>;
-
+struct DevicesTStorage {
+  std::string ID;
+  std::vector<TStorageRule> TStorageRule;
+  XPACK(X(F(ATTR), ID), A(TStorageRule, "xml:TStorageRule,sbs"));
+};
+// using GetStorageRuleAckInfo = CommonACKInfo<DeviceList<TStorageRule>>;
+struct GetStorageRuleAckInfo : public CommonACKInfo<DeviceList<DevicesTStorage>>,
+                               public IAllResourceContainer<SpotAttr, DeviceAttr>,
+                               public ISpotsContainer<SpotAttr> {
+  bool LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) final;
+  bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
+};
 //写监控点存储规则
 using SetStorageRuleInfo = SimpleValuesInfo<DeviceList<TStorageRule>>;
 using SetStorageRuleAckInfo = DeviceListACKInfo<DeviceSetResults>;

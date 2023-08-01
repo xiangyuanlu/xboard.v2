@@ -1,4 +1,5 @@
 #pragma once
+#include "HNEP_context.h"
 #include "webservice/soap_server.h"
 
 namespace xbrother {

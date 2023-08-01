@@ -182,6 +182,11 @@ bool ThresholdEventProcesss::Compare(const CompareType& type, float value) {
       return true;
     else
       return false;
+  } else if (curOp == ThresholdOperator::Ne) {
+    if (value != threshold)
+      return true;
+    else
+      return false;
   }
   return false;
 }

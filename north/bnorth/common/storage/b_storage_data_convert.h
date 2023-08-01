@@ -12,7 +12,6 @@ struct BStorageRule {
   std::string reId;            //测点id
   std::string ruleId;          //规则id
   std::string option;          //模板选型
-  int type;                    //数据类型
   float absoluteVal;           //绝对值阈值
   float percentVal;            //百分比阈值
   float intervalVal;           //存储时间间隔（单位：分钟）
@@ -21,6 +20,7 @@ struct BStorageRule {
   std::string SPName;
   std::string SPID;
   std::string SPNum;
+  std::string SPType;
   std::string deviceName;
   std::string deviceId;
 };
