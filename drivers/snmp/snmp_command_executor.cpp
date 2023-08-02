@@ -92,8 +92,8 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
           valTxt = std::get<2>(result);
           break;
       }
-      valList.emplace_back(valueQuality, spot->spot_type, valueLable, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(now_ms), spot->id, sts, spot->resource_id,
-                           spot->standard_id, valTxt);
+      valList.emplace_back(valueQuality, spot->spot_type, valueLable, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(now_ms), spot->id, sts,
+                           spot->resource_id, spot->standard_id, valTxt);
     }
   } else {
     for (int i = 0; i < pdu.get_vb_count(); i++) {
@@ -153,8 +153,8 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
       }
 
       // std::cout << "---> spot id:" << spot->resource_id << "    val:" << val_str << std::endl;
-      valList.emplace_back(valueQuality, spot->spot_type, valueLable, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(tbe), spot->id, sts, spot->resource_id,
-                           spot->standard_id, valTxt);
+      valList.emplace_back(valueQuality, spot->spot_type, valueLable, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(tbe), spot->id, sts,
+                           spot->resource_id, spot->standard_id, valTxt);
     }
   }
 
@@ -175,6 +175,9 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
       brdVal.status = brd->status_.Value();
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
+      auto now = std::chrono::system_clock::now();
+      auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+      brdVal.time_ms = static_cast<uint64_t>(now_ms);
       SpotValueManager::Instance().AddValue(brdVal, valList);
     }
   }

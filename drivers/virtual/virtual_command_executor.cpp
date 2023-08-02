@@ -92,6 +92,9 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
 
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
+      auto now = std::chrono::system_clock::now();
+      auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+      brdVal.time_ms = static_cast<uint64_t>(now_ms);
       SpotValueManager::Instance().AddValue(brdVal, valList);
     }
 

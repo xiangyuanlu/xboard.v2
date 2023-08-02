@@ -9,17 +9,15 @@ NorthUtil::NorthUtil(/* args */) {}
 
 NorthUtil::~NorthUtil() {}
 
-std::string NorthUtil::EncodeByProtobuf(
-    std::shared_ptr<SpotValue> boardInfo,
-    std::shared_ptr<std::vector<SpotValue>> spotValue) {
+std::string NorthUtil::EncodeByProtobuf(std::shared_ptr<SpotValue> boardInfo, std::shared_ptr<std::vector<SpotValue>> spotValue) {
   ValpkgBundle vb;
   auto header = vb.add_valpkgs();
   header->set_resource_id(boardInfo->resource_id.c_str());
   header->set_timestamp(boardInfo->timestamp);
   header->set_status(boardInfo->status);
   header->set_value(boardInfo->value.c_str());
-  // header->set_quality(boardInfo->quality);
-  // header->set_timestamp_ms(boardInfo->time_ms);
+  header->set_quality(boardInfo->quality);
+  header->set_timestamp_ms(boardInfo->time_ms);
   // header->set_labels(boardInfo->labels);
 
   for (auto& m : (*spotValue)) {
@@ -30,14 +28,12 @@ std::string NorthUtil::EncodeByProtobuf(
     body->set_value(m.value.c_str());
     body->set_quality(m.quality);
     body->set_timestamp_ms(m.time_ms);
-    body->set_labels(m.labels);
+    // body->set_labels(m.labels);
   }
   return vb.SerializeAsString();
 }
 
-std::string NorthUtil::EncodeByJson(
-    std::shared_ptr<SpotValue> boardInfo,
-    std::shared_ptr<std::vector<SpotValue>> spotValue) {
+std::string NorthUtil::EncodeByJson(std::shared_ptr<SpotValue> boardInfo, std::shared_ptr<std::vector<SpotValue>> spotValue) {
   rapidjson::StringBuffer sb;
   rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(sb);
   writer.StartObject();
@@ -50,12 +46,12 @@ std::string NorthUtil::EncodeByJson(
   writer.Int64(boardInfo->timestamp);
   writer.Key("status");
   writer.Int((int)boardInfo->status);
-  // writer.Key("timestamp_ms");
-  // writer.Int64(0);
-  // writer.Key("quality");
-  // writer.Int(0);
-  // writer.Key("labels");
-  // writer.Int(0);
+  writer.Key("timestamp_ms");
+  writer.Int64(0);
+  writer.Key("quality");
+  writer.Int(0);
+  writer.Key("labels");
+  writer.Int(0);
   //测点信息
   writer.Key("spots");
   writer.StartArray();
@@ -201,8 +197,7 @@ std::string NorthUtil::EncodeEventToPB(std::shared_ptr<EventInfo> eventInfo) {
   evDes.set_suggest(eventInfo->suggest);
   auto resourceInfo = evDes.mutable_resource_info();
   resourceInfo->set_location(eventInfo->resourceInfo.location);
-  resourceInfo->set_location_display_name(
-      eventInfo->resourceInfo.locationDisplayName);
+  resourceInfo->set_location_display_name(eventInfo->resourceInfo.locationDisplayName);
   resourceInfo->set_device_type(eventInfo->resourceInfo.deviceID);
   resourceInfo->set_name(eventInfo->resourceInfo.name);
   auto resMap = resourceInfo->mutable_extends();
@@ -234,8 +229,7 @@ int64_t NorthUtil::GetCurTime_ms() {
   return (int64_t)tv.tv_sec * 1000 + (int64_t)tv.tv_usec / 1000;
 }
 
-int connect_timeout(int sockfd, struct sockaddr* serv_addr, int addrlen,
-                    int timeout_ms) {
+int connect_timeout(int sockfd, struct sockaddr* serv_addr, int addrlen, int timeout_ms) {
   int flags = fcntl(sockfd, F_GETFL, 0);
   fcntl(sockfd, F_SETFL, flags | O_NONBLOCK);
 
@@ -284,8 +278,7 @@ std::string NorthUtil::getLocalIp() {
         sLocalIp = addressBuffer;
       }
       // Debugf("%s IP Address %s \n", ifAddrStruct->ifa_name, addressBuffer);
-    } else if (ifAddrStruct->ifa_addr->sa_family ==
-               AF_INET6) {  // check it is IP6
+    } else if (ifAddrStruct->ifa_addr->sa_family == AF_INET6) {  // check it is IP6
       // is a valid IP6 Address
       tmpAddrPtr = &((struct sockaddr_in*)ifAddrStruct->ifa_addr)->sin_addr;
       char addressBuffer[INET6_ADDRSTRLEN];
@@ -317,8 +310,7 @@ std::string NorthUtil::getLocalIpBySocket(std::string ip, int port) {
   server.sin_port = htons(port);
   server.sin_addr.s_addr = inet_addr(ip.c_str());
 
-  int rc =
-      connect_timeout(sockfd, (struct sockaddr*)&server, sizeof(server), 2000);
+  int rc = connect_timeout(sockfd, (struct sockaddr*)&server, sizeof(server), 2000);
   if (rc == -1) {
     close(sockfd);
     return "";
@@ -343,9 +335,8 @@ std::string NorthUtil::getLocalIpBySocket(std::string ip, int port) {
 }
 
 int NorthUtil::GetSystemTimeCount() {
-  std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds>
-      tp = std::chrono::time_point_cast<std::chrono::milliseconds>(
-          std::chrono::system_clock::now());
+  std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds> tp =
+      std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now());
   time_t timeCount = tp.time_since_epoch().count();
   return time(&timeCount);
 }

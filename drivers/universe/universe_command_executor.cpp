@@ -145,8 +145,8 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
           valTxt = std::get<2>(result);
           break;
       }
-      valList.emplace_back(valueQuality, spot->spot_type, valueLable, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(now_ms), spot->id, sts, spot->resource_id,
-                           spot->standard_id, valTxt);
+      valList.emplace_back(valueQuality, spot->spot_type, valueLable, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(now_ms), spot->id, sts,
+                           spot->resource_id, spot->standard_id, valTxt);
     }
   }
   if (valList.size() > 0) {
@@ -157,7 +157,9 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
       brdVal.status = brd->status_.Value();
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
-      brdVal.time_ms = brdVal.timestamp * 1000;
+      auto now = std::chrono::system_clock::now();
+      auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+      brdVal.time_ms = static_cast<uint64_t>(now_ms);
       SpotValueManager::Instance().AddValue(brdVal, valList);
     }
   }
@@ -333,7 +335,7 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
     break;
   }
-  //msgLen=0  等价sts=0 不推送任何值
+  // msgLen=0  等价sts=0 不推送任何值
   if (msgLen < 0) {
     if (command.retryNum_ >= board->retry_times_) {  //重试次数超限,推送这批数据的状态
 

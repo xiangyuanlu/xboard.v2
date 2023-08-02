@@ -84,8 +84,8 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         break;
     }
 
-    valList.emplace_back(valueQuality, spot->spot_type, valueLable, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(now_ms), spot->id, sts_publish, spot->resource_id,
-                         spot->standard_id, valTxt);
+    valList.emplace_back(valueQuality, spot->spot_type, valueLable, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(now_ms), spot->id, sts_publish,
+                         spot->resource_id, spot->standard_id, valTxt);
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();
@@ -95,6 +95,8 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       brdVal.status = brd->status_.Value();
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
+      brdval.time_ms = static_cast<uint64_t>(now_ms);
+      brdVal.collect_ms = static_cast<uint64_t>(now_ms);
       SpotValueManager::Instance().AddValue(brdVal, valList);
     }
   }

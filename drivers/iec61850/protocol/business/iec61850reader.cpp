@@ -39,8 +39,7 @@ bool IEC61850reader::readoperate() {
     if (par == iec61850_board->readSpotMap.end()) continue;
     val_str = "";
     if (par->second->fc != IEC61850_FC_NONE) {
-      read_result = IedConnection_readObject(temModel->conn->GetRunningConn(),
-                                             &err, par->second->ref.c_str(), par->second->fc);
+      read_result = IedConnection_readObject(temModel->conn->GetRunningConn(), &err, par->second->ref.c_str(), par->second->fc);
     } else {
       std::cout << "FC is empty!" << std::endl;
       continue;
@@ -93,8 +92,8 @@ bool IEC61850reader::readoperate() {
           break;
       }
 
-      valList.emplace_back(par->second->standard_id, par->second->id, par->second->resource_id,
-                           val_str, XbrotherStatus::Normal, mTimestamp / 1000, 0, mTimestamp);
+      valList.emplace_back(par->second->standard_id, par->second->id, par->second->resource_id, val_str, XbrotherStatus::Normal, mTimestamp / 1000, 0,
+                           mTimestamp);
 
       iec61850_board->readSpotValues[i]->value = val_str;
       iec61850_board->readSpotValues[i]->status = XbrotherStatus::Normal;
@@ -103,8 +102,8 @@ bool IEC61850reader::readoperate() {
       MmsValue_delete(read_result);
       read_result = nullptr;
     } else {
-      valList.emplace_back(par->second->standard_id, par->second->id, par->second->resource_id,
-                           iec61850_board->readSpotValues[i]->value, XbrotherStatus::CommunicationError, mTimestamp / 1000, 0, mTimestamp);
+      valList.emplace_back(par->second->standard_id, par->second->id, par->second->resource_id, iec61850_board->readSpotValues[i]->value,
+                           XbrotherStatus::CommunicationError, mTimestamp / 1000, 0, mTimestamp);
     }
     i++;
   }
@@ -113,6 +112,7 @@ bool IEC61850reader::readoperate() {
   brdVal.status = XbrotherStatus::Normal;
   brdVal.value = std::to_string((int)brdVal.status);
   brdVal.timestamp = mTimestamp / 1000;
+  brdVal.time_ms = mTimestamp;
   SpotValueManager::Instance().AddValue(brdVal, valList);
   return true;
 }
@@ -144,8 +144,7 @@ void IEC61850reader::PushCommunicationError(enum XbrotherStatus status) {
         result = spot->value;
         valueQuality = XbrotherValueQuality::OldData;
       }
-      if (status == XbrotherStatus::StopCollect)
-        timeNow = spot->timestamp;
+      if (status == XbrotherStatus::StopCollect) timeNow = spot->timestamp;
     }
     SpotValue temSpot(spot->standard_id, spot->id, spot->resource_id, result, status, timeNow, valueQuality, spot->time_ms);
     val_vector.emplace_back(temSpot);
@@ -160,11 +159,9 @@ void IEC61850reader::PushCommunicationError(enum XbrotherStatus status) {
 }
 
 int64_t IEC61850reader::getMillisecondTimeNow() {
-  std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds>
-      tp = std::chrono::time_point_cast<std::chrono::milliseconds>(
-          std::chrono::system_clock::now());
-  auto tmp = std::chrono::duration_cast<std::chrono::milliseconds>(
-      tp.time_since_epoch());
+  std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds> tp =
+      std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now());
+  auto tmp = std::chrono::duration_cast<std::chrono::milliseconds>(tp.time_since_epoch());
   return tmp.count();
 }
 
@@ -198,9 +195,7 @@ bool IEC61850reader::collect() {
   return true;
 }
 
-bool IEC61850reader::start() {
-  return true;
-}
+bool IEC61850reader::start() { return true; }
 
 bool IEC61850reader::exit() {
   run = false;
@@ -213,11 +208,8 @@ bool IEC61850reader::restart() {
   return true;
 }
 
-std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reader::build(
-    std::shared_ptr<IEC61850Board> iec61850Board) {
-  std::shared_ptr<IEC61850reader> reader =
-      std::make_shared<IEC61850reader>(iec61850Board->model);
+std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reader::build(std::shared_ptr<IEC61850Board> iec61850Board) {
+  std::shared_ptr<IEC61850reader> reader = std::make_shared<IEC61850reader>(iec61850Board->model);
   reader->interval_ms = iec61850Board->board_info_->limit_interval;
-  return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>("reader",
-                                                                      reader);
+  return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>("reader", reader);
 }

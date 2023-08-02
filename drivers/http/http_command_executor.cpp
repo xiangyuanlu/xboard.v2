@@ -103,6 +103,7 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       brdVal.status = brd->status_.Value();
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
+      brdVal.time_ms = static_cast<uint64_t>(now_ms);
       SpotValueManager::Instance().AddValue(brdVal, valList);
     }
   }

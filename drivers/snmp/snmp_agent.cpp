@@ -16,17 +16,15 @@
 #include "spot_value_manager.h"
 #include "util/util.h"
 
-
 // transfer=UdpServerTransfer;port=162;timeout=4000
-SnmpAgent::SnmpAgent(const BoardInfo& info) : AbstractAgent(info) {
-
+SnmpAgent::SnmpAgent(const BoardInfo &info) : AbstractAgent(info) {
   std::map<std::string_view, std::string_view> params = absl::StrSplit(info.protocol_param, absl::ByAnyChar(";="));
   std::string version = std::string(params["version"]);
   Debug("create snmp protocol_param:{}  transfer_param:{}", info.protocol_param, info.transfer_param);
-  if(0 == version.compare("3")){
+  if (0 == version.compare("3")) {
     Debug("create snmpv3 pingpang");
     executor_ = std::make_shared<SnmpV3PingpongCommandExecutor>();
-  }else{
+  } else {
     Debug("create snmp pingpang");
     executor_ = std::make_shared<SnmpPingpongCommandExecutor>();
   }
@@ -113,7 +111,7 @@ int SnmpAgent::DelBoard(std::string resource_id) {
     }
   }
 
-  for (auto& brd_item : board_map_) {
+  for (auto &brd_item : board_map_) {
     auto brd = brd_item.second;
     std::string brd_res_id = brd->board_info_->resource_id;
     if (brd_res_id == resource_id) {
@@ -130,9 +128,8 @@ int SnmpAgent::DelBoard(std::string resource_id) {
 }
 
 SnmpAgent *bakagt = nullptr;
-void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, void *cd)
-{
-  if(nullptr == bakagt){
+void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, void *cd) {
+  if (nullptr == bakagt) {
     Error("snmp trap in callback agent is null");
     return;
   }
@@ -146,26 +143,26 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
   Debug("snmp trap callback reason:{}  msg:{}  from:{}", reason, snmp->error_msg(reason), from.get_printable());
 
   pdu_error = pdu.get_error_status();
-  if (pdu_error){
+  if (pdu_error) {
     Error("snmp trap rsp contains error:{}", snmp->error_msg(pdu_error));
     return;
   }
   Oid id;
   pdu.get_notify_id(id);
-  
-  //ready match board in map
+
+  // ready match board in map
   std::lock_guard<std::mutex> lock(bakagt->get_trap_mutex());
   auto board_all = bakagt->get_board_map();
   auto board_pre = bakagt->get_board_pre_info();
   std::shared_ptr<BoarddPreInfo> pre_info_ptr = nullptr;
   std::vector<SpotValue> valList;
 
-  //time out send last value
-  if(pdu.get_vb_count() > 0){
-    //get src ip of trap
-    std::string  src_add = from.get_printable();
+  // time out send last value
+  if (pdu.get_vb_count() > 0) {
+    // get src ip of trap
+    std::string src_add = from.get_printable();
     auto pos = src_add.find("/");
-    std::string ip_str = src_add.substr(0,pos);
+    std::string ip_str = src_add.substr(0, pos);
     Debug("snmp trap recv from add:{}  ip:{}", src_add, ip_str);
 
     if (0 == board_all.count(ip_str)) {
@@ -178,15 +175,14 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
       return;
     }
 
-    for (int i=0; i<pdu.get_vb_count(); i++)
-    {
+    for (int i = 0; i < pdu.get_vb_count(); i++) {
       pdu.get_vb(nextVb, i);
       std::string oid_str = nextVb.get_printable_oid();
       auto oid_strippre = absl::StripPrefix(oid_str, ".");
       auto oid_tripsuf = absl::StripSuffix(oid_strippre, ".");
       std::string oid(oid_tripsuf);
       std::string val_str = nextVb.get_printable_value();
-      Debug("snmp trap recv oid:{}  val:{}",oid,val_str);
+      Debug("snmp trap recv oid:{}  val:{}", oid, val_str);
 
       auto spot = cmd_trap->spotMap_.at(oid);
       auto val_type = spot->value_type;
@@ -203,7 +199,7 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
           break;
       }
       unsigned char dummy_buf[6];
-      memcpy((void*)dummy_buf, "dummy", 5);
+      memcpy((void *)dummy_buf, "dummy", 5);
       auto ret = spot->spot_parser_->Parse(dummy_buf, 6, result);
       spot->lastValue_ = result;
       valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
@@ -215,31 +211,34 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
       brdVal.status = brd->status_.Value();
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
+      auto now = std::chrono::system_clock::now();
+      auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+      brdVal.time_ms = static_cast<uint64_t>(now_ms);
       SpotValueManager::Instance().AddValue(brdVal, valList);
     }
     valList.clear();
   }
 
   if (pdu.get_type() == sNMP_PDU_INFORM) {
-      Debug("snmp trap recv inform:{}  val:{}",nextVb.get_printable_oid(),nextVb.get_printable_value());
-      nextVb.set_value("This is the response.");
-      pdu.set_vb(nextVb, 0);
-      snmp->response(pdu, target);
+    Debug("snmp trap recv inform:{}  val:{}", nextVb.get_printable_oid(), nextVb.get_printable_value());
+    nextVb.set_value("This is the response.");
+    pdu.set_vb(nextVb, 0);
+    snmp->response(pdu, target);
   }
 }
 
-void SnmpAgent::RegularUpdateTrapSpots(std::string param){
-  //time out send last value
+void SnmpAgent::RegularUpdateTrapSpots(std::string param) {
+  // time out send last value
   Debug("snmp trap in regular update");
-  while(true){
-    {  
+  while (true) {
+    {
       std::lock_guard<std::mutex> lock(mtx_trap_);
       std::shared_ptr<BoarddPreInfo> pre_info_ptr = nullptr;
       std::vector<SpotValue> valList;
 
-      for (auto& brd_item : board_map_) {
+      for (auto &brd_item : board_map_) {
         auto brd = brd_item.second;
-        if(nullptr == brd) {
+        if (nullptr == brd) {
           Error("snmp trap RegularUpdateTrapSpots board is null");
           continue;
         }
@@ -262,7 +261,7 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
           auto brdSts = (brd->status_.Value()) == XbrotherStatus::StopCollect ? XbrotherStatus::StopCollect : XbrotherStatus::Normal;
           std::shared_ptr<SnmpCommand> cmd_trap = std::dynamic_pointer_cast<SnmpCommand>(brd->read_commands_[0]);
 
-          for (auto& spot_item : cmd_trap->spotMap_) {
+          for (auto &spot_item : cmd_trap->spotMap_) {
             auto spot = spot_item.second;
             //设置默认值
             std::string val_str = "0";
@@ -279,8 +278,8 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
                 default:
                   break;
               }
-            } catch (std::bad_variant_access&) {
-                // todo error
+            } catch (std::bad_variant_access &) {
+              // todo error
             }
             valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, val_str, brdSts, std::time(nullptr));
           }
@@ -291,12 +290,15 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
             brdVal.status = brd->status_.Value();
             brdVal.value = std::to_string((int)brdVal.status);
             brdVal.timestamp = std::time(nullptr);
+            auto now = std::chrono::system_clock::now();
+            auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+            brdVal.time_ms = static_cast<uint64_t>(now_ms);
             SpotValueManager::Instance().AddValue(brdVal, valList);
           }
           valList.clear();
         }
       }
-    } 
+    }
     std::this_thread::sleep_for(std::chrono::milliseconds(10000));
   }
 }
@@ -312,84 +314,84 @@ void SnmpAgent::StartSnmpTrap(std::string params) {
 
   if (paramKV["port"].empty() || paramKV["timeout"].empty()) {
     Error("snmp trap start failed, no port or timeout params are wrong :{}", params);
-    return ;
+    return;
   }
 
-  int status; 
-  Snmp snmp(status);                // check construction status
-  if (status != SNMP_CLASS_SUCCESS){
+  int status;
+  Snmp snmp(status);  // check construction status
+  if (status != SNMP_CLASS_SUCCESS) {
     Error("snmp trap session error");
     return;
   }
 
   std::string version = std::string(paramKV["version"]);
   Debug("snmp trap session status:{}  version:{}", status, version);
-  //snmp v3
-  if(0 == version.compare("3")){
-    const unsigned char engineId[] = { 0x80, 0x00, 0x13, 0x70, 0xC0, 0xA8, 0x01, 0x0D };
+  // snmp v3
+  if (0 == version.compare("3")) {
+    const unsigned char engineId[] = {0x80, 0x00, 0x13, 0x70, 0xC0, 0xA8, 0x01, 0x0D};
     OctetStr engineID(engineId, 8);
     const char *filename = "snmpv3_boot_counter_trap";
     unsigned int snmpEngineBoots = 0;
     v3MP *v3_MP;
 
     status = getBootCounter(filename, engineID, snmpEngineBoots);
-    if ((status != SNMPv3_OK) && (status < SNMPv3_FILEOPEN_ERROR)){
+    if ((status != SNMPv3_OK) && (status < SNMPv3_FILEOPEN_ERROR)) {
       Error("Error loading snmpEngineBoots counter:{}", status);
       return;
     }
     snmpEngineBoots++;
     status = saveBootCounter(filename, engineID, snmpEngineBoots);
-    if (status != SNMPv3_OK){
+    if (status != SNMPv3_OK) {
       Error("Error saving snmpEngineBoots counter:{}", status);
       return;
     }
     int construct_status;
     v3_MP = new v3MP(engineID, snmpEngineBoots, construct_status);
-    if (construct_status != SNMPv3_MP_OK){
+    if (construct_status != SNMPv3_MP_OK) {
       Error("Error initializing v3MP:{}", construct_status);
-     return;
+      return;
     }
-    snmp.set_mpv3(v3_MP); // must be set since 3.4.0
+    snmp.set_mpv3(v3_MP);  // must be set since 3.4.0
 
     std::string comm_ = std::string(paramKV["community"]);
     Debug("snmp trap community param :{}", comm_);
     int pos = comm_.find("|");
-    std::string ps = comm_.substr(pos+1);
+    std::string ps = comm_.substr(pos + 1);
     std::map<std::string_view, std::string_view> pm = absl::StrSplit(ps, absl::ByAnyChar("|:"));
-    for(auto &it:pm){
+    for (auto &it : pm) {
       Debug("snmp trap v3 param key:{}  value:{}", it.first, it.second);
     }
     snmp_version version = version3;
-    if(0 == pm.count("privPassword")){
+    if (0 == pm.count("privPassword")) {
       Error("snmp wrap param error: no privPassword");
-      return ;
+      return;
     }
-    if(0 == pm.count("authPassword")){
+    if (0 == pm.count("authPassword")) {
       Error("snmp wrap param error: no authPassword");
-      return ;
+      return;
     }
-    if(0 == pm.count("secName")){
+    if (0 == pm.count("secName")) {
       Error("snmp wrap param error: no secName");
-      return ;
+      return;
     }
-    if(0 == pm.count("secModel")){
+    if (0 == pm.count("secModel")) {
       Error("snmp wrap param error no secModel");
-      return ;
+      return;
     }
-    if(0 == pm.count("secLevel")){
+    if (0 == pm.count("secLevel")) {
       Error("snmp wrap param error no secLevel");
-      return ;
+      return;
     }
-    if(0 == pm.count("authPROTO")){
+    if (0 == pm.count("authPROTO")) {
       Error("snmp wrap param error no authPROTO");
-      return ;
+      return;
     }
-    if(0 == pm.count("privPROTO")){
+    if (0 == pm.count("privPROTO")) {
       Error("snmp wrap param error no privPROTO");
-      return ;
+      return;
     }
 
-    OctetStr cName="";
+    OctetStr cName = "";
     OctetStr cEngineID;
     long authPROTO;
     long privPROTO;
@@ -399,16 +401,16 @@ void SnmpAgent::StartSnmpTrap(std::string params) {
     OctetStr secName = std::string(pm["secName"]).c_str();
     int secModel = std::stoi(std::string(pm["secModel"]));
     int secLevel = std::stoi(std::string(pm["secLevel"]));
-    if(pm.count("cName") > 0){
+    if (pm.count("cName") > 0) {
       cName = std::string(pm["cName"]).c_str();
     }
 
-    const char* ptr = std::string(pm["authPROTO"]).c_str();
-    if(0 == strcmp(ptr, "MD5")){
+    const char *ptr = std::string(pm["authPROTO"]).c_str();
+    if (0 == strcmp(ptr, "MD5")) {
       authPROTO = SNMP_AUTHPROTOCOL_HMACMD5;
-    }else if(0 == strcmp(ptr, "SHA")){
+    } else if (0 == strcmp(ptr, "SHA")) {
       authPROTO = SNMP_AUTHPROTOCOL_HMACSHA;
-    }else if (strcasecmp(ptr, "HMAC128SHA224") == 0)
+    } else if (strcasecmp(ptr, "HMAC128SHA224") == 0)
       authPROTO = SNMP_AUTHPROTOCOL_HMAC128SHA224;
     else if (strcasecmp(ptr, "HMAC192SHA256") == 0)
       authPROTO = SNMP_AUTHPROTOCOL_HMAC192SHA256;
@@ -416,7 +418,7 @@ void SnmpAgent::StartSnmpTrap(std::string params) {
       authPROTO = SNMP_AUTHPROTOCOL_HMAC256SHA384;
     else if (strcasecmp(ptr, "HMAC384SHA512") == 0)
       authPROTO = SNMP_AUTHPROTOCOL_HMAC384SHA512;
-    else{
+    else {
       authPROTO = SNMP_AUTHPROTOCOL_NONE;
       Error("snmp unknown authentication:{}", ptr);
     }
@@ -434,14 +436,13 @@ void SnmpAgent::StartSnmpTrap(std::string params) {
       privPROTO = SNMP_PRIVPROTOCOL_AES192;
     else if (strcasecmp(ptr, "AES256") == 0)
       privPROTO = SNMP_PRIVPROTOCOL_AES256;
-    else{
+    else {
       privPROTO = SNMP_PRIVPROTOCOL_NONE;
       Error("snmp unknown privacy protocol:{}", ptr);
     }
 
     USM *usm = v3_MP->get_usm();
-    usm->add_usm_user(secName,authPROTO, privPROTO, authPassword, privPassword);
-
+    usm->add_usm_user(secName, authPROTO, privPROTO, authPassword, privPassword);
   }
   //使用snmp session and call back
   OidCollection oidc;
@@ -451,8 +452,7 @@ void SnmpAgent::StartSnmpTrap(std::string params) {
   snmp.notify_set_listen_port(trap_port);
   bakagt = this;
   status = snmp.notify_register(oidc, targetc, callback, NULL);
-  if (status != SNMP_CLASS_SUCCESS)
-  {
+  if (status != SNMP_CLASS_SUCCESS) {
     Error("snmp trap notify register failed status:{}  err_msg:{}", status, snmp.error_msg(status));
     return;
   }
@@ -461,9 +461,9 @@ void SnmpAgent::StartSnmpTrap(std::string params) {
   snmp.start_poll_thread(1000);
   //阻止线程函数退出
   while (true) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+    std::this_thread::sleep_for(std::chrono::milliseconds(5000));
   }
-  // no use just now   
+  // no use just now
   //  snmp.stop_poll_thread();
   //  Snmp::socket_cleanup();  // Shut down socket subsystem
 }

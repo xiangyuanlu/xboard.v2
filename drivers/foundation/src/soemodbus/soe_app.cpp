@@ -152,7 +152,9 @@ void SoeAppImpl::ProcessSoe(std::shared_ptr<ICommand> pcmd) {
           brdVal.status = brd->status_.Value();
           brdVal.value = std::to_string((int)brdVal.status);
           brdVal.timestamp = std::time(nullptr);
-          brdVal.time_ms = brdVal.timestamp * 1000;
+          auto now = std::chrono::system_clock::now();
+          auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+          brdVal.time_ms = static_cast<uint64_t>(now_ms);
           SpotValueManager::Instance().AddValue(brdVal, valList);
         }
       }

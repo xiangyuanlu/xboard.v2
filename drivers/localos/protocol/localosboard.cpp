@@ -30,8 +30,7 @@ void LocalOSBoard::SetTempFolder(std::string folder) {
   systemTopInfoFile = folder + SYSTEM_TOP_INFO;
 }
 
-void LocalOSBoard::AddSpotCmdInfo(uint spotId, std::string resourceId,
-                                  std::string cmdInfo) {
+void LocalOSBoard::AddSpotCmdInfo(uint spotId, std::string resourceId, std::string cmdInfo) {
   Debug("{} {} {}", spotId, resourceId, cmdInfo);
   auto spot = spotInfoMap.find(cmdInfo);
   if (spot == spotInfoMap.end()) {
@@ -118,8 +117,7 @@ void LocalOSBoard::DoWork(bool bFirst) {
   valMap.clear();
 }
 
-void LocalOSBoard::SetValToSpotValueManager(
-    std::map<std::string, std::string> valMap) {
+void LocalOSBoard::SetValToSpotValueManager(std::map<std::string, std::string> valMap) {
   if (valMap.size() == 0) {
     Error("valMap is null !");
     return;
@@ -130,6 +128,9 @@ void LocalOSBoard::SetValToSpotValueManager(
   brdVal.status = XbrotherStatus::Normal;
   brdVal.value = std::to_string((int)brdVal.status);
   brdVal.timestamp = std::time(nullptr);
+  auto now = std::chrono::system_clock::now();
+  auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+  brdVal.time_ms = static_cast<uint64_t>(now_ms);
 
   std::vector<SpotValue> valList;
 
@@ -147,8 +148,7 @@ void LocalOSBoard::SetValToSpotValueManager(
       spotVal.value = iter->second;
       spotVal.timestamp = std::time(nullptr);
       valList.push_back(spotVal);
-      Debug("{} {} {} {}", spotVal.id, spotVal.resource_id, iter->first,
-            spotVal.value);
+      Debug("{} {} {} {}", spotVal.id, spotVal.resource_id, iter->first, spotVal.value);
     }
   }
 
@@ -162,9 +162,8 @@ void LocalOSBoard::GetSystime(std::map<std::string, std::string>& valMap) {
   ptmInfo = localtime(&curTime);
   char szBuf[50] = {0};
   memset(szBuf, 0, sizeof(szBuf));
-  sprintf(szBuf, "%04d-%02d-%02d %02d:%02d:%02d", ptmInfo->tm_year + 1900,
-          ptmInfo->tm_mon + 1, ptmInfo->tm_mday, ptmInfo->tm_hour,
-          ptmInfo->tm_min, ptmInfo->tm_sec);
+  sprintf(szBuf, "%04d-%02d-%02d %02d:%02d:%02d", ptmInfo->tm_year + 1900, ptmInfo->tm_mon + 1, ptmInfo->tm_mday, ptmInfo->tm_hour, ptmInfo->tm_min,
+          ptmInfo->tm_sec);
   std::string strTime = szBuf;
   valMap["SYS_1"] = strTime;
 }
@@ -295,8 +294,7 @@ void LocalOSBoard::GetCpuInfo(std::map<std::string, std::string>& valMap) {
   // valMap["CPU_2"] = cpuModelName;
 }
 
-void LocalOSBoard::Parse_Cpu(std::string strTmp,
-                             std::map<std::string, std::string>& valMap) {
+void LocalOSBoard::Parse_Cpu(std::string strTmp, std::map<std::string, std::string>& valMap) {
   int iPos = strTmp.find(":");
   strTmp = strTmp.substr(iPos + 1);
   std::vector<std::string> itemVec;
@@ -322,8 +320,7 @@ void LocalOSBoard::Parse_Cpu(std::string strTmp,
   }
 }
 
-std::string LocalOSBoard::IntStr2FloatStr(std::string intStr, float fConversion,
-                                          int iType) {
+std::string LocalOSBoard::IntStr2FloatStr(std::string intStr, float fConversion, int iType) {
   double dVal = std::atoll(intStr.c_str()) / fConversion;
   char szBuf[50] = {0};
   char szBuf0[50] = {0};
@@ -332,8 +329,7 @@ std::string LocalOSBoard::IntStr2FloatStr(std::string intStr, float fConversion,
   return std::string(szBuf);
 }
 
-void LocalOSBoard::Parse_Mem(std::string strTmp, float fConversion,
-                             std::map<std::string, std::string>& valMap) {
+void LocalOSBoard::Parse_Mem(std::string strTmp, float fConversion, std::map<std::string, std::string>& valMap) {
   int iPos = strTmp.find(":");
   strTmp = strTmp.substr(iPos + 1);
   std::vector<std::string> itemVec;
@@ -364,8 +360,7 @@ void LocalOSBoard::Parse_Mem(std::string strTmp, float fConversion,
   }
 }
 
-void LocalOSBoard::Parse_Swap(std::string strTmp, float fConversion,
-                              std::map<std::string, std::string>& valMap) {
+void LocalOSBoard::Parse_Swap(std::string strTmp, float fConversion, std::map<std::string, std::string>& valMap) {
   strTmp.replace(strTmp.find("used."), 5, "used,");
   int iPos = strTmp.find(":");
   strTmp = strTmp.substr(iPos + 1);
@@ -455,10 +450,8 @@ void LocalOSBoard::GetCpuUsedInfo(std::map<std::string, std::string>& valMap) {
     }
   }
 
-  int64_t d0 =
-      cpu0[0] + cpu0[1] + cpu0[2] + cpu0[3] + cpu0[4] + cpu0[5] + cpu0[6];
-  int64_t d1 =
-      cpu1[0] + cpu1[1] + cpu1[2] + cpu1[3] + cpu1[4] + cpu1[5] + cpu1[6];
+  int64_t d0 = cpu0[0] + cpu0[1] + cpu0[2] + cpu0[3] + cpu0[4] + cpu0[5] + cpu0[6];
+  int64_t d1 = cpu1[0] + cpu1[1] + cpu1[2] + cpu1[3] + cpu1[4] + cpu1[5] + cpu1[6];
 
   float dd = (float)(d1 - d0);
   if (dd == 0) {
@@ -554,8 +547,7 @@ void LocalOSBoard::GetMemInfo(std::map<std::string, std::string>& valMap) {
     valMap["MEM_1"] = std::to_string(iUsed) + " kB";
 
     if (iTotal != 0) {
-      valMap["MEM_4"] =
-          IntStr2FloatStr(std::to_string(iUsed), iTotal / 100, 2) + "%";
+      valMap["MEM_4"] = IntStr2FloatStr(std::to_string(iUsed), iTotal / 100, 2) + "%";
     } else {
       valMap["MEM_4"] = "0%";
     }
@@ -566,8 +558,7 @@ void LocalOSBoard::GetMemInfo(std::map<std::string, std::string>& valMap) {
     valMap["CHA_1"] = std::to_string(iUsed) + " kB";
 
     if (iTotal != 0) {
-      valMap["CHA_4"] =
-          IntStr2FloatStr(std::to_string(iUsed), iTotal / 100, 2) + "%";
+      valMap["CHA_4"] = IntStr2FloatStr(std::to_string(iUsed), iTotal / 100, 2) + "%";
     } else {
       valMap["CHA_4"] = "0%";
     }
@@ -744,22 +735,16 @@ void LocalOSBoard::GetNetcardInfo(std::map<std::string, std::string>& valMap) {
       if (!ioctl(fd, SIOCGIFADDR, (char*)(&buf[iNetCount]))) {
         memset(szBuf, 0, sizeof(szBuf));
 
-        snprintf(szBuf, sizeof(szBuf), "%s",
-                 (char*)inet_ntoa(
-                     ((struct sockaddr_in*)&(buf[iNetCount].ifr_ifru.ifru_addr))
-                         ->sin_addr));
+        snprintf(szBuf, sizeof(szBuf), "%s", (char*)inet_ntoa(((struct sockaddr_in*)&(buf[iNetCount].ifr_ifru.ifru_addr))->sin_addr));
         strVal = szBuf;
         valMap[strKey + "_2"] = strVal;
       }
       // the mac of this interface
       if (!ioctl(fd, SIOCGIFHWADDR, (char*)(&buf[iNetCount]))) {
         memset(szBuf, 0, sizeof(szBuf));
-        snprintf(szBuf, sizeof(szBuf), "%02x:%02x:%02x:%02x:%02x:%02x",
-                 (u_char)buf[iNetCount].ifr_ifru.ifru_hwaddr.sa_data[0],
-                 (u_char)buf[iNetCount].ifr_ifru.ifru_hwaddr.sa_data[1],
-                 (u_char)buf[iNetCount].ifr_ifru.ifru_hwaddr.sa_data[2],
-                 (u_char)buf[iNetCount].ifr_ifru.ifru_hwaddr.sa_data[3],
-                 (u_char)buf[iNetCount].ifr_ifru.ifru_hwaddr.sa_data[4],
+        snprintf(szBuf, sizeof(szBuf), "%02x:%02x:%02x:%02x:%02x:%02x", (u_char)buf[iNetCount].ifr_ifru.ifru_hwaddr.sa_data[0],
+                 (u_char)buf[iNetCount].ifr_ifru.ifru_hwaddr.sa_data[1], (u_char)buf[iNetCount].ifr_ifru.ifru_hwaddr.sa_data[2],
+                 (u_char)buf[iNetCount].ifr_ifru.ifru_hwaddr.sa_data[3], (u_char)buf[iNetCount].ifr_ifru.ifru_hwaddr.sa_data[4],
                  (u_char)buf[iNetCount].ifr_ifru.ifru_hwaddr.sa_data[5]);
         strVal = szBuf;
         valMap[strKey + "_3"] = strVal;
@@ -768,10 +753,7 @@ void LocalOSBoard::GetNetcardInfo(std::map<std::string, std::string>& valMap) {
       if (!ioctl(fd, SIOCGIFNETMASK, (char*)(&buf[iNetCount]))) {
         memset(szBuf, 0, sizeof(szBuf));
 
-        snprintf(szBuf, sizeof(szBuf), "%s",
-                 (char*)inet_ntoa(((struct sockaddr_in*)&(
-                                       buf[iNetCount].ifr_ifru.ifru_netmask))
-                                      ->sin_addr));
+        snprintf(szBuf, sizeof(szBuf), "%s", (char*)inet_ntoa(((struct sockaddr_in*)&(buf[iNetCount].ifr_ifru.ifru_netmask))->sin_addr));
         strVal = szBuf;
         valMap[strKey + "_4"] = strVal;
       }
@@ -779,10 +761,7 @@ void LocalOSBoard::GetNetcardInfo(std::map<std::string, std::string>& valMap) {
       if (!ioctl(fd, SIOCGIFBRDADDR, (char*)(&buf[iNetCount]))) {
         memset(szBuf, 0, sizeof(szBuf));
 
-        snprintf(szBuf, sizeof(szBuf), "%s",
-                 (char*)inet_ntoa(((struct sockaddr_in*)&(
-                                       buf[iNetCount].ifr_ifru.ifru_broadaddr))
-                                      ->sin_addr));
+        snprintf(szBuf, sizeof(szBuf), "%s", (char*)inet_ntoa(((struct sockaddr_in*)&(buf[iNetCount].ifr_ifru.ifru_broadaddr))->sin_addr));
         strVal = szBuf;
         valMap[strKey + "_5"] = strVal;
       }
@@ -792,8 +771,7 @@ void LocalOSBoard::GetNetcardInfo(std::map<std::string, std::string>& valMap) {
   // close(fd);
 }
 
-void LocalOSBoard::GetNetcardUsedInfo(
-    std::map<std::string, std::string>& valMap) {
+void LocalOSBoard::GetNetcardUsedInfo(std::map<std::string, std::string>& valMap) {
   FILE* fp = fopen("/proc/net/dev", "r");
   if (fp == NULL) return;
 

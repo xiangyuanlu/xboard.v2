@@ -34,14 +34,12 @@ IEC104model::IEC104model() {
 
 IEC104model::~IEC104model() {}
 
-int IEC104model::InitParam(std::string connParams, std::string boardID,
-                           uint32_t limitInterval) {
+int IEC104model::InitParam(std::string connParams, std::string boardID, uint32_t limitInterval) {
   connString = connParams;
   board_id_ = boardID;
   limit_interval = limitInterval;
 
-  std::map<std::string_view, std::string_view> params =
-      absl::StrSplit(connString, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> params = absl::StrSplit(connString, absl::ByAnyChar(";="));
 
   connIP = std::string(params["ip"]);
   connPort = std::string(params["port"]);
@@ -55,10 +53,8 @@ void IEC104model::SetQuit(bool bFlag) {
   bQuit = bFlag;
 }
 
-void IEC104model::AddSpotCmdInfo(uint spotId, std::string resource_id,
-                                 std::string cmdInfo) {
-  Debug("{}:{} spotId:{} cmdInfoStr:{} resource_id:{}", connIP, connPort,
-        std::to_string(spotId), cmdInfo, resource_id);
+void IEC104model::AddSpotCmdInfo(uint spotId, std::string resource_id, std::string cmdInfo) {
+  Debug("{}:{} spotId:{} cmdInfoStr:{} resource_id:{}", connIP, connPort, std::to_string(spotId), cmdInfo, resource_id);
 
   if (cmdInfo != "") {
     auto spotInfo = std::make_shared<SpotCmdInfoRef>();
@@ -140,24 +136,21 @@ bool IEC104model::NextExec() {
     //     return false;
     //   }
     // }
-    if (CanExecCommand(RequestType::IAllCallStart) && enAllCall == enUnStart &&
-        enElectricCall == enUnStart) {
+    if (CanExecCommand(RequestType::IAllCallStart) && enAllCall == enUnStart && enElectricCall == enUnStart) {
       //定时1min召唤,且没有电度召唤
       Info("{}:{} allCallStart start ...", connIP, connPort);
       std::cout << "定时总召唤开始..." << std::endl;
       allCallStart();
       enAllCall = enStart;
     }
-    if (CanExecCommand(RequestType::IAllCallStartElectric) &&
-        enAllCall == enUnStart && enElectricCall == enUnStart) {
+    if (CanExecCommand(RequestType::IAllCallStartElectric) && enAllCall == enUnStart && enElectricCall == enUnStart) {
       //定时1min召唤,且没有总召唤
       Info("{}:{} allCallStartElectric start ...", connIP, connPort);
       std::cout << "电度召唤开始..." << std::endl;
       allCallStartElectric();
       enElectricCall = enStart;
     }
-    if (nNoResponseCount > 10 && enAllCall == enUnStart &&
-        enElectricCall == enUnStart) {
+    if (nNoResponseCount > 10 && enAllCall == enUnStart && enElectricCall == enUnStart) {
       UTest();
     }
   }
@@ -188,8 +181,7 @@ bool IEC104model::NextExec() {
       // m_ntestCount--;
     }
   } else if (frameType == enSFrame) {  // S帧数据确认
-    if (recvBuf[1] == 0x04 && recvBuf[2] == 0x01 && recvBuf[3] == 0x00 &&
-        recvBuf[4] == 0x02 && recvBuf[5] == 0x00) {
+    if (recvBuf[1] == 0x04 && recvBuf[2] == 0x01 && recvBuf[3] == 0x00 && recvBuf[4] == 0x02 && recvBuf[5] == 0x00) {
       Info("{}:{} SFrame data confirm", connIP, connPort);
 
       if (infoACK() != CommandStatus::kStatusOK) {
@@ -358,9 +350,7 @@ int IEC104model::UTest() {
   return SendData();
 }
 
-void IEC104model::UpdateRecvSeq() {
-  nRecvSeq = Char2ToUShort(recvBuf[2], recvBuf[3]);
-}
+void IEC104model::UpdateRecvSeq() { nRecvSeq = Char2ToUShort(recvBuf[2], recvBuf[3]); }
 
 int IEC104model::analogSOE() {
   uint8_t bLen = recvBuf[7] & 0x7f;
@@ -372,10 +362,8 @@ int IEC104model::analogSOE() {
     // 连续
     for (int i = 0; i < bLen; i++) {
       short fVal = Char2ToShort(recvBuf[15 + i * 2], recvBuf[16 + i * 2]);
-      Debug("{}:{} YC address:{} val:{}", connIP, connPort,
-            std::to_string(address), std::to_string(fVal));
-      spotValiMap.insert(
-          std::make_pair(std::to_string(address), std::to_string(fVal)));
+      Debug("{}:{} YC address:{} val:{}", connIP, connPort, std::to_string(address), std::to_string(fVal));
+      spotValiMap.insert(std::make_pair(std::to_string(address), std::to_string(fVal)));
       address++;
     }
   }
@@ -385,10 +373,8 @@ int IEC104model::analogSOE() {
     for (int i = 0; i < bLen; i++) {
       ushort address = Char2ToUShort(recvBuf[12 + i * 5], recvBuf[13 + i * 5]);
       short fVal = Char2ToShort(recvBuf[15 + i * 2], recvBuf[16 + i * 2]);
-      Debug("{}:{} YC address:{} val:{}", connIP, connPort,
-            std::to_string(address), std::to_string(fVal));
-      spotValiMap.insert(
-          std::make_pair(std::to_string(address), std::to_string(fVal)));
+      Debug("{}:{} YC address:{} val:{}", connIP, connPort, std::to_string(address), std::to_string(fVal));
+      spotValiMap.insert(std::make_pair(std::to_string(address), std::to_string(fVal)));
     }
   }
   SetValToSpotValueManager(spotValiMap);
@@ -406,13 +392,9 @@ int IEC104model::analogDial() {
     }
     ushort address = Char2ToUShort(recvBuf[12 + i * 6], recvBuf[13 + i * 6]);
     short fVal = Char2ToShort(recvBuf[15 + i * 6], recvBuf[16 + i * 6]);
-    Debug("{}:{} YC address:{} val:{}", connIP, connPort,
-          std::to_string(address), std::to_string(fVal));
-    std::cout << "YC address:" + std::to_string(address) +
-                     " val:" + std::to_string(fVal)
-              << std::endl;
-    spotValiMap.insert(
-        std::make_pair(std::to_string(address), std::to_string(fVal)));
+    Debug("{}:{} YC address:{} val:{}", connIP, connPort, std::to_string(address), std::to_string(fVal));
+    std::cout << "YC address:" + std::to_string(address) + " val:" + std::to_string(fVal) << std::endl;
+    spotValiMap.insert(std::make_pair(std::to_string(address), std::to_string(fVal)));
   }
   SetValToSpotValueManager(spotValiMap);
 
@@ -430,15 +412,10 @@ int IEC104model::analogElectric() {
       if ((18 + i * 5) >= recvBuf.size()) {
         break;
       }
-      float fVal = Char4ToFloat(recvBuf[15 + i * 5], recvBuf[16 + i * 5],
-                                recvBuf[17 + i * 5], recvBuf[18 + i * 5]);
-      Debug("{}:{} Dianliang address:{} val:{}", connIP, connPort,
-            std::to_string(address), std::to_string(fVal));
-      std::cout << "Dianliang address:" + std::to_string(address) +
-                       " val:" + std::to_string(fVal)
-                << std::endl;
-      spotValiMap.insert(
-          std::make_pair(std::to_string(address), std::to_string(fVal)));
+      float fVal = Char4ToFloat(recvBuf[15 + i * 5], recvBuf[16 + i * 5], recvBuf[17 + i * 5], recvBuf[18 + i * 5]);
+      Debug("{}:{} Dianliang address:{} val:{}", connIP, connPort, std::to_string(address), std::to_string(fVal));
+      std::cout << "Dianliang address:" + std::to_string(address) + " val:" + std::to_string(fVal) << std::endl;
+      spotValiMap.insert(std::make_pair(std::to_string(address), std::to_string(fVal)));
       address++;
     }
   }
@@ -468,13 +445,9 @@ int IEC104model::allCallDigit() {
         continue;
       }
 
-      Debug("{}:{} YX address:{} val:{}", connIP, connPort,
-            std::to_string(address), std::to_string(iVal));
-      std::cout << "YX address:" + std::to_string(address) +
-                       " val:" + std::to_string(iVal)
-                << std::endl;
-      spotValiMap.insert(
-          std::make_pair(std::to_string(address), std::to_string(iVal)));
+      Debug("{}:{} YX address:{} val:{}", connIP, connPort, std::to_string(address), std::to_string(iVal));
+      std::cout << "YX address:" + std::to_string(address) + " val:" + std::to_string(iVal) << std::endl;
+      spotValiMap.insert(std::make_pair(std::to_string(address), std::to_string(iVal)));
       address++;
     }
   } else {
@@ -490,13 +463,9 @@ int IEC104model::allCallDigit() {
       } else {
         continue;
       }
-      Debug("{}:{} YX address:{} val:{}", connIP, connPort,
-            std::to_string(address), std::to_string(iVal));
-      std::cout << "YX address:" + std::to_string(address) +
-                       " val:" + std::to_string(iVal)
-                << std::endl;
-      spotValiMap.insert(
-          std::make_pair(std::to_string(address), std::to_string(iVal)));
+      Debug("{}:{} YX address:{} val:{}", connIP, connPort, std::to_string(address), std::to_string(iVal));
+      std::cout << "YX address:" + std::to_string(address) + " val:" + std::to_string(iVal) << std::endl;
+      spotValiMap.insert(std::make_pair(std::to_string(address), std::to_string(iVal)));
     }
   }
 
@@ -517,15 +486,10 @@ int IEC104model::allCallAnalog() {
       if ((18 + i * 5) >= recvBuf.size()) {
         break;
       }
-      fVal = Char4ToFloat(recvBuf[15 + i * 5], recvBuf[16 + i * 5],
-                          recvBuf[17 + i * 5], recvBuf[18 + i * 5]);
-      Debug("{}:{} YC address:{} val:{}", connIP, connPort,
-            std::to_string(address), std::to_string(fVal));
-      std::cout << "YC address:" + std::to_string(address) +
-                       " val:" + std::to_string(fVal)
-                << std::endl;
-      spotValiMap.insert(
-          std::make_pair(std::to_string(address), std::to_string(fVal)));
+      fVal = Char4ToFloat(recvBuf[15 + i * 5], recvBuf[16 + i * 5], recvBuf[17 + i * 5], recvBuf[18 + i * 5]);
+      Debug("{}:{} YC address:{} val:{}", connIP, connPort, std::to_string(address), std::to_string(fVal));
+      std::cout << "YC address:" + std::to_string(address) + " val:" + std::to_string(fVal) << std::endl;
+      spotValiMap.insert(std::make_pair(std::to_string(address), std::to_string(fVal)));
       address++;
     }
   } else {
@@ -534,15 +498,10 @@ int IEC104model::allCallAnalog() {
         break;
       }
       address = Char2ToUShort(recvBuf[12 + i * 8], recvBuf[13 + i * 8]);
-      fVal = Char4ToFloat(recvBuf[15 + i * 8], recvBuf[16 + i * 8],
-                          recvBuf[17 + i * 8], recvBuf[18 + i * 8]);
-      Debug("{}:{} YC address:{} val:{}", connIP, connPort,
-            std::to_string(address), std::to_string(fVal));
-      std::cout << "YC address:" + std::to_string(address) +
-                       " val:" + std::to_string(fVal)
-                << std::endl;
-      spotValiMap.insert(
-          std::make_pair(std::to_string(address), std::to_string(fVal)));
+      fVal = Char4ToFloat(recvBuf[15 + i * 8], recvBuf[16 + i * 8], recvBuf[17 + i * 8], recvBuf[18 + i * 8]);
+      Debug("{}:{} YC address:{} val:{}", connIP, connPort, std::to_string(address), std::to_string(fVal));
+      std::cout << "YC address:" + std::to_string(address) + " val:" + std::to_string(fVal) << std::endl;
+      spotValiMap.insert(std::make_pair(std::to_string(address), std::to_string(fVal)));
     }
   }
 
@@ -659,8 +618,7 @@ int IEC104model::RecvData() {
   return CommandStatus::kStatusOK;
 }
 
-void IEC104model::SetValToSpotValueManager(
-    std::map<std::string, std::string> spotValiMap) {
+void IEC104model::SetValToSpotValueManager(std::map<std::string, std::string> spotValiMap) {
   if (spotValiMap.size() == 0) {
     return;
   }
@@ -670,6 +628,9 @@ void IEC104model::SetValToSpotValueManager(
   brdVal.status = XbrotherStatus::Normal;
   brdVal.value = std::to_string((int)brdVal.status);
   brdVal.timestamp = std::time(nullptr);
+  auto now = std::chrono::system_clock::now();
+  auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+  brdVal.time_ms = static_cast<uint64_t>(now_ms);
 
   std::vector<SpotValue> valList;
 
@@ -691,8 +652,7 @@ void IEC104model::SetValToSpotValueManager(
 }
 
 bool IEC104model::CanExecCommand(RequestType reqType) {
-  std::chrono::_V2::system_clock::time_point nowTime =
-      std::chrono::system_clock::now();
+  std::chrono::_V2::system_clock::time_point nowTime = std::chrono::system_clock::now();
   std::time_t timeNow = std::chrono::_V2::system_clock::to_time_t(nowTime);
 
   for (auto &cmdStruct : cmdInfosVec) {
@@ -706,8 +666,7 @@ bool IEC104model::CanExecCommand(RequestType reqType) {
 }
 
 bool IEC104model::SetNextExecTime(RequestType reqType) {
-  std::chrono::_V2::system_clock::time_point nowTime =
-      std::chrono::system_clock::now();
+  std::chrono::_V2::system_clock::time_point nowTime = std::chrono::system_clock::now();
   std::time_t timeNow = std::chrono::_V2::system_clock::to_time_t(nowTime);
   for (auto &cmdStruct : cmdInfosVec) {
     if (cmdStruct->reqType == reqType) {

@@ -32,7 +32,7 @@ int SnmpV3PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus st
   std::vector<SpotValue> valList;
 
   SnmpRequestPacket& req = dynamic_cast<SnmpRequestPacket&>(*(command.request_));
-  Pdu pdu = req.getpdu();  
+  Pdu pdu = req.getpdu();
   SnmpCommand& snmpCmd = dynamic_cast<SnmpCommand&>(command);
 
   Vb vb;
@@ -71,7 +71,7 @@ int SnmpV3PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus st
       Oid oid_rsp;
       vb.get_oid(oid_rsp);
       auto oid = oid_rsp.get_printable();
-      Debug("snmp get oid:{}  val_str:{}",oid, val_str);
+      Debug("snmp get oid:{}  val_str:{}", oid, val_str);
 
       //如果是写命令，snmp应该将写指令的内容返回，以此判断写指令是否执行成功
       if (command.command_type_ == CommandType::WriteCommand) {
@@ -143,6 +143,9 @@ int SnmpV3PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus st
       brdVal.status = brd->status_.Value();
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
+      auto now = std::chrono::system_clock::now();
+      auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+      brdVal.time_ms = static_cast<uint64_t>(now_ms);
       SpotValueManager::Instance().AddValue(brdVal, valList);
     }
   }
@@ -241,13 +244,13 @@ CommandStatus SnmpV3PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transf
   }
   command.retryNum_++;
 
-  if(nullptr == command.request_){
+  if (nullptr == command.request_) {
     Error("snmp request is null");
     return CommandStatus::kStatusSkiped;
-  } 
+  }
   SnmpRequestPacket& req = dynamic_cast<SnmpRequestPacket&>(*(command.request_));
   int status = req.wrap();
-  if(0!= status){
+  if (0 != status) {
     Error("snmp request wrap failed");
     return CommandStatus::kStatusSendFail;
   }
@@ -256,11 +259,11 @@ CommandStatus SnmpV3PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transf
     Error("snmp session create failed status:{}", status);
     return CommandStatus::kStatusSendFail;
   }
-  snmp.set_mpv3 (req.getv3pm());
+  snmp.set_mpv3(req.getv3pm());
   auto ut = req.getUTarget();
-  SnmpTarget *tg = &ut;
+  SnmpTarget* tg = &ut;
   status = snmp.get(req.getpdu(), *tg);
-  Debug("snmp get pdu count:{}  status:{}  msg:{}", req.getpdu().get_vb_count(), status, snmp.error_msg( status));
+  Debug("snmp get pdu count:{}  status:{}  msg:{}", req.getpdu().get_vb_count(), status, snmp.error_msg(status));
   if (status != SNMP_CLASS_SUCCESS) {
     req.freeV3mp();
     return CommandStatus::kStatusNoResponse;
