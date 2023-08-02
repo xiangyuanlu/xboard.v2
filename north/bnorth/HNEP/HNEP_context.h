@@ -2,7 +2,6 @@
 
 #include "HNEP_client_center.h"
 #include "HNEP_conf.h"
-#include "HNEP_context.h"
 #include "HNEP_rule_center.h"
 #include "HNEP_server.h"
 #include "alarm/b_alarm_mgr.h"
@@ -24,20 +23,18 @@ class HNEPContext {
       : cfg(nullptr),
         spotCache(nullptr),
         resourceMgr(nullptr),
-        ruleMgr(nullptr),
         alarmMgr(nullptr),
         storageMgr(nullptr),
         ftpServerMgr(nullptr),
         server(nullptr),
         clientMgr(nullptr) {}
 
-  HNEPContext(HNEPConf* incfg, SpotCache* inspotCache, HNEPResourceMgr* inresourceMgr, HNEPRuleDataMgr* inruleMgr,
-              BAlarmMgr* inalarmMgr, StorageMgr* instorageMgr, BFtpServerMgr* inftpServerMgr, HNEPServer* inserver,
+  HNEPContext(HNEPConf* incfg, SpotCache* inspotCache, HNEPResourceMgr* inresourceMgr, BAlarmMgr* inalarmMgr,
+              StorageMgr* instorageMgr, BFtpServerMgr* inftpServerMgr, HNEPServer* inserver,
               HNEPClientCenter* inclientMgr)
       : cfg(incfg),
         spotCache(inspotCache),
         resourceMgr(inresourceMgr),
-        ruleMgr(inruleMgr),
         alarmMgr(inalarmMgr),
         storageMgr(instorageMgr),
         ftpServerMgr(inftpServerMgr),
@@ -47,12 +44,10 @@ class HNEPContext {
   HNEPConf* cfg;                 //配置
   SpotCache* spotCache;          //测点
   HNEPResourceMgr* resourceMgr;  //资源
-  HNEPRuleDataMgr* ruleMgr;      //规则
 
   BAlarmMgr* alarmMgr;          //告警
   StorageMgr* storageMgr;       //存储
   BFtpServerMgr* ftpServerMgr;  // FTP服务
-
   HNEPServer* server;           //服务端
   HNEPClientCenter* clientMgr;  //客户端
 

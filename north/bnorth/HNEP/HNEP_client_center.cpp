@@ -100,7 +100,7 @@ void HNEPClientCenter::ProcessCurrAlarms() {
         std::set<std::string> alarmDirty;
         auto alarmInfos = GetCurrAlarms();
         for (auto& clientIt : m_id2client) {
-          clientIt.second->UploadCurrAlarms(alarmInfos, alarmDirty);
+          // clientIt.second->UploadCurrAlarms(alarmInfos, alarmDirty);
         }
         if (!alarmDirty.empty()) {
           //用于减少检查时间
@@ -158,7 +158,7 @@ void HNEPClientCenter::DispatchFailedAlarms() {
     bool sendSuccess = true;
     while (sendSuccess && beginPos < queueSize) {
       auto alarmInfos = GetFailedAlarms(beginPos);
-      sendSuccess = clientIt.second->ReUploadAlarm(alarmInfos);
+      // sendSuccess = clientIt.second->ReUploadAlarm(alarmInfos);
       if (sendSuccess) beginPos += alarmInfos.size();
     }
   }
@@ -172,7 +172,7 @@ void HNEPClientCenter::CheckExpiredAlarms() {
     std::lock_guard<std::mutex> lock(m_queueMtx);
     for (auto alarmIt = m_failedAlarmQueue.rbegin(); alarmIt != m_failedAlarmQueue.rend(); alarmIt++) {
       auto alarmPtr = *alarmIt;
-      auto timeHour = GetTimeSpent(alarmPtr->StartTime, 'H');
+      auto timeHour = GetTimeSpent(alarmPtr->AlarmTime, 'H');
       if (timeHour < m_context->cfg->alarmConf.unreportedRetentionHour) break;
       Info("bnorth: alarm {} stored {}/{}(max) hours will be discarded", alarmPtr->SerialNo, timeHour,
            m_context->cfg->alarmConf.unreportedRetentionHour);

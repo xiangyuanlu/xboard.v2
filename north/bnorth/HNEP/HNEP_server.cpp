@@ -185,7 +185,7 @@ std::shared_ptr<UserData> HNEPServer::SetPoint(const std::shared_ptr<UserData>& 
       DOContainer spotContainer;
       TSignalMeasurementId tSignalMeasurementId = {t_Semaphore.ID, t_Semaphore.SignalNumber};
       if (m_context->resourceMgr->GetSpot(deviceTSemaphores.ID, t_Semaphore.GetSPID(), spotContainer) &&
-          HNEPCenter().GetInstance().Control(spotContainer.GetResourceID(), spotContainer.GetDOValue(), errCause)) {
+          HNEPCenter::GetInstance().Control(spotContainer.GetResourceID(), spotContainer.GetDOValue(), errCause)) {
         deviceSetResults.SuccessList.emplace_back(tSignalMeasurementId);
         continue;
       }
@@ -209,17 +209,16 @@ std::shared_ptr<UserData> HNEPServer::GetThreshold(const std::shared_ptr<UserDat
     m_context->resourceMgr->GetAllResource(respInfo);
   } else {
     for (const auto& deviceID : reqInfo.devices) {
-      if (deviceID.SPIDs.empty()) continue;
       bool getSuccess = deviceID.ID.empty()
                             //获取指定设备全部测点的情况
                             ? m_context->resourceMgr->GetSpots(deviceID.ID, respInfo)
                             //同时指定了设备和测点的情况
-                            : m_context->resourceMgr->GetSpots(deviceID.ID, deviceID.IDs, respInfo);
+                            : m_context->resourceMgr->GetSpots(deviceID.ID, deviceID.GetSPIDS(), respInfo);
       //这里失败一定是设备ID不存在
       if (getSuccess) {
         respInfo.Values.devices.back().ID = deviceID.ID;
       } else {
-        respInfo.FailureCode = EnmuFailure::DEVICEID_ERROR;
+        // respInfo.FailureCode = EnmuFailure::DEVICEID_ERROR;
         respInfo.Result = EnumResult::FAILURE;
       }
     }
@@ -260,12 +259,12 @@ std::shared_ptr<UserData> HNEPServer::SetFTP(const std::shared_ptr<UserData>& re
   req->GetObject(reqInfo);
   SetFTPAckInfo respInfo;
   respInfo.FSUID = reqInfo.FSUID;
-  if (!reqInfo.UserName.empty() && !reqInfo.Password.empty()) {
+  if (!reqInfo.UserName.empty() && !reqInfo.PassWord.empty()) {
     //设在配置
     FTPConfig ftpCfg;
     m_context->ftpServerMgr->GetFTPInfo(ftpCfg);
     ftpCfg.scUser.userName = reqInfo.UserName;
-    ftpCfg.scUser.userPwd = reqInfo.Password;
+    ftpCfg.scUser.userPwd = reqInfo.PassWord;
     m_context->ftpServerMgr->SetFTPInfo(ftpCfg);
     respInfo.Result = EnumResult::SUCCESS;
     Info("bnorth  SetSUFtp  success");
@@ -290,7 +289,7 @@ std::shared_ptr<UserData> HNEPServer::TimeCheck(const std::shared_ptr<UserData>&
       reqInfo.Time.Second < 0 || reqInfo.Time.Second > 60) {
     // respInfo.FailureCode = "";
     respInfo.Result = EnumResult::FAILURE;
-    respInfo.FailureCode = EnmuFailure::DATA_FORMAT_ERROR;
+    // respInfo.FailureCode = EnmuFailure::DATA_FORMAT_ERROR;
     Error("data format  error");
   } else {
     xbrother::util::DateTime date;
@@ -321,9 +320,9 @@ std::shared_ptr<UserData> HNEPServer::GetFSUStatus(const std::shared_ptr<UserDat
   std::stringstream cpuStream, memStream;
   cpuStream << std::fixed << std::setprecision(2) << xbrother::util::GetCpuUsageRatio() << "%";
   memStream << std::fixed << std::setprecision(2) << xbrother::util::GetMemoryUsageRatio1() << "%";
-  respInfo.TFSUStatus.CPUUsage = cpuStream.str();
-  respInfo.TFSUStatus.MEMUsage = memStream.str();
-  respInfo.TFSUStatus.HardDiskUsage = "";
+  respInfo.TFSUStatus.CPUUsage = atof(cpuStream.str().c_str());
+  respInfo.TFSUStatus.MEMUsage = atof(memStream.str().c_str());
+  respInfo.TFSUStatus.HardDiskUsage = 0.f;
 
   return std::make_shared<UserData>(respInfo);
 }
@@ -363,17 +362,16 @@ std::shared_ptr<UserData> HNEPServer::GetStorageRule(const std::shared_ptr<UserD
     m_context->resourceMgr->GetAllResource(respInfo);
   } else {
     for (const auto& deviceID : reqInfo.devices) {
-      if (deviceID.SPIDs.empty()) continue;
       bool getSuccess = deviceID.ID.empty()
                             //获取指定设备全部测点的情况
                             ? m_context->resourceMgr->GetSpots(deviceID.ID, respInfo)
                             //同时指定了设备和测点的情况
-                            : m_context->resourceMgr->GetSpots(deviceID.ID, deviceID.IDs, respInfo);
+                            : m_context->resourceMgr->GetSpots(deviceID.ID, deviceID.GetSPIDS(), respInfo);
       //这里失败一定是设备ID不存在
       if (getSuccess) {
         respInfo.Values.devices.back().ID = deviceID.ID;
       } else {
-        respInfo.FailureCode = EnmuFailure::DEVICEID_ERROR;
+        // respInfo.FailureCode = EnmuFailure::DEVICEID_ERROR;
         respInfo.Result = EnumResult::FAILURE;
       }
     }

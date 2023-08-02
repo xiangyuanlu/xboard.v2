@@ -15,8 +15,10 @@ target_sources(${TARGET_NAME} PRIVATE
 ./HNEP_client.cpp
 ./HNEP_api_helper.cpp
 ./HNEP_context.cpp
-# ./HNEP_message.cpp
+./HNEP_message.cpp
 ./HNEP_util.cpp
+./hnep_file/hnep_file_csv.cpp
+./HNEP_rule_dispatch.cpp
 # ./HNEP_stdconfig_option.cpp
 # ./HNEP_rule_center.cpp
 )

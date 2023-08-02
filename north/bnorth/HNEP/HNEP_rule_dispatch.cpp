@@ -17,8 +17,8 @@ bool HNEPSpotData::LoadAll(
       spotData.deviceName = deviceSpotIt.second.deviceData.DeviceName;
       spotData.resourceID = spotIt.second.resourceID;
       spotData.spotAttr = spotIt.second.spotData.spotMessage;
-      HNEPRuleDispatch::HNEPResource2AlarmRule(spotData, alarmRule);
-      HNEPRuleDispatch::HNEPResource2StorageRule(spotData, stoargeRule);
+      HNEPRuleDispatch::Resource2AlarmRule(spotData, alarmRule);
+      HNEPRuleDispatch::Resource2StorageRule(spotData, stoargeRule);
       AlarmDataConvert::BitchBAlarmRule2Json(alarmRule, alarmJs);
       StorageDataConvert::BitchBStorage2Json(stoargeRule, storageJs);
     }
@@ -44,35 +44,37 @@ void HNEPRuleDispatch::FinishParse(size_t count) {
 }
 
 void HNEPRuleDispatch::Resource2AlarmRule(const HNEPResourceData &hnepData, BAlarmRule &objRule) {
-  objRule.alarmLevel = int(hnepData.AlarmLevel);
-  objRule.alarmOperator = hnepData.Operator;
-  objRule.alarmthreshold = atof(hnepData.AlarmThreshold.c_str());
+  objRule.alarmLevel = int(hnepData.spotAttr.AlarmLevel);
+  objRule.alarmOperator = hnepData.spotAttr.Operator;
+  objRule.alarmthreshold = atof(hnepData.spotAttr.AlarmThreshold.c_str());
   objRule.alarmType = "Threshold";
-  objRule.desc = hnepData.SignalName;
-  objRule.endDelay = hnepData.EndDelay;
-  objRule.hysteresis = atof(hnepData.Hysteresis.c_str());
-  objRule.name = hnepData.SignalName;
-  objRule.option = hnepData.OptionID;
+  objRule.desc = hnepData.spotAttr.SignalName;
+  objRule.endDelay = hnepData.spotAttr.EndDelay;
+  objRule.hysteresis = atof(hnepData.spotAttr.Hysteresis.c_str());
+  objRule.name = hnepData.spotAttr.SignalName;
+  objRule.option = hnepData.spotAttr.OptionID;
   AlarmDataConvert::GetContraryOpString(objRule.alarmOperator, objRule.recoverOperator);
   objRule.recovethreshold = objRule.alarmthreshold;
-  objRule.ruleId = hnepData.DeviceID + "-" + hnepData.SignalID + "-" + std::to_string(hnepData.SignalNumber);
-  objRule.startDelay = hnepData.StartDelay;
+  objRule.ruleId =
+      hnepData.deviceID + "-" + hnepData.spotAttr.SignalID + "-" + std::to_string(hnepData.spotAttr.SignalNumber);
+  objRule.startDelay = hnepData.spotAttr.StartDelay;
 }
 
 void HNEPRuleDispatch::Resource2StorageRule(const HNEPResourceData &hnepData, BStorageRule &objRule) {
-  objRule.absoluteVal = hnepData.AbsoluteVal;
-  objRule.deviceId = hnepData.DeviceID;
-  objRule.deviceName = hnepData.DeviceName;
-  objRule.intervalVal = hnepData.Period.c_str();
-  objRule.option = hnepData.OptionID;
-  objRule.percentVal = hnepData.RelativeVal;
+  objRule.absoluteVal = atof(hnepData.spotAttr.AbsoluteVal.c_str());
+  objRule.deviceId = hnepData.deviceID;
+  objRule.deviceName = hnepData.deviceName;
+  objRule.intervalVal = hnepData.spotAttr.Period;
+  objRule.option = hnepData.spotAttr.OptionID;
+  objRule.percentVal = atof(hnepData.spotAttr.RelativeVal.c_str());
   objRule.reId = hnepData.resourceID;
-  objRule.ruleId = hnepData.DeviceID + "-" + hnepData.SignalID + "-" + std::to_string(hnepData.SignalNumber);
-  objRule.SPID = hnepData.SignalID;
-  objRule.SPName = hnepData.SignalName;
-  objRule.SPNum = hnepData.SignalNumber;
-  objRule.SPType = hnepData.SignalType;
-  objRule.storageReftime = hnepData.StorageRefTime;
+  objRule.ruleId =
+      hnepData.deviceID + "-" + hnepData.spotAttr.SignalID + "-" + std::to_string(hnepData.spotAttr.SignalNumber);
+  objRule.SPID = hnepData.spotAttr.SignalID;
+  objRule.SPName = hnepData.spotAttr.SignalName;
+  objRule.SPNum = hnepData.spotAttr.SignalNumber;
+  objRule.SPType = std::to_string(int(hnepData.spotAttr.SPType));
+  objRule.storageReftime = hnepData.spotAttr.StorageRefTime;
 }
 }  // namespace xboard
 }  // namespace xbrother

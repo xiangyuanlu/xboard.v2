@@ -55,7 +55,7 @@ struct TSemaphore : public ISpotContainer<SpotAttr> {
 };
 
 //信号量的门限值的结构
-struct TThreshold {
+struct TThresholdInfo {
   std::string ID;         // 监控点ID
   std::string NMAlarmID;  // 网管告警编号（告警标准化编号）
   float Threshold;        // 告警门限值
@@ -65,7 +65,7 @@ struct TThreshold {
   XPACK(X(F(ATTR), Type, ID, SignalNumber, Threshold, AlarmLevel, NMAlarmID));
 };
 
-struct TStorageRule {
+struct TStorageRuleInfo {
   std::string ID;              //监控点ID
   float AbsoluteVal;           //绝对阀值注3
   float RelativeVal;           //百分比阀值注3
@@ -275,7 +275,7 @@ using GetThresholdInfo = DeviceListInfo<DeviceSignalIDs>;
 //获取监控点门限数据回复GET_THRESHOLD_ACK
 struct DevicesTThreshold {
   std::string ID;
-  std::vector<TThreshold> TThreshold;
+  std::vector<TThresholdInfo> TThreshold;
   XPACK(X(F(ATTR), ID), A(TThreshold, "xml:TThreshold,sbs"));
 };
 // using GetThresholdAckInfo = CommonACKInfo<DeviceList<DevicesTThreshold>>;
@@ -287,7 +287,7 @@ struct GetThresholdAckInfo : public CommonACKInfo<DeviceList<DevicesTThreshold>>
 };
 
 //写监控点门限数据SET_THRESHOLD
-using SetThresholdInfo = SimpleValuesInfo<DeviceList<TThreshold>>;
+using SetThresholdInfo = SimpleValuesInfo<DeviceList<TThresholdInfo>>;
 
 //写监控点门限数据回复SET_THRESHOLD_ACK
 using SetThresholdAckInfo = DeviceListACKInfo<DeviceSetResults>;
@@ -318,7 +318,7 @@ struct GetFTPAckInfo {
   std::string FSUID;         // FSUID号
   std::string UserName;      //用户登录名
   std::string PassWord;      //密码
-  std::string Result;        //成功/失败
+  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
   std::string FailureCause;  //失败原因(厂家自定义)，当取值Result为1时，FailureCause取值为‘NULL’
   XPACK(O(FSUID, UserName, PassWord, Result, FailureCause));
 };
@@ -396,7 +396,7 @@ struct SetDevConfDataAckInfo {
 using GetStorageRuleInfo = DeviceListInfo<DeviceSignalIDs>;
 struct DevicesTStorage {
   std::string ID;
-  std::vector<TStorageRule> TStorageRule;
+  std::vector<TStorageRuleInfo> TStorageRule;
   XPACK(X(F(ATTR), ID), A(TStorageRule, "xml:TStorageRule,sbs"));
 };
 
@@ -407,7 +407,7 @@ struct GetStorageRuleAckInfo : public CommonACKInfo<DeviceList<DevicesTStorage>>
   bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
 };
 //写监控点存储规则
-using SetStorageRuleInfo = SimpleValuesInfo<DeviceList<TStorageRule>>;
+using SetStorageRuleInfo = SimpleValuesInfo<DeviceList<TStorageRuleInfo>>;
 using SetStorageRuleAckInfo = DeviceListACKInfo<DeviceSetResults>;
 
 }  // namespace xboard
