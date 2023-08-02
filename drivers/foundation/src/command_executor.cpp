@@ -95,7 +95,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       brdVal.status = brd->status_.Value();
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
-      brdval.time_ms = static_cast<uint64_t>(now_ms);
+      brdVal.time_ms = static_cast<uint64_t>(now_ms);
       brdVal.collect_ms = static_cast<uint64_t>(now_ms);
       SpotValueManager::Instance().AddValue(brdVal, valList);
     }
