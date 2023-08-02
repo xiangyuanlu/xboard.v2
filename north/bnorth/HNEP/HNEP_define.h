@@ -77,7 +77,7 @@ class AttributeLabel {
   constexpr static const char *DevDescribe = "DevDescribe";
   constexpr static const char *ConfRemark = "ConfRemark";
 
-  constexpr static const char *SPID = "SPID";  //无该字段，使用SignalID+SignalNumber
+  constexpr static const char *SPID = "SPID";  //无该字段，使用SignalID空格SignalNumber
   constexpr static const char *SignalID = "SignalID";
   constexpr static const char *SignalNumber = "SignalNumber";
   constexpr static const char *SignalName = "SignalName";

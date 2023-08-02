@@ -69,10 +69,10 @@ bool HNEPApiHelper::GetFixedOption(nlohmann::json& optionJson) {
   auto FSU_MACIt = optionJson.find(HNEPDefine::FSU_MAC);
 
   if (FSU_VERSIONIt == optionJson.end() || FSU_MACIt == optionJson.end() ||
-      std::string(*FSU_VERSIONIt) != m_cfg->localInfoConf.FSUVER ||
-      std::string(*FSU_MACIt) != m_cfg->localInfoConf.FSUMAC) {
-    optionJson[HNEPDefine::FSU_VERSION] = m_cfg->localInfoConf.FSUVER;
-    optionJson[HNEPDefine::FSU_MAC] = m_cfg->localInfoConf.FSUMAC;
+      std::string(*FSU_VERSIONIt) != m_context->cfg->localInfoConf.FSUVER ||
+      std::string(*FSU_MACIt) != m_context->cfg->localInfoConf.FSUMAC) {
+    optionJson[HNEPDefine::FSU_VERSION] = m_context->cfg->localInfoConf.FSUVER;
+    optionJson[HNEPDefine::FSU_MAC] = m_context->cfg->localInfoConf.FSUMAC;
     return true;
   }
   return false;
@@ -95,21 +95,22 @@ bool HNEPApiHelper::GetGlobalOption(nlohmann::json& optionJson) {
   if (FSU_IDIt == optionJson.end() || FSU_IPIt == optionJson.end() || FSU_PORTIt == optionJson.end() ||
       FSU_ADDRESSIt == optionJson.end() || SITE_IDIt == optionJson.end() || SITE_NAMEIt == optionJson.end() ||
       ROOM_IDIt == optionJson.end() || ROOM_NAMEIt == optionJson.end() ||
-      std::string(*FSU_IDIt) != m_cfg->localInfoConf.FSUID || std::string(*FSU_IPIt) != m_cfg->localInfoConf.FSUIP ||
-      std::string(*FSU_PORTIt) != m_cfg->serverOption->port ||
-      std::string(*FSU_ADDRESSIt) != m_cfg->serverOption->address ||
-      std::string(*SITE_IDIt) != m_cfg->localInfoConf.SiteID ||
-      std::string(*SITE_NAMEIt) != m_cfg->localInfoConf.SiteName ||
-      std::string(*ROOM_IDIt) != m_cfg->localInfoConf.RoomID ||
-      std::string(*ROOM_NAMEIt) != m_cfg->localInfoConf.RoomName) {
-    optionJson[HNEPDefine::FSU_ID] = m_cfg->localInfoConf.FSUID;
-    optionJson[HNEPDefine::FSU_IP] = m_cfg->localInfoConf.FSUIP;
-    optionJson[HNEPDefine::FSU_PORT] = m_cfg->serverOption->port;
-    optionJson[HNEPDefine::FSU_ADDRESS] = m_cfg->serverOption->address;
-    optionJson[HNEPDefine::SITE_ID] = m_cfg->localInfoConf.SiteID;
-    optionJson[HNEPDefine::SITE_NAME] = m_cfg->localInfoConf.SiteName;
-    optionJson[HNEPDefine::ROOM_ID] = m_cfg->localInfoConf.RoomID;
-    optionJson[HNEPDefine::ROOM_NAME] = m_cfg->localInfoConf.RoomName;
+      std::string(*FSU_IDIt) != m_context->cfg->localInfoConf.FSUID ||
+      std::string(*FSU_IPIt) != m_context->cfg->localInfoConf.FSUIP ||
+      std::string(*FSU_PORTIt) != m_context->cfg->serverOption->port ||
+      std::string(*FSU_ADDRESSIt) != m_context->cfg->serverOption->address ||
+      std::string(*SITE_IDIt) != m_context->cfg->localInfoConf.SiteID ||
+      std::string(*SITE_NAMEIt) != m_context->cfg->localInfoConf.SiteName ||
+      std::string(*ROOM_IDIt) != m_context->cfg->localInfoConf.RoomID ||
+      std::string(*ROOM_NAMEIt) != m_context->cfg->localInfoConf.RoomName) {
+    optionJson[HNEPDefine::FSU_ID] = m_context->cfg->localInfoConf.FSUID;
+    optionJson[HNEPDefine::FSU_IP] = m_context->cfg->localInfoConf.FSUIP;
+    optionJson[HNEPDefine::FSU_PORT] = m_context->cfg->serverOption->port;
+    optionJson[HNEPDefine::FSU_ADDRESS] = m_context->cfg->serverOption->address;
+    optionJson[HNEPDefine::SITE_ID] = m_context->cfg->localInfoConf.SiteID;
+    optionJson[HNEPDefine::SITE_NAME] = m_context->cfg->localInfoConf.SiteName;
+    optionJson[HNEPDefine::ROOM_ID] = m_context->cfg->localInfoConf.RoomID;
+    optionJson[HNEPDefine::ROOM_NAME] = m_context->cfg->localInfoConf.RoomName;
     return true;
   }
   return false;
@@ -118,12 +119,12 @@ bool HNEPApiHelper::GetGlobalOption(nlohmann::json& optionJson) {
 //设置动态参数
 bool HNEPApiHelper::SetDynamicOption(const XnorthOption& northOption, std::string& result) {
   nlohmann::json optionJson = nlohmann::json::parse(northOption.option());
-  bool updateFlag = m_clientMgr->GetClientOption(northOption.id(), optionJson);
+  bool updateFlag = m_context->clientMgr->GetClientOption(northOption.id(), optionJson);
   if (GetFixedOption(optionJson)) updateFlag = true;
   if (GetGlobalOption(optionJson)) updateFlag = true;
 
   //可能被SC修改的信息
-  if (m_server->GetOption(optionJson)) updateFlag = true;
+  if (m_context->server->GetOption(optionJson)) updateFlag = true;
   if (updateFlag) {
     XnorthOption northOptionCopy;
     northOptionCopy.CopyFrom(northOption);
@@ -182,8 +183,8 @@ void HNEPApiHelper::GetClientOptions(std::string& result) {
       optionJson["name"] = clientPtr->GetName();
       optionJson["status"] = HNEPClient::GetStatusDescription(clientPtr->GetClientState());
 
-      optionJson[HNEPDefine::FSU_ID] = m_cfg->localInfoConf.FSUID;
-      optionJson[HNEPDefine::FSU_MAC] = m_cfg->localInfoConf.FSUMAC;
+      optionJson[HNEPDefine::FSU_ID] = m_context->cfg->localInfoConf.FSUID;
+      optionJson[HNEPDefine::FSU_MAC] = m_context->cfg->localInfoConf.FSUMAC;
       arrayJson.emplace_back(clientConfig);
     }
   }

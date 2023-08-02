@@ -23,7 +23,8 @@ bool HNEPIDAccessor::LoadIndex(const std::unordered_map<std::string, int>& heade
 bool HNEPIDAccessor::LoadRow(const std::vector<std::string>& rowData) {
   m_resourceID = rowData[m_ResourceIDIndex];
   m_thirdDid = rowData[m_ThirdDidIndex];
-  m_SPID = rowData[m_SignalIDIndex] + rowData[m_SignalNumberIndex];
+  //使用SignalID空格SignalNumber作为SPID
+  m_SPID = rowData[m_SignalIDIndex] + ' ' + rowData[m_SignalNumberIndex];
   return true;
 }
 

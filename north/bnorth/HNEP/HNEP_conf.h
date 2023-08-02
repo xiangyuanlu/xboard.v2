@@ -20,7 +20,7 @@ struct SUInfoConf {
 struct DebugConf {
   int registerCycle;  //注册失败时的注册周期
   bool varifySign;    //验证签名
-  XPACK(O(commandList, debugInterval, registerCycle, varifySign));
+  XPACK(O(registerCycle, varifySign));
 };
 
 struct AlarmConf {

@@ -5,7 +5,7 @@
 namespace xbrother {
 namespace xboard {
 
-#define NULL_FAILURE_CAUSE "NULL"
+#define NULL_VALUE "NULL"
 
 //报文返回结果
 enum class EnumResult {

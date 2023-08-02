@@ -8,7 +8,6 @@ PS：
 #include <nlohmann/json.hpp>
 
 #include "HNEP_define.h"
-#include "HNEP_enum.h"
 #include "resource/resource_container.h"
 #include "third_party/xpack-1.0.2/xml.h"
 
@@ -40,7 +39,7 @@ struct TSignalMeasurementId {
 };
 
 //信号量的值的结构
-struct TSemaphore {
+struct TSemaphore : public ISpotContainer<SpotAttr> {
   std::string ID;           // 监控点ID
   std::string MeasuredVal;  // 实测值。该字段对所有类型的信号数据均有效；当出现在SC->FSU操作中时，该字段置为“NULL”
   std::string SetupVal;  // 设置值。该字段只适用于遥调和遥控信号，并且只在SC->FSU操作中有效，其余情况下置为“NULL”
@@ -48,6 +47,10 @@ struct TSemaphore {
   short SignalNumber;    // 同设备同类监控点顺序号
   EnumType Type;         // 数据类型
   EnumState Status;      // 状态
+
+  bool LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
+  std::string GetSPID() const;
+
   XPACK(X(F(ATTR), Type, ID, SignalNumber, MeasuredVal, SetupVal, Status, Time));
 };
 
@@ -204,16 +207,11 @@ struct DeviceListInfo {
 /************************ 常用组合 ************************/
 
 //设备及其测点ID列表
-struct DeviceSPIDs {
-  std::string ID;                //设备ID
-  std::vector<std::string> IDs;  //测点ID列表
-  XPACK(X(F(ATTR), ID), A(IDs, "xml:ID,sbs"));
-};
-
 struct DeviceSignalIDs {
-  std::string ID;                         //设备ID
-  std::vector<TSignalMeasurementId> IDs;  //测点ID列表
-  XPACK(X(F(ATTR), ID), A(IDs, "xml:TSignalMeasurementId,sbs"));
+  std::string ID;                                //设备ID
+  std::vector<TSignalMeasurementId> TSignalIDs;  //测点ID列表
+  std::vector<std::string> GetSPIDS() const;
+  XPACK(X(F(ATTR), ID), A(TSignalIDs, "xml:TSignalMeasurementId,sbs"));
 };
 
 //设备及其监控点值列表
@@ -245,10 +243,16 @@ struct TAlarmList {
 using UploadAlarmInfo = SimpleValuesInfo<TAlarmList>;
 
 //获取监控点数据GET_DATA
-using GetDataInfo = DeviceListInfo<DeviceSPIDs>;
+using GetDataInfo = DeviceListInfo<DeviceSignalIDs>;
 
 //获取监控点数据回复GET_DATA_ACK
-using GetDataAckInfo = CommonACKInfo<DeviceList<DeviceTSemaphores>>;
+struct GetDataAckInfo : public CommonACKInfo<DeviceList<DeviceTSemaphores>>,
+                        public IAllResourceContainer<SpotAttr, DeviceAttr>,
+                        public ISpotsContainer<SpotAttr> {
+  //直接实现加载部分测点的方法，以记录加载失败的测点
+  bool LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) final;
+  bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
+};
 
 //写监控点值SET_POINT
 using SetPointInfo = SimpleValuesInfo<DeviceList<DeviceTSemaphores>>;
@@ -263,10 +267,10 @@ struct DeviceSetResults {
 };
 
 //写监控点值回复SET_POINT_ACK
-using SetSpotAckInfo = DeviceListACKInfo<DeviceSetResults>;
+using SetPointAckInfo = DeviceListACKInfo<DeviceSetResults>;
 
 //获取监控点门限数据GET_THRESHOLD
-using GetThresholdInfo = DeviceListInfo<DeviceSPIDs>;
+using GetThresholdInfo = DeviceListInfo<DeviceSignalIDs>;
 
 //获取监控点门限数据回复GET_THRESHOLD_ACK
 struct DevicesTThreshold {
@@ -395,7 +399,7 @@ struct DevicesTStorage {
   std::vector<TStorageRule> TStorageRule;
   XPACK(X(F(ATTR), ID), A(TStorageRule, "xml:TStorageRule,sbs"));
 };
-// using GetStorageRuleAckInfo = CommonACKInfo<DeviceList<TStorageRule>>;
+
 struct GetStorageRuleAckInfo : public CommonACKInfo<DeviceList<DevicesTStorage>>,
                                public IAllResourceContainer<SpotAttr, DeviceAttr>,
                                public ISpotsContainer<SpotAttr> {

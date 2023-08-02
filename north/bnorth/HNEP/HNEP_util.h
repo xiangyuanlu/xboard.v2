@@ -1,11 +1,15 @@
 #include <string>
 
 namespace xbrother {
+namespace xboard {
 namespace hnep_util {
-//检查设备ID是否泛指所有设备（广东电信：全为9表示获取SU的所有设备）
-bool CheckThridDIDRefersALL(const std::string& thridDid);
 
-//检查SPID是否泛指所有测点（广东电信：除首位外，其余未全为9表示获取该设备的所有测点）
-bool CheckSPIDRefersALL(const std::string& spid);
+//组合两种ID：使用SignalID空格SignalNumber作为SPID
+template <typename T>
+std::string CombineID(const std::string& strID, T numberID) {
+  return strID + ' ' + std::to_string(numberID);
+}
+
 }  // namespace hnep_util
+}  // namespace xboard
 }  // namespace xbrother

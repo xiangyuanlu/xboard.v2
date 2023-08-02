@@ -40,7 +40,7 @@ class HNEPCenter : public BPlatform {
 
   bool InitConfig();
 
-  bool InitResource();
+  bool InitModule();
 
   bool Stop();
 

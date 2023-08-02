@@ -1,5 +1,6 @@
 #include "HNEP_server.h"
 
+#include "HNEP_center.h"
 #include "HNEP_context.h"
 #include "HNEP_message.h"
 #include "HNEP_stdconfig_option.h"
@@ -120,7 +121,7 @@ void HNEPServer::InitMessageProxy() {
 std::shared_ptr<UserData> HNEPServer::MessageFilter(const std::shared_ptr<UserData>& req) {
   FSUInfo reqInfo;
   req->GetObject(reqInfo);
-  const std::string& localSUID = HNEPCenter::GetInstance().GetHNEPConfig()->localInfoConf.FSUID;
+  const std::string& localSUID = m_context->cfg->localInfoConf.FSUID;
   if (!reqInfo.FSUID.empty() && reqInfo.FSUID != localSUID) {
     Error("bnorth: unknown FSUID:{}, local: {}", reqInfo.FSUID, localSUID);
     CommonACKInfo respInfo;
@@ -133,9 +134,69 @@ std::shared_ptr<UserData> HNEPServer::MessageFilter(const std::shared_ptr<UserDa
   return nullptr;
 }
 
-std::shared_ptr<UserData> HNEPServer::GetData(const std::shared_ptr<UserData>& req) { return nullptr; }
+// 设备ID。当为空，则返回该FSU所监控的所有设备的监控点的值；这种情况下，忽略IDs参数（即监控点ID列表）。
+// 相应的监控点ID号。当为空，则返回该设备的所有监控点的值。
+std::shared_ptr<UserData> HNEPServer::GetData(const std::shared_ptr<UserData>& req) {
+  GetDataInfo reqInfo;
+  req->GetObject(reqInfo);
 
-std::shared_ptr<UserData> HNEPServer::SetPoint(const std::shared_ptr<UserData>& req) { return nullptr; }
+  GetDataAckInfo respInfo;
+  respInfo.FSUID = reqInfo.FSUID;
+  respInfo.Result = EnumResult::SUCCESS;
+  //获取全部测点的情况
+  if (reqInfo.devices.empty()) {
+    m_context->resourceMgr->GetAllResource(respInfo);
+  } else {
+    for (const auto& deviceSpotIDs : reqInfo.devices) {
+      bool getSuccess;
+      if (deviceSpotIDs.TSignalIDs.empty()) {
+        //获取指定设备全部测点的情况
+        getSuccess = m_context->resourceMgr->GetSpots(deviceSpotIDs.ID, respInfo);
+      } else {
+        //同时指定了设备和测点的情况
+        auto spids = deviceSpotIDs.GetSPIDS();
+        getSuccess = m_context->resourceMgr->GetSpots(deviceSpotIDs.ID, spids, respInfo);
+      }
+      //这里失败一定是设备ID不存在
+      if (getSuccess) {
+        respInfo.Values.devices.back().ID = deviceSpotIDs.ID;
+      } else {
+        respInfo.Result = EnumResult::FAILURE;
+      }
+    }
+  }
+  return std::make_shared<UserData>(respInfo);
+}
+
+std::shared_ptr<UserData> HNEPServer::SetPoint(const std::shared_ptr<UserData>& req) {
+  SetPointInfo reqInfo;
+  req->GetObject(reqInfo);
+  if (reqInfo.Values.devices.empty()) return nullptr;
+
+  SetPointAckInfo respInfo;
+  respInfo.FSUID = reqInfo.FSUID;
+  respInfo.Result = EnumResult::SUCCESS;
+  //每一组设备
+  for (auto& deviceTSemaphores : reqInfo.Values.devices) {
+    DeviceSetResults deviceSetResults;
+    deviceSetResults.ID = deviceTSemaphores.ID;
+    for (auto& t_Semaphore : deviceTSemaphores.TSemaphores) {
+      std::string errCause;
+      DOContainer spotContainer;
+      TSignalMeasurementId tSignalMeasurementId = {t_Semaphore.ID, t_Semaphore.SignalNumber};
+      if (m_context->resourceMgr->GetSpot(deviceTSemaphores.ID, t_Semaphore.GetSPID(), spotContainer) &&
+          HNEPCenter().GetInstance().Control(spotContainer.GetResourceID(), spotContainer.GetDOValue(), errCause)) {
+        deviceSetResults.SuccessList.emplace_back(tSignalMeasurementId);
+        continue;
+      }
+      respInfo.FailureCause = errCause;
+      deviceSetResults.FailList.emplace_back(tSignalMeasurementId);
+    }
+    respInfo.devices.emplace_back(deviceSetResults);
+  }
+  if (respInfo.FailureCause.empty()) respInfo.FailureCause = NULL_VALUE;
+  return std::make_shared<UserData>(respInfo);
+}
 
 std::shared_ptr<UserData> HNEPServer::GetThreshold(const std::shared_ptr<UserData>& req) {
   GetThresholdInfo reqInfo;

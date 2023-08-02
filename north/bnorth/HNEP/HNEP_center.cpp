@@ -33,7 +33,7 @@ int HNEPCenter::InitNorth(INorthPlatform* pl) {
   }
 
   m_ruleMgr = std::make_unique<HNEPRuleDataMgr>();
-  m_storageMgr = std::make_unique<HNEPStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.SUID);
+  m_storageMgr = std::make_unique<HNEPStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.FSUID);
   m_alarmMgr = std::make_unique<BAlarmMgr>();
 
   m_context.spotCache = &m_spotCache;
@@ -186,7 +186,7 @@ bool HNEPCenter::InitConfig() {
 //初始化资源
 //初始化耗时操作
 //在服务真正被启用时调用，以开启业务
-bool HNEPCenter::InitResource() {
+bool HNEPCenter::InitModule() {
   if (initialized) return true;
 
   auto suWsdlPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
