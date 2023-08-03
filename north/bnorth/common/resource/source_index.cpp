@@ -13,6 +13,7 @@ bool SourceIndex::Load(const std::string& indexFilePath) {
     indexs.emplace(key, std::atoi(std::string(subAndName[0]).c_str()));
     names.emplace(std::atoi(std::string(subAndName[0]).c_str()), std::string(subAndName[1]));
   }
+  indexSize = indexs.size();
   return true;
 }
 

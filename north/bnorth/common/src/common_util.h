@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <nlohmann/json.hpp>
+#include <set>
 
 namespace xbrother {
 
@@ -24,6 +25,17 @@ std::string TrimLeftZero(const std::string& str);
 std::string PaddingLeftZeros(const std::string& str, std::size_t formatSize);
 
 std::string GetTFCard();
+
+// vector,set等容器转化成string
+template <typename T>
+std::string ContainerDump(const T& tContainer) {
+  std::string result;
+  for (auto tValue : tContainer) {
+    result += tValue;
+    result.push_back(';');
+  }
+  return result;
+}
 
 template <typename T>
 T* GetOrAddTarget(std::vector<T>& targetContainer, const T& targetData) {

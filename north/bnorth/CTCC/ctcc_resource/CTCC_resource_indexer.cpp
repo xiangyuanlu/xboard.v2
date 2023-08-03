@@ -7,10 +7,12 @@ namespace xboard {
 
 //加载各个属性对应的索引
 bool CTCCResourceIndexer::Load(std::unordered_map<std::string, int>& sourceIndex) {
+  INDEXER_MEMBER_ASSIGN_1(ThirdDid)
   INDEXER_MEMBER_ASSIGN_1(DeviceName)
   INDEXER_MEMBER_ASSIGN_1(DeviceHLType)
   INDEXER_MEMBER_ASSIGN_1(DeviceType)
 
+  INDEXER_MEMBER_ASSIGN_1(SPID)
   INDEXER_MEMBER_ASSIGN_1(SPName)
   INDEXER_MEMBER_ASSIGN_1(SpNiceName)
   INDEXER_MEMBER_ASSIGN_1(SPType)
@@ -18,6 +20,7 @@ bool CTCCResourceIndexer::Load(std::unordered_map<std::string, int>& sourceIndex
   INDEXER_MEMBER_ASSIGN_1(SignalType)
   INDEXER_MEMBER_ASSIGN_1(AlarmMeanings)
   INDEXER_MEMBER_ASSIGN_1(NormalMeanings)
+  INDEXER_MEMBER_ASSIGN_1(ResourceID)
   INDEXER_MEMBER_ASSIGN_1(MapperValue)
 
   INDEXER_MEMBER_ASSIGN_1(Operator)

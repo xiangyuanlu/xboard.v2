@@ -3,7 +3,6 @@
 #include "CTCC_center.h"
 #include "CTCC_context.h"
 #include "CTCC_message.h"
-#include "CTCC_stdconfig_option.h"
 #include "CTCC_util.h"
 #include "ctcc_resource/CTCC_container.h"
 #include "pkg/error/error_code.h"
@@ -343,47 +342,24 @@ std::shared_ptr<UserData> CTCCServer::SetSPConfigOption(const std::shared_ptr<Us
   respInfo.Result = EnumResult::SUCCESS;
 
   for (auto& device : reqInfo.Values.devices) {
-    auto deviceID = device.ID;
-    SetConfigOptionResult deviceList;
-    deviceList.ID = deviceID;
+    DeviceSPIDsResult deviceList;
+    deviceList.ID = device.ID;
     for (auto& spInfo : device.TConfigOption) {
-      if (int(spInfo.OptionID) > 4 || int(spInfo.OptionID) <= 0) {
+      if (spInfo.OptionID > EnumConfigOption::FOUR || spInfo.OptionID < EnumConfigOption::ONE) {
         respInfo.Result = EnumResult::FAILURE;
         respInfo.FailureCause = EnmuFailure::STDCONFIG_ERROR;
         deviceList.FailList.push_back(spInfo.SPID);
         continue;
       }
-      std::string id = deviceID + "-" + spInfo.SPID;
-      ResourceData data;
-      StdConfigOption cfg;
-      bool retRes = m_context->ruleMgr->GetRuleData(id, data);
-      auto newSpid = spInfo.SPID.substr(0, 8);  //只取spid的前八位
-      auto retCfg = StdOptionMgr::GetInstance().GetStdConfig(newSpid, int(spInfo.OptionID), cfg);
-      if (!retRes || !retCfg) {
+      if (!m_context->resourceMgr->SetSpotStdOption(device.ID, spInfo.SPID, spInfo.OptionID)) {
         respInfo.Result = EnumResult::FAILURE;
         respInfo.FailureCause = EnmuFailure::SPID_ERROR;
-        deviceList.FailList.push_back(spInfo.SPID);
+        deviceList.FailList.emplace_back(spInfo.SPID);
         continue;
       }
-      data.absoluteVal = cfg.absoluteVal;
-      data.alarmLevel = cfg.alarmLevel;
-      data.alarmThreshold = cfg.alarmThreshold;
-      data.endDelay = cfg.endDelay;
-      data.optionID = cfg.optionID;
-      data.period = cfg.period;
-      data.relativeVal = cfg.relativeVal;
-      data.startDelay = cfg.startDelay;
-      m_context->resourceMgr->SetRow(id, cfg);
-      auto ret = m_context->ruleMgr->SetRuleData(id, data);
-      if (ret) {
-        deviceList.SuccessList.push_back(spInfo.SPID);
-      } else {
-        respInfo.Result = EnumResult::FAILURE;
-        respInfo.FailureCause = EnmuFailure::DATA_FORMAT_ERROR;
-        deviceList.FailList.push_back(spInfo.SPID);
-      }
+      deviceList.SuccessList.emplace_back(spInfo.SPID);
     }
-    respInfo.DeviceList.push_back(deviceList);
+    respInfo.DeviceList.emplace_back(deviceList);
   }
 
   m_context->resourceMgr->SaveFile();

@@ -76,7 +76,8 @@ void HNEPResourceMgr::Row2TargetSpot(const std::vector<std::string>& rowData, Sp
 }
 
 bool HNEPResourceMgr::ParseResource(const DeviceProxy<std::vector<std::string>>& deviceSpots) {
-  return ParseRow(deviceSpots, m_spotCache);
+  return ParseGroup(deviceSpots, m_spotCache);
 }
+
 }  // namespace xboard
 }  // namespace xbrother

@@ -3,9 +3,8 @@
 目的：
 1避免每个模块重复读取一份全量表格
 2自由解析和拓展数据结构
-3所有ID共同使用一份ID的内存  ->使用string_view作为ID的类型
 PS:去除表头(rapidcsv默认表头和数据分开，GetRowCount只记数据行数)，使用表头列号索引
-由ResourceMgr管理，避免单例过多
+由ResourceMgr管理
 */
 
 #pragma once
@@ -25,18 +24,6 @@ enum ContextNoticeType {
   Clear = (1 << 0),   //清空
   Parse = (1 << 1),   //解析
   Finish = (1 << 2),  //文件解析完成
-};
-
-struct StdConfigOption {
-  std::string absoluteVal;
-  std::string alarmLevel;
-  std::string alarmThreshold;
-  std::string endDelay;
-  std::string optionID;
-  std::string period;
-  std::string relativeVal;
-  std::string startDelay;
-  std::string hysteresis;
 };
 
 //通知各模块清空ID相关缓存
@@ -62,24 +49,26 @@ class ResourceContext {
   void RegisterClearNotic(const std::string& name, ClearCallback callback);
   void RegisterParseNotic(const std::string& name, ParseCallback callback);
   void RegisterFinishNotice(const std::string& name, FinishCallback callback);
-
   void Degister(const std::string& name, int unusedType = ContextNoticeType::All);
 
-  void SetRowData(const std::string& id, const StdConfigOption& data,
-                  const std::unordered_map<std::string, int>& header2index);
+  void SetRow(const std::string& thridDid, const std::string& spid, const std::vector<std::string>& rowValues,
+              bool replace = true);
 
-  void Save2File();
-
+  //主动存储一次文件
+  void SaveFile() { m_doc.Save(); }
   void BackupFile(const std::string& path);
   bool RecoverFile(const std::string& path);
+
+ private:
+  std::string CombineRowID(const std::string& thridDid, const std::string& spid) { return thridDid + " " + spid; }
 
  private:
   std::unordered_map<std::string, ClearCallback> m_name2clearFunc;
   std::unordered_map<std::string, ParseCallback> m_name2loadFunc;
   std::unordered_map<std::string, FinishCallback> m_name2finishFunc;
   rapidcsv::Document m_doc;
-  std::string m_backupPath;  //备份文件路径
-  std::unordered_map<std::string, int> m_spid2index;
+  std::string m_backupPath;                               //备份文件路径
+  std::unordered_map<std::string, size_t> m_rowID2index;  // rowID使用ThridDid+' '+SPID
 };
 
 }  // namespace xboard

@@ -2,7 +2,6 @@
 
 #include <unistd.h>
 
-#include "CTCC_stdconfig_option.h"
 #include "CTCC_util.h"
 #include "ctcc_storage/ctcc_storage_mgr.h"
 #include "pkg/error/error_code.h"
@@ -323,7 +322,7 @@ bool CTCCCenter::InitModule() {
   if (m_resourceMgr->Empty() && !m_resourceMgr->LoadCSVResource(initMapPath)) {
     return false;
   }
-  StdOptionMgr::GetInstance().LoadStdFile(stdOptionFile);
+  if (!m_resourceMgr->LoadStdOptionFile(stdOptionFile)) return false;
 
   initialized = true;
   return true;

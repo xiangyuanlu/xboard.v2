@@ -103,6 +103,12 @@ class CTCCPkType {
 //   constexpr static const char *HYSTERESIS = "hysteresis";
 // };
 
+/*
+属性定义，根据需要选择合适的类型
+经常使用的属性，用实际使用的类型
+存储用的属性，用string
+ */
+
 //设备属性
 struct DeviceAttr {
   std::string DeviceName;
@@ -121,7 +127,7 @@ struct SpotAttr {
   std::string NormalMeanings;  // NormalMeanings
   std::string MapperValue;     //状态码
   std::string Operator;        //运算符
-  int OptionID;                // OptionID
+  EnumConfigOption OptionID;   // OptionID
   EnumAlarmLevel AlarmLevel;   //告警级别
   std::string AlarmThreshold;  //告警门限
   int StartDelay;              //告警开始延时(单位:秒)
@@ -129,7 +135,7 @@ struct SpotAttr {
   int Period;                  //存储周期(单位:分钟)
   std::string AbsoluteVal;     //变化绝对阀值
   std::string RelativeVal;     //百分比阀值(单位:%)
-  std::string Hysteresis;      //告警回差
+  std::string Hysteresis;      //告警回差(未使用到)
 };
 
 }  // namespace xboard
