@@ -1,6 +1,9 @@
 #include "HNEP_rule_dispatch.h"
 
 #include <nlohmann/json.hpp>
+
+#include "HNEP_context.h"
+#include "pkg/util/log/log.h"
 namespace xbrother {
 namespace xboard {
 
@@ -17,10 +20,15 @@ bool HNEPSpotData::LoadAll(
       spotData.deviceName = deviceSpotIt.second.deviceData.DeviceName;
       spotData.resourceID = spotIt.second.resourceID;
       spotData.spotAttr = spotIt.second.spotData.spotMessage;
-      HNEPRuleDispatch::Resource2AlarmRule(spotData, alarmRule);
-      HNEPRuleDispatch::Resource2StorageRule(spotData, stoargeRule);
-      AlarmDataConvert::BitchBAlarmRule2Json(alarmRule, alarmJs);
-      StorageDataConvert::BitchBStorage2Json(stoargeRule, storageJs);
+      if (!spotData.spotAttr.Operator.empty()) {
+        HNEPRuleDispatch::Resource2AlarmRule(spotData, alarmRule);
+        AlarmDataConvert::BitchBAlarmRule2Json(alarmRule, alarmJs);
+      }
+      if (!spotData.spotAttr.AbsoluteVal.empty() || !spotData.spotAttr.RelativeVal.empty() ||
+          !spotData.spotAttr.Period.empty()) {
+        HNEPRuleDispatch::Resource2StorageRule(spotData, stoargeRule);
+        StorageDataConvert::BitchBStorage2Json(stoargeRule, storageJs);
+      }
     }
   }
   strAlarmRule = alarmJs.dump();
@@ -30,17 +38,27 @@ bool HNEPSpotData::LoadAll(
 
 int HNEPRuleDispatch::Init(HNEPContext *context) {
   m_context = context;
+  m_context->resourceMgr->RegisterParseNotic("ParseRule",
+                                             std::bind(&HNEPRuleDispatch::ParseRule, this, std::placeholders::_1));
+  m_context->resourceMgr->RegisterClearNotic("ClearRule", std::bind(&HNEPRuleDispatch::ClearRule, this));
+  m_context->resourceMgr->RegisterFinishNotice("FinishRule",
+                                               std::bind(&HNEPRuleDispatch::FinishParse, this, std::placeholders::_1));
   return 0;
 }
 int HNEPRuleDispatch::ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots) { return 0; }
 
-void HNEPRuleDispatch::ClearRule() {}
+void HNEPRuleDispatch::ClearRule() {
+  m_context->alarmMgr->ResetResource();
+  m_context->storageMgr->ResetResource();
+  Info("bnorth: clear rule success");
+}
 
 void HNEPRuleDispatch::FinishParse(size_t count) {
   HNEPSpotData data;
   m_context->resourceMgr->GetAllResource(data);
   m_context->alarmMgr->BatchAddRule(data.strAlarmRule);
   m_context->storageMgr->BatchAddStorage(data.strStorageRule);
+  Info("bnorth: finish parse rule");
 }
 
 void HNEPRuleDispatch::Resource2AlarmRule(const HNEPResourceData &hnepData, BAlarmRule &objRule) {
@@ -58,6 +76,7 @@ void HNEPRuleDispatch::Resource2AlarmRule(const HNEPResourceData &hnepData, BAla
   objRule.ruleId =
       hnepData.deviceID + "-" + hnepData.spotAttr.SignalID + "-" + std::to_string(hnepData.spotAttr.SignalNumber);
   objRule.startDelay = hnepData.spotAttr.StartDelay;
+  objRule.extends = hnepData.spotAttr.NMAlarmID;
 }
 
 void HNEPRuleDispatch::Resource2StorageRule(const HNEPResourceData &hnepData, BStorageRule &objRule) {

@@ -1,7 +1,6 @@
 #pragma once
 #include <string>
 
-#include "HNEP_context.h"
 #include "HNEP_define.h"
 #include "alarm/b_alarm_data_convert.h"
 #include "resource/resource_mgr.h"
@@ -9,6 +8,9 @@
 
 namespace xbrother {
 namespace xboard {
+
+class HNEPContext;
+
 struct HNEPResourceData {
   std::string deviceID;    //设备ID
   std::string deviceName;  //设备名称

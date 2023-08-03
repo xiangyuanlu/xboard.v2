@@ -55,7 +55,7 @@ class HNEPCenter : public BPlatform {
   std::shared_ptr<HNEPResourceMgr> m_resourceMgr;  //资源
   std::unique_ptr<HNEPServer> m_server;            //服务端
   std::unique_ptr<HNEPClientCenter> m_clientMgr;   //客户端
-  // std::unique_ptr<HNEPRuleDataMgr> m_ruleMgr;      //告警、存储规则管理
+  std::unique_ptr<HNEPRuleDispatch> m_ruleMgr;     //规则
 
   std::atomic<bool> initialized{false};  //已初始化的 PS：分段初始化，以减少不必要的卡顿
 };

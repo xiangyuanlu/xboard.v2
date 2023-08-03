@@ -86,7 +86,7 @@ struct TAlarm {
   std::string AlarmDesc;    //告警的事件描述
   std::string AlarmRemark;  //预留字段
   float EventValue;         //告警触发值。对于非监控点越限类告警，该字段置空。
-  short SignalNumber;  //同设备同类监控点顺序号，对于非监控点越限类告警，该参数取值为“NULL”
+  std::string SignalNumber;  //同设备同类监控点顺序号，对于非监控点越限类告警，该参数取值为“NULL”
   EnumLevel AlarmLevel;  //告警级别
   EnumFlag AlarmFlag;    //告警标志
   XPACK(O(SerialNo, NMAlarmID, DeviceID, ID, SignalNumber, AlarmTime, AlarmLevel, AlarmFlag, AlarmDesc, EventValue,

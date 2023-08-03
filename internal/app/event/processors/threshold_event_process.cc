@@ -29,6 +29,9 @@ int ThresholdEventProcesss::Unmarshal(const std::string& rule) {
   m_valueRule.recoverop = ThresholdOperator(ruleJS["recover_operator"].get<int>());
   m_valueRule.recovervalue = ruleJS["recover_threshold"].get<float>();
   m_valueRule.continuousTime = ruleJS["recover_time"].get<int>();
+  if (ruleJS.contains("extends")) {
+    m_valueRule.extends = ruleJS["extends"].get<string>();
+  }
 
   if (m_valueRule.op == ThresholdOperator::Gt || m_valueRule.op == ThresholdOperator::Ge) {
     m_valueRule.alarmType = Type::Upper;
@@ -205,6 +208,7 @@ int ThresholdEventProcesss::MakeEvent(bool alarm) {
   }
   baseInfo.description = m_valueRule.content;
   baseInfo.type = m_valueRule.alarmType;  //这里加一个类型
+  baseInfo.extends = m_valueRule.extends;
   AssemblyInfo::AssemblyThresholdEventInfo(m_lastValue, eventInfo, baseInfo);
 
   if (alarm) {

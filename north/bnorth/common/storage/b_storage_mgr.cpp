@@ -103,7 +103,7 @@ int StorageMgr::BatchAddStorage(const std::string &ruleMap) {
     return PARAMS_ERROR;
   }
   for (auto &ruleJs : jsRuleMap) {
-    std::string strID = ruleJs["reId"];
+    std::string strID = ruleJs["reid"];
     std::string strRule = ruleJs["rule"];
     auto stoageHandle = CreateStorage(strRule);
     if (stoageHandle) m_reid2Storage[strID] = stoageHandle;

@@ -36,7 +36,7 @@ std::shared_ptr<IBStorage> HNEPStorageMgr::CreateStorage(const std::string &rule
   }
   if (stoageHandle) {
     stoageHandle->Unmarshal(rule);
-    stoageHandle->Init("xml");
+    stoageHandle->Init("csv");
   }
   return stoageHandle;
 }
@@ -44,7 +44,7 @@ std::shared_ptr<IBStorage> HNEPStorageMgr::CreateStorage(const std::string &rule
 int HNEPStorageMgr::UpdateFilePath() { return HNEPFileCsv::GetInstance().Reset(m_filePath); }
 
 int HNEPStorageMgr::UpdateSUID(const std::string &SUID) {
-  m_SUID = SUID;
+  StorageMgr::UpdateSUID(SUID);
   return HNEPFileCsv::GetInstance().SetParam("GUID", SUID);
 }
 

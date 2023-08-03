@@ -37,22 +37,20 @@ bool CTCCRuleDataMgr::GetRuleData(const std::string &id, ResourceData &data) {
 bool CTCCRuleDataMgr::SetRuleData(const std::string &id, const ResourceData &data) {
   m_mapResource[id] = data;
 
-  bool retAlarm = false;
-  bool retStorage = false;
   auto reID = data.resourceID;
   //更新告警规则
   BAlarmRule ruleObj;
   CTCCAlarmDataConvert::Resource2BAlarmRule(data, ruleObj);
   std::string strAlarmRule;
   AlarmDataConvert::BAlarmRule2Json(ruleObj, strAlarmRule);
-  retAlarm = CTCCCenter::GetInstance().Context()->alarmMgr->SetAlarmRule(id, strAlarmRule);
+  auto retAlarm = CTCCCenter::GetInstance().Context()->alarmMgr->SetAlarmRule(id, strAlarmRule);
   //更新存储规则
   BStorageRule storageRule;
   std::string strStorageRule;
   CTCCStorageDataConvert::ResourceData2StorageRule(data, storageRule);
   StorageDataConvert::BStorageRule2Json(storageRule, strStorageRule);
-  retStorage = CTCCCenter::GetInstance().Context()->storageMgr->SetStorageRuleData(id, strStorageRule);
-  return retAlarm && retStorage;
+  auto retStorage = CTCCCenter::GetInstance().Context()->storageMgr->SetStorageRuleData(id, strStorageRule);
+  return retAlarm == SUCCESS_X && retStorage == SUCCESS_X;
 }
 
 bool CTCCRuleDataMgr::GetDecivceRules(const std::string &deviceId, std::vector<ResourceData> &resources) {

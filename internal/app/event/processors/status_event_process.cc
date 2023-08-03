@@ -27,6 +27,9 @@ int StatusEventProcess::Unmarshal(const std::string& rule) {
   // m_filterRule.effectMin = ruleJS["exclusive_minimum"].get<bool>();
   m_filterRule.filterType = ruleJS["filter_type"].get<string>();
   m_filterRule.threshold = ruleJS["filter_value"].get<int>();
+  if (ruleJS.contains("extends")) {
+    m_filterRule.extends = ruleJS["extends"].get<string>();
+  }
 
   return RETURN_NEXT;
 }
@@ -57,6 +60,7 @@ int StatusEventProcess::Process(const SpotValue& spot) {
   }
   baseInfo.description = m_filterRule.content;
   baseInfo.type = Type::Abnormal;
+  baseInfo.extends = m_filterRule.extends;
   AssemblyInfo::AssemblyStatusEventInfo(spot, eventInfo, baseInfo);
 
   m_mapLastValue = spot;

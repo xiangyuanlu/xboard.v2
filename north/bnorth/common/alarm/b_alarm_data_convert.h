@@ -11,6 +11,7 @@ namespace xbrother {
 namespace xboard {
 
 struct BAlarmRule {
+  std::string reID;             //测点ID
   std::string ruleId;           //规则id
   std::string alarmType;        //规则类型
   std::string name;             //规则名称
@@ -24,6 +25,7 @@ struct BAlarmRule {
   int alarmLevel;               //告警等级
   int startDelay;               //延时告警时间
   int endDelay;                 //延时消警时间
+  std::string extends;          //拓展
 };
 
 class AlarmDataConvert {
@@ -50,7 +52,6 @@ class CTCCAlarmDataConvert {
   CTCCAlarmDataConvert() = default;
   ~CTCCAlarmDataConvert() = default;
   static void Resource2BAlarmRule(const ResourceData &resourceData, BAlarmRule &objRule);
-  // static void Resource2CTCCAlarmRule(const ResourceData &resourceData, nlohmann::json &ruleMap);
 };
 
 }  // namespace xboard

@@ -3,6 +3,7 @@
 #include <unistd.h>
 
 #include "HNEP_define.h"
+#include "HNEP_util.h"
 #include "hnep_storage/hnep_storage_mgr.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/file/file.h"
@@ -36,6 +37,7 @@ int HNEPCenter::InitNorth(INorthPlatform* pl) {
   // m_ruleMgr = std::make_unique<HNEPRuleDataMgr>();
   m_storageMgr = std::make_unique<HNEPStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.FSUID);
   m_alarmMgr = std::make_unique<BAlarmMgr>();
+  m_ruleMgr = std::make_unique<HNEPRuleDispatch>();
 
   m_context.spotCache = &m_spotCache;
   m_context.cfg = m_cfg.get();
@@ -44,8 +46,10 @@ int HNEPCenter::InitNorth(INorthPlatform* pl) {
   // m_context.ruleMgr = m_ruleMgr.get();
   m_context.storageMgr = m_storageMgr.get();
   m_context.alarmMgr = m_alarmMgr.get();
+  m_context.ruleMgr = m_ruleMgr.get();
   m_alarmMgr->Init(m_pl);
   m_apiHelper.Init(&m_context);
+  m_ruleMgr->Init(&m_context);
   return SUCCESS_X;
 }
 
@@ -111,7 +115,7 @@ int HNEPCenter::UpdateOption(const XnorthOption& option) {
   if (!InitModule()) return CONFIG_ERROR;
   if (!UpdateGlobalOption(optionJson)) return CONFIG_ERROR;
   if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
-  // m_storageMgr->UpdateSUID(m_cfg->localInfoConf.FSUID);
+  m_storageMgr->UpdateSUID(m_cfg->localInfoConf.FSUID);
   optionJson["name"] = option.name();  //提供给Client客户端使用
   if (clientPtr) {
     if (!clientPtr->UpdateOption(optionJson)) return CONFIG_ERROR;
@@ -152,12 +156,12 @@ void HNEPCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
   } else if (eventInfo->state.status == Status::Recover) {
     m_alarmMgr->DelActiveAlarm(*eventInfo);
   }
-  // auto alarmInfo = EventInfo2TAlarmInfo(*eventInfo);
-  // if (nullptr == alarmInfo) {
-  //   Error("bnorth: unresolvable event ruleID:{}, skip to upload", eventInfo->ruleId);
-  //   return;
-  // }
-  // m_clientMgr->DispatchAlarm(alarmInfo);
+  auto alarmInfo = hnep_util::EventInfo2TAlarmInfo(eventInfo);
+  if (nullptr == alarmInfo) {
+    Error("bnorth: unresolvable event ruleID:{}, skip to upload", eventInfo->ruleId);
+    return;
+  }
+  m_clientMgr->DispatchAlarm(alarmInfo);
 }
 
 bool HNEPCenter::InitConfig() {

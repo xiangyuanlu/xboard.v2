@@ -5,7 +5,7 @@ namespace xboard {
 
 void StorageDataConvert::BStorageRule2Json(const BStorageRule &objRule, std::string &strRule) {
   nlohmann::json js;
-  js["reId"] = objRule.reId;
+  js["reid"] = objRule.reId;
   js["ruleId"] = objRule.ruleId;
   js["absoluteVal"] = objRule.absoluteVal;
   js["percentVal"] = objRule.percentVal;
@@ -70,7 +70,7 @@ void StorageDataConvert::Json2BStorageRule(const std::string &strRule, BStorageR
 void StorageDataConvert::BitchBStorage2Json(const BStorageRule &objRule, nlohmann::json &ruleMap) {
   nlohmann::json js;
   nlohmann::json jsRule;
-  js["reId"] = objRule.reId;
+  js["reid"] = objRule.reId;
   jsRule["ruleId"] = objRule.ruleId;
   jsRule["absoluteVal"] = objRule.absoluteVal;
   jsRule["percentVal"] = objRule.percentVal;

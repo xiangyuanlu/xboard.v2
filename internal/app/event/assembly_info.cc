@@ -45,6 +45,7 @@ void AssemblyInfo::AssemblyBaseInfo(const SpotValue &spot, EventInfo &eventInfo,
   eventInfo.suggest = "";
   eventInfo.labels = "";
   eventInfo.number = base.number;  // B接口的
+  eventInfo.extends = base.extends;
 
   // ResourceInfo
   eventInfo.resourceInfo.location = spotRescoure.local;  //告警位置（设备名字+上级名字）
