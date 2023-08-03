@@ -240,7 +240,8 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
         MmsvalueToString(value, val_str);
 
         SpotValue temSpot(spotinfo->standard_id, spotinfo->id, spotinfo->resource_id, val_str,
-                          XbrotherStatus::Normal, timeNow / 1000, 0, unixTime);
+                          XbrotherStatus::Normal, unixTime / 1000, 0, unixTime);
+        temSpot.collect_ms = timeNow;
         //设置品质和标签
         setSpotQuality(temSpot, valueQuality);
 
@@ -249,8 +250,9 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
         if (id < iec61850_board->reportValues.size()) {
           iec61850_board->reportValues[id]->value = val_str;
           iec61850_board->reportValues[id]->status = XbrotherStatus::Normal;
-          iec61850_board->reportValues[id]->timestamp = timeNow / 1000;
+          iec61850_board->reportValues[id]->timestamp = unixTime / 1000;
           iec61850_board->reportValues[id]->time_ms = unixTime;
+          iec61850_board->reportValues[id]->collect_ms = timeNow;
         }
       }
     }
@@ -259,7 +261,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   brdVal.resource_id = temBoard->board_info_->resource_id;
   brdVal.status = XbrotherStatus::Normal;
   brdVal.value = std::to_string((int)brdVal.status);
-  brdVal.timestamp = timeNow / 1000;
+  brdVal.timestamp = std::time(nullptr);
   SpotValueManager::Instance().AddValue(brdVal, valList);
 }
 
@@ -293,16 +295,17 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
         valueQuality = XbrotherValueQuality::OldData;
       }
       if (status == XbrotherStatus::StopCollect)
-        timeNow = spot->timestamp;
+        timeNow = spot->collect_ms;
     }
-    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, timeNow, valueQuality, spot->time_ms);
+    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, spot->time_ms);
+    temValue.collect_ms = timeNow;
     val_vector.emplace_back(temValue);
   }
 
   brdVal.resource_id = temBoard->board_info_->resource_id;
   brdVal.status = status;
   brdVal.value = std::to_string((int)brdVal.status);
-  brdVal.timestamp = timeNow / 1000;
+  brdVal.timestamp = std::time(nullptr);
 
   SpotValueManager::Instance().AddValue(brdVal, val_vector);
 }
@@ -346,9 +349,10 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
         valueQuality = XbrotherValueQuality::OldData;
       }
       if (status == XbrotherStatus::StopCollect)
-        timeNow = spot->timestamp;
+        timeNow = spot->collect_ms;
     }
-    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, timeNow, valueQuality, spot->time_ms);
+    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, spot->time_ms);
+    temValue.collect_ms = timeNow;
     valVector.emplace_back(temValue);
   }
 
