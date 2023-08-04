@@ -8,6 +8,10 @@
 
 namespace xbrother {
 namespace xboard {
+void HNEPClient::Init(HNEPContext* context) {
+  m_context = context;
+  InitMessageProxy();
+}
 
 //获取状态的文字描述
 std::string HNEPClient::GetStatusDescription(BClientState clientState) {

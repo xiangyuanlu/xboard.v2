@@ -17,8 +17,17 @@ target_sources(${TARGET_NAME} PRIVATE
 ./HNEP_context.cpp
 ./HNEP_message.cpp
 ./HNEP_util.cpp
-./hnep_file/hnep_file_csv.cpp
 ./HNEP_rule_dispatch.cpp
+./HNEP_api_helper.cpp
+./hnep_file/hnep_file_csv.cpp
+./hnep_resource/HNEP_container.cpp
+./hnep_resource/HNEP_resource_mgr.cpp
+./hnep_resource/HNEP_resource_indexer.cpp
+./hnep_storage/hnep_storage_absolute.cpp
+./hnep_storage/hnep_storage_interval.cpp
+./hnep_storage/hnep_storage_precent.cpp
+./hnep_storage/hnep_storage_multiple.cpp
+./hnep_storage/hnep_storage_mgr.cpp
 # ./HNEP_stdconfig_option.cpp
 # ./HNEP_rule_center.cpp
 )
@@ -36,6 +45,6 @@ target_include_directories(${TARGET_NAME} PRIVATE
 )
 
 # 打包用
-# set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/HNEP/libs")
+ set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/HNEP/libs")
 # 调试用
-set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")
+#set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")

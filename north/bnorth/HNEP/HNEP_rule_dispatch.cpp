@@ -25,7 +25,7 @@ bool HNEPSpotData::LoadAll(
         AlarmDataConvert::BitchBAlarmRule2Json(alarmRule, alarmJs);
       }
       if (!spotData.spotAttr.AbsoluteVal.empty() || !spotData.spotAttr.RelativeVal.empty() ||
-          !spotData.spotAttr.Period.empty()) {
+          spotData.spotAttr.Period >= 0) {
         HNEPRuleDispatch::Resource2StorageRule(spotData, stoargeRule);
         StorageDataConvert::BitchBStorage2Json(stoargeRule, storageJs);
       }

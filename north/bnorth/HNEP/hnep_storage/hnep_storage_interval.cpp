@@ -2,7 +2,7 @@
 
 #include <unistd.h>
 
-#include "../hnep_file/hnep_file_xml.h"
+#include "../hnep_file/hnep_file_csv.h"
 #include "file/b_file_csv.h"
 #include "file/b_file_xml.h"
 #include "pkg/util/system/system.h"
@@ -69,7 +69,7 @@ void HNEPStorageByInterval::Save2File() {
   data.minTime = Time2String(time_t(m_minValue.timestamp));
   data.periodStart = Time2String(time_t(m_curStart));
   data.periodEnd = Time2String(time_t(m_curEnd));
-  CTCCFileXml::GetInstance().SaveHistory(m_path, data);
+  // CTCCFileXml::GetInstance().SaveHistory(m_path, data);
 }
 
 std::string HNEPStorageByInterval::Time2String(time_t time) {
