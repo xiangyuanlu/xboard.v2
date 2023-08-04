@@ -17,7 +17,11 @@
 #include "protocol/universe_command.h"
 #include "spot_value_manager.h"
 using defer = std::shared_ptr<void>;
-UniverseCommandExecutor::UniverseCommandExecutor(const std::string& luaFile) { runtime.LoadFile(luaFile); }
+UniverseCommandExecutor::UniverseCommandExecutor(const std::string& luaFile) {
+  runtime.LoadFile(luaFile);
+  periodCommandHandler_ = std::make_unique<PeriodCommandHandler>();
+  periodCommandHandler_->RegisterCmdFunc(std::bind(&UniverseCommandExecutor::PushValue, this, std::placeholders::_1, std::placeholders::_2));
+}
 
 int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
   UniverseCommand& command = dynamic_cast<UniverseCommand&>(cmd);
@@ -203,7 +207,12 @@ int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     command.xStsPrev_ = command.xSts_;
     if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
       PushValue(command, command.xSts_);
+      periodCommandHandler_->AddPeriodCommand(command);
     }
+  }
+  // 一次性数据需要一个周期处理过程，防止单次失败丢失数据
+  if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+    periodCommandHandler_->ProcPeriodCommand(command, command.xSts_);
   }
 
   if (auto brd = command.board_.lock(); brd != nullptr) {

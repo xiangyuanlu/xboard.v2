@@ -13,6 +13,11 @@
 
 using defer = std::shared_ptr<void>;
 
+IIOCommandExecutor::IIOCommandExecutor() {
+  periodCommandHandler_ = std::make_unique<PeriodCommandHandler>();
+  periodCommandHandler_->RegisterCmdFunc(std::bind(&IIOCommandExecutor::PushValue, this, std::placeholders::_1, std::placeholders::_2));
+}
+
 CommandStatus IIOCommandExecutor::WaitPrevCmd(Board& board) {
   int waitTime = 0;
   {
@@ -101,7 +106,12 @@ int IIOCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     command.xStsPrev_ = command.xSts_;
     if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
       PushValue(command, command.xSts_);
+      periodCommandHandler_->AddPeriodCommand(command);
     }
+  }
+  // 一次性数据需要一个周期处理过程，防止单次失败丢失数据
+  if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+    periodCommandHandler_->ProcPeriodCommand(command, command.xSts_);
   }
 
   if (auto brd = command.board_.lock(); brd != nullptr) {
