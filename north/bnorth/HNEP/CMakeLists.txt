@@ -29,6 +29,7 @@ target_sources(${TARGET_NAME} PRIVATE
 ./hnep_storage/hnep_storage_multiple.cpp
 ./hnep_storage/hnep_storage_mgr.cpp
 ./hnep_storage/hnep_storage_data_convert.cpp
+
 )
 
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
