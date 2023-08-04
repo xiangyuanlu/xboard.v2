@@ -1,6 +1,5 @@
 
-//管理设备和测点资源
-//设备资源存一个数组，测点资源存信息数组和值指针
+//设备和测点资源管理的中介，直接管理资源表cotext对象，配合handler使用
 #pragma once
 #include "ID_accessor.h"
 #include "pkg/shared_resource/shr_center.h"
@@ -27,17 +26,13 @@ class ResourceMgr : public resource::IResourceSubscriber, public std::enable_sha
 
   inline SourceIndex& GetSourceIndex() { return m_sourceIndex; }
 
+  inline void SaveFile() { m_resourceContext.SaveFile(); }
+
  public:
   void RegisterClearNotic(const std::string& name, ClearCallback callback);
   void RegisterParseNotic(const std::string& name, ParseCallback callback);
   void RegisterFinishNotice(const std::string& name, FinishCallback callback);
   void Degister(const std::string& name, int unusedType = ContextNoticeType::All);
-
-  void SetRow(const std::string& id, const StdConfigOption& data) {
-    m_resourceContext.SetRowData(id, data, m_sourceIndex.indexs);
-  }
-
-  void SaveFile() { m_resourceContext.Save2File(); }
 
   bool GetSUConfigInstance(const std::string& filePath, const std::string& GUID);
 

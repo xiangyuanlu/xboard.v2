@@ -6,11 +6,7 @@
 #include <unistd.h>
 
 #include "pkg/util/log/log.h"
-#include "resource_define.h"
 #include "src/common_util.h"
-#include "third_party/xpack-1.0.2/rapidxml/rapidxml.hpp"
-#include "third_party/xpack-1.0.2/rapidxml/rapidxml_print.hpp"
-#include "third_party/xpack-1.0.2/rapidxml/rapidxml_utils.hpp"
 
 namespace xbrother {
 namespace xboard {
@@ -53,7 +49,7 @@ bool ResourceContext::LoadFile(const std::string& path, std::shared_ptr<IDAccess
       }
       SpotProxy<std::vector<std::string>> spotRow(spid, rid, cellValues);
       currSpotGroup.spotProxys.emplace(spid, spotRow);
-      m_spid2index[thirdDid + "-" + spid] = currRow;
+      m_rowID2index[CombineRowID(thirdDid, spid)] = currRow;
       loadedCount++;
     }
     //通知各模块加载最后一组数据
@@ -116,43 +112,36 @@ void ResourceContext::Clear() {
   m_doc.Clear();
 }
 
-void ResourceContext::SetRowData(const std::string& id, const StdConfigOption& data,
-                                 const std::unordered_map<std::string, int>& header2index) {
-  auto itAbs = header2index.find(RuleAttributeLabel::ABSOLUTEVAL);
-  auto itLevel = header2index.find(RuleAttributeLabel::ALARM_LEVEL);
-  auto itTheshold = header2index.find(RuleAttributeLabel::ALARM_THRESHOLD);
-  auto itEnd = header2index.find(RuleAttributeLabel::END_DELAY);
-  auto itHys = header2index.find(RuleAttributeLabel::HYSTERESIS);
-  auto itOption = header2index.find(RuleAttributeLabel::OPTION_ID);
-  auto itPeriod = header2index.find(RuleAttributeLabel::PERIOD);
-  auto itRelativeval = header2index.find(RuleAttributeLabel::RELATIVEVAL);
-  auto itStart = header2index.find(RuleAttributeLabel::START_DELAY);
-  if (itAbs == header2index.end() || itLevel == header2index.end() || itTheshold == header2index.end() ||
-      itEnd == header2index.end() || itHys == header2index.end() || itOption == header2index.end() ||
-      itPeriod == header2index.end() || itRelativeval == header2index.end() || itStart == header2index.end()) {
+//修改或新增一行
+void ResourceContext::SetRow(const std::string& thridDid, const std::string& spid,
+                             const std::vector<std::string>& rowValues, bool replace) {
+  auto rowID = CombineRowID(thridDid, spid);
+  size_t rowIndex;
+  auto indexIt = m_rowID2index.find(rowID);
+  //新增
+  if (indexIt == m_rowID2index.end()) {
+    m_doc.InsertRow(m_doc.GetRowCount(), rowValues);
     return;
   }
-
-  auto it = m_spid2index.find(id);
-  if (it != m_spid2index.end()) {
-    auto row = it->second;
-    auto cellValues = m_doc.GetRow<std::string>(row);
-    cellValues[itAbs->second] = data.absoluteVal;
-    cellValues[itLevel->second] = data.alarmLevel;
-    cellValues[itTheshold->second] = data.alarmThreshold;
-    cellValues[itEnd->second] = data.endDelay;
-    cellValues[itHys->second] = data.hysteresis;
-    cellValues[itOption->second] = data.optionID;
-    cellValues[itPeriod->second] = data.period;
-    cellValues[itRelativeval->second] = data.relativeVal;
-    cellValues[itStart->second] = data.startDelay;
-
-    m_doc.SetRow(row, cellValues);
+  //直接替换一行
+  if (replace) {
+    m_doc.SetRow(indexIt->second, rowValues);
+    return;
   }
+  //替换部分
+  auto oldValues = m_doc.GetRow<std::string>(indexIt->second);
+  if (oldValues.size() != rowValues.size()) {
+    auto dumpValue = bnorth_util::ContainerDump(oldValues);
+    Error("bnorth: SetRow failed, irregular data: ", dumpValue);
+    return;
+  }
+  for (int i = 0, n = oldValues.size(); i < n; ++i) {
+    const auto& newValue = rowValues[i];
+    if (newValue.empty()) continue;
+    oldValues[i] = newValue;
+  }
+  m_doc.SetRow(indexIt->second, oldValues);
 }
-
-//主动存储一次文件
-void ResourceContext::Save2File() { m_doc.Save(); }
 
 //成功保存的文件,做一个备份
 void ResourceContext::BackupFile(const std::string& path) {

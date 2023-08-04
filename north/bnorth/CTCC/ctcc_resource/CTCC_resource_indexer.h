@@ -12,10 +12,12 @@ class CTCCResourceIndexer {
   CTCCResourceIndexer() = default;
   bool Load(std::unordered_map<std::string, int>& sourceIndex);
 
+  INDEXER_MEMBER_DEFINE(ThirdDid)
   INDEXER_MEMBER_DEFINE(DeviceName)
   INDEXER_MEMBER_DEFINE(DeviceHLType)
   INDEXER_MEMBER_DEFINE(DeviceType)
 
+  INDEXER_MEMBER_DEFINE(SPID)
   INDEXER_MEMBER_DEFINE(SPName)
   INDEXER_MEMBER_DEFINE(SpNiceName)
   INDEXER_MEMBER_DEFINE(SPType)
@@ -23,6 +25,7 @@ class CTCCResourceIndexer {
   INDEXER_MEMBER_DEFINE(SignalType)
   INDEXER_MEMBER_DEFINE(AlarmMeanings)
   INDEXER_MEMBER_DEFINE(NormalMeanings)
+  INDEXER_MEMBER_DEFINE(ResourceID)
   INDEXER_MEMBER_DEFINE(MapperValue)
 
   INDEXER_MEMBER_DEFINE(Operator)

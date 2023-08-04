@@ -16,6 +16,7 @@ class SourceIndex {
   std::unordered_map<std::string, int> indexs;  //表格中读取时的索引
   //表格中读取时索引对应的表头名称(为防止中间插入无关列,不使用vector)
   std::unordered_map<int, std::string> names;
+  int indexSize;
 };
 
 }  // namespace xboard
