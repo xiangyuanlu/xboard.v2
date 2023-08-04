@@ -28,8 +28,6 @@ target_sources(${TARGET_NAME} PRIVATE
 ./hnep_storage/hnep_storage_precent.cpp
 ./hnep_storage/hnep_storage_multiple.cpp
 ./hnep_storage/hnep_storage_mgr.cpp
-# ./HNEP_stdconfig_option.cpp
-# ./HNEP_rule_center.cpp
 )
 
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
