@@ -9,16 +9,21 @@
 namespace xbrother {
 namespace xboard {
 
+class CTCCContext;
+
 //注意只能使用shared_ptr实例化
 class CTCCResourceMgr : public ResourceMgr, public ResourceHandler<SpotAttr, DeviceAttr> {
  public:
   CTCCResourceMgr();
 
-  bool Init(const std::string& indexFilePath, SpotCache* spotCache);
+  bool Init(CTCCContext* context);
 
+  //加载标准模板选型方案表
   bool LoadStdOptionFile(const std::string& path) { return m_stdOptionHandler.LoadFile(path); }
 
   bool SetSpotStdOption(const std::string& thirdDid, const std::string& spid, EnumConfigOption optionID);
+
+  bool CreateCfgInstanceFile(const std::string& path);
 
   void Clear();
 
@@ -42,6 +47,7 @@ class CTCCResourceMgr : public ResourceMgr, public ResourceHandler<SpotAttr, Dev
  private:
   CTCCResourceIndexer m_ctccIndexer;
   StdOptionHandler m_stdOptionHandler;  //标准化模板配置文件
+  CTCCContext* m_context;
 };
 }  // namespace xboard
 }  // namespace xbrother

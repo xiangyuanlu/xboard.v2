@@ -4,7 +4,6 @@
 #include "ID_accessor.h"
 #include "pkg/shared_resource/shr_center.h"
 #include "resource_context.h"
-#include "resource_handler.h"
 #include "source_index.h"
 #include "spot_cache.h"
 
@@ -33,8 +32,6 @@ class ResourceMgr : public resource::IResourceSubscriber, public std::enable_sha
   void RegisterParseNotic(const std::string& name, ParseCallback callback);
   void RegisterFinishNotice(const std::string& name, FinishCallback callback);
   void Degister(const std::string& name, int unusedType = ContextNoticeType::All);
-
-  bool GetSUConfigInstance(const std::string& filePath, const std::string& GUID);
 
  protected:
   // 通常情况下，只关注删除设备事件

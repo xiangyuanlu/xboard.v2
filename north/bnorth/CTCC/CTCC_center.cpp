@@ -23,25 +23,13 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
 
   if (!InitConfig()) return CONFIG_ERROR;
   //必要模块的初始化
-  m_resourceMgr = std::make_shared<CTCCResourceMgr>();
-  m_clientMgr = std::make_unique<CTCCClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
-  auto indexPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.indexConfig;
   auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
   auto fileParamPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
-  if (!m_resourceMgr->Init(indexPath, &m_spotCache)) {
-    Error("bnorth: resource index config failed, source file:{}", indexPath);
-    return CONFIG_ERROR;
-  }
-
-  // m_ruleMgr = std::make_unique<CTCCRuleDataMgr>();
-  m_ruleMgr = std::make_unique<CTCCRuleDispatch>();
   m_storageMgr = std::make_unique<CTCCStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.SUID);
+  m_clientMgr = std::make_unique<CTCCClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
+  m_resourceMgr = std::make_shared<CTCCResourceMgr>();
+  m_ruleMgr = std::make_unique<CTCCRuleDispatch>();
   m_alarmMgr = std::make_unique<BAlarmMgr>();
-
-  // m_resourceMgr->RegisterParseNotic("ParseResource", std::bind(&CTCCCenter::ParseRule, this, std::placeholders::_1));
-  // m_resourceMgr->RegisterClearNotic("ClearResource", std::bind(&CTCCCenter::ClearRule, this));
-  // m_resourceMgr->RegisterFinishNotice("FinishResource",
-  //                                     std::bind(&CTCCCenter::FinishParse, this, std::placeholders::_1));
 
   m_context.spotCache = &m_spotCache;
   m_context.cfg = m_cfg.get();
@@ -50,6 +38,8 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   m_context.ruleMgr = m_ruleMgr.get();
   m_context.storageMgr = m_storageMgr.get();
   m_context.alarmMgr = m_alarmMgr.get();
+
+  if (!m_resourceMgr->Init(&m_context)) return CONFIG_ERROR;
   m_alarmMgr->Init(m_pl);
   m_apiHelper.Init(&m_context);
   m_ruleMgr->Init(&m_context);
@@ -62,7 +52,7 @@ bool CTCCCenter::GetStdConfig2Ftp() {
   std::string stdSPConfigOption = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.StdSPConfigOption;
   std::string StdSPDic = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.StdSPDic;
   auto GUID = m_cfg->localInfoConf.SUID;
-  if (!m_resourceMgr->GetSUConfigInstance(instanceFile, GUID) || !xbrother::util::FileExist(stdSPConfigOption) ||
+  if (!m_resourceMgr->CreateCfgInstanceFile(instanceFile) || !xbrother::util::FileExist(stdSPConfigOption) ||
       !xbrother::util::FileExist(StdSPDic)) {
     Error("bnorth file not exist!");
     return false;
