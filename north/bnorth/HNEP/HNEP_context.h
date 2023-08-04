@@ -2,7 +2,6 @@
 
 #include "HNEP_client_center.h"
 #include "HNEP_conf.h"
-#include "HNEP_rule_center.h"
 #include "HNEP_rule_dispatch.h"
 #include "HNEP_server.h"
 #include "alarm/b_alarm_mgr.h"
