@@ -3,8 +3,7 @@
 #include <unistd.h>
 
 #include "../hnep_file/hnep_file_csv.h"
-#include "file/b_file_csv.h"
-#include "file/b_file_xml.h"
+#include "hnep_storage_data_convert.h"
 #include "pkg/util/system/system.h"
 namespace xbrother {
 namespace xboard {
@@ -56,20 +55,9 @@ int HNEPStorageByInterval::Storage(const SpotValue& spot) {
 
 void HNEPStorageByInterval::Save2File() {
   if (m_minValue.value.empty() || m_maxValue.value.empty()) return;
-  TelcomHistoryData data;
-  data.SUID = m_rule.SUID;
-  data.SPID = m_rule.SPID;
-  data.spNiceName = m_rule.SPName;
-  data.deviceId = m_rule.deviceId;
-  data.deviceName = m_rule.deviceName;
-  data.resourceId = m_lastValue.resource_id;
-  data.maxVal = m_maxValue.value;
-  data.maxTime = Time2String(time_t(m_maxValue.timestamp));
-  data.minVal = m_minValue.value;
-  data.minTime = Time2String(time_t(m_minValue.timestamp));
-  data.periodStart = Time2String(time_t(m_curStart));
-  data.periodEnd = Time2String(time_t(m_curEnd));
-  // CTCCFileXml::GetInstance().SaveHistory(m_path, data);
+  HEEPHistoryData data;
+  HNEPStorageDataConvert::RuleInfo2FileInfo(m_rule, m_lastValue.value, data);
+  HNEPFileCsv::GetInstance().SaveHistory("", data);
 }
 
 std::string HNEPStorageByInterval::Time2String(time_t time) {
@@ -84,9 +72,6 @@ int HNEPStorageByInterval::Check() {
   auto nowTimeT = GetCurTime();
   if (nowTimeT >= m_nextSaveTime) {
     Save2File();
-    // m_nextSaveTime = GetNextTime(m_rule.intervalVal);
-    // m_curStart = m_nextSaveTime - m_rule.intervalVal * 60;
-    // m_curEnd = m_nextSaveTime;
     m_curStart = GetCurTime();
     m_curEnd = m_curStart + (int)m_rule.intervalVal * 60;
     m_nextSaveTime = m_curEnd;

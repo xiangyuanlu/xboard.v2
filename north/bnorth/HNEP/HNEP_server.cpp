@@ -3,7 +3,6 @@
 #include "HNEP_center.h"
 #include "HNEP_context.h"
 #include "HNEP_message.h"
-#include "HNEP_stdconfig_option.h"
 #include "HNEP_util.h"
 #include "hnep_resource/HNEP_container.h"
 #include "pkg/util/log/log.h"

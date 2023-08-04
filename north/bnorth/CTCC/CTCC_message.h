@@ -305,7 +305,7 @@ struct GetConfigOptionACKInfo : public CommonACKInfo<DeviceList<DeviceConfigOpti
                                 public ISpotsContainer<SpotAttr> {
   bool LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) final;
   bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
-}
+};
 
 struct SetConfigOptionInfo {
   std::string SUID;                           // SUID

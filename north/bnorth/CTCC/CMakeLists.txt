@@ -18,6 +18,7 @@ target_sources(${TARGET_NAME} PRIVATE
 ./CTCC_message.cpp
 ./CTCC_util.cpp
 ./CTCC_rule_center.cpp
+./CTCC_rule_dispatch.cpp
 ./ctcc_resource/CTCC_resource_mgr.cpp
 ./ctcc_resource/CTCC_resource_indexer.cpp
 ./ctcc_resource/CTCC_container.cpp
@@ -43,6 +44,6 @@ target_include_directories(${TARGET_NAME} PRIVATE
 )
 
 # 打包用
-set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/CTCC/libs")
+ set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/CTCC/libs")
 # 调试用
-# set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")
+#set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")

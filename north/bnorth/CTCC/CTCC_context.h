@@ -3,7 +3,7 @@
 #include "CTCC_client_center.h"
 #include "CTCC_conf.h"
 #include "CTCC_context.h"
-#include "CTCC_rule_center.h"
+#include "CTCC_rule_dispatch.h"
 #include "CTCC_server.h"
 #include "alarm/b_alarm_mgr.h"
 #include "ctcc_resource/CTCC_resource_mgr.h"
@@ -31,7 +31,7 @@ class CTCCContext {
         server(nullptr),
         clientMgr(nullptr) {}
 
-  CTCCContext(CTCCConf* incfg, SpotCache* inspotCache, CTCCResourceMgr* inresourceMgr, CTCCRuleDataMgr* inruleMgr,
+  CTCCContext(CTCCConf* incfg, SpotCache* inspotCache, CTCCResourceMgr* inresourceMgr, CTCCRuleDispatch* inruleMgr,
               BAlarmMgr* inalarmMgr, StorageMgr* instorageMgr, BFtpServerMgr* inftpServerMgr, CTCCServer* inserver,
               CTCCClientCenter* inclientMgr)
       : cfg(incfg),
@@ -47,7 +47,7 @@ class CTCCContext {
   CTCCConf* cfg;                 //配置
   SpotCache* spotCache;          //测点
   CTCCResourceMgr* resourceMgr;  //资源
-  CTCCRuleDataMgr* ruleMgr;      //规则
+  CTCCRuleDispatch* ruleMgr;     //规则
 
   BAlarmMgr* alarmMgr;          //告警
   StorageMgr* storageMgr;       //存储

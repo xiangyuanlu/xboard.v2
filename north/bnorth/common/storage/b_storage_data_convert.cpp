@@ -102,24 +102,5 @@ void CTCCStorageDataConvert::ResourceData2StorageRule(const ResourceData &objRul
   storageRule.deviceName = objRule.deviceName;
 }
 
-// void StorageDataConvert::Resource2StorageJson(const ResourceData &resourceData, nlohmann::json &ruleMap) {
-//   nlohmann::json js;
-//   nlohmann::json jsRule;
-//   js["reId"] = resourceData.resourceID;
-//   jsRule["ruleId"] = resourceData.deviceID + "-" + resourceData.SPID;
-//   jsRule["type"] = atoi(resourceData.SPType.c_str());
-//   jsRule["absoluteVal"] = atof(resourceData.absoluteVal.c_str());
-//   jsRule["percentVal"] = atof(resourceData.relativeVal.c_str());
-//   jsRule["intervalVal"] = atof(resourceData.period.c_str());
-//   jsRule["storageReftime"] = "";
-//   jsRule["SUID"] = resourceData.SUID;
-//   jsRule["SPName"] = resourceData.SPName;
-//   jsRule["SPID"] = resourceData.SPID;
-//   jsRule["deviceName"] = resourceData.deviceName;
-//   jsRule["deviceId"] = resourceData.deviceID;
-//   js["rule"] = jsRule.dump();
-//   ruleMap.push_back(js);
-// }
-
 }  // namespace xboard
 }  // namespace xbrother

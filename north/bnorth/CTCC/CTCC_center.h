@@ -58,12 +58,6 @@ class CTCCCenter : public BPlatform {
 
   int Release();
 
-  int ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpots);
-
-  void ClearRule();
-
-  void FinishParse(size_t count);
-
   bool UpdateGlobalOption(const nlohmann::json& optionJson);
 
  private:
@@ -73,7 +67,7 @@ class CTCCCenter : public BPlatform {
   std::shared_ptr<CTCCResourceMgr> m_resourceMgr;  //资源
   std::unique_ptr<CTCCServer> m_server;            //服务端
   std::unique_ptr<CTCCClientCenter> m_clientMgr;   //客户端
-  std::unique_ptr<CTCCRuleDataMgr> m_ruleMgr;      //告警、存储规则管理
+  std::unique_ptr<CTCCRuleDispatch> m_ruleMgr;     //告警、存储规则管理
 
   std::atomic<bool> initialized{false};  //已初始化的 PS：分段初始化，以减少不必要的卡顿
 };

@@ -33,14 +33,15 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
     return CONFIG_ERROR;
   }
 
-  m_ruleMgr = std::make_unique<CTCCRuleDataMgr>();
+  // m_ruleMgr = std::make_unique<CTCCRuleDataMgr>();
+  m_ruleMgr = std::make_unique<CTCCRuleDispatch>();
   m_storageMgr = std::make_unique<CTCCStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.SUID);
   m_alarmMgr = std::make_unique<BAlarmMgr>();
 
-  m_resourceMgr->RegisterParseNotic("ParseResource", std::bind(&CTCCCenter::ParseRule, this, std::placeholders::_1));
-  m_resourceMgr->RegisterClearNotic("ClearResource", std::bind(&CTCCCenter::ClearRule, this));
-  m_resourceMgr->RegisterFinishNotice("FinishResource",
-                                      std::bind(&CTCCCenter::FinishParse, this, std::placeholders::_1));
+  // m_resourceMgr->RegisterParseNotic("ParseResource", std::bind(&CTCCCenter::ParseRule, this, std::placeholders::_1));
+  // m_resourceMgr->RegisterClearNotic("ClearResource", std::bind(&CTCCCenter::ClearRule, this));
+  // m_resourceMgr->RegisterFinishNotice("FinishResource",
+  //                                     std::bind(&CTCCCenter::FinishParse, this, std::placeholders::_1));
 
   m_context.spotCache = &m_spotCache;
   m_context.cfg = m_cfg.get();
@@ -51,6 +52,7 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   m_context.alarmMgr = m_alarmMgr.get();
   m_alarmMgr->Init(m_pl);
   m_apiHelper.Init(&m_context);
+  m_ruleMgr->Init(&m_context);
 
   return SUCCESS_X;
 }
@@ -362,118 +364,6 @@ bool CTCCCenter::UpdateGlobalOption(const nlohmann::json& optionJson) {
   m_cfg->localInfoConf.SUIP = *SU_IPIt;
   m_cfg->localInfoConf.hardwareVersion = *hardwareVersionIt;
   return true;
-}
-
-void CTCCCenter::ClearRule() {
-  m_alarmMgr->ResetResource();
-  m_storageMgr->ResetResource();
-  m_ruleMgr->ResetResource();
-}
-
-void CTCCCenter::FinishParse(size_t count) {
-  Info("bnorth:Alarm Rule Count:{}", m_ruleMgr->GetAlarmRuleCount());
-  Info("bnorth:Storage Rule Count:{}", m_ruleMgr->GetStorageRuleCount());
-  m_alarmMgr->BatchAddRule(m_ruleMgr->GetAllAlarmRuleStr());
-  m_storageMgr->BatchAddStorage(m_ruleMgr->GetAllStorageRuleStr());
-}
-
-int CTCCCenter::ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpots) {
-  if (deviceSpots.thirdDid.empty() || deviceSpots.spotProxys.empty()) {
-    return SUCCESS_X;
-  }
-  auto& resourceIndexs = m_resourceMgr->GetSourceIndex().indexs;
-  auto itDeviceId = resourceIndexs.find(RuleAttributeLabel::THIRDD_ID);
-  auto itSpid = resourceIndexs.find(RuleAttributeLabel::SPID);
-  auto itReid = resourceIndexs.find(RuleAttributeLabel::RESOURCE_ID);
-  auto itSPName = resourceIndexs.find(RuleAttributeLabel::SPNAME);
-  auto itNiceName = resourceIndexs.find(RuleAttributeLabel::SPNICENAME);
-  auto itDeviceName = resourceIndexs.find(RuleAttributeLabel::DEVICENAME);
-
-  auto itOperator = resourceIndexs.find(RuleAttributeLabel::OPERATOR);
-  auto itOptionId = resourceIndexs.find(RuleAttributeLabel::OPTION_ID);
-  auto itLevel = resourceIndexs.find(RuleAttributeLabel::ALARM_LEVEL);
-  auto itThreshold = resourceIndexs.find(RuleAttributeLabel::ALARM_THRESHOLD);
-  auto itStartDelay = resourceIndexs.find(RuleAttributeLabel::START_DELAY);
-  auto itEndDelay = resourceIndexs.find(RuleAttributeLabel::END_DELAY);
-  auto itPeriod = resourceIndexs.find(RuleAttributeLabel::PERIOD);
-  auto itAbsoluteVal = resourceIndexs.find(RuleAttributeLabel::ABSOLUTEVAL);
-  auto itRelativeVal = resourceIndexs.find(RuleAttributeLabel::RELATIVEVAL);
-  auto itHysteresisl = resourceIndexs.find(RuleAttributeLabel::HYSTERESIS);
-  auto itSPType = resourceIndexs.find(RuleAttributeLabel::SPType);
-  if (itDeviceId == resourceIndexs.end() || itSpid == resourceIndexs.end() || itReid == resourceIndexs.end() ||
-      itSPName == resourceIndexs.end() || itNiceName == resourceIndexs.end() || itDeviceName == resourceIndexs.end() ||
-      itOperator == resourceIndexs.end() || itOptionId == resourceIndexs.end() || itLevel == resourceIndexs.end() ||
-      itThreshold == resourceIndexs.end() || itStartDelay == resourceIndexs.end() ||
-      itEndDelay == resourceIndexs.end() || itPeriod == resourceIndexs.end() || itAbsoluteVal == resourceIndexs.end() ||
-      itRelativeVal == resourceIndexs.end() || itHysteresisl == resourceIndexs.end() ||
-      itSPType == resourceIndexs.end()) {
-    return SUCCESS_X;
-  }
-  // m_alarmMgr->AddDevices(deviceSpots.thirdDid);
-  m_ruleMgr->AddDevices(deviceSpots.thirdDid);
-
-  auto rowDataIt = deviceSpots.spotProxys.begin();
-  while (rowDataIt != deviceSpots.spotProxys.end()) {
-    // TelcomRule ruleObj;
-    ResourceData resourceData;
-    auto ruleData = rowDataIt->second.spotData;
-
-    resourceData.SUID = m_cfg->localInfoConf.SUID;
-    resourceData.deviceID = ruleData[itDeviceId->second];
-    resourceData.deviceName = ruleData[itDeviceName->second];
-    resourceData.SPID = ruleData[itSpid->second];
-    resourceData.resourceID = ruleData[itReid->second];
-    resourceData.SPName = ruleData[itSPName->second];
-    resourceData.SpNiceName = ruleData[itNiceName->second];
-    resourceData.operators = ruleData[itOperator->second];
-    resourceData.optionID = ruleData[itOptionId->second];
-    resourceData.alarmLevel = ruleData[itLevel->second];
-    resourceData.alarmThreshold = ruleData[itThreshold->second];
-    resourceData.startDelay = ruleData[itStartDelay->second];
-    resourceData.endDelay = ruleData[itEndDelay->second];
-    resourceData.period = ruleData[itPeriod->second];
-    resourceData.absoluteVal = ruleData[itAbsoluteVal->second];
-    resourceData.relativeVal = ruleData[itRelativeVal->second];
-    resourceData.hysteresis = ruleData[itHysteresisl->second];
-    resourceData.SPType = ruleData[itSPType->second];
-    rowDataIt++;
-    if (resourceData.deviceID.empty() || resourceData.SPID.empty() || resourceData.resourceID.empty()) {
-      continue;
-    }
-
-    auto id = resourceData.deviceID + "-" + resourceData.SPID;
-    // m_alarmMgr->AddResourceData(id, resourceData);
-    m_ruleMgr->AddRuleData(id, resourceData);
-
-    //只有阈值类型的测点才下发告警规则
-    /*if (EnumType(atoi(resourceData.SPType.c_str())) == EnumType::TI) {
-      if (resourceData.alarmLevel.empty() || resourceData.alarmLevel == "0" || resourceData.alarmThreshold.empty() ||
-          resourceData.operators.empty() || resourceData.optionID.empty() || resourceData.startDelay.empty() ||
-          resourceData.endDelay.empty()) {
-        Error("bnorth: deviceid:{}, spid:{} alarm rule data incomplete", resourceData.deviceID, resourceData.SPID);
-        continue;
-      }
-      AlarmDataConvert::Resource2CTCCRule(resourceData, ruleObj);
-      std::string jsonRule;
-      AlarmDataConvert::CTCCRule2Json(ruleObj, jsonRule);
-      m_alarmMgr->AddRule(resourceData.resourceID, jsonRule, RULETYPE_ALARM);
-    }
-    //只有要信遥测类型的测点才下发存储规则
-    if (EnumType(atoi(resourceData.SPType.c_str())) == EnumType::AI ||
-        EnumType(atoi(resourceData.SPType.c_str())) == EnumType::DI) {
-      if (resourceData.absoluteVal.empty() && resourceData.relativeVal.empty() && resourceData.period.empty()) {
-        Error("bnorth: deviceid:{}, spid:{} storage rule data incomplete", resourceData.deviceID, resourceData.SPID);
-        continue;
-      }
-      StorageRule storageRule;
-      std::string strRule;
-      StorageDataConvert::ResourceData2StorageRule(resourceData, storageRule);
-      StorageDataConvert::Storage2Json(storageRule, strRule);
-      m_storageMgr->AddStorageRule(resourceData.resourceID, strRule);
-    }*/
-  }
-
-  return SUCCESS_X;
 }
 
 }  // namespace xboard
