@@ -276,58 +276,27 @@ std::shared_ptr<UserData> CTCCServer::GetSPConfigOption(const std::shared_ptr<Us
   req->GetObject(reqInfo);
   if (reqInfo.DeviceList.empty()) return nullptr;
 
-  CommonACKInfo<DeviceList<DeviceConfigOptionInfo>> respInfo;
+  GetConfigOptionACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
   respInfo.Result = EnumResult::SUCCESS;
   //获取全部测点的情况
   if (ctcc_util::CheckThridDIDRefersALL(reqInfo.DeviceList.begin()->ID)) {
-    std::set<std::string> devicesIDS;
-    m_context->ruleMgr->GetDevices(devicesIDS);
-    for (auto& deviceID : devicesIDS) {
-      DeviceConfigOptionInfo devicesInfo;
-      devicesInfo.ID = deviceID;
-      std::vector<ResourceData> DeRes;
-      m_context->ruleMgr->GetDecivceRules(deviceID, DeRes);
-      for (auto& res : DeRes) {
-        SPConfigOptionInfo sps;
-        sps.Type = EnumType(atoi(res.SPType.c_str()));
-        sps.SPID = res.SPID;
-        sps.OptionID = EnumConfigOption(atoi(res.optionID.c_str()));
-        devicesInfo.TConfigOption.push_back(sps);
-      }
-      respInfo.Values.devices.push_back(devicesInfo);
-    }
-
+    m_context->resourceMgr->GetAllResource(respInfo);
   } else {
-    for (const auto& deviceID : reqInfo.DeviceList) {
-      if (deviceID.SPIDs.empty()) continue;
-      DeviceConfigOptionInfo devicesInfo;
-      if (ctcc_util::CheckSPIDRefersALL(*deviceID.SPIDs.begin())) {
-        //获取指定设备全部测点的情况
-        std::vector<ResourceData> DeRes;
-        m_context->ruleMgr->GetDecivceRules(deviceID.ID, DeRes);
-        for (auto& res : DeRes) {
-          SPConfigOptionInfo sps;
-          sps.Type = EnumType(atoi(res.SPType.c_str()));
-          sps.SPID = res.SPID;
-          sps.OptionID = EnumConfigOption(atoi(res.optionID.c_str()));
-          devicesInfo.TConfigOption.push_back(sps);
-        }
+    for (const auto& deviceSpotID : reqInfo.DeviceList) {
+      if (deviceSpotID.SPIDs.empty()) continue;
+      bool getSuccess = ctcc_util::CheckSPIDRefersALL(*deviceSpotID.SPIDs.begin())
+                            //获取指定设备全部测点的情况
+                            ? m_context->resourceMgr->GetSpots(deviceSpotID.ID, respInfo)
+                            //同时指定了设备和测点的情况
+                            : m_context->resourceMgr->GetSpots(deviceSpotID.ID, deviceSpotID.SPIDs, respInfo);
+      //这里失败一定是设备ID不存在
+      if (getSuccess) {
+        respInfo.Values.devices.back().ID = deviceSpotID.ID;
       } else {
-        //同时指定了设备和测点的情况
-        for (auto& spid : deviceID.SPIDs) {
-          ResourceData res;
-          std::string id = deviceID.ID + "-" + spid;
-          m_context->ruleMgr->GetRuleData(id, res);
-          SPConfigOptionInfo sps;
-          sps.Type = EnumType(atoi(res.SPType.c_str()));
-          sps.SPID = res.SPID;
-          sps.OptionID = EnumConfigOption(atoi(res.optionID.c_str()));
-          devicesInfo.TConfigOption.push_back(sps);
-        }
+        respInfo.FailureCode = EnmuFailure::DEVICEID_ERROR;
+        respInfo.Result = EnumResult::FAILURE;
       }
-      devicesInfo.ID = deviceID.ID;
-      respInfo.Values.devices.push_back(devicesInfo);
     }
   }
   return std::make_shared<UserData>(respInfo);
@@ -348,7 +317,7 @@ std::shared_ptr<UserData> CTCCServer::SetSPConfigOption(const std::shared_ptr<Us
       if (spInfo.OptionID > EnumConfigOption::FOUR || spInfo.OptionID < EnumConfigOption::ONE) {
         respInfo.Result = EnumResult::FAILURE;
         respInfo.FailureCause = EnmuFailure::STDCONFIG_ERROR;
-        deviceList.FailList.push_back(spInfo.SPID);
+        deviceList.FailList.emplace_back(spInfo.SPID);
         continue;
       }
       if (!m_context->resourceMgr->SetSpotStdOption(device.ID, spInfo.SPID, spInfo.OptionID)) {
@@ -373,20 +342,21 @@ std::shared_ptr<UserData> CTCCServer::GetData(const std::shared_ptr<UserData>& r
 
   GetDataAckInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
+  respInfo.Result = EnumResult::SUCCESS;
   //获取全部测点的情况
   if (ctcc_util::CheckThridDIDRefersALL(reqInfo.DeviceList.begin()->ID)) {
     m_context->resourceMgr->GetAllResource(respInfo);
   } else {
-    for (const auto& deviceID : reqInfo.DeviceList) {
-      if (deviceID.SPIDs.empty()) continue;
-      bool getSuccess = ctcc_util::CheckSPIDRefersALL(*deviceID.SPIDs.begin())
+    for (const auto& deviceSpotID : reqInfo.DeviceList) {
+      if (deviceSpotID.SPIDs.empty()) continue;
+      bool getSuccess = ctcc_util::CheckSPIDRefersALL(*deviceSpotID.SPIDs.begin())
                             //获取指定设备全部测点的情况
-                            ? m_context->resourceMgr->GetSpots(deviceID.ID, respInfo)
+                            ? m_context->resourceMgr->GetSpots(deviceSpotID.ID, respInfo)
                             //同时指定了设备和测点的情况
-                            : m_context->resourceMgr->GetSpots(deviceID.ID, deviceID.SPIDs, respInfo);
+                            : m_context->resourceMgr->GetSpots(deviceSpotID.ID, deviceSpotID.SPIDs, respInfo);
       //这里失败一定是设备ID不存在
       if (getSuccess) {
-        respInfo.Values.devices.back().ID = deviceID.ID;
+        respInfo.Values.devices.back().ID = deviceSpotID.ID;
       } else {
         respInfo.FailureCode = EnmuFailure::DEVICEID_ERROR;
         respInfo.Result = EnumResult::FAILURE;

@@ -284,17 +284,28 @@ struct UploadAlarmACKInfo {
         A(FailureSerialNo, "xml:FailureSerialNoList,vl@FailureList"));
 };
 
-struct SPConfigOptionInfo {
+struct SPConfigOptionInfo : public ISpotContainer<SpotAttr> {
   EnumType Type;              //监控点种类
   std::string SPID;           //监控点ID
   EnumConfigOption OptionID;  //配置方案选项
+
+  bool LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
+
   XPACK(X(F(ATTR), Type, SPID, OptionID));
 };
+
 struct DeviceConfigOptionInfo {
   std::string ID;
   std::vector<SPConfigOptionInfo> TConfigOption;
   XPACK(X(F(ATTR), ID), A(TConfigOption, "xml:TConfigOption,sbs"));
 };
+
+struct GetConfigOptionACKInfo : public CommonACKInfo<DeviceList<DeviceConfigOptionInfo>>,
+                                public IAllResourceContainer<SpotAttr, DeviceAttr>,
+                                public ISpotsContainer<SpotAttr> {
+  bool LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) final;
+  bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
+}
 
 struct SetConfigOptionInfo {
   std::string SUID;                           // SUID

@@ -7,6 +7,7 @@ namespace xboard {
 
 //加载单个测点
 bool TSemaphore::LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) {
+  //值指针为空时标识测点不存在
   if (!spotNode.spotData.spotValuePtr) return false;
   Type = spotNode.spotData.spotMessage.SPType;
   SPID = spotNode.spid;
@@ -77,7 +78,52 @@ bool GetDataAckInfo::LoadAll(
     }
     Values.devices.emplace_back(deviceTSemaphores);
   }
-  Result = EnumResult::SUCCESS;
+  return true;
+}
+
+bool SPConfigOptionInfo::LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) {
+  //值指针为空时标识测点不存在
+  if (!spotNode.spotData.spotValuePtr) return false;
+  Type = spotNode.spotData.spotMessage.SPType;
+  SPID = spotNode.spid;
+  OptionID = spotNode.spotData.spotMessage.OptionID;
+  return true;
+}
+
+bool GetConfigOptionACKInfo::LoadSpots(
+    const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) {
+  DeviceConfigOptionInfo deviceConfigOptionInfo;
+  bool someFailed = false;
+  for (auto& spotIt : spotNodes) {
+    SPConfigOptionInfo sPConfigOptionInfo;
+    if (sPConfigOptionInfo.LoadSpot(spotIt.second)) {
+      deviceConfigOptionInfo.TConfigOption.emplace_back(sPConfigOptionInfo);
+    } else {
+      someFailed = true;
+      FailureCause += (spotIt.first + ":" + EnmuFailure::SPID_ERROR + ";");
+    }
+  }
+  Values.devices.emplace_back(deviceConfigOptionInfo);
+  //如果没有其他错误，设置成SPID_ERROR
+  if (someFailed && FailureCode.empty()) {
+    FailureCode = EnmuFailure::SPID_ERROR;
+    Result = EnumResult::FAILURE;
+  }
+  return true;
+}
+
+bool GetConfigOptionACKInfo::LoadAll(
+    const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) {
+  for (auto& deviceSpotIt : nodes) {
+    DeviceConfigOptionInfo deviceConfigOptionInfo;
+    deviceConfigOptionInfo.ID = deviceSpotIt.first;
+    for (auto& spotIt : deviceSpotIt.second.spotProxys) {
+      SPConfigOptionInfo sPConfigOptionInfo;
+      sPConfigOptionInfo.LoadSpot(spotIt.second);
+      deviceConfigOptionInfo.TConfigOption.emplace_back(sPConfigOptionInfo);
+    }
+    Values.devices.emplace_back(deviceConfigOptionInfo);
+  }
   return true;
 }
 
