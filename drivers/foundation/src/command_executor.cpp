@@ -32,9 +32,9 @@ void PeriodCommandHandler::ProcPeriodCommand(Command& command, XbrotherStatus st
     auto curTimeStamp = GetTimestamp();
     if (curTimeStamp - cmdTimestamp_[&command] >= 1000*repeatPushInterval_) {
       cmdCallBack_(command, command.xSts_);
-      auto brd = command.board_.lock();
-      Info("Repeat_PushValue:Protocol:{}, Cmd:{}, Status:{}, BeginTime{}, EndTime{}, Interval:{}", \
-        brd->board_info_->protocol, (uint64_t)&command, (int)sts, curTimeStamp, cmdTimestamp_[&command], curTimeStamp - cmdTimestamp_[&command]);
+      // auto brd = command.board_.lock();
+      // Info("Repeat_PushValue:Protocol:{}, Cmd:{}, Status:{}, BeginTime{}, EndTime{}, Interval:{}", \
+      //   brd->board_info_->protocol, (uint64_t)&command, (int)sts, curTimeStamp, cmdTimestamp_[&command], curTimeStamp - cmdTimestamp_[&command]);
       // 更新下个周期
       cmdTimestamp_[&command] = curTimeStamp;
     }
