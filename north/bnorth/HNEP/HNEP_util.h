@@ -9,11 +9,8 @@ namespace xbrother {
 namespace xboard {
 namespace hnep_util {
 
-//组合两种ID：使用SignalID空格SignalNumber作为SPID
-template <typename T>
-std::string CombineID(const std::string& strID, T numberID) {
-  return strID + ' ' + std::to_string(numberID);
-}
+std::string CombineID(const std::string& spID, const std::string& spIndex);
+
 std::shared_ptr<TAlarm> EventInfo2TAlarmInfo(std::shared_ptr<EventInfo>& eventInfo);
 
 bool EventInfo2SaveEventInfo(std::shared_ptr<EventInfo>& eventInfo, HEEPEventData& data);

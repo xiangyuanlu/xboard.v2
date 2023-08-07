@@ -1,14 +1,25 @@
 #include "CTCC_resource_mgr.h"
 
+#include "CTCC_context.h"
 #include "pkg/util/log/log.h"
+#include "third_party/xpack-1.0.2/rapidxml/rapidxml.hpp"
+#include "third_party/xpack-1.0.2/rapidxml/rapidxml_print.hpp"
+#include "third_party/xpack-1.0.2/rapidxml/rapidxml_utils.hpp"
 
 namespace xbrother {
 namespace xboard {
 
-CTCCResourceMgr::CTCCResourceMgr() { m_IDAccessor = std::make_shared<StdIDAccessor>(); }
+CTCCResourceMgr::CTCCResourceMgr() : m_context(nullptr) { m_IDAccessor = std::make_shared<StdIDAccessor>(); }
 
-bool CTCCResourceMgr::Init(const std::string& indexFilePath, SpotCache* spotCache) {
-  if (!ResourceMgr::Init(indexFilePath, spotCache)) return false;
+//涉及告警、存储规则下发，测点值，全局变量，使用CTCCContext初始化
+bool CTCCResourceMgr::Init(CTCCContext* context) {
+  if (nullptr == context->cfg || nullptr == context->spotCache) return false;
+  m_context = context;
+  auto indexPath = context->cfg->commonConf.BNorthHome + context->cfg->commonConf.fileConf.indexConfig;
+  if (!ResourceMgr::Init(indexPath, context->spotCache)) {
+    Error("bnorth: resource index config failed, source file:{}", indexPath);
+    return false;
+  }
   if (!m_ctccIndexer.Load(m_sourceIndex.indexs)) return false;
   m_resourceContext.RegisterParseNotic("CTCCResource",
                                        std::bind(&CTCCResourceMgr::ParseResource, this, std::placeholders::_1));
@@ -16,6 +27,7 @@ bool CTCCResourceMgr::Init(const std::string& indexFilePath, SpotCache* spotCach
   return true;
 }
 
+//更新测点的模板选型
 bool CTCCResourceMgr::SetSpotStdOption(const std::string& thirdDid, const std::string& spid,
                                        EnumConfigOption optionID) {
   auto subSPID = StdOptionHandler::GetSubSPID(spid);
@@ -29,6 +41,55 @@ bool CTCCResourceMgr::SetSpotStdOption(const std::string& thirdDid, const std::s
     return false;
   }
   // TODO添加其他回调
+  return true;
+}
+
+//根据现有资源生成测点配置实例表(TODO:优化生成方式)
+// PS:如果是全局的字符串，直接使用即可,不需要使用allocate_string
+bool CTCCResourceMgr::CreateCfgInstanceFile(const std::string& path) {
+  rapidxml::xml_document xmlDoc;
+  auto root = xmlDoc.allocate_node(rapidxml::node_pi, "xml version= '1.0' encoding= 'utf-8'");
+  xmlDoc.append_node(root);
+  auto supidNode = xmlDoc.allocate_node(rapidxml::node_element, "SU", nullptr);
+  supidNode->append_attribute(xmlDoc.allocate_attribute("ID", m_context->cfg->localInfoConf.SUID.c_str()));
+  xmlDoc.append_node(supidNode);
+
+  auto deviceListNode = xmlDoc.allocate_node(rapidxml::node_element, "DeviceList", nullptr);
+  supidNode->append_node(deviceListNode);
+  {
+    std::shared_lock<std::shared_mutex> locker(m_resMtx);
+    for (auto& [deviceID, deviceInfo] : m_thirdDid2device) {
+      //每个设备
+      auto deviceNode = xmlDoc.allocate_node(rapidxml::node_element, "Device", nullptr);
+
+      // deviceNode->append_attribute(xmlDoc.allocate_attribute("DeviceID", xmlDoc.allocate_string(deviceID.c_str())));
+      deviceNode->append_attribute(xmlDoc.allocate_attribute("DeviceID", deviceID.c_str()));
+      deviceNode->append_attribute(xmlDoc.allocate_attribute("DeviceName", deviceInfo.deviceData.DeviceName.c_str()));
+      deviceNode->append_attribute(xmlDoc.allocate_attribute("Description", deviceInfo.deviceData.DeviceName.c_str()));
+      deviceNode->append_attribute(xmlDoc.allocate_attribute(
+          "DeviceHLType", xmlDoc.allocate_string(to_string(deviceInfo.deviceData.DeviceHLType).c_str())));
+
+      deviceListNode->append_node(deviceNode);
+
+      for (auto& [spid, spotProxy] : deviceInfo.spotProxys) {
+        //每个测点
+        const auto& spotAttr = spotProxy.spotData.spotMessage;
+        auto spNode = xmlDoc.allocate_node(rapidxml::node_element, "Signal", nullptr);
+        spNode->append_attribute(xmlDoc.allocate_attribute("SPID", spid.c_str()));
+        spNode->append_attribute(
+            xmlDoc.allocate_attribute("SPType", xmlDoc.allocate_string(to_string(int(spotAttr.SPType)).c_str())));
+        spNode->append_attribute(xmlDoc.allocate_attribute("SPName", spotAttr.SPName.c_str()));
+        spNode->append_attribute(xmlDoc.allocate_attribute("SpNiceName", spotAttr.SpNiceName.c_str()));
+        spNode->append_attribute(
+            xmlDoc.allocate_attribute("OptionID", xmlDoc.allocate_string(to_string(int(spotAttr.OptionID)).c_str())));
+        spNode->append_attribute(xmlDoc.allocate_attribute("Unit", spotAttr.Unit.c_str()));
+        deviceNode->append_node(spNode);
+      }
+    }
+  }
+  std::ofstream file(path);
+  file << xmlDoc;
+  file.close();
   return true;
 }
 

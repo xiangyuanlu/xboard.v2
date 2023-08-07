@@ -5,6 +5,7 @@
 #include "HNEP_message.h"
 #include "HNEP_util.h"
 #include "hnep_resource/HNEP_container.h"
+#include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/system/system.h"
 
@@ -180,20 +181,26 @@ std::shared_ptr<UserData> HNEPServer::SetPoint(const std::shared_ptr<UserData>& 
     DeviceSetResults deviceSetResults;
     deviceSetResults.ID = deviceTSemaphores.ID;
     for (auto& t_Semaphore : deviceTSemaphores.TSemaphores) {
-      std::string errCause;
-      DOContainer spotContainer;
+      ResourceIDContainer spotContainer;
       TSignalMeasurementId tSignalMeasurementId = {t_Semaphore.ID, t_Semaphore.SignalNumber};
-      if (m_context->resourceMgr->GetSpot(deviceTSemaphores.ID, t_Semaphore.GetSPID(), spotContainer) &&
-          HNEPCenter::GetInstance().Control(spotContainer.GetResourceID(), spotContainer.GetDOValue(), errCause)) {
-        deviceSetResults.SuccessList.emplace_back(tSignalMeasurementId);
-        continue;
+      if (m_context->resourceMgr->GetSpot(deviceTSemaphores.ID, t_Semaphore.GetSPID(), spotContainer)) {
+        int ctlResult = HNEPCenter::GetInstance().Control(spotContainer.GetResourceID(), t_Semaphore.SetupVal);
+        if (ctlResult == SUCCESS_X) {
+          deviceSetResults.SuccessList.emplace_back(tSignalMeasurementId);
+          continue;
+        }
+        respInfo.FailureCause = getErrMsg(ctlResult);
+      } else {
+        respInfo.FailureCause = EnumFailureCause::SPOT_NOT_EXIST;
       }
-      respInfo.FailureCause = errCause;
       deviceSetResults.FailList.emplace_back(tSignalMeasurementId);
     }
     respInfo.devices.emplace_back(deviceSetResults);
   }
-  if (respInfo.FailureCause.empty()) respInfo.FailureCause = NULL_VALUE;
+  if (respInfo.FailureCause.empty())
+    respInfo.FailureCause = NULL_VALUE;
+  else
+    respInfo.Result = EnumResult::FAILURE;
   return std::make_shared<UserData>(respInfo);
 }
 
@@ -370,7 +377,22 @@ std::shared_ptr<UserData> HNEPServer::SetFSUReboot(const std::shared_ptr<UserDat
   return std::make_shared<UserData>(respInfo);
 }
 
-std::shared_ptr<UserData> HNEPServer::GetDevConf(const std::shared_ptr<UserData>& req) { return nullptr; }
+std::shared_ptr<UserData> HNEPServer::GetDevConf(const std::shared_ptr<UserData>& req) {
+  GetDevConfInfo reqInfo;
+  req->GetObject(reqInfo);
+
+  GetDevConfAckInfo respInfo;
+  TDevConf tDevConf;
+  if (m_context->resourceMgr->GetDeviceSpots(reqInfo.DeviceID, tDevConf)) {
+    respInfo.Values.devices.emplace_back(tDevConf);
+    respInfo.Result = EnumResult::SUCCESS;
+    respInfo.FailureCause = NULL_VALUE;
+  } else {
+    respInfo.Result = EnumResult::FAILURE;
+    respInfo.FailureCause = EnumFailureCause::DEVICE_NOT_EXIST;
+  }
+  return std::make_shared<UserData>(respInfo);
+}
 
 std::shared_ptr<UserData> HNEPServer::SetDevConfData(const std::shared_ptr<UserData>& req) { return nullptr; }
 

@@ -2,12 +2,7 @@
 
 #include <unistd.h>
 
-#include "pkg/util/file/file.h"
 #include "pkg/util/log/log.h"
-#include "resource_define.h"
-#include "third_party/xpack-1.0.2/rapidxml/rapidxml.hpp"
-#include "third_party/xpack-1.0.2/rapidxml/rapidxml_print.hpp"
-#include "third_party/xpack-1.0.2/rapidxml/rapidxml_utils.hpp"
 
 namespace xbrother {
 namespace xboard {
@@ -70,56 +65,6 @@ void ResourceMgr::RegisterFinishNotice(const std::string& name, FinishCallback c
 
 void ResourceMgr::Degister(const std::string& name, int unusedType) {
   return m_resourceContext.Degister(name, unusedType);
-}
-
-bool ResourceMgr::GetSUConfigInstance(const std::string& filePath, const std::string& GUID) {
-  // rapidxml::xml_document xmlDoc;
-  // auto root = xmlDoc.allocate_node(rapidxml::node_pi, xmlDoc.allocate_string("xml version= '1.0' encoding=
-  // 'utf-8'")); xmlDoc.append_node(root); auto supidNode = xmlDoc.allocate_node(rapidxml::node_element, "SU", nullptr);
-  // supidNode->append_attribute(xmlDoc.allocate_attribute("ID", xmlDoc.allocate_string(GUID.c_str())));
-  // xmlDoc.append_node(supidNode);
-
-  // auto deviceListNode = xmlDoc.allocate_node(rapidxml::node_element, "DeviceList", nullptr);
-  // supidNode->append_node(deviceListNode);
-  // for (auto& [dekey, devalue] : m_thirdDid2device) {
-  //   auto deviceNode = xmlDoc.allocate_node(rapidxml::node_element, "Device", nullptr);
-  //   auto deviceInfo = devalue.deviceData;
-  //   for (auto& [deAttrName, deAttrIndex] : m_resourceIndex.GetDeviceIndexs()) {
-  //     if (deAttrName == "DeviceType") continue;
-  //     deviceNode->append_attribute(
-  //         xmlDoc.allocate_attribute(deAttrName.c_str(), xmlDoc.allocate_string(deviceInfo[deAttrIndex].c_str())));
-  //   }
-  //   deviceNode->append_attribute(xmlDoc.allocate_attribute("DeviceID", xmlDoc.allocate_string(dekey.c_str())));
-  //   deviceNode->append_attribute(xmlDoc.allocate_attribute("Description", nullptr));
-  //   // deviceNode->append_attribute(xmlDoc.allocate_attribute("Description", xmlDoc.allocate_string("aa")));
-  //   // deviceNode->append_attribute(xmlDoc.allocate_attribute("DeviceHLType", xmlDoc.allocate_string("bb")));
-  //   // deviceNode->append_attribute(xmlDoc.allocate_attribute("DeviceName", xmlDoc.allocate_string("dd")));
-  //   deviceListNode->append_node(deviceNode);
-  //   for (auto& [spkey, spvalue] : devalue.spotProxys) {
-  //     auto spInfo = spvalue.spotData.spotMessage;
-  //     auto spNode = xmlDoc.allocate_node(rapidxml::node_element, "Signal", nullptr);
-  //     for (auto& [spAttrName, spAttrIndex] : m_resourceIndex.GetSpotStoredIndexs()) {
-  //       if (spAttrName == "SignalType" || spAttrName == "AlarmMeaning" || spAttrName == "NormalMeaning" ||
-  //           spAttrName == "MapperValue")
-  //         continue;
-  //       spNode->append_attribute(
-  //           xmlDoc.allocate_attribute(spAttrName.c_str(), xmlDoc.allocate_string(spInfo[spAttrIndex].c_str())));
-  //     }
-  //     spNode->append_attribute(xmlDoc.allocate_attribute("SPID", xmlDoc.allocate_string(spkey.c_str())));
-  //     // spNode->append_attribute(xmlDoc.allocate_attribute("NormalMeaning", xmlDoc.allocate_string("bbb")));
-  //     // spNode->append_attribute(xmlDoc.allocate_attribute("OptionID", xmlDoc.allocate_string("ccc")));
-  //     // spNode->append_attribute(xmlDoc.allocate_attribute("Unit", xmlDoc.allocate_string("ddd")));
-  //     // spNode->append_attribute(xmlDoc.allocate_attribute("SPID", xmlDoc.allocate_string("eee")));
-  //     // spNode->append_attribute(xmlDoc.allocate_attribute("SPName", xmlDoc.allocate_string(spkey.c_str())));
-  //     // spNode->append_attribute(xmlDoc.allocate_attribute("SpNiceName", xmlDoc.allocate_string("hhh")));
-  //     // spNode->append_attribute(xmlDoc.allocate_attribute("SPType", xmlDoc.allocate_string("ggg")));
-  //     deviceNode->append_node(spNode);
-  //   }
-  // }
-  // std::ofstream file(filePath);
-  // file << xmlDoc;
-  // file.close();
-  return true;
 }
 
 //设备删除时,把相关测点置为删除

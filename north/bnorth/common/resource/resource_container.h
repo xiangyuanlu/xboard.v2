@@ -9,7 +9,7 @@
 namespace xbrother {
 namespace xboard {
 
-//用于获取指定的设备
+//用于获取指定的设备(只包含设备信息)
 template <typename U>
 class IDeviceContainer {
  public:
@@ -29,6 +29,13 @@ template <typename T>
 class ISpotsContainer {
  public:
   virtual bool LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<T>>>& spotNodes) = 0;
+};
+
+//用于指定设备及其所有测点信息
+template <typename T, typename U>
+class IResourceContainer {
+ public:
+  virtual bool LoadDeviceSpots(const DeviceProxy<SpotResource<T>, U>& node) = 0;
 };
 
 //用于获取所有设备/所有测点

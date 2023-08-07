@@ -5,6 +5,10 @@
 namespace xbrother {
 namespace xboard {
 namespace hnep_util {
+
+//组合两种ID：使用SignalID空格SignalNumber作为SPID
+std::string CombineID(const std::string& spID, const std::string& spIndex) { return spID + ' ' + spIndex; }
+
 std::shared_ptr<TAlarm> EventInfo2TAlarmInfo(std::shared_ptr<EventInfo>& eventInfo) {
   std::string deviceID, signalID, signalNum;
   if (!RuleID2SpotInfo(eventInfo->ruleId, deviceID, signalID, signalNum)) return nullptr;

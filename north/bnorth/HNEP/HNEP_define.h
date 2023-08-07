@@ -85,10 +85,10 @@ class AttributeLabel {
   constexpr static const char *SPTypeName = "SPTypeName";
   constexpr static const char *NMAlarmID = "NMAlarmID";
   constexpr static const char *ResourceID = "ResourceID";
-  constexpr static const char *MapperValue = "MapperValue";
+  // constexpr static const char *MapperValue = "MapperValue";
 
   constexpr static const char *Operator = "Operator";
-  constexpr static const char *OptionID = "OptionID";
+  // constexpr static const char *OptionID = "OptionID";
   constexpr static const char *AlarmLevel = "AlarmLevel";
   constexpr static const char *AlarmThreshold = "AlarmThreshold";
   constexpr static const char *StartDelay = "StartDelay";
@@ -96,7 +96,7 @@ class AttributeLabel {
   constexpr static const char *Period = "Period";
   constexpr static const char *AbsoluteVal = "AbsoluteVal";
   constexpr static const char *RelativeVal = "RelativeVal";
-  constexpr static const char *Hysteresis = "Hysteresis";
+  // constexpr static const char *Hysteresis = "Hysteresis";
   constexpr static const char *StorageRefTime = "StorageRefTime";
 };
 
@@ -116,23 +116,23 @@ struct DeviceAttr {
 
 //测点属性
 struct SpotAttr {
-  std::string SignalID;        //监控点ID
-  short SignalNumber;          //同设备同类监控点顺序号
-  std::string SignalName;      //信号名称
-  EnumType SPType;             // SignalType，枚举
-  std::string SPTypeName;      // SignalType信号类型中文
-  std::string NMAlarmID;       //网管告警编号
-  std::string MapperValue;     //状态码
-  std::string Operator;        //运算符
-  int OptionID;                // OptionID
-  EnumLevel AlarmLevel;        //告警级别
-  std::string AlarmThreshold;  //告警门限
-  int StartDelay;              //告警开始延时(单位:秒)
-  int EndDelay;                //告警结束延时(单位:秒)
-  int Period;                  //存储周期(单位:分钟)
-  std::string AbsoluteVal;     //变化绝对阀值
-  std::string RelativeVal;     //百分比阀值(单位:%)
-  std::string Hysteresis;      //告警回差
+  std::string SignalID;      //监控点ID
+  std::string SignalNumber;  //同设备同类监控点顺序号
+  std::string SignalName;    //信号名称
+  EnumType SPType;           // SignalType，枚举
+  std::string SPTypeName;    // SignalType信号类型中文
+  std::string NMAlarmID;     //网管告警编号
+  // std::string MapperValue;     //状态码
+  std::string Operator;  //运算符
+  // int OptionID;                // OptionID
+  EnumLevel AlarmLevel;  //告警级别
+  float AlarmThreshold;  //告警门限
+  int StartDelay;        //告警开始延时(单位:秒)
+  int EndDelay;          //告警结束延时(单位:秒)
+  int Period;            //存储周期(单位:分钟)
+  float AbsoluteVal;     //变化绝对阀值
+  float RelativeVal;     //百分比阀值(单位:%)
+  // std::string Hysteresis;      //告警回差
   std::string StorageRefTime;  //存储参考时间
 };
 

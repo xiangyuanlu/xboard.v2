@@ -36,7 +36,10 @@ class ResourceHandler {
   bool GetSpots(const std::string& thirdDid, const std::vector<std::string>& assignSpids,
                 ISpotsContainer<T>& spotsContainer);
 
-  //获取所有设备或所有测点
+  //获取指定设备的所有信息
+  bool GetDeviceSpots(const std::string& thirdDid, IResourceContainer<T, U>& singleResContainer);
+
+  //获取所有设备或所有测点，或自定义读取方法的情况
   bool GetAllResource(IAllResourceContainer<T, U>& allResContainer);
 
   //获取设备信息
@@ -59,7 +62,7 @@ class ResourceHandler {
   virtual void OnSpotUpdated(const std::string& thirdDid, const U& deviceAttr,
                              const SpotProxy<SpotResource<T>>& spotNode) {}
 
- private:
+ protected:
   //设备和测点信息
   std::unordered_map<std::string, DeviceProxy<SpotResource<T>, U>> m_thirdDid2device;
   std::shared_mutex m_resMtx;  //资源锁
@@ -108,7 +111,7 @@ bool ResourceHandler<T, U>::GetSpot(const std::string& thirdDid, const std::stri
 //设置单个测点，若还没有设备信息，先添加测点时返回false
 template <typename T, typename U>
 bool ResourceHandler<T, U>::SetSpot(const std::string& thirdDid, const std::string& spid, ISpotEditor<T>& spotEditor) {
-  std::shared_lock<std::shared_mutex> locker(m_resMtx);
+  std::lock_guard<std::shared_mutex> locker(m_resMtx);
   auto deviceIt = m_thirdDid2device.find(thirdDid);
   if (deviceIt == m_thirdDid2device.end()) return false;
   auto& spot = deviceIt->second.spotProxys[spid];
@@ -149,7 +152,15 @@ bool ResourceHandler<T, U>::GetSpots(const std::string& thirdDid, const std::vec
   return spotsContainer.LoadSpots(tempMap);
 }
 
-//获取所有设备或所有测点
+template <typename T, typename U>
+bool ResourceHandler<T, U>::GetDeviceSpots(const std::string& thirdDid, IResourceContainer<T, U>& singleResContainer) {
+  std::shared_lock<std::shared_mutex> locker(m_resMtx);
+  auto deviceIt = m_thirdDid2device.find(thirdDid);
+  if (deviceIt == m_thirdDid2device.end()) return false;
+  return singleResContainer.LoadDeviceSpots(deviceIt->second);
+}
+
+//获取所有设备或所有测点，或自定义读取方法的情况
 template <typename T, typename U>
 bool ResourceHandler<T, U>::GetAllResource(IAllResourceContainer<T, U>& allResContainer) {
   std::shared_lock<std::shared_mutex> locker(m_resMtx);
@@ -168,7 +179,7 @@ bool ResourceHandler<T, U>::GetDevice(const std::string& thirdDid, IDeviceContai
 //设置设备信息
 template <typename T, typename U>
 bool ResourceHandler<T, U>::SetDevice(const std::string& thirdDid, IDeviceEditor<U>& deviceEditor) {
-  std::shared_lock<std::shared_mutex> locker(m_resMtx);
+  std::lock_guard<std::shared_mutex> locker(m_resMtx);
   auto& device = m_thirdDid2device[thirdDid];
   deviceEditor.SetDevice(device.deviceData);
 

@@ -1,9 +1,8 @@
 #pragma once
-#include <string>
 
 #include "CTCC_define.h"
 #include "alarm/b_alarm_data_convert.h"
-#include "resource/resource_mgr.h"
+#include "resource/resource_container.h"
 #include "storage/b_storage_data_convert.h"
 
 namespace xbrother {

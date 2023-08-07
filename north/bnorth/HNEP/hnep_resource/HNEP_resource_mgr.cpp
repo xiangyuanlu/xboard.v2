@@ -56,22 +56,19 @@ void HNEPResourceMgr::Row2TargetDevice(const std::vector<std::string>& rowData, 
 
 void HNEPResourceMgr::Row2TargetSpot(const std::vector<std::string>& rowData, SpotAttr& spotData) {
   spotData.SignalID = rowData[m_hnepIndexer.SignalID()];
-  spotData.SignalNumber = atoi(rowData[m_hnepIndexer.SignalNumber()].c_str());
+  spotData.SignalNumber = rowData[m_hnepIndexer.SignalNumber()];
   spotData.SignalName = rowData[m_hnepIndexer.SignalName()];
   spotData.SPType = EnumType(atoi(rowData[m_hnepIndexer.SPType()].c_str()));
   spotData.SPTypeName = rowData[m_hnepIndexer.SPTypeName()];
   spotData.NMAlarmID = rowData[m_hnepIndexer.NMAlarmID()];
-  spotData.MapperValue = rowData[m_hnepIndexer.MapperValue()];
   spotData.Operator = rowData[m_hnepIndexer.Operator()];
-  spotData.OptionID = atoi(rowData[m_hnepIndexer.OptionID()].c_str());
   spotData.AlarmLevel = EnumLevel(atoi(rowData[m_hnepIndexer.AlarmLevel()].c_str()));
-  spotData.AlarmThreshold = rowData[m_hnepIndexer.AlarmThreshold()];
+  spotData.AlarmThreshold = atof(rowData[m_hnepIndexer.AlarmThreshold()].c_str());
   spotData.StartDelay = atoi(rowData[m_hnepIndexer.StartDelay()].c_str());
   spotData.EndDelay = atoi(rowData[m_hnepIndexer.EndDelay()].c_str());
   spotData.Period = atoi(rowData[m_hnepIndexer.Period()].c_str());
-  spotData.AbsoluteVal = rowData[m_hnepIndexer.AbsoluteVal()];
-  spotData.RelativeVal = rowData[m_hnepIndexer.RelativeVal()];
-  spotData.Hysteresis = rowData[m_hnepIndexer.Hysteresis()];
+  spotData.AbsoluteVal = atof(rowData[m_hnepIndexer.AbsoluteVal()].c_str());
+  spotData.RelativeVal = atof(rowData[m_hnepIndexer.RelativeVal()].c_str());
   spotData.StorageRefTime = rowData[m_hnepIndexer.StorageRefTime()];
 }
 
@@ -128,9 +125,9 @@ void HNEPResourceMgr::Spot2Row(const SpotAttr& spotData, std::vector<std::string
   rowData[m_hnepIndexer.SPType()] = std::to_string(static_cast<int>(spotData.SPType));
   rowData[m_hnepIndexer.SPTypeName()] = spotData.SPTypeName;
   rowData[m_hnepIndexer.NMAlarmID()] = spotData.NMAlarmID;
-  rowData[m_hnepIndexer.MapperValue()] = spotData.MapperValue;
+  // rowData[m_hnepIndexer.MapperValue()] = spotData.MapperValue;
   rowData[m_hnepIndexer.Operator()] = spotData.Operator;
-  rowData[m_hnepIndexer.OptionID()] = std::to_string(static_cast<int>(spotData.OptionID));
+  // rowData[m_hnepIndexer.OptionID()] = std::to_string(static_cast<int>(spotData.OptionID));
   rowData[m_hnepIndexer.AlarmLevel()] = std::to_string(static_cast<int>(spotData.AlarmLevel));
   rowData[m_hnepIndexer.AlarmThreshold()] = spotData.AlarmThreshold;
   rowData[m_hnepIndexer.StartDelay()] = std::to_string(spotData.StartDelay);
@@ -138,7 +135,7 @@ void HNEPResourceMgr::Spot2Row(const SpotAttr& spotData, std::vector<std::string
   rowData[m_hnepIndexer.Period()] = std::to_string(spotData.Period);
   rowData[m_hnepIndexer.AbsoluteVal()] = spotData.AbsoluteVal;
   rowData[m_hnepIndexer.RelativeVal()] = spotData.RelativeVal;
-  rowData[m_hnepIndexer.Hysteresis()] = spotData.Hysteresis;
+  // rowData[m_hnepIndexer.Hysteresis()] = spotData.Hysteresis;
   rowData[m_hnepIndexer.StorageRefTime()] = spotData.StorageRefTime;
 }
 
