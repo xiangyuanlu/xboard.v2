@@ -5,7 +5,11 @@
 namespace xbrother {
 namespace xboard {
 namespace hnep_util {
-std::shared_ptr<TAlarm> EventInfo2TAlarmInfo(std::shared_ptr<EventInfo>& eventInfo) {
+
+//组合两种ID：使用SignalID空格SignalNumber作为SPID
+std::string CombineID(const std::string &spID, const std::string &spIndex) { return spID + ' ' + spIndex; }
+
+std::shared_ptr<TAlarm> EventInfo2TAlarmInfo(std::shared_ptr<EventInfo> &eventInfo) {
   auto deviceIndex = eventInfo->ruleId.find("-");
   if (deviceIndex == std::string::npos) {
     //不属于B接口配置的告警规则,无法从ruleId获取DeviceID和SPID

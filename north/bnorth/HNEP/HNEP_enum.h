@@ -32,14 +32,23 @@ enum class EnumLevel {
 
 //信号值的状态
 enum class EnumState {
-  NOALARM = 0,  //正常数据
-  INVALID = 1   //无效数据
+  NORMAL = 0,  //正常数据
+  INVALID = 1  //无效数据
 };
 
 //告警事件起始/结束标志
 enum class EnumFlag {
   BEGIN = 0,  //开始
   END = 1     //结束
+};
+
+//失败原因，协议未严格要求，建议优先使用平台error_code,error_msg
+
+//基本的失败原因，自定义
+class EnumFailureCause {
+ public:
+  constexpr static const char *DEVICE_NOT_EXIST = "device not exist";
+  constexpr static const char *SPOT_NOT_EXIST = "spot not exist";
 };
 
 }  // namespace xboard

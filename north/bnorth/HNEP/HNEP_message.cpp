@@ -26,7 +26,7 @@ bool TSemaphore::LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) {
     Status = EnumState::INVALID;
     MeasuredVal = NULL_VALUE;
   } else {
-    Status = EnumState::NOALARM;
+    Status = EnumState::NORMAL;
     MeasuredVal = spotNode.spotData.spotValuePtr->spotValue.value;
   }
   Time = util::UnixTime2Str(spotNode.spotData.spotValuePtr->spotValue.timestamp, HNEPDefine::TIME_FORMAT);
@@ -34,6 +34,73 @@ bool TSemaphore::LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) {
 }
 
 std::string TSemaphore::GetSPID() const { return hnep_util::CombineID(ID, SignalNumber); }
+
+bool TThresholdInfo::LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) {
+  if (!spotNode.spotData.spotValuePtr) return false;
+  AlarmLevel = spotNode.spotData.spotMessage.AlarmLevel;
+  ID = spotNode.spotData.spotMessage.SignalID;
+  NMAlarmID = spotNode.spotData.spotMessage.NMAlarmID;
+  SignalNumber = spotNode.spotData.spotMessage.SignalNumber;
+  Threshold = spotNode.spotData.spotMessage.AlarmThreshold;
+  Type = spotNode.spotData.spotMessage.SPType;
+  return true;
+}
+
+std::string TThresholdInfo::GetSPID() const { return hnep_util::CombineID(ID, SignalNumber); }
+
+bool TStorageRuleInfo::LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) {
+  if (!spotNode.spotData.spotValuePtr) return false;
+  AbsoluteVal = spotNode.spotData.spotMessage.AbsoluteVal;
+  ID = spotNode.spotData.spotMessage.SignalID;
+  RelativeVal = spotNode.spotData.spotMessage.RelativeVal;
+  SignalNumber = spotNode.spotData.spotMessage.SignalNumber;
+  StorageInterval = spotNode.spotData.spotMessage.Period;
+  StorageRefTime = spotNode.spotData.spotMessage.StorageRefTime;
+  Type = spotNode.spotData.spotMessage.SPType;
+  return true;
+}
+
+std::string TStorageRuleInfo::GetSPID() const { return hnep_util::CombineID(ID, SignalNumber); }
+
+bool TSignal::LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) {
+  if (!spotNode.spotData.spotValuePtr) return false;
+  SignalName = spotNode.spotData.spotMessage.SignalName;
+  Type = spotNode.spotData.spotMessage.SPType;
+  ID = spotNode.spotData.spotMessage.SignalID;
+  SignalNumber = spotNode.spotData.spotMessage.SignalNumber;
+  Threshold = spotNode.spotData.spotMessage.AlarmThreshold;
+  AlarmLevel = spotNode.spotData.spotMessage.AlarmLevel;
+  NMAlarmID = spotNode.spotData.spotMessage.NMAlarmID;
+  return true;
+}
+
+std::string TSignal::GetSPID() const { return hnep_util::CombineID(ID, SignalNumber); }
+
+bool TDevConf::LoadDeviceSpots(const DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>& node) {
+  DeviceID = node.thirdDid;
+  DeviceName = node.deviceData.DeviceName;
+  // SiteID = node.deviceData.SiteID;
+  // RoomID = node.deviceData.RoomID;
+  // SiteName = node.deviceData.SiteName;
+  // RoomName = node.deviceData.RoomName;
+  DeviceType = node.deviceData.DeviceType;
+  DeviceSubType = node.deviceData.DeviceSubType;
+  Model = node.deviceData.Model;
+  Brand = node.deviceData.Brand;
+  RatedCapacity = node.deviceData.RatedCapacity;
+  Version = node.deviceData.Version;
+  BeginRunTime = node.deviceData.BeginRunTime;
+  DevDescribe = node.deviceData.DevDescribe;
+  ConfRemark = node.deviceData.ConfRemark;
+
+  Signals.Count = node.spotProxys.size();
+  for (auto& spotIt : node.spotProxys) {
+    TSignal tSignal;
+    tSignal.LoadSpot(spotIt.second);
+    Signals.Signals.emplace_back(tSignal);
+  }
+  return true;
+}
 
 // 加载指定的部分测点时，可能失败，失败时将SPID列入失败列表
 bool GetDataAckInfo::LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) {
@@ -78,13 +145,7 @@ bool GetThresholdAckInfo::LoadSpots(
   DevicesTThreshold deviceThreshold;
   for (auto& spotIt : spotNodes) {
     TThresholdInfo threshold;
-    threshold.AlarmLevel = spotIt.second.spotData.spotMessage.AlarmLevel;
-    threshold.ID = spotIt.second.spotData.spotMessage.SignalID;
-    threshold.NMAlarmID = spotIt.second.spotData.spotMessage.NMAlarmID;
-    threshold.SignalNumber = spotIt.second.spotData.spotMessage.SignalNumber;
-    threshold.Threshold = atof(spotIt.second.spotData.spotMessage.AlarmThreshold.c_str());
-    threshold.Type = spotIt.second.spotData.spotMessage.SPType;
-    deviceThreshold.TThreshold.emplace_back(threshold);
+    if (threshold.LoadSpot(spotIt.second)) deviceThreshold.TThreshold.emplace_back(threshold);
   }
   Values.devices.emplace_back(deviceThreshold);
   return true;
@@ -97,12 +158,8 @@ bool GetThresholdAckInfo::LoadAll(
     deviceThreshold.ID = deviceSpotIt.first;
     for (auto& spotIt : deviceSpotIt.second.spotProxys) {
       TThresholdInfo threshold;
-      threshold.AlarmLevel = spotIt.second.spotData.spotMessage.AlarmLevel;
-      threshold.ID = spotIt.second.spotData.spotMessage.SignalID;
-      threshold.NMAlarmID = spotIt.second.spotData.spotMessage.NMAlarmID;
-      threshold.SignalNumber = spotIt.second.spotData.spotMessage.SignalNumber;
-      threshold.Threshold = atof(spotIt.second.spotData.spotMessage.AlarmThreshold.c_str());
-      threshold.Type = spotIt.second.spotData.spotMessage.SPType;
+      threshold.LoadSpot(spotIt.second);
+      deviceThreshold.TThreshold.emplace_back(threshold);
     }
     Values.devices.emplace_back(deviceThreshold);
   }
@@ -115,14 +172,7 @@ bool GetStorageRuleAckInfo::LoadSpots(
   DevicesTStorage deviceStorage;
   for (auto& spotIt : spotNodes) {
     TStorageRuleInfo storageRule;
-    storageRule.AbsoluteVal = atof(spotIt.second.spotData.spotMessage.AbsoluteVal.c_str());
-    storageRule.ID = spotIt.second.spotData.spotMessage.SignalID;
-    storageRule.RelativeVal = atof(spotIt.second.spotData.spotMessage.RelativeVal.c_str());
-    storageRule.SignalNumber = spotIt.second.spotData.spotMessage.SignalNumber;
-    storageRule.StorageInterval = spotIt.second.spotData.spotMessage.Period;
-    storageRule.StorageRefTime = spotIt.second.spotData.spotMessage.StorageRefTime;
-    storageRule.Type = spotIt.second.spotData.spotMessage.SPType;
-    deviceStorage.TStorageRule.emplace_back(storageRule);
+    if (storageRule.LoadSpot(spotIt.second)) deviceStorage.TStorageRule.emplace_back(storageRule);
   }
   Values.devices.emplace_back(deviceStorage);
   return true;
@@ -135,13 +185,7 @@ bool GetStorageRuleAckInfo::LoadAll(
     deviceStorage.ID = deviceSpotIt.first;
     for (auto& spotIt : deviceSpotIt.second.spotProxys) {
       TStorageRuleInfo storageRule;
-      storageRule.AbsoluteVal = atof(spotIt.second.spotData.spotMessage.AbsoluteVal.c_str());
-      storageRule.ID = spotIt.second.spotData.spotMessage.SignalID;
-      storageRule.RelativeVal = atof(spotIt.second.spotData.spotMessage.RelativeVal.c_str());
-      storageRule.SignalNumber = spotIt.second.spotData.spotMessage.SignalNumber;
-      storageRule.StorageInterval = spotIt.second.spotData.spotMessage.Period;
-      storageRule.StorageRefTime = spotIt.second.spotData.spotMessage.StorageRefTime;
-      storageRule.Type = spotIt.second.spotData.spotMessage.SPType;
+      storageRule.LoadSpot(spotIt.second);
       deviceStorage.TStorageRule.emplace_back(storageRule);
     }
     Values.devices.emplace_back(deviceStorage);

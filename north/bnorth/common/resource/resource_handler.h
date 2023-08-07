@@ -36,7 +36,10 @@ class ResourceHandler {
   bool GetSpots(const std::string& thirdDid, const std::vector<std::string>& assignSpids,
                 ISpotsContainer<T>& spotsContainer);
 
-  //获取所有设备或所有测点
+  //获取指定设备的所有信息
+  bool GetDeviceSpots(const std::string& thirdDid, IResourceContainer<T, U>& singleResContainer);
+
+  //获取所有设备或所有测点，或自定义读取方法的情况
   bool GetAllResource(IAllResourceContainer<T, U>& allResContainer);
 
   //获取设备信息
@@ -149,7 +152,15 @@ bool ResourceHandler<T, U>::GetSpots(const std::string& thirdDid, const std::vec
   return spotsContainer.LoadSpots(tempMap);
 }
 
-//获取所有设备或所有测点
+template <typename T, typename U>
+bool ResourceHandler<T, U>::GetDeviceSpots(const std::string& thirdDid, IResourceContainer<T, U>& singleResContainer) {
+  std::shared_lock<std::shared_mutex> locker(m_resMtx);
+  auto deviceIt = m_thirdDid2device.find(thirdDid);
+  if (deviceIt == m_thirdDid2device.end()) return false;
+  return singleResContainer.LoadDeviceSpots(deviceIt->second);
+}
+
+//获取所有设备或所有测点，或自定义读取方法的情况
 template <typename T, typename U>
 bool ResourceHandler<T, U>::GetAllResource(IAllResourceContainer<T, U>& allResContainer) {
   std::shared_lock<std::shared_mutex> locker(m_resMtx);

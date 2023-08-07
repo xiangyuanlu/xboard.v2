@@ -143,13 +143,6 @@ int HNEPCenter::FreeNorth() {
   return SUCCESS_X;
 }
 
-bool HNEPCenter::Control(const std::string& resourceID, const std::string& sValue, std::string& errResult) {
-  auto res = BPlatform::Control(resourceID, sValue);
-  if (res == SUCCESS_X) return true;
-  // errResult = res == PARAMS_ERROR ? EnmuFailure::CTRL_PARA_ERROR : EnmuFailure::OTHER_ERROR;
-  return false;
-}
-
 void HNEPCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
   if (eventInfo->state.status == Status::Born) {
     m_alarmMgr->AddActiveAlarm(*eventInfo);

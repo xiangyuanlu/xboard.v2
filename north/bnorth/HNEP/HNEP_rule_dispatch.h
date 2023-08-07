@@ -27,9 +27,6 @@ struct HNEPSpotData : IAllResourceContainer<SpotAttr, DeviceAttr> {
 };
 
 class HNEPRuleDispatch {
- public:
-  HNEPRuleDispatch() = default;
-  ~HNEPRuleDispatch() = default;
 
  public:
   int Init(HNEPContext *context);
@@ -44,7 +41,7 @@ class HNEPRuleDispatch {
   static void Resource2StorageRule(const HNEPResourceData &hnepData, BStorageRule &objRule);
 
  private:
-  HNEPContext *m_context;
+  HNEPContext *m_context{nullptr};
 };
 
 }  // namespace xboard

@@ -33,8 +33,8 @@ struct TimeInfo {
 
 //设备采集点标识
 struct TSignalMeasurementId {
-  std::string ID;      //监控点ID
-  short SignalNumber;  //同设备同类监控点顺序号
+  std::string ID;            //监控点ID
+  std::string SignalNumber;  //同设备同类监控点顺序号
   XPACK(O(ID, SignalNumber));
 };
 
@@ -44,9 +44,9 @@ struct TSemaphore : public ISpotContainer<SpotAttr> {
   std::string MeasuredVal;  // 实测值。该字段对所有类型的信号数据均有效；当出现在SC->FSU操作中时，该字段置为“NULL”
   std::string SetupVal;  // 设置值。该字段只适用于遥调和遥控信号，并且只在SC->FSU操作中有效，其余情况下置为“NULL”
   std::string Time;      // 时间，格式YYYY-MM-DD<SPACE键>hh:mm:ss（采用24小时的时间制式）
-  short SignalNumber;    // 同设备同类监控点顺序号
-  EnumType Type;         // 数据类型
-  EnumState Status;      // 状态
+  std::string SignalNumber;  // 同设备同类监控点顺序号
+  EnumType Type;             // 数据类型
+  EnumState Status;          // 状态
 
   bool LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
   std::string GetSPID() const;
@@ -55,24 +55,32 @@ struct TSemaphore : public ISpotContainer<SpotAttr> {
 };
 
 //信号量的门限值的结构
-struct TThresholdInfo {
-  std::string ID;         // 监控点ID
-  std::string NMAlarmID;  // 网管告警编号（告警标准化编号）
-  float Threshold;        // 告警门限值
-  short SignalNumber;     // 同设备同类监控点顺序号
-  EnumType Type;          // 数据类型
-  EnumLevel AlarmLevel;   // 告警等级
+struct TThresholdInfo : public ISpotContainer<SpotAttr> {
+  std::string ID;            // 监控点ID
+  std::string NMAlarmID;     // 网管告警编号（告警标准化编号）
+  float Threshold;           // 告警门限值
+  std::string SignalNumber;  // 同设备同类监控点顺序号
+  EnumType Type;             // 数据类型
+  EnumLevel AlarmLevel;      // 告警等级
+
+  bool LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
+  std::string GetSPID() const;
+
   XPACK(X(F(ATTR), Type, ID, SignalNumber, Threshold, AlarmLevel, NMAlarmID));
 };
 
-struct TStorageRuleInfo {
-  std::string ID;              //监控点ID
-  float AbsoluteVal;           //绝对阀值注3
-  float RelativeVal;           //百分比阀值注3
-  long StorageInterval;        //存储时间间隔（单位：分钟）
-  short SignalNumber;          //同设备同类监控点顺序号
-  EnumType Type;               //数据类型
+struct TStorageRuleInfo : public ISpotContainer<SpotAttr> {
+  std::string ID;            //监控点ID
+  float AbsoluteVal;         //绝对阀值注3
+  float RelativeVal;         //百分比阀值注3
+  long StorageInterval;      //存储时间间隔（单位：分钟）
+  std::string SignalNumber;  //同设备同类监控点顺序号
+  EnumType Type;             //数据类型
   std::string StorageRefTime;  //存储参考时间，格式YYYY-MM-DD<SPACE键>hh:mm:ss（采用24小时的时间制式）
+
+  bool LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
+  std::string GetSPID() const;
+
   XPACK(X(F(ATTR), Type, ID, SignalNumber, AbsoluteVal, RelativeVal, StorageInterval, StorageRefTime));
 };
 
@@ -102,14 +110,18 @@ struct TSUStatus {
 };
 
 //监控点信号配置信息
-struct TSignal {
+struct TSignal : public ISpotContainer<SpotAttr> {
   std::string SignalName;  //信号名称
   std::string ID;          //监控点ID
-  short SignalNumber;  //同设备同类监控点顺序号，对于非监控点越限类告警，该参数取值为“NULL”
+  std::string SignalNumber;  //同设备同类监控点顺序号，对于非监控点越限类告警，该参数取值为“NULL”
   float Threshold;        //门限值
   EnumType Type;          //数据类型
   EnumLevel AlarmLevel;   //告警级别
   std::string NMAlarmID;  //网管告警编号
+
+  bool LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
+  std::string GetSPID() const;
+
   XPACK(O(ID, SignalNumber, SignalName, Type, Threshold, AlarmLevel, NMAlarmID));
 };
 
@@ -121,7 +133,7 @@ struct TSignalList {
 };
 
 //监控对象配置信息
-struct TDevConf {
+struct TDevConf : public IResourceContainer<SpotAttr, DeviceAttr> {
   std::string DeviceID;       //设备ID
   std::string DeviceName;     //设备名称
   std::string SiteID;         //所属站点编码
@@ -137,7 +149,11 @@ struct TDevConf {
   std::string BeginRunTime;   //启用时间
   std::string DevDescribe;    //设备描述信息（包含设备的安装位置）
   std::string ConfRemark;     //配置预留字段
-  TSignalList Signals;        //监控点信号配置信息
+
+  TSignalList Signals;  //监控点信号配置信息
+
+  bool LoadDeviceSpots(const DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>& node) final;
+
   XPACK(X(F(ATTR), DeviceID, DeviceName, SiteID, RoomID, SiteName, RoomName, DeviceType, DeviceSubType, Model, Brand,
           RatedCapacity, Version, BeginRunTime, DevDescribe, ConfRemark),
         O(Signals));
@@ -363,8 +379,7 @@ using UpdateFSUIntervalAckInfo = CommonACKInfo<>;
 using SetFSURebootInfo = FSUInfo;
 using SetFSURebootAckInfo = CommonACKInfo<>;
 
-//请求动环设备配置数据
-// GetDevConfAckInfo用CommonACKInfo<TDevConf>;
+//请求动环设备配置数据GET_DEV_CONF
 struct GetDevConfInfo {
   std::string FSUID;     // FSUID号
   std::string DeviceID;  //动环设备表示号，本操作只限于单个设备配置数据的查询
@@ -374,6 +389,8 @@ struct TDevConfList {
   std::vector<TDevConf> devices;
   XPACK(A(devices, "xml:Device,sbs"));
 };
+
+//获取设备配置数据回复GET_DEV_CONF_ACK
 using GetDevConfAckInfo = CommonACKInfo<TDevConfList>;
 
 //上报动环设备的配置数据SEND_DEV_CONF_DATA

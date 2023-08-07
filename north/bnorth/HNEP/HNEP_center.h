@@ -30,8 +30,6 @@ class HNEPCenter : public BPlatform {
  public:
   HNEPContext* Context() { return &m_context; }
 
-  bool Control(const std::string& resourceID, const std::string& sValue, std::string& errResult);
-
  protected:
   void PushEvent(std::shared_ptr<EventInfo> eventInfo) override;
 
