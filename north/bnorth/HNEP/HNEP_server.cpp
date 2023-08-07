@@ -225,7 +225,31 @@ std::shared_ptr<UserData> HNEPServer::GetThreshold(const std::shared_ptr<UserDat
   return std::make_shared<UserData>(respInfo);
 }
 
-std::shared_ptr<UserData> HNEPServer::SetThreshold(const std::shared_ptr<UserData>& req) { return nullptr; }
+std::shared_ptr<UserData> HNEPServer::SetThreshold(const std::shared_ptr<UserData>& req) {
+  SetThresholdInfo reqInfo;
+  req->GetObject(reqInfo);
+
+  SetThresholdAckInfo respInfo;
+  respInfo.FSUID = reqInfo.FSUID;
+  respInfo.Result = EnumResult::SUCCESS;
+  for (auto& device : reqInfo.Values.devices) {
+    auto deviceID = device.ID;
+    DeviceSetResults retDevices;
+    retDevices.ID = deviceID;
+    for (auto& spot : device.TThreshold) {
+      auto spid = hnep_util::CombineID(spot.ID, spot.SignalNumber);
+      if (m_context->resourceMgr->SetSpot(deviceID, spid, spot)) {
+        retDevices.SuccessList.push_back({spot.ID, spot.SignalNumber});
+      } else {
+        retDevices.FailList.push_back({spot.ID, spot.SignalNumber});
+        respInfo.Result = EnumResult::FAILURE;
+      }
+    }
+    respInfo.devices.emplace_back(retDevices);
+  }
+
+  return std::make_shared<UserData>(respInfo);
+}
 
 std::shared_ptr<UserData> HNEPServer::GetLogin(const std::shared_ptr<UserData>& req) { return nullptr; }
 
@@ -378,7 +402,31 @@ std::shared_ptr<UserData> HNEPServer::GetStorageRule(const std::shared_ptr<UserD
   return std::make_shared<UserData>(respInfo);
 }
 
-std::shared_ptr<UserData> HNEPServer::SetStorageRule(const std::shared_ptr<UserData>& req) { return nullptr; }
+std::shared_ptr<UserData> HNEPServer::SetStorageRule(const std::shared_ptr<UserData>& req) {
+  SetStorageRuleInfo reqInfo;
+  req->GetObject(reqInfo);
+
+  SetStorageRuleAckInfo respInfo;
+  respInfo.FSUID = reqInfo.FSUID;
+  respInfo.Result = EnumResult::SUCCESS;
+  for (auto& device : reqInfo.Values.devices) {
+    auto deviceID = device.ID;
+    DeviceSetResults retDevices;
+    retDevices.ID = deviceID;
+    for (auto& spot : device.TStorageRule) {
+      auto spid = hnep_util::CombineID(spot.ID, spot.SignalNumber);
+      if (m_context->resourceMgr->SetSpot(deviceID, spid, spot)) {
+        retDevices.SuccessList.push_back({spot.ID, spot.SignalNumber});
+      } else {
+        retDevices.FailList.push_back({spot.ID, spot.SignalNumber});
+        respInfo.Result = EnumResult::FAILURE;
+      }
+    }
+    respInfo.devices.emplace_back(retDevices);
+  }
+
+  return std::make_shared<UserData>(respInfo);
+}
 
 }  // namespace xboard
 }  // namespace xbrother

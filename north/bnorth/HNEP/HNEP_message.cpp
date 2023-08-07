@@ -150,5 +150,18 @@ bool GetStorageRuleAckInfo::LoadAll(
   return true;
 }
 
+void TStorageRuleInfo::SetSpot(SpotResource<SpotAttr>& spotResource) {
+  spotResource.spotMessage.AbsoluteVal = AbsoluteVal;
+  spotResource.spotMessage.RelativeVal = RelativeVal;
+  spotResource.spotMessage.Period = StorageInterval;
+  spotResource.spotMessage.StorageRefTime = StorageRefTime;
+}
+
+void TThresholdInfo::SetSpot(SpotResource<SpotAttr>& spotResource) {
+  spotResource.spotMessage.AlarmThreshold = Threshold;
+  spotResource.spotMessage.AlarmLevel = AlarmLevel;
+  spotResource.spotMessage.NMAlarmID = NMAlarmID;
+}
+
 }  // namespace xboard
 }  // namespace xbrother

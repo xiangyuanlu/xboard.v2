@@ -34,7 +34,6 @@ int HNEPCenter::InitNorth(INorthPlatform* pl) {
     return CONFIG_ERROR;
   }
 
-  // m_ruleMgr = std::make_unique<HNEPRuleDataMgr>();
   m_storageMgr = std::make_unique<HNEPStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.FSUID);
   m_alarmMgr = std::make_unique<BAlarmMgr>();
   m_ruleMgr = std::make_unique<HNEPRuleDispatch>();
@@ -43,7 +42,6 @@ int HNEPCenter::InitNorth(INorthPlatform* pl) {
   m_context.cfg = m_cfg.get();
   m_context.resourceMgr = m_resourceMgr.get();
   m_context.clientMgr = m_clientMgr.get();
-  // m_context.ruleMgr = m_ruleMgr.get();
   m_context.storageMgr = m_storageMgr.get();
   m_context.alarmMgr = m_alarmMgr.get();
   m_context.ruleMgr = m_ruleMgr.get();
@@ -151,11 +149,11 @@ bool HNEPCenter::Control(const std::string& resourceID, const std::string& sValu
 }
 
 void HNEPCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
-  if (eventInfo->state.status == Status::Born) {
-    m_alarmMgr->AddActiveAlarm(*eventInfo);
-  } else if (eventInfo->state.status == Status::Recover) {
-    m_alarmMgr->DelActiveAlarm(*eventInfo);
-  }
+  // if (eventInfo->state.status == Status::Born) {
+  //   m_alarmMgr->AddActiveAlarm(*eventInfo);
+  // } else if (eventInfo->state.status == Status::Recover) {
+  //   m_alarmMgr->DelActiveAlarm(*eventInfo);
+  // }
   auto alarmInfo = hnep_util::EventInfo2TAlarmInfo(eventInfo);
   if (nullptr == alarmInfo) {
     Error("bnorth: unresolvable event ruleID:{}, skip to upload", eventInfo->ruleId);

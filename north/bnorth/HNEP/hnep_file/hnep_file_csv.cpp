@@ -125,17 +125,6 @@ int HNEPFileCsv::Init(const std::string& path, const std::string& SUID) {
   m_historyFileCfg.curSize = 0;
   m_alarmFileCfg.insertIndex = 0;
   m_historyFileCfg.insertIndex = 0;
-  // if (xbrother::util::FileExist(m_alarmFileCfg.curFile)) {
-  //   struct stat statbuf;
-  //   stat(m_alarmFileCfg.curFile.c_str(), &statbuf);
-  //   stat(m_alarmFileCfg.curFile.c_str(), &statbuf);
-  //   m_alarmFileCfg.curSize = statbuf.st_size;
-  // }
-  // if (xbrother::util::FileExist(m_historyFileCfg.curFile)) {
-  //   struct stat statbuf;
-  //   stat(m_historyFileCfg.curFile.c_str(), &statbuf);
-  //   m_historyFileCfg.curSize = statbuf.st_size;
-  // }
 
   RemoveExpireDir();
 
@@ -176,7 +165,7 @@ int HNEPFileCsv::SaveHis(const std::string& path, const BaseData& data) { return
 
 int HNEPFileCsv::SaveEvent(const std::string& path, const BaseData& data) {
   auto hnepData = static_cast<const HEEPEventData&>(data);
-  m_alarmFileCfg.buffer << hnepData.SeriaNo << "," << hnepData.ID << "," << hnepData.NMAlarmID << ","
+  m_alarmFileCfg.buffer << hnepData.SerialNo << "," << hnepData.ID << "," << hnepData.NMAlarmID << ","
                         << hnepData.AlarmTime << "," << hnepData.AlarmLevel << "," << hnepData.AlarmFlag << ","
                         << hnepData.AlarmDesc << "," << hnepData.EventValue << "," << hnepData.SignalNumber << ","
                         << hnepData.AlarmRemark << std::endl;
