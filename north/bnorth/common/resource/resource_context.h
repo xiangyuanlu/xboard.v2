@@ -60,6 +60,10 @@ class ResourceContext {
   bool RecoverFile(const std::string& path);
 
  private:
+  void PublishParseNotice(const SpotDataGroup& dataGroup);
+  void PublishClearNotice();
+  void PublishFinishNotice(size_t count);
+
   std::string CombineRowID(const std::string& thridDid, const std::string& spid) { return thridDid + " " + spid; }
 
  private:

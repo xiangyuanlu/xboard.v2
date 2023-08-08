@@ -408,7 +408,10 @@ struct TDevConfList {
 using GetDevConfAckInfo = CommonACKInfo<TDevConfList>;
 
 //上报动环设备的配置数据SEND_DEV_CONF_DATA
-using SendDevConfDataInfo = SimpleValuesInfo<TDevConfList>;
+struct SendDevConfDataInfo : public SimpleValuesInfo<TDevConfList>, public IAllResourceContainer<SpotAttr, DeviceAttr> {
+  bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
+};
+
 using SendDevConfDataAckInfo = CommonACKInfo<>;
 
 //写动环设备的配置数据SET_DEV_CONF_DATA
