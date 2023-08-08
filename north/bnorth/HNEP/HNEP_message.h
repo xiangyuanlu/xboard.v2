@@ -9,12 +9,18 @@ PS：
 
 #include "HNEP_define.h"
 #include "resource/resource_container.h"
+#include "resource/resource_editor.h"
 #include "third_party/xpack-1.0.2/xml.h"
 
 namespace xbrother {
 namespace xboard {
 
 /************************ 基础类型 ************************/
+
+struct IDInfo {
+  std::string ID;
+  XPACK(X(F(ATTR), ID));
+}
 
 struct FSUInfo {
   std::string FSUID;
@@ -133,7 +139,7 @@ struct TSignalList {
 };
 
 //监控对象配置信息
-struct TDevConf : public IResourceContainer<SpotAttr, DeviceAttr> {
+struct TDevConf : public IResourceContainer<SpotAttr, DeviceAttr>, public IDeviceEditor<DeviceAttr> {
   std::string DeviceID;       //设备ID
   std::string DeviceName;     //设备名称
   std::string SiteID;         //所属站点编码
@@ -153,6 +159,8 @@ struct TDevConf : public IResourceContainer<SpotAttr, DeviceAttr> {
   TSignalList Signals;  //监控点信号配置信息
 
   bool LoadDeviceSpots(const DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>& node) final;
+
+  void SetDevice(DeviceAttr& deviceResource) final;
 
   XPACK(X(F(ATTR), DeviceID, DeviceName, SiteID, RoomID, SiteName, RoomName, DeviceType, DeviceSubType, Model, Brand,
           RatedCapacity, Version, BeginRunTime, DevDescribe, ConfRemark),
@@ -394,17 +402,17 @@ struct TDevConfList {
 using GetDevConfAckInfo = CommonACKInfo<TDevConfList>;
 
 //上报动环设备的配置数据SEND_DEV_CONF_DATA
-using SendDevConfDataInfo = SimpleValuesInfo<DeviceList<TDevConf>>;
+using SendDevConfDataInfo = SimpleValuesInfo<TDevConfList>;
 using SendDevConfDataAckInfo = CommonACKInfo<>;
 
 //写动环设备的配置数据SET_DEV_CONF_DATA
-using SetDevConfDataInfo = SimpleValuesInfo<TDevConf>;
+using SetDevConfDataInfo = SimpleValuesInfo<TDevConfList>;
 struct SetDevConfDataAckInfo {
-  std::string FSUID;                     // FSUID号
-  EnumResult Result;                     // 1:SUCCESS或 0:FAILURE
-  std::string FailureCause;              // 失败原因
-  std::vector<std::string> SuccessList;  // n个成功设备ID的列表
-  std::vector<std::string> FailList;     // n个失败设备的列表
+  std::string FSUID;                // FSUID号
+  EnumResult Result;                // 1:SUCCESS或 0:FAILURE
+  std::string FailureCause;         // 失败原因
+  std::vector<IDInfo> SuccessList;  // n个成功设备ID的列表
+  std::vector<IDInfo> FailList;     // n个失败设备的列表
   XPACK(O(FSUID, Result, FailureCause),
         A(SuccessList, "xml:SuccessList,vl@Device", FailList, "xml:FailList,vl@Device"));
 };

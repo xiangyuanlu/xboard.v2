@@ -232,9 +232,21 @@ std::shared_ptr<UserData> HNEPServer::GetThreshold(const std::shared_ptr<UserDat
   return std::make_shared<UserData>(respInfo);
 }
 
-std::shared_ptr<UserData> HNEPServer::SetThreshold(const std::shared_ptr<UserData>& req) { return nullptr; }
+// std::shared_ptr<UserData> HNEPServer::SetThreshold(const std::shared_ptr<UserData>& req) { return nullptr; }
 
-std::shared_ptr<UserData> HNEPServer::GetLogin(const std::shared_ptr<UserData>& req) { return nullptr; }
+//根据请求的IP回复相应的注册信息，如果该IP不是注册机，返回第一个注册的信息
+std::shared_ptr<UserData> HNEPServer::GetLogin(const std::shared_ptr<UserData>& req) {
+  GetLoginInfo reqInfo;
+  req->GetObject(reqInfo);
+  LoginInfo respInfo;
+  respInfo.FSUID = reqInfo.FSUID;
+  auto& localInfo = m_context->cfg->localInfoConf;
+  respInfo.FSUIP = localInfo.FSUIP;
+  respInfo.FSUMAC = localInfo.FSUMAC;
+  respInfo.FSUVER = localInfo.FSUVER;
+  // TODO根据IP获取注册信息
+  return std::make_shared<UserData>(respInfo);
+}
 
 std::shared_ptr<UserData> HNEPServer::GetFTP(const std::shared_ptr<UserData>& req) {
   if (!m_context->ftpServerMgr) {
@@ -333,25 +345,25 @@ std::shared_ptr<UserData> HNEPServer::GetFSUStatus(const std::shared_ptr<UserDat
   return std::make_shared<UserData>(respInfo);
 }
 
-std::shared_ptr<UserData> HNEPServer::UpdateFSUInterval(const std::shared_ptr<UserData>& req) { return nullptr; }
+// std::shared_ptr<UserData> HNEPServer::UpdateFSUInterval(const std::shared_ptr<UserData>& req) { return nullptr; }
 
-std::shared_ptr<UserData> HNEPServer::SetFSUReboot(const std::shared_ptr<UserData>& req) {
-  SetFSURebootInfo reqInfo;
-  req->GetObject(reqInfo);
+// std::shared_ptr<UserData> HNEPServer::SetFSUReboot(const std::shared_ptr<UserData>& req) {
+//   SetFSURebootInfo reqInfo;
+//   req->GetObject(reqInfo);
 
-  SetFSURebootAckInfo respInfo;
-  respInfo.FSUID = reqInfo.FSUID;
-  respInfo.Result = EnumResult::SUCCESS;
+//   SetFSURebootAckInfo respInfo;
+//   respInfo.FSUID = reqInfo.FSUID;
+//   respInfo.Result = EnumResult::SUCCESS;
 
-  Info("bnorth:SU Reboot Start");
+//   Info("bnorth:SU Reboot Start");
 
-  if (xbrother::util::Reboot() != 0) {
-    respInfo.Result = EnumResult::FAILURE;
-    Error("bnorth: reboot error");
-  }
+//   if (xbrother::util::Reboot() != 0) {
+//     respInfo.Result = EnumResult::FAILURE;
+//     Error("bnorth: reboot error");
+//   }
 
-  return std::make_shared<UserData>(respInfo);
-}
+//   return std::make_shared<UserData>(respInfo);
+// }
 
 std::shared_ptr<UserData> HNEPServer::GetDevConf(const std::shared_ptr<UserData>& req) {
   GetDevConfInfo reqInfo;
@@ -360,6 +372,12 @@ std::shared_ptr<UserData> HNEPServer::GetDevConf(const std::shared_ptr<UserData>
   GetDevConfAckInfo respInfo;
   TDevConf tDevConf;
   if (m_context->resourceMgr->GetDeviceSpots(reqInfo.DeviceID, tDevConf)) {
+    //全局信息
+    tDevConf.SiteID = m_context->cfg->localInfoConf.SiteID;
+    tDevConf.RoomID = m_context->cfg->localInfoConf.RoomID;
+    tDevConf.SiteName = m_context->cfg->localInfoConf.SiteName;
+    tDevConf.RoomName = m_context->cfg->localInfoConf.RoomName;
+
     respInfo.Values.devices.emplace_back(tDevConf);
     respInfo.Result = EnumResult::SUCCESS;
     respInfo.FailureCause = NULL_VALUE;
@@ -370,7 +388,22 @@ std::shared_ptr<UserData> HNEPServer::GetDevConf(const std::shared_ptr<UserData>
   return std::make_shared<UserData>(respInfo);
 }
 
-std::shared_ptr<UserData> HNEPServer::SetDevConfData(const std::shared_ptr<UserData>& req) { return nullptr; }
+std::shared_ptr<UserData> HNEPServer::SetDevConfData(const std::shared_ptr<UserData>& req) {
+  SetDevConfDataInfo reqInfo;
+  req->GetObject(reqInfo);
+
+  SetDevConfDataAckInfo respInfo;
+  respInfo.FSUID = reqInfo.FSUID;
+  respInfo.Result = EnumResult::SUCCESS;
+  for (auto& deviceIt : reqInfo.Values.devices) {
+    m_context->resourceMgr->SetDevice(deviceIt.DeviceID, deviceIt);
+    respInfo.SuccessList.emplace_back(deviceIt.DeviceID);
+  }
+  m_context->resourceMgr->SaveFile();
+
+  respInfo.FailureCause = NULL_VALUE;
+  return std::make_shared<UserData>(respInfo);
+}
 
 std::shared_ptr<UserData> HNEPServer::GetStorageRule(const std::shared_ptr<UserData>& req) {
   GetStorageRuleInfo reqInfo;

@@ -79,10 +79,6 @@ std::string TSignal::GetSPID() const { return hnep_util::CombineID(ID, SignalNum
 bool TDevConf::LoadDeviceSpots(const DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>& node) {
   DeviceID = node.thirdDid;
   DeviceName = node.deviceData.DeviceName;
-  // SiteID = node.deviceData.SiteID;
-  // RoomID = node.deviceData.RoomID;
-  // SiteName = node.deviceData.SiteName;
-  // RoomName = node.deviceData.RoomName;
   DeviceType = node.deviceData.DeviceType;
   DeviceSubType = node.deviceData.DeviceSubType;
   Model = node.deviceData.Model;
@@ -100,6 +96,19 @@ bool TDevConf::LoadDeviceSpots(const DeviceProxy<SpotResource<SpotAttr>, DeviceA
     Signals.Signals.emplace_back(tSignal);
   }
   return true;
+}
+
+void TDevConf::SetDevice(DeviceAttr& deviceResource) {
+  deviceResource.DeviceName = DeviceName;
+  deviceResource.DeviceType = DeviceType;
+  deviceResource.DeviceSubType = DeviceSubType;
+  deviceResource.Model = Model;
+  deviceResource.Brand = Brand;
+  deviceResource.RatedCapacity = RatedCapacity;
+  deviceResource.Version = Version;
+  deviceResource.BeginRunTime = BeginRunTime;
+  deviceResource.DevDescribe = DevDescribe;
+  deviceResource.ConfRemark = ConfRemark;
 }
 
 // 加载指定的部分测点时，可能失败，失败时将SPID列入失败列表
