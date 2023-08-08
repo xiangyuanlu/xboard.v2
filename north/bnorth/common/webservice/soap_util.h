@@ -1,6 +1,7 @@
 
 #pragma once
 
+#include <cinatra.hpp>
 #include <nlohmann/json.hpp>
 #include <unordered_map>
 
@@ -30,6 +31,8 @@ bool IPInWhiteList(const std::string& targetIP, const std::vector<std::string>& 
 
 //校验给定的IP是否在IP地址范围内(matchIPRange形式:x.x.x.x/x)
 bool IPInRange(const std::string& targetIP, const std::string& matchIPRange);
+
+std::string GetRequestIP(cinatra::request& req);
 
 //获取一个XML节点中最深的子结点
 rapidxml::xml_node<char>* GetDeepestNode(rapidxml::xml_node<char>* node);

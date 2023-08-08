@@ -34,7 +34,7 @@ class HNEPServer : public SoapServer {
   std::shared_ptr<UserData> GetThreshold(const std::shared_ptr<UserData>& req);
   // std::shared_ptr<UserData> SetThreshold(const std::shared_ptr<UserData>& req);  //未使用
 
-  std::shared_ptr<UserData> GetLogin(const std::shared_ptr<UserData>& req);
+  std::shared_ptr<UserData> GetLogin(cinatra::request& rawRequest, const std::shared_ptr<UserData>& reqData);
 
   std::shared_ptr<UserData> GetFTP(const std::shared_ptr<UserData>& req);
 

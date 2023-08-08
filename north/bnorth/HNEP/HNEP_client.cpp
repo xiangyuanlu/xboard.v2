@@ -193,6 +193,11 @@ bool HNEPClient::UploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
   return false;
 }
 
+void HNEPClient::GetLoginInfo(std::string& userName, std::string& password) {
+  userName = m_SCConf.name;
+  password = m_SCConf.password;
+}
+
 // 注册和其他持续业务
 void HNEPClient::Run() {
   //起一个线程名字
