@@ -18,9 +18,11 @@ namespace xboard {
 /************************ 基础类型 ************************/
 
 struct IDInfo {
+  IDInfo() = default;
+  IDInfo(const std::string& id) : ID(id) {}
   std::string ID;
   XPACK(X(F(ATTR), ID));
-}
+};
 
 struct FSUInfo {
   std::string FSUID;

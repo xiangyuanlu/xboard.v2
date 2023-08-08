@@ -7,6 +7,7 @@ namespace xboard {
 
 //加载各个属性对应的索引
 bool HNEPResourceIndexer::Load(std::unordered_map<std::string, int>& sourceIndex) {
+  INDEXER_MEMBER_ASSIGN_1(ThirdDid)
   INDEXER_MEMBER_ASSIGN_1(DeviceName)
   INDEXER_MEMBER_ASSIGN_1(DeviceType)
   INDEXER_MEMBER_ASSIGN_1(DeviceSubType)
@@ -24,6 +25,7 @@ bool HNEPResourceIndexer::Load(std::unordered_map<std::string, int>& sourceIndex
   INDEXER_MEMBER_ASSIGN_1(SPType)
   INDEXER_MEMBER_ASSIGN_1(SPTypeName)
   INDEXER_MEMBER_ASSIGN_1(NMAlarmID)
+  INDEXER_MEMBER_ASSIGN_1(ResourceID)
   // INDEXER_MEMBER_ASSIGN_1(MapperValue)
   INDEXER_MEMBER_ASSIGN_1(Operator)
   // INDEXER_MEMBER_ASSIGN_1(OptionID)

@@ -12,6 +12,7 @@ class HNEPResourceIndexer {
   HNEPResourceIndexer() = default;
   bool Load(std::unordered_map<std::string, int>& sourceIndex);
 
+  INDEXER_MEMBER_DEFINE(ThirdDid)
   INDEXER_MEMBER_DEFINE(DeviceName)
   INDEXER_MEMBER_DEFINE(DeviceType)
   INDEXER_MEMBER_DEFINE(DeviceSubType)
@@ -29,6 +30,7 @@ class HNEPResourceIndexer {
   INDEXER_MEMBER_DEFINE(SPType)
   INDEXER_MEMBER_DEFINE(SPTypeName)
   INDEXER_MEMBER_DEFINE(NMAlarmID)
+  INDEXER_MEMBER_DEFINE(ResourceID)
   // INDEXER_MEMBER_DEFINE(MapperValue)
   INDEXER_MEMBER_DEFINE(Operator)
   // INDEXER_MEMBER_DEFINE(OptionID)
