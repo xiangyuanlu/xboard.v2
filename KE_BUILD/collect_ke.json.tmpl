@@ -67,12 +67,11 @@
 	},
 	
 	"north_nats":{
-    "target": "nats:"url": "
-                {{- if exists "/service/serviceHost" }}
+    "target": " {{- if exists "/service/serviceHost" }}
                 {{- $addrs := split (getv "/service/serviceHost") "," -}}
                 {{- range $i, $addr := $addrs -}}
                 {{- if $i }},{{ end -}}
-                {{ nats://$addr }}:{{ getv "/xanole/nats_port" "6882"}}
+                nats://{{ $addr }}:{{ getv "/xanole/nats_port" "6882"}}
                 {{- end }}
                 {{- else }}
                 nats://127.0.0.1:{{ getv "/xanole/nats" "6882"}}
