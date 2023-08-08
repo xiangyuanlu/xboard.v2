@@ -156,7 +156,7 @@ bool CTCCResourceMgr::ParseResource(const DeviceProxy<std::vector<std::string>>&
 }
 
 void CTCCResourceMgr::Device2Row(const DeviceAttr& deviceData, std::vector<std::string>& rowData) {
-  rowData[m_ctccIndexer.DeviceName()] == deviceData.DeviceName;
+  rowData[m_ctccIndexer.DeviceName()] = deviceData.DeviceName;
   rowData[m_ctccIndexer.DeviceHLType()] = std::to_string(deviceData.DeviceHLType);
   rowData[m_ctccIndexer.DeviceType()] = deviceData.DeviceType;
 }

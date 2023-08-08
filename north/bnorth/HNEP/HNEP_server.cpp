@@ -84,8 +84,8 @@ void HNEPServer::InitRoute() {
   m_router->AddRoute("SET_POINT", {"SET_POINT_ACK", ""}, std::bind(&HNEPServer::SetPoint, this, std::placeholders::_1));
   m_router->AddRoute("GET_THRESHOLD", {"GET_THRESHOLD_ACK", ""},
                      std::bind(&HNEPServer::GetThreshold, this, std::placeholders::_1));
-  m_router->AddRoute("SET_THRESHOLD", {"SET_THRESHOLD_ACK", ""},
-                     std::bind(&HNEPServer::SetThreshold, this, std::placeholders::_1));
+  // m_router->AddRoute("SET_THRESHOLD", {"SET_THRESHOLD_ACK", ""},
+  //                    std::bind(&HNEPServer::SetThreshold, this, std::placeholders::_1));
   m_router->AddRoute("GET_LOGININFO", {"GET_LOGININFO_ACK", ""},
                      std::bind(&HNEPServer::GetLogin, this, std::placeholders::_1));
   m_router->AddRoute("GET_FTP", {"GET_FTP_ACK", ""}, std::bind(&HNEPServer::GetFTP, this, std::placeholders::_1));
@@ -94,18 +94,18 @@ void HNEPServer::InitRoute() {
                      std::bind(&HNEPServer::TimeCheck, this, std::placeholders::_1));
   m_router->AddRoute("GET_FSUINFO", {"GET_FSUINFO_ACK", ""},
                      std::bind(&HNEPServer::GetFSUStatus, this, std::placeholders::_1));
-  m_router->AddRoute("UPDATE_FSUINFO_INTERVAL", {"UPDATE_FSUINFO_INTERVAL_ACK", ""},
-                     std::bind(&HNEPServer::UpdateFSUInterval, this, std::placeholders::_1));
-  m_router->AddRoute("SET_FSUREBOOT", {"SET_FSUREBOOT_ACK", ""},
-                     std::bind(&HNEPServer::SetFSUReboot, this, std::placeholders::_1));
+  // m_router->AddRoute("UPDATE_FSUINFO_INTERVAL", {"UPDATE_FSUINFO_INTERVAL_ACK", ""},
+  //                    std::bind(&HNEPServer::UpdateFSUInterval, this, std::placeholders::_1));
+  // m_router->AddRoute("SET_FSUREBOOT", {"SET_FSUREBOOT_ACK", ""},
+  //                    std::bind(&HNEPServer::SetFSUReboot, this, std::placeholders::_1));
   m_router->AddRoute("GET_DEV_CONF", {"GET_DEV_CONF_ACK", ""},
                      std::bind(&HNEPServer::GetDevConf, this, std::placeholders::_1));
   m_router->AddRoute("SET_DEV_CONF_DATA", {"SET_DEV_CONF_DATA_ACK", ""},
                      std::bind(&HNEPServer::SetDevConfData, this, std::placeholders::_1));
   m_router->AddRoute("GET_STORAGERULE", {"GET_STORAGERULE_ACK", ""},
                      std::bind(&HNEPServer::GetStorageRule, this, std::placeholders::_1));
-  m_router->AddRoute("SET_STORAGERULE", {"SET_STORAGERULE_ACK", ""},
-                     std::bind(&HNEPServer::SetStorageRule, this, std::placeholders::_1));
+  // m_router->AddRoute("SET_STORAGERULE", {"SET_STORAGERULE_ACK", ""},
+  //                    std::bind(&HNEPServer::SetStorageRule, this, std::placeholders::_1));
 }
 
 void HNEPServer::InitMessageProxy() {
@@ -232,7 +232,31 @@ std::shared_ptr<UserData> HNEPServer::GetThreshold(const std::shared_ptr<UserDat
   return std::make_shared<UserData>(respInfo);
 }
 
-// std::shared_ptr<UserData> HNEPServer::SetThreshold(const std::shared_ptr<UserData>& req) { return nullptr; }
+// std::shared_ptr<UserData> HNEPServer::SetThreshold(const std::shared_ptr<UserData>& req) {
+//   SetThresholdInfo reqInfo;
+//   req->GetObject(reqInfo);
+
+//   SetThresholdAckInfo respInfo;
+//   respInfo.FSUID = reqInfo.FSUID;
+//   respInfo.Result = EnumResult::SUCCESS;
+//   for (auto& device : reqInfo.Values.devices) {
+//     auto deviceID = device.ID;
+//     DeviceSetResults retDevices;
+//     retDevices.ID = deviceID;
+//     for (auto& spot : device.TThreshold) {
+//       auto spid = hnep_util::CombineID(spot.ID, spot.SignalNumber);
+//       if (m_context->resourceMgr->SetSpot(deviceID, spid, spot)) {
+//         retDevices.SuccessList.push_back({spot.ID, spot.SignalNumber});
+//       } else {
+//         retDevices.FailList.push_back({spot.ID, spot.SignalNumber});
+//         respInfo.Result = EnumResult::FAILURE;
+//       }
+//     }
+//     respInfo.devices.emplace_back(retDevices);
+//   }
+
+//   return std::make_shared<UserData>(respInfo);
+// }
 
 //根据请求的IP回复相应的注册信息，如果该IP不是注册机，返回第一个注册的信息
 std::shared_ptr<UserData> HNEPServer::GetLogin(const std::shared_ptr<UserData>& req) {
@@ -433,7 +457,31 @@ std::shared_ptr<UserData> HNEPServer::GetStorageRule(const std::shared_ptr<UserD
   return std::make_shared<UserData>(respInfo);
 }
 
-std::shared_ptr<UserData> HNEPServer::SetStorageRule(const std::shared_ptr<UserData>& req) { return nullptr; }
+std::shared_ptr<UserData> HNEPServer::SetStorageRule(const std::shared_ptr<UserData>& req) {
+  SetStorageRuleInfo reqInfo;
+  req->GetObject(reqInfo);
+
+  SetStorageRuleAckInfo respInfo;
+  respInfo.FSUID = reqInfo.FSUID;
+  respInfo.Result = EnumResult::SUCCESS;
+  for (auto& device : reqInfo.Values.devices) {
+    auto deviceID = device.ID;
+    DeviceSetResults retDevices;
+    retDevices.ID = deviceID;
+    for (auto& spot : device.TStorageRule) {
+      auto spid = hnep_util::CombineID(spot.ID, spot.SignalNumber);
+      if (m_context->resourceMgr->SetSpot(deviceID, spid, spot)) {
+        retDevices.SuccessList.push_back({spot.ID, spot.SignalNumber});
+      } else {
+        retDevices.FailList.push_back({spot.ID, spot.SignalNumber});
+        respInfo.Result = EnumResult::FAILURE;
+      }
+    }
+    respInfo.devices.emplace_back(retDevices);
+  }
+
+  return std::make_shared<UserData>(respInfo);
+}
 
 }  // namespace xboard
 }  // namespace xbrother

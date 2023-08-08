@@ -25,6 +25,8 @@ class HNEPStorageMgr : public StorageMgr {
   int UpdateSUID(const std::string &SUID) override;
 
   std::string GetHistoryDataPath() override;
+
+  int SaveEvent(const BaseData &data);
 };
 
 }  // namespace xboard

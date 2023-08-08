@@ -24,9 +24,9 @@ bool HNEPResourceIndexer::Load(std::unordered_map<std::string, int>& sourceIndex
   INDEXER_MEMBER_ASSIGN_1(SPType)
   INDEXER_MEMBER_ASSIGN_1(SPTypeName)
   INDEXER_MEMBER_ASSIGN_1(NMAlarmID)
-  INDEXER_MEMBER_ASSIGN_1(MapperValue)
+  // INDEXER_MEMBER_ASSIGN_1(MapperValue)
   INDEXER_MEMBER_ASSIGN_1(Operator)
-  INDEXER_MEMBER_ASSIGN_1(OptionID)
+  // INDEXER_MEMBER_ASSIGN_1(OptionID)
   INDEXER_MEMBER_ASSIGN_1(AlarmLevel)
   INDEXER_MEMBER_ASSIGN_1(AlarmThreshold)
   INDEXER_MEMBER_ASSIGN_1(StartDelay)
@@ -34,7 +34,7 @@ bool HNEPResourceIndexer::Load(std::unordered_map<std::string, int>& sourceIndex
   INDEXER_MEMBER_ASSIGN_1(Period)
   INDEXER_MEMBER_ASSIGN_1(AbsoluteVal)
   INDEXER_MEMBER_ASSIGN_1(RelativeVal)
-  INDEXER_MEMBER_ASSIGN_1(Hysteresis)
+  // INDEXER_MEMBER_ASSIGN_1(Hysteresis)
   INDEXER_MEMBER_ASSIGN_1(StorageRefTime)
 
   return true;

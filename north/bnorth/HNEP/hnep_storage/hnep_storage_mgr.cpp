@@ -50,5 +50,7 @@ int HNEPStorageMgr::UpdateSUID(const std::string &SUID) {
 
 std::string HNEPStorageMgr::GetHistoryDataPath() { return HNEPFileCsv::GetInstance().GetBasePath(); }
 
+int HNEPStorageMgr::SaveEvent(const BaseData &data) { return HNEPFileCsv::GetInstance().SaveEvent("", data); }
+
 }  // namespace xboard
 }  // namespace xbrother

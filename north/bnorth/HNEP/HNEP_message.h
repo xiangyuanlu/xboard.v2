@@ -61,7 +61,8 @@ struct TSemaphore : public ISpotContainer<SpotAttr> {
 };
 
 //信号量的门限值的结构
-struct TThresholdInfo : public ISpotContainer<SpotAttr> {
+
+struct TThresholdInfo : public ISpotContainer<SpotAttr>, public ISpotEditor<SpotAttr> {
   std::string ID;            // 监控点ID
   std::string NMAlarmID;     // 网管告警编号（告警标准化编号）
   float Threshold;           // 告警门限值
@@ -72,10 +73,12 @@ struct TThresholdInfo : public ISpotContainer<SpotAttr> {
   bool LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
   std::string GetSPID() const;
 
+  void SetSpot(SpotResource<SpotAttr>& spotResource) final;
+
   XPACK(X(F(ATTR), Type, ID, SignalNumber, Threshold, AlarmLevel, NMAlarmID));
 };
 
-struct TStorageRuleInfo : public ISpotContainer<SpotAttr> {
+struct TStorageRuleInfo : public ISpotContainer<SpotAttr>, public ISpotEditor<SpotAttr> {
   std::string ID;            //监控点ID
   float AbsoluteVal;         //绝对阀值注3
   float RelativeVal;         //百分比阀值注3
@@ -87,6 +90,7 @@ struct TStorageRuleInfo : public ISpotContainer<SpotAttr> {
   bool LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
   std::string GetSPID() const;
 
+  void SetSpot(SpotResource<SpotAttr>& spotResource) final;
   XPACK(X(F(ATTR), Type, ID, SignalNumber, AbsoluteVal, RelativeVal, StorageInterval, StorageRefTime));
 };
 
@@ -311,7 +315,7 @@ struct GetThresholdAckInfo : public CommonACKInfo<DeviceList<DevicesTThreshold>>
 };
 
 //写监控点门限数据SET_THRESHOLD
-using SetThresholdInfo = SimpleValuesInfo<DeviceList<TThresholdInfo>>;
+using SetThresholdInfo = SimpleValuesInfo<DeviceList<DevicesTThreshold>>;
 
 //写监控点门限数据回复SET_THRESHOLD_ACK
 using SetThresholdAckInfo = DeviceListACKInfo<DeviceSetResults>;
@@ -432,7 +436,7 @@ struct GetStorageRuleAckInfo : public CommonACKInfo<DeviceList<DevicesTStorage>>
   bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
 };
 //写监控点存储规则
-using SetStorageRuleInfo = SimpleValuesInfo<DeviceList<TStorageRuleInfo>>;
+using SetStorageRuleInfo = SimpleValuesInfo<DeviceList<DevicesTStorage>>;
 using SetStorageRuleAckInfo = DeviceListACKInfo<DeviceSetResults>;
 
 }  // namespace xboard

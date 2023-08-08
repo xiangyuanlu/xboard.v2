@@ -36,8 +36,17 @@ class HNEPResourceMgr : public ResourceMgr, public ResourceHandler<SpotAttr, Dev
 
   void Row2TargetSpot(const std::vector<std::string>& rowData, SpotAttr& spotData) final;
 
+  void OnDeviceUpdated(const DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>& deviceNode) final;
+
+  void OnSpotUpdated(const std::string& thirdDid, const DeviceAttr& deviceAttr,
+                     const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
+
  private:
   bool ParseResource(const DeviceProxy<std::vector<std::string>>& deviceSpots);
+
+  void Device2Row(const DeviceAttr& deviceData, std::vector<std::string>& rowData);
+
+  void Spot2Row(const SpotAttr& spotData, std::vector<std::string>& rowData);
 
  private:
   HNEPResourceIndexer m_hnepIndexer;
