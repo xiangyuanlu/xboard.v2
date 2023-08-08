@@ -20,6 +20,8 @@ class ChangeEventProcess : public IProcessor {
   //处理
   int Process(const SpotValue& spot) override;
 
+  int Stop() override { return 0; }
+
  private:
   ChangeRule m_changeRule{};
   SpotValue m_lastValue{};

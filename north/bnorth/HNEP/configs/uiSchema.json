@@ -1,0 +1,348 @@
+{
+    "northName": "HNEPBNorth",
+    "title": "湖南电力B接口",
+    "protocolName": "hnep_b",
+    "descrption": "定制B接口/湖南电力B接口",
+    "detail": true,
+    "dynamicDefault": true,
+    "heatbeat": true,
+    "version": "1.0.0",
+    "leftModel": "other",
+    "pagePath": "north_interface_plugin_BNorth/north_interface_BNorth/north_interface_BNorth.html",
+    "schema": {
+        "properties": {
+            "name": {
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "系统名称",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入系统名称"
+                }
+            },
+            "protocol": {
+                "default": "hnep_b",
+                "ui:hidden": true,
+                "type": "string"
+            },
+            "SC_IP": {
+                "title": "SC_IP",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "ui:options": {
+                    "placeholder": "请输入注册机IP"
+                },
+                "pattern": "^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$",
+                "err:pattern": "非法的IP地址"
+            },
+            "SC_port": {
+                "title": "SC端口",
+                "type": "string",
+                "default": "8080",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "ui:options": {
+                    "placeholder": "（0~65535）"
+                },
+                "pattern": "^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$",
+                "err:pattern": "必须为0到65535之间的数字"
+            },
+            "registerName": {
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "注册用户名",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入注册用户名"
+                }
+            },
+            "registerPassword": {
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "注册密码",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入注册密码",
+                    "autocomplete": "new-password"
+                },
+                "ui:widget": "schemaPasswordInput"
+            },
+            "FSU_ID": {
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "FSU_ID",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入FSU_ID"
+                }
+            },
+            "FSU_IP": {
+                "title": "FSU_IP",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "ui:options": {
+                    "placeholder": "请输入FSU_IP"
+                },
+                "pattern": "^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$",
+                "err:pattern": "非法的IP地址"
+            },
+            "FSU_port": {
+                "title": "FSU端口",
+                "type": "string",
+                "default": "8080",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "ui:options": {
+                    "placeholder": "（0~65535）"
+                },
+                "pattern": "^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$",
+                "err:pattern": "必须为0到65535之间的数字"
+            },
+            "FSU_address": {
+                "default": "/services/FSUService",
+                "ui:hidden": true,
+                "type": "string"
+            },
+            "SC_address": {
+                "default": "/services/SCService",
+                "ui:hidden": true,
+                "type": "string"
+            },
+            "SiteID": {
+                "title": "站点编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                }
+            },
+            "SiteName": {
+                "title": "站点名称",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                }
+            },
+            "RoomID": {
+                "title": "机房编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                }
+            },
+            "RoomName": {
+                "title": "机房名称",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                }
+            },
+            "FTP_port": {
+                "default": "21",
+                "ui:hidden": true,
+                "type": "string"
+            },
+            "FTP_user": {
+                "default": "admin",
+                "ui:hidden": true,
+                "type": "string"
+            },
+            "FTP_password": {
+                "default": "admin",
+                "ui:hidden": true,
+                "type": "string"
+            },
+            "FSU_wsdl": {
+                "title": "FSU的WSDL文件",
+                "type": "string",
+                "default": "请先上传文件",
+                "ui:widget": "schemaButton",
+                "ui:options": {
+                    "style": {
+                        "width": "100%"
+                    }
+                },
+                "ui:props": {
+                    "type": "upload",
+                    "text": "上传",
+                    "importAction": {
+                        "fileSuffix": [".wsdl", "xml"],
+                        "availableBeforeCreate": true,
+                        "url": "/api/v3/xboard/import",
+                        "method": "post",
+                        "param_const": {
+                            "app": "xnorth",
+                            "option": "fsu.wsdl"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    },
+                    "textStyle": {
+                        "padding": "5px",
+                        "background": "#EFF5F9",
+                        "padding-left": "10px",
+                        "padding-right": "10px",
+                        "border-radius": "3px"
+                    },
+                    "exportAction": {
+                        "primaryName": "请先上传文件",
+                        "fileName": "fsu.wsdl",
+                        "url": "/api/v3/xboard/export",
+                        "method": "get",
+                        "param_const": {
+                            "app": "xnorth",
+                            "option": "su.wsdl"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    }
+                }
+            },
+            "SC_wsdl": {
+                "title": "SC的WSDL文件",
+                "type": "string",
+                "default": "请先上传文件",
+                "ui:widget": "schemaButton",
+                "ui:options": {
+                    "style": {
+                        "width": "100%"
+                    }
+                },
+                "ui:props": {
+                    "type": "upload",
+                    "text": "上传",
+                    "importAction": {
+                        "fileSuffix": [".wsdl", "xml"],
+                        "availableBeforeCreate": true,
+                        "url": "/api/v3/xboard/import",
+                        "method": "post",
+                        "param_const": {
+                            "app": "xnorth",
+                            "option": "sc.wsdl"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    },
+                    "textStyle": {
+                        "padding": "5px",
+                        "background": "#EFF5F9",
+                        "padding-left": "10px",
+                        "padding-right": "10px",
+                        "border-radius": "3px"
+                    },
+                    "exportAction": {
+                        "primaryName": "请先上传文件",
+                        "fileName": "sc.wsdl",
+                        "url": "/api/v3/xboard/export",
+                        "method": "get",
+                        "param_const": {
+                            "app": "xnorth",
+                            "option": "sc.wsdl"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    }
+                }
+            },
+            "initMap": {
+                "title": "配置点表",
+                "type": "string",
+                "default": "请先上传文件",
+                "ui:widget": "schemaButton",
+                "ui:options": {
+                    "style": {
+                        "width": "100%"
+                    }
+                },
+                "ui:props": {
+                    "type": "upload",
+                    "text": "上传",
+                    "importAction": {
+                        "fileSuffix": [".csv"],
+                        "availableBeforeCreate": true,
+                        "url": "/api/v3/xboard/import",
+                        "method": "post",
+                        "param_const": {
+                            "app": "xnorth",
+                            "option": "config.csv"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    },
+                    "textStyle": {
+                        "padding": "5px",
+                        "background": "#EFF5F9",
+                        "padding-left": "10px",
+                        "padding-right": "10px",
+                        "border-radius": "3px"
+                    },
+                    "exportAction": {
+                        "primaryName": "请先上传文件",
+                        "fileName": "config.csv",
+                        "url": "/api/v3/xboard/export",
+                        "method": "get",
+                        "param_const": {
+                            "app": "xnorth",
+                            "option": "config.csv"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    }
+                }
+            }
+        },
+        "required": [
+            "name",
+            "SC_IP",
+            "SC_port",
+            "registerName",
+            "registerPassword",
+            "FSU_ID",
+            "FSU_IP",
+            "FSU_port",
+            "SiteID",
+            "RoomID",
+            "SiteName",
+            "RoomName"
+        ],
+        "type": "object",
+        "ui:order": [
+            "name",
+            "protocol",
+            "SC_IP",
+            "SC_port",
+            "registerName",
+            "registerPassword",
+            "FSU_ID",
+            "FSU_IP",
+            "FSU_port",
+            "FSU_address",
+            "SC_address",
+            "SiteID",
+            "RoomID",
+            "SiteName",
+            "RoomName",
+            "FTP_port",
+            "FTP_user",
+            "FTP_password",
+            "FSU_wsdl",
+            "SC_wsdl",
+            "initMap"
+        ]
+    }
+}

@@ -74,7 +74,7 @@ bool CTCCServer::GetOption(nlohmann::json& result) {
   //报文模板
   if (result.find(CTCCDefine::SU_INPUT_TEMPLATE) == result.end()) {
     std::string inTemp, outTemp;
-    soapTemplateMgr.GetSourceTemplate(inTemp, outTemp);
+    m_soapTemplateMgr.GetSourceTemplate(inTemp, outTemp);
     result[CTCCDefine::SU_INPUT_TEMPLATE] = inTemp;
     result[CTCCDefine::SU_OUTPUT_TEMPLATE] = outTemp;
     updateFlag = true;
@@ -150,8 +150,8 @@ void CTCCServer::InitRoute() {
 
 void CTCCServer::InitMessageProxy() {
   auto messageProxy = std::make_shared<SoapMessageProxy>(
-      std::make_unique<SafetyStringConverter>(soapTemplateMgr.GetOutputTemplate(), ""),
-      std::make_unique<SafetySoapMessageConverter>(soapTemplateMgr.GetInputTemplate(), "",
+      std::make_unique<SafetyStringConverter>(m_soapTemplateMgr.GetOutputTemplate(), ""),
+      std::make_unique<SafetySoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate(), "",
                                                    CTCCCenter::GetInstance().GetCTCCConfig()->debugConf.varifySign));
   m_router->InitMessageProxy(messageProxy);
 }
@@ -160,17 +160,26 @@ std::shared_ptr<UserData> CTCCServer::SetSCIP(const std::shared_ptr<UserData>& r
   SetSCIPInfo reqInfo;
   req->GetObject(reqInfo);
 
+  CommonACKInfo respInfo;
+  respInfo.SUID = reqInfo.SUID;
+
+  if (reqInfo.SCLoginIP.empty() || reqInfo.SCIP.empty() || reqInfo.SCPort.empty()) {
+    respInfo.Result = EnumResult::FAILURE;
+    respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
+    respInfo.FailureCause = "Necessary parameters missing";
+    return std::make_shared<UserData>(respInfo);
+  }
+
   nlohmann::json optionJson{{CTCCDefine::REGISTER_IP, reqInfo.SCLoginIP},
                             {CTCCDefine::SC_IP, reqInfo.SCIP},
                             {CTCCDefine::SC_PORT, reqInfo.SCPort}};
   bool updateSuccess = false;
-  for (auto [clientID, clientPtr] : CTCCCenter::GetInstance().GetClientMgr()->GetAllClients()) {
-    if (clientPtr->SCUpdateOption(optionJson)) updateSuccess = true;
+  for (auto clientIt : CTCCCenter::GetInstance().GetClientMgr()->GetAllClients()) {
+    if (clientIt.second->SCUpdateOption(optionJson)) updateSuccess = true;
   }
-  SUIDACKInfo respInfo;
-  respInfo.SUID = reqInfo.SUID;
+
   if (updateSuccess) {
-    m_serverOption->whiteList = reqInfo.ACL;
+    SetWhiteList(reqInfo.ACL);
     Info("bnorth: SetSCIP whiteList: {}", GetWhiteListString());
     respInfo.Result = EnumResult::SUCCESS;
   } else {
@@ -273,12 +282,14 @@ std::shared_ptr<UserData> CTCCServer::GetSPConfigOption(const std::shared_ptr<Us
   //获取全部测点的情况
   if (ctcc_util::CheckThridDIDRefersALL(reqInfo.DeviceList.begin()->ID)) {
     std::set<std::string> devicesIDS;
-    CTCCCenter::GetInstance().GetAlarmMgr()->GetDevices(devicesIDS);
+    // CTCCCenter::GetInstance().GetAlarmMgr()->GetDevices(devicesIDS);
+    CTCCCenter::GetInstance().GetRuleDataMgr()->GetDevices(devicesIDS);
     for (auto& deviceID : devicesIDS) {
       DeviceConfigOptionInfo devicesInfo;
       devicesInfo.ID = deviceID;
       std::vector<ResourceData> DeRes;
-      CTCCCenter::GetInstance().GetAlarmMgr()->GetDecivceResource(deviceID, DeRes);
+      // CTCCCenter::GetInstance().GetAlarmMgr()->GetDecivceResource(deviceID, DeRes);
+      CTCCCenter::GetInstance().GetRuleDataMgr()->GetDecivceRules(deviceID, DeRes);
       for (auto& res : DeRes) {
         SPConfigOptionInfo sps;
         sps.Type = EnumType(atoi(res.SPType.c_str()));
@@ -296,7 +307,8 @@ std::shared_ptr<UserData> CTCCServer::GetSPConfigOption(const std::shared_ptr<Us
       if (ctcc_util::CheckSPIDRefersALL(*deviceID.SPIDs.begin())) {
         //获取指定设备全部测点的情况
         std::vector<ResourceData> DeRes;
-        CTCCCenter::GetInstance().GetAlarmMgr()->GetDecivceResource(deviceID.ID, DeRes);
+        // CTCCCenter::GetInstance().GetAlarmMgr()->GetDecivceResource(deviceID.ID, DeRes);
+        CTCCCenter::GetInstance().GetRuleDataMgr()->GetDecivceRules(deviceID.ID, DeRes);
         for (auto& res : DeRes) {
           SPConfigOptionInfo sps;
           sps.Type = EnumType(atoi(res.SPType.c_str()));
@@ -309,7 +321,8 @@ std::shared_ptr<UserData> CTCCServer::GetSPConfigOption(const std::shared_ptr<Us
         for (auto& spid : deviceID.SPIDs) {
           ResourceData res;
           std::string id = deviceID.ID + "-" + spid;
-          CTCCCenter::GetInstance().GetAlarmMgr()->GetResourceData(id, res);
+          // CTCCCenter::GetInstance().GetAlarmMgr()->GetResourceData(id, res);
+          CTCCCenter::GetInstance().GetRuleDataMgr()->GetRuleData(id, res);
           SPConfigOptionInfo sps;
           sps.Type = EnumType(atoi(res.SPType.c_str()));
           sps.SPID = res.SPID;
@@ -337,13 +350,25 @@ std::shared_ptr<UserData> CTCCServer::SetSPConfigOption(const std::shared_ptr<Us
     SetConfigOptionResult deviceList;
     deviceList.ID = deviceID;
     for (auto& spInfo : device.TConfigOption) {
+      if (int(spInfo.OptionID) > 4 || int(spInfo.OptionID) <= 0) {
+        respInfo.Result = EnumResult::FAILURE;
+        respInfo.FailureCause = EnmuFailure::STDCONFIG_ERROR;
+        deviceList.FailList.push_back(spInfo.SPID);
+        continue;
+      }
       std::string id = deviceID + "-" + spInfo.SPID;
       ResourceData data;
       StdConfigOption cfg;
-      bool retRes = CTCCCenter::GetInstance().GetAlarmMgr()->GetResourceData(id, data);
+      // bool retRes = CTCCCenter::GetInstance().GetAlarmMgr()->GetResourceData(id, data);
+      bool retRes = CTCCCenter::GetInstance().GetRuleDataMgr()->GetRuleData(id, data);
       auto newSpid = spInfo.SPID.substr(0, 8);  //只取spid的前八位
       auto retCfg = StdOptionMgr::GetInstance().GetStdConfig(newSpid, int(spInfo.OptionID), cfg);
-      if (!retRes || !retCfg) continue;
+      if (!retRes || !retCfg) {
+        respInfo.Result = EnumResult::FAILURE;
+        respInfo.FailureCause = EnmuFailure::SPID_ERROR;
+        deviceList.FailList.push_back(spInfo.SPID);
+        continue;
+      }
       data.absoluteVal = cfg.absoluteVal;
       data.alarmLevel = cfg.alarmLevel;
       data.alarmThreshold = cfg.alarmThreshold;
@@ -353,11 +378,15 @@ std::shared_ptr<UserData> CTCCServer::SetSPConfigOption(const std::shared_ptr<Us
       data.relativeVal = cfg.relativeVal;
       data.startDelay = cfg.startDelay;
       ResourceMgr::GetInstance()->SetRow(id, cfg);
-      int ret = CTCCCenter::GetInstance().GetAlarmMgr()->SetResourceData(id, data);
-      ret = CTCCCenter::GetInstance().GetStorageMgr()->SetStorageRuleData(id, data);
-      if (ret != SUCCESS_X) {
+      // int ret = CTCCCenter::GetInstance().GetAlarmMgr()->SetResourceData(id, data);
+      // int ret = CTCCCenter::GetInstance().GetAlarmMgr()->SetAlarmRule(id, data);
+      // ret = CTCCCenter::GetInstance().GetStorageMgr()->SetStorageRuleData(id, data);
+      auto ret = CTCCCenter::GetInstance().GetRuleDataMgr()->SetRuleData(id, data);
+      if (ret) {
         deviceList.SuccessList.push_back(spInfo.SPID);
       } else {
+        respInfo.Result = EnumResult::FAILURE;
+        respInfo.FailureCause = EnmuFailure::DATA_FORMAT_ERROR;
         deviceList.FailList.push_back(spInfo.SPID);
       }
     }
@@ -411,7 +440,7 @@ std::shared_ptr<UserData> CTCCServer::GetData(const std::shared_ptr<UserData>& r
   } else {
     respInfo.Result = EnumResult::FAILURE;
     respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
-    Error("bnorth: spot config error when SC GetData, check resource index or mapper file in ",
+    Error("bnorth: spot config error when SC GetData, check resource index or mapper file in {}",
           CTCCCenter::GetInstance().GetCTCCConfig()->commonConf.BNorthHome);
   }
   return std::make_shared<UserData>(respInfo);
@@ -432,27 +461,27 @@ std::shared_ptr<UserData> CTCCServer::AskTodayHistory(const std::shared_ptr<User
 std::shared_ptr<UserData> CTCCServer::GetActiveAlarm(const std::shared_ptr<UserData>& req) {
   SUIDInfo reqInfo;
   req->GetObject(reqInfo);
-  GetAlarmACKInfo respInfo;
+  CommonACKInfo<TAlarmList> respInfo;
   respInfo.Result = EnumResult::SUCCESS;
 
   ActiveMap mapActive;
   CTCCCenter::GetInstance().GetAlarmMgr()->GetAllActiveAlarm(mapActive);
-  for (auto& [key, value] : mapActive) {
+  for (auto& valuePair : mapActive) {
     TAlarmInfo alarm;
-    int index = value.ruleId.find("-");
-    std::string deviceID = value.ruleId.substr(0, index);  //第三方的设备id
-    std::string spid = value.ruleId.substr(index + 1);     //第三方的设备id
+    int index = valuePair.second.ruleId.find("-");
+    std::string deviceID = valuePair.second.ruleId.substr(0, index);  //第三方的设备id
+    std::string spid = valuePair.second.ruleId.substr(index + 1);     //第三方的设备id
     alarm.SUID = reqInfo.SUID;
-    alarm.SerialNo = value.guid;
+    alarm.SerialNo = valuePair.second.guid;
     alarm.DeviceID = deviceID;
     alarm.SPID = spid;
-    alarm.AlarmDesc = value.description;
-    alarm.StartTime = xbrother::util::GetLocalTime(value.state.createtime);
-    alarm.EndTime = xbrother::util::GetLocalTime(value.state.recovetime);
-    alarm.AlarmLevel = EnumAlarmLevel(value.level);
-    alarm.AlarmFlag = value.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
-    alarm.TriggerVal = atof(value.state.snapshot.c_str());
-    respInfo.Values.push_back(alarm);
+    alarm.AlarmDesc = valuePair.second.description;
+    alarm.StartTime = xbrother::util::GetLocalTime(valuePair.second.state.createtime);
+    alarm.EndTime = xbrother::util::GetLocalTime(valuePair.second.state.recovetime);
+    alarm.AlarmLevel = EnumAlarmLevel(valuePair.second.level);
+    alarm.AlarmFlag = valuePair.second.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
+    alarm.TriggerVal = atof(valuePair.second.state.snapshot.c_str());
+    respInfo.Values.TAlarmList.emplace_back(alarm);
   }
   return std::make_shared<UserData>(respInfo);
 }
@@ -466,7 +495,7 @@ std::shared_ptr<UserData> CTCCServer::SetRMCtrlCmd(const std::shared_ptr<UserDat
   respInfo.SUID = reqInfo.SUID;
   //每一组设备
   for (auto& deviceTSemaphores : reqInfo.Values.devices) {
-    DeviceCotrlSPIDs deviceSpotResult;
+    DeviceSPIDsResult deviceSpotResult;
     deviceSpotResult.ID = deviceTSemaphores.ID;
     //每一组设备下的测点
     for (auto& t_Semaphore : deviceTSemaphores.TSemaphores) {
@@ -559,7 +588,7 @@ std::shared_ptr<UserData> CTCCServer::SetSUFtp(const std::shared_ptr<UserData>& 
   }
   SetFTPInfo reqInfo;
   req->GetObject(reqInfo);
-  SUIDACKInfo respInfo;
+  CommonACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
   if (!reqInfo.FTPPort.empty() && !reqInfo.UserName.empty() && !reqInfo.Password.empty()) {
     //设在配置
@@ -583,7 +612,7 @@ std::shared_ptr<UserData> CTCCServer::SetTime(const std::shared_ptr<UserData>& r
   SetTimeInfo reqInfo;
   req->GetObject(reqInfo);
 
-  SUIDACKInfo respInfo;
+  CommonACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
 
   if (reqInfo.Time.Year <= 1970 || reqInfo.Time.Month <= 0 || reqInfo.Time.Month > 12 || reqInfo.Time.Day <= 0 ||
@@ -621,20 +650,18 @@ std::shared_ptr<UserData> CTCCServer::GetSUInfo(const std::shared_ptr<UserData>&
   respInfo.SUID = reqInfo.SUID;
   respInfo.Result = EnumResult::SUCCESS;
 
-  bool tryOut = false;
-  for (auto& client : CTCCCenter::GetInstance().GetClientMgr()->GetAllClients()) {
-    int tryTime = client.second->GetTrytime();
-    if (tryTime >= 3) {
-      tryOut = true;
+  auto clientSentStatus = CTCCCenter::GetInstance().GetClientMgr()->GetClientsSentStatus();
+  switch (clientSentStatus) {
+    case SentStatus::ConnectError:
+      respInfo.Result = EnumResult::FAILURE;
+      respInfo.FailureCode = EnmuFailure::Alarm_Sending_Failed;
       break;
-    }
-  }
-  if (tryOut) {
-    respInfo.Result = EnumResult::FAILURE;
-    respInfo.FailureCode = EnmuFailure::Alarm_Sending_Failed;
-  } else if (CTCCCenter::GetInstance().GetAlarmMgr()->HasSendFailedAlarm()) {
-    respInfo.Result = EnumResult::FAILURE;
-    respInfo.FailureCode = EnmuFailure::Alarm_Failed;
+    case SentStatus::RefusedError:
+      respInfo.Result = EnumResult::FAILURE;
+      respInfo.FailureCode = EnmuFailure::Alarm_Failed;
+      break;
+    default:
+      break;
   }
 
   std::stringstream cpuStream, memStream;
@@ -651,7 +678,7 @@ std::shared_ptr<UserData> CTCCServer::SetSUReboot(const std::shared_ptr<UserData
   SUIDInfo reqInfo;
   req->GetObject(reqInfo);
 
-  SUIDACKInfo respInfo;
+  CommonACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
   respInfo.Result = EnumResult::SUCCESS;
 

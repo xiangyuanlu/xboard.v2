@@ -1,6 +1,7 @@
 #include "b_alarm_active.h"
 
 #include "pkg/error/error_code.h"
+#include "pkg/util/log/log.h"
 #include "pkg/util/system/system.h"
 namespace xbrother {
 namespace xboard {
@@ -15,6 +16,7 @@ int BAlarmActive::AddAlarm(const EventInfo &event) {
 }
 
 int BAlarmActive::GetAllAlarm(ActiveMap &activeAlarm) {
+  Info("GetAllAlarm size:{}", m_mapActiveAlarm.size());
   activeAlarm = m_mapActiveAlarm;
   return SUCCESS_X;
 }

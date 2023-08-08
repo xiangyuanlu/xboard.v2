@@ -16,9 +16,9 @@ struct EventPluginConf {
 //选项数据库配置
 struct EventDBConf {
   std::string name;  //数据库名称
-  std::string conf;  //数据库配置文件
+  std::string path;  //数据库文件路径
 
-  XPACK(O(name, conf));
+  XPACK(O(name, path));
 };
 
 //规则配置
@@ -42,8 +42,10 @@ struct ComIdToName {
 };
 
 struct EventCache {
-  int size;
-  XPACK(O(size));
+  int queueSize;
+  int sleepInterval;
+  int batchSize;
+  XPACK(O(queueSize, sleepInterval, batchSize));
 };
 
 //事件配置，对应event.json
@@ -57,8 +59,7 @@ struct EventConf {
   std::vector<ComIdToName> alarmType;
   std::vector<ComIdToName> alarmLevel;
   std::vector<ComIdToName> confirmStatus;
-  XPACK(O(eventPlugin, eventDB, subscribe,eventCache, rule, order, alarmType, alarmLevel,
-          confirmStatus));
+  XPACK(O(eventPlugin, eventDB, subscribe, eventCache, rule, order, alarmType, alarmLevel, confirmStatus));
 };
 
 }  // namespace xbrother

@@ -11,7 +11,7 @@ namespace xbrother {
 namespace xboard {
 
 int StatusEventProcess::Unmarshal(const std::string& rule) {
-  if (rule.empty()) return -1;
+  if (rule.empty()) return RETURN_PASS;
   nlohmann::json ruleJS;
   ruleJS = nlohmann::json::parse(rule);
 
@@ -46,7 +46,6 @@ int StatusEventProcess::Process(const SpotValue& spot) {
   EventInfo eventInfo;
   EventBaseInfo baseInfo;
   baseInfo.level = Level(m_filterRule.level);
-  // baseInfo.name = m_filterRule.id;
   baseInfo.ruleID = m_filterRule.id;
   baseInfo.threshold = m_filterRule.threshold;
   if (spot.reserve1 == StatusEvenState::ResourceStatus_error) {
@@ -62,14 +61,14 @@ int StatusEventProcess::Process(const SpotValue& spot) {
 
   m_mapLastValue = spot;
   if (errorEvent) {
-    m_eventID = eventInfo.guid;
     auto number = EventApp::GetInstance()->GetEventCount();
     eventInfo.number = std::to_string(number);
-    m_curNum = number;
+    m_bornEventInfo = eventInfo;
     EventApp::GetInstance()->AddEvent(eventInfo);
   } else if (reCover) {
-    eventInfo.guid = m_eventID;
-    eventInfo.number = m_curNum;
+    eventInfo.guid = m_bornEventInfo.guid;
+    eventInfo.number = m_bornEventInfo.number;
+    eventInfo.state.createtime = m_bornEventInfo.state.createtime;
     EventApp::GetInstance()->RecoveEvent(eventInfo);
   }
   return RETURE_FINISH;

@@ -1,7 +1,5 @@
 #include "b_storage_data_convert.h"
 
-#include <nlohmann/json.hpp>
-
 namespace xbrother {
 namespace xboard {
 StorageDataConvert::StorageDataConvert() {}
@@ -39,7 +37,6 @@ void StorageDataConvert::Storage2Json(const StorageRule &objRule, std::string &s
 
   strRule = js.dump();
 }
-
 void StorageDataConvert::Json2Storage(const std::string &strRule, StorageRule &objRule) {
   nlohmann::json js = nlohmann::json::parse(strRule);
   if (js.is_discarded()) {
@@ -85,6 +82,25 @@ void StorageDataConvert::Json2Storage(const std::string &strRule, StorageRule &o
   if (js.contains("deviceId")) {
     objRule.deviceId = js["deviceId"].get<std::string>();
   }
+}
+
+void StorageDataConvert::Resource2StorageJson(const ResourceData &resourceData, nlohmann::json &ruleMap) {
+  nlohmann::json js;
+  nlohmann::json jsRule;
+  js["reId"] = resourceData.resourceID;
+  jsRule["ruleId"] = resourceData.deviceID + "-" + resourceData.SPID;
+  jsRule["type"] = atoi(resourceData.SPType.c_str());
+  jsRule["absoluteVal"] = atof(resourceData.absoluteVal.c_str());
+  jsRule["percentVal"] = atof(resourceData.relativeVal.c_str());
+  jsRule["intervalVal"] = atof(resourceData.period.c_str());
+  jsRule["storageReftime"] = "";
+  jsRule["SUID"] = resourceData.SUID;
+  jsRule["SPName"] = resourceData.SPName;
+  jsRule["SPID"] = resourceData.SPID;
+  jsRule["deviceName"] = resourceData.deviceName;
+  jsRule["deviceId"] = resourceData.deviceID;
+  js["rule"] = jsRule.dump();
+  ruleMap.push_back(js);
 }
 
 }  // namespace xboard

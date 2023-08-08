@@ -55,6 +55,9 @@ struct ResourceData {
   std::string absoluteVal;
   std::string relativeVal;
   std::string hysteresis;
+  std::string SignalID;
+  std::string NMAlarmID;  //告警编号
+  std::string ReftTime;   //存储参考时间
 };
 
 }  // namespace xboard

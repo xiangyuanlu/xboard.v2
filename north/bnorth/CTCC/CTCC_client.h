@@ -10,6 +10,9 @@ SEND_ALARM 601
 #pragma once
 #include <condition_variable>
 
+#include "CTCC_message.h"
+#include "failed_alarm_recorder.h"
+#include "internal/app/event/event_struct.h"
 #include "src/b_client.h"
 
 namespace xbrother {
@@ -31,10 +34,13 @@ struct CTCCSCConf {
   std::string URL;      //采集机URL
 };
 
-class CTCCClient : public BClient {
+class CTCCClient : public BClient, public FailedAlarmRecorder {
  public:
   CTCCClient(const ClientConf& clientConf, const std::string& fileDir)
       : BClient(clientConf, fileDir), m_runFlag(false) {}
+
+  CTCCClient(const ClientConf& clientConf, const std::string& fileDir, std::size_t failedPos)
+      : BClient(clientConf, fileDir), FailedAlarmRecorder(failedPos), m_runFlag(false) {}
 
   static std::string GetStatusDescription(BClientState clientState);
 
@@ -57,9 +63,11 @@ class CTCCClient : public BClient {
   ResponseType SendToSCWorker(const SoapMessage& req, SoapResponse& resp) override;
 
  public:
-  bool UploadAlarm(const EventInfo& eventInfo);
+  void SetReconnectCallback(std::function<void()> func) { m_reconnectCallback = func; }
 
-  bool UploadUnreportedAlarms(std::vector<EventInfo>& events);
+  bool UploadCurrAlarms(std::vector<std::shared_ptr<TAlarmInfo>>& alarmInfos, std::set<std::string>& alarmDirty);
+
+  bool ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInfos);
 
   bool CommandLog(const std::string& reqArgs, std::string& result);
 
@@ -68,8 +76,6 @@ class CTCCClient : public BClient {
   bool AskFactotyConfig();
 
   bool SendFactotyConfig();
-
-  int GetTrytime() { return m_tryTime; }
 
  private:
   void Run();
@@ -93,8 +99,7 @@ class CTCCClient : public BClient {
   std::mutex m_runMtx;               //运行状态互斥量
   std::condition_variable m_runVar;  //运行状态条件变量
 
-  std::shared_ptr<SoapMessageConverter> m_regularRespMsgCvt;  //无时间戳和签名的解码器
-  int m_tryTime{0};
+  std::function<void()> m_reconnectCallback;
 };
 
 }  // namespace xboard

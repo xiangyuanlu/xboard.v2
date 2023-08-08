@@ -507,6 +507,19 @@
                             "value_type": "edit"
                         },
                         {
+                            "default": "30000",
+                            "encrypt": "false",
+                            "key": "giInterval",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u603b\u53ec\u547d\u4ee4\u53d1\u9001\u95f4\u9694\uff0c\u5355\u4f4d\u6beb\u79d2",
+                            "title": "\u603b\u53ec\u95f4\u9694(ms)",
+                            "validate": "^[1-9][0-9]{3,}$",
+                            "validate_info": "\u603b\u53ec\u95f4\u9694\u6700\u5c0f\u4e3a1000",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
                             "default": "/",
                             "encrypt": "false",
                             "key": "localpath",

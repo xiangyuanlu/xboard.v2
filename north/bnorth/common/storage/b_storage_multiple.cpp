@@ -21,7 +21,6 @@ int BStorageByMultiple::Storage(const SpotValue& spot) {
     data.deviceId = m_rule.deviceId;
     data.deviceName = m_rule.deviceName;
     data.resourceId = m_lastValue.resource_id;
-    m_file->SaveHis("", data);
   }
   return SUCCESS_X;
 }

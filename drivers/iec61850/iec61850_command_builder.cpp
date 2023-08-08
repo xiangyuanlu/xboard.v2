@@ -69,7 +69,7 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
     std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
 
-  auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
+  auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(board);
 
   //读测点
   for (uint i = 0; i < templateinfo->readSpot_.size(); i++) {
@@ -121,7 +121,7 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
       std::string rptID = templateinfo->GetReadSpotPropertyValue(i, "rptID");
 
       //最后，把大象装进冰箱
-      auto spotinfo = std::static_pointer_cast<iec61850ReadSpot>(spot);
+      auto spotinfo = std::dynamic_pointer_cast<iec61850ReadSpot>(spot);
       spotinfo->valueType = getValueTypeFromStr(valueType);
       spotinfo->valueIndex.insert(spotinfo->valueIndex.end(), value_index.begin(), value_index.end());
       spotinfo->timestampIndex.insert(spotinfo->timestampIndex.end(), value_time_index.begin(), value_time_index.end());
@@ -198,7 +198,7 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
 
     std::string fcType = templateinfo->GetWriteSpotPropertyValue(i, "FC");
 
-    auto spotinfo = std::static_pointer_cast<iec61850WriteSpot>(spot);
+    auto spotinfo = std::dynamic_pointer_cast<iec61850WriteSpot>(spot);
     spotinfo->ref = ref;
     spotinfo->valueType = getValueTypeFromStr(valueType);
     spotinfo->ControlStream = controlSpotType;
@@ -235,7 +235,7 @@ bool IEC61850CommandBuilder::loadDA(int i, std::shared_ptr<BoardTemplate> templa
   // 4:取出name
   std::string spotName = templateinfo->GetReadSpotPropertyValue(i, "标准测点名称");
 
-  auto spotinfo = std::static_pointer_cast<iec61850ReadSpot>(spot);
+  auto spotinfo = std::dynamic_pointer_cast<iec61850ReadSpot>(spot);
   spotinfo->valueType = getValueTypeFromStr(valueType);
 
   spotinfo->ref = ref;

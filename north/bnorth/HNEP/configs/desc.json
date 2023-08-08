@@ -1,0 +1,11 @@
+{
+    "name": "HNEPBNorth",
+    "desc": "湖南电力B接口协议北向代理组件",
+    "plugin": "libhnep_b_northor.so",
+    "version": "@HNEPBVER@",
+    "updated_at": @TIMESTAMP@,
+    "protocols": [
+        "hnep_b"
+    ],
+    "path": "local"
+}

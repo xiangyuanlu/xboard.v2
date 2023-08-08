@@ -7,8 +7,7 @@
 namespace xbrother {
 namespace xboard {
 
-RuleOptionDBHelper *RuleOptionDBHelper::g_pRuleOptionDBHelper =
-    new RuleOptionDBHelper;
+RuleOptionDBHelper *RuleOptionDBHelper::g_pRuleOptionDBHelper = new RuleOptionDBHelper;
 
 int RuleOptionDBHelper::Init(const EventDBConf *dbConf) {
   //目前只支持sqlite
@@ -17,7 +16,7 @@ int RuleOptionDBHelper::Init(const EventDBConf *dbConf) {
     return PARAMS_ERROR;
   }
   m_optionDB = std::make_shared<RuleOptionDBSqlite>();
-  return m_optionDB->Init(dbConf->conf);
+  return m_optionDB->Init(dbConf->path);
 }
 
 }  // namespace xboard

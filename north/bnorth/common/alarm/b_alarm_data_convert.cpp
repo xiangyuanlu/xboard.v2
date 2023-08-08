@@ -1,7 +1,6 @@
 #include "b_alarm_data_convert.h"
 
 #include <ctime>
-#include <nlohmann/json.hpp>
 
 namespace xbrother {
 namespace xboard {
@@ -29,10 +28,11 @@ void AlarmDataConvert::CTCCRule2Json(const TelcomRule &objRule, std::string &str
   thresholdPayload["display_name"] = objRule.name;
   thresholdPayload["level"] = objRule.alarmLevel;
   thresholdPayload["content_tpl"] = objRule.niceName;
-  ThresholdOperator op;
+  ThresholdOperator op, recoveOp;
   String2Op(objRule.alarmOperator, op);
+  GetContraryOp(op, recoveOp);
   thresholdPayload["trigger_operator"] = op;
-  thresholdPayload["recover_operator"] = op;
+  thresholdPayload["recover_operator"] = recoveOp;
 
   thresholdPayload["trigger_threshold"] = objRule.threshold;
   thresholdPayload["trigger_time"] = objRule.startDelay;
@@ -162,9 +162,21 @@ void AlarmDataConvert::Op2String(const ThresholdOperator &op, std::string &strOp
   }
 }
 
-void AlarmDataConvert::Event2Alarm(const EventInfo &event, TelcomAlarm &alarm) {}
-
-void AlarmDataConvert::Alarm2Event(const TelcomAlarm &alarm, EventInfo &event) {}
+void AlarmDataConvert::GetContraryOp(const ThresholdOperator &op, ThresholdOperator &contraryOp) {
+  if (op == ThresholdOperator::Gt) {
+    contraryOp = ThresholdOperator::Le;
+  } else if (op == ThresholdOperator::Ge) {
+    contraryOp = ThresholdOperator::Lt;
+  } else if (op == ThresholdOperator::Lt) {
+    contraryOp = ThresholdOperator::Ge;
+  } else if (op == ThresholdOperator::Le) {
+    contraryOp = ThresholdOperator::Gt;
+  } else if (op == ThresholdOperator::Eq) {
+    contraryOp = ThresholdOperator::Ne;
+  } else if (op == ThresholdOperator::Ne) {
+    contraryOp = ThresholdOperator::Eq;
+  }
+}
 
 void AlarmDataConvert::Resource2CTCCRule(const ResourceData &resourceData, TelcomRule &objRule) {
   objRule.alarmLevel = atoi(resourceData.alarmLevel.c_str());
@@ -172,10 +184,46 @@ void AlarmDataConvert::Resource2CTCCRule(const ResourceData &resourceData, Telco
   objRule.ruleId = resourceData.deviceID + "-" + resourceData.SPID;
   objRule.name = resourceData.SPName;
   objRule.niceName = resourceData.SpNiceName;
+  objRule.option = resourceData.optionID;
   objRule.startDelay = atoi(resourceData.startDelay.c_str());
   objRule.endDelay = atoi(resourceData.endDelay.c_str());
   objRule.threshold = atof(resourceData.alarmThreshold.c_str());
   objRule.hysteresis = atof(resourceData.hysteresis.c_str());
+}
+
+void AlarmDataConvert::Resource2CTCCAlarmRule(const ResourceData &resourceData, nlohmann::json &ruleMap) {
+  nlohmann::json js;
+  nlohmann::json oneReRule;
+  nlohmann::json thresholdPayload;
+  nlohmann::json vecRuleJs = nlohmann::json::array();
+  oneReRule["reid"] = resourceData.resourceID;
+  js["name"] = resourceData.deviceID + "-" + resourceData.SPID;
+  js["type"] = "ThresholdRule";
+  js["display_name"] = resourceData.SPName;
+  js["description"] = resourceData.SpNiceName;
+  js["create_time"] = std::time(nullptr);
+  js["update_time"] = 0;
+  js["delete_time"] = 0;
+  js["option"] = resourceData.optionID;
+  js["sources"] = "B";
+  thresholdPayload["name"] = resourceData.deviceID + "-" + resourceData.SPID;
+  thresholdPayload["display_name"] = resourceData.SPName;
+  thresholdPayload["level"] = atoi(resourceData.alarmLevel.c_str());
+  thresholdPayload["content_tpl"] = resourceData.SPName;
+  ThresholdOperator op, recoveOp;
+  String2Op(resourceData.operators, op);
+  GetContraryOp(op, recoveOp);
+  thresholdPayload["trigger_operator"] = op;
+  thresholdPayload["recover_operator"] = recoveOp;
+
+  thresholdPayload["trigger_threshold"] = atof(resourceData.alarmThreshold.c_str());
+  thresholdPayload["trigger_time"] = atoi(resourceData.startDelay.c_str());
+  thresholdPayload["recover_threshold"] = atof(resourceData.alarmThreshold.c_str());
+  thresholdPayload["recover_time"] = atoi(resourceData.endDelay.c_str());
+  js["payload"] = thresholdPayload.dump();
+  vecRuleJs.push_back(js);
+  oneReRule["rule"] = vecRuleJs;
+  ruleMap.push_back(oneReRule);
 }
 
 }  // namespace xboard

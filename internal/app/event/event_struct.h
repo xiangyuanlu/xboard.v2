@@ -18,6 +18,8 @@ using namespace std;
 #define RULE_OP_DEL "Del"
 #define RULE_OP_GET "Get"
 #define RULE_OP_SET "Set"
+#define RULE_OP_ClEAR "CLEAR"
+#define RULE_BATCH_ADD "BATCH_ADD"
 
 enum StatusEvenState { ResourceStatus_error = 0, ResourceStatus_recover };
 enum ThresholdOperator {

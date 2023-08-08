@@ -84,7 +84,6 @@ class EventApp : public IApp {
                   const EventInfo& evetInfo);  //更改事件
   int RecoveEvent(const EventInfo& evetInfo);  //告警的事件恢复操作
   std::string GetRulePath() { return m_cfg->rule.rule_path; };
-
   void SetEventStorage(int maxEvent);
   void EventInfoToPB(const EventInfo& eventInfo, EventDesc* desc);
   std::string GetAlarmTypeName(Type alarmType);
@@ -96,6 +95,7 @@ class EventApp : public IApp {
   int UpdateRule(const string& reId, const string& rule, const string& type);  //更新规则
   int GetRule(const string& reId, string& rule, const string& type);           //获取规则
   int DelRule(const string& reId, const string& type);                         //删除规则
+  int ClearRule();                                                             //清除所有规则
   int GetEventCount() { return m_curEventNo; }
   void SetEventCount(const int64_t no) { m_curEventNo = no; }
 
@@ -127,19 +127,24 @@ class EventApp : public IApp {
   int ProcessSpotValue(std::shared_ptr<SpotValue> boardinfo, std::shared_ptr<std::vector<SpotValue>> values);
   int ProcessSpotValue(SpotValue boardinfo, std::vector<SpotValue> values);
 
+  int Event2Xlsx(const EventExportReq* request, EventExportResp* response);
+  int Event2Csv(const EventExportReq* request, EventExportResp* response);
+
   //线程相关
   int TimerLoop();      //定时器循环检测
   int RecvSpotValue();  //接收测点数据
-  int WriteDB();        //异步写数据库
+  int WriteDB();        //添加事件线程
+  int UpdateDB();       //恢复事件线程
   int SetSpotStatus(const EventInfo& eventInfo);
   int RemoveSpotStatus(const std::string& reid);
+  int BatchAddRule(const std::string& ruleMap);
 
  private:
   std::atomic<bool> m_started{false};  // app启停状态
   std::thread m_timerThread;           // 定时器线程
   std::thread m_recvSpotThread;        // 接收测点数据线程
-  std::thread m_recvEventThread;       // 接收事件数据线程测试
-  std::thread m_writeDBThread;         //异步写数据库
+  std::thread m_writeDBThread;         //事件添加线程
+  std::thread m_updateDBThread;        //事件恢复线程
   static EventApp* g_pEventApp;        // App单实例
 
   std::shared_ptr<CTimerManager> m_timerMgr{nullptr};  //定时器管理器
@@ -163,19 +168,20 @@ class EventApp : public IApp {
   std::shared_ptr<xbrother::IQueue> m_valueQueue{nullptr};  // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_eventQueue{nullptr};  // 事件缓存
   std::map<std::string, int> m_procOrder{};                 //处理顺序
-  std::map<std::string, std::vector<std::vector<IProcessor*>>>
+  std::map<std::string, std::vector<std::vector<std::shared_ptr<IProcessor>>>>
       m_procChain{};  //测点处理链：过滤、压缩、静态阈值算法和变化算法
-  std::map<std::string, std::vector<IProcessor*>> m_procOther;  //丢失事件和SOE事件
+  std::map<std::string, std::vector<std::shared_ptr<IProcessor>>> m_procOther;  //丢失事件和SOE事件
 
   //事件数据缓存
   std::mutex m_mutexEvent;
   std::map<int, std::string> m_mapAlarmType;
   std::map<int, std::string> m_mapAlarmLevel;
   std::map<int, std::string> m_mapConfirmStatus;
-  int m_maxEvent{10000};
+  int m_maxEvent{1000};
   int m_eventCount{0};
   int64_t m_curEventNo{0};
-  std::shared_ptr<EventQueue> m_eventCache;  //
+  std::shared_ptr<EventQueue> m_addEventCache;     //
+  std::shared_ptr<EventQueue> m_recoveEventCache;  //
 };
 
 #ifdef __cplusplus

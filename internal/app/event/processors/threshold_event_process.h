@@ -26,6 +26,8 @@ class ThresholdEventProcesss : public IProcessor {
   //处理
   int Process(const SpotValue& spot) override;
 
+  int Stop() override;
+
  public:
   static void AlarmTimeOut(void* param);
   static void RecoverTimeOut(void* param);
@@ -50,11 +52,7 @@ class ThresholdEventProcesss : public IProcessor {
   SpotValue m_lastValue{};
   STimerNode* m_alrmTimer{NULL};
   STimerNode* m_recoverTimer{NULL};
-  std::string m_AlarmeventID{""};
-  std::mutex m_mutexStatus;
-  std::mutex m_mutexAlarm;
-  std::mutex m_mutexRecover;
-  std::string m_curNum{};
+  EventInfo m_bornEventInfo;  //事件产生时记录
 };
 }  // namespace xboard
 }  // namespace xbrother

@@ -59,7 +59,6 @@ IEC61850_EXPORT int FreeDrv() {
 
 /*************************************************************************/
 IEC61850_EXPORT int AddBoard(const BoardInfo &boardInfo) {
-  Info("Add board:{}", boardInfo.resource_id);
   std::shared_ptr<Board> board;
   auto res = IEC61850BoardManager::Instance().AddBoard(boardInfo, board);
   if (res < 0) return res;
@@ -158,7 +157,7 @@ IEC61850_EXPORT int StartBoardCollect(
     auto board = IEC61850BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
       board->status_.StartCollect();
-      auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
+      auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(board);
       iec61850_board->model->startAll();
     }
   }
@@ -170,7 +169,7 @@ IEC61850_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) 
     auto board = IEC61850BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
       board->status_.StopCollet();
-      auto iec61850_board = std::static_pointer_cast<IEC61850Board>(board);
+      auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(board);
       iec61850_board->model->stopAll();
     }
     Info("board {} stops collecting ", board_id);
@@ -230,7 +229,7 @@ IEC61850_EXPORT int TestConnection(const std::string &board_id,
     return 0;
   }
 
-  auto iec61850Board = std::static_pointer_cast<IEC61850Board>(brd);
+  auto iec61850Board = std::dynamic_pointer_cast<IEC61850Board>(brd);
 
   int sts = iec61850Board->testIedConnect();
   if (sts == IedClientError::IED_ERROR_TIMEOUT) {
@@ -253,9 +252,8 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
                                 const std::string &url,
                                 const std::string &params,
                                 std::string &result) {
-  Info("{} called,boardid: {} ,spot_id :{}", __FUNCTION__, board_id);
   auto board = IEC61850BoardManager::Instance().GetBoard(board_id);
-  auto iec61850Board = std::static_pointer_cast<IEC61850Board>(board);
+  auto iec61850Board = std::dynamic_pointer_cast<IEC61850Board>(board);
   if (board == nullptr || iec61850Board == nullptr) {
     return -1;
   }

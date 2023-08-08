@@ -46,9 +46,10 @@ int OutputMQ::Close() { return SUCCESS_X; }
 int OutputMQ::Remove(const std::string& eventID) { return SUCCESS_X; }
 
 int OutputMQ::Update(const std::string& eventID, const EventInfo& eventInfo) { return SUCCESS_X; }
-int OutputMQ::Recover(const std::string& eventID) { return SUCCESS_X; }
+int OutputMQ::Recover(const EventInfo& eventInfo) { return SUCCESS_X; }
 
-int OutputMQ::GetCount() { return 0; }
-
+int OutputMQ::GetCount() { return SUCCESS_X; }
+int OutputMQ::BatchWrite(const std::vector<EventInfo>& events) { return SUCCESS_X; }
+int OutputMQ::BatchRecove(const std::vector<EventInfo>& events) { return SUCCESS_X; }
 }  // namespace xboard
 }  // namespace xbrother

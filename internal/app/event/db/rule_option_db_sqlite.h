@@ -18,7 +18,7 @@ class RuleOptionDBSqlite : public IRuleOptionDB {
 
   ~RuleOptionDBSqlite();
 
-  int Init(const std::string &conf) override;
+  int Init(const std::string &path) override;
 
   int AddRule(const string &reid, const std::string &rule, const std::string &type) override;
 

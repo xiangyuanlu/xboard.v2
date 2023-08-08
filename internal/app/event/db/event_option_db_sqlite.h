@@ -5,6 +5,7 @@
 #else
 #include "third_party/sqlite/build/sqlite3.h"
 #endif
+#include <atomic>
 
 #include "internal/app/event/db/event_option_db.h"
 using internal::pkg::proto::event::SelectCondition;
@@ -18,17 +19,19 @@ class EventOptionDBSqlite : public IEventOptionDB {
 
   ~EventOptionDBSqlite();
 
-  int Init(const std::string &conf) override;
+  int Init(const std::string &path) override;
 
   int AddEvent(const EventInfo &event) override;
 
-  int RecoverEvnet(const std::string &id) override;
+  int BatchAddEvent(const std::vector<EventInfo> &events) override;
+
+  int RecoverEvent(const EventInfo &event) override;
 
   int UpdateEvent(const std::string &id, const EventInfo &event) override;
 
   int DeleteEvent(const std::string &id) override;
 
-  int BatchOperation() override;
+  int BatchRecoveEvent(const std::vector<EventInfo> &events) override;
 
   int EventConfirm(const EventConfirmReq *request) override;
 
@@ -45,12 +48,17 @@ class EventOptionDBSqlite : public IEventOptionDB {
  private:
   int CacheToDatabase();
   int DatabaseToCache();
-  int ExpirationCleanup();
+  int ExpirationCleanup(int rowID);
   std::string GetConditionStr(const SelectCondition &condition);
   int DBToEventInfo(sqlite3_stmt *stmt, EventInfo &eventInfo);
   int CheckMaxEvent();
-  int CreateRuleTable();
+  int LoadCurrentEventMsg();
   int CreateEventTable();
+  std::string MakeVauleStr(const EventInfo &event);
+  std::string MakeUpdateStr(const EventInfo &event);
+  int BatchAdd(const std::vector<EventInfo> &events);
+  int BatchRecove(const std::vector<EventInfo> &events);
+  int PrivateGetEvent(const EventInfoReq *request, EventInfoResp *response);
 
  private:
   sqlite3 *m_db{NULL};  // Sqlite数据库
@@ -61,6 +69,13 @@ class EventOptionDBSqlite : public IEventOptionDB {
   sqlite3_stmt *m_stmtSelect{NULL};
   sqlite3_stmt *m_stmtExpCleanup{NULL};
   int m_maxEvent{10000};
+  int m_bufferAllowance;  // 1.2m_maxEvent
+  std::mutex m_dbMtx;
+
+  //缓存数据库信息，减少CPU占用:
+
+  std::atomic<int> m_demRowID;     //分界rowid，当前最小rowID+0.2m_maxEvent
+  std::atomic<int> m_currentSize;  //当前存储的告警条数
 };
 
 }  // namespace xboard

@@ -40,6 +40,28 @@ std::string GetHardwareModel() {
   return "RBA02";
 }
 
+std::string GetTFCardPath() {
+  std::string mountPath;
+#if defined(__x86_64)
+  std::ifstream mountsFile("/home/xbrother/tmpData/Spot/tmpmounts");
+#else
+  std::ifstream mountsFile("/proc/mounts");
+#endif
+  if (!mountsFile.is_open()) return mountPath;
+  std::string strLine;
+  while (std::getline(mountsFile, strLine)) {
+    auto pos = strLine.find("/media/mmcblk");
+    if (pos != std::string::npos) {
+      auto endPos = strLine.find(' ', pos);
+      mountPath = strLine.substr(pos, endPos - pos);
+      if (mountPath.find("/media/") != std::string::npos) {
+        return mountPath;
+      }
+    }
+  }
+  return mountPath;
+}
+
 int Reboot() {
   //异步延迟一分钟在重启
   auto future = std::async(std::launch::async, []() {
@@ -81,50 +103,16 @@ int SynClock(const DateTime &inTime) {
 }
 
 float GetCpuUsageRatio() {
-  CPUPacked cpuStat1;
-  CPUPacked cpuStat2;
-  float cpu;
-  //第一次获取cpu使用情况
-  GetCPUoccupy(cpuStat1);
-  usleep(1000);
-  //第二次获取cpu使用情况
-  GetCPUoccupy(cpuStat2);
-  //计算cpu使用率
-  cpu = CalCPUoccupy(cpuStat1, cpuStat2);
-  return cpu;
-}
+  long long idleTime1, totalTime1;
+  GetCpuUsed(idleTime1, totalTime1);
 
-void GetCPUoccupy(CPUPacked &cpust) {
-  FILE *fd;
-  int n;
-  char buff[256];
+  std::this_thread::sleep_for(std::chrono::milliseconds(500));
 
-  fd = fopen("/proc/stat", "r");
-  fgets(buff, sizeof(buff), fd);
-  sscanf(buff, "%s %lu %lu %lu %lu", cpust.name, &cpust.user, &cpust.nice, &cpust.system, &cpust.idle);
-  fclose(fd);
-}
+  long long idleTime2, totalTime2;
+  GetCpuUsed(idleTime2, totalTime2);
 
-float CalCPUoccupy(const CPUPacked &first, const CPUPacked &second) {
-  /*unsigned long od, nd;
-  unsigned long id, sd;
-  float cpu_use = 0.f;
-  od = (unsigned long)(first.user + first.nice + first.system + first.idle);  //第一次(用户+优先级+系统+空闲)
-  nd = (unsigned long)(second.user + second.nice + second.system + second.idle);  //第二次（用户+优先级+系统+空闲）
-
-  id = (unsigned long)(second.user - first.user);      //用户第一次和第二次的时间之差
-  sd = (unsigned long)(second.system - first.system);  //系统第一次和第二次的时间之差
-  if ((nd - od) != 0)
-    cpu_use = ((sd + id) * 100.0) / (nd - od) * 1.0;  //((用户+系统)乘100)/(第一次和第二次的时间差)
-  else
-    cpu_use = 0;*/
-  unsigned long fTotal = first.user + first.nice + first.system + first.idle;
-  unsigned long sTotal = second.user + second.nice + second.system + second.idle;
-  unsigned long fIdle = first.idle;
-  unsigned long sIdle = second.idle;
-
-  float cpu_use = 100.0 - ((fIdle + sIdle) * 1.0 / (fTotal + sTotal) * 100.0);
-  return cpu_use;
+  // 计算CPU使用率
+  return 100.0 - (static_cast<float>(idleTime2 - idleTime1) / static_cast<float>(totalTime2 - totalTime1) * 100.0);
 }
 
 float GetMemoryUsageRatio() {
@@ -255,6 +243,25 @@ int GetDaysInMonth(int year, int month) {
     days = 31;
   }
   return days;
+}
+
+void GetCpuUsed(long long &idleTime, long long &totalTime) {
+  std::ifstream statFile("/proc/stat");
+  std::string line;
+
+  // 读取第一行，该行包含总的CPU统计信息
+  std::getline(statFile, line);
+
+  // 提取各个CPU统计数据
+  std::istringstream iss(line);
+  std::string cpuLabel;
+  long long user, nice, system, idle, iowait, irq, softirq, steal, guest, guestNice;
+
+  iss >> cpuLabel >> user >> nice >> system >> idle >> iowait >> irq >> softirq >> steal >> guest >> guestNice;
+
+  // 计算总的CPU使用时间
+  idleTime = idle + iowait;
+  totalTime = user + nice + system + idleTime + irq + softirq + steal + guest + guestNice;
 }
 
 bool IsDateExpire(int year, int month, int day, int expire) {

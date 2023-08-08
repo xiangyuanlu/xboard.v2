@@ -6,13 +6,14 @@
 #include "CTCC_enum.h"
 #include "CTCC_stdconfig_option.h"
 #include "alarm/b_alarm_mgr.h"
+#include "ctcc_storage/ctcc_storage_mgr.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/file/file.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
 #include "pkg/util/system/system.h"
+#include "resource/resource_define.h"
 #include "src/common_util.h"
-#include "storage/CTCC/ctcc_storage_mgr.h"
 
 namespace xbrother {
 namespace xboard {
@@ -31,28 +32,11 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
     Error("bnorth: resource index config failed, source file:{}", indexPath);
     return CONFIG_ERROR;
   }
-  m_clientMgr = std::make_shared<BClientMgr<CTCCClient>>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
+  m_clientMgr =
+      std::make_shared<CTCCClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome, &m_cfg->alarmConf);
   m_server = std::make_unique<CTCCServer>(m_cfg->commonConf.serverConf.processThreadNum,
                                           m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName);
   return SUCCESS_X;
-}
-
-void CTCCCenter::TimeLoop() {
-  while (m_startFlag) {
-    UploadUnreportedAlarms();
-    std::unique_lock<std::mutex> lock(m_loopMtx);
-    m_loopVar.wait_for(lock, std::chrono::seconds(30));
-  }
-}
-
-void CTCCCenter::UploadUnreportedAlarms() {
-  std::vector<EventInfo> events;
-  const int maxCount = 50;
-  BCenter::GetAlarmMgr()->GetNotUpLoad(events, maxCount);
-  if (events.empty()) return;
-  for (auto clientIt : m_clientMgr->GetAllClients()) {
-    clientIt.second->UploadUnreportedAlarms(events);
-  }
 }
 
 bool CTCCCenter::GetStdConfig2Ftp() {
@@ -66,7 +50,7 @@ bool CTCCCenter::GetStdConfig2Ftp() {
     return false;
   }
   auto stpRootPath = m_ftpServerMgr->GetLocalPath();
-  std::string ftpConfigPath = stpRootPath + "/SCHEMECONFIG/DOWNLOAD/" + m_cfg->localInfoConf.SUID + "/";
+  std::string ftpConfigPath = stpRootPath + "/SCHEMECONFIG/UPLOAD/" + m_cfg->localInfoConf.SUID + "/";
   xbrother::util::MakePath(ftpConfigPath);
   std::string strCmd = "cp " + instanceFile + " " + stdSPConfigOption + " " + StdSPDic + " " + ftpConfigPath;
   if (system(strCmd.c_str()) == -1) {
@@ -93,7 +77,8 @@ bool CTCCCenter::SetStdConfigFromFtp() {
 bool CTCCCenter::GetHistoryDataFile() {
   auto strTmpDate = xbrother::util::GetDateFileName();
   auto date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
-  auto loacalPath = "/home/xbrother/tmpData/Spot/" + date;
+  // auto loacalPath = "/home/xbrother/tmpData/Spot/" + date;
+  auto loacalPath = m_storageMgr->GetHistoryDataPath() + "/" + date;
   auto stpRootPath = m_ftpServerMgr->GetLocalPath();
   std::string ftpDataFile = stpRootPath + "/TODAYHISDATA/UPLOAD/" + m_cfg->localInfoConf.SUID + "/";
   xbrother::util::MakePath(ftpDataFile);
@@ -115,13 +100,14 @@ bool CTCCCenter::GetFactoryConfig(std::vector<std::string>& filesPath) {
     Error("bnorth GetFactoryConfig error:{}", strCmd);
     return false;
   }
-  filesPath.push_back(localFactoryFile);
+  filesPath.push_back(std::string("/FACTORYCONFIG/UPLOAD/" + m_cfg->localInfoConf.SUID + "/" +
+                                  m_cfg->commonConf.fileConf.FactoryConfig));
   return true;
 }
 
 bool CTCCCenter::SetFactoryConfig(const std::vector<std::string>& filesPath) {
   auto stpRootPath = m_ftpServerMgr->GetLocalPath();
-  std::string ftpDataPath = stpRootPath + "/FACTORYCONFIG/UPLOAD/" + m_cfg->localInfoConf.SUID + "/";
+  std::string ftpDataPath = stpRootPath + "/FACTORYCONFIG/DOWNLOAD/" + m_cfg->localInfoConf.SUID + "/";
   std::string ftpDataFile = ftpDataPath + m_cfg->commonConf.fileConf.FactoryConfig;
   xbrother::util::MakePath(ftpDataPath);
   std::string localFactoryFile = m_cfg->commonConf.BNorthHome;
@@ -161,7 +147,7 @@ int CTCCCenter::UpdateOption(const XnorthOption& option) {
   }
   auto SC_wsdlNameIt = optionJson.find(CTCCDefine::SC_WSDL);
   auto initMapNameIt = optionJson.find(CTCCDefine::INIT_MAP);
-  //检查文件：如果文件名提示更新了文件，则检查相应文件是否存在
+  //在前端页面重复提交时检查文件：如果文件名提示更新了文件，则检查相应文件是否存在
   if (((SU_wsdlNameIt != optionJson.end()) && (*SU_wsdlNameIt != m_cfg->commonConf.serverConf.SUwsdlName))) {
     if (CTCCDefine::DEFAULT_FILE_NAME == *SU_wsdlNameIt) return CONFIG_FILE_NOT_FOUND;
     auto path = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
@@ -172,10 +158,15 @@ int CTCCCenter::UpdateOption(const XnorthOption& option) {
   }
   if (((SC_wsdlNameIt != optionJson.end()) && (*SC_wsdlNameIt != m_cfg->commonConf.clientConf.SCwsdlName))) {
     if (CTCCDefine::DEFAULT_FILE_NAME == *SC_wsdlNameIt) return CONFIG_FILE_NOT_FOUND;
-    auto path = m_cfg->commonConf.BNorthHome + option.id() + "/" + m_cfg->commonConf.clientConf.SCwsdlName;
-    if (access(path.c_str(), F_OK) != F_OK) {
-      Error("bnorth: SC wsdl file should be uploaded but {} not found", path);
-      return CONFIG_FILE_NOT_FOUND;
+    // SC WSDL文件,此时再放到对应客户端目录下,防止ID冲突前移动导致文件丢失
+    auto path = m_cfg->commonConf.BNorthHome + "temp/" + m_cfg->commonConf.clientConf.SCwsdlName;
+    if (access(path.c_str(), F_OK) == F_OK) {
+      std::string targetDir = m_cfg->commonConf.BNorthHome + option.id() + "/";
+      std::string cmd = "mkdir -p " + targetDir + ";mv " + path + " " + targetDir;
+      if (0 != system(cmd.c_str())) {
+        Error("bnorth: execute command {} to mv SC wsdl file error", cmd);
+        return CONFIG_ERROR;
+      }
     }
   }
   if (((initMapNameIt != optionJson.end()) && (*initMapNameIt != m_cfg->commonConf.fileConf.initMap))) {
@@ -192,7 +183,7 @@ int CTCCCenter::UpdateOption(const XnorthOption& option) {
   if (!UpdateGlobalOption(optionJson)) return CONFIG_ERROR;
   if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
   m_storageMgr->UpdateSUID(m_cfg->localInfoConf.SUID);
-  optionJson["name"] = option.name();
+  optionJson["name"] = option.name();  //提供给Client客户端使用
   if (clientPtr) {
     if (!clientPtr->UpdateOption(optionJson)) return CONFIG_ERROR;
   } else {
@@ -227,10 +218,9 @@ int CTCCCenter::DeleteOption(const XnorthOption& option) {
 
 //系统退出时，停止所有北向并释放资源
 int CTCCCenter::FreeNorth() {
+  //只需Stop不能Release
   Stop();
-  m_startFlag = false;
-  m_loopVar.notify_all();
-  if (m_loopThread.joinable()) m_loopThread.join();
+  m_clientMgr->StopAlarmThread();
   return SUCCESS_X;
 }
 
@@ -251,11 +241,8 @@ int CTCCCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
                                 std::string& result) {
   if (url == "export") {
     //导出文件
-    //可自定义配置的参数su.wsdl,sc.wsdl,config.csv;在连接信息上固定的参数:initMap
-    if (params != CTCCDefine::INIT_MAP)
-      result = m_cfg->commonConf.BNorthHome + params;
-    else
-      result = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
+    //可自定义配置的参数su.wsdl,sc.wsdl,config.csv
+    result = m_cfg->commonConf.BNorthHome + params;
     //文件是否存在已在API层判断
     return SUCCESS_X;
   } else if (url == "import") {
@@ -330,20 +317,23 @@ bool CTCCCenter::Control(const std::string& resourceID, const std::string& sValu
   return false;
 }
 
-void CTCCCenter::SetWhiteList(const std::vector<std::string>& whiteList) {
-  std::lock_guard<std::mutex> locker(m_cfg->serverOption->mtx);
-  m_cfg->serverOption->whiteList = whiteList;
-}
-
 void CTCCCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
-  if (eventInfo->state.status == Status::Born) {
-    m_alarmMgr->AddActiveAlarm(*eventInfo);
-    for (auto clientIt : m_clientMgr->GetAllClients()) {
-      clientIt.second->UploadAlarm(*eventInfo);
-    }
-  } else if (eventInfo->state.status == Status::Recover) {
-    m_alarmMgr->DelActiveAlarm(eventInfo->guid);
+  switch (eventInfo->state.status) {
+    case Status::Born:
+      m_alarmMgr->AddActiveAlarm(*eventInfo);
+      break;
+    case Status::Recover:
+      m_alarmMgr->DelActiveAlarm(*eventInfo);
+      break;
+    default:
+      return;
   }
+  auto alarmInfo = EventInfo2TAlarmInfo(eventInfo);
+  if (nullptr == alarmInfo) {
+    Error("bnorth: unresolvable event ruleID:{}, skip to upload", eventInfo->ruleId);
+    return;
+  }
+  m_clientMgr->DispatchAlarm(alarmInfo);
 }
 
 bool CTCCCenter::InitConfig() {
@@ -376,8 +366,11 @@ bool CTCCCenter::InitConfig() {
 void CTCCCenter::InitResource() {
   if (initialized) return;
   m_server->Init(m_cfg->serverOption);
-  ResourceMgr::GetInstance()->RegisterParseNotic("AlarmResource",
+  ResourceMgr::GetInstance()->RegisterParseNotic("ParseResource",
                                                  std::bind(&CTCCCenter::ParseRule, this, std::placeholders::_1));
+  ResourceMgr::GetInstance()->RegisterClearNotic("ClearResource", std::bind(&CTCCCenter::ClearRule, this));
+  ResourceMgr::GetInstance()->RegisterFinishNotice("FinishResource",
+                                                   std::bind(&CTCCCenter::FinishParse, this, std::placeholders::_1));
 
   auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
   auto fileParamPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
@@ -387,6 +380,8 @@ void CTCCCenter::InitResource() {
   m_alarmMgr = std::make_shared<BAlarmMgr>();
   m_alarmMgr->Init();
   SetCallBack();
+
+  m_ruleMgr = std::make_shared<CTCCRuleDataMgr>();
 
   auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
   ResourceMgr::GetInstance()->LoadCSVResource(initMapPath);
@@ -398,26 +393,25 @@ void CTCCCenter::InitResource() {
   m_ftpServerMgr = std::make_shared<BFtpServerMgr>(ftpCfgPath);
   m_ftpServerMgr->Init();
 
-  m_startFlag = true;
-  std::thread thread_loop(&CTCCCenter::TimeLoop, this);
-  m_loopThread.swap(thread_loop);
+  m_clientMgr->StartAlarmThread();
+
   initialized = true;
 }
 
 bool CTCCCenter::Stop() {
   m_server->Stop();
-
-  m_clientMgr->Clear();
   m_storageMgr->Clear();
   m_alarmMgr->Clear();
   m_ftpServerMgr->Clear();
+  //客户端最好放在最后一个清理
+  m_clientMgr->Clear();
 
   StopPlatformThreads();
 
   return true;
 }
 
-//释放资源,不再使用
+//所有北向被删除时,释放资源,不再使用
 int CTCCCenter::Release() {
   Stop();
   ResourceMgr::GetInstance()->Release(m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap);
@@ -516,35 +510,26 @@ bool CTCCCenter::CheckUploadedFile(const XnorthOption& northOption, std::string&
   nlohmann::json optionJson = nlohmann::json::parse(northOption.option());
   //若上传过新的文件，前端在提交文件名的值的时候会添加一个隐藏符号来标识更新过文件
   //由于连接信息并不会显示文件名称,失败时直接将文件改成默认名称即可
+  // SC WSDL文件先不管,防止id冲突时文件放错目录
   auto SU_wsdlNameIt = optionJson.find(CTCCDefine::SU_WSDL);
-  auto SC_wsdlNameIt = optionJson.find(CTCCDefine::SC_WSDL);
   auto initMapNameIt = optionJson.find(CTCCDefine::INIT_MAP);
   if (SU_wsdlNameIt != optionJson.end() && !SU_wsdlNameIt->empty()) {
-    loadFlag = true;
-    auto res = BCenter::CheckUploadedFile(*SU_wsdlNameIt, m_cfg->commonConf.serverConf.SUwsdlName,
-                                          CTCCDefine::DEFAULT_FILE_NAME, m_cfg->commonConf.BNorthHome);
-    optionJson[CTCCDefine::SU_WSDL] = res ? m_cfg->commonConf.serverConf.SUwsdlName : CTCCDefine::DEFAULT_FILE_NAME;
-  }
-  if (SC_wsdlNameIt != optionJson.end() && !SC_wsdlNameIt->empty()) {
-    loadFlag = true;
-    //将SC的wsdl文件直接放到客户端目录
-    std::string targetDir = m_cfg->commonConf.BNorthHome + northOption.id() + "/";
-    std::string cmd = "mkdir -p " + targetDir;
-    if (0 == system(cmd.c_str()) &&
-        BCenter::CheckUploadedFile(*SC_wsdlNameIt, m_cfg->commonConf.clientConf.SCwsdlName,
-                                   CTCCDefine::DEFAULT_FILE_NAME, m_cfg->commonConf.BNorthHome, targetDir)) {
-      optionJson[CTCCDefine::SC_WSDL] = m_cfg->commonConf.clientConf.SCwsdlName;
-    } else {
-      optionJson[CTCCDefine::SC_WSDL] = CTCCDefine::DEFAULT_FILE_NAME;
+    if (BCenter::CheckUploadedFile(*SU_wsdlNameIt, m_cfg->commonConf.serverConf.SUwsdlName,
+                                   CTCCDefine::DEFAULT_FILE_NAME, m_cfg->commonConf.BNorthHome)) {
+      loadFlag = true;
+      optionJson[CTCCDefine::SU_WSDL] = m_cfg->commonConf.serverConf.SUwsdlName;
     }
   }
+
   if (initMapNameIt != optionJson.end() && !initMapNameIt->empty()) {
-    loadFlag = true;
-    auto res = BCenter::CheckUploadedFile(*initMapNameIt, m_cfg->commonConf.fileConf.initMap,
-                                          CTCCDefine::DEFAULT_FILE_NAME, m_cfg->commonConf.BNorthHome);
-    optionJson[CTCCDefine::INIT_MAP] = res ? m_cfg->commonConf.fileConf.initMap : CTCCDefine::DEFAULT_FILE_NAME;
-    if (!ResourceMgr::GetInstance()->LoadCSVResource(m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap))
-      return false;
+    if (BCenter::CheckUploadedFile(*initMapNameIt, m_cfg->commonConf.fileConf.initMap, CTCCDefine::DEFAULT_FILE_NAME,
+                                   m_cfg->commonConf.BNorthHome)) {
+      loadFlag = true;
+      optionJson[CTCCDefine::INIT_MAP] = m_cfg->commonConf.fileConf.initMap;
+      if (!ResourceMgr::GetInstance()->LoadCSVResource(m_cfg->commonConf.BNorthHome +
+                                                       m_cfg->commonConf.fileConf.initMap))
+        return false;
+    }
   }
 
   if (loadFlag) {
@@ -587,6 +572,20 @@ void CTCCCenter::GetDebugConfig(std::string& result) {
   configJson["debugInterval"] = m_cfg->debugConf.debugInterval;
   result = configJson.dump();
 }
+
+void CTCCCenter::ClearRule() {
+  m_alarmMgr->ResetResource();
+  m_storageMgr->ResetResource();
+  m_ruleMgr->ResetResource();
+}
+
+void CTCCCenter::FinishParse(size_t count) {
+  Info("bnorth:Alarm Rule Count:{}", m_ruleMgr->GetAlarmRuleCount());
+  Info("bnorth:Storage Rule Count:{}", m_ruleMgr->GetStorageRuleCount());
+  m_alarmMgr->BatchAddRule(m_ruleMgr->GetAllAlarmRuleStr());
+  m_storageMgr->BatchAddStorage(m_ruleMgr->GetAllStorageRuleStr());
+}
+
 int CTCCCenter::ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpots) {
   if (deviceSpots.thirdDid.empty() || deviceSpots.spotProxys.empty()) {
     return SUCCESS_X;
@@ -619,11 +618,12 @@ int CTCCCenter::ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpo
       itSPType == resourceIndexs.end()) {
     return SUCCESS_X;
   }
-  m_alarmMgr->AddDevices(deviceSpots.thirdDid);
+  // m_alarmMgr->AddDevices(deviceSpots.thirdDid);
+  m_ruleMgr->AddDevices(deviceSpots.thirdDid);
 
   auto rowDataIt = deviceSpots.spotProxys.begin();
   while (rowDataIt != deviceSpots.spotProxys.end()) {
-    TelcomRule ruleObj;
+    // TelcomRule ruleObj;
     ResourceData resourceData;
     auto ruleData = rowDataIt->second.spotData;
 
@@ -645,29 +645,66 @@ int CTCCCenter::ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpo
     resourceData.relativeVal = ruleData[itRelativeVal->second];
     resourceData.hysteresis = ruleData[itHysteresisl->second];
     resourceData.SPType = ruleData[itSPType->second];
+    rowDataIt++;
+    if (resourceData.deviceID.empty() || resourceData.SPID.empty() || resourceData.resourceID.empty()) {
+      continue;
+    }
 
     auto id = resourceData.deviceID + "-" + resourceData.SPID;
-    m_alarmMgr->AddResourceData(id, resourceData);
-    rowDataIt++;
-    //
-    if (EnumType(atoi(resourceData.SPType.c_str())) == EnumType::TI) {
+    // m_alarmMgr->AddResourceData(id, resourceData);
+    m_ruleMgr->AddRuleData(id, resourceData);
+
+    //只有阈值类型的测点才下发告警规则
+    /*if (EnumType(atoi(resourceData.SPType.c_str())) == EnumType::TI) {
+      if (resourceData.alarmLevel.empty() || resourceData.alarmLevel == "0" || resourceData.alarmThreshold.empty() ||
+          resourceData.operators.empty() || resourceData.optionID.empty() || resourceData.startDelay.empty() ||
+          resourceData.endDelay.empty()) {
+        Error("bnorth: deviceid:{}, spid:{} alarm rule data incomplete", resourceData.deviceID, resourceData.SPID);
+        continue;
+      }
       AlarmDataConvert::Resource2CTCCRule(resourceData, ruleObj);
       std::string jsonRule;
       AlarmDataConvert::CTCCRule2Json(ruleObj, jsonRule);
       m_alarmMgr->AddRule(resourceData.resourceID, jsonRule, RULETYPE_ALARM);
     }
-    //
+    //只有要信遥测类型的测点才下发存储规则
     if (EnumType(atoi(resourceData.SPType.c_str())) == EnumType::AI ||
         EnumType(atoi(resourceData.SPType.c_str())) == EnumType::DI) {
+      if (resourceData.absoluteVal.empty() && resourceData.relativeVal.empty() && resourceData.period.empty()) {
+        Error("bnorth: deviceid:{}, spid:{} storage rule data incomplete", resourceData.deviceID, resourceData.SPID);
+        continue;
+      }
       StorageRule storageRule;
       std::string strRule;
       StorageDataConvert::ResourceData2StorageRule(resourceData, storageRule);
       StorageDataConvert::Storage2Json(storageRule, strRule);
       m_storageMgr->AddStorageRule(resourceData.resourceID, strRule);
-    }
+    }*/
   }
 
   return SUCCESS_X;
+}
+
+std::shared_ptr<TAlarmInfo> CTCCCenter::EventInfo2TAlarmInfo(std::shared_ptr<EventInfo>& eventInfo) {
+  auto index = eventInfo->ruleId.find("-");
+  if (index == std::string::npos) {
+    //不属于B接口配置的告警规则,无法从ruleId获取DeviceID和SPID
+    return nullptr;
+  }
+  auto alarmInfo = std::make_shared<TAlarmInfo>();
+  alarmInfo->DeviceID = eventInfo->ruleId.substr(0, index);
+  alarmInfo->SPID = eventInfo->ruleId.substr(index + 1);
+
+  alarmInfo->SUID = m_cfg->localInfoConf.SUID;
+  alarmInfo->SerialNo = bnorth_util::PaddingLeftZeros(eventInfo->number, 10);
+  alarmInfo->StartTime = util::GetLocalTime(eventInfo->state.createtime);
+  alarmInfo->EndTime = util::GetLocalTime(eventInfo->state.recovetime);
+  alarmInfo->TriggerVal = atof(eventInfo->state.snapshot.c_str());
+  alarmInfo->AlarmLevel = EnumAlarmLevel(eventInfo->level);
+  alarmInfo->AlarmFlag = eventInfo->state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
+  alarmInfo->AlarmFriDesc = eventInfo->description;
+  alarmInfo->AlarmDesc = eventInfo->description + "(" + eventInfo->state.snapshot + ")";
+  return alarmInfo;
 }
 
 }  // namespace xboard

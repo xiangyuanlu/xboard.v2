@@ -1,6 +1,5 @@
 #include "b_storage_absolute.h"
 
-#include "file/CTCC/ctcc_file_xml.h"
 #include "file/b_file_csv.h"
 #include "file/b_file_xml.h"
 #include "pkg/util/system/system.h"
@@ -20,7 +19,6 @@ int BStorageByAbsolute::Storage(const SpotValue& spot) {
     data.deviceId = m_rule.deviceId;
     data.deviceName = m_rule.deviceName;
     data.resourceId = m_lastValue.resource_id;
-    m_file->SaveHis("", data);
   }
   return SUCCESS_X;
 }

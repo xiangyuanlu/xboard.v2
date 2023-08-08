@@ -21,11 +21,12 @@ class StatusEventProcess : public IProcessor {
   //处理
   int Process(const SpotValue& spot) override;
 
+  int Stop() override { return 0; }
+
  private:
   FilterRule m_filterRule{};
   SpotValue m_mapLastValue{};
-  std::string m_eventID{""};
-  std::string m_curNum{};
+  EventInfo m_bornEventInfo;  //事件产生时记录
 };
 
 }  // namespace xboard

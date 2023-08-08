@@ -16,6 +16,14 @@ namespace xboard {
 
 /************************ 基础类型 ************************/
 
+struct SUIDInfo {
+  std::string SUID;  // FSU编码
+  SUIDInfo() = default;
+  //用于调试报文构造
+  SUIDInfo(const nlohmann::json& args) : SUID(args["SUID"]) {}
+  XPACK(O(SUID));
+};
+
 struct TSemaphore {
   EnumType Type;            // 数据类型
   std::string SPID;         // 监控点ID
@@ -24,6 +32,60 @@ struct TSemaphore {
   std::string ReportTime;   // 实时数据时间，YYYY-MM-DD<SPACE键>hh:mm:ss（采用24小时的时间制式）
   EnumState Status;         // 状态
   XPACK(X(F(ATTR), Type, SPID, MeasuredVal, Meanings, ReportTime, Status));
+};
+
+struct TSUStatus {
+  std::string CPUUsage;
+  std::string MEMUsage;
+  std::string SUDate;
+  XPACK(O(CPUUsage, MEMUsage, SUDate));
+};
+
+struct TimeInfo {
+  int Year;
+  int Month;
+  int Day;
+  int Hour;
+  int Minute;
+  int Second;
+  XPACK(O(Year, Month, Day, Hour, Minute, Second));
+};
+
+struct TAlarmInfo {
+  std::string SerialNo;
+  std::string SUID;
+  std::string DeviceID;
+  std::string SPID;
+  std::string StartTime;
+  std::string EndTime;
+  float TriggerVal;
+  EnumAlarmLevel AlarmLevel;
+  EnumFlag AlarmFlag;
+  std::string AlarmDesc;
+  std::string AlarmFriDesc;
+
+  TAlarmInfo() = default;
+  //用于调试报文构造
+  TAlarmInfo(const nlohmann::json& args)
+      : SerialNo(args["SerialNo"]),
+        SUID(args["SUID"]),
+        DeviceID(args["DeviceID"]),
+        SPID(args["SPID"]),
+        StartTime(args["StartTime"]),
+        EndTime(args["EndTime"]),
+        TriggerVal(atoi(args["TriggerVal"].get<std::string>().c_str())),
+        AlarmLevel(EnumAlarmLevel(atoi(args["AlarmLevel"].get<std::string>().c_str()))),
+        AlarmFlag(EnumFlag(atoi(args["AlarmFlag"].get<std::string>().c_str()))),
+        AlarmDesc(args["AlarmDesc"]),
+        AlarmFriDesc(args["AlarmFriDesc"]) {}
+
+  XPACK(O(SerialNo, SUID, DeviceID, SPID, StartTime, EndTime, TriggerVal, AlarmLevel, AlarmFlag, AlarmDesc,
+          AlarmFriDesc));
+};
+
+struct FileListInfo {
+  std::string FileName;
+  XPACK(X(F(ATTR), FileName));
 };
 
 /************************ 通用 ************************/
@@ -49,6 +111,12 @@ struct CommonACKInfo<void> {
   XPACK(O(SUID, Result, FailureCode, FailureCause));
 };
 
+template <typename T>
+struct SingleValueInfo {
+  T Values;
+  XPACK(O(Values));
+};
+
 //设备列表
 template <typename T>
 struct DeviceList {
@@ -65,8 +133,8 @@ struct DeviceSPIDs {
   XPACK(X(F(ATTR), ID), A(SPIDs, "xml:SPID,sbs"));
 };
 
-//设备控制结果列表
-struct DeviceCotrlSPIDs {
+//设备和测点结果列表
+struct DeviceSPIDsResult {
   std::string ID;                        //设备ID
   std::vector<std::string> SuccessList;  // 控制成功的SPID列表
   std::vector<std::string> FailList;     // 控制失败的SPID列表
@@ -80,15 +148,12 @@ struct DeviceTSemaphores {
   XPACK(X(F(ATTR), ID), A(TSemaphores, "xml:TSemaphore,sbs"));
 };
 
-/************************ 具体业务请求 ************************/
-
-struct SUIDInfo {
-  std::string SUID;  // FSU编码
-  SUIDInfo() = default;
-  //用于调试报文构造
-  SUIDInfo(const nlohmann::json& args) : SUID(args["SUID"]) {}
-  XPACK(O(SUID));
+struct TAlarmList {
+  std::vector<TAlarmInfo> TAlarmList;
+  XPACK(A(TAlarmList, "xml:TAlarmList,vl@TAlarm"));
 };
+
+/************************ 具体业务请求 ************************/
 
 struct LoginInfo {
   std::string UserName;   // SC注册机认证用用户名
@@ -151,19 +216,12 @@ struct SetRMCtrlCmdInfo {
 
 //控制结果响应
 struct SetRMCtrlCmdACKInfo {
-  std::string SUID;                          // FSU编码
-  std::string Result;                        // 1:SUCCESS或 0:FAILURE
-  std::string FailureCode;                   //失败错误码，有限枚举
-  std::string FailureCause;                  // 失败原因
-  std::vector<DeviceCotrlSPIDs> deviceList;  //控制结果
+  std::string SUID;                           // FSU编码
+  std::string Result;                         // 1:SUCCESS或 0:FAILURE
+  std::string FailureCode;                    //失败错误码，有限枚举
+  std::string FailureCause;                   // 失败原因
+  std::vector<DeviceSPIDsResult> deviceList;  //控制结果
   XPACK(O(SUID, Result, FailureCode, FailureCause), A(deviceList, "xml:DeviceList,vl@Device"));
-};
-
-struct TSUStatus {
-  std::string CPUUsage;
-  std::string MEMUsage;
-  std::string SUDate;
-  XPACK(O(CPUUsage, MEMUsage, SUDate));
 };
 
 struct StatusACKInfo {
@@ -173,25 +231,6 @@ struct StatusACKInfo {
   std::string FailureCause;  // 失败原因
   TSUStatus Status;          //状态值
   XPACK(O(SUID, Result, FailureCode, FailureCause, Status));
-};
-
-struct SUIDACKInfo {
-  std::string SUID;          // FSU编码
-  std::string Result;        // 1:SUCCESS或 0:FAILURE
-  std::string FailureCode;   //失败错误码，有限枚举
-  std::string FailureCause;  // 失败原因
-  XPACK(O(SUID, Result, FailureCode, FailureCause));
-};
-
-struct TimeInfo {
-  int Year;
-  int Month;
-  int Day;
-  int Hour;
-  int Minute;
-  int Second;
-
-  XPACK(O(Year, Month, Day, Hour, Minute, Second));
 };
 
 struct SetTimeInfo {
@@ -219,33 +258,6 @@ struct SetFTPInfo {
   XPACK(O(SUID, UserName, Password, FTPPort));
 };
 
-struct TAlarmInfo {
-  std::string SerialNo;
-  std::string SUID;
-  std::string DeviceID;
-  std::string SPID;
-  std::string StartTime;
-  std::string EndTime;
-  float TriggerVal;
-  EnumAlarmLevel AlarmLevel;
-  EnumFlag AlarmFlag;
-  std::string AlarmDesc;
-
-  XPACK(O(SerialNo, SUID, DeviceID, SPID, StartTime, EndTime, TriggerVal, AlarmLevel, AlarmFlag, AlarmDesc));
-};
-
-struct TAlarmList {
-  std::vector<TAlarmInfo> TAlarmList;
-
-  XPACK(A(TAlarmList, "xml:TAlarmList,vl@TAlarm"));
-};
-
-template <typename T>
-struct CommonAlarmInfo {
-  T Values;
-  XPACK(O(Values));
-};
-
 struct UploadAlarmACKInfo {
   std::string SUID;
   std::string Result;        // 1:SUCCESS或 0:FAILURE
@@ -256,15 +268,6 @@ struct UploadAlarmACKInfo {
 
   XPACK(O(SUID, Result, FailureCode, FailureCause, SCSerialNo),
         A(FailureSerialNo, "xml:FailureSerialNoList,vl@FailureList"));
-};
-
-struct GetAlarmACKInfo {
-  std::string Result;        // 1:SUCCESS或 0:FAILURE
-  std::string FailureCode;   //失败错误码，有限枚举
-  std::string FailureCause;  // 失败原因
-  std::vector<TAlarmInfo> Values;
-
-  XPACK(O(Result, FailureCode, FailureCause), A(Values, "xml:Values,vl@Values"));
 };
 
 struct SPConfigOptionInfo {
@@ -286,10 +289,10 @@ struct SetConfigOptionInfo {
 };
 
 struct SetConfigOptionResult {
-  std::string ID;  //设备ID
-  std::vector<std::string> SuccessList;
-  std::vector<std::string> FailList;
-  XPACK(O(ID, SuccessList, FailList));
+  std::string ID;                        //设备ID
+  std::vector<std::string> SuccessList;  // 成功的SPID列表
+  std::vector<std::string> FailList;     // 失败的SPID列表
+  XPACK(X(F(ATTR), ID), A(SuccessList, "xml:SuccessList,vl@SPID", FailList, "xml:FailList,vl@SPID"));
 };
 
 struct SetConfigOptionACKInfo {
@@ -298,18 +301,11 @@ struct SetConfigOptionACKInfo {
   std::string FailureCode;   //失败错误码，有限枚举
   std::string FailureCause;  // 失败原因
   std::vector<SetConfigOptionResult> DeviceList;
-  XPACK(O(SUID, Result, FailureCode, FailureCause, DeviceList));
-};
-
-struct FileListInfo {
-  std::string FileName;
-  XPACK(X(F(ATTR), FileName));
+  XPACK(O(SUID, Result, FailureCode, FailureCause), A(DeviceList, "xml:DeviceList,vl@Device"));
 };
 
 struct FilListInfo {
   std::vector<FileListInfo> ConfigList;
-  // XPACK(X(F(ATTR), ConfigList));
-  // A(TConfigOption, "xml:TConfigOption,sbs")
   XPACK(A(ConfigList, "xml:ConfigList,sbs"));
 };
 
@@ -329,8 +325,7 @@ struct FactoryConfigInfo {
 
   FactoryConfigInfo() = default;
 
-  FactoryConfigInfo(const nlohmann::json& args) {
-    SUID = args["SUID"];
+  FactoryConfigInfo(const nlohmann::json& args) : SUID(args["SUID"]) {
     FileList.ConfigList.push_back({args["FileName"]});
   }
 };
@@ -340,6 +335,7 @@ struct FilListACKInfo {
   FilListInfo FailFileList;
   XPACK(O(SuccessFileList, FailFileList));
 };
+
 struct SetFactoryConfigACKInfo {
   std::string SUID;          // FSU编码
   std::string Result;        // 1:SUCCESS或 0:FAILURE

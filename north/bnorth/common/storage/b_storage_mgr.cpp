@@ -4,9 +4,9 @@
 
 #include "b_storage_db_helper.h"
 #include "pkg/error/error_code.h"
+#include "pkg/util/log/log.h"
 #include "pkg/util/system/system.h"
 #include "src/b_define.h"
-
 namespace xbrother {
 namespace xboard {
 StorageMgr::StorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath, const string &SUID)
@@ -18,33 +18,36 @@ StorageMgr::~StorageMgr() {
 }
 
 int StorageMgr::Clear() {
-  m_reid2Storage.clear();  //共济系统的reid对应存储器
   m_started = false;
   if (m_timerThread.joinable()) m_timerThread.join();
+  std::lock_guard<std::mutex> lock(m_mutexRule);
+  m_reid2Storage.clear();
+  return SUCCESS_X;
+}
+
+int StorageMgr::ResetResource() {
+  m_reid2Storage.clear();
+  Info("bnorth:Clear Storage Success");
   return SUCCESS_X;
 }
 
 int StorageMgr::Init() {
-  // std::string strPath = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/dbs/sqlite/sqlite.db";
+  Info("bnorth:StorageMgr Init");
   auto strTmpDate = xbrother::util::GetDateFileName();
   m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
-  // StorageOptionDBHelper::GetInstance()->Init(m_dbCfgPath);
   std::thread timer_tm(&StorageMgr::TimerLoop, this);
   pthread_setname_np(timer_tm.native_handle(), "TimerLoop");
   m_timerThread.swap(timer_tm);
   return SUCCESS_X;
 }
 
-int StorageMgr::ParseRule(const DeviceProxy<std::vector<std::string>> &deviceSpots) { return SUCCESS_X; }
-
 int StorageMgr::TimerLoop() {
   while (m_started) {
-    std::lock_guard<std::mutex> lock(m_mutexRule);
     for (auto &handle : m_reid2Storage) {
-      handle.second->Check();
+      if (handle.second) handle.second->Check();
     }
     CheckNewDay();
-    usleep(1000);
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
   }
   return SUCCESS_X;
 }
@@ -52,7 +55,6 @@ int StorageMgr::CheckNewDay() {
   if (xbrother::util::IsNewDay(m_date)) {
     auto strTmpDate = xbrother::util::GetDateFileName();
     m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
-    m_filePath = "/home/xbrother/tmpData/Spot/" + m_date;
     UpdateFilePath();
   }
   return SUCCESS_X;
@@ -60,40 +62,23 @@ int StorageMgr::CheckNewDay() {
 
 int StorageMgr::UpdateFilePath() { return SUCCESS_X; }
 
-IBStorage *StorageMgr::CreateStorage(const std::string &rule) {
-  StorageRule objRule;
-  StorageDataConvert::Json2Storage(rule, objRule);
-  CTCCFactory ctccFactory;
-  IBStorage *stoageHandle{nullptr};
-  if (objRule.absoluteVal > 0.f && objRule.percentVal > 0.f) {
-    stoageHandle = ctccFactory.CreateMultiple();
-  } else if (objRule.absoluteVal > 0.f) {
-    stoageHandle = ctccFactory.CreateAbsolute();
-  } else if (objRule.percentVal > 0.f) {
-    stoageHandle = ctccFactory.CreatePrecent();
-  } else if (objRule.intervalVal > 0.f) {
-    stoageHandle = ctccFactory.CreateInterval();
-  }
-  if (stoageHandle) {
-    stoageHandle->Unmarshal(rule);
-    stoageHandle->Init("xml");
-  }
-  return stoageHandle;
-}
+std::string StorageMgr::GetHistoryDataPath() { return m_filePath; }
+
+std::shared_ptr<IBStorage> StorageMgr::CreateStorage(const std::string &rule) { return nullptr; }
 
 int StorageMgr::GetRuleFormDB() {
   StrStorageRuleMap ruleMap;
   // StorageOptionDBHelper::GetInstance()->GetOptionDB()->GetAllStorage(ruleMap);
 
   for (auto &rule : ruleMap) {
-    IBStorage *stoageHandle = CreateStorage(rule.second);
+    auto stoageHandle = CreateStorage(rule.second);
     if (stoageHandle) m_reid2Storage[rule.first] = stoageHandle;
   }
 
   return SUCCESS_X;
 }
 
-IBStorage *StorageMgr::GetStorageHandle(const std::string &strReid) {
+std::shared_ptr<IBStorage> StorageMgr::GetStorageHandle(const std::string &strReid) {
   std::lock_guard<std::mutex> lock(m_mutexRule);
   auto it = m_reid2Storage.find(strReid);
   return it != m_reid2Storage.end() ? it->second : nullptr;
@@ -103,14 +88,25 @@ int StorageMgr::AddStorageRule(const std::string &reId, const std::string &rule)
   std::lock_guard<std::mutex> lock(m_mutexRule);
   if (reId.empty() || rule.empty()) return PARAMS_ERROR;
   // StorageOptionDBHelper::GetInstance()->GetOptionDB()->AddStorage(reId, rule);
-  IBStorage *stoageHandle = CreateStorage(rule);
+  auto stoageHandle = CreateStorage(rule);
   if (stoageHandle) m_reid2Storage[reId] = stoageHandle;
-  /*auto it = m_reid2Storage.find(reId);
-  if (it == m_reid2Storage.end()) {
-    IBStorage *stoageHandle = CreateStorage(rule);
-    if (stoageHandle) m_reid2Storage[reId] = stoageHandle;
-  } else {
-  }*/
+  return SUCCESS_X;
+}
+
+int StorageMgr::BatchAddStorage(const std::string &ruleMap) {
+  std::lock_guard<std::mutex> lock(m_mutexRule);
+  if (ruleMap.empty()) return PARAMS_ERROR;
+  nlohmann::json jsRuleMap = nlohmann::json::parse(ruleMap);
+  if (jsRuleMap.is_discarded()) {
+    return PARAMS_ERROR;
+  }
+  for (auto &ruleJs : jsRuleMap) {
+    std::string strID = ruleJs["reId"];
+    std::string strRule = ruleJs["rule"];
+    auto stoageHandle = CreateStorage(strRule);
+    if (stoageHandle) m_reid2Storage[strID] = stoageHandle;
+  }
+
   return SUCCESS_X;
 }
 
@@ -120,6 +116,7 @@ int StorageMgr::DelStorageRule(const std::string &reId) {
   // StorageOptionDBHelper::GetInstance()->GetOptionDB()->DelStorage(reId);
   auto it = m_reid2Storage.find(reId);
   if (it != m_reid2Storage.end()) {
+    // delete it->second;
     m_reid2Storage.erase(it);
   }
   return SUCCESS_X;
@@ -131,7 +128,7 @@ int StorageMgr::UpdateStorageRule(const std::string &reId, const std::string &ru
   // StorageOptionDBHelper::GetInstance()->GetOptionDB()->UpdateStorage(reId, rule);
   auto it = m_reid2Storage.find(reId);
   if (it != m_reid2Storage.end()) {
-    IBStorage *stoageHandle = CreateStorage(rule);
+    auto stoageHandle = CreateStorage(rule);
     if (stoageHandle) m_reid2Storage[reId] = stoageHandle;
   }
   return SUCCESS_X;
@@ -153,13 +150,13 @@ int StorageMgr::RemoveAllStorageRule() {
   return SUCCESS_X;
 }
 
-int StorageMgr::SetStorageRuleData(const std::string &id, const ResourceData &data) {
-  StorageRule storageRule;
-  std::string strRule;
-  StorageDataConvert::ResourceData2StorageRule(data, storageRule);
-  StorageDataConvert::Storage2Json(storageRule, strRule);
+int StorageMgr::SetStorageRuleData(const std::string &id, const std::string &rule) {
+  // StorageRule storageRule;
+  // std::string strRule;
+  // StorageDataConvert::ResourceData2StorageRule(data, storageRule);
+  // StorageDataConvert::Storage2Json(storageRule, strRule);
 
-  return AddStorageRule(data.resourceID, strRule);
+  return AddStorageRule(id, rule);
 }
 
 int StorageMgr::UpdateSUID(const std::string &SUID) {

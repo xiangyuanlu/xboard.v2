@@ -1,0 +1,194 @@
+[{
+    "Code": "无",
+    "PK_Type": "LOGIN",
+    "description": "向SC注册机注册",
+    "schema": {
+        "required": ["UserName", "PassWord", "FSUID", "FSUIP", "FSUMAC", "FSUVER"],
+        "properties": {
+            "UserName": {
+                "title": "用户名",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "PassWord": {
+                "title": "加密口令",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "FSUID": {
+                "title": "FSU编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "FSUIP": {
+                "title": "FSU的内网IP",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$",
+                "err:pattern": "非法的IP地址"
+            },
+            "FSUMAC": {
+                "title": "FSU的MAC地址",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._:\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "FSUVER": {
+                "title": "FSU版本号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            }
+        }
+    }
+}, {
+    "Code": "无",
+    "PK_Type": "SEND_ALARM",
+    "description": "告警上报",
+    "schema": {
+        "required": [
+            "ID",
+            "SerialNo",
+            "NMAlarmID",
+            "DeviceID",
+            "AlarmTime",
+            "AlarmDesc",
+            "EventValue",
+            "SignalNumber",
+            "AlarmLevel",
+            "AlarmFlag"
+        ],
+        "properties": {
+            "ID": {
+                "title": "监控点ID",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "SignalNumber": {
+                "title": "同类监控点顺序号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "SerialNo": {
+                "title": "告警序号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "DeviceID": {
+                "title": "设备编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "NMAlarmID": {
+                "title": "网管告警编号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "AlarmTime": {
+                "title": "告警时间",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "ui:widget": "DateTimePickerWidget",
+                "ui:options": {
+                    "style": {
+                        "width": "100%"
+                    }
+                }
+            },
+            "EventValue": {
+                "title": "告警触发值",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                }
+            },
+            "AlarmLevel": {
+                "title": "告警级别",
+                "type": "string",
+                "enum": ["0", "1", "2", "3", "4"],
+                "enumNames": ["0", "1", "2", "3", "4"]
+            },
+            "AlarmFlag": {
+                "title": "告警标志",
+                "type": "string",
+                "enum": ["0", "1"],
+                "enumNames": ["0", "1"]
+            },
+            "AlarmDesc": {
+                "title": "告警的事件描述",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "AlarmRemark": {
+                "title": "预留字段",
+                "type": "string"
+            }
+        }
+    }
+}, {
+    "Code": "无",
+    "PK_Type": "SEND_DEV_CONF_DATA",
+    "description": "上报监控对象配置数据",
+    "schema": {
+        "required": [
+            "FSUID"
+        ],
+        "properties": {
+            "FSUID": {
+                "title": "SU编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            }
+        }
+    }
+}]
