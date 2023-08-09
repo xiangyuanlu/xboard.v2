@@ -93,8 +93,9 @@ bool IEC61850reader::readoperate() {
           break;
       }
 
-      valList.emplace_back(par->second->standard_id, par->second->id, par->second->resource_id,
-                           val_str, XbrotherStatus::Normal, mTimestamp / 1000, 0, mTimestamp);
+      auto temSpot = SpotValue(par->second->standard_id, par->second->id, par->second->resource_id, val_str, XbrotherStatus::Normal, mTimestamp / 1000, 0, mTimestamp);
+      temSpot.collect_ms = mTimestamp;
+      valList.emplace_back(temSpot);
 
       iec61850_board->readSpotValues[i]->value = val_str;
       iec61850_board->readSpotValues[i]->status = XbrotherStatus::Normal;
@@ -104,7 +105,7 @@ bool IEC61850reader::readoperate() {
       read_result = nullptr;
     } else {
       valList.emplace_back(par->second->standard_id, par->second->id, par->second->resource_id,
-                           iec61850_board->readSpotValues[i]->value, XbrotherStatus::CommunicationError, mTimestamp / 1000, 0, mTimestamp);
+                           iec61850_board->readSpotValues[i]->value, XbrotherStatus::CommunicationError, mTimestamp / 1000, XbrotherValueQuality::Invaild, mTimestamp);
     }
     i++;
   }
@@ -112,7 +113,7 @@ bool IEC61850reader::readoperate() {
   brdVal.resource_id = temBoard->board_info_->resource_id;
   brdVal.status = XbrotherStatus::Normal;
   brdVal.value = std::to_string((int)brdVal.status);
-  brdVal.timestamp = mTimestamp / 1000;
+  brdVal.timestamp = std::time(nullptr);
   SpotValueManager::Instance().AddValue(brdVal, valList);
   return true;
 }
@@ -145,9 +146,10 @@ void IEC61850reader::PushCommunicationError(enum XbrotherStatus status) {
         valueQuality = XbrotherValueQuality::OldData;
       }
       if (status == XbrotherStatus::StopCollect)
-        timeNow = spot->timestamp;
+        timeNow = spot->collect_ms;
     }
-    SpotValue temSpot(spot->standard_id, spot->id, spot->resource_id, result, status, timeNow, valueQuality, spot->time_ms);
+    SpotValue temSpot(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, spot->time_ms);
+    temSpot.collect_ms = timeNow;
     val_vector.emplace_back(temSpot);
   }
 
