@@ -3,6 +3,7 @@
 #include "HNEP_context.h"
 #include "HNEP_define.h"
 #include "pkg/util/log/log.h"
+#include "pkg/util/md5/md5.h"
 #include "pkg/util/system/system.h"
 #include "src/common_util.h"
 
@@ -30,9 +31,9 @@ std::string HNEPClient::GetStatusDescription(BClientState clientState) {
 
 void HNEPClient::InitMessageProxy() {
   //发送的包带时间戳和签名,回复的包不要求带时间戳和签名
-  auto messageProxy = std::make_shared<SoapMessageProxy>(
-      std::make_shared<SafetyStringConverter>(m_soapTemplateMgr.GetInputTemplate(), m_SCConf.password),
-      std::make_shared<SoapMessageConverter>(m_soapTemplateMgr.GetOutputTemplate()));
+  auto messageProxy =
+      std::make_shared<SoapMessageProxy>(std::make_shared<StringConverter>(m_soapTemplateMgr.GetInputTemplate()),
+                                         std::make_shared<SoapMessageConverter>(m_soapTemplateMgr.GetOutputTemplate()));
   m_clientFactory.UpdateMessageProxy(messageProxy);
 }
 
@@ -276,7 +277,7 @@ bool HNEPClient::Login() {
   loginInfo.FSUIP = m_context->cfg->localInfoConf.FSUIP;
   loginInfo.FSUMAC = m_context->cfg->localInfoConf.FSUMAC;
   loginInfo.FSUVER = m_context->cfg->localInfoConf.FSUVER;
-  loginInfo.PassWord = m_SCConf.password;
+  loginInfo.PassWord = MD5(m_SCConf.password).toStr();
   loginInfo.UserName = m_SCConf.name;
   SoapMessage req({HNEPPkType::LOGIN, ""}, std::make_shared<UserData>(loginInfo));
 

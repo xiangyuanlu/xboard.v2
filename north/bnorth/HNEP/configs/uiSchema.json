@@ -114,7 +114,7 @@
                 "type": "string"
             },
             "SC_address": {
-                "default": "/services/SCService",
+                "default": "/services/LSCService",
                 "ui:hidden": true,
                 "type": "string"
             },

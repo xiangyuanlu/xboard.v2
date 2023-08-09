@@ -110,10 +110,9 @@ void HNEPServer::InitRoute() {
 }
 
 void HNEPServer::InitMessageProxy() {
-  auto messageProxy = std::make_shared<SoapMessageProxy>(
-      std::make_unique<SafetyStringConverter>(m_soapTemplateMgr.GetOutputTemplate(), ""),
-      std::make_unique<SafetySoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate(), "",
-                                                   m_context->cfg->debugConf.varifySign));
+  auto messageProxy =
+      std::make_shared<SoapMessageProxy>(std::make_unique<StringConverter>(m_soapTemplateMgr.GetOutputTemplate()),
+                                         std::make_unique<SoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate()));
   m_router->InitMessageProxy(messageProxy);
 }
 
