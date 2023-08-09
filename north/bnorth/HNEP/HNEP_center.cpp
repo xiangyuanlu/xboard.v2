@@ -34,7 +34,7 @@ int HNEPCenter::InitNorth(INorthPlatform* pl) {
     return CONFIG_ERROR;
   }
 
-  m_storageMgr = std::make_unique<HNEPStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.FSUID);
+  m_storageMgr = std::make_unique<HNEPStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.SUID);
   m_alarmMgr = std::make_unique<BAlarmMgr>();
   m_ruleMgr = std::make_unique<HNEPRuleDispatch>();
 
@@ -70,9 +70,9 @@ int HNEPCenter::UpdateOption(const XnorthOption& option) {
     return PARAMS_ERROR;
   };
 
-  auto FSU_wsdlNameIt = optionJson.find(HNEPDefine::FSU_WSDL);
+  auto SU_wsdlNameIt = optionJson.find(HNEPDefine::SU_WSDL);
   //检查是否重复创建
-  if (FSU_wsdlNameIt != optionJson.end() && clientPtr) {
+  if (SU_wsdlNameIt != optionJson.end() && clientPtr) {
     //只有在创建时上传SU WSDL文件，如果文件名存在且客户端也存在，则认为冲突
     Error("bnorth: confilct id: ", option.id());
     return NORTH_ALREAD_EXIST;
@@ -80,11 +80,11 @@ int HNEPCenter::UpdateOption(const XnorthOption& option) {
   auto SC_wsdlNameIt = optionJson.find(HNEPDefine::SC_WSDL);
   auto initMapNameIt = optionJson.find(HNEPDefine::INIT_MAP);
   //在前端页面重复提交时检查文件：如果文件名提示更新了文件，则检查相应文件是否存在
-  if (((FSU_wsdlNameIt != optionJson.end()) && (*FSU_wsdlNameIt != m_cfg->commonConf.serverConf.SUwsdlName))) {
-    if (HNEPDefine::DEFAULT_FILE_NAME == *FSU_wsdlNameIt) return CONFIG_FILE_NOT_FOUND;
+  if (((SU_wsdlNameIt != optionJson.end()) && (*SU_wsdlNameIt != m_cfg->commonConf.serverConf.SUwsdlName))) {
+    if (HNEPDefine::DEFAULT_FILE_NAME == *SU_wsdlNameIt) return CONFIG_FILE_NOT_FOUND;
     auto path = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
     if (access(path.c_str(), F_OK) != F_OK) {
-      Error("bnorth: FSU wsdl file should be uploaded but {} not found", path);
+      Error("bnorth: SU wsdl file should be uploaded but {} not found", path);
       return CONFIG_FILE_NOT_FOUND;
     }
   }
@@ -113,7 +113,7 @@ int HNEPCenter::UpdateOption(const XnorthOption& option) {
   if (!InitModule()) return CONFIG_ERROR;
   if (!UpdateGlobalOption(optionJson)) return CONFIG_ERROR;
   if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
-  m_storageMgr->UpdateSUID(m_cfg->localInfoConf.FSUID);
+  m_storageMgr->UpdateSUID(m_cfg->localInfoConf.SUID);
   optionJson["name"] = option.name();  //提供给Client客户端使用
   if (clientPtr) {
     if (!clientPtr->UpdateOption(optionJson)) return CONFIG_ERROR;
@@ -178,8 +178,8 @@ bool HNEPCenter::InitConfig() {
   //创建临时目录
   std::string cmd = "mkdir -p " + m_cfg->commonConf.BNorthHome + "temp";
   system(cmd.c_str());
-  m_cfg->localInfoConf.FSUMAC = "待获取MAC地址";
-  m_cfg->localInfoConf.FSUVER = util::GetAU02Version();
+  m_cfg->localInfoConf.SUMAC = "待获取MAC地址";
+  m_cfg->localInfoConf.SUVER = util::GetAU02Version();
   return true;
 }
 
@@ -239,8 +239,8 @@ int HNEPCenter::Release() {
 
 //更新全局信息,有冲突或失败时返回false
 bool HNEPCenter::UpdateGlobalOption(const nlohmann::json& optionJson) {
-  m_cfg->localInfoConf.FSUID = optionJson[HNEPDefine::FSU_ID];
-  m_cfg->localInfoConf.FSUIP = optionJson[HNEPDefine::FSU_IP];
+  m_cfg->localInfoConf.SUID = optionJson[HNEPDefine::SU_ID];
+  m_cfg->localInfoConf.SUIP = optionJson[HNEPDefine::SU_IP];
   m_cfg->localInfoConf.SiteID = optionJson[HNEPDefine::SITE_ID];
   m_cfg->localInfoConf.SiteName = optionJson[HNEPDefine::SITE_NAME];
   m_cfg->localInfoConf.RoomID = optionJson[HNEPDefine::ROOM_ID];

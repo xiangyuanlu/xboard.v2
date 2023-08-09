@@ -65,14 +65,14 @@ int HNEPApiHelper::HandleAdvanceAPI(const XnorthOption& option, const std::strin
 // SU信息,每个AU02都不一样,但同一个B接口的所有连接都是相同的
 //用于动态渲染参数
 bool HNEPApiHelper::GetFixedOption(nlohmann::json& optionJson) {
-  auto FSU_VERSIONIt = optionJson.find(HNEPDefine::FSU_VERSION);
-  auto FSU_MACIt = optionJson.find(HNEPDefine::FSU_MAC);
+  auto SU_VERSIONIt = optionJson.find(HNEPDefine::SU_VERSION);
+  auto SU_MACIt = optionJson.find(HNEPDefine::SU_MAC);
 
-  if (FSU_VERSIONIt == optionJson.end() || FSU_MACIt == optionJson.end() ||
-      std::string(*FSU_VERSIONIt) != m_context->cfg->localInfoConf.FSUVER ||
-      std::string(*FSU_MACIt) != m_context->cfg->localInfoConf.FSUMAC) {
-    optionJson[HNEPDefine::FSU_VERSION] = m_context->cfg->localInfoConf.FSUVER;
-    optionJson[HNEPDefine::FSU_MAC] = m_context->cfg->localInfoConf.FSUMAC;
+  if (SU_VERSIONIt == optionJson.end() || SU_MACIt == optionJson.end() ||
+      std::string(*SU_VERSIONIt) != m_context->cfg->localInfoConf.SUVER ||
+      std::string(*SU_MACIt) != m_context->cfg->localInfoConf.SUMAC) {
+    optionJson[HNEPDefine::SU_VERSION] = m_context->cfg->localInfoConf.SUVER;
+    optionJson[HNEPDefine::SU_MAC] = m_context->cfg->localInfoConf.SUMAC;
     return true;
   }
   return false;
@@ -82,31 +82,31 @@ bool HNEPApiHelper::GetFixedOption(nlohmann::json& optionJson) {
 //虽然每个连接都可以独立配置,但实际上是全局配置的信息
 //用于动态渲染参数和默认参数
 bool HNEPApiHelper::GetGlobalOption(nlohmann::json& optionJson) {
-  auto FSU_IDIt = optionJson.find(HNEPDefine::FSU_ID);
-  auto FSU_IPIt = optionJson.find(HNEPDefine::FSU_IP);
-  auto FSU_PORTIt = optionJson.find(HNEPDefine::FSU_PORT);
-  auto FSU_ADDRESSIt = optionJson.find(HNEPDefine::FSU_ADDRESS);
+  auto SU_IDIt = optionJson.find(HNEPDefine::SU_ID);
+  auto SU_IPIt = optionJson.find(HNEPDefine::SU_IP);
+  auto SU_PORTIt = optionJson.find(HNEPDefine::SU_PORT);
+  auto SU_ADDRESSIt = optionJson.find(HNEPDefine::SU_ADDRESS);
 
   auto SITE_IDIt = optionJson.find(HNEPDefine::SITE_ID);
   auto SITE_NAMEIt = optionJson.find(HNEPDefine::SITE_NAME);
   auto ROOM_IDIt = optionJson.find(HNEPDefine::ROOM_ID);
   auto ROOM_NAMEIt = optionJson.find(HNEPDefine::ROOM_NAME);
 
-  if (FSU_IDIt == optionJson.end() || FSU_IPIt == optionJson.end() || FSU_PORTIt == optionJson.end() ||
-      FSU_ADDRESSIt == optionJson.end() || SITE_IDIt == optionJson.end() || SITE_NAMEIt == optionJson.end() ||
+  if (SU_IDIt == optionJson.end() || SU_IPIt == optionJson.end() || SU_PORTIt == optionJson.end() ||
+      SU_ADDRESSIt == optionJson.end() || SITE_IDIt == optionJson.end() || SITE_NAMEIt == optionJson.end() ||
       ROOM_IDIt == optionJson.end() || ROOM_NAMEIt == optionJson.end() ||
-      std::string(*FSU_IDIt) != m_context->cfg->localInfoConf.FSUID ||
-      std::string(*FSU_IPIt) != m_context->cfg->localInfoConf.FSUIP ||
-      std::string(*FSU_PORTIt) != m_context->cfg->serverOption->port ||
-      std::string(*FSU_ADDRESSIt) != m_context->cfg->serverOption->address ||
+      std::string(*SU_IDIt) != m_context->cfg->localInfoConf.SUID ||
+      std::string(*SU_IPIt) != m_context->cfg->localInfoConf.SUIP ||
+      std::string(*SU_PORTIt) != m_context->cfg->serverOption->port ||
+      std::string(*SU_ADDRESSIt) != m_context->cfg->serverOption->address ||
       std::string(*SITE_IDIt) != m_context->cfg->localInfoConf.SiteID ||
       std::string(*SITE_NAMEIt) != m_context->cfg->localInfoConf.SiteName ||
       std::string(*ROOM_IDIt) != m_context->cfg->localInfoConf.RoomID ||
       std::string(*ROOM_NAMEIt) != m_context->cfg->localInfoConf.RoomName) {
-    optionJson[HNEPDefine::FSU_ID] = m_context->cfg->localInfoConf.FSUID;
-    optionJson[HNEPDefine::FSU_IP] = m_context->cfg->localInfoConf.FSUIP;
-    optionJson[HNEPDefine::FSU_PORT] = m_context->cfg->serverOption->port;
-    optionJson[HNEPDefine::FSU_ADDRESS] = m_context->cfg->serverOption->address;
+    optionJson[HNEPDefine::SU_ID] = m_context->cfg->localInfoConf.SUID;
+    optionJson[HNEPDefine::SU_IP] = m_context->cfg->localInfoConf.SUIP;
+    optionJson[HNEPDefine::SU_PORT] = m_context->cfg->serverOption->port;
+    optionJson[HNEPDefine::SU_ADDRESS] = m_context->cfg->serverOption->address;
     optionJson[HNEPDefine::SITE_ID] = m_context->cfg->localInfoConf.SiteID;
     optionJson[HNEPDefine::SITE_NAME] = m_context->cfg->localInfoConf.SiteName;
     optionJson[HNEPDefine::ROOM_ID] = m_context->cfg->localInfoConf.RoomID;
@@ -142,13 +142,13 @@ bool HNEPApiHelper::CheckUploadedFile(const XnorthOption& northOption, std::stri
   //若上传过新的文件，前端在提交文件名的值的时候会添加一个隐藏符号来标识更新过文件
   //由于连接信息并不会显示文件名称,失败时直接将文件改成默认名称即可
   // SC WSDL文件先不管,防止id冲突时文件放错目录
-  auto SU_wsdlNameIt = optionJson.find(HNEPDefine::FSU_WSDL);
+  auto SU_wsdlNameIt = optionJson.find(HNEPDefine::SU_WSDL);
   auto initMapNameIt = optionJson.find(HNEPDefine::INIT_MAP);
   if (SU_wsdlNameIt != optionJson.end() && !SU_wsdlNameIt->empty()) {
     const std::string& fileName = m_context->cfg->commonConf.serverConf.SUwsdlName;
     if (m_baseHepler.CheckUploadedFile(*SU_wsdlNameIt, fileName, HNEPDefine::DEFAULT_FILE_NAME)) {
       loadFlag = true;
-      optionJson[HNEPDefine::FSU_WSDL] = fileName;
+      optionJson[HNEPDefine::SU_WSDL] = fileName;
     }
   }
 
@@ -183,8 +183,8 @@ void HNEPApiHelper::GetClientOptions(std::string& result) {
       optionJson["name"] = clientPtr->GetName();
       optionJson["status"] = HNEPClient::GetStatusDescription(clientPtr->GetClientState());
 
-      optionJson[HNEPDefine::FSU_ID] = m_context->cfg->localInfoConf.FSUID;
-      optionJson[HNEPDefine::FSU_MAC] = m_context->cfg->localInfoConf.FSUMAC;
+      optionJson[HNEPDefine::SU_ID] = m_context->cfg->localInfoConf.SUID;
+      optionJson[HNEPDefine::SU_MAC] = m_context->cfg->localInfoConf.SUMAC;
       arrayJson.emplace_back(clientConfig);
     }
   }

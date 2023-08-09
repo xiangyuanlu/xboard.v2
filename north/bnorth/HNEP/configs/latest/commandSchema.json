@@ -3,7 +3,7 @@
     "PK_Type": "LOGIN",
     "description": "向SC注册机注册",
     "schema": {
-        "required": ["UserName", "PassWord", "FSUID", "FSUIP", "FSUMAC", "FSUVER"],
+        "required": ["UserName", "PassWord", "SUID", "SUIP", "SUMAC", "SUVER"],
         "properties": {
             "UserName": {
                 "title": "用户名",
@@ -23,8 +23,8 @@
                 "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
                 "err:pattern": "不能全空或包含特殊字符"
             },
-            "FSUID": {
-                "title": "FSU编码",
+            "SUID": {
+                "title": "SU编码",
                 "type": "string",
                 "err:options": {
                     "required": "不能为空"
@@ -32,8 +32,8 @@
                 "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
                 "err:pattern": "不能全空或包含特殊字符"
             },
-            "FSUIP": {
-                "title": "FSU的内网IP",
+            "SUIP": {
+                "title": "SU的内网IP",
                 "type": "string",
                 "err:options": {
                     "required": "不能为空"
@@ -41,8 +41,8 @@
                 "pattern": "^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$",
                 "err:pattern": "非法的IP地址"
             },
-            "FSUMAC": {
-                "title": "FSU的MAC地址",
+            "SUMAC": {
+                "title": "SU的MAC地址",
                 "type": "string",
                 "err:options": {
                     "required": "不能为空"
@@ -50,8 +50,8 @@
                 "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._:\\-\\(\\)\uff08\uff09]+$",
                 "err:pattern": "不能全空或包含特殊字符"
             },
-            "FSUVER": {
-                "title": "FSU版本号",
+            "SUVER": {
+                "title": "SU版本号",
                 "type": "string",
                 "err:options": {
                     "required": "不能为空"
@@ -67,6 +67,7 @@
     "description": "告警上报",
     "schema": {
         "required": [
+            "SUID",
             "ID",
             "SerialNo",
             "NMAlarmID",
@@ -79,6 +80,15 @@
             "AlarmFlag"
         ],
         "properties": {
+            "SUID": {
+                "title": "SU编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
             "ID": {
                 "title": "监控点ID",
                 "type": "string",
@@ -177,10 +187,10 @@
     "description": "上报监控对象配置数据",
     "schema": {
         "required": [
-            "FSUID"
+            "SUID"
         ],
         "properties": {
-            "FSUID": {
+            "SUID": {
                 "title": "SU编码",
                 "type": "string",
                 "err:options": {

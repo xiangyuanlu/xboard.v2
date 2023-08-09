@@ -7,13 +7,13 @@
 #include "webservice/soap_server_option.h"
 
 struct SUInfoConf {
-  std::string FSUID;     // FSU ID号
-  std::string FSUIP;     // FSU的内网IP
-  std::string FSUMAC;    // FSU的MAC地址
-  std::string FSUVER;    // FSU版本号
+  std::string SUID;     // SU ID号
+  std::string SUIP;     // SU的内网IP
+  std::string SUMAC;    // SU的MAC地址
+  std::string SUVER;    // SU版本号
   std::string SiteID;    // 所属站点编码
   std::string SiteName;  // 设备所在的站点名称
-  std::string RoomID;    // FSU物理机房编码
+  std::string RoomID;    // SU物理机房编码
   std::string RoomName;  // 设备所在的机房名称
 };
 

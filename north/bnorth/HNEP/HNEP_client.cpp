@@ -274,10 +274,10 @@ void HNEPClient::Run() {
 bool HNEPClient::Login() {
   m_clientState = BClientState::Registering;
   LoginInfo loginInfo;
-  loginInfo.FSUID = m_context->cfg->localInfoConf.FSUID;
-  loginInfo.FSUIP = m_context->cfg->localInfoConf.FSUIP;
-  loginInfo.FSUMAC = m_context->cfg->localInfoConf.FSUMAC;
-  loginInfo.FSUVER = m_context->cfg->localInfoConf.FSUVER;
+  loginInfo.SUID = m_context->cfg->localInfoConf.SUID;
+  loginInfo.SUIP = m_context->cfg->localInfoConf.SUIP;
+  loginInfo.SUMAC = m_context->cfg->localInfoConf.SUMAC;
+  loginInfo.SUVER = m_context->cfg->localInfoConf.SUVER;
   loginInfo.PassWord = MD5(m_SCConf.password).toStr();
   loginInfo.UserName = m_SCConf.name;
   SoapMessage req({HNEPPkType::LOGIN, ""}, std::make_shared<UserData>(loginInfo));
@@ -305,7 +305,7 @@ bool HNEPClient::Login() {
 //主动上报所有设备配置数据
 void HNEPClient::SendDevConfData() {
   SendDevConfDataInfo reqInfo;
-  reqInfo.FSUID = m_context->cfg->localInfoConf.FSUID;
+  reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
   m_context->resourceMgr->GetAllResource(reqInfo);
   SoapMessage req({HNEPPkType::SEND_DEV_CONF_DATA, ""}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
@@ -320,13 +320,13 @@ SoapMessage HNEPClient::CreateRequestMsg(const std::string& pkType, const nlohma
     return SoapMessage({pkType, ""}, std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == HNEPPkType::SEND_ALARM) {
     UploadAlarmInfo reqInfo;
-    reqInfo.FSUID = args["FSUID"];
+    reqInfo.SUID = args["SUID"];
     TAlarm alarm(args);
     reqInfo.Values.TAlarmList.emplace_back(alarm);
     return SoapMessage({pkType, ""}, std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == HNEPPkType::SEND_DEV_CONF_DATA) {
     SendDevConfDataInfo reqInfo;
-    reqInfo.FSUID = args["FSUID"];
+    reqInfo.SUID = args["SUID"];
     TSignal tSignal(args);
     TDevConf tDevConf(args);
     tDevConf.Signals.Signals.emplace_back(tSignal);
