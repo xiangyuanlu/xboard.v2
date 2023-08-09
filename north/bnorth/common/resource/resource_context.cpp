@@ -21,9 +21,7 @@ bool ResourceContext::LoadFile(const std::string& path, std::shared_ptr<IDAccess
     auto columnSize = m_doc.GetColumnNames().size();
     if (rowCount <= 0) return false;
     //通知各模块清理ID引用
-    for (const auto& funcIt : m_name2clearFunc) {
-      if (funcIt.second) funcIt.second();
-    }
+    PublishClearNotice();
     decltype(rowCount) loadedCount = 0;
     SpotDataGroup currSpotGroup;
     for (decltype(rowCount) currRow = 0; currRow < rowCount; currRow++) {
@@ -39,9 +37,7 @@ bool ResourceContext::LoadFile(const std::string& path, std::shared_ptr<IDAccess
       if (currSpotGroup.thirdDid != thirdDid) {
         //当前读取到一条新设备数据，通知各模块加载上一个设备的一组测点数据
         if (!currSpotGroup.thirdDid.empty()) {
-          for (const auto& funcIt : m_name2loadFunc) {
-            if (funcIt.second) funcIt.second(currSpotGroup);
-          }
+          PublishParseNotice(currSpotGroup);
           //清空测点
           currSpotGroup.spotProxys.clear();
         }
@@ -53,13 +49,9 @@ bool ResourceContext::LoadFile(const std::string& path, std::shared_ptr<IDAccess
       loadedCount++;
     }
     //通知各模块加载最后一组数据
-    for (const auto& funcIt : m_name2loadFunc) {
-      if (funcIt.second) funcIt.second(currSpotGroup);
-    }
+    PublishParseNotice(currSpotGroup);
     //通知各模块解析结束
-    for (const auto& funcIt : m_name2finishFunc) {
-      if (funcIt.second) funcIt.second(loadedCount);
-    }
+    PublishFinishNotice(loadedCount);
     Info("bnorth: load {} spots from total {} row, csv file: {}", loadedCount, rowCount, path);
     BackupFile(path);
   }
@@ -106,9 +98,7 @@ bool ResourceContext::CheckFile(const std::string& path, const std::unordered_ma
 
 //清理缓存和文件
 void ResourceContext::Clear() {
-  for (const auto& funcIt : m_name2clearFunc) {
-    if (funcIt.second) funcIt.second();
-  }
+  PublishClearNotice();
   m_doc.Clear();
 }
 
@@ -160,6 +150,45 @@ bool ResourceContext::RecoverFile(const std::string& path) {
     Error("bnorth: executed recover buckup file command: {} failed", cmd);
   }
   return true;
+}
+
+void ResourceContext::PublishParseNotice(const SpotDataGroup& dataGroup) {
+  auto funcIt = m_name2loadFunc.begin();
+  while (funcIt != m_name2loadFunc.end()) {
+    if (funcIt->second) {
+      funcIt->second(dataGroup);
+      ++funcIt;
+      continue;
+    }
+    //删除无效订阅函数
+    funcIt = m_name2loadFunc.erase(funcIt);
+  }
+}
+
+void ResourceContext::PublishClearNotice() {
+  auto funcIt = m_name2clearFunc.begin();
+  while (funcIt != m_name2clearFunc.end()) {
+    if (funcIt->second) {
+      funcIt->second();
+      ++funcIt;
+      continue;
+    }
+    //删除无效订阅函数
+    funcIt = m_name2clearFunc.erase(funcIt);
+  }
+}
+
+void ResourceContext::PublishFinishNotice(size_t count) {
+  auto funcIt = m_name2finishFunc.begin();
+  while (funcIt != m_name2finishFunc.end()) {
+    if (funcIt->second) {
+      funcIt->second(count);
+      ++funcIt;
+      continue;
+    }
+    //删除无效订阅函数
+    funcIt = m_name2finishFunc.erase(funcIt);
+  }
 }
 
 void ResourceContext::RegisterClearNotic(const std::string& name, ClearCallback callback) {

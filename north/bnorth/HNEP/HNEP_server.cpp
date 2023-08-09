@@ -8,6 +8,7 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/system/system.h"
+#include "webservice/soap_util.h"
 
 namespace xbrother {
 namespace xboard {
@@ -86,8 +87,8 @@ void HNEPServer::InitRoute() {
                      std::bind(&HNEPServer::GetThreshold, this, std::placeholders::_1));
   // m_router->AddRoute("SET_THRESHOLD", {"SET_THRESHOLD_ACK", ""},
   //                    std::bind(&HNEPServer::SetThreshold, this, std::placeholders::_1));
-  m_router->AddRoute("GET_LOGININFO", {"GET_LOGININFO_ACK", ""},
-                     std::bind(&HNEPServer::GetLogin, this, std::placeholders::_1));
+  m_router->AddRawRoute("GET_LOGININFO", {"GET_LOGININFO_ACK", ""},
+                        std::bind(&HNEPServer::GetLogin, this, std::placeholders::_1, std::placeholders::_2));
   m_router->AddRoute("GET_FTP", {"GET_FTP_ACK", ""}, std::bind(&HNEPServer::GetFTP, this, std::placeholders::_1));
   m_router->AddRoute("SET_FTP", {"SET_FTP_ACK", ""}, std::bind(&HNEPServer::SetFTP, this, std::placeholders::_1));
   m_router->AddRoute("TIME_CHECK", {"TIME_CHECK_ACK", ""},
@@ -259,16 +260,31 @@ std::shared_ptr<UserData> HNEPServer::GetThreshold(const std::shared_ptr<UserDat
 // }
 
 //根据请求的IP回复相应的注册信息，如果该IP不是注册机，返回第一个注册的信息
-std::shared_ptr<UserData> HNEPServer::GetLogin(const std::shared_ptr<UserData>& req) {
+std::shared_ptr<UserData> HNEPServer::GetLogin(cinatra::request& rawRequest, const std::shared_ptr<UserData>& reqData) {
+  if (m_context->clientMgr->Empty()) return nullptr;
+
+  auto requestIP = GetRequestIP(rawRequest);
+  std::shared_ptr<HNEPClient> clientPtr = nullptr;
+  for (auto& clientIt : m_context->clientMgr->GetAllClients()) {
+    if (clientIt.second->LoginInIP(requestIP)) {
+      clientPtr = clientIt.second;
+      break;
+    }
+  }
+  if (!clientPtr) {
+    clientPtr = m_context->clientMgr->GetVIPClient();
+    if (!clientPtr) return nullptr;
+  }
+
   GetLoginInfo reqInfo;
-  req->GetObject(reqInfo);
+  reqData->GetObject(reqInfo);
   LoginInfo respInfo;
   respInfo.FSUID = reqInfo.FSUID;
-  auto& localInfo = m_context->cfg->localInfoConf;
-  respInfo.FSUIP = localInfo.FSUIP;
-  respInfo.FSUMAC = localInfo.FSUMAC;
-  respInfo.FSUVER = localInfo.FSUVER;
-  // TODO根据IP获取注册信息
+  respInfo.FSUIP = m_context->cfg->localInfoConf.FSUIP;
+  respInfo.FSUMAC = m_context->cfg->localInfoConf.FSUMAC;
+  respInfo.FSUVER = m_context->cfg->localInfoConf.FSUVER;
+  clientPtr->GetLoginInfo(respInfo.UserName, respInfo.PassWord);
+
   return std::make_shared<UserData>(respInfo);
 }
 

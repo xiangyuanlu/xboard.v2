@@ -189,6 +189,11 @@ bool IPInRange(const std::string& targetIP, const std::string& matchIPRange) {
   return (ip & mask) == (base & mask);
 }
 
+std::string GetRequestIP(cinatra::request& req) {
+  auto conn = req.get_conn<cinatra::NonSSL>();
+  return conn->remote_ip_port().first;
+}
+
 rapidxml::xml_node<char>* GetDeepestNode(rapidxml::xml_node<char>* node) {
   while (node) {
     auto tempNode = node->first_node();

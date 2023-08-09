@@ -8,6 +8,7 @@
 
 namespace xbrother {
 namespace xboard {
+
 void HNEPClient::Init(HNEPContext* context) {
   m_context = context;
   InitMessageProxy();
@@ -240,6 +241,11 @@ bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
   return false;
 }
 
+void HNEPClient::GetLoginInfo(std::string& userName, std::string& password) {
+  userName = m_SCConf.name;
+  password = m_SCConf.password;
+}
+
 // 注册和其他持续业务
 void HNEPClient::Run() {
   //起一个线程名字
@@ -248,6 +254,7 @@ void HNEPClient::Run() {
 
   m_runFlag = true;
   m_clientState = BClientState::Init;
+  //登录
   if (!Login()) {
     m_clientState = BClientState::Unknown;
     Info("bnorth: SUClient {} exit Login", m_SCConf.name);
@@ -256,17 +263,19 @@ void HNEPClient::Run() {
   Info("bnorth: SUClient {} work on {}", m_SCConf.name, m_SCConf.URL);
   m_clientState = BClientState::Serving;
 
+  //重启时，主动发送一次设备配置数据
+  SendDevConfData();
+
   //启动其他持续业务
 }
 
 bool HNEPClient::Login() {
   m_clientState = BClientState::Registering;
-  // const auto& hnepConfig = HNEPCenter::GetInstance().GetHNEPConfig();
   LoginInfo loginInfo;
-  // loginInfo.FSUID = hnepConfig->localInfoConf.FSUID;
-  // loginInfo.FSUIP = hnepConfig->localInfoConf.FSUIP;
-  // loginInfo.FSUMAC = hnepConfig->localInfoConf.FSUMAC;
-  // loginInfo.FSUVER = hnepConfig->localInfoConf.FSUVER;
+  loginInfo.FSUID = m_context->cfg->localInfoConf.FSUID;
+  loginInfo.FSUIP = m_context->cfg->localInfoConf.FSUIP;
+  loginInfo.FSUMAC = m_context->cfg->localInfoConf.FSUMAC;
+  loginInfo.FSUVER = m_context->cfg->localInfoConf.FSUVER;
   loginInfo.PassWord = m_SCConf.password;
   loginInfo.UserName = m_SCConf.name;
   SoapMessage req({HNEPPkType::LOGIN, ""}, std::make_shared<UserData>(loginInfo));
@@ -289,6 +298,17 @@ bool HNEPClient::Login() {
     //提前被唤醒，将直接退出
   }
   return BClientState::Serving == m_clientState;
+}
+
+//主动上报所有设备配置数据
+void HNEPClient::SendDevConfData() {
+  SendDevConfDataInfo reqInfo;
+  reqInfo.FSUID = m_context->cfg->localInfoConf.FSUID;
+  m_context->resourceMgr->GetAllResource(reqInfo);
+  SoapMessage req({HNEPPkType::SEND_DEV_CONF_DATA, ""}, std::make_shared<UserData>(reqInfo));
+  SoapResponse resp;
+  if (ResponseType::Success == SendToSCRegister(req, resp))
+    Info("bnorth: {} send {} device config to {} success", m_SCConf.name, reqInfo.Values.devices.size(), m_SCConf.URL);
 }
 
 //传入报文类型和参数,创建一个请求消息(调试用)

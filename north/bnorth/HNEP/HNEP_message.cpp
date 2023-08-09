@@ -176,6 +176,16 @@ bool GetThresholdAckInfo::LoadAll(
   return true;
 }
 
+bool SendDevConfDataInfo::LoadAll(
+    const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) {
+  for (auto& deviceSpotIt : nodes) {
+    TDevConf tDevConf;
+    tDevConf.LoadDeviceSpots(deviceSpotIt.second);
+    Values.devices.emplace_back(tDevConf);
+  }
+  return true;
+}
+
 bool GetStorageRuleAckInfo::LoadSpots(
     const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) {
   DevicesTStorage deviceStorage;
