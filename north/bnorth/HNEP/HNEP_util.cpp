@@ -1,6 +1,7 @@
 #include "HNEP_util.h"
 
 #include "pkg/util/system/system.h"
+#include "webservice/soap_define.h"
 
 namespace xbrother {
 namespace xboard {
@@ -66,6 +67,25 @@ bool RuleID2SpotInfo(const std::string& ruleID, std::string& deviceID, std::stri
   spNum = subStr.substr(singnalIndex + 1);
   return true;
 }
+
+//湖南电力xml内容无转义
+std::string HNEPStringConverter::ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader) {
+  auto msgStr = soapMessage.ToString();
+  msgStr = "<" + reqHeader + ">" + msgStr + "</" + reqHeader + ">";
+  msgStr = MessageDefine::XML_DEFINE + msgStr;
+  return m_template->Pack(msgStr);
+}
+
+//湖南电力xml内容无转义
+std::string HNEPStringConverter::ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader,
+                                              std::string& outStr) {
+  auto msgStr = soapMessage.ToString();
+  msgStr = "<" + reqHeader + ">" + msgStr + "</" + reqHeader + ">";
+  msgStr = MessageDefine::XML_DEFINE + msgStr;
+  outStr = msgStr;
+  return m_template->Pack(msgStr);
+}
+
 }  // namespace hnep_util
 }  // namespace xboard
 }  // namespace xbrother

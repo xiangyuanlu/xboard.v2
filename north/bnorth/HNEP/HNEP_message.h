@@ -109,6 +109,22 @@ struct TAlarm {
   std::string SignalNumber;  //同设备同类监控点顺序号，对于非监控点越限类告警，该参数取值为“NULL”
   EnumLevel AlarmLevel;  //告警级别
   EnumFlag AlarmFlag;    //告警标志
+
+  TAlarm() = default;
+  //用于调试报文构造
+  TAlarm(const nlohmann::json& args)
+      : ID(args["ID"]),
+        SerialNo(args["SerialNo"]),
+        NMAlarmID(args["NMAlarmID"]),
+        DeviceID(args["DeviceID"]),
+        AlarmTime(args["AlarmTime"]),
+        AlarmDesc(args["AlarmDesc"]),
+        AlarmRemark(args["AlarmRemark"]),
+        EventValue(atof(args["TriggerVal"].get<std::string>().c_str())),
+        SignalNumber(args["SignalNumber"]),
+        AlarmLevel(EnumLevel(atoi(args["AlarmLevel"].get<std::string>().c_str()))),
+        AlarmFlag(EnumFlag(atoi(args["AlarmFlag"].get<std::string>().c_str()))) {}
+
   XPACK(O(SerialNo, NMAlarmID, DeviceID, ID, SignalNumber, AlarmTime, AlarmLevel, AlarmFlag, AlarmDesc, EventValue,
           AlarmRemark));
 };
@@ -133,6 +149,17 @@ struct TSignal : public ISpotContainer<SpotAttr> {
 
   bool LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
   std::string GetSPID() const;
+
+  TSignal() = default;
+  //用于调试报文构造
+  TSignal(const nlohmann::json& args)
+      : SignalName(args["SignalName"]),
+        ID(args["ID"]),
+        SignalNumber(args["SignalNumber"]),
+        Threshold(atof(args["Threshold"].get<std::string>().c_str())),
+        Type(EnumType(atoi(args["Type"].get<std::string>().c_str()))),
+        AlarmLevel(EnumLevel(atoi(args["AlarmLevel"].get<std::string>().c_str()))),
+        NMAlarmID(args["NMAlarmID"]) {}
 
   XPACK(O(ID, SignalNumber, SignalName, Type, Threshold, AlarmLevel, NMAlarmID));
 };
@@ -163,6 +190,26 @@ struct TDevConf : public IResourceContainer<SpotAttr, DeviceAttr>, public IDevic
   std::string ConfRemark;     //配置预留字段
 
   TSignalList Signals;  //监控点信号配置信息
+
+  TDevConf() = default;
+  //用于调试报文构造
+  TDevConf(const nlohmann::json& args)
+      : DeviceID(args["DeviceID"]),
+        DeviceName(args["DeviceName"]),
+        SiteID(args["SiteID"]),
+        RoomID(args["RoomID"]),
+        SiteName(args["SiteName"]),
+        RoomName(args["RoomName"]),
+        DeviceType(args["DeviceType"]),
+        DeviceSubType(args["DeviceSubType"]),
+        Model(args["Model"]),
+        Brand(args["Brand"]),
+        RatedCapacity(atof(args["RatedCapacity"].get<std::string>().c_str())),
+        Version(args["Version"]),
+        BeginRunTime(args["BeginRunTime"]),
+        DevDescribe(args["DevDescribe"]),
+        ConfRemark(args["ConfRemark"]),
+        Signals() {}
 
   bool LoadDeviceSpots(const DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>& node) final;
 
@@ -261,6 +308,17 @@ struct LoginInfo {
   std::string FSUIP;     // FSU的内网IP
   std::string FSUMAC;    // FSU的MAC地址
   std::string FSUVER;    // FSU版本号
+
+  LoginInfo() = default;
+  //用于调试报文构造
+  LoginInfo(const nlohmann::json& args)
+      : UserName(args["UserName"]),
+        PassWord(args["PassWord"]),
+        FSUID(args["FSUID"]),
+        FSUIP(args["FSUIP"]),
+        FSUMAC(args["FSUMAC"]),
+        FSUVER(args["FSUVER"]) {}
+
   XPACK(O(UserName, PassWord, FSUID, FSUIP, FSUMAC, FSUVER));
 };
 

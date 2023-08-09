@@ -2,6 +2,7 @@
 
 #include "HNEP_context.h"
 #include "HNEP_define.h"
+#include "HNEP_util.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/md5/md5.h"
 #include "pkg/util/system/system.h"
@@ -31,9 +32,9 @@ std::string HNEPClient::GetStatusDescription(BClientState clientState) {
 
 void HNEPClient::InitMessageProxy() {
   //发送的包带时间戳和签名,回复的包不要求带时间戳和签名
-  auto messageProxy =
-      std::make_shared<SoapMessageProxy>(std::make_shared<StringConverter>(m_soapTemplateMgr.GetInputTemplate()),
-                                         std::make_shared<SoapMessageConverter>(m_soapTemplateMgr.GetOutputTemplate()));
+  auto messageProxy = std::make_shared<SoapMessageProxy>(
+      std::make_shared<hnep_util::HNEPStringConverter>(m_soapTemplateMgr.GetInputTemplate()),
+      std::make_shared<SoapMessageConverter>(m_soapTemplateMgr.GetOutputTemplate()));
   m_clientFactory.UpdateMessageProxy(messageProxy);
 }
 
@@ -314,24 +315,25 @@ void HNEPClient::SendDevConfData() {
 
 //传入报文类型和参数,创建一个请求消息(调试用)
 SoapMessage HNEPClient::CreateRequestMsg(const std::string& pkType, const nlohmann::json& args) {
-  // if (pkType == HNEPPkType::LOGIN) {
-  //   LoginInfo reqInfo(args);
-  //   return SoapMessage({pkType, ""}, std::make_shared<UserData>(reqInfo, 2, ' '));
-  // } else if (pkType == HNEPPkType::SEND_ALARM) {
-  //   UploadAlarmInfo reqInfo;
-  //   // reqInfo.FSUID ="";
-  //   TAlarm alarm(args);
-  //   reqInfo.Values.TAlarmList.emplace_back(alarm);
-  //   return SoapMessage({pkType, ""}, std::make_shared<UserData>(reqInfo, 2, ' '));
-  // } else if (pkType == HNEPPkType::SEND_DEV_CONF_DATA) {
-  //   UploadDevConfInfo reqInfo;
-  //   TSignal tSignal(args);
-  //   TDevConf tDevConf(args);
-  //   tDevConf.Signals.Signals.emplace_back(tSignal);
-  //   tDevConf.Signals.Count = 1;
-  //   // reqInfo.FSUID ="";
-  //   return SoapMessage({pkType, ""}, std::make_shared<UserData>(reqInfo, 2, ' '));
-  // }
+  if (pkType == HNEPPkType::LOGIN) {
+    LoginInfo reqInfo(args);
+    return SoapMessage({pkType, ""}, std::make_shared<UserData>(reqInfo, 2, ' '));
+  } else if (pkType == HNEPPkType::SEND_ALARM) {
+    UploadAlarmInfo reqInfo;
+    reqInfo.FSUID = args["FSUID"];
+    TAlarm alarm(args);
+    reqInfo.Values.TAlarmList.emplace_back(alarm);
+    return SoapMessage({pkType, ""}, std::make_shared<UserData>(reqInfo, 2, ' '));
+  } else if (pkType == HNEPPkType::SEND_DEV_CONF_DATA) {
+    SendDevConfDataInfo reqInfo;
+    reqInfo.FSUID = args["FSUID"];
+    TSignal tSignal(args);
+    TDevConf tDevConf(args);
+    tDevConf.Signals.Signals.emplace_back(tSignal);
+    tDevConf.Signals.Count = 1;
+    reqInfo.Values.devices.emplace_back(tDevConf);
+    return SoapMessage({pkType, ""}, std::make_shared<UserData>(reqInfo, 2, ' '));
+  }
   return SoapMessage();
 }
 

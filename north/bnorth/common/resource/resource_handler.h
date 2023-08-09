@@ -85,7 +85,7 @@ bool ResourceHandler<T, U>::ParseGroup(const DeviceProxy<std::vector<std::string
   while (rowDataIt != deviceSpots.spotProxys.end()) {
     // TODO:如果已有该测点且不是相同rid，在spotCache中删除该测点以防止泄漏点
     SpotProxy<SpotResource<T>>& spotResource = deviceSpotsResource.spotProxys[rowDataIt->second.spid];
-    Row2TargetSpot(rowData, spotResource.spotData.spotMessage);
+    Row2TargetSpot(rowDataIt->second.spotData, spotResource.spotData.spotMessage);
 
     spotResource.spid = rowDataIt->second.spid;
     spotResource.resourceID = rowDataIt->second.resourceID;
