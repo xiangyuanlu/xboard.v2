@@ -153,6 +153,10 @@ void HNEPCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
     return;
   }
   m_clientMgr->DispatchAlarm(alarmInfo);
+
+  HEEPEventData data;
+  hnep_util::EventInfo2SaveEventInfo(eventInfo, data);
+  m_storageMgr->SaveEvent(data);
 }
 
 bool HNEPCenter::InitConfig() {

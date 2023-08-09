@@ -40,6 +40,8 @@ class HNEPFileCsv : public BFileCsv {
   SaveFileConf m_saveFileCfg;
   CSVFileConf m_alarmFileCfg;
   CSVFileConf m_historyFileCfg;
+  std::mutex m_mutexEvent;
+  std::mutex m_mutexHistory;
 };
 }  // namespace xboard
 }  // namespace xbrother

@@ -96,26 +96,19 @@ void HNEPClientCenter::ProcessCurrAlarms() {
       if (m_bufferQueue.size() >= std::size_t(m_context->cfg->alarmConf.maxCountPerUpload) ||
           std::cv_status::timeout ==
               m_buffVar.wait_for(lock, std::chrono::milliseconds(m_context->cfg->alarmConf.bufferInterval))) {
-        //未成功上传告警序号，用于减少检查时间
-        std::set<std::string> alarmDirty;
         auto alarmInfos = GetCurrAlarms();
+        bool failed = false;
         for (auto& clientIt : m_id2client) {
-          // clientIt.second->UploadCurrAlarms(alarmInfos, alarmDirty);
+          if (!clientIt.second->UploadAlarms(alarmInfos)) failed = true;
         }
-        if (!alarmDirty.empty()) {
-          //用于减少检查时间
-          std::size_t currNum = 1, dirtySize = alarmDirty.size();
-          std::string SerialNos;
+        std::string SerialNos;
+        if (failed) {
           for (auto& alarmPtr : alarmInfos) {
-            if (currNum > dirtySize) break;
-            if (alarmDirty.end() != alarmDirty.find(alarmPtr->SerialNo)) {
-              SerialNos = SerialNos + ' ' + alarmPtr->SerialNo;
-              AddNewFailedAlarm(alarmPtr);
-              currNum++;
-            }
+            SerialNos = SerialNos + ' ' + alarmPtr->SerialNo;
+            AddNewFailedAlarm(alarmPtr);
           }
-          Info("bnorth: add {} alarms to failed queue, SerialNo:{}", dirtySize, SerialNos);
         }
+        Info("bnorth: add  alarms to failed queue, SerialNo:{}", SerialNos);
       }
     }
     //等待下一轮
@@ -159,6 +152,7 @@ void HNEPClientCenter::DispatchFailedAlarms() {
     while (sendSuccess && beginPos < queueSize) {
       auto alarmInfos = GetFailedAlarms(beginPos);
       // sendSuccess = clientIt.second->ReUploadAlarm(alarmInfos);
+      sendSuccess = clientIt.second->ReUploadAlarm(alarmInfos);
       if (sendSuccess) beginPos += alarmInfos.size();
     }
   }

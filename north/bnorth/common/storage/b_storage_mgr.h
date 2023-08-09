@@ -38,6 +38,7 @@ class StorageMgr {
   int SetStorageRuleData(const std::string &id, const std::string &rule);
   virtual int UpdateSUID(const std::string &SUID);
   virtual int UpdateFilePath();
+  virtual int SaveEvent(const BaseData &data);
   virtual std::string GetHistoryDataPath();
 
   int Clear();

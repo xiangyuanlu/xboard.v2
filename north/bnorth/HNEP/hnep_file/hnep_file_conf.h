@@ -36,6 +36,7 @@ class HEEPHistoryData : public BaseData {
 struct CSVFileConf {
   int fileIndex;              //当前文件索引
   size_t curSize;             //当前文件+缓存大小
+  size_t totalSize;           //当前文件+缓存大小
   int insertIndex;            //但前插入索引
   std::string filePath;       //文件基础路径
   std::string curFile;        //当前文件名

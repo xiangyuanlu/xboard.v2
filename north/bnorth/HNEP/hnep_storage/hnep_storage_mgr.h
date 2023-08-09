@@ -26,7 +26,7 @@ class HNEPStorageMgr : public StorageMgr {
 
   std::string GetHistoryDataPath() override;
 
-  int SaveEvent(const BaseData &data);
+  int SaveEvent(const BaseData &data) override;
 };
 
 }  // namespace xboard

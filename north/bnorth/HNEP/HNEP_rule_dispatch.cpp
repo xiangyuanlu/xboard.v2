@@ -26,7 +26,7 @@ bool HNEPSpotData::LoadAll(
         HNEPRuleDispatch::Resource2AlarmRule(spotData, alarmRule);
         AlarmDataConvert::BitchBAlarmRule2Json(alarmRule, alarmJs);
       }
-      if (spotData.spotAttr.AbsoluteVal >= 0 || spotData.spotAttr.RelativeVal >= 0 || spotData.spotAttr.Period >= 0) {
+      if (spotData.spotAttr.AbsoluteVal > 0 || spotData.spotAttr.RelativeVal > 0 || spotData.spotAttr.Period > 0) {
         HNEPRuleDispatch::Resource2StorageRule(spotData, stoargeRule);
         StorageDataConvert::BitchBStorage2Json(stoargeRule, storageJs);
       }
@@ -63,6 +63,7 @@ void HNEPRuleDispatch::FinishParse(size_t count) {
 }
 
 void HNEPRuleDispatch::Resource2AlarmRule(const HNEPResourceData &hnepData, BAlarmRule &objRule) {
+  objRule.reID = hnepData.resourceID;
   objRule.alarmLevel = int(hnepData.spotAttr.AlarmLevel);
   objRule.alarmOperator = hnepData.spotAttr.Operator;
   objRule.alarmthreshold = hnepData.spotAttr.AlarmThreshold;
@@ -75,6 +76,7 @@ void HNEPRuleDispatch::Resource2AlarmRule(const HNEPResourceData &hnepData, BAla
   objRule.ruleId = hnepData.deviceID + "-" + hnepData.spotAttr.SignalID + "-" + hnepData.spotAttr.SignalNumber;
   objRule.startDelay = hnepData.spotAttr.StartDelay;
   objRule.extends = hnepData.spotAttr.NMAlarmID;
+  objRule.option = "";
 }
 
 void HNEPRuleDispatch::Resource2StorageRule(const HNEPResourceData &hnepData, BStorageRule &objRule) {
@@ -90,6 +92,8 @@ void HNEPRuleDispatch::Resource2StorageRule(const HNEPResourceData &hnepData, BS
   objRule.SPNum = hnepData.spotAttr.SignalNumber;
   objRule.SPType = std::to_string(int(hnepData.spotAttr.SPType));
   objRule.storageReftime = hnepData.spotAttr.StorageRefTime;
+  objRule.option = "";
+  objRule.SUID = "";
 }
 }  // namespace xboard
 }  // namespace xbrother

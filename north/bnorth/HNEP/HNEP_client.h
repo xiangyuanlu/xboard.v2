@@ -60,7 +60,9 @@ class HNEPClient : public BClient, public FailedAlarmRecorder {
 
   bool CommandLog(const std::string& reqArgs, std::string& result);
 
-  bool UploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms);
+  bool UploadAlarms(std::vector<std::shared_ptr<TAlarm>> alarms);
+
+  bool ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms);
 
  private:
   void Run();

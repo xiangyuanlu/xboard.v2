@@ -271,6 +271,7 @@ struct TAlarmList {
 
 //告警上报SEND_ALARM
 using UploadAlarmInfo = SimpleValuesInfo<TAlarmList>;
+using UploadAlarmAckInfo = EmptyACKInfo;
 
 //获取监控点数据GET_DATA
 using GetDataInfo = DeviceListInfo<DeviceSignalIDs>;

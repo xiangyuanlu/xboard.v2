@@ -63,6 +63,7 @@ int StorageMgr::CheckNewDay() {
 }
 
 int StorageMgr::UpdateFilePath() { return SUCCESS_X; }
+int StorageMgr::SaveEvent(const BaseData &data){return SUCCESS_X;}
 
 std::string StorageMgr::GetHistoryDataPath() { return m_filePath; }
 

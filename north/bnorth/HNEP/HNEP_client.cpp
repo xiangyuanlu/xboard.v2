@@ -177,7 +177,7 @@ bool HNEPClient::CommandLog(const std::string& reqArgs, std::string& result) {
   return true;
 }
 
-bool HNEPClient::UploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
+bool HNEPClient::UploadAlarms(std::vector<std::shared_ptr<TAlarm>> alarms) {
   auto toSendSize = alarms.size();
   UploadAlarmInfo reqInfo;
   for (auto alarmPtr : alarms) {
@@ -186,9 +186,56 @@ bool HNEPClient::UploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
 
   SoapMessage req({HNEPPkType::SEND_ALARM, ""}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
-  if (ResponseType::Success == SendToSCRegister(req, resp)) {
-    Info("bnorth: {} upload {} alarms to {} success", m_SCConf.name, toSendSize, m_SCConf.URL);
+  if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
+    UploadAlarmAckInfo ackInfo;
+    resp.userData->GetObject(ackInfo);
+    if (ackInfo.Result == EnumResult::SUCCESS) {
+      Info("bnorth: {} upload {} alarms to {} success", m_SCConf.name, toSendSize, m_SCConf.URL);
+      return true;
+    } else {
+      Error("bnorth: SUClient {} upload current {} alarms to {} failed", m_SCConf.name, toSendSize, m_SCConf.URL);
+    }
+  }
+  for (auto& alarmPtr : alarms) {
+    MarkAlarmDisconnected(alarmPtr->SerialNo);
+  }
+  Error("bnorth: SUClient {} upload alarms to {} failed, http status:{}", m_SCConf.name, m_SCConf.URL, resp.status);
+  return false;
+}
+
+bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
+  auto toSendSize = alarms.size();
+  UploadAlarmInfo reqInfo;
+  for (auto alarmPtr : alarms) {
+    //重传的告警,需要检查自己是否有标识过
+    if (AlarmReserved(alarmPtr->SerialNo)) reqInfo.Values.TAlarmList.push_back(*alarmPtr);
+  }
+
+  //没有需要重传的告警,直接返回
+  if (reqInfo.Values.TAlarmList.empty()) {
+    OnFailedAlarmChecked(toSendSize);
     return true;
+  }
+
+  SoapMessage req({HNEPPkType::SEND_ALARM, ""}, std::make_shared<UserData>(reqInfo));
+  SoapResponse resp;
+  if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
+    UploadAlarmAckInfo ackInfo;
+    resp.userData->GetObject(ackInfo);
+    if (ackInfo.Result == EnumResult::SUCCESS) {
+      Info("bnorth: {} upload {} alarms to {} success", m_SCConf.name, toSendSize, m_SCConf.URL);
+      for (auto& alarmInfo : reqInfo.Values.TAlarmList) {
+        if (alarmInfo.AlarmFlag == EnumFlag::END) MarkAlarmNoUsed(alarmInfo.SerialNo);
+      }
+      return true;
+    } else {
+      for (auto& alarmInfo : reqInfo.Values.TAlarmList) {
+        MarkAlarmDisconnected(alarmInfo.SerialNo);
+      }
+      Error("bnorth: {} re-upload {} alarms to {} failed", m_SCConf.name, toSendSize, m_SCConf.URL);
+    }
+  } else {
+    Error("bnorth: {} re-upload alarms to {} failed,http status {}", m_SCConf.name, m_SCConf.URL, resp.status);
   }
   return false;
 }
