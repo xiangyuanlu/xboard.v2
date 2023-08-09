@@ -18,16 +18,21 @@ bool EventInfo2SaveEventInfo(std::shared_ptr<EventInfo>& eventInfo, HEEPEventDat
 
 bool RuleID2SpotInfo(const std::string& ruleID, std::string& deviceID, std::string& spID, std::string& spNum);
 
+std::string HNEPEscapeXML(const std::string& str);
+
+//湖南电力xml内容有签名，只做了<>的转义
 class HNEPStringConverter : public IStringConverter {
  public:
-  HNEPStringConverter(const std::shared_ptr<SoapTemplate>& soapTemplate) : m_template(soapTemplate) {}
+  HNEPStringConverter(const std::shared_ptr<SoapTemplate>& soapTemplate, const std::string& password)
+      : m_template(soapTemplate), m_password(password) {}
 
   std::string ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader);
 
   std::string ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader, std::string& outStr);
 
- protected:
+ private:
   std::shared_ptr<SoapTemplate> m_template;
+  std::string m_password;
 };
 
 }  // namespace hnep_util

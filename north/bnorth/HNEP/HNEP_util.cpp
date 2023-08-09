@@ -1,7 +1,9 @@
 #include "HNEP_util.h"
 
+#include "pkg/util/crypto/sha.h"
 #include "pkg/util/system/system.h"
 #include "webservice/soap_define.h"
+#include "webservice/soap_util.h"
 
 namespace xbrother {
 namespace xboard {
@@ -68,22 +70,54 @@ bool RuleID2SpotInfo(const std::string& ruleID, std::string& deviceID, std::stri
   return true;
 }
 
-//湖南电力xml内容无转义
-std::string HNEPStringConverter::ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader) {
-  auto msgStr = soapMessage.ToString();
-  msgStr = "<" + reqHeader + ">" + msgStr + "</" + reqHeader + ">";
-  msgStr = MessageDefine::XML_DEFINE + msgStr;
-  return m_template->Pack(msgStr);
+std::string HNEPEscapeXML(const std::string& str) {
+  // TODO优化替换算法
+  std::string result;
+  for (const char ch : str) {
+    switch (ch) {
+      case '<':
+        result += "&lt;";
+        break;
+      case '>':
+        result += "&gt;";
+        break;
+      default:
+        result += ch;
+        break;
+    }
+  }
+  return result;
 }
 
-//湖南电力xml内容无转义
+std::string HNEPStringConverter::ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader) {
+  auto msgStr = soapMessage.ToString();
+
+  auto timeStamp = GetCurrentTime();
+  auto sign = crypto::SHA256(msgStr + timeStamp + m_password);
+  //<Request TimeStamp="2023-01-01 00:00:01" Sign="9AD1D54518A21D15090B">
+  auto frontHeader = "<" + reqHeader + " TimeStamp=\"" + timeStamp + "\" Sign=\"" + sign + "\">";
+
+  msgStr = frontHeader + msgStr + "</" + reqHeader + ">";
+  msgStr = MessageDefine::XML_DEFINE + msgStr;
+
+  return m_template->Pack(HNEPEscapeXML(msgStr));
+}
+
 std::string HNEPStringConverter::ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader,
                                               std::string& outStr) {
   auto msgStr = soapMessage.ToString();
-  msgStr = "<" + reqHeader + ">" + msgStr + "</" + reqHeader + ">";
+
+  auto timeStamp = GetCurrentTime();
+  auto sign = crypto::SHA256(StringToUTF8(msgStr + timeStamp + m_password));
+  //<Request TimeStamp="2023-01-01 00:00:01" Sign="9AD1D54518A21D15090B">
+  auto frontHeader = "<" + reqHeader + " TimeStamp=\"" + timeStamp + "\" Sign=\"" + sign + "\">";
+
+  msgStr = frontHeader + msgStr + "</" + reqHeader + ">";
   msgStr = MessageDefine::XML_DEFINE + msgStr;
+
   outStr = msgStr;
-  return m_template->Pack(msgStr);
+
+  return m_template->Pack(HNEPEscapeXML(msgStr));
 }
 
 }  // namespace hnep_util

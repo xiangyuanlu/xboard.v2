@@ -33,7 +33,7 @@ std::string HNEPClient::GetStatusDescription(BClientState clientState) {
 void HNEPClient::InitMessageProxy() {
   //发送的包带时间戳和签名,回复的包不要求带时间戳和签名
   auto messageProxy = std::make_shared<SoapMessageProxy>(
-      std::make_shared<hnep_util::HNEPStringConverter>(m_soapTemplateMgr.GetInputTemplate()),
+      std::make_shared<hnep_util::HNEPStringConverter>(m_soapTemplateMgr.GetInputTemplate(), ""),
       std::make_shared<SoapMessageConverter>(m_soapTemplateMgr.GetOutputTemplate()));
   m_clientFactory.UpdateMessageProxy(messageProxy);
 }
