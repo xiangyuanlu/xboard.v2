@@ -3,7 +3,7 @@
         "BNorthHome": "/xbrother/app/xtemplate/norths/HNEPBNorth/",
         "serverConf": {
             "processThreadNum": 4,
-            "SUwsdlName": "fsu.wsdl"
+            "SUwsdlName": "su.wsdl"
         },
         "clientConf": {
             "requestTimeOut": 5,

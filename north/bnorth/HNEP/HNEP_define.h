@@ -29,19 +29,19 @@ class HNEPDefine {
   constexpr static const char *SC_INPUT_TEMPLATE = "SC_inputTemplate";
   constexpr static const char *SC_OUTPUT_TEMPLATE = "SC_outputTemplate";
 
-  // FSU信息配置
+  // SU信息配置
 
-  constexpr static const char *FSU_ID = "FSU_ID";
-  constexpr static const char *FSU_VERSION = "FSU_version";
-  constexpr static const char *FSU_IP = "FSU_IP";
-  constexpr static const char *FSU_PORT = "FSU_port";
-  constexpr static const char *FSU_ADDRESS = "FSU_address";
+  constexpr static const char *SU_ID = "SU_ID";
+  constexpr static const char *SU_VERSION = "SU_version";
+  constexpr static const char *SU_IP = "SU_IP";
+  constexpr static const char *SU_PORT = "SU_port";
+  constexpr static const char *SU_ADDRESS = "SU_address";
 
-  constexpr static const char *FSU_WSDL = "FSU_wsdl";
-  constexpr static const char *FSU_INPUT_TEMPLATE = "FSU_inputTemplate";
-  constexpr static const char *FSU_OUTPUT_TEMPLATE = "FSU_outputTemplate";
+  constexpr static const char *SU_WSDL = "SU_wsdl";
+  constexpr static const char *SU_INPUT_TEMPLATE = "SU_inputTemplate";
+  constexpr static const char *SU_OUTPUT_TEMPLATE = "SU_outputTemplate";
 
-  constexpr static const char *FSU_MAC = "FSU_MAC";
+  constexpr static const char *SU_MAC = "SU_MAC";
   constexpr static const char *SITE_ID = "SiteID";
   constexpr static const char *ROOM_ID = "RoomID";
   constexpr static const char *SITE_NAME = "SiteName";

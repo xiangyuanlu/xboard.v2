@@ -73,30 +73,30 @@
                 },
                 "ui:widget": "schemaPasswordInput"
             },
-            "FSU_ID": {
+            "SU_ID": {
                 "err:options": {
                     "required": "不能为空"
                 },
-                "title": "FSU_ID",
+                "title": "SU_ID",
                 "type": "string",
                 "ui:options": {
-                    "placeholder": "请输入FSU_ID"
+                    "placeholder": "请输入SU_ID"
                 }
             },
-            "FSU_IP": {
-                "title": "FSU_IP",
+            "SU_IP": {
+                "title": "SU_IP",
                 "type": "string",
                 "err:options": {
                     "required": "不能为空"
                 },
                 "ui:options": {
-                    "placeholder": "请输入FSU_IP"
+                    "placeholder": "请输入SU_IP"
                 },
                 "pattern": "^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$",
                 "err:pattern": "非法的IP地址"
             },
-            "FSU_port": {
-                "title": "FSU端口",
+            "SU_port": {
+                "title": "SU端口",
                 "type": "string",
                 "default": "8080",
                 "err:options": {
@@ -108,8 +108,8 @@
                 "pattern": "^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$",
                 "err:pattern": "必须为0到65535之间的数字"
             },
-            "FSU_address": {
-                "default": "/services/FSUService",
+            "SU_address": {
+                "default": "/services/SUService",
                 "ui:hidden": true,
                 "type": "string"
             },
@@ -161,8 +161,8 @@
                 "ui:hidden": true,
                 "type": "string"
             },
-            "FSU_wsdl": {
-                "title": "FSU的WSDL文件",
+            "SU_wsdl": {
+                "title": "SU的WSDL文件",
                 "type": "string",
                 "default": "请先上传文件",
                 "ui:widget": "schemaButton",
@@ -181,7 +181,7 @@
                         "method": "post",
                         "param_const": {
                             "app": "xnorth",
-                            "option": "fsu.wsdl"
+                            "option": "su.wsdl"
                         },
                         "param_variable": {
                             "protocol": "protocol"
@@ -196,7 +196,7 @@
                     },
                     "exportAction": {
                         "primaryName": "请先上传文件",
-                        "fileName": "fsu.wsdl",
+                        "fileName": "su.wsdl",
                         "url": "/api/v3/xboard/export",
                         "method": "get",
                         "param_const": {
@@ -312,9 +312,9 @@
             "SC_port",
             "registerName",
             "registerPassword",
-            "FSU_ID",
-            "FSU_IP",
-            "FSU_port",
+            "SU_ID",
+            "SU_IP",
+            "SU_port",
             "SiteID",
             "RoomID",
             "SiteName",
@@ -328,10 +328,10 @@
             "SC_port",
             "registerName",
             "registerPassword",
-            "FSU_ID",
-            "FSU_IP",
-            "FSU_port",
-            "FSU_address",
+            "SU_ID",
+            "SU_IP",
+            "SU_port",
+            "SU_address",
             "SC_address",
             "SiteID",
             "RoomID",
@@ -340,7 +340,7 @@
             "FTP_port",
             "FTP_user",
             "FTP_password",
-            "FSU_wsdl",
+            "SU_wsdl",
             "SC_wsdl",
             "initMap"
         ]

@@ -42,10 +42,10 @@ class HNEPServer : public SoapServer {
 
   std::shared_ptr<UserData> TimeCheck(const std::shared_ptr<UserData>& req);
 
-  std::shared_ptr<UserData> GetFSUStatus(const std::shared_ptr<UserData>& req);
-  // std::shared_ptr<UserData> UpdateFSUInterval(const std::shared_ptr<UserData>& req);  //未使用
+  std::shared_ptr<UserData> GetSUInfo(const std::shared_ptr<UserData>& req);
+  // std::shared_ptr<UserData> UpdateSUInterval(const std::shared_ptr<UserData>& req);  //未使用
 
-  // std::shared_ptr<UserData> SetFSUReboot(const std::shared_ptr<UserData>& req);  //未使用
+  // std::shared_ptr<UserData> SetSUReboot(const std::shared_ptr<UserData>& req);  //未使用
 
   std::shared_ptr<UserData> GetDevConf(const std::shared_ptr<UserData>& req);
   std::shared_ptr<UserData> SetDevConfData(const std::shared_ptr<UserData>& req);
