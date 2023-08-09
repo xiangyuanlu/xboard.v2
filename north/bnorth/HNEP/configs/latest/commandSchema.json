@@ -177,17 +177,216 @@
     "description": "上报监控对象配置数据",
     "schema": {
         "required": [
-            "FSUID"
+            "DeviceID",
+            "DeviceName",
+            "SiteID",
+            "RoomID",
+            "SiteName",
+            "RoomName",
+            "DeviceType",
+            "DeviceSubType",
+            "Model",
+            "Brand",
+            "RateCapacity",
+            "Version",
+            "BeginRunTime",
+            "DevDescribe",
+            "ID",
+            "SignalNumber",
+            "SignalName",
+            "Type",
+            "Threshold",
+            "AlarmLevel",
+            "NMAlarmID",
+            "ConfRemark"
         ],
         "properties": {
-            "FSUID": {
-                "title": "SU编码",
+            "DeviceID": {
+                "title": "设备ID",
                 "type": "string",
                 "err:options": {
                     "required": "不能为空"
                 },
                 "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
                 "err:pattern": "不能全空或包含特殊字符"
+            },
+            "DeviceName": {
+                "title": "设备名称",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "SiteID": {
+                "title": "所属站点编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "RoomID": {
+                "title": "FSU物理机房编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "SiteName": {
+                "title": "设备所在站点名称",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "RoomName": {
+                "title": "设备所在机房名称",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "DeviceType": {
+                "title": "设备类型",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "DeviceSubType": {
+                "title": "设备子类型",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "Model": {
+                "title": "设备型号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "Brand": {
+                "title": "设备品牌",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "RateCapacity": {
+                "title": "额定容量",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "Version": {
+                "title": "版本",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "BeginRunTime": {
+                "title": "启用时间",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "DevDescribe": {
+                "title": "设备描述信息",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "ID": {
+                "title": "监控点ID",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "SignalNumber": {
+                "title": "同设备同类监控点顺序号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "SignalName": {
+                "title": "信号名称",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "Type": {
+                "title": "数据类型",
+                "type": "string",
+                "enum": ["1", "2", "3", "4"],
+                "enumNames": ["1", "2", "3", "4"]
+            },
+            "Threshold": {
+                "title": "门限值",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "AlarmLevel": {
+                "title": "告警级别",
+                "type": "string",
+                "enum": ["0", "1", "2", "3", "4"],
+                "enumNames": ["0", "1", "2", "3", "4"]
+            },
+            "NMAlarmID": {
+                "title": "网管告警编号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "ConfRemark": {
+                "title": "配置预留字段",
+                "type": "string"
             }
         }
     }
