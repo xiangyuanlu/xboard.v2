@@ -248,6 +248,11 @@ void HNEPClient::GetLoginInfo(std::string& userName, std::string& password) {
   password = m_SCConf.password;
 }
 
+//注册设备更新通知(clientMgr主动调用)
+void HNEPClient::RegisterResourceChanged(const std::string& id) {
+  m_context->resourceMgr->RegisterFinishNotice(id, [this](size_t) { SendDevConfData(); });
+}
+
 // 注册和其他持续业务
 void HNEPClient::Run() {
   //起一个线程名字

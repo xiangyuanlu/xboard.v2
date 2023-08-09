@@ -1,6 +1,9 @@
 #include "system.h"
 
 #include <arpa/inet.h>
+#include <net/if.h>
+#include <sys/ioctl.h>
+#include <sys/socket.h>
 #include <sys/sysinfo.h>
 #include <sys/time.h>
 #include <sys/vfs.h>
@@ -60,6 +63,36 @@ std::string GetTFCardPath() {
     }
   }
   return mountPath;
+}
+
+//获取网口MAC地址
+std::string GetMAC(const std::string &iface) {
+  int sock = socket(AF_INET, SOCK_DGRAM, 0);
+  if (sock == -1) {
+    perror("socket");
+    return "";
+  }
+
+  struct ifreq ifr;
+  std::strcpy(ifr.ifr_name, iface.c_str());
+
+  if (ioctl(sock, SIOCGIFHWADDR, &ifr) == -1) {
+    perror("ioctl");
+    close(sock);
+    return "";
+  }
+
+  close(sock);
+
+  unsigned char *mac = reinterpret_cast<unsigned char *>(ifr.ifr_hwaddr.sa_data);
+
+  std::stringstream ss;
+  ss << std::hex << std::uppercase << std::setfill('0');
+  for (int i = 0; i < 6; i++) {
+    ss << std::setw(2) << static_cast<int>(mac[i]);
+    if (i < 5) ss << ':';
+  }
+  return ss.str();
 }
 
 int Reboot() {
