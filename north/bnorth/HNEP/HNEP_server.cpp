@@ -37,8 +37,11 @@ bool HNEPServer::UpdateOption(const nlohmann::json& sourceJson) {
   auto SU_inputTemplateIt = sourceJson.find(HNEPDefine::SU_INPUT_TEMPLATE);
   auto SU_outputTemplateIt = sourceJson.find(HNEPDefine::SU_OUTPUT_TEMPLATE);
 
-  //如果报文模板参数都为空，就用wsdl解析报文模板
+  //如果报文模板参数都为空，则为新建
   if (SU_inputTemplateIt == sourceJson.end() || SU_outputTemplateIt == sourceJson.end()) {
+    //使用默认模板而不是wsdl文件解析
+    m_serverOption->inputTemplate = SUDefaultInputTemplate;
+    m_serverOption->outputTemplate = SUDefaultOutputTemplate;
     updateFlag = true;
   } else {
     // TODO：提高比较效率
@@ -147,6 +150,7 @@ std::shared_ptr<UserData> HNEPServer::GetData(const std::shared_ptr<UserData>& r
   if (reqInfo.devices.empty()) {
     m_context->resourceMgr->GetAllResource(respInfo);
   } else {
+    auto deviceSuccessCount = reqInfo.devices.size();
     for (const auto& deviceSpotIDs : reqInfo.devices) {
       bool getSuccess;
       if (deviceSpotIDs.TSignalIDs.empty()) {
@@ -154,17 +158,20 @@ std::shared_ptr<UserData> HNEPServer::GetData(const std::shared_ptr<UserData>& r
         getSuccess = m_context->resourceMgr->GetSpots(deviceSpotIDs.ID, respInfo);
       } else {
         //同时指定了设备和测点的情况
-        auto spids = deviceSpotIDs.GetSPIDS();
-        getSuccess = m_context->resourceMgr->GetSpots(deviceSpotIDs.ID, spids, respInfo);
+        getSuccess = m_context->resourceMgr->GetSpots(deviceSpotIDs.ID, deviceSpotIDs.GetSPIDS(), respInfo);
       }
-      //这里失败一定是设备ID不存在
       if (getSuccess) {
         respInfo.Values.devices.back().ID = deviceSpotIDs.ID;
       } else {
-        respInfo.Result = EnumResult::FAILURE;
+        deviceSuccessCount--;
       }
     }
+    //有失败的，则为设备ID错误
+    if (deviceSuccessCount != reqInfo.devices.size()) respInfo.FailureCause = EnumFailureCause::DEVICE_NOT_EXIST;
+    //没获取到设备，才设置为失败
+    if (deviceSuccessCount <= 0) respInfo.Result = EnumResult::FAILURE;
   }
+  if (respInfo.FailureCause.empty()) respInfo.FailureCause = NULL_VALUE;
   return std::make_shared<UserData>(respInfo);
 }
 
@@ -214,20 +221,23 @@ std::shared_ptr<UserData> HNEPServer::GetThreshold(const std::shared_ptr<UserDat
   if (reqInfo.devices.empty()) {
     m_context->resourceMgr->GetAllResource(respInfo);
   } else {
-    for (const auto& deviceID : reqInfo.devices) {
-      bool getSuccess = deviceID.ID.empty()
+    auto deviceSuccessCount = reqInfo.devices.size();
+    for (const auto& deviceSpotIDs : reqInfo.devices) {
+      bool getSuccess = deviceSpotIDs.ID.empty()
                             //获取指定设备全部测点的情况
-                            ? m_context->resourceMgr->GetSpots(deviceID.ID, respInfo)
+                            ? m_context->resourceMgr->GetSpots(deviceSpotIDs.ID, respInfo)
                             //同时指定了设备和测点的情况
-                            : m_context->resourceMgr->GetSpots(deviceID.ID, deviceID.GetSPIDS(), respInfo);
-      //这里失败一定是设备ID不存在
+                            : m_context->resourceMgr->GetSpots(deviceSpotIDs.ID, deviceSpotIDs.GetSPIDS(), respInfo);
       if (getSuccess) {
-        respInfo.Values.devices.back().ID = deviceID.ID;
+        respInfo.Values.devices.back().ID = deviceSpotIDs.ID;
       } else {
-        // respInfo.FailureCode = EnmuFailure::DEVICEID_ERROR;
-        respInfo.Result = EnumResult::FAILURE;
+        deviceSuccessCount--;
       }
     }
+    //有失败的，则为设备ID错误
+    if (deviceSuccessCount != reqInfo.devices.size()) respInfo.FailureCause = EnumFailureCause::DEVICE_NOT_EXIST;
+    //没获取到设备，才设置为失败
+    if (deviceSuccessCount <= 0) respInfo.Result = EnumResult::FAILURE;
   }
   return std::make_shared<UserData>(respInfo);
 }
@@ -240,12 +250,12 @@ std::shared_ptr<UserData> HNEPServer::GetThreshold(const std::shared_ptr<UserDat
 //   respInfo.SUID = reqInfo.SUID;
 //   respInfo.Result = EnumResult::SUCCESS;
 //   for (auto& device : reqInfo.Values.devices) {
-//     auto deviceID = device.ID;
+//     auto deviceSpotIDs = device.ID;
 //     DeviceSetResults retDevices;
-//     retDevices.ID = deviceID;
+//     retDevices.ID = deviceSpotIDs;
 //     for (auto& spot : device.TThreshold) {
 //       auto spid = hnep_util::CombineID(spot.ID, spot.SignalNumber);
-//       if (m_context->resourceMgr->SetSpot(deviceID, spid, spot)) {
+//       if (m_context->resourceMgr->SetSpot(deviceSpotIDs, spid, spot)) {
 //         retDevices.SuccessList.push_back({spot.ID, spot.SignalNumber});
 //       } else {
 //         retDevices.FailList.push_back({spot.ID, spot.SignalNumber});
@@ -375,11 +385,11 @@ std::shared_ptr<UserData> HNEPServer::GetSUInfo(const std::shared_ptr<UserData>&
   respInfo.SUID = reqInfo.SUID;
   respInfo.Result = EnumResult::SUCCESS;
   std::stringstream cpuStream, memStream;
-  cpuStream << std::fixed << std::setprecision(2) << xbrother::util::GetCpuUsageRatio() << "%";
-  memStream << std::fixed << std::setprecision(2) << xbrother::util::GetMemoryUsageRatio1() << "%";
-  respInfo.tSUStatus.CPUUsage = atof(cpuStream.str().c_str());
-  respInfo.tSUStatus.MEMUsage = atof(memStream.str().c_str());
-  respInfo.tSUStatus.HardDiskUsage = 0.f;
+  cpuStream << std::fixed << std::setprecision(2) << xbrother::util::GetCpuUsageRatio();
+  memStream << std::fixed << std::setprecision(2) << xbrother::util::GetMemoryUsageRatio1();
+  respInfo.tSUStatus.CPUUsage = cpuStream.str().c_str();
+  respInfo.tSUStatus.MEMUsage = memStream.str().c_str();
+  // respInfo.tSUStatus.HardDiskUsage;
 
   return std::make_shared<UserData>(respInfo);
 }
@@ -449,21 +459,25 @@ std::shared_ptr<UserData> HNEPServer::GetStorageRule(const std::shared_ptr<UserD
   if (reqInfo.devices.empty()) {
     m_context->resourceMgr->GetAllResource(respInfo);
   } else {
-    for (const auto& deviceID : reqInfo.devices) {
-      bool getSuccess = deviceID.ID.empty()
+    auto deviceSuccessCount = reqInfo.devices.size();
+    for (const auto& deviceSpotIDs : reqInfo.devices) {
+      bool getSuccess = deviceSpotIDs.ID.empty()
                             //获取指定设备全部测点的情况
-                            ? m_context->resourceMgr->GetSpots(deviceID.ID, respInfo)
+                            ? m_context->resourceMgr->GetSpots(deviceSpotIDs.ID, respInfo)
                             //同时指定了设备和测点的情况
-                            : m_context->resourceMgr->GetSpots(deviceID.ID, deviceID.GetSPIDS(), respInfo);
-      //这里失败一定是设备ID不存在
+                            : m_context->resourceMgr->GetSpots(deviceSpotIDs.ID, deviceSpotIDs.GetSPIDS(), respInfo);
       if (getSuccess) {
-        respInfo.Values.devices.back().ID = deviceID.ID;
+        respInfo.Values.devices.back().ID = deviceSpotIDs.ID;
       } else {
-        // respInfo.FailureCode = EnmuFailure::DEVICEID_ERROR;
-        respInfo.Result = EnumResult::FAILURE;
+        deviceSuccessCount--;
       }
     }
+    //有失败的，则为设备ID错误
+    if (deviceSuccessCount != reqInfo.devices.size()) respInfo.FailureCause = EnumFailureCause::DEVICE_NOT_EXIST;
+    //没获取到设备，才设置为失败
+    if (deviceSuccessCount <= 0) respInfo.Result = EnumResult::FAILURE;
   }
+  if (respInfo.FailureCause.empty()) respInfo.FailureCause = NULL_VALUE;
   return std::make_shared<UserData>(respInfo);
 }
 
@@ -475,12 +489,12 @@ std::shared_ptr<UserData> HNEPServer::GetStorageRule(const std::shared_ptr<UserD
 //   respInfo.SUID = reqInfo.SUID;
 //   respInfo.Result = EnumResult::SUCCESS;
 //   for (auto& device : reqInfo.Values.devices) {
-//     auto deviceID = device.ID;
+//     auto deviceSpotIDs = device.ID;
 //     DeviceSetResults retDevices;
-//     retDevices.ID = deviceID;
+//     retDevices.ID = deviceSpotIDs;
 //     for (auto& spot : device.TStorageRule) {
 //       auto spid = hnep_util::CombineID(spot.ID, spot.SignalNumber);
-//       if (m_context->resourceMgr->SetSpot(deviceID, spid, spot)) {
+//       if (m_context->resourceMgr->SetSpot(deviceSpotIDs, spid, spot)) {
 //         retDevices.SuccessList.push_back({spot.ID, spot.SignalNumber});
 //       } else {
 //         retDevices.FailList.push_back({spot.ID, spot.SignalNumber});

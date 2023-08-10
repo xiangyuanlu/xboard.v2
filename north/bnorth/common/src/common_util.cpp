@@ -46,7 +46,7 @@ bool ParseJsonFile(const std::string& filePath, std::string& result) {
   return true;
 }
 
-bool SaveJsonFile(const std::string& filePath, const std::string& content) {
+bool SaveString(const std::string& filePath, const std::string& content) {
   std::ofstream file(filePath);
   if (!file.is_open()) return false;
   file << content;

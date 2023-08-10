@@ -64,12 +64,12 @@ class HNEPClient : public BClient, public FailedAlarmRecorder {
 
   bool ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms);
 
+  bool SendDevConfData(const SendDevConfDataInfo& reqInfo);
+
   //该客户端是否在目标IP注册
   bool LoginInIP(const std::string& targetIP) { return targetIP == m_SCConf.IP; }
 
   void GetLoginInfo(std::string& userName, std::string& password);
-
-  void RegisterResourceChanged(const std::string& id);
 
  private:
   void Run();

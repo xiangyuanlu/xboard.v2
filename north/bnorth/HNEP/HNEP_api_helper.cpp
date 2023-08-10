@@ -141,17 +141,7 @@ bool HNEPApiHelper::CheckUploadedFile(const XnorthOption& northOption, std::stri
   nlohmann::json optionJson = nlohmann::json::parse(northOption.option());
   //若上传过新的文件，前端在提交文件名的值的时候会添加一个隐藏符号来标识更新过文件
   //由于连接信息并不会显示文件名称,失败时直接将文件改成默认名称即可
-  // SC WSDL文件先不管,防止id冲突时文件放错目录
-  auto SU_wsdlNameIt = optionJson.find(HNEPDefine::SU_WSDL);
   auto initMapNameIt = optionJson.find(HNEPDefine::INIT_MAP);
-  if (SU_wsdlNameIt != optionJson.end() && !SU_wsdlNameIt->empty()) {
-    const std::string& fileName = m_context->cfg->commonConf.serverConf.SUwsdlName;
-    if (m_baseHepler.CheckUploadedFile(*SU_wsdlNameIt, fileName, HNEPDefine::DEFAULT_FILE_NAME)) {
-      loadFlag = true;
-      optionJson[HNEPDefine::SU_WSDL] = fileName;
-    }
-  }
-
   if (initMapNameIt != optionJson.end() && !initMapNameIt->empty()) {
     const std::string& fileName = m_context->cfg->commonConf.fileConf.initMap;
     if (m_baseHepler.CheckUploadedFile(*initMapNameIt, fileName, HNEPDefine::DEFAULT_FILE_NAME)) {
