@@ -161,7 +161,7 @@ struct TSignal : public ISpotContainer<SpotAttr> {
         AlarmLevel(EnumLevel(atoi(args["AlarmLevel"].get<std::string>().c_str()))),
         NMAlarmID(args["NMAlarmID"]) {}
 
-  XPACK(O(ID, SignalNumber, SignalName, Type, Threshold, AlarmLevel, NMAlarmID));
+  XPACK(X(F(ATTR), ID, SignalNumber, SignalName, Type, Threshold, AlarmLevel, NMAlarmID));
 };
 
 //监控点信号配置列表

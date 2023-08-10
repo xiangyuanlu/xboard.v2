@@ -411,12 +411,6 @@ std::shared_ptr<UserData> HNEPServer::GetDevConf(const std::shared_ptr<UserData>
   GetDevConfAckInfo respInfo;
   TDevConf tDevConf;
   if (m_context->resourceMgr->GetDeviceSpots(reqInfo.DeviceID, tDevConf)) {
-    //全局信息
-    tDevConf.SiteID = m_context->cfg->localInfoConf.SiteID;
-    tDevConf.RoomID = m_context->cfg->localInfoConf.RoomID;
-    tDevConf.SiteName = m_context->cfg->localInfoConf.SiteName;
-    tDevConf.RoomName = m_context->cfg->localInfoConf.RoomName;
-
     respInfo.Values.devices.emplace_back(tDevConf);
     respInfo.Result = EnumResult::SUCCESS;
     respInfo.FailureCause = NULL_VALUE;
