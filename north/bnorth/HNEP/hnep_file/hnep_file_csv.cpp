@@ -103,6 +103,7 @@ int HNEPFileCsv::Init(const std::string& path, const std::string& SUID) {
   m_historyFileCfg.filePath = m_saveFileCfg.basePath + "/Measurement/" + m_date;
 
   xbrother::util::MakePath(m_alarmFileCfg.filePath);
+  xbrother::util::MakePath(m_historyFileCfg.filePath);
   std::string strAlarmIndex = m_alarmFileCfg.filePath + "/AlarmIndex.txt";
   std::ifstream AlarmFile(strAlarmIndex);
   if (AlarmFile.is_open()) {
@@ -110,7 +111,7 @@ int HNEPFileCsv::Init(const std::string& path, const std::string& SUID) {
     std::getline(AlarmFile, line);
     m_alarmFileCfg.fileIndex = atoi(line.c_str());
   }
-  std::string strHisPath = m_historyFileCfg.filePath + "/HisIndex.txt";
+  std::string strHisPath = m_historyFileCfg.filePath + "/HistoryIndex.txt";
   std::ifstream hisFile(strHisPath);
   if (hisFile.is_open()) {
     std::string line;
@@ -189,7 +190,7 @@ int HNEPFileCsv::SaveEvent(const std::string& path, const BaseData& data) {
 
     //文件分割
     if (m_alarmFileCfg.totalSize >= size_t(m_saveFileCfg.splitSize * 1024)) {
-      std::string strHistoryPath = m_alarmFileCfg.filePath + "/HistoryIndex.txt";
+      std::string strHistoryPath = m_alarmFileCfg.filePath + "/AlarmIndex.txt";
       std::ofstream outIndex(strHistoryPath);
       outIndex << ++m_alarmFileCfg.fileIndex;
       m_alarmFileCfg.curFile = m_SUID + "_alarm" + std::to_string(m_alarmFileCfg.fileIndex) + ".csv";

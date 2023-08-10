@@ -223,6 +223,7 @@ bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
   SoapMessage req({HNEPPkType::SEND_ALARM, ""}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
   if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
+    OnFailedAlarmChecked(toSendSize);
     UploadAlarmAckInfo ackInfo;
     resp.userData->GetObject(ackInfo);
     if (ackInfo.Result == EnumResult::SUCCESS) {

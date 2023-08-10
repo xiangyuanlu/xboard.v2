@@ -5,7 +5,7 @@ namespace xboard {
 
 void StorageDataConvert::BStorageRule2Json(const BStorageRule &objRule, std::string &strRule) {
   nlohmann::json js;
-  js["reid"] = objRule.reId;
+  js["reId"] = objRule.reId;
   js["ruleId"] = objRule.ruleId;
   js["absoluteVal"] = objRule.absoluteVal;
   js["percentVal"] = objRule.percentVal;
@@ -17,6 +17,7 @@ void StorageDataConvert::BStorageRule2Json(const BStorageRule &objRule, std::str
   js["SPType"] = objRule.SPType;
   js["deviceName"] = objRule.deviceName;
   js["deviceId"] = objRule.deviceId;
+  js["SPNum"] = objRule.SPNum;
 
   strRule = js.dump();
 }
@@ -28,8 +29,11 @@ void StorageDataConvert::Json2BStorageRule(const std::string &strRule, BStorageR
   if (js.contains("reId")) {
     objRule.reId = js["reId"].get<std::string>();
   }
-  if (js.contains("signalNum")) {
-    objRule.ruleId = js["ruleId"].get<int>();
+  if (js.contains("ruleId")) {
+    objRule.ruleId = js["ruleId"].get<string>();
+  }
+  if (js.contains("SPNum")) {
+    objRule.SPNum = js["SPNum"].get<string>();
   }
   if (js.contains("absoluteVal")) {
     objRule.absoluteVal = js["absoluteVal"].get<float>();
@@ -70,7 +74,8 @@ void StorageDataConvert::Json2BStorageRule(const std::string &strRule, BStorageR
 void StorageDataConvert::BitchBStorage2Json(const BStorageRule &objRule, nlohmann::json &ruleMap) {
   nlohmann::json js;
   nlohmann::json jsRule;
-  js["reid"] = objRule.reId;
+  js["reId"] = objRule.reId;
+  jsRule["reId"] = objRule.reId;
   jsRule["ruleId"] = objRule.ruleId;
   jsRule["absoluteVal"] = objRule.absoluteVal;
   jsRule["percentVal"] = objRule.percentVal;
@@ -82,6 +87,7 @@ void StorageDataConvert::BitchBStorage2Json(const BStorageRule &objRule, nlohman
   jsRule["SPType"] = objRule.SPType;
   jsRule["deviceName"] = objRule.deviceName;
   jsRule["deviceId"] = objRule.deviceId;
+  jsRule["SPNum"] = objRule.SPNum;
   js["rule"] = jsRule.dump();
   ruleMap.push_back(js);
 }
