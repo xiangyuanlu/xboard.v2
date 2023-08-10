@@ -42,7 +42,7 @@ bool EventInfo2SaveEventInfo(std::shared_ptr<EventInfo>& eventInfo, HEEPEventDat
   data.AlarmLevel = std::to_string(int(eventInfo->level));
   data.AlarmRemark = "";  //预留字段,不赋值
   data.AlarmTime = util::GetLocalTime(eventInfo->state.createtime);
-  data.EventValue = atof(eventInfo->state.snapshot.c_str());
+  data.EventValue = eventInfo->state.snapshot;
   data.ID = signalID;
 
   data.deviceId = deviceID;
@@ -60,7 +60,7 @@ bool RuleID2SpotInfo(const std::string& ruleID, std::string& deviceID, std::stri
   }
   deviceID = ruleID.substr(0, deviceIndex);
   auto subStr = ruleID.substr(deviceIndex + 1);
-  auto singnalIndex = ruleID.find("-");
+  auto singnalIndex = subStr.find("-");
   if (singnalIndex == std::string::npos) {
     //不属于B接口配置的告警规则,无法从ruleId获取DeviceID和SPID
     return false;

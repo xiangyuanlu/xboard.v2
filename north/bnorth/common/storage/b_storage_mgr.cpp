@@ -63,7 +63,7 @@ int StorageMgr::CheckNewDay() {
 }
 
 int StorageMgr::UpdateFilePath() { return SUCCESS_X; }
-int StorageMgr::SaveEvent(const BaseData &data){return SUCCESS_X;}
+int StorageMgr::SaveEvent(const BaseData &data) { return SUCCESS_X; }
 
 std::string StorageMgr::GetHistoryDataPath() { return m_filePath; }
 
@@ -104,7 +104,7 @@ int StorageMgr::BatchAddStorage(const std::string &ruleMap) {
     return PARAMS_ERROR;
   }
   for (auto &ruleJs : jsRuleMap) {
-    std::string strID = ruleJs["reid"];
+    std::string strID = ruleJs["reId"];
     std::string strRule = ruleJs["rule"];
     auto stoageHandle = CreateStorage(strRule);
     if (stoageHandle) m_reid2Storage[strID] = stoageHandle;
