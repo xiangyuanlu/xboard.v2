@@ -78,6 +78,7 @@ void CTCCFileXml::SaveConf2File(const std::string filePath, const std::string sa
 
   std::ofstream outFile(filePath);
   outFile << jsCfg.dump(4);
+  outFile.close();
 }
 
 int CTCCFileXml::Init(const std::string& path, const std::string& SUID) {
@@ -131,6 +132,7 @@ int CTCCFileXml::Init(const std::string& path, const std::string& SUID) {
     std::string line;
     std::getline(historyFile, line);
     m_historyIndex = atoi(line.c_str());
+    historyFile.close();
   }
   std::string strHisPath = m_filePath + "/HisIndex.txt";
   std::ifstream hisFile(strHisPath);
@@ -138,6 +140,7 @@ int CTCCFileXml::Init(const std::string& path, const std::string& SUID) {
     std::string line;
     std::getline(hisFile, line);
     m_hisIndex = atoi(line.c_str());
+    hisFile.close();
   }
   m_strHisFile = "HisData" + std::to_string(m_hisIndex) + ".xml";
   m_strHistoryFile = "HistoryData" + std::to_string(m_historyIndex) + ".xml";

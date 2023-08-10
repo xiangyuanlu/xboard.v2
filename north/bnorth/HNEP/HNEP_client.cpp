@@ -196,13 +196,17 @@ bool HNEPClient::UploadAlarms(std::vector<std::shared_ptr<TAlarm>> alarms) {
       Info("bnorth: {} upload {} alarms to {} success", m_SCConf.name, toSendSize, m_SCConf.URL);
       return true;
     } else {
-      Error("bnorth: SUClient {} upload current {} alarms to {} failed", m_SCConf.name, toSendSize, m_SCConf.URL);
+      Error("bnorth: {} upload alarms to {} success ,but sc return failure. failurecause:{}", m_SCConf.name,
+            m_SCConf.URL, ackInfo.FailureCause);
     }
+  } else {
+    Error("bnorth: SUClient {} upload alarms to {} failed, http status:{}", m_SCConf.name, m_SCConf.URL, resp.status);
   }
+
   for (auto& alarmPtr : alarms) {
     MarkAlarmDisconnected(alarmPtr->SerialNo);
   }
-  Error("bnorth: SUClient {} upload alarms to {} failed, http status:{}", m_SCConf.name, m_SCConf.URL, resp.status);
+
   return false;
 }
 

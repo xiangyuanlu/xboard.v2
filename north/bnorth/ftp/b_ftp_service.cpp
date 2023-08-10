@@ -8,12 +8,6 @@
 #include <iostream>
 #include <nlohmann/json.hpp>
 
-// #include "pkg/error/error_code.h"
-// #include "pkg/util/file/file.h"
-// #include "pkg/util/log/log.h"
-
-// namespace xbrother {
-// namespace xboard {
 BFtpService::BFtpService() {}
 BFtpService::~BFtpService() {}
 
@@ -38,7 +32,6 @@ int BFtpService::Init(const std::string &cfgPath) {
 
 int BFtpService::LoadConfig() {
   if (access(m_cfgPath.c_str(), F_OK) != F_OK) {
-    // Error("ftp config not exst!");
     std::cout << "ftp config not exst!" << std::endl;
     return -1;
   }
@@ -46,7 +39,6 @@ int BFtpService::LoadConfig() {
   nlohmann::json jsFtpCfg;
   std::ifstream file(m_cfgPath);
   if (!file.is_open()) {
-    // Error("open ftpconfig not exit!");
     std::cout << "open ftpconfig not exit!" << std::endl;
     return -1;
   }
@@ -54,7 +46,6 @@ int BFtpService::LoadConfig() {
   try {
     file >> jsFtpCfg;
     if (jsFtpCfg.is_discarded()) {
-      // Error("parse json error");
       std::cout << "parse json error" << std::endl;
       return -1;
     }
@@ -107,7 +98,6 @@ int BFtpService::LoadConfig() {
       }
     }
   } catch (const std::exception &e) {
-    // Error("parse ftpconfig error:{}", e.what());
     std::cout << "parse ftpconfig error:" << e.what() << std::endl;
     return -1;
   }
@@ -161,24 +151,15 @@ int BFtpService::StartServer(int thrdNum) {
   return 0;
 }
 
-int BFtpService::StopServer() {
-  // m_ftpServer->stop();
-  // system("killall ftpserver");
-  return 0;
-}
+int BFtpService::StopServer() { return 0; }
 
 int main(int argc, char *argv[]) {
   std::string strPath;
   if (argc > 1) {
     strPath = argv[1];
-    std::cout << "cfgPath:" << strPath << std::endl;
   } else {
-#if defined(__x86_64)
-    strPath = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/CTCCBNorth/ftp_config.json";
-    std::cout << "strPath:" << strPath << std::endl;
-#else
-    strPath = "/xbrother/app/xtemplate/norths/CTCCBNorth/ftp_config.json";
-#endif
+    std::cout << "config path is empty" << std::endl;
+    return -1;
   }
   std::cout << "strPath:" << strPath << std::endl;
   BFtpService server;
