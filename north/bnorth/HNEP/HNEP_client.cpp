@@ -183,6 +183,7 @@ bool HNEPClient::CommandLog(const std::string& reqArgs, std::string& result) {
 bool HNEPClient::UploadAlarms(std::vector<std::shared_ptr<TAlarm>> alarms) {
   auto toSendSize = alarms.size();
   UploadAlarmInfo reqInfo;
+  reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
   for (auto alarmPtr : alarms) {
     reqInfo.Values.TAlarmList.push_back(*alarmPtr);
   }
