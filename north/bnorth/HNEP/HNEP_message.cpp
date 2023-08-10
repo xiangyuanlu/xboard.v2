@@ -117,25 +117,14 @@ void TDevConf::SetDevice(DeviceAttr& deviceResource) {
   deviceResource.ConfRemark = ConfRemark;
 }
 
-// 加载指定的部分测点时，可能失败，失败时将SPID列入失败列表
+// 加载指定的部分测点时，可能失败(实际上不存在这种使用场景)
 bool GetDataAckInfo::LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) {
   DeviceTSemaphores deviceTSemaphores;
-  bool someFailed = false;
   for (auto& spotIt : spotNodes) {
     TSemaphore tSemaphore;
-    if (tSemaphore.LoadSpot(spotIt.second)) {
-      deviceTSemaphores.TSemaphores.emplace_back(tSemaphore);
-    } else {
-      someFailed = true;
-      // FailureCause += (spotIt.first + ":" + EnmuFailure::SPID_ERROR + ";");
-    }
+    if (tSemaphore.LoadSpot(spotIt.second)) deviceTSemaphores.TSemaphores.emplace_back(tSemaphore);
   }
   Values.devices.emplace_back(deviceTSemaphores);
-  //如果没有其他错误，设置成SPID_ERROR
-  // if (someFailed && FailureCode.empty()) {
-  //   FailureCode = EnmuFailure::SPID_ERROR;
-  //   Result = EnumResult::FAILURE;
-  // }
   return true;
 }
 

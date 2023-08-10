@@ -68,9 +68,9 @@ bool HNEPClient::UpdateOption(const nlohmann::json& sourceJson) {
 
   auto SC_inputTemplateIt = sourceJson.find(HNEPDefine::SC_INPUT_TEMPLATE);
   auto SC_outputTemplateIt = sourceJson.find(HNEPDefine::SC_OUTPUT_TEMPLATE);
-  //如果报文模板参数都为空，就用wsdl解析报文模板
+  //如果报文模板参数都为空，就用默认报文模板
   if (SC_inputTemplateIt == sourceJson.end() || SC_outputTemplateIt == sourceJson.end()) {
-    if (!m_soapTemplateMgr.UpdateFromWSDL()) return false;
+    if (!m_soapTemplateMgr.UpdateTemplate(SCDefaultInputTemplate, SCDefaultOutputTemplate)) return false;
   } else {
     if (!m_soapTemplateMgr.UpdateTemplate(*SC_inputTemplateIt, *SC_outputTemplateIt)) return false;
   }

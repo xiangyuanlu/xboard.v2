@@ -136,5 +136,45 @@ struct SpotAttr {
   std::string StorageRefTime;  //存储参考时间
 };
 
+//默认soap消息模板写死(我方湖南电力消息模板没按wsdl来)
+// PS:创建后可在详情中修改
+
+const std::string SUDefaultInputTemplate = R"(
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:tns="http://FSUService.electricpower.com" xmlns:soapenc="http://schemas.xmlsoap.org/soap/encoding/">
+  <soapenv:Body soapenv:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+    <tns:invokeRequest>
+      <xmlData xsi:type="soapenc:string"></xmlData>
+    </tns:invokeRequest>
+  </soapenv:Body>
+</soapenv:Envelope>
+)";
+
+const std::string SUDefaultOutputTemplate = R"(
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:tns="http://FSUService.electricpower.com" xmlns:soapenc="http://schemas.xmlsoap.org/soap/encoding/">
+  <soapenv:Body soapenv:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+    <tns:invokeResponse>
+      <invokeReturn xsi:type="soapenc:string"></invokeReturn>
+    </tns:invokeResponse>
+  </soapenv:Body>
+</soapenv:Envelope>
+)";
+
+const std::string SCDefaultInputTemplate = R"(
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:tns="http://LSCService.electricpower.com" xmlns:soapenc="http://schemas.xmlsoap.org/soap/encoding/">
+  <soapenv:Body soapenv:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+    <tns:invoke>
+      <xmlData xsi:type="soapenc:string"></xmlData>
+    </tns:invoke>
+  </soapenv:Body>
+</soapenv:Envelope>
+)";
+
+//别问我为什么SC输入输出模板是相同的，我也想问！！！
+
+const std::string SCDefaultOutputTemplate = SCDefaultInputTemplate;
+
 }  // namespace xboard
 }  // namespace xbrother

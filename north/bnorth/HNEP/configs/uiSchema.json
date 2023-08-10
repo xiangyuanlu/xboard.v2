@@ -109,7 +109,7 @@
                 "err:pattern": "必须为0到65535之间的数字"
             },
             "SU_address": {
-                "default": "/services/SUService",
+                "default": "/services/FSUService",
                 "ui:hidden": true,
                 "type": "string"
             },
@@ -161,101 +161,10 @@
                 "ui:hidden": true,
                 "type": "string"
             },
-            "SU_wsdl": {
-                "title": "SU的WSDL文件",
-                "type": "string",
-                "default": "请先上传文件",
-                "ui:widget": "schemaButton",
-                "ui:options": {
-                    "style": {
-                        "width": "100%"
-                    }
-                },
-                "ui:props": {
-                    "type": "upload",
-                    "text": "上传",
-                    "importAction": {
-                        "fileSuffix": [".wsdl", "xml"],
-                        "availableBeforeCreate": true,
-                        "url": "/api/v3/xboard/import",
-                        "method": "post",
-                        "param_const": {
-                            "app": "xnorth",
-                            "option": "su.wsdl"
-                        },
-                        "param_variable": {
-                            "protocol": "protocol"
-                        }
-                    },
-                    "textStyle": {
-                        "padding": "5px",
-                        "background": "#EFF5F9",
-                        "padding-left": "10px",
-                        "padding-right": "10px",
-                        "border-radius": "3px"
-                    },
-                    "exportAction": {
-                        "primaryName": "请先上传文件",
-                        "fileName": "su.wsdl",
-                        "url": "/api/v3/xboard/export",
-                        "method": "get",
-                        "param_const": {
-                            "app": "xnorth",
-                            "option": "su.wsdl"
-                        },
-                        "param_variable": {
-                            "protocol": "protocol"
-                        }
-                    }
-                }
-            },
-            "SC_wsdl": {
-                "title": "SC的WSDL文件",
-                "type": "string",
-                "default": "请先上传文件",
-                "ui:widget": "schemaButton",
-                "ui:options": {
-                    "style": {
-                        "width": "100%"
-                    }
-                },
-                "ui:props": {
-                    "type": "upload",
-                    "text": "上传",
-                    "importAction": {
-                        "fileSuffix": [".wsdl", "xml"],
-                        "availableBeforeCreate": true,
-                        "url": "/api/v3/xboard/import",
-                        "method": "post",
-                        "param_const": {
-                            "app": "xnorth",
-                            "option": "sc.wsdl"
-                        },
-                        "param_variable": {
-                            "protocol": "protocol"
-                        }
-                    },
-                    "textStyle": {
-                        "padding": "5px",
-                        "background": "#EFF5F9",
-                        "padding-left": "10px",
-                        "padding-right": "10px",
-                        "border-radius": "3px"
-                    },
-                    "exportAction": {
-                        "primaryName": "请先上传文件",
-                        "fileName": "sc.wsdl",
-                        "url": "/api/v3/xboard/export",
-                        "method": "get",
-                        "param_const": {
-                            "app": "xnorth",
-                            "option": "sc.wsdl"
-                        },
-                        "param_variable": {
-                            "protocol": "protocol"
-                        }
-                    }
-                }
+            "CreateFlag": {
+                "default": true,
+                "ui:hidden": true,
+                "type": "boolean"
             },
             "initMap": {
                 "title": "配置点表",
@@ -342,6 +251,7 @@
             "FTP_password",
             "SU_wsdl",
             "SC_wsdl",
+            "CreateFlag",
             "initMap"
         ]
     }

@@ -70,37 +70,15 @@ int HNEPCenter::UpdateOption(const XnorthOption& option) {
     return PARAMS_ERROR;
   };
 
-  auto SU_wsdlNameIt = optionJson.find(HNEPDefine::SU_WSDL);
+  auto createFlagIt = optionJson.find("CreateFlag");
   //检查是否重复创建
-  if (SU_wsdlNameIt != optionJson.end() && clientPtr) {
-    //只有在创建时上传SU WSDL文件，如果文件名存在且客户端也存在，则认为冲突
+  if (createFlagIt != optionJson.end() && clientPtr) {
+    //查找一个在创建前才有的属性，如果这个属性存在且客户端也存在，则认为冲突
     Error("bnorth: confilct id: ", option.id());
     return NORTH_ALREAD_EXIST;
   }
-  auto SC_wsdlNameIt = optionJson.find(HNEPDefine::SC_WSDL);
   auto initMapNameIt = optionJson.find(HNEPDefine::INIT_MAP);
   //在前端页面重复提交时检查文件：如果文件名提示更新了文件，则检查相应文件是否存在
-  if (((SU_wsdlNameIt != optionJson.end()) && (*SU_wsdlNameIt != m_cfg->commonConf.serverConf.SUwsdlName))) {
-    if (HNEPDefine::DEFAULT_FILE_NAME == *SU_wsdlNameIt) return CONFIG_FILE_NOT_FOUND;
-    auto path = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
-    if (access(path.c_str(), F_OK) != F_OK) {
-      Error("bnorth: SU wsdl file should be uploaded but {} not found", path);
-      return CONFIG_FILE_NOT_FOUND;
-    }
-  }
-  if (((SC_wsdlNameIt != optionJson.end()) && (*SC_wsdlNameIt != m_cfg->commonConf.clientConf.SCwsdlName))) {
-    if (HNEPDefine::DEFAULT_FILE_NAME == *SC_wsdlNameIt) return CONFIG_FILE_NOT_FOUND;
-    // SC WSDL文件,此时再放到对应客户端目录下,防止ID冲突前移动导致文件丢失
-    auto path = m_cfg->commonConf.BNorthHome + "temp/" + m_cfg->commonConf.clientConf.SCwsdlName;
-    if (access(path.c_str(), F_OK) == F_OK) {
-      std::string targetDir = m_cfg->commonConf.BNorthHome + option.id() + "/";
-      std::string cmd = "mkdir -p " + targetDir + ";mv " + path + " " + targetDir;
-      if (0 != system(cmd.c_str())) {
-        Error("bnorth: execute command {} to mv SC wsdl file error", cmd);
-        return CONFIG_ERROR;
-      }
-    }
-  }
   if (((initMapNameIt != optionJson.end()) && (*initMapNameIt != m_cfg->commonConf.fileConf.initMap))) {
     if (HNEPDefine::DEFAULT_FILE_NAME == *initMapNameIt) return CONFIG_FILE_NOT_FOUND;
     auto path = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
@@ -126,10 +104,12 @@ int HNEPCenter::UpdateOption(const XnorthOption& option) {
 
 //删除北向配置
 int HNEPCenter::DeleteOption(const XnorthOption& option) {
-  m_clientMgr->DeleteClient(option.id());
-  if (m_clientMgr->Empty()) {
+  if (m_clientMgr->ExistClient(option.id()) && m_clientMgr->ClientNum() <= 1) {
+    //只剩该客户端了，直接清空
     Release();
+    return SUCCESS_X;
   }
+  m_clientMgr->DeleteClient(option.id());
   return SUCCESS_X;
 }
 

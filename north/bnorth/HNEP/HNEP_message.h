@@ -131,9 +131,9 @@ struct TAlarm {
 
 // SU状态参数
 struct TSUStatus {
-  float CPUUsage;       // CPU使用率
-  float MEMUsage;       //内存使用率
-  float HardDiskUsage;  // SU硬盘占用率（含SD卡等存储介质）
+  std::string CPUUsage;       // CPU使用率
+  std::string MEMUsage;       // 内存使用率
+  std::string HardDiskUsage;  // SU硬盘占用率（含SD卡等存储介质）
   XPACK(O(CPUUsage, MEMUsage, HardDiskUsage));
 };
 

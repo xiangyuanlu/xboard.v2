@@ -120,6 +120,8 @@ bool SoapServer::StartHttpServer() {
 bool SoapServer::StopHttpServer() {
   if (m_http_server) m_http_server->stop();
   if (m_listenThread.joinable()) m_listenThread.join();
+  //释放资源，防止持续占用端口
+  m_http_server.reset();
   return true;
 }
 
