@@ -114,7 +114,7 @@ int BApiHelper::SetCommandArg(const std::string& dirPath, const std::string& com
   if (endPos == std::string::npos) return PARAMS_ERROR;
   auto pkType = commandArgs.substr(pos + 1, endPos - pos - 1);
   auto path = dirPath + "/" + pkType + ".args";
-  if (!bnorth_util::SaveJsonFile(path, commandArgs)) return UNKNOW_ERROR;
+  if (!bnorth_util::SaveString(path, commandArgs)) return UNKNOW_ERROR;
   return SUCCESS_X;
 }
 

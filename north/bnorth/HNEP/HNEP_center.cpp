@@ -24,17 +24,11 @@ int HNEPCenter::InitNorth(INorthPlatform* pl) {
 
   if (!InitConfig()) return CONFIG_FILE_NOT_FOUND;
   //必要模块的初始化
-  m_resourceMgr = std::make_shared<HNEPResourceMgr>();
-  m_clientMgr = std::make_unique<HNEPClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
-  auto indexPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.indexConfig;
   auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
   auto fileParamPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
-  if (!m_resourceMgr->Init(indexPath, &m_spotCache)) {
-    Error("bnorth: resource index config failed, source file:{}", indexPath);
-    return CONFIG_ERROR;
-  }
-
   m_storageMgr = std::make_unique<HNEPStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.SUID);
+  m_resourceMgr = std::make_shared<HNEPResourceMgr>();
+  m_clientMgr = std::make_unique<HNEPClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
   m_alarmMgr = std::make_unique<BAlarmMgr>();
   m_ruleMgr = std::make_unique<HNEPRuleDispatch>();
 
@@ -45,6 +39,8 @@ int HNEPCenter::InitNorth(INorthPlatform* pl) {
   m_context.storageMgr = m_storageMgr.get();
   m_context.alarmMgr = m_alarmMgr.get();
   m_context.ruleMgr = m_ruleMgr.get();
+
+  if (!m_resourceMgr->Init(&m_context)) return CONFIG_ERROR;
   m_alarmMgr->Init(m_pl);
   m_apiHelper.Init(&m_context);
   m_ruleMgr->Init(&m_context);

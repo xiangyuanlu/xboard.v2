@@ -22,10 +22,14 @@ class HNEPIDAccessor : public IDAccessor {
   int m_SignalNumberIndex;
 };
 
+class HNEPContext;
+
 //注意只能使用shared_ptr实例化
 class HNEPResourceMgr : public ResourceMgr, public ResourceHandler<SpotAttr, DeviceAttr> {
  public:
   HNEPResourceMgr();
+
+  bool Init(HNEPContext* context);
 
   bool Init(const std::string& indexFilePath, SpotCache* spotCache);
 
@@ -42,7 +46,9 @@ class HNEPResourceMgr : public ResourceMgr, public ResourceHandler<SpotAttr, Dev
                      const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
 
  private:
-  bool ParseResource(const DeviceProxy<std::vector<std::string>>& deviceSpots);
+  bool ParseResource(const DeviceProxy<std::vector<std::string>>& deviceSpots) { ParseGroup(deviceSpots, m_spotCache); }
+
+  void OnResourceReplaced(size_t count);
 
   void Device2Row(const DeviceAttr& deviceData, std::vector<std::string>& rowData);
 
@@ -50,6 +56,7 @@ class HNEPResourceMgr : public ResourceMgr, public ResourceHandler<SpotAttr, Dev
 
  private:
   HNEPResourceIndexer m_hnepIndexer;
+  HNEPContext* m_context;
 };
 }  // namespace xboard
 }  // namespace xbrother

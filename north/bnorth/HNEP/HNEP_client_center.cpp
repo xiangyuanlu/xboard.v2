@@ -22,8 +22,6 @@ bool HNEPClientCenter::AddClient(const std::string& id, const nlohmann::json& cf
   if (!m_id2client.emplace(id, client).second) return false;
   //设置重连回调
   client->SetReconnectCallback(std::bind(&HNEPClientCenter::OnClientReconnect, this));
-  //注册设备变更
-  client->RegisterResourceChanged(id);
   return true;
 }
 

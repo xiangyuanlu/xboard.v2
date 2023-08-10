@@ -1,5 +1,10 @@
 #include "HNEP_resource_mgr.h"
 
+#include "HNEP_context.h"
+#include "HNEP_util.h"
+#include "pkg/util/log/log.h"
+#include "src/common_util.h"
+
 namespace xbrother {
 namespace xboard {
 
@@ -23,19 +28,26 @@ bool HNEPIDAccessor::LoadIndex(const std::unordered_map<std::string, int>& heade
 bool HNEPIDAccessor::LoadRow(const std::vector<std::string>& rowData) {
   m_resourceID = rowData[m_ResourceIDIndex];
   m_thirdDid = rowData[m_ThirdDidIndex];
-  //使用SignalID空格SignalNumber作为SPID
-  m_SPID = rowData[m_SignalIDIndex] + ' ' + rowData[m_SignalNumberIndex];
+  m_SPID = hnep_util::CombineID(rowData[m_SignalIDIndex], rowData[m_SignalNumberIndex]);
   return true;
 }
 
-HNEPResourceMgr::HNEPResourceMgr() { m_IDAccessor = std::make_shared<HNEPIDAccessor>(); }
+HNEPResourceMgr::HNEPResourceMgr() : m_context(nullptr) { m_IDAccessor = std::make_shared<HNEPIDAccessor>(); }
 
-bool HNEPResourceMgr::Init(const std::string& indexFilePath, SpotCache* spotCache) {
-  if (!ResourceMgr::Init(indexFilePath, spotCache)) return false;
+bool HNEPResourceMgr::Init(HNEPContext* context) {
+  if (nullptr == context->cfg || nullptr == context->spotCache) return false;
+  m_context = context;
+  auto indexPath = context->cfg->commonConf.BNorthHome + context->cfg->commonConf.fileConf.indexConfig;
+  if (!ResourceMgr::Init(indexPath, context->spotCache)) {
+    Error("bnorth: resource index config failed, source file:{}", indexPath);
+    return false;
+  }
   if (!m_hnepIndexer.Load(m_sourceIndex.indexs)) return false;
   m_resourceContext.RegisterParseNotic("HNEPResource",
                                        std::bind(&HNEPResourceMgr::ParseResource, this, std::placeholders::_1));
   m_resourceContext.RegisterClearNotic("HNEPResource", std::bind(&HNEPResourceMgr::Clear, this));
+  m_resourceContext.RegisterFinishNotice("HNEPResource",
+                                         std::bind(&HNEPResourceMgr::OnResourceReplaced, this, std::placeholders::_1));
   return true;
 }
 
@@ -72,10 +84,6 @@ void HNEPResourceMgr::Row2TargetSpot(const std::vector<std::string>& rowData, Sp
   spotData.StorageRefTime = rowData[m_hnepIndexer.StorageRefTime()];
 }
 
-bool HNEPResourceMgr::ParseResource(const DeviceProxy<std::vector<std::string>>& deviceSpots) {
-  return ParseGroup(deviceSpots, m_spotCache);
-}
-
 //当设备属性更新时，传入最新数据通知其他模块(TODO:比较更新效率)
 void HNEPResourceMgr::OnDeviceUpdated(const DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>& deviceNode) {
   // TODO添加其他回调
@@ -96,13 +104,24 @@ void HNEPResourceMgr::OnSpotUpdated(const std::string& thirdDid, const DeviceAtt
 
   //更新资源表
   std::vector<std::string> rowData(m_sourceIndex.indexSize, "");
-  //使用替换方式(TODO:比较直接替换和部分更新的效率)
-  // rowData[m_hnepIndexer.ThirdDid()] = thirdDid;
-  // rowData[m_hnepIndexer.SPID()] = spotNode.spid;
-  // rowData[m_hnepIndexer.ResourceID()] = spotNode.resourceID;
+  //使用替换方式,需要将ID写回(TODO:比较直接替换和部分更新的效率)
+  rowData[m_hnepIndexer.ThirdDid()] = thirdDid;
+  rowData[m_hnepIndexer.ResourceID()] = spotNode.resourceID;
   Device2Row(deviceAttr, rowData);
   Spot2Row(spotNode.spotData.spotMessage, rowData);
   m_resourceContext.SetRow(thirdDid, spotNode.spid, rowData);
+}
+
+//重新解析点表结束回调
+void HNEPResourceMgr::OnResourceReplaced(size_t count) {
+  SendDevConfDataInfo sendDevConfDataInfo;
+  GetAllResource(sendDevConfDataInfo);
+  for (auto& clientPair : m_context->clientMgr->GetAllClients()) {
+    clientPair.second->SendDevConfData(sendDevConfDataInfo);
+  }
+  // TODO配置存储位置
+  auto serialData = xpack102::xml::encode(sendDevConfDataInfo.Values, "Devices");
+  bnorth_util::SaveString("/xbrother/public/device.txt", serialData);
 }
 
 void HNEPResourceMgr::Device2Row(const DeviceAttr& deviceData, std::vector<std::string>& rowData) {

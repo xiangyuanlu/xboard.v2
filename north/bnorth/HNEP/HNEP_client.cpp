@@ -244,14 +244,19 @@ bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
   return false;
 }
 
+bool HNEPClient::SendDevConfData(const SendDevConfDataInfo& reqInfo) {
+  SoapMessage req({HNEPPkType::SEND_DEV_CONF_DATA, ""}, std::make_shared<UserData>(reqInfo));
+  SoapResponse resp;
+  if (ResponseType::Success == SendToSCRegister(req, resp)) {
+    Info("bnorth: {} send {} device config to {} success", m_SCConf.name, reqInfo.Values.devices.size(), m_SCConf.URL);
+    return true;
+  }
+  return false;
+}
+
 void HNEPClient::GetLoginInfo(std::string& userName, std::string& password) {
   userName = m_SCConf.name;
   password = m_SCConf.password;
-}
-
-//注册设备更新通知(clientMgr主动调用)
-void HNEPClient::RegisterResourceChanged(const std::string& id) {
-  m_context->resourceMgr->RegisterFinishNotice(id, [this](size_t) { SendDevConfData(); });
 }
 
 // 注册和其他持续业务
@@ -313,10 +318,7 @@ void HNEPClient::SendDevConfData() {
   SendDevConfDataInfo reqInfo;
   reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
   m_context->resourceMgr->GetAllResource(reqInfo);
-  SoapMessage req({HNEPPkType::SEND_DEV_CONF_DATA, ""}, std::make_shared<UserData>(reqInfo));
-  SoapResponse resp;
-  if (ResponseType::Success == SendToSCRegister(req, resp))
-    Info("bnorth: {} send {} device config to {} success", m_SCConf.name, reqInfo.Values.devices.size(), m_SCConf.URL);
+  SendDevConfData(reqInfo);
 }
 
 //传入报文类型和参数,创建一个请求消息(调试用)
