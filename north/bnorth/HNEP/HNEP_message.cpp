@@ -1,5 +1,6 @@
 #include "HNEP_message.h"
 
+#include "HNEP_center.h"
 #include "HNEP_util.h"
 #include "pkg/util/time/x_format.h"
 
@@ -77,6 +78,11 @@ bool TSignal::LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) {
 std::string TSignal::GetSPID() const { return hnep_util::CombineID(ID, SignalNumber); }
 
 bool TDevConf::LoadDeviceSpots(const DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>& node) {
+  auto& localInfo = HNEPCenter::GetInstance().Context()->cfg->localInfoConf;
+  SiteID = localInfo.SiteID;
+  SiteName = localInfo.SiteName;
+  RoomID = localInfo.RoomID;
+  RoomName = localInfo.RoomName;
   DeviceID = node.thirdDid;
   DeviceName = node.deviceData.DeviceName;
   DeviceType = node.deviceData.DeviceType;

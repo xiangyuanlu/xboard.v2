@@ -20,10 +20,10 @@ bool HNEPClientCenter::AddClient(const std::string& id, const nlohmann::json& cf
   client->Init(m_context);
   if (!client->UpdateOption(cfg)) return false;
   if (!m_id2client.emplace(id, client).second) return false;
+  //设置重连回调
   client->SetReconnectCallback(std::bind(&HNEPClientCenter::OnClientReconnect, this));
-  // TODO注册全量设备变更
-  //  m_context->resourceMgr->RegisterFinishNotice(
-  //      std::bind(&HNEPClient::OnResourceChanged, client, std::placeholders::_1));
+  //注册设备变更
+  client->RegisterResourceChanged(id);
   return true;
 }
 

@@ -159,12 +159,16 @@ void HNEPCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
 }
 
 bool HNEPCenter::InitConfig() {
+  //网卡名称
+  std::string iface;
   //加载配置文件
   std::string cfgFilePath =
 #if defined(__x86_64)
       "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/HNEPBNorth/config.json";
+  iface = "docker0";
 #else
       "/xbrother/app/xtemplate/norths/HNEPBNorth/config.json";
+  iface = "eth0";
 #endif
   if (access(cfgFilePath.c_str(), F_OK) != F_OK) {
     Error("bnorth can not found config file: {}", cfgFilePath);
@@ -177,7 +181,7 @@ bool HNEPCenter::InitConfig() {
   //创建临时目录
   std::string cmd = "mkdir -p " + m_cfg->commonConf.BNorthHome + "temp";
   system(cmd.c_str());
-  m_cfg->localInfoConf.SUMAC = "待获取MAC地址";
+  m_cfg->localInfoConf.SUMAC = util::GetMAC(iface);
   m_cfg->localInfoConf.SUVER = util::GetAU02Version();
   return true;
 }

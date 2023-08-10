@@ -69,7 +69,7 @@ class HNEPClient : public BClient, public FailedAlarmRecorder {
 
   void GetLoginInfo(std::string& userName, std::string& password);
 
-  void OnResourceChanged(size_t) { return SendDevConfData(); }
+  void RegisterResourceChanged(const std::string& id);
 
  private:
   void Run();
