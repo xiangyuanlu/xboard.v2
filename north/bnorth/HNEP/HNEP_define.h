@@ -51,6 +51,15 @@ class HNEPDefine {
   constexpr static const char *FTP_PORT = "FTP_port";
   constexpr static const char *FTP_USER = "FTP_user";
   constexpr static const char *FTP_PASSWORD = "FTP_password";
+
+  // ftp子目录
+
+  constexpr static const char *FTP_CONFIG_DIR = "Config/";
+  constexpr static const char *FTP_PIC_DIR = "PIC/";
+  constexpr static const char *FTP_ALARM_DIR = "Alarm/";
+  constexpr static const char *FTP_UPGRADE_DIR = "upgrade/";
+  constexpr static const char *FTP_MEASUREMENT_DIR = "Measurement/";
+  constexpr static const char *FTP_LOGS_DIR = "logs/";
 };
 
 //只需要定义SU上报SC的报文即可

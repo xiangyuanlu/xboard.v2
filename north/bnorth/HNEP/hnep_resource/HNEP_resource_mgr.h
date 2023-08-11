@@ -46,7 +46,9 @@ class HNEPResourceMgr : public ResourceMgr, public ResourceHandler<SpotAttr, Dev
                      const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
 
  private:
-  bool ParseResource(const DeviceProxy<std::vector<std::string>>& deviceSpots) { ParseGroup(deviceSpots, m_spotCache); }
+  bool ParseResource(const DeviceProxy<std::vector<std::string>>& deviceSpots) {
+    return ParseGroup(deviceSpots, m_spotCache);
+  }
 
   void OnResourceReplaced(size_t count);
 

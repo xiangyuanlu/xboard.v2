@@ -20,7 +20,7 @@ std::shared_ptr<TAlarm> EventInfo2TAlarmInfo(std::shared_ptr<EventInfo>& eventIn
   alarmInfo->AlarmDesc = eventInfo->description;
   alarmInfo->AlarmFlag = eventInfo->state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
   alarmInfo->AlarmLevel = EnumLevel(eventInfo->level);
-  alarmInfo->AlarmRemark = "";  //预留字段,不赋值
+  // alarmInfo->AlarmRemark = "";  //预留字段,不赋值
   alarmInfo->AlarmTime = util::GetLocalTime(eventInfo->state.createtime);
   alarmInfo->EventValue = atof(eventInfo->state.snapshot.c_str());
   alarmInfo->ID = signalID;
@@ -40,7 +40,7 @@ bool EventInfo2SaveEventInfo(std::shared_ptr<EventInfo>& eventInfo, HEEPEventDat
   data.AlarmDesc = eventInfo->description;
   data.AlarmFlag = eventInfo->state.status == Status::Born ? "BEGIN" : "END";
   data.AlarmLevel = std::to_string(int(eventInfo->level));
-  data.AlarmRemark = "";  //预留字段,不赋值
+  // data.AlarmRemark = "";  //预留字段,不赋值
   data.AlarmTime = util::GetLocalTime(eventInfo->state.createtime);
   data.EventValue = eventInfo->state.snapshot;
   data.ID = signalID;
@@ -52,21 +52,15 @@ bool EventInfo2SaveEventInfo(std::shared_ptr<EventInfo>& eventInfo, HEEPEventDat
 
   return true;
 }
+
 bool RuleID2SpotInfo(const std::string& ruleID, std::string& deviceID, std::string& spID, std::string& spNum) {
   auto deviceIndex = ruleID.find("-");
-  if (deviceIndex == std::string::npos) {
-    //不属于B接口配置的告警规则,无法从ruleId获取DeviceID和SPID
-    return false;
-  }
+  if (deviceIndex == std::string::npos) return false;
   deviceID = ruleID.substr(0, deviceIndex);
-  auto subStr = ruleID.substr(deviceIndex + 1);
-  auto singnalIndex = subStr.find("-");
-  if (singnalIndex == std::string::npos) {
-    //不属于B接口配置的告警规则,无法从ruleId获取DeviceID和SPID
-    return false;
-  }
-  spID = subStr.substr(0, singnalIndex);
-  spNum = subStr.substr(singnalIndex + 1);
+  auto singnalIndex = ruleID.find("-", deviceIndex + 2);
+  if (singnalIndex == std::string::npos) return false;
+  spID = ruleID.substr(deviceIndex + 1, singnalIndex - deviceIndex);
+  spNum = ruleID.substr(singnalIndex + 1);
   return true;
 }
 
