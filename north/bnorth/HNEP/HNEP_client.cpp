@@ -119,17 +119,17 @@ void HNEPClient::Stop() {
 
 //停止并释放资源
 void HNEPClient::Release() {
-  // if (m_runFlag) Stop();
-  // //直接删除整个目录(验证目录防止误删)
-  // const std::string& northHome = HNEPCenter::GetInstance().GetHNEPConfig()->commonConf.BNorthHome;
-  // // /xbrother/app/xtemplate/norths/HNEPBNorth/xxxID/
-  // auto homeStrSize = northHome.size();
-  // if (homeStrSize > m_fileHome.size() || m_fileHome.substr(0, homeStrSize) != northHome) {
-  //   Error("bnorth: dangerous file directory {} to delete, skip it", m_fileHome);
-  // } else {
-  //   auto cmd = "rm -r " + m_fileHome;
-  //   if (system(cmd.c_str()) == 0) Info("bnorth: delete directory {} success", m_fileHome);
-  // }
+  if (m_runFlag) Stop();
+  //直接删除整个目录(验证目录防止误删)
+  const std::string& northHome = m_context->cfg->commonConf.BNorthHome;
+  // /xbrother/app/xtemplate/norths/HNEPBNorth/xxxID/
+  auto homeStrSize = northHome.size();
+  if (homeStrSize > m_fileHome.size() || m_fileHome.substr(0, homeStrSize) != northHome) {
+    Error("bnorth: dangerous file directory {} to delete, skip it", m_fileHome);
+  } else {
+    auto cmd = "rm -r " + m_fileHome;
+    if (system(cmd.c_str()) == 0) Info("bnorth: delete directory {} success", m_fileHome);
+  }
 }
 
 /**
@@ -143,6 +143,7 @@ ResponseType HNEPClient::SendToSCRegister(const SoapMessage& req, SoapResponse& 
   if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
     CommonACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
+    OnRequestSuccess();
     if (ackInfo.Result == EnumResult::SUCCESS) return ResponseType::Success;
 
     Error("bnorth: SUClient {} {} {} failed, FailureCause:{}", m_SCConf.name, req.GetPkType().Name, m_SCConf.URL,
@@ -152,10 +153,17 @@ ResponseType HNEPClient::SendToSCRegister(const SoapMessage& req, SoapResponse& 
     Error("bnorth: SUClient {} {} {} failed, http status:{}", m_SCConf.name, req.GetPkType().Name, m_SCConf.URL,
           resp.status);
   }
+  OnRequestFailed();
   return ResponseType::ServerFailure;
 }
 
 ResponseType HNEPClient::SendToSCWorker(const SoapMessage& req, SoapResponse& resp) {
+  //不允许在注册之前上报工作报文
+  //如果发生该调用，属于编码逻辑错误
+  if (m_clientState < BClientState::Serving) {
+    Error("bnorth: SUClient {} try {} to {} before LOGIN", m_SCConf.name, req.GetPkType().Name, m_SCConf.URL);
+    return ResponseType::ServerFailure;
+  }
   return SendToSCRegister(req, resp);
 }
 
@@ -190,25 +198,20 @@ bool HNEPClient::UploadAlarms(std::vector<std::shared_ptr<TAlarm>> alarms) {
 
   SoapMessage req({HNEPPkType::SEND_ALARM, ""}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
-  if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
-    UploadAlarmAckInfo ackInfo;
-    resp.userData->GetObject(ackInfo);
-    if (ackInfo.Result == EnumResult::SUCCESS) {
+  auto sendResult = SendToSCWorker(req, resp);
+  switch (sendResult) {
+    case ResponseType::Success:
       Info("bnorth: {} upload {} alarms to {} success", m_SCConf.name, toSendSize, m_SCConf.URL);
       return true;
-    } else {
-      Error("bnorth: {} upload alarms to {} success ,but sc return failure. failurecause:{}", m_SCConf.name,
-            m_SCConf.URL, ackInfo.FailureCause);
-    }
-  } else {
-    Error("bnorth: SUClient {} upload alarms to {} failed, http status:{}", m_SCConf.name, m_SCConf.URL, resp.status);
+    case ResponseType::ServerFailure:
+      for (auto& alarmPtr : alarms) {
+        MarkAlarmDisconnected(alarmPtr->SerialNo);
+      }
+      return false;
+    default:
+      break;
   }
-
-  for (auto& alarmPtr : alarms) {
-    MarkAlarmDisconnected(alarmPtr->SerialNo);
-  }
-
-  return false;
+  return true;
 }
 
 bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
@@ -228,26 +231,24 @@ bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
 
   SoapMessage req({HNEPPkType::SEND_ALARM, ""}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
-  if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
-    OnFailedAlarmChecked(toSendSize);
-    UploadAlarmAckInfo ackInfo;
-    resp.userData->GetObject(ackInfo);
-    if (ackInfo.Result == EnumResult::SUCCESS) {
-      Info("bnorth: {} upload {} alarms to {} success", m_SCConf.name, toSendSize, m_SCConf.URL);
-      for (auto& alarmInfo : reqInfo.Values.TAlarmList) {
-        if (alarmInfo.AlarmFlag == EnumFlag::END) MarkAlarmNoUsed(alarmInfo.SerialNo);
+  auto sendResult = SendToSCWorker(req, resp);
+  switch (sendResult) {
+    case ResponseType::Success:
+      Info("bnorth: {} re-upload {} alarms to {} success", m_SCConf.name, toSendSize, m_SCConf.URL);
+      break;
+    case ResponseType::ServerFailure:
+      for (auto& alarmPtr : alarms) {
+        MarkAlarmDisconnected(alarmPtr->SerialNo);
       }
-      return true;
-    } else {
-      for (auto& alarmInfo : reqInfo.Values.TAlarmList) {
-        MarkAlarmDisconnected(alarmInfo.SerialNo);
-      }
-      Error("bnorth: {} re-upload {} alarms to {} failed", m_SCConf.name, toSendSize, m_SCConf.URL);
-    }
-  } else {
-    Error("bnorth: {} re-upload alarms to {} failed,http status {}", m_SCConf.name, m_SCConf.URL, resp.status);
+      return false;
+    default:
+      break;
   }
-  return false;
+  //只要不是通信异常，都不再重传
+  for (auto& alarmInfo : reqInfo.Values.TAlarmList) {
+    if (alarmInfo.AlarmFlag == EnumFlag::END) MarkAlarmNoUsed(alarmInfo.SerialNo);
+  }
+  return true;
 }
 
 bool HNEPClient::SendDevConfData(const SendDevConfDataInfo& reqInfo) {
@@ -300,20 +301,29 @@ bool HNEPClient::Login() {
   SoapMessage req({HNEPPkType::LOGIN, ""}, std::make_shared<UserData>(loginInfo));
 
   Info("bnorth: SUClient {} LOGIN {} ......", m_SCConf.name, m_SCConf.URL);
+  int loginTryCount = 1;
   while (m_runFlag && BClientState::Registering == m_clientState) {
     SoapResponse resp;
-    if (ResponseType::Success == SendToSCRegister(req, resp)) {
-      Info("bnorth: SUClient {} LOGIN {} SUCCESS", m_SCConf.name, m_SCConf.URL);
-      return true;
+    if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
+      EmptyACKInfo ackInfo;
+      resp.userData->GetObject(ackInfo);
+      //为我方湖南电力B接口做特殊配置(这个FailureCause应该是成功回包才对！)
+      if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.FailureCause == "already login, repeated action") {
+        Info("bnorth: SUClient {} LOGIN {} SUCCESS", m_SCConf.name, m_SCConf.URL);
+        return true;
+      }
+      Error("bnorth: SUClient {} LOGIN {} failed, FailureCause:{}", m_SCConf.name, m_SCConf.URL, ackInfo.FailureCause);
+      return false;
     }
+    Error("bnorth: SUClient {} LOGIN {} failed, http status:{}", m_SCConf.name, m_SCConf.URL, resp.status);
+    loginTryCount++;
     //防止注册过程中服务被停止
     if (!m_runFlag || BClientState::Registering != m_clientState) {
       Info("bnorth: SUClient {} stop and exit LOGIN", m_SCConf.name);
       break;
     }
     std::unique_lock<std::mutex> lock(m_runMtx);
-    // m_runVar.wait_for(lock, std::chrono::seconds(hnepConfig->debugConf.registerCycle));
-    m_runVar.wait_for(lock, std::chrono::seconds(30));
+    m_runVar.wait_for(lock, std::chrono::seconds(m_context->cfg->debugConf.registerCycle));
     //提前被唤醒，将直接退出
   }
   return BClientState::Serving == m_clientState;
@@ -325,6 +335,16 @@ void HNEPClient::SendDevConfData() {
   reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
   m_context->resourceMgr->GetAllResource(reqInfo);
   SendDevConfData(reqInfo);
+}
+
+void HNEPClient::OnRequestSuccess() {
+  m_failedRequestCount = 0;
+  if (BClientState::Registering != m_clientState) m_clientState = BClientState::Serving;
+}
+
+void HNEPClient::OnRequestFailed() {
+  if (m_failedRequestCount < 5) m_failedRequestCount++;
+  if (m_failedRequestCount > 3) m_clientState = BClientState::BadServer;
 }
 
 //传入报文类型和参数,创建一个请求消息(调试用)

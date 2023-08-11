@@ -78,6 +78,10 @@ class HNEPClient : public BClient, public FailedAlarmRecorder {
 
   void SendDevConfData();
 
+  void OnRequestSuccess();
+
+  void OnRequestFailed();
+
  private:
   SoapMessage CreateRequestMsg(const std::string& pkType, const nlohmann::json& args);
 
@@ -90,7 +94,7 @@ class HNEPClient : public BClient, public FailedAlarmRecorder {
   std::condition_variable m_runVar;  //运行状态条件变量
 
   std::function<void()> m_reconnectCallback;
-  std::string m_id;  //缓存唯一ID，以订阅设备更新通知
+  std::atomic<int> m_failedRequestCount;  //报文失败次数,上限为5(没必要叠加，超过三次即通信异常)
 };
 
 }  // namespace xboard

@@ -84,7 +84,6 @@ void HNEPClientCenter::StopAlarmThread() {
 
 void HNEPClientCenter::ProcessCurrAlarms() {
   pthread_setname_np(pthread_self(), "curr_alarm_th");
-  Info("bnorth: processing current alarms...");
   while (m_runAlarm) {
     {
       std::unique_lock<std::mutex> lock(m_buffMtx);
@@ -108,8 +107,8 @@ void HNEPClientCenter::ProcessCurrAlarms() {
             SerialNos = SerialNos + ' ' + alarmPtr->SerialNo;
             AddNewFailedAlarm(alarmPtr);
           }
+          Info("bnorth: add  alarms to failed queue, SerialNo:{}", SerialNos);
         }
-        Info("bnorth: add  alarms to failed queue, SerialNo:{}", SerialNos);
       }
     }
     //等待下一轮
@@ -121,7 +120,6 @@ void HNEPClientCenter::ProcessCurrAlarms() {
 
 void HNEPClientCenter::ProcessFailedAlarms() {
   pthread_setname_np(pthread_self(), "re_alarm_th");
-  Info("bnorth: processing failed alarms...");
   while (m_runAlarm) {
     {
       std::unique_lock<std::mutex> lock(m_queueMtx);
@@ -152,7 +150,6 @@ void HNEPClientCenter::DispatchFailedAlarms() {
     bool sendSuccess = true;
     while (sendSuccess && beginPos < queueSize) {
       auto alarmInfos = GetFailedAlarms(beginPos);
-      // sendSuccess = clientIt.second->ReUploadAlarm(alarmInfos);
       sendSuccess = clientIt.second->ReUploadAlarm(alarmInfos);
       if (sendSuccess) beginPos += alarmInfos.size();
     }
