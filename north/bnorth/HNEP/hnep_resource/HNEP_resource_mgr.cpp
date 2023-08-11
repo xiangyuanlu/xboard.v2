@@ -116,12 +116,19 @@ void HNEPResourceMgr::OnSpotUpdated(const std::string& thirdDid, const DeviceAtt
 void HNEPResourceMgr::OnResourceReplaced(size_t count) {
   SendDevConfDataInfo sendDevConfDataInfo;
   GetAllResource(sendDevConfDataInfo);
+  //资源信息更新上报
   for (auto& clientPair : m_context->clientMgr->GetAllClients()) {
     clientPair.second->SendDevConfData(sendDevConfDataInfo);
   }
-  // TODO配置存储位置
-  auto serialData = xpack102::xml::encode(sendDevConfDataInfo.Values, "Devices");
-  bnorth_util::SaveString("/xbrother/public/device.txt", serialData);
+  //存储资源信息
+  // TODO更优雅地组织代码
+  std::string serialData = xpack102::xml::encode(sendDevConfDataInfo.Values, "Devices", 0, 2, ' ');
+  std::string countAttr = " Count=\"" + to_string(sendDevConfDataInfo.Values.devices.size()) + '\"';
+  std::size_t deviceEndPos = serialData.find("Devices") + 7;
+  serialData.insert(deviceEndPos, countAttr);
+  serialData.insert(0, MessageDefine::XML_DEFINE);
+  std::string fileName = "devices_" + m_context->cfg->localInfoConf.SUID + ".xml";
+  bnorth_util::SaveString("/xbrother/public/" + fileName, serialData);
 }
 
 void HNEPResourceMgr::Device2Row(const DeviceAttr& deviceData, std::vector<std::string>& rowData) {
