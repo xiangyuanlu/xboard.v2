@@ -26,7 +26,7 @@ int HNEPCenter::InitNorth(INorthPlatform* pl) {
   //必要模块的初始化
   auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
   auto fileParamPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
-  m_storageMgr = std::make_unique<HNEPStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.SUID);
+  m_storageMgr = std::make_unique<HNEPStorageMgr>(storagePath, fileParamPath);
   m_resourceMgr = std::make_shared<HNEPResourceMgr>();
   m_clientMgr = std::make_unique<HNEPClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
   m_alarmMgr = std::make_unique<BAlarmMgr>();
@@ -83,9 +83,8 @@ int HNEPCenter::UpdateOption(const XnorthOption& option) {
       return CONFIG_FILE_NOT_FOUND;
     }
   }
-
-  if (!InitModule()) return CONFIG_ERROR;
   if (!UpdateGlobalOption(optionJson)) return CONFIG_ERROR;
+  if (!InitModule()) return CONFIG_ERROR;
   if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
   m_storageMgr->UpdateSUID(m_cfg->localInfoConf.SUID);
   optionJson["name"] = option.name();  //提供给Client客户端使用
@@ -179,7 +178,7 @@ bool HNEPCenter::InitModule() {
   m_context.ftpServerMgr = m_ftpServerMgr.get();
 
   //注意初始化顺序和可能的失败
-  m_storageMgr->Init();
+  m_storageMgr->Init(m_cfg->localInfoConf.SUID);
   //在storageMgr模块可能会更新存储路径，需要同步到ftp路径，所以需要在storageMgr模块初始化完成后再对ftp进行初始化，顺序不能乱
   m_ftpServerMgr->SynFTPPath2File(ftpCfgPath, m_storageMgr->GetHistoryDataPath());
   m_ftpServerMgr->Init();

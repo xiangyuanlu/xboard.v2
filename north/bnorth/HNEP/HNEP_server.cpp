@@ -86,14 +86,14 @@ void HNEPServer::InitRoute() {
 
   m_router->AddRoute("GET_DATA", {"GET_DATA_ACK", ""}, std::bind(&HNEPServer::GetData, this, std::placeholders::_1));
   m_router->AddRoute("SET_POINT", {"SET_POINT_ACK", ""}, std::bind(&HNEPServer::SetPoint, this, std::placeholders::_1));
-  m_router->AddRoute("GET_THRESHOLD", {"GET_THRESHOLD_ACK", ""},
-                     std::bind(&HNEPServer::GetThreshold, this, std::placeholders::_1));
+  // m_router->AddRoute("GET_THRESHOLD", {"GET_THRESHOLD_ACK", ""},
+  //                    std::bind(&HNEPServer::GetThreshold, this, std::placeholders::_1));
   // m_router->AddRoute("SET_THRESHOLD", {"SET_THRESHOLD_ACK", ""},
   //                    std::bind(&HNEPServer::SetThreshold, this, std::placeholders::_1));
   m_router->AddRawRoute("GET_LOGININFO", {"GET_LOGININFO_ACK", ""},
                         std::bind(&HNEPServer::GetLogin, this, std::placeholders::_1, std::placeholders::_2));
   m_router->AddRoute("GET_FTP", {"GET_FTP_ACK", ""}, std::bind(&HNEPServer::GetFTP, this, std::placeholders::_1));
-  m_router->AddRoute("SET_FTP", {"SET_FTP_ACK", ""}, std::bind(&HNEPServer::SetFTP, this, std::placeholders::_1));
+  // m_router->AddRoute("SET_FTP", {"SET_FTP_ACK", ""}, std::bind(&HNEPServer::SetFTP, this, std::placeholders::_1));
   m_router->AddRoute("TIME_CHECK", {"TIME_CHECK_ACK", ""},
                      std::bind(&HNEPServer::TimeCheck, this, std::placeholders::_1));
   m_router->AddRoute("GET_SUINFO", {"GET_SUINFO_ACK", ""},
@@ -106,8 +106,8 @@ void HNEPServer::InitRoute() {
                      std::bind(&HNEPServer::GetDevConf, this, std::placeholders::_1));
   m_router->AddRoute("SET_DEV_CONF_DATA", {"SET_DEV_CONF_DATA_ACK", ""},
                      std::bind(&HNEPServer::SetDevConfData, this, std::placeholders::_1));
-  m_router->AddRoute("GET_STORAGERULE", {"GET_STORAGERULE_ACK", ""},
-                     std::bind(&HNEPServer::GetStorageRule, this, std::placeholders::_1));
+  // m_router->AddRoute("GET_STORAGERULE", {"GET_STORAGERULE_ACK", ""},
+  //                    std::bind(&HNEPServer::GetStorageRule, this, std::placeholders::_1));
   // m_router->AddRoute("SET_STORAGERULE", {"SET_STORAGERULE_ACK", ""},
   //                    std::bind(&HNEPServer::SetStorageRule, this, std::placeholders::_1));
 }
@@ -211,36 +211,36 @@ std::shared_ptr<UserData> HNEPServer::SetPoint(const std::shared_ptr<UserData>& 
   return std::make_shared<UserData>(respInfo);
 }
 
-std::shared_ptr<UserData> HNEPServer::GetThreshold(const std::shared_ptr<UserData>& req) {
-  GetThresholdInfo reqInfo;
-  req->GetObject(reqInfo);
+// std::shared_ptr<UserData> HNEPServer::GetThreshold(const std::shared_ptr<UserData>& req) {
+//   GetThresholdInfo reqInfo;
+//   req->GetObject(reqInfo);
 
-  GetThresholdAckInfo respInfo;
-  respInfo.SUID = reqInfo.SUID;
-  //获取全部测点的情况
-  if (reqInfo.devices.empty()) {
-    m_context->resourceMgr->GetAllResource(respInfo);
-  } else {
-    auto deviceSuccessCount = reqInfo.devices.size();
-    for (const auto& deviceSpotIDs : reqInfo.devices) {
-      bool getSuccess = deviceSpotIDs.ID.empty()
-                            //获取指定设备全部测点的情况
-                            ? m_context->resourceMgr->GetSpots(deviceSpotIDs.ID, respInfo)
-                            //同时指定了设备和测点的情况
-                            : m_context->resourceMgr->GetSpots(deviceSpotIDs.ID, deviceSpotIDs.GetSPIDS(), respInfo);
-      if (getSuccess) {
-        respInfo.Values.devices.back().ID = deviceSpotIDs.ID;
-      } else {
-        deviceSuccessCount--;
-      }
-    }
-    //有失败的，则为设备ID错误
-    if (deviceSuccessCount != reqInfo.devices.size()) respInfo.FailureCause = EnumFailureCause::DEVICE_NOT_EXIST;
-    //没获取到设备，才设置为失败
-    if (deviceSuccessCount <= 0) respInfo.Result = EnumResult::FAILURE;
-  }
-  return std::make_shared<UserData>(respInfo);
-}
+//   GetThresholdAckInfo respInfo;
+//   respInfo.SUID = reqInfo.SUID;
+//   //获取全部测点的情况
+//   if (reqInfo.devices.empty()) {
+//     m_context->resourceMgr->GetAllResource(respInfo);
+//   } else {
+//     auto deviceSuccessCount = reqInfo.devices.size();
+//     for (const auto& deviceSpotIDs : reqInfo.devices) {
+//       bool getSuccess = deviceSpotIDs.ID.empty()
+//                             //获取指定设备全部测点的情况
+//                             ? m_context->resourceMgr->GetSpots(deviceSpotIDs.ID, respInfo)
+//                             //同时指定了设备和测点的情况
+//                             : m_context->resourceMgr->GetSpots(deviceSpotIDs.ID, deviceSpotIDs.GetSPIDS(), respInfo);
+//       if (getSuccess) {
+//         respInfo.Values.devices.back().ID = deviceSpotIDs.ID;
+//       } else {
+//         deviceSuccessCount--;
+//       }
+//     }
+//     //有失败的，则为设备ID错误
+//     if (deviceSuccessCount != reqInfo.devices.size()) respInfo.FailureCause = EnumFailureCause::DEVICE_NOT_EXIST;
+//     //没获取到设备，才设置为失败
+//     if (deviceSuccessCount <= 0) respInfo.Result = EnumResult::FAILURE;
+//   }
+//   return std::make_shared<UserData>(respInfo);
+// }
 
 // std::shared_ptr<UserData> HNEPServer::SetThreshold(const std::shared_ptr<UserData>& req) {
 //   SetThresholdInfo reqInfo;
@@ -299,7 +299,7 @@ std::shared_ptr<UserData> HNEPServer::GetLogin(cinatra::request& rawRequest, con
 
 std::shared_ptr<UserData> HNEPServer::GetFTP(const std::shared_ptr<UserData>& req) {
   if (!m_context->ftpServerMgr) {
-    Error("bnorth Get ftp server error");
+    Error("bnorth: get ftp server error ,ftp module is not up");
     return nullptr;
   }
 
@@ -314,34 +314,36 @@ std::shared_ptr<UserData> HNEPServer::GetFTP(const std::shared_ptr<UserData>& re
   respInfo.UserName = ftpCfg.scUser.userName;
   respInfo.PassWord = ftpCfg.scUser.userPwd;
 
-  return std::make_shared<UserData>(respInfo);
-}
-
-std::shared_ptr<UserData> HNEPServer::SetFTP(const std::shared_ptr<UserData>& req) {
-  if (!m_context->ftpServerMgr) {
-    Error("bnorth Get ftp server error");
-    return nullptr;
-  }
-  SetFTPInfo reqInfo;
-  req->GetObject(reqInfo);
-  SetFTPAckInfo respInfo;
-  respInfo.SUID = reqInfo.SUID;
-  if (!reqInfo.UserName.empty() && !reqInfo.PassWord.empty()) {
-    //设在配置
-    FTPConfig ftpCfg;
-    m_context->ftpServerMgr->GetFTPInfo(ftpCfg);
-    ftpCfg.scUser.userName = reqInfo.UserName;
-    ftpCfg.scUser.userPwd = reqInfo.PassWord;
-    m_context->ftpServerMgr->SetFTPInfo(ftpCfg);
-    respInfo.Result = EnumResult::SUCCESS;
-    Info("bnorth  SetSUFtp  success");
-  } else {
-    respInfo.Result = EnumResult::FAILURE;
-    Error("bnorth  SetSUFtp  error");
-  }
+  Info("bnorth: get ftp config success: username:{},pwd:{}", respInfo.UserName, respInfo.PassWord);
 
   return std::make_shared<UserData>(respInfo);
 }
+
+// std::shared_ptr<UserData> HNEPServer::SetFTP(const std::shared_ptr<UserData>& req) {
+//   if (!m_context->ftpServerMgr) {
+//     Error("bnorth Get ftp server error");
+//     return nullptr;
+//   }
+//   SetFTPInfo reqInfo;
+//   req->GetObject(reqInfo);
+//   SetFTPAckInfo respInfo;
+//   respInfo.SUID = reqInfo.SUID;
+//   if (!reqInfo.UserName.empty() && !reqInfo.PassWord.empty()) {
+//     //设在配置
+//     FTPConfig ftpCfg;
+//     m_context->ftpServerMgr->GetFTPInfo(ftpCfg);
+//     ftpCfg.scUser.userName = reqInfo.UserName;
+//     ftpCfg.scUser.userPwd = reqInfo.PassWord;
+//     m_context->ftpServerMgr->SetFTPInfo(ftpCfg);
+//     respInfo.Result = EnumResult::SUCCESS;
+//     Info("bnorth  SetSUFtp  success");
+//   } else {
+//     respInfo.Result = EnumResult::FAILURE;
+//     Error("bnorth  SetSUFtp  error");
+//   }
+
+//   return std::make_shared<UserData>(respInfo);
+// }
 
 std::shared_ptr<UserData> HNEPServer::TimeCheck(const std::shared_ptr<UserData>& req) {
   TimeCheckInfo reqInfo;
@@ -354,10 +356,10 @@ std::shared_ptr<UserData> HNEPServer::TimeCheck(const std::shared_ptr<UserData>&
       reqInfo.Time.Day > xbrother::util::GetDaysInMonth(reqInfo.Time.Year, reqInfo.Time.Month) ||
       reqInfo.Time.Hour < 0 || reqInfo.Time.Hour > 24 || reqInfo.Time.Minute < 0 || reqInfo.Time.Minute > 60 ||
       reqInfo.Time.Second < 0 || reqInfo.Time.Second > 60) {
-    // respInfo.FailureCode = "";
+    respInfo.FailureCause = EnumFailureCause::TIME_FORMAT_ERROR;
     respInfo.Result = EnumResult::FAILURE;
-    // respInfo.FailureCode = EnmuFailure::DATA_FORMAT_ERROR;
-    Error("data format  error");
+    Error("bnorth: time format  error: year:{} ,month:{} ,day:{} ,hour:{} ,minute:{} ,second:{}", reqInfo.Time.Year,
+          reqInfo.Time.Month, reqInfo.Time.Day, reqInfo.Time.Hour, reqInfo.Time.Minute, reqInfo.Time.Second);
   } else {
     xbrother::util::DateTime date;
     date.year = reqInfo.Time.Year;
@@ -370,9 +372,13 @@ std::shared_ptr<UserData> HNEPServer::TimeCheck(const std::shared_ptr<UserData>&
     int ret = xbrother::util::SynClock(date);
     if (ret == 0) {
       respInfo.Result = EnumResult::SUCCESS;
+      Info("bnorth: set system time success: year:{} ,month:{} ,day:{} ,hour:{} ,minute:{} ,second:{}",
+           reqInfo.Time.Year, reqInfo.Time.Month, reqInfo.Time.Day, reqInfo.Time.Hour, reqInfo.Time.Minute,
+           reqInfo.Time.Second);
     } else {
       respInfo.Result = EnumResult::FAILURE;
-      Error("bnorth  SetTime  error");
+      respInfo.FailureCause = EnumFailureCause::ROOT_ACCESS_ERROR;
+      Error("bnorth: system settime  error, try it with root access");
     }
   }
   return std::make_shared<UserData>(respInfo);
@@ -449,37 +455,37 @@ std::shared_ptr<UserData> HNEPServer::SetDevConfData(const std::shared_ptr<UserD
   return std::make_shared<UserData>(respInfo);
 }
 
-std::shared_ptr<UserData> HNEPServer::GetStorageRule(const std::shared_ptr<UserData>& req) {
-  GetStorageRuleInfo reqInfo;
-  req->GetObject(reqInfo);
+// std::shared_ptr<UserData> HNEPServer::GetStorageRule(const std::shared_ptr<UserData>& req) {
+//   GetStorageRuleInfo reqInfo;
+//   req->GetObject(reqInfo);
 
-  GetStorageRuleAckInfo respInfo;
-  respInfo.SUID = reqInfo.SUID;
-  //获取全部测点的情况
-  if (reqInfo.devices.empty()) {
-    m_context->resourceMgr->GetAllResource(respInfo);
-  } else {
-    auto deviceSuccessCount = reqInfo.devices.size();
-    for (const auto& deviceSpotIDs : reqInfo.devices) {
-      bool getSuccess = deviceSpotIDs.ID.empty()
-                            //获取指定设备全部测点的情况
-                            ? m_context->resourceMgr->GetSpots(deviceSpotIDs.ID, respInfo)
-                            //同时指定了设备和测点的情况
-                            : m_context->resourceMgr->GetSpots(deviceSpotIDs.ID, deviceSpotIDs.GetSPIDS(), respInfo);
-      if (getSuccess) {
-        respInfo.Values.devices.back().ID = deviceSpotIDs.ID;
-      } else {
-        deviceSuccessCount--;
-      }
-    }
-    //有失败的，则为设备ID错误
-    if (deviceSuccessCount != reqInfo.devices.size()) respInfo.FailureCause = EnumFailureCause::DEVICE_NOT_EXIST;
-    //没获取到设备，才设置为失败
-    if (deviceSuccessCount <= 0) respInfo.Result = EnumResult::FAILURE;
-  }
-  if (respInfo.FailureCause.empty()) respInfo.FailureCause = NULL_VALUE;
-  return std::make_shared<UserData>(respInfo);
-}
+//   GetStorageRuleAckInfo respInfo;
+//   respInfo.SUID = reqInfo.SUID;
+//   //获取全部测点的情况
+//   if (reqInfo.devices.empty()) {
+//     m_context->resourceMgr->GetAllResource(respInfo);
+//   } else {
+//     auto deviceSuccessCount = reqInfo.devices.size();
+//     for (const auto& deviceSpotIDs : reqInfo.devices) {
+//       bool getSuccess = deviceSpotIDs.ID.empty()
+//                             //获取指定设备全部测点的情况
+//                             ? m_context->resourceMgr->GetSpots(deviceSpotIDs.ID, respInfo)
+//                             //同时指定了设备和测点的情况
+//                             : m_context->resourceMgr->GetSpots(deviceSpotIDs.ID, deviceSpotIDs.GetSPIDS(), respInfo);
+//       if (getSuccess) {
+//         respInfo.Values.devices.back().ID = deviceSpotIDs.ID;
+//       } else {
+//         deviceSuccessCount--;
+//       }
+//     }
+//     //有失败的，则为设备ID错误
+//     if (deviceSuccessCount != reqInfo.devices.size()) respInfo.FailureCause = EnumFailureCause::DEVICE_NOT_EXIST;
+//     //没获取到设备，才设置为失败
+//     if (deviceSuccessCount <= 0) respInfo.Result = EnumResult::FAILURE;
+//   }
+//   if (respInfo.FailureCause.empty()) respInfo.FailureCause = NULL_VALUE;
+//   return std::make_shared<UserData>(respInfo);
+// }
 
 // std::shared_ptr<UserData> HNEPServer::SetStorageRule(const std::shared_ptr<UserData>& req) {
 //   SetStorageRuleInfo reqInfo;

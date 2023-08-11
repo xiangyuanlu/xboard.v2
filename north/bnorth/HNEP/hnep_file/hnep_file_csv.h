@@ -33,6 +33,7 @@ class HNEPFileCsv : public BFileCsv {
   void RemoveExpireDir();
   std::vector<std::string> GetFileNameFromPath(const std::string& path);
   void SaveConf2File(const std::string filePath, const std::string savePath);
+  void InitFileParam();
 
  private:
   std::string m_date;

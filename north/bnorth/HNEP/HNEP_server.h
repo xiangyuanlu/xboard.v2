@@ -31,14 +31,14 @@ class HNEPServer : public SoapServer {
   std::shared_ptr<UserData> GetData(const std::shared_ptr<UserData>& req);
   std::shared_ptr<UserData> SetPoint(const std::shared_ptr<UserData>& req);
 
-  std::shared_ptr<UserData> GetThreshold(const std::shared_ptr<UserData>& req);
+  // std::shared_ptr<UserData> GetThreshold(const std::shared_ptr<UserData>& req);  //未使用SC未实现
   // std::shared_ptr<UserData> SetThreshold(const std::shared_ptr<UserData>& req);  //未使用
 
   std::shared_ptr<UserData> GetLogin(cinatra::request& rawRequest, const std::shared_ptr<UserData>& reqData);
 
   std::shared_ptr<UserData> GetFTP(const std::shared_ptr<UserData>& req);
 
-  std::shared_ptr<UserData> SetFTP(const std::shared_ptr<UserData>& req);
+  // std::shared_ptr<UserData> SetFTP(const std::shared_ptr<UserData>& req);//未使用
 
   std::shared_ptr<UserData> TimeCheck(const std::shared_ptr<UserData>& req);
 
@@ -50,7 +50,7 @@ class HNEPServer : public SoapServer {
   std::shared_ptr<UserData> GetDevConf(const std::shared_ptr<UserData>& req);
   std::shared_ptr<UserData> SetDevConfData(const std::shared_ptr<UserData>& req);
 
-  std::shared_ptr<UserData> GetStorageRule(const std::shared_ptr<UserData>& req);
+  // std::shared_ptr<UserData> GetStorageRule(const std::shared_ptr<UserData>& req);//未使用
   // std::shared_ptr<UserData> SetStorageRule(const std::shared_ptr<UserData>& req);  //未使用
 
  private:

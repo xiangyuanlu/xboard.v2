@@ -14,5 +14,7 @@ bool MakePath(const std::string &path);
 //如果目录存在则删除
 bool RemovePath(const std::string &path);
 
+int GetFileSize(const std::string &filePath);
+
 }  // namespace util
 }  // namespace xbrother

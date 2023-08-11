@@ -49,6 +49,8 @@ class EnumFailureCause {
  public:
   constexpr static const char *DEVICE_NOT_EXIST = "device not exist";
   constexpr static const char *SPOT_NOT_EXIST = "spot not exist";
+  constexpr static const char *TIME_FORMAT_ERROR = "time format error";
+  constexpr static const char *ROOT_ACCESS_ERROR = "su does not root access";
 };
 
 }  // namespace xboard

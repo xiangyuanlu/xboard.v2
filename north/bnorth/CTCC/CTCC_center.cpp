@@ -25,7 +25,7 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   //必要模块的初始化
   auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
   auto fileParamPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
-  m_storageMgr = std::make_unique<CTCCStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.SUID);
+  m_storageMgr = std::make_unique<CTCCStorageMgr>(storagePath, fileParamPath);
   m_clientMgr = std::make_unique<CTCCClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
   m_resourceMgr = std::make_shared<CTCCResourceMgr>();
   m_ruleMgr = std::make_unique<CTCCRuleDispatch>();
@@ -189,8 +189,8 @@ int CTCCCenter::UpdateOption(const XnorthOption& option) {
       return CONFIG_FILE_NOT_FOUND;
     }
   }
-  if (!InitModule()) return CONFIG_ERROR;
   if (!UpdateGlobalOption(optionJson)) return CONFIG_ERROR;
+  if (!InitModule()) return CONFIG_ERROR;
   if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
   m_storageMgr->UpdateSUID(m_cfg->localInfoConf.SUID);
   optionJson["name"] = option.name();  //提供给Client客户端使用
@@ -304,7 +304,7 @@ bool CTCCCenter::InitModule() {
   m_context.ftpServerMgr = m_ftpServerMgr.get();
 
   //注意初始化顺序和可能的失败
-  m_storageMgr->Init();
+  m_storageMgr->Init(m_cfg->localInfoConf.SUID);
   m_ftpServerMgr->Init();
   m_clientMgr->Init(&m_context);
   m_server->Init(&m_context);

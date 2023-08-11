@@ -530,7 +530,8 @@ std::shared_ptr<UserData> CTCCServer::SetTime(const std::shared_ptr<UserData>& r
     // respInfo.FailureCode = "";
     respInfo.Result = EnumResult::FAILURE;
     respInfo.FailureCode = EnmuFailure::DATA_FORMAT_ERROR;
-    Error("data format  error");
+    Error("bnorth: time format  error: year:{} ,month:{} ,day:{} ,hour:{} ,minute:{} ,second:{}", reqInfo.Time.Year,
+          reqInfo.Time.Month, reqInfo.Time.Day, reqInfo.Time.Hour, reqInfo.Time.Minute, reqInfo.Time.Second);
   } else {
     xbrother::util::DateTime date;
     date.year = reqInfo.Time.Year;
@@ -543,9 +544,12 @@ std::shared_ptr<UserData> CTCCServer::SetTime(const std::shared_ptr<UserData>& r
     int ret = xbrother::util::SynClock(date);
     if (ret == 0) {
       respInfo.Result = EnumResult::SUCCESS;
+      Info("bnorth: set system time success: year:{} ,month:{} ,day:{} ,hour:{} ,minute:{} ,second:{}",
+           reqInfo.Time.Year, reqInfo.Time.Month, reqInfo.Time.Day, reqInfo.Time.Hour, reqInfo.Time.Minute,
+           reqInfo.Time.Second);
     } else {
       respInfo.Result = EnumResult::FAILURE;
-      Error("bnorth  SetTime  error");
+      Error("bnorth: system settime  error, try it with root access");
     }
   }
   return std::make_shared<UserData>(respInfo);

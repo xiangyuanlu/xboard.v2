@@ -71,6 +71,7 @@ void HNEPFileCsv::SaveConf2File(const std::string filePath, const std::string sa
 }
 
 int HNEPFileCsv::Init(const std::string& path, const std::string& SUID) {
+  m_SUID = SUID;
   if (!ParseParam(path)) {
     m_saveFileCfg.basePath = "/xbrother/app/xtemplate/norths/HNEPBNorth/HistoryData";
     m_saveFileCfg.expire = 7;
@@ -94,10 +95,19 @@ int HNEPFileCsv::Init(const std::string& path, const std::string& SUID) {
     m_saveFileCfg.basePath = strTmp;
     SaveConf2File(path, strTmp);
   }
-
   Info("bnorth:spot data save to {}", m_saveFileCfg.basePath);
 
-  m_SUID = SUID;
+  //初始化文件参数
+  InitFileParam();
+
+  //清理过期文件
+  RemoveExpireDir();
+
+  return SUCCESS_X;
+}
+
+void HNEPFileCsv::InitFileParam() {
+  //初始化文件参数
   auto strTmpDate = xbrother::util::GetDateFileName();
   m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
   m_alarmFileCfg.filePath = m_saveFileCfg.basePath + "/Alarm/" + m_date;
@@ -121,37 +131,32 @@ int HNEPFileCsv::Init(const std::string& path, const std::string& SUID) {
     m_historyFileCfg.fileIndex = atoi(line.c_str());
     hisFile.close();
   }
-  m_alarmFileCfg.curSize = 0;
-  m_historyFileCfg.curSize = 0;
   m_alarmFileCfg.insertIndex = 0;
   m_historyFileCfg.insertIndex = 0;
-  m_alarmFileCfg.totalSize = 0;
-  m_historyFileCfg.totalSize = 0;
-  m_alarmFileCfg.fileIndex++;
-  m_historyFileCfg.fileIndex++;
-
-  RemoveExpireDir();
-
-  return SUCCESS_X;
+  m_alarmFileCfg.curFile = m_SUID + "_alarm" + std::to_string(m_alarmFileCfg.fileIndex) + ".csv";
+  m_historyFileCfg.curFile = m_SUID + "_HistoryData" + std::to_string(m_historyFileCfg.fileIndex) + ".csv";
+  std::string alarmFileName = m_alarmFileCfg.filePath + "/" + m_alarmFileCfg.curFile;
+  std::string historyFileName = m_historyFileCfg.filePath + "/" + m_historyFileCfg.curFile;
+  m_alarmFileCfg.curSize = m_alarmFileCfg.totalSize = xbrother::util::GetFileSize(alarmFileName);
+  m_historyFileCfg.curSize = m_historyFileCfg.totalSize = xbrother::util::GetFileSize(historyFileName);
 }
 
 int HNEPFileCsv::SaveHistory(const std::string& path, const BaseData& data) {
   std::lock_guard<std::mutex> lock(m_mutexHistory);
   auto hnepData = static_cast<const HEEPHistoryData&>(data);
-  m_historyFileCfg.buffer << m_historyFileCfg.insertIndex << "," << hnepData.Time << "," << hnepData.deviceId << ","
-                          << hnepData.SingalID << "," << hnepData.SingalNumber << "," << hnepData.SignalDesc << ","
-                          << hnepData.SignalType << "," << hnepData.Value << std::endl;
+  m_historyFileCfg.buffer << hnepData.Time << "," << hnepData.deviceId << "," << hnepData.SingalID << ","
+                          << hnepData.SingalNumber << "," << hnepData.SignalDesc << "," << hnepData.SignalType << ","
+                          << hnepData.Value << std::endl;
   m_historyFileCfg.insertIndex++;
   m_historyFileCfg.curSize += m_historyFileCfg.buffer.str().size();
   if (m_historyFileCfg.curSize >= size_t(m_saveFileCfg.saveSize * 1024)) {
     xbrother::util::MakePath(m_historyFileCfg.filePath);
     m_historyFileCfg.curFile = m_SUID + "_HistoryData" + std::to_string(m_historyFileCfg.fileIndex) + ".csv";
     std::string strPath = m_historyFileCfg.filePath + "/" + m_historyFileCfg.curFile;
+    std::ofstream out(strPath, std::ios::app | std::ios::binary);
     //给文件一个标题
     if (!xbrother::util::FileExist(strPath)) {
-      std::ofstream out(strPath, std::ios::app | std::ios::binary);
-      out << "ID,"
-          << "Time,"
+      out << "Time,"
           << "SignalID,"
           << "SignalNumber,"
           << "SigenalDesc,"
@@ -159,7 +164,6 @@ int HNEPFileCsv::SaveHistory(const std::string& path, const BaseData& data) {
           << "SignalNumber,"
           << "Value" << std::endl;
     }
-    std::ofstream out(strPath, std::ios::app | std::ios::binary);
     out << m_historyFileCfg.buffer.str();
     m_historyFileCfg.totalSize += m_historyFileCfg.buffer.str().size();
     m_historyFileCfg.buffer.str("");
@@ -195,8 +199,8 @@ int HNEPFileCsv::SaveEvent(const std::string& path, const BaseData& data) {
     m_alarmFileCfg.curFile = m_SUID + "_alarm" + std::to_string(m_alarmFileCfg.fileIndex) + ".csv";
     std::string strPath = m_alarmFileCfg.filePath + "/" + m_alarmFileCfg.curFile;
     //给文件一个标题
+    std::ofstream out(strPath, std::ios::app | std::ios::binary);
     if (!xbrother::util::FileExist(strPath)) {
-      std::ofstream out(strPath, std::ios::app | std::ios::binary);
       out << "SerialNo,"
           << "SignalID,"
           << "NMAlarmID,"
@@ -208,7 +212,6 @@ int HNEPFileCsv::SaveEvent(const std::string& path, const BaseData& data) {
           << "SignalNumber,"
           << "AlarmRemark" << std::endl;
     }
-    std::ofstream out(strPath, std::ios::app | std::ios::binary);
     out << m_alarmFileCfg.buffer.str();
     m_alarmFileCfg.totalSize += m_alarmFileCfg.buffer.str().size();
     m_alarmFileCfg.buffer.str("");

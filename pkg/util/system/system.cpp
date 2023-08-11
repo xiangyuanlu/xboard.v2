@@ -10,13 +10,12 @@
 #include <unistd.h>
 
 #include <chrono>
+#include <cstring>
 #include <ctime>
 #include <fstream>
 #include <future>
 #include <iomanip>
 #include <iostream>
-
-#include "log/log.h"
 
 namespace xbrother {
 namespace util {
@@ -127,11 +126,9 @@ int SynClock(const DateTime &inTime) {
 
   // 需要root权限
   if (settimeofday(&timeTV, NULL) == -1) {
-    Error("set system time fail");
     return -1;
   }
 
-  Info("set system time success");
   return 0;
 }
 
@@ -151,7 +148,6 @@ float GetCpuUsageRatio() {
 float GetMemoryUsageRatio() {
   struct sysinfo sinfo;
   if (sysinfo(&sinfo) != 0) {
-    Error("sysinfo error");
     return 0;
   }
   //总内存 MB
