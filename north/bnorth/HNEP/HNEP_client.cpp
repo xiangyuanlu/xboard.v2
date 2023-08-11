@@ -214,6 +214,7 @@ bool HNEPClient::UploadAlarms(std::vector<std::shared_ptr<TAlarm>> alarms) {
 bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
   auto toSendSize = alarms.size();
   UploadAlarmInfo reqInfo;
+  reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
   for (auto alarmPtr : alarms) {
     //重传的告警,需要检查自己是否有标识过
     if (AlarmReserved(alarmPtr->SerialNo)) reqInfo.Values.TAlarmList.push_back(*alarmPtr);
