@@ -1390,6 +1390,7 @@ int CollectApp::GetCollectConfig(std::unordered_map<std::string, std::string>& c
   config.emplace("config", std::to_string(cfg_->agent_manager.default_priority.config));
   config.emplace("break_off_value", cfg_->agent_manager.break_off_value);
   config.emplace("collect_rule", cfg_->agent_manager.collect_rule);
+  config.emplace("repeat_push_interval", cfg_->agent_manager.repeat_push_interval);
   return 0;
 }
 

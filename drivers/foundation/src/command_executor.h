@@ -5,6 +5,9 @@
 
 #include <mutex>
 #include <queue>
+#include <functional>
+#include <map>
+#include <memory>
 using xbrother::transfer::ITransfer;
 
 class CommandLog;
@@ -13,8 +16,28 @@ class CommandExecutor {
   virtual int Exec(ICommand& cmd, ITransfer& transfer) = 0;
 };
 
+class PeriodCommandHandler {
+  using CommandCallBackFunc = std::function<int(Command&, XbrotherStatus)>;
+  public:
+  PeriodCommandHandler();
+  ~PeriodCommandHandler() = default;
+
+  void RegisterCmdFunc(CommandCallBackFunc func);
+  void AddPeriodCommand(Command& command);
+  void ProcPeriodCommand(Command& command, XbrotherStatus sts);
+
+  private:
+  uint64_t GetTimestamp();
+
+  private:
+  std::function<int(Command&, XbrotherStatus)> cmdCallBack_ = nullptr;
+  std::map<ICommand*, uint64_t> cmdTimestamp_;
+  int repeatPushInterval_ = -1;
+};
+
 class PingpongCommandExecutor : public CommandExecutor {
   public:
+  PingpongCommandExecutor();
   int Exec(ICommand& cmd, ITransfer& transfer) override;
 
   private:
@@ -25,4 +48,5 @@ class PingpongCommandExecutor : public CommandExecutor {
   CommandStatus Do(ICommand& cmd, ITransfer& transfer);
   std::mutex mtxWaits_;
   std::queue<int> waitQ_;
+  std::unique_ptr<PeriodCommandHandler> periodCommandHandler_;
 };

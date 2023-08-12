@@ -1,64 +1,65 @@
 {
-	"common": {
-		"version": "",
-		"product": ""
-	},
-	"resource": {
-		"mode": "http",
-		"path": "@RUNPATH@/config/resources.json",
-		"ip": "127.0.0.1",
-		"port": 6500,
-		"retry_times": 3,
-		"timeout": 3000,
-		"per_count": 1000,
-		"list_uri": "/api/v3/xboard/device/list",
-		"info_uri": "/api/v3/xboard/device/info"
-	},
-	"agent_manager": {
-		"agents": "/xbrother/app/xtemplate/agents.json",
-		"template_path": "@RUNPATH@/metric",
-		"protocol_path": "/xbrother/app/xtemplate/protocol",
-		"alp_protocol_path": "/xbrother/app/xtemplate/protocol",
-		"plugin_path": "/xbrother/app/xtemplate/plugins",
-		"virtual_path": "/xbrother/data/limit",
-		"substitute_path": "/xbrother/data/substitute/substitute.json",
-		"lua_extra_library": "",
-		"break_off_value": "-",
-		"collect_rule": "",
-		"failQueue": {
-			"capacity": 500,
-			"sleepInterval": 50
-		},
-		"coroutine": {
-			"minThreadNumber": 0,
-			"maxThreadNumber": 0
-		},
-		"default_priority": {
-			"analog": 2,
-			"digital": 1,
-			"control": 1,
-			"alarm": 1,
-			"config": 100
-		}
-	},
-	"datatransit": {
-		"local": {
-			"capacity": 1000
-		},
-		"remote": {
-			"ip": "127.0.0.1",
-			"port": 6101,
-			"maxConnection": 100,
-			"maxIdleConnection": 10,
-			"reserveConnection": 5,
-			"getConnectionTimeout": 100,
-			"checkAliveOnGet": false,
-			"checkAliveOnPut": false
-		}
-	},
-	"publish": {
-		"valueTopic": "value",
-		"eventTopic": "event",
-		"pushInterval": 60
-	}
+    "common": {
+        "version": "",
+        "product": ""
+    },
+    "resource": {
+        "mode": "http",
+        "path": "@RUNPATH@/config/resources.json",
+        "ip": "127.0.0.1",
+        "port": 6500,
+        "retry_times": 3,
+        "timeout": 3000,
+        "per_count": 1000,
+        "list_uri": "/api/v3/xboard/device/list",
+        "info_uri": "/api/v3/xboard/device/info"
+    },
+    "agent_manager": {
+        "agents": "/xbrother/app/xtemplate/agents.json",
+        "template_path": "@RUNPATH@/metric",
+        "protocol_path": "/xbrother/app/xtemplate/protocol",
+        "alp_protocol_path": "/xbrother/app/xtemplate/protocol",
+        "plugin_path": "/xbrother/app/xtemplate/plugins",
+        "virtual_path": "/xbrother/data/limit",
+        "substitute_path": "/xbrother/data/substitute/substitute.json",
+        "lua_extra_library": "",
+        "break_off_value": "-",
+        "collect_rule": "",
+        "failQueue": {
+            "capacity": 500,
+            "sleepInterval": 50
+        },
+        "coroutine": {
+            "minThreadNumber": 0,
+            "maxThreadNumber": 0
+        },
+        "default_priority": {
+            "analog": 2,
+            "digital": 1,
+            "control": 1,
+            "alarm": 1,
+            "config": 100
+        },
+        "repeat_push_interval": "5"
+    },
+    "datatransit": {
+        "local": {
+            "capacity": 1000
+        },
+        "remote": {
+            "ip": "127.0.0.1",
+            "port": 6101,
+            "maxConnection": 100,
+            "maxIdleConnection": 10,
+            "reserveConnection": 5,
+            "getConnectionTimeout": 100,
+            "checkAliveOnGet": false,
+            "checkAliveOnPut": false
+        }
+    },
+    "publish": {
+        "valueTopic": "value",
+        "eventTopic": "event",
+        "pushInterval": 60
+    }
 }
