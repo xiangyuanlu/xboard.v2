@@ -5,19 +5,22 @@ add_library(${TARGET_NAME})
 add_library(northor::b_interface ALIAS ${TARGET_NAME})
 
 target_sources(${TARGET_NAME} PRIVATE
+./resource/ID_accessor.cpp
 ./resource/spot_cache.cpp
-./resource/resource_index.cpp
+./resource/source_index.cpp
 ./resource/resource_context.cpp
 ./resource/resource_mgr.cpp
 
+./src/b_api_helper.cpp
 ./src/b_ftp_mgr.cpp
 ./src/common_util.cpp
-./src/b_center.cpp
+./src/b_platform.cpp
 
 ./alarm/b_alarm_active.cpp
 ./alarm/b_alarm_history.cpp
 ./alarm/b_alarm_mgr.cpp
 ./alarm/b_alarm_data_convert.cpp
+./alarm/failed_alarm_recorder.cpp
 
 ./file/b_file_csv.cpp
 ./file/b_file_xml.cpp
@@ -32,8 +35,6 @@ target_sources(${TARGET_NAME} PRIVATE
 ./storage/b_storage_db_sqlite.cpp
 ./storage/b_storage_db_helper.cpp
 ./storage/b_storage_data_convert.cpp
-
-./log/b_log.cpp
 
 )
 

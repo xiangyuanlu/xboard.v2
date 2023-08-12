@@ -16,15 +16,13 @@ CTCCStorageMgr::CTCCStorageMgr(const std::string &dbCfgPath, const std::string &
 CTCCStorageMgr::~CTCCStorageMgr() {}
 
 int CTCCStorageMgr::Init() {
-  int ret;
-  ret = StorageMgr::Init();
-  ret = CTCCFileXml::GetInstance().Init(m_fileCfgPath, m_SUID);
-  return ret;
+  StorageMgr::Init();
+  return CTCCFileXml::GetInstance().Init(m_fileCfgPath, m_SUID);
 }
 
 std::shared_ptr<IBStorage> CTCCStorageMgr::CreateStorage(const std::string &rule) {
-  StorageRule objRule;
-  StorageDataConvert::Json2Storage(rule, objRule);
+  BStorageRule objRule;
+  StorageDataConvert::Json2BStorageRule(rule, objRule);
   CTCCFactory ctccFactory;
   std::shared_ptr<IBStorage> stoageHandle{nullptr};
   if (objRule.absoluteVal > 0.f && objRule.percentVal > 0.f) {
@@ -43,15 +41,11 @@ std::shared_ptr<IBStorage> CTCCStorageMgr::CreateStorage(const std::string &rule
   return stoageHandle;
 }
 
-int CTCCStorageMgr::UpdateFilePath() {
-  CTCCFileXml::GetInstance().Reset(m_filePath);
-  return SUCCESS_X;
-}
+int CTCCStorageMgr::UpdateFilePath() { return CTCCFileXml::GetInstance().Reset(m_filePath); }
 
 int CTCCStorageMgr::UpdateSUID(const std::string &SUID) {
   m_SUID = SUID;
-  CTCCFileXml::GetInstance().SetParam("GUID", SUID);
-  return SUCCESS_X;
+  return CTCCFileXml::GetInstance().SetParam("GUID", SUID);
 }
 
 std::string CTCCStorageMgr::GetHistoryDataPath() { return CTCCFileXml::GetInstance().GetBasePath(); }

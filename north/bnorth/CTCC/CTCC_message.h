@@ -6,9 +6,9 @@ PS：
  */
 #pragma once
 #include <nlohmann/json.hpp>
-#include <string>
 
-#include "CTCC_enum.h"
+#include "CTCC_define.h"
+#include "resource/resource_container.h"
 #include "third_party/xpack-1.0.2/xml.h"
 
 namespace xbrother {
@@ -24,13 +24,16 @@ struct SUIDInfo {
   XPACK(O(SUID));
 };
 
-struct TSemaphore {
+struct TSemaphore : public ISpotContainer<SpotAttr> {
   EnumType Type;            // 数据类型
   std::string SPID;         // 监控点ID
   std::string MeasuredVal;  // 实测值/控制值(不能使用float,因为可能为空)
   std::string Meanings;     // 遥信、遥控、遥调信号意义，遥测、阈值信号忽略本项(忽略时为空)
   std::string ReportTime;   // 实时数据时间，YYYY-MM-DD<SPACE键>hh:mm:ss（采用24小时的时间制式）
   EnumState Status;         // 状态
+
+  bool LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
+
   XPACK(X(F(ATTR), Type, SPID, MeasuredVal, Meanings, ReportTime, Status));
 };
 
@@ -136,15 +139,18 @@ struct DeviceSPIDs {
 //设备和测点结果列表
 struct DeviceSPIDsResult {
   std::string ID;                        //设备ID
-  std::vector<std::string> SuccessList;  // 控制成功的SPID列表
-  std::vector<std::string> FailList;     // 控制失败的SPID列表
+  std::vector<std::string> SuccessList;  // 成功的SPID列表
+  std::vector<std::string> FailList;     // 失败的SPID列表
   XPACK(X(F(ATTR), ID), A(SuccessList, "xml:SuccessList,vl@SPID", FailList, "xml:FailList,vl@SPID"));
 };
 
 //设备及其监控点值列表
-struct DeviceTSemaphores {
+struct DeviceTSemaphores : public ISpotsContainer<SpotAttr> {
   std::string ID;                       //设备ID
   std::vector<TSemaphore> TSemaphores;  //监控点值列表
+
+  bool LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) final;
+
   XPACK(X(F(ATTR), ID), A(TSemaphores, "xml:TSemaphore,sbs"));
 };
 
@@ -205,6 +211,14 @@ struct GetDataInfo {
   std::string SUID;                     // FSU编码
   std::vector<DeviceSPIDs> DeviceList;  //广义设备ID列表
   XPACK(O(SUID), A(DeviceList, "xml:DeviceList,vl@Device"));
+};
+
+struct GetDataAckInfo : public CommonACKInfo<DeviceList<DeviceTSemaphores>>,
+                        public IAllResourceContainer<SpotAttr, DeviceAttr>,
+                        public ISpotsContainer<SpotAttr> {
+  //直接实现加载部分测点的方法，以记录加载失败的测点
+  bool LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) final;
+  bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
 };
 
 //控制命令参数
@@ -270,16 +284,27 @@ struct UploadAlarmACKInfo {
         A(FailureSerialNo, "xml:FailureSerialNoList,vl@FailureList"));
 };
 
-struct SPConfigOptionInfo {
+struct SPConfigOptionInfo : public ISpotContainer<SpotAttr> {
   EnumType Type;              //监控点种类
   std::string SPID;           //监控点ID
   EnumConfigOption OptionID;  //配置方案选项
+
+  bool LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
+
   XPACK(X(F(ATTR), Type, SPID, OptionID));
 };
+
 struct DeviceConfigOptionInfo {
   std::string ID;
   std::vector<SPConfigOptionInfo> TConfigOption;
   XPACK(X(F(ATTR), ID), A(TConfigOption, "xml:TConfigOption,sbs"));
+};
+
+struct GetConfigOptionACKInfo : public CommonACKInfo<DeviceList<DeviceConfigOptionInfo>>,
+                                public IAllResourceContainer<SpotAttr, DeviceAttr>,
+                                public ISpotsContainer<SpotAttr> {
+  bool LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) final;
+  bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
 };
 
 struct SetConfigOptionInfo {
@@ -288,19 +313,12 @@ struct SetConfigOptionInfo {
   XPACK(O(SUID, Values));
 };
 
-struct SetConfigOptionResult {
-  std::string ID;                        //设备ID
-  std::vector<std::string> SuccessList;  // 成功的SPID列表
-  std::vector<std::string> FailList;     // 失败的SPID列表
-  XPACK(X(F(ATTR), ID), A(SuccessList, "xml:SuccessList,vl@SPID", FailList, "xml:FailList,vl@SPID"));
-};
-
 struct SetConfigOptionACKInfo {
   std::string SUID;
   std::string Result;        // 1:SUCCESS或 0:FAILURE
   std::string FailureCode;   //失败错误码，有限枚举
   std::string FailureCause;  // 失败原因
-  std::vector<SetConfigOptionResult> DeviceList;
+  std::vector<DeviceSPIDsResult> DeviceList;
   XPACK(O(SUID, Result, FailureCode, FailureCause), A(DeviceList, "xml:DeviceList,vl@Device"));
 };
 

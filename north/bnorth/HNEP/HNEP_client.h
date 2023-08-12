@@ -8,7 +8,7 @@ SEND_DEV_CONF_DATA 上报动环设备配置变更数据
 #include <condition_variable>
 
 #include "HNEP_message.h"
-#include "failed_alarm_recorder.h"
+#include "alarm/failed_alarm_recorder.h"
 #include "src/b_client.h"
 
 namespace xbrother {
@@ -23,13 +23,15 @@ struct HNEPSCConf {
   std::string URL;       // SC webservice URL
 };
 
+class HNEPContext;
+
 class HNEPClient : public BClient, public FailedAlarmRecorder {
  public:
   HNEPClient(const ClientConf& clientConf, const std::string& fileDir)
-      : BClient(clientConf, fileDir), m_runFlag(false) {}
+      : BClient(clientConf, fileDir), m_context(nullptr), m_runFlag(false) {}
 
   HNEPClient(const ClientConf& clientConf, const std::string& fileDir, std::size_t failedPos)
-      : BClient(clientConf, fileDir), FailedAlarmRecorder(failedPos), m_runFlag(false) {}
+      : BClient(clientConf, fileDir), FailedAlarmRecorder(failedPos), m_context(nullptr), m_runFlag(false) {}
 
   static std::string GetStatusDescription(BClientState clientState);
 
@@ -40,6 +42,8 @@ class HNEPClient : public BClient, public FailedAlarmRecorder {
   bool UpdateOption(const nlohmann::json& sourceJson) override;
 
   bool GetOption(nlohmann::json& result, bool includeTemplate = true) override;
+
+  void Init(HNEPContext* context);
 
   void Start() override;
 
@@ -56,17 +60,29 @@ class HNEPClient : public BClient, public FailedAlarmRecorder {
 
   bool CommandLog(const std::string& reqArgs, std::string& result);
 
-  bool UploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms);
+  bool UploadAlarms(std::vector<std::shared_ptr<TAlarm>> alarms);
+
+  bool ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms);
+
+  //该客户端是否在目标IP注册
+  bool LoginInIP(const std::string& targetIP) { return targetIP == m_SCConf.IP; }
+
+  void GetLoginInfo(std::string& userName, std::string& password);
+
+  void OnResourceChanged(size_t) { return SendDevConfData(); }
 
  private:
   void Run();
 
   bool Login();
 
+  void SendDevConfData();
+
  private:
   SoapMessage CreateRequestMsg(const std::string& pkType, const nlohmann::json& args);
 
  private:
+  HNEPContext* m_context;
   HNEPSCConf m_SCConf;               // SC配置信息
   std::thread m_processThread;       //主线程，注册和持久化业务
   std::atomic<bool> m_runFlag;       //运行状态。如果为false，停止所有活动
@@ -74,6 +90,7 @@ class HNEPClient : public BClient, public FailedAlarmRecorder {
   std::condition_variable m_runVar;  //运行状态条件变量
 
   std::function<void()> m_reconnectCallback;
+  std::string m_id;  //缓存唯一ID，以订阅设备更新通知
 };
 
 }  // namespace xboard

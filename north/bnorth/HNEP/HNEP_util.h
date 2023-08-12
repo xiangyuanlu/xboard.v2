@@ -1,11 +1,21 @@
+#include <memory>
 #include <string>
 
-namespace xbrother {
-namespace hnep_util {
-//检查设备ID是否泛指所有设备（广东电信：全为9表示获取SU的所有设备）
-bool CheckThridDIDRefersALL(const std::string& thridDid);
+#include "HNEP_message.h"
+#include "hnep_file/hnep_file_conf.h"
+#include "internal/app/event/event_struct.h"
 
-//检查SPID是否泛指所有测点（广东电信：除首位外，其余未全为9表示获取该设备的所有测点）
-bool CheckSPIDRefersALL(const std::string& spid);
+namespace xbrother {
+namespace xboard {
+namespace hnep_util {
+
+std::string CombineID(const std::string& spID, const std::string& spIndex);
+
+std::shared_ptr<TAlarm> EventInfo2TAlarmInfo(std::shared_ptr<EventInfo>& eventInfo);
+
+bool EventInfo2SaveEventInfo(std::shared_ptr<EventInfo>& eventInfo, HEEPEventData& data);
+
+bool RuleID2SpotInfo(const std::string& ruleID, std::string& deviceID, std::string& spID, std::string& spNum);
 }  // namespace hnep_util
+}  // namespace xboard
 }  // namespace xbrother

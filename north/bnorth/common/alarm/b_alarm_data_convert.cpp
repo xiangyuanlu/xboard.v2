@@ -4,10 +4,9 @@
 
 namespace xbrother {
 namespace xboard {
-AlarmDataConvert::AlarmDataConvert() {}
-AlarmDataConvert::~AlarmDataConvert() {}
 
-void AlarmDataConvert::CTCCRule2Json(const TelcomRule &objRule, std::string &strRule) {
+// class AlarmDataConvert
+void AlarmDataConvert::BAlarmRule2Json(const BAlarmRule &objRule, std::string &strRule) {
   //静态阈值算法
   nlohmann::json js;
   nlohmann::json thresholdPayload;
@@ -15,7 +14,7 @@ void AlarmDataConvert::CTCCRule2Json(const TelcomRule &objRule, std::string &str
   js["name"] = objRule.ruleId;
   js["type"] = "ThresholdRule";
   js["display_name"] = objRule.name;
-  js["description"] = objRule.niceName;
+  js["description"] = objRule.desc;
   js["create_time"] = std::time(nullptr);
   js["update_time"] = 0;
   js["delete_time"] = 0;
@@ -27,24 +26,25 @@ void AlarmDataConvert::CTCCRule2Json(const TelcomRule &objRule, std::string &str
   thresholdPayload["name"] = objRule.ruleId;
   thresholdPayload["display_name"] = objRule.name;
   thresholdPayload["level"] = objRule.alarmLevel;
-  thresholdPayload["content_tpl"] = objRule.niceName;
+  thresholdPayload["content_tpl"] = objRule.desc;
   ThresholdOperator op, recoveOp;
   String2Op(objRule.alarmOperator, op);
   GetContraryOp(op, recoveOp);
   thresholdPayload["trigger_operator"] = op;
   thresholdPayload["recover_operator"] = recoveOp;
 
-  thresholdPayload["trigger_threshold"] = objRule.threshold;
+  thresholdPayload["trigger_threshold"] = objRule.alarmthreshold;
   thresholdPayload["trigger_time"] = objRule.startDelay;
-  thresholdPayload["recover_threshold"] = objRule.threshold;
+  thresholdPayload["recover_threshold"] = objRule.recovethreshold;
   thresholdPayload["recover_time"] = objRule.endDelay;
+  thresholdPayload["extends"] = objRule.extends;
   js["payload"] = thresholdPayload.dump();
   vecRuleJs.push_back(js);
 
   strRule = vecRuleJs.dump();
 }
 
-void AlarmDataConvert::Json2CTCCRule(const std::string &strRule, TelcomRule &objRule) {
+void AlarmDataConvert::Json2BAlarmRule(const std::string &strRule, BAlarmRule &objRule) {
   nlohmann::json js = nlohmann::json::parse(strRule);
   if (js.is_discarded()) {
     return;
@@ -118,17 +118,23 @@ void AlarmDataConvert::Json2CTCCRule(const std::string &strRule, TelcomRule &obj
       if (payloadJs.contains("recover_time")) {
         thresholdRule.continuousTime = payloadJs["recover_time"].get<int>();
       }
+      if (payloadJs.contains("extends")) {
+        thresholdRule.extends = payloadJs["extends"].get<std::string>();
+      }
     }
     break;
   }
-  std::string strOp;
-  Op2String(thresholdRule.op, strOp);
+
+  Op2String(thresholdRule.op, objRule.alarmOperator);
+  Op2String(thresholdRule.recoverop, objRule.recoverOperator);
+  objRule.ruleId = thresholdRule.id;
   objRule.alarmLevel = thresholdRule.level;
-  objRule.alarmOperator = strOp;
-  objRule.threshold = thresholdRule.alrmvalue;
+  objRule.alarmthreshold = thresholdRule.alrmvalue;
+  objRule.recovethreshold = thresholdRule.recovervalue;
   objRule.startDelay = thresholdRule.twinkleTime;
   objRule.endDelay = thresholdRule.continuousTime;
   objRule.option = rule.option;
+  objRule.desc = thresholdRule.content;
 }
 
 void AlarmDataConvert::String2Op(const std::string &strOp, ThresholdOperator &op) {
@@ -178,52 +184,79 @@ void AlarmDataConvert::GetContraryOp(const ThresholdOperator &op, ThresholdOpera
   }
 }
 
-void AlarmDataConvert::Resource2CTCCRule(const ResourceData &resourceData, TelcomRule &objRule) {
-  objRule.alarmLevel = atoi(resourceData.alarmLevel.c_str());
-  objRule.alarmOperator = resourceData.operators;
-  objRule.ruleId = resourceData.deviceID + "-" + resourceData.SPID;
-  objRule.name = resourceData.SPName;
-  objRule.niceName = resourceData.SpNiceName;
-  objRule.option = resourceData.optionID;
-  objRule.startDelay = atoi(resourceData.startDelay.c_str());
-  objRule.endDelay = atoi(resourceData.endDelay.c_str());
-  objRule.threshold = atof(resourceData.alarmThreshold.c_str());
-  objRule.hysteresis = atof(resourceData.hysteresis.c_str());
+void AlarmDataConvert::GetContraryOpString(const std::string &strOp, std::string &strContraryOp) {
+  if (strOp == ">") {
+    strContraryOp = "<=";
+  } else if (strOp == ">=") {
+    strContraryOp = "<";
+  } else if (strOp == "<") {
+    strContraryOp = ">=";
+  } else if (strOp == "<=") {
+    strContraryOp = ">";
+  } else if (strOp == "==") {
+    strContraryOp = "!=";
+  } else if (strOp == "!=") {
+    strContraryOp = "==";
+  }
 }
 
-void AlarmDataConvert::Resource2CTCCAlarmRule(const ResourceData &resourceData, nlohmann::json &ruleMap) {
+void AlarmDataConvert::BitchBAlarmRule2Json(const BAlarmRule &objRule, nlohmann::json &ruleMap) {
   nlohmann::json js;
-  nlohmann::json oneReRule;
   nlohmann::json thresholdPayload;
+  nlohmann::json oneRule;
   nlohmann::json vecRuleJs = nlohmann::json::array();
-  oneReRule["reid"] = resourceData.resourceID;
-  js["name"] = resourceData.deviceID + "-" + resourceData.SPID;
+  oneRule["reid"] = objRule.reID;
+  js["name"] = objRule.ruleId;
   js["type"] = "ThresholdRule";
-  js["display_name"] = resourceData.SPName;
-  js["description"] = resourceData.SpNiceName;
+  js["display_name"] = objRule.name;
+  js["description"] = objRule.desc;
   js["create_time"] = std::time(nullptr);
   js["update_time"] = 0;
   js["delete_time"] = 0;
-  js["option"] = resourceData.optionID;
+  js["option"] = objRule.option;
   js["sources"] = "B";
-  thresholdPayload["name"] = resourceData.deviceID + "-" + resourceData.SPID;
-  thresholdPayload["display_name"] = resourceData.SPName;
-  thresholdPayload["level"] = atoi(resourceData.alarmLevel.c_str());
-  thresholdPayload["content_tpl"] = resourceData.SPName;
+  //          "payload":
+  //          "{\"name\":\"5\",\"display_name\":\"阈值算法\",\"level\":2,\"content_tpl\":\"温度过高\",\"trigger_operator\":4,
+  // \"trigger_threshold\":0,\"trigger_time\":5,\"recover_operator\":4,\"recover_threshold\":0,\"recover_time\":5}",
+  thresholdPayload["name"] = objRule.ruleId;
+  thresholdPayload["display_name"] = objRule.name;
+  thresholdPayload["level"] = objRule.alarmLevel;
+  thresholdPayload["content_tpl"] = objRule.desc;
   ThresholdOperator op, recoveOp;
-  String2Op(resourceData.operators, op);
+  String2Op(objRule.alarmOperator, op);
   GetContraryOp(op, recoveOp);
   thresholdPayload["trigger_operator"] = op;
   thresholdPayload["recover_operator"] = recoveOp;
 
-  thresholdPayload["trigger_threshold"] = atof(resourceData.alarmThreshold.c_str());
-  thresholdPayload["trigger_time"] = atoi(resourceData.startDelay.c_str());
-  thresholdPayload["recover_threshold"] = atof(resourceData.alarmThreshold.c_str());
-  thresholdPayload["recover_time"] = atoi(resourceData.endDelay.c_str());
+  thresholdPayload["trigger_threshold"] = objRule.alarmthreshold;
+  thresholdPayload["trigger_time"] = objRule.startDelay;
+  thresholdPayload["recover_threshold"] = objRule.recovethreshold;
+  thresholdPayload["recover_time"] = objRule.endDelay;
+  thresholdPayload["extends"] = objRule.extends;
   js["payload"] = thresholdPayload.dump();
   vecRuleJs.push_back(js);
-  oneReRule["rule"] = vecRuleJs;
-  ruleMap.push_back(oneReRule);
+  oneRule["rule"] = vecRuleJs;
+  ruleMap.push_back(oneRule);
+}
+
+// class CTCCAlarmDataConvert
+void CTCCAlarmDataConvert::Resource2BAlarmRule(const ResourceData &resourceData, BAlarmRule &objRule) {
+  objRule.reID = resourceData.resourceID;
+  objRule.ruleId = resourceData.deviceID + "-" + resourceData.SPID;
+  objRule.alarmType = "Threshold";
+  objRule.alarmLevel = atoi(resourceData.alarmLevel.c_str());
+  objRule.name = resourceData.SPName;
+  objRule.desc = resourceData.SpNiceName;
+  objRule.alarmOperator = resourceData.operators;
+  AlarmDataConvert::GetContraryOpString(objRule.alarmOperator, objRule.recoverOperator);
+
+  objRule.option = resourceData.optionID;
+  objRule.alarmthreshold = atof(resourceData.alarmThreshold.c_str());
+  objRule.recovethreshold = atof(resourceData.alarmThreshold.c_str());
+  objRule.hysteresis = atof(resourceData.hysteresis.c_str());
+  objRule.startDelay = atoi(resourceData.startDelay.c_str());
+  objRule.endDelay = atoi(resourceData.endDelay.c_str());
+  objRule.extends = "";
 }
 
 }  // namespace xboard

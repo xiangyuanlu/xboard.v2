@@ -31,6 +31,7 @@ int ChangeEventProcess::Process(const SpotValue& spot) {
   baseInfo.type = Type::Event1;
   baseInfo.status = Status::Born;
   baseInfo.description = m_changeRule.content;
+  baseInfo.extends = m_changeRule.extends;
   AssemblyInfo::AssemblyChangeEventInfo(spot, eventInfo, baseInfo);
   eventInfo.number = EventApp::GetInstance()->GetEventCount();
   EventApp::GetInstance()->AddEvent(eventInfo);
@@ -47,6 +48,9 @@ int ChangeEventProcess::Unmarshal(const std::string& rule) {
   m_changeRule.displayName = ruleJS["display_name"].get<string>();
   m_changeRule.content = ruleJS["content_tpl"].get<string>();
   m_changeRule.level = ruleJS["level"].get<int>();
+  if (ruleJS.contains("extends")) {
+    m_changeRule.extends = ruleJS["extends"].get<string>();
+  }
   return RETURN_NEXT;
 }
 }  // namespace xboard

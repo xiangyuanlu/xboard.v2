@@ -38,6 +38,7 @@ class StorageMgr {
   int SetStorageRuleData(const std::string &id, const std::string &rule);
   virtual int UpdateSUID(const std::string &SUID);
   virtual int UpdateFilePath();
+  virtual int SaveEvent(const BaseData &data);
   virtual std::string GetHistoryDataPath();
 
   int Clear();
@@ -51,11 +52,11 @@ class StorageMgr {
   bool m_started;
   std::mutex m_mutexRule;
   std::thread m_timerThread;  // 定时器线程
-  std::string m_SUID{};
-  std::string m_date{};
-  std::string m_dbCfgPath{};
-  std::string m_fileCfgPath{};
-  std::string m_filePath{};
+  std::string m_dbCfgPath;
+  std::string m_fileCfgPath;
+  std::string m_SUID;
+  std::string m_date;
+  std::string m_filePath;
 };
 
 }  // namespace xboard

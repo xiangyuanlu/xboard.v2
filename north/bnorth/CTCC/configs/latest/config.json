@@ -10,6 +10,10 @@
             "simultaneousHttpNum": 4,
             "SCwsdlName": "sc.wsdl"
         },
+        "webConf": {
+            "commandList": ["LOGIN", "SUREADY", "ASK_SCHEMECONFIG", "ASK_FACTORYCONFIG", "SEND_FACTORYCONFIG", "SEND_ALARM"],
+            "debugInterval": 5
+        },
         "fileConf": {
             "initMap": "config.csv",
             "indexConfig": "resourceIndex.json",
@@ -30,8 +34,6 @@
         "manufacturer": "xbrother"
     },
     "debugConf": {
-        "commandList": ["LOGIN", "SUREADY", "ASK_SCHEMECONFIG", "ASK_FACTORYCONFIG", "SEND_FACTORYCONFIG", "SEND_ALARM"],
-        "debugInterval": 5,
         "registerCycle": 1800,
         "varifySign": false
     },

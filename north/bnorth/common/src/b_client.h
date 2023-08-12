@@ -73,22 +73,14 @@ class BClient {
   //在内部做错误拦截和日志
   virtual ResponseType SendToSCRegister(const SoapMessage& req, SoapResponse& resp) = 0;
   virtual ResponseType SendToSCWorker(const SoapMessage& req, SoapResponse& resp) = 0;
-  /*发送调试报文,返回收发包结果
-  {
-    "command":{pkType}
-    "reqTime":"xxx",
-    "respTime":"xxx",
-    "req":{xmlRequest},
-    "resp":{xmlResponse}
-  }
-  */
+  //发送调试报文,返回收发包结果
   virtual bool CommandLog(const std::string& reqArgs, std::string& result) = 0;
 
  protected:
   SoapTemplateMgr m_soapTemplateMgr;
   SoapClientFactory m_clientFactory;        //提供soap client
   std::string m_fileHome;                   //客户端文件目录
-  std::string m_name;                       //接口名称
+  std::string m_name;                       //接口名称，用于显示
   std::atomic<BClientState> m_clientState;  //客户端状态
 };
 }  // namespace xboard

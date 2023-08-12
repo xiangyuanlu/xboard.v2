@@ -7,13 +7,22 @@ PS：
 #pragma once
 #include <nlohmann/json.hpp>
 
-#include "HNEP_enum.h"
+#include "HNEP_define.h"
+#include "resource/resource_container.h"
+#include "resource/resource_editor.h"
 #include "third_party/xpack-1.0.2/xml.h"
 
 namespace xbrother {
 namespace xboard {
 
 /************************ 基础类型 ************************/
+
+struct IDInfo {
+  IDInfo() = default;
+  IDInfo(const std::string& id) : ID(id) {}
+  std::string ID;
+  XPACK(X(F(ATTR), ID));
+};
 
 struct FSUInfo {
   std::string FSUID;
@@ -32,42 +41,58 @@ struct TimeInfo {
 
 //设备采集点标识
 struct TSignalMeasurementId {
-  std::string ID;      //监控点ID
-  short SignalNumber;  //同设备同类监控点顺序号
+  std::string ID;            //监控点ID
+  std::string SignalNumber;  //同设备同类监控点顺序号
   XPACK(O(ID, SignalNumber));
 };
 
 //信号量的值的结构
-struct TSemaphore {
+struct TSemaphore : public ISpotContainer<SpotAttr> {
   std::string ID;           // 监控点ID
   std::string MeasuredVal;  // 实测值。该字段对所有类型的信号数据均有效；当出现在SC->FSU操作中时，该字段置为“NULL”
   std::string SetupVal;  // 设置值。该字段只适用于遥调和遥控信号，并且只在SC->FSU操作中有效，其余情况下置为“NULL”
   std::string Time;      // 时间，格式YYYY-MM-DD<SPACE键>hh:mm:ss（采用24小时的时间制式）
-  short SignalNumber;    // 同设备同类监控点顺序号
-  EnumType Type;         // 数据类型
-  EnumState Status;      // 状态
+  std::string SignalNumber;  // 同设备同类监控点顺序号
+  EnumType Type;             // 数据类型
+  EnumState Status;          // 状态
+
+  bool LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
+  std::string GetSPID() const;
+
   XPACK(X(F(ATTR), Type, ID, SignalNumber, MeasuredVal, SetupVal, Status, Time));
 };
 
 //信号量的门限值的结构
-struct TThreshold {
-  std::string ID;         // 监控点ID
-  std::string NMAlarmID;  // 网管告警编号（告警标准化编号）
-  float Threshold;        // 告警门限值
-  short SignalNumber;     // 同设备同类监控点顺序号
-  EnumType Type;          // 数据类型
-  EnumLevel AlarmLevel;   // 告警等级
+
+struct TThresholdInfo : public ISpotContainer<SpotAttr>, public ISpotEditor<SpotAttr> {
+  std::string ID;            // 监控点ID
+  std::string NMAlarmID;     // 网管告警编号（告警标准化编号）
+  float Threshold;           // 告警门限值
+  std::string SignalNumber;  // 同设备同类监控点顺序号
+  EnumType Type;             // 数据类型
+  EnumLevel AlarmLevel;      // 告警等级
+
+  bool LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
+  std::string GetSPID() const;
+
+  void SetSpot(SpotResource<SpotAttr>& spotResource) final;
+
   XPACK(X(F(ATTR), Type, ID, SignalNumber, Threshold, AlarmLevel, NMAlarmID));
 };
 
-struct TStorageRule {
-  std::string ID;              //监控点ID
-  float AbsoluteVal;           //绝对阀值注3
-  float RelativeVal;           //百分比阀值注3
-  long StorageInterval;        //存储时间间隔（单位：分钟）
-  short SignalNumber;          //同设备同类监控点顺序号
-  EnumType Type;               //数据类型
+struct TStorageRuleInfo : public ISpotContainer<SpotAttr>, public ISpotEditor<SpotAttr> {
+  std::string ID;            //监控点ID
+  float AbsoluteVal;         //绝对阀值注3
+  float RelativeVal;         //百分比阀值注3
+  long StorageInterval;      //存储时间间隔（单位：分钟）
+  std::string SignalNumber;  //同设备同类监控点顺序号
+  EnumType Type;             //数据类型
   std::string StorageRefTime;  //存储参考时间，格式YYYY-MM-DD<SPACE键>hh:mm:ss（采用24小时的时间制式）
+
+  bool LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
+  std::string GetSPID() const;
+
+  void SetSpot(SpotResource<SpotAttr>& spotResource) final;
   XPACK(X(F(ATTR), Type, ID, SignalNumber, AbsoluteVal, RelativeVal, StorageInterval, StorageRefTime));
 };
 
@@ -81,7 +106,7 @@ struct TAlarm {
   std::string AlarmDesc;    //告警的事件描述
   std::string AlarmRemark;  //预留字段
   float EventValue;         //告警触发值。对于非监控点越限类告警，该字段置空。
-  short SignalNumber;  //同设备同类监控点顺序号，对于非监控点越限类告警，该参数取值为“NULL”
+  std::string SignalNumber;  //同设备同类监控点顺序号，对于非监控点越限类告警，该参数取值为“NULL”
   EnumLevel AlarmLevel;  //告警级别
   EnumFlag AlarmFlag;    //告警标志
   XPACK(O(SerialNo, NMAlarmID, DeviceID, ID, SignalNumber, AlarmTime, AlarmLevel, AlarmFlag, AlarmDesc, EventValue,
@@ -97,14 +122,18 @@ struct TSUStatus {
 };
 
 //监控点信号配置信息
-struct TSignal {
+struct TSignal : public ISpotContainer<SpotAttr> {
   std::string SignalName;  //信号名称
   std::string ID;          //监控点ID
-  short SignalNumber;  //同设备同类监控点顺序号，对于非监控点越限类告警，该参数取值为“NULL”
+  std::string SignalNumber;  //同设备同类监控点顺序号，对于非监控点越限类告警，该参数取值为“NULL”
   float Threshold;        //门限值
   EnumType Type;          //数据类型
   EnumLevel AlarmLevel;   //告警级别
   std::string NMAlarmID;  //网管告警编号
+
+  bool LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
+  std::string GetSPID() const;
+
   XPACK(O(ID, SignalNumber, SignalName, Type, Threshold, AlarmLevel, NMAlarmID));
 };
 
@@ -116,7 +145,7 @@ struct TSignalList {
 };
 
 //监控对象配置信息
-struct TDevConf {
+struct TDevConf : public IResourceContainer<SpotAttr, DeviceAttr>, public IDeviceEditor<DeviceAttr> {
   std::string DeviceID;       //设备ID
   std::string DeviceName;     //设备名称
   std::string SiteID;         //所属站点编码
@@ -132,7 +161,13 @@ struct TDevConf {
   std::string BeginRunTime;   //启用时间
   std::string DevDescribe;    //设备描述信息（包含设备的安装位置）
   std::string ConfRemark;     //配置预留字段
-  TSignalList Signals;        //监控点信号配置信息
+
+  TSignalList Signals;  //监控点信号配置信息
+
+  bool LoadDeviceSpots(const DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>& node) final;
+
+  void SetDevice(DeviceAttr& deviceResource) final;
+
   XPACK(X(F(ATTR), DeviceID, DeviceName, SiteID, RoomID, SiteName, RoomName, DeviceType, DeviceSubType, Model, Brand,
           RatedCapacity, Version, BeginRunTime, DevDescribe, ConfRemark),
         O(Signals));
@@ -202,16 +237,11 @@ struct DeviceListInfo {
 /************************ 常用组合 ************************/
 
 //设备及其测点ID列表
-struct DeviceSPIDs {
-  std::string ID;                //设备ID
-  std::vector<std::string> IDs;  //测点ID列表
-  XPACK(X(F(ATTR), ID), A(IDs, "xml:ID,sbs"));
-};
-
 struct DeviceSignalIDs {
-  std::string ID;                         //设备ID
-  std::vector<TSignalMeasurementId> IDs;  //测点ID列表
-  XPACK(X(F(ATTR), ID), A(IDs, "xml:TSignalMeasurementId,sbs"));
+  std::string ID;                                //设备ID
+  std::vector<TSignalMeasurementId> TSignalIDs;  //测点ID列表
+  std::vector<std::string> GetSPIDS() const;
+  XPACK(X(F(ATTR), ID), A(TSignalIDs, "xml:TSignalMeasurementId,sbs"));
 };
 
 //设备及其监控点值列表
@@ -241,12 +271,19 @@ struct TAlarmList {
 
 //告警上报SEND_ALARM
 using UploadAlarmInfo = SimpleValuesInfo<TAlarmList>;
+using UploadAlarmAckInfo = EmptyACKInfo;
 
 //获取监控点数据GET_DATA
-using GetDataInfo = DeviceListInfo<DeviceSPIDs>;
+using GetDataInfo = DeviceListInfo<DeviceSignalIDs>;
 
 //获取监控点数据回复GET_DATA_ACK
-using GetDataAckInfo = CommonACKInfo<DeviceList<DeviceTSemaphores>>;
+struct GetDataAckInfo : public CommonACKInfo<DeviceList<DeviceTSemaphores>>,
+                        public IAllResourceContainer<SpotAttr, DeviceAttr>,
+                        public ISpotsContainer<SpotAttr> {
+  //直接实现加载部分测点的方法，以记录加载失败的测点
+  bool LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) final;
+  bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
+};
 
 //写监控点值SET_POINT
 using SetPointInfo = SimpleValuesInfo<DeviceList<DeviceTSemaphores>>;
@@ -261,16 +298,27 @@ struct DeviceSetResults {
 };
 
 //写监控点值回复SET_POINT_ACK
-using SetSpotAckInfo = DeviceListACKInfo<DeviceSetResults>;
+using SetPointAckInfo = DeviceListACKInfo<DeviceSetResults>;
 
 //获取监控点门限数据GET_THRESHOLD
-using GetThresholdInfo = DeviceListInfo<DeviceSPIDs>;
+using GetThresholdInfo = DeviceListInfo<DeviceSignalIDs>;
 
 //获取监控点门限数据回复GET_THRESHOLD_ACK
-using GetThresholdAckInfo = CommonACKInfo<DeviceList<TThreshold>>;
+struct DevicesTThreshold {
+  std::string ID;
+  std::vector<TThresholdInfo> TThreshold;
+  XPACK(X(F(ATTR), ID), A(TThreshold, "xml:TThreshold,sbs"));
+};
+// using GetThresholdAckInfo = CommonACKInfo<DeviceList<DevicesTThreshold>>;
+struct GetThresholdAckInfo : public CommonACKInfo<DeviceList<DevicesTThreshold>>,
+                             public IAllResourceContainer<SpotAttr, DeviceAttr>,
+                             public ISpotsContainer<SpotAttr> {
+  bool LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) final;
+  bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
+};
 
 //写监控点门限数据SET_THRESHOLD
-using SetThresholdInfo = SimpleValuesInfo<DeviceList<TThreshold>>;
+using SetThresholdInfo = SimpleValuesInfo<DeviceList<DevicesTThreshold>>;
 
 //写监控点门限数据回复SET_THRESHOLD_ACK
 using SetThresholdAckInfo = DeviceListACKInfo<DeviceSetResults>;
@@ -301,7 +349,7 @@ struct GetFTPAckInfo {
   std::string FSUID;         // FSUID号
   std::string UserName;      //用户登录名
   std::string PassWord;      //密码
-  std::string Result;        //成功/失败
+  EnumResult Result;         // 1:SUCCESS或 0:FAILURE
   std::string FailureCause;  //失败原因(厂家自定义)，当取值Result为1时，FailureCause取值为‘NULL’
   XPACK(O(FSUID, UserName, PassWord, Result, FailureCause));
 };
@@ -346,8 +394,7 @@ using UpdateFSUIntervalAckInfo = CommonACKInfo<>;
 using SetFSURebootInfo = FSUInfo;
 using SetFSURebootAckInfo = CommonACKInfo<>;
 
-//请求动环设备配置数据
-// GetDevConfAckInfo用CommonACKInfo<TDevConf>;
+//请求动环设备配置数据GET_DEV_CONF
 struct GetDevConfInfo {
   std::string FSUID;     // FSUID号
   std::string DeviceID;  //动环设备表示号，本操作只限于单个设备配置数据的查询
@@ -357,30 +404,45 @@ struct TDevConfList {
   std::vector<TDevConf> devices;
   XPACK(A(devices, "xml:Device,sbs"));
 };
+
+//获取设备配置数据回复GET_DEV_CONF_ACK
 using GetDevConfAckInfo = CommonACKInfo<TDevConfList>;
 
 //上报动环设备的配置数据SEND_DEV_CONF_DATA
-using SendDevConfDataInfo = SimpleValuesInfo<DeviceList<TDevConf>>;
+struct SendDevConfDataInfo : public SimpleValuesInfo<TDevConfList>, public IAllResourceContainer<SpotAttr, DeviceAttr> {
+  bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
+};
+
 using SendDevConfDataAckInfo = CommonACKInfo<>;
 
 //写动环设备的配置数据SET_DEV_CONF_DATA
-using SetDevConfDataInfo = SimpleValuesInfo<TDevConf>;
+using SetDevConfDataInfo = SimpleValuesInfo<TDevConfList>;
 struct SetDevConfDataAckInfo {
-  std::string FSUID;                     // FSUID号
-  EnumResult Result;                     // 1:SUCCESS或 0:FAILURE
-  std::string FailureCause;              // 失败原因
-  std::vector<std::string> SuccessList;  // n个成功设备ID的列表
-  std::vector<std::string> FailList;     // n个失败设备的列表
+  std::string FSUID;                // FSUID号
+  EnumResult Result;                // 1:SUCCESS或 0:FAILURE
+  std::string FailureCause;         // 失败原因
+  std::vector<IDInfo> SuccessList;  // n个成功设备ID的列表
+  std::vector<IDInfo> FailList;     // n个失败设备的列表
   XPACK(O(FSUID, Result, FailureCause),
         A(SuccessList, "xml:SuccessList,vl@Device", FailList, "xml:FailList,vl@Device"));
 };
 
 //查询监控点存储规则
 using GetStorageRuleInfo = DeviceListInfo<DeviceSignalIDs>;
-using GetStorageRuleAckInfo = CommonACKInfo<DeviceList<TStorageRule>>;
+struct DevicesTStorage {
+  std::string ID;
+  std::vector<TStorageRuleInfo> TStorageRule;
+  XPACK(X(F(ATTR), ID), A(TStorageRule, "xml:TStorageRule,sbs"));
+};
 
+struct GetStorageRuleAckInfo : public CommonACKInfo<DeviceList<DevicesTStorage>>,
+                               public IAllResourceContainer<SpotAttr, DeviceAttr>,
+                               public ISpotsContainer<SpotAttr> {
+  bool LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) final;
+  bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
+};
 //写监控点存储规则
-using SetStorageRuleInfo = SimpleValuesInfo<DeviceList<TStorageRule>>;
+using SetStorageRuleInfo = SimpleValuesInfo<DeviceList<DevicesTStorage>>;
 using SetStorageRuleAckInfo = DeviceListACKInfo<DeviceSetResults>;
 
 }  // namespace xboard

@@ -22,9 +22,8 @@ class BStorageByAbstract : public IBStorage {
 
   int SetParam(const std::string& type, const std::string& param) override;
 
-
  protected:
-  StorageRule m_rule{};
+  BStorageRule m_rule{};
   SpotValue m_lastValue{};
   std::string m_path{};
   std::string m_date{};

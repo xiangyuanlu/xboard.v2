@@ -4,9 +4,13 @@
 namespace xbrother {
 namespace xboard {
 
+class CTCCContext;
+
 class CTCCServer : public SoapServer {
  public:
   CTCCServer(int threadNum, const std::string& wsdlPath);
+
+  void Init(CTCCContext* context);
 
   bool UpdateOption(const nlohmann::json& sourceJson);
 
@@ -53,6 +57,9 @@ class CTCCServer : public SoapServer {
   std::shared_ptr<UserData> SetSUReboot(const std::shared_ptr<UserData>& req);
 
   std::shared_ptr<UserData> GetSOResInfo(const std::shared_ptr<UserData>& req);
+
+ private:
+  CTCCContext* m_context;
 };
 }  // namespace xboard
 }  // namespace xbrother

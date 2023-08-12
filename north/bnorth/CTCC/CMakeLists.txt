@@ -13,13 +13,15 @@ target_sources(${TARGET_NAME} PRIVATE
 ./CTCC_server.cpp
 ./CTCC_client_center.cpp
 ./CTCC_client.cpp
-./CTCC_indexer.cpp
+./CTCC_api_helper.cpp
+./CTCC_context.cpp
+./CTCC_message.cpp
 ./CTCC_util.cpp
-./CTCC_stdconfig_option.cpp
-./CTCC_rule_center.cpp
-./failed_alarm_recorder.cpp
-./container/t_semaphore_container.cpp
-./container/control_spot_container.cpp
+./CTCC_rule_dispatch.cpp
+./ctcc_resource/CTCC_resource_mgr.cpp
+./ctcc_resource/CTCC_resource_indexer.cpp
+./ctcc_resource/CTCC_container.cpp
+./ctcc_resource/CTCC_stdconfig_option.cpp
 ./ctcc_storage/ctcc_storage_absolute.cpp
 ./ctcc_storage/ctcc_storage_interval.cpp
 ./ctcc_storage/ctcc_storage_precent.cpp
@@ -41,6 +43,6 @@ target_include_directories(${TARGET_NAME} PRIVATE
 )
 
 # 打包用
-set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/CTCC/libs")
+  set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/CTCC/libs")
 # 调试用
-# set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")
+#set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")

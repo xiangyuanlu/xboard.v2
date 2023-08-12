@@ -10,6 +10,10 @@
             "simultaneousHttpNum": 4,
             "SCwsdlName": "sc.wsdl"
         },
+        "webConf": {
+            "commandList": ["LOGIN", "SEND_ALARM", "SEND_DEV_CONF_DATA"],
+            "debugInterval": 5
+        },
         "fileConf": {
             "initMap": "config.csv",
             "indexConfig": "resourceIndex.json",
@@ -27,8 +31,6 @@
         }
     },
     "debugConf": {
-        "commandList": ["LOGIN", "SEND_ALARM", "SEND_DEV_CONF_DATA"],
-        "debugInterval": 5,
         "registerCycle": 1800,
         "varifySign": false
     },

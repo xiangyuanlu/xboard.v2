@@ -24,11 +24,6 @@ class BStorageByInterval : public BStorageByAbstract {
   void Save2File();
   std::string Time2String(time_t time);
 
- protected:
-  // std::string m_path{};
-  // SpotValue m_lastValue{};
-  // StorageRule m_rule{};
-
  private:
   SpotValue m_minValue{};
   SpotValue m_maxValue{};

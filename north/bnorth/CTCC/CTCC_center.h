@@ -1,18 +1,12 @@
 #pragma once
-#include "CTCC_client_center.h"
-#include "CTCC_conf.h"
-#include "CTCC_indexer.h"
-#include "CTCC_rule_center.h"
-#include "CTCC_server.h"
-#include "internal/pkg/proto/north/north.pb.h"
-#include "src/b_center.h"
+#include "CTCC_api_helper.h"
+#include "CTCC_context.h"
+#include "src/b_platform.h"
 
 namespace xbrother {
 namespace xboard {
 
-using internal::pkg::proto::north::XnorthOption;
-
-class CTCCCenter : public BCenter {
+class CTCCCenter : public BPlatform {
  public:
   static CTCCCenter& GetInstance() {
     static CTCCCenter instance;
@@ -31,9 +25,13 @@ class CTCCCenter : public BCenter {
   int FreeNorth();
 
   int AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
-                      std::string& result);
+                      std::string& result) {
+    return m_apiHelper.HandleAdvanceAPI(option, url, params, result);
+  }
 
  public:
+  CTCCContext* Context() { return &m_context; }
+
   bool GetStdConfig2Ftp();
 
   bool SetStdConfigFromFtp();
@@ -46,15 +44,6 @@ class CTCCCenter : public BCenter {
 
   bool Control(const std::string& resourceID, const std::string& sValue, std::string& errResult);
 
-  void SetWhiteList(const std::vector<std::string>& whiteList) { m_server->SetWhiteList(whiteList); }
-
-  const CTCCIndexer& GetIndexer() { return m_indexer; }
-
-  const std::unique_ptr<CTCCConf>& GetCTCCConfig() { return m_cfg; }
-
-  std::shared_ptr<CTCCClientCenter> GetClientMgr() { return m_clientMgr; }
-  std::shared_ptr<CTCCRuleDataMgr> GetRuleDataMgr(){return m_ruleMgr;}
-
  protected:
   void PushEvent(std::shared_ptr<EventInfo> eventInfo) override;
 
@@ -63,44 +52,22 @@ class CTCCCenter : public BCenter {
 
   bool InitConfig();
 
-  void InitResource();
+  bool InitModule();
 
   bool Stop();
 
   int Release();
 
-  int ParseRule(const DeviceProxy<std::vector<std::string>>& deviceSpots);
-
-  void ClearRule();
-
-  void FinishParse(size_t count);
-
   bool UpdateGlobalOption(const nlohmann::json& optionJson);
 
-  bool GetFixedOption(nlohmann::json& optionJson);
-
-  bool GetGlobalOption(nlohmann::json& optionJson);
-
-  bool SetDynamicOption(const XnorthOption& northOption, std::string& result);
-
-  bool CheckUploadedFile(const XnorthOption& northOption, std::string& result);
-
-  int GetCfgFileContent(const std::string& fileName, std::string& result);
-
-  void GetClientOptions(std::string& result);
-
-  void GetDebugConfig(std::string& result);
-
-  std::shared_ptr<TAlarmInfo> EventInfo2TAlarmInfo(std::shared_ptr<EventInfo>& eventInfo);
-
  private:
-  std::unique_ptr<CTCCConf> m_cfg;
-
-  std::unique_ptr<CTCCServer> m_server;           //服务端
-  std::shared_ptr<CTCCClientCenter> m_clientMgr;  //客户端
-  std::shared_ptr<CTCCRuleDataMgr> m_ruleMgr;     //告警、存储规则管理
-
-  CTCCIndexer m_indexer;  //索引器
+  CTCCContext m_context;                           //模块上下文
+  CTCCApiHelper m_apiHelper;                       //平台接口
+  std::unique_ptr<CTCCConf> m_cfg;                 //全局参数配置
+  std::shared_ptr<CTCCResourceMgr> m_resourceMgr;  //资源
+  std::unique_ptr<CTCCServer> m_server;            //服务端
+  std::unique_ptr<CTCCClientCenter> m_clientMgr;   //客户端
+  std::unique_ptr<CTCCRuleDispatch> m_ruleMgr;     //告警、存储规则管理
 
   std::atomic<bool> initialized{false};  //已初始化的 PS：分段初始化，以减少不必要的卡顿
 };
