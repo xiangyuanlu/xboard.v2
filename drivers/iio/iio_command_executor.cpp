@@ -108,10 +108,11 @@ int IIOCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       PushValue(command, command.xSts_);
       periodCommandHandler_->AddPeriodCommand(command);
     }
-  }
-  // 一次性数据需要一个周期处理过程，防止单次失败丢失数据
-  if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
-    periodCommandHandler_->ProcPeriodCommand(command, command.xSts_);
+  } else {
+    // 一次性数据需要一个周期处理过程，防止单次失败丢失数据
+    if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      periodCommandHandler_->ProcPeriodCommand(command, command.xSts_);
+    }
   }
 
   if (auto brd = command.board_.lock(); brd != nullptr) {

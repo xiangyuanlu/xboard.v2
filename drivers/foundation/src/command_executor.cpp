@@ -2,6 +2,7 @@
 #include <command_executor.h>
 #include <config/collect_config.h>
 #include <spdlog/fmt/fmt.h>
+#include <absl/strings/numbers.h>
 
 #include <cstring>
 #include <functional>
@@ -11,10 +12,10 @@
 #include "spot_value_manager.h"
 using defer = std::shared_ptr<void>;
 
-PeriodCommandHandler::PeriodCommandHandler() {
+PeriodCommandHandler::PeriodCommandHandler() : repeatPushInterval_(60){
   std::string valStr;
   CollectConfig::Instance().ConfigGet("repeat_push_interval", valStr);
-  repeatPushInterval_ = atoi(valStr.c_str());
+  absl::SimpleAtoi(valStr, &repeatPushInterval_);
 }
 
 void PeriodCommandHandler::RegisterCmdFunc(CommandCallBackFunc func) {
@@ -350,10 +351,11 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       PushValue(command, command.xSts_);
       periodCommandHandler_->AddPeriodCommand(command);
     }
-  }
-  // 一次性数据需要一个周期处理过程，防止单次失败丢失数据
-  if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
-    periodCommandHandler_->ProcPeriodCommand(command, command.xSts_);
+  } else {
+    // 一次性数据需要一个周期处理过程，防止单次失败丢失数据
+    if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      periodCommandHandler_->ProcPeriodCommand(command, command.xSts_);
+    }
   }
 
   if (auto brd = command.board_.lock(); brd != nullptr) {
