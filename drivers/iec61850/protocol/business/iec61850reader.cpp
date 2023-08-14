@@ -69,17 +69,23 @@ bool IEC61850reader::readoperate() {
           val_str = std::to_string(MmsValue_getBoolean(read_result));
           break;
 
-        case MMS_FLOAT:
-          val_str = std::string(std::to_string(MmsValue_toFloat(read_result)));
-          break;
+        case MMS_FLOAT: {
+          float floatValue = MmsValue_toFloat(read_result);
+          floatValue = floatValue * par->second->rate;
+          val_str = std::string(std::to_string(floatValue));
+        } break;
 
-        case MMS_INTEGER:
-          val_str = std::string(std::to_string(MmsValue_toInt64(read_result)));
-          break;
+        case MMS_INTEGER: {
+          int64_t intValue = MmsValue_toInt64(read_result);
+          intValue = intValue * par->second->rate;
+          val_str = std::string(std::to_string(intValue));
+        } break;
 
-        case MMS_UNSIGNED:
-          val_str = std::string(std::to_string(MmsValue_toUint32(read_result)));
-          break;
+        case MMS_UNSIGNED: {
+          uint uintValue = MmsValue_toUint32(read_result);
+          uintValue = uintValue * par->second->rate;
+          val_str = std::string(std::to_string(uintValue));
+        } break;
         case MMS_VISIBLE_STRING:
           val_str = MmsValue_toString(read_result);
           break;

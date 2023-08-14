@@ -237,8 +237,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
           valueQuality = Quality_fromMmsValue(val_quality);
         }
         //解析数据
-        MmsvalueToString(value, val_str);
-
+        MmsvalueToString(value, val_str, spotinfo->rate);
         SpotValue temSpot(spotinfo->standard_id, spotinfo->id, spotinfo->resource_id, val_str,
                           XbrotherStatus::Normal, unixTime / 1000, 0, unixTime);
         temSpot.collect_ms = timeNow;
@@ -496,7 +495,7 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
       "reportPool", reportpool);
 }
 
-void MmsvalueToString(MmsValue* origin, std::string& result) {
+void MmsvalueToString(MmsValue* origin, std::string& result, double rate) {
   char buffer[500];
   uint32_t bufferSize = 500;
   switch (MmsValue_getType(origin)) {
@@ -523,17 +522,23 @@ void MmsvalueToString(MmsValue* origin, std::string& result) {
       result = std::string(std::to_string(MmsValue_getBoolean(origin)));
       break;
 
-    case MMS_FLOAT:
-      result = std::string(std::to_string(MmsValue_toFloat(origin)));
-      break;
+    case MMS_FLOAT: {
+      float floatValue = MmsValue_toFloat(origin);
+      floatValue = floatValue * rate;
+      result = std::string(std::to_string(floatValue));
+    } break;
 
-    case MMS_INTEGER:
-      result = std::string(std::to_string(MmsValue_toInt64(origin)));
-      break;
+    case MMS_INTEGER: {
+      int64_t intValue = MmsValue_toInt64(origin);
+      intValue = intValue * rate;
+      result = std::string(std::to_string(intValue));
+    } break;
 
-    case MMS_UNSIGNED:
-      result = std::string(std::to_string(MmsValue_toUint32(origin)));
-      break;
+    case MMS_UNSIGNED: {
+      uint uintValue = MmsValue_toUint32(origin);
+      uintValue = uintValue * rate;
+      result = std::string(std::to_string(uintValue));
+    } break;
     default:
       break;
   }

@@ -120,6 +120,13 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
       // 7:取出rptID
       std::string rptID = templateinfo->GetReadSpotPropertyValue(i, "rptID");
 
+      //取出变比
+      std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);  // 变比
+      double rate = 1;
+      if (absl::SimpleAtod(rateTxt, &rate) == false) {
+        rate = 1;
+      }
+
       //最后，把大象装进冰箱
       auto spotinfo = std::dynamic_pointer_cast<iec61850ReadSpot>(spot);
       spotinfo->valueType = getValueTypeFromStr(valueType);
@@ -131,6 +138,7 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
       spotinfo->ref = ref;
       spotinfo->name = spotName;
       spotinfo->rptID = rptID;
+      spotinfo->rate = rate;
 
       iec61850_board->installReportMap(ref, spotinfo);
       // iec61850_board->installSpotInfoMap(spot->resource_id, spotinfo);
@@ -237,7 +245,13 @@ bool IEC61850CommandBuilder::loadDA(int i, std::shared_ptr<BoardTemplate> templa
 
   auto spotinfo = std::dynamic_pointer_cast<iec61850ReadSpot>(spot);
   spotinfo->valueType = getValueTypeFromStr(valueType);
-
+  //取出变比
+  std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);  // 变比
+  double rate = 1;
+  if (absl::SimpleAtod(rateTxt, &rate) == false) {
+    rate = 1;
+  }
+  spotinfo->rate = rate;
   spotinfo->ref = ref;
   spotinfo->name = spotName;
   spotinfo->fc = getReadSpotFC(fc_str);

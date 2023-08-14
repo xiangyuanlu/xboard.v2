@@ -56,5 +56,5 @@ class IEC61850reportpool : public IEC61850baseBusiness {
       std::shared_ptr<IEC61850Board> iec61850Board);
 };
 void reportCallbackFunction(void* parameter, ClientReport report);
-void MmsvalueToString(MmsValue* origin, std::string& result);
+void MmsvalueToString(MmsValue* origin, std::string& result, double rate);
 void setSpotQuality(SpotValue& spot, Quality& quality);
