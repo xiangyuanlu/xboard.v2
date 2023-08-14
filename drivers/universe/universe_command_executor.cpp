@@ -20,7 +20,10 @@ using defer = std::shared_ptr<void>;
 UniverseCommandExecutor::UniverseCommandExecutor(const std::string& luaFile) {
   runtime.LoadFile(luaFile);
   periodCommandHandler_ = std::make_unique<PeriodCommandHandler>();
-  periodCommandHandler_->RegisterCmdFunc(std::bind(&UniverseCommandExecutor::PushValue, this, std::placeholders::_1, std::placeholders::_2));
+  //periodCommandHandler_->RegisterCmdFunc(std::bind(&PingpongCommandExecutor::PushValue, this, std::placeholders::_1, std::placeholders::_2));
+  periodCommandHandler_->RegisterCmdFunc([this](Command &command, XbrotherStatus sts) -> int {
+    this->PushValue(command, sts); 
+  });
 }
 
 int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {

@@ -28,8 +28,10 @@ using defer = std::shared_ptr<void>;
 
 SnmpPingpongCommandExecutor::SnmpPingpongCommandExecutor() {
   periodCommandHandler_ = std::make_unique<PeriodCommandHandler>();
-  periodCommandHandler_->RegisterCmdFunc(std::bind((int(SnmpPingpongCommandExecutor::*)(Command&, XbrotherStatus))&SnmpPingpongCommandExecutor::PushValue, \
-    this, std::placeholders::_1, std::placeholders::_2));
+  //periodCommandHandler_->RegisterCmdFunc(std::bind(&PingpongCommandExecutor::PushValue, this, std::placeholders::_1, std::placeholders::_2));
+  periodCommandHandler_->RegisterCmdFunc([this](Command &command, XbrotherStatus sts) -> int {
+    this->PushValue(command, sts); 
+  });
 }
 
 int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {

@@ -15,14 +15,18 @@ using defer = std::shared_ptr<void>;
 PeriodCommandHandler::PeriodCommandHandler() : repeatPushInterval_(60){
   std::string valStr;
   CollectConfig::Instance().ConfigGet("repeat_push_interval", valStr);
-  absl::SimpleAtoi(valStr, &repeatPushInterval_);
+  if(!absl::SimpleAtoi(valStr, &repeatPushInterval_)){
+    repeatPushInterval_ = 60;
+  }
 }
 
 void PeriodCommandHandler::RegisterCmdFunc(CommandCallBackFunc func) {
+    Debug (" RegisterCmdFunc");
     cmdCallBack_ = func;
 }
 
 void PeriodCommandHandler::AddPeriodCommand(Command& command) {
+  Debug (" AddPeriodCommand internal {}",repeatPushInterval_);
   if (repeatPushInterval_ > 0) {
     cmdTimestamp_[&command] = GetTimestamp();
   }
@@ -32,11 +36,15 @@ void PeriodCommandHandler::ProcPeriodCommand(Command& command, XbrotherStatus st
   if (cmdTimestamp_.count(&command) > 0) {
     auto curTimeStamp = GetTimestamp();
     if (curTimeStamp - cmdTimestamp_[&command] >= 1000*repeatPushInterval_) {
-      cmdCallBack_(command, command.xSts_);
       // auto brd = command.board_.lock();
       // Info("Repeat_PushValue:Protocol:{}, Cmd:{}, Status:{}, BeginTime{}, EndTime{}, Interval:{}", \
-      //   brd->board_info_->protocol, (uint64_t)&command, (int)sts, curTimeStamp, cmdTimestamp_[&command], curTimeStamp - cmdTimestamp_[&command]);
+         brd->board_info_->protocol, (uint64_t)&command, (int)sts, curTimeStamp, cmdTimestamp_[&command], curTimeStamp - cmdTimestamp_[&command]);
       // 更新下个周期
+      if( cmdCallBack_ != nullptr){
+        cmdCallBack_(command, command.xSts_);
+      } else {
+        Error(" cmdCallBack_ is null");
+      }
       cmdTimestamp_[&command] = curTimeStamp;
     }
   }
@@ -49,7 +57,10 @@ uint64_t PeriodCommandHandler::GetTimestamp() {
 
 PingpongCommandExecutor::PingpongCommandExecutor() {
   periodCommandHandler_ = std::make_unique<PeriodCommandHandler>();
-  periodCommandHandler_->RegisterCmdFunc(std::bind(&PingpongCommandExecutor::PushValue, this, std::placeholders::_1, std::placeholders::_2));
+  //periodCommandHandler_->RegisterCmdFunc(std::bind(&PingpongCommandExecutor::PushValue, this, std::placeholders::_1, std::placeholders::_2));
+  periodCommandHandler_->RegisterCmdFunc([this](Command &command, XbrotherStatus sts) -> int {
+    return this->PushValue(command, sts); 
+  });
 }
 
 int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
