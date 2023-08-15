@@ -60,6 +60,11 @@ class HNEPDefine {
   constexpr static const char *FTP_UPGRADE_DIR = "upgrade/";
   constexpr static const char *FTP_MEASUREMENT_DIR = "Measurement/";
   constexpr static const char *FTP_LOGS_DIR = "logs/";
+
+  //我方SC FailureCause
+
+  constexpr static const char *REPEATED_LOGIN_TEXT = "already login, repeated action";
+  constexpr static const char *NOT_LOGIN_TEXT = "not login yet";
 };
 
 //只需要定义SU上报SC的报文即可

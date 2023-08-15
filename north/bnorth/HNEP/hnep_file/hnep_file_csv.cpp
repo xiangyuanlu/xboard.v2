@@ -188,7 +188,7 @@ int HNEPFileCsv::SaveHis(const std::string& path, const BaseData& data) { return
 int HNEPFileCsv::SaveEvent(const std::string& path, const BaseData& data) {
   std::lock_guard<std::mutex> lock(m_mutexEvent);
   auto hnepData = static_cast<const HEEPEventData&>(data);
-  m_alarmFileCfg.buffer << hnepData.SerialNo << "," << hnepData.ID << "," << hnepData.NMAlarmID << ","
+  m_alarmFileCfg.buffer << hnepData.SeriaNo << "," << hnepData.ID << "," << hnepData.NMAlarmID << ","
                         << hnepData.AlarmTime << "," << hnepData.AlarmLevel << "," << hnepData.AlarmFlag << ","
                         << hnepData.AlarmDesc << "," << hnepData.EventValue << "," << hnepData.SignalNumber << ","
                         << hnepData.AlarmRemark << std::endl;
@@ -201,7 +201,7 @@ int HNEPFileCsv::SaveEvent(const std::string& path, const BaseData& data) {
     //给文件一个标题
     std::ofstream out(strPath, std::ios::app | std::ios::binary);
     if (!xbrother::util::FileExist(strPath)) {
-      out << "SerialNo,"
+      out << "SeriaNo,"
           << "SignalID,"
           << "NMAlarmID,"
           << "AlarmTime,"

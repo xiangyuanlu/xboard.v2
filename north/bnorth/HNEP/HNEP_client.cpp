@@ -13,6 +13,13 @@ namespace xboard {
 
 void HNEPClient::Init(HNEPContext* context) {
   m_context = context;
+  //创建客户端目录
+  auto dir = m_context->cfg->commonConf.BNorthHome + m_fileHome;
+  if (access(dir.c_str(), F_OK) != F_OK) {
+    std::string cmd = "mkdir -p " + dir;
+    system(cmd.c_str());
+  }
+
   InitMessageProxy();
 }
 
@@ -111,6 +118,7 @@ void HNEPClient::Start() {
 void HNEPClient::Stop() {
   m_runFlag = false;
   m_clientState = BClientState::Destroyed;
+  m_reloginVar.notify_all();
   m_runVar.notify_all();
   if (m_processThread.joinable()) m_processThread.join();
   m_clientFactory.Clear();
@@ -145,15 +153,17 @@ ResponseType HNEPClient::SendToSCRegister(const SoapMessage& req, SoapResponse& 
     resp.userData->GetObject(ackInfo);
     OnRequestSuccess();
     if (ackInfo.Result == EnumResult::SUCCESS) return ResponseType::Success;
+    //通知重新登录
+    if (ackInfo.FailureCause == HNEPDefine::REPEATED_LOGIN_TEXT) m_reloginVar.notify_all();
 
     Error("bnorth: SUClient {} {} {} failed, FailureCause:{}", m_SCConf.name, req.GetPkType().Name, m_SCConf.URL,
           ackInfo.FailureCause);
     return ResponseType::DataFailure;
   } else {
+    OnRequestFailed();
     Error("bnorth: SUClient {} {} {} failed, http status:{}", m_SCConf.name, req.GetPkType().Name, m_SCConf.URL,
           resp.status);
   }
-  OnRequestFailed();
   return ResponseType::ServerFailure;
 }
 
@@ -205,7 +215,7 @@ bool HNEPClient::UploadAlarms(std::vector<std::shared_ptr<TAlarm>> alarms) {
       return true;
     case ResponseType::ServerFailure:
       for (auto& alarmPtr : alarms) {
-        MarkAlarmDisconnected(alarmPtr->SerialNo);
+        MarkAlarmDisconnected(alarmPtr->SeriaNo);
       }
       return false;
     default:
@@ -220,7 +230,7 @@ bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
   reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
   for (auto alarmPtr : alarms) {
     //重传的告警,需要检查自己是否有标识过
-    if (AlarmReserved(alarmPtr->SerialNo)) reqInfo.Values.TAlarmList.push_back(*alarmPtr);
+    if (AlarmReserved(alarmPtr->SeriaNo)) reqInfo.Values.TAlarmList.push_back(*alarmPtr);
   }
 
   //没有需要重传的告警,直接返回
@@ -238,7 +248,7 @@ bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
       break;
     case ResponseType::ServerFailure:
       for (auto& alarmPtr : alarms) {
-        MarkAlarmDisconnected(alarmPtr->SerialNo);
+        MarkAlarmDisconnected(alarmPtr->SeriaNo);
       }
       return false;
     default:
@@ -246,7 +256,7 @@ bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
   }
   //只要不是通信异常，都不再重传
   for (auto& alarmInfo : reqInfo.Values.TAlarmList) {
-    if (alarmInfo.AlarmFlag == EnumFlag::END) MarkAlarmNoUsed(alarmInfo.SerialNo);
+    if (alarmInfo.AlarmFlag == EnumFlag::END) MarkAlarmNoUsed(alarmInfo.SeriaNo);
   }
   return true;
 }
@@ -254,7 +264,7 @@ bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
 bool HNEPClient::SendDevConfData(const SendDevConfDataInfo& reqInfo) {
   SoapMessage req({HNEPPkType::SEND_DEV_CONF_DATA, ""}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
-  if (ResponseType::Success == SendToSCRegister(req, resp)) {
+  if (ResponseType::Success == SendToSCWorker(req, resp)) {
     Info("bnorth: {} send {} device config to {} success", m_SCConf.name, reqInfo.Values.devices.size(), m_SCConf.URL);
     return true;
   }
@@ -287,6 +297,9 @@ void HNEPClient::Run() {
   SendDevConfData();
 
   //启动其他持续业务
+
+  //断线重连
+  WaitReconnect();
 }
 
 bool HNEPClient::Login() {
@@ -327,6 +340,20 @@ bool HNEPClient::Login() {
     //提前被唤醒，将直接退出
   }
   return BClientState::Serving == m_clientState;
+}
+
+//自动断线重连(重新登录)
+void HNEPClient::WaitReconnect() {
+  while (m_runFlag) {
+    if (BClientState::Serving != m_clientState) {
+      Info("bnorth: SUClient {} try re-login {}", m_SCConf.name, m_SCConf.URL);
+      if (Login()) m_clientState = BClientState::Serving;
+    }
+    if (!m_runFlag) break;
+    //休眠直到下一次重新登录
+    std::unique_lock<std::mutex> lock(m_reloginMtx);
+    m_reloginVar.wait(lock);
+  }
 }
 
 //主动上报所有设备配置数据

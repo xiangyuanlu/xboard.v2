@@ -37,9 +37,10 @@ enum class EnumState {
 };
 
 //告警事件起始/结束标志
-enum class EnumFlag {
-  BEGIN = 0,  //开始
-  END = 1     //结束
+class EnumFlag {
+ public:
+  constexpr static const char *BEGIN = "BEGIN";
+  constexpr static const char *END = "END";
 };
 
 //失败原因，协议未严格要求，建议优先使用平台error_code,error_msg

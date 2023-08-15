@@ -104,10 +104,10 @@ void HNEPClientCenter::ProcessCurrAlarms() {
         std::string SerialNos;
         if (failed) {
           for (auto& alarmPtr : alarmInfos) {
-            SerialNos = SerialNos + ' ' + alarmPtr->SerialNo;
+            SerialNos = SerialNos + ' ' + alarmPtr->SeriaNo;
             AddNewFailedAlarm(alarmPtr);
           }
-          Info("bnorth: add  alarms to failed queue, SerialNo:{}", SerialNos);
+          Info("bnorth: add  alarms to failed queue, SeriaNo:{}", SerialNos);
         }
       }
     }
@@ -166,7 +166,7 @@ void HNEPClientCenter::CheckExpiredAlarms() {
       auto alarmPtr = *alarmIt;
       auto timeHour = GetTimeSpent(alarmPtr->AlarmTime, 'H');
       if (timeHour < m_context->cfg->alarmConf.unreportedRetentionHour) break;
-      Info("bnorth: alarm {} stored {}/{}(max) hours will be discarded", alarmPtr->SerialNo, timeHour,
+      Info("bnorth: alarm {} stored {}/{}(max) hours will be discarded", alarmPtr->SeriaNo, timeHour,
            m_context->cfg->alarmConf.unreportedRetentionHour);
       popSize++;
     }
@@ -208,7 +208,7 @@ void HNEPClientCenter::CheckFailedAlarms() {
     //检查是否还有客户端在使用,有则重新添加到队头
     bool reservedFlag = false;
     for (auto& clientIt : m_id2client) {
-      if (clientIt.second->AlarmReserved(alarmInfo->SerialNo)) {
+      if (clientIt.second->AlarmReserved(alarmInfo->SeriaNo)) {
         reservedFlag = true;
         break;
       }
@@ -227,7 +227,7 @@ void HNEPClientCenter::AddNewFailedAlarm(std::shared_ptr<TAlarm>& alarmInfo) {
     std::lock_guard<std::mutex> lock(m_queueMtx);
     m_failedAlarmQueue.push_front(alarmInfo);
     currSize = m_failedAlarmQueue.size();
-    lastSerialNo = m_failedAlarmQueue.back()->SerialNo;
+    lastSerialNo = m_failedAlarmQueue.back()->SeriaNo;
   }
   if (currSize > m_context->cfg->alarmConf.unreportedMaxCount) {
     Info("bnorth: failed alarm queue is about to exceed {}, discard the last alarm {}",
@@ -247,7 +247,7 @@ void HNEPClientCenter::DiscardBackAlarm(std::size_t num) {
   for (std::size_t i = 0; i < num; ++i) {
     auto& alarmInfo = m_failedAlarmQueue.back();
     for (auto& clientIt : m_id2client) {
-      clientIt.second->MarkAlarmNoUsed(alarmInfo->SerialNo);
+      clientIt.second->MarkAlarmNoUsed(alarmInfo->SeriaNo);
     }
     m_failedAlarmQueue.pop_back();
   }

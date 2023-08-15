@@ -76,6 +76,8 @@ class HNEPClient : public BClient, public FailedAlarmRecorder {
 
   bool Login();
 
+  void WaitReconnect();
+
   void SendDevConfData();
 
   void OnRequestSuccess();
@@ -92,6 +94,9 @@ class HNEPClient : public BClient, public FailedAlarmRecorder {
   std::atomic<bool> m_runFlag;       //运行状态。如果为false，停止所有活动
   std::mutex m_runMtx;               //运行状态互斥量
   std::condition_variable m_runVar;  //运行状态条件变量
+
+  std::mutex m_reloginMtx;               //重新登录互斥量
+  std::condition_variable m_reloginVar;  //重新登录条件变量
 
   std::function<void()> m_reconnectCallback;
   std::atomic<int> m_failedRequestCount;  //报文失败次数,上限为5(没必要叠加，超过三次即通信异常)

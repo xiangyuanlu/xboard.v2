@@ -27,7 +27,7 @@ std::shared_ptr<TAlarm> EventInfo2TAlarmInfo(std::shared_ptr<EventInfo>& eventIn
 
   alarmInfo->DeviceID = deviceID;
   alarmInfo->NMAlarmID = eventInfo->extends;  //
-  alarmInfo->SerialNo = eventInfo->guid;
+  alarmInfo->SeriaNo = eventInfo->guid;
   alarmInfo->SignalNumber = signalNum;
 
   return alarmInfo;
@@ -47,7 +47,7 @@ bool EventInfo2SaveEventInfo(std::shared_ptr<EventInfo>& eventInfo, HEEPEventDat
 
   data.deviceId = deviceID;
   data.NMAlarmID = eventInfo->extends;  //
-  data.SerialNo = eventInfo->guid;
+  data.SeriaNo = eventInfo->guid;
   data.SignalNumber = signalNum;
 
   return true;
@@ -59,7 +59,7 @@ bool RuleID2SpotInfo(const std::string& ruleID, std::string& deviceID, std::stri
   deviceID = ruleID.substr(0, deviceIndex);
   auto singnalIndex = ruleID.find("-", deviceIndex + 2);
   if (singnalIndex == std::string::npos) return false;
-  spID = ruleID.substr(deviceIndex + 1, singnalIndex - deviceIndex);
+  spID = ruleID.substr(deviceIndex + 1, singnalIndex - deviceIndex - 1);
   spNum = ruleID.substr(singnalIndex + 1);
   return true;
 }

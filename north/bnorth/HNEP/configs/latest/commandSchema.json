@@ -69,7 +69,7 @@
         "required": [
             "SUID",
             "ID",
-            "SerialNo",
+            "SeriaNo",
             "NMAlarmID",
             "DeviceID",
             "AlarmTime",
@@ -107,7 +107,7 @@
                 "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
                 "err:pattern": "不能全空或包含特殊字符"
             },
-            "SerialNo": {
+            "SeriaNo": {
                 "title": "告警序号",
                 "type": "string",
                 "err:options": {
@@ -207,8 +207,7 @@
             "Type",
             "Threshold",
             "AlarmLevel",
-            "NMAlarmID",
-            "ConfRemark"
+            "NMAlarmID"
         ],
         "properties": {
             "DeviceID": {

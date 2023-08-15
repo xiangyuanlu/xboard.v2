@@ -99,7 +99,7 @@ struct TStorageRuleInfo : public ISpotContainer<SpotAttr>, public ISpotEditor<Sp
 //告警消息的结构
 struct TAlarm {
   std::string ID;           //监控点ID，对于非监控点越限类告警，该参数取值为“NULL”
-  std::string SerialNo;     //告警序号
+  std::string SeriaNo;      //告警序号
   std::string NMAlarmID;    //网管告警编号（告警标准化编号）
   std::string DeviceID;     //设备ID
   std::string AlarmTime;    //告警时间，YYYY-MM-DD<SPACE键>hh:mm:ss（采用24小时的时间制式）
@@ -107,14 +107,14 @@ struct TAlarm {
   std::string AlarmRemark;  //预留字段
   float EventValue;         //告警触发值。对于非监控点越限类告警，该字段置空。
   std::string SignalNumber;  //同设备同类监控点顺序号，对于非监控点越限类告警，该参数取值为“NULL”
-  EnumLevel AlarmLevel;  //告警级别
-  EnumFlag AlarmFlag;    //告警标志
+  EnumLevel AlarmLevel;   //告警级别
+  std::string AlarmFlag;  //告警标志
 
   TAlarm() = default;
   //用于调试报文构造
   TAlarm(const nlohmann::json& args)
       : ID(args["ID"]),
-        SerialNo(args["SerialNo"]),
+        SeriaNo(args["SeriaNo"]),
         NMAlarmID(args["NMAlarmID"]),
         DeviceID(args["DeviceID"]),
         AlarmTime(args["AlarmTime"]),
@@ -123,9 +123,9 @@ struct TAlarm {
         EventValue(atof(args["TriggerVal"].get<std::string>().c_str())),
         SignalNumber(args["SignalNumber"]),
         AlarmLevel(EnumLevel(atoi(args["AlarmLevel"].get<std::string>().c_str()))),
-        AlarmFlag(EnumFlag(atoi(args["AlarmFlag"].get<std::string>().c_str()))) {}
+        AlarmFlag(args["AlarmFlag"]) {}
 
-  XPACK(O(SerialNo, NMAlarmID, DeviceID, ID, SignalNumber, AlarmTime, AlarmLevel, AlarmFlag, AlarmDesc, EventValue,
+  XPACK(O(SeriaNo, NMAlarmID, DeviceID, ID, SignalNumber, AlarmTime, AlarmLevel, AlarmFlag, AlarmDesc, EventValue,
           AlarmRemark));
 };
 
