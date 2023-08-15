@@ -33,6 +33,7 @@ class PeriodCommandHandler {
   std::function<int(Command&, XbrotherStatus)> cmdCallBack_ = nullptr;
   std::map<ICommand*, uint64_t> cmdTimestamp_;
   int repeatPushInterval_ = -1;
+  std::mutex mtxOper_;
 };
 
 class PingpongCommandExecutor : public CommandExecutor {

@@ -26,28 +26,34 @@ void PeriodCommandHandler::RegisterCmdFunc(CommandCallBackFunc func) {
 }
 
 void PeriodCommandHandler::AddPeriodCommand(Command& command) {
-  Debug (" AddPeriodCommand internal {}",repeatPushInterval_);
+  Debug (" AddPeriodCommand internal cmd:{},interval:{}",command.id_,repeatPushInterval_);
   if (repeatPushInterval_ > 0) {
+    std::lock_guard<std::mutex> lock(mtxOper_);
     cmdTimestamp_[&command] = GetTimestamp();
   }
 }
 
 void PeriodCommandHandler::ProcPeriodCommand(Command& command, XbrotherStatus sts) {
-  if (cmdTimestamp_.count(&command) > 0) {
+  Debug (" ProcPeriodCommand internal cmd:{},sts:{}",command.id_,sts);
+  
+  std::lock_guard<std::mutex> lock(mtxOper_);
+  if ( cmdTimestamp_.count(&command) > 0) {
     auto curTimeStamp = GetTimestamp();
     if (curTimeStamp - cmdTimestamp_[&command] >= 1000*repeatPushInterval_) {
       // auto brd = command.board_.lock();
       // Info("Repeat_PushValue:Protocol:{}, Cmd:{}, Status:{}, BeginTime{}, EndTime{}, Interval:{}", \
          brd->board_info_->protocol, (uint64_t)&command, (int)sts, curTimeStamp, cmdTimestamp_[&command], curTimeStamp - cmdTimestamp_[&command]);
+    
       // 更新下个周期
       if( cmdCallBack_ != nullptr){
-        cmdCallBack_(command, command.xSts_);
+        cmdCallBack_(command, sts);
       } else {
         Error(" cmdCallBack_ is null");
       }
       cmdTimestamp_[&command] = curTimeStamp;
     }
   }
+
 }
 
 uint64_t PeriodCommandHandler::GetTimestamp() {
@@ -57,9 +63,8 @@ uint64_t PeriodCommandHandler::GetTimestamp() {
 
 PingpongCommandExecutor::PingpongCommandExecutor() {
   periodCommandHandler_ = std::make_unique<PeriodCommandHandler>();
-  //periodCommandHandler_->RegisterCmdFunc(std::bind(&PingpongCommandExecutor::PushValue, this, std::placeholders::_1, std::placeholders::_2));
   periodCommandHandler_->RegisterCmdFunc([this](Command &command, XbrotherStatus sts) -> int {
-    return this->PushValue(command, sts); 
+    return PushValue(command, sts); 
   });
 }
 
