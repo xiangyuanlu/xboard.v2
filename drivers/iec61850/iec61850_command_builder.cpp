@@ -126,9 +126,14 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
       if (absl::SimpleAtod(rateTxt, &rate) == false) {
         rate = 1;
       }
+      //转换函数
+      std::string transformFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_TransformFunc);
+      auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
 
       //最后，把大象装进冰箱
       auto spotinfo = std::dynamic_pointer_cast<iec61850ReadSpot>(spot);
+      spotinfo->mode = mode;
+      spotinfo->transformFunc = funcTransTxt;
       spotinfo->valueType = getValueTypeFromStr(valueType);
       spotinfo->valueIndex.insert(spotinfo->valueIndex.end(), value_index.begin(), value_index.end());
       spotinfo->timestampIndex.insert(spotinfo->timestampIndex.end(), value_time_index.begin(), value_time_index.end());
@@ -251,6 +256,12 @@ bool IEC61850CommandBuilder::loadDA(int i, std::shared_ptr<BoardTemplate> templa
   if (absl::SimpleAtod(rateTxt, &rate) == false) {
     rate = 1;
   }
+
+  //转换函数
+  std::string transformFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_TransformFunc);
+  auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
+  spotinfo->mode = mode;
+  spotinfo->transformFunc = funcTransTxt;
   spotinfo->rate = rate;
   spotinfo->ref = ref;
   spotinfo->name = spotName;

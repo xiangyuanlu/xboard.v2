@@ -12,11 +12,11 @@
 #include "board.h"
 #include "iec61850basebusiness.h"
 #include "iec61850report.h"
-// #include "pkg/util/log/log.h"
+
 class IEC61850Agent;
 class IEC61850Board;
 class IEC61850Model;
-
+class iec61850ReadSpot;
 class IEC61850reportpool : public IEC61850baseBusiness {
  public:
   bool run = false;
@@ -56,5 +56,5 @@ class IEC61850reportpool : public IEC61850baseBusiness {
       std::shared_ptr<IEC61850Board> iec61850Board);
 };
 void reportCallbackFunction(void* parameter, ClientReport report);
-void MmsvalueToString(MmsValue* origin, std::string& result, double rate);
+void MmsvalueToString(std::shared_ptr<Board> board, iec61850ReadSpot& spotinfo, MmsValue* origin, std::variant<int64_t, double, std::string>& result);
 void setSpotQuality(SpotValue& spot, Quality& quality);

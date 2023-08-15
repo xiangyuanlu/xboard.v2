@@ -25,6 +25,8 @@ enum ValueType : unsigned int {
 class iec61850ReadSpot : public Spot {
  public:
   double rate;            // 变比
+  int mode;               //转换函数模式
+  std::string transformFunc;  //转换函数
   ValueType valueType;    //值类型
   std::string ref;
   std::vector<std::string> valueIndex;  //值在数据对象中的索引,解析层次
@@ -59,3 +61,5 @@ class IEC61850Command : public Command {
                      MmsValue* invalue)>
       streamFunc;
 };
+
+bool Transfunc(std::shared_ptr<Board> board, iec61850ReadSpot& spotinfo, std::variant<int64_t, double, std::string>& result);

@@ -237,7 +237,20 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
           valueQuality = Quality_fromMmsValue(val_quality);
         }
         //解析数据
-        MmsvalueToString(value, val_str, spotinfo->rate);
+        std::variant<int64_t, double, std::string> result;
+        MmsvalueToString(temBoard, *spotinfo, value, result);
+        spotinfo->lastValue_ = result;
+        switch (result.index()) {
+          case 0:
+            val_str = std::to_string(std::get<0>(result));
+            break;
+          case 1:
+            val_str = std::to_string(std::get<1>(result));
+            break;
+          case 2:
+            val_str = std::get<2>(result);
+            break;
+        }
         SpotValue temSpot(spotinfo->standard_id, spotinfo->id, spotinfo->resource_id, val_str,
                           XbrotherStatus::Normal, unixTime / 1000, 0, unixTime);
         temSpot.collect_ms = timeNow;
@@ -495,7 +508,7 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
       "reportPool", reportpool);
 }
 
-void MmsvalueToString(MmsValue* origin, std::string& result, double rate) {
+void MmsvalueToString(std::shared_ptr<Board> board, iec61850ReadSpot& spotinfo, MmsValue* origin, std::variant<int64_t, double, std::string>& result) {
   char buffer[500];
   uint32_t bufferSize = 500;
   switch (MmsValue_getType(origin)) {
@@ -518,26 +531,81 @@ void MmsvalueToString(MmsValue* origin, std::string& result, double rate) {
       result = std::to_string(bufint);
     } break;
 
-    case MMS_BOOLEAN:
-      result = std::string(std::to_string(MmsValue_getBoolean(origin)));
-      break;
+    case MMS_BOOLEAN: {
+      bool boolValue = MmsValue_getBoolean(origin);
+      result = (int64_t)boolValue;
+      if (Transfunc(board, spotinfo, result)) {
+        switch (result.index()) {
+          case 0: {
+            int64_t rV = std::get<0>(result) * spotinfo.rate;
+            result = rV;
+          } break;
+          case 1: {
+            int64_t rV = std::get<1>(result) * spotinfo.rate;
+            result = rV;
+          } break;
+        }
+      }
+    } break;
 
     case MMS_FLOAT: {
       float floatValue = MmsValue_toFloat(origin);
-      floatValue = floatValue * rate;
-      result = std::string(std::to_string(floatValue));
+      result = floatValue;
+      if (Transfunc(board, spotinfo, result)) {
+        switch (result.index()) {
+          case 0: {
+            double rV = std::get<0>(result) * spotinfo.rate;
+            result = rV;
+          } break;
+          case 1: {
+            double rV = std::get<1>(result) * spotinfo.rate;
+            result = rV;
+          } break;
+        }
+      }
+
     } break;
 
     case MMS_INTEGER: {
       int64_t intValue = MmsValue_toInt64(origin);
-      intValue = intValue * rate;
-      result = std::string(std::to_string(intValue));
+      result = intValue;
+      if (Transfunc(board, spotinfo, result)) {
+        switch (result.index()) {
+          case 0: {
+            double rV = std::get<0>(result) * spotinfo.rate;
+            result = rV;
+          } break;
+          case 1: {
+            double rV = std::get<1>(result) * spotinfo.rate;
+            result = rV;
+          } break;
+        }
+      }
+
     } break;
 
     case MMS_UNSIGNED: {
       uint uintValue = MmsValue_toUint32(origin);
-      uintValue = uintValue * rate;
-      result = std::string(std::to_string(uintValue));
+      result = (int64_t)uintValue;
+      if (Transfunc(board, spotinfo, result)) {
+        switch (result.index()) {
+          case 0: {
+            double rV = std::get<0>(result) * spotinfo.rate;
+            result = rV;
+          } break;
+          case 1: {
+            double rV = std::get<1>(result) * spotinfo.rate;
+            result = rV;
+          } break;
+        }
+      }
+
+    } break;
+    case MMS_VISIBLE_STRING: {
+      result = MmsValue_toString(origin);
+    } break;
+    case MMS_STRING: {
+      result = MmsValue_toString(origin);
     } break;
     default:
       break;
