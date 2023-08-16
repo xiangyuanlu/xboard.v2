@@ -26,19 +26,21 @@ int HNEPCenter::InitNorth(INorthPlatform* pl) {
   //必要模块的初始化
   auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
   auto fileParamPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
+  auto ftpCfgPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.ftpConfig;
+  auto fileCfgPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
+  auto suWsdlPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
+  hnep_util::UpdateFtpPath(ftpCfgPath, fileCfgPath);
+
   m_storageMgr = std::make_unique<HNEPStorageMgr>(storagePath, fileParamPath);
   m_resourceMgr = std::make_shared<HNEPResourceMgr>();
   m_clientMgr = std::make_unique<HNEPClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
   m_alarmMgr = std::make_unique<BAlarmMgr>();
   m_ruleMgr = std::make_unique<HNEPRuleDispatch>();
+  m_server = std::make_unique<HNEPServer>(m_cfg->commonConf.serverConf.processThreadNum, suWsdlPath);
+  m_ftpServerMgr = std::make_unique<BFtpServerMgr>(ftpCfgPath);
 
-  m_context.spotCache = &m_spotCache;
-  m_context.cfg = m_cfg.get();
-  m_context.resourceMgr = m_resourceMgr.get();
-  m_context.clientMgr = m_clientMgr.get();
-  m_context.storageMgr = m_storageMgr.get();
-  m_context.alarmMgr = m_alarmMgr.get();
-  m_context.ruleMgr = m_ruleMgr.get();
+  m_context = HNEPContext(m_cfg.get(), &m_spotCache, m_resourceMgr.get(), m_alarmMgr.get(), m_storageMgr.get(),
+                          m_ftpServerMgr.get(), m_server.get(), m_clientMgr.get(), m_ruleMgr.get());
 
   if (!m_resourceMgr->Init(&m_context)) return CONFIG_ERROR;
   m_alarmMgr->Init(m_pl);
@@ -134,16 +136,12 @@ void HNEPCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
 }
 
 bool HNEPCenter::InitConfig() {
-  //网卡名称
-  std::string iface;
   //加载配置文件
   std::string cfgFilePath =
 #if defined(__x86_64)
       "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/HNEPBNorth/config.json";
-  iface = "docker0";
 #else
       "/xbrother/app/xtemplate/norths/HNEPBNorth/config.json";
-  iface = "eth0";
 #endif
   if (access(cfgFilePath.c_str(), F_OK) != F_OK) {
     Error("bnorth can not found config file: {}", cfgFilePath);
@@ -156,7 +154,7 @@ bool HNEPCenter::InitConfig() {
   //创建临时目录
   std::string cmd = "mkdir -p " + m_cfg->commonConf.BNorthHome + "temp";
   system(cmd.c_str());
-  m_cfg->localInfoConf.SUMAC = util::GetMAC(iface);
+  m_cfg->localInfoConf.SUMAC = util::GetMAC(m_cfg->localInfoConf.ifcae);
   m_cfg->localInfoConf.SUVER = util::GetAU02Version();
   return true;
 }
@@ -167,18 +165,6 @@ bool HNEPCenter::InitConfig() {
 bool HNEPCenter::InitModule() {
   if (initialized) return true;
 
-  auto suWsdlPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
-  auto ftpCfgPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.ftpConfig;
-  auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
-  auto fileCfgPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
-  hnep_util::UpdateFtpPath(ftpCfgPath, fileCfgPath);
-
-  m_server = std::make_unique<HNEPServer>(m_cfg->commonConf.serverConf.processThreadNum, suWsdlPath);
-  m_ftpServerMgr = std::make_unique<BFtpServerMgr>(ftpCfgPath);
-
-  m_context.server = m_server.get();
-  m_context.ftpServerMgr = m_ftpServerMgr.get();
-
   //注意初始化顺序和可能的失败
   m_storageMgr->Init(m_cfg->localInfoConf.SUID);
   m_ftpServerMgr->Init();
@@ -187,8 +173,9 @@ bool HNEPCenter::InitModule() {
 
   //初始化时如果为空，则加载一次资源表
   // TODO:资源表解析失败时的容错
-  if (m_resourceMgr->Empty() && !m_resourceMgr->LoadCSVResource(initMapPath)) {
-    return false;
+  if (m_resourceMgr->Empty()) {
+    auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
+    if (!m_resourceMgr->LoadCSVResource(initMapPath)) return false;
   }
 
   initialized = true;

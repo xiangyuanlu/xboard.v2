@@ -18,18 +18,26 @@ std::shared_ptr<TAlarm> EventInfo2TAlarmInfo(std::shared_ptr<EventInfo>& eventIn
   if (!RuleID2SpotInfo(eventInfo->ruleId, deviceID, signalID, signalNum)) return nullptr;
 
   auto alarmInfo = std::make_shared<TAlarm>();
+
+  alarmInfo->NMAlarmID = eventInfo->extends;
+  alarmInfo->SeriaNo = eventInfo->guid;
+  alarmInfo->DeviceID = deviceID;
+  alarmInfo->ID = signalID;
+  alarmInfo->SignalNumber = signalNum;
+
+  //使用guid+状态标识唯一ID
+  if (Status::Born == eventInfo->state.status) {
+    alarmInfo->localID = eventInfo->guid + '0';
+    alarmInfo->localID = alarmInfo->AlarmFlag = EnumFlag::BEGIN;
+  } else {
+    alarmInfo->localID = eventInfo->guid + '1';
+    alarmInfo->AlarmFlag = EnumFlag::END;
+  }
+
   alarmInfo->AlarmDesc = eventInfo->description;
-  alarmInfo->AlarmFlag = eventInfo->state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
   alarmInfo->AlarmLevel = EnumLevel(eventInfo->level);
-  // alarmInfo->AlarmRemark = "";  //预留字段,不赋值
   alarmInfo->AlarmTime = util::GetLocalTime(eventInfo->state.createtime);
   alarmInfo->EventValue = atof(eventInfo->state.snapshot.c_str());
-  alarmInfo->ID = signalID;
-
-  alarmInfo->DeviceID = deviceID;
-  alarmInfo->NMAlarmID = eventInfo->extends;  //
-  alarmInfo->SeriaNo = eventInfo->guid;
-  alarmInfo->SignalNumber = signalNum;
 
   return alarmInfo;
 }

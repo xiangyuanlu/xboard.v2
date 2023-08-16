@@ -30,6 +30,9 @@
             "FactoryConfig": "FactoryConfig.xml"
         }
     },
+    "localInfoConf": {
+        "ifcae": "eth0"
+    },
     "debugConf": {
         "registerCycle": 1800,
         "varifySign": false

@@ -150,6 +150,12 @@ ResponseType HNEPClient::SendToSCRegister(const SoapMessage& req, SoapResponse& 
   if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
     CommonACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
+    //尚未登录也视同通信中断
+    // TODO:细分通信中断原因
+    if (ackInfo.FailureCause == HNEPDefine::NOT_LOGIN_TEXT) {
+      OnRequestFailed();
+      return ResponseType::ServerFailure;
+    }
     OnRequestSuccess();
     if (ackInfo.Result == EnumResult::SUCCESS) return ResponseType::Success;
 
@@ -216,7 +222,7 @@ bool HNEPClient::UploadAlarms(std::vector<std::shared_ptr<TAlarm>> alarms) {
       return true;
     case ResponseType::ServerFailure:
       for (auto& alarmPtr : alarms) {
-        MarkAlarmDisconnected(alarmPtr->SeriaNo);
+        MarkAlarmDisconnected(alarmPtr->localID);
       }
       return false;
     default:
@@ -231,7 +237,7 @@ bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
   reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
   for (auto alarmPtr : alarms) {
     //重传的告警,需要检查自己是否有标识过，防止推送其他客户端堆积的告警
-    if (AlarmReserved(alarmPtr->SeriaNo)) reqInfo.Values.TAlarmList.push_back(*alarmPtr);
+    if (AlarmReserved(alarmPtr->localID)) reqInfo.Values.TAlarmList.push_back(*alarmPtr);
   }
 
   //没有需要重传的告警,直接返回
@@ -243,22 +249,19 @@ bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
   SoapMessage req({HNEPPkType::SEND_ALARM, ""}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
   auto sendResult = SendToSCWorker(req, resp);
+  //重传失败的告警，不需要再标记
   switch (sendResult) {
     case ResponseType::Success:
       Info("bnorth: {} re-upload {} alarms to {} success", m_SCConf.name, toSendSize, m_SCConf.URL);
       break;
     case ResponseType::ServerFailure:
-      for (auto& alarmPtr : alarms) {
-        MarkAlarmDisconnected(alarmPtr->SeriaNo);
-      }
       return false;
     default:
       break;
   }
   //只要不是通信异常，都不再重传
-  for (auto& alarmInfo : reqInfo.Values.TAlarmList) {
-    if (alarmInfo.AlarmFlag == EnumFlag::END) MarkAlarmNoUsed(alarmInfo.SeriaNo);
-  }
+  for (auto& alarmInfo : reqInfo.Values.TAlarmList) MarkAlarmNoUsed(alarmInfo.localID);
+
   return true;
 }
 

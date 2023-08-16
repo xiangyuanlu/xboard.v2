@@ -98,6 +98,7 @@ struct TStorageRuleInfo : public ISpotContainer<SpotAttr>, public ISpotEditor<Sp
 
 //告警消息的结构
 struct TAlarm {
+  std::string localID;      //本地用于标识的ID，不是报文的组成部分
   std::string ID;           //监控点ID，对于非监控点越限类告警，该参数取值为“NULL”
   std::string SeriaNo;      //告警序号
   std::string NMAlarmID;    //网管告警编号（告警标准化编号）
