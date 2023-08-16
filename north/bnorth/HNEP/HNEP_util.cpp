@@ -1,6 +1,7 @@
 #include "HNEP_util.h"
 
 #include "pkg/util/crypto/sha.h"
+#include "pkg/util/file/file.h"
 #include "pkg/util/system/system.h"
 #include "webservice/soap_define.h"
 #include "webservice/soap_util.h"
@@ -112,6 +113,52 @@ std::string HNEPStringConverter::ToSoapString(const SoapMessage& soapMessage, co
   outStr = msgStr;
 
   return m_template->Pack(HNEPEscapeXML(msgStr));
+}
+
+//历史文件存储路径需要与ftp路径保持一致
+bool UpdateFtpPath(std::string& ftpCfgPath, std::string& fileCfgPath) {
+  if (!xbrother::util::FileExist(ftpCfgPath) || !xbrother::util::FileExist(ftpCfgPath)) {
+    return false;
+  }
+  //修改ftp路径，都用默认路径。配置的路径无效，仅用于查看
+  auto TFCardPath = xbrother::util::GetTFCardPath();
+  std::string defaultFptPath;
+  if (!TFCardPath.empty()) {
+    defaultFptPath = TFCardPath + "/HNEPBNorth/HistoryData";
+  } else {
+    defaultFptPath = "/xbrother/app/xtemplate/norths/HNEPBNorth/HistoryData";
+  }
+
+  //修改ftp_config.json配置文件
+  std::ifstream inFtpFile(ftpCfgPath);
+  if (!inFtpFile.is_open()) return false;
+  nlohmann::json jsFtpCfg;
+  inFtpFile >> jsFtpCfg;
+  inFtpFile.close();
+
+  if (!jsFtpCfg.contains("ftpServer") || !jsFtpCfg["ftpServer"].contains("path")) return false;
+  jsFtpCfg["ftpServer"]["path"] = defaultFptPath;
+
+  std::ofstream outFtpFile(ftpCfgPath);
+  if (!outFtpFile.is_open()) return false;
+  outFtpFile << std::setw(4) << jsFtpCfg << std::endl;
+  outFtpFile.close();
+
+  //修改file_config.json配置文件
+  std::ifstream inFile(fileCfgPath);
+  if (!inFile.is_open()) return false;
+  nlohmann::json jsFileCfg;
+  inFile >> jsFileCfg;
+  inFile.close();
+
+  if (!jsFileCfg.contains("fileParam") || !jsFileCfg["fileParam"].contains("path")) return false;
+  jsFileCfg["fileParam"]["path"] = defaultFptPath;
+
+  std::ofstream outFile(fileCfgPath);
+  if (!outFile.is_open()) return false;
+  outFile << jsFileCfg.dump(4);
+  outFile.close();
+  return true;
 }
 
 }  // namespace hnep_util

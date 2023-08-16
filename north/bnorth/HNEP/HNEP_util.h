@@ -20,6 +20,8 @@ bool RuleID2SpotInfo(const std::string& ruleID, std::string& deviceID, std::stri
 
 std::string HNEPEscapeXML(const std::string& str);
 
+bool UpdateFtpPath(std::string& ftpCfgPath, std::string& fileCfgPath);
+
 //湖南电力xml内容有签名，只做了<>的转义
 class HNEPStringConverter : public IStringConverter {
  public:

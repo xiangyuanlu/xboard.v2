@@ -170,6 +170,8 @@ bool HNEPCenter::InitModule() {
   auto suWsdlPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
   auto ftpCfgPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.ftpConfig;
   auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
+  auto fileCfgPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
+  hnep_util::UpdateFtpPath(ftpCfgPath, fileCfgPath);
 
   m_server = std::make_unique<HNEPServer>(m_cfg->commonConf.serverConf.processThreadNum, suWsdlPath);
   m_ftpServerMgr = std::make_unique<BFtpServerMgr>(ftpCfgPath);
@@ -179,8 +181,6 @@ bool HNEPCenter::InitModule() {
 
   //注意初始化顺序和可能的失败
   m_storageMgr->Init(m_cfg->localInfoConf.SUID);
-  //在storageMgr模块可能会更新存储路径，需要同步到ftp路径，所以需要在storageMgr模块初始化完成后再对ftp进行初始化，顺序不能乱
-  m_ftpServerMgr->SynFTPPath2File(ftpCfgPath, m_storageMgr->GetHistoryDataPath());
   m_ftpServerMgr->Init();
   m_clientMgr->Init(&m_context);
   m_server->Init(&m_context);

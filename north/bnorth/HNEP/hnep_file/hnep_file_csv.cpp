@@ -62,6 +62,7 @@ void HNEPFileCsv::SaveConf2File(const std::string filePath, const std::string sa
   if (!file.is_open()) return;
   nlohmann::json jsCfg;
   file >> jsCfg;
+  file.close();
   jsCfg["fileParam"]["path"] = savePath;
   std::cout << "conf:" << jsCfg.dump(4);
 
@@ -82,19 +83,19 @@ int HNEPFileCsv::Init(const std::string& path, const std::string& SUID) {
   }
 
   //如果插入TF卡则写到TF卡，没有TF则写入默认路径(硬件是Pro)
-  auto TFCardPath = xbrother::util::GetTFCardPath();
-  if (!TFCardPath.empty()) {
-    std::string strTmp = TFCardPath + "/HNEPBNorth/HistoryData";
-    if (strTmp != m_saveFileCfg.basePath) {
-      m_saveFileCfg.basePath = strTmp;
-      //把TF卡路径写到配置
-      SaveConf2File(path, strTmp);
-    }
-  } else if (m_saveFileCfg.basePath.find("/media/mmcblk") != std::string::npos) {
-    std::string strTmp = "/xbrother/app/xtemplate/norths/HNEPBNorth/HistoryData";
-    m_saveFileCfg.basePath = strTmp;
-    SaveConf2File(path, strTmp);
-  }
+  // auto TFCardPath = xbrother::util::GetTFCardPath();
+  // if (!TFCardPath.empty()) {
+  //   std::string strTmp = TFCardPath + "/HNEPBNorth/HistoryData";
+  //   if (strTmp != m_saveFileCfg.basePath) {
+  //     m_saveFileCfg.basePath = strTmp;
+  //     //把TF卡路径写到配置
+  //     SaveConf2File(path, strTmp);
+  //   }
+  // } else if (m_saveFileCfg.basePath.find("/media/mmcblk") != std::string::npos) {
+  //   std::string strTmp = "/xbrother/app/xtemplate/norths/HNEPBNorth/HistoryData";
+  //   m_saveFileCfg.basePath = strTmp;
+  //   SaveConf2File(path, strTmp);
+  // }
   Info("bnorth:spot data save to {}", m_saveFileCfg.basePath);
 
   //初始化文件参数

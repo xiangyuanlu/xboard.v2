@@ -3,6 +3,7 @@
 #include "HNEP_context.h"
 #include "HNEP_util.h"
 #include "pkg/util/log/log.h"
+#include "pkg/util/file/file.h"
 #include "src/common_util.h"
 
 namespace xbrother {
@@ -127,8 +128,10 @@ void HNEPResourceMgr::OnResourceReplaced(size_t count) {
   std::size_t deviceEndPos = serialData.find("Devices") + 7;
   serialData.insert(deviceEndPos, countAttr);
   serialData.insert(0, MessageDefine::XML_DEFINE);
+  auto basePath = m_context->ftpServerMgr->GetLocalPath() + "/Config/";
   std::string fileName = "devices_" + m_context->cfg->localInfoConf.SUID + ".xml";
-  bnorth_util::SaveString("/xbrother/public/" + fileName, serialData);
+  xbrother::util::MakePath(basePath);
+   bnorth_util::SaveString(basePath + fileName, serialData);
 }
 
 void HNEPResourceMgr::Device2Row(const DeviceAttr& deviceData, std::vector<std::string>& rowData) {
