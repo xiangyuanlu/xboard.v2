@@ -100,3 +100,63 @@ int IEC61850Command::DO(int sts) {
     return kStatusSendFail;
   }
 }
+
+bool Transfunc(std::shared_ptr<Board> board, iec61850ReadSpot& spotinfo, std::variant<int64_t, double, std::string>& result) {
+  if (spotinfo.mode < 0) return true;
+
+  if (spotinfo.mode == 0) {
+    if (board != nullptr) {
+      auto [val, rc] = board->calcExpr->Compute(
+          spotinfo.transformFunc, [&](int idx) -> auto{
+            if (idx == 0) {
+              switch (result.index()) {
+                case 0:
+                  return static_cast<double>(std::get<0>(result));
+
+                case 1:
+                  return std::get<1>(result);
+
+                case 2:
+                  return 0.0;
+              }
+            }
+            return board->GetSpotValue(idx);
+          });
+
+      if (rc == 0) {
+        result = val;
+        return true;
+      }
+
+      return false;
+    }
+  } else if (spotinfo.mode == 1) {
+    if (board != nullptr) {
+      auto [val, rc] = board->calcLua->Compute(
+          spotinfo.transformFunc, [&](int idx) -> auto{
+            if (idx == 0) {
+              switch (result.index()) {
+                case 0:
+                  return static_cast<double>(std::get<0>(result));
+
+                case 1:
+                  return std::get<1>(result);
+
+                case 2:
+                  return 0.0;
+              }
+            }
+            return board->GetSpotValue(idx);
+          });
+
+      if (rc == 0) {
+        result = val;
+        return true;
+      }
+
+      return false;
+    }
+  }
+
+  return true;
+}

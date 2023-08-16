@@ -9,6 +9,7 @@
 #include "../iec61850_agent.h"
 #include "../iec61850_board.h"
 #include "iec61850model.h"
+#include "iec61850reportpool.h"
 #include "spot_value_manager.h"
 
 IEC61850reader::IEC61850reader(std::shared_ptr<IEC61850Model> model) {
@@ -49,47 +50,19 @@ bool IEC61850reader::readoperate() {
     char buffer[500];
     uint32_t bufferSize = 500;
     if (read_result != nullptr) {
-      switch (MmsValue_getType(read_result)) {
-        case MMS_STRUCTURE:
-        case MMS_BIT_STRING: {
-          int size = MmsValue_getBitStringSize(read_result);
-          if (size > (int)bufferSize) {
-            memset(buffer, 0, bufferSize);
-            break;
-          }
-          uint64_t bufint = 0;
-          for (int ii = 0; ii < size; ii++) {
-            bufint = bufint * 2;
-            if (MmsValue_getBitStringBit(read_result, ii)) bufint += 1;
-          }
-          val_str = std::to_string(bufint);
-        } break;
+      std::variant<int64_t, double, std::string> result;
+      MmsvalueToString(temBoard, *(par->second), read_result, result);
 
-        case MMS_BOOLEAN:
-          val_str = std::to_string(MmsValue_getBoolean(read_result));
+      par->second->lastValue_ = result;
+      switch (result.index()) {
+        case 0:
+          val_str = std::to_string(std::get<0>(result));
           break;
-
-        case MMS_FLOAT:
-          val_str = std::string(std::to_string(MmsValue_toFloat(read_result)));
+        case 1:
+          val_str = std::to_string(std::get<1>(result));
           break;
-
-        case MMS_INTEGER:
-          val_str = std::string(std::to_string(MmsValue_toInt64(read_result)));
-          break;
-
-        case MMS_UNSIGNED:
-          val_str = std::string(std::to_string(MmsValue_toUint32(read_result)));
-          break;
-        case MMS_VISIBLE_STRING:
-          val_str = MmsValue_toString(read_result);
-          break;
-        case MMS_STRING:
-          val_str = MmsValue_toString(read_result);
-          break;
-        case MMS_DATA_ACCESS_ERROR:
-          val_str = std::string(std::to_string(MmsValue_toInt64(read_result)));
-          break;
-        default:
+        case 2:
+          val_str = std::get<2>(result);
           break;
       }
 
