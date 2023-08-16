@@ -48,15 +48,6 @@ void HNEPClientCenter::DispatchAlarm(std::shared_ptr<TAlarm>& alarmInfo) {
   m_buffVar.notify_all();
 }
 
-SentStatus HNEPClientCenter::GetClientsSentStatus() {
-  SentStatus resStatus = SentStatus::Normal;
-  for (auto& clientIt : m_id2client) {
-    auto sentStatus = clientIt.second->GetSentStatus();
-    if (sentStatus > resStatus) resStatus = sentStatus;
-  }
-  return resStatus;
-}
-
 void HNEPClientCenter::StartAlarmThread() {
   if (m_runAlarm) return;
   m_runAlarm = true;
@@ -101,13 +92,13 @@ void HNEPClientCenter::ProcessCurrAlarms() {
         for (auto& clientIt : m_id2client) {
           if (!clientIt.second->UploadAlarms(alarmInfos)) failed = true;
         }
-        std::string SerialNos;
+        //一个客户端上报失败，就添加到失败队列中
+        //一次上报必然是所有告警全部失败
         if (failed) {
           for (auto& alarmPtr : alarmInfos) {
-            SerialNos = SerialNos + ' ' + alarmPtr->SeriaNo;
             AddNewFailedAlarm(alarmPtr);
           }
-          Info("bnorth: add  alarms to failed queue, SeriaNo:{}", SerialNos);
+          Info("bnorth: add {} alarms to failed queue", alarmInfos.size());
         }
       }
     }

@@ -267,8 +267,8 @@ void CTCCClient::Run() {
   m_runFlag = true;
   m_clientState = BClientState::Init;
   if (!CheckLogin() && !Login()) {
-    m_clientState = BClientState::Unknown;
-    Info("bnorth: SUClient {} exit Login", m_registerConf.name);
+    m_clientState = BClientState::Disabled;
+    Error("bnorth: SUClient {} may not be available until update config and LOGIN", m_registerConf.name);
     return;
   }
   Info("bnorth: SUClient {} work on SC_IP:{}, SC_Port:{}", m_registerConf.name, m_SCConf.IP, m_SCConf.port);

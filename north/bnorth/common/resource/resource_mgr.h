@@ -25,7 +25,7 @@ class ResourceMgr : public resource::IResourceSubscriber, public std::enable_sha
 
   inline SourceIndex& GetSourceIndex() { return m_sourceIndex; }
 
-  inline void SaveFile() { m_resourceContext.SaveFile(); }
+  void SaveFile();
 
  public:
   void RegisterClearNotic(const std::string& name, ClearCallback callback);

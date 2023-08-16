@@ -2,8 +2,8 @@
 
 #include "HNEP_context.h"
 #include "HNEP_util.h"
-#include "pkg/util/log/log.h"
 #include "pkg/util/file/file.h"
+#include "pkg/util/log/log.h"
 #include "src/common_util.h"
 
 namespace xbrother {
@@ -53,6 +53,11 @@ bool HNEPResourceMgr::Init(HNEPContext* context) {
 }
 
 void HNEPResourceMgr::Clear() { ResourceHandler<SpotAttr, DeviceAttr>::Clear(); }
+
+void HNEPResourceMgr::SaveFile() {
+  ResourceMgr::SaveFile();
+  SaveDevConfFile();
+}
 
 void HNEPResourceMgr::Row2TargetDevice(const std::vector<std::string>& rowData, DeviceAttr& deviceData) {
   deviceData.DeviceName = rowData[m_hnepIndexer.DeviceName()];
@@ -122,16 +127,28 @@ void HNEPResourceMgr::OnResourceReplaced(size_t count) {
     clientPair.second->SendDevConfData(sendDevConfDataInfo);
   }
   //存储资源信息
+  SaveDevConfFile(sendDevConfDataInfo.Values);
+}
+
+//存储指定资源信息到devices_FSUID.xml中
+void HNEPResourceMgr::SaveDevConfFile(const TDevConfList& tDevConfList) {
   // TODO更优雅地组织代码
-  std::string serialData = xpack102::xml::encode(sendDevConfDataInfo.Values, "Devices", 0, 2, ' ');
-  std::string countAttr = " Count=\"" + to_string(sendDevConfDataInfo.Values.devices.size()) + '\"';
+  std::string serialData = xpack102::xml::encode(tDevConfList, "Devices", 0, 2, ' ');
+  std::string countAttr = " Count=\"" + to_string(tDevConfList.devices.size()) + '\"';
   std::size_t deviceEndPos = serialData.find("Devices") + 7;
   serialData.insert(deviceEndPos, countAttr);
   serialData.insert(0, MessageDefine::XML_DEFINE);
-  auto basePath = m_context->ftpServerMgr->GetLocalPath() + "/Config/";
   std::string fileName = "devices_" + m_context->cfg->localInfoConf.SUID + ".xml";
-  xbrother::util::MakePath(basePath);
-   bnorth_util::SaveString(basePath + fileName, serialData);
+  auto path = m_context->ftpServerMgr->GetLocalPath() + "/" + HNEPDefine::FTP_CONFIG_DIR;
+  util::MakePath(path);
+  bnorth_util::SaveString(path + fileName, serialData);
+}
+
+//存储所有资源信息到devices_FSUID.xml中
+void HNEPResourceMgr::SaveDevConfFile() {
+  SendDevConfDataInfo allDevConfDataInfo;
+  GetAllResource(allDevConfDataInfo);
+  SaveDevConfFile(allDevConfDataInfo.Values);
 }
 
 void HNEPResourceMgr::Device2Row(const DeviceAttr& deviceData, std::vector<std::string>& rowData) {

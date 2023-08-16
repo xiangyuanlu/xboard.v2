@@ -449,6 +449,7 @@ std::shared_ptr<UserData> HNEPServer::SetDevConfData(const std::shared_ptr<UserD
 
     respInfo.SuccessList.emplace_back(IDInfo(deviceIt.DeviceID));
   }
+  //不确定SC是否全量更新资源，使用全量写
   m_context->resourceMgr->SaveFile();
 
   respInfo.FailureCause = NULL_VALUE;

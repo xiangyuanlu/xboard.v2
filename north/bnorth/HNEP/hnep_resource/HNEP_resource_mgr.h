@@ -23,6 +23,7 @@ class HNEPIDAccessor : public IDAccessor {
 };
 
 class HNEPContext;
+struct TDevConfList;
 
 //注意只能使用shared_ptr实例化
 class HNEPResourceMgr : public ResourceMgr, public ResourceHandler<SpotAttr, DeviceAttr> {
@@ -34,6 +35,8 @@ class HNEPResourceMgr : public ResourceMgr, public ResourceHandler<SpotAttr, Dev
   bool Init(const std::string& indexFilePath, SpotCache* spotCache);
 
   void Clear();
+
+  void SaveFile();
 
  protected:
   void Row2TargetDevice(const std::vector<std::string>& rowData, DeviceAttr& deviceData) final;
@@ -51,6 +54,10 @@ class HNEPResourceMgr : public ResourceMgr, public ResourceHandler<SpotAttr, Dev
   }
 
   void OnResourceReplaced(size_t count);
+
+  void SaveDevConfFile(const TDevConfList& tDevConfList);
+
+  void SaveDevConfFile();
 
   void Device2Row(const DeviceAttr& deviceData, std::vector<std::string>& rowData);
 

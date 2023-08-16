@@ -14,10 +14,11 @@ namespace xboard {
 
 //客户端状态，用于界面显示和判断状态机
 enum class BClientState {
-  //归为初始化
+  //归为未注册
 
   Init,         // 初始状态，加载配置文件等，等待注册
   Registering,  // 正在注册，包括正在等待SC响应和注册失败，等待下一次注册
+  Disabled,     // 无法自行恢复的停用状态
 
   //归为通信正常
 
@@ -27,8 +28,6 @@ enum class BClientState {
 
   BadServer,  // SC采集器引起的异常
   Abnormal,   // 由于其他原因引起的通信异常
-
-  //以下暂未使用
 
   Destroyed,  // 被销毁，生命周期结束
   Reserve,    // 预留

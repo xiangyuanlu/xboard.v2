@@ -14,9 +14,8 @@ namespace xboard {
 void HNEPClient::Init(HNEPContext* context) {
   m_context = context;
   //创建客户端目录
-  auto dir = m_context->cfg->commonConf.BNorthHome + m_fileHome;
-  if (access(dir.c_str(), F_OK) != F_OK) {
-    std::string cmd = "mkdir -p " + dir;
+  if (access(m_fileHome.c_str(), F_OK) != F_OK) {
+    std::string cmd = "mkdir -p " + m_fileHome;
     system(cmd.c_str());
   }
 
@@ -153,8 +152,6 @@ ResponseType HNEPClient::SendToSCRegister(const SoapMessage& req, SoapResponse& 
     resp.userData->GetObject(ackInfo);
     OnRequestSuccess();
     if (ackInfo.Result == EnumResult::SUCCESS) return ResponseType::Success;
-    //通知重新登录
-    if (ackInfo.FailureCause == HNEPDefine::REPEATED_LOGIN_TEXT) m_reloginVar.notify_all();
 
     Error("bnorth: SUClient {} {} {} failed, FailureCause:{}", m_SCConf.name, req.GetPkType().Name, m_SCConf.URL,
           ackInfo.FailureCause);
@@ -168,12 +165,16 @@ ResponseType HNEPClient::SendToSCRegister(const SoapMessage& req, SoapResponse& 
 }
 
 ResponseType HNEPClient::SendToSCWorker(const SoapMessage& req, SoapResponse& resp) {
-  //不允许在注册之前上报工作报文
-  //如果发生该调用，属于编码逻辑错误
-  if (m_clientState < BClientState::Serving) {
+  if (m_clientState == BClientState::Disabled) {
+    //避免服务不可用产生大量日志
+    return ResponseType::ServerFailure;
+  } else if (m_clientState < BClientState::Serving) {
+    //不允许在注册之前上报工作报文
+    //如果发生该调用，属于编码逻辑错误
     Error("bnorth: SUClient {} try {} to {} before LOGIN", m_SCConf.name, req.GetPkType().Name, m_SCConf.URL);
     return ResponseType::ServerFailure;
   }
+
   return SendToSCRegister(req, resp);
 }
 
@@ -229,7 +230,7 @@ bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
   UploadAlarmInfo reqInfo;
   reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
   for (auto alarmPtr : alarms) {
-    //重传的告警,需要检查自己是否有标识过
+    //重传的告警,需要检查自己是否有标识过，防止推送其他客户端堆积的告警
     if (AlarmReserved(alarmPtr->SeriaNo)) reqInfo.Values.TAlarmList.push_back(*alarmPtr);
   }
 
@@ -286,8 +287,8 @@ void HNEPClient::Run() {
   m_clientState = BClientState::Init;
   //登录
   if (!Login()) {
-    m_clientState = BClientState::Unknown;
-    Info("bnorth: SUClient {} exit Login", m_SCConf.name);
+    m_clientState = BClientState::Disabled;
+    Error("bnorth: SUClient {} may not be available until update config and LOGIN", m_SCConf.name);
     return;
   }
   Info("bnorth: SUClient {} work on {}", m_SCConf.name, m_SCConf.URL);
@@ -346,13 +347,19 @@ bool HNEPClient::Login() {
 void HNEPClient::WaitReconnect() {
   while (m_runFlag) {
     if (BClientState::Serving != m_clientState) {
-      Info("bnorth: SUClient {} try re-login {}", m_SCConf.name, m_SCConf.URL);
-      if (Login()) m_clientState = BClientState::Serving;
+      Info("bnorth: SUClient {} try re-login {}...", m_SCConf.name, m_SCConf.URL);
+      if (Login()) {
+        m_clientState = BClientState::Serving;
+        m_reconnectCallback();
+      } else {
+        m_clientState = BClientState::Disabled;
+      }
     }
     if (!m_runFlag) break;
     //休眠直到下一次重新登录
+    //由于登录不上的原因很多，不应该被提前唤醒，否则容易无限登录
     std::unique_lock<std::mutex> lock(m_reloginMtx);
-    m_reloginVar.wait(lock);
+    m_reloginVar.wait_for(lock, std::chrono::seconds(m_context->cfg->debugConf.registerCycle));
   }
 }
 
