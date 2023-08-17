@@ -55,7 +55,7 @@ int HNEPCenter::UpdateOption(const XnorthOption& option) {
   auto clientPtr = m_clientMgr->GetClient(option.id());
 //先检查TF卡
 #ifndef __x86_64
-  if (!clientPtr && "RBC02-PRO" != m_cfg->localInfoConf.hardwareModel && bnorth_util::GetTFCard().empty()) {
+  if (!clientPtr && "RBC02-PRO" != util::GetHardwareModel() && bnorth_util::GetTFCard().empty()) {
     Error("Add bnorth error: neither RBC02-PRO or TF card available!");
     return NORTH_UPD_NO_TF_CARD_ERROR;
   }
