@@ -373,11 +373,13 @@ void HNEPClient::SendDevConfData() {
 }
 
 void HNEPClient::OnRequestSuccess() {
+  if (BClientState::Disabled == m_clientState) return;
   m_failedRequestCount = 0;
   if (BClientState::Registering != m_clientState) m_clientState = BClientState::Serving;
 }
 
 void HNEPClient::OnRequestFailed() {
+  if (BClientState::Disabled == m_clientState) return;
   if (m_failedRequestCount < 5) m_failedRequestCount++;
   if (m_failedRequestCount > 3) m_clientState = BClientState::BadServer;
 }
