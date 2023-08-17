@@ -104,8 +104,8 @@
                 "err:options": {
                     "required": "不能为空"
                 },
-                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
-                "err:pattern": "不能全空或包含特殊字符"
+                "pattern": "(?=.*[^\\s])^[\\d]+$",
+                "err:pattern": "应该填入数字组合"
             },
             "SeriaNo": {
                 "title": "告警序号",
@@ -117,7 +117,7 @@
                 "err:pattern": "不能全空或包含特殊字符"
             },
             "DeviceID": {
-                "title": "设备编码",
+                "title": "设备ID",
                 "type": "string",
                 "err:options": {
                     "required": "不能为空"
@@ -152,7 +152,9 @@
                 "type": "string",
                 "err:options": {
                     "required": "不能为空"
-                }
+                },
+                "pattern": "(?=.*[^\\s])^[\\d]+$",
+                "err:pattern": "应该填入数字组合"
             },
             "AlarmLevel": {
                 "title": "告警级别",
@@ -163,8 +165,8 @@
             "AlarmFlag": {
                 "title": "告警标志",
                 "type": "string",
-                "enum": ["0", "1"],
-                "enumNames": ["0", "1"]
+                "enum": ["BEGIN", "END"],
+                "enumNames": ["开始", "结束"]
             },
             "AlarmDesc": {
                 "title": "告警的事件描述",
@@ -192,6 +194,7 @@
     "description": "上报监控对象配置数据",
     "schema": {
         "required": [
+            "SUID",
             "DeviceID",
             "DeviceName",
             "SiteID",
@@ -202,7 +205,7 @@
             "DeviceSubType",
             "Model",
             "Brand",
-            "RateCapacity",
+            "RatedCapacity",
             "Version",
             "BeginRunTime",
             "DevDescribe",
@@ -216,6 +219,15 @@
             "ConfRemark"
         ],
         "properties": {
+            "SUID": {
+                "title": "SU编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
             "DeviceID": {
                 "title": "设备ID",
                 "type": "string",
@@ -306,7 +318,7 @@
                 "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
                 "err:pattern": "不能全空或包含特殊字符"
             },
-            "RateCapacity": {
+            "RatedCapacity": {
                 "title": "额定容量",
                 "type": "string",
                 "err:options": {
@@ -357,8 +369,8 @@
                 "err:options": {
                     "required": "不能为空"
                 },
-                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
-                "err:pattern": "不能全空或包含特殊字符"
+                "pattern": "(?=.*[^\\s])^[\\d]+$",
+                "err:pattern": "应该填入数字组合"
             },
             "SignalName": {
                 "title": "信号名称",
@@ -373,7 +385,7 @@
                 "title": "数据类型",
                 "type": "string",
                 "enum": ["1", "2", "3", "4"],
-                "enumNames": ["1", "2", "3", "4"]
+                "enumNames": ["遥控", "遥调", "遥测", "遥信"]
             },
             "Threshold": {
                 "title": "门限值",

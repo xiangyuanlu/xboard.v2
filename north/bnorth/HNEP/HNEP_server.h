@@ -12,8 +12,6 @@ class HNEPServer : public SoapServer {
 
   void Init(HNEPContext* context);
 
-  void Init(std::shared_ptr<SoapServerOption> serverOption) override;
-
   bool UpdateOption(const nlohmann::json& sourceJson);
 
   bool GetOption(nlohmann::json& result);

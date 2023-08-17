@@ -121,7 +121,7 @@ struct TAlarm {
         AlarmTime(args["AlarmTime"]),
         AlarmDesc(args["AlarmDesc"]),
         AlarmRemark(args["AlarmRemark"]),
-        EventValue(atof(args["TriggerVal"].get<std::string>().c_str())),
+        EventValue(atof(args["EventValue"].get<std::string>().c_str())),
         SignalNumber(args["SignalNumber"]),
         AlarmLevel(EnumLevel(atoi(args["AlarmLevel"].get<std::string>().c_str()))),
         AlarmFlag(args["AlarmFlag"]) {}

@@ -7,6 +7,7 @@
 #include "pkg/util/md5/md5.h"
 #include "pkg/util/system/system.h"
 #include "src/common_util.h"
+#include "webservice/soap_util.h"
 
 namespace xbrother {
 namespace xboard {
@@ -123,7 +124,7 @@ void HNEPClient::Stop() {
   m_runVar.notify_all();
   if (m_processThread.joinable()) m_processThread.join();
   m_clientFactory.Clear();
-  Info("bnorth: SUClient {} stop business success", m_SCConf.name);
+  Info("bnorth: SUClient {} stop business thread success", m_SCConf.name);
 }
 
 //停止并释放资源
@@ -196,12 +197,7 @@ bool HNEPClient::CommandLog(const std::string& reqArgs, std::string& result) {
   }
   auto reqMsg = CreateRequestMsg(*pkTypeIt, *argsIt);
   auto sendCallback = [&result](const std::string& req, const std::string& resp) {
-    rapidxml::xml_document<> doc;
-    auto reqCopy = req;
-    doc.parse<0>(&reqCopy.front());
-    std::string reqStr;
-    rapidxml::print(std::back_inserter(reqStr), doc, 0);
-    result = reqStr + resp;
+    result = RebuildXML(req) + RebuildXML(resp);
   };
   m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, reqMsg, sendCallback);
   return true;

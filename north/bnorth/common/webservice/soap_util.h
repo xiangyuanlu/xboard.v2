@@ -27,6 +27,9 @@ std::string EscapeXML(const std::string& str);
 // XML反转义（人可以识别
 std::string UnescapeXML(const std::string& str);
 
+//将紧缩的xml字符串转化为具有结构的xml字符串
+std::string RebuildXML(const std::string& str);
+
 bool IPInWhiteList(const std::string& targetIP, const std::vector<std::string>& whiteList);
 
 //校验给定的IP是否在IP地址范围内(matchIPRange形式:x.x.x.x/x)

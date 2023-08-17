@@ -18,13 +18,7 @@ HNEPServer::HNEPServer(int threadNum, const std::string& wsdlPath)
 
 void HNEPServer::Init(HNEPContext* context) {
   m_context = context;
-  Init(m_context->cfg->serverOption);
-}
-
-void HNEPServer::Init(std::shared_ptr<SoapServerOption> serverOption) {
-  //无白名单配置，白名单直接使用0.0.0.0
-  serverOption->whiteList = {"0.0.0.0"};
-  SoapServer::Init(serverOption);
+  SoapServer::Init(m_context->cfg->serverOption);
 }
 
 //更新服务端运行时配置：报文模板、端口、路径、白名单
