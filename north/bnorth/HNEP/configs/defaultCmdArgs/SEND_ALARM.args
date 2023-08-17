@@ -1,1 +1,1 @@
-{"PK_Type":"SEND_ALARM","args":{"AlarmLevel":"0","AlarmFlag":"BEGIN","SUID":"1","ID":"1","SignalNumber":"1","SeriaNo":"1","DeviceID":"1","NMAlarmID":"1","AlarmTime":"2023-07-31T16:00:00.000Z","EventValue":"1","AlarmDesc":"test","AlarmRemark":"test"}}
+{"PK_Type":"SEND_ALARM","args":{"AlarmLevel":"0","AlarmFlag":"BEGIN","SUID":"1","ID":"1","SignalNumber":"1","SeriaNo":"1","DeviceID":"1","NMAlarmID":"1","AlarmTime":"2023-08-01 12:00:00.00","EventValue":"1","AlarmDesc":"test","AlarmRemark":"test"}}

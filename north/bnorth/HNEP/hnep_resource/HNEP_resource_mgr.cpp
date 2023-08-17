@@ -59,6 +59,13 @@ void HNEPResourceMgr::SaveFile() {
   SaveDevConfFile();
 }
 
+//存储所有资源信息到devices_FSUID.xml中
+void HNEPResourceMgr::SaveDevConfFile() {
+  SendDevConfDataInfo allDevConfDataInfo;
+  GetAllResource(allDevConfDataInfo);
+  SaveDevConfFile(allDevConfDataInfo.Values);
+}
+
 void HNEPResourceMgr::Row2TargetDevice(const std::vector<std::string>& rowData, DeviceAttr& deviceData) {
   deviceData.DeviceName = rowData[m_hnepIndexer.DeviceName()];
   deviceData.DeviceType = rowData[m_hnepIndexer.DeviceType()];
@@ -121,12 +128,15 @@ void HNEPResourceMgr::OnSpotUpdated(const std::string& thirdDid, const DeviceAtt
 //重新解析点表结束回调
 void HNEPResourceMgr::OnResourceReplaced(size_t count) {
   SendDevConfDataInfo sendDevConfDataInfo;
+  sendDevConfDataInfo.SUID = m_context->cfg->localInfoConf.SUID;
   GetAllResource(sendDevConfDataInfo);
   //资源信息更新上报
   for (auto& clientPair : m_context->clientMgr->GetAllClients()) {
     clientPair.second->SendDevConfData(sendDevConfDataInfo);
   }
   //存储资源信息
+  //如果还没初始化，不生成资源文件
+  if (m_context->cfg->localInfoConf.SUID.empty()) return;
   SaveDevConfFile(sendDevConfDataInfo.Values);
 }
 
@@ -142,13 +152,6 @@ void HNEPResourceMgr::SaveDevConfFile(const TDevConfList& tDevConfList) {
   auto path = m_context->ftpServerMgr->GetLocalPath() + "/" + HNEPDefine::FTP_CONFIG_DIR;
   util::MakePath(path);
   bnorth_util::SaveString(path + fileName, serialData);
-}
-
-//存储所有资源信息到devices_FSUID.xml中
-void HNEPResourceMgr::SaveDevConfFile() {
-  SendDevConfDataInfo allDevConfDataInfo;
-  GetAllResource(allDevConfDataInfo);
-  SaveDevConfFile(allDevConfDataInfo.Values);
 }
 
 void HNEPResourceMgr::Device2Row(const DeviceAttr& deviceData, std::vector<std::string>& rowData) {

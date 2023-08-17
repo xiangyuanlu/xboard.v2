@@ -119,16 +119,14 @@ int BFtpServerMgr::LoadConfig() {
 
 bool BFtpServerMgr::GetOption(nlohmann::json &result) {
   bool updateFlag = false;
-  //报文模板
-  if (std::string(result["FTP_port"]) != m_ftpCfg.port) {
+  auto portIt = result.find("FTP_port");
+  auto userIt = result.find("FTP_user");
+  auto passwordIt = result.find("FTP_password");
+  if (portIt == result.end() || userIt == result.end() || passwordIt == result.end() ||
+      (*portIt).get<std::string>() != m_ftpCfg.port || (*userIt).get<std::string>() != m_ftpCfg.scUser.userName ||
+      (*passwordIt).get<std::string>() != m_ftpCfg.scUser.userPwd) {
     result["FTP_port"] = m_ftpCfg.port;
-    updateFlag = true;
-  }
-  if (std::string(result["FTP_user"]) != m_ftpCfg.scUser.userName) {
     result["FTP_user"] = m_ftpCfg.scUser.userName;
-    updateFlag = true;
-  }
-  if (std::string(result["FTP_password"]) != m_ftpCfg.scUser.userPwd) {
     result["FTP_password"] = m_ftpCfg.scUser.userPwd;
     updateFlag = true;
   }

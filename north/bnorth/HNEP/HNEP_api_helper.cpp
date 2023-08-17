@@ -114,6 +114,7 @@ bool HNEPApiHelper::SetDynamicOption(const XnorthOption& northOption, std::strin
   bool updateFlag = m_context->clientMgr->GetClientOption(northOption.id(), optionJson);
   if (GetFixedOption(optionJson)) updateFlag = true;
   if (GetGlobalOption(optionJson)) updateFlag = true;
+  if (m_context->ftpServerMgr->GetOption(optionJson)) updateFlag = true;
 
   //可能被SC修改的信息
   if (m_context->server->GetOption(optionJson)) updateFlag = true;

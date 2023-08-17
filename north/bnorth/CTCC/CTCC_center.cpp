@@ -219,12 +219,8 @@ int CTCCCenter::GetOptionStatus(const XnorthOption& option, std::string& status)
 
 //删除北向配置
 int CTCCCenter::DeleteOption(const XnorthOption& option) {
-  if (m_clientMgr->ExistClient(option.id()) && m_clientMgr->ClientNum() <= 1) {
-    //只剩该客户端了，直接清空
-    Release();
-    return SUCCESS_X;
-  }
   m_clientMgr->DeleteClient(option.id());
+  if (m_clientMgr->Empty()) Release();
   return SUCCESS_X;
 }
 

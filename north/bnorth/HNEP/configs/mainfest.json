@@ -3,9 +3,6 @@
     "sharedLibrary": "libhnep_b_northor.so",
     "uiSchema": "uiSchema.json",
     "configs": [
-        "FactoryConfig.xml",
-        "StdSPConfigOptionDic.xml",
-        "StdSPDic.xml",
         "ftpserver",
         "defaultCmdArgs/",
         "north_interface_plugin_BNorth/"

@@ -38,6 +38,8 @@ class HNEPResourceMgr : public ResourceMgr, public ResourceHandler<SpotAttr, Dev
 
   void SaveFile();
 
+  void SaveDevConfFile();
+
  protected:
   void Row2TargetDevice(const std::vector<std::string>& rowData, DeviceAttr& deviceData) final;
 
@@ -56,8 +58,6 @@ class HNEPResourceMgr : public ResourceMgr, public ResourceHandler<SpotAttr, Dev
   void OnResourceReplaced(size_t count);
 
   void SaveDevConfFile(const TDevConfList& tDevConfList);
-
-  void SaveDevConfFile();
 
   void Device2Row(const DeviceAttr& deviceData, std::vector<std::string>& rowData);
 

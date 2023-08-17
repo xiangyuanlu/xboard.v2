@@ -101,12 +101,8 @@ int HNEPCenter::UpdateOption(const XnorthOption& option) {
 
 //删除北向配置
 int HNEPCenter::DeleteOption(const XnorthOption& option) {
-  if (m_clientMgr->ExistClient(option.id()) && m_clientMgr->ClientNum() <= 1) {
-    //只剩该客户端了，直接清空
-    Release();
-    return SUCCESS_X;
-  }
   m_clientMgr->DeleteClient(option.id());
+  if (m_clientMgr->Empty()) Release();
   return SUCCESS_X;
 }
 
@@ -176,6 +172,9 @@ bool HNEPCenter::InitModule() {
   if (m_resourceMgr->Empty()) {
     auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
     if (!m_resourceMgr->LoadCSVResource(initMapPath)) return false;
+  } else {
+    //如果资源不为空，则一定提前加载过点表
+    m_resourceMgr->SaveDevConfFile();
   }
 
   initialized = true;

@@ -146,21 +146,6 @@
                     "required": "不能为空"
                 }
             },
-            "FTP_port": {
-                "default": "21",
-                "ui:hidden": true,
-                "type": "string"
-            },
-            "FTP_user": {
-                "default": "admin",
-                "ui:hidden": true,
-                "type": "string"
-            },
-            "FTP_password": {
-                "default": "admin",
-                "ui:hidden": true,
-                "type": "string"
-            },
             "CreateFlag": {
                 "default": true,
                 "ui:hidden": true,
@@ -246,9 +231,6 @@
             "RoomID",
             "SiteName",
             "RoomName",
-            "FTP_port",
-            "FTP_user",
-            "FTP_password",
             "SU_wsdl",
             "SC_wsdl",
             "CreateFlag",
