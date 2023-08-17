@@ -20,6 +20,7 @@ struct HNEPSCConf {
   std::string password;  // 认证密码
   std::string IP;        // SC IP,用于标识
   std::string port;      // SC port,用于回显
+  std::string address;   // SC address,用于回显
   std::string URL;       // SC webservice URL
 };
 

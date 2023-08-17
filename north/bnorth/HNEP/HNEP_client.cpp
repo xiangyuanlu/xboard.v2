@@ -60,14 +60,13 @@ bool HNEPClient::UpdateOption(const nlohmann::json& sourceJson) {
 
   bool restartFlag = false;
   // m_SCConf中任意一个参数有更改，则重启
-  std::string targetURL =
-      "http://" + std::string(*SC_IPIt) + ":" + std::string(*SC_portIt) + std::string(*SC_AddressIt);
-  if (m_SCConf.IP != *SC_IPIt || m_SCConf.port != *SC_portIt || m_SCConf.URL != targetURL ||
+  if (m_SCConf.IP != *SC_IPIt || m_SCConf.port != *SC_portIt || m_SCConf.address != *SC_AddressIt ||
       m_SCConf.name != *registerNameIt || m_SCConf.password != *registerPasswordIt) {
     restartFlag = true;
     m_SCConf.IP = *SC_IPIt;
     m_SCConf.port = *SC_portIt;
-    m_SCConf.URL = targetURL;
+    m_SCConf.address = *SC_AddressIt;
+    m_SCConf.URL = "http://" + m_SCConf.IP + ":" + m_SCConf.port + m_SCConf.address;
     m_SCConf.name = *registerNameIt;
     m_SCConf.password = *registerPasswordIt;
   }
@@ -89,10 +88,13 @@ bool HNEPClient::GetOption(nlohmann::json& result, bool includeTemplate) {
   // SC参数
   auto ipIt = result.find(HNEPDefine::SC_IP);
   auto portIt = result.find(HNEPDefine::SC_PORT);
-  if (ipIt == result.end() || portIt == result.end() || m_SCConf.IP != std::string(*ipIt) ||
-      m_SCConf.port != std::string(*portIt)) {
+  auto addressIt = result.find(HNEPDefine::SC_ADDRESS);
+  if (ipIt == result.end() || portIt == result.end() || addressIt == result.end() ||
+      m_SCConf.IP != std::string(*ipIt) || m_SCConf.port != std::string(*portIt) ||
+      m_SCConf.address != std::string(*addressIt)) {
     result[HNEPDefine::SC_IP] = m_SCConf.IP;
     result[HNEPDefine::SC_PORT] = m_SCConf.port;
+    result[HNEPDefine::SC_ADDRESS] = m_SCConf.address;
     updateFlag = true;
   }
   //报文模板

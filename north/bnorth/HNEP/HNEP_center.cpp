@@ -183,11 +183,12 @@ bool HNEPCenter::InitModule() {
 }
 
 bool HNEPCenter::Stop() {
+  //先停止生产
+  StopPlatformThreads();
+
   m_server->Stop();
   //全部交由m_context清理
   m_context.Clear();
-
-  StopPlatformThreads();
 
   return true;
 }

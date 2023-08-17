@@ -38,14 +38,6 @@ int HNEPApiHelper::HandleAdvanceAPI(const XnorthOption& option, const std::strin
   } else if (url == "dynamicOption") {
     //动态渲染(连接信息)参数,只需要知道成功还是失败即可
     return SetDynamicOption(option, result) ? SUCCESS_X : UNKNOW_ERROR;
-  } else if (url == "dynamicDefault") {
-    //动态默认参数,只需要知道成功还是失败即可
-    nlohmann::json optionJson;
-    if (GetGlobalOption(optionJson)) {
-      result = optionJson.dump();
-      return SUCCESS_X;
-    }
-    return UNKNOW_ERROR;
   } else if (url == "debug") {
     if (option.id().empty()) return PARAMS_ERROR;
     auto clientPtr = m_context->clientMgr->GetClient(option.id());
