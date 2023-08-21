@@ -62,16 +62,19 @@ void HNEPFileCsv::SaveConf2File(const std::string filePath, const std::string sa
   if (!file.is_open()) return;
   nlohmann::json jsCfg;
   file >> jsCfg;
+  file.close();
   jsCfg["fileParam"]["path"] = savePath;
   std::cout << "conf:" << jsCfg.dump(4);
 
   std::ofstream outFile(filePath);
   outFile << jsCfg.dump(4);
+  outFile.close();
 }
 
 int HNEPFileCsv::Init(const std::string& path, const std::string& SUID) {
+  m_SUID = SUID;
   if (!ParseParam(path)) {
-    m_saveFileCfg.basePath = "/xbrother/app/xtemplate/norths/HNEPBNorth/tmpData/Spot";
+    m_saveFileCfg.basePath = "/xbrother/app/xtemplate/norths/HNEPBNorth/HistoryData";
     m_saveFileCfg.expire = 7;
     m_saveFileCfg.saveSize = 256;
     m_saveFileCfg.splitSize = 1024;
@@ -80,65 +83,71 @@ int HNEPFileCsv::Init(const std::string& path, const std::string& SUID) {
   }
 
   //如果插入TF卡则写到TF卡，没有TF则写入默认路径(硬件是Pro)
-  auto TFCardPath = xbrother::util::GetTFCardPath();
-  if (!TFCardPath.empty()) {
-    std::string strTmp = TFCardPath + "/HNEPBNorth/tmpData/Spot";
-    if (strTmp != m_saveFileCfg.basePath) {
-      m_saveFileCfg.basePath = strTmp;
-      //把TF卡路径写到配置
-      SaveConf2File(path, strTmp);
-    }
-  } else if (m_saveFileCfg.basePath.find("/media/mmcblk") != std::string::npos) {
-    std::string strTmp = "/xbrother/app/xtemplate/norths/HNEPBNorth/tmpData/Spot";
-    m_saveFileCfg.basePath = strTmp;
-    SaveConf2File(path, strTmp);
-  }
-
+  // auto TFCardPath = xbrother::util::GetTFCardPath();
+  // if (!TFCardPath.empty()) {
+  //   std::string strTmp = TFCardPath + "/HNEPBNorth/HistoryData";
+  //   if (strTmp != m_saveFileCfg.basePath) {
+  //     m_saveFileCfg.basePath = strTmp;
+  //     //把TF卡路径写到配置
+  //     SaveConf2File(path, strTmp);
+  //   }
+  // } else if (m_saveFileCfg.basePath.find("/media/mmcblk") != std::string::npos) {
+  //   std::string strTmp = "/xbrother/app/xtemplate/norths/HNEPBNorth/HistoryData";
+  //   m_saveFileCfg.basePath = strTmp;
+  //   SaveConf2File(path, strTmp);
+  // }
   Info("bnorth:spot data save to {}", m_saveFileCfg.basePath);
 
-  m_SUID = SUID;
+  //初始化文件参数
+  InitFileParam();
+
+  //清理过期文件
+  RemoveExpireDir();
+
+  return SUCCESS_X;
+}
+
+void HNEPFileCsv::InitFileParam() {
+  //初始化文件参数
   auto strTmpDate = xbrother::util::GetDateFileName();
   m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
   m_alarmFileCfg.filePath = m_saveFileCfg.basePath + "/Alarm/" + m_date;
   m_historyFileCfg.filePath = m_saveFileCfg.basePath + "/Measurement/" + m_date;
 
   xbrother::util::MakePath(m_alarmFileCfg.filePath);
+  xbrother::util::MakePath(m_historyFileCfg.filePath);
   std::string strAlarmIndex = m_alarmFileCfg.filePath + "/AlarmIndex.txt";
   std::ifstream AlarmFile(strAlarmIndex);
   if (AlarmFile.is_open()) {
     std::string line;
     std::getline(AlarmFile, line);
     m_alarmFileCfg.fileIndex = atoi(line.c_str());
+    AlarmFile.close();
   }
-  std::string strHisPath = m_historyFileCfg.filePath + "/HisIndex.txt";
+  std::string strHisPath = m_historyFileCfg.filePath + "/HistoryIndex.txt";
   std::ifstream hisFile(strHisPath);
   if (hisFile.is_open()) {
     std::string line;
     std::getline(hisFile, line);
     m_historyFileCfg.fileIndex = atoi(line.c_str());
+    hisFile.close();
   }
-  m_alarmFileCfg.curFile =
-      m_historyFileCfg.filePath + "/" + m_SUID + "_Alarm" + std::to_string(m_alarmFileCfg.fileIndex) + ".log";
-  m_historyFileCfg.curFile =
-      m_historyFileCfg.filePath + "/" + m_SUID + "_HistoryData" + std::to_string(m_alarmFileCfg.fileIndex) + ".csv";
-  m_alarmFileCfg.curSize = 0;
-  m_historyFileCfg.curSize = 0;
   m_alarmFileCfg.insertIndex = 0;
   m_historyFileCfg.insertIndex = 0;
-  m_alarmFileCfg.totalSize = 0;
-  m_historyFileCfg.totalSize = 0;
-
-  RemoveExpireDir();
-
-  return SUCCESS_X;
+  m_alarmFileCfg.curFile = m_SUID + "_alarm" + std::to_string(m_alarmFileCfg.fileIndex) + ".csv";
+  m_historyFileCfg.curFile = m_SUID + "_HistoryData" + std::to_string(m_historyFileCfg.fileIndex) + ".csv";
+  std::string alarmFileName = m_alarmFileCfg.filePath + "/" + m_alarmFileCfg.curFile;
+  std::string historyFileName = m_historyFileCfg.filePath + "/" + m_historyFileCfg.curFile;
+  m_alarmFileCfg.curSize = m_alarmFileCfg.totalSize = xbrother::util::GetFileSize(alarmFileName);
+  m_historyFileCfg.curSize = m_historyFileCfg.totalSize = xbrother::util::GetFileSize(historyFileName);
 }
 
 int HNEPFileCsv::SaveHistory(const std::string& path, const BaseData& data) {
   std::lock_guard<std::mutex> lock(m_mutexHistory);
   auto hnepData = static_cast<const HEEPHistoryData&>(data);
-  m_historyFileCfg.buffer << m_historyFileCfg.insertIndex << "," << hnepData.Time << "," << hnepData.deviceId << ","
-                          << hnepData.SingalID << "," << hnepData.SingalNumber << "," << hnepData.SignalDesc << ","
-                          << hnepData.SignalType << "," << hnepData.Value << std::endl;
+  m_historyFileCfg.buffer << hnepData.Time << "," << hnepData.deviceId << "," << hnepData.SingalID << ","
+                          << hnepData.SingalNumber << "," << hnepData.SignalDesc << "," << hnepData.SignalType << ","
+                          << hnepData.Value << std::endl;
   m_historyFileCfg.insertIndex++;
   m_historyFileCfg.curSize += m_historyFileCfg.buffer.str().size();
   if (m_historyFileCfg.curSize >= size_t(m_saveFileCfg.saveSize * 1024)) {
@@ -146,11 +155,21 @@ int HNEPFileCsv::SaveHistory(const std::string& path, const BaseData& data) {
     m_historyFileCfg.curFile = m_SUID + "_HistoryData" + std::to_string(m_historyFileCfg.fileIndex) + ".csv";
     std::string strPath = m_historyFileCfg.filePath + "/" + m_historyFileCfg.curFile;
     std::ofstream out(strPath, std::ios::app | std::ios::binary);
+    //给文件一个标题
+    if (!xbrother::util::FileExist(strPath)) {
+      out << "Time,"
+          << "SignalID,"
+          << "SignalNumber,"
+          << "SigenalDesc,"
+          << "SignalType,"
+          << "SignalNumber,"
+          << "Value" << std::endl;
+    }
     out << m_historyFileCfg.buffer.str();
     m_historyFileCfg.totalSize += m_historyFileCfg.buffer.str().size();
     m_historyFileCfg.buffer.str("");
-    // m_historyFileCfg.buffer.clear();
     m_historyFileCfg.curSize = 0;
+    out.close();
 
     //文件分割
     if (m_historyFileCfg.totalSize >= size_t(m_saveFileCfg.splitSize * 1024)) {
@@ -170,7 +189,7 @@ int HNEPFileCsv::SaveHis(const std::string& path, const BaseData& data) { return
 int HNEPFileCsv::SaveEvent(const std::string& path, const BaseData& data) {
   std::lock_guard<std::mutex> lock(m_mutexEvent);
   auto hnepData = static_cast<const HEEPEventData&>(data);
-  m_alarmFileCfg.buffer << hnepData.SerialNo << "," << hnepData.ID << "," << hnepData.NMAlarmID << ","
+  m_alarmFileCfg.buffer << hnepData.SeriaNo << "," << hnepData.ID << "," << hnepData.NMAlarmID << ","
                         << hnepData.AlarmTime << "," << hnepData.AlarmLevel << "," << hnepData.AlarmFlag << ","
                         << hnepData.AlarmDesc << "," << hnepData.EventValue << "," << hnepData.SignalNumber << ","
                         << hnepData.AlarmRemark << std::endl;
@@ -180,16 +199,30 @@ int HNEPFileCsv::SaveEvent(const std::string& path, const BaseData& data) {
     xbrother::util::MakePath(m_alarmFileCfg.filePath);
     m_alarmFileCfg.curFile = m_SUID + "_alarm" + std::to_string(m_alarmFileCfg.fileIndex) + ".csv";
     std::string strPath = m_alarmFileCfg.filePath + "/" + m_alarmFileCfg.curFile;
+    //给文件一个标题
     std::ofstream out(strPath, std::ios::app | std::ios::binary);
+    if (!xbrother::util::FileExist(strPath)) {
+      out << "SeriaNo,"
+          << "SignalID,"
+          << "NMAlarmID,"
+          << "AlarmTime,"
+          << "AlarmLevel,"
+          << "AlarmFlag,"
+          << "AlarmDesc,"
+          << "EventValue,"
+          << "SignalNumber,"
+          << "AlarmRemark" << std::endl;
+    }
     out << m_alarmFileCfg.buffer.str();
     m_alarmFileCfg.totalSize += m_alarmFileCfg.buffer.str().size();
     m_alarmFileCfg.buffer.str("");
     // m_alarmFileCfg.buffer.clear();
     m_alarmFileCfg.curSize = 0;
+    out.close();
 
     //文件分割
     if (m_alarmFileCfg.totalSize >= size_t(m_saveFileCfg.splitSize * 1024)) {
-      std::string strHistoryPath = m_alarmFileCfg.filePath + "/HistoryIndex.txt";
+      std::string strHistoryPath = m_alarmFileCfg.filePath + "/AlarmIndex.txt";
       std::ofstream outIndex(strHistoryPath);
       outIndex << ++m_alarmFileCfg.fileIndex;
       m_alarmFileCfg.curFile = m_SUID + "_alarm" + std::to_string(m_alarmFileCfg.fileIndex) + ".csv";
@@ -224,10 +257,18 @@ void HNEPFileCsv::RemoveExpireDir() {
     Error("base file path is empty");
     return;
   }
-  auto fileNames = GetFileNameFromPath(m_saveFileCfg.basePath);
-  for (auto& filename : fileNames) {
+  auto alarmFiles = GetFileNameFromPath(m_saveFileCfg.basePath + "/Alarm");
+  for (auto& filename : alarmFiles) {
     if (xbrother::util::IsDateExpire(filename, m_saveFileCfg.expire)) {
-      std::string strCmd = "rm -r " + m_saveFileCfg.basePath + "/" + filename;
+      std::string strCmd = "rm -r " + m_saveFileCfg.basePath + "/Alarm/" + filename;
+      std::system(strCmd.c_str());
+    }
+  }
+
+  auto measurementFiles = GetFileNameFromPath(m_saveFileCfg.basePath + "/Measurement");
+  for (auto& filename : measurementFiles) {
+    if (xbrother::util::IsDateExpire(filename, m_saveFileCfg.expire)) {
+      std::string strCmd = "rm -r " + m_saveFileCfg.basePath + "/Measurement/" + filename;
       std::system(strCmd.c_str());
     }
   }

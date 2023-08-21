@@ -14,10 +14,10 @@ namespace xbrother {
 namespace xboard {
 class HNEPStorageMgr : public StorageMgr {
  public:
-  HNEPStorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath, const string &SUID);
+  HNEPStorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath);
   ~HNEPStorageMgr();
 
-  int Init() override;
+  int Init(const std::string &SUID) override;
 
   std::shared_ptr<IBStorage> CreateStorage(const std::string &rule) override;
   int UpdateFilePath() override;

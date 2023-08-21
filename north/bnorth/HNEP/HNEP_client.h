@@ -20,6 +20,7 @@ struct HNEPSCConf {
   std::string password;  // 认证密码
   std::string IP;        // SC IP,用于标识
   std::string port;      // SC port,用于回显
+  std::string address;   // SC address,用于回显
   std::string URL;       // SC webservice URL
 };
 
@@ -64,19 +65,25 @@ class HNEPClient : public BClient, public FailedAlarmRecorder {
 
   bool ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms);
 
+  bool SendDevConfData(const SendDevConfDataInfo& reqInfo);
+
   //该客户端是否在目标IP注册
   bool LoginInIP(const std::string& targetIP) { return targetIP == m_SCConf.IP; }
 
   void GetLoginInfo(std::string& userName, std::string& password);
-
-  void OnResourceChanged(size_t) { return SendDevConfData(); }
 
  private:
   void Run();
 
   bool Login();
 
+  void WaitReconnect();
+
   void SendDevConfData();
+
+  void OnRequestSuccess();
+
+  void OnRequestFailed();
 
  private:
   SoapMessage CreateRequestMsg(const std::string& pkType, const nlohmann::json& args);
@@ -89,8 +96,11 @@ class HNEPClient : public BClient, public FailedAlarmRecorder {
   std::mutex m_runMtx;               //运行状态互斥量
   std::condition_variable m_runVar;  //运行状态条件变量
 
+  std::mutex m_reloginMtx;               //重新登录互斥量
+  std::condition_variable m_reloginVar;  //重新登录条件变量
+
   std::function<void()> m_reconnectCallback;
-  std::string m_id;  //缓存唯一ID，以订阅设备更新通知
+  std::atomic<int> m_failedRequestCount;  //报文失败次数,上限为5(没必要叠加，超过三次即通信异常)
 };
 
 }  // namespace xboard

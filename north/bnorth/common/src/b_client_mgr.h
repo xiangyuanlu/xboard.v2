@@ -13,6 +13,11 @@ class BClientMgr {
 
   virtual ~BClientMgr() = default;
 
+  bool ExistClient(const std::string& id) {
+    std::lock_guard<std::mutex> lock(m_mtx);
+    return m_id2client.find(id) != m_id2client.end();
+  }
+
   //添加一个客户端。如果是第一个客户端，置为VIP客户端
   bool AddClient(const std::string& id, const nlohmann::json& cfg) {
     auto client = std::make_shared<T>(m_clientConf, m_fileDir + id + "/");
@@ -28,6 +33,7 @@ class BClientMgr {
     if (clientIt == m_id2client.end()) return false;
     return clientIt->second->UpdateOption(cfg);
   }
+
   //删除客户端。若该id为VIP客户端的id，重置VIP
   void DeleteClient(const std::string& id) {
     //页面接口,需要删除客户端
@@ -40,6 +46,7 @@ class BClientMgr {
       m_vipID = m_id2client.empty() ? "" : m_id2client.begin()->first;
     }
   }
+
   //获取客户端配置,返回是否有更新
   bool GetClientOption(const std::string& id, nlohmann::json& cfg) {
     std::lock_guard<std::mutex> lock(m_mtx);
@@ -70,6 +77,8 @@ class BClientMgr {
     }
     m_id2client.clear();
   }
+
+  std::size_t ClientNum() { return m_id2client.size(); }
 
   bool Empty() {
     std::lock_guard<std::mutex> lock(m_mtx);

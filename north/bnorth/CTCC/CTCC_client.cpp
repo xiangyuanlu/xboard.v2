@@ -6,6 +6,7 @@
 #include "pkg/util/log/log.h"
 #include "pkg/util/system/system.h"
 #include "src/common_util.h"
+#include "webservice/soap_util.h"
 
 namespace xbrother {
 namespace xboard {
@@ -246,12 +247,7 @@ bool CTCCClient::CommandLog(const std::string& reqArgs, std::string& result) {
   }
   auto reqMsg = CreateRequestMsg(*pkTypeIt, *argsIt);
   auto sendCallback = [&result](const std::string& req, const std::string& resp) {
-    rapidxml::xml_document<> doc;
-    auto reqCopy = req;
-    doc.parse<0>(&reqCopy.front());
-    std::string reqStr;
-    rapidxml::print(std::back_inserter(reqStr), doc, 0);
-    result = reqStr + resp;
+    result = RebuildXML(req) + RebuildXML(resp);
   };
   m_clientFactory.GetClient(targetURL)->SendRequest(targetURL, reqMsg, sendCallback);
   return true;
@@ -267,8 +263,8 @@ void CTCCClient::Run() {
   m_runFlag = true;
   m_clientState = BClientState::Init;
   if (!CheckLogin() && !Login()) {
-    m_clientState = BClientState::Unknown;
-    Info("bnorth: SUClient {} exit Login", m_registerConf.name);
+    m_clientState = BClientState::Disabled;
+    Error("bnorth: SUClient {} may not be available until update config and LOGIN", m_registerConf.name);
     return;
   }
   Info("bnorth: SUClient {} work on SC_IP:{}, SC_Port:{}", m_registerConf.name, m_SCConf.IP, m_SCConf.port);

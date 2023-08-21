@@ -27,7 +27,7 @@ bool SoapServer::Update() {
     if (!m_soapTemplateMgr.UpdateFromWSDL()) return false;
     m_soapTemplateMgr.GetSourceTemplate(m_serverOption->inputTemplate, m_serverOption->outputTemplate);
   } else {
-    if (!m_soapTemplateMgr.UpdateTemplate(m_serverOption->inputTemplate, m_serverOption->inputTemplate)) return false;
+    if (!m_soapTemplateMgr.UpdateTemplate(m_serverOption->inputTemplate, m_serverOption->outputTemplate)) return false;
   }
   return true;
 }
@@ -120,6 +120,8 @@ bool SoapServer::StartHttpServer() {
 bool SoapServer::StopHttpServer() {
   if (m_http_server) m_http_server->stop();
   if (m_listenThread.joinable()) m_listenThread.join();
+  //释放资源，防止持续占用端口
+  m_http_server.reset();
   return true;
 }
 

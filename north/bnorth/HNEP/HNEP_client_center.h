@@ -36,8 +36,6 @@ class HNEPClientCenter : public BClientMgr<HNEPClient> {
 
   void DispatchAlarm(std::shared_ptr<TAlarm>& alarmInfo);
 
-  SentStatus GetClientsSentStatus();
-
   void StartAlarmThread();
 
   void StopAlarmThread();

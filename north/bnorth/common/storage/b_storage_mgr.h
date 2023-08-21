@@ -18,10 +18,10 @@ using StrStorageRuleMap = std::unordered_map<std::string, std::string>;
 // using DeviceList = std::vector<std::string>;
 class StorageMgr {
  public:
-  StorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath, const string &SUID);
+  StorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath);
   ~StorageMgr();
 
-  virtual int Init();
+  virtual int Init(const std::string &SUID);
 
   int GetRuleFormDB();
   virtual std::shared_ptr<IBStorage> CreateStorage(const std::string &rule);

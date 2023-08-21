@@ -1,6 +1,6 @@
 {
     "fileParam": {
-        "path": "/xbrother/app/xtemplate/norths/HNEPBNorth/tmpData/Spot",
+        "path": "/xbrother/app/xtemplate/norths/HNEPBNorth/HistoryData",
         "interval": 10,
         "saveSize": 256,
         "splitSize": 1024,

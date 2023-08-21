@@ -2,15 +2,24 @@
 
 #include "HNEP_context.h"
 #include "HNEP_define.h"
+#include "HNEP_util.h"
 #include "pkg/util/log/log.h"
+#include "pkg/util/md5/md5.h"
 #include "pkg/util/system/system.h"
 #include "src/common_util.h"
+#include "webservice/soap_util.h"
 
 namespace xbrother {
 namespace xboard {
 
 void HNEPClient::Init(HNEPContext* context) {
   m_context = context;
+  //创建客户端目录
+  if (access(m_fileHome.c_str(), F_OK) != F_OK) {
+    std::string cmd = "mkdir -p " + m_fileHome;
+    system(cmd.c_str());
+  }
+
   InitMessageProxy();
 }
 
@@ -31,7 +40,7 @@ std::string HNEPClient::GetStatusDescription(BClientState clientState) {
 void HNEPClient::InitMessageProxy() {
   //发送的包带时间戳和签名,回复的包不要求带时间戳和签名
   auto messageProxy = std::make_shared<SoapMessageProxy>(
-      std::make_shared<SafetyStringConverter>(m_soapTemplateMgr.GetInputTemplate(), m_SCConf.password),
+      std::make_shared<hnep_util::HNEPStringConverter>(m_soapTemplateMgr.GetInputTemplate(), ""),
       std::make_shared<SoapMessageConverter>(m_soapTemplateMgr.GetOutputTemplate()));
   m_clientFactory.UpdateMessageProxy(messageProxy);
 }
@@ -52,23 +61,22 @@ bool HNEPClient::UpdateOption(const nlohmann::json& sourceJson) {
 
   bool restartFlag = false;
   // m_SCConf中任意一个参数有更改，则重启
-  std::string targetURL =
-      "http://" + std::string(*SC_IPIt) + ":" + std::string(*SC_portIt) + std::string(*SC_AddressIt);
-  if (m_SCConf.IP != *SC_IPIt || m_SCConf.port != *SC_portIt || m_SCConf.URL != targetURL ||
+  if (m_SCConf.IP != *SC_IPIt || m_SCConf.port != *SC_portIt || m_SCConf.address != *SC_AddressIt ||
       m_SCConf.name != *registerNameIt || m_SCConf.password != *registerPasswordIt) {
     restartFlag = true;
     m_SCConf.IP = *SC_IPIt;
     m_SCConf.port = *SC_portIt;
-    m_SCConf.URL = targetURL;
+    m_SCConf.address = *SC_AddressIt;
+    m_SCConf.URL = "http://" + m_SCConf.IP + ":" + m_SCConf.port + m_SCConf.address;
     m_SCConf.name = *registerNameIt;
     m_SCConf.password = *registerPasswordIt;
   }
 
   auto SC_inputTemplateIt = sourceJson.find(HNEPDefine::SC_INPUT_TEMPLATE);
   auto SC_outputTemplateIt = sourceJson.find(HNEPDefine::SC_OUTPUT_TEMPLATE);
-  //如果报文模板参数都为空，就用wsdl解析报文模板
+  //如果报文模板参数都为空，就用默认报文模板
   if (SC_inputTemplateIt == sourceJson.end() || SC_outputTemplateIt == sourceJson.end()) {
-    if (!m_soapTemplateMgr.UpdateFromWSDL()) return false;
+    if (!m_soapTemplateMgr.UpdateTemplate(SCDefaultInputTemplate, SCDefaultOutputTemplate)) return false;
   } else {
     if (!m_soapTemplateMgr.UpdateTemplate(*SC_inputTemplateIt, *SC_outputTemplateIt)) return false;
   }
@@ -81,10 +89,13 @@ bool HNEPClient::GetOption(nlohmann::json& result, bool includeTemplate) {
   // SC参数
   auto ipIt = result.find(HNEPDefine::SC_IP);
   auto portIt = result.find(HNEPDefine::SC_PORT);
-  if (ipIt == result.end() || portIt == result.end() || m_SCConf.IP != std::string(*ipIt) ||
-      m_SCConf.port != std::string(*portIt)) {
+  auto addressIt = result.find(HNEPDefine::SC_ADDRESS);
+  if (ipIt == result.end() || portIt == result.end() || addressIt == result.end() ||
+      m_SCConf.IP != std::string(*ipIt) || m_SCConf.port != std::string(*portIt) ||
+      m_SCConf.address != std::string(*addressIt)) {
     result[HNEPDefine::SC_IP] = m_SCConf.IP;
     result[HNEPDefine::SC_PORT] = m_SCConf.port;
+    result[HNEPDefine::SC_ADDRESS] = m_SCConf.address;
     updateFlag = true;
   }
   //报文模板
@@ -109,25 +120,26 @@ void HNEPClient::Start() {
 void HNEPClient::Stop() {
   m_runFlag = false;
   m_clientState = BClientState::Destroyed;
+  m_reloginVar.notify_all();
   m_runVar.notify_all();
   if (m_processThread.joinable()) m_processThread.join();
   m_clientFactory.Clear();
-  Info("bnorth: SUClient {} stop business success", m_SCConf.name);
+  Info("bnorth: SUClient {} stop business thread success", m_SCConf.name);
 }
 
 //停止并释放资源
 void HNEPClient::Release() {
-  // if (m_runFlag) Stop();
-  // //直接删除整个目录(验证目录防止误删)
-  // const std::string& northHome = HNEPCenter::GetInstance().GetHNEPConfig()->commonConf.BNorthHome;
-  // // /xbrother/app/xtemplate/norths/HNEPBNorth/xxxID/
-  // auto homeStrSize = northHome.size();
-  // if (homeStrSize > m_fileHome.size() || m_fileHome.substr(0, homeStrSize) != northHome) {
-  //   Error("bnorth: dangerous file directory {} to delete, skip it", m_fileHome);
-  // } else {
-  //   auto cmd = "rm -r " + m_fileHome;
-  //   if (system(cmd.c_str()) == 0) Info("bnorth: delete directory {} success", m_fileHome);
-  // }
+  if (m_runFlag) Stop();
+  //直接删除整个目录(验证目录防止误删)
+  const std::string& northHome = m_context->cfg->commonConf.BNorthHome;
+  // /xbrother/app/xtemplate/norths/HNEPBNorth/xxxID/
+  auto homeStrSize = northHome.size();
+  if (homeStrSize > m_fileHome.size() || m_fileHome.substr(0, homeStrSize) != northHome) {
+    Error("bnorth: dangerous file directory {} to delete, skip it", m_fileHome);
+  } else {
+    auto cmd = "rm -r " + m_fileHome;
+    if (system(cmd.c_str()) == 0) Info("bnorth: delete directory {} success", m_fileHome);
+  }
 }
 
 /**
@@ -141,12 +153,20 @@ ResponseType HNEPClient::SendToSCRegister(const SoapMessage& req, SoapResponse& 
   if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
     CommonACKInfo ackInfo;
     resp.userData->GetObject(ackInfo);
+    //尚未登录也视同通信中断
+    // TODO:细分通信中断原因
+    if (ackInfo.FailureCause == HNEPDefine::NOT_LOGIN_TEXT) {
+      OnRequestFailed();
+      return ResponseType::ServerFailure;
+    }
+    OnRequestSuccess();
     if (ackInfo.Result == EnumResult::SUCCESS) return ResponseType::Success;
 
     Error("bnorth: SUClient {} {} {} failed, FailureCause:{}", m_SCConf.name, req.GetPkType().Name, m_SCConf.URL,
           ackInfo.FailureCause);
     return ResponseType::DataFailure;
   } else {
+    OnRequestFailed();
     Error("bnorth: SUClient {} {} {} failed, http status:{}", m_SCConf.name, req.GetPkType().Name, m_SCConf.URL,
           resp.status);
   }
@@ -154,6 +174,16 @@ ResponseType HNEPClient::SendToSCRegister(const SoapMessage& req, SoapResponse& 
 }
 
 ResponseType HNEPClient::SendToSCWorker(const SoapMessage& req, SoapResponse& resp) {
+  if (m_clientState == BClientState::Disabled) {
+    //避免服务不可用产生大量日志
+    return ResponseType::ServerFailure;
+  } else if (m_clientState < BClientState::Serving) {
+    //不允许在注册之前上报工作报文
+    //如果发生该调用，属于编码逻辑错误
+    Error("bnorth: SUClient {} try {} to {} before LOGIN", m_SCConf.name, req.GetPkType().Name, m_SCConf.URL);
+    return ResponseType::ServerFailure;
+  }
+
   return SendToSCRegister(req, resp);
 }
 
@@ -167,12 +197,7 @@ bool HNEPClient::CommandLog(const std::string& reqArgs, std::string& result) {
   }
   auto reqMsg = CreateRequestMsg(*pkTypeIt, *argsIt);
   auto sendCallback = [&result](const std::string& req, const std::string& resp) {
-    rapidxml::xml_document<> doc;
-    auto reqCopy = req;
-    doc.parse<0>(&reqCopy.front());
-    std::string reqStr;
-    rapidxml::print(std::back_inserter(reqStr), doc, 0);
-    result = reqStr + resp;
+    result = RebuildXML(req) + RebuildXML(resp);
   };
   m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, reqMsg, sendCallback);
   return true;
@@ -181,35 +206,36 @@ bool HNEPClient::CommandLog(const std::string& reqArgs, std::string& result) {
 bool HNEPClient::UploadAlarms(std::vector<std::shared_ptr<TAlarm>> alarms) {
   auto toSendSize = alarms.size();
   UploadAlarmInfo reqInfo;
+  reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
   for (auto alarmPtr : alarms) {
     reqInfo.Values.TAlarmList.push_back(*alarmPtr);
   }
 
   SoapMessage req({HNEPPkType::SEND_ALARM, ""}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
-  if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
-    UploadAlarmAckInfo ackInfo;
-    resp.userData->GetObject(ackInfo);
-    if (ackInfo.Result == EnumResult::SUCCESS) {
+  auto sendResult = SendToSCWorker(req, resp);
+  switch (sendResult) {
+    case ResponseType::Success:
       Info("bnorth: {} upload {} alarms to {} success", m_SCConf.name, toSendSize, m_SCConf.URL);
       return true;
-    } else {
-      Error("bnorth: SUClient {} upload current {} alarms to {} failed", m_SCConf.name, toSendSize, m_SCConf.URL);
-    }
+    case ResponseType::ServerFailure:
+      for (auto& alarmPtr : alarms) {
+        MarkAlarmDisconnected(alarmPtr->localID);
+      }
+      return false;
+    default:
+      break;
   }
-  for (auto& alarmPtr : alarms) {
-    MarkAlarmDisconnected(alarmPtr->SerialNo);
-  }
-  Error("bnorth: SUClient {} upload alarms to {} failed, http status:{}", m_SCConf.name, m_SCConf.URL, resp.status);
-  return false;
+  return true;
 }
 
 bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
   auto toSendSize = alarms.size();
   UploadAlarmInfo reqInfo;
+  reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
   for (auto alarmPtr : alarms) {
-    //重传的告警,需要检查自己是否有标识过
-    if (AlarmReserved(alarmPtr->SerialNo)) reqInfo.Values.TAlarmList.push_back(*alarmPtr);
+    //重传的告警,需要检查自己是否有标识过，防止推送其他客户端堆积的告警
+    if (AlarmReserved(alarmPtr->localID)) reqInfo.Values.TAlarmList.push_back(*alarmPtr);
   }
 
   //没有需要重传的告警,直接返回
@@ -220,23 +246,29 @@ bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
 
   SoapMessage req({HNEPPkType::SEND_ALARM, ""}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
-  if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
-    UploadAlarmAckInfo ackInfo;
-    resp.userData->GetObject(ackInfo);
-    if (ackInfo.Result == EnumResult::SUCCESS) {
-      Info("bnorth: {} upload {} alarms to {} success", m_SCConf.name, toSendSize, m_SCConf.URL);
-      for (auto& alarmInfo : reqInfo.Values.TAlarmList) {
-        if (alarmInfo.AlarmFlag == EnumFlag::END) MarkAlarmNoUsed(alarmInfo.SerialNo);
-      }
-      return true;
-    } else {
-      for (auto& alarmInfo : reqInfo.Values.TAlarmList) {
-        MarkAlarmDisconnected(alarmInfo.SerialNo);
-      }
-      Error("bnorth: {} re-upload {} alarms to {} failed", m_SCConf.name, toSendSize, m_SCConf.URL);
-    }
-  } else {
-    Error("bnorth: {} re-upload alarms to {} failed,http status {}", m_SCConf.name, m_SCConf.URL, resp.status);
+  auto sendResult = SendToSCWorker(req, resp);
+  //重传失败的告警，不需要再标记
+  switch (sendResult) {
+    case ResponseType::Success:
+      Info("bnorth: {} re-upload {} alarms to {} success", m_SCConf.name, toSendSize, m_SCConf.URL);
+      break;
+    case ResponseType::ServerFailure:
+      return false;
+    default:
+      break;
+  }
+  //只要不是通信异常，都不再重传
+  for (auto& alarmInfo : reqInfo.Values.TAlarmList) MarkAlarmNoUsed(alarmInfo.localID);
+
+  return true;
+}
+
+bool HNEPClient::SendDevConfData(const SendDevConfDataInfo& reqInfo) {
+  SoapMessage req({HNEPPkType::SEND_DEV_CONF_DATA, ""}, std::make_shared<UserData>(reqInfo));
+  SoapResponse resp;
+  if (ResponseType::Success == SendToSCWorker(req, resp)) {
+    Info("bnorth: {} send {} device config to {} success", m_SCConf.name, reqInfo.Values.devices.size(), m_SCConf.URL);
+    return true;
   }
   return false;
 }
@@ -256,8 +288,8 @@ void HNEPClient::Run() {
   m_clientState = BClientState::Init;
   //登录
   if (!Login()) {
-    m_clientState = BClientState::Unknown;
-    Info("bnorth: SUClient {} exit Login", m_SCConf.name);
+    m_clientState = BClientState::Disabled;
+    Error("bnorth: SUClient {} may not be available until update config and LOGIN", m_SCConf.name);
     return;
   }
   Info("bnorth: SUClient {} work on {}", m_SCConf.name, m_SCConf.URL);
@@ -267,70 +299,112 @@ void HNEPClient::Run() {
   SendDevConfData();
 
   //启动其他持续业务
+
+  //断线重连
+  WaitReconnect();
 }
 
 bool HNEPClient::Login() {
   m_clientState = BClientState::Registering;
   LoginInfo loginInfo;
-  loginInfo.FSUID = m_context->cfg->localInfoConf.FSUID;
-  loginInfo.FSUIP = m_context->cfg->localInfoConf.FSUIP;
-  loginInfo.FSUMAC = m_context->cfg->localInfoConf.FSUMAC;
-  loginInfo.FSUVER = m_context->cfg->localInfoConf.FSUVER;
-  loginInfo.PassWord = m_SCConf.password;
+  loginInfo.SUID = m_context->cfg->localInfoConf.SUID;
+  loginInfo.SUIP = m_context->cfg->localInfoConf.SUIP;
+  loginInfo.SUMAC = m_context->cfg->localInfoConf.SUMAC;
+  loginInfo.SUVER = m_context->cfg->localInfoConf.SUVER;
+  loginInfo.PassWord = MD5(m_SCConf.password).toStr();
   loginInfo.UserName = m_SCConf.name;
   SoapMessage req({HNEPPkType::LOGIN, ""}, std::make_shared<UserData>(loginInfo));
 
   Info("bnorth: SUClient {} LOGIN {} ......", m_SCConf.name, m_SCConf.URL);
+  int loginTryCount = 1;
   while (m_runFlag && BClientState::Registering == m_clientState) {
     SoapResponse resp;
-    if (ResponseType::Success == SendToSCRegister(req, resp)) {
-      Info("bnorth: SUClient {} LOGIN {} SUCCESS", m_SCConf.name, m_SCConf.URL);
-      return true;
+    if (m_clientFactory.GetClient(m_SCConf.URL)->SendRequest(m_SCConf.URL, req, resp)) {
+      EmptyACKInfo ackInfo;
+      resp.userData->GetObject(ackInfo);
+      //为我方湖南电力B接口做特殊配置(这个FailureCause应该是成功回包才对！)
+      if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.FailureCause == "already login, repeated action") {
+        Info("bnorth: SUClient {} LOGIN {} SUCCESS", m_SCConf.name, m_SCConf.URL);
+        return true;
+      }
+      Error("bnorth: SUClient {} LOGIN {} failed, FailureCause:{}", m_SCConf.name, m_SCConf.URL, ackInfo.FailureCause);
+      return false;
     }
+    Error("bnorth: SUClient {} LOGIN {} failed, http status:{}", m_SCConf.name, m_SCConf.URL, resp.status);
+    loginTryCount++;
     //防止注册过程中服务被停止
     if (!m_runFlag || BClientState::Registering != m_clientState) {
       Info("bnorth: SUClient {} stop and exit LOGIN", m_SCConf.name);
       break;
     }
     std::unique_lock<std::mutex> lock(m_runMtx);
-    // m_runVar.wait_for(lock, std::chrono::seconds(hnepConfig->debugConf.registerCycle));
-    m_runVar.wait_for(lock, std::chrono::seconds(30));
+    m_runVar.wait_for(lock, std::chrono::seconds(m_context->cfg->debugConf.registerCycle));
     //提前被唤醒，将直接退出
   }
   return BClientState::Serving == m_clientState;
 }
 
+//自动断线重连(重新登录)
+void HNEPClient::WaitReconnect() {
+  while (m_runFlag) {
+    if (BClientState::Serving != m_clientState) {
+      Info("bnorth: SUClient {} try re-login {}...", m_SCConf.name, m_SCConf.URL);
+      if (Login()) {
+        m_clientState = BClientState::Serving;
+        m_reconnectCallback();
+      } else {
+        m_clientState = BClientState::Disabled;
+      }
+    }
+    if (!m_runFlag) break;
+    //休眠直到下一次重新登录
+    //由于登录不上的原因很多，不应该被提前唤醒，否则容易无限登录
+    std::unique_lock<std::mutex> lock(m_reloginMtx);
+    m_reloginVar.wait_for(lock, std::chrono::seconds(m_context->cfg->debugConf.registerCycle));
+  }
+}
+
 //主动上报所有设备配置数据
 void HNEPClient::SendDevConfData() {
   SendDevConfDataInfo reqInfo;
-  reqInfo.FSUID = m_context->cfg->localInfoConf.FSUID;
+  reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
   m_context->resourceMgr->GetAllResource(reqInfo);
-  SoapMessage req({HNEPPkType::SEND_DEV_CONF_DATA, ""}, std::make_shared<UserData>(reqInfo));
-  SoapResponse resp;
-  if (ResponseType::Success == SendToSCRegister(req, resp))
-    Info("bnorth: {} send {} device config to {} success", m_SCConf.name, reqInfo.Values.devices.size(), m_SCConf.URL);
+  SendDevConfData(reqInfo);
+}
+
+void HNEPClient::OnRequestSuccess() {
+  if (BClientState::Disabled == m_clientState) return;
+  m_failedRequestCount = 0;
+  if (BClientState::Registering != m_clientState) m_clientState = BClientState::Serving;
+}
+
+void HNEPClient::OnRequestFailed() {
+  if (BClientState::Disabled == m_clientState) return;
+  if (m_failedRequestCount < 5) m_failedRequestCount++;
+  if (m_failedRequestCount > 3) m_clientState = BClientState::BadServer;
 }
 
 //传入报文类型和参数,创建一个请求消息(调试用)
 SoapMessage HNEPClient::CreateRequestMsg(const std::string& pkType, const nlohmann::json& args) {
-  // if (pkType == HNEPPkType::LOGIN) {
-  //   LoginInfo reqInfo(args);
-  //   return SoapMessage({pkType, ""}, std::make_shared<UserData>(reqInfo, 2, ' '));
-  // } else if (pkType == HNEPPkType::SEND_ALARM) {
-  //   UploadAlarmInfo reqInfo;
-  //   // reqInfo.FSUID ="";
-  //   TAlarm alarm(args);
-  //   reqInfo.Values.TAlarmList.emplace_back(alarm);
-  //   return SoapMessage({pkType, ""}, std::make_shared<UserData>(reqInfo, 2, ' '));
-  // } else if (pkType == HNEPPkType::SEND_DEV_CONF_DATA) {
-  //   UploadDevConfInfo reqInfo;
-  //   TSignal tSignal(args);
-  //   TDevConf tDevConf(args);
-  //   tDevConf.Signals.Signals.emplace_back(tSignal);
-  //   tDevConf.Signals.Count = 1;
-  //   // reqInfo.FSUID ="";
-  //   return SoapMessage({pkType, ""}, std::make_shared<UserData>(reqInfo, 2, ' '));
-  // }
+  if (pkType == HNEPPkType::LOGIN) {
+    LoginInfo reqInfo(args);
+    return SoapMessage({pkType, ""}, std::make_shared<UserData>(reqInfo, 2, ' '));
+  } else if (pkType == HNEPPkType::SEND_ALARM) {
+    UploadAlarmInfo reqInfo;
+    reqInfo.SUID = args["SUID"];
+    TAlarm alarm(args);
+    reqInfo.Values.TAlarmList.emplace_back(alarm);
+    return SoapMessage({pkType, ""}, std::make_shared<UserData>(reqInfo, 2, ' '));
+  } else if (pkType == HNEPPkType::SEND_DEV_CONF_DATA) {
+    SendDevConfDataInfo reqInfo;
+    reqInfo.SUID = args["SUID"];
+    TSignal tSignal(args);
+    TDevConf tDevConf(args);
+    tDevConf.Signals.Signals.emplace_back(tSignal);
+    tDevConf.Signals.Count = 1;
+    reqInfo.Values.devices.emplace_back(tDevConf);
+    return SoapMessage({pkType, ""}, std::make_shared<UserData>(reqInfo, 2, ' '));
+  }
   return SoapMessage();
 }
 

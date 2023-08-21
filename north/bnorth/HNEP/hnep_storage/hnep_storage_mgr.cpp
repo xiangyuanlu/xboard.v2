@@ -11,13 +11,13 @@
 
 namespace xbrother {
 namespace xboard {
-HNEPStorageMgr::HNEPStorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath, const string &SUID)
-    : StorageMgr(dbCfgPath, fileCfgPath, SUID) {}
+HNEPStorageMgr::HNEPStorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath)
+    : StorageMgr(dbCfgPath, fileCfgPath) {}
 HNEPStorageMgr::~HNEPStorageMgr() {}
 
-int HNEPStorageMgr::Init() {
-  StorageMgr::Init();
-  return HNEPFileCsv::GetInstance().Init(m_fileCfgPath, m_SUID);
+int HNEPStorageMgr::Init(const std::string &SUID) {
+  StorageMgr::Init(SUID);
+  return HNEPFileCsv::GetInstance().Init(m_fileCfgPath, SUID);
 }
 
 std::shared_ptr<IBStorage> HNEPStorageMgr::CreateStorage(const std::string &rule) {

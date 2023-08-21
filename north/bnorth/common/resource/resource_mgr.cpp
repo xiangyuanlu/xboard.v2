@@ -51,6 +51,9 @@ bool ResourceMgr::CheckCSVResource(const std::string& path, std::string& errorMs
   return m_resourceContext.CheckFile(path, m_sourceIndex.names, errorMsg);
 }
 
+//将资源信息保存到文件
+void ResourceMgr::SaveFile() { m_resourceContext.SaveFile(); }
+
 void ResourceMgr::RegisterClearNotic(const std::string& name, ClearCallback callback) {
   return m_resourceContext.RegisterClearNotic(name, callback);
 }

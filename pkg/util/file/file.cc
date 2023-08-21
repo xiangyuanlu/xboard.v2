@@ -33,5 +33,11 @@ bool RemovePath(const std::string &path) {
   return true;
 }
 
+int GetFileSize(const std::string &filePath) {
+  struct stat fileInfo;
+  if (stat(filePath.c_str(), &fileInfo) != 0) return 0;
+  return fileInfo.st_size;
+}
+
 }  // namespace util
 }  // namespace xbrother

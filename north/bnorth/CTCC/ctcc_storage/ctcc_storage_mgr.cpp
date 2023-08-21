@@ -11,13 +11,13 @@
 
 namespace xbrother {
 namespace xboard {
-CTCCStorageMgr::CTCCStorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath, const string &SUID)
-    : StorageMgr(dbCfgPath, fileCfgPath, SUID) {}
+CTCCStorageMgr::CTCCStorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath)
+    : StorageMgr(dbCfgPath, fileCfgPath) {}
 CTCCStorageMgr::~CTCCStorageMgr() {}
 
-int CTCCStorageMgr::Init() {
-  StorageMgr::Init();
-  return CTCCFileXml::GetInstance().Init(m_fileCfgPath, m_SUID);
+int CTCCStorageMgr::Init(const std::string &SUID) {
+  StorageMgr::Init(SUID);
+  return CTCCFileXml::GetInstance().Init(m_fileCfgPath, SUID);
 }
 
 std::shared_ptr<IBStorage> CTCCStorageMgr::CreateStorage(const std::string &rule) {

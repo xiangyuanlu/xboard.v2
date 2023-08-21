@@ -19,6 +19,8 @@ std::string GetHardwareModel();
 
 std::string GetTFCardPath();
 
+std::string GetMAC(const std::string &iface);
+
 int Reboot();                            //重启
 int SynClock(const DateTime &inTime);    //时钟同步
 float GetCpuUsageRatio();                //获取CPU使用率

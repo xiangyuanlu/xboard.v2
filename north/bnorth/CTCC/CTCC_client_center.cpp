@@ -83,7 +83,6 @@ void CTCCClientCenter::StopAlarmThread() {
 
 void CTCCClientCenter::ProcessCurrAlarms() {
   pthread_setname_np(pthread_self(), "curr_alarm_th");
-  Info("bnorth: processing current alarms...");
   while (m_runAlarm) {
     {
       std::unique_lock<std::mutex> lock(m_buffMtx);
@@ -127,7 +126,6 @@ void CTCCClientCenter::ProcessCurrAlarms() {
 
 void CTCCClientCenter::ProcessFailedAlarms() {
   pthread_setname_np(pthread_self(), "re_alarm_th");
-  Info("bnorth: processing failed alarms...");
   while (m_runAlarm) {
     {
       std::unique_lock<std::mutex> lock(m_queueMtx);

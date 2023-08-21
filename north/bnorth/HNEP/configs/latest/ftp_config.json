@@ -3,7 +3,7 @@
         "execPath": "/xbrother/app/xboard.v2/bin/ftpserver",
         "ip": "127.0.0.1",
         "port": "21",
-        "path": "/xbrother/app/xtemplate/norths/HNEPBNorth/SCFTP/",
+        "path": "/xbrother/app/xtemplate/norths/HNEPBNorth/HistoryData/",
         "thdNum": 1,
         "scUser": "Admin",
         "scPwd": "Admin",

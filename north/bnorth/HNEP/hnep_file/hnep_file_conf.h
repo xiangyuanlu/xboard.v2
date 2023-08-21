@@ -11,7 +11,7 @@ namespace xbrother {
 namespace xboard {
 class HEEPEventData : public BaseData {
  public:
-  std::string SerialNo;
+  std::string SeriaNo;
   std::string ID;
   std::string NMAlarmID;
   std::string AlarmTime;

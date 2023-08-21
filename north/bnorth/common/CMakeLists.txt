@@ -24,6 +24,7 @@ target_sources(${TARGET_NAME} PRIVATE
 
 ./file/b_file_csv.cpp
 ./file/b_file_xml.cpp
+./file/file_directory.cpp
 
 ./storage/b_storage_abstract.cpp
 ./storage/b_storage_absolute.cpp

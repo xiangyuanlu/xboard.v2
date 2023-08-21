@@ -3,7 +3,7 @@
         "BNorthHome": "/xbrother/app/xtemplate/norths/HNEPBNorth/",
         "serverConf": {
             "processThreadNum": 4,
-            "SUwsdlName": "fsu.wsdl"
+            "SUwsdlName": "su.wsdl"
         },
         "clientConf": {
             "requestTimeOut": 5,
@@ -23,15 +23,14 @@
             "defaultCmdArgs": "defaultCmdArgs/",
             "ftpConfig": "ftp_config.json",
             "dbConfig": "db_config.json",
-            "fileConfig": "file_config.json",
-            "StdSPConfigOption": "StdSPConfigOptionDic.xml",
-            "SUConfigInstance": "SUConfigInstance.xml",
-            "StdSPDic": "StdSPDic.xml",
-            "FactoryConfig": "FactoryConfig.xml"
+            "fileConfig": "file_config.json"
         }
     },
+    "localInfoConf": {
+        "ifcae": "eth0"
+    },
     "debugConf": {
-        "registerCycle": 1800,
+        "registerCycle": 60,
         "varifySign": false
     },
     "alarmConf": {

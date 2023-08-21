@@ -53,6 +53,7 @@ int BFtpServerMgr::LoadConfig() {
 
   try {
     file >> jsFtpCfg;
+    file.close();
     if (jsFtpCfg.is_discarded()) {
       Error("bnorth: parse json error");
       return RULE_PARSE_ERROR;
@@ -118,16 +119,14 @@ int BFtpServerMgr::LoadConfig() {
 
 bool BFtpServerMgr::GetOption(nlohmann::json &result) {
   bool updateFlag = false;
-  //报文模板
-  if (std::string(result["FTP_port"]) != m_ftpCfg.port) {
+  auto portIt = result.find("FTP_port");
+  auto userIt = result.find("FTP_user");
+  auto passwordIt = result.find("FTP_password");
+  if (portIt == result.end() || userIt == result.end() || passwordIt == result.end() ||
+      (*portIt).get<std::string>() != m_ftpCfg.port || (*userIt).get<std::string>() != m_ftpCfg.scUser.userName ||
+      (*passwordIt).get<std::string>() != m_ftpCfg.scUser.userPwd) {
     result["FTP_port"] = m_ftpCfg.port;
-    updateFlag = true;
-  }
-  if (std::string(result["FTP_user"]) != m_ftpCfg.scUser.userName) {
     result["FTP_user"] = m_ftpCfg.scUser.userName;
-    updateFlag = true;
-  }
-  if (std::string(result["FTP_password"]) != m_ftpCfg.scUser.userPwd) {
     result["FTP_password"] = m_ftpCfg.scUser.userPwd;
     updateFlag = true;
   }
@@ -179,6 +178,7 @@ int BFtpServerMgr::DefaultConfig() {
   //生成一个默认json文件
   std::ofstream outfile(m_cfgPath.c_str());
   outfile << std::setw(4) << jsFtpCfg << std::endl;
+  outfile.close();
 
   return SUCCESS_X;
 }
@@ -243,6 +243,7 @@ int BFtpServerMgr::SetFTPInfo(const FTPConfig &ftpInfo) {
 
   std::ofstream outfile(m_cfgPath.c_str());
   outfile << std::setw(4) << jsFtpCfg << std::endl;
+  outfile.close();
 
   //重启服务
   Restart();
@@ -254,6 +255,37 @@ int BFtpServerMgr::Restart() {
   Init();
   Info("bnorth: restrat ftp success");
   return SUCCESS_X;
+}
+
+bool BFtpServerMgr::SynFTPPath2File(const std::string &filePath, const std::string &ftpPath) {
+  if (filePath.empty() || ftpPath.empty()) {
+    Error("bnorth: param is empty,filePath:{},ftpPath:{}", filePath, ftpPath);
+    return false;
+  }
+  std::ifstream inFile(filePath);
+  if (!inFile.is_open()) {
+    Error("bnorth: open {} file error!", filePath);
+    return false;
+  }
+  nlohmann::json jsFtpCfg;
+  inFile >> jsFtpCfg;
+  inFile.close();
+
+  if (jsFtpCfg.contains("ftpServer") && jsFtpCfg["ftpServer"].contains("path")) {
+    jsFtpCfg["ftpServer"]["path"] = ftpPath;
+  } else {
+    Error("bnorth: config file :{} error!", filePath);
+    return false;
+  }
+
+  std::ofstream outFile(filePath);
+  if (!outFile.is_open()) {
+    Error("bnorth: open {} file error!", filePath);
+    return false;
+  }
+  outFile << std::setw(4) << jsFtpCfg << std::endl;
+  outFile.close();
+  return true;
 }
 
 }  // namespace xboard

@@ -24,27 +24,25 @@ int HNEPCenter::InitNorth(INorthPlatform* pl) {
 
   if (!InitConfig()) return CONFIG_FILE_NOT_FOUND;
   //必要模块的初始化
-  m_resourceMgr = std::make_shared<HNEPResourceMgr>();
-  m_clientMgr = std::make_unique<HNEPClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
-  auto indexPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.indexConfig;
   auto storagePath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.dbConfig;
   auto fileParamPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
-  if (!m_resourceMgr->Init(indexPath, &m_spotCache)) {
-    Error("bnorth: resource index config failed, source file:{}", indexPath);
-    return CONFIG_ERROR;
-  }
+  auto ftpCfgPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.ftpConfig;
+  auto fileCfgPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.fileConfig;
+  auto suWsdlPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
+  hnep_util::UpdateFtpPath(ftpCfgPath, fileCfgPath);
 
-  m_storageMgr = std::make_unique<HNEPStorageMgr>(storagePath, fileParamPath, m_cfg->localInfoConf.FSUID);
+  m_storageMgr = std::make_unique<HNEPStorageMgr>(storagePath, fileParamPath);
+  m_resourceMgr = std::make_shared<HNEPResourceMgr>();
+  m_clientMgr = std::make_unique<HNEPClientCenter>(m_cfg->commonConf.clientConf, m_cfg->commonConf.BNorthHome);
   m_alarmMgr = std::make_unique<BAlarmMgr>();
   m_ruleMgr = std::make_unique<HNEPRuleDispatch>();
+  m_server = std::make_unique<HNEPServer>(m_cfg->commonConf.serverConf.processThreadNum, suWsdlPath);
+  m_ftpServerMgr = std::make_unique<BFtpServerMgr>(ftpCfgPath);
 
-  m_context.spotCache = &m_spotCache;
-  m_context.cfg = m_cfg.get();
-  m_context.resourceMgr = m_resourceMgr.get();
-  m_context.clientMgr = m_clientMgr.get();
-  m_context.storageMgr = m_storageMgr.get();
-  m_context.alarmMgr = m_alarmMgr.get();
-  m_context.ruleMgr = m_ruleMgr.get();
+  m_context = HNEPContext(m_cfg.get(), &m_spotCache, m_resourceMgr.get(), m_alarmMgr.get(), m_storageMgr.get(),
+                          m_ftpServerMgr.get(), m_server.get(), m_clientMgr.get(), m_ruleMgr.get());
+
+  if (!m_resourceMgr->Init(&m_context)) return CONFIG_ERROR;
   m_alarmMgr->Init(m_pl);
   m_apiHelper.Init(&m_context);
   m_ruleMgr->Init(&m_context);
@@ -57,7 +55,7 @@ int HNEPCenter::UpdateOption(const XnorthOption& option) {
   auto clientPtr = m_clientMgr->GetClient(option.id());
 //先检查TF卡
 #ifndef __x86_64
-  if (!clientPtr && "RBC02-PRO" != m_cfg->localInfoConf.hardwareModel && bnorth_util::GetTFCard().empty()) {
+  if (!clientPtr && "RBC02-PRO" != util::GetHardwareModel() && bnorth_util::GetTFCard().empty()) {
     Error("Add bnorth error: neither RBC02-PRO or TF card available!");
     return NORTH_UPD_NO_TF_CARD_ERROR;
   }
@@ -70,37 +68,15 @@ int HNEPCenter::UpdateOption(const XnorthOption& option) {
     return PARAMS_ERROR;
   };
 
-  auto FSU_wsdlNameIt = optionJson.find(HNEPDefine::FSU_WSDL);
+  auto createFlagIt = optionJson.find("CreateFlag");
   //检查是否重复创建
-  if (FSU_wsdlNameIt != optionJson.end() && clientPtr) {
-    //只有在创建时上传SU WSDL文件，如果文件名存在且客户端也存在，则认为冲突
+  if (createFlagIt != optionJson.end() && clientPtr) {
+    //查找一个在创建前才有的属性，如果这个属性存在且客户端也存在，则认为冲突
     Error("bnorth: confilct id: ", option.id());
     return NORTH_ALREAD_EXIST;
   }
-  auto SC_wsdlNameIt = optionJson.find(HNEPDefine::SC_WSDL);
   auto initMapNameIt = optionJson.find(HNEPDefine::INIT_MAP);
   //在前端页面重复提交时检查文件：如果文件名提示更新了文件，则检查相应文件是否存在
-  if (((FSU_wsdlNameIt != optionJson.end()) && (*FSU_wsdlNameIt != m_cfg->commonConf.serverConf.SUwsdlName))) {
-    if (HNEPDefine::DEFAULT_FILE_NAME == *FSU_wsdlNameIt) return CONFIG_FILE_NOT_FOUND;
-    auto path = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
-    if (access(path.c_str(), F_OK) != F_OK) {
-      Error("bnorth: FSU wsdl file should be uploaded but {} not found", path);
-      return CONFIG_FILE_NOT_FOUND;
-    }
-  }
-  if (((SC_wsdlNameIt != optionJson.end()) && (*SC_wsdlNameIt != m_cfg->commonConf.clientConf.SCwsdlName))) {
-    if (HNEPDefine::DEFAULT_FILE_NAME == *SC_wsdlNameIt) return CONFIG_FILE_NOT_FOUND;
-    // SC WSDL文件,此时再放到对应客户端目录下,防止ID冲突前移动导致文件丢失
-    auto path = m_cfg->commonConf.BNorthHome + "temp/" + m_cfg->commonConf.clientConf.SCwsdlName;
-    if (access(path.c_str(), F_OK) == F_OK) {
-      std::string targetDir = m_cfg->commonConf.BNorthHome + option.id() + "/";
-      std::string cmd = "mkdir -p " + targetDir + ";mv " + path + " " + targetDir;
-      if (0 != system(cmd.c_str())) {
-        Error("bnorth: execute command {} to mv SC wsdl file error", cmd);
-        return CONFIG_ERROR;
-      }
-    }
-  }
   if (((initMapNameIt != optionJson.end()) && (*initMapNameIt != m_cfg->commonConf.fileConf.initMap))) {
     if (HNEPDefine::DEFAULT_FILE_NAME == *initMapNameIt) return CONFIG_FILE_NOT_FOUND;
     auto path = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
@@ -109,11 +85,10 @@ int HNEPCenter::UpdateOption(const XnorthOption& option) {
       return CONFIG_FILE_NOT_FOUND;
     }
   }
-
-  if (!InitModule()) return CONFIG_ERROR;
   if (!UpdateGlobalOption(optionJson)) return CONFIG_ERROR;
+  if (!InitModule()) return CONFIG_ERROR;
   if (!m_server->UpdateOption(optionJson)) return CONFIG_ERROR;
-  m_storageMgr->UpdateSUID(m_cfg->localInfoConf.FSUID);
+  m_storageMgr->UpdateSUID(m_cfg->localInfoConf.SUID);
   optionJson["name"] = option.name();  //提供给Client客户端使用
   if (clientPtr) {
     if (!clientPtr->UpdateOption(optionJson)) return CONFIG_ERROR;
@@ -127,9 +102,7 @@ int HNEPCenter::UpdateOption(const XnorthOption& option) {
 //删除北向配置
 int HNEPCenter::DeleteOption(const XnorthOption& option) {
   m_clientMgr->DeleteClient(option.id());
-  if (m_clientMgr->Empty()) {
-    Release();
-  }
+  if (m_clientMgr->Empty()) Release();
   return SUCCESS_X;
 }
 
@@ -155,8 +128,7 @@ void HNEPCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
   m_clientMgr->DispatchAlarm(alarmInfo);
 
   HEEPEventData data;
-  hnep_util::EventInfo2SaveEventInfo(eventInfo, data);
-  m_storageMgr->SaveEvent(data);
+  if (hnep_util::EventInfo2SaveEventInfo(eventInfo, data)) m_storageMgr->SaveEvent(data);
 }
 
 bool HNEPCenter::InitConfig() {
@@ -178,8 +150,8 @@ bool HNEPCenter::InitConfig() {
   //创建临时目录
   std::string cmd = "mkdir -p " + m_cfg->commonConf.BNorthHome + "temp";
   system(cmd.c_str());
-  m_cfg->localInfoConf.FSUMAC = "待获取MAC地址";
-  m_cfg->localInfoConf.FSUVER = util::GetAU02Version();
+  m_cfg->localInfoConf.SUMAC = util::GetMAC(m_cfg->localInfoConf.ifcae);
+  m_cfg->localInfoConf.SUVER = util::GetAU02Version();
   return true;
 }
 
@@ -189,26 +161,20 @@ bool HNEPCenter::InitConfig() {
 bool HNEPCenter::InitModule() {
   if (initialized) return true;
 
-  auto suWsdlPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.serverConf.SUwsdlName;
-  auto ftpCfgPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.ftpConfig;
-  auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
-
-  m_server = std::make_unique<HNEPServer>(m_cfg->commonConf.serverConf.processThreadNum, suWsdlPath);
-  m_ftpServerMgr = std::make_unique<BFtpServerMgr>(ftpCfgPath);
-
-  m_context.server = m_server.get();
-  m_context.ftpServerMgr = m_ftpServerMgr.get();
-
   //注意初始化顺序和可能的失败
-  m_storageMgr->Init();
+  m_storageMgr->Init(m_cfg->localInfoConf.SUID);
   m_ftpServerMgr->Init();
   m_clientMgr->Init(&m_context);
   m_server->Init(&m_context);
 
   //初始化时如果为空，则加载一次资源表
   // TODO:资源表解析失败时的容错
-  if (m_resourceMgr->Empty() && !m_resourceMgr->LoadCSVResource(initMapPath)) {
-    return false;
+  if (m_resourceMgr->Empty()) {
+    auto initMapPath = m_cfg->commonConf.BNorthHome + m_cfg->commonConf.fileConf.initMap;
+    if (!m_resourceMgr->LoadCSVResource(initMapPath)) return false;
+  } else {
+    //如果资源不为空，则一定提前加载过点表
+    m_resourceMgr->SaveDevConfFile();
   }
 
   initialized = true;
@@ -216,11 +182,12 @@ bool HNEPCenter::InitModule() {
 }
 
 bool HNEPCenter::Stop() {
+  //先停止生产
+  StopPlatformThreads();
+
   m_server->Stop();
   //全部交由m_context清理
   m_context.Clear();
-
-  StopPlatformThreads();
 
   return true;
 }
@@ -239,8 +206,8 @@ int HNEPCenter::Release() {
 
 //更新全局信息,有冲突或失败时返回false
 bool HNEPCenter::UpdateGlobalOption(const nlohmann::json& optionJson) {
-  m_cfg->localInfoConf.FSUID = optionJson[HNEPDefine::FSU_ID];
-  m_cfg->localInfoConf.FSUIP = optionJson[HNEPDefine::FSU_IP];
+  m_cfg->localInfoConf.SUID = optionJson[HNEPDefine::SU_ID];
+  m_cfg->localInfoConf.SUIP = optionJson[HNEPDefine::SU_IP];
   m_cfg->localInfoConf.SiteID = optionJson[HNEPDefine::SITE_ID];
   m_cfg->localInfoConf.SiteName = optionJson[HNEPDefine::SITE_NAME];
   m_cfg->localInfoConf.RoomID = optionJson[HNEPDefine::ROOM_ID];

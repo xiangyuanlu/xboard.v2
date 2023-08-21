@@ -20,10 +20,8 @@ bool HNEPClientCenter::AddClient(const std::string& id, const nlohmann::json& cf
   client->Init(m_context);
   if (!client->UpdateOption(cfg)) return false;
   if (!m_id2client.emplace(id, client).second) return false;
+  //设置重连回调
   client->SetReconnectCallback(std::bind(&HNEPClientCenter::OnClientReconnect, this));
-  // TODO注册全量设备变更
-  //  m_context->resourceMgr->RegisterFinishNotice(
-  //      std::bind(&HNEPClient::OnResourceChanged, client, std::placeholders::_1));
   return true;
 }
 
@@ -48,15 +46,6 @@ void HNEPClientCenter::DispatchAlarm(std::shared_ptr<TAlarm>& alarmInfo) {
   std::unique_lock<std::mutex> lock(m_buffMtx);
   m_bufferQueue.push_front(alarmInfo);
   m_buffVar.notify_all();
-}
-
-SentStatus HNEPClientCenter::GetClientsSentStatus() {
-  SentStatus resStatus = SentStatus::Normal;
-  for (auto& clientIt : m_id2client) {
-    auto sentStatus = clientIt.second->GetSentStatus();
-    if (sentStatus > resStatus) resStatus = sentStatus;
-  }
-  return resStatus;
 }
 
 void HNEPClientCenter::StartAlarmThread() {
@@ -86,7 +75,6 @@ void HNEPClientCenter::StopAlarmThread() {
 
 void HNEPClientCenter::ProcessCurrAlarms() {
   pthread_setname_np(pthread_self(), "curr_alarm_th");
-  Info("bnorth: processing current alarms...");
   while (m_runAlarm) {
     {
       std::unique_lock<std::mutex> lock(m_buffMtx);
@@ -104,14 +92,14 @@ void HNEPClientCenter::ProcessCurrAlarms() {
         for (auto& clientIt : m_id2client) {
           if (!clientIt.second->UploadAlarms(alarmInfos)) failed = true;
         }
-        std::string SerialNos;
+        //一个客户端上报失败，就添加到失败队列中
+        //一次上报必然是所有告警全部失败
         if (failed) {
           for (auto& alarmPtr : alarmInfos) {
-            SerialNos = SerialNos + ' ' + alarmPtr->SerialNo;
             AddNewFailedAlarm(alarmPtr);
           }
+          Info("bnorth: add {} alarms to failed queue", alarmInfos.size());
         }
-        Info("bnorth: add  alarms to failed queue, SerialNo:{}", SerialNos);
       }
     }
     //等待下一轮
@@ -123,7 +111,6 @@ void HNEPClientCenter::ProcessCurrAlarms() {
 
 void HNEPClientCenter::ProcessFailedAlarms() {
   pthread_setname_np(pthread_self(), "re_alarm_th");
-  Info("bnorth: processing failed alarms...");
   while (m_runAlarm) {
     {
       std::unique_lock<std::mutex> lock(m_queueMtx);
@@ -154,7 +141,6 @@ void HNEPClientCenter::DispatchFailedAlarms() {
     bool sendSuccess = true;
     while (sendSuccess && beginPos < queueSize) {
       auto alarmInfos = GetFailedAlarms(beginPos);
-      // sendSuccess = clientIt.second->ReUploadAlarm(alarmInfos);
       sendSuccess = clientIt.second->ReUploadAlarm(alarmInfos);
       if (sendSuccess) beginPos += alarmInfos.size();
     }
@@ -171,7 +157,7 @@ void HNEPClientCenter::CheckExpiredAlarms() {
       auto alarmPtr = *alarmIt;
       auto timeHour = GetTimeSpent(alarmPtr->AlarmTime, 'H');
       if (timeHour < m_context->cfg->alarmConf.unreportedRetentionHour) break;
-      Info("bnorth: alarm {} stored {}/{}(max) hours will be discarded", alarmPtr->SerialNo, timeHour,
+      Info("bnorth: alarm {} stored {}/{}(max) hours will be discarded", alarmPtr->localID, timeHour,
            m_context->cfg->alarmConf.unreportedRetentionHour);
       popSize++;
     }
@@ -213,7 +199,7 @@ void HNEPClientCenter::CheckFailedAlarms() {
     //检查是否还有客户端在使用,有则重新添加到队头
     bool reservedFlag = false;
     for (auto& clientIt : m_id2client) {
-      if (clientIt.second->AlarmReserved(alarmInfo->SerialNo)) {
+      if (clientIt.second->AlarmReserved(alarmInfo->localID)) {
         reservedFlag = true;
         break;
       }
@@ -232,7 +218,7 @@ void HNEPClientCenter::AddNewFailedAlarm(std::shared_ptr<TAlarm>& alarmInfo) {
     std::lock_guard<std::mutex> lock(m_queueMtx);
     m_failedAlarmQueue.push_front(alarmInfo);
     currSize = m_failedAlarmQueue.size();
-    lastSerialNo = m_failedAlarmQueue.back()->SerialNo;
+    lastSerialNo = m_failedAlarmQueue.back()->localID;
   }
   if (currSize > m_context->cfg->alarmConf.unreportedMaxCount) {
     Info("bnorth: failed alarm queue is about to exceed {}, discard the last alarm {}",
@@ -252,7 +238,7 @@ void HNEPClientCenter::DiscardBackAlarm(std::size_t num) {
   for (std::size_t i = 0; i < num; ++i) {
     auto& alarmInfo = m_failedAlarmQueue.back();
     for (auto& clientIt : m_id2client) {
-      clientIt.second->MarkAlarmNoUsed(alarmInfo->SerialNo);
+      clientIt.second->MarkAlarmNoUsed(alarmInfo->localID);
     }
     m_failedAlarmQueue.pop_back();
   }
