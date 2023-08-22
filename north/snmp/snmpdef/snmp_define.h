@@ -44,9 +44,7 @@ struct hash_pair {
 };
 
 // (did+sid)-oid
-typedef std::unordered_map<std::pair<std::string, std::string>, std::string,
-                           hash_pair>
-    DelegateRID2OIDMap;
+typedef std::unordered_map<std::pair<std::string, std::string>, std::string, hash_pair> DelegateRID2OIDMap;
 
 // 只适用于规整OID：根ID（1.3.6.1.4.1.59326）+设备七层结构编号+SID+设备编号
 //确保传入的ID分割符为.
@@ -57,8 +55,7 @@ class OidNode {
   //从OID和SID构建
   OidNode(std::string OID, std::string SID);
   //从四段规则生成
-  static std::string GetOIDFromDefault(std::string deviceType, std::string SID,
-                                       int index);
+  static std::string GetOIDFromDefault(std::string deviceType, std::string SID, int index);
   //从类似的OID和自身SID生成,对设备暂时使用SID="0"
   static std::string GetOIDFromExist(std::string OID, std::string SID);
   static int GetIndexFromExist(const std::string& OID);
@@ -82,15 +79,14 @@ class OidNode {
 //基于SpotValue
 struct MibValue {
   MibValue();
+  //主要用于设备和静态资源的构造
   MibValue(std::string _value);
-  MibValue(std::string _resourceID, std::string _access,
-           std::variant<int, std::string> _value = "-99999",
-           bool _integer = false,
-           XbrotherStatus _status = XbrotherStatus::Normal);
+  //主要用于测点的构造
+  MibValue(std::string _resourceID, std::string _access, std::variant<int, std::string> _value = "-99999",
+           bool _integer = false);
   std::string resourceID;  //资源ID
   std::variant<int, std::string> value;
   bool isInteger;
-  XbrotherStatus status;    //值状态，关系到系统
   ValueAccess valueAccess;  //读写权限
 };
 
@@ -131,14 +127,12 @@ struct SnmpOption {
     readCommunityKey = "public";
     writeCommunityKey = "private";
   }
-  SnmpOption(int p, Snmp_pp::snmp_version _version, const char* r,
-             const char* w)
+  SnmpOption(int p, Snmp_pp::snmp_version _version, const char* r, const char* w)
       : readCommunityKey(r), writeCommunityKey(w) {
     port = p;
     version = _version;
   }
-  SnmpOption(int p, char _version, const char* r, const char* w)
-      : readCommunityKey(r), writeCommunityKey(w) {
+  SnmpOption(int p, char _version, const char* r, const char* w) : readCommunityKey(r), writeCommunityKey(w) {
     port = p;
     switch (_version) {
       case '1':

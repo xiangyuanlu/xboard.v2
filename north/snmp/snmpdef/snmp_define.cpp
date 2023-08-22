@@ -6,10 +6,8 @@ namespace xboard {
 OidNode::OidNode(std::string _deviceType, std::string _SID, int _index)
     : deviceType(_deviceType), SID(_SID), index(_index) {
   rootID = "1.3.6.1.4.1.59326";
-  OID = SID.empty()
-            ? rootID + '.' + _deviceType + ".0." + std::to_string(_index)
-            : rootID + '.' + _deviceType + '.' + _SID + '.' +
-                  std::to_string(_index);
+  OID = SID.empty() ? rootID + '.' + _deviceType + ".0." + std::to_string(_index)
+                    : rootID + '.' + _deviceType + '.' + _SID + '.' + std::to_string(_index);
 }
 
 OidNode::OidNode(std::string _OID, std::string _SID) {
@@ -28,10 +26,8 @@ OidNode::OidNode(std::string _OID, std::string _SID) {
   index = std::stoi(OID.substr(SIDPos + 1));
 }
 
-std::string OidNode::GetOIDFromDefault(std::string deviceType, std::string SID,
-                                       int index) {
-  return "1.3.6.1.4.1.59326." + deviceType + '.' + ConvertIDStyle(SID, '.') +
-         '.' + std::to_string(index);
+std::string OidNode::GetOIDFromDefault(std::string deviceType, std::string SID, int index) {
+  return "1.3.6.1.4.1.59326." + deviceType + '.' + ConvertIDStyle(SID, '.') + '.' + std::to_string(index);
 }
 
 // OID结构x.x.x.x.x.x.x-rootPos-x.x.x.x.x.x.x-devicePos-xxx-SIDPos-x
@@ -79,33 +75,16 @@ std::string OidNode::ConvertIDStyle(std::string str, const char formatChar) {
   return str;
 }
 
-MibValue::MibValue() {
-  resourceID = "-1";
-  status = XbrotherStatus::CommunicationError;
-  valueAccess = ValueAccess::VRead;
-  isInteger = false;
-}
+MibValue::MibValue() : resourceID("-1"), value("-99999"), valueAccess(ValueAccess::VRead), isInteger(false) {}
 
-//主要用于设备和静态资源的构造
-MibValue::MibValue(std::string _value) {
-  resourceID = "-1";
-  value = _value;
-  status = XbrotherStatus::Normal;
-  valueAccess = ValueAccess::VRead;
-  isInteger = false;
-}
+MibValue::MibValue(std::string _value)
+    : resourceID("-1"), value(_value), valueAccess(ValueAccess::VRead), isInteger(false) {}
 
-//主要用于测点的构造
 //对于设备，value保持为设备名status保持为normal
-//对于测点，只写测点value保持为unknownErrorValue
+//对于测点，只写测点value保持为defaultValue
 //错误的值类型，一律视为DisplayString
-MibValue::MibValue(std::string _resourceID, std::string _access,
-                   std::variant<int, std::string> _value, bool _integer,
-                   XbrotherStatus _status)
-    : resourceID(_resourceID),
-      value(_value),
-      isInteger(_integer),
-      status(_status) {
+MibValue::MibValue(std::string _resourceID, std::string _access, std::variant<int, std::string> _value, bool _integer)
+    : resourceID(_resourceID), value(_value), isInteger(_integer) {
   //_access直接来源于cmdb
   if (_access == "r") {
     valueAccess = ValueAccess::VRead;
@@ -116,20 +95,17 @@ MibValue::MibValue(std::string _resourceID, std::string _access,
   }
 }
 
-void StaticValueMap::SetValue(
-    std::map<std::string, StaticMibValue>&& valueMap) {
+void StaticValueMap::SetValue(std::map<std::string, StaticMibValue>&& valueMap) {
   std::lock_guard<std::mutex> locker(m_mtx);
   m_valueMap = valueMap;
 }
 
-void StaticValueMap::SetValue(const std::string& sKey,
-                              const std::string& sValue) {
+void StaticValueMap::SetValue(const std::string& sKey, const std::string& sValue) {
   std::lock_guard<std::mutex> locker(m_mtx);
   m_valueMap[sKey].value = sValue;
 }
 
-void StaticValueMap::SetValue(const std::string& sKey,
-                              const StaticMibValue& sValue) {
+void StaticValueMap::SetValue(const std::string& sKey, const StaticMibValue& sValue) {
   std::lock_guard<std::mutex> locker(m_mtx);
   m_valueMap[sKey] = sValue;
 }

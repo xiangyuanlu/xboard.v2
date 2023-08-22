@@ -13,8 +13,7 @@ using internal::pkg::proto::common::ProgressMsg;
 using namespace util;
 using defer = std::shared_ptr<void>;
 
-MibManager::MibManager()
-    : m_defaultOID(true), m_diyResourceOverdue(true), m_close(true) {}
+MibManager::MibManager() : m_defaultOID(true), m_diyResourceOverdue(true), m_close(true) {}
 
 MibManager::~MibManager() {
   m_close = true;
@@ -48,8 +47,7 @@ bool MibManager::CheckUpdate(bool defaultRule) {
   defer _{nullptr, [&](auto&&) { m_defaultOID = defaultRule; }};
 
   if (!defaultRule && m_diyResourceOverdue) return true;
-  bool needFullUpdate =
-      m_oidValueSnap.size() < 2 || m_defaultOID != defaultRule;
+  bool needFullUpdate = m_oidValueSnap.size() < 2 || m_defaultOID != defaultRule;
   if (!needFullUpdate && m_defaultOID) {
     UpdateStaticResource();
   }
@@ -83,22 +81,33 @@ void MibManager::Flush() {
 
 //处理Spotalue，来源于process,直接来源于SnmpCenter
 //查找m_ridOid,有该测点才更新
-void MibManager::ProcessSpotValue(
-    const std::shared_ptr<std::vector<SpotValue>>& spotValues) {
+void MibManager::ProcessSpotValue(const std::shared_ptr<SpotValue>& boardInfo,
+                                  const std::shared_ptr<std::vector<SpotValue>>& spotValues) {
   std::lock_guard<std::shared_mutex> lock(m_mtxResource);
-  for (int i = 0, n = spotValues->size(); i < n; ++i) {
-    auto& spotValue = spotValues->at(i);
+  //设备
+  auto deviceIt = m_ridOid.find(boardInfo->resource_id);
+  //设备值类型全部视为INTEGER
+  if (deviceIt != m_ridOid.end()) m_oidValueSnap[deviceIt->second].value = atoi(boardInfo->value.c_str());
+  //测点
+  for (auto& spotValue : *spotValues) {
     auto it = m_ridOid.find(spotValue.resource_id);
     if (it != m_ridOid.end()) {
-      m_oidValueSnap[it->second].status = spotValue.status;
-      if (m_oidValueSnap[it->second].isInteger) {
-        try {
-          m_oidValueSnap[it->second].value = std::stoi(spotValue.value);
-        } catch (...) {
-          m_oidValueSnap[it->second].value = spotValue.value;
-        }
-      } else {
-        m_oidValueSnap[it->second].value = spotValue.value;
+      auto& mibSpot = m_oidValueSnap[it->second];
+      //只读点不修改其值(为defaultValue)
+      if (ValueAccess::VWrite == mibSpot.valueAccess) continue;
+      switch (spotValue.status) {
+        case XbrotherStatus::Normal:
+          if (mibSpot.isInteger)
+            mibSpot.value = atoi(spotValue.value.c_str());
+          else
+            mibSpot.value = spotValue.value;
+          break;
+        case XbrotherStatus::CommunicationError:
+        case XbrotherStatus::StopCollect:
+          mibSpot.value = m_cfg->argumentsConf.disconnectValue;
+          break;
+        default:
+          mibSpot.value = m_cfg->argumentsConf.unknownErrorValue;
       }
     }
   }
@@ -110,9 +119,7 @@ bool MibManager::Empty() {
 }
 
 //检查是否存在OID，并返回一个迭代器
-bool MibManager::ExistOID(
-    const std::string& oid,
-    robin_hood::unordered_map<std::string, MibValue>::iterator& valueIt) {
+bool MibManager::ExistOID(const std::string& oid, robin_hood::unordered_map<std::string, MibValue>::iterator& valueIt) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
   valueIt = m_oidValueSnap.find(oid);
   return valueIt != m_oidValueSnap.end();
@@ -132,8 +139,7 @@ bool MibManager::GetWriteRID(const std::string& oid, std::string& ridResult) {
 }
 
 //获取某个OID在MIB中下一个位置的迭代器
-robin_hood::unordered_map<std::string, MibValue>::iterator
-MibManager::GetNextIt(const std::string& oid) {
+robin_hood::unordered_map<std::string, MibValue>::iterator MibManager::GetNextIt(const std::string& oid) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
   auto it = m_oidValueSnap.find(oid);
   if (it != m_oidValueSnap.end() && (++it) != m_oidValueSnap.end()) {
@@ -147,22 +153,19 @@ MibManager::GetNextIt(const std::string& oid) {
 std::variant<int, std::string> MibManager::GetValue(
     const robin_hood::unordered_map<std::string, MibValue>::iterator& valueIt) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
-  switch (valueIt->second.status) {
-    case XbrotherStatus::Normal: {
-      return valueIt->second.valueAccess != ValueAccess::VWrite
-                 ? valueIt->second.value
-                 : m_cfg->argumentsConf.unknownErrorValue;
-    }
-    case XbrotherStatus::CommunicationError:
-    case XbrotherStatus::StopCollect:
-      return m_cfg->argumentsConf.disconnectValue;
-    default:
-      return m_cfg->argumentsConf.unknownErrorValue;
-  }
+  return valueIt->second.value;
 }
 
-void MibManager::OnDevicesDeleted(
-    const std::shared_ptr<ResourceIDs>& resource_ids) {
+//直接根据oid获取value，如果oid不存在则返回false
+bool MibManager::GetValue(const std::string& oid, std::variant<int, std::string>& result) {
+  std::shared_lock<std::shared_mutex> lock(m_mtxResource);
+  auto valueIt = m_oidValueSnap.find(oid);
+  if (valueIt == m_oidValueSnap.end()) return false;
+  result = valueIt->second.value;
+  return true;
+}
+
+void MibManager::OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) {
   SetDefaultTableOverdue();
   if (m_close) return;
   for (int i = 0, size = resource_ids->resource_id_size(); i < size; ++i) {
@@ -173,8 +176,7 @@ void MibManager::OnDevicesDeleted(
     std::list<std::string> rids;
     //连带删除设备的测点
     for (auto it = m_ridOid.begin(); it != m_ridOid.end(); ++it) {
-      if (it->first == rid || it->first.substr(0, matchLen) == sidParten)
-        rids.push_back(it->first);
+      if (it->first == rid || it->first.substr(0, matchLen) == sidParten) rids.push_back(it->first);
     }
     if (rids.empty()) continue;
     int sCount = 0;
@@ -194,8 +196,7 @@ void MibManager::OnDevicesDeleted(
   }
 }
 
-void MibManager::OnDevicesUpdate(
-    const std::shared_ptr<nlohmann::json>& resources) {
+void MibManager::OnDevicesUpdate(const std::shared_ptr<nlohmann::json>& resources) {
   SetDefaultTableOverdue();
   if (m_close) return;
   auto ridVector = GetRIDFromResource(*resources);
@@ -221,8 +222,7 @@ void MibManager::OnDevicesUpdate(
   } else {
     auto mapper = SnmpCenter::GetInstance().GetFileManager()->GetDIYMapper();
     if (mapper.empty()) {
-      Error("snmp can not parse mapper from {}",
-            SnmpCenter::GetInstance().GetFileManager()->GetDIYFilePath());
+      Error("snmp can not parse mapper from {}", SnmpCenter::GetInstance().GetFileManager()->GetDIYFilePath());
       return;
     }
 
@@ -231,27 +231,23 @@ void MibManager::OnDevicesUpdate(
   m_noEmptyResource.notify_all();
 }
 
-void MibManager::OnTemplatesUpdate(
-    const std::shared_ptr<TemplateIDs>& templateIDs) {
-  // api层先调北向的refreshOption接口，再调该OnTemplatesUpdate接口
+void MibManager::OnTemplatesUpdate(const std::shared_ptr<TemplateIDs>& templateIDs) {
+  //此入口不同于北向的RefreshOption接口，这能保证资源已经更新
   SetDefaultTableOverdue();
+  Update();
 }
 
 //默认资源有更新，通知默认资源表已过期
 void MibManager::SetDefaultTableOverdue() {
-  const std::shared_ptr<SnmpFileManager>& fileManager =
-      SnmpCenter::GetInstance().GetFileManager();
+  const auto& fileManager = SnmpCenter::GetInstance().GetFileManager();
   fileManager->SetDefaultOverdue();
   fileManager->StopExport();
 }
 
 //更新所有资源
-void MibManager::UpdateResouce(const nlohmann::json& resJson,
-                               const std::string& flag) {
+void MibManager::UpdateResouce(const nlohmann::json& resJson, const std::string& flag) {
   std::shared_ptr<CBlockQueue<ProgressMsg>> ptrQueue;
-  auto withMsg =
-      WithMsg(flag) &&
-      MsgManager<ProgressMsg>::GetInstance().GetQueue(flag, ptrQueue);
+  auto withMsg = WithMsg(flag) && MsgManager<ProgressMsg>::GetInstance().GetQueue(flag, ptrQueue);
   ProgressMsg msg;
   if (withMsg) {
     msg.set_status(MsgStatus::Loading);
@@ -272,8 +268,7 @@ void MibManager::UpdateResouce(const nlohmann::json& resJson,
     }
     bool parseRes = ParseResource(resJson);
     if (withMsg) {
-      msg.set_msg(parseRes ? "应用默认规则开启成功!"
-                           : "资源解析失败,mib将被置空!");
+      msg.set_msg(parseRes ? "应用默认规则开启成功!" : "资源解析失败,mib将被置空!");
       ptrQueue->Push(msg);
     }
 
@@ -302,16 +297,14 @@ void MibManager::UpdateResouce(const nlohmann::json& resJson,
       msg.set_current(4);
     } else {
       if (mapperEmpty) {
-        Error("snmp can not parse mapper from {}",
-              SnmpCenter::GetInstance().GetFileManager()->GetDIYFilePath());
+        Error("snmp can not parse mapper from {}", SnmpCenter::GetInstance().GetFileManager()->GetDIYFilePath());
         return;
       }
     }
 
     bool parseRes = ParseResource(resJson, mapper);
     if (withMsg) {
-      msg.set_msg(parseRes ? "应用自定义规则开启成功!"
-                           : "资源解析失败,mib将被置空!");
+      msg.set_msg(parseRes ? "应用自定义规则开启成功!" : "资源解析失败,mib将被置空!");
       ptrQueue->Push(msg);
     }
   }
@@ -328,16 +321,13 @@ void MibManager::UpdateStaticResource() {
   int oidCount = 0;
   {
     std::lock_guard<std::shared_mutex> lock(m_mtxResource);
-    for (const auto& staticValue :
-         SnmpCenter::GetInstance().GetStaticValueMap()->Content()) {
-      m_oidValueSnap[staticValue.second.OID] =
-          MibValue(staticValue.second.value);
+    for (const auto& staticValue : SnmpCenter::GetInstance().GetStaticValueMap()->Content()) {
+      m_oidValueSnap[staticValue.second.OID] = MibValue(staticValue.second.value);
       oidCount++;
     }
   }
   std::string defaultOIDStr = m_defaultOID ? "default" : "diy";
-  Info("snmp update {} static resource with {} oid rule", oidCount,
-       defaultOIDStr);
+  Info("snmp update {} static resource with {} oid rule", oidCount, defaultOIDStr);
 }
 
 //使用默认规则解析设备、测点资源
@@ -399,8 +389,7 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
 
           std::string valueType = spotInfo["value_type"];
           bool isInteger = valueType[0] == 'i';
-          MibValue spotMibValue(spotResource_id, spotInfo["access"],
-                                m_cfg->argumentsConf.defaultValue);
+          MibValue spotMibValue(spotResource_id, spotInfo["access"], m_cfg->argumentsConf.defaultValue);
           spotMibValue.isInteger = isInteger;
           m_oidValueSnap[oid] = spotMibValue;
 
@@ -421,8 +410,7 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
     Error(
         "beyond recovery error:{} happend when parse resource from cmdb !"
         "remove the mapping file:{} and try to restart snmp north",
-        e.what(),
-        SnmpCenter::GetInstance().GetFileManager()->GetDefaultMapperPath());
+        e.what(), SnmpCenter::GetInstance().GetFileManager()->GetDefaultMapperPath());
     return false;
   }
   Info("snmp update {} resource with default oid rule", oidCount);
@@ -430,8 +418,7 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
 }
 
 //使用自定义规则解析设备、测点资源
-bool MibManager::ParseResource(const nlohmann::json& resJson,
-                               DelegateRID2OIDMap& mapper) {
+bool MibManager::ParseResource(const nlohmann::json& resJson, DelegateRID2OIDMap& mapper) {
   std::lock_guard<std::shared_mutex> lock(m_mtxResource);
   int oidCount = 0;
   try {
@@ -471,8 +458,7 @@ bool MibManager::ParseResource(const nlohmann::json& resJson,
 
           std::string valueType = spotInfo["value_type"];
           bool isInteger = valueType[0] == 'i';
-          MibValue spotMibValue(spotResource_id, spotInfo["access"],
-                                m_cfg->argumentsConf.defaultValue);
+          MibValue spotMibValue(spotResource_id, spotInfo["access"], m_cfg->argumentsConf.defaultValue);
           spotMibValue.isInteger = isInteger;
           m_oidValueSnap[oid] = spotMibValue;
           oidCount++;
@@ -495,8 +481,7 @@ bool MibManager::ParseResource(const nlohmann::json& resJson,
  * @param resJson 资源json
  * @return std::vector 资源RID数组
  */
-std::vector<std::string> MibManager::GetRIDFromResource(
-    const nlohmann::json& resJson) {
+std::vector<std::string> MibManager::GetRIDFromResource(const nlohmann::json& resJson) {
   std::vector<std::string> res;
   try {
     for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
@@ -531,9 +516,7 @@ void MibManager::ResetResource() {
 }
 
 //通过flag区分此次更新是否需要带进度信息
-bool MibManager::WithMsg(const std::string& flag) {
-  return flag == SNMP_EXPORT || flag == SNMP_START;
-}
+bool MibManager::WithMsg(const std::string& flag) { return flag == SNMP_EXPORT || flag == SNMP_START; }
 
 }  // namespace xboard
 }  // namespace xbrother
