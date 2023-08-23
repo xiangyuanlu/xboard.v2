@@ -363,5 +363,90 @@ struct SetFactoryConfigACKInfo {
   XPACK(O(SUID, FileList));
 };
 
+//获取门禁的配置数据和回复
+using GetSmartDoorInfo = SUIDInfo;
+
+struct SmartDoorValueInfo {
+  std::string DoorType;      //智能门禁类型
+  short CardType;            //门禁卡读卡字节数
+  short DoorNo;              //门编号
+  std::string SmartDoorDes;  //门禁设备描述
+
+  XPACK(X(F(ATTR), DoorType, CardType, DoorNo, SmartDoorDes));
+};
+
+struct SmartDoorDevice {
+  std::string DeviceID;                            //智能门禁设备信息，分别为ID属性
+  std::string DoorMaxNo;                           // DoorMaxNo属性
+  std::vector<SmartDoorValueInfo> SmartDoorValue;  //智能门禁设备配置参数
+  XPACK(X(F(ATTR), DeviceID, DoorMaxNo), A(SmartDoorValue, "xml:SmartDoorValue,sbs"));
+};
+using GetSmartDoorInfoAck = CommonACKInfo<DeviceList<SmartDoorDevice>>;
+
+//智能门禁控制、授权设置报文和回复
+struct SDoorAuthDataInfo {
+  short DoorNo;           //门编号
+  long CardNumber;        //卡序号，在一个智能门禁控制设备内唯一
+  std::string CardCode;   //智能卡卡号，在一个智能门禁控制设备内唯一
+  std::string StartDate;  //授权时间
+  std::string EndDate;    //授权结束时间
+  std::string OtherData;  //采用指纹、身份证验证的其他识别信息
+  XPACK(X(F(ATTR), DoorNo, CardNumber, CardCode, StartDate, EndDate, OtherData));
+};
+struct SetdSmartDoorInfo {
+  std::string SUID;                              // FSU编码
+  std::string ActionType;                        //动作类型
+  long ActionID;                                 //遥控、授权命令序号
+  std::string Device;                            //智能门禁控制设备编码
+  std::vector<SDoorAuthDataInfo> SDoorAuthData;  //智能门禁设备遥控、授权命令列表
+  XPACK(O(SUID, ActionType, ActionID, Device), A(SDoorAuthData, "xml:SDoorAuthData,vl@SDoorAuthData"));
+};
+
+struct CommSmartDoorInfoAck {
+  std::string SUID;          // FSU编码
+  long ActionID;             //遥控、授权命令序号
+  std::string Device;        //智能门禁控制编码
+  std::string Result;        // 1:SUCCESS或 0:FAILURE
+  std::string FailureCode;   //失败错误码，有限枚举
+  std::string FailureCause;  // 失败原因
+  XPACK(O(SUID, ActionID, Device, Result, FailureCode, FailureCause));
+};
+using SetdSmartDoorInfoAck = CommSmartDoorInfoAck;
+
+//主动发送门禁授权设置结果请求和回复
+using SendSmartDoorInfo = CommSmartDoorInfoAck;
+struct SendSmartDoorInfoAck {
+  long ActionID;       //遥控、授权命令序号
+  std::string Result;  // 1:SUCCESS或 0:FAILURE
+  XPACK(O(ActionID, Result));
+};
+
+//获取门禁事件请求和回复
+struct SDoorEvent {
+  std::string SerialNo;   //智能门禁事件序号
+  std::string DeviceID;   //智能门禁设备编码
+  short EventType;        //智能门禁事件类型
+  std::string EventTime;  //事件发生时间
+  long CardNumber;        //卡序号，在一个智能门禁控制设备内唯一
+  std::string CardCode;   //智能卡卡号，在一个智能门禁控制设备内唯一
+  short DoorNo;           //门编号
+  std::string EventDes;   //事件描述
+  XPACK(O(SerialNo, DeviceID, EventType, EventTime, EventTime, CardNumber, CardCode, DoorNo, EventDes));
+};
+struct SendDoorEventInfo {
+  std::string SUID;                        // FUS编码
+  std::vector<SDoorEvent> SDoorEventList;  //智能门禁事件列表
+  XPACK(O(SUID), A(SDoorEventList, "xml:SDoorEventList,vl@SDoorEvent"));
+};
+
+struct SendDoorEventInfoAck{
+  std::string SUID;//FSU编码
+    std::string Result;        // 1:SUCCESS或 0:FAILURE
+  std::string FailureCode;   //失败错误码，有限枚举
+  std::string FailureCause;  // 失败原因
+  std::vector<std::string> FailureSerialNo;//未成功接收的事件信息的告警序号列表
+  XPACK(O(SUID,Result,FailureCode,FailureCause), A(FailureSerialNo, "xml:FailureSerialNo,vl@FailureSerialNo"));
+};
+
 }  // namespace xboard
 }  // namespace xbrother

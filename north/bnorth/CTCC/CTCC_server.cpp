@@ -146,6 +146,10 @@ void CTCCServer::InitRoute() {
                      std::bind(&CTCCServer::SetSUReboot, this, std::placeholders::_1));
   m_router->AddRoute("GET_SORESINFO", {"GET_SORESINFO_ACK", "1104"},
                      std::bind(&CTCCServer::GetSOResInfo, this, std::placeholders::_1));
+  m_router->AddRoute("GET_SMARTDOOR", {"GET_SMARTDOOR_ACK", "1201"},
+                     std::bind(&CTCCServer::GetSmartDoor, this, std::placeholders::_1));
+  m_router->AddRoute("SET_SMARTDOOR", {"SET_SMARTDOOR_ACK", "1203"},
+                     std::bind(&CTCCServer::SetSmartDoor, this, std::placeholders::_1));
 }
 
 void CTCCServer::InitMessageProxy() {
@@ -605,6 +609,28 @@ std::shared_ptr<UserData> CTCCServer::SetSUReboot(const std::shared_ptr<UserData
 }
 
 std::shared_ptr<UserData> CTCCServer::GetSOResInfo(const std::shared_ptr<UserData>& req) { return nullptr; }
+
+std::shared_ptr<UserData> CTCCServer::GetSmartDoor(const std::shared_ptr<UserData>& req) {
+  GetSmartDoorInfo reqInfo;
+  req->GetObject(reqInfo);
+
+  GetSmartDoorInfoAck respInfo;
+  respInfo.SUID = reqInfo.SUID;
+
+  // todo
+  return std::make_shared<UserData>(respInfo);
+}
+
+std::shared_ptr<UserData> CTCCServer::SetSmartDoor(const std::shared_ptr<UserData>& req) {
+  SetdSmartDoorInfo reqInfo;
+  req->GetObject(reqInfo);
+
+  SetdSmartDoorInfoAck respInfo;
+  respInfo.SUID = reqInfo.SUID;
+
+  //todo
+  return std::make_shared<UserData>(respInfo);
+}
 
 }  // namespace xboard
 }  // namespace xbrother

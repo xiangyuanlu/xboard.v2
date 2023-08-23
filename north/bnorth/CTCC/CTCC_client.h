@@ -80,6 +80,9 @@ class CTCCClient : public BClient, public FailedAlarmRecorder {
 
   bool SendFactotyConfig();
 
+  bool SendSmartDoor();
+  bool SendDoorEvent();
+
  private:
   void Run();
 

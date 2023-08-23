@@ -297,9 +297,11 @@ bool CTCCCenter::InitModule() {
 
   m_server = std::make_unique<CTCCServer>(m_cfg->commonConf.serverConf.processThreadNum, suWsdlPath);
   m_ftpServerMgr = std::make_unique<BFtpServerMgr>(ftpCfgPath);
+  m_smartDoorMgr = std::make_unique<SmartDoorMgr>();
 
   m_context.server = m_server.get();
   m_context.ftpServerMgr = m_ftpServerMgr.get();
+  m_context.smartDoorMgr = m_smartDoorMgr.get();
 
   //注意初始化顺序和可能的失败
   m_storageMgr->Init(m_cfg->localInfoConf.SUID);
