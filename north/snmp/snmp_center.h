@@ -33,7 +33,6 @@ class SnmpCenter {
   int InitNorth(INorthPlatform* pl);
   int StartOption(const XnorthOption& option);
   int UpdateOption(const XnorthOption& option);
-  int RefreshOption(const XnorthOption& option);
   int StopOption(const XnorthOption& option);
   //实际上已弃用，改用XnorthOption中的enable字段
   int GetOptionStatus(const XnorthOption& option, std::string& status);
@@ -41,22 +40,16 @@ class SnmpCenter {
   int DeleteOption(const XnorthOption& option);
   int FreeNorth();
 
-  int AdvanceRPCNorth(const XnorthOption& option, const std::string& url,
-                      const std::string& params, std::string& result);
+  int AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
+                      std::string& result);
 
  public:
   //通知SHRCenter更新全量资源
   bool UpdateResource(const std::string& flag, int totalStep);
 
-  inline const std::shared_ptr<MibManager>& GetMibManager() {
-    return m_mibManager;
-  }
-  inline const std::shared_ptr<SnmpFileManager>& GetFileManager() {
-    return m_fileManager;
-  }
-  inline std::shared_ptr<StaticValueMap>& GetStaticValueMap() {
-    return m_staticValueMap;
-  }
+  inline const std::shared_ptr<MibManager>& GetMibManager() { return m_mibManager; }
+  inline const std::shared_ptr<SnmpFileManager>& GetFileManager() { return m_fileManager; }
+  inline std::shared_ptr<StaticValueMap>& GetStaticValueMap() { return m_staticValueMap; }
   inline const std::shared_ptr<SnmpConf>& GetSnmpConf() { return m_cfg; }
 
   void AddAsyncExportTask();
@@ -73,13 +66,15 @@ class SnmpCenter {
  private:
   //交由mibmanager更新测点值
   void UpdateValue(const std::shared_ptr<SpotValue>& boardInfo,
-                   const std::shared_ptr<std::vector<SpotValue>>& spotValues);
+                   const std::shared_ptr<std::vector<SpotValue>>& spotValues) {
+    m_mibManager->ProcessSpotValue(boardInfo, spotValues);
+  }
+
   void UpdateStaticValue(const std::string& sValue);
 
   void AddAsyncUpdateResourceTask(const std::string& flag);
 
-  bool FileAvailable(const std::string params, std::string& result,
-                     int& statusCode);
+  bool FileAvailable(const std::string params, std::string& result, int& statusCode);
   bool GetCurrentMsg(const std::string& id, std::string& res);
 
   INorthPlatform* m_pl;  //框架回调指针

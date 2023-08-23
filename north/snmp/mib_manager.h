@@ -31,23 +31,20 @@ class MibManager : public resource::IResourceSubscriber {
 
   /**************************************************值******************/
 
-  void ProcessSpotValue(
-      const std::shared_ptr<std::vector<SpotValue>>& spotValues);
+  void ProcessSpotValue(const std::shared_ptr<SpotValue>& boardInfo,
+                        const std::shared_ptr<std::vector<SpotValue>>& spotValues);
 
   bool Empty();
 
-  bool ExistOID(
-      const std::string& oid,
-      robin_hood::unordered_map<std::string, MibValue>::iterator& valueIt);
+  bool ExistOID(const std::string& oid, robin_hood::unordered_map<std::string, MibValue>::iterator& valueIt);
 
   bool GetWriteRID(const std::string& oid, std::string& ridResult);
 
-  robin_hood::unordered_map<std::string, MibValue>::iterator GetNextIt(
-      const std::string& oid);
+  robin_hood::unordered_map<std::string, MibValue>::iterator GetNextIt(const std::string& oid);
 
-  std::variant<int, std::string> GetValue(
-      const robin_hood::unordered_map<std::string, MibValue>::iterator&
-          valueIt);
+  std::variant<int, std::string> GetValue(const robin_hood::unordered_map<std::string, MibValue>::iterator& valueIt);
+
+  bool GetValue(const std::string& oid, std::variant<int, std::string>& result);
 
  protected:
   void OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) final;

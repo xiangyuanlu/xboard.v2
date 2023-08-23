@@ -53,10 +53,7 @@ int SnmpCenter::InitNorth(INorthPlatform* pl) {
   }
   //初始化服务
   SnmpService::GetInstance().Init(
-      [pl](const std::string& spot_id, const std::string& value) {
-        return pl->Control(spot_id, value);
-      },
-      m_cfg);
+      [pl](const std::string& spot_id, const std::string& value) { return pl->Control(spot_id, value); }, m_cfg);
   return SUCCESS_X;
 }
 
@@ -70,8 +67,7 @@ int SnmpCenter::StartOption(const XnorthOption& option) {
     bool useDIYRule = optionJson["oidRule"] == -1;
     if (useDIYRule) {
       if (!m_fileManager->DIYFileAvailable()) {
-        Error("snmp diyMetricFile: {} not found!",
-              m_fileManager->GetDIYFilePath());
+        Error("snmp diyMetricFile: {} not found!", m_fileManager->GetDIYFilePath());
         return TEMPLATE_NOT_FOUND;
       }
     } else {
@@ -104,8 +100,7 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
     resource::SHRCenter::GetInstance().Attach(m_mibManager);
   } else {
     if (option.id() != m_id) {
-      Error("snmp north get conflicting id: {} , existing: {}", m_id,
-            option.id());
+      Error("snmp north get conflicting id: {} , existing: {}", m_id, option.id());
       return NORTH_ALREAD_EXIST;
     }
   }
@@ -121,9 +116,7 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
       //必须是页面手动上传过点表，或者点表已经生效过
       std::string submitName = optionJson["diyMetricMap"];
       if (submitName == "请先上传点表" || !m_fileManager->DIYFileAvailable()) {
-        Error(
-            "snmp diyMetricFile: {} not found or wasn't upload from the page!",
-            m_fileManager->GetDIYFilePath());
+        Error("snmp diyMetricFile: {} not found or wasn't upload from the page!", m_fileManager->GetDIYFilePath());
         return TEMPLATE_NOT_FOUND;
       }
     }
@@ -140,8 +133,7 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
       Error("snmp north get not support version: {}", version);
       return NOT_SUPPORT_VERSION;
     }
-    SnmpOption opt12(port, version, readCommunityKey.c_str(),
-                     writeCommunityKey.c_str());
+    SnmpOption opt12(port, version, readCommunityKey.c_str(), writeCommunityKey.c_str());
     if (SnmpService::GetInstance().UpdateOption(opt12) && startFlag) {
       ret = SnmpService::GetInstance().Start();
       if (ret != SUCCESS_X) {
@@ -164,17 +156,6 @@ int SnmpCenter::UpdateOption(const XnorthOption& option) {
   return SUCCESS_X;
 }
 
-int SnmpCenter::RefreshOption(const XnorthOption& option) {
-  //该接口一般由xweb发起，不好(不需要)界定返回错误码
-  if (m_mibManager->Closed()) {
-    OpDebug("snmp mibmanager has stopped, refresh not support");
-    return NOT_SUPPORT_OPERATION;
-  }
-  AddAsyncUpdateResourceTask(SNMP_UPDATE_ALL);
-
-  return SUCCESS_X;
-}
-
 int SnmpCenter::StopOption(const XnorthOption& option) {
   int ret = Stop();
   if (ret != SUCCESS_X) return ret;
@@ -182,8 +163,7 @@ int SnmpCenter::StopOption(const XnorthOption& option) {
   return SUCCESS_X;
 }
 
-int SnmpCenter::GetOptionStatus(const XnorthOption& option,
-                                std::string& status) {
+int SnmpCenter::GetOptionStatus(const XnorthOption& option, std::string& status) {
   status = m_runFlag ? "SERVING" : "NOT_SERVING";
   return SUCCESS_X;
 }
@@ -208,9 +188,7 @@ int SnmpCenter::FreeNorth() {
   return SUCCESS_X;
 }
 
-int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
-                                const std::string& url,
-                                const std::string& params,
+int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
                                 std::string& result) {
   bool resFlag = false;
   if (url == "export") {
@@ -233,12 +211,9 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
     bool useDIYRule = optionJson["oidRule"] == -1;
     //若上传过新的文件，前端在提交文件名的值的时候会添加一个隐藏符号来标识更新过文件
     std::string submitName = optionJson["diyMetricMap"];
-    if (m_fileManager->UpdateMetricMapName(submitName, m_cfg->fileConf.diyFile,
-                                           useDIYRule)) {
+    if (m_fileManager->UpdateMetricMapName(submitName, m_cfg->fileConf.diyFile, useDIYRule)) {
       //无论上传的文件是否生效，都要把文件名改回应该显示的名字
-      optionJson["diyMetricMap"] = m_fileManager->DIYFileProvided()
-                                       ? m_cfg->fileConf.diyFile
-                                       : "请先上传点表";
+      optionJson["diyMetricMap"] = m_fileManager->DIYFileProvided() ? m_cfg->fileConf.diyFile : "请先上传点表";
       XnorthOption northOption;
       northOption.CopyFrom(option);
       northOption.set_option(optionJson.dump());
@@ -265,8 +240,7 @@ int SnmpCenter::AdvanceRPCNorth(const XnorthOption& option,
 bool SnmpCenter::UpdateResource(const std::string& flag, int totalStep) {
   std::shared_ptr<CBlockQueue<ProgressMsg>> ptrQueue;
   bool withMsg =
-      (flag == SNMP_EXPORT || flag == SNMP_START) &&
-      MsgManager<ProgressMsg>::GetInstance().GetQueue(flag, ptrQueue);
+      (flag == SNMP_EXPORT || flag == SNMP_START) && MsgManager<ProgressMsg>::GetInstance().GetQueue(flag, ptrQueue);
   ProgressMsg msg;
   if (withMsg) {
     msg.set_status(MsgStatus::Loading);
@@ -279,22 +253,18 @@ bool SnmpCenter::UpdateResource(const std::string& flag, int totalStep) {
   if (!resource::SHRCenter::GetInstance().UpdateResource()) {
     //该分支不应该出现，但在xweb接口处理紧张时可能需要
     int retry = 0;
-    while (retry < m_cfg->serviceConf.maxRepostNum ||
-           m_cfg->serviceConf.maxRepostNum < 1) {
+    while (retry < m_cfg->serviceConf.maxRepostNum || m_cfg->serviceConf.maxRepostNum < 1) {
       retry++;
       if (withMsg) {
         char buffer[50];
-        sprintf(buffer, "正在更新资源,重试次数 %d/%d", retry,
-                m_cfg->serviceConf.maxRepostNum);
+        sprintf(buffer, "正在更新资源,重试次数 %d/%d", retry, m_cfg->serviceConf.maxRepostNum);
         msg.set_msg(buffer);
         ptrQueue->Push(msg);
       }
 
-      std::this_thread::sleep_for(
-          std::chrono::seconds(m_cfg->serviceConf.repostInterval));
+      std::this_thread::sleep_for(std::chrono::seconds(m_cfg->serviceConf.repostInterval));
       if (resource::SHRCenter::GetInstance().UpdateResource()) return true;
-      Error("snmp update resource from cmdb error, retry {}/{}", retry,
-            m_cfg->serviceConf.maxRepostNum);
+      Error("snmp update resource from cmdb error, retry {}/{}", retry, m_cfg->serviceConf.maxRepostNum);
     }
     //超过最大重试次数依然失败，日志和动画提示
     if (withMsg) {
@@ -306,9 +276,7 @@ bool SnmpCenter::UpdateResource(const std::string& flag, int totalStep) {
       MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
     }
 
-    Error(
-        "snmp give up update resource after {} retry, you'd better restart it",
-        retry);
+    Error("snmp give up update resource after {} retry, you'd better restart it", retry);
     return false;
   }
 
@@ -400,13 +368,6 @@ void SnmpCenter::RecvSpotValue() {
   Info("snmp stop receive spot value, clear mib resource");
 }
 
-//交由MibManager更新测点值，boardInfo暂时没有使用到
-void SnmpCenter::UpdateValue(
-    const std::shared_ptr<SpotValue>& boardInfo,
-    const std::shared_ptr<std::vector<SpotValue>>& spotValues) {
-  return m_mibManager->ProcessSpotValue(spotValues);
-}
-
 //更新静态资源，只有默认OID规则下从页面配置;当有更新时返回true
 void SnmpCenter::UpdateStaticValue(const std::string& sValue) {
   const auto& sMap = m_staticValueMap->Content();
@@ -456,8 +417,7 @@ void SnmpCenter::AddAsyncExportTask() {
 }
 
 //检查文件状态，true时不需要再调currentmsg
-bool SnmpCenter::FileAvailable(const std::string params, std::string& result,
-                               int& statusCode) {
+bool SnmpCenter::FileAvailable(const std::string params, std::string& result, int& statusCode) {
   if (params == SNMP_EXPORT) {
     if (m_fileManager->DefaultFileAvailable()) {
       ProgressMsg msg;
@@ -493,8 +453,7 @@ bool SnmpCenter::FileAvailable(const std::string params, std::string& result,
 
 bool SnmpCenter::GetCurrentMsg(const std::string& id, std::string& res) {
   std::shared_ptr<CBlockQueue<ProgressMsg>> ptrQueue;
-  if (!MsgManager<ProgressMsg>::GetInstance().GetQueue(id, ptrQueue))
-    return false;  //获取进度队列超时，则考虑出错
+  if (!MsgManager<ProgressMsg>::GetInstance().GetQueue(id, ptrQueue)) return false;  //获取进度队列超时，则考虑出错
   while (ptrQueue->Size() > 1) {
     ptrQueue->Pop();
   }
@@ -503,8 +462,7 @@ bool SnmpCenter::GetCurrentMsg(const std::string& id, std::string& res) {
     // pop超时，还在生产进度
     msg.set_status(3);
   } else {
-    if (msg.total() == msg.current())
-      MsgManager<ProgressMsg>::GetInstance().Remove(id);
+    if (msg.total() == msg.current()) MsgManager<ProgressMsg>::GetInstance().Remove(id);
   }
   res = msg.SerializeAsString();
   return true;
