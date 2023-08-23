@@ -13,6 +13,7 @@
 #include "log/log.h"
 #include "protocol/http_command.h"
 #include "spot_value_manager.h"
+
 using defer = std::shared_ptr<void>;
 HttpCommandExecutor::HttpCommandExecutor() {}
 
@@ -21,7 +22,14 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
 
   auto& spotList = command.spots_;
   if (spotList.size() < 1) return 0;                                 //此命令无测点数据
-  if (command.command_type_ == CommandType::WriteCommand) return 0;  //写命令不推送测点
+  auto httpCmd = dynamic_cast<HttpCommand*>(&command);
+  auto httpReqMethod = httpCmd->GetReqMethod();
+  if (command.command_type_ == CommandType::WriteCommand) {
+    if (httpReqMethod == HttpType::TPost) {
+      return 0; //写命令不推送测点
+    }
+  }
+
   std::variant<int64_t, double, std::string> result;
   unsigned char* buffer = command.response_->buf.data();
   int size = command.response_->buf.size();
@@ -92,8 +100,8 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         valTxt = std::get<2>(result);
         break;
     }
-
     valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
+    httpCmd->UpdateCmdBySpotVal(spot->resource_id, valTxt);
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();
@@ -254,8 +262,13 @@ CommandStatus HttpCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   if (command.command_type_ == ReadCommand) {
     resp = cli->get(req, 30);
   } else {
-    auto requst = std::dynamic_pointer_cast<HttpRequestPacket>(command.request_);
-    resp = cli->post(req, requst->body_, 30);
+    auto httpCmd = dynamic_cast<HttpCommand*>(&command);
+    if (httpCmd->GetReqMethod() == HttpType::TGet) {
+      resp = cli->get(req, 30);
+    } else {
+      auto requst = std::dynamic_pointer_cast<HttpRequestPacket>(command.request_);
+      resp = cli->post(req, requst->body_, 30);
+    }
   }
 
   if (resp.status != 200) {

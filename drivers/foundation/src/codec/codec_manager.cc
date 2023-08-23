@@ -65,6 +65,11 @@ inline static IntDoubleString JsonParser(const std::vector<std::string_view> &pa
     jsonData += buf[i];
   }
 
+  // params为空的时候将整个json字符串返回
+  if (params.size() == 0) {
+    return jsonData;
+  }
+
   try {
     nlohmann::json js = nlohmann::json::parse(jsonData);
 
