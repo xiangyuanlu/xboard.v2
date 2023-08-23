@@ -22,8 +22,13 @@ class HttpRequestPacket : public PacketBase {
 
   int pack() override;
   int unpack() override;
+
   std::string req_;
   std::string body_;
+
+  private:
+  void UpdateDacEventIndex();
+  void UpdateReqVars();
 
  private:
   CommandType mode_;

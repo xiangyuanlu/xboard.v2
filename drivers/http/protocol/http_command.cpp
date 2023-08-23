@@ -3,10 +3,14 @@
 #include "http_command.h"
 
 #include <absl/strings/numbers.h>
+#include <absl/strings/ascii.h>
+#include <nlohmann/json.hpp>
 
 #include <memory>
 
 #include "http_packet.h"
+#include "log/log.h"
+#include "http_context.h"
 
 HttpCommand::HttpCommand(CommandType mode, const std::string &reqMethod, const std::string &reqPath, const std::string &ip, const int &port,
                          const std::string &body, const std::string &check) {
@@ -25,11 +29,13 @@ std::shared_ptr<ICommand> HttpCommand::Clone(std::variant<int64_t, double, std::
   //生成要写入的参数
 
   cmd->board_ = this->board_;
+  cmd->spots_ = spots_;
 
   std::string args;
+  std::string spot_id;
   if (spots_.size() > 0) {
     Spot &spot = *spots_[0];
-
+    spot_id = spot.resource_id;
     if (val.index() == 2) {
       std::string inTxt = std::get<2>(val);
       if (auto kv = spot.stsMapper_.find(inTxt); kv != spot.stsMapper_.end()) {
@@ -51,9 +57,51 @@ std::shared_ptr<ICommand> HttpCommand::Clone(std::variant<int64_t, double, std::
         break;
     }
     auto reqNew = std::dynamic_pointer_cast<HttpRequestPacket>(cmd->request_);
-    reqNew->args = std::move(args);
+    if (!args.empty()) {
+      reqNew->args = std::move(args);
+    } else {
+      reqNew->args = HttpContext::Instance().reqArgs[spot_id];
+    }
 
     return cmd;
   }
   return nullptr;
+}
+
+int HttpCommand::GetReqMethod() {
+  auto httpReq = std::dynamic_pointer_cast<HttpRequestPacket>(request_);
+  std::string reqMethodStr = absl::AsciiStrToUpper(httpReq->reqMethod_);
+  if (reqMethodStr == "POST") {
+    return HttpType::TPost;
+  }
+  return HttpType::TGet;
+}
+
+void HttpCommand::UpdateCmdBySpotVal(const std::string& spotId, const std::string& spotVal) {
+  auto httpReq = std::dynamic_pointer_cast<HttpRequestPacket>(request_);
+  Info("httpReq->reqPath_:{}", httpReq->reqPath_);
+  // 根据当前门禁事件结果更新下一次请求参数
+  if (httpReq->reqPath_.find("/dac?action=get_event") != std::string::npos) {
+    nlohmann::json js;
+    int record_index = 0;
+    int alarm_index = 0;
+    try {
+      js = nlohmann::json::parse(spotVal);
+      if (js.find("data") == js.end()) {
+        Error("parse json failed, not exit data section");
+        return;
+      }
+      auto data = js["data"];
+      record_index = data["record_last_get"];
+      alarm_index = data["alarm_last_get"];
+      // 为了保持与北向传入参数一致，这里手动组一个json字符串
+      nlohmann::json argsJs;
+      argsJs["record_index"] = record_index;
+      argsJs["alarm_index"] = alarm_index;
+      HttpContext::Instance().reqArgs[spotId] = argsJs.dump();
+    } catch (const std::exception &e) {
+      Error("parse json failed, args:{}", spotVal);
+      return;
+    }
+  }
 }

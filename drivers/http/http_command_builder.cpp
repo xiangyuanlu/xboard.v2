@@ -3,6 +3,7 @@
 #include <absl/strings/numbers.h>
 #include <absl/strings/str_split.h>
 #include <absl/strings/strip.h>
+#include <absl/strings/ascii.h>
 //#include <log/log.h>
 
 #include <algorithm>
@@ -134,10 +135,11 @@ int HttpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
       rate = 1;
     }
 
+    std::string reqMethod = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field1);
     std::string transformFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
-
+    bool decodeMode = absl::AsciiStrToUpper(reqMethod) == "GET" ? true : false;
     auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
-    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, 0, 0, false);
+    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, 0, 0, decodeMode);
 
     std::string mapTxt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_StateMapp);  //状态映射
     std::vector<std::string_view> mapTxtList = absl::StrSplit(mapTxt, absl::ByAnyChar(";="), absl::SkipEmpty());
@@ -152,7 +154,6 @@ int HttpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
         spot->stsMapper_[itmK] = itmV;
       }
     }
-    std::string reqMethod = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field1);
     std::string reqPath = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field2);
     std::string checkCode = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field3);
     std::string body = templateinfo->GetWriteSpotPropertyValue(i, label::Label_Field4);
