@@ -6,6 +6,7 @@
 #include "internal/pkg/proto/common/common.pb.h"
 #include "pkg/util/msg_manager.h"
 #include "snmp_center.h"
+
 namespace xbrother {
 namespace xboard {
 
@@ -371,7 +372,8 @@ bool MibManager::ParseResource(const nlohmann::json& resJson) {
         }
 
         std::string deviceResource_id = deviceBaseInfo["resource_id"];
-        MibValue mibValue((std::string)deviceBaseInfo["attributes"]["name"]);
+        //设备默认通信中断
+        MibValue mibValue("0");
         mibValue.resourceID = deviceResource_id;
         m_ridOid[deviceResource_id] = oid;
         m_oidValueSnap[oid] = mibValue;
@@ -437,7 +439,8 @@ bool MibManager::ParseResource(const nlohmann::json& resJson, DelegateRID2OIDMap
         //也可以先查找再赋值,分场景效率不同
         std::string oid = mapper[ridDelegate];
         if (!oid.empty()) {
-          MibValue mibValue((std::string)deviceBaseInfo["attributes"]["name"]);
+          //设备默认通信中断
+          MibValue mibValue("1");
           mibValue.resourceID = deviceResource_id;
           m_ridOid[deviceResource_id] = oid;
           m_oidValueSnap[oid] = mibValue;

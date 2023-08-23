@@ -185,25 +185,24 @@ void SnmpService::HandleReq() {
     return;
   }
   if (version != m_option.version) {
-    OpDebug("snmp get different version: we use: {}, but yours:{}", m_option.version, version);
+    Info("snmp get different version: we use: {}, but yours:{}", m_option.version, version);
     return;
   }
   auto pduType = pdu.get_type();
   //校验团体名
   if (sNMP_PDU_SET == pduType) {
     if (community != m_option.writeCommunityKey) {
-      OpDebug("snmp write community error! we use:{}, but yours:{}", m_option.writeCommunityKey.data(),
-              community.data());
+      Info("snmp write community error! we use:{}, but yours:{}", m_option.writeCommunityKey.data(), community.data());
       return;
     }
   } else {
     if (community != m_option.readCommunityKey) {
-      OpDebug("snmp read community error! we use:{}, but yours:{}", m_option.readCommunityKey.data(), community.data());
+      Info("snmp read community error! we use:{}, but yours:{}", m_option.readCommunityKey.data(), community.data());
       return;
     }
   }
   if (pdu.get_vb_count() <= 0) {
-    OpDebug("snmp get empty pdu!");
+    Info("snmp get empty pdu!");
     return;
   }
   pdu.set_type(sNMP_PDU_RESPONSE);
@@ -218,7 +217,7 @@ void SnmpService::HandleReq() {
       BuildGetNext(pdu, client_addr.sin_addr.s_addr);
       break;
     default:
-      OpDebug("snmp get not support PDU type:{}!", pduType);
+      Info("snmp get not support PDU type:{}!", pduType);
       return;
   }
   SnmpMessage snmpRspMsg;

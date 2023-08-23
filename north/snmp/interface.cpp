@@ -74,6 +74,9 @@ SNMP_NORTH_EXPORT int GetOptionStatus(const XnorthOption &option, std::string &s
   return SnmpCenter::GetInstance().GetOptionStatus(option, status);
 }
 
+//预研:接口版本
+SNMP_NORTH_EXPORT std::string GetInterfaceVersion() { return "1.0.0"; }
+
 //刷新北向,在点表变更时被调用
 // SNMP_NORTH_EXPORT int RefreshOption(const XnorthOption &option);
 
