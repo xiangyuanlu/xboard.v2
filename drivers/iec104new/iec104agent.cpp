@@ -1,0 +1,98 @@
+#include "iec104agent.h"
+
+#include <absl/strings/numbers.h>
+#include <absl/strings/str_split.h>
+#include <absl/strings/strip.h>
+#include <stdio.h>
+
+#include "iec104board.h"
+#include "protocol/104connection.h"
+#include "protocol/104manager.h"
+
+Iec104Agent::Iec104Agent(const BoardInfo& info) : AbstractAgent(info) {
+}
+
+int Iec104Agent::AddBoard(std::shared_ptr<Board> board) {
+  auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(board);
+  /* 1. 读board的信息*/
+
+  std::map<std::string_view, std::string_view> transferParams =
+      absl::StrSplit(board->board_info_->transfer_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> protocolParams =
+      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+
+  /* 2. 建立模型和连接 */
+  std::string ip1, ip2, ip3, ip4;
+  int port1, port2, port3, port4;
+  port1 = port2 = port3 = port4 = 0;
+  //读取网络冗余组参数，除ip1、port1必须存在，其他连接不作要求
+  bool blobOption = true;
+  ip1 = std::string(transferParams["ip1"]);
+  ip2 = std::string(transferParams["ip2"]);
+  ip3 = std::string(transferParams["ip3"]);
+  ip4 = std::string(transferParams["ip4"]);
+  if (absl::SimpleAtoi(protocolParams["port1"], &port1) == false)
+    return PARAMS_ERROR;
+  absl::SimpleAtoi(protocolParams["port2"], &port2);
+  absl::SimpleAtoi(protocolParams["port3"], &port3);
+  absl::SimpleAtoi(protocolParams["port4"], &port4);
+
+  int k, w, t0, t1, t2, t3;
+  if (absl::SimpleAtoi(protocolParams["k"], &k) == false)
+    return PARAMS_ERROR;
+  if (absl::SimpleAtoi(protocolParams["w"], &w) == false)
+    return PARAMS_ERROR;
+  if (absl::SimpleAtoi(protocolParams["t0"], &t0) == false)
+    return PARAMS_ERROR;
+  if (absl::SimpleAtoi(protocolParams["t1"], &t1) == false)
+    return PARAMS_ERROR;
+  if (absl::SimpleAtoi(protocolParams["t2"], &t2) == false)
+    return PARAMS_ERROR;
+  if (absl::SimpleAtoi(protocolParams["t3"], &t3) == false)
+    return PARAMS_ERROR;
+
+  int sizeofIOA = 0;
+  if (absl::SimpleAtoi(protocolParams["sizeofIOA"], &sizeofIOA) == false)
+    return PARAMS_ERROR;
+
+  auto iec104manager = std::make_shared<ConnectionManager>();
+  //构建滑动窗口参数
+  auto apciParam = std::make_shared<CS104_APCIParameters>(k, w, t0, t1, t2, t3);
+  //构建报文格式参数
+  auto frameParam = std::make_shared<CS101_AppLayerParameters>(defaultAppLayerParameters);
+  frameParam->sizeOfIOA = sizeofIOA;
+
+  if (ip1.empty() || port1 <= 0)
+    return PARAMS_ERROR;
+  iec104Board->addConnect(board, ip1, port1, apciParam, frameParam);
+  if (!ip2.empty() && port2 > 0)
+    iec104Board->addConnect(iec104Board, ip2, port2, apciParam, frameParam);
+  if (!ip3.empty() && port3 > 0)
+    iec104Board->addConnect(iec104Board, ip3, port3, apciParam, frameParam);
+  if (!ip4.empty() && port4 > 0)
+    iec104Board->addConnect(iec104Board, ip4, port4, apciParam, frameParam);
+
+  //加载设备
+  iec104Board->setManager(iec104manager);
+
+  {
+    std::lock_guard<std::mutex> lock(mtx_boards_);
+    board->agent_ = weak_from_this();
+    boards_.push_back(board);
+    boards_by_id_[board->board_info_->resource_id] = board;  // 设置从 boardid 找到 board
+  }
+
+  //先判断board状态再采集
+  if (board->status_.Value() != XbrotherStatus::StopCollect) {
+    // auto err = conn->Connect();
+    // if (err != IED_ERROR_OK) {
+    //   Info("connect err :{}", err);
+    // } else {
+    //   for (auto& business : iec61850Model->businessPool) {
+    //     business.second->start();
+    //   }
+    // }
+  }
+
+  return 0;
+}

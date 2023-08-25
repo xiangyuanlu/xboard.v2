@@ -34,6 +34,6 @@ add_subdirectory(virtual)
 add_subdirectory(assets)
 add_subdirectory(universe)
 add_subdirectory(http)
-
+add_subdirectory(iec104new)
 # add_subdirectory(localos)
 # add_subdirectory(iec104)
