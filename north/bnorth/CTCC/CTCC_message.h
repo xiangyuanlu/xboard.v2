@@ -393,13 +393,31 @@ struct SDoorAuthDataInfo {
   std::string OtherData;  //采用指纹、身份证验证的其他识别信息
   XPACK(X(F(ATTR), DoorNo, CardNumber, CardCode, StartDate, EndDate, OtherData));
 };
-struct SetdSmartDoorInfo {
-  std::string SUID;                              // FSU编码
-  std::string ActionType;                        //动作类型
-  long ActionID;                                 //遥控、授权命令序号
-  std::string Device;                            //智能门禁控制设备编码
+// <Request TimeStamp="2023-08-25 17:26:46" Sign="73F2F7BCE9626317C529579ACB00CEEA7683F7C0ADDE5994A7B648F0776414A3">
+//   <PK_Type>
+//     <Name>SET_SMARTDOOR</Name>
+//     <Code>1203</Code>
+//   </PK_Type>
+//   <Info>
+//     <SUID>CTZJ0123456</SUID>
+//     <ActionType>OPEN</ActionType>
+//     <ActionID>1692955604</ActionID>
+//     <Device ID="1160001">
+//       <SDoorAuthData DoorNo="1" CardNumber="" CardCode="" StartDate="" EndDate="" OtherData="" />
+//     </Device>
+//   </Info>
+// </Request>
+struct SetSmartDoorDevice {
+  std::string ID;                                //智能门禁控制设备编码
   std::vector<SDoorAuthDataInfo> SDoorAuthData;  //智能门禁设备遥控、授权命令列表
-  XPACK(O(SUID, ActionType, ActionID, Device), A(SDoorAuthData, "xml:SDoorAuthData,vl@SDoorAuthData"));
+  XPACK(O(ID), A(SDoorAuthData, "xml:SDoorAuthData,vl@SDoorAuthData"));
+};
+struct SetdSmartDoorInfo {
+  std::string SUID;        // FSU编码
+  std::string ActionType;  //动作类型
+  long ActionID;           //遥控、授权命令序号
+  SetSmartDoorDevice Device;
+  XPACK(O(SUID, ActionType, ActionID, Device), A(Device, "xml:Device,sbs"));
 };
 
 struct CommSmartDoorInfoAck {
@@ -439,13 +457,13 @@ struct SendDoorEventInfo {
   XPACK(O(SUID), A(SDoorEventList, "xml:SDoorEventList,vl@SDoorEvent"));
 };
 
-struct SendDoorEventInfoAck{
-  std::string SUID;//FSU编码
-    std::string Result;        // 1:SUCCESS或 0:FAILURE
-  std::string FailureCode;   //失败错误码，有限枚举
-  std::string FailureCause;  // 失败原因
-  std::vector<std::string> FailureSerialNo;//未成功接收的事件信息的告警序号列表
-  XPACK(O(SUID,Result,FailureCode,FailureCause), A(FailureSerialNo, "xml:FailureSerialNo,vl@FailureSerialNo"));
+struct SendDoorEventInfoAck {
+  std::string SUID;                          // FSU编码
+  std::string Result;                        // 1:SUCCESS或 0:FAILURE
+  std::string FailureCode;                   //失败错误码，有限枚举
+  std::string FailureCause;                  // 失败原因
+  std::vector<std::string> FailureSerialNo;  //未成功接收的事件信息的告警序号列表
+  XPACK(O(SUID, Result, FailureCode, FailureCause), A(FailureSerialNo, "xml:FailureSerialNo,vl@FailureSerialNo"));
 };
 
 }  // namespace xboard

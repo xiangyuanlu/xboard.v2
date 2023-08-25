@@ -30,6 +30,7 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   m_resourceMgr = std::make_shared<CTCCResourceMgr>();
   m_ruleMgr = std::make_unique<CTCCRuleDispatch>();
   m_alarmMgr = std::make_unique<BAlarmMgr>();
+  m_smartDoorMgr = std::make_unique<SmartDoorMgr>();
 
   m_context.spotCache = &m_spotCache;
   m_context.cfg = m_cfg.get();
@@ -38,9 +39,11 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   m_context.ruleMgr = m_ruleMgr.get();
   m_context.storageMgr = m_storageMgr.get();
   m_context.alarmMgr = m_alarmMgr.get();
+  m_context.smartDoorMgr = m_smartDoorMgr.get();
 
   if (!m_resourceMgr->Init(&m_context)) return CONFIG_ERROR;
   m_alarmMgr->Init(m_pl);
+  m_smartDoorMgr->Init(m_pl);
   m_apiHelper.Init(&m_context);
   m_ruleMgr->Init(&m_context);
 
@@ -297,11 +300,9 @@ bool CTCCCenter::InitModule() {
 
   m_server = std::make_unique<CTCCServer>(m_cfg->commonConf.serverConf.processThreadNum, suWsdlPath);
   m_ftpServerMgr = std::make_unique<BFtpServerMgr>(ftpCfgPath);
-  m_smartDoorMgr = std::make_unique<SmartDoorMgr>();
 
   m_context.server = m_server.get();
   m_context.ftpServerMgr = m_ftpServerMgr.get();
-  m_context.smartDoorMgr = m_smartDoorMgr.get();
 
   //注意初始化顺序和可能的失败
   m_storageMgr->Init(m_cfg->localInfoConf.SUID);
@@ -317,6 +318,7 @@ bool CTCCCenter::InitModule() {
   if (!m_resourceMgr->LoadStdOptionFile(stdOptionFile)) return false;
 
   initialized = true;
+
   return true;
 }
 

@@ -34,11 +34,12 @@ bool SmartDoorMgr::GetSmartDoor(const std::string &request, std::string &respons
   RequestBodyByID ID;
   Req.param = request;  //这里是ReID
   Req.url = GET_DOORS;
-  ID.resource_id = request;
-  Req.requestBody = ID;
+  ID.resource_id = "0_3_1";
+  Req.requestBody = xpack102::json::encode(ID);
   std::string strReq = xpack102::json::encode(Req);  // 结构体转json
   std::cout << "strReq:" << strReq << std::endl;
   m_lssuedSmartfunc(strReq, response);
+  std::cout << "response:" << response << std::endl;
   return true;
 }
 
@@ -65,7 +66,7 @@ bool SmartDoorMgr::ControlSmartDoor(const std::string &url, const std::string &r
   data.data.state = DoorState::OPEN;
   data.data.block = DoorBlock::NOT_BLOCK;
   data.data.open_method = OpenMetlod::PLATFORM;
-  Req.requestBody = data;
+  Req.requestBody = xpack102::json::encode(data);
   std::string strReq = xpack102::json::encode(Req);  // 结构体转json
   std::cout << "strReq:" << strReq << std::endl;
   m_lssuedSmartfunc(strReq, response);
@@ -127,7 +128,7 @@ bool SmartDoorMgr::AddICCard(const std::string &request, std::string &response) 
   data.data.door = {1};
   data.data.password = "0123456";
   data.data.user_name = "xbrother";
-  Req.requestBody = data;
+  Req.requestBody = xpack102::json::encode(data);
   std::string strReq = xpack102::json::encode(Req);  // 结构体转json
   std::cout << "strReq:" << strReq << std::endl;
   m_lssuedSmartfunc(strReq, response);
@@ -154,7 +155,7 @@ bool SmartDoorMgr::DelICCard(const std::string &request, std::string &response) 
   Req.url = DEL_CARD;
   data.resource_id = request;
   data.data.card_no = "0123456";
-  Req.requestBody = data;
+  Req.requestBody = xpack102::json::encode(data);
   std::string strReq = xpack102::json::encode(Req);  // 结构体转json
   std::cout << "strReq:" << strReq << std::endl;
   m_lssuedSmartfunc(strReq, response);
@@ -188,7 +189,7 @@ bool SmartDoorMgr::InitSmartDoor(const std::string &request, std::string &respon
   Req.param = request;  //这里是ReID
   Req.url = CLEAN_DEVICE;
   ID.resource_id = request;
-  Req.requestBody = ID;
+  Req.requestBody = xpack102::json::encode(ID);
   std::string strReq = xpack102::json::encode(Req);  // 结构体转json
   std::cout << "strReq:" << strReq << std::endl;
   m_lssuedSmartfunc(strReq, response);

@@ -82,11 +82,17 @@ struct RequestBodyByData {
   XPACK(O(resource_id, data));
 };
 
-template <typename T>
+// template <typename T>
+// struct SmartDoorCommRequest {
+//   std::string param;  //参数，这里填写reid
+//   std::string url;    //地址url，这里填写请求地址
+//   T requestBody;      //请求参数放这里
+//   XPACK(O(param, url, requestBody));
+// };
 struct SmartDoorCommRequest {
-  std::string param;  //参数，这里填写reid
-  std::string url;    //地址url，这里填写请求地址
-  T requestBody;      //请求参数放这里
+  std::string param;        //参数，这里填写reid
+  std::string url;          //地址url，这里填写请求地址
+  std::string requestBody;  //请求参数放这里
   XPACK(O(param, url, requestBody));
 };
 
@@ -99,7 +105,8 @@ struct SmartDoorCommRequest {
 // 		"resource_id":"xxx"(门信息测点id)
 // 	}
 // }
-using GetSmartDoorReq = SmartDoorCommRequest<RequestBodyByID>;
+// using GetSmartDoorReq = SmartDoorCommRequest<RequestBodyByID>;
+using GetSmartDoorReq = SmartDoorCommRequest;
 
 // 2、获取门状态
 // {
@@ -110,7 +117,8 @@ using GetSmartDoorReq = SmartDoorCommRequest<RequestBodyByID>;
 // 		"resource_id":"xxx"(门状态测点id)
 // 	}
 // }
-using GetSmartDoorStateReq = SmartDoorCommRequest<RequestBodyByID>;
+// using GetSmartDoorStateReq = SmartDoorCommRequest<RequestBodyByID>;
+using GetSmartDoorStateReq = SmartDoorCommRequest;
 
 // 3、获取门配置
 // {
@@ -121,7 +129,8 @@ using GetSmartDoorStateReq = SmartDoorCommRequest<RequestBodyByID>;
 // 		"resource_id":"xxx"(门配置测点id)
 // 	}
 // }
-using GetSmartDoorConfigReq = SmartDoorCommRequest<RequestBodyByID>;
+// using GetSmartDoorConfigReq = SmartDoorCommRequest<RequestBodyByID>;
+using GetSmartDoorConfigReq = SmartDoorCommRequest;
 
 // 4、获取门禁卡
 // {
@@ -132,7 +141,8 @@ using GetSmartDoorConfigReq = SmartDoorCommRequest<RequestBodyByID>;
 // 		"resource_id":"xxx"(门禁卡测点id)
 // 	}
 // }
-using GetCardInfoReq = SmartDoorCommRequest<RequestBodyByID>;
+// using GetCardInfoReq = SmartDoorCommRequest<RequestBodyByID>;
+using GetCardInfoReq = SmartDoorCommRequest;
 
 // 5、控制门禁开关
 // {
@@ -147,7 +157,8 @@ using GetCardInfoReq = SmartDoorCommRequest<RequestBodyByID>;
 // ]
 // 	}
 // }
-using ControlDoorReq = SmartDoorCommRequest<RequestBodyByData<ControlDoor>>;
+// using ControlDoorReq = SmartDoorCommRequest<RequestBodyByData<ControlDoor>>;
+using ControlDoorReq = SmartDoorCommRequest;
 
 // 6、添加卡
 // {
@@ -167,7 +178,8 @@ using ControlDoorReq = SmartDoorCommRequest<RequestBodyByData<ControlDoor>>;
 // }
 // 	}
 // }
-using AddCardReq = SmartDoorCommRequest<RequestBodyByData<AddCard>>;
+// using AddCardReq = SmartDoorCommRequest<RequestBodyByData<AddCard>>;
+using AddCardReq = SmartDoorCommRequest;
 
 // 7、删除卡
 // {
@@ -182,7 +194,8 @@ using AddCardReq = SmartDoorCommRequest<RequestBodyByData<AddCard>>;
 // }
 // 	}
 // }
-using DelCardReq = SmartDoorCommRequest<RequestBodyByData<DelCard>>;
+// using DelCardReq = SmartDoorCommRequest<RequestBodyByData<DelCard>>;
+using DelCardReq = SmartDoorCommRequest;
 
 // 8、获取门禁事件
 // {
@@ -193,7 +206,8 @@ using DelCardReq = SmartDoorCommRequest<RequestBodyByData<DelCard>>;
 // 		"resource_id":"xxx"(门禁事件测点id)
 // 	}
 // }
-using GetSmartDoorEventReq = SmartDoorCommRequest<RequestBodyByID>;
+// using GetSmartDoorEventReq = SmartDoorCommRequest<RequestBodyByID>;
+using GetSmartDoorEventReq = SmartDoorCommRequest;
 
 // 9、门禁初始化
 // {
@@ -204,7 +218,8 @@ using GetSmartDoorEventReq = SmartDoorCommRequest<RequestBodyByID>;
 // 		"resource_id":"xxx"(门禁初始化测点id)
 // 	}
 // }
-using InitSmartDoorReq = SmartDoorCommRequest<RequestBodyByID>;
+// using InitSmartDoorReq = SmartDoorCommRequest<RequestBodyByID>;
+using InitSmartDoorReq = SmartDoorCommRequest;
 
 }  // namespace xboard
 }  // namespace xbrother

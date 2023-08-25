@@ -613,11 +613,43 @@ std::shared_ptr<UserData> CTCCServer::GetSOResInfo(const std::shared_ptr<UserDat
 std::shared_ptr<UserData> CTCCServer::GetSmartDoor(const std::shared_ptr<UserData>& req) {
   GetSmartDoorInfo reqInfo;
   req->GetObject(reqInfo);
-
   GetSmartDoorInfoAck respInfo;
   respInfo.SUID = reqInfo.SUID;
+  respInfo.Result = EnumResult::SUCCESS;
+  DeviceList<SmartDoorDevice> devierList;
 
   // todo
+  std::vector<std::pair<std::string, std::string>> vecDevices{{"0_3", "1160001"}};
+
+  for (auto& device : vecDevices) {
+    std::string strReq, strResp;
+    m_context->smartDoorMgr->GetSmartDoor(device.first, strResp);
+    std::cout << "get smartdoor:" << device.first << ",ret:" << strResp << std::endl;
+
+    nlohmann::json js = nlohmann::json::parse(strResp);
+    if (js.is_discarded() || !js.contains("data")) {
+      continue;
+    }
+    SmartDoorDevice smartDoorDevice;
+    smartDoorDevice.DeviceID = device.second;
+
+    auto jdData = js["data"];
+    smartDoorDevice.DoorMaxNo = std::to_string(jdData.size());
+
+    for (auto& doorData : jdData) {
+      if (!doorData.contains("door_no") || !doorData.contains("door_name")) continue;
+      SmartDoorValueInfo smartDoorVal;
+      smartDoorVal.CardType = 4;
+      smartDoorVal.DoorType = "CARD";
+      smartDoorVal.DoorNo = doorData["door_no"];
+      smartDoorVal.SmartDoorDes = doorData["door_name"];
+      smartDoorDevice.SmartDoorValue.push_back(smartDoorVal);
+    }
+    devierList.devices.push_back(smartDoorDevice);
+  }
+
+  respInfo.Result = EnumResult::SUCCESS;
+  respInfo.Values = devierList;
   return std::make_shared<UserData>(respInfo);
 }
 
@@ -627,8 +659,11 @@ std::shared_ptr<UserData> CTCCServer::SetSmartDoor(const std::shared_ptr<UserDat
 
   SetdSmartDoorInfoAck respInfo;
   respInfo.SUID = reqInfo.SUID;
+  respInfo.ActionID = reqInfo.ActionID;
+  respInfo.Device = reqInfo.Device.ID;
+  respInfo.Result = EnumResult::SUCCESS;
 
-  //todo
+  // todo
   return std::make_shared<UserData>(respInfo);
 }
 
