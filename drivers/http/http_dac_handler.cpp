@@ -3,49 +3,62 @@
 #include <nlohmann/json.hpp>
 #include "log/log.h"
 #include "protocol/http_command.h"
-// #include <cinatra.hpp>
+#include <absl/strings/str_split.h>
+#include "error_code.h"
 
 #include <chrono>
 
-int HttpDacHandler::Exec(const std::string& board_id, const std::string& params, std::string& result) {
+static std::string GetSpotId(std::shared_ptr<Board> board, const std::string& url) {
+  std::vector<std::string_view> actions = absl::StrSplit(url, absl::ByAnyChar("/"));
+  if (actions.size() != 2) {
+    return "";
+  }
+  auto action = actions[1];
+
+  std::string spot_id;
+  for (const auto& c : board->cmdById_) {
+    std::shared_ptr<HttpCommand> httpCmd = std::dynamic_pointer_cast<HttpCommand>(c.second);
+    auto reqPath = httpCmd->GetReqPath();
+    if (!httpCmd->spots_.empty() && reqPath.find(action) != std::string::npos) {
+      spot_id = httpCmd->spots_[0]->resource_id;
+      break;
+    }
+  }
+  return spot_id;
+}
+
+int HttpDacHandler::Exec(const std::string& board_id, const std::string& url, const std::string& params, std::string& result) {
   auto board = BoardManager::Instance().GetBoard(board_id);
   if (board == nullptr) {
-    return -1;
+    return AGENT_BOARD_ERROR;
+  }
+  std::vector<std::string_view> actions = absl::StrSplit(url, absl::ByAnyChar("/"));
+  if (actions.size() != 2) {
+    return PARAMS_ERROR;
   }
 
-  nlohmann::json js;
-  try {
-    js = nlohmann::json::parse(params);
-  } catch (const std::exception& e) {
-    Error("json parse failed! {}", params);
-    return -1;
-  }
-
-  auto spot_id = js.find("resource_id") == js.end() ? "" : js["resource_id"];
-  auto reqParams = js.find("data") == js.end() ? "" : js["data"].dump();
-  Info("Http AdvancedRPC spot id:{}, params:{}", spot_id, reqParams);
+  auto spot_id = GetSpotId(board, url);
   if (spot_id.empty()) {
-    Error("Spot id not exist, params:{}", params);
-    return -1;
+    return PARAMS_ERROR;
   }
 
   auto cmd_time = std::chrono::system_clock::now();
   auto cmd_start = std::chrono::time_point_cast<std::chrono::milliseconds>(cmd_time).time_since_epoch().count();
-  std::variant<int64_t, double, std::string> value = reqParams;
+  std::variant<int64_t, double, std::string> value = params;
   board->Control(spot_id, value);
 
   uint64_t cur_time = cmd_start;
   std::shared_ptr<Spot> spot = nullptr;
   for (const auto& c : board->cmdById_) {
-    std::shared_ptr<Command> cmd = std::dynamic_pointer_cast<Command>(c.second);
-    if (!cmd->spots_.empty() && cmd->spots_[0]->resource_id == spot_id) {
-      spot = cmd->spots_[0];
+    std::shared_ptr<HttpCommand> httpCmd = std::dynamic_pointer_cast<HttpCommand>(c.second);
+    if (!httpCmd->spots_.empty() && httpCmd->spots_[0]->resource_id == spot_id) {
+      spot = httpCmd->spots_[0];
       break;
     }
   }
   if (spot == nullptr) {
     Error("spot not found,spot id:{}", spot_id);
-    return -1;
+    return PARAMS_ERROR;
   }
 
   // 超过3秒请求超时
@@ -69,8 +82,7 @@ int HttpDacHandler::Exec(const std::string& board_id, const std::string& params,
   }
   if (result.empty()) {
     Error("Dac request timeout, spot id:{}, time elapsed:{}", spot_id, cur_time - cmd_start);
-    return -1;
+    return TRANSFER_RECV_TIMEOUT;
   }
-  Info("Dac request result:{}, time elapsed:{}", result, cur_time - cmd_start);
-  return 0;
+  return SUCCESS_X;
 }

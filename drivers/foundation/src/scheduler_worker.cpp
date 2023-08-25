@@ -58,7 +58,7 @@ int SchedulerWorker::Concurrency(int num) {
 }
 
 int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, int cmdNum) {
-  // if (cmdIdx < 0 || cmdNum < 1) return -1;  //分配的命令数量还不够1 直接退出
+  if (cmdIdx < 0 || cmdNum < 1) return -1;  //分配的命令数量还不够1 直接退出
   //创建 Tranfer
   auto transPtr = xbrother::transfer::CreateTransfer(tranferParam.c_str());
   if (transPtr == nullptr) {
