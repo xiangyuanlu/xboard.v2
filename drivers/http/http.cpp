@@ -166,7 +166,7 @@ HTTP_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url,
   } else if (url == "board/commands") {  //获取板卡的命令参数
     board->GetCommands(result);
   } else if (url.find("dac/") != std::string::npos) {  //门禁相关命令
-    return HttpDacHandler::Exec(board_id, params, result);
+    return HttpDacHandler::Exec(board_id, url, params, result);
   } else {
     result = "not found";
   }

@@ -5,5 +5,5 @@
 
 class HttpDacHandler{
 public:
-  static int Exec(const std::string& board_id, const std::string& params, std::string& result);
+  static int Exec(const std::string& board_id, const std::string& url, const std::string& params, std::string& result);
 };

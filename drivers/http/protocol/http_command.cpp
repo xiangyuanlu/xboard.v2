@@ -77,9 +77,13 @@ int HttpCommand::GetReqMethod() {
   return HttpType::TGet;
 }
 
+std::string HttpCommand::GetReqPath() {
+  auto httpReq = std::dynamic_pointer_cast<HttpRequestPacket>(request_);
+  return httpReq->reqPath_;
+}
+
 void HttpCommand::UpdateCmdBySpotVal(const std::string& spotId, const std::string& spotVal) {
   auto httpReq = std::dynamic_pointer_cast<HttpRequestPacket>(request_);
-  Info("httpReq->reqPath_:{}", httpReq->reqPath_);
   // 根据当前门禁事件结果更新下一次请求参数
   if (httpReq->reqPath_.find("/dac?action=get_event") != std::string::npos) {
     nlohmann::json js;
