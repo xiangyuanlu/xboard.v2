@@ -230,17 +230,17 @@ bool HNEPClient::UploadAlarms(std::vector<std::shared_ptr<TAlarm>> alarms) {
 }
 
 bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
-  auto toSendSize = alarms.size();
   UploadAlarmInfo reqInfo;
   reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
+  auto& sentAlarmList = reqInfo.Values.TAlarmList;
   for (auto alarmPtr : alarms) {
     //重传的告警,需要检查自己是否有标识过，防止推送其他客户端堆积的告警
-    if (AlarmReserved(alarmPtr->localID)) reqInfo.Values.TAlarmList.push_back(*alarmPtr);
+    if (AlarmReserved(alarmPtr->localID)) sentAlarmList.push_back(*alarmPtr);
   }
 
   //没有需要重传的告警,直接返回
-  if (reqInfo.Values.TAlarmList.empty()) {
-    OnFailedAlarmChecked(toSendSize);
+  if (sentAlarmList.empty()) {
+    OnFailedAlarmChecked(alarms.size());
     return true;
   }
 
@@ -250,7 +250,7 @@ bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
   //重传失败的告警，不需要再标记
   switch (sendResult) {
     case ResponseType::Success:
-      Info("bnorth: {} re-upload {} alarms to {} success", m_SCConf.name, toSendSize, m_SCConf.URL);
+      Info("bnorth: {} re-upload {} alarms to {} success", m_SCConf.name, sentAlarmList.size(), m_SCConf.URL);
       break;
     case ResponseType::ServerFailure:
       return false;
@@ -258,7 +258,9 @@ bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
       break;
   }
   //只要不是通信异常，都不再重传
-  for (auto& alarmInfo : reqInfo.Values.TAlarmList) MarkAlarmNoUsed(alarmInfo.localID);
+  for (auto& alarmInfo : sentAlarmList) MarkAlarmNoUsed(alarmInfo.localID);
+  //偏移指针移动到下一个位置
+  OnFailedAlarmChecked(alarms.size());
 
   return true;
 }

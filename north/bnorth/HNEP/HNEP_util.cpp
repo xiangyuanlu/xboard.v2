@@ -28,7 +28,7 @@ std::shared_ptr<TAlarm> EventInfo2TAlarmInfo(std::shared_ptr<EventInfo>& eventIn
   //使用guid+状态标识唯一ID
   if (Status::Born == eventInfo->state.status) {
     alarmInfo->localID = eventInfo->guid + '0';
-    alarmInfo->localID = alarmInfo->AlarmFlag = EnumFlag::BEGIN;
+    alarmInfo->AlarmFlag = EnumFlag::BEGIN;
   } else {
     alarmInfo->localID = eventInfo->guid + '1';
     alarmInfo->AlarmFlag = EnumFlag::END;
