@@ -295,7 +295,6 @@ void HNEPClient::Run() {
     return;
   }
   Info("bnorth: SUClient {} work on {}", m_SCConf.name, m_SCConf.URL);
-  m_clientState = BClientState::Serving;
 
   //启动其他持续业务
 
@@ -324,8 +323,10 @@ bool HNEPClient::Login() {
       //为我方湖南电力B接口做特殊配置(这个FailureCause应该是成功回包才对！)
       if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.FailureCause == "already login, repeated action") {
         Info("bnorth: SUClient {} LOGIN {} SUCCESS", m_SCConf.name, m_SCConf.URL);
+        m_clientState = BClientState::Serving;
         //重新登录时，不管是否是第一次登录，上报一次设备信息
         SendDevConfData();
+        return true;
       }
       Error("bnorth: SUClient {} LOGIN {} failed, FailureCause:{}", m_SCConf.name, m_SCConf.URL, ackInfo.FailureCause);
       return false;
