@@ -858,11 +858,12 @@ int NorthApp::createNorths() {
   std::shared_ptr<Northor> northor;
   NorthorConf* conf = nullptr;
   for (auto& it : idToNorthOption_) {
+    //如果某个北向创建失败，应该跳过而不是直接返回
     //根据协议类型找到北向代理配置
     conf = pluginMgr_->GetNorthorConfByProtocolName(it.second.protocol());
     if (conf == nullptr) {
       Error("GetNorthorConfByProtocolName protocol:{} failed:{}", it.second.protocol(), getErrMsg(ret));
-      return PARAMS_ERROR;
+      continue;
     }
 
     //如果北向代理未创建，则创建北向代理并初始化，否则返回创建过的北向代理
