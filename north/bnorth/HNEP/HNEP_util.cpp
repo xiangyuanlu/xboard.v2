@@ -29,14 +29,15 @@ std::shared_ptr<TAlarm> EventInfo2TAlarmInfo(std::shared_ptr<EventInfo>& eventIn
   if (Status::Born == eventInfo->state.status) {
     alarmInfo->localID = eventInfo->guid + '0';
     alarmInfo->AlarmFlag = EnumFlag::BEGIN;
+    alarmInfo->AlarmTime = util::GetLocalTime(eventInfo->state.createtime);
   } else {
     alarmInfo->localID = eventInfo->guid + '1';
     alarmInfo->AlarmFlag = EnumFlag::END;
+    alarmInfo->AlarmTime = util::GetLocalTime(eventInfo->state.recovetime);
   }
 
   alarmInfo->AlarmDesc = eventInfo->description;
   alarmInfo->AlarmLevel = EnumLevel(eventInfo->level);
-  alarmInfo->AlarmTime = util::GetLocalTime(eventInfo->state.createtime);
   alarmInfo->EventValue = atof(eventInfo->state.snapshot.c_str());
 
   return alarmInfo;
