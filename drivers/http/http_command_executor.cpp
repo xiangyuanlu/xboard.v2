@@ -66,6 +66,7 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       }
       auto spotParse = std::dynamic_pointer_cast<BinarySpotParser>(spot->spot_parser_);
       spotParse->RecaculateParam(0, size);
+      httpCmd->UpdateReqParams(spot->resource_id, buffer, size);
       if (spot->spot_parser_->Parse(buffer, size, result)) {
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
         spot->lastValue_ = result;
@@ -85,7 +86,6 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         sts_publish = XbrotherStatus::ErrorData;
         parseFailed = true;
       }
-
     } while (0);
 
     std::string valTxt;
@@ -101,7 +101,6 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         break;
     }
     valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
-    httpCmd->UpdateCmdBySpotVal(spot->resource_id, valTxt);
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();

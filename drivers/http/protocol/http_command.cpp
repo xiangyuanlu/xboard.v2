@@ -57,11 +57,7 @@ std::shared_ptr<ICommand> HttpCommand::Clone(std::variant<int64_t, double, std::
         break;
     }
     auto reqNew = std::dynamic_pointer_cast<HttpRequestPacket>(cmd->request_);
-    if (!args.empty()) {
-      reqNew->args = std::move(args);
-    } else {
-      reqNew->args = HttpContext::Instance().reqArgs[spot_id];
-    }
+    reqNew->args = std::move(args);
 
     return cmd;
   }
@@ -82,7 +78,11 @@ std::string HttpCommand::GetReqPath() {
   return httpReq->reqPath_;
 }
 
-void HttpCommand::UpdateCmdBySpotVal(const std::string& spotId, const std::string& spotVal) {
+void HttpCommand::UpdateReqParams(const std::string& spotId, unsigned char* buffer, int size) {
+  std::string spotVal;
+  for (int i = 0; i < size; i++) {
+    spotVal += buffer[i];
+  }
   auto httpReq = std::dynamic_pointer_cast<HttpRequestPacket>(request_);
   // 根据当前门禁事件结果更新下一次请求参数
   if (httpReq->reqPath_.find("/dac?action=get_event") != std::string::npos) {
@@ -96,13 +96,14 @@ void HttpCommand::UpdateCmdBySpotVal(const std::string& spotId, const std::strin
         return;
       }
       auto data = js["data"];
-      record_index = data["record_last_get"];
-      alarm_index = data["alarm_last_get"];
+      record_index = data["record_last_get"].get<int32_t>();
+      alarm_index = data["alarm_last_get"].get<int32_t>();
       // 为了保持与北向传入参数一致，这里手动组一个json字符串
       nlohmann::json argsJs;
       argsJs["record_index"] = record_index;
       argsJs["alarm_index"] = alarm_index;
-      HttpContext::Instance().reqArgs[spotId] = argsJs.dump();
+      // HttpContext::Instance().reqArgs[spotId] = argsJs.dump();
+      httpReq->args = argsJs.dump();
     } catch (const std::exception &e) {
       Error("parse json failed, args:{}", spotVal);
       return;

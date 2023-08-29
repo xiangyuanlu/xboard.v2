@@ -15,7 +15,7 @@ class HttpCommand : public Command {
 
   int GetReqMethod();
   std::string GetReqPath();
-  void UpdateCmdBySpotVal(const std::string& spotId, const std::string& spotVal);
+  void UpdateReqParams(const std::string& spotId, unsigned char* buffer, int size);
 
  private:
 };

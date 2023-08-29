@@ -27,7 +27,7 @@ class HttpRequestPacket : public PacketBase {
   std::string body_;
 
   private:
-  void UpdateReqVars();
+  void UpdateReqParams();
   void UpdateDacEventIndex();
   void UpdateDacTimeGroupNo();
 

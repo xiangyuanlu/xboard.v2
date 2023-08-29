@@ -134,6 +134,107 @@ inline static IntDoubleString JsonParser(const std::vector<std::string_view> &pa
   return value;
 }
 
+inline static int DacJsonParser(
+  const std::vector<std::string_view> &params,
+  const uint8_t *buf,
+  const int &size,
+  IntDoubleString &value)
+{
+  std::string jsonData;
+  for (int i = 0; i < size; i++) {
+    jsonData += buf[i];
+  }
+
+  try {
+    nlohmann::json js = nlohmann::json::parse(jsonData);
+
+    for (int i = 0; i < params.size(); ++i) {
+      // is array?
+      auto param = params[i];
+      if (param.find("[") != std::string::npos) {
+        auto str = (std::string)(param.substr(0, param.find("[")));
+        if (js.find(str) == js.end()) {
+          value = "Not exist";
+          return -1;
+        }
+        std::vector<std::string_view> substrs = absl::StrSplit(param, absl::ByAnyChar(R"([])"), absl::SkipEmpty());
+        if (substrs.size() != 2) {
+          value = "Params error";
+          return -1;
+        }
+
+        if (js[str].is_array()) {
+          if (substrs[1] == "@last") {
+            int size = js[str].size();
+            if (size == 0) {
+              value = jsonData;
+              return -1;
+            }
+            js = js[str][size - 1];
+          } else {
+            int i = 0;
+            int index = 0;
+            absl::SimpleAtoi(substrs[1], &index);
+            for (const auto &j : js[str]) {
+              if (i == index) {
+                js = j;
+                break;
+              }
+              ++i;
+            }
+          }
+          continue;
+        }
+      }
+      // is exist?
+      if (js.find(param) == js.end()) {
+        value = "Not exist";
+        return -1;
+      }
+      // is object?
+      if (js[std::string(param)].is_object()) {
+        js = js[std::string(param)];
+        continue;
+      }
+      // is number ?
+      if (js[std::string(param)].is_number_integer()) {
+        value = (int64_t)js[std::string(param)];
+        return 0;
+      }
+      // is float?
+      if (js[std::string(param)].is_number_float()) {
+        value = (double)js[std::string(param)];
+        return 0;
+      }
+      // is string?
+      if (js[std::string(param)].is_string()) {
+        auto strValue = (std::string)js[std::string(param)];
+        // 对字符串分割
+        if (i < params.size() - 1) {
+          std::vector<std::string_view> substr_indexs = absl::StrSplit(params[params.size()-1], absl::ByAnyChar(R"({@})"), absl::SkipEmpty());
+          if (substr_indexs.size() != 2) {
+            value = "Params error";
+            return -1;
+          }
+          int pos = 0;
+          int len = 0;
+          absl::SimpleAtoi(substr_indexs[0], &pos);
+          absl::SimpleAtoi(substr_indexs[1], &len);
+          strValue = strValue.substr(pos, len);
+        }
+        value = strValue;
+        return 0;
+      }
+    }
+  } catch (const std::exception &e) {
+    std::cerr << e.what() << '\n';
+    value = "json format error";
+    return -1;
+  }
+  value = "Type do not match";
+  return -1;
+}
+
 codecmanager &codecmanager::GetInstance() {
   static codecmanager codecmgr;
   return codecmgr;
@@ -4230,6 +4331,30 @@ void codecmanager::Init() {
 
       value = JsonParser(params, buf, param.count);
       return 0;
+    };
+
+    return bf;
+  };
+  /**
+   * @brief DacJsonParse json中的数据输出为int/float/string类型数据，对于门禁有些字段需要特殊处理
+   * @example
+   * @param buf
+   * @param params 需要寻找的字段
+   * @param value 生成的值为字符串
+   */
+  DecodeFuncMap["DacJsonParse"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    std::string tag;
+    for (const auto &a : args) {
+      if (!a.empty() && a != "DacJsonParse") {
+        tag = a;
+        break;
+      }
+    }
+    auto bf = [tag](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      std::vector<std::string_view> params = absl::StrSplit(tag, absl::ByAnyChar(R"(:：)"), absl::SkipEmpty());
+
+      auto ret = DacJsonParser(params, buf, param.count, value);
+      return ret;
     };
 
     return bf;

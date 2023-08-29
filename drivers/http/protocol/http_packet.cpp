@@ -12,11 +12,10 @@ int HttpRequestPacket::pack() {
     if (reqMethodStr == "POST") {
       auto bodyNew = absl::StrReplaceAll(body_, {{"set_value", args}});
       body_ = bodyNew;
-    } else {
-      UpdateReqVars();
     }
   }
 
+  UpdateReqParams();
   req_ = "http://" + ip_ + ":" + std::to_string(port_) + reqPath_;
   buf.assign(req_.begin(), req_.end());
 
@@ -24,7 +23,7 @@ int HttpRequestPacket::pack() {
 }
 int HttpRequestPacket::unpack() { return 0; }
 
-void HttpRequestPacket::UpdateReqVars() {
+void HttpRequestPacket::UpdateReqParams() {
   if (reqPath_.find("get_event") != std::string::npos) {
     UpdateDacEventIndex();
   } else if (reqPath_.find("get_timegroup") != std::string::npos) {
