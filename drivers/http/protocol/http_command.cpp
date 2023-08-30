@@ -102,7 +102,6 @@ void HttpCommand::UpdateReqParams(const std::string& spotId, unsigned char* buff
       nlohmann::json argsJs;
       argsJs["record_index"] = record_index;
       argsJs["alarm_index"] = alarm_index;
-      // HttpContext::Instance().reqArgs[spotId] = argsJs.dump();
       httpReq->args = argsJs.dump();
     } catch (const std::exception &e) {
       Error("parse json failed, args:{}", spotVal);

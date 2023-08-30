@@ -235,6 +235,75 @@ inline static int DacJsonParser(
   return -1;
 }
 
+static int DacCustomParser(
+  const std::vector<std::string_view> &params,
+  const uint8_t *buf,
+  const int &size,
+  IntDoubleString &value)
+{
+  if (params.size() != 1) {
+    value = "Params error";
+    return -1;
+  }
+
+  std::string jsonData;
+  for (int i = 0; i < size; i++) {
+    jsonData += buf[i];
+  }
+
+  try {
+    nlohmann::json js = nlohmann::json::parse(jsonData);
+    auto param = params[0];
+    int64_t res = 0;
+    if (param == "invalid_card_alarm" || param == "expired_card_alarm" || param == "illegal_card_alarm") {
+      auto recordJs = js["data"]["record"];
+      if (recordJs.size() > 0) {
+        auto lastRecordJs = recordJs[recordJs.size() - 1];
+        auto type = lastRecordJs["type"].get<int>();
+        res = (type == -2 || type == -1) ? 1 : 0;
+        value = res;
+      } else {
+        value = (int64_t)0;
+      }
+    } else if (param == "door_contact_alarm" || param == "door_lock_alarm" || param == "abnormal_open_alarm") {
+      auto alarmJs = js["data"]["alarm"];
+      if (alarmJs.size() > 0) {
+        auto lastAlarmJs = alarmJs[alarmJs.size() - 1];
+        auto type = lastAlarmJs["type"].get<int>();
+        if (param == "abnormal_open_alarm") {
+          res = type == 1 ? 1 : 0;
+          value = res;
+        } else {
+          res = (type == 0 || type == 2 || type == 3) ? 1 : 0;
+          value = res;
+        }
+      } else {
+        value = (int64_t)0;
+      }
+    } else if (param == "door_contact_state" || param == "door_lock_state") {
+      auto doorStateJs = js["data"];
+      if (doorStateJs.size() > 0) {
+        for (const auto& dsJs : doorStateJs) {
+          auto state = dsJs["state"].get<int>();
+          auto status = dsJs["status"].get<int>();
+          if (state == 0 /*打开*/ || status == 1 /*常开*/) {
+            res = 1;
+            break;
+          }
+        }
+        value = res;
+      }
+    }
+    return 0;
+  } catch (const std::exception &e) {
+    std::cerr << e.what() << '\n';
+    value = "json format error";
+    return -1;
+  }
+  value = "Type do not match";
+  return -1;
+}
+
 codecmanager &codecmanager::GetInstance() {
   static codecmanager codecmgr;
   return codecmgr;
@@ -4359,7 +4428,30 @@ void codecmanager::Init() {
 
     return bf;
   };
-}
+  /**
+   * @brief DacAlarmParse 需要对于门禁告警做一些特殊处理，以后门禁如果直接提供相关数据该方法可以去掉
+   * @example
+   * @param buf
+   * @param params 需要寻找的字段
+   * @param value 生成的值为字符串
+   */
+  DecodeFuncMap["DacCustomParse"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    std::string tag;
+    for (const auto &a : args) {
+      if (!a.empty() && a != "DacCustomParse") {
+        tag = a;
+        break;
+      }
+    }
+    auto bf = [tag](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      std::vector<std::string_view> params = absl::StrSplit(tag, absl::ByAnyChar(R"(:：)"), absl::SkipEmpty());
 
+      auto ret = DacCustomParser(params, buf, param.count, value);
+      return ret;
+    };
+
+    return bf;
+  };
+}
 }  // namespace codec
 }  // namespace drivers
