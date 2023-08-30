@@ -315,13 +315,21 @@ bool IsDateExpire(const std::string &date, int expire) {
   if (date.empty() || date.size() < sizeof("yyyymmdd") - 1) return false;
   auto now = std::chrono::system_clock::now();
   auto tt = std::chrono::system_clock::to_time_t(now);
-  auto tm = *std::localtime(&tt);
+  // auto tm = *std::localtime(&tt);
   // auto date = path.substr(path.size() - std::string("YYYYMMDDHHmm.xxx").size());
   auto YY = atoi(date.substr(0, 4).c_str());
   auto MM = atoi(date.substr(4, 2).c_str());
   auto DD = atoi(date.substr(6, 2).c_str());
 
   return IsDateExpire(YY, MM, DD, expire);
+}
+
+time_t String2Timestamp(const std::string &timeStr) {
+  std::tm tm{};
+  std::istringstream ss(timeStr);
+  ss >> std::get_time(&tm, "%Y-%m-%d %H:%M:%S");
+  if (ss.fail()) return -1;
+  return std::mktime(&tm);
 }
 
 }  // namespace util

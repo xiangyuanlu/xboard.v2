@@ -7,6 +7,7 @@
 #include "CTCC_server.h"
 #include "alarm/b_alarm_mgr.h"
 #include "ctcc_resource/CTCC_resource_mgr.h"
+#include "ctcc_smartdoor/ctcc_card_mgr.h"
 #include "resource/spot_cache.h"
 #include "smartdoor/smartdoor_mgr.h"
 #include "src/b_ftp_mgr.h"
@@ -31,11 +32,12 @@ class CTCCContext {
         ftpServerMgr(nullptr),
         server(nullptr),
         clientMgr(nullptr),
-        smartDoorMgr(nullptr) {}
+        smartDoorMgr(nullptr),
+        cardMgr(nullptr) {}
 
   CTCCContext(CTCCConf* incfg, SpotCache* inspotCache, CTCCResourceMgr* inresourceMgr, CTCCRuleDispatch* inruleMgr,
               BAlarmMgr* inalarmMgr, StorageMgr* instorageMgr, BFtpServerMgr* inftpServerMgr, CTCCServer* inserver,
-              CTCCClientCenter* inclientMgr, SmartDoorMgr* insmartDoorMgr)
+              CTCCClientCenter* inclientMgr, SmartDoorMgr* insmartDoorMgr, CTCCCardMgr* incardMgr)
       : cfg(incfg),
         spotCache(inspotCache),
         resourceMgr(inresourceMgr),
@@ -45,7 +47,8 @@ class CTCCContext {
         ftpServerMgr(inftpServerMgr),
         server(inserver),
         clientMgr(inclientMgr),
-        smartDoorMgr(insmartDoorMgr) {}
+        smartDoorMgr(insmartDoorMgr),
+        cardMgr(incardMgr) {}
 
   CTCCConf* cfg;                 //配置
   SpotCache* spotCache;          //测点
@@ -59,6 +62,7 @@ class CTCCContext {
   CTCCServer* server;           //服务端
   CTCCClientCenter* clientMgr;  //客户端
   SmartDoorMgr* smartDoorMgr;   //智能门禁
+  CTCCCardMgr* cardMgr;         //卡管理
 
  protected:
   void Clear();

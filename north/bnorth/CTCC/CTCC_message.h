@@ -294,6 +294,33 @@ struct SPConfigOptionInfo : public ISpotContainer<SpotAttr> {
   XPACK(X(F(ATTR), Type, SPID, OptionID));
 };
 
+// <Response TimeStamp="2023-08-28 16:05:28" Sign="A9549A5A38035CC45E6589A5E45E582041BCE10B8296A83F06ACEAD651B46921">
+//   <PK_Type>
+//     <Name>GET_SPCONFIGOPTION_ACK</Name>
+//     <Code>402</Code>
+//   </PK_Type>
+//   <Info>
+//     <SUID>CTZJ0123456</SUID>
+//     <Result>SUCCESS</Result>
+//     <FailureCode />
+//     <FailureCause />
+//     <Values>
+//       <DeviceList>
+//         <Device ID="2010001">
+//           <TConfigOption Type="2" SPID="12345" OptionID="0" />
+//           <TConfigOption Type="2" SPID="12346" OptionID="0" />
+//           <TConfigOption Type="2" SPID="12347" OptionID="0" />
+//           <TConfigOption Type="2" SPID="12348" OptionID="0" />
+//           <TConfigOption Type="4" SPID="12349" OptionID="0" />
+//           <TConfigOption Type="4" SPID="12350" OptionID="0" />
+//           <TConfigOption Type="4" SPID="12351" OptionID="0" />
+//           <TConfigOption Type="2" SPID="12352" OptionID="0" />
+//           <TConfigOption Type="4" SPID="12353" OptionID="0" />
+//         </Device>
+//       </DeviceList>
+//     </Values>
+//   </Info>
+// </Response>
 struct DeviceConfigOptionInfo {
   std::string ID;
   std::vector<SPConfigOptionInfo> TConfigOption;
@@ -410,14 +437,14 @@ struct SDoorAuthDataInfo {
 struct SetSmartDoorDevice {
   std::string ID;                                //智能门禁控制设备编码
   std::vector<SDoorAuthDataInfo> SDoorAuthData;  //智能门禁设备遥控、授权命令列表
-  XPACK(O(ID), A(SDoorAuthData, "xml:SDoorAuthData,vl@SDoorAuthData"));
+  XPACK(O(ID), A(SDoorAuthData, "xml:SDoorAuthData,sbs"));
 };
 struct SetdSmartDoorInfo {
   std::string SUID;        // FSU编码
   std::string ActionType;  //动作类型
   long ActionID;           //遥控、授权命令序号
   SetSmartDoorDevice Device;
-  XPACK(O(SUID, ActionType, ActionID, Device), A(Device, "xml:Device,sbs"));
+  XPACK(O(SUID, ActionType, ActionID), A(Device, "xml:Device,sbs"));
 };
 
 struct CommSmartDoorInfoAck {

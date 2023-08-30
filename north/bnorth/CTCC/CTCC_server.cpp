@@ -633,10 +633,10 @@ std::shared_ptr<UserData> CTCCServer::GetSmartDoor(const std::shared_ptr<UserDat
     SmartDoorDevice smartDoorDevice;
     smartDoorDevice.DeviceID = device.second;
 
-    auto jdData = js["data"];
-    smartDoorDevice.DoorMaxNo = std::to_string(jdData.size());
+    auto jsData = js["data"];
+    smartDoorDevice.DoorMaxNo = std::to_string(jsData.size());
 
-    for (auto& doorData : jdData) {
+    for (auto& doorData : jsData) {
       if (!doorData.contains("door_no") || !doorData.contains("door_name")) continue;
       SmartDoorValueInfo smartDoorVal;
       smartDoorVal.CardType = 4;
@@ -662,6 +662,12 @@ std::shared_ptr<UserData> CTCCServer::SetSmartDoor(const std::shared_ptr<UserDat
   respInfo.ActionID = reqInfo.ActionID;
   respInfo.Device = reqInfo.Device.ID;
   respInfo.Result = EnumResult::SUCCESS;
+
+  std::cout << "SetSmartDoor:"
+            << "action:" << reqInfo.ActionType << ","
+            << "SUID:" << reqInfo.SUID << ","
+            << "deviceID:" << reqInfo.Device.ID << ","
+            << "doorInfoSize:" << reqInfo.Device.SDoorAuthData.size() << std::endl;
 
   // todo
   return std::make_shared<UserData>(respInfo);

@@ -60,6 +60,8 @@ class CTCCCenter : public BPlatform {
 
   bool UpdateGlobalOption(const nlohmann::json& optionJson);
 
+  bool SmartDoorTest();
+
  private:
   CTCCContext m_context;                           //模块上下文
   CTCCApiHelper m_apiHelper;                       //平台接口
@@ -68,6 +70,7 @@ class CTCCCenter : public BPlatform {
   std::unique_ptr<CTCCServer> m_server;            //服务端
   std::unique_ptr<CTCCClientCenter> m_clientMgr;   //客户端
   std::unique_ptr<CTCCRuleDispatch> m_ruleMgr;     //告警、存储规则管理
+  std::unique_ptr<CTCCCardMgr> m_cardMgr;          //智能门禁年卡管理
 
   std::atomic<bool> initialized{false};  //已初始化的 PS：分段初始化，以减少不必要的卡顿
 };

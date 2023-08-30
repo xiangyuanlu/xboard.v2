@@ -1,0 +1,44 @@
+#pragma once
+#include <atomic>
+#include <condition_variable>
+#include <mutex>
+#include <string>
+#include <thread>
+
+#include "../CTCC/CTCC_message.h"
+
+namespace xbrother {
+namespace xboard {
+class CTCCCardMgr {
+ public:
+  CTCCCardMgr() = default;
+  ~CTCCCardMgr() = default;
+
+ public:
+  bool Start();
+  bool Stop();
+  bool AddCard(const std::string &deviceID, const SDoorAuthDataInfo &card);
+  bool DelCard(const std::string &cardNo);
+  bool UpdateCard(const std::string &deviceID, const SDoorAuthDataInfo &card);
+  bool GetCard(const std::string &cardNo, SDoorAuthDataInfo &card);
+  bool ParseFromFile();
+
+ private:
+  void ExpiredCradCheck();
+  bool Save2File();
+  int GetNearesExpiedTime();  //获取一个最近的过期时间
+  bool RemoveExpiedCard();
+
+ private:
+  // id = deviceID+"-"+cardCode
+  std::mutex m_cardOpMtx;
+  std::mutex m_checkMtx;
+  std::condition_variable m_checkVar;  //运行状态条件变量
+
+  const std::string m_filePath = "/home/xbrother/app/xtemplate/norths/CTCCBNorth/smartdoor_card.json";
+  std::unordered_map<std::string, SDoorAuthDataInfo> m_id2Card;
+  std::thread m_cardCheckThread;  //卡过期检测
+  std::atomic<bool> m_runFlag;    //运行状态。如果为false，停止所有活动
+};
+}  // namespace xboard
+}  // namespace xbrother
