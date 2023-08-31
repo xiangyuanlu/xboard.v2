@@ -27,7 +27,7 @@ int CTCCDacMgr::GetAllDoor(DeviceList<SmartDoorDevice>& deviceList) {
   // deviceList.devices.
   int ret = 0;
   for (auto& ridPair : m_idMap.m_rid2did) {
-    AdvanceRequestInfo req;
+    AdvanceInfo req;
     req.param = ridPair.first;
     req.url = DacRequestURL::GET_DOORPARA;
     std::string resp;
@@ -42,9 +42,9 @@ int CTCCDacMgr::GetAllDoor(DeviceList<SmartDoorDevice>& deviceList) {
 //智能门禁控制、授权
 bool CTCCDacMgr::SetDoorEvent(const SetSmartDoorInfo& setInfo) {
   //转化成相应的门禁请求数据，添加回调
-  AdvanceRequestInfo req;
+  AdvanceInfo req;
   // TODO:将setInfo转化成相应的req，解析返回的内容并通过client发送给SC
-  auto onResponse = [](const std::string& rid, const std::string& url, const std::string& respBody) {
+  auto onResponse = [setInfo](const AdvanceInfo& resp) {
 
   };
   return AddAsyncDacRequest({req, onResponse});

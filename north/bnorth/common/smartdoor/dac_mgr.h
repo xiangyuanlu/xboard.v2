@@ -7,31 +7,28 @@
 */
 #pragma once
 
+#include <atomic>
+#include <condition_variable>
 #include <functional>
 #include <memory>
 #include <shared_mutex>
+#include <thread>
 
 #include "abstract_dac.h"
-#include "third_party/xpack-1.0.2/xml.h"
 
 namespace xbrother {
 namespace xboard {
 
-struct AdvanceRequestInfo {
-  std::string param;        //参数，这里填写reid
-  std::string url;          //地址url，这里填写请求地址
-  std::string requestBody;  //请求参数放这里
-  XPACK(O(param, url, requestBody));
-};
-
 // 接口返回回调，参数：ResouceID，URL，ResponseBody
-using DacResponseFunc = std::function<void(const std::string&, const std::string&, const std::string&)>;
+using DacResponseFunc = std::function<void(const AdvanceInfo&)>;
 // Control等(一次性)异步请求事件，订阅返回结果
-using AsyncDacEvent = std::pair<AdvanceRequestInfo, DacResponseFunc>;
+using AsyncDacEvent = std::pair<AdvanceInfo, DacResponseFunc>;
 
 class DacMgr {
  public:
   bool Init();
+
+  void Start();
 
   void Clear();
 
@@ -40,7 +37,7 @@ class DacMgr {
  public:
   void AddDac(const std::string& rid, const std::shared_ptr<AbstractDac>& dacPtr);
 
-  int SyncDacRequest(const AdvanceRequestInfo& req, std::string& resp);
+  int SyncDacRequest(const AdvanceInfo& req, std::string& resp);
 
   bool AddAsyncDacRequest(const AsyncDacEvent& dacEvent);
 
@@ -52,12 +49,19 @@ class DacMgr {
   void ProcessOneTimeEvent();
 
  private:
+  void PublishResponse(const AdvanceInfo& resp);
+
+ private:
   std::unordered_map<std::string, std::shared_ptr<AbstractDac>> m_id2Dac;  // ResourceID-门禁控制器设备
   std::shared_mutex m_dacMtx;
   std::unordered_map<std::string, DacResponseFunc> m_name2Subscriber;  //周期门禁事件订阅者
-  std::mutex m_subscriberMtx;
+  std::shared_mutex m_subscriberMtx;
   std::vector<AsyncDacEvent> m_onceTimeEvents;  //一次性事件，允许重复添加
-  std::mutex m_oneTimeMtx;
+  std::mutex m_oneTimeMtx;                      //一次性事件锁
+  std::condition_variable m_noEmptyVar;         //一次性事件数组非空
+  std::atomic<bool> m_runFlag;                  //运行标识
+  std::mutex m_runMtx;                          //运行状态锁
+  std::condition_variable m_runVar;             //运行状态条件变量
 };
 
 }  // namespace xboard

@@ -7,7 +7,7 @@ namespace xboard {
 
 class HttpDac : public AbstractDac {
  public:
-  bool GetDacEvents(std::string& response) override;
+  bool GetDacEvents(AdvanceInfo& response) override;
 
  private:
   int m_recordIndex;  //当前已获取到的事件索引

@@ -5,7 +5,7 @@
 namespace xbrother {
 namespace xboard {
 
-bool HttpDac::GetDacEvents(std::string& response) {}
+bool HttpDac::GetDacEvents(AdvanceInfo& response) {}
 
 }  // namespace xboard
 }  // namespace xbrother
