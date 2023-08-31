@@ -10,7 +10,6 @@
 #include "internal/pkg/queue/queue.h"
 #include "resource/spot_cache.h"
 #include "storage/b_storage_mgr.h"
-#include "smartdoor/smartdoor_mgr.h"
 
 namespace xbrother {
 namespace xboard {
@@ -53,7 +52,6 @@ class BPlatform {
   std::unique_ptr<BAlarmMgr> m_alarmMgr;
   std::unique_ptr<StorageMgr> m_storageMgr;
   std::unique_ptr<BFtpServerMgr> m_ftpServerMgr;
-  std::unique_ptr<SmartDoorMgr> m_smartDoorMgr;
 
   //维护持久运行的线程，以防止多起
   std::thread m_valueThread;  // spotvalue处理线程

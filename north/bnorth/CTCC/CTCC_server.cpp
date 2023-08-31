@@ -624,7 +624,7 @@ std::shared_ptr<UserData> CTCCServer::GetSmartDoor(const std::shared_ptr<UserDat
   std::vector<std::pair<std::string, std::string>> vecDevices{{"0_3", "1160001"}};
 
   for (auto& device : vecDevices) {
-    std::string strReq, strResp;
+    /*std::string strReq, strResp;
     m_context->smartDoorMgr->GetSmartDoor(device.first, strResp);
     std::cout << "get smartdoor:" << device.first << ",ret:" << strResp << std::endl;
 
@@ -633,7 +633,7 @@ std::shared_ptr<UserData> CTCCServer::GetSmartDoor(const std::shared_ptr<UserDat
       continue;
     }
     SmartDoorDevice smartDoorDevice;
-    smartDoorDevice.DeviceID = device.second;
+    smartDoorDevice.ID = device.second;
 
     auto jsData = js["data"];
     smartDoorDevice.DoorMaxNo = std::to_string(jsData.size());
@@ -647,7 +647,7 @@ std::shared_ptr<UserData> CTCCServer::GetSmartDoor(const std::shared_ptr<UserDat
       smartDoorVal.SmartDoorDes = doorData["door_name"];
       smartDoorDevice.SmartDoorValue.push_back(smartDoorVal);
     }
-    devierList.devices.push_back(smartDoorDevice);
+    devierList.devices.push_back(smartDoorDevice);*/
   }
 
   respInfo.Result = EnumResult::SUCCESS;

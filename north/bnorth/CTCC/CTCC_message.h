@@ -8,7 +8,7 @@ PS：
 #include <nlohmann/json.hpp>
 
 #include "CTCC_define.h"
-#include "dac/ctcc_dac_define.h"
+#include "ctcc_dac/ctcc_dac_define.h"
 #include "resource/resource_container.h"
 #include "third_party/xpack-1.0.2/xml.h"
 
@@ -398,7 +398,7 @@ struct SmartDoorDevice {
   std::string ID;                     //门禁控制器设备ID
   std::string DoorMaxNo;              //
   std::vector<SDoor> SmartDoorValue;  //门配置
-  XPACK(X(F(ATTR), DeviceID, DoorMaxNo), A(SmartDoorValue, "xml:SmartDoorValue,sbs"));
+  XPACK(X(F(ATTR), ID, DoorMaxNo), A(SmartDoorValue, "xml:SmartDoorValue,sbs"));
 };
 
 using GetSmartDoorAckInfo = CommonACKInfo<DeviceList<SmartDoorDevice>>;

@@ -30,7 +30,6 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   m_resourceMgr = std::make_shared<CTCCResourceMgr>();
   m_ruleMgr = std::make_unique<CTCCRuleDispatch>();
   m_alarmMgr = std::make_unique<BAlarmMgr>();
-  m_smartDoorMgr = std::make_unique<SmartDoorMgr>();
   m_cardMgr = std::make_unique<CTCCCardMgr>();
 
   m_context.spotCache = &m_spotCache;
@@ -40,12 +39,10 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   m_context.ruleMgr = m_ruleMgr.get();
   m_context.storageMgr = m_storageMgr.get();
   m_context.alarmMgr = m_alarmMgr.get();
-  m_context.smartDoorMgr = m_smartDoorMgr.get();
   m_context.cardMgr = m_cardMgr.get();
 
   if (!m_resourceMgr->Init(&m_context)) return CONFIG_ERROR;
   m_alarmMgr->Init(m_pl);
-  m_smartDoorMgr->Init(m_pl);
   m_apiHelper.Init(&m_context);
   m_ruleMgr->Init(&m_context);
 
@@ -214,7 +211,7 @@ bool CTCCCenter::SmartDoorTest() {
   std::string deviceID1 = "1111111";
   std::string deviceID2 = "2222222";
   std::string deviceID3 = "3333333";
-  SDoorAuthDataInfo card;
+  SCardAuth card;
   card.DoorNo = 1;
   card.CardNumber = 78;
   card.CardCode = "CA1546";
@@ -228,7 +225,7 @@ bool CTCCCenter::SmartDoorTest() {
 
   // m_cardMgr->ParseFromFile();
 
-  // SDoorAuthDataInfo outCard1, outCard2, outCard3;
+  // SCardAuth outCard1, outCard2, outCard3;
   // std::string cardNo1 = deviceID1 + "-" + card.CardCode;
   // std::string cardNo2 = deviceID2 + "-" + card.CardCode;
   // std::string cardNo3 = deviceID3 + "-" + card.CardCode;

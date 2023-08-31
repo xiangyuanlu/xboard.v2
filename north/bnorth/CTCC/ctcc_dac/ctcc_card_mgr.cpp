@@ -35,7 +35,7 @@ bool CTCCCardMgr::Stop() {
   if (m_cardCheckThread.joinable()) m_cardCheckThread.join();
   return true;
 }
-bool CTCCCardMgr::AddCard(const std::string &deviceID, const SDoorAuthDataInfo &card) {
+bool CTCCCardMgr::AddCard(const std::string &deviceID, const SCardAuth &card) {
   //
   {
     std::unique_lock<std::mutex> lock(m_cardOpMtx);
@@ -60,7 +60,7 @@ bool CTCCCardMgr::DelCard(const std::string &cardNo) {
   m_checkVar.notify_one();
   return find;
 }
-bool CTCCCardMgr::UpdateCard(const std::string &deviceID, const SDoorAuthDataInfo &card) {
+bool CTCCCardMgr::UpdateCard(const std::string &deviceID, const SCardAuth &card) {
   //
   {
     std::unique_lock<std::mutex> lock(m_cardOpMtx);
@@ -71,7 +71,7 @@ bool CTCCCardMgr::UpdateCard(const std::string &deviceID, const SDoorAuthDataInf
   return true;
 }
 
-bool CTCCCardMgr::GetCard(const std::string &cardNo, SDoorAuthDataInfo &card) {
+bool CTCCCardMgr::GetCard(const std::string &cardNo, SCardAuth &card) {
   //
   std::unique_lock<std::mutex> lock(m_cardOpMtx);
   auto it = m_id2Card.find(cardNo);
@@ -143,7 +143,7 @@ bool CTCCCardMgr::ParseFromFile() {
           !cfg.contains("StartDate") || !cfg.contains("EndDate") || !cfg.contains("OtherData")) {
         continue;
       }
-      SDoorAuthDataInfo cardInfo;
+      SCardAuth cardInfo;
       std::string key = cfg["key"];
       cardInfo.DoorNo = cfg["DoorNo"];
       cardInfo.CardNumber = cfg["CardNumber"];
