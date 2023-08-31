@@ -220,21 +220,24 @@ bool CTCCCenter::SmartDoorTest() {
   card.CardCode = "CA1546";
   card.OtherData = "";
   card.StartDate = "2023-8-30 19:35:00";
-  card.EndDate = "2023-8-31 19.33.00";
+  card.EndDate = "2023-8-31 19:33:00";
 
   // m_cardMgr->AddCard(deviceID1, card);
   // m_cardMgr->AddCard(deviceID2, card);
   // m_cardMgr->AddCard(deviceID3, card);
 
-  m_cardMgr->ParseFromFile();
+  // m_cardMgr->ParseFromFile();
 
-  SDoorAuthDataInfo outCard1, outCard2, outCard3;
-  std::string cardNo1 = deviceID1 + "-" + card.CardCode;
-  std::string cardNo2 = deviceID2 + "-" + card.CardCode;
-  std::string cardNo3 = deviceID3 + "-" + card.CardCode;
-  m_cardMgr->GetCard(cardNo1, outCard1);
-  m_cardMgr->GetCard(cardNo2, outCard2);
-  m_cardMgr->GetCard(cardNo3, outCard3);
+  // SDoorAuthDataInfo outCard1, outCard2, outCard3;
+  // std::string cardNo1 = deviceID1 + "-" + card.CardCode;
+  // std::string cardNo2 = deviceID2 + "-" + card.CardCode;
+  // std::string cardNo3 = deviceID3 + "-" + card.CardCode;
+  // m_cardMgr->GetCard(cardNo1, outCard1);
+  // m_cardMgr->GetCard(cardNo2, outCard2);
+  // m_cardMgr->GetCard(cardNo3, outCard3);
+
+  m_cardMgr->Init();
+  m_cardMgr->Start();
 
   return true;
 }

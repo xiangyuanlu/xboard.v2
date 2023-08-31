@@ -34,6 +34,37 @@ enum class OpenMode {
   CardOrPassword = 3    // 3-卡或密码（门的密码）
 };
 
+enum class ActionType {
+  OPEN,
+  CLOSE,
+  RESET,
+  ADDUSER,
+  REMOVEUSER,
+};
+
+enum class OpenMetlod {
+  PLATFORM = 0,  //平台开门
+  ROBOT = 2,     //机器开门
+  AI = 3,        //人脸识别开门
+};
+
+enum class DoorState {
+  CLOSE = 0,     //关门
+  OPEN,          //开门
+  NORMAL_OPEN,   //常开
+  NORMAL_CLOSE,  //常关
+};
+
+enum class DoorBlock {
+  NOT_BLOCK = 0,  //解除封锁
+  BLOCK,          //封锁
+};
+
+enum class CardFlag {
+  NORMAL = 0,  //正常
+  DISABLE,     //停用
+};
+
 struct HttpDACCard {
   std::string card_no;    //门禁IC卡号
   std::string password;   //密码

@@ -15,6 +15,7 @@ class CTCCCardMgr {
   ~CTCCCardMgr() = default;
 
  public:
+  bool Init();
   bool Start();
   bool Stop();
   bool AddCard(const std::string &deviceID, const SDoorAuthDataInfo &card);
@@ -26,7 +27,7 @@ class CTCCCardMgr {
  private:
   void ExpiredCradCheck();
   bool Save2File();
-  int GetNearesExpiedTime();  //获取一个最近的过期时间
+  time_t GetNearesExpiedTime();  //获取一个最近的过期时间
   bool RemoveExpiedCard();
 
  private:
