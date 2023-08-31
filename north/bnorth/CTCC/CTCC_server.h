@@ -62,6 +62,8 @@ class CTCCServer : public SoapServer {
 
   std::shared_ptr<UserData> SetSmartDoor(const std::shared_ptr<UserData>& req);
 
+  std::shared_ptr<UserData> GetSmartDoorUser(const std::shared_ptr<UserData>& req);
+
  private:
   CTCCContext* m_context;
 };

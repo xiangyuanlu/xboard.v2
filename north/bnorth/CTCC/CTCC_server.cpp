@@ -150,6 +150,8 @@ void CTCCServer::InitRoute() {
                      std::bind(&CTCCServer::GetSmartDoor, this, std::placeholders::_1));
   m_router->AddRoute("SET_SMARTDOOR", {"SET_SMARTDOOR_ACK", "1203"},
                      std::bind(&CTCCServer::SetSmartDoor, this, std::placeholders::_1));
+  m_router->AddRoute("GET_SMARTDOORUSER", {"GET_SMARTDOORUSER_ACK", "1209"},
+                     std::bind(&CTCCServer::GetSmartDoorUser, this, std::placeholders::_1));
 }
 
 void CTCCServer::InitMessageProxy() {
@@ -613,7 +615,7 @@ std::shared_ptr<UserData> CTCCServer::GetSOResInfo(const std::shared_ptr<UserDat
 std::shared_ptr<UserData> CTCCServer::GetSmartDoor(const std::shared_ptr<UserData>& req) {
   GetSmartDoorInfo reqInfo;
   req->GetObject(reqInfo);
-  GetSmartDoorInfoAck respInfo;
+  GetSmartDoorAckInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
   respInfo.Result = EnumResult::SUCCESS;
   DeviceList<SmartDoorDevice> devierList;
@@ -654,13 +656,14 @@ std::shared_ptr<UserData> CTCCServer::GetSmartDoor(const std::shared_ptr<UserDat
 }
 
 std::shared_ptr<UserData> CTCCServer::SetSmartDoor(const std::shared_ptr<UserData>& req) {
-  SetdSmartDoorInfo reqInfo;
+  //门禁控制、加删卡等，指定客户端去订阅结果回调
+  SetSmartDoorInfo reqInfo;
   req->GetObject(reqInfo);
 
-  SetdSmartDoorInfoAck respInfo;
+  SetSmartDoorAckInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
   respInfo.ActionID = reqInfo.ActionID;
-  respInfo.Device = reqInfo.Device.ID;
+  respInfo.DeviceID = reqInfo.Device.ID;
   respInfo.Result = EnumResult::SUCCESS;
 
   std::cout << "SetSmartDoor:"
@@ -671,6 +674,10 @@ std::shared_ptr<UserData> CTCCServer::SetSmartDoor(const std::shared_ptr<UserDat
 
   // todo
   return std::make_shared<UserData>(respInfo);
+}
+
+std::shared_ptr<UserData> CTCCServer::GetSmartDoorUser(const std::shared_ptr<UserData>& req) {
+  //获取门禁授权信息，指定客户端去订阅结果回调
 }
 
 }  // namespace xboard
