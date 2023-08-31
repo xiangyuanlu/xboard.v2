@@ -368,6 +368,8 @@ std::string MqttClient::StringForRegister(std::string& sLocalIp) {
     sHardWare = "彩虹C02-PRO";
   } else if (sHardWare == "RBC02-PHX") {
     sHardWare = "彩虹C02凤凰端子";
+  } else if (type == "FSU-AGO1") {
+    hardware = "彩虹C02-AGO1";
   } else if (sHardWare == "RBA02") {
     sHardWare = "彩虹A02";
   } else {
