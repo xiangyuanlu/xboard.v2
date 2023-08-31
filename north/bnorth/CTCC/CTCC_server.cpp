@@ -612,46 +612,23 @@ std::shared_ptr<UserData> CTCCServer::SetSUReboot(const std::shared_ptr<UserData
 
 std::shared_ptr<UserData> CTCCServer::GetSOResInfo(const std::shared_ptr<UserData>& req) { return nullptr; }
 
+//获取所有门配置信息
 std::shared_ptr<UserData> CTCCServer::GetSmartDoor(const std::shared_ptr<UserData>& req) {
-  GetSmartDoorInfo reqInfo;
-  req->GetObject(reqInfo);
   GetSmartDoorAckInfo respInfo;
-  respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = EnumResult::SUCCESS;
-  DeviceList<SmartDoorDevice> devierList;
+  respInfo.SUID = m_context->cfg->localInfoConf.SUID;
 
-  // todo
-  std::vector<std::pair<std::string, std::string>> vecDevices{{"0_3", "1160001"}};
-
-  for (auto& device : vecDevices) {
-    std::string strReq, strResp;
-    m_context->smartDoorMgr->GetSmartDoor(device.first, strResp);
-    std::cout << "get smartdoor:" << device.first << ",ret:" << strResp << std::endl;
-
-    nlohmann::json js = nlohmann::json::parse(strResp);
-    if (js.is_discarded() || !js.contains("data")) {
-      continue;
-    }
-    SmartDoorDevice smartDoorDevice;
-    smartDoorDevice.DeviceID = device.second;
-
-    auto jsData = js["data"];
-    smartDoorDevice.DoorMaxNo = std::to_string(jsData.size());
-
-    for (auto& doorData : jsData) {
-      if (!doorData.contains("door_no") || !doorData.contains("door_name")) continue;
-      SmartDoorValueInfo smartDoorVal;
-      smartDoorVal.CardType = 4;
-      smartDoorVal.DoorType = "CARD";
-      smartDoorVal.DoorNo = doorData["door_no"];
-      smartDoorVal.SmartDoorDes = doorData["door_name"];
-      smartDoorDevice.SmartDoorValue.push_back(smartDoorVal);
-    }
-    devierList.devices.push_back(smartDoorDevice);
+  DeviceList<SmartDoorDevice> deviceList;
+  auto ret = m_context->dacMgr->GetAllDoor(deviceList);
+  if (SUCCESS_X == ret) {
+    respInfo.Result = EnumResult::SUCCESS;
+    respInfo.Values = deviceList;
+  } else {
+    respInfo.Result = EnumResult::FAILURE;
+    respInfo.FailureCause = getErrMsg(ret);
+    // todo 区分错误类型
+    respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
   }
 
-  respInfo.Result = EnumResult::SUCCESS;
-  respInfo.Values = devierList;
   return std::make_shared<UserData>(respInfo);
 }
 

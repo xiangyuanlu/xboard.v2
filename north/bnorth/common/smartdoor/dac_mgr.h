@@ -25,9 +25,9 @@ struct AdvanceRequestInfo {
 };
 
 // 接口返回回调，参数：ResouceID，URL，ResponseBody
-using ResponseCallback = std::function<void(const std::string&, const std::string&, const std::string&)>;
+using DacResponseFunc = std::function<void(const std::string&, const std::string&, const std::string&)>;
 // Control等(一次性)异步请求事件，订阅返回结果
-using AsyncDacEvent = std::pair<AdvanceRequestInfo, ResponseCallback>;
+using AsyncDacEvent = std::pair<AdvanceRequestInfo, DacResponseFunc>;
 
 class DacMgr {
  public:
@@ -44,7 +44,7 @@ class DacMgr {
 
   bool AddAsyncDacRequest(const AsyncDacEvent& dacEvent);
 
-  void SubscribeLoopEvent(const std::string& name, const ResponseCallback& subscriberFunc);
+  void SubscribeLoopEvent(const std::string& name, const DacResponseFunc& subscriberFunc);
 
  protected:
   void ProcessLoopEvent();
@@ -54,7 +54,7 @@ class DacMgr {
  private:
   std::unordered_map<std::string, std::shared_ptr<AbstractDac>> m_id2Dac;  // ResourceID-门禁控制器设备
   std::shared_mutex m_dacMtx;
-  std::unordered_map<std::string, ResponseCallback> m_name2Subscriber;  //周期门禁事件订阅者
+  std::unordered_map<std::string, DacResponseFunc> m_name2Subscriber;  //周期门禁事件订阅者
   std::mutex m_subscriberMtx;
   std::vector<AsyncDacEvent> m_onceTimeEvents;  //一次性事件，允许重复添加
   std::mutex m_oneTimeMtx;

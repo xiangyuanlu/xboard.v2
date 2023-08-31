@@ -27,6 +27,8 @@ class CTCCDacMgr : public DacMgr {
  public:
   int GetAllDoor(DeviceList<SmartDoorDevice>& deviceList);
 
+  bool SetDoorEvent(const SetSmartDoorInfo& setInfo);
+
  private:
   void OnResourceReplaced(size_t);
 

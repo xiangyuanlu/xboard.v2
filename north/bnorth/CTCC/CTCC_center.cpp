@@ -30,22 +30,18 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   m_resourceMgr = std::make_shared<CTCCResourceMgr>();
   m_ruleMgr = std::make_unique<CTCCRuleDispatch>();
   m_alarmMgr = std::make_unique<BAlarmMgr>();
-  m_smartDoorMgr = std::make_unique<SmartDoorMgr>();
-  m_cardMgr = std::make_unique<CTCCCardMgr>();
 
   m_context.spotCache = &m_spotCache;
+  m_context.dacMgr = &m_dacMgr;
   m_context.cfg = m_cfg.get();
   m_context.resourceMgr = m_resourceMgr.get();
   m_context.clientMgr = m_clientMgr.get();
   m_context.ruleMgr = m_ruleMgr.get();
   m_context.storageMgr = m_storageMgr.get();
   m_context.alarmMgr = m_alarmMgr.get();
-  m_context.smartDoorMgr = m_smartDoorMgr.get();
-  m_context.cardMgr = m_cardMgr.get();
 
   if (!m_resourceMgr->Init(&m_context)) return CONFIG_ERROR;
   m_alarmMgr->Init(m_pl);
-  m_smartDoorMgr->Init(m_pl);
   m_apiHelper.Init(&m_context);
   m_ruleMgr->Init(&m_context);
 

@@ -32,7 +32,22 @@ int CTCCDacMgr::GetAllDoor(DeviceList<SmartDoorDevice>& deviceList) {
     req.url = DacRequestURL::GET_DOORPARA;
     std::string resp;
     ret = SyncDacRequest(req, resp);
+    if (ret != 0) return ret;
+    // TODO:将resp转化成相应的门数据
+    //  deviceList.devices.emplace_back();
   }
+  return ret;
+}
+
+//智能门禁控制、授权
+bool CTCCDacMgr::SetDoorEvent(const SetSmartDoorInfo& setInfo) {
+  //转化成相应的门禁请求数据，添加回调
+  AdvanceRequestInfo req;
+  // TODO:将setInfo转化成相应的req，解析返回的内容并通过client发送给SC
+  auto onResponse = [](const std::string& rid, const std::string& url, const std::string& respBody) {
+
+  };
+  return AddAsyncDacRequest({req, onResponse});
 }
 
 //当资源刷新时，检查该设备是否为门禁控制器设备并加载

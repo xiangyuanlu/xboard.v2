@@ -21,12 +21,14 @@ int DacMgr::SyncDacRequest(const AdvanceRequestInfo& req, std::string& resp) {}
 
 //添加异步事件(指定某个门禁控制器)
 bool DacMgr::AddAsyncDacRequest(const AsyncDacEvent& dacEvent) {
+  if (!dacEvent.second) return false;
   std::lock_guard<std::mutex> locker(m_oneTimeMtx);
   m_onceTimeEvents.emplace_back(dacEvent);
+  return true;
 }
 
 //添加周期事件订阅者(对所有门禁控制器)
-void DacMgr::SubscribeLoopEvent(const std::string& name, const ResponseCallback& subscriberFunc) {
+void DacMgr::SubscribeLoopEvent(const std::string& name, const DacResponseFunc& subscriberFunc) {
   if (subscriberFunc) {
     std::lock_guard<std::mutex> locker(m_subscriberMtx);
     m_name2Subscriber[name] = subscriberFunc;
