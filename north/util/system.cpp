@@ -27,7 +27,7 @@ float FormatBlockSize(const string &src, const string &unit) {
 string System::GetMachineType() {
   if (CanAccess("/dev/fb0")) {
     return "XBM";
-  } else if (File::Exist("/dev/i2c-1") && !File::Exist("/dev/i2c-0")) {
+  } else if (CanAccess("/dev/i2c-1") && !CanAccess("/dev/i2c-0")) {
     return "FSU-AGO1";
   } else if (CanAccess("/dev/i2c-5")) {
     return "RBC02-PRO";
