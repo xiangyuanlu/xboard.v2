@@ -35,6 +35,8 @@ class DacMgr {
 
   void Clear();
 
+  bool Empty();
+
  public:
   void AddDac(const std::string& rid, const std::shared_ptr<AbstractDac>& dacPtr);
 

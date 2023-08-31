@@ -8,7 +8,7 @@
 
 #include "CTCC_message.h"
 #include "ctcc_dac_define.h"
-#include "resource/resource_proxy.h"
+#include "ctcc_dac_id_map.h"
 #include "smartdoor/dac_mgr.h"
 
 namespace xbrother {
@@ -24,19 +24,17 @@ class CTCCDacMgr : public DacMgr {
 
   void Clear();
 
-  bool FilterResource(const DeviceProxy<std::vector<std::string>>& deviceSpots);
-
  public:
-  bool GetAllDoor(DeviceList<SmartDoorDevice>& deviceList);
+  int GetAllDoor(DeviceList<SmartDoorDevice>& deviceList);
 
  private:
+  void OnResourceReplaced(size_t);
+
   void CheckCard();
 
  private:
   DacConf* m_cfg;
-  std::unordered_map<std::string, std::string> m_did2rid;
-  std::unordered_map<std::string, std::string> m_rid2did;
-  std::shared_mutex m_idMtx;
+  CTCCDacIDMap m_idMap;
   std::unordered_map<std::string, std::unordered_map<std::string, SCardAuth>> m_cards;  // DeviceID-CardCode-SCardAuth
   std::shared_mutex m_cardMtx;
 };

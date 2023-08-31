@@ -7,6 +7,8 @@ bool DacMgr::Init() {}
 
 void DacMgr::Clear() {}
 
+bool DacMgr::Empty() {}
+
 //添加一个门禁控制器设备
 void DacMgr::AddDac(const std::string& rid, const std::shared_ptr<AbstractDac>& dacPtr) {
   if (!dacPtr) return;

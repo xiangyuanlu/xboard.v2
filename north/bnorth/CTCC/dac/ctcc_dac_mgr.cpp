@@ -1,6 +1,10 @@
 
 #include "ctcc_dac_mgr.h"
 
+#include "CTCC_center.h"
+#include "smartdoor/http/http_dac.h"
+#include "smartdoor/http/http_dac_define.h"
+
 namespace xbrother {
 namespace xboard {
 
@@ -13,12 +17,35 @@ void CTCCDacMgr::Start() {}
 
 void CTCCDacMgr::Stop() {}
 
-void CTCCDacMgr::Clear() {}
+void CTCCDacMgr::Clear() {
+  m_idMap.Clear();
+  DacMgr::Clear();
+}
 
-//检查该设备是否为门禁控制器设备并加载
-bool CTCCDacMgr::FilterResource(const DeviceProxy<std::vector<std::string>>& deviceSpots) {}
+//获取所有门禁控制器下的门
+int CTCCDacMgr::GetAllDoor(DeviceList<SmartDoorDevice>& deviceList) {
+  // deviceList.devices.
+  int ret = 0;
+  for (auto& ridPair : m_idMap.m_rid2did) {
+    AdvanceRequestInfo req;
+    req.param = ridPair.first;
+    req.url = DacRequestURL::GET_DOORPARA;
+    std::string resp;
+    ret = SyncDacRequest(req, resp);
+  }
+}
 
-bool CTCCDacMgr::GetAllDoor(DeviceList<SmartDoorDevice>& deviceList) {}
+//当资源刷新时，检查该设备是否为门禁控制器设备并加载
+void CTCCDacMgr::OnResourceReplaced(size_t) {
+  //目前只使用网络型门禁控制器
+  // TODO 根据我方实际七段设备类型决定门禁控制器类型
+  CTCCCenter::GetInstance().Context()->resourceMgr->GetAllResource(m_idMap);
+  if (m_idMap.Empty()) return;
+  std::shared_lock<std::shared_mutex> locker(m_idMap.m_idMtx);
+  for (auto& idPair : m_idMap.m_rid2did) {
+    AddDac(idPair.first, std::make_shared<HttpDac>());
+  }
+}
 
 //每个周期检查一次时间组和卡
 void CTCCDacMgr::CheckCard() {}

@@ -15,6 +15,37 @@ struct DacConf {
   XPACK(O(cardType, cardCycle_s, eventCycle_ms, deviceHLTypes));
 };
 
+enum class ActionType {
+  OPEN,
+  CLOSE,
+  RESET,
+  ADDUSER,
+  REMOVEUSER,
+};
+
+enum class OpenMetlod {
+  PLATFORM = 0,  //平台开门
+  ROBOT = 2,     //机器开门
+  AI = 3,        //人脸识别开门
+};
+
+enum class DoorState {
+  CLOSE = 0,     //关门
+  OPEN,          //开门
+  NORMAL_OPEN,   //常开
+  NORMAL_CLOSE,  //常关
+};
+
+enum class DoorBlock {
+  NOT_BLOCK = 0,  //解除封锁
+  BLOCK,          //封锁
+};
+
+enum class CardFlag {
+  NORMAL = 0,  //正常
+  DISABLE,     //停用
+};
+
 //门
 struct SDoor {
   short CardType;            //门禁卡读卡字节数
