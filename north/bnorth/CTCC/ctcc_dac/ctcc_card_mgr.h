@@ -5,7 +5,7 @@
 #include <string>
 #include <thread>
 
-#include "../CTCC/CTCC_message.h"
+#include "ctcc_dac_define.h"
 
 namespace xbrother {
 namespace xboard {
@@ -15,18 +15,19 @@ class CTCCCardMgr {
   ~CTCCCardMgr() = default;
 
  public:
+  bool Init();
   bool Start();
   bool Stop();
-  bool AddCard(const std::string &deviceID, const SDoorAuthDataInfo &card);
+  bool AddCard(const std::string &deviceID, const SCardAuth &card);
   bool DelCard(const std::string &cardNo);
-  bool UpdateCard(const std::string &deviceID, const SDoorAuthDataInfo &card);
-  bool GetCard(const std::string &cardNo, SDoorAuthDataInfo &card);
+  bool UpdateCard(const std::string &deviceID, const SCardAuth &card);
+  bool GetCard(const std::string &cardNo, SCardAuth &card);
   bool ParseFromFile();
 
  private:
   void ExpiredCradCheck();
   bool Save2File();
-  int GetNearesExpiedTime();  //获取一个最近的过期时间
+  time_t GetNearesExpiedTime();  //获取一个最近的过期时间
   bool RemoveExpiedCard();
 
  private:
@@ -36,7 +37,7 @@ class CTCCCardMgr {
   std::condition_variable m_checkVar;  //运行状态条件变量
 
   const std::string m_filePath = "/home/xbrother/app/xtemplate/norths/CTCCBNorth/smartdoor_card.json";
-  std::unordered_map<std::string, SDoorAuthDataInfo> m_id2Card;
+  std::unordered_map<std::string, SCardAuth> m_id2Card;
   std::thread m_cardCheckThread;  //卡过期检测
   std::atomic<bool> m_runFlag;    //运行状态。如果为false，停止所有活动
 };

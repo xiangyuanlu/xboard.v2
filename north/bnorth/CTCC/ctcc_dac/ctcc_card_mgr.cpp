@@ -7,16 +7,25 @@
 #include <iomanip>
 #include <nlohmann/json.hpp>
 
+#include "pkg/util/log/log.h"
 #include "pkg/util/system/system.h"
 
 namespace xbrother {
 namespace xboard {
+bool CTCCCardMgr::Init() {
+  if (ParseFromFile()) {
+    Error("bnorth:parse card config file error");
+    return false;
+  }
+  return true;
+}
 
 bool CTCCCardMgr::Start() {
   if (m_runFlag) Stop();
   std::thread th(&CTCCCardMgr::ExpiredCradCheck, this);
   pthread_setname_np(th.native_handle(), "ExpiredCradCheck");
   m_cardCheckThread.swap(th);
+  m_runFlag = true;
   return true;
 }
 
@@ -26,33 +35,43 @@ bool CTCCCardMgr::Stop() {
   if (m_cardCheckThread.joinable()) m_cardCheckThread.join();
   return true;
 }
-bool CTCCCardMgr::AddCard(const std::string &deviceID, const SDoorAuthDataInfo &card) {
+bool CTCCCardMgr::AddCard(const std::string &deviceID, const SCardAuth &card) {
   //
-  std::unique_lock<std::mutex> lock(m_cardOpMtx);
-  m_id2Card[deviceID + "-" + card.CardCode] = card;
+  {
+    std::unique_lock<std::mutex> lock(m_cardOpMtx);
+    m_id2Card[deviceID + "-" + card.CardCode] = card;
+  }
   Save2File();
+  m_checkVar.notify_one();
   return true;
 }
 bool CTCCCardMgr::DelCard(const std::string &cardNo) {
   //
-  std::unique_lock<std::mutex> lock(m_cardOpMtx);
-  auto it = m_id2Card.find(cardNo);
-  if (it != m_id2Card.end()) {
-    m_id2Card.erase(it);
-    Save2File();
-    return true;
+  bool find = false;
+  {
+    std::unique_lock<std::mutex> lock(m_cardOpMtx);
+    auto it = m_id2Card.find(cardNo);
+    find = it != m_id2Card.end();
+    if (find) {
+      m_id2Card.erase(it);
+      Save2File();
+    }
   }
-  return false;
+  m_checkVar.notify_one();
+  return find;
 }
-bool CTCCCardMgr::UpdateCard(const std::string &deviceID, const SDoorAuthDataInfo &card) {
+bool CTCCCardMgr::UpdateCard(const std::string &deviceID, const SCardAuth &card) {
   //
-  std::unique_lock<std::mutex> lock(m_cardOpMtx);
-  m_id2Card[deviceID + "-" + card.CardCode] = card;
+  {
+    std::unique_lock<std::mutex> lock(m_cardOpMtx);
+    m_id2Card[deviceID + "-" + card.CardCode] = card;
+  }
   Save2File();
+  m_checkVar.notify_one();
   return true;
 }
 
-bool CTCCCardMgr::GetCard(const std::string &cardNo, SDoorAuthDataInfo &card) {
+bool CTCCCardMgr::GetCard(const std::string &cardNo, SCardAuth &card) {
   //
   std::unique_lock<std::mutex> lock(m_cardOpMtx);
   auto it = m_id2Card.find(cardNo);
@@ -102,18 +121,21 @@ bool CTCCCardMgr::Save2File() {
 bool CTCCCardMgr::ParseFromFile() {
   //
   if (access(m_filePath.c_str(), F_OK) != F_OK) {
+    Error("bnorth: {} file not exist!", m_filePath);
     return false;
   }
 
   nlohmann::json jsCfg;
   std::ifstream file(m_filePath);
   if (!file.is_open()) {
+    Error("bnorth: {} file open error", m_filePath);
     return false;
   }
 
   try {
     file >> jsCfg;
     if (jsCfg.is_discarded()) {
+      Error("bnorth: {} parse error", m_filePath);
       return false;
     }
     for (auto &cfg : jsCfg) {
@@ -121,7 +143,7 @@ bool CTCCCardMgr::ParseFromFile() {
           !cfg.contains("StartDate") || !cfg.contains("EndDate") || !cfg.contains("OtherData")) {
         continue;
       }
-      SDoorAuthDataInfo cardInfo;
+      SCardAuth cardInfo;
       std::string key = cfg["key"];
       cardInfo.DoorNo = cfg["DoorNo"];
       cardInfo.CardNumber = cfg["CardNumber"];
@@ -132,6 +154,7 @@ bool CTCCCardMgr::ParseFromFile() {
       m_id2Card[key] = cardInfo;
     }
   } catch (const std::exception &e) {
+    Error("bnorth: {} parse error", m_filePath);
     return false;
   }
   return true;
@@ -141,6 +164,7 @@ void CTCCCardMgr::ExpiredCradCheck() {
   while (m_runFlag) {
     if (RemoveExpiedCard()) Save2File();
     auto sleepTime = GetNearesExpiedTime();
+    Info("bnorth:the next card will expire in {} seconds.", sleepTime);
     {
       std::unique_lock<std::mutex> lock(m_checkMtx);
       if (!m_runFlag) break;
@@ -149,16 +173,14 @@ void CTCCCardMgr::ExpiredCradCheck() {
   }
 }
 
-int CTCCCardMgr::GetNearesExpiedTime() {
+time_t CTCCCardMgr::GetNearesExpiedTime() {
   std::time_t nearesExpiedTime = std::numeric_limits<std::time_t>::max();
   auto curTime = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
   for (auto &[key, card] : m_id2Card) {
     auto timeStamp = xbrother::util::String2Timestamp(card.EndDate);
     nearesExpiedTime = std::min(nearesExpiedTime, timeStamp);
   }
-
-  auto sleepDuration = std::chrono::seconds(nearesExpiedTime - curTime);
-  return curTime;
+  return nearesExpiedTime - curTime;
 }
 
 }  // namespace xboard

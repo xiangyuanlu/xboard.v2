@@ -37,8 +37,6 @@ target_sources(${TARGET_NAME} PRIVATE
 ./storage/b_storage_db_helper.cpp
 ./storage/b_storage_data_convert.cpp
 
-./smartdoor/smartdoor_mgr.cpp
-
 )
 
 target_compile_definitions(${TARGET_NAME} PUBLIC "CMAKE_INCLUDE_NORTH")

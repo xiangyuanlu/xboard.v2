@@ -29,7 +29,7 @@ target_sources(${TARGET_NAME} PRIVATE
 ./ctcc_storage/ctcc_storage_mgr.cpp
 ./ctcc_file/ctcc_file_xml.cpp
 
-./ctcc_smartdoor/ctcc_card_mgr.cpp
+./ctcc_dac/ctcc_card_mgr.cpp
 )
 
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -45,6 +45,6 @@ target_include_directories(${TARGET_NAME} PRIVATE
 )
 
 # 打包用
-set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/CTCC/libs")
+ set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/CTCC/libs")
 # 调试用
-# set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")
+#set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")
