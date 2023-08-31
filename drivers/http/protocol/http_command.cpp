@@ -10,7 +10,6 @@
 
 #include "http_packet.h"
 #include "log/log.h"
-#include "http_context.h"
 
 HttpCommand::HttpCommand(CommandType mode, const std::string &reqMethod, const std::string &reqPath, const std::string &ip, const int &port,
                          const std::string &body, const std::string &check) {

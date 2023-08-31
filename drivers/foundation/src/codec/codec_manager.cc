@@ -134,108 +134,7 @@ inline static IntDoubleString JsonParser(const std::vector<std::string_view> &pa
   return value;
 }
 
-inline static int DacJsonParser(
-  const std::vector<std::string_view> &params,
-  const uint8_t *buf,
-  const int &size,
-  IntDoubleString &value)
-{
-  std::string jsonData;
-  for (int i = 0; i < size; i++) {
-    jsonData += buf[i];
-  }
-
-  try {
-    nlohmann::json js = nlohmann::json::parse(jsonData);
-
-    for (int i = 0; i < params.size(); ++i) {
-      // is array?
-      auto param = params[i];
-      if (param.find("[") != std::string::npos) {
-        auto str = (std::string)(param.substr(0, param.find("[")));
-        if (js.find(str) == js.end()) {
-          value = "Not exist";
-          return -1;
-        }
-        std::vector<std::string_view> substrs = absl::StrSplit(param, absl::ByAnyChar(R"([])"), absl::SkipEmpty());
-        if (substrs.size() != 2) {
-          value = "Params error";
-          return -1;
-        }
-
-        if (js[str].is_array()) {
-          if (substrs[1] == "@last") {
-            int size = js[str].size();
-            if (size == 0) {
-              value = jsonData;
-              return -1;
-            }
-            js = js[str][size - 1];
-          } else {
-            int i = 0;
-            int index = 0;
-            absl::SimpleAtoi(substrs[1], &index);
-            for (const auto &j : js[str]) {
-              if (i == index) {
-                js = j;
-                break;
-              }
-              ++i;
-            }
-          }
-          continue;
-        }
-      }
-      // is exist?
-      if (js.find(param) == js.end()) {
-        value = "Not exist";
-        return -1;
-      }
-      // is object?
-      if (js[std::string(param)].is_object()) {
-        js = js[std::string(param)];
-        continue;
-      }
-      // is number ?
-      if (js[std::string(param)].is_number_integer()) {
-        value = (int64_t)js[std::string(param)];
-        return 0;
-      }
-      // is float?
-      if (js[std::string(param)].is_number_float()) {
-        value = (double)js[std::string(param)];
-        return 0;
-      }
-      // is string?
-      if (js[std::string(param)].is_string()) {
-        auto strValue = (std::string)js[std::string(param)];
-        // 对字符串分割
-        if (i < params.size() - 1) {
-          std::vector<std::string_view> substr_indexs = absl::StrSplit(params[params.size()-1], absl::ByAnyChar(R"({@})"), absl::SkipEmpty());
-          if (substr_indexs.size() != 2) {
-            value = "Params error";
-            return -1;
-          }
-          int pos = 0;
-          int len = 0;
-          absl::SimpleAtoi(substr_indexs[0], &pos);
-          absl::SimpleAtoi(substr_indexs[1], &len);
-          strValue = strValue.substr(pos, len);
-        }
-        value = strValue;
-        return 0;
-      }
-    }
-  } catch (const std::exception &e) {
-    std::cerr << e.what() << '\n';
-    value = "json format error";
-    return -1;
-  }
-  value = "Type do not match";
-  return -1;
-}
-
-static int DacCustomParser(
+static int DacJsonParser(
   const std::vector<std::string_view> &params,
   const uint8_t *buf,
   const int &size,
@@ -245,63 +144,104 @@ static int DacCustomParser(
     value = "Params error";
     return -1;
   }
+  auto param = params[0];
 
   std::string jsonData;
   for (int i = 0; i < size; i++) {
     jsonData += buf[i];
   }
 
+  nlohmann::json js;
   try {
-    nlohmann::json js = nlohmann::json::parse(jsonData);
-    auto param = params[0];
-    int64_t res = 0;
-    if (param == "invalid_card_alarm" || param == "expired_card_alarm" || param == "illegal_card_alarm") {
-      auto recordJs = js["data"]["record"];
-      if (recordJs.size() > 0) {
-        auto lastRecordJs = recordJs[recordJs.size() - 1];
-        auto type = lastRecordJs["type"].get<int>();
-        res = (type == -2 || type == -1) ? 1 : 0;
-        value = res;
-      } else {
-        value = (int64_t)0;
-      }
-    } else if (param == "door_contact_alarm" || param == "door_lock_alarm" || param == "abnormal_open_alarm") {
-      auto alarmJs = js["data"]["alarm"];
-      if (alarmJs.size() > 0) {
-        auto lastAlarmJs = alarmJs[alarmJs.size() - 1];
-        auto type = lastAlarmJs["type"].get<int>();
-        if (param == "abnormal_open_alarm") {
-          res = type == 1 ? 1 : 0;
-          value = res;
-        } else {
-          res = (type == 0 || type == 2 || type == 3) ? 1 : 0;
-          value = res;
-        }
-      } else {
-        value = (int64_t)0;
-      }
-    } else if (param == "door_contact_state" || param == "door_lock_state") {
-      auto doorStateJs = js["data"];
-      if (doorStateJs.size() > 0) {
-        for (const auto& dsJs : doorStateJs) {
-          auto state = dsJs["state"].get<int>();
-          auto status = dsJs["status"].get<int>();
-          if (state == 0 /*打开*/ || status == 1 /*常开*/) {
-            res = 1;
-            break;
-          }
-        }
-        value = res;
-      }
-    }
-    return 0;
+    js = nlohmann::json::parse(jsonData);
   } catch (const std::exception &e) {
     std::cerr << e.what() << '\n';
     value = "json format error";
     return -1;
   }
-  value = "Type do not match";
-  return -1;
+
+  int64_t resInt = 0;
+  if (param.find("swipe") != std::string::npos) { // 刷卡时间
+    auto recordJs = js["data"]["record"];
+    if (recordJs.size() > 0) {
+      auto lastRecordJs = recordJs[recordJs.size() - 1];
+      auto time = lastRecordJs["time"].get<std::string>();
+      if (param == "swipe_time_year") { // 年
+        value = time.substr(0, 4);
+      } else if (param == "swipe_time_month") { // 月
+        value = time.substr(5, 2);
+      } else if (param == "swipe_time_day") { // 日
+        value = time.substr(8, 2);
+      } else if (param == "swipe_time_hour") { // 时
+        value = time.substr(11, 2);
+      } else if (param == "swipe_time_minute") { // 分
+        value = time.substr(14, 2);
+      } else if (param == "swipe_time_month") { // 秒
+        value = time.substr(17, 2);
+      } else if (param == "swipe_type") { // 刷卡标志
+        resInt = lastRecordJs["type"].get<int>();
+        value = resInt;
+      } else if (param == "swipe_direction") { // 进出门标志
+        resInt = lastRecordJs["direction"].get<int>();
+        value = resInt;
+      }
+    } else {
+      return -1;
+    }
+  } else if (param.find("dac_time") != std::string::npos) { // 门禁时间
+    auto time = js["data"]["current_time"].get<std::string>();
+    if (param == "dac_time_year") {
+      value = time.substr(0, 4);
+    } else if (param == "dac_time_month") {
+      value = time.substr(4, 2);
+    } else if (param == "dac_time_day") {
+      value = time.substr(6, 2);
+    } else if (param == "dac_time_hour") {
+      value = time.substr(9, 2);
+    } else if (param == "dac_time_minute") {
+      value = time.substr(11, 2);
+    } else if (param == "dac_time_second") {
+      value = time.substr(13, 2);
+    }
+  } else if (param == "invalid_card_alarm" || param == "expired_card_alarm" || param == "illegal_card_alarm") {  // 门禁卡告警
+    auto recordJs = js["data"]["record"];
+    if (recordJs.size() > 0) {
+      auto lastRecordJs = recordJs[recordJs.size() - 1];
+      auto type = lastRecordJs["type"].get<int>();
+      resInt = (type == -2 || type == -1) ? 1 : 0;
+      value = resInt;
+    } else {
+      return -1;
+    }
+  } else if (param == "door_contact_alarm" || param == "door_lock_alarm" || param == "abnormal_open_alarm") { // 门禁告警
+    auto alarmJs = js["data"]["alarm"];
+    if (alarmJs.size() > 0) {
+      auto lastAlarmJs = alarmJs[alarmJs.size() - 1];
+      auto type = lastAlarmJs["type"].get<int>();
+      if (param == "abnormal_open_alarm") {
+        resInt = type == 1 ? 1 : 0;
+      } else {
+        resInt = (type == 0 || type == 2 || type == 3) ? 1 : 0;
+      }
+      value = resInt;
+    } else {
+      return -1;
+    }
+  } else if (param == "door_contact_state" || param == "door_lock_state") { // 门磁/门锁状态
+    auto doorStateJs = js["data"];
+    if (doorStateJs.size() > 0) {
+      for (const auto& dsJs : doorStateJs) {
+        auto state = dsJs["state"].get<int>();
+        auto status = dsJs["status"].get<int>();
+        if (state == 0 /*打开*/ || status == 1 /*常开*/) {
+          resInt = 1;
+          break;
+        }
+      }
+    }
+    value = resInt;
+  }
+  return 0;
 }
 
 codecmanager &codecmanager::GetInstance() {
@@ -4423,30 +4363,6 @@ void codecmanager::Init() {
       std::vector<std::string_view> params = absl::StrSplit(tag, absl::ByAnyChar(R"(:：)"), absl::SkipEmpty());
 
       auto ret = DacJsonParser(params, buf, param.count, value);
-      return ret;
-    };
-
-    return bf;
-  };
-  /**
-   * @brief DacAlarmParse 需要对于门禁告警做一些特殊处理，以后门禁如果直接提供相关数据该方法可以去掉
-   * @example
-   * @param buf
-   * @param params 需要寻找的字段
-   * @param value 生成的值为字符串
-   */
-  DecodeFuncMap["DacCustomParse"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
-    std::string tag;
-    for (const auto &a : args) {
-      if (!a.empty() && a != "DacCustomParse") {
-        tag = a;
-        break;
-      }
-    }
-    auto bf = [tag](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-      std::vector<std::string_view> params = absl::StrSplit(tag, absl::ByAnyChar(R"(:：)"), absl::SkipEmpty());
-
-      auto ret = DacCustomParser(params, buf, param.count, value);
       return ret;
     };
 
