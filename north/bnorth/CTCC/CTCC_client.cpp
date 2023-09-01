@@ -588,7 +588,9 @@ bool CTCCClient::SendFactotyConfig() {
 }
 
 //当智能门禁事件发生时，上报事件
-void CTCCClient::OnDacResponse(const AdvanceInfo& resp) {}
+void CTCCClient::OnDacResponse(const AdvanceInfo& resp) {
+  if (!m_runFlag) return;
+}
 
 //传入报文类型和参数,创建一个请求消息(调试用)
 SoapMessage CTCCClient::CreateRequestMsg(const std::string& pkType, const nlohmann::json& args) {

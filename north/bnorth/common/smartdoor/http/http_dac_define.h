@@ -6,6 +6,8 @@
 namespace xbrother {
 namespace xboard {
 
+#define HTTP_DAC_SUCCESS 0
+
 //门禁AdvanceRPCSouth请求URL
 class DacRequestURL {
  public:
@@ -104,7 +106,7 @@ struct ControlDoor {
 //门禁接口response
 template <typename T = void>
 struct HttpDacResponse {
-  std::string err_code;
+  int err_code;
   std::string err_msg;
   T data;
   XPACK(O(err_code, err_msg, data));
@@ -112,7 +114,7 @@ struct HttpDacResponse {
 
 template <>
 struct HttpDacResponse<void> {
-  std::string err_code;
+  int err_code;
   std::string err_msg;
   XPACK(O(err_code, err_msg));
 };

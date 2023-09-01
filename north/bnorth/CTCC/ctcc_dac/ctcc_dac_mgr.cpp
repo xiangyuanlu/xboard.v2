@@ -11,6 +11,8 @@ namespace xboard {
 bool CTCCDacMgr::Init(DacConf* cfg) {
   if (!cfg) return false;
   m_cfg = cfg;
+  SubscribeLoopEvent();
+  return true;
 }
 
 void CTCCDacMgr::Start() {}
@@ -43,10 +45,28 @@ int CTCCDacMgr::GetAllDoor(DeviceList<SmartDoorDevice>& deviceList) {
 bool CTCCDacMgr::SetDoorEvent(const SetSmartDoorInfo& setInfo) {
   //转化成相应的门禁请求数据，添加回调
   AdvanceInfo req;
+  if (!SetReq2AnvanceInfo(setInfo, req)) return false;
   // TODO:将setInfo转化成相应的req，解析返回的内容并通过client发送给SC
   auto onResponse = [setInfo](const AdvanceInfo& resp) {
-
+    HttpDacResponse httpResp;
+    xpack102::json::decode(resp.body, httpResp);
+    CommSmartDoorSetInfo reqInfo;
+    reqInfo.SUID = setInfo.SUID;
+    reqInfo.ActionID = setInfo.ActionID;
+    reqInfo.DeviceID = setInfo.Device.ID;
+    if (HTTP_DAC_SUCCESS == httpResp.err_code) {
+      reqInfo.Result = EnumResult::SUCCESS;
+    } else {
+      reqInfo.Result = EnumResult::FAILURE;
+      reqInfo.FailureCode = EnmuFailure::OTHER_ERROR;
+      reqInfo.FailureCause = httpResp.err_msg;
+    }
+    //发送给每个客户端
+    for (auto clientPair : CTCCCenter::GetInstance().Context()->clientMgr->GetAllClients()) {
+      clientPair.second->SendDoorEvent(reqInfo);
+    }
   };
+
   return AddAsyncDacRequest({req, onResponse});
 }
 
@@ -62,8 +82,13 @@ void CTCCDacMgr::OnResourceReplaced(size_t) {
   }
 }
 
+//自己订阅事件，转化参数对象，分发到各个客户端
+void CTCCDacMgr::OnRecvDacEvent(const AdvanceInfo& resp) {}
+
 //每个周期检查一次时间组和卡
 void CTCCDacMgr::CheckCard() {}
+
+bool CTCCDacMgr::SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {}
 
 }  // namespace xboard
 }  // namespace xbrother

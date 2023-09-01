@@ -32,7 +32,11 @@ class CTCCDacMgr : public DacMgr {
  private:
   void OnResourceReplaced(size_t);
 
+  void OnRecvDacEvent(const AdvanceInfo& resp);
+
   void CheckCard();
+
+  bool SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo);
 
  private:
   DacConf* m_cfg;

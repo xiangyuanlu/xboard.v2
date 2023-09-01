@@ -641,15 +641,13 @@ std::shared_ptr<UserData> CTCCServer::SetSmartDoor(const std::shared_ptr<UserDat
   respInfo.SUID = reqInfo.SUID;
   respInfo.ActionID = reqInfo.ActionID;
   respInfo.DeviceID = reqInfo.Device.ID;
-  respInfo.Result = EnumResult::SUCCESS;
+  if (m_context->dacMgr->SetDoorEvent(reqInfo)) {
+    respInfo.Result = EnumResult::SUCCESS;
+  } else {
+    respInfo.Result = EnumResult::FAILURE;
+    respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
+  }
 
-  std::cout << "SetSmartDoor:"
-            << "action:" << reqInfo.ActionType << ","
-            << "SUID:" << reqInfo.SUID << ","
-            << "deviceID:" << reqInfo.Device.ID << ","
-            << "doorInfoSize:" << reqInfo.Device.SDoorAuthData.size() << std::endl;
-
-  // todo
   return std::make_shared<UserData>(respInfo);
 }
 

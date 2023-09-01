@@ -73,6 +73,8 @@ class CTCCClient : public BClient, public FailedAlarmRecorder {
 
   bool ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInfos);
 
+  void SendSmartDoor(const SendSmartDoorInfo& reqInfo);
+
   bool CommandLog(const std::string& reqArgs, std::string& result);
 
   bool AskSchemeconfig();
