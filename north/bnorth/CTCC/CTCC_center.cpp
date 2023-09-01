@@ -30,7 +30,6 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   m_resourceMgr = std::make_shared<CTCCResourceMgr>();
   m_ruleMgr = std::make_unique<CTCCRuleDispatch>();
   m_alarmMgr = std::make_unique<BAlarmMgr>();
-  m_cardMgr = std::make_unique<CTCCCardMgr>();
 
   m_context.spotCache = &m_spotCache;
   m_context.dacMgr = &m_dacMgr;
@@ -40,7 +39,6 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   m_context.ruleMgr = m_ruleMgr.get();
   m_context.storageMgr = m_storageMgr.get();
   m_context.alarmMgr = m_alarmMgr.get();
-  m_context.cardMgr = m_cardMgr.get();
 
   if (!m_resourceMgr->Init(&m_context)) return CONFIG_ERROR;
   m_apiHelper.Init(&m_context);
@@ -233,8 +231,8 @@ bool CTCCCenter::SmartDoorTest() {
   // m_cardMgr->GetCard(cardNo2, outCard2);
   // m_cardMgr->GetCard(cardNo3, outCard3);
 
-  m_cardMgr->Init();
-  m_cardMgr->Start();
+  // m_cardMgr->Init();
+  // m_cardMgr->Start();
 
   return true;
 }

@@ -68,8 +68,8 @@ enum class CardFlag {
 };
 
 struct HttpDACCard {
-  std::string card_no;    //门禁IC卡号
-  std::string password;   //密码
+  std::string card_no;    //门禁IC卡号(上层下发)
+  std::string password;   //密码(4-10位的数字)
   std::string user_name;  //卡号使用者用户名
   CardFlag card_flag;     //卡号标记：0-正常；1-停用
   int group_no;           //时间组号
@@ -95,12 +95,17 @@ struct DelCard {
   XPACK(O(card_no));
 };
 
-struct ControlDoor {
+struct DoorInfo {
   int door;                //门编号(门id)
   DoorState state;         //开关状态，0-关闭；1-开启；2-常开；3-常闭
   DoorBlock block;         //封锁状态：0-解除封锁；1-封锁
   OpenMetlod open_method;  //开门方式：0-平台开门（缺省值）；2-机器开门；3-人脸识别开门，
   XPACK(O(door, state, block, open_method));
+};
+
+struct ControlDoors {
+  std::vector<DoorInfo> doorStates;
+  XPACK(O(doorStates));
 };
 
 //门禁接口response

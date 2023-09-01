@@ -465,22 +465,22 @@ struct GetSmartDoorUserInfo {
 using GetSmartDoorUserAckInfo = CommSmartDoorSetInfo;
 
 struct SendSmartDoorUserInfo {
-  std::string SUID;        // FSU编码
-  std::string ActionType;  //动作类型
-  long ActionID;           //遥控、授权命令序号
-  long EndNumber;          //本报返回的最大用户卡序号
-  short IsComplete;        //本包已上报所有用户时为1，否则为0
+  std::string SUID;      // FSU编码
+  std::string DeviceID;  //智能门禁控制设备编码
+  long ActionID;         //遥控、授权命令序号
+  long EndNumber;        //本报返回的最大用户卡序号
+  short IsComplete;      //本包已上报所有用户时为1，否则为0
   std::vector<SCardAuth> SDoorAuthDataList;
   XPACK(O(SUID, ActionType, ActionID, EndNumber, IsComplete),
         A(SDoorAuthDataList, "xml:SDoorAuthDataList,vl@SDoorAuthData"));
 };
 
 struct SendSmartDoorUserAckInfo {
-  std::string SUID;        // FSU编码
-  std::string ActionType;  //动作类型
-  long ActionID;           //遥控、授权命令序号
-  long EndNumber;          //本报返回的最大用户卡序号
-  short IsComplete;        //本包已上报所有用户时为1，否则为0
+  std::string SUID;      // FSU编码
+  std::string DeviceID;  //智能门禁控制设备编码
+  long ActionID;         //遥控、授权命令序号
+  long EndNumber;        //本报返回的最大用户卡序号
+  short IsComplete;      //本包已上报所有用户时为1，否则为0
   std::string Result;
   XPACK(O(SUID, ActionType, ActionID, EndNumber, IsComplete, Result));
 };

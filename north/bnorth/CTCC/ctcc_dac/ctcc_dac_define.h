@@ -6,6 +6,15 @@
 namespace xbrother {
 namespace xboard {
 
+class ActionType {
+ public:
+  constexpr static const char* OPEND = "OPEND";
+  constexpr static const char* CLOSE = "CLOSE";
+  constexpr static const char* RESET = "RESET";
+  constexpr static const char* ADDUSER = "ADDUSER";
+  constexpr static const char* REMOVEUSER = "REMOVEUSER";
+};
+
 //配置
 struct DacConf {
   short cardType;               //门禁卡读卡字节数，即卡号长度
