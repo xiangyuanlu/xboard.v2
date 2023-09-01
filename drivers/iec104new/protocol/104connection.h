@@ -27,6 +27,9 @@ extern struct CS104_APCIParameters defaultAPCIParameters;
 extern struct CS101_AppLayerParameters defaultAppLayerParameters;
 
 class IEC104Model {
+ public:
+  int addr;
+
  private:
   /* data */
   std::string hostname;
@@ -69,8 +72,9 @@ class IEC104Model {
   std::shared_ptr<CS101_AppLayerParameters> appLayerParamters;
 
  public:
-  IEC104Model(std::shared_ptr<Board> board, const std::string& host, int tcpPort,
+  IEC104Model(std::shared_ptr<Board> board, const std::string& host, int tcpPort, int addr,
               std::shared_ptr<CS104_APCIParameters> parameters, std::shared_ptr<CS101_AppLayerParameters> appLayerParameters);
+  IEC104Model();
 
   /*连接和超时相关函数*/
 
@@ -86,7 +90,7 @@ class IEC104Model {
   void setAPCIParameters(std::shared_ptr<CS104_APCIParameters> parameters);
   void setAppLayerParameters(std::shared_ptr<CS101_AppLayerParameters> parameters);
   void setConnectTimeout(int millies);
-  CS104_APCIParameters getAPCIParameters();
+  std::shared_ptr<CS104_APCIParameters> getAPCIParameters();
   bool handleTimeouts();
   bool isRunning();
   bool isFailure();
@@ -120,7 +124,7 @@ class IEC104Model {
   bool sendInterrogationCommand(CS101_CauseOfTransmission cot, int ca, QualifierOfInterrogation qoi);
 
   //电能脉冲召唤命令
-  bool sendCounterInterrogationCommand(CS101_CauseOfTransmission cot, int ca, QualifierOfInterrogation qoi);
+  bool sendCounterInterrogationCommand(CS101_CauseOfTransmission cot, int ca, uint8_t qcc);
 
   //单点读
   bool sendReadCommand(int ca, int ioa);

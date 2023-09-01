@@ -14,6 +14,7 @@ target_sources(${TARGET_NAME} PRIVATE
         "protocol/104informationObject.cpp"
         "protocol/104manager.cpp"
         "iec104commandBuilder.cpp"
+        "iec104boardManager.cpp"
         "iec104spotParser.cpp"
         "iec104board.cpp"
         "iec104agent.cpp"
@@ -36,4 +37,4 @@ target_link_libraries(${TARGET_NAME} PRIVATE
        iec61850-shared
        pthread
 )
-# set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/plugins")
+set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/plugins")

@@ -12,7 +12,41 @@
 Iec104Agent::Iec104Agent(const BoardInfo& info) : AbstractAgent(info) {
 }
 
+Iec104Agent::~Iec104Agent() {}
+
 int Iec104Agent::AddBoard(std::shared_ptr<Board> board) {
+  int ret = initIec104Board(board);
+  if (ret != SUCCESS_X)
+    return ret;
+
+  {
+    std::lock_guard<std::mutex> lock(mtx_boards_);
+    board->agent_ = weak_from_this();
+    boards_.push_back(board);
+    boards_by_id_[board->board_info_->resource_id] = board;  // 设置从 boardid 找到 board
+  }
+  auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(board);
+  //先判断board状态再采集
+  if (board->status_.Value() != XbrotherStatus::StopCollect) {
+    iec104Board->manager->startCollect();
+  }
+
+  return 0;
+}
+
+int Iec104Agent::DelBoard(std::string resource_id) {
+  if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
+    {
+      std::lock_guard<std::mutex> lock(mtx_boards_);
+      brd->second->Deleted = true;
+      brd->second->agent_.reset();
+      boards_.remove(brd->second);
+      boards_by_id_.erase(brd);
+    }
+  }
+}
+
+int Iec104Agent::initIec104Board(std::shared_ptr<Board> board) {
   auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(board);
   /* 1. 读board的信息*/
 
@@ -23,19 +57,22 @@ int Iec104Agent::AddBoard(std::shared_ptr<Board> board) {
 
   /* 2. 建立模型和连接 */
   std::string ip1, ip2, ip3, ip4;
-  int port1, port2, port3, port4;
-  port1 = port2 = port3 = port4 = 0;
+  int port1, port2, port3, port4, addr1, addr2, addr3, addr4;
+  port1 = port2 = port3 = port4 = addr1 = addr2 = addr3 = addr4 = 0;
   //读取网络冗余组参数，除ip1、port1必须存在，其他连接不作要求
-  bool blobOption = true;
   ip1 = std::string(transferParams["ip1"]);
   ip2 = std::string(transferParams["ip2"]);
   ip3 = std::string(transferParams["ip3"]);
   ip4 = std::string(transferParams["ip4"]);
-  if (absl::SimpleAtoi(protocolParams["port1"], &port1) == false)
+  if (absl::SimpleAtoi(transferParams["port1"], &port1) == false)
     return PARAMS_ERROR;
-  absl::SimpleAtoi(protocolParams["port2"], &port2);
-  absl::SimpleAtoi(protocolParams["port3"], &port3);
-  absl::SimpleAtoi(protocolParams["port4"], &port4);
+  absl::SimpleAtoi(transferParams["port2"], &port2);
+  absl::SimpleAtoi(transferParams["port3"], &port3);
+  absl::SimpleAtoi(transferParams["port4"], &port4);
+  absl::SimpleAtoi(transferParams["addr1"], &addr1);
+  absl::SimpleAtoi(transferParams["addr2"], &addr2);
+  absl::SimpleAtoi(transferParams["addr3"], &addr3);
+  absl::SimpleAtoi(transferParams["addr4"], &addr4);
 
   int k, w, t0, t1, t2, t3;
   if (absl::SimpleAtoi(protocolParams["k"], &k) == false)
@@ -52,7 +89,7 @@ int Iec104Agent::AddBoard(std::shared_ptr<Board> board) {
     return PARAMS_ERROR;
 
   int sizeofIOA = 0;
-  if (absl::SimpleAtoi(protocolParams["sizeofIOA"], &sizeofIOA) == false)
+  if (absl::SimpleAtoi(protocolParams["sizeOfIOA"], &sizeofIOA) == false)
     return PARAMS_ERROR;
 
   auto iec104manager = std::make_shared<ConnectionManager>();
@@ -62,37 +99,21 @@ int Iec104Agent::AddBoard(std::shared_ptr<Board> board) {
   auto frameParam = std::make_shared<CS101_AppLayerParameters>(defaultAppLayerParameters);
   frameParam->sizeOfIOA = sizeofIOA;
 
+  std::string defaultIP = "0.0.0.0";
+
   if (ip1.empty() || port1 <= 0)
     return PARAMS_ERROR;
-  iec104Board->addConnect(board, ip1, port1, apciParam, frameParam);
-  if (!ip2.empty() && port2 > 0)
-    iec104Board->addConnect(iec104Board, ip2, port2, apciParam, frameParam);
-  if (!ip3.empty() && port3 > 0)
-    iec104Board->addConnect(iec104Board, ip3, port3, apciParam, frameParam);
-  if (!ip4.empty() && port4 > 0)
-    iec104Board->addConnect(iec104Board, ip4, port4, apciParam, frameParam);
+  iec104manager->addConnection(board, ip1, port1, addr1, apciParam, frameParam);
+  if (!ip2.empty() && port2 > 0 && ip2 != defaultIP)
+    iec104manager->addConnection(board, ip2, port2, addr2, apciParam, frameParam);
+  if (!ip3.empty() && port3 > 0 && ip3 != defaultIP)
+    iec104manager->addConnection(board, ip3, port3, addr3, apciParam, frameParam);
+  if (!ip4.empty() && port4 > 0 && ip4 != defaultIP)
+    iec104manager->addConnection(board, ip4, port4, addr4, apciParam, frameParam);
 
+  //采集间隔
+  iec104manager->setlimitInterval(board->board_info_->limit_interval);
   //加载设备
   iec104Board->setManager(iec104manager);
-
-  {
-    std::lock_guard<std::mutex> lock(mtx_boards_);
-    board->agent_ = weak_from_this();
-    boards_.push_back(board);
-    boards_by_id_[board->board_info_->resource_id] = board;  // 设置从 boardid 找到 board
-  }
-
-  //先判断board状态再采集
-  if (board->status_.Value() != XbrotherStatus::StopCollect) {
-    // auto err = conn->Connect();
-    // if (err != IED_ERROR_OK) {
-    //   Info("connect err :{}", err);
-    // } else {
-    //   for (auto& business : iec61850Model->businessPool) {
-    //     business.second->start();
-    //   }
-    // }
-  }
-
-  return 0;
+  return SUCCESS_X;
 }

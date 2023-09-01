@@ -20,6 +20,8 @@ Iec104spotParser::Iec104spotParser(std::shared_ptr<Board> brd, int mode, const s
   converter_param_ = converterParam;
 }
 
+Iec104spotParser::~Iec104spotParser() {}
+
 bool Iec104spotParser::Parse(const unsigned char *data, size_t t, std::variant<int64_t, double, std::string> &result) {
   if (Transfunc(result)) {
     if (coefficient_ != 1) {

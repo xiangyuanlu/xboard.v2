@@ -7,7 +7,8 @@
 
 #include "cstring"
 #include "iec104board.h"
-
+#include "pkg/util/log/log.h"
+#include "spot_value_manager.h"
 struct CS104_APCIParameters defaultAPCIParameters = {
     /* .k = */ 12,
     /* .w = */ 8,
@@ -25,12 +26,13 @@ struct CS101_AppLayerParameters defaultAppLayerParameters = {
     /* sizeOfIOA = */ 3,
     /*maxSizeOfASDU = */ 249};
 
-IEC104Model::IEC104Model(std::shared_ptr<Board> board, const std::string& host, int tcpPort,
+IEC104Model::IEC104Model(std::shared_ptr<Board> board, const std::string& host, int tcpPort, int addr,
                          std::shared_ptr<CS104_APCIParameters> parameters, std::shared_ptr<CS101_AppLayerParameters> appLayerParameters) {
   mboard = board;
   // ip参数
   hostname = host;
   this->tcpPort = tcpPort;
+  this->addr = addr;
 
   for (int i = 0; i < 6; i++)
     sMessage[i] = 0;
@@ -39,6 +41,45 @@ IEC104Model::IEC104Model(std::shared_ptr<Board> board, const std::string& host, 
 
   this->parameters = parameters;
   this->appLayerParamters = appLayerParameters;
+  connectTimeoutInMs = parameters->t0 * 1000;
+  maxSentASDUs = parameters->k;
+  oldestSentASDU = -1;
+  newestSentASDU = -1;
+
+  sendCount = 0;
+  receiveCount = 0;
+
+  unconfirmedReceivedIMessages = 0;
+  unconfirmedSentIMessages = 0;
+
+  timeoutT2Trigger = false;
+  lastConfirmationTime = 0xffffffffffffffff;
+  nextT3Timeout = 0;
+  uMessageTimeout = 0;
+  sentTestFrames = 0;
+
+  running = false;
+  failure = false;
+  close = false;
+
+  conState = STATE_IDLE;
+
+  prepareSMessage(sMessage);
+}
+
+IEC104Model::IEC104Model() {
+  // ip参数
+  hostname = "";
+  this->tcpPort = 2404;
+  addr = 1;
+
+  for (int i = 0; i < 6; i++)
+    sMessage[i] = 0;
+  recvBufPos = 0;
+  recvBuffer.resize(256);
+
+  this->parameters = std::make_shared<CS104_APCIParameters>(defaultAPCIParameters);
+  this->appLayerParamters = std::make_shared<CS101_AppLayerParameters>(defaultAppLayerParameters);
   connectTimeoutInMs = parameters->t0 * 1000;
   maxSentASDUs = parameters->k;
   oldestSentASDU = -1;
@@ -101,24 +142,37 @@ void IEC104Model::resetConnection() {
 
 //检查接收到的报文的接受序号是否有效并更新
 bool IEC104Model::checkSequenceNumber(int seqNumber) {
-  bool seqNoIsValid = false;             //序号是否有效
-  bool counterOverflowDetected = false;  //是否溢出
+  bool seqNoIsValid = false;  //序号是否有效
   int oldestValidSeqNo = -1;
+
   //已发报文队列为空
   if (sentASDUs.empty()) {
-    seqNoIsValid = true;
-  } else {
-    if (seqNumber <= sentASDUs.front().seqNo) {
-      seqNoIsValid = false;
-    } else
+    if (seqNumber == sendCount)
       seqNoIsValid = true;
+  } else {
+    if (sentASDUs.front().seqNo <= sendCount) {
+      if (seqNumber >= sentASDUs.front().seqNo && seqNumber <= sendCount)
+        seqNoIsValid = true;
+    } else {
+      if (seqNumber >= sentASDUs.front().seqNo || seqNumber <= sendCount)
+        seqNoIsValid = true;
+    }
   }
+  if (sentASDUs.front().seqNo == 0)
+    oldestValidSeqNo = 32767;
+  else
+    oldestValidSeqNo = (sentASDUs.front().seqNo - 1) % 32768;
+  if (oldestValidSeqNo == seqNumber)
+    seqNoIsValid = true;
+
   //找到对应的已发序号，取消之前的t1
-  while (!sentASDUs.empty()) {
-    if (sentASDUs.front().seqNo >= seqNumber)
-      break;
-    else
-      sentASDUs.pop();
+  if (seqNoIsValid) {
+    while (!sentASDUs.empty()) {
+      if (sentASDUs.front().seqNo > seqNumber)
+        break;
+      else
+        sentASDUs.pop();
+    }
   }
   return seqNoIsValid;
 }
@@ -139,7 +193,7 @@ void IEC104Model::connectionStart() {
   //重置数据
   resetConnection();
   //建立连接
-  safeSocket = SafeSocket();
+  safeSocket.creatSocket();
   if (safeSocket.get() != nullptr) {
     Socket_setConnectTimeout(safeSocket.get(), parameters->t0 * 1000);
   }
@@ -150,8 +204,9 @@ void IEC104Model::connectionStart() {
   } else {
     std::lock_guard<std::mutex> guard(mutexConState);
     failure = true;
+    std::cout << "connect failed" << std::endl;
   }
-  //如果连接成功，将自身
+  //如果连接成功，则会自动被纳入reator接收线程等待消息
 }
 
 void IEC104Model::connectionClose() {
@@ -166,6 +221,7 @@ void IEC104Model::connectionListen() {
   if (recv < 0) {
     std::lock_guard<std::mutex> guard(mutexConState);
     failure = true;
+    std::cout << "recieve error" << std::endl;
   }
 
   if (recv > 0) {
@@ -175,6 +231,7 @@ void IEC104Model::connectionListen() {
 
       if (checkMessage(recvBuffer.data(), recv) == false) {
         failure = true;
+        std::cout << "check message error" << std::endl;
       }
     }
   }
@@ -198,6 +255,8 @@ void IEC104Model::connectionCheck() {
     }
     conState = CS104_ConState::STATE_IDLE;
     running = false;
+    failure = true;
+    std::cout << "running is false" << std::endl;
   }
 }
 
@@ -214,7 +273,17 @@ void IEC104Model::setConnectTimeout(int millies) {
   connectTimeoutInMs = millies;
 }
 
+std::shared_ptr<CS104_APCIParameters> IEC104Model::getAPCIParameters() {
+  return parameters;
+}
+
 int IEC104Model::writeToConnect(uint8_t* buffer, int size) {
+  printf("sendBuf: ");
+  int i;
+  for (i = 0; i < size; i++) {
+    printf("%02x ", buffer[i]);
+  }
+  printf("\n");
   return Socket_write(safeSocket.get(), buffer, size);
 }
 
@@ -314,6 +383,13 @@ bool IEC104Model::checkMessage(uint8_t* buffer, int size) {
 
     printf("Received I frame: N(S) = %i N(R) = %i\n", frameSendSequenceNumber, frameRecvSequenceNumber);
 
+    int i;
+    printf("sendBuf: ");
+    for (i = 0; i < size; i++) {
+      printf("%02x ", buffer[i]);
+    }
+    printf("\n");
+
     //检查对方的发送序号是否有效
     if (frameSendSequenceNumber != receiveCount) {
       printf("Sequence error: Close connection!");
@@ -325,6 +401,8 @@ bool IEC104Model::checkMessage(uint8_t* buffer, int size) {
 
     //检查被控站的接收序号
     if (checkSequenceNumber(frameRecvSequenceNumber) == false) {
+      Error("board {} check message error", mboard.lock()->board_info_->resource_id);
+      std::cout << "校验报文失败" << std::endl;
       retVal = false;
 
       return retVal;
@@ -337,6 +415,7 @@ bool IEC104Model::checkMessage(uint8_t* buffer, int size) {
     auto asdu = IEC104ASDU::creatFromBuffer(appLayerParamters, buffer + 6, size - 6);
 
     if (asdu != nullptr) {
+      pushVaule(asdu);
       //   if (self->receivedHandler != NULL)
       //     self->receivedHandler(self->receivedHandlerParameter, -1, asdu);
 
@@ -567,12 +646,12 @@ bool IEC104Model::sendInterrogationCommand(CS101_CauseOfTransmission cot, int ca
 
   return sendASDUInternal(frame);
 }
-bool IEC104Model::sendCounterInterrogationCommand(CS101_CauseOfTransmission cot, int ca, QualifierOfInterrogation qoi) {
+bool IEC104Model::sendCounterInterrogationCommand(CS101_CauseOfTransmission cot, int ca, uint8_t qcc) {
   auto frame = IEC104frame();
   frame.init(*appLayerParamters, C_CI_NA_1, 1, cot, ca);
   frame.addIOA(*appLayerParamters, 0);
-  //存入QOI，召唤限定词
-  frame.setNextByte(qoi);
+  //存入qcc，召唤限定词
+  frame.setNextByte(qcc);
 
   return sendASDUInternal(frame);
 }
@@ -644,10 +723,13 @@ bool IEC104Model::pushVaule(std::shared_ptr<IEC104ASDU> asdu) {
     return false;
   }
 
+  //依次取出报文中的数据并推送
   int numOfValues = asdu->getNumberOfElements();
   std::vector<SpotValue> spotValues;
   for (int i = 0; i < numOfValues; i++) {
     auto io = asdu->getElement(i);
+    if (io == nullptr)
+      continue;
     auto& readSpots = iec104Board->getReadSpots();
     auto par = readSpots.find(io->addr);
 
@@ -668,6 +750,43 @@ bool IEC104Model::pushVaule(std::shared_ptr<IEC104ASDU> asdu) {
       case 2:
         valTxt = std::get<2>(value);
         break;
+    }
+
+    //品质和标签
+    XbrotherValueQuality quality = XbrotherValueQuality::Good;
+    XbrotherValueLable lable = XbrotherValueLable::NoLable;
+    switch (io->getQuality()) {
+      case IEC60870_QUALITY_RESERVED:
+      case IEC60870_QUALITY_GOOD:
+        quality = XbrotherValueQuality::Good;
+        break;
+      case IEC60870_QUALITY_ELAPSED_TIME_INVALID:
+      case IEC60870_QUALITY_INVALID:
+      case IEC60870_QUALITY_NON_TOPICAL:
+        quality = XbrotherValueQuality::Invaild;
+        break;
+      case IEC60870_QUALITY_OVERFLOW:
+        quality = XbrotherValueQuality::OutOfRange;
+        break;
+      case IEC60870_QUALITY_SUBSTITUTED:
+        lable = XbrotherValueLable::Substitute;
+        break;
+      case IEC60870_QUALITY_BLOCKED:
+        lable = XbrotherValueLable::Blocked;
+      default:
+        break;
+    }
+    spotValues.emplace_back(quality, par->second->spot_type, lable, io->getTimestampOfIO() / 1000, io->getTimestampOfIO(), getTimeMsNow(),
+                            par->second->id, XbrotherStatus::Normal, par->second->resource_id, par->second->standard_id, valTxt);
+    if (spotValues.size() > 0) {
+      if (iec104Board != nullptr) {
+        SpotValue brdVal;
+        brdVal.resource_id = iec104Board->board_info_->resource_id;
+        brdVal.status = XbrotherStatus::Normal;
+        brdVal.value = std::to_string((int)brdVal.status);
+        brdVal.timestamp = std::time(nullptr);
+        SpotValueManager::Instance().AddValue(brdVal, spotValues);
+      }
     }
   }
 }

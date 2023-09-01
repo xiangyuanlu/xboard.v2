@@ -615,23 +615,21 @@ Socket_connect(Socket self, const char* address, int port)
     pfd.fd = self->fd;
     pfd.events = POLLOUT;
 
-    int pollVal = poll(&pfd,1,0);
+    int pollVal = poll(&pfd, 1, self->connectTimeout);
 
     // if (select(self->fd + 1, NULL, &fdSet , NULL, &timeout) == 1) {
-    if(pollVal==1){
+    if (pollVal == 1) {
+      /* Check if connection is established */
 
-        /* Check if connection is established */
+      int so_error;
+      socklen_t len = sizeof so_error;
 
-        int so_error;
-        socklen_t len = sizeof so_error;
-
-        if (getsockopt(self->fd, SOL_SOCKET, SO_ERROR, &so_error, &len) >= 0) {
-
-            if (so_error == 0)
-                return true;
-        }
+      if (getsockopt(self->fd, SOL_SOCKET, SO_ERROR, &so_error, &len) >= 0) {
+        if (so_error == 0)
+          return true;
+      }
     }
-
+    printf("2\n");
     close (self->fd);
     self->fd = -1;
 

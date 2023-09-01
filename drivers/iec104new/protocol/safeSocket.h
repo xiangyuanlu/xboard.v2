@@ -9,6 +9,7 @@ class SafeSocket {
 
  public:
   SafeSocket(/* args */);
+  void creatSocket();
   Socket get();
   ~SafeSocket();
 };

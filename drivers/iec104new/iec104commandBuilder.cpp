@@ -8,13 +8,19 @@
 #include "iec104spotParser.h"
 #include "pkg/util/log/log.h"
 #include "spot_build.h"
+
+IEC104CommandBuilder::IEC104CommandBuilder() {}
+
 IEC104CommandBuilder::~IEC104CommandBuilder() {
 }
 
 int IEC104CommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
   auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(board);
-
+  if (iec104Board == nullptr) {
+    Error("转型失败");
+  }
+  auto sizeread = iec104Board->getWriteSpots();
   //读测点
   for (uint i = 0; i < templateinfo->readSpot_.size(); i++) {
     auto spot = std::make_shared<Spot>();

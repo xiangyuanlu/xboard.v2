@@ -7,6 +7,8 @@ IEC104frame::IEC104frame(/* args */) {
   bufSize = 6;
 }
 
+IEC104frame::~IEC104frame() {}
+
 void IEC104frame::init(const CS101_AppLayerParameters& protocolParam, TypeID typeId, int vsq, CS101_CauseOfTransmission cot, int ca) {
   //设置数据类型
   setNextByte(typeId);
@@ -66,7 +68,8 @@ bool IEC104frame::addIOA(const CS101_AppLayerParameters& protocolParam, int ioa)
 }
 
 std::vector<uint8_t> IEC104frame::getBuffer() {
-  return apdu;
+  std::vector<uint8_t> subBuf(apdu.begin(), apdu.begin() + bufSize);
+  return subBuf;
 }
 
 int IEC104frame::getSpaceLeft() {

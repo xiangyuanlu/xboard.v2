@@ -8,6 +8,7 @@
 
 class IEC104Board : public Board {
  public:
+  IEC104Board(){};
   ~IEC104Board(){};
   int testIedConnect();
 
@@ -15,14 +16,16 @@ class IEC104Board : public Board {
   void addWriteSpot(int addr, std::shared_ptr<Spot> spotinfo);
 
   int getDebugInfo(const std::string& debugId, std::string& result);
-  void addConnect(std::shared_ptr<Board> board, const std::string& host, int tcpPort,
+  void addConnect(std::shared_ptr<Board> board, const std::string& host, int tcpPort, int addr,
                   std::shared_ptr<CS104_APCIParameters> parameters, std::shared_ptr<CS101_AppLayerParameters> appLayerParameters);
   void setManager(std::shared_ptr<ConnectionManager> iec104manager);
   std::unordered_map<int, std::shared_ptr<Spot>>& getReadSpots();
   std::unordered_map<int, std::shared_ptr<Spot>>& getWriteSpots();
 
- private:
   std::shared_ptr<ConnectionManager> manager;
+
+ private:
+  std::mutex spotsMapMutex;
 
   std::unordered_map<int, std::shared_ptr<Spot>> readSpots;
   std::unordered_map<int, std::shared_ptr<Spot>> writeSpots;

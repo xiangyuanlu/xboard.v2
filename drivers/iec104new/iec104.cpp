@@ -11,6 +11,7 @@
 #include "board_manager.cpp"
 #include "board_manager.h"
 #include "iec104agent.h"
+#include "iec104boardManager.h"
 #include "iec104commandBuilder.h"
 #include "pkg/util/log/log.h"
 #include "spot_value_manager.h"
@@ -31,6 +32,10 @@ IEC104_EXPORT int InitDrv(ISouthPlatform *pl) {
         }
       });
 
+  std::unordered_map<std::string, std::string> config;
+  pl->GetCollectConfig(config);
+  CollectConfig::Instance().ConfigSet(config);
+
   return 0;
 }
 
@@ -45,7 +50,7 @@ IEC104_EXPORT int FreeDrv() {
 IEC104_EXPORT int AddBoard(const BoardInfo &boardInfo) {
   Info("Add board:{}", boardInfo.resource_id);
   std::shared_ptr<Board> board;
-  auto res = BoardManager::Instance().AddBoard<IEC104CommandBuilder>(boardInfo, board);
+  auto res = IEC104BoardManager::Instance().AddBoard(boardInfo, board);
   if (res < 0) return res;
   return AgentManager::Instance().AddBoard<Iec104Agent>(board);
 

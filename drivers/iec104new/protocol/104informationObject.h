@@ -17,15 +17,20 @@ int getScaledValue(const std::vector<uint8_t>& encode);
 
 void setScaledValue(std::vector<uint8_t>& encode, int value);
 
+uint64_t CP56Time2aToMsTimestamp(const std::vector<uint8_t>& cp56time2a);
+
+int64_t getTimestampMs();
+
 class InformationObject {
  public:
-  std::vector<uint8_t> codeValue;
-  int sizeOfValue;
   IEC60870_5_TypeID type;
   int addr;
 
+  virtual ~InformationObject(){};
   virtual std::variant<int64_t, double, std::string> getValue() = 0;
-
+  virtual uint8_t getQuality() = 0;
+  //返回io内部时间戳，若无则返回当前时间(ms)
+  virtual int64_t getTimestampOfIO();
   void getAddrFromBuff(const CS101_AppLayerParameters& param, const std::vector<uint8_t>& msg, int startIndex);
   void encodeBase(IEC104frame& frame, const CS101_AppLayerParameters& param, bool isSequence);
 };
@@ -42,6 +47,7 @@ class SinglePoint : public InformationObject {
   SinglePoint(int ioa, bool value, QualityDescriptor quality);
   std::variant<int64_t, double, std::string> getValue() override;
   void setValue(int value);
+  uint8_t getQuality();
   static std::shared_ptr<SinglePoint> creatSinglePoint(const CS101_AppLayerParameters& appLayer,
                                                        const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
 };
@@ -55,7 +61,9 @@ class SinglePointWithCP56Time2a : public InformationObject {
   SinglePointWithCP56Time2a(){};
   SinglePointWithCP56Time2a(int ioa, bool value, QualityDescriptor quality, const std::vector<uint8_t> cp56Time2a);
   std::variant<int64_t, double, std::string> getValue() override;
+  uint8_t getQuality();
   void setValue(int value);
+  int64_t getTimestampOfIO() override;
 
   static std::shared_ptr<SinglePointWithCP56Time2a> creatSinglePointWithCP56Time2a(const CS101_AppLayerParameters& appLayer,
                                                                                    const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
@@ -71,6 +79,7 @@ class DoublePoint : public InformationObject {
   DoublePoint(){};
   DoublePoint(int ioa, DoublePointValue doubleValue, QualityDescriptor quality);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(int value);
   static std::shared_ptr<DoublePoint> creatDoublePoint(const CS101_AppLayerParameters& appLayer,
                                                        const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
@@ -87,6 +96,7 @@ class StepPositionInformation : public InformationObject {
   /*isTransient 是否瞬态 */
   StepPositionInformation(int ioa, int value, bool isTransient, QualityDescriptor quality);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(int value);
   static std::shared_ptr<StepPositionInformation> creatStepPosition(const CS101_AppLayerParameters& appLayer,
                                                                     const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
@@ -101,6 +111,7 @@ class BitString32 : public InformationObject {
   BitString32(){};
   BitString32(int ioa, uint32_t value);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(uint32_t value);
 
   static std::shared_ptr<BitString32> creatBitString32(const CS101_AppLayerParameters& appLayer,
@@ -117,6 +128,7 @@ class PackedSinglePointWithSCD : public InformationObject {
   PackedSinglePointWithSCD(){};
   PackedSinglePointWithSCD(int ioa, const std::vector<uint8_t>& scd, QualityDescriptor quality);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(const std::vector<uint8_t>& scd);
   static std::shared_ptr<PackedSinglePointWithSCD> creatPackedSinglePointWithSCD(const CS101_AppLayerParameters& appLayer,
                                                                                  const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
@@ -132,7 +144,9 @@ class DoublePointWithCP56Time2a : public InformationObject {
   DoublePointWithCP56Time2a(){};
   DoublePointWithCP56Time2a(int ioa, DoublePointValue doubleValue, QualityDescriptor quality, const std::vector<uint8_t>& timestamp);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(int value);
+  int64_t getTimestampOfIO() override;
   static std::shared_ptr<DoublePointWithCP56Time2a> creatDoublePointWithCP56Time2a(const CS101_AppLayerParameters& appLayer,
                                                                                    const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
 };
@@ -147,6 +161,7 @@ class MeasuredValueNormailized : public InformationObject {
   MeasuredValueNormailized(){};
   MeasuredValueNormailized(int ioa, float value, QualityDescriptor quality);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setFloatValue(float value);
   static std::shared_ptr<MeasuredValueNormailized> creatMeasuredValueNormailized(const CS101_AppLayerParameters& appLayer,
                                                                                  const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
@@ -159,9 +174,10 @@ class MeasuredValueScaled : public InformationObject {
   QualityDescriptor quality;
 
  public:
-  MeasuredValueScaled(){};
+  MeasuredValueScaled();
   MeasuredValueScaled(int ioa, int value, QualityDescriptor quality);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(int value);
   static std::shared_ptr<MeasuredValueScaled> creatMeasuredValueScaled(const CS101_AppLayerParameters& appLayer,
                                                                        const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
@@ -177,6 +193,7 @@ class MeasuredValueShort : public InformationObject {
   MeasuredValueShort(){};
   MeasuredValueShort(int ioa, float value, QualityDescriptor quality);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(float value);
   static std::shared_ptr<MeasuredValueShort> creatMeasuredValueShort(const CS101_AppLayerParameters& appLayer,
                                                                      const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
@@ -191,6 +208,7 @@ class MeasuredValueNormailizedWithoutQuality : public InformationObject {
   MeasuredValueNormailizedWithoutQuality(){};
   MeasuredValueNormailizedWithoutQuality(int ioa, float value);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setFloatValue(float value);
   static std::shared_ptr<MeasuredValueNormailizedWithoutQuality> creatMeasuredValueNormailizedWithoutQuality(const CS101_AppLayerParameters& appLayer,
                                                                                                              const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
@@ -207,7 +225,9 @@ class StepPositionWithCP56Time2a : public InformationObject {
   StepPositionWithCP56Time2a(){};
   StepPositionWithCP56Time2a(int ioa, int value, bool isTransient, QualityDescriptor quality, const std::vector<uint8_t>& timestamp);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(int value);
+  int64_t getTimestampOfIO() override;
   static std::shared_ptr<StepPositionWithCP56Time2a> creatStepPositionWithCP56Time2a(const CS101_AppLayerParameters& appLayer,
                                                                                      const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
 };
@@ -223,7 +243,9 @@ class BitString32WithCP56Time2a : public InformationObject {
   BitString32WithCP56Time2a(){};
   BitString32WithCP56Time2a(int ioa, uint32_t value, const std::vector<uint8_t>& timestamp);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(int value);
+  int64_t getTimestampOfIO() override;
 
   static std::shared_ptr<BitString32WithCP56Time2a> creatBitString32WithCP56Time2a(const CS101_AppLayerParameters& appLayer,
                                                                                    const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
@@ -240,7 +262,9 @@ class MeasuredValueNormailizedWithCP56Time2a : public InformationObject {
   MeasuredValueNormailizedWithCP56Time2a(){};
   MeasuredValueNormailizedWithCP56Time2a(int ioa, float value, QualityDescriptor quality, const std::vector<uint8_t>& timestamp);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setFloatValue(float value);
+  int64_t getTimestampOfIO() override;
 
   static std::shared_ptr<MeasuredValueNormailizedWithCP56Time2a> creatMeasuredValueNormailizedWithCP56Time2a(const CS101_AppLayerParameters& appLayer,
                                                                                                              const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
@@ -257,7 +281,10 @@ class MeasuredValueScaledWithCP56Time2a : public InformationObject {
   MeasuredValueScaledWithCP56Time2a(){};
   MeasuredValueScaledWithCP56Time2a(int ioa, int value, QualityDescriptor quality, const std::vector<uint8_t>& timestamp);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(int value);
+  int64_t getTimestampOfIO() override;
+
   static std::shared_ptr<MeasuredValueScaledWithCP56Time2a> creatMeasuredValueScaledWithCP56Time2a(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
 };
@@ -273,7 +300,10 @@ class MeasuredValueShortWithCP52Time2a : public InformationObject {
   MeasuredValueShortWithCP52Time2a(){};
   MeasuredValueShortWithCP52Time2a(int ioa, float value, QualityDescriptor quality, const std::vector<uint8_t>& timestamp);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(float value);
+  int64_t getTimestampOfIO() override;
+
   static std::shared_ptr<MeasuredValueShortWithCP52Time2a> creatMeasuredValueShortWithCP52Time2a(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
 };
@@ -291,7 +321,10 @@ class EventOfProtectionEquipmentWithCP52Time2a : public InformationObject {
   EventOfProtectionEquipmentWithCP52Time2a(){};
   EventOfProtectionEquipmentWithCP52Time2a(int ioa, uint8_t singleEvent, const std::vector<uint8_t>& timecp16, const std::vector<uint8_t>& timecp56);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(int value);
+  int64_t getTimestampOfIO() override;
+
   static std::shared_ptr<EventOfProtectionEquipmentWithCP52Time2a> creatEventOfProtectionEquipmentWithCP52Time2a(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
 };
@@ -309,7 +342,10 @@ class PackedEventOfProtectionEquipmentWithCP52Time2a : public InformationObject 
   PackedEventOfProtectionEquipmentWithCP52Time2a(int ioa, uint8_t event, QualityDescriptor quality,
                                                  const std::vector<uint8_t>& timecp16, const std::vector<uint8_t>& timecp56);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(int value);
+  int64_t getTimestampOfIO() override;
+
   static std::shared_ptr<PackedEventOfProtectionEquipmentWithCP52Time2a> creatPackedEventOfProtectionEquipmentWithCP52Time2a(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
 };
@@ -327,7 +363,10 @@ class PackedOutputCircuitInfoWithCP52Time2a : public InformationObject {
   PackedOutputCircuitInfoWithCP52Time2a(int ioa, uint8_t event, QualityDescriptor quality,
                                         const std::vector<uint8_t>& timecp16, const std::vector<uint8_t>& timecp56);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(int value);
+  int64_t getTimestampOfIO() override;
+
   static std::shared_ptr<PackedOutputCircuitInfoWithCP52Time2a> creatPackedOutputCircuitInfoWithCP52Time2a(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
 };
@@ -343,6 +382,7 @@ class IntegratedTotals : public InformationObject {
   IntegratedTotals(){};
   IntegratedTotals(int ioa, const std::vector<uint8_t>& value);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(const std::vector<uint8_t>& value);
   static std::shared_ptr<IntegratedTotals> creatIntegratedTotals(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
@@ -358,7 +398,10 @@ class IntegratedTotalsWithCP56Time2a : public InformationObject {
   IntegratedTotalsWithCP56Time2a(){};
   IntegratedTotalsWithCP56Time2a(int ioa, const std::vector<uint8_t>& value, const std::vector<uint8_t>& timestamp);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(const std::vector<uint8_t>& value);
+  int64_t getTimestampOfIO() override;
+
   static std::shared_ptr<IntegratedTotalsWithCP56Time2a> creatIntegratedTotalsWithCP56Time2a(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence);
 };
@@ -380,6 +423,7 @@ class SingleCommand : public InformationObject {
    */
   SingleCommand(int ioa, bool command, bool isSelect, int qu);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(bool value);
 
   bool encode(IEC104frame& frame, CS101_AppLayerParameters& param, bool isSequence);
@@ -402,6 +446,7 @@ class DoubleCommand : public InformationObject {
    */
   DoubleCommand(int ioa, int command, bool isSelect, int qu);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(int value);
   static std::shared_ptr<DoubleCommand> creatDoubleCommand(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex);
@@ -424,7 +469,10 @@ class SingleCommandWithCP52Time2a : public InformationObject {
    */
   SingleCommandWithCP52Time2a(int ioa, bool command, bool isSelect, int qu, const std::vector<uint8_t>& timestamp);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(int value);
+  int64_t getTimestampOfIO() override;
+
   static std::shared_ptr<SingleCommandWithCP52Time2a> creatSingleCommandWithCP52Time2a(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex);
   bool encode(IEC104frame& frame, CS101_AppLayerParameters& param, bool isSequence);
@@ -446,7 +494,10 @@ class DoubleCommandWithCP52Time2a : public InformationObject {
    */
   DoubleCommandWithCP52Time2a(int ioa, int command, bool isSelect, int qu, const std::vector<uint8_t>& timestamp);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(int value);
+  int64_t getTimestampOfIO() override;
+
   static std::shared_ptr<DoubleCommandWithCP52Time2a> creatDoubleCommandWithCP52Time2a(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex);
   bool encode(IEC104frame& frame, CS101_AppLayerParameters& param, bool isSequence);
@@ -469,6 +520,7 @@ class StepCommand : public InformationObject {
    */
   StepCommand(int ioa, int command, bool isSelect, int qu);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(int value);
   static std::shared_ptr<StepCommand> creatStepCommand(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex);
@@ -491,7 +543,10 @@ class StepCommandWithCP52Time2a : public InformationObject {
    */
   StepCommandWithCP52Time2a(int ioa, int command, bool isSelect, int qu, const std::vector<uint8_t>& timestamp);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(int value);
+  int64_t getTimestampOfIO() override;
+
   static std::shared_ptr<StepCommandWithCP52Time2a> creatStepCommandWithCP52Time2a(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex);
   bool encode(IEC104frame& frame, CS101_AppLayerParameters& param, bool isSequence);
@@ -515,7 +570,8 @@ class SetpointCommandNormalized : public InformationObject {
    */
   SetpointCommandNormalized(int ioa, float value, bool isSelect, int quality);
   std::variant<int64_t, double, std::string> getValue();
-  void setValue(int value);
+  uint8_t getQuality();
+  void setValue(float value);
   static std::shared_ptr<SetpointCommandNormalized> creatSetpointCommandNormalized(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex);
   bool encode(IEC104frame& frame, CS101_AppLayerParameters& param, bool isSequence);
@@ -537,6 +593,7 @@ class SetpointCommandScaled : public InformationObject {
    */
   SetpointCommandScaled(int ioa, int value, bool isSelect, int quality);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(int value);
   static std::shared_ptr<SetpointCommandScaled> creatSetpointCommandScaled(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex);
@@ -553,7 +610,8 @@ class SetpointCommandShort : public InformationObject {
   SetpointCommandShort(){};
   SetpointCommandShort(int ioa, float value, bool isSelect, int quality);
   std::variant<int64_t, double, std::string> getValue();
-  void setValue(int value);
+  uint8_t getQuality();
+  void setValue(float value);
   static std::shared_ptr<SetpointCommandShort> creatSetpointCommandShort(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex);
   bool encode(IEC104frame& frame, CS101_AppLayerParameters& param, bool isSequence);
@@ -568,6 +626,7 @@ class Bitstring32Command : public InformationObject {
   Bitstring32Command(){};
   Bitstring32Command(int ioa, uint32_t value);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(int value);
   static std::shared_ptr<Bitstring32Command> creatBitstring32Command(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex);
@@ -591,7 +650,10 @@ class SetpointCommandNormalizedWithCP56Time2a : public InformationObject {
    */
   SetpointCommandNormalizedWithCP56Time2a(int ioa, float value, bool isSelect, int quality, const std::vector<uint8_t>& timestamp);
   std::variant<int64_t, double, std::string> getValue();
-  void setValue(int value);
+  uint8_t getQuality();
+  void setValue(float value);
+  int64_t getTimestampOfIO() override;
+
   static std::shared_ptr<SetpointCommandNormalizedWithCP56Time2a> creatSetpointCommandNormalizedWithCP56Time2a(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex);
   bool encode(IEC104frame& frame, CS101_AppLayerParameters& param, bool isSequence);
@@ -614,9 +676,12 @@ class SetpointCommandScaledWithCP56Time2a : public InformationObject {
    */
   SetpointCommandScaledWithCP56Time2a(int ioa, int value, bool isSelect, int qualit, const std::vector<uint8_t>& timestamp);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   static std::shared_ptr<SetpointCommandScaledWithCP56Time2a> creatSetpointCommandScaledWithCP56Time2a(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex);
   void setValue(int value);
+  int64_t getTimestampOfIO() override;
+
   bool encode(IEC104frame& frame, CS101_AppLayerParameters& param, bool isSequence);
 };
 
@@ -631,7 +696,10 @@ class SetpointCommandShortWithCP56Time2a : public InformationObject {
   SetpointCommandShortWithCP56Time2a(){};
   SetpointCommandShortWithCP56Time2a(int ioa, float value, bool isSelect, int quality, const std::vector<uint8_t>& timestamp);
   std::variant<int64_t, double, std::string> getValue();
-  void setValue(int value);
+  uint8_t getQuality();
+  void setValue(float value);
+  int64_t getTimestampOfIO() override;
+
   static std::shared_ptr<SetpointCommandShortWithCP56Time2a> creatSetpointCommandShortWithCP56Time2a(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex);
   bool encode(IEC104frame& frame, CS101_AppLayerParameters& param, bool isSequence);
@@ -647,7 +715,10 @@ class Bitstring32CommandWithCP56Time2a : public InformationObject {
   Bitstring32CommandWithCP56Time2a(){};
   Bitstring32CommandWithCP56Time2a(int ioa, uint32_t value, const std::vector<uint8_t>& timestamp);
   std::variant<int64_t, double, std::string> getValue();
+  uint8_t getQuality();
   void setValue(uint32_t value);
+  int64_t getTimestampOfIO() override;
+
   static std::shared_ptr<Bitstring32CommandWithCP56Time2a> creatBitstring32CommandWithCP56Time2a(
       const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex);
   bool encode(IEC104frame& frame, CS101_AppLayerParameters& param, bool isSequence);

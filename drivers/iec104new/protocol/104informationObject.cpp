@@ -4,6 +4,7 @@
 #include <absl/strings/str_split.h>
 #include <absl/strings/strip.h>
 
+#include <chrono>
 #include <iostream>
 #include <memory>
 #include <vector>
@@ -29,6 +30,32 @@ void setScaledValue(std::vector<uint8_t>& encode, int value) {
     valueToEncode = value;
   encode[0] = (uint8_t)(valueToEncode % 256);
   encode[1] = (uint8_t)(valueToEncode / 256);
+}
+
+uint64_t CP56Time2aToMsTimestamp(const std::vector<uint8_t>& cp56time2a) {
+  struct tm tmTime;
+  tmTime.tm_sec = (cp56time2a[0] + (cp56time2a[1] * 0x100)) / 1000;
+  tmTime.tm_min = (cp56time2a[2] & 0x3f);
+  tmTime.tm_hour = (cp56time2a[3] & 0x1f);
+  tmTime.tm_mday = (cp56time2a[4] & 0x1f);
+  tmTime.tm_mon = (cp56time2a[5] & 0x0f) - 1;
+  tmTime.tm_year = (cp56time2a[6] & 0x7f) + 100;
+
+  time_t timestamp = mktime(&tmTime);
+  uint64_t timestampMs = (uint64_t)(timestamp * 1000) + (cp56time2a[0] + (cp56time2a[1] * 0x100)) % 1000;
+  return timestampMs;
+}
+
+int64_t getTimestampMs() {
+  auto tp = std::chrono::time_point_cast<std::chrono::milliseconds>(
+      std::chrono::system_clock::now());
+  auto tmp = std::chrono::duration_cast<std::chrono::milliseconds>(
+      tp.time_since_epoch());
+  return tmp.count();
+}
+
+int64_t InformationObject::getTimestampOfIO() {
+  return getTimestampMs();
 }
 
 void InformationObject::getAddrFromBuff(const CS101_AppLayerParameters& param, const std::vector<uint8_t>& msg, int startIndex) {
@@ -89,6 +116,10 @@ void SinglePoint::setValue(int value) {
   this->value = value;
 }
 
+uint8_t SinglePoint::getQuality() {
+  return quality;
+}
+
 SinglePointWithCP56Time2a::SinglePointWithCP56Time2a(int ioa, bool value, QualityDescriptor quality, const std::vector<uint8_t> cp56Time2a) {
   addr = ioa;
   this->value = value;
@@ -102,6 +133,14 @@ std::variant<int64_t, double, std::string> SinglePointWithCP56Time2a::getValue()
   return result;
 }
 
+uint8_t SinglePointWithCP56Time2a::getQuality() {
+  return quality;
+}
+
+int64_t SinglePointWithCP56Time2a::getTimestampOfIO() {
+  return CP56Time2aToMsTimestamp(timestamp);
+}
+
 DoublePoint::DoublePoint(int ioa, DoublePointValue doubleValue, QualityDescriptor quality) {
   addr = ioa;
   this->value = doubleValue;
@@ -112,6 +151,10 @@ DoublePoint::DoublePoint(int ioa, DoublePointValue doubleValue, QualityDescripto
 std::variant<int64_t, double, std::string> DoublePoint::getValue() {
   std::variant<int64_t, double, std::string> result = (int64_t)value;
   return result;
+}
+
+uint8_t DoublePoint::getQuality() {
+  return quality;
 }
 
 void DoublePoint::setValue(int value) {
@@ -155,6 +198,8 @@ std::shared_ptr<SinglePointWithCP56Time2a> SinglePointWithCP56Time2a::creatSingl
   uint8_t quality = msg[startIndex++];
   io->value = ((quality & 0x01) == 0x01);
   io->quality = (QualityDescriptor)(quality & 0xf0);
+
+  io->timestamp.resize(7);
   for (int i = 0; i < 7; i++)
     io->timestamp[i] = msg[startIndex + i];
   return io;
@@ -177,6 +222,10 @@ StepPositionInformation::StepPositionInformation(int ioa, int value, bool isTran
 std::variant<int64_t, double, std::string> StepPositionInformation::getValue() {
   std::variant<int64_t, double, std::string> result = (int64_t)value;
   return result;
+}
+
+uint8_t StepPositionInformation::getQuality() {
+  return quality;
 }
 
 void StepPositionInformation::setValue(int value) {
@@ -213,6 +262,10 @@ BitString32::BitString32(int ioa, uint32_t value) {
 std::variant<int64_t, double, std::string> BitString32::getValue() {
   std::variant<int64_t, double, std::string> result = (int64_t)value;
   return result;
+}
+
+uint8_t BitString32::getQuality() {
+  return quality;
 }
 
 void BitString32::setValue(uint32_t value) {
@@ -259,6 +312,10 @@ std::variant<int64_t, double, std::string> PackedSinglePointWithSCD::getValue() 
   return std::variant<int64_t, double, std::string>(resStr);
 }
 
+uint8_t PackedSinglePointWithSCD::getQuality() {
+  return quality;
+}
+
 void PackedSinglePointWithSCD::setValue(const std::vector<uint8_t>& scd) {
   this->scd = scd;
 }
@@ -277,6 +334,8 @@ std::shared_ptr<PackedSinglePointWithSCD> PackedSinglePointWithSCD::creatPackedS
     io->getAddrFromBuff(appLayer, msg, startIndex);
     startIndex += appLayer.sizeOfIOA;
   }
+
+  io->scd.resize(4);
   io->scd[0] = msg[startIndex++];
   io->scd[1] = msg[startIndex++];
   io->scd[2] = msg[startIndex++];
@@ -299,8 +358,16 @@ std::variant<int64_t, double, std::string> DoublePointWithCP56Time2a::getValue()
   return std::variant<int64_t, double, std::string>((int64_t)value);
 }
 
+uint8_t DoublePointWithCP56Time2a::getQuality() {
+  return quality;
+}
+
 void DoublePointWithCP56Time2a::setValue(int value) {
   this->value = (DoublePointValue)value;
+}
+
+int64_t DoublePointWithCP56Time2a::getTimestampOfIO() {
+  return CP56Time2aToMsTimestamp(timestamp);
 }
 
 std::shared_ptr<DoublePointWithCP56Time2a> DoublePointWithCP56Time2a::creatDoublePointWithCP56Time2a(const CS101_AppLayerParameters& appLayer,
@@ -320,6 +387,8 @@ std::shared_ptr<DoublePointWithCP56Time2a> DoublePointWithCP56Time2a::creatDoubl
   uint quality = msg[startIndex++];
   io->value = (DoublePointValue)(quality & 0x03);
   io->quality = (QualityDescriptor)(quality & 0xf0);
+
+  io->timestamp.resize(7);
   for (int i = 0; i < 7; i++) {
     io->timestamp[i] = msg[startIndex + i];
   }
@@ -340,6 +409,10 @@ std::variant<int64_t, double, std::string> MeasuredValueNormailized::getValue() 
   return std::variant<int64_t, double, std::string>(result);
 }
 
+uint8_t MeasuredValueNormailized::getQuality() {
+  return quality;
+}
+
 void MeasuredValueNormailized::setFloatValue(float value) {
   //归一化值范围：-1～1
   if (value > 1.0f)
@@ -350,8 +423,8 @@ void MeasuredValueNormailized::setFloatValue(float value) {
   setScaledValue(this->value, scaledValue);
 }
 
-std::shared_ptr<MeasuredValueNormailized> creatMeasuredValueNormailized(const CS101_AppLayerParameters& appLayer,
-                                                                        const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence) {
+std::shared_ptr<MeasuredValueNormailized> MeasuredValueNormailized::creatMeasuredValueNormailized(const CS101_AppLayerParameters& appLayer,
+                                                                                                  const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence) {
   int minSize = startIndex + 3;
   if (!isSequence)
     minSize += appLayer.sizeOfIOA;
@@ -364,6 +437,7 @@ std::shared_ptr<MeasuredValueNormailized> creatMeasuredValueNormailized(const CS
     io->getAddrFromBuff(appLayer, msg, startIndex);
     startIndex += appLayer.sizeOfIOA;
   }
+  io->value.resize(2);
   io->value[0] = msg[startIndex++];
   io->value[1] = msg[startIndex++];
 
@@ -372,12 +446,24 @@ std::shared_ptr<MeasuredValueNormailized> creatMeasuredValueNormailized(const CS
   return io;
 }
 
+MeasuredValueScaled::MeasuredValueScaled() {
+}
+
 MeasuredValueScaled::MeasuredValueScaled(int ioa, int value, QualityDescriptor quality) {
   this->value.resize(2);
   this->type = M_ME_NB_1;
   this->addr = ioa;
   setScaledValue(this->value, value);
   this->quality = quality;
+}
+
+std::variant<int64_t, double, std::string> MeasuredValueScaled::getValue() {
+  int val = getScaledValue(value);
+  return std::variant<int64_t, double, std::string>((int64_t)val);
+}
+
+uint8_t MeasuredValueScaled::getQuality() {
+  return quality;
 }
 
 void MeasuredValueScaled::setValue(int value) {
@@ -398,6 +484,7 @@ std::shared_ptr<MeasuredValueScaled> MeasuredValueScaled::creatMeasuredValueScal
     io->getAddrFromBuff(appLayer, msg, startIndex);
     startIndex += appLayer.sizeOfIOA;
   }
+  io->value.resize(2);
   io->value[0] = msg[startIndex++];
   io->value[1] = msg[startIndex++];
 
@@ -415,6 +502,10 @@ MeasuredValueShort::MeasuredValueShort(int ioa, float value, QualityDescriptor q
 
 std::variant<int64_t, double, std::string> MeasuredValueShort::getValue() {
   return std::variant<int64_t, double, std::string>(value);
+}
+
+uint8_t MeasuredValueShort::getQuality() {
+  return quality;
 }
 
 void MeasuredValueShort::setValue(float value) {
@@ -458,6 +549,10 @@ std::variant<int64_t, double, std::string> MeasuredValueNormailizedWithoutQualit
   return std::variant<int64_t, double, std::string>(result);
 }
 
+uint8_t MeasuredValueNormailizedWithoutQuality::getQuality() {
+  return QualityDescriptor::IEC60870_QUALITY_GOOD;
+}
+
 void MeasuredValueNormailizedWithoutQuality::setFloatValue(float value) {
   //归一化值范围：-1～1
   if (value > 1.0f)
@@ -483,6 +578,7 @@ std::shared_ptr<MeasuredValueNormailizedWithoutQuality> MeasuredValueNormailized
     startIndex += appLayer.sizeOfIOA;
   }
 
+  io->value.resize(2);
   io->value[0] = msg[startIndex++];
   io->value[1] = msg[startIndex++];
 
@@ -509,8 +605,16 @@ std::variant<int64_t, double, std::string> StepPositionWithCP56Time2a::getValue(
   return result;
 }
 
+uint8_t StepPositionWithCP56Time2a::getQuality() {
+  return quality;
+}
+
 void StepPositionWithCP56Time2a::setValue(int value) {
   this->value = (uint8_t)value;
+}
+
+int64_t StepPositionWithCP56Time2a::getTimestampOfIO() {
+  return CP56Time2aToMsTimestamp(timestamp);
 }
 
 std::shared_ptr<StepPositionWithCP56Time2a> StepPositionWithCP56Time2a::creatStepPositionWithCP56Time2a(const CS101_AppLayerParameters& appLayer,
@@ -529,6 +633,8 @@ std::shared_ptr<StepPositionWithCP56Time2a> StepPositionWithCP56Time2a::creatSte
   }
   io->value = msg[startIndex++];
   io->quality = (QualityDescriptor)msg[startIndex++];
+
+  io->timestamp.resize(7);
   for (int i = 0; i < 7; i++)
     io->timestamp[i] = msg[startIndex + i];
 
@@ -548,8 +654,16 @@ std::variant<int64_t, double, std::string> BitString32WithCP56Time2a::getValue()
   return result;
 }
 
+uint8_t BitString32WithCP56Time2a::getQuality() {
+  return quality;
+}
+
 void BitString32WithCP56Time2a::setValue(int value) {
   this->value = (uint32_t)value;
+}
+
+int64_t BitString32WithCP56Time2a::getTimestampOfIO() {
+  return CP56Time2aToMsTimestamp(timestamp);
 }
 
 std::shared_ptr<BitString32WithCP56Time2a> BitString32WithCP56Time2a::creatBitString32WithCP56Time2a(
@@ -574,6 +688,8 @@ std::shared_ptr<BitString32WithCP56Time2a> BitString32WithCP56Time2a::creatBitSt
   value += ((uint32_t)msg[startIndex++] * 0x1000000);
   io->value = value;
   io->quality = (QualityDescriptor)msg[startIndex++];
+
+  io->timestamp.resize(7);
   for (int i = 0; i < 7; i++)
     io->timestamp[i] = msg[startIndex + i];
 
@@ -593,6 +709,10 @@ std::variant<int64_t, double, std::string> MeasuredValueNormailizedWithCP56Time2
   return std::variant<int64_t, double, std::string>(result);
 }
 
+uint8_t MeasuredValueNormailizedWithCP56Time2a::getQuality() {
+  return quality;
+}
+
 void MeasuredValueNormailizedWithCP56Time2a::setFloatValue(float value) {
   //归一化值范围：-1～1
   if (value > 1.0f)
@@ -601,6 +721,10 @@ void MeasuredValueNormailizedWithCP56Time2a::setFloatValue(float value) {
     value = -1.0f;
   int scaledValue = (int)(value * 32767.f);
   setScaledValue(this->value, scaledValue);
+}
+
+int64_t MeasuredValueNormailizedWithCP56Time2a::getTimestampOfIO() {
+  return CP56Time2aToMsTimestamp(timestamp);
 }
 
 std::shared_ptr<MeasuredValueNormailizedWithCP56Time2a> MeasuredValueNormailizedWithCP56Time2a::creatMeasuredValueNormailizedWithCP56Time2a(
@@ -618,10 +742,13 @@ std::shared_ptr<MeasuredValueNormailizedWithCP56Time2a> MeasuredValueNormailized
     startIndex += appLayer.sizeOfIOA;
   }
 
+  io->value.resize(2);
   io->value[0] = msg[startIndex++];
   io->value[1] = msg[startIndex++];
 
   io->quality = (QualityDescriptor)msg[startIndex++];
+
+  io->timestamp.resize(7);
   for (int i = 0; i < 7; i++)
     io->timestamp[i] = msg[startIndex + i];
 
@@ -641,11 +768,19 @@ std::variant<int64_t, double, std::string> MeasuredValueScaledWithCP56Time2a::ge
   return std::variant<int64_t, double, std::string>(result);
 }
 
+uint8_t MeasuredValueScaledWithCP56Time2a::getQuality() {
+  return quality;
+}
+
 void MeasuredValueScaledWithCP56Time2a::setValue(int value) {
   setScaledValue(this->value, value);
 }
 
-std::shared_ptr<MeasuredValueScaledWithCP56Time2a> creatMeasuredValueScaledWithCP56Time2a(
+int64_t MeasuredValueScaledWithCP56Time2a::getTimestampOfIO() {
+  return CP56Time2aToMsTimestamp(timestamp);
+}
+
+std::shared_ptr<MeasuredValueScaledWithCP56Time2a> MeasuredValueScaledWithCP56Time2a::creatMeasuredValueScaledWithCP56Time2a(
     const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex, bool isSequence) {
   int minSize = startIndex + 10;
   if (!isSequence)
@@ -660,10 +795,13 @@ std::shared_ptr<MeasuredValueScaledWithCP56Time2a> creatMeasuredValueScaledWithC
     startIndex += appLayer.sizeOfIOA;
   }
 
+  io->value.resize(2);
   io->value[0] = msg[startIndex++];
   io->value[1] = msg[startIndex++];
 
   io->quality = (QualityDescriptor)msg[startIndex++];
+
+  io->timestamp.resize(7);
   for (int i = 0; i < 7; i++)
     io->timestamp[i] = msg[startIndex + i];
 
@@ -682,8 +820,16 @@ std::variant<int64_t, double, std::string> MeasuredValueShortWithCP52Time2a::get
   return std::variant<int64_t, double, std::string>(value);
 }
 
+uint8_t MeasuredValueShortWithCP52Time2a::getQuality() {
+  return quality;
+}
+
 void MeasuredValueShortWithCP52Time2a::setValue(float value) {
   this->value = value;
+}
+
+int64_t MeasuredValueShortWithCP52Time2a::getTimestampOfIO() {
+  return CP56Time2aToMsTimestamp(timestamp);
 }
 
 std::shared_ptr<MeasuredValueShortWithCP52Time2a> MeasuredValueShortWithCP52Time2a::creatMeasuredValueShortWithCP52Time2a(
@@ -708,6 +854,8 @@ std::shared_ptr<MeasuredValueShortWithCP52Time2a> MeasuredValueShortWithCP52Time
   valueBytes[3] = msg[startIndex++];
 
   io->quality = (QualityDescriptor)msg[startIndex++];
+
+  io->timestamp.resize(7);
   for (int i = 0; i < 7; i++)
     io->timestamp[i] = msg[startIndex + i];
 
@@ -727,8 +875,16 @@ std::variant<int64_t, double, std::string> EventOfProtectionEquipmentWithCP52Tim
   return std::variant<int64_t, double, std::string>(result);
 }
 
+uint8_t EventOfProtectionEquipmentWithCP52Time2a::getQuality() {
+  return QualityDescriptor::IEC60870_QUALITY_GOOD;
+}
+
 void EventOfProtectionEquipmentWithCP52Time2a::setValue(int value) {
   this->value = value;
+}
+
+int64_t EventOfProtectionEquipmentWithCP52Time2a::getTimestampOfIO() {
+  return CP56Time2aToMsTimestamp(timestampCP56);
 }
 
 std::shared_ptr<EventOfProtectionEquipmentWithCP52Time2a> EventOfProtectionEquipmentWithCP52Time2a::creatEventOfProtectionEquipmentWithCP52Time2a(
@@ -748,9 +904,11 @@ std::shared_ptr<EventOfProtectionEquipmentWithCP52Time2a> EventOfProtectionEquip
 
   io->value = msg[startIndex++];
   // cp16time2a
+  io->timestampCP16.resize(2);
   for (int i = 0; i < 2; i++)
     io->timestampCP16[i] = msg[startIndex++];
   // cp56time2a
+  io->timestampCP56.resize(7);
   for (int i = 0; i < 7; i++)
     io->timestampCP56[i] = msg[startIndex++];
 
@@ -772,8 +930,16 @@ std::variant<int64_t, double, std::string> PackedEventOfProtectionEquipmentWithC
   return std::variant<int64_t, double, std::string>(result);
 }
 
+uint8_t PackedEventOfProtectionEquipmentWithCP52Time2a::getQuality() {
+  return quality;
+}
+
 void PackedEventOfProtectionEquipmentWithCP52Time2a::setValue(int value) {
   this->value = value;
+}
+
+int64_t PackedEventOfProtectionEquipmentWithCP52Time2a::getTimestampOfIO() {
+  return CP56Time2aToMsTimestamp(timestampCP56);
 }
 
 std::shared_ptr<PackedEventOfProtectionEquipmentWithCP52Time2a> PackedEventOfProtectionEquipmentWithCP52Time2a::creatPackedEventOfProtectionEquipmentWithCP52Time2a(
@@ -794,9 +960,11 @@ std::shared_ptr<PackedEventOfProtectionEquipmentWithCP52Time2a> PackedEventOfPro
   io->value = msg[startIndex++];
   io->quality = (QualityDescriptor)msg[startIndex++];
   // cp16time2a
+  io->timestampCP16.resize(2);
   for (int i = 0; i < 2; i++)
     io->timestampCP16[i] = msg[startIndex++];
   // cp56time2a
+  io->timestampCP56.resize(7);
   for (int i = 0; i < 7; i++)
     io->timestampCP56[i] = msg[startIndex++];
 
@@ -818,8 +986,16 @@ std::variant<int64_t, double, std::string> PackedOutputCircuitInfoWithCP52Time2a
   return std::variant<int64_t, double, std::string>(result);
 }
 
+uint8_t PackedOutputCircuitInfoWithCP52Time2a::getQuality() {
+  return quality;
+}
+
 void PackedOutputCircuitInfoWithCP52Time2a::setValue(int value) {
   this->value = value;
+}
+
+int64_t PackedOutputCircuitInfoWithCP52Time2a::getTimestampOfIO() {
+  return CP56Time2aToMsTimestamp(timestampCP56);
 }
 
 std::shared_ptr<PackedOutputCircuitInfoWithCP52Time2a> PackedOutputCircuitInfoWithCP52Time2a::creatPackedOutputCircuitInfoWithCP52Time2a(
@@ -840,9 +1016,11 @@ std::shared_ptr<PackedOutputCircuitInfoWithCP52Time2a> PackedOutputCircuitInfoWi
   io->value = msg[startIndex++];
   io->quality = (QualityDescriptor)msg[startIndex++];
   // cp16time2a
+  io->timestampCP16.resize(7);
   for (int i = 0; i < 2; i++)
     io->timestampCP16[i] = msg[startIndex++];
   // cp56time2a
+  io->timestampCP56.resize(7);
   for (int i = 0; i < 7; i++)
     io->timestampCP56[i] = msg[startIndex++];
 
@@ -863,6 +1041,10 @@ std::variant<int64_t, double, std::string> IntegratedTotals::getValue() {
   return std::variant<int64_t, double, std::string>(result);
 }
 
+uint8_t IntegratedTotals::getQuality() {
+  return QualityDescriptor::IEC60870_QUALITY_GOOD;
+}
+
 void IntegratedTotals::setValue(const std::vector<uint8_t>& value) {
   this->value = value;
 }
@@ -881,6 +1063,8 @@ std::shared_ptr<IntegratedTotals> IntegratedTotals::creatIntegratedTotals(
     io->getAddrFromBuff(appLayer, msg, startIndex);
     startIndex += appLayer.sizeOfIOA;
   }
+
+  io->value.resize(5);
   for (int i = 0; i < 5; i++)
     io->value[i] = msg[startIndex++];
 
@@ -902,8 +1086,16 @@ std::variant<int64_t, double, std::string> IntegratedTotalsWithCP56Time2a::getVa
   return std::variant<int64_t, double, std::string>(result);
 }
 
+uint8_t IntegratedTotalsWithCP56Time2a::getQuality() {
+  return QualityDescriptor::IEC60870_QUALITY_GOOD;
+}
+
 void IntegratedTotalsWithCP56Time2a::setValue(const std::vector<uint8_t>& value) {
   this->value = value;
+}
+
+int64_t IntegratedTotalsWithCP56Time2a::getTimestampOfIO() {
+  return CP56Time2aToMsTimestamp(timestamp);
 }
 
 std::shared_ptr<IntegratedTotalsWithCP56Time2a> IntegratedTotalsWithCP56Time2a::creatIntegratedTotalsWithCP56Time2a(
@@ -920,9 +1112,10 @@ std::shared_ptr<IntegratedTotalsWithCP56Time2a> IntegratedTotalsWithCP56Time2a::
     io->getAddrFromBuff(appLayer, msg, startIndex);
     startIndex += appLayer.sizeOfIOA;
   }
+  io->value.resize(5);
   for (int i = 0; i < 5; i++)
     io->value[i] = msg[startIndex++];
-
+  io->timestamp.resize(7);
   for (int i = 0; i < 7; i++)
     io->timestamp[i] = msg[startIndex++];
   return io;
@@ -942,6 +1135,10 @@ SingleCommand::SingleCommand(int ioa, bool command, bool isSelect, int qu) {
 std::variant<int64_t, double, std::string> SingleCommand::getValue() {
   bool result = (this->value & 0x01 == 0x01);
   return std::variant<int64_t, double, std::string>((int64_t)result);
+}
+
+uint8_t SingleCommand::getQuality() {
+  return QualityDescriptor::IEC60870_QUALITY_GOOD;
 }
 
 void SingleCommand::setValue(bool value) {
@@ -984,6 +1181,14 @@ DoubleCommand::DoubleCommand(int ioa, int command, bool isSelect, int qu) {
   this->value = dcq;
 }
 
+std::variant<int64_t, double, std::string> DoubleCommand::getValue() {
+  return std::variant<int64_t, double, std::string>((int64_t)value);
+}
+
+uint8_t DoubleCommand::getQuality() {
+  return QualityDescriptor::IEC60870_QUALITY_GOOD;
+}
+
 std::shared_ptr<DoubleCommand> DoubleCommand::creatDoubleCommand(
     const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex) {
   int minSize = startIndex + appLayer.sizeOfIOA + 1;
@@ -1022,6 +1227,19 @@ SingleCommandWithCP52Time2a::SingleCommandWithCP52Time2a(int ioa, bool command, 
   this->timestamp = timestamp;
 }
 
+std::variant<int64_t, double, std::string> SingleCommandWithCP52Time2a::getValue() {
+  bool result = (this->value & 0x01 == 0x01);
+  return std::variant<int64_t, double, std::string>((int64_t)result);
+}
+
+uint8_t SingleCommandWithCP52Time2a::getQuality() {
+  return QualityDescriptor::IEC60870_QUALITY_GOOD;
+}
+
+int64_t SingleCommandWithCP52Time2a::getTimestampOfIO() {
+  return CP56Time2aToMsTimestamp(timestamp);
+}
+
 std::shared_ptr<SingleCommandWithCP52Time2a> SingleCommandWithCP52Time2a::creatSingleCommandWithCP52Time2a(
     const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex) {
   int minSize = startIndex + appLayer.sizeOfIOA + 8;
@@ -1036,6 +1254,7 @@ std::shared_ptr<SingleCommandWithCP52Time2a> SingleCommandWithCP52Time2a::creatS
 
   io->value = msg[startIndex++];
 
+  io->timestamp.resize(7);
   for (int i = 0; i < 7; i++)
     io->timestamp[i] = msg[startIndex + i];
   return io;
@@ -1063,6 +1282,18 @@ DoubleCommandWithCP52Time2a::DoubleCommandWithCP52Time2a(int ioa, int command, b
   this->timestamp = timestamp;
 }
 
+std::variant<int64_t, double, std::string> DoubleCommandWithCP52Time2a::getValue() {
+  return std::variant<int64_t, double, std::string>((int64_t)value);
+}
+
+uint8_t DoubleCommandWithCP52Time2a::getQuality() {
+  return QualityDescriptor::IEC60870_QUALITY_GOOD;
+}
+
+int64_t DoubleCommandWithCP52Time2a::getTimestampOfIO() {
+  return CP56Time2aToMsTimestamp(timestamp);
+}
+
 std::shared_ptr<DoubleCommandWithCP52Time2a> DoubleCommandWithCP52Time2a::creatDoubleCommandWithCP52Time2a(
     const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex) {
   int minSize = startIndex + appLayer.sizeOfIOA + 8;
@@ -1077,6 +1308,7 @@ std::shared_ptr<DoubleCommandWithCP52Time2a> DoubleCommandWithCP52Time2a::creatD
 
   io->value = msg[startIndex++];
 
+  io->timestamp.resize(7);
   for (int i = 0; i < 7; i++)
     io->timestamp[i] = msg[startIndex + i];
   return io;
@@ -1101,6 +1333,18 @@ StepCommand::StepCommand(int ioa, int command, bool isSelect, int qu) {
   if (isSelect)
     dcq |= 0x80;
   this->value = dcq;
+}
+
+std::variant<int64_t, double, std::string> StepCommand::getValue() {
+  return std::variant<int64_t, double, std::string>((int64_t)value);
+}
+
+uint8_t StepCommand::getQuality() {
+  return QualityDescriptor::IEC60870_QUALITY_GOOD;
+}
+
+void StepCommand::setValue(int value) {
+  this->value = (uint8_t)value;
 }
 
 std::shared_ptr<StepCommand> StepCommand::creatStepCommand(
@@ -1139,6 +1383,21 @@ StepCommandWithCP52Time2a::StepCommandWithCP52Time2a(int ioa, int command, bool 
   this->value = dcq;
   this->timestamp = timestamp;
 }
+std::variant<int64_t, double, std::string> StepCommandWithCP52Time2a::getValue() {
+  return std::variant<int64_t, double, std::string>((int64_t)value);
+}
+
+uint8_t StepCommandWithCP52Time2a::getQuality() {
+  return QualityDescriptor::IEC60870_QUALITY_GOOD;
+}
+
+void StepCommandWithCP52Time2a::setValue(int value) {
+  this->value = value;
+}
+
+int64_t StepCommandWithCP52Time2a::getTimestampOfIO() {
+  return CP56Time2aToMsTimestamp(timestamp);
+}
 
 std::shared_ptr<StepCommandWithCP52Time2a> StepCommandWithCP52Time2a::creatStepCommandWithCP52Time2a(
     const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex) {
@@ -1154,6 +1413,7 @@ std::shared_ptr<StepCommandWithCP52Time2a> StepCommandWithCP52Time2a::creatStepC
 
   io->value = msg[startIndex++];
 
+  io->timestamp.resize(7);
   for (int i = 0; i < 7; i++)
     io->timestamp[i] = msg[startIndex + i];
 
@@ -1182,6 +1442,25 @@ SetpointCommandNormalized::SetpointCommandNormalized(int ioa, float value, bool 
   this->quality = qos;
 }
 
+std::variant<int64_t, double, std::string> SetpointCommandNormalized::getValue() {
+  float result = (float)(getScaledValue(this->value) / 32767.f);
+  return std::variant<int64_t, double, std::string>(result);
+}
+
+uint8_t SetpointCommandNormalized::getQuality() {
+  return quality;
+}
+
+void SetpointCommandNormalized::setValue(float value) {
+  //归一化值范围：-1～1
+  if (value > 1.0f)
+    value = 1.0f;
+  else if (value < -1.0f)
+    value = -1.0f;
+  int scaledValue = (int)(value * 32767.f);
+  setScaledValue(this->value, scaledValue);
+}
+
 std::shared_ptr<SetpointCommandNormalized> SetpointCommandNormalized::creatSetpointCommandNormalized(
     const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex) {
   int minSize = startIndex + appLayer.sizeOfIOA + 3;
@@ -1194,6 +1473,7 @@ std::shared_ptr<SetpointCommandNormalized> SetpointCommandNormalized::creatSetpo
   io->getAddrFromBuff(appLayer, msg, startIndex);
   startIndex += appLayer.sizeOfIOA;
 
+  io->value.resize(2);
   io->value[0] = msg[startIndex++];
   io->value[1] = msg[startIndex++];
 
@@ -1223,6 +1503,19 @@ SetpointCommandScaled::SetpointCommandScaled(int ioa, int value, bool isSelect, 
   this->quality = qos;
 }
 
+std::variant<int64_t, double, std::string> SetpointCommandScaled::getValue() {
+  int val = getScaledValue(value);
+  return std::variant<int64_t, double, std::string>((int64_t)val);
+}
+
+void SetpointCommandScaled::setValue(int value) {
+  setScaledValue(this->value, value);
+}
+
+uint8_t SetpointCommandScaled::getQuality() {
+  return quality;
+}
+
 std::shared_ptr<SetpointCommandScaled> SetpointCommandScaled::creatSetpointCommandScaled(
     const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex) {
   int minSize = startIndex + appLayer.sizeOfIOA + 3;
@@ -1235,6 +1528,7 @@ std::shared_ptr<SetpointCommandScaled> SetpointCommandScaled::creatSetpointComma
   io->getAddrFromBuff(appLayer, msg, startIndex);
   startIndex += appLayer.sizeOfIOA;
 
+  io->value.resize(2);
   io->value[0] = msg[startIndex++];
   io->value[1] = msg[startIndex++];
 
@@ -1262,6 +1556,18 @@ SetpointCommandShort::SetpointCommandShort(int ioa, float value, bool isSelect, 
   if (isSelect)
     qos |= 0x80;
   this->quality = qos;
+}
+
+std::variant<int64_t, double, std::string> SetpointCommandShort::getValue() {
+  return std::variant<int64_t, double, std::string>(value);
+}
+
+uint8_t SetpointCommandShort::getQuality() {
+  return quality;
+}
+
+void SetpointCommandShort::setValue(float value) {
+  this->value = value;
 }
 
 std::shared_ptr<SetpointCommandShort> SetpointCommandShort::creatSetpointCommandShort(
@@ -1305,6 +1611,18 @@ Bitstring32Command::Bitstring32Command(int ioa, uint32_t value) {
   this->type = C_BO_NA_1;
   this->addr = ioa;
   this->value = value;
+}
+
+uint8_t Bitstring32Command::getQuality() {
+  return QualityDescriptor::IEC60870_QUALITY_GOOD;
+}
+
+std::variant<int64_t, double, std::string> Bitstring32Command::getValue() {
+  std::variant<int64_t, double, std::string> result = (int64_t)value;
+}
+
+void Bitstring32Command::setValue(int value) {
+  this->value = (uint32_t)value;
 }
 
 std::shared_ptr<Bitstring32Command> Bitstring32Command::creatBitstring32Command(
@@ -1353,6 +1671,29 @@ SetpointCommandNormalizedWithCP56Time2a::SetpointCommandNormalizedWithCP56Time2a
   this->timestamp = timestamp;
 }
 
+std::variant<int64_t, double, std::string> SetpointCommandNormalizedWithCP56Time2a::getValue() {
+  float result = (float)(getScaledValue(this->value) / 32767.f);
+  return std::variant<int64_t, double, std::string>(result);
+}
+
+uint8_t SetpointCommandNormalizedWithCP56Time2a::getQuality() {
+  return quality;
+}
+
+void SetpointCommandNormalizedWithCP56Time2a::setValue(float value) {
+  //归一化值范围：-1～1
+  if (value > 1.0f)
+    value = 1.0f;
+  else if (value < -1.0f)
+    value = -1.0f;
+  int scaledValue = (int)(value * 32767.f);
+  setScaledValue(this->value, scaledValue);
+}
+
+int64_t SetpointCommandNormalizedWithCP56Time2a::getTimestampOfIO() {
+  return CP56Time2aToMsTimestamp(timestamp);
+}
+
 std::shared_ptr<SetpointCommandNormalizedWithCP56Time2a> SetpointCommandNormalizedWithCP56Time2a::creatSetpointCommandNormalizedWithCP56Time2a(
     const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex) {
   int minSize = startIndex + appLayer.sizeOfIOA + 10;
@@ -1365,11 +1706,13 @@ std::shared_ptr<SetpointCommandNormalizedWithCP56Time2a> SetpointCommandNormaliz
   io->getAddrFromBuff(appLayer, msg, startIndex);
   startIndex += appLayer.sizeOfIOA;
 
+  io->value.resize(2);
   io->value[0] = msg[startIndex++];
   io->value[1] = msg[startIndex++];
 
   io->quality = msg[startIndex++];
 
+  io->timestamp.resize(7);
   for (int i = 0; i < 7; i++)
     io->timestamp[i] = msg[startIndex + i];
 
@@ -1398,6 +1741,23 @@ SetpointCommandScaledWithCP56Time2a::SetpointCommandScaledWithCP56Time2a(int ioa
   this->quality = qos;
 }
 
+std::variant<int64_t, double, std::string> SetpointCommandScaledWithCP56Time2a::getValue() {
+  int val = getScaledValue(value);
+  return std::variant<int64_t, double, std::string>((int64_t)val);
+}
+
+uint8_t SetpointCommandScaledWithCP56Time2a::getQuality() {
+  return quality;
+}
+
+void SetpointCommandScaledWithCP56Time2a::setValue(int value) {
+  setScaledValue(this->value, value);
+}
+
+int64_t SetpointCommandScaledWithCP56Time2a::getTimestampOfIO() {
+  return CP56Time2aToMsTimestamp(timestamp);
+}
+
 std::shared_ptr<SetpointCommandScaledWithCP56Time2a> SetpointCommandScaledWithCP56Time2a::creatSetpointCommandScaledWithCP56Time2a(
     const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex) {
   int minSize = startIndex + appLayer.sizeOfIOA + 10;
@@ -1410,11 +1770,13 @@ std::shared_ptr<SetpointCommandScaledWithCP56Time2a> SetpointCommandScaledWithCP
   io->getAddrFromBuff(appLayer, msg, startIndex);
   startIndex += appLayer.sizeOfIOA;
 
+  io->value.resize(2);
   io->value[0] = msg[startIndex++];
   io->value[1] = msg[startIndex++];
 
   io->quality = msg[startIndex++];
 
+  io->timestamp.resize(7);
   for (int i = 0; i < 7; i++)
     io->timestamp[i] = msg[startIndex + i];
 
@@ -1445,6 +1807,22 @@ SetpointCommandShortWithCP56Time2a::SetpointCommandShortWithCP56Time2a(int ioa, 
   this->timestamp = timestamp;
 }
 
+std::variant<int64_t, double, std::string> SetpointCommandShortWithCP56Time2a::getValue() {
+  return std::variant<int64_t, double, std::string>(value);
+}
+
+uint8_t SetpointCommandShortWithCP56Time2a::getQuality() {
+  return quality;
+}
+
+void SetpointCommandShortWithCP56Time2a::setValue(float value) {
+  this->value = value;
+}
+
+int64_t SetpointCommandShortWithCP56Time2a::getTimestampOfIO() {
+  return CP56Time2aToMsTimestamp(timestamp);
+}
+
 std::shared_ptr<SetpointCommandShortWithCP56Time2a> SetpointCommandShortWithCP56Time2a::creatSetpointCommandShortWithCP56Time2a(
     const CS101_AppLayerParameters& appLayer, const std::vector<uint8_t> msg, int msgSize, int startIndex) {
   int minSize = startIndex + appLayer.sizeOfIOA + 12;
@@ -1465,6 +1843,8 @@ std::shared_ptr<SetpointCommandShortWithCP56Time2a> SetpointCommandShortWithCP56
   valueBytes[3] = msg[startIndex++];
 
   io->quality = msg[startIndex++];
+
+  io->timestamp.resize(7);
   for (int i = 0; i < 7; i++)
     io->timestamp[i] = msg[startIndex + i];
 
@@ -1497,8 +1877,16 @@ std::variant<int64_t, double, std::string> Bitstring32CommandWithCP56Time2a::get
   return std::variant<int64_t, double, std::string>((int64_t)0);
 }
 
+uint8_t Bitstring32CommandWithCP56Time2a::getQuality() {
+  return QualityDescriptor::IEC60870_QUALITY_GOOD;
+}
+
 void Bitstring32CommandWithCP56Time2a::setValue(uint32_t value) {
   this->value = value;
+}
+
+int64_t Bitstring32CommandWithCP56Time2a::getTimestampOfIO() {
+  return CP56Time2aToMsTimestamp(timestamp);
 }
 
 std::shared_ptr<Bitstring32CommandWithCP56Time2a> Bitstring32CommandWithCP56Time2a::creatBitstring32CommandWithCP56Time2a(
@@ -1520,6 +1908,7 @@ std::shared_ptr<Bitstring32CommandWithCP56Time2a> Bitstring32CommandWithCP56Time
   valueBytes[2] = msg[startIndex++];
   valueBytes[3] = msg[startIndex++];
 
+io->timestamp.resize(7);
   for (int i = 0; i < 7; i++)
     io->timestamp[i] = msg[startIndex + i];
 }

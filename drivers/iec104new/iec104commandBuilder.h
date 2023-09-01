@@ -12,6 +12,4 @@ class IEC104CommandBuilder : public ISpotsCommandsBuilder {
                          std::shared_ptr<Board> board) override;
   bool buildBoardBaseInfo(std::shared_ptr<BoardTemplate> board_template,
                           std::shared_ptr<Board> board);
-
- private:
 };
