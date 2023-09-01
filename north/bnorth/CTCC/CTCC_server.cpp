@@ -641,7 +641,7 @@ std::shared_ptr<UserData> CTCCServer::SetSmartDoor(const std::shared_ptr<UserDat
   respInfo.SUID = reqInfo.SUID;
   respInfo.ActionID = reqInfo.ActionID;
   respInfo.DeviceID = reqInfo.Device.ID;
-  if (m_context->dacMgr->SetDoorEvent(reqInfo)) {
+  if (m_context->dacMgr->SetSmartDoor(reqInfo)) {
     respInfo.Result = EnumResult::SUCCESS;
   } else {
     respInfo.Result = EnumResult::FAILURE;
@@ -653,6 +653,21 @@ std::shared_ptr<UserData> CTCCServer::SetSmartDoor(const std::shared_ptr<UserDat
 
 std::shared_ptr<UserData> CTCCServer::GetSmartDoorUser(const std::shared_ptr<UserData>& req) {
   //获取门禁授权信息，指定客户端去订阅结果回调
+  GetSmartDoorUserInfo reqInfo;
+  req->GetObject(reqInfo);
+
+  GetSmartDoorUserAckInfo respInfo;
+  respInfo.SUID = reqInfo.SUID;
+  respInfo.ActionID = reqInfo.ActionID;
+  respInfo.DeviceID = reqInfo.Device.ID;
+  if (m_context->dacMgr->GetSmartDoorUser(reqInfo)) {
+    respInfo.Result = EnumResult::SUCCESS;
+  } else {
+    respInfo.Result = EnumResult::FAILURE;
+    respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
+  }
+
+  return std::make_shared<UserData>(respInfo);
 }
 
 }  // namespace xboard

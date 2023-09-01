@@ -148,9 +148,6 @@ bool CTCCClient::GetOption(nlohmann::json& result, bool includeTemplate) {
 void CTCCClient::Init(CTCCContext* context) {
   m_context = context;
   InitMessageProxy();
-  //订阅智能门禁事件
-  // TODO:使用其他标识作为ID
-  m_context->dacMgr->SubscribeLoopEvent(m_fileHome, std::bind(&CTCCClient::OnDacResponse, this, std::placeholders::_1));
 }
 
 void CTCCClient::Start() {
@@ -510,6 +507,12 @@ bool CTCCClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInf
   return false;
 }
 
+void CTCCClient::SendSmartDoor(const SendSmartDoorInfo& reqInfo) {}
+
+void CTCCClient::SendDoorEvent(const SendDoorEventInfo& reqInfo) {}
+
+void CTCCClient::SendSmartDoorUser(const SendSmartDoorUserInfo& reqInfo) {}
+
 bool CTCCClient::AskSchemeconfig() {
   if (!CheckSCWorkerAvailable()) {
     Error("bnorth: SC service not available when {}", __FUNCTION__);
@@ -585,11 +588,6 @@ bool CTCCClient::SendFactotyConfig() {
     return false;
   }
   return true;
-}
-
-//当智能门禁事件发生时，上报事件
-void CTCCClient::OnDacResponse(const AdvanceInfo& resp) {
-  if (!m_runFlag) return;
 }
 
 //传入报文类型和参数,创建一个请求消息(调试用)

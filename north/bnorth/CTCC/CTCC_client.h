@@ -34,7 +34,6 @@ struct CTCCSCConf {
 };
 
 class CTCCContext;
-struct AdvanceInfo;
 
 class CTCCClient : public BClient, public FailedAlarmRecorder {
  public:
@@ -75,6 +74,10 @@ class CTCCClient : public BClient, public FailedAlarmRecorder {
 
   void SendSmartDoor(const SendSmartDoorInfo& reqInfo);
 
+  void SendDoorEvent(const SendDoorEventInfo& reqInfo);
+
+  void SendSmartDoorUser(const SendSmartDoorUserInfo& reqInfo);
+
   bool CommandLog(const std::string& reqArgs, std::string& result);
 
   bool AskSchemeconfig();
@@ -82,9 +85,6 @@ class CTCCClient : public BClient, public FailedAlarmRecorder {
   bool AskFactotyConfig();
 
   bool SendFactotyConfig();
-
-  bool SendSmartDoor();
-  bool SendDoorEvent();
 
  private:
   void Run();
@@ -96,8 +96,6 @@ class CTCCClient : public BClient, public FailedAlarmRecorder {
   bool CheckSCWorkerAvailable();
 
   void Heartbeat();
-
-  void OnDacResponse(const AdvanceInfo& resp);
 
  private:
   SoapMessage CreateRequestMsg(const std::string& pkType, const nlohmann::json& args);

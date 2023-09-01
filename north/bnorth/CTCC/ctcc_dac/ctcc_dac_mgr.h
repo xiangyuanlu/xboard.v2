@@ -27,7 +27,9 @@ class CTCCDacMgr : public DacMgr {
  public:
   int GetAllDoor(DeviceList<SmartDoorDevice>& deviceList);
 
-  bool SetDoorEvent(const SetSmartDoorInfo& setInfo);
+  bool SetSmartDoor(const SetSmartDoorInfo& reqInfo);
+
+  bool GetSmartDoorUser(const GetSmartDoorUserInfo& reqInfo);
 
  private:
   void OnResourceReplaced(size_t);
@@ -37,6 +39,10 @@ class CTCCDacMgr : public DacMgr {
   void CheckCard();
 
   bool SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo);
+
+  bool GetSmartDoorUserInfo2AnvanceInfo(const GetSmartDoorUserInfo& setInfo, AdvanceInfo& advanceInfo);
+
+  SendDoorEventInfo AdvanceInfo2SendDoorEventInfo(const AdvanceInfo& advanceInfo);
 
  private:
   DacConf* m_cfg;
