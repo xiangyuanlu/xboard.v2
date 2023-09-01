@@ -507,11 +507,24 @@ bool CTCCClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInf
   return false;
 }
 
-void CTCCClient::SendSmartDoor(const SendSmartDoorInfo& reqInfo) {}
+void CTCCClient::SendSmartDoor(const SendSmartDoorInfo& reqInfo) {
+  SoapMessage req({CTCCPkType::SEND_SMARTDOOR, CTCCPkType::SEND_SMARTDOOR_CODE}, std::make_shared<UserData>(reqInfo));
+  SoapResponse resp;
+  SendToSCWorker(req, resp);
+}
 
-void CTCCClient::SendDoorEvent(const SendDoorEventInfo& reqInfo) {}
+void CTCCClient::SendDoorEvent(const SendDoorEventInfo& reqInfo) {
+  SoapMessage req({CTCCPkType::SEND_DOOREVENT, CTCCPkType::SEND_DOOREVENT_CODE}, std::make_shared<UserData>(reqInfo));
+  SoapResponse resp;
+  SendToSCWorker(req, resp);
+}
 
-void CTCCClient::SendSmartDoorUser(const SendSmartDoorUserInfo& reqInfo) {}
+void CTCCClient::SendSmartDoorUser(const SendSmartDoorUserInfo& reqInfo) {
+  SoapMessage req({CTCCPkType::SEND_SMARTDOORUSER, CTCCPkType::SEND_SMARTDOORUSER_CODE},
+                  std::make_shared<UserData>(reqInfo));
+  SoapResponse resp;
+  SendToSCWorker(req, resp);
+}
 
 bool CTCCClient::AskSchemeconfig() {
   if (!CheckSCWorkerAvailable()) {
