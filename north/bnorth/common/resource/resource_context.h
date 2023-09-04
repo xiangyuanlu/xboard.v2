@@ -46,6 +46,8 @@ class ResourceContext {
 
   void Clear();
 
+  void Release();
+
   void RegisterClearNotic(const std::string& name, ClearCallback callback);
   void RegisterParseNotic(const std::string& name, ParseCallback callback);
   void RegisterFinishNotice(const std::string& name, FinishCallback callback);

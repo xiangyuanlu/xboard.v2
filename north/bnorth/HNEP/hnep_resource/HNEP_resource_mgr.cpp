@@ -158,19 +158,21 @@ void HNEPResourceMgr::SaveDevConfFile(const TDevConfList& tDevConfList) {
   bnorth_util::SaveString(path + fileName, serialData);
 }
 
+//将设备信息写入数组相应位置,避免写入0
 void HNEPResourceMgr::Device2Row(const DeviceAttr& deviceData, std::vector<std::string>& rowData) {
   rowData[m_hnepIndexer.DeviceName()] = deviceData.DeviceName;
   rowData[m_hnepIndexer.DeviceType()] = deviceData.DeviceType;
   rowData[m_hnepIndexer.DeviceSubType()] = deviceData.DeviceSubType;
   rowData[m_hnepIndexer.Model()] = deviceData.Model;
   rowData[m_hnepIndexer.Brand()] = deviceData.Brand;
-  rowData[m_hnepIndexer.RatedCapacity()] = deviceData.RatedCapacity;
+  if (0 != deviceData.RatedCapacity) rowData[m_hnepIndexer.RatedCapacity()] = std::to_string(deviceData.RatedCapacity);
   rowData[m_hnepIndexer.Version()] = deviceData.Version;
   rowData[m_hnepIndexer.BeginRunTime()] = deviceData.BeginRunTime;
   rowData[m_hnepIndexer.DevDescribe()] = deviceData.DevDescribe;
   rowData[m_hnepIndexer.ConfRemark()] = deviceData.ConfRemark;
 }
 
+//将测点信息写入数组相应位置,避免写入0
 void HNEPResourceMgr::Spot2Row(const SpotAttr& spotData, std::vector<std::string>& rowData) {
   rowData[m_hnepIndexer.SignalID()] = spotData.SignalID;
   rowData[m_hnepIndexer.SignalNumber()] = spotData.SignalNumber;
@@ -182,12 +184,12 @@ void HNEPResourceMgr::Spot2Row(const SpotAttr& spotData, std::vector<std::string
   rowData[m_hnepIndexer.Operator()] = spotData.Operator;
   // rowData[m_hnepIndexer.OptionID()] = std::to_string(static_cast<int>(spotData.OptionID));
   rowData[m_hnepIndexer.AlarmLevel()] = std::to_string(static_cast<int>(spotData.AlarmLevel));
-  rowData[m_hnepIndexer.AlarmThreshold()] = spotData.AlarmThreshold;
-  rowData[m_hnepIndexer.StartDelay()] = std::to_string(spotData.StartDelay);
-  rowData[m_hnepIndexer.EndDelay()] = std::to_string(spotData.EndDelay);
-  rowData[m_hnepIndexer.Period()] = std::to_string(spotData.Period);
-  rowData[m_hnepIndexer.AbsoluteVal()] = spotData.AbsoluteVal;
-  rowData[m_hnepIndexer.RelativeVal()] = spotData.RelativeVal;
+  rowData[m_hnepIndexer.AlarmThreshold()] = std::to_string(spotData.AlarmThreshold);
+  if (spotData.StartDelay > 0) rowData[m_hnepIndexer.StartDelay()] = std::to_string(spotData.StartDelay);
+  if (spotData.EndDelay > 0) rowData[m_hnepIndexer.EndDelay()] = std::to_string(spotData.EndDelay);
+  if (spotData.Period > 0) rowData[m_hnepIndexer.Period()] = std::to_string(spotData.Period);
+  if (0 != spotData.AbsoluteVal) rowData[m_hnepIndexer.AbsoluteVal()] = std::to_string(spotData.AbsoluteVal);
+  if (0 != spotData.RelativeVal) rowData[m_hnepIndexer.RelativeVal()] = std::to_string(spotData.RelativeVal);
   // rowData[m_hnepIndexer.Hysteresis()] = spotData.Hysteresis;
   rowData[m_hnepIndexer.StorageRefTime()] = spotData.StorageRefTime;
 }
