@@ -471,7 +471,7 @@ struct SendSmartDoorUserInfo {
   long EndNumber;        //本报返回的最大用户卡序号
   short IsComplete;      //本包已上报所有用户时为1，否则为0
   std::vector<SCardAuth> SDoorAuthDataList;
-  XPACK(O(SUID, ActionType, ActionID, EndNumber, IsComplete),
+  XPACK(O(SUID, DeviceID, ActionID, EndNumber, IsComplete),
         A(SDoorAuthDataList, "xml:SDoorAuthDataList,vl@SDoorAuthData"));
 };
 

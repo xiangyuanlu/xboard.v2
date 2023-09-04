@@ -7,6 +7,7 @@
 #pragma once
 
 #include "CTCC_message.h"
+#include "ctcc_card_mgr.h"
 #include "ctcc_dac_define.h"
 #include "ctcc_dac_id_map.h"
 #include "smartdoor/dac_mgr.h"
@@ -40,8 +41,6 @@ class CTCCDacMgr : public DacMgr {
 
   bool SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo);
 
-  bool GetSmartDoorUserInfo2AnvanceInfo(const GetSmartDoorUserInfo& setInfo, AdvanceInfo& advanceInfo);
-
   SendDoorEventInfo AdvanceInfo2SendDoorEventInfo(const AdvanceInfo& advanceInfo);
 
  private:
@@ -49,6 +48,7 @@ class CTCCDacMgr : public DacMgr {
   CTCCDacIDMap m_idMap;
   std::unordered_map<std::string, std::unordered_map<std::string, SCardAuth>> m_cards;  // DeviceID-CardCode-SCardAuth
   std::shared_mutex m_cardMtx;
+  CTCCCardMgr m_cardMgr;
 };
 
 }  // namespace xboard

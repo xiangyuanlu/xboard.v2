@@ -23,6 +23,7 @@ class CTCCCardMgr {
   bool UpdateCard(const std::string &deviceID, const SCardAuth &card);
   bool GetCard(const std::string &cardNo, SCardAuth &card);
   bool ParseFromFile();
+  bool GetAllCardFromDeviceID(const std::string &deviceID, std::vector<SCardAuth> &cardList);
 
  private:
   void ExpiredCradCheck();

@@ -108,6 +108,25 @@ struct ControlDoors {
   XPACK(O(doorStates));
 };
 
+struct TimeZone {
+  std::string begin;
+  std::string end;
+  XPACK(O(begin, end));
+};
+
+struct TimeGroup {
+  int group_no;                    //时间组号
+  std::vector<int> week;           //授权星期数组
+  std::vector<TimeZone> timezone;  //时段数组
+  XPACK(O(group_no, week, timezone));
+};
+
+struct EventIndex {
+  int record_index;
+  int alarm_index;
+  XPACK(O(record_index, alarm_index));
+};
+
 //门禁接口response
 template <typename T = void>
 struct HttpDacResponse {

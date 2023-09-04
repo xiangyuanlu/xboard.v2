@@ -6,7 +6,7 @@
 namespace xbrother {
 namespace xboard {
 
-class ActionType {
+class ActionTypeStr {
  public:
   constexpr static const char* OPEND = "OPEND";
   constexpr static const char* CLOSE = "CLOSE";

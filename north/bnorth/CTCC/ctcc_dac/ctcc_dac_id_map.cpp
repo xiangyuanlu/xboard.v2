@@ -45,5 +45,16 @@ bool CTCCDacIDMap::Empty() {
   return m_rid2did.empty();
 }
 
+std::string CTCCDacIDMap::Did2Rid(const std::string& did) {
+  auto it = m_did2rid.find(did);
+  if (it == m_did2rid.end()) return "";
+  return it->second;
+}
+std::string CTCCDacIDMap::Rid2Did(const std::string& rid) {
+  auto it = m_rid2did.find(rid);
+  if (it == m_rid2did.end()) return "";
+  return it->second;
+}
+
 }  // namespace xboard
 }  // namespace xbrother

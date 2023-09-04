@@ -82,6 +82,16 @@ bool CTCCCardMgr::GetCard(const std::string &cardNo, SCardAuth &card) {
   return false;
 }
 
+bool CTCCCardMgr::GetAllCardFromDeviceID(const std::string &deviceID, std::vector<SCardAuth> &cardList) {
+  std::unique_lock<std::mutex> lock(m_cardOpMtx);
+  for (auto &card : m_id2Card) {
+    if (deviceID == card.first.substr(0, card.first.find("-"))) {
+      cardList.push_back(card.second);
+    }
+  }
+  return !cardList.empty();
+}
+
 bool CTCCCardMgr::RemoveExpiedCard() {
   std::unique_lock<std::mutex> lock(m_cardOpMtx);
   bool remove = false;

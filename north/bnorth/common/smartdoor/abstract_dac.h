@@ -11,7 +11,7 @@ struct AdvanceInfo {
   std::string resourceID;
   std::string url;
   std::string body;  //参数体
-  XPACK(O(url), A(resourceID, param, body, requestBody));
+  XPACK(O(url), A(resourceID, "param json:param", body, "requestBody json:requestBody"));
 };
 
 class AbstractDac {

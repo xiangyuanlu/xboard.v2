@@ -659,7 +659,7 @@ std::shared_ptr<UserData> CTCCServer::GetSmartDoorUser(const std::shared_ptr<Use
   GetSmartDoorUserAckInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
   respInfo.ActionID = reqInfo.ActionID;
-  respInfo.DeviceID = reqInfo.Device.ID;
+  respInfo.DeviceID = reqInfo.DeviceID;
   if (m_context->dacMgr->GetSmartDoorUser(reqInfo)) {
     respInfo.Result = EnumResult::SUCCESS;
   } else {
