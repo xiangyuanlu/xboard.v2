@@ -268,7 +268,7 @@ bool HNEPClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarm>> alarms) {
 bool HNEPClient::SendDevConfData(const SendDevConfDataInfo& reqInfo) {
   SoapMessage req({HNEPPkType::SEND_DEV_CONF_DATA, ""}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
-  if (ResponseType::Success == SendToSCWorker(req, resp)) {
+  if (ResponseType::Success == SendToSCRegister(req, resp)) {
     Info("bnorth: {} send {} device config to {} success", m_SCConf.name, reqInfo.Values.devices.size(), m_SCConf.URL);
     return true;
   }
