@@ -106,7 +106,11 @@ void HNEPResourceMgr::OnDeviceUpdated(const DeviceProxy<SpotResource<SpotAttr>, 
   Device2Row(deviceNode.deviceData, rowData);
   //使用部分更新方式
   for (auto& spotIt : deviceNode.spotProxys) {
-    m_resourceContext.SetRow(deviceNode.thirdDid, spotIt.first, rowData, false);
+    //复制一份，避免测点信息覆盖
+    auto spotRow = rowData;
+    Spot2Row(spotIt.second.spotData.spotMessage, rowData);
+    //每一个测点信息重新写回资源表
+    m_resourceContext.SetRow(deviceNode.thirdDid, spotIt.first, spotRow, false);
   }
 }
 

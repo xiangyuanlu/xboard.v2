@@ -10,10 +10,10 @@ namespace xbrother {
 namespace xboard {
 
 //用于设置指定的设备
-template <typename U>
+template <typename T, typename U>
 class IDeviceEditor {
  public:
-  virtual void SetDevice(U& deviceResource) = 0;
+  virtual void SetDevice(DeviceProxy<SpotResource<T>, U>& deviceNode) = 0;
 };
 
 //用于设置指定的测点
