@@ -6,6 +6,8 @@
 #include <iostream>
 #include <thread>
 
+#include "absl/strings/str_split.h"
+
 using namespace std;
 
 namespace xbrother {
@@ -45,10 +47,10 @@ bool NatsClient::Init() {
   }
 
   // //设置连接超时，暂时没生效，待查看
-  // if (natsOptions_SetTimeout(m_natsOpt, 20) != NATS_OK) {
-  //   Error("natsOptions_SetTimeout failed");
-  //   return false;
-  // }
+   if (natsOptions_SetTimeout(m_natsOpt, 20) != NATS_OK) {
+     Error("natsOptions_SetTimeout failed");
+     return false;
+   }
 
   //设置初始连接失败后依旧继续尝试连接
   if (natsOptions_SetRetryOnFailedConnect(m_natsOpt, true, nullptr, nullptr) != NATS_OK) {
@@ -56,9 +58,16 @@ bool NatsClient::Init() {
     return false;
   }
 
-  //设置server URL
-  if (natsOptions_SetURL(m_natsOpt, m_url.c_str()) != NATS_OK) {
-    Error("natsOptions_SetURL failed");
+  //设置server
+  std::vector<std::string> tokens = absl::StrSplit(m_url,',');
+  char srvAddr[10][64],*pSrvAddr[10];
+  size_t i=0;
+  for( i=0;i<10&&i<tokens.size();i++){
+    strncpy(srvAddr[i],tokens.at(i).c_str(),64);
+    pSrvAddr[i] = srvAddr[i] ;
+  }
+  if (natsOptions_SetServers(m_natsOpt,const_cast<const char**>(pSrvAddr),i) != NATS_OK) {
+    Error("natsOptions_SetServers failed");
     return false;
   }
 

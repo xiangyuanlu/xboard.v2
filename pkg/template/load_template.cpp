@@ -7,6 +7,7 @@
 #include <OpenXLSX.hpp>
 #include <sstream>
 
+#include "internal/pkg/env/env.h"
 #include "label.h"
 using namespace std;
 using namespace xbrother;
@@ -30,7 +31,8 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt, std::shared_ptr<Bo
     templateDir_ = "/xbrother/app/xtemplate/drivers/";
     filePath = templateDir_ + board_type + ".xlsx";
     if (access(filePath.c_str(), F_OK) != 0) {
-      templateDir_ = "/opt/data/glusterfsdata/mount/xtemplate.v2/drivers/";
+      std::string  rootfsPath = xbrother::EnvVar::GetInstance()->GetEnvString("RT_ROOT_PATH");
+      templateDir_ = rootfsPath + "/opt/data/glusterfsdata/mount/xtemplate.v2/drivers/";
       filePath = templateDir_ + board_type + ".xlsx";
       if (access(filePath.c_str(), F_OK) != 0) {
         templateDir_ =

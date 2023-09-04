@@ -11,14 +11,20 @@ target_sources(${TARGET_NAME} PRIVATE
                              ../../internal/pkg/util/valuetrans.cpp
 )
 
+target_compile_features(${TARGET_NAME} PUBLIC cxx_std_17)
+
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 include(nats)
-
+include(abseil)
 include(XLib)
 include(asio)
 include(cinatra)
 include(nlohmann_json)
+
+target_include_directories(${TARGET_NAME} PUBLIC
+    "${CMAKE_CURRENT_LIST_DIR}/../../third_party/abseil-cpp"
+)
 
 target_link_libraries(${TARGET_NAME} PUBLIC 
     platform_pkg
@@ -28,8 +34,8 @@ target_link_libraries(${TARGET_NAME} PUBLIC
     cinatra   
     asio    
     common   
-    nlohmann_json  
-                 
+    nlohmann_json
+    absl::strings  
 )
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")
 

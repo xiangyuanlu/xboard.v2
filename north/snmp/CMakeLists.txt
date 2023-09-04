@@ -2,6 +2,10 @@
 set(TARGET_NAME snmp_northor)
 add_library(${TARGET_NAME} MODULE)
 
+# 屏蔽函数符号
+set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+set(CMAKE_C_VISIBILITY_PRESET hidden)
+
 target_sources(${TARGET_NAME} PRIVATE
 ./snmpdef/snmp_define.cpp
 ./mib_file.cpp
@@ -37,4 +41,5 @@ target_link_libraries(${TARGET_NAME} PRIVATE
 )
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/package/snmp")
+# set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")
 
