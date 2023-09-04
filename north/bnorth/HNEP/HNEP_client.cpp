@@ -323,9 +323,11 @@ bool HNEPClient::Login() {
       //为我方湖南电力B接口做特殊配置(这个FailureCause应该是成功回包才对！)
       if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.FailureCause == "already login, repeated action") {
         Info("bnorth: SUClient {} LOGIN {} SUCCESS", m_SCConf.name, m_SCConf.URL);
-        m_clientState = BClientState::Serving;
         //重新登录时，不管是否是第一次登录，上报一次设备信息
         SendDevConfData();
+        UploadFailedAlarms();
+        //由于SC并不会拒绝时序错乱的告警，必须上报成功之后再更改客户端状态，避免时序问题
+        m_clientState = BClientState::Serving;
         return true;
       }
       Error("bnorth: SUClient {} LOGIN {} failed, FailureCause:{}", m_SCConf.name, m_SCConf.URL, ackInfo.FailureCause);
@@ -362,6 +364,21 @@ void HNEPClient::WaitReconnect() {
     //由于登录不上的原因很多，不应该被提前唤醒，否则容易无限登录
     std::unique_lock<std::mutex> lock(m_reloginMtx);
     m_reloginVar.wait_for(lock, std::chrono::seconds(m_context->cfg->debugConf.registerCycle));
+  }
+}
+
+//一次性上报所有堆积的失败告警
+// PS:用于处理登录前产生的告警
+void HNEPClient::UploadFailedAlarms() {
+  auto failedAlarms = m_context->clientMgr->GetFailedAlarms(GetFailedPos());
+  if (!failedAlarms.empty()) Info("bnorth: upload alarms which were accumulated before LOGIN");
+  while (!failedAlarms.empty()) {
+    if (!UploadAlarms(failedAlarms)) return;
+    //只要不是通信异常，都不再重传
+    for (auto& alarmInfo : failedAlarms) MarkAlarmNoUsed(alarmInfo->localID);
+    //偏移指针移动到下一个位置
+    OnFailedAlarmChecked(failedAlarms.size());
+    failedAlarms = m_context->clientMgr->GetFailedAlarms(GetFailedPos());
   }
 }
 
