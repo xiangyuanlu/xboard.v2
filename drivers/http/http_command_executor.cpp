@@ -65,7 +65,9 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         break;
       }
       auto spotParse = std::dynamic_pointer_cast<BinarySpotParser>(spot->spot_parser_);
-      spotParse->RecaculateParam(0, size);
+      if (spotParse != nullptr) {
+        spotParse->RecaculateParam(0, size);
+      }
       httpCmd->UpdateReqParams(spot->resource_id, buffer, size);
       if (spot->spot_parser_->Parse(buffer, size, result)) {
         std::lock_guard<std::mutex> lock(spot->mtxVal_);

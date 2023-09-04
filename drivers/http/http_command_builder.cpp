@@ -14,6 +14,7 @@
 #include "protocol/http_packet.h"
 #include "spot_build.h"
 #include "util/util.h"
+#include "dac_spot_parser.h"
 
 using namespace xbrother;
 
@@ -99,7 +100,11 @@ int HttpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
       bitSize = bitSize - bitOffset + 1;
     }
 
-    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
+    if (parseFunc.find("DacJsonParse") != std::string::npos) {
+      spot->spot_parser_ = std::make_shared<DacSpotParser>(board, parseFunc);
+    } else {
+      spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
+    }
 
     board->spotByIdx_[spot->id] = spot;
     std::string reqMethod = templateinfo->GetReadSpotPropertyValue(i, label::Label_Field1);
@@ -139,7 +144,11 @@ int HttpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     std::string transformFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_TransformFunc);  // 转换函数
     bool decodeMode = absl::AsciiStrToUpper(reqMethod) == "GET" ? true : false;
     auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
-    spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, 0, 0, decodeMode);
+    if (parseFunc.find("DacJsonParse") != std::string::npos) {
+      spot->spot_parser_ = std::make_shared<DacSpotParser>(board, parseFunc);
+    } else {
+      spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, 0, 0, decodeMode);
+    }
 
     std::string mapTxt = templateinfo->GetWriteSpotPropertyValue(i, label::Label_StateMapp);  //状态映射
     std::vector<std::string_view> mapTxtList = absl::StrSplit(mapTxt, absl::ByAnyChar(";="), absl::SkipEmpty());

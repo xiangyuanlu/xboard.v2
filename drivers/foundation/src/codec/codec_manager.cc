@@ -65,11 +65,6 @@ inline static IntDoubleString JsonParser(const std::vector<std::string_view> &pa
     jsonData += buf[i];
   }
 
-  // params为空的时候将整个json字符串返回
-  if (params.size() == 0) {
-    return jsonData;
-  }
-
   try {
     nlohmann::json js = nlohmann::json::parse(jsonData);
 
@@ -132,116 +127,6 @@ inline static IntDoubleString JsonParser(const std::vector<std::string_view> &pa
   }
   value = "Type do not match";
   return value;
-}
-
-static int DacJsonParser(
-  const std::vector<std::string_view> &params,
-  const uint8_t *buf,
-  const int &size,
-  IntDoubleString &value)
-{
-  if (params.size() != 1) {
-    value = "Params error";
-    return -1;
-  }
-  auto param = params[0];
-
-  std::string jsonData;
-  for (int i = 0; i < size; i++) {
-    jsonData += buf[i];
-  }
-
-  nlohmann::json js;
-  try {
-    js = nlohmann::json::parse(jsonData);
-  } catch (const std::exception &e) {
-    std::cerr << e.what() << '\n';
-    value = "json format error";
-    return -1;
-  }
-
-  int64_t resInt = 0;
-  if (param.find("swipe") != std::string::npos) { // 刷卡时间
-    auto recordJs = js["data"]["record"];
-    if (recordJs.size() > 0) {
-      auto lastRecordJs = recordJs[recordJs.size() - 1];
-      auto time = lastRecordJs["time"].get<std::string>();
-      if (param == "swipe_time_year") { // 年
-        value = time.substr(0, 4);
-      } else if (param == "swipe_time_month") { // 月
-        value = time.substr(5, 2);
-      } else if (param == "swipe_time_day") { // 日
-        value = time.substr(8, 2);
-      } else if (param == "swipe_time_hour") { // 时
-        value = time.substr(11, 2);
-      } else if (param == "swipe_time_minute") { // 分
-        value = time.substr(14, 2);
-      } else if (param == "swipe_time_month") { // 秒
-        value = time.substr(17, 2);
-      } else if (param == "swipe_type") { // 刷卡标志
-        resInt = lastRecordJs["type"].get<int>();
-        value = resInt;
-      } else if (param == "swipe_direction") { // 进出门标志
-        resInt = lastRecordJs["direction"].get<int>();
-        value = resInt;
-      }
-    } else {
-      return -1;
-    }
-  } else if (param.find("dac_time") != std::string::npos) { // 门禁时间
-    auto time = js["data"]["current_time"].get<std::string>();
-    if (param == "dac_time_year") {
-      value = time.substr(0, 4);
-    } else if (param == "dac_time_month") {
-      value = time.substr(4, 2);
-    } else if (param == "dac_time_day") {
-      value = time.substr(6, 2);
-    } else if (param == "dac_time_hour") {
-      value = time.substr(9, 2);
-    } else if (param == "dac_time_minute") {
-      value = time.substr(11, 2);
-    } else if (param == "dac_time_second") {
-      value = time.substr(13, 2);
-    }
-  } else if (param == "invalid_card_alarm" || param == "expired_card_alarm" || param == "illegal_card_alarm") {  // 门禁卡告警
-    auto recordJs = js["data"]["record"];
-    if (recordJs.size() > 0) {
-      auto lastRecordJs = recordJs[recordJs.size() - 1];
-      auto type = lastRecordJs["type"].get<int>();
-      resInt = (type == -2 || type == -1) ? 1 : 0;
-      value = resInt;
-    } else {
-      return -1;
-    }
-  } else if (param == "door_contact_alarm" || param == "door_lock_alarm" || param == "abnormal_open_alarm") { // 门禁告警
-    auto alarmJs = js["data"]["alarm"];
-    if (alarmJs.size() > 0) {
-      auto lastAlarmJs = alarmJs[alarmJs.size() - 1];
-      auto type = lastAlarmJs["type"].get<int>();
-      if (param == "abnormal_open_alarm") {
-        resInt = type == 1 ? 1 : 0;
-      } else {
-        resInt = (type == 0 || type == 2 || type == 3) ? 1 : 0;
-      }
-      value = resInt;
-    } else {
-      return -1;
-    }
-  } else if (param == "door_contact_state" || param == "door_lock_state") { // 门磁/门锁状态
-    auto doorStateJs = js["data"];
-    if (doorStateJs.size() > 0) {
-      for (const auto& dsJs : doorStateJs) {
-        auto state = dsJs["state"].get<int>();
-        auto status = dsJs["status"].get<int>();
-        if (state == 0 /*打开*/ || status == 1 /*常开*/) {
-          resInt = 1;
-          break;
-        }
-      }
-    }
-    value = resInt;
-  }
-  return 0;
 }
 
 codecmanager &codecmanager::GetInstance() {
@@ -4344,30 +4229,7 @@ void codecmanager::Init() {
 
     return bf;
   };
-  /**
-   * @brief DacJsonParse json中的数据输出为int/float/string类型数据，对于门禁有些字段需要特殊处理
-   * @example
-   * @param buf
-   * @param params 需要寻找的字段
-   * @param value 生成的值为字符串
-   */
-  DecodeFuncMap["DacJsonParse"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
-    std::string tag;
-    for (const auto &a : args) {
-      if (!a.empty() && a != "DacJsonParse") {
-        tag = a;
-        break;
-      }
-    }
-    auto bf = [tag](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-      std::vector<std::string_view> params = absl::StrSplit(tag, absl::ByAnyChar(R"(:：)"), absl::SkipEmpty());
-
-      auto ret = DacJsonParser(params, buf, param.count, value);
-      return ret;
-    };
-
-    return bf;
-  };
 }
+
 }  // namespace codec
 }  // namespace drivers
