@@ -6,6 +6,8 @@
 */
 #pragma once
 
+#include <memory>
+
 #include "CTCC_message.h"
 #include "ctcc_card_mgr.h"
 #include "ctcc_dac_define.h"
@@ -17,7 +19,9 @@ namespace xboard {
 
 class CTCCDacMgr : public DacMgr {
  public:
-  bool Init(DacConf* cfg);
+ CTCCDacMgr() = default;
+  ~CTCCDacMgr() = default;
+  bool Init(INorthPlatform* pl, DacConf* cfg);
 
   void Start();
 
@@ -46,9 +50,9 @@ class CTCCDacMgr : public DacMgr {
  private:
   DacConf* m_cfg;
   CTCCDacIDMap m_idMap;
-  std::unordered_map<std::string, std::unordered_map<std::string, SCardAuth>> m_cards;  // DeviceID-CardCode-SCardAuth
-  std::shared_mutex m_cardMtx;
-  CTCCCardMgr m_cardMgr;
+  // std::unordered_map<std::string, std::unordered_map<std::string, SCardAuth>> m_cards;  //
+  // DeviceID-CardCode-SCardAuth std::shared_mutex m_cardMtx;
+  std::shared_ptr<CTCCCardMgr> m_cardMgr;
 };
 
 }  // namespace xboard

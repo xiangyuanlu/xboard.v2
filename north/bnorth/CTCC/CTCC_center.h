@@ -65,7 +65,7 @@ class CTCCCenter : public BPlatform {
  private:
   CTCCContext m_context;                           //模块上下文
   CTCCApiHelper m_apiHelper;                       //平台接口
-  CTCCDacMgr m_dacMgr;                             //智能门禁管理
+  std::unique_ptr<CTCCDacMgr> m_dacMgr;            //智能门禁管理
   std::unique_ptr<CTCCConf> m_cfg;                 //全局参数配置
   std::shared_ptr<CTCCResourceMgr> m_resourceMgr;  //资源
   std::unique_ptr<CTCCServer> m_server;            //服务端

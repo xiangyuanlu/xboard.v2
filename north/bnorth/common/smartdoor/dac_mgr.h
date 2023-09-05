@@ -15,6 +15,8 @@
 #include <thread>
 
 #include "abstract_dac.h"
+#include "internal/pkg/platform/platform.h"
+using LssuedDacFunc = std::function<int(const std::string&, std::string&)>;
 
 namespace xbrother {
 namespace xboard {
@@ -26,7 +28,7 @@ using AsyncDacEvent = std::pair<AdvanceInfo, DacResponseFunc>;
 
 class DacMgr {
  public:
-  bool Init();
+  bool Init(INorthPlatform* pl);
 
   void Start();
 
@@ -62,6 +64,7 @@ class DacMgr {
   std::atomic<bool> m_runFlag;                  //运行标识
   std::mutex m_runMtx;                          //运行状态锁
   std::condition_variable m_runVar;             //运行状态条件变量
+  LssuedDacFunc m_lssuedDacFunc;
 };
 
 }  // namespace xboard

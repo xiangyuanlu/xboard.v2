@@ -1,9 +1,15 @@
 #include "dac_mgr.h"
 
+#include "third_party/xpack-1.0.2/json.h"
+
 namespace xbrother {
 namespace xboard {
 
-bool DacMgr::Init() {}
+bool DacMgr::Init(INorthPlatform* pl) {
+  m_lssuedDacFunc = [pl](const std::string& requestJson, std::string& response) {
+    return pl->AdvanceRPCSouth(requestJson, response);
+  };
+}
 
 void DacMgr::Start() {}
 
@@ -19,7 +25,9 @@ void DacMgr::AddDac(const std::string& rid, const std::shared_ptr<AbstractDac>& 
 }
 
 //发起一次同步请求(指定某个门禁控制器)
-int DacMgr::SyncDacRequest(const AdvanceInfo& req, std::string& resp) {}
+int DacMgr::SyncDacRequest(const AdvanceInfo& req, std::string& resp) {
+  return m_lssuedDacFunc(xpack102::json::encode(req), resp);
+}
 
 //添加异步事件(指定某个门禁控制器)
 bool DacMgr::AddAsyncDacRequest(const AsyncDacEvent& dacEvent) {
