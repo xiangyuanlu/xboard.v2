@@ -1,5 +1,7 @@
 #include "ctcc_dac_convert.h"
 
+#include <nlohmann/json.hpp>
+
 #include "smartdoor/http/http_dac_define.h"
 #include "third_party/xpack-1.0.2/json.h"
 
@@ -141,7 +143,11 @@ void SetDoorStateRequest(const std::string& reID, const SetSmartDoorInfo& setInf
     doorInfo.door = controlInfo.DoorNo;
     controls.doorStates.push_back(doorInfo);
   }
-  advanceInfo.body = xpack102::json::encode(controls);
+  // advanceInfo.body = xpack102::json::encode(controls);
+  auto strJS = xpack102::json::encode(controls);
+  nlohmann::json js = nlohmann::json::parse(strJS);
+  auto bodyJs = js["doorStates"];
+  advanceInfo.body = bodyJs.dump();
 }
 
 void ResetRequest(const std::string& reID, const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {

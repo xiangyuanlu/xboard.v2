@@ -406,7 +406,7 @@ using GetSmartDoorAckInfo = CommonACKInfo<DeviceList<SmartDoorDevice>>;
 struct SmartCardDevice {
   std::string ID;                        //智能门禁控制设备编码
   std::vector<SCardAuth> SDoorAuthData;  //智能门禁设备遥控、授权命令列表
-  XPACK(O(ID), A(SDoorAuthData, "xml:SDoorAuthData,sbs"));
+  XPACK(X(F(ATTR), ID), A(SDoorAuthData, "xml:SDoorAuthData,sbs"));
 };
 
 struct SetSmartDoorInfo {

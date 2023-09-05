@@ -55,12 +55,14 @@ std::string BAlarmMgr::GetRuleRequestJson(const std::string &op, const std::stri
 }
 
 int BAlarmMgr::AddRule(const string &reId, const string &rule, const string &type) {
+  if (!m_lssuedAlarmRulefunc) return UNKNOW_ERROR;
   std::string requestJson;
   std::string response;
   requestJson = GetRuleRequestJson(RULE_OP_ADD, reId, type, rule);
   return m_lssuedAlarmRulefunc(requestJson, response);
 }
 int BAlarmMgr::BatchAddRule(const std::string &strRuleMap) {
+  if (!m_lssuedAlarmRulefunc) return UNKNOW_ERROR;
   std::string reId, type;
   std::string requestJson;
   std::string response;
@@ -69,6 +71,7 @@ int BAlarmMgr::BatchAddRule(const std::string &strRuleMap) {
 }
 
 int BAlarmMgr::GetRule(const string &reId, string &rule, const string &type) {
+  if (!m_lssuedAlarmRulefunc) return UNKNOW_ERROR;
   std::string requestJson;
   std::string response;
   requestJson = GetRuleRequestJson(RULE_OP_GET, reId, type, rule);
@@ -76,6 +79,7 @@ int BAlarmMgr::GetRule(const string &reId, string &rule, const string &type) {
 }
 
 int BAlarmMgr::UpdateRule(const string &reId, string &rule, const string &type) {
+  if (!m_lssuedAlarmRulefunc) return UNKNOW_ERROR;
   std::string requestJson;
   std::string response;
   requestJson = GetRuleRequestJson(RULE_OP_SET, reId, type, rule);
@@ -83,6 +87,7 @@ int BAlarmMgr::UpdateRule(const string &reId, string &rule, const string &type) 
 }
 
 int BAlarmMgr::DelRule(const string &reId, const string &type) {
+  if (!m_lssuedAlarmRulefunc) return UNKNOW_ERROR;
   // to do 需要做id转换
   std::string rule;
   std::string requestJson;
@@ -92,6 +97,7 @@ int BAlarmMgr::DelRule(const string &reId, const string &type) {
 }
 
 int BAlarmMgr::ClearRule() {
+  if (!m_lssuedAlarmRulefunc) return UNKNOW_ERROR;
   std::string reId, type, rule;
   std::string requestJson;
   std::string response;
