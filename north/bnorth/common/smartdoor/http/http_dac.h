@@ -15,6 +15,8 @@ HTTP服务端逻辑：
 
 #pragma once
 
+#include <functional>
+
 #include "http_dac_define.h"
 #include "smartdoor/abstract_dac.h"
 
@@ -23,11 +25,13 @@ namespace xboard {
 
 class HttpDac : public AbstractDac {
  public:
-  HttpDac(const std::string& resourceID, const std::string& url = DacRequestURL::GET_EVENT);
+  HttpDac(const std::string& resourceID, const std::function<int(const AdvanceInfo&, std::string&)>& callFunc,
+          const std::string& url = DacRequestURL::GET_EVENT);
 
   bool GetDacEvents(AdvanceInfo& response) override;
 
  private:
+  std::function<int(const AdvanceInfo&, std::string&)> m_func;
   AdvanceInfo m_eventReqInfo;  //南向接口请求参数
   EventIndex m_currIndex;      //当前已获取到的事件和告警索引
 };

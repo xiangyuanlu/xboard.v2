@@ -18,6 +18,8 @@
 namespace xbrother {
 namespace xboard {
 
+// 南向接口
+using AdvanceSouthFunc = std::function<int(const std::string&, std::string&)>;
 // 接口返回回调，参数：ResouceID，URL，ResponseBody
 using DacResponseFunc = std::function<void(const AdvanceInfo&)>;
 // Control等(一次性)异步请求事件，订阅返回结果
@@ -28,11 +30,9 @@ class DacMgr {
   void Clear();
 
  public:
-  void SetAdvanceSouthFunc(std::function<int(const std::string&, std::string&)> advanceSouthFunc) {
-    m_advanceSouthFunc = advanceSouthFunc;
-  }
+  void SetAdvanceSouthFunc(AdvanceSouthFunc advanceSouthFunc);
 
-  static int SyncDacRequest(const AdvanceInfo& req, std::string& resp);
+  int SyncDacRequest(const AdvanceInfo& req, std::string& resp);
 
   void AddDac(const std::string& rid, const std::shared_ptr<AbstractDac>& dacPtr);
 
@@ -48,10 +48,9 @@ class DacMgr {
  protected:
   std::condition_variable m_noEmptyVar;  //一次性事件数组非空
   std::mutex m_oneTimeMtx;               //一次性事件锁
+  AdvanceSouthFunc m_advanceSouthFunc;   //南向接口
 
  private:
-  static std::function<int(const std::string&, std::string&)> m_advanceSouthFunc;  //南向接口
-
   std::unordered_map<std::string, std::shared_ptr<AbstractDac>> m_id2Dac;  // ResourceID-门禁控制器设备
   std::shared_mutex m_dacMtx;
 

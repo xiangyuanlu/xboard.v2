@@ -11,6 +11,8 @@ void DacMgr::Clear() {
   m_id2Dac.clear();
 }
 
+void DacMgr::SetAdvanceSouthFunc(AdvanceSouthFunc advanceSouthFunc) { m_advanceSouthFunc = advanceSouthFunc; }
+
 //发起一次同步请求(指定某个门禁控制器)
 int DacMgr::SyncDacRequest(const AdvanceInfo& req, std::string& resp) {
   if (m_advanceSouthFunc) {

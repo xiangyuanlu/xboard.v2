@@ -17,11 +17,13 @@
 namespace xbrother {
 namespace xboard {
 
+class CTCCContext;
+
 class CTCCDacMgr : public DacMgr {
  public:
-  CTCCDacMgr() : m_cfg(nullptr), m_idMap(), m_runFlag(false) {}
+  CTCCDacMgr() : m_context(nullptr), m_idMap(), m_runFlag(false) {}
 
-  bool Init(DacConf* cfg);
+  bool Init(CTCCContext* context);
 
   void Start();
 
@@ -56,11 +58,12 @@ class CTCCDacMgr : public DacMgr {
   SendDoorEventInfo AdvanceInfo2SendDoorEventInfo(const AdvanceInfo& advanceInfo);
 
  private:
-  DacConf* m_cfg;
+  CTCCContext* m_context;
+
   CTCCDacIDMap m_idMap;
   CTCCCardMgr m_cardMgr;
-  std::thread m_loopEventThread, m_onceEventThread;
 
+  std::thread m_loopEventThread, m_onceEventThread;
   std::atomic<bool> m_runFlag;       //运行标识
   std::mutex m_runMtx;               //运行状态锁
   std::condition_variable m_runVar;  //运行状态条件变量

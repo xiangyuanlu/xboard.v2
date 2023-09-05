@@ -8,7 +8,9 @@
 namespace xbrother {
 namespace xboard {
 
-HttpDac::HttpDac(const std::string& resourceID, const std::string& url) {
+HttpDac::HttpDac(const std::string& resourceID, const std::function<int(const AdvanceInfo&, std::string&)>& callFunc,
+                 const std::string& url)
+    : m_func(callFunc) {
   m_eventReqInfo.resourceID = resourceID;
   m_eventReqInfo.url = url;
   m_currIndex.alarm_index = 0;
@@ -19,7 +21,7 @@ bool HttpDac::GetDacEvents(AdvanceInfo& response) {
   m_eventReqInfo.body = xpack102::json::encode(m_currIndex);
   std::string resp;
   // 0:SUCCESS_X
-  if (0 != DacMgr::SyncDacRequest(m_eventReqInfo, resp)) return false;
+  if (0 != m_func(m_eventReqInfo, resp)) return false;
   try {
     nlohmann::json httpRespJson = nlohmann::json::parse(resp);
     auto& dataJson = httpRespJson["data"];
