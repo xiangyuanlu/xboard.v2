@@ -1,6 +1,3 @@
-
-#pragma once
-
 #include "ctcc_dac_id_map.h"
 
 #include "src/common_util.h"
@@ -47,13 +44,12 @@ bool CTCCDacIDMap::Empty() {
 
 std::string CTCCDacIDMap::Did2Rid(const std::string& did) {
   auto it = m_did2rid.find(did);
-  if (it == m_did2rid.end()) return "";
-  return it->second;
+  return it == m_did2rid.end() ? "" : it->second;
 }
+
 std::string CTCCDacIDMap::Rid2Did(const std::string& rid) {
   auto it = m_rid2did.find(rid);
-  if (it == m_rid2did.end()) return "";
-  return it->second;
+  return it == m_rid2did.end() ? "" : it->second;
 }
 
 }  // namespace xboard

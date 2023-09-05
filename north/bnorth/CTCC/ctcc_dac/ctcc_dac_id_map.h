@@ -16,6 +16,8 @@ class CTCCDacIDMap : public IAllResourceContainer<SpotAttr, DeviceAttr> {
  public:
   friend class CTCCDacMgr;
 
+  CTCCDacIDMap() : m_dacHLTypes(nullptr) {}
+
   bool Init(std::set<int>* dacHLTypes);
 
   bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;

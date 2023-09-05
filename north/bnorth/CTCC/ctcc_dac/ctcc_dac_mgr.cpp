@@ -1,29 +1,37 @@
-
 #include "ctcc_dac_mgr.h"
 
-#include "CTCC_center.h"
+#include "CTCC_context.h"
 #include "ctcc_dac_convert.h"
 #include "pkg/util/log/log.h"
 #include "smartdoor/http/http_dac.h"
-#include "smartdoor/http/http_dac_define.h"
 
 namespace xbrother {
 namespace xboard {
 
-bool CTCCDacMgr::Init(INorthPlatform* pl, DacConf* cfg) {
-  if (!cfg) return false;
-  m_cfg = cfg;
+bool CTCCDacMgr::Init(CTCCContext* context) {
+  if (!context || !context->resourceMgr) return false;
+  m_context = context;
+  //订阅资源表变更
+  m_context->resourceMgr->RegisterClearNotic("CTCCDacMgr", std::bind(&CTCCDacMgr::Clear, this));
+  m_context->resourceMgr->RegisterFinishNotice("CTCCDacMgr",
+                                               std::bind(&CTCCDacMgr::OnResourceReplaced, this, std::placeholders::_1));
   //订阅周期采集事件
   SubscribeLoopEvent("CTCCDacMgr", std::bind(&CTCCDacMgr::OnRecvDacEvent, this, std::placeholders::_1));
-  m_cardMgr = std::make_shared<CTCCCardMgr>();
-  m_cardMgr->Init();
-  DacMgr::Init(pl);
+  m_cardMgr.Init();
+  //直接启动
+  Start();
   return true;
 }
 
-void CTCCDacMgr::Start() { m_cardMgr->Start(); }
+void CTCCDacMgr::Start() {
+  StartEventThreads();
+  m_cardMgr.Start();
+}
 
-void CTCCDacMgr::Stop() { m_cardMgr->Stop(); }
+void CTCCDacMgr::Stop() {
+  StopEventThreads();
+  m_cardMgr.Stop();
+}
 
 void CTCCDacMgr::Clear() {
   m_idMap.Clear();
@@ -68,11 +76,11 @@ bool CTCCDacMgr::SetSmartDoor(const SetSmartDoorInfo& reqInfo) {
     if (HTTP_DAC_SUCCESS == httpResp.err_code) {
       if (reqInfo.ActionType == ActionTypeStr::ADDUSER) {
         for (auto& cardInfo : reqInfo.Device.SDoorAuthData) {
-          m_cardMgr->AddCard(reqInfo.Device.ID, cardInfo);
+          m_cardMgr.AddCard(reqInfo.Device.ID, cardInfo);
         }
       } else if (reqInfo.ActionType == ActionTypeStr::REMOVEUSER) {
         for (auto& cardInfo : reqInfo.Device.SDoorAuthData) {
-          m_cardMgr->DelCard(reqInfo.Device.ID, cardInfo.CardCode);
+          m_cardMgr.DelCard(reqInfo.Device.ID, cardInfo.CardCode);
         }
       }
       sendInfo.Result = EnumResult::SUCCESS;
@@ -82,7 +90,7 @@ bool CTCCDacMgr::SetSmartDoor(const SetSmartDoorInfo& reqInfo) {
       sendInfo.FailureCause = httpResp.err_msg;
     }
     //发送给每个客户端
-    for (auto clientPair : CTCCCenter::GetInstance().Context()->clientMgr->GetAllClients()) {
+    for (auto clientPair : m_context->clientMgr->GetAllClients()) {
       clientPair.second->SendSmartDoor(sendInfo);
     }
   };
@@ -98,7 +106,7 @@ bool CTCCDacMgr::GetSmartDoorUser(const GetSmartDoorUserInfo& reqInfo) {
   sendInfo.ActionID = reqInfo.ActionID;
   sendInfo.DeviceID = reqInfo.DeviceID;
 
-  m_cardMgr->GetAllCardFromDeviceID(sendInfo.DeviceID, sendInfo.SDoorAuthDataList);
+  m_cardMgr.GetAllCardFromDeviceID(sendInfo.DeviceID, sendInfo.SDoorAuthDataList);
   sendInfo.EndNumber = sendInfo.SDoorAuthDataList.size();
   sendInfo.IsComplete = 1;
   return true;
@@ -123,22 +131,68 @@ bool CTCCDacMgr::GetSmartDoorUser(const GetSmartDoorUserInfo& reqInfo) {
    if (HTTP_DAC_SUCCESS == httpResp.err_code) {
    }
    //发送给每个客户端
-   for (auto clientPair : CTCCCenter::GetInstance().Context()->clientMgr->GetAllClients()) {
+   for (auto clientPair : m_context->clientMgr->GetAllClients()) {
      clientPair.second->SendSmartDoorUser(sendInfo);
    }
  };
  return AddAsyncDacRequest({req, onResponse});*/
 }
 
+void CTCCDacMgr::StartEventThreads() {
+  if (m_runFlag) return;
+  m_runFlag = true;
+
+  std::thread onceTh(&CTCCDacMgr::RunOneTimeEvent, this);
+  m_onceEventThread.swap(onceTh);
+  std::thread loopTh(&CTCCDacMgr::RunLoopEvent, this);
+  m_loopEventThread.swap(loopTh);
+  Info("bnorth: CTCCDacMgr StartEventThreads with config: {} success", xpack102::json::encode(m_context->cfg->dacConf));
+}
+
+void CTCCDacMgr::StopEventThreads() {
+  m_runFlag = false;
+  m_noEmptyVar.notify_all();
+  m_runVar.notify_all();
+  if (m_loopEventThread.joinable()) m_loopEventThread.join();
+  if (m_onceEventThread.joinable()) m_onceEventThread.join();
+  Info("bnorth: dac manager StopEventThreads success");
+}
+
+//周期采集门禁事件
+void CTCCDacMgr::RunLoopEvent() {
+  pthread_setname_np(pthread_self(), "dac_loop_event");
+  while (m_runFlag) {
+    ProcessLoopEvent();
+    //等待下一轮
+    std::unique_lock<std::mutex> lock(m_runMtx);
+    m_runVar.wait_for(lock, std::chrono::milliseconds(m_context->cfg->dacConf.eventCycle_ms));
+  }
+  Info("bnorth: dac event process thread exit");
+}
+
+//通知机制处理门禁请求
+void CTCCDacMgr::RunOneTimeEvent() {
+  pthread_setname_np(pthread_self(), "dac_once_event");
+  while (m_runFlag) {
+    ProcessOneTimeEvent();
+    std::unique_lock<std::mutex> lock(m_oneTimeMtx);
+    //没有事件就一直挂起
+    m_noEmptyVar.wait(lock);
+  }
+  Info("bnorth: dac request process thread exit");
+}
+
 //当资源刷新时，检查该设备是否为门禁控制器设备并加载
 void CTCCDacMgr::OnResourceReplaced(size_t) {
   //目前只使用网络型门禁控制器
   // TODO 根据我方实际七段设备类型决定门禁控制器类型
-  CTCCCenter::GetInstance().Context()->resourceMgr->GetAllResource(m_idMap);
+  m_context->resourceMgr->GetAllResource(m_idMap);
   if (m_idMap.Empty()) return;
   std::shared_lock<std::shared_mutex> locker(m_idMap.m_idMtx);
   for (auto& idPair : m_idMap.m_rid2did) {
-    AddDac(idPair.first, std::make_shared<HttpDac>());
+    AddDac(idPair.first, std::make_shared<HttpDac>(idPair.first, [this](const AdvanceInfo& req, std::string& resp) {
+             return SyncDacRequest(req, resp);
+           }));
   }
 }
 
@@ -146,7 +200,7 @@ void CTCCDacMgr::OnResourceReplaced(size_t) {
 void CTCCDacMgr::OnRecvDacEvent(const AdvanceInfo& resp) {
   auto reqInfo = AdvanceInfo2SendDoorEventInfo(resp);
   //发送给每个客户端
-  for (auto clientPair : CTCCCenter::GetInstance().Context()->clientMgr->GetAllClients()) {
+  for (auto clientPair : m_context->clientMgr->GetAllClients()) {
     clientPair.second->SendDoorEvent(reqInfo);
   }
 }

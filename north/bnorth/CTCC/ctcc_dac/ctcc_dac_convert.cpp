@@ -49,24 +49,6 @@ void GetDoorCard(const std::string& reID, AdvanceInfo& advanceInfo) {
   advanceInfo.body = "";
 }
 
-void GetDoorEvent(const std::string& reID, int recordIndex, int alarmIndex, AdvanceInfo& advanceInfo) {
-  //   {
-  //     "param": "xxx"(门禁控制器设备resource_id),
-  //     "url": "dac/get_event",
-  //     "requestBody": {
-  //         "record_index": 2,
-  //         "alarm_index": 2
-  //     }
-  // }
-  if (reID.empty()) return;
-  advanceInfo.resourceID = reID;
-  advanceInfo.url = DacRequestURL::GET_EVENT;
-  EventIndex eventIndex;
-  eventIndex.record_index = recordIndex;
-  eventIndex.alarm_index = alarmIndex;
-  advanceInfo.body = xpack102::json::encode(eventIndex);
-}
-
 void AddUserRequest(const std::string& reID, const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {
   //     {
   //     "param": "xxx"(门禁控制器设备resource_id),

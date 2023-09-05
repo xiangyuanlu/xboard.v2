@@ -41,10 +41,11 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   m_context.storageMgr = m_storageMgr.get();
   m_context.alarmMgr = m_alarmMgr.get();
 
-  if (!m_resourceMgr->Init(&m_context)) return CONFIG_ERROR;
+  if (!m_resourceMgr->Init(&m_context) || !m_dacMgr->Init(&m_context)) return CONFIG_ERROR;
+  m_dacMgr->SetAdvanceSouthFunc(
+      [pl](const std::string& req, std::string& resp) { return pl->AdvanceRPCSouth(req, resp); });
   m_apiHelper.Init(&m_context);
   m_ruleMgr->Init(&m_context);
-  m_dacMgr->Init(pl, &m_cfg->dacConf);
 
   return SUCCESS_X;
 }
@@ -360,6 +361,7 @@ bool CTCCCenter::InitModule() {
 
 bool CTCCCenter::Stop() {
   m_server->Stop();
+  m_dacMgr->Stop();
   //全部交由m_context清理
   m_context.Clear();
 

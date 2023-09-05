@@ -6,7 +6,7 @@
 */
 #pragma once
 
-#include <memory>
+#include <thread>
 
 #include "CTCC_message.h"
 #include "ctcc_card_mgr.h"
@@ -17,11 +17,13 @@
 namespace xbrother {
 namespace xboard {
 
+class CTCCContext;
+
 class CTCCDacMgr : public DacMgr {
  public:
- CTCCDacMgr() = default;
-  ~CTCCDacMgr() = default;
-  bool Init(INorthPlatform* pl, DacConf* cfg);
+  CTCCDacMgr() : m_context(nullptr), m_idMap(), m_runFlag(false) {}
+
+  bool Init(CTCCContext* context);
 
   void Start();
 
@@ -37,6 +39,14 @@ class CTCCDacMgr : public DacMgr {
   bool GetSmartDoorUser(const GetSmartDoorUserInfo& reqInfo);
 
  private:
+  void StartEventThreads();
+
+  void StopEventThreads();
+
+  void RunLoopEvent();
+
+  void RunOneTimeEvent();
+
   void OnResourceReplaced(size_t);
 
   void OnRecvDacEvent(const AdvanceInfo& resp);
@@ -48,11 +58,15 @@ class CTCCDacMgr : public DacMgr {
   SendDoorEventInfo AdvanceInfo2SendDoorEventInfo(const AdvanceInfo& advanceInfo);
 
  private:
-  DacConf* m_cfg;
+  CTCCContext* m_context;
+
   CTCCDacIDMap m_idMap;
-  // std::unordered_map<std::string, std::unordered_map<std::string, SCardAuth>> m_cards;  //
-  // DeviceID-CardCode-SCardAuth std::shared_mutex m_cardMtx;
-  std::shared_ptr<CTCCCardMgr> m_cardMgr;
+  CTCCCardMgr m_cardMgr;
+
+  std::thread m_loopEventThread, m_onceEventThread;
+  std::atomic<bool> m_runFlag;       //运行标识
+  std::mutex m_runMtx;               //运行状态锁
+  std::condition_variable m_runVar;  //运行状态条件变量
 };
 
 }  // namespace xboard
