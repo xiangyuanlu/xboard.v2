@@ -62,7 +62,7 @@ class codecmanager {
 
 inline static uint8_t *PreOffset(const CodecParam &param, const uint8_t *buf, uint64_t &tmpVal);
 inline static int64_t ToInt(const IntDoubleString &value);
-inline static double tOFloat(const IntDoubleString &value);
+inline static double ToFloat(const IntDoubleString &value);
 inline static IntDoubleString JsonParser(const std::vector<std::string_view> &params, const uint8_t *buf,
                                          const int &size);
 

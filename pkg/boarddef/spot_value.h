@@ -119,16 +119,17 @@ struct SpotValue {
     reserve2 = 0;
     reserve3 = "";
     reserve4 = "";
-    collect_ms = 0;
+    collect_ms = tm;
   }
+  
   SpotValue(const std::string &sid, uint32_t i, const std::string &r, const std::string &v, XbrotherStatus s, uint64_t t)
       : standard_id(sid), id(i), resource_id(r), value(v), status(s), timestamp(t) {
     quality = 0;
     labels = 0;
     reserve1 = 0;
     reserve2 = 0;
-    time_ms = 0;
-    collect_ms = 0;
+    time_ms = t*1000;
+    collect_ms = t*1000;
     reserve3 = "";
     reserve4 = "";
   }

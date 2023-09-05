@@ -24,6 +24,7 @@ void ResourceMgr::Release(const std::string& path) {
     Info("bnorth: release resource and delete file: {}", path);
     unlink(path.c_str());
   }
+  m_resourceContext.Release();
 }
 
 bool ResourceMgr::LoadCSVResource(const std::string& path) {

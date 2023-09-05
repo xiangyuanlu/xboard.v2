@@ -23,6 +23,15 @@ namespace xbrother {
 
 			std::shared_ptr<EnvConf> GetEnvCfg() { return envCfg; }
 
+			//获取环境变量替换字符串
+			std::string GetEnvString(const std::string &str) {
+				for (auto & var : GetEnvCfg()->vars) {
+					if( var.name == str)
+						return var.value;
+				}
+				return "";
+			}
+
 			template<typename T> void CombineConf(
 					const std::string &conffile,
 					const std::string &defaultConf,

@@ -14,6 +14,7 @@
 
 #include "calc/calc_engine.h"
 #include "log/log.h"
+#include "internal/pkg/env/env.h"
 
 /*
 ///funcTxt :转换函数的表达式
@@ -526,7 +527,8 @@ void Board::SetRange(const std::string& params, std::string& result) {
   if (access(limit_path.c_str(), F_OK) == 0) {
     is_exist = true;
   } else {
-    limit_path = "/opt/data/glusterfsdata/mount/xtemplate.v2/limit/" + this->board_info_->resource_id + ".json";
+    std::string  rootfsPath = xbrother::EnvVar::GetInstance()->GetEnvString("RT_ROOT_PATH");
+    limit_path = rootfsPath + "/opt/data/glusterfsdata/mount/xtemplate.v2/limit/" + this->board_info_->resource_id + ".json";
     if (access(limit_path.c_str(), F_OK) == 0) is_exist = true;
   }
 
@@ -602,7 +604,8 @@ void Board::ResetRange(const std::string& params, std::string& result) {
   if (access(limit_path.c_str(), F_OK) == 0) {
     is_exist = true;
   } else {
-    limit_path = "/opt/data/glusterfsdata/mount/xtemplate.v2/limit/" + this->board_info_->resource_id + ".json";
+    std::string  rootfsPath = xbrother::EnvVar::GetInstance()->GetEnvString("RT_ROOT_PATH");
+    limit_path = rootfsPath + "/opt/data/glusterfsdata/mount/xtemplate.v2/limit/" + this->board_info_->resource_id + ".json";
     if (access(limit_path.c_str(), F_OK) == 0) is_exist = true;
   }
 

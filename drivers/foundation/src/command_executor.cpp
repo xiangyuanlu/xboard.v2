@@ -2,6 +2,7 @@
 #include <command_executor.h>
 #include <config/collect_config.h>
 #include <spdlog/fmt/fmt.h>
+#include <absl/strings/numbers.h>
 
 #include <cstring>
 #include <functional>
@@ -10,6 +11,62 @@
 #include "log/log.h"
 #include "spot_value_manager.h"
 using defer = std::shared_ptr<void>;
+
+PeriodCommandHandler::PeriodCommandHandler() : repeatPushInterval_(60){
+  std::string valStr;
+  CollectConfig::Instance().ConfigGet("repeat_push_interval", valStr);
+  if(!absl::SimpleAtoi(valStr, &repeatPushInterval_)){
+    repeatPushInterval_ = 60;
+  }
+}
+
+void PeriodCommandHandler::RegisterCmdFunc(CommandCallBackFunc func) {
+    Debug (" RegisterCmdFunc");
+    cmdCallBack_ = func;
+}
+
+void PeriodCommandHandler::AddPeriodCommand(Command& command) {
+  Debug (" AddPeriodCommand internal cmd:{},interval:{}",command.id_,repeatPushInterval_);
+  if (repeatPushInterval_ > 0) {
+    std::lock_guard<std::mutex> lock(mtxOper_);
+    cmdTimestamp_[&command] = GetTimestamp();
+  }
+}
+
+void PeriodCommandHandler::ProcPeriodCommand(Command& command, XbrotherStatus sts) {
+  Debug (" ProcPeriodCommand internal cmd:{},sts:{}",command.id_,sts);
+  
+  std::lock_guard<std::mutex> lock(mtxOper_);
+  if ( cmdTimestamp_.count(&command) > 0) {
+    auto curTimeStamp = GetTimestamp();
+    if (curTimeStamp - cmdTimestamp_[&command] >= 1000*repeatPushInterval_) {
+      // auto brd = command.board_.lock();
+      // Info("Repeat_PushValue:Protocol:{}, Cmd:{}, Status:{}, BeginTime{}, EndTime{}, Interval:{}", \
+         brd->board_info_->protocol, (uint64_t)&command, (int)sts, curTimeStamp, cmdTimestamp_[&command], curTimeStamp - cmdTimestamp_[&command]);
+    
+      // 更新下个周期
+      if( cmdCallBack_ != nullptr){
+        cmdCallBack_(command, sts);
+      } else {
+        Error(" cmdCallBack_ is null");
+      }
+      cmdTimestamp_[&command] = curTimeStamp;
+    }
+  }
+
+}
+
+uint64_t PeriodCommandHandler::GetTimestamp() {
+  auto timeNow = std::chrono::system_clock::now();
+  return std::chrono::time_point_cast<std::chrono::milliseconds>(timeNow).time_since_epoch().count();
+}
+
+PingpongCommandExecutor::PingpongCommandExecutor() {
+  periodCommandHandler_ = std::make_unique<PeriodCommandHandler>();
+  periodCommandHandler_->RegisterCmdFunc([this](Command &command, XbrotherStatus sts) -> int {
+    return PushValue(command, sts); 
+  });
+}
 
 int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   std::vector<SpotValue> valList;
@@ -308,6 +365,12 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     command.xStsPrev_ = command.xSts_;
     if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
       PushValue(command, command.xSts_);
+      periodCommandHandler_->AddPeriodCommand(command);
+    }
+  } else {
+    // 一次性数据需要一个周期处理过程，防止单次失败丢失数据
+    if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      periodCommandHandler_->ProcPeriodCommand(command, command.xSts_);
     }
   }
 

@@ -1,6 +1,8 @@
 #!/bin/sh
 
-export PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin:/usr/local/sbin
+. @RUNTIME_ROOTFS@/etc/profile
+
+export PATH=$PATH:/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin:/usr/local/sbin
 
 USAGE="Usage: $0 {start|stop|restart|gitinfo|version}"
 if [ $# -ne 1 ]; then
@@ -19,7 +21,7 @@ export LD_LIBRARY_PATH=${MAINPATH}/libs
 
 export STXXLCFG=${MAINPATH}/config/north_fail_queue.stxxl
 
-DAEMON="start-stop-daemon --start -m --exec $SVRBIN --pidfile /tmp/${SVRNAME}.pid --background -- -f $SVRCONF -e ${ENVCONF}"
+DAEMON="start-stop-daemon --start -m --exec $SVRBIN --pidfile @RUNTIME_ROOTFS@/tmp/${SVRNAME}.pid --background -- -f $SVRCONF -e ${ENVCONF}"
 
 do_start()
 {

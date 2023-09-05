@@ -1229,7 +1229,7 @@ void ApiApp::PostUpdateTemplate(const handy::HttpConnPtr &conn) {
     northApp->PostXnorthRefresh(NULL, &response);
   }
 #if defined(ARCH_ARMV5)
-  //发布点表变更事件
+  //发布点表变更事件，注意：订阅者接收到事件是异步的
   resourcePublisher.PublishEvent(request);
 #endif
   //成功则构造返回值

@@ -9,6 +9,8 @@
 #include <chrono>
 #include <fstream>
 
+#include "internal/pkg/env/env.h"
+
 #include "board.h"
 #include "log/log.h"
 #include "soe_command.h"
@@ -47,7 +49,8 @@ bool SoeAppImpl::IsInited() { return isInited; }
 
 uint64_t SoeAppImpl::GetLastSoeTime(std::string board_id) {
   std::lock_guard<std::mutex> lock(soe_t_mutex);
-  std::string soe_board_timefile = "./.soe_time_" + board_id + ".txt";
+  std::string  rootfsPath = xbrother::EnvVar::GetInstance()->GetEnvString("RT_ROOT_PATH");
+  std::string soe_board_timefile = rootfsPath+".soe_time_" + board_id + ".txt";
   std::ifstream fin(soe_board_timefile);
   int64_t t_soe_last = 0;
   if (!fin) {
@@ -68,7 +71,8 @@ uint64_t SoeAppImpl::GetLastSoeTime(std::string board_id) {
 
 void SoeAppImpl::SetLastSoeTime(std::string board_id, uint64_t t) {
   std::lock_guard<std::mutex> lock(soe_t_mutex);
-  std::string soe_board_timefile = "./.soe_time_" + board_id + ".txt";
+  std::string  rootfsPath = xbrother::EnvVar::GetInstance()->GetEnvString("RT_ROOT_PATH");
+  std::string soe_board_timefile = rootfsPath+".soe_time_" + board_id + ".txt";
   std::ofstream fout(soe_board_timefile);
   if (fout) {
     fout.clear();

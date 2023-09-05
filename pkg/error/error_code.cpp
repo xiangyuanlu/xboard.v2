@@ -72,7 +72,7 @@ const std::unordered_map<int, std::string> kErrorMessage = {
     {NORTH_CREATE_ERROR, "create north error"},
     {NORTH_UPD_NO_TF_CARD_ERROR, "操作失败，未找到TF卡"},
     {NORTH_DEL_ERROR, "操作失败，未找到北向连接"},
-    {NORTH_ADD_ERROR, "添加失败，连接已存在"},
+    {NORTH_ADD_ERROR, "添加失败，连接已存在或连接失败"},
     {NORTH_REQUEST_ERROR, "操作失败，请求内容错误，请检查guid和id"},
     {NORTH_REFRESH_ERROR, "刷新失败，未找到连接"},
     {NORTH_GET_STATUS_ERROR, "获取状态失败，未找到连接"},

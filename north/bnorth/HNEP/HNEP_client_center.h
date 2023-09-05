@@ -40,6 +40,8 @@ class HNEPClientCenter : public BClientMgr<HNEPClient> {
 
   void StopAlarmThread();
 
+  std::vector<std::shared_ptr<TAlarm>> GetFailedAlarms(std::size_t beginPos);
+
  private:
   void ProcessCurrAlarms();
 
@@ -58,8 +60,6 @@ class HNEPClientCenter : public BClientMgr<HNEPClient> {
   std::size_t GetQueueSize();
 
   std::vector<std::shared_ptr<TAlarm>> GetCurrAlarms();
-
-  std::vector<std::shared_ptr<TAlarm>> GetFailedAlarms(std::size_t beginPos);
 
  private:
   std::atomic<bool> m_runAlarm;       //运行状态
