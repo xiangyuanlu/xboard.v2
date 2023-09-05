@@ -17,8 +17,7 @@ void GetDoorState(const std::string& reID, AdvanceInfo& advanceInfo);
 void GetDoorParam(const std::string& reID, AdvanceInfo& advanceInfo);
 //获取门禁卡
 void GetDoorCard(const std::string& reID, AdvanceInfo& advanceInfo);
-//获取门禁事件
-void GetDoorEvent(const std::string& reID, int recordIndex, int alarmIndex, AdvanceInfo& advanceInfo);
+
 /*******************获取请求**********************/
 
 /*******************设置请求**********************/

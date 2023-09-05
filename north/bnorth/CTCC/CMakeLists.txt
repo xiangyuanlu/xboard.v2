@@ -29,7 +29,12 @@ target_sources(${TARGET_NAME} PRIVATE
 ./ctcc_storage/ctcc_storage_mgr.cpp
 ./ctcc_file/ctcc_file_xml.cpp
 
+../common/smartdoor/dac_mgr.cpp
+../common/smartdoor/http/http_dac.cpp
+./ctcc_dac/ctcc_dac_convert.cpp
+./ctcc_dac/ctcc_dac_id_map.cpp
 ./ctcc_dac/ctcc_card_mgr.cpp
+./ctcc_dac/ctcc_dac_mgr.cpp
 )
 
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)

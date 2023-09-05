@@ -33,6 +33,12 @@ class CTCCDacMgr : public DacMgr {
   bool GetSmartDoorUser(const GetSmartDoorUserInfo& reqInfo);
 
  private:
+  void StartEventThreads();
+
+  void StopEventThreads();
+
+  void RunLoopEvent();
+
   void OnResourceReplaced(size_t);
 
   void OnRecvDacEvent(const AdvanceInfo& resp);
@@ -49,6 +55,7 @@ class CTCCDacMgr : public DacMgr {
   std::unordered_map<std::string, std::unordered_map<std::string, SCardAuth>> m_cards;  // DeviceID-CardCode-SCardAuth
   std::shared_mutex m_cardMtx;
   CTCCCardMgr m_cardMgr;
+  std::thread m_loopEventThread, m_onceEventThread;
 };
 
 }  // namespace xboard

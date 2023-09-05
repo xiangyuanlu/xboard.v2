@@ -14,12 +14,14 @@ bool CTCCDacMgr::Init(DacConf* cfg) {
   m_cfg = cfg;
   //订阅周期采集事件
   SubscribeLoopEvent("CTCCDacMgr", std::bind(&CTCCDacMgr::OnRecvDacEvent, this, std::placeholders::_1));
+  //直接启动
+  Start();
   return true;
 }
 
-void CTCCDacMgr::Start() {}
+void CTCCDacMgr::Start() { StartEventThreads(); }
 
-void CTCCDacMgr::Stop() {}
+void CTCCDacMgr::Stop() { StopEventThreads(); }
 
 void CTCCDacMgr::Clear() {
   m_idMap.Clear();
@@ -117,6 +119,38 @@ bool CTCCDacMgr::GetSmartDoorUser(const GetSmartDoorUserInfo& reqInfo) {
  return AddAsyncDacRequest({req, onResponse});*/
 }
 
+void CTCCDacMgr::StartEventThreads() {
+  if (m_runFlag) return;
+  m_runFlag = true;
+
+  std::thread onceTh(&DacMgr::RunOneTimeEvent, this);
+  m_onceEventThread.swap(onceTh);
+  std::thread loopTh(&CTCCDacMgr::RunLoopEvent, this);
+  m_loopEventThread.swap(loopTh);
+  Info("bnorth: CTCCDacMgr StartEventThreads with config: {} success", xpack102::json::encode(*m_cfg));
+}
+
+void CTCCDacMgr::StopEventThreads() {
+  m_runFlag = false;
+  m_noEmptyVar.notify_all();
+  m_runVar.notify_all();
+  if (m_loopEventThread.joinable()) m_loopEventThread.join();
+  if (m_onceEventThread.joinable()) m_onceEventThread.join();
+  Info("bnorth: dac manager StopEventThreads success");
+}
+
+//周期采集门禁事件
+void CTCCDacMgr::RunLoopEvent() {
+  pthread_setname_np(pthread_self(), "dac_loop_event");
+  while (m_runFlag) {
+    ProcessLoopEvent();
+    //等待下一轮
+    std::unique_lock<std::mutex> lock(m_runMtx);
+    m_runVar.wait_for(lock, std::chrono::milliseconds(m_cfg->eventCycle_ms));
+  }
+  Info("bnorth: dac event process thread exit");
+}
+
 //当资源刷新时，检查该设备是否为门禁控制器设备并加载
 void CTCCDacMgr::OnResourceReplaced(size_t) {
   //目前只使用网络型门禁控制器
@@ -125,7 +159,7 @@ void CTCCDacMgr::OnResourceReplaced(size_t) {
   if (m_idMap.Empty()) return;
   std::shared_lock<std::shared_mutex> locker(m_idMap.m_idMtx);
   for (auto& idPair : m_idMap.m_rid2did) {
-    AddDac(idPair.first, std::make_shared<HttpDac>());
+    AddDac(idPair.first, std::make_shared<HttpDac>(idPair.first));
   }
 }
 

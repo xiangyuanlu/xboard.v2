@@ -26,42 +26,46 @@ using AsyncDacEvent = std::pair<AdvanceInfo, DacResponseFunc>;
 
 class DacMgr {
  public:
-  bool Init();
-
-  void Start();
-
+  DacMgr() : m_runFlag(false) {}
   void Clear();
 
-  bool Empty();
-
  public:
-  void AddDac(const std::string& rid, const std::shared_ptr<AbstractDac>& dacPtr);
+  void SetAdvanceSouthFunc(std::function<int(const std::string&, std::string&)> advanceSouthFunc) {
+    m_advanceSouthFunc = advanceSouthFunc;
+  }
 
-  int SyncDacRequest(const AdvanceInfo& req, std::string& resp);
+  static int SyncDacRequest(const AdvanceInfo& req, std::string& resp);
+
+  void AddDac(const std::string& rid, const std::shared_ptr<AbstractDac>& dacPtr);
 
   bool AddAsyncDacRequest(const AsyncDacEvent& dacEvent);
 
   void SubscribeLoopEvent(const std::string& name, const DacResponseFunc& subscriberFunc);
 
  protected:
+  void RunOneTimeEvent();
+
   void ProcessLoopEvent();
 
   void ProcessOneTimeEvent();
 
- private:
-  void PublishResponse(const AdvanceInfo& resp);
+ protected:
+  std::atomic<bool> m_runFlag;           //运行标识
+  std::mutex m_runMtx;                   //运行状态锁
+  std::condition_variable m_runVar;      //运行状态条件变量
+  std::condition_variable m_noEmptyVar;  //一次性事件数组非空
 
  private:
+  static std::function<int(const std::string&, std::string&)> m_advanceSouthFunc;  //南向接口
+
   std::unordered_map<std::string, std::shared_ptr<AbstractDac>> m_id2Dac;  // ResourceID-门禁控制器设备
   std::shared_mutex m_dacMtx;
+
   std::unordered_map<std::string, DacResponseFunc> m_name2Subscriber;  //周期门禁事件订阅者
   std::shared_mutex m_subscriberMtx;
+
   std::vector<AsyncDacEvent> m_onceTimeEvents;  //一次性事件，允许重复添加
   std::mutex m_oneTimeMtx;                      //一次性事件锁
-  std::condition_variable m_noEmptyVar;         //一次性事件数组非空
-  std::atomic<bool> m_runFlag;                  //运行标识
-  std::mutex m_runMtx;                          //运行状态锁
-  std::condition_variable m_runVar;             //运行状态条件变量
 };
 
 }  // namespace xboard

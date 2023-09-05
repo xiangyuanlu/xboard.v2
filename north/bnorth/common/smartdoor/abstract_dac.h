@@ -16,10 +16,8 @@ struct AdvanceInfo {
 
 class AbstractDac {
  public:
+  //采集一次最新门禁告警、事件，返回true时发布事件
   virtual bool GetDacEvents(AdvanceInfo& response) = 0;
-
- protected:
-  std::string m_resourceID;
 };
 
 }  // namespace xboard
