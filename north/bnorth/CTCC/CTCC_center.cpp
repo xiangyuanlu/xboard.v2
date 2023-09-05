@@ -30,9 +30,10 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   m_resourceMgr = std::make_shared<CTCCResourceMgr>();
   m_ruleMgr = std::make_unique<CTCCRuleDispatch>();
   m_alarmMgr = std::make_unique<BAlarmMgr>();
+  m_dacMgr = std::make_unique<CTCCDacMgr>();
 
   m_context.spotCache = &m_spotCache;
-  m_context.dacMgr = &m_dacMgr;
+  m_context.dacMgr = m_dacMgr.get();
   m_context.cfg = m_cfg.get();
   m_context.resourceMgr = m_resourceMgr.get();
   m_context.clientMgr = m_clientMgr.get();
@@ -40,8 +41,9 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   m_context.storageMgr = m_storageMgr.get();
   m_context.alarmMgr = m_alarmMgr.get();
 
-  if (!m_resourceMgr->Init(&m_context) || !m_dacMgr.Init(&m_cfg->dacConf)) return CONFIG_ERROR;
-  m_dacMgr.SetAdvanceSouthFunc([=](const std::string& req, std::string& resp) { pl->AdvanceRPCSouth(req, resp); });
+  if (!m_resourceMgr->Init(&m_context) || !m_dacMgr->Init(&m_cfg->dacConf)) return CONFIG_ERROR;
+  m_dacMgr->SetAdvanceSouthFunc(
+      [pl](const std::string& req, std::string& resp) { return pl->AdvanceRPCSouth(req, resp); });
   m_apiHelper.Init(&m_context);
   m_ruleMgr->Init(&m_context);
 
@@ -218,6 +220,9 @@ bool CTCCCenter::SmartDoorTest() {
   card.StartDate = "2023-8-30 19:35:00";
   card.EndDate = "2023-8-31 19:33:00";
 
+  DeviceList<SmartDoorDevice> deviceList;
+  auto ret = m_dacMgr->GetAllDoor(deviceList);
+
   // m_cardMgr->AddCard(deviceID1, card);
   // m_cardMgr->AddCard(deviceID2, card);
   // m_cardMgr->AddCard(deviceID3, card);
@@ -356,7 +361,7 @@ bool CTCCCenter::InitModule() {
 
 bool CTCCCenter::Stop() {
   m_server->Stop();
-  m_dacMgr.Stop();
+  m_dacMgr->Stop();
   //全部交由m_context清理
   m_context.Clear();
 

@@ -3,7 +3,7 @@
 #include <nlohmann/json.hpp>
 
 #include "smartdoor/dac_mgr.h"
-#include "xpack-1.0.2/json.h"
+#include "third_party/xpack-1.0.2/json.h"
 
 namespace xbrother {
 namespace xboard {

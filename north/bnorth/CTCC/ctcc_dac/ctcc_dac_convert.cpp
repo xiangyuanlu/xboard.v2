@@ -183,7 +183,7 @@ bool String2DoorInfo(const std::string& resp, HttpDacResponse<>& msg, std::vecto
     return false;
   }
   msg.err_code = js["err_code"].get<int>();
-  if (msg.err_code != 0) {
+  if (msg.err_code != HTTP_DAC_SUCCESS) {
     return false;
   }
   msg.err_msg = js["err_msg"];
@@ -197,6 +197,7 @@ bool String2DoorInfo(const std::string& resp, HttpDacResponse<>& msg, std::vecto
     smartDoorVal.SmartDoorDes = doorData["door_name"];
     doorInfo.push_back(smartDoorVal);
   }
+  return true;
 }
 
 void String2CardInfo(const std::string& resp, HttpDacResponse<>& msg, std::vector<SCardAuth>& cardInfo) {

@@ -22,8 +22,8 @@ int BAlarmMgr::Init(INorthPlatform *pl) {
 int BAlarmMgr::Clear() {
   // m_mapResource.clear();
   // m_devices.clear();
-  m_activePtr->Clear();
-  m_historyPtr->Clear();
+  if (m_activePtr) m_activePtr->Clear();
+  if (m_historyPtr) m_historyPtr->Clear();
   ClearRule();
   Info("bnorth:Clear Alarm Success");
   return SUCCESS_X;

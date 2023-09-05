@@ -1,10 +1,9 @@
-
-#include "ctcc_dac_mgr.h"
+// #include "ctcc_dac_mgr.h"
 
 #include "CTCC_center.h"
 #include "ctcc_dac_convert.h"
+#include "pkg/util/log/log.h"
 #include "smartdoor/http/http_dac.h"
-#include "smartdoor/http/http_dac_define.h"
 
 namespace xbrother {
 namespace xboard {
@@ -14,14 +13,21 @@ bool CTCCDacMgr::Init(DacConf* cfg) {
   m_cfg = cfg;
   //订阅周期采集事件
   SubscribeLoopEvent("CTCCDacMgr", std::bind(&CTCCDacMgr::OnRecvDacEvent, this, std::placeholders::_1));
+  m_cardMgr.Init();
   //直接启动
   Start();
   return true;
 }
 
-void CTCCDacMgr::Start() { StartEventThreads(); }
+void CTCCDacMgr::Start() {
+  StartEventThreads();
+  m_cardMgr.Start();
+}
 
-void CTCCDacMgr::Stop() { StopEventThreads(); }
+void CTCCDacMgr::Stop() {
+  StopEventThreads();
+  m_cardMgr.Stop();
+}
 
 void CTCCDacMgr::Clear() {
   m_idMap.Clear();
@@ -56,7 +62,7 @@ bool CTCCDacMgr::SetSmartDoor(const SetSmartDoorInfo& reqInfo) {
   //转化成相应的门禁请求数据，添加回调
   AdvanceInfo req;
   if (!SetSmartDoorInfo2AnvanceInfo(reqInfo, req)) return false;
-  auto onResponse = [reqInfo](const AdvanceInfo& resp) {
+  auto onResponse = [this, reqInfo](const AdvanceInfo& resp) {
     HttpDacResponse httpResp;
     xpack102::json::decode(resp.body, httpResp);
     SendSmartDoorInfo sendInfo;
@@ -64,6 +70,15 @@ bool CTCCDacMgr::SetSmartDoor(const SetSmartDoorInfo& reqInfo) {
     sendInfo.ActionID = reqInfo.ActionID;
     sendInfo.DeviceID = reqInfo.Device.ID;
     if (HTTP_DAC_SUCCESS == httpResp.err_code) {
+      if (reqInfo.ActionType == ActionTypeStr::ADDUSER) {
+        for (auto& cardInfo : reqInfo.Device.SDoorAuthData) {
+          m_cardMgr.AddCard(reqInfo.Device.ID, cardInfo);
+        }
+      } else if (reqInfo.ActionType == ActionTypeStr::REMOVEUSER) {
+        for (auto& cardInfo : reqInfo.Device.SDoorAuthData) {
+          m_cardMgr.DelCard(reqInfo.Device.ID, cardInfo.CardCode);
+        }
+      }
       sendInfo.Result = EnumResult::SUCCESS;
     } else {
       sendInfo.Result = EnumResult::FAILURE;
@@ -85,10 +100,10 @@ bool CTCCDacMgr::GetSmartDoorUser(const GetSmartDoorUserInfo& reqInfo) {
   SendSmartDoorUserInfo sendInfo;
   sendInfo.SUID = reqInfo.SUID;
   sendInfo.ActionID = reqInfo.ActionID;
-  sendInfo.DeviceID = reqInfo.Device.ID;
+  sendInfo.DeviceID = reqInfo.DeviceID;
 
-  m_cardMgr->GetAllCardFromDeviceID(sendInfo.DeviceID, sendInfo.SDoorAuthDataList);
-  sendInfo.EndNumber = sendInfo.DeviceID, sendInfo.SDoorAuthDataList.size();
+  m_cardMgr.GetAllCardFromDeviceID(sendInfo.DeviceID, sendInfo.SDoorAuthDataList);
+  sendInfo.EndNumber = sendInfo.SDoorAuthDataList.size();
   sendInfo.IsComplete = 1;
   return true;
 
@@ -123,7 +138,7 @@ void CTCCDacMgr::StartEventThreads() {
   if (m_runFlag) return;
   m_runFlag = true;
 
-  std::thread onceTh(&DacMgr::RunOneTimeEvent, this);
+  std::thread onceTh(&CTCCDacMgr::RunOneTimeEvent, this);
   m_onceEventThread.swap(onceTh);
   std::thread loopTh(&CTCCDacMgr::RunLoopEvent, this);
   m_loopEventThread.swap(loopTh);
@@ -149,6 +164,18 @@ void CTCCDacMgr::RunLoopEvent() {
     m_runVar.wait_for(lock, std::chrono::milliseconds(m_cfg->eventCycle_ms));
   }
   Info("bnorth: dac event process thread exit");
+}
+
+//通知机制处理门禁请求
+void CTCCDacMgr::RunOneTimeEvent() {
+  pthread_setname_np(pthread_self(), "dac_once_event");
+  while (m_runFlag) {
+    ProcessOneTimeEvent();
+    std::unique_lock<std::mutex> lock(m_oneTimeMtx);
+    //没有事件就一直挂起
+    m_noEmptyVar.wait(lock);
+  }
+  Info("bnorth: dac request process thread exit");
 }
 
 //当资源刷新时，检查该设备是否为门禁控制器设备并加载
@@ -179,12 +206,12 @@ bool CTCCDacMgr::SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, A
   if (setInfo.Device.ID.empty() || setInfo.Device.SDoorAuthData.empty()) {
     Error("bnorth:'Device' param error ! devicedID = {},SDoorAuthData size = {}", setInfo.Device.ID,
           setInfo.Device.SDoorAuthData.size());
-    return fasle;
+    return false;
   }
   std::string deviceID = m_idMap.Did2Rid(setInfo.Device.ID);
   if (deviceID.empty()) {
     Error("bnorth:deviceID = {} is not found !", setInfo.Device.ID);
-    return fasle;
+    return false;
   }
 
   if (setInfo.ActionType == ActionTypeStr::OPEND || setInfo.ActionType == ActionTypeStr::CLOSE) {
@@ -199,7 +226,7 @@ bool CTCCDacMgr::SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, A
     dac_convert::ResetRequest(deviceID, setInfo, advanceInfo);
   } else {
     Error("bnorth:'ActionType' param error ! ActionType = {}", setInfo.ActionType);
-    return fasle;
+    return false;
   }
   return true;
 }

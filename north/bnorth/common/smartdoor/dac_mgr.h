@@ -12,7 +12,6 @@
 #include <functional>
 #include <memory>
 #include <shared_mutex>
-#include <thread>
 
 #include "abstract_dac.h"
 
@@ -26,7 +25,6 @@ using AsyncDacEvent = std::pair<AdvanceInfo, DacResponseFunc>;
 
 class DacMgr {
  public:
-  DacMgr() : m_runFlag(false) {}
   void Clear();
 
  public:
@@ -43,17 +41,13 @@ class DacMgr {
   void SubscribeLoopEvent(const std::string& name, const DacResponseFunc& subscriberFunc);
 
  protected:
-  void RunOneTimeEvent();
-
   void ProcessLoopEvent();
 
   void ProcessOneTimeEvent();
 
  protected:
-  std::atomic<bool> m_runFlag;           //运行标识
-  std::mutex m_runMtx;                   //运行状态锁
-  std::condition_variable m_runVar;      //运行状态条件变量
   std::condition_variable m_noEmptyVar;  //一次性事件数组非空
+  std::mutex m_oneTimeMtx;               //一次性事件锁
 
  private:
   static std::function<int(const std::string&, std::string&)> m_advanceSouthFunc;  //南向接口
@@ -65,7 +59,6 @@ class DacMgr {
   std::shared_mutex m_subscriberMtx;
 
   std::vector<AsyncDacEvent> m_onceTimeEvents;  //一次性事件，允许重复添加
-  std::mutex m_oneTimeMtx;                      //一次性事件锁
 };
 
 }  // namespace xboard

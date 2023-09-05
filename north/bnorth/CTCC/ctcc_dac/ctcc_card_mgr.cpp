@@ -45,12 +45,12 @@ bool CTCCCardMgr::AddCard(const std::string &deviceID, const SCardAuth &card) {
   m_checkVar.notify_one();
   return true;
 }
-bool CTCCCardMgr::DelCard(const std::string &cardNo) {
+bool CTCCCardMgr::DelCard(const std::string &deviceID, const std::string &cardCode) {
   //
   bool find = false;
   {
     std::unique_lock<std::mutex> lock(m_cardOpMtx);
-    auto it = m_id2Card.find(cardNo);
+    auto it = m_id2Card.find(deviceID + "-" + cardCode);
     find = it != m_id2Card.end();
     if (find) {
       m_id2Card.erase(it);
@@ -71,10 +71,10 @@ bool CTCCCardMgr::UpdateCard(const std::string &deviceID, const SCardAuth &card)
   return true;
 }
 
-bool CTCCCardMgr::GetCard(const std::string &cardNo, SCardAuth &card) {
+bool CTCCCardMgr::GetCard(const std::string &deviceID, const std::string &cardCode, SCardAuth &card) {
   //
   std::unique_lock<std::mutex> lock(m_cardOpMtx);
-  auto it = m_id2Card.find(cardNo);
+  auto it = m_id2Card.find(deviceID + "-" + cardCode);
   if (it != m_id2Card.end()) {
     card = it->second;
     return true;

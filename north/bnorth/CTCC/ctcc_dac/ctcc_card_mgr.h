@@ -19,9 +19,9 @@ class CTCCCardMgr {
   bool Start();
   bool Stop();
   bool AddCard(const std::string &deviceID, const SCardAuth &card);
-  bool DelCard(const std::string &cardNo);
+  bool DelCard(const std::string &deviceID, const std::string &cardCode);
   bool UpdateCard(const std::string &deviceID, const SCardAuth &card);
-  bool GetCard(const std::string &cardNo, SCardAuth &card);
+  bool GetCard(const std::string &deviceID, const std::string &cardCode, SCardAuth &card);
   bool ParseFromFile();
   bool GetAllCardFromDeviceID(const std::string &deviceID, std::vector<SCardAuth> &cardList);
 

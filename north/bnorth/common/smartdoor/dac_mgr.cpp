@@ -1,7 +1,7 @@
 #include "dac_mgr.h"
 
 #include "pkg/util/log/log.h"
-#include "xpack-1.0.2/json.h"
+#include "third_party/xpack-1.0.2/json.h"
 
 namespace xbrother {
 namespace xboard {
@@ -47,18 +47,6 @@ void DacMgr::SubscribeLoopEvent(const std::string& name, const DacResponseFunc& 
     std::lock_guard<std::shared_mutex> locker(m_subscriberMtx);
     m_name2Subscriber[name] = subscriberFunc;
   }
-}
-
-//通知机制处理门禁请求
-void DacMgr::RunOneTimeEvent() {
-  pthread_setname_np(pthread_self(), "dac_once_event");
-  while (m_runFlag) {
-    ProcessOneTimeEvent();
-    std::unique_lock<std::mutex> lock(m_oneTimeMtx);
-    //没有事件就一直挂起
-    m_noEmptyVar.wait(lock);
-  }
-  Info("bnorth: dac request process thread exit");
 }
 
 //处理一次周期事件(对所有门禁控制器)

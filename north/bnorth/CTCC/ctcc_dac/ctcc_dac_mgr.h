@@ -6,6 +6,8 @@
 */
 #pragma once
 
+#include <thread>
+
 #include "CTCC_message.h"
 #include "ctcc_card_mgr.h"
 #include "ctcc_dac_define.h"
@@ -17,6 +19,8 @@ namespace xboard {
 
 class CTCCDacMgr : public DacMgr {
  public:
+  CTCCDacMgr() : m_cfg(nullptr), m_idMap(), m_runFlag(false) {}
+
   bool Init(DacConf* cfg);
 
   void Start();
@@ -39,6 +43,8 @@ class CTCCDacMgr : public DacMgr {
 
   void RunLoopEvent();
 
+  void RunOneTimeEvent();
+
   void OnResourceReplaced(size_t);
 
   void OnRecvDacEvent(const AdvanceInfo& resp);
@@ -52,10 +58,12 @@ class CTCCDacMgr : public DacMgr {
  private:
   DacConf* m_cfg;
   CTCCDacIDMap m_idMap;
-  std::unordered_map<std::string, std::unordered_map<std::string, SCardAuth>> m_cards;  // DeviceID-CardCode-SCardAuth
-  std::shared_mutex m_cardMtx;
   CTCCCardMgr m_cardMgr;
   std::thread m_loopEventThread, m_onceEventThread;
+
+  std::atomic<bool> m_runFlag;       //运行标识
+  std::mutex m_runMtx;               //运行状态锁
+  std::condition_variable m_runVar;  //运行状态条件变量
 };
 
 }  // namespace xboard

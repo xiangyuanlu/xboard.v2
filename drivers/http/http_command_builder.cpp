@@ -101,7 +101,7 @@ int HttpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     }
 
     if (parseFunc.find("DacJsonParse") != std::string::npos) {
-      spot->spot_parser_ = std::make_shared<DacSpotParser>(board, parseFunc);
+      spot->spot_parser_ = std::make_shared<DacSpotParser>(spot, parseFunc);
     } else {
       spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, bitOffset, bitSize);
     }
@@ -145,7 +145,7 @@ int HttpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     bool decodeMode = absl::AsciiStrToUpper(reqMethod) == "GET" ? true : false;
     auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
     if (parseFunc.find("DacJsonParse") != std::string::npos) {
-      spot->spot_parser_ = std::make_shared<DacSpotParser>(board, parseFunc);
+      spot->spot_parser_ = std::make_shared<DacSpotParser>(spot, parseFunc);
     } else {
       spot->spot_parser_ = std::make_shared<BinarySpotParser>(board, parseFunc, mode, funcTransTxt, rate, 0, 0, decodeMode);
     }
