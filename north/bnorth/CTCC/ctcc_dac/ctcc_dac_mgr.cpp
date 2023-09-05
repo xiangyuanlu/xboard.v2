@@ -11,6 +11,7 @@ namespace xboard {
 bool CTCCDacMgr::Init(CTCCContext* context) {
   if (!context || !context->resourceMgr) return false;
   m_context = context;
+  m_idMap.Init(&m_context->cfg->dacConf.deviceHLTypes);
   //订阅资源表变更
   m_context->resourceMgr->RegisterClearNotic("CTCCDacMgr", std::bind(&CTCCDacMgr::Clear, this));
   m_context->resourceMgr->RegisterFinishNotice("CTCCDacMgr",
@@ -190,6 +191,7 @@ void CTCCDacMgr::OnResourceReplaced(size_t) {
   if (m_idMap.Empty()) return;
   std::shared_lock<std::shared_mutex> locker(m_idMap.m_idMtx);
   for (auto& idPair : m_idMap.m_rid2did) {
+    Info("bnorth: add dac device ResourceID:{} DeviceID:{}", idPair.first, idPair.second);
     AddDac(idPair.first, std::make_shared<HttpDac>(idPair.first, [this](const AdvanceInfo& req, std::string& resp) {
              return SyncDacRequest(req, resp);
            }));

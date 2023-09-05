@@ -44,6 +44,7 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   if (!m_resourceMgr->Init(&m_context) || !m_dacMgr->Init(&m_context)) return CONFIG_ERROR;
   m_dacMgr->SetAdvanceSouthFunc(
       [pl](const std::string& req, std::string& resp) { return pl->AdvanceRPCSouth(req, resp); });
+  m_alarmMgr->Init(m_pl);
   m_apiHelper.Init(&m_context);
   m_ruleMgr->Init(&m_context);
 
