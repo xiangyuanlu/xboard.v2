@@ -3,7 +3,7 @@
 #include <absl/strings/str_split.h>
 #include <nlohmann/json.hpp>
 
-DacSpotParser::DacSpotParser(std::shared_ptr<Board> brd, std::string &parseParam) : brd_(brd), parseParam_(parseParam)
+DacSpotParser::DacSpotParser(std::shared_ptr<Spot> spot, std::string &parseParam) : spot_(spot), parseParam_(parseParam)
 {
 
 }
@@ -59,7 +59,9 @@ bool DacSpotParser::Parse(const unsigned char *data, size_t size, std::variant<i
         value = resInt;
       }
     } else {
-      return false;
+      auto spot = spot_.lock();
+      std::lock_guard<std::mutex> lock(spot->mtxVal_);
+      value = spot->lastValue_;
     }
   } else if (param.find("dac_time") != std::string::npos) { // 门禁时间
     auto time = js["data"]["current_time"].get<std::string>();
@@ -84,7 +86,9 @@ bool DacSpotParser::Parse(const unsigned char *data, size_t size, std::variant<i
       resInt = (type == -2 || type == -1) ? 1 : 0;
       value = resInt;
     } else {
-      return false;
+      auto spot = spot_.lock();
+      std::lock_guard<std::mutex> lock(spot->mtxVal_);
+      value = spot->lastValue_;
     }
   } else if (param == "door_contact_alarm" || param == "door_lock_alarm" || param == "abnormal_open_alarm") { // 门禁告警
     auto alarmJs = js["data"]["alarm"];
@@ -98,7 +102,9 @@ bool DacSpotParser::Parse(const unsigned char *data, size_t size, std::variant<i
       }
       value = resInt;
     } else {
-      return false;
+      auto spot = spot_.lock();
+      std::lock_guard<std::mutex> lock(spot->mtxVal_);
+      value = spot->lastValue_;
     }
   } else if (param == "door_contact_state" || param == "door_lock_state") { // 门磁/门锁状态
     auto doorStateJs = js["data"];
