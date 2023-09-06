@@ -1,10 +1,10 @@
 #pragma once
 #include <atomic>
 #include <condition_variable>
+#include <functional>
 #include <mutex>
 #include <string>
 #include <thread>
-#include <functional>
 
 #include "ctcc_dac_define.h"
 
@@ -17,14 +17,14 @@ class CTCCCardMgr {
   ~CTCCCardMgr() = default;
 
  public:
-  bool Init();
+  bool Init(const std::string &cfgPath);
   bool Start();
   bool Stop();
   bool AddCard(const std::string &deviceID, const SCardAuth &card);
   bool DelCard(const std::string &deviceID, const std::string &cardCode);
   bool UpdateCard(const std::string &deviceID, const SCardAuth &card);
   bool GetCard(const std::string &deviceID, const std::string &cardCode, SCardAuth &card);
-  bool ParseFromFile();
+  bool ParseFromFile(const std::string &cfgPath);
   bool GetAllCardFromDeviceID(const std::string &deviceID, std::vector<SCardAuth> &cardList);
   void SetDelCardCallBack(DelCradFunc func);
 
@@ -40,7 +40,8 @@ class CTCCCardMgr {
   std::mutex m_checkMtx;
   std::condition_variable m_checkVar;  //运行状态条件变量
 
-  const std::string m_filePath = "/home/xbrother/app/xtemplate/norths/CTCCBNorth/smartdoor_card.json";
+  // const std::string m_filePath = "/home/xbrother/app/xtemplate/norths/CTCCBNorth/smartdoor_card.json";
+  std::string m_filePath;
   std::unordered_map<std::string, SCardAuth> m_id2Card;
   std::thread m_cardCheckThread;  //卡过期检测
   std::atomic<bool> m_runFlag;    //运行状态。如果为false，停止所有活动

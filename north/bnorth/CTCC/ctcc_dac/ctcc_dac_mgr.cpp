@@ -19,11 +19,11 @@ bool CTCCDacMgr::Init(CTCCContext* context) {
                                                std::bind(&CTCCDacMgr::OnResourceReplaced, this, std::placeholders::_1));
   //订阅周期采集事件
   SubscribeLoopEvent("CTCCDacMgr", std::bind(&CTCCDacMgr::OnRecvDacEvent, this, std::placeholders::_1));
-  m_cardMgr.Init();
+  m_cardMgr.Init(m_context->cfg->commonConf.BNorthHome);
   m_cardMgr.SetDelCardCallBack(
       [this](const std::string& deviceID, const std::string& cardNo) { return DelExpiedCard(deviceID, cardNo); });
   //直接启动
-  Start();
+  // Start();
   return true;
 }
 
