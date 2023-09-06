@@ -29,7 +29,7 @@ struct DacConf {
 //门
 struct SDoor {
   short CardType;            //门禁卡读卡字节数
-  short DoorNo;              //门编号
+  std::string DoorNo;        //门编号
   std::string DoorType;      //智能门禁类型
   std::string SmartDoorDes;  //门禁设备描述
 
@@ -38,8 +38,8 @@ struct SDoor {
 
 //卡(智能门禁授权信息)
 struct SCardAuth {
-  short DoorNo;           //门编号
-  long CardNumber;        //卡序号，在一个智能门禁控制设备内唯一
+  std::string DoorNo;      //门编号，本质是short，可以为空
+  std::string CardNumber;  //卡序号，在一个智能门禁控制设备内唯一，本质是long，可以为空
   std::string CardCode;   //智能卡卡号，在一个智能门禁控制设备内唯一
   std::string StartDate;  //授权开始时间
   std::string EndDate;    //授权结束时间
@@ -49,15 +49,15 @@ struct SCardAuth {
 
 //门事件
 struct SDoorEvent {
-  long CardNumber;        //卡序号，在一个智能门禁控制设备内唯一
   short EventType;        //智能门禁事件类型
-  short DoorNo;           //门编号
+  std::string CardNumber;  //卡序号，在一个智能门禁控制设备内唯一，可以为空
+  std::string DoorNo;      //门编号，可以为空
   std::string SerialNo;   //智能门禁事件序号
   std::string DeviceID;   //智能门禁设备编码
   std::string EventTime;  //事件发生时间
   std::string CardCode;   //智能卡卡号，在一个智能门禁控制设备内唯一
-  std::string EventDes;   //事件描述
-  XPACK(O(SerialNo, DeviceID, EventType, EventTime, EventTime, CardNumber, CardCode, DoorNo, EventDes));
+  std::string EventDesc;  //事件描述
+  XPACK(O(SerialNo, DeviceID, EventType, EventTime, EventTime, CardNumber, CardCode, DoorNo, EventDesc));
 };
 
 }  // namespace xboard

@@ -40,7 +40,7 @@ void CTCCDacMgr::Clear() {
 }
 
 //获取所有门禁控制器下的门
-int CTCCDacMgr::c(DeviceList<SmartDoorDevice>& deviceList) {
+int CTCCDacMgr::GetAllDoor(DeviceList<SmartDoorDevice>& deviceList) {
   // deviceList.devices.
   int ret = 0;
   for (auto& ridPair : m_idMap.m_rid2did) {

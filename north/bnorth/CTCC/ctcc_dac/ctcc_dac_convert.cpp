@@ -8,6 +8,7 @@
 namespace xbrother {
 namespace xboard {
 namespace dac_convert {
+
 void GetDoorInfo(const std::string& reID, AdvanceInfo& advanceInfo) {
   //   {
   //     "param": "xxx"(门禁控制器设备resource_id),
@@ -16,8 +17,8 @@ void GetDoorInfo(const std::string& reID, AdvanceInfo& advanceInfo) {
   if (reID.empty()) return;
   advanceInfo.resourceID = reID;
   advanceInfo.url = DacRequestURL::GET_DOORS;
-  advanceInfo.body = "";
 }
+
 void GetDoorState(const std::string& reID, AdvanceInfo& advanceInfo) {
   //   {
   //     "param": "xxx"(门禁控制器设备resource_id),
@@ -26,8 +27,8 @@ void GetDoorState(const std::string& reID, AdvanceInfo& advanceInfo) {
   if (reID.empty()) return;
   advanceInfo.resourceID = reID;
   advanceInfo.url = DacRequestURL::GET_DOOR_STATE;
-  advanceInfo.body = "";
 }
+
 void GetDoorParam(const std::string& reID, AdvanceInfo& advanceInfo) {
   //   {
   //     "param": "xxx"(门禁控制器设备resource_id),
@@ -36,8 +37,8 @@ void GetDoorParam(const std::string& reID, AdvanceInfo& advanceInfo) {
   if (reID.empty()) return;
   advanceInfo.resourceID = reID;
   advanceInfo.url = DacRequestURL::GET_DOORPARA;
-  advanceInfo.body = "";
 }
+
 void GetDoorCard(const std::string& reID, AdvanceInfo& advanceInfo) {
   //   {
   //     "param": "xxx"(门禁控制器设备resource_id),
@@ -46,7 +47,6 @@ void GetDoorCard(const std::string& reID, AdvanceInfo& advanceInfo) {
   if (reID.empty()) return;
   advanceInfo.resourceID = reID;
   advanceInfo.url = DacRequestURL::GET_CARD;
-  advanceInfo.body = "";
 }
 
 void AddUserRequest(const std::string& reID, const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {
@@ -71,7 +71,7 @@ void AddUserRequest(const std::string& reID, const SetSmartDoorInfo& setInfo, Ad
   advanceInfo.resourceID = reID;
   advanceInfo.url = DacRequestURL::ADD_CARD;
   auto oneCard = setInfo.Device.SDoorAuthData.front();
-  addCard.door.push_back(oneCard.DoorNo);
+  addCard.door.push_back(atoi(oneCard.DoorNo.c_str()));
   addCard.user_name = "admin";
   addCard.password = "admin";
   addCard.card_flag = CardFlag::NORMAL;
@@ -79,6 +79,7 @@ void AddUserRequest(const std::string& reID, const SetSmartDoorInfo& setInfo, Ad
   addCard.card_no = oneCard.CardCode;
   advanceInfo.body = xpack102::json::encode(addCard);
 }
+
 void RemoveUserRequest(const std::string& reID, const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {
   //     {
   //     "param": "xxx"(门禁控制器设备resource_id),
@@ -96,6 +97,7 @@ void RemoveUserRequest(const std::string& reID, const SetSmartDoorInfo& setInfo,
   delCard.card_no = setInfo.Device.SDoorAuthData.front().CardCode;
   advanceInfo.body = xpack102::json::encode(delCard);
 }
+
 void SetDoorStateRequest(const std::string& reID, const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {
   //     {
   //     "param": "xxx"(门禁控制器设备resource_id),
@@ -122,7 +124,7 @@ void SetDoorStateRequest(const std::string& reID, const SetSmartDoorInfo& setInf
 
     doorInfo.open_method = OpenMetlod::PLATFORM;
     doorInfo.block = DoorBlock::NOT_BLOCK;
-    doorInfo.door = controlInfo.DoorNo;
+    doorInfo.door = std::atoi(controlInfo.DoorNo.c_str());
     controls.doorStates.push_back(doorInfo);
   }
   // advanceInfo.body = xpack102::json::encode(controls);
@@ -140,7 +142,6 @@ void ResetRequest(const std::string& reID, const SetSmartDoorInfo& setInfo, Adva
   if (reID.empty() || setInfo.Device.SDoorAuthData.empty()) return;
   advanceInfo.resourceID = reID;
   advanceInfo.url = DacRequestURL::CLEAN_DEVICE;
-  advanceInfo.body = "";
 }
 
 void SetTimeGroup(const std::string& reID, int groupNo, AdvanceInfo& advanceInfo) {
@@ -199,7 +200,7 @@ bool String2DoorInfo(const std::string& resp, HttpDacResponse<>& msg, std::vecto
     SDoor smartDoorVal;
     smartDoorVal.CardType = 4;
     smartDoorVal.DoorType = "CARD";
-    smartDoorVal.DoorNo = doorData["door_no"];
+    smartDoorVal.DoorNo = std::to_string(doorData["door_no"].get<int>());
     smartDoorVal.SmartDoorDes = doorData["door_name"];
     doorInfo.push_back(smartDoorVal);
   }

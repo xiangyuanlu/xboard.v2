@@ -60,8 +60,6 @@ class CTCCCenter : public BPlatform {
 
   bool UpdateGlobalOption(const nlohmann::json& optionJson);
 
-  bool SmartDoorTest();
-
  private:
   CTCCContext m_context;                           //模块上下文
   CTCCApiHelper m_apiHelper;                       //平台接口

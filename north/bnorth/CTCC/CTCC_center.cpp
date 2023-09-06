@@ -204,44 +204,7 @@ int CTCCCenter::UpdateOption(const XnorthOption& option) {
     if (!m_clientMgr->AddClient(option.id(), optionJson)) return CONFIG_ERROR;
   }
 
-  SmartDoorTest();
-
   return StartPlatformThreads();
-}
-
-bool CTCCCenter::SmartDoorTest() {
-  std::string deviceID1 = "1111111";
-  std::string deviceID2 = "2222222";
-  std::string deviceID3 = "3333333";
-  SCardAuth card;
-  card.DoorNo = 1;
-  card.CardNumber = 78;
-  card.CardCode = "CA1546";
-  card.OtherData = "";
-  card.StartDate = "2023-8-30 19:35:00";
-  card.EndDate = "2023-8-31 19:33:00";
-
-  DeviceList<SmartDoorDevice> deviceList;
-  auto ret = m_dacMgr->GetAllDoor(deviceList);
-
-  // m_cardMgr->AddCard(deviceID1, card);
-  // m_cardMgr->AddCard(deviceID2, card);
-  // m_cardMgr->AddCard(deviceID3, card);
-
-  // m_cardMgr->ParseFromFile();
-
-  // SCardAuth outCard1, outCard2, outCard3;
-  // std::string cardNo1 = deviceID1 + "-" + card.CardCode;
-  // std::string cardNo2 = deviceID2 + "-" + card.CardCode;
-  // std::string cardNo3 = deviceID3 + "-" + card.CardCode;
-  // m_cardMgr->GetCard(cardNo1, outCard1);
-  // m_cardMgr->GetCard(cardNo2, outCard2);
-  // m_cardMgr->GetCard(cardNo3, outCard3);
-
-  // m_cardMgr->Init();
-  // m_cardMgr->Start();
-
-  return true;
 }
 
 //在点表变更时被调用
