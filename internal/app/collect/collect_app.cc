@@ -1395,9 +1395,14 @@ int CollectApp::GetCollectConfig(std::unordered_map<std::string, std::string>& c
 }
 
 int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) {
-  Info("{} called", __FUNCTION__);
+  // Info("{} called", __FUNCTION__);
   nlohmann::json requestJson;
-  requestJson = nlohmann::json::parse(requestJsonStr);
+  try {
+    requestJson = nlohmann::json::parse(requestJsonStr);
+  } catch (const std::exception& e) {
+    Error("{} called with params {} failed, error: {}", __FUNCTION__, requestJsonStr, e.what());
+    return PARAMS_ERROR;
+  };
   std::string param = requestJson["param"];
   std::string url = requestJson["url"];
   std::string request = requestJson["requestBody"];
@@ -1414,6 +1419,7 @@ int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& 
 int CollectApp::AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) {
   return FUNCTION_NOT_EXIST_ERROR;
 }
+
 int CollectApp::ListSettingGroups(const ListSettingGroupsRequest* request, ListSettingGroupsResponse* response) {
   //定位Agent
   const std::string& resID = request->name();
