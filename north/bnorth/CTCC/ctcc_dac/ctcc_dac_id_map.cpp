@@ -42,14 +42,18 @@ bool CTCCDacIDMap::Empty() {
   return m_rid2did.empty();
 }
 
-std::string CTCCDacIDMap::Did2Rid(const std::string& did) {
+bool CTCCDacIDMap::Did2Rid(const std::string& did, std::string& rid) {
   auto it = m_did2rid.find(did);
-  return it == m_did2rid.end() ? "" : it->second;
+  if (it == m_did2rid.end()) return false;
+  rid = it->second;
+  return true;
 }
 
-std::string CTCCDacIDMap::Rid2Did(const std::string& rid) {
+bool CTCCDacIDMap::Rid2Did(const std::string& rid, std::string& did) {
   auto it = m_rid2did.find(rid);
-  return it == m_rid2did.end() ? "" : it->second;
+  if (it == m_rid2did.end()) return false;
+  did = it->second;
+  return true;
 }
 
 }  // namespace xboard

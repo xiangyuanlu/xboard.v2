@@ -40,6 +40,11 @@ void String2CardInfo(const std::string& resp, HttpDacResponse<>& msg, std::vecto
 void String2CommandAck(const std::string& SUID, const std::string& deviceID, const std::string& resp,
                        SetSmartDoorAckInfo& ackInfo);
 
+//门禁事件和告警
+
+void DacRecord2SDoorEvent(const DacRecord& sourceData, SDoorEvent& targetData);
+void DacAlarm2SDoorEvent(const DacAlarm& sourceData, SDoorEvent& targetData);
+
 }  // namespace dac_convert
 
 }  // namespace xboard

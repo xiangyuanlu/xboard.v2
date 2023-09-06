@@ -11,6 +11,7 @@ struct AdvanceInfo {
   std::string resourceID;
   std::string url;
   std::string body;  //参数体
+  // std::string extend;  //额外信息，不在南向接口中传递
   XPACK(O(url), A(resourceID, "param json:param", body, "requestBody json:requestBody"));
 };
 

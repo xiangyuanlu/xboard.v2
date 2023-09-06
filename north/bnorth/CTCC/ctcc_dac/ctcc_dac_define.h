@@ -15,6 +15,24 @@ class ActionTypeStr {
   constexpr static const char* REMOVEUSER = "REMOVEUSER";
 };
 
+//智能门禁事件类型
+enum class DacEventType {
+  OTHER = 0,                    //其他
+  SWIPE_ENTRY_SUCCESS = 1,      //刷卡进门成功
+  SWIPE_EXIT_SUCCESS = 2,       //刷卡出门成功
+  BUTTON_EXIT = 3,              //按钮出门
+  REMOTE_OPEN = 4,              //遥控开门
+  REMOTE_CLOSE = 5,             //遥控关门
+  PASSWORD_ENTRY = 6,           //密码开门
+  ALARM_RESET = 9,              //解除警报
+  ENTRY_DENIED = 10,            //进门被拒
+  EXIT_DENIED = 11,             //出门被拒
+  UNKNOWN_CARD = 12,            //未知卡
+  TIMEOUT_NO_CLOSE = 13,        //超时未关门
+  ILLEGAL_ENTRY = 14,           //非法开门
+  ILLEGAL_TIME_ZONE_CARD = 15,  //非法时区卡
+};
+
 //配置
 struct DacConf {
   short cardType;               //门禁卡读卡字节数，即卡号长度
@@ -49,7 +67,7 @@ struct SCardAuth {
 
 //门事件
 struct SDoorEvent {
-  short EventType;        //智能门禁事件类型
+  DacEventType EventType;  //智能门禁事件类型
   std::string CardNumber;  //卡序号，在一个智能门禁控制设备内唯一，可以为空
   std::string DoorNo;      //门编号，可以为空
   std::string SerialNo;   //智能门禁事件序号

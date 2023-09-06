@@ -51,11 +51,9 @@ class CTCCDacMgr : public DacMgr {
 
   void OnRecvDacEvent(const AdvanceInfo& resp);
 
-  void CheckCard();
-
   bool SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo);
 
-  SendDoorEventInfo AdvanceInfo2SendDoorEventInfo(const AdvanceInfo& advanceInfo);
+  bool AdvanceInfo2SendDoorEventInfo(const AdvanceInfo& advanceInfo, SendDoorEventInfo reqInfo);
 
  private:
   CTCCContext* m_context;
