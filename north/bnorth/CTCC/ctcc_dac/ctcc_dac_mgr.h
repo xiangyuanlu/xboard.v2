@@ -51,11 +51,13 @@ class CTCCDacMgr : public DacMgr {
 
   void OnRecvDacEvent(const AdvanceInfo& resp);
 
-  void CheckCard();
-
   bool SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo);
 
   SendDoorEventInfo AdvanceInfo2SendDoorEventInfo(const AdvanceInfo& advanceInfo);
+
+  int DelExpiedCard(const std::string& deviceID, const std::string& cardNo);  //删除过期的卡
+
+  void SetDefaultTimeGroup();  //设置一个默认的全天年时间组
 
  private:
   CTCCContext* m_context;

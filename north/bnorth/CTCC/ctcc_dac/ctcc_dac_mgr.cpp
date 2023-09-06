@@ -19,6 +19,8 @@ bool CTCCDacMgr::Init(CTCCContext* context) {
   //订阅周期采集事件
   SubscribeLoopEvent("CTCCDacMgr", std::bind(&CTCCDacMgr::OnRecvDacEvent, this, std::placeholders::_1));
   m_cardMgr.Init();
+  m_cardMgr.SetDelCardCallBack(
+      [this](const std::string& deviceID, const std::string& cardNo) { return DelExpiedCard(deviceID, cardNo); });
   //直接启动
   Start();
   return true;
@@ -49,7 +51,6 @@ int CTCCDacMgr::GetAllDoor(DeviceList<SmartDoorDevice>& deviceList) {
     std::string resp;
     ret = SyncDacRequest(req, resp);
     if (ret != 0) return ret;
-    std::cout<<"GetAllDoor resp:"<<resp<<std::endl;
     SmartDoorDevice deviceDoorInfo;
     HttpDacResponse<> msg;
     if (dac_convert::String2DoorInfo(resp, msg, deviceDoorInfo.SmartDoorValue)) {
@@ -67,7 +68,18 @@ int CTCCDacMgr::GetAllDoor(DeviceList<SmartDoorDevice>& deviceList) {
 bool CTCCDacMgr::SetSmartDoor(const SetSmartDoorInfo& reqInfo) {
   //转化成相应的门禁请求数据，添加回调
   AdvanceInfo req;
-  if (!SetSmartDoorInfo2AnvanceInfo(reqInfo, req)) return false;
+  if (!SetSmartDoorInfo2AnvanceInfo(reqInfo, req)) {
+    if (!reqInfo.Device.SDoorAuthData.empty()) {
+      Error(
+          "bnorth: SetSmartDoor error. mgs: ActionType={} , DoorNo={} , CardNumber={}, CardCode={}, StartDate={}, "
+          "EndDate={}, OtherData={}",
+          reqInfo.ActionType, reqInfo.Device.SDoorAuthData.front().DoorNo,
+          reqInfo.Device.SDoorAuthData.front().CardNumber, reqInfo.Device.SDoorAuthData.front().CardCode,
+          reqInfo.Device.SDoorAuthData.front().StartDate, reqInfo.Device.SDoorAuthData.front().EndDate,
+          reqInfo.Device.SDoorAuthData.front().OtherData);
+    }
+    return false;
+  }
   auto onResponse = [this, reqInfo](const AdvanceInfo& resp) {
     HttpDacResponse httpResp;
     xpack102::json::decode(resp.body, httpResp);
@@ -197,6 +209,7 @@ void CTCCDacMgr::OnResourceReplaced(size_t) {
              return SyncDacRequest(req, resp);
            }));
   }
+  SetDefaultTimeGroup();
 }
 
 //自己订阅门禁事件和告警，转化参数对象，分发到各个客户端
@@ -207,9 +220,6 @@ void CTCCDacMgr::OnRecvDacEvent(const AdvanceInfo& resp) {
     clientPair.second->SendDoorEvent(reqInfo);
   }
 }
-
-//每个周期检查一次时间组和卡
-void CTCCDacMgr::CheckCard() {}
 
 bool CTCCDacMgr::SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {
   if (setInfo.Device.ID.empty() || setInfo.Device.SDoorAuthData.empty()) {
@@ -223,24 +233,60 @@ bool CTCCDacMgr::SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, A
     return false;
   }
 
-  if (setInfo.ActionType == ActionTypeStr::OPEND || setInfo.ActionType == ActionTypeStr::CLOSE) {
-    dac_convert::SetDoorStateRequest(deviceID, setInfo, advanceInfo);
+  if (setInfo.ActionType == ActionTypeStr::OPEN || setInfo.ActionType == ActionTypeStr::CLOSE) {
+    return dac_convert::SetDoorStateRequest(deviceID, setInfo, advanceInfo);
   } else if (setInfo.ActionType == ActionTypeStr::RESET) {
-    dac_convert::ResetRequest(deviceID, setInfo, advanceInfo);
+    return dac_convert::ResetRequest(deviceID, setInfo, advanceInfo);
   } else if (setInfo.ActionType == ActionTypeStr::ADDUSER) {
-    dac_convert::AddUserRequest(deviceID, setInfo, advanceInfo);
+    return dac_convert::AddUserRequest(deviceID, setInfo, advanceInfo);
   } else if (setInfo.ActionType == ActionTypeStr::REMOVEUSER) {
-    dac_convert::RemoveUserRequest(deviceID, setInfo, advanceInfo);
+    return dac_convert::RemoveUserRequest(deviceID, setInfo, advanceInfo);
   } else if (setInfo.ActionType == ActionTypeStr::RESET) {
-    dac_convert::ResetRequest(deviceID, setInfo, advanceInfo);
+    return dac_convert::ResetRequest(deviceID, setInfo, advanceInfo);
   } else {
     Error("bnorth:'ActionType' param error ! ActionType = {}", setInfo.ActionType);
     return false;
   }
-  return true;
+  return false;
 }
 
 SendDoorEventInfo CTCCDacMgr::AdvanceInfo2SendDoorEventInfo(const AdvanceInfo& advanceInfo) {}
+
+void CTCCDacMgr::SetDefaultTimeGroup() {
+  int ret = 0;
+  for (auto& ridPair : m_idMap.m_rid2did) {
+    AdvanceInfo req;
+    //设在时间组序号0为默认的全天时间组
+    dac_convert::SetTimeGroup(ridPair.first, 0, req);
+    std::string resp;
+    ret = SyncDacRequest(req, resp);
+    if (ret != SUCCESS_X) {
+      Error("bnorth: set default timegroup fail: deviceID={}", ridPair.first);
+    } else {
+      Info("bnorth: set default timegroup success: deviceID={}", ridPair.first);
+    }
+  }
+}
+
+int CTCCDacMgr::DelExpiedCard(const std::string& deviceID, const std::string& cardNo) {
+  if (deviceID.empty() || cardNo.empty()) return PARAMS_ERROR;
+  std::string reID = m_idMap.Did2Rid(deviceID);
+  if (reID.empty()) return PARAMS_ERROR;
+  AdvanceInfo advanceInfo;
+  advanceInfo.resourceID = reID;
+  advanceInfo.url = DacRequestURL::DEL_CARD;
+  DelCard delCard;
+  delCard.card_no = cardNo;
+  advanceInfo.body = xpack102::json::encode(delCard);
+  std::string resp;
+  int ret = SyncDacRequest(advanceInfo, resp);
+  if (ret != SUCCESS_X) {
+    Error("bnorth: del expied card fail: deviceID={}, cardNo={}", reID, cardNo);
+  } else {
+    Error("bnorth: del expied card success: deviceID={}, cardNo={}", reID, cardNo);
+  }
+  return ret;
+}
 
 }  // namespace xboard
 }  // namespace xbrother

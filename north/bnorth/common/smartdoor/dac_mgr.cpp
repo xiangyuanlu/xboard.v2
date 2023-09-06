@@ -54,7 +54,7 @@ void DacMgr::SubscribeLoopEvent(const std::string& name, const DacResponseFunc& 
 //处理一次周期事件(对所有门禁控制器)
 void DacMgr::ProcessLoopEvent() {
   // std::shared_lock<std::shared_mutex> locker(m_subscriberMtx);
-  for (auto& dacPair : m_id2Dac) {
+  /*for (auto& dacPair : m_id2Dac) {
     AdvanceInfo resp;
     if (dacPair.second->GetDacEvents(resp)) {
       //通知所有订阅者处理周期事件
@@ -62,7 +62,7 @@ void DacMgr::ProcessLoopEvent() {
         subscriberPair.second(resp);
       }
     }
-  }
+  }*/
 }
 
 //处理一次一次性事件(对所有门禁控制器)

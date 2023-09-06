@@ -8,7 +8,7 @@ namespace xboard {
 
 class ActionTypeStr {
  public:
-  constexpr static const char* OPEND = "OPEND";
+  constexpr static const char* OPEN = "OPEN";
   constexpr static const char* CLOSE = "CLOSE";
   constexpr static const char* RESET = "RESET";
   constexpr static const char* ADDUSER = "ADDUSER";

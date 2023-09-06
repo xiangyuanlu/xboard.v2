@@ -4,11 +4,13 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <functional>
 
 #include "ctcc_dac_define.h"
 
 namespace xbrother {
 namespace xboard {
+using DelCradFunc = std::function<int(const std::string &, const std::string &)>;
 class CTCCCardMgr {
  public:
   CTCCCardMgr() = default;
@@ -24,6 +26,7 @@ class CTCCCardMgr {
   bool GetCard(const std::string &deviceID, const std::string &cardCode, SCardAuth &card);
   bool ParseFromFile();
   bool GetAllCardFromDeviceID(const std::string &deviceID, std::vector<SCardAuth> &cardList);
+  void SetDelCardCallBack(DelCradFunc func);
 
  private:
   void ExpiredCradCheck();
@@ -41,6 +44,7 @@ class CTCCCardMgr {
   std::unordered_map<std::string, SCardAuth> m_id2Card;
   std::thread m_cardCheckThread;  //卡过期检测
   std::atomic<bool> m_runFlag;    //运行状态。如果为false，停止所有活动
+  DelCradFunc m_delCardFunc;
 };
 }  // namespace xboard
 }  // namespace xbrother
