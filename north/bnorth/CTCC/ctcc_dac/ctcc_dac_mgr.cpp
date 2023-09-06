@@ -243,15 +243,15 @@ bool CTCCDacMgr::SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, A
   }
 
   if (setInfo.ActionType == ActionTypeStr::OPEN || setInfo.ActionType == ActionTypeStr::CLOSE) {
-    return dac_convert::SetDoorStateRequest(deviceID, setInfo, advanceInfo);
+    return dac_convert::SetDoorStateRequest(targetDacRid, setInfo, advanceInfo);
   } else if (setInfo.ActionType == ActionTypeStr::RESET) {
-    return dac_convert::ResetRequest(deviceID, setInfo, advanceInfo);
+    return dac_convert::ResetRequest(targetDacRid, setInfo, advanceInfo);
   } else if (setInfo.ActionType == ActionTypeStr::ADDUSER) {
-    return dac_convert::AddUserRequest(deviceID, setInfo, advanceInfo);
+    return dac_convert::AddUserRequest(targetDacRid, setInfo, advanceInfo);
   } else if (setInfo.ActionType == ActionTypeStr::REMOVEUSER) {
-    return dac_convert::RemoveUserRequest(deviceID, setInfo, advanceInfo);
+    return dac_convert::RemoveUserRequest(targetDacRid, setInfo, advanceInfo);
   } else if (setInfo.ActionType == ActionTypeStr::RESET) {
-    return dac_convert::ResetRequest(deviceID, setInfo, advanceInfo);
+    return dac_convert::ResetRequest(targetDacRid, setInfo, advanceInfo);
   } else {
     Error("bnorth: SetSmartDoorInfo param error! ActionType = {}", setInfo.ActionType);
     return false;
@@ -308,10 +308,8 @@ void CTCCDacMgr::SetDefaultTimeGroup() {
 
 int CTCCDacMgr::DelExpiedCard(const std::string& deviceID, const std::string& cardNo) {
   if (deviceID.empty() || cardNo.empty()) return PARAMS_ERROR;
-  std::string reID = m_idMap.Did2Rid(deviceID);
-  if (reID.empty()) return PARAMS_ERROR;
   AdvanceInfo advanceInfo;
-  advanceInfo.resourceID = reID;
+  if (!m_idMap.Did2Rid(deviceID, advanceInfo.resourceID)) return PARAMS_ERROR;
   advanceInfo.url = DacRequestURL::DEL_CARD;
   DelCard delCard;
   delCard.card_no = cardNo;
@@ -319,9 +317,9 @@ int CTCCDacMgr::DelExpiedCard(const std::string& deviceID, const std::string& ca
   std::string resp;
   int ret = SyncDacRequest(advanceInfo, resp);
   if (ret != SUCCESS_X) {
-    Error("bnorth: del expied card fail: deviceID={}, cardNo={}", reID, cardNo);
+    Error("bnorth: del expied card fail: deviceID={}, cardNo={}", advanceInfo.resourceID, cardNo);
   } else {
-    Error("bnorth: del expied card success: deviceID={}, cardNo={}", reID, cardNo);
+    Error("bnorth: del expied card success: deviceID={}, cardNo={}", advanceInfo.resourceID, cardNo);
   }
   return ret;
 }

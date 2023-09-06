@@ -36,9 +36,6 @@ bool SetTimeGroup(const std::string& reID, int groupNo, AdvanceInfo& advanceInfo
 
 //回复报文转换
 bool String2DoorInfo(const std::string& resp, HttpDacResponse<>& msg, std::vector<SDoor>& doorInfo);
-void String2CardInfo(const std::string& resp, HttpDacResponse<>& msg, std::vector<SCardAuth>& cardInfo);
-void String2CommandAck(const std::string& SUID, const std::string& deviceID, const std::string& resp,
-                       SetSmartDoorAckInfo& ackInfo);
 
 //门禁事件和告警
 

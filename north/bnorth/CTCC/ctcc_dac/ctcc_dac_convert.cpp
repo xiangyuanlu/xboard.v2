@@ -78,7 +78,6 @@ bool AddUserRequest(const std::string& reID, const SetSmartDoorInfo& setInfo, Ad
   advanceInfo.resourceID = reID;
   advanceInfo.url = DacRequestURL::ADD_CARD;
 
-  auto& oneCard = setInfo.Device.SDoorAuthData.front();
   addCard.door.push_back(atoi(oneCard.DoorNo.c_str()));
   addCard.user_name = "admin";
   addCard.password = "123456";
@@ -219,13 +218,6 @@ bool String2DoorInfo(const std::string& resp, HttpDacResponse<>& msg, std::vecto
   }
   return true;
 }
-
-void String2CardInfo(const std::string& resp, HttpDacResponse<>& msg, std::vector<SCardAuth>& cardInfo) {
-  //看信息直接从配置文件获取
-}
-
-void String2CommandAck(const std::string& SUID, const std::string& deviceID, const std::string& resp,
-                       SetSmartDoorAckInfo& ackInfo) {}
 
 void DacRecord2SDoorEvent(const DacRecord& sourceData, SDoorEvent& targetData) {
   switch (sourceData.type) {
