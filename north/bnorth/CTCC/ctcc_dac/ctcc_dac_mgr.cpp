@@ -71,13 +71,7 @@ bool CTCCDacMgr::SetSmartDoor(const SetSmartDoorInfo& reqInfo) {
   AdvanceInfo req;
   if (!SetSmartDoorInfo2AnvanceInfo(reqInfo, req)) {
     if (!reqInfo.Device.SDoorAuthData.empty()) {
-      Error(
-          "bnorth: SetSmartDoor error. mgs: ActionType={} , DoorNo={} , CardNumber={}, CardCode={}, StartDate={}, "
-          "EndDate={}, OtherData={}",
-          reqInfo.ActionType, reqInfo.Device.SDoorAuthData.front().DoorNo,
-          reqInfo.Device.SDoorAuthData.front().CardNumber, reqInfo.Device.SDoorAuthData.front().CardCode,
-          reqInfo.Device.SDoorAuthData.front().StartDate, reqInfo.Device.SDoorAuthData.front().EndDate,
-          reqInfo.Device.SDoorAuthData.front().OtherData);
+      Error("bnorth: SetSmartDoor error, mgs: {}", xpack102::json::encode(reqInfo.Device));
     }
     return false;
   }
@@ -252,23 +246,27 @@ bool CTCCDacMgr::SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, A
     return dac_convert::RemoveUserRequest(targetDacRid, setInfo, advanceInfo);
   } else if (setInfo.ActionType == ActionTypeStr::RESET) {
     return dac_convert::ResetRequest(targetDacRid, setInfo, advanceInfo);
-  } else {
-    Error("bnorth: SetSmartDoorInfo param error! ActionType = {}", setInfo.ActionType);
-    return false;
   }
+  Error("bnorth: SetSmartDoorInfo param error! ActionType = {}", setInfo.ActionType);
   return false;
 }
 
-bool CTCCDacMgr::AdvanceInfo2SendDoorEventInfo(const AdvanceInfo& advanceInfo, SendDoorEventInfo reqInfo) {
+bool CTCCDacMgr::AdvanceInfo2SendDoorEventInfo(const AdvanceInfo& advanceInfo, SendDoorEventInfo& reqInfo) {
   HttpDacResponse<DacEventData> dacData;
   xpack102::json::decode(advanceInfo.body, dacData);
-  //没有事件上报
-  if (dacData.data.alarm.empty() || dacData.data.record.empty()) return false;
   //非管理的门禁控制器（不应该发生）
   std::string did;
-  if (!m_idMap.Rid2Did(advanceInfo.resourceID, did)) return false;
+  if (!m_idMap.Rid2Did(advanceInfo.resourceID, did)) {
+    Error("bnorth: try transform dac events ResourceID={} without the scope of management", advanceInfo.resourceID);
+    return false;
+  }
+  //统计事件数量，以确定序号
+  int alarmNum = dacData.data.alarm.size(), recordNum = dacData.data.record.size();
+  //没有事件上报
+  if (alarmNum == 0 && recordNum == 0) return false;
   //事件序号
-  int serialNo = dacData.data.alarm_last_get + dacData.data.record_last_get;
+  //计算上一次上报的事件序号
+  int serialNo = dacData.data.alarm_last_get + dacData.data.record_last_get - alarmNum - recordNum;
   //转化事件
   for (const auto& sData : dacData.data.record) {
     serialNo++;

@@ -247,8 +247,11 @@ void DacRecord2SDoorEvent(const DacRecord& sourceData, SDoorEvent& targetData) {
       break;
   }
   // TODO:CardCode、CardNumber和card_no的转换
-  targetData.CardCode = sourceData.card_no;
-  targetData.CardNumber = sourceData.card_no;
+  //卡号card_no不为-才给CardCode、CardNumber赋值
+  if (sourceData.card_no.size() > 1) {
+    targetData.CardCode = sourceData.card_no;
+    targetData.CardNumber = sourceData.card_no;
+  }
 
   targetData.DoorNo = std::to_string(sourceData.door);
   targetData.EventTime = sourceData.time;
@@ -272,7 +275,7 @@ void DacAlarm2SDoorEvent(const DacAlarm& sourceData, SDoorEvent& targetData) {
   targetData.DoorNo = std::to_string(sourceData.door);
   targetData.EventTime = sourceData.time;
   targetData.EventDesc =
-      AlarmState::Begin == sourceData.state ? "发生" + sourceData.alm_desc : sourceData.alm_desc + "结束";
+      AlarmState::Begin == sourceData.state ? "发生告警:" + sourceData.alm_desc : sourceData.alm_desc + ":告警结束";
 }
 
 }  // namespace dac_convert
