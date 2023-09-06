@@ -7,26 +7,36 @@
 #include <iomanip>
 #include <nlohmann/json.hpp>
 
+#include "pkg/util/file/file.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/system/system.h"
 
 namespace xbrother {
 namespace xboard {
 void CTCCCardMgr::SetDelCardCallBack(DelCradFunc func) { m_delCardFunc = func; }
-bool CTCCCardMgr::Init() {
-  if (ParseFromFile()) {
+bool CTCCCardMgr::Init(const std::string &cfgPath) {
+  if (cfgPath.empty()) {
+    m_filePath = "/xbrother/app/xtemplate/norths/CTCCBNorth";
+    Error("bnorth:cfg path is empty,use default path", m_filePath);
+  } else {
+    m_filePath = cfgPath;
+  }
+
+  if (ParseFromFile(m_filePath)) {
     Error("bnorth:parse card config file error");
     return false;
   }
+
+  Info("bnroth:parse card info from {} success. card count = {}", m_filePath,m_id2Card.size());
   return true;
 }
 
 bool CTCCCardMgr::Start() {
-  if (m_runFlag) Stop();
+  if (m_runFlag) return true;
+  m_runFlag = true;
   std::thread th(&CTCCCardMgr::ExpiredCradCheck, this);
   pthread_setname_np(th.native_handle(), "ExpiredCradCheck");
   m_cardCheckThread.swap(th);
-  m_runFlag = true;
   return true;
 }
 
@@ -127,28 +137,26 @@ bool CTCCCardMgr::Save2File() {
     js.push_back(cardJS);
   }
 
-  std::ofstream outfile(m_filePath);
+  std::string filePath = m_filePath + "/smartdoor_card.json";
+  std::ofstream outfile(filePath);
   outfile << std::setw(4) << js << std::endl;
+  outfile.close();
   return true;
 }
-bool CTCCCardMgr::ParseFromFile() {
-  //
-  if (access(m_filePath.c_str(), F_OK) != F_OK) {
-    Error("bnorth: {} file not exist!", m_filePath);
-    return false;
-  }
-
+bool CTCCCardMgr::ParseFromFile(const std::string &cfgPath) {
+  xbrother::util::MakePath(cfgPath);
+  std::string strCfgPath = cfgPath + "/smartdoor_card.json";
   nlohmann::json jsCfg;
-  std::ifstream file(m_filePath);
+  std::ifstream file(strCfgPath);
   if (!file.is_open()) {
-    Error("bnorth: {} file open error", m_filePath);
+    Error("bnorth: {} file open error", strCfgPath);
     return false;
   }
 
   try {
     file >> jsCfg;
     if (jsCfg.is_discarded()) {
-      Error("bnorth: {} parse error", m_filePath);
+      Error("bnorth: {} parse error", strCfgPath);
       return false;
     }
     for (auto &cfg : jsCfg) {
@@ -167,7 +175,7 @@ bool CTCCCardMgr::ParseFromFile() {
       m_id2Card[key] = cardInfo;
     }
   } catch (const std::exception &e) {
-    Error("bnorth: {} parse error", m_filePath);
+    Error("bnorth: {} parse error", strCfgPath);
     return false;
   }
   return true;
