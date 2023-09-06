@@ -39,7 +39,7 @@ void CTCCDacMgr::Clear() {
 }
 
 //获取所有门禁控制器下的门
-int CTCCDacMgr::GetAllDoor(DeviceList<SmartDoorDevice>& deviceList) {
+int CTCCDacMgr::c(DeviceList<SmartDoorDevice>& deviceList) {
   // deviceList.devices.
   int ret = 0;
   for (auto& ridPair : m_idMap.m_rid2did) {
@@ -48,11 +48,12 @@ int CTCCDacMgr::GetAllDoor(DeviceList<SmartDoorDevice>& deviceList) {
     std::string resp;
     ret = SyncDacRequest(req, resp);
     if (ret != 0) return ret;
+    std::cout<<"GetAllDoor resp:"<<resp<<std::endl;
     SmartDoorDevice deviceDoorInfo;
     HttpDacResponse<> msg;
     if (dac_convert::String2DoorInfo(resp, msg, deviceDoorInfo.SmartDoorValue)) {
-      deviceDoorInfo.ID = ridPair.first;
-      deviceDoorInfo.DoorMaxNo = deviceDoorInfo.SmartDoorValue.size();
+      deviceDoorInfo.ID = ridPair.second;
+      deviceDoorInfo.DoorMaxNo = std::to_string(deviceDoorInfo.SmartDoorValue.size());
       deviceList.devices.push_back(deviceDoorInfo);
     } else {
       Error("bnorth: get door:decice = {}  error,err_code = {},err_msg = {}", ridPair.first, msg.err_code, msg.err_msg);

@@ -184,6 +184,7 @@ void CTCCCardMgr::ExpiredCradCheck() {
 }
 
 time_t CTCCCardMgr::GetNearesExpiedTime() {
+  if(m_id2Card.empty()) return 60*60*1;//空的时候返回一个小时
   std::time_t nearesExpiedTime = std::numeric_limits<std::time_t>::max();
   auto curTime = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
   for (auto &[key, card] : m_id2Card) {
