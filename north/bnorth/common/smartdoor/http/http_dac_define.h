@@ -36,12 +36,9 @@ enum class OpenMode {
   CardOrPassword = 3    // 3-卡或密码（门的密码）
 };
 
-enum class ActionType {
-  OPEN,
-  CLOSE,
-  RESET,
-  ADDUSER,
-  REMOVEUSER,
+enum class EnumDirection {
+  Enter = 0,  //进门
+  Exit = 1    //出门
 };
 
 enum class OpenMetlod {
@@ -65,6 +62,33 @@ enum class DoorBlock {
 enum class CardFlag {
   NORMAL = 0,  //正常
   DISABLE,     //停用
+};
+
+enum class AlarmState {
+  Begin = 0,  //开始
+  End = 1     //结束
+};
+
+//枚举门禁事件类型
+enum class EnumRecordType {
+  InvalidPassword = -2,  // desc="密码无效", (此时 card_no、user_name 为空串"")
+  SwipeFalied = -1,      // desc="刷卡失败", (此时 user_name 如无配置则为空串"")
+  SwipeAndPassword = 0,  // desc = "刷卡/卡+密码开门"
+  ButtonOpen = 1,        // desc = "按钮开门"(此时 card_no、user_name 为空串"")
+  PasswordOpen = 2,      // desc = "密码开门" (此时 card_no、user_name  为空串"")
+  RemoteOpen = 3,        // desc = "远程开门，指令发送方IP：[ip]" (此时 card_no、user_name 为空串"")
+  RobotOpen = 11,        // desc = "机器人开门，指令发送方IP：[ip]" (此时 card_no、user_name 为空串"")
+  RebotClose = 12,       // desc = "机器人关门，指令发送方IP：[ip]" (此时 card_no、user_name 为空串"")
+  HumanFaceOpen = 13  // desc = "人脸识别开门，指令发送方IP：[ip] / 指令来自DI：[DI]” (此时 card_no、user_name 为空串"")
+};
+
+//枚举门禁告警类型
+enum class EnumAlarmType {
+  OpenTimeout = 0,  // alm_desc ="门开超时"
+  OpenIllegal = 1,  // alm_desc = "异常开门"（包括暴力入侵）
+  FireAlarm = 2,  // alm_desc ="发现火警"（如果是多门控制器，则只报第1个门。当北向接口出自门控器时，门编号一般就是1，
+                  // 当北向接口出自门禁系统时，需要门禁系统上报的是：出现火警的门控器的第1个门 在系统中的编号）
+  CaseOpened = 3  // alm_desc="机箱被打开"（此时门编号为0）
 };
 
 struct HttpDACCard {
@@ -141,6 +165,41 @@ struct HttpDacResponse<void> {
   int err_code;
   std::string err_msg;
   XPACK(O(err_code, err_msg));
+};
+
+//不需要解析的字段可以不列举
+
+//门禁事件信息
+struct DacRecord {
+  // user_name;
+  int index;                //序号
+  int door;                 //门号
+  EnumDirection direction;  //进出方向
+  EnumRecordType type;      //事件类型
+  std::string time;         //记录时间
+  std::string card_no;      //卡号
+  std::string desc;         //事件描述
+  XPACK(O(index, time, card_no, door, direction, type, desc));
+};
+
+//门禁告警信息
+struct DacAlarm {
+  int index;             //序号
+  int door;              //门号
+  EnumAlarmType type;    //告警类型
+  AlarmState state;      //告警状态
+  std::string time;      //记录时间
+  std::string alm_desc;  //告警描述
+  XPACK(O(index, time, door, type, state, alm_desc));
+};
+
+// get_event data结构
+struct DacEventData {
+  int record_last_get;  //最后一次获取的刷卡记录的index
+  int alarm_last_get;   //最后一次获取告警记录的index
+  std::vector<DacRecord> record;
+  std::vector<DacAlarm> alarm;
+  XPACK(O(record_last_get, record, alarm_last_get, alarm));
 };
 
 }  // namespace xboard

@@ -77,6 +77,8 @@ bool AddUserRequest(const std::string& reID, const SetSmartDoorInfo& setInfo, Ad
   HttpDACCard addCard;
   advanceInfo.resourceID = reID;
   advanceInfo.url = DacRequestURL::ADD_CARD;
+
+  auto& oneCard = setInfo.Device.SDoorAuthData.front();
   addCard.door.push_back(atoi(oneCard.DoorNo.c_str()));
   addCard.user_name = "admin";
   addCard.password = "123456";
@@ -224,6 +226,62 @@ void String2CardInfo(const std::string& resp, HttpDacResponse<>& msg, std::vecto
 
 void String2CommandAck(const std::string& SUID, const std::string& deviceID, const std::string& resp,
                        SetSmartDoorAckInfo& ackInfo) {}
+
+void DacRecord2SDoorEvent(const DacRecord& sourceData, SDoorEvent& targetData) {
+  switch (sourceData.type) {
+    case EnumRecordType::InvalidPassword:
+    case EnumRecordType::SwipeFalied:
+      targetData.EventType = DacEventType::UNKNOWN_CARD;
+      break;
+    case EnumRecordType::SwipeAndPassword:
+      targetData.EventType = EnumDirection::Enter == sourceData.direction ? DacEventType::SWIPE_ENTRY_SUCCESS
+                                                                          : DacEventType::SWIPE_EXIT_SUCCESS;
+      break;
+    case EnumRecordType::ButtonOpen:
+      targetData.EventType = DacEventType::BUTTON_EXIT;
+      break;
+    case EnumRecordType::PasswordOpen:
+      targetData.EventType = DacEventType::PASSWORD_ENTRY;
+      break;
+    case EnumRecordType::RemoteOpen:
+      targetData.EventType =
+          EnumDirection::Enter == sourceData.direction ? DacEventType::REMOTE_OPEN : DacEventType::REMOTE_CLOSE;
+      break;
+    // case EnumRecordType::RobotOpen:
+    // case EnumRecordType::RebotClose:
+    // case EnumRecordType::HumanFaceOpen:
+    default:
+      targetData.EventType = DacEventType::OTHER;
+      break;
+  }
+  // TODO:CardCode、CardNumber和card_no的转换
+  targetData.CardCode = sourceData.card_no;
+  targetData.CardNumber = sourceData.card_no;
+
+  targetData.DoorNo = std::to_string(sourceData.door);
+  targetData.EventTime = sourceData.time;
+  targetData.EventDesc = sourceData.desc;
+}
+
+void DacAlarm2SDoorEvent(const DacAlarm& sourceData, SDoorEvent& targetData) {
+  switch (sourceData.type) {
+    case EnumAlarmType::OpenTimeout:
+      targetData.EventType = DacEventType::TIMEOUT_NO_CLOSE;
+      break;
+    case EnumAlarmType::OpenIllegal:
+      targetData.EventType = DacEventType::ILLEGAL_ENTRY;
+      break;
+    // case EnumAlarmType::FireAlarm:
+    // case EnumAlarmType::CaseOpened:
+    default:
+      targetData.EventType = DacEventType::OTHER;
+      break;
+  }
+  targetData.DoorNo = std::to_string(sourceData.door);
+  targetData.EventTime = sourceData.time;
+  targetData.EventDesc =
+      AlarmState::Begin == sourceData.state ? "发生" + sourceData.alm_desc : sourceData.alm_desc + "结束";
+}
 
 }  // namespace dac_convert
 }  // namespace xboard

@@ -28,8 +28,8 @@ class CTCCDacIDMap : public IAllResourceContainer<SpotAttr, DeviceAttr> {
 
   bool Empty();
 
-  std::string Did2Rid(const std::string &did);
-  std::string Rid2Did(const std::string &rid);
+  bool Did2Rid(const std::string& did, std::string& rid);
+  bool Rid2Did(const std::string& rid, std::string& did);
 
  private:
   std::set<int>* m_dacHLTypes;  //属于门禁控制器的DeviceHLTypes

@@ -53,7 +53,7 @@ class CTCCDacMgr : public DacMgr {
 
   bool SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo);
 
-  SendDoorEventInfo AdvanceInfo2SendDoorEventInfo(const AdvanceInfo& advanceInfo);
+  bool AdvanceInfo2SendDoorEventInfo(const AdvanceInfo& advanceInfo, SendDoorEventInfo reqInfo);
 
   int DelExpiedCard(const std::string& deviceID, const std::string& cardNo);  //删除过期的卡
 

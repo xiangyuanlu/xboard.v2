@@ -4,6 +4,7 @@
 #include "ctcc_dac_convert.h"
 #include "pkg/util/log/log.h"
 #include "smartdoor/http/http_dac.h"
+#include "src/common_util.h"
 
 namespace xbrother {
 namespace xboard {
@@ -201,20 +202,28 @@ void CTCCDacMgr::OnResourceReplaced(size_t) {
   //目前只使用网络型门禁控制器
   // TODO 根据我方实际七段设备类型决定门禁控制器类型
   m_context->resourceMgr->GetAllResource(m_idMap);
-  if (m_idMap.Empty()) return;
-  std::shared_lock<std::shared_mutex> locker(m_idMap.m_idMtx);
-  for (auto& idPair : m_idMap.m_rid2did) {
-    Info("bnorth: add dac device ResourceID:{} DeviceID:{}", idPair.first, idPair.second);
-    AddDac(idPair.first, std::make_shared<HttpDac>(idPair.first, [this](const AdvanceInfo& req, std::string& resp) {
-             return SyncDacRequest(req, resp);
-           }));
+  if (m_idMap.Empty()) {
+    Stop();
+    return;
   }
+  {
+    std::shared_lock<std::shared_mutex> locker(m_idMap.m_idMtx);
+    for (auto& idPair : m_idMap.m_rid2did) {
+      Info("bnorth: add dac device ResourceID:{} DeviceID:{}", idPair.first, idPair.second);
+      AddDac(idPair.first, std::make_shared<HttpDac>(idPair.first, [this](const AdvanceInfo& req, std::string& resp) {
+               return SyncDacRequest(req, resp);
+             }));
+    }
+  }
+
+  Start();
   SetDefaultTimeGroup();
 }
 
 //自己订阅门禁事件和告警，转化参数对象，分发到各个客户端
 void CTCCDacMgr::OnRecvDacEvent(const AdvanceInfo& resp) {
-  auto reqInfo = AdvanceInfo2SendDoorEventInfo(resp);
+  SendDoorEventInfo reqInfo;
+  if (!AdvanceInfo2SendDoorEventInfo(resp, reqInfo)) return;
   //发送给每个客户端
   for (auto clientPair : m_context->clientMgr->GetAllClients()) {
     clientPair.second->SendDoorEvent(reqInfo);
@@ -223,13 +232,13 @@ void CTCCDacMgr::OnRecvDacEvent(const AdvanceInfo& resp) {
 
 bool CTCCDacMgr::SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {
   if (setInfo.Device.ID.empty() || setInfo.Device.SDoorAuthData.empty()) {
-    Error("bnorth:'Device' param error ! devicedID = {},SDoorAuthData size = {}", setInfo.Device.ID,
+    Error("bnorth: SetSmartDoorInfo param error! DeviceID = {}, SDoorAuthData size = {}", setInfo.Device.ID,
           setInfo.Device.SDoorAuthData.size());
     return false;
   }
-  std::string deviceID = m_idMap.Did2Rid(setInfo.Device.ID);
-  if (deviceID.empty()) {
-    Error("bnorth:deviceID = {} is not found !", setInfo.Device.ID);
+  std::string targetDacRid;
+  if (!m_idMap.Did2Rid(setInfo.Device.ID, targetDacRid)) {
+    Error("bnorth: target Dac-Device deviceID = {} not exist!", setInfo.Device.ID);
     return false;
   }
 
@@ -244,13 +253,42 @@ bool CTCCDacMgr::SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, A
   } else if (setInfo.ActionType == ActionTypeStr::RESET) {
     return dac_convert::ResetRequest(deviceID, setInfo, advanceInfo);
   } else {
-    Error("bnorth:'ActionType' param error ! ActionType = {}", setInfo.ActionType);
+    Error("bnorth: SetSmartDoorInfo param error! ActionType = {}", setInfo.ActionType);
     return false;
   }
   return false;
 }
 
-SendDoorEventInfo CTCCDacMgr::AdvanceInfo2SendDoorEventInfo(const AdvanceInfo& advanceInfo) {}
+bool CTCCDacMgr::AdvanceInfo2SendDoorEventInfo(const AdvanceInfo& advanceInfo, SendDoorEventInfo reqInfo) {
+  HttpDacResponse<DacEventData> dacData;
+  xpack102::json::decode(advanceInfo.body, dacData);
+  //没有事件上报
+  if (dacData.data.alarm.empty() || dacData.data.record.empty()) return false;
+  //非管理的门禁控制器（不应该发生）
+  std::string did;
+  if (!m_idMap.Rid2Did(advanceInfo.resourceID, did)) return false;
+  //事件序号
+  int serialNo = dacData.data.alarm_last_get + dacData.data.record_last_get;
+  //转化事件
+  for (const auto& sData : dacData.data.record) {
+    serialNo++;
+    SDoorEvent doorEvent;
+    doorEvent.DeviceID = did;
+    doorEvent.SerialNo = bnorth_util::PaddingLeftZeros(std::to_string(serialNo), 10);
+    dac_convert::DacRecord2SDoorEvent(sData, doorEvent);
+    reqInfo.SDoorEventList.emplace_back(doorEvent);
+  }
+  for (const auto& sData : dacData.data.alarm) {
+    serialNo++;
+    SDoorEvent doorEvent;
+    doorEvent.DeviceID = did;
+    doorEvent.SerialNo = bnorth_util::PaddingLeftZeros(std::to_string(serialNo), 10);
+    dac_convert::DacAlarm2SDoorEvent(sData, doorEvent);
+    reqInfo.SDoorEventList.emplace_back(doorEvent);
+  }
+  reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
+  return true;
+}
 
 void CTCCDacMgr::SetDefaultTimeGroup() {
   int ret = 0;
