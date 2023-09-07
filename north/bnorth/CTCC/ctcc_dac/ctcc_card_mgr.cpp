@@ -56,6 +56,7 @@ bool CTCCCardMgr::AddCard(const std::string &deviceID, const SCardAuth &card) {
   }
   Save2File();
   m_checkVar.notify_one();
+  Info("add deviceID={} ,card={} success", deviceID, card.CardCode);
   return true;
 }
 bool CTCCCardMgr::DelCard(const std::string &deviceID, const std::string &cardCode) {
@@ -71,6 +72,7 @@ bool CTCCCardMgr::DelCard(const std::string &deviceID, const std::string &cardCo
     }
   }
   m_checkVar.notify_one();
+  Info("del deviceID={} ,card={} success", deviceID, cardCode);
   return find;
 }
 bool CTCCCardMgr::UpdateCard(const std::string &deviceID, const SCardAuth &card) {
@@ -81,6 +83,25 @@ bool CTCCCardMgr::UpdateCard(const std::string &deviceID, const SCardAuth &card)
   }
   Save2File();
   m_checkVar.notify_one();
+  Info("update deviceID={} ,card={} success", deviceID, card.CardCode);
+  return true;
+}
+
+bool CTCCCardMgr::ClearCard(const std::string &deviceID) {
+  {
+    std::unique_lock<std::mutex> lock(m_cardOpMtx);
+    for (auto it = m_id2Card.begin(); it != m_id2Card.end();) {
+      auto localdid = it->first.substr(0, it->first.find("-"));
+      if (localdid == deviceID) {
+        it = m_id2Card.erase(it);
+      } else {
+        ++it;
+      }
+    }
+  }
+  Save2File();
+  m_checkVar.notify_one();
+  Info("clear deviceID={} card success", deviceID);
   return true;
 }
 

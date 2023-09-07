@@ -91,6 +91,8 @@ bool CTCCDacMgr::SetSmartDoor(const SetSmartDoorInfo& reqInfo) {
         for (auto& cardInfo : reqInfo.Device.SDoorAuthData) {
           m_cardMgr.DelCard(reqInfo.Device.ID, cardInfo.CardCode);
         }
+      } else if (reqInfo.ActionType == ActionTypeStr::RESET) {
+        m_cardMgr.ClearCard(reqInfo.Device.ID);
       }
       sendInfo.Result = EnumResult::SUCCESS;
     } else {
