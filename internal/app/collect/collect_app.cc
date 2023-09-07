@@ -416,6 +416,8 @@ int CollectApp::GetValue(const ResourceID* request, GetValueResp* response) {
     //在这里修改一下测点状态，从event获取测点状态值
     XbrotherStatus status;
     if (GetSpotStatus(spot.resource_id, status) == SUCCESS_X) spot.status = status;
+    //AU02 xweb 采集时间是 timestamp 
+    spot.timestamp = spot.collect_ms/1000;
     SpotValue_Agent2Proto(spot, sv);
   }
 

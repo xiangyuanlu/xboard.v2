@@ -22,6 +22,7 @@ class Spot {
   uint64_t data_ms = 0;  //数据时间
   std::mutex mtxVal_;
   std::variant<int64_t, double, std::string> lastValue_ = "-";
+  uint64_t last_collect_time = 0; //采集时间
   // SpotValue spot_value_;
   bool can_publish_;
   virtual ~Spot() = default;
