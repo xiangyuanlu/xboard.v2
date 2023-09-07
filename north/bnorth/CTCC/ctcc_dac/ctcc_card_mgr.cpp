@@ -15,6 +15,7 @@ namespace xbrother {
 namespace xboard {
 void CTCCCardMgr::SetDelCardCallBack(DelCradFunc func) { m_delCardFunc = func; }
 bool CTCCCardMgr::Init(const std::string &cfgPath) {
+  m_runFlag = false;
   if (cfgPath.empty()) {
     m_filePath = "/xbrother/app/xtemplate/norths/CTCCBNorth";
     Error("bnorth:cfg path is empty,use default path", m_filePath);
@@ -22,12 +23,12 @@ bool CTCCCardMgr::Init(const std::string &cfgPath) {
     m_filePath = cfgPath;
   }
 
-  if (ParseFromFile(m_filePath)) {
+  if (!ParseFromFile(m_filePath)) {
     Error("bnorth:parse card config file error");
     return false;
   }
 
-  Info("bnroth:parse card info from {} success. card count = {}", m_filePath,m_id2Card.size());
+  Info("bnroth:parse card info from {} success. card count = {}", m_filePath, m_id2Card.size());
   return true;
 }
 
@@ -44,6 +45,7 @@ bool CTCCCardMgr::Stop() {
   m_runFlag = false;
   m_checkVar.notify_one();
   if (m_cardCheckThread.joinable()) m_cardCheckThread.join();
+  Info("bnorth: Stop ExpiredCradCheck.");
   return true;
 }
 bool CTCCCardMgr::AddCard(const std::string &deviceID, const SCardAuth &card) {
@@ -182,6 +184,7 @@ bool CTCCCardMgr::ParseFromFile(const std::string &cfgPath) {
 }
 
 void CTCCCardMgr::ExpiredCradCheck() {
+  Info("ExpiredCradCheck thread run start.");
   while (m_runFlag) {
     if (RemoveExpiedCard()) Save2File();
     auto sleepTime = GetNearesExpiedTime();
@@ -192,6 +195,7 @@ void CTCCCardMgr::ExpiredCradCheck() {
       m_checkVar.wait_for(lock, std::chrono::seconds(sleepTime));
     }
   }
+  Info("ExpiredCradCheck thread  exit.");
 }
 
 time_t CTCCCardMgr::GetNearesExpiedTime() {
