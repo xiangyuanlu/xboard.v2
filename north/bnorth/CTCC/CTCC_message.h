@@ -77,9 +77,9 @@ struct TAlarmInfo {
         SPID(args["SPID"]),
         StartTime(args["StartTime"]),
         EndTime(args["EndTime"]),
-        TriggerVal(atoi(args["TriggerVal"].get<std::string>().c_str())),
-        AlarmLevel(EnumAlarmLevel(atoi(args["AlarmLevel"].get<std::string>().c_str()))),
-        AlarmFlag(EnumFlag(atoi(args["AlarmFlag"].get<std::string>().c_str()))),
+        TriggerVal(atof(args["TriggerVal"].get<std::string>().c_str())),
+        AlarmLevel(EnumAlarmLevel(args["AlarmLevel"].get<int>())),
+        AlarmFlag(EnumFlag(args["AlarmFlag"].get<int>())),
         AlarmDesc(args["AlarmDesc"]),
         AlarmFriDesc(args["AlarmFriDesc"]) {}
 
@@ -424,6 +424,15 @@ struct CommSmartDoorSetInfo {
   std::string Result;        // 1:SUCCESS或 0:FAILURE
   std::string FailureCode;   //失败错误码，有限枚举
   std::string FailureCause;  // 失败原因
+
+  CommSmartDoorSetInfo() = default;
+  CommSmartDoorSetInfo(const nlohmann::json& args)
+      : SUID(args["SUID"]),
+        ActionID(args["ActionID"]),
+        DeviceID(args["DeviceID"]),
+        Result(args["Result"]),
+        FailureCode(args["FailureCode"]),
+        FailureCause(args["FailureCause"]) {}
   XPACK(O(SUID, ActionID, DeviceID, Result, FailureCode, FailureCause));
 };
 
@@ -442,6 +451,10 @@ struct SendSmartDoorAckInfo {
 struct SendDoorEventInfo {
   std::string SUID;                        // FUS编码
   std::vector<SDoorEvent> SDoorEventList;  //智能门禁事件列表
+
+  SendDoorEventInfo() = default;
+  SendDoorEventInfo(const nlohmann::json& args) : SUID(args["SUID"]) {}
+
   XPACK(O(SUID), A(SDoorEventList, "xml:SDoorEventList,vl@SDoorEvent"));
 };
 
@@ -471,6 +484,15 @@ struct SendSmartDoorUserInfo {
   long EndNumber;        //本报返回的最大用户卡序号
   short IsComplete;      //本包已上报所有用户时为1，否则为0
   std::vector<SCardAuth> SDoorAuthDataList;
+
+  SendSmartDoorUserInfo() = default;
+  SendSmartDoorUserInfo(const nlohmann::json& args)
+      : SUID(args["SUID"]),
+        DeviceID(args["DeviceID"]),
+        ActionID(args["ActionID"]),
+        EndNumber(args["EndNumber"]),
+        IsComplete(args["IsComplete"]) {}
+
   XPACK(O(SUID, DeviceID, ActionID, EndNumber, IsComplete),
         A(SDoorAuthDataList, "xml:SDoorAuthDataList,vl@SDoorAuthData"));
 };
@@ -482,7 +504,7 @@ struct SendSmartDoorUserAckInfo {
   long EndNumber;        //本报返回的最大用户卡序号
   short IsComplete;      //本包已上报所有用户时为1，否则为0
   std::string Result;
-  XPACK(O(SUID, ActionType, ActionID, EndNumber, IsComplete, Result));
+  XPACK(O(SUID, DeviceID, ActionID, EndNumber, IsComplete, Result));
 };
 
 }  // namespace xboard

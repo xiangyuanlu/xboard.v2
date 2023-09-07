@@ -607,28 +607,37 @@ bool CTCCClient::SendFactotyConfig() {
 SoapMessage CTCCClient::CreateRequestMsg(const std::string& pkType, const nlohmann::json& args) {
   if (pkType == CTCCPkType::LOGIN) {
     LoginInfo reqInfo(args);
-    return SoapMessage({CTCCPkType::LOGIN, CTCCPkType::LOGIN_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
+    return SoapMessage({pkType, CTCCPkType::LOGIN_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == CTCCPkType::SUREADY) {
     SUIDInfo reqInfo(args);
-    return SoapMessage({CTCCPkType::SUREADY, CTCCPkType::SUREADY_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
+    return SoapMessage({pkType, CTCCPkType::SUREADY_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == CTCCPkType::ASK_SCHEMECONFIG) {
     SUIDInfo reqInfo(args);
-    return SoapMessage({CTCCPkType::ASK_SCHEMECONFIG, CTCCPkType::ASK_SCHEMECONFIG_CODE},
-                       std::make_shared<UserData>(reqInfo, 2, ' '));
+    return SoapMessage({pkType, CTCCPkType::ASK_SCHEMECONFIG_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == CTCCPkType::ASK_FACTORYCONFIG) {
     SUIDInfo reqInfo(args);
-    return SoapMessage({CTCCPkType::ASK_FACTORYCONFIG, CTCCPkType::ASK_FACTORYCONFIG_CODE},
-                       std::make_shared<UserData>(reqInfo, 2, ' '));
+    return SoapMessage({pkType, CTCCPkType::ASK_FACTORYCONFIG_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == CTCCPkType::SEND_FACTORYCONFIG) {
     FactoryConfigInfo reqInfo(args);
-    return SoapMessage({CTCCPkType::SEND_FACTORYCONFIG, CTCCPkType::SEND_FACTORYCONFIG_CODE},
-                       std::make_shared<UserData>(reqInfo, 2, ' '));
+    return SoapMessage({pkType, CTCCPkType::SEND_FACTORYCONFIG_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == CTCCPkType::SEND_ALARM) {
     SingleValueInfo<TAlarmList> reqInfo;
     TAlarmInfo alarm(args);
     reqInfo.Values.TAlarmList.emplace_back(alarm);
-    return SoapMessage({CTCCPkType::SEND_ALARM, CTCCPkType::SEND_ALARM_CODE},
-                       std::make_shared<UserData>(reqInfo, 2, ' '));
+    return SoapMessage({pkType, CTCCPkType::SEND_ALARM_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
+  } else if (pkType == CTCCPkType::SEND_SMARTDOOR) {
+    SendSmartDoorInfo reqInfo(args);
+    return SoapMessage({pkType, CTCCPkType::SEND_SMARTDOOR_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
+  } else if (pkType == CTCCPkType::SEND_DOOREVENT) {
+    SendDoorEventInfo reqInfo(args);
+    SDoorEvent sDoorEvent(args);
+    reqInfo.SDoorEventList.emplace_back(sDoorEvent);
+    return SoapMessage({pkType, CTCCPkType::SEND_DOOREVENT_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
+  } else if (pkType == CTCCPkType::SEND_SMARTDOORUSER) {
+    SendSmartDoorUserInfo reqInfo(args);
+    SCardAuth sCardAuth(args);
+    reqInfo.SDoorAuthDataList.emplace_back(sCardAuth);
+    return SoapMessage({pkType, CTCCPkType::SEND_SMARTDOORUSER_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
   }
   return SoapMessage();
 }
