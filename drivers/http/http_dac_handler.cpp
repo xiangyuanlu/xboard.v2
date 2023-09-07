@@ -22,6 +22,21 @@ static std::string GetSpotId(std::shared_ptr<Board> board, const std::string& ac
   return spot_id;
 }
 
+static void ResetCmd(std::shared_ptr<Board> board) {
+  // 重置读测点（门禁事件）状态量
+  for (const auto& cmd : board->read_commands_) {
+    std::shared_ptr<HttpCommand> httpCmd = std::dynamic_pointer_cast<HttpCommand>(cmd);
+    auto reqPath = httpCmd->GetReqPath();
+    if (reqPath.find("get_event") != std::string::npos) {
+      nlohmann::json argsJs;
+      argsJs["record_index"] = 0;
+      argsJs["alarm_index"] = 0;
+      httpCmd->ResetReqParams(argsJs.dump());
+      break;
+    }
+  }
+}
+
 int HttpDacHandler::Exec(const std::string& board_id, const std::string& url, const std::string& params, std::string& result) {
   auto board = BoardManager::Instance().GetBoard(board_id);
   if (board == nullptr) {
@@ -30,6 +45,10 @@ int HttpDacHandler::Exec(const std::string& board_id, const std::string& url, co
   std::vector<std::string_view> actions = absl::StrSplit(url, absl::ByAnyChar("/"));
   if (actions.size() != 2) {
     return PARAMS_ERROR;
+  }
+
+  if (actions[1].find("clean_device") != std::string::npos) {
+    ResetCmd(board);
   }
 
   auto spot_id = GetSpotId(board, std::string(actions[1]));
