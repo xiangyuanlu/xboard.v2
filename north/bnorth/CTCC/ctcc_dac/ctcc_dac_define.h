@@ -1,6 +1,8 @@
 
 
 #pragma once
+#include <nlohmann/json.hpp>
+
 #include "third_party/xpack-1.0.2/xml.h"
 
 namespace xbrother {
@@ -62,6 +64,16 @@ struct SCardAuth {
   std::string StartDate;  //授权开始时间
   std::string EndDate;    //授权结束时间
   std::string OtherData;  //采用指纹、身份证验证的其他识别信息
+
+  SCardAuth() = default;
+  SCardAuth(const nlohmann::json& args)
+      : DoorNo(args["DoorNo"]),
+        CardNumber(args["CardNumber"]),
+        CardCode(args["CardCode"]),
+        StartDate(args["StartDate"]),
+        EndDate(args["EndDate"]),
+        OtherData(args["OtherData"]) {}
+
   XPACK(X(F(ATTR), DoorNo, CardNumber, CardCode, StartDate, EndDate, OtherData));
 };
 
@@ -69,13 +81,24 @@ struct SCardAuth {
 struct SDoorEvent {
   DacEventType EventType;  //智能门禁事件类型
   std::string CardNumber;  //卡序号，在一个智能门禁控制设备内唯一，可以为空
+  std::string CardCode;    //智能卡卡号，在一个智能门禁控制设备内唯一
   std::string DoorNo;      //门编号，可以为空
   std::string SerialNo;   //智能门禁事件序号
   std::string DeviceID;   //智能门禁设备编码
   std::string EventTime;  //事件发生时间
-  std::string CardCode;   //智能卡卡号，在一个智能门禁控制设备内唯一
   std::string EventDesc;  //事件描述
-  XPACK(O(SerialNo, DeviceID, EventType, EventTime, EventTime, CardNumber, CardCode, DoorNo, EventDesc));
+
+  SDoorEvent() = default;
+  SDoorEvent(const nlohmann::json& args)
+      : EventType(DacEventType(args["EventType"].get<int>())),
+        CardNumber(args["CardNumber"]),
+        CardCode(args["CardCode"]),
+        DoorNo(args["DoorNo"]),
+        DeviceID(args["DeviceID"]),
+        EventTime(args["EventTime"]),
+        EventDesc(args["EventDesc"]) {}
+
+  XPACK(O(EventType, CardNumber, CardCode, DoorNo, SerialNo, DeviceID, EventTime, EventDesc));
 };
 
 }  // namespace xboard

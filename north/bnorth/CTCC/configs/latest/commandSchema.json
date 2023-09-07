@@ -248,17 +248,17 @@
             },
             "AlarmLevel": {
                 "title": "告警级别",
-                "type": "string",
-                "enum": ["0", "1", "2", "3", "4"],
-                "enumNames": ["0", "1", "2", "3", "4"],
-                "default": "1"
+                "type": "number",
+                "enum": [0, 1, 2, 3, 4],
+                "enumNames": ["无告警", "一级告警", "二级告警", "三级告警", "四级告警"],
+                "default": 1
             },
             "AlarmFlag": {
                 "title": "告警标志",
-                "type": "string",
-                "enum": ["0", "1"],
-                "enumNames": ["0", "1"],
-                "default": "0"
+                "type": "number",
+                "enum": [0, 1],
+                "enumNames": ["开始", "结束"],
+                "default": 0
             },
             "AlarmDesc": {
                 "title": "告警事件标准文本",
@@ -278,6 +278,264 @@
                     "required": "不能为空"
                 },
                 "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            }
+        }
+    }
+}, {
+    "Code": 1205,
+    "PK_Type": "SEND_SMARTDOOR",
+    "description": "上报智能门禁授权设置结果",
+    "schema": {
+        "required": ["SUID", "DeviceID", "Result", "FailureCode", "FailureCause"],
+        "properties": {
+            "SUID": {
+                "title": "SU编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "ActionID": {
+                "title": "命令序号",
+                "type": "number"
+            },
+            "DeviceID": {
+                "title": "设备编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._/\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "Result": {
+                "title": "结果标志",
+                "type": "string",
+                "enum": ["SUCCESS", "FAILURE"],
+                "enumNames": ["成功", "失败"],
+                "default": "SUCCESS"
+            },
+            "FailureCode": {
+                "title": "失败码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._/\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "FailureCause": {
+                "title": "失败原因",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._/\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            }
+        }
+    }
+}, {
+    "Code": 1207,
+    "PK_Type": "SEND_DOOREVENT",
+    "description": "上报智能门禁事件",
+    "schema": {
+        "required": ["SUID", "SerialNo", "CardNumber", "CardCode", "DoorNo", "DeviceID", "EventDesc"],
+        "properties": {
+            "SUID": {
+                "title": "SU编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "SerialNo": {
+                "title": "事件序号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._/\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "EventType": {
+                "title": "事件类型",
+                "type": "number",
+                "enum": [0, 1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15],
+                "enumNames": [
+                    "其他",
+                    "刷卡进门成功",
+                    "刷卡出门成功",
+                    "按钮出门",
+                    "遥控开门",
+                    "遥控关门",
+                    "密码开门",
+                    "解除警报",
+                    "进门被拒",
+                    "出门被拒",
+                    "未知卡",
+                    "超时未关门",
+                    "非法开门",
+                    "非法时区卡"
+                ],
+                "default": 0
+            },
+            "CardNumber": {
+                "title": "卡序号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._/\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "CardCode": {
+                "title": "卡号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._/\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "DoorNo": {
+                "title": "门编号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._/\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "DeviceID": {
+                "title": "设备编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._/\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "EventTime": {
+                "title": "事件时间",
+                "type": "string",
+                "ui:widget": "DateTimePickerWidget",
+                "ui:options": {
+                    "style": {
+                        "width": "100%"
+                    }
+                }
+            },
+            "EventDesc": {
+                "title": "事件描述",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._/\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            }
+        }
+    }
+}, {
+    "Code": 1211,
+    "PK_Type": "SEND_SMARTDOORUSER",
+    "description": "上报智能门禁用户数据",
+    "schema": {
+        "required": ["SUID", "DeviceID", "DoorNo", "CardNumber", "CardCode", "OtherData"],
+        "properties": {
+            "SUID": {
+                "title": "SU编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "DeviceID": {
+                "title": "设备编码",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._/\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "ActionID": {
+                "title": "命令序号",
+                "type": "number"
+            },
+            "EndNumber": {
+                "title": "本报最大卡序号",
+                "type": "number"
+            },
+            "IsComplete": {
+                "title": "上报完成标识",
+                "type": "number",
+                "enum": [0, 1],
+                "enumNames": ["已完全上报", "未完全上报"],
+                "default": 1
+            },
+            "DoorNo": {
+                "title": "门编号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._/\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "CardNumber": {
+                "title": "卡序号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._/\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "CardCode": {
+                "title": "卡号",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._/\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
+            },
+            "StartDate": {
+                "title": "授权开始时间",
+                "type": "string",
+                "ui:widget": "DateTimePickerWidget",
+                "ui:options": {
+                    "style": {
+                        "width": "100%"
+                    }
+                }
+            },
+            "EndDate": {
+                "title": "授权结束时间",
+                "type": "string",
+                "ui:widget": "DateTimePickerWidget",
+                "ui:options": {
+                    "style": {
+                        "width": "100%"
+                    }
+                }
+            },
+            "OtherData": {
+                "title": "其他信息",
+                "type": "string",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "pattern": "(?=.*[^\\s])^[\u4e00-\u9fa5\\w\\s\\._/\\-\\(\\)\uff08\uff09]+$",
                 "err:pattern": "不能全空或包含特殊字符"
             }
         }
