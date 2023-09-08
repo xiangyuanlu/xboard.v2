@@ -2,9 +2,14 @@
 
 namespace xbrother {
 namespace xboard {
+
 bool WSDLhelper::ParseFile(const std::string& wsdlPath) {
   rapidxml::file<> wsdlFile(wsdlPath.c_str());
-  m_doc.parse<0>(wsdlFile.data());
+  try {
+    m_doc.parse<0>(wsdlFile.data());
+  } catch (...) {
+    return false;
+  }
   m_definitions = m_doc.first_node();
   if (!m_definitions) return false;
   // wsdl命名空间 "wsdl:"
