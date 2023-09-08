@@ -56,6 +56,7 @@ std::shared_ptr<ICommand> HttpCommand::Clone(std::variant<int64_t, double, std::
         break;
     }
     auto reqNew = std::dynamic_pointer_cast<HttpRequestPacket>(cmd->request_);
+    std::lock_guard<std::mutex> lock(reqNew->mtxCmdArgs_);
     reqNew->args = std::move(args);
 
     return cmd;
@@ -90,21 +91,26 @@ void HttpCommand::UpdateReqParams(const std::string& spotId, unsigned char* buff
     int alarm_index = 0;
     try {
       js = nlohmann::json::parse(spotVal);
-      if (js.find("data") == js.end()) {
-        Error("parse json failed, not exit data section");
-        return;
+      if (js.find("data") != js.end()) {
+        auto data = js["data"];
+        record_index = data["record_last_get"].get<int32_t>();
+        alarm_index = data["alarm_last_get"].get<int32_t>();
       }
-      auto data = js["data"];
-      record_index = data["record_last_get"].get<int32_t>();
-      alarm_index = data["alarm_last_get"].get<int32_t>();
       // 为了保持与北向传入参数一致，这里手动组一个json字符串
       nlohmann::json argsJs;
       argsJs["record_index"] = record_index;
       argsJs["alarm_index"] = alarm_index;
+      std::lock_guard<std::mutex> lock(httpReq->mtxCmdArgs_);
       httpReq->args = argsJs.dump();
     } catch (const std::exception &e) {
       Error("parse json failed, args:{}", spotVal);
       return;
     }
   }
+}
+
+void HttpCommand::ResetReqParams(const std::string& args) {
+  auto httpReq = std::dynamic_pointer_cast<HttpRequestPacket>(request_);
+  std::lock_guard<std::mutex> lock(httpReq->mtxCmdArgs_);
+  httpReq->args = args;
 }
