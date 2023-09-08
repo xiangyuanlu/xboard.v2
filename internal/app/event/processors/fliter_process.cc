@@ -30,6 +30,9 @@ int FilterProcess::Unmarshal(const std::string &rule) {
   // m_filterRule.effectMin = ruleJS["exclusive_minimum"].get<bool>();
   m_filterRule.filterType = ruleJS["filter_type"].get<string>();
   m_filterRule.threshold = ruleJS["filter_value"].get<int>();
+  if (ruleJS.contains("extends")) {
+    m_filterRule.extends = ruleJS["extends"].get<string>();
+  }
 
   m_statueEvent = std::make_shared<StatusEventProcess>();
   m_statueEvent->Unmarshal(rule);

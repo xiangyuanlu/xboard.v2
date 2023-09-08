@@ -17,6 +17,12 @@ struct ClientConf {
   XPACK(O(requestTimeOut, simultaneousHttpNum, SCwsdlName));
 };
 
+struct WebConf {
+  std::set<std::string> commandList;  //可以调试的报文类型
+  int debugInterval;                  //调试报文周期
+  XPACK(O(commandList, debugInterval));
+};
+
 //文件相对BNorthHome的路径
 struct FileConf {
   std::string initMap;            //初始化点表名称
@@ -42,6 +48,7 @@ struct BCommonConf {
   std::string BNorthHome;  //配置文件根目录，带上/，如/xbrother/app/xtemplate/norths/CTCCBNorth/
   ServerConf serverConf;   //服务配置，可以根据实际设备性能调整
   ClientConf clientConf;   //客户端配置
+  WebConf webConf;         //前端页面配置
   FileConf fileConf;       //文件路径配置
-  XPACK(O(BNorthHome, serverConf, clientConf, fileConf));
+  XPACK(O(BNorthHome, serverConf, clientConf, webConf, fileConf));
 };

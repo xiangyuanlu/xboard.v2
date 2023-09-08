@@ -14,10 +14,11 @@ namespace xboard {
 
 //客户端状态，用于界面显示和判断状态机
 enum class BClientState {
-  //归为初始化
+  //归为未注册
 
   Init,         // 初始状态，加载配置文件等，等待注册
   Registering,  // 正在注册，包括正在等待SC响应和注册失败，等待下一次注册
+  Disabled,     // 无法自行恢复的停用状态
 
   //归为通信正常
 
@@ -27,8 +28,6 @@ enum class BClientState {
 
   BadServer,  // SC采集器引起的异常
   Abnormal,   // 由于其他原因引起的通信异常
-
-  //以下暂未使用
 
   Destroyed,  // 被销毁，生命周期结束
   Reserve,    // 预留
@@ -73,22 +72,14 @@ class BClient {
   //在内部做错误拦截和日志
   virtual ResponseType SendToSCRegister(const SoapMessage& req, SoapResponse& resp) = 0;
   virtual ResponseType SendToSCWorker(const SoapMessage& req, SoapResponse& resp) = 0;
-  /*发送调试报文,返回收发包结果
-  {
-    "command":{pkType}
-    "reqTime":"xxx",
-    "respTime":"xxx",
-    "req":{xmlRequest},
-    "resp":{xmlResponse}
-  }
-  */
+  //发送调试报文,返回收发包结果
   virtual bool CommandLog(const std::string& reqArgs, std::string& result) = 0;
 
  protected:
   SoapTemplateMgr m_soapTemplateMgr;
   SoapClientFactory m_clientFactory;        //提供soap client
   std::string m_fileHome;                   //客户端文件目录
-  std::string m_name;                       //接口名称
+  std::string m_name;                       //接口名称，用于显示
   std::atomic<BClientState> m_clientState;  //客户端状态
 };
 }  // namespace xboard

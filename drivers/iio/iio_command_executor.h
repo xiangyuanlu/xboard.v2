@@ -5,6 +5,7 @@
 
 class IIOCommandExecutor : public CommandExecutor {
  public:
+  IIOCommandExecutor();
   int Exec(ICommand& cmd, ITransfer& transfer) override;
 
  private:
@@ -15,4 +16,5 @@ class IIOCommandExecutor : public CommandExecutor {
   CommandStatus Do(ICommand& cmd, ITransfer& transfer);
   std::mutex mtxWaits_;
   std::queue<int> waitQ_;
+  std::unique_ptr<PeriodCommandHandler> periodCommandHandler_;
 };

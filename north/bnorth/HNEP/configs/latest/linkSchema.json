@@ -48,7 +48,7 @@
             "basics_info": {
                 "title": "基础信息",
                 "type": "object",
-                "required": ["name", "FSU_ID", "SiteID", "RoomID", "SiteName", "RoomName"],
+                "required": ["name", "SU_ID", "SiteID", "RoomID", "SiteName", "RoomName"],
                 "properties": {
                     "name": {
                         "title": "系统名称",
@@ -62,22 +62,22 @@
                         "ui:hidden": true,
                         "type": "string"
                     },
-                    "FSU_ID": {
-                        "title": "FSU_ID",
+                    "SU_ID": {
+                        "title": "SU_ID",
                         "type": "string",
                         "err:options": {
                             "required": "不能为空"
                         }
                     },
-                    "FSU_version": {
-                        "title": "FSU版本号",
+                    "SU_version": {
+                        "title": "SU版本号",
                         "type": "string",
                         "ui:options": {
                             "readonly": true
                         }
                     },
-                    "FSU_MAC": {
-                        "title": "FSU的MAC地址",
+                    "SU_MAC": {
+                        "title": "SU的MAC地址",
                         "type": "string",
                         "ui:options": {
                             "readonly": true
@@ -169,25 +169,25 @@
                     }
                 }
             },
-            "fsu_info": {
-                "title": "FSU信息",
+            "su_info": {
+                "title": "SU信息",
                 "type": "object",
-                "required": ["FSU_IP", "FSU_port", "FSU_address"],
+                "required": ["SU_IP", "SU_port", "SU_address"],
                 "properties": {
-                    "FSU_IP": {
-                        "title": "FSU_IP",
+                    "SU_IP": {
+                        "title": "SU_IP",
                         "type": "string",
                         "err:options": {
                             "required": "不能为空"
                         },
                         "ui:options": {
-                            "placeholder": "请输入FSU_IP"
+                            "placeholder": "请输入SU_IP"
                         },
                         "pattern": "^((25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))\\.){3}(25[0-5]|2[0-4]\\d|((1\\d{2})|([1-9]?\\d)))$",
                         "err:pattern": "非法的IP地址"
                     },
-                    "FSU_port": {
-                        "title": "FSU端口",
+                    "SU_port": {
+                        "title": "SU端口",
                         "type": "string",
                         "err:options": {
                             "required": "不能为空"
@@ -198,7 +198,7 @@
                         "pattern": "^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$",
                         "err:pattern": "必须为0到65535之间的数字"
                     },
-                    "FSU_address": {
+                    "SU_address": {
                         "title": "服务路径",
                         "type": "string",
                         "err:options": {
@@ -279,11 +279,11 @@
                     }
                 }
             },
-            "FSU_webservice_info": {
-                "title": "FSU webservice服务",
+            "SU_webservice_info": {
+                "title": "SU webservice服务",
                 "type": "object",
                 "properties": {
-                    "FSU_inputTemplate": {
+                    "SU_inputTemplate": {
                         "title": "Request消息",
                         "type": "string",
                         "default": "",
@@ -297,7 +297,7 @@
                             }
                         }
                     },
-                    "FSU_outputTemplate": {
+                    "SU_outputTemplate": {
                         "title": "Response消息",
                         "type": "string",
                         "default": "",

@@ -9,10 +9,12 @@
 #include "src/b_define.h"
 namespace xbrother {
 namespace xboard {
-StorageMgr::StorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath, const string &SUID)
-    : m_dbCfgPath(dbCfgPath), m_fileCfgPath(fileCfgPath), m_SUID(SUID) {
+
+StorageMgr::StorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath)
+    : m_dbCfgPath(dbCfgPath), m_fileCfgPath(fileCfgPath), m_SUID("") {
   m_started = true;
 }
+
 StorageMgr::~StorageMgr() {
   if (m_timerThread.joinable()) m_timerThread.join();
 }
@@ -31,7 +33,8 @@ int StorageMgr::ResetResource() {
   return SUCCESS_X;
 }
 
-int StorageMgr::Init() {
+int StorageMgr::Init(const std::string &SUID) {
+  m_SUID = SUID;
   Info("bnorth:StorageMgr Init");
   auto strTmpDate = xbrother::util::GetDateFileName();
   m_date = strTmpDate.substr(0, sizeof("yyyymmdd") - 1);
@@ -61,6 +64,7 @@ int StorageMgr::CheckNewDay() {
 }
 
 int StorageMgr::UpdateFilePath() { return SUCCESS_X; }
+int StorageMgr::SaveEvent(const BaseData &data) { return SUCCESS_X; }
 
 std::string StorageMgr::GetHistoryDataPath() { return m_filePath; }
 

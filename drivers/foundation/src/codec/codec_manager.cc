@@ -65,6 +65,8 @@ inline static IntDoubleString JsonParser(const std::vector<std::string_view> &pa
     jsonData += buf[i];
   }
 
+  if (params.empty()) return jsonData;
+
   try {
     nlohmann::json js = nlohmann::json::parse(jsonData);
 
@@ -1715,6 +1717,27 @@ void codecmanager::Init() {
 
   //   return bf;
   // };
+   /**
+   * @brief ULInt32 32位无符号整型（小端）
+   * @example 29   ->  0x00 00 41 e8
+   * @param value 输入的值为整数，只取最后4个字节
+   * @param params 不需要
+   * @param buf 生成的8位二进制数据
+   */
+  EncodeFuncMap["L2Float"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+    auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
+      auto valInt = ToFloat(value);
+      float fval = valInt;
+      int val = *(int *)&fval;
+      buf[2] = val >> 24;
+      buf[3] = val >> 16;
+      buf[0] = val >> 8;
+      buf[1] = val;
+      return 0;
+    };
+
+    return bf;
+  };
   /**
    * @brief HEXSTRUBInt  无符号大端格式：将int串转换成int字符串
    * @example 0xFEDCBA98   -> 0x46 45 44 43 42 41 39 38

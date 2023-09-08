@@ -107,14 +107,16 @@ struct FilterRule {
   string filterType;   //过滤类型（次数或时间）
   int threshold;       //次数或时间
   int type;            //告警类型
+  string extends;      //拓展
 };
 
 struct CompressRule {
   bool enable;
-  string id;     //规则ID
-  string type;   //类型按变化率或变化大小
-  float param;   //百分率
-  int interval;  //事件间隔
+  string id;       //规则ID
+  string type;     //类型按变化率或变化大小
+  float param;     //百分率
+  int interval;    //事件间隔
+  string extends;  //拓展
 };
 
 struct ThresholdRule {
@@ -131,9 +133,7 @@ struct ThresholdRule {
   string content;               //操作规则
   int twinkleTime;              //超限时间
   int continuousTime;           //闪烁时间
-  string suggestion;            //建议
-  string label;                 // label
-  bool onoff;                   //开关
+  string extends;               //拓展
 };
 
 struct ChangeRule {
@@ -143,6 +143,7 @@ struct ChangeRule {
   int level;           //等级
   int type;            //告警类型
   string content;      //告警描述
+  string extends;      //拓展
 };
 
 struct AllRule {

@@ -11,7 +11,7 @@ BStorageByAbstract::~BStorageByAbstract() {}
 int BStorageByAbstract::Init(const std::string& type) { return SUCCESS_X; }
 
 int BStorageByAbstract::Unmarshal(const std::string& rule) {
-  StorageDataConvert::Json2Storage(rule, m_rule);
+  StorageDataConvert::Json2BStorageRule(rule, m_rule);
   return SUCCESS_X;
 }
 

@@ -6,11 +6,7 @@
 #include <unistd.h>
 
 #include "pkg/util/log/log.h"
-#include "resource_define.h"
 #include "src/common_util.h"
-#include "third_party/xpack-1.0.2/rapidxml/rapidxml.hpp"
-#include "third_party/xpack-1.0.2/rapidxml/rapidxml_print.hpp"
-#include "third_party/xpack-1.0.2/rapidxml/rapidxml_utils.hpp"
 
 namespace xbrother {
 namespace xboard {
@@ -18,44 +14,30 @@ namespace xboard {
 //解析点表，调用各个模块的解析方法
 //每次解析,做一次备份
 //如果解析失败,尝试恢复
-bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map<std::string, int>& header2index) {
+bool ResourceContext::LoadFile(const std::string& path, std::shared_ptr<IDAccessor>& idAccessor) {
   {
-    auto thirdDidIndexIt = header2index.find(ResourceLabel::THIRD_DID);
-    auto spidIndexIt = header2index.find(ResourceLabel::SPID);
-    auto resourceIDIndexIt = header2index.find(ResourceLabel::RESOURCE_ID);
-    if (thirdDidIndexIt == header2index.end() || spidIndexIt == header2index.end() ||
-        resourceIDIndexIt == header2index.end())
-      return false;
-
-    auto thirdDidIndex = thirdDidIndexIt->second;
-    auto spidIndex = spidIndexIt->second;
-    auto resourceIDIndex = resourceIDIndexIt->second;
-
     m_doc.Load(path);
     auto rowCount = m_doc.GetRowCount();
     auto columnSize = m_doc.GetColumnNames().size();
     if (rowCount <= 0) return false;
     //通知各模块清理ID引用
-    for (const auto& funcIt : m_name2clearFunc) {
-      if (funcIt.second) funcIt.second();
-    }
+    PublishClearNotice();
     decltype(rowCount) loadedCount = 0;
     SpotDataGroup currSpotGroup;
     for (decltype(rowCount) currRow = 0; currRow < rowCount; currRow++) {
       auto cellValues = m_doc.GetRow<std::string>(currRow);
       if (cellValues.size() != columnSize) continue;
+      idAccessor->LoadRow(cellValues);
 
-      const std::string& thirdDid = cellValues[thirdDidIndex];
-      const std::string& spid = cellValues[spidIndex];
-      const std::string& rid = cellValues[resourceIDIndex];
+      const std::string& thirdDid = idAccessor->GetThridDid();
+      const std::string& spid = idAccessor->GetSPID();
+      const std::string& rid = idAccessor->GetResourceID();
       if (thirdDid.empty() || spid.empty() || rid.empty()) continue;
 
       if (currSpotGroup.thirdDid != thirdDid) {
         //当前读取到一条新设备数据，通知各模块加载上一个设备的一组测点数据
         if (!currSpotGroup.thirdDid.empty()) {
-          for (const auto& funcIt : m_name2loadFunc) {
-            if (funcIt.second) funcIt.second(currSpotGroup);
-          }
+          PublishParseNotice(currSpotGroup);
           //清空测点
           currSpotGroup.spotProxys.clear();
         }
@@ -63,17 +45,13 @@ bool ResourceContext::LoadFile(const std::string& path, const std::unordered_map
       }
       SpotProxy<std::vector<std::string>> spotRow(spid, rid, cellValues);
       currSpotGroup.spotProxys.emplace(spid, spotRow);
-      m_spid2index[thirdDid + "-" + spid] = currRow;
+      m_rowID2index[CombineRowID(thirdDid, spid)] = currRow;
       loadedCount++;
     }
     //通知各模块加载最后一组数据
-    for (const auto& funcIt : m_name2loadFunc) {
-      if (funcIt.second) funcIt.second(currSpotGroup);
-    }
+    PublishParseNotice(currSpotGroup);
     //通知各模块解析结束
-    for (const auto& funcIt : m_name2finishFunc) {
-      if (funcIt.second) funcIt.second(loadedCount);
-    }
+    PublishFinishNotice(loadedCount);
     Info("bnorth: load {} spots from total {} row, csv file: {}", loadedCount, rowCount, path);
     BackupFile(path);
   }
@@ -120,48 +98,40 @@ bool ResourceContext::CheckFile(const std::string& path, const std::unordered_ma
 
 //清理缓存和文件
 void ResourceContext::Clear() {
-  for (const auto& funcIt : m_name2clearFunc) {
-    if (funcIt.second) funcIt.second();
-  }
+  PublishClearNotice();
   m_doc.Clear();
 }
 
-void ResourceContext::SetRowData(const std::string& id, const StdConfigOption& data,
-                                 const std::unordered_map<std::string, int>& header2index) {
-  auto itAbs = header2index.find(RuleAttributeLabel::ABSOLUTEVAL);
-  auto itLevel = header2index.find(RuleAttributeLabel::ALARM_LEVEL);
-  auto itTheshold = header2index.find(RuleAttributeLabel::ALARM_THRESHOLD);
-  auto itEnd = header2index.find(RuleAttributeLabel::END_DELAY);
-  auto itHys = header2index.find(RuleAttributeLabel::HYSTERESIS);
-  auto itOption = header2index.find(RuleAttributeLabel::OPTION_ID);
-  auto itPeriod = header2index.find(RuleAttributeLabel::PERIOD);
-  auto itRelativeval = header2index.find(RuleAttributeLabel::RELATIVEVAL);
-  auto itStart = header2index.find(RuleAttributeLabel::START_DELAY);
-  if (itAbs == header2index.end() || itLevel == header2index.end() || itTheshold == header2index.end() ||
-      itEnd == header2index.end() || itHys == header2index.end() || itOption == header2index.end() ||
-      itPeriod == header2index.end() || itRelativeval == header2index.end() || itStart == header2index.end()) {
+//修改或新增一行
+void ResourceContext::SetRow(const std::string& thridDid, const std::string& spid,
+                             const std::vector<std::string>& rowValues, bool replace) {
+  auto rowID = CombineRowID(thridDid, spid);
+  size_t rowIndex;
+  auto indexIt = m_rowID2index.find(rowID);
+  //新增
+  if (indexIt == m_rowID2index.end()) {
+    m_doc.InsertRow(m_doc.GetRowCount(), rowValues);
     return;
   }
-
-  auto it = m_spid2index.find(id);
-  if (it != m_spid2index.end()) {
-    auto row = it->second;
-    auto cellValues = m_doc.GetRow<std::string>(row);
-    cellValues[itAbs->second] = data.absoluteVal;
-    cellValues[itLevel->second] = data.alarmLevel;
-    cellValues[itTheshold->second] = data.alarmThreshold;
-    cellValues[itEnd->second] = data.endDelay;
-    cellValues[itHys->second] = data.hysteresis;
-    cellValues[itOption->second] = data.optionID;
-    cellValues[itPeriod->second] = data.period;
-    cellValues[itRelativeval->second] = data.relativeVal;
-    cellValues[itStart->second] = data.startDelay;
-
-    m_doc.SetRow(row, cellValues);
+  //直接替换一行
+  if (replace) {
+    m_doc.SetRow(indexIt->second, rowValues);
+    return;
   }
+  //替换部分
+  auto oldValues = m_doc.GetRow<std::string>(indexIt->second);
+  if (oldValues.size() != rowValues.size()) {
+    auto dumpValue = bnorth_util::ContainerDump(oldValues);
+    Error("bnorth: SetRow failed, irregular data: ", dumpValue);
+    return;
+  }
+  for (int i = 0, n = oldValues.size(); i < n; ++i) {
+    const auto& newValue = rowValues[i];
+    if (newValue.empty()) continue;
+    oldValues[i] = newValue;
+  }
+  m_doc.SetRow(indexIt->second, oldValues);
 }
-
-void ResourceContext::Save2File() { m_doc.Save(); }
 
 //成功保存的文件,做一个备份
 void ResourceContext::BackupFile(const std::string& path) {
@@ -180,6 +150,45 @@ bool ResourceContext::RecoverFile(const std::string& path) {
     Error("bnorth: executed recover buckup file command: {} failed", cmd);
   }
   return true;
+}
+
+void ResourceContext::PublishParseNotice(const SpotDataGroup& dataGroup) {
+  auto funcIt = m_name2loadFunc.begin();
+  while (funcIt != m_name2loadFunc.end()) {
+    if (funcIt->second) {
+      funcIt->second(dataGroup);
+      ++funcIt;
+      continue;
+    }
+    //删除无效订阅函数
+    funcIt = m_name2loadFunc.erase(funcIt);
+  }
+}
+
+void ResourceContext::PublishClearNotice() {
+  auto funcIt = m_name2clearFunc.begin();
+  while (funcIt != m_name2clearFunc.end()) {
+    if (funcIt->second) {
+      funcIt->second();
+      ++funcIt;
+      continue;
+    }
+    //删除无效订阅函数
+    funcIt = m_name2clearFunc.erase(funcIt);
+  }
+}
+
+void ResourceContext::PublishFinishNotice(size_t count) {
+  auto funcIt = m_name2finishFunc.begin();
+  while (funcIt != m_name2finishFunc.end()) {
+    if (funcIt->second) {
+      funcIt->second(count);
+      ++funcIt;
+      continue;
+    }
+    //删除无效订阅函数
+    funcIt = m_name2finishFunc.erase(funcIt);
+  }
 }
 
 void ResourceContext::RegisterClearNotic(const std::string& name, ClearCallback callback) {

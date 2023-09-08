@@ -22,8 +22,7 @@ SnmpService::SnmpService() {
   m_checkExpired = false;
 }
 
-bool SnmpService::Init(ControlCallFunc callfunc,
-                       const std::shared_ptr<SnmpConf> &cfg) {
+bool SnmpService::Init(ControlCallFunc callfunc, const std::shared_ptr<SnmpConf> &cfg) {
   controlFunc = callfunc;
   m_cfg = cfg;
   // expiredTime小于等于0时，客户端标识将永远不会过期
@@ -78,10 +77,8 @@ int SnmpService::StartServer() {
   server_addr.sin_family = AF_INET;
   server_addr.sin_addr.s_addr = htonl(INADDR_ANY);
   server_addr.sin_port = htons(m_option.port);
-  if (bind(m_fdUdpSocket, (struct sockaddr *)&server_addr,
-           sizeof(server_addr)) == -1) {
-    Error("snmp server fd {} listening at port: {} error", m_fdUdpSocket,
-          m_option.port);
+  if (bind(m_fdUdpSocket, (struct sockaddr *)&server_addr, sizeof(server_addr)) == -1) {
+    Error("snmp server fd {} listening at port: {} error", m_fdUdpSocket, m_option.port);
     return NORTH_BIND_PORT_ERROR;
   }
   Info("snmp server fd {} listening at port: {}", m_fdUdpSocket, m_option.port);
@@ -164,8 +161,7 @@ void SnmpService::HandleReq() {
   std::vector<unsigned char> recv_buf;
   recv_buf.resize(MAX_SNMP_PACKET);
 
-  rv = recvfrom(m_fdUdpSocket, recv_buf.data(), MAX_SNMP_PACKET, 0,
-                (struct sockaddr *)&client_addr, &socklen);
+  rv = recvfrom(m_fdUdpSocket, recv_buf.data(), MAX_SNMP_PACKET, 0, (struct sockaddr *)&client_addr, &socklen);
   if (rv < 1) {
     //收包错误
     Error("snmp receive data error!");
@@ -189,27 +185,24 @@ void SnmpService::HandleReq() {
     return;
   }
   if (version != m_option.version) {
-    OpDebug("snmp get different version: we use: {}, but yours:{}",
-            m_option.version, version);
+    Info("snmp get different version: we use: {}, but yours:{}", m_option.version, version);
     return;
   }
   auto pduType = pdu.get_type();
   //校验团体名
   if (sNMP_PDU_SET == pduType) {
     if (community != m_option.writeCommunityKey) {
-      OpDebug("snmp write community error! we use:{}, but yours:{}",
-              m_option.writeCommunityKey.data(), community.data());
+      Info("snmp write community error! we use:{}, but yours:{}", m_option.writeCommunityKey.data(), community.data());
       return;
     }
   } else {
     if (community != m_option.readCommunityKey) {
-      OpDebug("snmp read community error! we use:{}, but yours:{}",
-              m_option.readCommunityKey.data(), community.data());
+      Info("snmp read community error! we use:{}, but yours:{}", m_option.readCommunityKey.data(), community.data());
       return;
     }
   }
   if (pdu.get_vb_count() <= 0) {
-    OpDebug("snmp get empty pdu!");
+    Info("snmp get empty pdu!");
     return;
   }
   pdu.set_type(sNMP_PDU_RESPONSE);
@@ -224,7 +217,7 @@ void SnmpService::HandleReq() {
       BuildGetNext(pdu, client_addr.sin_addr.s_addr);
       break;
     default:
-      OpDebug("snmp get not support PDU type:{}!", pduType);
+      Info("snmp get not support PDU type:{}!", pduType);
       return;
   }
   SnmpMessage snmpRspMsg;
@@ -234,8 +227,8 @@ void SnmpService::HandleReq() {
     Error("snmp build response data error! err_code: {}", ret);
     return;
   }
-  if (sendto(m_fdUdpSocket, snmpRspMsg.data(), snmpRspMsg.len(), MSG_DONTWAIT,
-             (struct sockaddr *)&client_addr, socklen) == -1) {
+  if (sendto(m_fdUdpSocket, snmpRspMsg.data(), snmpRspMsg.len(), MSG_DONTWAIT, (struct sockaddr *)&client_addr,
+             socklen) == -1) {
     Error("snmp sendto socket fd: {} error!", m_fdUdpSocket);
   }
 }
@@ -273,26 +266,23 @@ void SnmpService::BuildSet(Snmp_pp::Pdu &pdu) {
 void SnmpService::BuildGet(Snmp_pp::Pdu &pdu) {
   Vb vb;
   Oid oid_req;
-  robin_hood::unordered_map<std::string, MibValue>::iterator valueIt;
+  std::variant<int, std::string> currValue;
 
   for (int i = 0, n = pdu.get_vb_count(); i < n; ++i) {
     if (!pdu.get_vb(vb, i)) continue;
     vb.get_oid(oid_req);
     //检查是否存在oid
-    if (!SnmpCenter::GetInstance().GetMibManager()->ExistOID(
-            oid_req.get_printable(), valueIt)) {
+    if (!SnmpCenter::GetInstance().GetMibManager()->GetValue(oid_req.get_printable(), currValue)) {
       pdu.set_error_index(i);
       pdu.set_error_status(SNMP_ERROR_NO_SUCH_NAME);
       return;
     }
-    auto _variant =
-        SnmpCenter::GetInstance().GetMibManager()->GetValue(valueIt);
-    if (0 == _variant.index()) {
+    if (0 == currValue.index()) {
       //类型为int时一定是正常值
-      vb.set_value(std::get<int>(_variant));
+      vb.set_value(std::get<int>(currValue));
     } else {
       // string可能是异常值，上报
-      vb.set_value(std::get<std::string>(_variant).c_str());
+      vb.set_value(std::get<std::string>(currValue).c_str());
     }
     pdu.set_vb(vb, i);
   }
@@ -305,8 +295,7 @@ void SnmpService::BuildGetNext(Snmp_pp::Pdu &pdu, uint32_t addr) {
   bool firstNextReq = true;
   if (m_checkExpired) {
     //更新标识过期时间
-    clientOIDInfo[addr].nextExpiredTime =
-        m_cfg->serviceConf.expiredTime + std::time(nullptr);
+    clientOIDInfo[addr].nextExpiredTime = m_cfg->serviceConf.expiredTime + std::time(nullptr);
   }
 
   Vb vb;
@@ -334,8 +323,7 @@ void SnmpService::BuildGetNext(Snmp_pp::Pdu &pdu, uint32_t addr) {
     }
 
     vb.set_oid(Oid(valueNextIt->first.c_str()));
-    auto _variant =
-        SnmpCenter::GetInstance().GetMibManager()->GetValue(valueNextIt);
+    auto _variant = SnmpCenter::GetInstance().GetMibManager()->GetValue(valueNextIt);
     if (0 == _variant.index()) {
       //类型为int时一定是正常值
       vb.set_value(std::get<int>(_variant));

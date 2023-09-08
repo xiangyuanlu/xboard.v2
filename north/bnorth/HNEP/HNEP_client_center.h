@@ -12,17 +12,21 @@
 #include <deque>
 
 #include "HNEP_client.h"
-#include "HNEP_conf.h"
 #include "HNEP_message.h"
 #include "src/b_client_mgr.h"
 
 namespace xbrother {
 namespace xboard {
 
+class HNEPContext;
+
 class HNEPClientCenter : public BClientMgr<HNEPClient> {
  public:
-  HNEPClientCenter(const ClientConf& conf, const std::string& fileDir, AlarmConf* alarmConf)
-      : BClientMgr(conf, fileDir), m_runAlarm(false), m_alarmConf(alarmConf) {}
+  HNEPClientCenter(const ClientConf& conf, const std::string& fileDir)
+      : BClientMgr(conf, fileDir), m_runAlarm(false), m_context(nullptr) {}
+
+  //初始化时直接启动
+  bool Init(HNEPContext* context);
 
   bool AddClient(const std::string& id, const nlohmann::json& cfg);
 
@@ -31,8 +35,6 @@ class HNEPClientCenter : public BClientMgr<HNEPClient> {
   void OnClientReconnect();
 
   void DispatchAlarm(std::shared_ptr<TAlarm>& alarmInfo);
-
-  SentStatus GetClientsSentStatus();
 
   void StartAlarmThread();
 
@@ -74,7 +76,7 @@ class HNEPClientCenter : public BClientMgr<HNEPClient> {
   std::mutex m_runMtx;                                     //运行状态互斥量
   std::condition_variable m_runVar;                        //运行状态条件变量
 
-  AlarmConf* m_alarmConf;
+  HNEPContext* m_context;
 };
 
 }  // namespace xboard

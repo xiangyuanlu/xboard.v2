@@ -13,6 +13,7 @@
 #include "internal/pkg/env/env.h"
 #include "internal/pkg/platform/platform.h"
 #include "internal/pkg/util/valuetrans.h"
+#include "internal/pkg/env/env.h"
 #include "pkg/cmdbapi/resource_helper.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
@@ -415,6 +416,8 @@ int CollectApp::GetValue(const ResourceID* request, GetValueResp* response) {
     //在这里修改一下测点状态，从event获取测点状态值
     XbrotherStatus status;
     if (GetSpotStatus(spot.resource_id, status) == SUCCESS_X) spot.status = status;
+    //AU02 xweb 采集时间是 timestamp 
+    spot.timestamp = spot.collect_ms/1000;
     SpotValue_Agent2Proto(spot, sv);
   }
 
@@ -1078,7 +1081,8 @@ int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request
     js["substitutes"] = jsSubstitute;
     std::string path = "";
     if (isV3_) {
-      path = "/opt/data/glusterfsdata/mount/xtemplate.v2/substitute";
+      std::string  rootfsPath = xbrother::EnvVar::GetInstance()->GetEnvString("RT_ROOT_PATH");
+      path = rootfsPath +"/opt/data/glusterfsdata/mount/xtemplate.v2/substitute";
     } else {
       path = "/xbrother/data/substitute";
     }
@@ -1388,6 +1392,7 @@ int CollectApp::GetCollectConfig(std::unordered_map<std::string, std::string>& c
   config.emplace("config", std::to_string(cfg_->agent_manager.default_priority.config));
   config.emplace("break_off_value", cfg_->agent_manager.break_off_value);
   config.emplace("collect_rule", cfg_->agent_manager.collect_rule);
+  config.emplace("repeat_push_interval", cfg_->agent_manager.repeat_push_interval);
   return 0;
 }
 

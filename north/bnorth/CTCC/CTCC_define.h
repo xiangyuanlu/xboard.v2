@@ -1,7 +1,9 @@
 #pragma once
 
+#include "CTCC_enum.h"
+
 namespace xbrother {
-namespace ctcc {
+namespace xboard {
 
 //一般定义
 class CTCCDefine {
@@ -70,22 +72,71 @@ class CTCCPkType {
   constexpr static const char *SEND_ALARM_CODE = "601";
 };
 
-//电信运营商独有的属性名称
-class AttributeLabel {
- public:
-  constexpr static const char *DEVICE_ID = "DeviceID";
-  constexpr static const char *DEVICE_NAME = "DeviceName";
-  constexpr static const char *DEVICE_HL_TYPE = "DeviceHLType";
-  constexpr static const char *DEVICE_TYPE = "DeviceType";
-  constexpr static const char *SP_NAME = "SPName";
-  constexpr static const char *SP_NICE_NAME = "SpNiceName";
-  constexpr static const char *SP_TYPE = "SPType";
-  constexpr static const char *UNIT = "Unit";
-  constexpr static const char *SIGNAL_TYPE = "SignalType";
-  constexpr static const char *ALARM_MEANING = "AlarmMeaning";
-  constexpr static const char *NORMAL_MEANING = "NormalMeaning";
-  constexpr static const char *MAPPER_VALUE = "MapperValue";  //状态码、映射到本地测点应该赋予的值
+// 资源表属性(表头)，24个属性对应24列，如果需要定义，直接使用值作为变量名
+// class AttributeLabel {
+//  public:
+//   constexpr static const char *THIRD_DID = "thirdDid";
+//   constexpr static const char *DEVICE_NAME = "DeviceName";
+//   constexpr static const char *DEVICE_HL_TYPE = "DeviceHLType";
+//   constexpr static const char *DEVICE_TYPE = "DeviceType";
+
+//   constexpr static const char *SPID = "SPID";
+//   constexpr static const char *SP_NAME = "SPName";
+//   constexpr static const char *SP_NICE_NAME = "SpNiceName";
+//   constexpr static const char *SP_TYPE = "SPType";
+//   constexpr static const char *UNIT = "Unit";
+//   constexpr static const char *SIGNAL_TYPE = "SignalType";
+//   constexpr static const char *ALARM_MEANINGS = "AlarmMeanings";
+//   constexpr static const char *NORMAL_MEANINGS = "NormalMeanings";
+//   constexpr static const char *RESOURCE_ID = "resourceID";
+//   constexpr static const char *MAPPER_VALUE = "MapperValue";
+
+//   constexpr static const char *OPERATOR = "operator";
+//   constexpr static const char *OPTION_ID = "OptionID";
+//   constexpr static const char *ALARM_LEVEL = "alarmLevel";
+//   constexpr static const char *ALARM_THRESHOLD = "alarmThreshold";
+//   constexpr static const char *START_DELAY = "startDelay";
+//   constexpr static const char *END_DELAY = "endDelay";
+//   constexpr static const char *PERIOD = "period";
+//   constexpr static const char *ABSOLUTE_VAL = "absoluteVal";
+//   constexpr static const char *RELATIVE_VAL = "relativeVal";
+//   constexpr static const char *HYSTERESIS = "hysteresis";
+// };
+
+/*
+属性定义，根据需要选择合适的类型
+经常使用的属性，用实际使用的类型
+存储用的属性，用string
+ */
+
+//设备属性
+struct DeviceAttr {
+  std::string DeviceName;
+  std::string DeviceType;  //设备类型
+  int DeviceHLType;
 };
 
-}  // namespace ctcc
+//测点属性
+struct SpotAttr {
+  std::string SPName;          // SPName
+  std::string SpNiceName;      // SpNiceName
+  EnumType SPType;             // SPType
+  std::string Unit;            //单位
+  std::string SignalType;      //信号类型
+  std::string AlarmMeanings;   // AlarmMeanings
+  std::string NormalMeanings;  // NormalMeanings
+  std::string MapperValue;     //状态码
+  std::string Operator;        //运算符
+  EnumConfigOption OptionID;   // OptionID
+  EnumAlarmLevel AlarmLevel;   //告警级别
+  std::string AlarmThreshold;  //告警门限
+  int StartDelay;              //告警开始延时(单位:秒)
+  int EndDelay;                //告警结束延时(单位:秒)
+  int Period;                  //存储周期(单位:分钟)
+  std::string AbsoluteVal;     //变化绝对阀值
+  std::string RelativeVal;     //百分比阀值(单位:%)
+  std::string Hysteresis;      //告警回差(未使用到)
+};
+
+}  // namespace xboard
 }  // namespace xbrother

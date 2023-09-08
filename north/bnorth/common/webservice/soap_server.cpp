@@ -27,7 +27,7 @@ bool SoapServer::Update() {
     if (!m_soapTemplateMgr.UpdateFromWSDL()) return false;
     m_soapTemplateMgr.GetSourceTemplate(m_serverOption->inputTemplate, m_serverOption->outputTemplate);
   } else {
-    if (!m_soapTemplateMgr.UpdateTemplate(m_serverOption->inputTemplate, m_serverOption->inputTemplate)) return false;
+    if (!m_soapTemplateMgr.UpdateTemplate(m_serverOption->inputTemplate, m_serverOption->outputTemplate)) return false;
   }
   return true;
 }
@@ -46,10 +46,6 @@ bool SoapServer::Stop() {
     m_serverOption->address.clear();
   }
   return StopHttpServer();
-}
-
-void SoapServer::AddRoute(const std::string &reqName, const PkType &respType, HandleFunc func) {
-  m_router->AddRoute(reqName, respType, func);
 }
 
 void SoapServer::SetWhiteList(const std::vector<std::string> &whiteList) {
@@ -75,10 +71,10 @@ bool SoapServer::StartHttpServer() {
   m_http_server = std::make_unique<cinatra::http_server>(m_processThreadNum);
   m_http_server->set_http_handler<cinatra::http_method::GET, cinatra::http_method::POST>(
       m_serverOption->address,
-      [this](const cinatra::request &req, cinatra::response &res) mutable {
+      [this](cinatra::request &req, cinatra::response &res) {
         res.add_header("Content-Type", "text/xml; charset=utf-8");
         std::string result;
-        if (m_router->HandleRequest(req.body(), result)) {
+        if (m_router->HandleRequest(req, result)) {
           res.set_status_and_content(cinatra::status_type::ok, std::move(result));
           return;
         }
@@ -93,7 +89,8 @@ bool SoapServer::StartHttpServer() {
   m_wsdlAddress = m_serverOption->address + '/' + m_wsdlAddress + ".wsdl";
 
   m_http_server->set_http_handler<cinatra::http_method::GET, cinatra::http_method::POST>(
-      m_wsdlAddress, [this](const cinatra::request &req, cinatra::response &res) mutable {
+      m_wsdlAddress, [this](const cinatra::request &req, cinatra::response &res) {
+        res.add_header("Content-Type", "text/plain; charset=utf-8");
         res.set_status_and_content(cinatra::status_type::ok, std::move(GetWsdlContent()));
       });
 
@@ -110,7 +107,9 @@ bool SoapServer::StartHttpServer() {
     Error("bnorth: server listen at 0.0.0.0:{} failed: {}", m_serverOption->port + m_serverOption->address, errResult);
     return false;
   }
-  Info("bnorth: server listen at 0.0.0.0:{} success", m_serverOption->port + m_serverOption->address);
+  Info("bnorth: server listen at 0.0.0.0:{} success, wsdl file address:{}",
+       m_serverOption->port + m_serverOption->address, m_wsdlAddress);
+
   std::thread listenThread(&SoapServer::RunHttpServer, this);
   if (!m_runFlag && m_listenThread.joinable()) m_listenThread.join();
   m_listenThread.swap(listenThread);
@@ -121,6 +120,8 @@ bool SoapServer::StartHttpServer() {
 bool SoapServer::StopHttpServer() {
   if (m_http_server) m_http_server->stop();
   if (m_listenThread.joinable()) m_listenThread.join();
+  //释放资源，防止持续占用端口
+  m_http_server.reset();
   return true;
 }
 
@@ -145,8 +146,7 @@ std::string SoapServer::GetWsdlContent() {
 }
 
 bool SoapServer::AccessController::before(cinatra::request &req, cinatra::response &resp) {
-  auto conn = req.get_conn<cinatra::NonSSL>();
-  auto sourceIP = conn->remote_ip_port().first;
+  auto sourceIP = GetRequestIP(req);
   bool addressable;
   {
     std::lock_guard<std::mutex> locker(m_serverOption->mtx);

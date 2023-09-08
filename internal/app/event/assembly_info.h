@@ -18,6 +18,7 @@ struct EventBaseInfo {
   string description;
   Status status;
   std::string number;
+  std::string extends;
 };
 
 class AssemblyInfo {

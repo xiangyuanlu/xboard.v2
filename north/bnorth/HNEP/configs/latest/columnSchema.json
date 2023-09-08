@@ -6,7 +6,7 @@
         { "title": "SC_IP", "dataIndex": "SC_IP" },
         { "title": "SC端口", "dataIndex": "SC_port" },
         { "title": "通信状态", "dataIndex": "status" },
-        { "title": "FSU_ID", "dataIndex": "FSU_ID" },
-        { "title": "FSU的MAC地址", "dataIndex": "FSU_MAC" }
+        { "title": "SU_ID", "dataIndex": "SU_ID" },
+        { "title": "SU的MAC地址", "dataIndex": "SU_MAC" }
     ]
 }

@@ -7,6 +7,8 @@
 #include <iomanip>
 #include <sstream>
 
+#include "third_party/xpack-1.0.2/rapidxml/rapidxml_print.hpp"
+
 namespace xbrother {
 namespace xboard {
 
@@ -149,7 +151,17 @@ std::string UnescapeXML(const std::string& str) {
   return result;
 }
 
+std::string RebuildXML(const std::string& str) {
+  rapidxml::xml_document<> doc;
+  auto reqCopy = str;
+  doc.parse<0>(&reqCopy.front());
+  std::string result;
+  rapidxml::print(std::back_inserter(result), doc, 0);
+  return result;
+}
+
 bool IPInWhiteList(const std::string& targetIP, const std::vector<std::string>& whiteList) {
+  if (whiteList.empty()) return true;
   return std::any_of(whiteList.begin(), whiteList.end(), [&](const std::string& matchIP) {
     if (matchIP == "0.0.0.0") return true;
     if (matchIP.find('/') != std::string::npos) {
@@ -187,6 +199,11 @@ bool IPInRange(const std::string& targetIP, const std::string& matchIPRange) {
   int mask = ~((1 << (32 - range)) - 1);
 
   return (ip & mask) == (base & mask);
+}
+
+std::string GetRequestIP(cinatra::request& req) {
+  auto conn = req.get_conn<cinatra::NonSSL>();
+  return conn->remote_ip_port().first;
 }
 
 rapidxml::xml_node<char>* GetDeepestNode(rapidxml::xml_node<char>* node) {

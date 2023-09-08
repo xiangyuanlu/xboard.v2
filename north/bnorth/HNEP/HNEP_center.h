@@ -1,17 +1,12 @@
 #pragma once
-#include "HNEP_client_center.h"
-#include "HNEP_conf.h"
-#include "HNEP_indexer.h"
-#include "HNEP_server.h"
-#include "internal/pkg/proto/north/north.pb.h"
-#include "src/b_center.h"
+#include "HNEP_api_helper.h"
+#include "HNEP_context.h"
+#include "src/b_platform.h"
 
 namespace xbrother {
 namespace xboard {
 
-using internal::pkg::proto::north::XnorthOption;
-
-class HNEPCenter : public BCenter {
+class HNEPCenter : public BPlatform {
  public:
   static HNEPCenter& GetInstance() {
     static HNEPCenter instance;
@@ -28,16 +23,12 @@ class HNEPCenter : public BCenter {
   int FreeNorth();
 
   int AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
-                      std::string& result);
+                      std::string& result) {
+    return m_apiHelper.HandleAdvanceAPI(option, url, params, result);
+  }
 
  public:
-  bool Control(const std::string& resourceID, const std::string& sValue, std::string& errResult);
-
-  // const HNEPIndexer& GetIndexer() { return m_indexer; }
-
-  const std::unique_ptr<HNEPConf>& GetHNEPConfig() { return m_cfg; }
-
-  std::shared_ptr<HNEPClientCenter> GetClientMgr() { return m_clientMgr; }
+  HNEPContext* Context() { return &m_context; }
 
  protected:
   void PushEvent(std::shared_ptr<EventInfo> eventInfo) override;
@@ -47,7 +38,7 @@ class HNEPCenter : public BCenter {
 
   bool InitConfig();
 
-  void InitResource();
+  bool InitModule();
 
   bool Stop();
 
@@ -55,27 +46,14 @@ class HNEPCenter : public BCenter {
 
   bool UpdateGlobalOption(const nlohmann::json& optionJson);
 
-  bool GetFixedOption(nlohmann::json& optionJson);
-
-  bool GetGlobalOption(nlohmann::json& optionJson);
-
-  bool SetDynamicOption(const XnorthOption& northOption, std::string& result);
-
-  bool CheckUploadedFile(const XnorthOption& northOption, std::string& result);
-
-  int GetCfgFileContent(const std::string& fileName, std::string& result);
-
-  void GetClientOptions(std::string& result);
-
-  void GetDebugConfig(std::string& result);
-
  private:
-  std::unique_ptr<HNEPConf> m_cfg;
-
-  std::unique_ptr<HNEPServer> m_server;           //服务端
-  std::shared_ptr<HNEPClientCenter> m_clientMgr;  //客户端
-
-  // HNEPIndexer m_indexer;  //索引器
+  HNEPContext m_context;                           //模块上下文
+  HNEPApiHelper m_apiHelper;                       //平台接口
+  std::unique_ptr<HNEPConf> m_cfg;                 //全局参数配置
+  std::shared_ptr<HNEPResourceMgr> m_resourceMgr;  //资源
+  std::unique_ptr<HNEPServer> m_server;            //服务端
+  std::unique_ptr<HNEPClientCenter> m_clientMgr;   //客户端
+  std::unique_ptr<HNEPRuleDispatch> m_ruleMgr;     //规则
 
   std::atomic<bool> initialized{false};  //已初始化的 PS：分段初始化，以减少不必要的卡顿
 };

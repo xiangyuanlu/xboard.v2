@@ -41,6 +41,8 @@ class BFtpServerMgr {
 
   int Clear();
 
+  bool SynFTPPath2File(const std::string &filePath, const std::string &ftpPath);
+
  private:
   int StartServer(int thrdNum = 1);
   int StopServer();
@@ -53,7 +55,6 @@ class BFtpServerMgr {
  private:
   std::thread m_FTPThread;
   std::string m_localPath{};
-  // std::shared_ptr<fineftp::FtpServer> m_ftpServer{nullptr};  // ftp服务器
   FTPConfig m_ftpCfg{};
   std::string m_cfgPath{};
 };

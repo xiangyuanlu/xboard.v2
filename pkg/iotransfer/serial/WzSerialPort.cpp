@@ -499,11 +499,19 @@ bool WzSerialPort::poll(int timeout, int mode) {
 }
 //刷新读的缓冲区
 bool WzSerialPort::flushRreadBuffer() {
+  char buf[128];
   if (!reconnection()) {
     return false;
   }
-  //调用api清空缓存区
+  //清空串口IO缓存区
   tcflush(pHandle, TCIOFLUSH);
+
+  //清空串口设备文件缓冲区
+  ssize_t n = read(pHandle, buf, sizeof(buf));
+  while (n > 0) {
+    n = read(pHandle, buf, sizeof(buf));
+  }
+
   return true;
 }
 

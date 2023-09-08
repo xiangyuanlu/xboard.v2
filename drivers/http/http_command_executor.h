@@ -18,4 +18,5 @@ class HttpCommandExecutor : public CommandExecutor {
   CommandStatus Do(ICommand& cmd, ITransfer& transfer);
   std::mutex mtxWaits_;
   std::queue<int> waitQ_;
+  std::unique_ptr<PeriodCommandHandler> periodCommandHandler_;
 };

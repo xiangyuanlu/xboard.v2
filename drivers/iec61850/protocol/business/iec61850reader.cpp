@@ -9,6 +9,7 @@
 #include "../iec61850_agent.h"
 #include "../iec61850_board.h"
 #include "iec61850model.h"
+#include "iec61850reportpool.h"
 #include "spot_value_manager.h"
 
 IEC61850reader::IEC61850reader(std::shared_ptr<IEC61850Model> model) {
@@ -49,52 +50,25 @@ bool IEC61850reader::readoperate() {
     char buffer[500];
     uint32_t bufferSize = 500;
     if (read_result != nullptr) {
-      switch (MmsValue_getType(read_result)) {
-        case MMS_STRUCTURE:
-        case MMS_BIT_STRING: {
-          int size = MmsValue_getBitStringSize(read_result);
-          if (size > (int)bufferSize) {
-            memset(buffer, 0, bufferSize);
-            break;
-          }
-          uint64_t bufint = 0;
-          for (int ii = 0; ii < size; ii++) {
-            bufint = bufint * 2;
-            if (MmsValue_getBitStringBit(read_result, ii)) bufint += 1;
-          }
-          val_str = std::to_string(bufint);
-        } break;
+      std::variant<int64_t, double, std::string> result;
+      MmsvalueToString(temBoard, *(par->second), read_result, result);
 
-        case MMS_BOOLEAN:
-          val_str = std::to_string(MmsValue_getBoolean(read_result));
+      par->second->lastValue_ = result;
+      switch (result.index()) {
+        case 0:
+          val_str = std::to_string(std::get<0>(result));
           break;
-
-        case MMS_FLOAT:
-          val_str = std::string(std::to_string(MmsValue_toFloat(read_result)));
+        case 1:
+          val_str = std::to_string(std::get<1>(result));
           break;
-
-        case MMS_INTEGER:
-          val_str = std::string(std::to_string(MmsValue_toInt64(read_result)));
-          break;
-
-        case MMS_UNSIGNED:
-          val_str = std::string(std::to_string(MmsValue_toUint32(read_result)));
-          break;
-        case MMS_VISIBLE_STRING:
-          val_str = MmsValue_toString(read_result);
-          break;
-        case MMS_STRING:
-          val_str = MmsValue_toString(read_result);
-          break;
-        case MMS_DATA_ACCESS_ERROR:
-          val_str = std::string(std::to_string(MmsValue_toInt64(read_result)));
-          break;
-        default:
+        case 2:
+          val_str = std::get<2>(result);
           break;
       }
 
-      valList.emplace_back(par->second->standard_id, par->second->id, par->second->resource_id,
-                           val_str, XbrotherStatus::Normal, mTimestamp / 1000, 0, mTimestamp);
+      auto temSpot = SpotValue(par->second->standard_id, par->second->id, par->second->resource_id, val_str, XbrotherStatus::Normal, mTimestamp / 1000, 0, mTimestamp);
+      temSpot.collect_ms = mTimestamp;
+      valList.emplace_back(temSpot);
 
       iec61850_board->readSpotValues[i]->value = val_str;
       iec61850_board->readSpotValues[i]->status = XbrotherStatus::Normal;
@@ -104,7 +78,7 @@ bool IEC61850reader::readoperate() {
       read_result = nullptr;
     } else {
       valList.emplace_back(par->second->standard_id, par->second->id, par->second->resource_id,
-                           iec61850_board->readSpotValues[i]->value, XbrotherStatus::CommunicationError, mTimestamp / 1000, 0, mTimestamp);
+                           iec61850_board->readSpotValues[i]->value, XbrotherStatus::CommunicationError, mTimestamp / 1000, XbrotherValueQuality::Invaild, mTimestamp);
     }
     i++;
   }
@@ -112,7 +86,7 @@ bool IEC61850reader::readoperate() {
   brdVal.resource_id = temBoard->board_info_->resource_id;
   brdVal.status = XbrotherStatus::Normal;
   brdVal.value = std::to_string((int)brdVal.status);
-  brdVal.timestamp = mTimestamp / 1000;
+  brdVal.timestamp = std::time(nullptr);
   SpotValueManager::Instance().AddValue(brdVal, valList);
   return true;
 }
@@ -145,9 +119,10 @@ void IEC61850reader::PushCommunicationError(enum XbrotherStatus status) {
         valueQuality = XbrotherValueQuality::OldData;
       }
       if (status == XbrotherStatus::StopCollect)
-        timeNow = spot->timestamp;
+        timeNow = spot->collect_ms;
     }
-    SpotValue temSpot(spot->standard_id, spot->id, spot->resource_id, result, status, timeNow, valueQuality, spot->time_ms);
+    SpotValue temSpot(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, spot->time_ms);
+    temSpot.collect_ms = timeNow;
     val_vector.emplace_back(temSpot);
   }
 

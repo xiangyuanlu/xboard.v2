@@ -13,11 +13,6 @@ class BStorageByAbsolute : public BStorageByAbstract {
 
   //存储
   int Storage(const SpotValue& spot) override;
-
- protected:
-  // StorageRule m_rule{};
-  // SpotValue m_lastValue{};
-  // std::string m_path{};
 };
 }  // namespace xboard
 }  // namespace xbrother

@@ -17,7 +17,13 @@
 #include "protocol/universe_command.h"
 #include "spot_value_manager.h"
 using defer = std::shared_ptr<void>;
-UniverseCommandExecutor::UniverseCommandExecutor(const std::string& luaFile) { runtime.LoadFile(luaFile); }
+UniverseCommandExecutor::UniverseCommandExecutor(const std::string& luaFile) {
+  runtime.LoadFile(luaFile);
+  periodCommandHandler_ = std::make_unique<PeriodCommandHandler>();
+  periodCommandHandler_->RegisterCmdFunc([this](Command &command, XbrotherStatus sts) -> int {
+    return PushValue(command, sts); 
+  });
+}
 
 int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
   UniverseCommand& command = dynamic_cast<UniverseCommand&>(cmd);
@@ -38,6 +44,7 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
 
   auto now = std::chrono::system_clock::now();
   auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+  auto collect_time = now_ms;
 
   for (auto& spot : spotList) {
     bool pushSpot = true;
@@ -103,6 +110,7 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
         }
       }
       spot->data_ms = static_cast<uint64_t>(now_ms);
+      spot->last_collect_time = static_cast<uint64_t>(now_ms);
     } else {
       pushSpot = true;
     }
@@ -130,6 +138,10 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
             valueQuality = XbrotherValueQuality::OldData;
           }
         }
+
+        if( sts == XbrotherStatus::StopCollect) {
+          collect_time = spot->last_collect_time;
+        }
       } else {
         spot->lastValue_ = result;
       }
@@ -145,7 +157,7 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
           valTxt = std::get<2>(result);
           break;
       }
-      valList.emplace_back(valueQuality, spot->spot_type, valueLable, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(now_ms), spot->id, sts, spot->resource_id,
+      valList.emplace_back(valueQuality, spot->spot_type, valueLable, spot->data_ms/1000, spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts, spot->resource_id,
                            spot->standard_id, valTxt);
     }
   }
@@ -203,6 +215,12 @@ int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     command.xStsPrev_ = command.xSts_;
     if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
       PushValue(command, command.xSts_);
+      periodCommandHandler_->AddPeriodCommand(command);
+    }
+  } else {
+    // 一次性数据需要一个周期处理过程，防止单次失败丢失数据
+    if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      periodCommandHandler_->ProcPeriodCommand(command, command.xSts_);
     }
   }
 

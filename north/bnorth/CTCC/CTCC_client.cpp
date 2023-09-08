@@ -1,15 +1,15 @@
 #include "CTCC_client.h"
 
 #include "CTCC_center.h"
+#include "CTCC_context.h"
 #include "CTCC_define.h"
-#include "alarm/b_alarm_mgr.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/system/system.h"
 #include "src/common_util.h"
+#include "webservice/soap_util.h"
 
 namespace xbrother {
 namespace xboard {
-using namespace ctcc;
 
 //获取状态的文字描述
 std::string CTCCClient::GetStatusDescription(BClientState clientState) {
@@ -144,6 +144,11 @@ bool CTCCClient::GetOption(nlohmann::json& result, bool includeTemplate) {
   return updateFlag;
 }
 
+void CTCCClient::Init(CTCCContext* context) {
+  m_context = context;
+  InitMessageProxy();
+}
+
 void CTCCClient::Start() {
   if (m_runFlag) Stop();
   std::thread th(&CTCCClient::Run, this);
@@ -164,7 +169,7 @@ void CTCCClient::Stop() {
 void CTCCClient::Release() {
   if (m_runFlag) Stop();
   //直接删除整个目录(验证目录防止误删)
-  const std::string& northHome = CTCCCenter::GetInstance().GetCTCCConfig()->commonConf.BNorthHome;
+  const std::string& northHome = m_context->cfg->commonConf.BNorthHome;
   // /xbrother/app/xtemplate/norths/CTCCBNorth/xxxID/
   auto homeStrSize = northHome.size();
   if (homeStrSize > m_fileHome.size() || m_fileHome.substr(0, homeStrSize) != northHome) {
@@ -242,12 +247,7 @@ bool CTCCClient::CommandLog(const std::string& reqArgs, std::string& result) {
   }
   auto reqMsg = CreateRequestMsg(*pkTypeIt, *argsIt);
   auto sendCallback = [&result](const std::string& req, const std::string& resp) {
-    rapidxml::xml_document<> doc;
-    auto reqCopy = req;
-    doc.parse<0>(&reqCopy.front());
-    std::string reqStr;
-    rapidxml::print(std::back_inserter(reqStr), doc, 0);
-    result = reqStr + resp;
+    result = RebuildXML(req) + RebuildXML(resp);
   };
   m_clientFactory.GetClient(targetURL)->SendRequest(targetURL, reqMsg, sendCallback);
   return true;
@@ -263,8 +263,8 @@ void CTCCClient::Run() {
   m_runFlag = true;
   m_clientState = BClientState::Init;
   if (!CheckLogin() && !Login()) {
-    m_clientState = BClientState::Unknown;
-    Info("bnorth: SUClient {} exit Login", m_registerConf.name);
+    m_clientState = BClientState::Disabled;
+    Error("bnorth: SUClient {} may not be available until update config and LOGIN", m_registerConf.name);
     return;
   }
   Info("bnorth: SUClient {} work on SC_IP:{}, SC_Port:{}", m_registerConf.name, m_SCConf.IP, m_SCConf.port);
@@ -273,22 +273,22 @@ void CTCCClient::Run() {
   //启动其他持续业务
 
   //心跳 PS：阻塞
+
   Heartbeat();
 }
 
 bool CTCCClient::Login() {
   m_clientState = BClientState::Registering;
-  const auto& ctccConfig = CTCCCenter::GetInstance().GetCTCCConfig();
   LoginInfo loginInfo;
-  loginInfo.SUID = ctccConfig->localInfoConf.SUID;
-  loginInfo.SUIP = ctccConfig->localInfoConf.SUIP;
-  loginInfo.SUPort = ctccConfig->serverOption->port;
+  loginInfo.SUID = m_context->cfg->localInfoConf.SUID;
+  loginInfo.SUIP = m_context->cfg->localInfoConf.SUIP;
+  loginInfo.SUPort = m_context->cfg->serverOption->port;
   loginInfo.UserName = m_registerConf.name;
   loginInfo.Password = m_registerConf.password;
-  loginInfo.SUModel = ctccConfig->localInfoConf.hardwareModel;
-  loginInfo.SUHardVer = ctccConfig->localInfoConf.hardwareVersion;
-  loginInfo.SUVendor = ctccConfig->localInfoConf.manufacturer;
-  loginInfo.SUSoftVer = ctccConfig->localInfoConf.softwareVersion;
+  loginInfo.SUModel = m_context->cfg->localInfoConf.hardwareModel;
+  loginInfo.SUHardVer = m_context->cfg->localInfoConf.hardwareVersion;
+  loginInfo.SUVendor = m_context->cfg->localInfoConf.manufacturer;
+  loginInfo.SUSoftVer = m_context->cfg->localInfoConf.softwareVersion;
   SoapMessage req({CTCCPkType::LOGIN, CTCCPkType::LOGIN_CODE}, std::make_shared<UserData>(loginInfo));
 
   Info("bnorth: SUClient {} LOGIN {} ......", m_registerConf.name, m_registerConf.URL);
@@ -300,7 +300,7 @@ bool CTCCClient::Login() {
       m_SCConf.IP = ackInfo.SCIP;
       m_SCConf.port = ackInfo.SCPort;
       m_SCConf.URL = "http://" + m_SCConf.IP + ":" + m_SCConf.port + m_SCConf.address;
-      CTCCCenter::GetInstance().SetWhiteList(ackInfo.ACL);
+      m_context->server->SetWhiteList(ackInfo.ACL);
       Info("bnorth: SUClient {} LOGIN {} SUCCESS", m_registerConf.name, m_registerConf.URL);
       return true;
     }
@@ -310,7 +310,7 @@ bool CTCCClient::Login() {
       break;
     }
     std::unique_lock<std::mutex> lock(m_runMtx);
-    m_runVar.wait_for(lock, std::chrono::seconds(ctccConfig->debugConf.registerCycle));
+    m_runVar.wait_for(lock, std::chrono::seconds(m_context->cfg->debugConf.registerCycle));
     //提前被唤醒，将直接退出
   }
   return BClientState::Serving == m_clientState;
@@ -321,7 +321,7 @@ bool CTCCClient::CheckLogin() {
   //为了防止多个B接口配置同一个SC作为注册机,先验证
   if (m_SCConf.URL.empty()) return false;
   SUIDInfo reqInfo;
-  reqInfo.SUID = CTCCCenter::GetInstance().GetCTCCConfig()->localInfoConf.SUID;
+  reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
   SoapMessage req({CTCCPkType::SUREADY, CTCCPkType::SUREADY_CODE}, std::make_shared<UserData>(reqInfo));
   SoapResponse resp;
   if (ResponseType::Success == SendToSCRegister(req, resp)) {
@@ -340,19 +340,18 @@ void CTCCClient::Heartbeat() {
   //等待一轮心跳周期，开始心跳
   {
     std::unique_lock<std::mutex> lock(m_runMtx);
-    m_runVar.wait_for(lock,
-                      std::chrono::seconds(CTCCCenter::GetInstance().GetCTCCConfig()->heartbeatConf.regularCycle));
+    m_runVar.wait_for(lock, std::chrono::seconds(m_context->cfg->heartbeatConf.regularCycle));
   }
   /* 每次心跳最多重试perRetryTimes，均失败时才心跳失败
      累积心跳失败次数达到failureThreshold时，心跳变速
      客户端停止服务时，停止心跳  */
-  const auto& heartbeatConf = CTCCCenter::GetInstance().GetCTCCConfig()->heartbeatConf;
+  const auto& heartbeatConf = m_context->cfg->heartbeatConf;
   Info("bnorth: SUClient {} heartbeat begin", m_registerConf.name);
   int failedCount = 0;
   while (m_runFlag) {
     PkType reqPKType{CTCCPkType::SUREADY, CTCCPkType::SUREADY_CODE};
     SUIDInfo reqInfo;
-    reqInfo.SUID = CTCCCenter::GetInstance().GetCTCCConfig()->localInfoConf.SUID;
+    reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
     SoapMessage req(reqPKType, std::make_shared<UserData>(reqInfo));
     SoapResponse resp;
     if (ResponseType::Success == SendToSCRegister(req, resp)) {
@@ -365,7 +364,7 @@ void CTCCClient::Heartbeat() {
       //失败之后再至多尝试retryTimes次
       for (int i = 1; m_runFlag && i < heartbeatConf.perRetryTimes; i++) {
         //重新读取SUID防止被更新
-        reqInfo.SUID = CTCCCenter::GetInstance().GetCTCCConfig()->localInfoConf.SUID;
+        reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
         SoapMessage reRequest(reqPKType, std::make_shared<UserData>(reqInfo));
         retrySuccess = ResponseType::Success == SendToSCRegister(reRequest, resp);
         if (retrySuccess) break;
@@ -513,7 +512,7 @@ bool CTCCClient::AskSchemeconfig() {
     return false;
   }
   SUIDInfo reqInfo;
-  reqInfo.SUID = CTCCCenter::GetInstance().GetCTCCConfig()->localInfoConf.SUID;
+  reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
   SoapMessage req({CTCCPkType::ASK_SCHEMECONFIG, CTCCPkType::ASK_SCHEMECONFIG_CODE},
                   std::make_shared<UserData>(reqInfo));
 
@@ -538,7 +537,7 @@ bool CTCCClient::AskFactotyConfig() {
     return false;
   }
   SUIDInfo reqInfo;
-  reqInfo.SUID = CTCCCenter::GetInstance().GetCTCCConfig()->localInfoConf.SUID;
+  reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
   SoapMessage req({CTCCPkType::ASK_FACTORYCONFIG, CTCCPkType::ASK_FACTORYCONFIG_CODE},
                   std::make_shared<UserData>(reqInfo));
 
@@ -565,7 +564,7 @@ bool CTCCClient::SendFactotyConfig() {
   std::vector<std::string> vecFiles;
   CTCCCenter::GetInstance().GetFactoryConfig(vecFiles);
   FactoryConfigInfo reqInfo;
-  reqInfo.SUID = CTCCCenter::GetInstance().GetCTCCConfig()->localInfoConf.SUID;
+  reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
   SoapMessage req({CTCCPkType::ASK_FACTORYCONFIG, CTCCPkType::ASK_FACTORYCONFIG_CODE},
                   std::make_shared<UserData>(reqInfo));
 

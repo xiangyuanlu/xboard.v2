@@ -11,6 +11,7 @@ using xbrother::transfer::ITransfer;
 
 class SnmpV3PingpongCommandExecutor : public CommandExecutor {
   public:
+  SnmpV3PingpongCommandExecutor();
   int Exec(ICommand& cmd, ITransfer& transfer) override;
 
   private:
@@ -21,4 +22,5 @@ class SnmpV3PingpongCommandExecutor : public CommandExecutor {
   CommandStatus Do(ICommand& cmd, ITransfer& transfer);
   std::mutex mtxWaits_;
   std::queue<int> waitQ_;
+  std::unique_ptr<PeriodCommandHandler> periodCommandHandler_;
 };

@@ -7,22 +7,22 @@
 #include "webservice/soap_server_option.h"
 
 struct SUInfoConf {
-  std::string FSUID;     // FSU ID号
-  std::string FSUIP;     // FSU的内网IP
-  std::string FSUMAC;    // FSU的MAC地址
-  std::string FSUVER;    // FSU版本号
+  std::string SUID;      // SU ID号
+  std::string SUIP;      // SU的内网IP
+  std::string SUMAC;     // SU的MAC地址
+  std::string SUVER;     // SU版本号
   std::string SiteID;    // 所属站点编码
   std::string SiteName;  // 设备所在的站点名称
-  std::string RoomID;    // FSU物理机房编码
+  std::string RoomID;    // SU物理机房编码
   std::string RoomName;  // 设备所在的机房名称
+  std::string ifcae;     //使用的网络接口名称
+  XPACK(O(ifcae));
 };
 
 struct DebugConf {
-  std::set<std::string> commandList;  //可以调试的报文类型
-  int debugInterval;                  //调试报文周期
-  int registerCycle;                  //注册失败时的注册周期
-  bool varifySign;                    //验证签名
-  XPACK(O(commandList, debugInterval, registerCycle, varifySign));
+  int registerCycle;  //注册失败时的注册周期
+  bool varifySign;    //验证签名
+  XPACK(O(registerCycle, varifySign));
 };
 
 struct AlarmConf {
@@ -42,5 +42,5 @@ struct HNEPConf {
   DebugConf debugConf;
   AlarmConf alarmConf;
   std::shared_ptr<SoapServerOption> serverOption;  //端口、路径、白名单
-  XPACK(O(commonConf, debugConf, alarmConf));
+  XPACK(O(commonConf, localInfoConf, debugConf, alarmConf));
 };

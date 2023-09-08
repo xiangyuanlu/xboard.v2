@@ -25,6 +25,13 @@ using namespace Snmp_pp;
 
 using defer = std::shared_ptr<void>;
 
+SnmpV3PingpongCommandExecutor::SnmpV3PingpongCommandExecutor() {
+  periodCommandHandler_ = std::make_unique<PeriodCommandHandler>();
+  periodCommandHandler_->RegisterCmdFunc([this](Command &command, XbrotherStatus sts) -> int {
+    return PushValue(command, sts); 
+  });
+}
+
 int SnmpV3PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   static int spc = 0;
   static int tbe = std::time(0);
@@ -308,6 +315,12 @@ int SnmpV3PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     command.xStsPrev_ = command.xSts_;
     if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
       PushValue(command, command.xSts_);
+      periodCommandHandler_->AddPeriodCommand(command);
+    }
+  } else {
+    // 一次性数据需要一个周期处理过程，防止单次失败丢失数据
+    if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      periodCommandHandler_->ProcPeriodCommand(command, command.xSts_);
     }
   }
 
