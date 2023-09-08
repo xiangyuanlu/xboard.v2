@@ -79,6 +79,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   int size = command.response_->buf.size();
   auto now = std::chrono::system_clock::now();
   auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+  auto collect_time = now_ms;
   auto sts_publish = sts;
   std::string ver;
   CollectConfig::Instance().ConfigGet("collect_rule", ver);
@@ -106,7 +107,13 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
           }
         }
 
+        if( sts == XbrotherStatus::StopCollect) {
+          collect_time = spot->last_collect_time;
+        }
+
         break;
+      } else {
+        spot->last_collect_time = collect_time;
       }
 
       if (spot->spot_parser_->Parse(buffer, size, result)) {
@@ -141,7 +148,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         break;
     }
 
-    valList.emplace_back(valueQuality, spot->spot_type, valueLable, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(now_ms), spot->id, sts_publish, spot->resource_id,
+    valList.emplace_back(valueQuality, spot->spot_type, valueLable,spot->data_ms/1000, spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts_publish, spot->resource_id,
                          spot->standard_id, valTxt);
   }
   if (valList.size() > 0) {

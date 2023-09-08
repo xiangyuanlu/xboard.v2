@@ -134,6 +134,8 @@ int IIOCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   auto& spotList = command.spots_;
   if (spotList.size() < 1) return 0;                                 //此命令无测点数据
   if (command.command_type_ == CommandType::WriteCommand) return 0;  //写命令不推送测点
+  auto now = std::chrono::system_clock::now();
+  auto collect_time = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
 
   for (auto& spot : spotList) {
     std::string valTxt;
@@ -148,7 +150,14 @@ int IIOCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         valTxt = std::get<2>(spot->lastValue_);
         break;
     }
-    valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, (sts == XbrotherStatus::Normal) ? valTxt : "-", sts, std::time(nullptr));
+
+    if( sts == XbrotherStatus::StopCollect) {
+      collect_time = spot->last_collect_time;
+    } else {
+      spot->last_collect_time = collect_time;
+    }
+
+    valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, (sts == XbrotherStatus::Normal) ? valTxt : "-", sts, collect_time/1000);
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();
