@@ -44,7 +44,6 @@ void CTCCDacMgr::Clear() {
 
 //获取所有门禁控制器下的门
 int CTCCDacMgr::GetAllDoor(DeviceList<SmartDoorDevice>& deviceList) {
-  // deviceList.devices.
   int ret = 0;
   for (auto& ridPair : m_idMap.m_rid2did) {
     AdvanceInfo req;
@@ -56,10 +55,10 @@ int CTCCDacMgr::GetAllDoor(DeviceList<SmartDoorDevice>& deviceList) {
     HttpDacResponse<> msg;
     if (dac_convert::String2DoorInfo(resp, msg, deviceDoorInfo.SmartDoorValue)) {
       deviceDoorInfo.ID = ridPair.second;
-      deviceDoorInfo.DoorMaxNo = std::to_string(deviceDoorInfo.SmartDoorValue.size());
+      deviceDoorInfo.DoorMaxNo = deviceDoorInfo.SmartDoorValue.size();
       deviceList.devices.push_back(deviceDoorInfo);
     } else {
-      Error("bnorth: get door:decice = {}  error,err_code = {},err_msg = {}", ridPair.first, msg.err_code, msg.err_msg);
+      Error("bnorth: get door:decice={} error, err_code={}, err_msg={}", ridPair.first, msg.err_code, msg.err_msg);
     }
   }
   return ret;
@@ -111,42 +110,36 @@ bool CTCCDacMgr::SetSmartDoor(const SetSmartDoorInfo& reqInfo) {
 
 //获取门禁卡(授权信息)
 bool CTCCDacMgr::GetSmartDoorUser(const GetSmartDoorUserInfo& reqInfo) {
-  //直接从配置文件拿
-  SendSmartDoorUserInfo sendInfo;
-  sendInfo.SUID = reqInfo.SUID;
-  sendInfo.ActionID = reqInfo.ActionID;
-  sendInfo.DeviceID = reqInfo.DeviceID;
-
-  m_cardMgr.GetAllCardFromDeviceID(sendInfo.DeviceID, sendInfo.SDoorAuthDataList);
-  sendInfo.EndNumber = sendInfo.SDoorAuthDataList.size();
-  sendInfo.IsComplete = 1;
-  return true;
-
-  /*//转化成相应的门禁请求数据，添加回调
+  //转化成相应的门禁请求数据，添加回调
   AdvanceInfo req;
-  std::string deviceID = m_idMap.Did2Rid(reqInfo.DeviceID);
-  if (deviceID.empty()) {
-    Error("bnorth:deviceID = {} is not found !", setInfo.Device.ID);
-    return fasle;
+  std::string targetDacRid;
+  if (!m_idMap.Did2Rid(reqInfo.DeviceID, targetDacRid)) {
+    Error("bnorth: target Dac-Device deviceID = {} not exist!", reqInfo.DeviceID);
+    return false;
   }
- dac_convert::GetDoorCard(deviceID, req);
- auto onResponse = [reqInfo](const AdvanceInfo& resp) {
-   // TODO验证json格式
-   HttpDacResponse<std::vector<HttpDACCard>> httpResp;
-   xpack102::json::decode(resp.body, httpResp);
-   SendSmartDoorUserInfo sendInfo;
-   sendInfo.SUID = reqInfo.SUID;
-   sendInfo.ActionID = reqInfo.ActionID;
-   sendInfo.DeviceID = reqInfo.Device.ID;
-   // TODO:转化报文内容
-   if (HTTP_DAC_SUCCESS == httpResp.err_code) {
-   }
-   //发送给每个客户端
-   for (auto clientPair : m_context->clientMgr->GetAllClients()) {
-     clientPair.second->SendSmartDoorUser(sendInfo);
-   }
- };
- return AddAsyncDacRequest({req, onResponse});*/
+  dac_convert::GetDoorCard(targetDacRid, req);
+  auto onResponse = [this, reqInfo](const AdvanceInfo& resp) {
+    HttpDacResponse<std::vector<HttpDACCard>> httpResp;
+    xpack102::json::decode(resp.body, httpResp);
+
+    SendSmartDoorUserInfo sendInfo;
+    sendInfo.SUID = reqInfo.SUID;
+    sendInfo.ActionID = reqInfo.ActionID;
+    sendInfo.DeviceID = reqInfo.DeviceID;
+    //使用从门禁控制器获取的卡信息矫正B接口的卡信息
+    for (auto& dacCard : httpResp.data) {
+      //只返回同时存在于两个模块中的
+      SCardAuth sCard;
+      if (m_cardMgr.GetCard(sendInfo.DeviceID, dacCard.card_no, sCard)) sendInfo.SDoorAuthDataList.emplace_back(sCard);
+    }
+    sendInfo.EndNumber = sendInfo.SDoorAuthDataList.size();
+    sendInfo.IsComplete = 1;
+    //发送给每个客户端
+    for (auto clientPair : m_context->clientMgr->GetAllClients()) {
+      clientPair.second->SendSmartDoorUser(sendInfo);
+    }
+  };
+  return AddAsyncDacRequest({req, onResponse});
 }
 
 void CTCCDacMgr::StartEventThreads() {
