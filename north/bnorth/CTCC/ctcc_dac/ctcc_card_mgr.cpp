@@ -9,7 +9,8 @@
 
 #include "pkg/util/file/file.h"
 #include "pkg/util/log/log.h"
-#include "pkg/util/system/system.h"
+// #include "pkg/util/system/system.h"
+#include "pkg/util/time/x_format.h"
 
 namespace xbrother {
 namespace xboard {
@@ -132,7 +133,8 @@ bool CTCCCardMgr::RemoveExpiedCard() {
   auto curTime = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
   for (auto it = m_id2Card.begin(); it != m_id2Card.end();) {
     auto timeStr = it->second.EndDate;
-    auto timeStamp = xbrother::util::String2Timestamp(timeStr);
+    // auto timeStamp = xbrother::util::String2Timestamp(timeStr);
+    auto timeStamp = xbrother::util::Str2UnixTime(timeStr, "%d-%d-%d %d:%d:%d");
     if (curTime >= timeStamp) {
       auto reID = it->first.substr(0, it->first.find("-"));
       m_delCardFunc(reID, it->second.CardCode);
@@ -224,7 +226,8 @@ time_t CTCCCardMgr::GetNearesExpiedTime() {
   std::time_t nearesExpiedTime = std::numeric_limits<std::time_t>::max();
   auto curTime = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
   for (auto &[key, card] : m_id2Card) {
-    auto timeStamp = xbrother::util::String2Timestamp(card.EndDate);
+    // auto timeStamp = xbrother::util::String2Timestamp(card.EndDate);
+    auto timeStamp = xbrother::util::Str2UnixTime(card.EndDate, "%d-%d-%d %d:%d:%d");
     nearesExpiedTime = std::min(nearesExpiedTime, timeStamp);
   }
   return nearesExpiedTime - curTime;
