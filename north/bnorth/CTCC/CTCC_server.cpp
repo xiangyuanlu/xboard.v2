@@ -646,6 +646,7 @@ std::shared_ptr<UserData> CTCCServer::SetSmartDoor(const std::shared_ptr<UserDat
   } else {
     respInfo.Result = EnumResult::FAILURE;
     respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
+    respInfo.FailureCause = "SmartDoor params error";
   }
 
   return std::make_shared<UserData>(respInfo);

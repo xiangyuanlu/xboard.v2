@@ -53,61 +53,7 @@ bool GetDoorCard(const std::string& reID, AdvanceInfo& advanceInfo) {
   return true;
 }
 
-bool AddUserRequest(const std::string& reID, const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {
-  //     {
-  //     "param": "xxx"(门禁控制器设备resource_id),
-  //     "url": "dac/add_card",
-  //     "requestBody": {
-  //         "card_no": "288939465111",
-  //         "password": "1234",
-  //         "user_name": "zhangsan",
-  //         "card_flag": 0,
-  //         "group_no": 0,
-  //         "door": [
-  //             1,
-  //             2
-  //         ]
-  //     }
-  // }
-  if (reID.empty() || setInfo.Device.SDoorAuthData.empty()) return false;
-  auto oneCard = setInfo.Device.SDoorAuthData.front();
-  //卡号必须由数字组成
-
-  //需要是适配多张卡同时添加
-  HttpDACCard addCard;
-  advanceInfo.resourceID = reID;
-  advanceInfo.url = DacRequestURL::ADD_CARD;
-
-  addCard.door.push_back(atoi(oneCard.DoorNo.c_str()));
-  addCard.user_name = "admin";
-  addCard.password = "123456";
-  addCard.card_flag = CardFlag::NORMAL;
-  addCard.group_no = 0;  //默认0号
-  addCard.card_no = oneCard.CardCode;
-  advanceInfo.body = xpack102::json::encode(addCard);
-  return true;
-}
-
-bool RemoveUserRequest(const std::string& reID, const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {
-  //     {
-  //     "param": "xxx"(门禁控制器设备resource_id),
-  //     "url": "dac/delete_card",
-  //     "requestBody": {
-  //         "card_no": "288939465111"
-  //     }
-  // }
-  //需要是适配多张卡同时删除，需要发多个删除指令
-  if (reID.empty() || setInfo.Device.SDoorAuthData.empty()) return false;
-  advanceInfo.resourceID = reID;
-  advanceInfo.url = DacRequestURL::DEL_CARD;
-  DelCard delCard;
-  // todo
-  delCard.card_no = setInfo.Device.SDoorAuthData.front().CardCode;
-  advanceInfo.body = xpack102::json::encode(delCard);
-  return true;
-}
-
-bool SetDoorStateRequest(const std::string& reID, const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {
+bool SetDoorStateRequest(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {
   //     {
   //     "param": "xxx"(门禁控制器设备resource_id),
   //     "url": "dac/set_door_state",
@@ -120,9 +66,8 @@ bool SetDoorStateRequest(const std::string& reID, const SetSmartDoorInfo& setInf
   //         }（控制门1打开）
   //     ]
   // }
-  if (reID.empty() || setInfo.Device.SDoorAuthData.empty()) return false;
-  advanceInfo.resourceID = reID;
   advanceInfo.url = DacRequestURL::SET_DOOR_STATE;
+
   ControlDoors controls;
   for (auto& controlInfo : setInfo.Device.SDoorAuthData) {
     DoorInfo doorInfo;
@@ -144,13 +89,11 @@ bool SetDoorStateRequest(const std::string& reID, const SetSmartDoorInfo& setInf
   return true;
 }
 
-bool ResetRequest(const std::string& reID, const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {
+bool ResetRequest(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {
   //     {
   //     "param": "xxx"(门禁控制器设备resource_id),
   //     "url": "dac/clean_device"
   // }
-  if (reID.empty() || setInfo.Device.SDoorAuthData.empty()) return false;
-  advanceInfo.resourceID = reID;
   advanceInfo.url = DacRequestURL::CLEAN_DEVICE;
   return true;
 }
@@ -248,10 +191,7 @@ void DacRecord2SDoorEvent(const DacRecord& sourceData, SDoorEvent& targetData) {
   }
   // TODO:CardCode、CardNumber和card_no的转换
   //卡号card_no不为-才给CardCode、CardNumber赋值
-  if (sourceData.card_no.size() > 1) {
-    targetData.CardCode = sourceData.card_no;
-    targetData.CardNumber = sourceData.card_no;
-  }
+  if (sourceData.card_no.size() > 1) targetData.CardNumber = sourceData.card_no;
 
   targetData.DoorNo = std::to_string(sourceData.door);
   targetData.EventTime = sourceData.time;

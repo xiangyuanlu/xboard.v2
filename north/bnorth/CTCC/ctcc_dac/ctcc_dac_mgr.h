@@ -55,6 +55,12 @@ class CTCCDacMgr : public DacMgr {
 
   bool AdvanceInfo2SendDoorEventInfo(const AdvanceInfo& advanceInfo, SendDoorEventInfo& reqInfo);
 
+  bool SetSmartDoorInfo2AddCard(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo);
+
+  bool SetSmartDoorInfo2RemoveCard(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo);
+
+  bool ValidCardNumber(const std::string& cardNumber);
+
   int DelExpiedCard(const std::string& deviceID, const std::string& cardNo);  //删除过期的卡
 
   void SetDefaultTimeGroup();  //设置一个默认的全天年时间组
@@ -72,6 +78,8 @@ class CTCCDacMgr : public DacMgr {
   std::atomic<bool> m_runFlag;       //运行标识
   std::mutex m_runMtx;               //运行状态锁
   std::condition_variable m_runVar;  //运行状态条件变量
+
+  std::size_t m_maxCardNumberSize;  //卡号字符串的最大长度
 };
 
 }  // namespace xboard
