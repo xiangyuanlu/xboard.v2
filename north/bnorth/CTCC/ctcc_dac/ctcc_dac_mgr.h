@@ -59,6 +59,9 @@ class CTCCDacMgr : public DacMgr {
 
   void SetDefaultTimeGroup();  //设置一个默认的全天年时间组
 
+  bool SetValidDoorState(const std::string& reID, const SetSmartDoorInfo& setInfo,
+                         AdvanceInfo& advanceInfo);  //只对有效的报文设置门状态
+
  private:
   CTCCContext* m_context;
 

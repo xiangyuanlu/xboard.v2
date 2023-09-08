@@ -117,6 +117,15 @@ bool CTCCCardMgr::GetCard(const std::string &deviceID, const std::string &cardCo
   return false;
 }
 
+bool CTCCCardMgr::ValidCard(const std::string &deviceID, const std::string &cardCode, const std::string &doorNo) {
+  std::unique_lock<std::mutex> lock(m_cardOpMtx);
+  auto it = m_id2Card.find(deviceID + "-" + cardCode);
+  if (it == m_id2Card.end()) return false;
+  if (it->second.DoorNo != doorNo) return false;
+
+  return true;
+}
+
 bool CTCCCardMgr::GetAllCardFromDeviceID(const std::string &deviceID, std::vector<SCardAuth> &cardList) {
   std::unique_lock<std::mutex> lock(m_cardOpMtx);
   for (auto &card : m_id2Card) {

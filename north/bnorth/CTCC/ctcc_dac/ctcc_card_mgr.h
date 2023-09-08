@@ -25,6 +25,7 @@ class CTCCCardMgr {
   bool UpdateCard(const std::string &deviceID, const SCardAuth &card);
   bool ClearCard(const std::string &deviceID);
   bool GetCard(const std::string &deviceID, const std::string &cardCode, SCardAuth &card);
+  bool ValidCard(const std::string &deviceID, const std::string &cardCode, const std::string &doorNo);  //是否是有效卡
   bool ParseFromFile(const std::string &cfgPath);
   bool GetAllCardFromDeviceID(const std::string &deviceID, std::vector<SCardAuth> &cardList);
   void SetDelCardCallBack(DelCradFunc func);

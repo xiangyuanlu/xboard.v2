@@ -239,7 +239,7 @@ bool CTCCDacMgr::SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, A
   }
 
   if (setInfo.ActionType == ActionTypeStr::OPEN || setInfo.ActionType == ActionTypeStr::CLOSE) {
-    return dac_convert::SetDoorStateRequest(targetDacRid, setInfo, advanceInfo);
+    return SetValidDoorState(targetDacRid, setInfo, advanceInfo);
   } else if (setInfo.ActionType == ActionTypeStr::RESET) {
     return dac_convert::ResetRequest(targetDacRid, setInfo, advanceInfo);
   } else if (setInfo.ActionType == ActionTypeStr::ADDUSER) {
@@ -251,6 +251,39 @@ bool CTCCDacMgr::SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, A
   }
   Error("bnorth: SetSmartDoorInfo param error! ActionType = {}", setInfo.ActionType);
   return false;
+}
+
+bool CTCCDacMgr::SetValidDoorState(const std::string& reID, const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {
+  if (reID.empty() || setInfo.Device.SDoorAuthData.empty()) return false;
+  advanceInfo.resourceID = reID;
+  advanceInfo.url = DacRequestURL::SET_DOOR_STATE;
+  ControlDoors controls;
+  bool success = false;
+  for (auto& controlInfo : setInfo.Device.SDoorAuthData) {
+    if (!m_cardMgr.ValidCard(setInfo.Device.ID, controlInfo.CardCode, controlInfo.DoorNo)) {
+      Error("bnorth: invalid card. msg:deviceID={},cardCode={},doorNo={}", setInfo.Device.ID, controlInfo.CardCode,
+            controlInfo.DoorNo);
+      continue;
+    }
+
+    DoorInfo doorInfo;
+    if (setInfo.ActionType == ActionTypeStr::OPEN)
+      doorInfo.state = DoorState::OPEN;
+    else if (setInfo.ActionType == ActionTypeStr::CLOSE)
+      doorInfo.state = DoorState::CLOSE;
+
+    doorInfo.open_method = OpenMetlod::PLATFORM;
+    doorInfo.block = DoorBlock::NOT_BLOCK;
+    doorInfo.door = std::atoi(controlInfo.DoorNo.c_str());
+    controls.doorStates.push_back(doorInfo);
+    success = true;
+  }
+  // advanceInfo.body = xpack102::json::encode(controls);
+  auto strJS = xpack102::json::encode(controls);
+  nlohmann::json js = nlohmann::json::parse(strJS);
+  auto bodyJs = js["doorStates"];
+  advanceInfo.body = bodyJs.dump();
+  return success;
 }
 
 bool CTCCDacMgr::AdvanceInfo2SendDoorEventInfo(const AdvanceInfo& advanceInfo, SendDoorEventInfo& reqInfo) {
