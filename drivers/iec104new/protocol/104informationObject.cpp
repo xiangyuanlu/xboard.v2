@@ -46,6 +46,47 @@ uint64_t CP56Time2aToMsTimestamp(const std::vector<uint8_t>& cp56time2a) {
   return timestampMs;
 }
 
+void setCP56Time2aFromMsTimestamp(std::vector<uint8_t>& self, uint64_t timestamp) {
+  self.resize(7, 0);
+  time_t timeval = timestamp / 1000;
+  int msPart = timestamp % 1000;
+  struct tm tmTime;
+  gmtime_r(&timeval, &tmTime);
+
+  // setMillisecond
+  int millies = self[0] + (self[1] * 0x100);
+  millies = millies - (millies % 1000);
+  millies = millies + msPart;
+  self[0] = (uint8_t)(millies & 0xff);
+  self[1] = (uint8_t)((millies / 0x100) & 0xff);
+
+  // set second
+  millies = self[0] + (self[1] * 0x100);
+  int msvalue = millies % 1000;
+  millies = (tmTime.tm_sec * 1000) + msvalue;
+  self[0] = (uint8_t)(millies & 0xff);
+  self[1] = (uint8_t)((millies / 0x100) & 0xff);
+
+  // set minute
+  self[2] = (uint8_t)((self[2] & 0xc0) | (tmTime.tm_min & 0x3f));
+
+  // set hour
+  self[3] = (uint8_t)((self[3] & 0xe0) | (tmTime.tm_hour & 0x1f));
+
+  // set DayofMonth
+  self[4] = (uint8_t)((self[4] & 0xe0) + (tmTime.tm_mday & 0x1f));
+
+  // set day of week 0=no present
+  self[4] = (uint8_t)((self[4] & 0x1f) | ((0 & 0x07) << 5));
+
+  // set mouth
+  self[5] = (uint8_t)((self[5] & 0xf0) + ((tmTime.tm_mon + 1) & 0x0f));
+
+  // set year
+  int yearValue = tmTime.tm_year % 100;
+  self[6] = (uint8_t)((self[6] & 0x80) + (yearValue & 0x7f));
+}
+
 int64_t getTimestampMs() {
   auto tp = std::chrono::time_point_cast<std::chrono::milliseconds>(
       std::chrono::system_clock::now());
@@ -75,6 +116,10 @@ void InformationObject::encodeBase(IEC104frame& frame, const CS101_AppLayerParam
     if (param.sizeOfIOA > 2)
       frame.setNextByte((uint8_t)((this->addr / 0x10000) & 0xff));
   }
+}
+
+bool InformationObject::encode(IEC104frame& frame, CS101_AppLayerParameters& param, bool isSequence) {
+  return false;
 }
 
 SinglePoint::SinglePoint(int ioa, bool value, QualityDescriptor quality) {

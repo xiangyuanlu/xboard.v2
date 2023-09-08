@@ -126,6 +126,9 @@ class IEC104Model {
   //电能脉冲召唤命令
   bool sendCounterInterrogationCommand(CS101_CauseOfTransmission cot, int ca, uint8_t qcc);
 
+  //控制通用命令
+  bool sendProcessCommandEx(CS101_CauseOfTransmission cot, int ca, std::shared_ptr<InformationObject> sc);
+
   //单点读
   bool sendReadCommand(int ca, int ioa);
 
@@ -138,10 +141,17 @@ class IEC104Model {
   //带CP56Time2a时标的测试命令,tsc:测试顺序号，控制站可以选择为任意值，响应的tsc必须与请求的相匹配
   bool sendTestCommandWithTimestamp(int ca, uint16_t tsc, sCP56Time2a& timestamp);
 
-  int64_t getTimeMsNow();
+  static int64_t getTimeMsNow();
+
+  int control(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value);
 
   //解析I帧
   bool pushVaule(std::shared_ptr<IEC104ASDU> asdu);
+
+  void translateQuality(const uint8_t& originQuality, XbrotherValueQuality& quality, XbrotherValueLable& lable);
+
+  //根据写测点构建命令InformationObject
+  std::shared_ptr<InformationObject> creatCommandBySpot(std::shared_ptr<Spot> spot, const std::variant<int64_t, double, std::string>& value);
 
   ~IEC104Model();
 };

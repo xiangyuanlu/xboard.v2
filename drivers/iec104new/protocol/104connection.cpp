@@ -1,12 +1,17 @@
 
 #include "104connection.h"
 
+#include <absl/strings/numbers.h>
+#include <absl/strings/str_split.h>
+#include <absl/strings/strip.h>
+#include <config/collect_config.h>
 #include <spdlog/fmt/fmt.h>
 
 #include <iostream>
 
 #include "cstring"
 #include "iec104board.h"
+#include "iec104commandBuilder.h"
 #include "pkg/util/log/log.h"
 #include "spot_value_manager.h"
 struct CS104_APCIParameters defaultAPCIParameters = {
@@ -128,9 +133,11 @@ void IEC104Model::resetConnection() {
   oldestSentASDU = -1;
   newestSentASDU = -1;
 
-  if (sentASDUs.empty()) {
-    maxSentASDUs = parameters->k;
+  if (!sentASDUs.empty()) {
+    std::queue<SentASDU> emptyQueue;
+    std::swap(sentASDUs, emptyQueue);
   }
+  maxSentASDUs = parameters->k;
 
   sentTestFrames = 0;
   uMessageTimeout = 0;
@@ -278,12 +285,12 @@ std::shared_ptr<CS104_APCIParameters> IEC104Model::getAPCIParameters() {
 }
 
 int IEC104Model::writeToConnect(uint8_t* buffer, int size) {
-  printf("sendBuf: ");
-  int i;
-  for (i = 0; i < size; i++) {
-    printf("%02x ", buffer[i]);
-  }
-  printf("\n");
+  // printf("sendBuf: ");
+  // int i;
+  // for (i = 0; i < size; i++) {
+  //   printf("%02x ", buffer[i]);
+  // }
+  // printf("\n");
   return Socket_write(safeSocket.get(), buffer, size);
 }
 
@@ -383,12 +390,12 @@ bool IEC104Model::checkMessage(uint8_t* buffer, int size) {
 
     printf("Received I frame: N(S) = %i N(R) = %i\n", frameSendSequenceNumber, frameRecvSequenceNumber);
 
-    int i;
-    printf("sendBuf: ");
-    for (i = 0; i < size; i++) {
-      printf("%02x ", buffer[i]);
-    }
-    printf("\n");
+    // int i;
+    // printf("Received: ");
+    // for (i = 0; i < size; i++) {
+    //   printf("%02x ", buffer[i]);
+    // }
+    // printf("\n");
 
     //检查对方的发送序号是否有效
     if (frameSendSequenceNumber != receiveCount) {
@@ -656,6 +663,13 @@ bool IEC104Model::sendCounterInterrogationCommand(CS101_CauseOfTransmission cot,
   return sendASDUInternal(frame);
 }
 
+bool IEC104Model::sendProcessCommandEx(CS101_CauseOfTransmission cot, int ca, std::shared_ptr<InformationObject> sc) {
+  auto frame = IEC104frame();
+  frame.init(*appLayerParamters, sc->type, 1 /*连续：false,个数： 1*/, cot, ca);
+  sc->encode(frame, *appLayerParamters, false);
+  return sendASDUInternal(frame);
+}
+
 bool IEC104Model::sendReadCommand(int ca, int ioa) {
   auto frame = IEC104frame();
   frame.init(*appLayerParamters, C_RD_NA_1, 1, CS101_COT_REQUEST, ca);
@@ -716,12 +730,63 @@ int64_t IEC104Model::getTimeMsNow() {
   return tmp.count();
 }
 
+int IEC104Model::control(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value) {
+  auto temBoard = mboard.lock();
+  auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(temBoard);
+  if (iec104Board == nullptr) {
+    Error("Board {} control failed,translate to IEC104Board failed", temBoard->board_info_->resource_id);
+  }
+  auto writeSpots = iec104Board->getWriteSpots();
+  if (writeSpots.find(spot_id) != writeSpots.end()) {
+    std::shared_ptr<InformationObject> io = creatCommandBySpot(writeSpots[spot_id], value);
+    if (io == nullptr)
+      return -1;
+    if (sendProcessCommandEx(CS101_COT_ACTIVATION, addr, io)) {
+      Info("board {} spot: {} control value :{} send success",
+           temBoard->board_info_->resource_id, spot_id, std::get<2>(value));
+      return SUCCESS_X;
+    } else {
+      Info("board {} spot: {} control value :{} failed,send error",
+           temBoard->board_info_->resource_id, spot_id, std::get<2>(value));
+      return -1;
+    }
+  }
+
+  //兼容传入的spotid为标准化id
+  std::vector<std::string> vec = absl::StrSplit(spot_id, "_");
+  if (vec.size() >= 5) {
+    std::string standID = vec[2] + "_" + vec[3] + "_" + vec[4];
+    for (auto& par : writeSpots) {
+      if (par.second->standard_id == standID) {
+        std::shared_ptr<InformationObject> io = creatCommandBySpot(par.second, value);
+        if (io == nullptr)
+          return -1;
+
+        if (sendProcessCommandEx(CS101_COT_ACTIVATION, addr, io)) {
+          Info("board {} spot: {} control value :{} send success",
+               temBoard->board_info_->resource_id, spot_id, std::get<2>(value));
+          return SUCCESS_X;
+        } else {
+          Info("board {} spot: {} control value :{} failed,send error",
+               temBoard->board_info_->resource_id, spot_id, std::get<2>(value));
+          return -1;
+        }
+      }
+    }
+  }
+  return -1;
+}
+
 bool IEC104Model::pushVaule(std::shared_ptr<IEC104ASDU> asdu) {
   auto temBoard = mboard.lock();
   auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(temBoard);
   if (iec104Board == nullptr) {
     return false;
   }
+
+  //获取采集逻辑
+  std::string ver;
+  CollectConfig::Instance().ConfigGet("collect_rule", ver);
 
   //依次取出报文中的数据并推送
   int numOfValues = asdu->getNumberOfElements();
@@ -737,8 +802,32 @@ bool IEC104Model::pushVaule(std::shared_ptr<IEC104ASDU> asdu) {
     if (par == readSpots.end())
       continue;
     auto value = io->getValue();
+    //品质和标签
+    XbrotherValueQuality quality = XbrotherValueQuality::Invaild;
+    XbrotherValueLable lable = XbrotherValueLable::NoLable;
+
+    XbrotherStatus sts = XbrotherStatus::Normal;
+
     //解析测点
-    par->second->spot_parser_->Parse(NULL, 0, value);
+    if (par->second->spot_parser_->Parse(NULL, 0, value)) {
+      std::lock_guard<std::mutex> lock(par->second->mtxVal_);
+      par->second->lastValue_ = value;
+      par->second->data_ms = io->getTimestampOfIO();
+      translateQuality(io->getQuality(), quality, lable);
+    } else {
+      //解析失败，旧模式值为无效，新模式值为旧值
+      std::lock_guard<std::mutex> lock(par->second->mtxVal_);
+      quality = XbrotherValueQuality::Invaild;
+      value = temBoard->break_off_value_;
+      if (ver == "new") {
+        //新采集逻辑显示最后采集到的值
+        value = par->second->lastValue_;
+        if (par->second->lastValue_ != temBoard->break_off_value_) {
+          quality = XbrotherValueQuality::OldData;
+        }
+      }
+      sts = XbrotherStatus::ErrorData;
+    }
     std::string valTxt;
     switch (value.index()) {
       case 0:
@@ -752,32 +841,8 @@ bool IEC104Model::pushVaule(std::shared_ptr<IEC104ASDU> asdu) {
         break;
     }
 
-    //品质和标签
-    XbrotherValueQuality quality = XbrotherValueQuality::Good;
-    XbrotherValueLable lable = XbrotherValueLable::NoLable;
-    switch (io->getQuality()) {
-      case IEC60870_QUALITY_RESERVED:
-      case IEC60870_QUALITY_GOOD:
-        quality = XbrotherValueQuality::Good;
-        break;
-      case IEC60870_QUALITY_ELAPSED_TIME_INVALID:
-      case IEC60870_QUALITY_INVALID:
-      case IEC60870_QUALITY_NON_TOPICAL:
-        quality = XbrotherValueQuality::Invaild;
-        break;
-      case IEC60870_QUALITY_OVERFLOW:
-        quality = XbrotherValueQuality::OutOfRange;
-        break;
-      case IEC60870_QUALITY_SUBSTITUTED:
-        lable = XbrotherValueLable::Substitute;
-        break;
-      case IEC60870_QUALITY_BLOCKED:
-        lable = XbrotherValueLable::Blocked;
-      default:
-        break;
-    }
-    spotValues.emplace_back(quality, par->second->spot_type, lable, io->getTimestampOfIO() / 1000, io->getTimestampOfIO(), getTimeMsNow(),
-                            par->second->id, XbrotherStatus::Normal, par->second->resource_id, par->second->standard_id, valTxt);
+    spotValues.emplace_back(quality, par->second->spot_type, lable, io->getTimestampOfIO() / 1000, par->second->data_ms, getTimeMsNow(),
+                            par->second->id, sts, par->second->resource_id, par->second->standard_id, valTxt);
     if (spotValues.size() > 0) {
       if (iec104Board != nullptr) {
         SpotValue brdVal;
@@ -789,4 +854,177 @@ bool IEC104Model::pushVaule(std::shared_ptr<IEC104ASDU> asdu) {
       }
     }
   }
+}
+
+void IEC104Model::translateQuality(const uint8_t& originQuality, XbrotherValueQuality& quality, XbrotherValueLable& lable) {
+  switch (originQuality) {
+    case IEC60870_QUALITY_RESERVED:
+    case IEC60870_QUALITY_GOOD:
+      quality = XbrotherValueQuality::Good;
+      break;
+    case IEC60870_QUALITY_ELAPSED_TIME_INVALID:
+    case IEC60870_QUALITY_INVALID:
+    case IEC60870_QUALITY_NON_TOPICAL:
+      quality = XbrotherValueQuality::Invaild;
+      break;
+    case IEC60870_QUALITY_OVERFLOW:
+      quality = XbrotherValueQuality::OutOfRange;
+      break;
+    case IEC60870_QUALITY_SUBSTITUTED:
+      lable = XbrotherValueLable::Substitute;
+      break;
+    case IEC60870_QUALITY_BLOCKED:
+      lable = XbrotherValueLable::Blocked;
+      break;
+    default:
+      quality = XbrotherValueQuality::Good;
+      break;
+  }
+}
+
+std::shared_ptr<InformationObject> IEC104Model::creatCommandBySpot(std::shared_ptr<Spot> spot, const std::variant<int64_t, double, std::string>& value) {
+  auto iec104Spot = std::dynamic_pointer_cast<IEC104Spot>(spot);
+  std::shared_ptr<InformationObject> io = nullptr;
+  switch (iec104Spot->type) {
+    case C_SC_NA_1: {
+      bool paramValue;
+      std::string valString = std::get<2>(value);
+      if (absl::SimpleAtob(valString, &paramValue) == true) {
+        io = std::make_shared<SingleCommand>(iec104Spot->ioa, paramValue, false, 0);
+      }
+    } break;
+    case C_DC_NA_1: {
+      int paramValue;
+      std::string valString = std::get<2>(value);
+      if (absl::SimpleAtoi(valString, &paramValue) == true) {
+        io = std::make_shared<DoubleCommand>(iec104Spot->ioa, paramValue, false, 0);
+      }
+
+    } break;
+
+    case C_SC_TA_1: {
+      bool paramValue;
+      std::string valString = std::get<2>(value);
+      if (absl::SimpleAtob(valString, &paramValue) == true) {
+        std::vector<uint8_t> cp56;
+        setCP56Time2aFromMsTimestamp(cp56, IEC104Model::getTimeMsNow());
+        io = std::make_shared<SingleCommandWithCP52Time2a>(iec104Spot->ioa, paramValue, false, 0, cp56);
+      }
+    } break;
+
+    case C_DC_TA_1: {
+      int paramValue;
+      std::string valString = std::get<2>(value);
+      if (absl::SimpleAtoi(valString, &paramValue) == true) {
+        std::vector<uint8_t> cp56;
+        setCP56Time2aFromMsTimestamp(cp56, IEC104Model::getTimeMsNow());
+        io = std::make_shared<DoubleCommandWithCP52Time2a>(iec104Spot->ioa, paramValue, false, 0, cp56);
+      }
+    } break;
+
+    case C_RC_NA_1: {
+      int paramValue;
+      std::string valString = std::get<2>(value);
+      if (absl::SimpleAtoi(valString, &paramValue) == true) {
+        io = std::make_shared<StepCommand>(iec104Spot->ioa, paramValue, false, 0);
+      }
+
+    } break;
+
+    case C_RC_TA_1: {
+      int paramValue;
+      std::string valString = std::get<2>(value);
+      if (absl::SimpleAtoi(valString, &paramValue) == true) {
+        std::vector<uint8_t> cp56;
+        setCP56Time2aFromMsTimestamp(cp56, IEC104Model::getTimeMsNow());
+        io = std::make_shared<StepCommandWithCP52Time2a>(iec104Spot->ioa, paramValue, false, 0, cp56);
+      }
+    } break;
+
+    case C_SE_NA_1: {
+      float paramValue;
+      std::string valString = std::get<2>(value);
+      if (absl::SimpleAtof(valString, &paramValue) == true) {
+        io = std::make_shared<SetpointCommandNormalized>(iec104Spot->ioa, paramValue, false, 0);
+      }
+    } break;
+
+    case C_SE_NB_1: {
+      int paramValue;
+      std::string valString = std::get<2>(value);
+      if (absl::SimpleAtoi(valString, &paramValue) == true) {
+        io = std::make_shared<SetpointCommandScaled>(iec104Spot->ioa, paramValue, false, 0);
+      }
+
+    } break;
+
+    case C_SE_NC_1: {
+      float paramValue;
+      std::string valString = std::get<2>(value);
+      if (absl::SimpleAtof(valString, &paramValue) == true) {
+        io = std::make_shared<SetpointCommandShort>(iec104Spot->ioa, paramValue, false, 0);
+      }
+
+    } break;
+
+    case C_BO_NA_1: {
+      uint32_t paramValue;
+      std::string valString = std::get<2>(value);
+      if (absl::SimpleAtoi(valString, &paramValue) == true) {
+        io = std::make_shared<Bitstring32Command>(iec104Spot->ioa, paramValue);
+      }
+
+    } break;
+
+    case C_SE_TA_1: {
+      float paramValue;
+      std::string valString = std::get<2>(value);
+      if (absl::SimpleAtof(valString, &paramValue) == true) {
+        std::vector<uint8_t> cp56;
+        setCP56Time2aFromMsTimestamp(cp56, IEC104Model::getTimeMsNow());
+        io = std::make_shared<SetpointCommandNormalizedWithCP56Time2a>(iec104Spot->ioa, paramValue, false, 0, cp56);
+      }
+
+    } break;
+
+    case C_SE_TB_1: {
+      int paramValue;
+      std::string valString = std::get<2>(value);
+      if (absl::SimpleAtoi(valString, &paramValue) == true) {
+        std::vector<uint8_t> cp56;
+        setCP56Time2aFromMsTimestamp(cp56, IEC104Model::getTimeMsNow());
+        io = std::make_shared<SetpointCommandScaledWithCP56Time2a>(iec104Spot->ioa, paramValue, false, 0, cp56);
+      }
+    } break;
+
+    case C_SE_TC_1: {
+      float paramValue;
+      std::string valString = std::get<2>(value);
+      if (absl::SimpleAtof(valString, &paramValue) == true) {
+        std::vector<uint8_t> cp56;
+        setCP56Time2aFromMsTimestamp(cp56, IEC104Model::getTimeMsNow());
+        int64_t a = IEC104Model::getTimeMsNow();
+        std::cout << a << std::endl;
+
+        io = std::make_shared<SetpointCommandShortWithCP56Time2a>(iec104Spot->ioa, paramValue, false, 0, cp56);
+      }
+    } break;
+
+    case C_BO_TA_1: {
+      uint32_t paramValue;
+      std::string valString = std::get<2>(value);
+      if (absl::SimpleAtoi(valString, &paramValue) == true) {
+        std::vector<uint8_t> cp56;
+        setCP56Time2aFromMsTimestamp(cp56, IEC104Model::getTimeMsNow());
+        io = std::make_shared<Bitstring32CommandWithCP56Time2a>(iec104Spot->ioa, paramValue, cp56);
+      }
+    } break;
+
+    default:
+      break;
+  }
+  return io;
+}
+
+IEC104Model::~IEC104Model() {
 }

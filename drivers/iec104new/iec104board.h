@@ -13,14 +13,16 @@ class IEC104Board : public Board {
   int testIedConnect();
 
   void addReadSpot(int addr, std::shared_ptr<Spot> spotinfo);
-  void addWriteSpot(int addr, std::shared_ptr<Spot> spotinfo);
+  void addWriteSpot(std::string resourceID, std::shared_ptr<Spot> spotinfo);
 
   int getDebugInfo(const std::string& debugId, std::string& result);
   void addConnect(std::shared_ptr<Board> board, const std::string& host, int tcpPort, int addr,
                   std::shared_ptr<CS104_APCIParameters> parameters, std::shared_ptr<CS101_AppLayerParameters> appLayerParameters);
   void setManager(std::shared_ptr<ConnectionManager> iec104manager);
   std::unordered_map<int, std::shared_ptr<Spot>>& getReadSpots();
-  std::unordered_map<int, std::shared_ptr<Spot>>& getWriteSpots();
+  std::unordered_map<std::string, std::shared_ptr<Spot>>& getWriteSpots();
+
+  int controlValue(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value);
 
   std::shared_ptr<ConnectionManager> manager;
 
@@ -28,5 +30,5 @@ class IEC104Board : public Board {
   std::mutex spotsMapMutex;
 
   std::unordered_map<int, std::shared_ptr<Spot>> readSpots;
-  std::unordered_map<int, std::shared_ptr<Spot>> writeSpots;
+  std::unordered_map<std::string, std::shared_ptr<Spot>> writeSpots;
 };

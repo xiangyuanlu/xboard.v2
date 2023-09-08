@@ -43,7 +43,7 @@ bool IEC104frame::appendBytes(uint8_t* bytes, int byteSize) {
   if (bufSize + byteSize > 254)
     return false;
   apdu.insert(apdu.begin() + bufSize, bytes, bytes + byteSize);
-  bufSize + byteSize;
+  bufSize += byteSize;
   return true;
 }
 

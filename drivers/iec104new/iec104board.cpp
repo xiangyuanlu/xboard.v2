@@ -8,9 +8,9 @@ void IEC104Board::addReadSpot(int addr, std::shared_ptr<Spot> spotinfo) {
   readSpots[addr] = spotinfo;
 }
 
-void IEC104Board::addWriteSpot(int addr, std::shared_ptr<Spot> spotinfo) {
+void IEC104Board::addWriteSpot(std::string resourceID, std::shared_ptr<Spot> spotinfo) {
   std::lock_guard<std::mutex> guard(spotsMapMutex);
-  writeSpots[addr] = spotinfo;
+  writeSpots[resourceID] = spotinfo;
 }
 
 int IEC104Board::getDebugInfo(const std::string& debugId, std::string& result) {
@@ -31,7 +31,11 @@ std::unordered_map<int, std::shared_ptr<Spot>>& IEC104Board::getReadSpots() {
   return readSpots;
 }
 
-std::unordered_map<int, std::shared_ptr<Spot>>& IEC104Board::getWriteSpots() {
+std::unordered_map<std::string, std::shared_ptr<Spot>>& IEC104Board::getWriteSpots() {
   std::lock_guard<std::mutex> guard(spotsMapMutex);
   return writeSpots;
+}
+
+int IEC104Board::controlValue(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value) {
+  return manager->controlValue(spot_id, value);
 }

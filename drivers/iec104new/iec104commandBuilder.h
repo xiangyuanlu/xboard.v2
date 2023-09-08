@@ -4,6 +4,13 @@
 #include "pkg/util/log/log.h"
 // #include "protocol/iec61850_command.h"
 #include "spots_commands_builder.h"
+
+class IEC104Spot : public Spot {
+ public:
+  int ioa;
+  TypeID type;
+};
+
 class IEC104CommandBuilder : public ISpotsCommandsBuilder {
  public:
   IEC104CommandBuilder();
@@ -12,4 +19,6 @@ class IEC104CommandBuilder : public ISpotsCommandsBuilder {
                          std::shared_ptr<Board> board) override;
   bool buildBoardBaseInfo(std::shared_ptr<BoardTemplate> board_template,
                           std::shared_ptr<Board> board);
+
+  std::unordered_map<std::string, TypeID> iec104TyMap;
 };

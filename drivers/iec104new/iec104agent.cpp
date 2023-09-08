@@ -92,7 +92,7 @@ int Iec104Agent::initIec104Board(std::shared_ptr<Board> board) {
   if (absl::SimpleAtoi(protocolParams["sizeOfIOA"], &sizeofIOA) == false)
     return PARAMS_ERROR;
 
-  auto iec104manager = std::make_shared<ConnectionManager>();
+  auto iec104manager = std::make_shared<ConnectionManager>(board);
   //构建滑动窗口参数
   auto apciParam = std::make_shared<CS104_APCIParameters>(k, w, t0, t1, t2, t3);
   //构建报文格式参数

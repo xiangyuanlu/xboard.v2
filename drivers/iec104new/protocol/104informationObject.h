@@ -19,6 +19,8 @@ void setScaledValue(std::vector<uint8_t>& encode, int value);
 
 uint64_t CP56Time2aToMsTimestamp(const std::vector<uint8_t>& cp56time2a);
 
+void setCP56Time2aFromMsTimestamp(std::vector<uint8_t>& self, uint64_t timestamp);
+
 int64_t getTimestampMs();
 
 class InformationObject {
@@ -33,6 +35,7 @@ class InformationObject {
   virtual int64_t getTimestampOfIO();
   void getAddrFromBuff(const CS101_AppLayerParameters& param, const std::vector<uint8_t>& msg, int startIndex);
   void encodeBase(IEC104frame& frame, const CS101_AppLayerParameters& param, bool isSequence);
+  virtual bool encode(IEC104frame& frame, CS101_AppLayerParameters& param, bool isSequence);
 };
 
 /******遥测遥信*******/

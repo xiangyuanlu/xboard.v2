@@ -93,14 +93,36 @@ IEC104_EXPORT int GetValue(const std::vector<std::string> &ids,
 IEC104_EXPORT int Control(
     const std::string &board_id, const std::string &spot_id,
     const std::variant<int64_t, double, std::string> &value) {
+  Info("{} called,board id: {} ,spot_id :{}", __FUNCTION__, board_id, spot_id);
+  auto brd = IEC104BoardManager::Instance().GetBoard(board_id);
+  if (brd == nullptr) return -1;
+  auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(brd);
+  if (iec104Board == nullptr) return -1;
+  return iec104Board->controlValue(spot_id, value);
 }
 
-IEC104_EXPORT int StartBoardCollect(
-    const std::vector<std::string> &board_ids) {
+IEC104_EXPORT int StartBoardCollect(const std::vector<std::string> &board_ids) {
+  for (auto board_id : board_ids) {
+    auto board = IEC104BoardManager::Instance().GetBoard(board_id);
+    if (board != nullptr) {
+      board->status_.StartCollect();
+      auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(board);
+      iec104Board->manager->startCollect();
+    }
+  }
   return 0;
 }
 
 IEC104_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
+  for (auto board_id : board_ids) {
+    auto board = IEC104BoardManager::Instance().GetBoard(board_id);
+    if (board != nullptr) {
+      board->status_.StopCollet();
+      auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(board);
+      iec104Board->manager->stopCollect();
+    }
+    Info("board {} stops collecting ", board_id);
+  }
   return 0;
 }
 
