@@ -153,8 +153,8 @@ std::string UnescapeXML(const std::string& str) {
 
 std::string RebuildXML(const std::string& str) {
   rapidxml::xml_document<> doc;
+  auto reqCopy = str;
   try {
-    auto reqCopy = str;
     doc.parse<0>(&reqCopy.front());
   } catch (...) {
     return str;
