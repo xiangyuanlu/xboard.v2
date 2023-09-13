@@ -18,7 +18,7 @@ int LostEventProcess::Process(const SpotValue& spot) {
   EventBaseInfo baseInfo;
   baseInfo.level = Level::Emergency;
   baseInfo.type = Type::Lost;
-  baseInfo.description = "通信中断";
+  baseInfo.description = spot.resource_id + ":通信中断" ;
   // 1.Resource status 由非ResourceStatus_lost变成 lost；
   //生成告警事件ResourceStatus_lost，并保存；
   if (lastVaule.status != XbrotherStatus::CommunicationError && spot.status == XbrotherStatus::CommunicationError &&

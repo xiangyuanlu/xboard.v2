@@ -35,7 +35,6 @@ class ResourceManager : public resource::IResourceSubscriber, public std::enable
   bool Init();
   bool ProactiveUpdate();
   std::string GetVualeType(const std::string& name);
-  std::string getDeviceInfo() { return m_info; };
   bool GetResourceInfo(const std::string& resourceID, EventResourceInfo& spot);
   bool GetSpotByDevice(const std::string& deviceID, std::vector<std::string>& spots);
 
