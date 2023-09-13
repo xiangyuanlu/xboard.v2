@@ -55,8 +55,9 @@
         "cardType": 4,
         "cardCycle_s": 1,
         "eventCycle_ms": 1000,
+        "defaultTimeGroup": 1,
         "defaultUser": "admin",
-        "defaultPwd": "admin",
+        "defaultPwd": "123456",
         "deviceHLTypes": [160]
     }
 }

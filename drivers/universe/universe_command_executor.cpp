@@ -44,6 +44,7 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
 
   auto now = std::chrono::system_clock::now();
   auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+  auto collect_time = now_ms;
 
   for (auto& spot : spotList) {
     bool pushSpot = true;
@@ -109,6 +110,7 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
         }
       }
       spot->data_ms = static_cast<uint64_t>(now_ms);
+      spot->last_collect_time = static_cast<uint64_t>(now_ms);
     } else {
       pushSpot = true;
     }
@@ -136,6 +138,10 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
             valueQuality = XbrotherValueQuality::OldData;
           }
         }
+
+        if( sts == XbrotherStatus::StopCollect) {
+          collect_time = spot->last_collect_time;
+        }
       } else {
         spot->lastValue_ = result;
       }
@@ -151,7 +157,7 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
           valTxt = std::get<2>(result);
           break;
       }
-      valList.emplace_back(valueQuality, spot->spot_type, valueLable, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(now_ms), spot->id, sts, spot->resource_id,
+      valList.emplace_back(valueQuality, spot->spot_type, valueLable, spot->data_ms/1000, spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts, spot->resource_id,
                            spot->standard_id, valTxt);
     }
   }

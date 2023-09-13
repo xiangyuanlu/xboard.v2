@@ -40,10 +40,11 @@ struct DacConf {
   short cardType;               //门禁卡读卡字节数，即卡号长度
   int cardCycle_s;              //检查卡过期的时间周期(秒)
   int eventCycle_ms;            //事件查询周期(毫秒)
+  int defaultTimeGroup;         //默认使用的时间组，将被设置为全天可用
   std::string defaultUser;      //默认卡用户名
   std::string defaultPwd;       //默认卡密码
   std::set<int> deviceHLTypes;  //标识哪些设备类型是门禁控制器
-  XPACK(O(cardType, cardCycle_s, eventCycle_ms, defaultUser, defaultPwd, deviceHLTypes));
+  XPACK(O(cardType, cardCycle_s, eventCycle_ms, defaultTimeGroup, defaultUser, defaultPwd, deviceHLTypes));
 };
 
 //门

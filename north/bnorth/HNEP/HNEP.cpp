@@ -67,6 +67,9 @@ HNEP_EXPORT int GetOptionStatus(const XnorthOption &option, std::string &status)
 //刷新北向,在点表变更时被调用
 HNEP_EXPORT int RefreshOption(const XnorthOption &option) { return 0; }
 
+//预研:接口版本
+HNEP_EXPORT std::string GetInterfaceVersion() { return "1.0.0"; }
+
 #ifdef __cplusplus
 }
 #endif

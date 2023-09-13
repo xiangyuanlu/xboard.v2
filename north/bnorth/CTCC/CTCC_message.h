@@ -396,7 +396,7 @@ using GetSmartDoorInfo = SUIDInfo;
 
 struct SmartDoorDevice {
   std::string ID;                     //门禁控制器设备ID
-  std::string DoorMaxNo;              //
+  int DoorMaxNo;                      //
   std::vector<SDoor> SmartDoorValue;  //门配置
   XPACK(X(F(ATTR), ID, DoorMaxNo), A(SmartDoorValue, "xml:SmartDoorValue,sbs"));
 };

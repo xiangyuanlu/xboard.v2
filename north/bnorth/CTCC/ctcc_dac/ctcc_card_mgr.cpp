@@ -9,6 +9,7 @@
 
 #include "pkg/util/file/file.h"
 #include "pkg/util/log/log.h"
+#include "third_party/xpack-1.0.2/json.h"
 // #include "pkg/util/system/system.h"
 #include "pkg/util/time/x_format.h"
 
@@ -53,19 +54,19 @@ bool CTCCCardMgr::AddCard(const std::string &deviceID, const SCardAuth &card) {
   //
   {
     std::unique_lock<std::mutex> lock(m_cardOpMtx);
-    m_id2Card[deviceID + "-" + card.CardCode] = card;
+    m_id2Card[deviceID + "-" + card.CardNumber] = card;
   }
   Save2File();
   m_checkVar.notify_one();
-  Info("add deviceID={} ,card={} success", deviceID, card.CardCode);
+  Info("add deviceID={} ,card={} success", deviceID, xpack102::json::encode(card));
   return true;
 }
-bool CTCCCardMgr::DelCard(const std::string &deviceID, const std::string &cardCode) {
+bool CTCCCardMgr::DelCard(const std::string &deviceID, const std::string &cardID) {
   //
   bool find = false;
   {
     std::unique_lock<std::mutex> lock(m_cardOpMtx);
-    auto it = m_id2Card.find(deviceID + "-" + cardCode);
+    auto it = m_id2Card.find(deviceID + "-" + cardID);
     find = it != m_id2Card.end();
     if (find) {
       m_id2Card.erase(it);
@@ -73,18 +74,18 @@ bool CTCCCardMgr::DelCard(const std::string &deviceID, const std::string &cardCo
     }
   }
   m_checkVar.notify_one();
-  Info("del deviceID={} ,card={} success", deviceID, cardCode);
+  Info("del deviceID={} ,card={} success", deviceID, cardID);
   return find;
 }
 bool CTCCCardMgr::UpdateCard(const std::string &deviceID, const SCardAuth &card) {
   //
   {
     std::unique_lock<std::mutex> lock(m_cardOpMtx);
-    m_id2Card[deviceID + "-" + card.CardCode] = card;
+    m_id2Card[deviceID + "-" + card.CardNumber] = card;
   }
   Save2File();
   m_checkVar.notify_one();
-  Info("update deviceID={} ,card={} success", deviceID, card.CardCode);
+  Info("update deviceID={} ,card={} success", deviceID, xpack102::json::encode(card));
   return true;
 }
 
@@ -106,10 +107,10 @@ bool CTCCCardMgr::ClearCard(const std::string &deviceID) {
   return true;
 }
 
-bool CTCCCardMgr::GetCard(const std::string &deviceID, const std::string &cardCode, SCardAuth &card) {
+bool CTCCCardMgr::GetCard(const std::string &deviceID, const std::string &cardID, SCardAuth &card) {
   //
   std::unique_lock<std::mutex> lock(m_cardOpMtx);
-  auto it = m_id2Card.find(deviceID + "-" + cardCode);
+  auto it = m_id2Card.find(deviceID + "-" + cardID);
   if (it != m_id2Card.end()) {
     card = it->second;
     return true;
@@ -117,9 +118,9 @@ bool CTCCCardMgr::GetCard(const std::string &deviceID, const std::string &cardCo
   return false;
 }
 
-bool CTCCCardMgr::ValidCard(const std::string &deviceID, const std::string &cardCode, const std::string &doorNo) {
+bool CTCCCardMgr::ValidCard(const std::string &deviceID, const std::string &cardID, const std::string &doorNo) {
   std::unique_lock<std::mutex> lock(m_cardOpMtx);
-  auto it = m_id2Card.find(deviceID + "-" + cardCode);
+  auto it = m_id2Card.find(deviceID + "-" + cardID);
   if (it == m_id2Card.end()) return false;
   if (it->second.DoorNo != doorNo) return false;
 
@@ -146,7 +147,7 @@ bool CTCCCardMgr::RemoveExpiedCard() {
     auto timeStamp = xbrother::util::Str2UnixTime(timeStr, "%d-%d-%d %d:%d:%d");
     if (curTime >= timeStamp) {
       auto reID = it->first.substr(0, it->first.find("-"));
-      m_delCardFunc(reID, it->second.CardCode);
+      m_delCardFunc(reID, it->second.CardNumber);
       it = m_id2Card.erase(it);
       remove = true;
     } else {
@@ -177,6 +178,7 @@ bool CTCCCardMgr::Save2File() {
   outfile.close();
   return true;
 }
+
 bool CTCCCardMgr::ParseFromFile(const std::string &cfgPath) {
   xbrother::util::MakePath(cfgPath);
   std::string strCfgPath = cfgPath + "/smartdoor_card.json";

@@ -21,11 +21,11 @@ class CTCCCardMgr {
   bool Start();
   bool Stop();
   bool AddCard(const std::string &deviceID, const SCardAuth &card);
-  bool DelCard(const std::string &deviceID, const std::string &cardCode);
+  bool DelCard(const std::string &deviceID, const std::string &cardID);
   bool UpdateCard(const std::string &deviceID, const SCardAuth &card);
   bool ClearCard(const std::string &deviceID);
-  bool GetCard(const std::string &deviceID, const std::string &cardCode, SCardAuth &card);
-  bool ValidCard(const std::string &deviceID, const std::string &cardCode, const std::string &doorNo);  //是否是有效卡
+  bool GetCard(const std::string &deviceID, const std::string &cardID, SCardAuth &card);
+  bool ValidCard(const std::string &deviceID, const std::string &cardID, const std::string &doorNo);  //是否是有效卡
   bool ParseFromFile(const std::string &cfgPath);
   bool GetAllCardFromDeviceID(const std::string &deviceID, std::vector<SCardAuth> &cardList);
   void SetDelCardCallBack(DelCradFunc func);
@@ -37,13 +37,13 @@ class CTCCCardMgr {
   bool RemoveExpiedCard();
 
  private:
-  // id = deviceID+"-"+cardCode
   std::mutex m_cardOpMtx;
   std::mutex m_checkMtx;
   std::condition_variable m_checkVar;  //运行状态条件变量
 
   // const std::string m_filePath = "/home/xbrother/app/xtemplate/norths/CTCCBNorth/smartdoor_card.json";
   std::string m_filePath;
+  // id:Device-CardNumber/card_no
   std::unordered_map<std::string, SCardAuth> m_id2Card;
   std::thread m_cardCheckThread;  //卡过期检测
   std::atomic<bool> m_runFlag;    //运行状态。如果为false，停止所有活动

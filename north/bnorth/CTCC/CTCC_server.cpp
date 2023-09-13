@@ -164,6 +164,7 @@ void CTCCServer::InitMessageProxy() {
 
 std::shared_ptr<UserData> CTCCServer::SetSCIP(const std::shared_ptr<UserData>& req) {
   SetSCIPInfo reqInfo;
+  Info("bnorth:{} Info\n{}", __FUNCTION__, req->Data());
   req->GetObject(reqInfo);
 
   CommonACKInfo respInfo;
@@ -214,6 +215,7 @@ std::shared_ptr<UserData> CTCCServer::GetSchemeConfig(const std::shared_ptr<User
 
 std::shared_ptr<UserData> CTCCServer::SetSchemeConfig(const std::shared_ptr<UserData>& req) {
   SUIDInfo reqInfo;
+  Info("bnorth:{} Info\n{}", __FUNCTION__, req->Data());
   req->GetObject(reqInfo);
   CommonACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
@@ -252,6 +254,7 @@ std::shared_ptr<UserData> CTCCServer::GetFactoryConfig(const std::shared_ptr<Use
 
 std::shared_ptr<UserData> CTCCServer::SetFactoryConfig(const std::shared_ptr<UserData>& req) {
   FactoryConfigInfo reqInfo;
+  Info("bnorth:{} Info\n{}", __FUNCTION__, req->Data());
   req->GetObject(reqInfo);
   SetFactoryConfigACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
@@ -310,6 +313,7 @@ std::shared_ptr<UserData> CTCCServer::GetSPConfigOption(const std::shared_ptr<Us
 
 std::shared_ptr<UserData> CTCCServer::SetSPConfigOption(const std::shared_ptr<UserData>& req) {
   SetConfigOptionInfo reqInfo;
+  Info("bnorth:{} Info\n{}", __FUNCTION__, req->Data());
   req->GetObject(reqInfo);
   if (reqInfo.Values.devices.empty()) return nullptr;
   SetConfigOptionACKInfo respInfo;
@@ -402,6 +406,7 @@ std::shared_ptr<UserData> CTCCServer::GetActiveAlarm(const std::shared_ptr<UserD
 
 std::shared_ptr<UserData> CTCCServer::SetRMCtrlCmd(const std::shared_ptr<UserData>& req) {
   SetRMCtrlCmdInfo reqInfo;
+  Info("bnorth:{} Info\n{}", __FUNCTION__, req->Data());
   req->GetObject(reqInfo);
   if (reqInfo.Values.devices.empty()) return nullptr;
 
@@ -422,9 +427,14 @@ std::shared_ptr<UserData> CTCCServer::SetRMCtrlCmd(const std::shared_ptr<UserDat
           DOContainer spotContainer;
           if (!m_context->resourceMgr->GetSpot(deviceTSemaphores.ID, t_Semaphore.SPID, spotContainer)) {
             errCause = EnmuFailure::SPID_ERROR;
-          } else {
-            CTCCCenter::GetInstance().Control(spotContainer.GetResourceID(), spotContainer.GetDOValue(), errCause);
+            break;
           }
+          if (spotContainer.GetEnumType() != EnumType::DO) {
+            errCause = EnmuFailure::CTRL_PARA_ERROR;
+            break;
+          }
+          CTCCCenter::GetInstance().Control(spotContainer.GetResourceID(),
+                                            spotContainer.GetDOValue(t_Semaphore.MeasuredVal), errCause);
         } break;
         //遥调,使用值
         case EnumType::AO: {
@@ -435,6 +445,10 @@ std::shared_ptr<UserData> CTCCServer::SetRMCtrlCmd(const std::shared_ptr<UserDat
           AOContainer spotContainer;
           if (!m_context->resourceMgr->GetSpot(deviceTSemaphores.ID, t_Semaphore.SPID, spotContainer)) {
             errCause = EnmuFailure::SPID_ERROR;
+            break;
+          }
+          if (spotContainer.GetEnumType() != EnumType::AO) {
+            errCause = EnmuFailure::CTRL_PARA_ERROR;
             break;
           }
           if (t_Semaphore.MeasuredVal == BNORTH_SPOTVALUE_DELETED || t_Semaphore.MeasuredVal == BNORTH_SPOTVALUE_INIT) {
@@ -501,6 +515,7 @@ std::shared_ptr<UserData> CTCCServer::SetSUFtp(const std::shared_ptr<UserData>& 
     return nullptr;
   }
   SetFTPInfo reqInfo;
+  Info("bnorth:{} Info\n{}", __FUNCTION__, req->Data());
   req->GetObject(reqInfo);
   CommonACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
@@ -524,6 +539,7 @@ std::shared_ptr<UserData> CTCCServer::SetSUFtp(const std::shared_ptr<UserData>& 
 
 std::shared_ptr<UserData> CTCCServer::SetTime(const std::shared_ptr<UserData>& req) {
   SetTimeInfo reqInfo;
+  Info("bnorth:{} Info\n{}", __FUNCTION__, req->Data());
   req->GetObject(reqInfo);
 
   CommonACKInfo respInfo;
@@ -594,6 +610,7 @@ std::shared_ptr<UserData> CTCCServer::GetSUInfo(const std::shared_ptr<UserData>&
 
 std::shared_ptr<UserData> CTCCServer::SetSUReboot(const std::shared_ptr<UserData>& req) {
   SUIDInfo reqInfo;
+  Info("bnorth:{} Info\n{}", __FUNCTION__, req->Data());
   req->GetObject(reqInfo);
 
   CommonACKInfo respInfo;
@@ -635,6 +652,7 @@ std::shared_ptr<UserData> CTCCServer::GetSmartDoor(const std::shared_ptr<UserDat
 std::shared_ptr<UserData> CTCCServer::SetSmartDoor(const std::shared_ptr<UserData>& req) {
   //门禁控制、加删卡等，指定客户端去订阅结果回调
   SetSmartDoorInfo reqInfo;
+  Info("bnorth:{} Info\n{}", __FUNCTION__, req->Data());
   req->GetObject(reqInfo);
 
   SetSmartDoorAckInfo respInfo;
@@ -646,6 +664,7 @@ std::shared_ptr<UserData> CTCCServer::SetSmartDoor(const std::shared_ptr<UserDat
   } else {
     respInfo.Result = EnumResult::FAILURE;
     respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
+    respInfo.FailureCause = "SmartDoor params error";
   }
 
   return std::make_shared<UserData>(respInfo);

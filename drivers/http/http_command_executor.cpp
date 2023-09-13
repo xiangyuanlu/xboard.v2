@@ -28,12 +28,7 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   auto& spotList = command.spots_;
   if (spotList.size() < 1) return 0;                                 //此命令无测点数据
   auto httpCmd = dynamic_cast<HttpCommand*>(&command);
-  // auto httpReqMethod = httpCmd->GetReqMethod();
-  // if (command.command_type_ == CommandType::WriteCommand) {
-  //   if (httpReqMethod == HttpType::TPost) {
-  //     return 0; //写命令不推送测点
-  //   }
-  // }
+  if (command.command_type_ == CommandType::WriteCommand) return 0;  //写命令不推送测点
 
   std::variant<int64_t, double, std::string> result;
   unsigned char* buffer = command.response_->buf.data();

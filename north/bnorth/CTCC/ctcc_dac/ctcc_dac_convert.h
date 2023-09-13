@@ -22,14 +22,10 @@ bool GetDoorCard(const std::string& reID, AdvanceInfo& advanceInfo);
 /*******************获取请求**********************/
 
 /*******************设置请求**********************/
-//添加卡
-bool AddUserRequest(const std::string& reID, const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo);
-//删除卡
-bool RemoveUserRequest(const std::string& reID, const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo);
 //设置门状态（开门、关门等）
-bool SetDoorStateRequest(const std::string& reID, const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo);
+bool SetDoorStateRequest(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo);
 //初始化门禁控制器
-bool ResetRequest(const std::string& reID, const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo);
+bool ResetRequest(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo);
 //指定一个groupNo,设置为全天开放
 bool SetTimeGroup(const std::string& reID, int groupNo, AdvanceInfo& advanceInfo);
 /*******************设置请求**********************/

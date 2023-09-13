@@ -1,5 +1,7 @@
 #include "ctcc_dac_mgr.h"
 
+#include <cctype>
+
 #include "CTCC_context.h"
 #include "ctcc_dac_convert.h"
 #include "pkg/util/log/log.h"
@@ -10,8 +12,9 @@ namespace xbrother {
 namespace xboard {
 
 bool CTCCDacMgr::Init(CTCCContext* context) {
-  if (!context || !context->resourceMgr) return false;
+  if (!context || !context->resourceMgr || !context->cfg) return false;
   m_context = context;
+  m_maxCardNumberSize = m_context->cfg->dacConf.cardType * 3;
   m_idMap.Init(&m_context->cfg->dacConf.deviceHLTypes);
   //订阅资源表变更
   m_context->resourceMgr->RegisterClearNotic("CTCCDacMgr", std::bind(&CTCCDacMgr::Clear, this));
@@ -44,7 +47,6 @@ void CTCCDacMgr::Clear() {
 
 //获取所有门禁控制器下的门
 int CTCCDacMgr::GetAllDoor(DeviceList<SmartDoorDevice>& deviceList) {
-  // deviceList.devices.
   int ret = 0;
   for (auto& ridPair : m_idMap.m_rid2did) {
     AdvanceInfo req;
@@ -56,10 +58,10 @@ int CTCCDacMgr::GetAllDoor(DeviceList<SmartDoorDevice>& deviceList) {
     HttpDacResponse<> msg;
     if (dac_convert::String2DoorInfo(resp, msg, deviceDoorInfo.SmartDoorValue)) {
       deviceDoorInfo.ID = ridPair.second;
-      deviceDoorInfo.DoorMaxNo = std::to_string(deviceDoorInfo.SmartDoorValue.size());
+      deviceDoorInfo.DoorMaxNo = deviceDoorInfo.SmartDoorValue.size();
       deviceList.devices.push_back(deviceDoorInfo);
     } else {
-      Error("bnorth: get door:decice = {}  error,err_code = {},err_msg = {}", ridPair.first, msg.err_code, msg.err_msg);
+      Error("bnorth: get door:decice={} error, err_code={}, err_msg={}", ridPair.first, msg.err_code, msg.err_msg);
     }
   }
   return ret;
@@ -69,10 +71,9 @@ int CTCCDacMgr::GetAllDoor(DeviceList<SmartDoorDevice>& deviceList) {
 bool CTCCDacMgr::SetSmartDoor(const SetSmartDoorInfo& reqInfo) {
   //转化成相应的门禁请求数据，添加回调
   AdvanceInfo req;
-  if (!SetSmartDoorInfo2AnvanceInfo(reqInfo, req)) {
-    if (!reqInfo.Device.SDoorAuthData.empty()) {
-      Error("bnorth: SetSmartDoor error, mgs: {}", xpack102::json::encode(reqInfo.Device));
-    }
+  if (reqInfo.Device.ID.empty() || reqInfo.Device.SDoorAuthData.empty() ||
+      !SetSmartDoorInfo2AnvanceInfo(reqInfo, req)) {
+    Error("bnorth: SetSmartDoor param error, mgs={}", xpack102::json::encode(reqInfo));
     return false;
   }
   auto onResponse = [this, reqInfo](const AdvanceInfo& resp) {
@@ -84,13 +85,18 @@ bool CTCCDacMgr::SetSmartDoor(const SetSmartDoorInfo& reqInfo) {
     sendInfo.DeviceID = reqInfo.Device.ID;
     if (HTTP_DAC_SUCCESS == httpResp.err_code) {
       if (reqInfo.ActionType == ActionTypeStr::ADDUSER) {
-        for (auto& cardInfo : reqInfo.Device.SDoorAuthData) {
-          m_cardMgr.AddCard(reqInfo.Device.ID, cardInfo);
-        }
+        auto cardInfo = reqInfo.Device.SDoorAuthData.front();
+        cardInfo.CardNumber = bnorth_util::TrimLeftZero(cardInfo.CardNumber);
+        m_cardMgr.AddCard(reqInfo.Device.ID, cardInfo);
+        // for (auto& cardInfo : reqInfo.Device.SDoorAuthData) {
+        //   m_cardMgr.AddCard(reqInfo.Device.ID, cardInfo);
+        // }
       } else if (reqInfo.ActionType == ActionTypeStr::REMOVEUSER) {
-        for (auto& cardInfo : reqInfo.Device.SDoorAuthData) {
-          m_cardMgr.DelCard(reqInfo.Device.ID, cardInfo.CardCode);
-        }
+        auto cardNumber = bnorth_util::TrimLeftZero(reqInfo.Device.SDoorAuthData.front().CardNumber);
+        m_cardMgr.DelCard(reqInfo.Device.ID, cardNumber);
+        // for (auto& cardInfo : reqInfo.Device.SDoorAuthData) {
+        //   m_cardMgr.DelCard(reqInfo.Device.ID, cardInfo.CardCode);
+        // }
       } else if (reqInfo.ActionType == ActionTypeStr::RESET) {
         m_cardMgr.ClearCard(reqInfo.Device.ID);
       }
@@ -99,6 +105,7 @@ bool CTCCDacMgr::SetSmartDoor(const SetSmartDoorInfo& reqInfo) {
       sendInfo.Result = EnumResult::FAILURE;
       sendInfo.FailureCode = EnmuFailure::OTHER_ERROR;
       sendInfo.FailureCause = httpResp.err_msg;
+      Error("bnorth: SetSmartDoor: DeviceID={} error, err_code={}, err_msg={}", sendInfo.DeviceID, httpResp.err_code, httpResp.err_msg);
     }
     //发送给每个客户端
     for (auto clientPair : m_context->clientMgr->GetAllClients()) {
@@ -111,42 +118,36 @@ bool CTCCDacMgr::SetSmartDoor(const SetSmartDoorInfo& reqInfo) {
 
 //获取门禁卡(授权信息)
 bool CTCCDacMgr::GetSmartDoorUser(const GetSmartDoorUserInfo& reqInfo) {
-  //直接从配置文件拿
-  SendSmartDoorUserInfo sendInfo;
-  sendInfo.SUID = reqInfo.SUID;
-  sendInfo.ActionID = reqInfo.ActionID;
-  sendInfo.DeviceID = reqInfo.DeviceID;
-
-  m_cardMgr.GetAllCardFromDeviceID(sendInfo.DeviceID, sendInfo.SDoorAuthDataList);
-  sendInfo.EndNumber = sendInfo.SDoorAuthDataList.size();
-  sendInfo.IsComplete = 1;
-  return true;
-
-  /*//转化成相应的门禁请求数据，添加回调
+  //转化成相应的门禁请求数据，添加回调
   AdvanceInfo req;
-  std::string deviceID = m_idMap.Did2Rid(reqInfo.DeviceID);
-  if (deviceID.empty()) {
-    Error("bnorth:deviceID = {} is not found !", setInfo.Device.ID);
-    return fasle;
+  std::string targetDacRid;
+  if (!m_idMap.Did2Rid(reqInfo.DeviceID, targetDacRid)) {
+    Error("bnorth: target Dac-Device deviceID = {} not exist!", reqInfo.DeviceID);
+    return false;
   }
- dac_convert::GetDoorCard(deviceID, req);
- auto onResponse = [reqInfo](const AdvanceInfo& resp) {
-   // TODO验证json格式
-   HttpDacResponse<std::vector<HttpDACCard>> httpResp;
-   xpack102::json::decode(resp.body, httpResp);
-   SendSmartDoorUserInfo sendInfo;
-   sendInfo.SUID = reqInfo.SUID;
-   sendInfo.ActionID = reqInfo.ActionID;
-   sendInfo.DeviceID = reqInfo.Device.ID;
-   // TODO:转化报文内容
-   if (HTTP_DAC_SUCCESS == httpResp.err_code) {
-   }
-   //发送给每个客户端
-   for (auto clientPair : m_context->clientMgr->GetAllClients()) {
-     clientPair.second->SendSmartDoorUser(sendInfo);
-   }
- };
- return AddAsyncDacRequest({req, onResponse});*/
+  dac_convert::GetDoorCard(targetDacRid, req);
+  auto onResponse = [this, reqInfo](const AdvanceInfo& resp) {
+    HttpDacResponse<std::vector<HttpDACCard>> httpResp;
+    xpack102::json::decode(resp.body, httpResp);
+
+    SendSmartDoorUserInfo sendInfo;
+    sendInfo.SUID = reqInfo.SUID;
+    sendInfo.ActionID = reqInfo.ActionID;
+    sendInfo.DeviceID = reqInfo.DeviceID;
+    //使用从门禁控制器获取的卡信息矫正B接口的卡信息
+    for (auto& dacCard : httpResp.data) {
+      //只返回同时存在于两个模块中的
+      SCardAuth sCard;
+      if (m_cardMgr.GetCard(sendInfo.DeviceID, dacCard.card_no, sCard)) sendInfo.SDoorAuthDataList.emplace_back(sCard);
+    }
+    sendInfo.EndNumber = sendInfo.SDoorAuthDataList.size();
+    sendInfo.IsComplete = 1;
+    //发送给每个客户端
+    for (auto clientPair : m_context->clientMgr->GetAllClients()) {
+      clientPair.second->SendSmartDoorUser(sendInfo);
+    }
+  };
+  return AddAsyncDacRequest({req, onResponse});
 }
 
 void CTCCDacMgr::StartEventThreads() {
@@ -227,27 +228,19 @@ void CTCCDacMgr::OnRecvDacEvent(const AdvanceInfo& resp) {
 }
 
 bool CTCCDacMgr::SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {
-  if (setInfo.Device.ID.empty() || setInfo.Device.SDoorAuthData.empty()) {
-    Error("bnorth: SetSmartDoorInfo param error! DeviceID = {}, SDoorAuthData size = {}", setInfo.Device.ID,
-          setInfo.Device.SDoorAuthData.size());
-    return false;
-  }
-  std::string targetDacRid;
-  if (!m_idMap.Did2Rid(setInfo.Device.ID, targetDacRid)) {
+  if (!m_idMap.Did2Rid(setInfo.Device.ID, advanceInfo.resourceID)) {
     Error("bnorth: target Dac-Device deviceID = {} not exist!", setInfo.Device.ID);
     return false;
   }
 
   if (setInfo.ActionType == ActionTypeStr::OPEN || setInfo.ActionType == ActionTypeStr::CLOSE) {
-    return SetValidDoorState(targetDacRid, setInfo, advanceInfo);
-  } else if (setInfo.ActionType == ActionTypeStr::RESET) {
-    return dac_convert::ResetRequest(targetDacRid, setInfo, advanceInfo);
+    return dac_convert::SetDoorStateRequest(setInfo, advanceInfo);
   } else if (setInfo.ActionType == ActionTypeStr::ADDUSER) {
-    return dac_convert::AddUserRequest(targetDacRid, setInfo, advanceInfo);
+    return SetSmartDoorInfo2AddCard(setInfo, advanceInfo);
   } else if (setInfo.ActionType == ActionTypeStr::REMOVEUSER) {
-    return dac_convert::RemoveUserRequest(targetDacRid, setInfo, advanceInfo);
+    return SetSmartDoorInfo2RemoveCard(setInfo, advanceInfo);
   } else if (setInfo.ActionType == ActionTypeStr::RESET) {
-    return dac_convert::ResetRequest(targetDacRid, setInfo, advanceInfo);
+    return dac_convert::ResetRequest(setInfo, advanceInfo);
   }
   Error("bnorth: SetSmartDoorInfo param error! ActionType = {}", setInfo.ActionType);
   return false;
@@ -309,6 +302,13 @@ bool CTCCDacMgr::AdvanceInfo2SendDoorEventInfo(const AdvanceInfo& advanceInfo, S
     doorEvent.DeviceID = did;
     doorEvent.SerialNo = bnorth_util::PaddingLeftZeros(std::to_string(serialNo), 10);
     dac_convert::DacRecord2SDoorEvent(sData, doorEvent);
+    if (!doorEvent.CardNumber.empty()) {
+      //读取相应的CardCode
+      SCardAuth sCard;
+      if (m_cardMgr.GetCard(did, doorEvent.CardNumber, sCard)) {
+        doorEvent.CardCode = sCard.CardCode;
+      }
+    }
     reqInfo.SDoorEventList.emplace_back(doorEvent);
   }
   for (const auto& sData : dacData.data.alarm) {
@@ -321,6 +321,51 @@ bool CTCCDacMgr::AdvanceInfo2SendDoorEventInfo(const AdvanceInfo& advanceInfo, S
   }
   reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
   return true;
+}
+
+bool CTCCDacMgr::SetSmartDoorInfo2AddCard(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {
+  advanceInfo.url = DacRequestURL::ADD_CARD;
+
+  auto& oneCard = setInfo.Device.SDoorAuthData.front();
+  auto cardNumber = bnorth_util::TrimLeftZero(oneCard.CardNumber);
+  if (!ValidCardNumber(cardNumber)) {
+    Error("bnorth: invalid CardNumber:{}", cardNumber);
+    return false;
+  }
+  //需要是适配多张卡同时添加
+  HttpDACCard addCard;
+  if (oneCard.DoorNo.empty()) {
+    addCard.door = {1, 2, 3, 4};
+  } else {
+    addCard.door.push_back(atoi(oneCard.DoorNo.c_str()));
+  }
+  addCard.user_name = m_context->cfg->dacConf.defaultUser;
+  addCard.password = m_context->cfg->dacConf.defaultPwd;
+  addCard.group_no = m_context->cfg->dacConf.defaultTimeGroup;
+  addCard.card_flag = CardFlag::NORMAL;
+  addCard.card_no = cardNumber;
+  advanceInfo.body = xpack102::json::encode(addCard);
+  return true;
+}
+
+bool CTCCDacMgr::SetSmartDoorInfo2RemoveCard(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {
+  //需要是适配多张卡同时删除，需要发多个删除指令
+  advanceInfo.url = DacRequestURL::DEL_CARD;
+  auto cardNumber = bnorth_util::TrimLeftZero(setInfo.Device.SDoorAuthData.front().CardNumber);
+  if (!ValidCardNumber(cardNumber)) {
+    Error("bnorth: invalid CardNumber:{}", cardNumber);
+    return false;
+  }
+  DelCard delCard;
+  delCard.card_no = cardNumber;
+  advanceInfo.body = xpack102::json::encode(delCard);
+  return true;
+}
+
+//检查卡序号是否有效
+bool CTCCDacMgr::ValidCardNumber(const std::string& cardNumber) {
+  if (cardNumber.empty() || cardNumber.size() > m_maxCardNumberSize) return false;
+  return std::all_of(cardNumber.begin(), cardNumber.end(), ::isdigit);
 }
 
 void CTCCDacMgr::SetDefaultTimeGroup() {

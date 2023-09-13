@@ -69,6 +69,9 @@ CTCC_EXPORT int GetOptionStatus(const XnorthOption &option, std::string &status)
 //刷新北向,在点表变更时被调用
 CTCC_EXPORT int RefreshOption(const XnorthOption &option) { return CTCCCenter::GetInstance().RefreshOption(option); }
 
+//预研:接口版本
+CTCC_EXPORT std::string GetInterfaceVersion() { return "1.0.0"; }
+
 #ifdef __cplusplus
 }
 #endif

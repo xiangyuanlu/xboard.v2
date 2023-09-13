@@ -38,6 +38,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
   static int tbe = std::time(0);
   auto now = std::chrono::system_clock::now();
   auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+  auto collect_time = now_ms;
   std::vector<SpotValue> valList;
 
   unsigned char* buffer = command.response_->buf.data();
@@ -87,6 +88,12 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
         }
       }
 
+      if( sts == XbrotherStatus::StopCollect) {
+        collect_time = spot->last_collect_time;
+      } else {
+        spot->last_collect_time = collect_time;
+      }
+
       std::string valTxt;
       switch (result.index()) {
         case 0:
@@ -99,7 +106,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
           valTxt = std::get<2>(result);
           break;
       }
-      valList.emplace_back(valueQuality, spot->spot_type, valueLable, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(now_ms), spot->id, sts, spot->resource_id,
+      valList.emplace_back(valueQuality, spot->spot_type, valueLable, spot->data_ms/1000, spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts, spot->resource_id,
                            spot->standard_id, valTxt);
     }
   } else {
@@ -122,6 +129,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
         continue;
       }
 
+      spot->last_collect_time = collect_time;
       auto val_type = spot->value_type;
       std::variant<int64_t, double, std::string> result = val_str;
       switch (val_type) {
@@ -160,7 +168,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
       }
 
       // std::cout << "---> spot id:" << spot->resource_id << "    val:" << val_str << std::endl;
-      valList.emplace_back(valueQuality, spot->spot_type, valueLable, std::time(nullptr), spot->data_ms, static_cast<uint64_t>(tbe), spot->id, sts, spot->resource_id,
+      valList.emplace_back(valueQuality, spot->spot_type, valueLable,spot->data_ms/1000, spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts, spot->resource_id,
                            spot->standard_id, valTxt);
     }
   }
