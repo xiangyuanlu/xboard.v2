@@ -7,13 +7,15 @@
 #include <iostream>
 
 #include "hal/inc/hal_socket.h"
-#include "iec104board.h"
+#include "iec104_board.h"
 #include "pkg/util/log/log.h"
 #include "spot_value_manager.h"
+#include "tcp/tcp_transfer.h"
 ConnectionManager::ConnectionManager(std::shared_ptr<Board> board) {
   running = -1;
   limitInterval = 10000;  //默认10s
   nextGITime = 0;
+  nextTimeClock = 0;
   activeConnection = -1;
   mboard = board;
   actFailedTrigger = false;
@@ -108,6 +110,7 @@ int ConnectionManager::controlValue(const std::string& spot_id, const std::varia
 void ConnectionManager::addConnection(std::shared_ptr<Board> board, const std::string& host, int tcpPort, int addr,
                                       std::shared_ptr<CS104_APCIParameters> parameters, std::shared_ptr<CS101_AppLayerParameters> appLayerParameters) {
   connections.push_back(std::make_unique<IEC104Model>(board, host, tcpPort, addr, parameters, appLayerParameters));
+  connectParams.emplace_back(host, tcpPort);
 }
 
 void ConnectionManager::workHandler() {
@@ -138,11 +141,18 @@ void ConnectionManager::workHandler() {
     for (uint i = 0; i < connections.size(); i++) {
       if (connections[i]->isRunning())
         connections[i]->connectionCheck();
-      if (activeConnection == (int)i && IEC104Model::getTimeMsNow() > nextGITime) {
-        if (connections[i]->isRunning()) {
+      if (activeConnection == (int)i && connections[i]->isRunning()) {
+        auto timeNow = IEC104Model::getTimeMsNow();
+        if (timeNow > nextGITime) {
           connections[i]->sendInterrogationCommand(CS101_COT_ACTIVATION, connections[i]->addr, IEC60870_QOI_STATION);
-          // connections[i]->sendCounterInterrogationCommand(CS101_COT_ACTIVATION, connections[i]->addr, 0x45);
-          nextGITime = IEC104Model::getTimeMsNow() + limitInterval;
+          connections[i]->sendCounterInterrogationCommand(CS101_COT_ACTIVATION, connections[i]->addr, 0x5);
+          nextGITime = timeNow + limitInterval;
+        }
+
+        timeNow = IEC104Model::getTimeMsNow();
+        if (timeNow > nextTimeClock) {
+          connections[i]->sendClockSyncCommand(connections[i]->addr, timeNow);
+          nextTimeClock = timeNow + timeClockInterval * 1000;
         }
       }
       if (connections[i]->isFailure() && isRunning() > 0) {
@@ -174,7 +184,7 @@ void ConnectionManager::workHandler() {
 
     //收到关闭信号则退出
     if (isRunning() < 0)
-      return;
+      break;
     else if (isRunning() == 0 && IEC104Model::getTimeMsNow() > nextGITime) {
       pushInvalidValue(XbrotherStatus::StopCollect);
       nextGITime = IEC104Model::getTimeMsNow() + limitInterval;
@@ -185,6 +195,8 @@ void ConnectionManager::workHandler() {
       nextGITime = IEC104Model::getTimeMsNow() + limitInterval;
     }
   }
+  Handleset_destroy(handleSet);
+  handleSet = nullptr;
 }
 
 void ConnectionManager::recover() {
@@ -278,4 +290,19 @@ void ConnectionManager::pushInvalidValue(XbrotherStatus status) {
 
 void ConnectionManager::setlimitInterval(int value) {
   limitInterval = value;
+}
+
+bool ConnectionManager::tesetConnect() {
+  if (connections.empty())
+    return -1;
+
+  bool flag = false;
+  for (auto& param : connectParams) {
+    auto tcpconnect = std::make_shared<xbrother::transfer::TcpTransfer>(param.ip.c_str(), param.port, 1000);
+    if (tcpconnect->Connect() == 0) {
+      flag = true;
+      break;
+    }
+  }
+  return flag;
 }

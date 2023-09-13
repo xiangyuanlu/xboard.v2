@@ -1,6 +1,6 @@
 #pragma once
 #include "board.h"
-#include "iec104board.h"
+#include "iec104_board.h"
 #include "pkg/util/log/log.h"
 // #include "protocol/iec61850_command.h"
 #include "spots_commands_builder.h"

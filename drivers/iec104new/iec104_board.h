@@ -24,6 +24,8 @@ class IEC104Board : public Board {
 
   int controlValue(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value);
 
+  bool testConnect();
+
   std::shared_ptr<ConnectionManager> manager;
 
  private:

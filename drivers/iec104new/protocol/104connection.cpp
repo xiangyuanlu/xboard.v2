@@ -10,8 +10,8 @@
 #include <iostream>
 
 #include "cstring"
-#include "iec104board.h"
-#include "iec104commandBuilder.h"
+#include "iec104_board.h"
+#include "iec104_command_builder.h"
 #include "pkg/util/log/log.h"
 #include "spot_value_manager.h"
 struct CS104_APCIParameters defaultAPCIParameters = {
@@ -679,12 +679,14 @@ bool IEC104Model::sendReadCommand(int ca, int ioa) {
   return sendASDUInternal(frame);
 }
 
-bool IEC104Model::sendClockSyncCommand(int ca, sCP56Time2a& newTime) {
+bool IEC104Model::sendClockSyncCommand(int ca, int64_t newTime) {
   auto frame = IEC104frame();
+  std::vector<uint8_t> cp56;
+  setCP56Time2aFromMsTimestamp(cp56, newTime);
   frame.init(*appLayerParamters, C_CS_NA_1, 1, CS101_COT_ACTIVATION, ca);
 
   frame.addIOA(*appLayerParamters, 0);
-  frame.appendBytes(newTime.encodedValue, 7);
+  frame.appendBytes(cp56.data(), 7);
 
   return sendASDUInternal(frame);
 }
@@ -774,6 +776,8 @@ int IEC104Model::control(const std::string& spot_id, const std::variant<int64_t,
       }
     }
   }
+  //找不到对应的写测点，应检查点表格式
+  Error("board {} spot: {} control value :{} failed ,can not find the writeSpot");
   return -1;
 }
 

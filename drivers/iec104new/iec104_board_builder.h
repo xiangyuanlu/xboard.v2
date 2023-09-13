@@ -1,8 +1,8 @@
 
 #pragma once
 #include "config/collect_config.h"
-#include "iec104board.h"
-#include "iec104commandBuilder.h"
+#include "iec104_board.h"
+#include "iec104_command_builder.h"
 #include "spots_commands_builder.h"
 #include "template_manager.h"
 class IEC104BoardBuilder {

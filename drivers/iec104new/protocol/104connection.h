@@ -8,7 +8,7 @@
 #include "104asdu.h"
 #include "base/transfer.h"
 #include "board.h"
-#include "safeSocket.h"
+#include "safe_socket.h"
 
 struct SentASDU {
   uint64_t sentTime; /* required for T1 timeout */
@@ -133,7 +133,7 @@ class IEC104Model {
   bool sendReadCommand(int ca, int ioa);
 
   //时钟同步命令
-  bool sendClockSyncCommand(int ca, sCP56Time2a& newTime);
+  bool sendClockSyncCommand(int ca, int64_t newTime);
 
   //测试命令(弃用)
   bool sendTestCommand(int ca);

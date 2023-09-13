@@ -1,11 +1,11 @@
-#include "iec104agent.h"
+#include "iec104_agent.h"
 
 #include <absl/strings/numbers.h>
 #include <absl/strings/str_split.h>
 #include <absl/strings/strip.h>
 #include <stdio.h>
 
-#include "iec104board.h"
+#include "iec104_board.h"
 #include "protocol/104connection.h"
 #include "protocol/104manager.h"
 

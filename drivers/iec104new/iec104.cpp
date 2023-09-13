@@ -10,9 +10,9 @@
 #include "board.h"
 #include "board_manager.cpp"
 #include "board_manager.h"
-#include "iec104agent.h"
-#include "iec104boardManager.h"
-#include "iec104commandBuilder.h"
+#include "iec104_agent.h"
+#include "iec104_board_manager.h"
+#include "iec104_command_builder.h"
 #include "pkg/util/log/log.h"
 #include "spot_value_manager.h"
 using namespace std;
@@ -129,6 +129,23 @@ IEC104_EXPORT int StopBoardCollect(const std::vector<std::string> &board_ids) {
 /**************************************调试辅助接口********************************/
 IEC104_EXPORT int TestConnection(const std::string &board_id,
                                  std::vector<int> &error_codes) {
+  auto brd = IEC104BoardManager::Instance().GetBoard(board_id);
+
+  if (brd == nullptr) {
+    error_codes.push_back(99);  //参数错误
+    return 0;
+  }
+
+  auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(brd);
+
+  bool sts = iec104Board->testIedConnect();
+  if (!sts) {
+    error_codes.push_back(98);  //超时
+    error_codes.push_back(16);  //发送失败
+  } else {
+    error_codes.push_back(0);  //收发成功
+    error_codes.push_back(0);
+  }
   return 0;
 }
 

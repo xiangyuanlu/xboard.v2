@@ -444,7 +444,7 @@ std::shared_ptr<InformationObject> IEC104ASDU::getElement(int index) {
         //连续数据在构造外部设置数据地址
         result->addr = getFirstIOA() + index;
       } else {
-        result = IntegratedTotals::creatIntegratedTotals(*parameters, payload, payloadSize, parameters->sizeOfIOA + (index * valueSize), false);
+        result = IntegratedTotals::creatIntegratedTotals(*parameters, payload, payloadSize, (parameters->sizeOfIOA + valueSize) * index, false);
       }
     } break;
 

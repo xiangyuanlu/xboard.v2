@@ -1,4 +1,4 @@
-#include "iec104board.h"
+#include "iec104_board.h"
 
 int IEC104Board::testIedConnect() {
 }
@@ -38,4 +38,8 @@ std::unordered_map<std::string, std::shared_ptr<Spot>>& IEC104Board::getWriteSpo
 
 int IEC104Board::controlValue(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value) {
   return manager->controlValue(spot_id, value);
+}
+
+bool IEC104Board::testConnect() {
+  return manager->tesetConnect();
 }
