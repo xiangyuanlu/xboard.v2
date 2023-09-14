@@ -500,24 +500,25 @@ int EventApp::ProcessSpotValue(std::shared_ptr<SpotValue> boardinfo, std::shared
         }
       }
     }
-
-    // SOE和丢失事件
-    auto itOther = m_procOther.find(reID);
-    std::vector<std::shared_ptr<IProcessor>> vecPrcOther{};
-    if (itOther == m_procOther.end()) {
-      // auto procSOE = ProcessorFactory::CreateProcess(ProcessType::SOE);
-      auto procLose = ProcessorFactory::CreateProcess(ProcessType::LOSE);
-      // vecPrcOther.emplace_back(procSOE);
-      vecPrcOther.emplace_back(procLose);
-      m_procOther[reID] = vecPrcOther;
-    } else {
-      vecPrcOther = itOther->second;
-    }
-    for (const auto& procOther : vecPrcOther) {
-      procOther->Process(values->at(i));
-    }
     //过滤了无效的测点值，把有效值推倒测点值队列
     if (!pass) validVaule.emplace_back(values->at(i));
+  }
+
+  // SOE和丢失(通信中断)事件
+  auto deviceID = boardinfo->resource_id;
+  auto itOther = m_procOther.find(deviceID);
+  std::vector<std::shared_ptr<IProcessor>> vecPrcOther{};
+  if (itOther == m_procOther.end()) {
+    // auto procSOE = ProcessorFactory::CreateProcess(ProcessType::SOE);
+    auto procLose = ProcessorFactory::CreateProcess(ProcessType::LOSE);
+    // vecPrcOther.emplace_back(procSOE);
+    vecPrcOther.emplace_back(procLose);
+    m_procOther[deviceID] = vecPrcOther;
+  } else {
+    vecPrcOther = itOther->second;
+  }
+  for (const auto& procOther : vecPrcOther) {
+    procOther->Process(*boardinfo);
   }
 
 #ifdef PUSHDIRECT
