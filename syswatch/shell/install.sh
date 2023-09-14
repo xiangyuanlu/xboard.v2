@@ -52,6 +52,9 @@ installXweb(){
 
 uninstallXweb(){
 	rm -rf $MODULE_PATH
+	if [ -e  /etc/init.d/S51setroute ]; then
+       rm -rf /etc/init.d/S51setroute
+    fi
 }
 
 uninstallXtsdb(){
