@@ -32,22 +32,15 @@ enum XbrotherSpotType : unsigned char {
   SConfig
 };
 
-// 品质，按位表示，0:好值(Good)
-// 1：无效（Invaild/Failure），2：旧值(OldData)，        3：超值域(OutOfRange)， 4：不一致(Inconsist)，
-// 5:溢出(Overflow),          6:坏基准值(BadReference)，7：抖动(Oscillatory)，  8：源(Source:Process/Substituted)
+//0:好值 (Good) ，1：无效（Invaild），2：旧值(OldData)，3：超值域(OutOfRange)，4：不一致(Inconsist)，
 enum XbrotherValueQuality : unsigned char {
   Good = 0,
   Invaild,
   OldData,
   OutOfRange,
-  Inconsist,
-  Overflow,
-  BadReference,
-  Oscillatory,
-  Source
+  Inconsist
 };
 
-// 标签，未启用
 enum XbrotherValueLable : unsigned char {
   NoLable = 0,
   Blocked,

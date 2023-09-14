@@ -18,16 +18,13 @@
 #include "internal/pkg/proto/collect/collect.pb.h"
 #include "internal/pkg/proto/settingGroup/setting_group.pb.h"
 #include "internal/pkg/proto/settingValues/setting.pb.h"
-#include "internal/pkg/proto/substitute/substitute.pb.h"
 #include "pkg/boarddef/substitute.h"
 #include "pkg/cmdbapi/resource.h"
-#include "third_party/grpc/third_party/protobuf/src/google/protobuf/util/json_util.h"
-
 using google::protobuf::Empty;
-using google::protobuf::stringpiece_internal::StringPiece;
-using google::protobuf::util::JsonStringToMessage;
-using google::protobuf::util::MessageToJsonString;
-
+using internal::pkg::proto::collect::BatchDisableSubstitutesRequest;
+using internal::pkg::proto::collect::BatchEnableSubstitutesRequest;
+using internal::pkg::proto::collect::BatchUpdateSubstitutesRequest;
+using internal::pkg::proto::collect::BatchUpdateSubstitutesResponse;
 using internal::pkg::proto::collect::BoardList;
 using internal::pkg::proto::collect::GetConfigUiReq;
 using internal::pkg::proto::collect::GetConfigUiResp;
@@ -80,11 +77,6 @@ using internal::pkg::proto::setting::BatchUpdateSetpointsRequest;
 using internal::pkg::proto::setting::BatchUpdateSetpointsResponse;
 using internal::pkg::proto::setting::ListSetpointsRequest;
 using internal::pkg::proto::setting::ListSetpointsResponse;
-
-using internal::pkg::proto::substitute::BatchDisableSubstitutesRequest;
-using internal::pkg::proto::substitute::BatchEnableSubstitutesRequest;
-using internal::pkg::proto::substitute::BatchUpdateSubstitutesRequest;
-using internal::pkg::proto::substitute::BatchUpdateSubstitutesResponse;
 
 namespace xbrother {
 namespace xboard {
@@ -218,10 +210,8 @@ class CollectApp : public IApp, public ISouthPlatform {
   int delBoardSpotValues(std::string resourceID);
 
   //取代
-  void initSubstituteConfig();
-  bool isSubstituted(const SpotValue& sv);
   bool substitute(SpotValue& sv);
-
+  void initSubstituteConfig();
   // int getSpotValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values);
 
  private:

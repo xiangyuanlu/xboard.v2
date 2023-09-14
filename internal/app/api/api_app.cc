@@ -33,10 +33,10 @@ using google::protobuf::Empty;
 using google::protobuf::stringpiece_internal::StringPiece;
 using google::protobuf::util::JsonStringToMessage;
 using google::protobuf::util::MessageToJsonString;
-using internal::pkg::proto::substitute::BatchDisableSubstitutesRequest;
-using internal::pkg::proto::substitute::BatchEnableSubstitutesRequest;
-using internal::pkg::proto::substitute::BatchUpdateSubstitutesRequest;
-using internal::pkg::proto::substitute::BatchUpdateSubstitutesResponse;
+using internal::pkg::proto::collect::BatchDisableSubstitutesRequest;
+using internal::pkg::proto::collect::BatchEnableSubstitutesRequest;
+using internal::pkg::proto::collect::BatchUpdateSubstitutesRequest;
+using internal::pkg::proto::collect::BatchUpdateSubstitutesResponse;
 using internal::pkg::proto::collect::BoardList;
 using internal::pkg::proto::collect::GetConfigUiReq;
 using internal::pkg::proto::collect::GetConfigUiResp;
@@ -2642,6 +2642,11 @@ void ApiApp::PostUpdateSubtitute(const handy::HttpConnPtr &conn) {
   auto body = conn.getRequest().getBody();
 
   auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+  if (!sts.ok()) {
+    Error("{} Json format error :{}", __FUNCTION__, body.toString());
+    sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
+    return;
+  }
   if (!sts.ok()) {
     Error("{} Json format error :{}", __FUNCTION__, body.toString());
     sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
