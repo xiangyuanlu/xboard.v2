@@ -58,11 +58,14 @@ bool SoapTemplate::Unpack(std::string soapBody, std::string& result) {
   try {
     doc.parse<0>(&soapBody.front());
   } catch (const std::exception& e) {
-    Error("bnorth: parse SoapMessage error: {}", e.what());
+    Error("bnorth: parse SoapMessage:{} error: {}", soapBody, e.what());
     return false;
   };
   auto node = doc.first_node();
-  if (!node) return false;
+  if (!node) {
+    Error("bnorth: parse SoapMessage:{} result no xml node", soapBody);
+    return false;
+  }
   rapidxml::xml_node<char>* tempNode;
   for (int i = 1; i < dataDepth; i++) {
     tempNode = node->first_node();

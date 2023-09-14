@@ -139,7 +139,7 @@ struct TSUStatus {
 };
 
 //监控点信号配置信息
-struct TSignal : public ISpotContainer<SpotAttr> {
+struct TSignal : public ISpotContainer<SpotAttr>, public ISpotEditor<SpotAttr> {
   std::string SignalName;  //信号名称
   std::string ID;          //监控点ID
   std::string SignalNumber;  //同设备同类监控点顺序号，对于非监控点越限类告警，该参数取值为“NULL”
@@ -150,6 +150,8 @@ struct TSignal : public ISpotContainer<SpotAttr> {
 
   bool LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
   std::string GetSPID() const;
+
+  void SetSpot(SpotResource<SpotAttr>& spotResource) final;
 
   TSignal() = default;
   //用于调试报文构造
@@ -173,7 +175,7 @@ struct TSignalList {
 };
 
 //监控对象配置信息
-struct TDevConf : public IResourceContainer<SpotAttr, DeviceAttr>, public IDeviceEditor<DeviceAttr> {
+struct TDevConf : public IResourceContainer<SpotAttr, DeviceAttr>, public IDeviceEditor<SpotAttr, DeviceAttr> {
   std::string DeviceID;       //设备ID
   std::string DeviceName;     //设备名称
   std::string SiteID;         //所属站点编码
@@ -214,7 +216,7 @@ struct TDevConf : public IResourceContainer<SpotAttr, DeviceAttr>, public IDevic
 
   bool LoadDeviceSpots(const DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>& node) final;
 
-  void SetDevice(DeviceAttr& deviceResource) final;
+  void SetDevice(DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>& node) final;
 
   XPACK(X(F(ATTR), DeviceID, DeviceName, SiteID, RoomID, SiteName, RoomName, DeviceType, DeviceSubType, Model, Brand,
           RatedCapacity, Version, BeginRunTime, DevDescribe, ConfRemark),

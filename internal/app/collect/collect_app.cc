@@ -1414,9 +1414,14 @@ int CollectApp::GetCollectConfig(std::unordered_map<std::string, std::string>& c
 }
 
 int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) {
-  Info("{} called", __FUNCTION__);
+  // Info("{} called", __FUNCTION__);
   nlohmann::json requestJson;
-  requestJson = nlohmann::json::parse(requestJsonStr);
+  try {
+    requestJson = nlohmann::json::parse(requestJsonStr);
+  } catch (const std::exception& e) {
+    Error("{} called with params {} failed, error: {}", __FUNCTION__, requestJsonStr, e.what());
+    return PARAMS_ERROR;
+  };
   std::string param = requestJson["param"];
   std::string url = requestJson["url"];
   std::string requestData = requestJson["requestBody"];

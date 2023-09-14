@@ -13,6 +13,8 @@ bool HNEPSpotData::LoadAll(
     const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>> &nodes) {
   nlohmann::json alarmJs;
   nlohmann::json storageJs;
+  int alarmRuleCount = 0;
+  int storageRuleCount = 0;
   for (auto &deviceSpotIt : nodes) {
     for (auto &spotIt : deviceSpotIt.second.spotProxys) {
       HNEPResourceData spotData;
@@ -25,15 +27,18 @@ bool HNEPSpotData::LoadAll(
       if (!spotData.spotAttr.Operator.empty()) {
         HNEPRuleDispatch::Resource2AlarmRule(spotData, alarmRule);
         AlarmDataConvert::BitchBAlarmRule2Json(alarmRule, alarmJs);
+        alarmRuleCount++;
       }
       if (spotData.spotAttr.AbsoluteVal > 0 || spotData.spotAttr.RelativeVal > 0 || spotData.spotAttr.Period > 0) {
         HNEPRuleDispatch::Resource2StorageRule(spotData, stoargeRule);
         StorageDataConvert::BitchBStorage2Json(stoargeRule, storageJs);
+        storageRuleCount++;
       }
     }
   }
   strAlarmRule = alarmJs.dump();
   strStorageRule = storageJs.dump();
+  Info("bnorth:alarm rule count:{},stoarge rule count:{}", alarmRuleCount, storageRuleCount);
   return true;
 }
 

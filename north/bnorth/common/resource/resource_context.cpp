@@ -102,11 +102,18 @@ void ResourceContext::Clear() {
   m_doc.Clear();
 }
 
+//删除文件
+void ResourceContext::Release() {
+  //所有模块均会调用Release方法，无需发布清理通知
+  m_doc.Clear();
+  //删除备份文件
+  if (access(m_backupPath.c_str(), F_OK) == F_OK) unlink(m_backupPath.c_str());
+}
+
 //修改或新增一行
 void ResourceContext::SetRow(const std::string& thridDid, const std::string& spid,
                              const std::vector<std::string>& rowValues, bool replace) {
   auto rowID = CombineRowID(thridDid, spid);
-  size_t rowIndex;
   auto indexIt = m_rowID2index.find(rowID);
   //新增
   if (indexIt == m_rowID2index.end()) {

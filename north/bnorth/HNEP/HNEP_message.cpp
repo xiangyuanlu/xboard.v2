@@ -77,6 +77,14 @@ bool TSignal::LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) {
 
 std::string TSignal::GetSPID() const { return hnep_util::CombineID(ID, SignalNumber); }
 
+void TSignal::SetSpot(SpotResource<SpotAttr>& spotResource) {
+  spotResource.spotMessage.SignalName = SignalName;
+  spotResource.spotMessage.AlarmThreshold = Threshold;
+  spotResource.spotMessage.SPType = Type;
+  spotResource.spotMessage.AlarmLevel = AlarmLevel;
+  spotResource.spotMessage.NMAlarmID = NMAlarmID;
+}
+
 bool TDevConf::LoadDeviceSpots(const DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>& node) {
   auto& localInfo = HNEPCenter::GetInstance().Context()->cfg->localInfoConf;
   SiteID = localInfo.SiteID;
@@ -104,17 +112,21 @@ bool TDevConf::LoadDeviceSpots(const DeviceProxy<SpotResource<SpotAttr>, DeviceA
   return true;
 }
 
-void TDevConf::SetDevice(DeviceAttr& deviceResource) {
-  deviceResource.DeviceName = DeviceName;
-  deviceResource.DeviceType = DeviceType;
-  deviceResource.DeviceSubType = DeviceSubType;
-  deviceResource.Model = Model;
-  deviceResource.Brand = Brand;
-  deviceResource.RatedCapacity = RatedCapacity;
-  deviceResource.Version = Version;
-  deviceResource.BeginRunTime = BeginRunTime;
-  deviceResource.DevDescribe = DevDescribe;
-  deviceResource.ConfRemark = ConfRemark;
+void TDevConf::SetDevice(DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>& node) {
+  node.deviceData.DeviceName = DeviceName;
+  node.deviceData.DeviceType = DeviceType;
+  node.deviceData.DeviceSubType = DeviceSubType;
+  node.deviceData.Model = Model;
+  node.deviceData.Brand = Brand;
+  node.deviceData.RatedCapacity = RatedCapacity;
+  node.deviceData.Version = Version;
+  node.deviceData.BeginRunTime = BeginRunTime;
+  node.deviceData.DevDescribe = DevDescribe;
+  node.deviceData.ConfRemark = ConfRemark;
+  for (auto& signal : Signals.Signals) {
+    auto spotIt = node.spotProxys.find(hnep_util::CombineID(signal.ID, signal.SignalNumber));
+    if (spotIt != node.spotProxys.end()) signal.SetSpot(spotIt->second.spotData);
+  }
 }
 
 // 加载指定的部分测点时，可能失败(实际上不存在这种使用场景)

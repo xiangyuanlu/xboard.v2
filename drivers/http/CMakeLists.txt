@@ -12,6 +12,8 @@ target_sources(${TARGET_NAME} PRIVATE
 "http_command_executor.cpp"
 "protocol/http_packet.cpp"
 "protocol/http_command.cpp"
+"http_dac_handler.cpp"
+"dac_spot_parser.cpp"
 )
 
 

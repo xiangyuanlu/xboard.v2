@@ -11,6 +11,7 @@
 #include "http_command_executor.h"
 #include "log/log.h"
 #include "spot_value_manager.h"
+#include "http_dac_handler.h"
 using namespace std;
 
 #define HTTP_EXPORT __attribute__((visibility("default")))
@@ -164,6 +165,8 @@ HTTP_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url,
     result = board->capture_.Status();
   } else if (url == "board/commands") {  //获取板卡的命令参数
     board->GetCommands(result);
+  } else if (url.find("dac/") != std::string::npos) {  //门禁相关命令
+    return HttpDacHandler::Exec(board_id, url, params, result);
   } else {
     result = "not found";
   }

@@ -3,8 +3,10 @@
 
 #include <memory>
 
+#include "ctcc_dac/ctcc_dac_define.h"
 #include "src/b_conf.h"
 #include "webservice/soap_server_option.h"
+using namespace xbrother::xboard;
 
 struct SUInfoConf {
   std::string SUID;
@@ -47,6 +49,7 @@ struct CTCCConf {
   DebugConf debugConf;
   HeartbeatConf heartbeatConf;
   AlarmConf alarmConf;
+  DacConf dacConf;
   std::shared_ptr<SoapServerOption> serverOption;  //端口、路径、白名单
-  XPACK(O(commonConf, localInfoConf, debugConf, heartbeatConf, alarmConf));
+  XPACK(O(commonConf, localInfoConf, debugConf, heartbeatConf, alarmConf, dacConf));
 };

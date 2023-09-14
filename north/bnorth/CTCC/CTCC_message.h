@@ -8,6 +8,7 @@ PS：
 #include <nlohmann/json.hpp>
 
 #include "CTCC_define.h"
+#include "ctcc_dac/ctcc_dac_define.h"
 #include "resource/resource_container.h"
 #include "third_party/xpack-1.0.2/xml.h"
 
@@ -55,6 +56,7 @@ struct TimeInfo {
 };
 
 struct TAlarmInfo {
+  std::string localID;  //本地用于标识的ID，不是报文的组成部分
   std::string SerialNo;
   std::string SUID;
   std::string DeviceID;
@@ -76,9 +78,9 @@ struct TAlarmInfo {
         SPID(args["SPID"]),
         StartTime(args["StartTime"]),
         EndTime(args["EndTime"]),
-        TriggerVal(atoi(args["TriggerVal"].get<std::string>().c_str())),
-        AlarmLevel(EnumAlarmLevel(atoi(args["AlarmLevel"].get<std::string>().c_str()))),
-        AlarmFlag(EnumFlag(atoi(args["AlarmFlag"].get<std::string>().c_str()))),
+        TriggerVal(atof(args["TriggerVal"].get<std::string>().c_str())),
+        AlarmLevel(EnumAlarmLevel(args["AlarmLevel"].get<int>())),
+        AlarmFlag(EnumFlag(args["AlarmFlag"].get<int>())),
         AlarmDesc(args["AlarmDesc"]),
         AlarmFriDesc(args["AlarmFriDesc"]) {}
 
@@ -294,6 +296,33 @@ struct SPConfigOptionInfo : public ISpotContainer<SpotAttr> {
   XPACK(X(F(ATTR), Type, SPID, OptionID));
 };
 
+// <Response TimeStamp="2023-08-28 16:05:28" Sign="A9549A5A38035CC45E6589A5E45E582041BCE10B8296A83F06ACEAD651B46921">
+//   <PK_Type>
+//     <Name>GET_SPCONFIGOPTION_ACK</Name>
+//     <Code>402</Code>
+//   </PK_Type>
+//   <Info>
+//     <SUID>CTZJ0123456</SUID>
+//     <Result>SUCCESS</Result>
+//     <FailureCode />
+//     <FailureCause />
+//     <Values>
+//       <DeviceList>
+//         <Device ID="2010001">
+//           <TConfigOption Type="2" SPID="12345" OptionID="0" />
+//           <TConfigOption Type="2" SPID="12346" OptionID="0" />
+//           <TConfigOption Type="2" SPID="12347" OptionID="0" />
+//           <TConfigOption Type="2" SPID="12348" OptionID="0" />
+//           <TConfigOption Type="4" SPID="12349" OptionID="0" />
+//           <TConfigOption Type="4" SPID="12350" OptionID="0" />
+//           <TConfigOption Type="4" SPID="12351" OptionID="0" />
+//           <TConfigOption Type="2" SPID="12352" OptionID="0" />
+//           <TConfigOption Type="4" SPID="12353" OptionID="0" />
+//         </Device>
+//       </DeviceList>
+//     </Values>
+//   </Info>
+// </Response>
 struct DeviceConfigOptionInfo {
   std::string ID;
   std::vector<SPConfigOptionInfo> TConfigOption;
@@ -361,6 +390,122 @@ struct SetFactoryConfigACKInfo {
   std::string FailureCause;  // 失败原因
   FilListACKInfo FileList;
   XPACK(O(SUID, FileList));
+};
+
+//获取门禁的配置数据和回复
+using GetSmartDoorInfo = SUIDInfo;
+
+struct SmartDoorDevice {
+  std::string ID;                     //门禁控制器设备ID
+  int DoorMaxNo;                      //
+  std::vector<SDoor> SmartDoorValue;  //门配置
+  XPACK(X(F(ATTR), ID, DoorMaxNo), A(SmartDoorValue, "xml:SmartDoorValue,sbs"));
+};
+
+using GetSmartDoorAckInfo = CommonACKInfo<DeviceList<SmartDoorDevice>>;
+
+struct SmartCardDevice {
+  std::string ID;                        //智能门禁控制设备编码
+  std::vector<SCardAuth> SDoorAuthData;  //智能门禁设备遥控、授权命令列表
+  XPACK(X(F(ATTR), ID), A(SDoorAuthData, "xml:SDoorAuthData,sbs"));
+};
+
+struct SetSmartDoorInfo {
+  std::string SUID;        // FSU编码
+  std::string ActionType;  //动作类型
+  long ActionID;           //遥控、授权命令序号
+  SmartCardDevice Device;
+  XPACK(O(SUID, ActionType, ActionID, Device));
+};
+
+struct CommSmartDoorSetInfo {
+  std::string SUID;          // FSU编码
+  long ActionID;             //遥控、授权命令序号
+  std::string DeviceID;      //智能门禁控制器设备编码
+  std::string Result;        // 1:SUCCESS或 0:FAILURE
+  std::string FailureCode;   //失败错误码，有限枚举
+  std::string FailureCause;  // 失败原因
+
+  CommSmartDoorSetInfo() = default;
+  CommSmartDoorSetInfo(const nlohmann::json& args)
+      : SUID(args["SUID"]),
+        ActionID(args["ActionID"]),
+        DeviceID(args["DeviceID"]),
+        Result(args["Result"]),
+        FailureCode(args["FailureCode"]),
+        FailureCause(args["FailureCause"]) {}
+  XPACK(O(SUID, ActionID, DeviceID, Result, FailureCode, FailureCause));
+};
+
+using SetSmartDoorAckInfo = CommSmartDoorSetInfo;
+
+//主动发送门禁授权设置结果请求和回复
+using SendSmartDoorInfo = CommSmartDoorSetInfo;
+
+struct SendSmartDoorAckInfo {
+  std::string SUID;    // FSU编码
+  long ActionID;       //遥控、授权命令序号
+  std::string Result;  // 1:SUCCESS或 0:FAILURE
+  XPACK(O(SUID, ActionID, Result));
+};
+
+struct SendDoorEventInfo {
+  std::string SUID;                        // FUS编码
+  std::vector<SDoorEvent> SDoorEventList;  //智能门禁事件列表
+
+  SendDoorEventInfo() = default;
+  SendDoorEventInfo(const nlohmann::json& args) : SUID(args["SUID"]) {}
+
+  XPACK(O(SUID), A(SDoorEventList, "xml:SDoorEventList,vl@SDoorEvent"));
+};
+
+struct SendDoorEventAckInfo {
+  std::string SUID;                              // FSU编码
+  std::string Result;                            // 1:SUCCESS或 0:FAILURE
+  std::string FailureCode;                       //失败错误码，有限枚举
+  std::string FailureCause;                      // 失败原因
+  std::vector<std::string> FailureSerialNoList;  //未成功接收的事件信息的告警序号列表
+  XPACK(O(SUID, Result, FailureCode, FailureCause),
+        A(FailureSerialNoList, "xml:FailureSerialNoList,vl@FailureSerialNo"));
+};
+
+struct GetSmartDoorUserInfo {
+  std::string SUID;      // FSU编码
+  long ActionID;         //遥控、授权命令序号
+  std::string DeviceID;  // 智能门禁控制器设备编码
+  XPACK(O(SUID, ActionID, DeviceID));
+};
+
+using GetSmartDoorUserAckInfo = CommSmartDoorSetInfo;
+
+struct SendSmartDoorUserInfo {
+  std::string SUID;      // FSU编码
+  std::string DeviceID;  //智能门禁控制设备编码
+  long ActionID;         //遥控、授权命令序号
+  long EndNumber;        //本报返回的最大用户卡序号
+  short IsComplete;      //本包已上报所有用户时为1，否则为0
+  std::vector<SCardAuth> SDoorAuthDataList;
+
+  SendSmartDoorUserInfo() = default;
+  SendSmartDoorUserInfo(const nlohmann::json& args)
+      : SUID(args["SUID"]),
+        DeviceID(args["DeviceID"]),
+        ActionID(args["ActionID"]),
+        EndNumber(args["EndNumber"]),
+        IsComplete(args["IsComplete"]) {}
+
+  XPACK(O(SUID, DeviceID, ActionID, EndNumber, IsComplete),
+        A(SDoorAuthDataList, "xml:SDoorAuthDataList,vl@SDoorAuthData"));
+};
+
+struct SendSmartDoorUserAckInfo {
+  std::string SUID;      // FSU编码
+  std::string DeviceID;  //智能门禁控制设备编码
+  long ActionID;         //遥控、授权命令序号
+  long EndNumber;        //本报返回的最大用户卡序号
+  short IsComplete;      //本包已上报所有用户时为1，否则为0
+  std::string Result;
+  XPACK(O(SUID, DeviceID, ActionID, EndNumber, IsComplete, Result));
 };
 
 }  // namespace xboard

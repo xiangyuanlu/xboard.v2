@@ -38,5 +38,7 @@ void GetCpuUsed(long long &idleTime, long long &totalTime);
 bool IsDateExpire(int year, int month, int day, int expire);
 bool IsDateExpire(const std::string &date, int expire);
 
+time_t String2Timestamp(const std::string &timeStr);
+
 }  // namespace util
 }  // namespace xbrother

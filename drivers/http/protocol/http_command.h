@@ -13,5 +13,10 @@ class HttpCommand : public Command {
 
   std::shared_ptr<ICommand> Clone(std::variant<int64_t, double, std::string> &args) override;
 
+  int GetReqMethod();
+  std::string GetReqPath();
+  void UpdateReqParams(const std::string& spotId, unsigned char* buffer, int size);
+  void ResetReqParams(const std::string& args);
+
  private:
 };

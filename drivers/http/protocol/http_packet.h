@@ -5,6 +5,7 @@
 #include "check/check.h"
 #include "command.h"
 #include "packet.h"
+#include <mutex>
 using namespace drivers::check;
 
 enum HttpType {
@@ -22,8 +23,14 @@ class HttpRequestPacket : public PacketBase {
 
   int pack() override;
   int unpack() override;
+
   std::string req_;
   std::string body_;
+
+  private:
+  void UpdateReqParams();
+  void UpdateDacEventIndex();
+  void UpdateDacTimeGroupNo();
 
  private:
   CommandType mode_;
@@ -33,6 +40,7 @@ class HttpRequestPacket : public PacketBase {
   int port_;
   std::string check_;
   std::string args;  //写指令的参数
+  std::mutex mtxCmdArgs_;
 };
 
 class HttpResponsePacket : public PacketBase {

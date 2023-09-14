@@ -28,7 +28,13 @@ bool StdOptionHandler::LoadFile(const std::string& path) {
   }
   rapidxml::file xmlFile(path.c_str());
   rapidxml::xml_document<> doc;
-  doc.parse<0>(xmlFile.data());
+  try {
+    doc.parse<0>(xmlFile.data());
+  } catch (const std::exception& e) {
+    Error("bnorth: StdSPConfigOptionDic file:{} parse error:{}", path, e.what());
+    return false;
+  }
+
   auto root = doc.first_node("StdSPConfigOptionDic");
   auto deviceListNode = root->first_node("DeviceTypeList");
   auto deviceNode = deviceListNode->first_node("DeviceType");

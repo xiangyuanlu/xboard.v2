@@ -64,7 +64,6 @@ class EventApp : public IApp {
   int PostUpdateCompress(const FileReq* request, Empty* response);
   int PostEventInfo(const EventInfoReq* request, EventInfoResp* response);
   int PostEventConfirm(const EventConfirmReq* request, Empty* response);
-  int GetDeviceInfo(const Empty* request, DeviceInfoResp* response);
   int GetAlarmType(const Empty* request, AlarmTypeResp* response);
   int GetAlarmLevel(const Empty* request, AlarmLevelResp* response);
   int PostEventExport(const EventExportReq* request, EventExportResp* response);
@@ -74,7 +73,6 @@ class EventApp : public IApp {
 
  public:
   std::shared_ptr<CTimerManager> GetTimerMgr() { return m_timerMgr; }
-  // std::shared_ptr<SpotManager> GetSpotManager() { return m_spotMgr; }
   std::shared_ptr<ResourceManager> GetSpotManager() { return m_spotMgr; }
 
   //事件crud
@@ -89,7 +87,6 @@ class EventApp : public IApp {
   std::string GetAlarmTypeName(Type alarmType);
 
   int SetAlramRuleFormB(std::map<std::string, std::vector<JSRule>> alarmRules);  //接收告警的规则
-  // int DispatchAdvanceRPC(const std::string& requestJsonStr, std::string& response);//接收北向过来的业务
   int DispatchRule(const std::string& requestJsonStr, std::string& response);
   int AddRule(const string& reId, const string& rule, const string& type);     //新增规则
   int UpdateRule(const string& reId, const string& rule, const string& type);  //更新规则
@@ -148,7 +145,6 @@ class EventApp : public IApp {
   static EventApp* g_pEventApp;        // App单实例
 
   std::shared_ptr<CTimerManager> m_timerMgr{nullptr};  //定时器管理器
-  // std::shared_ptr<SpotManager> m_spotMgr{nullptr};
   std::shared_ptr<ResourceManager> m_spotMgr{nullptr};
 
   std::shared_ptr<EventConf> m_cfg{nullptr};  // 服务配置

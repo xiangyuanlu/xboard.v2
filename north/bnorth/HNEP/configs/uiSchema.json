@@ -6,7 +6,7 @@
     "detail": true,
     "dynamicDefault": true,
     "heatbeat": true,
-    "version": "1.0.0",
+    "version": "1.0.2",
     "leftModel": "other",
     "pagePath": "north_interface_plugin_BNorth/north_interface_BNorth/north_interface_BNorth.html",
     "schema": {
@@ -71,7 +71,9 @@
                     "placeholder": "请输入注册密码",
                     "autocomplete": "new-password"
                 },
-                "ui:widget": "schemaPasswordInput"
+                "ui:widget": "schemaPasswordInput",
+                "pattern": "^(?![\\s\\S]*[\u4e00-\u9fff])\\S+$",
+                "err:pattern": "不能全空或包含中文"
             },
             "SU_ID": {
                 "err:options": {
@@ -81,7 +83,9 @@
                 "type": "string",
                 "ui:options": {
                     "placeholder": "请输入SU_ID"
-                }
+                },
+                "pattern": "(?=.*[^\\s])^[\\w\\s\\._\\-\\(\\)\uff08\uff09]+$",
+                "err:pattern": "不能全空或包含特殊字符"
             },
             "SU_IP": {
                 "title": "SU_IP",
