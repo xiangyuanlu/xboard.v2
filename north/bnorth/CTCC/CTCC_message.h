@@ -56,6 +56,7 @@ struct TimeInfo {
 };
 
 struct TAlarmInfo {
+  std::string localID;  //本地用于标识的ID，不是报文的组成部分
   std::string SerialNo;
   std::string SUID;
   std::string DeviceID;

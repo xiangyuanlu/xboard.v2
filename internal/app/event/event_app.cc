@@ -114,24 +114,10 @@ int EventApp::Init(IAppContext* context) {
     Error("OutputMQ Connect Failed");
   }
 
-  // //初始化数据库管理器
-  // if (SUCCESS_X != (ret = RuleOptionDBHelper::GetInstance()->Init(&m_cfg->eventDB))) {
-  //   Error("event db helper init failed:{}", getErrMsg(ret));
-  //   return ret;
-  // }
-
   //处理器顺序
   if (!m_cfg->order.first.empty()) m_procOrder[m_cfg->order.first] = 0;
   if (!m_cfg->order.second.empty()) m_procOrder[m_cfg->order.second] = 1;
   if (!m_cfg->order.third.empty()) m_procOrder[m_cfg->order.third] = 2;
-
-  //解析规则
-  // AnalyseRuleFile(m_cfg->rule.rule_path);
-  // AnalyseCompressFile(m_cfg->rule.rule_path);
-
-  //创建处理链
-  // GetAllRulesFromDB();
-  // CreateProcessChain();
 
   m_spotMgr = std::make_shared<ResourceManager>();
   m_spotMgr->Init();
@@ -884,12 +870,6 @@ int EventApp::AutoConfirm() {
   return SUCCESS_X;
 }
 
-int EventApp::GetDeviceInfo(const Empty* request, DeviceInfoResp* response) {
-  auto dvIndo = EventApp::GetInstance()->GetSpotManager()->getDeviceInfo();
-  response->set_device_info(dvIndo);
-  return SUCCESS_X;
-}
-
 int EventApp::AddEvent(const EventInfo& eventInfo) {
   if (eventInfo.guid.empty()) return PARAMS_ERROR;
   m_addEventCache->Push(eventInfo);
@@ -1032,19 +1012,12 @@ int EventApp::GetAllRulesFromDB() {
   return SUCCESS_X;
 }
 
-int EventApp::GetRule(const string& reId, string& rule, const string& type) {
-  return SUCCESS_X;
-  // return RuleOptionDBHelper::GetInstance()->GetOptionDB()->GetRule(reId, rule, type);
-}
+int EventApp::GetRule(const string& reId, string& rule, const string& type) { return SUCCESS_X; }
 
-int EventApp::UpdateRule(const string& reId, const string& rule, const string& type) {
-  return SUCCESS_X;
-  // return RuleOptionDBHelper::GetInstance()->GetOptionDB()->UpdateRule(reId, rule, type);
-}
+int EventApp::UpdateRule(const string& reId, const string& rule, const string& type) { return SUCCESS_X; }
 int EventApp::AddRule(const string& reId, const string& rule, const string& type) {
   UpdateSigleAlarmRule(reId, rule, type);
   return SUCCESS_X;
-  // return RuleOptionDBHelper::GetInstance()->GetOptionDB()->AddRule(reId, rule, type);
 }
 int EventApp::DelRule(const string& reId, const string& type) {
   std::lock_guard<std::mutex> lock(m_mutexRule);
@@ -1063,7 +1036,6 @@ int EventApp::DelRule(const string& reId, const string& type) {
   }
 
   return SUCCESS_X;
-  // return RuleOptionDBHelper::GetInstance()->GetOptionDB()->DelRule(reId, type);
 }
 int EventApp::ClearRule() {
   std::lock_guard<std::mutex> lock(m_mutexRule);

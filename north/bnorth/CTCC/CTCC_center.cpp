@@ -254,11 +254,12 @@ void CTCCCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
       m_spotCache.SetSpotAlarm(eventInfo->resourceId, 0);
       break;
     default:
+      Error("bnorth: unresolvable event state={} guid={}, skip to upload", eventInfo->state.status, eventInfo->guid);
       return;
   }
   auto alarmInfo = ctcc_util::EventInfo2TAlarmInfo(eventInfo, m_cfg->localInfoConf.SUID);
   if (nullptr == alarmInfo) {
-    Error("bnorth: unresolvable event guid={} ruleID={}, skip to upload", eventInfo->guid, eventInfo->ruleId);
+    Error("bnorth: unresolvable event ruleID:{},reID={} skip to upload", eventInfo->ruleId, eventInfo->resourceId);
     return;
   }
   m_clientMgr->DispatchAlarm(alarmInfo);
