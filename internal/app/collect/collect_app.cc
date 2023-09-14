@@ -2233,7 +2233,7 @@ bool CollectApp::substitute(SpotValue& sv) {
   if (auto kv = spotToSubstitute_.find(sv.resource_id);
       kv != spotToSubstitute_.end() && kv->second->substitute_switch_ == true && sv.status == 1) {
     sv.value = kv->second->substitute_value_;
-    sv.quality = kv->second->substitute_quality_;
+    sv.quality = kv->second->substitute_quality_ | (1<<8); // Source:Substituted
     sv.time_ms = kv->second->substitute_time_;
     sv.timestamp = sv.time_ms/1000;
     return true;
