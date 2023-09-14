@@ -160,8 +160,12 @@ void ResourceManager::OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resou
       m_mapDeviceToSpot.erase(itDevice);
     }
   }
+  Info("DevicesDeleted success");
 }
-void ResourceManager::OnDevicesUpdate(const std::shared_ptr<nlohmann::json>& resources) { ParseResource(*resources); }
+void ResourceManager::OnDevicesUpdate(const std::shared_ptr<nlohmann::json>& resources) {
+  ParseResource(*resources);
+  Info("DevicesUpdate success");
+}
 void ResourceManager::OnTemplatesUpdate(const std::shared_ptr<TemplateIDs>& templateIDs) {}
 
 }  // namespace xboard

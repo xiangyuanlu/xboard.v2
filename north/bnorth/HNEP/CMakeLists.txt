@@ -44,7 +44,15 @@ target_include_directories(${TARGET_NAME} PRIVATE
 "${CMAKE_CURRENT_LIST_DIR}/../common" #B接口公共部分目录
 )
 
+include(TargetArch)
+target_architecture(output_var)
+if(output_var MATCHES "armv5")
+set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/HNEP/libs")
+else()
+set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")
+endif()
+
 # 打包用
-  set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/HNEP/libs")
+#  set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/HNEP/libs")
 # 调试用
 #set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")

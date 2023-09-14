@@ -18,7 +18,7 @@ int LostEventProcess::Process(const SpotValue& spot) {
   EventBaseInfo baseInfo;
   baseInfo.level = Level::Emergency;
   baseInfo.type = Type::Lost;
-  baseInfo.description = spot.resource_id + ":通信中断" ;
+  baseInfo.description = "通信中断";
   // 1.Resource status 由非ResourceStatus_lost变成 lost；
   //生成告警事件ResourceStatus_lost，并保存；
   if (lastVaule.status != XbrotherStatus::CommunicationError && spot.status == XbrotherStatus::CommunicationError &&
@@ -38,11 +38,14 @@ int LostEventProcess::Process(const SpotValue& spot) {
   }
 
   //没有事件则直接返回
-  if (errorEvent && reCover) return RETURE_FINISH;
+  if (!errorEvent && !reCover) return RETURE_FINISH;
 
   AssemblyInfo::AssemblyLoseEventInfo(spot, eventInfo, baseInfo);
-  //这里deviceID为空的原因是电报里面是否展示字段为0，故不产生通信中断告警，直接返回
-  if (eventInfo.resourceInfo.deviceID.empty()) return RETURE_FINISH;
+
+  if (eventInfo.resourceInfo.deviceID.empty()) {
+    //设备ID意外为空，直接返回
+    return RETURE_FINISH;
+  }
 
   m_lastValue = spot;
 
