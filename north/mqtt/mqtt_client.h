@@ -17,6 +17,8 @@
 #include "internal/pkg/proto/north/north.pb.h"
 #include "internal/pkg/proto/settingGroup/setting_group.pb.h"
 #include "internal/pkg/proto/settingValues/setting.pb.h"
+#include "internal/pkg/proto/substitute/substitute.pb.h"
+
 #include "mqtt_center.h"
 #include "north/util/file_util.h"
 #include "north/util/mem_map_file.h"
@@ -206,6 +208,12 @@ class MqttClient {
   std::string m_topicPubListSetPoints;
   std::string m_topicSubBatchUpdateSetPoints;
   std::string m_topicPubBatchUpdateSetPoints;
+  std::string m_topicSubBatchEnableSubstitutes;
+  std::string m_topicPubBatchEnableSubstitutes;
+  std::string m_topicSubBatchDisableSubstitutes;
+  std::string m_topicPubBatchDisableSubstitutes;
+  std::string m_topicSubBatchUpdateSubstitutes;
+  std::string m_topicPubBatchUpdateSubstitutes;
 
  private:
   //测点信息缓存
