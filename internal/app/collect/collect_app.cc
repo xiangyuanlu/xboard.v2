@@ -18,9 +18,10 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
-#include "third_party/grpc/third_party/protobuf/src/google/protobuf/util/json_util.h"
+
 using internal::pkg::proto::collect::DriverDebug;
 using internal::pkg::proto::collect::TestOpItem;
+using internal::pkg::proto::common::CommonMsg;
 
 //抓包状态，0停止抓包，1启动抓包
 enum CaptureStatus : unsigned char { CAPTURE_STATUS_STOP,
@@ -611,10 +612,10 @@ int CollectApp::PostValue(const PostValueReq* request, PostValueToWebResp* respo
       internal::pkg::proto::common::SpotValueToWeb* sv = response->add_spots();
       XbrotherStatus status;
       if (GetSpotStatus(spot.resource_id, status) == SUCCESS_X) spot.status = status;
-      if (substitute(spot)) {
+      if (isSubstituted(spot)) {
         std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
         auto kv = spotToSubstitute_.find(spot.resource_id);
-        SpotValueWeb_Agent2Proto(spot, sv, kv->second->substitute_time_, kv->second->substitute_value_);
+        SpotValueWeb_Agent2Proto(spot, sv, kv->second->substitute_time_/1000, kv->second->substitute_value_);
       } else {
         SpotValueWeb_Agent2Proto(spot, sv);
       }
@@ -1015,6 +1016,7 @@ int CollectApp::GetConfigUI(const GetConfigUiReq* request, GetConfigUiResp* resp
 
 //   return SUCCESS_X;
 // }
+
 //取代
 int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request, CommonMsg* response) {
   int ret = SUCCESS_X;
@@ -1044,16 +1046,20 @@ int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request
     Error("reslut:{}", result);
     if (result == "not found") {
       Error("reslut:{}", result);
+
       // 1.配置存内存
       auto sub_cfg = std::make_shared<SubstituteConfig>();
       sub_cfg->board_id_ = board_id;
       sub_cfg->spot_id_ = sub.resource_id();
-      sub_cfg->substitute_switch_ = false;
+      auto ori_cfg = spotToSubstitute_[sub_cfg->spot_id_];
+      sub_cfg->substitute_switch_ = ori_cfg==nullptr?false:ori_cfg->substitute_switch_;
       sub_cfg->substitute_quality_ = sub.quality();
-      sub_cfg->substitute_time_ = std::time(0);
+      auto now = std::chrono::system_clock::now();
+      auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+      sub_cfg->substitute_time_ = now_ms;
       sub_cfg->substitute_value_ = sub.is_str() ? sub.str() : std::to_string(sub.val());
       std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
-      spotToSubstitute_.emplace(sub_cfg->spot_id_, sub_cfg);
+      spotToSubstitute_[sub_cfg->spot_id_]=sub_cfg;
       has_incresed = true;
     }
 
@@ -1104,6 +1110,7 @@ int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request
 
   return ret;
 }
+
 int CollectApp::PostEnableSubtitute(const BatchEnableSubstitutesRequest* request, CommonMsg* response) {
   int ret = SUCCESS_X;
   std::string result;
@@ -1158,9 +1165,9 @@ int CollectApp::PostEnableSubtitute(const BatchEnableSubstitutesRequest* request
       break;
     }
   }
-
   return ret;
 }
+
 int CollectApp::PostDisableSubtitute(const BatchDisableSubstitutesRequest* request, CommonMsg* response) {
   int ret = SUCCESS_X;
   std::string result;
@@ -1259,8 +1266,18 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
     }
 
     if (checkSpotValueIsSend(sv)) {
-      svsNew.push_back(sv);
+      auto sv_cp = sv;
+      //取代功能
+      if ( isSubstituted(sv) ) {     
+        auto ret = substitute(sv_cp);
+        if (ret) {
+          Trace("substitute spot:{} val from {} to {} , qual from {} to {}", sv.resource_id, sv_cp.value, sv.value,
+                sv_cp.quality, sv.quality);
+        }
+      }
+      svsNew.push_back(sv_cp);
     }
+
   }
 
   //设备也是一个测点，当设备和测点信息无变化时，就不推送了
@@ -1407,13 +1424,43 @@ int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& 
   };
   std::string param = requestJson["param"];
   std::string url = requestJson["url"];
-  std::string request = requestJson["requestBody"];
+  std::string requestData = requestJson["requestBody"];
   auto agent = findAgentByResourceID(param);
   if (agent == nullptr) {
     //不是boardID则扔给采集平台处理
+    if ( param == "collect" ) {
+       if ( url == "BatchEnableSubstitutes") {
+           BatchEnableSubstitutesRequest request;
+           auto sts = JsonStringToMessage(StringPiece(requestData.data(), requestData.size()), &request);
+           if (!sts.ok()) {
+             Error("{} Json format error :{}", __FUNCTION__, requestData);
+             return PARAMS_ERROR;
+           }
+           CommonMsg response;
+           return  PostEnableSubtitute(&request, &response);
+      } else if ( url == "BatchDisableSubstitutes") {
+          BatchDisableSubstitutesRequest request;
+          auto sts = JsonStringToMessage(StringPiece(requestData.data(), requestData.size()), &request);
+          if (!sts.ok()) {
+            Error("{} Json format error :{}", __FUNCTION__, requestData);
+            return PARAMS_ERROR;
+          }
+          CommonMsg  response;
+          return  PostDisableSubtitute(&request, &response);
+      } else if ( url == "BatchUpdateSubstitutes") {
+           BatchUpdateSubstitutesRequest request;
+           auto sts = JsonStringToMessage(StringPiece(requestData.data(), requestData.size()), &request);
+           if (!sts.ok()) {
+             Error("{} Json format error :{}", __FUNCTION__, requestData);
+             return PARAMS_ERROR;
+           }
+           CommonMsg  response;
+           return PostUpdateSubtitute(&request, &response);
+      }
+    } 
   } else {
     //调用Agent接口
-    return agent->AdvancedRPC(param, url, request, response);
+    return agent->AdvancedRPC(param, url, requestJsonStr, response);
   }
   return FUNCTION_NOT_EXIST_ERROR;
 }
@@ -1421,6 +1468,7 @@ int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& 
 int CollectApp::AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) {
   return FUNCTION_NOT_EXIST_ERROR;
 }
+
 int CollectApp::ListSettingGroups(const ListSettingGroupsRequest* request, ListSettingGroupsResponse* response) {
   //定位Agent
   const std::string& resID = request->name();
@@ -2098,18 +2146,17 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
   if (sv.status == XbrotherStatus::UnKown) {
     return false;
   }
+
   //取代功能
   auto sv_cp = sv;
-  auto ret = substitute(sv_cp);
-  if (ret) {
-    Trace("substitute spot:{} val from {} to {} , qual from {} to {}", sv_cp.resource_id, sv.value, sv_cp.value,
-          sv.quality, sv_cp.quality);
+  if ( isSubstituted(sv_cp) ) {
+    substitute(sv_cp);
   }
 
   std::lock_guard<std::mutex> lock_(snapshotLock_);
-  auto it = snapshotSpotValues_.find(sv_cp.resource_id);
+  auto it = snapshotSpotValues_.find(sv.resource_id);
   if (it == snapshotSpotValues_.end()) {
-    snapshotSpotValues_[sv_cp.resource_id] = std::make_shared<SpotValue>(sv_cp);
+    snapshotSpotValues_[sv_cp.resource_id] = std::make_shared<SpotValue>(sv);
     return true;
   }
 
@@ -2170,12 +2217,25 @@ void CollectApp::initSubstituteConfig() {
   Info("Substitute init success");
 }
 
+bool CollectApp::isSubstituted(const SpotValue& sv){
+  std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
+  if (auto kv = spotToSubstitute_.find(sv.resource_id);
+    kv != spotToSubstitute_.end() && kv->second->substitute_switch_ == true && sv.status == 1) {
+    return true;
+  }
+  return false;
+}
+
 bool CollectApp::substitute(SpotValue& sv) {
+  if ( !isSubstituted(sv) ) return false;
+
   std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
   if (auto kv = spotToSubstitute_.find(sv.resource_id);
       kv != spotToSubstitute_.end() && kv->second->substitute_switch_ == true && sv.status == 1) {
     sv.value = kv->second->substitute_value_;
     sv.quality = kv->second->substitute_quality_;
+    sv.time_ms = kv->second->substitute_time_;
+    sv.timestamp = sv.time_ms/1000;
     return true;
   }
   return false;
