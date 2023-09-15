@@ -5,6 +5,7 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <string.h>
+#include <sys/poll.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -100,40 +101,34 @@ int UdpServerTransfer::Send(const char *buf, size_t len) {
 }
 
 int UdpServerTransfer::Recv(char *buf, size_t len) {
-  fd_set rfds, wfds;
-  struct timeval tv_sleep;
   struct sockaddr_in client_addr;
   socklen_t socklen;
   socklen = sizeof(client_addr);
-  tv_sleep.tv_sec = timeout_ / 1000;
-  tv_sleep.tv_usec = timeout_ % 1000;
 
-  FD_ZERO(&rfds);
-  FD_ZERO(&wfds);
-  FD_SET(udp_socket_fd_, &rfds);
-  if (select(udp_socket_fd_ + 1, &rfds, &wfds, nullptr, &tv_sleep) == -1) {
+  struct pollfd pfd;
+  pfd.fd = udp_socket_fd_;
+  pfd.events = POLLIN;
+
+  int pollVal = poll(&pfd, 1, timeout_);
+
+  if (pollVal == -1) {
     return -1;
   }
-  if (FD_ISSET(udp_socket_fd_, &rfds)) {
-    return recvfrom(udp_socket_fd_, buf, len, 0, (struct sockaddr *)&client_addr, &socklen);
+  if (pollVal) {
+    if (pfd.revents & POLLIN) {
+      return recvfrom(udp_socket_fd_, buf, len, 0, (struct sockaddr *)&client_addr, &socklen);
+    }
   }
 
   return -1;
 }
 
 int UdpServerTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
-  fd_set rfds, wfds;
-
-  struct timeval tv_sleep;
   struct sockaddr_in client_addr;
   socklen_t socklen;
   socklen = sizeof(client_addr);
   int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
-  tv_sleep.tv_sec = tmo_effect / 1000;
-  tv_sleep.tv_usec = tmo_effect % 1000;
 
-  FD_ZERO(&rfds);
-  FD_ZERO(&wfds);
   if (0 == strncmp(buf, "server", 6)) {
     //判断server socket是否创建并绑定端口
     if (-1 == server_fd_) {
@@ -153,8 +148,10 @@ int UdpServerTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
       }
     }
 
-    FD_SET(server_fd_, &rfds);
-    int s_ret = select(server_fd_ + 1, &rfds, &wfds, nullptr, &tv_sleep);
+    struct pollfd pfd;
+    pfd.fd = udp_socket_fd_;
+    pfd.events = POLLIN;
+    int s_ret = poll(&pfd, 1, tmo_effect);
     // select error
     if (s_ret == -1) {
       return -1;
@@ -164,7 +161,7 @@ int UdpServerTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
       return -2;
     }
 
-    if (FD_ISSET(server_fd_, &rfds)) {
+    if (pfd.revents & POLLIN) {
       int recv_l = recvfrom(server_fd_, buf + 6, buf_len - 6, 0, (struct sockaddr *)&client_addr, &socklen);
       //返回数据包来源
       uint32_t c_ip = client_addr.sin_addr.s_addr;
@@ -179,8 +176,10 @@ int UdpServerTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
       return recv_l + 6;
     }
   } else {
-    FD_SET(udp_socket_fd_, &rfds);
-    int s_ret = select(udp_socket_fd_ + 1, &rfds, &wfds, nullptr, &tv_sleep);
+    struct pollfd pfd;
+    pfd.fd = udp_socket_fd_;
+    pfd.events = POLLIN;
+    int s_ret = poll(&pfd, 1, tmo_effect);
     // select error
     if (s_ret == -1) {
       return -1;
@@ -189,7 +188,7 @@ int UdpServerTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
     if (0 == s_ret) {
       return -2;
     }
-    if (FD_ISSET(udp_socket_fd_, &rfds)) {
+    if (pfd.revents & POLLIN) {
       return recvfrom(udp_socket_fd_, buf, buf_len, 0, (struct sockaddr *)&client_addr, &socklen);
     }
   }

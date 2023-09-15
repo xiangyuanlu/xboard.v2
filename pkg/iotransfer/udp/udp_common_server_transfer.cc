@@ -6,8 +6,9 @@
 #include "log/log.h"
 
 #else
-#include "pkg/iotransfer/udp/udp_common_server_transfer.h"
+#include <sys/poll.h>
 
+#include "pkg/iotransfer/udp/udp_common_server_transfer.h"
 #endif
 #include <iomanip>
 #include <sstream>
@@ -73,17 +74,16 @@ void UdpCommonServerTransfer::Stop() {
 
 void UdpCommonServerTransfer::RecvThread() {
   while (running_) {
-    fd_set read_set;
-    FD_ZERO(&read_set);
-    FD_SET(sockfd_, &read_set);
-    struct timeval timeout;
-    timeout.tv_sec = 1;
-    timeout.tv_usec = 0;
+    int timeout = 1000;
 
-    int ret = select(sockfd_ + 1, &read_set, nullptr, nullptr, &timeout);
+    struct pollfd pfd;
+    pfd.fd = sockfd_;
+    pfd.events = POLLIN;
+
+    int ret = poll(&pfd, 1, timeout);
     Debug("recv code :{}", ret);
     if (ret == -1) {
-      std::cerr << "Failed to select socket" << std::endl;
+      std::cerr << "Failed to poll socket" << std::endl;
       continue;
     }
     if (ret == 0) {
@@ -91,7 +91,7 @@ void UdpCommonServerTransfer::RecvThread() {
       continue;
     }
 
-    if (FD_ISSET(sockfd_, &read_set)) {
+    if (pfd.revents & POLLIN) {
       char buffer[1024];
       struct sockaddr_in client_addr;
       socklen_t client_addr_len = sizeof(client_addr);

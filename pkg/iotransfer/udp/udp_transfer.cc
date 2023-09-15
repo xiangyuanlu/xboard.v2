@@ -5,6 +5,7 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <string.h>
+#include <sys/poll.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -76,51 +77,50 @@ int UdpTransfer::Send(const char *buf, size_t len) {
 }
 
 int UdpTransfer::Recv(char *buf, size_t len) {
-  fd_set rfds, wfds;
-  struct timeval tv_sleep;
   struct sockaddr_in client_addr;
   socklen_t socklen;
   socklen = sizeof(client_addr);
-  tv_sleep.tv_sec = timeout_ / 1000;
-  tv_sleep.tv_usec = timeout_ % 1000;
 
-  FD_ZERO(&rfds);
-  FD_ZERO(&wfds);
-  FD_SET(udp_socket_fd_, &rfds);
-  if (select(udp_socket_fd_ + 1, &rfds, &wfds, nullptr, &tv_sleep) == -1) {
+  struct pollfd pfd;
+  pfd.fd = udp_socket_fd_;
+  pfd.events = POLLIN;
+
+  int pollVal = poll(&pfd, 1, timeout_);
+  if (pollVal == -1) {
     return -1;
   }
-  if (FD_ISSET(udp_socket_fd_, &rfds)) {
-    return recvfrom(udp_socket_fd_, buf, len, 0, (struct sockaddr *)&client_addr, &socklen);
+  if (pollVal) {
+    if (pfd.revents & POLLIN) {
+      return recvfrom(udp_socket_fd_, buf, len, 0, (struct sockaddr *)&client_addr, &socklen);
+    }
   }
 
   return -1;
 }
 
 int UdpTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
-  fd_set rfds, wfds;
-  struct timeval tv_sleep;
   struct sockaddr_in client_addr;
   socklen_t socklen;
   socklen = sizeof(client_addr);
-  int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
-  tv_sleep.tv_sec = tmo_effect / 1000;
-  tv_sleep.tv_usec = tmo_effect % 1000;
 
-  FD_ZERO(&rfds);
-  FD_ZERO(&wfds);
-  FD_SET(udp_socket_fd_, &rfds);
-  int s_ret = select(udp_socket_fd_ + 1, &rfds, &wfds, nullptr, &tv_sleep);
-  // select error
-  if (s_ret == -1) {
+  int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
+
+  struct pollfd pfd;
+  pfd.fd = udp_socket_fd_;
+  pfd.events = POLLIN;
+
+  int pollVal = poll(&pfd, 1, tmo_effect);
+  if (pollVal == -1) {
     return -1;
   }
   //超时
-  if (0 == s_ret) {
+  if (pollVal == 0) {
     return -2;
   }
-  if (FD_ISSET(udp_socket_fd_, &rfds)) {
-    return recvfrom(udp_socket_fd_, buf, buf_len, 0, (struct sockaddr *)&client_addr, &socklen);
+  if (pollVal) {
+    if (pfd.revents & POLLIN) {
+      return recvfrom(udp_socket_fd_, buf, buf_len, 0, (struct sockaddr *)&client_addr, &socklen);
+    }
   }
 
   return -1;
