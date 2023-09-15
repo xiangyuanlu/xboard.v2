@@ -75,22 +75,30 @@ int Iec104Agent::initIec104Board(std::shared_ptr<Board> board) {
   absl::SimpleAtoi(transferParams["addr4"], &addr4);
 
   int k, w, t0, t1, t2, t3;
+  //单模块上协议参数并入通信参数里，这里先从协议参数取，没有则查询通信参数
   if (absl::SimpleAtoi(protocolParams["k"], &k) == false)
-    return PARAMS_ERROR;
+    if (absl::SimpleAtoi(transferParams["k"], &k) == false)
+      return PARAMS_ERROR;
   if (absl::SimpleAtoi(protocolParams["w"], &w) == false)
-    return PARAMS_ERROR;
+    if (absl::SimpleAtoi(transferParams["w"], &w) == false)
+      return PARAMS_ERROR;
   if (absl::SimpleAtoi(protocolParams["t0"], &t0) == false)
-    return PARAMS_ERROR;
+    if (absl::SimpleAtoi(transferParams["t0"], &t0) == false)
+      return PARAMS_ERROR;
   if (absl::SimpleAtoi(protocolParams["t1"], &t1) == false)
-    return PARAMS_ERROR;
+    if (absl::SimpleAtoi(transferParams["t1"], &t1) == false)
+      return PARAMS_ERROR;
   if (absl::SimpleAtoi(protocolParams["t2"], &t2) == false)
-    return PARAMS_ERROR;
+    if (absl::SimpleAtoi(transferParams["t2"], &t2) == false)
+      return PARAMS_ERROR;
   if (absl::SimpleAtoi(protocolParams["t3"], &t3) == false)
-    return PARAMS_ERROR;
+    if (absl::SimpleAtoi(transferParams["t3"], &t3) == false)
+      return PARAMS_ERROR;
 
   int sizeofIOA = 0;
   if (absl::SimpleAtoi(protocolParams["sizeOfIOA"], &sizeofIOA) == false)
-    return PARAMS_ERROR;
+    if (absl::SimpleAtoi(transferParams["sizeOfIOA"], &sizeofIOA) == false)
+      return PARAMS_ERROR;
 
   auto iec104manager = std::make_shared<ConnectionManager>(board);
   //构建滑动窗口参数

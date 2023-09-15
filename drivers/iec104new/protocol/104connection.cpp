@@ -12,6 +12,7 @@
 #include "cstring"
 #include "iec104_board.h"
 #include "iec104_command_builder.h"
+#include "iec104_command_log.h"
 #include "pkg/util/log/log.h"
 #include "spot_value_manager.h"
 struct CS104_APCIParameters defaultAPCIParameters = {
@@ -291,6 +292,15 @@ int IEC104Model::writeToConnect(uint8_t* buffer, int size) {
   //   printf("%02x ", buffer[i]);
   // }
   // printf("\n");
+  if (conState == STATE_ACTIVE || conState == STATE_WAITING_FOR_STARTDT_CON || conState == STATE_WAITING_FOR_STOPDT_CON) {
+    auto temBoard = mboard.lock();
+    auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(temBoard);
+    if (iec104Board != nullptr) {
+      auto commandLog = std::make_shared<IEC104CommandLog>();
+      commandLog->logRequest(buffer, size);
+      iec104Board->addDebugLog(commandLog);
+    }
+  }
   return Socket_write(safeSocket.get(), buffer, size);
 }
 
@@ -409,7 +419,6 @@ bool IEC104Model::checkMessage(uint8_t* buffer, int size) {
     //检查被控站的接收序号
     if (checkSequenceNumber(frameRecvSequenceNumber) == false) {
       Error("board {} check message error", mboard.lock()->board_info_->resource_id);
-      std::cout << "校验报文失败" << std::endl;
       retVal = false;
 
       return retVal;
@@ -462,7 +471,24 @@ bool IEC104Model::checkMessage(uint8_t* buffer, int size) {
       conState = STATE_INACTIVE;
     }
 
+    if (conState == STATE_ACTIVE || conState == STATE_WAITING_FOR_STARTDT_CON || conState == STATE_WAITING_FOR_STOPDT_CON) {
+      auto temBoard = mboard.lock();
+      auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(temBoard);
+      auto commandLog = std::make_shared<IEC104CommandLog>();
+      commandLog->logResponse(buffer, size);
+      iec104Board->addDebugLog(commandLog);
+    }
+
   } else if (buffer[2] == 0x01) { /* S-message */
+    {
+      if (conState == STATE_ACTIVE || conState == STATE_WAITING_FOR_STARTDT_CON || conState == STATE_WAITING_FOR_STOPDT_CON) {
+        auto temBoard = mboard.lock();
+        auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(temBoard);
+        auto commandLog = std::make_shared<IEC104CommandLog>();
+        commandLog->logResponse(buffer, size);
+        iec104Board->addDebugLog(commandLog);
+      }
+    }
     int seqNo = (buffer[4] + buffer[5] * 0x100) / 2;
 
     printf("Rcvd S(%i) (own sendcounter = %i)\n", seqNo, sendCount);
@@ -475,6 +501,7 @@ bool IEC104Model::checkMessage(uint8_t* buffer, int size) {
   }
 
   resetT3Timeout();
+  return retVal;
 }
 
 bool IEC104Model::handleTimeouts() {
@@ -787,11 +814,12 @@ bool IEC104Model::pushVaule(std::shared_ptr<IEC104ASDU> asdu) {
   if (iec104Board == nullptr) {
     return false;
   }
+  auto commandLog = std::make_shared<IEC104CommandLog>();
+  commandLog->logResponse(asdu->getAsdu().data(), asdu->getAsdu().size());
 
   //获取采集逻辑
   std::string ver;
   CollectConfig::Instance().ConfigGet("collect_rule", ver);
-
   //依次取出报文中的数据并推送
   int numOfValues = asdu->getNumberOfElements();
   std::vector<SpotValue> spotValues;
@@ -811,7 +839,6 @@ bool IEC104Model::pushVaule(std::shared_ptr<IEC104ASDU> asdu) {
     XbrotherValueLable lable = XbrotherValueLable::NoLable;
 
     XbrotherStatus sts = XbrotherStatus::Normal;
-
     //解析测点
     if (par->second->spot_parser_->Parse(NULL, 0, value)) {
       std::lock_guard<std::mutex> lock(par->second->mtxVal_);
@@ -847,17 +874,27 @@ bool IEC104Model::pushVaule(std::shared_ptr<IEC104ASDU> asdu) {
 
     spotValues.emplace_back(quality, par->second->spot_type, lable, io->getTimestampOfIO() / 1000, par->second->data_ms, getTimeMsNow(),
                             par->second->id, sts, par->second->resource_id, par->second->standard_id, valTxt);
-    if (spotValues.size() > 0) {
-      if (iec104Board != nullptr) {
-        SpotValue brdVal;
-        brdVal.resource_id = iec104Board->board_info_->resource_id;
-        brdVal.status = XbrotherStatus::Normal;
-        brdVal.value = std::to_string((int)brdVal.status);
-        brdVal.timestamp = std::time(nullptr);
-        SpotValueManager::Instance().AddValue(brdVal, spotValues);
-      }
+    std::vector<std::string> args;
+    args.push_back(par->second->name);
+    args.push_back(par->second->resource_id);
+    args.push_back("1");
+    args.push_back(valTxt);
+    args.push_back(std::to_string(par->second->id));
+    commandLog->logSpot(args);
+  }
+  iec104Board->addDebugLog(commandLog);
+
+  if (spotValues.size() > 0) {
+    if (iec104Board != nullptr) {
+      SpotValue brdVal;
+      brdVal.resource_id = iec104Board->board_info_->resource_id;
+      brdVal.status = XbrotherStatus::Normal;
+      brdVal.value = std::to_string((int)brdVal.status);
+      brdVal.timestamp = std::time(nullptr);
+      SpotValueManager::Instance().AddValue(brdVal, spotValues);
     }
   }
+  return true;
 }
 
 void IEC104Model::translateQuality(const uint8_t& originQuality, XbrotherValueQuality& quality, XbrotherValueLable& lable) {
@@ -1007,8 +1044,6 @@ std::shared_ptr<InformationObject> IEC104Model::creatCommandBySpot(std::shared_p
       if (absl::SimpleAtof(valString, &paramValue) == true) {
         std::vector<uint8_t> cp56;
         setCP56Time2aFromMsTimestamp(cp56, IEC104Model::getTimeMsNow());
-        int64_t a = IEC104Model::getTimeMsNow();
-        std::cout << a << std::endl;
 
         io = std::make_shared<SetpointCommandShortWithCP56Time2a>(iec104Spot->ioa, paramValue, false, 0, cp56);
       }

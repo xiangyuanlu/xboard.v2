@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "board.h"
+#include "iec104_command_log.h"
 #include "protocol/104manager.h"
 // #include "protocol/iec61850_command.h"
 
@@ -24,9 +25,13 @@ class IEC104Board : public Board {
 
   int controlValue(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value);
 
+  int addDebugLog(std::shared_ptr<IEC104CommandLog> log);
+
   bool testConnect();
 
   std::shared_ptr<ConnectionManager> manager;
+  std::mutex debugMutex;
+  std::list<std::shared_ptr<IEC104CommandLog>> debugLogs;
 
  private:
   std::mutex spotsMapMutex;

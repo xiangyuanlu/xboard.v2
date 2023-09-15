@@ -20,7 +20,8 @@ class IEC104ASDU {
   IEC104ASDU(std::shared_ptr<CS101_AppLayerParameters> param, uint8_t* msg, int msgLength);
   IEC104ASDU(std::shared_ptr<CS101_AppLayerParameters> param, bool isSequence, CS101_CauseOfTransmission cot, int oa, int ca,
              bool isTest, bool isNegative);
-  std::vector<uint8_t> getPayload();
+  std::vector<uint8_t>& getAsdu();
+  std::vector<uint8_t>& getPayload();
   int getPayloadSize();
   int getFirstIOA();
   bool addInformationObject(const InformationObject& io);

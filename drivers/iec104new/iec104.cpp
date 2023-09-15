@@ -153,5 +153,27 @@ IEC104_EXPORT int AdvancedRPC(const std::string &board_id,
                               const std::string &url,
                               const std::string &params,
                               std::string &result) {
+  auto board = IEC104BoardManager::Instance().GetBoard(board_id);
+  auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(board);
+  if (board == nullptr || iec104Board == nullptr) {
+    return -1;
+  }
+  if (url == "debug/start") {
+    board->SetDebug(params);
+  } else if (url == "debug/stop") {
+    board->SetDebug(params);
+  } else if (url == "debug/info") {
+    //前端页面会调用这个获取调试信息的接口，每次调用这个接口，要去检查设备是否处于调试状态，否则要开启调试。每次调用这个接口默认
+    // board->GetDebugLog(params, result);
+    iec104Board->getDebugInfo(params, result);
+  } else if (url == "capture/start") {
+    result = board->StartTrace(params);
+  } else if (url == "capture/stop") {
+    result = board->StopTrace(params);
+  } else if (url == "capture/status") {
+    result = board->capture_.Status();
+  } else if (url == "board/commands") {  //获取板卡的命令参数
+    board->GetCommands(result);
+  }
   return 0;
 }

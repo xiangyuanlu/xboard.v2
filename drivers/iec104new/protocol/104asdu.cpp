@@ -49,8 +49,11 @@ IEC104ASDU::IEC104ASDU(std::shared_ptr<CS101_AppLayerParameters> param, uint8_t*
   payloadSize = msgLength - asduHeaderLength;
   parameters = param;
 }
+std::vector<uint8_t>& IEC104ASDU::getAsdu() {
+  return asdu;
+}
 
-std::vector<uint8_t> IEC104ASDU::getPayload() {
+std::vector<uint8_t>& IEC104ASDU::getPayload() {
   return payload;
 }
 
