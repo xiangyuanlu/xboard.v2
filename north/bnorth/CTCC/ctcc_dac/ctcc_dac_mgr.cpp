@@ -105,7 +105,8 @@ bool CTCCDacMgr::SetSmartDoor(const SetSmartDoorInfo& reqInfo) {
       sendInfo.Result = EnumResult::FAILURE;
       sendInfo.FailureCode = EnmuFailure::OTHER_ERROR;
       sendInfo.FailureCause = httpResp.err_msg;
-      Error("bnorth: SetSmartDoor: DeviceID={} error, err_code={}, err_msg={}", sendInfo.DeviceID, httpResp.err_code, httpResp.err_msg);
+      Error("bnorth: SetSmartDoor: DeviceID={} error, err_code={}, err_msg={}", sendInfo.DeviceID, httpResp.err_code,
+            httpResp.err_msg);
     }
     //发送给每个客户端
     for (auto clientPair : m_context->clientMgr->GetAllClients()) {
@@ -341,7 +342,10 @@ bool CTCCDacMgr::SetSmartDoorInfo2AddCard(const SetSmartDoorInfo& setInfo, Advan
   }
   addCard.user_name = m_context->cfg->dacConf.defaultUser;
   addCard.password = m_context->cfg->dacConf.defaultPwd;
-  addCard.group_no = m_context->cfg->dacConf.defaultTimeGroup;
+  int timeGroup = m_context->cfg->dacConf.defaultTimeGroup;
+  timeGroup = std::max(timeGroup, 0);
+  timeGroup = std::min(timeGroup, 12);
+  addCard.group_no = timeGroup;
   addCard.card_flag = CardFlag::NORMAL;
   addCard.card_no = cardNumber;
   advanceInfo.body = xpack102::json::encode(addCard);
@@ -373,13 +377,16 @@ void CTCCDacMgr::SetDefaultTimeGroup() {
   for (auto& ridPair : m_idMap.m_rid2did) {
     AdvanceInfo req;
     //设在时间组序号0为默认的全天时间组
-    dac_convert::SetTimeGroup(ridPair.first, 0, req);
+    int timeGroup = m_context->cfg->dacConf.defaultTimeGroup;
+    timeGroup = std::max(timeGroup, 0);
+    timeGroup = std::min(timeGroup, 12);
+    dac_convert::SetTimeGroup(ridPair.first, timeGroup, req);
     std::string resp;
     ret = SyncDacRequest(req, resp);
     if (ret != SUCCESS_X) {
-      Error("bnorth: set default timegroup fail: deviceID={}", ridPair.first);
+      Error("bnorth: set default timegroup fail: deviceID={},msg={}", ridPair.first,resp);
     } else {
-      Info("bnorth: set default timegroup success: deviceID={}", ridPair.first);
+      Info("bnorth: set default timegroup success: deviceID={},msg={}", ridPair.first,resp);
     }
   }
 }
