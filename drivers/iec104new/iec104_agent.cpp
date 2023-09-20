@@ -44,6 +44,7 @@ int Iec104Agent::DelBoard(std::string resource_id) {
       boards_by_id_.erase(brd);
     }
   }
+  return 0;
 }
 
 int Iec104Agent::initIec104Board(std::shared_ptr<Board> board) {

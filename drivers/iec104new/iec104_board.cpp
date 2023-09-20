@@ -5,7 +5,10 @@
 #include <absl/strings/strip.h>
 
 #include <nlohmann/json.hpp>
+
+#include "log/log.h"
 int IEC104Board::testIedConnect() {
+  return manager->tesetConnect();
 }
 
 void IEC104Board::addReadSpot(int addr, std::shared_ptr<Spot> spotinfo) {
@@ -20,20 +23,66 @@ void IEC104Board::addWriteSpot(std::string resourceID, std::shared_ptr<Spot> spo
 
 int IEC104Board::getDebugInfo(const std::string& debugId, std::string& result) {
   std::lock_guard<std::mutex> lock(mtxDebug_);
-  std::list<std::shared_ptr<IEC104CommandLog>> logs;
+  std::list<std::shared_ptr<IEC104CommandLog>> iec104Logs;
+  std::list<std::shared_ptr<CommandLog>> logs;
   //此板卡是特殊模板调试设备
   if (board_info_->resource_id[0] == 'd') {
     //获取当前是佛停止采集
-    return -1;
+    bool debug_stop = true;
+    for (uint i = 0; i < read_commands_.size(); ++i) {
+      auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
+      if (cmd != nullptr && true == cmd->inDebug) {
+        debug_stop = false;
+        break;
+      }
+    }
+
+    logs.swap(debugLogs_);
+
+    nlohmann::json jsDebugInfo = nlohmann::json::array();
+
+    for (auto& log : logs) {
+      nlohmann::json jsDebug;
+      jsDebug["is_tip"] = false;
+      jsDebug["has_error"] = log->ErrCode() != 0 ? true : false;
+      jsDebug["error_msg"] = log->ErrMsg();
+
+      nlohmann::json jsContent = nlohmann::json::array();
+      auto& pkgList = log->PackageList();
+
+      for (auto& pkg : pkgList) {
+        jsContent.push_back(pkg);
+      }
+
+      auto& spotList = log->SpotList();
+      for (auto& spot : spotList) {
+        // ID + name + value
+        std::string spot_info = spot[4] + "  " + spot[0] + "  " + spot[3];
+        jsContent.push_back(spot_info);
+      }
+      jsDebug["content"] = jsContent;
+      jsDebugInfo.push_back(jsDebug);
+    }
+
+    nlohmann::json jsData;
+    jsData["debug_id"] = board_info_->resource_id;
+    jsData["debug_info"] = jsDebugInfo;
+    jsData["end"] = debug_stop;
+    nlohmann::json js;
+    js["data"] = jsData;
+    js["error_code"] = "00";
+    js["error_msg"] = "success";
+
+    result = js.dump();
   } else {
     debugBeginTime_ = std::time(nullptr);
     bool inDebug = false;
 
-    logs.swap(debugLogs);
+    iec104Logs.swap(debugLogs);
 
     nlohmann::json jsCmdList = nlohmann::json::array();
 
-    for (auto& log : logs) {
+    for (auto& log : iec104Logs) {
       nlohmann::json jsCmd;
 
       jsCmd["command_id"] = 0;
@@ -60,7 +109,8 @@ int IEC104Board::getDebugInfo(const std::string& debugId, std::string& result) {
         int statu;
         jsSpot["name"] = spot[0];
         jsSpot["resource_id"] = spot[1];
-        absl::SimpleAtoi(spot[2], &statu);
+        if (!absl::SimpleAtoi(spot[2], &statu))
+          continue;
         jsSpot["status"] = statu;
 
         jsSpot["value"] = spot[3];
@@ -116,7 +166,7 @@ bool IEC104Board::testConnect() {
 int IEC104Board::addDebugLog(std::shared_ptr<IEC104CommandLog> log) {
   uint64_t now = std::time(nullptr);
   std::lock_guard<std::mutex> lock(debugMutex);
-  if ((now < debugBeginTime_) || (now - debugBeginTime_ > 30)) {  //主动停止调试日志
+  if ((now < debugBeginTime_) || (now - debugBeginTime_ > 60)) {  //主动停止调试日志
   } else {
     if (debugLogs.size() > 100) {
       debugLogs.pop_front();

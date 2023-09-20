@@ -76,8 +76,8 @@ int IEC104ASDU::getFirstIOA() {
 }
 
 bool IEC104ASDU::addInformationObject(const InformationObject& io) {
-  bool encoded = false;
-  int numberOfElements = getNumberOfElements();
+  // bool encoded = false;
+  // int numberOfElements = getNumberOfElements();
 
   // //本asdu没有数据
   // if (numberOfElements == 0) {

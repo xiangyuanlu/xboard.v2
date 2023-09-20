@@ -155,18 +155,3 @@ class IEC104Model {
 
   ~IEC104Model();
 };
-
-static uint8_t STARTDT_ACT_MSG[] = {0x68, 0x04, 0x07, 0x00, 0x00, 0x00};
-#define STARTDT_ACT_MSG_SIZE 6
-
-static uint8_t TESTFR_ACT_MSG[] = {0x68, 0x04, 0x43, 0x00, 0x00, 0x00};
-#define TESTFR_ACT_MSG_SIZE 6
-
-static uint8_t TESTFR_CON_MSG[] = {0x68, 0x04, 0x83, 0x00, 0x00, 0x00};
-#define TESTFR_CON_MSG_SIZE 6
-
-static uint8_t STOPDT_ACT_MSG[] = {0x68, 0x04, 0x13, 0x00, 0x00, 0x00};
-#define STOPDT_ACT_MSG_SIZE 6
-
-static uint8_t STARTDT_CON_MSG[] = {0x68, 0x04, 0x0b, 0x00, 0x00, 0x00};
-#define STARTDT_CON_MSG_SIZE 6

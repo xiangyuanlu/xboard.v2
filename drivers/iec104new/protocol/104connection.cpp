@@ -32,6 +32,21 @@ struct CS101_AppLayerParameters defaultAppLayerParameters = {
     /* sizeOfIOA = */ 3,
     /*maxSizeOfASDU = */ 249};
 
+static uint8_t STARTDT_ACT_MSG[] = {0x68, 0x04, 0x07, 0x00, 0x00, 0x00};
+#define STARTDT_ACT_MSG_SIZE 6
+
+static uint8_t TESTFR_ACT_MSG[] = {0x68, 0x04, 0x43, 0x00, 0x00, 0x00};
+#define TESTFR_ACT_MSG_SIZE 6
+
+static uint8_t TESTFR_CON_MSG[] = {0x68, 0x04, 0x83, 0x00, 0x00, 0x00};
+#define TESTFR_CON_MSG_SIZE 6
+
+static uint8_t STOPDT_ACT_MSG[] = {0x68, 0x04, 0x13, 0x00, 0x00, 0x00};
+#define STOPDT_ACT_MSG_SIZE 6
+
+static uint8_t STARTDT_CON_MSG[] = {0x68, 0x04, 0x0b, 0x00, 0x00, 0x00};
+#define STARTDT_CON_MSG_SIZE 6
+
 IEC104Model::IEC104Model(std::shared_ptr<Board> board, const std::string& host, int tcpPort, int addr,
                          std::shared_ptr<CS104_APCIParameters> parameters, std::shared_ptr<CS101_AppLayerParameters> appLayerParameters) {
   mboard = board;
@@ -186,8 +201,9 @@ bool IEC104Model::checkSequenceNumber(int seqNumber) {
 }
 
 bool IEC104Model::isSentBufferFull() {
-  if (sentASDUs.size() >= maxSentASDUs)
+  if (sentASDUs.size() >= (uint)maxSentASDUs)
     return true;
+  Debug("board {} sentBuffer is full", mboard.lock()->board_info_->resource_id);
   return false;
 }
 
@@ -247,7 +263,7 @@ void IEC104Model::connectionListen() {
   {
     //检查接收的未确认个数是否超限，状态是否在等待关闭
     std::lock_guard<std::mutex> guard(mutexConState);
-    if (unconfirmedReceivedIMessages > parameters->w || conState == STATE_WAITING_FOR_STOPDT_CON) {
+    if (unconfirmedReceivedIMessages >= parameters->w || conState == STATE_WAITING_FOR_STOPDT_CON) {
       confirmOutstandingMessages();
     }
   }
@@ -297,8 +313,8 @@ int IEC104Model::writeToConnect(uint8_t* buffer, int size) {
     auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(temBoard);
     if (iec104Board != nullptr) {
       auto commandLog = std::make_shared<IEC104CommandLog>();
-      commandLog->logRequest(buffer, size);
-      iec104Board->addDebugLog(commandLog);
+      // commandLog->logRequest(buffer, size);
+      // iec104Board->addDebugLog(commandLog);
     }
   }
   return Socket_write(safeSocket.get(), buffer, size);
@@ -365,7 +381,7 @@ int IEC104Model::receiveMessage() {
 
 bool IEC104Model::checkConfirmTimeout(uint64_t currentTime) {
   if (currentTime > lastConfirmationTime) {
-    if (currentTime - lastConfirmationTime > parameters->t2) {
+    if (currentTime - lastConfirmationTime > (uint)parameters->t2 * 1000) {
       return true;
     }
   }
@@ -373,6 +389,7 @@ bool IEC104Model::checkConfirmTimeout(uint64_t currentTime) {
 }
 
 void IEC104Model::confirmOutstandingMessages() {
+  std::cout << "send S message, " << unconfirmedReceivedIMessages << std::endl;
   lastConfirmationTime = getTimeMsNow();
   unconfirmedReceivedIMessages = 0;
   timeoutT2Trigger = false;
@@ -432,10 +449,6 @@ bool IEC104Model::checkMessage(uint8_t* buffer, int size) {
 
     if (asdu != nullptr) {
       pushVaule(asdu);
-      //   if (self->receivedHandler != NULL)
-      //     self->receivedHandler(self->receivedHandlerParameter, -1, asdu);
-
-      // TODO 解析asdu数据推送测点
     } else {
       retVal = false;
       return retVal;
@@ -471,24 +484,24 @@ bool IEC104Model::checkMessage(uint8_t* buffer, int size) {
       conState = STATE_INACTIVE;
     }
 
-    if (conState == STATE_ACTIVE || conState == STATE_WAITING_FOR_STARTDT_CON || conState == STATE_WAITING_FOR_STOPDT_CON) {
-      auto temBoard = mboard.lock();
-      auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(temBoard);
-      auto commandLog = std::make_shared<IEC104CommandLog>();
-      commandLog->logResponse(buffer, size);
-      iec104Board->addDebugLog(commandLog);
-    }
+    // if (conState == STATE_ACTIVE || conState == STATE_WAITING_FOR_STARTDT_CON || conState == STATE_WAITING_FOR_STOPDT_CON) {
+    //   auto temBoard = mboard.lock();
+    //   auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(temBoard);
+    //   auto commandLog = std::make_shared<IEC104CommandLog>();
+    //   commandLog->logResponse(buffer, size);
+    //   iec104Board->addDebugLog(commandLog);
+    // }
 
   } else if (buffer[2] == 0x01) { /* S-message */
-    {
-      if (conState == STATE_ACTIVE || conState == STATE_WAITING_FOR_STARTDT_CON || conState == STATE_WAITING_FOR_STOPDT_CON) {
-        auto temBoard = mboard.lock();
-        auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(temBoard);
-        auto commandLog = std::make_shared<IEC104CommandLog>();
-        commandLog->logResponse(buffer, size);
-        iec104Board->addDebugLog(commandLog);
-      }
-    }
+    // {
+    //   if (conState == STATE_ACTIVE || conState == STATE_WAITING_FOR_STARTDT_CON || conState == STATE_WAITING_FOR_STOPDT_CON) {
+    //     auto temBoard = mboard.lock();
+    //     auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(temBoard);
+    //     auto commandLog = std::make_shared<IEC104CommandLog>();
+    //     commandLog->logResponse(buffer, size);
+    //     iec104Board->addDebugLog(commandLog);
+    //   }
+    // }
     int seqNo = (buffer[4] + buffer[5] * 0x100) / 2;
 
     printf("Rcvd S(%i) (own sendcounter = %i)\n", seqNo, sendCount);
@@ -641,7 +654,7 @@ int IEC104Model::sendIMessage(std::vector<uint8_t>& sendbuf) {
 
   sendCount = (sendCount + 1) % 32768;
 
-  unconfirmedReceivedIMessages = false;
+  unconfirmedReceivedIMessages = 0;
   timeoutT2Trigger = false;
 
   return sendCount;
@@ -775,7 +788,7 @@ int IEC104Model::control(const std::string& spot_id, const std::variant<int64_t,
            temBoard->board_info_->resource_id, spot_id, std::get<2>(value));
       return SUCCESS_X;
     } else {
-      Info("board {} spot: {} control value :{} failed,send error",
+      Info("board {} spot: {} control value :{} failed,",
            temBoard->board_info_->resource_id, spot_id, std::get<2>(value));
       return -1;
     }

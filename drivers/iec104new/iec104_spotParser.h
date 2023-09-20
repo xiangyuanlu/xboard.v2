@@ -1,4 +1,4 @@
-#pragma once;
+#pragma once
 #include "spot_parse.h"
 
 class Iec104spotParser : public ISpotParser {

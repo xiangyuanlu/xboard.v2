@@ -1,9 +1,5 @@
 #include "104informationObject.h"
 
-#include <absl/strings/numbers.h>
-#include <absl/strings/str_split.h>
-#include <absl/strings/strip.h>
-
 #include <chrono>
 #include <iostream>
 #include <memory>
@@ -1178,7 +1174,7 @@ SingleCommand::SingleCommand(int ioa, bool command, bool isSelect, int qu) {
 }
 
 std::variant<int64_t, double, std::string> SingleCommand::getValue() {
-  bool result = (this->value & 0x01 == 0x01);
+  bool result = ((this->value & 0x01) == 0x01);
   return std::variant<int64_t, double, std::string>((int64_t)result);
 }
 
@@ -1273,7 +1269,7 @@ SingleCommandWithCP52Time2a::SingleCommandWithCP52Time2a(int ioa, bool command, 
 }
 
 std::variant<int64_t, double, std::string> SingleCommandWithCP52Time2a::getValue() {
-  bool result = (this->value & 0x01 == 0x01);
+  bool result = ((this->value & 0x01) == 0x01);
   return std::variant<int64_t, double, std::string>((int64_t)result);
 }
 
@@ -1664,6 +1660,7 @@ uint8_t Bitstring32Command::getQuality() {
 
 std::variant<int64_t, double, std::string> Bitstring32Command::getValue() {
   std::variant<int64_t, double, std::string> result = (int64_t)value;
+  return result;
 }
 
 void Bitstring32Command::setValue(int value) {
@@ -1953,9 +1950,11 @@ std::shared_ptr<Bitstring32CommandWithCP56Time2a> Bitstring32CommandWithCP56Time
   valueBytes[2] = msg[startIndex++];
   valueBytes[3] = msg[startIndex++];
 
-io->timestamp.resize(7);
+  io->timestamp.resize(7);
   for (int i = 0; i < 7; i++)
     io->timestamp[i] = msg[startIndex + i];
+
+  return io;
 }
 
 bool Bitstring32CommandWithCP56Time2a::encode(IEC104frame& frame, CS101_AppLayerParameters& param, bool isSequence) {
