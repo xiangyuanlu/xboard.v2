@@ -1018,17 +1018,24 @@ int CollectApp::GetConfigUI(const GetConfigUiReq* request, GetConfigUiResp* resp
 // }
 
 //取代
-int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request, CommonMsg* response) {
+int CollectApp::PostEnableSubtitute(const BatchEnableSubstitutesRequest* request, CommonMsg* response) {
   int ret = SUCCESS_X;
   std::string result;
-  bool has_incresed = false;
-  for (const auto& sub : request->substitutes()) {
+  bool needPersist = false;
+
+  auto now = std::chrono::system_clock::now();
+  auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+  std::string sub_source = request->substitute();
+  for (const auto& id : request->resource_ids()) {
+    std::string resource_id = id;
+
     std::vector<std::string> id_vec;
-    xbrother::util::SplitString(sub.resource_id(), "_", id_vec);
+    xbrother::util::SplitString(resource_id, "_", id_vec);
     if (id_vec.size() < 2) {
-      Error("id:{} format error", sub.resource_id());
+      Error("id:{} format error", id);
       continue;
     }
+
     std::string board_id = id_vec[0] + "_" + id_vec[1];
     auto agent = findAgentByResourceID(board_id);
     if (agent == nullptr) {
@@ -1036,41 +1043,40 @@ int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request
       return AGENT_BOARD_ERROR;
     }
 
-    nlohmann::json jsParam;
-    jsParam["spot_id"] = sub.resource_id();
-    jsParam["substitute_value"] = sub.is_str() ? sub.str() : std::to_string(sub.val());
-    jsParam["substitute_quality"] = sub.quality();
-    //支持取代的驱动则下发配置
-    ret = agent->AdvancedRPC(board_id, "substitute/update", jsParam.dump(), result);
-    //不支持取代的驱动在平台实现
-    Error("reslut:{}", result);
+    std::string spot_id = resource_id;
+    if (id_vec.size() >= 5) { 
+      //兼容标准化id构成的测点id   stand_id => resource_id
+      auto it = standIdToResourceId_.find(resource_id);
+      if (it == standIdToResourceId_.end()) {
+        Error("can not find spot_id from resource_id:{}", resource_id);
+        return AGENT_BOARD_ERROR;
+      }
+      spot_id = it->second;
+    } 
+
+    ret = agent->AdvancedRPC(board_id, "substitute/enable", spot_id, result);
     if (result == "not found") {
-      Error("reslut:{}", result);
+      Debug(" collect platform proccess substitued enable request for {}",resource_id);
 
-      // 1.配置存内存
-      auto sub_cfg = std::make_shared<SubstituteConfig>();
-      sub_cfg->board_id_ = board_id;
-      sub_cfg->spot_id_ = sub.resource_id();
-      auto ori_cfg = spotToSubstitute_[sub_cfg->spot_id_];
-      sub_cfg->substitute_switch_ = ori_cfg==nullptr?false:ori_cfg->substitute_switch_;
-      sub_cfg->substitute_quality_ = sub.quality();
-      auto now = std::chrono::system_clock::now();
-      auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
-      sub_cfg->substitute_time_ = now_ms;
-      sub_cfg->substitute_value_ = sub.is_str() ? sub.str() : std::to_string(sub.val());
       std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
-      spotToSubstitute_[sub_cfg->spot_id_]=sub_cfg;
-      has_incresed = true;
-    }
+      if (spotToSubstitute_.find(spot_id) != spotToSubstitute_.end()) {
+        Debug("substitute spot:{} exists, be ignored", resource_id);
+        continue ;
+      } 
 
-    if (ret != SUCCESS_X) {
-      Error("rId:{} ,substitute update failed!", sub.resource_id());
-      return ret;
+      auto sub_cfg = make_shared<SubstituteConfig>();
+      sub_cfg->board_id_ = board_id;           //设备ID
+      sub_cfg->spot_id_  =  spot_id;           //测点ID
+      sub_cfg->substitute_source_ = sub_source;
+      spotToSubstitute_[spot_id]  = sub_cfg;
+      needPersist = true; 
+    } else {
+      Info(" collect agent proccess substitued enable request for {}",id);
     }
   }
 
-  if (has_incresed) {
-    // 2.落盘
+  //落盘
+  if ( needPersist ) {
     nlohmann::json js;
     nlohmann::json jsSubstitute = nlohmann::json::array();
     std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
@@ -1078,49 +1084,43 @@ int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request
       nlohmann::json jsTemp;
       jsTemp["board_id"] = s.second->board_id_;
       jsTemp["spot_id"] = s.second->spot_id_;
-      jsTemp["substitute_switch"] = s.second->substitute_switch_;
+      jsTemp["substitute_switch_"] = s.second->substitute_switch_;
       jsTemp["substitute_quality"] = s.second->substitute_quality_;
       jsTemp["substitute_time"] = s.second->substitute_time_;
       jsTemp["substitute_value"] = s.second->substitute_value_;
+      jsTemp["substitute_source"] = s.second->substitute_source_;
       jsSubstitute.push_back(jsTemp);
     }
     js["substitutes"] = jsSubstitute;
-    std::string path = "";
-    if (isV3_) {
-      std::string  rootfsPath = xbrother::EnvVar::GetInstance()->GetEnvString("RT_ROOT_PATH");
-      path = rootfsPath +"/opt/data/glusterfsdata/mount/xtemplate.v2/substitute";
-    } else {
-      path = "/xbrother/data/substitute";
-    }
-
     try {
-      struct stat info;
-      if (stat(path.c_str(), &info) != 0) {
-        if (mkdir(path.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH) != 0) {
-          Error("substitutes path:{} creat failed ", path);
-          return FILE_CREAT_ERROR;
-        }
-      }
       std::ofstream(cfg_->agent_manager.substitute_path) << std::setw(4) << js;
     } catch (const std::exception& e) {
       Error("write substitutes failed , err:{}", e.what());
       ret = FILE_WRITE_ERROR;
     }
   }
-
+  
   return ret;
 }
 
-int CollectApp::PostEnableSubtitute(const BatchEnableSubstitutesRequest* request, CommonMsg* response) {
+int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request, CommonMsg* response) {
   int ret = SUCCESS_X;
   std::string result;
-  for (const auto& id : request->resource_ids()) {
+  bool needPersist = false;
+
+  auto now = std::chrono::system_clock::now();
+  auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+  std::string sub_source = request->substitute();
+  for (const auto& sub : request->substitutes()) {
     std::vector<std::string> id_vec;
-    xbrother::util::SplitString(id, "_", id_vec);
+
+    std::string resource_id = sub.resource_id();
+    xbrother::util::SplitString(resource_id, "_", id_vec);
     if (id_vec.size() < 2) {
-      Error("id:{} format error", id);
+      Error("id:{} format error", resource_id);
       continue;
     }
+
     std::string board_id = id_vec[0] + "_" + id_vec[1];
     auto agent = findAgentByResourceID(board_id);
     if (agent == nullptr) {
@@ -1128,56 +1128,81 @@ int CollectApp::PostEnableSubtitute(const BatchEnableSubstitutesRequest* request
       return AGENT_BOARD_ERROR;
     }
 
-    ret = agent->AdvancedRPC(board_id, "substitute/enable", id, result);
+    std::string spot_id = resource_id;
+    if (id_vec.size() >= 5) { 
+      //兼容标准化id构成的测点id   stand_id => resource_id
+      auto it = standIdToResourceId_.find(resource_id);
+      if (it == standIdToResourceId_.end()) {
+        Error("can not find spot_id from resource_id:{}", resource_id);
+        return AGENT_BOARD_ERROR;
+      }
+      spot_id = it->second;
+    } 
 
+    ret = agent->AdvancedRPC(board_id, "substitute/update", spot_id, result);
     if (result == "not found") {
-      std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
-      if (spotToSubstitute_.find(id) == spotToSubstitute_.end()) {
-        Error("substitute spot:{} dosen't exist", id);
-        return PARAMS_ERROR;
-      }
+      Debug(" collect platform proccess substitued update request for {}",resource_id);
 
-      spotToSubstitute_[id]->substitute_switch_ = true;
-      //落盘
-      nlohmann::json js;
-      nlohmann::json jsSubstitute = nlohmann::json::array();
-      for (const auto& s : spotToSubstitute_) {
-        nlohmann::json jsTemp;
-        jsTemp["board_id"] = s.second->board_id_;
-        jsTemp["spot_id"] = s.second->spot_id_;
-        jsTemp["substitute_switch"] = s.second->substitute_switch_;
-        jsTemp["substitute_quality"] = s.second->substitute_quality_;
-        jsTemp["substitute_time"] = s.second->substitute_time_;
-        jsTemp["substitute_value"] = s.second->substitute_value_;
-        jsSubstitute.push_back(jsTemp);
+      auto ori_cfg = spotToSubstitute_[spot_id];
+      ori_cfg->board_id_ = board_id;
+      ori_cfg->spot_id_ = spot_id; 
+      ori_cfg->substitute_switch_ = true;
+      ori_cfg->substitute_value_ = sub.is_str() ? sub.str() : std::to_string(sub.val());
+      ori_cfg->substitute_quality_ = sub.quality();
+      ori_cfg->substitute_time_ = now_ms;
+      ori_cfg->substitute_source_ = sub_source;
+      if( !sub_source.empty() && ori_cfg->substitute_source_.find(sub_source) == std::string::npos) {
+        ori_cfg->substitute_source_ = sub_source+";";
       }
-      js["substitutes"] = jsSubstitute;
-      try {
-        std::ofstream(cfg_->agent_manager.substitute_path) << std::setw(4) << js;
-      } catch (const std::exception& e) {
-        Error("write substitutes failed , err:{}", e.what());
-        ret = FILE_WRITE_ERROR;
-      }
-    }
-
-    if (ret != SUCCESS_X) {
-      Error("rId:{} ,enable substitute failed!", id);
-      break;
+      needPersist = true;
+    } else {
+      Info(" collect agent proccess substitued enable request for {}",resource_id);
     }
   }
+
+  //落盘
+  if ( needPersist ) {
+    nlohmann::json js;
+    nlohmann::json jsSubstitute = nlohmann::json::array();
+    std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
+    for (const auto& s : spotToSubstitute_) {
+      nlohmann::json jsTemp;
+      jsTemp["board_id"] = s.second->board_id_;
+      jsTemp["spot_id"] = s.second->spot_id_;
+      jsTemp["substitute_switch_"] = s.second->substitute_switch_;
+      jsTemp["substitute_quality"] = s.second->substitute_quality_;
+      jsTemp["substitute_time"] = s.second->substitute_time_;
+      jsTemp["substitute_value"] = s.second->substitute_value_;
+      jsSubstitute.push_back(jsTemp);
+    }
+    js["substitutes"] = jsSubstitute;
+    try {
+      std::ofstream(cfg_->agent_manager.substitute_path) << std::setw(4) << js;
+    } catch (const std::exception& e) {
+      Error("write substitutes failed , err:{}", e.what());
+      ret = FILE_WRITE_ERROR;
+    }
+  }
+  
   return ret;
 }
 
 int CollectApp::PostDisableSubtitute(const BatchDisableSubstitutesRequest* request, CommonMsg* response) {
   int ret = SUCCESS_X;
   std::string result;
+  bool needPersist = false;
+
+  std::string sub_source = request->substitute();
   for (const auto& id : request->resource_ids()) {
     std::vector<std::string> id_vec;
-    xbrother::util::SplitString(id, "_", id_vec);
+    
+    std::string resource_id = id;
+    xbrother::util::SplitString(resource_id, "_", id_vec);
     if (id_vec.size() < 2) {
-      Error("id:{} format error", id);
+      Error("id:{} format error", resource_id);
       continue;
-    }
+    } 
+
     std::string board_id = id_vec[0] + "_" + id_vec[1];
     auto agent = findAgentByResourceID(board_id);
     if (agent == nullptr) {
@@ -1185,40 +1210,61 @@ int CollectApp::PostDisableSubtitute(const BatchDisableSubstitutesRequest* reque
       return AGENT_BOARD_ERROR;
     }
 
-    ret = agent->AdvancedRPC(board_id, "substitute/disable", id, result);
+    std::string spot_id = resource_id;
+    if (id_vec.size() >= 5) { 
+      //兼容标准化id构成的测点id   stand_id => resource_id
+      auto it = standIdToResourceId_.find(resource_id);
+      if (it == standIdToResourceId_.end()) {
+        Error("can not find spot_id from resource_id:{}", resource_id);
+        return AGENT_BOARD_ERROR;
+      }
+      spot_id = it->second;
+    } 
 
+    ret = agent->AdvancedRPC(board_id, "substitute/disable", spot_id, result);
     if (result == "not found") {
+      Debug(" collect platform proccess substitued update request for {}",resource_id);
+            
       std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
-      if (spotToSubstitute_.find(id) == spotToSubstitute_.end()) {
-        Error("substitute spot:{} dosen't exist", id);
+      if (spotToSubstitute_.find(spot_id) == spotToSubstitute_.end()) {
+        Error("substitute spot:{} dosen't exist", resource_id);
         return PARAMS_ERROR;
       }
-      spotToSubstitute_[id]->substitute_switch_ = false;
-      //落盘
-      nlohmann::json js;
-      nlohmann::json jsSubstitute = nlohmann::json::array();
-      for (const auto& s : spotToSubstitute_) {
-        nlohmann::json jsTemp;
-        jsTemp["board_id"] = s.second->board_id_;
-        jsTemp["spot_id"] = s.second->spot_id_;
-        jsTemp["substitute_switch"] = s.second->substitute_switch_;
-        jsTemp["substitute_quality"] = s.second->substitute_quality_;
-        jsTemp["substitute_time"] = s.second->substitute_time_;
-        jsTemp["substitute_value"] = s.second->substitute_value_;
-        jsSubstitute.push_back(jsTemp);
-      }
-      js["substitutes"] = jsSubstitute;
 
-      try {
-        std::ofstream(cfg_->agent_manager.substitute_path) << std::setw(4) << js;
-      } catch (const std::exception& e) {
-        Error("write substitutes failed , err:{}", e.what());
-        ret = FILE_WRITE_ERROR;
+      auto ori_cfg = spotToSubstitute_[spot_id];
+      auto pos = std::string::npos;
+      if( !sub_source.empty() && !(( pos = ori_cfg->substitute_source_.find(sub_source)) == std::string::npos)) {
+        ori_cfg->substitute_source_.erase(pos,sub_source.length()+1);
+      } else {
+        spotToSubstitute_.erase(spot_id);
       }
+
+      needPersist = true;
+    }  else {
+      Info(" collect agent proccess substitued enable request for {}",id);
     }
-    if (ret != SUCCESS_X) {
-      Error("rId:{} ,disable substitute failed!", id);
-      break;
+  }
+
+  //落盘
+  if ( needPersist ) {
+    nlohmann::json js;
+    nlohmann::json jsSubstitute = nlohmann::json::array();
+    std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
+    for (const auto& s : spotToSubstitute_) {
+      nlohmann::json jsTemp;
+      jsTemp["board_id"] = s.second->board_id_;
+      jsTemp["spot_id"] = s.second->spot_id_;
+      jsTemp["substitute_quality"] = s.second->substitute_quality_;
+      jsTemp["substitute_time"] = s.second->substitute_time_;
+      jsTemp["substitute_value"] = s.second->substitute_value_;
+      jsSubstitute.push_back(jsTemp);
+    }
+    js["substitutes"] = jsSubstitute;
+    try {
+      std::ofstream(cfg_->agent_manager.substitute_path) << std::setw(4) << js;
+    } catch (const std::exception& e) {
+      Error("write substitutes failed , err:{}", e.what());
+      ret = FILE_WRITE_ERROR;
     }
   }
 
@@ -2156,7 +2202,17 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
   std::lock_guard<std::mutex> lock_(snapshotLock_);
   auto it = snapshotSpotValues_.find(sv.resource_id);
   if (it == snapshotSpotValues_.end()) {
-    snapshotSpotValues_[sv_cp.resource_id] = std::make_shared<SpotValue>(sv);
+    auto  snap_sv = std::make_shared<SpotValue>(sv);
+    snapshotSpotValues_[sv.resource_id] = snap_sv;
+    
+    std::vector<std::string> id_vec;
+    xbrother::util::SplitString(sv.resource_id, "_", id_vec);
+    if (id_vec.size() > 1) {
+      std::string board_id = id_vec[0] + "_" + id_vec[1];
+      std::string full_stand_id = board_id + "_" + sv.standard_id;
+      standIdToResourceId_[full_stand_id] = sv.resource_id;
+    }
+
     return true;
   }
 
@@ -2201,14 +2257,11 @@ void CollectApp::initSubstituteConfig() {
         auto sub = std::make_shared<SubstituteConfig>();
         sub->board_id_ = cfg["board_id"];
         sub->spot_id_ = cfg["spot_id"];
-        sub->substitute_switch_ = cfg["substitute_switch"];
         sub->substitute_quality_ = cfg["substitute_quality"];
         sub->substitute_time_ = cfg["substitute_time"];
         sub->substitute_value_ = cfg["substitute_value"];
-
         spotToSubstitute_.emplace(sub->spot_id_, sub);
       }
-
     } catch (const std::exception& e) {
       Error("error:{} when parsing json of substitute config", e.what());
     }
@@ -2219,8 +2272,8 @@ void CollectApp::initSubstituteConfig() {
 
 bool CollectApp::isSubstituted(const SpotValue& sv){
   std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
-  if (auto kv = spotToSubstitute_.find(sv.resource_id);
-    kv != spotToSubstitute_.end() && kv->second->substitute_switch_ == true && sv.status == 1) {
+  auto kv = spotToSubstitute_.find(sv.resource_id);
+  if ( kv != spotToSubstitute_.end() && kv->second->substitute_switch_ == true) {
     return true;
   }
   return false;
@@ -2230,9 +2283,11 @@ bool CollectApp::substitute(SpotValue& sv) {
   if ( !isSubstituted(sv) ) return false;
 
   std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
-  if (auto kv = spotToSubstitute_.find(sv.resource_id);
-      kv != spotToSubstitute_.end() && kv->second->substitute_switch_ == true && sv.status == 1) {
+
+  auto kv = spotToSubstitute_.find(sv.resource_id);
+  if ( kv != spotToSubstitute_.end()) {
     sv.value = kv->second->substitute_value_;
+    sv.status = XbrotherStatus::Normal;
     sv.quality = kv->second->substitute_quality_ | (1<<8); // Source:Substituted
     sv.time_ms = kv->second->substitute_time_;
     sv.timestamp = sv.time_ms/1000;

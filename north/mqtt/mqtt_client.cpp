@@ -818,8 +818,10 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     if (res != SUCCESS_X) {
       Error("OnMessage BeginUpdateSettingGroupPreset failed:{}, clientOption:{}", res, mqtt->m_option->ToString());
       pubTopic = mqtt->m_topicPubBatchUpdateSubstitutes + msgID + "/" + getErrMsg(res);
-    } else
+    } else {
       pubTopic = mqtt->m_topicPubBatchUpdateSubstitutes + msgID + "/OK";
+      responseJson = requestJson;
+    }
 
     BatchUpdateSubstitutesResponse response;
     google::protobuf::StringPiece sp(responseJson);
