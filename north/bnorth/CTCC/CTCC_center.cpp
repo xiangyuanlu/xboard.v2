@@ -244,6 +244,11 @@ bool CTCCCenter::Control(const std::string& resourceID, const std::string& sValu
 }
 
 void CTCCCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
+  auto alarmInfo = ctcc_util::EventInfo2TAlarmInfo(eventInfo, m_cfg->localInfoConf.SUID);
+  if (nullptr == alarmInfo) {
+    Error("bnorth: unresolvable event ruleID:{},reID={} skip to upload", eventInfo->ruleId, eventInfo->resourceId);
+    return;
+  }
   switch (eventInfo->state.status) {
     case Status::Born:
       m_alarmMgr->AddActiveAlarm(*eventInfo);
@@ -257,11 +262,7 @@ void CTCCCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
       Error("bnorth: unresolvable event state={} guid={}, skip to upload", eventInfo->state.status, eventInfo->guid);
       return;
   }
-  auto alarmInfo = ctcc_util::EventInfo2TAlarmInfo(eventInfo, m_cfg->localInfoConf.SUID);
-  if (nullptr == alarmInfo) {
-    Error("bnorth: unresolvable event ruleID:{},reID={} skip to upload", eventInfo->ruleId, eventInfo->resourceId);
-    return;
-  }
+
   m_clientMgr->DispatchAlarm(alarmInfo);
 }
 
