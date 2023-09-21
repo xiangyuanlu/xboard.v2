@@ -85,7 +85,7 @@ int IEC104Board::getDebugInfo(const std::string& debugId, std::string& result) {
     for (auto& log : iec104Logs) {
       nlohmann::json jsCmd;
 
-      jsCmd["command_id"] = 0;
+      jsCmd["command_id"] = log->CmdId();
       jsCmd["error_code"] = 0x00;
       jsCmd["error_msg"] = "success";
 

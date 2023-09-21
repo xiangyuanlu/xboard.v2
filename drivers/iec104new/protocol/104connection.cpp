@@ -313,8 +313,8 @@ int IEC104Model::writeToConnect(uint8_t* buffer, int size) {
     auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(temBoard);
     if (iec104Board != nullptr) {
       auto commandLog = std::make_shared<IEC104CommandLog>();
-      // commandLog->logRequest(buffer, size);
-      // iec104Board->addDebugLog(commandLog);
+      commandLog->logRequest(buffer, size);
+      iec104Board->addDebugLog(commandLog);
     }
   }
   return Socket_write(safeSocket.get(), buffer, size);
@@ -484,24 +484,24 @@ bool IEC104Model::checkMessage(uint8_t* buffer, int size) {
       conState = STATE_INACTIVE;
     }
 
-    // if (conState == STATE_ACTIVE || conState == STATE_WAITING_FOR_STARTDT_CON || conState == STATE_WAITING_FOR_STOPDT_CON) {
-    //   auto temBoard = mboard.lock();
-    //   auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(temBoard);
-    //   auto commandLog = std::make_shared<IEC104CommandLog>();
-    //   commandLog->logResponse(buffer, size);
-    //   iec104Board->addDebugLog(commandLog);
-    // }
+    if (conState == STATE_ACTIVE) {
+      auto temBoard = mboard.lock();
+      auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(temBoard);
+      auto commandLog = std::make_shared<IEC104CommandLog>();
+      commandLog->logResponse(buffer, size);
+      iec104Board->addDebugLog(commandLog);
+    }
 
   } else if (buffer[2] == 0x01) { /* S-message */
-    // {
-    //   if (conState == STATE_ACTIVE || conState == STATE_WAITING_FOR_STARTDT_CON || conState == STATE_WAITING_FOR_STOPDT_CON) {
-    //     auto temBoard = mboard.lock();
-    //     auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(temBoard);
-    //     auto commandLog = std::make_shared<IEC104CommandLog>();
-    //     commandLog->logResponse(buffer, size);
-    //     iec104Board->addDebugLog(commandLog);
-    //   }
-    // }
+    {
+      if (conState == STATE_ACTIVE) {
+        auto temBoard = mboard.lock();
+        auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(temBoard);
+        auto commandLog = std::make_shared<IEC104CommandLog>();
+        commandLog->logResponse(buffer, size);
+        iec104Board->addDebugLog(commandLog);
+      }
+    }
     int seqNo = (buffer[4] + buffer[5] * 0x100) / 2;
 
     printf("Rcvd S(%i) (own sendcounter = %i)\n", seqNo, sendCount);
@@ -828,6 +828,7 @@ bool IEC104Model::pushVaule(std::shared_ptr<IEC104ASDU> asdu) {
     return false;
   }
   auto commandLog = std::make_shared<IEC104CommandLog>();
+  commandLog->logRequest(nullptr, 0);
   commandLog->logResponse(asdu->getAsdu().data(), asdu->getAsdu().size());
 
   //获取采集逻辑

@@ -18,9 +18,11 @@ class IEC104CommandLog {
   std::vector<std::string>& packageList();
   std::vector<std::vector<std::string>>& spotList();
 
+  static int count;
+
  private:
   bool hex_ = true;
-
+  int commandId;
   std::vector<std::string> logPacket_;
   std::vector<std::vector<std::string>> logSpot_;
 };

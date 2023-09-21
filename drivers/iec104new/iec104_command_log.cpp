@@ -1,7 +1,11 @@
 #include "iec104_command_log.h"
 
 #include <spdlog/fmt/chrono.h>
+
+int IEC104CommandLog::count = 0;
 IEC104CommandLog::IEC104CommandLog() {
+  commandId = count;
+  count = (count + 1) % 65535;
 }
 
 int IEC104CommandLog::logRequest(uint8_t* buffer, int size) {
@@ -56,4 +60,8 @@ std::vector<std::string>& IEC104CommandLog::packageList() {
 
 std::vector<std::vector<std::string>>& IEC104CommandLog::spotList() {
   return logSpot_;
+}
+
+int IEC104CommandLog::CmdId() const {
+  return commandId;
 }
