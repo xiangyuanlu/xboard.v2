@@ -1,5 +1,8 @@
 #pragma once
 #include <string>
+
+#define CN_MAX_SUB_NUM    (100)
+
 struct SubstituteConfig {
   bool substitute_switch_;        //开关状态
   uint16_t substitute_quality_;        //取代质量

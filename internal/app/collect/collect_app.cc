@@ -1020,11 +1020,15 @@ int CollectApp::GetConfigUI(const GetConfigUiReq* request, GetConfigUiResp* resp
 //取代
 int CollectApp::PostEnableSubtitute(const BatchEnableSubstitutesRequest* request, CommonMsg* response) {
   int ret = SUCCESS_X;
-  std::string result;
+  std::string result = "not found";
   bool needPersist = false;
 
-  auto now = std::chrono::system_clock::now();
-  auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+  auto req_num = 0;
+  if( (req_num = request->resource_ids_size()) > CN_MAX_SUB_NUM ) {
+    Error("request enable substitute num: {} out of limit {} ", req_num,CN_MAX_SUB_NUM);
+    return PARAMS_ERROR;
+  }
+
   std::string sub_source = request->substitute();
   for (const auto& id : request->resource_ids()) {
     std::string resource_id = id;
@@ -1076,7 +1080,7 @@ int CollectApp::PostEnableSubtitute(const BatchEnableSubstitutesRequest* request
   }
 
   //落盘
-  if ( needPersist ) {
+  if ( needPersist && cfg_->substitute.persist  ) {
     nlohmann::json js;
     nlohmann::json jsSubstitute = nlohmann::json::array();
     std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
@@ -1093,7 +1097,7 @@ int CollectApp::PostEnableSubtitute(const BatchEnableSubstitutesRequest* request
     }
     js["substitutes"] = jsSubstitute;
     try {
-      std::ofstream(cfg_->agent_manager.substitute_path) << std::setw(4) << js;
+      std::ofstream(cfg_->substitute.path ) << std::setw(4) << js;
     } catch (const std::exception& e) {
       Error("write substitutes failed , err:{}", e.what());
       ret = FILE_WRITE_ERROR;
@@ -1105,8 +1109,14 @@ int CollectApp::PostEnableSubtitute(const BatchEnableSubstitutesRequest* request
 
 int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request, CommonMsg* response) {
   int ret = SUCCESS_X;
-  std::string result;
+  std::string result = "not found";
   bool needPersist = false;
+
+  auto req_num = 0;
+  if( (req_num = request->substitutes_size()) > CN_MAX_SUB_NUM ) {
+    Error("request update substitute num: {} out of limit {} ", req_num,CN_MAX_SUB_NUM);
+    return PARAMS_ERROR;
+  }
 
   auto now = std::chrono::system_clock::now();
   auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
@@ -1161,7 +1171,7 @@ int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request
   }
 
   //落盘
-  if ( needPersist ) {
+  if ( needPersist  && cfg_->substitute.persist ) {
     nlohmann::json js;
     nlohmann::json jsSubstitute = nlohmann::json::array();
     std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
@@ -1177,7 +1187,7 @@ int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request
     }
     js["substitutes"] = jsSubstitute;
     try {
-      std::ofstream(cfg_->agent_manager.substitute_path) << std::setw(4) << js;
+      std::ofstream(cfg_->substitute.path) << std::setw(4) << js;
     } catch (const std::exception& e) {
       Error("write substitutes failed , err:{}", e.what());
       ret = FILE_WRITE_ERROR;
@@ -1189,8 +1199,14 @@ int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request
 
 int CollectApp::PostDisableSubtitute(const BatchDisableSubstitutesRequest* request, CommonMsg* response) {
   int ret = SUCCESS_X;
-  std::string result;
+  std::string result = "not found";
   bool needPersist = false;
+
+  auto req_num = 0;
+  if( (req_num = request->resource_ids_size()) > CN_MAX_SUB_NUM ) {
+    Error("request disable substitute num: {} out of limit {} ", req_num,CN_MAX_SUB_NUM);
+    return PARAMS_ERROR;
+  }
 
   std::string sub_source = request->substitute();
   for (const auto& id : request->resource_ids()) {
@@ -1246,7 +1262,7 @@ int CollectApp::PostDisableSubtitute(const BatchDisableSubstitutesRequest* reque
   }
 
   //落盘
-  if ( needPersist ) {
+  if ( needPersist && cfg_->substitute.persist ) {
     nlohmann::json js;
     nlohmann::json jsSubstitute = nlohmann::json::array();
     std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
@@ -1261,7 +1277,7 @@ int CollectApp::PostDisableSubtitute(const BatchDisableSubstitutesRequest* reque
     }
     js["substitutes"] = jsSubstitute;
     try {
-      std::ofstream(cfg_->agent_manager.substitute_path) << std::setw(4) << js;
+      std::ofstream(cfg_->substitute.path) << std::setw(4) << js;
     } catch (const std::exception& e) {
       Error("write substitutes failed , err:{}", e.what());
       ret = FILE_WRITE_ERROR;
@@ -1478,7 +1494,7 @@ int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& 
        if ( url == "BatchEnableSubstitutes") {
            BatchEnableSubstitutesRequest request;
            auto sts = JsonStringToMessage(StringPiece(requestData.data(), requestData.size()), &request);
-           if (!sts.ok()) {
+           if (!sts.ok() ) {
              Error("{} Json format error :{}", __FUNCTION__, requestData);
              return PARAMS_ERROR;
            }
@@ -2245,7 +2261,7 @@ int CollectApp::delBoardSpotValues(std::string resourceID) {
 }
 
 void CollectApp::initSubstituteConfig() {
-  std::string file_path = cfg_->agent_manager.substitute_path;
+  std::string file_path = cfg_->substitute.path;
   nlohmann::json js;
   if (access(file_path.c_str(), F_OK) != 0) {
     Info("Substitute config file do not exist,skip init Substitute");

@@ -25,12 +25,12 @@ std::string NorthUtil::EncodeByProtobuf(std::shared_ptr<SpotValue> boardInfo,
   for (auto& m : (*spotValue)) {
     auto body = vb.add_valpkgs();
     body->set_resource_id(m.resource_id.c_str());
-    body->set_timestamp(m.timestamp);
+    body->set_timestamp(m.collect_ms/1000);
     body->set_status(m.status);
     body->set_value(m.value.c_str());
     body->set_quality(m.quality);
-    body->set_timestamp_ms(m.time_ms);
-    body->set_labels(m.labels);
+    body->set_timestamp_ms(m.collect_ms);
+    body->set_data_timestamp_ms(m.time_ms);
   }
   return vb.SerializeAsString();
 }
@@ -59,27 +59,13 @@ std::string NorthUtil::EncodeByJson(std::shared_ptr<SpotValue> boardInfo,
 
     spots[i]["resource_id"] = (*spotValue)[i].resource_id;
     spots[i]["real_value"] = (*spotValue)[i].value;
-    spots[i]["timestamp"] = (*spotValue)[i].timestamp;
+    spots[i]["timestamp"] = (*spotValue)[i].collect_ms/1000;
     spots[i]["status"] = (*spotValue)[i].status;
-    spots[i]["timestamp_ms"] = (*spotValue)[i].time_ms;
+    spots[i]["timestamp_ms"] = (*spotValue)[i].collect_ms;
     spots[i]["quality"] = (*spotValue)[i].quality;
-    switch ((*spotValue)[i].labels) {
-      case 1:
-        spots[i]["labels"]["test"] = true;
-        break;
-      case 2:
-        spots[i]["labels"]["source"] = "substituted";
-        break;
-      case 3:
-        spots[i]["labels"]["blocked"] = true;
-        break;
-      default:
-
-        spots[i]["labels"] = nlohmann::json::object();
-
-        break;
-    }
+    spots[i]["data_timestamp_ms"] = (*spotValue)[i].time_ms;
   }
+
   // jsData.emplace_back("spots", spots);
   jsData["spots"] = spots;
   return jsData.dump(4);
