@@ -196,10 +196,12 @@ install: deploy_env
 	cp -rf ./libsystem_$(PLATFORM)/* $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)
 
 	## rootless and user install rootfs ,using patchelf cmd, and would modify bin file
-	if [ ! -e "/opt/data/glusterfsdata" ]; then \
-		patchelf --set-interpreter $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)/ld-linux-x86-64.so.2  ./bin/xboard.v2; \
-		patchelf --set-rpath $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM) ./bin/xboard.v2; \
-	fi
+	if [ $(RUNTIME_ROOTLESS) ]; then \
+		if [[ "$(RUNTIME_ROOTLESS)" = "true" ]]; then \
+			patchelf --set-interpreter $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)/ld-linux-x86-64.so.2  ./bin/xboard.v2; \
+			patchelf --set-rpath $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM) ./bin/xboard.v2; \
+		fi; \
+	fi;
 
 	##安装服务monit配置
 	if ([[ "$(PLATFORM)" = "embedded" ]]); then \
