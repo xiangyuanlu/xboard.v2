@@ -40,6 +40,15 @@ struct CoroutineConf {
   XPACK(O(minThreadNumber, maxThreadNumber));
 };
 
+//取代配置
+struct SubstituteConf {
+  std::string  path;    //最小系统线程数
+  bool         persist; //最大系统线程数
+
+  XPACK(O(path, persist));
+};
+
+
 // AgentManger配置
 struct AgentMgrConf {
   std::string agents;             //采集代理基础配置（名称、协议、插件文件等）
@@ -48,7 +57,6 @@ struct AgentMgrConf {
   std::string alp_protocol_path;  //新协议文件目录
   std::string plugin_path;        //插件目录
   std::string virtual_path;       //虚拟设备目录
-  std::string substitute_path;    //取代配置目录
   std::string lua_extra_library;  // lua额外库加载列表
   std::string break_off_value;    //预设中断值
   std::string collect_rule;       //采集逻辑
@@ -56,7 +64,7 @@ struct AgentMgrConf {
   CoroutineConf coroutine;        //协程配置（线程数）
   PriorityConf default_priority;  //命令优先级配置
   std::string repeat_push_interval;       //周期性测点推送时间间隔，单位：秒；如果不填或者填0则关闭周期推送
-  XPACK(O(agents, template_path, protocol_path, alp_protocol_path, plugin_path, virtual_path, substitute_path, lua_extra_library, break_off_value, collect_rule, failQueue, coroutine, default_priority, repeat_push_interval));
+  XPACK(O(agents, template_path, protocol_path, alp_protocol_path, plugin_path, virtual_path, lua_extra_library, break_off_value, collect_rule, failQueue, coroutine, default_priority, repeat_push_interval));
 };
 
 //下游处理器topic配置
@@ -75,8 +83,9 @@ struct CollectConf {
   AgentMgrConf agent_manager;
   DataTransitConf datatransit;
   PublishConf publish;
+  SubstituteConf substitute;      //取代配置
 
-  XPACK(O(common, resource, agent_manager, datatransit, publish));
+  XPACK(O(common, resource, agent_manager, datatransit, publish, substitute));
 };
 
 }  // namespace xbrother

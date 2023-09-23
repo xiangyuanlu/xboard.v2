@@ -4,17 +4,22 @@ package internal.pkg.proto.substitute;
 
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
+import "google/protobuf/duration.proto";
 
 message Substitute {
-  string resource_id   = 1[json_name="resource_id"];
-  bool   val_is_nan    = 2[json_name="val_is_nan"]; // for json only
-  double val           = 3[json_name="val"];
-  bool   is_str        = 4[json_name="is_str"];
-  string str           = 5[json_name="str"];
+  string resource_id   = 1;
+  bool   val_is_nan    = 2; // for json only
+  double val           = 3;
+  bool   is_str        = 4;
+  string str           = 5;
   // quality 取值为 2的0-8次方. 0: good,  1:Invalid/Failure, 2:OldData,3:OutOfRange,4:Inconsistent,5: Overflow,6: BadReference,7:Oscillatory，8：Source
-  int32  quality       = 6[json_name="quality"];
+  int32  quality       = 6;
+  // 数据来源.
+  //string substitute    = 7;
   // 截至时间.
-  google.protobuf.Timestamp deadline = 7[json_name="deadline"];
+  google.protobuf.Timestamp deadline = 8;
+  // 上报的频率,推送间隔.
+  google.protobuf.Duration  interval = 9;
 }
 
 // 取代模型提供了对DataAttributes的功能约束为MX(模拟值)或ST(状态值)值得取代.
@@ -30,16 +35,24 @@ service SubstituteService {
 
 message BatchEnableSubstitutesRequest {
   repeated string resource_ids   = 1;
+  // 数据来源.
+  string substitute    = 2;
 }
 
 message BatchDisableSubstitutesRequest {
   repeated string resource_ids   = 1;
+  // 数据来源.
+  string substitute    = 2;
 }
 
 message BatchUpdateSubstitutesRequest {
   repeated Substitute substitutes = 1;
+  // 数据来源.
+  string substitute    = 2;
 }
 
 message BatchUpdateSubstitutesResponse {
   repeated Substitute substitutes = 1;
+  // 数据来源.
+  string substitute    = 2;
 }

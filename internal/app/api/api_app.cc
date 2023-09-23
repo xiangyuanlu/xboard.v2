@@ -2656,13 +2656,12 @@ void ApiApp::PostUpdateSubtitute(const handy::HttpConnPtr &conn) {
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
-  }
+  } 
 
-  //成功则构造返回值
-  std::string json;
-  MessageToJsonString(response, &json);
-  sendOK(conn, json);
+  //成功则返回请求值
+  sendOK(conn,body.toString());
 }
+
 void ApiApp::PostEnableSubtitute(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
   auto app = getCollectApp();
@@ -2697,6 +2696,7 @@ void ApiApp::PostEnableSubtitute(const handy::HttpConnPtr &conn) {
   MessageToJsonString(response, &json);
   sendOK(conn, json);
 }
+
 void ApiApp::PostDisableSubtitute(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
   auto app = getCollectApp();

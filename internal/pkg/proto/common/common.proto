@@ -25,6 +25,8 @@ message SpotValue {
 	double time_ms = 5 [json_name="time_ms"];
 	int32 quality = 6 [json_name="quality"];
 	int32 labels = 7 [json_name="labels"];
+	int64 collect_ms = 8 [json_name="collect_ms"];
+    string substitute = 9 [json_name="substitute"];
 }
 
 
@@ -54,6 +56,8 @@ message SpotValueKE {
 	double time_ms = 5 [json_name="time_ms"];
 	int32 quality = 6 [json_name="quality"];
 	int32 labels = 7 [json_name="labels"];
+	int64 collect_ms = 8 [json_name="collect_ms"];
+    string substitute = 9 [json_name="substitute"];
 }
 
 //PostControlReq 控制测点的请求

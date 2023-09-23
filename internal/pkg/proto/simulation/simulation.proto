@@ -1,10 +1,12 @@
 syntax = "proto3";
 
-package internal.pkg.proto.simulation;
+package xbroker.bizmod.v2;
 
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
+import "google/protobuf/duration.proto";
 
+option go_package = "go.xbrother.com/xbroke.v2/bizmod/v2";
 
 message Simulation {
   // @RoutingKey
@@ -13,12 +15,14 @@ message Simulation {
   double val           = 3;
   bool   is_str        = 4;
   string str           = 5;
-  // quality 取值为 2的0-8次方. 0: 未指定 1: Overflow 2:OutOfRange 3:BadReference 4:Oscillatory 5:Failure 6:OldData 7:Inconsistent 8:Inaccurate.
+  // quality 取值为 2的0-8次方. 0: good,1:Invalid/Failure,2:OldData,3:OutOfRange,4:Inconsistent,5: Overflow,6: BadReference,7:Oscillatory,8:Source(Process/Substituted)
   int32  quality       = 6;
   // 模拟数据来源.
-  string simulation    = 7;
+  //string simulation    = 7;
   // 截至时间.
   google.protobuf.Timestamp deadline = 8;
+  // 上报的频率,推送间隔.
+  google.protobuf.Duration  interval = 9;
 }
 
 // 在监控系统中,测试可用于验证当前监控系统的业务是否正常,数据从最上层出发到底层采集端再回流到上层业务方.
@@ -33,16 +37,24 @@ service SimulationService {
 
 message BatchEnableSimulationsRequest {
   repeated string resource_ids   = 1;
+  // 模拟数据来源.
+  //string simulation    = 2;
 }
 
 message BatchDisableSimulationsRequest {
   repeated string resource_ids   = 1;
+  // 模拟数据来源.
+  //string simulation    = 2;
 }
 
 message BatchUpdateSimulationsRequest {
   repeated Simulation simulations = 1;
+  // 模拟数据来源.
+  //string simulation    = 2;
 }
 
 message BatchUpdateSimulationsResponse {
   repeated Simulation simulations = 1;
+  // 模拟数据来源.
+  //string simulation    = 2;
 }
