@@ -179,8 +179,21 @@ install: deploy_env
 	sed -i 's#^MAINPATH=.*#MAINPATH=$(shell realpath $(shell pwd))#' bin/xboardConsole
 	sed -i 's#@RUNTIME_ROOTFS@#$(RUNTIME_ROOTFS)#g' bin/xboardConsole
 	sed -i 's#@LOGPATH@#$(RUNTIME_ROOTFS)/opt/log#g' config/xboard.json
-	
-	
+
+	##Node role
+	SERVER_ROLE=0
+	SERVER_INDEX=0
+	if [ -v SERVICE_HOSTS ] && [ -v LOCAL_HOST ]; then \
+		IFS=',' read -ra nodes <<< "$SERVICE_HOSTS" ;  \
+		for  item  in "${nodes[@]}"; do \
+			if [[ "$LOCAL_HOST" == "$item" ]]; then \
+				SERVER_ROLE=$SERVER_INDEX; \
+			fi; \
+			SERVER_INDEX=$((SERVER_INDEX+1)); \
+		done ;\
+	fi;
+	sed -i 's#INSTALL_SERVER_NODE#$(SERVER_ROLE)#g' config/env.json
+
 	##代理
 	cp -rf ./config/xboard.toml $(RUNTIME_ROOTFS)/etc/confd/conf.d/xboard.toml
 	$(call env_exchange,$(RUNTIME_ROOTFS)/etc/confd/conf.d/xboard.toml)
