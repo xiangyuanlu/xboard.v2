@@ -58,7 +58,7 @@
         </dialog>
         <dialog id="iec61850" title="iec61850" group="">
             <param key="protocol" value="iec61850:iec61850" default="iec61850" title="协议类型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
-            <param key="instance" value="" title="实例号" default="" value_type="edit" validate="^(0[0-9]$|^1[0-6])$" validate_info="必须为0到16之间的两位整数" encrypt="false" mandatory="true" tip="设备允许采集的报告实例号，禁止冲突" public="true"></param>
+            <param key="instance" value="" title="实例号" default="" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="true" tip="报告实例号，禁止冲突，多机使用'|'隔开" public="true"></param>
             <param key="giInterval" value="" title="总召间隔(ms)" default="30000" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="总召间隔最小为1000" encrypt="false" mandatory="true" tip="总召命令发送间隔，单位毫秒" public="true"></param>
             <param key="localpath" value="" default="/" title="录播存储路径" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="录播文件本地存储路径" public="true"></param>
             <param key="remotepath" value="" default="/COMTRADE/" title="设备录播路径" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="设备录播文件路径" public="true"></param>

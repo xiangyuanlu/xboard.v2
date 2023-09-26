@@ -499,10 +499,10 @@
                             "key": "instance",
                             "mandatory": "true",
                             "public": "true",
-                            "tip": "\u8bbe\u5907\u5141\u8bb8\u91c7\u96c6\u7684\u62a5\u544a\u5b9e\u4f8b\u53f7\uff0c\u7981\u6b62\u51b2\u7a81",
+                            "tip": "\u62a5\u544a\u5b9e\u4f8b\u53f7\uff0c\u7981\u6b62\u51b2\u7a81\uff0c\u591a\u673a\u4f7f\u7528'|'\u9694\u5f00",
                             "title": "\u5b9e\u4f8b\u53f7",
-                            "validate": "^(0[0-9]$|^1[0-6])$",
-                            "validate_info": "\u5fc5\u987b\u4e3a0\u523016\u4e4b\u95f4\u7684\u4e24\u4f4d\u6574\u6570",
+                            "validate": "",
+                            "validate_info": "",
                             "value": "",
                             "value_type": "edit"
                         },

@@ -83,6 +83,7 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
         auto business =
             std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
         if (business != nullptr) business->setEnableStatus(false);
+        business->lastTime = 0;
       }
     }
 
