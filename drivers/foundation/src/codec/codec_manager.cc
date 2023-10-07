@@ -2048,6 +2048,21 @@ void codecmanager::Init() {
     };
     return bf;
   };
+
+  EncodeFuncMap["RawString"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+    auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
+      if (value.index() != 2) {
+        return -1;
+      }
+      std::string strValue = std::get<2>(value);
+      int i = 0;
+      for (const auto &c : strValue) {
+        buf[i++] = c;
+      }
+      return 0;
+    };
+    return bf;
+  };
   /*---------------------------------------------------------------------------------------------------*/
   /*------------------------------------------Decode-- ------------------------------------------------*/
   /**
