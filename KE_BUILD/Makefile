@@ -220,6 +220,10 @@ install: deploy_env
 	$(call env_exchange,$(RUNTIME_ROOTFS)/etc/confd/templates/collect_ke.json.tmpl)
 
 	##Server Node
+	if [ $(PROFILE_PATH) ] && [ "$(PROFILE_PATH)" != "" ]; then \
+	    echo "source $(PROFILE_PATH)"; \
+		$(eval LOCAL_HOST := $(shell source $(PROFILE_PATH);echo $$LOCAL_HOST ) ) \
+	fi
 	if [ $(SERVICE_HOSTS) ] && [ $(LOCAL_HOST) ]; then \
 		$(eval node_index := $(shell echo $(SERVICE_HOSTS) | grep -bo $(LOCAL_HOST) | cut -d: -f1 )) \
 		if [ $(node_index)  ] && [ $(node_index) -gt 1  ];then \
@@ -228,7 +232,7 @@ install: deploy_env
 			sed -i 's#INSTALL_SERVER_NODE#$(server_node)#g' config/env.json; \
 		fi;\
 	fi
-	sed -i 's#INSTALL_SERVER_NODE#0#g' config/env.json; \
+	sed -i 's#INSTALL_SERVER_NODE#0#g' config/env.json;
 	
 	##启动相关服务进程
 	@-monit > /dev/null 2>&1
