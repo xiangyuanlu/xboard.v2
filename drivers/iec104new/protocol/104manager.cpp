@@ -31,6 +31,7 @@ ConnectionManager::~ConnectionManager() {
     std::lock_guard<std::mutex> guard(runMutex);
     running = -1;
   }
+  mCondition.notify_one();
 
   if (connectionsSentry.joinable())
     connectionsSentry.join();

@@ -487,9 +487,11 @@ bool IEC104Model::checkMessage(uint8_t* buffer, int size) {
     if (conState == STATE_ACTIVE) {
       auto temBoard = mboard.lock();
       auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(temBoard);
-      auto commandLog = std::make_shared<IEC104CommandLog>();
-      commandLog->logResponse(buffer, size);
-      iec104Board->addDebugLog(commandLog);
+      if (iec104Board != nullptr) {
+        auto commandLog = std::make_shared<IEC104CommandLog>();
+        commandLog->logResponse(buffer, size);
+        iec104Board->addDebugLog(commandLog);
+      }
     }
 
   } else if (buffer[2] == 0x01) { /* S-message */
@@ -497,9 +499,11 @@ bool IEC104Model::checkMessage(uint8_t* buffer, int size) {
       if (conState == STATE_ACTIVE) {
         auto temBoard = mboard.lock();
         auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(temBoard);
-        auto commandLog = std::make_shared<IEC104CommandLog>();
-        commandLog->logResponse(buffer, size);
-        iec104Board->addDebugLog(commandLog);
+        if (iec104Board != nullptr) {
+          auto commandLog = std::make_shared<IEC104CommandLog>();
+          commandLog->logResponse(buffer, size);
+          iec104Board->addDebugLog(commandLog);
+        }
       }
     }
     int seqNo = (buffer[4] + buffer[5] * 0x100) / 2;

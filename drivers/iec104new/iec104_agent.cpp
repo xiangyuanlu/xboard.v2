@@ -126,3 +126,21 @@ int Iec104Agent::initIec104Board(std::shared_ptr<Board> board) {
   iec104Board->setManager(iec104manager);
   return SUCCESS_X;
 }
+
+int Iec104Agent::UpdateBoard(std::shared_ptr<Board> board) {
+  {
+    std::lock_guard<std::mutex> lock(mtx_boards_);
+
+    // delete board
+    if (auto brd = boards_by_id_.find(board->board_info_->resource_id);
+        brd != boards_by_id_.end()) {
+      brd->second->Deleted = true;
+      boards_.remove(brd->second);
+      boards_by_id_.erase(brd);
+    }
+  }
+
+  // add board
+  AddBoard(board);
+  return 0;
+}

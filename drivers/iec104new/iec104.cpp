@@ -71,7 +71,7 @@ IEC104_EXPORT int DeleteBoard(const std::string &board_id) {
 
 IEC104_EXPORT int UpdateTemplate(const std::string &board_type) {
   Info("UpdateTemplate:{}", board_type);
-  BoardManager::Instance().UpdateTemplate<IEC104CommandBuilder>(board_type);
+  IEC104BoardManager::Instance().UpdateTemplate(board_type);
   return 0;
 }
 

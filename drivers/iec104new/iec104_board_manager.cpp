@@ -62,6 +62,11 @@ int IEC104BoardManager::UpdateTemplate(const std::string &boardType) {
 
     for (auto &kv : boards_) {
       if (kv.second->board_info_->board_type == boardType) {
+        if (kv.second->status_.Value() == XbrotherStatus::StopCollect) {
+          kv.second->board_info_->is_collect = 0;
+        } else {
+          kv.second->board_info_->is_collect = 1;
+        }
         brdInfos.push_back(kv.second->board_info_);
       }
     }
