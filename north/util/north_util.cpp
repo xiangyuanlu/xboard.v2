@@ -31,6 +31,8 @@ std::string NorthUtil::EncodeByProtobuf(std::shared_ptr<SpotValue> boardInfo,
     body->set_quality(m.quality);
     body->set_timestamp_ms(m.collect_ms);
     body->set_data_timestamp_ms(m.time_ms);
+    body->set_substitute(m.reserve3);
+    body->set_simulation(m.reserve4);
   }
   return vb.SerializeAsString();
 }
@@ -64,6 +66,8 @@ std::string NorthUtil::EncodeByJson(std::shared_ptr<SpotValue> boardInfo,
     spots[i]["timestamp_ms"] = (*spotValue)[i].collect_ms;
     spots[i]["quality"] = (*spotValue)[i].quality;
     spots[i]["data_timestamp_ms"] = (*spotValue)[i].time_ms;
+    spots[i]["substitute"] = (*spotValue)[i].reserve3;
+    spots[i]["simulation"] = (*spotValue)[i].reserve4;
   }
 
   // jsData.emplace_back("spots", spots);

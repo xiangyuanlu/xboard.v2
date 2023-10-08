@@ -2304,9 +2304,10 @@ bool CollectApp::substitute(SpotValue& sv) {
   if ( kv != spotToSubstitute_.end()) {
     sv.value = kv->second->substitute_value_;
     sv.status = XbrotherStatus::Normal;
-    sv.quality = kv->second->substitute_quality_ | (1<<8); // Source:Substituted
+    sv.quality = kv->second->substitute_quality_ ;
     sv.time_ms = kv->second->substitute_time_;
     sv.timestamp = sv.time_ms/1000;
+    sv.reserve3 = kv->second->substitute_source_;
     return true;
   }
   return false;

@@ -78,8 +78,8 @@ struct SpotValue {
   std::string resource_id;  // rid
   std::string standard_id;  //标准化ID
   std::string value;        //测点值  转换后
-  std::string reserve3;     //预留3
-  std::string reserve4;     //预留4
+  std::string reserve3;     //预留3 substitute 占用
+  std::string reserve4;     //预留4 simuliate  占用
 
   SpotValue() {
     quality = 0;

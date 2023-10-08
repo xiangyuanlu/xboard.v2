@@ -141,9 +141,11 @@ message Valpkg {
   
   int64 data_timestamp_ms   = 17;
 
-  // 取代源. 
-  string substitute = 18;
+  // 取代源.
+  string substitute          = 18;
 
+  // 模拟源.
+  string simulation          = 19;
 }
 
 message ValpkgBundle { repeated Valpkg Valpkgs = 1; }
