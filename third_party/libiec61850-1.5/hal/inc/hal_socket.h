@@ -107,6 +107,8 @@ Handleset_removeSocket(HandleSet self, const Socket sock);
 PAL_API int
 Handleset_waitReady(HandleSet self, unsigned int timeoutMs);
 
+PAL_API
+int Handleset_waitReady_withfds(HandleSet self, unsigned int timeoutMs, int* fds, int* num);
 /**
  * \brief destroy the HandleSet instance
  *
@@ -218,6 +220,8 @@ ServerSocket_destroy(ServerSocket self);
  */
 PAL_API Socket
 TcpSocket_create(void);
+PAL_API
+int Socket_getFd(Socket self);
 
 /**
  * \brief set the timeout to establish a new connection
@@ -230,15 +234,15 @@ Socket_setConnectTimeout(Socket self, uint32_t timeoutInMs);
 
 /**
  * \brief bind a socket to a particular IP address and port (for TcpSocket)
- * 
+ *
  * NOTE: Don't use the socket when this functions returns false!
- * 
+ *
  * \param self the client socket instance
  * \param srcAddress the local IP address or hostname as C string
  * \param srcPort the local TCP port to use. When < 1 the OS will chose the TCP port to use.
- * 
+ *
  * \return true in case of success, false otherwise
- */ 
+ */
 PAL_API bool
 Socket_bind(Socket self, const char* srcAddress, int srcPort);
 

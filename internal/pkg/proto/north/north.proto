@@ -123,14 +123,14 @@ message Valpkg {
   // @RoutingKey
   string resource_id         = 1;
   int64 timestamp            = 4;
-  // labels follow "{foo=\"bar\", num=666}",
-  // the value of label should format by fmt.Sprintf("%q", VALUE)
-  int32 labels               = 17;
+
 
   double val                 = 5;
   string str                 = 6;
   // @NoOmitempty
   int32  status              = 3;
+
+  // quality 取值为 2的0-8次方. 0: 未指定 1: Overflow 2:OutOfRange 3:BadReference 4:Oscillatory 5:Failure 6:OldData 7:Inconsistent 8:Inaccurate.
   // @NoOmitempty
   int32  quality             = 8;
   reserved                   9 to 15;
@@ -138,6 +138,14 @@ message Valpkg {
   int64 timestamp_ms         = 16;
   // Deprecated: use val or str instead
   string value               = 2;
+  
+  int64 data_timestamp_ms   = 17;
+
+  // 取代源.
+  string substitute          = 18;
+
+  // 模拟源.
+  string simulation          = 19;
 }
 
 message ValpkgBundle { repeated Valpkg Valpkgs = 1; }

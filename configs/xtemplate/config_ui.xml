@@ -58,13 +58,23 @@
         </dialog>
         <dialog id="iec61850" title="iec61850" group="">
             <param key="protocol" value="iec61850:iec61850" default="iec61850" title="协议类型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
-            <param key="instance" value="" title="实例号" default="" value_type="edit" validate="^(0[0-9]$|^1[0-6])$" validate_info="必须为0到16之间的两位整数" encrypt="false" mandatory="true" tip="设备允许采集的报告实例号，禁止冲突" public="true"></param>
+            <param key="instance" value="" title="实例号" default="" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="true" tip="报告实例号，禁止冲突，多机使用'|'隔开" public="true"></param>
             <param key="giInterval" value="" title="总召间隔(ms)" default="30000" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="总召间隔最小为1000" encrypt="false" mandatory="true" tip="总召命令发送间隔，单位毫秒" public="true"></param>
             <param key="localpath" value="" default="/" title="录播存储路径" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="录播文件本地存储路径" public="true"></param>
             <param key="remotepath" value="" default="/COMTRADE/" title="设备录播路径" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="设备录播文件路径" public="true"></param>
             <param key="timezone" value="" default="" title="时间补偿" value_type="edit" validate="^(\-[1-9]$|^\-1[0-1]$|^[0-9]$|^1[0-1])$" validate_info="必须为-11到11的数字" encrypt="false" mandatory="true" tip="" public="true"></param>
             <param key="comtrade_interval" value="" default="5000" title="录播扫描周期(毫秒)" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="录播文件扫描周期(毫秒)" public="true"></param>
-<param key="createDefaultRCB" value="true:离线,false:在线" default="false" title="报告控制模型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
+	    <param key="createDefaultRCB" value="true:离线,false:在线" default="false" title="报告控制模型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
+	    </dialog>
+        <dialog id="iec104" title="iec104" group="">
+            <param key="protocol" value="iec104:iec104" default="iec104" title="协议类型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
+            <param key="k" value="" title="k值" default="12" value_type="edit" validate="^[0-9]{1,}$" validate_info="必须为10进制格式的数" encrypt="false" mandatory="true" tip="在收到从站确认前，本站最多发送的I帧个数" public="true"></param>
+            <param key="w" value="" title="w值" default="8" value_type="edit" validate="^[0-9]{1,}$" validate_info="" encrypt="false" mandatory="true" tip="最多接收w个I格式报文后再发确认报文" public="true"></param>
+            <param key="t0" value="" default="10" title="连接超时(t0 s)" value_type="edit" validate="^[0-9]{1,}$" validate_info="必须为10进制格式的数" encrypt="false" mandatory="true" tip="建立连接的超时时间" public="true"></param>
+            <param key="t1" value="" default="15" title="报文超时(t1 s)" value_type="edit" validate="^[0-9]{1,}$" validate_info="必须为10进制格式的数" encrypt="false" mandatory="true" tip="发送或测试apdu的超时时间" public="true"></param>
+            <param key="t2" value="" default="10" title="确认超时(t2 s)" value_type="edit" validate="^[0-9]{1,}$" validate_info="必须为10进制格式的数" encrypt="false" mandatory="true" tip="限时对I帧作出单独确认的超时时间" public="true"></param>
+            <param key="t3" value="" default="10" title="测试帧超时(t3 s)" value_type="edit" validate="^[0-9]{1,}$" validate_info="必须为10进制格式的数" encrypt="false" mandatory="true" tip="限时启动测试超时定时器,超时后启动测试" public="true"></param>
+            <param key="sizeOfIOA" value="" default="2" title="信息地址长度" value_type="edit" validate="^[0-9]{1,}$" validate_info="必须为10进制格式的数" encrypt="false" mandatory="false" tip="数据信息地址的字节长度" public="true"></param>
         </dialog>
         <dialog id="asset" title="asset" group="">
             <param key="protocol" value="asset:asset,virtual:虚拟设备" default="asset" title="协议类型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
@@ -138,6 +148,21 @@
             <param key="ip2" value="" title="IPB地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="false" tip="设备IP地址" public="true"></param>
             <param key="port" value="" default="102" title="端口" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
             <param key="timeout" value="1000" default="5000" title="超时时间(ms)" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="超时时间，单位毫秒" public="true"></param>
+        </dialog>
+        <dialog id="IEC104Transfer" title="冗余组TCP客户端" group="ip,port">
+            <param key="transfer" value="TcpTransfer" default="TcpTransfer" title="通信器" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
+            <param key="ip1" value="" title="IP1地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="true" tip="设备IP地址" public="true"></param>
+            <param key="port1" value="" default="2404" title="端口1" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
+            <param key="addr1" value="" title="设备1地址" default="1" value_type="edit" validate="^[0-9]{1,}$" validate_info="设备地址必须为10进制数" encrypt="false" mandatory="true" tip="设备地址" public="true"></param>
+            <param key="ip2" value="" title="IP2地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="true" tip="设备IP地址" public="true"></param>
+            <param key="port2" value="" default="2404" title="端口2" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
+            <param key="addr2" value="" title="设备2地址" default="1" value_type="edit" validate="^[0-9]{1,}$" validate_info="设备地址必须为10进制数" encrypt="false" mandatory="true" tip="设备地址" public="true"></param>
+            <param key="ip3" value="" title="IP3地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="false" tip="设备IP地址" public="true"></param>
+            <param key="port3" value="" default="2404" title="端口3" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
+            <param key="addr3" value="" title="设备3地址" default="1" value_type="edit" validate="^[0-9]{1,}$" validate_info="设备地址必须为10进制数" encrypt="false" mandatory="true" tip="设备地址" public="true"></param>
+            <param key="ip4" value="" title="IP4地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="true" tip="设备IP地址" public="true"></param>
+            <param key="port4" value="" default="2404" title="端口4" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
+            <param key="addr4" value="" title="设备4地址" default="1" value_type="edit" validate="^[0-9]{1,}$" validate_info="设备地址必须为10进制数" encrypt="false" mandatory="true" tip="设备地址" public="true"></param>
         </dialog>
         <dialog id="VirtualTransfer" title="虚拟客户端" group="transfer">
             <param key="transfer" value="VirtualTransfer" default="VirtualTransfer" title="通信器" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>

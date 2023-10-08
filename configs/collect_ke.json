@@ -21,7 +21,6 @@
         "alp_protocol_path": "@RUNTIME_ROOTFS@/opt/data/xtwin-hub/alp-drivers",
         "plugin_path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xboard/plugins",
         "virtual_path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/limit",
-        "substitute_path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/substitute/substitute.json",
         "lua_extra_library": "",
         "break_off_value": "-",
         "collect_rule": "",
@@ -61,6 +60,10 @@
         "valueTopic": "value",
         "eventTopic": "event",
         "pushInterval": 60
+    },
+    "substitute": {
+        "path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/substitute/substitute.json",
+        "persist": false
     },
     "north_nats": {
         "target": "nats://127.0.0.1:6882",

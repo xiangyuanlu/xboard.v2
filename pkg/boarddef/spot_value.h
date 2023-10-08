@@ -32,15 +32,22 @@ enum XbrotherSpotType : unsigned char {
   SConfig
 };
 
-//0:好值 (Good) ，1：无效（Invaild），2：旧值(OldData)，3：超值域(OutOfRange)，4：不一致(Inconsist)，
+// 品质，按位表示，0:好值(Good)
+// 1：无效（Invaild/Failure），2：旧值(OldData)，        3：超值域(OutOfRange)， 4：不一致(Inconsist)，
+// 5:溢出(Overflow),          6:坏基准值(BadReference)，7：抖动(Oscillatory)，  8：源(Source:Process/Substituted)
 enum XbrotherValueQuality : unsigned char {
   Good = 0,
   Invaild,
   OldData,
   OutOfRange,
-  Inconsist
+  Inconsist,
+  Overflow,
+  BadReference,
+  Oscillatory,
+  Source
 };
 
+// 标签，未启用
 enum XbrotherValueLable : unsigned char {
   NoLable = 0,
   Blocked,
@@ -71,8 +78,8 @@ struct SpotValue {
   std::string resource_id;  // rid
   std::string standard_id;  //标准化ID
   std::string value;        //测点值  转换后
-  std::string reserve3;     //预留3
-  std::string reserve4;     //预留4
+  std::string reserve3;     //预留3 substitute 占用
+  std::string reserve4;     //预留4 simuliate  占用
 
   SpotValue() {
     quality = 0;

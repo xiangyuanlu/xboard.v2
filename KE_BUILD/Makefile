@@ -179,8 +179,7 @@ install: deploy_env
 	sed -i 's#^MAINPATH=.*#MAINPATH=$(shell realpath $(shell pwd))#' bin/xboardConsole
 	sed -i 's#@RUNTIME_ROOTFS@#$(RUNTIME_ROOTFS)#g' bin/xboardConsole
 	sed -i 's#@LOGPATH@#$(RUNTIME_ROOTFS)/opt/log#g' config/xboard.json
-	
-	
+
 	##代理
 	cp -rf ./config/xboard.toml $(RUNTIME_ROOTFS)/etc/confd/conf.d/xboard.toml
 	$(call env_exchange,$(RUNTIME_ROOTFS)/etc/confd/conf.d/xboard.toml)
@@ -196,10 +195,12 @@ install: deploy_env
 	cp -rf ./libsystem_$(PLATFORM)/* $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)
 
 	## rootless and user install rootfs ,using patchelf cmd, and would modify bin file
-	if [ ! -e "/opt/data/glusterfsdata" ]; then \
-		patchelf --set-interpreter $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)/ld-linux-x86-64.so.2  ./bin/xboard.v2; \
-		patchelf --set-rpath $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM) ./bin/xboard.v2; \
-	fi
+	if [ $(RUNTIME_ROOTLESS) ]; then \
+		if [[ "$(RUNTIME_ROOTLESS)" = "true" ]]; then \
+			patchelf --set-interpreter $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)/ld-linux-x86-64.so.2  ./bin/xboard.v2; \
+			patchelf --set-rpath $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM) ./bin/xboard.v2; \
+		fi; \
+	fi;
 
 	##安装服务monit配置
 	if ([[ "$(PLATFORM)" = "embedded" ]]); then \
@@ -218,6 +219,21 @@ install: deploy_env
 	cp -rf ./config/collect_ke.json.tmpl $(RUNTIME_ROOTFS)/etc/confd/templates/collect_ke.json.tmpl
 	$(call env_exchange,$(RUNTIME_ROOTFS)/etc/confd/templates/collect_ke.json.tmpl)
 
+	##Server Node
+	if [ $(PROFILE_PATH) ] && [ "$(PROFILE_PATH)" != "" ]; then \
+	    echo "source $(PROFILE_PATH)"; \
+		$(eval LOCAL_HOST := $(shell source $(PROFILE_PATH);echo $$LOCAL_HOST ) ) \
+	fi
+	if [ $(SERVICE_HOSTS) ] && [ $(LOCAL_HOST) ]; then \
+		$(eval node_index := $(shell echo $(SERVICE_HOSTS) | grep -bo $(LOCAL_HOST) | cut -d: -f1 )) \
+		if [ $(node_index)  ] && [ $(node_index) -gt 1  ];then \
+			$(eval substring := $(shell echo $(SERVICE_HOSTS) | cut -c1-$(node_index))) \
+            $(eval server_node := $(shell echo $(substring) | grep -o ',' |  wc -l)) \
+			sed -i 's#INSTALL_SERVER_NODE#$(server_node)#g' config/env.json; \
+		fi;\
+	fi
+	sed -i 's#INSTALL_SERVER_NODE#0#g' config/env.json;
+	
 	##启动相关服务进程
 	@-monit > /dev/null 2>&1
 	@while [ `monit summary | grep -w $(SERVICE) | wc -l` -eq 0 ]; do monit > /dev/null 2>&1; monit reload > /dev/null 2>&1; sleep 0.2; done

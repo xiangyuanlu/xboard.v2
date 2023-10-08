@@ -51,9 +51,12 @@ bool IEC61850reportpool::start() {
 
 bool IEC61850reportpool::exit() {
   std::cout << "exit report pool" << std::endl;
-  std::lock_guard<std::mutex> guard(runMutex);
-  run = false;
+  {
+    std::lock_guard<std::mutex> guard(runMutex);
+    run = false;
+  }
   setEnableStatus(false);
+  lastTime = 0;
   return true;
 }
 
@@ -491,7 +494,6 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
   else
     reportpool->interval_ms = iec61850Board->board_info_->limit_interval;
 
-  reportpool->interval_ms = iec61850Board->board_info_->limit_interval;
   if (iec61850Board->model->conn->available() == false) {
     return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(
         "reportPool", reportpool);

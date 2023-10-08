@@ -159,6 +159,7 @@ void IEC61850connection::ConnectionListen() {
       auto business =
           std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
       if (business != nullptr) business->setEnableStatus(false);
+      business->lastTime = 0;
     }
 
     // 2.查看哪个网络是可用的

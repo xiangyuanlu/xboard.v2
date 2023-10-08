@@ -157,9 +157,14 @@ IedClientError ReportController::SetCurrentEntryId() {
 }
 
 IedClientError ReportController::StartRCB() {
-  Info("start rcb: {}", ref);
-  connect();
+  Info("board {} start rcb: {}", model.lock()->board.lock()->board_info_->resource_id, ref);
   IedClientError error;
+  error = connect();
+  if (error != IED_ERROR_OK) {
+    Error("get rcb error: {}", IedClientErrToString(error));
+    return error;
+  }
+
   error = Disable();
   if (error != IED_ERROR_OK) return error;
   error = SetTrgOps();

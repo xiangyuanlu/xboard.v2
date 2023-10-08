@@ -22,7 +22,9 @@ if(output_var MATCHES "armv5")
 #armv5不编译libiec61850_driver
 else()
 add_subdirectory(iec61850)
+add_subdirectory(iec104new)
 endif()
+
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../dist/plugins")
 

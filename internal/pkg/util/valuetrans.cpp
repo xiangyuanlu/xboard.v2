@@ -9,6 +9,9 @@ void SpotValue_Proto2Agent(const internal::pkg::proto::common::SpotValue &sv1, S
   sv2->time_ms = sv1.time_ms();
   sv2->quality = sv1.quality();
   sv2->labels = sv1.labels();
+  sv2->collect_ms = sv1.collect_ms();
+  sv2->reserve3   = sv1.substitute();
+  sv2->reserve4   = sv1.simulation();
 }
 
 //将Agent内部的SpotValue转换成proto定义的SpotValue
@@ -20,7 +23,11 @@ void SpotValue_Agent2Proto(const SpotValue &sv1, internal::pkg::proto::common::S
   sv2->set_time_ms(sv1.time_ms);
   sv2->set_quality(sv1.quality);
   sv2->set_labels(sv1.labels);
+  sv2->set_collect_ms(sv1.collect_ms);
+  sv2->set_substitute(sv1.reserve3);
+  sv2->set_simulation(sv1.reserve4);
 }
+
 void SpotValue_Agent2Proto(const SpotValue &sv1, internal::pkg::proto::common::SpotValueKE *sv2) {
   sv2->set_resource_id(sv1.resource_id);
   sv2->set_real_value(sv1.value);
@@ -29,6 +36,9 @@ void SpotValue_Agent2Proto(const SpotValue &sv1, internal::pkg::proto::common::S
   sv2->set_time_ms(sv1.time_ms);
   sv2->set_quality(sv1.quality);
   sv2->set_labels(sv1.labels);
+  sv2->set_collect_ms(sv1.collect_ms);
+  sv2->set_substitute(sv1.reserve3);
+  sv2->set_simulation(sv1.reserve4);
 }
 
 void SpotValueWeb_Agent2Proto(const SpotValue &sv1, internal::pkg::proto::common::SpotValueToWeb *sv2, int64_t substitute_time, const std::string &substitute_value) {

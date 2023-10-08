@@ -155,6 +155,65 @@ Handleset_waitReady(HandleSet self, unsigned int timeoutMs)
     }
 }
 
+int Handleset_waitReady_withfds(HandleSet self, unsigned int timeoutMs, int* fds, int* num) {
+  /* check if pollfd array is updated */
+  if (self->pollfdIsUpdated == false) {
+    if (self->fds) {
+      GLOBAL_FREEMEM(self->fds);
+      self->fds = NULL;
+    }
+
+    self->nfds = LinkedList_size(self->sockets);
+
+    self->fds = GLOBAL_CALLOC(self->nfds, sizeof(struct pollfd));
+
+    int i;
+
+    for (i = 0; i < self->nfds; i++) {
+      LinkedList sockElem = LinkedList_get(self->sockets, i);
+
+      if (sockElem) {
+        Socket sock = (Socket)LinkedList_getData(sockElem);
+
+        if (sock) {
+          self->fds[i].fd = sock->fd;
+          self->fds[i].events = POLL_IN;
+        }
+      }
+    }
+
+    self->pollfdIsUpdated = true;
+  }
+
+  if (self->fds && self->nfds > 0) {
+    int result = poll(self->fds, self->nfds, timeoutMs);
+
+    if (result == -1 && errno == EINTR) {
+      result = 0;
+    }
+
+    if (result == -1) {
+      if (DEBUG_SOCKET)
+        printf("SOCKET: poll error (errno: %i)\n", errno);
+    }
+    if (result > 0) {
+      int len = 0;
+      for (int i = 0; i < self->nfds; i++) {
+        if (self->fds[i].revents & POLL_IN) {
+          fds[len] = self->fds[i].fd;
+          len++;
+        }
+      }
+      *num = len;
+    }
+
+    return result;
+  } else {
+    /* there is no socket to wait for */
+    return 0;
+  }
+}
+
 void
 Handleset_destroy(HandleSet self)
 {
@@ -430,6 +489,10 @@ TcpSocket_create()
     return self;
 }
 
+int Socket_getFd(Socket self) {
+  return self->fd;
+}
+
 void
 Socket_setConnectTimeout(Socket self, uint32_t timeoutInMs)
 {
@@ -552,23 +615,21 @@ Socket_connect(Socket self, const char* address, int port)
     pfd.fd = self->fd;
     pfd.events = POLLOUT;
 
-    int pollVal = poll(&pfd,1,0);
+    int pollVal = poll(&pfd, 1, self->connectTimeout);
 
     // if (select(self->fd + 1, NULL, &fdSet , NULL, &timeout) == 1) {
-    if(pollVal==1){
+    if (pollVal == 1) {
+      /* Check if connection is established */
 
-        /* Check if connection is established */
+      int so_error;
+      socklen_t len = sizeof so_error;
 
-        int so_error;
-        socklen_t len = sizeof so_error;
-
-        if (getsockopt(self->fd, SOL_SOCKET, SO_ERROR, &so_error, &len) >= 0) {
-
-            if (so_error == 0)
-                return true;
-        }
+      if (getsockopt(self->fd, SOL_SOCKET, SO_ERROR, &so_error, &len) >= 0) {
+        if (so_error == 0)
+          return true;
+      }
     }
-
+    printf("2\n");
     close (self->fd);
     self->fd = -1;
 

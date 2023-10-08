@@ -168,6 +168,8 @@ typedef enum {
   IED_ERROR_UNKNOWN = 99
 } IedClientError;
 
+LIB61850_API
+const char* IedClientErrToString(IedClientError error);
 /**************************************************
  * Connection creation and destruction
  **************************************************/

@@ -18,6 +18,10 @@ using namespace internal::pkg::proto::north;
 using namespace internal::pkg::proto::setting_group;
 using namespace internal::pkg::proto::setting;
 using namespace internal::pkg::proto::event;
+using internal::pkg::proto::substitute::BatchDisableSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchEnableSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchUpdateSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchUpdateSubstitutesResponse;
 
 namespace xbrother {
 namespace xboard {
@@ -284,6 +288,16 @@ void MqttClient::InitTopic(const std::string& SN) {
   //下行设置参数值列表
   m_topicSubBatchUpdateSetPoints = "mrpc/request/" + SN + "/bizmod.DownSide/BatchUpdateSetpoints/";
   m_topicPubBatchUpdateSetPoints = "mrpc/response/" + SN + "/bizmod.DownSide/BatchUpdateSetpoints/";
+  //下行取代激活
+  m_topicSubBatchEnableSubstitutes = "mrpc/request/" + SN + "/bizmod.DownSide/BatchEnableSubstitutes/";
+  m_topicPubBatchEnableSubstitutes = "mrpc/response/" + SN + "/bizmod.DownSide/BatchEnableSubstitutes/";
+  //下行取代禁用
+  m_topicSubBatchDisableSubstitutes = "mrpc/request/" + SN + "/bizmod.DownSide/BatchDisableSubstitutes/";
+  m_topicPubBatchDisableSubstitutes = "mrpc/response/" + SN + "/bizmod.DownSide/BatchDisableSubstitutes/";
+  //下行取代更新值
+  m_topicSubBatchUpdateSubstitutes = "mrpc/request/" + SN + "/bizmod.DownSide/BatchUpdateSubstitutes/";
+  m_topicPubBatchUpdateSubstitutes = "mrpc/response/" + SN + "/bizmod.DownSide/BatchUpdateSubstitutes/";
+
 }
 
 void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
@@ -761,7 +775,85 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
       pubTopic = mqtt->m_topicPubSetEvent + msgID + "/FAIL";
     }
     mqtt->PushToServer("", pubTopic, 0, 0);
-  } else {
+  }
+  //下行取代激活
+  else if (strncmp(msg->topic, mqtt->m_topicSubBatchEnableSubstitutes.c_str(), mqtt->m_topicSubBatchEnableSubstitutes.size()) == 0) {
+    BatchEnableSubstitutesRequest request;
+    request.ParseFromArray(msg->payload, msg->payloadlen);
+    std::string msgID = std::string(msg->topic + mqtt->m_topicSubBatchEnableSubstitutes.size());
+    //构造Json字符串
+    std::string requestJson;
+    std::string responseJson;
+    google::protobuf::util::JsonOptions jsop;
+    jsop.always_print_primitive_fields = true;
+    MessageToJsonString(request, &requestJson, jsop);
+    //调用回调
+    std::string requestPackage = packageParam("collect", "BatchEnableSubstitutes", requestJson);
+    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
+    std::string pubTopic = "";
+    if (res != SUCCESS_X) {
+      Error("OnMessage BatchEnableSubstitutes failed:{}, clientOption:{}", res, mqtt->m_option->ToString());
+      pubTopic = mqtt->m_topicPubBatchEnableSubstitutes + msgID + "/" + getErrMsg(res);
+    } else {
+      pubTopic = mqtt->m_topicPubBatchEnableSubstitutes + msgID + "/OK";
+    }
+
+    mqtt->PushToServer("", pubTopic, 0, 0);
+  }
+  //下行取代更新值
+  else if (strncmp(msg->topic, mqtt->m_topicSubBatchUpdateSubstitutes.c_str(), mqtt->m_topicSubBatchUpdateSubstitutes.size()) == 0) {
+    BatchUpdateSubstitutesRequest request;
+    request.ParseFromArray(msg->payload, msg->payloadlen);
+    std::string msgID = std::string(msg->topic + mqtt->m_topicSubBatchUpdateSubstitutes.size());
+    std::string pubTopic = "";
+    //构造Json字符串
+    std::string requestJson;
+    std::string responseJson;
+    google::protobuf::util::JsonOptions jsop;
+    jsop.always_print_primitive_fields = true;
+    MessageToJsonString(request, &requestJson, jsop);
+    //调用回调
+    std::string requestPackage = packageParam("collect", "BatchUpdateSubstitutes", requestJson);
+    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
+    if (res != SUCCESS_X) {
+      Error("OnMessage BeginUpdateSettingGroupPreset failed:{}, clientOption:{}", res, mqtt->m_option->ToString());
+      pubTopic = mqtt->m_topicPubBatchUpdateSubstitutes + msgID + "/" + getErrMsg(res);
+    } else {
+      pubTopic = mqtt->m_topicPubBatchUpdateSubstitutes + msgID + "/OK";
+      responseJson = requestJson;
+    }
+
+    BatchUpdateSubstitutesResponse response;
+    google::protobuf::StringPiece sp(responseJson);
+    google::protobuf::util::JsonStringToMessage(sp, &response);
+    std::string responseBuff;
+    response.SerializePartialToString(&responseBuff);
+    mqtt->PushToServer(responseBuff, pubTopic, 0, 0);
+  }
+  //下行取代禁用
+  else if (strncmp(msg->topic, mqtt->m_topicSubBatchDisableSubstitutes.c_str(), mqtt->m_topicSubBatchDisableSubstitutes.size()) == 0) {
+    BatchDisableSubstitutesRequest request;
+    request.ParseFromArray(msg->payload, msg->payloadlen);
+    std::string msgID = std::string(msg->topic + mqtt->m_topicSubBatchDisableSubstitutes.size());
+    //构造Json字符串
+    std::string requestJson;
+    std::string responseJson;
+    google::protobuf::util::JsonOptions jsop;
+    jsop.always_print_primitive_fields = true;
+    MessageToJsonString(request, &requestJson, jsop);
+    //调用回调
+    std::string requestPackage = packageParam("collect", "BatchDisableSubstitutes", requestJson);
+    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
+    std::string pubTopic = "";
+    if (res != SUCCESS_X) {
+      Error("OnMessage BatchDisableSubstitutes failed:{}, clientOption:{}", res, mqtt->m_option->ToString());
+      pubTopic = mqtt->m_topicPubBatchDisableSubstitutes + msgID + "/" + getErrMsg(res);
+    } else {
+      pubTopic = mqtt->m_topicPubBatchDisableSubstitutes + msgID + "/OK";
+    }
+
+    mqtt->PushToServer("", pubTopic, 0, 0);
+  }  else {
     Error("{} unknow topic:{}", __FUNCTION__, msg->topic);
   }
 }

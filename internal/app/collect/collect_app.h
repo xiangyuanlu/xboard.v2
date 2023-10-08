@@ -18,13 +18,16 @@
 #include "internal/pkg/proto/collect/collect.pb.h"
 #include "internal/pkg/proto/settingGroup/setting_group.pb.h"
 #include "internal/pkg/proto/settingValues/setting.pb.h"
+#include "internal/pkg/proto/substitute/substitute.pb.h"
 #include "pkg/boarddef/substitute.h"
 #include "pkg/cmdbapi/resource.h"
+#include "third_party/grpc/third_party/protobuf/src/google/protobuf/util/json_util.h"
+
 using google::protobuf::Empty;
-using internal::pkg::proto::collect::BatchDisableSubstitutesRequest;
-using internal::pkg::proto::collect::BatchEnableSubstitutesRequest;
-using internal::pkg::proto::collect::BatchUpdateSubstitutesRequest;
-using internal::pkg::proto::collect::BatchUpdateSubstitutesResponse;
+using google::protobuf::stringpiece_internal::StringPiece;
+using google::protobuf::util::JsonStringToMessage;
+using google::protobuf::util::MessageToJsonString;
+
 using internal::pkg::proto::collect::BoardList;
 using internal::pkg::proto::collect::GetConfigUiReq;
 using internal::pkg::proto::collect::GetConfigUiResp;
@@ -77,6 +80,11 @@ using internal::pkg::proto::setting::BatchUpdateSetpointsRequest;
 using internal::pkg::proto::setting::BatchUpdateSetpointsResponse;
 using internal::pkg::proto::setting::ListSetpointsRequest;
 using internal::pkg::proto::setting::ListSetpointsResponse;
+
+using internal::pkg::proto::substitute::BatchDisableSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchEnableSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchUpdateSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchUpdateSubstitutesResponse;
 
 namespace xbrother {
 namespace xboard {
@@ -210,8 +218,10 @@ class CollectApp : public IApp, public ISouthPlatform {
   int delBoardSpotValues(std::string resourceID);
 
   //取代
-  bool substitute(SpotValue& sv);
   void initSubstituteConfig();
+  bool isSubstituted(const SpotValue& sv);
+  bool substitute(SpotValue& sv);
+
   // int getSpotValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values);
 
  private:
@@ -226,10 +236,11 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;                  //代理名与代理映射
   std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;                  //代理与代理名映射
   std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;                   //设备与代理映射
-  std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;       //测点缓存快照
+  std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;       //测点resource_id缓存快照
   std::unordered_map<std::string, std::unordered_set<std::string>> devToSpots_;          //设备与测点映射
   std::unordered_map<std::string, XbrotherStatus> m_mapSpotStatus;                       //测点状态，主要存储告警类型。
   std::unordered_map<std::string, std::shared_ptr<SubstituteConfig>> spotToSubstitute_;  //测点与取代配置映射
+  std::unordered_map<std::string, std::string> standIdToResourceId_;                     //测点stand_id,resource_id配置映射
 
  private:
 #ifdef LIBGO

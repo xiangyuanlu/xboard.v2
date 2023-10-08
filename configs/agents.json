@@ -5,7 +5,7 @@
 			"desc": "modbus协议采集代理组件",
 			"plugin": "libmodbus_driver.so",
 			"version": "1.0.0",
-			"updated_at": @TIMESTAMP@,
+			"updated_at": 1694157204,
 			"protocols": [
 				"modbusRTU",
 				"modbusRTU_HALF",
@@ -21,7 +21,7 @@
 			"desc": "lecs协议采集代理组件",
 			"plugin": "liblecs_driver.so",
 			"version": "1.0.0",
-			"updated_at": @TIMESTAMP@,
+			"updated_at": 1694157204,
 			"protocols": [
 				"lecs",
 				"lecsExtend"
@@ -34,7 +34,7 @@
 			"desc": "santak协议采集代理组件",
 			"plugin": "libsantak_driver.so",
 			"version": "1.0.0",
-			"updated_at": @TIMESTAMP@,
+			"updated_at": 1694157204,
 			"protocols": [
 				"santak"
 			],
@@ -46,7 +46,7 @@
 			"desc": "snmp协议采集代理组件",
 			"plugin": "libsnmp_driver.so",
 			"version": "1.0.0",
-			"updated_at": @TIMESTAMP@,
+			"updated_at": 1694157204,
 			"protocols": [
 				"snmp"
 			],
@@ -58,7 +58,7 @@
 			"desc": "共济板载IO采集代理组件",
 			"plugin": "libiio_driver.so",
 			"version": "1.0.0",
-			"updated_at": @TIMESTAMP@,
+			"updated_at": 1694157204,
 			"protocols": [
 				"rainbowC02",
 				"rainbowC",
@@ -72,7 +72,7 @@
 			"desc": "共济虚拟设备采集代理组件",
 			"plugin": "libvirtual_driver.so",
 			"version": "1.0.0",
-			"updated_at": @TIMESTAMP@,
+			"updated_at": 1694157204,
 			"protocols": [
 				"virtual"
 			],
@@ -84,7 +84,7 @@
 			"desc": "共济资产条V4.8驱动采集代理组件",
 			"plugin": "libasset_driver.so",
 			"version": "1.0.0",
-			"updated_at": @TIMESTAMP@,
+			"updated_at": 1694157204,
 			"protocols": [
 				"asset"
 			],
@@ -96,7 +96,7 @@
 			"desc": "通用协议代理组件",
 			"plugin": "libuniverse_driver.so",
 			"version": "1.0.0",
-			"updated_at": @TIMESTAMP@,
+			"updated_at": 1694157204,
 			"protocols": [
 				"common"
 			],
@@ -108,7 +108,7 @@
 			"desc": "http协议采集代理组件",
 			"plugin": "libhttp_driver.so",
 			"version": "1.0.0",
-			"updated_at": @TIMESTAMP@,
+			"updated_at": 1694157204,
 			"protocols": [
 				"http"
 			],
@@ -119,10 +119,22 @@
 			"name": "IEC61850Agent",
 			"desc": "iec61850协议采集代理组件",
 			"plugin": "libiec61850_driver.so",
-			"version": "@TESTVER@",
-			"updated_at": @TIMESTAMP@,
+			"version": "1.0.0",
+			"updated_at": 1694157204,
 			"protocols": [
 				"iec61850"
+			],
+			"path": "local",
+			"builtin": 1
+		},
+		{
+			"name": "IEC104Agent",
+			"desc": "iec104协议采�代理组件",
+			"plugin": "libiec104new_driver.so",
+			"version": "1.0.0",
+			"updated_at": 1694157204,
+			"protocols": [
+				"iec104"
 			],
 			"path": "local",
 			"builtin": 1
