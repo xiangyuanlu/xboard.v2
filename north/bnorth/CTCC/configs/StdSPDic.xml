@@ -1,7 +1,265 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<StdSPDic Name="测点模板" Version="48.0">
+<StdSPDic Name="测点模板" Version="55.0">
   <DeviceTypeList>
+    <DeviceType TypeID="" DeviceHLType="1" DeviceTypeName="">
+      <Signal SPID="130450010010" SPName="模块化UPS旁路C相电压" SPType="3" Unit="V"/>
+      <Signal SPID="130450020010" SPName="模块化UPS旁路频率" SPType="3" Unit="Hz"/>
+      <Signal SPID="130450030010" SPName="模块化UPS输出线电压Uab" SPType="3" Unit="V"/>
+      <Signal SPID="130450040010" SPName="模块化UPS输出线电压Ubc" SPType="3" Unit="V"/>
+      <Signal SPID="130450050010" SPName="模块化UPS输出线电压Uca" SPType="3" Unit="V"/>
+      <Signal SPID="130450060010" SPName="模块化UPS输出A相电压" SPType="3" Unit="V"/>
+      <Signal SPID="130450070010" SPName="模块化UPS输出B相电压" SPType="3" Unit="V"/>
+      <Signal SPID="130450080010" SPName="模块化UPS输出C相电压" SPType="3" Unit="V"/>
+      <Signal SPID="130450090010" SPName="模块化UPS输出A相电流" SPType="3" Unit="A"/>
+      <Signal SPID="130450100010" SPName="模块化UPS输出B相电流" SPType="3" Unit="A"/>
+      <Signal SPID="130450110010" SPName="模块化UPS输出C相电流" SPType="3" Unit="A"/>
+      <Signal SPID="130450120010" SPName="模块化UPS输出频率" SPType="3" Unit="Hz"/>
+      <Signal SPID="130450130010" SPName="模块化UPSA相输出百分比" SPType="3" Unit="%"/>
+      <Signal SPID="130450140010" SPName="模块化UPSB相输出百分比" SPType="3" Unit="%"/>
+      <Signal SPID="130450150010" SPName="模块化UPSC相输出百分比" SPType="3" Unit="%"/>
+      <Signal SPID="130450160010" SPName="模块化UPS环境温度" SPType="3" Unit="℃"/>
+      <Signal SPID="130450170010" SPName="模块化UPS蓄电池温度" SPType="3" Unit="℃"/>
+      <Signal SPID="130450180010" SPName="模块化UPS正电池电压" SPType="3" Unit="V"/>
+      <Signal SPID="130450190010" SPName="模块化UPS负电池电压" SPType="3" Unit="V"/>
+      <Signal SPID="130450200010" SPName="模块化UPS正电池电流" SPType="3" Unit="A"/>
+      <Signal SPID="130450210010" SPName="模块化UPS负电池电流" SPType="3" Unit="A"/>
+      <Signal SPID="130450220010" SPName="模块化UPS模块输出A相电流" SPType="3" Unit="A"/>
+      <Signal SPID="130450230010" SPName="模块化UPS模块输出B相电流" SPType="3" Unit="A"/>
+      <Signal SPID="130450240010" SPName="模块化UPS模块输出C相电流" SPType="3" Unit="A"/>
+      <Signal SPID="130450250010" SPName="模块化UPS模块温度" SPType="3" Unit="℃"/>
+      <Signal SPID="120450260010" SPName="模块化UPS交流输入中断告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450270010" SPName="模块化UPS交流输入电压过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450280010" SPName="模块化UPS交流输入电压过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450290010" SPName="模块化UPS交流输入缺相告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="110450300010" SPName="模块化UPS输入频率过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="130450800010" SourceSPName="模块化UPS输入频率"/>
+      <Signal SPID="110450310010" SPName="模块化UPS输入频率过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常" SourceSPID="130450800010" SourceSPName="模块化UPS输入频率"/>
+      <Signal SPID="120450320010" SPName="模块化UPS输出中断告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450330010" SPName="模块化UPS输出电压过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450340010" SPName="模块化UPS输出电压过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450350010" SPName="模块化UPS输出故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="110450360010" SPName="模块化UPS输出频率过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="130450120010" SourceSPName="模块化UPS输出频率"/>
+      <Signal SPID="110450370010" SPName="模块化UPS输出频率过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常" SourceSPID="130450120010" SourceSPName="模块化UPS输出频率"/>
+      <Signal SPID="120450380010" SPName="模块化UPS输出超容量告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450390010" SPName="模块化UPS旁路运行状态" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450400010" SPName="模块化UPS系统紧急停机" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450410010" SPName="模块化UPS旁路开关故障" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450420010" SPName="模块化UPS旁路跳转功能被锁止告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450430010" SPName="模块化UPS旁路频率超限告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450440010" SPName="模块化UPS手动旁路告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450450010" SPName="模块化UPS模块故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450460010" SPName="模块化UPS模块温度过高" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450470010" SPName="模块化UPS模块风扇故障" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450480010" SPName="模块化UPS模块故障停机" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450490010" SPName="模块化UPS整流器故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450500010" SPName="模块化UPS逆变器交流电压过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450510010" SPName="模块化UPS逆变器交流电压过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450520010" SPName="模块化UPS逆变器频率超限告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450530010" SPName="模块化UPS逆变器不同步告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450540010" SPName="模块化UPS逆变器电压超限告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450550010" SPName="模块化UPS逆变器故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450560010" SPName="模块化UPS风扇故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450570010" SPName="模块化UPS熔丝故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450580010" SPName="模块化UPS电池供电告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450590010" SPName="模块化UPS直流电压低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450600010" SPName="模块化UPS系统异常告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450610010" SPName="模块化UPS电池电压低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450620010" SPName="模块化UPS温度过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450630010" SPName="模块化UPS即将停机告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450640010" SPName="模块化UPS温感器故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450650010" SPName="模块化UPS传感器故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450660010" SPName="模块化UPS并机系统故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450670010" SPName="模块化UPS电池组接触器故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450680010" SPName="模块化UPS电池组充电器故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450690010" SPName="模块化UPS开关状态" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120450700010" SPName="模块化UPS其他告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="130450710010" SPName="模块化UPS输入线电压Uab" SPType="3" Unit="V"/>
+      <Signal SPID="130450720010" SPName="模块化UPS输入线电压Ubc" SPType="3" Unit="V"/>
+      <Signal SPID="130450730010" SPName="模块化UPS输入线电压Uca" SPType="3" Unit="V"/>
+      <Signal SPID="130450740010" SPName="模块化UPS输入A相电压" SPType="3" Unit="V"/>
+      <Signal SPID="130450750010" SPName="模块化UPS输入B相电压" SPType="3" Unit="V"/>
+      <Signal SPID="130450760010" SPName="模块化UPS输入C相电压" SPType="3" Unit="V"/>
+      <Signal SPID="130450770010" SPName="模块化UPS输入A相电流" SPType="3" Unit="A"/>
+      <Signal SPID="130450780010" SPName="模块化UPS输入B相电流" SPType="3" Unit="A"/>
+      <Signal SPID="130450790010" SPName="模块化UPS输入C相电流" SPType="3" Unit="A"/>
+      <Signal SPID="130450800010" SPName="模块化UPS输入频率" SPType="3" Unit="Hz"/>
+      <Signal SPID="130450810010" SPName="模块化UPS旁路A相电压" SPType="3" Unit="V"/>
+      <Signal SPID="130450820010" SPName="模块化UPS旁路B相电压" SPType="3" Unit="V"/>
+      <Signal SPID="121240010010" SPName="ATS设备主用电源停电告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="121240020010" SPName="ATS设备主用电源缺相告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="121240030010" SPName="ATS设备主用电源频率过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="121240040010" SPName="ATS设备主用电源频率过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="121240050010" SPName="ATS设备备用电源停电告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="121240060010" SPName="ATS设备备用电源缺相告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="121240070010" SPName="ATS设备备用电源频率过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="121240080010" SPName="ATS设备备用电源频率过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="121240090010" SPName="ATS设备负载停电告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="131240100010" SPName="ATS设备主用电源线电压Uab" SPType="3" Unit="V"/>
+      <Signal SPID="131240110010" SPName="ATS设备主用电源线电压Ubc" SPType="3" Unit="V"/>
+      <Signal SPID="131240120010" SPName="ATS设备主用电源线电压Uca" SPType="3" Unit="V"/>
+      <Signal SPID="131240130010" SPName="ATS设备主用电源A相电压" SPType="3" Unit="V"/>
+      <Signal SPID="131240140010" SPName="ATS设备主用电源B相电压" SPType="3" Unit="V"/>
+      <Signal SPID="131240150010" SPName="ATS设备主用电源C相电压" SPType="3" Unit="V"/>
+      <Signal SPID="131240160010" SPName="ATS设备主用电源频率" SPType="3" Unit="Hz"/>
+      <Signal SPID="131240170010" SPName="ATS设备备用电源线电压Uab" SPType="3" Unit="V"/>
+      <Signal SPID="131240180010" SPName="ATS设备备用电源线电压Ubc" SPType="3" Unit="V"/>
+      <Signal SPID="131240190010" SPName="ATS设备备用电源线电压Uca" SPType="3" Unit="V"/>
+      <Signal SPID="131240200010" SPName="ATS设备备用电源A相电压" SPType="3" Unit="V"/>
+      <Signal SPID="131240210010" SPName="ATS设备备用电源B相电压" SPType="3" Unit="V"/>
+      <Signal SPID="131240220010" SPName="ATS设备备用电源C相电压" SPType="3" Unit="V"/>
+      <Signal SPID="131240230010" SPName="ATS设备备用电源频率" SPType="3" Unit="Hz"/>
+      <Signal SPID="131240240010" SPName="ATS设备负载A相电压" SPType="3" Unit="V"/>
+      <Signal SPID="131240250010" SPName="ATS设备负载B相电压" SPType="3" Unit="V"/>
+      <Signal SPID="131240260010" SPName="ATS设备负载C相电压" SPType="3" Unit="V"/>
+      <Signal SPID="131240270010" SPName="ATS设备负载频率" SPType="3" Unit="Hz"/>
+      <Signal SPID="131240280010" SPName="ATS设备主用电源A相电流" SPType="3" Unit="A"/>
+      <Signal SPID="131240290010" SPName="ATS设备主用电源B相电流" SPType="3" Unit="A"/>
+      <Signal SPID="131240300010" SPName="ATS设备主用电源C相电流" SPType="3" Unit="A"/>
+      <Signal SPID="131240310010" SPName="ATS设备备用电源A相电流" SPType="3" Unit="A"/>
+      <Signal SPID="131240320010" SPName="ATS设备备用电源B相电流" SPType="3" Unit="A"/>
+      <Signal SPID="131240330010" SPName="ATS设备备用电源C相电流" SPType="3" Unit="A"/>
+      <Signal SPID="131240340010" SPName="ATS设备负载A相电流" SPType="3" Unit="A"/>
+      <Signal SPID="131240350010" SPName="ATS设备负载B相电流" SPType="3" Unit="A"/>
+      <Signal SPID="131240360010" SPName="ATS设备负载C相电流" SPType="3" Unit="A"/>
+      <Signal SPID="131240370010" SPName="ATS设备主用电能" SPType="3" Unit="KWH"/>
+      <Signal SPID="131240380010" SPName="ATS设备备用电能" SPType="3" Unit="KWH"/>
+      <Signal SPID="131240390010" SPName="ATS设备负载电能" SPType="3" Unit="KWH"/>
+      <Signal SPID="120830010010" SPName="专用空调风机过载告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120830020010" SPName="专用空调空气流量过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120830030010" SPName="专用空调空气过滤网脏告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120830040010" SPName="专用空调湿度过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120830050010" SPName="专用空调湿度过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120830060010" SPName="专用空调温度过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120830070010" SPName="专用空调温度过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120830080010" SPName="专用空调冷冻水进水温度高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120830090010" SPName="专用空调冷冻水进水压力低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120830100010" SPName="专用空调冷却塔水位过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120830110010" SPName="专用空调专用空调冷却塔水位过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120830120010" SPName="专用空调系统告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120830130010" SPName="专用空调加湿罐脏告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120830140010" SPName="专用空调加热器过热告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120830150010" SPName="专用空调溢水告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120830160010" SPName="专用空调水浸告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120830170010" SPName="专用空调其他告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="130830180010" SPName="专用空调回风温度" SPType="3" Unit="℃"/>
+      <Signal SPID="130830190010" SPName="专用空调湿度" SPType="3" Unit="℃"/>
+      <Signal SPID="130830200010" SPName="专用空调温度" SPType="3" Unit="℃"/>
+      <Signal SPID="130830210010" SPName="专用空调冷冻水温度" SPType="3" Unit="℃"/>
+      <Signal SPID="130830220010" SPName="专用空调功率" SPType="3" Unit="KW"/>
+      <Signal SPID="130830230010" SPName="专用空调电能" SPType="3" Unit="KWH"/>
+      <Signal SPID="130830240010" SPName="专用空调负载率" SPType="3" Unit="%"/>
+      <Signal SPID="130830250010" SPName="专用空调运行时间" SPType="3" Unit="H"/>
+      <Signal SPID="110830260010" SPName="专用空调湿度过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="130830190010" SourceSPName="专用空调湿度"/>
+      <Signal SPID="110830270010" SPName="专用空调湿度过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常" SourceSPID="130830190010" SourceSPName="专用空调湿度"/>
+      <Signal SPID="110830280010" SPName="专用空调温度过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="130830200010" SourceSPName="专用空调温度"/>
+      <Signal SPID="110830290010" SPName="专用空调温度过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常" SourceSPID="130830200010" SourceSPName="专用空调温度"/>
+      <Signal SPID="120440010010" SPName="DPS主机内部故障告警" SPType="2"/>
+      <Signal SPID="120440020010" SPName="DPS主机输出电压低告警" SPType="2"/>
+      <Signal SPID="120440030010" SPName="DPS主机输出中断告警" SPType="2"/>
+      <Signal SPID="120440040010" SPName="DPS主机旁路模式" SPType="2"/>
+      <Signal SPID="120440050010" SPName="DPS电池低压告警" SPType="2"/>
+      <Signal SPID="120440060010" SPName="DPS市电中断告警" SPType="2"/>
+      <Signal SPID="120440070010" SPName="DPS主机过载报警" SPType="2"/>
+      <Signal SPID="120440080010" SPName="DPS风扇故障告警" SPType="2"/>
+      <Signal SPID="120440090010" SPName="DPS主机温度过高告警" SPType="2"/>
+      <Signal SPID="120440100010" SPName="DPS主机通信状态告警" SPType="2"/>
+      <Signal SPID="120440110010" SPName="DPS电池温度过高告警" SPType="2"/>
+      <Signal SPID="120440120010" SPName="DPS电池均充/浮充状态" SPType="2"/>
+      <Signal SPID="120440130010" SPName="电池过充报警" SPType="2"/>
+      <Signal SPID="130440140010" SPName="DPS主机输入线电压U" SPType="3" Unit="V"/>
+      <Signal SPID="130440150010" SPName="DPS主机输入电流I" SPType="3" Unit="A"/>
+      <Signal SPID="130440160010" SPName="DPS主机输入频率" SPType="3" Unit="HZ"/>
+      <Signal SPID="130440170010" SPName="DPS主机有功功率" SPType="3" Unit="KW"/>
+      <Signal SPID="130440180010" SPName="DPS主机有功电能" SPType="3" Unit="KWH"/>
+      <Signal SPID="130440190010" SPName="DPS主机输出负载率" SPType="3" Unit="%"/>
+      <Signal SPID="130440200010" SPName="DPS输出功率因数PF" SPType="3" Unit="%"/>
+      <Signal SPID="130440210010" SPName="DPS主机温度" SPType="3" Unit="℃"/>
+      <Signal SPID="130440220010" SPName="DPS主机电池电压" SPType="3" Unit="V"/>
+      <Signal SPID="130440230010" SPName="DPS主机蓄电池温度" SPType="3" Unit="℃"/>
+      <Signal SPID="130440240010" SPName="DPS主机输出电压U" SPType="3" Unit="V"/>
+      <Signal SPID="130440250010" SPName="DPS主机输出电流I" SPType="3" Unit="A"/>
+      <Signal SPID="130440260010" SPName="DPS工作路数" SPType="3" Unit="个"/>
+      <Signal SPID="110440270010" SPName="DPS主机输入线电压U低-FSU自检" SPType="1" AlarmMeanings="过低" Unit="V" SourceSPID="130440140010" SourceSPName="DPS主机输入线电压U"/>
+      <Signal SPID="110440280010" SPName="DPS主机输出电压低告警" SPType="1" AlarmMeanings="过低" Unit="V" SourceSPID="130440240010" SourceSPName="DPS主机输出电压U"/>
+      <Signal SPID="110440290010" SPName="DPS主机电池电压低告警" SPType="1" AlarmMeanings="过低" Unit="V" SourceSPID="130440220010" SourceSPName="DPS主机电池电压"/>
+      <Signal SPID="120840010010" SPName="节能空调通信状态告警" SPType="2"/>
+      <Signal SPID="120840020010" SPName="节能空调交流输入异常告警" SPType="2"/>
+      <Signal SPID="120840030010" SPName="节能空调运行状态" SPType="2"/>
+      <Signal SPID="120840040010" SPName="节能空调回风温度高告警" SPType="2"/>
+      <Signal SPID="120840050010" SPName="节能空调回风温度低告警" SPType="2"/>
+      <Signal SPID="120840060010" SPName="节能空调回风湿度高告警" SPType="2"/>
+      <Signal SPID="120840070010" SPName="节能空调回风湿度低告警" SPType="2"/>
+      <Signal SPID="120840080010" SPName="节能空调水浸告警" SPType="2"/>
+      <Signal SPID="120840090010" SPName="节能空调系统告警" SPType="2"/>
+      <Signal SPID="120840100010" SPName="节能空调风机过载告警" SPType="2"/>
+      <Signal SPID="120840110010" SPName="节能空调气流丢失告警" SPType="2"/>
+      <Signal SPID="120840120010" SPName="节能空调过滤网脏告警" SPType="2"/>
+      <Signal SPID="120840130010" SPName="节能空调其他告警" SPType="2"/>
+      <Signal SPID="120840140010" SPName="节能空调蜂鸣器状态" SPType="2"/>
+      <Signal SPID="120840150010" SPName="节能空调水流开关" SPType="2"/>
+      <Signal SPID="120840160010" SPName="节能空调水流丢失" SPType="2"/>
+      <Signal SPID="120840170010" SPName="节能空调回风压力低" SPType="2"/>
+      <Signal SPID="120840180010" SPName="节能空调阀门开/关状态" SPType="2"/>
+      <Signal SPID="120840190010" SPName="节能空调泵开/关状态" SPType="2"/>
+      <Signal SPID="120840200010" SPName="节能空调泵过载报警" SPType="2"/>
+      <Signal SPID="120840210010" SPName="节能空调泵过流报警" SPType="2"/>
+      <Signal SPID="120840220010" SPName="节能空调泵过热报警" SPType="2"/>
+      <Signal SPID="120840230010" SPName="节能空调泵低压" SPType="2"/>
+      <Signal SPID="120840240010" SPName="节能空调高水位" SPType="2"/>
+      <Signal SPID="120840250010" SPName="节能空调电源故障" SPType="2"/>
+      <Signal SPID="120840260010" SPName="节能空调电压过低" SPType="2"/>
+      <Signal SPID="120840270010" SPName="节能空调电压过高" SPType="2"/>
+      <Signal SPID="120840280010" SPName="节能空调电源供电百分比/异常" SPType="2"/>
+      <Signal SPID="120840290010" SPName="节能空调风机开/关状态" SPType="2"/>
+      <Signal SPID="120840300010" SPName="节能空调风机控制面板使能" SPType="2"/>
+      <Signal SPID="120840310010" SPName="节能空调风机运行时间/超时" SPType="2"/>
+      <Signal SPID="120840320010" SPName="节能空调风机过热" SPType="2"/>
+      <Signal SPID="120840330010" SPName="节能空调运行超时/运行时间" SPType="2"/>
+      <Signal SPID="120840340010" SPName="空调系统设备故障告警" SPType="2"/>
+      <Signal SPID="120840350010" SPName="空调风机故障告警" SPType="2"/>
+      <Signal SPID="120840360010" SPName="室内粉尘浓度高" SPType="2"/>
+      <Signal SPID="120840370010" SPName="节能空调掉电" SPType="2"/>
+      <Signal SPID="120840380010" SPName="节能空调出风压力低" SPType="2"/>
+      <Signal SPID="130840390010" SPName="节能空调风机转速" SPType="3" Unit="rps"/>
+      <Signal SPID="130840400010" SPName="节能空调工作电流" SPType="3" Unit="W"/>
+      <Signal SPID="130840410010" SPName="节能空调工作相电流Ia" SPType="3" Unit="W"/>
+      <Signal SPID="130840420010" SPName="节能空调工作相电流Ib" SPType="3" Unit="W"/>
+      <Signal SPID="130840430010" SPName="节能空调工作相电流Ic" SPType="3" Unit="W"/>
+      <Signal SPID="130840440010" SPName="节能空调回风温度" SPType="3" Unit="℃"/>
+      <Signal SPID="130840450010" SPName="节能空调回风湿度" SPType="3" Unit="RH"/>
+      <Signal SPID="130840460010" SPName="节能空调送风温度" SPType="3" Unit="℃"/>
+      <Signal SPID="130840470010" SPName="节能空调送风湿度" SPType="3" Unit="N"/>
+      <Signal SPID="130840480010" SPName="节能空调有功电能" SPType="3" Unit="KWH"/>
+      <Signal SPID="130840490010" SPName="节能空调无功电能" SPType="3" Unit="KWH"/>
+      <Signal SPID="130840500010" SPName="节能空调压缩机重开保护时间" SPType="3"/>
+      <Signal SPID="130840510010" SPName="节能空调状态持续时间" SPType="3"/>
+      <Signal SPID="120840520010" SPName="节能空调加湿器运行时间超时/复位" SPType="2"/>
+      <Signal SPID="130840530010" SPName="节能空调风机压差" SPType="3" Unit="N"/>
+      <Signal SPID="130840540010" SPName="风机输出比例" SPType="3"/>
+      <Signal SPID="131600010010" SPName="刷卡卡号" SPType="3"/>
+      <Signal SPID="131600020010" SPName="刷卡日期(年)" SPType="3" Unit="年"/>
+      <Signal SPID="131600030010" SPName="刷卡日期(月)" SPType="3" Unit="月"/>
+      <Signal SPID="131600040010" SPName="刷卡日期(日)" SPType="3" Unit="日"/>
+      <Signal SPID="131600050010" SPName="刷卡日期(时)" SPType="3" Unit="时"/>
+      <Signal SPID="131600060010" SPName="刷卡日期(分)" SPType="3" Unit="分"/>
+      <Signal SPID="131600070010" SPName="刷卡日期(秒)" SPType="3" Unit="秒"/>
+      <Signal SPID="131600080010" SPName="门禁日期(年)" SPType="3" Unit="年"/>
+      <Signal SPID="131600090010" SPName="门禁日期(月)" SPType="3" Unit="月"/>
+      <Signal SPID="131600100010" SPName="门禁日期(日)" SPType="3" Unit="日"/>
+      <Signal SPID="131600110010" SPName="门禁日期(时)" SPType="3" Unit="时"/>
+      <Signal SPID="131600120010" SPName="门禁日期(分)" SPType="3" Unit="分"/>
+      <Signal SPID="131600130010" SPName="门禁日期(秒)" SPType="3" Unit="秒"/>
+      <Signal SPID="131600140010" SPName="刷卡标志" SPType="3"/>
+      <Signal SPID="131600150010" SPName="进出门标志" SPType="3"/>
+      <Signal SPID="131600160010" SPName="门磁开关状态" SPType="3"/>
+      <Signal SPID="131600170010" SPName="门锁开关状态" SPType="3"/>
+      <Signal SPID="121600180010" SPName="无效卡告警状态" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常" SourceSPID="131600140010" SourceSPName="刷卡标志"/>
+      <Signal SPID="121600190010" SPName="过期卡告警状态" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常" SourceSPID="131600140010" SourceSPName="刷卡标志"/>
+      <Signal SPID="121600200010" SPName="非法卡告警状态" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常" SourceSPID="131600140010" SourceSPName="刷卡标志"/>
+      <Signal SPID="121600210010" SPName="门磁开关状态告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常" SourceSPID="131600160010" SourceSPName="门磁开关状态"/>
+      <Signal SPID="121600220010" SPName="门锁开关状态告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常" SourceSPID="131600170010" SourceSPName="门锁开关状态"/>
+      <Signal SPID="121600230010" SPName="非法开门告警状态" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+    </DeviceType>
     <DeviceType TypeID="010" DeviceHLType="1" DeviceTypeName="高压配电屏">
       <Signal SPID="120100010010" SPName="高压开关状态" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
       <Signal SPID="130100020010" SPName="高压配电屏相电压Ua" SPType="3" Unit="V"/>
@@ -488,6 +746,8 @@
       <Signal SPID="110401840010" SPName="UPS主机蓄电池组端二型电压过低" SPType="1" AlarmMeanings="低" NormalMeanings="正常" SourceSPID="130401820010" SourceSPName="UPS主机蓄电池组端二型电压"/>
       <Signal SPID="110401850010" SPName="UPS主机蓄电池组端二型电压超低" SPType="1" AlarmMeanings="超低" NormalMeanings="正常" SourceSPID="130401820010" SourceSPName="UPS主机蓄电池组端二型电压"/>
       <Signal SPID="130401860010" SPName="UPS主机运行时间" SPType="3" Unit="h"/>
+      <Signal SPID="120401870010" SPName="整流器辅助电源告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120401880010" SPName="整流器整流器接入故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
     </DeviceType>
     <DeviceType TypeID="041" DeviceHLType="1" DeviceTypeName="UPS蓄电池组">
       <Signal SPID="130410010010" SPName="UPS蓄电池组电压" SPType="3" Unit="V"/>
@@ -683,6 +943,45 @@
       <Signal SPID="120540010010" SPName="240V交流屏防雷器空开断开告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
       <Signal SPID="120540020010" SPName="240V交流屏防雷器故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
       <Signal SPID="120540030010" SPName="240V交流屏工作状态告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="130540040010" SPName="240V直流系统交流输入线电压Uab" SPType="3" Unit="V"/>
+      <Signal SPID="130540050010" SPName="240V直流系统交流输入线电压Ubc" SPType="3" Unit="V"/>
+      <Signal SPID="130540060010" SPName="240V直流系统交流输入线电压Uca" SPType="3" Unit="V"/>
+      <Signal SPID="130540070010" SPName="240V直流系统交流输入相电压Ua" SPType="3" Unit="V"/>
+      <Signal SPID="130540080010" SPName="240V直流系统交流输入相电压Ub" SPType="3" Unit="V"/>
+      <Signal SPID="130540090010" SPName="240V直流系统交流输入相电压Uc" SPType="3" Unit="V"/>
+      <Signal SPID="130540100010" SPName="240V直流系统交流输入相电流Ia" SPType="3" Unit="A"/>
+      <Signal SPID="130540110010" SPName="240V直流系统交流输入相电流Ib" SPType="3" Unit="A"/>
+      <Signal SPID="130540120010" SPName="240V直流系统交流输入相电流Ic" SPType="3" Unit="A"/>
+      <Signal SPID="130540130010" SPName="240V直流系统交流输入频率" SPType="3" Unit="Hz"/>
+      <Signal SPID="120540140010" SPName="240V直流系统交流输入空开跳告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120540150010" SPName="240V直流系统交流输入电压过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120540160010" SPName="240V直流系统交流输入电压过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120540170010" SPName="240V直流系统交流输入停电告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120540180010" SPName="240V直流系统交流输入缺相告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120540190010" SPName="240V直流系统交流输入频率过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120540200010" SPName="240V直流系统交流输入频率过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120540210010" SPName="240V直流系统交流屏通讯告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+    </DeviceType>
+    <DeviceType TypeID="055" DeviceHLType="1" DeviceTypeName="240V直流屏">
+      <Signal SPID="120550010010" SPName="240V直流系统直流屏通讯告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="130550020010" SPName="240V直流系统直流总电压" SPType="3" Unit="V"/>
+      <Signal SPID="130550030010" SPName="240V直流系统负载总电流" SPType="3" Unit="A"/>
+      <Signal SPID="120550040010" SPName="240V直流系统负载电流过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120550050010" SPName="240V直流系统直流总电压过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120550060010" SPName="240V直流系统直流总电压过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="130550070010" SPName="240V直流系统辅助电池组端电压" SPType="3" Unit="V"/>
+      <Signal SPID="110550080010" SPName="240V直流系统辅助电池组端电压过低告警" SPType="1" AlarmMeanings="低" NormalMeanings="正常" SourceSPID="230500270010" SourceSPName="240V直流系统辅助电池组端电压"/>
+      <Signal SPID="110550090010" SPName="240V直流系统辅助电池组端电压超低告警" SPType="1" AlarmMeanings="超低" NormalMeanings="正常" SourceSPID="230500270010" SourceSPName="240V直流系统辅助电池组端电压"/>
+      <Signal SPID="110550100010" SPName="240V直流系统辅助电池组端电压过高告警" SPType="1" AlarmMeanings="高" NormalMeanings="正常" SourceSPID="230500270010" SourceSPName="240V直流系统辅助电池组端电压"/>
+      <Signal SPID="150550110010" SPName="240V直流系统输出最高电压设定值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="V" SourceSPID="230500220010" SourceSPName="240V直流系统直流总电压"/>
+      <Signal SPID="150550120010" SPName="240V直流系统输出最低电压设定值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="V" SourceSPID="230500220010" SourceSPName="240V直流系统直流总电压"/>
+      <Signal SPID="150550130010" SPName="240V直流系统过载告警设定值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="A" SourceSPID="230500230010" SourceSPName="240V直流系统负载总电流"/>
+      <Signal SPID="130550140010" SPName="240V直流系统XX支路直流电压" SPType="3" Unit="V"/>
+      <Signal SPID="130550150010" SPName="240V直流系统XX支路负载电流" SPType="3" Unit="A"/>
+      <Signal SPID="110550160010" SPName="240V直流系统XX支路直流电压过低告警" SPType="1" AlarmMeanings="低" NormalMeanings="正常" SourceSPID="230500340010" SourceSPName="240V直流系统XX支路直流电压"/>
+      <Signal SPID="110550170010" SPName="240V系统直流总电压过低" SPType="1" AlarmMeanings="低" NormalMeanings="正常" SourceSPID="230500220010" SourceSPName="240V直流系统直流总电压"/>
+      <Signal SPID="110550180010" SPName="240V系统直流总电压超低" SPType="1" AlarmMeanings="低" NormalMeanings="正常" SourceSPID="230500220010" SourceSPName="240V直流系统直流总电压"/>
+      <Signal SPID="110550190010" SPName="240V系统直流总电压过高" SPType="1" AlarmMeanings="高" NormalMeanings="正常" SourceSPID="230500220010" SourceSPName="240V直流系统直流总电压"/>
     </DeviceType>
     <DeviceType TypeID="060" DeviceHLType="1" DeviceTypeName="48V整流设备">
       <Signal SPID="150600310010" SPName="系统输出最高电压设定值赋值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="V" SourceSPID="130600550010" SourceSPName="系统输出最高电压设定值"/>
@@ -801,6 +1100,62 @@
       <Signal SPID="120610410010" SPName="48V蓄电池组单体电池鼓胀" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
       <Signal SPID="110610420010" SPName="48V蓄电池温度过高" SPType="1" AlarmMeanings="高" NormalMeanings="正常" SourceSPID="130610030010" SourceSPName="48V蓄电池温度"/>
     </DeviceType>
+    <DeviceType TypeID="063" DeviceHLType="1" DeviceTypeName="48V监控模块">
+      <Signal SPID="120630010010" SPName="监控屏通讯中断告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120630020010" SPName="48V直流系统电池供电告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120630030010" SPName="48V直流系统限流告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120630040010" SPName="48V直流系统设备全停告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120630050010" SPName="48V直流系统设备故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120630060010" SPName="输出中断告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120630070010" SPName="电池放电电流不平衡告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120630080010" SPName="均浮充状态告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120630090010" SPName="温补激活告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120630100010" SPName="手动测试告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120630110010" SPName="温补激活告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120630120010" SPName="模块电流不平衡告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120630130010" SPName="48V直流系统其他告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+    </DeviceType>
+    <DeviceType TypeID="064" DeviceHLType="1" DeviceTypeName="48V交流屏">
+      <Signal SPID="120640010010" SPName="交流屏通讯中断告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="130640020010" SPName="48V直流系统交流输入线电压Uab" SPType="3" Unit="V"/>
+      <Signal SPID="130640030010" SPName="48V直流系统交流输入线电压Ubc" SPType="3" Unit="V"/>
+      <Signal SPID="130640040010" SPName="48V直流系统交流输入线电压Uca" SPType="3" Unit="V"/>
+      <Signal SPID="130640050010" SPName="48V直流系统交流输入相电压Ua" SPType="3" Unit="V"/>
+      <Signal SPID="130640060010" SPName="48V直流系统交流输入相电压Ub" SPType="3" Unit="V"/>
+      <Signal SPID="130640070010" SPName="48V直流系统交流输入相电压Uc" SPType="3" Unit="V"/>
+      <Signal SPID="130640080010" SPName="48V直流系统交流输入相电流Ia" SPType="3" Unit="A"/>
+      <Signal SPID="130640090010" SPName="48V直流系统交流输入相电流Ib" SPType="3" Unit="A"/>
+      <Signal SPID="130640100010" SPName="48V直流系统交流输入相电流Ic" SPType="3" Unit="A"/>
+      <Signal SPID="130640110010" SPName="48V直流系统交流输入频率" SPType="3" Unit="Hz"/>
+      <Signal SPID="120640120010" SPName="48V直流系统交流输入故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120640130010" SPName="48V直流系统交流输入电压过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120640140010" SPName="48V直流系统交流输入电压过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120640150010" SPName="48V直流系统交流输入停电告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120640160010" SPName="48V直流系统交流输入缺相告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120640170010" SPName="48V直流系统交流输入频率过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120640180010" SPName="48V直流系统交流输入频率过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+    </DeviceType>
+    <DeviceType TypeID="065" DeviceHLType="1" DeviceTypeName="48V直流屏">
+      <Signal SPID="120650010010" SPName="直流屏通讯中断告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="130650020010" SPName="48V直流系统直流总电压" SPType="3" Unit="V"/>
+      <Signal SPID="130650030010" SPName="48V直流系统负载总电流" SPType="3" Unit="A"/>
+      <Signal SPID="120650040010" SPName="48V直流系统负载电流过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120650050010" SPName="48V直流系统直流输出电压过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120650060010" SPName="48V直流系统直流输出电压过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="130650070010" SPName="辅助电池组端电压" SPType="3" Unit="V"/>
+      <Signal SPID="110650080010" SPName="辅助电池组端电压过低告警" SPType="1" AlarmMeanings="低" NormalMeanings="正常" SourceSPID="230600230010" SourceSPName="辅助电池组端电压"/>
+      <Signal SPID="110650090010" SPName="辅助电池组端电压超低告警" SPType="1" AlarmMeanings="超低" NormalMeanings="正常" SourceSPID="230600230010" SourceSPName="辅助电池组端电压"/>
+      <Signal SPID="110650100010" SPName="辅助电池组端电压过高告警" SPType="1" AlarmMeanings="高" NormalMeanings="正常" SourceSPID="230600230010" SourceSPName="辅助电池组端电压"/>
+      <Signal SPID="120650110010" SPName="48V直流系统一级低压脱离告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120650120010" SPName="48V直流系统二级低压脱离告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120650130010" SPName="48V直流系统直流输出电压状态" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="110650140010" SPName="48V直流系统直流总电压过低告警" SPType="1" AlarmMeanings="低" NormalMeanings="正常" SourceSPID="230600180010" SourceSPName="48V直流系统直流总电压"/>
+      <Signal SPID="110650150010" SPName="48V直流系统直流总电压超低告警" SPType="1" AlarmMeanings="超低" NormalMeanings="正常" SourceSPID="230600180010" SourceSPName="48V直流系统直流总电压"/>
+      <Signal SPID="110650160010" SPName="直流总电压过高告警" SPType="1" AlarmMeanings="高" NormalMeanings="正常" SourceSPID="230600180010" SourceSPName="48V直流系统直流总电压"/>
+      <Signal SPID="130650170010" SPName="48V直流系统XX支路直流电压" SPType="3" Unit="V"/>
+      <Signal SPID="130650180010" SPName="48V直流系统XX支路负载电流" SPType="3" Unit="A"/>
+      <Signal SPID="110650190010" SPName="48V直流系统XX支路直流电压过低告警" SPType="1" AlarmMeanings="低" NormalMeanings="正常" SourceSPID="130650170010" SourceSPName="48V直流系统XX支路直流电压"/>
+    </DeviceType>
     <DeviceType TypeID="070" DeviceHLType="1" DeviceTypeName="中央空调主机">
       <Signal SPID="130700010010" SPName="中央空调主机冷冻水出水温度" SPType="3" Unit="℃"/>
       <Signal SPID="130700020010" SPName="中央空调主机冷冻水回水温度" SPType="3" Unit="℃"/>
@@ -882,6 +1237,15 @@
       <Signal SPID="130700780010" SPName="中央空调主机待机重启温度定值" SPType="3" Unit="℃"/>
       <Signal SPID="120700790010" SPName="中央空调主机冷冻水流开关状态" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
       <Signal SPID="120700800010" SPName="中央空调主机冷却水流开关状态" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="120700810010" SPName="本地或远程状态反馈" SPType="2" AlarmMeanings="本地" NormalMeanings="远程"/>
+      <Signal SPID="140700820010" SPName="本地或远程切换" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120710180010" SourceSPName="本地或远程状态反馈"/>
+      <Signal SPID="120700830010" SPName="压缩机开关反馈" SPType="2" AlarmMeanings="开机" NormalMeanings="关机"/>
+      <Signal SPID="130700840010" SPName="压缩机负荷率" SPType="3" Unit="%"/>
+      <Signal SPID="120700850010" SPName="紧急停机告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="130700860010" SPName="故障代码" SPType="3"/>
+      <Signal SPID="130700870010" SPName="蒸发温度" SPType="3" Unit="℃"/>
+      <Signal SPID="130700880010" SPName="冷凝温度" SPType="3" Unit="℃"/>
+      <Signal SPID="130700890010" SPName="压缩机运行时间" SPType="3" Unit="h"/>
     </DeviceType>
     <DeviceType TypeID="071" DeviceHLType="1" DeviceTypeName="水泵">
       <Signal SPID="120710010010" SPName="水泵运行状态" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
@@ -896,8 +1260,13 @@
       <Signal SPID="130710100010" SPName="水泵电能" SPType="3" Unit="KWH"/>
       <Signal SPID="130710110010" SPName="水泵负载率" SPType="3" Unit="%"/>
       <Signal SPID="150710120010" SPName="水泵负载率设置" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" SourceSPID="130710110010" SourceSPName="水泵负载率"/>
-      <Signal SPID="140710130010" SPName="水泵开启" SPType="4" AlarmMeanings="1" NormalMeanings="0"/>
-      <Signal SPID="140710140010" SPName="水泵停止" SPType="4" AlarmMeanings="1" NormalMeanings="0"/>
+      <Signal SPID="140710130010" SPName="水泵开启" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120710010010" SourceSPName="水泵运行状态"/>
+      <Signal SPID="140710140010" SPName="水泵停止" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120710010010" SourceSPName="水泵运行状态"/>
+      <Signal SPID="130710150010" SPName="水泵频率反馈" SPType="3" Unit="Hz"/>
+      <Signal SPID="150710160010" SPName="水泵频率给定" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" SourceSPID="130710150010" SourceSPName="水泵频率反馈"/>
+      <Signal SPID="140710170010" SPName="本地或远程状态切换" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120710180010" SourceSPName="本地或远程状态反馈"/>
+      <Signal SPID="120710180010" SPName="本地或远程状态反馈" SPType="2" AlarmMeanings="本地" NormalMeanings="远程"/>
+      <Signal SPID="120710190010" SPName="水泵故障状态" SPType="2" AlarmMeanings="故障" NormalMeanings="正常"/>
     </DeviceType>
     <DeviceType TypeID="072" DeviceHLType="1" DeviceTypeName="冷却塔">
       <Signal SPID="120720010010" SPName="冷却塔水位过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
@@ -920,6 +1289,17 @@
       <Signal SPID="140720180010" SPName="冷却塔运行状态启动" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120720040010" SourceSPName="冷却塔运行状态"/>
       <Signal SPID="140720190010" SPName="冷却塔运行状态停止" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120720040010" SourceSPName="冷却塔运行状态"/>
       <Signal SPID="130720200010" SPName="冷却塔负载率" SPType="3" Unit="%"/>
+      <Signal SPID="120720210010" SPName="风机本地或远程状态反馈" SPType="2" AlarmMeanings="本地" NormalMeanings="远程"/>
+      <Signal SPID="140720220010" SPName="风机本地或远程切换" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120720210010" SourceSPName="风机本地或远程状态反馈"/>
+      <Signal SPID="120720230010" SPName="风机故障状态" SPType="2" AlarmMeanings="故障" NormalMeanings="正常"/>
+      <Signal SPID="120720240010" SPName="开关阀开关反馈" SPType="2" AlarmMeanings="关闭" NormalMeanings="开启"/>
+      <Signal SPID="140720250010" SPName="开关阀开关控制" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120720240010" SourceSPName="开关阀开关反馈"/>
+      <Signal SPID="120720260010" SPName="开关阀本地或远程状态反馈" SPType="2" AlarmMeanings="本地" NormalMeanings="远程"/>
+      <Signal SPID="120720270010" SPName="开关阀故障状态" SPType="2" AlarmMeanings="故障" NormalMeanings="正常"/>
+      <Signal SPID="120720280010" SPName="调节阀本地或远程状态反馈" SPType="2" AlarmMeanings="本地" NormalMeanings="远程"/>
+      <Signal SPID="120720290010" SPName="调节阀故障状态" SPType="2" AlarmMeanings="故障" NormalMeanings="正常"/>
+      <Signal SPID="130720300010" SPName="运行频率反馈" SPType="3" Unit="Hz"/>
+      <Signal SPID="150720310010" SPName="运行频率设定" SPType="5" AlarmMeanings="赋值" Unit="Hz" SourceSPID="130720300010" SourceSPName="运行频率反馈"/>
     </DeviceType>
     <DeviceType TypeID="073" DeviceHLType="1" DeviceTypeName="配电屏">
       <Signal SPID="130730010010" SPName="配电屏输入相电压Ua" SPType="3" Unit="V"/>
@@ -1110,6 +1490,14 @@
       <Signal SPID="130801150010" SPName="精密空调最小转速设定值" SPType="3" Unit="%"/>
       <Signal SPID="150801160010" SPName="精密空调最大转速赋值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="%" SourceSPID="130801140010" SourceSPName="精密空调最大转速设定值"/>
       <Signal SPID="150801170010" SPName="精密空调最小转速赋值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="%" SourceSPID="130801150010" SourceSPName="精密空调最小转速设定值"/>
+      <Signal SPID="130801180010" SPName="精密空调额定转速设定值" SPType="3" Unit="%"/>
+      <Signal SPID="150801190010" SPName="精密空调额定转速赋值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="%" SourceSPID="130801180010" SourceSPName="精密空调额定转速设定值"/>
+      <Signal SPID="150801200010" SPName="水阀最大开度" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="%" SourceSPID="130801010010" SourceSPName="精密空调阀门开度"/>
+      <Signal SPID="150801210010" SPName="水阀最小开度" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="%" SourceSPID="130801010010" SourceSPName="精密空调阀门开度"/>
+      <Signal SPID="140801220010" SPName="精密空调水阀开" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120801000010" SourceSPName="精密空调阀门状态"/>
+      <Signal SPID="140801230010" SPName="精密空调水阀关" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120801000010" SourceSPName="精密空调阀门状态"/>
+      <Signal SPID="120801240010" SPName="精密空调压缩机开关状态" SPType="2" AlarmMeanings="开启" NormalMeanings="关闭"/>
+      <Signal SPID="120801250010" SPName="精密空调风机开关状态" SPType="2" AlarmMeanings="开启" NormalMeanings="关闭"/>
     </DeviceType>
     <DeviceType TypeID="082" DeviceHLType="1" DeviceTypeName="普通空调">
       <Signal SPID="120820010010" SPName="普通空调通信状态告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
@@ -1204,6 +1592,7 @@
       <Signal SPID="121100330010" SPName="交流列柜通信状态告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
       <Signal SPID="111100340010" SPName="交流列柜支路电压过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常" SourceSPID="131100270010" SourceSPName="交流列柜支路电压"/>
       <Signal SPID="131100350010" SPName="交流列柜有功功率" SPType="3" Unit="KW"/>
+      <Signal SPID="131100360010" SPName="交流列柜电能" SPType="3" Unit="KWH"/>
     </DeviceType>
     <DeviceType TypeID="111" DeviceHLType="1" DeviceTypeName="直流列柜设备">
       <Signal SPID="121110010010" SPName="Ⅰ路直流电源停电告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
@@ -1282,7 +1671,25 @@
       <Signal SPID="131230250010" SPName="通用智能电表总有功电能" SPType="3" Unit="KWH"/>
       <Signal SPID="131230260010" SPName="通用智能电表总无功电能" SPType="3" Unit="KvarH"/>
       <Signal SPID="131230270010" SPName="通用智能电表电流不平衡率" SPType="3" Unit="%"/>
-      <Signal SPID="121230010010" SPName="通用智能电表低压配电电表通信状态告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="121230280010" SPName="通用智能电表低压配电电表通信状态告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="121230290010" SPName="智能电表交流输入停电告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="121230300010" SPName="智能电表交流输入缺单相告警" SPType="2" AlarmMeanings="缺一相" NormalMeanings="正常"/>
+      <Signal SPID="121230310010" SPName="智能电表交流输入缺两相告警" SPType="2" AlarmMeanings="缺两相" NormalMeanings="正常"/>
+      <Signal SPID="111230320010" SPName="智能电表频率过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="130200910010" SourceSPName="智能电表频率"/>
+      <Signal SPID="111230330010" SPName="智能电表频率过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常" SourceSPID="130200910010" SourceSPName="智能电表频率"/>
+      <Signal SPID="111230340010" SPName="智能电表A相电压过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="130200660010" SourceSPName="智能电表A相电压"/>
+      <Signal SPID="111230350010" SPName="智能电表A相电压过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常" SourceSPID="130200660010" SourceSPName="智能电表A相电压"/>
+      <Signal SPID="111230360010" SPName="智能电表B相电压过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="130200670010" SourceSPName="智能电表B相电压"/>
+      <Signal SPID="111230370010" SPName="智能电表B相电压过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常" SourceSPID="130200670010" SourceSPName="智能电表B相电压"/>
+      <Signal SPID="111230380010" SPName="智能电表C相电压过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="130200680010" SourceSPName="智能电表C相电压"/>
+      <Signal SPID="111230390010" SPName="智能电表C相电压过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常" SourceSPID="130200680010" SourceSPName="智能电表C相电压"/>
+      <Signal SPID="131230400010" SPName="智能电表线电压Uab" SPType="3" Unit="V"/>
+      <Signal SPID="131230410010" SPName="智能电表线电压Ubc" SPType="3" Unit="V"/>
+      <Signal SPID="131230420010" SPName="智能电表线电压Uca" SPType="3" Unit="V"/>
+      <Signal SPID="131230430010" SPName="智能电表直流电压" SPType="3" Unit="V"/>
+      <Signal SPID="131230440010" SPName="智能电表直流负载电流" SPType="3" Unit="A"/>
+      <Signal SPID="131230450010" SPName="智能电表关联信息代码" SPType="3"/>
+      <Signal SPID="131230460010" SPName="智能电表资源信息代码" SPType="3"/>
     </DeviceType>
     <DeviceType TypeID="150" DeviceHLType="1" DeviceTypeName="微模块空调设备">
       <Signal SPID="131500010010" SPName="微模块空调设备空调序号" SPType="3"/>
@@ -1363,6 +1770,9 @@
       <Signal SPID="141500760010" SPName="微模块空调设备冷机停止" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="121500480010" SourceSPName="微模块空调设备冷机状态"/>
       <Signal SPID="141500770010" SPName="微模块空调设备水泵停止" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="121500490010" SourceSPName="微模块空调设备水泵状态"/>
       <Signal SPID="141500780010" SPName="微模块空调设备水阀停止" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="121500500010" SourceSPName="微模块空调设备水阀状态"/>
+      <Signal SPID="131500790010" SPName="微模块空调设备压缩机容量" SPType="3" Unit="%"/>
+      <Signal SPID="151500800010" SPName="微模块空调设备群控主机设定" SPType="5" AlarmMeanings="赋值" SourceSPID="131500010010" SourceSPName="微模块空调设备空调序号"/>
+      <Signal SPID="151500810010" SPName="微模块空调设备群控备机设定" SPType="5" AlarmMeanings="赋值" SourceSPID="131500010010" SourceSPName="微模块空调设备空调序号"/>
     </DeviceType>
     <DeviceType TypeID="151" DeviceHLType="1" DeviceTypeName="微模块主配电设备">
       <Signal SPID="131510010010" SPName="常用A相电压" SPType="3" Unit="V"/>
@@ -1484,6 +1894,103 @@
     </DeviceType>
     <DeviceType TypeID="156" DeviceHLType="1" DeviceTypeName="微模块监控设备">
       <Signal SPID="121560010010" SPName="微模块监控设备通信状态告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+    </DeviceType>
+    <DeviceType TypeID="170" DeviceHLType="1" DeviceTypeName="储能柜监控模块">
+      <Signal SPID="131700010010" SPName="系统输出电压" SPType="3" Unit="V"/>
+      <Signal SPID="131700020010" SPName="总充放电电流" SPType="3" Unit="A"/>
+      <Signal SPID="131700030010" SPName="环境温度" SPType="3" Unit="℃"/>
+      <Signal SPID="131700040010" SPName="总SOC" SPType="3" Unit="％"/>
+      <Signal SPID="131700050010" SPName="总SOH" SPType="3" Unit="％"/>
+      <Signal SPID="131700060010" SPName="电池连续放电时间" SPType="3" Unit="s"/>
+      <Signal SPID="131700070010" SPName="预计剩余放电时间" SPType="3" Unit="s"/>
+      <Signal SPID="131700080010" SPName="累计尖峰时段用电量" SPType="3" Unit="kWh"/>
+      <Signal SPID="131700090010" SPName="累计高峰时段用电量" SPType="3" Unit="kWh"/>
+      <Signal SPID="131700100010" SPName="累计平时时段用电量" SPType="3" Unit="kWh"/>
+      <Signal SPID="131700110010" SPName="累计低谷时段用电量" SPType="3" Unit="kWh"/>
+      <Signal SPID="131700120010" SPName="累计总用电量" SPType="3" Unit="kWh"/>
+      <Signal SPID="131700130010" SPName="累计尖峰时段电费" SPType="3" Unit="元"/>
+      <Signal SPID="131700140010" SPName="累计高峰时段电费" SPType="3" Unit="元"/>
+      <Signal SPID="131700150010" SPName="累计平时时段电费" SPType="3" Unit="元"/>
+      <Signal SPID="131700160010" SPName="累计低谷时段电费" SPType="3" Unit="元"/>
+      <Signal SPID="131700170010" SPName="累计总电费" SPType="3" Unit="元"/>
+      <Signal SPID="121700180010" SPName="错峰时段状态" SPType="2" AlarmMeanings="1:低谷,2:平时,3:高峰,4:尖峰" NormalMeanings="非错峰"/>
+      <Signal SPID="121700190010" SPName="断路器告警" SPType="2" AlarmMeanings="1:告警,240:故障" NormalMeanings="正常"/>
+      <Signal SPID="121700200010" SPName="冷却控制阀状态" SPType="2" AlarmMeanings="开" NormalMeanings="关"/>
+      <Signal SPID="121700210010" SPName="电池组热失控告警" SPType="2" AlarmMeanings="热失控" NormalMeanings="正常"/>
+      <Signal SPID="121700220010" SPName="系统电压告警" SPType="2" AlarmMeanings="1:过低,2:过高" NormalMeanings="正常"/>
+      <Signal SPID="121700230010" SPName="系统过流告警" SPType="2" AlarmMeanings="过流" NormalMeanings="正常"/>
+      <Signal SPID="121700240010" SPName="环境温度告警" SPType="2" AlarmMeanings="1:过低,2:过高" NormalMeanings="正常"/>
+      <Signal SPID="121700250010" SPName="冷却液告警" SPType="2" AlarmMeanings="1:不足,2:泄露" NormalMeanings="正常"/>
+      <Signal SPID="121700260010" SPName="泵故障告警" SPType="2" AlarmMeanings="1:告警,240:故障" NormalMeanings="正常"/>
+      <Signal SPID="131700270010" SPName="电池组SOC" SPType="3" Unit="％"/>
+      <Signal SPID="131700280010" SPName="电池组电压" SPType="3" Unit="V"/>
+      <Signal SPID="131700290010" SPName="电池组1单体电压" SPType="3" Unit="V"/>
+      <Signal SPID="131700300010" SPName="电池组2单体电压" SPType="3" Unit="V"/>
+      <Signal SPID="131700310010" SPName="电池组3单体电压" SPType="3" Unit="V"/>
+      <Signal SPID="131700320010" SPName="电池组4单体电压" SPType="3" Unit="V"/>
+      <Signal SPID="131700330010" SPName="电池组5单体电压" SPType="3" Unit="V"/>
+      <Signal SPID="131700340010" SPName="电池组6单体电压" SPType="3" Unit="V"/>
+      <Signal SPID="131700350010" SPName="电池组7单体电压" SPType="3" Unit="V"/>
+      <Signal SPID="131700360010" SPName="电池组8单体电压" SPType="3" Unit="V"/>
+      <Signal SPID="131700370010" SPName="电池组1单体温度" SPType="3" Unit="℃"/>
+      <Signal SPID="131700380010" SPName="电池组2单体温度" SPType="3" Unit="℃"/>
+      <Signal SPID="131700390010" SPName="电池组3单体温度" SPType="3" Unit="℃"/>
+      <Signal SPID="131700400010" SPName="电池组4单体温度" SPType="3" Unit="℃"/>
+      <Signal SPID="131700410010" SPName="电池组5单体温度" SPType="3" Unit="℃"/>
+      <Signal SPID="131700420010" SPName="电池组6单体温度" SPType="3" Unit="℃"/>
+      <Signal SPID="131700430010" SPName="电池组7单体温度" SPType="3" Unit="℃"/>
+      <Signal SPID="131700440010" SPName="电池组8单体温度" SPType="3" Unit="℃"/>
+      <Signal SPID="131700450010" SPName="电池组单体最低温度" SPType="3" Unit="℃"/>
+      <Signal SPID="131700460010" SPName="电池组单体平均温度" SPType="3" Unit="℃"/>
+      <Signal SPID="131700470010" SPName="电池组单体最高温度" SPType="3" Unit="℃"/>
+      <Signal SPID="131700480010" SPName="电池组电流" SPType="3" Unit="A"/>
+      <Signal SPID="131700490010" SPName="电池组SOH" SPType="3" Unit="％"/>
+      <Signal SPID="131700500010" SPName="电池组数" SPType="3"/>
+      <Signal SPID="121700510010" SPName="电池组状态" SPType="2" AlarmMeanings="1:浮充2:放电3:待机4:休眠5:保护6:故障关机"/>
+      <Signal SPID="121700520010" SPName="电池组过充" SPType="2" AlarmMeanings="过充" NormalMeanings="正常"/>
+      <Signal SPID="121700530010" SPName="电池组过流" SPType="2" AlarmMeanings="过流" NormalMeanings="正常"/>
+      <Signal SPID="121700540010" SPName="电池组放电欠压" SPType="2" AlarmMeanings="欠压" NormalMeanings="正常"/>
+      <Signal SPID="121700550010" SPName="电池组放电过流" SPType="2" AlarmMeanings="过流" NormalMeanings="正常"/>
+      <Signal SPID="121700560010" SPName="电池组温度过高" SPType="2" AlarmMeanings="过高" NormalMeanings="正常"/>
+      <Signal SPID="121700570010" SPName="电池组电量过低" SPType="2" AlarmMeanings="过低" NormalMeanings="正常"/>
+      <Signal SPID="121700580010" SPName="电池组失效" SPType="2" AlarmMeanings="1:告警,240:故障" NormalMeanings="正常"/>
+      <Signal SPID="111700590010" SPName="电池组1单体温度过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="131700370010" SourceSPName="电池组1单体温度"/>
+      <Signal SPID="111700600010" SPName="电池组2单体温度过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="131700380010" SourceSPName="电池组2单体温度"/>
+      <Signal SPID="111700610010" SPName="电池组3单体温度过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="131700390010" SourceSPName="电池组3单体温度"/>
+      <Signal SPID="111700620010" SPName="电池组4单体温度过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="131700400010" SourceSPName="电池组4单体温度"/>
+      <Signal SPID="111700630010" SPName="电池组5单体温度过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="131700410010" SourceSPName="电池组5单体温度"/>
+      <Signal SPID="111700640010" SPName="电池组6单体温度过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="131700420010" SourceSPName="电池组6单体温度"/>
+      <Signal SPID="111700650010" SPName="电池组7单体温度过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="131700430010" SourceSPName="电池组7单体温度"/>
+      <Signal SPID="111700660010" SPName="电池组8单体温度过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="131700440010" SourceSPName="电池组8单体温度"/>
+      <Signal SPID="111700670010" SPName="电池组1单体电压过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="131700290010" SourceSPName="电池组1单体电压"/>
+      <Signal SPID="111700680010" SPName="电池组2单体电压过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="131700300010" SourceSPName="电池组2单体电压"/>
+      <Signal SPID="111700690010" SPName="电池组3单体电压过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="131700310010" SourceSPName="电池组3单体电压"/>
+      <Signal SPID="111700700010" SPName="电池组4单体电压过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="131700320010" SourceSPName="电池组4单体电压"/>
+      <Signal SPID="111700710010" SPName="电池组5单体电压过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="131700330010" SourceSPName="电池组5单体电压"/>
+      <Signal SPID="111700720010" SPName="电池组6单体电压过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="131700340010" SourceSPName="电池组6单体电压"/>
+      <Signal SPID="111700730010" SPName="电池组7单体电压过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="131700350010" SourceSPName="电池组7单体电压"/>
+      <Signal SPID="111700740010" SPName="电池组8单体电压过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="131700360010" SourceSPName="电池组8单体电压"/>
+      <Signal SPID="111700750010" SPName="电池组1单体电压过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常" SourceSPID="131700290010" SourceSPName="电池组1单体电压"/>
+      <Signal SPID="111700760010" SPName="电池组2单体电压过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常" SourceSPID="131700300010" SourceSPName="电池组2单体电压"/>
+      <Signal SPID="111700770010" SPName="电池组3单体电压过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常" SourceSPID="131700310010" SourceSPName="电池组3单体电压"/>
+      <Signal SPID="111700780010" SPName="电池组4单体电压过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常" SourceSPID="131700320010" SourceSPName="电池组4单体电压"/>
+      <Signal SPID="111700790010" SPName="电池组5单体电压过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常" SourceSPID="131700330010" SourceSPName="电池组5单体电压"/>
+      <Signal SPID="111700800010" SPName="电池组6单体电压过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常" SourceSPID="131700340010" SourceSPName="电池组6单体电压"/>
+      <Signal SPID="111700810010" SPName="电池组7单体电压过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常" SourceSPID="131700350010" SourceSPName="电池组7单体电压"/>
+      <Signal SPID="111700820010" SPName="电池组8单体电压过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常" SourceSPID="131700360010" SourceSPName="电池组8单体电压"/>
+      <Signal SPID="111700830010" SPName="电池组电压过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" SourceSPID="131700280010" SourceSPName="电池组电压"/>
+      <Signal SPID="111700840010" SPName="电池组电压过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常" SourceSPID="131700280010" SourceSPName="电池组电压"/>
+      <Signal SPID="121700860010" SPName="主水泵工作状态" SPType="2" AlarmMeanings="1:主泵开启,2:备泵开启,3:两泵全开" NormalMeanings="泵关闭"/>
+      <Signal SPID="121700870010" SPName="副水泵工作状态" SPType="2" AlarmMeanings="1:主泵开启,2:备泵开启,3:两泵全开" NormalMeanings="泵关闭"/>
+      <Signal SPID="121700880010" SPName="主温控模块运行状态" SPType="2" AlarmMeanings="故障" NormalMeanings="正常"/>
+      <Signal SPID="121700890010" SPName="备份温控模块运行状态" SPType="2" AlarmMeanings="故障" NormalMeanings="正常"/>
+      <Signal SPID="131700900010" SPName="主水泵工作电流" SPType="3" Unit="A"/>
+      <Signal SPID="131700910010" SPName="副水泵工作电流" SPType="3" Unit="A"/>
+      <Signal SPID="131700920010" SPName="环境湿度" SPType="3" Unit="%RH"/>
+      <Signal SPID="131700930010" SPName="环境露点" SPType="3" Unit="℃"/>
+      <Signal SPID="121700940010" SPName="电池组温度传感器故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="121700950010" SPName="市电状态" SPType="2" AlarmMeanings="无市电" NormalMeanings="有市电"/>
+      <Signal SPID="121700960010" SPName="储能柜通讯状态告警" SPType="2" AlarmMeanings="1:告警,240:故障" NormalMeanings="正常"/>
     </DeviceType>
     <DeviceType TypeID="010" DeviceHLType="2" DeviceTypeName="高压变配电系统">
       <Signal SPID="210100010010" SPName="高压变配电系统线电压Uab过高" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" Unit="V" SourceSPID="230100030010" SourceSPName="高压变配电系统线电压Uab"/>
@@ -1697,6 +2204,60 @@
       <Signal SPID="210500390010" SPName="240V系统直流总电压过高" SPType="1" AlarmMeanings="高" NormalMeanings="正常" SourceSPID="230500220010" SourceSPName="240V直流系统直流总电压"/>
       <Signal SPID="220500400010" SPName="240V直流系统设备全停告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
       <Signal SPID="220500410010" SPName="240V直流系统设备故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220500420010" SPName="240V直流系统交流屏通讯告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220500430010" SPName="240V直流系统直流屏通讯告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="240500440010" SPName="240V自动均充启用控制" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120500350010" SourceSPName="240V整流设备浮充状态"/>
+      <Signal SPID="250500450010" SPName="240V电池充电限流设定值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="A" SourceSPID="130500370010" SourceSPName="240V电池充电限流参数"/>
+      <Signal SPID="250500460010" SPName="240V温度补偿参考温度设定值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="℃" SourceSPID="130500380010" SourceSPName="240V温度补偿参考温度参数"/>
+      <Signal SPID="250500470010" SPName="240V浮充电压设定值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="V" SourceSPID="130500390010" SourceSPName="240V浮充电压参数"/>
+      <Signal SPID="250500480010" SPName="240V浮充电压低告警设定值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="V" SourceSPID="130500400010" SourceSPName="240V浮充电压低告警参数"/>
+      <Signal SPID="250500490010" SPName="240V浮充电压高告警设定值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="V" SourceSPID="130500410010" SourceSPName="240V浮充电压高告警参数"/>
+      <Signal SPID="250500500010" SPName="240V均充持续时间设定值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="H" SourceSPID="130500420010" SourceSPName="240V均充持续时间参数"/>
+      <Signal SPID="250500510010" SPName="240V均充电压设定值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="V" SourceSPID="130500430010" SourceSPName="240V均充电压参数"/>
+      <Signal SPID="250500520010" SPName="240V均充电流设定值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="A" SourceSPID="130500440010" SourceSPName="240V均充电流参数"/>
+      <Signal SPID="250500530010" SPName="240V均充工作允许设定" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="V" SourceSPID="130500450010" SourceSPName="240V均充工作允许参数"/>
+      <Signal SPID="240500540010" SPName="240V手动均充启用控制" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120500350010" SourceSPName="240V整流设备浮充状态"/>
+      <Signal SPID="240500550010" SPName="240V手动均充停止控制" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120500350010" SourceSPName="240V整流设备浮充状态"/>
+      <Signal SPID="240500560010" SPName="240V手动转浮充状态控制" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120500350010" SourceSPName="240V整流设备浮充状态"/>
+      <Signal SPID="220500570010" SPName="240V负载熔丝故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220500580010" SPName="240V电池熔丝故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220500590010" SPName="240V电池充电过流告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220500600010" SPName="240V电池温度过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220500610010" SPName="240V电池放电不平衡告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="230500620010" SPName="240V电池组电流" SPType="3" Unit="A"/>
+      <Signal SPID="230500630010" SPName="240V整流模块电流" SPType="3" Unit="A"/>
+      <Signal SPID="220500640010" SPName="240V整流模块运行告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220500650010" SPName="240V整流模块故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220500660010" SPName="240V整流模块通信状态告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="230500670010" SPName="240V整流模块温度" SPType="3" Unit="℃"/>
+      <Signal SPID="220500680010" SPName="240V整流模块风扇告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220500690010" SPName="240V整流模块过压关机告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220500700010" SPName="240V整流模块温度过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="250500710010" SPName="240V整流模块输出电压设定值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="V" SourceSPID="130500460010" SourceSPName="240V整流模块输出电压参数"/>
+      <Signal SPID="250500720010" SPName="240V整流模块限流点" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="A" SourceSPID="130500470010" SourceSPName="240V整流模块限流参数"/>
+      <Signal SPID="240500730010" SPName="240V整流模块远程开控制" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120500210010" SourceSPName="240V整流模块运行告警"/>
+      <Signal SPID="240500740010" SPName="240V整流模块远程关控制" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120500210010" SourceSPName="240V整流模块运行告警"/>
+      <Signal SPID="220500750010" SPName="240V整流设备通信状态告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="230500760010" SPName="240V有功电能" SPType="3" Unit="KWH"/>
+      <Signal SPID="230500770010" SPName="240V无功电能" SPType="3" Unit="KvarH"/>
+      <Signal SPID="220500780010" SPName="240V整流设备浮充状态" SPType="2" AlarmMeanings="均充" NormalMeanings="浮充"/>
+      <Signal SPID="220500790010" SPName="240V整流整流模块开状态" SPType="2" AlarmMeanings="关停" NormalMeanings="开启"/>
+      <Signal SPID="230500800010" SPName="240V电池充电限流参数" SPType="3" Unit="A"/>
+      <Signal SPID="230500810010" SPName="240V温度补偿参考温度参数" SPType="3" Unit="℃"/>
+      <Signal SPID="230500820010" SPName="240V浮充电压参数" SPType="3" Unit="V"/>
+      <Signal SPID="230500830010" SPName="240V浮充电压低告警参数" SPType="3" Unit="V"/>
+      <Signal SPID="230500840010" SPName="240V浮充电压高告警参数" SPType="3" Unit="V"/>
+      <Signal SPID="230500850010" SPName="240V均充持续时间参数" SPType="3" Unit="H"/>
+      <Signal SPID="230500860010" SPName="240V均充电压参数" SPType="3" Unit="V"/>
+      <Signal SPID="230500870010" SPName="240V均充电流参数" SPType="3" Unit="V"/>
+      <Signal SPID="230500880010" SPName="240V均充工作允许参数" SPType="3" Unit="V"/>
+      <Signal SPID="230500890010" SPName="240V整流模块输出电压参数" SPType="3" Unit="V"/>
+      <Signal SPID="230500900010" SPName="240V整流模块限流参数" SPType="3" Unit="A"/>
+      <Signal SPID="230500910010" SPName="240V整流设备运行时间" SPType="3" Unit="h"/>
+      <Signal SPID="230500920010" SPName="240V有功功率" SPType="3" Unit="KW"/>
+      <Signal SPID="220500930010" SPName="防雷器空开断开告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220500940010" SPName="防雷器故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220500950010" SPName="其他告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
     </DeviceType>
     <DeviceType TypeID="060" DeviceHLType="2" DeviceTypeName="48V直流系统">
       <Signal SPID="230600010010" SPName="48V直流系统交流输入线电压Uab" SPType="3" Unit="V"/>
@@ -1742,6 +2303,82 @@
       <Signal SPID="220600410010" SPName="市电切换失败故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
       <Signal SPID="220600420010" SPName="交流屏通讯中断告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
       <Signal SPID="220600430010" SPName="其他告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="250600440010" SPName="系统输出最高电压设定值赋值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="V" SourceSPID="130600550010" SourceSPName="系统输出最高电压设定值"/>
+      <Signal SPID="250600450010" SPName="系统输出最低电压设定值赋值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="V" SourceSPID="130600560010" SourceSPName="系统输出最低电压设定值"/>
+      <Signal SPID="250600460010" SPName="系统过载告警电流设定值赋值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="A" SourceSPID="130600570010" SourceSPName="系统过载告警电流设定值"/>
+      <Signal SPID="240600470010" SPName="自动均充启用控制" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120600290010" SourceSPName="48V整流设备均浮充状态"/>
+      <Signal SPID="250600480010" SPName="电池充电限流设定值赋值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="A" SourceSPID="130600580010" SourceSPName="电池充电限流设定值"/>
+      <Signal SPID="250600490010" SPName="温度补偿参考温度设定值赋值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="℃" SourceSPID="130600660010" SourceSPName="温度补偿参考温度设定值"/>
+      <Signal SPID="250600500010" SPName="浮充电压设定值赋值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="V" SourceSPID="130600590010" SourceSPName="浮充电压设定值"/>
+      <Signal SPID="250600510010" SPName="浮充电压设定值增加" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="V" SourceSPID="130600590010" SourceSPName="浮充电压设定值"/>
+      <Signal SPID="250600520010" SPName="浮充电压设定值减少" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="V" SourceSPID="130600590010" SourceSPName="浮充电压设定值"/>
+      <Signal SPID="250600530010" SPName="均充持续时间设定值赋值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="H" SourceSPID="130600600010" SourceSPName="均充持续时间设定值"/>
+      <Signal SPID="250600540010" SPName="均充电压设定值赋值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="V" SourceSPID="130600610010" SourceSPName="均充电压设定值"/>
+      <Signal SPID="250600550010" SPName="均充电流设定值赋值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="A" SourceSPID="130600620010" SourceSPName="均充电流设定值"/>
+      <Signal SPID="250600560010" SPName="均充工作允许设定值赋值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="V" SourceSPID="130600630010" SourceSPName="均充工作允许设定值"/>
+      <Signal SPID="240600570010" SPName="手动均充启用控制" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120600290010" SourceSPName="48V整流设备均浮充状态"/>
+      <Signal SPID="240600580010" SPName="手动均充停止控制" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120600290010" SourceSPName="48V整流设备均浮充状态"/>
+      <Signal SPID="240600590010" SPName="手动转浮充状态控制" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120600290010" SourceSPName="48V整流设备均浮充状态"/>
+      <Signal SPID="220600600010" SPName="负载熔丝故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220600610010" SPName="电池熔丝故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220600620010" SPName="电池充电过流告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220600630010" SPName="48V整流设备电池温度过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220600640010" SPName="电池放电不平衡告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="230600650010" SPName="电池组电流" SPType="3" Unit="A"/>
+      <Signal SPID="230600660010" SPName="整流模块电流" SPType="3" Unit="A"/>
+      <Signal SPID="220600670010" SPName="整流模块运行告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220600680010" SPName="48V整流设备整流模块故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220600690010" SPName="48V整流模块通信状态告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="230600700010" SPName="整流模块温度" SPType="3" Unit="℃"/>
+      <Signal SPID="220600710010" SPName="整流模块风扇告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220600720010" SPName="整流模块过压关机告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220600730010" SPName="整流模块温度过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="250600740010" SPName="整流模块输出电压设定值赋值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="V" SourceSPID="130600640010" SourceSPName="48V整流模块输出电压设定值"/>
+      <Signal SPID="250600750010" SPName="整流模块限流点赋值" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="A" SourceSPID="130600650010" SourceSPName="整流模块限流点"/>
+      <Signal SPID="240600760010" SPName="整流模块远程开控制" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120600020010" SourceSPName="整流模块运行告警"/>
+      <Signal SPID="240600770010" SPName="整流模块远程关控制" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120600020010" SourceSPName="整流模块运行告警"/>
+      <Signal SPID="230600780010" SPName="支路直流电压" SPType="3" Unit="V"/>
+      <Signal SPID="230600790010" SPName="支路负载电流" SPType="3" Unit="A"/>
+      <Signal SPID="210600800010" SPName="支路直流电压过低告警" SPType="1" AlarmMeanings="低" NormalMeanings="正常" Unit="V" SourceSPID="130600130010" SourceSPName="支路直流电压"/>
+      <Signal SPID="220600810010" SPName="48V整流设备防雷器空开断开告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220600820010" SPName="48V整流设备防雷器故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220600830010" SPName="48V整流设备通信状态告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220600840010" SPName="48V模块输出电压过高" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220600850010" SPName="48V模块输出电压过低" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220600860010" SPName="模块输出欠流" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220600870010" SPName="48V输出电压过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220600880010" SPName="48V输出电压过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220600890010" SPName="电池放电状态" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="230600900010" SPName="48V模块输出电压" SPType="3" Unit="V"/>
+      <Signal SPID="220600910010" SPName="模块交流故障" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="220600920010" SPName="模块限流/不限流(1/0)" SPType="2" AlarmMeanings="限流" NormalMeanings="正常"/>
+      <Signal SPID="220600930010" SPName="模块均充/浮充(1/0)" SPType="2" AlarmMeanings="均充" NormalMeanings="正常"/>
+      <Signal SPID="220600940010" SPName="48V整流设备均浮充状态" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="230600950010" SPName="整流模块数量" SPType="3" Unit="个"/>
+      <Signal SPID="230600960010" SPName="48V整流设备有功电能" SPType="3" Unit="KWH"/>
+      <Signal SPID="230600970010" SPName="48V整流设备无功电能" SPType="3" Unit="KvarH"/>
+      <Signal SPID="230600980010" SPName="系统输出最高电压设定值" SPType="3" Unit="V"/>
+      <Signal SPID="230600990010" SPName="系统输出最低电压设定值" SPType="3" Unit="V"/>
+      <Signal SPID="230601000010" SPName="系统过载告警电流设定值" SPType="3" Unit="A"/>
+      <Signal SPID="230601010010" SPName="电池充电限流设定值" SPType="3" Unit="A"/>
+      <Signal SPID="230601020010" SPName="浮充电压设定值" SPType="3" Unit="V"/>
+      <Signal SPID="230601030010" SPName="均充持续时间设定值" SPType="3" Unit="h"/>
+      <Signal SPID="230601040010" SPName="均充电压设定值" SPType="3" Unit="V"/>
+      <Signal SPID="230601050010" SPName="均充电流设定值" SPType="3" Unit="A"/>
+      <Signal SPID="230601060010" SPName="均充工作允许设定值" SPType="3" Unit="V"/>
+      <Signal SPID="230601070010" SPName="48V整流模块输出电压设定值" SPType="3" Unit="V"/>
+      <Signal SPID="230601080010" SPName="整流模块限流点" SPType="3" Unit="A"/>
+      <Signal SPID="230601090010" SPName="温度补偿参考温度设定值" SPType="3" Unit="℃"/>
+      <Signal SPID="230601100010" SPName="48V整流设备运行时间" SPType="3" Unit="h"/>
+      <Signal SPID="230601110010" SPName="48V整流设备有功功率" SPType="3" Unit="KW"/>
+      <Signal SPID="220601120010" SPName="48V整流设备远程控制运行状态" SPType="2" AlarmMeanings="停机" NormalMeanings="开机"/>
+      <Signal SPID="240601130010" SPName="48V整流设备远程开机控制" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="220601120010" SourceSPName="48V整流设备远程控制运行状态"/>
+      <Signal SPID="240601140010" SPName="48V整流设备远程关机控制" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="220601120010" SourceSPName="48V整流设备远程控制运行状态"/>
+      <Signal SPID="220601150010" SPName="系统控制状态" SPType="2" AlarmMeanings="自动" NormalMeanings="手动"/>
+      <Signal SPID="240601160010" SPName="停止电池放电测试" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120600240010" SourceSPName="电池放电状态"/>
+      <Signal SPID="240601170010" SPName="启动电池放电测试" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="120600240010" SourceSPName="电池放电状态"/>
+      <Signal SPID="240601180010" SPName="设置手动状态" SPType="4" AlarmMeanings="自动" NormalMeanings="手动" SourceSPID="220601150010" SourceSPName="系统控制状态"/>
+      <Signal SPID="240601190010" SPName="设置自动状态" SPType="4" AlarmMeanings="自动" NormalMeanings="手动" SourceSPID="220601150010" SourceSPName="系统控制状态"/>
     </DeviceType>
     <DeviceType TypeID="070" DeviceHLType="2" DeviceTypeName="中央空调系统">
       <Signal SPID="230700010010" SPName="中央空调系统冷冻水总出水温度" SPType="3" Unit="℃"/>
@@ -1772,6 +2409,49 @@
       <Signal SPID="230700260010" SPName="集水器压力" SPType="3" Unit="Mpa"/>
       <Signal SPID="230700270010" SPName="主管冷冻水流量" SPType="3" Unit="米/秒"/>
       <Signal SPID="230700280010" SPName="楼层冷冻水流量" SPType="3" Unit="米/秒"/>
+      <Signal SPID="220700290010" SPName="开关阀运行状态" SPType="2" AlarmMeanings="开" NormalMeanings="关"/>
+      <Signal SPID="220700300010" SPName="开关阀本地或远程状态反馈" SPType="2" AlarmMeanings="本地" NormalMeanings="远程"/>
+      <Signal SPID="220700310010" SPName="开关阀故障状态" SPType="2" AlarmMeanings="故障" NormalMeanings="正常"/>
+      <Signal SPID="220700320010" SPName="蝶阀本地或远程状态反馈" SPType="2" AlarmMeanings="本地" NormalMeanings="远程"/>
+      <Signal SPID="220700330010" SPName="蝶阀故障状态" SPType="2" AlarmMeanings="故障" NormalMeanings="正常"/>
+      <Signal SPID="230700340010" SPName="冷冻水旁通阀压差反馈" SPType="3" Unit="Kpa"/>
+      <Signal SPID="230700350010" SPName="冷冻水旁通阀压差" SPType="3" Unit="KPa"/>
+      <Signal SPID="250700360010" SPName="冷冻水旁通阀压差设定" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="KPa" SourceSPID="230700350010" SourceSPName="冷冻水旁通阀压差"/>
+      <Signal SPID="220700370010" SPName="冷冻水旁通阀本地或远程状态反馈" SPType="2" AlarmMeanings="本地" NormalMeanings="远程"/>
+      <Signal SPID="220700380010" SPName="冷冻水旁通阀故障状态" SPType="2" AlarmMeanings="故障" NormalMeanings="正常"/>
+      <Signal SPID="220700390010" SPName="冷冻水开关阀开关反馈" SPType="2" AlarmMeanings="开" NormalMeanings="关"/>
+      <Signal SPID="240700400010" SPName="冷冻水开关阀开关控制" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="220700390010" SourceSPName="冷冻水开关阀开关反馈"/>
+      <Signal SPID="220700410010" SPName="冷冻水开关阀本地或远程状态反馈" SPType="2" AlarmMeanings="本地" NormalMeanings="远程"/>
+      <Signal SPID="220700420010" SPName="冷冻水开关阀故障状态" SPType="2" AlarmMeanings="故障" NormalMeanings="正常"/>
+      <Signal SPID="220700430010" SPName="冷冻水调节阀本地或远程状态反馈" SPType="2" AlarmMeanings="本地" NormalMeanings="远程"/>
+      <Signal SPID="220700440010" SPName="冷冻水调节阀故障状态" SPType="2" AlarmMeanings="故障" NormalMeanings="正常"/>
+      <Signal SPID="230700450010" SPName="冷却水水管总管水温" SPType="3" Unit="℃"/>
+      <Signal SPID="230700460010" SPName="冷却水水管总管压力" SPType="3" Unit="MPa"/>
+      <Signal SPID="230700470010" SPName="冷却水水管总管流量" SPType="3" Unit="m3/h"/>
+      <Signal SPID="230700480010" SPName="冷却水旁通阀压差反馈" SPType="3" Unit="Kpa"/>
+      <Signal SPID="230700490010" SPName="冷却水旁通阀压差" SPType="3" Unit="KPa"/>
+      <Signal SPID="250700500010" SPName="冷却水旁通阀压差设定" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="KPa" SourceSPID="230700490010" SourceSPName="冷却水旁通阀压差"/>
+      <Signal SPID="220700510010" SPName="冷却水旁通阀本地或远程状态反馈" SPType="2" AlarmMeanings="本地" NormalMeanings="远程"/>
+      <Signal SPID="220700520010" SPName="冷却水旁通阀故障状态" SPType="2" AlarmMeanings="故障" NormalMeanings="正常"/>
+      <Signal SPID="230700530010" SPName="冷却水旁通阀温度反馈" SPType="3" Unit="℃"/>
+      <Signal SPID="230700540010" SPName="冷却水旁通阀温度" SPType="3" Unit="℃"/>
+      <Signal SPID="250700550010" SPName="冷却水旁通阀温度设定" SPType="5" AlarmMeanings="赋值" NormalMeanings="0" Unit="℃" SourceSPID="230700540010" SourceSPName="冷却水旁通阀温度"/>
+      <Signal SPID="220700560010" SPName="冷却水开关阀开关反馈" SPType="2" AlarmMeanings="开" NormalMeanings="关"/>
+      <Signal SPID="240700570010" SPName="冷却水开关阀开关控制" SPType="4" AlarmMeanings="1" NormalMeanings="0" SourceSPID="220700560010" SourceSPName="冷却水开关阀开关反馈"/>
+      <Signal SPID="220700580010" SPName="冷却水开关阀本地或远程状态反馈" SPType="2" AlarmMeanings="本地" NormalMeanings="远程"/>
+      <Signal SPID="220700590010" SPName="冷却水开关阀故障状态" SPType="2" AlarmMeanings="故障" NormalMeanings="正常"/>
+      <Signal SPID="220700600010" SPName="冷却水调节阀本地或远程状态反馈" SPType="2" AlarmMeanings="本地" NormalMeanings="远程"/>
+      <Signal SPID="220700610010" SPName="冷却水调节阀故障状态" SPType="2" AlarmMeanings="故障" NormalMeanings="正常"/>
+      <Signal SPID="230700620010" SPName="水管支管水温" SPType="3" Unit="℃"/>
+      <Signal SPID="230700630010" SPName="水管支管压力" SPType="3" Unit="MPa"/>
+      <Signal SPID="230700640010" SPName="冷冻水水管总管压力" SPType="3" Unit="MPa"/>
+      <Signal SPID="220700650010" SPName="冷站全局手自动状态" SPType="2" AlarmMeanings="手动" NormalMeanings="自动"/>
+      <Signal SPID="240700660010" SPName="冷站全局手自动切换" SPType="4" AlarmMeanings="手动" NormalMeanings="自动" SourceSPID="220700650010" SourceSPName="冷站全局手自动状态"/>
+      <Signal SPID="230700670010" SPName="主机运行个数" SPType="3" Unit="个"/>
+      <Signal SPID="230700680010" SPName="分水器水温" SPType="3" Unit="℃"/>
+      <Signal SPID="230700690010" SPName="集水器水温" SPType="3" Unit="℃"/>
+      <Signal SPID="230700700010" SPName="分水器水流量" SPType="3" Unit="m3/h"/>
+      <Signal SPID="230700710010" SPName="集水器水流量" SPType="3" Unit="m3/h"/>
     </DeviceType>
     <DeviceType TypeID="080" DeviceHLType="2" DeviceTypeName="机房空调系统">
       <Signal SPID="220800010010" SPName="机房空调系统设备全停告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
@@ -1846,6 +2526,12 @@
       <Signal SPID="231200260010" SPName="机房实际电力总负荷" SPType="3" Unit="KVA"/>
       <Signal SPID="231200270010" SPName="机房实际空调总负荷" SPType="3" Unit="KW"/>
       <Signal SPID="221200280010" SPName="机房能耗异常" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="231200290010" SPName="机房网络设备能耗" SPType="3" Unit="KWH"/>
+      <Signal SPID="231200300010" SPName="机房空调设备能耗" SPType="3" Unit="KWH"/>
+      <Signal SPID="231200310010" SPName="机房总能耗" SPType="3" Unit="KWH"/>
+      <Signal SPID="231200320010" SPName="机房实时能耗" SPType="3" Unit="PUE"/>
+      <Signal SPID="211200330010" SPName="机房实时能耗异常" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" Unit="PUE" SourceSPID="231200320010" SourceSPName="机房实时能耗"/>
+      <Signal SPID="231200340010" SPName="机房其他设备能耗" SPType="3" Unit="KWH"/>
     </DeviceType>
     <DeviceType TypeID="130" DeviceHLType="2" DeviceTypeName="其他系统">
       <Signal SPID="221300010010" SPName="其他系统设备全停告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
@@ -1926,6 +2612,158 @@
       <Signal SPID="211500720010" SPName="微模块系统直流输出网络设备总电压过高" SPType="1" AlarmMeanings="高" NormalMeanings="正常" SourceSPID="231500660010" SourceSPName="微模块系统直流输出网络设备总电压"/>
       <Signal SPID="211500730010" SPName="微模块系统直流输出网络设备总电压过低" SPType="1" AlarmMeanings="低" NormalMeanings="正常" SourceSPID="231500660010" SourceSPName="微模块系统直流输出网络设备总电压"/>
       <Signal SPID="211500740010" SPName="微模块系统直流输出网络设备总电压超低" SPType="1" AlarmMeanings="低" NormalMeanings="正常" SourceSPID="231500660010" SourceSPName="微模块系统直流输出网络设备总电压"/>
+      <Signal SPID="231500750010" SPName="系统A相输出有功功率" SPType="3" Unit="KW"/>
+      <Signal SPID="231500760010" SPName="系统B相输出有功功率" SPType="3" Unit="KW"/>
+      <Signal SPID="231500770010" SPName="系统C相输出有功功率" SPType="3" Unit="KW"/>
+      <Signal SPID="231500780010" SPName="系统A相输出视在功率" SPType="3" Unit="KVA"/>
+      <Signal SPID="231500790010" SPName="系统B相输出视在功率" SPType="3" Unit="KVA"/>
+      <Signal SPID="231500800010" SPName="系统C相输出有功功率" SPType="3" Unit="KVA"/>
+      <Signal SPID="231500810010" SPName="系统A相输出无功功率" SPType="3" Unit="Kvar"/>
+      <Signal SPID="231500820010" SPName="系统B相输出无功功率" SPType="3" Unit="Kvar"/>
+      <Signal SPID="231500830010" SPName="系统C相输出无功功率" SPType="3" Unit="Kvar"/>
+      <Signal SPID="231500840010" SPName="微模块UPS输出线电压Uab" SPType="3" Unit="V"/>
+      <Signal SPID="231500850010" SPName="微模块UPS输出线电压Ubc" SPType="3" Unit="V"/>
+      <Signal SPID="231500860010" SPName="微模块UPS输出线电压Uca" SPType="3" Unit="V"/>
+      <Signal SPID="231500870010" SPName="微模块UPS输出A相电压" SPType="3" Unit="V"/>
+      <Signal SPID="231500880010" SPName="微模块UPS输出B相电压" SPType="3" Unit="V"/>
+      <Signal SPID="231500890010" SPName="微模块UPS输出C相电压" SPType="3" Unit="V"/>
+      <Signal SPID="231500900010" SPName="微模块UPS输出A相电流" SPType="3" Unit="A"/>
+      <Signal SPID="231500910010" SPName="微模块UPS输出B相电流" SPType="3" Unit="A"/>
+      <Signal SPID="231500920010" SPName="微模块UPS输出C相电流" SPType="3" Unit="A"/>
+      <Signal SPID="231500930010" SPName="微模块UPS输出频率" SPType="3" Unit="Hz"/>
+      <Signal SPID="231500940010" SPName="微模块UPS输出A相视在功率" SPType="3" Unit="KVA"/>
+      <Signal SPID="231500950010" SPName="微模块UPS输出B相视在功率" SPType="3" Unit="KVA"/>
+      <Signal SPID="231500960010" SPName="微模块UPS输出C相视在功率" SPType="3" Unit="KVA"/>
+      <Signal SPID="231500970010" SPName="微模块UPS输出A相有功功率" SPType="3" Unit="KW"/>
+      <Signal SPID="231500980010" SPName="微模块UPS输出B相有功功率" SPType="3" Unit="KW"/>
+      <Signal SPID="231500990010" SPName="微模块UPS输出C相有功功率" SPType="3" Unit="KW"/>
+      <Signal SPID="231501000010" SPName="微模块UPSA相输出百分比" SPType="3" Unit="%"/>
+      <Signal SPID="231501010010" SPName="微模块UPSB相输出百分比" SPType="3" Unit="%"/>
+      <Signal SPID="231501020010" SPName="微模块UPSC相输出百分比" SPType="3" Unit="%"/>
+      <Signal SPID="231501030010" SPName="微模块UPS环境温度" SPType="3" Unit="℃"/>
+      <Signal SPID="231501040010" SPName="微模块UPS蓄电池温度" SPType="3" Unit="℃"/>
+      <Signal SPID="231501050010" SPName="微模块UPS电池电压" SPType="3" Unit="V"/>
+      <Signal SPID="231501060010" SPName="微模块UPS电池电流" SPType="3" Unit="A"/>
+      <Signal SPID="231501070010" SPName="微模块UPS模块输出A相电流" SPType="3" Unit="A"/>
+      <Signal SPID="231501080010" SPName="微模块UPS模块输出B相电流" SPType="3" Unit="A"/>
+      <Signal SPID="231501090010" SPName="微模块UPS模块输出C相电流" SPType="3" Unit="A"/>
+      <Signal SPID="231501100010" SPName="微模块UPS模块温度" SPType="3" Unit="℃"/>
+      <Signal SPID="221501110010" SPName="微模块UPS交流输入中断告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501120010" SPName="微模块UPS交流输入电压过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501130010" SPName="微模块UPS交流输入电压过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501140010" SPName="微模块UPS交流输入缺相告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="211501150010" SPName="微模块UPS输入频率过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常"/>
+      <Signal SPID="211501160010" SPName="微模块UPS输入频率过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常"/>
+      <Signal SPID="221501170010" SPName="微模块UPS输出中断告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501180010" SPName="微模块UPS输出电压过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501190010" SPName="微模块UPS输出电压过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501200010" SPName="微模块UPS输出故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="211501210010" SPName="微模块UPS输出频率过高告警" SPType="1" AlarmMeanings="过高" NormalMeanings="正常"/>
+      <Signal SPID="211501220010" SPName="微模块UPS输出频率过低告警" SPType="1" AlarmMeanings="过低" NormalMeanings="正常"/>
+      <Signal SPID="221501230010" SPName="微模块UPS输出超容量告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501240010" SPName="微模块UPS旁路运行状态" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501250010" SPName="微模块UPS系统紧急停机" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501260010" SPName="微模块UPS旁路开关故障" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501270010" SPName="微模块UPS旁路跳转功能被锁止告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501280010" SPName="微模块UPS旁路频率超限告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501290010" SPName="微模块UPS手动旁路告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501300010" SPName="微模块UPS模块故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501310010" SPName="微模块UPS模块温度过高" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501320010" SPName="微模块UPS模块风扇故障" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501330010" SPName="微模块UPS模块故障停机" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501340010" SPName="微模块UPS整流器故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501350010" SPName="微模块UPS逆变器交流电压过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501360010" SPName="微模块UPS逆变器交流电压过低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501370010" SPName="微模块UPS逆变器频率超限告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501380010" SPName="微模块UPS逆变器不同步告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501390010" SPName="微模块UPS逆变器电压超限告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501400010" SPName="微模块UPS逆变器故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501410010" SPName="微模块UPS风扇故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501420010" SPName="微模块UPS熔丝故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501430010" SPName="微模块UPS电池供电告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501440010" SPName="微模块UPS直流电压低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501450010" SPName="微模块UPS系统异常告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501460010" SPName="微模块UPS电池电压低告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501470010" SPName="微模块UPS温度过高告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501480010" SPName="微模块UPS即将停机告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501490010" SPName="微模块UPS温感器故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501500010" SPName="微模块UPS传感器故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501510010" SPName="微模块UPS并机系统故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501520010" SPName="微模块UPS电池组接触器故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501530010" SPName="微模块UPS电池组充电器故障告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501540010" SPName="微模块UPS开关状态" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501550010" SPName="微模块UPS其他告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="231501560010" SPName="微模块UPS输入线电压Uab" SPType="3" Unit="V"/>
+      <Signal SPID="231501570010" SPName="微模块UPS输入线电压Ubc" SPType="3" Unit="V"/>
+      <Signal SPID="231501580010" SPName="微模块UPS输入线电压Uca" SPType="3" Unit="V"/>
+      <Signal SPID="231501590010" SPName="微模块UPS输入A相电压" SPType="3" Unit="V"/>
+      <Signal SPID="231501600010" SPName="微模块UPS输入B相电压" SPType="3" Unit="V"/>
+      <Signal SPID="231501610010" SPName="微模块UPS输入C相电压" SPType="3" Unit="V"/>
+      <Signal SPID="231501620010" SPName="微模块UPS输入A相电流" SPType="3" Unit="A"/>
+      <Signal SPID="231501630010" SPName="微模块UPS输入B相电流" SPType="3" Unit="A"/>
+      <Signal SPID="231501640010" SPName="微模块UPS输入C相电流" SPType="3" Unit="A"/>
+      <Signal SPID="231501650010" SPName="微模块UPS输入频率" SPType="3" Unit="Hz"/>
+      <Signal SPID="231501660010" SPName="微模块UPS旁路A相电压" SPType="3" Unit="V"/>
+      <Signal SPID="231501670010" SPName="微模块UPS旁路B相电压" SPType="3" Unit="V"/>
+      <Signal SPID="231501680010" SPName="微模块UPS旁路C相电压" SPType="3" Unit="V"/>
+      <Signal SPID="231501690010" SPName="微模块UPS旁路频率" SPType="3" Unit="Hz"/>
+      <Signal SPID="231501700010" SPName="设备能耗" SPType="3" Unit="KW"/>
+      <Signal SPID="231501710010" SPName="设备电能" SPType="3" Unit="kwh"/>
+      <Signal SPID="231501720010" SPName="微模块实时PUE" SPType="3"/>
+      <Signal SPID="231501730010" SPName="系统负载率" SPType="3" Unit="%"/>
+      <Signal SPID="221501740010" SPName="微模块交流支路设备通信状态告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="231501750010" SPName="微模块交流支路设备标识" SPType="3"/>
+      <Signal SPID="231501760010" SPName="微模块交流支路设备电压" SPType="3" Unit="V"/>
+      <Signal SPID="231501770010" SPName="微模块交流支路设备电流" SPType="3" Unit="A"/>
+      <Signal SPID="231501780010" SPName="微模块交流支路设备功率" SPType="3" Unit="kW"/>
+      <Signal SPID="231501790010" SPName="微模块交流支路设备电能" SPType="3" Unit="KWH"/>
+      <Signal SPID="221501800010" SPName="微模块交流支路设备断开告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501810010" SPName="微模块监控设备通信状态告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501820010" SPName="微模块主配电设备通信状态告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501830010" SPName="微模块主配电设备A相电压异常告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501840010" SPName="微模块主配电设备B相电压异常告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="221501850010" SPName="微模块主配电设备C相电压异常告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="231501860010" SPName="主路输入A相电压" SPType="3" Unit="V"/>
+      <Signal SPID="231501870010" SPName="主路输入B相电压" SPType="3" Unit="V"/>
+      <Signal SPID="231501880010" SPName="主路输入C相电压" SPType="3" Unit="V"/>
+      <Signal SPID="231501890010" SPName="主路输入线电压AB" SPType="3" Unit="V"/>
+      <Signal SPID="231501900010" SPName="主路输入线电压BC" SPType="3" Unit="V"/>
+      <Signal SPID="231501910010" SPName="主路输入线电压AC" SPType="3" Unit="V"/>
+      <Signal SPID="231501920010" SPName="主路输入A相电流" SPType="3" Unit="A"/>
+      <Signal SPID="231501930010" SPName="主路输入B相电流" SPType="3" Unit="A"/>
+      <Signal SPID="231501940010" SPName="主路输入C相电流" SPType="3" Unit="A"/>
+      <Signal SPID="231501950010" SPName="主路输入A相功率因数" SPType="3"/>
+      <Signal SPID="231501960010" SPName="主路输入B相功率因数" SPType="3"/>
+      <Signal SPID="231501970010" SPName="主路输入C相功率因数" SPType="3"/>
+      <Signal SPID="231501980010" SPName="主路频率" SPType="3" Unit="Hz"/>
+      <Signal SPID="231501990010" SPName="主路输入A相有功功率" SPType="3" Unit="kW"/>
+      <Signal SPID="231502000010" SPName="主路输入B相有功功率" SPType="3" Unit="kW"/>
+      <Signal SPID="231502010010" SPName="主路输入C相有功功率" SPType="3" Unit="kW"/>
+      <Signal SPID="231502020010" SPName="主路输入总功率" SPType="3" Unit="kW"/>
+      <Signal SPID="231502030010" SPName="主路输入A相视在功率" SPType="3" Unit="kVA"/>
+      <Signal SPID="231502040010" SPName="主路输入B相视在功率" SPType="3" Unit="kVA"/>
+      <Signal SPID="231502050010" SPName="主路输入C相视在功率" SPType="3" Unit="kVA"/>
+      <Signal SPID="231502060010" SPName="主路输入总视在功率" SPType="3" Unit="kVA"/>
+      <Signal SPID="231502070010" SPName="主路输入总电能" SPType="3" Unit="KWH"/>
+      <Signal SPID="231502080010" SPName="备用A相电压" SPType="3" Unit="V"/>
+      <Signal SPID="231502090010" SPName="备用B相电压" SPType="3" Unit="V"/>
+      <Signal SPID="231502100010" SPName="备用C相电压" SPType="3" Unit="V"/>
+      <Signal SPID="231502110010" SPName="备用A相电流" SPType="3" Unit="A"/>
+      <Signal SPID="231502120010" SPName="备用B相电流" SPType="3" Unit="A"/>
+      <Signal SPID="231502130010" SPName="备用C相电流" SPType="3" Unit="A"/>
+      <Signal SPID="231502140010" SPName="备用A相功率因数" SPType="3"/>
+      <Signal SPID="231502150010" SPName="备用B相功率因数" SPType="3"/>
+      <Signal SPID="231502160010" SPName="备用C相功率因数" SPType="3"/>
+      <Signal SPID="231502170010" SPName="备路频率" SPType="3" Unit="Hz"/>
+      <Signal SPID="231502180010" SPName="备用A相有功功率" SPType="3" Unit="kW"/>
+      <Signal SPID="231502190010" SPName="备用B相有功功率" SPType="3" Unit="kW"/>
+      <Signal SPID="231502200010" SPName="备用C相有功功率" SPType="3" Unit="kW"/>
+      <Signal SPID="231502210010" SPName="备用总功率" SPType="3" Unit="kW"/>
+      <Signal SPID="231502220010" SPName="备用A相视在功率" SPType="3" Unit="kVA"/>
+      <Signal SPID="231502230010" SPName="备用B相视在功率" SPType="3" Unit="kVA"/>
+      <Signal SPID="231502240010" SPName="备用C相视在功率" SPType="3" Unit="kVA"/>
+      <Signal SPID="231502250010" SPName="备用总视在功率" SPType="3" Unit="kVA"/>
+      <Signal SPID="231502260010" SPName="备用输入总电能" SPType="3" Unit="KWH"/>
     </DeviceType>
     <DeviceType TypeID="000" DeviceHLType="4" DeviceTypeName="局站名称">
       <Signal SPID="420000010010" SPName="局站异常告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
@@ -1933,6 +2771,12 @@
       <Signal SPID="420000030010" SPName="局站预警告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
       <Signal SPID="420000040010" SPName="局站割接告警" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
       <Signal SPID="420000050010" SPName="局站能耗异常" SPType="2" AlarmMeanings="有告警" NormalMeanings="正常"/>
+      <Signal SPID="430000060010" SPName="局站网络设备能耗" SPType="3" Unit="KWH"/>
+      <Signal SPID="430000070010" SPName="局站空调设备能耗" SPType="3" Unit="KWH"/>
+      <Signal SPID="430000080010" SPName="局站总能耗" SPType="3" Unit="KWH"/>
+      <Signal SPID="430000090010" SPName="局站实时能耗" SPType="3" Unit="PUE"/>
+      <Signal SPID="410000100010" SPName="局站实时能耗异常" SPType="1" AlarmMeanings="过高" NormalMeanings="正常" Unit="PUE" SourceSPID="231200320010" SourceSPName="机房实时能耗"/>
+      <Signal SPID="430000110010" SPName="局站其他设备能耗" SPType="3" Unit="KWH"/>
     </DeviceType>
   </DeviceTypeList>
 </StdSPDic>

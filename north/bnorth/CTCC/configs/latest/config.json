@@ -11,7 +11,7 @@
             "SCwsdlName": "sc.wsdl"
         },
         "webConf": {
-            "commandList": ["LOGIN", "SUREADY", "ASK_SCHEMECONFIG", "ASK_FACTORYCONFIG", "SEND_FACTORYCONFIG", "SEND_ALARM"],
+            "commandList": ["LOGIN", "SUREADY", "ASK_SCHEMECONFIG", "ASK_FACTORYCONFIG", "SEND_FACTORYCONFIG", "SEND_ALARM", "SEND_SMARTDOOR", "SEND_DOOREVENT", "SEND_SMARTDOORUSER"],
             "debugInterval": 5
         },
         "fileConf": {
@@ -50,5 +50,14 @@
         "reUploadInterval": 30,
         "uploadInterval": 20,
         "bufferInterval": 10
+    },
+    "dacConf": {
+        "cardType": 4,
+        "cardCycle_s": 1,
+        "eventCycle_ms": 1000,
+        "defaultTimeGroup": 1,
+        "defaultUser": "admin",
+        "defaultPwd": "123456",
+        "deviceHLTypes": [160]
     }
 }

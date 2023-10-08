@@ -172,6 +172,7 @@ std::shared_ptr<UserData> HNEPServer::GetData(const std::shared_ptr<UserData>& r
 std::shared_ptr<UserData> HNEPServer::SetPoint(const std::shared_ptr<UserData>& req) {
   SetPointInfo reqInfo;
   req->GetObject(reqInfo);
+  Info("bnorth:{}:{}", __FUNCTION__, req->Data());
   if (reqInfo.Values.devices.empty()) return nullptr;
 
   SetPointAckInfo respInfo;

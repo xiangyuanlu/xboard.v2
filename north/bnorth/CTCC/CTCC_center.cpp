@@ -30,8 +30,10 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   m_resourceMgr = std::make_shared<CTCCResourceMgr>();
   m_ruleMgr = std::make_unique<CTCCRuleDispatch>();
   m_alarmMgr = std::make_unique<BAlarmMgr>();
+  m_dacMgr = std::make_unique<CTCCDacMgr>();
 
   m_context.spotCache = &m_spotCache;
+  m_context.dacMgr = m_dacMgr.get();
   m_context.cfg = m_cfg.get();
   m_context.resourceMgr = m_resourceMgr.get();
   m_context.clientMgr = m_clientMgr.get();
@@ -39,7 +41,9 @@ int CTCCCenter::InitNorth(INorthPlatform* pl) {
   m_context.storageMgr = m_storageMgr.get();
   m_context.alarmMgr = m_alarmMgr.get();
 
-  if (!m_resourceMgr->Init(&m_context)) return CONFIG_ERROR;
+  if (!m_resourceMgr->Init(&m_context) || !m_dacMgr->Init(&m_context)) return CONFIG_ERROR;
+  m_dacMgr->SetAdvanceSouthFunc(
+      [pl](const std::string& req, std::string& resp) { return pl->AdvanceRPCSouth(req, resp); });
   m_alarmMgr->Init(m_pl);
   m_apiHelper.Init(&m_context);
   m_ruleMgr->Init(&m_context);
@@ -250,11 +254,12 @@ void CTCCCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
       m_spotCache.SetSpotAlarm(eventInfo->resourceId, 0);
       break;
     default:
+      Error("bnorth: unresolvable event state={} guid={}, skip to upload", eventInfo->state.status, eventInfo->guid);
       return;
   }
   auto alarmInfo = ctcc_util::EventInfo2TAlarmInfo(eventInfo, m_cfg->localInfoConf.SUID);
   if (nullptr == alarmInfo) {
-    Error("bnorth: unresolvable event ruleID:{}, skip to upload", eventInfo->ruleId);
+    Error("bnorth: unresolvable event ruleID:{},reID={} skip to upload", eventInfo->ruleId, eventInfo->resourceId);
     return;
   }
   m_clientMgr->DispatchAlarm(alarmInfo);
@@ -315,11 +320,13 @@ bool CTCCCenter::InitModule() {
   if (!m_resourceMgr->LoadStdOptionFile(stdOptionFile)) return false;
 
   initialized = true;
+
   return true;
 }
 
 bool CTCCCenter::Stop() {
   m_server->Stop();
+  m_dacMgr->Stop();
   //全部交由m_context清理
   m_context.Clear();
 

@@ -45,8 +45,8 @@ class ResourceHandler {
   //获取设备信息
   bool GetDevice(const std::string& thirdDid, IDeviceContainer<U>& deviceContainer);
 
-  //更新设备信息
-  bool SetDevice(const std::string& thirdDid, IDeviceEditor<U>& deviceEditor);
+  //更新设备以及其所有测点信息
+  bool SetDevice(const std::string& thirdDid, IDeviceEditor<T, U>& deviceEditor);
 
   bool Empty();
 
@@ -176,12 +176,12 @@ bool ResourceHandler<T, U>::GetDevice(const std::string& thirdDid, IDeviceContai
   return deviceContainer.LoadDevice(deviceIt->second.deviceData);
 }
 
-//设置设备信息
+//更新设备以及其所有测点信息
 template <typename T, typename U>
-bool ResourceHandler<T, U>::SetDevice(const std::string& thirdDid, IDeviceEditor<U>& deviceEditor) {
+bool ResourceHandler<T, U>::SetDevice(const std::string& thirdDid, IDeviceEditor<T, U>& deviceEditor) {
   std::lock_guard<std::shared_mutex> locker(m_resMtx);
   auto& device = m_thirdDid2device[thirdDid];
-  deviceEditor.SetDevice(device.deviceData);
+  deviceEditor.SetDevice(device);
 
   OnDeviceUpdated(device);
   return true;

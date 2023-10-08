@@ -11,6 +11,8 @@ bool CTCCSpotData::LoadAll(
     const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>> &nodes) {
   nlohmann::json alarmJs;
   nlohmann::json storageJs;
+  int alarmRuleCount = 0;
+  int storageRuleCount = 0;
   for (auto &deviceSpotIt : nodes) {
     for (auto &spotIt : deviceSpotIt.second.spotProxys) {
       CTCCResourceData spotData;
@@ -25,17 +27,20 @@ bool CTCCSpotData::LoadAll(
           !spotData.spotAttr.Operator.empty() && spotData.spotAttr.StartDelay >= 0 && spotData.spotAttr.EndDelay >= 0) {
         CTCCRuleDispatch::Resource2AlarmRule(spotData, alarmRule);
         AlarmDataConvert::BitchBAlarmRule2Json(alarmRule, alarmJs);
+        alarmRuleCount++;
       }
 
       if (!spotData.spotAttr.AbsoluteVal.empty() || !spotData.spotAttr.RelativeVal.empty() ||
           spotData.spotAttr.Period >= 0) {
         CTCCRuleDispatch::Resource2StorageRule(spotData, stoargeRule);
         StorageDataConvert::BitchBStorage2Json(stoargeRule, storageJs);
+        storageRuleCount++;
       }
     }
   }
   strAlarmRule = alarmJs.dump();
   strStorageRule = storageJs.dump();
+  Info("bnorth:alarm rule count:{},stoarge rule count:{}", alarmRuleCount, storageRuleCount);
   return true;
 }
 

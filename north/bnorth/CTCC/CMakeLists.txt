@@ -28,6 +28,14 @@ target_sources(${TARGET_NAME} PRIVATE
 ./ctcc_storage/ctcc_storage_multiple.cpp
 ./ctcc_storage/ctcc_storage_mgr.cpp
 ./ctcc_file/ctcc_file_xml.cpp
+
+./ctcc_dac/ctcc_dac_convert.cpp
+./ctcc_dac/ctcc_dac_id_map.cpp
+./ctcc_dac/ctcc_card_mgr.cpp
+./ctcc_dac/ctcc_dac_mgr.cpp
+
+../common/smartdoor/dac_mgr.cpp
+../common/smartdoor/http/http_dac.cpp
 )
 
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -42,7 +50,15 @@ target_include_directories(${TARGET_NAME} PRIVATE
 "${CMAKE_CURRENT_LIST_DIR}/../common" #B接口公共部分目录
 )
 
+include(TargetArch)
+target_architecture(output_var)
+if(output_var MATCHES "armv5")
+set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/CTCC/libs")
+else()
+set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")
+endif()
+
 # 打包用
-  set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/CTCC/libs")
+# set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/package/CTCC/libs")
 # 调试用
 #set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")

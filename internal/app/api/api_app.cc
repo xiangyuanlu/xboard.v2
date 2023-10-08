@@ -33,10 +33,10 @@ using google::protobuf::Empty;
 using google::protobuf::stringpiece_internal::StringPiece;
 using google::protobuf::util::JsonStringToMessage;
 using google::protobuf::util::MessageToJsonString;
-using internal::pkg::proto::collect::BatchDisableSubstitutesRequest;
-using internal::pkg::proto::collect::BatchEnableSubstitutesRequest;
-using internal::pkg::proto::collect::BatchUpdateSubstitutesRequest;
-using internal::pkg::proto::collect::BatchUpdateSubstitutesResponse;
+using internal::pkg::proto::substitute::BatchDisableSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchEnableSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchUpdateSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchUpdateSubstitutesResponse;
 using internal::pkg::proto::collect::BoardList;
 using internal::pkg::proto::collect::GetConfigUiReq;
 using internal::pkg::proto::collect::GetConfigUiResp;
@@ -2647,11 +2647,6 @@ void ApiApp::PostUpdateSubtitute(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
     return;
   }
-  if (!sts.ok()) {
-    Error("{} Json format error :{}", __FUNCTION__, body.toString());
-    sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
-    return;
-  }
 
   //调用业务接口
   CommonMsg response;
@@ -2661,13 +2656,12 @@ void ApiApp::PostUpdateSubtitute(const handy::HttpConnPtr &conn) {
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
-  }
+  } 
 
-  //成功则构造返回值
-  std::string json;
-  MessageToJsonString(response, &json);
-  sendOK(conn, json);
+  //成功则返回请求值
+  sendOK(conn,body.toString());
 }
+
 void ApiApp::PostEnableSubtitute(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
   auto app = getCollectApp();
@@ -2702,6 +2696,7 @@ void ApiApp::PostEnableSubtitute(const handy::HttpConnPtr &conn) {
   MessageToJsonString(response, &json);
   sendOK(conn, json);
 }
+
 void ApiApp::PostDisableSubtitute(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
   auto app = getCollectApp();

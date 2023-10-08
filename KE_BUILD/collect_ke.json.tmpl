@@ -26,7 +26,6 @@
 		"protocol_path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/protocol",
 		"plugin_path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xboard/plugins",
 		"virtual_path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/limit",
-		"substitute_path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/substitute/substitute.json",
 		"lua_extra_library": "",
 		"break_off_value": "-",
 		"failQueue": {
@@ -44,7 +43,7 @@
 			"alarm": 1,
 			"config": 100
 		},
-		"repeat_push_interval": "5"
+		"repeat_push_interval": "5",
 	},
 	"datatransit": {
 		"local": {
@@ -66,20 +65,23 @@
 		"eventTopic": "event",
 		"pushInterval": 60
 	},
-	
+	"substitute": { 
+		"path":"@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/substitute/substitute.json",
+		"persist":false
+	},
 	"north_nats":{
-    "target": " {{- if exists "/service/serviceHost" }}
-                {{- $addrs := split (getv "/service/serviceHost") "," -}}
-                {{- range $i, $addr := $addrs -}}
-                {{- if $i }},{{ end -}}
-                nats://{{ $addr }}:{{ getv "/xanole/nats_port" "6882"}}
-                {{- end }}
-                {{- else }}
-                nats://127.0.0.1:{{ getv "/xanole/nats" "6882"}}
-                {{- end}}",
-    "guid":"127.0.0.1:{{getv "/xbroker.v2/envoyproxy1" "6950"}}",
-	"id":"12345",
-	"name":"nats-conf",
-	"protocol":"nats"
+		"target": " {{- if exists "/service/serviceHost" }}
+					{{- $addrs := split (getv "/service/serviceHost") "," -}}
+					{{- range $i, $addr := $addrs -}}
+					{{- if $i }},{{ end -}}
+					nats://{{ $addr }}:{{ getv "/xanole/nats_port" "6882"}}
+					{{- end }}
+					{{- else }}
+					nats://127.0.0.1:{{ getv "/xanole/nats" "6882"}}
+					{{- end}}",
+		"guid":"127.0.0.1:{{getv "/xbroker.v2/envoyproxy1" "6950"}}",
+		"id":"12345",
+		"name":"nats-conf",
+		"protocol":"nats"
   }
 }

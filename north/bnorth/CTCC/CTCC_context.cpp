@@ -4,6 +4,7 @@ namespace xbrother {
 namespace xboard {
 
 void CTCCContext::Clear() {
+  dacMgr->Clear();
   spotCache->Clear();
   resourceMgr->Clear();
   storageMgr->Clear();

@@ -146,6 +146,12 @@ void CTCCServer::InitRoute() {
                      std::bind(&CTCCServer::SetSUReboot, this, std::placeholders::_1));
   m_router->AddRoute("GET_SORESINFO", {"GET_SORESINFO_ACK", "1104"},
                      std::bind(&CTCCServer::GetSOResInfo, this, std::placeholders::_1));
+  m_router->AddRoute("GET_SMARTDOOR", {"GET_SMARTDOOR_ACK", "1201"},
+                     std::bind(&CTCCServer::GetSmartDoor, this, std::placeholders::_1));
+  m_router->AddRoute("SET_SMARTDOOR", {"SET_SMARTDOOR_ACK", "1203"},
+                     std::bind(&CTCCServer::SetSmartDoor, this, std::placeholders::_1));
+  m_router->AddRoute("GET_SMARTDOORUSER", {"GET_SMARTDOORUSER_ACK", "1209"},
+                     std::bind(&CTCCServer::GetSmartDoorUser, this, std::placeholders::_1));
 }
 
 void CTCCServer::InitMessageProxy() {
@@ -158,6 +164,7 @@ void CTCCServer::InitMessageProxy() {
 
 std::shared_ptr<UserData> CTCCServer::SetSCIP(const std::shared_ptr<UserData>& req) {
   SetSCIPInfo reqInfo;
+  Info("bnorth:{} Info\n{}", __FUNCTION__, req->Data());
   req->GetObject(reqInfo);
 
   CommonACKInfo respInfo;
@@ -208,6 +215,7 @@ std::shared_ptr<UserData> CTCCServer::GetSchemeConfig(const std::shared_ptr<User
 
 std::shared_ptr<UserData> CTCCServer::SetSchemeConfig(const std::shared_ptr<UserData>& req) {
   SUIDInfo reqInfo;
+  Info("bnorth:{} Info\n{}", __FUNCTION__, req->Data());
   req->GetObject(reqInfo);
   CommonACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
@@ -246,6 +254,7 @@ std::shared_ptr<UserData> CTCCServer::GetFactoryConfig(const std::shared_ptr<Use
 
 std::shared_ptr<UserData> CTCCServer::SetFactoryConfig(const std::shared_ptr<UserData>& req) {
   FactoryConfigInfo reqInfo;
+  Info("bnorth:{} Info\n{}", __FUNCTION__, req->Data());
   req->GetObject(reqInfo);
   SetFactoryConfigACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
@@ -304,6 +313,7 @@ std::shared_ptr<UserData> CTCCServer::GetSPConfigOption(const std::shared_ptr<Us
 
 std::shared_ptr<UserData> CTCCServer::SetSPConfigOption(const std::shared_ptr<UserData>& req) {
   SetConfigOptionInfo reqInfo;
+  Info("bnorth:{} Info\n{}", __FUNCTION__, req->Data());
   req->GetObject(reqInfo);
   if (reqInfo.Values.devices.empty()) return nullptr;
   SetConfigOptionACKInfo respInfo;
@@ -396,6 +406,7 @@ std::shared_ptr<UserData> CTCCServer::GetActiveAlarm(const std::shared_ptr<UserD
 
 std::shared_ptr<UserData> CTCCServer::SetRMCtrlCmd(const std::shared_ptr<UserData>& req) {
   SetRMCtrlCmdInfo reqInfo;
+  Info("bnorth:{} Info\n{}", __FUNCTION__, req->Data());
   req->GetObject(reqInfo);
   if (reqInfo.Values.devices.empty()) return nullptr;
 
@@ -416,9 +427,14 @@ std::shared_ptr<UserData> CTCCServer::SetRMCtrlCmd(const std::shared_ptr<UserDat
           DOContainer spotContainer;
           if (!m_context->resourceMgr->GetSpot(deviceTSemaphores.ID, t_Semaphore.SPID, spotContainer)) {
             errCause = EnmuFailure::SPID_ERROR;
-          } else {
-            CTCCCenter::GetInstance().Control(spotContainer.GetResourceID(), spotContainer.GetDOValue(), errCause);
+            break;
           }
+          if (spotContainer.GetEnumType() != EnumType::DO) {
+            errCause = EnmuFailure::CTRL_PARA_ERROR;
+            break;
+          }
+          CTCCCenter::GetInstance().Control(spotContainer.GetResourceID(),
+                                            spotContainer.GetDOValue(t_Semaphore.MeasuredVal), errCause);
         } break;
         //遥调,使用值
         case EnumType::AO: {
@@ -429,6 +445,10 @@ std::shared_ptr<UserData> CTCCServer::SetRMCtrlCmd(const std::shared_ptr<UserDat
           AOContainer spotContainer;
           if (!m_context->resourceMgr->GetSpot(deviceTSemaphores.ID, t_Semaphore.SPID, spotContainer)) {
             errCause = EnmuFailure::SPID_ERROR;
+            break;
+          }
+          if (spotContainer.GetEnumType() != EnumType::AO) {
+            errCause = EnmuFailure::CTRL_PARA_ERROR;
             break;
           }
           if (t_Semaphore.MeasuredVal == BNORTH_SPOTVALUE_DELETED || t_Semaphore.MeasuredVal == BNORTH_SPOTVALUE_INIT) {
@@ -495,6 +515,7 @@ std::shared_ptr<UserData> CTCCServer::SetSUFtp(const std::shared_ptr<UserData>& 
     return nullptr;
   }
   SetFTPInfo reqInfo;
+  Info("bnorth:{} Info\n{}", __FUNCTION__, req->Data());
   req->GetObject(reqInfo);
   CommonACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
@@ -518,6 +539,7 @@ std::shared_ptr<UserData> CTCCServer::SetSUFtp(const std::shared_ptr<UserData>& 
 
 std::shared_ptr<UserData> CTCCServer::SetTime(const std::shared_ptr<UserData>& req) {
   SetTimeInfo reqInfo;
+  Info("bnorth:{} Info\n{}", __FUNCTION__, req->Data());
   req->GetObject(reqInfo);
 
   CommonACKInfo respInfo;
@@ -588,6 +610,7 @@ std::shared_ptr<UserData> CTCCServer::GetSUInfo(const std::shared_ptr<UserData>&
 
 std::shared_ptr<UserData> CTCCServer::SetSUReboot(const std::shared_ptr<UserData>& req) {
   SUIDInfo reqInfo;
+  Info("bnorth:{} Info\n{}", __FUNCTION__, req->Data());
   req->GetObject(reqInfo);
 
   CommonACKInfo respInfo;
@@ -605,6 +628,66 @@ std::shared_ptr<UserData> CTCCServer::SetSUReboot(const std::shared_ptr<UserData
 }
 
 std::shared_ptr<UserData> CTCCServer::GetSOResInfo(const std::shared_ptr<UserData>& req) { return nullptr; }
+
+//获取所有门配置信息
+std::shared_ptr<UserData> CTCCServer::GetSmartDoor(const std::shared_ptr<UserData>& req) {
+  GetSmartDoorAckInfo respInfo;
+  respInfo.SUID = m_context->cfg->localInfoConf.SUID;
+
+  DeviceList<SmartDoorDevice> deviceList;
+  auto ret = m_context->dacMgr->GetAllDoor(deviceList);
+  if (SUCCESS_X == ret) {
+    respInfo.Result = EnumResult::SUCCESS;
+    respInfo.Values = deviceList;
+  } else {
+    respInfo.Result = EnumResult::FAILURE;
+    respInfo.FailureCause = getErrMsg(ret);
+    // todo 区分错误类型
+    respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
+  }
+
+  return std::make_shared<UserData>(respInfo);
+}
+
+std::shared_ptr<UserData> CTCCServer::SetSmartDoor(const std::shared_ptr<UserData>& req) {
+  //门禁控制、加删卡等，指定客户端去订阅结果回调
+  SetSmartDoorInfo reqInfo;
+  Info("bnorth:{} Info\n{}", __FUNCTION__, req->Data());
+  req->GetObject(reqInfo);
+
+  SetSmartDoorAckInfo respInfo;
+  respInfo.SUID = reqInfo.SUID;
+  respInfo.ActionID = reqInfo.ActionID;
+  respInfo.DeviceID = reqInfo.Device.ID;
+  if (m_context->dacMgr->SetSmartDoor(reqInfo)) {
+    respInfo.Result = EnumResult::SUCCESS;
+  } else {
+    respInfo.Result = EnumResult::FAILURE;
+    respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
+    respInfo.FailureCause = "SmartDoor params error";
+  }
+
+  return std::make_shared<UserData>(respInfo);
+}
+
+std::shared_ptr<UserData> CTCCServer::GetSmartDoorUser(const std::shared_ptr<UserData>& req) {
+  //获取门禁授权信息，指定客户端去订阅结果回调
+  GetSmartDoorUserInfo reqInfo;
+  req->GetObject(reqInfo);
+
+  GetSmartDoorUserAckInfo respInfo;
+  respInfo.SUID = reqInfo.SUID;
+  respInfo.ActionID = reqInfo.ActionID;
+  respInfo.DeviceID = reqInfo.DeviceID;
+  if (m_context->dacMgr->GetSmartDoorUser(reqInfo)) {
+    respInfo.Result = EnumResult::SUCCESS;
+  } else {
+    respInfo.Result = EnumResult::FAILURE;
+    respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
+  }
+
+  return std::make_shared<UserData>(respInfo);
+}
 
 }  // namespace xboard
 }  // namespace xbrother

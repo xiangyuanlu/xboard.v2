@@ -13,6 +13,7 @@
 #include "log/log.h"
 #include "protocol/http_command.h"
 #include "spot_value_manager.h"
+
 using defer = std::shared_ptr<void>;
 HttpCommandExecutor::HttpCommandExecutor() {
   periodCommandHandler_ = std::make_unique<PeriodCommandHandler>();
@@ -26,7 +27,9 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
 
   auto& spotList = command.spots_;
   if (spotList.size() < 1) return 0;                                 //此命令无测点数据
+  auto httpCmd = dynamic_cast<HttpCommand*>(&command);
   if (command.command_type_ == CommandType::WriteCommand) return 0;  //写命令不推送测点
+
   std::variant<int64_t, double, std::string> result;
   unsigned char* buffer = command.response_->buf.data();
   int size = command.response_->buf.size();
@@ -62,7 +65,10 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         break;
       }
       auto spotParse = std::dynamic_pointer_cast<BinarySpotParser>(spot->spot_parser_);
-      spotParse->RecaculateParam(0, size);
+      if (spotParse != nullptr) {
+        spotParse->RecaculateParam(0, size);
+      }
+      httpCmd->UpdateReqParams(spot->resource_id, buffer, size);
       if (spot->spot_parser_->Parse(buffer, size, result)) {
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
         spot->lastValue_ = result;
@@ -82,7 +88,6 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         sts_publish = XbrotherStatus::ErrorData;
         parseFailed = true;
       }
-
     } while (0);
 
     std::string valTxt;
@@ -97,7 +102,6 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         valTxt = std::get<2>(result);
         break;
     }
-
     valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
   }
   if (valList.size() > 0) {
@@ -265,8 +269,13 @@ CommandStatus HttpCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   if (command.command_type_ == ReadCommand) {
     resp = cli->get(req, 30);
   } else {
-    auto requst = std::dynamic_pointer_cast<HttpRequestPacket>(command.request_);
-    resp = cli->post(req, requst->body_, 30);
+    auto httpCmd = dynamic_cast<HttpCommand*>(&command);
+    if (httpCmd->GetReqMethod() == HttpType::TGet) {
+      resp = cli->get(req, 30);
+    } else {
+      auto requst = std::dynamic_pointer_cast<HttpRequestPacket>(command.request_);
+      resp = cli->post(req, requst->body_, 30);
+    }
   }
 
   if (resp.status != 200) {

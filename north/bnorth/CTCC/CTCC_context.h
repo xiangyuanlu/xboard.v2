@@ -6,6 +6,7 @@
 #include "CTCC_rule_dispatch.h"
 #include "CTCC_server.h"
 #include "alarm/b_alarm_mgr.h"
+#include "ctcc_dac/ctcc_dac_mgr.h"
 #include "ctcc_resource/CTCC_resource_mgr.h"
 #include "resource/spot_cache.h"
 #include "src/b_ftp_mgr.h"
@@ -29,11 +30,12 @@ class CTCCContext {
         storageMgr(nullptr),
         ftpServerMgr(nullptr),
         server(nullptr),
-        clientMgr(nullptr) {}
+        clientMgr(nullptr),
+        dacMgr(nullptr) {}
 
   CTCCContext(CTCCConf* incfg, SpotCache* inspotCache, CTCCResourceMgr* inresourceMgr, CTCCRuleDispatch* inruleMgr,
               BAlarmMgr* inalarmMgr, StorageMgr* instorageMgr, BFtpServerMgr* inftpServerMgr, CTCCServer* inserver,
-              CTCCClientCenter* inclientMgr)
+              CTCCClientCenter* inclientMgr, CTCCDacMgr* indacMgr)
       : cfg(incfg),
         spotCache(inspotCache),
         resourceMgr(inresourceMgr),
@@ -42,7 +44,8 @@ class CTCCContext {
         storageMgr(instorageMgr),
         ftpServerMgr(inftpServerMgr),
         server(inserver),
-        clientMgr(inclientMgr) {}
+        clientMgr(inclientMgr),
+        dacMgr(indacMgr) {}
 
   CTCCConf* cfg;                 //配置
   SpotCache* spotCache;          //测点
@@ -55,6 +58,7 @@ class CTCCContext {
 
   CTCCServer* server;           //服务端
   CTCCClientCenter* clientMgr;  //客户端
+  CTCCDacMgr* dacMgr;           //门禁控制器管理
 
  protected:
   void Clear();

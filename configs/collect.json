@@ -21,7 +21,6 @@
         "alp_protocol_path": "/xbrother/app/xtemplate/protocol",
         "plugin_path": "/xbrother/app/xtemplate/plugins",
         "virtual_path": "/xbrother/data/limit",
-        "substitute_path": "/xbrother/data/substitute/substitute.json",
         "lua_extra_library": "",
         "break_off_value": "-",
         "collect_rule": "",
@@ -61,5 +60,9 @@
         "valueTopic": "value",
         "eventTopic": "event",
         "pushInterval": 60
+    },
+    "substitute": {
+        "path": "/xbrother/data/substitute/substitute.json",
+        "persist": false
     }
 }

@@ -104,16 +104,16 @@ void CTCCClientCenter::ProcessCurrAlarms() {
         if (!alarmDirty.empty()) {
           //用于减少检查时间
           std::size_t currNum = 1, dirtySize = alarmDirty.size();
-          std::string SerialNos;
+          std::string IDs;
           for (auto& alarmPtr : alarmInfos) {
             if (currNum > dirtySize) break;
-            if (alarmDirty.end() != alarmDirty.find(alarmPtr->SerialNo)) {
-              SerialNos = SerialNos + ' ' + alarmPtr->SerialNo;
+            if (alarmDirty.end() != alarmDirty.find(alarmPtr->localID)) {
+              IDs = IDs + ' ' + alarmPtr->localID;
               AddNewFailedAlarm(alarmPtr);
               currNum++;
             }
           }
-          Info("bnorth: add {} alarms to failed queue, SerialNo:{}", dirtySize, SerialNos);
+          Info("bnorth: add {} alarms to failed queue, IDs:{}", dirtySize, IDs);
         }
       }
     }
@@ -171,8 +171,9 @@ void CTCCClientCenter::CheckExpiredAlarms() {
     for (auto alarmIt = m_failedAlarmQueue.rbegin(); alarmIt != m_failedAlarmQueue.rend(); alarmIt++) {
       auto alarmPtr = *alarmIt;
       auto timeHour = GetTimeSpent(alarmPtr->StartTime, 'H');
+      //如果队尾的告警累计时间小于阈值，则队列中所有告警时间一定小于阈值，直接跳出
       if (timeHour < m_context->cfg->alarmConf.unreportedRetentionHour) break;
-      Info("bnorth: alarm {} stored {}/{}(max) hours will be discarded", alarmPtr->SerialNo, timeHour,
+      Info("bnorth: alarm {} stored {}/{}(max) hours will be discarded", alarmPtr->localID, timeHour,
            m_context->cfg->alarmConf.unreportedRetentionHour);
       popSize++;
     }
@@ -214,7 +215,7 @@ void CTCCClientCenter::CheckFailedAlarms() {
     //检查是否还有客户端在使用,有则重新添加到队头
     bool reservedFlag = false;
     for (auto& clientIt : m_id2client) {
-      if (clientIt.second->AlarmReserved(alarmInfo->SerialNo)) {
+      if (clientIt.second->AlarmReserved(alarmInfo->localID)) {
         reservedFlag = true;
         break;
       }
@@ -228,16 +229,16 @@ void CTCCClientCenter::CheckFailedAlarms() {
 //为防止雪崩场景，添加新的告警时就检查是否需要丢弃队尾告警
 void CTCCClientCenter::AddNewFailedAlarm(std::shared_ptr<TAlarmInfo>& alarmInfo) {
   int currSize;
-  std::string lastSerialNo;
+  std::string lastLocalID;
   {
     std::lock_guard<std::mutex> lock(m_queueMtx);
     m_failedAlarmQueue.push_front(alarmInfo);
     currSize = m_failedAlarmQueue.size();
-    lastSerialNo = m_failedAlarmQueue.back()->SerialNo;
+    lastLocalID = m_failedAlarmQueue.back()->localID;
   }
   if (currSize > m_context->cfg->alarmConf.unreportedMaxCount) {
     Info("bnorth: failed alarm queue is about to exceed {}, discard the last alarm {}",
-         m_context->cfg->alarmConf.unreportedMaxCount, lastSerialNo);
+         m_context->cfg->alarmConf.unreportedMaxCount, lastLocalID);
     DiscardBackAlarm(1);
     for (auto& clientIt : m_id2client) {
       clientIt.second->OnFailedQueuePop(1);
@@ -253,7 +254,7 @@ void CTCCClientCenter::DiscardBackAlarm(std::size_t num) {
   for (std::size_t i = 0; i < num; ++i) {
     auto& alarmInfo = m_failedAlarmQueue.back();
     for (auto& clientIt : m_id2client) {
-      clientIt.second->MarkAlarmNoUsed(alarmInfo->SerialNo);
+      clientIt.second->MarkAlarmNoUsed(alarmInfo->localID);
     }
     m_failedAlarmQueue.pop_back();
   }

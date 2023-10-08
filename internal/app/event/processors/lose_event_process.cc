@@ -37,10 +37,16 @@ int LostEventProcess::Process(const SpotValue& spot) {
     baseInfo.status = Status::Recover;
   }
 
+  //没有事件则直接返回
+  if (!errorEvent && !reCover) return RETURE_FINISH;
+
   AssemblyInfo::AssemblyLoseEventInfo(spot, eventInfo, baseInfo);
 
-  //没有事件则直接返回
-  if (errorEvent && reCover) return RETURE_FINISH;
+  if (eventInfo.resourceInfo.deviceID.empty()) {
+    //设备ID意外为空，直接返回
+    return RETURE_FINISH;
+  }
+
   m_lastValue = spot;
 
   if (errorEvent) {

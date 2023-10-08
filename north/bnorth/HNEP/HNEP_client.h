@@ -79,6 +79,8 @@ class HNEPClient : public BClient, public FailedAlarmRecorder {
 
   void WaitReconnect();
 
+  void UploadFailedAlarms();
+
   void SendDevConfData();
 
   void OnRequestSuccess();

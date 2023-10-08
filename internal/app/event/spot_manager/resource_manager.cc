@@ -1,10 +1,8 @@
-//已知缺陷：使用rapidjson，如果数据格式错误将直接导致断言失败崩溃
-// TODO:考虑使用<nlohmann/json.hpp>库替换
+
 #include "resource_manager.h"
 
 #include <unistd.h>
 
-#include <OpenXLSX.hpp>
 #include <nlohmann/json.hpp>
 
 #include "pkg/util/log/log.h"
@@ -145,13 +143,29 @@ bool ResourceManager::GetSpotByDevice(const std::string& deviceID, std::vector<s
 }
 void ResourceManager::OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) {
   for (int i = 0, size = resource_ids->resource_id_size(); i < size; ++i) {
-    auto it = m_mapSpotToDeviceInfo.find(resource_ids->resource_id(i));
-    if (it != m_mapSpotToDeviceInfo.end()) {
-      m_mapSpotToDeviceInfo.erase(it);
+    std::string deviceID = resource_ids->resource_id(i);
+    auto itSpot = m_mapSpotToDeviceInfo.find(resource_ids->resource_id(i));
+    if (itSpot != m_mapSpotToDeviceInfo.end()) {
+      m_mapSpotToDeviceInfo.erase(itSpot);
+    }
+
+    auto itDevice = m_mapDeviceToSpot.find(deviceID);
+    if (itDevice != m_mapDeviceToSpot.end()) {
+      for (auto& spID : itDevice->second) {
+        auto itSubSpot = m_mapSpotToDeviceInfo.find(spID);
+        if (itSubSpot != m_mapSpotToDeviceInfo.end()) {
+          m_mapSpotToDeviceInfo.erase(itSubSpot);
+        }
+      }
+      m_mapDeviceToSpot.erase(itDevice);
     }
   }
+  Info("DevicesDeleted success");
 }
-void ResourceManager::OnDevicesUpdate(const std::shared_ptr<nlohmann::json>& resources) {}
+void ResourceManager::OnDevicesUpdate(const std::shared_ptr<nlohmann::json>& resources) {
+  ParseResource(*resources);
+  Info("DevicesUpdate success");
+}
 void ResourceManager::OnTemplatesUpdate(const std::shared_ptr<TemplateIDs>& templateIDs) {}
 
 }  // namespace xboard

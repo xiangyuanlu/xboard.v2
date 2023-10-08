@@ -179,8 +179,21 @@ install: deploy_env
 	sed -i 's#^MAINPATH=.*#MAINPATH=$(shell realpath $(shell pwd))#' bin/xboardConsole
 	sed -i 's#@RUNTIME_ROOTFS@#$(RUNTIME_ROOTFS)#g' bin/xboardConsole
 	sed -i 's#@LOGPATH@#$(RUNTIME_ROOTFS)/opt/log#g' config/xboard.json
-	
-	
+
+	##Node role
+	SERVER_ROLE=0
+	SERVER_INDEX=0
+	if [ -v SERVICE_HOSTS ] && [ -v LOCAL_HOST ]; then \
+		IFS=',' read -ra nodes <<< "$SERVICE_HOSTS" ;  \
+		for  item  in "${nodes[@]}"; do \
+			if [[ "$LOCAL_HOST" == "$item" ]]; then \
+				SERVER_ROLE=$SERVER_INDEX; \
+			fi; \
+			SERVER_INDEX=$((SERVER_INDEX+1)); \
+		done ;\
+	fi;
+	sed -i 's#INSTALL_SERVER_NODE#$(SERVER_ROLE)#g' config/env.json
+
 	##代理
 	cp -rf ./config/xboard.toml $(RUNTIME_ROOTFS)/etc/confd/conf.d/xboard.toml
 	$(call env_exchange,$(RUNTIME_ROOTFS)/etc/confd/conf.d/xboard.toml)
@@ -196,10 +209,12 @@ install: deploy_env
 	cp -rf ./libsystem_$(PLATFORM)/* $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)
 
 	## rootless and user install rootfs ,using patchelf cmd, and would modify bin file
-	if [ ! -e "/opt/data/glusterfsdata" ]; then \
-		patchelf --set-interpreter $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)/ld-linux-x86-64.so.2  ./bin/xboard.v2; \
-		patchelf --set-rpath $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM) ./bin/xboard.v2; \
-	fi
+	if [ $(RUNTIME_ROOTLESS) ]; then \
+		if [[ "$(RUNTIME_ROOTLESS)" = "true" ]]; then \
+			patchelf --set-interpreter $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)/ld-linux-x86-64.so.2  ./bin/xboard.v2; \
+			patchelf --set-rpath $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM) ./bin/xboard.v2; \
+		fi; \
+	fi;
 
 	##安装服务monit配置
 	if ([[ "$(PLATFORM)" = "embedded" ]]); then \

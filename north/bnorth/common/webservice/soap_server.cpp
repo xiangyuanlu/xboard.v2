@@ -96,7 +96,8 @@ bool SoapServer::StartHttpServer() {
 
   //禁止访问静态资源
   m_http_server->set_download_check([this](cinatra::request &req, cinatra::response &res) {
-    Error("bnorth: unauthorized access to 0.0.0.0:/{}", req.get_res_path());
+    Error("bnorth:{} unauthorized access to 0.0.0.0:{}/{}", GetRequestIP(req), m_serverOption->port,
+          req.get_res_path());
     return false;
   });
 

@@ -46,7 +46,13 @@ std::shared_ptr<TAlarmInfo> EventInfo2TAlarmInfo(std::shared_ptr<EventInfo>& eve
   alarmInfo->EndTime = util::GetLocalTime(eventInfo->state.recovetime);
   alarmInfo->TriggerVal = atof(eventInfo->state.snapshot.c_str());
   alarmInfo->AlarmLevel = EnumAlarmLevel(eventInfo->level);
-  alarmInfo->AlarmFlag = eventInfo->state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
+  if (eventInfo->state.status == Status::Born) {
+    alarmInfo->AlarmFlag = EnumFlag::BEGIN;
+    alarmInfo->localID = eventInfo->guid + "0";
+  } else {
+    alarmInfo->AlarmFlag = EnumFlag::END;
+    alarmInfo->localID = eventInfo->guid + "1";
+  }
   alarmInfo->AlarmFriDesc = eventInfo->description;
   alarmInfo->AlarmDesc = eventInfo->description + "(" + eventInfo->state.snapshot + ")";
   return alarmInfo;
@@ -67,7 +73,13 @@ bool EventInfo2TAlarmInfo(const EventInfo& eventInfo, const std::string& SUID, T
   result.EndTime = util::GetLocalTime(eventInfo.state.recovetime);
   result.TriggerVal = atof(eventInfo.state.snapshot.c_str());
   result.AlarmLevel = EnumAlarmLevel(eventInfo.level);
-  result.AlarmFlag = eventInfo.state.status == Status::Born ? EnumFlag::BEGIN : EnumFlag::END;
+  if (eventInfo.state.status == Status::Born) {
+    result.AlarmFlag = EnumFlag::BEGIN;
+    result.localID = eventInfo.guid + "0";
+  } else {
+    result.AlarmFlag = EnumFlag::END;
+    result.localID = eventInfo.guid + "1";
+  }
   result.AlarmFriDesc = eventInfo.description;
   result.AlarmDesc = eventInfo.description + "(" + eventInfo.state.snapshot + ")";
   return true;

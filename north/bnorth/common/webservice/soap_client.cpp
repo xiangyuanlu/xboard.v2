@@ -104,7 +104,7 @@ bool SoapClient::SendRequest(const std::string& target, const SoapMessage& req, 
   }
   respOut = resp.resp_body.empty()
                 ? target + " no response"
-                : target + "response error\n" + std::string(resp.resp_body.data(), resp.resp_body.size());
+                : target + " response error\n" + std::string(resp.resp_body.data(), resp.resp_body.size());
   reqCallback(reqOut, respOut);
   return false;
 }

@@ -3,6 +3,7 @@
 #include "CTCC_center.h"
 #include "CTCC_context.h"
 #include "CTCC_define.h"
+#include "ctcc_dac/ctcc_dac_mgr.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/system/system.h"
 #include "src/common_util.h"
@@ -388,6 +389,7 @@ void CTCCClient::Heartbeat() {
     //下一次心跳时间
     int nextHeartbeat =
         BClientState::Serving == m_clientState ? heartbeatConf.regularCycle : heartbeatConf.disconnectedCycle;
+    OpDebug("bnorth: next SUREADY request will be sent in {} seconds as heartbeat", nextHeartbeat);
     std::unique_lock<std::mutex> lock(m_runMtx);
     m_runVar.wait_for(lock, std::chrono::seconds(nextHeartbeat));
   }
@@ -404,8 +406,8 @@ bool CTCCClient::UploadCurrAlarms(std::vector<std::shared_ptr<TAlarmInfo>>& alar
           sentAlarmSize);
     OnSentFailed();
     for (auto& alarmPtr : alarmInfos) {
-      MarkAlarmDisconnected(alarmPtr->SerialNo);
-      alarmDirty.insert(alarmPtr->SerialNo);
+      MarkAlarmDisconnected(alarmPtr->localID);
+      alarmDirty.insert(alarmPtr->localID);
     }
     return false;
   }
@@ -427,19 +429,27 @@ bool CTCCClient::UploadCurrAlarms(std::vector<std::shared_ptr<TAlarmInfo>>& alar
     if (!ackInfo.FailureSerialNo.empty()) {
       OnSentRefused();
       std::string refusedSerialNos;
-      for (auto& failedSerialNo : ackInfo.FailureSerialNo) {
-        MarkAlarmRefused(failedSerialNo);
-        alarmDirty.insert(failedSerialNo);
-        refusedSerialNos = refusedSerialNos + ' ' + failedSerialNo;
+      //被拒绝的告警数量不多，直接遍历
+      for (const auto& sentAlarm : reqInfo.Values.TAlarmList) {
+        for (const auto& failedSerialNo : ackInfo.FailureSerialNo) {
+          if (failedSerialNo == sentAlarm.SerialNo) {
+            //标识用ID
+            MarkAlarmRefused(sentAlarm.localID);
+            alarmDirty.insert(sentAlarm.localID);
+            //日志提示用SerialNo
+            refusedSerialNos = refusedSerialNos + ' ' + failedSerialNo;
+            break;
+          }
+        }
       }
-      Error("bnorth: SUClient {} upload current {} alarms to {}, but alarms{} were refused", m_registerConf.name,
+      Error("bnorth: SUClient {} upload current {} alarms to {}, but alarms {} were refused", m_registerConf.name,
             sentAlarmSize, m_SCConf.URL, refusedSerialNos);
     }
   } else {
     OnSentFailed();
     for (auto& alarmPtr : alarmInfos) {
-      MarkAlarmDisconnected(alarmPtr->SerialNo);
-      alarmDirty.insert(alarmPtr->SerialNo);
+      MarkAlarmDisconnected(alarmPtr->localID);
+      alarmDirty.insert(alarmPtr->localID);
     }
     Error("bnorth: SUClient {} upload current {} alarms to {} failed, http status:{}", m_registerConf.name,
           sentAlarmSize, m_SCConf.URL, resp.status);
@@ -461,7 +471,7 @@ bool CTCCClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInf
   SingleValueInfo<TAlarmList> reqInfo;
   for (auto alarmPtr : alarmInfos) {
     //重传的告警,需要检查自己是否有标识过
-    if (AlarmReserved(alarmPtr->SerialNo)) reqInfo.Values.TAlarmList.push_back(*alarmPtr);
+    if (AlarmReserved(alarmPtr->localID)) reqInfo.Values.TAlarmList.push_back(*alarmPtr);
   }
   //没有需要重传的告警,直接返回
   if (reqInfo.Values.TAlarmList.empty()) {
@@ -480,9 +490,7 @@ bool CTCCClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInf
     if (ackInfo.Result == EnumResult::SUCCESS || ackInfo.Result == EnumResult::SUCCESS_CODE) {
       OnSentSuccess();
       Info("bnorth: {} re-upload {} alarms to {} success", m_registerConf.name, sentAlarmSize, m_SCConf.URL);
-      for (auto& alarmInfo : reqInfo.Values.TAlarmList) {
-        if (alarmInfo.AlarmFlag == EnumFlag::END) MarkAlarmNoUsed(alarmInfo.SerialNo);
-      }
+      for (auto& alarmInfo : reqInfo.Values.TAlarmList) MarkAlarmNoUsed(alarmInfo.localID);
       return true;
     }
 
@@ -490,10 +498,18 @@ bool CTCCClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInf
     if (!ackInfo.FailureSerialNo.empty()) {
       OnSentRefused();
       std::string refusedSerialNos;
-      for (auto& failedSerialNo : ackInfo.FailureSerialNo) {
-        refusedSerialNos = refusedSerialNos + ' ' + failedSerialNo;
-        if (!MarkAlarmRefused(failedSerialNo))
-          Warn("bnorth: alarm {} failed attempts exceeds 3, no longer re-upload", failedSerialNo);
+      //被拒绝的告警数量不多，直接遍历
+      for (const auto& sentAlarm : reqInfo.Values.TAlarmList) {
+        for (const auto& failedSerialNo : ackInfo.FailureSerialNo) {
+          if (failedSerialNo == sentAlarm.SerialNo) {
+            //标识用ID
+            if (!MarkAlarmRefused(sentAlarm.localID))
+              Warn("bnorth: alarm {} failed attempts exceeds 3, no longer re-upload", failedSerialNo);
+            //日志提示用SerialNo
+            refusedSerialNos = refusedSerialNos + ' ' + failedSerialNo;
+            break;
+          }
+        }
       }
       Error("bnorth: SUClient {} re-upload {} alarms to {}, but alarms{} were refused", m_registerConf.name,
             sentAlarmSize, m_SCConf.URL, refusedSerialNos);
@@ -504,6 +520,25 @@ bool CTCCClient::ReUploadAlarm(std::vector<std::shared_ptr<TAlarmInfo>> alarmInf
           m_SCConf.URL, resp.status);
   }
   return false;
+}
+
+void CTCCClient::SendSmartDoor(const SendSmartDoorInfo& reqInfo) {
+  SoapMessage req({CTCCPkType::SEND_SMARTDOOR, CTCCPkType::SEND_SMARTDOOR_CODE}, std::make_shared<UserData>(reqInfo));
+  SoapResponse resp;
+  SendToSCWorker(req, resp);
+}
+
+void CTCCClient::SendDoorEvent(const SendDoorEventInfo& reqInfo) {
+  SoapMessage req({CTCCPkType::SEND_DOOREVENT, CTCCPkType::SEND_DOOREVENT_CODE}, std::make_shared<UserData>(reqInfo));
+  SoapResponse resp;
+  SendToSCWorker(req, resp);
+}
+
+void CTCCClient::SendSmartDoorUser(const SendSmartDoorUserInfo& reqInfo) {
+  SoapMessage req({CTCCPkType::SEND_SMARTDOORUSER, CTCCPkType::SEND_SMARTDOORUSER_CODE},
+                  std::make_shared<UserData>(reqInfo));
+  SoapResponse resp;
+  SendToSCWorker(req, resp);
 }
 
 bool CTCCClient::AskSchemeconfig() {
@@ -587,28 +622,37 @@ bool CTCCClient::SendFactotyConfig() {
 SoapMessage CTCCClient::CreateRequestMsg(const std::string& pkType, const nlohmann::json& args) {
   if (pkType == CTCCPkType::LOGIN) {
     LoginInfo reqInfo(args);
-    return SoapMessage({CTCCPkType::LOGIN, CTCCPkType::LOGIN_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
+    return SoapMessage({pkType, CTCCPkType::LOGIN_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == CTCCPkType::SUREADY) {
     SUIDInfo reqInfo(args);
-    return SoapMessage({CTCCPkType::SUREADY, CTCCPkType::SUREADY_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
+    return SoapMessage({pkType, CTCCPkType::SUREADY_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == CTCCPkType::ASK_SCHEMECONFIG) {
     SUIDInfo reqInfo(args);
-    return SoapMessage({CTCCPkType::ASK_SCHEMECONFIG, CTCCPkType::ASK_SCHEMECONFIG_CODE},
-                       std::make_shared<UserData>(reqInfo, 2, ' '));
+    return SoapMessage({pkType, CTCCPkType::ASK_SCHEMECONFIG_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == CTCCPkType::ASK_FACTORYCONFIG) {
     SUIDInfo reqInfo(args);
-    return SoapMessage({CTCCPkType::ASK_FACTORYCONFIG, CTCCPkType::ASK_FACTORYCONFIG_CODE},
-                       std::make_shared<UserData>(reqInfo, 2, ' '));
+    return SoapMessage({pkType, CTCCPkType::ASK_FACTORYCONFIG_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == CTCCPkType::SEND_FACTORYCONFIG) {
     FactoryConfigInfo reqInfo(args);
-    return SoapMessage({CTCCPkType::SEND_FACTORYCONFIG, CTCCPkType::SEND_FACTORYCONFIG_CODE},
-                       std::make_shared<UserData>(reqInfo, 2, ' '));
+    return SoapMessage({pkType, CTCCPkType::SEND_FACTORYCONFIG_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == CTCCPkType::SEND_ALARM) {
     SingleValueInfo<TAlarmList> reqInfo;
     TAlarmInfo alarm(args);
     reqInfo.Values.TAlarmList.emplace_back(alarm);
-    return SoapMessage({CTCCPkType::SEND_ALARM, CTCCPkType::SEND_ALARM_CODE},
-                       std::make_shared<UserData>(reqInfo, 2, ' '));
+    return SoapMessage({pkType, CTCCPkType::SEND_ALARM_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
+  } else if (pkType == CTCCPkType::SEND_SMARTDOOR) {
+    SendSmartDoorInfo reqInfo(args);
+    return SoapMessage({pkType, CTCCPkType::SEND_SMARTDOOR_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
+  } else if (pkType == CTCCPkType::SEND_DOOREVENT) {
+    SendDoorEventInfo reqInfo(args);
+    SDoorEvent sDoorEvent(args);
+    reqInfo.SDoorEventList.emplace_back(sDoorEvent);
+    return SoapMessage({pkType, CTCCPkType::SEND_DOOREVENT_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
+  } else if (pkType == CTCCPkType::SEND_SMARTDOORUSER) {
+    SendSmartDoorUserInfo reqInfo(args);
+    SCardAuth sCardAuth(args);
+    reqInfo.SDoorAuthDataList.emplace_back(sCardAuth);
+    return SoapMessage({pkType, CTCCPkType::SEND_SMARTDOORUSER_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
   }
   return SoapMessage();
 }

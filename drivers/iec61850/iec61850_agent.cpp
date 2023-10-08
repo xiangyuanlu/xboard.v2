@@ -8,6 +8,8 @@
 #include <mutex>
 #include <string_view>
 
+#include "internal/pkg/env/env.h"
+
 IEC61850Agent::IEC61850Agent(const BoardInfo& info) : AbstractAgent(info) {
   iblobpusher = IEC61850BlobManager::Instance().iblobpusher;
   blobDestroy = IEC61850BlobManager::Instance().blobDestroy;
@@ -67,6 +69,19 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   }
   Info("a_ip {}  b_ip {}", a_ip, b_ip);
 
+  //根据环境参数获取实力号
+  std::vector<std::string_view> instanceVec = absl::StrSplit(instance, absl::ByAnyChar("|"));
+  std::string nodeRoleStr = xbrother::EnvVar::GetInstance()->GetEnvString("NODE_ROLE");
+  int nodeRole;
+  if (absl::SimpleAtoi(nodeRoleStr, &nodeRole) == false) {
+    nodeRole = 0;
+  }
+  if (instanceVec.size() < nodeRole + 1) {
+    instance = instanceVec[0];
+  } else {
+    instance = instanceVec[nodeRole];
+  }
+
   //区分单双网
   std::shared_ptr<NetParam> netParam = std::make_shared<NetParam>(a_ip, b_ip, std::stoi(port));
   if (b_ip.empty() || b_ip == "0.0.0.0" || b_ip == a_ip)
@@ -79,8 +94,7 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   if (timezone.empty()) timezone = "8";
 
   std::shared_ptr<IEC61850Model> iec61850Model =
-      std::make_shared<IEC61850Model>(timezone, blobOption, instance, board,
-                                      conn);
+      std::make_shared<IEC61850Model>(timezone, blobOption, instance, board, conn);
 
   //加载设备
   auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(board);

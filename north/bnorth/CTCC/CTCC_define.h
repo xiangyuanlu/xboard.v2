@@ -70,6 +70,12 @@ class CTCCPkType {
   constexpr static const char *SEND_FACTORYCONFIG_CODE = "303";
   constexpr static const char *SEND_ALARM = "SEND_ALARM";
   constexpr static const char *SEND_ALARM_CODE = "601";
+  constexpr static const char *SEND_SMARTDOOR = "SEND_SMARTDOOR";
+  constexpr static const char *SEND_SMARTDOOR_CODE = "1205";
+  constexpr static const char *SEND_DOOREVENT = "SEND_DOOREVENT";
+  constexpr static const char *SEND_DOOREVENT_CODE = "1207";
+  constexpr static const char *SEND_SMARTDOORUSER = "SEND_SMARTDOORUSER";
+  constexpr static const char *SEND_SMARTDOORUSER_CODE = "1211";
 };
 
 // 资源表属性(表头)，24个属性对应24列，如果需要定义，直接使用值作为变量名
