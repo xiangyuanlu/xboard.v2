@@ -792,7 +792,7 @@ int IEC104Model::control(const std::string& spot_id, const std::variant<int64_t,
            temBoard->board_info_->resource_id, spot_id, std::get<2>(value));
       return SUCCESS_X;
     } else {
-      Info("board {} spot: {} control value :{} failed,",
+      Info("board {} spot: {} control value :{} error: send command failed",
            temBoard->board_info_->resource_id, spot_id, std::get<2>(value));
       return -1;
     }
