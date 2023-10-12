@@ -24,7 +24,7 @@ namespace xboard {
 
 TsdbApp *TsdbApp::g_pTsdbApp = new TsdbApp;
 
-TsdbApp::TsdbApp() : isStarted(false), startTimeStamp_(time(nullptr)) {}
+TsdbApp::TsdbApp() : isStarted(false), startTimeStamp_(time(nullptr)), m_eventApp(nullptr) {}
 
 TsdbApp::~TsdbApp() {}
 
@@ -357,7 +357,8 @@ int TsdbApp::PostTsdbConfig(const PostTsdbConfigReq *request, Empty *response) {
   }
   //通知数据存储线程更新TSDB配置
   setTsdbUpdateFlag(true);
-  m_eventApp->SetEventStorage(dynamicConf.maxEvent);
+  if (m_eventApp != nullptr)
+    m_eventApp->SetEventStorage(dynamicConf.maxEvent);
   return SUCCESS_X;
 }
 

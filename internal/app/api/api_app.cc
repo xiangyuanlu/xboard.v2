@@ -2656,7 +2656,7 @@ void ApiApp::PostUpdateSubtitute(const handy::HttpConnPtr &conn) {
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
-  } 
+  }
 
   //成功则返回请求值
   sendOK(conn,body.toString());
