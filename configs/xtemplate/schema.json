@@ -221,7 +221,6 @@
                     "pattern": "^[1-9][0-9]{1,4}$",
                     "type": "string",
                     "title": "超时时间(ms) ",
-                    "description": "超时时间，单位毫秒",
                     "default": "5000",
                     "err:pattern": "超时时间可设置范围为10-99999",
                     "err:options": {
@@ -342,7 +341,6 @@
                     "pattern": "^[1-9][0-9]{1,4}$",
                     "type": "string",
                     "title": "超时时间(ms) ",
-                    "description": "超时时间，单位毫秒",
                     "default": "5000",
                     "err:pattern": "超时时间可设置范围为10-99999",
                     "err:options": {
@@ -471,7 +469,6 @@
                     "pattern": "^[1-9][0-9]{1,4}$",
                     "type": "string",
                     "title": "超时时间(ms) ",
-                    "description": "超时时间，单位毫秒",
                     "default": "5000",
                     "err:pattern": "超时时间可设置范围为10-99999",
                     "err:options": {
@@ -509,7 +506,6 @@
                     "pattern": "^[1-9][0-9]{1,4}$",
                     "type": "string",
                     "title": "超时时间(ms) ",
-                    "description": "超时时间，单位毫秒",
                     "default": "5000",
                     "err:pattern": "超时时间可设置范围为10-99999",
                     "err:options": {
