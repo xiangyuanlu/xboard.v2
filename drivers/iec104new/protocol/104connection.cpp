@@ -281,6 +281,8 @@ void IEC104Model::connectionCheck() {
     running = false;
     failure = true;
     std::cout << "running is false" << std::endl;
+    //连接关闭回收socket
+    safeSocket.close();
   }
 }
 

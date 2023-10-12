@@ -11,6 +11,13 @@ void SafeSocket::creatSocket() {
   socket = TcpSocket_create();
 }
 
+void SafeSocket::close() {
+  if (socket != nullptr) {
+    Socket_destroy(socket);
+    socket = nullptr;
+  }
+}
+
 SafeSocket::~SafeSocket() {
   if (socket != nullptr) {
     Socket_destroy(socket);
