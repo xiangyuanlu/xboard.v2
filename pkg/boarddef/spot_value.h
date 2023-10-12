@@ -67,7 +67,7 @@ enum XbrotherValueLable : unsigned char {
 struct SpotValue {
   uint16_t quality;         //品质
   uint16_t spot_type;       //测点类型
-  uint32_t labels;          //标签
+  uint32_t labels;          //标签  not use current
   uint64_t timestamp;       //时间 秒
   uint64_t time_ms;         //数据时间  毫秒
   uint64_t collect_ms;      //采集时间  毫秒

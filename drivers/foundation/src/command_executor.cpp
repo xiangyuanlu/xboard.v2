@@ -109,6 +109,8 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
 
         if( sts == XbrotherStatus::StopCollect) {
           collect_time = spot->last_collect_time;
+        } else {
+          spot->last_collect_time = collect_time;
         }
 
         break;
