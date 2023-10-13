@@ -783,6 +783,7 @@ int IEC104Model::control(const std::string& spot_id, const std::variant<int64_t,
   auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(temBoard);
   if (iec104Board == nullptr) {
     Error("Board {} control failed,translate to IEC104Board failed", temBoard->board_info_->resource_id);
+    return -1;
   }
   auto writeSpots = iec104Board->getWriteSpots();
   if (writeSpots.find(spot_id) != writeSpots.end()) {

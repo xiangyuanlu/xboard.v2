@@ -1781,6 +1781,7 @@ SetpointCommandScaledWithCP56Time2a::SetpointCommandScaledWithCP56Time2a(int ioa
   if (isSelect)
     qos |= 0x80;
   this->quality = qos;
+  this->timestamp = timestamp;
 }
 
 std::variant<int64_t, double, std::string> SetpointCommandScaledWithCP56Time2a::getValue() {
