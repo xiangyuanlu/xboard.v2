@@ -6,6 +6,7 @@
 #include <stdio.h>
 
 #include "iec104_board.h"
+#include "log/log.h"
 #include "protocol/104connection.h"
 #include "protocol/104manager.h"
 
@@ -42,9 +43,13 @@ int Iec104Agent::DelBoard(std::string resource_id) {
       brd->second->agent_.reset();
       boards_.remove(brd->second);
       boards_by_id_.erase(brd);
+      brd->second.reset();
     }
+  } else {
+    Info("can't find board {} ,del failed", resource_id);
+    return NOT_EXIST_ERROR;
   }
-  return 0;
+  return SUCCESS_X;
 }
 
 int Iec104Agent::initIec104Board(std::shared_ptr<Board> board) {

@@ -10,7 +10,7 @@
 class IEC104Board : public Board {
  public:
   IEC104Board(){};
-  ~IEC104Board(){};
+  ~IEC104Board();
   int testIedConnect();
 
   void addReadSpot(int addr, std::shared_ptr<Spot> spotinfo);

@@ -65,6 +65,7 @@ IEC104_EXPORT int UpdateBoard(const BoardInfo &board_info) {
 }
 
 IEC104_EXPORT int DeleteBoard(const std::string &board_id) {
+  Info("del board:{}", board_id);
   BoardManager::Instance().DeleteBoard(board_id);
   return 0;
 }

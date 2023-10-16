@@ -7,6 +7,10 @@
 #include <nlohmann/json.hpp>
 
 #include "log/log.h"
+IEC104Board::~IEC104Board() {
+  Debug("board {} disconstruct", board_info_->resource_id);
+}
+
 int IEC104Board::testIedConnect() {
   return manager->tesetConnect();
 }
