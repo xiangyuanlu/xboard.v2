@@ -80,7 +80,6 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   auto now = std::chrono::system_clock::now();
   auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
   auto collect_time = now_ms;
-  auto sts_publish = sts;
   std::string ver;
   CollectConfig::Instance().ConfigGet("collect_rule", ver);
 
@@ -88,6 +87,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
     std::string valTxt;
     int valueQuality = XbrotherValueQuality::Good;
     int valueLable = XbrotherValueLable::NoLable;
+    auto sts_publish = sts;
     do {
       auto brd = command.board_.lock();
       if (sts != XbrotherStatus::Normal) {
