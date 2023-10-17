@@ -43,7 +43,6 @@ int Iec104Agent::DelBoard(std::string resource_id) {
       brd->second->agent_.reset();
       boards_.remove(brd->second);
       boards_by_id_.erase(brd);
-      brd->second.reset();
     }
   } else {
     Info("can't find board {} ,del failed", resource_id);
