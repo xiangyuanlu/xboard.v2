@@ -17,10 +17,14 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
+#include "third_party/ThreadPool/ThreadPool.h"
 namespace xbrother {
 namespace xboard {
 
 using internal::pkg::proto::common::PushValueReq;
+using internal::pkg::proto::north::ResourceStatus;
+using internal::pkg::proto::north::Valpkg4Nats;
+using internal::pkg::proto::north::ValpkgBundle4Nats;
 using internal::pkg::proto::north::XnorthOption;
 
 class NatsClientMgr;
@@ -54,6 +58,26 @@ class NatsCenter {
 
   std::shared_ptr<DebugLogger> logger;
 
+  //线程池
+  std::shared_ptr<ThreadPool> m_pool;
+
+  //是否是新版本
+  bool m_isNewVersion;
+  //主题数量
+  uint16_t m_topicCount;
+  //最大发送时间间隔(ms)
+  uint64_t maxTimeInterval;
+  //最大线程书
+  uint16_t m_maxThread;
+
+  std::vector<std::shared_ptr<NatsClient>> m_vecNatsClient;
+  static thread_local uint64_t spotCount_;
+  static thread_local uint64_t timestamp;
+  static thread_local uint64_t timestamp_ms;
+  static thread_local uint64_t buffSize_;
+  static thread_local uint64_t lastBuffSize_;
+  static thread_local ValpkgBundle4Nats valbd;
+
  public:
   //启动收取数据
   void StartThreads();
@@ -67,6 +91,12 @@ class NatsCenter {
   void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
   //配置转换
   std::shared_ptr<TNorthOption> TransterOption(const XnorthOption& option);
+  //处理测点线程
+  void ProcessSpotVaule(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body, int index);
+  //添加一个设备的测点数据，数据达到指定大小才发送
+  void AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
+  //本书将系列化成pb格式
+  std::string Encode2PB();
 
  public:
   //框架接口
@@ -77,7 +107,8 @@ class NatsCenter {
   int DeleteOption(const XnorthOption& option);
   int StartOption(const XnorthOption& option);
   int StopOption(const XnorthOption& option);
-  int AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params, std::string& result);
+  int AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
+                      std::string& result);
   int DebugConnectionNorth(std::string& params);
 };
 

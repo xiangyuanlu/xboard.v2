@@ -47,10 +47,10 @@ bool NatsClient::Init() {
   }
 
   // //设置连接超时，暂时没生效，待查看
-   if (natsOptions_SetTimeout(m_natsOpt, 20) != NATS_OK) {
-     Error("natsOptions_SetTimeout failed");
-     return false;
-   }
+  if (natsOptions_SetTimeout(m_natsOpt, 20) != NATS_OK) {
+    Error("natsOptions_SetTimeout failed");
+    return false;
+  }
 
   //设置初始连接失败后依旧继续尝试连接
   if (natsOptions_SetRetryOnFailedConnect(m_natsOpt, true, nullptr, nullptr) != NATS_OK) {
@@ -59,14 +59,14 @@ bool NatsClient::Init() {
   }
 
   //设置server
-  std::vector<std::string> tokens = absl::StrSplit(m_url,',');
-  char srvAddr[10][64],*pSrvAddr[10];
-  size_t i=0;
-  for( i=0;i<10&&i<tokens.size();i++){
-    strncpy(srvAddr[i],tokens.at(i).c_str(),64);
-    pSrvAddr[i] = srvAddr[i] ;
+  std::vector<std::string> tokens = absl::StrSplit(m_url, ',');
+  char srvAddr[10][64], *pSrvAddr[10];
+  size_t i = 0;
+  for (i = 0; i < 10 && i < tokens.size(); i++) {
+    strncpy(srvAddr[i], tokens.at(i).c_str(), 64);
+    pSrvAddr[i] = srvAddr[i];
   }
-  if (natsOptions_SetServers(m_natsOpt,const_cast<const char**>(pSrvAddr),i) != NATS_OK) {
+  if (natsOptions_SetServers(m_natsOpt, const_cast<const char **>(pSrvAddr), i) != NATS_OK) {
     Error("natsOptions_SetServers failed");
     return false;
   }
@@ -125,7 +125,8 @@ void NatsClient::Run() {
 }
 
 void NatsClient::PushValue(const std::string &spotvalue) {
-  if ((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) || natsConnection_IsDraining(m_natsConnect)) {
+  if ((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) ||
+      natsConnection_IsDraining(m_natsConnect)) {
     lock_guard<std::mutex> lock(m_mutex);
     m_dataList.emplace_back(spotvalue);
   } else {
@@ -133,9 +134,17 @@ void NatsClient::PushValue(const std::string &spotvalue) {
   }
 }
 
+void NatsClient::PushValueNew(const std::string &spotvalue) {
+  auto err = natsConnection_Publish(m_natsConnect, m_subject.c_str(), spotvalue.c_str(), spotvalue.size());
+  if (err != NATS_OK) {
+    Error("natsConnection_Publish error:{}, m_dataList size:{}", err, spotvalue.size());
+  }
+}
+
 void NatsClient::ProccessSpotValue() {
-  if (!((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) || natsConnection_IsDraining(m_natsConnect))) {
-    if (m_dataList.size() > 100) {
+  if (!((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) ||
+        natsConnection_IsDraining(m_natsConnect))) {
+    if (m_dataList.size() > 10000) {
       m_dataList.clear();
     }
     return;
@@ -157,7 +166,8 @@ void NatsClient::ProccessSpotValue() {
 
 std::string NatsClient::GetConnectStatus() {
   if (m_run) {
-    if ((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) || natsConnection_IsDraining(m_natsConnect)) {
+    if ((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) ||
+        natsConnection_IsDraining(m_natsConnect)) {
       return "SERVING";
     }
   }
@@ -166,5 +176,7 @@ std::string NatsClient::GetConnectStatus() {
 
 // new end
 NatsClient::~NatsClient() { Stop(); }
+
+void NatsClient::SetSubject(const std::string &subject) { m_subject = subject; }
 }  // namespace xboard
 }  // namespace xbrother

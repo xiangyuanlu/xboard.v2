@@ -1,12 +1,12 @@
 {
-	"processor_manager": {
-		"processors": "@RUNPATH@/config/processors.json",
-		"plugin_path": "@RUNPATH@/processor"
-	},
+    "processor_manager": {
+        "processors": "@RUNPATH@/config/processors.json",
+        "plugin_path": "@RUNPATH@/processor"
+    },
 
-	"threadPool": {
-		"maxCoroutineCount": 1024,
-		"minThreadNumber": 1,
-		"maxThreadNumber": 2
-	}
+    "threadPool": {
+        "maxCoroutineCount": 1024,
+        "minThreadNumber": 1,
+        "maxThreadNumber": 5
+    }
 }

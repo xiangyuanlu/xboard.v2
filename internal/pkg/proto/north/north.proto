@@ -169,3 +169,37 @@ message EventState {
   string trigger = 4;
   string value = 5;
 }
+
+message ValpkgBundle4Nats {
+    repeated Valpkg4Nats spots = 1;
+}
+
+//easyjson:json
+message Valpkg4Nats {
+    // @RoutingKey
+    string resource_id                  = 1;
+    int64 timestamp                     = 4;
+    int64 timestamp_ms                  = 7;
+    // labels follow "{foo=\"bar\", num=666}",
+    // the value of label should format by fmt.Sprintf("%q", VALUE)
+    map<string,string> labels           = 15;
+
+    bool            val_is_nan          = 9; // for json only
+    double          val                 = 5;
+    bool            is_str              = 10;
+    string          str                 = 6;
+    ResourceStatus  status              = 3;
+    int32           quality             = 8;
+}
+
+enum ResourceStatus {
+    lost     = 0;   // 告警
+    ready    = 1;
+    upper    = 2;   // 告警
+    abnormal = 3;   // 告警
+    lower    = 4;   // 告警
+    error    = 5;   // 无条件不存储
+    change   = 7;   // 事件
+    pause    = 30;  // 暂停
+    default  = 255; // 无条件不存储
+}
