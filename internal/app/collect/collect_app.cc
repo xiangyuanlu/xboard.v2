@@ -153,6 +153,7 @@ int CollectApp::Init(IAppContext* context) {
       SUCCESS_X != (ret = pluginMgr_->Init(cfg_->agent_manager.agents, cfg_->agent_manager.protocol_path,
                                            cfg_->agent_manager.alp_protocol_path, cfg_->agent_manager.plugin_path))) {
     Error("agent plugin manager init failed:{}", getErrMsg(ret));
+
     return PLUGIN_INIT_ERROR;
   }
 
@@ -178,13 +179,15 @@ int CollectApp::Init(IAppContext* context) {
   //   return APP_START_ERROR;
   // }
   // processApp->RegisterCollectApp(this);
+
+  snapshotSpotValues_.max_load_factor(0.7);
   Info("updateFailQueue init success");
   return SUCCESS_X;
 }
 
 int CollectApp::Start() {
-  auto eventApp = appmgr_->GetAppByName("event");
-  hasEventModule = eventApp != nullptr;
+  // auto eventApp = appmgr_->GetAppByName("event");
+  // hasEventModule = eventApp != nullptr;
   if (!isStarted) {
     //队列变更设备函数
     auto updateBoardFunc = [&] {
@@ -1299,8 +1302,8 @@ int CollectApp::PushValue(const PushValueReq* request, Empty* response) {
   }
 
   //将数据发送给下游的处理器，传入队列名和数据
-  std::string strPreVaule = "preValue";
-  ret = processApp_->Publish(/*cfg_->publish.valueTopic*/ strPreVaule, data);
+  // std::string strPreVaule = "preValue";
+  ret = processApp_->Publish(cfg_->publish.valueTopic, data);
   if (ret != SUCCESS_X) {
     Error("Publish to topic:{} failed:{}", cfg_->publish.valueTopic, getErrMsg(ret));
   }
@@ -1328,13 +1331,13 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
     if (checkSpotValueIsSend(sv)) {
       auto sv_cp = sv;
       //取代功能
-      if (isSubstituted(sv)) {
-        auto ret = substitute(sv_cp);
-        if (ret) {
-          Trace("substitute spot:{} val from {} to {} , qual from {} to {}", sv.resource_id, sv_cp.value, sv.value,
-                sv_cp.quality, sv.quality);
-        }
+      // if (isSubstituted(sv)) {
+      auto ret = substitute(sv_cp);
+      if (ret) {
+        Trace("substitute spot:{} val from {} to {} , qual from {} to {}", sv.resource_id, sv_cp.value, sv.value,
+              sv_cp.quality, sv.quality);
       }
+      //}
       svsNew.push_back(sv_cp);
     }
   }
@@ -2217,9 +2220,9 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
 
   //取代功能
   auto sv_cp = sv;
-  if (isSubstituted(sv_cp)) {
-    substitute(sv_cp);
-  }
+  // if (isSubstituted(sv_cp)) {
+  substitute(sv_cp);
+  // }
 
   std::lock_guard<std::mutex> lock_(snapshotLock_);
   auto it = snapshotSpotValues_.find(sv.resource_id);

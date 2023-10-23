@@ -1,5 +1,6 @@
 #include "nats_center.h"
 
+#include "nlohmann/json.hpp"
 #include "north/common/blob_file_mgr.h"
 
 namespace xbrother {
@@ -19,7 +20,7 @@ NatsCenter::NatsCenter() {
   // todo 需要读配置恩间获取以下数据
   m_isNewVersion = true;
   m_topicCount = 10;
-  maxTimeInterval = 10;
+  m_timeInterval = 10;
   m_maxThread = 10;
 }
 NatsCenter::~NatsCenter() { FreeNorth(); }
@@ -173,7 +174,7 @@ void NatsCenter::ProcessSpotVaule(std::shared_ptr<SpotValue> header, std::shared
 
     lastBuffSize_ = buffSize_;
   }
-  if (now_ms - timestamp_ms > maxTimeInterval) {
+  if (now_ms - timestamp_ms > m_timeInterval) {
     timestamp_ms = now_ms;
     auto data = Encode2PB();
     m_vecNatsClient[index]->PushValueNew(data);
@@ -290,6 +291,22 @@ int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
     rc = BlobFlieMgr::Instance().close(params, ip);
   } else if (url.find("write") != string::npos) {
     rc = BlobFlieMgr::Instance().write(url, params, ip);
+  } else if (url.find("config") != string::npos) {
+    //
+    nlohmann::json js;
+    js.parse(params);
+    if (js.contains("topicCount")) {
+      m_topicCount = js["topicCount"].get<int>();
+    }
+    if (js.contains("maxThread")) {
+      m_maxThread = js["maxThread"].get<int>();
+    }
+    if (js.contains("timeInterval")) {
+      m_timeInterval = js["timeInterval"].get<int>();
+    }
+    if (js.contains("isNew")) {
+      m_isNewVersion = js["isNew"].get<bool>();
+    }
   }
 
   return rc;

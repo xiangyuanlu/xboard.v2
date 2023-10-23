@@ -38,12 +38,12 @@
             "capacity": 1000,
             "processors": []
         },
-        "sleepInterval": 1000,
-        "northPlugin": {
-            "topicCount": 10,
-            "maxThread": 5,
-            "timeInterval": 10,
-            "isNew": false
-        }
+        "sleepInterval": 1000
+    },
+    "northPlugin": {
+        "topicCount": 10,
+        "maxThread": 5,
+        "timeInterval": 10,
+        "isNew": false
     }
 }

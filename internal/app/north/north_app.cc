@@ -907,6 +907,10 @@ int NorthApp::createNorths() {
     Info("add north option id:{} of northor:{} success", it.first, conf->name);
     //完全创建成功，才添加到map中
     setNorthByName(conf->name, northor);
+
+    //设置北向插件配置
+    std::string optionResult;
+    northor->AdvanceRPCNorth(it.second, "config", xpack::json::encode(cfg_->northPlugin), optionResult);
   }
 
   return SUCCESS_X;

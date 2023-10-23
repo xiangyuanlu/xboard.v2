@@ -66,7 +66,7 @@ class NatsCenter {
   //主题数量
   uint16_t m_topicCount;
   //最大发送时间间隔(ms)
-  uint64_t maxTimeInterval;
+  uint64_t m_timeInterval;
   //最大线程书
   uint16_t m_maxThread;
 
