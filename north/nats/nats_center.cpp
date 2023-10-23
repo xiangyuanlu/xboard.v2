@@ -307,6 +307,7 @@ int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
     if (js.contains("isNew")) {
       m_isNewVersion = js["isNew"].get<bool>();
     }
+    Info("set nats parms:{} sucess.", params);
   }
 
   return rc;
