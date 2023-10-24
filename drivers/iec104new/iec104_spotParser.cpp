@@ -52,18 +52,19 @@ bool Iec104spotParser::Transfunc(std::variant<int64_t, double, std::string> &res
     auto brdP = brd_.lock();
     if (brdP != nullptr) {
       auto [val, rc] = brdP->calcExpr->Compute(
-          converter_param_, [&](int idx) -> auto{
+          converter_param_, [&](int idx) -> std::variant<int64_t, double, std::string> {
             if (idx == 0) {
-              switch (result.index()) {
-                case 0:
-                  return static_cast<double>(std::get<0>(result));
+              return result;
+              // switch (result.index()) {
+              //   case 0:
+              //     return static_cast<double>(std::get<0>(result));
 
-                case 1:
-                  return std::get<1>(result);
+              //   case 1:
+              //     return std::get<1>(result);
 
-                case 2:
-                  return 0.0;
-              }
+              //   case 2:
+              //     return 0.0;
+              // }
             }
             return brdP->GetSpotValue(idx);
           });
@@ -79,18 +80,19 @@ bool Iec104spotParser::Transfunc(std::variant<int64_t, double, std::string> &res
     auto brdP = brd_.lock();
     if (brdP != nullptr) {
       auto [val, rc] = brdP->calcLua->Compute(
-          converter_param_, [&](int idx) -> auto{
+          converter_param_, [&](int idx) -> std::variant<int64_t, double, std::string> {
             if (idx == 0) {
-              switch (result.index()) {
-                case 0:
-                  return static_cast<double>(std::get<0>(result));
+              return result;
+              // switch (result.index()) {
+              //   case 0:
+              //     return static_cast<double>(std::get<0>(result));
 
-                case 1:
-                  return std::get<1>(result);
+              //   case 1:
+              //     return std::get<1>(result);
 
-                case 2:
-                  return 0.0;
-              }
+              //   case 2:
+              //     return 0.0;
+              // }
             }
             return brdP->GetSpotValue(idx);
           });

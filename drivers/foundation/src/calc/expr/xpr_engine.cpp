@@ -84,7 +84,7 @@ int ExprEngine::Compile() {
   return 0;
 }
 
-std::tuple<double, int> ExprEngine::Compute(const std::string& exprTxt, std::function<double(int)> func) {
+std::tuple<double, int> ExprEngine::Compute(const std::string& exprTxt, std::function<std::variant<int64_t, double, std::string>(int)> func) {
   std::lock_guard<std::mutex> lk(mtxExpr);
   try {
     if (exprsMap.count(exprTxt)) {
@@ -93,7 +93,19 @@ std::tuple<double, int> ExprEngine::Compute(const std::string& exprTxt, std::fun
 
       int inx = 0;
       for (auto id : idSet) {
-        valArray[(inx++)] = func(id);
+        auto value = func(id);
+        double doubleVal = 0.0;
+        switch (value.index()) {
+          case 0:
+            doubleVal = static_cast<double>(std::get<0>(value));
+
+          case 1:
+            doubleVal = std::get<1>(value);
+
+          case 2:
+            doubleVal = 0.0;
+        }
+        valArray[(inx++)] = doubleVal;
       }
       auto result = te_eval(expr.get());
       return {result, 0};

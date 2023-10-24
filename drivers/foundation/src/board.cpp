@@ -140,23 +140,17 @@ std::string Board::StopTrace(const std::string& param) {
 
 std::string Board::TraceStatus() { return capture_.Status(); }
 
-double Board::GetSpotValue(int idx) {
+std::variant<int64_t, double, std::string> Board::GetSpotValue(int idx) {
   if (idx < 0) {
-    return 0;
+    return std::variant<int64_t, double, std::string>((int64_t)0);
   }
 
   if (auto kv = spotByIdx_.find(idx); kv != spotByIdx_.end()) {
     std::lock_guard<std::mutex> lock(kv->second->mtxVal_);
-
-    int valIdx = kv->second->lastValue_.index();
-    if (valIdx == 0) {
-      return std::get<0>(kv->second->lastValue_);
-    } else if (valIdx == 1) {
-      return std::get<1>(kv->second->lastValue_);
-    }
+    return kv->second->lastValue_;
   }
 
-  return 0;
+  return std::variant<int64_t, double, std::string>((int64_t)0);
 }
 
 int Board::TestConnect() {

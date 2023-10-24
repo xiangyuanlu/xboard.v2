@@ -19,9 +19,9 @@ class LuaEngine : public CalcEngine {
   ~LuaEngine();
   int AddExpression(const std::string& func) override;
   int Compile() override;
-  std::tuple<double, int> Compute(const std::string& expr, std::function<double(int)> vals) override;
+  std::tuple<double, int> Compute(const std::string& expr, std::function<std::variant<int64_t, double, std::string>(int)> vals) override;
 
-  private:
+ private:
   std::mutex mtxLua;
   sol::state lua;
   std::unordered_map<std::string, sol::load_result> funcMap;

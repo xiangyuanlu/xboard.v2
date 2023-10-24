@@ -4,6 +4,7 @@
 #include <memory>
 #include <string>
 #include <tuple>
+#include <variant>
 namespace drivers::foundation::cal {
 
 /*
@@ -44,7 +45,7 @@ class CalcEngine {
   // 是，要给出的是x即当前测点的X数值 return：返回一个测点的
   ///
   virtual std::tuple<double, int> Compute(const std::string& expr,
-                                          std::function<double(int)> vals) = 0;
+                                          std::function<std::variant<int64_t, double, std::string>(int)> vals) = 0;
 };
 
 std::shared_ptr<CalcEngine> CreateEngine(const std::string& mode);
