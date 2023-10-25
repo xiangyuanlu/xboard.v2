@@ -95,7 +95,7 @@ class NatsCenter {
   void ProcessSpotVaule(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body, int index);
   //添加一个设备的测点数据，数据达到指定大小才发送
   void AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
-  //本书将系列化成pb格式
+  //系列化成pb格式
   std::string Encode2PB();
 
  public:

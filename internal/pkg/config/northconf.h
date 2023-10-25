@@ -26,8 +26,8 @@ struct NorthPlugin {
   uint16_t topicCount;
   uint16_t maxThread;
   uint16_t timeInterval;
-  bool isNew;
-  XPACK(O(topicCount, maxThread, timeInterval,isNew));
+  std::string format;
+  XPACK(O(topicCount, maxThread, timeInterval, format));
 };
 
 //北向服务配置，对应north.json

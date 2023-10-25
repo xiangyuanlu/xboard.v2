@@ -49,12 +49,17 @@ int NorthOptionDBFile::GetAllOption(std::unordered_map<std::string, XnorthOption
     std::string id = m_jsondata.at("north_nats").at("id");
     std::string name = m_jsondata.at("north_nats").at("name");
     std::string protocol = m_jsondata.at("north_nats").at("protocol");
+    std::string format = "json";
+    if (m_jsondata.at("north_nats").contains("format")) {
+      format = m_jsondata.at("north_nats").at("format");
+    }
 
     natsOption.set_id(id);
     natsOption.set_name(name);
     natsOption.set_guid(guid);
     natsOption.set_target(target);
     natsOption.set_protocol(protocol);
+    natsOption.set_option(format);  //兼容性不方便修改这个协议，用通用字段option表示format
     options[id] = natsOption;
   } catch (const std::exception &e) {
     Error("GetAllOption exception, info:{}", e.what());

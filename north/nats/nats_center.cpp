@@ -17,7 +17,7 @@ NatsCenter::NatsCenter() {
   m_clientMgr = std::make_shared<NatsClientMgr>();
   logger = std::make_shared<DebugLogger>();
   m_pool = nullptr;
-  // todo 需要读配置恩间获取以下数据
+  // todo 需要读配置文件获取以下数据
   m_isNewVersion = true;
   m_topicCount = 10;
   m_timeInterval = 10;
@@ -160,8 +160,11 @@ void NatsCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<st
 
 void NatsCenter::ProcessSpotVaule(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body,
                                   int index) {
+  if (m_vecNatsClient.empty() || index >= m_vecNatsClient.size()) {
+    Error("nats send spot value error. m_vecNatsClient size={},index={}", m_vecNatsClient.size(), index);
+    return;
+  }
   AppendSpot(header, body);
-  // std::lock_guard<std::mutex> lck_(m_mutex_time);
   spotCount_ += body->size();
 
   auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now())
@@ -170,15 +173,21 @@ void NatsCenter::ProcessSpotVaule(std::shared_ptr<SpotValue> header, std::shared
   auto now = std::time(nullptr);
   if (now - timestamp >= 1) {
     timestamp = now;
-    OpError("{} Spots pushed in nats , buff size:{} M ", spotCount_, (buffSize_ - lastBuffSize_) / (1024 * 1024));
+    OpError("1ms push {} spot add to buff index:{}, buff size:{} M , {} b.", spotCount_, index,
+            (buffSize_ - lastBuffSize_) / (1024 * 1024), (buffSize_ - lastBuffSize_));
 
     lastBuffSize_ = buffSize_;
   }
+  auto curSpotCount = body->size();
   if (now_ms - timestamp_ms > m_timeInterval) {
     timestamp_ms = now_ms;
     auto data = Encode2PB();
     m_vecNatsClient[index]->PushValueNew(data);
     buffSize_ += data.size();
+
+    OpError("deviceID:{} push {} spots, cur buf size ={} M,{} b ,total size={} M,{} b to index:{} nats.",
+            header->resource_id, curSpotCount, data.size() / (1024 * 1024), data.size(), buffSize_ / (1024 * 1024),
+            buffSize_, index);
   }
 }
 
@@ -226,7 +235,9 @@ int NatsCenter::UpdateOption(const XnorthOption& option) {
       for (int i = 0; i < m_topicCount; i++) {
         auto option_cp = option;
         auto id_new = option_cp.id();
-        option_cp.set_id(std::to_string(std::stoi(id_new) + i));
+        id_new.append(std::to_string(i));
+        // option_cp.set_id(std::to_string(std::stoi(id_new) + i));
+        option_cp.set_id(id_new);
         AddOption(option_cp);
         auto mqttOpt_cp = TransterOption(option_cp);
         m_vecNatsClient.emplace_back(m_clientMgr->GetClient(mqttOpt_cp));
@@ -294,7 +305,7 @@ int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
   } else if (url.find("config") != string::npos) {
     //
     nlohmann::json js;
-    js.parse(params);
+    js =  nlohmann::json::parse(params);
     if (js.contains("topicCount")) {
       m_topicCount = js["topicCount"].get<int>();
     }
@@ -304,8 +315,10 @@ int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
     if (js.contains("timeInterval")) {
       m_timeInterval = js["timeInterval"].get<int>();
     }
-    if (js.contains("isNew")) {
-      m_isNewVersion = js["isNew"].get<bool>();
+    //旧版本采用json格式，新版本采用pb格式
+    if (js.contains("format")) {
+      m_isNewVersion = js["format"].get<std::string>() == "pb";
+      Info("nats data format = {} , isNewVersion = {}.", js["format"].get<std::string>(),m_isNewVersion);
     }
     Info("set nats parms:{} sucess.", params);
   }

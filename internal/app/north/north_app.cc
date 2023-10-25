@@ -910,7 +910,7 @@ int NorthApp::createNorths() {
 
     //设置北向插件配置
     std::string optionResult;
-    northor->AdvanceRPCNorth(it.second, "config", xpack::json::encode(cfg_->northPlugin), optionResult);
+    northor->AdvanceRPCNorth(it.second, "config", makeNorthPluginParam(it.second.option()), optionResult);
   }
 
   return SUCCESS_X;
@@ -1045,6 +1045,15 @@ int NorthApp::advancedRPC(const CommonReqMsg* request, std::string& northorName,
     }
   }
   return northor->AdvanceRPCNorth(XnorthOption(), request->action(), request->option(), result);
+}
+
+std::string NorthApp::makeNorthPluginParam(const std::string& format) {
+  NorthPlugin cfg;
+  cfg.topicCount = cfg_->northPlugin.topicCount;
+  cfg.timeInterval = cfg_->northPlugin.timeInterval;
+  cfg.maxThread = cfg_->northPlugin.maxThread;
+  cfg.format = format;
+  return xpack::json::encode(cfg);
 }
 
 IApp* CreateApp() { return NorthApp::GetInstance(); }

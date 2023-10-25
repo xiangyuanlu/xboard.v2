@@ -124,6 +124,8 @@ class NorthApp : public IApp, public INorthPlatform {
   //调用拓展接口(允许先初始化北向)
   int advancedRPC(const CommonReqMsg* request, std::string& northorName, std::string& result);
 
+  std::string  makeNorthPluginParam(const std::string &format);
+
  private:
   static NorthApp* g_pNorthApp;                                            //北向服务单例
   std::atomic<bool> isStarted;                                             //服务启动标志

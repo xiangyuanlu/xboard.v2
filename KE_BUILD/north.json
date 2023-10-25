@@ -44,6 +44,6 @@
         "topicCount": 10,
         "maxThread": 5,
         "timeInterval": 10,
-        "isNew": false
+        "format": "json"
     }
 }
