@@ -39,12 +39,19 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt, std::shared_ptr<Bo
             "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/drivers/";
         filePath = templateDir_ + board_type + ".xlsx";
         if (access(filePath.c_str(), F_OK) != 0) {
+          //第一个点表文件丢失情况下点表路径就会被设置成debug路径，之后的点表就都找不到了
+          templateDir_ = "";
           return -1;
         }
       }
     }
   } else {
     filePath = templateDir_ + board_type + ".xlsx";
+    if (access(filePath.c_str(), F_OK) != 0) {
+      //每次找不到点表后要重置路径，不能沿用之前设置的
+      templateDir_ = "";
+      return -1;
+    }
   }
   try {
     OpenXLSX::XLDocument doc;
@@ -239,6 +246,8 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt, std::shared_ptr<Bo
     doc.close();
     return 0;
   } catch (const std::exception ex) {
+    std::cout << "load template " << brdTypeTxt << "failed:  " << ex.what() << std::endl;
+    return -1;
   }
   return 0;
 }
