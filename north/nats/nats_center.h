@@ -3,6 +3,7 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <unordered_map>
 
 #include "internal/pkg/platform/platform.h"
 #include "internal/pkg/proto/common/common.pb.h"
@@ -77,6 +78,9 @@ class NatsCenter {
   static thread_local uint64_t buffSize_;
   static thread_local uint64_t lastBuffSize_;
   static thread_local ValpkgBundle4Nats valbd;
+  std::vector<ValpkgBundle4Nats> m_vecVal;
+  std::unordered_map<std::string, int> m_reid2ValIndex;
+  std::vector<std::unique_ptr<std::mutex>> m_vecValLock;
 
  public:
   //启动收取数据
@@ -94,7 +98,7 @@ class NatsCenter {
   //处理测点线程
   void ProcessSpotVaule(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body, int index);
   //添加一个设备的测点数据，数据达到指定大小才发送
-  void AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
+  void AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body, int index);
   //系列化成pb格式
   std::string Encode2PB();
 

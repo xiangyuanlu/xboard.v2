@@ -128,6 +128,12 @@ void NatsCenter::RecvSpotValue() {
       if (m_isNewVersion) {
         //丢到线程池区处理
         int index = (recvCount % m_topicCount);
+        auto it = m_reid2ValIndex.find(wrapper->boardinfo->resource_id);
+        if (it == m_reid2ValIndex.end()) {
+          m_reid2ValIndex[wrapper->boardinfo->resource_id] = index;
+        } else {
+          index = it->second;
+        }
         m_pool->enqueue(&NatsCenter::ProcessSpotVaule, this, wrapper->boardinfo, wrapper->spotvalues, index);
       } else {
         PushValue(wrapper->boardinfo, wrapper->spotvalues);
@@ -164,7 +170,8 @@ void NatsCenter::ProcessSpotVaule(std::shared_ptr<SpotValue> header, std::shared
     Error("nats send spot value error. m_vecNatsClient size={},index={}", m_vecNatsClient.size(), index);
     return;
   }
-  AppendSpot(header, body);
+  std::lock_guard<std::mutex> lock(*m_vecValLock[index]);
+  AppendSpot(header, body, index);
   spotCount_ += body->size();
 
   auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now())
@@ -181,7 +188,9 @@ void NatsCenter::ProcessSpotVaule(std::shared_ptr<SpotValue> header, std::shared
   auto curSpotCount = body->size();
   if (now_ms - timestamp_ms > m_timeInterval) {
     timestamp_ms = now_ms;
-    auto data = Encode2PB();
+    // auto data = Encode2PB();
+    auto data = m_vecVal[index].SerializeAsString();
+    m_vecVal[index].Clear();
     m_vecNatsClient[index]->PushValueNew(data);
     buffSize_ += data.size();
 
@@ -242,6 +251,8 @@ int NatsCenter::UpdateOption(const XnorthOption& option) {
         auto mqttOpt_cp = TransterOption(option_cp);
         m_vecNatsClient.emplace_back(m_clientMgr->GetClient(mqttOpt_cp));
         m_vecNatsClient.back()->SetSubject("xboard.slots." + std::to_string(i));
+        m_vecVal.emplace_back(ValpkgBundle4Nats());
+        m_vecValLock.emplace_back(std::make_unique<std::mutex>());
       }
       return 0;
     }
@@ -305,7 +316,7 @@ int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
   } else if (url.find("config") != string::npos) {
     //
     nlohmann::json js;
-    js =  nlohmann::json::parse(params);
+    js = nlohmann::json::parse(params);
     if (js.contains("topicCount")) {
       m_topicCount = js["topicCount"].get<int>();
     }
@@ -318,7 +329,7 @@ int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
     //旧版本采用json格式，新版本采用pb格式
     if (js.contains("format")) {
       m_isNewVersion = js["format"].get<std::string>() == "pb";
-      Info("nats data format = {} , isNewVersion = {}.", js["format"].get<std::string>(),m_isNewVersion);
+      Info("nats data format = {} , isNewVersion = {}.", js["format"].get<std::string>(), m_isNewVersion);
     }
     Info("set nats parms:{} sucess.", params);
   }
@@ -349,8 +360,10 @@ int NatsCenter::DebugConnectionNorth(std::string& params) {
   logger->StartDebug(rid, tsInt);
   return 0;
 }
-void NatsCenter::AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
-  auto brdVal = valbd.add_spots();
+void NatsCenter::AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body,
+                            int index) {
+  // auto brdVal = valbd.add_spots();
+  auto brdVal = m_vecVal[index].add_spots();
   brdVal->set_resource_id(header->resource_id);
   brdVal->set_timestamp(header->timestamp);
 
@@ -366,7 +379,8 @@ void NatsCenter::AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<s
   brdVal->set_quality(header->quality);
 
   for (const auto& spot : *body) {
-    auto sp = valbd.add_spots();
+    //auto sp = valbd.add_spots();
+    auto sp = m_vecVal[index].add_spots();
     sp->set_resource_id(spot.resource_id);
     sp->set_timestamp(spot.timestamp);
     sp->set_timestamp_ms(spot.time_ms);
@@ -391,7 +405,6 @@ void NatsCenter::AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<s
 
 std::string NatsCenter::Encode2PB() {
   auto buff = valbd.SerializeAsString();
-  // valbd.clear_spots();
   valbd.Clear();
   return buff;
 }
