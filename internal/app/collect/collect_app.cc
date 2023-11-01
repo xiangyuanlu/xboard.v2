@@ -816,6 +816,11 @@ int CollectApp::PostTask(const TaskInfo* request, Empty* response) {
     params += "status=" + std::to_string(status) + ";";
     params += "commands=" + request->commands() + ";";
   }
+  // 是否抓取异常数据，1：抓取，0：不抓取
+  params += "only_abnormal=" + std::to_string(request->only_abnormal()) + ";";
+  // 是否循环抓取数据，1：循环抓取，0：不循环抓取
+  params += "recycle_capture=" + std::to_string(request->recycle_capture());
+
   //调用Agent接口
   int ret = 0;
   if (status == CAPTURE_STATUS_START) {

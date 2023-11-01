@@ -12,7 +12,7 @@
 class PackageCapture {
  public:
   int Start(const std::string& resId, const std::string& ip, int port, int time, const std::string& cmds, int fileSize,
-            const std::string& filePath);
+            const std::string& filePath, int onlyAbnormal, int recycleCapture);
   int Stop();
 
   int Capture(Command& cmd);
@@ -38,4 +38,6 @@ class PackageCapture {
   int fileSize_ = 10;
   std::string filePath_ = "";
   int fileFd_ = -1;
+  int onlyAbnormal_ = 0;
+  int recycleCapture_ = 0;
 };

@@ -11,14 +11,17 @@
 
 char PackageCapture::HexASCII[16] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
 
-int PackageCapture::Start(const std::string& resId, const std::string& ip, int port, int time, const std::string& cmds, int fileSize,
-                          const std::string& filePath) {
+int PackageCapture::Start(const std::string& resId, const std::string& ip, int port, int time, const std::string& cmds,
+                          int fileSize, const std::string& filePath, int onlyAbnormal, int recycleCapture) {
   resId_ = resId;
   ipAddr_ = ip;
   port_ = port;
   duration_ = time;
   commandList_ = cmds;
   fileSize_ = fileSize;
+  onlyAbnormal_ = onlyAbnormal;
+  recycleCapture_ = recycleCapture;
+
   if (!ipAddr_.empty()) {
     Stop();
     timeBegin_ = std::time(nullptr);
@@ -65,17 +68,21 @@ int PackageCapture::Capture(Command& cmd) {
 
   if (duration_ > 0) {
     if ((timeNow < timeBegin_) || (timeNow - timeBegin_) > duration_ * 3600) {
-      Stop();
-      cmd.inTrace = false;
-      return -3;
+      if (!recycleCapture_) {
+        Stop();
+        cmd.inTrace = false;
+        return -3;
+      }
     }
   }
   struct stat statbuf;
   if (fileSize_ > 0) {
     if (fstat(fileFd_, &statbuf) >= 0 && (statbuf.st_size / (1024 * 1024) >= fileSize_)) {
-      Stop();
-      cmd.inTrace = false;
-      return -3;
+      if (!recycleCapture_ || (ftruncate(fileFd_, 0) < 0)) {
+        Stop();
+        cmd.inTrace = false;
+        return -3;
+      }
     }
   } else if (fileSize_ < 0) {
     Error("fileSize <= 0");
@@ -97,10 +104,16 @@ int PackageCapture::Capture(Command& cmd) {
   } else if (cmdSts == CommandStatus::kStatusNoResponse) {
     FormatSend(cmd, logTrace);
     logTrace += "\r\n";
-  } else if (cmdSts == CommandStatus::kStatusResponseErr || cmdSts == CommandStatus::kStatusOK) {
+  } else if (cmdSts == CommandStatus::kStatusResponseErr) {
     FormatSend(cmd, logTrace);
     FormatReceive(cmd, logTrace);
     logTrace += "\r\n";
+  } else if (cmdSts == CommandStatus::kStatusOK) {
+    if (!onlyAbnormal_) {
+      FormatSend(cmd, logTrace);
+      FormatReceive(cmd, logTrace);
+      logTrace += "\r\n";
+    }
   } else {
     logTrace += "\r\n";
   }
@@ -127,6 +140,8 @@ std::string PackageCapture::Status() {
     jsData["resource_id"] = resId_;
     jsData["status"] = fileFd_ >= 0 ? 1 : 0;
   }
+  jsData["only_abnormal"] = onlyAbnormal_;
+  jsData["recycle_capture"] = recycleCapture_;
 
   nlohmann::json js;
 

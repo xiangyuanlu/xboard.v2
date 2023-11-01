@@ -71,6 +71,8 @@ std::string Board::StartTrace(const std::string& param) {
   std::vector<int> commands;
   std::string cmdParam;
   int fileSize = 0;
+  int onlyAbnormal = 0;
+  int recycleCapture = 0;
 
   try {
     std::map<std::string, std::string> paramResult = absl::StrSplit(param, absl::ByAnyChar(";="));
@@ -87,6 +89,12 @@ std::string Board::StartTrace(const std::string& param) {
     }
     if (paramResult.find("file_size") != paramResult.end()) {
       absl::SimpleAtoi(paramResult["file_size"], &fileSize);
+    }
+    if (paramResult.find("only_abnormal") != paramResult.end()) {
+      absl::SimpleAtoi(paramResult["only_abnormal"], &onlyAbnormal);
+    }
+    if (paramResult.find("recycle_capture") != paramResult.end()) {
+      absl::SimpleAtoi(paramResult["recycle_capture"], &recycleCapture);
     }
     if (duration > 7 * 24) {
       duration = 7 * 24;
@@ -105,7 +113,8 @@ std::string Board::StartTrace(const std::string& param) {
     return jsErr.dump();
   }
 
-  capture_.Start(board_info_->resource_id, ip, port, duration, cmdParam, fileSize, filePath);
+  capture_.Start(board_info_->resource_id, ip, port, duration, cmdParam, fileSize, filePath, onlyAbnormal,
+                 recycleCapture);
 
   for (int i = 0; i < commands.size(); ++i) {
     int idx = commands[i];
