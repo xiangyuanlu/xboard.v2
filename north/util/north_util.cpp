@@ -30,6 +30,7 @@ std::string NorthUtil::EncodeByProtobuf(std::shared_ptr<SpotValue> boardInfo,
     body->set_value(m.value.c_str());
     body->set_quality(m.quality);
     body->set_timestamp_ms(m.collect_ms);
+    body->set_labels(m.labels);
     body->set_data_timestamp_ms(m.time_ms);
     body->set_substitute(m.reserve3);
     body->set_simulation(m.reserve4);

@@ -2229,7 +2229,7 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
       standIdToResourceId_[full_stand_id] = sv.resource_id;
     }
 
-    return true;
+    return false;
   }
 
   auto svPtr = it->second;
