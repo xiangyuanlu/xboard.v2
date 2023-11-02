@@ -1052,8 +1052,14 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
     return;
   }
   //获取抓包目录
-  char debugDir[PATH_MAX];  //大小必须>PATH——MAX，否则有几率崩溃，在雷电A可复现
-  memset(debugDir, 0, sizeof(debugDir));
+  char *debugDir = new char[PATH_MAX];  //大小必须>PATH——MAX，否则有几率崩溃，在雷电A可复现
+  memset(debugDir, 0, PATH_MAX);
+  struct StackGuard {
+    char *stackPtr;
+    StackGuard(char *ptr) : stackPtr(ptr) {}
+    ~StackGuard() { delete[] stackPtr; }
+  };
+  StackGuard pathGuard(debugDir);
   realpath("/tmp/PacketCapture", debugDir);
 
   //如果抓包目录不存在则创建

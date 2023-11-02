@@ -162,6 +162,8 @@ int CollectApp::Init(IAppContext* context) {
 
   //初始化取代配置
   initSubstituteConfig();
+  initCapCmdConfig();
+
   //初始化失败队列
 #ifdef LIBGO
   updateFailQueue_ = std::make_shared<co_chan<std::string>>(cfg_->agent_manager.failQueue.capacity);
@@ -819,7 +821,10 @@ int CollectApp::PostTask(const TaskInfo* request, Empty* response) {
   // 是否抓取异常数据，1：抓取，0：不抓取
   params += "only_abnormal=" + std::to_string(request->only_abnormal()) + ";";
   // 是否循环抓取数据，1：循环抓取，0：不循环抓取
-  params += "recycle_capture=" + std::to_string(request->recycle_capture());
+  params += "recycle_capture=" + std::to_string(request->recycle_capture()) + ";";
+  params += "mode=" + std::to_string(request->mode());
+  // 持久化保存配置
+  SaveCapCmdConfig(request);
 
   //调用Agent接口
   int ret = 0;
@@ -2346,6 +2351,74 @@ int CollectApp::RemoveStatus(const std::string& spotId) {
   auto it = m_mapSpotStatus.find(spotId);
   if (it != m_mapSpotStatus.end()) m_mapSpotStatus.erase(it);
   return SUCCESS_X;
+}
+
+void CollectApp::initCapCmdConfig() {
+  std::string file_path = cfg_->capCmd.path;
+  nlohmann::json js;
+  if (access(file_path.c_str(), F_OK) != 0) {
+    Info("CapCmd config file do not exist,skip init CapCmd");
+  } else {
+    try {
+      std::ifstream(file_path) >> js;
+      for (const auto& cfg : js["capCmd"]) {
+        auto cap = std::make_shared<CapCmdConfig>();
+        cap->res_id_ = cfg["res_id"];
+        cap->ip_addr_ = cfg["ip_addr"];
+        cap->port_ = cfg["port"];
+        cap->duration_ = cfg["duration"];
+        cap->file_size_ = cfg["file_size"];
+        cap->only_abnormal_ = cfg["only_abnormal"];
+        cap->recycle_capture_ = cfg["recycle_capture"];
+        cap->mode_ = cfg["mode"];
+        capCmdConfig_.emplace(cap->res_id_, cap);
+      }
+    } catch (const std::exception& e) {
+      Error("error:{} when parsing json of capCmd config", e.what());
+    }
+    Info("capCmd Config size:{}", capCmdConfig_.size());
+  }
+  Info("capCmd init success");
+}
+
+bool CollectApp::SaveCapCmdConfig(const TaskInfo* request) {
+  auto kv = capCmdConfig_.find(request->resource_id());
+  if (kv != capCmdConfig_.end()) {
+    kv->second->ip_addr_ = request->ip();
+    kv->second->port_ = request->port();
+    kv->second->duration_ = request->duration();
+    kv->second->file_size_ = request->file_size();
+    kv->second->only_abnormal_ = request->only_abnormal();
+    kv->second->recycle_capture_ = request->recycle_capture();
+    kv->second->mode_ = request->mode();
+  }
+
+  // 持久化保存
+  if (cfg_->capCmd.persist) {
+    nlohmann::json js;
+    nlohmann::json jsCapCmdConfig = nlohmann::json::array();
+    for (const auto& s : capCmdConfig_) {
+      nlohmann::json jsTemp;
+      jsTemp["res_id"] = s.second->res_id_;
+      jsTemp["ip_addr"] = s.second->ip_addr_;
+      jsTemp["port"] = s.second->port_;
+      jsTemp["duration"] = s.second->duration_;
+      jsTemp["file_size"] = s.second->file_size_;
+      jsTemp["only_abnormal"] = s.second->only_abnormal_;
+      jsTemp["recycle_capture"] = s.second->recycle_capture_;
+      jsTemp["mode"] = s.second->mode_;
+      jsCapCmdConfig.push_back(jsTemp);
+    }
+    js["capCmd"] = jsCapCmdConfig;
+    try {
+      std::ofstream(cfg_->capCmd.path) << std::setw(4) << js;
+    } catch (const std::exception& e) {
+      Error("write capCmdConfig failed , err:{}", e.what());
+      return false;
+    }
+  }
+  Info("write capCmdConfig success");
+  return true;
 }
 
 }  // namespace xboard

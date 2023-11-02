@@ -64,5 +64,9 @@
     "substitute": {
         "path": "/xbrother/data/substitute/substitute.json",
         "persist": false
+    },
+    "capCmd": {
+        "path": "/xbrother/data/capCmd/capCmd.json",
+        "persist": true
     }
 }

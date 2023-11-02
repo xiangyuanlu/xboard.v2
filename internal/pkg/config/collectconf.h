@@ -76,6 +76,12 @@ struct PublishConf {
   XPACK(O(valueTopic, eventTopic, pushInterval));
 };
 
+struct CapCmdConf {
+  std::string path;
+  bool persist;
+  XPACK(O(path, persist));
+};
+
 //采集服务配置，对应collect.json
 struct CollectConf {
   CommonConf common;
@@ -84,8 +90,9 @@ struct CollectConf {
   DataTransitConf datatransit;
   PublishConf publish;
   SubstituteConf substitute;      //取代配置
+  CapCmdConf capCmd;
 
-  XPACK(O(common, resource, agent_manager, datatransit, publish, substitute));
+  XPACK(O(common, resource, agent_manager, datatransit, publish, substitute, capCmd));
 };
 
 }  // namespace xbrother

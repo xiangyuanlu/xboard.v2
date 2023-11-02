@@ -8,11 +8,12 @@
 #include <nlohmann/json.hpp>
 
 #include "log/log.h"
+#include "pkg/util/os/dir.h"
 
 char PackageCapture::HexASCII[16] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
 
 int PackageCapture::Start(const std::string& resId, const std::string& ip, int port, int time, const std::string& cmds,
-                          int fileSize, const std::string& filePath, int onlyAbnormal, int recycleCapture) {
+                          int fileSize, const std::string& filePath, int onlyAbnormal, int recycleCapture, int mode) {
   resId_ = resId;
   ipAddr_ = ip;
   port_ = port;
@@ -21,8 +22,9 @@ int PackageCapture::Start(const std::string& resId, const std::string& ip, int p
   fileSize_ = fileSize;
   onlyAbnormal_ = onlyAbnormal;
   recycleCapture_ = recycleCapture;
+  mode_ = mode;
 
-  if (!ipAddr_.empty()) {
+  if (mode_) {
     Stop();
     timeBegin_ = std::time(nullptr);
     udpFd_ = socket(AF_INET, SOCK_DGRAM | SOCK_NONBLOCK, 0);
@@ -31,16 +33,43 @@ int PackageCapture::Start(const std::string& resId, const std::string& ip, int p
 
   if (filePath.empty()) return -1;
 
+  InitFilePartitionNum();
+  // 抓包按日期保存
+  char* capTmp = new char[PATH_MAX];
+  memset(capTmp, 0, PATH_MAX);
+  struct StackGuard {
+    char* stackPtr;
+    StackGuard(char* ptr) : stackPtr(ptr) {}
+    ~StackGuard() { delete[] stackPtr; }
+  };
+  StackGuard pathGuard(capTmp);
+  auto timeT = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+  auto lt = *std::localtime(&timeT);
+  std::string tmpDir = filePath + "/" + absl::StrFormat("%04d%02d%02d", lt.tm_year, lt.tm_mon + 1, lt.tm_mday);
+  realpath(tmpDir.c_str(), capTmp);
+
   if (fileFd_ == -1) {
-    if (access(filePath.c_str(), F_OK) == 0) {
-      remove(filePath.c_str());
+    if (access(capTmp, F_OK) == 0) {
+      remove(capTmp);
+    }
+  }
+
+  //如果抓包目录不存在则创建
+  if (access(capTmp, F_OK) != 0) {
+    if (createDir(capTmp, 0755) != 0) {
+      Error("createDir {} failed", capTmp);
+      return -1;
     }
   }
 
   int flags = O_LARGEFILE | O_NOATIME | O_RDWR | O_CREAT | O_APPEND;
   mode_t modes = S_IRUSR | S_IWUSR;
 
-  fileFd_ = open(filePath.c_str(), flags, modes);
+  // 本机存储且循环采集时，需要获取分片
+  std::string filePathPartiton = MakePartition(std::string(capTmp));
+  memset(capTmp, 0, PATH_MAX);
+  realpath(filePathPartiton.c_str(), capTmp);
+  fileFd_ = open(capTmp, flags, modes);
   if (fileFd_ < 0) {
     Stop();
     // Errorf("packet capture open file failed. path:%s", filePath.c_str());
@@ -127,7 +156,7 @@ int PackageCapture::Capture(Command& cmd) {
 
 std::string PackageCapture::Status() {
   nlohmann::json jsData;
-  if (udpFd_ > 0) {
+  if (mode_) {
     jsData["commands"] = commandList_;
     jsData["duration"] = duration_;
     jsData["ip"] = ipAddr_;
@@ -142,6 +171,7 @@ std::string PackageCapture::Status() {
   }
   jsData["only_abnormal"] = onlyAbnormal_;
   jsData["recycle_capture"] = recycleCapture_;
+  jsData["mode"] = mode_;
 
   nlohmann::json js;
 
@@ -203,4 +233,26 @@ void PackageCapture::FormatReceive(Command& cmd, std::string& logTrace) {
     logTrace += HexASCII[lo];
     logTrace += ' ';
   }
+}
+
+void PackageCapture::InitFilePartitionNum() {
+  if (!filePartiton_.size()) {
+    std::istringstream is;
+    for (int i = 0; i < partitionNum_; ++i) {
+      is.str(std::to_string(i));
+      is >> std::setw(8) >> filePartiton_[i];
+    }
+  }
+}
+
+std::string PackageCapture::MakePartition(const std::string& filePath) {
+  struct stat statbuf;
+  if (fileSize_ > 0 && fileFd_ > 0) {
+    if (fstat(fileFd_, &statbuf) >= 0 && (statbuf.st_size / (1024 * 1024) >= fileSize_)) {
+      if (recycleCapture_) {
+        index_ = (++index_) % partitionNum_;
+      }
+    }
+  }
+  return filePath + "/" + filePartiton_[index_];
 }

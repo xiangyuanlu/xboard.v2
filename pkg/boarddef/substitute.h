@@ -21,3 +21,20 @@ struct SubstituteConfig {
     substitute_source_ = "";
   }
 };
+
+struct CapCmdConfig {
+  std::string res_id_;
+  std::string ip_addr_;
+  int port_;
+  int duration_;
+  int file_size_;
+  int only_abnormal_;
+  int recycle_capture_;
+  int mode_ = 0;
+  CapCmdConfig() {
+    file_size_ = 20;
+    only_abnormal_ = 0;
+    recycle_capture_ = 0;
+    mode_ = 0;
+  }
+};
