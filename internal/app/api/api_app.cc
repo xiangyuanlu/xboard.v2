@@ -2,6 +2,9 @@
 
 // #include <prometheus/counter.h>
 // #include <prometheus/text_serializer.h>
+#include <dirent.h>
+#include <stdlib.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <zlib.h>
 
@@ -166,6 +169,7 @@ int ApiApp::Start() {
     api_server_->onGet("/task", std::bind(&ApiApp::GetTask, this, std::placeholders::_1));
     api_server_->onGet("/task/export", std::bind(&ApiApp::GetTaskExport, this, std::placeholders::_1));
     api_server_->onGet("/task/command", std::bind(&ApiApp::GetTaskCommand, this, std::placeholders::_1));
+    api_server_->onGet("/local_storage", std::bind(&ApiApp::GetLocalStorage, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/value", std::bind(&ApiApp::PostValue, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/collect/value", std::bind(&ApiApp::PostValueKE, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/status", std::bind(&ApiApp::PostStatus, this, std::placeholders::_1));
@@ -663,48 +667,74 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //获取抓包目录
+  //获取抓包目录 /tmp/PacketCapture + resorce_id + YYYYMMDD
   char debugDir[PATH_MAX];  //大小必须>PATH——MAX，否则有几率崩溃，在雷电A可复现
   memset(debugDir, 0, sizeof(debugDir));
-  if (realpath("/tmp/PacketCapture", debugDir) == NULL) {
+  auto timeT = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+  auto lt = *std::localtime(&timeT);
+  char tmpTime[64] = {0};
+  snprintf(tmpTime, sizeof(tmpTime), "%04d%02d%02d", lt.tm_year, lt.tm_mon + 1, lt.tm_mday);
+  std::string tmpDir = std::string("/tmp/PacketCapture") + "/" + it->second + "/" + tmpTime;
+  if (realpath(tmpDir.c_str(), debugDir) == NULL) {
     sendERROR(conn, UNKNOW_ERROR, "");
     return;
   }
-
-  //判断抓包文件是否存在
-  std::string resFile = std::string(debugDir) + "/" + it->second;
-  if (access(resFile.c_str(), F_OK) != 0) {
+  if (access(debugDir, F_OK) != 0) {
     sendERROR(conn, NOT_EXIST_ERROR, "");
     return;
   }
 
-  //读取抓包原文件
-  std::ifstream t1(resFile);
-  std::string fcontent1((std::istreambuf_iterator<char>(t1)), std::istreambuf_iterator<char>());
+  struct stat st;
+  if (lstat(debugDir, &st) < 0 || !S_ISDIR(st.st_mode)) {
+    sendERROR(conn, NOT_EXIST_ERROR, "");
+    return;
+  }
 
-  //对抓包原文件进行tar打包
+  struct dirent *fileName;
+  DIR *dir;
+  dir = opendir(debugDir);
+  if (dir == NULL) {
+    sendERROR(conn, NOT_EXIST_ERROR, "");
+    return;
+  }
   int ret = 0;
   mtar_t tar;
-  std::string resFileTar = resFile + ".tar";
-  ret = mtar_open(&tar, resFileTar.c_str(), "w");
-  if (ret != MTAR_ESUCCESS) {
-    Error("mtar_open {} failed:{}", resFileTar, mtar_strerror(ret));
-    sendERROR(conn, UNKNOW_ERROR, "");
-    return;
-  }
-  ret = mtar_write_file_header(&tar, it->second.c_str(), fcontent1.size());
-  if (ret != MTAR_ESUCCESS) {
-    mtar_close(&tar);
-    Error("mtar_write_file_header {} failed:{}", it->second, mtar_strerror(ret));
-    sendERROR(conn, UNKNOW_ERROR, "");
-    return;
-  }
-  ret = mtar_write_data(&tar, fcontent1.c_str(), fcontent1.size());
-  if (ret != MTAR_ESUCCESS) {
-    mtar_close(&tar);
-    Error("mtar_write_data failed:{}", mtar_strerror(ret));
-    sendERROR(conn, UNKNOW_ERROR, "");
-    return;
+  std::string resFileTar;
+  //遍历当天工作日的抓包文件
+  while ((fileName = readdir(dir)) != NULL) {
+    //判断抓包文件是否存在
+    std::string resFile = std::string(debugDir) + "/" + fileName->d_name;
+    if (access(resFile.c_str(), F_OK) != 0) {
+      sendERROR(conn, NOT_EXIST_ERROR, "");
+      return;
+    }
+
+    //读取抓包原文件
+    std::ifstream t1(resFile);
+    std::string fcontent1((std::istreambuf_iterator<char>(t1)), std::istreambuf_iterator<char>());
+
+    //对抓包原文件进行tar打包
+    resFileTar = std::string(debugDir) + ".tar";
+    ret = mtar_open(&tar, resFileTar.c_str(), "w");
+    if (ret != MTAR_ESUCCESS) {
+      Error("mtar_open {} failed:{}", resFileTar, mtar_strerror(ret));
+      sendERROR(conn, UNKNOW_ERROR, "");
+      return;
+    }
+    ret = mtar_write_file_header(&tar, it->second.c_str(), fcontent1.size());
+    if (ret != MTAR_ESUCCESS) {
+      mtar_close(&tar);
+      Error("mtar_write_file_header {} failed:{}", it->second, mtar_strerror(ret));
+      sendERROR(conn, UNKNOW_ERROR, "");
+      return;
+    }
+    ret = mtar_write_data(&tar, fcontent1.c_str(), fcontent1.size());
+    if (ret != MTAR_ESUCCESS) {
+      mtar_close(&tar);
+      Error("mtar_write_data failed:{}", mtar_strerror(ret));
+      sendERROR(conn, UNKNOW_ERROR, "");
+      return;
+    }
   }
   ret = mtar_finalize(&tar);
   if (ret != MTAR_ESUCCESS) {
@@ -716,7 +746,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   mtar_close(&tar);
 
   //对tar打包文件进行zlib压缩
-  std::string resFileTGZ = resFile + ".tgz";
+  std::string resFileTGZ = std::string(debugDir) + ".tgz";
   std::ifstream t2(resFileTar);
   std::string fcontent2((std::istreambuf_iterator<char>(t2)), std::istreambuf_iterator<char>());
   gzFile fp = gzopen(resFileTGZ.c_str(), "wb");
@@ -2378,6 +2408,36 @@ void ApiApp::GetTsdbConfig(const handy::HttpConnPtr &conn) {
   jsop.always_print_primitive_fields = true;
   MessageToJsonString(response, &json, jsop);
   sendOK4(conn, json);
+}
+
+void ApiApp::GetLocalStorage(const handy::HttpConnPtr &conn) {
+  //检查HTTP请求合法性
+  char json_resp[128] = {0};
+  auto req = conn.getRequest();
+  auto it = req.args.find("resource_id");
+  if (it == req.args.end()) {
+    sendERROR2(conn, json_resp, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
+    return;
+  }
+
+  snprintf(json_resp, sizeof(json_resp) - 1, "{\"resource_id\":\"%s\",\"local_storage\":\"0\"}", it->second.c_str());
+  //检查业务服务是否正常起来
+  auto app = getTsdbApp();
+  if (app == nullptr) {
+    sendERROR2(conn, json_resp, AGENT_BOARD_ERROR, getErrMsg(AGENT_BOARD_ERROR));
+    return;
+  }
+
+  int ret = app->IsTsdbMount();
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR2(conn, json_resp, ret, getErrMsg(ret));
+    return;
+  }
+
+  //成功则构造返回值
+  snprintf(json_resp, sizeof(json_resp) - 1, "{\"resource_id\":\"%s\",\"local_storage\":\"1\"}", it->second.c_str());
+  sendOK4(conn, json_resp);
 }
 
 void ApiApp::PostTsdbConfig(const handy::HttpConnPtr &conn) {

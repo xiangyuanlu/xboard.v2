@@ -62,6 +62,7 @@ class ApiApp : public IApp {
   void PostDevicePrivate(const handy::HttpConnPtr &conn);
   void PostUpdateTemplate(const handy::HttpConnPtr &conn);
   void GetConfigUI(const handy::HttpConnPtr &conn);
+  void GetLocalStorage(const handy::HttpConnPtr &conn);
 #if defined(ARCH_ARMV5)
   // cmdb资源
   void PostResource(const handy::HttpConnPtr &conn);

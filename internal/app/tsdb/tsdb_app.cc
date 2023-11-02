@@ -295,6 +295,12 @@ int TsdbApp::GetTsdbConfig(const Empty *request, GetTsdbConfigResp *response) {
   return SUCCESS_X;
 }
 
+int TsdbApp::IsTsdbMount() {
+  if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice, mountPath_) || mountPath_.empty()) {
+    return NORTH_UPD_NO_TF_CARD_ERROR;
+  }
+}
+
 int TsdbApp::PostTsdbConfig(const PostTsdbConfigReq *request, Empty *response) {
   //与前端协商参数
   StorageDynamicConf dynamicConf;
