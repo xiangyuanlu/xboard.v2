@@ -33,10 +33,6 @@ using google::protobuf::Empty;
 using google::protobuf::stringpiece_internal::StringPiece;
 using google::protobuf::util::JsonStringToMessage;
 using google::protobuf::util::MessageToJsonString;
-using internal::pkg::proto::substitute::BatchDisableSubstitutesRequest;
-using internal::pkg::proto::substitute::BatchEnableSubstitutesRequest;
-using internal::pkg::proto::substitute::BatchUpdateSubstitutesRequest;
-using internal::pkg::proto::substitute::BatchUpdateSubstitutesResponse;
 using internal::pkg::proto::collect::BoardList;
 using internal::pkg::proto::collect::GetConfigUiReq;
 using internal::pkg::proto::collect::GetConfigUiResp;
@@ -94,6 +90,10 @@ using internal::pkg::proto::setting_group::ListSettingGroupsRequest;
 using internal::pkg::proto::setting_group::ListSettingGroupsResponse;
 using internal::pkg::proto::setting_group::SettingGroup;
 using internal::pkg::proto::setting_group::SettingGroupPreset;
+using internal::pkg::proto::substitute::BatchDisableSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchEnableSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchUpdateSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchUpdateSubstitutesResponse;
 
 using internal::pkg::proto::strategy::GetStrategyListReq;
 using internal::pkg::proto::strategy::GetStrategyListResp;
@@ -277,6 +277,9 @@ int ApiApp::Start() {
     api_server_->onRequest("POST", "/listSetPoints", std::bind(&ApiApp::ListSetPoints, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/batchUpdateSetPoints",
                            std::bind(&ApiApp::BatchUpdateSetPoints, this, std::placeholders::_1));
+
+    //系统正常退出
+    api_server_->onRequest("POST", "/exit", std::bind(&ApiApp::PostSystemExit, this, std::placeholders::_1));
     //以独立的线程运行
     Info("api app started success ip:{} port:{}", cfg_->ip, cfg_->port);
     std::thread tm([&] { api_base_->loop(); });
@@ -2659,7 +2662,7 @@ void ApiApp::PostUpdateSubtitute(const handy::HttpConnPtr &conn) {
   }
 
   //成功则返回请求值
-  sendOK(conn,body.toString());
+  sendOK(conn, body.toString());
 }
 
 void ApiApp::PostEnableSubtitute(const handy::HttpConnPtr &conn) {
@@ -3224,6 +3227,21 @@ void ApiApp::PostCompressRule(const handy::HttpConnPtr &conn) {
   }
 
   //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
+
+void ApiApp::PostSystemExit(const handy::HttpConnPtr &conn) {
+  pid_t pid = getpid();
+  int ret = kill(pid, SIGTERM);
+  if (ret != 0) {
+    sendERROR(conn, SYSTEM_EXIT_ERROR, getErrMsg(SYSTEM_EXIT_ERROR));
+    return;
+  }
+
+  //成功则构造返回值
+  Empty response;
   std::string json;
   MessageToJsonString(response, &json);
   sendOK2(conn, json);
