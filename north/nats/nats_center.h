@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include <memory>
+#include <set>
 #include <string>
 #include <unordered_map>
 
@@ -81,6 +82,9 @@ class NatsCenter {
   std::vector<ValpkgBundle4Nats> m_vecVal;
   std::unordered_map<std::string, int> m_reid2ValIndex;
   std::vector<std::unique_ptr<std::mutex>> m_vecValLock;
+  // test
+  std::vector<uint64_t> m_threadSpotCount;
+  std::set<std::string> m_setPrintId;
 
  public:
   //启动收取数据

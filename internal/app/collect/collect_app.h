@@ -241,6 +241,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::unordered_map<std::string, XbrotherStatus> m_mapSpotStatus;                       //测点状态，主要存储告警类型。
   std::unordered_map<std::string, std::shared_ptr<SubstituteConfig>> spotToSubstitute_;  //测点与取代配置映射
   std::unordered_map<std::string, std::string> standIdToResourceId_;                     //测点stand_id,resource_id配置映射
+  std::set<std::string> m_setPrintIds;
 
  private:
 #ifdef LIBGO

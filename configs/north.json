@@ -42,8 +42,9 @@
     },
     "northPlugin": {
         "topicCount": 10,
-        "maxThread": 5,
+        "maxThread": 20,
         "timeInterval": 10,
-        "format": "json"
+        "format": "json",
+        "reserved": ""
     }
 }

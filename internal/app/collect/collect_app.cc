@@ -180,7 +180,21 @@ int CollectApp::Init(IAppContext* context) {
   // }
   // processApp->RegisterCollectApp(this);
 
-  snapshotSpotValues_.max_load_factor(0.7);
+  /******************test*****************/
+  Info("agent_manager.lua_extra_library ={}", cfg_->agent_manager.lua_extra_library);
+  if (!cfg_->agent_manager.lua_extra_library.empty()) {
+    std::string reIDs = cfg_->agent_manager.lua_extra_library;
+    std::stringstream ss(reIDs);
+    std::string item;
+    while (std::getline(ss, item, ';')) {
+      if (!item.empty()) m_setPrintIds.emplace(item);
+      Info("collect Print id = {}", item);
+    }
+  }
+  /******************test*****************/
+
+  // snapshotSpotValues_.max_load_factor(0.7);
+  // snapshotSpotValues_.reserve(5000000);
   Info("updateFailQueue init success");
   return SUCCESS_X;
 }
@@ -1324,26 +1338,51 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
   std::vector<SpotValue> svsNew;
   for (auto& sv : svs) {
     {
-      std::lock_guard<std::mutex> guard_(devToSpotsLock_);
-      devToSpots_[bv.resource_id].emplace(sv.resource_id);
+      auto itSpot = devToSpots_[bv.resource_id].find(sv.resource_id);
+      if(itSpot == devToSpots_[bv.resource_id].end()){
+         std::lock_guard<std::mutex> guard_(devToSpotsLock_);
+         devToSpots_[bv.resource_id].emplace(sv.resource_id);
+      }
     }
-
+    // spotIds.emplace(sv.resource_id);
     if (checkSpotValueIsSend(sv)) {
       auto sv_cp = sv;
       //取代功能
       // if (isSubstituted(sv)) {
       auto ret = substitute(sv_cp);
-      if (ret) {
-        Trace("substitute spot:{} val from {} to {} , qual from {} to {}", sv.resource_id, sv_cp.value, sv.value,
-              sv_cp.quality, sv.quality);
-      }
+      // if (ret) {
+      //   Trace("substitute spot:{} val from {} to {} , qual from {} to {}", sv.resource_id, sv_cp.value, sv.value,
+      //         sv_cp.quality, sv.quality);
+      // }
       //}
       svsNew.push_back(sv_cp);
     }
+
+    /*************test*****************/
+    auto it = m_setPrintIds.find(bv.resource_id);
+    if (it != m_setPrintIds.end()) {
+      std::string strFindValue = *it;
+      strFindValue += "_1";
+      if (sv.resource_id == strFindValue) {
+        auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now())
+                          .time_since_epoch()
+                          .count();
+        OpError("7 Push spotID = {}, time(ms) = {} , src spot count = {},new spot count = {},snap size ={},", strFindValue, now_ms,
+                svs.size(), svsNew.size(),snapshotSpotValues_.size());
+      }
+    }
+    /*************test*****************/
   }
 
   //设备也是一个测点，当设备和测点信息无变化时，就不推送了
   if ((!checkSpotValueIsSend(bv)) && svsNew.size() == 0) {
+    auto it = m_setPrintIds.find(bv.resource_id);
+    if (it != m_setPrintIds.end()) {
+      auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now())
+                          .time_since_epoch()
+                          .count();
+      OpError("spot value not change. deviceID = {},time(ms) = {}", bv.resource_id, now_ms);
+    }
     return ret;
   }
 
@@ -1352,7 +1391,6 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
   std::string strTopic = cfg_->publish.valueTopic;
   // if (hasEventModule) strTopic = "preValue";
   ret = processApp_->Publish(/*cfg_->publish.valueTopic*/ strTopic, bv, svsNew);
-  // Info("Push value:{}", strPreVaule);
   if (ret != SUCCESS_X) {
     Error("PublishValue failed:{}", getErrMsg(ret));
   }
@@ -2224,11 +2262,14 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
   substitute(sv_cp);
   // }
 
-  std::lock_guard<std::mutex> lock_(snapshotLock_);
   auto it = snapshotSpotValues_.find(sv.resource_id);
   if (it == snapshotSpotValues_.end()) {
     auto snap_sv = std::make_shared<SpotValue>(sv);
-    snapshotSpotValues_[sv.resource_id] = snap_sv;
+    {
+      std::lock_guard<std::mutex> lock_(snapshotLock_);
+      snapshotSpotValues_[sv.resource_id] = snap_sv;
+    }
+
 
     std::vector<std::string> id_vec;
     xbrother::util::SplitString(sv.resource_id, "_", id_vec);
