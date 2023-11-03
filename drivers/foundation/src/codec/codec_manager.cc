@@ -2020,7 +2020,7 @@ void codecmanager::Init() {
     std::string in_encode;
     std::string out_encode;
     for (const auto &arg : args) {
-      if (arg == "pspot" || (arg == "String")) {
+      if (arg == "pspot" || (arg == "CodeConvert")) {
         continue;
       }
       if (in_encode.empty()) {
@@ -2031,15 +2031,26 @@ void codecmanager::Init() {
         break;
       }
     }
-    if (in_encode.empty()) in_encode = "utf-8";
+
+    if (in_encode.empty() || in_encode == "utf8") {
+      in_encode = "utf-8";
+    }
 
     if (out_encode.empty()) out_encode = "gb2312";
+    if ( out_encode == "utf8" ) out_encode = "utf-8";
 
     auto bf = [in_encode, out_encode](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       if (value.index() != 2) return -1;
-      auto conv = std::make_shared<iconvpp::converter>(in_encode, out_encode);
+      
       std::string res;
-      conv->convert(std::get<2>(value), res);
+      try {
+        auto conv = std::make_shared<iconvpp::converter>(out_encode, in_encode);
+        conv->convert(std::get<2>(value), res);
+      } catch (const std::runtime_error& e) {
+        std::cout << "\nCodeConvert convert failed:" << e.what() << std::endl;
+        return -1;
+      }
+
       int i = 0;
       for (const auto &c : res) {
         buf[i++] = c;
