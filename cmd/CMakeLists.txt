@@ -71,12 +71,12 @@ target_include_directories(${TARGET_NAME} PUBLIC
         "./"
         "../")
 
-
 target_link_libraries(${TARGET_NAME} PRIVATE 
 appmgr 
 c 
 z 
-pthread 
+pthread
+iconv
 dl
 )
 
