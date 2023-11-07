@@ -3241,10 +3241,8 @@ void ApiApp::PostSystemExit(const handy::HttpConnPtr &conn) {
   }
 
   //成功则构造返回值
-  Empty response;
   std::string json;
-  MessageToJsonString(response, &json);
-  sendOK2(conn, json);
+  sendOK(conn, json);
 }
 
 IApp *CreateApp() { return ApiApp::GetInstance(); }

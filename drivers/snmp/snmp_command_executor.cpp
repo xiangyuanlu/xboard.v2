@@ -28,9 +28,8 @@ using defer = std::shared_ptr<void>;
 
 SnmpPingpongCommandExecutor::SnmpPingpongCommandExecutor() {
   periodCommandHandler_ = std::make_unique<PeriodCommandHandler>();
-  periodCommandHandler_->RegisterCmdFunc([this](Command &command, XbrotherStatus sts) -> int {
-      return PushValue(command, sts); 
-  });
+  periodCommandHandler_->RegisterCmdFunc(
+      [this](Command& command, XbrotherStatus sts) -> int { return PushValue(command, sts); });
 }
 
 int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
@@ -62,7 +61,8 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
   std::string ver;
   CollectConfig::Instance().ConfigGet("collect_rule", ver);
   //如果解析失败，包括未收到包，收包解析错误。
-  if (st_msg != SNMP_CLASS_SUCCESS || st_pdu != SNMP_CLASS_SUCCESS || 0 >= pdu_count) {
+  if (st_msg != SNMP_CLASS_SUCCESS || st_pdu != SNMP_CLASS_SUCCESS || 0 >= pdu_count ||
+      sts == XbrotherStatus::StopCollect) {
     auto& spotList = command.spots_;
     if (spotList.size() < 1) return 0;
     std::variant<int64_t, double, std::string> result;
@@ -88,7 +88,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
         }
       }
 
-      if( sts == XbrotherStatus::StopCollect) {
+      if (sts == XbrotherStatus::StopCollect) {
         collect_time = spot->last_collect_time;
       } else {
         spot->last_collect_time = collect_time;
@@ -106,8 +106,9 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
           valTxt = std::get<2>(result);
           break;
       }
-      valList.emplace_back(valueQuality, spot->spot_type, valueLable, spot->data_ms/1000, spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts, spot->resource_id,
-                           spot->standard_id, valTxt);
+      valList.emplace_back(valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000, spot->data_ms,
+                           static_cast<uint64_t>(collect_time), spot->id, sts, spot->resource_id, spot->standard_id,
+                           valTxt);
     }
   } else {
     for (int i = 0; i < pdu.get_vb_count(); i++) {
@@ -168,8 +169,9 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
       }
 
       // std::cout << "---> spot id:" << spot->resource_id << "    val:" << val_str << std::endl;
-      valList.emplace_back(valueQuality, spot->spot_type, valueLable,spot->data_ms/1000, spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts, spot->resource_id,
-                           spot->standard_id, valTxt);
+      valList.emplace_back(valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000, spot->data_ms,
+                           static_cast<uint64_t>(collect_time), spot->id, sts, spot->resource_id, spot->standard_id,
+                           valTxt);
     }
   }
 
@@ -350,8 +352,8 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       PushValue(command, XbrotherStatus::Normal);                      //正常数据
     } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
       if (brd->retry_times_ > 1) {
-        Error("brd:{} Cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}", brd->board_info_->resource_id, command.id_, command.retryNum_,
-              brd->retry_times_);
+        Error("brd:{} Cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}",
+              brd->board_info_->resource_id, command.id_, command.retryNum_, brd->retry_times_);
       }
 
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
