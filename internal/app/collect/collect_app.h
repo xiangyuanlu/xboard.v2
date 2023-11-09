@@ -222,9 +222,13 @@ class CollectApp : public IApp, public ISouthPlatform {
   bool isSubstituted(const SpotValue& sv);
   bool substitute(SpotValue& sv);
 
+  // 初始化加载抓包配置
   void initCapCmdConfig();
   bool SaveCapCmdConfig(const TaskInfo* request);
-
+  void SetCapParamFromHttp(std::string& params, const TaskInfo* request);
+  void SetCapParamFromLoad(std::string& params, const std::shared_ptr<CapCmdConfig>& cfg);
+  // 根据抓包配置参数决定启动抓包
+  void InvokeCapture();
   // int getSpotValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values);
 
  private:

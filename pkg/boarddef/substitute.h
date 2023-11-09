@@ -23,18 +23,22 @@ struct SubstituteConfig {
 };
 
 struct CapCmdConfig {
-  std::string res_id_;
-  std::string ip_addr_;
   int port_;
   int duration_;
   int file_size_;
   int only_abnormal_;
   int recycle_capture_;
-  int mode_ = 0;
+  int mode_;
+  int status_;
+  std::string res_id_;
+  std::string ip_addr_;
+  std::string file_path_;
+  std::string commands_;
   CapCmdConfig() {
     file_size_ = 20;
     only_abnormal_ = 0;
     recycle_capture_ = 0;
     mode_ = 0;
+    status_ = 0;
   }
 };

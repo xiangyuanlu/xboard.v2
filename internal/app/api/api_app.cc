@@ -672,10 +672,12 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   memset(debugDir, 0, sizeof(debugDir));
   auto timeT = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
   auto lt = *std::localtime(&timeT);
-  char tmpTime[64] = {0};
-  snprintf(tmpTime, sizeof(tmpTime), "%04d%02d%02d", lt.tm_year, lt.tm_mon + 1, lt.tm_mday);
+  char tmpTime[128];
+  memset(tmpTime, 0, sizeof(tmpTime));
+  snprintf(tmpTime, sizeof(tmpTime), "%04d%02d%02d", lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday);
   std::string tmpDir = std::string("/tmp/PacketCapture") + "/" + it->second + "/" + tmpTime;
   if (realpath(tmpDir.c_str(), debugDir) == NULL) {
+    Error("realpath failed, path {}", tmpDir);
     sendERROR(conn, UNKNOW_ERROR, "");
     return;
   }
@@ -702,6 +704,9 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   std::string resFileTar;
   //遍历当天工作日的抓包文件
   while ((fileName = readdir(dir)) != NULL) {
+    if ((strcmp(fileName->d_name, ".") == 0) || (strcmp(fileName->d_name, "..") == 0)) {
+      continue;
+    }
     //判断抓包文件是否存在
     std::string resFile = std::string(debugDir) + "/" + fileName->d_name;
     if (access(resFile.c_str(), F_OK) != 0) {
@@ -721,7 +726,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
       sendERROR(conn, UNKNOW_ERROR, "");
       return;
     }
-    ret = mtar_write_file_header(&tar, it->second.c_str(), fcontent1.size());
+    ret = mtar_write_file_header(&tar, fileName->d_name, fcontent1.size());
     if (ret != MTAR_ESUCCESS) {
       mtar_close(&tar);
       Error("mtar_write_file_header {} failed:{}", it->second, mtar_strerror(ret));
@@ -1071,6 +1076,7 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
   //检查HTTP请求合法性
   TaskInfo request;
   auto body = conn.getRequest().getBody();
+  Info("receive request from xweb, body {}", body.data());
   auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
   if (!sts.ok()) {
     Error("{} Json format error :{}", __FUNCTION__, body.toString());
@@ -1090,7 +1096,10 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
     ~StackGuard() { delete[] stackPtr; }
   };
   StackGuard pathGuard(debugDir);
-  realpath("/tmp/PacketCapture", debugDir);
+  if (realpath("/tmp/PacketCapture", debugDir) == nullptr) {
+    Error("realpath {} failed", debugDir);
+    sendERROR(conn, UNKNOW_ERROR, "");
+  }
 
   //如果抓包目录不存在则创建
   if (access(debugDir, F_OK) != 0) {

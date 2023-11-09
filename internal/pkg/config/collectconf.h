@@ -3,6 +3,15 @@
 #include "internal/pkg/config/datatransitconf.h"
 #include "internal/pkg/config/resourceconf.h"
 
+//抓包状态，0停止抓包，1启动抓包
+enum CaptureStatus : unsigned char { CAPTURE_STATUS_STOP, CAPTURE_STATUS_START };
+// 抓包存储模式，0本地存储，1远端存储
+enum CaptureMode : unsigned char { CAPTURE_LOCAL_STORAGE, CAPTURE_REMOTE_STORAGE };
+// 抓包方式，0不循环，1循环采集
+enum CaptureRecycle : unsigned char { CAPTURE_NO_RECYCLE, CAPTURE_RECYCLE };
+// 仅抓异常，0不抓，1抓
+enum CaptureAbnormal : unsigned char { CAPTURE_NORMAL, CAPTURE_ONLY_ABNORMAL };
+
 namespace xbrother {
 
 //产品及版本配置

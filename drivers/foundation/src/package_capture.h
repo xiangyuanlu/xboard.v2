@@ -6,11 +6,20 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include <atomic>
+#include <condition_variable>
+#include <deque>
+#include <memory>
+#include <mutex>
 #include <string>
+#include <thread>
 
 #include "command.h"
+
 class PackageCapture {
  public:
+  ~PackageCapture();
+
   int Start(const std::string& resId, const std::string& ip, int port, int time, const std::string& cmds, int fileSize,
             const std::string& filePath, int onlyAbnormal, int recycleCapture, int mode);
   int Stop();
@@ -26,7 +35,12 @@ class PackageCapture {
   void FormatReceive(Command& cmd, std::string& log);
   int WriteFile(const std::string& log);
   std::string MakePartition(const std::string& filePath);
+  // 初始化抓包文件分片名称：0 1 2 .... 1023
   void InitFilePartitionNum();
+  // 检查抓包目录是否符合当前的时间
+  int CheckAndCreateCapDir();
+  // 删除已经过期的抓包目录
+  void CheckAndRemoveDir();
 
  private:
   static char HexASCII[16];
@@ -50,4 +64,10 @@ class PackageCapture {
   int index_ = 0;
   std::unordered_map<int, std::string> filePartiton_;
   int partitionNum_ = 1024;
+  std::string currentFile_;
+  std::unique_ptr<std::thread> rmExpiredFileThPtr_;
+  std::mutex rmCapDirMutex_;
+  std::condition_variable rmDirCond_;
+  std::deque<std::string> toBeRmDir_;
+  std::atomic_bool rmLoop_;
 };

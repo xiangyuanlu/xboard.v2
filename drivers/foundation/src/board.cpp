@@ -120,6 +120,7 @@ std::string Board::StartTrace(const std::string& param) {
   capture_.Start(board_info_->resource_id, ip, port, duration, cmdParam, fileSize, filePath, onlyAbnormal,
                  recycleCapture, mode);
 
+  Info("start capture, param {}", param);
   for (int i = 0; i < commands.size(); ++i) {
     int idx = commands[i];
     if (idx >= read_commands_.size()) continue;
