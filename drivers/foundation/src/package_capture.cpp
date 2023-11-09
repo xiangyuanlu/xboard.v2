@@ -158,14 +158,14 @@ int PackageCapture::Capture(Command& cmd) {
 
 std::string PackageCapture::Status() {
   nlohmann::json jsData;
-  if (mode_) {
+  if (mode_ == CaptureMode::CAPTURE_REMOTE_STORAGE) {
     jsData["commands"] = commandList_;
     jsData["duration"] = duration_;
     jsData["ip"] = ipAddr_;
     jsData["port"] = port_;
     jsData["resource_id"] = resId_;
     jsData["status"] = udpFd_ >= 0 ? 1 : 0;
-  } else {
+  } else if (mode_ == CaptureMode::CAPTURE_LOCAL_STORAGE) {
     jsData["command_id"] = commandList_;
     jsData["file_size"] = fileSize_;
     jsData["resource_id"] = resId_;
