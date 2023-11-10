@@ -299,6 +299,7 @@ int TsdbApp::IsTsdbMount() {
   if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice, mountPath_) || mountPath_.empty()) {
     return NORTH_UPD_NO_TF_CARD_ERROR;
   }
+  return SUCCESS_X;
 }
 
 int TsdbApp::PostTsdbConfig(const PostTsdbConfigReq *request, Empty *response) {

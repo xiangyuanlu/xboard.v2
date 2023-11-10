@@ -5,6 +5,7 @@
 // #include <prometheus/text_serializer.h>
 
 #include <algorithm>
+#include <atomic>
 #include <iomanip>
 #include <nlohmann/json.hpp>
 
@@ -185,6 +186,7 @@ int CollectApp::Init(IAppContext* context) {
 int CollectApp::Start() {
   auto eventApp = appmgr_->GetAppByName("event");
   hasEventModule = eventApp != nullptr;
+  std::atomic_bool isReadyCollect = false;
   if (!isStarted) {
     //队列变更设备函数
     auto updateBoardFunc = [&] {
@@ -224,6 +226,8 @@ int CollectApp::Start() {
             }
           }
         }
+
+        isReadyCollect.store(true);
 
         //从队列拿设备ID
 #ifdef LIBGO
@@ -311,7 +315,14 @@ int CollectApp::Start() {
     isStarted = true;
 
     // 采集业务启动成功后，获取抓包配置参数，按照参数设置启动抓包
-    InvokeCapture();
+    int waitSec = 30;
+    while ((!isReadyCollect.load()) && (waitSec > 0)) {
+      if (isReadyCollect.load()) {
+        InvokeCapture();
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+      --waitSec;
+    }
   }
 
   return SUCCESS_X;
@@ -2364,6 +2375,7 @@ void CollectApp::initCapCmdConfig() {
         cap->mode_ = cfg["mode"];
         cap->status_ = cfg["status"];
         cap->commands_ = cfg["commands"];
+        cap->file_path_ = cfg["file_path"];
         capCmdConfig_.emplace(cap->res_id_, cap);
       }
     } catch (const std::exception& e) {
@@ -2387,6 +2399,7 @@ bool CollectApp::SaveCapCmdConfig(const TaskInfo* request) {
     kv->second->mode_ = request->mode();
     kv->second->status_ = request->status();
     kv->second->commands_ = request->commands();
+    kv->second->file_path_ = request->file_path();
   } else {
     capCmdConfig_[request->resource_id()] = std::make_shared<CapCmdConfig>();
     capCmdConfig_[request->resource_id()]->res_id_ = request->resource_id();
@@ -2399,12 +2412,11 @@ bool CollectApp::SaveCapCmdConfig(const TaskInfo* request) {
     capCmdConfig_[request->resource_id()]->mode_ = request->mode();
     capCmdConfig_[request->resource_id()]->status_ = request->status();
     capCmdConfig_[request->resource_id()]->commands_ = request->commands();
+    capCmdConfig_[request->resource_id()]->file_path_ = request->file_path();
   }
 
   // 持久化保存
-  Info("----------campcmd cfg start.");
   if (cfg_->capCmd.persist && !cfg_->capCmd.path.empty()) {
-    Info("----------campcmd is persist.");
     nlohmann::json js;
     nlohmann::json jsCapCmdConfig = nlohmann::json::array();
     for (const auto& s : capCmdConfig_) {
@@ -2419,6 +2431,7 @@ bool CollectApp::SaveCapCmdConfig(const TaskInfo* request) {
       jsTemp["mode"] = s.second->mode_;
       jsTemp["status"] = s.second->status_;
       jsTemp["commands"] = s.second->commands_;
+      jsTemp["file_path"] = s.second->file_path_;
       jsCapCmdConfig.push_back(jsTemp);
     }
     js["capCmd"] = jsCapCmdConfig;
@@ -2431,7 +2444,6 @@ bool CollectApp::SaveCapCmdConfig(const TaskInfo* request) {
       }
     }
     try {
-      Info("----------campcmd path {}.", cfgPath);
       std::ofstream of(cfg_->capCmd.path);
       of << js;
       of.close();

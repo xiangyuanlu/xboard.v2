@@ -40,6 +40,8 @@ int PackageCapture::Start(const std::string& resId, const std::string& ip, int p
   mode_ = mode;
   filePath_ = filePath;
 
+  CheckAndRemoveDir();
+
   if (mode_ == CaptureMode::CAPTURE_REMOTE_STORAGE) {
     Stop();
     timeBegin_ = std::time(nullptr);
@@ -58,7 +60,6 @@ int PackageCapture::Start(const std::string& resId, const std::string& ip, int p
     return -1;
   }
 
-  CheckAndRemoveDir();
   InitFilePartitionNum();
   int ret = CheckAndCreateCapDir();
   if (ret) {
@@ -97,28 +98,34 @@ int PackageCapture::Capture(Command& cmd) {
   }
 
   // 获取 YYYYYMMDD，检查抓包文件是否需要更新,需要更新则打开新文件
-  int ret = CheckAndCreateCapDir();
-  if (ret) {
-    Stop();
-    cmd.inTrace = false;
-    return -3;
-  }
+  int ret = 0;
+  if (mode_ == CaptureMode::CAPTURE_LOCAL_STORAGE) {
+    ret = CheckAndCreateCapDir();
+    if (ret) {
+      Stop();
+      cmd.inTrace = false;
+      return -3;
+    }
 
-  struct stat statbuf;
-  if (fileSize_ > 0) {
-    if (fstat(fileFd_, &statbuf) >= 0 && (statbuf.st_size / (1024 * 1024) >= fileSize_)) {
-      if ((errno == ENOMEM) ||
-          (((mode_ == CaptureMode::CAPTURE_LOCAL_STORAGE) && (recycleCapture_ == CaptureRecycle::CAPTURE_NO_RECYCLE)) ||
-           (ftruncate(fileFd_, 0) < 0))) {
+    struct stat statbuf;
+    if (fileSize_ > 0) {
+      if (fstat(fileFd_, &statbuf) >= 0 && (statbuf.st_size / (1024 * 1024) >= fileSize_)) {
+        if ((recycleCapture_ == CaptureRecycle::CAPTURE_NO_RECYCLE) || (ftruncate(fileFd_, 0) < 0)) {
+          Stop();
+          cmd.inTrace = false;
+          return -3;
+        }
+      } else if ((fstat(fileFd_, &statbuf) < 0) && (errno == ENOMEM)) {
         Stop();
         cmd.inTrace = false;
         return -3;
       }
+    } else if (fileSize_ <= 0) {
+      Error("fileSize <= 0");
+      return -3;
     }
-  } else if (fileSize_ <= 0) {
-    Error("fileSize <= 0");
-    return -3;
   }
+
   int cmdSts = cmd.cmdSts_ & 0xff;
 
   auto timeT = std::chrono::system_clock::to_time_t(cmd.execTime_);
@@ -152,7 +159,10 @@ int PackageCapture::Capture(Command& cmd) {
     return WriteFile(logTrace);
   }
 
-  Send((uint8_t*)logTrace.data(), logTrace.size());
+  ret = Send((uint8_t*)logTrace.data(), logTrace.size());
+  if (ret < 0) {
+    Error("fail to send packet to remote, error code {}", ret);
+  }
   return 0;
 }
 
@@ -261,39 +271,27 @@ std::string PackageCapture::MakePartition(const std::string& filePath) {
 
 int PackageCapture::CheckAndCreateCapDir() {
   if (filePath_ == "") return 1;
-  // 抓包按日期保存
-  char* capTmp = new char[PATH_MAX];
-  memset(capTmp, 0, PATH_MAX);
-  struct StackGuard {
-    char* stackPtr;
-    StackGuard(char* ptr) : stackPtr(ptr) {}
-    ~StackGuard() { delete[] stackPtr; }
-  };
-  StackGuard pathGuard(capTmp);
+
   auto timeT = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
   auto lt = *std::localtime(&timeT);
-  std::string tmpDir = filePath_ + "/" + absl::StrFormat("%04d%02d%02d", lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday);
-  if (realpath(tmpDir.c_str(), capTmp) == nullptr) {
-    Error("realpath {} failed", tmpDir.c_str());
-    return 1;
-  }
+  std::string capTmp = filePath_ + "/" + absl::StrFormat("%04d%02d%02d", lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday);
 
   if (fileFd_ == -1) {
-    if (access(capTmp, F_OK) == 0) {
-      remove(capTmp);
+    if (access(capTmp.c_str(), F_OK) == 0) {
+      remove(capTmp.c_str());
     }
   }
 
   //如果抓包目录不存在则创建
-  if (access(capTmp, F_OK) != 0) {
-    if (createDir(capTmp, 0755) != 0) {
+  if (access(capTmp.c_str(), F_OK) != 0) {
+    if (createDir(capTmp.c_str(), 0755) != 0) {
       Error("createDir {} failed", capTmp);
       return 1;
     }
   }
 
   // 需要获取文件分片，循环采集时当前分片已满时，则换下一个文件存储
-  std::string filePathPartiton = MakePartition(std::string(capTmp));
+  std::string filePathPartiton = MakePartition(capTmp);
   if ((currentFile_ == filePathPartiton) && (fileFd_ > 0)) {
     // 文件已经打开
     return 0;
@@ -303,12 +301,7 @@ int PackageCapture::CheckAndCreateCapDir() {
   int flags = O_LARGEFILE | O_NOATIME | O_RDWR | O_CREAT | O_APPEND;
   mode_t modes = S_IRUSR | S_IWUSR;
 
-  memset(capTmp, 0, PATH_MAX);
-  if (realpath(filePathPartiton.c_str(), capTmp) == nullptr) {
-    Error("realpath failed. path:%s", filePathPartiton.c_str());
-    return -1;
-  }
-  fileFd_ = open(capTmp, flags, modes);
+  fileFd_ = open(filePathPartiton.c_str(), flags, modes);
   if (fileFd_ < 0) {
     Stop();
     Error("packet capture open file failed. path:%s", filePathPartiton.c_str());
@@ -326,52 +319,6 @@ int PackageCapture::CheckAndCreateCapDir() {
 void PackageCapture::CheckAndRemoveDir() {
   if (filePath_.empty()) return;
 
-  Info("open cap dir {}", filePath_);
-  DIR* dir = opendir(filePath_.c_str());
-  if (dir != nullptr) {
-    Info("open cap dir success");
-    struct dirent* entry;
-    struct stat st;
-    std::string tmpDir;
-    std::string name;
-    while ((entry = readdir(dir)) != nullptr) {
-      name = entry->d_name;
-      if (name == "." || name == "..") {
-        continue;
-      }
-
-      Info("open cap sub file {}", entry->d_name);
-      tmpDir = filePath_ + "/" + entry->d_name;
-      if (stat(tmpDir.c_str(), &st) < 0) {
-        Error("fail to get stat, file {}", entry->d_name);
-        continue;
-      }
-      if (S_ISDIR(st.st_mode)) {
-        Info("open cap sub dir {}", name);
-        auto timeT = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-        auto lt = *std::localtime(&timeT);
-        try {
-          int dirTimeNow = std::stoi(absl::StrFormat("%04d%02d%02d", lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday));
-          int dirTiime = std::stoi(name);
-          Info("time {} to int {}",
-               std::stoi(absl::StrFormat("%04d%02d%02d", lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday)), dirTimeNow);
-          Info("time {} to int {}", name, dirTiime);
-          if (dirTimeNow - dirTiime > 30) {
-            // 抓包数据超过30天需要删除
-            std::lock_guard<std::mutex> rmLock(rmCapDirMutex_);
-            std::string expiredDir = filePath_ + "/" + name;
-            auto it = std::find_if(toBeRmDir_.begin(), toBeRmDir_.end(),
-                                   [&expiredDir](const std::string& path) { return path == expiredDir; });
-            if (it == toBeRmDir_.end()) {
-              toBeRmDir_.push_back(expiredDir);
-            }
-          }
-        } catch (const std::exception& e) {
-          Error("fail transform time to int, exception {}", e.what());
-        }
-      }
-    }
-  }
   // 开启一个短线程删除文件，避免阻塞业务
   // 如果删除线程已经启动则不用再开线程
   if (rmExpiredFileThPtr_.get() != nullptr) {
@@ -387,14 +334,45 @@ void PackageCapture::CheckAndRemoveDir() {
     }
     while (rmLoop_.load()) {
       std::this_thread::sleep_for(std::chrono::seconds(3));
-      std::lock_guard<std::mutex> rmLock(rmCapDirMutex_);
-      while (!toBeRmDir_.empty()) {
-        auto expiredDir = toBeRmDir_.front();
-        if (rmdir(expiredDir.c_str()) == 0) {
-          toBeRmDir_.pop_front();
+      DIR* dir = opendir(filePath_.c_str());
+      if (dir != nullptr) {
+        struct dirent* entry;
+        struct stat st;
+        std::string tmpDir;
+        std::string name;
+        while ((entry = readdir(dir)) != nullptr) {
+          name = entry->d_name;
+          if (name == "." || name == "..") {
+            continue;
+          }
+
+          tmpDir = filePath_ + "/" + entry->d_name;
+          if (stat(tmpDir.c_str(), &st) < 0) {
+            Error("fail to get stat, file {}", entry->d_name);
+            continue;
+          }
+          if (S_ISDIR(st.st_mode)) {
+            auto timeT = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+            auto lt = *std::localtime(&timeT);
+            try {
+              int dirTimeNow = std::stoi(absl::StrFormat("%04d%02d%02d", lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday));
+              int dirTiime = std::stoi(name);
+              if ((dirTimeNow - dirTiime - 70) > 30) {
+                // 抓包数据超过30天需要删除
+                std::string expiredDir = filePath_ + "/" + name;
+                if (rmdir(expiredDir.c_str()) < 0) {
+                  Error("fail to rm expired dir {}", expiredDir);
+                } else {
+                  Info("success to rm expired dir {}", expiredDir);
+                }
+              }
+            } catch (const std::exception& e) {
+              Error("fail transform time to int, exception {}", e.what());
+            }
+          }
         }
+        closedir(dir);
       }
     }
   });
-  closedir(dir);
 }

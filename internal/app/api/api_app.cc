@@ -5,6 +5,7 @@
 #include <dirent.h>
 #include <stdlib.h>
 #include <sys/stat.h>
+#include <sys/types.h>
 #include <unistd.h>
 #include <zlib.h>
 
@@ -13,6 +14,7 @@
 #include <streambuf>
 
 #include "configs/config_json.h"
+#include "internal/pkg/config/collectconf.h"
 #include "internal/pkg/env/env.h"
 #include "internal/pkg/proto/collect/collect.pb.h"
 #include "internal/pkg/proto/event/event.pb.h"
@@ -36,10 +38,6 @@ using google::protobuf::Empty;
 using google::protobuf::stringpiece_internal::StringPiece;
 using google::protobuf::util::JsonStringToMessage;
 using google::protobuf::util::MessageToJsonString;
-using internal::pkg::proto::substitute::BatchDisableSubstitutesRequest;
-using internal::pkg::proto::substitute::BatchEnableSubstitutesRequest;
-using internal::pkg::proto::substitute::BatchUpdateSubstitutesRequest;
-using internal::pkg::proto::substitute::BatchUpdateSubstitutesResponse;
 using internal::pkg::proto::collect::BoardList;
 using internal::pkg::proto::collect::GetConfigUiReq;
 using internal::pkg::proto::collect::GetConfigUiResp;
@@ -97,6 +95,10 @@ using internal::pkg::proto::setting_group::ListSettingGroupsRequest;
 using internal::pkg::proto::setting_group::ListSettingGroupsResponse;
 using internal::pkg::proto::setting_group::SettingGroup;
 using internal::pkg::proto::setting_group::SettingGroupPreset;
+using internal::pkg::proto::substitute::BatchDisableSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchEnableSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchUpdateSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchUpdateSubstitutesResponse;
 
 using internal::pkg::proto::strategy::GetStrategyListReq;
 using internal::pkg::proto::strategy::GetStrategyListResp;
@@ -134,6 +136,9 @@ int ApiApp::Init(IAppContext *context) {
     Error("dynamic_cast AppManager failed");
     return PARAMS_ERROR;
   }
+
+  logPath_ = appmgr->GetLogPath();
+
   AppConf *appConf = appmgr->GetAppConfByName("api");
   if (!appConf) {
     Error("GetAppConfByName api return null");
@@ -667,7 +672,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //获取抓包目录 /tmp/PacketCapture + resorce_id + YYYYMMDD
+  //获取抓包目录 log/PacketCapture + resorce_id + YYYYMMDD
   char debugDir[PATH_MAX];  //大小必须>PATH——MAX，否则有几率崩溃，在雷电A可复现
   memset(debugDir, 0, sizeof(debugDir));
   auto timeT = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
@@ -675,7 +680,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   char tmpTime[128];
   memset(tmpTime, 0, sizeof(tmpTime));
   snprintf(tmpTime, sizeof(tmpTime), "%04d%02d%02d", lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday);
-  std::string tmpDir = std::string("/tmp/PacketCapture") + "/" + it->second + "/" + tmpTime;
+  std::string tmpDir = std::string(logPath_ + "/PacketCapture") + "/" + it->second + "/" + tmpTime;
   if (realpath(tmpDir.c_str(), debugDir) == NULL) {
     Error("realpath failed, path {}", tmpDir);
     sendERROR(conn, UNKNOW_ERROR, "");
@@ -1096,7 +1101,8 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
     ~StackGuard() { delete[] stackPtr; }
   };
   StackGuard pathGuard(debugDir);
-  if (realpath("/tmp/PacketCapture", debugDir) == nullptr) {
+  std::string capPath = logPath_ + "/" + "PacketCapture";
+  if (realpath(capPath.c_str(), debugDir) == nullptr) {
     Error("realpath {} failed", debugDir);
     sendERROR(conn, UNKNOW_ERROR, "");
   }
@@ -1106,6 +1112,16 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
     if (createDir(debugDir, 0755) != 0) {
       Error("createDir {} failed", debugDir);
       sendERROR(conn, UNKNOW_ERROR, "");
+      return;
+    }
+  }
+
+  // 检查存储空间
+  if (request.mode() == CaptureMode::CAPTURE_LOCAL_STORAGE) {
+    struct stat statbuf;
+    if ((lstat(debugDir, &statbuf) < 0) && (errno == ENOMEM)) {
+      Error("memory is full", debugDir);
+      sendERROR(conn, MEMORY_FULL_ERROR, "存储空间不足");
       return;
     }
   }
@@ -2734,7 +2750,7 @@ void ApiApp::PostUpdateSubtitute(const handy::HttpConnPtr &conn) {
   }
 
   //成功则返回请求值
-  sendOK(conn,body.toString());
+  sendOK(conn, body.toString());
 }
 
 void ApiApp::PostEnableSubtitute(const handy::HttpConnPtr &conn) {

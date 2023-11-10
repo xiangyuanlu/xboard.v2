@@ -136,6 +136,7 @@ class ApiApp : public IApp {
  private:
   static ApiApp *g_pApiApp;  // API服务单例
   AppManager *appmgr;        //服务总管
+  std::string logPath_;      // 日志路径
 #if defined(ARCH_ARMV5)
   resource::ResourcePublisher resourcePublisher;  // cmdb资源事件发布者
 #endif

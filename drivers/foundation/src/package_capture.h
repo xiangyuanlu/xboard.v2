@@ -7,8 +7,6 @@
 #include <unistd.h>
 
 #include <atomic>
-#include <condition_variable>
-#include <deque>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -66,8 +64,5 @@ class PackageCapture {
   int partitionNum_ = 1024;
   std::string currentFile_;
   std::unique_ptr<std::thread> rmExpiredFileThPtr_;
-  std::mutex rmCapDirMutex_;
-  std::condition_variable rmDirCond_;
-  std::deque<std::string> toBeRmDir_;
   std::atomic_bool rmLoop_;
 };
