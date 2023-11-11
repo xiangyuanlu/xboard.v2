@@ -317,11 +317,12 @@ int CollectApp::Start() {
     // 采集业务启动成功后，获取抓包配置参数，按照参数设置启动抓包
     int waitSec = 30;
     while ((!isReadyCollect.load()) && (waitSec > 0)) {
-      if (isReadyCollect.load()) {
-        InvokeCapture();
-      }
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
       --waitSec;
+    }
+
+    if (isReadyCollect.load()) {
+      InvokeCapture();
     }
   }
 
@@ -2509,6 +2510,7 @@ void CollectApp::InvokeCapture() {
     for (const auto& cfg : capCmdConfig_) {
       auto agent = findAgentByResourceID(cfg.first);
       if (agent == nullptr) {
+        Info("dev agent {} is nullptr", cfg.first);
         continue;
       }
       if (cfg.second != nullptr) {
