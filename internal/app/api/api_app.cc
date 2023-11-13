@@ -707,6 +707,14 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   int ret = 0;
   mtar_t tar;
   std::string resFileTar;
+  //对抓包原文件进行tar打包
+  resFileTar = std::string(debugDir) + ".tar";
+  ret = mtar_open(&tar, resFileTar.c_str(), "w");
+  if (ret != MTAR_ESUCCESS) {
+    Error("mtar_open {} failed:{}", resFileTar, mtar_strerror(ret));
+    sendERROR(conn, UNKNOW_ERROR, "");
+    return;
+  }
   //遍历当天工作日的抓包文件
   while ((fileName = readdir(dir)) != NULL) {
     if ((strcmp(fileName->d_name, ".") == 0) || (strcmp(fileName->d_name, "..") == 0)) {
@@ -723,14 +731,6 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
     std::ifstream t1(resFile);
     std::string fcontent1((std::istreambuf_iterator<char>(t1)), std::istreambuf_iterator<char>());
 
-    //对抓包原文件进行tar打包
-    resFileTar = std::string(debugDir) + ".tar";
-    ret = mtar_open(&tar, resFileTar.c_str(), "w");
-    if (ret != MTAR_ESUCCESS) {
-      Error("mtar_open {} failed:{}", resFileTar, mtar_strerror(ret));
-      sendERROR(conn, UNKNOW_ERROR, "");
-      return;
-    }
     ret = mtar_write_file_header(&tar, fileName->d_name, fcontent1.size());
     if (ret != MTAR_ESUCCESS) {
       mtar_close(&tar);

@@ -42,8 +42,9 @@ int PackageCapture::Start(const std::string& resId, const std::string& ip, int p
 
   CheckAndRemoveDir();
 
+  Stop();
+
   if (mode_ == CaptureMode::CAPTURE_REMOTE_STORAGE) {
-    Stop();
     timeBegin_ = std::time(nullptr);
     udpFd_ = socket(AF_INET, SOCK_DGRAM | SOCK_NONBLOCK, 0);
     return 0;
@@ -51,8 +52,7 @@ int PackageCapture::Start(const std::string& resId, const std::string& ip, int p
 
   // 检查并初始化本地存储文件配置
   if (fileSize_ <= 0) {
-    Error("fileSize <= 0");
-    return -1;
+    fileSize_ = 20;
   }
 
   if (filePath_.empty()) {
@@ -168,17 +168,15 @@ int PackageCapture::Capture(Command& cmd) {
 
 std::string PackageCapture::Status() {
   nlohmann::json jsData;
+  jsData["resource_id"] = resId_;
+  jsData["commands"] = commandList_;
+  jsData["duration"] = duration_;
   if (mode_ == CaptureMode::CAPTURE_REMOTE_STORAGE) {
-    jsData["commands"] = commandList_;
-    jsData["duration"] = duration_;
     jsData["ip"] = ipAddr_;
     jsData["port"] = port_;
-    jsData["resource_id"] = resId_;
     jsData["status"] = udpFd_ >= 0 ? 1 : 0;
   } else if (mode_ == CaptureMode::CAPTURE_LOCAL_STORAGE) {
-    jsData["command_id"] = commandList_;
     jsData["file_size"] = fileSize_;
-    jsData["resource_id"] = resId_;
     jsData["status"] = fileFd_ >= 0 ? 1 : 0;
   }
   jsData["only_abnormal"] = onlyAbnormal_;

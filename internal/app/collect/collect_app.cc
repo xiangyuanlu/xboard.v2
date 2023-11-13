@@ -2459,17 +2459,15 @@ bool CollectApp::SaveCapCmdConfig(const TaskInfo* request) {
 
 void CollectApp::SetCapParamFromHttp(std::string& params, const TaskInfo* request) {
   if (request->mode() == CaptureMode::CAPTURE_LOCAL_STORAGE) {
-    params += "status=" + std::to_string(request->status()) + ";";
-    params += "commands=" + request->commands() + ";";
     params += "file_size=" + std::to_string(request->file_size()) + ";";
     params += "file_path=" + request->file_path() + ";";
   } else if (request->mode() == CaptureMode::CAPTURE_REMOTE_STORAGE) {
     params += "ip=" + request->ip() + ";";
     params += "port=" + std::to_string(request->port()) + ";";
-    params += "duration=" + std::to_string(request->duration()) + ";";
-    params += "status=" + std::to_string(request->status()) + ";";
-    params += "commands=" + request->commands() + ";";
   }
+  params += "status=" + std::to_string(request->status()) + ";";
+  params += "commands=" + request->commands() + ";";
+  params += "duration=" + std::to_string(request->duration()) + ";";
   // 是否抓取异常数据，1：抓取，0：不抓取
   params += "only_abnormal=" + std::to_string(request->only_abnormal()) + ";";
   // 是否循环抓取数据，1：循环抓取，0：不循环抓取
@@ -2481,17 +2479,15 @@ void CollectApp::SetCapParamFromHttp(std::string& params, const TaskInfo* reques
 
 void CollectApp::SetCapParamFromLoad(std::string& params, const std::shared_ptr<CapCmdConfig>& cfg) {
   if (cfg->mode_ == CaptureMode::CAPTURE_LOCAL_STORAGE) {
-    params += "status=" + std::to_string(cfg->status_) + ";";
-    params += "commands=" + cfg->commands_ + ";";
     params += "file_size=" + std::to_string(cfg->file_size_) + ";";
     params += "file_path=" + cfg->file_path_ + ";";
   } else if (cfg->mode_ == CaptureMode::CAPTURE_REMOTE_STORAGE) {
     params += "ip=" + cfg->ip_addr_ + ";";
     params += "port=" + std::to_string(cfg->port_) + ";";
-    params += "duration=" + std::to_string(cfg->duration_) + ";";
-    params += "status=" + std::to_string(cfg->status_) + ";";
-    params += "commands=" + cfg->commands_ + ";";
   }
+  params += "duration=" + std::to_string(cfg->duration_) + ";";
+  params += "status=" + std::to_string(cfg->status_) + ";";
+  params += "commands=" + cfg->commands_ + ";";
   // 是否抓取异常数据，1：抓取，0：不抓取
   params += "only_abnormal=" + std::to_string(cfg->only_abnormal_) + ";";
   // 是否循环抓取数据，1：循环抓取，0：不循环抓取
