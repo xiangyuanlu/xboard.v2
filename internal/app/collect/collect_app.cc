@@ -186,8 +186,8 @@ int CollectApp::Init(IAppContext* context) {
 int CollectApp::Start() {
   auto eventApp = appmgr_->GetAppByName("event");
   hasEventModule = eventApp != nullptr;
-  std::atomic_bool isReadyCollect = false;
   if (!isStarted) {
+    isReadyCollect_.store(false);
     //队列变更设备函数
     auto updateBoardFunc = [&] {
       bool flag = false;
@@ -227,7 +227,7 @@ int CollectApp::Start() {
           }
         }
 
-        isReadyCollect.store(true);
+        isReadyCollect_.store(true);
 
         //从队列拿设备ID
 #ifdef LIBGO
@@ -316,12 +316,12 @@ int CollectApp::Start() {
 
     // 采集业务启动成功后，获取抓包配置参数，按照参数设置启动抓包
     int waitSec = 30;
-    while ((!isReadyCollect.load()) && (waitSec > 0)) {
+    while ((!isReadyCollect_.load()) && (waitSec > 0)) {
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
       --waitSec;
     }
 
-    if (isReadyCollect.load()) {
+    if (isReadyCollect_.load()) {
       InvokeCapture();
     }
   }
