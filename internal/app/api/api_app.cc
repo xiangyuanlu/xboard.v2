@@ -33,10 +33,6 @@ using google::protobuf::Empty;
 using google::protobuf::stringpiece_internal::StringPiece;
 using google::protobuf::util::JsonStringToMessage;
 using google::protobuf::util::MessageToJsonString;
-using internal::pkg::proto::substitute::BatchDisableSubstitutesRequest;
-using internal::pkg::proto::substitute::BatchEnableSubstitutesRequest;
-using internal::pkg::proto::substitute::BatchUpdateSubstitutesRequest;
-using internal::pkg::proto::substitute::BatchUpdateSubstitutesResponse;
 using internal::pkg::proto::collect::BoardList;
 using internal::pkg::proto::collect::GetConfigUiReq;
 using internal::pkg::proto::collect::GetConfigUiResp;
@@ -94,6 +90,10 @@ using internal::pkg::proto::setting_group::ListSettingGroupsRequest;
 using internal::pkg::proto::setting_group::ListSettingGroupsResponse;
 using internal::pkg::proto::setting_group::SettingGroup;
 using internal::pkg::proto::setting_group::SettingGroupPreset;
+using internal::pkg::proto::substitute::BatchDisableSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchEnableSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchUpdateSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchUpdateSubstitutesResponse;
 
 using internal::pkg::proto::strategy::GetStrategyListReq;
 using internal::pkg::proto::strategy::GetStrategyListResp;
@@ -2659,7 +2659,7 @@ void ApiApp::PostUpdateSubtitute(const handy::HttpConnPtr &conn) {
   }
 
   //成功则返回请求值
-  sendOK(conn,body.toString());
+  sendOK(conn, body.toString());
 }
 
 void ApiApp::PostEnableSubtitute(const handy::HttpConnPtr &conn) {

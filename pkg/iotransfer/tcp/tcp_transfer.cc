@@ -107,7 +107,7 @@ int TcpTransfer::ConnectNonb() {
       if (rc <= 0 || pfd.revents & (POLLERR | POLLHUP | POLLNVAL)) {
         close(socketfd_);
         socketfd_ = -1;
-        Debug("poll failed");
+        Debug("poll failed, errno:{}", errno);
         continue;  // TODO(error numb) timeout or failed
       }
       int optval;

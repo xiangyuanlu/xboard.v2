@@ -16,7 +16,7 @@ thread_local uint64_t NatsCenter::lastBuffSize_ = 0;
 NatsCenter::NatsCenter() {
   m_clientMgr = std::make_shared<NatsClientMgr>();
   logger = std::make_shared<DebugLogger>();
-  
+
   // todo 需要读配置文件获取以下数据
   m_pool = nullptr;
   m_isNewVersion = false;
@@ -115,6 +115,7 @@ void NatsCenter::RecvSpotValue() {
 
 #ifdef PUSHDIRECT
       if (recvCount % 3000 == 0 || recvCount == 1) {
+        recvCount = 1;
         Info(
             "==>RecvSpotValue list size:{}, resource_id:{}, spotvalue "
             "size:{}，recvCount:{}",
@@ -135,9 +136,9 @@ void NatsCenter::RecvSpotValue() {
         //                     .count();
         //   OpError("pop deviceID = {}, time(ms) = {}", wrapper->boardinfo->resource_id, now_ms);
         // }
-        if(m_pool){
+        if (m_pool) {
           m_pool->enqueue(&NatsCenter::ProcessSpotVaule, this, wrapper->boardinfo, wrapper->spotvalues, index);
-        }else{
+        } else {
           Error("thread pool create error");
         }
       } else {
@@ -184,7 +185,7 @@ void NatsCenter::ProcessSpotVaule(std::shared_ptr<SpotValue> header, std::shared
                     .time_since_epoch()
                     .count();
   auto now = std::time(nullptr);
-  if (now - timestamp >= 1) {
+  if (now - timestamp >= 10) {
     timestamp = now;
     OpError("1 s push {} spot add to buff index:{}, buff size:{} M , {} b.", m_threadSpotCount[index], index,
             (buffSize_ - lastBuffSize_) / (1024 * 1024), (buffSize_ - lastBuffSize_));
@@ -262,9 +263,9 @@ int NatsCenter::UpdateOption(const XnorthOption& option) {
         m_vecValLock.emplace_back(std::make_unique<std::mutex>());
         m_threadSpotCount.emplace_back(0);
       }
-      if(m_pool == nullptr){
+      if (m_pool == nullptr) {
         m_pool = std::make_shared<ThreadPool>(m_maxThread);
-        Info("nats create {} thread for push value",m_maxThread);
+        Info("nats create {} thread for push value", m_maxThread);
       }
       return 0;
     }

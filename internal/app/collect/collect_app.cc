@@ -973,6 +973,7 @@ int CollectApp::PostUpdateTemplate(const TemplateIDs* request, Empty* response) 
       iter.first->UpdateTemplate(dType);
     }
   }
+  Info("Upadte Template Success.");
   return SUCCESS_X;
 }
 
@@ -1009,7 +1010,7 @@ int CollectApp::PostUpdateProtocols(const UpdateProtocolsReq* request, Empty* re
       }
     }
   }
-
+  Info("Upadte Protocols Success.");
   return SUCCESS_X;
 }
 
@@ -1339,9 +1340,9 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
   for (auto& sv : svs) {
     {
       auto itSpot = devToSpots_[bv.resource_id].find(sv.resource_id);
-      if(itSpot == devToSpots_[bv.resource_id].end()){
-         std::lock_guard<std::mutex> guard_(devToSpotsLock_);
-         devToSpots_[bv.resource_id].emplace(sv.resource_id);
+      if (itSpot == devToSpots_[bv.resource_id].end()) {
+        std::lock_guard<std::mutex> guard_(devToSpotsLock_);
+        devToSpots_[bv.resource_id].emplace(sv.resource_id);
       }
     }
     // spotIds.emplace(sv.resource_id);
@@ -1367,8 +1368,8 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
         auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now())
                           .time_since_epoch()
                           .count();
-        OpError("7 Push spotID = {}, time(ms) = {} , src spot count = {},new spot count = {},snap size ={},", strFindValue, now_ms,
-                svs.size(), svsNew.size(),snapshotSpotValues_.size());
+        OpError("7 Push spotID = {}, time(ms) = {} , src spot count = {},new spot count = {},snap size ={},",
+                strFindValue, now_ms, svs.size(), svsNew.size(), snapshotSpotValues_.size());
       }
     }
     /*************test*****************/
@@ -1379,8 +1380,8 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
     auto it = m_setPrintIds.find(bv.resource_id);
     if (it != m_setPrintIds.end()) {
       auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now())
-                          .time_since_epoch()
-                          .count();
+                        .time_since_epoch()
+                        .count();
       OpError("spot value not change. deviceID = {},time(ms) = {}", bv.resource_id, now_ms);
     }
     return ret;
@@ -2269,7 +2270,6 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
       std::lock_guard<std::mutex> lock_(snapshotLock_);
       snapshotSpotValues_[sv.resource_id] = snap_sv;
     }
-
 
     std::vector<std::string> id_vec;
     xbrother::util::SplitString(sv.resource_id, "_", id_vec);
