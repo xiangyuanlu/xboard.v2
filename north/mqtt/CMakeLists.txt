@@ -42,5 +42,11 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     common
     nlohmann_json
 )
+
+target_include_directories(${TARGET_NAME} PUBLIC
+"${CMAKE_CURRENT_LIST_DIR}"
+"${CMAKE_CURRENT_LIST_DIR}/../../" #根目录
+"${CMAKE_CURRENT_LIST_DIR}/../../third_party/mosquitto-2.0.14/include"
+)
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")
 
