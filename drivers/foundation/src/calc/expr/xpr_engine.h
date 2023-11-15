@@ -28,9 +28,9 @@ class ExprEngine : public CalcEngine {
   public:
   int AddExpression(const std::string& func) override;
   int Compile() override;
-  std::tuple<double, int> Compute(const std::string& expr, std::function<double(int)> vals) override;
+  std::tuple<double, int> Compute(const std::string& expr, std::function<std::variant<int64_t, double, std::string>(int)> vals) override;
 
-  private:
+ private:
   std::mutex mtxExpr;
   std::vector<te_variable> symArray;
   int symLen = 0;

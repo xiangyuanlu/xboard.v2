@@ -63,7 +63,7 @@ class Board {
   std::string StopTrace(const std::string& param);
 
   std::string TraceStatus();
-  double GetSpotValue(int idx);
+  std::variant<int64_t, double, std::string> GetSpotValue(int idx);
 
   /**
    * @brief 设置要调试的命令

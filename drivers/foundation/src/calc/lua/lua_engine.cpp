@@ -58,7 +58,7 @@ int LuaEngine::Compile() {
   return 0;
 }
 
-std::tuple<double, int> LuaEngine::Compute(const std::string& exprTxt, std::function<double(int)> func) {
+std::tuple<double, int> LuaEngine::Compute(const std::string& exprTxt, std::function<std::variant<int64_t, double, std::string>(int)> func) {
   std::lock_guard<std::mutex> lk(mtxLua);
   try {
     if (funcMap.count(exprTxt)) {
