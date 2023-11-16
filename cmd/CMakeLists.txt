@@ -42,7 +42,10 @@ add_executable(${TARGET_NAME} xboard/main.cpp xboard/version.cc)
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../cmake;${CMAKE_MODULE_PATH}")
 
 include(TargetArch)
+include(libiconv)
+
 target_architecture(output_var)
+
 if(output_var MATCHES "armv5")
     message( "-- this is armv5")
 elseif(output_var MATCHES "x86_64")
@@ -71,6 +74,9 @@ target_include_directories(${TARGET_NAME} PUBLIC
         "./"
         "../")
 
+target_link_directories(${TARGET_NAME} PUBLIC
+  "${CMAKE_CURRENT_LIST_DIR}/../dist/libsys")
+
 target_link_libraries(${TARGET_NAME} PRIVATE 
 appmgr 
 c 
@@ -80,14 +86,4 @@ iconv
 dl
 )
 
-
-
 set(EXECUTABLE_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../dist/bin")
-
-
-
-
-
-
-
-
