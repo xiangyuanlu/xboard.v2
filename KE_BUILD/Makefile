@@ -17,10 +17,13 @@ PACKAGE_FILES = build_centos \
 				libsystem_arm64 \
 				xboard.xbrother \
 				xboard.xbrother.embedded \
+				xboard.xbrother.arm64 \
 				VERSION \
 				module.yaml \
 				Makefile \
 				xboardConsole \
+				etc \
+				manifest.yaml \
 
 
 PACKAGE_MODEL = $(PACKAGES_MODEL)
@@ -130,11 +133,15 @@ build:
 	cd $(code_path)/build;make clean;
 
 	##再编译x86
-	/bin/cmake .. --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE -DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) -DCMAKE_C_COMPILER:FILEPATH=$(x86_c_compiler_path) -DCMAKE_CXX_COMPILER:FILEPATH=$(x86_cxx_compiler_path) -H$(code_path) -B$(code_path)/build -G "Unix Makefiles"
+	/bin/cmake .. --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE  \
+	-DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) \
+	-DCMAKE_C_COMPILER:FILEPATH=$(x86_c_compiler_path) \
+	-DCMAKE_CXX_COMPILER:FILEPATH=$(x86_cxx_compiler_path) \
+	-H$(code_path) -B$(code_path)/build -G "Unix Makefiles"
 	cd $(code_path)/build;make -j16
-	mkdir -p build_centos/config
 
 	##移动驱动和北向文件和平台文件
+	mkdir -p build_centos/config
 	cp -r $(code_path)/dist/*  build_centos
 	
 	cp $(code_path)/configs/*.json build_centos/config
@@ -200,7 +207,7 @@ dbinit:
 	##数据库初始化
 
 install: deploy_env
-	##安装服务相关配置 示例 make install INSTALL_PATH=/opt/xbrother PRODUCT_NAME=gu HARDWARE=general PLATFORM=embedded | make install INSTALL_PATH=/opt/xbrother PRODUCT_NAME=ke HARDWARE=general PLATFORM=centos
+	##安装服务相关配置 示例 make install INSTALL_PATH=/opt/xbrother PRODUCT_NAME=gu HARDWARE=general PLATFORM=embedded | make install INSTALL_PATH=/opt/xbrother PRODUCT_NAME=ke HARDWARE=general PLATFORM=centos | make install INSTALL_PATH=/opt/xbrother PRODUCT_NAME=gu HARDWARE=general PLATFORM=arm64
 	rm -rf $(INSTALL_PATH)/$(SERVICE)
 	ln -sf $(shell realpath $(shell pwd)) $(INSTALL_PATH)/$(SERVICE)
 	cp -rf ./build_$(PLATFORM)/* ./
@@ -238,6 +245,8 @@ install: deploy_env
 	##安装服务monit配置
 	if ([[ "$(PLATFORM)" = "embedded" ]]); then \
 		cp -rf $(SERVICE).xbrother.embedded $(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother; \
+	elseif ([[ "$(PLATFORM)" = "arm64" ]]); then \
+		cp -rf $(SERVICE).xbrother.arm64 $(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother; \
 	else \
 		cp -rf $(SERVICE).xbrother $(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother; \
 	fi;

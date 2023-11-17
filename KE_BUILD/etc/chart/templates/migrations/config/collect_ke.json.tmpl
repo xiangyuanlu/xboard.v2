@@ -1,0 +1,87 @@
+{
+	"common": {
+		"version": "v3",
+		"product": "ke"
+	},
+	"resource": {
+		"mode": "http_ke",
+		{{if exists "/xenvoyproxy/port"}}
+		"ip": "127.0.0.1",
+		"port": {{.Values.global.runtime "/xboardmanagement_http/envoyproxy"}},
+		{{else}}
+		"ip": "{{.Values.global.runtime "/xboardmanagement_http/host"}}",
+		"port": {{.Values.global.runtime "/xboardmanagement_http/port"}},
+		{{end}}
+		"retry_times": 3,
+		"timeout": 30000,
+		"per_count": 10000,
+		"list_uri": "/api/v3/link/board/list",
+		"info_uri": "/api/v3/link/board",
+		"count_uri": "/api/v3/link/board/count"
+	},
+	"agent_manager": {
+		"agents": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xboard/plugins/agents.json",
+		"template_path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/drivers",
+		"alp_protocol_path": "@RUNTIME_ROOTFS@/opt/data/xtwin-hub/alp-drivers",
+		"protocol_path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/protocol",
+		"plugin_path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xboard/plugins",
+		"virtual_path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/limit",
+		"lua_extra_library": "",
+		"break_off_value": "-",
+		"failQueue": {
+			"capacity": 1000,
+			"sleepInterval": 20
+		},
+		"coroutine": {
+			"minThreadNumber": 0,
+			"maxThreadNumber": 0
+		},
+		"default_priority": {
+			"analog": 2,
+			"digital": 1,
+			"control": 1,
+			"alarm": 1,
+			"config": 100
+		},
+		"repeat_push_interval": "5"
+	},
+	"datatransit": {
+		"local": {
+			"capacity": 1000
+		},
+		"remote": {
+			"ip": "127.0.0.1",
+			"port": 6101,
+			"maxConnection": 100,
+			"maxIdleConnection": 10,
+			"reserveConnection": 5,
+			"getConnectionTimeout": 100,
+			"checkAliveOnGet": false,
+			"checkAliveOnPut": false
+		}
+	},
+	"publish": {
+		"valueTopic": "value",
+		"eventTopic": "event",
+		"pushInterval": 60
+	},
+	"substitute": { 
+		"path":"@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/substitute/substitute.json",
+		"persist":false
+	},
+	"north_nats":{
+		"target": " {{- if exists "/service/serviceHost" }}
+					{{- $addrs := split (.Values.global.runtime "/service/serviceHost") "," -}}
+					{{- range $i, $addr := $addrs -}}
+					{{- if $i }},{{ end -}}
+					nats://{{ $addr }}:{{ .Values.global.runtime "/xanole/nats_port" "6882"}}
+					{{- end }}
+					{{- else }}
+					nats://127.0.0.1:{{ .Values.global.runtime "/xanole/nats" "6882"}}
+					{{- end}}",
+		"guid":"127.0.0.1:{{.Values.global.runtime "/xbroker.v2/envoyproxy1" "6950"}}",
+		"id":"12345",
+		"name":"nats-conf",
+		"protocol":"nats"
+  }
+}

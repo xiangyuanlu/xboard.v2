@@ -1,0 +1,309 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  # name 必须匹配下面的spec字段：<plural>.<group>
+  name: menus.app.xbrother.com
+spec:
+  # group 名用于 REST API 中的定义： /apis/<group>/<version>
+  group: app.xbrother.com
+  names:
+    # kind 是 singular 的一个驼峰形式的定义，在资源清单中会使用
+    kind: Menu
+    # plural 名字用于 REST API 中的定义：/apis/<group>/<version>/<plural>
+    plural: menus
+    # singular 名称用于 CLI 操作或显示的一个别名
+    singular: menu
+    # shortNames 相当于缩写形式
+    shortNames:
+      - mu
+  scope: Namespaced
+  # 列出自定义资源的所有 API 版本
+  versions:
+    - name: v1  # 版本名称，比如v1，v1beta1
+      served: true  # 是否开启通过 REST APIs访问 `/apis/<group>/<version>/...`
+      storage: true # 必须将一个且只有一个版本标记为存储版本
+      schema: # 定义自定义对象的声明规范
+        # schema used for validation
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                menus:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      parent: { type: string }
+                      name: { type: string }
+                      displayName:
+                        type: object
+                      description:
+                        type: object
+                      type:
+                        type: string
+                        enum: [page, dir]
+                      used:
+                        type: integer
+                        enum: [1, 0]
+                      displayOrder:
+                        type: integer
+                      url:
+                        type: string
+                        format: uri
+                      openMode:
+                        type: string
+                        enum: [ appzone, _blank, popup ]
+                      navigationIcon: { type: string }
+                      fontIcon: { type: string }
+                      comment:
+                        type: string
+                        description: "ces "
+            status:
+              type: object
+              properties: {}
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  # name 必须匹配下面的spec字段：<plural>.<group>
+  name: operations.app.xbrother.com
+spec:
+  # group 名用于 REST API 中的定义： /apis/<group>/<version>
+  group: app.xbrother.com
+  names:
+    # kind 是 singular 的一个驼峰形式的定义，在资源清单中会使用
+    kind: Operation
+    # plural 名字用于 REST API 中的定义：/apis/<group>/<version>/<plural>
+    plural: operations
+    # singular 名称用于 CLI 操作或显示的一个别名
+    singular: operation
+    # shortNames 相当于缩写形式
+    shortNames:
+      - op
+  scope: Namespaced
+  # 列出自定义资源的所有 API 版本
+  versions:
+    - name: v1  # 版本名称，比如v1，v1beta1
+      served: true  # 是否开启通过 REST APIs访问 `/apis/<group>/<version>/...`
+      storage: true # 必须将一个且只有一个版本标记为存储版本
+      schema: # 定义自定义对象的声明规范
+        # schema used for validation
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                operations:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      parent: { type: string }
+                      name: { type: string }
+                      displayName:
+                        type: object
+                      description:
+                        type: object
+                      type:
+                        type: string
+                        enum: [page, dir]
+                      used:
+                        type: integer
+                        enum: [1, 0]
+                      displayOrder:
+                        type: integer
+                      url:
+                        type: string
+                        format: uri
+                      openMode:
+                        type: string
+                        enum: [ appzone, _blank, popup ]
+                      navigationIcon: { type: string }
+                      fontIcon: { type: string }
+                      comment: { type: string }
+            status:
+              type: object
+              properties: {}
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  # name 必须匹配下面的spec字段：<plural>.<group>
+  name: backups.data.xbrother.com
+spec:
+  # group 名用于 REST API 中的定义： /apis/<group>/<version>
+  group: data.xbrother.com
+  names:
+    # kind 是 singular 的一个驼峰形式的定义，在资源清单中会使用
+    kind: Backup
+    # plural 名字用于 REST API 中的定义：/apis/<group>/<version>/<plural>
+    plural: backups
+    # singular 名称用于 CLI 操作或显示的一个别名
+    singular: backup
+    # shortNames 相当于缩写形式
+    shortNames:
+      - bc
+  scope: Namespaced
+  # 列出自定义资源的所有 API 版本
+  versions:
+    - name: v1beta1  # 版本名称，比如v1，v1beta1
+      served: true  # 是否开启通过 REST APIs访问 `/apis/<group>/<version>/...`
+      storage: true # 必须将一个且只有一个版本标记为存储版本
+      schema: # 定义自定义对象的声明规范
+        # schema used for validation
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                stages:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      name: { type: string }
+                      displayName:
+                        type: object
+                      displayGroup:
+                        type: object
+                      minVersion:
+                        type: array
+                        items: { type: string }
+                      minTargetVersion:
+                        type: array
+                        items: { type: string }
+                      dependencies:
+                        type: array
+                        items: { type: string }
+                      mysql:
+                        type: object
+                        properties:
+                          databases:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                database: { type: string }
+                                tables:
+                                  type: array
+                                  items: { type: string }
+                                triggers:
+                                  type: array
+                                  items: { type: string }
+                                views:
+                                  type: array
+                                  items: { type: string }
+                      pg:
+                        type: object
+                        properties:
+                          databases:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                database: { type: string }
+                                schema: { type: string }
+                                tables:
+                                  type: array
+                                  items: { type: string }
+                                triggers:
+                                  type: array
+                                  items: { type: string }
+                                views:
+                                  type: array
+                                  items: { type: string }
+                      volumes:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            name: { type: string }
+                      command:
+                        deprecated: true
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            env:
+                              type: array
+                              items: { type: string }
+                            timeout: { type: string }
+                            retry: { type: integer }
+                            entrypoint: { type: string }
+            status:
+              type: object
+              properties: {}
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  # name 必须匹配下面的spec字段：<plural>.<group>
+  name: migrations.data.xbrother.com
+spec:
+  # group 名用于 REST API 中的定义： /apis/<group>/<version>
+  group: data.xbrother.com
+  names:
+    # kind 是 singular 的一个驼峰形式的定义，在资源清单中会使用
+    kind: Migration
+    # plural 名字用于 REST API 中的定义：/apis/<group>/<version>/<plural>
+    plural: migrations
+    # singular 名称用于 CLI 操作或显示的一个别名
+    singular: migration
+    # shortNames 相当于缩写形式
+    shortNames:
+      - mg
+  scope: Namespaced
+  # 列出自定义资源的所有 API 版本
+  versions:
+    - name: v1beta1  # 版本名称，比如v1，v1beta1
+      served: true  # 是否开启通过 REST APIs访问 `/apis/<group>/<version>/...`
+      storage: true # 必须将一个且只有一个版本标记为存储版本
+      schema: # 定义自定义对象的声明规范
+        # schema used for validation
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                mysql:
+                  type: object
+                  properties:
+                    roles:
+                      type: object
+                      properties:
+                        lease:
+                          type: array
+                          items:
+                            type: string
+                    specDir:
+                      type: string
+                pg:
+                  type: object
+                  properties:
+                    roles:
+                      type: object
+                      properties:
+                        lease:
+                          type: array
+                          items:
+                            type: string
+                    specDir:
+                      type: string
+                command:
+                  deprecated: true
+                  type: object
+                  properties:
+                    env:
+                      type: array
+                      items: { type: string }
+                    timeout: { type: string }
+                    retry: { type: integer }
+                    entrypoint: { type: string }
+            status:
+              type: object
+              properties: {}
