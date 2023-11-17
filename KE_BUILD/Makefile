@@ -1,7 +1,7 @@
 # 服务信息
 include $(RUNTIME_ROOTFS)/etc/xbrother.env
 SERVICE = xboard
-SERVICE_PLATFORM = centos embedded
+SERVICE_PLATFORM = centos embedded arm64
 SERVICE_HARDWARE = general lightning_a rainbow_b rainbow_c
 SERVICE_PRODUCT_NAME = au gu ke
 TIME=$(shell date +%s )
@@ -13,6 +13,8 @@ PACKAGE_FILES = build_centos \
 				libsystem_centos \
 				build_embedded \
 				libsystem_embedded \
+				build_arm64 \
+				libsystem_arm64 \
 				xboard.xbrother \
 				xboard.xbrother.embedded \
 				VERSION \
@@ -55,6 +57,8 @@ x86_c_compiler_path="/usr/bin/x86_64-linux-gnu-gcc"
 x86_cxx_compiler_path="/usr/bin/x86_64-linux-gnu-g++"
 armv7_c_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-gcc"
 armv7_cxx_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-g++"
+arm64_c_compiler_path="/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-gcc"
+arm64_cxx_compiler_path="/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-g++"
 #-----------------------------------------------------------------
 
 define env_exchange
@@ -81,8 +85,34 @@ build:
 	echo "Service:$(SERVICE)" > VERSION
 	echo "Tag:$(TAG_VERSION)" >> VERSION
 
+	##先编译arm64
+	/bin/cmake --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE \
+	-DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) \
+	-DCMAKE_C_COMPILER:FILEPATH=$(arm64_c_compiler_path) \
+	-DCMAKE_CXX_COMPILER:FILEPATH=$(arm64_cxx_compiler_path) \
+	-H$(code_path) -B$(code_path)/build -G "Unix Makefiles"
+	cd $(code_path)/build;make clean;make -j16
+
+	##移动驱动和北向文件和平台文件
+	cd ${ROOT_PATH}
+	mkdir -p build_arm64/config
+	cp -r $(code_path)/dist/*  build_arm64
+	
+	cp $(code_path)/configs/*.json build_arm64/config
+	rm build_arm64/config/apps.json build_arm64/config/env.json build_arm64/config/north.json
+	cp apps.json env.json north.json build_arm64/config
+	sed -i "s/@TIMESTAMP@/${TIME}/g" build_arm64/config/*
+	cp $(code_path)/init/xboardConsole build_arm64/bin
+	chmod 777 build_arm64/bin/xboardConsole
+	##清理arm64编译结果
+	cd $(code_path)/build;make clean;
+
 	##先编译armv7
-	/bin/cmake --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE -DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) -DCMAKE_C_COMPILER:FILEPATH=$(armv7_c_compiler_path) -DCMAKE_CXX_COMPILER:FILEPATH=$(armv7_cxx_compiler_path) -H$(code_path) -B$(code_path)/build -G "Unix Makefiles"
+	/bin/cmake --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE \
+	-DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) \
+	-DCMAKE_C_COMPILER:FILEPATH=$(armv7_c_compiler_path) \
+	-DCMAKE_CXX_COMPILER:FILEPATH=$(armv7_cxx_compiler_path) \
+	-H$(code_path) -B$(code_path)/build -G "Unix Makefiles"
 	cd $(code_path)/build;make clean;make -j16
 
 	##移动驱动和北向文件和平台文件
@@ -114,11 +144,13 @@ build:
 	cp $(code_path)/init/xboardConsole build_centos/bin
 	chmod 777 build_centos/bin/xboardConsole
 	
-
 	##KE所需要的特殊配置
 	cp -f ./ctl_xboard.yaml ./build_embedded/config
 	cp -f ./xboard.toml ./build_embedded/config
 	cp -f ./collect_ke.json.tmpl ./build_embedded/config
+	cp -f ./ctl_xboard.yaml ./build_arm64/config
+	cp -f ./xboard.toml ./build_arm64/config
+	cp -f ./collect_ke.json.tmpl ./build_arm64/config
 	cp -f ./ctl_xboard.yaml ./build_centos/config
 	cp -f ./xboard.toml ./build_centos/config
 	cp -f ./collect_ke.json.tmpl ./build_centos/config
@@ -126,6 +158,7 @@ build:
 	##删除不需要的插件
 	rm -rf $(ROOT_PATH)/build_embedded/libs/libmqtt_northor.so
 	rm -rf $(ROOT_PATH)/build_centos/libs/libmqtt_northor.so
+	rm -rf $(ROOT_PATH)/build_arm64/libs/libmqtt_northor.so
 
 	##打包模块
 	rm -f $(PACKAGE_NAME).tgz $(PACKAGE_NAME).md5
@@ -287,5 +320,6 @@ clean:
 	-rm -f *.tgz *.md5
 	-rm ${ROOT_PATH}/build_centos/* -rf
 	-rm ${ROOT_PATH}/build_embedded/* -rf
+	-rm ${ROOT_PATH}/build_arm64/* -rf
 
 	
