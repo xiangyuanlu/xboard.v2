@@ -44,8 +44,9 @@ int PackageCapture::Start(const std::string& resId, const std::string& ip, int p
 
   Stop();
 
+  timeBegin_ = std::time(nullptr);
+
   if (mode_ == CaptureMode::CAPTURE_REMOTE_STORAGE) {
-    timeBegin_ = std::time(nullptr);
     udpFd_ = socket(AF_INET, SOCK_DGRAM | SOCK_NONBLOCK, 0);
     return 0;
   }
@@ -137,12 +138,17 @@ int PackageCapture::Capture(Command& cmd) {
   std::string logTrace = absl::StrFormat("%02d-%02d %02d:%02d:%02d.%03d command:%d,status:%d", lt.tm_mon + 1, lt.tm_mday, lt.tm_hour, lt.tm_min, lt.tm_sec,
                                          milli.count(), cmd.id_, cmdSts);
 
+  bool noErrorData = true;
+
   if (cmdSts == CommandStatus::kStatusSendFail) {
+    noErrorData = false;
     logTrace += ",send error\r\n";
   } else if (cmdSts == CommandStatus::kStatusNoResponse) {
+    noErrorData = false;
     FormatSend(cmd, logTrace);
     logTrace += "\r\n";
   } else if (cmdSts == CommandStatus::kStatusResponseErr) {
+    noErrorData = false;
     FormatSend(cmd, logTrace);
     FormatReceive(cmd, logTrace);
     logTrace += "\r\n";
@@ -152,10 +158,12 @@ int PackageCapture::Capture(Command& cmd) {
       FormatReceive(cmd, logTrace);
       logTrace += "\r\n";
     }
-  } else {
-    logTrace += "\r\n";
   }
   if (udpFd_ < 0 && fileFd_ > 0) {
+    if ((onlyAbnormal_ == CaptureAbnormal::CAPTURE_ONLY_ABNORMAL) && (noErrorData)) {
+      // 仅抓异常包，但是没有异常数据，直接返回
+      return 0;
+    }
     return WriteFile(logTrace);
   }
 
@@ -274,23 +282,23 @@ int PackageCapture::CheckAndCreateCapDir() {
   auto lt = *std::localtime(&timeT);
   std::string capTmp = filePath_ + "/" + absl::StrFormat("%04d%02d%02d", lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday);
 
-  if (fileFd_ == -1) {
-    if (access(capTmp.c_str(), F_OK) == 0) {
-      remove(capTmp.c_str());
-    }
-  }
-
   //如果抓包目录不存在则创建
   if (access(capTmp.c_str(), F_OK) != 0) {
     if (createDir(capTmp.c_str(), 0755) != 0) {
       Error("createDir {} failed", capTmp);
       return 1;
     }
+    // 在新的目录下，文件分片为0
+    index_ = 0;
+    // 在新的目录下，不再使用原来的分片
+    if (fileFd_ >= 0) {
+      close(fileFd_);
+    }
   }
 
   // 需要获取文件分片，循环采集时当前分片已满时，则换下一个文件存储
   std::string filePathPartiton = MakePartition(capTmp);
-  if ((currentFile_ == filePathPartiton) && (fileFd_ > 0)) {
+  if ((currentFile_ == filePathPartiton) && (fileFd_ >= 0)) {
     // 文件已经打开
     return 0;
   }
