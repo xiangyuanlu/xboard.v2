@@ -1,5 +1,5 @@
 # 元信息
-meta: 
+meta:
   # 服务名称
   name: xboard
   # 版本号，打包的时候会填充真实的
@@ -16,108 +16,62 @@ meta:
     en-us: "collect module"
     ru: "недопустимый аргумент"
     zh-TW: "采集模塊"
-  # 注解
-  annotations: 
-  	##是kv形态的
-  	configuration-snippet: websocket
-  # 不同平台依赖可能不同,version符合SemVer版本规范语法
-  # ^1.0.0: 表示允许大于等于1.0.0版本且在1.x.x范围内的任何版本。
-  # ~1.2.3: 表示允许大于等于1.2.3版本且在1.2.x范围内的任何版本。
-  # >=2.0.0 <3.0.0: 表示允许大于等于2.0.0版本且小于3.0.0版本的任何版本。
-  # 1.x: 表示允许在1.x.x范围内的任何版本。
-  # 定制版本 2.0.1-项目定制名称-rc 以-隔开， rc是这个定制的迭代，如rc1，rc2
-  # eg: 2.0.1-hanggang-rc7 杭钢定制版本迭代7
-  # 表示arm的时候才依赖私有依赖 
- dependencies_arm:
-    - name: redis
-      version: ">=2.0.0 <3.0.0"  ##表示大于等于2.0.0 小于3.0.0
-  # 私有依赖，意思是不管环境有没有，给我这个模块创建一个私有依赖的模块，给我这个模块专用
-  dependencies:
-    - name: redis
-      version: ">=2.0.0 <3.0.0"
-  # 公有依赖，意思是如果环境里面有，那就不创建了，用环境公有的。
-  peerDependencies:
-    - name: mongo
-      version: 3.3.3  
-    # 定制依赖需要在语义上说明需要替换掉现在环境中的哪些服务  
-    - name: clickhouse
-      version: 2.1.0 
-      replace:
-        - name: "log"
-          version: 3.5.5
-    # 表达的语义可以选择mysql 或者 opengauss 或者 sqlite，环境中有任意一个即可，
-    # 如果在环境中都不存在选择安装任意一个即可
-    - name: mysql
-      version: 5.0.1
-      candidate:
-        - name: opengassus
-          version: 3.0.2
-        - name: sqlite
-          version: 8.3.0
+
 # 打包信息
 pack:
   ## 基础镜像选择，base-go/base-java/base-python/base-c
-  from: base-go
+  from: base-c
   # 区分架构
   arm:
     # 包相关信息
     # 会以manifest.yaml所在目录为工作目录，将相对工作目录下的文件，拷贝一份到镜像的$WORKSPACE下。
-    # 如将manifest.yaml所在目录同级目录的bin/arm/xboard.v2 拷贝一份到$WORKSPACE/bin/xboard.v2(打包时) 
+    # 如将manifest.yaml所在目录同级目录的bin/arm/xboard.v2 拷贝一份到$WORKSPACE/bin/xboard.v2(打包时)
     bin:
-      - ./bin/linux_arm/xboard.v2
-    lib: 
-      - ./lib/linux_arm/*
+      - ./bin/linux_arm32/xboard.v2
+    lib:
+      - ./lib/linux_arm32/*
     # 此处可以写整个etc，也可以写具体的文件，
-    etc: 
+    etc:
       ## 写./etc/* 会把./etc下的东西塞到安装包的etc目录下，如：etc/chart
-       ./etc/*
+      - ./etc/*
       ## 写./etc 会把./etc整个目录塞到安装包的etc目录下，如etc/etc/chart
     # 将本镜像的$WORKSPACE/lib/t.so扔到xanole的$WORKSPACE/lib中，例：丢到/opt/xbrother/xanole/lib/xboard.v2.so
     # crd类型无需使用others，如权限的menu，ingress-nginx，数据初始化的sql等，
     # 共享目录也是有主负责模块的，比如upload、和download、都是由xapigo管理，创建。丢共享upload的，就是丢xapigo@/data/upload
     others:
-      "xanole@lib": 
-      	- a.so
   arm64:
     # 包相关信息
     # 会以manifest.yaml所在目录为工作目录，将相对工作目录下的文件，拷贝一份到镜像的$WORKSPACE下。
-    # 如将manifest.yaml所在目录同级目录的bin/arm/xboard.v2 拷贝一份到$WORKSPACE/bin/xboard.v2(打包时) 
+    # 如将manifest.yaml所在目录同级目录的bin/arm/xboard.v2 拷贝一份到$WORKSPACE/bin/xboard.v2(打包时)
     bin:
       - ./bin/linux_arm64/xboard.v2
-    lib: 
+    lib:
       - ./lib/linux_arm64/*
     # 此处可以写整个etc，也可以写具体的文件，
-    etc: 
+    etc:
       ## 写./etc/* 会把./etc下的东西塞到安装包的etc目录下，如：etc/chart
-       ./etc/*
+      - ./etc/*
     # 将本镜像的$WORKSPACE/lib/t.so扔到xanole的$WORKSPACE/lib中，例：丢到/opt/xbrother/xanole/lib/xboard.v2.so
     # crd类型无需使用others，如权限的menu，ingress-nginx，数据初始化的sql等，
     # 共享目录也是有主负责模块的，比如upload、和download、都是由xapigo管理，创建。丢共享upload的，就是丢xapigo@/data/upload
     others:
-      "xanole@lib": 
-      	- a.so
   amd64:
     # 包相关信息
     # 会以manifest.yaml所在目录为工作目录，将相对工作目录下的文件，拷贝一份到镜像的$WORKSPACE下。
-    # 如将manifest.yaml所在目录同级目录的bin/arm/xboard.v2 拷贝一份到$WORKSPACE/bin/xboard.v2(打包时) 
+    # 如将manifest.yaml所在目录同级目录的bin/arm/xboard.v2 拷贝一份到$WORKSPACE/bin/xboard.v2(打包时)
     bin:
       - ./bin/linux_amd64/xboard.v2
-    lib: 
+    lib:
       - ./lib/linux_amd64/*
     # 此处可以写整个etc，也可以写具体的文件，
-    etc: 
+    etc:
       ## 写./etc/* 会把./etc下的东西塞到安装包的etc目录下，如：etc/chart
-       ./etc/*
+      - ./etc/*
     # 将本镜像的$WORKSPACE/lib/t.so扔到xanole的$WORKSPACE/lib中，例：丢到/opt/xbrother/xanole/lib/xboard.v2.so
     # crd类型无需使用others，如权限的menu，ingress-nginx，数据初始化的sql等，
     # 共享目录也是有主负责模块的，比如upload、和download、都是由xapigo管理，创建。丢共享upload的，就是丢xapigo@/data/upload
     others:
-      "xanole@lib": 
-      	- a.so
 
-
-
-	  
 # 运行时信息
 runtime:
   # 服务启动命令，v2会用来生成console,以及monit,这里的WORKSPACE就是相对目录，这个二进制的工作目录，不要写绝对路径
@@ -129,8 +83,7 @@ runtime:
     - mountPath: "$WORKSPACE/data/upload"
       name: upload-pv-storage
   # 启动环境要求，如加载私有的LD_LIBRARY_PATH，v2会追加到console里面
-  env:
-    LD_LIBRARY_PATH=/$WORKSPACE/lib/:$LD_LIBRARY_PATH
+  # env: LD_LIBRARY_PATH=/$WORKSPACE/libs/:$LD_LIBRARY_PATH
   # 只用于声明服务本身的端口的用途，
   # 默认生成到values.yaml里面，默认让服务的端口是可以被修改的，
   # 同时，服务自身的端口监听配置文件也应引用values.yaml中指定的端口值。
@@ -140,5 +93,5 @@ runtime:
       name: "http"
       desciption: "xboard.v2的http端口"
     - containerPort: 36100
-      name: "http"
-      desciption: "xboard.v2的http端口"
+      name: "proxy"
+      desciption: "xboard.v2的代理端口"
