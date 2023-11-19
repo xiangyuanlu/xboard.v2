@@ -159,11 +159,13 @@ int PackageCapture::Capture(Command& cmd) {
       logTrace += "\r\n";
     }
   }
+
+  if ((onlyAbnormal_ == CaptureAbnormal::CAPTURE_ONLY_ABNORMAL) && (noErrorData)) {
+    // 仅抓异常包，但是没有异常数据，直接返回
+    return 0;
+  }
+
   if (udpFd_ < 0 && fileFd_ > 0) {
-    if ((onlyAbnormal_ == CaptureAbnormal::CAPTURE_ONLY_ABNORMAL) && (noErrorData)) {
-      // 仅抓异常包，但是没有异常数据，直接返回
-      return 0;
-    }
     return WriteFile(logTrace);
   }
 

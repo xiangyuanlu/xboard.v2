@@ -295,10 +295,11 @@ int TsdbApp::GetTsdbConfig(const Empty *request, GetTsdbConfigResp *response) {
   return SUCCESS_X;
 }
 
-int TsdbApp::IsTsdbMount() {
+int TsdbApp::IsTsdbMount(std::string &mountPath) {
   if (!getMountDir(cfg_->storageDefault.staticConf.persistenceDevice, mountPath_) || mountPath_.empty()) {
     return NORTH_UPD_NO_TF_CARD_ERROR;
   }
+  mountPath = mountPath_;
   return SUCCESS_X;
 }
 

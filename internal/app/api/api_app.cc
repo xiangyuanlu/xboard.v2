@@ -667,39 +667,42 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
     return;
   }
   auto it2 = req.args.find("path");
-  if (it2 == req.args.end()) {
-    sendERROR(conn, PARAMS_ERROR, "");
-    return;
+  if (tfMountPath_.empty()) {
+    if (it2 == req.args.end()) {
+      sendERROR(conn, PARAMS_ERROR, "");
+      Error("download path is empty");
+      return;
+    }
   }
 
-  //获取抓包目录 log/PacketCapture + resorce_id + YYYYMMDD
-  char debugDir[PATH_MAX];  //大小必须>PATH——MAX，否则有几率崩溃，在雷电A可复现
-  memset(debugDir, 0, sizeof(debugDir));
   auto timeT = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
   auto lt = *std::localtime(&timeT);
   char tmpTime[128];
   memset(tmpTime, 0, sizeof(tmpTime));
   snprintf(tmpTime, sizeof(tmpTime), "%04d%02d%02d", lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday);
-  std::string tmpDir = std::string(logPath_ + "/PacketCapture") + "/" + it->second + "/" + tmpTime;
-  if (realpath(tmpDir.c_str(), debugDir) == NULL) {
-    Error("realpath failed, path {}", tmpDir);
-    sendERROR(conn, UNKNOW_ERROR, "");
-    return;
+  std::string captureDir;
+  if (tfMountPath_.empty()) {
+    // 存储在本地磁盘
+    captureDir = std::string(logPath_ + "/PacketCapture") + "/" + it->second + "/" + tmpTime;
+  } else {
+    // 存储在 tf 卡
+    captureDir = std::string(tfMountPath_ + "/PacketCapture") + "/" + it->second + "/" + tmpTime;
   }
-  if (access(debugDir, F_OK) != 0) {
+
+  if (access(captureDir.c_str(), F_OK) != 0) {
     sendERROR(conn, NOT_EXIST_ERROR, "");
     return;
   }
 
   struct stat st;
-  if (lstat(debugDir, &st) < 0 || !S_ISDIR(st.st_mode)) {
+  if (lstat(captureDir.c_str(), &st) < 0 || !S_ISDIR(st.st_mode)) {
     sendERROR(conn, NOT_EXIST_ERROR, "");
     return;
   }
 
   struct dirent *fileName;
   DIR *dir;
-  dir = opendir(debugDir);
+  dir = opendir(captureDir.c_str());
   if (dir == NULL) {
     sendERROR(conn, NOT_EXIST_ERROR, "");
     return;
@@ -708,7 +711,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   mtar_t tar;
   std::string resFileTar;
   //对抓包原文件进行tar打包
-  resFileTar = std::string(debugDir) + ".tar";
+  resFileTar = std::string(captureDir.c_str()) + ".tar";
   ret = mtar_open(&tar, resFileTar.c_str(), "w");
   if (ret != MTAR_ESUCCESS) {
     Error("mtar_open {} failed:{}", resFileTar, mtar_strerror(ret));
@@ -721,8 +724,9 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
       continue;
     }
     //判断抓包文件是否存在
-    std::string resFile = std::string(debugDir) + "/" + fileName->d_name;
+    std::string resFile = std::string(captureDir.c_str()) + "/" + fileName->d_name;
     if (access(resFile.c_str(), F_OK) != 0) {
+      Error("capture file {} not exists", resFile);
       sendERROR(conn, NOT_EXIST_ERROR, "");
       return;
     }
@@ -756,7 +760,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   mtar_close(&tar);
 
   //对tar打包文件进行zlib压缩
-  std::string resFileTGZ = std::string(debugDir) + ".tgz";
+  std::string resFileTGZ = std::string(captureDir.c_str()) + ".tgz";
   std::ifstream t2(resFileTar);
   std::string fcontent2((std::istreambuf_iterator<char>(t2)), std::istreambuf_iterator<char>());
   gzFile fp = gzopen(resFileTGZ.c_str(), "wb");
@@ -774,17 +778,23 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   gzclose(fp);
 
   //如果下载目录不存在则创建
-  if (access(it2->second.c_str(), F_OK) != 0) {
-    if (createDir(it2->second.c_str(), 0755) != 0) {
-      Error("createDir {} failed", it2->second);
-      sendERROR(conn, UNKNOW_ERROR, "");
-      return;
+  if (tfMountPath_.empty()) {
+    if (access(it2->second.c_str(), F_OK) != 0) {
+      if (createDir(it2->second.c_str(), 0755) != 0) {
+        Error("createDir {} failed", it2->second);
+        sendERROR(conn, UNKNOW_ERROR, "");
+        return;
+      }
     }
   }
-
   //压缩文件移动到下载目录
+  std::string newFilePath;
+  if (tfMountPath_.empty()) {
+    newFilePath = it2->second + "/" + it->second + ".tgz";
+  } else {
+    newFilePath = tfMountPath_ + "/PacketCapture/" + it->second + ".tgz";
+  }
 
-  std::string newFilePath = it2->second + "/" + it->second + ".tgz";
   std::string cmd = "mv " + resFileTGZ + " " + newFilePath;
   system(cmd.c_str());
   // Error("newFilePath:{}\nresFileTGZ:{}", newFilePath, resFileTGZ);
@@ -797,7 +807,11 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   //成功则构造返回值
   std::string json;
   GetTaskExportResp response;
-  response.set_filename(it->second + ".tgz");
+  if (tfMountPath_.empty()) {
+    response.set_filename(it->second + ".tgz");
+  } else {
+    response.set_filename(newFilePath);
+  }
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
 }
@@ -1092,25 +1106,20 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
-  //获取抓包目录
-  char *debugDir = new char[PATH_MAX];  //大小必须>PATH——MAX，否则有几率崩溃，在雷电A可复现
-  memset(debugDir, 0, PATH_MAX);
-  struct StackGuard {
-    char *stackPtr;
-    StackGuard(char *ptr) : stackPtr(ptr) {}
-    ~StackGuard() { delete[] stackPtr; }
-  };
-  StackGuard pathGuard(debugDir);
-  std::string capPath = logPath_ + "/" + "PacketCapture";
-  if (realpath(capPath.c_str(), debugDir) == nullptr) {
-    Error("realpath {} failed", debugDir);
-    sendERROR(conn, UNKNOW_ERROR, "");
+
+  std::string capPath;
+  if (tfMountPath_.empty()) {
+    // 存储在本地磁盘
+    capPath = logPath_ + "/" + "PacketCapture";
+  } else {
+    // 存储在 tf 卡
+    capPath = tfMountPath_ + "/" + "PacketCapture";
   }
 
   //如果抓包目录不存在则创建
-  if (access(debugDir, F_OK) != 0) {
-    if (createDir(debugDir, 0755) != 0) {
-      Error("createDir {} failed", debugDir);
+  if (access(capPath.c_str(), F_OK) != 0) {
+    if (createDir(capPath.c_str(), 0755) != 0) {
+      Error("createDir {} failed", capPath.c_str());
       sendERROR(conn, UNKNOW_ERROR, "");
       return;
     }
@@ -1119,14 +1128,14 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
   // 检查存储空间
   if (request.mode() == CaptureMode::CAPTURE_LOCAL_STORAGE) {
     struct stat statbuf;
-    if ((lstat(debugDir, &statbuf) < 0) && (errno == ENOMEM)) {
-      Error("memory is full", debugDir);
+    if ((lstat(capPath.c_str(), &statbuf) < 0) && (errno == ENOMEM)) {
+      Error("memory is full", capPath.c_str());
       sendERROR(conn, MEMORY_FULL_ERROR, "存储空间不足");
       return;
     }
   }
 
-  request.set_file_path(std::string(debugDir) + "/" + request.resource_id());
+  request.set_file_path(std::string(capPath.c_str()) + "/" + request.resource_id());
   std::string raw = body.data();
   //调用业务接口
   Empty response;
@@ -2452,13 +2461,25 @@ void ApiApp::GetLocalStorage(const handy::HttpConnPtr &conn) {
     sendERROR2(conn, json_resp, AGENT_BOARD_ERROR, getErrMsg(AGENT_BOARD_ERROR));
     return;
   }
-
-  int ret = app->IsTsdbMount();
+  std::string tfMountPath;
+  int ret = app->IsTsdbMount(tfMountPath);
   //失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR2(conn, json_resp, ret, getErrMsg(ret));
     return;
   }
+
+  // 获取 tf 卡挂载的绝对路径
+  char realMountPath[PATH_MAX];  //大小必须>PATH——MAX，否则有几率崩溃，在雷电A可复现
+  memset(realMountPath, 0, sizeof(realMountPath));
+  if (realpath(tfMountPath.c_str(), realMountPath) == NULL) {
+    Error("realpath failed, path {}", tfMountPath);
+    sendERROR2(conn, json_resp, NOT_EXIST_ERROR, getErrMsg(NOT_EXIST_ERROR));
+    return;
+  }
+
+  tfMountPath_ = realMountPath;
+  Info("capture data will be stored in tf card, mount path {}", tfMountPath_);
 
   //成功则构造返回值
   snprintf(json_resp, sizeof(json_resp) - 1, "{\"resource_id\":\"%s\",\"local_storage\":\"1\"}", it->second.c_str());

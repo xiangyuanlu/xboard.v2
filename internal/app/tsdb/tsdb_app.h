@@ -49,7 +49,7 @@ class TsdbApp : public IApp, public ITsdb {
   int GetTsdbConfig(const Empty* request, GetTsdbConfigResp* response);
   int PostTsdbConfig(const PostTsdbConfigReq* request, Empty* response);
 
-  int IsTsdbMount();
+  int IsTsdbMount(std::string& mountPath);
 
  private:
   //从配置数据库获取存储动态配置，如果不存在则采用默认配置
