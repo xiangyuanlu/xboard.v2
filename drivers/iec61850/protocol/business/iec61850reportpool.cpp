@@ -281,6 +281,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
 }
 
 void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
+
   SpotValue brdVal;
   auto temBoard = this->model.lock()->board.lock();
   if (temBoard == nullptr) return;
@@ -288,7 +289,7 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
   if (iec61850_board == nullptr) return;
 
   //创建一个当前时间当作采集时间
-  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow() / 1000;
+  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow();
   std::string collectRule;
   CollectConfig::Instance().ConfigGet("collect_rule", collectRule);
 
@@ -333,7 +334,7 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
   if (iec61850Board == nullptr) return;
 
   //创建一个当前时间当作采集时间
-  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow() / 1000;
+  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow();
   std::string collectRule;
   CollectConfig::Instance().ConfigGet("collect_rule", collectRule);
 

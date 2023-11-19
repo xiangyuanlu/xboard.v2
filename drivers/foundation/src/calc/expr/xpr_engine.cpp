@@ -98,12 +98,13 @@ std::tuple<double, int> ExprEngine::Compute(const std::string& exprTxt, std::fun
         switch (value.index()) {
           case 0:
             doubleVal = static_cast<double>(std::get<0>(value));
-
+            break;
           case 1:
             doubleVal = std::get<1>(value);
-
+            break;
           case 2:
             doubleVal = 0.0;
+            break;
         }
         valArray[(inx++)] = doubleVal;
       }

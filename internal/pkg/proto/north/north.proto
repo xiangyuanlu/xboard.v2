@@ -123,7 +123,9 @@ message Valpkg {
   // @RoutingKey
   string resource_id         = 1;
   int64 timestamp            = 4;
-
+  // labels follow "{foo=\"bar\", num=666}",
+  // the value of label should format by fmt.Sprintf("%q", VALUE)
+  int32 labels               = 17;
 
   double val                 = 5;
   string str                 = 6;
@@ -139,13 +141,13 @@ message Valpkg {
   // Deprecated: use val or str instead
   string value               = 2;
   
-  int64 data_timestamp_ms   = 17;
+  int64 data_timestamp_ms   = 18;
 
   // 取代源.
-  string substitute          = 18;
+  string substitute          = 19;
 
   // 模拟源.
-  string simulation          = 19;
+  string simulation          = 20;
 }
 
 message ValpkgBundle { repeated Valpkg Valpkgs = 1; }
