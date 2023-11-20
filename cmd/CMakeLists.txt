@@ -82,7 +82,6 @@ appmgr
 c 
 z 
 pthread
-iconv
 dl
 )
 
