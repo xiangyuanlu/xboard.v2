@@ -1,11 +1,12 @@
 #pragma once
 #include <errno.h>
-#include <iconv.h>
 
 #include <map>
 #include <stdexcept>
 #include <string>
 #include <vector>
+
+#include "iconv.h"
 
 unsigned short TwoHexCharToChar(char ch1, char ch2);
 void InvertUint8(unsigned char *DesBuf, unsigned char *SrcBuf);
@@ -47,6 +48,7 @@ namespace iconvpp {
 
 class converter {
   public:
+
   converter(const std::string &out_encode, const std::string &in_encode, bool ignore_error = false, size_t buf_size = 1024)
       : ignore_error_(ignore_error), buf_size_(buf_size) {
     if (buf_size == 0) {
