@@ -34,11 +34,6 @@ LANGUAGE := $(LANGUAGE)
 INSTALL_PATH := $(INSTALL_PATH)
 PRODUCT_NAME := $(PRODUCT_NAME)
 
-# ifeq ($(PRODUCT_NAME),au)
-# PRODUCT_PATH=/opt/au
-# else
-# PRODUCT_PATH=/opt/gu
-# endif
 
 NULLSTRING :=
 SPACE := $(NULLSTRING) #end
@@ -49,10 +44,10 @@ code_path=$(shell pwd)/..
 
 
 #编译器路径
-x86_c_compiler_path="/usr/bin/x86_64-linux-gnu-gcc"
-x86_cxx_compiler_path="/usr/bin/x86_64-linux-gnu-g++"
-armv7_c_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-gcc"
-armv7_cxx_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-g++"
+amd64_c_compiler_path="/usr/bin/x86_64-linux-gnu-gcc"
+amd64_cxx_compiler_path="/usr/bin/x86_64-linux-gnu-g++"
+arm32_c_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-gcc"
+arm32_cxx_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-g++"
 arm64_c_compiler_path="/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-gcc"
 arm64_cxx_compiler_path="/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-g++"
 #-----------------------------------------------------------------
@@ -64,6 +59,81 @@ define env_exchange
 	@sed -i -e "s|@HARDWARE@|$(HARDWARE)|g" $(1)
 	@sed -i -e "s|@RUNTIME_ROOTFS@|$(RUNTIME_ROOTFS)|g" $(1)
 endef
+
+#编译arm32\arm64\amd64平台，把编译结果考到相应目录
+define compile_by_platform
+	##按平台编译
+	/bin/cmake --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE \
+	-DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) \
+	-DCMAKE_C_COMPILER:FILEPATH=$($(1)_c_compiler_path) \
+	-DCMAKE_CXX_COMPILER:FILEPATH=$($(1)_cxx_compiler_path) \
+	-H$(code_path) -B$(code_path)/build -G "Unix Makefiles"
+	cd $(code_path)/build;make clean;make -j16
+
+	##拷贝二进制文件和动态库到各自的平台目录下
+	cd ${ROOT_PATH}
+	rm -rf bin/linux_$(1)
+	rm -rf lib/linux_$(1)
+	mkdir -p bin/linux_$(1)
+	mkdir -p lib/linux_$(1)
+	cp  -f $(code_path)/dist/bin/*  bin/linux_$(1)
+	cp -rf $(code_path)/dist/libs lib/linux_$(1)
+	cp -rf $(code_path)/dist/plugins lib/linux_$(1)
+	if [ "$(1)" = "arm32" ]; then \
+		echo "arm32 call";  \
+		cp -rf libsystem_embedded lib/linux_$(1); \
+	elif [ "$(1)" = "amd64" ]; then \
+		echo "amd64 call"; \
+		cp -rf libsystem_centos lib/linux_$(1); \
+	else \
+		echo "arm64 call"; \
+		cp -rf libsystem_$(1) lib/linux_$(1); \
+	fi
+
+	cp -f $(code_path)/init/xboardConsole bin/linux_$(1)
+	chmod 777 bin/linux_$(1)/xboardConsole
+endef
+
+#创建etc目录，生成相应的配置文件
+define create_ect
+	##创建etc目录并拷贝配置为文件到etc/configs
+	cd ${ROOT_PATH}
+	rm -rf ./etc
+	cp -rf ./etc_template ./etc
+	cp $(code_path)/configs/*.json ./etc/configs
+	rm etc/configs/apps.json etc/configs/env.json etc/configs/north.json
+	cp apps.json env_new.json north.json etc/configs
+	mv etc/configs/env_new.json  etc/configs/env.json
+	sed -i "s/@TIMESTAMP@/${TIME}/g" etc/configs/*
+
+	##KE所需要的特殊配置
+	cp -f ./ctl_xboard.yaml etc/control
+	cp -f ./xboard.toml etc/confd/conf.d
+	##旧的刷配置方式
+	cp -f ./collect_ke.json.tmpl etc/confd/templates
+	mv etc/confd/templates/collect_ke.json.tmpl etc/confd/templates/collect_ke.json
+	##新的刷配置方式
+	cp -f ./collect_ke_new.json.tmpl etc/chart/templates/config
+	mv etc/chart/templates/config/collect_ke_new.json.tmpl etc/chart/templates/config/collect_ke.json
+	sed -i "s/getv/.Values.global.runtime/g" etc/chart/templates/config//collect_ke.json
+	cp -f ./xboard.xbrother ./xboard.xbrother.arm64 ./xboard.xbrother.arm32 ./etc/monitrc
+
+	##删除不需要的插件
+	rm -rf $(ROOT_PATH)/lib/linux_arm32/libmqtt_northor.so
+	rm -rf $(ROOT_PATH)/lib/linux_arm64/libmqtt_northor.so
+	rm -rf $(ROOT_PATH)/lib/linux_amd64/libmqtt_northor.so
+endef
+
+define pack_from_xpk
+	##删除旧的文件和打包工具，下载最新的工具
+	echo "version=$(1)"
+	rm -rf ./output
+	rm -f ./xpk
+	wget pub.yanfa.xbrother.com:8000/Tools/xpk
+	chmod +x ./xpk
+	./xpk pack -m manifest.yaml -t=$(1)
+endef
+
 
 .PHONY: noparam build_env env build install uninstall tests backup restore upgrade build_simple
 
@@ -81,119 +151,40 @@ build:
 	echo "Service:$(SERVICE)" > VERSION
 	echo "Tag:$(TAG_VERSION)" >> VERSION
 
+
 	##编译arm64
-	/bin/cmake --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE \
-	-DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) \
-	-DCMAKE_C_COMPILER:FILEPATH=$(arm64_c_compiler_path) \
-	-DCMAKE_CXX_COMPILER:FILEPATH=$(arm64_cxx_compiler_path) \
-	-H$(code_path) -B$(code_path)/build -G "Unix Makefiles"
-	cd $(code_path)/build;make clean;make -j16
-
-	##拷贝二进制文件和动态库到arm目录下
-	cd ${ROOT_PATH}
-	rm -rf bin/linux_arm64
-	rm -rf lib/linux_arm64
-	mkdir -p bin/linux_arm64
-	mkdir -p lib/linux_arm64
-	cp  -f $(code_path)/dist/bin/*  bin/linux_arm64
-	cp -rf $(code_path)/dist/libs lib/linux_arm64
-	cp -rf $(code_path)/dist/plugins lib/linux_arm64
-	cp -rf libsystem_arm64 lib/linux_arm64
-	cp -f $(code_path)/init/xboardConsole bin/linux_arm64
-	chmod 777 bin/linux_arm64/xboardConsole
-	## 清理arm64编译结果
+	cd $(code_path)
+	$(call compile_by_platform,arm64)
 	cd $(code_path)/build;make clean;
 
-	##先编译arm32
-	/bin/cmake --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE \
-	-DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) \
-	-DCMAKE_C_COMPILER:FILEPATH=$(armv7_c_compiler_path) \
-	-DCMAKE_CXX_COMPILER:FILEPATH=$(armv7_cxx_compiler_path) \
-	-H$(code_path) -B$(code_path)/build -G "Unix Makefiles"
-	cd $(code_path)/build;make clean;make -j16
-
-	##移动驱动和北向文件和平台文件
-	cd ${ROOT_PATH}
-	rm -rf bin/linux_arm32
-	rm -rf lib/linux_arm32
-	mkdir -p bin/linux_arm32
-	mkdir -p lib/linux_arm32
-	cp  $(code_path)/dist/bin/*  bin/linux_arm32
-	cp -rf $(code_path)/dist/libs lib/linux_arm32
-	cp -rf $(code_path)/dist/plugins lib/linux_arm32
-	cp -rf libsystem_embedded lib/linux_arm32
-	mv lib/linux_arm32/libsystem_embedded lib/linux_arm32/libsystem_arm32
-	cp -f $(code_path)/init/xboardConsole bin/linux_arm32
-	chmod 777 bin/linux_arm32/xboardConsole
-	##清理armv7编译结果
+	##编译arm32
+	cd $(code_path)
+	$(call compile_by_platform,arm32)
 	cd $(code_path)/build;make clean;
 
-	##再编译x86
-	/bin/cmake .. --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE  \
-	-DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) \
-	-DCMAKE_C_COMPILER:FILEPATH=$(x86_c_compiler_path) \
-	-DCMAKE_CXX_COMPILER:FILEPATH=$(x86_cxx_compiler_path) \
-	-H$(code_path) -B$(code_path)/build -G "Unix Makefiles"
-	cd $(code_path)/build;make -j16
+	##编译x86
+	cd $(code_path)
+	$(call compile_by_platform,amd64)
 
-	##移动驱动和北向文件和平台文件
-	cd ${ROOT_PATH}
-	rm -rf bin/linux_amd64
-	rm -rf lib/linux_amd64
-	mkdir -p bin/linux_amd64
-	mkdir -p lib/linux_amd64
-	cp  -f $(code_path)/dist/bin/*  bin/linux_amd64
-	cp -rf $(code_path)/dist/libs lib/linux_amd64
-	cp -rf $(code_path)/dist/plugins lib/linux_amd64
-	cp -rf libsystem_centos lib/linux_amd64
-	mv lib/linux_amd64/libsystem_centos lib/linux_amd64/libsystem_amd64
-	cp -f $(code_path)/init/xboardConsole bin/linux_amd64
-	chmod 777 bin/linux_amd64/xboardConsole
+	##创建ect配置路径
+	$(call create_ect)
 
-	##创建etc目录并拷贝配置为文件到etc/config
-	rm -rf ./etc
-	cp -rf ./etc_template ./etc
-	cp $(code_path)/configs/*.json ./etc/config
-	rm etc/config/apps.json etc/config/env.json etc/config/north.json
-	cp apps.json env.json north.json etc/config
-	sed -i "s/@TIMESTAMP@/${TIME}/g" etc/config/*
-	
-	##KE所需要的特殊配置
-	cp -f ./ctl_xboard.yaml etc/control
-	cp -f ./xboard.toml etc/confd/conf.d
-	cp -f ./collect_ke.json.tmpl etc/confd/templates
-	mv etc/confd/templates/collect_ke.json.tmpl etc/confd/templates/collect_ke.json
-	cp -f ./collect_ke.json.tmpl etc/chart/templates/migrations/config
-	mv etc/chart/templates/migrations/config/collect_ke.json.tmpl etc/chart/templates/migrations/config/collect_ke.json
-	sed -i "s/getv/.Values.global.runtime/g" etc/chart/templates/migrations/config/collect_ke.json
-	cp -f ./xboard.xbrother ./xboard.xbrother.arm64 ./xboard.xbrother.arm32 ./etc/monitrc
-
-	##删除不需要的插件
-	rm -rf $(ROOT_PATH)/lib/linux_arm32/libmqtt_northor.so
-	rm -rf $(ROOT_PATH)/lib/linux_arm64/libmqtt_northor.so
-	rm -rf $(ROOT_PATH)/lib/linux_amd64/libmqtt_northor.so
-
-
-	##新的打包方式，使用xpk工具
-	# wget pub.yanfa.xbrother.com:8000/Tools/xpk
-	chmod +x ./xpk
-	./xpk pack -m manifest.yaml -t=$(TAG_VERSION)
-
+	##打包
+	$(call pack_from_xpk,$(TAG_VERSION))
 
 	##添加旧采集的tag，避免其他人打包出错
 	echo 1.4.78 > VERSION.txt
 	echo 1.4.80 >> VERSION.txt
 	##生成VERSION文件
 	git for-each-ref --sort=creatordate --format='%(refname)' | grep refs/tags | sed -e 's:refs/tags/::g' >> VERSION.txt
-	
+
 pack:
-	##打包模块
-	rm -f $(PACKAGE_NAME).tgz $(PACKAGE_NAME).md5
-	$(if $(filter release,$(PACKAGE_MODEL)), tar -zcf $(PACKAGE_NAME).tgz $(PACKAGE_FILES),)
-	@echo "Output package $(PACKAGE_NAME).tgz Success"
-	@echo "Time:`date +%s`" > $(PACKAGE_NAME).md5
-	@echo "MD5:`md5sum $(PACKAGE_NAME).tgz | awk -F ' ' '{print $$1}'`" >> $(PACKAGE_NAME).md5
-	@echo "Output MD5 $(PACKAGE_NAME).md5 Success"
+	##测试构建环境参数,示例 make pack -e  TAG_VERSION=1.0.0
+	@echo "TAG_VERSION=$(TAG_VERSION)"
+	$(call pack_from_xpk,$(TAG_VERSION))
+	#目前需要手动拷贝到xboard发布目录
+	# http://pub.yanfa.xbrother.com/publish_new/Modules/xboard/
+	# - ls ./output/*.tgz ./output/*.md5 | xargs -i gopub -dir /publish_new/Modules/xboard/ -file {}
 
 deploy_env backup upgrade: TAG_VERSION := $(shell if [ -f 'VERSION' ]; then cat VERSION | grep 'Tag' | awk -F ':' '{print $$2}'; fi)
 upgrade: DB_VERSION := $(shell if [ -f '$(BACKUP_PATH)/DBVERSION' ]; then cat $(BACKUP_PATH)/DBVERSION | grep 'DBVersion' | awk -F ':' '{print $$2}'; fi)
@@ -215,11 +206,8 @@ install: deploy_env
 	##安装服务相关配置 示例 make install INSTALL_PATH=/opt/xbrother PRODUCT_NAME=gu HARDWARE=general PLATFORM=arm32 | make install INSTALL_PATH=/opt/xbrother PRODUCT_NAME=ke HARDWARE=general PLATFORM=amd64 | make install INSTALL_PATH=/opt/xbrother PRODUCT_NAME=gu HARDWARE=general PLATFORM=arm64
 	rm -rf $(INSTALL_PATH)/$(SERVICE)
 	ln -sf $(shell realpath $(shell pwd)) $(INSTALL_PATH)/$(SERVICE)
-	mkdir -p ./bin
-	cp -rf ./bin/linux_$(PLATFORM) ./bin
-	cp -rf ./lib/linux_$(PLATFORM) ./
-	cp -rf ./etc/config ./
-	cp -rf ./xboardConsole ./bin/xboardConsole
+	cp -rf ./etc/configs ./config
+	cp -rf ./Console ./bin/xboardConsole
 	sed -i 's#INSTALL_PATH#$(shell realpath $(shell pwd))#g' config/env.json
 	sed -i 's#RUNTIME_ROOTFS#$(RUNTIME_ROOTFS)#g' config/env.json
 	sed -i 's#@RUNTIME_ROOTFS@#$(RUNTIME_ROOTFS)#g' config/collect_ke.json
@@ -228,12 +216,12 @@ install: deploy_env
 	sed -i 's#@LOGPATH@#$(RUNTIME_ROOTFS)/opt/log#g' config/xboard.json
 
 	##代理
-	cp -rf ./config/xboard.toml $(RUNTIME_ROOTFS)/etc/confd/conf.d/xboard.toml
+	# cp -rf ./config/xboard.toml $(RUNTIME_ROOTFS)/etc/confd/conf.d/xboard.toml
 	$(call env_exchange,$(RUNTIME_ROOTFS)/etc/confd/conf.d/xboard.toml)
 
 	##同步驱动插件
 	-mkdir -p $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/plugins
-	cp -rf ./plugins/* $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/plugins
+	cp -rf ./lib/plugins/* $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/plugins
 	cp -rf ./config/agents.json $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/plugins
 	sed -i "s/@TIMESTAMP@/${TIME}/g" $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/plugins/agents.json
 
@@ -250,9 +238,9 @@ install: deploy_env
 	fi;
 
 	##安装服务monit配置
-	if ([[ "$(PLATFORM)" = "arm32" ]]); then \
+	if ([[ "$(PLATFORM)" == "arm32" ]]) || ([[ "$(PLATFORM)" == "embedded" ]]); then \
 		cp -rf $(SERVICE).xbrother.arm32 $(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother; \
-	elseif ([[ "$(PLATFORM)" = "arm64" ]]); then \
+	elif ([[ "$(PLATFORM)" == "arm64" ]]); then \
 		cp -rf $(SERVICE).xbrother.arm64 $(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother; \
 	else \
 		cp -rf $(SERVICE).xbrother $(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother; \
@@ -264,9 +252,9 @@ install: deploy_env
 	##模板文件
 	mkdir -p $(RUNTIME_ROOTFS)/etc/confd/conf.d
 	mkdir -p $(RUNTIME_ROOTFS)/etc/confd/templates
-	## sed -i 's#@RUNTIME_ROOTFS@#$(RUNTIME_ROOTFS)#g'  ./config/collect_ke.json.tmpl
-	cp -rf ./config/collect_ke.json.tmpl $(RUNTIME_ROOTFS)/etc/confd/templates/collect_ke.json.tmpl
-	$(call env_exchange,$(RUNTIME_ROOTFS)/etc/confd/templates/collect_ke.json.tmpl)
+	## sed -i 's#@RUNTIME_ROOTFS@#$(RUNTIME_ROOTFS)#g'  ./config/collect_ke.json
+	cp -rf ./config/collect_ke.json $(RUNTIME_ROOTFS)/etc/confd/templates/collect_ke.json
+	$(call env_exchange,$(RUNTIME_ROOTFS)/etc/confd/templates/collect_ke.json)
 
 	##Server Node
 	if [ $(PROFILE_PATH) ] && [ "$(PROFILE_PATH)" != "" ]; then \
