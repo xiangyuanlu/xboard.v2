@@ -5,6 +5,7 @@
 // #include <prometheus/text_serializer.h>
 
 #include <algorithm>
+#include <atomic>
 #include <iomanip>
 #include <nlohmann/json.hpp>
 
@@ -16,14 +17,12 @@
 #include "pkg/cmdbapi/resource_helper.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
+#include "pkg/util/os/dir.h"
 #include "pkg/util/strings/x_split.h"
 
 using internal::pkg::proto::collect::DriverDebug;
 using internal::pkg::proto::collect::TestOpItem;
 using internal::pkg::proto::common::CommonMsg;
-
-//抓包状态，0停止抓包，1启动抓包
-enum CaptureStatus : unsigned char { CAPTURE_STATUS_STOP, CAPTURE_STATUS_START };
 
 namespace xbrother {
 namespace xboard {
@@ -161,6 +160,8 @@ int CollectApp::Init(IAppContext* context) {
 
   //初始化取代配置
   initSubstituteConfig();
+  initCapCmdConfig();
+
   //初始化失败队列
 #ifdef LIBGO
   updateFailQueue_ = std::make_shared<co_chan<std::string>>(cfg_->agent_manager.failQueue.capacity);
@@ -203,6 +204,7 @@ int CollectApp::Start() {
   // auto eventApp = appmgr_->GetAppByName("event");
   // hasEventModule = eventApp != nullptr;
   if (!isStarted) {
+    isReadyCollect_.store(false);
     //队列变更设备函数
     auto updateBoardFunc = [&] {
       bool flag = false;
@@ -241,6 +243,8 @@ int CollectApp::Start() {
             }
           }
         }
+
+        isReadyCollect_.store(true);
 
         //从队列拿设备ID
 #ifdef LIBGO
@@ -326,6 +330,17 @@ int CollectApp::Start() {
     Info("collect app started success");
     collect_main_thread_.swap(tm);
     isStarted = true;
+
+    // 采集业务启动成功后，获取抓包配置参数，按照参数设置启动抓包
+    int waitSec = 30;
+    while ((!isReadyCollect_.load()) && (waitSec > 0)) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+      --waitSec;
+    }
+
+    if (isReadyCollect_.load()) {
+      InvokeCapture();
+    }
   }
 
   return SUCCESS_X;
@@ -818,33 +833,25 @@ int CollectApp::PostTask(const TaskInfo* request, Empty* response) {
 
   //构造参数
   std::string params, res;
-  const int& status = request->status();
-  if (request->ip().empty()) {
-    params += "status=" + std::to_string(status) + ";";
-    params += "commands=" + request->commands() + ";";
-    params += "file_size=" + std::to_string(request->file_size()) + ";";
-    params += "file_path=" + request->file_path() + ";";
-  } else {
-    params += "ip=" + request->ip() + ";";
-    params += "port=" + std::to_string(request->port()) + ";";
-    params += "duration=" + std::to_string(request->duration()) + ";";
-    params += "status=" + std::to_string(status) + ";";
-    params += "commands=" + request->commands() + ";";
-  }
+  SetCapParamFromHttp(params, request);
+
+  // 持久化保存配置
+  SaveCapCmdConfig(request);
+
   //调用Agent接口
   int ret = 0;
-  if (status == CAPTURE_STATUS_START) {
+  if (request->status() == CAPTURE_STATUS_START) {
     ret = agent->AdvancedRPC(resID, "capture/start", params, res);
-  } else if (status == CAPTURE_STATUS_STOP) {
+  } else if (request->status() == CAPTURE_STATUS_STOP) {
     ret = agent->AdvancedRPC(resID, "capture/stop", params, res);
   } else {
-    Error("status:{} failed:wrong params", status);
+    Error("status:{} failed:wrong params", request->status());
     return PARAMS_ERROR;
   }
 
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} status:{} params:{} failed:{}", findNameByAgent(agent), resID, status, params,
-          getErrMsg(ret));
+    Error("{} agent AdvancedRPC resID:{} status:{} params:{} failed:{}", findNameByAgent(agent), resID,
+          request->status(), params, getErrMsg(ret));
   }
   return ret;
 }
@@ -1351,11 +1358,10 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
       //取代功能
       // if (isSubstituted(sv)) {
       auto ret = substitute(sv_cp);
-      // if (ret) {
-      //   Trace("substitute spot:{} val from {} to {} , qual from {} to {}", sv.resource_id, sv_cp.value, sv.value,
-      //         sv_cp.quality, sv.quality);
-      // }
-      //}
+      if (ret) {
+        Trace("substitute spot:{} val from {} to {} , qual from {} to {}", sv.resource_id, sv_cp.value, sv.value,
+              sv_cp.quality, sv.quality);
+      }
       svsNew.push_back(sv_cp);
     }
 
@@ -1368,7 +1374,7 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
         auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now())
                           .time_since_epoch()
                           .count();
-        OpError("7 Push spotID = {}, time(ms) = {} , src spot count = {},new spot count = {},snap size ={},",
+        OpError("Push spotID = {}, time(ms) = {} , src spot count = {},new spot count = {},snap size ={},",
                 strFindValue, now_ms, svs.size(), svsNew.size(), snapshotSpotValues_.size());
       }
     }
@@ -2391,6 +2397,177 @@ int CollectApp::RemoveStatus(const std::string& spotId) {
   auto it = m_mapSpotStatus.find(spotId);
   if (it != m_mapSpotStatus.end()) m_mapSpotStatus.erase(it);
   return SUCCESS_X;
+}
+
+void CollectApp::initCapCmdConfig() {
+  std::string file_path = cfg_->capCmd.path;
+  nlohmann::json js;
+  if (access(file_path.c_str(), F_OK) != 0) {
+    Info("CapCmd config file do not exist,skip init CapCmd");
+  } else {
+    try {
+      std::ifstream(file_path) >> js;
+      for (const auto& cfg : js["capCmd"]) {
+        auto cap = std::make_shared<CapCmdConfig>();
+        cap->res_id_ = cfg["res_id"];
+        cap->ip_addr_ = cfg["ip_addr"];
+        cap->port_ = cfg["port"];
+        cap->duration_ = cfg["duration"];
+        cap->file_size_ = cfg["file_size"];
+        cap->only_abnormal_ = cfg["only_abnormal"];
+        cap->recycle_capture_ = cfg["recycle_capture"];
+        cap->mode_ = cfg["mode"];
+        cap->status_ = cfg["status"];
+        cap->commands_ = cfg["commands"];
+        cap->file_path_ = cfg["file_path"];
+        capCmdConfig_.emplace(cap->res_id_, cap);
+      }
+    } catch (const std::exception& e) {
+      Error("error:{} when parsing json of capCmd config", e.what());
+    }
+    Info("capCmd Config size:{}", capCmdConfig_.size());
+  }
+  Info("capCmd init success");
+}
+
+bool CollectApp::SaveCapCmdConfig(const TaskInfo* request) {
+  auto kv = capCmdConfig_.find(request->resource_id());
+  if (kv != capCmdConfig_.end()) {
+    kv->second->res_id_ = request->resource_id();
+    kv->second->ip_addr_ = request->ip();
+    kv->second->port_ = request->port();
+    kv->second->duration_ = request->duration();
+    kv->second->file_size_ = request->file_size();
+    kv->second->only_abnormal_ = request->only_abnormal();
+    kv->second->recycle_capture_ = request->recycle_capture();
+    kv->second->mode_ = request->mode();
+    kv->second->status_ = request->status();
+    kv->second->commands_ = request->commands();
+    kv->second->file_path_ = request->file_path();
+  } else {
+    capCmdConfig_[request->resource_id()] = std::make_shared<CapCmdConfig>();
+    capCmdConfig_[request->resource_id()]->res_id_ = request->resource_id();
+    capCmdConfig_[request->resource_id()]->ip_addr_ = request->ip();
+    capCmdConfig_[request->resource_id()]->port_ = request->port();
+    capCmdConfig_[request->resource_id()]->duration_ = request->duration();
+    capCmdConfig_[request->resource_id()]->file_size_ = request->file_size();
+    capCmdConfig_[request->resource_id()]->only_abnormal_ = request->only_abnormal();
+    capCmdConfig_[request->resource_id()]->recycle_capture_ = request->recycle_capture();
+    capCmdConfig_[request->resource_id()]->mode_ = request->mode();
+    capCmdConfig_[request->resource_id()]->status_ = request->status();
+    capCmdConfig_[request->resource_id()]->commands_ = request->commands();
+    capCmdConfig_[request->resource_id()]->file_path_ = request->file_path();
+  }
+
+  // 持久化保存
+  if (cfg_->capCmd.persist && !cfg_->capCmd.path.empty()) {
+    nlohmann::json js;
+    nlohmann::json jsCapCmdConfig = nlohmann::json::array();
+    for (const auto& s : capCmdConfig_) {
+      nlohmann::json jsTemp;
+      jsTemp["res_id"] = s.second->res_id_;
+      jsTemp["ip_addr"] = s.second->ip_addr_;
+      jsTemp["port"] = s.second->port_;
+      jsTemp["duration"] = s.second->duration_;
+      jsTemp["file_size"] = s.second->file_size_;
+      jsTemp["only_abnormal"] = s.second->only_abnormal_;
+      jsTemp["recycle_capture"] = s.second->recycle_capture_;
+      jsTemp["mode"] = s.second->mode_;
+      jsTemp["status"] = s.second->status_;
+      jsTemp["commands"] = s.second->commands_;
+      jsTemp["file_path"] = s.second->file_path_;
+      jsCapCmdConfig.push_back(jsTemp);
+    }
+    js["capCmd"] = jsCapCmdConfig;
+    int subLen = cfg_->capCmd.path.find_last_of("/");
+    std::string cfgPath = cfg_->capCmd.path.substr(0, subLen);
+    if (access(cfgPath.c_str(), F_OK) != 0) {
+      if (createDir(cfgPath.c_str(), 0755) != 0) {
+        Error("fail to create Capcmd config path {}", cfgPath);
+        return false;
+      }
+    }
+    try {
+      std::ofstream of(cfg_->capCmd.path);
+      of << js;
+      of.close();
+    } catch (const std::exception& e) {
+      Error("write capCmdConfig failed , err:{}", e.what());
+      return false;
+    }
+    Info("write capCmdConfig success");
+  }
+  return true;
+}
+
+void CollectApp::SetCapParamFromHttp(std::string& params, const TaskInfo* request) {
+  if (request->mode() == CaptureMode::CAPTURE_LOCAL_STORAGE) {
+    params += "file_size=" + std::to_string(request->file_size()) + ";";
+    params += "file_path=" + request->file_path() + ";";
+  } else if (request->mode() == CaptureMode::CAPTURE_REMOTE_STORAGE) {
+    params += "ip=" + request->ip() + ";";
+    params += "port=" + std::to_string(request->port()) + ";";
+  }
+  params += "status=" + std::to_string(request->status()) + ";";
+  params += "commands=" + request->commands() + ";";
+  params += "duration=" + std::to_string(request->duration()) + ";";
+  // 是否抓取异常数据，1：抓取，0：不抓取
+  params += "only_abnormal=" + std::to_string(request->only_abnormal()) + ";";
+  // 是否循环抓取数据，1：循环抓取，0：不循环抓取
+  params += "recycle_capture=" + std::to_string(request->recycle_capture()) + ";";
+  params += "mode=" + std::to_string(request->mode());
+
+  Info("set capcmd cfg from http, params {}", params);
+}
+
+void CollectApp::SetCapParamFromLoad(std::string& params, const std::shared_ptr<CapCmdConfig>& cfg) {
+  if (cfg->mode_ == CaptureMode::CAPTURE_LOCAL_STORAGE) {
+    params += "file_size=" + std::to_string(cfg->file_size_) + ";";
+    params += "file_path=" + cfg->file_path_ + ";";
+  } else if (cfg->mode_ == CaptureMode::CAPTURE_REMOTE_STORAGE) {
+    params += "ip=" + cfg->ip_addr_ + ";";
+    params += "port=" + std::to_string(cfg->port_) + ";";
+  }
+  params += "duration=" + std::to_string(cfg->duration_) + ";";
+  params += "status=" + std::to_string(cfg->status_) + ";";
+  params += "commands=" + cfg->commands_ + ";";
+  // 是否抓取异常数据，1：抓取，0：不抓取
+  params += "only_abnormal=" + std::to_string(cfg->only_abnormal_) + ";";
+  // 是否循环抓取数据，1：循环抓取，0：不循环抓取
+  params += "recycle_capture=" + std::to_string(cfg->recycle_capture_) + ";";
+  params += "mode=" + std::to_string(cfg->mode_);
+
+  Info("set capcmd cfg from cfg loadded, params {}", params);
+}
+
+void CollectApp::InvokeCapture() {
+  if (!capCmdConfig_.empty()) {
+    std::string params;
+    int ret = 0;
+    std::string res;
+    // 遍历设备启动采集抓包
+    for (const auto& cfg : capCmdConfig_) {
+      auto agent = findAgentByResourceID(cfg.first);
+      if (agent == nullptr) {
+        Info("dev agent {} is nullptr", cfg.first);
+        continue;
+      }
+      if (cfg.second != nullptr) {
+        SetCapParamFromLoad(params, cfg.second);
+        if (cfg.second->status_ == CaptureStatus::CAPTURE_STATUS_START) {
+          ret = agent->AdvancedRPC(cfg.first, "capture/start", params, res);
+        } else if (cfg.second->status_ == CaptureStatus::CAPTURE_STATUS_STOP) {
+          ret = agent->AdvancedRPC(cfg.first, "capture/stop", params, res);
+        } else {
+          Error("status:{} failed:wrong params", cfg.second->status_);
+        }
+        if (ret != SUCCESS_X) {
+          Error("{} agent AdvancedRPC resID:{} status:{} params:{} failed:{}", findNameByAgent(agent), cfg.first,
+                cfg.second->status_, params, getErrMsg(ret));
+        }
+      }
+    }
+  }
 }
 
 }  // namespace xboard

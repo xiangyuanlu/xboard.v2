@@ -34,9 +34,12 @@ namespace xbrother {
 				//根据应用名获取应用
 				std::shared_ptr<IApp> GetAppByName(const std::string &appName);
 
-			private:
-				//根据APP依赖输出APP启动顺序
-				bool topoSort(std::vector<std::string> &appsSorted);
+                // 获取日志路径
+                std::string GetLogPath() { return cfg_->logger.dir; }
+
+            private:
+                //根据APP依赖输出APP启动顺序
+                bool topoSort(std::vector<std::string> &appsSorted);
 
 			private:
 				std::shared_ptr<XBoardConf> cfg_;										//服务配置

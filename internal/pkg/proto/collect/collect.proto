@@ -141,6 +141,9 @@ message TaskInfo {
 	string commands = 6 [json_name="commands"];
 	int32 file_size = 7 [json_name="file_size"];
 	string file_path = 8 [json_name="file_path"];
+	int32 only_abnormal = 9 [json_name="only_abnormal"];
+    int32 recycle_capture = 10 [json_name="recycle_capture"];
+	int32 mode = 11 [json_name="mode"];
 }
 
 //GetTaskExport 请求

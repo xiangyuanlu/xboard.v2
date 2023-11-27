@@ -62,6 +62,7 @@ class ApiApp : public IApp {
   void PostDevicePrivate(const handy::HttpConnPtr &conn);
   void PostUpdateTemplate(const handy::HttpConnPtr &conn);
   void GetConfigUI(const handy::HttpConnPtr &conn);
+  void GetLocalStorage(const handy::HttpConnPtr &conn);
 #if defined(ARCH_ARMV5)
   // cmdb资源
   void PostResource(const handy::HttpConnPtr &conn);
@@ -138,6 +139,8 @@ class ApiApp : public IApp {
  private:
   static ApiApp *g_pApiApp;  // API服务单例
   AppManager *appmgr;        //服务总管
+  std::string logPath_;      // 日志路径
+  std::string tfMountPath_;  // tf 卡挂载路径
 #if defined(ARCH_ARMV5)
   resource::ResourcePublisher resourcePublisher;  // cmdb资源事件发布者
 #endif
