@@ -72,8 +72,9 @@ int NatsCenter::FreeNorth() {
 void NatsCenter::RecvSpotValue() {
   Info("{} running", __FUNCTION__);
   bool hasValue = false;
-  int recvCount = 0;
+  int64_t recvCount = 0;
   int listsize = 0;
+  int indexCount = 0;
 #ifdef PUSHDIRECT
   // uintptr_t bvPtr;
   // uintptr_t svsPtr;
@@ -115,7 +116,6 @@ void NatsCenter::RecvSpotValue() {
 
 #ifdef PUSHDIRECT
       if (recvCount % 3000 == 0 || recvCount == 1) {
-        recvCount = 1;
         Info(
             "==>RecvSpotValue list size:{}, resource_id:{}, spotvalue "
             "size:{}，recvCount:{}",
@@ -123,7 +123,8 @@ void NatsCenter::RecvSpotValue() {
       }
       if (m_isNewVersion) {
         //丢到线程池区处理
-        int index = (recvCount % m_topicCount);
+        int index = (indexCount % m_topicCount);
+        if (++indexCount > m_topicCount) indexCount = 0;
         auto it = m_reid2ValIndex.find(wrapper->boardinfo->resource_id);
         if (it == m_reid2ValIndex.end()) {
           m_reid2ValIndex[wrapper->boardinfo->resource_id] = index;
