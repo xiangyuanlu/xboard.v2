@@ -56,16 +56,18 @@ elseif(output_var MATCHES "x86_64")
     else()
       message( "-- this is x86 in release")
       target_link_options(${TARGET_NAME} PUBLIC "LINKER:-disable-new-dtags,--no-as-needed,--dynamic-linker=/opt/data/glusterfsdata/mount/xboard/libsystem_centos/ld-linux-x86-64.so.2,-rpath=/opt/data/glusterfsdata/mount/xboard/libsystem_centos")
+      target_link_directories(${TARGET_NAME} PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../dist/libsys")
     endif()
   else()
     #默认不忽略
     message( "-- this is x86")
-
     target_link_options(${TARGET_NAME} PUBLIC "LINKER:-disable-new-dtags,--no-as-needed,--dynamic-linker=/opt/data/glusterfsdata/mount/xboard/libsystem_centos/ld-linux-x86-64.so.2,-rpath=/opt/data/glusterfsdata/mount/xboard/libsystem_centos")
+    target_link_directories(${TARGET_NAME} PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../dist/libsys")
   endif()
 elseif(output_var MATCHES "armv7")
     message( "-- this is armv7")
     target_link_options(${TARGET_NAME} PUBLIC "LINKER:-disable-new-dtags,--no-as-needed,--dynamic-linker=/opt/data/glusterfsdata/mount/xboard/libsystem_embedded/ld-linux-armhf.so.3,-rpath=/opt/data/glusterfsdata/mount/xboard/libsystem_embedded")
+    target_link_directories(${TARGET_NAME} PUBLIC  "${CMAKE_CURRENT_LIST_DIR}/../dist/libsys")
 else()
     message( "CMAKE_CPU_ARCHITECTURES:${output_var}")
 endif()
@@ -73,9 +75,6 @@ endif()
 target_include_directories(${TARGET_NAME} PUBLIC
         "./"
         "../")
-
-target_link_directories(${TARGET_NAME} PUBLIC
-  "${CMAKE_CURRENT_LIST_DIR}/../dist/libsys")
 
 target_link_libraries(${TARGET_NAME} PRIVATE 
 appmgr 
