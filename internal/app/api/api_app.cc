@@ -830,7 +830,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   //如果下载目录不存在则创建
   if (tfMountPath_.empty()) {
     if (access(it2->second.c_str(), F_OK) != 0) {
-      if (createDir(it2->second.c_str(), 0755) != 0) {
+      if (createDir(it2->second.c_str(), 0644) != 0) {
         Error("createDir {} failed", it2->second);
         sendERROR(conn, UNKNOW_ERROR, "");
         return;
@@ -1184,7 +1184,7 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
 
   //如果抓包目录不存在则创建
   if (access(capPath.c_str(), F_OK) != 0) {
-    if (createDir(capPath.c_str(), 0755) != 0) {
+    if (createDir(capPath.c_str(), 0644) != 0) {
       Error("createDir {} failed", capPath.c_str());
       sendERROR(conn, UNKNOW_ERROR, "");
       return;
