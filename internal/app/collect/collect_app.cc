@@ -2439,7 +2439,7 @@ bool CollectApp::SaveCapCmdConfig(const TaskInfo* request) {
     int subLen = cfg_->capCmd.path.find_last_of("/");
     std::string cfgPath = cfg_->capCmd.path.substr(0, subLen);
     if (access(cfgPath.c_str(), F_OK) != 0) {
-      if (createDir(cfgPath.c_str(), 0755) != 0) {
+      if (createDir(cfgPath.c_str(), 0644) != 0) {
         Error("fail to create Capcmd config path {}", cfgPath);
         return false;
       }

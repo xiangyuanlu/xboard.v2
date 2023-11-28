@@ -286,7 +286,7 @@ int PackageCapture::CheckAndCreateCapDir() {
 
   //如果抓包目录不存在则创建
   if (access(capTmp.c_str(), F_OK) != 0) {
-    if (createDir(capTmp.c_str(), 0755) != 0) {
+    if (createDir(capTmp.c_str(), 0644) != 0) {
       Error("createDir {} failed", capTmp);
       return 1;
     }
