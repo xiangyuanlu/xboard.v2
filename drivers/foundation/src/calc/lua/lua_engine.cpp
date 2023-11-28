@@ -1,11 +1,9 @@
-
-
 #include "lua_engine.h"
 
 using namespace sol;
 namespace drivers::foundation::cal {
 
-LuaEngine::LuaEngine() {}
+LuaEngine::LuaEngine() { lua.open_libraries(sol::lib::base, sol::lib::string, sol::lib::table, sol::lib::math, sol::lib::os); }
 LuaEngine::~LuaEngine() { lua.stack_clear(); }
 
 int LuaEngine::AddExpression(const std::string& funcTxt) {
@@ -15,12 +13,12 @@ int LuaEngine::AddExpression(const std::string& funcTxt) {
   funcMap[funcTxt] = lua.load(funcTxt);
   return 0;
 }
+
 int LuaEngine::Compile() {
   idSet.clear();
   idSet.insert(0);
   for (const auto& itm : funcMap) {
     auto expr = itm.first.c_str();
-
     int index = 0;
     int yIndex = -1;
     int yLen = 0;
@@ -71,7 +69,7 @@ std::tuple<double, int> LuaEngine::Compute(const std::string& exprTxt, std::func
             lua["y" + std::to_string(id)] = func(id);
           }
         }
-
+        
         return {exprLua(), 0};
       }
       return {0, -1};
