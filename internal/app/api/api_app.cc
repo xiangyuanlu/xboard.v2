@@ -3,6 +3,7 @@
 // #include <prometheus/counter.h>
 // #include <prometheus/text_serializer.h>
 #include <dirent.h>
+#include <fcntl.h>
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -658,6 +659,79 @@ void ApiApp::GetTask(const handy::HttpConnPtr &conn) {
   sendOK3(conn, response.data());
 }
 
+bool WriteTarData(const std::string &fileName, mtar_t *tar) {
+  int fd;
+  int ret = 0, tarRet = 0;
+  char buffer[4096];
+
+  struct stat st;
+  if (stat(fileName.c_str(), &st) < 0) {
+    Error("fail to get file size {}, error {}", fileName, strerror(errno));
+    return false;
+  }
+
+  fd = open(fileName.c_str(), O_RDONLY);
+  if (fd < 0) {
+    Error("open capture file {} failed {}", fileName, strerror(errno));
+    return false;
+  }
+
+  std::string shardingName = fileName.substr(fileName.find_last_of("/") + 1);
+  ret = mtar_write_file_header(tar, shardingName.c_str(), st.st_size);
+  if (ret != MTAR_ESUCCESS) {
+    Error("mtar_write_file_header {} failed:{}", shardingName, mtar_strerror(ret));
+    return false;
+  }
+
+  do {
+    ret = read(fd, buffer, 4096);
+    if (ret < 0) {
+      Error("read capture file {} failed {}", fileName, strerror(errno));
+      close(fd);
+      return false;
+    }
+    if (ret > 0) {
+      tarRet = mtar_write_data(tar, buffer, ret);
+      if (tarRet != MTAR_ESUCCESS) {
+        close(fd);
+        Error("mtar_write_data failed:{}", mtar_strerror(tarRet));
+        return false;
+      }
+    }
+  } while (ret > 0);
+  close(fd);
+  return true;
+}
+
+bool WriteTgzData(const std::string &fileName, gzFile fp) {
+  int fd;
+  int ret = 0;
+  char buffer[4096];
+  fd = open(fileName.c_str(), O_RDONLY);
+  if (fd < 0) {
+    Error("open capture file {} failed {}", fileName, strerror(errno));
+    return false;
+  }
+
+  do {
+    ret = read(fd, buffer, 4096);
+    if (ret < 0) {
+      Error("read capture file {} failed {}", fileName, strerror(errno));
+      close(fd);
+      return false;
+    }
+    if (ret > 0) {
+      if (gzwrite(fp, buffer, ret) == 0) {
+        Error("gzwrite failed");
+        close(fd);
+        return false;
+      }
+    }
+  } while (ret > 0);
+  close(fd);
+  return true;
+}
+
 void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   //检查HTTP请求合法性
   auto req = conn.getRequest();
@@ -736,21 +810,9 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
     }
 
     //读取抓包原文件
-    std::ifstream t1(resFile);
-    std::string fcontent1((std::istreambuf_iterator<char>(t1)), std::istreambuf_iterator<char>());
-
-    ret = mtar_write_file_header(&tar, fileName->d_name, fcontent1.size());
-    if (ret != MTAR_ESUCCESS) {
-      mtar_close(&tar);
-      Error("mtar_write_file_header {} failed:{}", it->second, mtar_strerror(ret));
+    if (!WriteTarData(resFile, &tar)) {
       sendERROR(conn, UNKNOW_ERROR, "");
-      return;
-    }
-    ret = mtar_write_data(&tar, fcontent1.c_str(), fcontent1.size());
-    if (ret != MTAR_ESUCCESS) {
       mtar_close(&tar);
-      Error("mtar_write_data failed:{}", mtar_strerror(ret));
-      sendERROR(conn, UNKNOW_ERROR, "");
       return;
     }
   }
@@ -765,8 +827,8 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
 
   //对tar打包文件进行zlib压缩
   std::string resFileTGZ;
+  //如果下载目录不存在则创建
   if (tfMountPath_.empty()) {
-    //如果下载目录不存在则创建
     if (access(it2->second.c_str(), F_OK) != 0) {
       if (createDir(it2->second.c_str(), 0755) != 0) {
         Error("createDir {} failed", it2->second);
@@ -774,23 +836,31 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
         return;
       }
     }
+  }
 
+  if (tfMountPath_.empty()) {
     resFileTGZ = it2->second + "/" + it->second + ".tgz";
-    std::ifstream t2(resFileTar);
-    std::string fcontent2((std::istreambuf_iterator<char>(t2)), std::istreambuf_iterator<char>());
-    gzFile fp = gzopen(resFileTGZ.c_str(), "wb");
-    if (fp == NULL) {
-      Error("gzopen {} failed", resFileTGZ);
-      sendERROR(conn, UNKNOW_ERROR, "");
-      return;
-    }
-    if (gzwrite(fp, fcontent2.c_str(), fcontent2.size()) == 0) {
-      gzclose(fp);
-      Error("gzwrite failed");
-      sendERROR(conn, UNKNOW_ERROR, "");
-      return;
-    }
+  } else {
+    resFileTGZ = tfMountPath_ + "/PacketCapture/" + it->second + ".tgz";
+  }
+  gzFile fp = gzopen(resFileTGZ.c_str(), "wb");
+  if (fp == NULL) {
+    Error("gzopen {} failed", resFileTGZ);
+    sendERROR(conn, UNKNOW_ERROR, "");
+    return;
+  }
+
+  if (!WriteTgzData(resFileTar, fp)) {
+    sendERROR(conn, UNKNOW_ERROR, "");
     gzclose(fp);
+    return;
+  }
+  gzclose(fp);
+
+  // 删除 ta 包
+  ret = remove(resFileTar.c_str());
+  if (ret < 0) {
+    Error("fail remove tar file {}, error msg: {}", resFileTar, strerror(errno));
   }
 
   // Error("newFilePath:{}\nresFileTGZ:{}", newFilePath, resFileTGZ);
@@ -806,7 +876,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   if (tfMountPath_.empty()) {
     response.set_filename(it->second + ".tgz");
   } else {
-    response.set_filename(resFileTar);
+    response.set_filename(resFileTGZ);
   }
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
