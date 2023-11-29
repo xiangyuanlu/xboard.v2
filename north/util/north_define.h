@@ -35,6 +35,7 @@ struct TNorthOption {
   int needTimingPush;
   int iPushInterval;
   bool isStandard;
+  int keepAlive;
 
   TNorthOption() {
     sId = "";
@@ -47,6 +48,7 @@ struct TNorthOption {
     needTimingPush = 0;
     iPushInterval = 0;
     isStandard = true;
+    keepAlive = 10;
   }
 
   std::string ToString() {
@@ -59,6 +61,7 @@ struct TNorthOption {
     } else {
       temp += "\nisStandard :false";
     }
+    temp += "\nkeepAlive :" + std::to_string(keepAlive);
 
     return temp;
   }

@@ -110,7 +110,7 @@ bool MqttClient::Connect() {
   }
 
   //连接
-  int rc = mosquitto_connect_async(m_mosq, m_option->sIp.c_str(), m_option->port, 15);
+  int rc = mosquitto_connect_async(m_mosq, m_option->sIp.c_str(), m_option->port, m_option->keepAlive);
   if (rc != MOSQ_ERR_SUCCESS) {
     Error("Connect mosquitto_connect_async error, erroinfo:{}", mosquitto_strerror(rc));
     return false;
@@ -343,7 +343,7 @@ void MqttClient::Monitor() {
     std::this_thread::sleep_for(500ms);
     count++;
     // 1分钟检测一次，如果注册没响应则重新发起
-    if (count % 120 == 0) {
+    if (count % 10 == 0) {
       if (IsConnect() && !IsReg()) {
         Info("Monitor try DoRegister, clientOption:{}", m_option->ToString());
         DoRegister();

@@ -306,6 +306,14 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
   } else if (field != nullptr && ref->HasField(option, field)) {
     mqttOption->isStandard = option.isstandard();
   }
+  // keepAlive
+  nlohmann::json optionJson = nlohmann::json::parse(option.option());
+  if (optionJson["keepAlive"].empty()) {
+    Error("{} keepAlive does not set ,set defalut:10", option.id());
+    mqttOption->keepAlive = 10;
+  } else {
+    mqttOption->keepAlive = optionJson["keepAlive"];
+  }
 
   // Info("clientOption:{}", mqttOption->ToString());
   return mqttOption;
