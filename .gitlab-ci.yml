@@ -1,0 +1,9 @@
+stages:
+  - analysis
+analysis-job:
+  stage: analysis
+  tags:
+    - cppcheck-runner
+  script:
+    - echo "analysis code....."
+    - docker info
