@@ -8,5 +8,6 @@ analysis-job:
     - echo "analysis code....."
     - cat /etc/gitlab-runner/config.toml
     - cd xboard.v2
+    - pwd
     - git pull origin master
     - cppcheck drivers
