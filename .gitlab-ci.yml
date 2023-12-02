@@ -6,4 +6,4 @@ analysis-job:
     - cppcheck-runner
   script:
     - echo "analysis code....."
-    - docker info
+    - cat /etc/gitlab-runner/config.toml
