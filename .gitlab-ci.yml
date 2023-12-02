@@ -7,3 +7,6 @@ analysis-job:
   script:
     - echo "analysis code....."
     - cat /etc/gitlab-runner/config.toml
+    - git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
+    - cd xboard.v2
+    - cppcheck drivers
