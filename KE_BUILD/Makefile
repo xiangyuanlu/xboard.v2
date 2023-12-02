@@ -96,15 +96,15 @@ endef
 
 #创建etc目录，生成相应的配置文件
 define create_ect
-	##创建etc目录并拷贝配置为文件到etc/configs
+	##创建etc目录并拷贝配置为文件到etc/config
 	cd ${ROOT_PATH}
 	rm -rf ./etc
 	cp -rf ./etc_template ./etc
-	cp $(code_path)/configs/*.json ./etc/configs
-	rm etc/configs/apps.json etc/configs/env.json etc/configs/north.json
-	cp apps.json env_new.json north.json etc/configs
-	mv etc/configs/env_new.json  etc/configs/env.json
-	sed -i "s/@TIMESTAMP@/${TIME}/g" etc/configs/*
+	cp $(code_path)/configs/*.json ./etc/config
+	rm etc/config/apps.json etc/config/env.json etc/config/north.json
+	cp apps.json env_new.json north.json etc/config
+	mv etc/config/env_new.json  etc/config/env.json
+	sed -i "s/@TIMESTAMP@/${TIME}/g" etc/config/*
 
 	##KE所需要的特殊配置
 	cp -f ./ctl_xboard.yaml etc/control
@@ -206,7 +206,7 @@ install: deploy_env
 	##安装服务相关配置 示例 make install INSTALL_PATH=/opt/xbrother PRODUCT_NAME=gu HARDWARE=general PLATFORM=arm32 | make install INSTALL_PATH=/opt/xbrother PRODUCT_NAME=ke HARDWARE=general PLATFORM=amd64 | make install INSTALL_PATH=/opt/xbrother PRODUCT_NAME=gu HARDWARE=general PLATFORM=arm64
 	rm -rf $(INSTALL_PATH)/$(SERVICE)
 	ln -sf $(shell realpath $(shell pwd)) $(INSTALL_PATH)/$(SERVICE)
-	cp -rf ./etc/configs ./config
+	cp -rf ./etc/config ./config
 	cp -rf ./Console ./bin/xboardConsole
 	sed -i 's#INSTALL_PATH#$(shell realpath $(shell pwd))#g' config/env.json
 	sed -i 's#RUNTIME_ROOTFS#$(RUNTIME_ROOTFS)#g' config/env.json

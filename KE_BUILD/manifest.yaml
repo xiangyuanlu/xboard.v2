@@ -44,7 +44,8 @@ pack:
         - ./lib/linux_arm32/libs
         - ./etc/config
 
-      "/data/glusterfsdata/mount/xboard":
+      "/data/glusterfsdata/mount/xboard/":
+        - ./lib/linux_arm32/plugins
         - ./lib/linux_arm32/plugins
         - ./lib/linux_arm32/libsystem_embedded
 
@@ -69,7 +70,8 @@ pack:
         - ./lib/linux_arm64/libs
         - ./etc/config
 
-      "/data/glusterfsdata/mount/xboard":
+      "/data/glusterfsdata/mount/xboard/":
+        - ./lib/linux_arm64/plugins
         - ./lib/linux_arm64/plugins
         - ./lib/linux_arm64/libsystem_arm64
 
@@ -94,7 +96,8 @@ pack:
         - ./lib/linux_amd64/libs
         - ./etc/config
 
-      "/data/glusterfsdata/mount/xboard":
+      "/data/glusterfsdata/mount/xboard/":
+        - ./lib/linux_amd64/plugins
         - ./lib/linux_amd64/plugins
         - ./lib/linux_amd64/libsystem_centos
 
@@ -102,7 +105,7 @@ pack:
 runtime:
   # 服务启动命令，v2会用来生成console,以及monit,这里的WORKSPACE就是相对目录，这个二进制的工作目录，不要写绝对路径
   ## 注意，此处不要写绝对路径哦，保留WORKSPACE
-  cmd: "$WORKSPACE/bin/xboard.v2 -f $WORKSPACE/etc/config/xboard.json -e $WORKSPACE/etc/config/env.json"
+  cmd: "$WORKSPACE/bin/xboard.v2 -f $WORKSPACE/config/xboard.json -e $WORKSPACE/config/env.json"
   # 挂载路径,共享挂载，xboard.v2启动的时候要的挂载一个upload目录，共享目录
   ## upload-pv-storage/download-pv-storage/backup-pv-storeage/(xbreport/xboard/xtemplate)
   volumeMounts:
