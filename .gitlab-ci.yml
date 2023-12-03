@@ -8,4 +8,4 @@ analysis-job:
     - echo "analysis code....."
     - cd /root/xboard.v2
     - git pull origin master
-    - cppcheck *.cpp --verbose --inconclusive --language=c++
+    - cppcheck drivers/ internal/ north/ cmd/ --verbose --inconclusive --language=c++
