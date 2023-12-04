@@ -6,6 +6,10 @@ analysis-job:
     - cppcheck-runner
   script:
     - echo "analysis code....."
-    - cd /root/xboard.v2
+    - if [ -d "/root/xboard.v2" ]; then
+        cd /root/xboard.v2
+      else
+        git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
+        cd /root/xboard.v2
     - git pull origin master
     - cppcheck drivers/ internal/ north/ cmd/ --verbose --enable=information --inconclusive --language=c++
