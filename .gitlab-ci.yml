@@ -13,4 +13,4 @@ analysis-job:
     -    cd /root/xboard.v2
     - fi
     - git pull origin master
-    - cppcheck drivers/ internal/ north/ cmd/ --verbose --enable=information --inconclusive --language=c++
+    - cppcheck drivers/ internal/ north/ cmd/ --verbose --enable=all --inconclusive --language=c++
