@@ -1,6 +1,6 @@
 [template]
-src = ["collect_ke.json.tmpl"]
-dest = ["@INSTALL_PATH@/xboard/config/collect_ke.json"]
+src = ["xboard/collect_ke.json.tmpl"]
+dest = ["@WORKSPACE@/config/collect_ke.json"]
 keys = [
     "/xboardmanagement_http",
     "/xenvoyproxy",

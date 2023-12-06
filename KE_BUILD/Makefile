@@ -68,7 +68,7 @@ define compile_by_platform
 	-DCMAKE_C_COMPILER:FILEPATH=$($(1)_c_compiler_path) \
 	-DCMAKE_CXX_COMPILER:FILEPATH=$($(1)_cxx_compiler_path) \
 	-H$(code_path) -B$(code_path)/build -G "Unix Makefiles"
-	cd $(code_path)/build;make clean;make -j16
+	cd $(code_path)/build;make clean;make -j8
 
 	##拷贝二进制文件和动态库到各自的平台目录下
 	cd ${ROOT_PATH}
@@ -116,7 +116,7 @@ define create_ect
 	cp -f ./collect_ke_new.json.tmpl etc/chart/templates/config
 	mv etc/chart/templates/config/collect_ke_new.json.tmpl etc/chart/templates/config/collect_ke.json
 	sed -i "s/getv/.Values.global.runtime/g" etc/chart/templates/config//collect_ke.json
-	cp -f ./xboard.xbrother ./xboard.xbrother.arm64 ./xboard.xbrother.arm32 ./etc/monitrc
+	cp -f ./xboard.xbrother ./xboard.xbrother.arm64 ./xboard.xbrother.embedded ./etc/monitrc
 
 	##删除不需要的插件
 	rm -rf $(ROOT_PATH)/lib/linux_arm32/libmqtt_northor.so

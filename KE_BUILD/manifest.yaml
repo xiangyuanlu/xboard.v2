@@ -45,7 +45,7 @@ pack:
         - ./etc/config
 
       "/data/glusterfsdata/mount/xboard/":
-        - ./lib/linux_arm32/plugins
+        - ./VERSION
         - ./lib/linux_arm32/plugins
         - ./lib/linux_arm32/libsystem_embedded
 
@@ -71,7 +71,7 @@ pack:
         - ./etc/config
 
       "/data/glusterfsdata/mount/xboard/":
-        - ./lib/linux_arm64/plugins
+        - ./VERSION
         - ./lib/linux_arm64/plugins
         - ./lib/linux_arm64/libsystem_arm64
 
@@ -97,7 +97,7 @@ pack:
         - ./etc/config
 
       "/data/glusterfsdata/mount/xboard/":
-        - ./lib/linux_amd64/plugins
+        - ./VERSION
         - ./lib/linux_amd64/plugins
         - ./lib/linux_amd64/libsystem_centos
 
@@ -116,7 +116,7 @@ runtime:
   livenessProbe:
     httpGet:
       port: http # 注意这里是用的变量，就是ports段里面指定的name
-      path: /test
+      path: /keep_alive
     initialDelaySeconds: 3
 
   # 启动环境要求，如加载私有的LD_LIBRARY_PATH，v2会追加到console里面
