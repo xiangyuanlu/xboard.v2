@@ -111,7 +111,6 @@ define create_ect
 	cp -f ./xboard.toml etc/confd/conf.d
 	##旧的刷配置方式
 	cp -f ./collect_ke.json.tmpl etc/confd/templates
-	mv etc/confd/templates/collect_ke.json.tmpl etc/confd/templates/collect_ke.json
 	##新的刷配置方式
 	cp -f ./collect_ke_new.json.tmpl etc/chart/templates/config
 	mv etc/chart/templates/config/collect_ke_new.json.tmpl etc/chart/templates/config/collect_ke.json
