@@ -5,7 +5,7 @@
 			"desc": "nsq协议北向代理组件",
 			"plugin": "libnsq_northor.so",
 			"version": "@NSQVER@",
-			"updated_at": 1700722013,
+			"updated_at": 1701089426,
 			"protocols": [
 				"nsq"
 			],
@@ -16,7 +16,7 @@
 			"desc": "mqtt协议北向代理组件",
 			"plugin": "libmqtt_northor.so",
 			"version": "@MQTTVER@",
-			"updated_at": 1700722013,
+			"updated_at": 1701089426,
 			"protocols": [
 				"mqtt"
 			],
@@ -27,7 +27,7 @@
 			"desc": "nats协议北向代理组件",
 			"plugin": "libnats_northor.so",
 			"version": "@MQTTVER@",
-			"updated_at": 1700722013,
+			"updated_at": 1701089426,
 			"protocols": [
 				"nats"
 			],
@@ -38,7 +38,7 @@
 			"desc": "snmp协议北向代理组件",
 			"plugin": "libsnmp_northor.so",
 			"version": "@SNMPVER@",
-			"updated_at": 1700722013,
+			"updated_at": 1701089426,
 			"protocols": [
 				"snmpV1",
 				"snmpV2",
@@ -51,7 +51,7 @@
 			"desc": "modbusTCP协议北向代理组件",
 			"plugin": "libmodbusTCP_northor.so",
 			"version": "@MODBUSTCPVER@",
-			"updated_at": 1700722013,
+			"updated_at": 1701089426,
 			"protocols": [
 				"modbusTCP"
 			],
@@ -62,7 +62,7 @@
 			"desc": "共济restful协议北向代理组件",
 			"plugin": "libxbrother_northor.so",
 			"version": "@XBROTHERVER@",
-			"updated_at": 1700722013,
+			"updated_at": 1701089426,
 			"protocols": [
 				"xbrother"
 			],
@@ -73,7 +73,7 @@
 			"desc": "104协议北向代理组件",
 			"plugin": "lib104_northor.so",
 			"version": "@104VER@",
-			"updated_at": 1700722013,
+			"updated_at": 1701089426,
 			"protocols": [
 				"104"
 			],
@@ -84,7 +84,7 @@
 			"desc": "61850协议北向代理组件",
 			"plugin": "libiec61850_northor.so",
 			"version": "@61850VER@",
-			"updated_at": 1700722013,
+			"updated_at": 1701089426,
 			"protocols": [
 				"iec61850"
 			],
@@ -95,7 +95,7 @@
 			"desc": "odcc协议北向代理组件",
 			"plugin": "libodcc_northor.so",
 			"version": "@ASSETVER@",
-			"updated_at": 1700722013,
+			"updated_at": 1701089426,
 			"protocols": [
 				"odcc"
 			],
@@ -106,7 +106,7 @@
 			"desc": "b接口协议北向代理组件",
 			"plugin": "libb_northor.so",
 			"version": "@BVER@",
-			"updated_at": 1700722013,
+			"updated_at": 1701089426,
 			"protocols": [
 				"b1",
 				"b2",
@@ -119,7 +119,7 @@
 			"desc": "c接口协议北向代理组件",
 			"plugin": "libc_northor.so",
 			"version": "@CVER@",
-			"updated_at": 1700722013,
+			"updated_at": 1701089426,
 			"protocols": [
 				"c1",
 				"c2",
@@ -132,7 +132,7 @@
 			"desc": "测试北向代理组件",
 			"plugin": "libtest_northor.so",
 			"version": "@TESTVER@",
-			"updated_at": 1700722013,
+			"updated_at": 1701089426,
 			"protocols": [
 				"test"
 			],
